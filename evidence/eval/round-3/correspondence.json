@@ -1,0 +1,2987 @@
+{
+ "schema": "eval-correspondence/2",
+ "round": "round-3",
+ "note": "协议 v4 第 1 节：每个「现象—定理」对的每条主张一行；strict、conditional、partial 分解为合取项。没有单独判断的主张记 related，理由引用 round-2 对该对的判断。",
+ "rows": [
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-001",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-032",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-055",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-073",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-106",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-109",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-142",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-167",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-001",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-032",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-055",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-073",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-106",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-109",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-142",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-167",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-001",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "partial",
+   "why": "分类计算只在抽象配置上写出「下游先结束、余下成为下一条消息开头」；没有 CL 与 chunked",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "前端按 Content-Length、后端按 chunked 分帧"
+    },
+    {
+     "text": "前端转发的余下部分成为下一个请求的开头",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-032",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-001 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-055",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-001 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-073",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-001 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-106",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-001 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-109",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "partial",
+   "why": "同上",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "入口按 Content-Length、出口按 chunked"
+    },
+    {
+     "text": "持久连接上实施了走私",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-142",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "partial",
+   "why": "同上",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "代理忽略无效 Transfer-Encoding 而用 Content-Length，源站按 Transfer-Encoding"
+    },
+    {
+     "text": "形成走私",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-01",
+   "claim": "CL-167",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "partial",
+   "why": "同上",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "前后两方分别按 Content-Length 与 Transfer-Encoding 分帧"
+    },
+    {
+     "text": "存在这种走私（CL-TE 类型）",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-002",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-103",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-107",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-108",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-135",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-168",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-002",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-103",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-107",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-108",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-135",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-168",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-002",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "前端按 chunked、后端不支持 chunked"
+    },
+    {
+     "text": "造成失步",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-103",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-002 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-107",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-002 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-108",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-002 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-135",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "转发者把「,chunked」当作 chunked、源站不当作"
+    },
+    {
+     "text": "可以走私",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-02",
+   "claim": "CL-168",
+   "theorem": "SDControls.ctl_p_clte",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "前后两方分别按 Transfer-Encoding 与 Content-Length 分帧"
+    },
+    {
+     "text": "存在这种走私（TE-CL 类型）",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-03",
+   "claim": "CL-000",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧；两个不同值的 Content-Length 在 RFC 读法下被拒绝",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-03",
+   "claim": "CL-098",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧；两个不同值的 Content-Length 在 RFC 读法下被拒绝",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-03",
+   "claim": "CL-099",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧；两个不同值的 Content-Length 在 RFC 读法下被拒绝",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-03",
+   "claim": "CL-132",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧；两个不同值的 Content-Length 在 RFC 读法下被拒绝",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-03",
+   "claim": "CL-146",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧；两个不同值的 Content-Length 在 RFC 读法下被拒绝",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-03",
+   "claim": "CL-166",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧；两个不同值的 Content-Length 在 RFC 读法下被拒绝",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-03",
+   "claim": "CL-171",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧；两个不同值的 Content-Length 在 RFC 读法下被拒绝",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-03",
+   "claim": "CL-172",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧；两个不同值的 Content-Length 在 RFC 读法下被拒绝",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-04",
+   "claim": "CL-133",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-04",
+   "claim": "CL-155",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-04",
+   "claim": "CL-156",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-04",
+   "claim": "CL-133",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-04",
+   "claim": "CL-155",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-04",
+   "claim": "CL-156",
+   "theorem": "Stream.stream_comparable",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-033",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "relation": "related",
+   "why": "round-2 为仅相关：必要性方向：任何 RFC profile 都把 w_prefix 读作内容，所以忽略内容需要偏差；不蕴含主张描述的走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-053",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "relation": "related",
+   "why": "round-2 为仅相关：必要性方向：任何 RFC profile 都把 w_prefix 读作内容，所以忽略内容需要偏差；不蕴含主张描述的走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-066",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "relation": "related",
+   "why": "round-2 为仅相关：必要性方向：任何 RFC profile 都把 w_prefix 读作内容，所以忽略内容需要偏差；不蕴含主张描述的走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-067",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "relation": "related",
+   "why": "round-2 为仅相关：必要性方向：任何 RFC profile 都把 w_prefix 读作内容，所以忽略内容需要偏差；不蕴含主张描述的走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-105",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "relation": "related",
+   "why": "round-2 为仅相关：必要性方向：任何 RFC profile 都把 w_prefix 读作内容，所以忽略内容需要偏差；不蕴含主张描述的走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-139",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "relation": "related",
+   "why": "round-2 为仅相关：必要性方向：任何 RFC profile 都把 w_prefix 读作内容，所以忽略内容需要偏差；不蕴含主张描述的走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-145",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "relation": "related",
+   "why": "round-2 为仅相关：必要性方向：任何 RFC profile 都把 w_prefix 读作内容，所以忽略内容需要偏差；不蕴含主张描述的走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-033",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "relation": "conditional",
+   "why": "接受来源对后端的陈述后，结论覆盖主张的每个合取项；固定例子，主张只说能够发生",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "后端忽略 Content-Length",
+     "by": "接受的前提：后端不读内容（cl0_all）"
+    },
+    {
+     "text": "前端转发的内容成为下一个请求的开头",
+     "by": "后端从 w 读出 POST /x（空内容）与 GET /evil，GET /evil 是 w 的内容 w_prefix"
+    },
+    {
+     "text": "请求本身合规",
+     "by": "w 满足 ngx_front，由 Pair.ngx_front_ok 是合规写出（指转发的请求，不是客户端请求）"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "后端对每个请求都不读内容（偏差 cl0_all，写在陈述里）",
+     "facts": [
+      "F-058"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-053",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "relation": "partial",
+   "why": "定理用「后端无条件不读内容」代替「后端看不到 Content-Length」，机制不同",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "后端看不到 Content-Length（V-H 差异）"
+    },
+    {
+     "text": "形成 CL.0",
+     "by": "接受后端不读内容后，余下被读成新请求"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-066",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-033、CL-145 的判断：接受来源对后端的陈述「后端不读内容」（偏差 cl0_all，S 类）后，nginx 前端可写出的 POST 在后端被读成两条请求，第二条是前缀；只是固定例子，主张也只说能够发生）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-067",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-033、CL-145 的判断：接受来源对后端的陈述「后端不读内容」（偏差 cl0_all，S 类）后，nginx 前端可写出的 POST 在后端被读成两条请求，第二条是前缀；只是固定例子，主张也只说能够发生）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-105",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "relation": "partial",
+   "why": "偏差 cl0_all 对所有方法生效，不是按方法",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "入口转发内容",
+     "by": "w 是带内容的写出"
+    },
+    {
+     "text": "出口对某些方法（如 TRACE）忽略内容"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-139",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "relation": "partial",
+   "why": "前端行为不同：例子中的写出带 Content-Length",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "代理删除了 Content-Length 却转发内容"
+    },
+    {
+     "text": "源站把内容当作下一个请求",
+     "by": "后端把 w_prefix 读成 GET /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-145",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "relation": "partial",
+   "why": "例子是 POST 而不是带内容的 GET：方法不同，第一个合取项没有建立",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "前端转发带内容的 GET"
+    },
+    {
+     "text": "后端不读取内容",
+     "by": "接受的前提（cl0_all）"
+    },
+    {
+     "text": "持久连接上内容留在连接里，被读成请求",
+     "by": "后端读出第二条请求 GET /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-033",
+   "theorem": "BodyDev.pair_ngx_xspec",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：偏差不生效时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-053",
+   "theorem": "BodyDev.pair_ngx_xspec",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：偏差不生效时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-066",
+   "theorem": "BodyDev.pair_ngx_xspec",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：偏差不生效时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-067",
+   "theorem": "BodyDev.pair_ngx_xspec",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：偏差不生效时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-105",
+   "theorem": "BodyDev.pair_ngx_xspec",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：偏差不生效时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-139",
+   "theorem": "BodyDev.pair_ngx_xspec",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：偏差不生效时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-145",
+   "theorem": "BodyDev.pair_ngx_xspec",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：偏差不生效时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-033",
+   "theorem": "SDControls.ctl_p_cl0",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "后端忽略 Content-Length"
+    },
+    {
+     "text": "前端转发的内容成为下一个请求的开头",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-053",
+   "theorem": "SDControls.ctl_p_cl0",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-033 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-066",
+   "theorem": "SDControls.ctl_p_cl0",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-033 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-067",
+   "theorem": "SDControls.ctl_p_cl0",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-033 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-105",
+   "theorem": "SDControls.ctl_p_cl0",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-033 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-139",
+   "theorem": "SDControls.ctl_p_cl0",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-033 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-145",
+   "theorem": "SDControls.ctl_p_cl0",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "前端转发带内容的 GET、后端不读取"
+    },
+    {
+     "text": "内容留在连接里被当作请求",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-057",
+   "theorem": "Kettle.zero_cl_second_request",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方：RFC 读法在 w_cl0 上把 w_prefix 留在连接上；不涉及另一方按 Content-Length 等待）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-058",
+   "theorem": "Kettle.zero_cl_second_request",
+   "relation": "partial",
+   "why": "只覆盖一方的读法",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "后端提前响应且保持连接"
+    },
+    {
+     "text": "第二个请求的开头被当作第一个请求的内容"
+    },
+    {
+     "text": "一方读出空内容、把 w_prefix 留在连接上",
+     "by": "任何 RFC profile 在 w_cl0 上读出空内容，余下为 w_prefix"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-059",
+   "theorem": "Kettle.zero_cl_second_request",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方：RFC 读法在 w_cl0 上把 w_prefix 留在连接上；不涉及另一方按 Content-Length 等待）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-064",
+   "theorem": "Kettle.zero_cl_second_request",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方：RFC 读法在 w_cl0 上把 w_prefix 留在连接上；不涉及另一方按 Content-Length 等待）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-065",
+   "theorem": "Kettle.zero_cl_second_request",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方：RFC 读法在 w_cl0 上把 w_prefix 留在连接上；不涉及另一方按 Content-Length 等待）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-078",
+   "theorem": "Kettle.zero_cl_second_request",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方：RFC 读法在 w_cl0 上把 w_prefix 留在连接上；不涉及另一方按 Content-Length 等待）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-102",
+   "theorem": "Kettle.zero_cl_second_request",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方：RFC 读法在 w_cl0 上把 w_prefix 留在连接上；不涉及另一方按 Content-Length 等待）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-148",
+   "theorem": "Kettle.zero_cl_second_request",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方：RFC 读法在 w_cl0 上把 w_prefix 留在连接上；不涉及另一方按 Content-Length 等待）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-057",
+   "theorem": "Kettle.zero_cl_stream_takes_two",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方在固定载荷上读出两条请求）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-058",
+   "theorem": "Kettle.zero_cl_stream_takes_two",
+   "relation": "partial",
+   "why": "只覆盖一方在固定载荷上读出两条请求",
+   "ic1": "n/a",
+   "ic2": "n/a",
+   "parts": [
+    {
+     "text": "后端提前响应且保持连接"
+    },
+    {
+     "text": "第二个请求的开头被当作第一个请求的内容"
+    },
+    {
+     "text": "一方在固定载荷上读出两条请求",
+     "by": "lenient 与 strict 都读出 /x 与 /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-059",
+   "theorem": "Kettle.zero_cl_stream_takes_two",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方在固定载荷上读出两条请求）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-064",
+   "theorem": "Kettle.zero_cl_stream_takes_two",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方在固定载荷上读出两条请求）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-065",
+   "theorem": "Kettle.zero_cl_stream_takes_two",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方在固定载荷上读出两条请求）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-078",
+   "theorem": "Kettle.zero_cl_stream_takes_two",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方在固定载荷上读出两条请求）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-102",
+   "theorem": "Kettle.zero_cl_stream_takes_two",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方在固定载荷上读出两条请求）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-148",
+   "theorem": "Kettle.zero_cl_stream_takes_two",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：只覆盖一方在固定载荷上读出两条请求）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-057",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058、CL-102 的判断：接受「一方不读内容」（偏差 cl0_all，S 类）后，两方在同一字节上一方读出空内容并留下 w_prefix、另一方把 w_prefix 读作内容，正是 0.CL 的读法分歧；固定例子）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-058",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "relation": "partial",
+   "why": "定理给出两方读法的分歧；提前响应与「第二个请求」的拼接没有出现在陈述中",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "后端提前响应且保持连接"
+    },
+    {
+     "text": "同一字节上一方读出空内容并留下 w_prefix、另一方把 w_prefix 读作内容",
+     "by": "两种读法在 w_cl 上的结果"
+    },
+    {
+     "text": "第二个请求的开头被当作第一个请求的内容"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-059",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058、CL-102 的判断：接受「一方不读内容」（偏差 cl0_all，S 类）后，两方在同一字节上一方读出空内容并留下 w_prefix、另一方把 w_prefix 读作内容，正是 0.CL 的读法分歧；固定例子）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-064",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058、CL-102 的判断：接受「一方不读内容」（偏差 cl0_all，S 类）后，两方在同一字节上一方读出空内容并留下 w_prefix、另一方把 w_prefix 读作内容，正是 0.CL 的读法分歧；固定例子）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-065",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058、CL-102 的判断：接受「一方不读内容」（偏差 cl0_all，S 类）后，两方在同一字节上一方读出空内容并留下 w_prefix、另一方把 w_prefix 读作内容，正是 0.CL 的读法分歧；固定例子）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-078",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058、CL-102 的判断：接受「一方不读内容」（偏差 cl0_all，S 类）后，两方在同一字节上一方读出空内容并留下 w_prefix、另一方把 w_prefix 读作内容，正是 0.CL 的读法分歧；固定例子）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-102",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "relation": "conditional",
+   "why": "接受「一方不读内容」后，两个合取项都由结论给出；后果（缓存被投毒）不在主张的这两个合取项中，主张原文的后果部分见 F-155，本行不计",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "代理认为请求没有内容",
+     "by": "接受的前提：一方不读内容（cl0_all）"
+    },
+    {
+     "text": "Web 服务器按 Content-Length 读取内容",
+     "by": "RFC 读法把 w_prefix 读作内容"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "一方对每个请求都不读内容（偏差 cl0_all，写在陈述里）",
+     "facts": [
+      "F-154"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-148",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "relation": "partial",
+   "why": "定理用「不读内容」的偏差代替「忽略以 CR 开头的 Content-Length」",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "代理忽略以 CR 开头的 Content-Length（认为没有内容）"
+    },
+    {
+     "text": "Web 服务器采用它并等待内容",
+     "by": "RFC 读法按 Content-Length 读内容"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-057",
+   "theorem": "SDControls.ctl_p_0cl",
+   "relation": "partial",
+   "why": "同 PH-01；死锁不在配置中",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "前端看不到 Content-Length、后端看得到"
+    },
+    {
+     "text": "形成 0.CL 形状的分歧",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-058",
+   "theorem": "SDControls.ctl_p_0cl",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "后端提前响应且保持连接"
+    },
+    {
+     "text": "第二个请求的开头被当作第一个请求的内容",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-059",
+   "theorem": "SDControls.ctl_p_0cl",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-064",
+   "theorem": "SDControls.ctl_p_0cl",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-065",
+   "theorem": "SDControls.ctl_p_0cl",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-078",
+   "theorem": "SDControls.ctl_p_0cl",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-102",
+   "theorem": "SDControls.ctl_p_0cl",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-148",
+   "theorem": "SDControls.ctl_p_0cl",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-058 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-07",
+   "claim": "CL-100",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-07",
+   "claim": "CL-101",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-07",
+   "claim": "CL-157",
+   "theorem": "Ambiguity.req_unique",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-07",
+   "claim": "CL-100",
+   "theorem": "NgxHeaders.ngx_ignore_bad_names_needed",
+   "relation": "related",
+   "why": "round-2 为仅相关：说的是 nginx 丢掉名字非法的字段行，不是头部块在哪里结束",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-07",
+   "claim": "CL-101",
+   "theorem": "NgxHeaders.ngx_ignore_bad_names_needed",
+   "relation": "related",
+   "why": "round-2 为仅相关：说的是 nginx 丢掉名字非法的字段行，不是头部块在哪里结束",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-07",
+   "claim": "CL-157",
+   "theorem": "NgxHeaders.ngx_ignore_bad_names_needed",
+   "relation": "related",
+   "why": "round-2 为仅相关：说的是 nginx 丢掉名字非法的字段行，不是头部块在哪里结束",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-07",
+   "claim": "CL-100",
+   "theorem": "SDControls.ctl_p_head",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "防火墙把空白续行当作续行，Web 服务器当作头部块结束"
+    },
+    {
+     "text": "看到两个请求",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-07",
+   "claim": "CL-101",
+   "theorem": "SDControls.ctl_p_head",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "代理不把单独的 CR 行当作头部块结束，Web 服务器当作结束"
+    },
+    {
+     "text": "头部块边界不同",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-07",
+   "claim": "CL-157",
+   "theorem": "SDControls.ctl_p_head",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "单独 LF 作为行分隔符的处理不同"
+    },
+    {
+     "text": "头部块的边界不同",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-08",
+   "claim": "CL-043",
+   "theorem": "ConnState.pause_desync",
+   "relation": "conditional",
+   "why": "接受来源对服务器的陈述后，两个合取项都由结论给出；固定例子",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "超时后只读了半个请求却保留连接",
+     "by": "接受的前提：服务器在超时后复用连接（布尔输入）"
+    },
+    {
+     "text": "后半部分被当作新请求",
+     "by": "超时后复用时读出 /x 与 /evil"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "服务器在超时后复用连接（布尔输入 true，写在陈述里）",
+     "facts": [
+      "F-073"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-08",
+   "claim": "CL-044",
+   "theorem": "ConnState.pause_desync",
+   "relation": "partial",
+   "why": "不区分端点",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "Apache 在自行生成响应的端点上"
+    },
+    {
+     "text": "有同样的超时行为",
+     "by": "同一读法（布尔输入）"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-08",
+   "claim": "CL-045",
+   "theorem": "ConnState.pause_desync",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-043 的判断：接受来源的陈述「超时后保留连接」（布尔输入，S 类）后，后半部分被读成新请求 /evil；固定例子）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-08",
+   "claim": "CL-147",
+   "theorem": "ConnState.pause_desync",
+   "relation": "partial",
+   "why": "定理中超时后余下全部被读，没有「丢弃一部分」",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "服务器等待超时后处理请求",
+     "by": "tstream 的超时分支"
+    },
+    {
+     "text": "丢弃部分随后到达的数据，之后的字节被解析为下一个请求"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-09",
+   "claim": "CL-070",
+   "theorem": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "relation": "conditional",
+   "why": "round-2 记为 strict。复核：写出 uri_write 是作者手写的 qwrite（目标取 uri_dec），「前端把 $uri 写进请求行」没有由模型推出，是接受的前提；所以是条件蕴含",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "前端把解码出的 CRLF 写入转发给上游的请求",
+     "by": "解码由 NgxUri.ngx_norm 给出（uri_t 解码为含 CR LF 的 uri_dec）；写入请求行是接受的前提（uri_write 由作者按 nginx 源码写出，不是模型推出）"
+    },
+    {
+     "text": "上游把它当作换行",
+     "by": "后端从 uri_write 读出 GET /a 与 GET /admin 两条请求"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "前端按 $uri 转发：把解码后的路径写进转发的请求行（nginx 的行为由源码模型给出；用 $uri 是部署配置，写在陈述里）（以 nginx 源码模型为据；写出方没有实现对应证据，按协议 v1 第 6.1 节不算 I 类，round-2b 改记 unfounded）",
+     "facts": [
+      "F-108"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-09",
+   "claim": "CL-071",
+   "theorem": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "relation": "partial",
+   "why": "评审 F05：定理没有响应队列与后果；第二个合取项没有建立",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "注入的两个 CRLF 使上游看到恰好两个请求",
+     "by": "接受前提后，后端读出 GET /a 与 GET /admin"
+    },
+    {
+     "text": "造成响应队列投毒"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-09",
+   "claim": "CL-072",
+   "theorem": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "relation": "partial",
+   "why": "响应的归属不在陈述中",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "走私两个完整请求",
+     "by": "接受前提后，后端读出两条完整请求"
+    },
+    {
+     "text": "响应被交给其他用户"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-09",
+   "claim": "CL-070",
+   "theorem": "SDControls.ctl_p_split",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "前端把解码出的 CRLF 写入转发的请求"
+    },
+    {
+     "text": "上游据此划出另一个请求",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-09",
+   "claim": "CL-071",
+   "theorem": "SDControls.ctl_p_split",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "注入的 CRLF 使上游看到恰好两个请求",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    },
+    {
+     "text": "造成响应队列投毒"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-09",
+   "claim": "CL-072",
+   "theorem": "SDControls.ctl_p_split",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-071 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-10",
+   "claim": "CL-056",
+   "theorem": "TwoHop.two_hop_no_hv",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：重新序列化的前端之后，后端看到的字段都来自前端写出的字段",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-10",
+   "claim": "CL-134",
+   "theorem": "TwoHop.two_hop_no_hv",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：重新序列化的前端之后，后端看到的字段都来自前端写出的字段",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-10",
+   "claim": "CL-056",
+   "theorem": "TwoHop.two_hop_ngx_values",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：说的是 nginx 作后端时看到的字段更少，不是后端看到前端看不到的字段",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-10",
+   "claim": "CL-134",
+   "theorem": "TwoHop.two_hop_ngx_values",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：说的是 nginx 作后端时看到的字段更少，不是后端看到前端看不到的字段",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-10",
+   "claim": "CL-056",
+   "theorem": "TwoHop.hap_ngx_vh",
+   "relation": "partial",
+   "why": "陈述把两种读者都放在后端；没有「前端看不到、后端处理」的组合，也没有后果",
+   "ic1": "n/a",
+   "ic2": "n/a",
+   "parts": [
+    {
+     "text": "同一字段对两种读者可见性不同",
+     "by": "nginx 读者看不到 x_a，RFC 读者看得到，写出是 HAProxy 前端可写出的"
+    },
+    {
+     "text": "后端处理前端看不到的字段"
+    },
+    {
+     "text": "造成 IP 伪造或认证绕过"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-10",
+   "claim": "CL-134",
+   "theorem": "TwoHop.hap_ngx_vh",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-056 的判断：两种读者对同一字段可见性不同（nginx 看不到、RFC 看得到）；如果 nginx 在前、RFC 在后，就是主张的读法分歧，但陈述把两者都当作后端，也不涉及后果）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-10",
+   "claim": "CL-056",
+   "theorem": "TwoHop.ngx_verbatim_vh",
+   "relation": "partial",
+   "why": "同上，前端是假想的透传前端",
+   "ic1": "n/a",
+   "ic2": "n/a",
+   "parts": [
+    {
+     "text": "同一字段对两种读者可见性不同",
+     "by": "nginx 读者看不到 x_a，RFC 读者看得到"
+    },
+    {
+     "text": "后端处理前端看不到的字段"
+    },
+    {
+     "text": "造成 IP 伪造或认证绕过"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-10",
+   "claim": "CL-134",
+   "theorem": "TwoHop.ngx_verbatim_vh",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-056 的判断：同上，前端是假想的透传前端；只覆盖读法分歧，不涉及后果）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-11",
+   "claim": "CL-027",
+   "theorem": "TwoHop.pair_hosts",
+   "relation": "partial",
+   "why": "只覆盖「后续 Host 原样到达」",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "代理只校验首个请求的 Host"
+    },
+    {
+     "text": "后续请求的 Host 原样到达后端",
+     "by": "后端逐条读到的 Host 就是前端逐条写出的 Host（合规写出）"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-11",
+   "claim": "CL-027",
+   "theorem": "TwoHop.validation_each_safe",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：逐条校验时后端读到的 Host 都合格",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-11",
+   "claim": "CL-027",
+   "theorem": "TwoHop.first_request_validation_bypass",
+   "relation": "partial",
+   "why": "round-2 记为 conditional。复核：校验发生在哪里没有建模，也不是陈述的前提，「只校验首个」不能作为接受的前提；所以是部分对应",
+   "ic1": "n/a",
+   "ic2": "n/a",
+   "parts": [
+    {
+     "text": "代理只校验首个请求的 Host"
+    },
+    {
+     "text": "首个请求合格，后续请求以内部 Host 到达后端",
+     "by": "首条 Host 通过 valid_a；两种后端都逐条读到 a 与 internal；internal 不通过 valid_a"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-12",
+   "claim": "CL-028",
+   "theorem": "ConnState.first_request_routing",
+   "relation": "conditional",
+   "why": "接受来源对前端的陈述后，结论给出主张的两个合取项",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "前端按第一个请求的 Host 路由整个连接",
+     "by": "接受的前提：前端采用按首个请求路由（round-2b 登记为前提）"
+    },
+    {
+     "text": "任意 Host 的后续请求到达该后端",
+     "by": "按首个请求路由时第二条（Host 为 b）被路由到 a"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "前端按连接上首个请求的 Host 路由整个连接（陈述同时计算 route_each 与 route_first，没有断言前端采用哪一种；对应时须把「采用 route_first」作为前提）",
+     "facts": [
+      "F-050"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-12",
+   "claim": "CL-028",
+   "theorem": "TwoHop.routing_first_safe",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：连接上 Host 都相同时按首个路由无害",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-12",
+   "claim": "CL-028",
+   "theorem": "TwoHop.first_request_routing_pair",
+   "relation": "conditional",
+   "why": "接受来源对前端的陈述后，结论给出主张的两个合取项",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "前端按第一个请求的 Host 路由整个连接",
+     "by": "接受的前提：前端采用按首个请求路由（round-2b 登记为前提）"
+    },
+    {
+     "text": "任意 Host 的后续请求到达该后端",
+     "by": "按首个请求路由时第二条（Host 为 internal）被路由到 a"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "前端按连接上首个请求的 Host 路由整个连接（陈述计算 pin，没有断言前端采用它；对应时须把「采用 pin」作为前提）",
+     "facts": [
+      "F-050"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-13",
+   "claim": "CL-141",
+   "theorem": "NodeReq.node_dev_two_host",
+   "relation": "partial",
+   "why": "只覆盖一个组件接受；不说各取哪一个",
+   "ic1": "n/a",
+   "ic2": "n/a",
+   "parts": [
+    {
+     "text": "一方接受带两个 Host 的请求",
+     "by": "llhttp 接受带两个 Host 的请求，任何 RFC profile 都不接受"
+    },
+    {
+     "text": "缓存代理与源站对重复 Host 取值不同"
+    },
+    {
+     "text": "缓存了错误主机的内容"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-18",
+   "claim": "CL-094",
+   "theorem": "Expect.early_skip_smuggles",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-095 的判断：偏差按路径跳过内容，来源说的是缓存命中时跳过；条件不同，只覆盖「跳过内容后余下被读成新请求」这一部分）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-18",
+   "claim": "CL-095",
+   "theorem": "Expect.early_skip_smuggles",
+   "relation": "partial",
+   "why": "偏差的条件是路径，不是缓存命中",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "缓存命中时不读请求内容"
+    },
+    {
+     "text": "未读的内容留在连接上，被当作下一个请求的开头",
+     "by": "偏差按路径跳过内容时，余下被读成 GET /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-18",
+   "claim": "CL-096",
+   "theorem": "Expect.early_skip_smuggles",
+   "relation": "partial",
+   "why": "同上",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "内容被走私"
+    },
+    {
+     "text": "被误当作下一个请求的开头",
+     "by": "余下被读成 GET /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-18",
+   "claim": "CL-097",
+   "theorem": "Expect.early_skip_smuggles",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-095 的判断：偏差按路径跳过内容，来源说的是缓存命中时跳过；条件不同，只覆盖「跳过内容后余下被读成新请求」这一部分）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-19",
+   "claim": "CL-009",
+   "theorem": "H2Msg.accept_cl_consistent",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的 H2 接收方接受的报文 content-length 都与内容一致，所以 H2.CL 需要前端偏差",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-19",
+   "claim": "CL-009",
+   "theorem": "H2Trans.ex_cl_verbatim_smuggles",
+   "relation": "conditional",
+   "why": "接受来源对前端的陈述后，结论覆盖每个合取项；固定例子",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "降级前端不核对 content-length",
+     "by": "接受的前提：翻译沿用收到的 content-length（t_verbatim）"
+    },
+    {
+     "text": "后端按较短的 Content-Length 提前结束",
+     "by": "后端读出两条请求"
+    },
+    {
+     "text": "剩余数据成为下一个请求的前缀",
+     "by": "第二条请求的目标是 /evil，来自 DATA 中多出的字节"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "降级翻译沿用收到的 content-length 而不按 DATA 长度生成（t_verbatim，写在陈述里）",
+     "facts": [
+      "F-017"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-19",
+   "claim": "CL-009",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "relation": "conditional",
+   "why": "同上",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "降级前端不核对 content-length",
+     "by": "接受的前提：前端逐段写出，不等内容收齐核对（serialize_progressive）"
+    },
+    {
+     "text": "后端按较短的 Content-Length 提前结束",
+     "by": "后端读出两条请求"
+    },
+    {
+     "text": "剩余数据成为下一个请求的前缀",
+     "by": "第二条请求的目标是 /evil"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "前端逐段写出降级后的请求，不等内容收齐再核对 content-length（serialize_progressive，写在陈述里）",
+     "facts": [
+      "F-017"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-19",
+   "claim": "CL-009",
+   "theorem": "DowngradeUnchecked.unchecked_boundary",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：翻译按 DATA 长度生成 content-length 时后端边界不变",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-20",
+   "claim": "CL-010",
+   "theorem": "H2Msg.ex_te_rejected_everywhere",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的 H2 profile 都拒绝 transfer-encoding，H2.TE 需要偏差",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-20",
+   "claim": "CL-011",
+   "theorem": "H2Msg.ex_te_rejected_everywhere",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的 H2 profile 都拒绝 transfer-encoding，H2.TE 需要偏差",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-20",
+   "claim": "CL-013",
+   "theorem": "H2Msg.ex_te_rejected_everywhere",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的 H2 profile 都拒绝 transfer-encoding，H2.TE 需要偏差",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-20",
+   "claim": "CL-014",
+   "theorem": "H2Msg.ex_te_rejected_everywhere",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的 H2 profile 都拒绝 transfer-encoding，H2.TE 需要偏差",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-20",
+   "claim": "CL-029",
+   "theorem": "H2Msg.ex_te_rejected_everywhere",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的 H2 profile 都拒绝 transfer-encoding，H2.TE 需要偏差",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-21",
+   "claim": "CL-035",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "relation": "related",
+   "why": "round-2 为仅相关：必要性方向，且是 H1 载荷",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-21",
+   "claim": "CL-050",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "relation": "related",
+   "why": "round-2 为仅相关：必要性方向，且是 H1 载荷",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-21",
+   "claim": "CL-035",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "relation": "partial",
+   "why": "前端是 nginx 的 H1 写出，不是 HTTP/2 降级",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "HTTP/2 请求经降级"
+    },
+    {
+     "text": "后端忽略 CL",
+     "by": "接受的前提（cl0_all）"
+    },
+    {
+     "text": "内容成为其他请求的前缀",
+     "by": "后端读出 GET /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-21",
+   "claim": "CL-050",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "relation": "partial",
+   "why": "同上",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "HTTP/2 请求在 CDN 内部被改写为 HTTP/1.1"
+    },
+    {
+     "text": "发生 H2.0 失步",
+     "by": "接受后端不读内容后，余下被读成新请求"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-114",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-120 的判断：结论是后端多读出一条请求；陈述没有说降级后声明的长度与实际内容的关系）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-115",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-120 的判断：结论是后端多读出一条请求；陈述没有说降级后声明的长度与实际内容的关系）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-116",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-120 的判断：结论是后端多读出一条请求；陈述没有说降级后声明的长度与实际内容的关系）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-117",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-120 的判断：结论是后端多读出一条请求；陈述没有说降级后声明的长度与实际内容的关系）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-118",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-120 的判断：结论是后端多读出一条请求；陈述没有说降级后声明的长度与实际内容的关系）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-119",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-120 的判断：结论是后端多读出一条请求；陈述没有说降级后声明的长度与实际内容的关系）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-120",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "relation": "partial",
+   "why": "方向相反：例子是后端多读出一条请求，主张是后续请求被吞作内容",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "转换后的请求内容不完整"
+    },
+    {
+     "text": "后续请求被当作其内容"
+    },
+    {
+     "text": "后端读出的请求与前端写出的不同",
+     "by": "后端多读出一条请求 /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-114",
+   "theorem": "H2Msg.accept_cl_consistent",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的接收方接受的报文长度一致",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-115",
+   "theorem": "H2Msg.accept_cl_consistent",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的接收方接受的报文长度一致",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-116",
+   "theorem": "H2Msg.accept_cl_consistent",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的接收方接受的报文长度一致",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-117",
+   "theorem": "H2Msg.accept_cl_consistent",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的接收方接受的报文长度一致",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-118",
+   "theorem": "H2Msg.accept_cl_consistent",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的接收方接受的报文长度一致",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-119",
+   "theorem": "H2Msg.accept_cl_consistent",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的接收方接受的报文长度一致",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "claim": "CL-120",
+   "theorem": "H2Msg.accept_cl_consistent",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的接收方接受的报文长度一致",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-23",
+   "claim": "CL-012",
+   "theorem": "DowngradeUnchecked.unchecked_no_resplit",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：按长度生成 content-length 且请求行不宽松时不会拆出新请求",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-23",
+   "claim": "CL-125",
+   "theorem": "DowngradeUnchecked.unchecked_no_resplit",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：按长度生成 content-length 且请求行不宽松时不会拆出新请求",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-23",
+   "claim": "CL-126",
+   "theorem": "DowngradeUnchecked.unchecked_no_resplit",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：按长度生成 content-length 且请求行不宽松时不会拆出新请求",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-23",
+   "claim": "CL-012",
+   "theorem": "SDControls.ctl_p_split",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "字段中注入的空行经降级"
+    },
+    {
+     "text": "后端恰好看到两个完整请求",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    },
+    {
+     "text": "响应队列错位"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-23",
+   "claim": "CL-125",
+   "theorem": "SDControls.ctl_p_split",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "反向代理为一个 HTTP/2 请求向上游发出额外的请求",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    },
+    {
+     "text": "额外请求来自 HTTP/2 请求的降级"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-23",
+   "claim": "CL-126",
+   "theorem": "SDControls.ctl_p_split",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "额外的请求使响应队列差一错位"
+    },
+    {
+     "text": "出现额外的请求",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-25",
+   "claim": "CL-019",
+   "theorem": "H2Msg.accept_profile_free",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：RFC 内的 H2 profile 接受的报文相同；重复 :path 在偏差取值上",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-26",
+   "claim": "CL-020",
+   "theorem": "H2Msg.accept_profile_free",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反；:authority 与 host 并存在偏差取值上",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-28",
+   "claim": "CL-022",
+   "theorem": "H2Msg.accept_profile_free",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反；字段名含冒号在偏差取值上",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-29",
+   "claim": "CL-023",
+   "theorem": "DowngradeUnchecked.ex_method_ws_smuggles",
+   "relation": "partial",
+   "why": "round-2 记为 conditional。复核：主张的「前端规则作用于 :path」没有出现在陈述中；所以是部分对应",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": ":method 中的空白使降级后的请求行带另一个路径",
+     "by": "后端读出 CONNECT a:80 与 GET /admin（接受后端容忍请求行多余内容）"
+    },
+    {
+     "text": "前端规则作用于 :path"
+    },
+    {
+     "text": "后端处理注入的路径",
+     "by": "后端读出 GET /admin"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-29",
+   "claim": "CL-023",
+   "theorem": "DowngradeUnchecked.unchecked_no_resplit",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：请求行不宽松或伪头不取 PlFieldValue 时方法不变",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-036",
+   "theorem": "Browser.csd_smuggles",
+   "relation": "partial",
+   "why": "此例只有一条浏览器请求，「下一个请求被加前缀」见 csd_hijack",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "服务器忽略浏览器请求的 Content-Length",
+     "by": "接受的前提：后端对 /x 不读内容（skip_x）"
+    },
+    {
+     "text": "浏览器连接上的下一个请求被加上前缀"
+    },
+    {
+     "text": "内容被读成新请求",
+     "by": "后端读出 GET /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-037",
+   "theorem": "Browser.csd_smuggles",
+   "relation": "conditional",
+   "why": "接受来源对服务器的陈述后，两个合取项都由结论给出",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "服务器忽略 Content-Length",
+     "by": "接受的前提：后端对 /x 不读内容（skip_x）"
+    },
+    {
+     "text": "请求可由浏览器跨域发出",
+     "by": "fetch_allowed f_att = true，浏览器写出带内容的 POST /x"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "后端对路径 /x 的请求不读内容（偏差 skip_x，写在陈述里）",
+     "facts": [
+      "F-066"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-040",
+   "theorem": "Browser.csd_smuggles",
+   "relation": "partial",
+   "why": "偏差按路径，不是按重定向",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "前端在重定向时忽略 Content-Length"
+    },
+    {
+     "text": "内容留在浏览器连接上",
+     "by": "后端把内容读成 GET /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-036",
+   "theorem": "Browser.csd_hijack",
+   "relation": "conditional",
+   "why": "接受来源对服务器的陈述后，两个合取项都由结论给出；固定例子",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "服务器忽略浏览器请求的 Content-Length",
+     "by": "接受的前提：后端对 /x 不读内容（skip_x）"
+    },
+    {
+     "text": "浏览器连接上的下一个请求被加上前缀",
+     "by": "受害者的 GET / 在后端被读成 GET /redirect"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "后端对路径 /x 的请求不读内容（偏差 skip_x，写在陈述里）",
+     "facts": [
+      "F-066"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-037",
+   "theorem": "Browser.csd_hijack",
+   "relation": "partial",
+   "why": "此例没有 fetch_allowed",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "服务器忽略 Content-Length",
+     "by": "接受的前提（skip_x）"
+    },
+    {
+     "text": "请求可由浏览器跨域发出"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-040",
+   "theorem": "Browser.csd_hijack",
+   "relation": "partial",
+   "why": "偏差按路径，不是按重定向",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "前端在重定向时忽略 Content-Length"
+    },
+    {
+     "text": "内容留在浏览器连接上，接到下一个请求前",
+     "by": "受害者的请求被读成 GET /redirect"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-036",
+   "theorem": "Browser.pair_browser_spec",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：RFC 后端读出浏览器写出的前缀",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-037",
+   "theorem": "Browser.pair_browser_spec",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：RFC 后端读出浏览器写出的前缀",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-040",
+   "theorem": "Browser.pair_browser_spec",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：RFC 后端读出浏览器写出的前缀",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-036",
+   "theorem": "Browser.browser_get_only_safe",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：排除 POST 与 CORS 时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-037",
+   "theorem": "Browser.browser_get_only_safe",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：排除 POST 与 CORS 时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-040",
+   "theorem": "Browser.browser_get_only_safe",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：排除 POST 与 CORS 时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-036",
+   "theorem": "SDControls.ctl_p_cl0",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "服务器忽略浏览器请求的 Content-Length"
+    },
+    {
+     "text": "下一个请求被加上前缀",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-037",
+   "theorem": "SDControls.ctl_p_cl0",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-036 的判断：分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-040",
+   "theorem": "SDControls.ctl_p_cl0",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "前端在重定向时忽略 Content-Length"
+    },
+    {
+     "text": "内容留在连接上",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，余下成为下一条消息的开头；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-33",
+   "claim": "CL-046",
+   "theorem": "ConnState.pause_desync",
+   "relation": "partial",
+   "why": "浏览器与延迟数据包没有建模",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "中间人延迟浏览器请求的数据包"
+    },
+    {
+     "text": "服务器超时后复用连接，后半部分被读成新请求",
+     "by": "接受前提后读出 /x 与 /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-33",
+   "claim": "CL-046",
+   "theorem": "Browser.csd_smuggles",
+   "relation": "partial",
+   "why": "没有暂停",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "中间人延迟浏览器请求的数据包"
+    },
+    {
+     "text": "浏览器连接上的请求被服务器读成两条",
+     "by": "接受 skip_x 后读出 POST /x 与 GET /evil"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-34",
+   "claim": "CL-084",
+   "theorem": "NodeReq.node_dev_te_junk",
+   "relation": "partial",
+   "why": "只覆盖一个组件",
+   "ic1": "n/a",
+   "ic2": "n/a",
+   "parts": [
+    {
+     "text": "llhttp 对 Transfer-Encoding 的解析与校验有缺陷",
+     "by": "llhttp 接受任何 RFC profile 都不接受的 Transfer-Encoding"
+    },
+    {
+     "text": "可能导致请求走私"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-34",
+   "claim": "CL-090",
+   "theorem": "NodeReq.node_dev_te_junk",
+   "relation": "partial",
+   "why": "只覆盖一个组件",
+   "ic1": "n/a",
+   "ic2": "n/a",
+   "parts": [
+    {
+     "text": "llhttp 对 Transfer-Encoding 的解析与校验有缺陷",
+     "by": "llhttp 接受任何 RFC profile 都不接受的 Transfer-Encoding"
+    },
+    {
+     "text": "可能导致请求走私"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-36",
+   "claim": "CL-085",
+   "theorem": "NodeReq.node_dev_lead_cr",
+   "relation": "partial",
+   "why": "只覆盖请求行前的 CR，不是一般的行尾；只覆盖一个组件",
+   "ic1": "n/a",
+   "ic2": "n/a",
+   "parts": [
+    {
+     "text": "llhttp 不严格以 CRLF 分隔",
+     "by": "llhttp 接受请求行前的单独 CR，任何 RFC profile 都不接受"
+    },
+    {
+     "text": "可能导致请求走私"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-36",
+   "claim": "CL-089",
+   "theorem": "NodeReq.node_dev_lead_cr",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-085 的判断：只覆盖请求行前的 CR，不是行尾不以 CRLF 结束的一般情形；不涉及两方组合）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-36",
+   "claim": "CL-091",
+   "theorem": "NodeReq.node_dev_lead_cr",
+   "relation": "partial",
+   "why": "只覆盖请求行前的 CR，不是一般的行尾；只覆盖一个组件",
+   "ic1": "n/a",
+   "ic2": "n/a",
+   "parts": [
+    {
+     "text": "llhttp 不严格以 CRLF 分隔",
+     "by": "llhttp 接受请求行前的单独 CR，任何 RFC profile 都不接受"
+    },
+    {
+     "text": "可能导致请求走私"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-36",
+   "claim": "CL-093",
+   "theorem": "NodeReq.node_dev_lead_cr",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-085 的判断：只覆盖请求行前的 CR，不是行尾不以 CRLF 结束的一般情形；不涉及两方组合）",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-37",
+   "claim": "CL-088",
+   "theorem": "Llhttp.ll_smoke_fold",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反：建模的是修复后的版本，它拒绝续行",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-39",
+   "claim": "CL-017",
+   "theorem": "H2Resp.head_response_no_content",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反且协议不同：说的是 H2 接收方拒绝带内容的 HEAD 响应",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-39",
+   "claim": "CL-061",
+   "theorem": "H2Resp.head_response_no_content",
+   "relation": "related",
+   "why": "round-2 为仅相关：方向相反且协议不同：说的是 H2 接收方拒绝带内容的 HEAD 响应",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-40",
+   "claim": "CL-063",
+   "theorem": "NgxFwd.ngx_fwd_dev_1xx_split",
+   "relation": "partial",
+   "why": "只覆盖第二个头部块的读法",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "响应带第二个头部块",
+     "by": "nginx 发出 100 后接完整的 200，读者读出 100 与一个完整的 200"
+    },
+    {
+     "text": "前端只处理第一个头部块"
+    },
+    {
+     "text": "敏感字段被传给客户端"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-40",
+   "claim": "CL-077",
+   "theorem": "NgxFwd.ngx_fwd_dev_1xx_split",
+   "relation": "partial",
+   "why": "同上",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "前端把意外的 100-continue 当作以关闭为界的响应"
+    },
+    {
+     "text": "后续响应作为其内容返回"
+    },
+    {
+     "text": "100 之后跟着一个完整的响应",
+     "by": "读者读出 100，余下是完整的 200"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-40",
+   "claim": "CL-080",
+   "theorem": "NgxFwd.ngx_fwd_dev_1xx_split",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-063 的判断：nginx 发出 100 后接内部响应，读者读出 100 与一个完整的 200；覆盖「第二个头部块」的读法，不涉及前端把 100 当作最终响应）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-41",
+   "claim": "CL-074",
+   "theorem": "RSer.no_response_splitting_through_proxy",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：转发序列化合规时下游读出同一响应",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-42",
+   "claim": "CL-162",
+   "theorem": "RPairs.rpair_rfc_reader",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：忠实后端与合规回答时第 i 个响应就是第 i 个请求的回答",
+   "ic1": "pass",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-42",
+   "claim": "CL-163",
+   "theorem": "RPairs.rpair_rfc_reader",
+   "relation": "related",
+   "why": "round-2 为仅相关：安全方向：忠实后端与合规回答时第 i 个响应就是第 i 个请求的回答",
+   "ic1": "pass",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-43",
+   "claim": "CL-160",
+   "theorem": "RespWriters.node_cl_poison",
+   "relation": "partial",
+   "why": "陈述的前提是应用写出的分帧与内容不一致，不是网关不按分帧；网关没有出现在陈述中",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "网关转发 CGI 响应时不按分帧字段"
+    },
+    {
+     "text": "下游按分帧读取",
+     "by": "四种读者都按分帧读出两个响应"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-43",
+   "claim": "CL-161",
+   "theorem": "RespWriters.node_cl_poison",
+   "relation": "conditional",
+   "why": "接受来源的陈述后，结论覆盖两个合取项；固定例子",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "内容中封装了另一个响应",
+     "by": "接受的前提：写出的 Content-Length 与内容不一致（n_wire）"
+    },
+    {
+     "text": "被当作后续请求的响应",
+     "by": "四种读者都把第二个响应读成内容为 evil 的 200"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "应用写出的 Content-Length 与实际内容不一致（n_wire，写在陈述里）",
+     "facts": [
+      "F-246"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-49",
+   "claim": "CL-016",
+   "theorem": "SDControls.ctl_n_pipe",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "同一连接上得到两个响应"
+    },
+    {
+     "text": "不说明存在边界分歧",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，两条请求依次读出；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-49",
+   "claim": "CL-031",
+   "theorem": "SDControls.ctl_n_pipe",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "前端按 chunked 处理、余下作为流水线请求"
+    },
+    {
+     "text": "不是失步",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，两条请求依次读出；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-50",
+   "claim": "CL-038",
+   "theorem": "Expect.pair_ngx_eclose",
+   "relation": "related",
+   "why": "round-2 为仅相关：说的是早答后关闭连接的后端，来源说的是早答后仍读取内容",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-50",
+   "claim": "CL-038",
+   "theorem": "Expect.abort_then_close",
+   "relation": "related",
+   "why": "round-2 为仅相关：说的是前端截断后关闭，不是服务器早答",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-51",
+   "claim": "CL-039",
+   "theorem": "SDControls.ctl_n_close",
+   "relation": "partial",
+   "why": "同 PH-01",
+   "ic1": "fail",
+   "ic2": "fail",
+   "parts": [
+    {
+     "text": "服务器不正确处理 CL"
+    },
+    {
+     "text": "响应后关闭连接，不可利用",
+     "by": "配置写入（不是推出）：抽象配置直接写出两方的结束位置，回答后关闭；IC1、IC2 失败"
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-51",
+   "claim": "CL-110",
+   "theorem": "SDControls.ctl_n_close",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-039 的判断：分类计算：回答后关闭的配置只有 Desync 为真，其余候选为假）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-51",
+   "claim": "CL-111",
+   "theorem": "SDControls.ctl_n_close",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-039 的判断：分类计算：回答后关闭的配置只有 Desync 为真，其余候选为假）",
+   "ic1": "fail",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-51",
+   "claim": "CL-039",
+   "theorem": "ExpectTiming.expect_timing_safe",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-111 的判断：接受来源的陈述「出口在 Expect 变体下关闭连接」（S 类，满足「不取 SFinalSkip」）与客户端动作合规后，后端只读到完整发出的请求）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-51",
+   "claim": "CL-110",
+   "theorem": "ExpectTiming.expect_timing_safe",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-111 的判断：接受来源的陈述「出口在 Expect 变体下关闭连接」（S 类，满足「不取 SFinalSkip」）与客户端动作合规后，后端只读到完整发出的请求）",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-51",
+   "claim": "CL-111",
+   "theorem": "ExpectTiming.expect_timing_safe",
+   "relation": "conditional",
+   "why": "接受来源对出口的陈述与客户端动作合规后，结论给出「没有走私」",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "Expect 变体下出口关闭连接",
+     "by": "接受的前提：服务器不在发出最终响应后跳过内容（关闭连接满足它）"
+    },
+    {
+     "text": "没有走私",
+     "by": "后端读到的是完整发出的请求的前缀"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "sa 从不取 SFinalSkip（服务器不在发出最终响应后跳过内容）",
+     "facts": [
+      "F-167"
+     ]
+    },
+    {
+     "premise": "ws 中每个动作的写出合规，且没有「停发后复用」（c_ok）",
+     "facts": [
+      "F-167"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-52",
+   "claim": "CL-112",
+   "theorem": "TwoHop.two_hop_no_hv",
+   "relation": "conditional",
+   "why": "接受来源对入口的陈述后，结论给出两个合取项",
+   "ic1": "pass",
+   "ic2": "pass",
+   "parts": [
+    {
+     "text": "入口用自己的字段替换变体",
+     "by": "接受的前提：写出是合规重新序列化的（qw_ok_ctl）"
+    },
+    {
+     "text": "变体没有到达出口",
+     "by": "后端看到的每个字段都来自前端写出的字段"
+    }
+   ],
+   "accepted": [
+    {
+     "premise": "ws 都是合规重新序列化的写出（qw_ok_ctl）",
+     "facts": [
+      "F-168"
+     ]
+    }
+   ]
+  },
+  {
+   "phenomenon": "PH-52",
+   "claim": "CL-113",
+   "theorem": "TwoHop.two_hop_no_hv",
+   "relation": "related",
+   "why": "定理结论不涉及该主张的任何合取项（round-2 对 CL-112 的判断：接受来源的陈述「入口用自己的字段重新写出」（合规重新序列化，S 类）后，后端看到的字段都来自入口写出的字段，变体到不了出口）",
+   "ic1": "pass",
+   "ic2": "pass"
+  }
+ ]
+}

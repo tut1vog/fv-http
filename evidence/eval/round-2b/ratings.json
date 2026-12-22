@@ -1,0 +1,3186 @@
+{
+ "schema": "eval-ratings/4",
+ "round": "round-2b",
+ "scope": [
+  "L1",
+  "L2"
+ ],
+ "baseline": "db2cf1bef46f6c992021897a4907f3e52cd48e9e",
+ "benchmark": "eval-benchmark-v1",
+ "evaluator_independence": "不独立：审计与评分由执行 EVAL-I 的同一个 Agent 完成，它读过 fv-http 的映射文档（v1 IC8）；外部审阅 NOT_PERFORMED",
+ "note": "round-2 的 L1、L2 按协议 v4 更正：原因写明证据强度；「没有类别」从 T-INEXPRESSIBLE 改为 T-NO-CATEGORY；L2 的理由按主张级对应复核；独立维度 category、description 对全部现象单独判定。",
+ "ratings": [
+  {
+   "phenomenon": "PH-01",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-007：攻击者能在下一个合法用户请求的开头加上任意内容，即后端读出的请求从前端写出的请求中间开始",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-007"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_clte 是「下游提前结束，余下内容成为下一条消息的开头」的抽象",
+     "theorems": [
+      "SDControls.ctl_p_clte"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-007：攻击者能在下一个合法用户请求的开头加上任意内容，即后端读出的请求从前端写出的请求中间开始",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-007"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_clte 是「下游提前结束，余下内容成为下一条消息的开头」的抽象",
+     "theorems": [
+      "SDControls.ctl_p_clte"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-02",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Desync 的条件是：接收方某次提交的结束位置不是对应写出的结束位置。F-005、F-009 用来源自己的术语说两方失步；该研究系列把失步定义为两方对每条报文在哪里结束不一致",
+     "category": "SDCorrespondence.Desync",
+     "facts": [
+      "F-005",
+      "F-009"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_clte 的文档把 TE.CL 与 CL.TE 归入同一抽象",
+     "theorems": [
+      "SDControls.ctl_p_clte"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Desync 的条件是：接收方某次提交的结束位置不是对应写出的结束位置。F-005、F-009 用来源自己的术语说两方失步；该研究系列把失步定义为两方对每条报文在哪里结束不一致",
+     "category": "SDCorrespondence.Desync",
+     "facts": [
+      "F-005",
+      "F-009"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_clte 的文档把 TE.CL 与 CL.TE 归入同一抽象",
+     "theorems": [
+      "SDControls.ctl_p_clte"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-03",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-002：后端只读到一部分，剩余数据留在连接上，下一个请求被接在其后",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-002"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 req_unique；没有陈述表达两方对重复 Content-Length 取不同值（决策点 cl_duplicates 存在，但没有对应的见证或定理）（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-002：后端只读到一部分，剩余数据留在连接上，下一个请求被接在其后",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-002"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 req_unique；没有陈述表达两方对重复 Content-Length 取不同值（决策点 cl_duplicates 存在，但没有对应的见证或定理）（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-04",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-242：两个服务器丢掉尾部字段的第一行，把其余部分当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-242"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 req_unique 与 stream_comparable；没有陈述表达两方块边界不同（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-242：两个服务器丢掉尾部字段的第一行，把其余部分当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-242"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 req_unique 与 stream_comparable；没有陈述表达两方块边界不同（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-05",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-058：后端忽略 Content-Length，把内容当作第二个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-058",
+      "F-210"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（nginx 前端可写出的 POST、无条件不读内容的后端）与结果（后端读出两条请求，第二条是前缀）；偏差是写进陈述的输入",
+     "theorems": [
+      "BodyDev.cl0_backend_smuggles"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-058：后端忽略 Content-Length，把内容当作第二个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-058",
+      "F-210"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（nginx 前端可写出的 POST、无条件不读内容的后端）与结果（后端读出两条请求，第二条是前缀）；偏差是写进陈述的输入",
+     "theorems": [
+      "BodyDev.cl0_backend_smuggles"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-06",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-095：后端把第二个请求的开头当作第一个请求的内容",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-095"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了两方（不读内容的一方与按 Content-Length 读的一方）在同一字节上的读法与结果（一方留下 w_prefix、另一方把它读作内容）",
+     "theorems": [
+      "BodyDev.zero_cl_hops_disagree"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-095：后端把第二个请求的开头当作第一个请求的内容",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-095"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了两方（不读内容的一方与按 Content-Length 读的一方）在同一字节上的读法与结果（一方留下 w_prefix、另一方把它读作内容）",
+     "theorems": [
+      "BodyDev.zero_cl_hops_disagree"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-07",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-150、F-151：防火墙把下一行当作续行，IIS 把同一输入读成两个请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-150",
+      "F-151"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_head 是头部结束位置分歧的抽象",
+     "theorems": [
+      "SDControls.ctl_p_head"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-150、F-151：防火墙把下一行当作续行，IIS 把同一输入读成两个请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-150",
+      "F-151"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_head 是头部结束位置分歧的抽象",
+     "theorems": [
+      "SDControls.ctl_p_head"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-08",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-073：Varnish 超时后只读了半个请求却保留连接，后半部分被当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-073"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（strict 读者、超时后复用连接的服务器）与结果（后半部分被读成 /evil）；超时后复用是布尔输入",
+     "theorems": [
+      "ConnState.pause_desync"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-073：Varnish 超时后只读了半个请求却保留连接，后半部分被当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-073"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（strict 读者、超时后复用连接的服务器）与结果（后半部分被读成 /evil）；超时后复用是布尔输入",
+     "theorems": [
+      "ConnState.pause_desync"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-09",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-109、F-110：注入的换行把转发给上游的请求拆成恰好两个请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-109",
+      "F-110"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（按 $uri 转发的 nginx 前端、上游读者）与结果（上游读出 GET /a 与 GET /admin）",
+     "theorems": [
+      "NgxNgx.ngx_ngx_uri_var_smuggles"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-109、F-110：注入的换行把转发给上游的请求拆成恰好两个请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-109",
+      "F-110"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（按 $uri 转发的 nginx 前端、上游读者）与结果（上游读出 GET /a 与 GET /admin）",
+     "theorems": [
+      "NgxNgx.ngx_ngx_uri_var_smuggles"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-10",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-088：被混淆的畸形 Host 字段 ALB 看不到，后端看得到",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-088"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 hap_ngx_vh、ngx_verbatim_vh 表达了两种读者对同一字段可见性不同，但两者都作后端，没有表达「前端看不到、后端看得到」的组合与其后果；two_hop_* 方向相反（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-088：被混淆的畸形 Host 字段 ALB 看不到，后端看得到",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-088"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 hap_ngx_vh、ngx_verbatim_vh 表达了两种读者对同一字段可见性不同，但两者都作后端，没有表达「前端看不到、后端看得到」的组合与其后果；two_hop_* 方向相反（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-11",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。fv-http 没有「只对连接上首个请求应用某项检查」的类别定义；校验在 TwoHop 中只是谓词参数 valid，首请求校验只出现在固定例子里",
+     "strength": "no_category"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。fv-http 没有「只对连接上首个请求应用某项检查」的类别定义；校验在 TwoHop 中只是谓词参数 valid，首请求校验只出现在固定例子里",
+     "strength": "no_category"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：TwoHop.first_request_validation_bypass 给出首条 Host 合格、第二条 Host 为 internal 且两种后端都读到 internal；但「代理只校验首个请求」这一组件行为没有任何定义或前提表达（校验位置没有建模），描述缺少参与组件之一。TwoHop.pair_hosts 只说后续 Host 原样到达。"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-12",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "route_first 的条件是：整条连接按首个请求的 Host 路由。F-050：前端用第一个请求的 Host 选择后端，此后同一连接上的请求都发往同一后端",
+     "category": "ConnState.route_first",
+     "facts": [
+      "F-050"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（strict 读出的两条请求、按首个请求路由）与结果（第二条请求被路由到 a 而不是 b）",
+     "theorems": [
+      "ConnState.first_request_routing"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "route_first 的条件是：整条连接按首个请求的 Host 路由。F-050：前端用第一个请求的 Host 选择后端，此后同一连接上的请求都发往同一后端",
+     "category": "ConnState.route_first",
+     "facts": [
+      "F-050"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（strict 读出的两条请求、按首个请求路由）与结果（第二条请求被路由到 a 而不是 b）",
+     "theorems": [
+      "ConnState.first_request_routing"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-13",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-214、F-215：缓存代理取第一个 Host，源站取第二个",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-214",
+      "F-215"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 node_dev_two_host 只表达一个组件（llhttp 接受两个 Host）；没有陈述表达两方各取哪一个（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-214、F-215：缓存代理取第一个 Host，源站取第二个",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-214",
+      "F-215"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 node_dev_two_host 只表达一个组件（llhttp 接受两个 Host）；没有陈述表达两方各取哪一个（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-14",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "两方读出的请求目标相同，分歧在 URI 的解释（编码的问号是否为分隔符）；docs/modeling-gaps.md 第 9 条声明 URI 规范化等代理改写的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "两方读出的请求目标相同，分歧在 URI 的解释（编码的问号是否为分隔符）；docs/modeling-gaps.md 第 9 条声明 URI 规范化等代理改写的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-15",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在路径规范化；docs/modeling-gaps.md 第 9 条声明 URI 规范化没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在路径规范化；docs/modeling-gaps.md 第 9 条声明 URI 规范化没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-16",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-192：对同一请求，缓存服务器看到 /，后端看到另一路径",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-192"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "需要缓存键与源站读法的组合；docs/modeling-gaps.md 第 9、13 条声明代理改写的语义面与缓存和读法分歧的组合没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-192：对同一请求，缓存服务器看到 /，后端看到另一路径",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-192"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "需要缓存键与源站读法的组合；docs/modeling-gaps.md 第 9、13 条声明代理改写的语义面与缓存和读法分歧的组合没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-17",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。分歧在请求内容的 multipart 格式；fv-http 的读法与偏差词汇止于 HTTP 报文分帧，没有内容格式的类别，modeling-gaps 也没有把它声明为范围外",
+     "strength": "no_category"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。分歧在请求内容的 multipart 格式；fv-http 的读法与偏差词汇止于 HTTP 报文分帧，没有内容格式的类别，modeling-gaps 也没有把它声明为范围外",
+     "strength": "no_category"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-18",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-143：被走私的内容被误当作下一个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-143"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 early_skip_smuggles 表达按路径跳过内容，没有以缓存命中为条件的陈述；条件不同，不能当作同一现象的描述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-143：被走私的内容被误当作下一个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-143"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 early_skip_smuggles 表达按路径跳过内容，没有以缓存命中为条件的陈述；条件不同，不能当作同一现象的描述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-19",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-018：后端因 Content-Length 不正确提前结束，剩余数据被当作另一个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-018"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（沿用收到的 content-length 的降级前端、H1 后端）与结果（后端读出两条请求，第二条为 /evil）",
+     "theorems": [
+      "H2Trans.ex_cl_verbatim_smuggles"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-018：后端因 Content-Length 不正确提前结束，剩余数据被当作另一个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-018"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（沿用收到的 content-length 的降级前端、H1 后端）与结果（后端读出两条请求，第二条为 /evil）",
+     "theorems": [
+      "H2Trans.ex_cl_verbatim_smuggles"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-20",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "BoundaryDisc 的条件是：两方都接受同一输入、消耗的长度不同。F-022：降级后 chunked 优先于前端插入的 Content-Length，后端提前结束请求内容",
+     "category": "SDCorrespondence.BoundaryDisc",
+     "facts": [
+      "F-022"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 ex_te_rejected_everywhere；没有带 transfer-encoding 偏差的 H2.TE 见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "BoundaryDisc 的条件是：两方都接受同一输入、消耗的长度不同。F-022：降级后 chunked 优先于前端插入的 Content-Length，后端提前结束请求内容",
+     "category": "SDCorrespondence.BoundaryDisc",
+     "facts": [
+      "F-022"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 ex_te_rejected_everywhere；没有带 transfer-encoding 偏差的 H2.TE 见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-21",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Desync 的条件同 PH-02。F-062、F-082 用来源的术语说发生了 H2.0 desync",
+     "category": "SDCorrespondence.Desync",
+     "facts": [
+      "F-062",
+      "F-082"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 cl0_backend_smuggles 只表达 H1 前端之后忽略内容的后端；没有 HTTP/2 降级前端的陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Desync 的条件同 PH-02。F-062、F-082 用来源的术语说发生了 H2.0 desync",
+     "category": "SDCorrespondence.Desync",
+     "facts": [
+      "F-062",
+      "F-082"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 cl0_backend_smuggles 只表达 H1 前端之后忽略内容的后端；没有 HTTP/2 降级前端的陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-22",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-176：随后转发的请求被当作内容",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-176"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 ex_progressive_smuggles 的结论是后端多读出一条请求，不是声明长度大于内容、后续请求被吞入内容（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-176：随后转发的请求被当作内容",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-176"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 ex_progressive_smuggles 的结论是后端多读出一条请求，不是声明长度大于内容、后续请求被吞入内容（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-23",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-025、F-184：后端看到恰好两个请求，转换生成了多个 HTTP/1 请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-025",
+      "F-184"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_split 是 H2 请求拆分的抽象",
+     "theorems": [
+      "SDControls.ctl_p_split"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-025、F-184：后端看到恰好两个请求，转换生成了多个 HTTP/1 请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-025",
+      "F-184"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_split 是 H2 请求拆分的抽象",
+     "theorems": [
+      "SDControls.ctl_p_split"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-24",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-035：前后端都认为只有一个请求，但对内容起点判断不同",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-035"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "EVAL-I 没有找到任何已有成果，清单中没有对应陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-035：前后端都认为只有一个请求，但对内容起点判断不同",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-035"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "EVAL-I 没有找到任何已有成果，清单中没有对应陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-25",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "PseudoDev 的取值 AllowDupPseudo 的条件是：接受重复的伪字段。F-037：有服务器接受多个 :path，各实现处理的 :path 不一致",
+     "category": "Downgrade.PseudoDev",
+     "facts": [
+      "F-037"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 AllowDupPseudo 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "PseudoDev 的取值 AllowDupPseudo 的条件是：接受重复的伪字段。F-037：有服务器接受多个 :path，各实现处理的 :path 不一致",
+     "category": "Downgrade.PseudoDev",
+     "facts": [
+      "F-037"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 AllowDupPseudo 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-26",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "HostDev 的取值 KeepBoth 的条件是：host 与 :authority 同时出现时都保留。F-038：两者可以同时出现",
+     "category": "Downgrade.HostDev",
+     "facts": [
+      "F-038"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 KeepBoth 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "HostDev 的取值 KeepBoth 的条件是：host 与 :authority 同时出现时都保留。F-038：两者可以同时出现",
+     "category": "Downgrade.HostDev",
+     "facts": [
+      "F-038"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 KeepBoth 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-27",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在服务器用 :scheme 拼接 URL；docs/modeling-gaps.md 第 9 条声明代理改写与路由的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在服务器用 :scheme 拼接 URL；docs/modeling-gaps.md 第 9 条声明代理改写与路由的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-28",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "NameDev 的取值 AcceptColon 的条件是：接受含冒号的字段名。F-041：含冒号的字段名在降级后形成 Host 字段，前提是前端接受了它",
+     "category": "Downgrade.NameDev",
+     "facts": [
+      "F-041"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 AcceptColon 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "NameDev 的取值 AcceptColon 的条件是：接受含冒号的字段名。F-041：含冒号的字段名在降级后形成 Host 字段，前提是前端接受了它",
+     "category": "Downgrade.NameDev",
+     "facts": [
+      "F-041"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 AcceptColon 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-29",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "PseudoDev 的取值 AcceptPseudoSp 的条件是：伪字段的值可以含空格。F-043：Apache mod_proxy 允许 :method 含空格",
+     "category": "Downgrade.PseudoDev",
+     "facts": [
+      "F-043"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（接受 :method 含空白的前端、宽松请求行的后端）与结果（后端读出另一路径 /admin）；用的是 HTAB 变体",
+     "theorems": [
+      "DowngradeUnchecked.ex_method_ws_smuggles"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "PseudoDev 的取值 AcceptPseudoSp 的条件是：伪字段的值可以含空格。F-043：Apache mod_proxy 允许 :method 含空格",
+     "category": "Downgrade.PseudoDev",
+     "facts": [
+      "F-043"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（接受 :method 含空白的前端、宽松请求行的后端）与结果（后端读出另一路径 /admin）；用的是 HTAB 变体",
+     "theorems": [
+      "DowngradeUnchecked.ex_method_ws_smuggles"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-30",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。H2 降级的偏差词汇（Downgrade.NameDev）没有「以空格开头的字段名」，H1 侧的续行决策点不涉及降级前端",
+     "strength": "no_category"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。H2 降级的偏差词汇（Downgrade.NameDev）没有「以空格开头的字段名」，H1 侧的续行决策点不涉及降级前端",
+     "strength": "no_category"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-31",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "需要缓存保存源站错误响应的语义；docs/modeling-gaps.md 第 13 条声明缓存与读法分歧的组合没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "需要缓存保存源站错误响应的语义；docs/modeling-gaps.md 第 13 条声明缓存与读法分歧的组合没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-32",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "BodyDev 的条件是：按方法与目标，这一跳不读 Content-Length 宣告的内容。F-066：服务器忽略请求的 Content-Length；F-070：Akamai 发重定向时忽略它，把内容留在连接上",
+     "category": "BodyDev.BodyDev",
+     "facts": [
+      "F-066",
+      "F-070"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（fetch 允许的浏览器请求、对 /x 不读内容的服务器）与结果（服务器读出两条请求，第二条是前缀）",
+     "theorems": [
+      "Browser.csd_smuggles"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "BodyDev 的条件是：按方法与目标，这一跳不读 Content-Length 宣告的内容。F-066：服务器忽略请求的 Content-Length；F-070：Akamai 发重定向时忽略它，把内容留在连接上",
+     "category": "BodyDev.BodyDev",
+     "facts": [
+      "F-066",
+      "F-070"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（fetch 允许的浏览器请求、对 /x 不读内容的服务器）与结果（服务器读出两条请求，第二条是前缀）",
+     "theorems": [
+      "Browser.csd_smuggles"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-33",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-073：服务器超时后只读了半个请求却保留连接，后半部分被当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-073"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 pause_desync 只表达服务器侧，csd_smuggles 没有暂停；没有陈述表达浏览器发出、数据包被延迟的组合（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-073：服务器超时后只读了半个请求却保留连接，后半部分被当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-073"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 pause_desync 只表达服务器侧，csd_smuggles 没有暂停；没有陈述表达浏览器发出、数据包被延迟的组合（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-34",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "UNKNOWN",
+     "reason": "E-FACT",
+     "why": "可以用 AcceptDisc 或 ParseDisc 归类，但来源只说「没有正确解析和校验」，没有说 llhttp 把哪些取值读成什么",
+     "missing": "llhttp 对 Transfer-Encoding 的具体读法或接受的取值",
+     "strength": "evidence"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "UNKNOWN",
+     "reason": "E-FACT",
+     "why": "可以用 AcceptDisc 或 ParseDisc 归类，但来源只说「没有正确解析和校验」，没有说 llhttp 把哪些取值读成什么",
+     "missing": "llhttp 对 Transfer-Encoding 的具体读法或接受的取值",
+     "strength": "evidence"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：NodeReq.node_dev_te_junk 只表达一个组件（llhttp 接受、RFC profile 不接受），没有两方组合与结果"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-35",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "UNKNOWN",
+     "reason": "E-FACT",
+     "why": "同 PH-34：来源只说多行 Transfer-Encoding「没有正确处理」",
+     "missing": "llhttp 对多行 Transfer-Encoding 的具体读法",
+     "strength": "evidence"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "UNKNOWN",
+     "reason": "E-FACT",
+     "why": "同 PH-34：来源只说多行 Transfer-Encoding「没有正确处理」",
+     "missing": "llhttp 对多行 Transfer-Encoding 的具体读法",
+     "strength": "evidence"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-36",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "HeaderDev 的取值 cr_run 与 Profile 的 bare_lf_fields、bare_cr_fields 决策点的条件是：字段行不以 CRLF 结束也被接受。F-134：llhttp 没有正确处理不以 CRLF 结束的字段行",
+     "category": "Deviation.HeaderDev",
+     "facts": [
+      "F-134"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 node_dev_lead_cr 只覆盖请求行前的 CR，且只有一个组件（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "HeaderDev 的取值 cr_run 与 Profile 的 bare_lf_fields、bare_cr_fields 决策点的条件是：字段行不以 CRLF 结束也被接受。F-134：llhttp 没有正确处理不以 CRLF 结束的字段行",
+     "category": "Deviation.HeaderDev",
+     "facts": [
+      "F-134"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 node_dev_lead_cr 只覆盖请求行前的 CR，且只有一个组件（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-37",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "HeaderDev 与 Profile 的 unfold_obs_fold_fields 决策点描述续行的处理。F-132：Node.js 把被续行折叠的 transfer-encoding 当作 chunked",
+     "category": "Deviation.HeaderDev",
+     "facts": [
+      "F-132"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 ll_smoke_fold（修复后的版本拒绝续行）（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "HeaderDev 与 Profile 的 unfold_obs_fold_fields 决策点描述续行的处理。F-132：Node.js 把被续行折叠的 transfer-encoding 当作 chunked",
+     "category": "Deviation.HeaderDev",
+     "facts": [
+      "F-132"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 ll_smoke_fold（修复后的版本拒绝续行）（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-38",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。分歧在服务器与应用之间；应用读取内容的方式不是 fv-http 的 HTTP 组件，没有对应类别",
+     "strength": "no_category"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。分歧在服务器与应用之间；应用读取内容的方式不是 fv-http 的 HTTP 组件，没有对应类别",
+     "strength": "no_category"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-39",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-033：前端按 HEAD 响应中的 Content-Length 超读，把被走私请求的响应的一部分交给客户端",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-033"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向与协议都不同的 head_response_no_content（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-033：前端按 HEAD 响应中的 Content-Length 超读，把被走私请求的响应的一部分交给客户端",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-033"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向与协议都不同的 head_response_no_content（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-40",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-119、F-120：nginx 把意外的 100-continue 当作没有 Content-Length 的响应读到连接结束，被走私请求的响应随之返回",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-119",
+      "F-120"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（nginx 发出 100 后接内部响应、下游读者）与结果（读者在 100 之后读出一个完整的 200）；前端把 100 当作最终响应这一步是写死的发出字节",
+     "theorems": [
+      "NgxFwd.ngx_fwd_dev_1xx_split"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-119、F-120：nginx 把意外的 100-continue 当作没有 Content-Length 的响应读到连接结束，被走私请求的响应随之返回",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-119",
+      "F-120"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（nginx 发出 100 后接内部响应、下游读者）与结果（读者在 100 之后读出一个完整的 200）；前端把 100 当作最终响应这一步是写死的发出字节",
+     "theorems": [
+      "NgxFwd.ngx_fwd_dev_1xx_split"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-41",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-114、F-115：前端处理响应时超读，并把多出的数据转发（来源说超读是推测）",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-114",
+      "F-115"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 no_response_splitting_through_proxy（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-114、F-115：前端处理响应时超读，并把多出的数据转发（来源说超读是推测）",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-114",
+      "F-115"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 no_response_splitting_through_proxy（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-42",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "reads_answers 的条件是：前端读到的第 i 个响应就是第 i 个请求的回答。F-249：攻击者取得本应发给受害者的响应，即这一条件不成立",
+     "category": "RPairs.reads_answers",
+     "facts": [
+      "F-249"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 rpair_rfc_reader；没有服务器并发处理流水线请求的陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "reads_answers 的条件是：前端读到的第 i 个响应就是第 i 个请求的回答。F-249：攻击者取得本应发给受害者的响应，即这一条件不成立",
+     "category": "RPairs.reads_answers",
+     "facts": [
+      "F-249"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 rpair_rfc_reader；没有服务器并发处理流水线请求的陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-43",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-247：封装在内容中的响应毒化响应队列，被当作第二个响应",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-247"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（写错 Content-Length 的应用、四种读者）与结果（多出的字节被读成第二个响应）",
+     "theorems": [
+      "RespWriters.node_cl_poison"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-247：封装在内容中的响应毒化响应队列，被当作第二个响应",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-247"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（写错 Content-Length 的应用、四种读者）与结果（多出的字节被读成第二个响应）",
+     "theorems": [
+      "RespWriters.node_cl_poison"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-44",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-125：注入较短的 Content-Length 并补全第二个响应，理论上可以触发失步（来源说只是理论上）",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-125"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "EVAL-I 没有找到任何已有成果，清单中没有对应陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-125：注入较短的 Content-Length 并补全第二个响应，理论上可以触发失步（来源说只是理论上）",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-125"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "EVAL-I 没有找到任何已有成果，清单中没有对应陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-53",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在路径参数的解释；docs/modeling-gaps.md 第 9 条声明 URI 规范化没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在路径参数的解释；docs/modeling-gaps.md 第 9 条声明 URI 规范化没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-54",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在绝对形式请求目标与 Host 的取舍；docs/modeling-gaps.md 第 9 条声明 Host 改写与路由的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在绝对形式请求目标与 Host 的取舍；docs/modeling-gaps.md 第 9 条声明 Host 改写与路由的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "composition": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    },
+    "observation": {
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮独立维度只评 category 与 description（协议 v4 第 5.5 节）"
+    }
+   }
+  }
+ ],
+ "independent_scope": [
+  "category",
+  "description"
+ ]
+}

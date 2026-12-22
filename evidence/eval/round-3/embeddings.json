@@ -1,0 +1,63 @@
+{
+ "schema": "eval-embeddings/1",
+ "round": "round-3",
+ "note": "EVAL25：表示中经过的嵌入定理与参数化组合项。参数化定义（JProf、WrP、RdP）登记为「经参数实例化进入 P」的项：实例化本身没有前提，所以前提为空；不保持的观察逐条写出。",
+ "theorems": [
+  {
+   "name": "P3Embed.of_parser_obs",
+   "sha256": "9273d2d9146a49b8dc2b763bd704fa52c4d13e01cece1d963dfc28c41cb257c1",
+   "quantifiers": "∀ M x os（M : Coverage.parser）",
+   "premises": [],
+   "preserves": "连接观察：Obs hcont (of_parser M) x os 与 Conn M x os 等价，即在一条字节串上反复读取、每次从上一次的剩余开始",
+   "not_preserved": "增量到达（IObs 需 IStable）；时间；of_parser 无状态，两次独立输入之间不保留字节"
+  },
+  {
+   "name": "P3Core.of_rel_obs",
+   "sha256": "3c2a94ad0013892ef0d07688cfee0bc963050167db3dbde7cb1b0217fdbe36cf",
+   "quantifiers": "∀ R x os",
+   "premises": [],
+   "preserves": "of_rel R 的连接观察就是从唯一状态出发的运行",
+   "not_preserved": "of_rel 无状态：输入之间不保留未读字节；续读函数（cont）由使用者给出，须只取输出中的剩余字节"
+  },
+  {
+   "name": "P3Chain.JProf",
+   "sha256": "7f0118220705afe544d47944f7b45af9e81189b8497a99390bfbf6093da7164b",
+   "quantifiers": "∀ lim early hostv buffering part mr2（Section 变量）",
+   "premises": [],
+   "preserves": "两跳请求链的顺序观察（经 jio 分类）：客户端写入、前端提交与转发（OFwd、OStop）、后端在持久 hop 2 上的读取（ORead2 got c）与关闭；后端槽 mr2 接受任意 CompStream.mreader",
+   "not_preserved": "前端固定为 nginx 读取器模型 ClosePolicy.ngx_close_mr lim early 与其写出 fwd_of hostv buffering part（不是参数）；没有响应方向；没有多于一个后端"
+  },
+  {
+   "name": "P3Chain.jprof_parchain",
+   "sha256": "d2906e1e37505389ac4049db5b2efa21e826096c026a489835005877840aad97",
+   "quantifiers": "∀ lim early hostv buffering part mr2（Section 变量）",
+   "premises": [],
+   "preserves": "JProf 的每个顺序观察都是 PC 并行组合 PCComp.ParChain 的顺序观察（OObsLe）；反向为 P3Chain.parchain_jprof",
+   "not_preserved": "同 JProf：前端固定为 nginx 模型"
+  },
+  {
+   "name": "P3Codec.ftb_dec",
+   "sha256": "09d79fdd0b478ff36d69c3aa45da7cc84598aca45301d16e38d2462232abc3b7",
+   "quantifiers": "∀ p t b",
+   "premises": [],
+   "preserves": "FtbP p t b = seq (TransP p t) (BackP b) 的系统分解（SDecomp），保持 KStep、KTrace",
+   "not_preserved": "BackP b 用 P3Codec.rd：只有 spec b 读完整条转发且剩余为空时给出请求，读出多个请求或留下字节时为 None；后端不保留字节，下一条转发不受影响"
+  },
+  {
+   "name": "P3Resp.WrP",
+   "sha256": "f780372b83d2f359c7312104fd2f27832e6baf85b680eb3822a1c402fa53d958",
+   "quantifiers": "∀ Ctx Rsp B ser wok cls rd eqv（Section 变量）",
+   "premises": [],
+   "preserves": "响应写出方的 Profile：按事件写出 ser c r，与 RdP 经 P3Async.aseq 组合（P3Resp.resp_system）",
+   "not_preserved": "与 RdP 共用一个响应类型 Rsp：写出函数的输入类型与读取函数的输出类型须相同；没有请求方向"
+  },
+  {
+   "name": "P3Resp.RdP",
+   "sha256": "f1dd5bf884531f2ac924ce05ca182e1e55c5f912791885d7c16c14dec274be32",
+   "quantifiers": "∀ Ctx Rsp B ser wok cls rd eqv（Section 变量）",
+   "premises": [],
+   "preserves": "响应读取方的 Profile：保留等待中的请求上下文与未读字节，输出读到的响应及其消耗的字节数",
+   "not_preserved": "同 WrP：共用 Rsp；只有一条连接；没有按 close 定界的响应参与组合（P3Resp 文件头）"
+  }
+ ]
+}

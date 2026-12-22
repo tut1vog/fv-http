@@ -1,0 +1,3848 @@
+{
+ "schema": "eval-ratings/4",
+ "round": "round-3",
+ "scope": [
+  "L1",
+  "L2",
+  "L3"
+ ],
+ "baseline": "db2cf1bef46f6c992021897a4907f3e52cd48e9e",
+ "benchmark": "eval-benchmark-v1",
+ "evaluator_independence": "不独立：审计与评分由执行 EVAL-I 的同一个 Agent 完成，它读过 fv-http 的映射文档（v1 IC8）；外部审阅 NOT_PERFORMED",
+ "note": "EVAL26–EVAL28：组件、组合、观察对 46 个主分母现象独立判断（协议 v4 第 5.3 节）；L3 只在 L2 达到时与 representable 一致，否则为 NOT_REACHED。",
+ "ratings": [
+  {
+   "phenomenon": "PH-01",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-007：攻击者能在下一个合法用户请求的开头加上任意内容，即后端读出的请求从前端写出的请求中间开始",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-007"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_clte 是「下游提前结束，余下内容成为下一条消息的开头」的抽象",
+     "theorems": [
+      "SDControls.ctl_p_clte"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组件、组合没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组件、组合所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-007：攻击者能在下一个合法用户请求的开头加上任意内容，即后端读出的请求从前端写出的请求中间开始",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-007"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_clte 是「下游提前结束，余下内容成为下一条消息的开头」的抽象",
+     "theorems": [
+      "SDControls.ctl_p_clte"
+     ]
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "后端按 chunked 可由 P3Embed.iota1 strict 表示；前端角色「Content-Length 与 Transfer-Encoding 同在时按 Content-Length 读取（或看不到变形的 Transfer-Encoding 字段）」没有已有读取器：RFC 决策点 te_with_cl 只有拒绝与按 TE 两种取值，偏差词汇中也没有忽略 TE 的完整读取器",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（按 Content-Length 读取而不看 Transfer-Encoding）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。后端读出的请求起点落在转发中间（边界）、多出的请求（数目）、同一 hop 2 上的后续读取（连接）由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": [
+      "boundary",
+      "cardinality",
+      "connection"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-02",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Desync 的条件是：接收方某次提交的结束位置不是对应写出的结束位置。F-005、F-009 用来源自己的术语说两方失步；该研究系列把失步定义为两方对每条报文在哪里结束不一致",
+     "category": "SDCorrespondence.Desync",
+     "facts": [
+      "F-005",
+      "F-009"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_clte 的文档把 TE.CL 与 CL.TE 归入同一抽象",
+     "theorems": [
+      "SDControls.ctl_p_clte"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组件、组合没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组件、组合所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Desync 的条件是：接收方某次提交的结束位置不是对应写出的结束位置。F-005、F-009 用来源自己的术语说两方失步；该研究系列把失步定义为两方对每条报文在哪里结束不一致",
+     "category": "SDCorrespondence.Desync",
+     "facts": [
+      "F-005",
+      "F-009"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_clte 的文档把 TE.CL 与 CL.TE 归入同一抽象",
+     "theorems": [
+      "SDControls.ctl_p_clte"
+     ]
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端按 chunked 可由 P3Embed.iota1 strict 表示；后端角色「不把 Transfer-Encoding 当作 chunked、按 Content-Length 读取」没有已有读取器（同 PH-01；te_in_http10 的 RFC 取值是按错误分帧处理后关闭或拒绝，不是按 Content-Length）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（按 chunked 读取并把 Transfer-Encoding 与 Content-Length 一并转发；nginx 前端按自身重新分帧）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。后端读出的请求结束位置与转发的结束位置不同（边界）由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": [
+      "boundary"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-03",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-002：后端只读到一部分，剩余数据留在连接上，下一个请求被接在其后",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-002"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 req_unique；没有陈述表达两方对重复 Content-Length 取不同值（决策点 cl_duplicates 存在，但没有对应的见证或定理）（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-002：后端只读到一部分，剩余数据留在连接上，下一个请求被接在其后",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-002"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 req_unique；没有陈述表达两方对重复 Content-Length 取不同值（决策点 cl_duplicates 存在，但没有对应的见证或定理）（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "两方各取一个 Content-Length 值（第一个、最后一个、另一种数值解析或截断）：RFC 决策点 cl_duplicates 只覆盖同值列表，偏差词汇与已登记定理中没有取不同值的完整读取器",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（按某一个 Content-Length 值读取）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。边界、数目与 hop 2 上的后续读取由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": [
+      "boundary",
+      "cardinality",
+      "connection"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-04",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-242：两个服务器丢掉尾部字段的第一行，把其余部分当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-242"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 req_unique 与 stream_comparable；没有陈述表达两方块边界不同（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-242：两个服务器丢掉尾部字段的第一行，把其余部分当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-242"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 req_unique 与 stream_comparable；没有陈述表达两方块边界不同（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "两方 chunked 解析的差别（块行以单独 CR 结束、尾部字段第一行被丢弃）：Deviation.XChunked 只是内容部分的子关系，不是完整的读取器；没有已有定理给出带这些偏差的完整读取器在该输入上的读法",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（按带偏差的 chunked 读取）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。边界与数目由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": [
+      "boundary",
+      "cardinality"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-05",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-058：后端忽略 Content-Length，把内容当作第二个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-058",
+      "F-210"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（nginx 前端可写出的 POST、无条件不读内容的后端）与结果（后端读出两条请求，第二条是前缀）；偏差是写进陈述的输入",
+     "theorems": [
+      "BodyDev.cl0_backend_smuggles"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "MET",
+     "why": "组件、组合、观察三项都由 P 中的已有项表示（见独立维度）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-058：后端忽略 Content-Length，把内容当作第二个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-058",
+      "F-210"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（nginx 前端可写出的 POST、无条件不读内容的后端）与结果（后端读出两条请求，第二条是前缀）；偏差是写进陈述的输入",
+     "theorems": [
+      "BodyDev.cl0_backend_smuggles"
+     ]
+    },
+    "component": {
+     "verdict": "MET",
+     "why": "两个角色都有已有项：前端按 Content-Length 读取并转发由 JProf 的 nginx 前端体现（BodyDev.cl0_backend_smuggles 中 ngx_front 的转发带内容 w_prefix）；后端忽略内容由 PSH1.xspec_mr cl0_all strict 表示（与 BodyDev.be_xspec 同一读法，见 BodyDev.zero_cl_hops_disagree）",
+     "strength": "existing_term",
+     "components": [
+      {
+       "role": "前端",
+       "term": "ClosePolicy.ngx_close_mr",
+       "setting": "nginx 读取器模型，lim、early 任取；按 RFC 的 Content-Length 读取，fwd_of 以 Content-Length 转发内容",
+       "facts": [
+        "F-159"
+       ],
+       "via": [
+        "P3Chain.JProf",
+        "P3Chain.jprof_parchain"
+       ]
+      },
+      {
+       "role": "后端",
+       "term": "PSH1.xspec_mr",
+       "setting": "BodyDev 偏差 cl0_all，profile strict：对所有请求跳过内容，内容留在连接上",
+       "facts": [
+        "F-058",
+        "F-059"
+       ],
+       "via": [
+        "P3Chain.JProf",
+        "P3Chain.jprof_parchain"
+       ],
+       "introduced_for_source": true
+      }
+     ]
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "JProf 的前端是 nginx 读取器模型，后端槽取 mr2。前端角色（按 Content-Length 转发）由 nginx 前端体现，后端槽 mr2 = PSH1.xspec_mr cl0_all strict；持久的 hop 2 是 JProf 的一部分。BodyDev.cl0_backend_smuggles 给出同一形状的一次运行",
+     "strength": "existing_term",
+     "term": "P3Chain.JProf",
+     "via": [
+      "P3Chain.JProf",
+      "P3Chain.jprof_parchain"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。后端在内容开头结束（边界）、多读出一个请求（数目）、hop 2 上的后续读取（连接）由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": [
+      "boundary",
+      "cardinality",
+      "connection"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-06",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-095：后端把第二个请求的开头当作第一个请求的内容",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-095"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了两方（不读内容的一方与按 Content-Length 读的一方）在同一字节上的读法与结果（一方留下 w_prefix、另一方把它读作内容）",
+     "theorems": [
+      "BodyDev.zero_cl_hops_disagree"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组合、观察没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组合、观察所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-095：后端把第二个请求的开头当作第一个请求的内容",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-095"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了两方（不读内容的一方与按 Content-Length 读的一方）在同一字节上的读法与结果（一方留下 w_prefix、另一方把它读作内容）",
+     "theorems": [
+      "BodyDev.zero_cl_hops_disagree"
+     ]
+    },
+    "component": {
+     "verdict": "MET",
+     "why": "前端认为没有内容由 BodyDev.be_xspec cl0_all strict 表示，后端按 Content-Length 由 P3Embed.iota1 strict 表示；BodyDev.zero_cl_hops_disagree 给出二者在同一输入上的读法",
+     "strength": "existing_term",
+     "components": [
+      {
+       "role": "前端",
+       "term": "BodyDev.be_xspec",
+       "setting": "BodyDev 偏差 cl0_all，profile strict",
+       "facts": [
+        "F-091",
+        "F-154"
+       ],
+       "glue": "of_rel (fun x o => be_xspec cl0_all strict x = o)；续读取输出中的剩余字节",
+       "via": [
+        "P3Core.of_rel_obs"
+       ],
+       "introduced_for_source": true
+      },
+      {
+       "role": "后端",
+       "term": "P3Embed.iota1",
+       "setting": "profile strict；按 Content-Length 等待内容",
+       "facts": [
+        "F-092",
+        "F-154"
+       ]
+      }
+     ]
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（把内容当作没有，即 CL.0 读取器作前端）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "UNKNOWN",
+     "why": "基准确定了归属维（响应交给了谁）。请求方向的组合 JProf 没有响应；响应方向的 aseq (WrP) (RdP) 没有请求链；把请求流与响应流接起来的系统（RPair、ES 的联合模型）不在冻结清单中。P 中没有覆盖归属维的已知观察",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-07",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-150、F-151：防火墙把下一行当作续行，IIS 把同一输入读成两个请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-150",
+      "F-151"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_head 是头部结束位置分歧的抽象",
+     "theorems": [
+      "SDControls.ctl_p_head"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组件、组合没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组件、组合所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-150、F-151：防火墙把下一行当作续行，IIS 把同一输入读成两个请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-150",
+      "F-151"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_head 是头部结束位置分歧的抽象",
+     "theorems": [
+      "SDControls.ctl_p_head"
+     ]
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "后端在前端认为仍是头部的地方结束头部块（续行、单独 CR 行、单独 LF）：RFC 决策点（bare_lf、bare_cr、obs-fold）给出的是接受或拒绝，不是另一处结束；Deviation.XFields 只是字段节的子关系，不是完整读取器",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（在另一行结束头部块）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。边界与数目由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": [
+      "boundary",
+      "cardinality"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-08",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-073：Varnish 超时后只读了半个请求却保留连接，后半部分被当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-073"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（strict 读者、超时后复用连接的服务器）与结果（后半部分被读成 /evil）；超时后复用是布尔输入",
+     "theorems": [
+      "ConnState.pause_desync"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_MET",
+     "why": "组件没有表示；组件属于声明的建模范围之外（见独立维度）",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-073：Varnish 超时后只读了半个请求却保留连接，后半部分被当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-073"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（strict 读者、超时后复用连接的服务器）与结果（后半部分被读成 /evil）；超时后复用是布尔输入",
+     "theorems": [
+      "ConnState.pause_desync"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "后端角色「等待超时后先作响应并保留连接」依赖时间。P 只覆盖安全方向，不处理时间与活性（覆盖表第四节）；ConnState.tstream 以布尔输入表示超时，但它不在冻结清单中，也不是经 of_parser 嵌入的读取器",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "JProf 的前端是 nginx 读取器模型，后端槽取 mr2。前端角色（流式转发、不缓冲整个内容，F-075）由 nginx 前端在 buffering = false 时体现；持久的 hop 2 是 JProf 的一部分。后端角色依赖时间，在组件维单独判定",
+     "strength": "existing_term",
+     "term": "P3Chain.JProf",
+     "via": [
+      "P3Chain.JProf"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。边界、数目与 hop 2 上的后续读取由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": [
+      "boundary",
+      "cardinality",
+      "connection"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-09",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-109、F-110：注入的换行把转发给上游的请求拆成恰好两个请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-109",
+      "F-110"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（按 $uri 转发的 nginx 前端、上游读者）与结果（上游读出 GET /a 与 GET /admin）",
+     "theorems": [
+      "NgxNgx.ngx_ngx_uri_var_smuggles"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组件、组合、观察没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组件、组合、观察所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-109、F-110：注入的换行把转发给上游的请求拆成恰好两个请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-109",
+      "F-110"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（按 $uri 转发的 nginx 前端、上游读者）与结果（上游读出 GET /a 与 GET /admin）",
+     "theorems": [
+      "NgxNgx.ngx_ngx_uri_var_smuggles"
+     ]
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端读取由 NgxReq.ngx_req 表示，后端读取由 RFC 读取器表示；写出角色「把 URL 解码后的路径写进转发请求」没有写出函数：NgxNgx.uri_write 是为见证写出的固定转发（round-2b 审计），NgxUri.ngx_norm 只给出解码",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（把解码后的路径写进转发；JProf 的 fwd_of 转发收到的 target）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "UNKNOWN",
+     "why": "基准确定了归属维（响应交给了谁）。请求方向的组合 JProf 没有响应；响应方向的 aseq (WrP) (RdP) 没有请求链；把请求流与响应流接起来的系统（RPair、ES 的联合模型）不在冻结清单中。P 中没有覆盖归属维的已知观察",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-10",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-088：被混淆的畸形 Host 字段 ALB 看不到，后端看得到",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-088"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 hap_ngx_vh、ngx_verbatim_vh 表达了两种读者对同一字段可见性不同，但两者都作后端，没有表达「前端看不到、后端看得到」的组合与其后果；two_hop_* 方向相反（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-088：被混淆的畸形 Host 字段 ALB 看不到，后端看得到",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-088"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 hap_ngx_vh、ngx_verbatim_vh 表达了两种读者对同一字段可见性不同，但两者都作后端，没有表达「前端看不到、后端看得到」的组合与其后果；two_hop_* 方向相反（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "后端把单独 CR 当作字段行分隔符（F-200）、前端原样转发它没有解析成字段的字节：Spec.bare_cr_fields 的 RFC 取值是把单独 CR 换成 SP 或拒绝；HeaderDev 只有字段节子关系；TwoHop.two_hop_no_hv 说明 H-V 需要转发未解析字节的前端，仓库中没有这样的写出项",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（原样转发未解析为字段的字节）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。前端提交的请求（OFwd q 的字段表）与后端读出的请求（ORead2 got 的字段表）不同，这一差别由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": []
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-11",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。fv-http 没有「只对连接上首个请求应用某项检查」的类别定义；校验在 TwoHop 中只是谓词参数 valid，首请求校验只出现在固定例子里",
+     "strength": "no_category"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。fv-http 没有「只对连接上首个请求应用某项检查」的类别定义；校验在 TwoHop 中只是谓词参数 valid，首请求校验只出现在固定例子里",
+     "strength": "no_category"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：TwoHop.first_request_validation_bypass 给出首条 Host 合格、第二条 Host 为 internal 且两种后端都读到 internal；但「代理只校验首个请求」这一组件行为没有任何定义或前提表达（校验位置没有建模），描述缺少参与组件之一。TwoHop.pair_hosts 只说后续 Host 原样到达。"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "前端角色「只对连接上的第一个请求校验 Host 白名单」：属于代理改写、缓存或应用的语义面（建模缺口第 9 条：Host 改写、路由），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半；ConnState.route_first 是请求序列上的函数，不在读取器实例族中",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（只校验第一个请求的 Host；JProf 的前端对每个请求都按 hostv 校验（ok_of））不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。同一连接上后续请求的转发（OFwd q，其 Host 不在白名单内）由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": [
+      "connection"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-12",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "route_first 的条件是：整条连接按首个请求的 Host 路由。F-050：前端用第一个请求的 Host 选择后端，此后同一连接上的请求都发往同一后端",
+     "category": "ConnState.route_first",
+     "facts": [
+      "F-050"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（strict 读出的两条请求、按首个请求路由）与结果（第二条请求被路由到 a 而不是 b）",
+     "theorems": [
+      "ConnState.first_request_routing"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_MET",
+     "why": "组件、组合、观察没有表示；组件属于声明的建模范围之外（见独立维度）",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "route_first 的条件是：整条连接按首个请求的 Host 路由。F-050：前端用第一个请求的 Host 选择后端，此后同一连接上的请求都发往同一后端",
+     "category": "ConnState.route_first",
+     "facts": [
+      "F-050"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（strict 读出的两条请求、按首个请求路由）与结果（第二条请求被路由到 a 而不是 b）",
+     "theorems": [
+      "ConnState.first_request_routing"
+     ]
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "前端角色「按第一个请求的 Host 选择后端」：属于代理改写、缓存或应用的语义面（建模缺口第 9 条：路由），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "NOT_MET",
+     "why": "拓扑是一个前端与多个后端，按 Host 选择后端连接；P 的组合不覆盖多于两个组件与一般拓扑（覆盖表第三节）",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "连接维要观察「请求发往哪一个后端连接」；P 的组合只有一个后端，观察也只有一个后端（覆盖表第三节）",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-13",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-214、F-215：缓存代理取第一个 Host，源站取第二个",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-214",
+      "F-215"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 node_dev_two_host 只表达一个组件（llhttp 接受两个 Host）；没有陈述表达两方各取哪一个（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-214、F-215：缓存代理取第一个 Host，源站取第二个",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-214",
+      "F-215"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 node_dev_two_host 只表达一个组件（llhttp 接受两个 Host）；没有陈述表达两方各取哪一个（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "缓存代理与源站各取一个 Host 字段：属于代理改写、缓存或应用的语义面（建模缺口第 9 条 Host 改写与第 13 条缓存），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（带缓存、访问规则或主机选择的前端）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是缓存存下的内容、访问规则的作用对象或选定的主机，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-14",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "两方读出的请求目标相同，分歧在 URI 的解释（编码的问号是否为分隔符）；docs/modeling-gaps.md 第 9 条声明 URI 规范化等代理改写的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "两方读出的请求目标相同，分歧在 URI 的解释（编码的问号是否为分隔符）；docs/modeling-gaps.md 第 9 条声明 URI 规范化等代理改写的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "缓存代理与源站对编码问号的路径切分：属于代理改写、缓存或应用的语义面（建模缺口第 9 条 URI 规范化与第 13 条缓存），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（带缓存、访问规则或主机选择的前端）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是缓存存下的内容、访问规则的作用对象或选定的主机，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-15",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在路径规范化；docs/modeling-gaps.md 第 9 条声明 URI 规范化没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在路径规范化；docs/modeling-gaps.md 第 9 条声明 URI 规范化没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "代理按收到的路径匹配访问规则、后端规范化路径：属于代理改写、缓存或应用的语义面（建模缺口第 9 条 URI 规范化），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（带缓存、访问规则或主机选择的前端）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是缓存存下的内容、访问规则的作用对象或选定的主机，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-16",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-192：对同一请求，缓存服务器看到 /，后端看到另一路径",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-192"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "需要缓存键与源站读法的组合；docs/modeling-gaps.md 第 9、13 条声明代理改写的语义面与缓存和读法分歧的组合没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-192：对同一请求，缓存服务器看到 /，后端看到另一路径",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-192"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "需要缓存键与源站读法的组合；docs/modeling-gaps.md 第 9、13 条声明代理改写的语义面与缓存和读法分歧的组合没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "缓存键与后端路径：属于代理改写、缓存或应用的语义面（建模缺口第 13 条缓存），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（带缓存、访问规则或主机选择的前端）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是缓存存下的内容、访问规则的作用对象或选定的主机，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-17",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。分歧在请求内容的 multipart 格式；fv-http 的读法与偏差词汇止于 HTTP 报文分帧，没有内容格式的类别，modeling-gaps 也没有把它声明为范围外",
+     "strength": "no_category"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。分歧在请求内容的 multipart 格式；fv-http 的读法与偏差词汇止于 HTTP 报文分帧，没有内容格式的类别，modeling-gaps 也没有把它声明为范围外",
+     "strength": "no_category"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "WAF 与应用框架对请求内容格式（multipart boundary）的解析：属于代理改写、缓存或应用的语义面（建模缺口 WAF 一行：规则对内容的解析与后端是否一致没有做），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（WAF）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是过滤器没有检查到的载荷被应用处理，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-18",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-143：被走私的内容被误当作下一个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-143"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 early_skip_smuggles 表达按路径跳过内容，没有以缓存命中为条件的陈述；条件不同，不能当作同一现象的描述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-143：被走私的内容被误当作下一个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-143"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 early_skip_smuggles 表达按路径跳过内容，没有以缓存命中为条件的陈述；条件不同，不能当作同一现象的描述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "MET",
+     "why": "前端按 Content-Length 转发由 JProf 的 nginx 前端体现；后端「在某些请求上跳过读取内容，未读字节留在连接上」由 PSH1.xspec_mr (cl0_paths early_x) strict 表示，Expect.early_skip_smuggles 给出该读法。表示的是跳过读取这一局部行为；「缓存命中」这一条件本身属于缓存语义，用路径谓词代替，不在表示之内",
+     "strength": "existing_term",
+     "components": [
+      {
+       "role": "前端",
+       "term": "ClosePolicy.ngx_close_mr",
+       "setting": "nginx 读取器模型；按 Content-Length 读取并转发内容",
+       "facts": [
+        "F-139"
+       ],
+       "via": [
+        "P3Chain.JProf",
+        "P3Chain.jprof_parchain"
+       ]
+      },
+      {
+       "role": "后端",
+       "term": "PSH1.xspec_mr",
+       "setting": "BodyDev 偏差 cl0_paths early_x，profile strict：对满足路径谓词的请求跳过内容",
+       "facts": [
+        "F-140",
+        "F-141"
+       ],
+       "via": [
+        "P3Chain.JProf",
+        "P3Chain.jprof_parchain"
+       ],
+       "introduced_for_source": true
+      }
+     ]
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "JProf 的前端是 nginx 读取器模型，后端槽取 mr2。前端角色（按 Content-Length 转发）由 nginx 前端体现，后端槽 mr2 = PSH1.xspec_mr (cl0_paths early_x) strict；同一 HTTP/1.1 连接上的后续请求（F-139）是持久的 hop 2",
+     "strength": "existing_term",
+     "term": "P3Chain.JProf",
+     "via": [
+      "P3Chain.JProf",
+      "P3Chain.jprof_parchain"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。后端在内容开头结束（边界）、未读字节成为 hop 2 上下一个请求的开头（连接）由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": [
+      "boundary",
+      "connection"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-19",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-018：后端因 Content-Length 不正确提前结束，剩余数据被当作另一个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-018"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（沿用收到的 content-length 的降级前端、H1 后端）与结果（后端读出两条请求，第二条为 /evil）",
+     "theorems": [
+      "H2Trans.ex_cl_verbatim_smuggles"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组合没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组合所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-018：后端因 Content-Length 不正确提前结束，剩余数据被当作另一个请求的开头",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-018"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（沿用收到的 content-length 的降级前端、H1 后端）与结果（后端读出两条请求，第二条为 /evil）",
+     "theorems": [
+      "H2Trans.ex_cl_verbatim_smuggles"
+     ]
+    },
+    "component": {
+     "verdict": "MET",
+     "why": "前端由 P3Codec.TransP p_loose t_verbatim 表示（H2Msg.accept 与 H2Trans.serialize，tp_body = BfClVerbatim 照抄客户端的 content-length 而不核对），后端由 P3Embed.iota1 lenient 表示；H2Trans.ex_cl_verbatim_smuggles 给出这一对的读法",
+     "strength": "existing_term",
+     "components": [
+      {
+       "role": "前端（降级）",
+       "term": "P3Codec.TransP",
+       "setting": "mprofile p_loose，tprofile t_verbatim（BfClVerbatim）",
+       "facts": [
+        "F-015",
+        "F-017"
+       ]
+      },
+      {
+       "role": "后端",
+       "term": "P3Embed.iota1",
+       "setting": "profile lenient；按 Content-Length 读取",
+       "facts": [
+        "F-015",
+        "F-018"
+       ]
+      }
+     ]
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "降级链在 P 中的组合项只有 P3Codec.FtbP = seq (TransP p t) (BackP b)（ftb_dec）。BackP 用 P3Codec.rd：只有 spec b 读完整条转发且剩余为空时给出请求，读出多个请求或留下字节时为 None，下一条转发也不受影响；没有把翻译器接到持久 H1 连接上流式后端的已有项。本现象要求后端提前结束、剩余字节留在连接上，所以没有已知的组合表示",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.Obs（hcont 驱动）作用在后端的嵌入上：同一条字节串上反复读取，每次从上一次的剩余开始。后端读出的请求在转发内容中间结束（边界）由读出的结果序列给出",
+     "strength": "existing_term",
+     "term": "P3Core.Obs",
+     "dimensions": [
+      "boundary"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-20",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "BoundaryDisc 的条件是：两方都接受同一输入、消耗的长度不同。F-022：降级后 chunked 优先于前端插入的 Content-Length，后端提前结束请求内容",
+     "category": "SDCorrespondence.BoundaryDisc",
+     "facts": [
+      "F-022"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 ex_te_rejected_everywhere；没有带 transfer-encoding 偏差的 H2.TE 见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "BoundaryDisc 的条件是：两方都接受同一输入、消耗的长度不同。F-022：降级后 chunked 优先于前端插入的 Content-Length，后端提前结束请求内容",
+     "category": "SDCorrespondence.BoundaryDisc",
+     "facts": [
+      "F-022"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 ex_te_rejected_everywhere；没有带 transfer-encoding 偏差的 H2.TE 见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端角色「接受带 Transfer-Encoding 的 HTTP/2 请求并转发」：H2Msg.accept 对任何 mprofile 都拒绝连接专用字段（conn_specific），tp_te = TeForward 的翻译器只在接受之后起作用；值中 CRLF 注入（F-024）同样被 H2Msg 的值检查拒绝",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "降级链在 P 中的组合项只有 P3Codec.FtbP = seq (TransP p t) (BackP b)（ftb_dec）。BackP 用 P3Codec.rd：只有 spec b 读完整条转发且剩余为空时给出请求，读出多个请求或留下字节时为 None，下一条转发也不受影响；没有把翻译器接到持久 H1 连接上流式后端的已有项。本现象要求后端按 chunked 提前结束、剩余字节留在连接上，所以没有已知的组合表示",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.Obs（hcont 驱动）作用在后端的嵌入上：同一条字节串上反复读取，每次从上一次的剩余开始。边界由读出的结果序列给出",
+     "strength": "existing_term",
+     "term": "P3Core.Obs",
+     "dimensions": [
+      "boundary"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-21",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Desync 的条件同 PH-02。F-062、F-082 用来源的术语说发生了 H2.0 desync",
+     "category": "SDCorrespondence.Desync",
+     "facts": [
+      "F-062",
+      "F-082"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 cl0_backend_smuggles 只表达 H1 前端之后忽略内容的后端；没有 HTTP/2 降级前端的陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Desync 的条件同 PH-02。F-062、F-082 用来源的术语说发生了 H2.0 desync",
+     "category": "SDCorrespondence.Desync",
+     "facts": [
+      "F-062",
+      "F-082"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 cl0_backend_smuggles 只表达 H1 前端之后忽略内容的后端；没有 HTTP/2 降级前端的陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "MET",
+     "why": "前端由 P3Codec.TransP 表示（tp_body = BfClFromData，按 DATA 写出 Content-Length），后端忽略内容由 BodyDev.be_xspec 表示（cl0_paths 对某些路径跳过内容；BodyDev 文件头把 H2.0 列为它的对象）",
+     "strength": "existing_term",
+     "components": [
+      {
+       "role": "前端（降级）",
+       "term": "P3Codec.TransP",
+       "setting": "mprofile 任取，tprofile 的 tp_body = BfClFromData",
+       "facts": [
+        "F-062",
+        "F-082"
+       ]
+      },
+      {
+       "role": "后端",
+       "term": "BodyDev.be_xspec",
+       "setting": "BodyDev 偏差 cl0_paths（对发往某些路径的请求跳过内容），profile strict",
+       "facts": [
+        "F-062"
+       ],
+       "glue": "of_rel (fun x o => be_xspec d strict x = o)；续读取输出中的剩余字节",
+       "via": [
+        "P3Core.of_rel_obs"
+       ],
+       "introduced_for_source": true
+      }
+     ]
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "降级链在 P 中的组合项只有 P3Codec.FtbP = seq (TransP p t) (BackP b)（ftb_dec）。BackP 用 P3Codec.rd：只有 spec b 读完整条转发且剩余为空时给出请求，读出多个请求或留下字节时为 None，下一条转发也不受影响；没有把翻译器接到持久 H1 连接上流式后端的已有项。本现象要求后端忽略内容、内容留在连接上，所以没有已知的组合表示",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.Obs（hcont 驱动）作用在后端的嵌入上：同一条字节串上反复读取，每次从上一次的剩余开始。后端在内容开头结束（边界）由读出的结果序列给出",
+     "strength": "existing_term",
+     "term": "P3Core.Obs",
+     "dimensions": [
+      "boundary"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-22",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-176：随后转发的请求被当作内容",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-176"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 ex_progressive_smuggles 的结论是后端多读出一条请求，不是声明长度大于内容、后续请求被吞入内容（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-176：随后转发的请求被当作内容",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-176"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 ex_progressive_smuggles 的结论是后端多读出一条请求，不是声明长度大于内容、后续请求被吞入内容（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端角色「变异的帧序列使反向代理发出内容短于声明长度的 HTTP/1 请求」：已有的逐步翻译器 H2Stream.front_progressive 不在冻结清单中，也没有登记的嵌入定理；P3Codec.TransP 按完整消息翻译",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "降级链在 P 中的组合项只有 P3Codec.FtbP = seq (TransP p t) (BackP b)（ftb_dec）。BackP 用 P3Codec.rd：只有 spec b 读完整条转发且剩余为空时给出请求，读出多个请求或留下字节时为 None，下一条转发也不受影响；没有把翻译器接到持久 H1 连接上流式后端的已有项。本现象要求后端等待更多内容、把后续请求的开头读作内容，所以没有已知的组合表示",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.Obs（hcont 驱动）作用在后端的嵌入上：同一条字节串上反复读取，每次从上一次的剩余开始。后端越过转发结尾读取（边界）、后续请求消失（数目）由读出的结果序列给出",
+     "strength": "existing_term",
+     "term": "P3Core.Obs",
+     "dimensions": [
+      "boundary",
+      "cardinality"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-23",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-025、F-184：后端看到恰好两个请求，转换生成了多个 HTTP/1 请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-025",
+      "F-184"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_split 是 H2 请求拆分的抽象",
+     "theorems": [
+      "SDControls.ctl_p_split"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组件、组合、观察没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组件、组合、观察所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-025、F-184：后端看到恰好两个请求，转换生成了多个 HTTP/1 请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-025",
+      "F-184"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "分类计算 SDControls 在作者写出的抽象配置上表达了两方的结束位置与判定（结果直接写入）；它是描述，不是推导：p_split 是 H2 请求拆分的抽象",
+     "theorems": [
+      "SDControls.ctl_p_split"
+     ]
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端角色「字段值中的 CRLF 在降级后成为请求边界」：H2Msg 的值检查（VMinimal 也禁止 CR、LF）拒绝这样的值；Downgrade.ValueDev AcceptCrLf 只是偏差词汇，没有带它的翻译器",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "降级链在 P 中的组合项只有 P3Codec.FtbP = seq (TransP p t) (BackP b)（ftb_dec）。BackP 用 P3Codec.rd：只有 spec b 读完整条转发且剩余为空时给出请求，读出多个请求或留下字节时为 None，下一条转发也不受影响；没有把翻译器接到持久 H1 连接上流式后端的已有项。本现象要求后端从一条转发读出两个完整请求，所以没有已知的组合表示",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "UNKNOWN",
+     "why": "基准确定了归属维（响应交给了谁）。请求方向的组合 JProf 没有响应；响应方向的 aseq (WrP) (RdP) 没有请求链；把请求流与响应流接起来的系统（RPair、ES 的联合模型）不在冻结清单中。P 中没有覆盖归属维的已知观察",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-24",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-035：前后端都认为只有一个请求，但对内容起点判断不同",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-035"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "EVAL-I 没有找到任何已有成果，清单中没有对应陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "ParseDisc 的条件是：两个解析器在同一输入上给出不同结果。F-035：前后端都认为只有一个请求，但对内容起点判断不同",
+     "category": "SDCorrespondence.ParseDisc",
+     "facts": [
+      "F-035"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "EVAL-I 没有找到任何已有成果，清单中没有对应陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端角色「字段值中的 CRLF 之后仍是头部」：同 PH-23，H2Msg 的值检查拒绝 CR、LF，没有带 AcceptCrLf 的翻译器",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "前后端都认为只有一个请求（F-035），后端读完整条转发：FtbP = seq (TransP p t) (BackP b) 的系统分解 ftb_dec 覆盖这一拓扑",
+     "strength": "existing_term",
+     "term": "P3Codec.FtbP",
+     "via": [
+      "P3Codec.ftb_dec"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.SObs 作用在 FtbP 上：每条消息一个 option request，后端读出一个请求（数目维为 no）由它给出；内容起点的差别由读出请求的内容给出",
+     "strength": "existing_term",
+     "term": "P3Core.SObs",
+     "dimensions": [
+      "cardinality"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-25",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "PseudoDev 的取值 AllowDupPseudo 的条件是：接受重复的伪字段。F-037：有服务器接受多个 :path，各实现处理的 :path 不一致",
+     "category": "Downgrade.PseudoDev",
+     "facts": [
+      "F-037"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 AllowDupPseudo 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "PseudoDev 的取值 AllowDupPseudo 的条件是：接受重复的伪字段。F-037：有服务器接受多个 :path，各实现处理的 :path 不一致",
+     "category": "Downgrade.PseudoDev",
+     "facts": [
+      "F-037"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 AllowDupPseudo 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "两方接受多个 :path 并各取一个：Downgrade.PseudoDev AllowDupPseudo 只是偏差词汇，H2Msg.accept 是否接受重复伪字段没有已有定理核对",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "legs 为 any：两方都是 HTTP/2 消息处理方时，P 中没有两个 HTTP/2 消息处理方的组合（HTTP/2 连接级 profile 不在 P 中）；降级时 FtbP 的后端是 H1 读取，不处理 :path",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.SObs 作用在每个处理方的消息读取上：两方提交的请求 target 不同，这一差别由读出的请求给出",
+     "strength": "existing_term",
+     "term": "P3Core.SObs",
+     "dimensions": []
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-26",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "HostDev 的取值 KeepBoth 的条件是：host 与 :authority 同时出现时都保留。F-038：两者可以同时出现",
+     "category": "Downgrade.HostDev",
+     "facts": [
+      "F-038"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 KeepBoth 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "HostDev 的取值 KeepBoth 的条件是：host 与 :authority 同时出现时都保留。F-038：两者可以同时出现",
+     "category": "Downgrade.HostDev",
+     "facts": [
+      "F-038"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 KeepBoth 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": ":authority 与 host 的取舍：属于代理改写、缓存或应用的语义面（建模缺口第 9 条 Host 改写与路由），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "legs 为 any：两个 HTTP/2 处理方之间没有 P 中的组合；降级的 FtbP 不涉及主机的取舍",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是两方对目标主机的判断，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-27",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在服务器用 :scheme 拼接 URL；docs/modeling-gaps.md 第 9 条声明代理改写与路由的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在服务器用 :scheme 拼接 URL；docs/modeling-gaps.md 第 9 条声明代理改写与路由的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": ":scheme 被用于拼接 URL：属于代理改写、缓存或应用的语义面（建模缺口第 9 条 URI 与路由），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "NOT_MET",
+     "why": "单组件拓扑，组合退化为该组件自身；该组件（拼接 URL 的应用）不在 P 中，所以退化的组合也不在 P 中",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是生成的 URL 或路由目标，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-28",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "NameDev 的取值 AcceptColon 的条件是：接受含冒号的字段名。F-041：含冒号的字段名在降级后形成 Host 字段，前提是前端接受了它",
+     "category": "Downgrade.NameDev",
+     "facts": [
+      "F-041"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 AcceptColon 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "NameDev 的取值 AcceptColon 的条件是：接受含冒号的字段名。F-041：含冒号的字段名在降级后形成 Host 字段，前提是前端接受了它",
+     "category": "Downgrade.NameDev",
+     "facts": [
+      "F-041"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 accept_profile_free；没有 AcceptColon 下的见证（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端角色「接受名字含冒号的字段并照写」：H2Msg 的名字检查（VMinimal 也禁止冒号）拒绝它；Downgrade.NameDev AcceptColon 只是偏差词汇",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "前端把一个字段写成后端读到的另一个字段，后端读完整条转发（F-042：很少造成完整失步）：FtbP 的系统分解 ftb_dec 覆盖这一拓扑",
+     "strength": "existing_term",
+     "term": "P3Codec.FtbP",
+     "via": [
+      "P3Codec.ftb_dec"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.SObs 作用在 FtbP 上：后端读出的请求带一个前端没有的字段（如 Host），这一差别由读出的请求给出",
+     "strength": "existing_term",
+     "term": "P3Core.SObs",
+     "dimensions": []
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-29",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "PseudoDev 的取值 AcceptPseudoSp 的条件是：伪字段的值可以含空格。F-043：Apache mod_proxy 允许 :method 含空格",
+     "category": "Downgrade.PseudoDev",
+     "facts": [
+      "F-043"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（接受 :method 含空白的前端、宽松请求行的后端）与结果（后端读出另一路径 /admin）；用的是 HTAB 变体",
+     "theorems": [
+      "DowngradeUnchecked.ex_method_ws_smuggles"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组合没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组合所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "PseudoDev 的取值 AcceptPseudoSp 的条件是：伪字段的值可以含空格。F-043：Apache mod_proxy 允许 :method 含空格",
+     "category": "Downgrade.PseudoDev",
+     "facts": [
+      "F-043"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（接受 :method 含空白的前端、宽松请求行的后端）与结果（后端读出另一路径 /admin）；用的是 HTAB 变体",
+     "theorems": [
+      "DowngradeUnchecked.ex_method_ws_smuggles"
+     ]
+    },
+    "component": {
+     "verdict": "MET",
+     "why": "前端由 P3Codec.TransP p_loose t_base 表示（H2Msg.accept 在 p_loose 下接受含空格的 :method，H2Trans.serialize 照写进请求行），后端由 P3Embed.iota1 b_ws 表示；DowngradeUnchecked.ex_method_ws_smuggles 给出这一对的读法",
+     "strength": "existing_term",
+     "components": [
+      {
+       "role": "前端（降级）",
+       "term": "P3Codec.TransP",
+       "setting": "mprofile p_loose，tprofile t_base",
+       "facts": [
+        "F-043"
+       ]
+      },
+      {
+       "role": "后端",
+       "term": "P3Embed.iota1",
+       "setting": "profile DowngradeUnchecked.b_ws；按空白切分请求行、容忍末尾多余内容",
+       "facts": [
+        "F-043"
+       ]
+      }
+     ]
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "降级链在 P 中的组合项只有 P3Codec.FtbP = seq (TransP p t) (BackP b)（ftb_dec）。BackP 用 P3Codec.rd：只有 spec b 读完整条转发且剩余为空时给出请求，读出多个请求或留下字节时为 None，下一条转发也不受影响；没有把翻译器接到持久 H1 连接上流式后端的已有项。本现象要求后端从一条转发读出两个请求（CONNECT 与 GET /admin），所以没有已知的组合表示",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.Obs（hcont 驱动）作用在后端的嵌入上：同一条字节串上反复读取，每次从上一次的剩余开始。后端读出的请求路径与前端按 :path 应用规则的路径不同，这一差别由读出的结果序列给出",
+     "strength": "existing_term",
+     "term": "P3Core.Obs",
+     "dimensions": []
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-30",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。H2 降级的偏差词汇（Downgrade.NameDev）没有「以空格开头的字段名」，H1 侧的续行决策点不涉及降级前端",
+     "strength": "no_category"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。H2 降级的偏差词汇（Downgrade.NameDev）没有「以空格开头的字段名」，H1 侧的续行决策点不涉及降级前端",
+     "strength": "no_category"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端角色「接受以空格开头的字段名」：H2Msg 的名字检查（VMinimal 也禁止 0x20）拒绝它；偏差词汇中没有对应项",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "后端把该字段读作上一字段的续行，仍是一个完整请求：FtbP 的系统分解 ftb_dec 覆盖这一拓扑",
+     "strength": "existing_term",
+     "term": "P3Codec.FtbP",
+     "via": [
+      "P3Codec.ftb_dec"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.SObs 作用在 FtbP 上：后端读出的请求中某个字段的值被改写，这一差别由读出的请求给出",
+     "strength": "existing_term",
+     "term": "P3Core.SObs",
+     "dimensions": []
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-31",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "需要缓存保存源站错误响应的语义；docs/modeling-gaps.md 第 13 条声明缓存与读法分歧的组合没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "需要缓存保存源站错误响应的语义；docs/modeling-gaps.md 第 13 条声明缓存与读法分歧的组合没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "缓存保存源站对降级请求返回的错误响应：属于代理改写、缓存或应用的语义面（建模缺口第 13 条：缓存与 desync 的组合），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "NOT_MET",
+     "why": "拓扑含缓存：缓存与降级、desync 的组合没有建模（建模缺口第 13 条）",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是缓存存下的错误响应，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-32",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "BodyDev 的条件是：按方法与目标，这一跳不读 Content-Length 宣告的内容。F-066：服务器忽略请求的 Content-Length；F-070：Akamai 发重定向时忽略它，把内容留在连接上",
+     "category": "BodyDev.BodyDev",
+     "facts": [
+      "F-066",
+      "F-070"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（fetch 允许的浏览器请求、对 /x 不读内容的服务器）与结果（服务器读出两条请求，第二条是前缀）",
+     "theorems": [
+      "Browser.csd_smuggles"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组件、组合没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组件、组合所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "BodyDev 的条件是：按方法与目标，这一跳不读 Content-Length 宣告的内容。F-066：服务器忽略请求的 Content-Length；F-070：Akamai 发重定向时忽略它，把内容留在连接上",
+     "category": "BodyDev.BodyDev",
+     "facts": [
+      "F-066",
+      "F-070"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（fetch 允许的浏览器请求、对 /x 不读内容的服务器）与结果（服务器读出两条请求，第二条是前缀）",
+     "theorems": [
+      "Browser.csd_smuggles"
+     ]
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "服务器角色「发重定向时忽略请求的 Content-Length」由 BodyDev.be_xspec skip_x strict 表示（Browser.csd_smuggles）；浏览器角色（只能发出跨域允许的请求并复用连接，F-067）没有 P 中的项，Browser.br_write 不在冻结清单中，也没有登记的嵌入",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "P 的连接观察把客户端字节当作环境输入；浏览器作为写出方（只能发出跨域允许的请求、复用连接）没有 P 中的组合项。Browser.br_write、br_conn 在冻结清单之外，也没有登记的嵌入定理，所以没有已知的组合表示",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.Obs（hcont 驱动）作用在后端的嵌入上：同一条字节串上反复读取，每次从上一次的剩余开始。服务器在内容开头结束（边界）、浏览器连接上的下一个请求以剩余字节开头（连接）由读出的结果序列给出",
+     "strength": "existing_term",
+     "term": "P3Core.Obs",
+     "dimensions": [
+      "boundary",
+      "connection"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-33",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-073：服务器超时后只读了半个请求却保留连接，后半部分被当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-073"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 pause_desync 只表达服务器侧，csd_smuggles 没有暂停；没有陈述表达浏览器发出、数据包被延迟的组合（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-073：服务器超时后只读了半个请求却保留连接，后半部分被当作新请求",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-073"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 pause_desync 只表达服务器侧，csd_smuggles 没有暂停；没有陈述表达浏览器发出、数据包被延迟的组合（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "后端角色「等待超时后先作响应并保留连接」依赖时间。P 只覆盖安全方向，不处理时间与活性（覆盖表第四节）；ConnState.tstream 以布尔输入表示超时，但它不在冻结清单中，也不是经 of_parser 嵌入的读取器；浏览器角色同 PH-32 没有 P 中的项",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "P 的连接观察把客户端字节当作环境输入；浏览器作为写出方（只能发出跨域允许的请求、复用连接）没有 P 中的组合项。Browser.br_write、br_conn 在冻结清单之外，也没有登记的嵌入定理，所以没有已知的组合表示",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.Obs（hcont 驱动）作用在后端的嵌入上：同一条字节串上反复读取，每次从上一次的剩余开始。边界、数目与连接由读出的结果序列给出",
+     "strength": "existing_term",
+     "term": "P3Core.Obs",
+     "dimensions": [
+      "boundary",
+      "cardinality",
+      "connection"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-34",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "UNKNOWN",
+     "reason": "E-FACT",
+     "why": "可以用 AcceptDisc 或 ParseDisc 归类，但来源只说「没有正确解析和校验」，没有说 llhttp 把哪些取值读成什么",
+     "missing": "llhttp 对 Transfer-Encoding 的具体读法或接受的取值",
+     "strength": "evidence"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "UNKNOWN",
+     "reason": "E-FACT",
+     "why": "可以用 AcceptDisc 或 ParseDisc 归类，但来源只说「没有正确解析和校验」，没有说 llhttp 把哪些取值读成什么",
+     "missing": "llhttp 对 Transfer-Encoding 的具体读法或接受的取值",
+     "strength": "evidence"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：NodeReq.node_dev_te_junk 只表达一个组件（llhttp 接受、RFC profile 不接受），没有两方组合与结果"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "来源只说 llhttp 没有正确解析和校验 Transfer-Encoding，没有说明缺陷的形态。Llhttp.ll_req 有一处已证的 Transfer-Encoding 偏差（NodeReq.node_dev_te_junk：它接受、每个 RFC profile 都不接受），但无法核对来源说的就是它",
+     "reason": "E-FACT",
+     "strength": "evidence",
+     "missing": "来源中 Transfer-Encoding 解析缺陷的具体形态（与 L1 的 E-FACT 相同）"
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "单组件拓扑，组合退化为该组件自身（协议 v4 第 5.3 节补充）",
+     "strength": "existing_term",
+     "term": "P3Core.of_rel",
+     "via": [
+      "P3Core.of_rel_obs"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.Obs1 作用在该嵌入上：一次读取接受而 RFC 读取器拒绝，这一差别由读取结果给出",
+     "strength": "existing_term",
+     "term": "P3Core.Obs1",
+     "dimensions": []
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-35",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "UNKNOWN",
+     "reason": "E-FACT",
+     "why": "同 PH-34：来源只说多行 Transfer-Encoding「没有正确处理」",
+     "missing": "llhttp 对多行 Transfer-Encoding 的具体读法",
+     "strength": "evidence"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "UNKNOWN",
+     "reason": "E-FACT",
+     "why": "同 PH-34：来源只说多行 Transfer-Encoding「没有正确处理」",
+     "missing": "llhttp 对多行 Transfer-Encoding 的具体读法",
+     "strength": "evidence"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "来源只说 llhttp 没有正确处理多行 Transfer-Encoding，没有说明读法；也没有已有定理给出 Llhttp.ll_req 在多行 Transfer-Encoding 上的读法",
+     "reason": "E-FACT",
+     "strength": "evidence",
+     "missing": "来源中多行 Transfer-Encoding 的具体读法（与 L1 的 E-FACT 相同）"
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "单组件拓扑，组合退化为该组件自身（协议 v4 第 5.3 节补充）",
+     "strength": "existing_term",
+     "term": "P3Core.of_rel",
+     "via": [
+      "P3Core.of_rel_obs"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.Obs1 作用在读取器的嵌入上：一次读取的结果与 RFC 读取器不同，这一差别由读取结果给出",
+     "strength": "existing_term",
+     "term": "P3Core.Obs1",
+     "dimensions": []
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-36",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "HeaderDev 的取值 cr_run 与 Profile 的 bare_lf_fields、bare_cr_fields 决策点的条件是：字段行不以 CRLF 结束也被接受。F-134：llhttp 没有正确处理不以 CRLF 结束的字段行",
+     "category": "Deviation.HeaderDev",
+     "facts": [
+      "F-134"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 node_dev_lead_cr 只覆盖请求行前的 CR，且只有一个组件（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "HeaderDev 的取值 cr_run 与 Profile 的 bare_lf_fields、bare_cr_fields 决策点的条件是：字段行不以 CRLF 结束也被接受。F-134：llhttp 没有正确处理不以 CRLF 结束的字段行",
+     "category": "Deviation.HeaderDev",
+     "facts": [
+      "F-134"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中的 node_dev_lead_cr 只覆盖请求行前的 CR，且只有一个组件（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "MET",
+     "why": "单组件：Llhttp.ll_req 经 of_rel 嵌入；NodeReq.node_dev_lead_cr 给出它接受、而每个 RFC profile 都不接受的请求前的单独 CR，即不严格以 CRLF 分隔请求（F-129、F-136）。不以 CRLF 结束的字段行（F-134）没有已有定理核对，不计入",
+     "strength": "existing_term",
+     "components": [
+      {
+       "role": "服务器",
+       "term": "Llhttp.ll_req",
+       "setting": "llhttp 9.5.0 与 Node.js 默认标志（Llhttp、NodeReq 文件头）",
+       "facts": [
+        "F-129",
+        "F-136"
+       ],
+       "glue": "of_rel (fun x o => ll_req x = o)；续读取输出中的剩余字节",
+       "via": [
+        "P3Core.of_rel_obs"
+       ],
+       "introduced_for_source": true
+      }
+     ]
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "单组件拓扑，组合退化为该组件自身（协议 v4 第 5.3 节补充）",
+     "strength": "existing_term",
+     "term": "P3Core.of_rel",
+     "via": [
+      "P3Core.of_rel_obs"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.Obs1 作用在该嵌入上：一次读取接受而 RFC 读取器拒绝，这一差别由读取结果给出",
+     "strength": "existing_term",
+     "term": "P3Core.Obs1",
+     "dimensions": []
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-37",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "HeaderDev 与 Profile 的 unfold_obs_fold_fields 决策点描述续行的处理。F-132：Node.js 把被续行折叠的 transfer-encoding 当作 chunked",
+     "category": "Deviation.HeaderDev",
+     "facts": [
+      "F-132"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 ll_smoke_fold（修复后的版本拒绝续行）（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "HeaderDev 与 Profile 的 unfold_obs_fold_fields 决策点描述续行的处理。F-132：Node.js 把被续行折叠的 transfer-encoding 当作 chunked",
+     "category": "Deviation.HeaderDev",
+     "facts": [
+      "F-132"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 ll_smoke_fold（修复后的版本拒绝续行）（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端角色「把经续行折叠的 transfer-encoding 当作 chunked 并转发原值」：没有已有定理给出 Node.js 代理（读取与转发）在该输入上的行为；下游如何读取来源没有说明",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（Node.js 代理）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Ord.OObs 作用在 JProf 上（经 jio 分类）：OFwd q 记前端提交并转发的请求，ORead2 got c 记后端在 hop 2 上已提交的请求序列与是否关闭。前端转发的字段值与后端读出的字段不同，这一差别由这两类事件的序列给出，不引用来源报告的结果",
+     "strength": "existing_term",
+     "term": "P3Ord.OObs",
+     "dimensions": []
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-38",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。分歧在服务器与应用之间；应用读取内容的方式不是 fv-http 的 HTTP 组件，没有对应类别",
+     "strength": "no_category"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "T-NO-CATEGORY",
+     "why": "round-2 记 T-INEXPRESSIBLE；协议 v4 第 4 节：没有类别定义不是已证的不可表达。分歧在服务器与应用之间；应用读取内容的方式不是 fv-http 的 HTTP 组件，没有对应类别",
+     "strength": "no_category"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "应用角色「读取整个内容而不参照 Content-Length」：没有表示应用读取内容方式的已有项",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "拓扑是服务器把请求交给应用，两个组件；P 中没有服务器与应用之间的组合项",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是依赖长度的检查被绕过，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-39",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-033：前端按 HEAD 响应中的 Content-Length 超读，把被走私请求的响应的一部分交给客户端",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-033"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向与协议都不同的 head_response_no_content（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-033：前端按 HEAD 响应中的 Content-Length 超读，把被走私请求的响应的一部分交给客户端",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-033"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向与协议都不同的 head_response_no_content（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "后端角色「HEAD 的响应只有头部」由 ESBytesRFC.ser_rfc 表示；前端角色「对 HEAD 的响应仍按 Content-Length 读取内容」没有已有读取器：ESBytesRFC.rd_rfc 与 RPairImpl 的读取器都按请求方法处理 HEAD",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "响应方向的拓扑（后端写出、前端在同一连接上按请求上下文读取）是 P3Async.aseq (P3Resp.WrP ser) (P3Resp.RdP rd)，写出与读取都是参数槽",
+     "strength": "existing_term",
+     "term": "P3Async.aseq",
+     "via": [
+      "P3Resp.WrP",
+      "P3Resp.RdP"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.SObs 作用在 P3Async.aseq (P3Resp.WrP) (P3Resp.RdP) 上：RdP 输出读到的响应及其消耗的字节数，等待中的请求上下文按序取出。前端读取的字节数越过该响应（边界）、读到的内容属于下一个请求的响应（归属）由这些输出给出",
+     "strength": "existing_term",
+     "term": "P3Core.SObs",
+     "dimensions": [
+      "boundary",
+      "association"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-40",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-119、F-120：nginx 把意外的 100-continue 当作没有 Content-Length 的响应读到连接结束，被走私请求的响应随之返回",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-119",
+      "F-120"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（nginx 发出 100 后接内部响应、下游读者）与结果（读者在 100 之后读出一个完整的 200）；前端把 100 当作最终响应这一步是写死的发出字节",
+     "theorems": [
+      "NgxFwd.ngx_fwd_dev_1xx_split"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组件没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组件所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-119、F-120：nginx 把意外的 100-continue 当作没有 Content-Length 的响应读到连接结束，被走私请求的响应随之返回",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-119",
+      "F-120"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（nginx 发出 100 后接内部响应、下游读者）与结果（读者在 100 之后读出一个完整的 200）；前端把 100 当作最终响应这一步是写死的发出字节",
+     "theorems": [
+      "NgxFwd.ngx_fwd_dev_1xx_split"
+     ]
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端角色「把 100 Continue 的头部块当作最终响应」：NgxFwd.ngx_emit 给出 nginx 这样处理之后写给客户端的字节，但读取侧没有 P3Resp.RdP 所需读取函数形式的已有项",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "响应方向的拓扑是 P3Async.aseq (P3Resp.WrP ser) (P3Resp.RdP rd)",
+     "strength": "existing_term",
+     "term": "P3Async.aseq",
+     "via": [
+      "P3Resp.WrP",
+      "P3Resp.RdP"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.SObs 作用在 P3Async.aseq (P3Resp.WrP) (P3Resp.RdP) 上：RdP 输出读到的响应及其消耗的字节数，等待中的请求上下文按序取出。前端在 1xx 头部块后结束读取（边界）、最终响应作为内容交给客户端（归属）由这些输出给出",
+     "strength": "existing_term",
+     "term": "P3Core.SObs",
+     "dimensions": [
+      "boundary",
+      "association"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-41",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-114、F-115：前端处理响应时超读，并把多出的数据转发（来源说超读是推测）",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-114",
+      "F-115"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 no_response_splitting_through_proxy（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Overread 的条件是：某个读出的请求从一个写出请求的起点开始，却取了它以外的字节。F-114、F-115：前端处理响应时超读，并把多出的数据转发（来源说超读是推测）",
+     "category": "DAExternal.Overread",
+     "facts": [
+      "F-114",
+      "F-115"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 no_response_splitting_through_proxy（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "前端角色「读取并转发超出响应长度的多余数据」没有已有读取器（来源 F-114 是作者的推测）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "后端写出两个响应、前端在同一连接上读取：P3Async.aseq (P3Resp.WrP ser) (P3Resp.RdP rd)",
+     "strength": "existing_term",
+     "term": "P3Async.aseq",
+     "via": [
+      "P3Resp.WrP",
+      "P3Resp.RdP"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.SObs 作用在 P3Async.aseq (P3Resp.WrP) (P3Resp.RdP) 上：RdP 输出读到的响应及其消耗的字节数，等待中的请求上下文按序取出。前端消耗的字节越过响应结尾（边界）、多出的响应附在其他用户的响应之后（归属）由这些输出给出",
+     "strength": "existing_term",
+     "term": "P3Core.SObs",
+     "dimensions": [
+      "boundary",
+      "association"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-42",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "reads_answers 的条件是：前端读到的第 i 个响应就是第 i 个请求的回答。F-249：攻击者取得本应发给受害者的响应，即这一条件不成立",
+     "category": "RPairs.reads_answers",
+     "facts": [
+      "F-249"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 rpair_rfc_reader；没有服务器并发处理流水线请求的陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "reads_answers 的条件是：前端读到的第 i 个响应就是第 i 个请求的回答。F-249：攻击者取得本应发给受害者的响应，即这一条件不成立",
+     "category": "RPairs.reads_answers",
+     "facts": [
+      "F-249"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "清单中只有方向相反的 rpair_rfc_reader；没有服务器并发处理流水线请求的陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "后端角色「同时处理流水线请求、不按次序返回响应」没有已有写出项：P3Resp.WrP 按事件次序写出",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "MET",
+     "why": "后端写出、前端按请求次序分配响应：P3Async.aseq (P3Resp.WrP ser) (P3Resp.RdP rd)",
+     "strength": "existing_term",
+     "term": "P3Async.aseq",
+     "via": [
+      "P3Resp.WrP",
+      "P3Resp.RdP"
+     ]
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.SObs 作用在 P3Async.aseq (P3Resp.WrP) (P3Resp.RdP) 上：RdP 输出读到的响应及其消耗的字节数，等待中的请求上下文按序取出。读到的响应与等待中的请求上下文的对应（归属）由这些输出给出",
+     "strength": "existing_term",
+     "term": "P3Core.SObs",
+     "dimensions": [
+      "association"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-43",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-247：封装在内容中的响应毒化响应队列，被当作第二个响应",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-247"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "MET",
+     "why": "表达了组件（写错 Content-Length 的应用、四种读者）与结果（多出的字节被读成第二个响应）",
+     "theorems": [
+      "RespWriters.node_cl_poison"
+     ]
+    },
+    {
+     "level": "L3",
+     "verdict": "UNKNOWN",
+     "why": "组合没有已知的表示（见独立维度）",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation",
+     "missing": "组合所需的已有项（见独立维度的说明）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-247：封装在内容中的响应毒化响应队列，被当作第二个响应",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-247"
+     ]
+    },
+    "description": {
+     "verdict": "MET",
+     "why": "表达了组件（写错 Content-Length 的应用、四种读者）与结果（多出的字节被读成第二个响应）",
+     "theorems": [
+      "RespWriters.node_cl_poison"
+     ]
+    },
+    "component": {
+     "verdict": "MET",
+     "why": "写出角色「不按 Content-Length 或 Transfer-Encoding 转发两个字段与全部内容」由 RespWriters.node_write 表示（应用给出的 Content-Length 与实际内容不符时照写），读取角色由 ESBytesRFC.rd_rfc 表示；RespWriters.node_cl_poison 给出这一对的读法",
+     "strength": "existing_term",
+     "components": [
+      {
+       "role": "写出方",
+       "term": "RespWriters.node_write",
+       "setting": "Node.js 写出，应用给出 Content-Length: 0 而内容带一个完整响应（n_bad）",
+       "facts": [
+        "F-246"
+       ],
+       "via": [
+        "P3Resp.WrP"
+       ],
+       "introduced_for_source": true
+      },
+      {
+       "role": "下一跳读取方",
+       "term": "ESBytesRFC.rd_rfc",
+       "setting": "RFC 响应读取（rstrict）",
+       "facts": [
+        "F-246"
+       ]
+      }
+     ]
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "P3Resp 的 WrP 与 RdP 共用一个响应类型：node_write 的输入是 RespWriters.node_res，rd_rfc 的输出是 Response.response，没有已有项把二者放进同一个 aseq 实例",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.SObs 作用在 P3Async.aseq (P3Resp.WrP) (P3Resp.RdP) 上：RdP 输出读到的响应及其消耗的字节数，等待中的请求上下文按序取出。一次写出被读成两个响应（数目）、伪造的响应对应到后续请求（归属）由这些输出给出",
+     "strength": "existing_term",
+     "term": "P3Core.SObs",
+     "dimensions": [
+      "cardinality",
+      "association"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-44",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-125：注入较短的 Content-Length 并补全第二个响应，理论上可以触发失步（来源说只是理论上）",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-125"
+     ]
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "EVAL-I 没有找到任何已有成果，清单中没有对应陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "MET",
+     "why": "Hidden 的条件是：某个读出的请求起点不是任何写出请求的起点。F-125：注入较短的 Content-Length 并补全第二个响应，理论上可以触发失步（来源说只是理论上）",
+     "category": "DAExternal.Hidden",
+     "facts": [
+      "F-125"
+     ]
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "why": "EVAL-I 没有找到任何已有成果，清单中没有对应陈述（限于本轮 62 条定理的清单）",
+     "strength": "no_indexed_theorem"
+    },
+    "component": {
+     "verdict": "UNKNOWN",
+     "why": "读取角色（浏览器读取响应）可由 ESBytesRFC.rd_rfc 表示；写出角色「响应中注入了较短的 Content-Length 与第二个响应」没有已有写出项：ESBytesRFC.ser_rfc 按 RFC 分帧",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "P 的连接观察把客户端字节当作环境输入；浏览器作为写出方（只能发出跨域允许的请求、复用连接）没有 P 中的组合项。Browser.br_write、br_conn 在冻结清单之外，也没有登记的嵌入定理，所以没有已知的组合表示",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "MET",
+     "why": "P3Core.SObs 作用在 P3Async.aseq (P3Resp.WrP) (P3Resp.RdP) 上：RdP 输出读到的响应及其消耗的字节数，等待中的请求上下文按序取出。一条连接上的读取（连接维为 no：多出的数据通常使连接被关闭）由这些输出给出",
+     "strength": "existing_term",
+     "term": "P3Core.SObs",
+     "dimensions": [
+      "connection"
+     ]
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-53",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在路径参数的解释；docs/modeling-gaps.md 第 9 条声明 URI 规范化没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在路径参数的解释；docs/modeling-gaps.md 第 9 条声明 URI 规范化没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "缓存与应用框架对路径参数的识别：属于代理改写、缓存或应用的语义面（建模缺口第 9 条 URI 规范化与第 13 条缓存），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（带缓存、访问规则或主机选择的前端）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是缓存存下的内容、访问规则的作用对象或选定的主机，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-54",
+   "levels": [
+    {
+     "level": "L1",
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在绝对形式请求目标与 Host 的取舍；docs/modeling-gaps.md 第 9 条声明 Host 改写与路由的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    {
+     "level": "L2",
+     "verdict": "NOT_REACHED",
+     "why": "L1 没有达到"
+    },
+    {
+     "level": "L3",
+     "verdict": "NOT_REACHED",
+     "why": "L2 没有达到（连续等级）"
+    },
+    {
+     "level": "L4",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    },
+    {
+     "level": "L5",
+     "verdict": "NOT_ASSESSED",
+     "why": "本轮范围是 L1、L2（协议 v3 第 4 节）"
+    }
+   ],
+   "sd_verdict": "not_assessed",
+   "conditional": {
+    "verdict": "NOT_ASSESSED",
+    "why": "条件推导需要 L3，不在本轮范围"
+   },
+   "independent": {
+    "category": {
+     "verdict": "NOT_MET",
+     "reason": "M-SCOPE",
+     "why": "分歧在绝对形式请求目标与 Host 的取舍；docs/modeling-gaps.md 第 9 条声明 Host 改写与路由的语义面没有建模",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "description": {
+     "verdict": "NOT_MET",
+     "reason": "T-UNPROVED",
+     "strength": "no_indexed_theorem",
+     "why": "独立判定（不要求 L1）：本轮清单中没有与该现象对应关系强于「仅相关」的定理"
+    },
+    "component": {
+     "verdict": "NOT_MET",
+     "why": "两方对畸形绝对 URI 与 Host 字段的取舍：属于代理改写、缓存或应用的语义面（建模缺口第 9 条 Host 改写与路由），不是读取器、写出方或翻译器；建模缺口表明文列为没有建模或只建了一半",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/modeling-gaps.md"
+    },
+    "composition": {
+     "verdict": "UNKNOWN",
+     "why": "两跳 H1 请求链在 P 中的组合项只有 P3Chain.JProf：前端固定为 nginx 读取器模型（ngx_close_mr）及其写出 fwd_of，后端槽接受任意 mreader。通用组合 seq、aseq、SDecomp、ADecomp 按一步一个输入、一个输出组合 SP；后端在两次转发之间保留未读字节，需要一个带字节缓冲的流式后端 SP，仓库中没有这样的已有项（of_parser、of_rel 无状态；P3Inc 的增量语义是另一套关系，不是 SP）。本现象的前端角色（带缓存、访问规则或主机选择的前端）不由 JProf 的 nginx 前端体现，所以没有已知的组合表示。缺的是通用前端槽的两跳链实例，不是已证明的限制",
+     "reason": "T-NO-REPRESENTATION",
+     "strength": "no_known_representation"
+    },
+    "observation": {
+     "verdict": "NOT_MET",
+     "why": "来源报告的结果是缓存存下的内容、访问规则的作用对象或选定的主机，不是读写序列上的差别；P 的观察域（覆盖表第二节）只有读写序列，没有这一类结果",
+     "reason": "M-SCOPE",
+     "strength": "declared_out_of_scope",
+     "ref": "docs/profile-v3-coverage.md"
+    }
+   }
+  }
+ ],
+ "independent_scope": [
+  "category",
+  "description",
+  "component",
+  "composition",
+  "observation"
+ ]
+}

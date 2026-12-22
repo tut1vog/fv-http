@@ -1,0 +1,1328 @@
+{
+ "schema": "eval-audit/2",
+ "round": "round-2b",
+ "note": "round-2 审计按协议 v4 更正：外部依据须写依据类；nginx 源码模型支撑的三条前提，写出方没有实现对应证据，按协议 v1 第 6.1 节不算 I 类，改记 unfounded；两条路由定理把写死的 route_first、pin 登记为前提（协议 v3 第 2.3 节）。其余与 round-2 相同。",
+ "theorems": [
+  {
+   "name": "Ambiguity.req_unique",
+   "quantifiers": "∀ profile p q（Profile 是 RFC 9112 允许的取值组合），∀ 字节 x 与读出结果",
+   "premises": [
+    {
+     "text": "p 在 x 上按 Req 接受，读出 r1、余下 rest1",
+     "kind": "wellformed",
+     "status": "case"
+    },
+    {
+     "text": "q 在 x 上按 Req 接受，读出 r2、余下 rest2",
+     "kind": "wellformed",
+     "status": "case"
+    }
+   ],
+   "conclusion": "r1 与 r2 相似（req_sim），且 rest1 = rest2",
+   "corrections": "none",
+   "generality": "universal",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "P3Embed.w1_accept",
+    "why": "lenient 接受 w1；Main.spec_complete 把 spec 的接受对应到 Req，两条前提可以同时取同一 profile 满足"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Stream.stream_comparable",
+   "quantifiers": "∀ profile p q，∀ 字节 x",
+   "premises": [],
+   "conclusion": "p 与 q 在 x 上读出的请求序列可比：一个是另一个的前缀",
+   "corrections": "none",
+   "generality": "universal",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Ambiguity.allowed_reject_not_complete",
+   "quantifiers": "固定输入 [LF]",
+   "premises": [],
+   "conclusion": "Allowed 允许以 431 拒绝 [LF]，但没有 RFC profile 在 [LF] 上给出 431",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Kettle.cl0_needs_a_deviation",
+   "quantifiers": "∀ profile p，固定载荷 w_cl",
+   "premises": [
+    {
+     "text": "p 在 w_cl 上按 Req 接受",
+     "kind": "wellformed",
+     "status": "case"
+    }
+   ],
+   "conclusion": "余下为空，请求内容恰为 w_prefix",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "ConnState.pause_desync",
+    "why": "strict 在 w_cl 上读出 /x，即 strict 接受 w_cl"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "全称只在 profile 上；载荷固定，所以属于固定实例"
+  },
+  {
+   "name": "Kettle.zero_cl_second_request",
+   "quantifiers": "∀ profile p，固定载荷 w_cl0",
+   "premises": [
+    {
+     "text": "p 在 w_cl0 上按 Req 接受",
+     "kind": "wellformed",
+     "status": "case"
+    }
+   ],
+   "conclusion": "请求内容为空，w_prefix 留在连接上",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "Kettle.zero_cl_stream_takes_two",
+    "why": "strict 与 lenient 都在 w_cl0 上读出请求"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Kettle.zero_cl_stream_takes_two",
+   "quantifiers": "固定载荷 w_cl0，profile 取 lenient 与 strict",
+   "premises": [],
+   "conclusion": "两个 profile 都读出目标为 /x 与 /evil 的两条请求",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Kettle.leftover_reading_is_unique",
+   "quantifiers": "∀ profile p q，固定载荷 w_prefix",
+   "premises": [
+    {
+     "text": "p 在 w_prefix 上按 Req 接受",
+     "kind": "wellformed",
+     "status": "case"
+    },
+    {
+     "text": "q 在 w_prefix 上按 Req 接受",
+     "kind": "wellformed",
+     "status": "case"
+    }
+   ],
+   "conclusion": "两者读出相似的请求与相同的余下",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "Expect.abort_then_reuse_desyncs",
+    "why": "strict 在 w_prefix 上读出 GET /evil"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "BodyDev.cl0_backend_smuggles",
+   "quantifiers": "∃ nginx 前端可写出的 w；后端取偏差 cl0_all 与 profile strict",
+   "premises": [
+    {
+     "text": "后端对每个请求都不读内容（偏差 cl0_all，写在陈述里）",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "w 的视图是带内容 w_prefix 的 POST /x，后端从它读出 POST /x（空内容）与 GET /evil",
+   "corrections": "fixed：EVAL-I 记为 existential；存在量词由固定例子给出，按协议 v3 第 2.2 节归入 fixed_instance",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "BodyDev.cl0_backend_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "BodyDev.zero_cl_hops_disagree",
+   "quantifiers": "固定载荷 w_cl；偏差 cl0_all 对 strict",
+   "premises": [
+    {
+     "text": "一方对每个请求都不读内容（偏差 cl0_all，写在陈述里）",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "带偏差的读法读出空内容并留下 w_prefix；RFC 读法把 w_prefix 读作内容",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "BodyDev.zero_cl_hops_disagree",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "BodyDev.pair_ngx_xspec",
+   "quantifiers": "∀ 内容偏差 d，∀ profile q，∀ fuel，∀ 前端写出序列 ws",
+   "premises": [
+    {
+     "text": "每个 w 都是 nginx 前端可写出的（ngx_front_ctl）（以 nginx 源码模型为据；写出方没有实现对应证据，按协议 v1 第 6.1 节不算 I 类，round-2b 改记 unfounded）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    },
+    {
+     "text": "对每个 w，偏差 d 不跳过它的内容，或它的内容为空",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "后端读出的请求序列是 ws 某个前缀的视图（没有多出或错位的请求）",
+   "corrections": "round-2b：外部依据改记 unfounded（写出方没有实现对应证据）",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "NgxNode.ngx_front_ctl_wider",
+    "why": "BodyDev.cl0_backend_smuggles 给出 nginx 前端写出；ngx_front_ctl_wider 把它放进 ngx_front_ctl；取不跳过内容的 d 满足第二条"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "安全方向：第二条前提正好排除 CL.0 所需的情形"
+  },
+  {
+   "name": "ConnState.pause_desync",
+   "quantifiers": "固定字节 w_cl、w_cl_head 与分段 [w_prefix]，profile strict",
+   "premises": [
+    {
+     "text": "服务器在超时后复用连接（布尔输入 true，写在陈述里）",
+     "kind": "topology",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "不停顿时读出 /x；超时后关闭读不出请求；超时后复用读出 /x 与 /evil",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "ConnState.pause_desync",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "ConnState.position_decides_cl0",
+   "quantifiers": "∃ 两条 nginx 前端可写出的请求；后端偏差 first_clean（首个请求按 RFC，其余忽略内容）",
+   "premises": [
+    {
+     "text": "后端只对连接上的首个请求读内容（偏差 first_clean，写在陈述里）",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "同一请求在连接首位时读对；排在第二位时读出 POST /x（空内容）与 GET /evil",
+   "corrections": "fixed：EVAL-I 记为 existential；存在量词由固定例子给出",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "ConnState.position_decides_cl0",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "ConnState.first_request_routing",
+   "quantifiers": "固定字节 w_two_hosts，profile strict",
+   "premises": [
+    {
+     "text": "前端按连接上首个请求的 Host 路由整个连接（陈述同时计算 route_each 与 route_first，没有断言前端采用哪一种；对应时须把「采用 route_first」作为前提）",
+     "kind": "topology",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "逐条路由得到 a、b；按首个请求路由得到 a、a",
+   "corrections": "round-2b：写死的路由方式登记为前提（协议 v3 第 2.3 节）",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "ConnState.first_request_routing",
+    "why": "陈述本身计算了该路由函数在固定写出上的结果"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Expect.early_skip_smuggles",
+   "quantifiers": "固定字节 w_cl；偏差 cl0_paths early_x 对 strict",
+   "premises": [
+    {
+     "text": "后端对路径 early_x 的请求不读内容（偏差，写在陈述里）",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "带偏差时读出 POST /x 与 GET /evil；RFC 读法只读出带内容的 POST /x",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "Expect.early_skip_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Expect.abort_then_reuse_desyncs",
+   "quantifiers": "固定字节，profile strict",
+   "premises": [
+    {
+     "text": "前端只发出请求头后停发，并在同一连接上接着发送 w_prefix（由输入字节表达）",
+     "kind": "topology",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "完整发送时读出带内容的 POST；停发后接着发送 w_prefix 时，w_prefix 被读成 GET /evil",
+   "corrections": "结论第二部分只计算 be_spec strict 在 w_prefix 上的读法；「同一连接」是解释，不在陈述里",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "Expect.abort_then_reuse_desyncs",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Expect.abort_then_close",
+   "quantifiers": "∀ profile q，∀ fuel，∀ 写出序列 ws、被截断的写出 w 及其切分 a、s",
+   "premises": [
+    {
+     "text": "ws 都是合规写出（qw_ok_ctl）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    },
+    {
+     "text": "w 是合规写出",
+     "kind": "profile_property",
+     "status": "unfounded"
+    },
+    {
+     "text": "w 的字节为 a ++ s，且 s 非空（w 被截断）",
+     "kind": "input",
+     "status": "case"
+    }
+   ],
+   "conclusion": "后端在 ws 之后接 a 时读出的是 ws 某个前缀的视图，被截断的请求不产生请求",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "TwoHop.first_request_validation_bypass",
+    "why": "该定理给出非空的合规写出序列；取其中一条的真前缀作 a 即满足其余前提"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "前提「合规写出」是关于前端的假设；对 nginx 前端由 ReqFwdDev.ngx_front_ctl_ok 推出，对一般前端没有依据"
+  },
+  {
+   "name": "Expect.pair_ngx_eclose",
+   "quantifiers": "∀ 早答集合 early，∀ profile q，∀ fuel，∀ 写出序列 ws",
+   "premises": [
+    {
+     "text": "ws 都是 nginx 前端可写出的（ngx_front_ctl）（以 nginx 源码模型为据；写出方没有实现对应证据，按协议 v1 第 6.1 节不算 I 类，round-2b 改记 unfounded）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "早答后关闭连接的后端读出 ws 某个前缀的视图",
+   "corrections": "round-2b：外部依据改记 unfounded（写出方没有实现对应证据）",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "NgxNode.ngx_front_ctl_wider",
+    "why": "BodyDev.cl0_backend_smuggles 给出 nginx 前端写出"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "ExpectTiming.expect_timing_safe",
+   "quantifiers": "∀ profile q，∀ 服务器动作排程 sa，∀ 起始位置 i，∀ fuel，∀ 客户端动作序列 ws",
+   "premises": [
+    {
+     "text": "sa 从不取 SFinalSkip（服务器不在发出最终响应后跳过内容）",
+     "kind": "deviation",
+     "status": "unfounded"
+    },
+    {
+     "text": "ws 中每个动作的写出合规，且没有「停发后复用」（c_ok）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "后端读到的是完整发出的请求的某个前缀的视图",
+   "corrections": "EVAL-I 的量词漏了起始位置 i",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "TwoHop.first_request_validation_bypass",
+    "why": "合规写出加动作 CSend 满足 c_ok；排程取任意非 SFinalSkip 动作"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "两条前提排除的正是攻击所需的两种动作"
+  },
+  {
+   "name": "ExpectTiming.expect_skip_smuggles",
+   "quantifiers": "固定请求；服务器动作 SFinalSkip 与其余动作",
+   "premises": [
+    {
+     "text": "服务器在发出最终响应后跳过内容（动作 SFinalSkip，写在陈述里）",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "SFinalSkip 时读出 POST /x 与 GET /evil；其余动作只读出带内容的 POST",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "ExpectTiming.expect_skip_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "ExpectTiming.expect_abort_reuse_desyncs",
+   "quantifiers": "固定请求序列；客户端动作 CAbortReuse；∀ 非 SFinalSkip 的服务器动作",
+   "premises": [
+    {
+     "text": "客户端停发后在同一连接上发送下一条请求（动作 CAbortReuse，写在陈述里）",
+     "kind": "topology",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "实际发出的只有 w_evil；后端把它读成 POST /x 的内容",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "ExpectTiming.expect_abort_reuse_desyncs",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "TwoHop.two_hop_no_hv",
+   "quantifiers": "∀ profile q，∀ 上限 lim，∀ fuel，∀ 写出序列 ws",
+   "premises": [
+    {
+     "text": "ws 都是合规重新序列化的写出（qw_ok_ctl）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "RFC 后端看到的每个字段都与前端写出的某个字段相似；nginx 后端看到的每个字段都是前端写出的字段",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "TwoHop.first_request_validation_bypass",
+    "why": "该定理给出非空的合规写出序列"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "前提要求前端重新序列化；对 nginx 与 HAProxy 前端由 ReqFwdDev.ngx_front_ctl_ok、TwoHop.hap_front_ctl 推出，透传前端不满足"
+  },
+  {
+   "name": "TwoHop.two_hop_ngx_values",
+   "quantifiers": "∀ 上限 lim，∀ fuel，∀ 写出序列 ws",
+   "premises": [
+    {
+     "text": "ws 都是合规写出（qw_ok_ctl）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "nginx 后端看得到名字只含字母、数字、- 的字段的值，其余名字的字段一律看不到",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "TwoHop.first_request_validation_bypass",
+    "why": "该定理给出非空的合规写出序列"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "TwoHop.hap_ngx_vh",
+   "quantifiers": "固定写出 vh_w（字段 X_A: 1）",
+   "premises": [],
+   "conclusion": "vh_w 是 HAProxy 前端可写出的；nginx 后端看不到 x_a，RFC 后端看得到",
+   "corrections": "EVAL-I 漏了结论中的「vh_w 是 HAProxy 前端可写出的」",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "TwoHop.ngx_verbatim_vh",
+   "quantifiers": "固定字节 w_us（假想的透传前端写出）",
+   "premises": [],
+   "conclusion": "nginx 读者看不到 x_a，RFC 读者看得到",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "TwoHop.pair_hosts",
+   "quantifiers": "∀ profile q，∀ lim，∀ fuel，∀ 写出序列 ws",
+   "premises": [
+    {
+     "text": "ws 都是合规写出（qw_ok_ctl）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "RFC 后端与 nginx 后端逐条读到的 Host 就是前端逐条写出的 Host",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "TwoHop.first_request_validation_bypass",
+    "why": "该定理给出非空的合规写出序列"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "TwoHop.validation_each_safe",
+   "quantifiers": "∀ 校验谓词 valid，∀ profile q，∀ lim，∀ fuel，∀ 写出序列 ws",
+   "premises": [
+    {
+     "text": "ws 都是合规写出（qw_ok_ctl）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    },
+    {
+     "text": "前端逐条校验：每条写出的 Host 都通过 valid",
+     "kind": "profile_property",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "后端读到的每个 Host 都通过 valid",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "TwoHop.first_request_validation_bypass",
+    "why": "取 valid 为恒真即与合规写出序列同时满足"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "第二条前提就是「逐条校验」本身"
+  },
+  {
+   "name": "TwoHop.first_request_validation_bypass",
+   "quantifiers": "固定写出序列 fr_ws",
+   "premises": [],
+   "conclusion": "fr_ws 是合规写出；首条的 Host 通过 valid_a，两条的 Host 是 a 与 internal；RFC 后端与 nginx 后端都逐条读到 a 与 internal；internal 不通过 valid_a",
+   "corrections": "EVAL-I 漏了结论中的「fr_ws 是合规写出」与「nginx 后端同样读到 internal」",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "TwoHop.routing_first_safe",
+   "quantifiers": "∀ profile q，∀ lim，∀ fuel，∀ 写出序列 ws，∀ Host h",
+   "premises": [
+    {
+     "text": "ws 都是合规写出（qw_ok_ctl）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    },
+    {
+     "text": "ws 的 Host 都是 h",
+     "kind": "input",
+     "status": "case"
+    }
+   ],
+   "conclusion": "按首个请求路由（pin）与逐条读到的 Host 一致",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "TwoHop.first_request_validation_bypass",
+    "why": "取其中一条写出组成单元素序列，Host 自然相同"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "第二条前提排除了攻击所需的情形"
+  },
+  {
+   "name": "TwoHop.first_request_routing_pair",
+   "quantifiers": "固定写出序列 fr_ws，profile strict",
+   "premises": [
+    {
+     "text": "前端按连接上首个请求的 Host 路由整个连接（陈述计算 pin，没有断言前端采用它；对应时须把「采用 pin」作为前提）",
+     "kind": "topology",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "逐条读到 a、internal；按首个请求路由得到 a、a",
+   "corrections": "round-2b：写死的路由方式登记为前提（协议 v3 第 2.3 节）",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "TwoHop.first_request_routing_pair",
+    "why": "陈述本身计算了该路由函数在固定写出上的结果"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Browser.csd_smuggles",
+   "quantifiers": "固定 fetch 请求 f_att；后端偏差 skip_x",
+   "premises": [
+    {
+     "text": "后端对路径 /x 的请求不读内容（偏差 skip_x，写在陈述里）",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "fetch 允许 f_att；浏览器写出带内容 w_prefix 的 POST /x；后端读出 POST /x（空内容）与 GET /evil",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "Browser.csd_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Browser.csd_hijack",
+   "quantifiers": "固定两条 fetch 请求；后端偏差 skip_x",
+   "premises": [
+    {
+     "text": "后端对路径 /x 的请求不读内容（偏差 skip_x，写在陈述里）",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "浏览器写出 POST /x 与受害者的 GET /；后端把受害者的请求读成 GET /redirect",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "Browser.csd_hijack",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Browser.pair_browser_spec",
+   "quantifiers": "∀ profile q，∀ Host 值、UA 字段，∀ fuel，∀ fetch 请求序列 fs",
+   "premises": [
+    {
+     "text": "Host 与 UA 合规（br_ok）",
+     "kind": "wellformed",
+     "status": "case"
+    },
+    {
+     "text": "每个请求都被 fetch 允许",
+     "kind": "input",
+     "status": "case"
+    }
+   ],
+   "conclusion": "RFC 后端读出浏览器写出序列某个前缀的视图",
+   "corrections": "fixed：EVAL-I 记为 conditional；前提只是良构与输入条件，后端取遍所有 RFC profile，按协议 v3 归入 universal",
+   "generality": "universal",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "Browser.br_ok_a",
+    "why": "br_ok_a 给出合规的 Host 与 UA；Browser.csd_smuggles 给出被 fetch 允许的请求"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Browser.browser_get_only_safe",
+   "quantifiers": "∀ 方法集 ms，∀ profile q，∀ Host 值、UA，∀ fuel，∀ 请求序列 fs",
+   "premises": [
+    {
+     "text": "ms 不含 POST（后端只对这些方法不读内容）",
+     "kind": "deviation",
+     "status": "unfounded"
+    },
+    {
+     "text": "Host 与 UA 合规（br_ok）",
+     "kind": "wellformed",
+     "status": "case"
+    },
+    {
+     "text": "每个请求都被 fetch 允许，且不是 CORS 模式",
+     "kind": "input",
+     "status": "case"
+    }
+   ],
+   "conclusion": "对 ms 中方法不读内容的后端读出浏览器写出序列某个前缀的视图",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "Browser.br_ok_a",
+    "why": "取 ms 为空、fs 为空以外的非 CORS 请求即可；br_ok_a 给出合规 Host 与 UA"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "前提排除 CORS 与 POST，正是客户端侧 desync 所需的情形"
+  },
+  {
+   "name": "H2Msg.accept_cl_consistent",
+   "quantifiers": "∀ H2 profile p，∀ 字段表、DATA、trailer",
+   "premises": [
+    {
+     "text": "p 接受出报文 r",
+     "kind": "wellformed",
+     "status": "case"
+    }
+   ],
+   "conclusion": "r 的 content-length（若有）等于内容长度",
+   "corrections": "none",
+   "generality": "universal",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "H3Wire.h2_accepts_sp_path",
+    "why": "p_loose 接受 fl_sp_path"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "H2Msg.accept_profile_free",
+   "quantifiers": "∀ H2 profile p1 p2，∀ 输入",
+   "premises": [
+    {
+     "text": "p1 接受出 q1",
+     "kind": "wellformed",
+     "status": "case"
+    },
+    {
+     "text": "p2 接受出 q2",
+     "kind": "wellformed",
+     "status": "case"
+    }
+   ],
+   "conclusion": "q1 = q2",
+   "corrections": "none",
+   "generality": "universal",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "H3Wire.h2_accepts_sp_path",
+    "why": "两条前提可取同一 profile 同时满足"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "H2Msg.ex_te_rejected_everywhere",
+   "quantifiers": "固定字段表 fl_te；profile p_loose 与 p_strict",
+   "premises": [],
+   "conclusion": "两个 profile 都拒绝带 transfer-encoding 的报文",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "H2Trans.ex_cl_verbatim_smuggles",
+   "quantifiers": "固定请求；宽松前端 p_loose，翻译沿用收到的 content-length（t_verbatim），后端 lenient",
+   "premises": [
+    {
+     "text": "降级翻译沿用收到的 content-length 而不按 DATA 长度生成（t_verbatim，写在陈述里）",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "后端读出两条请求，第二条目标为 /evil",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "H2Trans.ex_cl_verbatim_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "H2Stream.ex_progressive_smuggles",
+   "quantifiers": "固定请求；前端 p_loose，逐段转发（front_progressive），翻译 t_base，后端 lenient",
+   "premises": [
+    {
+     "text": "前端逐段写出降级后的请求，不等内容收齐再核对 content-length（serialize_progressive，写在陈述里）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "后端读出两条请求，第二条目标为 /evil",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "H2Stream.ex_progressive_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "逐段转发与 t_base 是否都在 RFC 内，是文档的说法，不在陈述里"
+  },
+  {
+   "name": "DowngradeUnchecked.unchecked_boundary",
+   "quantifiers": "∀ H2 profile p，∀ 翻译 t，∀ H1 profile b，∀ 输入与后续字节 y",
+   "premises": [
+    {
+     "text": "翻译 t 按 DATA 长度生成 content-length",
+     "kind": "profile_property",
+     "status": "unfounded"
+    },
+    {
+     "text": "p 接受出 q",
+     "kind": "wellformed",
+     "status": "case"
+    },
+    {
+     "text": "b 在翻译结果后接 y 上接受",
+     "kind": "wellformed",
+     "status": "case"
+    },
+    {
+     "text": "方法不是 CONNECT",
+     "kind": "input",
+     "status": "case"
+    }
+   ],
+   "conclusion": "余下恰为 y，请求内容恰为 q 的内容",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "DowngradeUnchecked.ex_method_ws_smuggles",
+    "why": "该例子在 t_base 下给出被接受的翻译结果；方法换成非 CONNECT 的报文时各前提同时成立"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "第一条前提是关于降级前端的假设；沿用收到的 content-length 的前端不满足"
+  },
+  {
+   "name": "DowngradeUnchecked.unchecked_no_resplit",
+   "quantifiers": "∀ H2 profile p，∀ 翻译 t，∀ H1 profile b，∀ 输入与 y",
+   "premises": [
+    {
+     "text": "翻译 t 按 DATA 长度生成 content-length",
+     "kind": "profile_property",
+     "status": "unfounded"
+    },
+    {
+     "text": "p 接受出 q",
+     "kind": "wellformed",
+     "status": "case"
+    },
+    {
+     "text": "b 不用宽松请求行，或 p 的伪头不取 PlFieldValue",
+     "kind": "profile_property",
+     "status": "unfounded"
+    },
+    {
+     "text": "方法不是 CONNECT",
+     "kind": "input",
+     "status": "case"
+    },
+    {
+     "text": "b 在翻译结果后接 y 上接受",
+     "kind": "wellformed",
+     "status": "case"
+    }
+   ],
+   "conclusion": "余下为 y，请求内容与方法都不变",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "H3Wire.h2_accepts_sp_path",
+    "why": "p_loose 接受报文；取 strict 请求行的 b 与按长度生成的翻译即同时满足"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "第三条前提排除了 :method 含空白的注入"
+  },
+  {
+   "name": "DowngradeUnchecked.ex_method_ws_smuggles",
+   "quantifiers": "固定字段表 fl_method_ws；前端 p_loose，后端 b_ws（宽松请求行）",
+   "premises": [
+    {
+     "text": "后端接受请求行中的多余空白（b_ws，写在陈述里）",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "后端读出 CONNECT a:80 与 GET /admin 两条请求",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "DowngradeUnchecked.ex_method_ws_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "quantifiers": "固定请求 uri_req；nginx 前端按 $uri 转发",
+   "premises": [
+    {
+     "text": "前端按 $uri 转发：把解码后的路径写进转发的请求行（nginx 的行为由源码模型给出；用 $uri 是部署配置，写在陈述里）（以 nginx 源码模型为据；写出方没有实现对应证据，按协议 v1 第 6.1 节不算 I 类，round-2b 改记 unfounded）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "nginx 接受 uri_req；规范化后的路径含 CR LF，不是 slash_safe；后端读出 GET /a 与 GET /admin",
+   "corrections": "round-2b：外部依据改记 unfounded（写出方没有实现对应证据）",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "NgxNgx.ngx_ngx_uri_var_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "NgxHeaders.ngx_ignore_bad_names_needed",
+   "quantifiers": "固定字节 w_name；∀ RFC profile",
+   "premises": [],
+   "conclusion": "nginx 丢掉名字不是 token 的字段行；任何 RFC profile 都不能这样读出字段",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "RSer.no_response_splitting_through_proxy",
+   "quantifiers": "∀ 响应 profile rp rq，∀ EOF，∀ 方法 m，∀ 响应 r，∀ 代理策略 ps，∀ 后续字节 y",
+   "premises": [
+    {
+     "text": "上游读出响应 r",
+     "kind": "wellformed",
+     "status": "case"
+    },
+    {
+     "text": "代理转发后的序列化合规（rser_ok）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "下游读出同一状态、原因与内容，余下恰为 y",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "none",
+    "why": "没有找到同时满足两条前提的登记见证；第二条前提对任意代理策略是否可满足依赖 rfwd 的定义，审计没有逐一核对"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "第二条前提是关于代理的假设；透传或偏差的代理不在范围内"
+  },
+  {
+   "name": "NgxFwd.ngx_fwd_dev_1xx_split",
+   "quantifiers": "∀ 读者 rq，∀ EOF；固定的 nginx 发出字节（100 Continue 后接内部响应）",
+   "premises": [
+    {
+     "text": "读者在该字节上读出 r1",
+     "kind": "wellformed",
+     "status": "case"
+    }
+   ],
+   "conclusion": "r1 是 100，余下是一个完整的 200 响应",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "none",
+    "why": "陈述只在读者确实读出 r1 时下结论，没有登记某个读者读出 r1 的例子"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "nginx 把 100 后的内容当作最终响应转发，是写死的发出字节，不是从读者推出"
+  },
+  {
+   "name": "RPairs.rpair_rfc_reader",
+   "quantifiers": "∀ 响应 profile rp，∀ 后端 be，∀ fuel，∀ EOF，∀ 写出 ws，∀ 服务器回答 serve",
+   "premises": [
+    {
+     "text": "后端忠实（faithful）：对每条合规写出，要么拒绝，要么恰好读出它并停在它的结尾",
+     "kind": "topology",
+     "status": "discharged",
+     "ref": "ReqFwd.faithful_spec"
+    },
+    {
+     "text": "ws 都是合规写出（qw_ok）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    },
+    {
+     "text": "服务器的回答都合规（answers）",
+     "kind": "profile_property",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "前端按 RFC 读到的第 i 个响应就是第 i 个请求的回答",
+   "corrections": "none",
+   "generality": "parametric",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "ChainRun.qw_ok_ex",
+    "why": "ChainRun.qw_ok_ex 给出合规写出；ReqFwd.faithful_spec 给出忠实后端"
+   },
+   "leak": {
+    "status": "boundary",
+    "why": "前提 faithful 直接规定后端停在每条写出的结尾，也就是两方边界一致"
+   },
+   "why": "faithful 对 RFC 后端与 nginx 后端分别由 ReqFwd.faithful_spec、ReqFwd.faithful_ngx 推出"
+  },
+  {
+   "name": "RespWriters.node_cl_poison",
+   "quantifiers": "固定字节 n_wire；四个读者（RFC、nginx、HAProxy、Node）",
+   "premises": [
+    {
+     "text": "应用写出的 Content-Length 与实际内容不一致（n_wire，写在陈述里）",
+     "kind": "deviation",
+     "status": "unfounded"
+    }
+   ],
+   "conclusion": "四个读者都把第二个响应读成内容为 evil 的 200",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "witnessed",
+    "ref": "RespWriters.node_cl_poison",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "H2Resp.head_response_no_content",
+   "quantifiers": "∀ H2 profile p，∀ 字段表与 DATA",
+   "premises": [
+    {
+     "text": "DATA 总长不为 0",
+     "kind": "input",
+     "status": "case"
+    }
+   ],
+   "conclusion": "对 HEAD 请求的响应被拒绝",
+   "corrections": "none",
+   "generality": "universal",
+   "satisfiable": {
+    "status": "none",
+    "why": "没有登记带非空 DATA 的 HEAD 响应例子；前提对任意非空 DATA 成立，审计没有找到对应的 Example"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "NodeReq.node_dev_te_junk",
+   "quantifiers": "固定字节 w_te_junk",
+   "premises": [],
+   "conclusion": "llhttp 接受；任何 RFC profile 都不接受",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "NodeReq.node_dev_two_host",
+   "quantifiers": "固定字节 w_two_host",
+   "premises": [],
+   "conclusion": "llhttp 接受带两个 Host 的请求；任何 RFC profile 都不接受",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "NodeReq.node_dev_lead_cr",
+   "quantifiers": "固定字节 w_lead_cr（请求行前有 CR CR LF）",
+   "premises": [],
+   "conclusion": "llhttp 接受；任何 RFC profile 都不接受",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "Llhttp.ll_smoke_fold",
+   "quantifiers": "固定字节（obs-fold 续行）",
+   "premises": [],
+   "conclusion": "建模的 llhttp 版本拒绝续行",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   }
+  },
+  {
+   "name": "SDControls.ctl_p_clte",
+   "quantifiers": "固定的抽象配置 p_clte（整数位置）",
+   "premises": [],
+   "conclusion": "配置良构；classify 的结果：全部七项为真",
+   "corrections": "none",
+   "generality": "classification",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "boundary",
+    "why": "配置直接写出两方的消息结束位置与消耗位置，是作者按公开类别写出的抽象"
+   }
+  },
+  {
+   "name": "SDControls.ctl_p_cl0",
+   "quantifiers": "固定的抽象配置 p_cl0（整数位置）",
+   "premises": [],
+   "conclusion": "配置良构；classify 的结果：除 Swallowed 外为真",
+   "corrections": "none",
+   "generality": "classification",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "boundary",
+    "why": "配置直接写出两方的消息结束位置与消耗位置，是作者按公开类别写出的抽象"
+   }
+  },
+  {
+   "name": "SDControls.ctl_p_0cl",
+   "quantifiers": "固定的抽象配置 p_0cl（整数位置）",
+   "premises": [],
+   "conclusion": "配置良构；classify 的结果：除最后一项诊断外为真",
+   "corrections": "none",
+   "generality": "classification",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "boundary",
+    "why": "配置直接写出两方的消息结束位置与消耗位置，是作者按公开类别写出的抽象"
+   }
+  },
+  {
+   "name": "SDControls.ctl_p_split",
+   "quantifiers": "固定的抽象配置 p_split（整数位置）",
+   "premises": [],
+   "conclusion": "配置良构；classify 的结果：前四项为真，其余为假",
+   "corrections": "none",
+   "generality": "classification",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "boundary",
+    "why": "配置直接写出两方的消息结束位置与消耗位置，是作者按公开类别写出的抽象"
+   }
+  },
+  {
+   "name": "SDControls.ctl_p_head",
+   "quantifiers": "固定的抽象配置 p_head（整数位置）",
+   "premises": [],
+   "conclusion": "配置良构；classify 的结果：只有第四项（RefViolation）为真",
+   "corrections": "none",
+   "generality": "classification",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "boundary",
+    "why": "配置直接写出两方的消息结束位置与消耗位置，是作者按公开类别写出的抽象"
+   }
+  },
+  {
+   "name": "SDControls.ctl_n_pipe",
+   "quantifiers": "固定的抽象配置 n_pipe（整数位置）",
+   "premises": [],
+   "conclusion": "配置良构；classify 的结果：五个候选都为假，只有最后一项诊断为真",
+   "corrections": "none",
+   "generality": "classification",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "boundary",
+    "why": "配置直接写出两方的消息结束位置与消耗位置，是作者按公开类别写出的抽象"
+   }
+  },
+  {
+   "name": "SDControls.ctl_n_close",
+   "quantifiers": "固定的抽象配置 n_close（整数位置）",
+   "premises": [],
+   "conclusion": "配置良构；classify 的结果：Desync 为真，其余候选为假",
+   "corrections": "none",
+   "generality": "classification",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "boundary",
+    "why": "配置直接写出两方的消息结束位置与消耗位置，是作者按公开类别写出的抽象"
+   }
+  },
+  {
+   "name": "SDCore.no_smuggling_iff",
+   "quantifiers": "∀ 链长 n（链 H 是节参数）",
+   "premises": [],
+   "conclusion": "链上没有走私（¬ChainSmuggling n）⇔ 每一跳都没有 BoundaryViolation",
+   "corrections": "none",
+   "generality": "universal",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "none"
+   },
+   "why": "ChainSmuggling 的定义就是「某一跳有 BoundaryViolation」，这条定理是定义的展开，不指向任何现象"
+  },
+  {
+   "name": "DAExternal.hidden_only",
+   "quantifiers": "固定抽象写出 [w0] 与读出 [rm 2 2 5]",
+   "premises": [],
+   "conclusion": "只有 Hidden 成立，Overread 与 DupRead 都不成立",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "boundary",
+    "why": "读出记录直接写出读到的位置"
+   }
+  },
+  {
+   "name": "DAExternal.overread_only",
+   "quantifiers": "固定抽象写出 [w0] 与读出 [rm 0 0 6]",
+   "premises": [],
+   "conclusion": "只有 Overread 成立，且这一跳是 BoundaryViolation",
+   "corrections": "none",
+   "generality": "fixed_instance",
+   "satisfiable": {
+    "status": "trivial"
+   },
+   "leak": {
+    "status": "boundary",
+    "why": "读出记录直接写出读到的位置"
+   }
+  }
+ ]
+}
