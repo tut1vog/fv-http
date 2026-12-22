@@ -2416,6 +2416,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `JCContract.verdict_stable` | 逐维度比较的结论不是「证据不足」时，任何补全证据的方式都给出同一结论 | — |
 | `JCContract.insufficient_open`、`JCContract.insufficient_not_defect` | 「证据不足」有两种补全给出不同结论；对每一方都有补全使它不处于严格劣势 | — |
 
+## 评价契约的修订与冻结 JDC-FINAL（JDC-F15–F20）
+
+见 [`jdc-final-v1.md`](jdc-final-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCContract.insufficient_one_sided`、`JCContract.one_sided_example` | 一方已有优于对方的维度时，任何补全都不让对方严格占优 | — |
+| `JCContract.equal_iff` | 结论为 EQUAL 当且仅当每个维度都已知且相同 | — |
+| `JCContract.revision_unprotected` | 推翻已知维度或增加维度会改变已判出的结论；增加维度不是补全 | 例子 |
+
 ## 设计章程与基本假设审查 TD-I（TD01–TD10）
 
 见 [`td-v1.md`](td-v1.md)。不定义候选，不修改任何冻结定义。
@@ -2443,6 +2453,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TDJoint.joint_below_t1`、`TDJoint.joint_below`、`TDJoint.joint_above`、`TDJoint.joint_not_local` | 严格少于 T₁（或 T₁ 加消费终点），严格多于答案，不是两侧观察 | 第一条：消费终点等于报文终点 |
 | `TDJoint.answers_not_ext`、`TDJoint.t1_not_ext` | 只有答案、只有 T₁ 都不能续算 | D1 |
 | `TDJoint.ext_lower` | 可续算且对 Q-CROSS 充分的观察决定未消费的长度 | 未越界；停在报文起点；剩余字节数相同 |
+
+## 组件描述与联合观察的分离 TD-II-B（TD21–TD30）
+
+见 [`td-ii-b-v1.md`](td-ii-b-v1.md)。组件语言是合成的。Tight：继续读时从本条报文终点开始。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDLayer.derives_answers`、`TDLayer.derives_valid` | 能推出联合观察的描述足以判断两个目标，组件级下界照旧 | 读方合法；后者至少两条报文 |
+| `TDLayer.derives_bounds`、`TDLayer.derives_strict` | 类中有不读的读方时须保留全部边界；两个答案不要求 | 后者：合成语言 |
+| `TDLayer.key_not_needed` | 完整的定界字节位置不必要 | 合成语言，任意非空定界字节集合 |
+| `TDLayer.walk_end`、`TDLayer.walk_safe`、`TDLayer.agree_end` | Q-END 与两个目标都安全只取决于读方在写方报文起点的行为 | Valid、Tight |
+| `TDLayer.head_forgets`、`TDLayer.head_not_cross` | 正文对 Q-END 与安全可以忘掉，对 Q-CROSS 不行 | 决定只依赖首部 |
+| `TDLayer.joint_not_least`、`TDLayer.rest_not_enough`、`TDLayer.padding_passes` | 联合观察有多余部分；标志去不掉；闭包与续算挡不住附加数据 | D1 |
+| `TDLayer.rend_not_forced` | 可续算的观察不必决定消费终点 | D1 |
+| `TDContract.contract_sound`、`TDContract.contract_all` | 双方各自满足合同则安全；每个组件证明一次 | Valid、Tight |
+| `TDContract.contract_exact` | 对读方的要求等价于与该集合的每个写方安全 | Valid、Tight |
+| `TDContract.covered_iff`、`TDContract.stream_covered` | 有合同当且仅当报文任意重排仍安全；只看所取字节且读完的读方总有 | Valid、Tight |
+| `TDContract.contract_joint` | 合同之下联合观察没有标志，只差读了几条 | 消费终点等于报文终点 |
 
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 

@@ -20,13 +20,14 @@ check-jd:
 # JD-C（候选理论的登记与比较），见 docs/jd-c-v1.md
 check-jdc:
 	python3 scripts/check-jdc.py
+	python3 scripts/test_check_jdc.py
 
-# TD（设计章程、受限上下文与联合观察）的登记检查，见 docs/td-v1.md、docs/td-ii-a-v1.md
+# TD（设计章程、受限上下文与联合观察、组件描述的分离）的登记检查，见 docs/td-v1.md、docs/td-ii-a-v1.md、docs/td-ii-b-v1.md
 check-td:
 	python3 scripts/check-td.py
 	python3 scripts/test_check_td.py
 
-# 联合观察的定义闭包（docs/td-ii-a-v1.md 第 9 节）；在 nix develop 中运行，先编译 theories
+# 联合观察与合同的定义闭包（docs/td-ii-a-v1.md 第 9 节、docs/td-ii-b-v1.md 第 8、9 节）；在 nix develop 中运行，先编译 theories
 check-td-measure:
 	python3 scripts/check-td.py --measure
 

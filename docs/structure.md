@@ -421,10 +421,12 @@
 | `theories/JCLen.v` | CO-10：按 RFC 9112 写成、不导入任何实现模型的长度字段读方 `len_read`、`len_body`、`len_valid`；正常请求类 `Normal`；`len_normal`，流上的切分 `stream_run`、`len_run`；见 `docs/jd-c-co10-v1.md` |
 | `theories/JCLenNgx.v` | CO-10：nginx 解析模型接受每条正常请求 `ngx_normal`（经由 `ngx_from`、`ngx_rl_eol`）；与 `len_read` 的记录一致 `len_agrees`、判定一致 `len_t1`；`normal_safe`、`split_end`、`len_spec`；类外的不一致 `len_not_faithful`、`len_no_chunked` |
 | `theories/JCLf.v` | CO-11：单独 LF 的三种 RFC 读法 `lfmode`，参数化读方 `lf_read`、`lf_valid`、`lf_normal`；每行任意行尾的正常请求 `LNormal`，与 nginx 模型一致 `ngx_lnormal`、`lf_agrees`、`lf_t1`；见证 `lf_modes`、`lf_not_faithful`、`lf_pair`；见 `docs/jd-c-co11-v1.md` |
-| `theories/JCContract.v` | JD-C-V：起止观察的不可表示 `marks_not_universal`；候选逐维度比较 `verdict_of`、`Completes`，`verdict_stable`、`insufficient_open`、`insufficient_not_defect`；见 `docs/jd-c-v-v1.md`、`docs/jdc-contract-v1.md` |
+| `theories/JCContract.v` | JD-C-V：起止观察的不可表示 `marks_not_universal`；候选逐维度比较 `verdict_of`、`Completes`，`verdict_stable`、`insufficient_open`、`insufficient_not_defect`；JDC-FINAL：`insufficient_one_sided`、`one_sided_example`、`equal_iff`、`revision_unprotected`；见 `docs/jd-c-v-v1.md`、`docs/jdc-contract-v1.md`、`docs/jdc-final-v1.md` |
 | `theories/TDAudit.v` | TD04、TD05：核对候选形状中哪些由目标决定；对方不能区分的商 `writer_ctx`、`reader_ctx`、`comp_ctx`；可靠合同 `Sound` 的限制 `no_finite_contracts`、`no_exact_contract` |
 | `theories/TDContext.v` | TD12–TD17、TD-F01：上下文等价 `Eqv`，单调性 `eqv_mono`，商 `quot_least`、`finite_rep`、`ctx_dec_wlem`；合成语言 `dsl_not_coarsest`、`dsl_dec`；受限读方类 `WithLen`、`Stream` 与 `stream_merges`、`probes_bytes`、`keyed_ctx`；`cuts_not_bytes` |
 | `theories/TDJoint.v` | TD18、TD19：联合观察 `joint` 与 `joint_spec`、`joint_ext`；与 T₁、答案的比较 `joint_below_t1`、`joint_above`、`joint_not_local`；续算 `answers_not_ext`、`t1_not_ext`、`ext_lower` |
+| `theories/TDLayer.v` | TD21–TD26、TD28：由两侧描述推出联合观察 `Derives` 及其下界 `derives_answers`、`derives_bounds`；键不必完整 `key_not_needed`；不跳过字节的读方 `Tight` 与第一处分歧 `walk_end`、`walk_safe`、`agree_end`；只看首部的读方 `HeadRead`、`head_forgets`、`head_not_cross`；联合观察中的多余部分 `joint_not_least`、`padding_passes` |
+| `theories/TDContract.v` | TD27、TD29：以报文集合为参数的合同 `Writes`、`Reads`；`contract_sound`、`contract_all`、`contract_exact`；覆盖 `covered_iff`、`stream_covered` 与损失 `early_stop_lost`、`order_lost`；`contract_joint`；合成语言中的实例 |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |
 | `theories/INVMuxTerm.v` | INV81–INV89、ES197：联合不变量 `TInv`、`tinv`、`tinv_run`，归属 `rst_owned`、`goaway_owned`，`gaway_mono`；处理证据 `evid`、合同 `Honest`、`evid_unproc_sound`、`evid_possible_open`、`done_stays`；见 `docs/inv-v9.md` |
@@ -791,8 +793,10 @@
 | `evidence/jd/round-2/sufficiency.json` | JD-II-A 的登记：研究域、目标、接口、矩阵（五个取值）与剩余义务 RO-01 至 RO-07；`scripts/check-jd.py` 核对 |
 | `docs/td-v1.md`、`docs/entry/td.md` | TD-I 报告（TD01–TD10）：设计章程，研究要求的继承，现有候选解构，基本假设与已有限制的审查，设计空间，非循环性要求，否定条件，下一阶段问题；入口文档片段 |
 | `docs/td-ii-a-v1.md` | TD-II-A 报告（TD-F01–F04、TD11–TD20）：上下文等价的层次与单调性，商的四个层面，受限读方类，联合观察与非循环性条件，必须保留的信息按来源划分 |
-| `evidence/td/contexts.json` | TD-II-A 的登记：固定条件，层次，读方类 RC-1 至 RC-5，综合矩阵，剩余义务 TO-01 至 TO-06 |
-| `evidence/td/assumptions.json`、`evidence/td/constraints.json`、`evidence/td/design-space.json` | TD-I 的登记：基本假设 TA-01 至 TA-15，限制 TC-01 至 TC-38 及其前提，方向、问题 TQ-1 至 TQ-6 与接口建议 TI-01 至 TI-04；`scripts/check-td.py` 检查 |
+| `docs/td-ii-b-v1.md` | TD-II-B 报告（TD-F05–F09、TD21–TD30）：四个层次，描述的忠实性，只看首部的读方，键的必要性，组件替换与证明复用，联合观察的审查材料，参数化合同，三种结构的对照 |
+| `evidence/td/layers.json` | TD-II-B 的登记：层次 LY-1 至 LY-4，忠实性，证明复用的对象，联合观察的四层审查，覆盖损失 |
+| `evidence/td/contexts.json` | TD-II-A 的登记：固定条件，层次，读方类 RC-1 至 RC-6，综合矩阵，剩余义务 TO-01 至 TO-08 |
+| `evidence/td/assumptions.json`、`evidence/td/constraints.json`、`evidence/td/design-space.json` | TD-I 的登记：基本假设 TA-01 至 TA-15，限制 TC-01 至 TC-43 及其前提，方向、问题 TQ-1 至 TQ-6 与接口建议 TI-01 至 TI-04；`scripts/check-td.py` 检查 |
 | `evidence/td/candidate-template.md` | TD08：不依赖具体架构的候选提交模板 |
 | `scripts/check-td.py`、`scripts/test_check_td.py` | TD 登记表、模板与报告的一致性检查及其测试（`make check-td`） |
 | `docs/jd-c-v1.md`、`docs/entry/jdc.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05；入口文档片段 |
@@ -803,8 +807,9 @@
 | `docs/jd-c-co10-v1.md` | CO-10 报告：不依赖 nginx 解析器的长度字段读方，正常请求类，与 nginx 模型的一致，规模对照，五个问题的更新 |
 | `docs/jd-c-co11-v1.md` | CO-11 报告（已停止）：单独 LF 的三种 RFC 读法作为读方参数，与 nginx 模型的一致，模型内见证 |
 | `docs/jd-c-v-v1.md` | JD-C-V 报告（JDC-F10–F14、JDC41–JDC50）：评审修订，研究域与限制来源，表达限制，准入对象，比较规则，解释接口，试登记，K1–K10 |
-| `docs/jdc-contract-v1.md` | 候选评价契约 `jdc-contract/1`：新候选最少要给出的十个字段、研究域、复杂度、解释接口、独立性与比较关系 |
-| `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
+| `docs/jdc-contract-v1.md` | 候选评价契约 `jdc-contract/1.1`（冻结）：新候选最少要给出的十个字段、抽象层次、研究域、复杂度、解释接口（含系统级候选）、独立性及适用条件、比较关系与适用范围、证据变化分类、决策规则、TD 模板对应 |
+| `docs/jdc-final-v1.md` | JDC-FINAL 报告（JDC-F15–F20）：契约的最后一轮修订与冻结，CO-06 部分解决，JDC 进入等待候选提交 |
+| `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py`、`scripts/test_check_jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
 | `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
 | `evidence/jd/round-1/` | JD-I 的登记：基线 `baseline.json`、要求 `requirements.json`、标准 `standards.json`、状态 `states.json`、决策准则 `decision-rules.json`、未解决问题 `open-questions.json`、基准审计 `benchmark-audit.json`、编码试点 `encoding-pilot*.json`、合成演练 `rehearsal/` |
 | `scripts/jd_eval.py`、`scripts/test_jd_eval.py`、`scripts/check-jd.py`、`scripts/test_check_jd.py` | 评价程序（`export`、`score`、`rehearse`；输入校验与拒绝原因）、状态穷举、演练与拒绝的测试、登记、文档数字与 JD-II-A 矩阵的核对；`make check-jd` |
