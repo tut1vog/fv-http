@@ -421,7 +421,7 @@
 | `theories/JCLen.v` | CO-10：按 RFC 9112 写成、不导入任何实现模型的长度字段读方 `len_read`、`len_body`、`len_valid`；正常请求类 `Normal`；`len_normal`，流上的切分 `stream_run`、`len_run`；见 `docs/jd-c-co10-v1.md` |
 | `theories/JCLenNgx.v` | CO-10：nginx 解析模型接受每条正常请求 `ngx_normal`（经由 `ngx_from`、`ngx_rl_eol`）；与 `len_read` 的记录一致 `len_agrees`、判定一致 `len_t1`；`normal_safe`、`split_end`、`len_spec`；类外的不一致 `len_not_faithful`、`len_no_chunked` |
 | `theories/JCLf.v` | CO-11：单独 LF 的三种 RFC 读法 `lfmode`，参数化读方 `lf_read`、`lf_valid`、`lf_normal`；每行任意行尾的正常请求 `LNormal`，与 nginx 模型一致 `ngx_lnormal`、`lf_agrees`、`lf_t1`；见证 `lf_modes`、`lf_not_faithful`、`lf_pair`；见 `docs/jd-c-co11-v1.md` |
-| `theories/JCContract.v` | JD-C-V：起止观察的不可表示 `marks_not_universal`；候选逐维度比较 `verdict_of`、`Completes`，`verdict_stable`、`insufficient_open`、`insufficient_not_defect`；见 `docs/jd-c-v-v1.md`、`docs/jdc-contract-v1.md` |
+| `theories/JCContract.v` | JD-C-V：起止观察的不可表示 `marks_not_universal`；候选逐维度比较 `verdict_of`、`Completes`，`verdict_stable`、`insufficient_open`、`insufficient_not_defect`；JDC-FINAL：`insufficient_one_sided`、`one_sided_example`、`equal_iff`、`revision_unprotected`；见 `docs/jd-c-v-v1.md`、`docs/jdc-contract-v1.md`、`docs/jdc-final-v1.md` |
 | `theories/TDAudit.v` | TD04、TD05：核对候选形状中哪些由目标决定；对方不能区分的商 `writer_ctx`、`reader_ctx`、`comp_ctx`；可靠合同 `Sound` 的限制 `no_finite_contracts`、`no_exact_contract` |
 | `theories/TDContext.v` | TD12–TD17、TD-F01：上下文等价 `Eqv`，单调性 `eqv_mono`，商 `quot_least`、`finite_rep`、`ctx_dec_wlem`；合成语言 `dsl_not_coarsest`、`dsl_dec`；受限读方类 `WithLen`、`Stream` 与 `stream_merges`、`probes_bytes`、`keyed_ctx`；`cuts_not_bytes` |
 | `theories/TDJoint.v` | TD18、TD19：联合观察 `joint` 与 `joint_spec`、`joint_ext`；与 T₁、答案的比较 `joint_below_t1`、`joint_above`、`joint_not_local`；续算 `answers_not_ext`、`t1_not_ext`、`ext_lower` |
@@ -645,27 +645,31 @@
 | `implementations/nginx/bridge/IVNgxCloseConn.v`、`implementations/nginx/bridge/IVNgxClosePES.v` | IV18：连接级证据与 `nh_pes` 换用已证的关闭合同 |
 | `implementations/nginx/model/SpecKeepalive.v`、`implementations/nginx/proofs/ngx_http_handler-proof/`、`implementations/nginx/clight/ngx_http_handler-proof/` | IV12、IV16、IV20：`ngx_http_handler` 的函数模型、Clight 执行证明与见证、源码切取脚本 |
 | `implementations/nginx/e2e/KeepLink.v` | IV15、IV17、IV18：一体化内核中合并 Clight 证明与连接模型 |
+| `implementations/nginx/bridge/IVNgxSemCall.v`、`implementations/nginx/bridge/IVNgxSemRun.v`、`implementations/nginx/bridge/IVNgxSemObs.v` | IV71–IV77：独立的 nginx 实现语义：调用合同 `Calls`、联合运行的函数 `sem_fun`、结局 `result`、观察 `obs`、从字节流开始的 `WRun` |
+| `implementations/nginx/e2e/SemKeep.v`、`implementations/nginx/e2e/SemHand.v`、`implementations/nginx/e2e/SemTarget.v`、`implementations/nginx/e2e/SemHost.v`、`implementations/nginx/e2e/SemPrh.v`、`implementations/nginx/e2e/SemLink.v` | IV72：从 VST 合同读出的调用关系，以及取程序关系的独立语义，不加载参考解析器 |
+| `implementations/nginx/layers.tsv`、`scripts/check-iv-layers.py`、`implementations/nginx/tools/build-semantics.sh` | IV-F13、IV-F14、IV79：三层划分、依赖检查、不含候选的独立构建 |
+| `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
 | `implementations/nginx/model/SpecHeadersIn.v` | IV22、IV23、IV26：nginx 头部处理函数表、单次调用与查表的程序关系、`Lines`、`dispatch_static` |
 | `implementations/nginx/bridge/IVNgxHand.v`、`implementations/nginx/bridge/IVNgxHandPES.v` | IV24–IV30：单次调用、分派与列表组合的对应定理，`HandP`、`hand_contract`、`local_contracts_h`；`nh_pes_h` |
-| `implementations/nginx/e2e/HandLink.v` | IV24、IV25、IV28、IV29：一体化内核中从 VST 合同读出三个处理函数，得到 `hand_contract_c` 与连接级证据 |
+| `implementations/nginx/e2e/HandLink.v` | IV24、IV25、IV28、IV29：一体化内核中三个处理函数的合同（读法在 `SemHand.v`）与连接模型合并，得到 `hand_contract_c` 与连接级证据 |
 | `implementations/nginx/model/SpecTarget.v` | IV32–IV34：请求行解析函数的指针标出的原始 target（`TargetP`），与输入历史、分隔符、调用方缓冲区的关系 |
 | `implementations/nginx/bridge/IVNgxTarget.v`、`implementations/nginx/bridge/IVNgxTargetConn.v`、`implementations/nginx/bridge/IVNgxTargetPES.v` | IV33、IV35–IV40：`target_contract`、URI 与 target 的关系、`local_contracts_t`；连接级证据；`nh_pes_t` |
 | `implementations/nginx/model/SpecHostCheck.v` | IV42：请求行 Host 检查的程序侧关系 `HostP`，被调函数的合同 `HostCheck`，指针的位置 `host_seg` |
 | `implementations/nginx/model/SpecProcessHost.v`、`implementations/nginx/proofs/ngx_http_process_host-proof/`、`implementations/nginx/clight/ngx_http_process_host-proof/` | IV45、IV46：`ngx_http_process_host` 的六种结局、VST 合同与证明、C 副本 |
 | `scripts/check-host-copy.py` | IV45、IV55、IV56：三个头部处理函数的 C 副本与 nginx 源码逐词比较 |
 | `implementations/nginx/bridge/IVNgxHost.v`、`implementations/nginx/bridge/IVNgxHostConn.v`、`implementations/nginx/bridge/IVNgxHostPES.v` | IV44、IV47–IV49：`host_contract`、两处 Host 的组合、`local_contracts_s`；连接级证据；`nh_pes_s` |
-| `implementations/nginx/e2e/HostLink.v` | IV43–IV49：一体化内核中从 VST 合同读出两处 Host 检查，得到 `host_line_of`、`host_call` 与连接级证据 |
+| `implementations/nginx/e2e/HostLink.v` | IV43–IV49：一体化内核中两处 Host 检查（读法在 `SemHost.v`）与连接模型合并，得到 `host_line_of` 与连接级证据 |
 | `implementations/nginx/model/SpecPrhCall.v` | IV52、IV54：`process_request_header` 的调用关系 `PrhP`，输入的对应 `Rep`、环境条件 `Env`、精化 `prh_contract` |
 | `implementations/nginx/bridge/IVNgxPrh.v`、`implementations/nginx/bridge/IVNgxPrhConn.v`、`implementations/nginx/bridge/IVNgxPrhPES.v` | IV53、IV58、IV59：处理函数结果到调用输入（`handed_over`）、接口 `PrhOf`、`local_contracts_p`；连接级证据；`nh_pes_p` |
 | `implementations/nginx/proofs/ngx_http_process_connection-proof/Verif_ua.v`、`implementations/nginx/proofs/ngx_http_process_unique_header_line-proof/Verif_proxy.v` | IV55、IV56：User-Agent 与 Proxy-Connection 处理函数的函数体证明 |
-| `implementations/nginx/e2e/PrhLink.v` | IV53–IV60：一体化内核中读出其余三个函数，得到 `local_contracts_all` 与连接级证据 |
+| `implementations/nginx/e2e/PrhLink.v` | IV53–IV60：一体化内核中其余三个函数（读法在 `SemPrh.v`）与连接模型合并，得到 `local_contracts_all` 与连接级证据 |
 | `implementations/nginx/bridge/IVNgxObs.v`、`implementations/nginx/bridge/IVNgxObsConn.v` | IV-F12：连接模型只依赖头部整理结果的三个分量 |
 | `implementations/nginx/bridge/IVNgxAgent.v` | IV-F11：头部调用者保存的值不以空格结尾，不含 NUL |
 | `implementations/nginx/bridge/IVNgxReqState.v`、`implementations/nginx/bridge/IVNgxState.v` | IV62–IV70：共享请求状态与五个阶段 `JRun`；联合精化与联合存在性，以单次调用的合同为前提 |
 | `implementations/nginx/e2e/StateMem.v`、`implementations/nginx/e2e/StateMem2.v`、`implementations/nginx/e2e/StateCs.v` | IV61、IV65：六个处理函数在同一块共享内存上的合同；三个单元的结构体一致 |
-| `implementations/nginx/e2e/StateLine.v`、`implementations/nginx/e2e/StateLink.v` | IV63、IV64、IV66–IV70：阶段之间的交接，以及取程序关系的联合定理 |
-| `implementations/nginx/e2e/TargetLink.v` | IV38–IV40：一体化内核中从 VST 合同的后置条件读出 target，得到 `c_target_of` 与连接级证据 |
+| `implementations/nginx/e2e/StateLine.v`、`implementations/nginx/e2e/StateLink.v` | IV63、IV64、IV66–IV70：请求行到共享状态的交接；取程序关系的联合精化与联合存在性 |
+| `implementations/nginx/e2e/TargetLink.v` | IV38–IV40：一体化内核中从 VST 合同的后置条件读出的 target（`SemTarget.v`）与参考读者合并，得到 `c_target_of` 与连接级证据 |
 | `implementations/nginx/pc-source/headers-in-table.tsv`、`scripts/check-headers-in-table.py` | IV22：处理函数表，与模型和源码双向比较 |
 | `docs/pc-cross-build.tsv`、`scripts/check-cross-build.py` | IV-F03：需要两个构建的结论，共享接口的一致性检查 |
 | `docs/pc-layers.tsv` | IV-F04：分层结论的数据，由 `scripts/pc-report.py` 写入报告 |
@@ -802,8 +806,9 @@
 | `docs/jd-c-co10-v1.md` | CO-10 报告：不依赖 nginx 解析器的长度字段读方，正常请求类，与 nginx 模型的一致，规模对照，五个问题的更新 |
 | `docs/jd-c-co11-v1.md` | CO-11 报告（已停止）：单独 LF 的三种 RFC 读法作为读方参数，与 nginx 模型的一致，模型内见证 |
 | `docs/jd-c-v-v1.md` | JD-C-V 报告（JDC-F10–F14、JDC41–JDC50）：评审修订，研究域与限制来源，表达限制，准入对象，比较规则，解释接口，试登记，K1–K10 |
-| `docs/jdc-contract-v1.md` | 候选评价契约 `jdc-contract/1`：新候选最少要给出的十个字段、研究域、复杂度、解释接口、独立性与比较关系 |
-| `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
+| `docs/jdc-contract-v1.md` | 候选评价契约 `jdc-contract/1.1`（冻结）：新候选最少要给出的十个字段、抽象层次、研究域、复杂度、解释接口（含系统级候选）、独立性及适用条件、比较关系与适用范围、证据变化分类、决策规则、TD 模板对应 |
+| `docs/jdc-final-v1.md` | JDC-FINAL 报告（JDC-F15–F20）：契约的最后一轮修订与冻结，CO-06 部分解决，JDC 进入等待候选提交 |
+| `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py`、`scripts/test_check_jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
 | `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
 | `evidence/jd/round-1/` | JD-I 的登记：基线 `baseline.json`、要求 `requirements.json`、标准 `standards.json`、状态 `states.json`、决策准则 `decision-rules.json`、未解决问题 `open-questions.json`、基准审计 `benchmark-audit.json`、编码试点 `encoding-pilot*.json`、合成演练 `rehearsal/` |
 | `scripts/jd_eval.py`、`scripts/test_jd_eval.py`、`scripts/check-jd.py`、`scripts/test_check_jd.py` | 评价程序（`export`、`score`、`rehearse`；输入校验与拒绝原因）、状态穷举、演练与拒绝的测试、登记、文档数字与 JD-II-A 矩阵的核对；`make check-jd` |

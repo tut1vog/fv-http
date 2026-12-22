@@ -65,7 +65,7 @@ N8k 没有被整体消除。它拆成四行：两行机器证明，两行人工�
 | --- | --- |
 | 请求行解析器写 `method`、`http_version` | VST（N8a） |
 | `ngx_http_process_connection` 写 `connection_type` | VST（M07，`ConnTypePure.conn_type_pure`） |
-| `ngx_http_process_request_header` 归还三个字段，值不变 | VST 合同；`KeepLink.prh_keeps` 从合同中读出这一点 |
+| `ngx_http_process_request_header` 归还三个字段，值不变 | VST 合同；`SemKeep.prh_keeps` 从合同中读出这一点 |
 | `ngx_http_process_request`、`ngx_http_read_early_body` | **人工审查**：两者之间没有对这些字段的直接赋值 |
 | `r->internal` 在入口为 0；日志对象与 `*r` 不重叠 | **人工审查**：`internal` 只在重定向、子请求与脚本中置 1，都在此之后 |
 
@@ -79,7 +79,7 @@ N8k 没有被整体消除。它拆成四行：两行机器证明，两行人工�
 | `KeepLink.keepalive_close`、`KeepLink.close_contract` | 取 `KR := KaRun ge`，与 Clight 证明合并 | 一体化构建（Rocq 9.1.1） |
 | `KeepLink.conn_evidence`、`KeepLink.conn_profile` | 连接级证据与符合性，`CloseR := CloseK (KaRun ge)` | 一体化构建 |
 
-`nh_pes_k` 没有放进一体化构建，因为它需要两个连接模型的全部文件。在那里它的前提 `KeepaliveOf KR` 与 `KeepLink.keepalive_of` 是同一个陈述，但这一步合并没有由同一个内核检查。这一边界登记为 N8k4，见 [`iv-v3.md`](iv-v3.md#iv-f03)。
+`nh_pes_k` 没有放进一体化构建，因为它需要两个连接模型的全部文件。在那里它的前提 `KeepaliveOf KR` 与 `SemKeep.keepalive_of` 是同一个陈述，但这一步合并没有由同一个内核检查。这一边界登记为 N8k4，见 [`iv-v3.md`](iv-v3.md#iv-f03)。
 
 **提前关闭单独处理。** 上面的合同只说 `ngx_http_handler` 的局部决策。之后 nginx 还会在 15 处把 `r->keepalive` 清零，原因是配置、连接历史、时间、响应内容或进程退出。`IStep` 用两种方式容纳它：参数 `early`，以及在任何状态都允许的 `SClose`。`IVNgxClose.final_close` 写明最终标志是局部决策与清零的析取。何时发生提前关闭属于环境，这里没有证明；“之后只会清零，不会再置一”依靠赋值表与审查（N8k3）。
 

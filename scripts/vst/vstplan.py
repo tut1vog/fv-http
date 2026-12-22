@@ -41,6 +41,7 @@ NGX_STAGED = {"model", "shared", "unit", "c", "extract", "meta"}
 NGX_TOOLS = [f"{NGX}/Makefile", f"{NGX}/tools/build-unit.sh", f"{NGX}/tools/audit.py",
              f"{NGX}/tools/nginx-src.sh", f"{NGX}/tools/nginx-src.sha256"]
 E2E_TOOLS = [f"{NGX}/tools/build-e2e.sh", f"{NGX}/tools/check-e2e.py",
+             f"{NGX}/tools/build-semantics.sh", f"{NGX}/layers.tsv", "scripts/check-iv-layers.py",
              f"{NGX}/tools/nginx-src.sh", f"{NGX}/tools/nginx-src.sha256"]
 DRIVER = ["scripts/vst/build-target.sh", "scripts/vst/time.sh"]
 # targets whose ledger entry must carry the audit output

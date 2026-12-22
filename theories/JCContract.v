@@ -20,6 +20,15 @@
       there is a completion where it is not strictly worse; missing
       evidence is never counted against a candidate.
 
+    JDC-FINAL (JDC-F15, JDC-F16, JDC-F18), the revision of the contract.
+    - [insufficient_one_sided], [one_sided_example]: a dimension already
+      won is never lost by a completion, so [Insufficient] does not mean
+      that both sides may still gain a strict advantage.
+    - [equal_iff]: [Equal] holds exactly when every dimension is known and
+      the same.
+    - [revision_unprotected]: [verdict_stable] covers completions only;
+      revising a known outcome or adding a dimension may change a verdict.
+
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes JDDomain JDProfile JCLocal JCComp JCReady JCIndep.
@@ -126,4 +135,55 @@ Proof.
   split; [exists (fill Better k)|exists (fill Worse k)]; split; try apply fill_completes; unfold verdict_of.
   - rewrite (fill_has Better k G). destruct (has Worse (fill Better k)); [discriminate|]. rewrite (gap_none _ _ (fill_completes Better k)). discriminate.
   - rewrite (fill_has Worse k G), andb_true_r. destruct (has Better (fill Worse k)); [discriminate|]. rewrite (gap_none _ _ (fill_completes Worse k)). discriminate.
+Qed.
+
+(** ** JDC-FINAL (JDC-F15, JDC-F16, JDC-F18) *)
+
+(** JDC-F15.  A dimension already won stays won: if [k] has a dimension
+    where the first candidate is better, no completion makes the second
+    strictly better (and symmetrically).  So [Insufficient] does not mean
+    that either side may still win. *)
+Theorem insufficient_one_sided k k' : Completes k' k ->
+  (has Better k = true -> verdict_of k' <> StrictB) /\ (has Worse k = true -> verdict_of k' <> StrictA).
+Proof.
+  intros C. split; intros H; unfold verdict_of; rewrite (has_mono _ _ _ C H).
+  - destruct (has Worse k'); cbn; [discriminate|]. destruct (gap k'); discriminate.
+  - rewrite andb_true_r. destruct (has Better k'); [discriminate|]. destruct (gap k'); discriminate.
+Qed.
+
+(** The example of the review: better on one dimension, unknown on the
+    other.  The completions give strict advantage to the first candidate
+    or incomparability, never to the second. *)
+Theorem one_sided_example : verdict_of [Some Better; None] = Insufficient /\
+  forall k', Completes k' [Some Better; None] -> verdict_of k' = StrictA \/ verdict_of k' = Incomparable.
+Proof.
+  split; [reflexivity|]. intros k' C.
+  destruct k' as [|x1 [|x2 [|x3 k']]]; inversion C as [|a b c d (N1 & E1) C2]; subst; inversion C2 as [|a' b' c' d' (N2 & _) C3]; subst; inversion C3; subst.
+  destruct E1 as [E1|E1]; [discriminate|subst]. destruct x2 as [[| |]|]; [left|right|left|contradiction N2]; reflexivity.
+Qed.
+
+(** JDC-F16.  [Equal]: every dimension known and the same. *)
+Lemma has_gap_same k : Forall (fun x => x = Some Same) k <-> gap k = false /\ has Better k = false /\ has Worse k = false.
+Proof.
+  unfold gap, has. induction k as [|x k IH]; cbn; [split; [auto|constructor]|]. split.
+  - intros F. inversion F as [|y l E F']; subst. apply IH in F' as (A & B & D). cbn. auto.
+  - intros (A & B & D). destruct x as [[| |]|]; try discriminate. constructor; [reflexivity|]. apply IH. auto.
+Qed.
+
+Theorem equal_iff k : verdict_of k = Equal <-> Forall (fun x => x = Some Same) k.
+Proof.
+  rewrite has_gap_same. unfold verdict_of.
+  destruct (has Better k), (has Worse k), (gap k); cbn; split; intros H; try discriminate; try (destruct H as (? & ? & ?); discriminate); auto.
+Qed.
+
+(** JDC-F18.  [verdict_stable] covers completions only.  Revising a known
+    outcome, or adding a dimension (which is not a completion: [Completes]
+    keeps the dimensions), can change any verdict. *)
+Theorem revision_unprotected :
+  verdict_of [Some Better] = StrictA /\ verdict_of [Some Worse] = StrictB /\ ~ Completes [Some Worse] [Some Better] /\
+  verdict_of [Some Better; Some Worse] = Incomparable /\ ~ Completes [Some Better; Some Worse] [Some Better].
+Proof.
+  repeat split; try reflexivity.
+  - intros C. inversion C as [|a b c d (_ & [E|E]) _]; discriminate.
+  - intros C. inversion C as [|a b c d _ C2]. inversion C2.
 Qed.

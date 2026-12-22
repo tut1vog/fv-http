@@ -4,8 +4,8 @@
 
 **结论。** nginx 在两处检查 Host，两处现在都是从 VST 合同读出的程序侧关系：
 
-- 请求行：`HostLine s m b` ⟹ `HostP CheckC s m b` ⟹ `b = c_host_ok s m`（`HostLink.host_line`、`IVNgxHost.host_contract`）。
-- Host 头部：`HostCall l s o` ⟹ `o = call_host l s`（`HostLink.host_call`），依据是本轮新证明的 `ngx_http_process_host` 函数体。
+- 请求行：`HostLine s m b` ⟹ `HostP CheckC s m b` ⟹ `b = c_host_ok s m`（`SemHost.host_line`、`IVNgxHost.host_contract`）。
+- Host 头部：`HostCall l s o` ⟹ `o = call_host l s`（`SemHost.host_call`），依据是本轮新证明的 `ngx_http_process_host` 函数体。
 
 五个局部合同中，四个的关系都来自程序一侧。只有 `process_request_header`（N8f）仍以任意关系的形式作为前提。
 
@@ -26,7 +26,7 @@
 | 定理 | 此前的摘要 | 实际的适用域 |
 | --- | --- | --- |
 | `IVNgxTarget.target_uri_of` | 只要求解析函数返回 `NGX_OK` | 还要求形式不是 authority（`f <> FAuthority`）。CONNECT 的 target 没有 URI |
-| `TargetLink.c_target_total` | 每次成功的解析都有 target | 对象是从新请求的初始状态开始的一次调用，并且缓冲区不绕过地址空间末尾（`buf_ok`）。读到一半再继续的调用不在其内，由 N8j2 说明 |
+| `SemTarget.c_target_total` | 每次成功的解析都有 target | 对象是从新请求的初始状态开始的一次调用，并且缓冲区不绕过地址空间末尾（`buf_ok`）。读到一半再继续的调用不在其内，由 N8j2 说明 |
 
 `docs/iv-v4.md`、证据表的 N8j 与 N8j1、入口文档中的表格都已按此改写。
 
@@ -58,7 +58,7 @@ N8i5、N8j3、N8k4 说的是一件下游的事：一体化构建证明的接口�
 | --- | --- |
 | `SpecHostCheck.HostP V s m b` | 指针有一个为 NULL 时不检查，`b = true`；否则 `b` 是被调函数 `V` 对区间 `[host_start, host_end)` 的回答。定义中没有任何判定 Host 的函数，也不提到 Profile |
 | `SpecHostCheck.HostCheck V` | 被调函数的合同，关于一个名字 |
-| `HostLink.CheckC h b` | `V` 的实例：从 M02 后置条件的返回值读出。返回 `NGX_ERROR`（没有内存）时没有回答 |
+| `SemHost.CheckC h b` | `V` 的实例：从 M02 后置条件的返回值读出。返回 `NGX_ERROR`（没有内存）时没有回答 |
 
 `check_contract` 证明 `CheckC` 满足 `HostCheck`，`check_total` 说明每个名字都有回答。
 
@@ -69,9 +69,9 @@ N8i5、N8j3、N8k4 说的是一件下游的事：一体化构建证明的接口�
 
 | 定理 | 内容 |
 | --- | --- |
-| `HostLink.host_line` | 调用方交给校验函数的字节恰好是指针标出的区间，事件恰好是校验的回答 |
+| `SemHost.host_line` | 调用方交给校验函数的字节恰好是指针标出的区间，事件恰好是校验的回答 |
 | `SpecHostCheck.host_seg` | 解析成功时，两个指针为空或者标出请求行之内的一段 |
-| `HostLink.host_line_total` | 解析器接受的每一行都有回答 |
+| `SemHost.host_line_total` | 解析器接受的每一行都有回答 |
 | `IVNgxHost.host_reference` | 回答等于参考读者从 method 与 target 取出的 Host 的校验结果 |
 
 调用方对校验函数假设的合同，已经由请求行单元中的 `LinkHost`（CL06）用 M02 的证明满足；`same_ret_line`、`same_host_line`、`same_port_line` 说明两边使用同样的函数。`TargetLink` 提供的 `CTarget` 不变，最后的组合同时使用两者。
@@ -104,7 +104,7 @@ N8i5、N8j3、N8k4 说的是一件下游的事：一体化构建证明的接口�
 | `IVNgxHost.line_host_wins` | 请求行有 Host 时，它决定服务器名，与 Host 头部的内容无关 |
 | `IVNgxHost.header_host_else` | 请求行没有 Host 时，服务器名取自 Host 头部 |
 | `IVNgxHost.two_hosts` | 见证：请求行是 `http://a.example:81/p`，Host 头部是 `b.example`。请求被接受，服务器名是 `a.example` |
-| `HostLink.server_bytes` | 处理函数写入的长度与指针给出的正是这个名字的小写形式 |
+| `SemHost.server_bytes` | 处理函数写入的长度与指针给出的正是这个名字的小写形式 |
 
 两处名字不同时，nginx 不拒绝。这与 RFC 9112 第 3.2.2 节一致：收到 absolute-form 时以 target 中的 host 为准，忽略 Host 字段。
 

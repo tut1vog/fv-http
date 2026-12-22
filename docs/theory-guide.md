@@ -365,6 +365,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 9. [`jd-c-co10-v1.md`](jd-c-co10-v1.md)：CO-10 报告，不依赖 nginx 解析器的读方。第 2 节是正常请求类，第 5 节更新五个问题的回答。定理在 `theories/JCLen.v`、`theories/JCLenNgx.v`。
 10. [`jd-c-co11-v1.md`](jd-c-co11-v1.md)：CO-11 报告，单独的 LF 作为读方参数。第 1 节是参数的来源，第 4 节是见证。定理在 `theories/JCLf.v`。
 11. [`jd-c-v-v1.md`](jd-c-v-v1.md)：JD-C-V 报告，候选的统一比较。第 2 节是研究域限制的来源，第 6 节是比较关系。提交新候选看 [`jdc-contract-v1.md`](jdc-contract-v1.md)。定理在 `theories/JCContract.v`。
+12. [`jdc-final-v1.md`](jdc-final-v1.md)：JDC-FINAL 报告，契约的最后一轮修订与冻结。第 2 节是关系与适用范围，第 4 节是证据变化，第 7 节是 CO-06。提交新候选看 [`jdc-contract-v1.md`](jdc-contract-v1.md)。
 6. [`td-v1.md`](td-v1.md)：TD-I 报告，现有理论的基本假设哪些必要、哪些是选择。第 0 节是结论，第 4、5 节是假设与限制的登记，第 10 节是下一阶段的问题。定理在 `theories/TDAudit.v`。
 7. [`td-ii-a-v1.md`](td-ii-a-v1.md)：TD-II-A 报告，必须保留的信息分别来自目标还是架构。第 0 节是结论，第 10 节是综合表。定理在 `theories/TDContext.v` 与 `theories/TDJoint.v`。
 
@@ -377,6 +378,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 5. [`iv-v5.md`](iv-v5.md)：IV-II-B3 报告。先读 IV45 的六种结局与 IV47 的观察边界。代码从 `implementations/nginx/model/SpecHostCheck.v` 与 `SpecProcessHost.v` 读起，再读 `implementations/nginx/bridge/IVNgxHost.v` 与 `implementations/nginx/proofs/ngx_http_process_host-proof/HostDefs.v`，最后读 `implementations/nginx/e2e/HostLink.v`。
 6. [`iv-v6.md`](iv-v6.md)：IV-II-B4 报告。先读“剩余条件一览”与 IV-F10。代码从 `implementations/nginx/model/SpecPrhCall.v` 读起，再读 `implementations/nginx/bridge/IVNgxPrh.v`，最后读 `implementations/nginx/e2e/PrhLink.v`。
 7. [`iv-v7.md`](iv-v7.md)：IV-II-C1 报告。先读开头的两个定理与“剩余的人工前提”。代码从 `implementations/nginx/bridge/IVNgxReqState.v` 读起，再读 `implementations/nginx/bridge/IVNgxState.v`，然后读 `implementations/nginx/e2e/StateMem.v`，最后读 `implementations/nginx/e2e/StateLink.v`。
+8. [`iv-v8.md`](iv-v8.md)：IV-II-C2-A 报告，只想使用 nginx 的实现语义、不接触任何候选理论时从这里开始。先读“核心问题”与“接口、覆盖与可信前提”。代码从 `implementations/nginx/bridge/IVNgxReqState.v`（状态、配置、联合运行）读起，再读 `implementations/nginx/bridge/IVNgxSemRun.v` 与 `implementations/nginx/bridge/IVNgxSemObs.v`；`wire_example` 是一个从字节流开始的完整例子。
 <!-- END entry guide-paths -->
 
 

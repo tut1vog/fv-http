@@ -21,6 +21,9 @@ implementations/nginx/bridge/IVNgxHost.v
 implementations/nginx/bridge/IVNgxObs.v
 implementations/nginx/bridge/IVNgxPrh.v
 implementations/nginx/bridge/IVNgxReqState.v
+implementations/nginx/bridge/IVNgxSemCall.v
+implementations/nginx/bridge/IVNgxSemObs.v
+implementations/nginx/bridge/IVNgxSemRun.v
 implementations/nginx/bridge/IVNgxState.v
 implementations/nginx/bridge/IVNgxTarget.v
 implementations/nginx/bridge/ImplConn.v

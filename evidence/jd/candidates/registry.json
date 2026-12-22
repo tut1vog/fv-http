@@ -580,9 +580,42 @@
    "needed_for": "T1 组合层能小到什么程度",
    "refs": [
     "JCComp.dsl_needs_delims",
-    "JCComp.dsl_keyed"
+    "JCComp.dsl_keyed",
+    "TDContext.dsl_not_coarsest",
+    "TDContext.dsl_merges"
    ],
-   "priority": "中"
+   "priority": "中",
+   "progress": "部分解决（TD-F05，JDC 核对 TDContext.dsl_not_coarsest）：键加边界这一整个观察不是最粗的，已否定；InDSL D 上所有边界都必须保留，已否定（dsl_merges 的 u3、v3 字节相同、边界不同）。定界字节位置是否必须完整保留、是否存在不直接使用目标的最粗表示，仍未决：证明只用到边界不同，没有单独否定键的必要性",
+   "parts": [
+    {
+     "q": "键加边界是否最粗",
+     "status": "REFUTED",
+     "refs": [
+      "TDContext.dsl_not_coarsest"
+     ]
+    },
+    {
+     "q": "InDSL D 上所有边界是否必须保留",
+     "status": "REFUTED",
+     "refs": [
+      "TDContext.dsl_merges"
+     ]
+    },
+    {
+     "q": "定界字节位置是否必须完整保留",
+     "status": "OPEN",
+     "refs": [
+      "CO-06"
+     ]
+    },
+    {
+     "q": "是否存在不直接使用目标的最粗表示",
+     "status": "OPEN",
+     "refs": [
+      "CO-06"
+     ]
+    }
+   ]
   },
   {
    "id": "CO-07",
@@ -647,7 +680,7 @@
    ],
    "priority": "停止",
    "part_of": "CO-01",
-   "progress": "停止（JD-C-IV 与 CO-10 交叉评审）：单独的 LF 完成，登记为限定的模型内结果（JCLf.lf_agrees、JCLf.lf_pair，docs/jd-c-co11-v1.md），不改变准入状态；chunked 不做；候选扩展设计的归属待 JD 与 TD 确认"
+   "progress": "停止（JD-C-IV 与 CO-10 交叉评审）：单独的 LF 完成，登记为限定的模型内结果（JCLf.lf_agrees、JCLf.lf_pair，docs/jd-c-co11-v1.md），不改变准入状态；chunked 不做；后续设计已转交 TD（JD-C-V 最终评审）"
   },
   {
    "id": "CO-12",
@@ -2083,13 +2116,14 @@
   }
  ],
  "contract": {
-  "version": "jdc-contract/1",
+  "version": "jdc-contract/1.1",
   "doc": "docs/jdc-contract-v1.md",
   "fields": [
    {
     "id": "C1",
     "name": "组件描述",
-    "need": "形式不限；登记定义闭包或等价的规模度量"
+    "need": "形式不限；登记定义闭包或等价的规模度量；没有组件结构的候选可填 NOT_APPLICABLE 并写理由（TI-02）",
+    "not_applicable": true
    },
    {
     "id": "C2",
@@ -2099,7 +2133,8 @@
    {
     "id": "C3",
     "name": "组合方法",
-    "need": "组件描述怎样得到系统观察"
+    "need": "组件描述怎样得到系统观察；直接对系统建模或先组合再抽象的候选可填 NOT_APPLICABLE 并写理由（TI-02）",
+    "not_applicable": true
    },
    {
     "id": "C4",
@@ -2124,19 +2159,21 @@
    {
     "id": "C8",
     "name": "解释接口",
-    "need": "按 explanation_interface 给出输出"
+    "need": "按 explanation_interface 给出输出；直接给出系统级判断的候选另按 system_interface 填写（TI-01）"
    },
    {
     "id": "C9",
     "name": "独立性",
-    "need": "五类独立性各自的状态"
+    "need": "五类独立性各自的状态；证据按 independence_applicability 选用，不依赖特定架构（TI-03）"
    },
    {
     "id": "C10",
     "name": "已知限制",
     "need": "已证明的反例与不可表示结果"
    }
-  ]
+  ],
+  "base": "jdc-contract/1",
+  "status": "冻结（JDC-FINAL）：此后只在第 8 节的情形下修订，修订登记为新版本"
  },
  "complexity_dims": [
   "描述",
@@ -2145,37 +2182,6 @@
   "域识别",
   "判定",
   "证明"
- ],
- "comparison_relations": [
-  {
-   "id": "严格优势",
-   "rule": "共同研究域上，每个维度都已知，没有劣于对方的维度，至少一个优于",
-   "refs": [
-    "JCContract.verdict_stable"
-   ]
-  },
-  {
-   "id": "条件优势",
-   "rule": "只在子域上或附加条件下满足严格优势；条件随结论登记",
-   "refs": [
-    "JCContract.verdict_stable"
-   ]
-  },
-  {
-   "id": "不可比较",
-   "rule": "已知维度中双方各有优于对方的；补充证据不会改变",
-   "refs": [
-    "JCContract.verdict_stable"
-   ]
-  },
-  {
-   "id": "证据不足",
-   "rule": "有未知维度，已知维度没有双向优劣；不能判为任何一方的缺陷",
-   "refs": [
-    "JCContract.insufficient_open",
-    "JCContract.insufficient_not_defect"
-   ]
-  }
  ],
  "explanation_interface": {
   "input": [
@@ -2319,7 +2325,7 @@
   },
   {
    "id": "DS-04",
-   "level": "T1 的组件描述实例",
+   "level": "组件描述实例",
    "instance_of": "T1",
    "fields": {
     "C1": "JCLen.len_read（25 个定义）",
@@ -2374,11 +2380,12 @@
       "CO-04"
      ]
     }
-   }
+   },
+   "level_note": "T1 的组件描述实例"
   },
   {
    "id": "T2",
-   "level": "知识层，叠加在 T0 或 T1 上",
+   "level": "知识层",
    "fields": {
     "C1": "沿用下层候选",
     "C2": "上下界",
@@ -2430,7 +2437,8 @@
       "CO-04"
      ]
     }
-   }
+   },
+   "level_note": "叠加在 T0 或 T1 上"
   }
  ],
  "submission_comparisons": [
@@ -2438,18 +2446,23 @@
    "a": "T0",
    "b": "T1",
    "domain": "DOM-D1",
-   "relation": "证据不足",
+   "relation": "INSUFFICIENT",
    "note": "信息序上不可比较（JCCompare.info_inc），解释能力维度未知",
    "refs": [
     "JCCompare.info_inc",
     "CO-04"
+   ],
+   "scope": "GLOBAL",
+   "missing": [
+    "解释能力（CO-04）",
+    "描述、组合、证明的规模（CO-13、CO-14）"
    ]
   },
   {
    "a": "T1",
    "b": "T2",
    "domain": "DOM-D1",
-   "relation": "不可比较",
+   "relation": "NOT_COMPARABLE",
    "note": "抽象层次不同：T2 叠加在下层候选上，不在同一维度上比较",
    "refs": [
     "JCBound.judge_ne_best"
@@ -2459,11 +2472,16 @@
    "a": "DS-04",
    "b": "DS-02",
    "domain": "DOM-N",
-   "relation": "证据不足",
+   "relation": "INSUFFICIENT",
    "note": "描述规模 25 对 176 只在 DOM-N 上；DS-02 适用全域；语义信息与证明成本未知（CO-13、CO-14）",
    "refs": [
     "JCLenNgx.len_agrees",
     "CO-13"
+   ],
+   "scope": "SUBDOMAIN",
+   "missing": [
+    "语义信息与证明成本（CO-14）",
+    "同一适用域上的规模（CO-13）"
    ]
   }
  ],
@@ -2541,5 +2559,320 @@
     "CO-04"
    ]
   }
- ]
+ ],
+ "levels": [
+  {
+   "id": "执行观察层",
+   "what": "对每条执行给出观察与判定"
+  },
+  {
+   "id": "组件描述实例",
+   "what": "某个候选的组件描述在子域上的实例"
+  },
+  {
+   "id": "知识层",
+   "what": "叠加在下层候选上，表示不完整的知识"
+  },
+  {
+   "id": "系统层",
+   "what": "直接对系统（执行集合）给出判断，不经单条执行的判定（TI-01）"
+  }
+ ],
+ "system_interface": {
+  "applies": "level 为「系统层」，或除执行级接口外另交系统级判断的候选",
+  "required": [
+   "semantics",
+   "target_relation",
+   "consistency"
+  ],
+  "fields": {
+   "semantics": "系统判断 V_sys(K) 的语义：输入是什么系统对象，输出取哪些值",
+   "target_relation": "判断与 Q-CROSS、Q-END（或候选自己的 C4 目标）的关系：不漏、有依据或两者，以及何时未决",
+   "consistency": "同时有执行级接口时，两者一致的陈述与依据；没有执行级接口时，写 NOT_APPLICABLE 并列出不适用的评价指标"
+  },
+  "refs": [
+   "docs/jdc-contract-v1.md"
+  ]
+ },
+ "independence_applicability": {
+  "定义": "有独立组件输入的候选：组件输入隔离（check-jdc.py --measure 的闭包审计）；其他候选：定义闭包不含目标、判定或案例标识（与结构无关）",
+  "参数": "有非通用参数时：每个取值的来源与证据等级；没有时 NOT_APPLICABLE",
+  "研究域": "有子域时：每项限制的来源与是否在知道被比较实现的行为后选定；全域候选 NOT_APPLICABLE",
+  "机制事实": "使用现实组件事实时：事实来源与同源审计；纯数学候选 NOT_APPLICABLE",
+  "评价数据": "评价材料是否在候选设计之后、由独立一方给出；设计者接触过的材料逐项登记"
+ },
+ "relations": [
+  {
+   "id": "STRICT_A",
+   "rule": "所有比较维度都已知，没有 A 劣于 B 的维度，至少一个 A 优于 B",
+   "refs": [
+    "JCContract.verdict_stable"
+   ]
+  },
+  {
+   "id": "STRICT_B",
+   "rule": "同上，A 与 B 对调",
+   "refs": [
+    "JCContract.verdict_stable"
+   ]
+  },
+  {
+   "id": "EQUAL",
+   "rule": "所有比较维度都已知且相同",
+   "refs": [
+    "JCContract.equal_iff",
+    "JCContract.verdict_stable"
+   ]
+  },
+  {
+   "id": "INCOMPARABLE",
+   "rule": "已知维度中双方各有优于对方的；补全证据不会改变",
+   "refs": [
+    "JCContract.verdict_stable"
+   ]
+  },
+  {
+   "id": "INSUFFICIENT",
+   "rule": "有未知维度，已知维度没有双向优劣；存在给出不同结论的补全，不能仅凭未知维度认定任何一方有缺陷；已经优于对方的维度不会因补全而失去",
+   "refs": [
+    "JCContract.insufficient_open",
+    "JCContract.insufficient_not_defect",
+    "JCContract.insufficient_one_sided"
+   ]
+  }
+ ],
+ "not_comparable": {
+  "id": "NOT_COMPARABLE",
+  "rule": "两方的抽象层次（level）不同，不逐维度比较；不是数学意义上的双方各有优势",
+  "refs": [
+   "docs/jdc-contract-v1.md"
+  ]
+ },
+ "scopes": [
+  {
+   "id": "GLOBAL",
+   "rule": "在共同研究域 DOM-D1 上"
+  },
+  {
+   "id": "SUBDOMAIN",
+   "rule": "只在登记的子域上；domain 写子域"
+  },
+  {
+   "id": "CONDITIONAL",
+   "rule": "在附加条件下；condition 写条件"
+  }
+ ],
+ "outcome_values": [
+  "BETTER",
+  "WORSE",
+  "SAME",
+  "UNKNOWN"
+ ],
+ "revision_kinds": [
+  {
+   "id": "EVIDENCE_COMPLETION",
+   "what": "补全证据：只填未知维度，已知维度、比较维度、研究域与候选版本都不变",
+   "protected": true,
+   "refs": [
+    "JCContract.verdict_stable"
+   ]
+  },
+  {
+   "id": "EVIDENCE_REVISION",
+   "what": "修订已有证据：已知维度上的判断被推翻",
+   "protected": false,
+   "refs": [
+    "JCContract.revision_unprotected"
+   ]
+  },
+  {
+   "id": "CANDIDATE_REVISION",
+   "what": "修改候选：登记为新版本，比较重做",
+   "protected": false,
+   "refs": [
+    "JCContract.revision_unprotected"
+   ]
+  },
+  {
+   "id": "CONTRACT_REVISION",
+   "what": "修改评价规则（维度、关系、字段）：登记为新契约版本，已有比较按新版本重做",
+   "protected": false,
+   "refs": [
+    "JCContract.revision_unprotected"
+   ]
+  }
+ ],
+ "decision_rules": [
+  {
+   "question": "是否严格优于另一个候选",
+   "rule": "数学比较关系（relations）"
+  },
+  {
+   "question": "是否存在不可消除的能力权衡",
+   "rule": "数学比较关系（INCOMPARABLE）"
+  },
+  {
+   "question": "下一阶段优先研究哪个候选",
+   "rule": "项目研究优先级：现实解释能力，其次表达能力、可判定性、完整的标准等价性"
+  },
+  {
+   "question": "是否具备现实评价资格",
+   "rule": "证据与准入规则（readiness）；研究优先级不能让错误的安全保证获得准入"
+  },
+  {
+   "question": "是否达到联合研究目标",
+   "rule": "四项要求的联合验证"
+  }
+ ],
+ "td_interface": [
+  {
+   "id": "TI-01",
+   "decision": "接受，附条件",
+   "what": "允许原生系统级候选直接提交 V_sys(K)",
+   "condition": "按 system_interface 给出语义、与目标的关系、两接口的一致性或不适用的指标"
+  },
+  {
+   "id": "TI-02",
+   "decision": "接受",
+   "what": "C1、C3 可填 NOT_APPLICABLE 并附理由"
+  },
+  {
+   "id": "TI-03",
+   "decision": "接受",
+   "what": "五类独立性保留；组件输入隔离只用于有独立组件输入的候选，其他候选按 independence_applicability 举证"
+  },
+  {
+   "id": "TI-04",
+   "decision": "接受",
+   "what": "不能分解为两个独立组件观察的联合观察不直接认定为答案编码；按是否独立获得、能否用于多个场景、是否依赖预期答案审查（JCComp.answer_not_rect 只排除一种形式）"
+  }
+ ],
+ "td_template_map": [
+  {
+   "item": "0 登记",
+   "fields": [
+    "level",
+    "C9"
+   ]
+  },
+  {
+   "item": "1 研究域",
+   "fields": [
+    "C5"
+   ]
+  },
+  {
+   "item": "2 基本对象",
+   "fields": [
+    "C1",
+    "C2"
+   ]
+  },
+  {
+   "item": "3 抽象关系",
+   "fields": [
+    "C2",
+    "C10"
+   ]
+  },
+  {
+   "item": "4 组合规则",
+   "fields": [
+    "C3"
+   ]
+  },
+  {
+   "item": "5 性质解释",
+   "fields": [
+    "C4",
+    "C8"
+   ]
+  },
+  {
+   "item": "6 计算方法",
+   "fields": [
+    "C7"
+   ]
+  },
+  {
+   "item": "7 证据来源",
+   "fields": [
+    "C6",
+    "C9"
+   ]
+  },
+  {
+   "item": "8 信息损失",
+   "fields": [
+    "C7",
+    "C10"
+   ]
+  },
+  {
+   "item": "9 可靠性",
+   "fields": [
+    "C4",
+    "C9"
+   ]
+  },
+  {
+   "item": "10 可证伪性",
+   "fields": [
+    "C10"
+   ]
+  },
+  {
+   "item": "11 比较接口",
+   "fields": [
+    "C7",
+    "C8"
+   ]
+  }
+ ],
+ "freeze": {
+  "stage": "JDC-FINAL",
+  "contract": "jdc-contract/1.1",
+  "frozen": [
+   "jdc-contract/1.1",
+   "submissions：T0、T1、T2、DS-04",
+   "knowledge：K1–K10",
+   "relations、scopes、not_comparable、revision_kinds、decision_rules"
+  ],
+  "open": [
+   {
+    "id": "CO-04",
+    "handling": "新候选具备准入资格后启动独立评价"
+   },
+   {
+    "id": "CO-08",
+    "handling": "等待 IV 补充实现证据"
+   },
+   {
+    "id": "CO-12",
+    "handling": "等待写方实现证据"
+   },
+   {
+    "id": "CO-13",
+    "handling": "同域描述规模比较，按候选需求触发"
+   },
+   {
+    "id": "CO-14",
+    "handling": "建模与证明成本，按候选需求触发"
+   },
+   {
+    "id": "CO-15",
+    "handling": "性质表达限制，按候选需求触发"
+   },
+   {
+    "id": "CO-16",
+    "handling": "域识别与域外统计，现实评价前处理"
+   }
+  ],
+  "restart_when": [
+   "TD 提交新的正式候选",
+   "IV 的成果足以改变现有候选的证据等级",
+   "EVAL 给出新的独立评价结果",
+   "评价契约被发现有实质性逻辑缺陷"
+  ]
+ }
 }

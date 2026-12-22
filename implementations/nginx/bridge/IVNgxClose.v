@@ -29,7 +29,7 @@
       callees leave: the connection type is a fold of
       [SpecConnType.conn_type] over the Connection lines ([ctype_fold]),
       at most 2 ([handled_ctype]); the version is the request-line
-      parser's, below 2000 ([version_range]); the method is not CONNECT,
+      parser's, below 2000 ([IVNgxSemCall.version_range]); the method is not CONNECT,
       because [ngx_http_process_request_header] accepted
       ([prh_ok_not_connect]).  So [CloseK] has an answer for every accepted
       request on which [KR] has one ([closek_total]);
@@ -44,7 +44,7 @@ From Stdlib Require String.
 From NginxFV Require SpecRequestLine SpecPrhHeader SpecConnType SpecKeepalive.
 From FvHttp Require Import Bytes Spec.
 From FvHttp Require NgxReq.
-From FvNgxBridge Require ReqLineStep BridgeConn BridgePrh ImplDecide PCNgxDecide.
+From FvNgxBridge Require ReqLineStep BridgeConn BridgePrh ImplDecide PCNgxDecide IVNgxSemCall.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope string_scope.
@@ -71,7 +71,7 @@ Record StateRep (v : nat * nat) (st : R.nix) (i : K.ka_in) : Prop := {
 
 (** ** IV17: the contract *)
 
-Definition KeepaliveOf (KR : K.ka_in -> Z -> Prop) : Prop := forall i k, KR i k -> k = K.handler_keepalive i.
+Abbreviation KeepaliveOf := IVNgxSemCall.KeepaliveOf.
 
 (** The answer [b] (close) of the program on [v] and [st]. *)
 Definition CloseK (KR : K.ka_in -> Z -> Prop) (v : nat * nat) (st : R.nix) (b : bool) : Prop :=
@@ -148,35 +148,6 @@ Proof.
   rewrite E. apply ctype_fold_le. apply Nat.leb_le. reflexivity.
 Qed.
 
-(** The version the request-line parser writes. *)
-Definition vok (s : RL.st) : Prop := 0 <= RL.s_major s <= 1 /\ 0 <= RL.s_minor s <= 999.
-
-Lemma step_vok s k c st :
-  vok st -> match RL.step s k st c with RL.RCont st' | RL.RDone st' => vok st' | RL.RErr _ _ => True end.
-Proof.
-  intros V. unfold vok in *.
-  destruct (RL.step s k st c) as [st'|st'|rc st'] eqn:S; [| |exact I];
-    revert S; unfold RL.step, RL.port_start, RL.port, RL.uri_end, RL.host_start, RL.host, RL.host_end, RL.after_host;
-    destruct (RL.s_q st); intro S; RL.step_cases S; try discriminate S; injection S as <-;
-    first [exact V | RL.st_simpl; RL.zb; unfold RL.is_digit in *; RL.zb; first [lia |
-      pose proof (Z.mod_pos_bound (RL.s_major st * 10 + (c - 48)) 65536 ltac:(lia)); lia]].
-Qed.
-
-Lemma run_vok s l : forall k st, vok st ->
-  match RL.run s k l st with RL.OAgain _ st' | RL.ODone _ st' => vok st' | RL.OErr _ _ => True end.
-Proof.
-  induction l as [|c l IH]; intros k st V; [exact V|]. cbn [RL.run].
-  pose proof (step_vok s k c st V) as S. destruct (RL.step s k st c); [exact (IH _ _ S)|exact S|exact I].
-Qed.
-
-Theorem version_range s v : RL.r_version (RL.parse s 0 RL.fresh) = Some v -> 0 <= v < 2000.
-Proof.
-  unfold RL.parse. intros H. pose proof (run_vok s (skipn (Z.to_nat 0) s) 0 RL.fresh) as V.
-  assert (V0 : vok RL.fresh) by (unfold vok; cbn; lia). specialize (V V0).
-  destruct (RL.run s 0 _ RL.fresh) as [k st|k st|rc st]; try discriminate H.
-  cbn [RL.finish RL.r_version] in H. injection H as <-. unfold vok in V. lia.
-Qed.
-
 (** [ngx_http_process_request_header] refuses CONNECT with [allow_connect]
     off, whatever the other fields. *)
 Theorem prh_ok_not_connect i : P.in_allow_connect i = 0 ->
@@ -205,7 +176,7 @@ Proof.
   intros V H O. destruct (handled_ctype fs st H) as [_ L]. constructor; cbn; try reflexivity.
   - apply (prh_ok_not_connect (D.c_prh_in mcode ver st)); [reflexivity|exact O].
   - exact L.
-  - exact (version_range s ver V).
+  - exact (IVNgxSemCall.version_range s ver V).
 Qed.
 
 (** [CloseK] answers on every accepted request on which the program does. *)

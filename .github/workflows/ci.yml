@@ -555,6 +555,13 @@ jobs:
           E2E_LAYER_CACHE: ${{ github.event_name == 'push' && '/tmp/e2e-layers' || '' }}
           E2E_LAYER_OUT: /tmp/e2e-layers-new
         run: nix develop --impure .#nginx --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
+      # IV79 (docs/iv-v8.md): nginx's own semantics, built on the units above
+      # with neither FvHttp nor the rest of bridge/ and e2e/ present.
+      - name: The implementation's semantics by itself, without the candidate
+        if: steps.late.outputs.reused != 'true'
+        run: |
+          nix develop --impure .#nginx --command sh -c 'MAKE_JOBS=2 implementations/nginx/tools/build-semantics.sh program' || {
+            sed -i "s/\tpass\t/\tfail\t/" /tmp/vst-out/e2e--nginx/status; exit 1; }
       # Only a passing build of a trusted run on main writes the layers, and
       # only when one was compiled.  Saved from the path they are restored to:
       # the path is part of a cache's identity.
