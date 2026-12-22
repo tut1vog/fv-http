@@ -1,0 +1,156 @@
+{
+ "schema": "eb-lifecycle/1",
+ "note": "EB08。一个版本从收录到退出独立评价的状态与转移。",
+ "states": [
+  {
+   "id": "COLLECTED",
+   "what": "已收集，未审查"
+  },
+  {
+   "id": "REVIEWED",
+   "what": "来源与暴露已审查"
+  },
+  {
+   "id": "ENCODED",
+   "what": "两份独立编码已提交并合并，分歧与未决照原样保留"
+  },
+  {
+   "id": "FROZEN",
+   "what": "版本冻结"
+  },
+  {
+   "id": "SEALED",
+   "what": "散列承诺已公布，内容只在保管者处"
+  },
+  {
+   "id": "EVALUATED",
+   "what": "候选冻结之后已用于一轮评价"
+  },
+  {
+   "id": "OPENED",
+   "what": "结果、内容与随机数已公开"
+  },
+  {
+   "id": "INVALIDATED",
+   "what": "泄漏、损坏或有实质错误，不再支持泛化结论"
+  },
+  {
+   "id": "DEVELOPMENT",
+   "what": "开发材料"
+  }
+ ],
+ "transitions": [
+  {
+   "from": "COLLECTED",
+   "to": "REVIEWED",
+   "when": "每个来源登记齐全，暴露逐人记录"
+  },
+  {
+   "from": "REVIEWED",
+   "to": "DEVELOPMENT",
+   "when": "已暴露，或与开发材料是同一现象"
+  },
+  {
+   "from": "REVIEWED",
+   "to": "ENCODED",
+   "when": "两名编码者各自提交；分歧保留全部单元，不表决"
+  },
+  {
+   "from": "ENCODED",
+   "to": "FROZEN",
+   "when": "全部现象都有评价单元，包括未决与域外的；此后不增不减"
+  },
+  {
+   "from": "FROZEN",
+   "to": "SEALED",
+   "when": "仅 EB-HOLDOUT：公布散列承诺"
+  },
+  {
+   "from": "FROZEN",
+   "to": "DEVELOPMENT",
+   "when": "EB-DEV、EB-CONTROL、EB-SYNTHETIC：冻结后直接使用"
+  },
+  {
+   "from": "SEALED",
+   "to": "EVALUATED",
+   "when": "候选全部冻结并登记；先公布 N、D、E，再计算评分"
+  },
+  {
+   "from": "SEALED",
+   "to": "INVALIDATED",
+   "when": "提前泄漏，或开封前发现实质错误"
+  },
+  {
+   "from": "EVALUATED",
+   "to": "OPENED",
+   "when": "公布原始结果、内容与随机数，任何人可核对承诺"
+  },
+  {
+   "from": "EVALUATED",
+   "to": "INVALIDATED",
+   "when": "评价中发现泄漏或实质错误"
+  },
+  {
+   "from": "OPENED",
+   "to": "DEVELOPMENT",
+   "when": "一轮之后转为开发材料"
+  },
+  {
+   "from": "OPENED",
+   "to": "INVALIDATED",
+   "when": "解封后发现评价前已泄漏"
+  },
+  {
+   "from": "INVALIDATED",
+   "to": "DEVELOPMENT",
+   "when": "内容公开后只作开发材料"
+  }
+ ],
+ "commitment": {
+  "formula": "SHA-256(\"eb-commit/1\" ‖ 0x00 ‖ nonce ‖ canonical(version, raw))",
+  "nonce": "32 字节随机数，解封前保密",
+  "why_nonce": "材料取自公开研究，没有随机数的散列可以靠猜测内容来核对",
+  "canonical": "JSON，键排序，无空白，UTF-8；实现为 scripts/check-eb.py 的 commit",
+  "public_while_sealed": [
+   "schema",
+   "version",
+   "dataset",
+   "synthetic",
+   "manifest",
+   "published_at",
+   "custodian"
+  ],
+  "proves": "内容在公布之后没有改动",
+  "does_not_prove": "内容没有泄漏；来源真实；公布之前没有挑选"
+ },
+ "rules": [
+  {
+   "id": "LC-1",
+   "rule": "一个留出版本只用于一轮评价。同一轮可以有多个候选，须在开封前全部冻结并登记；之后提交的候选等下一个版本。"
+  },
+  {
+   "id": "LC-2",
+   "rule": "未决、有分歧和域外的现象留在版本里。冻结之后不能以任何理由删去单元；有错则发布新版本。"
+  },
+  {
+   "id": "LC-3",
+   "rule": "开封前发现错误：保管者另立版本，重新承诺，公布更正类别与理由，旧承诺保留。设计者不参与。"
+  },
+  {
+   "id": "LC-4",
+   "rule": "开封后发现错误：发布新版本，对所有候选重算，旧结果保留。更正后的版本是开发材料，它上面的成绩不是新的泛化证据；原结论是否仍然成立由 JD 判断。"
+  },
+  {
+   "id": "LC-5",
+   "rule": "任何一项提前泄漏，整个版本失去泛化资格。没有泄漏的部分经重新审查暴露后，可以组成新版本重新承诺，同时公布剔除了多少项。"
+  },
+  {
+   "id": "LC-6",
+   "rule": "中途退出、受理失败和失败的评价也算用过一次。"
+  },
+  {
+   "id": "LC-7",
+   "rule": "封存期间公开仓库只放承诺（eb-sealed/1）。来源清单、案例数目与结论分布同样不公开；N、D、E 在候选冻结之后、评分之前公布（RQ-16）。"
+  }
+ ]
+}

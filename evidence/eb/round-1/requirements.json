@@ -1,0 +1,575 @@
+{
+ "schema": "eb-requirements/1",
+ "note": "EB01：既有要求的追踪。RQ、DR、OQ 取自 evidence/jd/round-1，CO、FE 取自 evidence/jd/candidates/registry.json；sha 是登记时要求原文的散列前 12 位，原文改变时检查失败，需要重新审查。其余条目引用文档原文（quote）。EB 不修改被追踪的要求。",
+ "statuses": {
+  "INHERITED": "继承：照用",
+  "REFINED": "细化：在原要求之内加严或分清层次",
+  "PENDING": "待决：由研究负责人、JD 或 EB 后续阶段决定",
+  "CONFLICT": "冲突：两处既有要求不一致，或与新决定不一致",
+  "NOT_APPLICABLE": "不适用：不涉及评价材料"
+ },
+ "requirements": [
+  {
+   "id": "RQ-01",
+   "status": "INHERITED",
+   "tasks": [
+    "EB02",
+    "EB09"
+   ],
+   "note": "研究域与两个目标照用；范围由评价方在编码前登记（scope.fixed_at）。阈值仍待定，见 OQ-01",
+   "sha": "ac0cd22f85ac"
+  },
+  {
+   "id": "RQ-02",
+   "status": "REFINED",
+   "tasks": [
+    "EB05"
+   ],
+   "note": "不相交的检查扩大到推断来源与同义复述；前提对两个目标的依据都不相交；直接谈到结果的事实一律不作前提",
+   "sha": "dbb6e334a676"
+  },
+  {
+   "id": "RQ-03",
+   "status": "INHERITED",
+   "tasks": [
+    "EB03"
+   ],
+   "note": "原始事实层不含候选；候选仍只收到不带案例的执行记录",
+   "sha": "a22f34b0561c"
+  },
+  {
+   "id": "RQ-04",
+   "status": "REFINED",
+   "tasks": [
+    "EB02",
+    "EB05",
+    "EB06"
+   ],
+   "note": "JD 的单元（一个相容的系统）与 EB 的评价单元（一个现象）是两个层次，分开命名；否定结论另要求来源的陈述覆盖全部执行",
+   "sha": "82d76f31c94e"
+  },
+  {
+   "id": "RQ-05",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "由 jd_eval 对候选计算"
+  },
+  {
+   "id": "RQ-06",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "对候选作答的要求"
+  },
+  {
+   "id": "RQ-07",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "对候选作答的要求"
+  },
+  {
+   "id": "RQ-08",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "对候选作答的要求"
+  },
+  {
+   "id": "RQ-09",
+   "status": "INHERITED",
+   "tasks": [
+    "EB09"
+   ],
+   "note": "肯定与否定分列 D_violated、D_absent；材料仍未满足，归 EB-III、EB-V",
+   "sha": "835286071990"
+  },
+  {
+   "id": "RQ-10",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选错误的归因；EB 只把证据缺口与候选缺口分开（第 9 节）"
+  },
+  {
+   "id": "RQ-11",
+   "status": "INHERITED",
+   "tasks": [
+    "EB09"
+   ],
+   "note": "EB 只给出证据轴，不合成分数",
+   "sha": "5314d2ad263d"
+  },
+  {
+   "id": "RQ-12",
+   "status": "REFINED",
+   "tasks": [
+    "EB08"
+   ],
+   "note": "jd_eval 的封存执行由种子生成，不是历史材料；EB-HOLDOUT 另行封存。「用过一次」按一轮评价计",
+   "sha": "0dc7b1e961f9"
+  },
+  {
+   "id": "RQ-13",
+   "status": "REFINED",
+   "tasks": [
+    "EB07"
+   ],
+   "note": "区分互不可见、与候选分开、两名独立研究者三项声明；分歧保留全部单元",
+   "sha": "5be21174f8a4"
+  },
+  {
+   "id": "RQ-14",
+   "status": "INHERITED",
+   "tasks": [
+    "EB08"
+   ],
+   "note": "同一轮的全部候选与基线用同一留出版本，开封前全部冻结",
+   "sha": "cf07a4bf8c06"
+  },
+  {
+   "id": "RQ-15",
+   "status": "INHERITED",
+   "tasks": [
+    "EB09"
+   ],
+   "note": "EB 的计数只对所登记的材料成立",
+   "sha": "417f292577c4"
+  },
+  {
+   "id": "RQ-16",
+   "status": "REFINED",
+   "tasks": [
+    "EB09"
+   ],
+   "note": "上限分两级：D/N 与 E/N。留出版本的上限在候选冻结之后、评分之前公布",
+   "sha": "6e3cd2d575fb"
+  },
+  {
+   "id": "RQ-17",
+   "status": "INHERITED",
+   "tasks": [
+    "EB03",
+    "EB07"
+   ],
+   "note": "来源对每个设计者的暴露逐条登记，供判断候选定义是否为某个来源加入",
+   "sha": "e8b26d0cb76e"
+  },
+  {
+   "id": "RQ-18",
+   "status": "INHERITED",
+   "tasks": [
+    "EB06"
+   ],
+   "note": "Q-CROSS 与 SD 1.0 边界定义的第一个子句等价，SD 1.0 在它上面的一致不算经验证据；目标由 JD 给定，与候选无关",
+   "sha": "6ea329d3bdd8"
+  },
+  {
+   "id": "RQ-19",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "数学目标，归 MT、JD"
+  },
+  {
+   "id": "RQ-20",
+   "status": "INHERITED",
+   "tasks": [
+    "EB10"
+   ],
+   "note": "由 jd_eval.check_suite 检查相容系统",
+   "sha": "164567e5e4e3"
+  },
+  {
+   "id": "RQ-21",
+   "status": "INHERITED",
+   "tasks": [
+    "EB10"
+   ],
+   "note": "事实层另有统一校验；相容系统仍交 jd_eval.check_suite",
+   "sha": "dc207acfe29a"
+  },
+  {
+   "id": "RQ-22",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选受理，归 JD"
+  },
+  {
+   "id": "DR-01",
+   "status": "INHERITED",
+   "tasks": [
+    "EB09"
+   ],
+   "note": "缺口在 N − D 或 D − E 时，结论是补证据，不是修改模型",
+   "sha": "d5a365d01cbb"
+  },
+  {
+   "id": "DR-02",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选决策"
+  },
+  {
+   "id": "DR-03",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选决策"
+  },
+  {
+   "id": "DR-04",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选决策"
+  },
+  {
+   "id": "DR-05",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选决策"
+  },
+  {
+   "id": "DR-06",
+   "status": "INHERITED",
+   "tasks": [
+    "EB08"
+   ],
+   "note": "封存材料上的比较以有效的留出版本为前提",
+   "sha": "77099bcd22fd"
+  },
+  {
+   "id": "OQ-01",
+   "status": "PENDING",
+   "tasks": [
+    "EB09"
+   ],
+   "note": "EB 只公布上限，不定阈值；由研究负责人在正式评分之前决定",
+   "sha": "c3f3ac32dcab"
+  },
+  {
+   "id": "OQ-02",
+   "status": "PENDING",
+   "tasks": [
+    "EB02"
+   ],
+   "note": "EB-III、EB-IV 处理；EB-I 不重新编码",
+   "sha": "9a1f3885f396"
+  },
+  {
+   "id": "OQ-03",
+   "status": "PENDING",
+   "tasks": [
+    "EB06"
+   ],
+   "note": "否定的证据标准已定，来源待 EB-III 查找",
+   "sha": "5751e6461790"
+  },
+  {
+   "id": "OQ-04",
+   "status": "PENDING",
+   "tasks": [
+    "EB07"
+   ],
+   "note": "人选由研究负责人决定；本项目内的 agent 不能满足（第 7 节）",
+   "sha": "084bee41b2a5"
+  },
+  {
+   "id": "OQ-05",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选的表示问题"
+  },
+  {
+   "id": "OQ-06",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "SD 的外部标准，归 JD、DA"
+  },
+  {
+   "id": "OQ-07",
+   "status": "PENDING",
+   "tasks": [
+    "EB02"
+   ],
+   "note": "EB 沿用 D1 的执行记录；是否扩展由 JD 决定，扩展时另立版本",
+   "sha": "903744ea5c7d"
+  },
+  {
+   "id": "OQ-08",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "系统层判定，归 JD、MT"
+  },
+  {
+   "id": "OQ-09",
+   "status": "PENDING",
+   "tasks": [
+    "EB07",
+    "EB08"
+   ],
+   "note": "不能确认未见时登记 POSSIBLE，不作泛化依据；能否取得确实未见的材料，待 EB-III",
+   "sha": "ab77b403a9da"
+  },
+  {
+   "id": "CO-04",
+   "status": "REFINED",
+   "tasks": [
+    "EB02",
+    "EB07",
+    "EB08"
+   ],
+   "note": "材料建设归 EB，最终验收仍归 JD",
+   "sha": "0f34fa54129c"
+  },
+  {
+   "id": "CO-16",
+   "status": "PENDING",
+   "tasks": [
+    "EB09"
+   ],
+   "note": "现象落在子域内外的统计，待 EB-III 有事实层之后；不改变 N",
+   "sha": "fcaf07687a33"
+  },
+  {
+   "id": "CO-01",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-02",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-03",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-05",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-06",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-07",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-08",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-09",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-10",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-11",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-12",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-13",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-14",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "CO-15",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选一方的数学或证据义务"
+  },
+  {
+   "id": "FE-1",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "候选比较的登记格式，归 JDC"
+  },
+  {
+   "id": "FE-2",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "同上"
+  },
+  {
+   "id": "FE-3",
+   "status": "NOT_APPLICABLE",
+   "tasks": [],
+   "note": "同上"
+  },
+  {
+   "id": "FE-4",
+   "status": "INHERITED",
+   "tasks": [
+    "EB08"
+   ],
+   "note": "比较结果同时写明所用基准的版本",
+   "sha": "1ab493f774a1"
+  },
+  {
+   "id": "PH2-01",
+   "status": "INHERITED",
+   "tasks": [
+    "EB06"
+   ],
+   "source": "docs/phase-2.md",
+   "quote": "来源明确说明两方对每条报文的结束位置一致；不能用「数目相同」代替",
+   "note": "否定证据标准的下限；W-1 给出理由"
+  },
+  {
+   "id": "PH2-02",
+   "status": "PENDING",
+   "tasks": [
+    "EB09"
+   ],
+   "source": "docs/phase-2.md",
+   "quote": "建议每个目标问题的已定案正例与反例各不少于 10 个，来自至少 3 个来源家族",
+   "note": "是建议，不是阈值；能否达到由 EB-III、EB-V 回答"
+  },
+  {
+   "id": "PH2-03",
+   "status": "REFINED",
+   "tasks": [
+    "EB08"
+   ],
+   "source": "docs/phase-2.md",
+   "quote": "候选冻结之后选取，或此前封存散列",
+   "note": "两种做法都要求整理者与设计者分开；散列加随机数"
+  },
+  {
+   "id": "PH2-04",
+   "status": "INHERITED",
+   "tasks": [
+    "EB02"
+   ],
+   "source": "docs/phase-2.md",
+   "quote": "现象只能作**开发集与历史比较集**，不能作新候选的独立检验集",
+   "note": "EB-DEV"
+  },
+  {
+   "id": "PH2-05",
+   "status": "INHERITED",
+   "tasks": [
+    "EB07"
+   ],
+   "source": "docs/phase-2.md",
+   "quote": "制定要求的人不自己出题、不自己编码",
+   "note": "IND-REQUIRE；因此研究负责人与 JD、EB 线程都不能担任留出材料的整理者或编码者"
+  },
+  {
+   "id": "EVD-01",
+   "status": "REFINED",
+   "tasks": [
+    "EB02"
+   ],
+   "source": "evidence/eval/benchmark.json",
+   "quote": "下游先结束该请求，剩余字节成为下一个请求的开头",
+   "note": "EVAL 的去重键含结果一项。EB 的键不含结果：同一机制、结论相反的报告合成一个未决单元，不拆成两个已定案单元。EVAL 的记录不改"
+  },
+  {
+   "id": "EVD-02",
+   "status": "INHERITED",
+   "tasks": [
+    "EB05",
+    "EB06"
+   ],
+   "source": "docs/eval-protocol-v2.md",
+   "quote": "维度之间不做推断",
+   "note": "两个目标分别登记，不由一个推出另一个；W-2、W-3 给出两个方向的反例"
+  },
+  {
+   "id": "JC-01",
+   "status": "INHERITED",
+   "tasks": [
+    "EB07"
+   ],
+   "source": "docs/jdc-contract-v1.md",
+   "quote": "设计者接触过的材料逐项登记",
+   "note": "与来源的暴露记录是同一份事实的两面"
+  },
+  {
+   "id": "JC-02",
+   "status": "INHERITED",
+   "tasks": [
+    "EB08"
+   ],
+   "source": "evidence/jd/candidates/registry.json",
+   "quote": "新候选具备准入资格后启动独立评价",
+   "note": "EB 先建材料；启动评价仍以准入为前提"
+  },
+  {
+   "id": "CF-01",
+   "status": "CONFLICT",
+   "tasks": [
+    "EB02",
+    "EB07"
+   ],
+   "source": "evidence/jd/candidates/registry.json",
+   "quote": "研究负责人尚未要求开展",
+   "note": "JDC 登记时独立编码尚未启动；研究负责人已于 2026-12-22 启动 EB",
+   "resolution": {
+    "state": "RESOLVED",
+    "proposal": "以新的决定为准。phase-2.md 同一 PR 更新；冻结的 JDC 登记表不改"
+   }
+  },
+  {
+   "id": "CF-02",
+   "status": "CONFLICT",
+   "tasks": [
+    "EB03"
+   ],
+   "source": "docs/jdc-contract-v1.md",
+   "quote": "输入：案例的字节与组件身份，带证据等级的机制事实。",
+   "note": "JDC 契约第 4 节的解释接口把案例的字节、组件身份与机制事实列为候选的输入。这与 RQ-03 及 phase-2.md 第 4 节第 6 步不一致：那里候选只收到不带案例、事实与标签的执行记录。若把组件身份与事实交给候选，可以按案例查答案",
+   "resolution": {
+    "state": "REFERRED",
+    "proposal": "EB 只保证事实层能同时支持两种接口，交给候选什么由 JD 决定。建议：正式评分沿用 RQ-03；机制事实只交给由候选冻结的、不带案例标识的统一转换程序"
+   }
+  },
+  {
+   "id": "CF-03",
+   "status": "CONFLICT",
+   "tasks": [
+    "EB05",
+    "EB09"
+   ],
+   "source": "evidence/jd/candidates/registry.json",
+   "quote": "与待解释的结论同源，不能作解释的前提",
+   "note": "RQ-02 只要求事实不相交，允许前提与结论出自同一来源；JDC 的 G-SAME 不允许同源陈述作前提。历史报告通常在一篇文章里同时写机制与结果，两种读法的上限可能相差很大",
+   "resolution": {
+    "state": "REFERRED",
+    "proposal": "EB 同时公布 E（按 RQ-02）与 E_apart（前提与依据的来源家族不相交），不作选择。建议 JD 在 OQ-01 定阈值之前先定用哪一个"
+   }
+  }
+ ]
+}
