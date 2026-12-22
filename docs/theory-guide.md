@@ -338,6 +338,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 15. [`mt-v15.md`](mt-v15.md)：MT-V-A。四项研究目标的联合形式化与平凡满足审计。代码在 `theories/MTJoint.v`。
 16. [`mt-v16.md`](mt-v16.md)：MT-V-B1。候选准入、判定器分离、评价结果层与 Profile v3、SD v1.0 的字段映射。代码在 `theories/MTAdmit.v`。
 17. [`mt-v17.md`](mt-v17.md)：MT-V-B2。目标与字段依赖、解释三层关系、兼容矩阵与证据等级。代码在 `theories/MTEval.v`。
+18. [`mt-v18.md`](mt-v18.md)：MT-V-C。跨分支综合、联合义务总表与当前证据边界。想知道四项研究目标现在各自到哪一步，先读它的第 0、9、10 节。
 
 ### 理论解释能力评价 EVAL
 
