@@ -11,7 +11,7 @@
 ## 0. 结论
 
 1. **系统级性质有两类。** 一个系统性质能写成「每条执行都满足 Q」，当且仅当它成立等价于它在每个单执行子系统上成立（`MTSystem.safe_form`）。「系统至少有一条执行」不是这类性质（`MTSystem.nonempty_not_safe`）。
-2. **轨迹相等是最强要求。** 轨迹相等推出任意性质族上的系统等价（`MTSystem.traces_syseq`）。对全部性质的系统等价恰好是轨迹相等（`MTSystem.all_props_iff_traces`，构造性）。性质族更小时，系统等价严格更弱（`MTSystem.syseq_not_traces`，性质非恒真）。给定性质族，系统等价有轨迹层的充要条件（`MTSystem.syseq_iff_closure`）。
+2. **轨迹相等是最强要求。** 轨迹相等推出任意性质族上的系统等价（`MTSystem.traces_syseq`）。对全部性质的系统等价恰好是轨迹相等（`MTSystem.all_props_iff_traces`，构造性）。指定的较小性质族可能允许严格弱化（`MTSystem.syseq_not_traces`，性质非恒真）；并非每个较小的族都如此：能区分一切系统恰好等于每个系统对闭包 `cl` 封闭（`MTSystem.separates_iff_closed`，`MTSystem.proper_family_separates` 是能区分系统的非全部谓词族）。给定性质族，系统等价有轨迹层的充要条件（`MTSystem.syseq_iff_closure`）。
 3. **逐执行充分性与系统级充分性不同。** 前者推出后者（`MTSystem.obs_syssuff`）。当合法系统类包含每个单执行系统时，二者等价（`MTSystem.syssuff_obs`）。合法系统类更小时，系统级充分推不出逐执行充分（`MTSystem.syssuff_not_obs`）。
 4. **单向包含恰好支持抽象层安全性质的迁移。** 「抽象系统上每个安全性质都迁移到具体系统」当且仅当具体执行的像落在抽象系统内（`MTSystem.transfer_all_iff`）。要双向迁移每个性质，当且仅当像恰好相等（`MTSystem.exact_all_iff`）。单个给定性质可以在没有包含的情况下被保持（`MTSystem.preserve_without_inclusion`）。
 5. **逐模型的系统级充分性没有内容。** 每个模型只有一个系统时，逐模型结论恒成立（`MTSystem.single_trivial`）。跨模型统一结论有内容：它恰好要求像相同的合法系统判决相同（`MTSystem.uniform_sys_iff`）。
@@ -47,7 +47,10 @@
 | `MTSystem.safe_anti` | 系统安全对子系统保持 | PROVED |
 | `MTSystem.syseq_iff_closure` | 系统等价 ⇔ 每个系统的执行落在另一个的保证闭包内 | PROVED |
 | `MTSystem.all_props_iff_traces` | 全部性质上的系统等价 ⇔ 轨迹相等 | PROVED |
-| `MTSystem.syseq_not_traces` | 性质族上的系统等价推不出轨迹相等 | DISPROVED |
+| `MTSystem.syseq_not_traces` | 性质族上的系统等价推不出轨迹相等（存在这样的族） | DISPROVED |
+| `MTSystem.separates_iff_closed` | 族区分一切系统 ⇔ 每个系统对 `cl` 封闭 | PROVED |
+| `MTSystem.cl_extensive`、`MTSystem.cl_monotone`、`MTSystem.cl_idempotent` | `cl` 是闭包算子 | PROVED |
+| `MTSystem.proper_family_separates` | 不含恒假谓词的真子族仍区分系统 | PROVED |
 | `MTSystem.obs_syssuff`、`MTSystem.syssuff_obs` | 逐执行与系统级充分性的关系 | PROVED / CONDITIONAL |
 | `MTSystem.syssuff_not_obs` | 系统级充分推不出逐执行充分 | DISPROVED |
 
@@ -111,21 +114,43 @@ EVAL 的等级定义与评分规则以 [`eval-protocol.md`](eval-protocol.md) �
 
 | 假设 | 出现位置 | 能否由机器证明得到 | 非空性证据 |
 | --- | --- | --- | --- |
-| 具体执行的像包含在抽象系统内 | `MTSystem.transfer_all_iff`、PC 一致性 | 对模型可以；对真实软件不能（EXTERNAL） | 缓冲式后端等模型实例 |
+| 具体执行的像包含在抽象系统内 | `MTSystem.transfer_all_iff`、PC 一致性 | 按对应层次，见下表 | 缓冲式后端等模型实例 |
 | 合法系统类包含单执行系统 | `MTSystem.syssuff_obs` | 取决于研究域定义 | 可任意组合执行的系统类 |
 | 性质族对最弱前置条件封闭 | `MTSystem.syseq_ctx` | 可以，逐上下文证明 | 全部性质的族显然封闭 |
 | 观察充分性 | `MTSystem.repr_safe` | 可以（`MTHttpCrit.buf_commit_sufficient`） | 缓冲式后端 |
 | 标准本身符合规范意图 | 一切对外主张 | 不能（EXTERNAL） | — |
 
+实现与模型的对应分层登记（MT-F29）：
+
+| 对应层次 | 可能的证据 |
+| --- | --- |
+| 数学模型到数学模型 | ROCQ |
+| 实现状态机到 Profile | ROCQ |
+| 部分源码语义到函数模型 | ROCQ / MIXED（如部分 C 函数的 VST 证明） |
+| 构建、配置与部署符合性 | AUDIT / REVIEW / EXTERNAL |
+| 外部规范与经验解释 | REVIEW / EXTERNAL |
+
+对照实例：IV-I（PR #486，撰写本文时尚未合并）的 nginx 与 HAProxy 联合结论在实现模型与规定环境前提下给出观察保证，尚未提升到完整 C 程序。EVAL-I 冻结的基准有 54 个现象（评价分母 46，另有 4 个对照、4 个范围外），本轮只做登记与冻结，尚未评分，本文不据此推断任何解释率或覆盖率。
+
 ## 10. MT90：回答
 
 1. **逐执行性质与系统级性质有何区别？** 安全型系统性质就是逐执行性质的全称化；存在性一类的系统性质不是。
 2. **哪些系统级保证由单向包含支持？** 恰好是抽象层安全性质沿抽象映射的迁移，再加上逐执行的判决可靠性。
-3. **哪些性质需要更强的对应？** 反向结论（具体安全推出抽象安全、违反见证的实现）需要像的精确性与双向判决。
+3. **哪些性质需要更强的对应？** 固定性质的充分条件与性质族的必要条件要分开（MT-F27）：
+
+| 结论 | 已有的充分条件 | 依据 |
+| --- | --- | --- |
+| 抽象安全 ⇒ 具体安全 | `Covers` + `Preserves` | `PFTransfer.safe_transfer` |
+| 具体安全 ⇒ 抽象安全 | `Reflects` + `ReflectsP` | `PFTransfer.safe_reflect` |
+| 抽象违反 ⇒ 具体违反 | `Reflects` + `ReflectsP` | `PFTransfer.violation_transfer` |
+| 安全与违反的双向迁移 | `Exact` + `Preserves` + `ReflectsP` | `PFTransfer.exact_transfer_iff` |
+| 一切抽象谓词的双向迁移 | 抽象像精确相等（充要） | `MTSystem.exact_all_iff` |
+
+精确轨迹对应不是某个给定性质反向迁移的必要条件（`MTSystem.reverse_without_exact`）。
 4. **轨迹相等何时可以换成较弱的性质保持？** 当只关心一个固定性质族，且使用的上下文使该族保持封闭时。
 5. **单模型与跨模型如何区分？** 系统级的单模型结论在单系统时恒成立；跨模型统一结论要求像相同的系统判决相同。
 6. **EVAL 结果支持哪些理论主张？** 见第 8 节。有限材料上的结论不外推。
-7. **哪些外部假设机器证明给不出？** 模型与真实实现的包含、标准与规范意图的一致、评价者的独立性与评价依据的忠实性。评价者一致的程度本身可以做数学或统计上的形式化，本文没有做。
+7. **哪些外部假设机器证明给不出？** 构建与部署符合性（源码层对应部分可由机器证明，见第 9 节）、标准与规范意图的一致、评价者的独立性与评价依据的忠实性。评价者一致的程度本身可以做数学或统计上的形式化，本文没有做。
 
 ### 八维报告
 
@@ -134,7 +159,7 @@ EVAL 的等级定义与评分规则以 [`eval-protocol.md`](eval-protocol.md) �
 | Expressiveness | 系统级与逐执行充分性的关系已刻画 | PROVED / CONDITIONAL（ROCQ） |
 | Adequacy | 本阶段不改变 SD 的评价 | 见 [`mt-v8.md`](mt-v8.md) |
 | Soundness | 单向迁移的充要条件 | PROVED（ROCQ） |
-| Completeness | 反向迁移需要精确像与双向判决 | PROVED（ROCQ） |
+| Completeness | 给定性质的反向迁移只需反射覆盖与性质反射；全部谓词的双向迁移等价于像相等 | PROVED（ROCQ） |
 | Effectiveness | `EffectiveUniform` 是编码层表示 | PROVED（ROCQ）；算法有效性 OPEN |
 | Decidability | 未研究 | OPEN |
 | External Validity | 模型到实现的包含是外部义务 | OPEN（EXTERNAL） |
