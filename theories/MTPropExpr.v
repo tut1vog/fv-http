@@ -1,4 +1,4 @@
-(** * MT61–MT67, MT-F16, MT-F18 (file MTPropExpr): property-relative expressiveness
+(** * MT61–MT67, MT-F16, MT-F18–MT-F20 (file MTPropExpr): property-relative expressiveness
 
     The question changes from "does the abstraction express the whole
     behaviour?" to "does it express the security property in question?".
@@ -56,7 +56,7 @@
 
     No axiom; classical principles appear only as conclusions to be
     avoided ([bool_uniform_lem]). *)
-From Stdlib Require Import Bool.
+From Stdlib Require Import Bool List.
 From FvHttp Require Import PSRealize MTSufficiency.
 
 (** ** MT62 *)
@@ -222,6 +222,166 @@ Proof.
   split; [intros H; discriminate (H true false I I eq_refl)|].
   intros H. discriminate (H true false I I (fun _ => conj (fun _ => I) (fun _ => I))).
 Qed.
+
+(** ** MT-F19: strict coarsening at three levels
+
+    [all_kernels_iff] is a statement about arbitrary relations [K] on [W]
+    (not necessarily equivalences, nor kernels of an abstraction), and
+    [prop_weaker] is one example with a constant family.  Here the three
+    levels are separated.
+    - Relation level, [StrictCoarser]: the behaviour kernel is included in
+      the joint property equivalence, and not conversely.  Under
+      [ThroughBehaviour] it is exactly [~ Separates] ([strict_iff_nsep]).
+    - Function level, [FunCoarser]: some abstraction is sufficient for the
+      family and identifies two points of [W] with different behaviours.
+      It gives [~ Separates] ([fun_nsep]), hence [StrictCoarser] under
+      [ThroughBehaviour] ([fun_strict]).
+    - Computable level: when [J] and the relevant part of [W] are listed,
+      members are decided by [qb] and behaviours compared by [beq], the
+      abstraction [fsig] (the list of member verdicts) is sufficient, and
+      [~ Separates] gives a witness pair by finite search
+      ([finite_witness], [finite_fun_coarser]); no axiom.
+    [nontrivial_coarser]: a non-constant property on [bool * bool] that
+    is a function of the behaviour and is expressed by an abstraction that
+    loses half of it. *)
+Section Coarsen.
+  Variables (T B J : Type) (W : T -> Prop) (b : T -> B) (Qf : J -> T -> Prop).
+
+  Definition StrictCoarser : Prop :=
+    InclW T W (EqA T B b) (FamEq T J Qf) /\ ~ InclW T W (FamEq T J Qf) (EqA T B b).
+
+  Theorem through_incl : ThroughBehaviour T B J W b Qf -> InclW T W (EqA T B b) (FamEq T J Qf).
+  Proof. intros Tb. exact (proj2 (family_iff_each T B J W b Qf) Tb). Qed.
+
+  Theorem strict_iff_nsep : ThroughBehaviour T B J W b Qf -> (StrictCoarser <-> ~ Separates T B J W b Qf).
+  Proof. intros Tb. split; [intros (_ & N); exact N|intros N; split; [exact (through_incl Tb)|exact N]]. Qed.
+
+  Definition LosesBehaviour {O : Type} (alpha : T -> O) : Prop :=
+    exists x y, W x /\ W y /\ alpha x = alpha y /\ b x <> b y.
+
+  Definition FunCoarser : Prop :=
+    exists (O : Type) (alpha : T -> O), FamilySufficient T O J W alpha Qf /\ LosesBehaviour alpha.
+
+  Theorem fun_nsep : FunCoarser -> ~ Separates T B J W b Qf.
+  Proof.
+    intros (O & alpha & F & x & y & Wx & Wy & E & N) S.
+    exact (N (fam_full T O B J W alpha b Qf S F x y Wx Wy E)).
+  Qed.
+
+  Theorem fun_strict : ThroughBehaviour T B J W b Qf -> FunCoarser -> StrictCoarser.
+  Proof. intros Tb F. exact (proj2 (strict_iff_nsep Tb) (fun_nsep F)). Qed.
+
+  Section Finite.
+    Variables (js : list J) (Hjs : forall i, In i js) (qb : J -> T -> bool)
+      (Hq : forall i x, W x -> (Qf i x <-> qb i x = true))
+      (ts : list T) (Hts : forall x, W x -> In x ts) (Wts : forall x, In x ts -> W x)
+      (beq : B -> B -> bool) (Hb : forall u v, beq u v = true <-> u = v).
+
+    Definition fsig (x : T) : list bool := map (fun i => qb i x) js.
+
+    Lemma map_eq_in (f g : J -> bool) l : map f l = map g l -> forall i, In i l -> f i = g i.
+    Proof.
+      induction l as [|a l IH]; [intros _ i []|]. simpl. intros E. injection E as E1 E2.
+      intros i [<-|I]; [exact E1|exact (IH E2 i I)].
+    Qed.
+
+    Lemma fsig_fam x y : W x -> W y -> (fsig x = fsig y <-> FamEq T J Qf x y).
+    Proof.
+      intros Wx Wy. split.
+      - intros E i. pose proof (map_eq_in _ _ js E i (Hjs i)) as Ei. simpl in Ei.
+        rewrite (Hq i x Wx), (Hq i y Wy), Ei. reflexivity.
+      - intros F. unfold fsig. apply map_ext_in. intros i _.
+        pose proof (F i) as Fi. rewrite (Hq i x Wx), (Hq i y Wy) in Fi.
+        destruct (qb i x), (qb i y); try reflexivity; [symmetry|]; apply Fi; reflexivity.
+    Qed.
+
+    Theorem fsig_sufficient : FamilySufficient T (list bool) J W fsig Qf.
+    Proof. intros x y Wx Wy E. exact (proj1 (fsig_fam x y Wx Wy) E). Qed.
+
+    Definition bad (x y : T) : bool :=
+      if list_eq_dec bool_dec (fsig x) (fsig y) then negb (beq (b x) (b y)) else false.
+
+    Theorem finite_witness : ~ Separates T B J W b Qf -> LosesBehaviour fsig.
+    Proof.
+      intros N. destruct (existsb (fun x => existsb (fun y => bad x y) ts) ts) eqn:Ex.
+      - apply existsb_exists in Ex. destruct Ex as (x & Ix & Ey). apply existsb_exists in Ey.
+        destruct Ey as (y & Iy & By). unfold bad in By.
+        destruct (list_eq_dec bool_dec (fsig x) (fsig y)) as [E|]; [|discriminate By].
+        exists x, y. split; [exact (Wts x Ix)|]. split; [exact (Wts y Iy)|]. split; [exact E|].
+        intros Eb. apply Hb in Eb. rewrite Eb in By. discriminate By.
+      - exfalso. apply N. intros x y Wx Wy F.
+        assert (Bxy : bad x y = false).
+        { destruct (bad x y) eqn:Bd; [|reflexivity]. rewrite <- Ex. symmetry. apply existsb_exists.
+          exists x. split; [exact (Hts x Wx)|]. apply existsb_exists. exists y. split; [exact (Hts y Wy)|exact Bd]. }
+        unfold bad in Bxy. destruct (list_eq_dec bool_dec (fsig x) (fsig y)) as [_|NE];
+          [|exfalso; exact (NE (proj2 (fsig_fam x y Wx Wy) F))].
+        apply Hb. destruct (beq (b x) (b y)); [reflexivity|discriminate Bxy].
+    Qed.
+
+    Theorem finite_fun_coarser : ~ Separates T B J W b Qf -> FunCoarser.
+    Proof. intros N. exists (list bool), fsig. split; [exact fsig_sufficient|exact (finite_witness N)]. Qed.
+  End Finite.
+End Coarsen.
+
+(** A non-constant property, a function of the behaviour, expressed by an
+    abstraction that loses half of the behaviour. *)
+Definition allp (_ : bool * bool) : Prop := True.
+Definition Qfst (_ : unit) (p : bool * bool) : Prop := fst p = true.
+
+Theorem nontrivial_coarser :
+  (Qfst tt (true, false) /\ ~ Qfst tt (false, false)) /\
+  ThroughBehaviour (bool * bool) (bool * bool) unit allp (fun p => p) Qfst /\
+  FamilySufficient (bool * bool) bool unit allp fst Qfst /\
+  LosesBehaviour (bool * bool) (bool * bool) allp (fun p => p) fst /\
+  ~ Separates (bool * bool) (bool * bool) unit allp (fun p => p) Qfst /\
+  StrictCoarser (bool * bool) (bool * bool) unit allp (fun p => p) Qfst.
+Proof.
+  assert (Tb : ThroughBehaviour (bool * bool) (bool * bool) unit allp (fun p => p) Qfst).
+  { intros i. exists (fun p => fst p = true). intros; reflexivity. }
+  assert (L : LosesBehaviour (bool * bool) (bool * bool) allp (fun p => p) fst).
+  { exists (true, true), (true, false). split; [exact I|]. split; [exact I|]. split; [reflexivity|discriminate]. }
+  assert (F : FamilySufficient (bool * bool) bool unit allp fst Qfst).
+  { intros x y _ _ E i. unfold Qfst. rewrite E. reflexivity. }
+  assert (N : ~ Separates (bool * bool) (bool * bool) unit allp (fun p => p) Qfst)
+    by (apply fun_nsep; exists bool, fst; split; [exact F|exact L]).
+  split; [split; [reflexivity|discriminate]|]. split; [exact Tb|]. split; [exact F|]. split; [exact L|].
+  split; [exact N|exact (proj2 (strict_iff_nsep _ _ _ _ _ _ Tb) N)].
+Qed.
+
+(** ** MT-F20: uniform predicate, Boolean map, effective procedure
+
+    [EffectiveUniform] asks for one Boolean procedure on given first-order
+    codes [ej], [eo] of indices and observations.  The chain
+    [EffectiveUniform -> BoolUniform -> UniformSufficient] is proved
+    ([eff_bool], [bool_unif]).  As a proposition [EffectiveUniform] is
+    only as strong as its codes: with decoders it follows back from
+    [BoolUniform] ([bool_eff_retract]).  What makes a procedure effective
+    (a closed term, with codes of the raw inputs) is a property of the
+    witness, checked by audit as in [MTEffective], and not of this
+    statement.  No strictness between the three is claimed here:
+    [bool_uniform_lem] shows that requiring [BoolUniform] for every
+    one-member family gives excluded middle, which is not a separation
+    proved inside Rocq. *)
+Section Effective.
+  Variables (T O J : Type) (W : T -> Prop) (alpha : T -> O) (Qf : J -> T -> Prop)
+    (ej : J -> list nat) (eo : O -> list nat).
+
+  Definition EffectiveUniform : Prop :=
+    exists d : list nat -> list nat -> bool, forall i x, W x -> (Qf i x <-> d (ej i) (eo (alpha x)) = true).
+
+  Theorem eff_bool : EffectiveUniform -> BoolUniform T O J W alpha Qf.
+  Proof. intros (d & H). exists (fun i o => d (ej i) (eo o)). exact H. Qed.
+
+  Theorem bool_unif : BoolUniform T O J W alpha Qf -> UniformSufficient T O J W alpha Qf.
+  Proof. intros (D & H). exists (fun i o => D i o = true). exact H. Qed.
+
+  Theorem bool_eff_retract (dj : list nat -> J) (dob : list nat -> O) :
+    (forall i, dj (ej i) = i) -> (forall o, dob (eo o) = o) ->
+    BoolUniform T O J W alpha Qf -> EffectiveUniform.
+  Proof.
+    intros Rj Ro (D & H). exists (fun a c => D (dj a) (dob c)). intros i x Wx. rewrite Rj, Ro. exact (H i x Wx).
+  Qed.
+End Effective.
 
 (** ** MT-F16: carrier factorisation and property factorisation *)
 Theorem carrier_to_property (T O A : Type) (W : T -> Prop) (beta : T -> O) (gamma : T -> A) (g : O -> A) :

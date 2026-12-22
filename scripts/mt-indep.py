@@ -46,7 +46,7 @@ MODS = {p.stem for p in (root / "theories").glob("*.v")}
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
 FOUNDATION = ["MTUniverse", "MTSemantics", "MTObservation", "MTContext", "MTCriterion",
               "MTExpressiveness", "MTAdequacy", "MTDecision", "MTCentral", "MTSemanticStrength",
-              "MTEffective", "MTEquivalence", "MTCharacterization", "MTMinimal", "MTSufficiency", "MTPropExpr"]
+              "MTEffective", "MTEquivalence", "MTCharacterization", "MTMinimal", "MTSufficiency", "MTPropExpr", "MTSemAdequacy"]
 CANDIDATE_PREFIXES = ("SD", "DA", "P3", "PES", "PC")
 SD_FORBIDDEN = {
     "SDGeneric.Owns", "SDGeneric.StructIntegrity", "SDGeneric.Exclusive", "SDGeneric.WellAnchored",
@@ -63,7 +63,7 @@ def defs(mod):
 def print_each(keys):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "MtIndep.v"
-        f.write_text("From FvHttp Require " + " ".join(FOUNDATION + ["MTToy", "MTToyEffective", "MTBridge", "MTHttp", "MTHttpBuf", "MTHttpCrit", "MTSDCarrier", "MTBaseline", "DADefs"]) + ".\n"
+        f.write_text("From FvHttp Require " + " ".join(FOUNDATION + ["MTToy", "MTToyEffective", "MTBridge", "MTHttp", "MTHttpBuf", "MTHttpCrit", "MTSDCarrier", "MTBaseline", "MTSDAssess", "DADefs"]) + ".\n"
                      "Set Printing All.\nSet Printing Width 1000000.\n"
                      + "".join(f"Print FvHttp.{k}.\nCheck (I : True).\n" for k in keys))
         r = subprocess.run(["rocq", "c", "-R", "_build/default/theories", "FvHttp", str(f)],
