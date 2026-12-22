@@ -23,9 +23,9 @@
       here; the report marks them NOT_COMPARABLE.
     - [p3_prefreeze]: both hold.
 
-    The candidate list of frozen definitions and interface statements
-    is [docs/p3-v3-candidate.txt], checked by
-    [scripts/check-p3-candidate.py].
+    P3-FINAL freezes this entry through [P3Final]: the frozen texts are
+    in [docs/p3-v3-frozen.txt], checked by [scripts/check-p3-freeze.py]
+    (the P3-IV-C candidate list it replaces is removed).
 
     Model only.  No axiom. *)
 From FvHttp Require Import P3Core.
