@@ -13,11 +13,15 @@ implementations/nginx/bridge/CallerHeader.v
 implementations/nginx/bridge/CallerLine.v
 implementations/nginx/bridge/HeaderLowcase.v
 implementations/nginx/bridge/HeaderReads.v
+implementations/nginx/bridge/IVNgxAgent.v
 implementations/nginx/bridge/IVNgxClose.v
 implementations/nginx/bridge/IVNgxCloseConn.v
 implementations/nginx/bridge/IVNgxHand.v
 implementations/nginx/bridge/IVNgxHost.v
+implementations/nginx/bridge/IVNgxObs.v
 implementations/nginx/bridge/IVNgxPrh.v
+implementations/nginx/bridge/IVNgxReqState.v
+implementations/nginx/bridge/IVNgxState.v
 implementations/nginx/bridge/IVNgxTarget.v
 implementations/nginx/bridge/ImplConn.v
 implementations/nginx/bridge/ImplDecide.v

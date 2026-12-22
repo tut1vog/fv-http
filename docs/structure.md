@@ -422,6 +422,7 @@
 | `theories/JCLenNgx.v` | CO-10：nginx 解析模型接受每条正常请求 `ngx_normal`（经由 `ngx_from`、`ngx_rl_eol`）；与 `len_read` 的记录一致 `len_agrees`、判定一致 `len_t1`；`normal_safe`、`split_end`、`len_spec`；类外的不一致 `len_not_faithful`、`len_no_chunked` |
 | `theories/JCLf.v` | CO-11：单独 LF 的三种 RFC 读法 `lfmode`，参数化读方 `lf_read`、`lf_valid`、`lf_normal`；每行任意行尾的正常请求 `LNormal`，与 nginx 模型一致 `ngx_lnormal`、`lf_agrees`、`lf_t1`；见证 `lf_modes`、`lf_not_faithful`、`lf_pair`；见 `docs/jd-c-co11-v1.md` |
 | `theories/JCContract.v` | JD-C-V：起止观察的不可表示 `marks_not_universal`；候选逐维度比较 `verdict_of`、`Completes`，`verdict_stable`、`insufficient_open`、`insufficient_not_defect`；见 `docs/jd-c-v-v1.md`、`docs/jdc-contract-v1.md` |
+| `theories/TDAudit.v` | TD04、TD05：核对候选形状中哪些由目标决定；对方不能区分的商 `writer_ctx`、`reader_ctx`、`comp_ctx`；可靠合同 `Sound` 的限制 `no_finite_contracts`、`no_exact_contract` |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |
 | `theories/INVMuxTerm.v` | INV81–INV89、ES197：联合不变量 `TInv`、`tinv`、`tinv_run`，归属 `rst_owned`、`goaway_owned`，`gaway_mono`；处理证据 `evid`、合同 `Honest`、`evid_unproc_sound`、`evid_possible_open`、`done_stays`；见 `docs/inv-v9.md` |
@@ -655,6 +656,11 @@
 | `implementations/nginx/bridge/IVNgxPrh.v`、`implementations/nginx/bridge/IVNgxPrhConn.v`、`implementations/nginx/bridge/IVNgxPrhPES.v` | IV53、IV58、IV59：处理函数结果到调用输入（`handed_over`）、接口 `PrhOf`、`local_contracts_p`；连接级证据；`nh_pes_p` |
 | `implementations/nginx/proofs/ngx_http_process_connection-proof/Verif_ua.v`、`implementations/nginx/proofs/ngx_http_process_unique_header_line-proof/Verif_proxy.v` | IV55、IV56：User-Agent 与 Proxy-Connection 处理函数的函数体证明 |
 | `implementations/nginx/e2e/PrhLink.v` | IV53–IV60：一体化内核中读出其余三个函数，得到 `local_contracts_all` 与连接级证据 |
+| `implementations/nginx/bridge/IVNgxObs.v`、`implementations/nginx/bridge/IVNgxObsConn.v` | IV-F12：连接模型只依赖头部整理结果的三个分量 |
+| `implementations/nginx/bridge/IVNgxAgent.v` | IV-F11：头部调用者保存的值不以空格结尾，不含 NUL |
+| `implementations/nginx/bridge/IVNgxReqState.v`、`implementations/nginx/bridge/IVNgxState.v` | IV62–IV70：共享请求状态与五个阶段 `JRun`；联合精化与联合存在性，以单次调用的合同为前提 |
+| `implementations/nginx/e2e/StateMem.v`、`implementations/nginx/e2e/StateMem2.v`、`implementations/nginx/e2e/StateCs.v` | IV61、IV65：六个处理函数在同一块共享内存上的合同；三个单元的结构体一致 |
+| `implementations/nginx/e2e/StateLine.v`、`implementations/nginx/e2e/StateLink.v` | IV63、IV64、IV66–IV70：阶段之间的交接，以及取程序关系的联合定理 |
 | `implementations/nginx/e2e/TargetLink.v` | IV38–IV40：一体化内核中从 VST 合同的后置条件读出 target，得到 `c_target_of` 与连接级证据 |
 | `implementations/nginx/pc-source/headers-in-table.tsv`、`scripts/check-headers-in-table.py` | IV22：处理函数表，与模型和源码双向比较 |
 | `docs/pc-cross-build.tsv`、`scripts/check-cross-build.py` | IV-F03：需要两个构建的结论，共享接口的一致性检查 |
@@ -776,11 +782,19 @@
 | `docs/jd-ii-b-v1.md` | JD-II-B 报告（JD21–JD30）：系统级研究对象、层次、最弱条件、近似方向、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵 |
 | `evidence/jd/round-3/system.json` | JD-II-B 的登记：层次、关系、系统级矩阵、T₀ 映射与剩余义务 RS-01 至 RS-04；`scripts/check-jd.py` 核对 |
 | `evidence/jd/round-2/sufficiency.json` | JD-II-A 的登记：研究域、目标、接口、矩阵（五个取值）与剩余义务 RO-01 至 RO-07；`scripts/check-jd.py` 核对 |
+| `docs/td-v1.md`、`docs/entry/td.md` | TD-I 报告（TD01–TD10）：设计章程，研究要求的继承，现有候选解构，基本假设与已有限制的审查，设计空间，非循环性要求，否定条件，下一阶段问题；入口文档片段 |
+| `evidence/td/assumptions.json`、`evidence/td/constraints.json`、`evidence/td/design-space.json` | TD-I 的登记：基本假设 TA-01 至 TA-14，限制 TC-01 至 TC-34 及其前提，方向、问题 TQ-1 至 TQ-6 与接口建议 TI-01 至 TI-04；`scripts/check-td.py` 检查 |
+| `evidence/td/candidate-template.md` | TD08：不依赖具体架构的候选提交模板 |
+| `scripts/check-td.py`、`scripts/test_check_td.py` | TD 登记表、模板与报告的一致性检查及其测试（`make check-td`） |
 | `docs/jd-c-v1.md`、`docs/entry/jdc.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05；入口文档片段 |
 | `docs/jd-c-ii-v1.md` | JD-C-II 报告（JD-F15、JDC11–JDC20）：T₂ 最强性的适用范围，候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，独立性审计，可推导性矩阵，剩余义务 CO-06、CO-07 |
 | `docs/jd-c-iii-v1.md` | JD-C-III 报告（JDC21–JDC30）：评价接口 `jdc-if/1`，证据等级，表示忠实性，IV 成果的适用性，参数来源审计，组合证据要求，保守判断，与 EVAL-FINAL 对齐，解释能力准入矩阵，CO-08 |
 | `docs/jd-c-co08-v1.md` | CO-08 报告：T₁ 读方语言的扩充，nginx 模型接入 T₁，从 C 程序到 T₁ 的链条与卡住的一层，组合键的 nginx 实例，CO-09 |
 | `docs/jd-c-iv-v1.md` | JD-C-IV 报告（JDC31–JDC40）：复杂度分解，四类描述与依赖度量，独立描述的要求，非退化准则，写方证据，候选无关的事实接口，完整语义对照，知识表示，五个问题，CO-10 |
+| `docs/jd-c-co10-v1.md` | CO-10 报告：不依赖 nginx 解析器的长度字段读方，正常请求类，与 nginx 模型的一致，规模对照，五个问题的更新 |
+| `docs/jd-c-co11-v1.md` | CO-11 报告（已停止）：单独 LF 的三种 RFC 读法作为读方参数，与 nginx 模型的一致，模型内见证 |
+| `docs/jd-c-v-v1.md` | JD-C-V 报告（JDC-F10–F14、JDC41–JDC50）：评审修订，研究域与限制来源，表达限制，准入对象，比较规则，解释接口，试登记，K1–K10 |
+| `docs/jdc-contract-v1.md` | 候选评价契约 `jdc-contract/1`：新候选最少要给出的十个字段、研究域、复杂度、解释接口、独立性与比较关系 |
 | `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
 | `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
 | `evidence/jd/round-1/` | JD-I 的登记：基线 `baseline.json`、要求 `requirements.json`、标准 `standards.json`、状态 `states.json`、决策准则 `decision-rules.json`、未解决问题 `open-questions.json`、基准审计 `benchmark-audit.json`、编码试点 `encoding-pilot*.json`、合成演练 `rehearsal/` |

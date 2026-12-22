@@ -124,7 +124,7 @@
 <a id="iv57"></a>
 ## IV57、IV58：消除 `RestC2`，五个关系同时实例化
 
-`CallR_c` 是六个处理函数的调用关系，不再有参数。`last_two` 证明 `RestC2`，`call_total_c` 与 `hand_total_all` 说明每个行列表都有回答。`local_contracts_all` 是开头的定理。
+`CallR_c` 是六个处理函数的调用关系，不再有参数。`last_two` 证明 `RestC2`，`call_total_c` 与 `hand_total_all` 说明每个行列表都有回答；IV-F11 之后，条件是每个值不以空格结尾（[`iv-v7.md`](iv-v7.md#iv-f11)）。`local_contracts_all` 是开头的定理。
 
 dune 构建中的对应版本是 `IVNgxPrh.local_contracts_p`，它以单次调用的合同为前提。
 
@@ -144,7 +144,7 @@ dune 构建中的对应版本是 `IVNgxPrh.local_contracts_p`，它以单次调�
 ## IV60：审计
 
 - **任意前提。** `local_contracts_all` 的假设只有 `RunTable on T`。`LocalContracts` 的五个参数都是具体定义。
-- **非空性。** `host_line_total`、`hand_total_all`、`prh_total_m`、`c_target_total`、`accepted_closes` 分别给出五个关系的回答。它们各自成立，不等于一次完整执行同时给出五个回答；后者属于 IV-II-C。
+- **非空性。** `host_line_total`、`hand_total_all`、`prh_total_m`、`c_target_total`、`accepted_closes` 分别给出五个关系的回答。它们各自成立，不等于一次完整执行同时给出五个回答。同一份状态上的组合由 IV-II-C1 证明（[`iv-v7.md`](iv-v7.md)）。
 - **循环论证。** `PrhP`、`PrhCall`、`UaCall`、`ProxyCall` 的定义不引用 `spec_process_request_header`、`call_user_agent` 或 `call_proxy_connection`。VST 合同的后置条件本身用函数模型写成；函数体证明保证它是 C 代码的结果。
 - **公理。** 桥接文件对全局环境封闭。`PrhLink` 的定理由 `e2e/Audit.v` 打印，与 `e2e/axioms.txt` 比较。没有本项目自己的公理。单元 `ngx_http_process_request_header-proof` 原有的 `Verif_hash_find.base_aligned8` 没有变化。
 - **跨构建。** 五条边界 X1–X5 都只在把合同代入双实现 PES 定理时使用。
@@ -163,5 +163,7 @@ dune 构建中的对应版本是 `IVNgxPrh.local_contracts_p`，它以单次调�
 | N8d5 | 服务器名的状态对应 | 未证明，现有结论不使用 |
 
 ## 对后续任务的影响
+
+本节与上面的“剩余条件一览”记录本轮结束时的状态；N8i6、N8i4、N8f4、N8j2、N8k2 之后的变化见 [`iv-v7.md`](iv-v7.md)。
 
 IV-II-C 的对象现在可以列全：N8f4、N8i4、N8i6、N8j2、N8k2，都是“两次调用之间内存不变”，以及 N8o1–N8o5 的调用循环。五个局部决策本身没有剩余工作。是否需要 N8d5，取决于 Profile 将来是否观察服务器名。

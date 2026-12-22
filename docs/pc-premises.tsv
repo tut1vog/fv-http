@@ -65,6 +65,19 @@ N8i	HostLink.hand_contract_ch	stmt:RestC2	generic	-	the contracts of the User-Ag
 N8i	HostLink.hand_contract_ch	stmt:RunTable	premise	N8i3	the running hash table holds the static rows
 N8i	PrhLink.hand_contract_all	sec:HT	premise	N8i3	the running hash table holds the static rows
 N8q	PrhLink.local_contracts_all	stmt:LocalContracts	concl	-	the theorem proves it
+N8r	*	sec:HC	generic	-	HandlerContracts, one contract per handler and one for the lookup; StateLink.handlers_c supplies it (N8i)
+N8r	*	sec:CP	generic	-	the contract of the single calls of the header processing; PrhLink.prh_call supplies it (N8f)
+N8r	*	sec:CV	generic	-	the callee's contract of the Host check; HostLink.check_contract supplies it (N8d)
+N8r	*	sec:HT	generic	-	the target relation behind TargetOf; TargetLink.c_target_of supplies it (N8j)
+N8r	*	sec:HKR	generic	-	the close decision behind KeepaliveOf; KeepLink.keepalive_of supplies it (N8k)
+N8r	*	sec:TV	generic	-	the Host check answers on bytes; StateLink.check_all supplies it
+N8r	*	sec:TC	generic	-	the handlers answer; StateLink.calls_all supplies it
+N8r	*	sec:TD	generic	-	the lookup answers; it is a function in StateLink.joint_exists_c
+N8r	*	sec:TP	generic	-	the header processing answers where the environment does its part; StateLink.prh_all supplies it
+N8r	*	sec:TT	generic	-	an accepted line has a target; StateLink.target_all supplies it
+N8r	*	sec:TK	generic	-	the close decision answers on fields in range; StateLink.keep_all supplies it
+N8r1	*	sec:HT	premise	N8i3	the running hash table holds the static rows
+N8s	*	sec:O	generic	-	the hypothesis of the theorem: the two relations agree on what is observed
 N8q	*	sec:HT	premise	N8i3	the running hash table holds the static rows
 N8i	HandLink.hand_contract_c	stmt:RunTable	premise	N8i3	the running hash table holds the static rows
 N8d1	*	stmt:HostCheck	generic	-	the callee's contract; HostLink.check_contract supplies it (N8d)

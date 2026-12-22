@@ -1,7 +1,7 @@
 (** Run by tools/build-e2e.sh after the build: the axioms the end-to-end
     theorems rest on, checked by tools/check-e2e-audit.py against
     e2e/axioms.txt. *)
-From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E KeepLink HandLink TargetLink HostLink PrhLink.
+From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E KeepLink HandLink TargetLink HostLink PrhLink StateMem StateCs StateMem2 StateLine StateLink.
 Print Assumptions FvNgxE2E.Link.nginx_c_no_smuggle.
 Print Assumptions FvNgxE2E.Joint.nginx_c_sat.
 Print Assumptions FvNgxE2E.MainLinks.nginx_c_no_smuggle_mc.
@@ -77,3 +77,31 @@ Print Assumptions FvNgxE2E.PrhLink.local_contracts_all.
 Print Assumptions FvNgxE2E.PrhLink.conn_evidence_all.
 Print Assumptions FvNgxE2E.PrhLink.conn_profile_all.
 Print Assumptions FvNgxE2E.PrhLink.env_failure.
+Print Assumptions FvNgxE2E.PrhLink.ua_call_trim.
+Print Assumptions FvNgxE2E.PrhLink.ua_call_flags.
+Print Assumptions FvNgxE2E.StateMem.offsets_ok.
+Print Assumptions FvNgxE2E.StateMem.plain_state.
+Print Assumptions FvNgxE2E.StateMem.conn_state.
+Print Assumptions FvNgxE2E.StateMem.ua_state.
+Print Assumptions FvNgxE2E.StateMem.plain_state_body.
+Print Assumptions FvNgxE2E.StateMem.conn_state_body.
+Print Assumptions FvNgxE2E.StateMem.ua_state_body.
+Print Assumptions FvNgxE2E.StateCs.same_structs.
+Print Assumptions FvNgxE2E.StateMem2.unique_state.
+Print Assumptions FvNgxE2E.StateMem2.proxy_state.
+Print Assumptions FvNgxE2E.StateMem2.host_state.
+Print Assumptions FvNgxE2E.StateMem2.unique_state_body.
+Print Assumptions FvNgxE2E.StateMem2.proxy_state_body.
+Print Assumptions FvNgxE2E.StateMem2.host_state_body.
+Print Assumptions FvNgxE2E.StateLine.line_to_state.
+Print Assumptions FvNgxE2E.StateLink.new_state.
+Print Assumptions FvNgxE2E.StateLink.call_state.
+Print Assumptions FvNgxE2E.StateLink.lines_state.
+Print Assumptions FvNgxE2E.StateLink.first_value.
+Print Assumptions FvNgxE2E.StateLink.prh_to_close.
+Print Assumptions FvNgxE2E.StateLink.joint_refines_c.
+Print Assumptions FvNgxE2E.StateLink.joint_exists_c.
+Print Assumptions FvNgxE2E.StateLink.handlers_c.
+Print Assumptions FvNgxE2E.StateLink.joint_local_c.
+Print Assumptions FvNgxE2E.StateLink.joint_idec_c.
+Print Assumptions FvNgxE2E.StateLink.joint_accepts_c.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IV (implementation verification) line, docs/iv-v1.md to docs/iv-v6.md: every Theorem, Lemma
+# IV (implementation verification) line, docs/iv-v1.md to docs/iv-v7.md: every Theorem, Lemma
 # and Corollary in theories/IV*.v and implementations/nginx/bridge/IV*.v is
 # closed under the global context (no Admitted, no axioms).
 set -euo pipefail
