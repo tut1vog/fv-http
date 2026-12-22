@@ -114,7 +114,9 @@
     "TDAlphaDef.InScope",
     "TDAlphaDef.decide",
     "TDAlphaDef.explain",
-    "TDAlpha.diverge"
+    "TDAlpha.diverge",
+    "TDAlphaMulti.GuarF",
+    "TDAlphaMulti.decideF"
    ],
    "modules": [
     "Abnf",
@@ -124,32 +126,33 @@
     "Spec",
     "TDAlpha",
     "TDAlphaDef",
+    "TDAlphaMulti",
     "TDContract",
     "TDLayer"
    ],
    "fields": {
     "C1": "写方：可能输出的每个报文序列都在语言 M 中（TDAlphaDef.WritesAll）。读方：在每个由 M 的报文组成的已读前缀之后，在 M 的报文起点，要么拒绝，要么认定的报文终点恰好是这一条的终点（TDAlphaDef.HReads）",
-    "C2": "合同成立时不需要观察执行；未决时用 TDAlpha.diverge：第几条报文、它的长度、读方取走的长度，由双方在报文起点的行为得到",
-    "C3": "写方集合与读方族各自满足同一个 M（TDAlphaDef.lift）",
+    "C2": "合同成立时不需要观察执行。执行层的解释由 TDAlphaDef.explain 给出四种结局：Finished、Refused、Closed、Parted；Parted 带第几条报文、它的长度、读方取走的长度（TDAlphaDef.explain_diverge）。在 Tight 读方上，Parted 恰好对应 Q-END（TDAlphaMulti.parted_record）；Refused 与 Closed 不能从执行本身区分（TDAlphaMulti.same_record）",
+    "C3": "写方集合与读方族各自满足固定语言族 L_alpha 中的同一个 M（TDAlphaDef.lift、TDAlphaMulti.guarF_sound）；逐语言判定与联合判定一致（TDAlphaMulti.decideF_one）",
     "C4": "Q-CROSS 与 Q-END 都不发生。只有这一个方向",
     "C5": "D1 的子域 RD-2",
-    "C6": "参数是报文语言 M，取自 RFC 语法的转写，两种：TDAlpha.RfcMsg（任一许可选择）、TDAlpha.GenMsg（不用任何许可选择）；证据等级 G-SPEC",
+    "C6": "参数是事先固定的语言族 L_alpha = {GenMsg, RfcMsg}（TDAlphaMulti.L_alpha），取自 RFC 语法的转写：TDAlpha.RfcMsg（任一许可选择）、TDAlpha.GenMsg（不用任何许可选择）；证据等级 G-SPEC。评价开始后不增加语言",
     "C7": "见 complexity",
-    "C8": "保证：语言、双方各自的依据。未决：第一处分歧，以及一方的依据已有时责任在哪一方（TDAlpha.blame_reader、TDAlpha.blame_writer）",
+    "C8": "保证：哪一个语言，三项事实各自的依据。未决：TDAlphaDef.reasons 列出不是 ESTABLISHED 的事实及其状态；执行层给出四种结局之一。归责：只有一方的依据已确立时才归给另一方（TDAlpha.blame_reader、TDAlpha.blame_writer），对有状态读方的归责定理留在 TD-IV-C",
     "C9": "见 independence",
-    "C10": "未决不推出不安全（TDAlpha.open_safe）；放弃依赖次序或提前停止的安全组合（TDContract.covered_iff）；不确定读了几条（TDAlpha.count_open）；拒绝算安全（TDAlpha.rfc_inhabited）"
+    "C10": "未决不推出不安全（TDAlpha.open_safe）；固定的有限语言族覆盖不了全部安全组合（TDAlphaMulti.finite_langs_incomplete，例子 TDAlphaMulti.alpha_incomplete）；有状态读方的合同不精确（TDAlphaDef.hreads_not_needed）；放弃依赖次序或提前停止的安全组合（TDContract.covered_iff）；不确定读了几条（TDAlpha.count_open）；拒绝算安全，保证不推出读取完成（TDAlphaMulti.refuser_degenerate）；环境假设见 EA-1 至 EA-4"
    },
    "system": {
-    "semantics": "输入是一对组件的合同依据，输出「保证」或「未决」",
-    "target_relation": "保证是可靠的：系统的每条执行上两个目标都不发生（TDAlphaDef.decide_sound）；没有「不安全」一值，不完整",
-    "consistency": "保证成立时，执行级观察的两个标志都不出现（TDContract.contract_joint，限消费终点等于报文终点的读方）；未决时交给执行级接口"
+    "semantics": "输入是读方在范围内的依据，以及固定语言族中每个语言的写方、读方合同依据；输出「保证」或「未决」（TDAlphaMulti.decideF）",
+    "target_relation": "保证是可靠的：系统的每条执行上两个目标都不发生（TDAlphaMulti.decideF_sound）；保证的组合是每个语言一个矩形的并（TDAlphaMulti.guarF_rect），这个并本身不是矩形（TDAlphaMulti.alpha_not_rect）；没有「不安全」一值，不完整",
+    "consistency": "保证成立时，系统中任何执行的两个执行级标志都不出现，接口不会给出冲突的回答（TDAlphaMulti.iface_consistent）；未决时交给执行级接口"
    },
    "complexity": {
     "描述": "语言 RfcMsg 的闭包 244 个定义，是规范语法的转写；Writes 2，Reads 3",
-    "观察": "保证时不需要；未决时是三个数",
+    "观察": "保证时不需要；未决时按结局：Finished 无，Refused 与 Closed 一个位置，Parted 三个数",
     "组合": "每个组件一次，组合零次",
     "域识别": "报文是否属于 M 可判定（TDAlpha.rfc_dec）；读方是否 Tight 未给判定",
-    "判定": "保证：两项依据的合取",
+    "判定": "保证：读方范围已确立，且某一个语言的写方、读方依据都已确立；语言个数固定为 2，逐个检查（TDAlphaMulti.decideF_one）。这是对证据的计算，不是对合同真假的判定（TDAlphaMulti.guarF_dec_wlem）",
     "证明": "每个组件一条合同证明；真实组件的代价 OPEN"
    },
    "independence": {
@@ -303,11 +306,13 @@
    "dropped_if": "主要的真实读方在 GenMsg 上都未决，或每个组件都要另设一个语言才能得到保证",
    "decision": "ADVANCE",
    "conditions": [
-    "给出未决时与执行级接口的完整定义",
-    "双方依据都没有时，责任无法归给一方，要写明这时输出什么",
+    "读方有状态时的可达历史合同与归责（TD-IV-C）",
+    "四种结局能否从执行记录恢复的完整研究（TD-IV-C）",
     "核对 M 的转写与 RFC 的逐条对应",
-    "事先固定只用 RfcMsg 与 GenMsg 两个语言"
-   ]
+    "只用事先固定的 RfcMsg 与 GenMsg，评价开始后不增加语言",
+    "JDC-R1-A 原文待核对后复核整改对应"
+   ],
+   "definition": "docs/td-iv-b-v1.md"
   },
   {
    "id": "TD-β",
@@ -500,7 +505,8 @@
    "conditions": [
     "给出一个可复合的关系，且它不等价于两个目标都不发生",
     "或给出一个需要关系而 T₁ 不够用的解释问题；在 D1 的单条执行上，表由 T₁ 决定，所以这样的问题只能出现在多条执行或多个读方之间"
-   ]
+   ],
+   "definition": "docs/td-iii-a-v1.md"
   }
  ]
 }

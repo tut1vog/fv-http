@@ -2512,12 +2512,28 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TDAlphaDef.hreads_not_needed` | 带状态读方的合同不必要 | 合成语言 |
 | `TDAlphaDef.decide_sound`、`TDAlphaDef.decide_stable`、`TDAlphaDef.decide_final` | 保证可靠；补全证据不推翻保证；被否定或域外则永远未决 | — |
 | `TDAlphaDef.refuted_safe_w`、`TDAlphaDef.refuted_safe_r` | 合同被否定，系统仍可以安全 | 合成语言 |
-| `TDAlphaDef.explain_diverge`、`TDAlphaDef.guaranteed_no_part`、`TDAlphaDef.refuse_all` | 执行结局中的分歧就是第一处分歧；保证时没有分歧；保证不等于服务 | — |
+| `TDAlphaDef.explain_diverge`、`TDAlphaDef.guaranteed_no_part`、`TDAlphaDef.refuse_all` | 执行结局中的分歧就是第一处分歧；保证时没有分歧；保证不推出读取完成 | — |
 | `TDAlphaDef.diverge_end`、`TDAlphaDef.diverge_not_cross` | 分歧位置给出 Q-END，给不出 Q-CROSS | 第一条：Valid、Tight |
 | `TDAlphaDef.guar_rect`、`TDAlphaDef.lang_tradeoff`、`TDAlphaDef.cross_lang_unsafe` | 同一语言下保证可任意配对；两个语言互不包含；跨语言组合可以不安全 | 后两条：人为构造的严格读方 |
 | `TDAlphaDef.gen_strict`、`TDAlphaDef.rfc_empty_line` | GenMsg 严格小于 RfcMsg；请求前的空行属于 RfcMsg 的报文 | 已形式化的请求片段 |
 | `TDLayer.computes_vacuous`、`TDLayer.computes_consistent` | 没有覆盖条件时构造性推导可以空真；有覆盖时不同描述结果一致 | — |
 | `TDBeta.no_compose_chain` | 关系表在同一串字节的三种切分上也不能复合 | — |
+
+## 固定语言族上的 TD-α TD-IV-B（TD51–TD60）
+
+见 [`td-iv-b-v1.md`](td-iv-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDAlphaMulti.guarF_sound` | 读方在范围内，且语言族中某一语言承载双方合同，系统的每条执行上两个目标都不发生 | 语言族中的语言满足 Lang |
+| `TDAlphaMulti.conv_states` | 语言包含下证据转换不产生新的确立或否定 | — |
+| `TDAlphaMulti.decideF_one`、`TDAlphaMulti.decideF_sound`、`TDAlphaMulti.decideF_stable` | 联合判定等价于某个语言的逐语言判定；可靠；补全不撤回 | — |
+| `TDAlphaMulti.guarF_rect`、`TDAlphaMulti.guarF_mono`、`TDAlphaMulti.guarF_redundant` | 保证是矩形之并；语言族增大不缩小保证；被覆盖的语言可删 | — |
+| `TDAlphaMulti.alpha_irredundant`、`TDAlphaMulti.alpha_not_rect` | 两个语言都不多余；并集不是矩形 | 人为构造的严格读方 |
+| `TDAlphaMulti.finite_langs_incomplete`、`TDAlphaMulti.alpha_incomplete` | 有限语言族覆盖不了全部安全组合 | 合成读方 |
+| `TDAlphaMulti.guarF_dec_wlem` | 对任意写方集合判定共同语言存在，推出弱排中律 | — |
+| `TDAlphaMulti.sys_inhabited`、`TDAlphaMulti.refuser_degenerate`、`TDAlphaMulti.nondeg_example` | 非空等价于有执行；保证且有执行不推出读取完成 | — |
+| `TDAlphaMulti.iface_consistent`、`TDAlphaMulti.parted_record`、`TDAlphaMulti.same_record` | 合同层与执行记录不冲突；Parted 恰是 Q-END；拒绝与关闭不能从执行区分 | 后两条：Valid、Tight |
 
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 

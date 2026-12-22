@@ -176,9 +176,45 @@
 | `TDAlphaDef.hreads_not_needed` | 带状态读方的合同不必要 | 合成语言 |
 | `TDAlphaDef.decide_sound`、`TDAlphaDef.decide_stable`、`TDAlphaDef.decide_final` | 保证可靠；补全证据不推翻保证；被否定或域外则永远未决 | — |
 | `TDAlphaDef.refuted_safe_w`、`TDAlphaDef.refuted_safe_r` | 合同被否定，系统仍可以安全 | 合成语言 |
-| `TDAlphaDef.explain_diverge`、`TDAlphaDef.guaranteed_no_part`、`TDAlphaDef.refuse_all` | 执行结局中的分歧就是第一处分歧；保证时没有分歧；保证不等于服务 | — |
+| `TDAlphaDef.explain_diverge`、`TDAlphaDef.guaranteed_no_part`、`TDAlphaDef.refuse_all` | 执行结局中的分歧就是第一处分歧；保证时没有分歧；保证不推出读取完成 | — |
 | `TDAlphaDef.diverge_end`、`TDAlphaDef.diverge_not_cross` | 分歧位置给出 Q-END，给不出 Q-CROSS | 第一条：Valid、Tight |
 | `TDAlphaDef.guar_rect`、`TDAlphaDef.lang_tradeoff`、`TDAlphaDef.cross_lang_unsafe` | 同一语言下保证可任意配对；两个语言互不包含；跨语言组合可以不安全 | 后两条：人为构造的严格读方 |
 | `TDAlphaDef.gen_strict`、`TDAlphaDef.rfc_empty_line` | GenMsg 严格小于 RfcMsg；请求前的空行属于 RfcMsg 的报文 | 已形式化的请求片段 |
 | `TDLayer.computes_vacuous`、`TDLayer.computes_consistent` | 没有覆盖条件时构造性推导可以空真；有覆盖时不同描述结果一致 | — |
 | `TDBeta.no_compose_chain` | 关系表在同一串字节的三种切分上也不能复合 | — |
+
+<!-- entry results-main 1203 -->
+- **TD-IV-B：固定语言族上的 TD-α（TD-F21–F27、TD51–TD60）。** 参数是事先固定的两个语言 {GenMsg, RfcMsg}；统一保证要求读方在范围内且某一个语言同时承载写方与读方合同，它是可靠的。联合判定为保证当且仅当某个语言的逐语言判定为保证，证据补全不撤回。被保证的组合是每个语言一个矩形的并，两个语言都不多余，并集不是矩形；任何有限语言族都覆盖不了合成读方上的全部安全组合。共同语言的存在、已有证据与有效判定三者分开：对任意写方集合判定存在与否等价于弱排中律。系统非空、执行存在、读取完成分层，正常服务未建模。没有登记候选，没有真实组件的证明。见 [`td-iv-b-v1.md`](td-iv-b-v1.md)。
+
+<!-- entry results-proved 1308 -->
+- TD51–TD59（TD-IV-B）：固定语言族上统一保证的可靠性；语言包含下的证据转换；联合判定与逐语言判定等价、补全稳定；矩形之并、单调性、冗余语言的删除、有限族的不完整；共同语言存在性的判定等价于弱排中律；非空与读取完成的分层；解释接口来源的一致性。全部不含公理。
+
+<!-- entry roadmap-done 2005 -->
+| TD-IV-B（TD-F21–F27、TD51–TD60） | 完成，待交叉评审：固定语言族上的统一保证与联合判定，命题 A、B、C，证明状态登记，JDC-R1 整改对应（原文待核对）；`make check-td`、`make check-td-measure` | [`td-iv-b-v1.md`](td-iv-b-v1.md) |
+
+<!-- entry limitations-scope 3329 -->
+- **TD-α 的固定语言族（TD-IV-B）**：只有两个语言，都在已形式化的请求片段上；有限族的不完整只在合成读方上证明；正常服务未定义；有状态读方的归责与四种结局的完整可恢复性留在 TD-IV-C；JDC-R1-A 原文待核对。见 [`td-iv-b-v1.md`](td-iv-b-v1.md) 第 10、11 节。
+
+<!-- entry architecture-relations 6973 -->
+| 固定语言族上的证据 → 联合判定 → 系统保证（TD-IV-B） | 定理：`TDAlphaMulti.guarF_sound`、`TDAlphaMulti.decideF_one`、`TDAlphaMulti.guarF_rect`、`TDAlphaMulti.finite_langs_incomplete` | `theories/TDAlphaMulti.v`、`evidence/td/alpha.json` | 有状态读方的归责；正常服务；真实组件的证据 |
+
+<!-- entry guide-paths 8161 -->
+11. [`td-iv-b-v1.md`](td-iv-b-v1.md)：TD-IV-B 报告，固定语言族上的 TD-α。第 0 节是结论，第 1 节是整改对应，第 4 节是矩形之并与有限族的边界，第 6 节是命题 C。定理在 `theories/TDAlphaMulti.v`。
+
+<!-- entry theorems-lines 3318 -->
+
+## 固定语言族上的 TD-α TD-IV-B（TD51–TD60）
+
+见 [`td-iv-b-v1.md`](td-iv-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDAlphaMulti.guarF_sound` | 读方在范围内，且语言族中某一语言承载双方合同，系统的每条执行上两个目标都不发生 | 语言族中的语言满足 Lang |
+| `TDAlphaMulti.conv_states` | 语言包含下证据转换不产生新的确立或否定 | — |
+| `TDAlphaMulti.decideF_one`、`TDAlphaMulti.decideF_sound`、`TDAlphaMulti.decideF_stable` | 联合判定等价于某个语言的逐语言判定；可靠；补全不撤回 | — |
+| `TDAlphaMulti.guarF_rect`、`TDAlphaMulti.guarF_mono`、`TDAlphaMulti.guarF_redundant` | 保证是矩形之并；语言族增大不缩小保证；被覆盖的语言可删 | — |
+| `TDAlphaMulti.alpha_irredundant`、`TDAlphaMulti.alpha_not_rect` | 两个语言都不多余；并集不是矩形 | 人为构造的严格读方 |
+| `TDAlphaMulti.finite_langs_incomplete`、`TDAlphaMulti.alpha_incomplete` | 有限语言族覆盖不了全部安全组合 | 合成读方 |
+| `TDAlphaMulti.guarF_dec_wlem` | 对任意写方集合判定共同语言存在，推出弱排中律 | — |
+| `TDAlphaMulti.sys_inhabited`、`TDAlphaMulti.refuser_degenerate`、`TDAlphaMulti.nondeg_example` | 非空等价于有执行；保证且有执行不推出读取完成 | — |
+| `TDAlphaMulti.iface_consistent`、`TDAlphaMulti.parted_record`、`TDAlphaMulti.same_record` | 合同层与执行记录不冲突；Parted 恰是 Q-END；拒绝与关闭不能从执行区分 | 后两条：Valid、Tight |
