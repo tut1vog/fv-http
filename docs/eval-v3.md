@@ -6,15 +6,18 @@
 
 $$\mathrm{Representable}(P, h) = \mathrm{ComponentRepresentable} \land \mathrm{CompositionRepresentable} \land \mathrm{ObservationRepresentable}.$$
 
-三项对全部 46 个主分母现象分别判定，不要求 L1、L2 达到。本轮没有修改 Profile 3.0、SD v1.0 或任何定理，没有新增定理或定义，也没有为某个现象写临时函数。表示只能引用 P3 冻结清单（`docs/p3-v3-frozen.txt`，散列记在 `object.json`）中的项，或经登记的嵌入进入 P 的已有读取器定义。
+三项对全部 46 个主分母现象分别判定，不要求 L1、L2 达到。
+
+> **修订（EVAL-F09–F12，交叉评审后）。** 冻结数据（`round-3/`，锚定 da3f337）没有改动，改的是报告的解释：第 5 节的结论收紧，3–5 只是协议的评分区间；撤回「组合算子与观察域本身不是瓶颈」；新增第 5.1 节，单列三个达到的现象的抽象范围；第 6 节补四条局限；第 3.1 节「7 个」更正为 6 个。正文中的机器数字以 HTML 注释（`n:` 加数字的键）标出，由 `scripts/check-eval.py` 核对与数据一致。若要改变 PH-18、PH-36 的正式判定，须另开评价轮次。本轮没有修改 Profile 3.0、SD v1.0 或任何定理，没有新增定理或定义，也没有为某个现象写临时函数。表示只能引用 P3 冻结清单（`docs/p3-v3-frozen.txt`，散列记在 `object.json`）中的项，或经登记的嵌入进入 P 的已有读取器定义。
 
 ## 结论概要
 
-- **可表示的现象很少。** 独立的 `representable` 为 3–5/46：PH-05（CL.0）、PH-18（缓存命中时不读完内容）、PH-36（llhttp 不严格以 CRLF 分隔请求）达到；PH-34、PH-35 因来源没有说明缺陷形态而记为证据不足。连续等级的 L3 为 1–3/46，只有 PH-05 达到，因为 PH-18、PH-36 的 L2 没有达到。
-- **三项的差别很大。** 组件 8–10/46，组合 13/46（其中 3 个是单组件的退化情形），观察 31/46。卡住的主要是组件与组合。
-- **没有任何「已证不可表达」。** 未达到的 41–43 个现象中，26 个是 `no_known_representation`：仓库中没有表示该角色或该拓扑的已有项。15 个是 `declared_out_of_scope`：缓存、URI 规范化、路由、应用等语义面，以及时间。2 个是证据不足。这些都不是 P 的语义被证明不能表达。
-- **缺的是 HTTP 实例，不是组合算子。** P 的组合算子（`seq`、`aseq`、`SDecomp`、`ADecomp`）可以组合任意 SP，但仓库中只有三个 HTTP 组合实例：请求方向的 `P3Chain.JProf`，前端固定为 nginx 读取器模型；降级方向的 `P3Codec.FtbP`，后端只接受恰好读完整条转发；响应方向的 `aseq (WrP) (RdP)`，写出与读取共用一个响应类型。30 个组合未知中的大多数都落在这三个实例的限制上（第 3 节）。
-- **观察域够用，但有两处空缺。** 边界、数目、连接三维都能由 P 的观察表述。归属维（响应交给了谁）只在响应方向有观察，请求方向的 3 个现象（PH-06、PH-09、PH-23）因此记为未知。后果维已确定的 28 个现象，其后果都在 P 的观察域之外，单独报告。
+- **在冻结的评价规则与已登记的形式化资产范围内，<!-- n:independent_representable.low -->3<!-- /n --> 个现象满足三项表示判据**（PH-05、PH-18、PH-36），另有 2 个（PH-34、PH-35）因外部证据不足无法判断，<!-- n:representable.no_known_representation -->26<!-- /n --> 个本轮没有找到符合评价条件的已有表示。协议的评分区间是 <!-- n:independent_representable.low -->3<!-- /n -->–<!-- n:independent_representable.high -->5<!-- /n -->/<!-- n:independent_representable.denom -->46<!-- /n -->。这个区间只是统计区间，不是 Profile 3.0 表达能力的上下界：没有已知表示不等于不可表示。连续等级的 L3 为 <!-- n:profile_expressiveness.low -->1<!-- /n -->–<!-- n:profile_expressiveness.high -->3<!-- /n -->/46，只有 PH-05 达到。
+- **三个达到的现象都不是完整历史现象的表示。** PH-05 表示的是角色，不是来源中的产品；PH-18 用路径谓词代替了「缓存命中」这一原始条件；PH-36 只表示了部分来源事实。三个都用到为来源加入的定义（<!-- n:representable.ifs -->3<!-- /n -->/3）。见第 5.1 节。
+- **三项的差别很大。** 组件 <!-- n:independent_component.low -->8<!-- /n -->–<!-- n:independent_component.high -->10<!-- /n -->/46，组合 <!-- n:independent_composition.low -->13<!-- /n -->/46（其中 3 个是单组件的退化情形），观察 <!-- n:independent_observation.low -->31<!-- /n -->/46。观察的 31 个中，<!-- n:observation.undetermined -->9<!-- /n --> 个的基准四维都未确定，只凭说明达到，证据强度较弱。
+- **没有证明任何现象不可表达。** 本轮没有 `proven_inexpressible`。未达到的现象中，<!-- n:representable.no_known_representation -->26<!-- /n --> 个是本轮未找到已有表示，<!-- n:representable.declared_out_of_scope -->15<!-- /n --> 个在明文声明的建模范围之外，<!-- n:representable.evidence -->2<!-- /n --> 个证据不足。本轮调查的是「仓库中是否已有符合规则的表示」，不是「冻结语义空间中是否存在表示」。
+- **最直接可见的限制是 HTTP 实例与组件定义的覆盖。** 本轮找到的组合实例只有三个：`P3Chain.JProf`（前端固定为 nginx 模型）、`P3Codec.FtbP`（后端只接受读完整条转发）、`aseq (WrP) (RdP)`（写出与读取共用响应类型）；30 个组合未知中有 27 个落在它们的限制上。组合算子与观察语义是否另有更深的表达限制，本轮没有研究，仍然开放。
+- **后果维在观察之外。** 后果维已确定的 <!-- n:consequence.determined -->28<!-- /n --> 个现象，其后果都不在 P 的观察域中，单独报告。
 
 ## 1. EVAL21–EVAL24：协议与语义空间
 
@@ -64,7 +67,7 @@ $$\mathrm{Representable}(P, h) = \mathrm{ComponentRepresentable} \land \mathrm{C
 | PH-36 | `Llhttp.ll_req`，只覆盖请求之间的分隔（F-129、F-136）；不以 CRLF 结束的字段行没有已有定理核对 |
 | PH-43 | 写出方 `RespWriters.node_write`，下一跳读取方 `ESBytesRFC.rd_rfc` |
 
-8 个中有 7 个用到为来源加入的定义（`BodyDev`、`PSH1.xspec_mr`、`Llhttp`、`RespWriters`），报告单列。
+8 个中有 <!-- n:component.ifs -->6<!-- /n --> 个用到为来源加入的定义（PH-05、06、18、21、36、43：`BodyDev`、`PSH1.xspec_mr`、`Llhttp`、`RespWriters`），报告单列；三项都达到的 3 个全部在内。（修订前此处误写为 7。）
 
 未知的 22 个现象，缺的角色可以归为几类：
 
@@ -104,7 +107,7 @@ $$\mathrm{Representable}(P, h) = \mathrm{ComponentRepresentable} \land \mathrm{C
 
 | 结果 | 数目 | 观察项 |
 | --- | --- | --- |
-| 达到 | 31 | `P3Ord.OObs`（在 JProf 上）11；`P3Core.SObs` 10；`P3Core.Obs` 7；`P3Core.Obs1` 3 |
+| 达到 | 31 | `P3Ord.OObs`（在 JProf 上）11；`P3Core.SObs` 10；`P3Core.Obs` 7；`P3Core.Obs1` 3。其中 <!-- n:observation.undetermined -->9<!-- /n --> 个的基准四维都未确定，只凭说明达到 |
 | 未知 | 3 | PH-06、09、23：归属维已确定，请求方向没有覆盖它的观察 |
 | 不在范围 | 12 | 结果是缓存内容、访问规则的作用对象、选定的主机或后端、应用行为，不是读写序列上的差别 |
 
@@ -132,16 +135,44 @@ $$\mathrm{Representable}(P, h) = \mathrm{ComponentRepresentable} \land \mathrm{C
 
 **能下的结论。**
 
-1. 在冻结的 Profile 3.0 与现有 HTTP 实例下，46 个现象中只有 3–5 个可以完整表示，可表示的都是单组件现象，或者是前端角色恰好由 nginx 模型体现的两跳现象。
-2. 不可表示的原因中没有一项是「P 的语义不能表达」。26 个现象缺的是已有项：某个角色的读取器或写出方，或者三个组合实例之外的拓扑。15 个现象属于明文声明的建模范围之外。
-3. P 的组合算子与观察域本身不是瓶颈：观察达到 31 个，组合算子对任意 SP 都有定义。瓶颈是 HTTP 实例层：通用前端槽的两跳链、带流式后端的降级链、请求与响应的联合系统，以及偏差角色的完整读取器。
+1. 在冻结的评价规则与已登记的形式化资产范围内，<!-- n:independent_representable.low -->3<!-- /n --> 个现象满足三项表示判据，另有 2 个因外部证据不足无法判断，<!-- n:representable.no_known_representation -->26<!-- /n --> 个本轮没有找到符合评价条件的已有表示，<!-- n:representable.declared_out_of_scope -->15<!-- /n --> 个在声明的建模范围之外。3–5 是协议的评分区间，不是 Profile 3.0 表达能力的数学上下界：
+
+   $$\neg \mathrm{KnownRepresentation}(P, h) \not\Rightarrow \neg \mathrm{Representable}(P, h).$$
+
+2. 三个达到的现象是局部表示，不是完整历史现象的表示（第 5.1 节）。
+3. EVAL-III 没有证明 Profile 3.0 对任何基准现象在语义上不可表达。
+4. 本轮最直接可见的限制是已有 HTTP 实例与组件定义的覆盖：本轮找到的组合实例只有三个（第 3.2 节），第 3.1 节所列的角色本轮没有找到已有读取器或写出方。
+
+**撤回的结论。** 修订前本节写道「P 的组合算子与观察域本身不是瓶颈」，依据是观察达到 31 个、组合算子对任意 SP 都有定义。这两条依据推不出该结论，现撤回：
+
+- 组合算子全定义只说明组合封闭，即 $\forall p, q \in P,\ p \otimes q \in P$；表达充分性要的是 $\forall h,\ \exists p, q,\ \mathrm{Obs}(p \otimes q) \sim \mathrm{Obs}(h)$，前者推不出后者。
+- 观察达到的 31 个中，<!-- n:observation.undetermined -->9<!-- /n --> 个的基准四维都未确定，只凭说明达到；后果维已确定的 <!-- n:consequence.determined -->28<!-- /n --> 个现象，其后果不在观察评价之内。
+
+组合算子与观察语义是否另有更深的表达限制，是待研究的问题，本轮没有证据支持任何一方。
+
+**区分两个问题。**
+
+| 层次 | 问题 | 本轮 |
+| --- | --- | --- |
+| 已有资产 | 仓库中是否已有符合规则的表示 | 主要调查对象：找到 3 个局部表示 |
+| 理论能力 | 冻结语义空间中是否存在满足条件的表示 | 只有有限的正面证据，没有系统的否定证据 |
 
 **不能下的结论。**
 
-- 不能说 P 能表达这些现象。缺少已有项时，本轮没有构造任何新项，所以「能否补出来」没有证据。
+- 不能说 P 能表达这些现象。本轮未找到已有表示时，没有构造任何新项，所以「能否补出来」没有证据。
 - 不能说 P 不能表达这些现象。本轮没有任何 `proven_inexpressible`：要得到它，需要声明语义域与观察关系并给出证明。
 - 观察达到不说明现象可表示（第 3.3 节）。
-- `introduced_for_source` 的 7 处组件表示用到为来源加入的定义；这些现象在来源发表后才有表示，不能作为预见能力的证据。
+- 组件表示中有 <!-- n:component.ifs -->6<!-- /n --> 处用到为来源加入的定义，三项都达到的 3 个现象全部如此（<!-- n:representable.ifs -->3<!-- /n -->/3）。这些现象在来源发表后才有表示，本轮没有任何预见能力的正面证据。
+
+### 5.1 三个达到的现象：抽象范围
+
+| 现象 | 表示了什么 | 抽象与替换 | 没有表示的事实 | 归类 |
+| --- | --- | --- | --- | --- |
+| PH-05（CL.0） | 前端按 Content-Length 转发、后端对所有请求跳过内容时，hop 2 上的读写关系：后端多读出一个请求 | 前端由 nginx 读取器模型充当「按 Content-Length 转发的前端」这一角色 | 来源中的具体产品（Apache、HAProxy 等入口）与它们的实现对应；后果 | 声明抽象边界后的角色表示 |
+| PH-18 | 后端在满足条件 $C'$ 的请求上跳过读取内容，未读字节成为下一个请求的开头 | 原始条件 $C$（缓存命中）由路径谓词 $C'$（`cl0_paths early_x`）代替 | 缓存命中这一触发条件。由 $C' \Rightarrow B$ 推不出 $C \Rightarrow B$，除非另外建立 $C$ 与 $C'$ 的对应，本轮没有 | 声明抽象边界后的角色表示；触发条件未表示 |
+| PH-36 | llhttp 接受请求前的单独 CR，即不严格以 CRLF 分隔请求（F-129、F-136） | 无 | 不以 CRLF 结束的字段行（F-134、F-138） | 部分事实的表示 |
+
+所以本轮不宣称有完整历史现象获得表示。冻结数据中这三个 `MET` 保留，它们的含义以本节为准。
 
 **后续需要的工作**（按本阶段的约束，本轮不做）：
 
@@ -160,6 +191,11 @@ $$\mathrm{Representable}(P, h) = \mathrm{ComponentRepresentable} \land \mathrm{C
 - 组件只有在已有定理给出该项在相关输入上的读法时才算达到。没有逐个检查 `theories/` 中的实现模型（例如 HAProxy、Envoy、Go 的读取器）在每个现象输入上的行为，所以部分「未知」可能在仓库中另有表示。
 - nginx 前端被当作「按 Content-Length 转发的前端」这类一般角色的一个实例。PH-05、PH-18 的来源中前端是其他产品（Apache、HAProxy 等），表示的是角色，不是那个产品。
 - 观察维度按结果的形状判断，在组合未知的现象上不能由组件与组合推出（第 3.3 节）。
+- **联合兼容性没有检查。** 判据是 $\mathrm{Rep}(P,h) = C(P,h) \land K(P,h) \land O(P,h)$，三个维度可以各自选取形式对象。$(\exists c.\,C(c)) \land (\exists k.\,K(k)) \land (\exists o.\,O(o))$ 推不出存在相互兼容的一组 $c, k, o$。三个 `MET` 的说明中，组件项正是组合项的槽，观察作用在该组合上，有对应依据；但检查器没有一般地核对这种兼容性。更严格的评价应要求一个共同的表示见证。这一点转交 MT 分支讨论。
+- **局部表示不等于完整解释。** 表示一个组件的局部行为，不等于表达了行为发生的原始条件、来源声明的全部事实、产生行为的内部原因、后续状态与最终后果（第 5.1 节的 PH-18、PH-36）。
+- **负面结果依赖检索完整性。** `no_known_representation` 有两种可能：相关资产确实不存在；或者资产存在，本轮没有找到或没有核实。本报告中「没有已有项」「缺少已有项」都应读作「本轮未找到符合评价条件的已有表示」。
+- **来源特化。** 组件表示中 <!-- n:component.ifs -->6<!-- /n --> 处用到为来源加入的定义，三项都达到的 3 个现象全部如此。这不否定事后解释的价值，但不提供预见能力的证据。
+- **观察的证据强度不一。** 观察达到的 31 个中，<!-- n:observation.undetermined -->9<!-- /n --> 个的基准四维都未确定，按协议 v4 第 5.3 节凭说明达到，证据强度低于有独立外部判断的现象。
 
 ## 7. 汇总（脚本生成）
 
@@ -241,6 +277,16 @@ $$\mathrm{Representable}(P, h) = \mathrm{ComponentRepresentable} \land \mathrm{C
 | component | existing_term 8 | 6 |
 | composition | existing_term 13 | 0 |
 | observation | existing_term 31 | 0 |
+
+**三项都达到的现象**（来源特化与观察依据单列）
+
+| 现象 | 组件项 | 用到为来源加入的定义 | 观察覆盖的已确定维 |
+| --- | --- | --- | --- |
+| PH-05 | `ClosePolicy.ngx_close_mr`、`PSH1.xspec_mr` | 是 | boundary、cardinality、connection |
+| PH-18 | `ClosePolicy.ngx_close_mr`、`PSH1.xspec_mr` | 是 | boundary、connection |
+| PH-36 | `Llhttp.ll_req` | 是 | 四维都未确定 |
+
+观察达到 31 个，其中基准四维都未确定（只凭说明达到）的 9 个。
 
 后果维已确定的主分母现象 28 个，其中 representable 达到的 1 个：后果不在 P 的观察域中，单独报告（协议 v4 第 5.3 节）。
 
