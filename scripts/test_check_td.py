@@ -10,11 +10,11 @@ spec.loader.exec_module(td)
 
 class Defects(unittest.TestCase):
     def setUp(self):
-        reg, self.template, self.doc, self.doc2, self.doc3, self.doc4 = td.load()
+        reg, self.template, self.doc, self.doc2, self.doc3, self.doc4, self.doc5 = td.load()
         self.reg = copy.deepcopy(reg)
 
     def errors(self):
-        return "\n".join(td.check(self.reg, self.template, self.doc, self.doc2, self.doc3, self.doc4)[0])
+        return "\n".join(td.check(self.reg, self.template, self.doc, self.doc2, self.doc3, self.doc4, self.doc5)[0])
 
     def test_clean(self):
         self.assertEqual(self.errors(), "")
@@ -70,6 +70,14 @@ class Defects(unittest.TestCase):
     def test_concept_modules(self):
         c = {"roots": ["A.x"], "modules": ["A"]}
         self.assertEqual(td.strays(c, lambda r: {"A.x", "NgxReq.y"}), ["NgxReq"])
+
+    def test_level_condition(self):
+        del self.reg["guarantee_levels"][2]["condition"]
+        self.assertIn("GL-3: a level is PROVED", self.errors())
+
+    def test_evidence_states(self):
+        self.reg["evidence_states"].pop()
+        self.assertIn("five of TD45", self.errors())
 
     def test_template_item(self):
         self.template = self.template.replace("## 8. 信息损失", "## 8. 其他")

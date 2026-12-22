@@ -145,3 +145,40 @@
 | `TDBeta.no_compose`、`TDBeta.aligned_safe` | 关系表不能复合；可复合的对齐关系恰好等价于两个目标都不发生 | 第二条：合法执行 |
 | `TDBeta.hub`、`TDBeta.compat_not_trans` | 与不拒绝的参照读方相容恰好是满足合同；相容本身不传递 | 报文集合固定 |
 | `TDLayer.dsl_computes`、`TDLayer.red_updates` | 由有限描述算出联合观察；多余部分在读写交错时仍多余 | 第一条：合成语言 |
+
+<!-- entry results-main 1202 -->
+- **TD-IV-A：TD-α 的数学定义（TD-F15–F20、TD41–TD50）。** 写方是报文序列的集合，读方是一族带状态的读方；双方对同一语言满足合同，系统的每条执行上两个目标都不发生。这只到「组件全部可能输出」这一层，且以这些集合覆盖真实行为为条件；真实部署还需要四条环境假设。证据分为已证、已否定、未知、域外、未表示五种，与判定分开；合同被否定不说明系统不安全。同一语言下的保证可以任意配对，跨两个语言的组合可以不安全。带状态读方的合同充分而不必要；解释输出不恢复 Q-CROSS。没有登记候选，没有真实组件的证明。见 [`td-iv-a-v1.md`](td-iv-a-v1.md)。
+
+<!-- entry results-proved 1307 -->
+- TD41–TD50（TD-IV-A）：带状态读方与组件行为集合上的合同提升；证据状态与判定的可靠性、补全稳定性与终局性；语言包含与保证范围的权衡；执行结局与分歧的对应；两个语言与 RFC 转写的对应例子。全部不含公理。
+
+<!-- entry roadmap-done 2004 -->
+| TD-IV-A（TD-F15–F20、TD41–TD50） | 完成，待交叉评审：TD-α 的系统级定义草案，四个保证层次，五个证据状态，执行结局，RFC 对应表；`make check-td`、`make check-td-measure` | [`td-iv-a-v1.md`](td-iv-a-v1.md) |
+
+<!-- entry limitations-scope 3328 -->
+- **TD-α 的定义（TD-IV-A）**：保证只到组件全部可能输出，且以行为集合覆盖真实组件为条件；部署层未决。一写一读、一次看到全部剩余字节；带状态读方的合同不精确；分歧位置不恢复 Q-CROSS。见 [`td-iv-a-v1.md`](td-iv-a-v1.md) 第 3、4、7、11 节。
+
+<!-- entry architecture-relations 6972 -->
+| 组件行为集合与读方族 → 系统保证；证据 → 判定（TD-IV-A） | 定理：`TDAlphaDef.lift`、`TDAlphaDef.decide_sound`、`TDAlphaDef.decide_stable`、`TDAlphaDef.guar_rect` | `theories/TDAlphaDef.v`、`evidence/td/alpha.json` | 可达状态上的精确读方合同；真实读方的证据状态 |
+
+<!-- entry guide-paths 8160 -->
+10. [`td-iv-a-v1.md`](td-iv-a-v1.md)：TD-IV-A 报告，TD-α 的数学定义草案。第 0 节是结论，第 3 节是保证的四个层次，第 5 节是证据与判定，第 6 节是解释输出。定理在 `theories/TDAlphaDef.v`。
+
+<!-- entry theorems-lines 3317 -->
+
+## TD-α 的数学定义 TD-IV-A（TD41–TD50）
+
+见 [`td-iv-a-v1.md`](td-iv-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDAlphaDef.lift`、`TDAlphaDef.lift_can` | 写方集合与读方族对同一语言满足合同，系统的每条执行上两个目标都不发生 | 读方每个状态 Valid、Tight；语言非空 |
+| `TDAlphaDef.hreads_not_needed` | 带状态读方的合同不必要 | 合成语言 |
+| `TDAlphaDef.decide_sound`、`TDAlphaDef.decide_stable`、`TDAlphaDef.decide_final` | 保证可靠；补全证据不推翻保证；被否定或域外则永远未决 | — |
+| `TDAlphaDef.refuted_safe_w`、`TDAlphaDef.refuted_safe_r` | 合同被否定，系统仍可以安全 | 合成语言 |
+| `TDAlphaDef.explain_diverge`、`TDAlphaDef.guaranteed_no_part`、`TDAlphaDef.refuse_all` | 执行结局中的分歧就是第一处分歧；保证时没有分歧；保证不等于服务 | — |
+| `TDAlphaDef.diverge_end`、`TDAlphaDef.diverge_not_cross` | 分歧位置给出 Q-END，给不出 Q-CROSS | 第一条：Valid、Tight |
+| `TDAlphaDef.guar_rect`、`TDAlphaDef.lang_tradeoff`、`TDAlphaDef.cross_lang_unsafe` | 同一语言下保证可任意配对；两个语言互不包含；跨语言组合可以不安全 | 后两条：人为构造的严格读方 |
+| `TDAlphaDef.gen_strict`、`TDAlphaDef.rfc_empty_line` | GenMsg 严格小于 RfcMsg；请求前的空行属于 RfcMsg 的报文 | 已形式化的请求片段 |
+| `TDLayer.computes_vacuous`、`TDLayer.computes_consistent` | 没有覆盖条件时构造性推导可以空真；有覆盖时不同描述结果一致 | — |
+| `TDBeta.no_compose_chain` | 关系表在同一串字节的三种切分上也不能复合 | — |

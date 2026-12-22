@@ -20,7 +20,8 @@
       with the joint observation; [table_not_local]: not two one-sided
       observations; [table_not_ext]: it cannot be continued.
     - Reuse.  [no_compose]: the tables of A to B and of B to C do not give
-      that of A to C.  [aligned_trans]: they do in one case, when every
+      that of A to C, also for segmentations of the same bytes
+      ([no_compose_chain]).  [aligned_trans]: they do in one case, when every
       message read is a message written.  [aligned_safe]: that case is
       exactly the case where both targets hold off.
     - Between readers.  [Compat M h r]: wherever both take a message of
@@ -130,6 +131,16 @@ Qed.
 (** ** TD39: reuse *)
 Theorem no_compose : exists a b c c', tab b c = tab b c' /\ tab a c <> tab a c'.
 Proof. exists [(0, 2)], [(0, 3)], [(0, 2)], [(0, 1)]. split; [reflexivity|discriminate]. Qed.
+
+(** TD-F18.  The same with three segmentations of the same bytes.  Only
+    the relation table is refuted as a means of composing; a relation with
+    more in it is not. *)
+Theorem no_compose_chain : exists a b c c', WChain 0 a /\ WChain 0 b /\ WChain 0 c /\ WChain 0 c' /\
+  wend a = 3 /\ wend b = 3 /\ wend c = 3 /\ wend c' = 3 /\ tab b c = tab b c' /\ tab a c <> tab a c'.
+Proof.
+  exists [(0, 2); (2, 3)], [(0, 3)], [(0, 2); (2, 3)], [(0, 1); (1, 3)].
+  repeat split; try reflexivity; try lia. discriminate.
+Qed.
 
 (** Every message of [r] is a message of [w]. *)
 Definition Aligned (w r : list (nat * nat)) : Prop := forall y, In y r -> In y w.
