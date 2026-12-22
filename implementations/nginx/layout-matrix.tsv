@@ -34,6 +34,7 @@ ngx_connection_s	ngx_http_parse_chunked-proof	7	4 definitions	nginx order	shared
 ngx_connection_s	ngx_http_parse_header_line-proof-1.31.9	7	4 definitions	nginx order	shared	target	data,read,recv,log,pool,timedout,error
 ngx_connection_s	ngx_http_parse_request_line-proof-1.31.10	7	4 definitions	nginx order	shared	target	data,read,recv,log,pool,timedout,error
 ngx_connection_s	ngx_http_process_connection-proof	3	4 definitions	nginx order	own	subset	data,log,timedout
+ngx_connection_s	ngx_http_process_host-proof	3	4 definitions	nginx order	own	subset	data,log,timedout
 ngx_connection_s	ngx_http_process_request_header-proof	2	4 definitions	nginx order	own	subset	data,log
 ngx_connection_s	ngx_http_process_request_headers-proof	7	4 definitions	nginx order	shared	target	data,read,recv,log,pool,timedout,error
 ngx_connection_s	ngx_http_process_request_line-proof	7	4 definitions	nginx order	shared	target	data,read,recv,log,pool,timedout,error
@@ -130,6 +131,7 @@ ngx_http_headers_in_s	ngx_http_parse_chunked-proof	44	4 definitions	nginx order	
 ngx_http_headers_in_s	ngx_http_parse_header_line-proof-1.31.9	44	4 definitions	nginx order	shared	target	headers,count,host,connection,if_modified_since,if_unmodified_since,if_match,if_none_match,user_agent,referer,content_length,content_range,content_type,range,if_range,transfer_encoding,te,expect,upgrade,accept_encoding,via,authorization,proxy_authorization,keep_alive,x_forwarded_for,x_real_ip,accept,accept_language,depth,destination,overwrite,date,cookie,server,content_length_n,connection_type,chunked,msie,msie6,opera,gecko,chrome,safari,konqueror
 ngx_http_headers_in_s	ngx_http_parse_request_line-proof-1.31.10	44	4 definitions	nginx order	shared	target	headers,count,host,connection,if_modified_since,if_unmodified_since,if_match,if_none_match,user_agent,referer,content_length,content_range,content_type,range,if_range,transfer_encoding,te,expect,upgrade,accept_encoding,via,authorization,proxy_authorization,keep_alive,x_forwarded_for,x_real_ip,accept,accept_language,depth,destination,overwrite,date,cookie,server,content_length_n,connection_type,chunked,msie,msie6,opera,gecko,chrome,safari,konqueror
 ngx_http_headers_in_s	ngx_http_process_connection-proof	42	4 definitions	nginx order	own	subset	headers,count,host,connection,if_modified_since,if_unmodified_since,if_match,if_none_match,user_agent,referer,content_length,content_range,content_type,range,if_range,transfer_encoding,te,expect,upgrade,accept_encoding,via,authorization,proxy_authorization,keep_alive,x_forwarded_for,x_real_ip,accept,accept_language,depth,destination,overwrite,date,cookie,server,connection_type,msie,msie6,opera,gecko,chrome,safari,konqueror
+ngx_http_headers_in_s	ngx_http_process_host-proof	42	4 definitions	nginx order	own	subset	headers,count,host,connection,if_modified_since,if_unmodified_since,if_match,if_none_match,user_agent,referer,content_length,content_range,content_type,range,if_range,transfer_encoding,te,expect,upgrade,accept_encoding,via,authorization,proxy_authorization,keep_alive,x_forwarded_for,x_real_ip,accept,accept_language,depth,destination,overwrite,date,cookie,server,connection_type,msie,msie6,opera,gecko,chrome,safari,konqueror
 ngx_http_headers_in_s	ngx_http_process_request_header-proof	9	4 definitions	nginx order	own	not a subset	host,content_length,transfer_encoding,keep_alive,server,content_length_n,keep_alive_n,connection_type,chunked
 ngx_http_headers_in_s	ngx_http_process_request_headers-proof	44	4 definitions	nginx order	shared	target	headers,count,host,connection,if_modified_since,if_unmodified_since,if_match,if_none_match,user_agent,referer,content_length,content_range,content_type,range,if_range,transfer_encoding,te,expect,upgrade,accept_encoding,via,authorization,proxy_authorization,keep_alive,x_forwarded_for,x_real_ip,accept,accept_language,depth,destination,overwrite,date,cookie,server,content_length_n,connection_type,chunked,msie,msie6,opera,gecko,chrome,safari,konqueror
 ngx_http_headers_in_s	ngx_http_process_request_line-proof	44	4 definitions	nginx order	shared	target	headers,count,host,connection,if_modified_since,if_unmodified_since,if_match,if_none_match,user_agent,referer,content_length,content_range,content_type,range,if_range,transfer_encoding,te,expect,upgrade,accept_encoding,via,authorization,proxy_authorization,keep_alive,x_forwarded_for,x_real_ip,accept,accept_language,depth,destination,overwrite,date,cookie,server,content_length_n,connection_type,chunked,msie,msie6,opera,gecko,chrome,safari,konqueror
@@ -156,6 +158,7 @@ ngx_http_request_s	ngx_http_parse_header_line-proof-1.31.9	47	5 definitions	ngin
 ngx_http_request_s	ngx_http_parse_request_line-proof-1.31.10	47	5 definitions	nginx order	shared	target	connection,main_conf,srv_conf,loc_conf,upstream,pool,header_in,headers_in,request_body,method,http_version,request_line,method_name,http_protocol,schema,request_length,http_connection,port,http_state,complex_uri,quoted_uri,plus_in_uri,empty_path_in_uri,invalid_header,request_body_no_buffering,lingering_close,state,header_hash,lowcase_index,lowcase_header,header_name_start,header_name_end,header_start,header_end,uri_start,uri_end,uri_ext,args_start,request_start,request_end,method_end,schema_start,schema_end,host_start,host_end,http_minor,http_major
 ngx_http_request_s	ngx_http_parse_status_line-proof-1.31.10	3	5 definitions	nginx order	own	subset	state,http_minor,http_major
 ngx_http_request_s	ngx_http_process_connection-proof	21	5 definitions	order differs from nginx	own	not a subset	upstream,invalid_header,state,header_hash,lowcase_index,lowcase_header,header_name_start,header_name_end,header_start,header_end,main_conf,srv_conf,pool,header_in,headers_in,request_length,http_state,lingering_close,connection,http_version,port
+ngx_http_request_s	ngx_http_process_host-proof	21	5 definitions	order differs from nginx	own	not a subset	upstream,invalid_header,state,header_hash,lowcase_index,lowcase_header,header_name_start,header_name_end,header_start,header_end,main_conf,srv_conf,pool,header_in,headers_in,request_length,http_state,lingering_close,connection,http_version,port
 ngx_http_request_s	ngx_http_process_request_header-proof	4	5 definitions	nginx order	own	subset	connection,srv_conf,loc_conf,http_connection
 ngx_http_request_s	ngx_http_process_request_headers-proof	47	5 definitions	nginx order	shared	target	connection,main_conf,srv_conf,loc_conf,upstream,pool,header_in,headers_in,request_body,method,http_version,request_line,method_name,http_protocol,schema,request_length,http_connection,port,http_state,complex_uri,quoted_uri,plus_in_uri,empty_path_in_uri,invalid_header,request_body_no_buffering,lingering_close,state,header_hash,lowcase_index,lowcase_header,header_name_start,header_name_end,header_start,header_end,uri_start,uri_end,uri_ext,args_start,request_start,request_end,method_end,schema_start,schema_end,host_start,host_end,http_minor,http_major
 ngx_http_request_s	ngx_http_process_request_line-proof	47	5 definitions	nginx order	shared	target	connection,main_conf,srv_conf,loc_conf,upstream,pool,header_in,headers_in,request_body,method,http_version,request_line,method_name,http_protocol,schema,request_length,http_connection,port,http_state,complex_uri,quoted_uri,plus_in_uri,empty_path_in_uri,invalid_header,request_body_no_buffering,lingering_close,state,header_hash,lowcase_index,lowcase_header,header_name_start,header_name_end,header_start,header_end,uri_start,uri_end,uri_ext,args_start,request_start,request_end,method_end,schema_start,schema_end,host_start,host_end,http_minor,http_major
@@ -177,6 +180,7 @@ ngx_list_part_s	ngx_http_parse_chunked-proof	3	one	nginx order	shared	target	elt
 ngx_list_part_s	ngx_http_parse_header_line-proof-1.31.9	3	one	nginx order	shared	target	elts,nelts,next
 ngx_list_part_s	ngx_http_parse_request_line-proof-1.31.10	3	one	nginx order	shared	target	elts,nelts,next
 ngx_list_part_s	ngx_http_process_connection-proof	3	one	nginx order	own	target	elts,nelts,next
+ngx_list_part_s	ngx_http_process_host-proof	3	one	nginx order	own	target	elts,nelts,next
 ngx_list_part_s	ngx_http_process_request_headers-proof	3	one	nginx order	shared	target	elts,nelts,next
 ngx_list_part_s	ngx_http_process_request_line-proof	3	one	nginx order	shared	target	elts,nelts,next
 ngx_list_part_s	ngx_http_process_unique_header_line-proof	3	one	nginx order	own	target	elts,nelts,next
@@ -188,6 +192,7 @@ ngx_list_s	ngx_http_parse_chunked-proof	5	one	nginx order	shared	target	last,par
 ngx_list_s	ngx_http_parse_header_line-proof-1.31.9	5	one	nginx order	shared	target	last,part,size,nalloc,pool
 ngx_list_s	ngx_http_parse_request_line-proof-1.31.10	5	one	nginx order	shared	target	last,part,size,nalloc,pool
 ngx_list_s	ngx_http_process_connection-proof	5	one	nginx order	own	target	last,part,size,nalloc,pool
+ngx_list_s	ngx_http_process_host-proof	5	one	nginx order	own	target	last,part,size,nalloc,pool
 ngx_list_s	ngx_http_process_request_headers-proof	5	one	nginx order	shared	target	last,part,size,nalloc,pool
 ngx_list_s	ngx_http_process_request_line-proof	5	one	nginx order	shared	target	last,part,size,nalloc,pool
 ngx_list_s	ngx_http_process_unique_header_line-proof	5	one	nginx order	own	target	last,part,size,nalloc,pool
@@ -222,6 +227,7 @@ ngx_str_s	ngx_http_parse_chunked-proof	2	one	nginx order	shared	target	len,data
 ngx_str_s	ngx_http_parse_header_line-proof-1.31.9	2	one	nginx order	shared	target	len,data
 ngx_str_s	ngx_http_parse_request_line-proof-1.31.10	2	one	nginx order	shared	target	len,data
 ngx_str_s	ngx_http_process_connection-proof	2	one	nginx order	own	target	len,data
+ngx_str_s	ngx_http_process_host-proof	2	one	nginx order	own	target	len,data
 ngx_str_s	ngx_http_process_request_header-proof	2	one	nginx order	own	target	len,data
 ngx_str_s	ngx_http_process_request_headers-proof	2	one	nginx order	shared	target	len,data
 ngx_str_s	ngx_http_process_request_line-proof	2	one	nginx order	shared	target	len,data
@@ -235,6 +241,7 @@ ngx_table_elt_s	ngx_http_parse_chunked-proof	5	one	nginx order	shared	target	has
 ngx_table_elt_s	ngx_http_parse_header_line-proof-1.31.9	5	one	nginx order	shared	target	hash,key,value,lowcase_key,next
 ngx_table_elt_s	ngx_http_parse_request_line-proof-1.31.10	5	one	nginx order	shared	target	hash,key,value,lowcase_key,next
 ngx_table_elt_s	ngx_http_process_connection-proof	5	one	nginx order	own	target	hash,key,value,lowcase_key,next
+ngx_table_elt_s	ngx_http_process_host-proof	5	one	nginx order	own	target	hash,key,value,lowcase_key,next
 ngx_table_elt_s	ngx_http_process_request_header-proof	5	one	nginx order	own	target	hash,key,value,lowcase_key,next
 ngx_table_elt_s	ngx_http_process_request_headers-proof	5	one	nginx order	shared	target	hash,key,value,lowcase_key,next
 ngx_table_elt_s	ngx_http_process_request_line-proof	5	one	nginx order	shared	target	hash,key,value,lowcase_key,next
