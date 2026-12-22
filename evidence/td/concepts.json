@@ -17,20 +17,23 @@
    "id": "EV-2",
    "name": "构造性可推导",
    "claim": "给出由描述算出观察的函数",
-   "does_not_give": "描述本身可以有限表示",
+   "does_not_give": "描述本身可以有限表示；须另证覆盖（TDLayer.Covers），否则可以空真",
    "refs": [
     "TDLayer.Computes",
-    "TDLayer.computes_derives"
+    "TDLayer.computes_derives",
+    "TDLayer.computes_vacuous",
+    "TDLayer.computes_consistent"
    ]
   },
   {
    "id": "EV-3",
    "name": "有效可推导",
-   "claim": "函数可执行、总会停止，输入是有限数据",
+   "claim": "函数可执行、总会停止，输入是有限数据；合成语言上要求填充字节不在定界字节集合中",
    "does_not_give": "代价的上界；真实组件的描述怎样取得",
    "refs": [
     "TDLayer.dsl_joint",
-    "TDLayer.dsl_computes"
+    "TDLayer.dsl_computes",
+    "TDLayer.dsl_covers"
    ]
   }
  ],
@@ -94,7 +97,7 @@
   {
    "id": "RD-3",
    "name": "不直接比较",
-   "text": "TD-α 给出一对组件在全部执行上的保证，TD-β 给出一条执行的关系；层次不同，按契约登记为 NOT_COMPARABLE",
+   "text": "TD-α 给出写方行为集合与读方族之间的保证，TD-β 给出一条执行的关系；层次不同，按契约登记为 NOT_COMPARABLE",
    "comparable": "无"
   }
  ],
@@ -106,10 +109,12 @@
    "roots": [
     "TDAlpha.RfcMsg",
     "TDAlpha.GenMsg",
-    "TDContract.Writes",
-    "TDContract.Reads",
-    "TDAlpha.diverge",
-    "TDAlpha.verdict"
+    "TDAlphaDef.WritesAll",
+    "TDAlphaDef.ReadsAll",
+    "TDAlphaDef.InScope",
+    "TDAlphaDef.decide",
+    "TDAlphaDef.explain",
+    "TDAlpha.diverge"
    ],
    "modules": [
     "Abnf",
@@ -118,12 +123,14 @@
     "JCComp",
     "Spec",
     "TDAlpha",
-    "TDContract"
+    "TDAlphaDef",
+    "TDContract",
+    "TDLayer"
    ],
    "fields": {
-    "C1": "写方：我写的每条报文都在语言 M 中。读方：在 M 的报文起点，我要么拒绝，要么恰好取走这一条。根：TDContract.Writes、TDContract.Reads",
+    "C1": "写方：可能输出的每个报文序列都在语言 M 中（TDAlphaDef.WritesAll）。读方：在每个由 M 的报文组成的已读前缀之后，在 M 的报文起点，要么拒绝，要么认定的报文终点恰好是这一条的终点（TDAlphaDef.HReads）",
     "C2": "合同成立时不需要观察执行；未决时用 TDAlpha.diverge：第几条报文、它的长度、读方取走的长度，由双方在报文起点的行为得到",
-    "C3": "双方各自满足同一个 M（TDContract.contract_all）",
+    "C3": "写方集合与读方族各自满足同一个 M（TDAlphaDef.lift）",
     "C4": "Q-CROSS 与 Q-END 都不发生。只有这一个方向",
     "C5": "D1 的子域 RD-2",
     "C6": "参数是报文语言 M，取自 RFC 语法的转写，两种：TDAlpha.RfcMsg（任一许可选择）、TDAlpha.GenMsg（不用任何许可选择）；证据等级 G-SPEC",
@@ -134,7 +141,7 @@
    },
    "system": {
     "semantics": "输入是一对组件的合同依据，输出「保证」或「未决」",
-    "target_relation": "保证是可靠的：两个目标在这对组件的执行上都不发生（TDAlpha.verdict_sound）；没有「不安全」一值，不完整",
+    "target_relation": "保证是可靠的：系统的每条执行上两个目标都不发生（TDAlphaDef.decide_sound）；没有「不安全」一值，不完整",
     "consistency": "保证成立时，执行级观察的两个标志都不出现（TDContract.contract_joint，限消费终点等于报文终点的读方）；未决时交给执行级接口"
    },
    "complexity": {
@@ -199,10 +206,12 @@
      ]
     },
     "NG-3": {
-     "status": "PROVED",
-     "text": "答案相同而第一处分歧不同（未决时的表示）；保证时只有「安全」一项",
+     "status": "PARTIAL",
+     "text": "答案不决定第一处分歧；但分歧位置只恢复 Q-END 与联合安全，恢复不了 Q-CROSS，所以不是两个答案的严格精化。只在合成语言上证明",
      "refs": [
-      "TDAlpha.answers_no_place"
+      "TDAlpha.answers_no_place",
+      "TDAlphaDef.diverge_not_cross",
+      "TDAlphaDef.diverge_end"
      ]
     },
     "NG-4": {
@@ -327,7 +336,7 @@
     "C7": "见 complexity",
     "C8": "两个目标的判断；每条读到的报文取自哪几条写出的报文（TDBeta.table_origin）",
     "C9": "见 independence",
-    "C10": "严格少于 T₁（TDBeta.table_below_t1）；不能续算（TDBeta.table_not_ext）；不能复合；没有跨组件的证明复用"
+    "C10": "严格少于 T₁（TDBeta.table_below_t1）；不能续算（TDBeta.table_not_ext）；关系表不能复合（不否定含更多信息的关系）；没有跨组件的证明复用"
    },
    "system": {
     "semantics": "NOT_APPLICABLE：只有执行级接口",
@@ -425,10 +434,11 @@
     },
     "NG-7": {
      "status": "REFUTED",
-     "text": "没有复用：表不能复合。能复合的情形恰好就是两个目标都不发生",
+     "text": "关系表本身不能复合，在同一串字节的三种切分上也不能（TDBeta.no_compose_chain）。已研究的两种可复合关系分别退化为安全与合同；没有证明一切可复合关系都如此",
      "refs": [
       "TDBeta.no_compose",
-      "TDBeta.aligned_safe"
+      "TDBeta.aligned_safe",
+      "TDBeta.no_compose_chain"
      ]
     }
    },

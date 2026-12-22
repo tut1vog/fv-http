@@ -1,0 +1,264 @@
+{
+ "schema": "td-alpha/1",
+ "note": "TD41 至 TD49：TD-α 的数学定义草案。不是登记的候选，不冻结。",
+ "guarantee_levels": [
+  {
+   "id": "GL-1",
+   "name": "给定报文序列",
+   "quantifier": "一个写方报文序列 w，一个读方",
+   "status": "PROVED",
+   "refs": [
+    "TDContract.contract_sound",
+    "TDAlphaDef.hsafe"
+   ]
+  },
+  {
+   "id": "GL-2",
+   "name": "满足语言合同的任意报文序列",
+   "quantifier": "任意满足 Writes M 的 w；读方族中任一读方",
+   "status": "PROVED",
+   "refs": [
+    "TDContract.contract_exact",
+    "TDAlphaDef.lift"
+   ]
+  },
+  {
+   "id": "GL-3",
+   "name": "组件的全部可能输出",
+   "quantifier": "写方行为集合 W 的每个元素，读方族 R 的每个成员",
+   "status": "CONDITIONAL",
+   "condition": "W 与 R 必须覆盖组件真实的全部行为；这是组件语义与符合性的义务，本轮没有任何真实组件的证明",
+   "refs": [
+    "TDAlphaDef.lift",
+    "TDAlphaDef.lift_can"
+   ]
+  },
+  {
+   "id": "GL-4",
+   "name": "真实部署的全部合法执行",
+   "quantifier": "部署产生的每条执行",
+   "status": "OPEN",
+   "condition": "还需 EA-1 至 EA-4 在部署中成立，以及部署的执行都落在 Sys W R 中",
+   "refs": [
+    "TDAlphaDef.Sys"
+   ]
+  }
+ ],
+ "environment": [
+  {
+   "id": "EA-1",
+   "assumption": "一条连接，一写一读；读方收到的字节恰是写方写出的字节，次序不变",
+   "why": "D1 的定义",
+   "if_dropped": "代理改写、丢失与重排都不在模型中，GL-4 不成立"
+  },
+  {
+   "id": "EA-2",
+   "assumption": "读方一次看到全部剩余字节，不建模到达时机",
+   "why": "rdesc 与 hdesc 的形式",
+   "if_dropped": "需要前缀稳定性一类的证明，才能把结论搬到增量读取上"
+  },
+  {
+   "id": "EA-3",
+   "assumption": "读方的状态只是它已消费的字节",
+   "why": "hdesc 的形式；比无状态读方宽",
+   "if_dropped": "依赖时间、配置变化或其他连接的读方要另行建模"
+  },
+  {
+   "id": "EA-4",
+   "assumption": "读方的选择与配置在一次执行中固定，由读方族 R 列出全部可能",
+   "why": "系统级量词",
+   "if_dropped": "执行中改变选择的读方不在 R 中"
+  }
+ ],
+ "evidence_states": [
+  {
+   "state": "ESTABLISHED",
+   "meaning": "已有合同成立的证明",
+   "final": "是",
+   "completion": "不变",
+   "refs": [
+    "TDAlphaDef.decide_sound"
+   ]
+  },
+  {
+   "state": "REFUTED",
+   "meaning": "已有合同不成立的证明；不说明系统不安全",
+   "final": "是",
+   "completion": "不变",
+   "refs": [
+    "TDAlphaDef.refuted_safe_w",
+    "TDAlphaDef.refuted_safe_r"
+   ]
+  },
+  {
+   "state": "UNKNOWN",
+   "meaning": "尚未检查或证据不足",
+   "final": "否",
+   "completion": "可补为任何状态",
+   "refs": [
+    "TDAlphaDef.decide_stable"
+   ]
+  },
+  {
+   "state": "OUT_OF_SCOPE",
+   "meaning": "读方不满足域条件（Valid、Tight）",
+   "final": "本版本内是",
+   "completion": "只随理论新版本改变",
+   "refs": [
+    "TDAlphaDef.decide_final"
+   ]
+  },
+  {
+   "state": "UNREPRESENTED",
+   "meaning": "还没有组件的描述，不能陈述事实",
+   "final": "否",
+   "completion": "有了描述之后可补为任何状态",
+   "refs": [
+    "TDAlphaDef.decide_stable"
+   ]
+  }
+ ],
+ "explanations": [
+  {
+   "output": "reasons",
+   "meaning": "未决时，三项事实中哪几项不是 ESTABLISHED，各是什么状态",
+   "refs": [
+    "TDAlphaDef.reasons_nil"
+   ]
+  },
+  {
+   "output": "Finished",
+   "meaning": "读方逐条读完写方的报文，报文终点都一致",
+   "refs": [
+    "TDAlphaDef.explain"
+   ]
+  },
+  {
+   "output": "Refused",
+   "meaning": "读方在第 i 条拒绝：安全，但这条及以后没有得到服务",
+   "refs": [
+    "TDAlphaDef.refuse_all"
+   ]
+  },
+  {
+   "output": "Closed",
+   "meaning": "读方读完一条后关闭，从第 i 条起没有读",
+   "refs": [
+    "TDAlphaDef.explain"
+   ]
+  },
+  {
+   "output": "Parted",
+   "meaning": "第 i 条报文长 n，读方认定 m：Q-END 发生；Q-CROSS 要另行判断",
+   "refs": [
+    "TDAlphaDef.explain_diverge",
+    "TDAlphaDef.diverge_end",
+    "TDAlphaDef.diverge_not_cross"
+   ]
+  }
+ ],
+ "rfc_correspondence": [
+  {
+   "item": "语言的定义",
+   "rfc": "一条完整请求，读完后没有剩余",
+   "rocq": "Spec.Req，rest 为空",
+   "rfcmsg": "任一 ws_colon 为假的选择",
+   "genmsg": "不用任何许可选择（Spec.strict）",
+   "refs": [
+    "TDAlpha.RfcMsg",
+    "TDAlpha.GenMsg"
+   ]
+  },
+  {
+   "item": "许可选择",
+   "rfc": "RFC 9112、9110 中接收方的 MAY、SHOULD 与二选一",
+   "rocq": "Spec.Profile 的 24 个决策点，见 docs/traceability.md",
+   "rfcmsg": "包含",
+   "genmsg": "不包含",
+   "refs": [
+    "Spec.lenient_req",
+    "Spec.strict"
+   ]
+  },
+  {
+   "item": "字段名与冒号之间的空白",
+   "rfc": "RFC 9112 §5.1：服务器必须拒绝",
+   "rocq": "ws_colon",
+   "rfcmsg": "排除",
+   "genmsg": "排除",
+   "refs": [
+    "Mono.profile_le_lenient_req"
+   ]
+  },
+  {
+   "item": "请求前的空行",
+   "rfc": "RFC 9112 §2.2：服务器应当忽略至少一个",
+   "rocq": "skip_leading_empty",
+   "rfcmsg": "空行算进这条报文",
+   "genmsg": "不包含",
+   "refs": [
+    "TDAlphaDef.rfc_empty_line"
+   ]
+  },
+  {
+   "item": "单独的 LF",
+   "rfc": "RFC 9112 §2.2：可以当作行结束",
+   "rocq": "bare_lf_*",
+   "rfcmsg": "包含",
+   "genmsg": "不包含",
+   "refs": [
+    "TDAlphaDef.gen_strict"
+   ]
+  },
+  {
+   "item": "分块编码",
+   "rfc": "RFC 9112 §7.1",
+   "rocq": "Spec.Chunked",
+   "rfcmsg": "包含",
+   "genmsg": "包含",
+   "refs": [
+    "TDAlphaDef.gen_chunked"
+   ]
+  },
+  {
+   "item": "实现上限",
+   "rfc": "413、414、431 等由服务器自定",
+   "rocq": "不在 Req 中",
+   "rfcmsg": "不影响：按上限拒绝满足读方合同",
+   "genmsg": "同左",
+   "refs": [
+    "TDAlphaDef.refuse_all"
+   ]
+  },
+  {
+   "item": "关闭连接",
+   "rfc": "RFC 9112 §9.6：任何时候可以关闭",
+   "rocq": "Req 的 close 参数",
+   "rfcmsg": "不限制；关闭后的报文不读",
+   "genmsg": "同左",
+   "refs": [
+    "TDAlphaDef.explain"
+   ]
+  },
+  {
+   "item": "字段值里的 SP 串",
+   "rfc": "RFC 9112 §5.2 obs-fold 替换为一个或多个 SP",
+   "rocq": "req_sim",
+   "rfcmsg": "边界不受影响",
+   "genmsg": "不包含 obs-fold",
+   "refs": [
+    "Ambiguity.req_unique"
+   ]
+  },
+  {
+   "item": "范围之外",
+   "rfc": "响应方向、HTTP/2、HTTP/3、代理改写",
+   "rocq": "不在 Req 中",
+   "rfcmsg": "不包含",
+   "genmsg": "不包含",
+   "refs": [
+    "docs/traceability.md"
+   ]
+  }
+ ]
+}
