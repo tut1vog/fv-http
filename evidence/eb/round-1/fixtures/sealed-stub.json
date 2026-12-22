@@ -1,0 +1,9 @@
+{
+ "schema": "eb-sealed/1",
+ "version": "eb-synthetic-holdout",
+ "dataset": "EB-HOLDOUT",
+ "synthetic": true,
+ "manifest": "0000000000000000000000000000000000000000000000000000000000000000",
+ "published_at": "2026-01-06",
+ "custodian": "P-CUS"
+}

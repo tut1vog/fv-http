@@ -1,0 +1,500 @@
+{
+ "schema": "eb-roles/1",
+ "note": "EB07。角色、材料访问与独立性声明。claims 的 separate 列出必须由不同的人或 agent 承担的角色对；apart 为 true 时，双方还不能有共同的上下文（contexts）。project 是本项目 2026-12-22 的实际情况：contexts 写的是能够访问，不是确实访问过；PRJ-X、PRJ-Y 是假想的线程，用来说明在项目内新开线程能得到什么。",
+ "roles": [
+  {
+   "id": "REQUIREMENTS",
+   "name": "评价要求制定者",
+   "duty": "制定评价要求与阈值；不出题，不编码"
+  },
+  {
+   "id": "DESIGNER",
+   "name": "候选设计者",
+   "duty": "设计、修改候选理论；冻结后提交作答"
+  },
+  {
+   "id": "CURATOR",
+   "name": "来源整理者",
+   "duty": "查找、登记、去重来源，记录暴露历史"
+  },
+  {
+   "id": "ENCODER_A",
+   "name": "编码者 A",
+   "duty": "独立登记事实、单元与结论"
+  },
+  {
+   "id": "ENCODER_B",
+   "name": "编码者 B",
+   "duty": "同上，互不可见"
+  },
+  {
+   "id": "CUSTODIAN",
+   "name": "封存保管者",
+   "duty": "保管封存内容与随机数，记录每次访问"
+  },
+  {
+   "id": "EVALUATOR",
+   "name": "评价执行者",
+   "duty": "对冻结候选运行统一程序"
+  },
+  {
+   "id": "REVIEWER",
+   "name": "评审者",
+   "duty": "审查过程与结论"
+  }
+ ],
+ "access_values": {
+  "READ": "可读",
+  "WRITE": "可读写",
+  "NONE": "不可接触"
+ },
+ "access": [
+  {
+   "material": "评价要求、本契约、检查程序",
+   "when": "始终",
+   "access": {
+    "REQUIREMENTS": "WRITE",
+    "DESIGNER": "READ",
+    "CURATOR": "READ",
+    "ENCODER_A": "READ",
+    "ENCODER_B": "READ",
+    "CUSTODIAN": "READ",
+    "EVALUATOR": "READ",
+    "REVIEWER": "READ"
+   }
+  },
+  {
+   "material": "开发材料（EB-DEV）",
+   "when": "始终",
+   "access": {
+    "REQUIREMENTS": "READ",
+    "DESIGNER": "READ",
+    "CURATOR": "READ",
+    "ENCODER_A": "READ",
+    "ENCODER_B": "READ",
+    "CUSTODIAN": "READ",
+    "EVALUATOR": "READ",
+    "REVIEWER": "READ"
+   }
+  },
+  {
+   "material": "候选定义与研究记录",
+   "when": "候选冻结之前",
+   "access": {
+    "REQUIREMENTS": "READ",
+    "DESIGNER": "WRITE",
+    "CURATOR": "NONE",
+    "ENCODER_A": "NONE",
+    "ENCODER_B": "NONE",
+    "CUSTODIAN": "NONE",
+    "EVALUATOR": "NONE",
+    "REVIEWER": "READ"
+   }
+  },
+  {
+   "material": "留出材料的来源清单",
+   "when": "冻结之前",
+   "access": {
+    "REQUIREMENTS": "NONE",
+    "DESIGNER": "NONE",
+    "CURATOR": "WRITE",
+    "ENCODER_A": "READ",
+    "ENCODER_B": "READ",
+    "CUSTODIAN": "READ",
+    "EVALUATOR": "NONE",
+    "REVIEWER": "NONE"
+   }
+  },
+  {
+   "material": "编码者 A 的登记",
+   "when": "双方提交之前",
+   "access": {
+    "REQUIREMENTS": "NONE",
+    "DESIGNER": "NONE",
+    "CURATOR": "NONE",
+    "ENCODER_A": "WRITE",
+    "ENCODER_B": "NONE",
+    "CUSTODIAN": "NONE",
+    "EVALUATOR": "NONE",
+    "REVIEWER": "NONE"
+   }
+  },
+  {
+   "material": "编码者 B 的登记",
+   "when": "双方提交之前",
+   "access": {
+    "REQUIREMENTS": "NONE",
+    "DESIGNER": "NONE",
+    "CURATOR": "NONE",
+    "ENCODER_A": "NONE",
+    "ENCODER_B": "WRITE",
+    "CUSTODIAN": "NONE",
+    "EVALUATOR": "NONE",
+    "REVIEWER": "NONE"
+   }
+  },
+  {
+   "material": "合并后的留出版本（含答案）",
+   "when": "封存期间",
+   "access": {
+    "REQUIREMENTS": "NONE",
+    "DESIGNER": "NONE",
+    "CURATOR": "NONE",
+    "ENCODER_A": "NONE",
+    "ENCODER_B": "NONE",
+    "CUSTODIAN": "WRITE",
+    "EVALUATOR": "NONE",
+    "REVIEWER": "NONE"
+   }
+  },
+  {
+   "material": "不带案例、事实与标签的执行记录",
+   "when": "候选冻结之后",
+   "access": {
+    "REQUIREMENTS": "NONE",
+    "DESIGNER": "READ",
+    "CURATOR": "NONE",
+    "ENCODER_A": "NONE",
+    "ENCODER_B": "NONE",
+    "CUSTODIAN": "WRITE",
+    "EVALUATOR": "READ",
+    "REVIEWER": "NONE"
+   }
+  },
+  {
+   "material": "封存内容与答案",
+   "when": "评价之时",
+   "access": {
+    "REQUIREMENTS": "NONE",
+    "DESIGNER": "NONE",
+    "CURATOR": "NONE",
+    "ENCODER_A": "NONE",
+    "ENCODER_B": "NONE",
+    "CUSTODIAN": "WRITE",
+    "EVALUATOR": "READ",
+    "REVIEWER": "NONE"
+   }
+  },
+  {
+   "material": "评价结果与解封内容",
+   "when": "解封之后",
+   "access": {
+    "REQUIREMENTS": "READ",
+    "DESIGNER": "READ",
+    "CURATOR": "READ",
+    "ENCODER_A": "READ",
+    "ENCODER_B": "READ",
+    "CUSTODIAN": "READ",
+    "EVALUATOR": "WRITE",
+    "REVIEWER": "READ"
+   }
+  }
+ ],
+ "claims": [
+  {
+   "id": "IND-RAW",
+   "name": "事实层与候选无关",
+   "separate": [],
+   "apart": false,
+   "means": "原始事实层不含任何候选的类型、谓词、判定或证明对象"
+  },
+  {
+   "id": "IND-REQUIRE",
+   "name": "要求与材料分开",
+   "separate": [
+    [
+     "REQUIREMENTS",
+     "CURATOR"
+    ],
+    [
+     "REQUIREMENTS",
+     "ENCODER_A"
+    ],
+    [
+     "REQUIREMENTS",
+     "ENCODER_B"
+    ]
+   ],
+   "apart": false,
+   "means": "制定要求的人不出题、不编码（phase-2.md 第 5 节）"
+  },
+  {
+   "id": "IND-SELECT",
+   "name": "选材与候选分开",
+   "separate": [
+    [
+     "CURATOR",
+     "DESIGNER"
+    ]
+   ],
+   "apart": true,
+   "means": "来源的取舍没有受候选能力的影响"
+  },
+  {
+   "id": "IND-DESIGN",
+   "name": "编码与候选分开",
+   "separate": [
+    [
+     "ENCODER_A",
+     "DESIGNER"
+    ],
+    [
+     "ENCODER_B",
+     "DESIGNER"
+    ]
+   ],
+   "apart": true,
+   "means": "编码者没有接触候选的设计（RQ-13 前半）"
+  },
+  {
+   "id": "IND-ENCODE",
+   "name": "两份编码互不可见",
+   "separate": [
+    [
+     "ENCODER_A",
+     "ENCODER_B"
+    ]
+   ],
+   "apart": true,
+   "means": "两份登记在提交前没有交换信息；不说明两者的错误相互独立"
+  },
+  {
+   "id": "IND-RESEARCH",
+   "name": "两名独立研究者",
+   "separate": [
+    [
+     "ENCODER_A",
+     "ENCODER_B"
+    ]
+   ],
+   "apart": true,
+   "means": "一致率可以按两名研究者之间的一致来解释",
+   "both_human": [
+    "ENCODER_A",
+    "ENCODER_B"
+   ]
+  },
+  {
+   "id": "IND-CUSTODY",
+   "name": "封存保密",
+   "separate": [
+    [
+     "CUSTODIAN",
+     "DESIGNER"
+    ]
+   ],
+   "apart": true,
+   "means": "候选冻结之前，设计者拿不到封存内容"
+  },
+  {
+   "id": "IND-UNSEEN",
+   "name": "材料对设计者未见",
+   "separate": [],
+   "apart": false,
+   "means": "每个来源对每个设计者都有未接触的正面依据，且不与开发材料是同一现象"
+  },
+  {
+   "id": "IND-PROGRAM",
+   "name": "评价计算与候选方分开",
+   "separate": [
+    [
+     "EVALUATOR",
+     "DESIGNER"
+    ]
+   ],
+   "apart": false,
+   "means": "结果由统一程序算出，任何人可以重算"
+  },
+  {
+   "id": "IND-REVIEW",
+   "name": "评审独立",
+   "separate": [
+    [
+     "REVIEWER",
+     "DESIGNER"
+    ],
+    [
+     "REVIEWER",
+     "CURATOR"
+    ],
+    [
+     "REVIEWER",
+     "ENCODER_A"
+    ],
+    [
+     "REVIEWER",
+     "ENCODER_B"
+    ]
+   ],
+   "apart": true,
+   "means": "评审者没有参与被评审的工作"
+  }
+ ],
+ "project": {
+  "as_of": "2026-12-22",
+  "parties": [
+   {
+    "id": "PRJ-LEAD",
+    "kind": "HUMAN",
+    "model": null,
+    "contexts": [
+     "project-chat",
+     "project-files",
+     "repository",
+     "local-folder"
+    ],
+    "note": "研究负责人：确定研究方向与要求，交叉评审"
+   },
+   {
+    "id": "PRJ-JD",
+    "kind": "AGENT",
+    "model": "project-model",
+    "contexts": [
+     "project-chat",
+     "project-files",
+     "repository",
+     "local-folder"
+    ],
+    "note": "JD、JDC 线程"
+   },
+   {
+    "id": "PRJ-EB",
+    "kind": "AGENT",
+    "model": "project-model",
+    "contexts": [
+     "project-chat",
+     "project-files",
+     "repository",
+     "local-folder"
+    ],
+    "note": "EB 线程"
+   },
+   {
+    "id": "PRJ-TD",
+    "kind": "AGENT",
+    "model": "project-model",
+    "contexts": [
+     "project-chat",
+     "project-files",
+     "repository",
+     "local-folder"
+    ],
+    "note": "P3、SD、TD 等设计候选的线程"
+   },
+   {
+    "id": "PRJ-X",
+    "kind": "AGENT",
+    "model": "project-model",
+    "contexts": [
+     "project-chat",
+     "project-files",
+     "repository",
+     "local-folder"
+    ],
+    "note": "假想：在本项目内新开的线程，担任编码者 A"
+   },
+   {
+    "id": "PRJ-Y",
+    "kind": "AGENT",
+    "model": "project-model",
+    "contexts": [
+     "project-chat",
+     "project-files",
+     "repository",
+     "local-folder"
+    ],
+    "note": "假想：在本项目内新开的线程，担任编码者 B 与整理者"
+   }
+  ],
+  "assignments": {
+   "REQUIREMENTS": [
+    "PRJ-LEAD",
+    "PRJ-JD",
+    "PRJ-EB"
+   ],
+   "DESIGNER": [
+    "PRJ-TD"
+   ],
+   "CURATOR": [
+    "PRJ-Y"
+   ],
+   "ENCODER_A": [
+    "PRJ-X"
+   ],
+   "ENCODER_B": [
+    "PRJ-Y"
+   ],
+   "CUSTODIAN": [
+    "PRJ-EB"
+   ],
+   "EVALUATOR": [
+    "PRJ-JD"
+   ],
+   "REVIEWER": [
+    "PRJ-LEAD"
+   ]
+  },
+  "assessment": [
+   {
+    "claim": "IND-RAW",
+    "status": "HOLDS",
+    "why": "由记录格式与检查程序保证；自由文本中换名的候选术语仍要人工看",
+    "needs": "—"
+   },
+   {
+    "claim": "IND-REQUIRE",
+    "status": "CONDITIONAL",
+    "why": "整理者与编码者由没有参与 JD、EB 要求制定的线程或人担任即可",
+    "needs": "研究负责人与 JD、EB 线程不担任整理者或编码者"
+   },
+   {
+    "claim": "IND-SELECT",
+    "status": "FAILS",
+    "why": "项目内的线程都能读到候选文档、仓库与项目聊天",
+    "needs": "整理者在项目之外工作，不读候选文档"
+   },
+   {
+    "claim": "IND-DESIGN",
+    "status": "FAILS",
+    "why": "同上；汇总到项目聊天的报告也会透露候选的设计",
+    "needs": "编码者在项目之外工作，只收到来源、编码规范与记录格式"
+   },
+   {
+    "claim": "IND-ENCODE",
+    "status": "FAILS",
+    "why": "两个线程共享项目聊天、项目文件与仓库，能看到对方的登记",
+    "needs": "两份编码在互不连通的环境中完成，各自先交散列"
+   },
+   {
+    "claim": "IND-RESEARCH",
+    "status": "FAILS",
+    "why": "同一模型的两次运行会犯相同的错误，一致率只说明可重复",
+    "needs": "两名编码者都是人；一人一机只能报告为人机双编码"
+   },
+   {
+    "claim": "IND-CUSTODY",
+    "status": "FAILS",
+    "why": "仓库公开；项目文件、项目聊天、线程的容器、已授权的本地目录、线程可以附加的仓库与已连接的网盘，都在设计者线程可达范围之内",
+    "needs": "由人在项目之外保管明文与随机数；项目内只放散列承诺"
+   },
+   {
+    "claim": "IND-UNSEEN",
+    "status": "FAILS",
+    "why": "设计者是语言模型。公开研究早于训练截止时可能已经见过，设计者还有联网检索",
+    "needs": "材料晚于模型训练截止，且设计线程的检索记录可查；否则只能登记为 POSSIBLE"
+   },
+   {
+    "claim": "IND-PROGRAM",
+    "status": "HOLDS",
+    "why": "程序与材料固定后结果逐字节可重算；不依赖执行者",
+    "needs": "—"
+   },
+   {
+    "claim": "IND-REVIEW",
+    "status": "CONDITIONAL",
+    "why": "研究负责人是独立于各线程的人，能作人工评审；但同时确定候选的研究方向，不是外部评审",
+    "needs": "泛化结论另需至少一名不参与理论设计的外部审阅者（phase-2.md 第 6 节）"
+   }
+  ]
+ }
+}
