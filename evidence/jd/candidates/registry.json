@@ -644,9 +644,9 @@
     "JCLf.lf_agrees",
     "JCLf.lf_pair"
    ],
-   "priority": "最高",
+   "priority": "停止",
    "part_of": "CO-01",
-   "progress": "单独的 LF 完成（JCLf.lf_agrees、JCLf.lf_pair，见 docs/jd-c-co11-v1.md）；chunked 未做；LfSp 与原样转发的写方没有实现事实"
+   "progress": "停止（JD-C-IV 与 CO-10 交叉评审）：单独的 LF 完成，登记为限定的模型内结果（JCLf.lf_agrees、JCLf.lf_pair，docs/jd-c-co11-v1.md），不改变准入状态；chunked 不做，候选扩展设计转 TD"
   }
  ],
  "interface": {
@@ -1273,7 +1273,8 @@
     "JCLf.lf_agrees",
     "JCLf.lf_not_faithful",
     "CO-11"
-   ]
+   ],
+   "note": "CO-11 的限定模型内结果；不改变 T1 或 DS-04 的准入状态"
   }
  ],
  "readiness": {
@@ -1346,10 +1347,10 @@
      "scope": "nginx 作为读方，可转发的请求流"
     },
     {
-     "math": "CONDITIONAL：PA-08 的取值空间出自 RFC，nginx 模型取 LfEnd（JCLf.lf_agrees）",
-     "evidence": "CONDITIONAL：PA-08 为 G-SPEC，nginx 的取值在模型层；PA-01–PA-04 仍是合成的",
-     "assumptions": "nginx 模型；LfSp 没有已知实现",
-     "scope": "单独的 LF"
+     "math": "OPEN",
+     "evidence": "OPEN：PA-01–PA-04 都是合成的",
+     "assumptions": "—",
+     "scope": "—"
     },
     {
      "math": "PROVED：JCComp.t1_derived；JCReady.faithful_enough、JCReady.faithful_needed；nginx 模型上 JCNgx.ngx_t1",
@@ -1750,11 +1751,10 @@
    "status": "CONDITIONAL",
    "refs": [
     "JCLenNgx.len_agrees",
-    "JCIndep.faithful_reads_field",
-    "JCLf.lf_agrees"
+    "JCIndep.faithful_reads_field"
    ],
-   "note": "读方 25 个定义（加上单独 LF 的参数为 34），nginx 解析模型的描述 176 个；下界：描述 nginx 必须读长度字段",
-   "condition": "正常请求类，每行可用 CRLF 或单独 LF 结尾（JCLf.LNormal）；nginx 不提前应答并关闭"
+   "note": "读方 25 个定义，nginx 解析模型的描述 176 个；下界：描述 nginx 必须读长度字段",
+   "condition": "正常请求类 JCLen.Normal；nginx 不提前应答并关闭"
   },
   {
    "q": "T1 是否减少了实现符合性证明成本",
@@ -1771,11 +1771,10 @@
    "status": "CONDITIONAL",
    "refs": [
     "JCLenNgx.len_t1",
-    "JCLenNgx.len_not_faithful",
-    "JCLf.lf_t1"
+    "JCLenNgx.len_not_faithful"
    ],
    "note": "读方描述的定义闭包不含 nginx；类外的分歧还没有描述",
-   "condition": "正常请求类，每行可用 CRLF 或单独 LF 结尾（JCLf.LNormal）；nginx 不提前应答并关闭"
+   "condition": "正常请求类 JCLen.Normal；nginx 不提前应答并关闭"
   },
   {
    "q": "T1 是否具有优于 T0 的现实解释证据",
