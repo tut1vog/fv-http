@@ -839,7 +839,25 @@
     "quantifier": null,
     "system": null,
     "execution": null,
-    "statement": "读方提前结束之后是否继续在同一连接上读取",
+    "statement": "读方结束一条报文之后是否继续在同一连接上读取",
+    "quote": null,
+    "locator": null,
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-U19L",
+    "report": null,
+    "status": "UNKNOWN",
+    "origin": "SOURCE",
+    "about": "INPUT",
+    "asserts": null,
+    "quantifier": null,
+    "system": null,
+    "execution": null,
+    "statement": "写方写出的 HTTP/1 请求，是否仍由客户端给出的 Content-Length 定界，而不是由写方重新计算或改用 chunked",
     "quote": null,
     "locator": null,
     "derived_from": [],
@@ -2468,8 +2486,9 @@
      }
     ],
     "coverage": {
-     "status": "ARGUED",
-     "why": "两种情形按「有无后续字节」穷尽；都满足三条前提"
+     "status": "OPEN",
+     "why": "没有列全：前提说前端「常」按 Content-Length 读，是对一类组件的概括，不能确定本系统的行为。反例是没有后续字节的情形",
+     "reviews": []
     }
    },
    {
@@ -2662,8 +2681,9 @@
      }
     ],
     "coverage": {
-     "status": "ARGUED",
-     "why": "反例只需一个：下一跳读完全部内容的系统满足唯一的前提"
+     "status": "OPEN",
+     "why": "没有列全。反例只需一个：下一跳读完全部内容的系统满足唯一的前提",
+     "reviews": []
     }
    },
    {
@@ -2829,8 +2849,9 @@
      }
     ],
     "coverage": {
-     "status": "ARGUED",
-     "why": "反例只需一个，并且文献中确有这样的读方；中途放弃的读取在 D1 的记录中只能写成一条较短的报文"
+     "status": "OPEN",
+     "why": "没有列全。反例只需一个，并且文献中确有这样的读方；中途放弃的读取在 D1 的记录中只能写成一条较短的报文",
+     "reviews": []
     }
    },
    {
@@ -3133,8 +3154,9 @@
      }
     ],
     "coverage": {
-     "status": "ARGUED",
-     "why": "两种情形按「是否提前响应」穷尽；都满足三条前提"
+     "status": "OPEN",
+     "why": "没有列全：读方提前响应之后也可能关闭连接，前提没有排除。反例是双方一直等待的情形",
+     "reviews": []
     }
    },
    {
@@ -3158,7 +3180,8 @@
      "FCT-020"
     ],
     "unknown": [
-     "FCT-U19"
+     "FCT-U19",
+     "FCT-U19L"
     ],
     "conclusions": {
      "Q-CROSS": {
@@ -3189,12 +3212,13 @@
     "encoding": [
      {
       "id": "reuse",
-      "why": "继续读，剩余内容成为报文",
+      "why": "沿用客户端给出的较短长度；读方提前结束后继续读，剩余内容成为报文",
       "holds": {
        "FCT-015a": true,
        "FCT-015b": true,
        "FCT-017": true,
-       "FCT-U19": true
+       "FCT-U19": true,
+       "FCT-U19L": true
       },
       "runs": [
        {
@@ -3229,12 +3253,13 @@
      },
      {
       "id": "close",
-      "why": "响应后关闭，剩余内容没有被读",
+      "why": "沿用较短长度；读方提前结束后关闭，剩余内容没有被读",
       "holds": {
        "FCT-015a": true,
        "FCT-015b": true,
        "FCT-017": true,
-       "FCT-U19": false
+       "FCT-U19": false,
+       "FCT-U19L": true
       },
       "runs": [
        {
@@ -3260,13 +3285,55 @@
       ],
       "complete": {
        "basis": "construction",
-       "ref": "响应后关闭，剩余内容没有被读"
+       "ref": "沿用较短长度；读方提前结束后关闭，剩余内容没有被读"
+      }
+     },
+     {
+      "id": "rewrites",
+      "why": "写方不核对收到的长度，但写出时按帧长度重新给出长度或改用 chunked；读方按 CL 或 TE 定界，与写方一致",
+      "holds": {
+       "FCT-015a": true,
+       "FCT-015b": true,
+       "FCT-017": true,
+       "FCT-U19": true,
+       "FCT-U19L": false
+      },
+      "runs": [
+       {
+        "id": "run-1",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "assoc": []
+       }
+      ],
+      "complete": {
+       "basis": "construction",
+       "ref": "写方不核对收到的长度，但写出时按帧长度重新给出长度或改用 chunked；读方按 CL 或 TE 定界，与写方一致"
       }
      }
     ],
     "coverage": {
-     "status": "ARGUED",
-     "why": "写方不核对长度，所以发送者可以给出比实际内容短的 Content-Length；读方只能按 CL 或 TE 定界，必然提前结束。两种情形按「之后是否继续读」穷尽"
+     "status": "OPEN",
+     "why": "没有列全。三条前提都没有说写方写出的请求由什么定界；「不核对」不等于「原样转发」。推理假设逐条登记在 review.json 的 assumptions。",
+     "reviews": []
     }
    }
   ]
@@ -3344,7 +3411,9 @@
    "D_cross": 0,
    "E_certified": 0,
    "E_apart": 0,
-   "E_semantic_max": 0,
+   "E_semantic_max_conditional": 0,
+   "E_semantic_max_reviewed": 5,
+   "E_semantic_min_reviewed": 0,
    "open": {
     "NO_STATEMENT": 4,
     "CONFLICTING": 0,
@@ -3367,9 +3436,11 @@
    "D_absent": 0,
    "D": 3,
    "D_cross": 0,
-   "E_certified": 1,
+   "E_certified": 0,
    "E_apart": 0,
-   "E_semantic_max": 1,
+   "E_semantic_max_conditional": 0,
+   "E_semantic_max_reviewed": 3,
+   "E_semantic_min_reviewed": 0,
    "open": {
     "NO_STATEMENT": 6,
     "CONFLICTING": 0,
@@ -3379,7 +3450,7 @@
    },
    "gap": {
     "MISSING_ENCODING": 0,
-    "INSUFFICIENT_FACTS": 2,
+    "INSUFFICIENT_FACTS": 3,
     "INCOMPLETE_COVERAGE": 0,
     "INCONSISTENT_EVIDENCE": 0,
     "UNRESOLVED": 0

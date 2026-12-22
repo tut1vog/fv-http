@@ -667,8 +667,9 @@
      }
     ],
     "coverage": {
-     "status": "ARGUED",
-     "why": "引文只说处理不正确，没有说偏向哪一边；两种都满足前提"
+     "status": "OPEN",
+     "why": "没有列全。引文只说处理不正确，没有说偏向哪一边；两种都满足前提",
+     "reviews": []
     }
    },
    {
@@ -787,7 +788,9 @@
    "D_cross": 0,
    "E_certified": 0,
    "E_apart": 0,
-   "E_semantic_max": 0,
+   "E_semantic_max_conditional": 0,
+   "E_semantic_max_reviewed": 0,
+   "E_semantic_min_reviewed": 0,
    "open": {
     "NO_STATEMENT": 4,
     "CONFLICTING": 0,
@@ -812,7 +815,9 @@
    "D_cross": 0,
    "E_certified": 0,
    "E_apart": 0,
-   "E_semantic_max": 0,
+   "E_semantic_max_conditional": 0,
+   "E_semantic_max_reviewed": 0,
+   "E_semantic_min_reviewed": 0,
    "open": {
     "NO_STATEMENT": 4,
     "CONFLICTING": 0,

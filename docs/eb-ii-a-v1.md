@@ -2,6 +2,8 @@
 
 2026-12-22。**这是开发性试编码。** 材料是 EVAL 已冻结的 12 个现象与 4 个对照，编码者只有一名，就是契约与选材规则的作者，而且读过 EVAL 的标签。它不满足 RQ-13，不支持任何泛化结论，没有给候选评分，没有收集新材料，没有回到原文找新的引文，没有新增 Rocq 定理。
 
+**同日按交叉评审修订（EB-F06–F09）。** 撤回了原来唯一的已确认结论（EU-19 的 Q-END），E_certified 现在两个目标都是零；E_semantic 的上下界改为按是否经过独立复核分列；变体与主样本用同一套来源校验。
+
 登记在 [`evidence/eb/round-2/`](../evidence/eb/round-2/)，由 `scripts/eb_pilot.py` 重算（`make check-eb`）。契约见 [`eb-v1.md`](eb-v1.md)。
 
 ## 0. 五个验收问题
@@ -10,14 +12,14 @@
 | --- | --- |
 | 真实材料能否装进 EB 的结构？ | 能，但格式改了两处才装得下（只到年月的日期、事实所属的系统），还有三种内容表示不了：推测、中途放弃的读取、没有读完时的认识（第 9 节） |
 | 多少能独立定结论（D）？ | 域内 <!-- eb2:counts.main.Q-CROSS.N -->9<!-- /eb2 --> 个中，Q-CROSS <!-- eb2:counts.main.Q-CROSS.D -->5<!-- /eb2 --> 个，Q-END <!-- eb2:counts.main.Q-END.D -->3<!-- /eb2 --> 个，全部是肯定；否定为 <!-- eb2:counts.main.Q-CROSS.D_absent -->0<!-- /eb2 --> 个 |
-| 其中多少有充分的机制前提（E）？ | 已确认的 Q-CROSS <!-- eb2:counts.main.Q-CROSS.E_certified -->0<!-- /eb2 --> 个，Q-END <!-- eb2:counts.main.Q-END.E_certified -->1<!-- /eb2 --> 个；其余都给出了反例系统，所以 E_semantic 的上界与此相同 |
-| 要求跨来源独立，上限降多少？ | 降到 <!-- eb2:counts.main.Q-CROSS.E_apart -->0<!-- /eb2 --> 与 <!-- eb2:counts.main.Q-END.E_apart -->0<!-- /eb2 -->。没有一个结论的依据来自两个家族 |
-| 编不出来主要因为什么？ | 没有单一主因。主样本 17 处未确认中，文献 6 处，编码方法 7 处，契约 4 处；对照 8 处中，文献 7 处，契约 1 处。这是编码者一人的判断 |
+| 其中多少有充分的机制前提（E）？ | 已确认的 Q-CROSS <!-- eb2:counts.main.Q-CROSS.E_certified -->0<!-- /eb2 --> 个，Q-END <!-- eb2:counts.main.Q-END.E_certified -->0<!-- /eb2 --> 个。每个有结论的单元都给出了反例系统，但反例是否真的相容还没有独立复核，所以 E_semantic 目前只能说在 0 与 D 之间（第 6 节） |
+| 要求跨来源独立，上限降多少？ | E 已经是零，看不出降幅。从来源本身看：依据来自两个家族的结论为 <!-- eb2:counts.main.Q-CROSS.D_cross -->0<!-- /eb2 --> 与 <!-- eb2:counts.main.Q-END.D_cross -->0<!-- /eb2 --> 个，前提全部来自依据以外家族的单元为 <!-- eb2:premises_apart.Q-CROSS -->0<!-- /eb2 --> 与 <!-- eb2:premises_apart.Q-END -->0<!-- /eb2 --> 个，所以即使前提充分，E_apart 也是零 |
+| 编不出来主要因为什么？ | 没有单一主因。主样本 18 处未确认中，文献 6 处，编码方法 8 处，契约 4 处；对照 8 处中，文献 7 处，契约 1 处。这是编码者一人的判断 |
 
 三点需要一起读：
 
-1. **上限对编码约定很敏感。** 改一条约定（把利用条件当作前提），E_certified 从 0 与 1 变成 <!-- eb2:variants.V-CONDITION.Q-CROSS.E_certified -->2<!-- /eb2 --> 与 <!-- eb2:variants.V-CONDITION.Q-END.E_certified -->3<!-- /eb2 -->。在约定经过评审之前，这些数字不宜用来定阈值。
-2. **跨来源独立在这批材料上是文献的限制，不受这两条约定影响。** 两种变体下 E_apart 都仍是 0。
+1. **条件上界对编码约定很敏感。** 允许把利用条件当作前提，编码者自己的条件上界从 0 与 0 变成 <!-- eb2:variants.V-CONDITION.Q-CROSS.E_semantic_max_conditional -->2<!-- /eb2 --> 与 <!-- eb2:variants.V-CONDITION.Q-END.E_semantic_max_conditional -->2<!-- /eb2 -->；这两个单元也只是不再有反例，并没有确认。在约定经过评审之前，这些数字不宜用来定阈值。
+2. **跨来源独立在这批材料上是文献的限制。** 有结论的单元，前提与依据都出自同一家族。
 3. **来源常把机制写成结果。** 「剩余内容被当作新请求」既是读方的行为，也是 Q-CROSS 本身；前提与依据不相交的要求会把它留在依据一侧，前提随之不足。
 
 12 个现象按层抽取，不代表 46 个主现象；这些比例只描述样本，不能外推。
@@ -97,7 +99,7 @@ EVAL 为样本引用的每条事实都有去处；引文逐字照用，一段引
 | EU-02 | TE.CL：前端按 chunked、后端不按 chunked | S-PART | 3 / 9 / 0 | 未决 | 未决 | yes |
 | EU-41 | 前端读取越过响应结尾并转发多余字节 | S-PART | 0 / 3 / 0 | 未决 | 未决 | yes |
 | EU-06 | 0.CL：前端认为没有请求内容、后端按 Content-Length 等待 | S-RICH | 3 / 11 / 1 | 肯定，INSUFFICIENT_FACTS | 肯定，INSUFFICIENT_FACTS | yes |
-| EU-19 | H2.CL：前端按 HTTP/2 帧长度、后端按 Content-Length | S-RICH | 3 / 3 / 1 | 肯定，INSUFFICIENT_FACTS | 肯定，已确认 | yes |
+| EU-19 | H2.CL：前端按 HTTP/2 帧长度、后端按 Content-Length | S-RICH | 3 / 3 / 2 | 肯定，INSUFFICIENT_FACTS | 肯定，INSUFFICIENT_FACTS | yes |
 
 **对照的适用性。**
 
@@ -133,19 +135,36 @@ EVAL 为样本引用的每条事实都有去处；引文逐字照用，一段引
 | --- | --- | --- |
 | N | <!-- eb2:counts.main.Q-CROSS.N -->9<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.N -->9<!-- /eb2 --> |
 | D | <!-- eb2:counts.main.Q-CROSS.D -->5<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.D -->3<!-- /eb2 --> |
-| E_certified | <!-- eb2:counts.main.Q-CROSS.E_certified -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.E_certified -->1<!-- /eb2 --> |
-| E_semantic 的上界 | <!-- eb2:counts.main.Q-CROSS.E_semantic_max -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.E_semantic_max -->1<!-- /eb2 --> |
+| E_certified | <!-- eb2:counts.main.Q-CROSS.E_certified -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.E_certified -->0<!-- /eb2 --> |
+| E_semantic_max_conditional（接受编码者的相容性论证时） | <!-- eb2:counts.main.Q-CROSS.E_semantic_max_conditional -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.E_semantic_max_conditional -->0<!-- /eb2 --> |
+| E_semantic_max_reviewed（只扣除已独立复核的） | <!-- eb2:counts.main.Q-CROSS.E_semantic_max_reviewed -->5<!-- /eb2 -->（未评审） | <!-- eb2:counts.main.Q-END.E_semantic_max_reviewed -->3<!-- /eb2 -->（未评审） |
+| E_semantic_min_reviewed（充分性已独立复核的） | <!-- eb2:counts.main.Q-CROSS.E_semantic_min_reviewed -->0<!-- /eb2 -->（未评审） | <!-- eb2:counts.main.Q-END.E_semantic_min_reviewed -->0<!-- /eb2 -->（未评审） |
 
-有结论的单元都完成了编码，上下界重合。唯一确认的是 EU-19 的 Q-END：前端不核对长度，后端只能按 CL 或 TE 定界，所以必然能够提前结束。同一单元的 Q-CROSS 不成立，因为来源没有独立说明之后是否继续使用连接。
+**能够无保留公布的只有后两行：区间是 0 到 D。** 还没有任何独立复核，所以区间没有收窄。E_certified 与条件上界都是零，只说明按编码者自己的论证，没有一个单元的前提充分；这不等于区间已经确定。
 
-反例系统中有两个直接来自文献：EU-08 的读方可以先丢弃剩余内容（Klein 2020 记录过这样的服务器）；EU-06 的双方可以一直互相等待（同一来源说这是通常的结果）。其余反例由编码者按未知事实构造，是否真的相容需要复核（HR-11）。
+**EU-19 的重审（EB-F08）。** 要确认 Q-END，需要对每个与前提相容的系统 s 证明 Q-END(s)。这依赖下面六条，其中只有一条由前提对本系统直接陈述：
+
+| 编号 | 需要假设 | 依据 | 否则 |
+| --- | --- | --- | --- |
+| AS-1 | 前端按 HTTP/2 帧长度确定内容 | 只有对一类组件的概括（FCT-015a） | 来源说「几乎总是」；本系统的前端可能是例外 |
+| AS-2 | 前端不核对 content-length，不因不一致而拒绝 | 前提直接陈述（FCT-017） | — |
+| AS-3 | 客户端可以给出比实际内容短的 content-length | 没有陈述 | 只有结果句提到「长度不正确」（FCT-018c），没有取作前提 |
+| AS-4 | 前端把这个长度写进 HTTP/1 请求，不重新计算，也不改用 chunked | 没有陈述 | 不核对而重新给出长度的前端也满足 FCT-017；即反例系统 rewrites |
+| AS-5 | 后端按这个长度定界 | 只有对一类组件的概括（FCT-015b） | 来源说后端只能用 CL 或 TE，没有说本系统用哪一个 |
+| AS-6 | 后端按较短的长度取走一条完整报文，不报错 | 没有陈述 | 后端可能因格式不合而拒绝 |
+
+AS-4 不成立时有明确的反例：前端不核对收到的长度，但写出请求时按帧长度重新给出长度或改用 chunked。它满足全部三条前提，两方的结束位置却一致。因此原报告的「必然能够提前结束」不成立，结论撤回。来源的独立结论不变：Q-END 与 Q-CROSS 都是 `VIOLATED`；两者都**未获得前提充分性确认**，记为 `INSUFFICIENT_FACTS`。
+
+同样的问题也见于别的单元：EU-39 用到「前端常按 Content-Length 读取」，EU-06 没有排除提前响应之后关闭连接。所以全部编码的覆盖都降为 `OPEN`。程序现在规定：覆盖要写成 `ARGUED`，须先有登记并复核过的假设清单；这样的清单目前一份也没有。
+
+反例系统中有两个直接来自文献：EU-08 的读方可以先丢弃剩余内容（Klein 2020 记录过这样的服务器）；EU-06 的双方可以一直互相等待（同一来源说这是通常的结果）。其余反例由编码者构造。全部反例都待 HR-11 复核。
 
 ## 7. 未定案的原因（EB18）
 
 | D − E_certified | Q-CROSS | Q-END |
 | --- | --- | --- |
 | MISSING_ENCODING | <!-- eb2:counts.main.Q-CROSS.gap.MISSING_ENCODING -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.gap.MISSING_ENCODING -->0<!-- /eb2 --> |
-| INSUFFICIENT_FACTS | <!-- eb2:counts.main.Q-CROSS.gap.INSUFFICIENT_FACTS -->5<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.gap.INSUFFICIENT_FACTS -->2<!-- /eb2 --> |
+| INSUFFICIENT_FACTS | <!-- eb2:counts.main.Q-CROSS.gap.INSUFFICIENT_FACTS -->5<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.gap.INSUFFICIENT_FACTS -->3<!-- /eb2 --> |
 | INCOMPLETE_COVERAGE | <!-- eb2:counts.main.Q-CROSS.gap.INCOMPLETE_COVERAGE -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.gap.INCOMPLETE_COVERAGE -->0<!-- /eb2 --> |
 | INCONSISTENT_EVIDENCE | <!-- eb2:counts.main.Q-CROSS.gap.INCONSISTENT_EVIDENCE -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.gap.INCONSISTENT_EVIDENCE -->0<!-- /eb2 --> |
 | UNRESOLVED | <!-- eb2:counts.main.Q-CROSS.gap.UNRESOLVED -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.gap.UNRESOLVED -->0<!-- /eb2 --> |
@@ -155,7 +174,7 @@ N − D 的登记原因全部是 `NO_STATEMENT`（Q-CROSS <!-- eb2:counts.main.Q
 | 原因 | 含义 | Q-CROSS | Q-END | 对照 Q-CROSS | 对照 Q-END |
 | --- | --- | --- | --- | --- | --- |
 | LITERATURE（文献） | 所收来源没有陈述，或只作推测 | <!-- eb2:causes.main.Q-CROSS.LITERATURE -->3<!-- /eb2 --> | <!-- eb2:causes.main.Q-END.LITERATURE -->3<!-- /eb2 --> | <!-- eb2:causes.controls.Q-CROSS.LITERATURE -->3<!-- /eb2 --> | <!-- eb2:causes.controls.Q-END.LITERATURE -->4<!-- /eb2 --> |
-| EXTRACTION（编码方法） | EVAL 摘录的引文没有，来源可能有；本轮规则不回源 | <!-- eb2:causes.main.Q-CROSS.EXTRACTION -->3<!-- /eb2 --> | <!-- eb2:causes.main.Q-END.EXTRACTION -->0<!-- /eb2 --> | <!-- eb2:causes.controls.Q-CROSS.EXTRACTION -->0<!-- /eb2 --> | <!-- eb2:causes.controls.Q-END.EXTRACTION -->0<!-- /eb2 --> |
+| EXTRACTION（编码方法） | EVAL 摘录的引文没有，来源可能有；本轮规则不回源 | <!-- eb2:causes.main.Q-CROSS.EXTRACTION -->3<!-- /eb2 --> | <!-- eb2:causes.main.Q-END.EXTRACTION -->1<!-- /eb2 --> | <!-- eb2:causes.controls.Q-CROSS.EXTRACTION -->0<!-- /eb2 --> | <!-- eb2:causes.controls.Q-END.EXTRACTION -->0<!-- /eb2 --> |
 | CONVENTION（编码方法） | 试编码的拆分约定没有取用 | <!-- eb2:causes.main.Q-CROSS.CONVENTION -->2<!-- /eb2 --> | <!-- eb2:causes.main.Q-END.CONVENTION -->2<!-- /eb2 --> | <!-- eb2:causes.controls.Q-CROSS.CONVENTION -->0<!-- /eb2 --> | <!-- eb2:causes.controls.Q-END.CONVENTION -->0<!-- /eb2 --> |
 | CONTRACT（契约） | EB 的证据标准或 D1 的记录格式不接受、不能表示 | <!-- eb2:causes.main.Q-CROSS.CONTRACT -->1<!-- /eb2 --> | <!-- eb2:causes.main.Q-END.CONTRACT -->3<!-- /eb2 --> | <!-- eb2:causes.controls.Q-CROSS.CONTRACT -->1<!-- /eb2 --> | <!-- eb2:causes.controls.Q-END.CONTRACT -->0<!-- /eb2 --> |
 
@@ -181,7 +200,8 @@ INSUFFICIENT_FACTS 指**登记的前提**不足，不等于文献不足：EXTRAC
 | EU-41 | Q-END | LITERATURE | 同上 |
 | EU-06 | Q-CROSS | CONVENTION | 后端提前响应是利用条件，不是对系统的陈述；没有取作前提。来源也说通常的结果是死锁 |
 | EU-06 | Q-END | CONVENTION | 同上 |
-| EU-19 | Q-CROSS | EXTRACTION | 读方之后继续使用连接只见于后果句；原文可能另有说明 |
+| EU-19 | Q-CROSS | EXTRACTION | 前端写出的请求由什么定界、读方之后是否继续使用连接，引文都没有独立说明；原文可能另有说明 |
+| EU-19 | Q-END | EXTRACTION | 引文没有说明前端写出的请求由什么定界；「长度不正确」只见于结果句。原文可能另有说明 |
 | EU-49 | Q-CROSS | LITERATURE | 来源说的正是单凭现象无法区分 |
 | EU-49 | Q-END | LITERATURE | 同上 |
 | EU-50 | Q-CROSS | LITERATURE | 只说有些安全的服务器会提前响应，没有说明边界 |
@@ -195,19 +215,21 @@ INSUFFICIENT_FACTS 指**登记的前提**不足，不等于文献不足：EXTRAC
 
 ## 8. 敏感度（EB19）
 
-| 口径 | 目标 | D | E_certified | E_semantic 上界 | E_apart |
+| 口径 | 目标 | D | E_certified | E_semantic_max_conditional | E_apart |
 | --- | --- | --- | --- | --- | --- |
-| 本轮约定 | Q-CROSS | <!-- eb2:counts.main.Q-CROSS.D -->5<!-- /eb2 --> | <!-- eb2:counts.main.Q-CROSS.E_certified -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-CROSS.E_semantic_max -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-CROSS.E_apart -->0<!-- /eb2 --> |
-| 本轮约定 | Q-END | <!-- eb2:counts.main.Q-END.D -->3<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.E_certified -->1<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.E_semantic_max -->1<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.E_apart -->0<!-- /eb2 --> |
-| V-TERM：接受类别名称作陈述 | Q-CROSS | <!-- eb2:variants.V-TERM.Q-CROSS.D -->7<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-CROSS.E_certified -->0<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-CROSS.E_semantic_max -->2<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-CROSS.E_apart -->0<!-- /eb2 --> |
-| V-TERM | Q-END | <!-- eb2:variants.V-TERM.Q-END.D -->4<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-END.E_certified -->1<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-END.E_semantic_max -->2<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-END.E_apart -->0<!-- /eb2 --> |
-| V-CONDITION：接受利用条件与前置情形作前提 | Q-CROSS | <!-- eb2:variants.V-CONDITION.Q-CROSS.D -->5<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-CROSS.E_certified -->2<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-CROSS.E_semantic_max -->2<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-CROSS.E_apart -->0<!-- /eb2 --> |
-| V-CONDITION | Q-END | <!-- eb2:variants.V-CONDITION.Q-END.D -->3<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-END.E_certified -->3<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-END.E_semantic_max -->3<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-END.E_apart -->0<!-- /eb2 --> |
+| 本轮约定 | Q-CROSS | <!-- eb2:counts.main.Q-CROSS.D -->5<!-- /eb2 --> | <!-- eb2:counts.main.Q-CROSS.E_certified -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-CROSS.E_semantic_max_conditional -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-CROSS.E_apart -->0<!-- /eb2 --> |
+| 本轮约定 | Q-END | <!-- eb2:counts.main.Q-END.D -->3<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.E_certified -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.E_semantic_max_conditional -->0<!-- /eb2 --> | <!-- eb2:counts.main.Q-END.E_apart -->0<!-- /eb2 --> |
+| V-TERM：接受类别名称作陈述 | Q-CROSS | <!-- eb2:variants.V-TERM.Q-CROSS.D -->7<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-CROSS.E_certified -->0<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-CROSS.E_semantic_max_conditional -->2<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-CROSS.E_apart -->0<!-- /eb2 --> |
+| V-TERM | Q-END | <!-- eb2:variants.V-TERM.Q-END.D -->4<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-END.E_certified -->0<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-END.E_semantic_max_conditional -->1<!-- /eb2 --> | <!-- eb2:variants.V-TERM.Q-END.E_apart -->0<!-- /eb2 --> |
+| V-CONDITION：接受利用条件与前置情形作前提 | Q-CROSS | <!-- eb2:variants.V-CONDITION.Q-CROSS.D -->5<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-CROSS.E_certified -->0<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-CROSS.E_semantic_max_conditional -->2<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-CROSS.E_apart -->0<!-- /eb2 --> |
+| V-CONDITION | Q-END | <!-- eb2:variants.V-CONDITION.Q-END.D -->3<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-END.E_certified -->0<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-END.E_semantic_max_conditional -->2<!-- /eb2 --> | <!-- eb2:variants.V-CONDITION.Q-END.E_apart -->0<!-- /eb2 --> |
 
-- **同源口径（事实独立）**：E_certified 为 <!-- eb2:counts.main.Q-CROSS.E_certified -->0<!-- /eb2 --> 与 <!-- eb2:counts.main.Q-END.E_certified -->1<!-- /eb2 -->。
-- **跨源口径（来源独立）**：E_apart 为 <!-- eb2:counts.main.Q-CROSS.E_apart -->0<!-- /eb2 --> 与 <!-- eb2:counts.main.Q-END.E_apart -->0<!-- /eb2 -->；依据来自两个以上家族的结论（D_cross）为 <!-- eb2:counts.main.Q-CROSS.D_cross -->0<!-- /eb2 --> 与 <!-- eb2:counts.main.Q-END.D_cross -->0<!-- /eb2 -->。
+- **同源口径（事实独立）**：E_certified 为 <!-- eb2:counts.main.Q-CROSS.E_certified -->0<!-- /eb2 --> 与 <!-- eb2:counts.main.Q-END.E_certified -->0<!-- /eb2 -->。
+- **跨源口径（来源独立）**：E_apart 为 <!-- eb2:counts.main.Q-CROSS.E_apart -->0<!-- /eb2 --> 与 <!-- eb2:counts.main.Q-END.E_apart -->0<!-- /eb2 -->，但 E_certified 为零时它必然为零，不提供信息。有信息的是：前提全部来自依据以外家族的单元为 <!-- eb2:premises_apart.Q-CROSS -->0<!-- /eb2 --> 与 <!-- eb2:premises_apart.Q-END -->0<!-- /eb2 -->；依据来自两个以上家族的结论（D_cross）为 <!-- eb2:counts.main.Q-CROSS.D_cross -->0<!-- /eb2 --> 与 <!-- eb2:counts.main.Q-END.D_cross -->0<!-- /eb2 -->。
 - 其他家族提供过机制事实的只有 EU-06（3 条）与 EU-08（2 条）。EU-08 的那两条说的是另一个系统，行为恰好相反，不能支持该结论。所以跨来源独立即使可行，也只在被多次独立研究的机制上可行。
-- V-TERM 新增的单元没有编码，记为 MISSING_ENCODING，所以它只抬高 D 与上界。
+- V-TERM 新增的单元没有编码，记为 MISSING_ENCODING，所以它只抬高 D 与条件上界。
+- V-CONDITION 去掉了 EU-39 与 EU-06 的反例，但覆盖仍为 `OPEN`，记为 INCOMPLETE_COVERAGE，不计入 E_certified。初版曾把它们算作已确认（2 与 3，含 EU-19），依据与 EU-19 同样不足，一并撤回。
+- 每个变体登记允许改变的字段、新增的事实与涉及的单元；程序核对实际改变与登记恰好一致，并对变体做与主样本相同的来源校验。
 
 这说明把来源独立作为唯一准入条件，会使这批材料的上限为零。取舍属于 CF-03，待 JD 裁决。
 
@@ -218,19 +240,19 @@ INSUFFICIENT_FACTS 指**登记的前提**不足，不等于文献不足：EXTRAC
 - 发布日期可以只到年或月（`pdate`），不补造日期。
 - 事实可以写明所属系统。没有它，不同系统的相反行为会被误报为矛盾。
 
-建议，没有实施：
+建议，本轮没有实施；评审（2026-12-22）的处理列在最后一栏，留到下一轮：
 
-| 编号 | 问题 | 见于 | 建议 | 由谁决定 |
+| 编号 | 问题 | 见于 | 建议 | 评审处理 |
 | --- | --- | --- | --- | --- |
-| RV-1 | 来源自己标明的推测没有字段，只能放进背景 | EU-41、EU-06 | 事实增加「确定程度」，推测不得作前提或依据 | EB |
-| RV-2 | 读方中途放弃一条报文时，D1 只能把它写成较短的报文，会误判 Q-END | EU-08 | 执行记录区分「认为在此结束」与「读到此放弃」，或规定这类单元的 Q-END 未决 | JD |
-| RV-3 | 双方死锁时没有取走报文，来源说的「认为的长度不同」不进入 Q-END | EU-39、EU-06 | 确认这是 D1 有意的限制 | JD |
-| RV-4 | 只有类别名称的陈述怎样处理，影响 D | EU-02、EU-35、EU-37 | 来源自己定义过该名称时，可引用定义与使用两处，作为有依据的推断另行计数 | JD、EB |
-| RV-5 | 利用条件能否作前提，影响 E | EU-39、EU-06 | 把「能够发生」的结论改述为「在此条件下能够发生」，条件登记为前提 | JD、EB |
-| RV-6 | `NO_STATEMENT` 混合了文献没有、引文没有摘到、标准不接受三种情况 | 全部未决单元 | 拆分该代码 | EB |
-| RV-7 | 可靠性分级没有字段，而契约要求按可靠性分层 | 全部 | 来源增加分级 | EB |
+| RV-1 | 来源自己标明的推测没有字段，只能放进背景 | EU-41、EU-06 | 事实增加「确定程度」，推测不得作前提或依据 | 接受 |
+| RV-2 | 读方中途放弃一条报文时，D1 只能把它写成较短的报文，会误判 Q-END | EU-08 | 执行记录区分「认为在此结束」与「读到此放弃」，或规定这类单元的 Q-END 未决 | 提交 JD，暂保留未决 |
+| RV-3 | 双方死锁时没有取走报文，来源说的「认为的长度不同」不进入 Q-END | EU-39、EU-06 | 确认这是 D1 有意的限制 | 提交 JD |
+| RV-4 | 只有类别名称的陈述怎样处理，影响 D | EU-02、EU-35、EU-37 | 来源自己定义过该名称时，可引用定义与使用两处，作为有依据的推断另行计数 | 有条件接受：须有明确定义与来源依据，单独统计 |
+| RV-5 | 利用条件能否作前提，影响 E | EU-39、EU-06 | 把「能够发生」的结论改述为「在此条件下能够发生」，条件登记为前提 | 有条件接受：条件解释与无条件解释分列，是否计入主要成绩由 JD 决定 |
+| RV-6 | `NO_STATEMENT` 混合了文献没有、引文没有摘到、标准不接受三种情况 | 全部未决单元 | 拆分该代码 | 接受 |
+| RV-7 | 可靠性分级没有字段，而契约要求按可靠性分层 | 全部 | 来源增加分级 | 接受：来源与事实分别分级 |
 
-**下一步的建议。** 先裁决 RV-4、RV-5 与 CF-03，再由第二名编码者重编同一批材料，看结论是否稳定。EXTRACTION 一类回到已收录的原文补摘即可，不需要新来源。这些都在开发材料上进行，不涉及留出集。
+**下一步的建议。** 先处理 RV-4、RV-5 与 CF-03，再由符合独立性要求的第二名编码者重编同一批材料，看结论是否稳定。EXTRACTION 一类回到已收录的原文补摘即可，不需要新来源。这些都在开发材料上进行，不涉及留出集。
 
 ## 10. 局限
 
@@ -243,4 +265,4 @@ INSUFFICIENT_FACTS 指**登记的前提**不足，不等于文献不足：EXTRAC
 
     make check-eb
 
-`scripts/eb_pilot.py` 核对：样本等于登记规则的输出；每条引文是 EVAL 引文的子串，来源与定位相同；每条事实都有去处；字段映射列全；每处未确认都有一个原因；变体合格；结果与本文数字等于重算值。`scripts/test_eb_pilot.py` 核对这些检查确实会报错。引文是否忠实于原文、拆分是否恰当，程序看不出来。
+`scripts/eb_pilot.py` 核对：以下各项对主样本、对照与全部变体同样适用：样本等于登记规则的输出；每条引文是 EVAL 引文的子串，来源与定位相同；每条事实都有去处；字段映射列全；每处未确认都有一个原因；变体只改变登记过的内容；结果与本文数字等于重算值。`scripts/test_eb_pilot.py` 核对这些检查确实会报错。引文是否忠实于原文、拆分是否恰当，程序看不出来。

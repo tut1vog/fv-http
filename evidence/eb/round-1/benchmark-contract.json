@@ -195,8 +195,10 @@
   "D_cross": "D 中依据来自两个以上来源家族的单元数",
   "E_semantic": "D 中前提事实在理论上足以决定该结论的单元数。它是关于世界的陈述，程序算不出来，只能给出界",
   "E_certified": "D 中当前编码已确认的单元数：jd_eval 判为 SETTLED，并且论证了相容系统已列全",
-  "E_semantic_max": "D 减去 INSUFFICIENT_FACTS：只有给出反例系统的单元可以排除在 E_semantic 之外",
-  "E_bounds": "E_certified ≤ E_semantic ≤ E_semantic_max。左边要求证据忠实、编码正确、列全的论证成立；右边要求反例系统确实与前提相容。条件不成立时两边都不保证",
+  "E_semantic_max_conditional": "D 减去 INSUFFICIENT_FACTS。条件上界：只有接受编码者对反例系统相容性的论证时才成立",
+  "E_semantic_max_reviewed": "D 减去反例相容性已由编码者以外的人复核的 INSUFFICIENT_FACTS 单元。没有复核时等于 D",
+  "E_semantic_min_reviewed": "E_certified 中充分性论证已由编码者以外的人复核的单元数。没有复核时为 0",
+  "E_bounds": "可以无保留公布的区间是 E_semantic_min_reviewed ≤ E_semantic ≤ E_semantic_max_reviewed，前提是复核正确。E_certified 与 E_semantic_max_conditional 是编码者自己论证之下的值，两者相等不表示区间已经确定",
   "E_apart": "E_certified 中前提的来源家族与结论依据的来源家族不相交的单元数",
   "S": "候选 T 达到强解释的单元数，由 jd_eval 计算，只在 E_certified 的单元上计；没有确认的单元按未定案交给 JD",
   "inequality": "S_q(T) ≤ E_certified_q ≤ D_q ≤ N_q，E_apart_q ≤ E_certified_q",
@@ -205,7 +207,7 @@
    "S/N（全体域内覆盖率）",
    "S/E_certified（已确认单元上的覆盖率）",
    "D/N 与 E_certified/N（两级证据上限）",
-   "E_semantic_max/N",
+   "E_semantic 的条件上界与已复核上下界；没有复核时写明「未评审」",
    "N − D 与 D − E_certified 的原因分布",
    "E_apart/N 与 D_cross/N",
    "D_violated 与 D_absent",
@@ -303,7 +305,7 @@
   {
    "code": "UNKNOWN_RESOLVED",
    "task": "EB05",
-   "what": "编码对每个未知事实同时保留成立与不成立的系统"
+   "what": "在满足全部前提的系统（与 jd_eval 的 admitted 相同）中，每个未知事实仍同时保留成立与不成立；没有这样的系统时单元不计为已确认"
   },
   {
    "code": "OVERLAP",
@@ -344,6 +346,11 @@
    "code": "ENCODING",
    "task": "EB02",
    "what": "相容系统是合格的 JD 材料，并写明列全的程度；执行级单元只有一条执行"
+  },
+  {
+   "code": "REVIEW",
+   "task": "EB17",
+   "what": "对充分性的复核来自整理者与编码者以外的已登记参与者，每人每目标一条"
   },
   {
    "code": "COUNTING",

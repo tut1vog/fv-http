@@ -78,6 +78,42 @@ def data():
             "main": load(DIR + "trial-main.json"), "controls": load(DIR + "trial-controls.json")}
 
 
+def check_material(name, b, want, M, say):
+    """The bundle is the registered sample, and every fact in it is a quotation
+    of EVAL at its place.  The same for the encoding and for every variant."""
+    raw = b["raw"]
+    if [p["dev_overlap"] for p in raw["phenomena"]] != [[i] for i in want]:
+        return say(f"{name}: not the sample of the registered rule")
+    if b["dataset"] != "EB-DEV" or b["generalisation"] or b["claims_asserted"] != ["IND-RAW"] or b["synthetic"]:
+        say(f"{name}: a trial encoding is development material and asserts no independence")
+    reports = {r["id"]: r for r in raw["reports"]}
+    for f in raw["facts"]:
+        if f["status"] == "UNKNOWN":
+            continue
+        e = next((e for i in want for e in M[i]["pool"] if e["id"] == origin(f["id"])), None)
+        if e is None:
+            say(f"{name} {f['id']}: not from the pool of the sample")
+        elif f["quote"] is None or f["quote"] not in e["quote"] or (f["locator"], reports[f["report"]]["source"]) != (e["locator"], e["source"]):
+            say(f"{name} {f['id']}: the quotation, place or source is not that of {e['id']}")
+    for i, u in zip(want, raw["units"]):
+        used = {origin(f) for f in u["premises"] + u["background"] + [f for c in u["conclusions"].values() for f in c["basis"]]}
+        if odd := used ^ {e["id"] for e in M[i]["pool"]}:
+            say(f"{name} {u['id']}: not every fact of {i} has a place: " + ", ".join(sorted(map(str, odd))))
+        if u["coverage"] and u["coverage"]["status"] == "ARGUED":
+            say(f"{name} {u['id']}: coverage is argued, but no reviewed list of assumptions supports it")
+
+
+def changes(a, b):
+    """What differs between two bundles: (kind, where).  The counts follow from the rest."""
+    out = {("bundle." + k, "") for k in set(a) | set(b) if k not in ("raw", "statistics") and a.get(k) != b.get(k)}
+    for name in a["raw"]:
+        kind = "unit" if name == "units" else "fact" if name == "facts" else name
+        x, y = ({r["id"]: r for r in z["raw"][name]} for z in (a, b))
+        out |= {(kind + " added", i) for i in set(y) - set(x)} | {(kind + " removed", i) for i in set(x) - set(y)}
+        out |= {(f"{kind}.{k}", i) for i in set(x) & set(y) for k in set(x[i]) | set(y[i]) if x[i].get(k) != y[i].get(k)}
+    return out
+
+
 def report(d):
     """Everything that is computed from the encoding (EB15-EB19)."""
     eb = checker()
@@ -107,11 +143,17 @@ def report(d):
                     causes[part, q, where.get((u["id"], q))] += 1
             out["units"].append(row)
     out["causes"] = {part: {q: {c: causes[part, q, c] for c in d["review"]["causes"]} for q in eb.TARGETS} for part in ("main", "controls")}
+    # E_apart is 0 whenever nothing is certified; this is what the sources themselves allow
+    ids = eb.raw_layer(K["schema"], d["main"]["raw"], lambda *a: None)
+    fam = lambda fs: eb.families(ids, fs)[1]
+    out["premises_apart"] = {q: sum(u["scope"]["in"] and bool(c["basis"]) and not fam(eb.closure(ids["fact"], u["premises"])) & fam(c["basis"])
+                                    for u in ids["unit"].values() for c in [u["conclusions"][q]]) for q in eb.TARGETS}
     out["variants"] = {}
     for v in d["review"]["variants"]:                    # the same material under another convention
         b = eb.edited(d["main"], v["edits"])
-        b["statistics"] = eb.check_any(K, b)[1]
-        out["variants"][v["id"]] = {"errors": sorted({c for c, _ in eb.check_any(K, b)[0]}), **{q: {k: b["statistics"][q][k] for k in ("N", "D", "E_certified", "E_semantic_max", "E_apart", "D_cross")} for q in eb.TARGETS}}
+        n = eb.check_any(K, b)[1]                        # None if it cannot be counted
+        b["statistics"] = n
+        out["variants"][v["id"]] = {"errors": sorted({c for c, _ in eb.check_any(K, b)[0]}), **{q: n and {k: n[q][k] for k in ("N", "D", "E_certified", "E_semantic_max_conditional", "E_apart", "D_cross")} for q in eb.TARGETS}}
     src = {s["id"]: s for p in ("main", "controls") for s in d[p]["raw"]["sources"]}
     ev = {s["id"]: s["family"] for s in load(EVAL + "sources.json")["sources"]}
     out["sources"] = {"sources": len(src), "families_eval": len({ev[s] for s in src}), "families_eb": len({s["family"] for s in src.values()})}
@@ -145,26 +187,19 @@ def check(d):
         say("mapping: a class that does not fit its target")
     sample = {"main": [i for i, s in select(d["selection"]) if s != "CONTROL"], "controls": [i for i, s in select(d["selection"]) if s == "CONTROL"]}
     for part, want in sample.items():
-        b, raw = d[part], d[part]["raw"]
-        if [p["dev_overlap"] for p in raw["phenomena"]] != [[i] for i in want]:
-            say(f"{part}: not the sample of the registered rule")
-            continue
-        if b["dataset"] != "EB-DEV" or b["generalisation"] or b["claims_asserted"] != ["IND-RAW"] or b["synthetic"]:
-            say(f"{part}: a trial encoding is development material and asserts no independence")
-        facts = {f["id"]: f for f in raw["facts"]}
-        reports = {r["id"]: r for r in raw["reports"]}
-        for f in facts.values():
-            if f["status"] == "UNKNOWN":
-                continue
-            e = next((e for i in want for e in M[i]["pool"] if e["id"] == origin(f["id"])), None)
-            if e is None:
-                say(f"{f['id']}: not from the pool of the sample")
-            elif f["quote"] not in e["quote"] or (f["locator"], reports[f["report"]]["source"]) != (e["locator"], e["source"]):
-                say(f"{f['id']}: the quotation, place or source is not that of {e['id']}")
-        for i, u in zip(want, raw["units"]):
-            used = {origin(f) for f in u["premises"] + u["background"] + [f for c in u["conclusions"].values() for f in c["basis"]]}
-            if used != {e["id"] for e in M[i]["pool"]}:
-                say(f"{u['id']}: not every fact of {i} has a place: " + ", ".join(sorted(used ^ {e["id"] for e in M[i]["pool"]})))
+        check_material(part, d[part], want, M, say)
+    for v in d["review"]["variants"]:
+        b = eb.edited(d["main"], v["edits"])
+        check_material(v["id"], b, sample["main"], M, say)
+        diff = changes(d["main"], b)
+        if odd := sorted({k for k, _ in diff} - set(v["allows"])):
+            say(f"variant {v['id']}: changes what it does not register: " + ", ".join(odd))
+        if {i for k, i in diff if k == "fact added"} != set(v["adds"]) or {i for k, i in diff if k.startswith("unit")} != set(v["units"]):
+            say(f"variant {v['id']}: the added facts or changed units are not the registered ones")
+    known = {f["id"]: f for f in d["main"]["raw"]["facts"]}
+    for x in d["review"]["assumptions"]["items"]:
+        if x["support"] not in d["review"]["assumptions"]["levels"] or bool(x["facts"]) != (x["support"] != "NOT_STATED") or not set(x["facts"]) <= set(known):
+            say(f"review {x['id']}: support and facts do not fit")
     r = report(d)
     short = {(u["unit"], q) for u in r["units"] for q, t in u["targets"].items() if t["short_of"]}
     said = [(c["unit"], c["target"]) for c in d["review"]["not_certified"]]
@@ -183,7 +218,7 @@ def numbers(r):
     def walk(x, p):
         for k, v in x.items():
             walk(v, p + [k]) if isinstance(v, dict) else flat.__setitem__(".".join(p + [k]), v)
-    walk({k: r[k] for k in ("counts", "causes", "variants", "sources", "mapping")}, [])
+    walk({k: r[k] for k in ("counts", "causes", "premises_apart", "variants", "sources", "mapping")}, [])
     return flat
 
 

@@ -78,7 +78,9 @@
     "D_cross": 0,
     "E_certified": 0,
     "E_apart": 0,
-    "E_semantic_max": 0,
+    "E_semantic_max_conditional": 0,
+    "E_semantic_max_reviewed": 5,
+    "E_semantic_min_reviewed": 0,
     "open": {
      "NO_STATEMENT": 4,
      "CONFLICTING": 0,
@@ -101,9 +103,11 @@
     "D_absent": 0,
     "D": 3,
     "D_cross": 0,
-    "E_certified": 1,
+    "E_certified": 0,
     "E_apart": 0,
-    "E_semantic_max": 1,
+    "E_semantic_max_conditional": 0,
+    "E_semantic_max_reviewed": 3,
+    "E_semantic_min_reviewed": 0,
     "open": {
      "NO_STATEMENT": 6,
      "CONFLICTING": 0,
@@ -113,7 +117,7 @@
     },
     "gap": {
      "MISSING_ENCODING": 0,
-     "INSUFFICIENT_FACTS": 2,
+     "INSUFFICIENT_FACTS": 3,
      "INCOMPLETE_COVERAGE": 0,
      "INCONSISTENT_EVIDENCE": 0,
      "UNRESOLVED": 0
@@ -132,7 +136,9 @@
     "D_cross": 0,
     "E_certified": 0,
     "E_apart": 0,
-    "E_semantic_max": 0,
+    "E_semantic_max_conditional": 0,
+    "E_semantic_max_reviewed": 0,
+    "E_semantic_min_reviewed": 0,
     "open": {
      "NO_STATEMENT": 4,
      "CONFLICTING": 0,
@@ -157,7 +163,9 @@
     "D_cross": 0,
     "E_certified": 0,
     "E_apart": 0,
-    "E_semantic_max": 0,
+    "E_semantic_max_conditional": 0,
+    "E_semantic_max_reviewed": 0,
+    "E_semantic_min_reviewed": 0,
     "open": {
      "NO_STATEMENT": 4,
      "CONFLICTING": 0,
@@ -453,7 +461,7 @@
    "facts": {
     "premises": 3,
     "background": 3,
-    "unknown": 1
+    "unknown": 2
    },
    "eval_boundary": "yes",
    "targets": {
@@ -463,7 +471,7 @@
     },
     "Q-END": {
      "value": "VIOLATED",
-     "short_of": null
+     "short_of": "INSUFFICIENT_FACTS"
     }
    },
    "one_sentence": [],
@@ -576,7 +584,7 @@
    },
    "Q-END": {
     "LITERATURE": 3,
-    "EXTRACTION": 0,
+    "EXTRACTION": 1,
     "CONVENTION": 2,
     "CONTRACT": 3
    }
@@ -596,6 +604,10 @@
    }
   }
  },
+ "premises_apart": {
+  "Q-CROSS": 0,
+  "Q-END": 0
+ },
  "variants": {
   "V-TERM": {
    "errors": [],
@@ -603,15 +615,15 @@
     "N": 9,
     "D": 7,
     "E_certified": 0,
-    "E_semantic_max": 2,
+    "E_semantic_max_conditional": 2,
     "E_apart": 0,
     "D_cross": 0
    },
    "Q-END": {
     "N": 9,
     "D": 4,
-    "E_certified": 1,
-    "E_semantic_max": 2,
+    "E_certified": 0,
+    "E_semantic_max_conditional": 1,
     "E_apart": 0,
     "D_cross": 0
    }
@@ -621,16 +633,16 @@
    "Q-CROSS": {
     "N": 9,
     "D": 5,
-    "E_certified": 2,
-    "E_semantic_max": 2,
+    "E_certified": 0,
+    "E_semantic_max_conditional": 2,
     "E_apart": 0,
     "D_cross": 0
    },
    "Q-END": {
     "N": 9,
     "D": 3,
-    "E_certified": 3,
-    "E_semantic_max": 3,
+    "E_certified": 0,
+    "E_semantic_max_conditional": 2,
     "E_apart": 0,
     "D_cross": 0
    }

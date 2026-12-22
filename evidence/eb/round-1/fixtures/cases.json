@@ -299,7 +299,9 @@
        "D_cross": 0,
        "E_certified": 2,
        "E_apart": 1,
-       "E_semantic_max": 2,
+       "E_semantic_max_conditional": 2,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 1,
@@ -324,7 +326,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -518,7 +522,8 @@
        ],
        "coverage": {
         "status": "ARGUED",
-        "why": "合成材料：相容系统按构造列全"
+        "why": "合成材料：相容系统按构造列全",
+        "reviews": []
        }
       },
       {
@@ -602,7 +607,8 @@
        ],
        "coverage": {
         "status": "ARGUED",
-        "why": "合成材料：相容系统按构造列全"
+        "why": "合成材料：相容系统按构造列全",
+        "reviews": []
        }
       },
       {
@@ -726,7 +732,8 @@
        ],
        "coverage": {
         "status": "ARGUED",
-        "why": "合成材料：相容系统按构造列全"
+        "why": "合成材料：相容系统按构造列全",
+        "reviews": []
        }
       },
       {
@@ -813,7 +820,8 @@
        ],
        "coverage": {
         "status": "ARGUED",
-        "why": "合成材料：相容系统按构造列全"
+        "why": "合成材料：相容系统按构造列全",
+        "reviews": []
        }
       },
       {
@@ -873,7 +881,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 0,
         "CONFLICTING": 0,
@@ -898,7 +908,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -1033,7 +1045,9 @@
        "D_cross": 1,
        "E_certified": 3,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -1058,7 +1072,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -1245,7 +1261,9 @@
        "D_cross": 0,
        "E_certified": 4,
        "E_apart": 1,
-       "E_semantic_max": 4,
+       "E_semantic_max_conditional": 4,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -1270,7 +1288,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -1291,6 +1311,7 @@
     ]
    ],
    "expect": [
+    "UNKNOWN_RESOLVED",
     "UNKNOWN_USED"
    ]
   },
@@ -1398,7 +1419,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -1423,7 +1446,9 @@
        "D_cross": 1,
        "E_certified": 3,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -1498,7 +1523,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -1523,7 +1550,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -1579,7 +1608,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -1604,7 +1635,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -1756,7 +1789,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -1781,7 +1816,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 4,
+       "E_semantic_max_conditional": 4,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -1858,7 +1895,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 4,
+       "E_semantic_max_conditional": 4,
+       "E_semantic_max_reviewed": 5,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 0,
         "CONFLICTING": 0,
@@ -1883,7 +1922,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -1982,7 +2023,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -2007,7 +2050,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -3484,7 +3529,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -3509,7 +3556,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 1,
@@ -3571,7 +3620,9 @@
        "D_cross": 0,
        "E_certified": 2,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -3596,7 +3647,9 @@
        "D_cross": 0,
        "E_certified": 2,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -3648,7 +3701,9 @@
        "D_cross": 0,
        "E_certified": 2,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -3673,7 +3728,9 @@
        "D_cross": 0,
        "E_certified": 2,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -3725,7 +3782,9 @@
        "D_cross": 0,
        "E_certified": 2,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -3750,7 +3809,9 @@
        "D_cross": 0,
        "E_certified": 2,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -3804,7 +3865,9 @@
        "D_cross": 0,
        "E_certified": 2,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -3829,7 +3892,9 @@
        "D_cross": 0,
        "E_certified": 2,
        "E_apart": 0,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -3913,7 +3978,9 @@
        "D_cross": 0,
        "E_certified": 2,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 1,
         "CONFLICTING": 0,
@@ -3938,7 +4005,9 @@
        "D_cross": 0,
        "E_certified": 3,
        "E_apart": 1,
-       "E_semantic_max": 3,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
        "open": {
         "NO_STATEMENT": 2,
         "CONFLICTING": 0,
@@ -3977,6 +4046,414 @@
    ],
    "expect": [
     "ENCODING"
+   ]
+  },
+  {
+   "id": "unknown-by-excluded",
+   "what": "不满足前提的系统替未知事实充数",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      3,
+      "encoding",
+      1,
+      "holds",
+      "FCT-12"
+     ],
+     false
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "D_cross": 0,
+       "E_certified": 4,
+       "E_apart": 1,
+       "E_semantic_max_conditional": 4,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
+       "open": {
+        "NO_STATEMENT": 1,
+        "CONFLICTING": 0,
+        "QUANTIFIER": 0,
+        "MIXED": 0,
+        "UNREADABLE": 0
+       },
+       "gap": {
+        "MISSING_ENCODING": 0,
+        "INSUFFICIENT_FACTS": 0,
+        "INCOMPLETE_COVERAGE": 0,
+        "INCONSISTENT_EVIDENCE": 0,
+        "UNRESOLVED": 0
+       },
+       "families": 3
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "D_cross": 0,
+       "E_certified": 3,
+       "E_apart": 1,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
+       "open": {
+        "NO_STATEMENT": 2,
+        "CONFLICTING": 0,
+        "QUANTIFIER": 0,
+        "MIXED": 0,
+        "UNREADABLE": 0
+       },
+       "gap": {
+        "MISSING_ENCODING": 0,
+        "INSUFFICIENT_FACTS": 0,
+        "INCOMPLETE_COVERAGE": 0,
+        "INCONSISTENT_EVIDENCE": 0,
+        "UNRESOLVED": 0
+       },
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": [
+    "UNKNOWN_RESOLVED"
+   ]
+  },
+  {
+   "id": "unknown-none-fit",
+   "what": "没有系统满足全部前提：没有可保留的答案，单元不算已确认",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      3,
+      "encoding",
+      0,
+      "holds",
+      "FCT-12"
+     ],
+     false
+    ],
+    [
+     [
+      "raw",
+      "units",
+      3,
+      "encoding",
+      1,
+      "holds",
+      "FCT-12"
+     ],
+     false
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "D_cross": 0,
+       "E_certified": 3,
+       "E_apart": 1,
+       "E_semantic_max_conditional": 4,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 0,
+       "open": {
+        "NO_STATEMENT": 1,
+        "CONFLICTING": 0,
+        "QUANTIFIER": 0,
+        "MIXED": 0,
+        "UNREADABLE": 0
+       },
+       "gap": {
+        "MISSING_ENCODING": 0,
+        "INSUFFICIENT_FACTS": 0,
+        "INCOMPLETE_COVERAGE": 0,
+        "INCONSISTENT_EVIDENCE": 1,
+        "UNRESOLVED": 0
+       },
+       "families": 3
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "D_cross": 0,
+       "E_certified": 3,
+       "E_apart": 1,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
+       "open": {
+        "NO_STATEMENT": 2,
+        "CONFLICTING": 0,
+        "QUANTIFIER": 0,
+        "MIXED": 0,
+        "UNREADABLE": 0
+       },
+       "gap": {
+        "MISSING_ENCODING": 0,
+        "INSUFFICIENT_FACTS": 0,
+        "INCOMPLETE_COVERAGE": 0,
+        "INCONSISTENT_EVIDENCE": 0,
+        "UNRESOLVED": 0
+       },
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": []
+  },
+  {
+   "id": "reviewed",
+   "what": "编码者以外的人复核了充分与不充分各一处",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "coverage",
+      "reviews"
+     ],
+     [
+      {
+       "party": "P-REV",
+       "target": "Q-CROSS",
+       "finding": "SUFFICIENT",
+       "basis": "合成"
+      }
+     ]
+    ],
+    [
+     [
+      "raw",
+      "units",
+      3,
+      "coverage",
+      "reviews"
+     ],
+     [
+      {
+       "party": "P-REV",
+       "target": "Q-CROSS",
+       "finding": "INSUFFICIENT",
+       "basis": "合成"
+      }
+     ]
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "D_cross": 0,
+       "E_certified": 3,
+       "E_apart": 1,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 1,
+       "open": {
+        "NO_STATEMENT": 1,
+        "CONFLICTING": 0,
+        "QUANTIFIER": 0,
+        "MIXED": 0,
+        "UNREADABLE": 0
+       },
+       "gap": {
+        "MISSING_ENCODING": 0,
+        "INSUFFICIENT_FACTS": 1,
+        "INCOMPLETE_COVERAGE": 0,
+        "INCONSISTENT_EVIDENCE": 0,
+        "UNRESOLVED": 0
+       },
+       "families": 3
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "D_cross": 0,
+       "E_certified": 3,
+       "E_apart": 1,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
+       "open": {
+        "NO_STATEMENT": 2,
+        "CONFLICTING": 0,
+        "QUANTIFIER": 0,
+        "MIXED": 0,
+        "UNREADABLE": 0
+       },
+       "gap": {
+        "MISSING_ENCODING": 0,
+        "INSUFFICIENT_FACTS": 0,
+        "INCOMPLETE_COVERAGE": 0,
+        "INCONSISTENT_EVIDENCE": 0,
+        "UNRESOLVED": 0
+       },
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": []
+  },
+  {
+   "id": "self-review",
+   "what": "编码者复核自己的编码",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "coverage",
+      "reviews"
+     ],
+     [
+      {
+       "party": "P-ENA",
+       "target": "Q-CROSS",
+       "finding": "SUFFICIENT",
+       "basis": "合成"
+      }
+     ]
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "D_cross": 0,
+       "E_certified": 3,
+       "E_apart": 1,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 4,
+       "E_semantic_min_reviewed": 1,
+       "open": {
+        "NO_STATEMENT": 1,
+        "CONFLICTING": 0,
+        "QUANTIFIER": 0,
+        "MIXED": 0,
+        "UNREADABLE": 0
+       },
+       "gap": {
+        "MISSING_ENCODING": 0,
+        "INSUFFICIENT_FACTS": 1,
+        "INCOMPLETE_COVERAGE": 0,
+        "INCONSISTENT_EVIDENCE": 0,
+        "UNRESOLVED": 0
+       },
+       "families": 3
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "D_cross": 0,
+       "E_certified": 3,
+       "E_apart": 1,
+       "E_semantic_max_conditional": 3,
+       "E_semantic_max_reviewed": 3,
+       "E_semantic_min_reviewed": 0,
+       "open": {
+        "NO_STATEMENT": 2,
+        "CONFLICTING": 0,
+        "QUANTIFIER": 0,
+        "MIXED": 0,
+        "UNREADABLE": 0
+       },
+       "gap": {
+        "MISSING_ENCODING": 0,
+        "INSUFFICIENT_FACTS": 0,
+        "INCOMPLETE_COVERAGE": 0,
+        "INCONSISTENT_EVIDENCE": 0,
+        "UNRESOLVED": 0
+       },
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": [
+    "REVIEW"
+   ]
+  },
+  {
+   "id": "review-twice",
+   "what": "同一人对同一目标给出两个相反的复核",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "coverage",
+      "reviews"
+     ],
+     [
+      {
+       "party": "P-REV",
+       "target": "Q-CROSS",
+       "finding": "SUFFICIENT",
+       "basis": "合成"
+      },
+      {
+       "party": "P-REV",
+       "target": "Q-CROSS",
+       "finding": "INSUFFICIENT",
+       "basis": "合成"
+      }
+     ]
+    ]
+   ],
+   "expect": [
+    "REVIEW"
    ]
   }
  ]

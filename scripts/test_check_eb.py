@@ -72,7 +72,7 @@ class Bundles(unittest.TestCase):
         """The chain E_apart <= E_certified <= D <= N; the gaps add up; the two targets have the same N."""
         s = self.b["statistics"]
         for q in eb.TARGETS:
-            self.assertTrue(s[q]["E_apart"] <= s[q]["E_certified"] <= s[q]["E_semantic_max"] <= s[q]["D"] == s[q]["D_violated"] + s[q]["D_absent"] <= s[q]["N"])
+            self.assertTrue(s[q]["E_apart"] <= s[q]["E_certified"] <= s[q]["E_semantic_max_conditional"] <= s[q]["D"] == s[q]["D_violated"] + s[q]["D_absent"] <= s[q]["N"])
             self.assertGreater(s[q]["D"] and s[q]["E_certified"], 0)
             self.assertEqual(sum(s[q]["gap"].values()), s[q]["D"] - s[q]["E_certified"])
             self.assertEqual(sum(s[q]["open"].values()), s[q]["N"] - s[q]["D"])
@@ -94,7 +94,13 @@ class Bundles(unittest.TestCase):
                 old, new = self.b["statistics"]["Q-CROSS"], n["Q-CROSS"]
                 self.assertEqual(errs, [])
                 self.assertEqual((new["gap"][why], new["E_certified"]), (1, old["E_certified"] - 1))
-                self.assertEqual((new["N"], new["D"], new["E_semantic_max"]), (old["N"], old["D"], old["E_semantic_max"] - bound))
+                self.assertEqual((new["N"], new["D"], new["E_semantic_max_conditional"]), (old["N"], old["D"], old["E_semantic_max_conditional"] - bound))
+
+    def test_reviewed_bounds(self):
+        """EB-F09: without a review the interval is [0, D]; a review moves only its own unit."""
+        old, new = self.b["statistics"]["Q-CROSS"], eb.check_any(self.K, self.case("reviewed"))[1]["Q-CROSS"]
+        self.assertEqual((old["E_semantic_min_reviewed"], old["E_semantic_max_reviewed"]), (0, old["D"]))
+        self.assertEqual((new["E_semantic_min_reviewed"], new["E_semantic_max_reviewed"]), (1, old["D"] - 1))
 
     def test_exposure_order(self):
         """EB-F01: every order of every pair and triple of records gives the same answer, and the worst one."""

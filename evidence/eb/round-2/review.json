@@ -121,7 +121,13 @@
    "unit": "EU-19",
    "target": "Q-CROSS",
    "cause": "EXTRACTION",
-   "why": "读方之后继续使用连接只见于后果句；原文可能另有说明"
+   "why": "前端写出的请求由什么定界、读方之后是否继续使用连接，引文都没有独立说明；原文可能另有说明"
+  },
+  {
+   "unit": "EU-19",
+   "target": "Q-END",
+   "cause": "EXTRACTION",
+   "why": "引文没有说明前端写出的请求由什么定界；「长度不正确」只见于结果句。原文可能另有说明"
   },
   {
    "unit": "EU-49",
@@ -180,9 +186,83 @@
   "来源标明为推测的陈述列入背景，about 记 OTHER；格式目前没有表示推测的字段",
   "读方认为的结束位置只在它取走报文时才进入 Q-END"
  ],
+ "assumptions": {
+  "unit": "EU-19",
+  "claim": "每个与前提相容的系统 s 都有 Q-END(s)",
+  "levels": {
+   "STATED": "前提对本系统直接陈述",
+   "GENERAL_ONLY": "来源只对一类组件作了概括",
+   "NOT_STATED": "没有前提陈述"
+  },
+  "items": [
+   {
+    "id": "AS-1",
+    "assumes": "前端按 HTTP/2 帧长度确定内容",
+    "support": "GENERAL_ONLY",
+    "facts": [
+     "FCT-015a"
+    ],
+    "otherwise": "来源说「几乎总是」；本系统的前端可能是例外"
+   },
+   {
+    "id": "AS-2",
+    "assumes": "前端不核对 content-length，不因不一致而拒绝",
+    "support": "STATED",
+    "facts": [
+     "FCT-017"
+    ],
+    "otherwise": null
+   },
+   {
+    "id": "AS-3",
+    "assumes": "客户端可以给出比实际内容短的 content-length",
+    "support": "NOT_STATED",
+    "facts": [],
+    "otherwise": "只有结果句提到「长度不正确」（FCT-018c），没有取作前提"
+   },
+   {
+    "id": "AS-4",
+    "assumes": "前端把这个长度写进 HTTP/1 请求，不重新计算，也不改用 chunked",
+    "support": "NOT_STATED",
+    "facts": [],
+    "otherwise": "不核对而重新给出长度的前端也满足 FCT-017；即反例系统 rewrites"
+   },
+   {
+    "id": "AS-5",
+    "assumes": "后端按这个长度定界",
+    "support": "GENERAL_ONLY",
+    "facts": [
+     "FCT-015b"
+    ],
+    "otherwise": "来源说后端只能用 CL 或 TE，没有说本系统用哪一个"
+   },
+   {
+    "id": "AS-6",
+    "assumes": "后端按较短的长度取走一条完整报文，不报错",
+    "support": "NOT_STATED",
+    "facts": [],
+    "otherwise": "后端可能因格式不合而拒绝"
+   }
+  ],
+  "verdict": "六条中只有一条由前提对本系统直接陈述，所以原先的「必然能够提前结束」不成立；撤回 E_certified，覆盖降为 OPEN。独立复核：未进行"
+ },
  "variants": [
   {
    "id": "V-TERM",
+   "allows": [
+    "fact added",
+    "unit.conclusions"
+   ],
+   "adds": [
+    "FCT-005t",
+    "FCT-133t",
+    "FCT-137t"
+   ],
+   "units": [
+    "EU-02",
+    "EU-35",
+    "EU-37"
+   ],
    "what": "把「失步」「请求走私」等类别名称当作对目标命题的陈述",
    "task": "EB18",
    "edits": [
@@ -328,6 +408,20 @@
   },
   {
    "id": "V-CONDITION",
+   "allows": [
+    "fact added",
+    "unit.premises",
+    "unit.unknown",
+    "unit.encoding"
+   ],
+   "adds": [
+    "FCT-033p",
+    "FCT-094p"
+   ],
+   "units": [
+    "EU-06",
+    "EU-39"
+   ],
    "what": "把结果句或利用条件中的前置情形（第二个响应存在、后端提前响应）当作前提",
    "task": "EB15、EB17",
    "edits": [

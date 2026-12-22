@@ -96,6 +96,14 @@
    "ARGUED": "有理由认为与前提相容的系统，凡会改变结论的都已列出",
    "OPEN": "还没有列全，或没有论证",
    "DISPUTED": "编码者对编码本身有疑问，或两份编码不一致"
+  },
+  "target": {
+   "Q-CROSS": "跨界",
+   "Q-END": "结束位置"
+  },
+  "finding": {
+   "SUFFICIENT": "复核者同意：每个与前提相容的系统都支持结论",
+   "INSUFFICIENT": "复核者同意：至少一个反例系统确实与全部前提相容"
   }
  },
  "records": {
@@ -425,6 +433,24 @@
     "type": "enum:coverage"
    },
    "why": {
+    "type": "text"
+   },
+   "reviews": {
+    "type": "recs:review",
+    "note": "整理者与编码者以外的人的复核；没有复核时为空"
+   }
+  },
+  "review": {
+   "party": {
+    "type": "text"
+   },
+   "target": {
+    "type": "enum:target"
+   },
+   "finding": {
+    "type": "enum:finding"
+   },
+   "basis": {
     "type": "text"
    }
   }

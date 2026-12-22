@@ -324,9 +324,13 @@ def check_encoding(ids, say):
             continue
         if u["level"] == "EXECUTION" and any(len(s["runs"]) != 1 for s in u["encoding"]):
             say("ENCODING", f"{u['id']}: about one execution, with a system of several")
+        # the systems that the evaluation looks at: one that breaks a premise keeps
+        # nothing open.  With none left there is no answer to keep either; then
+        # gap() never certifies the unit
+        fit = J.admitted(case(u))
         for f in u["unknown"]:
-            if not all(any(s["holds"].get(f) is v for s in u["encoding"]) for v in (True, False)):
-                say("UNKNOWN_RESOLVED", f"{u['id']}: {f} is unknown, but the encoding does not keep both answers")
+            if fit and not all(any(s["holds"].get(f) is v for s in fit) for v in (True, False)):
+                say("UNKNOWN_RESOLVED", f"{u['id']}: {f} is unknown, but the systems that satisfy every premise do not keep both answers")
     return ok
 
 
@@ -359,6 +363,23 @@ def gap(u, q):
     return None if ev == "SETTLED" else "INCONSISTENT_EVIDENCE"
 
 
+def reviewed(u, q, finding):
+    """Somebody other than the encoders found so, and nobody found otherwise."""
+    return {r["finding"] for r in (u["coverage"] or {"reviews": []})["reviews"] if r["target"] == q} == {finding}
+
+
+def check_reviews(ids, b, say):
+    own = {p for r in ("ENCODER_A", "ENCODER_B", "CURATOR") for p in b["assignments"].get(r, [])}
+    known = {p["id"] for p in b["parties"]}
+    for u in ids["unit"].values():
+        rs = u["coverage"]["reviews"] if u["coverage"] else []
+        for r in rs:
+            if r["party"] not in known or r["party"] in own:
+                say("REVIEW", f"{u['id']}: {r['party']} is unknown, or reviews its own work")
+        if len({(r["party"], r["target"]) for r in rs}) != len(rs):
+            say("REVIEW", f"{u['id']}: one party, two findings on one target")
+
+
 def count(ids, schema):
     """What the material can support, whatever the candidate (EB09, EB17-EB19)."""
     us = [u for u in ids["unit"].values() if u["scope"]["in"]]
@@ -372,7 +393,9 @@ def count(ids, schema):
         apart = [u for u in dec if gap(u, q) is None and not families(ids, closure(ids["fact"], u["premises"]))[1] & fam(u)]
         out[q] = {"N": len(us), "D_violated": len(val("VIOLATED")), "D_absent": len(val("ABSENT")), "D": len(dec),
                   "D_cross": sum(len(fam(u)) > 1 for u in dec), "E_certified": gaps[None], "E_apart": len(apart),
-                  "E_semantic_max": len(dec) - gaps["INSUFFICIENT_FACTS"],
+                  "E_semantic_max_conditional": len(dec) - gaps["INSUFFICIENT_FACTS"],
+                  "E_semantic_max_reviewed": len(dec) - sum(gap(u, q) == "INSUFFICIENT_FACTS" and reviewed(u, q, "INSUFFICIENT") for u in dec),
+                  "E_semantic_min_reviewed": sum(gap(u, q) is None and reviewed(u, q, "SUFFICIENT") for u in dec),
                   "open": {w: whys[w] for w in schema["enums"]["undetermined_why"]}, "gap": {g: gaps[g] for g in GAPS},
                   "families": len({f for u in dec for f in fam(u)})}
     return out
@@ -522,6 +545,7 @@ def check_bundle(K, b, private=False):
     check_facts(ids, say)
     for u in ids["unit"].values():
         check_unit(ids, u, say)
+    check_reviews(ids, b, say)
     check_counting(ids, say)
     n = count(ids, K["schema"]) if check_encoding(ids, say) else None
     if n is not None and b["statistics"] != n:
