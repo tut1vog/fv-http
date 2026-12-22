@@ -31,7 +31,7 @@ From Stdlib Require String.
 From FvHttp Require Import Bytes Spec NgxReq.
 From NginxFV Require SpecHost SpecHash SpecConnType SpecHeadersIn.
 From FvNgxBridge Require Import ReqLineStep.
-From FvNgxBridge Require BridgeConn BridgeHost ImplDecide PCNgxDecide IVNgxClose.
+From FvNgxBridge Require BridgeConn BridgeHost ImplDecide PCNgxDecide IVNgxClose IVNgxSemCall.
 Import ListNotations.
 Import String.StringSyntax.
 Local Open Scope nat_scope.
@@ -337,17 +337,10 @@ Qed.
 
 (** ** The contracts of the program side *)
 
-(** What is assumed of the calls and of the lookup, at a build [on].
-    Proxy-Connection: at versions below 2000, all the request-line parser
-    writes ([IVNgxClose.version_range]). *)
-Record HandlerContracts (on : S.guard -> bool) (Call : S.CallR) (Disp : S.DispR) : Prop := mkHC {
-  hc_unique : S.UniqueC Call;
-  hc_connection : S.ConnectionC Call;
-  hc_line : S.LineC Call;
-  hc_host : S.HostC Call;
-  hc_user_agent : S.UserAgentC Call;
-  hc_proxy_connection : S.ProxyConnectionC Call;
-  hc_dispatch : S.DispatchC on Disp }.
+(** What is assumed of the calls and of the lookup: [IVNgxSemCall], in the
+    implementation layer. *)
+Module SC := FvNgxBridge.IVNgxSemCall.
+Abbreviation HandlerContracts := SC.HandlerContracts.
 
 Section Chain.
   Variable on : S.guard -> bool.
@@ -358,17 +351,17 @@ Section Chain.
   (** One line: looked up and handled. *)
   Theorem call_refines s f o : Wf s -> S.Handle1 Call Disp (zline f) s o -> Agrees s f o.
   Proof.
-    intros W (x & Hx & H). apply (hc_dispatch _ _ _ HC) in Hx. rewrite key_zline in Hx.
+    intros W (x & Hx & H). apply (SC.hc_dispatch _ _ _ HC) in Hx. rewrite key_zline in Hx.
     destruct x as [[h sl]|]; [|subst o; split; [exact (no_row on s f (eq_sym Hx))|exact W]].
     symmetry in Hx. apply S.lookup_some in Hx as (r & Hr & K & E). apply S.rows_in in Hr.
     injection E as -> ->. destruct (S.r_handler r) eqn:HH.
-    - rewrite (hc_host _ _ _ HC _ _ _ _ H). exact (host_refines s f r W Hr HH K).
-    - rewrite (hc_connection _ _ _ HC _ _ _ _ H). exact (connection_refines s f r W Hr HH K).
-    - destruct (hc_proxy_connection _ _ _ HC _ _ _ _ H) as (ver & Hver & ->).
+    - rewrite (SC.hc_host _ _ _ HC _ _ _ _ H). exact (host_refines s f r W Hr HH K).
+    - rewrite (SC.hc_connection _ _ _ HC _ _ _ _ H). exact (connection_refines s f r W Hr HH K).
+    - destruct (SC.hc_proxy_connection _ _ _ HC _ _ _ _ H) as (ver & Hver & ->).
       exact (proxy_refines ver s f r Hver W Hr HH K).
-    - rewrite (hc_unique _ _ _ HC _ _ _ _ H). exact (proj2 (unique_refines s f r W Hr HH K)).
-    - rewrite (hc_user_agent _ _ _ HC _ _ _ _ H). rewrite user_agent_line. exact (line_refines s f r W Hr (or_intror HH) K).
-    - rewrite (hc_line _ _ _ HC _ _ _ _ H). exact (line_refines s f r W Hr (or_introl HH) K).
+    - rewrite (SC.hc_unique _ _ _ HC _ _ _ _ H). exact (proj2 (unique_refines s f r W Hr HH K)).
+    - rewrite (SC.hc_user_agent _ _ _ HC _ _ _ _ H). rewrite user_agent_line. exact (line_refines s f r W Hr (or_intror HH) K).
+    - rewrite (SC.hc_line _ _ _ HC _ _ _ _ H). exact (line_refines s f r W Hr (or_introl HH) K).
   Qed.
 
   (** IV27, IV28: the loop. *)
@@ -417,21 +410,8 @@ Qed.
 
 (** ** IV30: not empty *)
 
-Definition gCall (ver : Z) : S.CallR := fun h f l s o => o = S.call_fun ver h f l s.
-Definition gDisp (T : SpecHash.table S.target) : S.DispR :=
-  fun k x => x = SpecHash.hash_find S.target T (SpecHash.ngx_hash_val k) k.
-
-(** IV26: the lookup in a running table that holds the static rows. *)
-Theorem dispatch_refines on T : S.RunTable on T -> S.DispatchC on (gDisp T).
-Proof. intros R k x ->. exact (S.dispatch_static on T k R). Qed.
-
-(** The function models meet the contracts, with any table
-    [ngx_hash_init] could build. *)
-Theorem g_contracts on ver T : (ver < 2000)%Z -> S.RunTable on T -> HandlerContracts on (gCall ver) (gDisp T).
-Proof.
-  intros V R. split; try (intros f l s o H; exact H). { intros f l s o H. exists ver. split; [exact V|exact H]. }
-  exact (dispatch_refines on T R).
-Qed.
+Abbreviation gCall := SC.gCall.
+Abbreviation gDisp := SC.gDisp.
 
 (** Where the calls answer, so does the loop, on every list of lines
     ([J]: a property of the state the calls keep). *)
@@ -454,7 +434,7 @@ Definition gHand : list field -> option nix -> Prop := HandP (gCall 1001) (gDisp
 (** At the models the relation is the graph of [t_handle]. *)
 Theorem ghand_graph fs o : gHand fs o <-> o = D.t_handle fs.
 Proof.
-  pose proof (g_contracts no_mod 1001 _ eq_refl (S.run_table_exists no_mod)) as HC. split.
+  pose proof (SC.g_contracts no_mod 1001 _ eq_refl (S.run_table_exists no_mod)) as HC. split.
   - exact (hand_contract no_mod _ _ HC fs o).
   - intros ->. destruct (handp_total (gCall 1001) (gDisp (S.one_bucket no_mod)) (fun _ => True)) with (fs := fs) as [o H].
     + intros h f l s _. eexists. split; [reflexivity|]. destruct (S.call_fun _ _ _ _ _); exact I.

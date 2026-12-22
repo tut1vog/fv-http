@@ -12,17 +12,17 @@
 | `haproxy/main` | 块长度行、Content-Length 的 VST 证明 | `make -C implementations/haproxy` |
 | `haproxy/h1` | `h1_headers_to_hdr_list` 的 Clight 证明 | `make -C implementations/haproxy/h1` |
 | `curl/main` | curl 的 VST 证明 | `make -C implementations/curl` |
-| `e2e/nginx` | `e2e/units.txt` 的 nginx 单元（十个）、`e2e/closure.txt` 的 fv-http 源文件与 `e2e/*.v` 在同一个 Rocq 9.1.1 内核中编译，审计端到端定理的公理 | `implementations/nginx/tools/build-e2e.sh` |
+| `e2e/nginx` | `e2e/units.txt` 的 nginx 单元（十个）、`e2e/closure.txt` 的 fv-http 源文件与 `e2e/*.v` 在同一个 Rocq 9.1.1 内核中编译，审计端到端定理的公理 | `implementations/nginx/tools/build-e2e.sh`，随后 `tools/build-semantics.sh program`（nginx 的独立语义，[`iv-v8.md`](iv-v8.md)） |
 
 每个目标有一个**输入指纹**：对它的构建会读到的每个文件，按磁盘上的实际内容求 sha256，再对整张清单求 sha256（`vstplan.py inputs <目标>` 打印清单）。清单包括：
 
 - 工具链：`flake.nix`、`flake.lock`，以及 `flake.nix` 引用的本地文件（目前是 `implementations/haproxy/compcert-8135de0.patch`）；
 - 构建驱动：`scripts/vst/build-target.sh`、`scripts/vst/time.sh`；
 - nginx 单元：该单元在 `units.tsv` 中的全部行；它编译时放入 `theories/`、`c/` 的每个文件（`model`、`shared`、`unit`、`c`、`extract`、`meta` 角色），按实际内容求哈希；`Makefile`、`tools/build-unit.sh`、`tools/audit.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。某个文件的实际 sha256 与 `units.tsv` 记录的不同时，清单多一行 `mismatch`，指纹与任何以前的都不同（构建本身也会拒绝它）；
-- `e2e/nginx`：`implementations/nginx/e2e/` 与 `model/` 中 git 跟踪的全部文件；`e2e/closure.txt` 列出的每个 fv-http 源文件（`theories/`、`bridge/`）；`e2e/units.txt` 的每个单元在 `units.tsv` 中的全部行和它的全部复制文件（同 nginx 单元，含不符时的 `mismatch` 行）；`tools/build-e2e.sh`、`tools/check-e2e.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。其他单元的 `units.tsv` 行不进清单（`build-e2e.sh` 只读这些单元的行），所以只改别的单元不会重建它；改主定理依赖的理论文件、七个单元之一、模型或 `e2e/` 都会；
+- `e2e/nginx`：`implementations/nginx/e2e/` 与 `model/` 中 git 跟踪的全部文件；`e2e/closure.txt` 列出的每个 fv-http 源文件（`theories/`、`bridge/`）；`e2e/units.txt` 的每个单元在 `units.tsv` 中的全部行和它的全部复制文件（同 nginx 单元，含不符时的 `mismatch` 行）；`tools/build-e2e.sh`、`tools/check-e2e.py`、`tools/build-semantics.sh`、`layers.tsv`、`scripts/check-iv-layers.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。其他单元的 `units.tsv` 行不进清单（`build-e2e.sh` 只读这些单元的行），所以只改别的单元不会重建它；改主定理依赖的理论文件、七个单元之一、模型或 `e2e/` 都会；
 - haproxy、curl：实现目录中 git 跟踪的全部文件（`haproxy/main` 不含 `h1/`；`haproxy/h1` 含 `h1/`、`c/`、`scripts/`），以及 `_CoqProject` 或 `Makefile` 从 `theories/` 复制的 fv-http 模型文件。
 
-不在清单里的文件改变，不会改变任何目标的构建：nginx 单元只编译 `units.tsv` 列出的文件；haproxy、curl 只复制 `_CoqProject`、`Makefile` 列出的模型文件，`Require` 了未列出的文件时构建会失败。`.github/workflows/ci.yml` 不在清单里，构建命令都在 `build-target.sh` 中。
+不在清单里的文件改变，不会改变任何目标的构建：nginx 单元只编译 `units.tsv` 列出的文件；haproxy、curl 只复制 `_CoqProject`、`Makefile` 列出的模型文件，`Require` 了未列出的文件时构建会失败。`.github/workflows/ci.yml` 不在清单里，构建命令都在 `build-target.sh` 中，只有一处例外：`e2e-unit` 在它之后运行 `build-semantics.sh program`，失败时把该目标记为失败，不写账本。
 
 清单确定不了时（例如 `git ls-files` 失败、`units.tsv` 中缺该单元），该目标直接构建。
 

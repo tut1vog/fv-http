@@ -60,30 +60,49 @@ N8m	PCNgxFinal.caller_classify	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is Loc
 N8m	PCNgxFinal.caller_unproved	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
 N8m	PCNgxFinal.wait_hdr_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
 N8m	PCNgxFinal.wait_len_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
-N8i	HandLink.hand_contract_c	stmt:RestC	generic	-	the contracts of the three handlers left to a parameter; HostLink.host_call and PrhLink.last_two supply them
-N8i	HostLink.hand_contract_ch	stmt:RestC2	generic	-	the contracts of the User-Agent and Proxy-Connection handlers; PrhLink.last_two supplies them
+N8i	HandLink.hand_contract_c	stmt:RestC	generic	-	the contracts of the three handlers left to a parameter; SemHost.host_call and SemPrh.last_two supply them
+N8i	HostLink.hand_contract_ch	stmt:RestC2	generic	-	the contracts of the User-Agent and Proxy-Connection handlers; SemPrh.last_two supplies them
 N8i	HostLink.hand_contract_ch	stmt:RunTable	premise	N8i3	the running hash table holds the static rows
 N8i	PrhLink.hand_contract_all	sec:HT	premise	N8i3	the running hash table holds the static rows
 N8q	PrhLink.local_contracts_all	stmt:LocalContracts	concl	-	the theorem proves it
-N8r	*	sec:HC	generic	-	HandlerContracts, one contract per handler and one for the lookup; StateLink.handlers_c supplies it (N8i)
-N8r	*	sec:CP	generic	-	the contract of the single calls of the header processing; PrhLink.prh_call supplies it (N8f)
-N8r	*	sec:CV	generic	-	the callee's contract of the Host check; HostLink.check_contract supplies it (N8d)
+N8r	*	sec:HC	generic	-	HandlerContracts, one contract per handler and one for the lookup; SemLink.handlers_c supplies it (N8i)
+N8r	*	sec:CP	generic	-	the contract of the single calls of the header processing; SemPrh.prh_call supplies it (N8f)
+N8r	*	sec:CV	generic	-	the callee's contract of the Host check; SemHost.check_contract supplies it (N8d)
 N8r	*	sec:HT	generic	-	the target relation behind TargetOf; TargetLink.c_target_of supplies it (N8j)
-N8r	*	sec:HKR	generic	-	the close decision behind KeepaliveOf; KeepLink.keepalive_of supplies it (N8k)
-N8r	*	sec:TV	generic	-	the Host check answers on bytes; StateLink.check_all supplies it
-N8r	*	sec:TC	generic	-	the handlers answer; StateLink.calls_all supplies it
+N8r	*	sec:HKR	generic	-	the close decision behind KeepaliveOf; SemKeep.keepalive_of supplies it (N8k)
+N8r	*	sec:CS	generic	-	the contracts of all the calls (IVNgxSemCall.Calls); SemLink.calls_c supplies them (N8t1)
+N8r	*	sec:SL	generic	-	the rule for the server name leaves some length; any_srv does
+N8r	*	sec:SH	generic	-	the rule for the server name leaves some length; any_srv does
+N8r	*	sec:TV	generic	-	the Host check answers on bytes; SemLink.check_all supplies it
+N8r	*	sec:TC	generic	-	the handlers answer; SemLink.calls_all supplies it
 N8r	*	sec:TD	generic	-	the lookup answers; it is a function in StateLink.joint_exists_c
-N8r	*	sec:TP	generic	-	the header processing answers where the environment does its part; StateLink.prh_all supplies it
-N8r	*	sec:TT	generic	-	an accepted line has a target; StateLink.target_all supplies it
-N8r	*	sec:TK	generic	-	the close decision answers on fields in range; StateLink.keep_all supplies it
+N8r	*	sec:TP	generic	-	the header processing answers where the environment does its part; SemLink.prh_all supplies it
+N8r	*	sec:TT	generic	-	an accepted line has a target; SemLink.target_all supplies it
+N8r	*	sec:TK	generic	-	the close decision answers on fields in range; SemLink.keep_all supplies it
 N8r1	*	sec:HT	premise	N8i3	the running hash table holds the static rows
+N8t	*	sec:CS	generic	-	the contracts of all the calls (IVNgxSemCall.Calls); SemLink.calls_c supplies them (N8t1)
+N8t	*	sec:TV	generic	-	the Host check answers on bytes; SemLink.check_all supplies it
+N8t	*	sec:TC	generic	-	the handlers answer; SemLink.calls_all supplies it
+N8t	*	sec:TD	generic	-	the lookup answers; it is a function in SemLink.run_exists_c
+N8t	*	sec:TP	generic	-	the header processing answers where the environment does its part; SemLink.prh_all supplies it
+N8t	*	sec:TT	generic	-	an accepted line has a target; SemLink.target_all supplies it
+N8t	*	sec:TK	generic	-	the close decision answers on fields in range; SemLink.keep_all supplies it
+N8t	*	sec:CL	generic	-	the configuration: the server lookup can succeed
+N8t	*	sec:CC	generic	-	the configuration: allow_connect has a value
+N8t	*	sec:SL	generic	-	the rule for the server name leaves some length; any_srv does
+N8t	*	sec:SH	generic	-	the rule for the server name leaves some length; any_srv does
+N8t1	*	sec:HT	premise	N8i3	the running hash table holds the static rows
+N8t3	*	sec:CL	generic	-	what the smaller configuration allows, the larger does
+N8t3	*	sec:CC	generic	-	what the smaller configuration allows, the larger does
+N8t3	*	sec:SL	generic	-	what the smaller rule allows, the larger does
+N8t3	*	sec:SH	generic	-	what the smaller rule allows, the larger does
 N8s	*	sec:O	generic	-	the hypothesis of the theorem: the two relations agree on what is observed
 N8q	*	sec:HT	premise	N8i3	the running hash table holds the static rows
 N8i	HandLink.hand_contract_c	stmt:RunTable	premise	N8i3	the running hash table holds the static rows
-N8d1	*	stmt:HostCheck	generic	-	the callee's contract; HostLink.check_contract supplies it (N8d)
-N8i1	IVNgxHand.hand_contract	stmt:HandlerContracts	generic	-	one contract per handler and one for the lookup; HandLink.c_contracts supplies them (N8i)
+N8d1	*	stmt:HostCheck	generic	-	the callee's contract; SemHost.check_contract supplies it (N8d)
+N8i1	IVNgxHand.hand_contract	stmt:HandlerContracts	generic	-	one contract per handler and one for the lookup; SemHand.c_contracts supplies them (N8i)
 N8i1	IVNgxHand.lines_refine	sec:HC	generic	-	HandlerContracts, as in hand_contract
-N8i1	IVNgxHand.dispatch_refines	stmt:RunTable	generic	-	the table of the generic theorem; its instance is N8i's premise N8i3
+N8t	IVNgxSemCall.dispatch_refines	stmt:RunTable	generic	-	the table of the generic theorem; its instance is N8i's premise N8i3
 N8k1	KaWit.ka_run_exact	sec:Mr	generic	-	the range of the C field method; ka_run_model does not have it
 N8k1	KaWit.ka_run_exact	sec:Vr	generic	-	the range of the C field http_version; ka_run_model does not have it
 N8k1	KaWit.ka_run_exact	sec:Cr	generic	-	the range of the C field connection_type (2 bits); ka_run_model does not have it

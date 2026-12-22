@@ -52,6 +52,7 @@ GROUPS = {
         ("block", "python3 scripts/impl-deps.py"),                       # refinement lemmas on the path of the implementation theorems
         ("block", "python3 scripts/check-impl-closure.py"),              # closure map and pinned scope (docs/impl-closure.md)
         ("block", "python3 implementations/nginx/tools/check-e2e.py --closure"),   # e2e/closure.txt, and syntax Rocq 9.1 lacks (docs/vst-link.md)
+        ("block", "python3 scripts/check-iv-layers.py"),                 # nginx's semantics loads no candidate (docs/iv-v8.md)
         ("block", "python3 scripts/test_pr_check.py"),
         ("block", "python3 scripts/test_ci_scope.py"),
     ],

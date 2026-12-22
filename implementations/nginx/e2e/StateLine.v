@@ -2,8 +2,8 @@
 
     The contract of [ngx_http_process_request_line]
     ([Verif_process_line_defs.Run]) names the whole request that it hands
-    to the header reader ([EvHeaders X]).  [HostLink] reads the Host
-    check's answer off its events; [TargetLink] reads the target off the
+    to the header reader ([EvHeaders X]).  [SemHost] reads the Host
+    check's answer off its events; [SemTarget] reads the target off the
     parser's contract.  Here the two and the handover are about one
     request: [line_to_state]: if the function goes on to the header
     reader, the request it hands over holds the line's bytes, the method,
@@ -21,7 +21,7 @@ From Stdlib Require Import List.
 From NginxFV Require SpecHostCheck SpecRequestLine.
 From NginxFV.RL Require VerifLib Verif_process_line_defs.
 From FvNgxBridge Require IVNgxReqState.
-From FvNgxE2E Require HostLink.
+From FvNgxE2E Require SemHost.
 Import ListNotations.
 
 Module Q := FvNgxBridge.IVNgxReqState.
@@ -79,7 +79,7 @@ Section Line.
     (exists n, fst (l_srv (x_L S1)) = Vlong (Int64.repr n)) ->
     RL.r_rc R = RL.NGX_OK -> RL.r_version R = Some ver ->
     PL.Ok F gv (parse_upd S1 s RL.fresh o) (RL.r_st R) ver E fin -> In (EvHeaders X) E ->
-    exists q1 q2, Q.LineStep (ub s) q0 q1 /\ 1000 <= Q.rq_ver q1 /\ Q.HostStep FvNgxE2E.HostLink.CheckC q1 (Some q2) /\ HeldLine X q2.
+    exists q1 q2, Q.LineStep (ub s) q0 q1 /\ 1000 <= Q.rq_ver q1 /\ Q.HostStep Q.any_srv FvNgxE2E.SemHost.CheckC q1 (Some q2) /\ HeldLine X q2.
   Proof.
     intros R P0 Pre Ls Sv Rc Vr Ok I. destruct Pre as (_ & Zl & _ & _ & _ & Cts & _).
     set (m := RL.r_st R) in *. set (Su := parse_upd S1 s RL.fresh o) in *.
@@ -103,14 +103,14 @@ Section Line.
     destruct K0 as (K1 & K2 & K3 & K4 & K5 & K6 & K7 & K8 & K9 & K10).
     assert (Sv0 : exists n, fst (l_srv (x_L S0)) = Vlong (Int64.repr n)) by (rewrite K10; exact Sv).
     destruct (host_headers_keeps _ _ _ _ _ _ _ _ Hs I Sv0) as (W & G1 & G2 & G3 & [n G4]).
-    assert (Il : FvNgxE2E.HostLink.in_line m (Zlength s)).
-    { pose proof (HK.host_seg (ub s) Rc) as G. cbv zeta in G. rewrite FvNgxE2E.HostLink.blen_ub in G. fold R m in G. exact G. }
-    assert (Hl : FvNgxE2E.HostLink.HostLine (ub s) m true).
+    assert (Il : FvNgxE2E.SemHost.in_line m (Zlength s)).
+    { pose proof (HK.host_seg (ub s) Rc) as G. cbv zeta in G. rewrite FvNgxE2E.SemHost.blen_ub in G. fold R m in G. exact G. }
+    assert (Hl : FvNgxE2E.SemHost.HostLine (ub s) m true).
     { exists F, gv, S0, ver, E', fin, s. split; [reflexivity|]. split; [exact Ls|]. split; [rewrite K8; exact Ec|]. split; [exact Il|]. split; [exact Hs|].
       left. split; [reflexivity|]. exists X. left. exact I. }
     set (q1 := Q.with_line q0 (ub s) m ver).
     exists q1, (Q.with_srv q1 n). split; [exists ver; auto|]. split; [exact W|].
-    split; [exists true, n; split; [exact (FvNgxE2E.HostLink.host_line _ _ _ Hl)|reflexivity]|].
+    split; [exists true, n; split; [exact (FvNgxE2E.SemHost.host_line _ _ _ Hl)|split; [intros _; exact Logic.I|reflexivity]]|].
     split; cbn [Q.with_srv q1 Q.with_line Q.rq_line Q.rq_p Q.rq_ver Q.rq_srv Q.rq_method].
     - exists s. split; [reflexivity|]. rewrite G2, K8. exact Ec.
     - rewrite G1, K1, Eu. reflexivity.

@@ -57,9 +57,9 @@
 
 | 含义 | Host 处理函数 | `process_request_header` |
 | --- | --- | --- |
-| 存在满足合同、环境成功的调用 | `HostLink.host_call_total` | `PrhLink.prh_call_total`、`prh_total_m` |
-| 所有满足环境条件的调用，结果都符合模型 | `HostLink.host_call` | `PrhLink.prh_call`、`prh_contract_c` |
-| 环境失败时不作结论 | `PrhLink.env_failure`：没有内存或选不出虚拟服务器时返回 `NGX_ERROR`，而模型接受这一行 | `SpecPrhCall.env_server`：选不出虚拟服务器时必定失败；`env_connect`：打开 `allow_connect` 后，nginx 接受模型拒绝的 CONNECT 请求 |
+| 存在满足合同、环境成功的调用 | `SemHost.host_call_total` | `SemPrh.prh_call_total`、`prh_total_m` |
+| 所有满足环境条件的调用，结果都符合模型 | `SemHost.host_call` | `SemPrh.prh_call`、`prh_contract_c` |
+| 环境失败时不作结论 | `SemPrh.env_failure`：没有内存或选不出虚拟服务器时返回 `NGX_ERROR`，而模型接受这一行 | `SpecPrhCall.env_server`：选不出虚拟服务器时必定失败；`env_connect`：打开 `allow_connect` 后，nginx 接受模型拒绝的 CONNECT 请求 |
 
 第三行的定理说明这些条件不能省略：去掉它们，精化不成立。我们没有证明资源分配总会成功。
 
@@ -89,7 +89,7 @@
 <a id="iv53"></a>
 ## IV53：从后置条件读出结果
 
-`PrhLink.PrhCall` 的每一项都由 Ltac 从后置条件取出，不手抄：返回值 `prh_ret`、调用之后的 `headers_in`（`prh_hdrs`）、新增的事件 `prh_trace`。`prh_fields` 说明后两项正是 SEP 子句中的内容。终止请求的状态码是事件序列中位于被调函数事件之后的部分。
+`SemPrh.PrhCall` 的每一项都由 Ltac 从后置条件取出，不手抄：返回值 `prh_ret`、调用之后的 `headers_in`（`prh_hdrs`）、新增的事件 `prh_trace`。`prh_fields` 说明后两项正是 SEP 子句中的内容。终止请求的状态码是事件序列中位于被调函数事件之后的部分。
 
 `IVNgxPrh.handed_over` 把处理函数的结果接到这次调用：若内存与处理函数留下的状态一致（`AtHeaders`），则这次调用的输入代表模型的输入。内存在两次调用之间不变，靠读源码（N8f4）。
 
@@ -99,7 +99,7 @@
 | 定理 | 内容 |
 | --- | --- |
 | `SpecPrhCall.seen_spec` | 模型在 `i` 上的回答，等于从 `i` 看到的模型在 `x` 上的回答。这就是“三个不相等的字段不影响决策”的证明 |
-| `PrhLink.prh_call` | 从后置条件读出的回答，等于模型在这次调用自己的输入上的回答 |
+| `SemPrh.prh_call` | 从后置条件读出的回答，等于模型在这次调用自己的输入上的回答 |
 | `PrhLink.prh_contract_c` | `PrhC` 满足 `lc_prh` |
 | `PrhLink.prh_total_m` | 连接模型给出的每个输入都有回答；方法码与版本在 64 位范围内 |
 
@@ -117,7 +117,7 @@
 <a id="iv56"></a>
 ## IV56：`ngx_http_process_proxy_connection`
 
-`Verif_proxy.body_ngx_http_process_proxy_connection`：版本低于 2000 时返回 `NGX_OK`，不改内存；从 HTTP/2.0 起以 400 结束请求。请求行解析函数接受的版本都低于 2000（`IVNgxClose.version_range`），所以关系 `ProxyCall` 只读这个范围内的调用。
+`Verif_proxy.body_ngx_http_process_proxy_connection`：版本低于 2000 时返回 `NGX_OK`，不改内存；从 HTTP/2.0 起以 400 结束请求。请求行解析函数接受的版本都低于 2000（`IVNgxSemCall.version_range`），所以关系 `ProxyCall` 只读这个范围内的调用。
 
 两个函数的 C 副本现在与 Host 处理函数一样，由 `scripts/check-host-copy.py` 逐词与 nginx 1.31.10 比较。
 

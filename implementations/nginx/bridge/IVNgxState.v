@@ -38,26 +38,30 @@
 From Stdlib Require Import String.
 From Stdlib Require Import List ZArith Lia Bool.
 From FvHttp Require Import Bytes Spec NgxReq.
-From NginxFV Require SpecPrhHeader SpecPrhCall SpecHeadersIn SpecHostCheck SpecKeepalive SpecHost.
+From NginxFV Require SpecPrhHeader SpecPrhCall SpecHeadersIn SpecHostCheck SpecKeepalive SpecHost SpecTarget SpecProcessLine SpecChunked SpecBodyCaller.
 From NginxFV Require SpecLineCaller SpecHeader SpecHeaderCaller.
 From FvNgxBridge Require ReqLineStep ImplDecide PCNgxDecide CallerCompose CallerHandoff.
-From FvNgxBridge Require IVNgxClose IVNgxHand IVNgxTarget IVNgxHost IVNgxPrh IVNgxObs IVNgxAgent IVNgxReqState.
+From FvNgxBridge Require IVNgxClose IVNgxHand IVNgxTarget IVNgxHost IVNgxPrh IVNgxObs IVNgxAgent IVNgxReqState IVNgxSemCall IVNgxSemRun IVNgxSemObs.
 Import ListNotations.
 Local Open Scope Z_scope.
 
 Module Q := FvNgxBridge.IVNgxReqState.
+Module SC := FvNgxBridge.IVNgxSemCall.
+Module G := FvNgxBridge.IVNgxSemRun.
+Module SO := FvNgxBridge.IVNgxSemObs.
 Module RL := NginxFV.SpecRequestLine.
 Module S := NginxFV.SpecHeadersIn.
 Module P := NginxFV.SpecPrhHeader.
 Module PC := NginxFV.SpecPrhCall.
 Module K := NginxFV.SpecKeepalive.
 Module HK := NginxFV.SpecHostCheck.
+Module ST := NginxFV.SpecTarget.
 Module D := FvNgxBridge.ImplDecide.
 Module HA := FvNgxBridge.IVNgxHand.
 Module HP := FvNgxBridge.IVNgxPrh.
 Module CL := FvNgxBridge.IVNgxClose.
 
-Local Abbreviation pl := (fun s => RL.parse s 0 RL.fresh).
+Local Abbreviation pl s := (RL.parse s 0 RL.fresh).
 
 (** ** What the stages keep *)
 
@@ -69,8 +73,12 @@ Definition AtLine (s : list Z) (q : Q.req) : Prop :=
     processing writes. *)
 Definition New (q : Q.req) : Prop := Q.rq_cl q = -1 /\ Q.rq_ch q = 0 /\ Q.rq_ka q = -1 /\ Q.rq_keep q = 0.
 
+(** The candidate's record asks with [allow_connect] off
+    ([ImplDecide.c_prh_in]): these results are about nginx's default
+    configuration.  The rule for the server name stays open. *)
 Section Joint.
   Variable on : S.guard -> bool.
+  Variable Srv : Q.srvR.
   Variable V : list Z -> bool -> Prop.
   Variable Call : S.CallR.
   Variable Disp : S.DispR.
@@ -81,29 +89,29 @@ Section Joint.
   Lemma line_at s q q' : Q.Fresh q -> Q.LineStep s q q' -> AtLine s q' /\ New q' /\ Q.rq_hin q' = S.hst0.
   Proof. intros [F1 F2 F3 F4 F5 F6] (ver & A & B & ->). split; [|split]; [repeat split; assumption|repeat split; assumption|exact F1]. Qed.
 
-  Lemma host_keeps s q q' : Q.HostStep V q (Some q') -> AtLine s q -> New q -> Q.rq_hin q = S.hst0 ->
+  Lemma host_keeps s q q' : Q.HostStep Srv V q (Some q') -> AtLine s q -> New q -> Q.rq_hin q = S.hst0 ->
     AtLine s q' /\ New q' /\ Q.rq_hin q' = S.hst0 /\ HK.HostP V s (RL.r_st (pl s)) true.
   Proof.
-    intros (b & n & H & E) (A1 & A2 & A3 & A4) N F. destruct b; [|discriminate E]. injection E as ->. rewrite A3, A4 in H.
+    intros (b & n & H & _ & E) (A1 & A2 & A3 & A4) N F. destruct b; [|discriminate E]. injection E as ->. rewrite A3, A4 in H.
     split; [split; [exact A1|]; split; [exact A2|]; split; assumption|]. split; [exact N|]. split; [exact F|exact H].
   Qed.
 
-  Lemma host_refuses s q : Q.HostStep V q None -> AtLine s q -> HK.HostP V s (RL.r_st (pl s)) false.
-  Proof. intros (b & n & H & E) (A1 & A2 & A3 & A4). destruct b; [discriminate E|]. rewrite A3, A4 in H. exact H. Qed.
+  Lemma host_refuses s q : Q.HostStep Srv V q None -> AtLine s q -> HK.HostP V s (RL.r_st (pl s)) false.
+  Proof. intros (b & n & H & _ & E) (A1 & A2 & A3 & A4). destruct b; [discriminate E|]. rewrite A3, A4 in H. exact H. Qed.
 
-  Lemma head_keeps s ls q q' : Q.HeadStep Call Disp ls q (Some q') -> AtLine s q -> New q -> Q.rq_hin q = S.hst0 ->
+  Lemma head_keeps s ls q q' : Q.HeadStep Srv Call Disp ls q (Some q') -> AtLine s q -> New q -> Q.rq_hin q = S.hst0 ->
     AtLine s q' /\ New q' /\ S.Lines Call Disp ls S.hst0 (Some (Q.rq_hin q')).
   Proof.
-    intros (o & n & H & E) A N F. destruct o as [h|]; [|discriminate E]. injection E as ->. rewrite F in H.
+    intros (o & n & H & _ & E) A N F. destruct o as [h|]; [|discriminate E]. injection E as ->. rewrite F in H.
     split; [exact A|]. split; [exact N|exact H].
   Qed.
 
-  Lemma head_refuses ls q : Q.HeadStep Call Disp ls q None -> Q.rq_hin q = S.hst0 -> S.Lines Call Disp ls S.hst0 None.
-  Proof. intros (o & n & H & E) F. destruct o as [h|]; [discriminate E|]. rewrite F in H. exact H. Qed.
+  Lemma head_refuses ls q : Q.HeadStep Srv Call Disp ls q None -> Q.rq_hin q = S.hst0 -> S.Lines Call Disp ls S.hst0 None.
+  Proof. intros (o & n & H & _ & E) F. destruct o as [h|]; [discriminate E|]. rewrite F in H. exact H. Qed.
 
   (** IV63, IV68: the line, the parser's fields and the version, and the
       header fields with [connection_type], to the end. *)
-  Theorem line_kept s q o q' : Q.PrhStep PCall q o q' -> AtLine s q ->
+  Theorem line_kept s q o q' : Q.PrhStep Q.conf_default PCall q o q' -> AtLine s q ->
     AtLine s q' /\ Q.rq_hin q' = Q.rq_hin q /\ Q.rq_keep q' = Q.rq_keep q /\
     Q.rq_cl q' = P.out_content_length_n o /\ Q.rq_ch q' = P.out_chunked o.
   Proof. intros (x & _ & _ & _ & ->) A. split; [exact A|]. repeat split. Qed.
@@ -116,55 +124,7 @@ Section Joint.
   Proof. intros F L. destruct (line_at s q q' F L) as (_ & _ & ->). split; [exact HA.wf0|reflexivity]. Qed.
 
   (** Stored lines are lines of the request, with byte values. *)
-  Definition Good (h : S.hst) : Prop := (forall f, Forall HP.bytes_line (S.slots h f)) /\ 0 <= S.ctype h <= 2.
-
-  Lemma good0 : Good S.hst0.
-  Proof. split; [intros f; constructor|cbn; lia]. Qed.
-
-  Lemma good_set h f ls ct g : Good h -> Forall HP.bytes_line ls -> 0 <= ct <= 2 -> Good (S.mkHst (S.set_slot h f ls) ct g).
-  Proof.
-    intros [G _] L C. split; [|exact C]. intros f'. cbn [S.slots]. unfold S.set_slot. destruct (String.eqb f' f); [exact L|apply G].
-  Qed.
-
-  Lemma conn_type_range v k : SpecConnType.conn_type v = Some k -> 0 <= k <= 2.
-  Proof.
-    unfold SpecConnType.conn_type. destruct (SpecConnType.has_ci _ _); [injection 1 as <-; lia|].
-    destruct (SpecConnType.has_ci _ _); [injection 1 as <-; lia|discriminate].
-  Qed.
-
-  Lemma good_call ver h f l s s' : Good s -> HP.bytes_line l -> S.call_fun ver h f l s = Some s' -> Good s'.
-  Proof.
-    intros G L H. pose proof G as [G1 G2].
-    assert (App : forall g, Forall HP.bytes_line (S.slots s g ++ [l])) by (intros g; apply Forall_app; split; [apply G1|repeat constructor; exact L]).
-    assert (One : Forall HP.bytes_line [l]) by (repeat constructor; exact L).
-    destruct h; cbn [S.call_fun] in H.
-    - unfold S.call_host in H. destruct (S.slots s _); [|discriminate]. destruct (SpecHost.host_model _); [|discriminate].
-      injection H as <-. apply good_set; assumption.
-    - injection H as <-. apply good_set; [exact G|apply App|].
-      destruct (SpecConnType.conn_type _) as [k|] eqn:E; [exact (conn_type_range _ _ E)|exact G2].
-    - unfold S.call_proxy_connection in H. destruct (2000 <=? ver); [discriminate|]. injection H as <-. exact G.
-    - unfold S.call_unique in H. destruct (S.slots s f); [|discriminate]. injection H as <-. apply good_set; assumption.
-    - injection H as <-. apply good_set; [exact G|apply App|exact G2].
-    - injection H as <-. apply good_set; [exact G|apply App|exact G2].
-  Qed.
-
-  Lemma handle_fun l s o : S.Handle1 Call Disp l s o -> o = Some s \/ exists ver h f, o = S.call_fun ver h f l s.
-  Proof.
-    intros (x & _ & H). destruct x as [[h f]|]; [right|left; exact H]. destruct h.
-    - exists 0, S.PHost, f. exact (HA.hc_host _ _ _ HC _ _ _ _ H).
-    - exists 0, S.PConnection, f. exact (HA.hc_connection _ _ _ HC _ _ _ _ H).
-    - destruct (HA.hc_proxy_connection _ _ _ HC _ _ _ _ H) as (ver & _ & E). exists ver, S.PProxyConnection, f. exact E.
-    - exists 0, S.PUnique, f. exact (HA.hc_unique _ _ _ HC _ _ _ _ H).
-    - exists 0, S.PUserAgent, f. exact (HA.hc_user_agent _ _ _ HC _ _ _ _ H).
-    - exists 0, S.PLine, f. exact (HA.hc_line _ _ _ HC _ _ _ _ H).
-  Qed.
-
-  Lemma lines_good ls : forall s s', Forall HP.bytes_line ls -> Good s -> S.Lines Call Disp ls s (Some s') -> Good s'.
-  Proof.
-    induction ls as [|l ls IH]; intros s s' B G H; inversion H; subst; [exact G|]. inversion B as [|? ? Bl Bs]; subst.
-    match goal with X : S.Handle1 _ _ _ _ (Some ?t), Y : S.Lines _ _ _ ?t _ |- _ => apply (IH t s' Bs); [|exact Y];
-      destruct (handle_fun _ _ _ X) as [E|(ver & h & f & E)]; [injection E as ->; exact G|exact (good_call ver h f l s t G Bl (eq_sym E))] end.
-  Qed.
+  Local Abbreviation Good := G.Good.
 
   Lemma zlines_bytes fs : Forall HP.bytes_line (map HA.zline fs).
   Proof.
@@ -175,11 +135,12 @@ Section Joint.
   (** IV65: after any accepted lines [fs] ([fs] may be a prefix of the
       request's), the state meets what the next call and the header
       processing need. *)
-  Theorem head_wf fs q q' : Q.HeadStep Call Disp (map HA.zline fs) q (Some q') -> Q.rq_hin q = S.hst0 ->
+  Theorem head_wf fs q q' : Q.HeadStep Srv Call Disp (map HA.zline fs) q (Some q') -> Q.rq_hin q = S.hst0 ->
     HA.Wf (Q.rq_hin q') /\ Good (Q.rq_hin q') /\ D.t_handle fs = Some (HA.nix_of (Q.rq_hin q')).
   Proof.
-    intros (o & n & H & E) F. destruct o as [h|]; [|discriminate E]. injection E as ->. rewrite F in H. cbn.
-    split; [exact (HA.hand_state on Call Disp fs h HC H)|]. split; [exact (lines_good _ _ _ (zlines_bytes fs) good0 H)|].
+    intros T F. destruct (G.run_good on Srv Call Disp HC _ _ _ T F (zlines_bytes fs)) as [Gd _].
+    destruct T as (o & n & H & _ & E). destruct o as [h|]; [|discriminate E]. injection E as ->. rewrite F in H. cbn.
+    split; [exact (HA.hand_state on Call Disp fs h HC H)|]. split; [exact Gd|].
     symmetry. exact (HA.hand_contract on Call Disp HC fs (Some (HA.nix_of h)) (ex_intro _ (Some h) (conj H eq_refl))).
   Qed.
 
@@ -192,7 +153,7 @@ Section Joint.
   Qed.
 
   Theorem run_at_headers s fs q0 q1 q2 q3 x :
-    Q.Fresh q0 -> Q.LineStep s q0 q1 -> Q.HostStep V q1 (Some q2) -> Q.HeadStep Call Disp (map HA.zline fs) q2 (Some q3) -> Q.Rec q3 x ->
+    Q.Fresh q0 -> Q.LineStep s q0 q1 -> Q.HostStep Srv V q1 (Some q2) -> Q.HeadStep Srv Call Disp (map HA.zline fs) q2 (Some q3) -> Q.Rec q3 x ->
     HP.AtHeaders (Q.rq_hin q3) (RL.s_method (RL.r_st (pl s))) (Q.rq_ver q1) x.
   Proof.
     intros F L H T R. destruct (line_at _ _ _ F L) as (A1 & N1 & F1). destruct (host_keeps s _ _ H A1 N1 F1) as (A2 & N2 & F2 & _).
@@ -201,7 +162,7 @@ Section Joint.
     destruct A3 as (_ & W3 & _ & P3). destruct A1 as (_ & W1 & _). rewrite P3 in G. rewrite W3 in W1. injection W1 as <-. exact G.
   Qed.
 
-  Theorem run_prh q o q' : Q.PrhStep PCall q o q' -> New q -> 0 <= S.ctype (Q.rq_hin q) ->
+  Theorem run_prh q o q' : Q.PrhStep Q.conf_default PCall q o q' -> New q -> 0 <= S.ctype (Q.rq_hin q) ->
     let i := D.c_prh_in (Q.rq_method q) (Q.rq_ver q) (HA.nix_of (Q.rq_hin q)) in PC.PrhP PCall i (PC.seen i o).
   Proof.
     intros (x & R & [E1 E2] & H & ->) N C i. split; [exact (HP.asked _ _ _)|]. exists x, o.
@@ -212,7 +173,7 @@ Section Joint.
 
   Hypothesis CP : PC.PrhCallC PCall.
 
-  Theorem run_state_rep s fs q o q' : Q.PrhStep PCall q o q' -> AtLine s q -> New q -> Good (Q.rq_hin q) ->
+  Theorem run_state_rep s fs q o q' : Q.PrhStep Q.conf_default PCall q o q' -> AtLine s q -> New q -> Good (Q.rq_hin q) ->
     D.t_handle fs = Some (HA.nix_of (Q.rq_hin q)) -> P.out_ret o = P.NGX_OK ->
     CL.StateRep (D.vdec (Q.rq_ver q)) (HA.nix_of (Q.rq_hin q)) (Q.ka_of q').
   Proof.
@@ -226,7 +187,7 @@ Section Joint.
 
   (** ** The five relations on one request *)
 
-  Theorem joint_local s fs q t o c : Q.JRun V Call Disp PCall TgtR KR s (map HA.zline fs) (Q.Acc q t o c) ->
+  Theorem joint_local s fs q t o c : Q.JRun Q.conf_default Srv V Call Disp PCall TgtR KR s (map HA.zline fs) (Q.Acc q t o c) ->
     let m := RL.r_st (pl s) in
     exists ver st, RL.r_rc (pl s) = RL.NGX_OK /\ RL.r_version (pl s) = Some ver /\ 1000 <= ver /\
       let i := D.c_prh_in (RL.s_method m) ver st in
@@ -270,7 +231,7 @@ Section Joint.
         t = D.t_target s /\ c = D.t_close (D.vdec ver) st
     end.
 
-  Theorem joint_refines s fs out : Q.JRun V Call Disp PCall TgtR KR s (map HA.zline fs) out -> Ends s fs out.
+  Theorem joint_refines s fs out : Q.JRun Q.conf_default Srv V Call Disp PCall TgtR KR s (map HA.zline fs) out -> Ends s fs out.
   Proof.
     intros J. unfold Ends. pose proof (HP.local_contracts_p on Call Disp KR V PCall TgtR HC HKR CV HT CP) as [Lh Ld Lp Lt Lc].
     destruct J as [q0 q1 F L H|q0 q1 q2 t F L W H Tg|q0 q1 q2 F L W H T|q0 q1 q2 q3 o q4 F L W H T Pr O|q0 q1 q2 q3 o q4 t k F L W H T Pr O Tg Kr].
@@ -289,7 +250,7 @@ Section Joint.
       exists (Q.rq_ver q3). split; [exact B1|]. split; [exact B2|].
       split; [destruct A1 as (_ & B2' & _); rewrite B2 in B2'; injection B2' as ->; exact W|].
       split; [symmetry; exact (Lh _ _ _ Ho)|]. exists (HA.nix_of (Q.rq_hin q3)). split; [exact Th|]. split; [now rewrite <- R|exact O].
-    - destruct (joint_local s fs q4 t o (k =? 0) (Q.JAcc _ _ _ _ _ _ s _ q0 q1 q2 q3 o q4 t k F L W H T Pr O Tg Kr))
+    - destruct (joint_local s fs q4 t o (k =? 0) (Q.JAcc _ _ _ _ _ _ _ _ s _ q0 q1 q2 q3 o q4 t k F L W H T Pr O Tg Kr))
         as (ver & st & B1 & B2 & B3 & Ho & Th & R & _ & Tg' & Cz & _). cbv zeta in R.
       exists ver. split; [exact B1|]. split; [exact B2|]. split; [exact B3|]. split; [symmetry; exact (Lh _ _ _ Ho)|].
       exists st. split; [symmetry; exact (Ld _ _ Th)|]. cbv zeta. split; [exact (Lp _ _ R)|]. split; [exact O|].
@@ -299,7 +260,7 @@ Section Joint.
   (** The five relations and the runs of the three callers (request line,
       header lines, body) on one request are a decision of [IDec]. *)
   Theorem joint_idec early s w1 c1 k1 c2 kh m1 r3 out e3 z a e q t o c :
-    Q.JRun V Call Disp PCall TgtR KR s (map HA.zline (map D.bpair (SpecHeaderCaller.h_fs c2))) (Q.Acc q t o c) ->
+    Q.JRun Q.conf_default Srv V Call Disp PCall TgtR KR s (map HA.zline (map D.bpair (SpecHeaderCaller.h_fs c2))) (Q.Acc q t o c) ->
     SpecLineCaller.LStar (SpecLineCaller.Cfg w1 0 0 RL.PNull 0 RL.fresh) c1 ->
     let r1 := RL.parse (SpecLineCaller.cbuf c1) (SpecLineCaller.c_pos c1) (SpecLineCaller.c_m c1) in
     RL.r_rc r1 = RL.NGX_OK -> RL.r_pos r1 = Some k1 ->
@@ -339,133 +300,133 @@ Section Joint.
 
   (** ** IV70: joint existence *)
 
-  (** The calls answer: where the program's functions are called with the
-      values that such a request has.  Nothing is said of what they
-      answer. *)
-  (** What they ask of the line: bytes, and a length that fits. *)
+  (** From [IVNgxSemRun.run_exists], for header lines of the connection
+      model. *)
+  Hypothesis CS : SC.Calls on V Call Disp PCall TgtR KR.
   Variable StreamOk : list Z -> Prop.
-  Hypothesis TV : forall s, StreamOk s -> HK.HostTotal V s.
-  (** What the calls ask of a line, besides byte values ([LineOk]: for
-      nginx's handlers, that the value does not end in a space). *)
   Variable LineOk : S.line -> Prop.
+  Hypothesis TV : forall s, StreamOk s -> HK.HostTotal V s.
   Hypothesis TC : forall h f l s, Good s -> HP.bytes_line l -> LineOk l -> exists o, Call h f l s o.
   Hypothesis TD : forall k, exists x, Disp k x.
-  Definition Small (x : P.prh_in) : Prop :=
-    0 <= P.in_server_len x <= 1 /\ 0 <= P.in_http_version x < 2000 /\ P.in_content_length_n x = -1 /\ P.in_chunked x = 0 /\
-    0 <= P.in_connection_type x <= 2 /\ P.in_keep_alive_n x = -1 /\ 0 <= P.in_method x < RL.M64.
-  Hypothesis TP : forall x, Small x -> P.in_vs_ok x = true -> exists o, PCall x o.
+  Hypothesis TP : forall x, G.Small x -> P.in_vs_ok x = true -> exists o, PCall x o.
   Hypothesis TT : forall s, StreamOk s -> RL.r_rc (pl s) = RL.NGX_OK -> exists t, TgtR s t.
   Hypothesis TK : forall i, 0 <= K.ka_method i < RL.M64 -> 0 <= K.ka_ctype i <= 2 -> 0 <= K.ka_version i < 2000 -> K.ka_old i = 0 ->
     exists k, KR i k.
-
-  Lemma lines_answer ls : forall h, Forall HP.bytes_line ls -> Forall LineOk ls -> Good h -> exists o, S.Lines Call Disp ls h o.
-  Proof.
-    induction ls as [|l ls IH]; intros h B K G; [eexists; constructor|]. inversion B as [|? ? Bl Bs]; inversion K as [|? ? Kl Ks]; subst.
-    assert (E : exists o, S.Handle1 Call Disp l h o).
-    { destruct (TD (S.key l)) as [[[k f]|] X].
-      - destruct (TC k f l h G Bl Kl) as [o Ho]. exists o. exists (Some (k, f)). split; assumption.
-      - exists (Some h). exists None. split; [exact X|reflexivity]. }
-    destruct E as [[h'|] E]; [|exists None; constructor; exact E].
-    destruct (IH h' Bs Ks) as [o Ho]; [|exists o; econstructor; eassumption].
-    destruct (handle_fun _ _ _ E) as [E'|(ver & k & f & E')]; [injection E' as ->; exact G|exact (good_call ver k f l h h' G Bl (eq_sym E'))].
-  Qed.
-
-  (** A record of the state, in an environment that finds the virtual
-      server and has [allow_connect] off. *)
-  Definition rec_of (q : Q.req) : P.prh_in :=
-    let v f := option_map (fun l : S.line => map Integers.Byte.repr (snd l)) (hd_error (S.slots (Q.rq_hin q) f)) in
-    P.mkPrhIn (Q.rq_srv q) true (match S.slots (Q.rq_hin q) "host"%string with [] => false | _ => true end) (Q.rq_ver q)
-      (v "content_length"%string) (Q.rq_cl q) (v "transfer_encoding"%string) (Q.rq_ch q) (S.ctype (Q.rq_hin q))
-      (v "keep_alive"%string) (Q.rq_ka q) (Q.rq_method q) 0.
-
-  Lemma rec_of_rec q : (forall f, Forall HP.bytes_line (S.slots (Q.rq_hin q) f)) -> Q.Rec q (rec_of q).
-  Proof.
-    intros B.
-    assert (V' : forall f, option_map Q.mem_bytes (option_map (fun l : S.line => map Integers.Byte.repr (snd l)) (hd_error (S.slots (Q.rq_hin q) f))) =
-      Q.first (Q.rq_hin q) f).
-    { intros f. unfold Q.first. specialize (B f). destruct (S.slots (Q.rq_hin q) f) as [|l ls]; [reflexivity|]. inversion B as [|? ? Bl _]; subst.
-      cbn [hd_error option_map]. f_equal. unfold Q.mem_bytes. rewrite map_map. rewrite <- (map_id (snd l)) at 2.
-      apply map_ext_in. intros x Hx. apply Integers.Byte.unsigned_repr. pose proof (proj1 (Forall_forall _ _) Bl x Hx) as R.
-      change Integers.Byte.max_unsigned with 255. cbv beta in R. lia. }
-    split; cbn; auto.
-  Qed.
-
-  Lemma step_meth s k c m : 0 <= RL.s_method m < RL.M64 ->
-    match RL.step s k m c with RL.RCont m' | RL.RDone m' => 0 <= RL.s_method m' < RL.M64 | RL.RErr _ _ => True end.
-  Proof.
-    intros M. destruct (RL.step s k m c) as [m'|m'|rc m'] eqn:E; [| |exact I];
-      revert E; unfold RL.step, RL.port_start, RL.port, RL.uri_end, RL.host_start, RL.host, RL.host_end, RL.after_host;
-      destruct (RL.s_q m); intro E; RL.step_cases E; try discriminate E; injection E as <-; first [exact M|
-        cbn; match goal with X : RL.method_of _ = Some _ |- _ => exact (RL.method_of_range _ _ X) end].
-  Qed.
-
-  Lemma method_range s : 0 <= RL.s_method (RL.r_st (pl s)) < RL.M64.
-  Proof.
-    assert (G : forall l k m, 0 <= RL.s_method m < RL.M64 ->
-      0 <= RL.s_method (RL.r_st (RL.finish (RL.run s k l m))) < RL.M64).
-    { induction l as [|c l IH]; intros k m M; [exact M|]. cbn [RL.run]. pose proof (step_meth s k c m M) as E.
-      destruct (RL.step s k m c) as [m'|m'|rc m'] eqn:Es; [exact (IH _ _ E)|cbn [RL.finish RL.r_st]; destruct (RL.s_re m'); exact E|].
-      revert Es; unfold RL.step, RL.port_start, RL.port, RL.uri_end, RL.host_start, RL.host, RL.host_end, RL.after_host;
-      destruct (RL.s_q m); intro Es; RL.step_cases Es; try discriminate Es; injection Es as <- <-; first [exact M|
-        cbn; match goal with X : RL.method_of _ = Some _ |- _ => exact (RL.method_of_range _ _ X) end]. }
-    apply G. vm_compute. split; congruence.
-  Qed.
-
-  Definition fresh_req : Q.req := Q.mkReq [] RL.fresh 0 0 S.hst0 (-1) 0 (-1) 0.
+  Hypothesis SL : forall q, exists n, Q.sv_line Srv q n.
+  Hypothesis SH : forall q, exists n, 0 <= n < RL.M64 /\ Q.sv_head Srv q n.
 
   (** On every request whose line the parser accepts there is a run
       through one state. *)
   Theorem joint_exists s fs : StreamOk s -> Forall (fun f => LineOk (HA.zline f)) fs -> RL.r_rc (pl s) = RL.NGX_OK ->
-    exists out, Q.JRun V Call Disp PCall TgtR KR s (map HA.zline fs) out.
+    exists out, Q.JRun Q.conf_default Srv V Call Disp PCall TgtR KR s (map HA.zline fs) out.
   Proof.
-    intros Bs Kf Ok. assert (Vr : exists ver, RL.r_version (pl s) = Some ver).
-    { unfold RL.parse in *. destruct (RL.run _ _ _ _) as [? ?|? ?|rc ?] eqn:E; [discriminate Ok|eexists; reflexivity|].
-      exfalso. apply RL.run_err_rc in E. cbn in Ok. unfold RL.NGX_OK in Ok. lia. }
-    destruct Vr as [ver Vr]. set (m := RL.r_st (pl s)).
-    set (q1 := Q.with_line fresh_req s m ver).
-    assert (F : Q.Fresh fresh_req) by (split; reflexivity).
-    assert (L : Q.LineStep s fresh_req q1) by (exists ver; auto).
-    destruct (HK.hostp_total V s (TV s Bs) Ok) as [[|] Ho];
-      [|exists Q.RefHost; apply (Q.JHost _ _ _ _ _ _ s _ fresh_req q1 F L); exists false, 0; split; [exact Ho|reflexivity]].
-    assert (H : Q.HostStep V q1 (Some (Q.with_srv q1 0))) by (exists true, 0; split; [exact Ho|reflexivity]).
-    set (q2 := Q.with_srv q1 0) in *.
-    destruct (TT s Bs Ok) as [t Ht].
-    destruct (Z_lt_ge_dec ver 1000) as [W|W].
-    { exists (Q.Acc09 t). exact (Q.JAcc09 _ _ _ _ _ _ s _ fresh_req q1 q2 t F L W H Ht). }
-    apply Z.ge_le in W.
-    destruct (lines_answer (map HA.zline fs) S.hst0 (zlines_bytes fs) (proj2 (Forall_map _ _ _) Kf) good0) as [[h|] Ls];
-      [|exists Q.RefHand; apply (Q.JHand _ _ _ _ _ _ s _ fresh_req q1 q2 F L W H); exists None, 0; split; [exact Ls|reflexivity]].
-    assert (T : Q.HeadStep Call Disp (map HA.zline fs) q2 (Some (Q.with_srv (Q.with_hin q2 h) 1))) by (exists (Some h), 1; split; [exact Ls|reflexivity]).
-    set (q3 := Q.with_srv (Q.with_hin q2 h) 1) in *.
-    destruct (head_wf fs _ _ T eq_refl) as (_ & G & _). change (Q.rq_hin q3) with h in G.
-    pose proof (CL.version_range s ver Vr) as Rv. pose proof (method_range s) as Rm. fold m in Rm.
-    destruct (TP (rec_of q3)) as [o Po].
-    { unfold Small. cbn. destruct G as [_ G2]. repeat split; lia || apply Rv || apply Rm || apply G2. }
-    { reflexivity. }
-    set (q4 := Q.with_prh q3 o).
-    assert (Pr : Q.PrhStep PCall q3 o q4).
-    { exists (rec_of q3). split; [apply rec_of_rec; apply G|]. split; [split; reflexivity|]. split; [exact Po|reflexivity]. }
-    destruct (Z.eq_dec (P.out_ret o) P.NGX_OK) as [Oo|Oo];
-      [|exists (Q.RefPrh o); exact (Q.JPrh _ _ _ _ _ _ s _ fresh_req q1 q2 q3 o q4 F L W H T Pr Oo)].
-    destruct (TK (Q.ka_of q4)) as [k Hk]; [exact Rm|exact (proj2 G)|exact Rv|reflexivity|].
-    exists (Q.Acc q4 t o (k =? 0)). exact (Q.JAcc _ _ _ _ _ _ s _ fresh_req q1 q2 q3 o q4 t k F L W H T Pr Oo Ht Hk).
+    intros Bs Kf Ok. exact (G.run_exists on Q.conf_default Srv V Call Disp PCall TgtR KR CS StreamOk LineOk TV TC TD TP TT TK
+      eq_refl (ex_intro _ 0 eq_refl) SL SH s (map HA.zline fs) Bs (zlines_bytes fs) (proj2 (Forall_map _ _ _) Kf) Ok).
   Qed.
 
   (** Where the reference accepts, the runs accept, and there is one. *)
   Theorem joint_accepts s fs ver st : StreamOk s -> Forall (fun f => LineOk (HA.zline f)) fs -> RL.r_rc (pl s) = RL.NGX_OK ->
     RL.r_version (pl s) = Some ver -> 1000 <= ver -> D.c_host_ok s (RL.r_st (pl s)) = true -> D.t_handle fs = Some st ->
     P.out_ret (P.spec_process_request_header (D.c_prh_in (RL.s_method (RL.r_st (pl s))) ver st)) = P.NGX_OK ->
-    (exists q t o c, Q.JRun V Call Disp PCall TgtR KR s (map HA.zline fs) (Q.Acc q t o c)) /\
-    (forall out, Q.JRun V Call Disp PCall TgtR KR s (map HA.zline fs) out -> exists q t o c, out = Q.Acc q t o c).
+    (exists q t o c, Q.JRun Q.conf_default Srv V Call Disp PCall TgtR KR s (map HA.zline fs) (Q.Acc q t o c)) /\
+    (forall out, Q.JRun Q.conf_default Srv V Call Disp PCall TgtR KR s (map HA.zline fs) out -> exists q t o c, out = Q.Acc q t o c).
   Proof.
     intros Bs Kf Ok Vr W Ho Th Po.
-    assert (A : forall out, Q.JRun V Call Disp PCall TgtR KR s (map HA.zline fs) out -> exists q t o c, out = Q.Acc q t o c).
+    assert (A : forall out, Q.JRun Q.conf_default Srv V Call Disp PCall TgtR KR s (map HA.zline fs) out -> exists q t o c, out = Q.Acc q t o c).
     { intros out J. destruct (joint_refines s fs out J) as (ver' & _ & Vr' & E). rewrite Vr in Vr'. injection Vr' as <-.
       destruct out as [| |o|t|q t o c]; [congruence|destruct E as (_ & _ & E); congruence| |destruct E as [E _]; lia|exists q, t, o, c; reflexivity].
       destruct E as (_ & _ & st' & Th' & E1 & E2). rewrite Th in Th'. injection Th' as <-. congruence. }
     split; [|exact A]. destruct (joint_exists s fs Bs Kf Ok) as [out J]. destruct (A out J) as (q & t & o & c & ->). exists q, t, o, c. exact J.
   Qed.
 End Joint.
+
+(** ** IV78: from the implementation's own semantics to the candidate *)
+
+(** The contracts that the implementation layer asks for are those that
+    the candidate's refinement asks for: only the target is read further. *)
+Theorem target_of_calls TgtR : SC.TargetMarks TgtR -> IVNgxTarget.TargetOf TgtR.
+Proof. intros H s t T. exact (IVNgxTarget.target_contract s t (H s t T)). Qed.
+
+Theorem calls_refine on Srv V Call Disp PCall TgtR KR s fs out : SC.Calls on V Call Disp PCall TgtR KR ->
+  Q.JRun Q.conf_default Srv V Call Disp PCall TgtR KR s (map HA.zline fs) out -> Ends s fs out.
+Proof.
+  intros [A1 A2 A3 A4 A5]. exact (joint_refines on Srv V Call Disp PCall TgtR KR A2 A3 A1 (target_of_calls _ A4) A5 s fs out).
+Qed.
+
+(** The header lines that the caller stores are bytes of the stream. *)
+Lemma hstar_bytes c c' : SpecHeaderCaller.HStar c c' -> Forall ST.isb (SpecHeaderCaller.h_w c') ->
+  Forall (fun f => Forall ST.isb (fst f) /\ Forall ST.isb (snd f)) (SpecHeaderCaller.h_fs c) ->
+  Forall (fun f => Forall ST.isb (fst f) /\ Forall ST.isb (snd f)) (SpecHeaderCaller.h_fs c').
+Proof.
+  assert (Sl : forall (l : list Z) i j, Forall ST.isb l -> Forall ST.isb (SpecHeader.slice l i j)).
+  { intros l i j B. unfold SpecHeader.slice. apply Forall_forall. intros x Hx. apply (proj1 (Forall_forall _ _) B).
+    rewrite <- (firstn_skipn (Z.to_nat i) l). apply in_or_app. right. rewrite <- (firstn_skipn (Z.to_nat j) (skipn (Z.to_nat i) l)).
+    apply in_or_app. left. exact Hx. }
+  induction 1 as [c|c c1 c' St Hs IH]; intros B F; [exact F|]. apply (IH B). destruct (CallerHandoff.hstar_grow _ _ Hs) as (r & Er). rewrite Er in B.
+  apply Forall_app in B as [B _]. clear IH Hs Er.
+  destruct St as [c more|c m1 E|c E1 E2|c a E1 E2 E3|c k m1 E Fl]; cbn [SpecHeaderCaller.h_fs SpecHeaderCaller.h_w] in *; try exact F.
+  apply Forall_app. split; [exact F|].
+  assert (Bb : Forall ST.isb (SpecHeaderCaller.hbuf c)).
+  { unfold SpecHeaderCaller.hbuf. apply Forall_forall. intros x Hx. apply (proj1 (Forall_forall _ _) B).
+    rewrite <- (firstn_skipn (Z.to_nat (SpecHeaderCaller.h_d c)) (SpecHeaderCaller.h_w c)). apply in_or_app. right. exact Hx. }
+  unfold SpecHeaderCaller.field. repeat match goal with |- context [match ?x with _ => _ end] => destruct x end; repeat constructor; apply Sl, Bb.
+Qed.
+
+Lemma lines_of fs : Forall (fun f : list Z * list Z => Forall ST.isb (fst f) /\ Forall ST.isb (snd f)) fs -> map HA.zline (map D.bpair fs) = fs.
+Proof.
+  induction 1 as [|[n v] fs [A B] _ IH]; [reflexivity|]. cbn [map]. rewrite IH. f_equal. unfold HA.zline, D.bpair. cbn [fst snd].
+  f_equal; apply IVNgxTarget.zs_bs; assumption.
+Qed.
+
+Lemma seg_zsl s a e : 0 <= a <= e -> SpecProcessLine.seg s a e = D.zsl s a e.
+Proof. intros H. unfold SpecProcessLine.seg, D.zsl. f_equal. lia. Qed.
+
+Lemma body_run_at o cl ch w p r out e : cl = P.out_content_length_n o -> ch = P.out_chunked o ->
+  SO.BodyRun cl ch w p r out e -> CallerHandoff.BodyAt o w p r out e.
+Proof.
+  intros -> -> [C1 L|c C1 L S1 Z0|c kb sz1 C1 B S1 D1].
+  - exact (CallerHandoff.BANone o w p C1 L).
+  - exact (CallerHandoff.BALength o w p c C1 L S1 Z0).
+  - exact (CallerHandoff.BAChunked o w p c kb sz1 C1 B S1 D1).
+Qed.
+
+(** An accepted request of the implementation's semantics, from bytes, is
+    a decision of the connection model, and the reference's.  [w] is
+    shorter than the largest chunk size that nginx reads.  The bytes that
+    follow the request may be any; [fs] are the header lines. *)
+Theorem wire_idec on Srv V Call Disp PCall TgtR KR early w r out rest : SC.Calls on V Call Disp PCall TgtR KR ->
+  SpecChunked.bytes_ok w -> SpecBodyCaller.blen w <= SpecChunked.MAXOFF - 9 ->
+  SO.WRun Q.conf_default Srv V Call Disp PCall TgtR KR w (SO.RsAcc r out rest) ->
+  let l := SO.ob_line r in
+  let y := D.CAcc (D.CReq (SO.lo_method l) (SO.lo_target l) (SO.lo_version l) (SO.ob_fields r) out) rest
+             (SO.ob_closes r || early (D.bs (SO.lo_method l)) (D.bs (SO.lo_target l))) in
+  PCNgxDecide.IDec early (HK.HostP V) (HA.HandP Call Disp) (PC.PrhP PCall) TgtR (CL.CloseK KR) w y /\ y = D.c_req early w.
+Proof.
+  intros [A1 A2 A3 A4 A5] Bw Lw H. inversion H as [|w1 c1 z j S1 Ok Es J Dj Ev| | | |w1 c1 k1 c2 kh m r3 out' e3 z q t o c S1 Ok Pk S2 Dn Es J B];
+    [destruct Dj as [->|[t ->]]; discriminate Ev|]. subst.
+  cbn [SO.obs_of SO.ob_line SO.ob_fields SO.ob_closes SO.lobs_of SO.lo_method SO.lo_target SO.lo_version]. cbv zeta.
+  assert (Eq : Q.rq_cl q = P.out_content_length_n o /\ Q.rq_ch q = P.out_chunked o /\ Q.rq_line q = SO.stream c1 c2 r3 z).
+  { inversion J as [| | | |q0 q1 q2 q3 o' q4 t' k F L W H1 T Pr O Tg Kr]; subst. destruct (line_at _ _ _ F L) as (B1 & N1 & F1).
+    destruct (host_keeps Srv V _ _ _ H1 B1 N1 F1) as (B2 & N2 & F2 & _). destruct (head_keeps Srv Call Disp _ _ _ _ T B2 N2 F2) as (B3 & _).
+    destruct Pr as (x & _ & _ & _ & ->). split; [reflexivity|]. split; [reflexivity|]. exact (proj1 (proj2 (proj2 B3))). }
+  destruct Eq as (Ecl & Ech & Eln).
+  assert (Bh : Forall (fun f => Forall ST.isb (fst f) /\ Forall ST.isb (snd f)) (SpecHeaderCaller.h_fs c2)).
+  { apply (hstar_bytes _ _ S2); [|constructor]. apply Forall_app in Bw as [_ Bw]. rewrite app_assoc in Bw. apply Forall_app in Bw as [Bw _].
+    assert (Gr : exists r, r3 = SpecHeaderCaller.hbuf c2 ++ r) by (destruct (CallerHandoff.body_at_grow _ _ _ _ _ _ (body_run_at o _ _ _ _ _ _ _ Ecl Ech B)) as (rb & Eb); eauto).
+    destruct Gr as (rb & ->). rewrite app_assoc in Bw. apply Forall_app in Bw as [Bw _]. unfold SpecHeaderCaller.hbuf in Bw. rewrite firstn_skipn in Bw. exact Bw. }
+  rewrite <- (lines_of _ Bh) in J.
+  assert (Rw : RL.r_rc (pl (SO.stream c1 c2 r3 z)) = RL.NGX_OK /\ Q.rq_p q = RL.r_st (pl (SO.stream c1 c2 r3 z)) /\ Q.rq_line q = SO.stream c1 c2 r3 z).
+  { destruct (joint_local on Srv V Call Disp PCall TgtR KR A2 A3 _ _ _ _ _ _ J) as (ver & st & C1 & _ & _ & _ & _ & _ & _ & _ & _ & _ & C2 & _).
+    split; [exact C1|]. split; [exact C2|]. exact Eln. }
+  destruct Rw as (Rw & Ep & El).
+  destruct (SO.method_ptrs _ Bw Rw) as (a & e & Pa & Pe & Ra & Em). rewrite Ep, El, Em, seg_zsl by lia.
+  rewrite <- Ep in Pa, Pe.
+  assert (Lz : CallerCompose.BodyLater o r3 z).
+  { intros _. unfold SO.stream in Bw, Lw. split; [do 3 apply Forall_app in Bw as [_ Bw]; exact Bw|].
+    unfold SpecBodyCaller.blen in Lw. unfold SpecProcessLine.blen. rewrite !length_app in Lw. rewrite length_app. lia. }
+  exact (joint_idec on Srv V Call Disp PCall TgtR KR A2 A3 A1 (target_of_calls _ A4) A5 early _ w1 c1 k1 c2 kh m r3 out e3 z a e q t o c
+    J S1 Ok Pk S2 Dn eq_refl Pa Pe (body_run_at o _ _ _ _ _ _ _ Ecl Ech B) Lz).
+Qed.
 
 (** ** IV-F11: the lines of the connection model are clean *)
 

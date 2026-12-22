@@ -42,7 +42,7 @@
 
 | 问题 | 结果 |
 | --- | --- |
-| 实际值与合同参数的对应 | `PrhLink.UaCall` 要求合同中的字节 `vb` 等于这一行的值加一个 NUL，长度参数等于值的长度 |
+| 实际值与合同参数的对应 | `SemPrh.UaCall` 要求合同中的字节 `vb` 等于这一行的值加一个 NUL，长度参数等于值的长度 |
 | 末尾空格 | 合同的前提。`ua_call_trim`：有回答的调用都在不以空格结尾的行上。`IVNgxAgent.value_clean`：头部调用者从初始状态出发保存的每个值都不以空格结尾 |
 | NUL | 值中没有 NUL（同一个定理）；值之后的 NUL 由调用者写入，是合同的前提，写在内存谓词里 |
 | 浏览器标志 | `ua_call_flags`：只有标志不同的两次调用，返回值与链表相同。标志不属于 Profile 的观察，`hst` 仍不保存它们 |
@@ -97,9 +97,9 @@
 <a id="iv64"></a>
 ## IV64、IV65：处理函数
 
-- `StateLink.new_state`：清零的字段就是 `St` 在初始状态 `hst0` 上的内存。`fresh_wf`：它满足处理函数合同需要的不变式。
+- `SemLink.new_state`：清零的字段就是 `St` 在初始状态 `hst0` 上的内存。`fresh_wf`：它满足处理函数合同需要的不变式。
 - `StateMem.plain_state`、`conn_state`、`ua_state` 与 `StateMem2.unique_state`、`proxy_state`、`host_state`：已证明的合同推出 `St` 上的合同（VST 的 `funspec_sub`）。对应的 `…_body` 是函数体定理。
-- `StateLink.lines_state`：程序关系的一次循环，经过的正是这些合同写明的状态。
+- `SemLink.lines_state`：程序关系的一次循环，经过的正是这些合同写明的状态。
 
 两处边界。Proxy-Connection 的元素不进入任何字段，合同把它原样交还。`finalize` 之后的内存没有描述：请求已经结束，后面没有阶段使用它。
 
@@ -111,7 +111,7 @@
 <a id="iv68"></a>
 ## IV68：关闭判定的字段
 
-`StateLink.prh_to_close` 从合同的后置条件读出：`method`、`http_version`、`connection_type` 不变，`content_length_n`、`chunked`、`keep_alive_n` 等于回答。`run_state_rep`：接受的请求满足 `StateRep`，所以 `KaRun` 的回答就是 `CloseK` 的回答。
+`SemLink.prh_to_close` 从合同的后置条件读出：`method`、`http_version`、`connection_type` 不变，`content_length_n`、`chunked`、`keep_alive_n` 等于回答。`run_state_rep`：接受的请求满足 `StateRep`，所以 `KaRun` 的回答就是 `CloseK` 的回答。
 
 <a id="iv69"></a>
 ## IV69：联合精化

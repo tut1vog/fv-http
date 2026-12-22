@@ -4,7 +4,7 @@
     interface [IVNgxTarget.TargetOf].  [nh_pes_tp]: at
     [TgtR := SpecTarget.TargetP], where [IVNgxTarget.target_of] supplies
     the interface in this build, so one kernel checks it.  For the
-    relation on the values in memory ([TargetLink.CTarget]) the one-kernel
+    relation on the values in memory ([SemTarget.CTarget]) the one-kernel
     build of e2e/ supplies it, as it does [HK] and [HC]
     (docs/pc-cross-build.tsv).  [IStep], the profile and the PES
     interface are unchanged.  No axiom. *)

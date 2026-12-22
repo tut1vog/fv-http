@@ -6,7 +6,7 @@
     header processing result is left as a premise about the reference
     decision.  [nh_pes_sp]: at [HostR := HostP V] for a callee with the
     contract [HostCheck], checked by one kernel.  For the relation read off
-    the C contracts ([HostLink.HostLine]) the one-kernel build of e2e/
+    the C contracts ([SemHost.HostLine]) the one-kernel build of e2e/
     supplies the interface, as it does [HK], [HC] and [HT]
     (docs/pc-cross-build.tsv).  [IStep], the profile and the PES interface
     are unchanged.  No axiom. *)

@@ -2270,10 +2270,10 @@ check_closed "PC-III-B1 nginx request decision" "$tmp/CheckPC5.v" -R _build/defa
 # IV-II-B1 nginx header handlers, single calls to HandR: bridge/IVNgxHand.v (docs/iv-v3.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHand.v" <<'V'
-From FvNgxBridge Require IVNgxHand.
+From FvNgxBridge Require IVNgxHand IVNgxSemCall.
 Print Assumptions IVNgxHand.unique_refines.
 Print Assumptions IVNgxHand.connection_refines.
-Print Assumptions IVNgxHand.dispatch_refines.
+Print Assumptions IVNgxSemCall.dispatch_refines.
 Print Assumptions IVNgxHand.lines_refine.
 Print Assumptions IVNgxHand.hand_contract.
 V
@@ -2366,11 +2366,32 @@ Print Assumptions IVNgxState.joint_refines.
 Print Assumptions IVNgxState.joint_idec.
 Print Assumptions IVNgxState.joint_exists.
 Print Assumptions IVNgxState.joint_accepts.
+Print Assumptions IVNgxState.target_of_calls.
+Print Assumptions IVNgxState.wire_idec.
 V
 CHECK_ALONE=1 check_closed "IV-II-C1 one request on one state" "$tmp/CheckIVState.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVState.v")" -eq 22 ] \
-  || { echo "error: expected 22 IV-II-C1 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVState.v")" -eq 24 ] \
+  || { echo "error: expected 24 IV-II-C1 theorems in the list" >&2; exit 1; }
+# IV-II-C2-A the semantics of one request by itself: bridge/IVNgxReqState.v, IVNgxSemRun.v, IVNgxSemObs.v
+# (docs/iv-v8.md).  No FvHttp on the load path: the files need none.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIVSem.v" <<'V'
+From FvNgxBridge Require IVNgxReqState IVNgxSemRun IVNgxSemObs.
+Print Assumptions IVNgxReqState.jrun_mono.
+Print Assumptions IVNgxSemRun.run_is_fun.
+Print Assumptions IVNgxSemRun.run_exists.
+Print Assumptions IVNgxSemRun.run_det.
+Print Assumptions IVNgxSemObs.obs_state.
+Print Assumptions IVNgxSemObs.accepted_request.
+Print Assumptions IVNgxSemObs.result_det.
+Print Assumptions IVNgxSemObs.connect_configured.
+Print Assumptions IVNgxSemObs.wire_example.
+V
+check_closed "IV-II-C2-A nginx semantics" "$tmp/CheckIVSem.v" -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVSem.v")" -eq 9 ] \
+  || { echo "error: expected 9 IV-II-C2-A theorems in the list" >&2; exit 1; }
 # PC-III-B2 nginx decision coverage: bridge/PCNgxCover.v (docs/pc.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckPC6.v" <<'V'
