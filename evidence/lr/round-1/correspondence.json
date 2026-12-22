@@ -1,0 +1,853 @@
+[
+ {
+  "id": "LK-01",
+  "claims": [
+   "LC-01",
+   "LC-02"
+  ],
+  "sources": [
+   {
+    "ref": "LB-25",
+    "at": "§2.1"
+   }
+  ],
+  "level": "EXACT",
+  "relation": "取论域 W、等价关系 β(x)=β(y)。Q 可在观察上表达，当且仅当 Q 的下近似与上近似相同，即 Q 是粗糙集意义下的可定义集。BoxW、DiaW 就是两种近似",
+  "direction": "双向",
+  "domain": "可达（或可实现）执行 W，任意观察 β",
+  "missing": "无",
+  "mechanised": [
+   "PSRealize.const_box_dia",
+   "MTSufficiency.obs_sufficient_iff"
+  ]
+ },
+ {
+  "id": "LK-02",
+  "claims": [
+   "LC-01"
+  ],
+  "sources": [
+   {
+    "ref": "LB-24",
+    "at": "第 21:8 页，视图决定查询"
+   }
+  ],
+  "level": "EXACT",
+  "relation": "把执行当作数据库实例，β 当作视图 V，Q 当作布尔查询。V 决定 Q 的定义（视图相同则查询结果相同）逐字就是 ConstW",
+  "direction": "双向",
+  "domain": "全部实例换成 W；查询取布尔值",
+  "missing": "无；原文另研究有限实例与具体查询语言，那些结论不随之转移",
+  "mechanised": [
+   "MTSufficiency.obs_sufficient_iff"
+  ]
+ },
+ {
+  "id": "LK-03",
+  "claims": [
+   "LC-01",
+   "LC-05"
+  ],
+  "sources": [
+   {
+    "ref": "LB-04",
+    "at": "§6.1 常量的前向完备；引理 5.3"
+   }
+  ],
+  "level": "EXACT",
+  "relation": "令 ρ(X) = {x∈W | ∃y∈W∩X, β(x)=β(y)}。ρ 是闭包；充分性当且仅当 ρ(Q)=Q，即抽象域对常量 Q 前向完备",
+  "direction": "双向",
+  "domain": "幂集 ℘(W) 上由 β 导出的划分闭包",
+  "missing": "无",
+  "mechanised": [
+   "LRCorr.cl_closure",
+   "LRCorr.suff_forward"
+  ]
+ },
+ {
+  "id": "LK-04",
+  "claims": [
+   "LC-01"
+  ],
+  "sources": [
+   {
+    "ref": "LB-04",
+    "at": "§2.2.3 后向完备"
+   },
+   {
+    "ref": "LB-05",
+    "at": "定理 2.1 及其前的定义"
+   }
+  ],
+  "level": "EXACT",
+  "relation": "充分性当且仅当对每个 X ⊆ W，ρ(X∩Q)=ρ(ρ(X)∩Q)，即 ρ 对过滤算子 X ↦ X∩Q 后向完备",
+  "direction": "双向",
+  "domain": "同上，X 取 W 的子集",
+  "missing": "无",
+  "mechanised": [
+   "LRCorr.suff_backward"
+  ]
+ },
+ {
+  "id": "LK-05",
+  "claims": [
+   "LC-05"
+  ],
+  "sources": [
+   {
+    "ref": "LB-04",
+    "at": "引理 5.1、定理 5.8"
+   }
+  ],
+  "level": "INSTANCE",
+  "relation": "把性质族 Q_j 当作语言 L 的原子公式的语义。最粗的充分核就是逻辑等价的划分，对应最粗的强保持划分",
+  "direction": "由强保持理论代入得到本仓库结论",
+  "domain": "没有逻辑算子的性质族",
+  "missing": "无；一旦加入时序算子，对应的是带算子的强保持，本条不覆盖",
+  "mechanised": [
+   "MTPropExpr.fameq_coarsest",
+   "LRCorr.shell_family"
+  ]
+ },
+ {
+  "id": "LK-06",
+  "claims": [
+   "LC-05",
+   "LC-21"
+  ],
+  "sources": [
+   {
+    "ref": "LB-04",
+    "at": "引理 6.1 前向完备壳；定理 7.2"
+   }
+  ],
+  "level": "CONDITIONAL",
+  "relation": "加入操作 op_k 后，核对操作稳定，当且仅当每个闭集的 op_k 逆像仍是闭集，即对各逆像算子前向完备；最粗的稳定充分核是「经任意操作序列后答案仍相同」",
+  "direction": "双向（在前提下）",
+  "domain": "操作在 W 内封闭",
+  "missing": "要先固定操作族（继续执行、组合、写方增长），且操作在合法执行内全定义；现行 Profile 没有登记这样的操作族",
+  "mechanised": [
+   "LRCorr.stable_forward",
+   "LRCorr.nerode_coarsest"
+  ]
+ },
+ {
+  "id": "LK-07",
+  "claims": [
+   "LC-21"
+  ],
+  "sources": [
+   {
+    "ref": "LB-27",
+    "at": "右同余（用讲义定理 16.3）"
+   }
+  ],
+  "level": "INSTANCE",
+  "relation": "「继续任意多步后答案相同」是 Nerode 右同余；TDJoint.ext_lower 给出它在同一剩余总长下的一个下界",
+  "direction": "由右同余的定义代入；下界本身是另行证明的",
+  "domain": "字母为一次读取 (m,c)，且后续执行合法",
+  "missing": "合法性使操作是部分的，故不是标准自动机的字面实例",
+  "mechanised": [
+   "LRCorr.nerode_coarsest",
+   "TDJoint.ext_lower"
+  ]
+ },
+ {
+  "id": "LK-08",
+  "claims": [
+   "LC-21"
+  ],
+  "sources": [
+   {
+    "ref": "LB-04",
+    "at": "例 6.6"
+   }
+  ],
+  "level": "SEPARATED",
+  "relation": "充分性不推出对操作的完备性：两个答案对目标充分，但对继续读取不稳定",
+  "direction": "反例",
+  "domain": "JD-Core 的合法执行",
+  "missing": "—",
+  "mechanised": [
+   "LRCorr.suff_not_stable",
+   "TDJoint.answers_not_ext"
+  ]
+ },
+ {
+  "id": "LK-09",
+  "claims": [
+   "LC-33"
+  ],
+  "sources": [
+   {
+    "ref": "LB-02",
+    "at": "Moore 族与闭包"
+   },
+   {
+    "ref": "LB-01",
+    "at": "§6 假设 6.1–6.4"
+   }
+  ],
+  "level": "INSTANCE",
+  "relation": "v1 可接受的语言在有限交下封闭，相对最大语言构成有限 Moore 族，故最佳上近似 α 存在，γ 取接受语言，(α,γ) 是 Galois 连接",
+  "direction": "由 Moore 族理论代入",
+  "domain": "24 个布尔选择的 Profile v1；可表示的语言",
+  "missing": "α 的存在用到判定或排中律；并不等于语言的并，所以没有对偶的下近似",
+  "mechanised": [
+   "LRCorr.v1_moore",
+   "MeetClosure.galois_em"
+  ]
+ },
+ {
+  "id": "LK-10",
+  "claims": [
+   "LC-34"
+  ],
+  "sources": [
+   {
+    "ref": "LB-01",
+    "at": "§6 假设 6.1–6.4"
+   },
+   {
+    "ref": "LB-02",
+    "at": "闭包算子"
+   }
+  ],
+  "level": "INSTANCE",
+  "relation": "把 Profile v3 的全部状态机按迹包含排序，γ 取迹集合，α 取以整条迹为状态的机器，则 α(L) ≤ P ⟺ L ⊆ γ(P)。对应的闭包就是前缀闭包",
+  "direction": "由 Galois 连接的定义代入，已机械化",
+  "domain": "全部 SP 机器；完整历史观察 SObs",
+  "missing": "这个域几乎无损，除补全前缀外什么也不近似；单个 Profile 是域中的一个元素，不是一个域",
+  "mechanised": [
+   "LRCorr.v3_galois",
+   "LRCorr.v3_gen"
+  ]
+ },
+ {
+  "id": "LK-11",
+  "claims": [
+   "LC-34"
+  ],
+  "sources": [
+   {
+    "ref": "LB-03",
+    "at": "完备壳（转述）"
+   },
+   {
+    "ref": "LB-04",
+    "at": "引理 6.1"
+   }
+  ],
+  "level": "OPEN",
+  "relation": "对可判定、有限或由参数给出的 v3 子类，最佳抽象是否存在、是否对组合与继续操作完备，都未建立",
+  "direction": "—",
+  "domain": "Profile v3 的有效表示子类",
+  "missing": "子类的定义、子类上的最佳近似、与组合相容的转移函数",
+  "mechanised": []
+ },
+ {
+  "id": "LK-12",
+  "claims": [
+   "LC-07"
+  ],
+  "sources": [
+   {
+    "ref": "LB-24",
+    "at": "注 2.4，定理 3.4"
+   }
+  ],
+  "level": "ANALOGY",
+  "relation": "两边都说明「信息上决定」不推出「存在给定语言中的重写」。模型不同：那里是查询语言与判定问题，这里是抽象可计算性模型中的对角化",
+  "direction": "—",
+  "domain": "—",
+  "missing": "没有把一边的结果翻译成另一边",
+  "mechanised": []
+ },
+ {
+  "id": "LK-13",
+  "claims": [
+   "LC-04"
+  ],
+  "sources": [
+   {
+    "ref": "LB-25",
+    "at": "§2.1"
+   }
+  ],
+  "level": "COROLLARY",
+  "relation": "见证取上近似；见证唯一性是满射到像上的消去律",
+  "direction": "由集合论直接推出",
+  "domain": "可达（或可实现）执行 W，任意观察 β",
+  "missing": "无",
+  "mechanised": [
+   "MTSufficiency.canonical_witness",
+   "MTSufficiency.witness_unique"
+  ]
+ },
+ {
+  "id": "LK-14",
+  "claims": [
+   "LC-08"
+  ],
+  "sources": [
+   {
+    "ref": "LB-10",
+    "at": "§2.6"
+   }
+  ],
+  "level": "COROLLARY",
+  "relation": "行为集等于像时，模型上的全称性质与实现上的拉回性质等价；只有包含时得到细化保持性质的单向结论",
+  "direction": "由像与逆像的伴随推出",
+  "domain": "迹性质（不含超性质）",
+  "missing": "精确对应需要行为集相等，不只是包含",
+  "mechanised": [
+   "MTSystem.exact_all_iff"
+  ]
+ },
+ {
+  "id": "LK-15",
+  "claims": [
+   "LC-09",
+   "LC-11"
+  ],
+  "sources": [
+   {
+    "ref": "LB-08",
+    "at": "满抽象的定义；判据 2.1"
+   },
+   {
+    "ref": "LB-09",
+    "at": "定理 1"
+   }
+  ],
+  "level": "INSTANCE",
+  "relation": "取实现层上下文等价 ICE 与 Profile 层上下文等价 PCE，quot_corr 的结论就是满抽象的等式形状；ice_iff_traceeq 是 H1 连接上下文下的迹满抽象",
+  "direction": "由满抽象的定义代入；证明各自独立",
+  "domain": "H1 模型的上下文；Profile 对应关系满足 Total、SecRel、Onto",
+  "missing": "没有真实语言的语法可定义性问题：Onto 直接假定了每个 Profile 都有实现",
+  "mechanised": [
+   "MTCharacterization.quot_corr",
+   "MTHttpCompose.ice_iff_traceeq"
+  ]
+ },
+ {
+  "id": "LK-16",
+  "claims": [
+   "LC-10",
+   "LC-14"
+  ],
+  "sources": [
+   {
+    "ref": "LB-08",
+    "at": "上下文等价的定义"
+   }
+  ],
+  "level": "SEPARATED",
+  "relation": "观察等价不推出上下文等价；执行上的充分性不推出组件上的充分性。后者的原因是写方摘要必须对全部读方充分，而读方可以看字节",
+  "direction": "反例",
+  "domain": "二元论域；合成组件语言中的全部合法读方",
+  "missing": "把读方类限制为只看边界的读方时结论不再适用",
+  "mechanised": [
+   "MTContext.mono_not_ctx",
+   "JCComp.comp_gap"
+  ]
+ },
+ {
+  "id": "LK-17",
+  "claims": [
+   "LC-12",
+   "LC-13"
+  ],
+  "sources": [
+   {
+    "ref": "LB-28",
+    "at": "矩形与行列等价（用讲义）"
+   }
+  ],
+  "level": "INSTANCE",
+  "relation": "以写方记录为行、读方记录为列，目标是布尔矩阵。TwoSided 观察对应行类乘列类，最粗的单侧划分是相同行（列）的类",
+  "direction": "由行列等价代入；T₁ 等于该划分需要 HTTP 边界的论证",
+  "domain": "Legal 执行；并入写方末端",
+  "missing": "T₁ 与行列等价类的吻合是领域计算，不是一般定理",
+  "mechanised": [
+   "JCOrder.local_rect",
+   "JCLocal.t1_least"
+  ]
+ },
+ {
+  "id": "LK-18",
+  "claims": [
+   "LC-15"
+  ],
+  "sources": [
+   {
+    "ref": "LB-20",
+    "at": "§2 cert∩"
+   },
+   {
+    "ref": "LB-26",
+    "at": "定义 6"
+   }
+  ],
+  "level": "EXACT",
+  "relation": "把 Fits lo hi 的全部系统当作完备化集合，查询为「能否发生目标」。非 Open 的回答恰好是对全部完备化都成立的答案",
+  "direction": "双向",
+  "domain": "由上下界给出的不完全系统",
+  "missing": "无",
+  "mechanised": [
+   "JCBound.t2_sound",
+   "JCBound.t2_best",
+   "JCBound.open_forced"
+  ]
+ },
+ {
+  "id": "LK-19",
+  "claims": [
+   "LC-16"
+  ],
+  "sources": [
+   {
+    "ref": "LB-26",
+    "at": "定义 15 与 §4.1"
+   }
+  ],
+  "level": "INSTANCE",
+  "relation": "逐点三值语义给出未知，而对全部完备化取全称（彻底语义）给出真；epist_gap 是这种差别在系统族上的一例",
+  "direction": "由同一分离现象代入",
+  "domain": "两元系统族",
+  "missing": "没有证明本仓库的上下界语义与部分 Kripke 结构上的语义互相翻译",
+  "mechanised": [
+   "JCReady.epist_gap"
+  ]
+ },
+ {
+  "id": "LK-20",
+  "claims": [
+   "LC-19",
+   "LC-20"
+  ],
+  "sources": [
+   {
+    "ref": "LB-08",
+    "at": "上下文等价"
+   }
+  ],
+  "level": "INSTANCE",
+  "relation": "CtxW 是以读方为上下文的观察等价；quot_least 是「最粗的适当商」的标准论证",
+  "direction": "由定义代入",
+  "domain": "任意读方类",
+  "missing": "stream_bytes 的内容（商保留全部字节）是具体计算，依赖读方类含探针",
+  "mechanised": [
+   "TDContext.quot_least"
+  ]
+ },
+ {
+  "id": "LK-21",
+  "claims": [
+   "LC-22",
+   "LC-23"
+  ],
+  "sources": [
+   {
+    "ref": "LB-13",
+    "at": "定义 4–11"
+   },
+   {
+    "ref": "LB-11",
+    "at": "定理 3"
+   }
+  ],
+  "level": "CONDITIONAL",
+  "relation": "取环境假设 A = 输入由 M 中报文组成，读方保证 G = 拒绝或取完整第一条。饱和合同 (A, A→G) 的实现关系就是 Reads；写方输出满足 A，组合即安全",
+  "direction": "由合同理论加前提推出安全",
+  "domain": "有限写方；单条连接；写方先于读方，没有相互依赖",
+  "missing": "还需证明 A∧G 推出 Q-CROSS、Q-END 都不发生（contract_sound 的实际内容）；Abadi–Lamport 的循环推理在这里不需要",
+  "mechanised": [
+   "TDContract.contract_exact"
+  ]
+ },
+ {
+  "id": "LK-22",
+  "claims": [
+   "LC-22"
+  ],
+  "sources": [
+   {
+    "ref": "LB-15",
+    "at": "乐观相容性"
+   },
+   {
+    "ref": "LB-14",
+    "at": "一致性与相容性"
+   }
+  ],
+  "level": "OPEN",
+  "relation": "TD-α 没有登记合同的细化序、合取与并行组合，相容性只以「存在非空语言」的方式出现",
+  "direction": "—",
+  "domain": "—",
+  "missing": "合同运算；两篇文献的全文",
+  "mechanised": []
+ },
+ {
+  "id": "LK-23",
+  "claims": [
+   "LC-26"
+  ],
+  "sources": [
+   {
+    "ref": "LB-13",
+    "at": "实现与满足的定义"
+   }
+  ],
+  "level": "SEPARATED",
+  "relation": "合同不满足不推出不安全：Reads、Writes 是充分条件，单个组合的安全不等于合同成立",
+  "direction": "反例",
+  "domain": "合成语言",
+  "missing": "—",
+  "mechanised": [
+   "TDAlpha.open_safe",
+   "TDContract.early_stop_lost"
+  ]
+ },
+ {
+  "id": "LK-24",
+  "claims": [
+   "LC-27"
+  ],
+  "sources": [
+   {
+    "ref": "LB-16",
+    "at": "定义 2，定理 15、16"
+   }
+  ],
+  "level": "ANALOGY",
+  "relation": "都是「遵守合同的一方不被归责」。那里归责由运行时监控在边界上给出，并有完整监控定理；这里由离线比较给出第一处分歧",
+  "direction": "—",
+  "domain": "—",
+  "missing": "运行时监控语义、所有权标注与完整性定理",
+  "mechanised": []
+ },
+ {
+  "id": "LK-25",
+  "claims": [
+   "LC-24",
+   "LC-28"
+  ],
+  "sources": [
+   {
+    "ref": "LB-18",
+    "at": "第 3 章前缀码"
+   },
+   {
+    "ref": "LB-19",
+    "at": "定义 2 强前缀性质"
+   }
+  ],
+  "level": "EXACT",
+  "relation": "「两条报文后接任意字节相等则报文相等」当且仅当语言无前缀冲突，故 RfcMsg 是前缀码；EverParse 的强前缀性质是同一性质的解析器版本",
+  "direction": "双向",
+  "domain": "任意字节语言；后缀不受限制；空词要另行排除（Lang）",
+  "missing": "与 EverParse 的对应是性质形状相同，没有机械化两种解析器类型之间的翻译",
+  "mechanised": [
+   "LRCorr.first_prefix_free",
+   "LRCorr.rfc_prefix_free"
+  ]
+ },
+ {
+  "id": "LK-26",
+  "claims": [
+   "LC-22",
+   "LC-24"
+  ],
+  "sources": [
+   {
+    "ref": "LB-17",
+    "at": "定义 2 唯一可译"
+   }
+  ],
+  "level": "EXACT",
+  "relation": "对可判定且不含空报文的 M：存在不拒绝 M 的流且满足 Reads 的合法读方，当且仅当 M 唯一可译",
+  "direction": "双向",
+  "domain": "读方可以看到整个剩余输入；M 的成员关系有布尔判定",
+  "missing": "允许拒绝时没有任何要求（LRCorr.silent_reads）；所以安全结论本身不需要编码性质，不拒绝的服务才需要",
+  "mechanised": [
+   "LRCorr.serves_iff_code",
+   "LRCorr.silent_reads",
+   "LRCorr.code_factorisation"
+  ]
+ },
+ {
+  "id": "LK-27",
+  "claims": [
+   "LC-20",
+   "LC-24",
+   "LC-28"
+  ],
+  "sources": [
+   {
+    "ref": "LB-18",
+    "at": "第 5 章解码延迟"
+   }
+  ],
+  "level": "EXACT",
+  "relation": "对同样的 M：存在只依据所取字节作决定（Stream）又不拒绝的读方，当且仅当 M 是前缀码",
+  "direction": "双向",
+  "domain": "Stream 读方；M 有布尔判定",
+  "missing": "书中定理编号未核对；等价由本仓库直接证明",
+  "mechanised": [
+   "LRCorr.stream_iff_prefix",
+   "LRCorr.rfc_served"
+  ]
+ },
+ {
+  "id": "LK-28",
+  "claims": [
+   "LC-28"
+  ],
+  "sources": [
+   {
+    "ref": "LB-17",
+    "at": "定义 2"
+   },
+   {
+    "ref": "LB-18",
+    "at": "第 3、5 章"
+   }
+  ],
+  "level": "SEPARATED",
+  "relation": "{a, ab}（b 为另一字节）唯一可译但不是前缀码：有看全部输入的读方，没有 Stream 读方",
+  "direction": "反例",
+  "domain": "两字节字母",
+  "missing": "—",
+  "mechanised": [
+   "LRCorr.code_no_stream",
+   "ILCode.ud_not_prefix_free"
+  ]
+ },
+ {
+  "id": "LK-29",
+  "claims": [
+   "LC-29"
+  ],
+  "sources": [
+   {
+    "ref": "LB-20",
+    "at": "§2 cert∩"
+   },
+   {
+    "ref": "LB-22",
+    "at": "POSS、CERT"
+   }
+  ],
+  "level": "INSTANCE",
+  "relation": "以与事实相容的解释为可能世界，以 sd 为布尔查询。结论为真时 Strong 是确定答案，Weak 是可能答案；结论为假时是「非 Q」的确定与可能，也即 Q 不可能、Q 不确定",
+  "direction": "由定义代入",
+  "domain": "单个案例；解释集由候选的 read 给出",
+  "missing": "两项附加条件不在标准定义中：独立结论已知（Known），解释集非空",
+  "mechanised": [
+   "LRCorr.strong_iff",
+   "LRCorr.weak_iff"
+  ]
+ },
+ {
+  "id": "LK-30",
+  "claims": [
+   "LC-29"
+  ],
+  "sources": [
+   {
+    "ref": "LB-21",
+    "at": "§3 Rep"
+   }
+  ],
+  "level": "SEPARATED",
+  "relation": "解释集为空时，任何结论与它的否定都「确定」。非空条件排除这种情形，等于要求事实在候选中可满足",
+  "direction": "反例与证明",
+  "domain": "任意解释集",
+  "missing": "—",
+  "mechanised": [
+   "LRCorr.empty_certain",
+   "LRCorr.certain_consistent"
+  ]
+ },
+ {
+  "id": "LK-31",
+  "claims": [
+   "LC-30"
+  ],
+  "sources": [
+   {
+    "ref": "LB-23",
+    "at": "定义 2.1、2.2、2.5"
+   }
+  ],
+  "level": "SEPARATED",
+  "relation": "逻辑溯因要求解释与理论一致并推出现象；Strong 满足这两条，但照抄答案的候选也满足。因此一致性加蕴涵不等于解释力",
+  "direction": "反例",
+  "domain": "事实决定答案的有限案例",
+  "missing": "需要的附加条件是候选独立于答案构造、对未见案例仍成立，以及解释的最小性或机制内容；三者都不是逻辑关系",
+  "mechanised": [
+   "MTJoint.trivial_joint",
+   "MTAdmit.oracle_passes"
+  ]
+ },
+ {
+  "id": "LK-32",
+  "claims": [
+   "LC-31"
+  ],
+  "sources": [
+   {
+    "ref": "LB-18",
+    "at": "无歧义文法的一般理论"
+   }
+  ],
+  "level": "OPEN",
+  "relation": "经典理论讨论单个文法的歧义。这里是一族 Profile 两两之间的一致。可以把族合并为一个文法的并，但没有找到能直接给出本结论的定理",
+  "direction": "—",
+  "domain": "24 个选择的全部组合",
+  "missing": "合并文法的无歧义性一般不可判定，只能逐个证明；更全面的先例检索",
+  "mechanised": []
+ },
+ {
+  "id": "LK-33",
+  "claims": [
+   "LC-24",
+   "LC-25"
+  ],
+  "sources": [
+   {
+    "ref": "LB-30",
+    "at": "README 的前缀与边界陈述"
+   },
+   {
+    "ref": "LB-31",
+    "at": "README"
+   },
+   {
+    "ref": "LB-29",
+    "at": "全文"
+   }
+  ],
+  "level": "ANALOGY",
+  "relation": "ironhttp 陈述了「合法报文头不是另一报文头的真前缀」和端到端边界定理，与 rfc_code、rfc_safe 最接近。文法、宽严选择与读方类不同",
+  "direction": "—",
+  "domain": "—",
+  "missing": "逐条对照对方的定义与证明；核对先后",
+  "mechanised": []
+ },
+ {
+  "id": "LK-34",
+  "claims": [
+   "LC-17",
+   "LC-03",
+   "LC-06",
+   "LC-18"
+  ],
+  "sources": [
+   {
+    "ref": "LB-04",
+    "at": "强保持与弱保持的区别"
+   }
+  ],
+  "level": "COROLLARY",
+  "relation": "只用到像、逆像、蕴涵与鸽巢原理",
+  "direction": "由初等集合论推出",
+  "domain": "各命题自己的论域",
+  "missing": "无",
+  "mechanised": [
+   "JDLift.weakest",
+   "PFExpress.preserves_not_expresses"
+  ]
+ },
+ {
+  "id": "LK-35",
+  "claims": [
+   "LC-32"
+  ],
+  "sources": [
+   {
+    "ref": "LB-19",
+    "at": "解析器相对格式规约的正确性"
+   }
+  ],
+  "level": "ANALOGY",
+  "relation": "同属「解析器相对规约可靠且完备」的一类结果，规约语言与机械化路线不同",
+  "direction": "—",
+  "domain": "—",
+  "missing": "两种规约语言的翻译",
+  "mechanised": []
+ },
+ {
+  "id": "LK-36",
+  "claims": [
+   "LC-35"
+  ],
+  "sources": [
+   {
+    "ref": "LB-02",
+    "at": "Moore 族与闭包"
+   },
+   {
+    "ref": "LB-13",
+    "at": "定义 4–11：环境假设"
+   }
+  ],
+  "level": "INSTANCE",
+  "relation": "令 α(W) = W 用到的报文集合，γ(M) = M 中报文的全部有限序列。W ⊆ γ(M) ⟺ α(W) ⊆ M，是 Galois 连接。存在覆盖合同 ⟺ 读方在 γ(α(W)) 上安全",
+  "direction": "由 Galois 连接代入；读方一侧用 contract_exact",
+  "domain": "写方集合；Valid、Tight 的无状态读方",
+  "missing": "抽象 γ∘α 丢掉次序与次数，early_stop_lost、order_lost 正是这种损失",
+  "mechanised": [
+   "LRCorr.writes_adjoint",
+   "LRCorr.covered_set",
+   "TDContract.early_stop_lost"
+  ]
+ },
+ {
+  "id": "LK-37",
+  "claims": [
+   "LC-36"
+  ],
+  "sources": [
+   {
+    "ref": "LB-13",
+    "at": "定义 4–11"
+   },
+   {
+    "ref": "LB-11",
+    "at": "定理 3"
+   }
+  ],
+  "level": "COROLLARY",
+  "relation": "把 LK-21 的合同对写方集合与读方族逐点取全称。同一接口语言下的任意配对来自「对 W 的条件」与「对 R 的条件」是合取，互不提及",
+  "direction": "由单对可靠性推出；带状态读方先固定其输入",
+  "domain": "一写一读，写方先于读方，没有相互依赖",
+  "missing": "集合是否覆盖真实组件，是合同理论之外的义务",
+  "mechanised": [
+   "TDAlphaDef.lift",
+   "TDAlphaDef.guar_rect"
+  ]
+ },
+ {
+  "id": "LK-38",
+  "claims": [
+   "LC-36"
+  ],
+  "sources": [
+   {
+    "ref": "LB-12",
+    "at": "定理 2；组件可接受环境"
+   },
+   {
+    "ref": "LB-15",
+    "at": "存在避开非法状态的环境"
+   }
+  ],
+  "level": "OPEN",
+  "relation": "带状态读方的合同要求它在不可达的历史之后也守约。文献中的常见做法是把义务限制在环境假设下可达的状态；这样限制后是否恢复必要性，要等 TD 的可达历史合同给出定义",
+  "direction": "—",
+  "domain": "带状态读方；M 固定",
+  "missing": "可达历史的定义，且定义不能提到目标是否发生；LB-15 全文",
+  "mechanised": []
+ }
+]

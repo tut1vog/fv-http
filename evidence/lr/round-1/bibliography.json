@@ -1,0 +1,541 @@
+[
+ {
+  "id": "LB-01",
+  "title": "Abstract Interpretation: A Unified Lattice Model for Static Analysis of Programs by Construction or Approximation of Fixpoints",
+  "authors": "P. Cousot, R. Cousot",
+  "year": 1977,
+  "venue": "POPL 1977, 238–252",
+  "identifier": "DOI 10.1145/512950.512973",
+  "link": "https://doi.org/10.1145/512950.512973",
+  "direction": "抽象解释",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "§5.1 抽象解释的定义",
+   "§6 假设 6.1–6.5：α、γ 单调，α∘γ = id，x ≤ γ(α(x))，局部一致性",
+   "§7 抽象解释的格"
+  ],
+  "note": "书目信息与 DOI 经 Crossref 核对"
+ },
+ {
+  "id": "LB-02",
+  "title": "Systematic Design of Program Analysis Frameworks",
+  "authors": "P. Cousot, R. Cousot",
+  "year": 1979,
+  "venue": "POPL 1979, 269–282",
+  "identifier": "DOI 10.1145/567752.567778",
+  "link": "https://doi.org/10.1145/567752.567778",
+  "direction": "抽象解释",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "Moore 族与上闭包算子的对应"
+  ],
+  "note": "书目信息与 DOI 经 Crossref 核对"
+ },
+ {
+  "id": "LB-03",
+  "title": "Making Abstract Interpretations Complete",
+  "authors": "R. Giacobazzi, F. Ranzato, F. Scozzari",
+  "year": 2000,
+  "venue": "JACM 47(2), 361–416",
+  "identifier": "DOI 10.1145/333979.333989",
+  "link": "https://doi.org/10.1145/333979.333989",
+  "direction": "抽象解释",
+  "kind": "ORIGINAL",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "完备壳与完备核的存在性：经 LB-04 §2.2.3 与 LB-05 定理 2.1 转引"
+  ],
+  "note": "全文未取得；本轮只使用两篇后续论文中的转述，没有核对原文定理编号"
+ },
+ {
+  "id": "LB-04",
+  "title": "Generalized Strong Preservation by Abstract Interpretation",
+  "authors": "F. Ranzato, F. Tapparo",
+  "year": 2004,
+  "venue": "arXiv 稿；期刊版 J. Logic and Computation 17(1), 2007",
+  "identifier": "arXiv cs/0401016",
+  "link": "https://arxiv.org/abs/cs/0401016",
+  "direction": "抽象解释",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT",
+  "locations": [
+   "定理 3.2 划分与抽象域的 Galois 插入",
+   "引理 5.3 强保持当且仅当 ⟦φ⟧ = γ(⟦φ⟧♯)",
+   "定理 5.8 最抽象的强保持域",
+   "§6.1 常量的前向完备即 γ(α(k)) = k",
+   "引理 6.1 前向完备壳总存在",
+   "引理 6.5、例 6.6 完备推出强保持，逆不成立",
+   "定理 7.2 互模拟与 pre 的前向完备"
+  ],
+  "note": "定理编号按 arXiv 稿"
+ },
+ {
+  "id": "LB-05",
+  "title": "Making Abstract Domains Condensing",
+  "authors": "R. Giacobazzi, F. Ranzato, F. Scozzari",
+  "year": 2002,
+  "venue": "arXiv 稿；期刊版 ACM TOCL 6(1), 2005",
+  "identifier": "arXiv cs/0204016",
+  "link": "https://arxiv.org/abs/cs/0204016",
+  "direction": "抽象解释",
+  "kind": "FOLLOW_UP",
+  "access": "FULL_TEXT",
+  "locations": [
+   "定理 2.1 重述 LB-03：连续函数的完备壳是最大不动点"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-06",
+  "title": "Generalizing the Paige–Tarjan Algorithm by Abstract Interpretation",
+  "authors": "F. Ranzato, F. Tapparo",
+  "year": 2006,
+  "venue": "arXiv 稿；期刊版 Information and Computation 206(5), 2008",
+  "identifier": "arXiv cs/0612120",
+  "link": "https://arxiv.org/abs/cs/0612120",
+  "direction": "抽象解释",
+  "kind": "FOLLOW_UP",
+  "access": "FULL_TEXT",
+  "locations": [
+   "划分细化作为前向完备壳的计算"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-07",
+  "title": "Fully Abstract Models of Typed λ-Calculi",
+  "authors": "R. Milner",
+  "year": 1977,
+  "venue": "Theoretical Computer Science 4(1), 1–22",
+  "identifier": "DOI 10.1016/0304-3975(77)90053-6",
+  "link": "https://doi.org/10.1016/0304-3975(77)90053-6",
+  "direction": "语义等价",
+  "kind": "ORIGINAL",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "满抽象的原始定义；本轮用 LB-08 的表述"
+  ],
+  "note": "全文未取得"
+ },
+ {
+  "id": "LB-08",
+  "title": "Definability and Full Abstraction",
+  "authors": "P.-L. Curien",
+  "year": 2007,
+  "venue": "ENTCS 172, 301–310",
+  "identifier": "DOI 10.1016/j.entcs.2007.02.011",
+  "link": "https://doi.org/10.1016/j.entcs.2007.02.011",
+  "direction": "语义等价",
+  "kind": "SURVEY",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "满抽象与适当性的定义",
+   "判据 2.1、2.2：可定义性推出满抽象"
+  ],
+  "note": "书目信息与 DOI 经 Crossref 核对"
+ },
+ {
+  "id": "LB-09",
+  "title": "Java Jr.: Fully Abstract Trace Semantics for a Core Java Language",
+  "authors": "A. Jeffrey, J. Rathke",
+  "year": 2005,
+  "venue": "ESOP 2005, LNCS 3444, 423–438",
+  "identifier": "DOI 10.1007/978-3-540-31987-0_29",
+  "link": "https://doi.org/10.1007/978-3-540-31987-0_29",
+  "direction": "语义等价",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "定理 1（第 434 页）迹语义的满抽象",
+   "定理 2、3 可靠与完备"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-10",
+  "title": "Hyperproperties",
+  "authors": "M. Clarkson, F. Schneider",
+  "year": 2010,
+  "venue": "Journal of Computer Security 18(6), 1157–1210；CSF 2008",
+  "identifier": "DOI 10.3233/JCS-2009-0393",
+  "link": "https://doi.org/10.3233/JCS-2009-0393",
+  "direction": "安全与三值",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "§2.6 细化保持迹性质",
+   "子集封闭超性质",
+   "定理 1"
+  ],
+  "note": "所读为 2009 年技术报告版"
+ },
+ {
+  "id": "LB-11",
+  "title": "Conjoining Specifications",
+  "authors": "M. Abadi, L. Lamport",
+  "year": 1995,
+  "venue": "ACM TOPLAS 17(3), 507–535",
+  "identifier": "DOI 10.1145/203095.201069",
+  "link": "https://doi.org/10.1145/203095.201069",
+  "direction": "合同",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "定理 1 分解",
+   "定理 3 假设–保证的组合"
+  ],
+  "note": "书目信息与 DOI 经 Crossref 核对"
+ },
+ {
+  "id": "LB-12",
+  "title": "Composing Specifications",
+  "authors": "M. Abadi, L. Lamport",
+  "year": 1993,
+  "venue": "ACM TOPLAS 15(1), 73–132",
+  "identifier": "DOI 10.1145/151646.151649",
+  "link": "https://doi.org/10.1145/151646.151649",
+  "direction": "合同",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "定理 2 组合原理；假设为安全性质，组件可接受环境"
+  ],
+  "note": "书目信息与 DOI 经 Crossref 核对"
+ },
+ {
+  "id": "LB-13",
+  "title": "A Mechanically Verified Theory of Contracts",
+  "authors": "S. Kastenbaum, B. Boyer, J.-P. Talpin",
+  "year": 2021,
+  "venue": "arXiv 稿；ICTAC 2021",
+  "identifier": "arXiv 2108.13647",
+  "link": "https://arxiv.org/abs/2108.13647",
+  "direction": "合同",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "定义 4–11：合同、饱和、实现、细化、组合（Coq）"
+  ],
+  "note": "与本项目方法最接近的合同元理论机械化"
+ },
+ {
+  "id": "LB-14",
+  "title": "Contracts for System Design",
+  "authors": "A. Benveniste 等",
+  "year": 2018,
+  "venue": "Foundations and Trends in EDA 12(2–3), 124–400",
+  "identifier": "DOI 10.1561/1000000053",
+  "link": "https://doi.org/10.1561/1000000053",
+  "direction": "合同",
+  "kind": "SURVEY",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "一致性、相容性的通行定义"
+  ],
+  "note": "全文未取得，未核对原文措辞"
+ },
+ {
+  "id": "LB-15",
+  "title": "Interface Automata",
+  "authors": "L. de Alfaro, T. Henzinger",
+  "year": 2001,
+  "venue": "ESEC/FSE 2001, 109–120",
+  "identifier": "DOI 10.1145/503209.503226",
+  "link": "https://doi.org/10.1145/503209.503226",
+  "direction": "合同",
+  "kind": "ORIGINAL",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "乐观相容性：存在使组合避开非法状态的环境"
+  ],
+  "note": "全文未取得"
+ },
+ {
+  "id": "LB-16",
+  "title": "Correct Blame for Contracts: No More Scapegoating",
+  "authors": "C. Dimoulas, R. Findler, C. Flanagan, M. Felleisen",
+  "year": 2011,
+  "venue": "POPL 2011, 215–226",
+  "identifier": "DOI 10.1145/1926385.1926410",
+  "link": "https://doi.org/10.1145/1926385.1926410",
+  "direction": "合同",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "定义 2 归责正确性",
+   "定理 15、16"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-17",
+  "title": "On Unique Decodability",
+  "authors": "M. Dalai, R. Leonardi",
+  "year": 2008,
+  "venue": "arXiv 稿；IEEE Trans. Information Theory 54(11)",
+  "identifier": "arXiv 0809.1043",
+  "link": "https://arxiv.org/abs/0809.1043",
+  "direction": "编码与文法",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT",
+  "locations": [
+   "定义 2 唯一可译",
+   "第 1 节转引 Sardinas–Patterson 1953"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-18",
+  "title": "Codes and Automata",
+  "authors": "J. Berstel, D. Perrin, C. Reutenauer",
+  "year": 2009,
+  "venue": "Cambridge University Press，第 3 章前缀码（107–176），第 5 章解码延迟（199–224）",
+  "identifier": "DOI 10.1017/CBO9781139195768",
+  "link": "https://doi.org/10.1017/CBO9781139195768",
+  "direction": "编码与文法",
+  "kind": "TEXTBOOK",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "第 3 章、第 5 章：只取得目录与章首页"
+  ],
+  "note": "定理编号未核对"
+ },
+ {
+  "id": "LB-19",
+  "title": "EverParse: Verified Secure Zero-Copy Parsers for Authenticated Message Formats",
+  "authors": "T. Ramananandro 等",
+  "year": 2019,
+  "venue": "USENIX Security 2019, 1465–1482",
+  "identifier": "USENIX Security 19",
+  "link": "https://www.usenix.org/conference/usenixsecurity19/presentation/delignat-lavaud",
+  "direction": "编码与文法",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT",
+  "locations": [
+   "定义 1 不可延展",
+   "定义 2 强前缀性质；顺序组合以之为前提"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-20",
+  "title": "Certain Answers as Objects and Knowledge",
+  "authors": "L. Libkin",
+  "year": 2016,
+  "venue": "Artificial Intelligence 232, 1–19；KR 2014",
+  "identifier": "DOI 10.1016/j.artint.2015.11.004",
+  "link": "https://doi.org/10.1016/j.artint.2015.11.004",
+  "direction": "不完全信息",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "§2 cert∩(Q,D) = ⋂{Q(D′) | D′ ∈ ⟦D⟧}",
+   "§4.1",
+   "定理 1、2"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-21",
+  "title": "Incomplete Information in Relational Databases",
+  "authors": "T. Imieliński, W. Lipski",
+  "year": 1984,
+  "venue": "JACM 31(4), 761–791",
+  "identifier": "DOI 10.1145/1634.1886",
+  "link": "https://doi.org/10.1145/1634.1886",
+  "direction": "不完全信息",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "§3（第 768 页）表示系统 Rep 与确定答案",
+   "定理 4.5–9.2"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-22",
+  "title": "On the Representation and Querying of Sets of Possible Worlds",
+  "authors": "S. Abiteboul, P. Kanellakis, G. Grahne",
+  "year": 1991,
+  "venue": "Theoretical Computer Science 78(1), 159–187；SIGMOD 1987",
+  "identifier": "DOI 10.1016/0304-3975(51)90007-2",
+  "link": "https://doi.org/10.1016/0304-3975(51)90007-2",
+  "direction": "不完全信息",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "POSS、CERT 的定义",
+   "定理 5.1、5.2 复杂性"
+  ],
+  "note": "书目信息与 DOI 经 Crossref 核对"
+ },
+ {
+  "id": "LB-23",
+  "title": "The Complexity of Logic-Based Abduction",
+  "authors": "T. Eiter, G. Gottlob",
+  "year": 1995,
+  "venue": "JACM 42(1), 3–42；STACS 1993",
+  "identifier": "DOI 10.1145/200836.200838",
+  "link": "https://doi.org/10.1145/200836.200838",
+  "direction": "不完全信息",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "定义 2.1、2.2 解释须一致且推出现象",
+   "定义 2.5 相关与必要",
+   "定理 4.2"
+  ],
+  "note": "书目信息与 DOI 经 Crossref 核对；所读为会议版或作者版"
+ },
+ {
+  "id": "LB-24",
+  "title": "Views and Queries: Determinacy and Rewriting",
+  "authors": "A. Nash, L. Segoufin, V. Vianu",
+  "year": 2010,
+  "venue": "ACM TODS 35(3), 第 21 篇",
+  "identifier": "DOI 10.1145/1806907.1806913",
+  "link": "https://doi.org/10.1145/1806907.1806913",
+  "direction": "信息与核",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "第 21:8 页：视图决定查询的定义",
+   "注 2.4",
+   "定理 3.4、4.1、5.2"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-25",
+  "title": "Rough Sets",
+  "authors": "Z. Pawlak",
+  "year": 1982,
+  "venue": "Int. J. Computer and Information Sciences 11(5), 341–356",
+  "identifier": "DOI 10.1007/BF01001956",
+  "link": "https://doi.org/10.1007/BF01001956",
+  "direction": "信息与核",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "§2.1 下近似、上近似；两者相同当且仅当可定义"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-26",
+  "title": "Generalized Model Checking: Reasoning about Partial State Spaces",
+  "authors": "G. Bruns, P. Godefroid",
+  "year": 2000,
+  "venue": "CONCUR 2000, LNCS 1877, 168–182",
+  "identifier": "DOI 10.1007/3-540-44618-4_14",
+  "link": "https://doi.org/10.1007/3-540-44618-4_14",
+  "direction": "安全与三值",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "定义 6 三值语义",
+   "定义 15 彻底语义",
+   "§4.1 二者不同的例子"
+  ],
+  "note": ""
+ },
+ {
+  "id": "LB-27",
+  "title": "Linear Automaton Transformations",
+  "authors": "A. Nerode",
+  "year": 1958,
+  "venue": "Proc. AMS 9(4), 541–544",
+  "identifier": "DOI 10.1090/S0002-9939-1958-0135681-9",
+  "link": "https://doi.org/10.1090/S0002-9939-1958-0135681-9",
+  "direction": "信息与核",
+  "kind": "ORIGINAL",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "右同余与最小自动机；用课程讲义（Cornell CS682 定理 16.3）的表述"
+  ],
+  "note": "原文未取得"
+ },
+ {
+  "id": "LB-28",
+  "title": "Some Complexity Questions Related to Distributive Computing",
+  "authors": "A. Yao",
+  "year": 1979,
+  "venue": "STOC 1979, 209–213",
+  "identifier": "DOI 10.1145/800135.804414",
+  "link": "https://doi.org/10.1145/800135.804414",
+  "direction": "信息与核",
+  "kind": "ORIGINAL",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "协议划分为矩形；用课程讲义（依 Kushilevitz–Nisan）的表述"
+  ],
+  "note": "原文未取得"
+ },
+ {
+  "id": "LB-29",
+  "title": "Layer Order Semantics",
+  "authors": "Alpay & Alpay",
+  "year": 2026,
+  "venue": "arXiv 稿，2026 年 6 月",
+  "identifier": "arXiv 2606.10649",
+  "link": "https://arxiv.org/abs/2606.10649",
+  "direction": "HTTP 相关工作",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT",
+  "locations": [
+   "HTTP desync 作为层序问题；上下文重排同余"
+  ],
+  "note": "预印本，未见同行评审信息"
+ },
+ {
+  "id": "LB-30",
+  "title": "ironhttp",
+  "authors": "peterk（GitHub 仓库）",
+  "year": 2026,
+  "venue": "软件仓库，Verus 证明",
+  "identifier": "github.com/peterk/ironhttp",
+  "link": "https://github.com/peterk/ironhttp",
+  "direction": "HTTP 相关工作",
+  "kind": "SOFTWARE",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "README：合法报文头不是另一报文头的真前缀",
+   "README：thm_request_boundary、thm_end_to_end"
+  ],
+  "note": "只读了 README，没有读证明，也没有核对首次提交日期"
+ },
+ {
+  "id": "LB-31",
+  "title": "lean-http1",
+  "authors": "keithadler（GitHub 仓库）",
+  "year": 2026,
+  "venue": "软件仓库，Lean 证明",
+  "identifier": "github.com/keithadler/lean-http1",
+  "link": "https://github.com/keithadler/lean-http1",
+  "direction": "HTTP 相关工作",
+  "kind": "SOFTWARE",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "README：边界定理、no_desync"
+  ],
+  "note": "本轮只读了 README；与 req_unique 的先后见 docs/ev-v4.md 第 9 节：它更早"
+ },
+ {
+  "id": "LB-32",
+  "title": "exunique",
+  "authors": "quinneydavid（GitHub 仓库）",
+  "year": 2026,
+  "venue": "软件仓库",
+  "identifier": "github.com/quinneydavid/exunique",
+  "link": "https://github.com/quinneydavid/exunique",
+  "direction": "HTTP 相关工作",
+  "kind": "SOFTWARE",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "README：经验证的唯一读法检查器与前缀证明"
+  ],
+  "note": "只读了 README"
+ }
+]
