@@ -146,6 +146,10 @@ def check(root, impls=None, comps=None, ev=None, src=None):
                     errs.append(f'{i}: {x} {e.get(x)} is a theorem of no row claim {cl} rests on')
             if not any(r in wit for r in pcimpl.row_of_theorem(ev, e.get('witness', ''))):
                 errs.append(f'{i}: witness {e.get("witness")} is a theorem of no witness row of {cl}')
+            t = pcimpl.rocq_theorem(src, e.get('witness', ''))
+            step = e.get('impl_model', '.').split('.')[-1]
+            if t is None or not pcimpl.mentions(t[1], step):
+                errs.append(f'{i}: the statement of witness {e.get("witness")} does not run {step} (PC128)')
             ob = d.get('observation')
             if not isinstance(ob, dict) or not ob.get('text'):
                 errs.append(f'{i}: observation needs a text (PC128)')
@@ -229,6 +233,11 @@ def check(root, impls=None, comps=None, ev=None, src=None):
             wit = pcimpl.lst(ev[cl].get('witnesses', '-'))
             if not any(r in wit and ev[r]['scope'] == 'composed' for r in pcimpl.row_of_theorem(ev, c.get('witness', ''))):
                 errs.append(f'composition {cid}: witness {c.get("witness")} is a theorem of no composed witness row of {cl}')
+            t = pcimpl.rocq_theorem(src, c.get('witness', ''))
+            for p in c.get('parts', []):
+                step = impls.get(p, {}).get('evidence', {}).get('impl_model', '.').split('.')[-1]
+                if p in impls and (t is None or not pcimpl.mentions(t[1], step)):
+                    errs.append(f'composition {cid}: the statement of witness {c.get("witness")} does not run {step} (PC128)')
             on_path = pcimpl.dischargers(ev, cc['logic'])
             if set(c.get('discharging_rows', [])) != on_path:
                 errs.append(f'composition {cid}: discharging_rows {" ".join(c.get("discharging_rows", []))}, '

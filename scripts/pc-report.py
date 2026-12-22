@@ -33,7 +33,18 @@ Every line names a row id, a theorem, a file or a commit: nothing in the
 report is not traceable to one of them.  The report only reads evidence
 levels; it never sets one.
 
---check fails when docs/pc-report.md is not what the files give now.
+- PC-F28: the reproduction levels R1, R2, R3 and what each is checked by.
+
+It also writes docs/pc-statements.md (PC133-PC136): one final
+conditional statement per claim, its conditions sorted into
+configuration, input domain, run condition, source trust, manual
+assumptions, observation-semantics limits and open obligations, the rows
+a composition discharged, and the auxiliary machine readings; then one
+table of every open obligation, manual assumption and observation limit
+of all claims.  Like the report, it is generated and only reads levels.
+
+--check fails when docs/pc-report.md or docs/pc-statements.md is not
+what the files give now.
 
 --src is where the Rocq sources are (default --root; PC125).
 
@@ -218,9 +229,86 @@ def report(root, src=None):
     for d, lines, thms, nf, tasks, nsm, bk in cost:
         L.append(f'| {d["name"]} {d["version"]} | {nf} | {lines} | {thms} | {tasks} | {nsm} | '
                  + ' | '.join(str(len(bk.get(k, []))) for k in KIND_ORDER) + ' |')
+    L += ['', '## 复现等级（PC-F28）', '',
+          '| 等级 | 含义 | 检查入口 | 状态 |', '| --- | --- | --- | --- |',
+          '| R1 | 数据、证据图、报告与最终声明可以逐字节重新生成 | `scripts/pc-repro.py --check`（在 `scripts/pc-accept.sh` 中） | 检查 |',
+          '| R2 | 在固定的证明环境（`flake.lock`）中，Rocq 定理与公理审计可以重新通过 | `scripts/pc-accept.sh --with-proofs`（CI 的构建与 `check-assumptions.sh`） | 检查（由证明构建完成，复现清单只记录工具链与 Rocq 文件的哈希） |',
+          '| R3 | 固定的上游源码、抽取过程、工具链与完整证明从头复现 | 设置各描述文件的 `src_env` 后运行 `scripts/check-pc-source-map.py`（只核对哈希与行号） | 只登记（提交与指纹），源码树与抽取过程不由本方法提供 |',
+          '', '三个等级不能互相替代：R1 通过不说明证明可以重新检查，R2 通过不说明源码与抽取可以复现。']
     L += ['', '行数与定理数按描述文件 `evidence.rocq_files` 列出的文件计（定理为 Theorem、Lemma、Corollary）；'
           '任务数取描述文件的 `evidence.tasks`；证据行按结论依赖的行计。度量方法见 '
           f'[`pc-method.md`]({method}) 的 PC120 一节。', '']
+    return '\n'.join(L)
+
+
+CAT = [('配置', lambda d: 'config' in pcimpl.lst(d['tags']) and d['kind'] == 'assumption'),
+       ('输入域', lambda d: set(pcimpl.lst(d['tags'])) & {'domain', 'writes'} and d['kind'] == 'assumption'),
+       ('运行条件', lambda d: 'runcond' in pcimpl.lst(d['tags']) and d['kind'] == 'assumption'),
+       ('观察语义限制', lambda d: 'obs' in pcimpl.lst(d['tags']) and d['kind'] == 'assumption'),
+       ('人工前提（函数模型与调用）', lambda d: d['kind'] == 'assumption'),
+       ('源码可信性（经验检查）', lambda d: d['kind'] == 'difftest'),
+       ('人工审查', lambda d: d['kind'] == 'review'),
+       ('开放义务', lambda d: d['kind'] == 'open')]
+
+
+def sort_conditions(ev, below):
+    out, used = [], set()
+    for name, f in CAT:
+        rows = [x for x in sorted(below) if x not in used and ev[x]['kind'] != 'machine' and f(ev[x])]
+        used |= set(rows)
+        out.append((name, rows))
+    return out
+
+
+def statements(root, src=None):
+    src = src or root
+    impls = pcimpl.load_impls(root)
+    comps = pcimpl.load_compositions(root)
+    ev = pcimpl.load_evidence(root)
+    claims = [(d['evidence']['claim'], f'{d["name"]} {d["version"]}', d['evidence']['profile'])
+              for _, d in sorted(impls.items())]
+    claims += [(c['claim'], ' 与 '.join(impls[p]['name'] + ' ' + impls[p]['version'] for p in c['parts']), c['profile'])
+               for c in comps]
+    L = ['# PC 最终条件性声明（自动生成，PC133–PC136）', '',
+         '<!-- 由 scripts/pc-report.py 从 docs/pc-evidence.tsv、描述文件与组合清单生成；不要手改。 -->', '',
+         '每条声明都是有条件的：只有下面列出的条件全部成立时，它才是关于源码的结论；'
+         '否则它只是实现侧模型的结论（机器证明部分）。符合性指有限观察迹包含（`PCCore.ConformsOn`），'
+         '不是等价，也不包括终止、活性或性能。', '']
+    allc = {}
+    for cl, who, prof in claims:
+        cc = pcimpl.claim_closure(ev, cl)
+        below = cc['full']
+        bk = rows_by_kind(ev, below)
+        L += [f'## `{cl}`：{who}', '',
+              f'**声明。** 在下列条件下，{who} {cell(ev[cl]["obligation"])}（{ev[cl]["edge"]}，Profile `{prof}`）。'
+              f'状态：{ev[cl]["status"]}。', '',
+              f'依赖 {len(below)} 行：机器证明 {len(bk.get("machine", []))}，人工审查 {len(bk.get("review", []))}，'
+              f'经验检查 {len(bk.get("difftest", []))}，显式前提 {len(bk.get("assumption", []))}，开放义务 {len(bk.get("open", []))}。', '',
+              '| 条件类别 | 行 |', '| --- | --- |']
+        for name, rows in sort_conditions(ev, below):
+            L.append(f'| {name} | {" ".join(rows) or "无"} |')
+            for x in rows:
+                allc.setdefault(name, {}).setdefault(x, []).append(cl)
+        if cc['discharged']:
+            L += ['', f'组合中消去、不再是条件的单独运行前提：{" ".join(sorted(cc["discharged"]))}'
+                  f'（由 {" ".join(sorted(pcimpl.dischargers(ev, cc["logic"])))} 消去）。']
+        wit = pcimpl.lst(ev[cl]['witnesses'])
+        L += ['', f'非空见证：{" ".join(wit) or "无"}（'
+              + '；'.join(f'`{r}`' for w in wit for r in pcimpl.lst(ev[w]['ref'])) + '）。']
+        reads = [x for x in pcimpl.lst(ev[cl]['aux']) if 'Profile 3.0' in ev[x]['edge']]
+        if reads:
+            L += ['', 'Profile 3.0 读法（单向，辅助证据）：' + '；'.join(
+                f'{x}（' + ' '.join(f'`{r}`' for r in pcimpl.lst(ev[x]['ref'])) + '）' for x in reads) + '。']
+        L.append('')
+    L += ['## PC136：全部条件汇总', '', '每一行列出它是哪些声明的条件。', '']
+    for name, _ in CAT:
+        rows = allc.get(name, {})
+        if not rows:
+            continue
+        L += [f'### {name}', '', '| 行 | 内容 | 声明 |', '| --- | --- | --- |']
+        for x in sorted(rows):
+            L.append(f'| `{x}` | {cell(ev[x]["obligation"])} | {" ".join(rows[x])} |')
+        L.append('')
     return '\n'.join(L)
 
 
@@ -230,16 +318,19 @@ def main():
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--src')
     a = ap.parse_args()
-    txt = report(a.root, a.src)
-    path = os.path.join(a.root, 'docs', 'pc-report.md')
+    outs = {'docs/pc-report.md': report(a.root, a.src), 'docs/pc-statements.md': statements(a.root, a.src)}
     if a.check:
-        if not os.path.exists(path) or open(path).read() != txt:
-            print('error: docs/pc-report.md is out of date (run scripts/pc-report.py)', file=sys.stderr)
+        bad = [f for f, txt in outs.items()
+               if not os.path.exists(os.path.join(a.root, f)) or open(os.path.join(a.root, f)).read() != txt]
+        for f in bad:
+            print(f'error: {f} is out of date (run scripts/pc-report.py)', file=sys.stderr)
+        if bad:
             return 1
-        print('pc-report: docs/pc-report.md up to date')
+        print('pc-report: docs/pc-report.md and docs/pc-statements.md up to date')
         return 0
-    open(path, 'w').write(txt)
-    print('pc-report: wrote docs/pc-report.md')
+    for f, txt in outs.items():
+        open(os.path.join(a.root, f), 'w').write(txt)
+    print('pc-report: wrote docs/pc-report.md and docs/pc-statements.md')
     return 0
 
 

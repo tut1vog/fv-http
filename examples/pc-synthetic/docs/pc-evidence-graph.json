@@ -86,11 +86,6 @@
    "type": "premises"
   },
   {
-   "from": "S9w",
-   "to": "S9",
-   "type": "deps"
-  },
-  {
    "from": "S10",
    "to": "S1",
    "type": "deps"

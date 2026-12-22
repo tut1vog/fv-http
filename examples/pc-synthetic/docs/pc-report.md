@@ -84,4 +84,14 @@ the C relay conforms to RStep（C -> RStep）。依赖的 10 行：
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | synthetic relay 0.1.0 | 1 | 116 | 4 | 1 | 4 | 3 | 5 | 0 | 2 | 0 |
 
+## 复现等级（PC-F28）
+
+| 等级 | 含义 | 检查入口 | 状态 |
+| --- | --- | --- | --- |
+| R1 | 数据、证据图、报告与最终声明可以逐字节重新生成 | `scripts/pc-repro.py --check`（在 `scripts/pc-accept.sh` 中） | 检查 |
+| R2 | 在固定的证明环境（`flake.lock`）中，Rocq 定理与公理审计可以重新通过 | `scripts/pc-accept.sh --with-proofs`（CI 的构建与 `check-assumptions.sh`） | 检查（由证明构建完成，复现清单只记录工具链与 Rocq 文件的哈希） |
+| R3 | 固定的上游源码、抽取过程、工具链与完整证明从头复现 | 设置各描述文件的 `src_env` 后运行 `scripts/check-pc-source-map.py`（只核对哈希与行号） | 只登记（提交与指纹），源码树与抽取过程不由本方法提供 |
+
+三个等级不能互相替代：R1 通过不说明证明可以重新检查，R2 通过不说明源码与抽取可以复现。
+
 行数与定理数按描述文件 `evidence.rocq_files` 列出的文件计（定理为 Theorem、Lemma、Corollary）；任务数取描述文件的 `evidence.tasks`；证据行按结论依赖的行计。度量方法见 [`pc-method.md`](../../../docs/pc-method.md) 的 PC120 一节。

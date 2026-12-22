@@ -22,7 +22,9 @@ fail scripts/check-pc-impl.py:
   the implementation model, without projection rows, with a choice row
   not tagged obs, or missing;
 - PC-F26: a version series that is not the version's, a row about
-  another version, no or unknown required tags, a malformed audit.
+  another version, no or unknown required tags, a malformed audit;
+- PC-F27: deps a proof does not use, or a use the deps do not register
+  (scripts/pc-proof-deps.py), among them H16g's old registration.
 
 And for the generated files:
 
@@ -48,6 +50,7 @@ def load(name, file):
 
 
 cpi = load('cpi', 'check-pc-impl.py')
+ppd = load('ppd', 'pc-proof-deps.py')
 graph = load('graph', 'pc-evidence-graph.py')
 rep = load('rep', 'pc-report.py')
 
@@ -171,7 +174,7 @@ def main():
     # the discharged H13; the graph's closure is the report's.
     n += 1
     if not ('P4' in p3['rests_on'] and p3['witnesses'][:1] == ['P4w'] and 'P4w' not in p3['rests_on']
-            and p3['discharged'] == ['H13'] and 'H13' not in p3['rests_on']):
+            and p3['discharged'] == ['H12m', 'H13'] and 'H13' not in p3['rests_on']):
         fails.append('the graph does not show P4, P4w and the discharge of H13 for P3')
     for cl, c in g['claims'].items():
         n += 1
@@ -183,6 +186,27 @@ def main():
     if graph.render(graph.graph(ev2)) == graph.render(g):
         fails.append('the graph does not change when H11 loses H15')
 
+    # PC-F27: the deps of machine rows against the proofs, both ways.
+    import csv, tempfile
+    head = list(next(iter(ev.values())).keys())
+    for why, rid, deps in [('H16g resting on evidence_weaken (G4) and H12m again', 'H16g', 'H5m H6m H7m H12g G4'),
+                           ('H16g without the obligations it uses', 'H16g', 'H12g'),
+                           ('N3 without N2', 'N3', 'G3 N1'),
+                           ('P4w resting on P4, which its proof does not use', 'P4w', 'P4')]:
+        n += 1
+        ev2 = copy.deepcopy(ev)
+        ev2[rid]['deps'] = deps
+        with tempfile.NamedTemporaryFile('w', suffix='.tsv', delete=False, newline='') as f:
+            w = csv.writer(f, delimiter='\t', lineterminator='\n')
+            w.writerow(head)
+            for d in ev2.values():
+                w.writerow([d[c] for c in head])
+            name = f.name
+        try:
+            if not ppd.check(ROOT, tsv=name)[0]:
+                fails.append(f'pc-proof-deps: {why} passes')
+        finally:
+            os.unlink(name)
     for f in fails:
         print('error: ' + f, file=sys.stderr)
     if fails:
