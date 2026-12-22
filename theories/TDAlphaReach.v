@@ -29,7 +29,15 @@
     - TD67.  [t1_same], [table_same]: T1's observation and TD-beta's table
       do not tell a refusal from a close either; [explain_not_origin]: the
       outcome does not give the origin.
-    - TD-F33.  [Served], [ReadsThrough]; [rfc_through]; [refuser_not_through].
+    - TD-F33, TD75.  [Served], [NoRefusalOrDivergence]; [rfc_through];
+      [refuser_not_through].  [CompleteRead], [NormalInhabited];
+      [through_not_complete]: not refusing does not mean reading to the end.
+    - TD71, TD72.  [ReadsAllR], [GuarR]: the contract and the guarantee of
+      TD-alpha v1.0.  [guarR_sound]; [readsAll_R], [guarF_R]: evidence of
+      the full-history contract carries over; [readsR_mono],
+      [guarR_mono_lang]; [guarR_mono], [guarR_redundant];
+      [alpha_irredundant_R], [alpha_not_rect_R], [alpha_incomplete_R],
+      [guarR_dec_wlem].
 
     No axiom. *)
 
@@ -285,8 +293,9 @@ Proof. cbn zeta. split; [reflexivity|]. vm_compute. discriminate. Qed.
 Definition Served (o : dstop) : Prop := match o with Finished | Closed _ => True | _ => False end.
 
 (** Every reader of [R], on every output of [W] in the normal language [N],
-    neither refuses nor parts. *)
-Definition ReadsThrough (N : bytes -> Prop) W R : Prop :=
+    neither refuses nor parts; it may close early ([Closed]), so this is not
+    reading to the end ([CompleteRead]). *)
+Definition NoRefusalOrDivergence (N : bytes -> Prop) W R : Prop :=
   forall w hr, W w -> R hr -> Writes N w -> Served (explain 0 (fix_input hr (concat w)) w).
 
 Lemma rfc_serves ws : Forall RfcMsg ws -> forall i, Served (explain i (rfc_read lenient_req) ws).
@@ -296,10 +305,105 @@ Proof.
   destruct k; [destruct t; exact I|]. exact (IH Mt (S i)).
 Qed.
 
-Theorem rfc_through W : ReadsThrough RfcMsg W (eq (stateless (rfc_read lenient_req))).
+Theorem rfc_through W : NoRefusalOrDivergence RfcMsg W (eq (stateless (rfc_read lenient_req))).
 Proof. intros w hr _ <- Wn. exact (rfc_serves w Wn 0). Qed.
 
-Theorem refuser_not_through : ~ ReadsThrough RfcMsg (eq [msg_chunked]) (eq refuser).
+Theorem refuser_not_through : ~ NoRefusalOrDivergence RfcMsg (eq [msg_chunked]) (eq refuser).
 Proof.
   intros H. destruct rfc_inhabited as (Mc & _). exact (H [msg_chunked] refuser eq_refl eq_refl (Forall_cons _ Mc (Forall_nil _))).
+Qed.
+
+(** ** TD71, TD72: the contract of TD-alpha v1.0 *)
+
+(** The reader family's contract of v1.0: every reader meets the reachable
+    history contract. *)
+Definition ReadsAllR M (R : hdesc -> Prop) : Prop := forall hr, R hr -> HReadsR M hr.
+
+(** The guarantee of v1.0 over a family of languages. *)
+Definition GuarR (F : list (bytes -> Prop)) W R : Prop :=
+  InScope R /\ exists M, In M F /\ Lang M /\ WritesAll M W /\ ReadsAllR M R.
+
+Theorem guarR_sound F W R : GuarR F W R -> SysSafe W R.
+Proof.
+  intros (S & M & _ & L & Hw & Hr) e (w & hr & Ww & Rh & ->). exact (reach_sound M w hr L (S hr Rh) (Hw w Ww) (Hr hr Rh)).
+Qed.
+
+(** Evidence of the full-history contract carries over. *)
+Theorem readsAll_R M R : ReadsAll M R -> ReadsAllR M R.
+Proof. intros H hr Rh. exact (hreads_reach M hr (H hr Rh)). Qed.
+
+Theorem guarF_R F W R : GuarF F W R -> GuarR F W R.
+Proof. intros (S & M & I & L & Hw & Hr). split; [exact S|]. exists M. repeat split; try assumption. exact (readsAll_R M R Hr). Qed.
+
+(** Inclusion of languages: the reader's contract goes down. *)
+Theorem readsR_mono (M M' : bytes -> Prop) hr : (forall x, M x -> M' x) -> HReadsR M' hr -> HReadsR M hr.
+Proof.
+  intros I H. apply reach_lang. apply reach_lang in H. apply (reach_mono _ _ hr (fun w Ww => Forall_impl _ I Ww) H).
+Qed.
+
+Theorem guarR_mono_lang (M M' : bytes -> Prop) W R : (forall x, M x -> M' x) ->
+  (WritesAll M W -> WritesAll M' W) /\ (ReadsAllR M' R -> ReadsAllR M R).
+Proof.
+  intros I. split; [exact (proj1 (guar_mono M M' W R I))|]. intros H hr Rh. exact (readsR_mono M M' hr I (H hr Rh)).
+Qed.
+
+Theorem guarR_mono F1 F2 W R : incl F1 F2 -> GuarR F1 W R -> GuarR F2 W R.
+Proof. intros I (S & M & In1 & H). split; [exact S|]. exists M. split; [apply I, In1|exact H]. Qed.
+
+Theorem guarR_redundant M F : (forall W R, Lang M /\ WritesAll M W /\ ReadsAllR M R -> exists M', In M' F /\ Lang M' /\ WritesAll M' W /\ ReadsAllR M' R) ->
+  forall W R, GuarR (M :: F) W R <-> GuarR F W R.
+Proof.
+  intros H W R. split; [|apply guarR_mono; intros x I; right; exact I].
+  intros (S & M0 & I & X). split; [exact S|]. destruct I as [E|I]; [subst; exact (H W R X)|exists M0; split; assumption].
+Qed.
+
+(** The trade-off and the incompleteness of TD-IV-B carry over. *)
+Theorem alpha_irredundant_R :
+  (exists W R, GuarR [RfcMsg] W R /\ ~ GuarR [GenMsg] W R) /\ (exists W R, GuarR [GenMsg] W R /\ ~ GuarR [RfcMsg] W R).
+Proof.
+  destruct lang_tradeoff as ((A1 & A2) & B & (C1 & C2) & D). destruct cross_lang_unsafe as (Sp & _). split.
+  - exists (eq [msg_lf]), (eq (stateless (rfc_read lenient_req))). split.
+    + split; [intros hr <- h; exact (rfc_valid lenient_req)|]. exists RfcMsg. split; [left; reflexivity|].
+      split; [exact rfc_lang'|split; [exact A1|exact (readsAll_R _ _ A2)]].
+    + intros (_ & M & [<-|[]] & _ & Hw & _). apply B. split; [exact Hw|exact (proj2 (guar_mono GenMsg RfcMsg (eq [msg_lf]) _ gen_rfc) A2)].
+  - exists (eq [msg_chunked]), (eq (stateless picky)). split.
+    + split; [exact Sp|]. exists GenMsg. split; [left; reflexivity|]. split; [exact gen_lang|split; [exact C1|exact (readsAll_R _ _ C2)]].
+    + intros (_ & M & [<-|[]] & _ & _ & Hr). exact (proj2 reach_env_strict (Hr _ eq_refl)).
+Qed.
+
+Theorem alpha_not_rect_R :
+  GuarR L_alpha (eq [msg_lf]) (eq (stateless (rfc_read lenient_req))) /\ GuarR L_alpha (eq [msg_chunked]) (eq (stateless picky)) /\
+  ~ SysSafe (eq [msg_lf]) (eq (stateless picky)).
+Proof. destruct alpha_not_rect as (A & B & C). split; [exact (guarF_R _ _ _ A)|split; [exact (guarF_R _ _ _ B)|exact C]]. Qed.
+
+Theorem alpha_incomplete_R : SysSafe w3 r3 /\ InScope r3 /\ ~ GuarR L_alpha w3 r3.
+Proof.
+  destruct alpha_incomplete as (A & B & _). split; [exact A|]. split; [exact B|].
+  intros (_ & M & I & _ & Hw & _). specialize (Hw _ eq_refl). inversion Hw as [|? ? X _]; subst.
+  destruct I as [<-|[<-|[]]]; [exact (not_rfc3 (gen_rfc _ X))|exact (not_rfc3 X)].
+Qed.
+
+Theorem guarR_dec_wlem : (forall W, GuarR L_alpha W (eq refuser) \/ ~ GuarR L_alpha W (eq refuser)) -> forall P : Prop, ~ P \/ ~ ~ P.
+Proof.
+  intros D P. set (W := fun w : list bytes => P /\ w = [[one; ax; dx]]).
+  assert (S : InScope (eq refuser)) by (intros hr <- h; split; intros s m c k E; discriminate).
+  destruct (D W) as [(_ & M & I & _ & Hw & _)|N].
+  - left. intros p. specialize (Hw _ (conj p eq_refl)). inversion Hw as [|? ? X _]; subst.
+    destruct I as [<-|[<-|[]]]; [exact (not_rfc3 (gen_rfc _ X))|exact (not_rfc3 X)].
+  - right. intros np. apply N. split; [exact S|]. exists GenMsg. split; [left; reflexivity|]. split; [exact gen_lang|].
+    split; [intros w (p & _); contradiction|intros hr <- hs x ts _ _ _ _; exact I].
+Qed.
+
+(** ** TD75: not refusing, not parting, against reading to the end *)
+Definition CompleteRead (N : bytes -> Prop) W R : Prop :=
+  forall w hr, W w -> R hr -> Writes N w -> explain 0 (fix_input hr (concat w)) w = Finished.
+Definition NormalInhabited (N : bytes -> Prop) (W : list bytes -> Prop) : Prop := exists w, W w /\ Writes N w /\ w <> [].
+
+Theorem through_not_complete : let N := eq [one; ax] in
+  NoRefusalOrDivergence N (eq w22) (eq (stateless closer)) /\ NormalInhabited N (eq w22) /\ ~ CompleteRead N (eq w22) (eq (stateless closer)).
+Proof.
+  cbn zeta. split; [|split].
+  - intros w hr <- <- _. exact I.
+  - exists w22. split; [reflexivity|]. split; [repeat constructor|discriminate].
+  - intros H. specialize (H w22 _ eq_refl eq_refl ltac:(repeat constructor)). discriminate H.
 Qed.

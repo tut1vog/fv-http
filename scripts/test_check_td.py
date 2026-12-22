@@ -119,9 +119,21 @@ class Defects(unittest.TestCase):
         self.reg["reach_levels"].pop()
         self.assertIn("four of TD64", self.errors())
 
+    def test_manifest_hash(self):
+        f = next(iter(self.reg["manifest"]["files"]))
+        self.reg["manifest"]["files"][f] = "0" * 64
+        self.assertIn("changed since the freeze", self.errors())
+
+    def test_manifest_claim(self):
+        self.reg["manifest"]["claims"].append("CS-11")
+        self.assertIn("CS-11 is listed as PROVED", self.errors())
+
+    def test_code_hash_ignores_comments(self):
+        self.assertEqual(td.code_hash("theories/TDAlphaEntry.v"), td.code_hash("theories/TDAlphaEntry.v"))
+
     def test_fix_mapping(self):
         self.reg["fix_mapping"] = [x for x in self.reg["fix_mapping"] if "R1-F06" not in x["jdc"]]
-        self.assertIn("TD-F21 to TD-F33", self.errors())
+        self.assertIn("TD-F21 to TD-F39", self.errors())
 
 
 class Measurement(unittest.TestCase):

@@ -27,6 +27,10 @@ histories, explanation and component obligations (docs/td-iv-c-v1.md, TD61-TD70)
                 direction, and only a PROVED one may stand without OPEN;
                 every fix of TD-IV-B maps to its JDC-R1 items;
                 no case identifier occurs in evidence/td or in the reports
+  check-td.py --freeze
+                records the code hashes of the frozen files of TD-alpha v1.0
+                in evidence/td/frozen/manifest.json; afterwards check-td.py
+                fails when one of them changes
   check-td.py --measure
                 the definitions the joint observation and the contract rest
                 on, followed through Rocq's `Print` (needs `dune build
@@ -42,8 +46,10 @@ import importlib.util, json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td"
-DOCS = ["docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md", "docs/td-iii-a-v1.md", "docs/td-iv-a-v1.md", "docs/td-iv-b-v1.md", "docs/td-iv-c-v1.md"]
-DOC, LAST, LAST_TD = DOCS[0], DOCS[-1], 70
+DOCS = ["docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md", "docs/td-iii-a-v1.md", "docs/td-iv-a-v1.md", "docs/td-iv-b-v1.md", "docs/td-iv-c-v1.md", "docs/td-v1.0.md", "docs/td-final.md"]
+DOC, LAST, LAST_TD = DOCS[0], "docs/td-v1.0.md", 80
+MANIFEST = "evidence/td/frozen/manifest.json"
+FROZEN = ["TDAlpha", "TDAlphaDef", "TDAlphaMulti", "TDAlphaReach", "TDAlphaEntry", "TDContract", "TDLayer"]
 ITEMS = ["研究域", "基本对象", "抽象关系", "组合规则", "性质解释", "计算方法", "证据来源", "信息损失", "可靠性", "可证伪性", "比较接口"]
 CLASS = {"RESEARCH_REQUIREMENT": "研究要求", "MATHEMATICAL_NECESSITY": "数学必要条件",
          "ARCHITECTURE_CHOICE": "架构选择", "ENGINEERING_CONVENIENCE": "工程便利"}
@@ -120,6 +126,50 @@ def known(r):
         kinds = "Theorem|Lemma|Corollary|Definition|Fixpoint|Record|Inductive"
         return os.path.isfile(os.path.join(REPO, p)) and re.search(rf"\b({kinds})\s+{m[2]}\b", read(p)) is not None
     return os.path.exists(os.path.join(REPO, r))
+
+
+def code_hash(path):
+    """The SHA-256 of a Rocq file without comments and whitespace."""
+    import hashlib
+    s, out, depth, i = read(path), [], 0, 0
+    while i < len(s):
+        if s.startswith("(*", i):
+            depth, i = depth + 1, i + 2
+        elif depth and s.startswith("*)", i):
+            depth, i = depth - 1, i + 2
+        else:
+            if not depth and not s[i].isspace():
+                out.append(s[i])
+            i += 1
+    return hashlib.sha256("".join(out).encode()).hexdigest()
+
+
+def frozen(reg, err):
+    """The checks of the freeze manifest (TD71-TD80)."""
+    m = reg["manifest"]
+    names = m["entry"] + [m[k] for k in ("guarantee", "writer_contract", "reader_contract", "scope", "family")] + m["languages"]
+    names += [r for x in m["rules"] + m["outputs"] for r in x["refs"]]
+    for r in names:
+        if not known(r):
+            err(f"manifest: no such definition or theorem: {r}")
+    status = {x["id"]: x["proof_status"] for x in reg["claims_status"]}
+    for k, want in (("claims", "PROVED"), ("partial", "PARTIAL"), ("open", "OPEN")):
+        for c in m[k]:
+            if status.get(c) != want:
+                err(f"manifest: {c} is listed as {want} but is {status.get(c)}")
+    if sorted(status) != sorted(m["claims"] + m["partial"] + m["open"]):
+        err("manifest: the claims listed are not exactly the registered ones")
+    if sorted(m["obligations"]) != sorted(x["id"] for x in reg["iv_obligations"]):
+        err("manifest: the obligations listed are not exactly the registered ones")
+    if m["environment"] != [x["id"] for x in reg["environment"]]:
+        err("manifest: the environment assumptions are not the registered ones")
+    if m["evidence_states"] != [x["state"] for x in reg["evidence_states"]]:
+        err("manifest: the evidence states are not the registered ones")
+    if sorted(m["files"]) != sorted(f"theories/{x}.v" for x in FROZEN):
+        err("manifest: the frozen files are not " + ", ".join(FROZEN))
+    for f, h in m["files"].items():
+        if os.path.isfile(os.path.join(REPO, f)) and code_hash(f) != h:
+            err(f"manifest: {f} changed since the freeze; a change of the candidate is a new version (docs/td-v1.0.md)")
 
 
 def check(reg, template, docs):
@@ -261,8 +311,8 @@ def check(reg, template, docs):
             err(f"{x['id']}: a claim has a registered proof status, evidence level and direction")
         if x["proof_status"] != "OPEN" and not any(NAME.fullmatch(r) for r in x["refs"]):
             err(f"{x['id']}: only a claim with its theorems is PROVED or PARTIAL")
-    if sorted(x["td"] for x in reg["fix_mapping"]) != [f"TD-F{n}" for n in range(21, 34)]:
-        err("the fixes of TD-IV-B and TD-IV-C are not TD-F21 to TD-F33")
+    if sorted(x["td"] for x in reg["fix_mapping"]) != [f"TD-F{n}" for n in range(21, 40)]:
+        err("the fixes of TD-IV-B to TD-V are not TD-F21 to TD-F39")
     for x in reg["fix_mapping"]:
         if x["status"] not in {"DONE", "PARTIAL", "DEFERRED"} or not all(re.fullmatch(r"R1-F0[1-8]", j) for j in x["jdc"]):
             err(f"{x['td']}: a fix is DONE, PARTIAL or DEFERRED and maps to R1-F01 to R1-F08")
@@ -275,6 +325,7 @@ def check(reg, template, docs):
     for x in reg["iv_obligations"]:
         if x["status"] not in IV_STATUS or (x["status"] == "PROVED") == bool(x["remaining"].strip()):
             err(f"{x['id']}: an obligation is PROVED without a remainder, or CONDITIONAL, UNKNOWN or UNREPRESENTED with one")
+    frozen(reg, err)
     for x in reg["guarantee_levels"]:
         if x["status"] not in {"PROVED", "CONDITIONAL", "OPEN"} or (x["status"] != "PROVED") != bool(x.get("condition")):
             err(f"{x['id']}: a level is PROVED, or CONDITIONAL or OPEN with its condition")
@@ -306,6 +357,7 @@ def load():
     reg = {}
     for f in ("assumptions", "constraints", "design-space", "contexts", "layers", "concepts", "alpha"):
         reg.update({k: v for k, v in json.loads(read(f"{DIR}/{f}.json")).items() if k in FIELDS})
+    reg["manifest"] = json.loads(read(MANIFEST))
     return reg, read(f"{DIR}/candidate-template.md"), [read(d) for d in DOCS]
 
 
@@ -350,6 +402,12 @@ def measure():
 def main():
     if sys.argv[1:] == ["--measure"]:
         return measure()
+    if sys.argv[1:] == ["--freeze"]:
+        m = json.loads(read(MANIFEST))
+        m["files"] = {f"theories/{x}.v": code_hash(f"theories/{x}.v") for x in FROZEN}
+        with open(os.path.join(REPO, MANIFEST), "w", encoding="utf-8") as f:
+            f.write(json.dumps(m, ensure_ascii=False, indent=1) + "\n")
+        return print(f"check-td: recorded {len(m['files'])} frozen files in {MANIFEST}")
     errs, notes = check(*load())
     for n in notes:
         print("check-td: note: " + n)

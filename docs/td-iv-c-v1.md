@@ -8,8 +8,8 @@
 
 1. TD-α 有了固定语言族的专用判定入口 `TDAlphaEntry.decideAlpha`：五项证据按语言命名；入口自动沿 GenMsg ⊆ RfcMsg 推导缺少的确立证据，并报告原始证据、推导证据及来源、逐语言结果与联合结果。保证恰是三种合法的证据组合（`TDAlphaEntry.decideAlpha_iff`），推出 L_alpha 上的统一保证（`TDAlphaEntry.decideAlpha_guar`）。[证明]
 2. 可达历史合同 `TDAlphaReach.HReadsR` 只在读方自己运行可达的位置上提要求。对 Valid、Tight 的有状态读方与 `Lang M`，它**恰好**等价于与 M 的全部写方组合都安全（`TDAlphaReach.reach_exact`），严格弱于全历史合同（`TDAlphaReach.reach_strict`）。可达性只由读方自己的步骤定义，不经过目标。[证明]
-3. 四种可达性中，只有语言级与环境级保留组件复用；写方级恰是系统安全（`TDAlphaReach.reach_writer`），执行级恰是一条执行的安全（`TDAlphaReach.reach_exec`），都已不是组件合同。这是 JDC-R1-F07 要求的能力权衡。[证明]
-4. 四种结局中，Finished 与 Parted 可由执行记录恢复；Refused 与 Closed 只恢复位置，不恢复种类（`TDAlphaReach.finished_record`、`TDAlphaReach.stop_position`、`TDAlphaMulti.same_record`）。T₁ 的观察与 TD-β 的关系表同样分不出拒绝与关闭（`TDAlphaReach.t1_same`）：TD-α 能区分，只是因为它的解释另外用了组件描述。[证明]
+3. 四种可达性中，语言级与环境级有直接的跨写方复用依据；写方级与执行级不再自动获得同样的复用保证，更一般的替换与复用能力没有建立（TD-V 修订，TD-F38）。写方级恰是系统安全（`TDAlphaReach.reach_writer`），执行级恰是一条执行的安全（`TDAlphaReach.reach_exec`），都已不是组件合同。这是 JDC-R1-F07 要求的能力权衡。[证明]
+4. 四种结局中，Finished 与「是否 Parted」可由执行记录恢复，Parted 的完整元组没有证明可以恢复（TD-V 修订，TD-F37）；Refused 与 Closed 只恢复位置，不恢复种类（`TDAlphaReach.finished_record`、`TDAlphaReach.stop_position`、`TDAlphaMulti.same_record`）。T₁ 的观察与 TD-β 的关系表同样分不出拒绝与关闭（`TDAlphaReach.t1_same`）：TD-α 能区分，只是因为它的解释另外用了组件描述。[证明]
 5. 有状态读方的条件归责成立：一方合同已确立时，分歧否定另一方的合同（`TDAlphaReach.blame_reader_reach`、`TDAlphaReach.blame_writer_reach`）；两方都没有依据时不归责。TD-F24 闭合。[证明]
 6. 对照 IV-II-FINAL 的独立语义，TD-α 的组件表示义务 15 项中，没有一项 PROVED：CONDITIONAL、UNKNOWN、UNREPRESENTED 各 5 项（第 7 节）。[检查]
 
@@ -72,7 +72,7 @@
 | 写方级 | 指定写方集合 W | 系统 (W, R) 安全 | 没有：已是组合级性质 | `TDAlphaReach.reach_writer` |
 | 执行级 | 一条执行 | 这条执行安全 | 没有：退化为事后执行评价 | `TDAlphaReach.reach_exec` |
 
-所以评审第一节第 3 点的表格有了数学回答：对所有语言内输入可达时保持组件独立性；对指定环境可达时，环境是要登记的假设；对指定写方可达时，已经是组合级合同；对具体执行可达时，已经是事后执行评价。[证明]
+所以评审第一节第 3 点的表格有了数学回答：对所有语言内输入可达时保持组件独立性；对指定环境可达时，环境是要登记的假设；对指定写方可达时，等价于组合的安全；对具体执行可达时，等价于这条执行的安全。等价本身不排除其他形式的复用，例如行为集合之间另有包含证明时（TD-V 修订，TD-F38）。[证明]
 
 ## 5. 非退化的四层（TD-F33）
 
@@ -80,7 +80,7 @@
 | --- | --- | --- |
 | 存在合法执行 | `∃ e, Sys W R e` | `TDAlphaMulti.sys_inhabited`：等价于 W、R 都非空 |
 | 至少一次非空完整读取 | `TDAlphaMulti.NonDeg` | `TDAlphaMulti.nondeg_example`；拒绝一切的读方不满足（`TDAlphaMulti.refuser_degenerate`） |
-| 对指定正常语言的全部输入都读通 | `TDAlphaReach.ReadsThrough N W R`：R 的每个读方对 W 中每个 N 序列，结局是 Finished 或 Closed | `TDAlphaReach.rfc_through`：语法的宽松读方读通 RfcMsg；`TDAlphaReach.refuser_not_through` |
+| 对指定正常语言的全部输入不拒绝、不分歧 | `TDAlphaReach.NoRefusalOrDivergence N W R`（TD-V 改名，TD-F36；原名 ReadsThrough）：R 的每个读方对 W 中每个 N 序列，结局是 Finished 或 Closed | `TDAlphaReach.rfc_through`：语法的宽松读方读通 RfcMsg；`TDAlphaReach.refuser_not_through` |
 | 实际业务功能正确 | 不定义 | 域外 |
 
 第三层允许 Closed：读方读完一条后自己关闭不是拒绝。它比第二层强在全称，但不推出第二层（全部输出都可以是关闭）。[决策]
@@ -92,7 +92,7 @@
 | 结局 | 从执行记录与报文条数 | 定理 |
 | --- | --- | --- |
 | Finished | 可以：没有 Q-END，且读方记录的读取次数等于报文条数 | `TDAlphaReach.finished_record` |
-| Parted | 可以：恰是 Q-END | `TDAlphaMulti.parted_record` |
+| Parted | 是否发生可以：恰是 Q-END；完整元组 (j, n, m) 的恢复没有证明（OPEN，CS-38） | `TDAlphaMulti.parted_record` |
 | Refused j、Closed j | 位置 j 可以：等于读取次数；种类不可以 | `TDAlphaReach.stop_position`、`TDAlphaMulti.same_record` |
 
 前提都是 WOk、Valid、Tight。拒绝与关闭的区分只能来自组件描述（读方的关闭标志与 None），不在执行记录中。[证明]

@@ -1,6 +1,6 @@
 {
- "schema": "td-alpha/2",
- "note": "TD41 至 TD49：TD-α 的数学定义草案；TD51 至 TD59：固定语言族 L_alpha = {GenMsg, RfcMsg} 上的统一保证（docs/td-iv-b-v1.md）。不是登记的候选，不冻结。fix_mapping 按 JDC-R1-A 原文核对。证明状态与证据等级是两个轴：五种证据状态说的是一项事实有没有证明，claims_status 的 evidence_level 说的是证明在哪个层次上成立。 TD61 至 TD69：可达历史、解释充分性与组件对应（docs/td-iv-c-v1.md）。",
+ "schema": "td-alpha/3",
+ "note": "TD41 至 TD49：TD-α 的数学定义草案；TD51 至 TD59：固定语言族 L_alpha = {GenMsg, RfcMsg} 上的统一保证（docs/td-iv-b-v1.md）。不是登记的候选，不冻结。fix_mapping 按 JDC-R1-A 原文核对。证明状态与证据等级是两个轴：五种证据状态说的是一项事实有没有证明，claims_status 的 evidence_level 说的是证明在哪个层次上成立。 TD61 至 TD69：可达历史、解释充分性与组件对应（docs/td-iv-c-v1.md）。 TD71 至 TD80：TD-α v1.0 的冻结（docs/td-v1.0.md）：正式读方合同是可达历史合同 TDAlphaReach.ReadsAllR，正式入口是 TDAlphaEntry.decideAlpha。",
  "guarantee_levels": [
   {
    "id": "GL-1",
@@ -410,7 +410,7 @@
   },
   {
    "id": "CS-13",
-   "claim": "正常服务：读方对语言中的合法流不拒绝。读通层次已定义（TDAlphaReach.ReadsThrough），业务功能正确仍在域外",
+   "claim": "正常服务：读方对语言中的合法流不拒绝。读通层次已定义（TDAlphaReach.NoRefusalOrDivergence），业务功能正确仍在域外",
    "proof_status": "OPEN",
    "evidence_level": "NONE",
    "direction": "NOT_APPLICABLE",
@@ -528,18 +528,19 @@
   },
   {
    "id": "CS-24",
-   "claim": "固定语言族的判定入口：保证推出 L_alpha 上的统一保证；保证恰是三种合法证据组合",
+   "claim": "固定语言族的判定入口：保证推出 v1.0 的统一保证 GuarR；一般情形与良构证据下的判定条件",
    "proof_status": "PROVED",
    "evidence_level": "NONE",
    "direction": "MODEL_ONLY",
    "refs": [
     "TDAlphaEntry.decideAlpha_guar",
-    "TDAlphaEntry.decideAlpha_iff"
+    "TDAlphaEntry.decideAlpha_iff",
+    "TDAlphaEntry.decideAlpha_iff_wf"
    ]
   },
   {
    "id": "CS-25",
-   "claim": "严格证据补全下判定入口稳定；公共范围终局时永远未决",
+   "claim": "严格证据补全到良构证据时判定入口稳定；公共范围终局时永远未决",
    "proof_status": "PROVED",
    "evidence_level": "NONE",
    "direction": "MODEL_ONLY",
@@ -561,7 +562,7 @@
   },
   {
    "id": "CS-27",
-   "claim": "可达历史合同严格弱于全历史合同；无状态时等于 Reads",
+   "claim": "可达历史合同严格弱于全历史合同（见证在合成语言 Counted 上；两个正式语言上覆盖是否严格增加没有证明）；无状态时等于 Reads",
    "proof_status": "PROVED",
    "evidence_level": "NONE",
    "direction": "MODEL_ONLY",
@@ -572,7 +573,7 @@
   },
   {
    "id": "CS-28",
-   "claim": "四种可达性：语言级可复用到环境；环境级可严格更宽；写方级等于系统安全；执行级等于一条执行的安全",
+   "claim": "四种可达性：语言级与环境级有直接的跨写方复用依据；写方级等于系统安全，执行级等于一条执行的安全，它们不再自动获得同样的复用保证；更一般的替换与复用能力没有建立",
    "proof_status": "PROVED",
    "evidence_level": "NONE",
    "direction": "MODEL_ONLY",
@@ -585,7 +586,7 @@
   },
   {
    "id": "CS-29",
-   "claim": "四种结局的可恢复性：Finished 与 Parted 由执行记录恢复，Refused 与 Closed 只恢复位置",
+   "claim": "四种结局的可恢复性：Finished 由执行记录与报文条数恢复；是否 Parted 由执行记录恢复；Refused 与 Closed 只恢复位置，不恢复种类",
    "proof_status": "PROVED",
    "evidence_level": "NONE",
    "direction": "MODEL_ONLY",
@@ -626,6 +627,76 @@
    "direction": "IMPL_TO_MODEL",
    "refs": [
     "docs/iv-final.md"
+   ]
+  },
+  {
+   "id": "CS-33",
+   "claim": "v1.0 的统一保证 GuarR 可靠；全历史合同的证据合法迁移为可达历史合同的证据",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaReach.guarR_sound",
+    "TDAlphaReach.readsAll_R",
+    "TDAlphaReach.guarF_R",
+    "TDAlphaEntry.migrate_state"
+   ]
+  },
+  {
+   "id": "CS-34",
+   "claim": "可达历史合同在语言包含下向下单调；保证集合随语言族单调，被覆盖的语言可删",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaReach.readsR_mono",
+    "TDAlphaReach.guarR_mono",
+    "TDAlphaReach.guarR_redundant"
+   ]
+  },
+  {
+   "id": "CS-35",
+   "claim": "语言权衡、并集不是矩形、L_alpha 不完整、弱排中律限制都迁移到 v1.0",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaReach.alpha_irredundant_R",
+    "TDAlphaReach.alpha_not_rect_R",
+    "TDAlphaReach.alpha_incomplete_R",
+    "TDAlphaReach.guarR_dec_wlem"
+   ]
+  },
+  {
+   "id": "CS-36",
+   "claim": "证据一致性：推导只填入未知项；良构证据没有冲突；冲突被报告而不被覆盖",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaEntry.derive_only_unknown",
+    "TDAlphaEntry.wf_no_conflict",
+    "TDAlphaEntry.conflict_reported"
+   ]
+  },
+  {
+   "id": "CS-37",
+   "claim": "不拒绝、不分歧不推出完整读取",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaReach.through_not_complete"
+   ]
+  },
+  {
+   "id": "CS-38",
+   "claim": "由执行记录恢复 Parted 的完整元组（第几条、写方长度、读方认定长度）",
+   "proof_status": "OPEN",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "docs/td-v1.0.md"
    ]
   }
  ],
@@ -749,7 +820,61 @@
    ],
    "content": "非退化分层精确化；Parted 第三个参数是读方认定的报文长度",
    "status": "DONE",
-   "where": "TDAlphaReach.ReadsThrough、rfc_through、refuser_not_through；concepts.json C2"
+   "where": "TDAlphaReach.NoRefusalOrDivergence、rfc_through、refuser_not_through；concepts.json C2"
+  },
+  {
+   "td": "TD-F34",
+   "jdc": [
+    "R1-F07"
+   ],
+   "content": "正式读方合同改为可达历史合同，迁移联合保证与判定入口",
+   "status": "DONE",
+   "where": "TDAlphaReach.ReadsAllR、GuarR、guarR_sound、readsAll_R；TDAlphaEntry 使用 ReadsAllR"
+  },
+  {
+   "td": "TD-F35",
+   "jdc": [
+    "R1-F03"
+   ],
+   "content": "证据转换不覆盖域外、未表示与登记冲突",
+   "status": "DONE",
+   "where": "TDAlphaEntry.WellFormed、derive_only_unknown、wf_no_conflict、conflict_reported、decideAlpha_iff_wf"
+  },
+  {
+   "td": "TD-F36",
+   "jdc": [
+    "R1-F01"
+   ],
+   "content": "不拒绝不分歧与完整读取分开，登记正常输入子域非空",
+   "status": "DONE",
+   "where": "TDAlphaReach.NoRefusalOrDivergence、CompleteRead、NormalInhabited、through_not_complete"
+  },
+  {
+   "td": "TD-F37",
+   "jdc": [
+    "R1-F05"
+   ],
+   "content": "区分 Parted 的存在与完整元组的恢复",
+   "status": "DONE",
+   "where": "CS-29 改写；CS-38 OPEN；docs/td-v1.0.md 第 4 节"
+  },
+  {
+   "td": "TD-F38",
+   "jdc": [
+    "R1-F07"
+   ],
+   "content": "收紧四种可达性的复用结论",
+   "status": "DONE",
+   "where": "reach_levels 的 reuse；CS-27、CS-28；td-iv-c-v1.md 第 0、4 节"
+  },
+  {
+   "td": "TD-F39",
+   "jdc": [
+    "R1-F08"
+   ],
+   "content": "JDC 登记与审计范围一致",
+   "status": "DONE",
+   "where": "concepts.json 的 C1、C3、system、complexity；iv_obligations 按两个语言分开；冻结清单"
   }
  ],
  "reach_levels": [
@@ -757,7 +882,7 @@
    "level": "语言级",
    "object": "M* 中的全部报文序列",
    "equivalent_to": "与 M 的全部写方组合都安全",
-   "reuse": "每个读方证明一次，用于语言内的任何写方与环境",
+   "reuse": "直接的跨写方复用依据：每个读方证明一次，用于语言内任何写方与环境",
    "refs": [
     "TDAlphaReach.reach_lang",
     "TDAlphaReach.reach_exact",
@@ -768,7 +893,7 @@
    "level": "环境级",
    "object": "登记的环境 E ⊆ M*",
    "equivalent_to": "与 E 中写方组合都安全",
-   "reuse": "只在 E 内复用；E 须作为环境假设登记；可以接受语言级不接受的读方",
+   "reuse": "在 E 内有直接的复用依据；E 须作为环境假设登记；可以接受语言级不接受的读方",
    "refs": [
     "TDAlphaReach.reach_on_exact",
     "TDAlphaReach.reach_env_strict"
@@ -778,7 +903,7 @@
    "level": "写方级",
    "object": "指定写方集合 W 的输出",
    "equivalent_to": "系统 (W, R) 安全",
-   "reuse": "没有：它已是组合级性质",
+   "reuse": "不再自动获得跨写方的复用保证；行为集合之间另有包含证明时的复用没有研究",
    "refs": [
     "TDAlphaReach.reach_writer"
    ]
@@ -787,7 +912,7 @@
    "level": "执行级",
    "object": "一条执行",
    "equivalent_to": "这一条执行安全",
-   "reuse": "没有：退化为事后执行评价",
+   "reuse": "不再自动获得复用保证；接近事后执行评价",
    "refs": [
     "TDAlphaReach.reach_exec"
    ]
@@ -929,7 +1054,7 @@
   },
   {
    "id": "IO-08",
-   "item": "读方合同 ReadsAll GenMsg",
+   "item": "读方合同 ReadsAllR GenMsg",
    "iv_basis": "独立语义上没有证明；旧的 nginx 请求模型有一条可能的路线，不属于 IV-II-FINAL 的独立语义，不计入",
    "status": "UNKNOWN",
    "remaining": "从 WRun 证明 GenMsg 报文的终点",
@@ -939,7 +1064,7 @@
   },
   {
    "id": "IO-09",
-   "item": "写方合同 WritesAll",
+   "item": "写方合同 WritesAll GenMsg",
    "iv_basis": "转发与响应不在范围内",
    "status": "UNREPRESENTED",
    "remaining": "转发语义",
@@ -1003,6 +1128,26 @@
    "iv_basis": "由 Valid 与 Tight 两行决定",
    "status": "UNREPRESENTED",
    "remaining": "同 Valid、Tight 两行",
+   "refs": [
+    "docs/iv-final.md"
+   ]
+  },
+  {
+   "id": "IO-16",
+   "item": "读方合同 ReadsAllR RfcMsg",
+   "iv_basis": "独立语义上没有证明；RfcMsg 含许可选择，nginx 对其中一部分拒绝或另作处理，是否满足未审查",
+   "status": "UNKNOWN",
+   "remaining": "从 WRun 证明 RfcMsg 报文的终点或拒绝",
+   "refs": [
+    "docs/iv-final.md"
+   ]
+  },
+  {
+   "id": "IO-17",
+   "item": "写方合同 WritesAll RfcMsg",
+   "iv_basis": "转发与响应不在范围内",
+   "status": "UNREPRESENTED",
+   "remaining": "转发语义",
    "refs": [
     "docs/iv-final.md"
    ]
