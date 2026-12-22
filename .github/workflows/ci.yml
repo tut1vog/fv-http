@@ -678,7 +678,7 @@ jobs:
           path: /tmp/e2e-layers
           key: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-${{ github.run_id }}
           restore-keys: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-
-      - name: Build the seven units, the fv-http closure and e2e/ in one kernel, then audit
+      - name: Build the units of e2e/units.txt, the fv-http closure and e2e/ in one kernel, then audit
         if: steps.late.outputs.reused != 'true'
         env:
           E2E_LAYER_CACHE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && '/tmp/e2e-layers' || '' }}
@@ -951,6 +951,9 @@ jobs:
       - name: Port integrity (files byte-identical to the fv-nginx commit recorded in units.tsv)
         if: always()
         run: python3 scripts/nginx-port/check-port.py
+      - name: Keep-alive assignments against the nginx 1.31.10 source (IV11)
+        if: always()
+        run: python3 scripts/check-keepalive-writes.py
       - name: Contract links (CL; shim layouts on each call edge, linked theorems audited)
         if: always()
         run: python3 implementations/nginx/tools/compare-shims.py --check

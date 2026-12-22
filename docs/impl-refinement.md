@@ -29,7 +29,7 @@
 | `ngx_http_process_request_header` | `SpecPrhHeader.spec_process_request_header` | VST | `BridgePrh.prh_bridge`、`ngx_req_prh` ↔ `NgxReq.ngx_req` 的检查链 |
 | 请求体：`ngx_http_parse_chunked` 或 `content_length_n` 字节 | `BridgeChunked.caller`；定长按 `content_length_n` 切 | VST（单个调用），调用方由桥接定义 | `chunked_bridge` ↔ `NgxChunked.ngx_chunked` |
 | target 字节（`uri_start..uri_end`） | `t_target`，取自 `NgxReqLine.ngx_reqline` | **可信**：`reqline_bridge` 的关系不跟踪 uri 指针 | 同一函数 |
-| 保持连接 / 关闭（`r->keepalive`） | `t_close` = `BridgePrh.keep_of` 的否定 | **可信**（来自头部处理函数） | 同一函数 |
+| 保持连接 / 关闭（`r->keepalive`） | `t_close` = `BridgePrh.keep_of` 的否定 | 判定代码 `ngx_http_handler` 已证（IV-II-A，[`iv-v2.md`](iv-v2.md)）；字段传递部分人工 | 同一函数 |
 | `ngx_http_proxy_create_request`（默认配置）及请求体链 | `ImplConn.cwrite` = `SpecProxyRequest.request … ++ body` | VST | `create_request_bridge` ↔ `Pair.ngx_fwd`，`qw_bytes_sp` |
 | `h->lowcase_key` | `ImplConn.t_lowcase` = `lower` | **可信**（由头部解析器填写，不在 `headers_bridge` 里） | — |
 

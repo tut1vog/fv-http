@@ -617,6 +617,12 @@
 | `theories/MTHttpEff.v` | MT-F10、MT-F12：`cantor_retract`、`h1_no_rawrep`、`cfam`、`h1_no_class_code`；有效子研究域 `H1E`、`h1e_rawrep`、`h1e_legal_embed`、`h1e_obs_embed`、`h1e_exact`；`IndexedL`、`rawrep_indexed`、`H1I`、`indexed_not_raw`、闭合族 `crf`、`cff`、`h1c_rawrep`、`h1c_decodes`、`P3BE`、`h1e_expressive` |
 | `theories/IVHapPES.v` | IV05–IV08：`view_hap`、`BackReader`、`hap_reader`；接受条件 `ka_fwd`、`pesh_ok`；HAProxy 解析器作参考读取器 `racc_hap`、`sysc_hap_false`、`ka_h_not_all`；链的性质传递 `chain_pes`、`chain_impl_pes` |
 | `implementations/nginx/bridge/IVNgxHap.v` | IV04、IV08、IV09：nginx `IStep` 与 HAProxy `IStepH` 组合的 PES 性质传递 `nh_pes_cond`、`nh_pes`（关闭 PES-O50-4）、联合见证 `nh_pes_witness` |
+| `implementations/nginx/bridge/IVNgxClose.v` | IV13–IV18：nginx 连接保持决策的状态表示 `StateRep`、关闭关系 `CloseK`、关闭合同 `closek_contract`、`local_contracts_k` |
+| `implementations/nginx/bridge/IVNgxCloseConn.v`、`implementations/nginx/bridge/IVNgxClosePES.v` | IV18：连接级证据与 `nh_pes` 换用已证的关闭合同 |
+| `implementations/nginx/model/SpecKeepalive.v`、`implementations/nginx/proofs/ngx_http_handler-proof/`、`implementations/nginx/clight/ngx_http_handler-proof/` | IV12、IV16、IV20：`ngx_http_handler` 的函数模型、Clight 执行证明与见证、源码切取脚本 |
+| `implementations/nginx/e2e/KeepLink.v` | IV15、IV17、IV18：一体化内核中合并 Clight 证明与连接模型 |
+| `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
+| `docs/iv-v2.md`、`docs/iv-reference-reader.md` | IV-II-A 报告；参考读取器替换的逻辑边界（IV-F02） |
 | `scripts/check-iv.sh`、`docs/iv-v1.md`、`docs/entry/iv.md` | 具体实现验证 IV：公理审计、IV-I 基线报告、入口文档片段 |
 | `scripts/check-mt.sh`、`scripts/mt-indep.py` | MT 检查：无 `Admitted` 与公理、`MTUniverse` 不依赖 FvHttp、基础文件只依赖 Stdlib/PF/PS/MT、全部结论闭合、文档引用存在；独立性审计（基础文件不含候选定义，`MTToy` 与 SD v1.0/DA 的标准与 SD 互不引用） |
 | `docs/mt-v1.md`、`docs/mt-v2.md`、`docs/mt-v3.md`、`docs/mt-v4.md`、`docs/mt-v5.md`、`docs/entry/mt.md` | MT-I 阶段报告（MT01–MT10）；MT-I 复审修正与 MT-II-A 报告（MT-F01–MT-F04、MT11–MT20）；MT-II-B 报告（MT-F05–MT-F07、MT21–MT30）；MT-II-B 复审修正与 MT-II-C 报告（MT-F08–MT-F10、MT31–MT40）；MT-II 收尾与 MT-III-A 报告（MT-F11、MT-F12、MT41–MT50）；MT 研究线的入口文档片段 |

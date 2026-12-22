@@ -158,3 +158,5 @@ Rocq 标准库不列入：版本由 nix flake 固定。
 | P3-O44：双实现模型的非空联合执行见证 | 开放 | 已关闭 | `PCNgxHapStageRun.nh_stage_witness`（PC-F23）：一条可达联合运行，终态满足 `Env` 与 `IGave`，nginx 请求数 2，HAProxy 写入数与请求数 2，`nsync h = 2`、`hsil h = 4`；是具体配置上的非空见证，不是普遍结论 |
 | 第 4 层：PES 的性质传递（PES-O50-4） | 开放 | 开放 | 尚未实例化 `PESChain.pes140_impl`；归属未来的 PES 实例集成，复用 PC 已冻结的结果 |
 
+第 4 层的后续（IV-F01）：PES-O50-4 已在实现模型层关闭（`IVNgxHap.nh_pes`），C 程序层仍开放；统一的状态表见 [`pes-final.md`](pes-final.md) 末节。
+

@@ -148,3 +148,14 @@ PES-IV-C 的候选清单只跟随 PES 内部名称。按 P3-F11 的评审意见�
 PES 到此不再安排新的扩展阶段。只有 PC 或 MT 给出明确的表达能力缺口、定理错误，或者无法满足的必要接口时，才重新打开。
 
 **状态：PES 1.0 — FROZEN。**
+
+## 冻结后的集成状态（IV-F01）
+
+本节在冻结之后追加，只记录 PES-O50-4 的后续状态。上文中的 OPEN 是冻结时的历史记录，保留不改；冻结清单、定义与陈述都没有变化。
+
+| 对象 | 状态 | 依据 |
+| --- | --- | --- |
+| PES 冻结时的原始义务 PES-O50-4 | OPEN（历史记录） | 本文 PES-F14、PES-F15 |
+| IV 实现模型实例化 | CLOSED | `IVNgxHap.nh_pes`（PR 486，[`iv-v1.md`](iv-v1.md) IV08）：nginx `IStep` 与 HAProxy `IStepH` 的组合，域为 `Env ∧ IGave`，nginx 局部合同为前提 |
+| 直接采用 `B_hap` 满足 `SysC` | 已证明不成立 | `IVHapPES.sysc_hap_false`；参考读取器改用 `B_s`，边界见 [`iv-reference-reader.md`](iv-reference-reader.md) |
+| 真实 C 程序层的性质传递 | OPEN | C 源码到 `IStep`、`IStepH` 的对应仍有人工审查与开放义务，归属 IV-II 至 IV-IV（[`iv-v2.md`](iv-v2.md)） |

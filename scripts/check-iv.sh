@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# IV (implementation verification) line, docs/iv-v1.md: every Theorem, Lemma
+# IV (implementation verification) line, docs/iv-v1.md, docs/iv-v2.md: every Theorem, Lemma
 # and Corollary in theories/IV*.v and implementations/nginx/bridge/IV*.v is
 # closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
+
+# IV11: the assignments behind the keep-alive decision (against the source when NGINX_SRC is set).
+python3 scripts/check-keepalive-writes.py
 
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IV*.v implementations/nginx/bridge/IV*.v; then
   echo "error: unfinished proof or axiom in the IV files" >&2
@@ -26,7 +29,7 @@ tmp=$(mktemp -d)
 { echo "From FvHttp Require $(mods theories/IV*.v)."; prints_of theories/IV*.v; } > "$tmp/CheckIV.v"
 { echo "From FvNgxBridge Require $(mods implementations/nginx/bridge/IV*.v)."; prints_of implementations/nginx/bridge/IV*.v; } > "$tmp/CheckIVBridge.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIV.v"); nb=$(grep -c '^Print Assumptions' "$tmp/CheckIVBridge.v")
-[ "$n" -ge 15 ] && [ "$nb" -ge 5 ] || { echo "error: only $n + $nb IV results found" >&2; exit 1; }
+[ "$n" -ge 15 ] && [ "$nb" -ge 20 ] || { echo "error: only $n + $nb IV results found" >&2; exit 1; }
 check_closed "implementation verification" "$tmp/CheckIV.v" -R _build/default/theories FvHttp
 # The bridge loads both staged connection models (as PCFinal does): checked alone.
 CHECK_ALONE=1 check_closed "implementation verification bridge" "$tmp/CheckIVBridge.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \

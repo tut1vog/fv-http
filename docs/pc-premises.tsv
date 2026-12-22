@@ -60,6 +60,10 @@ N8m	PCNgxFinal.caller_classify	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is Loc
 N8m	PCNgxFinal.caller_unproved	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
 N8m	PCNgxFinal.wait_hdr_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
 N8m	PCNgxFinal.wait_len_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8k1	KaWit.ka_run_exact	sec:Mr	generic	-	the range of the C field method; ka_run_model does not have it
+N8k1	KaWit.ka_run_exact	sec:Vr	generic	-	the range of the C field http_version; ka_run_model does not have it
+N8k1	KaWit.ka_run_exact	sec:Cr	generic	-	the range of the C field connection_type (2 bits); ka_run_model does not have it
+N8k1	KaWit.ka_run_exact	sec:Or	generic	-	the range of the C field keepalive (1 bit); ka_run_model does not have it
 N8p	*	stmt:Env	premise	N10 N15	the environment of InternalPres
 H1	*	stmt:DomH	premise	H10 H13	DomH: received writes qw_ok (H13) and never gave up (H10)
 H2	*	stmt:DomH	premise	H10 H13	DomH: received writes qw_ok (H13) and never gave up (H10)

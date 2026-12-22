@@ -24,7 +24,7 @@
 `implementations/nginx/tools/build-e2e.sh`。在 CI 中它是增量计划的一个目标 `e2e/nginx`（[`ci.md`](ci.md)）：输入指纹覆盖它读到的每个文件，只有输入变了才在 `e2e-unit` 中重建，否则复用 main 上可信运行对同一组输入的结果；汇总任务 `nginx-e2e` 核对结果与公理并写入账本；每日定时运行从头构建。
 
 1. 按 `implementations/nginx/e2e/closure.txt` 复制主定理一侧的源文件（`theories/` 的 168 个、`bridge/` 的 14 个）与全部 `model/` 文件。唯一的改动是把 Rocq 9.2 起才有的关键字 `Abbreviation` 写回 9.1 的 `Notation`（同一个缩写语法）。复制后的文件哈希写入 `_build/e2e/staged.sha256`。`check-e2e.py --closure`（`build` 任务）核对 `closure.txt` 恰是 `e2e/*.v` 传递需要的文件。
-2. 每个单元按 `units.tsv` 复制，与 `build-unit.sh` 相同的文件、相同的 sha256 核对、相同的 clightgen（`create_request` 单元用 x86_64-linux 的 clightgen），只是不带 `model/` 文件，并挂在各自的逻辑前缀 `NginxFV.<Tag>` 下（`e2e/units.txt`）。这样七个单元可以同时加载：同名文件（每个单元都有自己的 `VerifLib`、`Verif_header` 等）是不同的库，而所有单元看到的是同一个 `NginxFV.Spec*`。
+2. 每个单元按 `units.tsv` 复制，与 `build-unit.sh` 相同的文件、相同的 sha256 核对、相同的 clightgen（`create_request` 单元用 x86_64-linux 的 clightgen），只是不带 `model/` 文件，并挂在各自的逻辑前缀 `NginxFV.<Tag>` 下（`e2e/units.txt`）。这样各单元可以同时加载：同名文件（每个单元都有自己的 `VerifLib`、`Verif_header` 等）是不同的库，而所有单元看到的是同一个 `NginxFV.Spec*`。
 3. 编译主定理一侧与 `e2e/Link.v`、`e2e/Joint.v`、`e2e/MainLinks.v`，再运行 `e2e/Audit.v`（三条端到端定理的 `Print Assumptions`），`check-e2e.py --audit` 要求每条公理都在 `e2e/axioms.txt` 中。`e2e/*.v` 不含 `Admitted`、`Axiom`、`Parameter`。
 
 | 单元（前缀） | 函数 | 决策中的用途 |
@@ -71,3 +71,7 @@
   - `validate_host` 的合同要求主机名长度小于 `SIZE_MAX`，模型的缓冲区没有长度上界。`host_call` 把它写成前提；任何实际缓冲区都满足它。
   - `parse_header_line` 与 `parse_chunked` 的合同要求缓冲区非空（`0 < Zlength s`，为了让指针比较有定义）。当请求行恰好在缓冲区末尾结束时，决策会在空缓冲区上调用头部循环，这次调用不在合同范围内。`hdr_calls` 因此以非空为前提。nginx 的缓冲区在 `b->pos` 之前总有 `b->start`，这个前提在 C 中可以去掉，但需要改合同，本阶段没有改，留作后续。
 - **Rocq 版本。** 端到端定理在 Rocq 9.1.1 中检查；主定理同时在 Rocq 9.3 中检查。两次检查用的源文件只差 `Abbreviation`/`Notation` 这一个关键字（`staged.sha256` 记录复制后的文件）。
+
+## 之后的扩展：KeepLink（IV-II-A）
+
+`e2e/KeepLink.v` 与单元 `Hnd`（`ngx_http_handler-proof`）加入同一个内核，把 `ngx_http_handler` 的 Clight 执行与连接模型的关闭合同接在一起；闭包因此增加 `PCNgxConn` 一侧的文件（`e2e/closure.txt`，共 217 个）。`nginx_c_no_smuggle` 及其七个单元没有变化。见 [`iv-v2.md`](iv-v2.md)。
