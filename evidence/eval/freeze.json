@@ -41,7 +41,10 @@
   "evidence/eval/schema-6.json": "718a27866ee9e8f90ee5a3247cdd50657f003a35b40e2b52055f08a0c4e1b1f5",
   "evidence/eval/round-4b/object.json": "7dab576051b6be1d7c65d79b9d051e0fa62f52c61b61d00b86907ce82143345f",
   "evidence/eval/round-4b/inventory.json": "6bb3c2c11ae1eea92de13a7d35d2465c134b7a9556ee7ce613dcf6906606ae74",
-  "evidence/eval/round-4b/sd.json": "02550fc78ba8db4456d6c0abd92abaddaf07b10cc8c51c3c4ef89fc38003140e"
+  "evidence/eval/round-4b/sd.json": "02550fc78ba8db4456d6c0abd92abaddaf07b10cc8c51c3c4ef89fc38003140e",
+  "docs/eval-protocol-v7.md": "545a4c8a0bb7d1018c8f06e5452d30861c0be0f3445ad96150cb4dfd48150b31",
+  "evidence/eval/rubric-7.json": "b08413160695e102a392f9e39a1ff03973f60e1e209b12962b44e99eb7056362",
+  "evidence/eval/schema-7.json": "9a02f1900e8ce0ed2ebfa1f0713d0ef75ec3ede009efe25fd2aa709d216022cc"
  },
  "protocols": {
   "1": "465437eacc014ff64022db638b1c2f1510cb8d2e",
@@ -49,7 +52,8 @@
   "3": "94468c450661d110865944c15ad11ec2b20bc6a3",
   "4": "3282926c31e65c9a5120ebd27601e8c718c4dbf9",
   "5": "9f76b96a7784734b8bc9558418a16ee0ea004767",
-  "6": "57113b9e353ae85a5bed02fcc1f80de5f0c5a44d"
+  "6": "57113b9e353ae85a5bed02fcc1f80de5f0c5a44d",
+  "7": null
  },
  "benchmarks": [
   {
@@ -117,7 +121,7 @@
     "evidence/eval/round-4b/inventory.json",
     "evidence/eval/round-4b/sd.json"
    ],
-   "commit": null
+   "commit": "81cbc6c18188cf8f39d047b65c6ce5a53a1bb6e3"
   }
  ]
 }

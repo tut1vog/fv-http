@@ -122,6 +122,7 @@ RUBRIC3 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[3][1])))
 RUBRIC4 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[4][1])))
 RUBRIC5 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[5][1])))
 RUBRIC6 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[6][1])))
+RUBRIC7 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[7][1])))
 OKC = {f"IC{i}": "pass" for i in range(1, 7)}
 
 
@@ -334,7 +335,8 @@ def make_round(root, d, rd, register=True, protocols=None, bench_commit="a" * 40
         os.makedirs(os.path.join(root, "evidence/eval", name), exist_ok=True)
         for n, v in data.items():
             json.dump(v, open(os.path.join(root, "evidence/eval", name, n + ".json"), "w"), ensure_ascii=False)
-        files = [f"evidence/eval/{name}/{n}.json" for n in ce.ROUND_DATA + ce.ROUND_OPTIONAL + ce.ROUND_DATA_SD[1:] if n in data]
+        files = [f"evidence/eval/{name}/{n}.json" for n in ce.ROUND_DATA + ce.ROUND_OPTIONAL + ce.ROUND_DATA_SD[1:] + ce.ROUND_DATA_INDEP[1:]
+                 if n in data]
         for f in files:
             fz["files"][f] = ce.sha(open(os.path.join(root, f), "rb").read())
         if register:
@@ -833,6 +835,138 @@ def run_v6_cases():
     return out
 
 
+def v7_data():
+    rd = {k: copy.deepcopy(v) for k, v in v6_data().items() if k == "object"}
+    o = rd["object"]
+    for k in ("corrects", "representation"):
+        o.pop(k, None)
+    o.update(schema="eval-indep-object/1", round="round-5", protocol="7",
+             representation={"round": "round-3", "commit": "b" * 40}, sd={"round": "round-4b", "commit": "c" * 40},
+             correspondence={"round": "round-3", "commit": "b" * 40})
+    M = lambda kind="not_found": {"status": "missing", "kind": kind, "why": "w"}
+    est = lambda *r, **k: dict({"status": "established", "refs": list(r), "why": "w"}, **k)
+    rd["joint"] = {"schema": "eval-joint/1", "round": "round-5", "rows": [
+        {"phenomenon": "PH-01", "carrier": est("P3Compose.seq"), "object": M(), "correspondence": M(), "verdict": M()},
+        {"phenomenon": "PH-02", "carrier": est("SDGenericH1.h1_r"),
+         "object": {"status": "encoded", "refs": ["SDControls.p_clte"], "why": "w"},
+         "correspondence": {"status": "encoding", "refs": ["SDControls.p_clte"], "why": "w"},
+         "verdict": est(SDPROOF, criterion="SD")},
+        {"phenomenon": "PH-03", "carrier": est("P3Compose.seq"), "object": M(), "correspondence": M(), "verdict": M()},
+        {"phenomenon": "PH-04", "carrier": M(), "object": M(), "correspondence": M(), "verdict": M()}]}
+    rd["basis"] = {"schema": "eval-basis/1", "round": "round-5", "rows": [
+        {"id": "PR-01", "subject": {"theorem": NAME, "premise": "1"}, "text": "p", "facts": [{"id": "F-001", "fit": "covers"}],
+         "basis": "O", "why": "w"},
+        {"id": "PR-02", "subject": {"phenomenon": "PH-01", "role": "back", "term": "P3Embed.iota1"}, "text": "s",
+         "facts": [], "standard": "RFC 9112 §6.3", "basis": "I", "why": "w"},
+        {"id": "PR-03", "subject": {"phenomenon": "PH-02", "role": "back", "term": "P3Embed.iota1"}, "text": "s",
+         "facts": [{"id": "F-002", "fit": "partial", "why": "w"}], "basis": "none", "why": "w"}]}
+    rd["derivations"] = {"schema": "eval-derivation/1", "round": "round-5", "rows": [
+        {"phenomenon": "PH-01", "claim": "CL-001", "theorem": NAME, "premises": ["PR-01"], "conclusion": "c",
+         "implication": "PR-01 ⇒ Q", "checked": NAME, "covers": [{"text": "a", "by": "b"}],
+         "criterion": {"value": "SD", "refs": [SDPROOF], "why": "w"}, "quantifier": {"value": "ok", "why": "w"}}]}
+    rd["theorems"] = {"schema": "eval-indep-theorem/1", "round": "round-5", "rows": [
+        {"name": NAME, "generality": "universal", "leak": {"value": "none", "why": "w"},
+         "specialization": {"definition": "none", "instance": "none", "why": "w"},
+         "satisfiable": {"value": "formally_satisfiable", "witness": NAME, "why": "w"}}]}
+    rd["general"] = {"schema": "eval-general/1", "round": "round-5", "rows": []}
+    return rd
+
+
+def run_v7(f=None, tamper=None):
+    d, rd = round_base(), v7_data()
+    if f:
+        f(rd)
+    with tempfile.TemporaryDirectory() as root:
+        make_round(root, d, rd, rname="round-5", others={"round-3": v4_data(), "round-4": v5_data(), "round-4b": v6_data()})
+        p = os.path.join(root, "evidence/eval/freeze.json")
+        fz = json.load(open(p))
+        for x in fz["rounds"]:
+            x["commit"] = {"round-3": "b" * 40, "round-4b": "c" * 40}.get(x["round"], x["commit"])
+        json.dump(fz, open(p, "w"))
+        try:
+            block = ce.indep_summary(d, rd, RUBRIC7, ce.indep_ctx(root, rd["object"]))
+        except Exception:
+            block = ""
+        open(os.path.join(root, ce.ROUND_REPORTS["round-5"]), "w").write(ce.BEGIN + block + ce.END)
+        if tamper:
+            tamper(root)
+        return [e for e in ce.Checker(root, git=False).run() if not e.startswith("round-4")]
+
+
+def jrow(i, part, value):
+    def f(rd):
+        rd["joint"]["rows"][i][part] = value
+    return f
+
+
+def path7(name, i, *path, value=None, drop=False):
+    def f(rd):
+        x = rd[name]["rows"][i]
+        for k in path[:-1]:
+            x = x[k]
+        if drop:
+            x.pop(path[-1])
+        else:
+            x[path[-1]] = value
+    return f
+
+
+V7 = [
+    ("v7 联合表示跳过缺失部分", jrow(3, "object", {"status": "established", "refs": ["Llhttp.ll_req"], "why": "w"}), "按次序"),
+    ("v7 proved_limit 没有定理", jrow(0, "object", {"status": "missing", "kind": "proved_limit", "why": "w"}), "proved_limit 须引用"),
+    ("v7 scope 没有 M-SCOPE", jrow(0, "object", {"status": "missing", "kind": "scope", "why": "w"}), "kind = scope"),
+    ("v7 载体不是组合项", jrow(0, "carrier", {"status": "established", "refs": ["SDGenericH1.h1_r"], "why": "w"}), "载体登记该组合项"),
+    ("v7 encoded 由定理对应", jrow(1, "correspondence", {"status": "theorem", "refs": ["SDControls.p_clte"], "why": "w"}),
+     "只能是 encoding"),
+    ("v7 引用不存在", jrow(1, "object", {"status": "encoded", "refs": ["Foo.nope"], "why": "w"}), "找不到"),
+    ("v7 SD 判定越过 round-4b", lambda rd: rd["joint"]["rows"][0].update(
+        object={"status": "established", "refs": ["Llhttp.ll_req"], "why": "w"},
+        correspondence={"status": "theorem", "refs": [NAME], "why": "w"},
+        verdict={"status": "established", "refs": [SDPROOF], "criterion": "SD", "why": "w"}), "SD 判定不能记为成立"),
+    ("v7 依据类与事实不符", path7("basis", 0, "basis", value="I"), "依据登记为"),
+    ("v7 前提文字不同", path7("basis", 0, "text", value="q"), "前提文字"),
+    ("v7 组件没有登记依据", lambda rd: rd["basis"]["rows"].pop(2), "没有登记依据"),
+    ("v7 多出推导行", lambda rd: rd["derivations"]["rows"].append(dict(rd["derivations"]["rows"][0], phenomenon="PH-02")),
+     "不是 round-2b"),
+    ("v7 covers 不同", path7("derivations", 0, "covers", value=[{"text": "x", "by": "b"}]), "covers 须与"),
+    ("v7 蕴含式缺前提", path7("derivations", 0, "implication", value="⇒ Q"), "蕴含式没有写出"),
+    ("v7 criterion 没有 refs", path7("derivations", 0, "criterion", value={"value": "SD", "why": "w"}), "须写 refs"),
+    ("v7 一般性改动没有说明", path7("theorems", 0, "generality", value="parametric"), "须写 corrections"),
+    ("v7 vacuous 没有定理", path7("theorems", 0, "satisfiable", value={"value": "vacuous", "why": "w"}), "vacuous 须引用"),
+    ("v7 来源特化没有提交", path7("theorems", 0, "specialization", "definition", value="introduced_for_source"), "commit 当且仅当"),
+    ("v7 不是一般主张", lambda rd: rd["general"]["rows"].append(
+        {"claim": "CL-001", "reading": {"direction": "definition", "text": "t"}, "status": "not_found", "why": "w"}), "不是一般主张"),
+]
+
+
+def run_v7_cases():
+    out = [("合法 v7 轮次", run_v7(), None)]
+    out += [(n, run_v7(f), w) for n, f, w in V7]
+    out.append(("v7 汇总块过期", run_v7(tamper=lambda root: open(os.path.join(root, "docs/eval-v5.md"), "w").write(
+        ce.BEGIN + "x" + ce.END)), "汇总块过期"))
+    with tempfile.TemporaryDirectory() as root:
+        make_round(root, round_base(), v7_data(), rname="round-5",
+                   others={"round-3": v4_data(), "round-4": v5_data(), "round-4b": v6_data()})
+        ctx = ce.indep_ctx(root, v7_data()["object"])
+        d = round_base()
+        n = ce.indep_numbers(d, v7_data(), RUBRIC7, ctx)
+        want = {"joint.encoded": 1, "joint.stop.object": 2, "joint.joint": 0, "basis.premise.O": 1, "basis.component.I": 1,
+                "basis.component.none": 1, "main.conditional": 1, "main.independent": 0, "main.fail.V-OUTCOME": 1,
+                "main.l4_ind.V-OUTCOME": 1, "main.l4_ind.V-NO-DERIVATION": 2, "main.l4_cont.V-L3": 2,
+                "main.l5_ind.V5-NO-INSTANCE": 1, "premise_independence.fail": 1, "control.l4_ind.V-NO-DERIVATION": 1}
+        bad = {k: (n.get(k), v) for k, v in want.items() if n.get(k) != v}
+        # 依据改为标准文本、写出实例后：独立解释、L4 与 L5 两套统计成立
+        rd = v7_data()
+        rd["basis"]["rows"][0].update(facts=[], standard="RFC 9112 §6.3", basis="I")
+        rd["derivations"]["rows"][0]["instance"] = NAME
+        n = ce.indep_numbers(d, rd, RUBRIC7, ctx)
+        want2 = {"main.independent": 1, "main.l4_ind.MET": 1, "main.l4_cont.MET": 1, "main.l5_ind.MET": 1, "main.l5_cont.MET": 1}
+        bad.update({k: (n.get(k), v) for k, v in want2.items() if n.get(k) != v})
+        if bad:
+            out.append(("v7 指标", [str(bad)], "（不会出现）"))
+    return out
+
+
 def main():
     fails = []
 
@@ -870,7 +1004,7 @@ def main():
              "independent_component": (2, 3, 3), "independent_composition": (2, 2, 3), "independent_observation": (3, 3, 3)}
     if vm != want4:
         fails.append(f"v4 指标: {vm}")
-    v5c = run_v5_cases() + run_v6_cases()
+    v5c = run_v5_cases() + run_v6_cases() + run_v7_cases()
     for name, errs, want in v5c:
         expect(name, errs, want)
     hist = history_cases()
