@@ -19,6 +19,18 @@
       done, and what the stream was given before it stays given: the stream
       starts at the end of the header section, before the body.
 
+    - [hstage_progress]: with stages that answer on every buffer
+      ([StageTotal]), a request that is neither finished nor in error has a
+      next call.  [hstage_result_kind]: with stages that give one answer
+      ([StageFun]), two calls on the same request both wait, both fail or
+      both go on.
+
+    [hrun_result] is about two runs that are both finished.  It does not
+    say that a run finishes: not for every input, and not for another
+    segmentation of an input on which one finished.  The sequence of events
+    and the whole state are not unique either ([SData] chooses the size of
+    a piece).
+
     Runs are finite and start at an empty request; that the program makes
     these runs is not proved here (H8j). *)
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
@@ -332,3 +344,57 @@ Section Obs.
       destruct I as (c & st & len & l & _ & -> & _); discriminate.
   Qed.
 End Obs.
+
+(** ** Whether there is a next call *)
+
+Definition hev_call (e : hapev) : bool := match e with EvRecv _ => false | _ => true end.
+
+(** A call is possible in every state that a run reaches but the end and an
+    error.  This is the coverage of the step relation, not the termination
+    of the C code, and a run may consist of waits. *)
+Theorem hstage_progress C b h q : StagesOk C -> StageTotal C -> HapRun C (hapreq0 b) h q ->
+  q_err q = None -> q_state q <> MDone -> exists e q', HStage C q e q' /\ hev_call e = true.
+Proof.
+  intros OK [Th Tt] R He Hd. pose proof (hap_run_inv C OK _ _ _ R) as I.
+  destruct (q_state q) as [k| | | | |] eqn:Es; [| | | | |congruence].
+  - destruct (Th (q_buf q)) as ([k' p|k' p|n st fl len l hs] & Hr); do 2 eexists;
+      (split; [first [eapply SHeadWait; eassumption | eapply SHeadErr; eassumption | eapply SHead; eassumption]|reflexivity]).
+  - destruct (size_ret_ex (q_buf q)) as (r & n & Hr). destruct (Z.lt_trichotomy r 0) as [L|[L|L]]; do 2 eexists;
+      (split; [first [eapply SSizeErr; eassumption | eapply SSizeWait; eassumption | eapply SSize; eassumption]|reflexivity]).
+  - destruct (N.eq_dec (q_curr q) 0) as [Z|Z].
+    + unfold RqInv in I. rewrite Es in I. destruct I as (c & st & len & l & (x & Hh) & _ & I).
+      pose proof (head_state C OK _ _ _ _ _ _ _ Hh) as Hs.
+      destruct st; try (destruct I as (I & _); discriminate I).
+      * destruct I as (_ & w & d & _ & g & n & p & _ & _ & _ & _ & Hc & _). lia.
+      * do 2 eexists. split; [eapply SDataEnd; [exact He|exact Es|exact Z|exact (proj1 Hs)]|reflexivity].
+    + destruct (q_buf q) as [|a x] eqn:Eb; do 2 eexists.
+      * split; [eapply SDataWait; eassumption|reflexivity].
+      * split; [apply SData with (k := 1); [exact He|exact Es|lia|rewrite Eb; cbn; lia|lia]|reflexivity].
+  - destruct (crlf_ret_ex (q_buf q)) as (r & Hr). destruct (Z.lt_trichotomy r 0) as [L|[L|L]]; do 2 eexists;
+      (split; [first [eapply SCrlfErr; eassumption | eapply SCrlfWait; eassumption | eapply SCrlf; eassumption]|reflexivity]).
+  - destruct (Tt (q_buf q)) as ([|p|n ts] & Hr); do 2 eexists;
+      (split; [first [eapply STlrWait; eassumption | eapply STlrErr; eassumption | eapply STlr; eassumption]|reflexivity]).
+Qed.
+
+Inductive hkind := KRecv | KWait | KErr | KGo.
+Definition hev_kind (e : hapev) : hkind :=
+  match e with EvRecv _ => KRecv | EvWait _ => KWait | EvErr _ _ => KErr | _ => KGo end.
+
+(** Waiting, failing and going on exclude each other, for calls on one
+    request.  How much goes on (a piece of data) and the position of an
+    error in a size line stay open. *)
+Theorem hstage_kind C q e1 q1 e2 q2 : StageFun C -> HStage C q e1 q1 -> HStage C q e2 q2 ->
+  hev_call e1 = true -> hev_call e2 = true -> hev_kind e1 = hev_kind e2.
+Proof.
+  intros [Fh Ft] H1 H2 C1 C2.
+  destruct H1; try discriminate C1; destruct H2; try discriminate C2; try congruence; try reflexivity; cbn [hev_kind].
+  all: repeat match goal with
+    | A : st_head _ ?x ?r, B : st_head _ ?x ?r' |- _ => pose proof (Fh _ _ _ A B); clear B
+    | A : st_tlr _ ?x ?r, B : st_tlr _ ?x ?r' |- _ => pose proof (Ft _ _ _ A B); clear B
+    | A : SizeRet ?x ?r ?n, B : SizeRet ?x ?r' ?n' |- _ =>
+        unfold SizeRet in A, B; destruct (size_line x)
+    | A : CrlfRet ?x ?r, B : CrlfRet ?x ?r' |- _ =>
+        unfold CrlfRet in A, B; destruct (crlf_scan x)
+    end; try congruence; try lia.
+  all: match goal with E : q_buf ?q = [], L : _ <= length (q_buf ?q) |- _ => rewrite E in L; cbn in L; lia end.
+Qed.

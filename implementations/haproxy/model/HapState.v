@@ -19,7 +19,12 @@
     - Payload goes to the stream as it arrives.  A call may hand on less
       than the buffer holds (the room in the HTX buffer decides), so the
       size of a piece is not determined here ([SData]).
-    - A position is reported with every error.
+    - An error records a position.  For the header and trailer stages it is
+      the one their call gives.  For the size line and the CRLF it is read
+      from the negative return value, and [SizeRet] and [CrlfRet] only say
+      that this value is negative: the position there is an
+      over-approximation, any that the return value can encode (H8k6).
+      A wait records the stage only.
 
     Two stage functions are parameters ([hstages]): the header section
     ([h1_parse_msg_hdrs]) and the trailer section ([h1_parse_msg_tlrs]).
@@ -43,7 +48,9 @@ Import ListNotations.
 (** ** The state *)
 
 (** [enum h1m_state]: [MHdr k] is one of [H1_MSG_RQBEFORE] (0) to
-    [H1_MSG_LAST_LF] (25). *)
+    [H1_MSG_LAST_LF] (25); after an error of the header section also 27,
+    since the C code has stored [H1_MSG_DATA] when it refuses the
+    Transfer-Encoding and Content-Length fields. *)
 Inductive hmst := MHdr (k : nat) | MSize | MData | MCrlf | MTlr | MDone.
 
 Definition F_CLEN : N := 1.       (* H1_MF_CLEN *)
@@ -102,10 +109,25 @@ Record StagesOk (C : hstages) : Prop := {
   tlr_own : forall c x y ts r, st_tlr C (c ++ x) (TrDone (length c) ts) -> st_tlr C (c ++ y) r -> r = TrDone (length c) ts
 }.
 
+(** [StagesOk] is about the results a stage gives, so a stage that never
+    gives one meets it ([HapWit.mute_ok]).  Whether it gives results is
+    said apart, and none of the theorems on finished runs uses it:
+    - [StageLive]: both stages can finish (the relations are not empty);
+    - [StageTotal]: both give a result on every buffer;
+    - [StageFun]: they give at most one.
+    None of these is about the termination of a C function. *)
+Definition StageLive (C : hstages) : Prop :=
+  (exists x n st fl len l hs, st_head C x (HrDone n st fl len l hs)) /\ (exists x n ts, st_tlr C x (TrDone n ts)).
+Definition StageTotal (C : hstages) : Prop :=
+  (forall x, exists r, st_head C x r) /\ (forall x, exists r, st_tlr C x r).
+Definition StageFun (C : hstages) : Prop :=
+  (forall x r r', st_head C x r -> st_head C x r' -> r = r') /\ (forall x r r', st_tlr C x r -> st_tlr C x r' -> r = r').
+
 (** ** IV98: the result of one stage call *)
 
 (** Every result names the stage, what it consumed from the buffer, and
-    what it gave to the stream; a wait and an error say where. *)
+    what it gave to the stream; a wait says which stage, an error also a
+    position. *)
 Inductive hapev :=
 | EvRecv (d : octs)                          (* the socket: octets appended to ibuf *)
 | EvHead (c : octs) (l : hline) (hs : list hfield)    (* the stream starts here *)

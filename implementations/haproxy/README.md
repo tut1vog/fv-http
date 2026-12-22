@@ -6,7 +6,7 @@
 |---|---|
 | `model/` | 实现语义与观察：字节类、两个证明接口、请求状态、阶段调用（dune 库 `HapFV`） |
 | `theories/` | C 函数对 `model/` 的 VST 证明；只有 `Verif/Bridge.v` 加载 fv-http |
-| `h1/` | `h1_headers_to_hdr_list` 的 Clight 执行证明，不加载本仓库的其他文件 |
+| `h1/` | `h1_headers_to_hdr_list` 的 Clight 执行证明，以及标签机读成 `model/` 的头部与 trailer 阶段；除 `model/` 外不加载本仓库的其他文件 |
 | `bridge/` | 候选适配：`model/` 与手写模型的关系（dune 库 `FvHapBridge`） |
 | `layers.tsv`、`iv-baseline.tsv` | 每个文件的层；实现语义的版本基线 |
 
@@ -80,6 +80,7 @@ cd h1 && make     # 证明 + scripts/check-assumptions-h1.sh
 | 出口处的局部变量：`locs bf R` 说明区域列表 `R` 里有 33 个局部变量（`__res__26`、`complete_header` 块、`last_lf` 块的）各自完整的 Freeable 区域；`last_lf` 的两个出口关系 `RELX`/`RELD` 现在保留调用者的帧 `Rk` 并带上 `locs`，`frees_in` 按任意顺序释放这些块并保留其余所有区域 | `Locs.v`、`LastBase.v`、`LastLf.v` |
 | 四个出口的收尾：`epi_ood`、`epi_invalid`、`epi_full`（从对应标签）与 `epi_done`（`switch` 之后）：`slp` 非空时把 `sl` 拷到 `*slp`，写回 `h1m->state`/`h1m->next`（出错时还有 `err_state`/`err_pos`），返回 0、-1、-2 或 `h1m->next`，并释放全部 40 个局部变量；返回后调用者拿到写过的 `h1m`、拷过的 `*slp` 和所有非局部区域（`EPOST`） | `Epi.v` |
 | 函数体：`body_ok`：从任一请求行标签出发，请求行、头部段、`http_msg_last_lf` 之后一直走到 `return`，返回状态满足 `FPOST (WRES …)`：`WRES` 是三台机器组合的结果（出错出口的返回值、状态、`ptr` 位置，或正常结束时的头部表），`FPOST` 把它对应到返回值与调用者内存。为此给各出口补了 `ptr` 在缓冲区内的事实（`INV2`、`HINV` 的出口情形，`lstep_pi`），`ccs_wf` 多了一条：Content-Length 解析出错时给出的位置在值内 | `H1Main.v`、`H1Run.v`、`HdRunM.v` |
+| 标签机读成阶段（IV-III-B1）：结果只由消费的字节决定；`mach_ok` 满足 `HapState.StagesOk`，`mach_total`、`mach_fun` 说每个缓冲区恰好一个结果；`body_head` 把 C 代码接到阶段结果；运行的定理与见证。见 [`docs/iv-hap-v2.md`](../../docs/iv-hap-v2.md) | `MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` |
 
 `complete_header` 调用的 `h1_parse_xfer_enc_header`、`http_parse_cont_len_header`、`h1_parse_connection_header`、`h1_parse_upgrade_header`、`http_authority_has_forbidden_char` 目前以契约（`HdCBase.v` 的 `te_ok` 等，写进引理的前提，不是公理）出现：每个契约说明被调函数只改写哪些区域、返回值和改写结果由抽象函数 `te_c`/`cl_c`/… 给出。把契约落实到这些函数的实际证明（其中 Content-Length 与已有的 VST 证明 `body_clen` 对应）还没有做。
 

@@ -117,7 +117,9 @@ H2	*	stmt:DomH	premise	H10 H13	DomH: received writes qw_ok (H13) and never gave 
 H2	*	stmt:Env	generic	-	Env is a variable here with Env ⇒ DomH; the instance (H16) names it
 H3	PCEvidHap.hap_contract_profile	stmt:DomH	premise	H10 H13	DomH: received writes qw_ok (H13) and never gave up (H10)
 H8e	*	sec:*	contract	H8j H15 H8k1	the precondition of the function contract (memory layout, the h1m flags of the configuration): read as part of the contract at the call site (H8j) under the configuration (H15); the contracts of the five callees (te_ok, cl_ok, conn_ok, upg_ok, auth_ok) are H8k1
-H8l	*	sec:OK	generic	-	the header and trailer stages meet HapState.StagesOk; IVHapCand.cand_ok supplies it for the hand-written models, HapWit.toy_ok for a small stage; for the stages of the C program it is open (H8k3)
+H8k3	MachStage.body_head	sec:*	contract	H8j H15 H8k1	the preconditions of H8e (memory layout, configuration, the contracts of the five callees) and mcfg_ok
+H8k3	*	sec:OK	premise	H8k1	mcfg_ok: ccs_wf, ccs_len and ccs_bits of the parsers of field values; MachWit.wit_cfg gives an instance
+H8l	*	sec:OK	generic	-	the header and trailer stages meet HapState.StagesOk; IVHapCand.cand_ok supplies it for the hand-written models, HapWit.toy_ok for a small stage; MachStage.mach_ok for the label machine of the C program (H8k3)
 H12m	*	stmt:IEnv	concl	-	the theorem proves IEnv closed backwards (EnvBack)
 H16	*	stmt:IEnv	premise	H10 H13	IEnv: received writes qw_ok (H13) and never gave up (H10)
 H16g	PCHapImpl.hap_stage_evidence_gave	stmt:IGave	premise	H10	never gave up

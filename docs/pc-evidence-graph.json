@@ -40,6 +40,7 @@
      "H8e",
      "H8h2",
      "H8i",
+     "H8k3",
      "H8l",
      "H8m"
     ],
@@ -49,8 +50,10 @@
      "H8h1",
      "H8k1",
      "H8k2",
-     "H8k3",
-     "H8k4"
+     "H8k4",
+     "H8k5",
+     "H8k6",
+     "H8k7"
     ],
     "review": [
      "H5",
@@ -98,6 +101,9 @@
     "H8k2",
     "H8k3",
     "H8k4",
+    "H8k5",
+    "H8k6",
+    "H8k7",
     "H8l",
     "H8m"
    ],
@@ -139,6 +145,9 @@
     "H8k2",
     "H8k3",
     "H8k4",
+    "H8k5",
+    "H8k6",
+    "H8k7",
     "H8l",
     "H8m",
     "H9"
@@ -472,6 +481,7 @@
      "H8e",
      "H8h2",
      "H8i",
+     "H8k3",
      "H8l",
      "H8m",
      "N1",
@@ -533,8 +543,10 @@
      "H8h1",
      "H8k1",
      "H8k2",
-     "H8k3",
      "H8k4",
+     "H8k5",
+     "H8k6",
+     "H8k7",
      "N13",
      "N8d5",
      "N8n",
@@ -607,6 +619,9 @@
     "H8k2",
     "H8k3",
     "H8k4",
+    "H8k5",
+    "H8k6",
+    "H8k7",
     "H8l",
     "H8m",
     "N1",
@@ -719,6 +734,9 @@
     "H8k2",
     "H8k3",
     "H8k4",
+    "H8k5",
+    "H8k6",
+    "H8k7",
     "H8l",
     "H8m",
     "H9",
@@ -2229,6 +2247,21 @@
   },
   {
    "from": "H8",
+   "to": "H8k5",
+   "type": "deps"
+  },
+  {
+   "from": "H8",
+   "to": "H8k6",
+   "type": "deps"
+  },
+  {
+   "from": "H8",
+   "to": "H8k7",
+   "type": "deps"
+  },
+  {
+   "from": "H8",
    "to": "H8l",
    "type": "deps"
   },
@@ -2249,6 +2282,31 @@
   },
   {
    "from": "H8e",
+   "to": "H8k1",
+   "type": "premises"
+  },
+  {
+   "from": "H8k3",
+   "to": "H8e",
+   "type": "deps"
+  },
+  {
+   "from": "H8k3",
+   "to": "H8l",
+   "type": "deps"
+  },
+  {
+   "from": "H8k3",
+   "to": "H15",
+   "type": "premises"
+  },
+  {
+   "from": "H8k3",
+   "to": "H8j",
+   "type": "premises"
+  },
+  {
+   "from": "H8k3",
    "to": "H8k1",
    "type": "premises"
   },
@@ -3978,12 +4036,33 @@
   {
    "id": "H8k3",
    "impl": "haproxy 3.5.0",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
+  },
+  {
+   "id": "H8k4",
+   "impl": "haproxy 3.5.0",
    "kind": "open",
    "scope": "standalone",
    "status": "open"
   },
   {
-   "id": "H8k4",
+   "id": "H8k5",
+   "impl": "haproxy 3.5.0",
+   "kind": "open",
+   "scope": "standalone",
+   "status": "open"
+  },
+  {
+   "id": "H8k6",
+   "impl": "haproxy 3.5.0",
+   "kind": "open",
+   "scope": "standalone",
+   "status": "open"
+  },
+  {
+   "id": "H8k7",
    "impl": "haproxy 3.5.0",
    "kind": "open",
    "scope": "standalone",

@@ -1,6 +1,13 @@
 -Q Clight FvH1.Clight
 -Q theories FvH1
+-Q _model HapFV
 -arg -w -arg -notation-overridden,-deprecated
+_model/HapOct.v
+_model/HapClen.v
+_model/HapChunk.v
+_model/HapState.v
+_model/HapObs.v
+_model/HapWit.v
 Clight/hap_h1.v
 theories/Lib.v
 theories/Exec.v
@@ -35,3 +42,9 @@ theories/HdRun.v
 theories/H1Run.v
 theories/Epi.v
 theories/H1Main.v
+theories/MachExt.v
+theories/MachRun.v
+theories/MachSim.v
+theories/MachStage.v
+theories/MachObs.v
+theories/MachWit.v

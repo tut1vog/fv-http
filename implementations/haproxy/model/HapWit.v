@@ -54,6 +54,29 @@ Proof.
   - intros c x y ts r H ->. destruct c as [|a [|b c]]; cbn [app length] in H |- *; toy_cases H; symmetry; exact H.
 Qed.
 
+(** They also answer on every buffer, once. *)
+Theorem toy_total : StageTotal toy_stages.
+Proof. split; intros x; eexists; reflexivity. Qed.
+Theorem toy_fun : StageFun toy_stages.
+Proof. split; intros x r r' -> ->; reflexivity. Qed.
+Theorem toy_live : StageLive toy_stages.
+Proof. split; [exists [x43; x0a]|exists [oCR; oLF]]; repeat eexists; reflexivity. Qed.
+
+(** Stages that never answer meet [StagesOk] and nothing else: no run on
+    them gets past the header section, so [StagesOk] alone says nothing
+    about a request being read. *)
+Definition mute_stages : hstages := HStages (fun _ _ => False) (fun _ _ => False).
+Theorem mute_ok : StagesOk mute_stages.
+Proof. constructor; cbn; intros; contradiction. Qed.
+Theorem mute_empty : ~ StageLive mute_stages /\ ~ StageTotal mute_stages.
+Proof. split; [intros [(x & n & st & fl & len & l & hs & H) _]; exact H|intros [H _]; destruct (H []) as [r K]; exact K]. Qed.
+Theorem mute_runs b h q : HapRun mute_stages (hapreq0 b) h q -> q_state q = MHdr 0 /\ Forall (fun e => hev_call e = false) h.
+Proof.
+  intros H. remember (hapreq0 b) as q0 eqn:E. induction H as [|q h q1 e q2 H IH St]; [subst; split; [reflexivity|constructor]|].
+  destruct (IH E) as (Hs & Hf). destruct St; try congruence; try contradiction.
+  split; [exact Hs|]. apply Forall_app. split; [exact Hf|repeat constructor].
+Qed.
+
 (** ** Runs *)
 
 (** Chunked: [abc], in one chunk. *)

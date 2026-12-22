@@ -120,6 +120,12 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 | `haproxy/h1/theories/UriFn.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/h1/theories/UriFn2.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/h1/theories/UriM.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/h1/theories/MachExt.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/h1/theories/MachRun.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/h1/theories/MachSim.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/h1/theories/MachStage.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/h1/theories/MachObs.v` | 实现观察 | — | — | — | — | — | — |
+| `haproxy/h1/theories/MachWit.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/model/HapObs.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/model/HapWit.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/bridge/HapCandFns.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
@@ -158,7 +164,7 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 | 实现 | HAProxy 3.5.0，提交 `cf7df90c5e5f6e0629cfe1626be938c5739a8385` |
 | 平台 | x86-64，LP64 |
 | 配置（H15） | `mode http`，纯 TCP 监听；关闭到 HTTP/2 的切换；加固规则为 `HTTP_HRD_UNTRUSTED_DEFAULT`；不开 `accept-unsafe-violations-in-http-request`；没有 `http-request` 规则；`tune.bufsize` 与 `tune.http.maxhdr` 固定 |
-| 实现语义版本 | 0.1。`0` 表示头部阶段与正文阶段还没有连接到 C 函数 |
+| 实现语义版本 | 本轮为 0.1，IV-III-B1 之后为 0.2。`0` 表示正文阶段还没有连接到 C 函数 |
 | 清单 | [`iv-baseline.tsv`](../implementations/haproxy/iv-baseline.tsv)：前两层的文件、抽取出的 C 源码、上游哈希与指纹表 |
 
 `theories/Clight/` 由构建从 `c/` 生成，所以基线记录 `c/`。
@@ -184,7 +190,7 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 
 | 接口 | 内容 | C 证明 | 由接口推出 |
 | --- | --- | --- | --- |
-| `ClenRet` | 返回值、`*body_len`、截取的数字串位置 | `body_clen`、`clen_post_ret`，值的长度至少为 1 | `clen_ret_ok`：接受的值是空白、一个十进制数、空白；不超过 64 位；没有前导零；长度就是这个数。`clen_ret_det`：结果唯一 |
+| `ClenRet` | 返回值、`*body_len`、截取的数字串位置 | `body_clen`、`clen_post_ret`，值的长度至少为 1 | `clen_ret_ok`：接受的值是空白、一个十进制数、空白；不超过 64 位；长度就是这个数。`clen_scan_shape`：没有前导零，两侧只有空白。`clen_ret_det`：返回码唯一；成功时，长度与截取的数字串也唯一。它不说明整个返回记录相等，拒绝时其他字段没有约束 |
 | `SizeRet` | size 行的返回值与大小 | `body_line`、`line_post_ret` | `size_ret_ok`：小于 2^52，返回值是这一行的长度。`size_line_own`：结果只由这一行决定 |
 | `CrlfRet` | 数据之后的 CRLF | 没有（H8g） | `crlf_scan_ok` |
 
@@ -193,17 +199,35 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 <a id="iv98"></a>
 ## IV98：阶段结果与观察
 
-每个事件写明阶段、消费的字节与交给流的内容；等待与错误写明位置。
+每个事件写明阶段、消费的字节与交给流的内容。等待只写明阶段，不写位置；错误写明阶段与位置。位置的精确程度见下文“错误位置”。
 
 | 定理 | 内容 |
 | --- | --- |
 | `hrun_account` | 收到的字节或者按顺序被消费，或者还在缓冲区里 |
 | `hrun_done` | 结束的请求是头部段，后面什么也没有，或恰好 `body_len` 字节，或 HAProxy 自己的函数划分的各个 chunk、最后一行与 trailer；交给流的正文就是其中的数据 |
-| `hrun_result` | 同一字节流上两次结束的运行消费与交出的都相同，与到达方式和每次交出的大小无关 |
+| `hrun_result` | 同一字节流上，两次都已结束的运行，消费的字节、请求行、头部、标志位、交出的正文与 trailer 相同，与到达方式和每次交出的大小无关 |
 | `hrun_err_final`、`stage_err_keeps`、`hrun_streamed` | 出错之后没有下一步；已经交给流的头部与正文不会收回。正文出错时，流已经开始 |
 | `toy_ok`、`wit_same`、`wit_count`、`wit_err` | 前提可以同时成立：分三段到达的与一次到达的 chunked 请求，定长正文，流开始之后出错的请求 |
 
 HAProxy 先把头部交给流，再读正文，所以正文出错的请求已经留下了可见的结果。nginx 的语义把正文归入同一个结局，没有这一条。本轮保留这个区别，不统一两者的观察。
+
+<a id="iv-f31"></a>
+**哪些性质已经证明（IV-F31）。**
+
+| 性质 | 状态 |
+| --- | --- |
+| 字节记账守恒 | 已证明，`hrun_account`，没有条件 |
+| 结束的请求的结构 | 已证明，条件是 `StagesOk`，`hrun_done` |
+| 两次结束的运行观察一致 | 已证明，条件是 `StagesOk`，`hrun_result` |
+| 没有结束也没有出错时，存在下一次调用 | 已证明，条件是 `StagesOk` 与 `StageTotal`，`hstage_progress`。下一次调用可以是等待 |
+| 同一状态下，等待、出错、继续三者互斥 | 已证明，条件是 `StageFun`，`hstage_kind` |
+| 任意输入都有结束的运行 | 没有证明，也不成立：输入可以不完整，或者被拒绝 |
+| 一种分段下结束，另一种分段下也能结束 | 没有证明。不能从 `hrun_result` 推出，它的两次运行都以已经结束为前提 |
+| 不同分段下，等待、拒绝、接受之间的确定性 | 没有证明 |
+| 完整状态与事件序列唯一 | 不成立：每次交出多少正文没有固定，`q_next` 等字段也会不同 |
+
+<a id="iv-f30"></a>
+**错误位置（IV-F30）。** `SizeRet` 与 `CrlfRet` 在出错时只要求返回值为负，而 `SSizeErr`、`SCrlfErr` 从这个负值计算位置。所以语义中的出错判定是准确的，位置是过近似：任何能由负返回值表示的位置都允许。这一点单独登记为 H8k6，待后续从相应的函数合同中提取准确位置。头部阶段的位置来自标签机（IV-III-B1），是 C 代码写入 `h1m->err_pos` 的值。
 
 **候选适配。** `cand_ok`：手写模型的头部阶段与 trailer 阶段满足 `StagesOk`。`run_hap_req`：这两个阶段上每次结束的运行，都是 `hap_req` 对已收到字节的一次接受，请求行、头部、正文、trailer 与剩余字节都相同。`cand_witness` 是一个真实语法的 chunked POST，分三段到达。
 
@@ -213,15 +237,17 @@ HAProxy 先把头部交给流，再读正文，所以正文出错的请求已经
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
 | 模块依赖 | `python3 scripts/check-iv-layers.py --impl haproxy` | 前两层不加载 fv-http 的任何文件 |
-| 不含候选的构建，核心部分 | `implementations/haproxy/tools/build-semantics.sh core` | 6 个文件，69 条结论，全部封闭，没有公理 |
+| 不含候选的构建，核心部分 | `implementations/haproxy/tools/build-semantics.sh core` | 6 个文件，77 条结论，全部封闭，没有公理 |
 | 不含候选的构建，程序部分 | `make -C implementations/haproxy semantics` | 7 条主要定理，只有 VST 自身的公理。加载路径上没有 `FvHttp` |
-| 头部解析 | `make -C implementations/haproxy/h1` | 本来就不加载本仓库的其他文件 |
+| 头部解析 | `make -C implementations/haproxy/h1` | 除 `model/` 外（IV-III-B1 起）不加载本仓库的其他文件 |
 | 候选适配 | `make -C implementations/haproxy`、`scripts/check-iv.sh` | 核心部分全部封闭；程序部分 4 条，只有 VST 自身的公理 |
 
 所以，删除 Profile v3、SD、PES、参考解析器与手写模型之后，HAProxy 的全部 C 证明仍然成立，陈述也不变。
 
 <a id="iv100"></a>
 ## IV100：覆盖矩阵
+
+> 下面是 IV-III-A 结束时的状态。第 1 项（H8k3）已由 IV-III-B1 完成，更新后的矩阵见 [`iv-hap-v2.md`](iv-hap-v2.md#iv110)。
 
 “C 证明”是函数体的证明；“接口”是语义中的陈述；“连接”是接口与 `HStage` 的一步对应。
 

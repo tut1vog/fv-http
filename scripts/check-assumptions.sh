@@ -2444,15 +2444,23 @@ Print Assumptions HapObs.hrun_err_final.
 Print Assumptions HapObs.stage_err_keeps.
 Print Assumptions HapObs.stage_wait_keeps.
 Print Assumptions HapObs.hrun_streamed.
+Print Assumptions HapObs.hstage_progress.
+Print Assumptions HapObs.hstage_kind.
 Print Assumptions HapWit.toy_ok.
 Print Assumptions HapWit.wit_chunk.
 Print Assumptions HapWit.wit_same.
 Print Assumptions HapWit.wit_count.
 Print Assumptions HapWit.wit_err.
+Print Assumptions HapWit.toy_total.
+Print Assumptions HapWit.toy_fun.
+Print Assumptions HapWit.toy_live.
+Print Assumptions HapWit.mute_ok.
+Print Assumptions HapWit.mute_empty.
+Print Assumptions HapWit.mute_runs.
 V
 check_closed "IV-III-A HAProxy semantics" "$tmp/CheckIVHapSem.v" -R _build/default/implementations/haproxy/model HapFV
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 22 ] \
-  || { echo "error: expected 22 IV-III-A theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 30 ] \
+  || { echo "error: expected 30 IV-III-A and IV-III-B1 theorems in the list" >&2; exit 1; }
 # IV-III-A the candidate adapter of HAProxy: implementations/haproxy/bridge/.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHapCand.v" <<'V'

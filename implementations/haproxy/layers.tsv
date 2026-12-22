@@ -63,6 +63,12 @@ h1/theories/Tac.v	semantics	Tactics for symbolic Clight execution
 h1/theories/UriFn.v	semantics	Clight proofs of the URI helpers [http_msg_last_lf] calls
 h1/theories/UriFn2.v	semantics	Clight proofs of [h1_validate_connect_authority] and [h1_validate_mismatch_authority]
 h1/theories/UriM.v	semantics	Models of the URI helpers [http_msg_last_lf] calls
+h1/theories/MachExt.v	semantics	The label machine's transitions read the consumed prefix only
+h1/theories/MachRun.v	semantics	The checks at http_msg_last_lf and the trailer ending: what they read and leave
+h1/theories/MachSim.v	semantics	Whole runs of the header machine: prefix, flags, enough transitions
+h1/theories/MachStage.v	semantics	The label machine as the header and trailer stages; StagesOk; the C code from http_msg_rqbefore
+h1/theories/MachObs.v	observation	The theorems of HapObs on runs, for the label machine's stages
+h1/theories/MachWit.v	observation	The premises of MachStage hold together: finished runs on HTTP text
 model/HapObs.v	observation	IV98 accounting, a finished request, the same result for every segmentation, errors
 model/HapWit.v	observation	IV98 runs on a small header stage: the premises hold together
 bridge/HapCandFns.v	adapter	the functions of model/ are those of HapChunked and HapHeaders
