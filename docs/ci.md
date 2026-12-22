@@ -12,14 +12,14 @@
 | `haproxy/main` | 块长度行、Content-Length 的 VST 证明 | `make -C implementations/haproxy` |
 | `haproxy/h1` | `h1_headers_to_hdr_list` 的 Clight 证明 | `make -C implementations/haproxy/h1` |
 | `curl/main` | curl 的 VST 证明 | `make -C implementations/curl` |
-| `e2e/nginx` | `e2e/units.txt` 的七个 nginx 单元、`e2e/closure.txt` 的 fv-http 源文件与 `e2e/*.v` 在同一个 Rocq 9.1.1 内核中编译，审计端到端定理的公理 | `implementations/nginx/tools/build-e2e.sh` |
+| `e2e/nginx` | `e2e/units.txt` 的 nginx 单元（八个）、`e2e/closure.txt` 的 fv-http 源文件与 `e2e/*.v` 在同一个 Rocq 9.1.1 内核中编译，审计端到端定理的公理 | `implementations/nginx/tools/build-e2e.sh` |
 
 每个目标有一个**输入指纹**：对它的构建会读到的每个文件，按磁盘上的实际内容求 sha256，再对整张清单求 sha256（`vstplan.py inputs <目标>` 打印清单）。清单包括：
 
 - 工具链：`flake.nix`、`flake.lock`，以及 `flake.nix` 引用的本地文件（目前是 `implementations/haproxy/compcert-8135de0.patch`）；
 - 构建驱动：`scripts/vst/build-target.sh`、`scripts/vst/time.sh`；
 - nginx 单元：该单元在 `units.tsv` 中的全部行；它编译时放入 `theories/`、`c/` 的每个文件（`model`、`shared`、`unit`、`c`、`extract`、`meta` 角色），按实际内容求哈希；`Makefile`、`tools/build-unit.sh`、`tools/audit.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。某个文件的实际 sha256 与 `units.tsv` 记录的不同时，清单多一行 `mismatch`，指纹与任何以前的都不同（构建本身也会拒绝它）；
-- `e2e/nginx`：`implementations/nginx/e2e/` 与 `model/` 中 git 跟踪的全部文件；`e2e/closure.txt` 列出的每个 fv-http 源文件（`theories/`、`bridge/`）；`e2e/units.txt` 的每个单元在 `units.tsv` 中的全部行和它的全部复制文件（同 nginx 单元，含不符时的 `mismatch` 行）；`tools/build-e2e.sh`、`tools/check-e2e.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。其他单元的 `units.tsv` 行不进清单（`build-e2e.sh` 只读这七个单元的行），所以只改别的单元不会重建它；改主定理依赖的理论文件、七个单元之一、模型或 `e2e/` 都会；
+- `e2e/nginx`：`implementations/nginx/e2e/` 与 `model/` 中 git 跟踪的全部文件；`e2e/closure.txt` 列出的每个 fv-http 源文件（`theories/`、`bridge/`）；`e2e/units.txt` 的每个单元在 `units.tsv` 中的全部行和它的全部复制文件（同 nginx 单元，含不符时的 `mismatch` 行）；`tools/build-e2e.sh`、`tools/check-e2e.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。其他单元的 `units.tsv` 行不进清单（`build-e2e.sh` 只读这些单元的行），所以只改别的单元不会重建它；改主定理依赖的理论文件、七个单元之一、模型或 `e2e/` 都会；
 - haproxy、curl：实现目录中 git 跟踪的全部文件（`haproxy/main` 不含 `h1/`；`haproxy/h1` 含 `h1/`、`c/`、`scripts/`），以及 `_CoqProject` 或 `Makefile` 从 `theories/` 复制的 fv-http 模型文件。
 
 不在清单里的文件改变，不会改变任何目标的构建：nginx 单元只编译 `units.tsv` 列出的文件；haproxy、curl 只复制 `_CoqProject`、`Makefile` 列出的模型文件，`Require` 了未列出的文件时构建会失败。`.github/workflows/ci.yml` 不在清单里，构建命令都在 `build-target.sh` 中。
@@ -51,7 +51,7 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 这样，一个绿色的 main 运行对 `defer` 的目标表示“同样的输入正由更早的那次运行验证”，与 PR 中的“不构建”同一性质；那次运行的结果在它自己的提交上可见，它失败时下一次改到同一目标（或没有改到时的下一次运行，因为账本里没有这组输入）会重新构建，每日全量运行也从头检查一遍。
 
-**`e2e/nginx` 的分层缓存**。`e2e/nginx` 的输入包括七个单元、闭包里的约 180 个理论文件、模型与 `e2e/*.v`，改到其中任何一个，指纹就变，以前整个目标在一台 Runner 上从头编译（70 到 150 分钟）。现在 `tools/build-e2e.sh` 分层编译：`md`（模型）、`fv`（FvHttp）、七个 `u.<Tag>`（各单元，建立在 `md` 上）、`br`（FvNgxBridge，建立在以上全部之上），最后是 `e2e/*.v` 与审计。除 `e2e/` 外每层有一个键：工具链标识（`rocq --version`、`rocq` 的实际路径、`rocq c -where`、`COQPATH`）、脚本自身、下层各层的键，以及本层每个暂存后的 `.v`（含 clightgen 生成的）的 sha256。`e2e-unit` 在推到 main 和 PR 的运行中恢复缓存 `e2e-layers-v1-<系统>-<flake 哈希>-*`：某层的 `<层>.<键>.tar` 在缓存中、而且它的下层也都取自缓存时，解包代替编译，解包出的文件统一打上晚于全部源文件的时间戳，`make` 认为它们是最新的；其余各层照常编译，依赖它们的层也随之重编。只改 `e2e/*.v` 时只编译 `e2e/`；只改一个单元时只编译这个单元、`br` 与 `e2e/`；改闭包里的理论文件时编译 `fv`、`br` 与 `e2e/`。
+**`e2e/nginx` 的分层缓存**。`e2e/nginx` 的输入包括 `e2e/units.txt` 的单元、闭包里的约 180 个理论文件、模型与 `e2e/*.v`，改到其中任何一个，指纹就变，以前整个目标在一台 Runner 上从头编译（70 到 150 分钟）。现在 `tools/build-e2e.sh` 分层编译：`md`（模型）、`fv`（FvHttp）、七个 `u.<Tag>`（各单元，建立在 `md` 上）、`br`（FvNgxBridge，建立在以上全部之上），最后是 `e2e/*.v` 与审计。除 `e2e/` 外每层有一个键：工具链标识（`rocq --version`、`rocq` 的实际路径、`rocq c -where`、`COQPATH`）、脚本自身、下层各层的键，以及本层每个暂存后的 `.v`（含 clightgen 生成的）的 sha256。`e2e-unit` 在推到 main 和 PR 的运行中恢复缓存 `e2e-layers-v1-<系统>-<flake 哈希>-*`：某层的 `<层>.<键>.tar` 在缓存中、而且它的下层也都取自缓存时，解包代替编译，解包出的文件统一打上晚于全部源文件的时间戳，`make` 认为它们是最新的；其余各层照常编译，依赖它们的层也随之重编。只改 `e2e/*.v` 时只编译 `e2e/`；只改一个单元时只编译这个单元、`br` 与 `e2e/`；改闭包里的理论文件时编译 `fv`、`br` 与 `e2e/`。
 
 只有 main 上可信运行（推送、定时、手动）里通过的 `e2e/nginx` 构建、并且这次确实编译了某一层时，才保存新的缓存，内容正好是这次构建的全部层。PR 只读不写。定时、手动和发布运行不读这个缓存，每层都从头编译。缓存的键只决定是否解包；Rocq 加载一个 `.vo` 时还会核对它编译时所依赖的各库的摘要，不符时直接报错，不会悄悄使用旧的结果。`e2e/` 与 `Audit.v`（`Print Assumptions`）、`check-e2e.py --audit` 每次都运行。哪些层取自缓存写在构建日志开头和 `_build/e2e/layers.tsv` 中。只改 ES、INV、EV 等理论文件的合并，所有指纹不变，VST 部分只花 `vst-plan` 与四个汇总任务的几十秒；改到组合定理闭包内的理论文件时只重建 `e2e/nginx`。
 
