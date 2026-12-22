@@ -123,6 +123,7 @@
 | MT-III-C | HTTP 实例只在缓冲式后端一个模型上；`DToken`、`DAuth`、文献读法与 SD 共用载体，独立性只在谓词层面；标准是否适合作独立基准是人工审查（REVIEW）；有效性与可判定性未研究；外部覆盖由 EVAL 负责，有限样本一致不推出普遍忠实 | [`mt-v8.md`](mt-v8.md) |
 | MT-III-D | 全部在一般抽象层，没有新的 HTTP 实例；系统只用轨迹集合表示，不涉及分支时间、公平性与活性；上下文是单参数的关系像；与 MT-II 上下文等价的衔接和 EVAL 接口是人工审查；模型到实现的包含是外部义务 | [`mt-v9.md`](mt-v9.md) |
 | MT-IV-A | 审计是人工审查；`MTEffPres` 不涉及 HTTP，当前 Profile v3 与 SD 1.0 在任何 HTTP 子研究域上的判定过程仍未给出；本仓库没有计算模型，内部可计算性无法陈述；`cover_encoder` 的搜索只保证终止 | [`mt-v10.md`](mt-v10.md) |
+| EVAL-I | 只建立基准，没有评分，不说明 fv-http 能解释多少现象。评价者与理论属同一项目，执行者事先读过 fv-http 的映射文档：主分母 46 个现象中 42 个属于已接触类别，外部审阅 `NOT_PERFORMED`。9 份来源只经摘要工具读取，引文与定位没有逐字比对（可靠性 UNVERIFIED 1 个、MIXED 8 个）；外部判断五维由执行者标注，多数维度为未定；全文取得后，另 6 份来源的摘要定位被更正，并多出 2 个现象。19 个现象只有 PortSwigger 一个来源家族。B 层 11 份出处只登记书目 | [`eval-v1.md`](eval-v1.md) 第 7 节 |
 | 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8k、N8o1–N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12），本轮没有减少这一层；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
 <!-- END entry limitations-scope -->
 

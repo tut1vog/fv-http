@@ -2092,6 +2092,10 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTEffPres.uniform_all_lem`、`MTEffPres.uniform_halt_lpo` | 过强的统一要求推出经典原则 | — |
 | `MTEffPres.instance_not_decider` | 一个实例答对不是判定器 | 有限模型 |
 
+## 64. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
+
+EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 62 条已有定理，每条都按源码陈述记下量词、前提、结论、是否固定实例，以及「它不说什么」。陈述散列由 `scripts/check-eval.py` 核对。登记不评分，也不表示定理能解释所关联的现象。例如：`Kettle.cl0_needs_a_deviation` 对所有 RFC profile 成立，但只在一段固定载荷上；`SDControls.ctl_p_clte` 是作者按公开类别写出的抽象配置上的计算，属于分类；`BodyDev.pair_ngx_xspec` 的前提恰好排除了 CL.0 所需的情形。见 [`eval-v1.md`](eval-v1.md) 第 5 节。
+
 ## 具体实现验证 IV-I（IV01–IV10）
 
 见 [`iv-v1.md`](iv-v1.md)。不修改任何冻结定义。
