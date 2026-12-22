@@ -425,6 +425,8 @@
 | `theories/TDAudit.v` | TD04、TD05：核对候选形状中哪些由目标决定；对方不能区分的商 `writer_ctx`、`reader_ctx`、`comp_ctx`；可靠合同 `Sound` 的限制 `no_finite_contracts`、`no_exact_contract` |
 | `theories/TDContext.v` | TD12–TD17、TD-F01：上下文等价 `Eqv`，单调性 `eqv_mono`，商 `quot_least`、`finite_rep`、`ctx_dec_wlem`；合成语言 `dsl_not_coarsest`、`dsl_dec`；受限读方类 `WithLen`、`Stream` 与 `stream_merges`、`probes_bytes`、`keyed_ctx`；`cuts_not_bytes` |
 | `theories/TDJoint.v` | TD18、TD19：联合观察 `joint` 与 `joint_spec`、`joint_ext`；与 T₁、答案的比较 `joint_below_t1`、`joint_above`、`joint_not_local`；续算 `answers_not_ext`、`t1_not_ext`、`ext_lower` |
+| `theories/TDLayer.v` | TD21–TD26、TD28：由两侧描述推出联合观察 `Derives` 及其下界 `derives_answers`、`derives_bounds`；键不必完整 `key_not_needed`；不跳过字节的读方 `Tight` 与第一处分歧 `walk_end`、`walk_safe`、`agree_end`；只看首部的读方 `HeadRead`、`head_forgets`、`head_not_cross`；联合观察中的多余部分 `joint_not_least`、`padding_passes` |
+| `theories/TDContract.v` | TD27、TD29：以报文集合为参数的合同 `Writes`、`Reads`；`contract_sound`、`contract_all`、`contract_exact`；覆盖 `covered_iff`、`stream_covered` 与损失 `early_stop_lost`、`order_lost`；`contract_joint`；合成语言中的实例 |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |
 | `theories/INVMuxTerm.v` | INV81–INV89、ES197：联合不变量 `TInv`、`tinv`、`tinv_run`，归属 `rst_owned`、`goaway_owned`，`gaway_mono`；处理证据 `evid`、合同 `Honest`、`evid_unproc_sound`、`evid_possible_open`、`done_stays`；见 `docs/inv-v9.md` |
@@ -786,8 +788,10 @@
 | `evidence/jd/round-2/sufficiency.json` | JD-II-A 的登记：研究域、目标、接口、矩阵（五个取值）与剩余义务 RO-01 至 RO-07；`scripts/check-jd.py` 核对 |
 | `docs/td-v1.md`、`docs/entry/td.md` | TD-I 报告（TD01–TD10）：设计章程，研究要求的继承，现有候选解构，基本假设与已有限制的审查，设计空间，非循环性要求，否定条件，下一阶段问题；入口文档片段 |
 | `docs/td-ii-a-v1.md` | TD-II-A 报告（TD-F01–F04、TD11–TD20）：上下文等价的层次与单调性，商的四个层面，受限读方类，联合观察与非循环性条件，必须保留的信息按来源划分 |
-| `evidence/td/contexts.json` | TD-II-A 的登记：固定条件，层次，读方类 RC-1 至 RC-5，综合矩阵，剩余义务 TO-01 至 TO-06 |
-| `evidence/td/assumptions.json`、`evidence/td/constraints.json`、`evidence/td/design-space.json` | TD-I 的登记：基本假设 TA-01 至 TA-15，限制 TC-01 至 TC-38 及其前提，方向、问题 TQ-1 至 TQ-6 与接口建议 TI-01 至 TI-04；`scripts/check-td.py` 检查 |
+| `docs/td-ii-b-v1.md` | TD-II-B 报告（TD-F05–F09、TD21–TD30）：四个层次，描述的忠实性，只看首部的读方，键的必要性，组件替换与证明复用，联合观察的审查材料，参数化合同，三种结构的对照 |
+| `evidence/td/layers.json` | TD-II-B 的登记：层次 LY-1 至 LY-4，忠实性，证明复用的对象，联合观察的四层审查，覆盖损失 |
+| `evidence/td/contexts.json` | TD-II-A 的登记：固定条件，层次，读方类 RC-1 至 RC-6，综合矩阵，剩余义务 TO-01 至 TO-08 |
+| `evidence/td/assumptions.json`、`evidence/td/constraints.json`、`evidence/td/design-space.json` | TD-I 的登记：基本假设 TA-01 至 TA-15，限制 TC-01 至 TC-43 及其前提，方向、问题 TQ-1 至 TQ-6 与接口建议 TI-01 至 TI-04；`scripts/check-td.py` 检查 |
 | `evidence/td/candidate-template.md` | TD08：不依赖具体架构的候选提交模板 |
 | `scripts/check-td.py`、`scripts/test_check_td.py` | TD 登记表、模板与报告的一致性检查及其测试（`make check-td`） |
 | `docs/jd-c-v1.md`、`docs/entry/jdc.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05；入口文档片段 |

@@ -78,7 +78,8 @@
     "MTPropExpr.EqQ",
     "JCComp.keyed_comp",
     "TDContext.dsl_not_coarsest",
-    "TDContext.probes_bytes"
+    "TDContext.probes_bytes",
+    "TDLayer.head_forgets"
    ],
    "questions": [
     "TQ-1"
@@ -140,12 +141,14 @@
     "TDAudit.no_finite_contracts",
     "PESContracts.pes06_contracts",
     "docs/minimal-contract.md",
-    "JCComp.keyed_comp"
+    "JCComp.keyed_comp",
+    "TDContract.contract_exact",
+    "TDContract.covered_iff"
    ],
    "questions": [
     "TQ-2"
    ],
-   "first_round_view": "值得推进，但必须是带参数的合同族，参数的自然候选是双方共享的分界描述（TD-O1）。",
+   "first_round_view": "值得推进，但必须是带参数的合同族，参数的自然候选是双方共享的分界描述（TD-O1）。TD-II-B：以报文集合为参数的合同族可靠，损失已刻画。",
    "status": "HYPOTHESIS"
   },
   {
@@ -316,12 +319,13 @@
     "JCOrder.answer_least",
     "JCLocal.answers_not_local",
     "TDJoint.joint_spec",
-    "TDJoint.ext_lower"
+    "TDJoint.ext_lower",
+    "TDLayer.derives_strict"
    ],
    "questions": [
     "TQ-5"
    ],
-   "first_round_view": "执行级已有非退化的例子（TDJoint.joint），信息少于 T₁。它不能分到两侧计算，对组件验证有没有用仍未决。",
+   "first_round_view": "执行级已有非退化的例子（TDJoint.joint），信息少于 T₁。它对组件描述没有信息优势；非循环性准入待 JD/JDC 判定。",
    "status": "HYPOTHESIS"
   }
  ],
@@ -336,7 +340,7 @@
    "hypothesis": "固定读方类为合成语言（定长、定界、读完、截断）加上长度字段读方，记作 WithLen D。写方关于「该类中没有读方能区分」的商不是恒等，并且可以用一个不提目标的观察表示。读方类先于证明固定；换类要另行登记依据。",
    "refuted_by": "对每一对不同的写方 w₁ ≠ w₂，该类中都有某个读方使两者答案不同（不同的写方对可以用不同的读方），即商是恒等；或者证明商没有不提目标的表示。",
    "supported_by": "给出表示观察并证明它与商相等，同时给出两个被合并的不同写方。",
-   "value": "直接回答「Profile 应当记什么」是推导出来的还是选出来的；同时解决 CO-06。",
+   "value": "直接回答「Profile 应当记什么」是推导出来的还是选出来的；同时推进 CO-06。",
    "depends_on": [
     "TC-28",
     "TC-33"
@@ -345,10 +349,11 @@
    "tier": "P0",
    "outcome": {
     "status": "PARTIAL",
-    "text": "商不是恒等：已证明，并且边界与内容字节都有可以合并的。不提目标的表示：未决。",
+    "text": "商不是恒等：已证明，边界、内容字节与定界字节位置都有可以合并的。不提目标的表示：未决。",
     "refs": [
      "TDContext.len_merges",
-     "TDContext.len_forgets"
+     "TDContext.len_forgets",
+     "TDLayer.key_not_needed"
     ]
    }
   },
@@ -368,7 +373,16 @@
     "TC-31"
    ],
    "needs_jd": false,
-   "tier": "P1"
+   "tier": "P1",
+   "outcome": {
+    "status": "CONFIRMED",
+    "text": "限 Valid 且 Tight 的读方与「两个目标都安全」：以报文集合为参数的合同可靠，每个组件证明一次；放弃的组合有精确刻画（读方在写方报文的某个重排上不安全）。报文集合的现实来源未决（TO-07）。",
+    "refs": [
+     "TDContract.contract_sound",
+     "TDContract.covered_iff",
+     "TDContract.stream_covered"
+    ]
+   }
   },
   {
    "id": "TQ-3",
@@ -423,12 +437,13 @@
    "tier": "P0",
    "outcome": {
     "status": "PARTIAL",
-    "text": "执行级肯定：在消费终点等于报文终点的执行上，联合观察严格少于 T₁、严格多于答案，定义不提目标，可逐步计算；在整个 D1 上它与「T₁ 加消费终点」比较。组件级未决。",
+    "text": "执行级肯定：在消费终点等于报文终点的执行上，联合观察严格少于 T₁、严格多于答案，定义不提目标，可逐步计算；在整个 D1 上它与「T₁ 加消费终点」比较。组件级：由描述推出它不比判断答案更省（TDLayer.derives_strict）。非循环性准入待 JD/JDC 判定。",
     "refs": [
      "TDJoint.joint_below_t1",
      "TDJoint.joint_below",
      "TDJoint.joint_above",
-     "TDJoint.joint_ext"
+     "TDJoint.joint_ext",
+     "TDLayer.derives_strict"
     ]
    }
   },
@@ -459,7 +474,9 @@
     "TD-B",
     "TD-C",
     "TD-D"
-   ]
+   ],
+   "decision": "ACCEPTED",
+   "decision_note": "JD 于 2026-12-22 接受，附条件：给出系统判断的语义、与目标的关系，两种接口并存时证明一致，没有执行级接口时写明不适用的指标；契约由 JDC-F20 修订"
   },
   {
    "id": "TI-02",
@@ -470,7 +487,9 @@
     "TD-A",
     "TD-B",
     "TD-O4"
-   ]
+   ],
+   "decision": "ACCEPTED",
+   "decision_note": "JD 于 2026-12-22 接受；契约由 JDC-F20 修订"
   },
   {
    "id": "TI-03",
@@ -480,7 +499,9 @@
    "touches": [
     "TD-B",
     "TD-C"
-   ]
+   ],
+   "decision": "ACCEPTED",
+   "decision_note": "JD 于 2026-12-22 接受；契约由 JDC-F20 修订"
   },
   {
    "id": "TI-04",
@@ -490,7 +511,9 @@
    "touches": [
     "TD-A",
     "TD-O4"
-   ]
+   ],
+   "decision": "ACCEPTED",
+   "decision_note": "JD 于 2026-12-22 接受；契约由 JDC-F20 修订"
   }
  ]
 }

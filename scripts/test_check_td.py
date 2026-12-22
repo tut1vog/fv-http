@@ -10,11 +10,11 @@ spec.loader.exec_module(td)
 
 class Defects(unittest.TestCase):
     def setUp(self):
-        reg, self.template, self.doc, self.doc2 = td.load()
+        reg, self.template, self.doc, self.doc2, self.doc3 = td.load()
         self.reg = copy.deepcopy(reg)
 
     def errors(self):
-        return "\n".join(td.check(self.reg, self.template, self.doc, self.doc2)[0])
+        return "\n".join(td.check(self.reg, self.template, self.doc, self.doc2, self.doc3)[0])
 
     def test_clean(self):
         self.assertEqual(self.errors(), "")
@@ -58,6 +58,38 @@ class Defects(unittest.TestCase):
     def test_template_item(self):
         self.template = self.template.replace("## 8. 信息损失", "## 8. 其他")
         self.assertIn("eleven items", self.errors())
+
+    def test_obligation_without_theorem(self):
+        next(o for o in self.reg["obligations"] if o["status"] == "PARTIAL")["refs"] = []
+        self.assertIn("an obligation is OPEN", self.errors())
+
+
+class Measurement(unittest.TestCase):
+    GRAPH = {"TDContext.CtxW": {"TDContext.gans"}, "TDContext.gans": {"JDDomain.QCross", "JDDomain.QEnd"}}
+
+    def closure(self, graph):
+        def go(roots):
+            seen, todo = set(), set(roots)
+            while todo:
+                seen |= todo
+                todo = {y for x in todo for y in graph.get(x, ())} - seen
+            return seen
+        return go
+
+    def test_clean(self):
+        self.assertIsNone(td.measured(self.closure(self.GRAPH))[0])
+
+    def test_roots_only(self):
+        self.assertIn("does not follow", td.measured(lambda roots: set(roots))[0])
+
+    def test_one_step_only(self):
+        self.assertIn("does not follow", td.measured(lambda roots: set(roots) | {y for x in roots for y in self.GRAPH.get(x, ())})[0])
+
+    def test_sees_everything(self):
+        self.assertIn("where there is none", td.measured(lambda roots: set(roots) | td.FORBIDDEN)[0])
+
+    def test_indirect_target(self):
+        self.assertIn("TDJoint.joint rests on", td.measured(self.closure({**self.GRAPH, "TDJoint.joint": {"X.y"}, "X.y": {"JDDomain.qendb"}}))[0])
 
 
 if __name__ == "__main__":

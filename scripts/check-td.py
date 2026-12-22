@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Checks of the design charter and the assumption audit (docs/td-v1.md, TD01-TD10)
-and of the study of restricted contexts and joint observations
-(docs/td-ii-a-v1.md, TD11-TD20).
+of the study of restricted contexts and joint observations
+(docs/td-ii-a-v1.md, TD11-TD20), and of the separation of component
+descriptions from the observation of an execution (docs/td-ii-b-v1.md,
+TD21-TD30).
 
-  check-td.py   the registries evidence/td/{assumptions,constraints,design-space,contexts}.json:
+  check-td.py   the registries evidence/td/{assumptions,constraints,design-space,contexts,layers}.json:
                 every entry fills its fields; every class and status is a
                 registered value; every reference is a definition of theories/
                 or a file, except the ones listed as pending with their source;
@@ -13,16 +15,19 @@ and of the study of restricted contexts and joint observations
                 every identifier and gives each assumption its registered class;
                 no case identifier occurs in evidence/td or in the reports
   check-td.py --measure
-                the definitions the joint observation rests on, followed
-                through Rocq's `Print` (needs `dune build theories`, inside
-                `nix develop`), contain no target and no verdict (TJ-1)
+                the definitions the joint observation and the contract rest
+                on, followed through Rocq's `Print` (needs `dune build
+                theories`, inside `nix develop`), contain no target and no
+                verdict (TJ-1); one control reaches the targets only through
+                other definitions, one reaches none.  This sees names, not a
+                target restated under another name
 
 It does not check that the text renders the theorems faithfully.
 """
 import importlib.util, json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIR, DOC, DOC2 = "evidence/td", "docs/td-v1.md", "docs/td-ii-a-v1.md"
+DIR, DOC, DOC2, DOC3 = "evidence/td", "docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md"
 ITEMS = ["研究域", "基本对象", "抽象关系", "组合规则", "性质解释", "计算方法", "证据来源", "信息损失", "可靠性", "可证伪性", "比较接口"]
 CLASS = {"RESEARCH_REQUIREMENT": "研究要求", "MATHEMATICAL_NECESSITY": "数学必要条件",
          "ARCHITECTURE_CHOICE": "架构选择", "ENGINEERING_CONVENIENCE": "工程便利"}
@@ -35,12 +40,20 @@ FIELDS = {
     "levels": ["id", "name", "objects", "refs"],
     "matrix": ["information", "source", "text", "refs"],
     "quotient": ["aspect", "status", "text"],
-    "obligations": ["id", "text", "task"],
-    "interface_suggestions": ["id", "interface", "cannot_hold", "suggestion", "touches"],
+    "obligations": ["id", "text", "task", "status"],
+    "interface_suggestions": ["id", "interface", "cannot_hold", "suggestion", "touches", "decision"],
+    "layers": ["id", "name", "object", "proof", "refs"],
+    "faithfulness": ["name", "requires", "keeps", "refs"],
+    "reuse": ["method", "per_component", "per_pair", "per_execution", "role", "refs"],
+    "review": ["level", "status", "text", "refs"],
+    "coverage": ["restriction", "gains", "excludes", "refs"],
 }
-# The observation of TD18 and what its definition must not reach.
-JOINT = "TDJoint.joint"
+# The observation of TD18, the contract of TD29, and what their definitions must not reach.
+MEASURED = ["TDJoint.joint", "TDContract.Writes", "TDContract.Reads"]
 FORBIDDEN = {"JDDomain.QCross", "JDDomain.QEnd", "JDDomain.qcrossb", "JDDomain.qendb", "JCLocal.t1_cross", "JCLocal.t1_end", "JDSystem.Can"}
+# Not forbidden itself: it reaches both targets through [TDContext.gans].
+POSITIVE = ("TDContext.CtxW", {"JDDomain.QCross", "JDDomain.QEnd"})
+NEGATIVE = "TDJoint.ExtSuff"
 # Identifiers of the historical cases and their facts (docs/eval-final.md), and of advisories.
 CASE = re.compile(r"\b(?:PH-\d+|CVE-\d+|GHSA-\w+|F-\d{2,})\b")
 
@@ -48,6 +61,10 @@ CASE = re.compile(r"\b(?:PH-\d+|CVE-\d+|GHSA-\w+|F-\d{2,})\b")
 def read(p):
     with open(os.path.join(REPO, p), encoding="utf-8") as f:
         return f.read()
+
+
+def label(x):
+    return next((x[k] for k in ("id", "information", "aspect", "name", "method", "level", "restriction") if x.get(k)), "?")
 
 
 def known(r):
@@ -59,7 +76,7 @@ def known(r):
     return os.path.exists(os.path.join(REPO, r))
 
 
-def check(reg, template, doc, doc2):
+def check(reg, template, doc, doc2, doc3):
     """The errors and the notes; reg holds the lists of FIELDS by name."""
     errs, notes = [], []
     err = errs.append
@@ -71,7 +88,7 @@ def check(reg, template, doc, doc2):
         for x in reg[k]:
             for f in fields:
                 if x.get(f) in (None, "", [], {}) and not (k == "constraints" and f == "assumptions"):
-                    err(f"{x.get('id') or x.get('information') or x.get('aspect')}: {f} is missing or empty")
+                    err(f"{label(x)}: {f} is missing or empty")
     if errs:
         return errs, notes
 
@@ -143,31 +160,41 @@ def check(reg, template, doc, doc2):
         refs(c["id"], [c["definition"]] + c["refs"])
         if c["independent_basis"] not in {"YES", "PARTIAL", "NO"}:
             err(f"{c['id']}: independent_basis is YES, PARTIAL or NO")
-    for x in reg["levels"] + reg["matrix"] + reg["quotient"]:
-        refs(x.get("id") or x.get("information") or x.get("aspect"), x["refs"])
+    for x in [x for k in ("levels", "matrix", "quotient", "layers", "faithfulness", "reuse", "review", "coverage") for x in reg[k]]:
+        refs(label(x), x["refs"])
     for x in reg["quotient"]:
         if x["status"] not in {"PROVED", "PARTIAL", "OPEN"} or (x["status"] != "OPEN" and not x["refs"]):
             err(f"{x['aspect']}: a status other than OPEN names its theorems")
     for x in reg["matrix"]:
         if x["source"] not in {"GOAL", "CONTINUATION", "SIDE_SPLIT", "PARTNER_RANGE"}:
             err(f"{x['information']}: unknown source {x['source']}")
+    for o in reg["obligations"]:
+        refs(o["id"], o["refs"])
+        if o["status"] not in {"OPEN", "PARTIAL", "DONE"} or (o["status"] != "OPEN") != bool(o["refs"]):
+            err(f"{o['id']}: an obligation is OPEN, or PARTIAL or DONE with its theorems")
+    for x in reg["reuse"]:
+        if not {x["per_component"], x["per_pair"], x["per_execution"]} <= {"NONE", "OBSERVE", "PROVE", "COMPARE", "COMPUTE", "ALL"}:
+            err(f"{x['method']}: unknown kind of work")
+    for x in reg["review"]:
+        if x["status"] not in {"CHECKED", "PROVED", "PARTIAL", "FOR_JD"}:
+            err(f"{x['level']}: unknown status {x['status']}")
     for s in reg["interface_suggestions"]:
         among(s["id"], s["touches"], "directions")
 
     if re.findall(r"^## (\d+)\. (\S+)$", template, re.M)[1:] != [(str(i), x) for i, x in enumerate(ITEMS, 1)]:
         err("the template does not have the eleven items in order")
-    for i in flat + [f"TD{n:02}" for n in range(1, 21)]:
-        if i in ids["constraints"] or i in ids["levels"]:
+    for i in flat + [f"TD{n:02}" for n in range(1, 31)]:
+        if i in ids["constraints"] or i in ids["levels"] or i in ids["layers"]:
             continue
-        if not re.search(rf"\b{i}\b", doc + doc2):
+        if not re.search(rf"\b{i}\b", doc + doc2 + doc3):
             err(f"the reports do not name {i}")
     grouped = set(re.findall(r"TC-\d\d", doc.split("## 5.")[1].split("## 6.")[0]))
     for c in reg["constraints"]:
-        if (i := c["id"]) not in grouped and not all(r in doc2 for r in c["refs"][:1]):
-            err(f"{i} is neither in section 5 of {DOC} nor, by its first theorem, in {DOC2}")
-    for i in set(re.findall(r"\b(?:TA|TC|TQ|TI|TO|RC)-\d\d?\b", doc + doc2 + template)) - set(flat):
+        if (i := c["id"]) not in grouped and not all(r in doc2 + doc3 for r in c["refs"][:1]):
+            err(f"{i} is neither in section 5 of {DOC} nor, by its first theorem, in {DOC2} or {DOC3}")
+    for i in set(re.findall(r"\b(?:TA|TC|TQ|TI|TO|RC)-\d\d?\b", doc + doc2 + doc3 + template)) - set(flat):
         err(f"{i} is named but not registered")
-    for name, text in [(DIR, json.dumps(reg, ensure_ascii=False)), ("the template", template), (DOC, doc), (DOC2, doc2)]:
+    for name, text in [(DIR, json.dumps(reg, ensure_ascii=False)), ("the template", template), (DOC, doc), (DOC2, doc2), (DOC3, doc3)]:
         for i in sorted(set(CASE.findall(text))):
             err(f"{name} names the case identifier {i}")
     return errs, notes
@@ -175,21 +202,34 @@ def check(reg, template, doc, doc2):
 
 def load():
     reg = {}
-    for f in ("assumptions", "constraints", "design-space", "contexts"):
+    for f in ("assumptions", "constraints", "design-space", "contexts", "layers"):
         reg.update({k: v for k, v in json.loads(read(f"{DIR}/{f}.json")).items() if k in FIELDS})
-    return reg, read(f"{DIR}/candidate-template.md"), read(DOC), read(DOC2)
+    return reg, read(f"{DIR}/candidate-template.md"), read(DOC), read(DOC2), read(DOC3)
+
+
+def measured(closure):
+    """The error of the measurement with the given closure, or None, and what was reached."""
+    root, targets = POSITIVE
+    if root in FORBIDDEN or not targets <= closure([root]):
+        return f"the measurement does not follow {root} to the targets", {}
+    if bad := FORBIDDEN & closure([NEGATIVE]):
+        return f"the measurement sees {', '.join(sorted(bad))} in {NEGATIVE}, where there is none", {}
+    reached = {m: closure([m]) for m in MEASURED}
+    for m, s in reached.items():
+        if bad := s & FORBIDDEN:
+            return f"{m} rests on {', '.join(sorted(bad))}", reached
+    return None, reached
 
 
 def measure():
     spec = importlib.util.spec_from_file_location("check_jdc", os.path.join(REPO, "scripts", "check-jdc.py"))
     jdc = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(jdc)
-    reached = jdc.closure([JOINT])
-    if bad := reached & FORBIDDEN:
-        sys.exit(f"check-td: {JOINT} rests on {', '.join(sorted(bad))}")
-    if not FORBIDDEN & jdc.closure(["TDJoint.ExtSuff", "JDDomain.QCross"]):
-        sys.exit("check-td: the measurement does not see a target where there is one")
-    print(f"check-td: {JOINT} rests on {len(reached)} definitions, no target or verdict: {', '.join(sorted(reached))}")
+    error, reached = measured(jdc.closure)
+    if error:
+        sys.exit("check-td: " + error)
+    for m, s in reached.items():
+        print(f"check-td: {m} rests on {len(s)} definitions, no target or verdict: {', '.join(sorted(s))}")
 
 
 def main():
