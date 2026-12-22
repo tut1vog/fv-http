@@ -10,7 +10,7 @@
 <!-- entry roadmap-coverage 2590 -->
 | 第二阶段 JD-II-B 至 JD-VI | 研究域 D1 与两个并列的主要目标已定，覆盖率阈值保持开放；JD-II-A 已完成，JD-II-B 按其矩阵处理剩余义务 RO-01 至 RO-07（优先系统级的过度近似与读方报文终点的来源）；JD-III 审查 SD 1.0 的外部有效性，两者不等 EVAL 的编码；JD-IV 等 EVAL 交付编码案例、反例与留出材料；JD-V 按登记的规则决定保留、修订或重新设计；JD-VI 在封存材料上验证冻结的候选 | [`phase-2.md`](phase-2.md) 第 3、5、6 节 |
 
-<!-- entry limitations-scope 3320 -->
+<!-- entry limitations-scope 3322 -->
 | JD-II-A | 研究域 D1 只是一条连接上的位置；分帧转换模型没有逐个登记为写方；合并的见证是最小的合成读方；双向连接、响应读取与组合后的观察没有实例化（RO-02 至 RO-04）；系统级提升要对具体抽象系统证明违反都有真实执行对应（RO-05）；没有外部审阅 | [`jd-ii-a-v1.md`](jd-ii-a-v1.md) 第 13 节 |
 
 <!-- entry limitations-scope 3321 -->
@@ -35,7 +35,7 @@
 <!-- entry results-proved 1301 -->
 - JD11–JD20（JD-II-A）：研究域 D1 与两个目标的定义及判定函数；SD 1.0 载体与两个目标的对应；Profile v3 连接观察与有序观察的充分性与反例；执行级到系统级的提升条件与 LPO 下界。全部不含公理。
 
-<!-- entry roadmap-done 1997 -->
+<!-- entry roadmap-done 1998 -->
 | 联合设计评审 JD-II-A（JD11–JD20）与 JD-F01–F05 | 完成：研究域 D1 的形式登记，九个观察接口的清单，两个目标的定义、判定与 SD 对应，充分性矩阵与七项剩余义务；评价程序按交叉评审修订 | [`jd-ii-a-v1.md`](jd-ii-a-v1.md)、[`jd-v1.md`](jd-v1.md) |
 
 <!-- entry theorems-lines 3311 -->
