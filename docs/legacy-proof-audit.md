@@ -115,7 +115,7 @@ exists k, k <= length l /\ out = map v (firstn k l)
 
 1. 每条配对定理在清单中有一行，清单每行都对应一条存在的定理；
 2. 每行 13 列，类别是 A/B/C/D；
-3. 每条清单定理不依赖公理；
+3. 每条清单定理不依赖公理（CI 中由 `scripts/check-axioms.py` 对整库检查，本脚本核对名单在其中）；
 4. 当前陈述与 [`legacy-statements.txt`](legacy-statements.txt) 逐字一致；
 5. 桥接列为 `shape` 的行，结论确实是旧形状（打印出的陈述上的正则检查，是语法检查）；
 6. 下面的生成块（分类计数与逐条表，含陈述指纹）是当前的；

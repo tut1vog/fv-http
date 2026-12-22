@@ -41,12 +41,11 @@ VST 与 Clight 证明是部分正确性：程序若终止，结果符合规格�
 
 ### 0.3 审计范围
 
-`scripts/check-assurance.sh` 只检查 `scripts/assurance-manifest.txt` 里列出的定理（目前 255 条），**不是仓库里的全部定理**。仓库其余定理只经过 `scripts/check-assumptions.sh` 的检查：对全部文件扫描 `Admitted`、`Axiom`、`Parameter` 等关键字，再对其中挑出的一部分跑 `Print Assumptions`。为防止审计范围在不知不觉中缩小：
+`scripts/check-axioms.py` 检查 `theories/`、`implementations/nginx/model` 与 `implementations/nginx/bridge` 编译出的**每一个**常量（定理、定义、归纳类型，包括嵌套模块中的），不是挑选出来的名单。名字取自 Rocq 编译时写出的 `.glob` 文件，新加的定理自动在内。任何一条依赖公理、`Admitted` 或被关掉的内核检查，CI 都会失败（[`ci.md`](ci.md) 第 8 节）。
 
-- 清单条数写死在脚本里（`EXPECTED=255`）。删掉一行，条数就对不上，CI 失败；
-- 清单里的定理被改名或删除时，`Print Assumptions` 找不到它，CI 失败；
-- 脚本另外按名字模式扫描 `theories/*.v`，找到的集合必须恰好等于清单：新加了一条配对定理却没进清单，CI 同样失败；
-- 有意改动清单时，用 `scripts/check-assurance.sh --update` 重新生成清单，并在同一个提交里改 `EXPECTED`，改动在 review 里可见。
+各审计脚本（`scripts/check-assumptions.sh`、各研究线的 `check-*.sh`）仍列出自己负责的定理。名单中的定理被改名或删除时，CI 失败。
+
+以前另有一份按名字模式生成的 255 条清单（`check-assurance.sh`），要求新加的配对定理同时登记。整库检查覆盖了它的公理审计，所以已删除；新的配对定理仍须登记到 [`legacy-proof-audit.md`](legacy-proof-audit.md) 的清单中（`check-legacy.sh`）。
 
 ### 0.4 前提可满足与活性（`theories/NonVacuous.v`）
 

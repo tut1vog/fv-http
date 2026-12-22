@@ -2085,12 +2085,35 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTEffPres.sum_bool`、`MTEffPres.bool_sum` | 和类型与布尔过程互换 | — |
 | `MTEffPres.log_pointwise` | 逻辑判定 ⇔ 每点一个布尔值 | — |
 | `MTEffPres.log_uniform_uc` | 逻辑判定给出统一函数 | 唯一选择 |
-| `MTEffPres.post_dec` | 两个半判定加逻辑判定给出布尔过程 | — |
+| `MTEffPres.post_dec_data` | 两个半判定加逻辑判定给出布尔过程数据 | — |
 | `MTEffPres.enc_decides`、`MTEffPres.code_log` | 代码层判定的力量 | 编码器 / 无 |
 | `MTEffPres.cover_encoder`、`MTEffPres.search_translation` | 覆盖给出编码器与翻译 | 研究对象有可判定相等 |
 | `MTEffPres.transport_code` | 判定沿翻译迁移 | 翻译数据 |
 | `MTEffPres.uniform_all_lem`、`MTEffPres.uniform_halt_lpo` | 过强的统一要求推出经典原则 | — |
 | `MTEffPres.instance_not_decider` | 一个实例答对不是判定器 | 有限模型 |
+
+## 66. 元理论 MT-IV-B（MT-F30–MT-F33、MT101–MT110）
+
+见 [`mt-v11.md`](mt-v11.md)。一般抽象层与合成实例；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTEffPres.div3_runs` | 透明的 Post 构造可内核求值 | 闭合实例 |
+| `MTEffPres.halts_logdec_lpo` | 一切半判定性质逻辑可判定 ⇔ 有限全知原则 | — |
+| `MTEffPres.transport_prop` | 保持性质的对应足以迁移判定 | 翻译数据 |
+| `MTFinite.fin_states_not_fin_traces`、`MTFinite.fin_alpha_not_fin_states`、`MTFinite.each_finite_not_bounded` | 有限性之间的分离 | 有限模型 |
+| `MTFinite.bounded_listed`、`MTFinite.listed_bounded` | 有界长度与有限执行 | 字母有限 / — |
+| `MTFinite.enum_bounded`、`MTFinite.enum_cutoff` | 枚举与可判定判决给出有界判定与截断界 | `Enum`、`VerdictDec` |
+| `MTFinite.data_bound` | 逐点上界给出上界函数 | 上界条件可判定 |
+| `MTFinite.uniform_bound_lpo`、`MTFinite.image_listing_lpo` | 过强的上界或像列表要求推出有限全知原则 | — |
+| `MTFinite.verdict_abstraction` | 可判定性质有两值充分抽象 | 布尔过程 |
+| `MTFinite.parity_sufficient` | 无限执行、有限充分抽象 | 有限模型 |
+| `MTFinite.reach_dec` | 有限状态可达不变量的布尔过程 | 后继函数、状态相等、状态列表 |
+| `MTFinite.history_not_state` | 历史性质不是末状态函数 | 有限模型 |
+
+## 64. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
+
+EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 62 条已有定理，每条都按源码陈述记下量词、前提、结论、是否固定实例，以及「它不说什么」。陈述散列由 `scripts/check-eval.py` 核对。登记不评分，也不表示定理能解释所关联的现象。例如：`Kettle.cl0_needs_a_deviation` 对所有 RFC profile 成立，但只在一段固定载荷上；`SDControls.ctl_p_clte` 是作者按公开类别写出的抽象配置上的计算，属于分类；`BodyDev.pair_ngx_xspec` 的前提恰好排除了 CL.0 所需的情形。见 [`eval-v1.md`](eval-v1.md) 第 5 节。
 
 ## 具体实现验证 IV-I（IV01–IV10）
 

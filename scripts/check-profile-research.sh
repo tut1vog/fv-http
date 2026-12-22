@@ -30,7 +30,6 @@ checks=(
   "python3 scripts/check-readme-theorems.py"
   "python3 scripts/check-indep.py"
   "python3 scripts/check-blind.py"
-  "scripts/check-assurance.sh"
 )
 slow=("scripts/check-assumptions.sh" "python3 scripts/check-vacuous.py")
 skipped=()

@@ -47,12 +47,12 @@ Section Search.
   Definition next (m n : nat) : Prop := m = S n /\ p n = false.
 
   Lemma acc_hit n : p n = true -> Acc next n.
-  Proof. intros H. constructor. intros m (_ & F). rewrite H in F. discriminate F. Qed.
+  Proof. intros H. constructor. intros m (_ & F). rewrite H in F. discriminate F. Defined.
 
   Lemma acc_down n : Acc next n -> Acc next 0.
   Proof.
     induction n as [|n IH]; [exact (fun a => a)|]. intros a. apply IH. constructor. intros m (-> & _). exact a.
-  Qed.
+  Defined.
 
   Fixpoint find (m : nat) (a : Acc next m) {struct a} : { n | p n = true } :=
     (if p m as b return (p m = b -> { n | p n = true })
@@ -138,23 +138,31 @@ Section Levels.
     - apply E. apply E'. reflexivity.
   Qed.
 
-  (** With both sides semi-decidable, the disjunction is enough. *)
-  Theorem post_dec (yes no : nat -> X -> bool) :
-    (forall x, P x <-> exists n, yes n x = true) ->
-    (forall x, ~ P x <-> exists n, no n x = true) ->
-    LogDec -> inhabited BoolDec.
+  (** MT-F30: with both sides semi-decidable, the disjunction is enough,
+      and the decider is returned as data.  The construction is
+      transparent; whether a closed instance evaluates also depends on
+      the proofs given for [Hy], [Hn] and [L] (see [div3_runs]). *)
+  Definition post_dec_data (yes no : nat -> X -> bool)
+      (Hy : forall x, P x <-> exists n, yes n x = true)
+      (Hn : forall x, ~ P x <-> exists n, no n x = true)
+      (L : LogDec) : BoolDec.
   Proof.
-    intros Hy Hn L.
     assert (T : forall x, exists n, yes n x || no n x = true).
     { intros x. destruct (L x) as [H|N].
       - apply Hy in H. destruct H as (n & H). exists n. rewrite H. reflexivity.
       - apply Hn in N. destruct N as (n & H). exists n. rewrite H. apply orb_true_r. }
-    constructor. exists (fun x => yes (proj1_sig (search _ (T x))) x). intros x.
+    exists (fun x => yes (proj1_sig (search _ (T x))) x). intros x.
     destruct (search _ (T x)) as (n & E). cbn [proj1_sig]. split.
     - intros H. apply Hy. exists n. exact H.
     - intros H. destruct (yes n x) eqn:Y; [reflexivity|]. cbn in E.
       exfalso. exact (proj2 (Hn x) (ex_intro _ n E) H).
-  Qed.
+  Defined.
+
+  Theorem post_dec (yes no : nat -> X -> bool) :
+    (forall x, P x <-> exists n, yes n x = true) ->
+    (forall x, ~ P x <-> exists n, no n x = true) ->
+    LogDec -> inhabited BoolDec.
+  Proof. intros Hy Hn L. exact (inhabits (post_dec_data yes no Hy Hn L)). Qed.
 End Levels.
 
 (** ** MT93 *)
@@ -239,6 +247,46 @@ Section Translate.
   Defined.
 End Translate.
 
+(** MT-F33: translations compose and every presentation translates into
+    itself, with no equality test; decidable equality of the objects is a
+    sufficient condition for [search_translation], not a necessary one.
+    Deciding one property needs less than a translation: [PTranslation]
+    only preserves the property. *)
+Section Compose.
+  Variables (X : Type) (Dom : X -> Prop) (p1 p2 p3 : EPres X Dom) (P : X -> Prop).
+
+  Definition trans_id : Translation X Dom p1 p1.
+  Proof. exists (fun c => c). intros c V. split; [exact V|reflexivity]. Defined.
+
+  Definition trans_comp (s : Translation X Dom p1 p2) (t : Translation X Dom p2 p3) : Translation X Dom p1 p3.
+  Proof.
+    destruct s as (s & Hs), t as (t & Ht). exists (fun c => t (s c)). intros c V.
+    destruct (Hs c V) as (V2 & E2). destruct (Ht _ V2) as (V3 & E3). split; [exact V3|].
+    rewrite E3. exact E2.
+  Defined.
+
+  Definition PTranslation : Type :=
+    { t : list nat -> list nat | forall c, pv p1 c = true -> pv p2 (t c) = true /\ (P (pd p2 (t c)) <-> P (pd p1 c)) }.
+
+  Definition trans_ptrans (s : Translation X Dom p1 p2) : PTranslation.
+  Proof.
+    destruct s as (s & Hs). exists s. intros c V. destruct (Hs c V) as (V2 & E). split; [exact V2|].
+    rewrite E. reflexivity.
+  Defined.
+
+  Definition transport_prop (t : PTranslation) (k : CodeDec p2 P) : CodeDec p1 P.
+  Proof.
+    destruct t as (t & Ht), k as (d & H). exists (fun c => d (t c)). intros c V.
+    destruct (Ht c V) as (V2 & E). rewrite (H _ V2). exact E.
+  Defined.
+End Compose.
+
+(** Translations both ways carry the code-level specification both ways. *)
+Definition transport_both (X : Type) (Dom : X -> Prop) (p1 p2 : EPres X Dom) (P : X -> Prop)
+    (s : Translation X Dom p1 p2) (t : Translation X Dom p2 p1) :
+  (CodeDec p1 P -> CodeDec p2 P) * (CodeDec p2 P -> CodeDec p1 P) :=
+  (transport_code X Dom p2 p1 P t, transport_code X Dom p1 p2 P s).
+
 (** ** MT96, MT97 *)
 Theorem uniform_all_lem : (forall Q : nat -> Prop, inhabited (BoolDec nat Q)) -> LEM.
 Proof. intros H P. destruct (bool_log nat (fun _ => P) (H (fun _ => P)) 0); [left|right]; assumption. Qed.
@@ -249,6 +297,14 @@ Definition LPO : Prop := forall g : nat -> bool, (exists k, g k = true) \/ ~ exi
 
 Theorem uniform_halt_lpo : (forall f, inhabited (BoolDec nat (Halts f))) -> LPO.
 Proof. intros H g. exact (bool_log nat _ (H (fun _ => g)) 0). Qed.
+
+(** MT-F31: at the level of [Prop] the two statements are equivalent. *)
+Theorem halts_logdec_lpo : (forall f, LogDec nat (Halts f)) <-> LPO.
+Proof.
+  split.
+  - intros H g. exact (H (fun _ => g) 0).
+  - intros L f n. exact (L (f n)).
+Qed.
 
 (** A function that answers correctly at one point is not a decider. *)
 Theorem instance_not_decider :
@@ -327,3 +383,42 @@ Theorem halt_sem (f : nat -> nat -> bool) :
   (forall c, pv unary c = true -> (Halts f (pd unary c) <-> exists k, f (hd 0 c) k = true)) /\
   ((forall g, inhabited (BoolDec nat (Halts g))) -> LPO).
 Proof. split; [intros c _; reflexivity|exact uniform_halt_lpo]. Qed.
+
+(** ** MT-F30: a closed instance of [post_dec_data] *)
+Definition Div3 (x : nat) : Prop := exists n, 3 * n = x.
+Definition div3_yes (n x : nat) : bool := Nat.eqb (3 * n) x.
+Definition div3_no (n x : nat) : bool := Nat.eqb (3 * n + 1) x || Nat.eqb (3 * n + 2) x.
+
+Lemma div3_split x : exists q r, r < 3 /\ x = 3 * q + r.
+Proof.
+  exists (x / 3), (x mod 3). split; [apply Nat.mod_upper_bound; lia|apply Nat.div_mod; lia].
+Defined.
+
+Lemma div3_hy x : Div3 x <-> exists n, div3_yes n x = true.
+Proof.
+  split; intros (n & H); exists n; unfold div3_yes in *.
+  - apply Nat.eqb_eq. exact H.
+  - apply Nat.eqb_eq. exact H.
+Defined.
+
+Lemma div3_hn x : ~ Div3 x <-> exists n, div3_no n x = true.
+Proof.
+  split.
+  - intros N. destruct (div3_split x) as (q & r & R & E). exists q. unfold div3_no.
+    destruct r as [|[|[|r]]]; [exfalso; apply N; exists q; lia| | |lia]; apply orb_true_iff;
+      [left|right]; apply Nat.eqb_eq; lia.
+  - intros (n & H) (m & M). unfold div3_no in H. apply orb_true_iff in H.
+    destruct H as [H|H]; apply Nat.eqb_eq in H; lia.
+Defined.
+
+Lemma div3_log : LogDec nat Div3.
+Proof.
+  intros x. destruct (div3_split x) as (q & r & R & E). destruct r as [|r].
+  - left. exists q. lia.
+  - right. intros (m & M). lia.
+Defined.
+
+Definition div3_dec : BoolDec nat Div3 := post_dec_data nat Div3 div3_yes div3_no div3_hy div3_hn div3_log.
+
+Theorem div3_runs : proj1_sig div3_dec 9 = true /\ proj1_sig div3_dec 10 = false.
+Proof. split; vm_compute; reflexivity. Qed.
