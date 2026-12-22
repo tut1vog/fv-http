@@ -7,7 +7,7 @@ check-ev:
 	python3 scripts/check-ev.py
 	python3 scripts/test_check_ev.py
 
-# EVAL（理论解释能力的评价）协议与基准的检查和回归测试，见 docs/eval-protocol.md
+# EVAL（理论解释能力的评价）协议与基准的检查和回归测试，见 docs/eval-protocol.md、docs/eval-protocol-v2.md
 check-eval:
 	python3 scripts/check-eval.py
 	python3 scripts/test_check_eval.py
