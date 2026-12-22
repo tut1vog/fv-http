@@ -6,8 +6,8 @@ Require Import FvHap.Verif.Specs.
 Require Import FvHap.Verif.Classes.
 Require Import FvHap.Verif.Lib.
 Require Import FvHap.Verif.ExtLemmas.
-Require FvHttp.HapChunked FvHap.Model.ExtFlow.
-Import FvHttp.HapChunked FvHap.Model.ExtFlow.
+Require HapFV.HapOct HapFV.HapChunk FvHap.Model.ExtFlow.
+Import HapFV.HapChunk FvHap.Model.ExtFlow.
 
 Lemma i64_add1 a : Int64.add (Int64.repr a) (Int64.repr (Int.signed (Int.repr 1))) = Int64.repr (a + 1).
 Proof. rewrite Int.signed_repr by rep_lia. apply Int64.eqm_samerepr.
@@ -32,7 +32,7 @@ Ltac incr_ridx :=
   forward; forward; rewrite ?i64_add1; forward_if;
   [ forward; Exists 0; entailer!;
     match goal with Hz : Int64.repr (?k - Zlength ?l + 1) = Int64.zero,
-                    HR : escan (ETop false) (W ?l ?i) = escan ?st (W ?l (?k + 1)) |- _ =>
+                    HR : xscan (XTop false) (W ?l ?i) = xscan ?st (W ?l (?k + 1)) |- _ =>
       apply incr_zero in Hz; [|lia|lia];
       change (tobs (sublist i (Zlength l) l)) with (W l i);
       rewrite HR, Hz, W_end; simpl; lia
@@ -46,8 +46,8 @@ Ltac incr_ridx :=
 Lemma cls_idx (c : byte) : Int.signed (Int.zero_ext 8 (Int.repr (Byte.signed c))) = Byte.unsigned c.
 Proof. rewrite zext_byte, Int.signed_repr; [reflexivity|]. pose proof (ub_range c). unfold ub in *. rep_lia. Qed.
 
-Lemma spht_q_ok b : FvHttp.HapReqLine.hap_spht b = true -> q_ok b = true.
-Proof. intros H. unfold q_ok. rewrite H, orb_true_r. reflexivity. Qed.
+Lemma spht_q_ok b : HapFV.HapOct.hc_spht b = true -> xq_ok b = true.
+Proof. intros H. unfold xq_ok. rewrite H, orb_true_r. reflexivity. Qed.
 
 Ltac bytes_in :=
   repeat match goal with
@@ -77,39 +77,39 @@ Ltac ifs := rewrite ?Z.eqb_refl in *;
 Ltac zo' x := match goal with H : x = 0 \/ x = 1 |- _ => destruct H; subst x end; ifs.
 
 Ltac err_R lem :=
-  match goal with |- ext_ret (escan (ETop false) (W ?l ?i)) _ =>
-    match goal with H : escan (ETop false) (W l i) = escan _ (W l ?m) |- _ =>
+  match goal with |- ext_ret (xscan (XTop false) (W ?l ?i)) _ =>
+    match goal with H : xscan (XTop false) (W l i) = xscan _ (W l ?m) |- _ =>
       rewrite H, (W_cons l m) by lia; rewrite lem by (unfold tok, spht, ctl in *; assumption); simpl; lia
     end
   end.
 
 Ltac step_R lem :=
   match goal with
-  | |- escan (ETop false) (W ?l ?i) = escan _ (W ?l (?m + 1)) =>
-    match goal with H : escan (ETop false) (W l i) = escan _ (W l m) |- _ =>
+  | |- xscan (XTop false) (W ?l ?i) = xscan _ (W ?l (?m + 1)) =>
+    match goal with H : xscan (XTop false) (W l i) = xscan _ (W l m) |- _ =>
       rewrite H, (W_cons l m) by lia; rewrite lem by (unfold tok, spht, ctl in *; assumption); reflexivity
     end
   end.
 
 Ltac cont_R lem :=
-  match goal with |- escan (ETop false) (W ?l ?i) = escan _ (W ?l ?m) =>
-    match goal with H : escan (ETop false) (W l i) = escan _ (W l m) |- _ =>
+  match goal with |- xscan (XTop false) (W ?l ?i) = xscan _ (W ?l ?m) =>
+    match goal with H : xscan (XTop false) (W l i) = xscan _ (W l m) |- _ =>
       rewrite H, (W_cons l m) by lia; apply lem; unfold tok, spht, ctl in *; assumption
     end
   end.
 
 Ltac step_c :=
-  match goal with |- escan (ETop false) (W ?l ?i) = escan _ (W ?l (?m + 1)) =>
-    match goal with H : escan (ETop false) (W l i) = escan _ (W l m) |- _ =>
+  match goal with |- xscan (XTop false) (W ?l ?i) = xscan _ (W ?l (?m + 1)) =>
+    match goal with H : xscan (XTop false) (W l i) = xscan _ (W l m) |- _ =>
       rewrite H, (W_cons l m) by lia;
       match goal with Ht : tob (Znth m l) = _ |- _ => rewrite Ht end; reflexivity
     end
   end.
 
-Lemma qok_not_ctl c : ctl c = false -> q_ok (tob c) = true.
-Proof. unfold ctl, q_ok. intros H; rewrite H; reflexivity. Qed.
-Lemma qok_ctl c : ctl c = true -> q_ok (tob c) = spht c.
-Proof. unfold ctl, q_ok, spht. intros H; rewrite H; reflexivity. Qed.
+Lemma qok_not_ctl c : ctl c = false -> xq_ok (tob c) = true.
+Proof. unfold ctl, xq_ok. intros H; rewrite H; reflexivity. Qed.
+Lemma qok_ctl c : ctl c = true -> xq_ok (tob c) = spht c.
+Proof. unfold ctl, xq_ok, spht. intros H; rewrite H; reflexivity. Qed.
 Lemma land8 c : Int.eq (Int.repr (Z.land (Znth (Byte.unsigned c) cls) 8)) Int.zero = negb (spht c).
 Proof.
   rewrite <- cls_spht_c. f_equal. unfold Int.and.
@@ -126,7 +126,7 @@ Ltac bflag :=
   end.
 
 Ltac quo_bad :=
-  match goal with H : escan (ETop false) (W ?l ?i) = escan (EQuo _) (W ?l ?m) |- escan (ETop false) (W ?l ?i) = ExErr =>
+  match goal with H : xscan (XTop false) (W ?l ?i) = xscan (XQuo _) (W ?l ?m) |- xscan (XTop false) (W ?l ?i) = XErr =>
     rewrite H, (W_cons l m) by lia; apply escan_quo_bad; assumption end.
 
 Ltac load_cls c :=

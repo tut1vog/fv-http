@@ -103,7 +103,7 @@
 | `theories/HapResp.v` | HAProxy 作反向代理读服务器响应的函数模型（untrusted 加固集合）、与每个 RFC 响应 profile 的分帧一致、三条偏差 |
 | `theories/HapFwd.v` | HAProxy `mux_h1` 写回客户端的响应与 RFC 的对照 |
 | `theories/HapCache.v` | HAProxy cache 作为 RFC 9111 缓存的实例 `hap_cfg`，`hap_store_sound` 与偏差 |
-| `implementations/haproxy/` | VST 证明（Rocq 9.1.1、VST 2.17、CompCert clightgen）：HAProxy 3.5.0 的 `http_char_classes` 表、`hex2i`、`h1_parse_chunk_ext` 和 chunk-size 行解析的 C 代码精化 `HapChunked.v` 的模型，接到规范关系 `CLine`；`http_parse_cont_len_header` 精化 `HapHeaders.cl_parse`；去 goto 改写由差分测试支撑，可信基见其 README；不在根目录的 dune 构建里 |
+| `implementations/haproxy/` | VST 证明（Rocq 9.1.1、VST 2.17、CompCert clightgen）：HAProxy 3.5.0 的 `http_char_classes` 表、`hex2i`、`h1_parse_chunk_ext` 和 chunk-size 行解析、`http_parse_cont_len_header` 的 C 代码计算 `model/` 中的函数；经 `Verif/Bridge.v` 接到 `HapChunked.v`、规范关系 `CLine` 与 `HapHeaders.cl_parse`；去 goto 改写由差分测试支撑，可信基见其 README；`model/` 与 `bridge/` 在根目录的 dune 构建里，其余不在 |
 | `implementations/haproxy/h1/` | `h1_headers_to_hdr_list` 在 CompCert Clight 小步语义上的证明（不去 goto，**进行中**）：请求行与头部的各个标签、`http_msg_complete_header`（`step_complete`）、`http_msg_last_lf` 整块（URI 形式、scheme 与 authority、authority 与 Host 的一致性、补 Host、最后的 TE/CL 规则；`step_lastlf`，`LastLf.v` 等）、头部段的组合（`HdRun.v` 的 `hdrs_ok`），以及请求行 → 头部段 → `last_lf` 的整体组合 `rq_hdrs_ok`（`H1Run.v`：从任一请求行标签出发走到三台机器组合给出的出口，出口处的标志与 `hdr[]` 表由模型给出）已证；被调函数的契约落实、函数入口与收尾（包成 `Callstate`/`Returnstate` 的函数规范）、与 `HapReqLine.v`/`HapHeaders.v` 模型的对应还没做，见 `implementations/haproxy/README.md` |
 | `theories/Llhttp.v` | llhttp 9.5.0（Node.js 26.15.0 的 HTTP 解析器）请求方向的函数模型：按 llparse 状态图逐状态转写的请求行、字段节（含 Content-Length / Transfer-Encoding / Connection / Upgrade 自动机）、chunked、一条消息 `ll_req` 与一条连接 `ll_stream`，Node.js 默认配置（不开 lenient 标志） |
 | `theories/LlhttpHeaders.v` | Node.js 的 RFC profile `node_profile`；`ll_headers_refines`：llhttp 的字段节状态机恰好是 `Fields node_profile` 再经逐字段的 `lindex_all`（头部与 trailer 都成立） |
@@ -655,7 +655,14 @@
 | `implementations/nginx/e2e/SemKeep.v`、`implementations/nginx/e2e/SemHand.v`、`implementations/nginx/e2e/SemTarget.v`、`implementations/nginx/e2e/SemHost.v`、`implementations/nginx/e2e/SemPrh.v`、`implementations/nginx/e2e/SemLink.v` | IV72：从 VST 合同读出的调用关系，以及取程序关系的独立语义，不加载参考解析器 |
 | `implementations/nginx/bridge/IVNgxCaller.v`、`implementations/nginx/bridge/IVNgxCallerRun.v`、`implementations/nginx/e2e/SemCaller.v` | IV82–IV90、IV-F20–IV-F22：nginx 处理一个请求的调用者 `CStep`，逐步定义，不引用 `JRun` 与 `WRun`；它保持什么；到 `WRun` 的精化；从请求行与头部循环的 VST 合同推出它的步骤 |
 | `implementations/nginx/layers.tsv`、`scripts/check-iv-layers.py`、`implementations/nginx/tools/build-semantics.sh` | IV-F13、IV-F14、IV79：三层划分、依赖检查、不含候选的独立构建 |
-| `implementations/nginx/iv-baseline.tsv` | IV-F27：nginx 实现语义的版本基线（前两层与所用模型的代码哈希），由 `scripts/check-iv-layers.py` 检查 |
+| `implementations/nginx/iv-baseline.tsv` | IV-F27：nginx 实现语义的版本基线（前两层与所用模型的代码哈希），由 `scripts/check-iv-layers.py` 检查；`algorithm` 是哈希算法的版本（IV-F28） |
+| `implementations/haproxy/model/` | IV95–IV98：HAProxy 的独立实现语义，不加载 fv-http：`HapOct`（字节类）、`HapClen` 与 `HapChunk`（两个证明接口 `ClenRet`、`SizeRet`）、`HapState`（请求状态 `hapreq`、阶段调用 `HStage`）、`HapObs`（运行的观察）、`HapWit`（见证） |
+| `implementations/haproxy/bridge/` | IV92、IV93：候选适配：`HapCandFns`（两个函数与手写模型相同）、`IVHapCand`（`cand_ok`、`run_hap_req`、`cand_witness`） |
+| `implementations/haproxy/layers.tsv`、`implementations/haproxy/iv-baseline.tsv`、`implementations/haproxy/tools/build-semantics.sh` | IV93、IV94、IV99：HAProxy 的三层划分、版本基线、不含候选的独立构建 |
+| `scripts/test_check_iv_layers.py` | IV-F28：基线哈希的回归测试：字符串字面量内的改动必须被发现，算法版本与语义版本分开 |
+| `docs/iv-hap-v1.md` | IV-III-A 报告：HAProxy 的材料清点、依赖审计、接口、覆盖矩阵、缺失合同与优先级 |
+| `docs/iv-hap-v2.md` | IV-III-B1 报告：头部标签机的审计、投影、`StagesOk`、与 C 证明的连接、更新后的覆盖矩阵 |
+| `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
 | `implementations/nginx/model/SpecHeadersIn.v` | IV22、IV23、IV26：nginx 头部处理函数表、单次调用与查表的程序关系、`Lines`、`dispatch_static` |

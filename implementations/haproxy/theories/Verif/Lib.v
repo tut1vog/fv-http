@@ -76,7 +76,7 @@ Qed.
 
 (** The byte [tob c] against an ASCII constant. *)
 Lemma tob_eqb (c : byte) (b : Corelib.Init.Byte.byte) :
-  FvHttp.Bytes.byte_eqb (tob c) b = (Byte.unsigned c =? Z.of_nat (FvHttp.Bytes.bnat b)).
+  HapFV.HapOct.oct_eqb (tob c) b = (Byte.unsigned c =? Z.of_nat (HapFV.HapOct.oct_nat b)).
 Proof. unfold tob, ub. apply FvHap.Model.Conv.zb_eqb. apply ub_range. Qed.
 
 Lemma Vbyte_inj (a b : byte) : Vbyte a = Vbyte b -> a = b.

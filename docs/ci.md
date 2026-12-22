@@ -20,7 +20,7 @@
 - 构建驱动：`scripts/vst/build-target.sh`、`scripts/vst/time.sh`；
 - nginx 单元：该单元在 `units.tsv` 中的全部行；它编译时放入 `theories/`、`c/` 的每个文件（`model`、`shared`、`unit`、`c`、`extract`、`meta` 角色），按实际内容求哈希；`Makefile`、`tools/build-unit.sh`、`tools/audit.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。某个文件的实际 sha256 与 `units.tsv` 记录的不同时，清单多一行 `mismatch`，指纹与任何以前的都不同（构建本身也会拒绝它）；
 - `e2e/nginx`：`implementations/nginx/e2e/` 与 `model/` 中 git 跟踪的全部文件；`e2e/closure.txt` 列出的每个 fv-http 源文件（`theories/`、`bridge/`）；`e2e/units.txt` 的每个单元在 `units.tsv` 中的全部行和它的全部复制文件（同 nginx 单元，含不符时的 `mismatch` 行）；`tools/build-e2e.sh`、`tools/check-e2e.py`、`tools/build-semantics.sh`、`layers.tsv`、`scripts/check-iv-layers.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。其他单元的 `units.tsv` 行不进清单（`build-e2e.sh` 只读这些单元的行），所以只改别的单元不会重建它；改主定理依赖的理论文件、七个单元之一、模型或 `e2e/` 都会；
-- haproxy、curl：实现目录中 git 跟踪的全部文件（`haproxy/main` 不含 `h1/`；`haproxy/h1` 含 `h1/`、`c/`、`scripts/`），以及 `_CoqProject` 或 `Makefile` 从 `theories/` 复制的 fv-http 模型文件。
+- haproxy、curl：实现目录中 git 跟踪的全部文件（`haproxy/main` 不含 `h1/`；`haproxy/h1` 含 `h1/`、`c/`、`model/`、`scripts/`），以及 `_CoqProject` 或 `Makefile` 从 `theories/` 复制的 fv-http 模型文件。
 
 不在清单里的文件改变，不会改变任何目标的构建：nginx 单元只编译 `units.tsv` 列出的文件；haproxy、curl 只复制 `_CoqProject`、`Makefile` 列出的模型文件，`Require` 了未列出的文件时构建会失败。`.github/workflows/ci.yml` 不在清单里，构建命令都在 `build-target.sh` 中，只有一处例外：`e2e-unit` 在它之后运行 `build-semantics.sh program`，失败时把该目标记为失败，不写账本。
 
@@ -86,7 +86,7 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 ### 整库公理检查
 
-`scripts/check-axioms.py` 对 `theories/`、`implementations/nginx/model` 与 `implementations/nginx/bridge` 的每一个常量检查公理。以前是对约一万三千条定理逐条 `Print Assumptions`，每条都重新遍历它依赖的全部证明；现在每批模块写成一个提到全部常量的项，只问一次，Rocq 对每个常量只访问一次。
+`scripts/check-axioms.py` 对 `theories/`、`implementations/nginx/model`、`implementations/nginx/bridge` 与 `implementations/haproxy/` 的 `model`、`bridge` 的每一个常量检查公理。以前是对约一万三千条定理逐条 `Print Assumptions`，每条都重新遍历它依赖的全部证明；现在每批模块写成一个提到全部常量的项，只问一次，Rocq 对每个常量只访问一次。
 
 - 常量名取自 Rocq 写在 `.vo` 旁边的 `.glob`，包括定义、归纳类型与嵌套模块中的定理，不靠源码文本猜测；`.glob` 中出现公理声明时直接失败。
 - `theories/` 一批，约 40 秒，内存约 1.1 GB。nginx 桥接按编译闭包的大小分成几批，依次运行，每批约一分钟，内存约 9 GB；全部一次加载会超过 16 GB 的 Runner。

@@ -1,0 +1,5 @@
+; The candidate adapter of HAProxy: HapFV against the hand-written models of theories/.
+; Not part of the implementation semantics (docs/iv-hap-v1.md).
+(rocq.theory
+ (name FvHapBridge)
+ (theories Stdlib FvHttp HapFV))

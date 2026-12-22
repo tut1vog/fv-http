@@ -1,23 +1,23 @@
-(** * [http_parse_cont_len_header] computes [HapHeaders.cl_parse].
+(** * [http_parse_cont_len_header] computes [HapClen.clen_call].
 
     The proof is about the Clight of [c/hap_clen_nogoto.c]: the function
     of src/http.c:788-878 (HAProxy v3.5.0) with its 7 [goto fail] written
     as [return -1] and the struct copy [*value = word] written as its two
     field copies (README: goto-free copy, checked by a difftest).
-    [http_harden] is 1, the "untrusted" profile that fv-http models.
+    [http_harden] is 1, the "untrusted" profile.
 
     [body_clen]: for a value of [1 <= len] bytes, [not_first] 0 or 1 and
-    any [*body_len], the function returns -1 exactly when [cl_parse]
+    any [*body_len], the function returns -1 exactly when [clen_call]
     refuses the value; otherwise it returns 1 (index it: [not_first] was
-    0), [*body_len] is the value of [cl_parse], and [*value] points at the
-    cleaned word of [cl_parse] inside the original value.  [cl_parse]
-    with an earlier length ([not_first = 1]) always refuses
-    ([Clen.cl_parse_some]), so the [0] return of the C code is
-    unreachable in this profile. *)
+    0), [*body_len] is the value of [clen_call], and [*value] points at
+    its word inside the original value.  With an earlier length
+    ([not_first = 1]) it always refuses, so the [0] return of the C code
+    is unreachable in this profile.  [clen_post_ret] says it in the terms
+    of the interface [HapClen.ClenRet]. *)
 Require Import VST.floyd.proofauto.
 Require Import FvHap.Clight.hap_clen_nogoto.
-Require FvHap.Model.Conv FvHap.Model.Clen.
-Require FvHttp.Bytes FvHttp.HapReqLine FvHttp.HapHeaders.
+Require FvHap.Model.Conv.
+Require HapFV.HapOct HapFV.HapClen.
 
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
 Definition Vprog : varspecs. mk_varspecs prog. Defined.
@@ -27,7 +27,7 @@ Definition Vprog : varspecs. mk_varspecs prog. Defined.
 
 Definition ub (c : byte) : Z := Byte.unsigned c.
 Definition tob (c : byte) := FvHap.Model.Conv.zb (ub c).
-Definition tobs (l : list byte) : FvHttp.Bytes.bytes := map tob l.
+Definition tobs (l : list byte) : HapFV.HapOct.octs := map tob l.
 
 Fixpoint init_octets (d : list init_data) : list Z :=
   match d with
@@ -67,11 +67,11 @@ Proof. unfold ub. pose proof (Byte.unsigned_range c). change Byte.modulus with 2
 (** [HTTP_IS_LWS] is the model's [hap_lws]. *)
 Lemma cls_lws (c : byte) :
   Int.eq (Int.and (Int.repr (Znth (Byte.unsigned c) cls)) (Int.repr 4)) Int.zero
-  = negb (FvHttp.HapReqLine.hap_lws (tob c)).
+  = negb (HapFV.HapOct.hc_lws (tob c)).
 Proof.
   pose proof (every_byte (fun c => Bool.eqb
     (Int.eq (Int.and (Int.repr (Znth (Byte.unsigned c) cls)) (Int.repr 4)) Int.zero)
-    (negb (FvHttp.HapReqLine.hap_lws (tob c))))) as H.
+    (negb (HapFV.HapOct.hc_lws (tob c))))) as H.
   specialize (H ltac:(vm_compute; reflexivity) c). apply Bool.eqb_prop in H. exact H.
 Qed.
 
@@ -85,52 +85,51 @@ Qed.
 (** [c = *n - '0'] and [c > 9]: a digit, and its value. *)
 Definition cdig (c : byte) : int := Int.sub (Int.repr (Byte.signed c)) (Int.repr 48).
 
-Lemma cdig_isdig (c : byte) : Int.ltu (Int.repr 9) (cdig c) = negb (FvHttp.HapHeaders.is_dig (tob c)).
+Lemma cdig_isdig (c : byte) : Int.ltu (Int.repr 9) (cdig c) = negb (HapFV.HapOct.hc_dig (tob c)).
 Proof.
-  pose proof (every_byte (fun c => Bool.eqb (Int.ltu (Int.repr 9) (cdig c)) (negb (FvHttp.HapHeaders.is_dig (tob c))))) as H.
+  pose proof (every_byte (fun c => Bool.eqb (Int.ltu (Int.repr 9) (cdig c)) (negb (HapFV.HapOct.hc_dig (tob c))))) as H.
   specialize (H ltac:(vm_compute; reflexivity) c). apply Bool.eqb_prop in H. exact H.
 Qed.
 
-Lemma cdig_val (c : byte) : FvHttp.HapHeaders.is_dig (tob c) = true ->
-  Int.unsigned (cdig c) = Z.of_N (FvHttp.HapHeaders.dval (tob c)).
+Lemma cdig_val (c : byte) : HapFV.HapOct.hc_dig (tob c) = true ->
+  Int.unsigned (cdig c) = Z.of_N (HapFV.HapOct.hc_dval (tob c)).
 Proof.
-  pose proof (every_byte (fun c => implb (FvHttp.HapHeaders.is_dig (tob c))
-    (Int.unsigned (cdig c) =? Z.of_N (FvHttp.HapHeaders.dval (tob c))))) as H.
+  pose proof (every_byte (fun c => implb (HapFV.HapOct.hc_dig (tob c))
+    (Int.unsigned (cdig c) =? Z.of_N (HapFV.HapOct.hc_dval (tob c))))) as H.
   specialize (H ltac:(vm_compute; reflexivity) c). cbv beta in H. intros D. rewrite D in H. apply Z.eqb_eq, H.
 Qed.
 
-Lemma dval_le9 (c : byte) : FvHttp.HapHeaders.is_dig (tob c) = true -> (FvHttp.HapHeaders.dval (tob c) <= 9)%N.
+Lemma dval_le9 (c : byte) : HapFV.HapOct.hc_dig (tob c) = true -> (HapFV.HapOct.hc_dval (tob c) <= 9)%N.
 Proof.
-  pose proof (every_byte (fun c => implb (FvHttp.HapHeaders.is_dig (tob c))
-    (N.leb (FvHttp.HapHeaders.dval (tob c)) 9))) as H.
+  pose proof (every_byte (fun c => implb (HapFV.HapOct.hc_dig (tob c))
+    (N.leb (HapFV.HapOct.hc_dval (tob c)) 9))) as H.
   specialize (H ltac:(vm_compute; reflexivity) c). cbv beta in H. intros D. rewrite D in H. apply N.leb_le, H.
 Qed.
 
 Lemma dig_test (c : byte) :
-  (9 <? Int.unsigned (Int.repr (Byte.signed c - 48))) = negb (FvHttp.HapHeaders.is_dig (tob c)).
+  (9 <? Int.unsigned (Int.repr (Byte.signed c - 48))) = negb (HapFV.HapOct.hc_dig (tob c)).
 Proof.
   pose proof (every_byte (fun c => Bool.eqb (9 <? Int.unsigned (Int.repr (Byte.signed c - 48)))
-                                            (negb (FvHttp.HapHeaders.is_dig (tob c))))) as H.
+                                            (negb (HapFV.HapOct.hc_dig (tob c))))) as H.
   specialize (H ltac:(vm_compute; reflexivity) c). apply Bool.eqb_prop in H. exact H.
 Qed.
 
 (** [*n != ','] *)
 Lemma comma_eq (c : byte) :
-  FvHttp.Bytes.byte_eqb (tob c) FvHttp.Bytes.COMMA = (Byte.signed c =? 44).
+  HapFV.HapOct.oct_eqb (tob c) HapFV.HapOct.oCOMMA = (Byte.signed c =? 44).
 Proof.
-  pose proof (every_byte (fun c => Bool.eqb (FvHttp.Bytes.byte_eqb (tob c) FvHttp.Bytes.COMMA) (Byte.signed c =? 44))) as H.
+  pose proof (every_byte (fun c => Bool.eqb (HapFV.HapOct.oct_eqb (tob c) HapFV.HapOct.oCOMMA) (Byte.signed c =? 44))) as H.
   specialize (H ltac:(vm_compute; reflexivity) c). apply Bool.eqb_prop in H. exact H.
 Qed.
 
 (** ** The specification *)
 
-Definition prev_of (nf b0 : Z) : option N := if nf =? 0 then None else Some (Z.to_N b0).
-
-Definition clen_post (prev : option N) (cs : list byte) (p : val) (r : Z) (v' : val * val) (b' : val) : Prop :=
-  match FvHttp.HapHeaders.cl_parse prev (tobs cs) with
+(** The value's part and [*body_len] after the call, in the C memory. *)
+Definition clen_post (nf : Z) (cs : list byte) (p : val) (r : Z) (v' : val * val) (b' : val) : Prop :=
+  match HapFV.HapClen.clen_call (negb (nf =? 0)) (tobs cs) with
   | None => r = -1
-  | Some (cl, w, idx) =>
-      r = (if idx then 1 else 0) /\ b' = Vlong (Int64.repr (Z.of_N cl)) /\
+  | Some (cl, w) =>
+      r = 1 /\ b' = Vlong (Int64.repr (Z.of_N cl)) /\
       exists off, 0 <= off /\ off + Zlength w <= Zlength cs /\
         tobs (sublist off (off + Zlength w) cs) = w /\
         v' = (offset_val off p, Vlong (Int64.repr (Zlength w)))
@@ -150,7 +149,7 @@ Definition clen_spec :=
          classes sht gv)
   POST [ tint ]
     EX r : Z, EX v' : (val * val)%type, EX b' : val,
-    PROP (clen_post (prev_of nf b0) cs p r v' b')
+    PROP (clen_post nf cs p r v' b')
     RETURN (Vint (Int.repr r))
     SEP (data_at shv (Tstruct _ist noattr) v' vp; data_at shb tulong b' blp;
          data_at sh (tarray tschar (Zlength cs)) (map Vbyte cs) p; classes sht gv).
@@ -159,35 +158,35 @@ Definition Gprog : funspecs := [clen_spec].
 
 (** ** The loop invariants' model side *)
 
-Definition fails nf b0 cs := FvHttp.HapHeaders.cl_parse (prev_of nf b0) (tobs cs) = None.
+Definition fails (nf : Z) cs := HapFV.HapClen.clen_call (negb (nf =? 0)) (tobs cs) = None.
 
 (** At the head of the outer loop: either the first word, with
     [word.ptr] at [i] and only blanks before it, or a later word, after
     which the function can only fail. *)
-Definition outer_ok nf b0 cs i cp :=
-  (cp = 0 /\ nf = 0 /\ FvHap.Model.Clen.loop0 (tobs (sublist i (Zlength cs) cs)) = FvHap.Model.Clen.loop0 (tobs cs))
-  \/ (cp = 1 /\ fails nf b0 cs).
+Definition outer_ok nf cs i cp :=
+  (cp = 0 /\ nf = 0 /\ HapFV.HapClen.clen_scan (tobs (sublist i (Zlength cs) cs)) = HapFV.HapClen.clen_scan (tobs cs))
+  \/ (cp = 1 /\ fails nf cs).
 
-Lemma ret_fail nf b0 cs p v' b' : fails nf b0 cs -> clen_post (prev_of nf b0) cs p (-1) v' b'.
+Lemma ret_fail nf cs p v' b' : fails nf cs -> clen_post nf cs p (-1) v' b'.
 Proof. unfold fails, clen_post. intros ->. reflexivity. Qed.
 
-Lemma fail_at nf b0 cs i cp : outer_ok nf b0 cs i cp ->
-  FvHap.Model.Clen.loop0 (tobs (sublist i (Zlength cs) cs)) = None -> fails nf b0 cs.
+Lemma fail_at nf cs i cp : outer_ok nf cs i cp ->
+  HapFV.HapClen.clen_scan (tobs (sublist i (Zlength cs) cs)) = None -> fails nf cs.
 Proof.
   intros [[_ [-> E]] | [_ F]] N; [|exact F].
-  unfold fails, prev_of. cbn. rewrite FvHap.Model.Clen.cl_parse_none, <- E, N. reflexivity.
+  unfold fails. cbn. rewrite <- E, N. reflexivity.
 Qed.
 
-Lemma fails_nf1 b0 cs : fails 1 b0 cs.
-Proof. apply FvHap.Model.Clen.cl_parse_some. Qed.
+Lemma fails_nf1 cs : fails 1 cs.
+Proof. reflexivity. Qed.
 
-Lemma ok_post nf b0 cs p cl i0 j : nf = 0 -> 0 <= i0 <= j -> j <= Zlength cs ->
-  FvHap.Model.Clen.loop0 (tobs cs) = Some (cl, tobs (sublist i0 j cs)) ->
-  clen_post (prev_of nf b0) cs p 1 (offset_val i0 p, Vlong (Int64.repr (j - i0)))
+Lemma ok_post nf cs p cl i0 j : nf = 0 -> 0 <= i0 <= j -> j <= Zlength cs ->
+  HapFV.HapClen.clen_scan (tobs cs) = Some (cl, tobs (sublist i0 j cs)) ->
+  clen_post nf cs p 1 (offset_val i0 p, Vlong (Int64.repr (j - i0)))
             (Vlong (Int64.repr (Z.of_N cl))).
 Proof.
-  intros -> Hi Hj E. unfold clen_post, prev_of. cbn.
-  rewrite FvHap.Model.Clen.cl_parse_none, E.
+  intros -> Hi Hj E. unfold clen_post. cbn.
+  rewrite E.
   assert (Zw : Zlength (tobs (sublist i0 j cs)) = j - i0)
     by (unfold tobs; rewrite Zlength_map, Zlength_sublist by lia; lia).
   rewrite Zw. split; [reflexivity|]. split; [reflexivity|].
@@ -327,27 +326,27 @@ Opaque denote_tc_test_eq.
 
 Lemma lws_and (c : byte) :
   Int.and (Int.repr (Znth (Byte.unsigned c) cls)) (Int.repr 4) = Int.zero
-  <-> FvHttp.HapReqLine.hap_lws (tob c) = false.
+  <-> HapFV.HapOct.hc_lws (tob c) = false.
 Proof.
   pose proof (cls_lws c) as E. split.
-  - intros Z. rewrite Z, Int.eq_true in E. destruct (FvHttp.HapReqLine.hap_lws (tob c)); [discriminate|reflexivity].
+  - intros Z. rewrite Z, Int.eq_true in E. destruct (HapFV.HapOct.hc_lws (tob c)); [discriminate|reflexivity].
   - intros F. rewrite F in E. apply Int.same_if_eq. exact E.
 Qed.
 
-Lemma outer_lws nf b0 cs i cp : outer_ok nf b0 cs i cp -> 0 <= i < Zlength cs ->
-  FvHttp.HapReqLine.hap_lws (tob (Znth i cs)) = true -> outer_ok nf b0 cs (i + 1) cp.
+Lemma outer_lws nf cs i cp : outer_ok nf cs i cp -> 0 <= i < Zlength cs ->
+  HapFV.HapOct.hc_lws (tob (Znth i cs)) = true -> outer_ok nf cs (i + 1) cp.
 Proof.
   intros [[? [? E]] | ?] Hi Hl; [left | right; auto].
   repeat split; auto. rewrite <- E, (sublist_cons_tobs i) by auto.
-  rewrite FvHap.Model.Clen.loop0_lws by exact Hl. reflexivity.
+  rewrite HapFV.HapClen.clen_scan_lws by exact Hl. reflexivity.
 Qed.
 
-Lemma fail_dig nf b0 cs i cp : outer_ok nf b0 cs i cp -> 0 <= i < Zlength cs ->
-  FvHttp.HapReqLine.hap_lws (tob (Znth i cs)) = false ->
-  FvHap.Model.Clen.dig true 0 [] (tobs (sublist i (Zlength cs) cs)) = None -> fails nf b0 cs.
+Lemma fail_dig nf cs i cp : outer_ok nf cs i cp -> 0 <= i < Zlength cs ->
+  HapFV.HapOct.hc_lws (tob (Znth i cs)) = false ->
+  HapFV.HapClen.clen_word true 0 [] (tobs (sublist i (Zlength cs) cs)) = None -> fails nf cs.
 Proof.
-  intros O Hi Hl D. apply (fail_at nf b0 cs i cp O).
-  rewrite (sublist_cons_tobs i) in * by auto. rewrite FvHap.Model.Clen.loop0_word by exact Hl.
+  intros O Hi Hl D. apply (fail_at nf cs i cp O).
+  rewrite (sublist_cons_tobs i) in * by auto. rewrite HapFV.HapClen.clen_scan_word by exact Hl.
   rewrite D. reflexivity.
 Qed.
 
@@ -358,15 +357,14 @@ Proof.
   unfold tobs. rewrite map_app, rev_app_distr. reflexivity.
 Qed.
 
-Lemma dig_digit f cl W c R : FvHttp.HapHeaders.is_dig c = true ->
-  FvHap.Model.Clen.dig f cl W (c :: R) =
+Lemma dig_digit f cl W c R : HapFV.HapOct.hc_dig c = true ->
+  HapFV.HapClen.clen_word f cl W (c :: R) =
   if andb (cl =? 0)%N (negb f) then None
-  else if (FvHttp.HapHeaders.ullong_max / 10 <? cl)%N then None
-  else if (FvHttp.HapHeaders.ullong_max <? cl * 10 + FvHttp.HapHeaders.dval c)%N then None
-  else FvHap.Model.Clen.dig false (cl * 10 + FvHttp.HapHeaders.dval c)%N (c :: W) R.
+  else if (HapFV.HapClen.ull_max / 10 <? cl)%N then None
+  else if (HapFV.HapClen.ull_max <? cl * 10 + HapFV.HapOct.hc_dval c)%N then None
+  else HapFV.HapClen.clen_word false (cl * 10 + HapFV.HapOct.hc_dval c)%N (c :: W) R.
 Proof.
-  intros D. cbn [FvHap.Model.Clen.dig]. rewrite D. unfold FvHttp.HapHeaders.rej_cl_lead_zero.
-  rewrite andb_true_r. reflexivity.
+  intros D. cbn [HapFV.HapClen.clen_word]. rewrite D. reflexivity.
 Qed.
 
 Lemma lz_false i k clv : i <= k -> 0 <= clv -> andb (clv =? 0) (i <? k) = false ->
@@ -380,12 +378,12 @@ Qed.
 Lemma ovf1 clv : 0 <= clv <= Int64.max_unsigned ->
   Int64.ltu (Int64.divu (Int64.add (Int64.mul (Int64.repr 9223372036854775807) (Int64.repr 2)) (Int64.repr 1))
                         (Int64.repr 10)) (Int64.repr clv)
-  = (FvHttp.HapHeaders.ullong_max / 10 <? Z.to_N clv)%N.
+  = (HapFV.HapClen.ull_max / 10 <? Z.to_N clv)%N.
 Proof.
   intros Hc.
   change (Int64.divu (Int64.add (Int64.mul (Int64.repr 9223372036854775807) (Int64.repr 2)) (Int64.repr 1))
                      (Int64.repr 10)) with (Int64.repr 1844674407370955161).
-  change (FvHttp.HapHeaders.ullong_max / 10)%N with 1844674407370955161%N.
+  change (HapFV.HapClen.ull_max / 10)%N with 1844674407370955161%N.
   unfold Int64.ltu. rewrite !Int64.unsigned_repr by rep_lia.
   destruct (zlt _ _); symmetry; [apply N.ltb_lt | apply N.ltb_ge]; lia.
 Qed.
@@ -393,14 +391,14 @@ Qed.
 Lemma ovf2 clv d : 0 <= clv <= 1844674407370955161 -> 0 <= d <= 9 ->
   Int64.ltu (Int64.add (Int64.mul (Int64.repr clv) (Int64.repr 10)) (Int64.repr d))
             (Int64.mul (Int64.repr clv) (Int64.repr 10))
-  = (FvHttp.HapHeaders.ullong_max <? Z.to_N clv * 10 + Z.to_N d)%N.
+  = (HapFV.HapClen.ull_max <? Z.to_N clv * 10 + Z.to_N d)%N.
 Proof.
   intros Hc Hd.
   assert (M : Int64.mul (Int64.repr clv) (Int64.repr 10) = Int64.repr (clv * 10)).
   { unfold Int64.mul. rewrite !Int64.unsigned_repr by rep_lia. reflexivity. }
   rewrite M. unfold Int64.ltu, Int64.add.
   rewrite (Int64.unsigned_repr (clv * 10)) by rep_lia. rewrite (Int64.unsigned_repr d) by rep_lia.
-  change FvHttp.HapHeaders.ullong_max with 18446744073709551615%N.
+  change HapFV.HapClen.ull_max with 18446744073709551615%N.
   destruct (Z.leb_spec (clv * 10 + d) Int64.max_unsigned) as [Le|Gt].
   - rewrite Int64.unsigned_repr by rep_lia. destruct (zlt _ _); [lia|].
     symmetry. apply N.ltb_ge. change Int64.max_unsigned with 18446744073709551615 in Le. lia.
@@ -450,41 +448,41 @@ Proof.
   rewrite Ptrofs.unsigned_repr by rep_lia. reflexivity.
 Qed.
 
-Lemma outer_cp1 nf b0 cs i : outer_ok nf b0 cs i 1 -> fails nf b0 cs.
+Lemma outer_cp1 nf cs i : outer_ok nf cs i 1 -> fails nf cs.
 Proof. intros [[C _] | [_ F]]; [discriminate | exact F]. Qed.
 
-Lemma tail_fail nf b0 cs i cp cl w r : outer_ok nf b0 cs i cp -> 0 <= i < Zlength cs ->
-  FvHttp.HapReqLine.hap_lws (tob (Znth i cs)) = false ->
-  FvHap.Model.Clen.dig true 0 [] (tobs (sublist i (Zlength cs) cs)) = Some (cl, w, r) ->
-  (forall x, FvHttp.HapHeaders.cl_tail r <> Some (false, x)) -> fails nf b0 cs.
+Lemma tail_fail nf cs i cp cl w r : outer_ok nf cs i cp -> 0 <= i < Zlength cs ->
+  HapFV.HapOct.hc_lws (tob (Znth i cs)) = false ->
+  HapFV.HapClen.clen_word true 0 [] (tobs (sublist i (Zlength cs) cs)) = Some (cl, w, r) ->
+  (forall x, HapFV.HapClen.clen_tail r <> Some (false, x)) -> fails nf cs.
 Proof.
-  intros O Hi Hl D T. apply (fail_at nf b0 cs i cp O).
-  rewrite (sublist_cons_tobs i) in D |- * by auto. rewrite FvHap.Model.Clen.loop0_word by exact Hl.
-  rewrite D. destruct (FvHttp.HapHeaders.cl_tail r) as [[[|] x]|]; auto.
+  intros O Hi Hl D T. apply (fail_at nf cs i cp O).
+  rewrite (sublist_cons_tobs i) in D |- * by auto. rewrite HapFV.HapClen.clen_scan_word by exact Hl.
+  rewrite D. destruct (HapFV.HapClen.clen_tail r) as [[[|] x]|]; auto.
   exfalso. apply (T x). reflexivity.
 Qed.
 
-Lemma tail_ok nf b0 cs i cl w r x : outer_ok nf b0 cs i 0 -> 0 <= i < Zlength cs ->
-  FvHttp.HapReqLine.hap_lws (tob (Znth i cs)) = false ->
-  FvHap.Model.Clen.dig true 0 [] (tobs (sublist i (Zlength cs) cs)) = Some (cl, w, r) ->
-  FvHttp.HapHeaders.cl_tail r = Some (false, x) ->
-  nf = 0 /\ FvHap.Model.Clen.loop0 (tobs cs) = Some (cl, w).
+Lemma tail_ok nf cs i cl w r x : outer_ok nf cs i 0 -> 0 <= i < Zlength cs ->
+  HapFV.HapOct.hc_lws (tob (Znth i cs)) = false ->
+  HapFV.HapClen.clen_word true 0 [] (tobs (sublist i (Zlength cs) cs)) = Some (cl, w, r) ->
+  HapFV.HapClen.clen_tail r = Some (false, x) ->
+  nf = 0 /\ HapFV.HapClen.clen_scan (tobs cs) = Some (cl, w).
 Proof.
   intros [[_ [Hnf E]] | [C _]] Hi Hl D T; [|discriminate]. split; [exact Hnf|].
   rewrite <- E. rewrite (sublist_cons_tobs i) in D |- * by auto.
-  rewrite FvHap.Model.Clen.loop0_word by exact Hl. rewrite D, T. reflexivity.
+  rewrite HapFV.HapClen.clen_scan_word by exact Hl. rewrite D, T. reflexivity.
 Qed.
 
-Lemma tail_lws cs n : 0 <= n < Zlength cs -> FvHttp.HapReqLine.hap_lws (tob (Znth n cs)) = true ->
-  FvHttp.HapHeaders.cl_tail (tobs (sublist n (Zlength cs) cs))
-  = FvHttp.HapHeaders.cl_tail (tobs (sublist (n + 1) (Zlength cs) cs)).
-Proof. intros. rewrite (sublist_cons_tobs n) by auto. apply FvHap.Model.Clen.cl_tail_lws. assumption. Qed.
+Lemma tail_lws cs n : 0 <= n < Zlength cs -> HapFV.HapOct.hc_lws (tob (Znth n cs)) = true ->
+  HapFV.HapClen.clen_tail (tobs (sublist n (Zlength cs) cs))
+  = HapFV.HapClen.clen_tail (tobs (sublist (n + 1) (Zlength cs) cs)).
+Proof. intros. rewrite (sublist_cons_tobs n) by auto. apply HapFV.HapClen.clen_tail_lws. assumption. Qed.
 
-Lemma tail_other cs n : 0 <= n < Zlength cs -> FvHttp.HapReqLine.hap_lws (tob (Znth n cs)) = false ->
-  FvHttp.HapHeaders.cl_tail (tobs (sublist n (Zlength cs) cs))
+Lemma tail_other cs n : 0 <= n < Zlength cs -> HapFV.HapOct.hc_lws (tob (Znth n cs)) = false ->
+  HapFV.HapClen.clen_tail (tobs (sublist n (Zlength cs) cs))
   = if Byte.signed (Znth n cs) =? 44 then Some (true, tobs (sublist (n + 1) (Zlength cs) cs)) else None.
 Proof.
-  intros. rewrite (sublist_cons_tobs n) by auto. cbn [FvHttp.HapHeaders.cl_tail].
+  intros. rewrite (sublist_cons_tobs n) by auto. cbn [HapFV.HapClen.clen_tail].
   rewrite H0, comma_eq. reflexivity.
 Qed.
 
@@ -497,7 +495,7 @@ Proof.
   forward. forward. forward. forward. forward. forward.
   rewrite add_long_ptr by (auto; rep_lia).
   forward_loop (EX i : Z, EX cp : Z, EX v1 : val, EX v2 : val, EX bl : int64, EX wl : val,
-    PROP (0 <= i <= L; outer_ok nf b0 cs i cp)
+    PROP (0 <= i <= L; outer_ok nf cs i cp)
     LOCAL (temp _check_prev (Vint (Int.repr cp)); temp _e (offset_val L p);
            lvar _word (Tstruct _ist noattr) v_word; gvars gv; temp _value vp; temp _body_len blp;
            temp _not_first (Vint (Int.repr nf)))
@@ -506,7 +504,7 @@ Proof.
          data_at sh (tarray tschar L) (map Vbyte cs) p; classes sht gv))
   break: (EX cl : N, EX i0 : Z, EX j : Z, EX wl : val,
     PROP (nf = 0; 0 <= i0 <= j; j <= L;
-          FvHap.Model.Clen.loop0 (tobs cs) = Some (cl, tobs (sublist i0 j cs)))
+          HapFV.HapClen.clen_scan (tobs cs) = Some (cl, tobs (sublist i0 j cs)))
     LOCAL (lvar _word (Tstruct _ist noattr) v_word; gvars gv; temp _value vp; temp _body_len blp;
            temp _not_first (Vint (Int.repr nf)))
     SEP (data_at Tsh (Tstruct _ist noattr) (istv (offset_val i0 p) wl) v_word;
@@ -529,7 +527,7 @@ Proof.
   { rewrite (cmp_offsets _ _ (Zlength cs)) in H4 by (auto; lia). simpl in H4.
     unfold L in *. destruct (Z.leb_spec (Zlength cs) i) as [Hge|Hlt]; [|inv H4]. assert (i = Zlength cs) by lia. subst i.
     forward. Exists (-1) (v1, v2) (Vlong bl). entailer!.
-    apply ret_fail. apply (fail_at nf b0 cs (Zlength cs) cp H3). rewrite sublist_nil. reflexivity. }
+    apply ret_fail. apply (fail_at nf cs (Zlength cs) cp H3). rewrite sublist_nil. reflexivity. }
   match goal with H : typed_false _ _ |- _ => rename H into Hf end.
   rewrite (cmp_offsets _ _ L) in Hf by (auto; lia).
   assert (Hlt : i < Zlength cs). { destruct (Z_lt_ge_dec i (Zlength cs)) as [|Hge]; auto. exfalso. change L with (Zlength cs) in Hf. cbn [zcmp] in Hf. rewrite (proj2 (Z.leb_le (Zlength cs) i) ltac:(lia)) in Hf. unfold typed_false in Hf; simpl in Hf; discriminate. } unfold L in *.
@@ -547,19 +545,19 @@ Proof.
     rewrite Int.unsigned_repr by (change Byte.max_unsigned with 255 in CR; rep_lia). lia. }
   rewrite Ezx.
   forward_if.
-  { assert (Hl : FvHttp.HapReqLine.hap_lws (tob (Znth i cs)) = true)
-      by (destruct (FvHttp.HapReqLine.hap_lws (tob (Znth i cs))) eqn:E; [reflexivity | apply lws_and in E; contradiction]).
+  { assert (Hl : HapFV.HapOct.hc_lws (tob (Znth i cs)) = true)
+      by (destruct (HapFV.HapOct.hc_lws (tob (Znth i cs))) eqn:E; [reflexivity | apply lws_and in E; contradiction]).
     forward. forward. forward.
     Exists (i + 1) cp v1 v2 bl wl. unfold classes, istv. entailer!.
     - apply outer_lws; auto; lia.
     - simpl sizeof. apply derives_refl. }
   pose proof (Byte.signed_range (Znth i cs)) as RS.
-  assert (Hnl : FvHttp.HapReqLine.hap_lws (tob (Znth i cs)) = false) by (apply lws_and; assumption).
+  assert (Hnl : HapFV.HapOct.hc_lws (tob (Znth i cs)) = false) by (apply lws_and; assumption).
   forward. forward.
   forward_loop (EX k : Z, EX clv : Z,
     PROP (i <= k <= Zlength cs; 0 <= clv <= Int64.max_unsigned;
-          FvHap.Model.Clen.dig true 0 [] (tobs (sublist i (Zlength cs) cs))
-          = FvHap.Model.Clen.dig (k =? i) (Z.to_N clv) (rev (tobs (sublist i k cs))) (tobs (sublist k (Zlength cs) cs)))
+          HapFV.HapClen.clen_word true 0 [] (tobs (sublist i (Zlength cs) cs))
+          = HapFV.HapClen.clen_word (k =? i) (Z.to_N clv) (rev (tobs (sublist i k cs))) (tobs (sublist k (Zlength cs) cs)))
     LOCAL (temp _n (offset_val k p); temp _cl (Vlong (Int64.repr clv));
            temp _check_prev (Vint (Int.repr cp)); temp _e (offset_val (Zlength cs) p);
            lvar _word (Tstruct _ist noattr) v_word; gvars gv; temp _value vp; temp _body_len blp;
@@ -569,8 +567,8 @@ Proof.
          data_at sh (tarray tschar (Zlength cs)) (map Vbyte cs) p; classes sht gv))
   continue: (EX k : Z, EX clv : Z,
     PROP (i <= k < Zlength cs; 0 <= clv <= Int64.max_unsigned;
-          FvHap.Model.Clen.dig true 0 [] (tobs (sublist i (Zlength cs) cs))
-          = FvHap.Model.Clen.dig false (Z.to_N clv) (rev (tobs (sublist i (k + 1) cs))) (tobs (sublist (k + 1) (Zlength cs) cs)))
+          HapFV.HapClen.clen_word true 0 [] (tobs (sublist i (Zlength cs) cs))
+          = HapFV.HapClen.clen_word false (Z.to_N clv) (rev (tobs (sublist i (k + 1) cs))) (tobs (sublist (k + 1) (Zlength cs) cs)))
     LOCAL (temp _n (offset_val k p); temp _cl (Vlong (Int64.repr clv));
            temp _check_prev (Vint (Int.repr cp)); temp _e (offset_val (Zlength cs) p);
            lvar _word (Tstruct _ist noattr) v_word; gvars gv; temp _value vp; temp _body_len blp;
@@ -580,7 +578,7 @@ Proof.
          data_at sh (tarray tschar (Zlength cs)) (map Vbyte cs) p; classes sht gv))
   break: (EX k : Z, EX clv : Z,
     PROP (i < k <= Zlength cs; 0 <= clv <= Int64.max_unsigned;
-          FvHap.Model.Clen.dig true 0 [] (tobs (sublist i (Zlength cs) cs))
+          HapFV.HapClen.clen_word true 0 [] (tobs (sublist i (Zlength cs) cs))
           = Some (Z.to_N clv, tobs (sublist i k cs), tobs (sublist k (Zlength cs) cs)))
     LOCAL (temp _n (offset_val k p); temp _cl (Vlong (Int64.repr clv));
            temp _check_prev (Vint (Int.repr cp)); temp _e (offset_val (Zlength cs) p);
@@ -596,8 +594,8 @@ Proof.
     { entailer!. rewrite order_offsets by auto. apply andp_right; wvp_arr. }
     2:{ cmp_hyps (Zlength cs). apply Z.ltb_ge in E. assert (k = Zlength cs) by lia. subst k.
         forward. Exists (Zlength cs) clv. unfold classes, istv. entailer!.
-        match goal with Hd : FvHap.Model.Clen.dig true _ nil _ = _ |- _ => rewrite Hd end.
-        rewrite (proj2 (Z.eqb_neq _ _)) by lia. rewrite sublist_nil. cbn [FvHap.Model.Clen.dig tobs map].
+        match goal with Hd : HapFV.HapClen.clen_word true _ nil _ = _ |- _ => rewrite Hd end.
+        rewrite (proj2 (Z.eqb_neq _ _)) by lia. rewrite sublist_nil. cbn [HapFV.HapClen.clen_word tobs map].
         rewrite rev_involutive. reflexivity. }
     cmp_hyps (Zlength cs). apply Z.ltb_lt in E.
     assert_PROP (offset_val k p = field_address (tarray tschar (Zlength cs)) [ArraySubsc k] p) as Ek.
@@ -607,26 +605,26 @@ Proof.
     forward_if.
     { (* not a digit *)
       match goal with H : 9 < _ |- _ => rename H into Hgt end.
-      assert (Hnd : FvHttp.HapHeaders.is_dig (tob (Znth k cs)) = false).
+      assert (Hnd : HapFV.HapOct.hc_dig (tob (Znth k cs)) = false).
       { pose proof (dig_test (Znth k cs)) as DT. rewrite (proj2 (Z.ltb_lt _ _) Hgt) in DT.
-        destruct (FvHttp.HapHeaders.is_dig _); [discriminate|reflexivity]. }
+        destruct (HapFV.HapOct.hc_dig _); [discriminate|reflexivity]. }
       forward.
       forward_if.
       { match goal with H : offset_val k p = offset_val i p |- _ => apply (offset_inj p (Zlength cs)) in H; [|auto; lia..] end.
         subst k. forward. Exists (-1) (v1, v2) (Vlong bl). unfold classes. entailer!.
-        apply ret_fail. apply (fail_dig nf b0 cs i cp); [auto|lia|auto|].
+        apply ret_fail. apply (fail_dig nf cs i cp); [auto|lia|auto|].
         rewrite H7.
         rewrite Z.eqb_refl, sublist_nil, (sublist_cons_tobs i) by (auto; lia).
-        cbn [FvHap.Model.Clen.dig]. rewrite Hnd. reflexivity. }
+        cbn [HapFV.HapClen.clen_word]. rewrite Hnd. reflexivity. }
       assert (k <> i) by (intro; subst; contradiction).
       forward. Exists k clv. unfold classes, istv. entailer!.
-      match goal with Hd : FvHap.Model.Clen.dig true _ nil _ = _ |- _ => rewrite Hd end.
+      match goal with Hd : HapFV.HapClen.clen_word true _ nil _ = _ |- _ => rewrite Hd end.
       rewrite (proj2 (Z.eqb_neq _ _)) by lia. rewrite (sublist_cons_tobs k) by (auto; lia).
-      cbn [FvHap.Model.Clen.dig]. rewrite Hnd, rev_involutive. reflexivity. }
+      cbn [HapFV.HapClen.clen_word]. rewrite Hnd, rev_involutive. reflexivity. }
     match goal with H : 9 >= _ |- _ => rename H into Hle9 end.
-    assert (Hd9 : FvHttp.HapHeaders.is_dig (tob (Znth k cs)) = true).
+    assert (Hd9 : HapFV.HapOct.hc_dig (tob (Znth k cs)) = true).
     { pose proof (dig_test (Znth k cs)) as DT. rewrite (proj2 (Z.ltb_ge _ _)) in DT by lia.
-      destruct (FvHttp.HapHeaders.is_dig _); [reflexivity|discriminate]. }
+      destruct (HapFV.HapOct.hc_dig _); [reflexivity|discriminate]. }
     pose proof (cdig_val _ Hd9) as Ecd. pose proof (dval_le9 _ Hd9) as D9. unfold cdig in Ecd.
     forward_if (PROP ()
       LOCAL (temp _t'1 (Vint (if andb (clv =? 0) (i <? k) then Int.one else Int.zero));
@@ -657,10 +655,10 @@ Proof.
       apply andb_prop in Hlz as [Hc0 Hik]. apply Z.eqb_eq in Hc0. apply Z.ltb_lt in Hik. subst clv.
       forward_if.
       { forward. Exists (-1) (v1, v2) (Vlong bl). unfold classes. entailer!.
-        apply ret_fail. apply (fail_dig nf b0 cs i cp); [auto|lia|auto|].
-        match goal with Hd : FvHap.Model.Clen.dig true _ nil _ = _ |- _ => rewrite Hd end.
+        apply ret_fail. apply (fail_dig nf cs i cp); [auto|lia|auto|].
+        match goal with Hd : HapFV.HapClen.clen_word true _ nil _ = _ |- _ => rewrite Hd end.
         rewrite (proj2 (Z.eqb_neq k i)) by lia. rewrite (sublist_cons_tobs k) by (auto; lia).
-        cbn [FvHap.Model.Clen.dig]. rewrite Hd9. reflexivity. }
+        cbn [HapFV.HapClen.clen_word]. rewrite Hd9. reflexivity. }
       exfalso. match goal with H : Int.repr 1 = Int.zero |- _ => inv H end. }
     { forward. entailer!.
       match goal with H : (if ?b then Int.one else _) = Int.zero |- _ =>
@@ -670,14 +668,14 @@ Proof.
     forward_if.
     { match goal with H : Int64.ltu _ _ = true |- _ => rewrite ovf1 in H by lia; rename H into Ho end.
       forward. Exists (-1) (v1, v2) (Vlong bl). unfold classes. entailer!.
-      apply ret_fail. apply (fail_dig nf b0 cs i cp); [auto|lia|auto|].
-      match goal with Hd : FvHap.Model.Clen.dig true _ nil _ = _ |- _ => rewrite Hd end.
+      apply ret_fail. apply (fail_dig nf cs i cp); [auto|lia|auto|].
+      match goal with Hd : HapFV.HapClen.clen_word true _ nil _ = _ |- _ => rewrite Hd end.
       rewrite (sublist_cons_tobs k) by (auto; lia). rewrite dig_digit by exact Hd9.
       rewrite Hlz, Ho. reflexivity. }
     match goal with H : Int64.ltu _ _ = false |- _ => rewrite ovf1 in H by lia; rename H into Ho end.
     assert (Hcm : clv <= 1844674407370955161).
-    { change (FvHttp.HapHeaders.ullong_max / 10)%N with 1844674407370955161%N in Ho. apply N.ltb_ge in Ho. lia. }
-    set (dv := Z.of_N (FvHttp.HapHeaders.dval (tob (Znth k cs)))) in *.
+    { change (HapFV.HapClen.ull_max / 10)%N with 1844674407370955161%N in Ho. apply N.ltb_ge in Ho. lia. }
+    set (dv := Z.of_N (HapFV.HapOct.hc_dval (tob (Znth k cs)))) in *.
     assert (Hdv : 0 <= dv <= 9) by (unfold dv; lia).
     assert (Ec : Int.unsigned (Int.repr (Byte.signed (Znth k cs) - 48)) = dv) by (rewrite <- sub_repr; exact Ecd).
     forward.
@@ -689,8 +687,8 @@ Proof.
         by (unfold Int64.ltu; destruct (zlt _ _); [reflexivity | lia]).
       rewrite ovf2 in Hw' by lia.
       forward. Exists (-1) (v1, v2) (Vlong bl). unfold classes. entailer!.
-      apply ret_fail. apply (fail_dig nf b0 cs i cp); [auto|lia|auto|].
-      match goal with Hd : FvHap.Model.Clen.dig true _ nil _ = _ |- _ => rewrite Hd end.
+      apply ret_fail. apply (fail_dig nf cs i cp); [auto|lia|auto|].
+      match goal with Hd : HapFV.HapClen.clen_word true _ nil _ = _ |- _ => rewrite Hd end.
       rewrite (sublist_cons_tobs k) by (auto; lia). rewrite dig_digit by exact Hd9.
       rewrite Hlz, Ho. rewrite ?N2Z.id in Hw'. rewrite Hw'. reflexivity. }
     match goal with H : Int64.unsigned _ >= Int64.unsigned _ |- _ => rename H into Hw end.
@@ -700,26 +698,26 @@ Proof.
       by (unfold Int64.ltu; destruct (zlt _ _); [lia | reflexivity]).
     rewrite ovf2 in Hw' by lia. unfold dv in Hw'. rewrite N2Z.id in Hw'.
     assert (Hmax : clv * 10 + dv <= Int64.max_unsigned).
-    { apply N.ltb_ge in Hw'. change FvHttp.HapHeaders.ullong_max with 18446744073709551615%N in Hw'.
+    { apply N.ltb_ge in Hw'. change HapFV.HapClen.ull_max with 18446744073709551615%N in Hw'.
       change Int64.max_unsigned with 18446744073709551615. unfold dv. lia. }
     forward.
     Exists k (clv * 10 + dv). unfold classes, istv. entailer!.
     - idtac.
-      match goal with Hd : FvHap.Model.Clen.dig true _ nil _ = _ |- _ => rewrite Hd end.
+      match goal with Hd : HapFV.HapClen.clen_word true _ nil _ = _ |- _ => rewrite Hd end.
       rewrite (sublist_cons_tobs k) by (auto; lia). rewrite dig_digit by exact Hd9.
       rewrite Hlz, Ho, Hw'. rewrite tobs_snoc by lia. f_equal. lia. }
   { Intros k clv. forward. Exists (k + 1) clv. unfold istv. entailer!.
     rewrite (proj2 (Z.eqb_neq (k + 1) i)) by lia. assumption. }
   Intros k clv. unfold istv.
-  match goal with Hd : FvHap.Model.Clen.dig true _ nil _ = _ |- _ => rename Hd into Hdig end.
+  match goal with Hd : HapFV.HapClen.clen_word true _ nil _ = _ |- _ => rename Hd into Hdig end.
   forward. forward.
   { entailer!. apply prop_right. destruct p; try contradiction. unfold sameblock. simpl.
     destruct (peq b b); [reflexivity|congruence]. }
   rewrite (sub_offsets p (Zlength cs) k i) by (auto; lia). simpl force_val.
   forward_loop (EX n : Z,
     PROP (k <= n <= Zlength cs;
-          FvHttp.HapHeaders.cl_tail (tobs (sublist k (Zlength cs) cs))
-          = FvHttp.HapHeaders.cl_tail (tobs (sublist n (Zlength cs) cs)))
+          HapFV.HapClen.clen_tail (tobs (sublist k (Zlength cs) cs))
+          = HapFV.HapClen.clen_tail (tobs (sublist n (Zlength cs) cs)))
     LOCAL (temp _n (offset_val n p); temp _cl (Vlong (Int64.repr clv));
            temp _check_prev (Vint (Int.repr cp)); temp _e (offset_val (Zlength cs) p);
            lvar _word (Tstruct _ist noattr) v_word; gvars gv; temp _value vp; temp _body_len blp;
@@ -729,8 +727,8 @@ Proof.
          data_at sh (tarray tschar (Zlength cs)) (map Vbyte cs) p; classes sht gv))
   continue: (EX n : Z,
     PROP (k <= n < Zlength cs;
-          FvHttp.HapHeaders.cl_tail (tobs (sublist k (Zlength cs) cs))
-          = FvHttp.HapHeaders.cl_tail (tobs (sublist (n + 1) (Zlength cs) cs)))
+          HapFV.HapClen.clen_tail (tobs (sublist k (Zlength cs) cs))
+          = HapFV.HapClen.clen_tail (tobs (sublist (n + 1) (Zlength cs) cs)))
     LOCAL (temp _n (offset_val n p); temp _cl (Vlong (Int64.repr clv));
            temp _check_prev (Vint (Int.repr cp)); temp _e (offset_val (Zlength cs) p);
            lvar _word (Tstruct _ist noattr) v_word; gvars gv; temp _value vp; temp _body_len blp;
@@ -740,8 +738,8 @@ Proof.
          data_at sh (tarray tschar (Zlength cs)) (map Vbyte cs) p; classes sht gv))
   break: (EX n : Z,
     PROP (k <= n <= Zlength cs;
-          (n = Zlength cs /\ FvHttp.HapHeaders.cl_tail (tobs (sublist k (Zlength cs) cs)) = Some (false, []))
-          \/ (n < Zlength cs /\ FvHttp.HapHeaders.cl_tail (tobs (sublist k (Zlength cs) cs))
+          (n = Zlength cs /\ HapFV.HapClen.clen_tail (tobs (sublist k (Zlength cs) cs)) = Some (false, []))
+          \/ (n < Zlength cs /\ HapFV.HapClen.clen_tail (tobs (sublist k (Zlength cs) cs))
                                 = Some (true, tobs (sublist (n + 1) (Zlength cs) cs))))
     LOCAL (temp _n (offset_val n p); temp _cl (Vlong (Int64.repr clv));
            temp _check_prev (Vint (Int.repr cp)); temp _e (offset_val (Zlength cs) p);
@@ -752,7 +750,7 @@ Proof.
          data_at sh (tarray tschar (Zlength cs)) (map Vbyte cs) p; classes sht gv)).
   { Exists k. unfold classes, istv. entailer!. }
   { Intros n. unfold istv.
-    match goal with H : FvHttp.HapHeaders.cl_tail _ = FvHttp.HapHeaders.cl_tail _ |- _ => rename H into Htk end.
+    match goal with H : HapFV.HapClen.clen_tail _ = HapFV.HapClen.clen_tail _ |- _ => rename H into Htk end.
     forward_if.
     { entailer!. rewrite order_offsets by auto. apply andp_right; wvp_arr. }
     2:{ cmp_hyps (Zlength cs). apply Z.ltb_ge in E. assert (n = Zlength cs) by lia. subst n.
@@ -775,20 +773,20 @@ Proof.
     rewrite Ezn.
     forward_if.
     { (* not a blank *)
-      assert (Hnb : FvHttp.HapReqLine.hap_lws (tob (Znth n cs)) = false) by (apply lws_and; assumption).
+      assert (Hnb : HapFV.HapOct.hc_lws (tob (Znth n cs)) = false) by (apply lws_and; assumption).
       forward.
       forward_if.
       { match goal with H : Byte.signed _ <> 44 |- _ => rename H into Hc end.
         assert (Hc' : (Byte.signed (Znth n cs) =? 44) = false) by (apply Z.eqb_neq; exact Hc).
         forward. Exists (-1) (v1, v2) (Vlong bl). entailer!.
-        apply ret_fail. apply (tail_fail nf b0 cs i cp _ _ _ H3 ltac:(lia) Hnl Hdig).
+        apply ret_fail. apply (tail_fail nf cs i cp _ _ _ H3 ltac:(lia) Hnl Hdig).
         intros x. rewrite Htk, tail_other by (auto; lia). rewrite Hc'. discriminate. }
       match goal with H : Byte.signed _ = 44 |- _ => rename H into Hc end.
       assert (Hc' : (Byte.signed (Znth n cs) =? 44) = true) by (apply Z.eqb_eq; exact Hc).
       forward. Exists n. unfold classes, istv. entailer!.
       right. split; [lia|]. rewrite Htk, tail_other by (auto; lia). rewrite Hc'. reflexivity. }
-    { assert (Hb : FvHttp.HapReqLine.hap_lws (tob (Znth n cs)) = true)
-        by (destruct (FvHttp.HapReqLine.hap_lws (tob (Znth n cs))) eqn:Eb; [reflexivity | apply lws_and in Eb; contradiction]).
+    { assert (Hb : HapFV.HapOct.hc_lws (tob (Znth n cs)) = true)
+        by (destruct (HapFV.HapOct.hc_lws (tob (Znth n cs))) eqn:Eb; [reflexivity | apply lws_and in Eb; contradiction]).
       forward. Exists n. unfold classes, istv. entailer!.
       rewrite Htk. apply tail_lws; auto; lia. } }
   { Intros n. forward. Exists (n + 1). unfold istv. entailer!. }
@@ -820,7 +818,7 @@ Proof.
   forward_if.
   { assert (cp = 1) by (destruct Hcp; [subst; first [contradiction | lia | exfalso; match goal with H : Int.repr 0 <> _ |- _ => apply H; reflexivity end] | assumption]). subst cp.
     forward. Exists (-1) (v1, v2) (Vlong bl). unfold classes. entailer!.
-    apply ret_fail. apply (outer_cp1 nf b0 cs i H3). }
+    apply ret_fail. apply (outer_cp1 nf cs i H3). }
   assert (cp = 0) by (destruct Hcp; [assumption | subst; first [contradiction | lia | match goal with H : Int.repr 1 = _ |- _ => inv H end]]). subst cp.
   forward. forward. forward. forward. forward. forward. forward.
   forward_if.
@@ -828,7 +826,7 @@ Proof.
   { match goal with H : offset_val n p = offset_val (Zlength cs) p |- _ =>
       apply (offset_inj p (Zlength cs)) in H; [|auto; lia..] end.
     subst n. destruct Hbrk as [[_ Ht] | [? _]]; [|lia].
-    destruct (tail_ok nf b0 cs i _ _ _ _ H3 ltac:(lia) Hnl Hdig Ht) as [Hnf Hl0].
+    destruct (tail_ok nf cs i _ _ _ _ H3 ltac:(lia) Hnl Hdig Ht) as [Hnf Hl0].
     forward. Exists (Z.to_N clv) i k (Vlong (Int64.repr (k - i))). unfold classes, istv.
     rewrite Z2N.id by lia. entailer!. }
   assert (n <> Zlength cs).
@@ -837,7 +835,32 @@ Proof.
   forward. forward.
   Exists (n + 1) 1 (offset_val i p) (Vlong (Int64.repr (k - i))) (Int64.repr clv) (Vlong (Int64.repr (k - i))).
   unfold classes, istv. entailer!.
-  - right. split; [reflexivity|]. apply (tail_fail nf b0 cs i 0 _ _ _ H3 ltac:(lia) Hnl Hdig).
+  - right. split; [reflexivity|]. apply (tail_fail nf cs i 0 _ _ _ H3 ltac:(lia) Hnl Hdig).
     intros x. rewrite Ht. discriminate.
   - simpl sizeof. apply derives_refl.
+Qed.
+
+(** The postcondition is the interface of [model/HapClen.v]. *)
+Lemma tobs_sublist off n cs : 0 <= off -> 0 <= n -> off + n <= Zlength cs ->
+  HapFV.HapOct.oslice (Z.to_nat off) (Z.to_nat n) (tobs cs) = tobs (sublist off (off + n) cs).
+Proof.
+  intros Ho Hn H. unfold HapFV.HapOct.oslice, tobs, sublist. rewrite skipn_map, firstn_map. f_equal.
+  rewrite firstn_skipn_comm. repeat f_equal. lia.
+Qed.
+
+Theorem clen_post_ret nf cs p r v' b' : clen_post nf cs p r v' b' ->
+  exists cr, HapFV.HapClen.ClenRet (negb (nf =? 0)) (tobs cs) cr /\ r = HapFV.HapClen.cr_ret cr /\
+    (r = 1 -> b' = Vlong (Int64.repr (Z.of_N (HapFV.HapClen.cr_len cr))) /\
+              v' = (offset_val (Z.of_nat (HapFV.HapClen.cr_off cr)) p, Vlong (Int64.repr (Z.of_nat (HapFV.HapClen.cr_n cr))))).
+Proof.
+  unfold clen_post, HapFV.HapClen.clen_call, HapFV.HapClen.ClenRet. destruct (negb (nf =? 0)).
+  - intros ->. exists (HapFV.HapClen.ClenR (-1) 0 0 0). repeat split; auto; lia.
+  - destruct (HapFV.HapClen.clen_scan (tobs cs)) as [[cl w]|].
+    + intros (-> & -> & off & Ho & Hl & Hw & ->). pose proof (Zlength_nonneg w).
+      exists (HapFV.HapClen.ClenR 1 cl (Z.to_nat off) (Z.to_nat (Zlength w))).
+      cbn [HapFV.HapClen.cr_ret HapFV.HapClen.cr_len HapFV.HapClen.cr_off HapFV.HapClen.cr_n]. rewrite !Z2Nat.id by lia.
+      repeat split; auto.
+      * unfold tobs. rewrite length_map. rewrite !Zlength_correct in *. lia.
+      * rewrite tobs_sublist by lia. exact Hw.
+    + intros ->. exists (HapFV.HapClen.ClenR (-1) 0 0 0). repeat split; auto; lia.
 Qed.
