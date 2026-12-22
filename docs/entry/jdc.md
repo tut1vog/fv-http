@@ -291,3 +291,33 @@
 | `JCContract.insufficient_one_sided`、`JCContract.one_sided_example` | 一方已有优于对方的维度时，任何补全都不让对方严格占优 | — |
 | `JCContract.equal_iff` | 结论为 EQUAL 当且仅当每个维度都已知且相同 | — |
 | `JCContract.revision_unprotected` | 推翻已知维度或增加维度会改变已判出的结论；增加维度不是补全 | 例子 |
+
+<!-- entry results-main 1197 -->
+- **JDC 闭合与联合观察的准入判定（TD-F08）。** JDC-FINAL 验收通过，JDC 正式闭合。首次正式候选比较前的四项入口条件已登记（预登记维度集合等），现在不实现。TD-II-B 的联合观察作为整体不通过非循环性准入：它恰好是两个答案加上剩余部分，充分性全部来自答案。剩余部分（尚未读到的报文长度与位置）不需要标志就能续算，有条件地作为观察成分准入；两个标志是逐步计算的答案，不计为抽象能力。CO-06：合成语言上定界字节位置不必完整保留（TD24）。见 [`jdc-closure-v1.md`](jdc-closure-v1.md)。
+
+<!-- entry results-proved 1302 -->
+- JDC 闭合（TD-F08）：联合观察等于答案加剩余部分；剩余部分单独续算；标志是在剩余部分上逐步检查目标条件。全部不含公理。
+
+<!-- entry roadmap-done 1998 -->
+| JDC 闭合与 TD-F08 | 完成：闭合与冻结登记；首次正式比较的入口条件 FE-1 至 FE-4（未实现）；联合观察整体不通过准入，剩余部分有条件准入；CO-06 更新；`make check-jdc` | [`jdc-closure-v1.md`](jdc-closure-v1.md) |
+
+<!-- entry limitations-scope 3323 -->
+- **联合观察的准入（TD-F08）**：判定是决策，机器证明只给出分解；只针对 `TDJoint.joint`；首次正式比较的入口条件 FE-1 至 FE-4 尚未实现。见 [`jdc-closure-v1.md`](jdc-closure-v1.md) 第 2、5 节。
+
+<!-- entry architecture-relations 6967 -->
+| 联合观察 → 答案与剩余部分（TD-F08） | 定理：`JCAdmit.joint_split`、`JCAdmit.rest_ext`、`JCAdmit.flags_ext` | `theories/JCAdmit.v`、`evidence/jd/candidates/registry.json` | 不分两侧观察的一般准入条件（CO-05） |
+
+<!-- entry guide-paths 8155 -->
+13. [`jdc-closure-v1.md`](jdc-closure-v1.md)：JDC 闭合登记与联合观察的准入判定。第 3 节是 TD-F08，第 4 节是 CO-06。定理在 `theories/JCAdmit.v`。
+
+<!-- entry theorems-lines 3312 -->
+
+## 联合观察的准入判定（TD-F08）
+
+见 [`jdc-closure-v1.md`](jdc-closure-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCAdmit.joint_split` | 联合观察等于两个答案加剩余部分 | 合法执行 |
+| `JCAdmit.rest_ext` | 剩余部分不用标志即可续算 | — |
+| `JCAdmit.flags_ext` | 标志是在旧剩余部分上逐步检查两个目标条件 | — |

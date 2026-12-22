@@ -2,7 +2,7 @@
 """Checks of the registry of candidate theories (docs/jd-c-v1.md, JDC01-JDC10;
 docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20; docs/jd-c-iii-v1.md, JDC21-JDC30; docs/jd-c-co08-v1.md, CO-08;
 docs/jd-c-iv-v1.md, JDC31-JDC40; docs/jd-c-co10-v1.md, CO-10; docs/jd-c-co11-v1.md, CO-11; docs/jd-c-v-v1.md and docs/jdc-contract-v1.md,
-JDC-F10-F14, JDC41-JDC50; docs/jdc-final-v1.md, JDC-F15-F20).
+JDC-F10-F14, JDC41-JDC50; docs/jdc-final-v1.md, JDC-F15-F20; docs/jdc-closure-v1.md, the closure and TD-F08).
 
   check-jdc.py            the registry evidence/jd/candidates/registry.json:
                           every candidate fills the same adapter fields; every
@@ -37,6 +37,7 @@ DOC6 = "docs/jd-c-co10-v1.md"
 DOC7 = "docs/jd-c-co11-v1.md"
 DOC8, DOC9 = "docs/jd-c-v-v1.md", "docs/jdc-contract-v1.md"
 DOC10 = "docs/jdc-final-v1.md"
+DOC11 = "docs/jdc-closure-v1.md"
 VALUES = {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}
 KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
 ADAPTER = ["component", "composition", "observation", "verdict", "knowledge", "external", "refs"]
@@ -414,6 +415,14 @@ def check(reg, measuring=False):
     for x in reg["td_template_map"]:
         if not x["fields"] or not set(x["fields"]) <= set(fields) | {"level"}:
             err(f"td_template_map {x['item']}: contract fields")
+    for x in reg["admissions"]:
+        refs(x["id"], [x["object"]])
+        for y in x["parts"]:
+            cell(f"{x['id']} {y['q']}", y)
+    if [x["id"] for x in reg["formal_comparison_entry"]["conditions"]] != ["FE-1", "FE-2", "FE-3", "FE-4"]:
+        err("formal_comparison_entry: FE-1 to FE-4")
+    if {x["state"] for x in reg["freeze"]["states"]} - {"CLOSED", "FROZEN", "ACCEPTED"}:
+        err("freeze: states are CLOSED, FROZEN, ACCEPTED")
     for x in reg["freeze"]["open"]:
         if x["id"] not in obl or not text_ok(x["handling"]):
             err(f"freeze: {x['id']}")
@@ -435,7 +444,11 @@ def check(reg, measuring=False):
     for i in [*(f"JDC-F{n}" for n in range(15, 21)), "CO-06", *(x["id"] for x in reg["freeze"]["open"]), *(x["id"] for x in reg["td_interface"])]:
         if i not in text10:
             err(f"{DOC10}: {i} is not in the report")
-    for t, doc in ((text8, DOC8), (text9, DOC9), (text10, DOC10)):
+    text11 = read(path(DOC11))
+    for i in ["TD-F08", "CO-05", "CO-06", *(x["id"] for x in reg["admissions"]), *(x["id"] for x in reg["formal_comparison_entry"]["conditions"])]:
+        if i not in text11:
+            err(f"{DOC11}: {i} is not in the report")
+    for t, doc in ((text8, DOC8), (text9, DOC9), (text10, DOC10), (text11, DOC11)):
         for r in set(re.findall(r"`(JC\w+\.\w+)`", t)):
             if not known(r):
                 err(f"{doc}: no {r}")
