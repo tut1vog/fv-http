@@ -28,7 +28,6 @@ INDEXES = [
     ("docs/smuggling-candidates-frozen.txt", "冻结清单", "SD 候选定义的打印文本与 sha256"),
     ("docs/e2e-statements.txt", "陈述快照", "打印陈述"),
     ("docs/legacy-statements.txt", "陈述快照", "打印陈述"),
-    ("scripts/assurance-manifest.txt", "审计清单", "名字（Print Assumptions）"),
     ("scripts/e2e-manifest.txt", "审计清单", "名字（Print Assumptions）"),
     ("scripts/legacy-proof-manifest.txt", "审计清单", "名字、A–D 分类、13 列审计属性"),
     ("scripts/check-assumptions.sh", "审计脚本", "Print Assumptions 名单"),
