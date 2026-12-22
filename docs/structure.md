@@ -705,6 +705,7 @@
 | `docs/eval-protocol.md` | EVAL（现有理论对公开走私研究的解释能力）的冻结协议：来源选取与逐节穷举、评价单位与去重键、L0–L5 的必要证据、独立性检查 IC1–IC8、未达到的原因代码、指标与分母、冻结次序 |
 | `docs/eval-protocol-v2.md` | EVAL 协议 v2（EVAL-F01–F04）：外部判断拆为边界、数目、归属、连接、后果五维；读取状态三分，证据可靠性与充分性分开；未达到原因的判定次序；条件推导覆盖率；冻结锚定到历史提交、不得原地更新 |
 | `docs/eval-protocol-v3.md` | EVAL 协议 v3（EVAL-II）：评价轮次目录 `evidence/eval/round-<n>/`；评价对象绑定基准、理论基线与定理清单；定理审计（陈述复核、普遍性四类、前提种类与状态、可满足性、定理侧结论泄漏）；现象—定理对应（严格蕴含、条件蕴含、部分对应、仅相关，带 IC1、IC2）；评分范围与 `NOT_ASSESSED`；L1、L2 指标的分层统计；轮次冻结 |
+| `docs/eval-v2.md` | EVAL-II 报告：评价对象、定理审计（陈述更正、普遍性、前提依据、可满足性、结论泄漏）、现象—定理对应、L1、L2 判定与分层、已经建立的结论及其适用边界、局限；汇总块由 `scripts/check-eval.py --write-summary` 生成；数据在 `evidence/eval/round-2/` |
 | `docs/eval-v1.md`、`docs/entry/eval.md` | EVAL-I 报告：交叉评审后的修正（EVAL-F01–F04）、历史研究基准的规模与构成、读取状态与证据可靠性、五维外部判断、全文取得后的更正、已有成果索引、验收问题自查、局限与研究负责人的决定；汇总块由 `scripts/check-eval.py --write-summary` 生成；EVAL 研究线的入口文档片段 |
 | `docs/theorems.md` | 核心定理索引（按研究线，`scripts/check-readme-theorems.py` 核对名字），附录 A 是早期主定理的完整陈述 |
 | `docs/limitations.md` | 已知局限的统一入口：范围、可信基、外部义务、代码层证明的未接部分、各研究线模型的范围 |

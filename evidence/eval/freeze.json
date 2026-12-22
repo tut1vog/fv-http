@@ -13,12 +13,16 @@
   "evidence/eval/benchmark.json": "f11296f0fb945e4703fb017ad0fc2b442f4d67ec0038971dc787b8af7223f4a1",
   "docs/eval-protocol-v3.md": "faed637a0543df2704c8cffe367d3a6ac55b2222ed02a1ef8aa00f383b84fb03",
   "evidence/eval/rubric-3.json": "123635dd3348d885b8d0f40bdd447e6c14992f3c92a72f3afa6b6c5f41ceca0b",
-  "evidence/eval/schema-3.json": "cd6ff37fdc8253a3ec820640348380e3df8e90b83e82b46093319e7a0ccfacf9"
+  "evidence/eval/schema-3.json": "cd6ff37fdc8253a3ec820640348380e3df8e90b83e82b46093319e7a0ccfacf9",
+  "evidence/eval/round-2/object.json": "752ed4ba3f78d11fc0c6777c0175940b75f2173c142354127b7f05f2b305994b",
+  "evidence/eval/round-2/audit.json": "453847b3e7bdaf05b96de9b9fbd8bc8a8baca3d2441b2e1b56fa4d3ae54f2369",
+  "evidence/eval/round-2/correspondence.json": "75f0721169daeb3b36a462070ffe814679c7bd565ed9bed9d49569177a01d53d",
+  "evidence/eval/round-2/ratings.json": "76905216e8e38c5eb8d1a3c3b3c42f4503af33f0b645880d4cfd821f5e705a7f"
  },
  "protocols": {
   "1": "465437eacc014ff64022db638b1c2f1510cb8d2e",
   "2": "5decfa0674339fcfc86c898862b8c8a75934d568",
-  "3": null
+  "3": "94468c450661d110865944c15ad11ec2b20bc6a3"
  },
  "benchmarks": [
   {
@@ -31,6 +35,19 @@
     "evidence/eval/benchmark.json"
    ],
    "commit": "a322ea9fb9381d87daf97bf7535a432b47ce3ece"
+  }
+ ],
+ "rounds": [
+  {
+   "round": "round-2",
+   "protocol": 3,
+   "files": [
+    "evidence/eval/round-2/object.json",
+    "evidence/eval/round-2/audit.json",
+    "evidence/eval/round-2/correspondence.json",
+    "evidence/eval/round-2/ratings.json"
+   ],
+   "commit": null
   }
  ]
 }
