@@ -3,6 +3,11 @@
  "files": {
   "docs/eval-protocol.md": "0e5fe9815c32cf48c5a2038993818b2f915cfffe1074fc60db68a8ac314cf30e",
   "evidence/eval/rubric.json": "c65c3e78123e095165db2cf403e43204756a82376747cee75e7553cdd5047aac",
-  "evidence/eval/schema.json": "678cab48eb34fb84d86edd61e30b6f7b96726dc9fabcd3605453c1c7d3b76750"
- }
+  "evidence/eval/schema.json": "678cab48eb34fb84d86edd61e30b6f7b96726dc9fabcd3605453c1c7d3b76750",
+  "evidence/eval/sources.json": "75ed600c7d194be5c574dd72aaf1d9863c089e50c13fc48d96c3513253a2f7e5",
+  "evidence/eval/claims.json": "36b853c612a75f0ec04d6fe41343b50321a800b407d0f7180414f6ef1c203052",
+  "evidence/eval/evidence.json": "93caa48f68579cd0fc0db06c230b8e84b37d80f74b6e86f12a37a92aa6f907e7",
+  "evidence/eval/benchmark.json": "6aa7a2a3a8a43d769da5ff2cc4e284933ef0db2227131b497841b4fd11165b3f"
+ },
+ "protocol_commit": "465437eacc014ff64022db638b1c2f1510cb8d2e"
 }

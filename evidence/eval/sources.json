@@ -1,0 +1,4591 @@
+{
+ "schema": "eval-sources/1",
+ "note": "EVAL-I 的历史研究目录（EVAL02）。A 层来源逐节处置；B 层只登记书目。retrieval 为 html_text 的来源，正文由脚本从 HTML 抽取，散列记在 text_sha256，正文不入库；tool_summary 的来源经 WebFetch 读取，引文未经脚本比对。RFC 9110、9112 与 EV 登记的提交、测试记录不是研究或公告，不进入目录，在以后的评价轮次中作为 I 类依据使用。",
+ "sources": [
+  {
+   "id": "SRC-K2019",
+   "title": "HTTP Desync Attacks: Request Smuggling Reborn",
+   "authors": [
+    "James Kettle"
+   ],
+   "publisher": "PortSwigger Research",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http-desync-attacks-request-smuggling-reborn",
+   "published": "2019-08-07",
+   "retrieved": "2026-12-22",
+   "retrieval": "html_text",
+   "text_sha256": "e9f47e6745a4fb61b848ea7b79f2f81ad711a273039a0bf4d7aaefc77a936fdd",
+   "tier": "A",
+   "routes": [
+    "R1",
+    "R4"
+   ],
+   "family": "PortSwigger",
+   "prior_use": [
+    "docs/kettle-mapping.md",
+    "docs/da-external-v1.md (K1)",
+    "docs/smuggling-eval-protocol.md"
+   ],
+   "sections": [
+    {
+     "heading": "Abstract",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Core concepts",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-01",
+      "PH-02",
+      "PH-03",
+      "CL-003",
+      "CL-004"
+     ]
+    },
+    {
+     "heading": "Methodology",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Detect",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Confirm",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Explore",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-01"
+     ],
+     "note": "New Relic 的内部字段泄露与 F5 网关是 CL.TE 的实例"
+    },
+    {
+     "heading": "Exploit",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Store",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Attack",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Upgrading XSS",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Grasping the DOM",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "CDN Chaining",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-01"
+     ]
+    },
+    {
+     "heading": "'Harmless' responses",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Web Cache Poisoning",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Web Cache Deception++",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "PayPal",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-01"
+     ]
+    },
+    {
+     "heading": "Demo",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Defence",
+     "disposition": "claims",
+     "refs": [
+      "CL-005",
+      "CL-006"
+     ]
+    },
+    {
+     "heading": "Conclusion",
+     "disposition": "claims",
+     "refs": [
+      "CL-007"
+     ]
+    }
+   ],
+   "note": "正文抽取到「Related Research」为止；页面导航与代码块中的「#」行不是章节。"
+  },
+  {
+   "id": "SRC-K2021",
+   "title": "HTTP/2: The Sequel is Always Worse",
+   "authors": [
+    "James Kettle"
+   ],
+   "publisher": "PortSwigger Research",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http2",
+   "published": "2021-08-05",
+   "retrieved": "2026-12-22",
+   "retrieval": "html_text",
+   "text_sha256": "c831de1c0d8d4a7ddfa270c9970088ecf926786e33b6f1fd75bf4508f5c675ad",
+   "tier": "A",
+   "routes": [
+    "R1",
+    "R4"
+   ],
+   "family": "PortSwigger",
+   "prior_use": [
+    "docs/kettle-mapping.md",
+    "docs/da-external-v1.md"
+   ],
+   "sections": [
+    {
+     "heading": "Outline",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "HTTP/2 for Hackers",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Pseudo-Headers",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Binary Protocol",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Message Length",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "HTTP/2 Desync Attacks",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Request Smuggling via HTTP/2 Downgrades",
+     "disposition": "claims",
+     "refs": [
+      "CL-008"
+     ]
+    },
+    {
+     "heading": "Case Studies",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "H2.CL Desync on Netflix",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-19"
+     ]
+    },
+    {
+     "heading": "H2.TE Desync on Application Load Balancer",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-20"
+     ]
+    },
+    {
+     "heading": "H2.TE via Request Header Injection",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-20"
+     ]
+    },
+    {
+     "heading": "H2.X via Request Splitting",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-23"
+     ]
+    },
+    {
+     "heading": "H2.TE via Header Name Injection",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-20"
+     ]
+    },
+    {
+     "heading": "H2.TE via Request Line Injection",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-20"
+     ]
+    },
+    {
+     "heading": "Desync-Powered Request Tunnelling",
+     "disposition": "claims",
+     "refs": [
+      "CL-015"
+     ]
+    },
+    {
+     "heading": "Tunnelling Confirmation",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-49"
+     ]
+    },
+    {
+     "heading": "Tunnel Vision",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-39"
+     ]
+    },
+    {
+     "heading": "Tunnelling Exploitation: Guessing Internal Headers",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Tunnelling Exploitation: Leaking Internal Headers",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-24"
+     ]
+    },
+    {
+     "heading": "Tunnelling Exploitation: Cache Poisoning",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "HTTP/2 Exploit Primitives",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Ambiguity and HTTP/2",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-25",
+      "PH-26"
+     ]
+    },
+    {
+     "heading": "URL Prefix Injection",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-27"
+     ]
+    },
+    {
+     "heading": "Header Name Splitting",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-28"
+     ]
+    },
+    {
+     "heading": "Request Line Injection",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-29"
+     ]
+    },
+    {
+     "heading": "Header Tampering Wrap",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-30"
+     ]
+    },
+    {
+     "heading": "Essential Information",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Hidden HTTP/2",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Connection",
+     "disposition": "claims",
+     "refs": [
+      "CL-025"
+     ]
+    },
+    {
+     "heading": "Tooling",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Burp Suite",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Defence",
+     "disposition": "claims",
+     "refs": [
+      "CL-026"
+     ]
+    },
+    {
+     "heading": "Further Reading",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ],
+   "note": "正文抽取到「Related Research」为止；「HTTP/1.1:」「HTTP/2:」两行是示例标签，不是章节。"
+  },
+  {
+   "id": "SRC-K2022",
+   "title": "Browser-Powered Desync Attacks: A New Frontier in HTTP Request Smuggling",
+   "authors": [
+    "James Kettle"
+   ],
+   "publisher": "PortSwigger Research",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/browser-powered-desync-attacks",
+   "published": "2022-08-10",
+   "retrieved": "2026-12-22",
+   "retrieval": "html_text",
+   "text_sha256": "ccb0e5207d3ecfd9f4b0063f917b359948377d2c66476c3bcab96df90173b6b4",
+   "tier": "A",
+   "routes": [
+    "R1",
+    "R4"
+   ],
+   "family": "PortSwigger",
+   "prior_use": [
+    "docs/kettle-mapping.md",
+    "docs/da-external-v1.md (K2)"
+   ],
+   "sections": [
+    {
+     "heading": "Outline",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Practical application",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "HTTP handling anomalies",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Connection state attacks",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "First-request validation",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-11"
+     ]
+    },
+    {
+     "heading": "First-request routing",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-12"
+     ]
+    },
+    {
+     "heading": "The surprise factor",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-20",
+      "CL-030"
+     ]
+    },
+    {
+     "heading": "Detecting connection-locked CL.TE",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-01",
+      "PH-49"
+     ]
+    },
+    {
+     "heading": "CL.0 browser-compatible desync",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-05",
+      "CL-034"
+     ]
+    },
+    {
+     "heading": "H2.0 on amazon.com",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-21"
+     ]
+    },
+    {
+     "heading": "Client-side desync",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-32"
+     ]
+    },
+    {
+     "heading": "Methodology",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Detect",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-32",
+      "PH-50",
+      "PH-51"
+     ]
+    },
+    {
+     "heading": "Confirm",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Explore",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Store",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Chain&pivot",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Attack",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Case studies",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Akamai - stacked HEAD",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-32",
+      "CL-041"
+     ]
+    },
+    {
+     "heading": "Cisco Web VPN - client-side cache poisoning",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-32"
+     ]
+    },
+    {
+     "heading": "Verisign - fragmented chunk",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-32"
+     ]
+    },
+    {
+     "heading": "Pulse Secure VPN",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-32"
+     ]
+    },
+    {
+     "heading": "Pause-based desync",
+     "disposition": "claims",
+     "refs": [
+      "CL-042"
+     ]
+    },
+    {
+     "heading": "Varnish",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-08"
+     ]
+    },
+    {
+     "heading": "Apache",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-08"
+     ]
+    },
+    {
+     "heading": "Server-side",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-08"
+     ]
+    },
+    {
+     "heading": "Matching timeouts",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "MITM-powered",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-33"
+     ]
+    },
+    {
+     "heading": "Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Further research",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Defence",
+     "disposition": "claims",
+     "refs": [
+      "CL-047"
+     ]
+    },
+    {
+     "heading": "Where are the bounties?",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "Summary",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ],
+   "note": "正文抽取到「Related Research」为止；tc 命令注释中的「#」行不是章节。"
+  },
+  {
+   "id": "SRC-K2025",
+   "title": "HTTP/1.1 must die: the desync endgame",
+   "authors": [
+    "James Kettle"
+   ],
+   "publisher": "PortSwigger Research",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http1-must-die",
+   "published": "2025-08-06",
+   "retrieved": "2026-12-22",
+   "retrieval": "html_text",
+   "text_sha256": "448ebd32ec0b62d74b483106c1b8453a8e81c1fb7f2c2a3fdc5091ed3cc2d22e",
+   "tier": "A",
+   "routes": [
+    "R1",
+    "R4"
+   ],
+   "family": "PortSwigger",
+   "prior_use": [
+    "docs/kettle-mapping.md",
+    "docs/da-external-v1.md (K3)",
+    "docs/ps-v1.md"
+   ],
+   "sections": [
+    {
+     "heading": "Abstract",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Table of contents",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "The desync endgame",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "The fatal flaw in HTTP/1.1",
+     "disposition": "claims",
+     "refs": [
+      "CL-048"
+     ]
+    },
+    {
+     "heading": "Mitigations that hide but don't fix",
+     "disposition": "claims",
+     "refs": [
+      "CL-049"
+     ]
+    },
+    {
+     "heading": "Hacking 20 million websites by accident",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-21"
+     ]
+    },
+    {
+     "heading": "\"HTTP/1 is simple\" and other lies",
+     "disposition": "claims",
+     "refs": [
+      "CL-051"
+     ]
+    },
+    {
+     "heading": "A strategy to win the desync endgame",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Detecting parser discrepancies",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Understanding V-H and H-V discrepancies",
+     "disposition": "claims",
+     "refs": [
+      "CL-052"
+     ]
+    },
+    {
+     "heading": "Turning a V-H discrepancy into a CL.0 desync",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-05"
+     ]
+    },
+    {
+     "heading": "Detection strategies",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-05"
+     ]
+    },
+    {
+     "heading": "Detecting high-risk parsing",
+     "disposition": "claims",
+     "refs": [
+      "CL-054"
+     ]
+    },
+    {
+     "heading": "Exploiting H-V on IIS behind ALB",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-01",
+      "PH-10"
+     ]
+    },
+    {
+     "heading": "Exploiting H-V without Transfer-Encoding",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-06"
+     ]
+    },
+    {
+     "heading": "0.CL desync attacks",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "The 0.CL deadlock",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-06"
+     ]
+    },
+    {
+     "heading": "Breaking the 0.CL deadlock",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-06"
+     ]
+    },
+    {
+     "heading": "Moving beyond 400 Bad Request",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Converting 0.CL into CL.0 with a double-desync",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-06"
+     ]
+    },
+    {
+     "heading": "More desync attacks are coming",
+     "disposition": "claims",
+     "refs": [
+      "CL-060"
+     ]
+    },
+    {
+     "heading": "Expect-based desync attacks",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "The Expect complexity bomb",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-39",
+      "PH-45"
+     ]
+    },
+    {
+     "heading": "Bypassing response header removal",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-40"
+     ]
+    },
+    {
+     "heading": "An unplanned collaboration",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "0.CL desync via vanilla Expect - T-Mobile",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-06"
+     ]
+    },
+    {
+     "heading": "0.CL desync via obfuscated Expect - Gitlab",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-06"
+     ]
+    },
+    {
+     "heading": "CL.0 desync via vanilla Expect - Netlify CDN",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-05"
+     ]
+    },
+    {
+     "heading": "CL.0 desync via obfuscated Expect - Akamai CDN",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-05"
+     ]
+    },
+    {
+     "heading": "Defending against HTTP desync attacks",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Why patching HTTP/1.1 is not enough",
+     "disposition": "claims",
+     "refs": [
+      "CL-068"
+     ]
+    },
+    {
+     "heading": "How secure is HTTP/2 compared to HTTP/1?",
+     "disposition": "claims",
+     "refs": [
+      "CL-069"
+     ]
+    },
+    {
+     "heading": "How to defeat request smuggling with HTTP/2",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "How to survive with HTTP/1.1",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "How you can help kill HTTP/1.1",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ],
+   "note": "正文抽取到「Related Research」为止。"
+  },
+  {
+   "id": "SRC-CRLF2026",
+   "title": "CRLF-Powered Desync Attacks: Beheading HTTP Streams",
+   "authors": [
+    "Tom Stacey",
+    "Tobia Righi"
+   ],
+   "publisher": "PortSwigger Research",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/crlf-powered-desync-attacks",
+   "published": "2026-08-05",
+   "retrieved": "2026-12-22",
+   "retrieval": "html_text",
+   "text_sha256": "ab0eef4227f7fe78df6b881fb783852b040d68e66096a635776c1929c845c206",
+   "tier": "A",
+   "routes": [
+    "R1"
+   ],
+   "family": "PortSwigger",
+   "prior_use": [
+    "docs/kettle-mapping.md"
+   ],
+   "sections": [
+    {
+     "heading": "Found Header Injection? Make it a critical with one prompt",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Abstract",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Collaboration",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Research Origins",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "HTTP Request Smuggling",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Request Header Injection",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-09"
+     ]
+    },
+    {
+     "heading": "Detecting Request Header Injection",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "HTTP Request Splitting",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-09"
+     ]
+    },
+    {
+     "heading": "Response Queue Poisoning via Request Splitting",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-09"
+     ]
+    },
+    {
+     "heading": "RQP Inside the Infrastructure of a CDN",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-09"
+     ]
+    },
+    {
+     "heading": "Header Injection via Custom Upstream Header",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-09"
+     ]
+    },
+    {
+     "heading": "Header Injection via Non-Path Insertion Points",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-09"
+     ]
+    },
+    {
+     "heading": "AI-Generated Detection Techniques",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "CRLF-Powered CL.TE Desync Attacks",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-01"
+     ]
+    },
+    {
+     "heading": "The Desync Disaster",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-01"
+     ]
+    },
+    {
+     "heading": "The Nested Response Mystery",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-41"
+     ]
+    },
+    {
+     "heading": "Cache Poisoning & AI-Generated HEAD Gadget",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-01"
+     ]
+    },
+    {
+     "heading": "Browser-Powered CRLF Desync Attacks",
+     "disposition": "claims",
+     "refs": [
+      "CL-075"
+     ]
+    },
+    {
+     "heading": "CRLF-Powered Desync Worms",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "HTTP Request Tunnelling",
+     "disposition": "claims",
+     "refs": [
+      "CL-076"
+     ]
+    },
+    {
+     "heading": "Bypassing Blind Request Tunnelling",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-40"
+     ]
+    },
+    {
+     "heading": "Bypassing Access Controls via Request Tunnelling",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-40"
+     ]
+    },
+    {
+     "heading": "Browser-Powered Connection-Locked Desyncs",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Browser-Powered 0.CL",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-06"
+     ]
+    },
+    {
+     "heading": "Browser-Powered IP-Locked Desyncs",
+     "disposition": "claims",
+     "refs": [
+      "CL-079"
+     ]
+    },
+    {
+     "heading": "Browser-Powered Request Splitting - HEAD + Range",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-23"
+     ]
+    },
+    {
+     "heading": "Browser-Powered Request Splitting - Stealing HTTPOnly Cookies",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-23"
+     ]
+    },
+    {
+     "heading": "Bypassing Response Header Removal",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-40"
+     ]
+    },
+    {
+     "heading": "Response Header Injection",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-46"
+     ]
+    },
+    {
+     "heading": "Cookie Tossing - TikTok",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "XSS on a Redirect Response",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Reverse Desync Attacks",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-44"
+     ]
+    },
+    {
+     "heading": "Defence",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Tooling",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Further Research",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Key Takeaways",
+     "disposition": "claims",
+     "refs": [
+      "CL-083"
+     ]
+    },
+    {
+     "heading": "Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ],
+   "note": "正文抽取到「Related Research」为止；nginx.conf 示例中的「#」行不是章节。"
+  },
+  {
+   "id": "SRC-NODE-2022-07",
+   "title": "July 7th 2022 Security Releases",
+   "authors": [
+    "Node.js project"
+   ],
+   "publisher": "Node.js",
+   "kind": "vendor_advisory",
+   "url": "https://nodejs.org/en/blog/vulnerability/july-2022-security-releases",
+   "published": "2022-07-07",
+   "retrieved": "2026-12-22",
+   "retrieval": "html_text",
+   "text_sha256": "783d138526125a5e00aa6d23d37d34332a87754087c2d0de3cd06a94ebc25729",
+   "tier": "A",
+   "routes": [
+    "R3"
+   ],
+   "family": "Node.js",
+   "prior_use": [
+    "evidence/ev"
+   ],
+   "sections": [
+    {
+     "heading": "(Update 07-July-2022) Security releases available",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "HTTP Request Smuggling - Flawed Parsing of Transfer-Encoding (Medium)(CVE-2022-32213)",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-34"
+     ]
+    },
+    {
+     "heading": "HTTP Request Smuggling - Improper Delimiting of Header Fields (Medium)(CVE-2022-32214)",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-36"
+     ]
+    },
+    {
+     "heading": "HTTP Request Smuggling - Incorrect Parsing of Multi-line Transfer-Encoding (Medium)(CVE-2022-32215)",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-35"
+     ]
+    },
+    {
+     "heading": "DNS rebinding in --inspect via invalid IP addresses (High)(CVE-2022-32212)",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "DLL Hijacking on Windows (High)(CVE-2022-32223)",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Attempt to read openssl.cnf from /home/iojs/build/ upon startup (Medium)(CVE-2022-32222)",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "OpenSSL - AES OCB fails to encrypt some bytes (Medium)(CVE-2022-2097)",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Downloads and release details",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "(Update 07-Jul-2022) Security Release target July 7th",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "(Update 05-Jul-2022) OpenSSL Security Release Assessement",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Analysis",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Heap memory corruption with RSA private key operation (CVE-2022-2274) (HIGH)",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "AES OCB fails to encrypt some bytes (CVE-2022-2097) (MODERATE)",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "(Update 04-Jul-2022) OpenSSL Security Release",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Summary",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Impact",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Release timing",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Contact and future updates",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-NODE-2022-09",
+   "title": "September 23rd 2022 Security Releases",
+   "authors": [
+    "Node.js project"
+   ],
+   "publisher": "Node.js",
+   "kind": "vendor_advisory",
+   "url": "https://nodejs.org/en/blog/vulnerability/september-2022-security-releases",
+   "published": "2022-09-23",
+   "retrieved": "2026-12-22",
+   "retrieval": "html_text",
+   "text_sha256": "63e2bc53b62d2818430f49236ade87239e9a2e5e24ca529da9f29a327e04740c",
+   "tier": "A",
+   "routes": [
+    "R3"
+   ],
+   "family": "Node.js",
+   "prior_use": [
+    "evidence/ev"
+   ],
+   "sections": [
+    {
+     "heading": "(Update 26-September-2022) Security releases available",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "(Update 23-September-2022) Security releases available",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "DNS rebinding in --inspect (insufficient fix of CVE-2022-32212 affecting macOS devices) (High) (CVE-2022-32212, CVE-2018-7160)",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "HTTP Request Smuggling Due to Incorrect Parsing of Multi-line Transfer-Encoding (Medium) (improper fix for CVE-2022-32215)",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-35"
+     ]
+    },
+    {
+     "heading": "CVE-2022-32213 bypass via obs-fold mechanic (Medium) (CVE-2022-32213)",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-37"
+     ]
+    },
+    {
+     "heading": "HTTP Request Smuggling Due to Incorrect Parsing of Header Fields (Medium) (CVE-2022-35256)",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-36"
+     ]
+    },
+    {
+     "heading": "Node 18 reads openssl.cnf from /home/iojs/build/... upon startup on macOS (Medium) (CVE-2022-32222)",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Weak randomness in WebCrypto keygen (High) (CVE-2022-35255)",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Downloads and release details",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "(Update 22-September-2022) Security releases postponed",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Summary",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Impact",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Release timing",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Contact and future updates",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-CVE-2022-32213",
+   "title": "CVE-2022-32213 record",
+   "authors": [
+    "CVE Program (CNA record)"
+   ],
+   "publisher": "CVE Program",
+   "kind": "cve_record",
+   "url": "https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/32xxx/CVE-2022-32213.json",
+   "published": "2022-07-14",
+   "retrieved": "2026-12-22",
+   "retrieval": "repo_extract",
+   "retrieval_note": "CVEProject/cvelistV5 仓库中的 JSON 记录，取 containers.cna.descriptions 字段",
+   "tier": "A",
+   "routes": [
+    "R3"
+   ],
+   "family": "Node.js",
+   "prior_use": [
+    "evidence/ev"
+   ],
+   "sections": [
+    {
+     "heading": "descriptions",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-34"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "SRC-CVE-2022-32214",
+   "title": "CVE-2022-32214 record",
+   "authors": [
+    "CVE Program (CNA record)"
+   ],
+   "publisher": "CVE Program",
+   "kind": "cve_record",
+   "url": "https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/32xxx/CVE-2022-32214.json",
+   "published": "2022-07-14",
+   "retrieved": "2026-12-22",
+   "retrieval": "repo_extract",
+   "retrieval_note": "CVEProject/cvelistV5 仓库中的 JSON 记录，取 containers.cna.descriptions 字段",
+   "tier": "A",
+   "routes": [
+    "R3"
+   ],
+   "family": "Node.js",
+   "prior_use": [
+    "evidence/ev"
+   ],
+   "sections": [
+    {
+     "heading": "descriptions",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-36"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "SRC-CVE-2022-32215",
+   "title": "CVE-2022-32215 record",
+   "authors": [
+    "CVE Program (CNA record)"
+   ],
+   "publisher": "CVE Program",
+   "kind": "cve_record",
+   "url": "https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/32xxx/CVE-2022-32215.json",
+   "published": "2022-07-14",
+   "retrieved": "2026-12-22",
+   "retrieval": "repo_extract",
+   "retrieval_note": "CVEProject/cvelistV5 仓库中的 JSON 记录，取 containers.cna.descriptions 字段",
+   "tier": "A",
+   "routes": [
+    "R3"
+   ],
+   "family": "Node.js",
+   "prior_use": [
+    "evidence/ev"
+   ],
+   "sections": [
+    {
+     "heading": "descriptions",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-35"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "SRC-CVE-2022-35256",
+   "title": "CVE-2022-35256 record",
+   "authors": [
+    "CVE Program (CNA record)"
+   ],
+   "publisher": "CVE Program",
+   "kind": "cve_record",
+   "url": "https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/35xxx/CVE-2022-35256.json",
+   "published": "2022-12-05",
+   "retrieved": "2026-12-22",
+   "retrieval": "repo_extract",
+   "retrieval_note": "CVEProject/cvelistV5 仓库中的 JSON 记录，取 containers.cna.descriptions 字段",
+   "tier": "A",
+   "routes": [
+    "R3"
+   ],
+   "family": "Node.js",
+   "prior_use": [
+    "evidence/ev"
+   ],
+   "sections": [
+    {
+     "heading": "descriptions",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-36"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "SRC-CVE-2025-4366",
+   "title": "CVE-2025-4366 record",
+   "authors": [
+    "CVE Program (CNA record)"
+   ],
+   "publisher": "CVE Program",
+   "kind": "cve_record",
+   "url": "https://github.com/CVEProject/cvelistV5/blob/main/cves/2025/4xxx/CVE-2025-4366.json",
+   "published": "2025-05-22",
+   "retrieved": "2026-12-22",
+   "retrieval": "repo_extract",
+   "retrieval_note": "CVEProject/cvelistV5 仓库中的 JSON 记录，取 containers.cna.descriptions 字段",
+   "tier": "A",
+   "routes": [
+    "R3"
+   ],
+   "family": "Cloudflare",
+   "prior_use": [
+    "evidence/ev"
+   ],
+   "sections": [
+    {
+     "heading": "descriptions",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-18"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "SRC-CF-PINGORA",
+   "title": "Resolving a request smuggling vulnerability in Pingora",
+   "authors": [
+    "Edward Wang",
+    "Andrew Hauck",
+    "Aki Shugaeva"
+   ],
+   "publisher": "Cloudflare",
+   "kind": "vendor_advisory",
+   "url": "https://blog.cloudflare.com/resolving-a-request-smuggling-vulnerability-in-pingora/",
+   "published": "2025-05-22",
+   "retrieved": "2026-12-22",
+   "retrieval": "html_text",
+   "retrieval_note": "取得全文（HTML 抽取为纯文本），引文由脚本逐字比对",
+   "text_sha256": "fae6a4f798e48689f2e44d831fe0e04fbcbce2f1a839499ff25e6d2f14ec8eae",
+   "tier": "A",
+   "routes": [
+    "R3"
+   ],
+   "family": "Cloudflare",
+   "prior_use": [
+    "evidence/ev"
+   ],
+   "sections": [
+    {
+     "heading": "What was the vulnerability?",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-18"
+     ]
+    },
+    {
+     "heading": "What is request smuggling?",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Request smuggling vulnerability in Pingora",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-18"
+     ]
+    },
+    {
+     "heading": "CDN request smuggling and hijacking",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Remediation and next steps",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Timeline",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-WATCHFIRE2005",
+   "title": "HTTP Request Smuggling",
+   "authors": [
+    "Chaim Linhart",
+    "Amit Klein",
+    "Ronen Heled",
+    "Steve Orrin"
+   ],
+   "publisher": "Watchfire",
+   "kind": "research_article",
+   "url": "https://www.cgisecurity.com/lib/HTTP-Request-Smuggling.pdf",
+   "published": "2005-06",
+   "retrieved": "2026-12-22",
+   "retrieval": "tool_summary",
+   "retrieval_note": "经 WebFetch 读取（返回模型转述，引文由工具给出、未经脚本逐字比对，需人工复核）；本环境的代理拒绝该主机的直接下载；原始地址 watchfire.com 已失效，取自 cgisecurity.com 的镜像；公告见 seclists.org/bugtraq/2005/Jun/25",
+   "tier": "A",
+   "routes": [
+    "R4"
+   ],
+   "family": "Watchfire",
+   "prior_use": [
+    "docs/da-external-v2.md (W1)",
+    "docs/smuggling-eval-protocol.md (E0)"
+   ],
+   "sections": [
+    {
+     "heading": "Abstract",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Executive Summary",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "What is HTTP Request Smuggling?",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "What damage can HRS inflict?",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Example #1: Web Cache Poisoning",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-03"
+     ]
+    },
+    {
+     "heading": "Example #2: Firewall/IPS/IDS evasion",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-03"
+     ]
+    },
+    {
+     "heading": "Example #3: Forward vs. backward HRS",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-06"
+     ]
+    },
+    {
+     "heading": "Example #4: Request Hijacking",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Example #5: Request Credential Hijacking",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "HRS techniques",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-02",
+      "PH-03",
+      "PH-06",
+      "PH-07"
+     ]
+    },
+    {
+     "heading": "Protecting your site against HRS",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "About Watchfire",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "References",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-TREQS",
+   "title": "T-Reqs: HTTP Request Smuggling with Differential Fuzzing",
+   "authors": [
+    "Bahruz Jabiyev",
+    "Steven Sprecher",
+    "Kaan Onarlioglu",
+    "Engin Kirda"
+   ],
+   "publisher": "ACM CCS 2021",
+   "kind": "academic_paper",
+   "url": "https://swsprec.com/papers/treqs.pdf",
+   "published": "2021-11",
+   "retrieved": "2026-12-22",
+   "retrieval": "tool_summary",
+   "retrieval_note": "经 WebFetch 读取（返回模型转述，引文由工具给出、未经脚本逐字比对，需人工复核）；本环境的代理拒绝该主机的直接下载",
+   "tier": "A",
+   "routes": [
+    "R2",
+    "R4"
+   ],
+   "family": "Jabiyev-Kirda",
+   "prior_use": [
+    "docs/da-external-v2.md (A1)",
+    "evidence/ev"
+   ],
+   "sections": [
+    {
+     "heading": "1 INTRODUCTION",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2 BACKGROUND & RELATED WORK",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.1 HTTP Requests & Chunked Encoding",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.2 HTTP Request Smuggling (HRS)",
+     "disposition": "claims",
+     "refs": [
+      "CL-104"
+     ]
+    },
+    {
+     "heading": "2.3 Differential Fuzzing",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.4 Other Related Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3 RESEARCH QUESTIONS & METHOD",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4 T-REQS SYSTEM DESIGN",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.1 Input Generation",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.2 Mutating Inputs",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.3 String Mutations",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.4 Tree mutations",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5 EXPERIMENT DETAILS AND RESULTS",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.1 Stage 1 - Finding Discrepancies",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.1.1 Request Line Experiment Details",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.1.2 Request Headers Experiment Details",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.1.3 Request Body Experiment Details",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.2 Stage 2 - Discrepancy Reduction and Classification",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.2.1 Request Line Experiment",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-05"
+     ]
+    },
+    {
+     "heading": "5.2.2 Request Headers Experiment",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-01",
+      "PH-02"
+     ]
+    },
+    {
+     "heading": "5.2.3 Request Body Experiment",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-02"
+     ]
+    },
+    {
+     "heading": "5.3 Stage 3+ - Determining Discrepancy HRS Potential",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-01"
+     ]
+    },
+    {
+     "heading": "5.3.1 Request Line Mutations",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-51"
+     ]
+    },
+    {
+     "heading": "5.3.2 Header Mutations",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-51",
+      "PH-52"
+     ]
+    },
+    {
+     "heading": "5.3.3 Body Mutations",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-52"
+     ]
+    },
+    {
+     "heading": "5.3.4 Reasoning about Discrepancies",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6 IMPACT ASSESSMENT",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "6.1 Demonstrating Possible Attacks",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "6.2 Estimating Server Combinations",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6.3 Comparing T-Reqs to Existing Tools",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.4 Testing HRS in the Wild",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "7 DISCUSSION",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "8 CONCLUSION",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "ACKNOWLEDGMENTS",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "REFERENCES",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "A",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "B",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "C",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-FRAMESHIFTER",
+   "title": "FRAMESHIFTER: Security Implications of HTTP/2-to-HTTP/1 Conversion Anomalies",
+   "authors": [
+    "Bahruz Jabiyev",
+    "Steven Sprecher",
+    "Anthony Gavazzi",
+    "Tommaso Innocenti",
+    "Kaan Onarlioglu",
+    "Engin Kirda"
+   ],
+   "publisher": "USENIX Security 2022",
+   "kind": "academic_paper",
+   "url": "https://www.usenix.org/system/files/sec22-jabiyev.pdf",
+   "published": "2022-08",
+   "retrieved": "2026-12-22",
+   "retrieval": "pdf_text",
+   "retrieval_note": "取得全文（PDF 经 pdftotext 抽取为纯文本，连字与行末连字符已还原），引文由脚本逐字比对；全文经 spaces-cdn.owlstown.com 上作者主页的副本读取",
+   "text_sha256": "61fe251b884bc64cc8327b149b2409ccb6feb2d6a629ea186bab87f77e5e2f7c",
+   "tier": "A",
+   "routes": [
+    "R2",
+    "R4"
+   ],
+   "family": "Jabiyev-Kirda",
+   "prior_use": [
+    "docs/da-external-v1.md (A2)"
+   ],
+   "sections": [
+    {
+     "heading": "1 Introduction",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2 Background and Related Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.1 HTTP/2 Protocol",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.2 HTTP/2-to-HTTP/1 Conversion",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.3 HTTP/1 Chunked Encoding",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.4 Grammar-Based Fuzz Testing",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.5 Related Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3 Scope and Definitions",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3.1 Investigation Scope",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3.2 Abnormal Conversions",
+     "disposition": "claims",
+     "refs": [
+      "CL-130"
+     ]
+    },
+    {
+     "heading": "4 FRAMESHIFTER",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.1 Generating HTTP/2 Frame Sequences",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.2 Mutating HTTP/2 Frame Sequences",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.2.1 Frame Sequence Mutations",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.2.2 Frame Content Mutations",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5 Experiments",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.1 Experimental Setup",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.2 ONLY-SEQ Experiment",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "5.3 SEQ-CON Experiment",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "5.4 Input Coverage",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6 Findings",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "6.1 Conversion Anomalies",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "6.1.1 Incomplete Content-Length Without Body",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-22"
+     ]
+    },
+    {
+     "heading": "6.1.2 Incomplete Content-Length With Body",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-22"
+     ]
+    },
+    {
+     "heading": "6.1.3 Missing Last Chunk",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-22"
+     ]
+    },
+    {
+     "heading": "6.1.4 Missing Chunk Data Termination",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-22"
+     ]
+    },
+    {
+     "heading": "6.1.5 Missing Chunk Data",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-22"
+     ]
+    },
+    {
+     "heading": "6.1.6 Invalid Header Value",
+     "disposition": "claims",
+     "refs": [
+      "CL-121"
+     ]
+    },
+    {
+     "heading": "6.1.7 Invalid Header Termination",
+     "disposition": "claims",
+     "refs": [
+      "CL-122"
+     ]
+    },
+    {
+     "heading": "6.1.8 Repeating Header Name",
+     "disposition": "claims",
+     "refs": [
+      "CL-123"
+     ]
+    },
+    {
+     "heading": "6.1.9 Repeating Header Value",
+     "disposition": "claims",
+     "refs": [
+      "CL-124"
+     ]
+    },
+    {
+     "heading": "6.1.10 Multiple Forwarded Requests",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-23"
+     ]
+    },
+    {
+     "heading": "6.2 Input Categories",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.2.1 Missing END_STREAM",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.2.2 No Mismatch Check",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.2.3 HEADERS After END_HEADERS",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.2.4 Only First DATA",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.2.5 No Mutation Filter",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.2.6 No Duplicate Check",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.2.7 GET Method with DATA",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.2.8 TRACE with POST",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.3 Causes of Anomalies",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "6.3.1 Mode of Operation",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "6.3.2 Error Handling",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "6.3.3 Insufficient Validation",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "6.3.4 Faulty Retrying",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "7 Attacks",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "7.1 Denial-of-Service",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-22"
+     ]
+    },
+    {
+     "heading": "7.2 Request Blackholing",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-22"
+     ]
+    },
+    {
+     "heading": "7.3 Query-of-Death",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-48"
+     ]
+    },
+    {
+     "heading": "7.4 CPDoS Attack",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-31"
+     ]
+    },
+    {
+     "heading": "7.5 Response Queue Poisoning",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-23"
+     ]
+    },
+    {
+     "heading": "7.6 HTTP Request Smuggling",
+     "disposition": "claims",
+     "refs": [
+      "CL-129"
+     ]
+    },
+    {
+     "heading": "8 Discussion & Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Limitations",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "A Systems Safety Problem...with a Different Spin.",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Ethical Considerations",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Acknowledgments",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "References",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-GARDEN",
+   "title": "The HTTP Garden: Discovering Parsing Vulnerabilities in HTTP/1.1 Implementations by Differential Fuzzing of Request Streams",
+   "authors": [
+    "Ben Kallus",
+    "Prashant Anantharaman",
+    "Michael Locasto",
+    "Sean W. Smith"
+   ],
+   "publisher": "arXiv",
+   "kind": "academic_paper",
+   "url": "https://arxiv.org/pdf/2405.17737",
+   "published": "2024-05-28",
+   "retrieved": "2026-12-22",
+   "retrieval": "pdf_text",
+   "retrieval_note": "取得全文（PDF 经 pdftotext 抽取为纯文本，连字与行末连字符已还原），引文由脚本逐字比对；经 ar5iv.labs.arxiv.org 的 HTML 版本读取",
+   "text_sha256": "e2c32df3b9d831974c5d4d373b156fbfeaaada3d1fe775e735cdc1f0c369e2f8",
+   "tier": "A",
+   "routes": [
+    "R2",
+    "R4"
+   ],
+   "family": "Kallus-Smith",
+   "prior_use": [
+    "docs/da-external-v1.md (A3)",
+    "evidence/ev"
+   ],
+   "sections": [
+    {
+     "heading": "1 Introduction",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2 Background",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.1 HTTP/1.1",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.2 HTTP Server Classes",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.3 Connection Reuse",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.4 Message Format",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.5 HTTP Request Smuggling",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.6 CPDoS",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-16"
+     ]
+    },
+    {
+     "heading": "3 Related Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3.1 T-Reqs and FRAMESHIFTER",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3.2 HDiff",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3.3 Differential Testing",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "4 HTTP Garden",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Echo Servers.",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5 Coverage-Guided Differential Fuzzing",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.1 Fuzzing",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.2 Feedback",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.3 Parent Selection",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.4 Mutations",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.5 Reporting Criteria",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Meaningfulness.",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Durability.",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.6 REPL",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6 Findings",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6.1 Integer Parsing Attacks",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-03"
+     ]
+    },
+    {
+     "heading": "6.2 Chunk Parsing Attacks",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-04"
+     ]
+    },
+    {
+     "heading": "6.3 Field Line Parsing Attacks",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-10"
+     ]
+    },
+    {
+     "heading": "6.4 Field Value Parsing Attacks",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-02"
+     ]
+    },
+    {
+     "heading": "6.5 Denial of Service Attacks",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-47"
+     ]
+    },
+    {
+     "heading": "7 Discussion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Comparing the HTTP Garden to HDiff and T-Reqs",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "What's Missing from the Standards?",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Blame everybody.",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Do HTTP/2 and HTTP/3 Solve the Problem?",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Future Work.",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "8 Acknowledgements",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "References",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-GUDIFU",
+   "title": "Gudifu: Guided Differential Fuzzing for HTTP Request Parsing Discrepancies",
+   "authors": [
+    "Bahruz Jabiyev",
+    "Anthony Gavazzi",
+    "Kaan Onarlioglu",
+    "Engin Kirda"
+   ],
+   "publisher": "RAID 2024 (ACM)",
+   "kind": "academic_paper",
+   "url": "https://par.nsf.gov/servlets/purl/10615789",
+   "published": "2024",
+   "retrieved": "2026-12-22",
+   "retrieval": "tool_summary",
+   "retrieval_note": "经 WebFetch 读取（返回模型转述，引文由工具给出、未经脚本逐字比对，需人工复核）；本环境的代理拒绝该主机的直接下载；第 5 节的差异表只作统计，逐项未抽取",
+   "tier": "A",
+   "routes": [
+    "R2",
+    "R4"
+   ],
+   "family": "Jabiyev-Kirda",
+   "prior_use": [
+    "docs/da-external-v1.md (A5)"
+   ],
+   "sections": [
+    {
+     "heading": "1 Introduction",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2 Background and Related Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3 Approach",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "3.1 Shared Input Corpus",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "3.2 Fuzzer Instances",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "3.3 Target Servers",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "3.4 Echo Servers",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "3.5 Request Database and Search Method",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4 Experimentation",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.1 Configuring Servers",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.2 Capturing Cacheable Responses",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5 Parsing Discrepancies",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "5.1 Request Line Discrepancies",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "5.2 Request Header Discrepancies",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "5.3 Request Body Discrepancies",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "5.4 Cacheable Responses",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6 Attacks",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "6.1 Access Control Bypass",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-15"
+     ]
+    },
+    {
+     "heading": "6.2 Cache Poisoning Denial-of-Service",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-16"
+     ]
+    },
+    {
+     "heading": "6.3 HTTP Request Smuggling",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-05"
+     ]
+    },
+    {
+     "heading": "7 Comparison with Other Tools",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "8 Discussion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "8.1 Limitations",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "8.2 Potential Improvements",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "8.3 Addressing Discrepancy Attacks",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "8.4 Vendor Responses",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "9 Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Acknowledgments",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "References",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-TOPCUOGLU2025",
+   "title": "HTTP Request Synchronization Defeats Discrepancy Attacks",
+   "authors": [
+    "Cem Topcuoglu",
+    "Kaan Onarlioglu",
+    "Steven Sprecher",
+    "Engin Kirda"
+   ],
+   "publisher": "arXiv",
+   "kind": "academic_paper",
+   "url": "https://arxiv.org/pdf/2510.09952",
+   "published": "2025-10-11",
+   "retrieved": "2026-12-22",
+   "retrieval": "pdf_text",
+   "retrieval_note": "取得全文（PDF 经 pdftotext 抽取为纯文本，连字与行末连字符已还原），引文由脚本逐字比对",
+   "text_sha256": "42ada1894358c85644f4becc8c5ef50db242619e08f3a6e155651e102a6b4d0c",
+   "tier": "A",
+   "routes": [
+    "R2",
+    "R4"
+   ],
+   "family": "Jabiyev-Kirda",
+   "prior_use": [
+    "docs/da-external-v1.md (A4)"
+   ],
+   "sections": [
+    {
+     "heading": "1. Introduction",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2. Background and Related Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.1 HTTP Essentials",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.2 HTTP Extensibility",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.3 HTTP Processing Discrepancy Attacks",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-01",
+      "PH-13",
+      "PH-14"
+     ]
+    },
+    {
+     "heading": "2.4 Attacks & Measurements in Prior Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.5 Defenses in Prior Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3. Research Statement",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "4. Design",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "5. Implementation",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "5.1 Path and Host Name",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "5.2 Body Length",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "5.3 History Authentication and Integrity",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "5.4 Summary",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "6. Evaluation",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.1 Server Modifications",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.2 Performance Impact",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6.3 Security",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.3.1 Case Study 1: Path Confusion",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-53"
+     ]
+    },
+    {
+     "heading": "6.3.2 Case Study 2: Host Confusion",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-54"
+     ]
+    },
+    {
+     "heading": "6.3.3 Case Study 3: Request Framing Confusion",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-05"
+     ]
+    },
+    {
+     "heading": "7. Limitations",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "8. Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "References",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Ethical Considerations",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Open Science",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "CVEs Used For Security Evaluation",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-KLEIN2020",
+   "title": "HTTP Request Smuggling in 2020 - New Variants, New Defenses and New Challenges",
+   "authors": [
+    "Amit Klein"
+   ],
+   "publisher": "Black Hat USA 2020",
+   "kind": "research_article",
+   "url": "https://i.blackhat.com/USA-20/Wednesday/us-20-Klein-HTTP-Request-Smuggling-In-2020-New-Variants-New-Defenses-And-New-Challenges-wp.pdf",
+   "published": "2020-08",
+   "retrieved": "2026-12-22",
+   "retrieval": "tool_summary",
+   "retrieval_note": "经 WebFetch 读取（返回模型转述，引文由工具给出、未经脚本逐字比对，需人工复核）；本环境的代理拒绝该主机的直接下载",
+   "tier": "A",
+   "routes": [
+    "R2",
+    "R4"
+   ],
+   "family": "Klein",
+   "prior_use": [
+    "docs/smuggling-eval-protocol.md (列为未纳入)"
+   ],
+   "sections": [
+    {
+     "heading": "Introduction",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "My Contribution",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Related Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Research Scope",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Part 1 – New Variants",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "Variant 1: “Header SP/CR junk: …”",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-03"
+     ]
+    },
+    {
+     "heading": "Variant 2 – “Wait for It”",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-08"
+     ]
+    },
+    {
+     "heading": "Variant 3 – HTTP/1.2 to bypass mod_security-like defense",
+     "disposition": "claims",
+     "refs": [
+      "CL-149"
+     ]
+    },
+    {
+     "heading": "Variant 4 – a plain solution",
+     "disposition": "claims",
+     "refs": [
+      "CL-150"
+     ]
+    },
+    {
+     "heading": "Variant 5 – “CR header”",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-06"
+     ]
+    },
+    {
+     "heading": "Vendor Status",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Part 2 – New Defenses",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Some Flawed Approaches (for Proxy Servers)",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Normalization of Outbound HTTP Requests",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "One Outbound HTTP Request per TCP Connection",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "A More Robust Approach",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Starting with mod_security",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Defending HTTP/1.x against HTTP Request Smuggling",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Implementing on Multiple Layers",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Socket Abstraction Layer (SAL)",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Challenges and Lessons Learned:",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "HTTP/1.x Request Smuggling Firewall (RSFW)",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Part 3 – New Challenges",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "CR is Hyphenated (or in Uppercase?)",
+     "disposition": "claims",
+     "refs": [
+      "CL-154"
+     ]
+    },
+    {
+     "heading": "Signed Content-Length",
+     "disposition": "claims",
+     "refs": [
+      "CL-151"
+     ]
+    },
+    {
+     "heading": "Content-Length value with space",
+     "disposition": "claims",
+     "refs": [
+      "CL-152"
+     ]
+    },
+    {
+     "heading": "Chunky Monkey Business",
+     "disposition": "claims",
+     "refs": [
+      "CL-153"
+     ]
+    },
+    {
+     "heading": "Conclusions",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-HDHUNTER",
+   "title": "The Silent Danger in HTTP: Identifying HTTP Desync Vulnerabilities with Gray-box Testing",
+   "authors": [
+    "Keran Mu",
+    "Jianjun Chen",
+    "Jianwei Zhuge",
+    "Qi Li",
+    "Haixin Duan",
+    "Nick Feamster"
+   ],
+   "publisher": "USENIX Security 2025",
+   "kind": "academic_paper",
+   "url": "https://www.usenix.org/system/files/usenixsecurity25-mu.pdf",
+   "published": "2025-08",
+   "retrieved": "2026-12-22",
+   "retrieval": "pdf_text",
+   "retrieval_note": "取得全文（PDF 经 pdftotext 抽取为纯文本，连字与行末连字符已还原），引文由脚本逐字比对；工具只给出不超过 125 字符的引文，多数小节只有转述；作者名单未取全",
+   "text_sha256": "e03592d4584c6ab0a89dca6fce0107c8b701a10afe6b8f00c2cd99792448fd89",
+   "tier": "A",
+   "routes": [
+    "R2"
+   ],
+   "family": "Mu",
+   "prior_use": [],
+   "sections": [
+    {
+     "heading": "1 Introduction",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2 Background",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.1 HTTP, CGI, and Request Smuggling",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.2 Fuzzing Techniques",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3 Overview",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "3.1 Threat Model",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "3.2 Challenges",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4 Design",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.1 Workflow",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.2 Test Case Generation",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.2.1 Structure of Test Case",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.2.2 Mutation Strategies",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.2.3 Coverage-directed Feedback",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.3 Snapshot-based Executor",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.3.1 Snapshot-based State Recovery",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.3.2 Support for HTTP Requests, Responses, and CGI Responses",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.4 HTTP Desync Detector",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.4.1 Internal States Extraction",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.4.2 Detection Rule",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5 Evaluation and Findings",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "5.1 Experiment Setup",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.2 Findings",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "5.2.1 Non-standard number parsing",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-04"
+     ]
+    },
+    {
+     "heading": "5.2.2 Inconsistent trailer section acceptance",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-04"
+     ]
+    },
+    {
+     "heading": "5.2.3 Non-standard line separator",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-07"
+     ]
+    },
+    {
+     "heading": "5.2.4 Different request TE.CL handling strategies",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-38"
+     ]
+    },
+    {
+     "heading": "5.2.5 Different response TE.CL handling strategies",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-43"
+     ]
+    },
+    {
+     "heading": "5.2.6 Other notable discrepancies",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-42"
+     ]
+    },
+    {
+     "heading": "5.3 Attacks",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "5.3.1 Request Smuggling",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-04"
+     ]
+    },
+    {
+     "heading": "5.3.2 Request Confusing",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-38"
+     ]
+    },
+    {
+     "heading": "5.3.3 Response Stealing",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-42"
+     ]
+    },
+    {
+     "heading": "5.3.4 Response Forgery",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-43"
+     ]
+    },
+    {
+     "heading": "5.4 Comparison",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6 Discussion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "6.1 Contribution of Fuzzing",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "6.2 Insights",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "6.3 Responsible Disclosure",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "6.4 Mitigation",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "6.5 Limitation",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "7 Related Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "8 Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-WAFFLED",
+   "title": "WAFFLED: Exploiting Parsing Discrepancies to Bypass Web Application Firewalls",
+   "authors": [
+    "Seyed Ali Akhavani",
+    "Bahruz Jabiyev",
+    "Ben Kallus",
+    "Cem Topcuoglu",
+    "Sergey Bratus",
+    "Engin Kirda"
+   ],
+   "publisher": "arXiv",
+   "kind": "academic_paper",
+   "url": "https://arxiv.org/pdf/2503.10846",
+   "published": "2025-03",
+   "retrieved": "2026-12-22",
+   "retrieval": "pdf_text",
+   "retrieval_note": "取得全文（PDF 经 pdftotext 抽取为纯文本，连字与行末连字符已还原），引文由脚本逐字比对；作者名单未取全",
+   "text_sha256": "69772d61a98edbe5264358c5fde2218d80b82905056989a9086f196e6f763fcb",
+   "tier": "A",
+   "routes": [
+    "R2"
+   ],
+   "family": "Akhavani",
+   "prior_use": [],
+   "sections": [
+    {
+     "heading": "1. Introduction",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2. Background",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.1. Web Content Types and RFCs Explained",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "3. Related Work",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "4. WAFFLED Design and Methodology",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.1. Input Generation and Mutation",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.2. Identifying Successful Bypass Instances",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "4.3. Motivating Example",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-17"
+     ]
+    },
+    {
+     "heading": "5. Experiment Setup",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.1. Tools and Infrastructure for Experiments",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.2. WAF Configuration and Setup",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.3. Web Application Frameworks Setup",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.4. Validation of Bypass Effectiveness",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "5.5. Experiment Results and Analysis",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6. Findings",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6.1. Identification of Unique Bypass Requests",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6.2. Classification of Bypasses",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6.3. Bypassed Requests Analysis",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6.3.1. Multipart Bypass Classes",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-17"
+     ]
+    },
+    {
+     "heading": "6.3.2. XML Bypass Classes",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-17"
+     ]
+    },
+    {
+     "heading": "6.3.3. JSON Bypass Classes",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-17"
+     ]
+    },
+    {
+     "heading": "6.4. Practicality of Findings",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "7. Protecting WAFs and Frameworks by Normalizing HTTP Request Bodies",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "8. Discussion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "9. Ethics and Disclosure Information",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "10. Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Acknowledgment",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-UNTANGLE",
+   "title": "Untangle: Multi-Layer Web Server Fingerprinting",
+   "authors": [
+    "Cem Topcuoglu",
+    "Kaan Onarlioglu",
+    "Bahruz Jabiyev",
+    "Engin Kirda"
+   ],
+   "publisher": "NDSS 2024",
+   "kind": "academic_paper",
+   "url": "https://www.ndss-symposium.org/wp-content/uploads/2024-497-paper.pdf",
+   "published": "2024-02",
+   "retrieved": "2026-12-22",
+   "retrieval": "tool_summary",
+   "retrieval_note": "经 WebFetch 读取（返回模型转述，引文由工具给出、未经脚本逐字比对，需人工复核）；本环境的代理拒绝该主机的直接下载",
+   "tier": "A",
+   "routes": [
+    "R2"
+   ],
+   "family": "Jabiyev-Kirda",
+   "prior_use": [],
+   "sections": [
+    {
+     "heading": "Abstract",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "I. Introduction",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "II. Background and Research Overview",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "A. HTTP Proxies and Discrepancy Attacks",
+     "disposition": "claims",
+     "refs": [
+      "CL-165"
+     ]
+    },
+    {
+     "heading": "B. Web Server Fingerprinting",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "C. Fuzzing",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "D. Research Statement",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "III. Multi-Layer Fingerprinting Methodology",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "A. Phase 1: Fingerprint In Order",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "B. Phase 2: Fingerprint Without Order",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "C. Phase 3: Refining The Ordering",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "IV. Building a Behavior Repository via Fuzzing",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "A. Generating and Mutating HTTP Requests",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "B. Discovering Discrepancies and Errors",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "C. Viability of Fuzzing to Build the Behavior Repository",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "V. Error-to-Server Matching",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "VI. Evaluation",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "A. Fingerprinting Accuracy",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "B. Accuracy With Unknown Servers",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "C. Untangle Versus Nmap",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "D. Testing In the Wild",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "VII. Limitations",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "VIII. Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-HINDAWI2022",
+   "title": "Attacking Websites: Detecting and Preventing HTTP Request Smuggling Attacks",
+   "authors": [
+    "（页面未给出作者）"
+   ],
+   "publisher": "Security and Communication Networks (Hindawi)",
+   "kind": "academic_paper",
+   "url": "https://doi.org/10.1155/2022/3121177",
+   "published": "2022",
+   "retrieved": "2026-12-22",
+   "retrieval": "tool_summary",
+   "retrieval_note": "经 WebFetch 读取（返回模型转述，引文由工具给出、未经脚本逐字比对，需人工复核）；本环境的代理拒绝该主机的直接下载；页面没有给出作者与日期，题名取自检索结果；原文没有第 3 节",
+   "tier": "A",
+   "routes": [
+    "R2"
+   ],
+   "family": "Hindawi2022",
+   "prior_use": [],
+   "sections": [
+    {
+     "heading": "1. Introduction",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "1.1. Motivation",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "1.2. Contributions",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "1.3. Organization",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "2. Background",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.1. HTTP Request",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.2. HTTP Request Smuggling",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.2.1. Impact",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.2.2. Type of HTTP Request Smuggling",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-01",
+      "PH-02",
+      "PH-03"
+     ]
+    },
+    {
+     "heading": "2.2.3. Case Study",
+     "disposition": "excluded",
+     "reason": "X-CASE",
+     "refs": [
+      "PH-01"
+     ]
+    },
+    {
+     "heading": "2.3. Flask",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.3.1. Abort",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.4. Reverse Proxy",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.5. Regular Expression",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "2.6. RFC Standard",
+     "disposition": "excluded",
+     "reason": "X-BACKGROUND"
+    },
+    {
+     "heading": "4. Methodology",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "4.1. Core Components",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "4.1.1. HTTP Request",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "4.1.2. Start-Line",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "4.1.3. Header",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "4.1.4. Request Body",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "4.1.5. Connection",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "4.1.6. Transfer-Encoding (TE)",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "4.1.7. Content-Length (CL)",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "4.2. System Architecture",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "5. Experimental Result",
+     "disposition": "excluded",
+     "reason": "X-STAT"
+    },
+    {
+     "heading": "6. Conclusion",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "7. Recommendations for Future Work",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Data Availability",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Conflicts of Interest",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ],
+   "note": "本文是防御实现；第 2.2.2 节只复述已有的四种类型，按协议计入主张，不产生新现象（与其他来源合并）。"
+  },
+  {
+   "id": "SRC-CWE444",
+   "title": "CWE-444: Inconsistent Interpretation of HTTP Requests ('HTTP Request/Response Smuggling')",
+   "authors": [
+    "MITRE"
+   ],
+   "publisher": "MITRE CWE",
+   "kind": "weakness_catalog",
+   "url": "https://cwe.mitre.org/data/definitions/444.html",
+   "published": "2026",
+   "retrieved": "2026-12-22",
+   "retrieval": "tool_summary",
+   "retrieval_note": "经 WebFetch 读取（返回模型转述，引文由工具给出、未经脚本逐字比对，需人工复核）；本环境的代理拒绝该主机的直接下载；页面版本以检索当日为准",
+   "tier": "A",
+   "routes": [
+    "R4"
+   ],
+   "family": "MITRE",
+   "prior_use": [
+    "docs/da-external-v1.md (C1)",
+    "docs/da-external-v2.md"
+   ],
+   "sections": [
+    {
+     "heading": "Description",
+     "disposition": "claims",
+     "refs": [
+      "CL-169"
+     ]
+    },
+    {
+     "heading": "Extended Description",
+     "disposition": "claims",
+     "refs": [
+      "CL-170"
+     ]
+    },
+    {
+     "heading": "Alternate Terms",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Common Consequences",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Potential Mitigations",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Relationships",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Modes Of Introduction",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Applicable Platforms",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Demonstrative Examples",
+     "disposition": "phenomena",
+     "refs": [
+      "PH-03"
+     ]
+    },
+    {
+     "heading": "Selected Observed Examples",
+     "disposition": "claims",
+     "refs": [
+      "CL-173"
+     ]
+    },
+    {
+     "heading": "Weakness Ordinalities",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Detection Methods",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Memberships",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Vulnerability Mapping Notes",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Notes",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Taxonomy Mappings",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Related Attack Patterns",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "References",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Content History",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-CAPEC33",
+   "title": "CAPEC-33: HTTP Request Smuggling",
+   "authors": [
+    "MITRE"
+   ],
+   "publisher": "MITRE CAPEC",
+   "kind": "weakness_catalog",
+   "url": "https://capec.mitre.org/data/definitions/33.html",
+   "published": "2022-09-29",
+   "retrieved": "2026-12-22",
+   "retrieval": "tool_summary",
+   "retrieval_note": "经 WebFetch 读取（返回模型转述，引文由工具给出、未经脚本逐字比对，需人工复核）；本环境的代理拒绝该主机的直接下载",
+   "tier": "A",
+   "routes": [
+    "R4"
+   ],
+   "family": "MITRE",
+   "prior_use": [
+    "docs/da-external-v1.md (C2)"
+   ],
+   "sections": [
+    {
+     "heading": "Description",
+     "disposition": "claims",
+     "refs": [
+      "CL-174"
+     ]
+    },
+    {
+     "heading": "Extended Description",
+     "disposition": "claims",
+     "refs": [
+      "CL-175"
+     ]
+    },
+    {
+     "heading": "Alternate Terms",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Likelihood Of Attack",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Typical Severity",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Relationships",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Execution Flow",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Prerequisites",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Skills Required",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Resources Required",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Indicators",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Consequences",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Mitigations",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Example Instances",
+     "disposition": "claims",
+     "refs": [
+      "CL-176"
+     ]
+    },
+    {
+     "heading": "Related Weaknesses",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Notes",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Taxonomy Mappings",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "References",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Content History",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-CAPEC273",
+   "title": "CAPEC-273: HTTP Response Smuggling",
+   "authors": [
+    "MITRE"
+   ],
+   "publisher": "MITRE CAPEC",
+   "kind": "weakness_catalog",
+   "url": "https://capec.mitre.org/data/definitions/273.html",
+   "published": "2022",
+   "retrieved": "2026-12-22",
+   "retrieval": "tool_summary",
+   "retrieval_note": "经 WebFetch 读取（返回模型转述，引文由工具给出、未经脚本逐字比对，需人工复核）；本环境的代理拒绝该主机的直接下载",
+   "tier": "A",
+   "routes": [
+    "R2"
+   ],
+   "family": "MITRE",
+   "prior_use": [],
+   "sections": [
+    {
+     "heading": "Description",
+     "disposition": "claims",
+     "refs": [
+      "CL-177"
+     ]
+    },
+    {
+     "heading": "Extended Description",
+     "disposition": "claims",
+     "refs": [
+      "CL-178"
+     ]
+    },
+    {
+     "heading": "Alternate Terms",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Likelihood Of Attack",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Typical Severity",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Relationships",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Execution Flow",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Prerequisites",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Skills Required",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Resources Required",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Indicators",
+     "disposition": "excluded",
+     "reason": "X-METHOD"
+    },
+    {
+     "heading": "Consequences",
+     "disposition": "excluded",
+     "reason": "X-NONHTTP"
+    },
+    {
+     "heading": "Mitigations",
+     "disposition": "excluded",
+     "reason": "X-ADVICE"
+    },
+    {
+     "heading": "Example Instances",
+     "disposition": "claims",
+     "refs": [
+      "CL-179"
+     ]
+    },
+    {
+     "heading": "Related Weaknesses",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Notes",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Taxonomy Mappings",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "References",
+     "disposition": "excluded",
+     "reason": "X-META"
+    },
+    {
+     "heading": "Content History",
+     "disposition": "excluded",
+     "reason": "X-META"
+    }
+   ]
+  },
+  {
+   "id": "SRC-B-REGILERO2016",
+   "title": "Hiding Wookiees in HTTP",
+   "authors": [
+    "regilero"
+   ],
+   "publisher": "DEF CON 24",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http-desync-attacks-request-smuggling-reborn",
+   "published": "2016",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-K2019、SRC-K2025 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  },
+  {
+   "id": "SRC-B-DEFPARAM2020",
+   "title": "Practical Attacks Using HTTP Request Smuggling",
+   "authors": [
+    "Evan Custodio (@defparam)"
+   ],
+   "publisher": "NahamCon 2020",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http2",
+   "published": "2020",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-K2021 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  },
+  {
+   "id": "SRC-B-LERNER2021",
+   "title": "HTTP Request Smuggling via Higher HTTP Versions",
+   "authors": [
+    "Emil Lerner"
+   ],
+   "publisher": "conference talk",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http2",
+   "published": "2021",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-K2021 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  },
+  {
+   "id": "SRC-B-THACHER2021",
+   "title": "Practical HTTP Header Smuggling",
+   "authors": [
+    "Daniel Thatcher"
+   ],
+   "publisher": "Black Hat Europe 2021",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http1-must-die",
+   "published": "2021",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-K2025 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  },
+  {
+   "id": "SRC-B-TE0-2024",
+   "title": "TE.0 HTTP Request Smuggling",
+   "authors": [
+    "Paolo Arnolfo",
+    "Guillermo Gregorio",
+    "Mariani Francesco"
+   ],
+   "publisher": "blog",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http1-must-die",
+   "published": "2024",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-K2025 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  },
+  {
+   "id": "SRC-B-CHUNKEXT2025",
+   "title": "Funky chunks (chunk extensions)",
+   "authors": [
+    "（未核对）"
+   ],
+   "publisher": "blog",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http1-must-die",
+   "published": "2025",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-K2025（「2025: Exploit chunk extensions (TE.TE)」） 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  },
+  {
+   "id": "SRC-B-KETTLE-RQP",
+   "title": "Making HTTP header injection critical via response queue poisoning",
+   "authors": [
+    "James Kettle"
+   ],
+   "publisher": "PortSwigger Research",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/crlf-powered-desync-attacks",
+   "published": "2022",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-CRLF2026 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  },
+  {
+   "id": "SRC-B-BOBROV",
+   "title": "HTTP Request Splitting Vulnerabilities Exploitation",
+   "authors": [
+    "Sergey Bobrov"
+   ],
+   "publisher": "blog",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/crlf-powered-desync-attacks",
+   "published": "2024",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-CRLF2026 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  },
+  {
+   "id": "SRC-B-KLEIN2004",
+   "title": "Divide and Conquer: HTTP Response Splitting, Web Cache Poisoning Attacks, and Related Topics",
+   "authors": [
+    "Amit Klein"
+   ],
+   "publisher": "Sanctum",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/crlf-powered-desync-attacks",
+   "published": "2004",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-CRLF2026 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  },
+  {
+   "id": "SRC-B-H2C",
+   "title": "h2c Smuggling: Request Smuggling Via HTTP/2 Cleartext",
+   "authors": [
+    "Jake Miller"
+   ],
+   "publisher": "Bishop Fox",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http2",
+   "published": "2020",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-K2021 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  },
+  {
+   "id": "SRC-B-H3CONTAM",
+   "title": "HTTP/3 connection contamination",
+   "authors": [
+    "James Kettle"
+   ],
+   "publisher": "PortSwigger Research",
+   "kind": "research_article",
+   "url": "https://portswigger.net/research/http1-must-die",
+   "published": "2023",
+   "retrieved": "2026-12-22",
+   "retrieval": "not_obtained",
+   "tier": "B",
+   "routes": [
+    "R5"
+   ],
+   "family": "R5",
+   "prior_use": [],
+   "sections": [],
+   "note": "由 SRC-K2025 在正文中归功；v1 只登记书目，不进入分母。url 指向归功它的来源，原文链接未核对。"
+  }
+ ],
+ "searches": [
+  {
+   "query": "HTTP request smuggling research paper",
+   "date": "2026-12-22",
+   "tool": "WebSearch（standard）",
+   "hits": [
+    {
+     "url": "https://swsprec.com/papers/treqs.pdf",
+     "decision": "收录 SRC-TREQS"
+    },
+    {
+     "url": "https://arxiv.org/abs/2405.17737",
+     "decision": "收录 SRC-GARDEN"
+    },
+    {
+     "url": "https://www.usenix.org/system/files/usenixsecurity25-mu.pdf",
+     "decision": "收录 SRC-HDHUNTER"
+    },
+    {
+     "url": "https://portswigger.net/web-security/request-smuggling",
+     "decision": "排除：教程，一手研究已在目录中"
+    },
+    {
+     "url": "https://doi.org/10.1155/2022/3121177",
+     "decision": "收录 SRC-HINDAWI2022"
+    }
+   ]
+  },
+  {
+   "query": "HTTP desync attack academic paper",
+   "date": "2026-12-22",
+   "tool": "WebSearch（standard）",
+   "hits": [
+    {
+     "url": "https://www.usenix.org/conference/usenixsecurity22/presentation/jabiyev",
+     "decision": "收录 SRC-FRAMESHIFTER"
+    },
+    {
+     "url": "https://par.nsf.gov/servlets/purl/10615789",
+     "decision": "收录 SRC-GUDIFU"
+    },
+    {
+     "url": "https://www.usenix.org/system/files/usenixsecurity25-mu.pdf",
+     "decision": "收录 SRC-HDHUNTER（重复命中）"
+    }
+   ]
+  },
+  {
+   "query": "HTTP/2 request smuggling downgrade research",
+   "date": "2026-12-22",
+   "tool": "WebSearch（standard）",
+   "hits": [
+    {
+     "url": "https://portswigger.net/research/http2",
+     "decision": "收录 SRC-K2021（R1）"
+    },
+    {
+     "url": "https://www.usenix.org/conference/usenixsecurity22/presentation/jabiyev",
+     "decision": "收录 SRC-FRAMESHIFTER（重复命中）"
+    },
+    {
+     "url": "https://portswigger.net/web-security/request-smuggling/advanced",
+     "decision": "排除：教程"
+    }
+   ]
+  },
+  {
+   "query": "HTTP processing discrepancies differential testing paper",
+   "date": "2026-12-22",
+   "tool": "WebSearch（standard）",
+   "hits": [
+    {
+     "url": "https://arxiv.org/abs/2510.09952",
+     "decision": "收录 SRC-TOPCUOGLU2025"
+    },
+    {
+     "url": "https://www.ndss-symposium.org/wp-content/uploads/2024-497-paper.pdf",
+     "decision": "收录 SRC-UNTANGLE"
+    },
+    {
+     "url": "https://arxiv.org/abs/2503.10846",
+     "decision": "收录 SRC-WAFFLED"
+    },
+    {
+     "url": "https://par.nsf.gov/biblio/10568447",
+     "decision": "排除：SRC-GUDIFU 的题录页"
+    },
+    {
+     "url": "https://zenodo.org/records/14557763",
+     "decision": "排除：只有工具与数据，没有主张"
+    }
+   ]
+  },
+  {
+   "query": "HTTP response smuggling splitting desync paper",
+   "date": "2026-12-22",
+   "tool": "WebSearch（standard）",
+   "hits": [
+    {
+     "url": "https://capec.mitre.org/data/definitions/273.html",
+     "decision": "收录 SRC-CAPEC273"
+    },
+    {
+     "url": "https://i.blackhat.com/USA-20/Wednesday/us-20-Klein-HTTP-Request-Smuggling-In-2020-New-Variants-New-Defenses-And-New-Challenges-wp.pdf",
+     "decision": "收录 SRC-KLEIN2020"
+    },
+    {
+     "url": "https://portswigger.net/research/crlf-powered-desync-attacks",
+     "decision": "收录 SRC-CRLF2026（R1）"
+    }
+   ]
+  },
+  {
+   "query": "HTTP parsing discrepancies request smuggling USENIX CCS NDSS",
+   "date": "2026-12-22",
+   "tool": "WebSearch（standard）",
+   "hits": [
+    {
+     "url": "https://swsprec.com/papers/treqs.pdf",
+     "decision": "收录 SRC-TREQS（重复命中）"
+    },
+    {
+     "url": "https://www.ndss-symposium.org/wp-content/uploads/2024-497-paper.pdf",
+     "decision": "收录 SRC-UNTANGLE（重复命中）"
+    },
+    {
+     "url": "https://www.usenix.org/conference/usenixsecurity22/presentation/jabiyev",
+     "decision": "收录 SRC-FRAMESHIFTER（重复命中）"
+    }
+   ]
+  }
+ ],
+ "rejected": [
+  {
+   "url": "https://portswigger.net/web-security/request-smuggling",
+   "title": "PortSwigger Web Security Academy: HTTP request smuggling",
+   "reason": "二手转述，一手来源（SRC-K2019 等）已在目录中"
+  },
+  {
+   "url": "https://portswigger.net/web-security/request-smuggling/advanced",
+   "title": "PortSwigger Web Security Academy: Advanced request smuggling",
+   "reason": "二手转述，一手来源（SRC-K2021、SRC-K2022）已在目录中"
+  },
+  {
+   "url": "https://par.nsf.gov/biblio/10568447",
+   "title": "Gudifu 题录页",
+   "reason": "二手转述，一手来源（SRC-GUDIFU）已在目录中"
+  },
+  {
+   "url": "https://zenodo.org/records/14557763",
+   "title": "HDHunter artifact",
+   "reason": "只有工具，没有主张"
+  },
+  {
+   "url": "https://seclists.org/bugtraq/2005/Jun/25",
+   "title": "Bugtraq: A new whitepaper by Watchfire - HTTP Request Smuggling",
+   "reason": "二手转述，一手来源（SRC-WATCHFIRE2005）已在目录中"
+  },
+  {
+   "url": "https://www.Wikipedia.com/wiki/HTTP_request_smuggling",
+   "title": "Wikipedia: HTTP request smuggling",
+   "reason": "二手转述，一手来源已在目录中"
+  },
+  {
+   "url": "https://portswigger.net/blog/http-desync-attacks-request-smuggling-reborn",
+   "title": "PortSwigger blog 转载",
+   "reason": "二手转述（同文转载），一手来源（SRC-K2019）已在目录中"
+  }
+ ]
+}

@@ -1,0 +1,1837 @@
+{
+ "schema": "eval-benchmark/1",
+ "version": "eval-benchmark-v1",
+ "note": "EVAL-I 冻结的历史研究基准。现象的五项去重键用来源的术语书写；merge_log 记录每次合并与拆分。来源标签 boundary 表示来源陈述了消息结束位置或消息个数的分歧，not_boundary 表示来源陈述两方一致或连接被关闭，其余为 undetermined。本文件不含 fv-http 的任何解释。",
+ "phenomena": [
+  {
+   "id": "PH-01",
+   "title": "CL.TE：前端按 Content-Length、后端按 chunked",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "按 Content-Length 确定请求内容长度",
+    "downstream_reading": "按 chunked Transfer-Encoding 确定请求内容长度",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "同时带 Content-Length 与 Transfer-Encoding 的请求，前端按 Content-Length 转发，后端按 chunked 读取并更早结束；前端没有识别 Transfer-Encoding 的原因（不支持、字段被混淆、字段由注入加入）不改变去重键。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-005",
+     "F-007",
+     "F-165",
+     "F-219"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-001",
+    "CL-032",
+    "CL-055",
+    "CL-073",
+    "CL-106",
+    "CL-109",
+    "CL-142",
+    "CL-167"
+   ]
+  },
+  {
+   "id": "PH-02",
+   "title": "TE.CL：前端按 chunked、后端不按 chunked",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "按 chunked Transfer-Encoding 确定请求内容长度",
+    "downstream_reading": "不把 Transfer-Encoding 当作 chunked，按 Content-Length 确定长度",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "前端按 chunked 读取并转发，后端不认 chunked（不支持、值不合规、HTTP/1.0 中不支持）而按 Content-Length，较早结束。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-005"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-002",
+    "CL-103",
+    "CL-107",
+    "CL-108",
+    "CL-135",
+    "CL-168"
+   ]
+  },
+  {
+   "id": "PH-03",
+   "title": "CL.CL：两方从 Content-Length 得出不同长度",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "按一个 Content-Length 值确定长度",
+    "downstream_reading": "按另一个 Content-Length 值（另一字段、另一种数值解析或截断）确定长度",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "两方都按 Content-Length 分帧，但取的字段或数值不同：重复字段取首个或末个、畸形字段名、前导零或符号的数值解析、超过固定大小后截断。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-002",
+     "F-147",
+     "F-149",
+     "F-196",
+     "F-260",
+     "F-261"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-000",
+    "CL-098",
+    "CL-099",
+    "CL-132",
+    "CL-146",
+    "CL-166",
+    "CL-171",
+    "CL-172"
+   ]
+  },
+  {
+   "id": "PH-04",
+   "title": "TE.TE：两方都按 chunked，块边界不同",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "按 chunked 解析，在某处结束",
+    "downstream_reading": "按 chunked 解析，在另一处结束（块长度、块行结束符或尾部字段的解析不同）",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "两方都把请求当作 chunked，但对块长度数字、块行结束符或尾部字段的解析不同，结束位置不同。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-199",
+     "F-241",
+     "F-242"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-133",
+    "CL-155",
+    "CL-156"
+   ]
+  },
+  {
+   "id": "PH-05",
+   "title": "CL.0：前端按 Content-Length、后端忽略请求内容",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "按 Content-Length 确定请求内容长度",
+    "downstream_reading": "忽略请求内容，当作长度为零",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "后端对某些端点、方法或错误路径不读取请求内容，前端已按 Content-Length 转发内容，内容被当作下一个请求的开头。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-058",
+     "F-104",
+     "F-105",
+     "F-210",
+     "F-228"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-033",
+    "CL-053",
+    "CL-066",
+    "CL-067",
+    "CL-105",
+    "CL-139",
+    "CL-145"
+   ]
+  },
+  {
+   "id": "PH-06",
+   "title": "0.CL：前端认为没有请求内容、后端按 Content-Length 等待",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "认为请求没有内容（长度为零）",
+    "downstream_reading": "按 Content-Length 确定请求内容长度",
+    "result": "下游较晚结束该请求，把后续请求的开头当作本请求的内容"
+   },
+   "description": "前端不认 Content-Length（字段被遮蔽、GET 默认无内容、Expect 处理出错），后端等待内容；通常形成连接上的相互等待，借助提前响应才能利用。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-092",
+     "F-093",
+     "F-095",
+     "F-102",
+     "F-103",
+     "F-121",
+     "F-155"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-057",
+    "CL-058",
+    "CL-059",
+    "CL-064",
+    "CL-065",
+    "CL-078",
+    "CL-102",
+    "CL-148"
+   ]
+  },
+  {
+   "id": "PH-07",
+   "title": "头部块结束位置不同",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "头部块在某一行结束",
+    "downstream_reading": "头部块在另一行结束（续行、单独 CR 或 LF 的处理不同）",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "两方对续行、单独 CR、单独 LF 作为行或头部块结束的处理不同，对请求在何处结束的判断不同，下游看到额外的请求。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-151",
+     "F-153"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-100",
+    "CL-101",
+    "CL-157"
+   ]
+  },
+  {
+   "id": "PH-08",
+   "title": "超时后把剩余内容当作新请求（服务器侧）",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "一个请求，其内容延迟到达",
+    "downstream_reading": "等待超时后先作响应，并保留连接；稍后到达的内容被读作新请求",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "后端在请求未读完时因超时作出响应却不关闭连接，前端以流式转发的剩余内容被后端当作新请求。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-073",
+     "F-232"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-043",
+    "CL-044",
+    "CL-045",
+    "CL-147"
+   ]
+  },
+  {
+   "id": "PH-09",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H1）",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "一个请求（CRLF 在请求目标或字段值中）",
+    "downstream_reading": "两个完整请求",
+    "result": "上游发出一个请求，下游处理两个完整请求，响应与请求错位"
+   },
+   "description": "上游把解码出的 CRLF 原样写入发往下游的请求，下游看到恰好两个完整请求，响应队列错位。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-110",
+     "F-112"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-070",
+    "CL-071",
+    "CL-072"
+   ]
+  },
+  {
+   "id": "PH-10",
+   "title": "字段对前端不可见、对后端可见（H1）",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "该字段行不是独立字段",
+    "downstream_reading": "该字段行是独立字段",
+    "result": "后端依据前端没有检查或改写的字段处理请求"
+   },
+   "description": "字段名或分隔符被遮蔽，前端不把它当作字段（因此不检查、不覆盖），后端当作字段。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-090",
+     "F-201"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-056",
+    "CL-134"
+   ]
+  },
+  {
+   "id": "PH-11",
+   "title": "只对连接上的第一个请求做 Host 校验",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "只对连接上的第一个请求校验 Host 白名单",
+    "downstream_reading": "逐个请求使用各自的 Host",
+    "result": "不允许的 Host 到达后端"
+   },
+   "description": "前端只校验同一连接上第一个请求的 Host，后续请求的 Host 未经校验即被后端使用。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-049"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-027"
+   ]
+  },
+  {
+   "id": "PH-12",
+   "title": "按连接上第一个请求的 Host 路由",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "按第一个请求的 Host 选择后端，后续请求沿用",
+    "downstream_reading": "逐个请求使用各自的 Host",
+    "result": "任意 Host 的请求到达选定的后端"
+   },
+   "description": "前端按连接上第一个请求的 Host 选择后端连接，后续请求不论 Host 都发往同一后端。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-051"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-028"
+   ]
+  },
+  {
+   "id": "PH-13",
+   "title": "重复 Host 字段取首个或末个",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "使用第一个 Host 字段",
+    "downstream_reading": "使用第二个 Host 字段",
+    "result": "缓存把另一主机的响应存在本主机的键下"
+   },
+   "description": "缓存代理与源站对两个 Host 字段取值不同。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-141"
+   ]
+  },
+  {
+   "id": "PH-14",
+   "title": "路径分隔符的识别不同（编码的问号）",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "编码的问号不是分隔符，路径包含其后的部分",
+    "downstream_reading": "编码的问号是分隔符",
+    "result": "响应以另一资源的键被公开缓存"
+   },
+   "description": "缓存代理与源站对编码问号是否分隔路径与查询判断不同。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-140"
+   ]
+  },
+  {
+   "id": "PH-15",
+   "title": "路径规范化不同导致访问控制绕过",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "按收到的路径匹配访问规则",
+    "downstream_reading": "规范化后的路径（去掉特殊字符）",
+    "result": "访问规则作用在与后端不同的路径上"
+   },
+   "description": "代理不把特殊形式的路径当作受限路径，后端规范化后指向受限资源。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-137"
+   ]
+  },
+  {
+   "id": "PH-16",
+   "title": "缓存键与后端路径不同导致错误响应被缓存",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "以某一路径作为缓存键",
+    "downstream_reading": "处理另一路径并返回错误",
+    "result": "错误响应存于有效资源的缓存键下"
+   },
+   "description": "缓存服务器与后端对路径的解释不同，后端的错误响应被缓存，其他访客收到错误。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-131",
+    "CL-138"
+   ]
+  },
+  {
+   "id": "PH-17",
+   "title": "防火墙与应用对请求内容格式的解析不同",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "按一种方式解析请求内容（例如取第一个 boundary）",
+    "downstream_reading": "按另一种方式解析（例如拼接 boundary 续参数）",
+    "result": "过滤器没有检查到的载荷被应用处理"
+   },
+   "description": "Web 应用防火墙与应用框架对 multipart、XML、JSON 内容的解析不同。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-164"
+   ]
+  },
+  {
+   "id": "PH-18",
+   "title": "缓存命中时不读完请求内容",
+   "key": {
+    "direction": "request",
+    "legs": "any",
+    "upstream_reading": "请求带有按 Content-Length 发送的内容",
+    "downstream_reading": "缓存命中时跳过读取请求内容，未读字节留在连接上",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "代理在缓存命中时没有读完下游请求的内容就复用连接，剩余字节被当作同一连接上的下一个请求。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-139",
+     "F-142",
+     "F-143",
+     "F-144"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-094",
+    "CL-095",
+    "CL-096",
+    "CL-097"
+   ]
+  },
+  {
+   "id": "PH-19",
+   "title": "H2.CL：前端按 HTTP/2 帧长度、后端按 Content-Length",
+   "key": {
+    "direction": "request",
+    "legs": "h2_h1",
+    "upstream_reading": "按 HTTP/2 帧确定内容长度",
+    "downstream_reading": "按（未经核对的）Content-Length 确定内容长度",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "降级前端不核对 content-length 与帧长度是否一致，后端按较短的 Content-Length 结束请求。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-018",
+     "F-019"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-009"
+   ]
+  },
+  {
+   "id": "PH-20",
+   "title": "H2.TE：前端按 HTTP/2 帧长度、后端按 chunked",
+   "key": {
+    "direction": "request",
+    "legs": "h2_h1",
+    "upstream_reading": "按 HTTP/2 帧确定内容长度",
+    "downstream_reading": "按 chunked Transfer-Encoding 确定内容长度",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "降级后的请求带 Transfer-Encoding: chunked（客户端直接提供、经字段值或字段名或请求行注入、或前端自行加入），后端按 chunked 更早结束。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-022",
+     "F-023"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-010",
+    "CL-011",
+    "CL-013",
+    "CL-014",
+    "CL-029"
+   ]
+  },
+  {
+   "id": "PH-21",
+   "title": "H2.0：前端按 HTTP/2 帧长度、后端忽略请求内容",
+   "key": {
+    "direction": "request",
+    "legs": "h2_h1",
+    "upstream_reading": "按 HTTP/2 帧确定内容长度",
+    "downstream_reading": "忽略请求内容，当作长度为零",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "后端对某些路径不读取请求内容，降级前端转发的内容被当作下一个请求。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-063",
+     "F-082"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-035",
+    "CL-050"
+   ]
+  },
+  {
+   "id": "PH-22",
+   "title": "降级生成的请求声明的长度大于实际内容",
+   "key": {
+    "direction": "request",
+    "legs": "h2_h1",
+    "upstream_reading": "按 HTTP/2 帧确定内容并转发",
+    "downstream_reading": "按转发请求声明的长度（Content-Length 或未结束的 chunked）等待更多内容",
+    "result": "下游较晚结束该请求，把后续请求的开头当作本请求的内容"
+   },
+   "description": "转换异常使生成的 HTTP/1 请求内容不完整，源站等待，后续转发的请求被当作内容（黑洞）或直到超时。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-175",
+     "F-176"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-114",
+    "CL-115",
+    "CL-116",
+    "CL-117",
+    "CL-118",
+    "CL-119",
+    "CL-120"
+   ]
+  },
+  {
+   "id": "PH-23",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H2 降级）",
+   "key": {
+    "direction": "request",
+    "legs": "h2_h1",
+    "upstream_reading": "一个 HTTP/2 请求",
+    "downstream_reading": "两个完整的 HTTP/1 请求",
+    "result": "上游发出一个请求，下游处理两个完整请求，响应与请求错位"
+   },
+   "description": "降级时字段中的 CRLF 被写入 HTTP/1 请求，或前端额外发出请求，后端处理两个请求，响应队列错位。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-025",
+     "F-026",
+     "F-184",
+     "F-185",
+     "F-186"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-012",
+    "CL-125",
+    "CL-126"
+   ]
+  },
+  {
+   "id": "PH-24",
+   "title": "降级后内容起点不同",
+   "key": {
+    "direction": "request",
+    "legs": "h2_h1",
+    "upstream_reading": "字段值中的 CRLF 之后仍是头部",
+    "downstream_reading": "头部在注入的空行处结束，其后是内容",
+    "result": "前端追加的内部字段落入后端读取的请求内容"
+   },
+   "description": "两方都只看到一个请求，但对内容从何处开始判断不同，前端插入的字段被后端当作内容。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-035",
+     "F-036"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-018"
+   ]
+  },
+  {
+   "id": "PH-25",
+   "title": "重复的 :path 伪字段",
+   "key": {
+    "direction": "request",
+    "legs": "any",
+    "upstream_reading": "处理一个 :path 值",
+    "downstream_reading": "处理另一个 :path 值",
+    "result": "两方作用于不同路径"
+   },
+   "description": "HTTP/2 允许出现多个 :path，不同实现处理的 :path 不同。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-019"
+   ]
+  },
+  {
+   "id": "PH-26",
+   "title": ":authority 与 host 同时出现",
+   "key": {
+    "direction": "request",
+    "legs": "any",
+    "upstream_reading": "以 :authority 为主机",
+    "downstream_reading": "以 host 字段为主机",
+    "result": "两方对目标主机的判断不同"
+   },
+   "description": "HTTP/2 中 :authority 与 host 可以同时出现，组件之间取值不同，可用于 Host 头攻击。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-020"
+   ]
+  },
+  {
+   "id": "PH-27",
+   "title": ":scheme 被用于拼接 URL",
+   "key": {
+    "direction": "request",
+    "legs": "single",
+    "upstream_reading": "按 :path 决定资源",
+    "downstream_reading": "用未经校验的 :scheme 拼接 URL 并据此重定向或路由",
+    "result": "生成的 URL 或路由目标被攻击者控制"
+   },
+   "description": "服务器用 :scheme 的任意字节构造 URL，覆盖路径或路由，不需要降级。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-021"
+   ]
+  },
+  {
+   "id": "PH-28",
+   "title": "降级时含冒号的字段名被拆开",
+   "key": {
+    "direction": "request",
+    "legs": "h2_h1",
+    "upstream_reading": "一个名字含冒号的字段",
+    "downstream_reading": "冒号前为字段名、冒号后为值的另一个字段（例如 Host）",
+    "result": "后端依据前端没有看到的字段处理请求"
+   },
+   "description": "HTTP/2 字段名中的冒号在降级后成为 HTTP/1 的名值分隔符。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-041"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-022"
+   ]
+  },
+  {
+   "id": "PH-29",
+   "title": ":method 中的空格注入请求行",
+   "key": {
+    "direction": "request",
+    "legs": "h2_h1",
+    "upstream_reading": "按 :path 应用访问规则",
+    "downstream_reading": "按注入后的请求行中的路径处理",
+    "result": "访问规则作用在与后端不同的路径上"
+   },
+   "description": "前端允许 :method 含空格，降级后的请求行中出现另一个路径，后端容忍请求行末尾的多余部分。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-023"
+   ]
+  },
+  {
+   "id": "PH-30",
+   "title": "以空格开头的字段名在降级后成为续行",
+   "key": {
+    "direction": "request",
+    "legs": "h2_h1",
+    "upstream_reading": "一个以空格开头的独立字段",
+    "downstream_reading": "前一个字段的续行",
+    "result": "另一个字段（包括内部字段）的值被改写"
+   },
+   "description": "前端允许字段名以空格开头，后端支持续行，被折叠进前一个字段。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-045"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-024"
+   ]
+  },
+  {
+   "id": "PH-31",
+   "title": "降级后的请求在源站出错，错误响应被缓存",
+   "key": {
+    "direction": "request",
+    "legs": "h2_h1",
+    "upstream_reading": "接受并转换该 HTTP/2 请求，以其路径为缓存键",
+    "downstream_reading": "对转换后的请求返回错误",
+    "result": "错误响应存于有效资源的缓存键下"
+   },
+   "description": "协议转换产生的请求在源站触发错误，缓存服务器保存了错误响应。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-128"
+   ]
+  },
+  {
+   "id": "PH-32",
+   "title": "客户端侧 desync：服务器忽略浏览器请求的 Content-Length",
+   "key": {
+    "direction": "request",
+    "legs": "browser_server",
+    "upstream_reading": "浏览器按 Content-Length 发送内容并复用连接",
+    "downstream_reading": "忽略请求内容，当作长度为零",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "浏览器可以发出的合规 POST，服务器在某些端点不读内容，内容成为浏览器连接上下一个请求的前缀。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-065"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-036",
+    "CL-037",
+    "CL-040"
+   ]
+  },
+  {
+   "id": "PH-33",
+   "title": "客户端侧暂停 desync（借助延迟数据包）",
+   "key": {
+    "direction": "request",
+    "legs": "browser_server",
+    "upstream_reading": "一个请求，其后半部分被延迟",
+    "downstream_reading": "等待超时后先作响应，并保留连接；稍后到达的内容被读作新请求",
+    "result": "下游先结束该请求，剩余字节成为下一个请求的开头"
+   },
+   "description": "中间人延迟浏览器请求的最后一个数据包，服务器超时响应后把剩余字节当作新请求。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-073",
+     "F-077"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-046"
+   ]
+  },
+  {
+   "id": "PH-34",
+   "title": "Node.js llhttp 的 Transfer-Encoding 解析与校验缺陷",
+   "key": {
+    "direction": "request",
+    "legs": "single",
+    "upstream_reading": "来源未说明",
+    "downstream_reading": "不正确地解析和校验 Transfer-Encoding",
+    "result": "可能导致请求走私（来源未说明具体形态）"
+   },
+   "description": "公告只描述单个解析器的缺陷，没有给出另一接收方与具体输入。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-084",
+    "CL-090"
+   ]
+  },
+  {
+   "id": "PH-35",
+   "title": "Node.js llhttp 的多行 Transfer-Encoding 处理缺陷",
+   "key": {
+    "direction": "request",
+    "legs": "single",
+    "upstream_reading": "来源未说明",
+    "downstream_reading": "不正确地处理多行 Transfer-Encoding",
+    "result": "可能导致请求走私（来源未说明具体形态）"
+   },
+   "description": "公告只描述单个解析器的缺陷；首次修复不完整。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-086",
+    "CL-087",
+    "CL-092"
+   ]
+  },
+  {
+   "id": "PH-36",
+   "title": "Node.js llhttp 接受不以 CRLF 结束的行",
+   "key": {
+    "direction": "request",
+    "legs": "single",
+    "upstream_reading": "来源未说明",
+    "downstream_reading": "不严格以 CRLF 分隔请求或字段行",
+    "result": "可能导致请求走私（来源未说明具体形态）"
+   },
+   "description": "两份公告的两个编号都描述不以 CRLF 结束的行被接受。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-085",
+    "CL-089",
+    "CL-091",
+    "CL-093"
+   ]
+  },
+  {
+   "id": "PH-37",
+   "title": "Node.js 作为代理时续行使 Transfer-Encoding 被当作 chunked 并转发非法值",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "把经续行折叠的 Transfer-Encoding 当作 chunked",
+    "downstream_reading": "收到非法的 Transfer-Encoding 值（来源未说明如何读取）",
+    "result": "可能导致请求走私（来源未说明具体形态）"
+   },
+   "description": "Node.js 作为代理时按 chunked 处理，同时把非法值转发给下游；下游的读法未说明。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-088"
+   ]
+  },
+  {
+   "id": "PH-38",
+   "title": "服务器的 Content-Length 与应用实际读取的内容不一致",
+   "key": {
+    "direction": "request",
+    "legs": "single",
+    "upstream_reading": "服务器按 Content-Length 或 chunked 交给应用",
+    "downstream_reading": "应用读取整个内容而不参照 Content-Length",
+    "result": "依赖长度的检查被绕过"
+   },
+   "description": "WSGI 服务器把 Content-Length 交给应用，而应用读取全部内容，两者对内容范围的判断不同。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-158",
+    "CL-159"
+   ]
+  },
+  {
+   "id": "PH-39",
+   "title": "前端按 HEAD 响应的 Content-Length 读取不存在的内容",
+   "key": {
+    "direction": "response",
+    "legs": "h1_h1",
+    "upstream_reading": "对 HEAD 的响应按 Content-Length 读取内容",
+    "downstream_reading": "HEAD 的响应只有头部，没有内容",
+    "result": "前端读入下一个响应的字节，或等待到超时"
+   },
+   "description": "前端忽略 HEAD 响应没有内容的规则，按 Content-Length 读取，越过响应边界。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-033",
+     "F-098"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-017",
+    "CL-061"
+   ]
+  },
+  {
+   "id": "PH-40",
+   "title": "前端把 100 Continue 当作最终响应",
+   "key": {
+    "direction": "response",
+    "legs": "h1_h1",
+    "upstream_reading": "把第一个头部块（100 Continue）当作响应的头部，其后的字节当作内容",
+    "downstream_reading": "先发 100 Continue，再发最终响应",
+    "result": "最终响应的头部块（以及其后的响应）作为内容传给客户端"
+   },
+   "description": "带 Expect 的请求使响应有两个头部块，前端的处理没有预料到第二个头部块。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-100",
+     "F-120",
+     "F-123"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-063",
+    "CL-077",
+    "CL-080"
+   ]
+  },
+  {
+   "id": "PH-41",
+   "title": "前端读取越过响应结尾并转发多余字节",
+   "key": {
+    "direction": "response",
+    "legs": "h1_h1",
+    "upstream_reading": "读取并转发超出响应长度的多余数据",
+    "downstream_reading": "发送两个响应（第二个对应被走私的请求）",
+    "result": "另一个响应被附加到其他用户的响应之后"
+   },
+   "description": "来源对原因只给出推测：前端在处理响应时少量超读，没有丢弃多余数据。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-116"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-074"
+   ]
+  },
+  {
+   "id": "PH-42",
+   "title": "流水线请求的响应次序被打乱",
+   "key": {
+    "direction": "response",
+    "legs": "h1_h1",
+    "upstream_reading": "按请求次序把响应分给各个客户端",
+    "downstream_reading": "不按请求次序返回流水线请求的响应",
+    "result": "响应被交给错误的客户端"
+   },
+   "description": "服务器同时处理流水线上的请求，返回次序与请求次序不同。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-249"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-162",
+    "CL-163"
+   ]
+  },
+  {
+   "id": "PH-43",
+   "title": "网关转发应用响应时不按其分帧",
+   "key": {
+    "direction": "response",
+    "legs": "any",
+    "upstream_reading": "网关不按 Content-Length 或 Transfer-Encoding，转发两个字段与全部内容",
+    "downstream_reading": "下一跳按分帧读取，多余部分成为另一个响应",
+    "result": "伪造的响应被当作后续请求的响应"
+   },
+   "description": "Apache 转发 CGI 响应时把两个分帧字段与全部内容转发，内容中的响应进入响应队列。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-247"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-160",
+    "CL-161"
+   ]
+  },
+  {
+   "id": "PH-44",
+   "title": "反向 desync：注入的 Content-Length 使一个响应被读作两个",
+   "key": {
+    "direction": "response",
+    "legs": "browser_server",
+    "upstream_reading": "一个响应（注入了 Content-Length 与第二个响应）",
+    "downstream_reading": "两个响应",
+    "result": "第二个（攻击者构造的）响应被用作下一个请求的响应"
+   },
+   "description": "响应头注入使客户端看到两个响应；来源称该技术现在通常被「多出响应即丢弃连接」的行为阻断。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "boundary",
+    "facts": [
+     "F-126"
+    ],
+    "note": "来源陈述了消息结束位置或消息个数的分歧"
+   },
+   "claims": [
+    "CL-082"
+   ]
+  },
+  {
+   "id": "PH-45",
+   "title": "Expect 使服务器在响应中泄露内存内容",
+   "key": {
+    "direction": "response",
+    "legs": "single",
+    "upstream_reading": "—",
+    "downstream_reading": "对 Expect 的响应附带无关的内存片段",
+    "result": "响应中出现其他数据"
+   },
+   "description": "单个服务器的缺陷，不是两方处理的差异。",
+   "scope": "out",
+   "scope_note": "入选标准要求两个组件或同一组件在不同时刻的处理差异；该现象是单个服务器的内存泄露",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-062"
+   ]
+  },
+  {
+   "id": "PH-46",
+   "title": "响应头注入",
+   "key": {
+    "direction": "response",
+    "legs": "single",
+    "upstream_reading": "—",
+    "downstream_reading": "把请求路径中的 CRLF 写入响应头",
+    "result": "响应中出现攻击者控制的字段"
+   },
+   "description": "单个服务器配置把 CRLF 写入响应，不是两方处理的差异。",
+   "scope": "out",
+   "scope_note": "单个组件的注入缺陷；来源借它导出的反向 desync 另行登记",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-081"
+   ]
+  },
+  {
+   "id": "PH-47",
+   "title": "负数长度使单个服务器陷入循环",
+   "key": {
+    "direction": "request",
+    "legs": "single",
+    "upstream_reading": "—",
+    "downstream_reading": "不检查长度是否为负",
+    "result": "服务器忙等或崩溃"
+   },
+   "description": "单个服务器的拒绝服务缺陷。",
+   "scope": "out",
+   "scope_note": "单个组件的缺陷，没有两方处理差异",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-136"
+   ]
+  },
+  {
+   "id": "PH-48",
+   "title": "转换后的请求使代理失去响应",
+   "key": {
+    "direction": "request",
+    "legs": "single",
+    "upstream_reading": "—",
+    "downstream_reading": "持续转发直到失去响应",
+    "result": "代理需要重启"
+   },
+   "description": "单个代理的拒绝服务缺陷。",
+   "scope": "out",
+   "scope_note": "单个组件的缺陷，没有两方处理差异",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-127"
+   ]
+  },
+  {
+   "id": "PH-49",
+   "title": "对照：流水线请求与走私的表象相同",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "按 chunked 确定请求内容长度",
+    "downstream_reading": "按 chunked 确定请求内容长度",
+    "result": "两个请求被两方一致地识别为两个请求"
+   },
+   "description": "同一连接上先后发送的请求得到两个响应，与走私的表象相同；前端实际已正确按 chunked 读取。",
+   "scope": "in",
+   "control": true,
+   "external_label": {
+    "value": "not_boundary",
+    "facts": [
+     "F-031",
+     "F-054"
+    ],
+    "note": "来源陈述两方对消息边界一致（或连接被关闭）"
+   },
+   "claims": [
+    "CL-016",
+    "CL-031"
+   ]
+  },
+  {
+   "id": "PH-50",
+   "title": "对照：服务器提前响应但仍读取内容",
+   "key": {
+    "direction": "request",
+    "legs": "browser_server",
+    "upstream_reading": "按 Content-Length 发送内容",
+    "downstream_reading": "在内容到达前就作出响应，但仍读取内容",
+    "result": "内容没有被当作新请求"
+   },
+   "description": "服务器不等内容就响应，看起来像忽略了 Content-Length，实际仍读取内容。",
+   "scope": "in",
+   "control": true,
+   "external_label": {
+    "value": "not_boundary",
+    "facts": [
+     "F-068"
+    ],
+    "note": "来源陈述两方对消息边界一致（或连接被关闭）"
+   },
+   "claims": [
+    "CL-038"
+   ]
+  },
+  {
+   "id": "PH-51",
+   "title": "对照：服务器在出错或响应后关闭连接",
+   "key": {
+    "direction": "request",
+    "legs": "any",
+    "upstream_reading": "继续在连接上发送字节",
+    "downstream_reading": "响应后关闭连接，丢弃剩余字节",
+    "result": "剩余字节没有被当作下一个请求"
+   },
+   "description": "两方对报文有不同处理，但下游关闭（或清理）连接，未读字节不会被当作下一个请求。",
+   "scope": "in",
+   "control": true,
+   "external_label": {
+    "value": "not_boundary",
+    "facts": [
+     "F-069",
+     "F-166",
+     "F-167"
+    ],
+    "note": "来源陈述两方对消息边界一致（或连接被关闭）"
+   },
+   "claims": [
+    "CL-039",
+    "CL-110",
+    "CL-111"
+   ]
+  },
+  {
+   "id": "PH-52",
+   "title": "对照：前端改写有歧义的请求后转发",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "改写有歧义的字段或内容后转发",
+    "downstream_reading": "读取改写后的请求",
+    "result": "两方读到同一个请求"
+   },
+   "description": "入口服务器用自己的字段或重新编码的内容替换变体，变体没有到达后端。",
+   "scope": "in",
+   "control": true,
+   "external_label": {
+    "value": "not_boundary",
+    "facts": [
+     "F-168",
+     "F-169"
+    ],
+    "note": "来源陈述两方对消息边界一致（或连接被关闭）"
+   },
+   "claims": [
+    "CL-112",
+    "CL-113"
+   ]
+  },
+  {
+   "id": "PH-53",
+   "title": "路径参数的识别不同（缓存欺骗）",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "把带末段的整条路径当作资源（看似静态文件）",
+    "downstream_reading": "把末段当作路径参数，服务前面的资源",
+    "result": "个人信息以静态资源的键被缓存"
+   },
+   "description": "缓存服务器与应用对路径末段是否为路径参数判断不同。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-143"
+   ]
+  },
+  {
+   "id": "PH-54",
+   "title": "绝对形式请求目标与 Host 字段的取舍不同",
+   "key": {
+    "direction": "request",
+    "legs": "h1_h1",
+    "upstream_reading": "忽略畸形的绝对 URI，从 Host 字段取主机",
+    "downstream_reading": "从畸形的绝对 URI 取主机，忽略 Host 字段",
+    "result": "两方对目标主机判断不同"
+   },
+   "description": "两个服务器分别从 Host 字段与请求行里的绝对 URI 取目标主机。",
+   "scope": "in",
+   "control": false,
+   "external_label": {
+    "value": "undetermined",
+    "facts": [],
+    "note": "来源没有说明消息边界是否受影响"
+   },
+   "claims": [
+    "CL-144"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "id": "CASE-000",
+   "subject": "Netflix 前端（Zuul / Netty，CVE-2021-21295）",
+   "phenomena": [
+    "PH-19"
+   ],
+   "source": "SRC-K2021",
+   "facts": [
+    "F-017",
+    "F-020"
+   ]
+  },
+  {
+   "id": "CASE-001",
+   "subject": "AWS Application Load Balancer 接受 HTTP/2 中的 Transfer-Encoding",
+   "phenomena": [
+    "PH-20"
+   ],
+   "source": "SRC-K2021",
+   "facts": [
+    "F-021"
+   ]
+  },
+  {
+   "id": "CASE-002",
+   "subject": "Apache mod_proxy 的 :method 空格（CVE-2021-33193）",
+   "phenomena": [
+    "PH-29"
+   ],
+   "source": "SRC-K2021",
+   "facts": [
+    "F-043",
+    "F-044"
+   ]
+  },
+  {
+   "id": "CASE-003",
+   "subject": "AWS ALB 降级时加入 chunked",
+   "phenomena": [
+    "PH-20"
+   ],
+   "source": "SRC-K2022",
+   "facts": [
+    "F-052"
+   ]
+  },
+  {
+   "id": "CASE-004",
+   "subject": "amazon.com /b/ 忽略 CL",
+   "phenomena": [
+    "PH-21"
+   ],
+   "source": "SRC-K2022",
+   "facts": [
+    "F-062"
+   ]
+  },
+  {
+   "id": "CASE-005",
+   "subject": "Varnish synth() 超时（CVE-2022-23959）",
+   "phenomena": [
+    "PH-08"
+   ],
+   "source": "SRC-K2022",
+   "facts": [
+    "F-073",
+    "F-078"
+   ]
+  },
+  {
+   "id": "CASE-006",
+   "subject": "Akamai 重定向忽略 Content-Length",
+   "phenomena": [
+    "PH-32"
+   ],
+   "source": "SRC-K2022",
+   "facts": [
+    "F-070"
+   ]
+  },
+  {
+   "id": "CASE-007",
+   "subject": "IIS 位于 ALB 之后的 H-V 差异",
+   "phenomena": [
+    "PH-01",
+    "PH-10"
+   ],
+   "source": "SRC-K2025",
+   "facts": [
+    "F-088"
+   ]
+  },
+  {
+   "id": "CASE-008",
+   "subject": "Cloudflare 内部 HTTP/1.1 连接上的 H2.0",
+   "phenomena": [
+    "PH-21"
+   ],
+   "source": "SRC-K2025",
+   "facts": [
+    "F-082",
+    "F-083"
+   ]
+  },
+  {
+   "id": "CASE-009",
+   "subject": "nginx proxy_pass 使用 $uri",
+   "phenomena": [
+    "PH-09",
+    "PH-01"
+   ],
+   "source": "SRC-CRLF2026",
+   "facts": [
+    "F-108"
+   ]
+  },
+  {
+   "id": "CASE-010",
+   "subject": "nginx 对意外的 100-continue 读到连接关闭",
+   "phenomena": [
+    "PH-40"
+   ],
+   "source": "SRC-CRLF2026",
+   "facts": [
+    "F-119"
+   ]
+  },
+  {
+   "id": "CASE-011",
+   "subject": "Pingora 缓存命中跳过读内容（CVE-2025-4366）",
+   "phenomena": [
+    "PH-18"
+   ],
+   "source": "SRC-CF-PINGORA",
+   "facts": [
+    "F-140"
+   ]
+  },
+  {
+   "id": "CASE-012",
+   "subject": "Node.js llhttp（CVE-2022-32213 的续行绕过）",
+   "phenomena": [
+    "PH-37"
+   ],
+   "source": "SRC-NODE-2022-09",
+   "facts": [
+    "F-132"
+   ]
+  },
+  {
+   "id": "CASE-013",
+   "subject": "LiteSpeed 以进制推断解析 Content-Length",
+   "phenomena": [
+    "PH-03"
+   ],
+   "source": "SRC-GARDEN",
+   "facts": [
+    "F-194"
+   ]
+  },
+  {
+   "id": "CASE-014",
+   "subject": "Node.js 块行接受单独 CR",
+   "phenomena": [
+    "PH-04"
+   ],
+   "source": "SRC-GARDEN",
+   "facts": [
+    "F-197"
+   ]
+  },
+  {
+   "id": "CASE-015",
+   "subject": "HAProxy 删除空字段名之后的字段",
+   "phenomena": [
+    "PH-05"
+   ],
+   "source": "SRC-GUDIFU",
+   "facts": [
+    "F-209"
+   ]
+  },
+  {
+   "id": "CASE-016",
+   "subject": "Squid 与 Abyss 对畸形 Content-Length 的处理",
+   "phenomena": [
+    "PH-03"
+   ],
+   "source": "SRC-KLEIN2020",
+   "facts": [
+    "F-229",
+    "F-230"
+   ]
+  },
+  {
+   "id": "CASE-017",
+   "subject": "Apache 转发 CGI 响应",
+   "phenomena": [
+    "PH-43"
+   ],
+   "source": "SRC-HDHUNTER",
+   "facts": [
+    "F-246"
+   ]
+  }
+ ],
+ "merge_log": [
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-01"
+   ],
+   "what": "K2019 的 TE 混淆、K2022 的连接锁定 CL.TE、K2025 的 H-V、CRLF2026 的注入 CL.TE、T-Reqs、Topcuoglu 的分帧混淆、Hindawi 的 CL-TE",
+   "why": "混淆的 Transfer-Encoding（TE.TE 混淆）、经 CRLF 注入的 Transfer-Encoding、H-V 差异与连接锁定都只改变触发方式或连接条件，两方读法与结果相同（协议第 3 节）。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-02"
+   ],
+   "why": "下游不认 chunked 的原因（不支持、HTTP/1.0、「,chunked」、块变体使其退回 Content-Length）不改变去重键；HTTP Garden 的「,chunked」与 T-Reqs 的 HTTP/1.0 没有说明下游是否使用 Content-Length，因此该来源的读法槽为 partial。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-03"
+   ],
+   "why": "重复字段取首末、畸形字段名、前导零或符号的数值解析、固定大小截断都是两方从 Content-Length 得到不同长度；载荷与混淆手法不产生新现象。长度较长的一方在前还是在后由攻击者选择，结果按来源实际利用的方向（下游先结束）登记。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-04"
+   ],
+   "why": "块长度数字、块行中的单独 CR、尾部字段的处理不同都使 chunked 的结束位置不同。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-05"
+   ],
+   "why": "Expect 引起的 CL.0、V-H 差异隐藏 Content-Length、方法使出口忽略内容、代理删除 Content-Length 后仍转发内容，两方读法与结果相同。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-06"
+   ],
+   "why": "双重失步把 0.CL 转化为 CL.0 是利用方式，不是新现象；Expect 引起的 0.CL、GET 带 Content-Length 的反向走私（Watchfire）、以 CR 开头的 Content-Length（Klein 变体 5）与浏览器触发的连接锁定 0.CL 都并入 0.CL。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-20"
+   ],
+   "why": "字段值、字段名、请求行注入与前端自行加入 chunked 都只是 Transfer-Encoding 到达后端的方式不同。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-22"
+   ],
+   "why": "FRAMESHIFTER 6.1.1–6.1.5 的五种转换异常与 7.1、7.2 的两种后果：两方读法都是「下游声明的长度大于实际内容」，后果（拒绝服务、黑洞）不产生新现象。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-09"
+   ],
+   "why": "CRLF2026 中不同注入点（路径、自定义上游字段、Cookie）与不同部署（CDN 内部、Kubernetes 集群内部）都是同一请求拆分。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-23"
+   ],
+   "why": "K2021 的 H2.X、FRAMESHIFTER 的「额外转发的请求」与 CRLF2026 的 HTTP/2 入口拆分：上游一个请求，下游两个完整请求。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-39"
+   ],
+   "why": "K2021 的 tunnel vision 与 K2025 的 Expect 使服务器忘记 HEAD 没有内容：前端都按 HEAD 响应的 Content-Length 读取。利用中常用的 HEAD 手法（拼接响应）是利用方式，不单独登记。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-40"
+   ],
+   "why": "K2025 的响应字段删除绕过、CRLF2026 的盲隧道绕过与字段删除绕过：前端都只把第一个头部块当作响应头部。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-08"
+   ],
+   "why": "Varnish、Apache 与 Klein 变体 2（等待 30 秒后处理请求）都是服务器在请求未读完时超时并保留连接。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-36"
+   ],
+   "why": "CVE-2022-32214 与 CVE-2022-35256 是两个编号，公告都只说不以 CRLF 结束的行被接受；没有更多事实可以区分它们的读法，按协议合并，编号作为案例保留在主张中。"
+  },
+  {
+   "action": "merge",
+   "phenomena": [
+    "PH-07"
+   ],
+   "why": "Watchfire 的 CRLF SP CRLF、单独 CR 行与 HDHunter 的单独 LF 行分隔符：两方对头部块在何处结束判断不同，结束位置的先后由输入决定。"
+  },
+  {
+   "action": "split",
+   "phenomena": [
+    "PH-19",
+    "PH-22"
+   ],
+   "why": "两者都是降级后 Content-Length 与帧长度不一致，但方向相反：H2.CL 中下游先结束（前缀），FRAMESHIFTER 中下游声明的长度更长（吸收后续请求），结果不同。"
+  },
+  {
+   "action": "split",
+   "phenomena": [
+    "PH-05",
+    "PH-18"
+   ],
+   "why": "Pingora 的来源没有说明经过的是哪种前端，链路形态登记为「不限」，与 H1 前后端的 CL.0 分开。"
+  },
+  {
+   "action": "split",
+   "phenomena": [
+    "PH-09",
+    "PH-23"
+   ],
+   "why": "链路形态不同（H1 前端与 HTTP/2 降级前端），按协议第 3 节分为两个现象。"
+  },
+  {
+   "action": "split",
+   "phenomena": [
+    "PH-10",
+    "PH-28"
+   ],
+   "why": "链路形态不同（H1 与 HTTP/2 降级），读法也不同。"
+  },
+  {
+   "action": "split",
+   "phenomena": [
+    "PH-15",
+    "PH-29"
+   ],
+   "why": "都是访问规则作用在与后端不同的路径上，但链路形态与读法不同。"
+  },
+  {
+   "action": "split",
+   "phenomena": [
+    "PH-16",
+    "PH-31"
+   ],
+   "why": "链路形态不同。"
+  },
+  {
+   "action": "control",
+   "phenomena": [
+    "PH-49"
+   ],
+   "why": "来源明确说明这种情形看起来像 desync 但不是，或差异存在但没有导致走私（协议第 3 节的对照）。"
+  },
+  {
+   "action": "control",
+   "phenomena": [
+    "PH-50"
+   ],
+   "why": "来源明确说明这种情形看起来像 desync 但不是，或差异存在但没有导致走私（协议第 3 节的对照）。"
+  },
+  {
+   "action": "control",
+   "phenomena": [
+    "PH-51"
+   ],
+   "why": "来源明确说明这种情形看起来像 desync 但不是，或差异存在但没有导致走私（协议第 3 节的对照）。"
+  },
+  {
+   "action": "control",
+   "phenomena": [
+    "PH-52"
+   ],
+   "why": "来源明确说明这种情形看起来像 desync 但不是，或差异存在但没有导致走私（协议第 3 节的对照）。"
+  },
+  {
+   "action": "out",
+   "phenomena": [
+    "PH-45"
+   ],
+   "why": "来源把它作为安全问题提出，但不是两个组件或同一组件在不同时刻的处理差异，不满足协议第 3 节的入选标准。"
+  },
+  {
+   "action": "out",
+   "phenomena": [
+    "PH-46"
+   ],
+   "why": "来源把它作为安全问题提出，但不是两个组件或同一组件在不同时刻的处理差异，不满足协议第 3 节的入选标准。"
+  },
+  {
+   "action": "out",
+   "phenomena": [
+    "PH-47"
+   ],
+   "why": "来源把它作为安全问题提出，但不是两个组件或同一组件在不同时刻的处理差异，不满足协议第 3 节的入选标准。"
+  },
+  {
+   "action": "out",
+   "phenomena": [
+    "PH-48"
+   ],
+   "why": "来源把它作为安全问题提出，但不是两个组件或同一组件在不同时刻的处理差异，不满足协议第 3 节的入选标准。"
+  }
+ ],
+ "denominators": {
+  "D": 46,
+  "controls": 4,
+  "out_of_scope": 4,
+  "agreement_candidates": 33,
+  "general_claims": 21,
+  "by_direction": {
+   "request": 40,
+   "response": 6
+  },
+  "by_legs": {
+   "any": 4,
+   "browser_server": 3,
+   "h1_h1": 24,
+   "h2_h1": 10,
+   "single": 5
+  },
+  "by_family": {
+   "PortSwigger only": 19,
+   "both": 8,
+   "others only": 19
+  },
+  "by_exposure": {
+   "held_out": 4,
+   "prior_use": 42
+  },
+  "by_sufficiency": {
+   "INSUFFICIENT": 6,
+   "PARTIAL": 17,
+   "SUFFICIENT": 23
+  }
+ }
+}
