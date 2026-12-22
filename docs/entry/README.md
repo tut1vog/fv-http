@@ -49,7 +49,7 @@ PR 合并后，main 上的 `entry-docs` 工作流（`.github/workflows/entry-doc
 
 仓库根目录的 `README.md` 完全由人工维护，没有生成区域。研究成果（原 README 的 `readme-results`、`readme-proved`、`readme-conditional`、`readme-coverage` 四个区域）已迁到 [`docs/results.md`](../results.md)，区域名改为 `results-main`、`results-proved`、`results-conditional`、`results-coverage`，片段写法不变。新增研究成果只改片段文件，不改 README；README 只在项目定位、核心贡献或重大研究结论发生变化时更新。
 
-`generate` 会拒绝两种情况，所以 CI 的 `entry-docs` 任务会失败：README 中出现生成区域标记，或者 README 超过 5,000 个字符（`scripts/entry-docs.py` 的 `README_MAX`）。
+README 中出现生成区域标记时，`generate` 会报错，CI 的 `entry-docs` 任务因此失败。
 
 `results-*` 区域里的链接相对于 `docs/` 目录书写（例如 `[ev-v1.md](ev-v1.md)`、`[../theories/Spec.v](../theories/Spec.v)`）。
 

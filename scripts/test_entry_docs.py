@@ -125,7 +125,7 @@ class Generate(unittest.TestCase):
 
 
 class Readme(unittest.TestCase):
-    """README.md is written by hand: no generated region, bounded length."""
+    """README.md is written by hand: no generated region."""
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.r = Repo(self.tmp.name)
@@ -143,13 +143,6 @@ class Readme(unittest.TestCase):
         with self.assertRaises(ed.Error):
             ed.generate(self.r.root)
         self.assertEqual(self.r.read("docs/results.md"), DOC)   # nothing written
-
-    def test_long_readme_fails(self):
-        self.r.write("README.md", "字" * (ed.README_MAX + 1))
-        with self.assertRaises(ed.Error):
-            ed.generate(self.r.root, check=True)
-        self.r.write("README.md", "字" * ed.README_MAX)
-        ed.generate(self.r.root, check=True)
 
 
 class PullRequest(unittest.TestCase):
