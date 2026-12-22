@@ -38,7 +38,10 @@ ROOTS = ["FvNgxBridge.ImplScope.impl_chain_secure_scoped", "FvNgxBridge.ImplRaw.
          "FvNgxBridge.ImplPool.pool_isolation", "FvNgxBridge.ImplRR.rr_e2e", "FvNgxBridge.ImplRR.rr_e2e_indexed", "FvNgxBridge.ImplSD.int_secure", "FvNgxBridge.ImplEA.int_safe", "FvNgxBridge.ImplEA2.raw_impl_secure", "FvNgxBridge.ImplBi.bi_impl_secure", "FvNgxBridge.ImplExact.bi_impl_secure_exact", "FvNgxBridge.ImplRI.guarded_xsafe", "FvNgxBridge.ImplSR.relaxed_xsafe", "FvNgxBridge.ImplSR2.min_xsafe"]
 FLAGS = ["-R", "_build/default/theories", "FvHttp", "-R", "_build/default/implementations/nginx/model", "NginxFV",
          "-R", "_build/default/common/compcert", "compcert.lib", "-R", "_build/default/implementations/nginx/bridge", "FvNgxBridge"]
-MODS = sorted({p.stem for p in (root / "implementations" / "nginx" / "bridge").glob("*.v")})
+# Load only the roots' own modules (their dependencies come with them).
+# Requiring every bridge module also loaded P3NgxChain, PESNgx* and PCFinal,
+# about 14 GB together, and the runner was killed (exit 143).
+MODS = sorted({r.split(".")[1] for r in ROOTS})
 
 def rocq(cmds):
     with tempfile.TemporaryDirectory() as d:
