@@ -48,7 +48,7 @@ MT 不设计 Profile，也不评价具体软件。它给出命题、关系与义
 | EV v1.0 | [`ev-v6.md`](ev-v6.md)，协议 v7 | `evidence/ev/freeze.json`，`d0c9985ef07b` |
 | EVAL | 协议 v5；基准 `a322ea9`；轮次 `round-2b`、`round-3`、`round-4` | `evidence/eval/freeze.json`，`ec638a820f93` |
 | IV | IV-I 与 IV-II-A（`116dc73`） | — |
-| 工具链 | `flake.lock` 固定的 Rocq 9.1 与标准库；MT 不用外部库 | — |
+| 工具链 | `flake.lock` 固定的 Rocq 9.3.0 与标准库；MT 不用外部库 | — |
 | 实现版本 | nginx 1.31.10、HAProxy 3.5.0 | 源码审计见 PC |
 
 相对 MT-V-C 的基线，新增的只有 EVAL-IV（协议 v5 与 `round-4`）和 CI 调整。IV-II-B 没有合并，不计入。
