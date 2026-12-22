@@ -111,9 +111,17 @@ class Defects(unittest.TestCase):
         del self.reg["concepts"][0]["independence"]["机制事实"]["obligation"]
         self.assertIn("OPEN without its remaining obligation", self.errors())
 
+    def test_iv_status(self):
+        self.reg["iv_obligations"][0]["status"] = "PROVED"
+        self.assertIn("an obligation is PROVED without a remainder", self.errors())
+
+    def test_reach_levels(self):
+        self.reg["reach_levels"].pop()
+        self.assertIn("four of TD64", self.errors())
+
     def test_fix_mapping(self):
         self.reg["fix_mapping"] = [x for x in self.reg["fix_mapping"] if "R1-F06" not in x["jdc"]]
-        self.assertIn("TD-F21 to TD-F27", self.errors())
+        self.assertIn("TD-F21 to TD-F33", self.errors())
 
 
 class Measurement(unittest.TestCase):

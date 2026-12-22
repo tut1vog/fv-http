@@ -5,7 +5,8 @@ of the study of restricted contexts and joint observations
 descriptions from the observation of an execution (docs/td-ii-b-v1.md,
 TD21-TD30), of the two internal concepts (docs/td-iii-a-v1.md, TD31-TD40),
 and of the definition of TD-alpha (docs/td-iv-a-v1.md, TD41-TD50) and its
-fixed family of languages (docs/td-iv-b-v1.md, TD51-TD60).
+fixed family of languages (docs/td-iv-b-v1.md, TD51-TD60), and of reachable
+histories, explanation and component obligations (docs/td-iv-c-v1.md, TD61-TD70).
 
   check-td.py   the registries evidence/td/{assumptions,constraints,design-space,contexts,layers,concepts,alpha}.json:
                 every entry fills its fields; every class and status is a
@@ -41,8 +42,8 @@ import importlib.util, json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td"
-DOCS = ["docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md", "docs/td-iii-a-v1.md", "docs/td-iv-a-v1.md", "docs/td-iv-b-v1.md"]
-DOC, LAST, LAST_TD = DOCS[0], DOCS[-1], 60
+DOCS = ["docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md", "docs/td-iii-a-v1.md", "docs/td-iv-a-v1.md", "docs/td-iv-b-v1.md", "docs/td-iv-c-v1.md"]
+DOC, LAST, LAST_TD = DOCS[0], DOCS[-1], 70
 ITEMS = ["研究域", "基本对象", "抽象关系", "组合规则", "性质解释", "计算方法", "证据来源", "信息损失", "可靠性", "可证伪性", "比较接口"]
 CLASS = {"RESEARCH_REQUIREMENT": "研究要求", "MATHEMATICAL_NECESSITY": "数学必要条件",
          "ARCHITECTURE_CHOICE": "架构选择", "ENGINEERING_CONVENIENCE": "工程便利"}
@@ -74,7 +75,11 @@ FIELDS = {
     "rfc_correspondence": ["item", "rfc", "rocq", "rfcmsg", "genmsg", "refs"],
     "claims_status": ["id", "claim", "proof_status", "evidence_level", "direction", "refs"],
     "fix_mapping": ["td", "jdc", "content", "status", "where"],
+    "reach_levels": ["level", "object", "equivalent_to", "reuse", "refs"],
+    "explanation_matrix": ["question", "td_alpha", "t1", "td_beta", "refs"],
+    "iv_obligations": ["id", "item", "iv_basis", "status", "remaining", "refs"],
 }
+IV_STATUS = {"PROVED", "CONDITIONAL", "UNKNOWN", "UNREPRESENTED"}
 PROOF = {"PROVED", "PARTIAL", "OPEN"}
 EVIDENCE = {"G-SPEC", "G-IMPL", "G-OBS", "G-SAME", "G-ASSUME", "NONE"}
 DIRECTION = {"SPEC_TO_MODEL", "MODEL_TO_SPEC", "MODEL_ONLY", "IMPL_TO_MODEL", "NOT_APPLICABLE"}
@@ -105,7 +110,7 @@ def read(p):
 
 
 def label(x):
-    return next((x[k] for k in ("id", "information", "aspect", "name", "method", "level", "restriction", "state", "output", "item", "td") if x.get(k)), "?")
+    return next((x[k] for k in ("id", "information", "aspect", "name", "method", "level", "restriction", "state", "output", "item", "td", "question") if x.get(k)), "?")
 
 
 def known(r):
@@ -256,13 +261,20 @@ def check(reg, template, docs):
             err(f"{x['id']}: a claim has a registered proof status, evidence level and direction")
         if x["proof_status"] != "OPEN" and not any(NAME.fullmatch(r) for r in x["refs"]):
             err(f"{x['id']}: only a claim with its theorems is PROVED or PARTIAL")
-    if sorted(x["td"] for x in reg["fix_mapping"]) != [f"TD-F{n}" for n in range(21, 27)] + ["TD-F27"]:
-        err("the fixes of TD-IV-B are not TD-F21 to TD-F27")
+    if sorted(x["td"] for x in reg["fix_mapping"]) != [f"TD-F{n}" for n in range(21, 34)]:
+        err("the fixes of TD-IV-B and TD-IV-C are not TD-F21 to TD-F33")
     for x in reg["fix_mapping"]:
         if x["status"] not in {"DONE", "PARTIAL", "DEFERRED"} or not all(re.fullmatch(r"R1-F0[1-8]", j) for j in x["jdc"]):
             err(f"{x['td']}: a fix is DONE, PARTIAL or DEFERRED and maps to R1-F01 to R1-F08")
     if {j for x in reg["fix_mapping"] for j in x["jdc"]} != {f"R1-F0{n}" for n in range(1, 9)}:
         err("the fixes of TD-IV-B do not cover R1-F01 to R1-F08")
+    for x in reg["reach_levels"] + reg["explanation_matrix"] + reg["iv_obligations"]:
+        refs(label(x), x["refs"])
+    if [x["level"] for x in reg["reach_levels"]] != ["语言级", "环境级", "写方级", "执行级"]:
+        err("the levels of reachability are not the four of TD64")
+    for x in reg["iv_obligations"]:
+        if x["status"] not in IV_STATUS or (x["status"] == "PROVED") == bool(x["remaining"].strip()):
+            err(f"{x['id']}: an obligation is PROVED without a remainder, or CONDITIONAL, UNKNOWN or UNREPRESENTED with one")
     for x in reg["guarantee_levels"]:
         if x["status"] not in {"PROVED", "CONDITIONAL", "OPEN"} or (x["status"] != "PROVED") != bool(x.get("condition")):
             err(f"{x['id']}: a level is PROVED, or CONDITIONAL or OPEN with its condition")
@@ -282,7 +294,7 @@ def check(reg, template, docs):
     for c in reg["constraints"]:
         if (i := c["id"]) not in grouped and not all(r in "".join(docs[1:]) for r in c["refs"][:1]):
             err(f"{i} is neither in section 5 of {DOC} nor, by its first theorem, in a later report")
-    for i in set(re.findall(r"\b(?:TA|TC|TQ|TI|TO|RC|EV|NG|RD|GL|EA|CS)-\d\d?\b", alldocs + template)) - set(flat):
+    for i in set(re.findall(r"\b(?:TA|TC|TQ|TI|TO|RC|EV|NG|RD|GL|EA|CS|IO)-\d\d?\b", alldocs + template)) - set(flat):
         err(f"{i} is named but not registered")
     for name, text in [(DIR, json.dumps(reg, ensure_ascii=False)), ("the template", template)] + list(zip(DOCS, docs)):
         for i in sorted(set(CASE.findall(text))):
