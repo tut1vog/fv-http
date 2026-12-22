@@ -130,6 +130,9 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - MT-F59–MT-F62、MT171–MT180（MT-V-C）：精确表达与性质表达分开；三层解释关系的六个方向各有无前提反例；联合命题推不出 `Preserving`；目标与字段依赖矩阵的 `alpha` 列补全；跨分支主张表与联合义务总表；
 - MT-F63–MT-F66、MT181–MT190（MT-FINAL）：有效表示的否定结果限定到完整对象与等价类编码；五组核心定理索引；义务 J1–J16 的类别与承接方；固定候选的装配状态；公理、经典前提、引用与冻结审计；
 - IV11–IV20（IV-II-A）：nginx 1.31.10 的连接保持决策有了程序语义的证明。`ngx_http_handler`（逐字切取，结构体与位域完整）在 Clight 语义下的每次执行，运行到 `ngx_http_core_run_phases` 时 `r->keepalive` 恰好是 `SpecKeepalive.handler_keepalive` 的值（`KaRun.ka_run_model`、`KaWit.ka_run_exact`）。所以 nginx 局部合同中的关闭合同（N8k）是定理，不再是前提（`KeepLink.close_contract`）。字段在调用方之间的传递有两个函数仍靠人工审查；局部决策之后的提前关闭属于环境。
+- IV21–IV30（IV-II-B1）：nginx 的头部处理合同（N8i）不再是一整条前提。处理被写成逐行的程序关系：查一次处理函数表，至多调用一次处理函数。不可重复的头部、Connection 与普通头部三个处理函数的结果从 VST 合同读出；查表与静态表一致、字段为 NULL 当且仅当名字没有出现过、沿列表的组合都是定理（`IVNgxHand.hand_contract`、`HandLink.hand_contract_c`）。Host、User-Agent、Proxy-Connection 三个处理函数、运行时散列表的建立、处理循环与状态表示仍是单独登记的前提或人工审查。
+- IV31–IV40（IV-II-B2）：nginx 的 request-target 合同（N8j）不再是前提。请求行解析函数按 VST 合同留在请求结构体中的指针，标出的字节区间就是完整的原始 target，与参考读者的 `t_target` 相同（`IVNgxTarget.target_contract`、`TargetLink.c_target_of`）。origin、absolute、authority 三种形式分别处理；absolute-form 的 URI 严格短于 target，所以没有用 URI 的定理代替。指针在解析之后不变、多次读取时两份合同的拼接仍是人工审查。
+- IV41–IV50（IV-II-B3）：nginx 的 Host 合同（N8d）不再是前提。请求行的检查从调用方合同的事件读出，被检查的字节恰好是解析函数两个指针标出的区间（`HostLink.host_line_of`）。`ngx_http_process_host` 整个函数有了 VST 证明，六种结局分开陈述，头部处理剩余的前提从三个处理函数减为两个（`HostLink.host_call`）。被接受的请求中两处 Host 都合法，请求行的 Host 决定服务器名；两处不同不会被拒绝（`IVNgxHost.two_hosts`）。内存分配与虚拟服务器选择是登记的环境前提。五个局部合同中只剩 `process_request_header` 以任意关系的形式作为前提。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
