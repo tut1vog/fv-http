@@ -8,23 +8,40 @@ PES 1.0 已冻结。冻结对象是已证的跨模型对应关系及其适用条
 | 冻结清单 | [`pes-v1-frozen.txt`](pes-v1-frozen.txt)：84 条陈述、26 个核心定义、154 个 PES 内部定义，以及外部依赖边界（见 PES157） |
 | 实际证明依赖 | [`pes-deps.txt`](pes-deps.txt)（`scripts/pes-deps.py`） |
 | 统一审计 | `scripts/pes-audit.sh`（CI 中运行）：全部 PES 结论与 84 个别名闭合，冻结清单与依赖记录不变 |
-| 基线 | P3 1.0 冻结的合并提交 `73285fd`（PR 473）之上；本 PR 的合并提交记在 PR 中 |
+| 基线 | Profile 3.0 冻结的合并提交 `73285fd`（PR 473）之上；本 PR 的合并提交记在 PR 中 |
 | 阶段报告 | [`pes-v1.md`](pes-v1.md)（PES-I）… [`pes-v16.md`](pes-v16.md)（PES-IV-C），覆盖范围见 [`pes-coverage.md`](pes-coverage.md) |
 
 文件名说明：PES-I 的阶段报告已经占用 `docs/pes-v1.md`，所以正式版本文档取名为本文件 `pes-final.md`，与 `es-final.md` 的命名一致。
 
 ## PES-F14：PC 新证据与 PES-O50
 
-PC 分支在 #468、#470 中给出了 HAProxy 一侧的实现模型证据。PES-O50 原来写作“依赖 HAProxy `Evidence`”，这一表述已经过时。现在把 O50 拆成四项，与 P3-O44、P3-O45 对齐（两条线的表述已经互相核对；P3-O45 随后由 PC 关闭）。
+PC 分支在 #468、#470 中给出了 HAProxy 一侧的实现模型证据。PES-O50 原来写作“依赖 HAProxy `Evidence`”，这一表述已经过时。现在把 O50 拆成四项，与 P3-O44、P3-O45 对齐（两条线的表述已经互相核对；P3-O45、P3-O44 随后由 PC 关闭，见 PES-F15）。
 
 | 部分 | 内容 | 状态 | 归属 |
 | --- | --- | --- | --- |
 | O50-1 PC 已提供的实现模型证据 | `PCHapImpl.hap_stage_evidence`、`hap_stage_evidence_gave`：分阶段解析的 HAProxy 连接 `IStepH` 对 `PCHap.HBStep` 的 `Evidence`。`PCNgxHapStage.nh_stage_profile`、`nh_stage_profile_dis`：nginx `IStep` 与 HAProxy `IStepH` 的组合对 `PCChain.JStepL … hap_full_mr` 的 `ConformsOn`。另有 `HapTrace.hap_full_tr_sp`、`hap_full_stable`（读取器合同） | 已提供（模型层）。C 的阶段函数就是 `scall` 是人工审计（H8a–H8g）；`hfull` 就是 HAProxy 真实条件未证（H14b）；`IGave` 是限制，不是已消去的前提 | PC |
 | O50-2 P3 的实例化 | 把 `hap_stage_evidence_gave` 代入 `P3NgxChain.conn_hap_p3` 的 `Evidence` 前提 | 已完成：`PCFinal.pcf_p3o45`（PC-FINAL，PR 478）给出 nginx `IStep` 与 HAProxy `IStepH` 的组合在 `Env ∧ IGave` 域上对 `P3Chain.JProf … hap_full_mr` 的顺序观察包含；P3-O45 关闭。这是 P3 链级观察上的结论，不是 PES 的 `GuarE`、`CausalE`（见 O50-4） | PC |
-| O50-3 双实现模型的非空联合执行见证 | nginx 与 HAProxy 两个实现模型的联合运行 | 未给出（P3-O44） | PC |
-| O50-4 PES 的性质传递 | `PESChain.pes140_impl` 的符合性前提与 `nh_stage_profile_dis` 形状对应：同为对 `JStepL … hap_full_mr` 的 `ConformsOn`，后端读取器槽位由 `hap_full_tr_sp`、`hap_full_stable` 给出。没有在 Rocq 中实例化。剩余的 PES 义务是：`HapFull.R_hap` 的 `ViewAgree`、HAProxy 后端 profile 上的 `SysC` 与 `RAcc`，以及类似 `KA_s` 的接受域条件 | OPEN | PC 集成 |
+| O50-3 双实现模型的非空联合执行见证 | nginx 与 HAProxy 两个实现模型的联合运行 | 已完成（PES-F15）：`PCNgxHapStageRun.nh_stage_witness`（PC-F23）给出 `ParInit` 出发、经 `ParImpl … IStep … IStepH hfull` 可达的联合运行 `(h, x)`，终态满足 `PCNgxConn.Env` 与 `IGave`，nginx 的请求数为 2，HAProxy 的写入数与请求数都为 2，`nsync h = 2`、`hsil h = 4`；P3-O44 关闭。这是一条具体配置（`never`、`gHost` 等局部决定，`hostv_ex`、`part_ex`）上的非空见证，说明前提可以同时满足，不是普遍结论 | PC |
+| O50-4 PES 的性质传递 | `PESChain.pes140_impl` 的符合性前提与 `nh_stage_profile_dis` 形状对应：同为对 `JStepL … hap_full_mr` 的 `ConformsOn`，后端读取器槽位由 `hap_full_tr_sp`、`hap_full_stable` 给出。没有在 Rocq 中实例化。剩余的 PES 义务是：`HapFull.R_hap` 的 `ViewAgree`、HAProxy 后端 profile 上的 `SysC` 与 `RAcc`，以及类似 `KA_s` 的接受域条件 | OPEN | 未来的 PES 实例集成：复用 PC 已冻结的 `nh_stage_profile_dis`、`hap_full_tr_sp`、`hap_full_stable`、`pcf_p3o45`、`nh_stage_witness`，在 PES 一侧证明上述义务并实例化 `pes140_impl` |
 
-O50-2 已完成，O50-3、O50-4 仍开放；四项都不阻塞冻结：冻结的陈述不提到 HAProxy。“形状对应”只是本文对两个陈述的对照，不是一条定理。
+O50-1 至 O50-3 已完成，只有 O50-4 开放；四项都不阻塞冻结：冻结的陈述不提到 HAProxy。“形状对应”只是本文对两个陈述的对照，不是一条定理。
+
+## PES-F15：最终跨分支一致性修正
+
+交叉评审发现 PES-F14 漏记了 PC-FINAL 中已经完成的双实现模型联合见证。本节修正如下，不改动任何冻结定义或陈述：
+
+- **F15.1** 核对了 `PCNgxHapStageRun.nh_stage_witness` 的完整陈述（见 O50-3 一行），P3-O44 与 PES-O50-3 改为已完成。
+- **F15.2** 在 [`p3-final.md`](p3-final.md) 末尾增补冻结后的义务状态更新，原冻结历史不变。
+- **F15.3** 本文中的“P3 1.0”改为“Profile 3.0”。
+- **F15.4** PES-O50-4 归属统一为未来的 PES 实例集成，复用 PC 已冻结的结果。
+- **F15.5** 重新运行冻结检查（798 项不变）与文档一致性检查。
+
+| 义务 | 状态 | 依据 |
+| --- | --- | --- |
+| PES-O50-1 实现模型证据 | 已完成 | `PCHapImpl.hap_stage_evidence` |
+| P3-O45 / PES-O50-2 组合实例化 | 已完成 | `PCFinal.pcf_p3o45` |
+| P3-O44 / PES-O50-3 非空联合见证 | 已完成 | `PCNgxHapStageRun.nh_stage_witness` |
+| PES-O50-4 组合性质传递 | OPEN | 尚未实例化 `pes140_impl` |
 
 ## PES156：核心定义、陈述与依赖闭包的复核
 
@@ -66,7 +83,7 @@ PES-IV-C 的候选清单只跟随 PES 内部名称。按 P3-F11 的评审意见�
 - 实际证明依赖（`scripts/pes-deps.py --check`）与 PES-IV-C 的记录相同：
   - `pes143`、`pes144` 经 `P3NgxChain.conn_backend_conforms`、`P3Chain.evid_sys_oobs`、`P3PC.conforms_oobs` 进入 PES。
   - 它们不使用 P3 的一般系统精化（`P3ADec.async_system_refines` 等），不使用 `PESSysEntry.pes119`，也不使用任何 ES 模块。
-- 本轮的审计在 P3 1.0 冻结后的基线（`73285fd`）上重新执行：`scripts/pes-audit.sh` 与 P3 的 `scripts/check-p3.sh`（含 `check-p3-freeze.py`）在同一棵树上都通过。
+- 本轮的审计在 Profile 3.0 冻结后的基线（`73285fd`）上重新执行：`scripts/pes-audit.sh` 与 P3 的 `scripts/check-p3.sh`（含 `check-p3-freeze.py`）在同一棵树上都通过。
 
 ## PES159：最终性质关系矩阵
 
@@ -123,7 +140,8 @@ PES-IV-C 的候选清单只跟随 PES 内部名称。按 P3-F11 的评审意见�
 | 研究问题 | 负责 | 相关义务 |
 | --- | --- | --- |
 | Profile、ES、SD 的既有对应关系 | PES，冻结维护 | — |
-| 具体 HTTP 实现是否符合 Profile；nginx 与 HAProxy 实现模型的组合 | PC | O6、O35、O43（证据）、O49、O50-1 至 O50-4 |
+| 具体 HTTP 实现是否符合 Profile；nginx 与 HAProxy 实现模型的组合 | PC | O6、O35、O43（证据）、O49；O50-1 至 O50-3 已由 PC 完成 |
+| HAProxy 后端上的 PES 性质传递 | 未来的 PES 实例集成（复用 PC 已冻结成果；不重开 PES 1.0 的冻结陈述） | O50-4 |
 | 表达能力、条件的最弱性、反方向与完整性方向 | MT | O5、O10、O15、O17、O18、O22、O24、O29、O31、O33、O40、O41、O42、O43（弱化）、O48 |
 | 语义扩展（连接池、响应方向、关闭事件、第一跳、输入结束等） | 后续版本 | O1、O2、O3、O8、O9、O11、O13、O16、O19、O21、O23、O25–O28、O30、O32、O37、O38、O46、O47 |
 
