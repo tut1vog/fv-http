@@ -846,6 +846,7 @@ class Checker:
                 return err(f"{rep} 没有汇总块")
             if t.split(BEGIN)[1].split(END)[0] != round_summary(self.d, rd, self.load("rubric", pv)):
                 err(f"{rep} 的汇总块过期（--write-summary）")
+            check_report_numbers(t, report_numbers(self.d, rd, self.load("rubric", pv)), rep, err)
 
     def check_corr_v3(self, r, co, A):
         err = self.err
@@ -1261,6 +1262,53 @@ def round_metrics(d, ratings, rubric):
     return out
 
 
+def uses_ifs(e):
+    """表示是否用到为来源加入的定义（协议 v4 第 5.2 节第 3 条）。"""
+    return bool(e.get("introduced_for_source") or any(c.get("introduced_for_source") for c in e.get("components", [])))
+
+
+NUM = re.compile(r"<!-- n:([\w.\-]+) -->(.*?)<!-- /n -->", re.S)
+
+
+def report_numbers(d, rd, rubric):
+    """报告正文可引用的机器数字（EVAL-F12）：正文中写成 <!-- n:键 -->值<!-- /n -->，脚本核对值与数据一致。"""
+    ra = rd["ratings"]
+    st = strata(d)
+    rows = {r["phenomenon"]: r for r in ra["ratings"]}
+    out = {}
+    for mid, m in round_metrics(d, ra, rubric).items():
+        lo, hi, n = m["all"]
+        out.update({f"{mid}.low": lo, f"{mid}.high": hi, f"{mid}.denom": n})
+    isc = ra.get("independent_scope", [])
+    P_ = {p["id"]: p for p in d["benchmark"]["phenomena"]}
+    dims = [k for k in INDEP if k in isc] + (["representable"] if all(x in isc for x in REPR) else [])
+    for k in dims:
+        vs = {i: independent_verdict(rows[i], k) for i in st}
+        for sname, c in Counter(v.get("strength") for v in vs.values() if v["verdict"] in ("NOT_MET", "UNKNOWN")).items():
+            out[f"{k}.{sname}"] = c
+        if k in REPR:
+            out[f"{k}.ifs"] = sum(1 for i in st if vs[i]["verdict"] == "MET" and uses_ifs(rows[i]["independent"][k]))
+    if all(x in isc for x in REPR):
+        both = [i for i in st if independent_verdict(rows[i], "representable")["verdict"] == "MET"]
+        out["representable.ifs"] = sum(1 for i in both if uses_ifs(rows[i]["independent"]["component"]))
+        out["observation.undetermined"] = sum(1 for i in st if rows[i]["independent"]["observation"]["verdict"] == "MET"
+                                              and all(P_[i]["external"][k]["value"] not in ("yes", "no") for k in OBS_DIMS))
+        cq = [i for i in st if P_[i]["external"]["consequence"]["value"] in ("yes", "no")]
+        out["consequence.determined"] = len(cq)
+        out["consequence.representable"] = sum(1 for i in cq if i in both)
+    return {k: str(v) for k, v in out.items()}
+
+
+def check_report_numbers(text, nums, rep, err):
+    """正文中的机器数字须与数据一致；未知的键报错（汇总块之外）。"""
+    body = text.split(BEGIN)[0] + (text.split(END)[1] if END in text else "")
+    for k, v in NUM.findall(body):
+        if k not in nums:
+            err(f"{rep}: 正文引用了未定义的数字 {k}")
+        elif v.strip() != nums[k]:
+            err(f"{rep}: 正文的 {k} 写作 {v.strip()}，数据为 {nums[k]}")
+
+
 def p3_names(root):
     """P3 冻结清单中的全部名字（协议 v4 第 5.1 节）。"""
     p = os.path.join(root, P3_FROZEN)
@@ -1389,9 +1437,24 @@ def round_summary(d, rd, rubric):
             L += ["", "**表示的强度**（主分母中达到的现象）", "", "| 维度 | 分布 | 用到为来源加入的定义 |", "| --- | --- | --- |"]
             for k in REPR:
                 es = [rows[i]["independent"][k] for i in st if rows[i]["independent"][k]["verdict"] == "MET"]
-                ifs = sum(1 for e in es if e.get("introduced_for_source") or any(c.get("introduced_for_source") for c in e.get("components", [])))
+                ifs = sum(1 for e in es if uses_ifs(e))
                 L.append(f"| {k} | {cnt(e['strength'] for e in es)} | {ifs} |")
             P_ = {p["id"]: p for p in d["benchmark"]["phenomena"]}
+            if all(x in isc for x in REPR):
+                both = [i for i in sorted(st) if independent_verdict(rows[i], "representable")["verdict"] == "MET"]
+                L += ["", "**三项都达到的现象**（来源特化与观察依据单列）", "",
+                      "| 现象 | 组件项 | 用到为来源加入的定义 | 观察覆盖的已确定维 |", "| --- | --- | --- | --- |"]
+                for i in both:
+                    e = rows[i]["independent"]
+                    terms = "、".join(f"`{c['term']}`" for c in e["component"].get("components", []))
+                    dims = "、".join(e["observation"].get("dimensions", [])) or "四维都未确定"
+                    L.append(f"| {i} | {terms} | {'是' if uses_ifs(e['component']) else '否'} | {dims} |")
+                if not both:
+                    L.append("| — | — | — | — |")
+                om = [i for i in st if rows[i]["independent"]["observation"]["verdict"] == "MET"]
+                ou = [i for i in om if all(P_[i]["external"][k]["value"] not in ("yes", "no") for k in OBS_DIMS)]
+                L.append("")
+                L.append(f"观察达到 {len(om)} 个，其中基准四维都未确定（只凭说明达到）的 {len(ou)} 个。")
             cq = [i for i in st if P_[i]["external"]["consequence"]["value"] in ("yes", "no")]
             rq = [i for i in cq if independent_verdict(rows[i], "representable")["verdict"] == "MET"]
             L.append("")
