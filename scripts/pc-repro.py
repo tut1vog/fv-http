@@ -11,8 +11,8 @@ It records, for the files under --root:
   sha256 of fingerprints.tsv (the file that pins each source file's hash;
   scripts/check-pc-source-map.py checks the source tree against it when
   the descriptor's src_env is set);
-- outputs: the sha256 of the generated docs/pc-evidence-graph.json and
-  docs/pc-report.md;
+- outputs: the sha256 of the generated docs/pc-evidence-graph.json,
+  docs/pc-report.md and docs/pc-statements.md;
 - toolchain: the nixpkgs revision and narHash of flake.lock, and the
   sha256 of flake.nix and dune-project (the proof environment the
   machine rows are checked in);
@@ -27,6 +27,22 @@ which ones the last regeneration saw.  --check also generates the graph
 and the report twice, under two different PYTHONHASHSEED values, and
 requires both to be byte-identical to the committed files (the
 generation does not depend on hash order or on the run).
+
+PC-F28: three reproduction levels, kept apart (the manifest's "levels"
+section says what each records and which command checks it):
+
+  R1  the data, the evidence graph and the report regenerate: checked by
+      this script's --check (data, sources and outputs as recorded; two
+      hash seeds), part of scripts/pc-accept.sh;
+  R2  in the pinned proof environment (flake.lock), the Rocq theorems and
+      their axiom audit pass again: checked by scripts/pc-accept.sh
+      --with-proofs (dune build, scripts/check-assumptions.sh); this
+      script only records the toolchain and Rocq hashes R2 ran on;
+  R3  the pinned upstream sources, the extraction (VST/Clight files from
+      the C sources) and the whole proof reproduce from scratch: recorded
+      (commits, fingerprints.tsv), and the source audit tables are checked
+      against a source tree when the descriptor's src_env is set; the
+      extraction and the source trees are not provided by the method.
 
 The manifest records hashes; it sets no evidence level.
 
@@ -58,7 +74,7 @@ def manifest(root, src):
             data[rel(os.path.join(sa, f))] = sha(os.path.join(sa, f))
         sources[i] = {'version': d['version'], 'commit': d['upstream']['commit'],
                       'fingerprints': sha(os.path.join(sa, 'fingerprints.tsv'))}
-    outputs = {f: sha(os.path.join(root, f)) for f in ('docs/pc-evidence-graph.json', 'docs/pc-report.md')}
+    outputs = {f: sha(os.path.join(root, f)) for f in ('docs/pc-evidence-graph.json', 'docs/pc-report.md', 'docs/pc-statements.md')}
     lock = os.path.join(src, 'flake.lock')
     tool = {'flake.nix': sha(os.path.join(src, 'flake.nix')), 'dune-project': sha(os.path.join(src, 'dune-project'))}
     if os.path.exists(lock):
@@ -75,7 +91,18 @@ def manifest(root, src):
             t = pcimpl.rocq_theorem(src, ref)
             if t is not None:
                 rocq[os.path.relpath(t[0], src)] = sha(t[0])
-    return {'format': 'pc-repro/1', 'data': data, 'sources': sources, 'outputs': outputs,
+    levels = {
+        'R1': {'what': 'data, evidence graph and report regenerate byte for byte',
+               'records': ['data', 'sources', 'outputs'], 'check': 'scripts/pc-repro.py --check (in scripts/pc-accept.sh)',
+               'status': 'checked'},
+        'R2': {'what': 'Rocq theorems and their Print Assumptions audit pass in the pinned proof environment',
+               'records': ['toolchain', 'rocq'], 'check': 'scripts/pc-accept.sh --with-proofs (CI: build, check-assumptions)',
+               'status': 'checked by the proof build, not by this script'},
+        'R3': {'what': 'pinned upstream sources, extraction and the whole proof reproduce from scratch',
+               'records': ['sources'],
+               'check': 'scripts/check-pc-source-map.py with each descriptor src_env set (hashes and lines only)',
+               'status': 'recorded, not provided: source trees and the extraction run are outside the method'}}
+    return {'format': 'pc-repro/2', 'levels': levels, 'data': data, 'sources': sources, 'outputs': outputs,
             'toolchain': tool, 'rocq': dict(sorted(rocq.items()))}
 
 
@@ -95,7 +122,9 @@ def regenerate(root, src, seed):
             f'sys.path.insert(0, {HERE!r}); import pcimpl\n'
             f'sys.stdout.write(g.render(g.graph(pcimpl.load_evidence({root!r}))))\n'
             'sys.stdout.write("\\0")\n'
-            f'sys.stdout.write(r.report({root!r}, {src!r}))\n')
+            f'sys.stdout.write(r.report({root!r}, {src!r}))\n'
+            'sys.stdout.write("\\0")\n'
+            f'sys.stdout.write(r.statements({root!r}, {src!r}))\n')
     out = subprocess.run([sys.executable, '-c', code], env=env, capture_output=True, text=True, check=True).stdout
     return out.split('\0')
 
@@ -118,6 +147,8 @@ def main():
         errs.append('docs/pc-repro.json missing (run scripts/pc-repro.py)')
     else:
         old = json.load(open(path))
+        if old.get('levels') != m['levels']:
+            errs.append('levels: the manifest\'s reproduction levels differ from the script\'s')
         for sec in ('data', 'sources', 'outputs'):
             for k in sorted(set(old.get(sec, {})) | set(m[sec])):
                 if old.get(sec, {}).get(k) != m[sec].get(k):
@@ -129,8 +160,11 @@ def main():
                              + (', ...' if len(diff) > 5 else '') + ')')
     gfile = open(os.path.join(a.root, 'docs', 'pc-evidence-graph.json')).read()
     rfile = open(os.path.join(a.root, 'docs', 'pc-report.md')).read()
+    sfile = open(os.path.join(a.root, 'docs', 'pc-statements.md')).read()
     for seed in (0, 4242):
-        g, r = regenerate(a.root, src, seed)
+        g, r, st = regenerate(a.root, src, seed)
+        if st != sfile:
+            errs.append(f'the statements generated with PYTHONHASHSEED={seed} differ from docs/pc-statements.md')
         if g != gfile:
             errs.append(f'the graph generated with PYTHONHASHSEED={seed} differs from docs/pc-evidence-graph.json')
         if r != rfile:
@@ -141,8 +175,9 @@ def main():
         print('note: ' + x)
     if errs:
         return 1
-    print(f'pc-repro: {len(m["data"])} data files, {len(m["sources"])} pinned sources and 2 outputs as recorded; '
-          'graph and report reproduced under two hash seeds')
+    print(f'pc-repro: R1 checked: {len(m["data"])} data files, {len(m["sources"])} pinned sources and 3 outputs as recorded, '
+          'graph and report reproduced under two hash seeds; R2: toolchain and Rocq hashes recorded, '
+          're-run by scripts/pc-accept.sh --with-proofs; R3: recorded only')
     return 0
 
 

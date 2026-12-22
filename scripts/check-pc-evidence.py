@@ -35,10 +35,12 @@ Edges (PC-F24).  Five columns name other rows, and they are kept apart:
               the row, and that file must cover every Section hypothesis
               and every premise name (from the descriptors) the theorem
               statements mention (scripts/pcimpl.py rocq_theorem).
-  witnesses   PC128: non-emptiness evidence: machine rows, proved, that
-              instantiate a row the claim rests on (their deps are
-              non-empty and in the claim's closure) and that the claim
-              does not rest on.  Every claim has witnesses covering each
+  witnesses   PC128: non-emptiness evidence: machine rows, proved, about
+              the implementations the claim names, that the claim does
+              not rest on.  That a witness runs the step relation of the
+              claim's theorems is checked on its statement
+              (scripts/check-pc-impl.py); its deps are only what its
+              proof uses (PC-F27).  Every claim has witnesses covering each
               implementation it names.
   aux         auxiliary evidence named for the reader (a projection
               lemma, a model-level run, an interface instance); not
@@ -373,9 +375,9 @@ def check(root, tsv, src=None, impls=None, comps=None, premises_tsv=None):
                 errs.append(f'{i}: witness {w} is not a proved machine row')
             if w in below:
                 errs.append(f'{i}: witness {w} is rested on: a witness is not a logical dependency')
-            wd = deps[w]
-            if not wd or not set(wd) <= below | {i}:
-                errs.append(f'{i}: witness {w} instantiates no row {i} rests on (its deps: {e["deps"]})')
+            fw = families(e['impl'])
+            if not fw or not fw <= families(d['impl']):
+                errs.append(f'{i}: witness {w} ({e["impl"]}) is about no implementation {i} names')
             cover |= families(e['impl'])
         for x in lst(d['aux']):
             if x in below:

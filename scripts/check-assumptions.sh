@@ -2496,6 +2496,18 @@ V
 check_closed "PC125 synthetic component" "$tmp/CheckPC14.v" -R _build/default/theories FvHttp
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC14.v")" -eq 4 ] \
   || { echo "error: expected 4 PC125 synthetic theorems in the list" >&2; exit 1; }
+# PC137: the final PC statements read as Profile 3.0 ordered-observation inclusion.
+cat > "$tmp/CheckPC15.v" <<'V'
+From FvNgxBridge Require PCFinal.
+Print Assumptions PCFinal.pcf_ngx_p3.
+Print Assumptions PCFinal.pcf_nh_p3.
+Print Assumptions PCFinal.pcf_p3o45.
+V
+# PCFinal loads P3NgxChain and PCNgxHapStage (about 9 GB): checked alone.
+CHECK_ALONE=1 check_closed "PC137 Profile 3.0 readings" "$tmp/CheckPC15.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC15.v")" -eq 3 ] \
+  || { echo "error: expected 3 PC137 theorems in the list" >&2; exit 1; }
 # PC40-PC130: the implementation conformance method's data checks, generated files and regression
 # tests, through its one entry (scripts/pc-accept.sh, docs/pc-method.md PC130).
 bash scripts/pc-accept.sh

@@ -1,0 +1,149 @@
+# PC 最终条件性声明（自动生成，PC133–PC136）
+
+<!-- 由 scripts/pc-report.py 从 docs/pc-evidence.tsv、描述文件与组合清单生成；不要手改。 -->
+
+每条声明都是有条件的：只有下面列出的条件全部成立时，它才是关于源码的结论；否则它只是实现侧模型的结论（机器证明部分）。符合性指有限观察迹包含（`PCCore.ConformsOn`），不是等价，也不包括终止、活性或性能。
+
+## `H11`：HAProxy 3.5.0
+
+**声明。** 在下列条件下，HAProxy 3.5.0 the C program conforms to the back-end profile（C -> BStep，Profile `PCComp.BStep`）。状态：conditional。
+
+依赖 33 行：机器证明 17，人工审查 5，经验检查 1，显式前提 7，开放义务 3。
+
+| 条件类别 | 行 |
+| --- | --- |
+| 配置 | H15 |
+| 输入域 | H13 |
+| 运行条件 | H10 |
+| 观察语义限制 | H14a H14b |
+| 人工前提（函数模型与调用） | H8h3 H8j |
+| 源码可信性（经验检查） | H9 |
+| 人工审查 | H5 H6 H7 H8 H8f |
+| 开放义务 | H12 H8g H8h1 |
+
+非空见证：H16w（`PCHapImpl.ihap_witness_cl`；`PCHapImpl.ihap_witness_chunk`；`PCHapImpl.ihap_witness_one`）。
+
+## `N12`：nginx 1.31.10
+
+**声明。** 在下列条件下，nginx 1.31.10 the C program conforms to the front-end profile（C -> NStep，Profile `PCComp.NStep`）。状态：conditional。
+
+依赖 43 行：机器证明 22，人工审查 9，经验检查 1，显式前提 9，开放义务 2。
+
+| 条件类别 | 行 |
+| --- | --- |
+| 配置 | N11 |
+| 输入域 | N10 N15 N18 |
+| 运行条件 | 无 |
+| 观察语义限制 | N16 N17 |
+| 人工前提（函数模型与调用） | N8i N8j N8k |
+| 源码可信性（经验检查） | N9 |
+| 人工审查 | N5 N6 N7 N8h N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 开放义务 | N13 N8n |
+
+非空见证：N14w（`PCNgxConnRun.conn_witness`；`PCNgxConnRun.conn_witness_profile`）。
+
+Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）。
+
+## `P3`：nginx 1.31.10 与 HAProxy 3.5.0
+
+**声明。** 在下列条件下，nginx 1.31.10 与 HAProxy 3.5.0 the two C programs side by side conform to the chain profile（C ‖ C -> chain，Profile `PCChain.JStepL`）。状态：conditional。
+
+依赖 77 行：机器证明 41，人工审查 14，经验检查 2，显式前提 15，开放义务 5。
+
+| 条件类别 | 行 |
+| --- | --- |
+| 配置 | H15 N11 |
+| 输入域 | N10 N15 N18 |
+| 运行条件 | H10 |
+| 观察语义限制 | H14a H14b N16 N17 |
+| 人工前提（函数模型与调用） | H8h3 H8j N8i N8j N8k |
+| 源码可信性（经验检查） | H9 N9 |
+| 人工审查 | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 开放义务 | H12 H8g H8h1 N13 N8n |
+
+组合中消去、不再是条件的单独运行前提：H12m H13（由 P0 P4 消去）。
+
+非空见证：P4w N14w（`PCNgxHapStageRun.nh_stage_witness`；`PCNgxHapStageRun.nh_stage_witness_dis`；`PCNgxConnRun.conn_witness`；`PCNgxConnRun.conn_witness_profile`）。
+
+Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFinal.pcf_p3o45`）。
+
+## PC136：全部条件汇总
+
+每一行列出它是哪些声明的条件。
+
+### 配置
+
+| 行 | 内容 | 声明 |
+| --- | --- | --- |
+| `H15` | PC91, PC98: mode http on a plain TCP bind with no ssl, proxy-protocol or h2/QUIC; option disable-h2-upgrade (otherwise an HTTP/2 preface switches the connection to the h2 mux, outside HBStep); http-hardening untrusted (HTTP_HRD_UNTRUSTED_DEFAULT, the profile of HapReq); no http-request rules, no accept-unsafe-violations-in-http-request; tune.bufsize and tune.maxrewrite fixed (hfull, H10) | H11 P3 |
+| `N11` | Hh (Host value non-empty), Hp (body parts concatenate), D.lim, proxy_request_buffering on | N12 P3 |
+
+### 输入域
+
+| 行 | 内容 | 声明 |
+| --- | --- | --- |
+| `H13` | PC-F05: Env ⇒ Forall qw_ok (h_ws (pi i)): every write HAProxy received is one a strict sender writes (the first half of DomH); needed when HAProxy stands alone | H11 |
+| `N10` | Env ⇒ AllFwdableN: every committed request is Fwdable (chosen by the client) | N12 P3 |
+| `N15` | PC78, PC-F16: a connection receives at most MAXOFF - 9 bytes in total (length of n_in, every byte recv() returned since the connection opened, over all keep-alive requests; the chunked parser's off_t bound), part of PCNgxConn.Env | N12 P3 |
+| `N18` | PC87, FF: every forward reaches the upstream whole (T10). When ngx_http_upstream_init or ngx_http_upstream_send_request fails, nginx 1.31.10 answers 502 or 504 and keeps the client connection, but no request was forwarded: no IStep step matches that (EAcc would claim a forward, SClose ends the connection the C program keeps). Runs with an upstream failure are outside the theorem | N12 P3 |
+
+### 运行条件
+
+| 行 | 内容 | 声明 |
+| --- | --- | --- |
+| `H10` | Env ⇒ h_gave = false: HAProxy never gave up on a full buffer; that tune.bufsize ensures it is a manual assumption (hfull is a parameter) | H11 P3 |
+
+### 观察语义限制
+
+| 行 | 内容 | 声明 |
+| --- | --- | --- |
+| `H14a` | PC95, PC-F20 commit point: HBStep and IStepH commit a request at the end of its message (HAcc, IDone), while haproxy 3.5.0 hands the header section to a new stream (h1s_new_sc, stream_new) before the body and streams the body. Condition: the theorem reads a request only when it is complete; a body error after the header section is HRej with no request read, although the stream had started. Depends on nothing proved; for P3/PES review | H11 P3 |
+| `H14b` | PC95, PC-F20 resource refusals observed as close: a request beyond tune.http.maxhdr header lines is refused by the C program (h1_parse_msg_hdrs) but accepted by hap_req, so only HClose matches it (BClose, not BRead); a request larger than the buffer is HGive/IGive, observed as a close with the requests so far. Condition: the theorem does not tell these refusals from a close. Depends on H10 and H15 (the limits are configuration); for P3/PES review | H11 P3 |
+| `N16` | PC-F17: lab maps ELimit to Some NClose: a connection that ends at a resource limit (header buffers exhausted) is observed as the ordinary close of CNStep. limit_close_state and close_state prove the successor state is the one NLClose gives; they do not prove that ending at a limit and closing are the same protocol behaviour. Whether this observation is adequate for the chain profile is decided with P3, not here | N12 P3 |
+| `N17` | PC85, FA-FD: four refusals of nginx 1.31.10 have no IStep refusal: parse_complex_uri failing (400), more than max_headers header lines (494), a header handler failing before the end of the header (400 at that line, IStep refuses only at the end), client_max_body_size exceeded (413). Each ends the connection, so SClose matches it, observed as NClose instead of NMid; nothing is forwarded in any of them. The theorem therefore does not tell a refusal from a close for these four | N12 P3 |
+
+### 人工前提（函数模型与调用）
+
+| 行 | 内容 | 声明 |
+| --- | --- | --- |
+| `H8h3` | PC-F21: a call of a HAProxy stage function (h1_parse_msg_hdrs, h1_parse_msg_data, h1_parse_msg_chunks, h1_parse_msg_tlrs) that does not return produces no observable step for the request it is parsing: nothing is committed, forwarded or answered before it returns, so the run is one that stops (H8h2). Not proved for the C program; general termination of HAProxy is outside the research scope | H11 P3 |
+| `H8j` | PC-F18 manual bridge: h1_process_demux (src/mux_h1.c) runs as PCHapImpl.IStepH: h1m->state is the phase, a stage call that consumes is ICall and b_del removes exactly the consumed bytes, the header stage (h1_parse_msg_hdrs) parses from the start of ibuf and consumes nothing until the section is complete, the end of the message is IDone, a parse error IErr, giving up on a full buffer IGive with hfull read on the request so far. Read from the source map, not proved | H11 P3 |
+| `N8i` | HandR ⊆ graph t_handle: the header handlers (Connection type computed by the C model, dispatch by name and other handlers read from the source; IR08) | N12 P3 |
+| `N8j` | TgtR ⊆ graph t_target: the target bytes as read (the forwarded part is ImplTarget.c_uri_bridge; IR08) | N12 P3 |
+| `N8k` | CloseR ⊆ graph t_close: the keep-alive decision (IR08) | N12 P3 |
+
+### 源码可信性（经验检查）
+
+| 行 | 内容 | 声明 |
+| --- | --- | --- |
+| `H9` | extraction and goto removal of the parser agree with the source | H11 P3 |
+| `N9` | hand copies of nginx functions agree with the source | N12 P3 |
+
+### 人工审查
+
+| 行 | 内容 | 声明 |
+| --- | --- | --- |
+| `H5` | PC33 InitCorr: a new stream projects to hinit; PC93: reviewed against haproxy 3.5.0 (implementations/haproxy/pc-source/source-map.tsv), config C-H2 (no h2 upgrade, no ssl, no proxy-protocol) | H11 P3 |
+| `H6` | PC34 InternalPres: scheduler, task and buffer-management steps leave the projection unchanged; PC94: reviewed against haproxy 3.5.0; the bytes moved from ibuf into the stream's HTX stay in h_buf until the request ends (FF) | H11 P3 |
+| `H7` | PC35 ObsStepSim: rcv_buf, h1_parse_msg_hdrs and the stream close are HBStep steps; PC95: reviewed against haproxy 3.5.0; the stream starts after the header section, HAcc commits at the end of the message (H14a) | H11 P3 |
+| `H8` | PC96, PC106: the C parser is contained in graph HapReq.hap_req: the composition of H8a-H8j (five function contracts proved, one by reading; the staged composition proved on the model of the calls (H8i), the C loop being that model is a manual bridge (H8j); the body functions and the empty Content-Length value open; termination outside the claim (H8h2 the general theorem, H8h3 the premise that a C call that does not return makes no observable step)) | H11 P3 |
+| `H8f` | PC96: h1_process_req_vsn and h1_postparse_req_hdrs (src/h1_htx.c: only HTTP/1.0 and 1.1, CONNECT without body, the CL/TE decision) and the three checks of h1_handle_headers (HapReq.mux_ok) are what HapReq.hap_req does after the header section; transcribed by hand, the hap_dev witnesses were run on haproxy 3.5.0 | H11 P3 |
+| `N5` | PC74: ngx_http_init_connection and the first ngx_http_wait_request_handler give PCNgxConn.IInit (empty buffer, request-line caller at its start); PC83: reviewed against nginx 1.31.10 (implementations/nginx/pc-source/source-map.tsv S01 S02), under config C2 (no ssl, http2, quic or proxy_protocol on the listener) | N12 P3 |
+| `N6` | PC75: every C step other than recv, the decisions and close is an IStep internal step (a parser call that waits, ngx_http_alloc_large_header_buffer, a body filter take or buffer reuse, a phase hand-over) or leaves the IStep state unchanged (event loop, timers, allocation); PC84: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N6); Expect: 100-continue writes to the client and is silent here (FE) | N12 P3 |
+| `N7` | PC77: recv, the refusals (ngx_http_finalize_request with an error), the forward (ngx_http_proxy_create_request) and the closes of nginx are the labelled IStep steps; IStep reads Host, method and target at the decision on the whole buffer (the C code at the end of the line); PC85: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N7); four refusals of the C program have no IStep refusal and are matched by SClose (N17) | N12 P3 |
+| `N8h` | a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness | N12 P3 |
+| `N8o1` | PC-F12 request line: ngx_http_process_request_line ends in NGX_OK, NGX_AGAIN with room (CWaitLine'), NGX_AGAIN on a full buffer (CLimitLine') or an error code (CRejLine'); that the C loop has no other exit is a reading of the source | N12 P3 |
+| `N8o2` | PC-F12 Host: after NGX_OK, ngx_http_validate_host either accepts (the header stage, or HTTP/0.9: CAcc09') or refuses (CRejHost'); a reading of the source | N12 P3 |
+| `N8o3` | PC-F12 header loop: each ngx_http_parse_header_line call ends a line with its fields (HLine), ends the header (OHDone), waits (CWaitHdr'/CLimitHdr') or refuses (CRejHdr'); a line ended without the four field offsets has no HStep and no CallerDec2 case (hcaller refuses it); that the parser always sets them on NGX_OK is a reading | N12 P3 |
+| `N8o4` | PC-F12 handlers and ngx_http_process_request_header: a handler refuses (CRejHand') or all pass, then process_request_header returns NGX_OK or not (CRejPrh'); a reading of the source | N12 P3 |
+| `N8o5` | PC-F12 body: no body, Content-Length (wait: CWaitLen; done: BALength) or chunked (kcall ends OK, AGAIN, done or OInval: kcall_rc proves the codes); that the filters take no other exit, and that no caller-side limit applies to the body, is a reading | N12 P3 |
+
+### 开放义务
+
+| 行 | 内容 | 声明 |
+| --- | --- | --- |
+| `H12` | PC37 EnvBack: the implementation environment is closed backwards along C steps; PC98: the conditions and their sources are listed (docs/pc-haproxy-audit.md#pc98); that the C program stays inside them is not shown | H11 P3 |
+| `H8g` | PC96: h1_parse_msg_data, h1_parse_full_contig_chunks, h1_parse_msg_chunks, h1_skip_chunk_crlf and the outer loop of h1_parse_chunk_size (realign with b_slow_realign_ofs on wrap) compose the proved pieces into HapChunked's body reader; not proved; the README notes a position computed without wrap in h1_skip_chunk_crlf | H11 P3 |
+| `H8h1` | PC96, PC-F20: http_parse_cont_len_header on an empty value (len = 0) returns what HapHeaders.cl_parse gives (functional correctness only); not proved | H11 P3 |
+| `N13` | PC78: the environment of the C program is PCNgxConn.Env (every committed request Fwdable, at most MAXOFF - 9 bytes received in total over the connection) on the IStep state it corresponds to; PC87: the sources of the conditions are listed (docs/pc-nginx-audit.md#pc87): AllFwdableN is the client's, the byte bound is stronger than the per-chunk check of ngx_http_parse_chunked, and an upstream that fails is outside (N18); that the C program stays inside Env is not shown | N12 P3 |
+| `N8n` | PC57, PC67: NGX_AGAIN on a full buffer that cannot grow (large_client_header_buffers): nginx answers 414/494 and closes, while c_req waits on the same stream (caller_classify); limit_abs_close holds only under LimitAsClose, an abstraction P3 has to fix, and limit_not_reject shows a refusal cannot be matched; for the Profile branch; at the connection level the implementation's limit close ends in NLClose's successor (PCNgxConn.close_state, PC-F14), but which observation the limit has is P3's | N12 P3 |

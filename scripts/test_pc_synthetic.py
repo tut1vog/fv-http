@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 import pcimpl  # noqa: E402
 
 GENERIC = ['pcimpl.py', 'check-pc-evidence.py', 'check-pc-impl.py', 'check-pc-source-map.py', 'pc-evidence-graph.py',
-           'pc-report.py', 'pc-repro.py']
+           'pc-report.py', 'pc-repro.py', 'pc-proof-deps.py']
 
 
 def load(name, file):

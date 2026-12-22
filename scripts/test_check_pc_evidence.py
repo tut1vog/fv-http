@@ -278,6 +278,7 @@ def main():
            setcol({('P3', 'deps'): ids['P3'][col['deps']] + ' H13'}))
     expect('a registered premise line removed', 'which pc-premises.tsv does not register',
            premises=[l for l in prem_lines if not l.startswith('P4\t*\tstmt:IGave')])
+    expect('P4 not discharging H12m', 'does not rest on H12m', setcol({('P4', 'discharges'): 'H13'}))
     expect('a Section hypothesis left unregistered', 'Section hypothesis Hh is not registered',
            premises=[l for l in prem_lines if not l.startswith('N1\t*\tsec:Hh')])
     expect('a premise column that differs from the registry', 'premises column',
@@ -290,10 +291,13 @@ def main():
     expect('H11 without a witness', 'no witness for haproxy', setcol({('H11', 'witnesses'): '-'}))
     expect('a witness that is an assumption', 'is not a proved machine row', setcol({('H11', 'witnesses'): 'H16w H10'}))
     expect('a witness the claim rests on', 'a witness is not a logical dependency', setcol({('H11', 'witnesses'): 'H16w H16'}))
-    expect('a witness of nothing the claim uses', 'instantiates no row', setcol({('N12', 'witnesses'): 'N14w P4w'}))
+    expect('a witness about an implementation the claim does not name', 'is about no implementation N12 names',
+           setcol({('N12', 'witnesses'): 'N14w P4w'}))
     expect('an auxiliary row the claim rests on', 'auxiliary row N14 is rested on', setcol({('N12', 'aux'): 'N14'}))
     expect('a row outside every claim', 'G5: no claim rests on it',
-           setcol({('N12', 'aux'): 'N8w N4 G4 G6', ('H11', 'aux'): 'H4 H16g G4 G6 G7', ('P3', 'aux'): 'P2 P4e N8w N4 H4 G6 G7'}))
+           setcol({('N12', 'aux'): ' '.join(x for x in ids['N12'][col['aux']].split() if x != 'G5'),
+                   ('H11', 'aux'): ' '.join(x for x in ids['H11'][col['aux']].split() if x != 'G5'),
+                   ('P3', 'aux'): ' '.join(x for x in ids['P3'][col['aux']].split() if x != 'G5')}))
     expect('a difftest row as a logical dependency', 'never a logical dependency or premise',
            setcol({('N12', 'deps'): ids['N12'][col['deps']] + ' N9'}))
     expect('a review row with an audit', 'only machine rows have an audit', setcol({('N5', 'audit'): 'closed'}))

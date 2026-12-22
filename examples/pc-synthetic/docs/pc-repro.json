@@ -1,17 +1,47 @@
 {
  "data": {
   "docs/pc-compositions.json": "f3c3416c14c3c019af15531b3d35f6926f5ba05a19d2e7a41a86603c50cf15d5",
-  "docs/pc-evidence.tsv": "91e479d339c8a696c092c5e1d57c8047eee1df45247aadc57e0649c24adf315e",
+  "docs/pc-evidence.tsv": "b74b0ce31315c401ed39b1eb908d53a091ff6a22bc4fb3de011f4997be630b1d",
   "docs/pc-premises.tsv": "bb7b73246f5f4c65e86dbb5d934b10a3c721b86b2d5c918069a6e5f17b8a1ff7",
   "implementations/relay/pc-source/fingerprints.tsv": "6769cf47a00e69735c755567cfca97986c44e3265aa59a545e6a7d6b984b339b",
   "implementations/relay/pc-source/impl.json": "3397ceb01faa95e3be2bdbd7f4a03c774929ff69d7ff7c9ea94637fdc56f3c16",
   "implementations/relay/pc-source/istep-basis.tsv": "03cd7bf1ac96044bc745a4cd01f7679f6a867c8024b0c787b6e4fbcb3363720c",
   "implementations/relay/pc-source/source-map.tsv": "e26d5344d98ba4a0c89a8790737709a56cc755929a4323ae62f9e614e1643faf"
  },
- "format": "pc-repro/1",
+ "format": "pc-repro/2",
+ "levels": {
+  "R1": {
+   "check": "scripts/pc-repro.py --check (in scripts/pc-accept.sh)",
+   "records": [
+    "data",
+    "sources",
+    "outputs"
+   ],
+   "status": "checked",
+   "what": "data, evidence graph and report regenerate byte for byte"
+  },
+  "R2": {
+   "check": "scripts/pc-accept.sh --with-proofs (CI: build, check-assumptions)",
+   "records": [
+    "toolchain",
+    "rocq"
+   ],
+   "status": "checked by the proof build, not by this script",
+   "what": "Rocq theorems and their Print Assumptions audit pass in the pinned proof environment"
+  },
+  "R3": {
+   "check": "scripts/check-pc-source-map.py with each descriptor src_env set (hashes and lines only)",
+   "records": [
+    "sources"
+   ],
+   "status": "recorded, not provided: source trees and the extraction run are outside the method",
+   "what": "pinned upstream sources, extraction and the whole proof reproduce from scratch"
+  }
+ },
  "outputs": {
-  "docs/pc-evidence-graph.json": "38eb2b6220bf13586362c1cf377dbe0bee1a9103258d9378604c2d025f892882",
-  "docs/pc-report.md": "772f45cb452bf8bda69f9033803fdc829bb913433446448642d054fb3985e907"
+  "docs/pc-evidence-graph.json": "11fb8aeb5539ac64cc3de33e8f7981da282542899d442ebaf04fb7e2ec16a72c",
+  "docs/pc-report.md": "c0500562bd26886e5bb95b757b1dc9e76fc4d33d83bdbcd179b7549707639a07",
+  "docs/pc-statements.md": "041568c7f1cd30b6e8102f6c0a622d32e3cdddc5e8daf1505ef5f25edf0d09bc"
  },
  "rocq": {
   "theories/PCEvid.v": "b271571ee30cbce2419041a4de19249b89ed0a79e09bfa52ed8e64a2eed2d436",
