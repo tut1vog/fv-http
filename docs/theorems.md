@@ -2299,6 +2299,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `JDProfile.ordered_insufficient` | Profile v3 的有序观察对两个目标都不充分 | 任意事件分类 |
 | `JDSystem.over_spurious`、`JDSystem.over_right_iff`、`JDSystem.can_lpo` | 过度近似只保证「没有抽象违反则没有违反」；枚举单元上的判定蕴含 LPO | — |
 
+## 76. 联合设计评审 JD-II-B（JD21–JD30）
+
+见 [`jd-ii-b-v1.md`](jd-ii-b-v1.md)。不修改任何冻结定义；MT 的一般结果没有重证。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JDLift.propeq_iff`、`JDLift.beheq_propeq` | 存在性答案一致恰是两项单向保证；行为等价推出它 | 执行级充分 |
+| `JDLift.levels_strict` | 行为等价、性质等价与两项单向保证互不可逆 | D1 上的实例 |
+| `JDLift.weakest`、`JDLift.pointwise_not_needed` | 过度近似时，系统级正确等价于抽象违反都真实；逐点条件不必要 | 过度近似 |
+| `JDLift.two_sided` | 上下界：下界有违反则真实有，上界无违反则真实无，一致时精确 | 下界 ⊆ 像 ⊆ 上界 |
+| `JDLift.explicit_dec`、`JDLift.listed_decides` | 显式列表给出算法；只证明列表存在时只得到命题层的答案 | 目标可判定 |
+| `JDLift.finite_not_decidable`、`JDLift.listed_iff_lem` | 在列表存在性只有双重否定的系统上统一判定任一目标，蕴含排中律 | Q-CROSS 或 Q-END |
+| `JDLift.covered_dec`、`JDLift.can_search` | 覆盖列表上可判定；枚举上肯定答案可搜索 | 成员与目标可判定 |
+| `JDProfile.exact_excludes`、`JDProfile.exact_sd_cross`、`JDProfile.exact_sd_not_end` | `Exact` 排除合法执行；其子域上 SD 对 Q-CROSS 端到端正确，对 Q-END 不正确 | Profile v3 连接观察 |
+
 ## 候选理论比较 JD-C-I（JDC01–JDC10）
 
 见 [`jd-c-v1.md`](jd-c-v1.md)。研究域与目标沿用 JD-II-A，不修改任何冻结定义。
@@ -2315,6 +2330,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `JCBound.t2_sound`、`JCBound.t2_best`、`JCBound.open_forced` | 三值判定可靠且最强；未决时有两个相容的系统答案相反 | 系统落在上下界之间；观察充分 |
 | `JCBound.upper_never_yes`、`JCBound.lower_never_no` | 只有上界的可靠规则不答「能发生」，只有下界的不答「不能发生」 | 前者要求上界中有不违反的观察 |
 | `JCBound.join_over`、`JCBound.join_exact`、`JCBound.join_spurious` | 按键连接两侧抽象是过度近似；读方只通过键依赖字节时精确；忘掉字节时产生虚假违反 | `Keyed` |
+
+## 从机制事实到充分抽象 JD-C-II（JD-F15、JDC11–JDC20）
+
+见 [`jd-c-ii-v1.md`](jd-c-ii-v1.md)。组件语言是合成的。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCComp.sys_legal`、`JCComp.t1_derived` | 组件描述组合出 D1 的合法执行；T₁ 的观察是两份描述的函数 | 写方分段非空；读方合法 |
+| `JCComp.consumption_not_enough` | 只知道读方消费多少，两个目标都推不出 | — |
+| `JCComp.comp_writer_bound` | 组合充分的写方观察在至少两条报文的写方上是单射（可区分性要求，不是存储成本） | Q-CROSS；全部合法读方 |
+| `JCComp.comp_reader_bound` | 组合充分的读方观察确定每个输入上的起点与报文终点 | Q-END；没有报文结束在输入末尾 |
+| `JCComp.all_keyed`、`JCComp.comp_gap` | 写方本身与读方的起点终点足够；只有边界不够 | — |
+| `JCComp.keyed_comp`、`JCComp.dsl_keyed`、`JCComp.dsl_needs_delims` | 读方只通过键读字节时键与边界足够；合成语言的键是长度与定界字节位置；只有边界仍不够 | 读方类受限 |
+| `JCComp.answer_not_rect` | 违反目标的系统不是一对单侧谓词的合取；不推出其他形式的独立性 | — |
+| `JCBound.best_in`、`JCBound.best_nonempty`、`JCBound.empty_lo_gap`、`JCBound.class_matters` | T₂ 最强性的适用范围 | 系统类 |
+| `JCBound.judge_ne_sound`、`JCBound.judge_ne_best` | 非空系统类上的修正判定可靠且最强 | 上界非空 |
+| `JCComp.insufficient_unsound`、`JCComp.open_rule_sound`、`JCComp.merged_open`、`JCComp.t2_if2_unsound`、`JCComp.if2_open`、`JCComp.t2_t0_exact` | 观察不充分时 T₂ 形式的判定不可靠；总答未决的规则可靠，任何可靠规则在合并的观察上只能未决；T₀ 完整接口上如此，`Exact` 上 T₂ 可靠 | — |
 
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 

@@ -86,6 +86,7 @@ GROUPS = {
         ("report", "python3 scripts/check-jd.py"),                       # docs/jd-v1.md
         ("report", "python3 scripts/check-jdc.py"),                      # docs/jd-c-v1.md
         ("report", "python3 scripts/test_jd_eval.py"),
+        ("report", "python3 scripts/test_check_jd.py"),             # the projection of the records (JD-F14)
         ("report", "bash scripts/pc-accept.sh"),                         # docs/pc-method.md PC130
         ("report", "python3 scripts/ar-check.py"),                       # docs/asset-registry.md, ar-ii.md, ar-iii.md, ar-iv.md
         ("report", "python3 scripts/ar-graph.py check"),

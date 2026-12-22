@@ -1,0 +1,570 @@
+{
+ "schema": "jd-system/1",
+ "question": "在什么条件下，执行级充分的 HTTP 抽象能够提升为系统级充分且有效可判定的抽象？",
+ "values": [
+  "PROVED",
+  "CONDITIONAL",
+  "REFUTED",
+  "OPEN",
+  "NOT_APPLICABLE"
+ ],
+ "objects": {
+  "concrete_system": "D1 中执行的集合 U（JDDomain.Legal 的子集）",
+  "abstract_system": "观察的集合 S，与 U 经观察 α 相关",
+  "question": "存在性：Can Q U（JDSystem.Can）",
+  "agreement": "执行级：在 W 上 Q x ↔ QO (α x)（MTSufficiency.ObsSufficient）",
+  "representations": [
+   "R1",
+   "R2",
+   "R3",
+   "R4",
+   "R5",
+   "R6"
+  ]
+ },
+ "levels": [
+  {
+   "id": "BehEq",
+   "meaning": "抽象系统就是真实系统的像（完整行为等价）",
+   "ref": "JDLift.BehEq",
+   "general": "MTSystem.exact_all_iff"
+  },
+  {
+   "id": "PropEq",
+   "meaning": "存在性答案一致（性质等价）",
+   "ref": "JDLift.PropEq"
+  },
+  {
+   "id": "Catches",
+   "meaning": "真实违反都出现在抽象系统中：「无违反」可靠",
+   "ref": "JDLift.Catches",
+   "general": "MTContext.over_safe"
+  },
+  {
+   "id": "Grounded",
+   "meaning": "抽象违反都有真实违反：「有违反」可靠",
+   "ref": "JDLift.Grounded",
+   "general": "MTContext.under_viol"
+  }
+ ],
+ "relations": [
+  {
+   "statement": "BehEq ⇒ PropEq，反之不成立",
+   "refs": [
+    "JDLift.beheq_propeq",
+    "JDLift.levels_strict"
+   ]
+  },
+  {
+   "statement": "PropEq ⇔ Catches ∧ Grounded",
+   "refs": [
+    "JDLift.propeq_iff"
+   ]
+  },
+  {
+   "statement": "过度近似 ⇒ Catches；不足近似 ⇒ Grounded；反之都不成立",
+   "refs": [
+    "JDLift.over_catches",
+    "JDLift.under_grounded",
+    "JDLift.levels_strict"
+   ]
+  },
+  {
+   "statement": "过度近似下 PropEq ⇔ Grounded（必要且充分）；逐点条件只是充分条件",
+   "refs": [
+    "JDLift.weakest",
+    "JDLift.pointwise_grounded",
+    "JDLift.pointwise_not_needed",
+    "JDSystem.bad_real"
+   ]
+  },
+  {
+   "statement": "上下界 L ⊆ α(U) ⊆ H：L 有违反则真实有，H 无违反则真实无，两者一致时都精确",
+   "refs": [
+    "JDLift.two_sided"
+   ]
+  }
+ ],
+ "matrix": {
+  "columns": [
+   "safe_sound",
+   "violation_sound",
+   "exact",
+   "decision",
+   "search"
+  ],
+  "rows": [
+   {
+    "id": "R1",
+    "representation": "单条执行",
+    "cells": {
+     "safe_sound": {
+      "value": "PROVED",
+      "refs": [
+       "JDDomain.qcrossb_spec",
+       "JDDomain.qendb_spec"
+      ]
+     },
+     "violation_sound": {
+      "value": "PROVED",
+      "refs": [
+       "JDDomain.qcrossb_spec",
+       "JDDomain.qendb_spec"
+      ]
+     },
+     "exact": {
+      "value": "PROVED",
+      "refs": [
+       "JDDomain.qcrossb_spec"
+      ]
+     },
+     "decision": {
+      "value": "PROVED",
+      "refs": [
+       "JDDomain.qcross_dec",
+       "JDDomain.qend_dec"
+      ]
+     },
+     "search": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDDomain.qcross_dec"
+      ]
+     }
+    }
+   },
+   {
+    "id": "R2",
+    "representation": "显式有限列表（给出列表本身）",
+    "cells": {
+     "safe_sound": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.explicit_dec",
+       "JDSystem.can_listed"
+      ]
+     },
+     "violation_sound": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.explicit_dec"
+      ]
+     },
+     "exact": {
+      "value": "PROVED",
+      "refs": [
+       "JDSystem.can_listed"
+      ]
+     },
+     "decision": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.explicit_dec",
+       "JDSystem.can_listed"
+      ],
+      "note": "给出算法"
+     },
+     "search": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.explicit_dec"
+      ]
+     }
+    }
+   },
+   {
+    "id": "R2b",
+    "representation": "覆盖列表加可判定成员",
+    "cells": {
+     "safe_sound": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.covered_dec"
+      ]
+     },
+     "violation_sound": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.covered_dec"
+      ]
+     },
+     "exact": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.covered_dec"
+      ]
+     },
+     "decision": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.covered_dec",
+       "MTFinite.listed_exact"
+      ],
+      "note": "给出算法"
+     },
+     "search": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.covered_dec"
+      ]
+     }
+    }
+   },
+   {
+    "id": "R3",
+    "representation": "已证明存在有限列表（∃ l，没有给出列表）",
+    "cells": {
+     "safe_sound": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDLift.listed_decides"
+      ]
+     },
+     "violation_sound": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDLift.listed_decides"
+      ]
+     },
+     "exact": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDLift.listed_decides"
+      ]
+     },
+     "decision": {
+      "value": "CONDITIONAL",
+      "refs": [
+       "JDLift.listed_decides"
+      ],
+      "condition": "只得到命题层的 Can ∨ ¬Can，不给出算法"
+     },
+     "search": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDLift.listed_decides"
+      ],
+      "note": "表示中没有可以搜索的枚举"
+     }
+    }
+   },
+   {
+    "id": "R3b",
+    "representation": "列表存在性的双重否定（不是不可列）",
+    "cells": {
+     "safe_sound": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDLift.nn_listed"
+      ]
+     },
+     "violation_sound": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDLift.nn_listed"
+      ]
+     },
+     "exact": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDLift.nn_listed"
+      ]
+     },
+     "decision": {
+      "value": "REFUTED",
+      "refs": [
+       "JDLift.finite_not_decidable",
+       "JDLift.listed_iff_lem"
+      ],
+      "note": "对两个目标，在这一类系统上统一判定蕴含排中律"
+     },
+     "search": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDLift.nn_listed"
+      ],
+      "note": "表示中没有可以搜索的枚举；不主张搜索不可能"
+     }
+    }
+   },
+   {
+    "id": "R4",
+    "representation": "任意自然数枚举（统一于全部合法执行的枚举）",
+    "cells": {
+     "safe_sound": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDSystem.can_lpo"
+      ]
+     },
+     "violation_sound": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDSystem.can_lpo"
+      ]
+     },
+     "exact": {
+      "value": "NOT_APPLICABLE",
+      "refs": [
+       "JDSystem.can_lpo"
+      ]
+     },
+     "decision": {
+      "value": "REFUTED",
+      "refs": [
+       "JDSystem.can_lpo",
+       "MTFinite.image_listing_lpo"
+      ],
+      "note": "对全部合法执行枚举统一判定蕴含 LPO；对具体系统类（例如 HTTP 可达执行）不能由此推出，见 T0-6"
+     },
+     "search": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.can_search",
+       "JDLift.cross_search",
+       "JDLift.end_search"
+      ]
+     }
+    }
+   },
+   {
+    "id": "R5",
+    "representation": "过度近似 α(U) ⊆ S",
+    "cells": {
+     "safe_sound": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.over_catches",
+       "JDSystem.over_safe"
+      ]
+     },
+     "violation_sound": {
+      "value": "CONDITIONAL",
+      "condition": "S 是 Grounded",
+      "refs": [
+       "JDLift.weakest",
+       "JDSystem.over_spurious",
+       "RS-01"
+      ]
+     },
+     "exact": {
+      "value": "CONDITIONAL",
+      "condition": "同上",
+      "refs": [
+       "JDLift.weakest"
+      ]
+     },
+     "decision": {
+      "value": "CONDITIONAL",
+      "condition": "S 按 R1、R2 给出",
+      "refs": [
+       "JDLift.covered_dec"
+      ]
+     },
+     "search": {
+      "value": "CONDITIONAL",
+      "refs": [
+       "JDLift.can_search",
+       "JDSystem.over_spurious"
+      ],
+      "condition": "S 有有效枚举、目标在观察上可判定；搜到的是 S 中的抽象违反，可能是虚假的"
+     }
+    }
+   },
+   {
+    "id": "R6",
+    "representation": "不足近似 S ⊆ α(U)",
+    "cells": {
+     "safe_sound": {
+      "value": "CONDITIONAL",
+      "condition": "S 是 Catches",
+      "refs": [
+       "JDLift.levels_strict",
+       "RS-02"
+      ]
+     },
+     "violation_sound": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.under_grounded"
+      ]
+     },
+     "exact": {
+      "value": "CONDITIONAL",
+      "condition": "同上",
+      "refs": [
+       "JDLift.propeq_iff"
+      ]
+     },
+     "decision": {
+      "value": "CONDITIONAL",
+      "condition": "S 按 R1、R2 给出",
+      "refs": [
+       "JDLift.covered_dec"
+      ]
+     },
+     "search": {
+      "value": "CONDITIONAL",
+      "refs": [
+       "JDLift.can_search",
+       "JDLift.under_grounded"
+      ],
+      "condition": "S 有有效枚举、目标在观察上可判定；搜到的是 S 中的抽象违反，它的真实对应存在（under_grounded），但不给出具体执行，除非包含关系附带有效的对应"
+     }
+    }
+   },
+   {
+    "id": "R7",
+    "representation": "上下界 L ⊆ α(U) ⊆ H",
+    "cells": {
+     "safe_sound": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.two_sided"
+      ]
+     },
+     "violation_sound": {
+      "value": "PROVED",
+      "refs": [
+       "JDLift.two_sided"
+      ]
+     },
+     "exact": {
+      "value": "CONDITIONAL",
+      "condition": "L 与 H 的答案一致",
+      "refs": [
+       "JDLift.two_sided"
+      ]
+     },
+     "decision": {
+      "value": "CONDITIONAL",
+      "condition": "L、H 按 R1、R2 给出",
+      "refs": [
+       "JDLift.covered_dec"
+      ]
+     },
+     "search": {
+      "value": "CONDITIONAL",
+      "condition": "L 有有效枚举；搜到的是 L 中的抽象违反，真实对应存在但不给出",
+      "refs": [
+       "JDLift.can_search"
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "t0": [
+  {
+   "id": "T0-1",
+   "object": "带缓冲后端 bufC 与 profile 读取器",
+   "level": "BehEq",
+   "value": "PROVED",
+   "refs": [
+    "MTHttpBuf.buf_traceeq",
+    "MTHttpBuf.buf_ctx"
+   ],
+   "note": "两者共享读取器，精确性在连接管理一层"
+  },
+  {
+   "id": "T0-2",
+   "object": "HAProxy 分阶段模型",
+   "level": "Catches",
+   "value": "PROVED",
+   "refs": [
+    "MTHttpHap.hap_simto",
+    "MTHttpHap.hap_over"
+   ],
+   "note": "只有过度近似，反向包含未证（docs/mt-v4.md）"
+  },
+  {
+   "id": "T0-3",
+   "object": "HAProxy 分阶段模型",
+   "level": "Grounded",
+   "value": "OPEN",
+   "refs": [
+    "RS-01"
+   ]
+  },
+  {
+   "id": "T0-4",
+   "object": "Profile v3 的精化关系 ObsLe",
+   "level": "Catches",
+   "value": "PROVED",
+   "refs": [
+    "P3Refine.ObsLe",
+    "MTSystem.transfer_all_iff",
+    "MTSystem.no_converse_spurious"
+   ],
+   "note": "观察包含只给单向保证"
+  },
+  {
+   "id": "T0-5",
+   "object": "EVAL 的固定实例条件推导",
+   "level": "Grounded",
+   "value": "CONDITIONAL",
+   "condition": "只对固定的模型系统；推不出实现类",
+   "refs": [
+    "RS-03"
+   ]
+  },
+  {
+   "id": "T0-6",
+   "object": "可达运行的集合 HReachR",
+   "level": "decision",
+   "value": "OPEN",
+   "refs": [
+    "MTHttpCrit.HReachR",
+    "JDSystem.can_lpo",
+    "RS-05"
+   ],
+   "note": "JDSystem.can_lpo 是对全部合法执行枚举的统一结论，推不出具体的 HTTP 可达执行类不可判定；要得到 R4 的形式，先要构造可达运行的有效枚举并证明完备（RS-05）"
+  }
+ ],
+ "obligations": [
+  {
+   "id": "RS-01",
+   "statement": "对 T₀ 中只有过度近似的抽象（HAProxy 分阶段模型、Profile v3 的 ObsLe 精化）证明 Grounded，或给出虚假违反的实例。即原 RO-05",
+   "refs": [
+    "JDLift.weakest",
+    "MTHttpHap.hap_simto"
+   ],
+   "arrangement": "保留，具体候选需要时再开展"
+  },
+  {
+   "id": "RS-02",
+   "statement": "对以见证给出的抽象（固定实例），说明其「无违反」结论的范围：不足近似不支持任何安全结论",
+   "refs": [
+    "JDLift.levels_strict"
+   ],
+   "arrangement": "保留，纳入候选证据审查"
+  },
+  {
+   "id": "RS-03",
+   "statement": "把固定实例的 Grounded 推广到实现类：需要对一类实现给出不足近似，而不是对一个模型系统",
+   "refs": [
+    "JDLift.under_grounded"
+   ],
+   "arrangement": "暂缓（实现类推广）"
+  },
+  {
+   "id": "RS-04",
+   "statement": "有界的 D1（字节数不超过 n）给出显式列表：把 R4 的单元化为 R2，使判定可计算",
+   "refs": [
+    "JDLift.covered_dec"
+   ],
+   "arrangement": "暂缓（有界枚举）"
+  },
+  {
+   "id": "RS-05",
+   "statement": "具体 HTTP 可达执行类（MTHttpCrit.HReachR）的系统级判定：构造可达运行的有效枚举（有效性）并证明它列出全部可达运行（完备性），再研究这一类上的判定；JDSystem.can_lpo 不适用于这一子类",
+   "refs": [
+    "MTHttpCrit.HReachR",
+    "JDSystem.can_lpo"
+   ],
+   "arrangement": "暂缓（JD-F11 新增）"
+  }
+ ],
+ "revision": "2026-12-22：交叉评审 JD-F11–F13。T0-6 改为 OPEN；R3 分成已证存在与双重否定两行，R2 分成显式列表与覆盖两行；R4 限定为任意枚举；近似系统的搜索改为 CONDITIONAL。原文见 PR #530 的 710b016。",
+ "status": "JD-II-B 正式阶段性闭合（研究负责人 2026-12-22，JD-F11–F15 通过验收），不展开 JD31–JD40"
+}

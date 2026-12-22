@@ -2591,6 +2591,7 @@ def final_counts(d, rd, rubric, ctx, root):
     n["main.joint_not_judged"] = n["main.joint"] - n["main.judged"]
     for lv in ("L1", "L2", "L3", "component", "composition", "observation"):
         n[f"main.{lv}.MET"] = sum(m[lv] == "MET" for m in main)
+    n["main.three"] = sum(all(m[k] == "MET" for k in ("component", "composition", "observation")) for m in main)
     for st in F["stages"]:
         for c in F["reason_classes"] + ["met", "other"]:
             n[f"reason.{st}.{c}"] = 0
@@ -2647,7 +2648,7 @@ def final_summary(d, rd, rubric, ctx, root):
            "**跨轮次一致性（第 6 节）**\n", "| 检查 | 结果 | 说明 |", "| --- | --- | --- |"]
     out += [f"| {a} | {'一致' if ok else '不一致'} | {c} |" for a, ok, c in final_consistency(d, rd, ctx, root)]
     out += ["", f"**能力概览（主分母 D = {D}）**\n", "| 项 | 达到 | 比例 |", "| --- | --- | --- |"]
-    for k, nm in (("L1.MET", "L1 分类"), ("L2.MET", "L2 形式描述"), ("L3.MET", "L3 表示（三维）"),
+    for k, nm in (("L1.MET", "L1 分类"), ("L2.MET", "L2 形式描述"), ("three", "组件、组合、观察三维同时成立"), ("L3.MET", "连续等级 L3"),
                   ("joint", "JointRepresentation（C ∧ O ∧ M）"), ("judged", "JudgedRepresentation（C ∧ O ∧ M ∧ V）"),
                   ("conditional", "条件推导"), ("independent", "独立解释（L4-ind）")):
         out.append(f"| {nm} | {n['main.' + k]} | {pct(n['main.' + k], D)} |")

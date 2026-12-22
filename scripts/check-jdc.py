@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Checks of the registry of candidate theories (docs/jd-c-v1.md, JDC01-JDC10).
+"""Checks of the registry of candidate theories (docs/jd-c-v1.md, JDC01-JDC10;
+docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20).
 
   check-jdc.py            the registry evidence/jd/candidates/registry.json:
                           every candidate fills the same adapter fields; every
@@ -7,20 +8,26 @@
                           other than OPEN names its evidence; the references exist;
                           the comparisons name registered candidates; no
                           candidate carries a figure of historical explanation;
-                          the identifiers and the measured sizes are in the report
+                          the identifiers and the measured sizes are in the report;
+                          each candidate fills the five layers of the interface;
+                          every mechanism fact names a source or why it is refused;
+                          every row of the derivability matrix names its sources
   check-jdc.py --measure  the project definitions each candidate's observation
                           and verdict rest on, followed through Rocq's `Print`
                           (needs `dune build theories`, inside `nix develop`);
-                          fails if the registered numbers or modules differ
+                          fails if the registered numbers or modules differ,
+                          or if the component language reaches a target or a
+                          verdict (the independence audit)
 """
 import json, os, re, subprocess, sys, tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REG, DOC = "evidence/jd/candidates/registry.json", "docs/jd-c-v1.md"
+REG, DOC, DOC2 = "evidence/jd/candidates/registry.json", "docs/jd-c-v1.md", "docs/jd-c-ii-v1.md"
 VALUES = {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}
 KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
 ADAPTER = ["component", "composition", "observation", "verdict", "knowledge", "external", "refs"]
 PROPERTIES = ["Representability", "Compositionality", "Derivability", "Independence", "Non-vacuity", "Generality", "Faithfulness"]
+LAYERS = ["P", "compose", "alpha", "K", "V"]
 RELATIONS = {"LESS", "MORE", "EQUAL", "INCOMPARABLE", "OPEN"}
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
 
@@ -120,11 +127,50 @@ def main():
         refs(who, x["refs"])
     for x in [*reg["degenerate"], *reg["obligations"]]:
         refs(x["id"], x["refs"])
+    if set(reg["interface"]) != set(ids):
+        err("interface: one entry per candidate")
+    for i, ls in reg["interface"].items():
+        if list(ls) != LAYERS:
+            err(f"interface {i}: the layers {LAYERS}, in order")
+        for k, x in ls.items():
+            cell(f"interface {i} {k}", x)
+    facts = {x["id"] for x in reg["facts"]}
+    for x in reg["facts"]:
+        if not x["refs"] or not (x.get("source") if x["admitted"] else x.get("reason")):
+            err(f"{x['id']}: an admitted fact names its source, a refused one its reason")
+        refs(x["id"], x["refs"])
+    for x in reg["derivability"]:
+        who = f"derivability {x['candidate']} {x['item']}"
+        if x["candidate"] not in ids:
+            err(f"{who}: unknown candidate")
+        cell(who, x)
+        if not x["source"]:
+            err(f"{who}: no source")
+    audit = reg["independence"]
+    refs("independence", audit["roots"] + audit["forbidden"])
+    KINDS6 = ["定义依赖", "组件输入隔离", "单个矩形关系不可表达", "事实来源", "参数选择", "评价数据"]
+    if [k["kind"] for k in audit["kinds"]] != KINDS6:
+        err(f"independence: the six kinds {KINDS6}, in order")
+    for k in audit["kinds"]:
+        cell(f"independence {k['kind']}", k)
 
     text = open(path(DOC), encoding="utf-8").read()
-    for i in ids + [x["id"] for x in [*reg["degenerate"], *reg["obligations"]]]:
+    text2 = open(path(DOC2), encoding="utf-8").read()
+    for i in ids + [x["id"] for x in reg["degenerate"]] + [x["id"] for x in reg["obligations"] if x["id"] not in ("CO-06", "CO-07")]:
         if i not in text:
             err(f"{DOC}: {i} is not in the report")
+    for i in [*facts, "CO-06", "CO-07"]:
+        if i not in text2:
+            err(f"{DOC2}: {i} is not in the report")
+    for i in re.findall(r"\b(?:MF|XF)-\d+\b", text2):
+        if i not in facts:
+            err(f"{DOC2}: no {i}")
+    for i in re.findall(r"\b(?:CO|DG)-\d+\b", text2):
+        if i not in {x["id"] for x in [*reg["degenerate"], *reg["obligations"]]}:
+            err(f"{DOC2}: no {i}")
+    for r in set(re.findall(r"`(JC\w+\.\w+)`", text2)):
+        if not known(r):
+            err(f"{DOC2}: no {r}")
     for i in re.findall(r"\b(?:CO|DG)-\d+\b", text):
         if i not in {x["id"] for x in [*reg["degenerate"], *reg["obligations"]]}:
             err(f"{DOC}: no {i}")
@@ -137,7 +183,9 @@ def main():
         for i in sizes:
             if got[i] != sizes[i]:
                 err(f"{i}: measured {json.dumps(got[i])}")
-    print("\n".join("check-jdc: " + e for e in errs) if errs else f"check-jdc: {len(ids)} candidates, {len(reg['comparisons'])} comparisons: ok")
+        if bad := closure(audit["roots"]) & set(audit["forbidden"]):
+            err(f"independence: the component language reaches {sorted(bad)}")
+    print("\n".join("check-jdc: " + e for e in errs) if errs else f"check-jdc: {len(ids)} candidates, {len(reg['comparisons'])} comparisons, {len(reg['facts'])} facts, {len(reg['derivability'])} derivations: ok")
     return 1 if errs else 0
 
 

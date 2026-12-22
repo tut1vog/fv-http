@@ -408,11 +408,13 @@
 | `theories/JDDomain.v` | JD11、JD14、JD15：研究域 D1 的执行 `exec`、`Legal`，目标 `QCross`、`QEnd` 与判定 `qcrossb_spec`、`qendb_spec`，`cross_end`、`end_split`、`cross_not_end`、`declared_hidden`；见 `docs/jd-ii-a-v1.md` |
 | `theories/JDCarrier.v` | JD14、JD17、JD18：SD 1.0 载体 `sd_hop` 与 `cross_sd`、`end_hop`、`sd_verdict_not_end`；带缓冲后端的运行 `run_exec`，`trace_insufficient`、`trace_run`、`reader_trace_sufficient`、`faithful_free` |
 | `theories/JDProfile.v` | JD12、JD13、JD16–JD18：Profile v3 连接观察到 D1 的映射 `conn_exec`、`conn_legal`，`reader_insufficient`、`split_insufficient`、`split_sufficient`、`split_decider`、`view_insufficient`、`ordered_insufficient` |
+| `theories/JDLift.v` | JD21–JD28：系统级层次 `BehEq`、`PropEq`、`Catches`、`Grounded`，`propeq_iff`、`levels_strict`、`weakest`、`pointwise_not_needed`、`two_sided`、`covered_dec`、`finite_not_decidable`、`can_search`；见 `docs/jd-ii-b-v1.md` |
 | `theories/JDSystem.v` | JD19：系统级提升 `can_lift`、`over_spurious`、`over_right_iff`、`can_listed`、`can_lpo` |
 | `theories/JCOrder.v` | JDC01、JDC04–JDC06、JDC08：候选 `Cand`、`Right`；信息序 `InfoEq`、`InfoLt`、`InfoInc`，性质序 `PropLe`，`info_prop`、`prop_all_info`、`prop_not_info`、`domain_flips`；答案编码 `answer_least`，两侧观察 `Local`、`local_rect`；见 `docs/jd-c-v1.md` |
 | `theories/JCLocal.v` | JDC07、JDC08、JDC10：T₁ 的观察 `t1_obs` 与 `t1_exact`；D1 上两侧观察的下界 `writer_bound`、`reader_bound`、`t1_least`、`no_finite_side`；`length_matters`、`cross_needs_less`、`answers_not_local` |
-| `theories/JCBound.v` | JDC10：T₂ 的上下界 `Fits` 与三值判定 `Says`、`judge`，`t2_sound`、`t2_best`、`open_forced`、`upper_never_yes`；两侧抽象按键组合 `join_exact`、`join_spurious` |
+| `theories/JCBound.v` | JDC10：T₂ 的上下界 `Fits` 与三值判定 `Says`、`judge`，`t2_sound`、`t2_best`、`open_forced`、`upper_never_yes`；两侧抽象按键组合 `join_exact`、`join_spurious`；JD-F15：系统类上的最强性 `best_in`、`best_nonempty`、`empty_lo_gap`、`class_matters`，非空系统的判定 `judge_ne` |
 | `theories/JCCompare.v` | JDC02、JDC09：T₀ 与 T₁ 在同一接口上的比较 `info_inc`、`targets_strict`、`info_lt`、`targets_eq`，T₀ 的判定 `t0_cross`、`t0_not_end` |
+| `theories/JCComp.v` | JDC13–JDC18：合成组件语言 `rdesc`、`rspec`、`sys`，T₁ 观察的推导 `t1_derived`，组合充分性 `comp_writer_bound`、`comp_reader_bound`、`keyed_comp`、`comp_gap`，单侧事实 `answer_not_rect`，T₂ 与观察 `insufficient_unsound`、`merged_open` |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |
 | `theories/INVMuxTerm.v` | INV81–INV89、ES197：联合不变量 `TInv`、`tinv`、`tinv_run`，归属 `rst_owned`、`goaway_owned`，`gaway_mono`；处理证据 `evid`、合同 `Honest`、`evid_unproc_sound`、`evid_possible_open`、`done_stays`；见 `docs/inv-v9.md` |
@@ -759,12 +761,15 @@
 | `docs/eval-v1.md`、`docs/entry/eval.md` | EVAL-I 报告：交叉评审后的修正（EVAL-F01–F04）、历史研究基准的规模与构成、读取状态与证据可靠性、五维外部判断、全文取得后的更正、已有成果索引、验收问题自查、局限与研究负责人的决定；汇总块由 `scripts/check-eval.py --write-summary` 生成；EVAL 研究线的入口文档片段 |
 | `docs/phase-2.md` | 第二阶段（解释充分性）的目标、职责划分、JD-II 至 JD-VI 的入口条件、与候选无关的评价程序、向 EVAL 提出的材料要求、待研究负责人决定的事项 |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
+| `docs/jd-ii-b-v1.md` | JD-II-B 报告（JD21–JD30）：系统级研究对象、层次、最弱条件、近似方向、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵 |
+| `evidence/jd/round-3/system.json` | JD-II-B 的登记：层次、关系、系统级矩阵、T₀ 映射与剩余义务 RS-01 至 RS-04；`scripts/check-jd.py` 核对 |
 | `evidence/jd/round-2/sufficiency.json` | JD-II-A 的登记：研究域、目标、接口、矩阵（五个取值）与剩余义务 RO-01 至 RO-07；`scripts/check-jd.py` 核对 |
 | `docs/jd-c-v1.md`、`docs/entry/jdc.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05；入口文档片段 |
+| `docs/jd-c-ii-v1.md` | JD-C-II 报告（JD-F15、JDC11–JDC20）：T₂ 最强性的适用范围，候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，独立性审计，可推导性矩阵，剩余义务 CO-06、CO-07 |
 | `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
 | `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
 | `evidence/jd/round-1/` | JD-I 的登记：基线 `baseline.json`、要求 `requirements.json`、标准 `standards.json`、状态 `states.json`、决策准则 `decision-rules.json`、未解决问题 `open-questions.json`、基准审计 `benchmark-audit.json`、编码试点 `encoding-pilot*.json`、合成演练 `rehearsal/` |
-| `scripts/jd_eval.py`、`scripts/test_jd_eval.py`、`scripts/check-jd.py` | 评价程序（`export`、`score`、`rehearse`；输入校验与拒绝原因）、状态穷举、演练与拒绝的测试、登记、文档数字与 JD-II-A 矩阵的核对；`make check-jd` |
+| `scripts/jd_eval.py`、`scripts/test_jd_eval.py`、`scripts/check-jd.py`、`scripts/test_check_jd.py` | 评价程序（`export`、`score`、`rehearse`；输入校验与拒绝原因）、状态穷举、演练与拒绝的测试、登记、文档数字与 JD-II-A 矩阵的核对；`make check-jd` |
 | `docs/theorems.md` | 核心定理索引（按研究线，`scripts/check-readme-theorems.py` 核对名字），附录 A 是早期主定理的完整陈述 |
 | `docs/limitations.md` | 已知局限的统一入口：范围、可信基、外部义务、代码层证明的未接部分、各研究线模型的范围 |
 | `docs/roadmap.md` | 路线图：已完成的阶段、提高证据强度与扩大覆盖的方向、非目标 |

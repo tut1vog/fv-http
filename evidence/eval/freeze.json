@@ -159,7 +159,7 @@
     "evidence/eval/round-6/splits.json",
     "evidence/eval/round-6/checks.json"
    ],
-   "commit": null
+   "commit": "68985ce5f3a00ccba0247b61d731f21a3b399747"
   }
  ]
 }

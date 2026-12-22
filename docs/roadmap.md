@@ -158,7 +158,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-II-B2（IV31–IV40） | 完成：N8j 改为机器证明，拆出一行机器证明与两行人工审查；`TgtR`、`HandR`、`CloseR` 都是程序侧关系。同时登记处理函数合同的跨构建边界（IV-F05），头部处理的状态更新改为从后置条件推出，剩余的框架条件单独登记（IV-F06）。下一步 IV-II-B3（Host 检查与 `process_host` 的完整合同）、IV-II-B4（其余处理函数与 `process_request_header`）、IV-II-C（调用循环、状态传递与局部合同的组合） | [`iv-v4.md`](iv-v4.md) |
 | 联合设计评审 JD-II-A（JD11–JD20）与 JD-F01–F05 | 完成：研究域 D1 的形式登记，九个观察接口的清单，两个目标的定义、判定与 SD 对应，充分性矩阵与七项剩余义务；评价程序按交叉评审修订 | [`jd-ii-a-v1.md`](jd-ii-a-v1.md)、[`jd-v1.md`](jd-v1.md) |
 | 候选理论比较 JD-C-I（JDC01–JDC10） | 完成：候选的组成与适配层登记，三层比较关系，七种退化情形，T₀、T₁、T₂ 的登记与比较，五项剩余义务；`make check-jdc` | [`jd-c-v1.md`](jd-c-v1.md) |
+| JD-C-II（JD-F15、JDC11–JDC20） | 完成：候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，T₂ 适用范围，独立性审计与可推导性矩阵；`make check-jdc` | [`jd-c-ii-v1.md`](jd-c-ii-v1.md) |
 | 具体实现验证 IV-II-B3（IV41–IV50） | 完成：Host 合同 N8d 改为一体化构建中的机器证明；`ngx_http_process_host` 的函数体证明；N8i2 缩减为两个处理函数。同时更正两个定理的适用域表述（IV-F07），把跨构建边界从局部合同移到组合结论（IV-F08）。下一步 IV-II-B4（其余处理函数与 `process_request_header`）、IV-II-C | [`iv-v5.md`](iv-v5.md) |
+| 联合设计评审 JD-II-B（JD21–JD30）与 JD-F06–F10 | 完成：系统级研究对象、四个层次与最弱条件、过度与不足及双向近似、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵；JD-II-A 矩阵按研究域重分；评价程序的类型校验与执行记录投影 | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -232,7 +234,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | MT 移交的开放问题（MT v1.0 已闭合） | 联合义务 J1–J16 按类别与承接方见 [`mt-final.md`](mt-final.md) 第 9 节；各阶段留下的具体问题： HAProxy 分阶段模型与前端上下文中的执行到 SD 载体映射；真实 RFC 读取器的一般消息终点报告；带内容的载体扩展与 SD 请求完整性分层的对应；多跳链上的同一分解；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md)、[`mt-v6.md`](mt-v6.md)、[`mt-v7.md`](mt-v7.md)、[`mt-v8.md`](mt-v8.md)、[`mt-v9.md`](mt-v9.md)、[`mt-v10.md`](mt-v10.md)、[`mt-v11.md`](mt-v11.md)、[`mt-v12.md`](mt-v12.md)、[`mt-v13.md`](mt-v13.md)、[`mt-v14.md`](mt-v14.md)、[`mt-v15.md`](mt-v15.md)、[`mt-v16.md`](mt-v16.md)、[`mt-v17.md`](mt-v17.md)、[`mt-v18.md`](mt-v18.md) 尚未解决的问题 |
 | 理论解释能力评价第二阶段 | 第一阶段已闭合，T0 的评价数据不再改动。第二阶段比较候选 Ti = (Pi, SDi) 时，候选无关层采用 JD-I 的 RQ-01 至 RQ-19；EVAL 材料须先补：两名独立编码者（RQ-13）、每个目标问题正例与反例各不少于 10 个且来自至少 3 个家族（RQ-09）、候选冻结前封存的留出案例（RQ-12），以及固定字节是否取自来源例子的逐字比对 | [`eval-final.md`](eval-final.md) 第 8 节 |
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o1–N8o5、N13，N8f，N8d 剩余的 N8d3，N8i 剩余的 N8i2–N8i4、N8i6，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8g、H8h1、H8j、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md) |
-| 第二阶段 JD-II-B 至 JD-VI | 研究域 D1 与两个并列的主要目标已定，覆盖率阈值保持开放；JD-II-A 已完成，JD-II-B 按其矩阵处理剩余义务 RO-01 至 RO-07（优先系统级的过度近似与读方报文终点的来源）；JD-III 审查 SD 1.0 的外部有效性，两者不等 EVAL 的编码；JD-IV 等 EVAL 交付编码案例、反例与留出材料；JD-V 按登记的规则决定保留、修订或重新设计；JD-VI 在封存材料上验证冻结的候选 | [`phase-2.md`](phase-2.md) 第 3、5、6 节 |
+| 第二阶段 JD-III 至 JD-VI | 研究域 D1 与两个并列的主要目标已定，覆盖率阈值保持开放；JD-II-A、JD-II-B 已完成（JD-II-B 阶段性闭合），JD-C 比较独立候选；JD-III 审查 SD 1.0 的外部有效性；第一阶段 EVAL 已闭合，候选评价由 JD 管理，46 个现象只作开发集与历史比较集，独立编码（RQ-09、RQ-12、RQ-13 的缺口）尚未开展；JD-IV 等独立编码，JD-V 按登记的规则决定，JD-VI 在封存材料上验证 | [`phase-2.md`](phase-2.md) 第 3、5、6 节 |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标
