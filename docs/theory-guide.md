@@ -384,6 +384,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 7. [`iv-v7.md`](iv-v7.md)：IV-II-C1 报告。先读开头的两个定理与“剩余的人工前提”。代码从 `implementations/nginx/bridge/IVNgxReqState.v` 读起，再读 `implementations/nginx/bridge/IVNgxState.v`，然后读 `implementations/nginx/e2e/StateMem.v`，最后读 `implementations/nginx/e2e/StateLink.v`。
 8. [`iv-v8.md`](iv-v8.md)：IV-II-C2-A 报告，只想使用 nginx 的实现语义、不接触任何候选理论时从这里开始。先读“核心问题”与“接口、覆盖与可信前提”。代码从 `implementations/nginx/bridge/IVNgxReqState.v`（状态、配置、联合运行）读起，再读 `implementations/nginx/bridge/IVNgxSemRun.v` 与 `implementations/nginx/bridge/IVNgxSemObs.v`；`wire_example` 是一个从字节流开始的完整例子。
 9. [`iv-v9.md`](iv-v9.md)：IV-II-C2-B 报告，想知道 nginx 怎样一步步处理一个请求、哪些顺序已证明时读这一份。先读“核心结论”、IV81 的审计表与 IV90 的状态表。代码从 `implementations/nginx/bridge/IVNgxCaller.v`（阶段与转换）读起，再读 `implementations/nginx/bridge/IVNgxCallerRun.v`；`pieces_example` 是分五次读取的完整例子。
+10. [`iv-final.md`](iv-final.md)：nginx 阶段性闭合报告。想判断 nginx 的结论能用到哪里、还依赖什么时，先读这一份：IV-F25 是覆盖矩阵，IV-F23 是剩余前提与可信基，IV-F26 是给候选理论的接口与使用条件。代码从 `implementations/nginx/bridge/IVNgxCaller.v` 的 `outcome_of` 与 `may_cut` 读起，再读 `implementations/nginx/e2e/SemCaller.v` 的 `contracts_refine`。
 <!-- END entry guide-paths -->
 
 
