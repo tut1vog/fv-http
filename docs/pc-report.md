@@ -122,16 +122,16 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 33 �
 
 ### 结论 `N12`：conditional
 
-the C program conforms to the front-end profile（C -> NStep）。依赖的 76 行：
+the C program conforms to the front-end profile（C -> NStep）。依赖的 77 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
 | 机器证明 | 51 | G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8d1 N8d2 N8e N8f N8f1 N8f2 N8g N8i N8i1 N8i10 N8i6 N8i7 N8i8 N8i9 N8j N8j1 N8k N8k1 N8l N8m N8o1 N8o2 N8o3 N8o4 N8p N8q N8r N8r1 N8s N8t N8t1 N8t3 N8t4 N8u N8u1 N8y |
-| 人工审查 | 11 | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8j2 N8k2 N8k3 N8o5 |
+| 人工审查 | 12 | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8j2 N8k2 N8k3 N8o5 N8u3 |
 | 经验检查 | 1 | N9 |
 | 前提 | 8 | N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
 | open | 5 | N13 N8d5 N8n N8t2 N8u2 |
-| 合计 | 76 | |
+| 合计 | 77 | |
 
 **适用条件（前提）：**
 
@@ -160,11 +160,12 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 - `N8f4`（nginx 1.31.x，C -> callee）（docs/iv-v9.md#iv81）：IV53, IV66, IV67, IV81: by reading: content_length_n is -1 and chunked is 0 as ngx_http_alloc_request sets them, and nothing writes them before; the two units' structs name the same fields of the same request (layout-matrix.tsv). No longer by reading: that ngx_http_process_request_header is called right after the empty line, and only there (SemCaller.head_steps), and that the record it is called on is then the function of the stream and the stored lines (IVNgxCallerRun.prh_input). That the record meets IVNgxPrh.AtHeaders is IVNgxState.run_at_headers; what the shared memory holds in a field is SemLink.first_value
 - `N8h`（nginx 1.31.x，callee）（docs/ex.md）：a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness
 - `N8i3`（nginx 1.31.x，C -> callee）（docs/iv-v3.md#iv26）：IV26: at run time cmcf->headers_in_hash is a table as ngx_hash_init builds it, holding exactly the rows of ngx_http_headers_in that the build compiles in, and is looked up with the lowercase name and its hash; the 32 rows and the uses of the array and the hash are compared with the source (pc-source/headers-in-table.tsv), ngx_http_init_headers_in_hash and ngx_hash_init are read by hand
-- `N8i4`（nginx 1.31.x，C -> callee）（docs/iv-v9.md#iv81）：IV23, IV27, IV64, IV65, IV81: what the handler calls in the header loop rest on by reading: ngx_http_alloc_request zeroes the request (that zeroed fields are the shared memory of SpecHeadersIn.hst0 is proved, SemLink.new_state); a handler call of the loop's contract is a call of that handler's contract on this element and this request (the loop's contract names the handler and the element, not what it did); ngx_http_read_request_header and ngx_http_alloc_large_header_buffer, called between two lines, write none of the shared fields, and neither does a handler of a field it does not own. No longer by reading: one lookup and at most one call per stored line, in order, before the next call of the parser, until a refusal (SemCaller.head_steps); that an iteration without a read leaves the fields (SemCaller.fields_kept); that each call finds what the one before left (SemLink.lines_state, N8i6). max_headers and allocation failures end the connection before the end of the header (N17)
+- `N8i4`（nginx 1.31.x，C -> callee）（docs/iv-v9.md#iv81）：IV23, IV27, IV64, IV65, IV81: what the handler calls in the header loop rest on by reading: ngx_http_alloc_request zeroes the request (that zeroed fields are the shared memory of SpecHeadersIn.hst0 is proved, SemLink.new_state); a handler call of the loop's contract is a call of that handler's contract on this element and this request (the loop's contract names the handler and the element, not what it did), and the loop ends at that call if and only if the handler refused (the contract has both ends and does not tie them to the return code), which are the premise SemCaller.Handled; a name without a handler in the loop's table has none in the lookup of Handle1; ngx_http_read_request_header and ngx_http_alloc_large_header_buffer, called between two lines, write none of the shared fields, and neither does a handler of a field it does not own. No longer by reading: one lookup and at most one call per stored line, in order, before the next call of the parser, with no iteration after the one that ends the loop (SemCaller.loop_order, from the loop's contract alone); that an iteration without a read leaves the fields (SemCaller.fields_kept); that each call finds what the one before left (SemLink.lines_state, N8i6). max_headers and allocation failures end the connection before the end of the header (N17)
 - `N8j2`（nginx 1.31.x，C -> callee）（docs/iv-v9.md#iv81）：IV31, IV33, IV63, IV81, IV83: nginx has no field for the target as received; the target is a ghost observation, read off the pointers and equal to the input history. For every run of the contract of ngx_http_process_request_line on a new request, the line read in any pieces and moved or not, the request handed to the header loop holds the line's bytes, method, version and pointers of one parse of the buffer, the Host check accepted on them, and the header loop's buffer and position are those (SemCaller.line_steps); on these bytes the target is that of the stream (IVNgxCallerRun.target_continuity). By reading: the bytes and the pointers do not change from there to the use of the target; the request starts at the start of its buffer (a pipelined request does not)
 - `N8k2`（nginx 1.31.x，C -> callee）（docs/iv-v9.md#iv81）：IV14, IV15, IV68, IV81, IV88: ngx_http_process_request and ngx_http_read_early_body, which run between ngx_http_process_request_header and ngx_http_handler, do not write r->headers_in.connection_type, r->http_version or r->method (read by hand; no direct assignment to the fields lies there, pc-source/keepalive-writes.tsv); at the entry r->internal is 0, r->keepalive is 0 and the connection log is a separate object. That ngx_http_process_request_header leaves in the request the three fields of the state it was called on is proved (SemKeep.prh_keeps, SemLink.prh_to_close), and that they are then the represented fields of the close decision (IVNgxState.run_state_rep). In the caller CStep, whose order of these calls is this reading, r->keepalive is then the decision on the method and version of the stream's line and the stored lines (IVNgxCallerRun.close_source)
 - `N8k3`（nginx 1.31.x，C -> IStep）（docs/iv-v2.md#iv18）：IV18: after ngx_http_handler nothing sets r->keepalive again; 15 assignments clear it (keepalive_requests, keepalive_time, worker exit, error responses, ...; pc-source/keepalive-writes.tsv). Such an early close is the parameter early or an SClose step, which IStep allows in every state; when it happens is configuration, time or the response, not proved
 - `N8o5`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12, IV81, IV90 body: no body, Content-Length (wait: CWaitLen; done: BALength) or chunked (kcall ends OK, AGAIN, done or OInval: kcall_rc proves the codes); that these are all the answers of the chunk parser is proved (IVNgxCallerRun.chunk_cases), and that a caller in the body has a step or waits for bytes (caller_progress); that the filters take no other exit, and that no caller-side limit applies to the body, is a reading
+- `N8u3`（nginx 1.31.x，callee）（docs/iv-final.md#iv-f20）：IV-F20: endings that are recorded and not described (IVNgxCaller.outcome OUnknown): an error of ngx_http_process_request_uri (the contract gives the return code; the function refuses a URI it cannot normalise, with 400, and ends on no memory, with 500), an error of ngx_http_set_virtual_server (no memory, a failed regex, a name other than the one negotiated by TLS), and CutAfter, any end after the header loop that is not in the semantics (the checks of ngx_http_process_request, the phases, client_max_body_size, a failed read of the body). The timeout of the read event (408), which both contracts give before their loop, is no step of CStep at all. No result says which requests end so, so a refusal by one of them is not told from an interruption
 - `N9`（nginx 1.31.x，source）（implementations/nginx/difftest）：hand copies of nginx functions agree with the source
 
 **机器证明：**
@@ -204,10 +205,10 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 - `N8k1`（unit:ngx_http_handler-proof）：`KaRun.handler_runs` `KaRun.ka_run_model` `KaWit.ka_run_exact`
 - `N8l`（closed）：`PCNgxFinal.kcall_rc` `PCNgxFinal.crejbody_vacuous` `PCNgxFinal.kloope_step` `PCNgxFinal.body_err` `PCNgxFinal.chunked_err_at`
 - `N8m`（closed）：`PCNgxFinal.caller_cover2` `PCNgxFinal.caller_classify` `PCNgxFinal.caller_unproved` `PCNgxFinal.wait_line_more` `PCNgxFinal.wait_hdr_more` `PCNgxFinal.wait_len_more` `PCNgxFinal.wait_sim` `PCNgxFinal.ngx_caller_profile2`
-- `N8o1`（e2e）：`SemCaller.line_steps`
-- `N8o2`（e2e）：`SemCaller.line_steps`
-- `N8o3`（e2e）：`SemCaller.head_steps`
-- `N8o4`（e2e）：`SemCaller.head_steps`
+- `N8o1`（e2e）：`SemCaller.line_steps` `SemCaller.line_sure`
+- `N8o2`（e2e）：`SemCaller.line_steps` `SemCaller.line_sure`
+- `N8o3`（e2e）：`SemCaller.head_steps` `SemCaller.head_sure` `SemCaller.empty_not_cut`
+- `N8o4`（e2e）：`SemCaller.loop_order` `SemCaller.handled_lines`
 - `N8p`（closed）：`PCNgxConn.conn_internal`
 - `N8q`（e2e）：`PrhLink.local_contracts_all` `PrhLink.hand_contract_all` `PrhLink.hand_total_all`
 - `N8r`（closed）：`IVNgxState.joint_local` `IVNgxState.joint_refines` `IVNgxState.joint_exists` `IVNgxState.joint_accepts` `IVNgxState.run_at_headers` `IVNgxState.run_prh` `IVNgxState.run_state_rep` `IVNgxState.head_wf` `IVNgxState.line_kept`
@@ -217,8 +218,8 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 - `N8t1`（e2e）：`SemLink.calls_c` `SemLink.run_is_fun_c` `SemLink.obs_state_c` `SemLink.accepted_request_c` `SemLink.result_det_c` `SemLink.run_exists_c`
 - `N8t3`（closed）：`IVNgxReqState.jrun_mono` `IVNgxSemObs.connect_configured`
 - `N8t4`（closed）：`IVNgxState.wire_idec` `IVNgxState.target_of_calls`
-- `N8u`（closed）：`IVNgxCallerRun.line_continuity` `IVNgxCallerRun.lobs_continuity` `IVNgxCallerRun.host_continuity` `IVNgxCallerRun.target_continuity` `IVNgxCallerRun.caller_order` `IVNgxCallerRun.prh_input` `IVNgxCallerRun.body_source` `IVNgxCallerRun.close_source` `IVNgxCallerRun.line_cases` `IVNgxCallerRun.head_cases` `IVNgxCallerRun.chunk_cases` `IVNgxCallerRun.caller_progress` `IVNgxCallerRun.caller_refines` `IVNgxCallerRun.pieces_example`
-- `N8u1`（e2e）：`StateLine.line_to_state_at` `SemCaller.line_steps` `SemCaller.head_steps` `SemCaller.fields_kept` `SemCaller.caller_refines_c` `SemCaller.close_source_c`
+- `N8u`（closed）：`IVNgxCallerRun.line_continuity` `IVNgxCallerRun.lobs_continuity` `IVNgxCallerRun.host_continuity` `IVNgxCallerRun.target_continuity` `IVNgxCallerRun.caller_order` `IVNgxCallerRun.prh_input` `IVNgxCallerRun.body_source` `IVNgxCallerRun.close_source` `IVNgxCallerRun.line_cases` `IVNgxCallerRun.head_cases` `IVNgxCallerRun.chunk_cases` `IVNgxCallerRun.caller_progress` `IVNgxCallerRun.caller_refines` `IVNgxCallerRun.pieces_example` `IVNgxCallerRun.cut_where` `IVNgxCallerRun.cut_line_waits` `IVNgxCallerRun.done_outcome`
+- `N8u1`（e2e）：`StateLine.line_to_state_at` `SemCaller.line_steps` `SemCaller.head_steps` `SemCaller.fields_kept` `SemCaller.caller_refines_c` `SemCaller.close_source_c` `SemCaller.contracts_refine`
 - `N8y`（closed）：`PCNgxFinal.idecy_graph`
 
 **非空性证据（不计入依赖）：**
@@ -241,7 +242,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 | 模型层（机器证明，对象是通用理论或手写模型） | G1 G3 N1 N2 N3 N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8r N8s N8t N8t3 N8t4 N8u N8y |
 | 实现模型符合性（机器证明，对象是实现侧模型） | N13m N14 N5m N6m N7m N8p |
 | 源码层机器证明（对象是固定版本的源码或其 Clight） | N8a N8b N8c N8d N8d2 N8e N8f N8f2 N8g N8i N8i6 N8i7 N8i8 N8i9 N8j N8k N8k1 N8o1 N8o2 N8o3 N8o4 N8q N8r1 N8t1 N8u1 |
-| 源码对应（人工审查） | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8j2 N8k2 N8k3 N8o5 |
+| 源码对应（人工审查） | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8j2 N8k2 N8k3 N8o5 N8u3 |
 | 经验检查（difftest，只作源码可信性） | N9 |
 | 显式前提 | N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
 | 开放义务 | N13 N8d5 N8n N8t2 N8u2 |
@@ -274,16 +275,16 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 
 ### 结论 `P3`：conditional
 
-依赖的 115 行：
+依赖的 116 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
 | 机器证明 | 70 | G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8d1 N8d2 N8e N8f N8f1 N8f2 N8g N8i N8i1 N8i10 N8i6 N8i7 N8i8 N8i9 N8j N8j1 N8k N8k1 N8l N8m N8o1 N8o2 N8o3 N8o4 N8p N8q N8r N8r1 N8s N8t N8t1 N8t3 N8t4 N8u N8u1 N8y P0 P1 P4 |
-| 人工审查 | 21 | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o5 |
+| 人工审查 | 22 | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o5 N8u3 |
 | 经验检查 | 2 | H9 N9 |
 | 前提 | 14 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
 | open | 8 | H12 H8g H8h1 N13 N8d5 N8n N8t2 N8u2 |
-| 合计 | 115 | |
+| 合计 | 116 | |
 
 **适用条件（前提）：**
 
@@ -328,7 +329,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 - `N8f5`（nginx 1.31.x，IStep -> PES）（docs/iv-v6.md#iv59）：IV59: PrhC => nh_pes_p is not one checked term: PrhOf PrhC is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_p one of the dune build with the premise PrhOf PrhR (docs/pc-cross-build.tsv, X5). At PrhR := PrhP PCall the dune build supplies the interface itself (nh_pes_pp). Same limits as N8k4
 - `N8h`（nginx 1.31.x，callee）（docs/ex.md）：a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness
 - `N8i3`（nginx 1.31.x，C -> callee）（docs/iv-v3.md#iv26）：IV26: at run time cmcf->headers_in_hash is a table as ngx_hash_init builds it, holding exactly the rows of ngx_http_headers_in that the build compiles in, and is looked up with the lowercase name and its hash; the 32 rows and the uses of the array and the hash are compared with the source (pc-source/headers-in-table.tsv), ngx_http_init_headers_in_hash and ngx_hash_init are read by hand
-- `N8i4`（nginx 1.31.x，C -> callee）（docs/iv-v9.md#iv81）：IV23, IV27, IV64, IV65, IV81: what the handler calls in the header loop rest on by reading: ngx_http_alloc_request zeroes the request (that zeroed fields are the shared memory of SpecHeadersIn.hst0 is proved, SemLink.new_state); a handler call of the loop's contract is a call of that handler's contract on this element and this request (the loop's contract names the handler and the element, not what it did); ngx_http_read_request_header and ngx_http_alloc_large_header_buffer, called between two lines, write none of the shared fields, and neither does a handler of a field it does not own. No longer by reading: one lookup and at most one call per stored line, in order, before the next call of the parser, until a refusal (SemCaller.head_steps); that an iteration without a read leaves the fields (SemCaller.fields_kept); that each call finds what the one before left (SemLink.lines_state, N8i6). max_headers and allocation failures end the connection before the end of the header (N17)
+- `N8i4`（nginx 1.31.x，C -> callee）（docs/iv-v9.md#iv81）：IV23, IV27, IV64, IV65, IV81: what the handler calls in the header loop rest on by reading: ngx_http_alloc_request zeroes the request (that zeroed fields are the shared memory of SpecHeadersIn.hst0 is proved, SemLink.new_state); a handler call of the loop's contract is a call of that handler's contract on this element and this request (the loop's contract names the handler and the element, not what it did), and the loop ends at that call if and only if the handler refused (the contract has both ends and does not tie them to the return code), which are the premise SemCaller.Handled; a name without a handler in the loop's table has none in the lookup of Handle1; ngx_http_read_request_header and ngx_http_alloc_large_header_buffer, called between two lines, write none of the shared fields, and neither does a handler of a field it does not own. No longer by reading: one lookup and at most one call per stored line, in order, before the next call of the parser, with no iteration after the one that ends the loop (SemCaller.loop_order, from the loop's contract alone); that an iteration without a read leaves the fields (SemCaller.fields_kept); that each call finds what the one before left (SemLink.lines_state, N8i6). max_headers and allocation failures end the connection before the end of the header (N17)
 - `N8i5`（nginx 1.31.x，IStep -> PES）（docs/iv-v4.md#iv-f05）：IV-F05: SemHand.c_contracts => nh_pes_h is not one checked term: HandlerContracts at Call := CCall Rest, Disp := gDisp T is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_h one of the dune build with the premise HandlerContracts on Call Disp (docs/pc-cross-build.tsv, X2; scripts/check-cross-build.py compares the interface's files). That the two Rocq versions read them alike, and the application itself, are by review, until IV-IV
 - `N8j2`（nginx 1.31.x，C -> callee）（docs/iv-v9.md#iv81）：IV31, IV33, IV63, IV81, IV83: nginx has no field for the target as received; the target is a ghost observation, read off the pointers and equal to the input history. For every run of the contract of ngx_http_process_request_line on a new request, the line read in any pieces and moved or not, the request handed to the header loop holds the line's bytes, method, version and pointers of one parse of the buffer, the Host check accepted on them, and the header loop's buffer and position are those (SemCaller.line_steps); on these bytes the target is that of the stream (IVNgxCallerRun.target_continuity). By reading: the bytes and the pointers do not change from there to the use of the target; the request starts at the start of its buffer (a pipelined request does not)
 - `N8j3`（nginx 1.31.x，IStep -> PES）（docs/iv-v4.md#iv39）：IV39: CTarget => nh_pes_t is not one checked term: TargetOf CTarget is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_t one of the dune build with the premise TargetOf TgtR (docs/pc-cross-build.tsv, X3). At TgtR := TargetP the dune build supplies the interface itself (nh_pes_tp). Same limits as N8k4
@@ -336,6 +337,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 - `N8k3`（nginx 1.31.x，C -> IStep）（docs/iv-v2.md#iv18）：IV18: after ngx_http_handler nothing sets r->keepalive again; 15 assignments clear it (keepalive_requests, keepalive_time, worker exit, error responses, ...; pc-source/keepalive-writes.tsv). Such an early close is the parameter early or an SClose step, which IStep allows in every state; when it happens is configuration, time or the response, not proved
 - `N8k4`（nginx 1.31.x，IStep -> PES）（docs/iv-v3.md#iv-f03）：IV-F03: KaRun => CloseK => nh_pes_k is not one checked term: the first implication is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_k one of the dune build with the premise KeepaliveOf KR. Both builds compile the same files for the interface (docs/pc-cross-build.tsv, scripts/check-cross-build.py); that the two Rocq versions read them alike, and the application itself, are by review, until IV-IV
 - `N8o5`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12, IV81, IV90 body: no body, Content-Length (wait: CWaitLen; done: BALength) or chunked (kcall ends OK, AGAIN, done or OInval: kcall_rc proves the codes); that these are all the answers of the chunk parser is proved (IVNgxCallerRun.chunk_cases), and that a caller in the body has a step or waits for bytes (caller_progress); that the filters take no other exit, and that no caller-side limit applies to the body, is a reading
+- `N8u3`（nginx 1.31.x，callee）（docs/iv-final.md#iv-f20）：IV-F20: endings that are recorded and not described (IVNgxCaller.outcome OUnknown): an error of ngx_http_process_request_uri (the contract gives the return code; the function refuses a URI it cannot normalise, with 400, and ends on no memory, with 500), an error of ngx_http_set_virtual_server (no memory, a failed regex, a name other than the one negotiated by TLS), and CutAfter, any end after the header loop that is not in the semantics (the checks of ngx_http_process_request, the phases, client_max_body_size, a failed read of the body). The timeout of the read event (408), which both contracts give before their loop, is no step of CStep at all. No result says which requests end so, so a refusal by one of them is not told from an interruption
 - `H9`（haproxy 3.5.0，source）（implementations/haproxy/scripts/difftest）：extraction and goto removal of the parser agree with the source
 - `N9`（nginx 1.31.x，source）（implementations/nginx/difftest）：hand copies of nginx functions agree with the source
 
@@ -392,10 +394,10 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 - `N8k1`（unit:ngx_http_handler-proof）：`KaRun.handler_runs` `KaRun.ka_run_model` `KaWit.ka_run_exact`
 - `N8l`（closed）：`PCNgxFinal.kcall_rc` `PCNgxFinal.crejbody_vacuous` `PCNgxFinal.kloope_step` `PCNgxFinal.body_err` `PCNgxFinal.chunked_err_at`
 - `N8m`（closed）：`PCNgxFinal.caller_cover2` `PCNgxFinal.caller_classify` `PCNgxFinal.caller_unproved` `PCNgxFinal.wait_line_more` `PCNgxFinal.wait_hdr_more` `PCNgxFinal.wait_len_more` `PCNgxFinal.wait_sim` `PCNgxFinal.ngx_caller_profile2`
-- `N8o1`（e2e）：`SemCaller.line_steps`
-- `N8o2`（e2e）：`SemCaller.line_steps`
-- `N8o3`（e2e）：`SemCaller.head_steps`
-- `N8o4`（e2e）：`SemCaller.head_steps`
+- `N8o1`（e2e）：`SemCaller.line_steps` `SemCaller.line_sure`
+- `N8o2`（e2e）：`SemCaller.line_steps` `SemCaller.line_sure`
+- `N8o3`（e2e）：`SemCaller.head_steps` `SemCaller.head_sure` `SemCaller.empty_not_cut`
+- `N8o4`（e2e）：`SemCaller.loop_order` `SemCaller.handled_lines`
 - `N8p`（closed）：`PCNgxConn.conn_internal`
 - `N8q`（e2e）：`PrhLink.local_contracts_all` `PrhLink.hand_contract_all` `PrhLink.hand_total_all`
 - `N8r`（closed）：`IVNgxState.joint_local` `IVNgxState.joint_refines` `IVNgxState.joint_exists` `IVNgxState.joint_accepts` `IVNgxState.run_at_headers` `IVNgxState.run_prh` `IVNgxState.run_state_rep` `IVNgxState.head_wf` `IVNgxState.line_kept`
@@ -405,8 +407,8 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 - `N8t1`（e2e）：`SemLink.calls_c` `SemLink.run_is_fun_c` `SemLink.obs_state_c` `SemLink.accepted_request_c` `SemLink.result_det_c` `SemLink.run_exists_c`
 - `N8t3`（closed）：`IVNgxReqState.jrun_mono` `IVNgxSemObs.connect_configured`
 - `N8t4`（closed）：`IVNgxState.wire_idec` `IVNgxState.target_of_calls`
-- `N8u`（closed）：`IVNgxCallerRun.line_continuity` `IVNgxCallerRun.lobs_continuity` `IVNgxCallerRun.host_continuity` `IVNgxCallerRun.target_continuity` `IVNgxCallerRun.caller_order` `IVNgxCallerRun.prh_input` `IVNgxCallerRun.body_source` `IVNgxCallerRun.close_source` `IVNgxCallerRun.line_cases` `IVNgxCallerRun.head_cases` `IVNgxCallerRun.chunk_cases` `IVNgxCallerRun.caller_progress` `IVNgxCallerRun.caller_refines` `IVNgxCallerRun.pieces_example`
-- `N8u1`（e2e）：`StateLine.line_to_state_at` `SemCaller.line_steps` `SemCaller.head_steps` `SemCaller.fields_kept` `SemCaller.caller_refines_c` `SemCaller.close_source_c`
+- `N8u`（closed）：`IVNgxCallerRun.line_continuity` `IVNgxCallerRun.lobs_continuity` `IVNgxCallerRun.host_continuity` `IVNgxCallerRun.target_continuity` `IVNgxCallerRun.caller_order` `IVNgxCallerRun.prh_input` `IVNgxCallerRun.body_source` `IVNgxCallerRun.close_source` `IVNgxCallerRun.line_cases` `IVNgxCallerRun.head_cases` `IVNgxCallerRun.chunk_cases` `IVNgxCallerRun.caller_progress` `IVNgxCallerRun.caller_refines` `IVNgxCallerRun.pieces_example` `IVNgxCallerRun.cut_where` `IVNgxCallerRun.cut_line_waits` `IVNgxCallerRun.done_outcome`
+- `N8u1`（e2e）：`StateLine.line_to_state_at` `SemCaller.line_steps` `SemCaller.head_steps` `SemCaller.fields_kept` `SemCaller.caller_refines_c` `SemCaller.close_source_c` `SemCaller.contracts_refine`
 - `N8y`（closed）：`PCNgxFinal.idecy_graph`
 - `P0`（closed）：`PCNginxHap.nh_domh` `PCNginxHap.nh_writes`
 - `P1`（closed）：`PCEvidNginx.nh_impl_profile` `PCNginxHap.nginx_hap_conforms`
@@ -437,7 +439,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 | 模型层（机器证明，对象是通用理论或手写模型） | G1 G2 G3 H1 H2 H3 H8h2 H8i N1 N2 N3 N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8r N8s N8t N8t3 N8t4 N8u N8y P0 P1 |
 | 实现模型符合性（机器证明，对象是实现侧模型） | H12g H16g H5m H6m H7m N13m N14 N5m N6m N7m N8p P4 |
 | 源码层机器证明（对象是固定版本的源码或其 Clight） | H8a H8b H8c H8d H8e N8a N8b N8c N8d N8d2 N8e N8f N8f2 N8g N8i N8i6 N8i7 N8i8 N8i9 N8j N8k N8k1 N8o1 N8o2 N8o3 N8o4 N8q N8r1 N8t1 N8u1 |
-| 源码对应（人工审查） | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o5 |
+| 源码对应（人工审查） | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o5 N8u3 |
 | 经验检查（difftest，只作源码可信性） | H9 N9 |
 | 显式前提 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
 | 开放义务 | H12 H8g H8h1 N13 N8d5 N8n N8t2 N8u2 |
@@ -535,7 +537,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 76 �
 | 实现 | Rocq 文件 | 行数 | 定理 | 任务 | 源码对应行 | 机器 | 审查 | 经验 | 前提 | open |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | HAProxy 3.5.0 | 4 | 1237 | 61 | 20 | 38 | 17 | 5 | 1 | 7 | 3 |
-| nginx 1.31.10 | 5 | 2210 | 81 | 50 | 40 | 51 | 11 | 1 | 8 | 5 |
+| nginx 1.31.10 | 5 | 2210 | 81 | 50 | 40 | 51 | 12 | 1 | 8 | 5 |
 
 ## 复现等级（PC-F28）
 
