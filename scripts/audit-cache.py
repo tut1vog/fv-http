@@ -21,9 +21,9 @@ file with the name of a listed library module changes the classification.
 A missing .vo makes the fingerprint uncertain: the audit runs.
 
 The ledger (LEDGER/<audit>/<fingerprint>/{meta.json,output.txt}) is written
-only by runs on main (pushes, scheduled and manual runs) after the audit
-exited 0; it is cached as audit-ledger-v1-<audit>-*, which pull requests can
-read but never write.  Scheduled, manual and release runs always run the audit.
+after the audit exited 0.  scripts/pr-check.py keeps one per machine, and
+uses `manifest` to tell whether an input changed since origin/main.  CI has
+none: the daily, manual and release runs always run the audits.
 
 usage:
   audit-cache.py name CHECK                 the audit a CI matrix entry runs, or ''
@@ -41,7 +41,7 @@ LIBS = [("theories", "FvHttp"), ("implementations/nginx/bridge", "FvNgxBridge")]
 EXTRA_VO = ["implementations/nginx/model", "common/compcert"]
 AUDITS = {
     "vacuous": {"script": "scripts/check-vacuous.py", "heads": "requires:ImplContract",
-                "always": ["--text-only"]},
+                "files": ["scripts/check-axioms.py"], "always": ["--text-only"]},
     "indep": {"script": "scripts/check-indep.py", "heads": ["IndepParser", "IndepFamily", "ContractEvidence"]},
     "ar": {"script": "scripts/ar-collect.py", "args": ["--check"]},
     "blind": {"script": "scripts/check-blind.py", "heads": ["BlindCompare", "ResidualDomain"]},

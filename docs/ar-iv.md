@@ -100,7 +100,7 @@ python3 scripts/ar-delta.py report --base origin/main --md r.md --json r.json --
 | C13、C14 | 证据离开 VALID；证据记录被删除（历史应当通过改生命周期保留） | REVIEW |
 | C01、C09、C12 | 新资产、新主张、新证据；有依据的升级 | INFO |
 
-CI 的 `asset-registry` 作业在每次运行时执行 `ar-delta.py check`；在 PR 上另外执行 `report --base origin/<目标分支> --gate`，把报告写进作业摘要，并上传机器可读的 `ar-delta.json`。只有 FAIL 让作业失败。
+提交前的本地检查（`scripts/pr-check.py` 的 `records` 组）执行 `ar-delta.py check` 与 `report --base <PR 基点> --gate`，每日的 CI 运行再执行一次 `ar-delta.py check`。只有 FAIL 算失败；需要机器可读的报告时给 `report` 加 `--json ar-delta.json`。
 
 ## 7. 本阶段中的实际变化
 

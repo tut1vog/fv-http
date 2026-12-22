@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IV (implementation verification) line, docs/iv-v1.md to docs/iv-v5.md: every Theorem, Lemma
+# IV (implementation verification) line, docs/iv-v1.md to docs/iv-v6.md: every Theorem, Lemma
 # and Corollary in theories/IV*.v and implementations/nginx/bridge/IV*.v is
 # closed under the global context (no Admitted, no axioms).
 set -euo pipefail
@@ -12,7 +12,7 @@ python3 scripts/check-keepalive-writes.py
 python3 scripts/check-headers-in-table.py
 # IV-F03: the interface shared by the dune build and the one-kernel build.
 python3 scripts/check-cross-build.py
-# IV45: the C copy of ngx_http_process_host.
+# IV45, IV55, IV56: the C copies of three header handlers.
 python3 scripts/check-host-copy.py
 
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IV*.v implementations/nginx/bridge/IV*.v; then

@@ -155,7 +155,7 @@ RP = ["-R", "_build/default/theories", "FvHttp", "-R", "_build/default/implement
       "-R", "_build/default/implementations/nginx/bridge", "FvNgxBridge"]
 
 
-def run(cmds):
+def run(cmds, may_fail=False):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "Freeze.v"
         f.write_text("From FvNgxBridge Require PESFinal.\n"
@@ -163,6 +163,8 @@ def run(cmds):
                      + "".join(f"{c}\nCheck (I : True).\n" for c in cmds))
         r = subprocess.run(["rocq", "c", *RP, str(f)], cwd=root, capture_output=True, text=True)
         if r.returncode != 0:
+            if may_fail:
+                return None
             sys.stderr.write(r.stdout + r.stderr)
             sys.exit(2)
     chunks = re.split(r"^I : True\n\s*: True\n", r.stdout, flags=re.M)
@@ -171,7 +173,17 @@ def run(cmds):
     return [" ".join(c.split("\nArguments")[0].split()) for c in chunks[:-1]]
 
 
-texts = dict(zip(THMS, run([f"Check @{k}." for k in THMS])))
+# Each Rocq process loads the whole entry (about 9 GB), so one process prints
+# the statements and every name the committed manifest has a text for.  This
+# only saves processes: which names are entries, and what is compared, is
+# decided below from the statements down; a name the manifest lacks is printed
+# then, and one that no longer exists makes this fall back to the statements.
+known = [k for k, (label, h) in entries(FROZEN.read_text())[0].items() if h and k not in THMS] if FROZEN.exists() else []
+first = run([f"Check @{k}." for k in THMS] + [f"Print {k}." for k in known], may_fail=True) if known else None
+if first is None:
+    known, first = [], run([f"Check @{k}." for k in THMS])
+texts = dict(zip(THMS, first))
+printed = dict(zip(known, first[len(THMS):]))
 kinds = {k: "statement" for k in THMS}
 libs = set()
 
@@ -192,7 +204,10 @@ while todo:
         if c in ("versioned", "versioned-file"):
             continue
         want.append(q)
-    got = dict(zip(want, run([f"Print {k}." for k in want]))) if want else {}
+    new = [k for k in want if k not in printed]
+    if new:
+        printed.update(zip(new, run([f"Print {k}." for k in new])))
+    got = {k: printed[k] for k in want}
     texts.update(got)
     todo = set()
     for q, t in got.items():

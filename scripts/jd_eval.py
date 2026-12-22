@@ -251,11 +251,12 @@ def check_run(x):
             out.append(f"{k} is out of order or overlaps")
     if out:
         return out
-    if not x["w"]:
-        return ["w is empty"]
-    if any(p[1] != q[0] for p, q in zip(x["w"], x["w"][1:])):
+    if not x["w"]:                                       # JDDomain.no_writes: nothing written, nothing read (JDC-F04)
+        if x["r"]:
+            out.append("r reads where nothing was written")
+    elif any(p[1] != q[0] for p, q in zip(x["w"], x["w"][1:])):
         out.append("w has a gap")
-    if x["r"] and not (x["w"][0][0] == x["r"][0][0] and x["r"][-1][1] <= x["w"][-1][1]):
+    if x["w"] and x["r"] and not (x["w"][0][0] == x["r"][0][0] and x["r"][-1][1] <= x["w"][-1][1]):
         out.append("r does not start where w starts, or ends after w")
     a = x.get("assoc")
     if not isinstance(a, list) or not all(is_int(i) and 0 <= i < len(x["w"]) for i in a):
@@ -294,7 +295,11 @@ def check_suite(suite):
             for p in ps:
                 if p not in known:
                     say(w, f"premise {p} is not registered in the suite")
-        if set(ps) & set(c.get("label_facts", [])):
+        lf = c.get("label_facts", [])
+        if not isinstance(lf, list) or not all(isinstance(f, str) for f in lf) or len(set(lf)) != len(lf):
+            say(w, "label_facts is not a list of distinct names")
+            lf = []
+        if set(ps) & set(lf):
             say(w, "a fact is both a premise and the ground of the label")
         if not isinstance(c.get("labels"), dict) or not all(q in QUESTIONS and isinstance(y, bool) for q, y in c["labels"].items()):
             say(w, "labels is not {question: true or false}")

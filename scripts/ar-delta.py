@@ -474,9 +474,9 @@ def plan(head, imp, files):
         if not e["fingerprint_ok"] or why.startswith("cited"):
             P.append({"check": f"re-read, then python3 scripts/ar-evidence.py pin {eid}", "why": why, "where": "by hand"})
     if imp["claims"] or imp["evidence"]:
-        P.append({"check": "python3 scripts/ar-evidence.py check", "why": f"{len(imp['claims'])} claims, {len(imp['evidence'])} evidence records reached", "where": "CI asset-registry job"})
+        P.append({"check": "python3 scripts/ar-evidence.py check", "why": f"{len(imp['claims'])} claims, {len(imp['evidence'])} evidence records reached", "where": "scripts/pr-check.py records"})
     if any(f.startswith(("registry/", "theories/", "implementations/nginx/bridge", "implementations/nginx/model")) for f in files) or imp["refines"]:
-        P.append({"check": "python3 scripts/ar-graph.py check", "why": "registry, sources or refinements changed", "where": "CI asset-registry job"})
+        P.append({"check": "python3 scripts/ar-graph.py check", "why": "registry, sources or refinements changed", "where": "scripts/pr-check.py records"})
     if any(f.startswith("docs/") for f in files):
         P.append({"check": "python3 scripts/entry-docs.py check-pr", "why": "documents changed", "where": "CI entry-docs job"})
     if not P:

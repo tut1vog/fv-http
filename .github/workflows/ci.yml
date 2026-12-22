@@ -1,10 +1,14 @@
+# A pull request gets one job of about a minute: did scripts/pr-check.py pass
+# on this content, and its checks that need no build.  The VST builds,
+# e2e/nginx and `validation` run on main after the merge; everything runs
+# again every day (docs/ci.md §10, §11).
 name: build
 on:
   # Branches are checked through their pull request; main after each merge.
   push:
     branches: [main]
   pull_request:
-  # Full VST builds, reusing nothing (docs/ci.md): daily, by hand, at a release.
+  # Every check, reusing nothing (docs/ci.md): daily, by hand, at a release.
   schedule:
     - cron: '17 18 * * *'
   workflow_dispatch:
@@ -21,7 +25,7 @@ permissions:
 
 env:
   # dune's shared cache, keyed by flake.lock: a run rebuilds only what a
-  # change can affect.  `build` saves it; the jobs after it restore it.
+  # change can affect.  `build` saves it on main; `validation` restores it.
   DUNE_CACHE: enabled
 
 defaults:
@@ -29,12 +33,30 @@ defaults:
     shell: nix develop --command bash -eo pipefail {0}
 
 jobs:
+  # All a pull request runs.  The record is the last commit of its branch, the
+  # second parent of the merge commit checked out here.
+  fast:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # the EVAL anchors read the history
+      - name: Checks that need no build
+        run: python3 scripts/pr-check.py static --event pull_request --base HEAD^1
+      - name: The author's machine ran scripts/pr-check.py on this content
+        if: ${{ !cancelled() }}
+        run: python3 scripts/pr-check.py --verify "$(git rev-parse HEAD^2)"
+
   # Which VST targets this run builds (scripts/vst/vstplan.py, docs/ci.md).
   # A target is an nginx unit, haproxy/main, haproxy/h1 or curl/main; its
   # fingerprint hashes every file its build reads.  A target whose
   # fingerprint a trusted run on main already verified is reused, not built:
-  # on pushes to main as on pull requests.  A pull request also leaves to
-  # main the targets it does not change.  Scheduled, manual and release runs
+  # on pushes to main.  Scheduled, manual and release runs
   # build everything.  The ledger of verified results is cached per
   # implementation; only main writes the trusted one (vst-ledger-v1-*), after
   # every build and audit of that implementation passed.  On a push to main,
@@ -42,6 +64,7 @@ jobs:
   # run on main is still in progress, is deferred to that run instead of
   # queueing behind it (docs/ci.md §3): this job reads the runs of ci.yml.
   vst-plan:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -78,32 +101,6 @@ jobs:
           path: .vst-ledger/e2e
           key: vst-ledger-v1-e2e-${{ github.run_id }}
           restore-keys: vst-ledger-v1-e2e-
-      # A pull request's own results, so a later push reuses an earlier one's.
-      # GitHub scopes these caches to the pull request: main never sees them.
-      - uses: actions/cache/restore@v4
-        if: github.event_name == 'pull_request'
-        with:
-          path: .vst-prledger/nginx
-          key: vst-prledger-v1-nginx-${{ github.event.pull_request.number }}-${{ github.run_id }}
-          restore-keys: vst-prledger-v1-nginx-${{ github.event.pull_request.number }}-
-      - uses: actions/cache/restore@v4
-        if: github.event_name == 'pull_request'
-        with:
-          path: .vst-prledger/haproxy
-          key: vst-prledger-v1-haproxy-${{ github.event.pull_request.number }}-${{ github.run_id }}
-          restore-keys: vst-prledger-v1-haproxy-${{ github.event.pull_request.number }}-
-      - uses: actions/cache/restore@v4
-        if: github.event_name == 'pull_request'
-        with:
-          path: .vst-prledger/curl
-          key: vst-prledger-v1-curl-${{ github.event.pull_request.number }}-${{ github.run_id }}
-          restore-keys: vst-prledger-v1-curl-${{ github.event.pull_request.number }}-
-      - uses: actions/cache/restore@v4
-        if: github.event_name == 'pull_request'
-        with:
-          path: .vst-prledger/e2e
-          key: vst-prledger-v1-e2e-${{ github.event.pull_request.number }}-${{ github.run_id }}
-          restore-keys: vst-prledger-v1-e2e-${{ github.event.pull_request.number }}-
       - name: Plan
         id: plan
         env:
@@ -111,20 +108,14 @@ jobs:
           REF: ${{ github.ref }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p .vst-ledger .vst-prledger
+          mkdir -p .vst-ledger
           case $EVENT in
-            pull_request)
-              # the merge commit's first parent: the main this run merged into.  The event's
-              # base.sha can be older, and what main gained since would count as the pull request's.
-              git worktree add -q --detach /tmp/vst-base HEAD^1
-              args=(--mode pr --pr-ledger .vst-prledger --base-root /tmp/vst-base) ;;
             push) args=(--mode main --defer-in-flight) ;;
             *) args=(--mode full) ;;
           esac
           python3 scripts/vst/vstplan.py plan "${args[@]}" --ledger .vst-ledger --out /tmp/vst-plan
           { echo '### VST plan'; echo; echo '```'; cat /tmp/vst-plan/plan.tsv; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           mkdir -p /tmp/vst-plan/ledger && cp -r .vst-ledger/. /tmp/vst-plan/ledger/
-          mkdir -p /tmp/vst-plan/prledger && cp -r .vst-prledger/. /tmp/vst-plan/prledger/
           cat "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -132,16 +123,13 @@ jobs:
           path: /tmp/vst-plan/
           include-hidden-files: true
 
-  # Which of the optional jobs this run needs (scripts/ci-scope.py, docs/ci.md
-  # §10): the checkers' own regression tests and the comparisons of the
-  # extracted programs run on a pull request that changes their inputs and in
-  # full every day, not on every run.
+  # Whether `validation` has to run (scripts/ci-scope.py, docs/ci.md §10): on
+  # main when its inputs changed, and every day.
   scope:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      ar_tests: ${{ steps.scope.outputs.ar_tests }}
-      vst_tests: ${{ steps.scope.outputs.vst_tests }}
       validation: ${{ steps.scope.outputs.validation }}
     defaults:
       run:
@@ -149,175 +137,115 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2          # the merge commit's first parent is the base
-      - run: python3 scripts/test_ci_scope.py
+          fetch-depth: 0
       - id: scope
         env:
           EVENT: ${{ github.event_name }}
-        run: python3 scripts/ci-scope.py --event "$EVENT" --base HEAD^1 | tee -a "$GITHUB_STEP_SUMMARY"
+          BEFORE: ${{ github.event.before }}
+        run: python3 scripts/ci-scope.py --event "$EVENT" --base "$BEFORE" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Full runs only, from here to `audit`: the groups of scripts/pr-check.py.
 
   # Regression tests of the checkers themselves: no toolchain needed.
   self-tests:
-    needs: scope
-    if: needs.scope.outputs.ar_tests == 'true' || needs.scope.outputs.vst_tests == 'true'
+    if: github.event_name != 'pull_request' && github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
-    env:
-      AR: ${{ needs.scope.outputs.ar_tests }}
-      VST: ${{ needs.scope.outputs.vst_tests }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0     # test_ar_final.py replays recorded commits
-      - name: Incremental VST planner (docs/ci.md §6)
-        if: env.VST == 'true'
-        run: python3 scripts/vst/test_vstplan.py
-      - name: Proof-term audit reuse (scripts/audit-cache.py)
-        if: env.VST == 'true'
-        run: python3 scripts/test_audit_cache.py
-      - name: The list of checks and who runs it (scripts/pr-check.py)
-        if: env.VST == 'true'
-        run: python3 scripts/test_pr_check.py
-      - name: Entry document generator (scripts/entry-docs.py)
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        if: env.AR == 'true'
-        run: python3 scripts/test_entry_docs.py
-      - name: Regenerate the derived regions and entry documents
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        if: env.AR == 'true'
-        run: python3 scripts/entry-docs.py generate
-      - name: EVAL checker (docs/eval-protocol-v2.md)
-        if: env.AR == 'true'
-        run: python3 scripts/test_check_eval.py
-      - name: Registry checkers (intact and deliberately broken data), side by side
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        if: env.AR == 'true'
-        run: |
-          tests="test_ar_check test_ar_graph test_ar_evidence test_ar_delta test_ar_final"
-          for t in $tests; do { python3 "scripts/$t.py" > "/tmp/$t.log" 2>&1; echo $? > "/tmp/$t.rc"; } & done
-          wait
-          fail=0
-          for t in $tests; do
-            echo "::group::$t (exit $(cat /tmp/$t.rc))"; cat "/tmp/$t.log"; echo "::endgroup::"
-            [ "$(cat /tmp/$t.rc)" = 0 ] || { echo "::error::$t failed"; fail=1; }
-          done
-          exit $fail
-
-  # The proof asset registry (docs/asset-registry.md): schema, sources,
-  # statements, statuses against the machine evidence, evidence levels
-  # against their own systems; the CI evidence records against the GitHub
-  # API; the dependency graph (docs/ar-ii.md); the external evidence
-  # registry (docs/ar-iii.md); global consistency and, on a pull request, the
-  # trust change report against its base (docs/ar-iv.md).  The checkers' negative
-  # tests are in self-tests.  The entry documents are assembled here too
-  # (docs/entry/README.md, docs/ci.md §9): a pull request edits only the
-  # fragments and the registry; main regenerates after the merge (entry-docs.yml).
-  # Python standard library only.  The `records` audit verifies the machine
-  # evidence with scripts/ar-collect.py --check or a matching main ledger entry.
-  # Everything here but the EVAL freeze only reports on pull requests and main
-  # and fails the daily run (docs/ci.md §11).
-  asset-registry:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0     # ar-ci.py check lists the checked files at each recorded job's commit
-      - name: No generated or derived region edited by hand or committed
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        if: github.event_name == 'pull_request'
-        run: python3 scripts/entry-docs.py check-pr --base HEAD^1
-      # The derived report regions and entry counts as the registry makes them:
-      # a pull request does not commit them (docs/ci.md §9).
-      - name: Regenerate the derived regions and entry documents
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        run: python3 scripts/entry-docs.py generate
-      - name: Registry consistency and coverage report
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        run: python3 scripts/ar-check.py --report | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: CI evidence records against the GitHub API (AR-F01)
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/ar-ci.py check
-      - name: Trusted-premise dependency graph, trust-base summaries, generated statistics (AR-II)
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        run: python3 scripts/ar-graph.py check
-      - name: External evidence registry, claim status, independence, lifecycle, conflicts (AR-III)
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        run: python3 scripts/ar-evidence.py check | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Global consistency of assets, premises, evidence, claims and documents (AR-IV)
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        run: python3 scripts/ar-delta.py check
-      - name: Trust change report and gate against the base branch (AR-IV; FAIL fails, REVIEW is reported)
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        if: github.event_name == 'pull_request'
-        run: python3 scripts/ar-delta.py report --base "origin/${{ github.base_ref }}" --json ar-delta.json --md "$GITHUB_STEP_SUMMARY" --gate
-      - name: Keep the machine-readable trust change report
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        if: github.event_name == 'pull_request' && always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ar-delta-report
-          path: ar-delta.json
-          if-no-files-found: ignore
-      - name: Joint audit of the four stages, conclusion records, consumer interface, generated report (AR-FINAL)
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        run: python3 scripts/ar-final.py check
-      - name: Consumer interface ar/1 compatibility against the base branch (AR-F12)
-        continue-on-error: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
-        if: github.event_name == 'pull_request'
-        run: python3 scripts/ar-final.py compat --base "origin/${{ github.base_ref }}"
-      # The freeze of the EVAL protocol, entries and labels blocks.  Here because
-      # its anchors read the history, which this job checks out in full; a
-      # missing commit fails (docs/eval-protocol-v2.md §6).
-      - name: EVAL protocol, benchmark and their checker (docs/eval-protocol-v2.md)
-        if: always()
-        env:
+      - env:
           EVENT: ${{ github.event_name }}
-          EVAL_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
-        run: python3 scripts/pr-check.py eval --event "$EVENT" --base "$EVAL_BASE"
+        run: python3 scripts/pr-check.py self-tests --event "$EVENT"
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:
+    if: github.event_name != 'pull_request' && github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
+      # About 1.5 GB, of the 10 GB GitHub keeps per repository: only full
+      # runs on main save it, once per state of the sources, and prune-caches keeps the newest
+      # two.  A copy per commit and pull request evicted the VST toolchains and
+      # the e2e layers (docs/ci.md §12).
       - uses: actions/cache/restore@v4
+        id: dune
         with:
           path: ~/.cache/dune
-          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-src-${{ hashFiles('dune-project', 'theories/**', 'implementations/**', 'common/**', 'extraction/**', 'validation/**', 'tests/**', 'examples/**') }}
           restore-keys: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: Build proofs and extraction
-        run: dune build
-      - name: Regression corpus, freezes checked without Rocq, closure files (scripts/pr-check.py)
+        id: compile
+        run: scripts/build.sh
+      - name: Regression corpus (scripts/pr-check.py)
         env:
           EVENT: ${{ github.event_name }}
-        run: python3 scripts/pr-check.py quick --event "$EVENT"
-      # Saved even when a check above fails: what was built is still valid.
+        run: python3 scripts/pr-check.py corpus --event "$EVENT"
       - name: Trim the dune cache
-        if: always()
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: dune cache trim --size=2GB
+      # The jobs below take the cache as an artifact of this run, which does
+      # not count towards the cache quota.
+      - name: Pack the dune cache for the jobs below
+        shell: bash
+        run: tar -cf - -C ~/.cache dune | zstd -q -T0 -o "$RUNNER_TEMP/dune-cache.tar.zst"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dune-cache
+          path: ${{ runner.temp }}/dune-cache.tar.zst
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+      # Saved even when a check above fails, if everything compiled: what was
+      # built is still valid.
       - uses: actions/cache/save@v4
-        if: always()
+        if: >-
+          ${{ !cancelled() && steps.compile.outcome == 'success' && steps.dune.outputs.cache-hit != 'true' &&
+          github.ref == 'refs/heads/main' }}
+        continue-on-error: true
         with:
           path: ~/.cache/dune
-          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+          key: ${{ steps.dune.outputs.cache-primary-key }}
 
-  # The proof audits, one job per group of scripts/pr-check.py, which lists
-  # the commands (docs/ci.md §10, §11).  All commands of a group run.  A
-  # failing proof, axiom or freeze check fails the job; `records` only reports
-  # on pull requests and main, and fails the daily run.
+  # Keep the newest two of main's large caches (docs/ci.md §12).  The rest
+  # would push the toolchains out of the 10 GB quota.
+  prune-caches:
+    needs: build
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Delete older dune and e2e layer caches of main
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHES: repos/${{ github.repository }}/actions/caches
+        run: |
+          for prefix in dune- e2e-layers-v1-; do
+            gh api --paginate "$CACHES?ref=refs/heads/main&key=$prefix&sort=created_at&direction=desc&per_page=100" \
+              --jq '.actions_caches[] | [.id, .key] | @tsv' | tail -n +3 |
+            while IFS=$'\t' read -r id key; do
+              echo "deleting $key"
+              gh api -X DELETE "$CACHES/$id" || echo "::warning::could not delete $key"
+            done
+          done
+
+  # The other groups of scripts/pr-check.py, one job each: it lists the
+  # commands (docs/ci.md §10, §11).  All commands of a group run.
   audit:
     needs: build
+    if: github.event_name != 'pull_request' && github.event_name != 'push'
     name: ${{ matrix.group }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -328,60 +256,49 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [axioms, lines-1, lines-2, vacuous, records]
+        group: [static, axioms, lines-1, lines-2, vacuous, records]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # the EVAL anchors and ar-ci.py read the history
       - uses: cachix/install-nix-action@v31
-      - uses: actions/cache/restore@v4
-        with:
-          path: ~/.cache/dune
-          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+      - uses: ./.github/actions/restore-dune-cache
       - name: Build (from the cache)
-        run: dune build
-      # check-vacuous, ar-collect and the PES freeze comparison inside
-      # scripts/pes-audit.sh can reuse a result verified on main for the same
-      # inputs (scripts/audit-cache.py, docs/ci.md §8).  Full runs (schedule,
-      # manual, release) run them all.
-      - id: ac
-        shell: bash
-        run: echo "audit=$(python3 scripts/pr-check.py --audit '${{ matrix.group }}')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@v4
-        if: steps.ac.outputs.audit != ''
-        with:
-          path: .audit-ledger/${{ steps.ac.outputs.audit }}
-          key: audit-ledger-v1-${{ steps.ac.outputs.audit }}-${{ github.run_id }}
-          restore-keys: audit-ledger-v1-${{ steps.ac.outputs.audit }}-
+        run: scripts/build.sh
+      # An entry of a freeze changed in place shows only against an older
+      # commit: three days, in case a daily run did not finish.
       - name: ${{ matrix.group }}
-        id: run
         env:
           GROUP: ${{ matrix.group }}
           EVENT: ${{ github.event_name }}
-          AUDIT_LEDGER: ${{ steps.ac.outputs.audit != '' && '.audit-ledger' || '' }}
-          AUDIT_MODE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 'reuse' || 'full' }}
-          AUDIT_RECORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release' }}
-        run: python3 scripts/pr-check.py "$GROUP" --event "$EVENT"
-      - uses: actions/cache/save@v4
-        if: steps.run.outputs.recorded == 'true'
-        with:
-          path: .audit-ledger/${{ steps.ac.outputs.audit }}
-          key: audit-ledger-v1-${{ steps.ac.outputs.audit }}-${{ github.run_id }}-${{ github.run_attempt }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(git rev-list -1 --first-parent --before='3 days ago' HEAD)
+          python3 scripts/pr-check.py "$GROUP" --event "$EVENT" --base "$base"
 
   # The executable checks against independent sources and real nginx, when
   # what they compare changed (scripts/ci-scope.py) and every day.
   validation:
     needs: [scope, build]
-    if: needs.scope.outputs.validation == 'true'
+    # `build` is skipped on pushes
+    if: >-
+      !cancelled() && needs.scope.outputs.validation == 'true' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
+      - uses: ./.github/actions/restore-dune-cache
+        if: github.event_name != 'pull_request' && github.event_name != 'push'
       - uses: actions/cache/restore@v4
+        if: github.event_name == 'push'
         with:
           path: ~/.cache/dune
-          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
-      - name: Build (from the cache)
-        run: dune build
+          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-push
+          restore-keys: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
+      - name: Build the extracted programs (from the cache)
+        run: dune build ./validation ./extraction
       - name: Independent-source cases (validation/xcheck)
         run: scripts/check-xcheck.sh
       - name: Spec validation (ABNF equivalence, RFC examples, grammar-based generation)
@@ -425,24 +342,19 @@ jobs:
   # unfree, so not in cache.nixos.org) is kept in a local binary cache keyed
   # by flake.nix and flake.lock.
   nginx-unit:
-    # After build: the quick checks of a run get runners first.  A pull
-    # request whose build fails does not start VST builds; other runs do.
-    needs: [vst-plan, build]
-    if: >-
-      !cancelled() && needs.vst-plan.result == 'success' && needs.vst-plan.outputs.nginx != '[]' &&
-      (needs.build.result == 'success' || github.event_name != 'pull_request')
+    needs: vst-plan
+    if: needs.vst-plan.outputs.nginx != '[]'
     name: nginx-unit (${{ matrix.name }})
     # On main, one build of a unit at a time: a newer push waits for the
-    # running one and replaces any push still waiting.  Pull requests are
-    # unaffected (a group of their own run).
+    # running one and replaces any push still waiting.
     concurrency:
       group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
       cancel-in-progress: false
     strategy:
       fail-fast: false
       # Leave runners for the quick checks of other runs (20 per account):
-      # at most 8 units at a time on main, 4 on a pull request.
-      max-parallel: ${{ github.event_name == 'pull_request' && 4 || 8 }}
+      # at most 8 units at a time.
+      max-parallel: 8
       matrix:
         include: ${{ fromJSON(needs.vst-plan.outputs.nginx) }}
     runs-on: ubuntu-latest
@@ -454,7 +366,7 @@ jobs:
       NIXPKGS_ALLOW_UNFREE: "1"
     steps:
       - uses: actions/checkout@v4
-      # A run on main or a pull request may have been planned while an
+      # A run on main may have been planned while an
       # earlier run on main was still building: if that run has since verified
       # the same inputs, take its result instead of building (docs/ci.md §3).
       - name: Fingerprint of ${{ matrix.target }}
@@ -465,19 +377,19 @@ jobs:
       # (vst-unit-v1-<slug>-<fingerprint>): a run waiting on the same inputs
       # takes it without waiting for that run's verdict job.
       - uses: actions/cache/restore@v4
-        if: (github.event_name == 'push' || github.event_name == 'pull_request') && steps.fp.outputs.fp != ''
+        if: github.event_name == 'push' && steps.fp.outputs.fp != ''
         with:
           path: .vst-unit/nginx/${{ matrix.slug }}/${{ steps.fp.outputs.fp }}
           key: vst-unit-v1-${{ matrix.slug }}-${{ steps.fp.outputs.fp }}
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        if: github.event_name == 'push'
         with:
           path: .vst-ledger/nginx
           key: vst-ledger-v1-nginx-${{ github.run_id }}-late
           restore-keys: vst-ledger-v1-nginx-
       - name: Verified since this run was planned?
         id: late
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        if: github.event_name == 'push'
         shell: bash
         run: |
           mkdir -p .vst-ledger .vst-unit
@@ -519,7 +431,7 @@ jobs:
         run: nix develop --impure .#nginx --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
       - name: Record ${{ matrix.target }} for runs waiting on the same inputs (main only)
         id: one
-        if: steps.late.outputs.reused != 'true' && steps.fp.outputs.fp != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release'
+        if: steps.late.outputs.reused != 'true' && steps.fp.outputs.fp != '' && github.ref == 'refs/heads/main' && github.event_name != 'release'
         shell: bash
         run: |
           python3 scripts/vst/vstplan.py record-one "${{ matrix.target }}" --fp "${{ steps.fp.outputs.fp }}" \
@@ -544,16 +456,11 @@ jobs:
   # file of e2e/, e2e/closure.txt, model/, the seven units' staged files, the
   # toolchain and the scripts), and in full on the daily schedule.
   e2e-unit:
-    # After build: the quick checks of a run get runners first.  A pull
-    # request whose build fails does not start VST builds; other runs do.
-    needs: [vst-plan, build]
-    if: >-
-      !cancelled() && needs.vst-plan.result == 'success' && needs.vst-plan.outputs.e2e != '[]' &&
-      (needs.build.result == 'success' || github.event_name != 'pull_request')
+    needs: vst-plan
+    if: needs.vst-plan.outputs.e2e != '[]'
     name: e2e-unit (${{ matrix.name }})
     # On main, one build of a unit at a time: a newer push waits for the
-    # running one and replaces any push still waiting.  Pull requests are
-    # unaffected (a group of their own run).
+    # running one and replaces any push still waiting.
     concurrency:
       group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
       cancel-in-progress: false
@@ -570,7 +477,7 @@ jobs:
       NIXPKGS_ALLOW_UNFREE: "1"
     steps:
       - uses: actions/checkout@v4
-      # A run on main or a pull request may have been planned while an
+      # A run on main may have been planned while an
       # earlier run on main was still building: if that run has since verified
       # the same inputs, take its result instead of building (docs/ci.md §3).
       - name: Fingerprint of ${{ matrix.target }}
@@ -581,19 +488,19 @@ jobs:
       # (vst-unit-v1-<slug>-<fingerprint>): a run waiting on the same inputs
       # takes it without waiting for that run's verdict job.
       - uses: actions/cache/restore@v4
-        if: (github.event_name == 'push' || github.event_name == 'pull_request') && steps.fp.outputs.fp != ''
+        if: github.event_name == 'push' && steps.fp.outputs.fp != ''
         with:
           path: .vst-unit/e2e/${{ matrix.slug }}/${{ steps.fp.outputs.fp }}
           key: vst-unit-v1-${{ matrix.slug }}-${{ steps.fp.outputs.fp }}
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        if: github.event_name == 'push'
         with:
           path: .vst-ledger/e2e
           key: vst-ledger-v1-e2e-${{ github.run_id }}-late
           restore-keys: vst-ledger-v1-e2e-
       - name: Verified since this run was planned?
         id: late
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        if: github.event_name == 'push'
         shell: bash
         run: |
           mkdir -p .vst-ledger .vst-unit
@@ -633,11 +540,11 @@ jobs:
       # The compiled layers of e2e/nginx (model, FvHttp, each unit, bridge),
       # by the sha256 of their staged sources and those of the layers below
       # (tools/build-e2e.sh, docs/ci.md §3): a change to e2e/*.v or to one
-      # unit recompiles only what depends on it.  Pushes to main and pull
-      # requests read the cache that trusted runs on main write; scheduled,
-      # manual and release runs compile everything.
+      # unit recompiles only what depends on it.  Pushes to main read the
+      # cache that trusted runs on main write; scheduled, manual and release
+      # runs compile everything.
       - uses: actions/cache/restore@v4
-        if: steps.late.outputs.reused != 'true' && (github.event_name == 'push' || github.event_name == 'pull_request')
+        if: steps.late.outputs.reused != 'true' && github.event_name == 'push'
         with:
           path: /tmp/e2e-layers
           key: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-${{ github.run_id }}
@@ -645,31 +552,35 @@ jobs:
       - name: Build the units of e2e/units.txt, the fv-http closure and e2e/ in one kernel, then audit
         if: steps.late.outputs.reused != 'true'
         env:
-          E2E_LAYER_CACHE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && '/tmp/e2e-layers' || '' }}
+          E2E_LAYER_CACHE: ${{ github.event_name == 'push' && '/tmp/e2e-layers' || '' }}
           E2E_LAYER_OUT: /tmp/e2e-layers-new
         run: nix develop --impure .#nginx --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
       # Only a passing build of a trusted run on main writes the layers, and
-      # only when it compiled one: the new cache holds exactly this build's.
+      # only when one was compiled.  Saved from the path they are restored to:
+      # the path is part of a cache's identity.
       - name: Layers compiled in this run
         id: layers
-        if: steps.late.outputs.reused != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release'
+        if: >-
+          steps.late.outputs.reused != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'release'
         shell: bash
         run: |
           L=implementations/nginx/_build/e2e/layers.tsv
           [ -f "$L" ] && cat "$L"
           if awk -F'\t' '$2 == "pass" { ok = 1 } END { exit !ok }' /tmp/vst-out/e2e--nginx/status 2>/dev/null \
+             && [ -d /tmp/e2e-layers-new ] \
              && awk -F'\t' '$3 == "built" { b = 1 } END { exit !b }' "$L" 2>/dev/null; then
+            rm -rf /tmp/e2e-layers && mv /tmp/e2e-layers-new /tmp/e2e-layers
             echo "save=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/cache/save@v4
-        if: steps.layers.outputs.save == 'true'
+        if: ${{ !cancelled() && steps.layers.outputs.save == 'true' }}
         continue-on-error: true
         with:
-          path: /tmp/e2e-layers-new
+          path: /tmp/e2e-layers
           key: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Record ${{ matrix.target }} for runs waiting on the same inputs (main only)
         id: one
-        if: steps.late.outputs.reused != 'true' && steps.fp.outputs.fp != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release'
+        if: steps.late.outputs.reused != 'true' && steps.fp.outputs.fp != '' && github.ref == 'refs/heads/main' && github.event_name != 'release'
         shell: bash
         run: |
           python3 scripts/vst/vstplan.py record-one "${{ matrix.target }}" --fp "${{ steps.fp.outputs.fp }}" \
@@ -690,12 +601,8 @@ jobs:
   # implementations/haproxy: VST proofs (chunk-size line, Content-Length) and,
   # as a target of its own, the Clight-level proofs of h1_headers_to_hdr_list (h1/).
   haproxy-unit:
-    # After build: the quick checks of a run get runners first.  A pull
-    # request whose build fails does not start VST builds; other runs do.
-    needs: [vst-plan, build]
-    if: >-
-      !cancelled() && needs.vst-plan.result == 'success' && needs.vst-plan.outputs.haproxy != '[]' &&
-      (needs.build.result == 'success' || github.event_name != 'pull_request')
+    needs: vst-plan
+    if: needs.vst-plan.outputs.haproxy != '[]'
     name: haproxy-unit (${{ matrix.name }})
     concurrency:
       group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
@@ -713,7 +620,7 @@ jobs:
       NIXPKGS_ALLOW_UNFREE: "1"
     steps:
       - uses: actions/checkout@v4
-      # A run on main or a pull request may have been planned while an
+      # A run on main may have been planned while an
       # earlier run on main was still building: if that run has since verified
       # the same inputs, take its result instead of building (docs/ci.md §3).
       - name: Fingerprint of ${{ matrix.target }}
@@ -724,19 +631,19 @@ jobs:
       # (vst-unit-v1-<slug>-<fingerprint>): a run waiting on the same inputs
       # takes it without waiting for that run's verdict job.
       - uses: actions/cache/restore@v4
-        if: (github.event_name == 'push' || github.event_name == 'pull_request') && steps.fp.outputs.fp != ''
+        if: github.event_name == 'push' && steps.fp.outputs.fp != ''
         with:
           path: .vst-unit/haproxy/${{ matrix.slug }}/${{ steps.fp.outputs.fp }}
           key: vst-unit-v1-${{ matrix.slug }}-${{ steps.fp.outputs.fp }}
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        if: github.event_name == 'push'
         with:
           path: .vst-ledger/haproxy
           key: vst-ledger-v1-haproxy-${{ github.run_id }}-late
           restore-keys: vst-ledger-v1-haproxy-
       - name: Verified since this run was planned?
         id: late
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        if: github.event_name == 'push'
         shell: bash
         run: |
           mkdir -p .vst-ledger .vst-unit
@@ -773,7 +680,7 @@ jobs:
         run: nix develop --impure .#haproxy --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
       - name: Record ${{ matrix.target }} for runs waiting on the same inputs (main only)
         id: one
-        if: steps.late.outputs.reused != 'true' && steps.fp.outputs.fp != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release'
+        if: steps.late.outputs.reused != 'true' && steps.fp.outputs.fp != '' && github.ref == 'refs/heads/main' && github.event_name != 'release'
         shell: bash
         run: |
           python3 scripts/vst/vstplan.py record-one "${{ matrix.target }}" --fp "${{ steps.fp.outputs.fp }}" \
@@ -795,12 +702,8 @@ jobs:
   # Curl_verify_header and the chunk decoder.  setup.sh builds CompCert and VST
   # into _deps (about an hour), cached by the script's hash.
   curl-unit:
-    # After build: the quick checks of a run get runners first.  A pull
-    # request whose build fails does not start VST builds; other runs do.
-    needs: [vst-plan, build]
-    if: >-
-      !cancelled() && needs.vst-plan.result == 'success' && needs.vst-plan.outputs.curl != '[]' &&
-      (needs.build.result == 'success' || github.event_name != 'pull_request')
+    needs: vst-plan
+    if: needs.vst-plan.outputs.curl != '[]'
     name: curl-unit (${{ matrix.name }})
     concurrency:
       group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
@@ -813,7 +716,7 @@ jobs:
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
-      # A run on main or a pull request may have been planned while an
+      # A run on main may have been planned while an
       # earlier run on main was still building: if that run has since verified
       # the same inputs, take its result instead of building (docs/ci.md §3).
       - name: Fingerprint of ${{ matrix.target }}
@@ -824,19 +727,19 @@ jobs:
       # (vst-unit-v1-<slug>-<fingerprint>): a run waiting on the same inputs
       # takes it without waiting for that run's verdict job.
       - uses: actions/cache/restore@v4
-        if: (github.event_name == 'push' || github.event_name == 'pull_request') && steps.fp.outputs.fp != ''
+        if: github.event_name == 'push' && steps.fp.outputs.fp != ''
         with:
           path: .vst-unit/curl/${{ matrix.slug }}/${{ steps.fp.outputs.fp }}
           key: vst-unit-v1-${{ matrix.slug }}-${{ steps.fp.outputs.fp }}
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        if: github.event_name == 'push'
         with:
           path: .vst-ledger/curl
           key: vst-ledger-v1-curl-${{ github.run_id }}-late
           restore-keys: vst-ledger-v1-curl-
       - name: Verified since this run was planned?
         id: late
-        if: github.event_name == 'push' || github.event_name == 'pull_request'
+        if: github.event_name == 'push'
         shell: bash
         run: |
           mkdir -p .vst-ledger .vst-unit
@@ -856,7 +759,7 @@ jobs:
         run: nix develop .#vst --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
       - name: Record ${{ matrix.target }} for runs waiting on the same inputs (main only)
         id: one
-        if: steps.late.outputs.reused != 'true' && steps.fp.outputs.fp != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release'
+        if: steps.late.outputs.reused != 'true' && steps.fp.outputs.fp != '' && github.ref == 'refs/heads/main' && github.event_name != 'release'
         shell: bash
         run: |
           python3 scripts/vst/vstplan.py record-one "${{ matrix.target }}" --fp "${{ steps.fp.outputs.fp }}" \
@@ -875,10 +778,9 @@ jobs:
           path: /tmp/vst-out/
 
   # The verdict of each implementation: every target built in this run passed,
-  # every other one reused from a trusted result for the same inputs (or, on a
-  # pull request, unchanged from the base).  On main, a success of nginx-vst
-  # means every unit is verified for the inputs of this commit.  Only then is
-  # the trusted ledger extended (main) or the pull request's own (pull requests).
+  # every other one reused from a trusted result for the same inputs.  On
+  # main, a success of nginx-vst means every unit is verified for the inputs
+  # of this commit.  Only then is the trusted ledger extended.
   nginx-vst:
     needs: [vst-plan, nginx-unit]
     if: ${{ !cancelled() && needs.vst-plan.result == 'success' }}
@@ -905,7 +807,7 @@ jobs:
         run: |
           mkdir -p /tmp/vst-res
           python3 scripts/vst/vstplan.py verdict --impl nginx --plan /tmp/vst-plan --results /tmp/vst-res \
-            --ledger /tmp/vst-plan/ledger --pr-ledger /tmp/vst-plan/prledger --out /tmp/vst-verdict \
+            --ledger /tmp/vst-plan/ledger --out /tmp/vst-verdict \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Audits against fv-nginx's (tools/check-audit.py; every unit on main)
         run: python3 implementations/nginx/tools/check-audit.py /tmp/vst-verdict/SUMMARY.tsv
@@ -921,7 +823,7 @@ jobs:
       - name: Table of request header handlers against the nginx 1.31.10 source (IV22)
         if: always()
         run: python3 scripts/check-headers-in-table.py
-      - name: C copy of ngx_http_process_host against the nginx 1.31.10 source (IV45)
+      - name: C copies of three header handlers against the nginx 1.31.10 source (IV45, IV55, IV56)
         if: always()
         run: python3 scripts/check-host-copy.py
       - name: Contract links (CL; shim layouts on each call edge, linked theorems audited)
@@ -971,7 +873,7 @@ jobs:
         run: |
           mkdir -p /tmp/vst-res
           python3 scripts/vst/vstplan.py verdict --impl haproxy --plan /tmp/vst-plan --results /tmp/vst-res \
-            --ledger /tmp/vst-plan/ledger --pr-ledger /tmp/vst-plan/prledger --out /tmp/vst-verdict \
+            --ledger /tmp/vst-plan/ledger --out /tmp/vst-verdict \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/vst-ledger
         with:
@@ -1005,7 +907,7 @@ jobs:
         run: |
           mkdir -p /tmp/vst-res
           python3 scripts/vst/vstplan.py verdict --impl curl --plan /tmp/vst-plan --results /tmp/vst-res \
-            --ledger /tmp/vst-plan/ledger --pr-ledger /tmp/vst-plan/prledger --out /tmp/vst-verdict \
+            --ledger /tmp/vst-plan/ledger --out /tmp/vst-verdict \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/vst-ledger
         with:
@@ -1039,12 +941,12 @@ jobs:
         run: |
           mkdir -p /tmp/vst-res
           python3 scripts/vst/vstplan.py verdict --impl e2e --plan /tmp/vst-plan --results /tmp/vst-res \
-            --ledger /tmp/vst-plan/ledger --pr-ledger /tmp/vst-plan/prledger --out /tmp/vst-verdict \
+            --ledger /tmp/vst-plan/ledger --out /tmp/vst-verdict \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Axioms of the end-to-end theorems (e2e/axioms.txt), built or reused
         run: |
           fp=$(awk -F'\t' '$1 == "e2e/nginx" { print $2 }' /tmp/vst-plan/plan.tsv)
-          for d in /tmp/vst-res/e2e--nginx /tmp/vst-plan/ledger/e2e/e2e--nginx/"$fp" /tmp/vst-plan/prledger/e2e/e2e--nginx/"$fp"; do
+          for d in /tmp/vst-res/e2e--nginx /tmp/vst-plan/ledger/e2e/e2e--nginx/"$fp"; do
             [ -f "$d/audit.out" ] || continue
             echo "$d"; python3 implementations/nginx/tools/check-e2e.py --audit "$d/audit.out"
           done

@@ -14,7 +14,9 @@ def on(event, changed):
 
 class Scope(unittest.TestCase):
     def test_events(self):
-        self.assertEqual(on("push", None), set())
+        self.assertEqual(on("push", None), {"validation"})              # unknown changes
+        self.assertEqual(on("push", ["scripts/ci-scope.py", "registry/assets.json"]), {"validation"})
+        self.assertEqual(on("push", ["registry/assets.json"]), set())
         for e in ("schedule", "workflow_dispatch", "release"):
             self.assertEqual(on(e, None), set(S.NAMES))
 

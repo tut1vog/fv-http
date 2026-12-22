@@ -2319,6 +2319,24 @@ CHECK_ALONE=1 check_closed "IV-II-B3 nginx Host check" "$tmp/CheckIVHost.v" -R _
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHost.v")" -eq 11 ] \
   || { echo "error: expected 11 IV-II-B3 theorems in the list" >&2; exit 1; }
+# IV-II-B4 nginx header processing result from its calls, and the PES result with the five relations behind
+# their interfaces: bridge/IVNgxPrh.v, IVNgxPrhConn.v, IVNgxPrhPES.v (docs/iv-v6.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIVPrh.v" <<'V'
+From FvNgxBridge Require IVNgxPrh IVNgxPrhConn IVNgxPrhPES.
+Print Assumptions IVNgxPrh.prh_contract_m.
+Print Assumptions IVNgxPrh.at_rep.
+Print Assumptions IVNgxPrh.handed_over.
+Print Assumptions IVNgxPrh.record_at.
+Print Assumptions IVNgxPrh.local_contracts_p.
+Print Assumptions IVNgxPrhConn.conn_evidence_p.
+Print Assumptions IVNgxPrhConn.conn_profile_p.
+Print Assumptions IVNgxPrhPES.nh_pes_p.
+V
+CHECK_ALONE=1 check_closed "IV-II-B4 nginx header processing" "$tmp/CheckIVPrh.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVPrh.v")" -eq 8 ] \
+  || { echo "error: expected 8 IV-II-B4 theorems in the list" >&2; exit 1; }
 # PC-III-B2 nginx decision coverage: bridge/PCNgxCover.v (docs/pc.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckPC6.v" <<'V'

@@ -26,9 +26,9 @@
 
 ```sh
 nix develop                    # Rocq 9.3、stdlib、stdpp、dune、OCaml（版本由 flake.lock 固定）
-dune build                     # 编译全部证明与抽取
+scripts/build.sh               # 编译全部证明与抽取（dune build，按内存限制并行）
 dune test --force              # 回归语料
-python3 scripts/check-axioms.py   # 没有 Admitted / 公理；合并前的全部检查：python3 scripts/pr-check.py
+python3 scripts/check-axioms.py   # 没有 Admitted / 公理；提交前的全部检查：python3 scripts/pr-check.py
 
 # 代码层证明（各自的工具链；CompCert 是非自由软件，需要 NIXPKGS_ALLOW_UNFREE=1 --impure）
 nix develop --impure .#nginx   --command make -C implementations/nginx -j3
@@ -36,9 +36,12 @@ nix develop --impure .#haproxy --command make -C implementations/haproxy
 nix develop .#vst --command bash implementations/curl/setup.sh && nix develop .#vst --command make -C implementations/curl
 ```
 
-CI 先构建一次，再把各项审计并行跑；三个实现的代码层证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`）从干净检出用各自的工具链构建，不依赖任何其他仓库（[`implementations/README.md`](implementations/README.md)）。代码层证明按目标增量构建：只构建输入指纹没有被 main 上的可信运行验证过的目标，nginx 每个单元一台 Runner；每日定时、手动触发和发布时全量构建（[`docs/ci.md`](docs/ci.md)）。
+检查提交前在本地运行；PR 上的 CI 只有约 1 分钟的快检查，代码层证明在合并后的 main 上构建，每日再由 CI 全部重做一遍。三个实现的代码层证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`）从干净检出用各自的工具链构建，不依赖任何其他仓库（[`implementations/README.md`](implementations/README.md)）。代码层证明按目标增量构建：只构建输入指纹没有被 main 上的可信运行验证过的目标，nginx 每个单元一台 Runner；每日定时、手动触发和发布时全量构建（[`docs/ci.md`](docs/ci.md)）。
 
-## 合并前
+## 提交前
 
-- 先合并最新的 main，再在 `nix develop` 中跑 `python3 scripts/pr-check.py`：它编译全部证明，并运行 PR 上除 VST 外拦合并的检查，清单与 CI 是同一份（[`docs/ci.md`](docs/ci.md) 第 11 节）；没有改动 PES 与 `ImplContract` 的依赖时可加 `--fast`。加 `--reports` 另跑只报告的检查（登记表证据、文档中的定理陈述等）；它们不拦合并，但每日运行会因此失败，看到警告应随手修正。
+- **能在本地自查的，提交前在本地跑完，不依赖 CI。** 提交改动，合并最新的 main，再运行 `nix develop --command python3 scripts/pr-check.py`。它编译全部证明，检查公理、冻结、审计、登记表与文档；通过后自动加一条空提交作为记录。然后推送、开 PR（[`docs/ci.md`](docs/ci.md) 第 11 节）。
+- 仓库自带的 pre-push hook 会拒绝没有通过记录的分支，`scripts/build.sh` 与 `pr-check.py` 运行时自动启用它。还没做完、只想保存进度时用 `git push --no-verify`；没有记录的 PR 在 CI 上会失败。
+- PR 上的 CI 约 1 分钟，通过就可以合并。VST、`nginx-e2e` 与 `validation` 在合并后的 main 上运行：**改到它们的输入时，合并后要查看那次 main 运行；main 变红时先修好，再合并下一个改到同一处的 PR。**
+- 列为“reported”的项目不让脚本失败，但会让每日运行失败，应在同一个 PR 中修正。
 - 新增文件在 [`docs/structure.md`](docs/structure.md) 中加一行说明。

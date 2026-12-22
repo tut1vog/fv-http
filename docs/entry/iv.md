@@ -8,13 +8,16 @@
 - IV11–IV20（IV-II-A）：nginx 1.31.10 的连接保持决策有了程序语义的证明。`ngx_http_handler`（逐字切取，结构体与位域完整）在 Clight 语义下的每次执行，运行到 `ngx_http_core_run_phases` 时 `r->keepalive` 恰好是 `SpecKeepalive.handler_keepalive` 的值（`KaRun.ka_run_model`、`KaWit.ka_run_exact`）。所以 nginx 局部合同中的关闭合同（N8k）是定理，不再是前提（`KeepLink.close_contract`）。字段在调用方之间的传递有两个函数仍靠人工审查；局部决策之后的提前关闭属于环境。
 
 <!-- entry results-proved 1310 -->
-- IV21–IV30（IV-II-B1）：nginx 的头部处理合同（N8i）不再是一整条前提。处理被写成逐行的程序关系：查一次处理函数表，至多调用一次处理函数。不可重复的头部、Connection 与普通头部三个处理函数的结果从 VST 合同读出；查表与静态表一致、字段为 NULL 当且仅当名字没有出现过、沿列表的组合都是定理（`IVNgxHand.hand_contract`、`HandLink.hand_contract_c`）。Host、User-Agent、Proxy-Connection 三个处理函数、运行时散列表的建立、处理循环与状态表示仍是单独登记的前提或人工审查。
+- IV21–IV30（IV-II-B1）：nginx 的头部处理合同（N8i）不再是一整条前提。处理被写成逐行的程序关系：查一次处理函数表，至多调用一次处理函数。不可重复的头部、Connection 与普通头部三个处理函数的结果从 VST 合同读出；查表与静态表一致、字段为 NULL 当且仅当名字没有出现过、沿列表的组合都是定理（`IVNgxHand.hand_contract`、`HandLink.hand_contract_c`）。运行时散列表的建立、处理循环与状态表示是单独登记的人工审查；Host、User-Agent、Proxy-Connection 三个处理函数由 IV-II-B3、IV-II-B4 证明。
 
 <!-- entry results-proved 1320 -->
 - IV31–IV40（IV-II-B2）：nginx 的 request-target 合同（N8j）不再是前提。请求行解析函数按 VST 合同留在请求结构体中的指针，标出的字节区间就是完整的原始 target，与参考读者的 `t_target` 相同（`IVNgxTarget.target_contract`、`TargetLink.c_target_of`）。origin、absolute、authority 三种形式分别处理；absolute-form 的 URI 严格短于 target，所以没有用 URI 的定理代替。指针在解析之后不变、多次读取时两份合同的拼接仍是人工审查。
 
 <!-- entry results-proved 1330 -->
-- IV41–IV50（IV-II-B3）：nginx 的 Host 合同（N8d）不再是前提。请求行的检查从调用方合同的事件读出，被检查的字节恰好是解析函数两个指针标出的区间（`HostLink.host_line_of`）。`ngx_http_process_host` 整个函数有了 VST 证明，六种结局分开陈述，头部处理剩余的前提从三个处理函数减为两个（`HostLink.host_call`）。被接受的请求中两处 Host 都合法，请求行的 Host 决定服务器名；两处不同不会被拒绝（`IVNgxHost.two_hosts`）。内存分配与虚拟服务器选择是登记的环境前提。五个局部合同中只剩 `process_request_header` 以任意关系的形式作为前提。
+- IV41–IV50（IV-II-B3）：nginx 的 Host 合同（N8d）不再是前提。请求行的检查从调用方合同的事件读出，被检查的字节恰好是解析函数两个指针标出的区间（`HostLink.host_line_of`）。`ngx_http_process_host` 整个函数有了 VST 证明，六种结局分开陈述，头部处理剩余的前提从三个处理函数减为两个（`HostLink.host_call`）。被接受的请求中两处 Host 都合法，请求行的 Host 决定服务器名；两处不同不会被拒绝（`IVNgxHost.two_hosts`）。内存分配与虚拟服务器选择是登记的环境前提。`process_request_header` 的合同由 IV-II-B4 处理。
+
+<!-- entry results-proved 1340 -->
+- IV51–IV60（IV-II-B4）：nginx 的五个局部合同全部从程序一侧实例化。`process_request_header` 的结果从 VST 合同的后置条件读出，真实调用与模型输入之间的差别由 `SpecPrhCall.Rep` 写明并证明不影响决策；User-Agent 与 Proxy-Connection 处理函数有了函数体证明。`PrhLink.local_contracts_all` 唯一的前提是散列表的内容，连接级证据与 Profile 结论不再含有关于局部决策的任意前提。环境失败时不作结论，并证明了这些条件不能省略。`headers_in.server` 与 `port` 的状态对应还没有证明（N8d5）。
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -31,8 +34,11 @@
 <!-- entry roadmap-done 1999 -->
 | 具体实现验证 IV-II-B3（IV41–IV50） | 完成：Host 合同 N8d 改为一体化构建中的机器证明；`ngx_http_process_host` 的函数体证明；N8i2 缩减为两个处理函数。同时更正两个定理的适用域表述（IV-F07），把跨构建边界从局部合同移到组合结论（IV-F08）。下一步 IV-II-B4（其余处理函数与 `process_request_header`）、IV-II-C | [`iv-v5.md`](iv-v5.md) |
 
+<!-- entry roadmap-done 2000 -->
+| 具体实现验证 IV-II-B4（IV51–IV60） | 完成：N8f 改为一体化构建中的机器证明，拆出环境前提 N8f3 与人工审查 N8f4；N8i2 删除；五个局部合同同时实例化（N8q）。同时登记服务器名的状态对应缺口（IV-F09），区分三种非空性（IV-F10）。下一步先评估 IV-II-C（调用组合与状态保持）的必要范围 | [`iv-v6.md`](iv-v6.md) |
+
 <!-- entry roadmap-coverage 2580 -->
-| 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o1–N8o5、N13，N8f，N8d 剩余的 N8d3，N8i 剩余的 N8i2–N8i4、N8i6，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8g、H8h1、H8j、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md) |
+| 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o1–N8o5、N13，N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5，N8i 剩余的 N8i3、N8i4、N8i6，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8g、H8h1、H8j、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md) |
 
 <!-- entry limitations-scope 3300 -->
 | 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o1–N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
@@ -41,13 +47,16 @@
 | 具体实现验证 IV-II-A | 机器证明只覆盖 `ngx_http_handler` 从入口到调用 `ngx_http_core_run_phases` 的一段，配置与结构体布局固定（arm64 LP64，含 gzip，不含 SSL、HTTP/2、HTTP/3），请求不是内部请求；`ngx_http_process_request`、`ngx_http_read_early_body` 不改动相关字段是人工审查（N8k2）；之后只清零、不再置一是赋值表加审查（N8k3），提前关闭何时发生不作证明 | [`iv-v2.md`](iv-v2.md) |
 
 <!-- entry limitations-scope 3320 -->
-| 具体实现验证 IV-II-B1 | 头部处理合同是条件性的：`ngx_http_process_user_agent`、`ngx_http_process_proxy_connection` 的合同是前提（N8i2；`ngx_http_process_host` 由 IV-II-B3 证明）；运行时散列表由静态表建成（N8i3）、处理循环与状态表示（N8i4）是人工审查；其余处理函数按 VST 合同读出，不是 Clight 执行上的证明（N8h）。用到一体化构建与 dune 构建两边定理的 PES 结论，没有由同一个内核检查（N8k4、N8i5）。单次调用不改动其他字段与元素内容，是登记的审查项（N8i6） | [`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md) |
+| 具体实现验证 IV-II-B1 | 头部处理合同是条件性的：运行时散列表由静态表建成（N8i3）、处理循环与状态表示（N8i4）是人工审查；其余处理函数按 VST 合同读出，不是 Clight 执行上的证明（N8h）。用到一体化构建与 dune 构建两边定理的 PES 结论，没有由同一个内核检查（N8k4、N8i5）。单次调用不改动其他字段与元素内容，是登记的审查项（N8i6） | [`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md) |
 
 <!-- entry limitations-scope 3330 -->
 | 具体实现验证 IV-II-B2 | target 合同只对请求行解析成功（`NGX_OK`）的行成立；asterisk 形式被解析器拒绝，CONNECT 的 authority 不会出现在被接受的请求中。nginx 没有保存原始 target 的字段，它是由指针与输入历史定义的幽灵观察。解析函数的合同按 VST 部分正确性读出（N8h）；指针在使用之前不变、单次调用与调用循环的合同如何拼接是人工审查（N8j2）；代入 `nh_pes_t` 跨越两个 Rocq 构建（N8j3） | [`iv-v4.md`](iv-v4.md) |
 
 <!-- entry limitations-scope 3340 -->
 | 具体实现验证 IV-II-B3 | Host 合同不说明两种由环境决定的结局：小写副本分配不到内存、选不出虚拟服务器（N8d3）。选中哪个虚拟服务器、使用哪份配置没有建模；有效的服务器名不是 Profile v3 的单独观察，它与转发时写出的 Host 的关系没有结论。`ngx_http_process_host` 的证明针对一份 C 副本，三处写法差异由脚本还原后与源码逐词比较，结构体声明不在比较范围内；合同按部分正确性读出（N8h）；代入 `nh_pes_s` 跨越两个 Rocq 构建（N8d4） | [`iv-v5.md`](iv-v5.md) |
+
+<!-- entry limitations-scope 3350 -->
+| 具体实现验证 IV-II-B4 | `process_request_header` 的合同不说明选不出虚拟服务器的请求，也不说明打开 `allow_connect` 之后的 CONNECT 请求（N8f3）；处理函数与这次调用之间内存不变靠读源码（N8f4）。`headers_in.server` 与 `port` 最终保存参考读者选出的名字，这一点没有证明（N8d5）。五个局部关系各自非空，不等于一次完整执行同时给出五个回答。合同按部分正确性读出（N8h）；代入 `nh_pes_p` 跨越两个 Rocq 构建（N8f5） | [`iv-v6.md`](iv-v6.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -56,13 +65,16 @@
 | nginx `ngx_http_handler`（C，Clight 语义）→ `IStep` 的关闭标志（IV-II-A） | 已证（局部决策；字段传递部分为人工审查） | `KaRun.ka_run_model`、`KaWit.ka_run_exact`、`IVNgxClose.closek_contract`、`KeepLink.close_contract`、`IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxClosePES.nh_pes_k` | 提前关闭由 `early` 或 `SClose` 表示，见 [`iv-v2.md`](iv-v2.md) |
 
 <!-- entry architecture-relations 6970 -->
-| nginx 头部处理函数与分派 → 参考读者的处理状态 `t_handle`（IV-II-B1） | 已证（单向，条件性；三个处理函数按 VST 合同读出） | `SpecHeadersIn.dispatch_static`、`IVNgxHand.unique_refines`、`IVNgxHand.lines_refine`、`IVNgxHand.hand_contract`、`HandLink.hand_contract_c`、`IVNgxHandPES.nh_pes_h` | 前提为 N8i2、N8i3，见 [`iv-v3.md`](iv-v3.md) |
+| nginx 头部处理函数与分派 → 参考读者的处理状态 `t_handle`（IV-II-B1） | 已证（单向，条件性；三个处理函数按 VST 合同读出） | `SpecHeadersIn.dispatch_static`、`IVNgxHand.unique_refines`、`IVNgxHand.lines_refine`、`IVNgxHand.hand_contract`、`HandLink.hand_contract_c`、`IVNgxHandPES.nh_pes_h` | 前提为散列表内容 N8i3（其余处理函数的合同由 IV-II-B4 证明），见 [`iv-v3.md`](iv-v3.md) |
 
 <!-- entry architecture-relations 6980 -->
 | nginx 请求行解析函数的指针 → 参考读者的 target `t_target`（IV-II-B2） | 已证（完整 target；解析函数按 VST 合同读出） | `SpecTarget.target_hist`、`IVNgxTarget.target_contract`、`IVNgxTarget.target_graph`、`IVNgxTarget.absolute_uri`、`TargetLink.c_target_of`、`IVNgxTargetPES.nh_pes_t` | URI 只是 absolute-form target 的一部分，两者分开陈述，见 [`iv-v4.md`](iv-v4.md) |
 
 <!-- entry architecture-relations 6990 -->
 | nginx 请求行与头部的 Host 处理 → 参考决策 `c_host_ok`、`NgxReq.handle`（IV-II-B3） | 已证（环境没有中止时；函数按 VST 合同读出） | `IVNgxHost.host_contract`、`IVNgxHost.handler_refines`、`IVNgxHost.accepted_hosts`、`IVNgxHost.line_host_wins`、`HostLink.host_line_of`、`HostLink.host_call`、`IVNgxHostPES.nh_pes_s` | 前提为 N8d3，见 [`iv-v5.md`](iv-v5.md) |
+
+<!-- entry architecture-relations 7000 -->
+| nginx 五个局部决策 → 参考决策（IV-II-B4） | 已证（环境没有中止时；关闭决策是 Clight 执行，其余按 VST 合同读出） | `SpecPrhCall.seen_spec`、`IVNgxPrh.handed_over`、`PrhLink.prh_contract_c`、`PrhLink.local_contracts_all`、`PrhLink.conn_profile_all`、`IVNgxPrhPES.nh_pes_p` | 前提为散列表内容 N8i3 与各关系中的环境、表示条件，见 [`iv-v6.md`](iv-v6.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -83,6 +95,9 @@
 
 <!-- entry guide-paths 8250 -->
 5. [`iv-v5.md`](iv-v5.md)：IV-II-B3 报告。先读 IV45 的六种结局与 IV47 的观察边界。代码从 `implementations/nginx/model/SpecHostCheck.v` 与 `SpecProcessHost.v` 读起，再读 `implementations/nginx/bridge/IVNgxHost.v` 与 `implementations/nginx/proofs/ngx_http_process_host-proof/HostDefs.v`，最后读 `implementations/nginx/e2e/HostLink.v`。
+
+<!-- entry guide-paths 8260 -->
+6. [`iv-v6.md`](iv-v6.md)：IV-II-B4 报告。先读“剩余条件一览”与 IV-F10。代码从 `implementations/nginx/model/SpecPrhCall.v` 读起，再读 `implementations/nginx/bridge/IVNgxPrh.v`，最后读 `implementations/nginx/e2e/PrhLink.v`。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -177,3 +192,20 @@
 | `HostLink.check_contract`、`HostLink.host_line_of`、`HostLink.host_line_total` | 从 VST 合同读出的请求行检查满足 Host 合同；解析器接受的每一行都有回答 | — |
 | `HostLink.host_call`、`HostLink.hand_contract_ch` | Host 处理函数的合同，以及只剩两个处理函数前提的头部处理合同 | 后者：其余两个处理函数的合同、散列表的内容 |
 | `HostLink.local_contracts_ch`、`HostLink.conn_profile_ch`、`IVNgxHostPES.nh_pes_s` | 局部合同、连接级 Profile 与双实现 PES 结论，四个关系都来自程序一侧 | `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
+
+<!-- entry theorems-lines 3350 -->
+
+## 具体实现验证 IV-II-B4（IV51–IV60）
+
+见 [`iv-v6.md`](iv-v6.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SpecPrhCall.seen_spec`、`SpecPrhCall.prh_contract` | 模型在两个输入上的回答，对连接模型读取的部分相同；调用关系满足合同时，`PrhP` 在函数模型的图之内 | 输入由 `Rep` 联系；环境条件 `Env` |
+| `SpecPrhCall.env_server`、`SpecPrhCall.env_connect`、`PrhLink.env_failure` | 环境条件不能省略：失败时结果可以与模型不同 | 反例与失败情形 |
+| `IVNgxPrh.at_rep`、`IVNgxPrh.handed_over` | 处理函数留下的状态，给出 `process_request_header` 的模型输入 | 内存与处理函数的状态一致（`AtHeaders`） |
+| `Verif_ua.body_ngx_http_process_user_agent`、`Verif_proxy.body_ngx_http_process_proxy_connection` | 两个处理函数的函数体证明 | 被调函数的合同 |
+| `PrhLink.prh_call`、`PrhLink.prh_contract_c`、`PrhLink.prh_total_m` | 从 VST 合同读出的头部整理结果满足合同；连接模型的每个输入都有回答 | 后者：方法码与版本在 64 位范围内 |
+| `PrhLink.last_two`、`PrhLink.hand_contract_all`、`PrhLink.hand_total_all` | 六个处理函数都从 VST 合同读出的头部处理合同；每个行列表都有回答 | 前两项中的后者：散列表的内容 |
+| `PrhLink.local_contracts_all`、`PrhLink.conn_profile_all` | 五个局部合同同时实例化，以及由此得到的连接级 Profile 结论 | 散列表的内容；后者另有原有环境前提 |
+| `IVNgxPrhPES.nh_pes_p` | 双实现 PES 结论，nginx 的五个局部关系都在接口之后 | 五个接口、原有环境前提 |

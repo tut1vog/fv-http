@@ -1,6 +1,6 @@
 # AR 维护流程（AR-F13）
 
-AR v1.0 冻结后（[`ar-final.md`](ar-final.md) 第 12 节），登记靠下面的流程维护。每一步都有一条检查兜底：漏做时 CI 的 `asset-registry` 作业会失败（FAIL）或在 PR 报告中要求复核（REVIEW）。日常的完整检查是 `make check-ar`。
+AR v1.0 冻结后（[`ar-final.md`](ar-final.md) 第 12 节），登记靠下面的流程维护。每一步都有一条检查兜底：漏做时 `scripts/pr-check.py` 会报告失败（FAIL）或要求复核（REVIEW），每日的 CI 运行会失败。日常的完整检查是 `make check-ar`。
 
 ## 1. 新增资产
 
@@ -15,7 +15,7 @@ AR v1.0 冻结后（[`ar-final.md`](ar-final.md) 第 12 节），登记靠下面
 
 ## 2. 更新证据
 
-- **CI 作业。** 改动了 nginx 单元检查对象（`units.tsv` 为该单元列出的文件与构建工具）的 PR，必须在同一 PR 中登记自己成功的 `nginx-unit` 作业：`python3 scripts/ar-ci.py add <作业号> --nginx-unit <单元>`；把 `registry/assets.json` 中该资产 compile 证据的 `job_id`、`commit`、`url`、`object` 改指新作业；在 `registry/evidence/external.json` 新增一条编号由 AREV、CI 与作业号连成的记录（VALID，形如 AREV-CI-156577137887），把原记录经 EXPIRED 转为 SUPERSEDED 并写 `superseded_by`；对这条新记录运行 `python3 scripts/ar-evidence.py pin`。入口文档中的证据数由占位符生成，不用改。漏做时 G01（STALE）与 J02 失败。
+- **CI 作业。** 改动了 nginx 单元检查对象（`units.tsv` 为该单元列出的文件与构建工具）的 PR 合并后，必须接着提交一个 PR，登记 main 上那次成功的 `nginx-unit` 作业（VST 不在 PR 上运行，见 [CI 第 10 节](ci.md)）：`python3 scripts/ar-ci.py add <作业号> --nginx-unit <单元>`；把 `registry/assets.json` 中该资产 compile 证据的 `job_id`、`commit`、`url`、`object` 改指新作业；在 `registry/evidence/external.json` 新增一条编号由 AREV、CI 与作业号连成的记录（VALID，形如 AREV-CI-156577137887），把原记录经 EXPIRED 转为 SUPERSEDED 并写 `superseded_by`；对这条新记录运行 `python3 scripts/ar-evidence.py pin`。入口文档中的证据数由占位符生成，不用改。登记之前 G01（STALE）与 J02 失败，每日运行因此为红。
 - **外部证据。** 新证据写入 `external.json` 后运行 `ar-evidence.py pin <编号>` 填入内容指纹，生成表在合并后由 main 重写（`entry-docs.py generate`），PR 不提交。证据不再成立时只改生命周期并在 `history` 中写原因，不删除记录（C14、I06）。
 - **本地机器证据。** 改动 Rocq 源文件后运行 `ar-collect.py` 重新采集；CI 中 `ar-collect.py --check` 核对。
 

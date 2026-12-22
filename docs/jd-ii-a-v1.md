@@ -1,6 +1,8 @@
 # JD-II-A：Profile v3 的安全信息充分性（JD11–JD20）
 
-2026-12-22。第二阶段 JD-II 的前半部分。问题只有一个：**在冻结的研究域 D1 中，Profile v3 提供的抽象信息是否足以支持 Q-CROSS 与 Q-END 的判断？**
+2026-12-22。第二阶段 JD-II 的前半部分。
+
+**同日按交叉评审修订（JD-F06–F08、JD-F10）**：IF-2 的矩阵按研究域分三行，在完整 D1 上为 REFUTED，`Exact` 是研究域的收窄而不是实例化义务（JD-F06）；「现有 SD 符合性」拆成载体符合性、载体生成、端到端三列（JD-F07）；系统级条件区分必要与充分（JD-F08，见 [`jd-ii-b-v1.md`](jd-ii-b-v1.md)）；补充评价记录与 Rocq 执行的投影（JD-F10，第 3 节）。改动之处在第 0、3、10、11 节，原文见 PR #524。之后按 JD-II-B 与 JD-C-II 的交叉评审修订 JDC-F04：评价程序对写方没有报文的执行与 D1 对齐（第 3 节，`JDDomain.no_writes`）。问题只有一个：**在冻结的研究域 D1 中，Profile v3 提供的抽象信息是否足以支持 Q-CROSS 与 Q-END 的判断？**
 
 只用已有的形式定义与合成模型，不对任何历史现象评分。没有修改 Profile v3、SD 1.0 与 MT 的冻结定义，也没有改动 EVAL 的数据与评分。新增三个 Rocq 文件 `JDDomain.v`、`JDCarrier.v`、`JDProfile.v` 与系统层的 `JDSystem.v`，都不含公理。新增定理只做一件事：把 MT 已经建立的一般结果实例化到 Profile v3 的具体观察接口上；一般结果本身没有重新证明。
 
@@ -11,23 +13,27 @@
 **Profile v3 的观察足够与否，取决于用哪个接口，而且在每个接口上，两个目标的结论都相同。** 问题出在读方的报文终点，不在两个目标的差别上。
 
 - 读方单独的连接观察不够（IF-1）：同样的字节可以写成一条或两条报文。[证明]
-- 写方的分段加读方的连接观察（IF-2），在「读方的报文终点就是它的消费终点」（`Exact`）时充分，而且有封闭的布尔判定函数；去掉这个条件就不充分：一次关闭连接的接受可以丢弃剩余字节，结果里没有报文在哪里结束。[证明]
+- 写方的分段加读方的连接观察（IF-2）在完整的 D1 上不充分：一次关闭连接的接受可以丢弃剩余字节，结果里没有报文在哪里结束（`JDProfile.split_insufficient`）。限制到「读方的报文终点就是它的消费终点」（`Exact`）的子域上才充分，并有封闭的布尔判定函数。但 `Exact` 排除了 D1 明确包括的合法行为：关闭连接时丢弃剩余字节（`JDProfile.exact_excludes`）。所以 `Exact` 是研究域的收窄，不是实例化义务；目标实现是否满足它尚未确定（RO-01）。[证明]
 - 只看请求与关闭标志、不看剩余字节的增量观察（IF-3），即使满足 `Exact` 也不充分。[证明]
 - 部件的有序观察（IF-4）在读方不固定时不充分；这是 MT53 的结论在 D1 上的实例。读方固定时，轨迹确定整条执行，对任何性质都充分（IF-5）。[证明]
 - SD 1.0 的判定**等价于** ¬Q-CROSS（`JDCarrier.cross_sd`），但**不决定** Q-END：两条都安全的执行，一条结束位置不同、一条相同（`JDCarrier.sd_verdict_not_end`）。SD 1.0 的载体足以表达 Q-END（`JDCarrier.end_hop`）。所以 Q-END 上的缺口在 SD 的谓词，不在 Profile 的观察，也不在 SD 的载体。[证明]
 
-**JD20 矩阵**（对象：IF-2，已审查的接口中不把读方写进观察而保留边界最多的一个）：
+**JD20 矩阵**（对象：IF-2，按研究域分三行；JD-F06、JD-F07 修订）：
 
-| 目标 | 观察充分性 | 存在正确谓词 | 现有 SD 符合性 | 有效可计算性 | 系统级提升 |
-| --- | --- | --- | --- | --- | --- |
-| Q-CROSS | CONDITIONAL | CONDITIONAL | PROVED | CONDITIONAL | CONDITIONAL |
-| Q-END | CONDITIONAL | CONDITIONAL | **REFUTED** | CONDITIONAL | CONDITIONAL |
+| 目标 | 研究域 | 观察充分性 | 存在正确谓词 | 有效可计算性 | SD 载体符合性 | Profile 生成载体 | 端到端 | 系统级提升 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Q-CROSS | `CReach ∧ Exact` | PROVED | PROVED | PROVED | PROVED | PROVED | PROVED | CONDITIONAL |
+| Q-CROSS | 完整 `CReach` | REFUTED | REFUTED | REFUTED | PROVED | REFUTED | REFUTED | REFUTED |
+| Q-CROSS | 目标实现的子域 | OPEN | OPEN | OPEN | PROVED | OPEN | OPEN | OPEN |
+| Q-END | `CReach ∧ Exact` | PROVED | PROVED | PROVED | **REFUTED** | PROVED | **REFUTED** | CONDITIONAL |
+| Q-END | 完整 `CReach` | REFUTED | REFUTED | REFUTED | **REFUTED** | REFUTED | REFUTED | REFUTED |
+| Q-END | 目标实现的子域 | OPEN | OPEN | OPEN | **REFUTED** | OPEN | **REFUTED** | OPEN |
 
-前四列的条件都是 `Exact`（RO-01）；系统级一列另需「违反目标的抽象观察都有真实执行对应」（RO-05）。每格的依据见第 10 节。
+「SD 载体符合性」看 SD 1.0 的判定在给定的合法载体上是否与目标一致，与观察无关，所以三行相同。「Profile 生成载体」看载体能否由观察生成；「端到端」看 SD 在 Profile 生成的载体上的判定是否正确。系统级的条件是抽象系统 Grounded（每个抽象违反都有真实执行对应，RO-05）。每格的依据见第 10 节。
 
-**下一步（按研究负责人的判据，第 11 节）**：Q-END 是「观察充分但谓词不符」，转交 JD-III 审查 SD；IF-1、IF-3、IF-4 是「接口严格丢失信息」，需要审查这些接口的设计限制；系统级提升是「执行级充分而系统级未定」，作为第二阶段的核心问题优先研究。[决策] **以上没有一项证明 Profile v3 必须被替换**：不充分的结论都落在具体接口与具体条件上，Profile v3 的连接观察在 `Exact` 下已经足够。[证明与决策]
+**下一步（按研究负责人的判据，第 11 节）**：Q-END 是「观察充分但谓词不符」（在 `Exact` 子域上），转交 JD-III 审查 SD；IF-1、IF-3、IF-4 与完整 D1 上的 IF-2 是「接口严格丢失信息」，需要审查这些接口的设计限制；系统级提升作为第二阶段的核心问题优先研究（JD-II-B）。[决策] **本轮没有证明 Profile v3 必须被替换，也没有证明它在 D1 上足够**：在完整 D1 上，Profile v3 已审查的接口都缺读方的报文终点；这个缺口能否由目标实现的独立语义补上，是 RO-01。[证明与决策]
 
-这个结论的范围要说清楚。它回答的是研究负责人在 EVAL-V 评审中区分的第二个命题（T₀ =（Profile v3，SD 1.0）在数学上是否不可能达到充分解释能力）的一小部分：在 D1、对两个目标，观察本身没有不可弥补的信息损失。它**不**说明 T₀ 已经展示出历史解释能力（EVAL-V 的结论是没有），也不说明 T₀ 应当继续作为唯一方向（研究负责人已决定不再如此）。本轮的判据、接口清单与矩阵不依赖 Profile v3 的类型：换一个候选 Tᵢ，只要给出它的观察到 D1 执行的映射，同一套实例化义务（第 6 节）就适用，可以作为候选比较的候选适配层。[决策]
+这个结论的范围要说清楚。它回答的是研究负责人在 EVAL-V 评审中区分的第二个命题（T₀ =（Profile v3，SD 1.0）在数学上是否不可能达到充分解释能力）的一小部分：在 D1、对两个目标，已审查的接口在完整 D1 上都有信息损失，缺的都是同一项（读方的报文终点）；损失是否不可弥补，取决于目标实现能否满足 `Exact`（RO-01）。它**不**说明 T₀ 已经展示出历史解释能力（EVAL-V 的结论是没有），也不说明 T₀ 应当继续作为唯一方向（研究负责人已决定不再如此）。本轮的判据、接口清单与矩阵不依赖 Profile v3 的类型：换一个候选 Tᵢ，只要给出它的观察到 D1 执行的映射，同一套实例化义务（第 6 节）就适用，可以作为候选比较的候选适配层。[决策]
 
 ## 1. 研究域 D1（JD11）
 
@@ -37,7 +43,7 @@
 | --- | --- | --- |
 | 合法执行 | 一条连接上写方写出的报文、读方读取的报文，作为字节流中的位置 | `JDDomain.exec`、`JDDomain.Legal` |
 | 抽象执行 | Profile v3 的观察：连接观察、有序观察、增量观察；SD 1.0 的载体 | `P3Core.Obs`、`P3Ord.OObs`、`P3Inc.VObs`、`MTSDCarrier.alphaX` |
-| 有限评价材料 | 演练用的合成案例与执行；将来 EVAL 交付的编码案例 | `scripts/jd_eval.py`、`evidence/jd/round-1/rehearsal/suite.json` |
+| 有限评价材料 | 演练用的合成案例与执行；将来独立编码的案例（第一阶段 EVAL 已闭合，见 [`phase-2.md`](phase-2.md) 第 5 节） | `scripts/jd_eval.py`、`evidence/jd/round-1/rehearsal/suite.json` |
 
 `Legal` 的内容：写方的报文首尾相接、各不为空；读方的每条报文有起点、报文终点与消费终点，下一条从上一条的消费终点开始；读方不读没有写出的字节。读方可以少读、读一部分、一条也不读，可以在报文终点之后多消费（例如关闭时丢弃）。[证明：只是定义]
 
@@ -79,6 +85,8 @@ IF-7 至 IF-9 本轮没有实例化，各登记一项剩余义务（RO-02 至 RO
 - **保留**：写方的全部边界，读方的全部消费终点，读取次数，关闭标志。
 - **丢失**：读方的报文终点与消费终点不同时，前者不在观察中。这正是 RO-01。
 
+**评价记录与 Rocq 执行（JD-F10）。** `scripts/jd_eval.py` 的执行记录里，读方报文是二元组 [起点, 终点)，Rocq 的 `JDDomain.exec` 是三元组（起点，报文终点，消费终点）。投影是 (s, m, c) ↦ (s, m)：记录的终点就是报文终点，下一条的起点就是消费终点，最后一条的消费终点不保存。两个目标只读起点与报文终点，所以在投影下真值不变：`scripts/check-jd.py` 把演练的全部记录（开放案例与封存执行，共 238 条）读回成 D1 的执行，核对它们合法，且 `jd_eval` 的 Q-CROSS、Q-END 与按 Rocq 定义重写的判定一致。[观察] 记录只能**部分**判定 `Exact`（JD-F14 修订）：中间有间隔的记录不满足 `Exact`；没有间隔时，若最后一条报文的报文终点已到写方总长度，`Legal` 的 m ≤ c ≤ wend 迫使 m = c，`Exact` 成立；其余情况下最后一条的消费终点不在记录中，`Exact` 未决。演练的 238 条中，按 D1 的位置约束 177 条 `Exact` 成立、0 条不成立、61 条未决（`scripts/test_check_jd.py` 核对）。这是位置约束的推论，不说明组件语义满足 `Exact`。未决的记录上，评价程序不能检查候选是否依赖 `Exact`。[观察] JD-C 线程的 `JCLocal.t1_exact`证明了同一件事的形式版本：两个目标都是（写方区间，读方的起点与报文终点）的布尔函数，这正是记录的投影。
+
 **IF-4 的映射**（`JDCarrier.run_exec`）：带缓冲后端的一次运行，用 `MTSDCarrier` 已经记录的写入、消费终点与报文终点读成 D1 的执行；它与 SD 1.0 的载体 `alphaX` 相同，只差写方事件的名字（`JDCarrier.run_exec_alphaX`）。[证明]
 
 - **保留**：写入的字节（`MTSDCarrier.writes_obs`）、交付的请求、关闭与次序。
@@ -107,6 +115,7 @@ IF-7 至 IF-9 本轮没有实例化，各登记一项剩余义务（RO-02 至 RO
 三种边界情况的语义（[决策]，结论是 [证明]）：
 
 - **空序列**：读方一条也没读，两个目标都不违反（`JDDomain.none_read`）。
+- **写方没有报文**（JDC-F04 修订）：写方一条也没写时，`Legal` 迫使读方也没读，这样的执行只有 `Ex [] []` 一条（`JDDomain.no_writes`），两个目标都不违反。[证明] 评价程序原来拒绝 w 为空的记录，比 D1 窄；现已对齐：接受 w、r、assoc 全空的记录，拒绝 w 为空而 r 不空的记录（`scripts/test_jd_eval.py` 的 `test_no_writes`，`scripts/test_check_jd.py` 的 `test_no_writes`）。它与「系统没有任何执行」不同：后者是执行集合为空，在评价程序里是没有执行也没有不可达证明的单元，仍被拒绝（`test_empty_unit`）；系统层的情形见 JD-F15 对 T₂ 的修订。[决策]
 - **提前终止**：读方读了一条报文的前一部分就停下（例如读了四个字节就回应并关闭），违反 Q-END，不违反 Q-CROSS（`JDDomain.early_close`）。
 - **部分读取**：「读到哪里」与「读方认为报文在哪里结束」是两回事。记录只有前者，同一份记录可以来自两种情形（`JDDomain.declared_hidden`）。Q-END 按记录计算，所以两种情形都算违反。这是否是 Q-END 的本意，需要研究负责人确定（RO-06）。Q-END 的违反不等于请求走私：它衡量的是边界信息有没有保留，提前终止的良性回应也算在内。
 
@@ -137,7 +146,7 @@ IF-7 至 IF-9 本轮没有实例化，各登记一项剩余义务（RO-02 至 RO
 | MT53：端口轨迹不决定 `HopSI`（两个读方） | **已证明**，实例化到 Q-CROSS | `MTSDCarrier.no_obs_decider` → `JDCarrier.trace_insufficient` |
 | MT54：忠实的读方上，载体是端口轨迹的函数 | **条件成立**：条件是读方忠实；此时 Q-CROSS 恒不违反，充分性是平凡的 | `MTSDCarrier.carrier_factor` → `JDCarrier.faithful_free` |
 | 读方固定时轨迹确定执行 | **已证明**（本轮） | `JDCarrier.trace_run`、`reader_trace_sufficient` |
-| Profile v3 的连接观察 | **条件成立**：`Exact`；去掉条件**不成立** | `JDProfile.split_sufficient`、`split_insufficient` |
+| Profile v3 的连接观察 | 完整 D1 上**不成立**；只在 `Exact` 子域上成立，而 `Exact` 排除合法执行 | `JDProfile.split_sufficient`、`split_insufficient` |
 | 读方单独的观察；不含剩余字节的观察 | **不成立** | `JDProfile.reader_insufficient`、`view_insufficient` |
 | 双向连接、响应读取、组合 | **尚未证明** | RO-02 至 RO-04 |
 
@@ -145,7 +154,7 @@ IF-7 至 IF-9 本轮没有实例化，各登记一项剩余义务（RO-02 至 RO
 
 观察能力的结论与第 7 节**逐项相同**（同一组定理的第二个合取项）。区别在 SD：
 
-- **观察能力**：IF-2 在 `Exact` 下充分，Q-END 有正确的判定函数。[证明]
+- **观察能力**：IF-2 在完整 D1 上不充分；在 `Exact` 子域上充分，Q-END 有正确的判定函数。[证明]
 - **SD 1.0 的载体**：在 D1 的执行上与 Q-END 等价（`JDCarrier.end_hop`），载体没有丢失信息。[证明]
 - **SD 1.0 的谓词**：`SDsafe` 不决定 Q-END（`JDCarrier.sd_verdict_not_end`）。SD 1.0 本来就不是为 Q-END 设计的；这里登记的是事实，不是缺陷判断。[证明]
 
@@ -163,37 +172,29 @@ IF-7 至 IF-9 本轮没有实例化，各登记一项剩余义务（RO-02 至 RO
 
 ## 10. Profile v3 充分性矩阵（JD20）
 
-**Q-CROSS**
+矩阵见第 0 节；每格的依据（`sufficiency.json` 的 `matrix`，`scripts/check-jd.py` 核对引用）：
 
-| 列 | 值 | 依据 | 剩余义务 |
+| 列 | `CReach ∧ Exact` | 完整 `CReach` | 目标实现的子域 |
 | --- | --- | --- | --- |
-| 观察充分性 | CONDITIONAL（`Exact`） | `JDProfile.split_sufficient`、`split_insufficient` | RO-01 |
-| 存在正确谓词 | CONDITIONAL（同上） | `MTSufficiency.obs_sufficient_iff` | RO-01 |
-| 现有 SD 符合性 | PROVED | `JDCarrier.cross_sd` | — |
-| 有效可计算性 | CONDITIONAL（`Exact`，观察完整给出） | `JDProfile.split_decider` | RO-01 |
-| 系统级提升 | CONDITIONAL | `JDSystem.can_lift`、`over_right_iff`、`over_spurious`、`can_lpo` | RO-05 |
+| 观察充分性 | `JDProfile.split_sufficient` | `JDProfile.split_insufficient` | RO-01 |
+| 存在正确谓词 | 同上，`MTSufficiency.obs_sufficient_iff` | 同上，`MTSemAdequacy.not_suff_no_faithful` | RO-01 |
+| 有效可计算性 | `JDProfile.split_decider` | `JDProfile.split_insufficient`（没有正确的函数，更没有可计算的） | RO-01 |
+| SD 载体符合性 | Q-CROSS：`JDCarrier.cross_sd`；Q-END：`JDCarrier.sd_verdict_not_end`（载体本身表达得了：`JDCarrier.end_hop`） | 同左 | 同左 |
+| Profile 生成载体 | `JDProfile.exact_pair_exec` | `JDProfile.carrier_not_generated` | RO-01 |
+| 端到端 | Q-CROSS：`JDProfile.exact_sd_cross`；Q-END：`JDProfile.exact_sd_not_end` | `JDProfile.split_insufficient` | Q-CROSS：RO-01；Q-END：载体符合性已否定 |
+| 系统级提升 | `JDLift.weakest`、`JDLift.two_sided`，条件 RO-05 | 单元含全部单条执行时，系统级充分推出执行级充分（`MTSystem.syssuff_obs`），所以不成立 | RO-01、RO-05 |
 
-**Q-END**
-
-| 列 | 值 | 依据 | 剩余义务 |
-| --- | --- | --- | --- |
-| 观察充分性 | CONDITIONAL（`Exact`） | 同上 | RO-01 |
-| 存在正确谓词 | CONDITIONAL（同上） | 同上 | RO-01 |
-| 现有 SD 符合性 | REFUTED | `JDCarrier.sd_verdict_not_end`；载体本身足够：`JDCarrier.end_hop` | 转 JD-III |
-| 有效可计算性 | CONDITIONAL | `JDProfile.split_decider` | RO-01 |
-| 系统级提升 | CONDITIONAL | 同上 | RO-05 |
-
-「现有 SD 符合性」一列看的是 SD 1.0 的判定在 D1 上是否与目标一致，前提是 SD 的载体取自同一条执行；它不依赖 IF-2 的条件。其余接口的结论只登记在接口表中（`sufficiency.json` 的 `interfaces`），不进入矩阵：IF-1、IF-3、IF-4 为 REFUTED，IF-5、IF-6 为 PROVED（前者把读方写进观察，后者是安全性结论），IF-7 至 IF-9 为 OPEN。
+其余接口的结论只登记在接口表中（`sufficiency.json` 的 `interfaces`），不进入矩阵：IF-1、IF-3、IF-4 为 REFUTED，IF-5、IF-6 为 PROVED（前者把读方写进观察，后者是安全性结论），IF-7 至 IF-9 为 OPEN。
 
 **剩余义务**
 
 | 编号 | 内容 | 用于 |
 | --- | --- | --- |
-| RO-01 | 给 D1 中各读方登记报文终点的来源，并证明满足 `Exact`，或另行给出终点 | 去掉 IF-2 的条件 |
+| RO-01 | 对要研究的各读方，或由实现的独立语义证明 `Exact`，或在观察中补上报文终点；在此之前 `Exact` 是研究域的收窄 | IF-2 目标实现子域的 OPEN 格 |
 | RO-02 | 双向连接的 Profile：给出合并的一对合法执行，或证明充分 | IF-7 |
 | RO-03 | 响应方向的读取映射到 D1 | IF-8 |
 | RO-04 | 组合后的观察：隐藏连接之后两个目标何时仍可判定 | IF-9 |
-| RO-05 | 对具体的抽象系统，证明违反目标的抽象观察都有真实执行对应，或给出反例 | 系统级一列 |
+| RO-05 | 对具体的抽象系统证明它 Grounded（必要且充分，`JDLift.weakest`），或给出反例；逐点条件 `JDSystem.bad_real` 只是便于证明的充分条件 | 系统级一列；JD-II-B 承接 |
 | RO-06 | Q-END 是否收窄到「读方认为报文在此结束」 | Q-END 的解释，不影响矩阵 |
 | RO-07 | 已有分帧转换模型逐个登记为 D1 的写方 | D1 中分帧转换的实例 |
 
@@ -203,15 +204,15 @@ IF-7 至 IF-9 本轮没有实例化，各登记一项剩余义务（RO-02 至 RO
 
 | 情形 | 本轮是否出现 | 建议 |
 | --- | --- | --- |
-| 观察充分，但实例不足 | 部分：`Exact` 要逐个读方落实，分帧转换还没登记 | RO-01、RO-07，审查实例化能力 |
+| 观察充分，但实例不足 | 只在 `Exact` 子域上；分帧转换还没登记 | RO-07 |
 | 观察充分，但谓词不符 | **是**：Q-END 与 SD 1.0 | 转交 JD-III 审查 SD |
-| 某观察接口严格信息损失 | **是**：IF-1、IF-3、IF-4 | 审查这些接口的设计限制：它们本来不承担读方边界 |
+| 某观察接口严格信息损失 | **是**：IF-1、IF-3、IF-4，以及完整 D1 上的 IF-2（缺读方报文终点） | 审查接口的设计限制；RO-01 判断目标实现是否落在 `Exact` 子域 |
 | 执行级充分，系统级有问题 | **未定**：执行级已证，系统级要 RO-05 | 优先研究系统语义与过度近似（OQ-08） |
 | 缺决定性证据 | IF-7 至 IF-9 | RO-02 至 RO-04 是最小的剩余义务 |
 
 建议进入 JD-II-B，顺序是：RO-05（系统级），RO-01（报文终点的来源），然后 RO-02 至 RO-04。Q-END 的谓词问题同时交给 JD-III。[决策，待研究负责人确认]
 
-**没有依据认定 Profile v3 必须被替换。** 不充分的三个接口，都能由同一个 Profile 中保留更多信息的接口（IF-2）补上；IF-2 唯一的条件是读方报文终点的来源，这是实例化义务，不是结构限制。这与「T₀ 不再作为唯一研究方向」不矛盾：后者是资源分配决策，不需要以 T₀ 不可能达到为前提。本轮对应研究负责人列出的七项性质中的忠实性（Faithfulness：观察保留了目标所需的事实）与可推导性的一部分（存在正确且可计算的谓词）；表示、组合、独立性、非空性与普遍性不在本轮范围内。[决策]
+**不能由本轮认定 Profile v3 必须被替换，也不能认定它足够。**（JD-F06 修订：原文说 `Exact` 是实例化义务、不是结构限制，证据不足。）`Exact` 排除了 D1 中关闭时丢弃剩余字节的合法执行，所以在 RO-01 之前它是研究域的收窄。两种可能都还开着：`Exact` 能由目标实现的独立语义推出（那么它是实例化义务），或者目标实现确有丢弃字节的关闭读取（那么 Profile v3 的连接观察在这些实现上结构性地缺报文终点）。不能用收窄研究域来证明候选充分，而不问被排除的行为是否有现实意义。JD-C 线程已证明的下界（`JCLocal.reader_bound`）：写方观察与读方观察分开给出时，只要对 Q-END 在整个 D1 上充分，读方观察就必须确定每条报文的起点与报文终点。所以这个缺口不是 T₀ 独有的，与候选无关：任何候选都要么观察到报文终点，要么证明 `Exact`。[证明，JD-C]这与「T₀ 不再作为唯一研究方向」不矛盾：后者是资源分配决策，不需要以 T₀ 不可能达到为前提。本轮对应研究负责人列出的七项性质中的忠实性（Faithfulness：观察保留了目标所需的事实）与可推导性的一部分（存在正确且可计算的谓词）；表示、组合、独立性、非空性与普遍性不在本轮范围内。[决策]
 
 ### 与 IV 的观察边界对照
 
