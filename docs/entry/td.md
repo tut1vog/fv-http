@@ -32,7 +32,7 @@
 | `TDAudit.no_finite_contracts`、`TDAudit.no_exact_contract` | 有限多份可靠合同不能接受全部安全组合；没有一份恰好接受安全组合 | 读方类能在任意字节数处切断输入；两个目标分别成立 |
 
 <!-- entry results-main 1199 -->
-- **TD-II-A：抽象边界与表示独立性（TD-F01–F04、TD11–TD20）。** 把必须保留的信息按来源分开。目标本身只要求两个答案；要求执行继续时仍够用，才须保留尚未消费的边界与消费终点；要求两侧分开观察，才须保留已消费的边界；要求写方独立描述、对方可按任意内容作决定，才须保留全部字节。读方只看自己所取的字节时，组件级的商不再是恒等，但字节仍一个不能丢。合成语言上已知的充分观察（键加边界）不是最粗的，CO-06 的回答是否定的。从左到右一起读两侧的联合观察，在消费终点等于报文终点的执行上严格少于 T₁、严格多于答案，但不能分别验证两个组件。没有登记新候选。见 [`td-ii-a-v1.md`](td-ii-a-v1.md)。
+- **TD-II-A：抽象边界与表示独立性（TD-F01–F04、TD11–TD20）。** 把必须保留的信息按来源分开。目标本身只要求两个答案；其余三种都是条件下界：要求执行继续时仍够用，才须保留尚未消费的边界；要求两侧分开观察，才须保留已消费的边界；要求写方独立描述、对方可按任意内容作决定，才须保留全部字节。读方只看自己所取的字节时，组件级的商不再是恒等，但字节仍一个不能丢。合成语言上已知的充分观察（键加边界）不是最粗的，CO-06 部分解决。从左到右一起读两侧的联合观察，在消费终点等于报文终点的执行上严格少于 T₁、严格多于答案，但不能分别验证两个组件。没有登记新候选。见 [`td-ii-a-v1.md`](td-ii-a-v1.md)。
 
 <!-- entry results-proved 1304 -->
 - TD11–TD20（TD-II-A）：上下文等价的单调性与三个层次；合成语言上商的非平凡性与可判定性；受限读方类上字节与边界能否合并的条件；联合观察的充分性、可续算、与 T₁ 和答案的严格比较，以及可续算观察的下界。全部不含公理。
@@ -41,10 +41,10 @@
 | TD-II-A（TD-F01–F04、TD11–TD20） | 完成，待交叉评审：上下文等价与商，受限读方类，联合观察，必须保留的信息按来源划分，六项剩余义务；`make check-td` | [`td-ii-a-v1.md`](td-ii-a-v1.md) |
 
 <!-- entry limitations-scope 3325 -->
-- **受限上下文与联合观察（TD-II-A）**：组件级结论在合成组件语言中，长度字段读方只是最小模型；只研究精确保留，不含保守近似；商的不提目标的表示未决（TO-01），联合观察能否用于组件的分别验证未决（TO-04）。见 [`td-ii-a-v1.md`](td-ii-a-v1.md) 第 11、12 节。
+- **受限上下文与联合观察（TD-II-A）**：组件级结论在合成组件语言中，长度字段读方只是最小模型；只研究精确保留，不含保守近似；商的不提目标的表示未决（TO-01），联合观察在组件级没有信息优势（TO-04，见 TD-II-B）。见 [`td-ii-a-v1.md`](td-ii-a-v1.md) 第 11、12 节。
 
 <!-- entry architecture-relations 6969 -->
-| 读方类 → 写方的商；两侧 → 联合观察（TD-II-A） | 定理：`TDContext.stream_merges`、`TDContext.probes_bytes`、`TDContext.dsl_not_coarsest`、`TDJoint.joint_spec`、`TDJoint.ext_lower` | `theories/TDContext.v`、`theories/TDJoint.v`、`evidence/td/contexts.json` | 分界依赖哪些字节（TO-02）；联合观察在组件级的用法（TO-04） |
+| 读方类 → 写方的商；两侧 → 联合观察（TD-II-A） | 定理：`TDContext.stream_merges`、`TDContext.probes_bytes`、`TDContext.dsl_not_coarsest`、`TDJoint.joint_spec`、`TDJoint.ext_lower` | `theories/TDContext.v`、`theories/TDJoint.v`、`evidence/td/contexts.json` | 商的不提目标的表示（TO-01）；可续算的最小观察（TO-05） |
 
 <!-- entry guide-paths 8157 -->
 7. [`td-ii-a-v1.md`](td-ii-a-v1.md)：TD-II-A 报告，必须保留的信息分别来自目标还是架构。第 0 节是结论，第 10 节是综合表。定理在 `theories/TDContext.v` 与 `theories/TDJoint.v`。
@@ -67,3 +67,41 @@
 | `TDJoint.joint_below_t1`、`TDJoint.joint_below`、`TDJoint.joint_above`、`TDJoint.joint_not_local` | 严格少于 T₁（或 T₁ 加消费终点），严格多于答案，不是两侧观察 | 第一条：消费终点等于报文终点 |
 | `TDJoint.answers_not_ext`、`TDJoint.t1_not_ext` | 只有答案、只有 T₁ 都不能续算 | D1 |
 | `TDJoint.ext_lower` | 可续算且对 Q-CROSS 充分的观察决定未消费的长度 | 未越界；停在报文起点；剩余字节数相同 |
+
+<!-- entry results-main 1200 -->
+- **TD-II-B：组件描述与联合观察的分离（TD-F05–F09、TD21–TD30）。** 联合观察的信息优势留在执行层：能推出它的组件描述，不比判断两个目标所需的更省。描述层变薄靠的是限定读方类与性质：对不跳过字节的读方，Q-END 与「两个目标都安全」只取决于它在写方报文起点的行为；分界只依赖首部时可以忘掉正文，单独的 Q-CROSS 不行。以报文集合为参数的合同让每个组件只证明一次，它放弃的组合有精确刻画。合成语言上完整的定界字节位置不必要。联合观察是否通过非循环性准入，交 JD/JDC 判定。没有登记新候选。见 [`td-ii-b-v1.md`](td-ii-b-v1.md)。
+
+<!-- entry results-proved 1305 -->
+- TD21–TD30（TD-II-B）：由组件描述推出联合观察的条件与下界；第一处分歧决定 Q-END 与安全；只看首部的读方类上正文可忘与不可忘的分界；报文集合合同的可靠性、精确性与覆盖刻画；联合观察中多余的部分。全部不含公理。
+
+<!-- entry roadmap-done 2002 -->
+| TD-II-B（TD-F05–F09、TD21–TD30） | 完成，待交叉评审：四个层次的分离，受限读方类 RC-6，参数化合同（TQ-2），联合观察的审查材料；`make check-td`、`make check-td-measure` | [`td-ii-b-v1.md`](td-ii-b-v1.md) |
+
+<!-- entry limitations-scope 3326 -->
+- **组件描述与联合观察的分离（TD-II-B）**：限合成组件语言，读方不跳过字节，写方报文非空；首部以单个字节结束，不含分块编码；合同只证明两个目标都安全，不证明不安全，并放弃安全性依赖报文次序或提前停止的组合；报文集合的现实来源未决（TO-07）。见 [`td-ii-b-v1.md`](td-ii-b-v1.md) 第 12、13 节。
+
+<!-- entry architecture-relations 6970 -->
+| 组件描述 → 联合观察；报文集合合同 → 安全（TD-II-B） | 定理：`TDLayer.derives_answers`、`TDLayer.agree_end`、`TDContract.contract_exact`、`TDContract.covered_iff` | `theories/TDLayer.v`、`theories/TDContract.v`、`evidence/td/layers.json` | 报文集合的语法来源与实现证据（TO-07）；跳过字节与分块编码（TO-08） |
+
+<!-- entry guide-paths 8158 -->
+8. [`td-ii-b-v1.md`](td-ii-b-v1.md)：TD-II-B 报告，组件描述与执行观察能否分开。第 0 节是结论，第 9 节是参数化合同，第 10 节是三种结构的对照。定理在 `theories/TDLayer.v` 与 `theories/TDContract.v`。
+
+<!-- entry theorems-lines 3315 -->
+
+## 组件描述与联合观察的分离 TD-II-B（TD21–TD30）
+
+见 [`td-ii-b-v1.md`](td-ii-b-v1.md)。组件语言是合成的。Tight：继续读时从本条报文终点开始。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDLayer.derives_answers`、`TDLayer.derives_valid` | 能推出联合观察的描述足以判断两个目标，组件级下界照旧 | 读方合法；后者至少两条报文 |
+| `TDLayer.derives_bounds`、`TDLayer.derives_strict` | 类中有不读的读方时须保留全部边界；两个答案不要求 | 后者：合成语言 |
+| `TDLayer.key_not_needed` | 完整的定界字节位置不必要 | 合成语言，任意非空定界字节集合 |
+| `TDLayer.walk_end`、`TDLayer.walk_safe`、`TDLayer.agree_end` | Q-END 与两个目标都安全只取决于读方在写方报文起点的行为 | Valid、Tight |
+| `TDLayer.head_forgets`、`TDLayer.head_not_cross` | 正文对 Q-END 与安全可以忘掉，对 Q-CROSS 不行 | 决定只依赖首部 |
+| `TDLayer.joint_not_least`、`TDLayer.rest_not_enough`、`TDLayer.padding_passes` | 联合观察有多余部分；标志去不掉；闭包与续算挡不住附加数据 | D1 |
+| `TDLayer.rend_not_forced` | 可续算的观察不必决定消费终点 | D1 |
+| `TDContract.contract_sound`、`TDContract.contract_all` | 双方各自满足合同则安全；每个组件证明一次 | Valid、Tight |
+| `TDContract.contract_exact` | 对读方的要求等价于与该集合的每个写方安全 | Valid、Tight |
+| `TDContract.covered_iff`、`TDContract.stream_covered` | 有合同当且仅当报文任意重排仍安全；只看所取字节且读完的读方总有 | Valid、Tight |
+| `TDContract.contract_joint` | 合同之下联合观察没有标志，只差读了几条 | 消费终点等于报文终点 |

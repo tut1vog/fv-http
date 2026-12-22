@@ -1,0 +1,190 @@
+{
+ "schema": "td-layers/1",
+ "note": "TD21、TD22、TD25 至 TD30：四个层次、忠实性、证明复用的对象、联合观察的审查材料、覆盖损失。",
+ "layers": [
+  {
+   "id": "LY-1",
+   "name": "组件描述",
+   "object": "写方的报文序列；读方由剩余字节给出下一步",
+   "proof": "每个组件一次",
+   "refs": [
+    "JCComp.rdesc",
+    "JCComp.WOk"
+   ]
+  },
+  {
+   "id": "LY-2",
+   "name": "组合语义",
+   "object": "两份描述产生一条执行",
+   "proof": "一次",
+   "refs": [
+    "JCComp.sys",
+    "JCComp.sys_legal"
+   ]
+  },
+  {
+   "id": "LY-3",
+   "name": "执行观察",
+   "object": "由执行算出的观察",
+   "proof": "一次",
+   "refs": [
+    "TDJoint.joint",
+    "JCLocal.t1_obs"
+   ]
+  },
+  {
+   "id": "LY-4",
+   "name": "性质判定",
+   "object": "由观察算出答案",
+   "proof": "一次",
+   "refs": [
+    "TDJoint.joint_suff",
+    "JCLocal.t1_exact"
+   ]
+  }
+ ],
+ "faithfulness": [
+  {
+   "name": "完整",
+   "requires": "每个输入上的读取记录相同",
+   "keeps": "联合观察与两个目标",
+   "refs": [
+    "JCIndep.faithful_not_sim"
+   ]
+  },
+  {
+   "name": "起止",
+   "requires": "每个输入上的报文起止相同",
+   "keeps": "两个目标",
+   "refs": [
+    "JCLocal.t1_exact"
+   ]
+  },
+  {
+   "name": "报文起点",
+   "requires": "写方报文起点上取走的长度与是否关闭相同",
+   "keeps": "Q-END，以及两个目标都安全；不保持 Q-CROSS",
+   "refs": [
+    "TDLayer.agree_end",
+    "TDLayer.replace_not_all"
+   ]
+  }
+ ],
+ "reuse": [
+  {
+   "method": "直接运行组合",
+   "per_component": "NONE",
+   "per_pair": "ALL",
+   "per_execution": "ALL",
+   "role": "可行性基线，不算抽象",
+   "refs": [
+    "JCComp.sys"
+   ]
+  },
+  {
+   "method": "联合观察",
+   "per_component": "NONE",
+   "per_pair": "NONE",
+   "per_execution": "COMPUTE",
+   "role": "执行层的观察",
+   "refs": [
+    "TDJoint.joint_ext"
+   ]
+  },
+  {
+   "method": "T₁ 的两侧观察",
+   "per_component": "OBSERVE",
+   "per_pair": "COMPARE",
+   "per_execution": "COMPARE",
+   "role": "两侧独立观察",
+   "refs": [
+    "JCComp.t1_derived"
+   ]
+  },
+  {
+   "method": "报文集合合同",
+   "per_component": "PROVE",
+   "per_pair": "NONE",
+   "per_execution": "NONE",
+   "role": "只证明两个目标都安全",
+   "refs": [
+    "TDContract.contract_all"
+   ]
+  }
+ ],
+ "review": [
+  {
+   "level": "定义不直接引用目标",
+   "status": "CHECKED",
+   "text": "check-td.py --measure，含正反对照",
+   "refs": [
+    "TDJoint.joint"
+   ]
+  },
+  {
+   "level": "独立的增量计算功能",
+   "status": "PROVED",
+   "text": "读一条或写一条之后的观察由旧观察算出",
+   "refs": [
+    "TDJoint.joint_ext",
+    "TDJoint.joint_write"
+   ]
+  },
+  {
+   "level": "额外信息的必要性",
+   "status": "PARTIAL",
+   "text": "条件下界；同时有一部分已证明无用",
+   "refs": [
+    "TDJoint.ext_lower",
+    "TDLayer.joint_not_least",
+    "TDLayer.rest_not_enough"
+   ]
+  },
+  {
+   "level": "独立于目标的解释语义",
+   "status": "FOR_JD",
+   "text": "剩余部分有独立含义；两个标志与目标等价。准入由 JD/JDC 判定",
+   "refs": [
+    "TDJoint.joint_spec",
+    "TDLayer.padding_passes"
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "restriction": "Tight：不跳过字节",
+   "gains": "Q-END 与安全只看报文起点",
+   "excludes": "消费多于报文后仍继续的读方，例如跳过空行而不计入报文",
+   "refs": [
+    "TDLayer.tight_needed"
+   ]
+  },
+  {
+   "restriction": "HeadRead：决定只依赖首部",
+   "gains": "可以忘掉正文内容",
+   "excludes": "分块编码；按正文内容分界；首部结束须多个字节识别",
+   "refs": [
+    "TDLayer.head_forgets"
+   ]
+  },
+  {
+   "restriction": "只问两个目标都安全",
+   "gains": "按组件证明，组合不必再证",
+   "excludes": "单独的 Q-CROSS；证明不安全",
+   "refs": [
+    "TDLayer.head_not_cross",
+    "TDContract.contract_sound"
+   ]
+  },
+  {
+   "restriction": "合同只限制报文集合，不限制次序",
+   "gains": "一个 M 供多个组件共享",
+   "excludes": "安全性依赖报文次序或提前停止的组合",
+   "refs": [
+    "TDContract.covered_iff",
+    "TDContract.early_stop_lost",
+    "TDContract.order_lost"
+   ]
+  }
+ ]
+}

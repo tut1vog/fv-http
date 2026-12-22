@@ -1,6 +1,6 @@
 {
  "schema": "td-contexts/1",
- "note": "TD11、TD14、TD16、TD20：TD-II-A 的固定条件、商的四个层面、读方类与综合矩阵。",
+ "note": "TD11、TD14、TD16、TD20、TD23：固定条件、商的四个层面、读方类、综合矩阵与剩余义务。",
  "fixed": {
   "domain": "D1；组件级用 JCComp 的合成描述，写方各报文非空",
   "questions": [
@@ -143,6 +143,21 @@
     "TDContext.keyed_ctx"
    ],
    "independent_basis": "NO"
+  },
+  {
+   "id": "RC-6",
+   "name": "决定只依赖首部的读方",
+   "definition": "TDLayer.HeadRead",
+   "basis": "报文由首部与正文组成；没有分块编码的请求，正文长度由首部决定（RFC 9112 第 6 节）",
+   "scope": "首部以单个字节结束；不含分块编码、按正文内容分界的读方与跳过字节的读方",
+   "quotient": "Q-END 与「两个目标都安全」可以忘掉正文内容；Q-CROSS 单独不能",
+   "refs": [
+    "TDLayer.head_forgets",
+    "TDLayer.head_not_cross",
+    "TDLayer.head_no_probes",
+    "TDLayer.hlen_head"
+   ],
+   "independent_basis": "YES"
   }
  ],
  "matrix": [
@@ -157,18 +172,19 @@
   {
    "information": "还没有消费的报文边界",
    "source": "CONTINUATION",
-   "text": "要求续算（TA-15）；不要求两侧分开",
+   "text": "条件下界：要求续算（TA-15）且对 Q-CROSS 充分，两条执行都未越界、都停在写方报文起点、剩余字节数相同；不要求两侧分开",
    "refs": [
     "TDJoint.ext_lower",
     "TDJoint.answers_not_ext"
    ]
   },
   {
-   "information": "消费终点",
+   "information": "T₁ 合并的某些消费状态",
    "source": "CONTINUATION",
-   "text": "要求续算；T₁ 没有这一项",
+   "text": "要求续算时须区分；保留消费终点是充分的办法，不是必要的（joint 不决定它）",
    "refs": [
-    "TDJoint.t1_not_ext"
+    "TDJoint.t1_not_ext",
+    "TDLayer.rend_not_forced"
    ]
   },
   {
@@ -183,7 +199,7 @@
   {
    "information": "写方的全部字节",
    "source": "PARTNER_RANGE",
-   "text": "写方独立描述，且读方类含全部探针（TA-03、TA-11）",
+   "text": "条件下界：写方独立描述，读方类含全部探针，至少两条报文，Q-CROSS（TA-03、TA-11）",
    "refs": [
     "TDContext.probes_bytes"
    ]
@@ -191,7 +207,7 @@
   {
    "information": "写方的全部边界，组件级",
    "source": "PARTNER_RANGE",
-   "text": "读方类含能按输入总长度作决定的读方；换成 Stream 后可以合并",
+   "text": "至少两条报文；读方类含能按输入总长度作决定的读方；换成 Stream 后可以合并",
    "refs": [
     "TDContext.valid_identity",
     "TDContext.stream_merges"
@@ -208,32 +224,66 @@
   {
    "id": "TO-01",
    "text": "给出合成语言（加长度字段）上商的一个不提目标的表示，或证明没有",
-   "task": "TD15、TQ-1"
+   "task": "TD15、TQ-1",
+   "status": "OPEN",
+   "refs": []
   },
   {
    "id": "TO-02",
    "text": "有独立语义依据、不含全部探针的读方类：哪些字节可以影响分界",
-   "task": "TD16、TQ-1"
+   "task": "TD16、TQ-1",
+   "status": "PARTIAL",
+   "refs": [
+    "TDLayer.head_forgets"
+   ]
   },
   {
    "id": "TO-03",
    "text": "Stream 上商的刻画：字节相同时哪些边界可以合并",
-   "task": "TD17"
+   "task": "TD17",
+   "status": "OPEN",
+   "refs": []
   },
   {
    "id": "TO-04",
    "text": "联合观察在组件级的用法：不逐对验证，能否由两份组件描述得到它",
-   "task": "TD19、TQ-5"
+   "task": "TD19、TQ-5",
+   "status": "PARTIAL",
+   "refs": [
+    "TDLayer.derives_answers",
+    "TDLayer.derives_bounds"
+   ]
   },
   {
    "id": "TO-05",
    "text": "可续算的最小观察：越界之后与停在报文中间的情形",
-   "task": "TD19"
+   "task": "TD19",
+   "status": "PARTIAL",
+   "refs": [
+    "TDJoint.ext_lower",
+    "TDLayer.joint_not_least"
+   ]
   },
   {
    "id": "TO-06",
    "text": "对两个目标，无状态读方表示是否足够",
-   "task": "TD-F01"
+   "task": "TD-F01",
+   "status": "OPEN",
+   "refs": []
+  },
+  {
+   "id": "TO-07",
+   "text": "由协议语法给出报文集合 M，并取得真实写方与读方满足保证的证据",
+   "task": "TD29、TQ-2",
+   "status": "OPEN",
+   "refs": []
+  },
+  {
+   "id": "TO-08",
+   "text": "跳过字节的读方与分块编码的合同；CO-11 的后续设计属于这一项",
+   "task": "TD23、TD29",
+   "status": "OPEN",
+   "refs": []
   }
  ]
 }
