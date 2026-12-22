@@ -552,7 +552,7 @@
   },
   {
    "id": "CO-04",
-   "statement": "用 EVAL 的独立材料评价每个候选；先补 RQ-09、RQ-12、RQ-13 的缺口",
+   "statement": "用独立材料评价每个候选；第一阶段 EVAL 已闭合，独立编码改由 JD 管理，须先补 RQ-09、RQ-12、RQ-13 的缺口；研究负责人尚未要求开展",
    "needed_for": "第一优先级：解释能力",
    "refs": [
     "docs/phase-2.md",
