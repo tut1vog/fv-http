@@ -49,11 +49,17 @@ D = {
 p3m = "docs/p3-v3-frozen.txt" if (root / "docs" / "p3-v3-frozen.txt").exists() else "docs/p3-v3-candidate.txt"
 OWNERS = [p3m, "docs/es-v1-freeze.txt", "docs/inv-v1-freeze.txt", "docs/il-v1-freeze.txt", "docs/ip-v1-freeze.txt",
           "docs/smuggling-candidates-frozen.txt", "docs/profile-v1-freeze.txt", "docs/profile-v2-freeze.txt"]
+# a manifest versions only its own line's names (P3's lists its own external
+# dependencies too, hashed one level; those stay external here)
+FAMILY = {p3m: r"P3", "docs/es-v1-freeze.txt": r"(ES|INV)", "docs/inv-v1-freeze.txt": r"(ES|INV)",
+          "docs/il-v1-freeze.txt": r"IL", "docs/ip-v1-freeze.txt": r"IP", "docs/smuggling-candidates-frozen.txt": r"SD"}
 owned, owned_mod = {}, {}
 for m in OWNERS:
     t = (root / m).read_text()
+    fam = re.compile(FAMILY.get(m, r"") + r"[A-Za-z0-9_]*\.")
     for n in re.findall(r"^## (\S+)", t, re.M):
-        owned.setdefault(n, m)
+        if fam.match(n):
+            owned.setdefault(n, m)
     for f, n in re.findall(r"^semantic theories/([A-Za-z0-9_]+)\.v:(\S+) ", t, re.M):
         owned.setdefault(f"{f}.{n}", m)
     for f in re.findall(r"^semantic theories/([A-Za-z0-9_]+)\.v [0-9a-f]+$", t, re.M):
