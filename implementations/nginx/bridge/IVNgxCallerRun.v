@@ -390,7 +390,7 @@ Section Inv.
   (** The header processing answered [o] on such a request and left [q]. *)
   Definition Headed (h : HSC.hcfg) (kh : Z) (q : Q.req) (ls : list S.line) : Prop :=
     exists c k ver m q3 o, Heading c k ver h q3 ls /\ head_call h = HD.OHDone kh m /\ Q.PrhStep C PCall q3 o q /\ P.out_ret o = P.NGX_OK.
-  Definition Closed (h : HSC.hcfg) (kh : Z) (q : Q.req) (ls : list S.line) : Prop :=
+  Definition ClosedH (h : HSC.hcfg) (kh : Z) (q : Q.req) (ls : list S.line) : Prop :=
     exists q4 r, Headed h kh q4 ls /\ KR (Q.ka_of q4) r /\ q = with_keep q4 r.
 
   Definition before (ls : list S.line) : list call := CaHost true :: map CaHand ls.
@@ -403,9 +403,9 @@ Section Inv.
     | PHead h => exists c k ver, Heading c k ver h q ls /\ tr = before ls
     | PPrh h kh => exists c k ver m, Heading c k ver h q ls /\ head_call h = HD.OHDone kh m /\ tr = before ls
     | PClose h kh => Headed h kh q ls /\ tr = before ls ++ [CaPrh]
-    | PLen c => exists h kh, Closed h kh q ls /\ Q.rq_ch q <> 1 /\ 0 <= Q.rq_cl q /\
+    | PLen c => exists h kh, ClosedH h kh q ls /\ Q.rq_ch q <> 1 /\ 0 <= Q.rq_cl q /\
         BSC.LStarB (BSC.LC (HSC.h_w h) (HSC.h_d h) (kh + 1) (Q.rq_cl q) []) c /\ tr = before ls ++ [CaPrh; CaClose]
-    | PChunk c => exists h kh, Closed h kh q ls /\ Q.rq_ch q = 1 /\
+    | PChunk c => exists h kh, ClosedH h kh q ls /\ Q.rq_ch q = 1 /\
         BSC.KStar (BSC.KC (HSC.h_w h) (HSC.h_d h) (kh + 1) BC.CStart 0 []) c /\ tr = before ls ++ [CaPrh; CaClose]
     | PEnd _ => True
     end.
@@ -448,7 +448,7 @@ Section Inv.
     - destruct I as (c & k1 & ver & I & Et). exists c, k1, ver, m. auto.
     - destruct I as (c & k1 & ver & m & I & Dn & ->). split; [|reflexivity]. exists c, k1, ver, m, q, o. split; [exact I|]. split; [exact Dn|]. split; [|exact Rt].
       exists x. auto.
-    - destruct I as (I & ->). assert (Cl : Closed h k (with_keep q r) ls) by (exists q, r; auto).
+    - destruct I as (I & ->). assert (Cl : ClosedH h k (with_keep q r) ls) by (exists q, r; auto).
       assert (Tr : (before ls ++ [CaPrh]) ++ [CaClose] = before ls ++ [CaPrh; CaClose]) by (rewrite <- app_assoc; reflexivity).
       unfold body_of. destruct (Z.eqb_spec (Q.rq_ch q) 1) as [Ch|Ch]; [exists h, k; split; [exact Cl|]; split; [exact Ch|]; split; [constructor|exact Tr]|].
       destruct (Z.ltb_spec (Q.rq_cl q) 0) as [N|N]; [exact Logic.I|]. exists h, k. split; [exact Cl|]. split; [exact Ch|]. split; [exact N|]. split; [constructor|exact Tr].
@@ -875,7 +875,7 @@ Section Refine.
   Lemma line_step : Q.LineStep w fresh_req q1.
   Proof. destruct (line_continuity c k ver z L) as (E1 & E2 & _). exists ver. auto. Qed.
 
-  Lemma host_step n b : HK.HostP V (CL.cbuf c) (RL.r_st (line_call c)) b ->
+  Lemma host_done n b : HK.HostP V (CL.cbuf c) (RL.r_st (line_call c)) b ->
     Q.HostStep Q.any_srv V q1 (if b then Some (Q.with_srv q1 n) else None).
   Proof. intros H. exists b, n. split; [exact (host_continuity c k ver z L V b H)|]. split; [intros _; exact Logic.I|reflexivity]. Qed.
 
@@ -929,7 +929,7 @@ Section Refine.
     destruct (shown c k ver _ Bw L (with_keep q r) t A4 A5 A6 (TT (proj1 (line_continuity c k ver _ L))) TM T) as [Tt Sh].
     rewrite <- Es in Tt, Sh. eexists. split; [|eexists; split; [exact Sh|reflexivity]].
     assert (J : JR w (HSC.h_fs h) (Q.Acc (on_stream w q) t o (r =? 0))).
-    { rewrite Es. apply (Q.JAcc C Q.any_srv V Call Disp PCall TgtR KR _ _ _ _ _ _ o _ _ r fresh_req_ok (line_step c k ver _ L) W (host_step c k ver _ L (Q.rq_srv q3) true H) (head_step c ver _ _ (Some _) (Q.rq_srv q3) Ls)).
+    { rewrite Es. apply (Q.JAcc C Q.any_srv V Call Disp PCall TgtR KR _ _ _ _ _ _ o _ _ r fresh_req_ok (line_step c k ver _ L) W (host_done c k ver _ L (Q.rq_srv q3) true H) (head_step c ver _ _ (Some _) (Q.rq_srv q3) Ls)).
       - pose proof (prh_stream c k ver (m1 ++ m2 ++ z) L _ _ _ A2 Pr) as X. rewrite (Hs (m1 ++ m2 ++ z)) in X. exact X.
       - exact Rt.
       - rewrite <- Es. exact Tt.
@@ -963,14 +963,14 @@ Section Refine.
       exact (WLine _ _ _ _ _ _ _ _ w w1 c z St N1 N2 Ew).
     - destruct I as (ver & q0 & L & F & -> & -> & ->). subst w. exists RsHost. split; [|reflexivity]. pose proof L as ([w1 St] & Rc & _).
       apply (WHead09 C Q.any_srv V Call Disp PCall TgtR KR _ w1 c z Q.RefHost St Rc eq_refl); [|left; reflexivity].
-      exact (Q.JHost _ _ _ _ _ _ _ _ _ _ _ _ fresh_req_ok (line_step c k ver z L) (host_step c k ver z L 0 false H)).
+      exact (Q.JHost _ _ _ _ _ _ _ _ _ _ _ _ fresh_req_ok (line_step c k ver z L) (host_done c k ver z L 0 false H)).
     - destruct I as (ver & q0 & L & F & -> & -> & ->). subst w. pose proof L as ([w1 St] & Rc & _).
       set (q := Q.with_srv _ n). destruct (shown_ex c k ver z Bw L q eq_refl eq_refl) as [t T].
       destruct (shown c k ver z Bw L q t eq_refl eq_refl eq_refl (TT (proj1 (line_continuity c k ver z L))) TM T) as [Tt Sh].
       eexists. split; [|eexists; split; [exact Sh|reflexivity]].
       replace (RsAcc09 _) with (view (CL.c_w c ++ z) [] (Q.Acc09 t) [] []) by (cbn [view]; destruct (line_continuity c k ver z L) as (_ & -> & _); reflexivity).
       apply (WHead09 C Q.any_srv V Call Disp PCall TgtR KR _ w1 c z (Q.Acc09 t) St Rc eq_refl); [|right; exists t; reflexivity].
-      exact (Q.JAcc09 _ _ _ _ _ _ _ _ _ _ _ _ _ t fresh_req_ok (line_step c k ver z L) W (host_step c k ver z L n true H) Tt).
+      exact (Q.JAcc09 _ _ _ _ _ _ _ _ _ _ _ _ _ t fresh_req_ok (line_step c k ver z L) W (host_done c k ver z L n true H) Tt).
     - (* a handler refuses *)
       destruct I as (c & k1 & ver & [L W H St -> Ls Eq] & _). exists RsHand. split; [|reflexivity]. pose proof L as ([w1 S1] & Rc & Ps & _).
       assert (St' : HSC.HStar (head_of c k1) (next_line h k m)) by exact (HSC.hstar_trans _ _ _ St (HSC.hstar_one _ _ (HSC.HLine h k m Dl F))).
@@ -979,7 +979,7 @@ Section Refine.
       assert (Ef : HSC.h_fs (from (CL.c_d c) (next_line h k m)) = HSC.h_fs h ++ [l]) by (cbn [from next_line HSC.h_fs]; rewrite E; reflexivity).
       apply (WHand C Q.any_srv V Call Disp PCall TgtR KR w w1 c k1 _ z S1 Rc Ps S2).
       + rewrite Eb, Ew. symmetry. pose proof (Str [] z) as X. rewrite app_nil_r in X. exact X.
-      + rewrite Ef, Es. rewrite Es in Bw. apply (Q.JHand C Q.any_srv V Call Disp PCall TgtR KR _ _ _ _ _ fresh_req_ok (line_step c k1 ver _ L) W (host_step c k1 ver _ L 0 true H)).
+      + rewrite Ef, Es. rewrite Es in Bw. apply (Q.JHand C Q.any_srv V Call Disp PCall TgtR KR _ _ _ _ _ fresh_req_ok (line_step c k1 ver _ L) W (host_done c k1 ver _ L 0 true H)).
         exact (head_step c ver _ _ None 0 (lines_snoc Call Disp _ _ _ _ _ Ls Hd)).
     - (* an invalid header line *)
       destruct I as (c & k1 & ver & [L W H St -> Ls Eq] & _). exists RsHeader. split; [|reflexivity]. pose proof L as ([w1 S1] & Rc & Ps & _).
@@ -992,7 +992,7 @@ Section Refine.
       + exact fresh_req_ok.
       + rewrite Es. exact (line_step c k1 ver _ L).
       + exact W.
-      + exact (host_step c k1 ver _ L 0 true H).
+      + exact (host_done c k1 ver _ L 0 true H).
       + exact (head_step c ver _ _ (Some _) 0 Ls).
     - (* the header processing refuses *)
       destruct I as (c & k1 & ver & m & Hg & Dl & _). pose proof (fun z => heading_stream _ _ _ _ _ _ z Hg) as Hs. destruct Hg as [L W H St -> Ls Eq]. eexists. split; [|reflexivity]. pose proof L as ([w1 S1] & Rc & Ps & _).
@@ -1002,7 +1002,7 @@ Section Refine.
       + unfold IVNgxSemObs.head_call. rewrite Eb. exact Dl.
       + rewrite Eb, Ew. symmetry. pose proof (Str [] z) as X. rewrite app_nil_r in X. exact X.
       + cbn [from HSC.h_fs]. rewrite Es.
-        apply (Q.JPrh C Q.any_srv V Call Disp PCall TgtR KR _ _ _ _ _ _ o (on_stream (CL.c_w c ++ m1 ++ z) (Q.with_prh q o)) fresh_req_ok (line_step c k1 ver _ L) W (host_step c k1 ver _ L (Q.rq_srv q) true H) (head_step c ver _ _ (Some _) (Q.rq_srv q) Ls)); [|exact Rt].
+        apply (Q.JPrh C Q.any_srv V Call Disp PCall TgtR KR _ _ _ _ _ _ o (on_stream (CL.c_w c ++ m1 ++ z) (Q.with_prh q o)) fresh_req_ok (line_step c k1 ver _ L) W (host_done c k1 ver _ L (Q.rq_srv q) true H) (head_step c ver _ _ (Some _) (Q.rq_srv q) Ls)); [|exact Rt].
         assert (Pr : Q.PrhStep C PCall q o (Q.with_prh q o)) by (exists x; auto).
         apply (prh_stream c k1 ver (m1 ++ z) L) in Pr; [|rewrite Eq; reflexivity]. rewrite (Hs (m1 ++ z)) in Pr. exact Pr.
     - (* accepted, no body *)
