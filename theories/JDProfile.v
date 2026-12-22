@@ -18,10 +18,10 @@
     - JD17, JD18, one component alone: [reader_insufficient]: bytes and outcomes
       determine neither target; the same bytes can be written as one message or two.
     - both components, the writer's chunks and the reader's outcomes:
-      [pair_insufficient]: still neither target, because a closing read
+      [split_insufficient]: still neither target, because a closing read
       may discard bytes and no outcome says where its message ended;
-      [pair_sufficient]: both, when message ends are consumption ends ([Exact]);
-      [pair_decider]: by a closed boolean function of the observation;
+      [split_sufficient]: both, when message ends are consumption ends ([Exact]);
+      [split_decider]: by a closed boolean function of the observation;
       [view_insufficient]: neither, when an acceptance is seen without the
       bytes it leaves ([P3Inc.vw]).
     - [ordered_insufficient]: the two runs of [MTSDCarrier.reader_hidden] have
@@ -147,7 +147,7 @@ Proof.
 Qed.
 
 (** ** The observations of both components *)
-Theorem pair_insufficient :
+Theorem split_insufficient :
   ~ ObsSufficient conn (list bytes * list outcome) CReach obs_pair (fun x => QCross (conn_exec x)) /\
   ~ ObsSufficient conn (list bytes * list outcome) CReach obs_pair (fun x => QEnd (conn_exec x)).
 Proof.
@@ -187,18 +187,18 @@ Qed.
 Definition pair_exec (o : list bytes * list outcome) : exec :=
   conn_exec (Cn (fst o) (snd o) (cends (length (concat (fst o))) (snd o))).
 
-Theorem pair_decider x : Exact x ->
+Theorem split_decider x : Exact x ->
   (qcrossb (pair_exec (obs_pair x)) = true <-> QCross (conn_exec x)) /\ (qendb (pair_exec (obs_pair x)) = true <-> QEnd (conn_exec x)).
 Proof.
   intros E. assert (X : pair_exec (obs_pair x) = conn_exec x) by (destruct x as [ws os me]; unfold Exact in E; cbn in E; subst me; reflexivity).
   rewrite X. split; [apply qcrossb_spec|apply qendb_spec].
 Qed.
 
-Corollary pair_sufficient :
+Corollary split_sufficient :
   ObsSufficient conn (list bytes * list outcome) (fun x => CReach x /\ Exact x) obs_pair (fun x => QCross (conn_exec x)) /\
   ObsSufficient conn (list bytes * list outcome) (fun x => CReach x /\ Exact x) obs_pair (fun x => QEnd (conn_exec x)).
 Proof.
-  split; [exists (fun o => qcrossb (pair_exec o) = true)|exists (fun o => qendb (pair_exec o) = true)]; intros x (_ & E); symmetry; apply (pair_decider x E).
+  split; [exists (fun o => qcrossb (pair_exec o) = true)|exists (fun o => qendb (pair_exec o) = true)]; intros x (_ & E); symmetry; apply (split_decider x E).
 Qed.
 
 (** ** The ordered observation of a component *)

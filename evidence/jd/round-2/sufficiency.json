@@ -18,7 +18,7 @@
  ],
  "interfaces": [
   {"id": "IF-1", "name": "读方的连接观察", "object": "P3Core.Obs", "instance": "P3Embed.hcont", "input": "连接上的全部字节", "output": "每次读取的结果；接受时含请求、剩余字节与关闭标志", "keeps": "读取次数、每次剩余多少字节", "drops": "写出方怎样分段；丢弃字节的关闭读取中报文的终点", "theorems": ["P3Inc.ISuffix", "P3Embed.of_parser_obs", "JDProfile.conn_legal"], "status": "REFUTED", "refs": ["JDProfile.reader_insufficient"], "note": "同样的字节可以写成一条或两条报文；读方单独的观察在消费终点等于报文终点时也不充分"},
-  {"id": "IF-2", "name": "写出方的分段与读方的连接观察", "object": "P3Core.Obs", "instance": "JDProfile.obs_pair", "input": "写出方依次写出的各段字节", "output": "同 IF-1", "keeps": "写方的全部边界、读方的消费终点", "drops": "丢弃字节的关闭读取中报文的终点", "theorems": ["JDProfile.conn_legal", "JDProfile.spec_legal"], "status": "CONDITIONAL", "refs": ["JDProfile.pair_sufficient", "JDProfile.pair_insufficient"], "condition": "报文终点就是消费终点（JDProfile.Exact）", "note": "去掉条件即不充分：关闭的接受可以丢弃字节，结果中没有报文的终点"},
+  {"id": "IF-2", "name": "写出方的分段与读方的连接观察", "object": "P3Core.Obs", "instance": "JDProfile.obs_pair", "input": "写出方依次写出的各段字节", "output": "同 IF-1", "keeps": "写方的全部边界、读方的消费终点", "drops": "丢弃字节的关闭读取中报文的终点", "theorems": ["JDProfile.conn_legal", "JDProfile.spec_legal"], "status": "CONDITIONAL", "refs": ["JDProfile.split_sufficient", "JDProfile.split_insufficient"], "condition": "报文终点就是消费终点（JDProfile.Exact）", "note": "去掉条件即不充分：关闭的接受可以丢弃字节，结果中没有报文的终点"},
   {"id": "IF-3", "name": "写出方的分段与不含剩余字节的结果", "object": "P3Inc.VObs", "instance": "P3Inc.vw", "input": "同 IF-2", "output": "请求与关闭标志", "keeps": "写方的全部边界、读取次数", "drops": "读方每次消费到哪里", "theorems": ["P3Inc.wait_only"], "status": "REFUTED", "refs": ["JDProfile.view_insufficient"], "note": "满足 Exact 时仍不充分。增量观察 P3Inc.IObs 的输出类型相同"},
   {"id": "IF-4", "name": "部件的有序观察（读方不固定）", "object": "P3Ord.OObs", "instance": "P3PC.lsp", "input": "端口事件中的输入", "output": "端口事件中的输出；全部事件有次序", "keeps": "写入的字节、交付的请求与响应、关闭及其次序", "drops": "读方的报文边界", "theorems": ["P3PC.oobs_fintrace"], "status": "REFUTED", "refs": ["JDProfile.ordered_insufficient", "JDCarrier.trace_insufficient"], "note": "见证是带缓冲后端的两个读方，端口事件相同；对事件的任何输入输出分类都成立"},
   {"id": "IF-5", "name": "部件的有序观察，读方已知", "object": "P3Ord.OObs", "instance": "JDCarrier.rtrace", "input": "同 IF-4，另加读方", "output": "同 IF-4", "keeps": "整条执行", "drops": "无", "theorems": ["JDCarrier.trace_run"], "status": "PROVED", "refs": ["JDCarrier.reader_trace_sufficient"], "note": "读方固定时轨迹确定整条执行，因此对任何性质都充分；代价是读方成为观察的一部分"},
@@ -32,16 +32,16 @@
   "columns": ["observation", "predicate", "sd", "computable", "system"],
   "rows": [
    {"target": "Q-CROSS", "cells": {
-    "observation": {"value": "CONDITIONAL", "condition": "Exact", "refs": ["JDProfile.pair_sufficient", "JDProfile.pair_insufficient"]},
-    "predicate": {"value": "CONDITIONAL", "condition": "Exact；与观察充分性等价", "refs": ["MTSufficiency.obs_sufficient_iff", "JDProfile.pair_sufficient"]},
+    "observation": {"value": "CONDITIONAL", "condition": "Exact", "refs": ["JDProfile.split_sufficient", "JDProfile.split_insufficient"]},
+    "predicate": {"value": "CONDITIONAL", "condition": "Exact；与观察充分性等价", "refs": ["MTSufficiency.obs_sufficient_iff", "JDProfile.split_sufficient"]},
     "sd": {"value": "PROVED", "refs": ["JDCarrier.cross_sd"]},
-    "computable": {"value": "CONDITIONAL", "condition": "Exact，且观察已完整给出", "refs": ["JDProfile.pair_decider"]},
+    "computable": {"value": "CONDITIONAL", "condition": "Exact，且观察已完整给出", "refs": ["JDProfile.split_decider"]},
     "system": {"value": "CONDITIONAL", "condition": "观察充分，且抽象系统恰为真实执行的像，或其违反都有真实执行对应", "refs": ["JDSystem.can_lift", "JDSystem.over_right_iff", "JDSystem.over_spurious", "JDSystem.can_lpo", "RO-05"]}}},
    {"target": "Q-END", "cells": {
-    "observation": {"value": "CONDITIONAL", "condition": "Exact", "refs": ["JDProfile.pair_sufficient", "JDProfile.pair_insufficient"]},
-    "predicate": {"value": "CONDITIONAL", "condition": "Exact；与观察充分性等价", "refs": ["MTSufficiency.obs_sufficient_iff", "JDProfile.pair_sufficient"]},
+    "observation": {"value": "CONDITIONAL", "condition": "Exact", "refs": ["JDProfile.split_sufficient", "JDProfile.split_insufficient"]},
+    "predicate": {"value": "CONDITIONAL", "condition": "Exact；与观察充分性等价", "refs": ["MTSufficiency.obs_sufficient_iff", "JDProfile.split_sufficient"]},
     "sd": {"value": "REFUTED", "refs": ["JDCarrier.sd_verdict_not_end", "JDCarrier.end_hop"]},
-    "computable": {"value": "CONDITIONAL", "condition": "Exact，且观察已完整给出", "refs": ["JDProfile.pair_decider"]},
+    "computable": {"value": "CONDITIONAL", "condition": "Exact，且观察已完整给出", "refs": ["JDProfile.split_decider"]},
     "system": {"value": "CONDITIONAL", "condition": "同上", "refs": ["JDSystem.can_lift", "JDSystem.over_right_iff", "JDSystem.over_spurious", "JDSystem.can_lpo", "RO-05"]}}}
   ]
  },

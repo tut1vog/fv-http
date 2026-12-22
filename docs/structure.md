@@ -407,7 +407,7 @@
 | `theories/INVJoint.v` | INV61：两阶段义务的六状态 `jst`、顺序 `jadv`、分类 `jclass`、`jpartition`；只依赖 `INVCore` 与 `INVOblig` |
 | `theories/JDDomain.v` | JD11、JD14、JD15：研究域 D1 的执行 `exec`、`Legal`，目标 `QCross`、`QEnd` 与判定 `qcrossb_spec`、`qendb_spec`，`cross_end`、`end_split`、`cross_not_end`、`declared_hidden`；见 `docs/jd-ii-a-v1.md` |
 | `theories/JDCarrier.v` | JD14、JD17、JD18：SD 1.0 载体 `sd_hop` 与 `cross_sd`、`end_hop`、`sd_verdict_not_end`；带缓冲后端的运行 `run_exec`，`trace_insufficient`、`trace_run`、`reader_trace_sufficient`、`faithful_free` |
-| `theories/JDProfile.v` | JD12、JD13、JD16–JD18：Profile v3 连接观察到 D1 的映射 `conn_exec`、`conn_legal`，`reader_insufficient`、`pair_insufficient`、`pair_sufficient`、`pair_decider`、`view_insufficient`、`ordered_insufficient` |
+| `theories/JDProfile.v` | JD12、JD13、JD16–JD18：Profile v3 连接观察到 D1 的映射 `conn_exec`、`conn_legal`，`reader_insufficient`、`split_insufficient`、`split_sufficient`、`split_decider`、`view_insufficient`、`ordered_insufficient` |
 | `theories/JDSystem.v` | JD19：系统级提升 `can_lift`、`over_spurious`、`over_right_iff`、`can_listed`、`can_lpo` |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |

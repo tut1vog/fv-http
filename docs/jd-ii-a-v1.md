@@ -120,7 +120,7 @@ IF-7 至 IF-9 本轮没有实例化，各登记一项剩余义务（RO-02 至 RO
 
 这就是 MT 的 `MTSufficiency.ObsSufficient`，等价于存在 Q_O 使 Q = Q_O ∘ α（`MTSufficiency.obs_sufficient_iff`）。不充分时，任何 SD 谓词都不可能忠实（`MTSemAdequacy.not_suff_no_faithful`）。[证明，MT 已有，没有重证]
 
-「存在 f」与「存在可计算的 f」分开：前者是上面的充分性；后者要求给出一个函数。本轮对 IF-2 给出的是封闭的布尔函数（`JDProfile.pair_decider`），所以在 `Exact` 下两者都成立。[证明]
+「存在 f」与「存在可计算的 f」分开：前者是上面的充分性；后者要求给出一个函数。本轮对 IF-2 给出的是封闭的布尔函数（`JDProfile.split_decider`），所以在 `Exact` 下两者都成立。[证明]
 
 **实例化义务.** 要把 MT 的结果用到一个具体接口上，须逐项给出：
 
@@ -137,7 +137,7 @@ IF-7 至 IF-9 本轮没有实例化，各登记一项剩余义务（RO-02 至 RO
 | MT53：端口轨迹不决定 `HopSI`（两个读方） | **已证明**，实例化到 Q-CROSS | `MTSDCarrier.no_obs_decider` → `JDCarrier.trace_insufficient` |
 | MT54：忠实的读方上，载体是端口轨迹的函数 | **条件成立**：条件是读方忠实；此时 Q-CROSS 恒不违反，充分性是平凡的 | `MTSDCarrier.carrier_factor` → `JDCarrier.faithful_free` |
 | 读方固定时轨迹确定执行 | **已证明**（本轮） | `JDCarrier.trace_run`、`reader_trace_sufficient` |
-| Profile v3 的连接观察 | **条件成立**：`Exact`；去掉条件**不成立** | `JDProfile.pair_sufficient`、`pair_insufficient` |
+| Profile v3 的连接观察 | **条件成立**：`Exact`；去掉条件**不成立** | `JDProfile.split_sufficient`、`split_insufficient` |
 | 读方单独的观察；不含剩余字节的观察 | **不成立** | `JDProfile.reader_insufficient`、`view_insufficient` |
 | 双向连接、响应读取、组合 | **尚未证明** | RO-02 至 RO-04 |
 
@@ -167,10 +167,10 @@ IF-7 至 IF-9 本轮没有实例化，各登记一项剩余义务（RO-02 至 RO
 
 | 列 | 值 | 依据 | 剩余义务 |
 | --- | --- | --- | --- |
-| 观察充分性 | CONDITIONAL（`Exact`） | `JDProfile.pair_sufficient`、`pair_insufficient` | RO-01 |
+| 观察充分性 | CONDITIONAL（`Exact`） | `JDProfile.split_sufficient`、`split_insufficient` | RO-01 |
 | 存在正确谓词 | CONDITIONAL（同上） | `MTSufficiency.obs_sufficient_iff` | RO-01 |
 | 现有 SD 符合性 | PROVED | `JDCarrier.cross_sd` | — |
-| 有效可计算性 | CONDITIONAL（`Exact`，观察完整给出） | `JDProfile.pair_decider` | RO-01 |
+| 有效可计算性 | CONDITIONAL（`Exact`，观察完整给出） | `JDProfile.split_decider` | RO-01 |
 | 系统级提升 | CONDITIONAL | `JDSystem.can_lift`、`over_right_iff`、`over_spurious`、`can_lpo` | RO-05 |
 
 **Q-END**
@@ -180,7 +180,7 @@ IF-7 至 IF-9 本轮没有实例化，各登记一项剩余义务（RO-02 至 RO
 | 观察充分性 | CONDITIONAL（`Exact`） | 同上 | RO-01 |
 | 存在正确谓词 | CONDITIONAL（同上） | 同上 | RO-01 |
 | 现有 SD 符合性 | REFUTED | `JDCarrier.sd_verdict_not_end`；载体本身足够：`JDCarrier.end_hop` | 转 JD-III |
-| 有效可计算性 | CONDITIONAL | `JDProfile.pair_decider` | RO-01 |
+| 有效可计算性 | CONDITIONAL | `JDProfile.split_decider` | RO-01 |
 | 系统级提升 | CONDITIONAL | 同上 | RO-05 |
 
 「现有 SD 符合性」一列看的是 SD 1.0 的判定在 D1 上是否与目标一致，前提是 SD 的载体取自同一条执行；它不依赖 IF-2 的条件。其余接口的结论只登记在接口表中（`sufficiency.json` 的 `interfaces`），不进入矩阵：IF-1、IF-3、IF-4 为 REFUTED，IF-5、IF-6 为 PROVED（前者把读方写进观察，后者是安全性结论），IF-7 至 IF-9 为 OPEN。
