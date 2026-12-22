@@ -180,7 +180,7 @@
       "JCComp.comp_writer_bound",
       "CO-06"
      ],
-     "condition": "读方只通过键读字节；任意读方时写方须整体保留"
+     "condition": "读方只通过键读字节；任意读方时写方观察须区分只在字节上不同的写方（可区分性，不是存储成本）"
     },
     "Derivability": {
      "status": "CONDITIONAL",
@@ -316,7 +316,8 @@
      "refs": [
       "JCBound.t2_best",
       "JCBound.best_in",
-      "JCBound.best_nonempty"
+      "JCBound.best_nonempty",
+      "JCComp.merged_open"
      ],
      "condition": "允许的系统类包含两个极端系统；非空要求下用 judge_ne（JD-F15）"
     },
@@ -785,6 +786,56 @@
    "JDDomain.qendb",
    "JCLocal.t1_cross",
    "JCLocal.t1_end"
+  ],
+  "kinds": [
+   {
+    "kind": "定义依赖",
+    "status": "PROVED",
+    "evidence": "机械检查",
+    "refs": [
+     "scripts/check-jdc.py"
+    ]
+   },
+   {
+    "kind": "组件输入隔离",
+    "status": "PROVED",
+    "evidence": "类型与接口",
+    "refs": [
+     "JCComp.rdesc"
+    ]
+   },
+   {
+    "kind": "单个矩形关系不可表达",
+    "status": "PROVED",
+    "evidence": "形式证明",
+    "refs": [
+     "JCComp.answer_not_rect"
+    ]
+   },
+   {
+    "kind": "事实来源",
+    "status": "OPEN",
+    "evidence": "待外部证据",
+    "refs": [
+     "CO-01"
+    ]
+   },
+   {
+    "kind": "参数选择",
+    "status": "OPEN",
+    "evidence": "无",
+    "refs": [
+     "CO-01"
+    ]
+   },
+   {
+    "kind": "评价数据",
+    "status": "OPEN",
+    "evidence": "待独立评价",
+    "refs": [
+     "CO-04"
+    ]
+   }
   ]
  },
  "derivability": [
@@ -892,9 +943,10 @@
    ],
    "status": "REFUTED",
    "refs": [
-    "JCComp.t2_if2_unsound"
+    "JCComp.t2_if2_unsound",
+    "JCComp.if2_open"
    ],
-   "limit": "—"
+   "limit": "T2 形式不可靠；可靠规则在合并处只能未决"
   }
  ]
 }

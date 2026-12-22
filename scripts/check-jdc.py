@@ -148,6 +148,11 @@ def main():
             err(f"{who}: no source")
     audit = reg["independence"]
     refs("independence", audit["roots"] + audit["forbidden"])
+    KINDS6 = ["定义依赖", "组件输入隔离", "单个矩形关系不可表达", "事实来源", "参数选择", "评价数据"]
+    if [k["kind"] for k in audit["kinds"]] != KINDS6:
+        err(f"independence: the six kinds {KINDS6}, in order")
+    for k in audit["kinds"]:
+        cell(f"independence {k['kind']}", k)
 
     text = open(path(DOC), encoding="utf-8").read()
     text2 = open(path(DOC2), encoding="utf-8").read()

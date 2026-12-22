@@ -21,7 +21,10 @@
     writers look alike to [aw] and two readers to [ar], the systems agree on
     [Q].
     - [comp_writer_bound]: for [QCross], [aw] tells apart any two writers
-      with at least two messages, bytes included.
+      with at least two messages, also when they differ only in bytes.  This
+      is a requirement on what the observation distinguishes (it is
+      injective there), not on how it is stored: any injective encoding
+      meets it, and no cost model is defined.
     - [comp_reader_bound]: for [QEnd], [ar] determines the starts and message
       ends of the reader ([rmarks]) on every input where no message ends at
       the last byte ([Short]).  A message that ends where the input ends is
@@ -30,7 +33,8 @@
       attained.
     - [comp_gap]: on one execution the writer's boundaries suffice
       ([JCLocal.t1_exact]); for composition no observation of the writer
-      that keeps only its boundaries does.  The gap is the bytes.
+      that keeps only its boundaries does.  The gap is in what must be
+      distinguished: writers that differ only in their bytes.
     - [keyed_comp]: over a class of readers whose runs depend on the input
       only through a key, the key and the boundaries suffice.
 
@@ -42,11 +46,15 @@
 
     JDC13 [answer_not_rect]: the systems that violate a target are not
     the pairs that satisfy one fact about the writer and one about the
-    reader.  A premise that is a fact about one component cannot carry the
-    answer.
+    reader.  This rules out one way of encoding the answer, a conjunction
+    of two one-sided facts; it says nothing about where the facts or their
+    parameters come from (JDC-F01).
 
     JDC18 [insufficient_unsound]: over an observation that merges a
-    violating and a safe execution, no verdict rule on bounds is sound;
+    violating and a safe execution, no rule of T2's shape ([Says] for some
+    [QO]) is sound; [open_rule_sound], [merged_open]: other sound rules
+    exist (always [Open]), and every sound rule is [Open] on the merged
+    observation;
     [t2_if2_unsound]: so for IF-2 on the whole interface;
     [t2_t0_exact]: on [Exact] it is.
 
@@ -492,12 +500,40 @@ Section Unsound.
     - intros (o & -> & Qo). exact (N Qo).
     - exists x. split; [reflexivity|exact Qx].
   Qed.
+
+  (** JDC-F02: any rule from bounds to a verdict.  Always answering [Open]
+      is sound; where the observation merges a violating and a safe
+      execution, every sound rule answers [Open]. *)
+  Definition Rule : Type := (O -> Prop) -> (O -> Prop) -> ans.
+  Definition RuleSound (R : Rule) : Prop := forall lo hi U, Fits W alpha lo hi U -> True_of Q (R lo hi) U.
+
+  Theorem open_rule_sound : RuleSound (fun _ _ => Open).
+  Proof. intros lo hi U _. exact I. Qed.
+
+  Theorem merged_open x y : W x -> W y -> alpha x = alpha y -> Q x -> ~ Q y ->
+    forall R, RuleSound R -> R (fun o => o = alpha x) (fun o => o = alpha x) = Open.
+  Proof.
+    intros Wx Wy E Qx Ny R S.
+    destruct (R (fun o => o = alpha x) (fun o => o = alpha x)) eqn:V; [exfalso|exfalso|reflexivity].
+    - pose proof (S (fun o => o = alpha x) (fun o => o = alpha x) (fun t => t = y)) as K. rewrite V in K.
+      destruct K as (z & -> & Qz); [|exact (Ny Qz)].
+      split; [intros t ->; exact Wy|]. split; [intros o ->; exists y; split; [reflexivity|exact (eq_sym E)]|intros o (t & -> & <-); exact (eq_sym E)].
+    - pose proof (S (fun o => o = alpha x) (fun o => o = alpha x) (fun t => t = x)) as K. rewrite V in K. apply K.
+      + split; [intros t ->; exact Wx|]. split; [intros o ->; exists x; split; reflexivity|intros o (t & -> & <-); reflexivity].
+      + exists x. split; [reflexivity|exact Qx].
+  Qed.
 End Unsound.
 
 Theorem t2_if2_unsound QO : ~ SoundRule CReach obs_pair (fun x => QCross (conn_exec x)) QO.
 Proof.
   apply insufficient_unsound. exists takes_both, stops_at_1.
   split; [apply reach_close; legal|]. split; [apply reach_close; legal|]. split; [reflexivity|]. split; byb.
+Qed.
+
+Corollary if2_open R : RuleSound CReach obs_pair (fun x => QCross (conn_exec x)) R ->
+  R (fun o => o = obs_pair takes_both) (fun o => o = obs_pair takes_both) = Open.
+Proof.
+  apply merged_open with stops_at_1; [apply reach_close; legal|apply reach_close; legal|reflexivity|byb|byb].
 Qed.
 
 Corollary t2_t0_exact lo hi U v : Fits CExact obs_pair lo hi U -> Says (fun o => qcrossb (pair_exec o) = true) lo hi v ->
