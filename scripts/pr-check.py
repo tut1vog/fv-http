@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""The checks of a pull request that run on the author's machine: all of
-them but the VST builds, nginx-e2e and `validation`, which CI runs
-(docs/ci.md §11).  Run it before opening or updating a pull request; CI does
-not repeat these checks until the daily run.
+"""Every check of the repository but the VST builds, nginx-e2e and
+`validation`, on the author's machine (docs/ci.md §11).  Run it before
+opening or updating a pull request.
 
   python3 scripts/pr-check.py              inside `nix develop`: scripts/build.sh, then every check
   python3 scripts/pr-check.py --full       the same, skipping and reusing nothing
   python3 scripts/pr-check.py GROUP...     only these groups
+  python3 scripts/pr-check.py --verify REV was the content of REV checked?
   python3 scripts/pr-check.py --list
+
+A pass of all groups on a clean tree is recorded as an empty commit whose
+message names the tree (RECORD).  scripts/hooks/pre-push refuses a branch
+that does not end in such a commit, and CI checks the same on the pull
+request, where it repeats only the group `static`.  CI runs every group once
+a day.
 
 HEAD must contain the current origin/main.  A failing `block` command fails
 the run: the compiler, the axioms, the freezes, the proof audits, the
@@ -26,17 +32,17 @@ does CI every day):
 One command at a time, the largest taking about 9.5 GB; the checkers' own
 tests, which are small, side by side.
 """
-import argparse, concurrent.futures, importlib.util, os, shlex, subprocess, sys, time
+import argparse, concurrent.futures, importlib.util, os, re, shlex, subprocess, sys, time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (level, command[, when]).  when: "local" / "ci" = only there; "ar_tests",
 # "vst_tests" = locally only if that scope of scripts/ci-scope.py changed.
 GROUPS = {
-    # needs the history: the freeze anchors read it (docs/eval-protocol-v2.md §6)
-    "eval": [("block", "python3 scripts/check-eval.py --require-history --base {base}")],
-    "quick": [
-        ("block", "dune test --force"),                                  # regression corpus (extracted parser)
+    # reads the sources and the history only: under a minute, no build, so CI
+    # repeats it on every pull request
+    "static": [
+        ("block", "python3 scripts/check-eval.py --require-history --base {base}"),      # docs/eval-protocol-v2.md §6
         ("block", "python3 scripts/check-ev.py --frozen"),               # the frozen EV evidence (docs/ev-protocol.md)
         ("block", "python3 scripts/check-profile-v1.py"),                # Profile v1, v2 freezes and their scripts' tests
         ("block", "python3 scripts/test_check_profile_v1.py"),
@@ -45,8 +51,12 @@ GROUPS = {
         ("block", "python3 scripts/test_check_p3_freeze.py"),            # the freeze itself: check-p3.sh
         ("block", "python3 scripts/impl-deps.py"),                       # refinement lemmas on the path of the implementation theorems
         ("block", "python3 scripts/check-impl-closure.py"),              # closure map and pinned scope (docs/impl-closure.md)
-        ("block", "python3 implementations/nginx/tools/check-e2e.py --closure"),   # e2e/closure.txt is the Require closure (docs/vst-link.md)
+        ("block", "python3 implementations/nginx/tools/check-e2e.py --closure"),   # e2e/closure.txt, and syntax Rocq 9.1 lacks (docs/vst-link.md)
+        ("block", "python3 scripts/test_pr_check.py"),
+        ("block", "python3 scripts/test_ci_scope.py"),
     ],
+    # regression corpus (extracted parser)
+    "corpus": [("block", "dune test --force")],
     # no Admitted, no axioms (docs/ci.md §8)
     "axioms": [
         ("block", "python3 scripts/check-axioms.py"),
@@ -65,8 +75,6 @@ GROUPS = {
     "vacuous": [("block", "python3 scripts/test_check_vacuous.py"), ("block", "python3 scripts/check-vacuous.py")],
     # the checkers' own tests
     "self-tests": [
-        ("block", "python3 scripts/test_pr_check.py"),
-        ("block", "python3 scripts/test_ci_scope.py"),
         ("block", "python3 scripts/test_audit_cache.py", "vst_tests"),
         ("block", "python3 scripts/vst/test_vstplan.py", "vst_tests"),
         ("block", "python3 scripts/test_check_eval.py", "ar_tests"),
@@ -260,14 +268,45 @@ def run(groups, event, base, env=None, root=REPO, call=None, full=False):
     return bad, rep
 
 
+# The record of a pass: a line of the message of an empty commit, so it names
+# the tree of the commit that carries it.
+RECORD = "Pr-Check: tree {tree} on main {main}"
+
+
+def verify(rev, root=REPO):
+    """Why the content of rev was not checked, or None if it was."""
+    msg, tree = git(root, "log", "-1", "--format=%B", rev), git(root, "rev-parse", f"{rev}^{{tree}}")
+    if msg is None or tree is None:
+        return f"{rev}: no such commit"
+    m = re.findall("^" + RECORD.format(tree="([0-9a-f]{40})", main="([0-9a-f]{40})") + "$", msg, re.M)
+    if not m:
+        return f"{rev[:12]}: its last commit records no pass of scripts/pr-check.py"
+    if m[-1][0] != tree.strip():
+        return f"{rev[:12]}: the content changed after scripts/pr-check.py passed"
+    if git(root, "merge-base", "--is-ancestor", m[-1][1], rev) is None:
+        return f"{rev[:12]}: the recorded main {m[-1][1][:12]} is not part of the branch"
+    return None
+
+
+def record(main, root=REPO):
+    tree = git(root, "rev-parse", "HEAD^{tree}").strip()
+    return git(root, "commit", "--allow-empty", "--no-verify", "-q", "-m",
+               "pr-check passed\n\n" + RECORD.format(tree=tree, main=main)) is not None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("groups", nargs="*", metavar="GROUP")
     ap.add_argument("--full", action="store_true", help="skip and reuse nothing")
     ap.add_argument("--event", default="", help="the GitHub event (CI)")
     ap.add_argument("--base", default="", help="the base commit (default: where HEAD left origin/main)")
+    ap.add_argument("--verify", metavar="REV", help="exit 0 if REV records a pass for its content")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args(argv)
+    if a.verify:
+        why = verify(a.verify)
+        print(f"pr-check: {why or a.verify[:12] + ': checked'}")
+        return 1 if why else 0
     if a.list:
         for g, cs in GROUPS.items():
             for c in cs:
@@ -289,12 +328,21 @@ def main(argv=None):
         print("pr-check: the build failed"); return 1
     groups = a.groups or list(GROUPS)
     head = (git(REPO, "rev-parse", "--short=12", "HEAD") or "").strip()
+    tree = (git(REPO, "rev-parse", "HEAD^{tree}") or "").strip()
     dirty = "" if a.event or not (git(REPO, "status", "--porcelain") or "").strip() else " with uncommitted changes"
     bad, rep = run(groups, a.event, base or "origin/main", full=a.full)
     lines = [f"- FAILED: `{c}`" for c in bad] + [f"- reported, fails the daily run: `{c}`" for c in rep]
     if not bad:
         lines.append(f"pr-check: {'all' if not a.groups else ' '.join(groups)} passed at {head}{dirty} (main {base[:12]})")
     print("\n".join(lines))
+    if not bad and not a.event and not a.groups:
+        clean = not (git(REPO, "status", "--porcelain") or "").strip() and (git(REPO, "rev-parse", "HEAD^{tree}") or "").strip() == tree
+        if dirty or not clean:
+            print("pr-check: not recorded: commit the changes and run it again")
+        elif record(base):
+            print("pr-check: recorded in a new empty commit: push the branch")
+        else:
+            print("pr-check: the pass could not be recorded: git commit failed"); return 1
     if a.event and bad and os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write("\n".join(lines) + "\n")

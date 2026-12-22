@@ -3,9 +3,8 @@ description: >-
   Record this run's passing VST builds of one implementation in its ledger and
   save the ledger (docs/ci.md).  Use it as the last step of the
   implementation's verdict job, without an `if`: it then runs only when the
-  verdict and every audit before it passed.  On main (pushes, scheduled and
-  manual runs) it extends the trusted ledger; on a pull request, the pull
-  request's own; anything else (releases, other branches) records nothing.
+  verdict and every audit before it passed.  Runs on main (pushes, scheduled
+  and manual runs) extend the trusted ledger; anything else records nothing.
 inputs:
   impl:
     description: nginx, haproxy, curl or e2e
@@ -35,7 +34,6 @@ runs:
           echo "kind=none" >> "$GITHUB_OUTPUT"; exit 0
         fi
         case "$EVENT:$REF" in
-          pull_request:*) echo "kind=pr" ;;
           release:*) echo "kind=none" ;;
           *:refs/heads/main) echo "kind=main" ;;
           *) echo "kind=none" ;;
@@ -48,23 +46,16 @@ runs:
         path: .vst-ledger/${{ inputs.impl }}
         key: vst-ledger-v1-${{ inputs.impl }}-${{ github.run_id }}-${{ github.run_attempt }}-latest
         restore-keys: vst-ledger-v1-${{ inputs.impl }}-
-    - uses: actions/cache/restore@v4
-      if: steps.kind.outputs.kind == 'pr'
-      with:
-        path: .vst-prledger/${{ inputs.impl }}
-        key: vst-prledger-v1-${{ inputs.impl }}-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}-latest
-        restore-keys: vst-prledger-v1-${{ inputs.impl }}-${{ github.event.pull_request.number }}-
     - name: Record this run's verified ${{ inputs.impl }} targets
       if: steps.kind.outputs.kind != 'none'
       shell: bash
       env:
         IMPL: ${{ inputs.impl }}
-        KIND: ${{ steps.kind.outputs.kind }}
         COMMIT: ${{ github.sha }}
         RUN: ${{ github.run_id }}-${{ github.run_attempt }}
         EVENT: ${{ github.event_name }}
       run: |
-        if [ "$KIND" = main ]; then L=.vst-ledger; S=/tmp/vst-plan/ledger; else L=.vst-prledger; S=/tmp/vst-plan/prledger; fi
+        L=.vst-ledger; S=/tmp/vst-plan/ledger
         mkdir -p "$L/$IMPL"
         if [ -d "$S/$IMPL" ]; then cp -r "$S/$IMPL/." "$L/$IMPL/"; fi
         python3 scripts/vst/vstplan.py record --impl "$IMPL" --plan /tmp/vst-plan --results /tmp/vst-res \
@@ -74,8 +65,3 @@ runs:
       with:
         path: .vst-ledger/${{ inputs.impl }}
         key: vst-ledger-v1-${{ inputs.impl }}-${{ github.run_id }}-${{ github.run_attempt }}
-    - uses: actions/cache/save@v4
-      if: steps.kind.outputs.kind == 'pr'
-      with:
-        path: .vst-prledger/${{ inputs.impl }}
-        key: vst-prledger-v1-${{ inputs.impl }}-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}
