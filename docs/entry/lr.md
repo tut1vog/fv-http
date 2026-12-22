@@ -10,7 +10,7 @@
 | 文献与理论定位审计 LR-I（LR01–LR10） | 完成，待交叉评审：命题、文献、对应关系与新颖性的登记，四份清单，下一阶段的问题与建议停止的工作；`make check-lr` | [`lr-v1.md`](lr-v1.md) |
 
 <!-- entry limitations-scope 3335 -->
-- **理论定位（LR-I）**：检索是定向的，没有引用追踪，不能支持「没有先例」；若干来源只读了摘录或书目，Giacobazzi–Ranzato–Scozzari 2000 的全文没有取得；新颖性等级是单人判断，N3 只是候选。完备性对应只针对常量与过滤，不针对组合；Profile v3 的有效子类是否构成抽象域未决。见 [`lr-v1.md`](lr-v1.md) 第 12 节。
+- **理论定位（LR-I）**：检索是定向的，没有引用追踪，不能支持「没有先例」；若干来源只读了摘录或书目，Giacobazzi–Ranzato–Scozzari 2000 的全文没有取得，其结论经前身与后续论文转引；新颖性等级是单人判断，N3 只是候选。完备性对应只针对常量与过滤，不针对组合；Profile v3 的有效子类是否构成抽象域未决。见 [`lr-v1.md`](lr-v1.md) 第 12 节。
 
 <!-- entry architecture-relations 6978 -->
 | 本仓库的概念 → 已有理论（LR-I） | 定理：`LRCorr.suff_forward`、`LRCorr.suff_backward`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix`、`LRCorr.strong_iff`；其余对应见登记 | `theories/LRCorr.v`、`evidence/lr/round-1/correspondence.json` | 部分消费与拒绝下的编码条件（LN-1）；对继续与组合完备的最粗观察（LN-2） |

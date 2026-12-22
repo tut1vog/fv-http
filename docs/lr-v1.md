@@ -14,7 +14,7 @@ LR 与 TD、IV 并行，只作外部审查。没有修改 TD 的设计、JD 的�
 4. **JD 的 Strong 是确定答案加两个条件，但不等于解释力。** 两个条件是独立结论已知与解释集非空。照抄答案的候选同样得到 Strong（`MTJoint.trivial_joint`、`MTAdmit.oracle_passes`）。[证明]
 5. **最有说服力的创新位置（Q5）在领域一侧与交叉处。** 首先是跨全部 RFC 选择的分帧一致（`Ambiguity.req_unique`，领域 N3 **候选**），其次是语言、部分消费与拒绝三者结合的合同与编码理论。前者有更早的相近工作 lean-http1，另有先后未核对的 ironhttp，陈述新颖性之前必须逐条对照。[判断]
 
-最重要的限制：检索按已知理论名定向进行，没有系统的引用追踪，不能支持「没有先例」。32 项来源中只有 6 篇直接检索了全文，19 项经摘录工具阅读（其中 3 项只是软件仓库的 README），7 项只取得书目或目录，包括 LR05 指定的 Giacobazzi–Ranzato–Scozzari 2000。
+最重要的限制：检索按已知理论名定向进行，没有系统的引用追踪，不能支持「没有先例」。34 项来源中只有 8 篇直接检索了全文，19 项经摘录工具阅读（其中 3 项只是软件仓库的 README），7 项只取得书目或目录，包括 LR05 指定的 Giacobazzi–Ranzato–Scozzari 2000。
 
 ## 1. 研究范围（LR01）
 
@@ -119,11 +119,13 @@ LR 与 TD、IV 并行，只作外部审查。没有修改 TD 的设计、JD 的�
 | 情形 | 完备壳 | 说明 |
 | --- | --- | --- |
 | 前向 | 总存在 | LB-04 引理 6.1 [文献] |
-| 后向 | 具体函数连续时存在；过滤与逆像算子保持任意并，满足条件 | LB-03，经 LB-04、LB-05 转述 [文献] |
+| 后向 | 具体函数连续时存在；过滤与逆像算子保持任意并，满足条件 | LB-33 定理 4.7；LB-03，经 LB-34、LB-04、LB-05 转述 [文献] |
 | 没有操作的性质族 | 加入答案即可 | `LRCorr.shell_family`、`MTPropExpr.fameq_coarsest` [证明] |
 | 有操作的性质族 | 右同余的商 | `LRCorr.nerode_coarsest`；操作须在 W 内封闭 [证明] |
 
-壳存在，不等于有限或可计算。TD 已有的下界（`TDJoint.ext_lower`）说明，仅「继续读取」一个操作就迫使观察记住未消费的边界。完备核的条件没有核对原文，不下结论。[未决]
+壳存在，不等于有限或可计算。TD 已有的下界（`TDJoint.ext_lower`）说明，仅「继续读取」一个操作就迫使观察记住未消费的边界。
+
+**完备核**（后向）只要具体函数单调就存在，连续时还能由迭代算出（LB-33 定理 4.4；LB-34 定理 2.1、§2.2.3）[文献]。上面用到的过滤与逆像算子保持任意并，满足条件。但核对本项目用处不大：它靠丢弃信息取得完备性，极端情形是什么也不区分的域。观察越粗越不可能充分（`MTSufficiency.refine_sufficient` 的逆否），所以观察不充分时，取核不能补救，只能取壳。[判断]
 
 **对项目的含义。** 在 Profile 固定操作族之前，完备性理论不能选出好的 Profile；固定以后，它能给出最粗的合格观察作为比较的下界。这是 LR-II 的入口。
 
@@ -250,7 +252,7 @@ LR 与 TD、IV 并行，只作外部审查。没有修改 TD 的设计、JD 的�
 | LK-01 | EXACT | LC-01、LC-02 | LB-25 | 取论域 W、等价关系 β(x)=β(y)。Q 可在观察上表达，当且仅当 Q 的下近似与上近似相同，即 Q 是粗糙集意义下的可定义集。BoxW、DiaW 就是两种近似 | 无 |
 | LK-02 | EXACT | LC-01 | LB-24 | 把执行当作数据库实例，β 当作视图 V，Q 当作布尔查询。V 决定 Q 的定义（视图相同则查询结果相同）逐字就是 ConstW | 无；原文另研究有限实例与具体查询语言，那些结论不随之转移 |
 | LK-03 | EXACT | LC-01、LC-05 | LB-04 | 令 ρ(X) = {x∈W \| ∃y∈W∩X, β(x)=β(y)}。ρ 是闭包；充分性当且仅当 ρ(Q)=Q，即抽象域对常量 Q 前向完备 | 无 |
-| LK-04 | EXACT | LC-01 | LB-04、LB-05 | 充分性当且仅当对每个 X ⊆ W，ρ(X∩Q)=ρ(ρ(X)∩Q)，即 ρ 对过滤算子 X ↦ X∩Q 后向完备 | 无 |
+| LK-04 | EXACT | LC-01 | LB-04、LB-05、LB-34 | 充分性当且仅当对每个 X ⊆ W，ρ(X∩Q)=ρ(ρ(X)∩Q)，即 ρ 对过滤算子 X ↦ X∩Q 后向完备 | 无 |
 | LK-05 | INSTANCE | LC-05 | LB-04 | 把性质族 Q_j 当作语言 L 的原子公式的语义。最粗的充分核就是逻辑等价的划分，对应最粗的强保持划分 | 无；一旦加入时序算子，对应的是带算子的强保持，本条不覆盖 |
 | LK-06 | CONDITIONAL | LC-05、LC-21 | LB-04 | 加入操作 op_k 后，核对操作稳定，当且仅当每个闭集的 op_k 逆像仍是闭集，即对各逆像算子前向完备；最粗的稳定充分核是「经任意操作序列后答案仍相同」 | 要先固定操作族（继续执行、组合、写方增长），且操作在合法执行内全定义；现行 Profile 没有登记这样的操作族 |
 | LK-07 | INSTANCE | LC-21 | LB-27 | 「继续任意多步后答案相同」是 Nerode 右同余；TDJoint.ext_lower 给出它在同一剩余总长下的一个下界 | 合法性使操作是部分的，故不是标准自动机的字面实例 |
@@ -324,11 +326,13 @@ LR 与 TD、IV 并行，只作外部审查。没有修改 TD 的设计、JD 的�
 | LB-30 | peterk（GitHub 仓库）, [ironhttp](https://github.com/peterk/ironhttp), 软件仓库，Verus 证明 | HTTP 相关工作 | 摘录 |
 | LB-31 | keithadler（GitHub 仓库）, [lean-http1](https://github.com/keithadler/lean-http1), 软件仓库，Lean 证明 | HTTP 相关工作 | 摘录 |
 | LB-32 | quinneydavid（GitHub 仓库）, [exunique](https://github.com/quinneydavid/exunique), 软件仓库 | HTTP 相关工作 | 摘录 |
+| LB-33 | R. Giacobazzi, F. Ranzato, [Completeness in Abstract Interpretation: A Domain Perspective](https://doi.org/10.1007/BFb0000474), AMAST 1997, LNCS 1349, 231–245 | 抽象解释 | 全文 |
+| LB-34 | R. Giacobazzi, F. Ranzato, [Incompleteness of States w.r.t. Traces in Model Checking](https://arxiv.org/abs/cs/0404048), arXiv 稿 v2；期刊版 Information and Computation 204(3), 2006 | 抽象解释 | 全文 |
 
 ## 12. 局限
 
 - 检索是定向的，在一天内完成，没有使用 Web of Science、Scopus 等数据库，没有追踪引用。它能支持「某结论已知」，不能支持「某结论没有先例」。
-- Giacobazzi–Ranzato–Scozzari 2000 的全文没有取得，完备壳的条件来自同一作者的后续论文与 Ranzato–Tapparo；完备核没有下结论。
+- Giacobazzi–Ranzato–Scozzari 2000 的全文没有取得，完备壳与完备核的条件来自前身论文（1997）与三篇后续论文的转述，没有核对原文的定理编号。
 - 摘录阅读的来源，定理编号可能与正式出版版本不同。
 - 三个 HTTP 形式化仓库只读了 README，没有读证明；ironhttp 的先后没有核对；Proven-Commons/http 的一个相关 PR 没有读到。
 - 创新等级是单人判断，没有独立评审。

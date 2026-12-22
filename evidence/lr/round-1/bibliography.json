@@ -45,9 +45,9 @@
   "kind": "ORIGINAL",
   "access": "METADATA_ONLY",
   "locations": [
-   "完备壳与完备核的存在性：经 LB-04 §2.2.3 与 LB-05 定理 2.1 转引"
+   "完备壳与完备核的存在性：经 LB-34 定理 2.1、LB-05 定理 2.1 与 LB-04 §2.2.3 转引"
   ],
-  "note": "全文未取得；本轮只使用两篇后续论文中的转述，没有核对原文定理编号"
+  "note": "全文未取得；本轮使用三篇后续论文中的转述与前身论文 LB-33，没有核对原文定理编号"
  },
  {
   "id": "LB-04",
@@ -537,5 +537,39 @@
    "README：经验证的唯一读法检查器与前缀证明"
   ],
   "note": "只读了 README"
+ },
+ {
+  "id": "LB-33",
+  "title": "Completeness in Abstract Interpretation: A Domain Perspective",
+  "authors": "R. Giacobazzi, F. Ranzato",
+  "year": 1997,
+  "venue": "AMAST 1997, LNCS 1349, 231–245",
+  "identifier": "DOI 10.1007/BFb0000474",
+  "link": "https://doi.org/10.1007/BFb0000474",
+  "direction": "抽象解释",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT",
+  "locations": [
+   "定理 4.4 单调函数的完备域对下确界封闭，故完备核（文中称 kernel）存在",
+   "定理 4.7 连续时完全完备域还对上确界封闭，故最小完全完备扩张存在"
+  ],
+  "note": "LB-03 的前身；作者机构库的扫描文字版；书目信息与 DOI 经 Crossref 核对"
+ },
+ {
+  "id": "LB-34",
+  "title": "Incompleteness of States w.r.t. Traces in Model Checking",
+  "authors": "R. Giacobazzi, F. Ranzato",
+  "year": 2005,
+  "venue": "arXiv 稿 v2；期刊版 Information and Computation 204(3), 2006",
+  "identifier": "arXiv cs/0404048",
+  "link": "https://arxiv.org/abs/cs/0404048",
+  "direction": "抽象解释",
+  "kind": "FOLLOW_UP",
+  "access": "FULL_TEXT",
+  "locations": [
+   "定理 2.1 重述 LB-03：连续函数族的完备壳与完备核存在，并由迭代给出",
+   "§2.2.3 仅单调时，完备壳可能不存在，完备核总存在"
+  ],
+  "note": "期刊卷期未另行核对"
  }
 ]
