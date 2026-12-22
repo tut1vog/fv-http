@@ -39,7 +39,7 @@
 | SD | v1.0，接口指纹 `906c8e586a93` | [`smuggling-core-v1.md`](smuggling-core-v1.md) | 同上 |
 | MT | v1.0，已验收闭合 | `051a6ed`，`docs/mt-v1-freeze.txt` | 数学评价标准；联合命题仍为 OPEN |
 | EVAL 基准 | `eval-benchmark-v1` | `a322ea9` | 已知开发基准：46 个主现象、4 个对照 |
-| EVAL 评分 | round-2b、round-3、round-4 | `da3f337`（前两轮）、`eea0ed6` | 只读。协议 v6 已冻结，按 v6 的轮次尚未产生，本文不引用 |
+| EVAL 评分 | round-2b、round-3、round-4 | `da3f337`（前两轮）、`eea0ed6` | 只读。基线之后合并的更正轮次 round-4b（协议 v6）不计入本轮；它的可比较数仍为 0，不改变本文结论 |
 
 研究范围是 HTTP/1.1 连接上两方对报文序列的解释差异，以及已有定义覆盖的分帧转换。主要目标是并列的 Q-CROSS 与 Q-END，由研究负责人于 2026-12-22 确定；研究域的准确边界仍待确定（OQ-01）。
 

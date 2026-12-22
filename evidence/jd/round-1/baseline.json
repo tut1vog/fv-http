@@ -69,7 +69,7 @@
   {
    "id": "EVAL",
    "name": "EVAL-I 至 EVAL-IV",
-   "version": "协议 v1–v6（v6 已冻结，尚无按 v6 的轮次）；基准 eval-benchmark-v1（a322ea9）；轮次 round-2、round-2b、round-3、round-4",
+   "version": "协议 v1–v6（登记提交处尚无按 v6 的轮次）；基准 eval-benchmark-v1（a322ea9）；轮次 round-2、round-2b、round-3、round-4",
    "anchor": "eea0ed6",
    "scope": "46 个主现象的分类、描述、局部表示与 SD 可比较性",
    "files": [
