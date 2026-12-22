@@ -291,26 +291,76 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
+      # About 1.5 GB, of the 10 GB GitHub keeps per repository: only main saves
+      # it, once per state of the sources, and prune-caches keeps the newest
+      # two.  A copy per commit and pull request evicted the VST toolchains and
+      # the e2e layers (docs/ci.md §12).
       - uses: actions/cache/restore@v4
+        id: dune
         with:
           path: ~/.cache/dune
-          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-src-${{ hashFiles('dune-project', 'theories/**', 'implementations/**', 'common/**', 'extraction/**', 'validation/**', 'tests/**', 'examples/**') }}
           restore-keys: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: Build proofs and extraction
+        id: compile
         run: dune build
       - name: Regression corpus, freezes checked without Rocq, closure files (scripts/pr-check.py)
         env:
           EVENT: ${{ github.event_name }}
         run: python3 scripts/pr-check.py quick --event "$EVENT"
-      # Saved even when a check above fails: what was built is still valid.
       - name: Trim the dune cache
-        if: always()
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: dune cache trim --size=2GB
+      # The jobs below take the cache as an artifact of this run, which does
+      # not count towards the cache quota.
+      - name: Pack the dune cache for the jobs below
+        shell: bash
+        run: tar -cf - -C ~/.cache dune | zstd -q -T0 -o "$RUNNER_TEMP/dune-cache.tar.zst"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dune-cache
+          path: ${{ runner.temp }}/dune-cache.tar.zst
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+      # Saved even when a check above fails, if everything compiled: what was
+      # built is still valid.
       - uses: actions/cache/save@v4
-        if: always()
+        if: >-
+          ${{ !cancelled() && steps.compile.outcome == 'success' && steps.dune.outputs.cache-hit != 'true' &&
+          github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        continue-on-error: true
         with:
           path: ~/.cache/dune
-          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+          key: ${{ steps.dune.outputs.cache-primary-key }}
+
+  # Keep the newest two of main's large caches (docs/ci.md §12).  The rest
+  # would push the toolchains out of the 10 GB quota.
+  prune-caches:
+    needs: build
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Delete older dune and e2e layer caches of main
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHES: repos/${{ github.repository }}/actions/caches
+        run: |
+          for prefix in dune- e2e-layers-v1-; do
+            gh api --paginate "$CACHES?ref=refs/heads/main&key=$prefix&sort=created_at&direction=desc&per_page=100" \
+              --jq '.actions_caches[] | [.id, .key] | @tsv' | tail -n +3 |
+            while IFS=$'\t' read -r id key; do
+              echo "deleting $key"
+              gh api -X DELETE "$CACHES/$id" || echo "::warning::could not delete $key"
+            done
+          done
 
   # The proof audits, one job per group of scripts/pr-check.py, which lists
   # the commands (docs/ci.md §10, §11).  All commands of a group run.  A
@@ -332,10 +382,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
-      - uses: actions/cache/restore@v4
-        with:
-          path: ~/.cache/dune
-          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+      - uses: ./.github/actions/restore-dune-cache
       - name: Build (from the cache)
         run: dune build
       # check-vacuous, ar-collect and the PES freeze comparison inside
@@ -351,20 +398,35 @@ jobs:
           path: .audit-ledger/${{ steps.ac.outputs.audit }}
           key: audit-ledger-v1-${{ steps.ac.outputs.audit }}-${{ github.run_id }}
           restore-keys: audit-ledger-v1-${{ steps.ac.outputs.audit }}-
+      # A pull request's own results, for its later pushes.  GitHub scopes
+      # these caches to the pull request: main never sees them.
+      - uses: actions/cache/restore@v4
+        if: steps.ac.outputs.audit != '' && github.event_name == 'pull_request'
+        with:
+          path: .audit-prledger/${{ steps.ac.outputs.audit }}
+          key: audit-prledger-v1-${{ steps.ac.outputs.audit }}-${{ github.event.pull_request.number }}-${{ github.run_id }}
+          restore-keys: audit-prledger-v1-${{ steps.ac.outputs.audit }}-${{ github.event.pull_request.number }}-
       - name: ${{ matrix.group }}
         id: run
         env:
           GROUP: ${{ matrix.group }}
           EVENT: ${{ github.event_name }}
           AUDIT_LEDGER: ${{ steps.ac.outputs.audit != '' && '.audit-ledger' || '' }}
+          AUDIT_PR_LEDGER: ${{ steps.ac.outputs.audit != '' && github.event_name == 'pull_request' && '.audit-prledger' || '' }}
           AUDIT_MODE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 'reuse' || 'full' }}
-          AUDIT_RECORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release' }}
+          AUDIT_RECORD: ${{ github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && github.event_name != 'release') }}
         run: python3 scripts/pr-check.py "$GROUP" --event "$EVENT"
       - uses: actions/cache/save@v4
-        if: steps.run.outputs.recorded == 'true'
+        if: steps.run.outputs.recorded == 'true' && github.event_name != 'pull_request'
         with:
           path: .audit-ledger/${{ steps.ac.outputs.audit }}
           key: audit-ledger-v1-${{ steps.ac.outputs.audit }}-${{ github.run_id }}-${{ github.run_attempt }}
+      # Also when another command of the group failed: this audit passed.
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.run.outputs.recorded == 'true' && github.event_name == 'pull_request' }}
+        with:
+          path: .audit-prledger/${{ steps.ac.outputs.audit }}
+          key: audit-prledger-v1-${{ steps.ac.outputs.audit }}-${{ github.event.pull_request.number }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   # The executable checks against independent sources and real nginx, when
   # what they compare changed (scripts/ci-scope.py) and every day.
@@ -376,10 +438,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
-      - uses: actions/cache/restore@v4
-        with:
-          path: ~/.cache/dune
-          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
+      - uses: ./.github/actions/restore-dune-cache
       - name: Build (from the cache)
         run: dune build
       - name: Independent-source cases (validation/xcheck)
@@ -634,39 +693,50 @@ jobs:
       # by the sha256 of their staged sources and those of the layers below
       # (tools/build-e2e.sh, docs/ci.md §3): a change to e2e/*.v or to one
       # unit recompiles only what depends on it.  Pushes to main and pull
-      # requests read the cache that trusted runs on main write; scheduled,
+      # requests read the cache that trusted runs on main write, and a pull
+      # request also its own (main never sees it); scheduled,
       # manual and release runs compile everything.
       - uses: actions/cache/restore@v4
         if: steps.late.outputs.reused != 'true' && (github.event_name == 'push' || github.event_name == 'pull_request')
         with:
           path: /tmp/e2e-layers
           key: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-${{ github.run_id }}
-          restore-keys: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-
+          # a pull request's own layers first (none has this prefix on main)
+          restore-keys: |
+            e2e-prlayers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-${{ github.event.pull_request.number }}-
+            e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-
       - name: Build the units of e2e/units.txt, the fv-http closure and e2e/ in one kernel, then audit
         if: steps.late.outputs.reused != 'true'
         env:
           E2E_LAYER_CACHE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && '/tmp/e2e-layers' || '' }}
           E2E_LAYER_OUT: /tmp/e2e-layers-new
         run: nix develop --impure .#nginx --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
-      # Only a passing build of a trusted run on main writes the layers, and
-      # only when it compiled one: the new cache holds exactly this build's.
+      # Only a passing build of a trusted run on main writes main's layers; a
+      # pull request keeps its own also when e2e/*.v or the audit failed after
+      # the layers compiled.  Only when a layer was compiled.  Saved from the
+      # path they are restored to: the path is part of a cache's identity.
       - name: Layers compiled in this run
         id: layers
-        if: steps.late.outputs.reused != 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release'
+        if: >-
+          ${{ !cancelled() && steps.late.outputs.reused != 'true' && (github.event_name == 'pull_request' ||
+          (github.ref == 'refs/heads/main' && github.event_name != 'release')) }}
         shell: bash
         run: |
           L=implementations/nginx/_build/e2e/layers.tsv
           [ -f "$L" ] && cat "$L"
-          if awk -F'\t' '$2 == "pass" { ok = 1 } END { exit !ok }' /tmp/vst-out/e2e--nginx/status 2>/dev/null \
+          if { [ "$GITHUB_EVENT_NAME" = pull_request ] ||
+               awk -F'\t' '$2 == "pass" { ok = 1 } END { exit !ok }' /tmp/vst-out/e2e--nginx/status 2>/dev/null; } \
+             && [ -d /tmp/e2e-layers-new ] \
              && awk -F'\t' '$3 == "built" { b = 1 } END { exit !b }' "$L" 2>/dev/null; then
+            rm -rf /tmp/e2e-layers && mv /tmp/e2e-layers-new /tmp/e2e-layers
             echo "save=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/cache/save@v4
-        if: steps.layers.outputs.save == 'true'
+        if: ${{ !cancelled() && steps.layers.outputs.save == 'true' }}
         continue-on-error: true
         with:
-          path: /tmp/e2e-layers-new
-          key: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/e2e-layers
+          key: ${{ github.event_name == 'pull_request' && format('e2e-prlayers-v1-{0}-{1}-{2}', runner.os, hashFiles('flake.nix', 'flake.lock'), github.event.pull_request.number) || format('e2e-layers-v1-{0}-{1}', runner.os, hashFiles('flake.nix', 'flake.lock')) }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Record ${{ matrix.target }} for runs waiting on the same inputs (main only)
         id: one
         if: steps.late.outputs.reused != 'true' && steps.fp.outputs.fp != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release'
