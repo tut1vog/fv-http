@@ -61,12 +61,17 @@ def sha(p):
     return hashlib.sha256(open(p, 'rb').read()).hexdigest() if os.path.exists(p) else None
 
 
+OPTIONAL = ('docs/pc-layers.tsv', 'docs/pc-cross-build.tsv')  # as scripts/pc-report.py reads them
+
+
 def manifest(root, src):
     impls = pcimpl.load_impls(root)
     rel = lambda p: os.path.relpath(p, root)  # noqa: E731
     data = {}
     for f in ('docs/pc-evidence.tsv', 'docs/pc-premises.tsv', 'docs/pc-compositions.json',
               'docs/pc-layers.tsv', 'docs/pc-cross-build.tsv'):
+        if f in OPTIONAL and not os.path.exists(os.path.join(root, f)):
+            continue
         data[f] = sha(os.path.join(root, f))
     sources = {}
     for i, d in sorted(impls.items()):

@@ -164,7 +164,11 @@ def support_sections(ev, cl):
     return L
 
 
-def read_table(path):
+def read_table(root, name):
+    """An optional table of the component under --root (none: no rows)."""
+    path = os.path.join(root, name)
+    if not os.path.exists(path):
+        return []
     ls = [l.rstrip('\n').split('\t') for l in open(path, encoding='utf-8') if l.strip() and not l.startswith('#')]
     if any(len(r) != len(ls[0]) for r in ls):
         sys.exit(f'{path}: a row does not have {len(ls[0])} columns')
@@ -181,6 +185,8 @@ def layer_sections(ev, layers, cross):
     """IV-F04: docs/pc-layers.tsv, one table per topic; IV-F03: docs/pc-cross-build.tsv.
     A layer's level is computed, and what its machine rows rest on by hand
     (their trust and premises) is printed next to it."""
+    if not layers and not cross:
+        return []
     L = ['## 分层结论（IV-F04）', '',
          '每一层的等级由证据表算出，不能手工设定。一层的机器证明只说明这一层，不能当作下面各层的结论。'
          '“另依赖”是这一层的机器证明行直接登记的人工审查与前提。', '']
@@ -276,7 +282,7 @@ def report(root, src=None):
         L += kind_table(ev, below) + claim_sections(ev, rows_by_kind(ev, below)) + support_sections(ev, cl)
         L += tcb_sections(ev, below, {c['theorem'].split('.')[0]} | {impls[p]['evidence']['impl_model'].split('.')[0]
                                                                    for p in c['parts'] if p in impls}, auds) + ['']
-    L += layer_sections(ev, read_table(os.path.join(src, 'docs/pc-layers.tsv')), read_table(os.path.join(src, 'docs/pc-cross-build.tsv')))
+    L += layer_sections(ev, read_table(root, 'docs/pc-layers.tsv'), read_table(root, 'docs/pc-cross-build.tsv'))
     L += ['## 成本（PC120）', '',
           '| 实现 | Rocq 文件 | 行数 | 定理 | 任务 | 源码对应行 | 机器 | 审查 | 经验 | 前提 | open |',
           '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
@@ -328,7 +334,7 @@ def statements(root, src=None):
          '每条声明都是有条件的：只有下面列出的条件全部成立时，它才是关于源码的结论；'
          '否则它只是实现侧模型的结论（机器证明部分）。符合性指有限观察迹包含（`PCCore.ConformsOn`），'
          '不是等价，也不包括终止、活性或性能。', '']
-    layers = read_table(os.path.join(src, 'docs/pc-layers.tsv'))
+    layers = read_table(root, 'docs/pc-layers.tsv')
     allc = {}
     for cl, who, prof in claims:
         cc = pcimpl.claim_closure(ev, cl)
