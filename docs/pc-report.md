@@ -80,7 +80,7 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 33 �
 **辅助证据（不计入依赖）：**
 
 - `H4`（haproxy，projection）（PCEvidHap.relh_gave PCEvidHap.relh_net）：PC32: RelH does not read h_gave and keeps holding when h_net moves within its bounds
-- `H16g`（haproxy，IStepH -> HBStep -> BStep）（PCHapImpl.hap_stage_evidence_gave PCHapImpl.igave_envback）：PC-F22: the same Evidence on IGave (never gave up) alone, IEnv weakened through PCEvid.evidence_weaken: the qw_ok half is left for a composition to discharge (P4); for HAProxy alone it is H16
+- `H16g`（haproxy，IStepH -> HBStep -> BStep）（PCHapImpl.hap_stage_evidence_gave）：PC-F22, PC-F27: Evidence of the staged connection against HBStep on IGave (never gave up) alone, rebuilt from the local obligations (istep_init, istep_internal and istep_obs at IGave) and igave_envback: not obtained from H16 through evidence_weaken; the qw_ok half is left for a composition to discharge (P4); for HAProxy alone it is H16
 - `G4`（any，I -> M）（PCEvid.evidence_weaken PCEvid.envback_and PCEvid.conforms_on_discharge）：PC37: strengthen, conjoin and discharge environment assumptions
 - `G5`（any，I -> M）（PCEvid.evidence_not_necessary）：the obligations are sufficient, not necessary
 - `G6`（any，I -> M）（PCEvidKit.case_conforms PCEvidKit.case_reach PCEvidKit.case_internal_pi PCEvidKit.case_profile PCCases.hap_case_profile PCCases.ngx_case_conn）：PC114: one case interface (PCEvidKit.Case: state, events, label, projection, invariant, environment, Evidence) with the generic conformance, reach and profile theorems; instances for nginx (PCCases.ngx_case) and HAProxy (PCCases.hap_case) give back the existing component theorems
@@ -122,16 +122,16 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 33 �
 
 ### 结论 `N12`：conditional
 
-the C program conforms to the front-end profile（C -> NStep）。依赖的 42 行：
+the C program conforms to the front-end profile（C -> NStep）。依赖的 43 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
-| 机器证明 | 21 | G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8e N8f N8g N8l N8m N8p |
+| 机器证明 | 22 | G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8e N8f N8g N8l N8m N8p N8y |
 | 人工审查 | 9 | N5 N6 N7 N8h N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查 | 1 | N9 |
 | 前提 | 9 | N10 N11 N15 N16 N17 N18 N8i N8j N8k |
 | open | 2 | N13 N8n |
-| 合计 | 42 | |
+| 合计 | 43 | |
 
 **适用条件（前提）：**
 
@@ -175,7 +175,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 - `N5m`（closed）：`PCNgxConn.conn_init`
 - `N6m`（closed）：`PCNgxConn.conn_internal`
 - `N7m`（closed）：`PCNgxConn.conn_obs` `PCNgxConn.close_state`
-- `N8`（closed）：`PCNgxDecide.idec_graph` `PCNgxDecide.ngx_idec_profile` `CallerHandoff.unified_c_req` `CallerCompose.line_c_req` `PCNgxCover.idecx_graph` `PCNgxCover.caller_graph` `PCNgxCover.ngx_caller_profile` `PCNgxFinal.idecy_graph` `PCNgxFinal.ngx_caller_profile2`
+- `N8`（closed）：`PCNgxDecide.idec_graph` `PCNgxDecide.ngx_idec_profile` `CallerHandoff.unified_c_req` `CallerCompose.line_c_req` `PCNgxCover.idecx_graph` `PCNgxCover.caller_graph` `PCNgxCover.ngx_caller_profile` `PCNgxCover.header_caller_err` `PCNgxCover.lh_split`
 - `N8a`（unit:ngx_http_parse_request_line-proof-1.31.10）：`Verif_request_line.body_ngx_http_parse_request_line`
 - `N8b`（unit:ngx_http_process_request_line-proof）：`Verif_process_line_proj.run_proj` `Verif_process_line_proj.run_headers_stream`
 - `N8c`（e2e）：`ExE2E.nginx_c_exec_rl_ret`
@@ -183,9 +183,10 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 - `N8e`（unit:ngx_http_process_request_headers-proof）：`Verif_prh.body_ngx_http_process_request_headers` `PrhHand.headers_entry` `PrhHand.headers_exit`
 - `N8f`（unit:ngx_http_process_request_header-proof）：`Verif_prh_header.body_ngx_http_process_request_header`
 - `N8g`（unit:ngx_http_request_body_chunked_filter-proof）：`RbHand.kcalls_proj`
-- `N8l`（closed）：`PCNgxFinal.kcall_rc` `PCNgxFinal.crejbody_vacuous` `PCNgxFinal.kloope_step` `PCNgxFinal.body_err` `PCNgxFinal.chunked_err_at` `PCNgxFinal.idecy_graph`
-- `N8m`（closed）：`PCNgxFinal.caller_cover2` `PCNgxFinal.caller_classify` `PCNgxFinal.caller_unproved` `PCNgxFinal.wait_line_more` `PCNgxFinal.wait_hdr_more` `PCNgxFinal.wait_len_more` `PCNgxFinal.wait_sim` `PCNgxCover.header_caller_err` `PCNgxCover.lh_split`
+- `N8l`（closed）：`PCNgxFinal.kcall_rc` `PCNgxFinal.crejbody_vacuous` `PCNgxFinal.kloope_step` `PCNgxFinal.body_err` `PCNgxFinal.chunked_err_at`
+- `N8m`（closed）：`PCNgxFinal.caller_cover2` `PCNgxFinal.caller_classify` `PCNgxFinal.caller_unproved` `PCNgxFinal.wait_line_more` `PCNgxFinal.wait_hdr_more` `PCNgxFinal.wait_len_more` `PCNgxFinal.wait_sim` `PCNgxFinal.ngx_caller_profile2`
 - `N8p`（closed）：`PCNgxConn.conn_internal`
+- `N8y`（closed）：`PCNgxFinal.idecy_graph`
 
 **非空性证据（不计入依赖）：**
 
@@ -198,12 +199,13 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 - `G4`（any，I -> M）（PCEvid.evidence_weaken PCEvid.envback_and PCEvid.conforms_on_discharge）：PC37: strengthen, conjoin and discharge environment assumptions
 - `G5`（any，I -> M）（PCEvid.evidence_not_necessary）：the obligations are sufficient, not necessary
 - `G6`（any，I -> M）（PCEvidKit.case_conforms PCEvidKit.case_reach PCEvidKit.case_internal_pi PCEvidKit.case_profile PCCases.hap_case_profile PCCases.ngx_case_conn）：PC114: one case interface (PCEvidKit.Case: state, events, label, projection, invariant, environment, Evidence) with the generic conformance, reach and profile theorems; instances for nginx (PCCases.ngx_case) and HAProxy (PCCases.hap_case) give back the existing component theorems
+- `N14p3`（nginx，IStep -> NStep (Profile 3.0)）（PCFinal.pcf_ngx_p3）：PC137: N14 read in Profile 3.0: the ordered observations of IStep (P3PC.lsp, events classified by P3Chain.fio) are included in those of the nginx component profile on Env (P3PC.OObsLeOn), by P3PC.conforms_oobs; one-way, no converse
 
 **可信基与剩余假设（PC129）：**
 
 | 层次 | 行 |
 | --- | --- |
-| 模型层（机器证明，对象是通用理论或手写模型） | G1 G3 N1 N2 N3 N8 N8l N8m |
+| 模型层（机器证明，对象是通用理论或手写模型） | G1 G3 N1 N2 N3 N8 N8l N8m N8y |
 | 实现模型符合性（机器证明，对象是实现侧模型） | N13m N14 N5m N6m N7m N8p |
 | 源码层机器证明（对象是固定版本的源码或其 Clight） | N8a N8b N8c N8d N8e N8f N8g |
 | 源码对应（人工审查） | N5 N6 N7 N8h N8o1 N8o2 N8o3 N8o4 N8o5 |
@@ -212,7 +214,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 | 开放义务 | N13 N8n |
 
 机器证明依赖的公理：
-- 无公理（Print Assumptions：Closed under the global context）：G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8l N8m N8p
+- 无公理（Print Assumptions：Closed under the global context）：G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8l N8m N8p N8y
 - VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_parse_request_line-proof-1.31.10）：N8a
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_process_request_header-proof）：N8f
@@ -231,7 +233,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 
 - 组成：nginx 1.31.10、HAProxy 3.5.0
 - Profile `PCChain.JStepL`；组合定理 `PCNgxHapStage.nh_stage_profile_dis`（行 P4）；非空见证 `PCNgxHapStageRun.nh_stage_witness`（行 P4w）
-- 组合中消去的单独运行前提：H13（由 P0 P4 的 discharges 列给出；这些行在 `P3` 的逻辑依赖路径上，被消去的行不在 `P3` 依赖的行中）
+- 组合中消去的单独运行前提：H12m H13（由 P0 P4 的 discharges 列给出；这些行在 `P3` 的逻辑依赖路径上，被消去的行不在 `P3` 依赖的行中）
 
 ### 结论 `P3`：conditional
 
@@ -239,7 +241,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
-| 机器证明 | 41 | G1 G2 G3 G4 H1 H12m H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8e N8f N8g N8l N8m N8p P0 P1 P4 |
+| 机器证明 | 41 | G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8e N8f N8g N8l N8m N8p N8y P0 P1 P4 |
 | 人工审查 | 14 | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查 | 2 | H9 N9 |
 | 前提 | 15 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8i N8j N8k |
@@ -296,10 +298,9 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 - `G1`（closed）：`PCEvid.evidence_sufficient` `PCEvid.evidence_to_profile` `PCEvid.evidence_reach`
 - `G2`（closed）：`PCEvid.evidence_par`
 - `G3`（closed）：`PCEvid.evidence_contract` `PCCore.contract_sim` `PCCore.contract_crash`
-- `G4`（closed）：`PCEvid.evidence_weaken` `PCEvid.envback_and` `PCEvid.conforms_on_discharge`
 - `H1`（closed）：`PCHap.hap_backend_conforms`
-- `H12m`（closed）：`PCHapImpl.istep_envback`
-- `H16g`（closed）：`PCHapImpl.hap_stage_evidence_gave` `PCHapImpl.igave_envback`
+- `H12g`（closed）：`PCHapImpl.igave_envback`
+- `H16g`（closed）：`PCHapImpl.hap_stage_evidence_gave`
 - `H2`（closed）：`PCEvidHap.hap_impl_profile`
 - `H3`（closed）：`PCEvidHap.hap_contract_profile` `PCEvidHap.hbstepg_graph`
 - `H5m`（closed）：`PCHapImpl.istep_init`
@@ -320,7 +321,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 - `N5m`（closed）：`PCNgxConn.conn_init`
 - `N6m`（closed）：`PCNgxConn.conn_internal`
 - `N7m`（closed）：`PCNgxConn.conn_obs` `PCNgxConn.close_state`
-- `N8`（closed）：`PCNgxDecide.idec_graph` `PCNgxDecide.ngx_idec_profile` `CallerHandoff.unified_c_req` `CallerCompose.line_c_req` `PCNgxCover.idecx_graph` `PCNgxCover.caller_graph` `PCNgxCover.ngx_caller_profile` `PCNgxFinal.idecy_graph` `PCNgxFinal.ngx_caller_profile2`
+- `N8`（closed）：`PCNgxDecide.idec_graph` `PCNgxDecide.ngx_idec_profile` `CallerHandoff.unified_c_req` `CallerCompose.line_c_req` `PCNgxCover.idecx_graph` `PCNgxCover.caller_graph` `PCNgxCover.ngx_caller_profile` `PCNgxCover.header_caller_err` `PCNgxCover.lh_split`
 - `N8a`（unit:ngx_http_parse_request_line-proof-1.31.10）：`Verif_request_line.body_ngx_http_parse_request_line`
 - `N8b`（unit:ngx_http_process_request_line-proof）：`Verif_process_line_proj.run_proj` `Verif_process_line_proj.run_headers_stream`
 - `N8c`（e2e）：`ExE2E.nginx_c_exec_rl_ret`
@@ -328,9 +329,10 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 - `N8e`（unit:ngx_http_process_request_headers-proof）：`Verif_prh.body_ngx_http_process_request_headers` `PrhHand.headers_entry` `PrhHand.headers_exit`
 - `N8f`（unit:ngx_http_process_request_header-proof）：`Verif_prh_header.body_ngx_http_process_request_header`
 - `N8g`（unit:ngx_http_request_body_chunked_filter-proof）：`RbHand.kcalls_proj`
-- `N8l`（closed）：`PCNgxFinal.kcall_rc` `PCNgxFinal.crejbody_vacuous` `PCNgxFinal.kloope_step` `PCNgxFinal.body_err` `PCNgxFinal.chunked_err_at` `PCNgxFinal.idecy_graph`
-- `N8m`（closed）：`PCNgxFinal.caller_cover2` `PCNgxFinal.caller_classify` `PCNgxFinal.caller_unproved` `PCNgxFinal.wait_line_more` `PCNgxFinal.wait_hdr_more` `PCNgxFinal.wait_len_more` `PCNgxFinal.wait_sim` `PCNgxCover.header_caller_err` `PCNgxCover.lh_split`
+- `N8l`（closed）：`PCNgxFinal.kcall_rc` `PCNgxFinal.crejbody_vacuous` `PCNgxFinal.kloope_step` `PCNgxFinal.body_err` `PCNgxFinal.chunked_err_at`
+- `N8m`（closed）：`PCNgxFinal.caller_cover2` `PCNgxFinal.caller_classify` `PCNgxFinal.caller_unproved` `PCNgxFinal.wait_line_more` `PCNgxFinal.wait_hdr_more` `PCNgxFinal.wait_len_more` `PCNgxFinal.wait_sim` `PCNgxFinal.ngx_caller_profile2`
 - `N8p`（closed）：`PCNgxConn.conn_internal`
+- `N8y`（closed）：`PCNgxFinal.idecy_graph`
 - `P0`（closed）：`PCNginxHap.nh_domh` `PCNginxHap.nh_writes`
 - `P1`（closed）：`PCEvidNginx.nh_impl_profile` `PCNginxHap.nginx_hap_conforms`
 - `P4`（closed）：`PCNgxHapStage.nh_stage_profile_dis`
@@ -350,13 +352,14 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 - `G5`（any，I -> M）（PCEvid.evidence_not_necessary）：the obligations are sufficient, not necessary
 - `G6`（any，I -> M）（PCEvidKit.case_conforms PCEvidKit.case_reach PCEvidKit.case_internal_pi PCEvidKit.case_profile PCCases.hap_case_profile PCCases.ngx_case_conn）：PC114: one case interface (PCEvidKit.Case: state, events, label, projection, invariant, environment, Evidence) with the generic conformance, reach and profile theorems; instances for nginx (PCCases.ngx_case) and HAProxy (PCCases.hap_case) give back the existing component theorems
 - `G7`（any，callee）（PCStaged.staged_graph PCStaged.grun_inv PCStaged.sinvg_go PCStaged.sinvg_stop PCHapStagedInst.hap_staged PCHapStagedInst.hap_staged_graph PCHapStagedInst.hap_sinv_sinvg）：PC115: one staged-parsing interface (PCStaged.StagedContract: initial residual, consuming call, stopping call) gives that every decision of a run of stage calls is the whole-input parser's on history ++ buffer (incremental parsing correctness); HAProxy's scall is an instance (PCHapStagedInst.hap_staged)
+- `P4p3`（nginx+haproxy，IStep ‖ IStepH -> chain (Profile 3.0)）（PCFinal.pcf_nh_p3 PCFinal.pcf_p3o45）：PC137: P4 read in Profile 3.0: the ordered observations of IStep ‖ IStepH (classified by P3Chain.jio) are included in those of the joint profile JStepL on Env ∧ IGave; one-way, no converse; P3-O45: the same with P3's instance P3NgxChain.conn_hap_p3, its HAProxy Evidence premise supplied by hap_stage_evidence_gave
 
 **可信基与剩余假设（PC129）：**
 
 | 层次 | 行 |
 | --- | --- |
-| 模型层（机器证明，对象是通用理论或手写模型） | G1 G2 G3 G4 H1 H2 H3 H8h2 H8i N1 N2 N3 N8 N8l N8m P0 P1 |
-| 实现模型符合性（机器证明，对象是实现侧模型） | H12m H16g H5m H6m H7m N13m N14 N5m N6m N7m N8p P4 |
+| 模型层（机器证明，对象是通用理论或手写模型） | G1 G2 G3 H1 H2 H3 H8h2 H8i N1 N2 N3 N8 N8l N8m N8y P0 P1 |
+| 实现模型符合性（机器证明，对象是实现侧模型） | H12g H16g H5m H6m H7m N13m N14 N5m N6m N7m N8p P4 |
 | 源码层机器证明（对象是固定版本的源码或其 Clight） | H8a H8b H8c H8d H8e N8a N8b N8c N8d N8e N8f N8g |
 | 源码对应（人工审查） | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查（difftest，只作源码可信性） | H9 N9 |
@@ -364,7 +367,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 | 开放义务 | H12 H8g H8h1 N13 N8n |
 
 机器证明依赖的公理：
-- 无公理（Print Assumptions：Closed under the global context）：G1 G2 G3 G4 H1 H12m H16g H2 H3 H5m H6m H7m H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8l N8m N8p P0 P1 P4
+- 无公理（Print Assumptions：Closed under the global context）：G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8l N8m N8p N8y P0 P1 P4
 - VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c
 - Clight 语义上的定理（h1 的 Print Assumptions 列表）（implementations/haproxy/scripts/check-assumptions-h1.sh）：H8e
 - VST 的公理（只允许 VST 的公理列表）（implementations/haproxy/scripts/check-assumptions.sh）：H8a H8b H8c H8d
@@ -382,6 +385,16 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 42 �
 | 实现 | Rocq 文件 | 行数 | 定理 | 任务 | 源码对应行 | 机器 | 审查 | 经验 | 前提 | open |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | HAProxy 3.5.0 | 4 | 1237 | 61 | 20 | 38 | 17 | 5 | 1 | 7 | 3 |
-| nginx 1.31.10 | 5 | 2210 | 81 | 50 | 40 | 21 | 9 | 1 | 9 | 2 |
+| nginx 1.31.10 | 5 | 2210 | 81 | 50 | 40 | 22 | 9 | 1 | 9 | 2 |
+
+## 复现等级（PC-F28）
+
+| 等级 | 含义 | 检查入口 | 状态 |
+| --- | --- | --- | --- |
+| R1 | 数据、证据图、报告与最终声明可以逐字节重新生成 | `scripts/pc-repro.py --check`（在 `scripts/pc-accept.sh` 中） | 检查 |
+| R2 | 在固定的证明环境（`flake.lock`）中，Rocq 定理与公理审计可以重新通过 | `scripts/pc-accept.sh --with-proofs`（CI 的构建与 `check-assumptions.sh`） | 检查（由证明构建完成，复现清单只记录工具链与 Rocq 文件的哈希） |
+| R3 | 固定的上游源码、抽取过程、工具链与完整证明从头复现 | 设置各描述文件的 `src_env` 后运行 `scripts/check-pc-source-map.py`（只核对哈希与行号） | 只登记（提交与指纹），源码树与抽取过程不由本方法提供 |
+
+三个等级不能互相替代：R1 通过不说明证明可以重新检查，R2 通过不说明源码与抽取可以复现。
 
 行数与定理数按描述文件 `evidence.rocq_files` 列出的文件计（定理为 Theorem、Lemma、Corollary）；任务数取描述文件的 `evidence.tasks`；证据行按结论依赖的行计。度量方法见 [`pc-method.md`](pc-method.md) 的 PC120 一节。

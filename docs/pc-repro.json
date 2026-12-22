@@ -1,8 +1,8 @@
 {
  "data": {
   "docs/pc-compositions.json": "30d6fd93cc12549f8c35b000207c45b6d0d08144aafcc855e8380bf5dec98e56",
-  "docs/pc-evidence.tsv": "046d0fb4ebbc616db3aa8eb4966849fdae9c4c882210c6ec2c459a6beeef261e",
-  "docs/pc-premises.tsv": "86a2fd2804262d6e68a669c53aecd29e7ca1def5362f7d088122e7db51d2fd41",
+  "docs/pc-evidence.tsv": "1697ca5af6f79adf41c14d8056fb5834ebb5ce98527acaf909d618f977c84357",
+  "docs/pc-premises.tsv": "e88e6c9dd270c8e7cc7305b5464cf4c2bb65895d67b8b3f1f6b671a1c49ef8f7",
   "implementations/haproxy/pc-source/fingerprints.tsv": "c9d38971876da042dc1e43c22aac3e6c55a35ecbbd4911beaf3356ecd757dbca",
   "implementations/haproxy/pc-source/impl.json": "5e7bdd659e19f18b2df801740fc0277b9e7c2aae351beebc7c627df3752bb81f",
   "implementations/haproxy/pc-source/istep-basis.tsv": "91f0576c62a14816a26772d0df5d2a0d7aa63577f7991ee9cfdf774f5e5b1833",
@@ -12,10 +12,40 @@
   "implementations/nginx/pc-source/istep-basis.tsv": "5d683fed02540eef36fc73849de80c4b962d084aee8bd621bc50f88a684bb037",
   "implementations/nginx/pc-source/source-map.tsv": "f48db9b88636ee6e12a30f9646700da15e918fac23fc0d5fbc171f4c25c57ed4"
  },
- "format": "pc-repro/1",
+ "format": "pc-repro/2",
+ "levels": {
+  "R1": {
+   "check": "scripts/pc-repro.py --check (in scripts/pc-accept.sh)",
+   "records": [
+    "data",
+    "sources",
+    "outputs"
+   ],
+   "status": "checked",
+   "what": "data, evidence graph and report regenerate byte for byte"
+  },
+  "R2": {
+   "check": "scripts/pc-accept.sh --with-proofs (CI: build, check-assumptions)",
+   "records": [
+    "toolchain",
+    "rocq"
+   ],
+   "status": "checked by the proof build, not by this script",
+   "what": "Rocq theorems and their Print Assumptions audit pass in the pinned proof environment"
+  },
+  "R3": {
+   "check": "scripts/check-pc-source-map.py with each descriptor src_env set (hashes and lines only)",
+   "records": [
+    "sources"
+   ],
+   "status": "recorded, not provided: source trees and the extraction run are outside the method",
+   "what": "pinned upstream sources, extraction and the whole proof reproduce from scratch"
+  }
+ },
  "outputs": {
-  "docs/pc-evidence-graph.json": "0fddacafe27286b617db2dc72ee1fa5d8c3969e409108c4c3013179441754323",
-  "docs/pc-report.md": "f333d77f09029e9fc35b5039dd1d03cb9fad325f9507da6d7514b2e16564cfd6"
+  "docs/pc-evidence-graph.json": "9eda252363840113a6a4930deba1325eeb930d636e064f4f5a2e78e2e18897c4",
+  "docs/pc-report.md": "4617f719ed99274894490ebcbfd447a5d6043c2ed9b09512dbf07b9ab10a81c6",
+  "docs/pc-statements.md": "904dde10bbb0c678290d0fc480f4bc4d7a705723867f807239d0371a9b318b8c"
  },
  "rocq": {
   "implementations/haproxy/h1/theories/H1Main.v": "8e1700befbeaee3c0495683fcaecfb5256abf9096474a633c41a3ecd9bacc860",
@@ -30,6 +60,7 @@
   "implementations/nginx/bridge/CallerHandoff.v": "26e222a6bfa7bc4b3e2d11c6cc1e14f1ab8acd1278e7104ec4dd187ba7d8fc47",
   "implementations/nginx/bridge/PCCases.v": "8feaebe429fd70fd10776f96510f9610d1ed6d73074d76980bac35eedfde50d6",
   "implementations/nginx/bridge/PCEvidNginx.v": "030ede8e8a05c68f74d294e9bb59032fabb5755bc3816dfc6cb81d7dc6779a47",
+  "implementations/nginx/bridge/PCFinal.v": "183309679c70b7d72aa73cfe6126e34943b2bb31d895f20e73f0d98e040e1528",
   "implementations/nginx/bridge/PCNginxComp.v": "9ca86fcf680a1d30943d5d5e090560ee1cb2fbfe6b104f3c593dcb3cf81e1579",
   "implementations/nginx/bridge/PCNginxHap.v": "2013d761403257258d8e9e180ed09803e1714aeffedf1d1c5dfedde3553e6066",
   "implementations/nginx/bridge/PCNginxHapRun.v": "7099bf9db088467ebde61a1772d459aaf49ae33c8f71217ef3aba8b3f9218420",

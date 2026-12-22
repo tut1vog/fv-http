@@ -1,4 +1,4 @@
-# PC：Profile 符合性（PC01–PC130）
+# PC：Profile 符合性（PC01–PC140）
 
 主线验收标准是 Implementation ⊑ Profile，不是整个实现的完全正确性。三层分工如下：
 
@@ -885,6 +885,17 @@ N12 与 P3 仍是 `conditional`。按评审意见，这一轮之后转入 PC-III
 - PC129：报告按层次列出可信基与剩余假设。
 - PC130：统一入口 `scripts/pc-accept.sh`。
 - 没有新增真实实现，没有提升任何证据等级。
+
+## PC-F27、PC-F28、PC131–PC140：最终声明与闭合（PC-FINAL）
+
+见 [`pc-final.md`](pc-final.md) 与 [`pc-statements.md`](pc-statements.md)。要点：
+
+- PC-F27：H16g 的证明不经过 `evidence_weaken`，按证明改登记（新增 H12g，H12m 为单独运行的前提并由 P4 消去）；`scripts/pc-proof-deps.py` 按证明文本双向核对机器行的依赖（45 行），N8 拆出 N8y，并改正若干依赖。依赖图仍是经过核对的人工登记。
+- PC-F28：复现分为 R1（数据与生成文件，检查）、R2（固定环境下的证明与公理审计，检查）、R3（上游源码、抽取与工具链，只登记）。
+- PC131–PC136：研究问题与非目标、通用定理、nginx（N12）、HAProxy（H11）与组合（P3）三份条件性声明，以及条件汇总。开放义务 N13、N8n、H12、H8g、H8h1 保留；P3 依赖 14 个人工审查、2 个经验检查、15 个显式前提。
+- PC137：`implementations/nginx/bridge/PCFinal.v` 把 nginx 实现侧模型与组合读成 Profile 3.0 的有序观察包含（`pcf_ngx_p3`、`pcf_nh_p3`，单向），并把 HAProxy 阶段证据代入 P3 的链实例（`pcf_p3o45`，关闭 P3-O45）；已证与候选映射分表列出。
+- PC138：按 MT-II-C 的结果，与 MT 的接口分为可直接提供、只能单向、需要反向模拟或观察充分性、MT 开放问题四类。
+- PC139、PC140：复现说明、成本比较、接入指南、最终审计与文档索引。PC v1.0 阶段性闭合，后续理论重心转到 MT。
 
 ## 没有做的
 
