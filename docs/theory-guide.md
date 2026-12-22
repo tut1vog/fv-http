@@ -128,7 +128,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 端口轨迹（MT） | `MTPortTrace.VRun`、`MTPortTrace.par_fintrace`、`MTHttpCompose.TraceEqP`、`MTHttpCompose.H1X` | 组件自身的可见端口事件序列（静默步可改变状态）；在 `Par` 中组合运行由两侧轨迹交织而成，所以端口轨迹相等就是一切上下文中的精确表达 |
 | 有效子研究域（MT） | `MTHttpEff.H1E`、`MTHttpEff.h1_no_rawrep` | 完整 H1 的上下文与等价类都太多，没有 `list nat` 编码；代码索引的组件族与前端族组成有效子研究域，经恒等嵌入保持观察 |
 | 观察充分性（MT） | `MTSufficiency.ObsSufficient`、`MTSufficiency.SDCorrect`、`MTHttpCrit.CommitOK` | 独立标准写在执行上；它能在观察上陈述，当且仅当可达执行中同观察者同判决；SD 正确性再分为观察到 SD 载体的信息保留与 SD 谓词本身两步 |
-| SD 载体映射（MT） | `MTSDCarrier.alphaX`、`MTSDCarrier.alphaO`、`MTBaseline.SemanticIntegrity` | 执行级载体由收到的写与读取器的消费记录组成，就是 SD 的 `h1hop`；观察只决定写方，读方边界需要读取器合同；固定的 HTTP 基准分计数、视图对应、语义三层，SD 只推出计数 |
+| SD 载体映射（MT） | `MTSDCarrier.alphaX`、`MTSDCarrier.alphaO`、`MTBaseline.SemanticIntegrity` | 执行级载体由收到的写与读取器的消费记录组成，就是 SD 的 `h1hop`；观察只决定写方，读方边界目前只在读取器合同下由观察取得；固定的 HTTP 基准分计数、视图对应、语义三层，SD 只推出计数 |
+| 性质相对表达能力（MT） | `MTPropExpr.EqQ`、`MTPropExpr.FamilySufficient`、`MTPropExpr.UniformSufficient`、`MTPropExpr.Separates` | 观察对性质充分就是观察等价包含于性质等价；性质族充分等价于逐个充分与统一映射；只有性质族区分完整行为时，才必须表达完整行为 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -320,6 +321,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 4. [`mt-v4.md`](mt-v4.md)：MT-II-B 复审修正与上下文精确性。MT-F08 是观察见证与不可表达，MT-F09 是静默步与非空性，MT-F10 是有效表示边界，MT31–MT35 是端口轨迹与 `Par` 组合性，MT36–MT37 是上下文等价与反向迁移，MT38 是缓冲式后端的精确实例，MT39 是环境相对精确性，MT40 是 HTTP 表示定理。代码先读 `theories/MTPortTrace.v`，再读 `theories/MTHttpCompose.v`、`theories/MTHttpBuf.v`、`theories/MTHttpEff.v`。
 5. [`mt-v5.md`](mt-v5.md)：MT-II 收尾与 MT-III-A。MT-F11 是 H1X 最大性，MT-F12 是表示的四个层次，MT41–MT45 是执行层标准、观察充分性与三阶段分解，MT46 是独立标准清单，MT47–MT50 是 H1 执行层与独立 HTTP 基准。代码在 `theories/MTSufficiency.v`、`theories/MTHttpCrit.v`。
 6. [`mt-v6.md`](mt-v6.md)：MT-III-B。MT-F13 是三个固定基准，MT-F14 是固定模型上的非平凡性，MT-F15 是五个性质的分类；MT51–MT54 是 SD 载体、锁步执行、观察携带的信息与观察到载体的义务，MT55–MT57 是良构性、基准迁移与条件性保持，MT58 是复用登记，MT59 是受限 H1 实例。代码先读 `theories/MTSDCarrier.v`，再读 `theories/MTBaseline.v`。
+7. [`mt-v7.md`](mt-v7.md)：MT-III-B2。MT-F16–MT-F18 是 MT-III-B 的量词与关系更正；MT61 是术语与量词表，MT62–MT65 是三层等价、包含、反例与精化，MT66 是性质族，MT67 是完整行为与性质族的精确关系，MT68 是四种独立性，MT69 是继承矩阵，MT70 是八维报告与范围。代码在 `theories/MTPropExpr.v`。
 <!-- END entry guide-paths -->
 
 
