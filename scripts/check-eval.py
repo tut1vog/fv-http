@@ -59,6 +59,7 @@ ROUND_REPORTS = {"round-2": "docs/eval-v2.md", "round-2b": "docs/eval-v2b.md", "
 P3_FROZEN = "docs/p3-v3-frozen.txt"
 INDEP = ["category", "description", "component", "composition", "observation"]
 REPR = ["component", "composition", "observation"]
+OBS_DIMS = ["boundary", "cardinality", "association", "connection"]
 
 # EF2：fv-http 自己的定义名与判定词。来源使用的术语（smuggling、desync 等）不在内。
 FORBIDDEN = ["Hidden", "Overread", "DupRead", "BoundaryViolation", "ChainSmuggling", "HopSI", "Exclusive",
@@ -1073,6 +1074,8 @@ class Checker:
     def check_independent(self, w, x, isc, rubric, facts, T, rel, pnames, E):
         """独立维度（协议 v4 第 3、5 节）。"""
         err = self.err
+        ph = next((p for p in self.d["benchmark"]["phenomena"] if p["id"] == x["phenomenon"]), {})
+        dims = {k: v["value"] for k, v in ph.get("external", {}).items()}
         for k in INDEP:
             e, ww = x["independent"][k], f"{w}.independent.{k}"
             v = e["verdict"]
@@ -1115,8 +1118,14 @@ class Checker:
                         err(f"{ww}: 须写明 {k} 所用的项")
                     elif e["term"] not in pnames:
                         err(f"{ww}: {e['term']} 不属于 P3 冻结清单（协议 v4 第 5.1 节）")
-                    if k == "observation" and not e.get("dimensions"):
-                        err(f"{ww}: 观察须写明覆盖的外部判断维度")
+                    if k == "observation":
+                        if not e.get("dimensions"):
+                            err(f"{ww}: 观察须写明覆盖的外部判断维度")
+                        if "consequence" in e.get("dimensions", []):
+                            err(f"{ww}: 后果维不在 P 的观察域中，单独报告（协议 v4 第 5.3 节）")
+                        miss = [m for m in OBS_DIMS if dims.get(m) in ("yes", "no") and m not in e.get("dimensions", [])]
+                        if miss:
+                            err(f"{ww}: 观察漏掉基准已确定的维 {miss}（协议 v4 第 5.3 节）")
                 for t in vias:
                     if t not in E:
                         err(f"{ww}: 嵌入定理 {t} 没有在 embeddings.json 中登记")
@@ -1340,6 +1349,11 @@ def round_summary(d, rd, rubric):
               f"| IC2 局部性测试 | {cnt(x['ic2'] for x in co['rows'])} |"]
         ss = sorted({(x["phenomenon"], x["claim"], x["theorem"]) for x in co["rows"] if x["relation"] == "strict"})
         L.append(f"| 主张级严格蕴含 | {'；'.join(f'{p} {c}（`{t}`）' for p, c, t in ss) or '—'} |")
+        cb = {}
+        for x in co["rows"]:
+            b = cb.get(x["phenomenon"])
+            cb[x["phenomenon"]] = x["relation"] if b is None or ORDER.index(x["relation"]) < ORDER.index(b) else b
+        L.append(f"| 主分母现象的最强主张级对应 | {cnt(cb.get(i, 'no_theorem') for i in strata(d))} |")
     best = {}
     for (p, t), v in pairs.items():
         b = best.get(p)
@@ -1377,6 +1391,11 @@ def round_summary(d, rd, rubric):
                 es = [rows[i]["independent"][k] for i in st if rows[i]["independent"][k]["verdict"] == "MET"]
                 ifs = sum(1 for e in es if e.get("introduced_for_source") or any(c.get("introduced_for_source") for c in e.get("components", [])))
                 L.append(f"| {k} | {cnt(e['strength'] for e in es)} | {ifs} |")
+            P_ = {p["id"]: p for p in d["benchmark"]["phenomena"]}
+            cq = [i for i in st if P_[i]["external"]["consequence"]["value"] in ("yes", "no")]
+            rq = [i for i in cq if independent_verdict(rows[i], "representable")["verdict"] == "MET"]
+            L.append("")
+            L.append(f"后果维已确定的主分母现象 {len(cq)} 个，其中 representable 达到的 {len(rq)} 个：后果不在 P 的观察域中，单独报告（协议 v4 第 5.3 节）。")
             if "embeddings" in rd:
                 L.append("")
                 L.append(f"嵌入与组合定理登记 {len(rd['embeddings']['theorems'])} 条："

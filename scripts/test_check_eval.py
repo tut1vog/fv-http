@@ -439,7 +439,7 @@ def v4_data(rname="round-3", scope=("L1", "L2", "L3"), isc=tuple(ce.INDEP)):
     comp = lambda f: {"verdict": "MET", "why": "w", "strength": "existing_term",
                       "components": [{"role": "back", "term": "P3Embed.iota1", "setting": "s", "facts": [f]}]}
     term = lambda t: {"verdict": "MET", "why": "w", "strength": "existing_term", "term": t}
-    obs = {"verdict": "MET", "why": "w", "strength": "existing_term", "term": "P3Core.Obs", "dimensions": ["boundary"]}
+    obs = {"verdict": "MET", "why": "w", "strength": "existing_term", "term": "P3Core.Obs", "dimensions": ["boundary", "cardinality"]}
     norep = {"verdict": "UNKNOWN", "why": "w", "reason": "T-NO-REPRESENTATION", "strength": "no_known_representation"}
     unk = {"verdict": "UNKNOWN", "why": "w", "reason": "E-FACT", "strength": "evidence", "missing": "m"}
     noth = {"verdict": "NOT_MET", "why": "w", "reason": "T-UNPROVED", "strength": "no_indexed_theorem"}
@@ -554,6 +554,10 @@ V4 = [
     ("组合项不在冻结清单", ind(0, "composition", verdict="MET", why="w", strength="existing_term", term="ConnState.route_first"),
      "不属于 P3 冻结清单"),
     ("观察没有维度", ind(0, "observation", verdict="MET", why="w", strength="existing_term", term="P3Core.Obs"), "覆盖的外部判断维度"),
+    ("观察漏掉已确定的维", ind(0, "observation", verdict="MET", why="w", strength="existing_term", term="P3Core.Obs",
+                                dimensions=["connection"]), "漏掉基准已确定的维"),
+    ("观察包含后果维", ind(0, "observation", verdict="MET", why="w", strength="existing_term", term="P3Core.Obs",
+                             dimensions=["boundary", "cardinality", "consequence"]), "后果维不在 P 的观察域中"),
     ("表示没有强度", ind(0, "observation", verdict="MET", why="w", term="P3Core.Obs", dimensions=["boundary"]), "existing_term 或 conditional"),
     ("找不到表示却记 NOT_MET", ind(1, "composition", verdict="NOT_MET", why="w", reason="T-NO-REPRESENTATION",
                                     strength="no_known_representation"), "只能配"),
