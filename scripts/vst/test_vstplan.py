@@ -139,7 +139,7 @@ class Base(unittest.TestCase):
 class Fingerprints(Base):
     def test_real_tree(self):
         ts = V.targets(REPO)
-        self.assertEqual(len([t for t in ts if t.startswith("nginx/")]), 15)
+        self.assertEqual(len([t for t in ts if t.startswith("nginx/")]), 16)
         self.assertEqual(ts[-4:], ["haproxy/main", "haproxy/h1", "curl/main", "e2e/nginx"])
         for t in ts:
             m = V.manifest(t, REPO)
@@ -257,7 +257,7 @@ class Fingerprints(Base):
         """A unit file of a unit of e2e/units.txt changes e2e/nginx and that unit;
         a unit outside e2e/units.txt changes only itself."""
         mine = e2e_units(self.root)
-        self.assertEqual(len(mine), 8)
+        self.assertEqual(len(mine), 10)
         r = next(r for r in rows(self.root) if r[1] == "unit" and r[0] in mine
                  and len(units_staging(self.root, r[3])) == 1)
         a = fps(self.root)
@@ -384,7 +384,7 @@ class Plans(Base):
     def test_matrix_order_and_shape(self):
         rows_ = V.plan("full", None, root=self.root)
         m = V.write_plan(rows_, os.path.join(self.tmp, "p"), "full")
-        self.assertEqual(len(m["nginx"]), 15)
+        self.assertEqual(len(m["nginx"]), 16)
         self.assertEqual(m["nginx"][0]["target"], "nginx/ngx_http_parse_request_line-proof-1.31.10")
         self.assertEqual([x["name"] for x in m["haproxy"]], ["h1", "main"])
         self.assertEqual(m["curl"], [{"target": "curl/main", "slug": "curl--main", "name": "main"}])
@@ -400,7 +400,7 @@ class Plans(Base):
         d, run = self.run_ci("main")                           # everything reused
         self.assertEqual(V.verdict("nginx", f"{run}/plan", f"{run}/res", self.ledger, None, out, root=self.root), 0)
         summ = V._read(os.path.join(out, "SUMMARY.tsv")).splitlines()
-        self.assertEqual(len(summ), 15)
+        self.assertEqual(len(summ), 16)
         self.assertTrue(all(l.split("\t")[1] == "pass" for l in summ))
         self.assertIn("reused: same inputs verified by run", V._read(os.path.join(out, "report.md")))
 

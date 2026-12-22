@@ -12,7 +12,7 @@ M07	ngx_http_process_connection	ngx_http_process_connection-proof	ConnTypePure.c
 M08	ngx_http_parse_status_line	ngx_http_parse_status_line-proof-1.31.10	Verif_status_line.body_ngx_http_parse_status_line	SpecStatusLine.v	BridgeStatusLine.status_bridge	NgxResp.srun	off
 M09	ngx_http_parse_header_line (across reads)	ngx_http_parse_header_line-proof-1.31.9	Verif_header.body_ngx_http_parse_header_line	SpecHeader.v	HeaderReads.hreads_eq	BridgeHeaders.hcaller	off
 M10	ngx_http_parse_request_line (across reads)	ngx_http_parse_request_line-proof-1.31.10	SpecRequestLine.parse_concat	SpecRequestLine.v	CallerLine.line_caller	ImplDecide.c_req	off
-M11	ngx_http_process_unique_header_line	ngx_http_process_unique_header_line-proof	Verif_unique.body_ngx_http_process_unique_header_line	-	-	NgxReq.handle (unique names)	manual
+M11	ngx_http_process_unique_header_line	ngx_http_process_unique_header_line-proof	Verif_unique.body_ngx_http_process_unique_header_line	-	IVNgxHand.unique_refines	NgxReq.handle (unique names)	off
 M12	ngx_http_process_request_headers (dispatch, max_headers, buffers)	ngx_http_process_request_headers-proof	PrhProps.P_known	-	-	BridgeHeaders.hcaller, NgxReq.handle_all	manual
 M13	ngx_http_process_request_line (hand-off to the header handler)	ngx_http_process_request_line-proof	Verif_process_line_proj.run_headers_stream	SpecLineCaller.v	CallerLine.line_caller	ImplDecide.c_req	off
 M14	ngx_http_read_request_header	ngx_http_read_request_header-proof	Verif_read_header.body_ngx_http_read_request_header	-	-	ImplConn recv step	manual
@@ -22,3 +22,4 @@ M17	ngx_http_proxy_process_header (upstream header lines and handlers)	-	-	-	-	N
 M18	ngx_http_process_request_headers (line loop: reads, buffer moves, stored lines)	ngx_http_process_request_headers-proof	PrhProj.run_headers_sinv	SpecHeaderCaller.v	CallerHeader.header_caller	BridgeHeaders.hcaller	off
 M19	ngx_http_request_body_length_filter	ngx_http_request_body_chunked_filter-proof	RbProj.ostep_proj	SpecBodyCaller.v	CallerBody.length_caller	ImplDecide.c_read_body	off
 M20	ngx_http_handler (keep-alive decision)	ngx_http_handler-proof	KaRun.ka_run_model	SpecKeepalive.v	IVNgxClose.closek_contract	ImplDecide.t_close	off
+M21	ngx_http_process_host	ngx_http_process_host-proof	Verif_process_host.body_ngx_http_process_host	SpecProcessHost.v	IVNgxHost.handler_refines	NgxReq.handle (Host)	off

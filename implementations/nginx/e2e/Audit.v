@@ -1,7 +1,7 @@
 (** Run by tools/build-e2e.sh after the build: the axioms the end-to-end
     theorems rest on, checked by tools/check-e2e-audit.py against
     e2e/axioms.txt. *)
-From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E KeepLink.
+From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E KeepLink HandLink TargetLink HostLink.
 Print Assumptions FvNgxE2E.Link.nginx_c_no_smuggle.
 Print Assumptions FvNgxE2E.Joint.nginx_c_sat.
 Print Assumptions FvNgxE2E.MainLinks.nginx_c_no_smuggle_mc.
@@ -14,3 +14,44 @@ Print Assumptions FvNgxE2E.KeepLink.accepted_closes.
 Print Assumptions FvNgxE2E.KeepLink.prh_keeps.
 Print Assumptions FvNgxE2E.KeepLink.conn_evidence.
 Print Assumptions FvNgxE2E.KeepLink.conn_profile.
+Print Assumptions FvNgxE2E.HandLink.unique_body.
+Print Assumptions FvNgxE2E.HandLink.conn_body.
+Print Assumptions FvNgxE2E.HandLink.line_body.
+Print Assumptions FvNgxE2E.HandLink.unique_first.
+Print Assumptions FvNgxE2E.HandLink.conn_fields.
+Print Assumptions FvNgxE2E.HandLink.line_cells.
+Print Assumptions FvNgxE2E.HandLink.unique_call.
+Print Assumptions FvNgxE2E.HandLink.conn_call.
+Print Assumptions FvNgxE2E.HandLink.line_call.
+Print Assumptions FvNgxE2E.HandLink.hand_contract_c.
+Print Assumptions FvNgxE2E.HandLink.hand_total_c.
+Print Assumptions FvNgxE2E.HandLink.local_contracts_c.
+Print Assumptions FvNgxE2E.HandLink.conn_evidence_c.
+Print Assumptions FvNgxE2E.HandLink.conn_profile_c.
+Print Assumptions FvNgxE2E.TargetLink.line_body.
+Print Assumptions FvNgxE2E.TargetLink.target_fields.
+Print Assumptions FvNgxE2E.TargetLink.c_target.
+Print Assumptions FvNgxE2E.TargetLink.c_target_of.
+Print Assumptions FvNgxE2E.TargetLink.c_target_total.
+Print Assumptions FvNgxE2E.TargetLink.c_target_ex.
+Print Assumptions FvNgxE2E.TargetLink.local_contracts_ct.
+Print Assumptions FvNgxE2E.TargetLink.conn_evidence_ct.
+Print Assumptions FvNgxE2E.TargetLink.conn_profile_ct.
+Print Assumptions FvNgxE2E.HostLink.check_body.
+Print Assumptions FvNgxE2E.HostLink.host_body.
+Print Assumptions FvNgxE2E.HostLink.check_contract.
+Print Assumptions FvNgxE2E.HostLink.check_total.
+Print Assumptions FvNgxE2E.HostLink.same_ret_line.
+Print Assumptions FvNgxE2E.HostLink.same_ret_handler.
+Print Assumptions FvNgxE2E.HostLink.host_line.
+Print Assumptions FvNgxE2E.HostLink.host_line_of.
+Print Assumptions FvNgxE2E.HostLink.host_line_total.
+Print Assumptions FvNgxE2E.HostLink.host_fields.
+Print Assumptions FvNgxE2E.HostLink.env_means.
+Print Assumptions FvNgxE2E.HostLink.host_call.
+Print Assumptions FvNgxE2E.HostLink.host_call_total.
+Print Assumptions FvNgxE2E.HostLink.server_bytes.
+Print Assumptions FvNgxE2E.HostLink.hand_contract_ch.
+Print Assumptions FvNgxE2E.HostLink.local_contracts_ch.
+Print Assumptions FvNgxE2E.HostLink.conn_evidence_ch.
+Print Assumptions FvNgxE2E.HostLink.conn_profile_ch.
