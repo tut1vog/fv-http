@@ -16,6 +16,10 @@ constant it mentions is followed transitively, as in scripts/da-indep.py.
   representation does not depend on the safety answer.
 - MTHttp (MT21): the implementation side (HComp, ctrace, H1) mentions no
   back-end profile (PCComp.BStep) and no candidate-space definition.
+- MTHttpBuf (MT38): the buffered back end (BBStep, bufC) mentions neither
+  the profile's step (PCComp.BStep, CompTrace.Step) nor its state, wire or
+  computed buffer (CompTrace.st, CompTrace.wire, CompTrace.avail); it
+  shares only the reader type and the port events.
 - MTBridge: SD v1.0 (sd_v10) mentions no DA constant, and the three
   criteria (DADefs.DAuth, DADefs.DToken, MTBridge.NoReading) mention none of SD v1.0's
   definitions.
@@ -46,7 +50,7 @@ def defs(mod):
 def print_each(keys):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "MtIndep.v"
-        f.write_text("From FvHttp Require " + " ".join(FOUNDATION + ["MTToy", "MTToyEffective", "MTBridge", "MTHttp", "DADefs"]) + ".\n"
+        f.write_text("From FvHttp Require " + " ".join(FOUNDATION + ["MTToy", "MTToyEffective", "MTBridge", "MTHttp", "MTHttpBuf", "DADefs"]) + ".\n"
                      "Set Printing All.\nSet Printing Width 1000000.\n"
                      + "".join(f"Print FvHttp.{k}.\nCheck (I : True).\n" for k in keys))
         r = subprocess.run(["rocq", "c", "-R", "_build/default/theories", "FvHttp", str(f)],
@@ -101,6 +105,13 @@ h_bad = sorted(hside & HTTP_CAND)
 if h_bad:
     errors.append("MTHttp: the implementation side uses candidate definitions: " + ", ".join(h_bad))
 
+BUF_FORBIDDEN = {"PCComp.BStep", "CompTrace.Step", "CompTrace.st", "CompTrace.wire", "CompTrace.avail",
+                 "MTHttp.ptrace", "MTHttp.ppar", "MTHttp.SimTo", "MTHttp.pst"}
+bside = closure(["MTHttpBuf.BBStep", "MTHttpBuf.bufC", "MTHttpBuf.bst"])
+b_bad = sorted(bside & BUF_FORBIDDEN)
+if b_bad:
+    errors.append("MTHttpBuf: the buffered back end uses the profile's definitions: " + ", ".join(b_bad))
+
 sd10 = closure(["MTBridge.sd_v10"])
 da_in_sd = sorted(k for k in sd10 if k.startswith(("DADefs.", "DAExternal.")))
 if da_in_sd:
@@ -113,5 +124,5 @@ if sd_in_crit:
 if errors:
     sys.exit("error: " + "\nerror: ".join(errors))
 print(f"ok: {len(found_roots)} MT foundation definitions, closure of {len(found)} names, no candidate definition;"
-      f" MTHttp implementation side profile-free ({len(hside)} names); MTToy criterion and SD notions independent; MTToyEffective codes and translation verdict-free ({len(rep)} names);"
+      f" MTHttp implementation side profile-free ({len(hside)} names); MTHttpBuf back end independent of the profile's step ({len(bside)} names); MTToy criterion and SD notions independent; MTToyEffective codes and translation verdict-free ({len(rep)} names);"
       f" SD v1.0 and the 3 DA criteria independent")

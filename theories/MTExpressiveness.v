@@ -123,8 +123,36 @@ Section Expressiveness.
   Qed.
 End Expressiveness.
 
+(** ** MT-F08: an observation no profile produces
+
+    A failed simulation relation says nothing about other relations:
+    [Expressive] asks for some total security relation.  The witness
+    form below rules out every relation: an implementation [i] in the
+    domain such that, for every profile [p] of the space, some legal
+    one-slot context [C] and environment [e] give an observation of
+    [C[i]] that [C[p]] never produces.  Then no relation is
+    [DomPreserving], [Total] and [CompOver] ([witness_not_over]), and
+    since exact implies over, no relation is a total security relation
+    ([witness_not_expressive]). *)
+Section Witness.
+  Variables (U : Universe) (PS : ProfileSpace U).
+
+  Definition ObsWitness (i : Impl U) : Prop :=
+    InDom U i /\ forall p, InP PS p -> exists C e o, LegalI (U := U) C [i] e /\ IObs (U := U) C [i] e o /\ ~ PObs (U := U) (PS := PS) C [p] e o.
+
+  Theorem witness_not_over i : ObsWitness i -> ~ Overapprox U PS.
+  Proof.
+    intros (D & W) (R & DP & T & X). destruct (T i D) as (p & Rp).
+    destruct (W p (DP i p Rp D)) as (C & e & o & L & Io & No).
+    exact (No (X C [i] [p] e L (Forall2_cons _ _ Rp (Forall2_nil _)) o Io)).
+  Qed.
+
+  Theorem witness_not_expressive i : ObsWitness i -> ~ Expressive U PS.
+  Proof. intros W E. exact (witness_not_over i W (expressive_over U PS E)). Qed.
+End Witness.
+
 Arguments Total {U PS}. Arguments Overapprox {U PS}. Arguments Expressive {U PS}. Arguments FunctionalExpressive {U PS}.
-Arguments ImplEnc U : clear implicits. Arguments ProfDec {U} PS. Arguments EffectiveExpressive {U PS}.
+Arguments ObsWitness {U PS}. Arguments ImplEnc U : clear implicits. Arguments ProfDec {U} PS. Arguments EffectiveExpressive {U PS}.
 
 (** ** Over-approximation is not expressiveness *)
 Theorem over_not_expressive :
