@@ -14,7 +14,7 @@
 
 - **研究阶段完成时同步入口文档。** 如果新增了核心理论成果、改变了证明边界或者消除了已有局限，就在同一个 PR 中同步更新相关入口文档：[`docs/results.md`](docs/results.md)、[`docs/architecture.md`](docs/architecture.md)、[`docs/theorems.md`](docs/theorems.md)、[`docs/limitations.md`](docs/limitations.md)、[`docs/roadmap.md`](docs/roadmap.md)、[`docs/theory-guide.md`](docs/theory-guide.md)，以及 [`docs/structure.md`](docs/structure.md) 中的文件说明。这样入口文档始终与源码一致，不需要周期性的集中整理。
 - **按研究线增长的内容写在片段文件里。** 上述文档中按研究线增长的列表和表格由 [`docs/entry/`](docs/entry/README.md) 下的片段文件生成：只改自己研究线的片段文件，不要手改生成区域，合并后 main 自动汇总。
-- **README 由人工维护。** 新增研究成果时不修改 README。README 只在项目定位、核心贡献或重大研究结论发生变化时更新，控制在 5,000 个字符以内，不出现内部研究批次编号。CI 会拒绝在 README 中加入生成区域或超出长度（[`docs/entry/README.md`](docs/entry/README.md)）。
+- **README 由人工维护。** 新增研究成果时不修改 README。README 只在项目定位、核心贡献或重大研究结论发生变化时更新，不出现内部研究批次编号。CI 会拒绝在 README 中加入生成区域（[`docs/entry/README.md`](docs/entry/README.md)）。
 - **定理陈述与源码一致。** README、`docs/results.md` 与 `docs/theorems.md` 的 `coq` 代码块，以及入口文档中的 `模块.名字`，由 `scripts/check-readme-theorems.py` 在 CI 中与源码逐条比对。
 
 ## 证明
