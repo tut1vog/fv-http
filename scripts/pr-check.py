@@ -93,6 +93,7 @@ GROUPS = {
         ("report", "python3 scripts/test_check_ev.py"),
         ("report", "python3 scripts/check-jd.py"),                       # docs/jd-v1.md
         ("report", "python3 scripts/check-jdc.py"),                      # docs/jd-c-v1.md
+        ("report", "python3 scripts/test_check_jdc.py"),                 # docs/jdc-final-v1.md (JDC-F17)
         ("report", "python3 scripts/check-td.py"),                       # docs/td-v1.md
         ("report", "python3 scripts/test_check_td.py"),
         ("report", "python3 scripts/check-td.py --measure"),             # docs/td-ii-a-v1.md, TJ-1

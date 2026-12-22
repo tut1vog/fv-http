@@ -2,7 +2,7 @@
 """Checks of the registry of candidate theories (docs/jd-c-v1.md, JDC01-JDC10;
 docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20; docs/jd-c-iii-v1.md, JDC21-JDC30; docs/jd-c-co08-v1.md, CO-08;
 docs/jd-c-iv-v1.md, JDC31-JDC40; docs/jd-c-co10-v1.md, CO-10; docs/jd-c-co11-v1.md, CO-11; docs/jd-c-v-v1.md and docs/jdc-contract-v1.md,
-JDC-F10-F14, JDC41-JDC50).
+JDC-F10-F14, JDC41-JDC50; docs/jdc-final-v1.md, JDC-F15-F20).
 
   check-jdc.py            the registry evidence/jd/candidates/registry.json:
                           every candidate fills the same adapter fields; every
@@ -36,6 +36,7 @@ DOC5 = "docs/jd-c-iv-v1.md"
 DOC6 = "docs/jd-c-co10-v1.md"
 DOC7 = "docs/jd-c-co11-v1.md"
 DOC8, DOC9 = "docs/jd-c-v-v1.md", "docs/jdc-contract-v1.md"
+DOC10 = "docs/jdc-final-v1.md"
 VALUES = {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}
 KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
 ADAPTER = ["component", "composition", "observation", "verdict", "knowledge", "external", "refs"]
@@ -49,6 +50,11 @@ def path(p):
     return os.path.join(REPO, p)
 
 
+def read(p):
+    with open(p, encoding="utf-8") as f:
+        return f.read()
+
+
 def load(p):
     with open(path(p), encoding="utf-8") as f:
         return json.load(f)
@@ -59,7 +65,7 @@ def known(r):
     if m := re.fullmatch(r"([A-Z]\w*)\.(\w+)", r):
         p = path(f"theories/{m[1]}.v")
         kinds = "Theorem|Lemma|Corollary|Definition|Fixpoint|Record|Inductive"
-        return os.path.isfile(p) and re.search(rf"\b({kinds})\s+{m[2]}\b", open(p, encoding="utf-8").read()) is not None
+        return os.path.isfile(p) and re.search(rf"\b({kinds})\s+{m[2]}\b", read(p)) is not None
     return os.path.exists(path(r.split("#")[0]))
 
 
@@ -92,8 +98,24 @@ def measure(reg):
     return out
 
 
-def main():
-    reg, errs = load(REG), []
+def text_ok(v):
+    """A non-empty string that is not only blanks."""
+    return isinstance(v, str) and v.strip() != ""
+
+
+def verdict(outcomes):
+    """JCContract.verdict_of on the registered outcomes of each dimension."""
+    v = list(outcomes.values())
+    if "BETTER" in v and "WORSE" in v:
+        return "INCOMPARABLE"
+    if "UNKNOWN" in v:
+        return "INSUFFICIENT"
+    return "STRICT_A" if "BETTER" in v else "STRICT_B" if "WORSE" in v else "EQUAL"
+
+
+def check(reg, measuring=False):
+    """The list of defects of the registry reg."""
+    errs = []
     err = errs.append
     ids = [c["id"] for c in reg["candidates"]]
     obl = {o["id"] for o in reg["obligations"]} | {o["id"] for o in load("evidence/jd/round-2/sufficiency.json")["obligations"]}
@@ -212,8 +234,8 @@ def main():
     for k in audit["kinds"]:
         cell(f"independence {k['kind']}", k)
 
-    text = open(path(DOC), encoding="utf-8").read()
-    text2 = open(path(DOC2), encoding="utf-8").read()
+    text = read(path(DOC))
+    text2 = read(path(DOC2))
     for i in ids + [x["id"] for x in reg["degenerate"]] + [x["id"] for x in reg["obligations"] if x["id"] not in ("CO-06", "CO-07", "CO-08", "CO-09", "CO-10", "CO-11", "CO-12", "CO-13", "CO-14", "CO-15", "CO-16")]:
         if i not in text:
             err(f"{DOC}: {i} is not in the report")
@@ -238,10 +260,10 @@ def main():
                 err(f"{comp['id']} layer {n + 1}: direction not in {reg['directions']}")
             if x["status"] in ("PROVED", "CONDITIONAL") and not x["directions"]:
                 err(f"{comp['id']} layer {n + 1}: a proved layer names its direction")
-    text4 = open(path(DOC4), encoding="utf-8").read()
-    text5 = open(path(DOC5), encoding="utf-8").read()
-    text6 = open(path(DOC6), encoding="utf-8").read()
-    text7 = open(path(DOC7), encoding="utf-8").read()
+    text4 = read(path(DOC4))
+    text5 = read(path(DOC5))
+    text6 = read(path(DOC6))
+    text7 = read(path(DOC7))
     for i in [c["id"] for c in reg["components"]] + ["CO-08", "CO-09"]:
         if i not in text4 + text5:
             err(f"{DOC4}, {DOC5}: {i} is not in the reports")
@@ -279,10 +301,10 @@ def main():
     for r in set(re.findall(r"`(JC\w+\.\w+)`", text4)):
         if not known(r):
             err(f"{DOC4}: no {r}")
-    text3 = open(path(DOC3), encoding="utf-8").read()
+    text3 = read(path(DOC3))
     # JD-C-V: the contract, the domains, the trial registration
-    text8 = open(path(DOC8), encoding="utf-8").read()
-    text9 = open(path(DOC9), encoding="utf-8").read()
+    text8 = read(path(DOC8))
+    text9 = read(path(DOC9))
     for x in [*reg["questions"], *reg["obligations"]]:
         for y in x.get("parts", []):
             cell("question part " + y["q"], y)
@@ -296,26 +318,105 @@ def main():
                 err(f"{x['id']} {y['item']}: source, knowing_nginx, reason")
     for x in reg["representability"]:
         cell("representability " + x["item"], x)
-    fields = [f["id"] for f in reg["contract"]["fields"]]
-    if fields != [f"C{i}" for i in range(1, 11)]:
-        err("contract: fields C1-C10, in order")
-    sub = {x["id"] for x in reg["submissions"]}
+    fields = [f.get("id") for f in reg["contract"]["fields"]]
+    if len(fields) != 10 or set(fields) != {f"C{i}" for i in range(1, 11)}:
+        err("contract: fields C1-C10, each once")
+    na = {f["id"] for f in reg["contract"]["fields"] if f.get("not_applicable")}
+    levels = {x["id"] for x in reg["levels"]}
+    kinds, cdims = reg["independence_kinds"], reg["complexity_dims"]
+    sids = [x.get("id") for x in reg["submissions"]]
+    if len(set(sids)) != len(sids):
+        err(f"submissions: duplicate id {sorted({i for i in sids if sids.count(i) > 1})}")
+    level_of = {}
     for x in reg["submissions"]:
-        if list(x["fields"]) != fields or not all(x["fields"].values()):
-            err(f"submission {x['id']}: every contract field filled")
-        if list(x["complexity"]) != reg["complexity_dims"] or not all(x["complexity"].values()):
-            err(f"submission {x['id']}: the complexity dimensions {reg['complexity_dims']}")
-        if list(x["independence"]) != reg["independence_kinds"]:
-            err(f"submission {x['id']}: the independence kinds {reg['independence_kinds']}")
-        for k, c in x["independence"].items():
-            cell(f"submission {x['id']} {k}", c)
-    rels = {x["id"] for x in reg["comparison_relations"]}
-    for x in reg["comparison_relations"]:
+        who = f"submission {x.get('id')}"
+        if not text_ok(x.get("id")):
+            err(f"{who}: no id")
+        if x.get("level") not in levels:
+            err(f"{who}: level {x.get('level')!r} is not one of {sorted(levels)}")
+        level_of[x.get("id")] = x.get("level")
+        f = x.get("fields", {})
+        if set(f) != set(fields):
+            err(f"{who}: the contract fields, missing {sorted(set(fields) - set(f))}, unknown {sorted(set(f) - set(fields))}")
+        for k, v in f.items():
+            if isinstance(v, dict):
+                if v.get("status") != "NOT_APPLICABLE" or k not in na or not text_ok(v.get("reason")):
+                    err(f"{who} {k}: NOT_APPLICABLE only in {sorted(na)}, with a reason")
+            elif not text_ok(v):
+                err(f"{who} {k}: empty field")
+        c = x.get("complexity", {})
+        if set(c) != set(cdims):
+            err(f"{who}: the complexity dimensions {cdims}")
+        for k, v in c.items():
+            if not text_ok(v):
+                err(f"{who} complexity {k}: empty field")
+        ind = x.get("independence", {})
+        if set(ind) != set(kinds):
+            err(f"{who}: the independence kinds {kinds}")
+        for k, v in ind.items():
+            if isinstance(v, dict):
+                cell(f"{who} {k}", v)
+            else:
+                err(f"{who} independence {k}: status and references")
+        if x.get("level") == "系统层" or "system" in x:
+            for k in reg["system_interface"]["required"]:
+                if not text_ok(x.get("system", {}).get(k)):
+                    err(f"{who}: system interface {k}")
+    rels = {x["id"] for x in reg["relations"]}
+    scopes = {x["id"] for x in reg["scopes"]}
+    nc = reg["not_comparable"]["id"]
+    for x in [*reg["relations"], reg["not_comparable"]]:
         refs(x["id"], x["refs"])
+    names = set(sids) | {d["id"] for d in reg["descriptions"]}
     for x in reg["submission_comparisons"]:
-        if not {x["a"], x["b"]} <= sub | {d["id"] for d in reg["descriptions"]} or x["relation"] not in rels or x["domain"] not in dom:
-            err(f"comparison {x['a']}-{x['b']}: submissions, relation, domain")
-        refs(f"comparison {x['a']}-{x['b']}", x["refs"])
+        who = f"comparison {x.get('a')}-{x.get('b')}"
+        r, a, b = x.get("relation"), x.get("a"), x.get("b")
+        if not {a, b} <= names or x.get("domain") not in dom:
+            err(f"{who}: registered submissions and domain")
+        refs(who, x.get("refs", []))
+        levels_differ = a in level_of and b in level_of and level_of[a] != level_of[b]
+        if r == nc:
+            if not levels_differ:
+                err(f"{who}: {nc} needs two submissions of different levels")
+            if "scope" in x:
+                err(f"{who}: {nc} has no scope")
+            continue
+        if r not in rels:
+            err(f"{who}: relation {r!r} is not one of {sorted(rels | {nc})}")
+        if levels_differ:
+            err(f"{who}: the levels differ, so the relation is {nc}")
+        sc = x.get("scope")
+        if sc not in scopes:
+            err(f"{who}: scope {sc!r} is not one of {sorted(scopes)}")
+        if sc == "GLOBAL" and x.get("domain") != "DOM-D1":
+            err(f"{who}: GLOBAL is on DOM-D1")
+        if sc == "SUBDOMAIN" and x.get("domain") == "DOM-D1":
+            err(f"{who}: SUBDOMAIN names a subdomain")
+        if sc == "CONDITIONAL" and not text_ok(x.get("condition")):
+            err(f"{who}: CONDITIONAL names its condition")
+        o = x.get("outcomes")
+        if o is not None:
+            if not o or not set(o.values()) <= set(reg["outcome_values"]):
+                err(f"{who}: outcomes are {reg['outcome_values']}")
+            elif verdict(o) != r:
+                err(f"{who}: the outcomes give {verdict(o)}, not {r}")
+        elif r != "INSUFFICIENT":
+            err(f"{who}: {r} needs the outcome of each dimension")
+        if r == "INSUFFICIENT" and not (x.get("missing") and all(text_ok(m) for m in x["missing"])):
+            err(f"{who}: INSUFFICIENT names what is missing")
+    rk = {x["id"]: x for x in reg["revision_kinds"]}
+    if set(rk) != {"EVIDENCE_COMPLETION", "EVIDENCE_REVISION", "CANDIDATE_REVISION", "CONTRACT_REVISION"} or [i for i, x in rk.items() if x["protected"]] != ["EVIDENCE_COMPLETION"]:
+        err("revision_kinds: the four kinds; only evidence completion is protected by JCContract.verdict_stable")
+    for x in rk.values():
+        refs(x["id"], x["refs"])
+    if [x["id"] for x in reg["td_interface"]] != ["TI-01", "TI-02", "TI-03", "TI-04"]:
+        err("td_interface: TI-01 to TI-04")
+    for x in reg["td_template_map"]:
+        if not x["fields"] or not set(x["fields"]) <= set(fields) | {"level"}:
+            err(f"td_template_map {x['item']}: contract fields")
+    for x in reg["freeze"]["open"]:
+        if x["id"] not in obl or not text_ok(x["handling"]):
+            err(f"freeze: {x['id']}")
     for x in reg["knowledge"]:
         refs(x["id"], x["refs"])
     for x in reg["readiness"]["objects"]:
@@ -326,10 +427,15 @@ def main():
     for i in [*(f"JDC-F{n}" for n in range(10, 15)), *(f"CO-{n}" for n in range(12, 17)), *dom, *(x["id"] for x in reg["knowledge"])]:
         if i not in text8:
             err(f"{DOC8}: {i} is not in the report")
-    for i in fields + [reg["contract"]["version"]]:
+    contract_ids = [*fields, reg["contract"]["version"], *rels, *scopes, nc, *rk, *(x["id"] for x in reg["td_interface"])]
+    for i in contract_ids:
         if i not in text9:
             err(f"{DOC9}: {i} is not in the contract")
-    for t, doc in ((text8, DOC8), (text9, DOC9)):
+    text10 = read(path(DOC10))
+    for i in [*(f"JDC-F{n}" for n in range(15, 21)), "CO-06", *(x["id"] for x in reg["freeze"]["open"]), *(x["id"] for x in reg["td_interface"])]:
+        if i not in text10:
+            err(f"{DOC10}: {i} is not in the report")
+    for t, doc in ((text8, DOC8), (text9, DOC9), (text10, DOC10)):
         for r in set(re.findall(r"`(JC\w+\.\w+)`", t)):
             if not known(r):
                 err(f"{doc}: no {r}")
@@ -349,7 +455,7 @@ def main():
     for i, n in re.findall(r"<!-- jdc:size\.(T\d) -->(\d+)<!-- /jdc -->", text):
         if sizes[i]["definitions"] != int(n):
             err(f"{DOC}: size of {i} is {sizes[i]['definitions']}, the text says {n}")
-    if "--measure" in sys.argv:
+    if measuring:
         got = measure(reg)
         for i in sizes:
             if got[i] != sizes[i]:
@@ -361,7 +467,13 @@ def main():
                 err(f"{x['id']}: measured {json.dumps(got_d)}")
         if bad := closure(audit["roots"]) & set(audit["forbidden"]):
             err(f"independence: the component language reaches {sorted(bad)}")
-    print("\n".join("check-jdc: " + e for e in errs) if errs else f"check-jdc: {len(ids)} candidates, {len(reg['comparisons'])} comparisons, {len(reg['facts'])} facts, {len(reg['derivability'])} derivations: ok")
+    return errs
+
+
+def main():
+    reg = load(REG)
+    errs = check(reg, "--measure" in sys.argv)
+    print("\n".join("check-jdc: " + e for e in errs) if errs else f"check-jdc: {len(reg['candidates'])} candidates, {len(reg['comparisons'])} comparisons, {len(reg['facts'])} facts, {len(reg['derivability'])} derivations: ok")
     return 1 if errs else 0
 
 
