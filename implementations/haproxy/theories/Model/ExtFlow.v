@@ -1,6 +1,6 @@
 (** * The extension scanner seen from the C control flow.
 
-    [HapChunk.xscan] runs the automaton [xstep] byte by byte.  The C
+    [HapChunk.xscan] runs the automaton [xsstep] byte by byte.  The C
     function [h1_parse_chunk_ext] runs nested loops whose program points
     correspond to automaton states, with one twist: it leaves the inner
     loops with a [continue] that looks at the next byte again from the
@@ -17,7 +17,7 @@ Lemma escan_nil st : xscan st [] = XMore. Proof. reflexivity. Qed.
 Lemma escan_cons st b r :
   xscan st (b :: r) =
   if oct_eqb b oCR then (if xacc st then XCR r else XErr)
-  else match xstep st b with Some st' => xscan st' r | None => XErr end.
+  else match xsstep st b with Some st' => xscan st' r | None => XErr end.
 Proof. reflexivity. Qed.
 
 Lemma cr_not_tok : hc_tok oCR = false. Proof. reflexivity. Qed.

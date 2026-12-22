@@ -7,7 +7,7 @@
 **消除了哪些未经证明的假设？** 没有减少证据表里的前提行，减少的是依赖：
 
 - chunk size 行、chunk 扩展、`hex2i`、Content-Length 四个 C 函数的 VST 证明，原来以 fv-http 的手写模型陈述，编译时要加载 RFC 规范与参考解析器。现在以 HAProxy 自己的函数陈述，程序证明的编译不再接触 fv-http；与手写模型的一致成为单独的定理（`HapCandFns`、`Verif/Bridge.v`）。
-- “数据怎样分段到达、每次交出多少，结果都相同”，原来只对参考模型的解析函数成立。现在对任何满足 `StagesOk` 的头部与 trailer 阶段成立（`run_result`）。
+- “数据怎样分段到达、每次交出多少，结果都相同”，原来只对参考模型的解析函数成立。现在对任何满足 `StagesOk` 的头部与 trailer 阶段成立（`hrun_result`）。
 
 **新增了哪些不可避免的可信前提？** 没有新增假设。清点发现四处原来没有单独登记的缺口，现在是证据表的 open 行：H8k1（头部解析所用的五个被调函数的合同）、H8k2（函数入口与 trailer 调用）、H8k3（标签机的结果读成一个阶段）、H8k4（正文阶段的赋值与调用顺序）。它们使真实程序的结论比此前写的更弱，不是更强。
 
@@ -166,7 +166,7 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 <a id="iv95"></a>
 ## IV95：原生请求状态
 
-`HapState.hreq` 保留 HAProxy 的字段，不套用 nginx 的请求状态：
+`HapState.hapreq` 保留 HAProxy 的字段，不套用 nginx 的请求状态：
 
 | 字段 | C | 与 nginx 的区别 |
 | --- | --- | --- |
@@ -197,10 +197,10 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 
 | 定理 | 内容 |
 | --- | --- |
-| `run_account` | 收到的字节或者按顺序被消费，或者还在缓冲区里 |
-| `run_done` | 结束的请求是头部段，后面什么也没有，或恰好 `body_len` 字节，或 HAProxy 自己的函数划分的各个 chunk、最后一行与 trailer；交给流的正文就是其中的数据 |
-| `run_result` | 同一字节流上两次结束的运行消费与交出的都相同，与到达方式和每次交出的大小无关 |
-| `run_err_final`、`stage_err_keeps`、`run_streamed` | 出错之后没有下一步；已经交给流的头部与正文不会收回。正文出错时，流已经开始 |
+| `hrun_account` | 收到的字节或者按顺序被消费，或者还在缓冲区里 |
+| `hrun_done` | 结束的请求是头部段，后面什么也没有，或恰好 `body_len` 字节，或 HAProxy 自己的函数划分的各个 chunk、最后一行与 trailer；交给流的正文就是其中的数据 |
+| `hrun_result` | 同一字节流上两次结束的运行消费与交出的都相同，与到达方式和每次交出的大小无关 |
+| `hrun_err_final`、`stage_err_keeps`、`hrun_streamed` | 出错之后没有下一步；已经交给流的头部与正文不会收回。正文出错时，流已经开始 |
 | `toy_ok`、`wit_same`、`wit_count`、`wit_err` | 前提可以同时成立：分三段到达的与一次到达的 chunked 请求，定长正文，流开始之后出错的请求 |
 
 HAProxy 先把头部交给流，再读正文，所以正文出错的请求已经留下了可见的结果。nginx 的语义把正文归入同一个结局，没有这一条。本轮保留这个区别，不统一两者的观察。
@@ -236,7 +236,7 @@ HAProxy 先把头部交给流，再读正文，所以正文出错的请求已经
 | 数据后的 CRLF | `h1_skip_chunk_crlf` | — | `CrlfRet` | 有，没有 C 证明 | H8g |
 | trailer | `h1_parse_msg_tlrs` | — | `st_tlr` | — | H8k2、H8k3 |
 | 定长正文 | `h1_parse_msg_data` | — | `SData` | 阅读 | H8g、H8k4 |
-| 调用循环 | `h1_process_demux` | — | `HRun` | 阅读 | H8j、H8k4 |
+| 调用循环 | `h1_process_demux` | — | `HapRun` | 阅读 | H8j、H8k4 |
 | 放弃：缓冲区满、头部行数上限 | `h1_parse_msg_hdrs` 等 | — | 没有对应的步骤 | — | H10、H14b |
 | 多个请求、转发、响应 | — | — | — | — | 不在独立语义内 |
 

@@ -655,7 +655,7 @@
 | `implementations/nginx/bridge/IVNgxCaller.v`、`implementations/nginx/bridge/IVNgxCallerRun.v`、`implementations/nginx/e2e/SemCaller.v` | IV82–IV90、IV-F20–IV-F22：nginx 处理一个请求的调用者 `CStep`，逐步定义，不引用 `JRun` 与 `WRun`；它保持什么；到 `WRun` 的精化；从请求行与头部循环的 VST 合同推出它的步骤 |
 | `implementations/nginx/layers.tsv`、`scripts/check-iv-layers.py`、`implementations/nginx/tools/build-semantics.sh` | IV-F13、IV-F14、IV79：三层划分、依赖检查、不含候选的独立构建 |
 | `implementations/nginx/iv-baseline.tsv` | IV-F27：nginx 实现语义的版本基线（前两层与所用模型的代码哈希），由 `scripts/check-iv-layers.py` 检查；`algorithm` 是哈希算法的版本（IV-F28） |
-| `implementations/haproxy/model/` | IV95–IV98：HAProxy 的独立实现语义，不加载 fv-http：`HapOct`（字节类）、`HapClen` 与 `HapChunk`（两个证明接口 `ClenRet`、`SizeRet`）、`HapState`（请求状态 `hreq`、阶段调用 `HStage`）、`HapObs`（运行的观察）、`HapWit`（见证） |
+| `implementations/haproxy/model/` | IV95–IV98：HAProxy 的独立实现语义，不加载 fv-http：`HapOct`（字节类）、`HapClen` 与 `HapChunk`（两个证明接口 `ClenRet`、`SizeRet`）、`HapState`（请求状态 `hapreq`、阶段调用 `HStage`）、`HapObs`（运行的观察）、`HapWit`（见证） |
 | `implementations/haproxy/bridge/` | IV92、IV93：候选适配：`HapCandFns`（两个函数与手写模型相同）、`IVHapCand`（`cand_ok`、`run_hap_req`、`cand_witness`） |
 | `implementations/haproxy/layers.tsv`、`implementations/haproxy/iv-baseline.tsv`、`implementations/haproxy/tools/build-semantics.sh` | IV93、IV94、IV99：HAProxy 的三层划分、版本基线、不含候选的独立构建 |
 | `scripts/test_check_iv_layers.py` | IV-F28：基线哈希的回归测试：字符串字面量内的改动必须被发现，算法版本与语义版本分开 |

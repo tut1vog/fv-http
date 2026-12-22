@@ -32,7 +32,7 @@
 - IV-F20–IV-F27（IV-II-FINAL）：nginx 的阶段性闭合。调用者没有结局的结束必须带原因，请求行与头部循环中只能发生在解析器还没有回答时，或在一行将要保存时；合同中正常完成与协议拒绝的请求不会被记成这样的结束（`IVNgxCallerRun.cut_line_waits`、`SemCaller.line_sure`、`SemCaller.head_sure`）。头部循环的调用顺序只由循环合同推出（`SemCaller.loop_order`），对处理函数的假设缩小为 `Handled`。从两个循环的合同到字节流运行 `WRun` 合成一条定理（`SemCaller.contracts_refine`）。
 
 <!-- entry results-proved 1390 -->
-- IV-F28、IV91–IV100（IV-III-A）：HAProxy 的独立实现语义。chunk size 行与 Content-Length 等四个 C 函数的 VST 证明改以 HAProxy 自己的函数陈述，编译时不再加载 fv-http；原生请求状态 `HapState.hreq` 与阶段调用；对任何满足 `StagesOk` 的头部与 trailer 阶段，字节记账（`HapObs.run_account`）、结束的请求的正文（`HapObs.run_done`）与结果同分段方式无关（`HapObs.run_result`）。与手写模型的一致是单独的适配定理（`IVHapCand.run_hap_req`）。
+- IV-F28、IV91–IV100（IV-III-A）：HAProxy 的独立实现语义。chunk size 行与 Content-Length 等四个 C 函数的 VST 证明改以 HAProxy 自己的函数陈述，编译时不再加载 fv-http；原生请求状态 `HapState.hapreq` 与阶段调用；对任何满足 `StagesOk` 的头部与 trailer 阶段，字节记账（`HapObs.hrun_account`）、结束的请求的正文（`HapObs.hrun_done`）与结果同分段方式无关（`HapObs.hrun_result`）。与手写模型的一致是单独的适配定理（`IVHapCand.run_hap_req`）。
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -134,7 +134,7 @@
 | nginx 两个循环的 VST 合同 → `WRun`，合成一条定理（IV-II-FINAL） | 已证（条件性；到头部循环结束为止） | `SemCaller.contracts_refine`、`SemCaller.line_sure`、`SemCaller.loop_order`、`SemCaller.handled_lines` | 前提为两个合同的连接 `HRel`、处理函数的回答 `Handled`、散列表内容与配置，见 [`iv-final.md`](iv-final.md#iv-f22) |
 
 <!-- entry architecture-relations 7050 -->
-| HAProxy 的 C 函数 → 实现语义 → 手写模型 `hap_req`（IV-III-A） | 部分已证：四个 C 函数到接口；阶段运行到 `hap_req`（头部与 trailer 取手写模型）；头部的 C 证明到阶段未证 | `Verif_line.line_post_ret`、`Verif_clen.clen_post_ret`、`HapObs.run_result`、`IVHapCand.run_hap_req` | 第一段在 Rocq 9.1.1 中，只有 VST 的公理；缺口见 [`iv-hap-v1.md`](iv-hap-v1.md#iv100) |
+| HAProxy 的 C 函数 → 实现语义 → 手写模型 `hap_req`（IV-III-A） | 部分已证：四个 C 函数到接口；阶段运行到 `hap_req`（头部与 trailer 取手写模型）；头部的 C 证明到阶段未证 | `Verif_line.line_post_ret`、`Verif_clen.clen_post_ret`、`HapObs.hrun_result`、`IVHapCand.run_hap_req` | 第一段在 Rocq 9.1.1 中，只有 VST 的公理；缺口见 [`iv-hap-v1.md`](iv-hap-v1.md#iv100) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -172,7 +172,7 @@
 10. [`iv-final.md`](iv-final.md)：nginx 阶段性闭合报告。想判断 nginx 的结论能用到哪里、还依赖什么时，先读这一份：IV-F25 是覆盖矩阵，IV-F23 是剩余前提与可信基，IV-F26 是给候选理论的接口与使用条件。代码从 `implementations/nginx/bridge/IVNgxCaller.v` 的 `outcome_of` 与 `may_cut` 读起，再读 `implementations/nginx/e2e/SemCaller.v` 的 `contracts_refine`。
 
 <!-- entry guide-paths 8310 -->
-11. [`iv-hap-v1.md`](iv-hap-v1.md)：HAProxy 的独立实现语义。想知道 HAProxy 的结论依赖什么、还缺什么时先读 IV100 的覆盖矩阵。代码从 `implementations/haproxy/model/HapState.v` 的 `hreq` 与 `HStage` 读起，再读 `HapObs.v` 的 `run_done` 与 `run_result`；与参考模型的关系在 `implementations/haproxy/bridge/IVHapCand.v`。
+11. [`iv-hap-v1.md`](iv-hap-v1.md)：HAProxy 的独立实现语义。想知道 HAProxy 的结论依赖什么、还缺什么时先读 IV100 的覆盖矩阵。代码从 `implementations/haproxy/model/HapState.v` 的 `hapreq` 与 `HStage` 读起，再读 `HapObs.v` 的 `hrun_done` 与 `hrun_result`；与参考模型的关系在 `implementations/haproxy/bridge/IVHapCand.v`。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -359,8 +359,8 @@
 | --- | --- | --- |
 | `Verif_clen.clen_post_ret`、`HapClen.clen_ret_ok`、`HapClen.clen_ret_det` | `http_parse_cont_len_header` 接受的值是空白、一个不超过 64 位且没有前导零的十进制数、空白；写出的长度就是这个数；结果唯一 | 值的长度至少为 1；`http_harden` 为 1；部分正确性 |
 | `Verif_line.line_post_ret`、`HapChunk.size_ret_ok`、`HapChunk.size_line_own` | size 行的返回值是这一行的长度，大小小于 2^52，结果只由这一行决定 | 连续内存；部分正确性 |
-| `HapObs.run_account`、`HapObs.run_done` | 收到的字节按顺序消费或仍在缓冲区；结束的请求由头部段与三种正文之一组成 | 后者：头部与 trailer 阶段满足 `StagesOk` |
-| `HapObs.run_result` | 同一字节流上两次结束的运行消费与交出的都相同，与到达方式和每次交出的大小无关 | `StagesOk` |
-| `HapObs.run_err_final`、`HapObs.stage_err_keeps`、`HapObs.run_streamed`、`HapWit.wit_err` | 出错之后没有下一步，已交给流的内容不收回；正文出错时流可以已经开始 | — |
+| `HapObs.hrun_account`、`HapObs.hrun_done` | 收到的字节按顺序消费或仍在缓冲区；结束的请求由头部段与三种正文之一组成 | 后者：头部与 trailer 阶段满足 `StagesOk` |
+| `HapObs.hrun_result` | 同一字节流上两次结束的运行消费与交出的都相同，与到达方式和每次交出的大小无关 | `StagesOk` |
+| `HapObs.hrun_err_final`、`HapObs.stage_err_keeps`、`HapObs.hrun_streamed`、`HapWit.wit_err` | 出错之后没有下一步，已交给流的内容不收回；正文出错时流可以已经开始 | — |
 | `HapCandFns.size_line_cand`、`HapCandFns.clen_call_cand` | 实现语义的两个函数就是手写模型的 `chunk_line` 与 `cl_parse` | — |
 | `IVHapCand.cand_ok`、`IVHapCand.run_hap_req`、`IVHapCand.cand_witness` | 手写模型的头部与 trailer 阶段满足 `StagesOk`；其上每次结束的运行都是 `hap_req` 的一次接受，各部分与剩余字节相同；有这样的运行 | C 的头部与 trailer 阶段就是这两个读法，没有证明（H8f、H8k3） |

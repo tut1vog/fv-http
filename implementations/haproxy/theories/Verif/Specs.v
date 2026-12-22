@@ -46,7 +46,7 @@ Definition classes (sh : share) (gv : globals) : mpred :=
 (** [h1_parse_chunk_ext] returns the (negative) index of the CR that ends
     the extensions, 0 when it runs out of input, and a positive value
     (the opposite of the faulty byte's index) on a syntax error. *)
-Definition ext_ret (e : HapFV.HapChunk.xres) (r : Z) : Prop :=
+Definition ext_ret (e : HapFV.HapChunk.xsres) (r : Z) : Prop :=
   match e with
   | HapFV.HapChunk.XCR z => r = - (Zlength z + 1)
   | HapFV.HapChunk.XMore => r = 0
@@ -54,7 +54,7 @@ Definition ext_ret (e : HapFV.HapChunk.xres) (r : Z) : Prop :=
   end.
 
 Definition hex2i_res (c : Z) : Z :=
-  match HapFV.HapOct.hexv (FvHap.Model.Conv.zb c) with
+  match HapFV.HapOct.hc_hexv (FvHap.Model.Conv.zb c) with
   | Some d => Z.of_N d
   | None => -1
   end.

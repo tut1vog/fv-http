@@ -182,11 +182,11 @@ Proof.
   rewrite IH. apply pre_pre.
 Qed.
 
-Theorem run_hap_req b h q : HRun cand_stages (hreq0 b) h q -> q_state q = MDone ->
+Theorem run_hap_req b h q : HapRun cand_stages (hapreq0 b) h q -> q_state q = MDone ->
   exists l c, q_line q = Some l /\
-    hap_req (b ++ recvd h) = RAccept (hl_m l) (hl_u l) (hl_v l) (q_hdrs q) (q_data q) (q_tlrs q) (q_buf q) c.
+    hap_req (b ++ h_recvd h) = RAccept (hl_m l) (hl_u l) (hl_v l) (q_hdrs q) (q_data q) (q_tlrs q) (q_buf q) c.
 Proof.
-  intros R D. destruct (run_done _ cand_ok _ _ _ R D) as (c & w & st & len & l & (x & Hh) & Hl & _ & E & B).
+  intros R D. destruct (hrun_done _ cand_ok _ _ _ R D) as (c & w & st & len & l & (x & Hh) & Hl & _ & E & B).
   destruct (cand_head_at _ _ _ _ _ _ _ Hh) as (t & k & K & Hk & El & Ef). exists l, (mc t). split; [exact Hl|].
   rewrite E, hap_req_head, K, Ef, El. cbn [hl_m hl_u hl_v]. clear -B Hk.
   inversion B; subst; destruct k; cbn in Hk; destruct Hk as (Es & Efl & Eln); try congruence.
@@ -216,13 +216,13 @@ Section Witness.
 
   (** The header section and a part of a size line, the rest in two more
       pieces that cut the size line and the data. *)
-  Theorem cand_witness : exists h q, HRun cand_stages (hreq0 cw_1) h q /\ q_state q = MDone /\ recvd h = cw_2 ++ cw_3 /\
+  Theorem cand_witness : exists h q, HapRun cand_stages (hapreq0 cw_1) h q /\ q_state q = MDone /\ h_recvd h = cw_2 ++ cw_3 /\
     q_data q = s2b "abc" /\ q_buf q = [].
   Proof.
     eexists _, _. split.
     - eapply hrun_step; [apply SHead with (k := 0) (n := length cw_head) (st := MSize) (fl := F_CHNK) (len := 0%N) (l := cw_line) (hs := cw_hs);
         [reflexivity|reflexivity|vm_compute; auto 8]|].
-      change (skipn (length cw_head) (q_buf (hreq0 cw_1))) with (s2b "3").
+      change (skipn (length cw_head) (q_buf (hapreq0 cw_1))) with (s2b "3").
       eapply hrun_step; [apply SSizeWait with (r := 0%Z) (n := 0%N); reflexivity|].
       eapply hrun_step; [apply SRecv with (d := cw_2); reflexivity|]. cbn.
       eapply hrun_step; [apply SSize with (r := 3%Z) (n := 3%N); [reflexivity|reflexivity|vm_compute; auto|reflexivity]|]. cbn.

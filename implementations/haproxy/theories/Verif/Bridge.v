@@ -42,7 +42,7 @@ Theorem c_ext_cand x r : ext_ret (HapFV.HapChunk.xscan (HapFV.HapChunk.XTop fals
   | ExMore => r = 0
   | ExErr => 0 < r
   end.
-Proof. rewrite (xscan_cand (HapFV.HapChunk.XTop false)). cbn [xst_cand]. destruct (escan (ETop false) x); exact (fun H => H). Qed.
+Proof. rewrite (xscan_cand (HapFV.HapChunk.XTop false)). cbn [xsst_cand]. destruct (escan (ETop false) x); exact (fun H => H). Qed.
 
 Theorem c_clen_cand nf prev cs p r v' b' :
   (prev = None <-> nf = 0) ->

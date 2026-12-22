@@ -4,18 +4,18 @@
     calls.  No reference decision, no profile and no reader of a request
     appears: the facts say what the calls consumed and handed on.
 
-    - [run_account]: every octet received is either consumed, in order, or
+    - [hrun_account]: every octet received is either consumed, in order, or
       still in the buffer.
     - [HChunks]: complete chunks as HAProxy's own functions delimit them,
       with their data.
-    - [run_done]: a finished request is the header section and then
+    - [hrun_done]: a finished request is the header section and then
       nothing, exactly [body_len] octets given to the stream, or chunks,
       the last size line and the trailers, with the data of the chunks
       given to the stream ([HBody]).
-    - [run_result]: the result does not depend on how the octets arrived or
+    - [hrun_result]: the result does not depend on how the octets arrived or
       on the size of the pieces: two finished runs on the same stream
       consumed the same octets and gave the stream the same.
-    - [run_err_final], [stage_err_keeps], [run_streamed]: after an error nothing more is
+    - [hrun_err_final], [stage_err_keeps], [hrun_streamed]: after an error nothing more is
       done, and what the stream was given before it stays given: the stream
       starts at the end of the header section, before the body.
 
@@ -25,20 +25,20 @@ From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From HapFV Require Import HapOct HapChunk HapState.
 Import ListNotations.
 
-Definition recvd (h : list hev) : octs := flat_map ev_recv h.
-Definition used (h : list hev) : octs := flat_map ev_used h.
+Definition h_recvd (h : list hapev) : octs := flat_map hev_recv h.
+Definition h_used (h : list hapev) : octs := flat_map hev_used h.
 
 Lemma flat_snoc {A} (f : A -> octs) h e : flat_map f (h ++ [e]) = flat_map f h ++ f e.
 Proof. rewrite flat_map_app. cbn. rewrite app_nil_r. reflexivity. Qed.
 
 (** ** Accounting *)
-Lemma stage_account C q e q' : HStage C q e q' -> q_buf q ++ ev_recv e = ev_used e ++ q_buf q'.
+Lemma stage_account C q e q' : HStage C q e q' -> q_buf q ++ hev_recv e = hev_used e ++ q_buf q'.
 Proof. destruct 1; cbn; rewrite ?app_nil_r, ?firstn_skipn; reflexivity. Qed.
 
-Theorem run_account C b h q : HRun C (hreq0 b) h q -> b ++ recvd h = used h ++ q_buf q.
+Theorem hrun_account C b h q : HapRun C (hapreq0 b) h q -> b ++ h_recvd h = h_used h ++ q_buf q.
 Proof.
-  intros H. remember (hreq0 b) as q0 eqn:E. induction H as [|q h q1 e q2 H IH St]; [subst; cbn; apply app_nil_r|].
-  specialize (IH E). unfold recvd, used in *. rewrite !flat_snoc, app_assoc, IH, <- !app_assoc. f_equal.
+  intros H. remember (hapreq0 b) as q0 eqn:E. induction H as [|q h q1 e q2 H IH St]; [subst; cbn; apply app_nil_r|].
+  specialize (IH E). unfold h_recvd, h_used in *. rewrite !flat_snoc, app_assoc, IH, <- !app_assoc. f_equal.
   exact (stage_account _ _ _ _ St).
 Qed.
 
@@ -101,7 +101,7 @@ Section Obs.
     exists x, st_head C (c ++ x) (HrDone (length c) st fl len l hs).
 
   (** [RqInv q u]: [u] is what the calls of this request consumed. *)
-  Definition RqInv (q : hreq) (u : octs) : Prop :=
+  Definition RqInv (q : hapreq) (u : octs) : Prop :=
     match q_state q with
     | MHdr _ => u = [] /\ q_line q = None /\ q_hdrs q = [] /\ q_data q = [] /\ q_tlrs q = []
     | s => exists c st len l, HHead c st (q_flags q) len l (q_hdrs q) /\ q_line q = Some l /\
@@ -124,15 +124,15 @@ Section Obs.
         end
     end.
 
-  Lemma rq_init b : RqInv (hreq0 b) [].
+  Lemma rq_init b : RqInv (hapreq0 b) [].
   Proof. cbn. auto. Qed.
 
   Lemma firstn_app_l (x y : octs) : firstn (length x) (x ++ y) = x.
   Proof. rewrite firstn_app, firstn_all, Nat.sub_diag, firstn_O. apply app_nil_r. Qed.
 
-  Lemma stage_inv q u e q' : RqInv q u -> HStage C q e q' -> RqInv q' (u ++ ev_used e).
+  Lemma stage_inv q u e q' : RqInv q u -> HStage C q e q' -> RqInv q' (u ++ hev_used e).
   Proof.
-    intros I St. destruct St; cbn [ev_used]; rewrite ?app_nil_r.
+    intros I St. destruct St; cbn [hev_used]; rewrite ?app_nil_r.
     - exact I.
     - unfold RqInv in *. rewrite H0 in I. exact I.
     - unfold RqInv in *. rewrite H0 in I. exact I.
@@ -207,10 +207,10 @@ Section Obs.
     - exact I.
   Qed.
 
-  Theorem run_inv b h q : HRun C (hreq0 b) h q -> RqInv q (used h).
+  Theorem hap_run_inv b h q : HapRun C (hapreq0 b) h q -> RqInv q (h_used h).
   Proof.
-    intros H. remember (hreq0 b) as q0 eqn:E. induction H as [|q h q1 e q2 H IH St]; [subst; exact (rq_init b)|].
-    unfold used. rewrite flat_snoc. exact (stage_inv _ _ _ _ (IH E) St).
+    intros H. remember (hapreq0 b) as q0 eqn:E. induction H as [|q h q1 e q2 H IH St]; [subst; exact (rq_init b)|].
+    unfold h_used. rewrite flat_snoc. exact (stage_inv _ _ _ _ (IH E) St).
   Qed.
 
   (** ** A finished request *)
@@ -220,13 +220,13 @@ Section Obs.
   | BoChunk w d g t x ts : st = MSize -> HChunks w d -> size_line g = SzLine 0 [] -> st_tlr C (t ++ x) (TrDone (length t) ts) ->
       HBody fl len st (w ++ g ++ t) d ts.
 
-  Theorem run_done b h q : HRun C (hreq0 b) h q -> q_state q = MDone ->
+  Theorem hrun_done b h q : HapRun C (hapreq0 b) h q -> q_state q = MDone ->
     exists c w st len l, HHead c st (q_flags q) len l (q_hdrs q) /\ q_line q = Some l /\
-      used h = c ++ w /\ b ++ recvd h = c ++ w ++ q_buf q /\ HBody (q_flags q) len st w (q_data q) (q_tlrs q).
+      h_used h = c ++ w /\ b ++ h_recvd h = c ++ w ++ q_buf q /\ HBody (q_flags q) len st w (q_data q) (q_tlrs q).
   Proof.
-    intros H Hd. pose proof (run_inv _ _ _ H) as I. pose proof (run_account _ _ _ _ H) as A. unfold RqInv in I. rewrite Hd in I.
+    intros H Hd. pose proof (hap_run_inv _ _ _ H) as I. pose proof (hrun_account _ _ _ _ H) as A. unfold RqInv in I. rewrite Hd in I.
     destruct I as (c & st & len & l & Hh & Hl & I).
-    assert (K : exists w, used h = c ++ w /\ HBody (q_flags q) len st w (q_data q) (q_tlrs q)).
+    assert (K : exists w, h_used h = c ++ w /\ HBody (q_flags q) len st w (q_data q) (q_tlrs q)).
     { destruct st; try (destruct I as (I & _); discriminate I).
       - destruct I as (_ & w & d & Hw & g & t & x & Hg & -> & -> & Ht). exists (w ++ g ++ t). split; [reflexivity|].
         exact (BoChunk _ _ _ _ _ _ _ _ _ eq_refl Hw Hg Ht).
@@ -277,15 +277,15 @@ Section Obs.
   (** Two finished runs on streams of which one is a part of the other
       (any arrivals, any pieces): the same octets were consumed, and the
       stream was given the same request. *)
-  Theorem run_result b1 h1 q1 b2 h2 q2 z1 z2 :
-    HRun C (hreq0 b1) h1 q1 -> q_state q1 = MDone -> HRun C (hreq0 b2) h2 q2 -> q_state q2 = MDone ->
-    b1 ++ recvd h1 ++ z1 = b2 ++ recvd h2 ++ z2 ->
-    used h1 = used h2 /\ q_line q1 = q_line q2 /\ q_hdrs q1 = q_hdrs q2 /\ q_flags q1 = q_flags q2 /\
+  Theorem hrun_result b1 h1 q1 b2 h2 q2 z1 z2 :
+    HapRun C (hapreq0 b1) h1 q1 -> q_state q1 = MDone -> HapRun C (hapreq0 b2) h2 q2 -> q_state q2 = MDone ->
+    b1 ++ h_recvd h1 ++ z1 = b2 ++ h_recvd h2 ++ z2 ->
+    h_used h1 = h_used h2 /\ q_line q1 = q_line q2 /\ q_hdrs q1 = q_hdrs q2 /\ q_flags q1 = q_flags q2 /\
     q_data q1 = q_data q2 /\ q_tlrs q1 = q_tlrs q2.
   Proof.
     intros R1 D1 R2 D2 E.
-    destruct (run_done _ _ _ R1 D1) as (c1 & w1 & s1 & n1 & l1 & H1 & L1 & U1 & A1 & B1).
-    destruct (run_done _ _ _ R2 D2) as (c2 & w2 & s2 & n2 & l2 & H2 & L2 & U2 & A2 & B2).
+    destruct (hrun_done _ _ _ R1 D1) as (c1 & w1 & s1 & n1 & l1 & H1 & L1 & U1 & A1 & B1).
+    destruct (hrun_done _ _ _ R2 D2) as (c2 & w2 & s2 & n2 & l2 & H2 & L2 & U2 & A2 & B2).
     rewrite !app_assoc in E. rewrite A1, A2 in E. rewrite <- !app_assoc in E.
     destruct (hhead_unique _ _ _ _ _ _ _ _ _ _ _ _ _ _ H1 H2 E) as (<- & <- & Ef & <- & <- & Eh & E').
     rewrite U1, U2, L1, L2, Ef, Eh.
@@ -306,7 +306,7 @@ Section Obs.
   (** ** Errors and waits *)
 
   (** After an error no call is made. *)
-  Theorem run_err_final q h q' : q_err q <> None -> HRun C q h q' -> h = [] /\ q' = q.
+  Theorem hrun_err_final q h q' : q_err q <> None -> HapRun C q h q' -> h = [] /\ q' = q.
   Proof.
     intros He H. induction H as [|q h q1 e q2 H IH St]; [auto|]. destruct (IH He) as (-> & ->).
     exfalso. apply He. destruct St; assumption.
@@ -325,9 +325,9 @@ Section Obs.
 
   (** The stream has the header section before the first payload octet, and
       so before a body error can be seen. *)
-  Theorem run_streamed b h q : HRun C (hreq0 b) h q -> q_data q <> [] \/ (forall k, q_state q <> MHdr k) -> q_line q <> None.
+  Theorem hrun_streamed b h q : HapRun C (hapreq0 b) h q -> q_data q <> [] \/ (forall k, q_state q <> MHdr k) -> q_line q <> None.
   Proof.
-    intros H K. pose proof (run_inv _ _ _ H) as I. unfold RqInv in I. destruct (q_state q) eqn:E;
+    intros H K. pose proof (hap_run_inv _ _ _ H) as I. unfold RqInv in I. destruct (q_state q) eqn:E;
       [destruct I as (_ & _ & _ & D & _); destruct K as [K|K]; [congruence|exfalso; exact (K _ eq_refl)]|..];
       destruct I as (c & st & len & l & _ & -> & _); discriminate.
   Qed.

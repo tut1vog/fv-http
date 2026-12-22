@@ -54,7 +54,7 @@ Definition hflag (m fl : N) : bool := negb (N.land fl m =? 0)%N.
 Record hline := HLine { hl_m : octs; hl_u : octs; hl_v : octs }.
 Definition hfield := (octs * octs)%type.
 
-Record hreq := HReq {
+Record hapreq := HReq {
   q_state : hmst;             (* h1m->state *)
   q_flags : N;                (* h1m->flags *)
   q_curr : N;                 (* h1m->curr_len *)
@@ -69,7 +69,7 @@ Record hreq := HReq {
 }.
 
 (** [h1m_init_req] on a new h1s; the buffer may hold octets already. *)
-Definition hreq0 (b : octs) : hreq := HReq (MHdr 0) 0 0 0 0 None b None [] [] [].
+Definition hapreq0 (b : octs) : hapreq := HReq (MHdr 0) 0 0 0 0 None b None [] [] [].
 
 (** ** What the header and trailer stages return *)
 Inductive headret :=
@@ -106,7 +106,7 @@ Record StagesOk (C : hstages) : Prop := {
 
 (** Every result names the stage, what it consumed from the buffer, and
     what it gave to the stream; a wait and an error say where. *)
-Inductive hev :=
+Inductive hapev :=
 | EvRecv (d : octs)                          (* the socket: octets appended to ibuf *)
 | EvHead (c : octs) (l : hline) (hs : list hfield)    (* the stream starts here *)
 | EvSize (c : octs) (n : N)
@@ -117,13 +117,13 @@ Inductive hev :=
 | EvWait (s : hmst)
 | EvErr (s : hmst) (pos : nat).
 
-Definition ev_recv (e : hev) : octs := match e with EvRecv d => d | _ => [] end.
-Definition ev_used (e : hev) : octs :=
+Definition hev_recv (e : hapev) : octs := match e with EvRecv d => d | _ => [] end.
+Definition hev_used (e : hapev) : octs :=
   match e with EvHead c _ _ | EvSize c _ | EvCrlf c | EvTlr c _ => c | EvData d => d | _ => [] end.
 
-Definition q_eat (q : hreq) (st : hmst) (n : nat) : hreq :=
+Definition q_eat (q : hapreq) (st : hmst) (n : nat) : hapreq :=
   HReq st (q_flags q) (q_curr q) (q_body q) (q_next q) (q_err q) (skipn n (q_buf q)) (q_line q) (q_hdrs q) (q_data q) (q_tlrs q).
-Definition q_fail (q : hreq) (pos : nat) : hreq :=
+Definition q_fail (q : hapreq) (pos : nat) : hapreq :=
   HReq (q_state q) (q_flags q) (q_curr q) (q_body q) (q_next q) (Some (q_state q, pos)) (q_buf q) (q_line q) (q_hdrs q)
        (q_data q) (q_tlrs q).
 
@@ -131,7 +131,7 @@ Section Steps.
   Variable C : hstages.
 
   (** One arrival or one stage call. *)
-  Inductive HStage : hreq -> hev -> hreq -> Prop :=
+  Inductive HStage : hapreq -> hapev -> hapreq -> Prop :=
   | SRecv q d : q_err q = None ->
       HStage q (EvRecv d)
         (HReq (q_state q) (q_flags q) (q_curr q) (q_body q) (q_next q) None (q_buf q ++ d) (q_line q) (q_hdrs q) (q_data q) (q_tlrs q))
@@ -176,11 +176,11 @@ Section Steps.
       HStage q (EvErr MTlr p) (q_fail q p).
 
   (** Finite runs, the latest step last. *)
-  Inductive HRun : hreq -> list hev -> hreq -> Prop :=
-  | HRun0 q : HRun q [] q
-  | HRunS q h q1 e q2 : HRun q h q1 -> HStage q1 e q2 -> HRun q (h ++ [e]) q2.
+  Inductive HapRun : hapreq -> list hapev -> hapreq -> Prop :=
+  | HRun0 q : HapRun q [] q
+  | HRunS q h q1 e q2 : HapRun q h q1 -> HStage q1 e q2 -> HapRun q (h ++ [e]) q2.
 
-  Lemma hrun_app q h1 q1 h2 q2 : HRun q h1 q1 -> HRun q1 h2 q2 -> HRun q (h1 ++ h2) q2.
+  Lemma hrun_app q h1 q1 h2 q2 : HapRun q h1 q1 -> HapRun q1 h2 q2 -> HapRun q (h1 ++ h2) q2.
   Proof.
     intros H1 H2. induction H2 as [q1|q1 h2 q2 e q3 H2 IH St]; [rewrite app_nil_r; exact H1|].
     rewrite app_assoc. exact (HRunS _ _ _ _ _ (IH H1) St).

@@ -11,7 +11,7 @@ Import HapFV.HapChunk FvHap.Model.ExtFlow.
 Definition Gprog : funspecs := ltac:(with_library prog [h1_parse_chunk_ext_spec]).
 
 
-Definition top_ok (R0 : xres) (l : list byte) (j bws quote : Z) : Prop :=
+Definition top_ok (R0 : xsres) (l : list byte) (j bws quote : Z) : Prop :=
   if quote =? 0 then R0 = xscan (XTop (bws =? 1)) (W l j)
   else R0 = XErr /\ HapFV.HapChunk.xq_ok (tob (Znth j l)) = false.
 

@@ -76,7 +76,7 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 39 �
 - `H8e`（hap:h1）：`H1Main.body_ok` `H1Run.rq_hdrs_ok`
 - `H8h2`（closed）：`PCCore.conforms_stop` `PCCore.conforms_diverge`
 - `H8i`（closed）：`PCHapStage.stage_graph` `PCHapStage.sinv_go` `PCHapStage.stage_fin` `PCHapStage.stage_err` `PCHapStage.stage_wait` `PCHapStage.kcall_go` `PCHapStage.hap_req_head` `PCHapStage.lres_step`
-- `H8l`（closed）：`HapClen.clen_scan_shape` `HapClen.clen_ret_ok` `HapClen.clen_ret_det` `HapChunk.size_line_shape` `HapChunk.size_ret_ok` `HapChunk.crlf_scan_ok` `HapObs.run_account` `HapObs.run_done` `HapObs.run_result` `HapObs.run_err_final` `HapObs.stage_err_keeps` `HapObs.stage_wait_keeps` `HapObs.run_streamed` `HapWit.toy_ok` `HapWit.wit_same` `HapWit.wit_count` `HapWit.wit_err`
+- `H8l`（closed）：`HapClen.clen_scan_shape` `HapClen.clen_ret_ok` `HapClen.clen_ret_det` `HapChunk.size_line_shape` `HapChunk.size_ret_ok` `HapChunk.crlf_scan_ok` `HapObs.hrun_account` `HapObs.hrun_done` `HapObs.hrun_result` `HapObs.hrun_err_final` `HapObs.stage_err_keeps` `HapObs.stage_wait_keeps` `HapObs.hrun_streamed` `HapWit.toy_ok` `HapWit.wit_same` `HapWit.wit_count` `HapWit.wit_err`
 - `H8m`（closed）：`HapCandFns.xscan_cand` `HapCandFns.size_line_cand` `HapCandFns.clen_call_cand` `IVHapCand.cand_ok` `IVHapCand.run_hap_req` `IVHapCand.cand_witness`
 
 **非空性证据（不计入依赖）：**
@@ -371,7 +371,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 - `H8e`（hap:h1）：`H1Main.body_ok` `H1Run.rq_hdrs_ok`
 - `H8h2`（closed）：`PCCore.conforms_stop` `PCCore.conforms_diverge`
 - `H8i`（closed）：`PCHapStage.stage_graph` `PCHapStage.sinv_go` `PCHapStage.stage_fin` `PCHapStage.stage_err` `PCHapStage.stage_wait` `PCHapStage.kcall_go` `PCHapStage.hap_req_head` `PCHapStage.lres_step`
-- `H8l`（closed）：`HapClen.clen_scan_shape` `HapClen.clen_ret_ok` `HapClen.clen_ret_det` `HapChunk.size_line_shape` `HapChunk.size_ret_ok` `HapChunk.crlf_scan_ok` `HapObs.run_account` `HapObs.run_done` `HapObs.run_result` `HapObs.run_err_final` `HapObs.stage_err_keeps` `HapObs.stage_wait_keeps` `HapObs.run_streamed` `HapWit.toy_ok` `HapWit.wit_same` `HapWit.wit_count` `HapWit.wit_err`
+- `H8l`（closed）：`HapClen.clen_scan_shape` `HapClen.clen_ret_ok` `HapClen.clen_ret_det` `HapChunk.size_line_shape` `HapChunk.size_ret_ok` `HapChunk.crlf_scan_ok` `HapObs.hrun_account` `HapObs.hrun_done` `HapObs.hrun_result` `HapObs.hrun_err_final` `HapObs.stage_err_keeps` `HapObs.stage_wait_keeps` `HapObs.hrun_streamed` `HapWit.toy_ok` `HapWit.wit_same` `HapWit.wit_count` `HapWit.wit_err`
 - `H8m`（closed）：`HapCandFns.xscan_cand` `HapCandFns.size_line_cand` `HapCandFns.clen_call_cand` `IVHapCand.cand_ok` `IVHapCand.run_hap_req` `IVHapCand.cand_witness`
 - `N1`（closed）：`PCNginxComp.nginx_comp_conforms`
 - `N13m`（closed）：`PCNgxConn.conn_envback`

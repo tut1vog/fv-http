@@ -65,14 +65,14 @@ Definition w_c3 : octs := [x63; x0d; x0a; x30; x0d; x0a; x0d; x0a; x21]. (* c CR
 Ltac le_c := first [lia | vm_compute; first [discriminate | repeat constructor]].
 
 (** One step at the front of a run. *)
-Lemma hrun_step C q e q1 h q2 : HStage C q e q1 -> HRun C q1 h q2 -> HRun C q (e :: h) q2.
+Lemma hrun_step C q e q1 h q2 : HStage C q e q1 -> HapRun C q1 h q2 -> HapRun C q (e :: h) q2.
 Proof. intros H1 H2. exact (hrun_app C _ _ _ _ _ (HRunS C _ [] _ _ _ (HRun0 C q) H1) H2). Qed.
 
-Theorem wit_chunk : exists h q, HRun toy_stages (hreq0 w_c1) h q /\ q_state q = MDone /\ recvd h = w_c2 ++ w_c3 /\
+Theorem wit_chunk : exists h q, HapRun toy_stages (hapreq0 w_c1) h q /\ q_state q = MDone /\ h_recvd h = w_c2 ++ w_c3 /\
   q_data q = [x61; x62; x63] /\ q_buf q = [x21] /\ In (EvWait MSize) h.
 Proof.
   eexists _, _. split.
-  - eapply hrun_step; [apply SHead with (k := 0) (n := 2); reflexivity|]. cbn [hreq0 q_buf skipn w_c1 firstn].
+  - eapply hrun_step; [apply SHead with (k := 0) (n := 2); reflexivity|]. cbn [hapreq0 q_buf skipn w_c1 firstn].
     eapply hrun_step; [apply SSizeWait with (r := 0%Z) (n := 0%N); reflexivity|].
     eapply hrun_step; [apply SRecv with (d := w_c2); reflexivity|]. cbn [q_buf app w_c2 q_state q_flags q_curr q_body q_next q_line q_hdrs q_data q_tlrs].
     eapply hrun_step; [apply SSize with (r := 3%Z) (n := 3%N); [reflexivity|reflexivity|vm_compute; auto|reflexivity]|]. cbn.
@@ -87,7 +87,7 @@ Proof.
   - cbn; repeat split; auto 8.
 Qed.
 
-Theorem wit_chunk1 : exists h q, HRun toy_stages (hreq0 (w_c1 ++ w_c2 ++ w_c3)) h q /\ q_state q = MDone /\ recvd h = [].
+Theorem wit_chunk1 : exists h q, HapRun toy_stages (hapreq0 (w_c1 ++ w_c2 ++ w_c3)) h q /\ q_state q = MDone /\ h_recvd h = [].
 Proof.
   eexists _, _. split.
   - eapply hrun_step; [apply SHead with (k := 0) (n := 2); reflexivity|]. cbn.
@@ -100,18 +100,18 @@ Proof.
   - cbn; repeat split; auto 8.
 Qed.
 
-(** So [run_result] applies to both, and says they gave the same. *)
-Corollary wit_same : exists h1 q1 h2 q2, HRun toy_stages (hreq0 w_c1) h1 q1 /\ HRun toy_stages (hreq0 (w_c1 ++ w_c2 ++ w_c3)) h2 q2 /\
-  h1 <> h2 /\ used h1 = used h2 /\ q_data q1 = q_data q2.
+(** So [hrun_result] applies to both, and says they gave the same. *)
+Corollary wit_same : exists h1 q1 h2 q2, HapRun toy_stages (hapreq0 w_c1) h1 q1 /\ HapRun toy_stages (hapreq0 (w_c1 ++ w_c2 ++ w_c3)) h2 q2 /\
+  h1 <> h2 /\ h_used h1 = h_used h2 /\ q_data q1 = q_data q2.
 Proof.
   destruct wit_chunk as (h1 & q1 & R1 & D1 & E1 & _). destruct wit_chunk1 as (h2 & q2 & R2 & D2 & E2).
   exists h1, q1, h2, q2. split; [exact R1|]. split; [exact R2|]. split; [intros ->; rewrite E1 in E2; discriminate|].
-  destruct (run_result toy_stages toy_ok _ _ _ _ _ _ [] [] R1 D1 R2 D2) as (U & _ & _ & _ & K & _).
+  destruct (hrun_result toy_stages toy_ok _ _ _ _ _ _ [] [] R1 D1 R2 D2) as (U & _ & _ & _ & K & _).
   - rewrite E1, E2, !app_nil_r. reflexivity.
   - split; assumption.
 Qed.
 
-Theorem wit_count : exists h q, HRun toy_stages (hreq0 [x4c; x03; x61]) h q /\ q_state q = MDone /\
+Theorem wit_count : exists h q, HapRun toy_stages (hapreq0 [x4c; x03; x61]) h q /\ q_state q = MDone /\
   q_data q = [x61; x62; x63] /\ q_buf q = [x21].
 Proof.
   eexists _, _. split.
@@ -125,7 +125,7 @@ Qed.
 
 (** An error in the body, after the stream got the header section and
     payload: both stay given. *)
-Theorem wit_err : exists h q l, HRun toy_stages (hreq0 (w_c1 ++ w_c2 ++ [x63; x21])) h q /\ q_err q <> None /\
+Theorem wit_err : exists h q l, HapRun toy_stages (hapreq0 (w_c1 ++ w_c2 ++ [x63; x21])) h q /\ q_err q <> None /\
   q_line q = Some l /\ q_data q = [x61; x62; x63].
 Proof.
   eexists _, _, _. split.

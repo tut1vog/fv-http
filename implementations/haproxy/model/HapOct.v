@@ -46,14 +46,14 @@ Definition hc_dig (b : byte) : bool := oct_in 48 57 b.
 Definition hc_dval (b : byte) : N := N.of_nat (oct_nat b) - 48.
 
 (** [hex2i]: [None] for its negative return *)
-Definition hexv (b : byte) : option N :=
+Definition hc_hexv (b : byte) : option N :=
   let n := oct_nat b in
   if oct_in 48 57 b then Some (N.of_nat (n - 48))
   else if oct_in 65 70 b then Some (N.of_nat (n - 55))
   else if oct_in 97 102 b then Some (N.of_nat (n - 87))
   else None.
 
-Lemma hexv_lt b d : hexv b = Some d -> (d < 16)%N.
+Lemma hc_hexv_lt b d : hc_hexv b = Some d -> (d < 16)%N.
 Proof. destruct b; vm_compute; intros H; first [discriminate H | injection H as <-; reflexivity]. Qed.
 
 Lemma hc_dval_le b : hc_dig b = true -> (hc_dval b <= 9)%N.

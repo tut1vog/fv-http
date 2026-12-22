@@ -24,7 +24,7 @@ sh scripts/difftest/run_clen.sh 300000 1                     # Content-Length �
 | 定理 | 文件 | 内容 |
 |---|---|---|
 | `cls_spht`、`cls_tok`、`cls_ctl` | `Verif/Classes.v` | C 的 `http_char_classes` 表（src/http.c）在全部 256 个字节上的 SPHT/TOKEN/CTL 位，与 `HapOct` 的 `hc_spht`、`hc_tok`、`hc_ctl` 相同 |
-| `body_hex2i` | `Verif/Verif_hex2i.v` | `hex2i` 返回 `HapOct.hexv` 的值，非十六进制字符返回 -1 |
+| `body_hex2i` | `Verif/Verif_hex2i.v` | `hex2i` 返回 `HapOct.hc_hexv` 的值，非十六进制字符返回 -1 |
 | `body_ext` | `Verif/Verif_ext.v` | `h1_parse_chunk_ext(end, ridx)` 计算 `HapChunk.xscan (XTop false)`：遇到合法结尾的 CR 返回 CR 的位置，扩展不合法返回正数，数据不够返回 0 |
 | `body_line` | `Verif/Verif_line.v` | `h1_parse_chunk_size` 的 size 行部分（十六进制、2^52 上限、空 size、扩展、CRLF）计算 `HapChunk.size_line`：返回 1 时给出的 size 和行尾位置与模型相同，0 对应 `SzWait`，-1 对应 `SzBad`。`line_post_ret` 把它写成接口 `SizeRet` |
 | `c_line_ok`、`c_line_complete` | `Verif/Bridge.v` | 接上 fv-http 的 `chunk_line_back`/`chunk_line_fwd`：C 代码返回 1 当且仅当输入以规范关系 `CLine` 的一行开头（RFC 9112 chunk-size 与 chunk-ext、CRLF、size 小于 2^52），且报告的 size 与行尾一致 |

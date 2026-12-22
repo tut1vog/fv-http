@@ -7,41 +7,41 @@ Require HapFV.HapChunk FvHap.Model.ExtFlow.
 Import HapFV.HapChunk.
 Definition Gprog : funspecs := ltac:(with_library prog [hex2i_spec; h1_parse_chunk_ext_spec; h1_chunk_size_line_spec]).
 
-Definition is_hex (c : Corelib.Init.Byte.byte) : bool := match HapFV.HapOct.hexv c with Some _ => true | None => false end.
+Definition is_hex (c : Corelib.Init.Byte.byte) : bool := match HapFV.HapOct.hc_hexv c with Some _ => true | None => false end.
 
-Lemma hexval_hexdig c d : HapFV.HapOct.hexv c = Some d -> is_hex c = true.
+Lemma hexval_hexdig c d : HapFV.HapOct.hc_hexv c = Some d -> is_hex c = true.
 Proof. unfold is_hex. intros ->. reflexivity. Qed.
 
 Lemma W0 l : W l 0 = tobs l.
 Proof. unfold W. rewrite sublist_same by lia. reflexivity. Qed.
 
 Lemma line_more x c r : x = c :: r -> is_hex c = true -> digs 0 x = DgMore -> size_line x = SzWait.
-Proof. unfold is_hex, size_line. intros -> Hc Hs. destruct (HapFV.HapOct.hexv c); [|discriminate]. rewrite Hs. reflexivity. Qed.
+Proof. unfold is_hex, size_line. intros -> Hc Hs. destruct (HapFV.HapOct.hc_hexv c); [|discriminate]. rewrite Hs. reflexivity. Qed.
 Lemma line_err x c r : x = c :: r -> is_hex c = true -> digs 0 x = DgErr -> size_line x = SzBad.
-Proof. unfold is_hex, size_line. intros -> Hc Hs. destruct (HapFV.HapOct.hexv c); [|discriminate]. rewrite Hs. reflexivity. Qed.
+Proof. unfold is_hex, size_line. intros -> Hc Hs. destruct (HapFV.HapOct.hc_hexv c); [|discriminate]. rewrite Hs. reflexivity. Qed.
 Lemma line_nothex x c r : x = c :: r -> is_hex c = false -> size_line x = SzBad.
-Proof. unfold is_hex, size_line. intros -> Hc. destruct (HapFV.HapOct.hexv c); [discriminate|reflexivity]. Qed.
+Proof. unfold is_hex, size_line. intros -> Hc. destruct (HapFV.HapOct.hc_hexv c); [discriminate|reflexivity]. Qed.
 Lemma line_ok x c r n y : x = c :: r -> is_hex c = true -> digs 0 x = DgOk n y ->
   size_line x = match xscan (XTop false) y with
                  | XMore => SzWait | XErr => SzBad
                  | XCR z => match z with [] => SzWait | d :: z' => if HapFV.HapOct.oct_eqb d HapFV.HapOct.oLF then SzLine n z' else SzBad end
                  end.
-Proof. unfold is_hex, size_line. intros -> Hc Hs. destruct (HapFV.HapOct.hexv c); [|discriminate]. rewrite Hs. reflexivity. Qed.
+Proof. unfold is_hex, size_line. intros -> Hc Hs. destruct (HapFV.HapOct.hc_hexv c); [|discriminate]. rewrite Hs. reflexivity. Qed.
 
 Lemma i64_zero a : Int64.min_signed <= a <= Int64.max_signed -> Int64.repr a = Int64.zero -> a = 0.
 Proof. intros Ha E. assert (Int64.signed (Int64.repr a) = 0) by (rewrite E; reflexivity). rewrite Int64.signed_repr in H by lia. exact H. Qed.
 Lemma i64_nonzero a : Int64.repr a <> Int64.zero -> a <> 0.
 Proof. intros E ->. apply E. reflexivity. Qed.
 
-Lemma hexval_lt16 b d : HapFV.HapOct.hexv b = Some d -> (d < 16)%N.
-Proof. apply HapFV.HapOct.hexv_lt. Qed.
+Lemma hexval_lt16 b d : HapFV.HapOct.hc_hexv b = Some d -> (d < 16)%N.
+Proof. apply HapFV.HapOct.hc_hexv_lt. Qed.
 
 Lemma hex2i_cases (c : byte) :
-  (hex2i_res (ub c) = -1 /\ HapFV.HapOct.hexv (tob c) = None) \/
-  (exists d, HapFV.HapOct.hexv (tob c) = Some d /\ hex2i_res (ub c) = Z.of_N d /\ (d < 16)%N).
+  (hex2i_res (ub c) = -1 /\ HapFV.HapOct.hc_hexv (tob c) = None) \/
+  (exists d, HapFV.HapOct.hc_hexv (tob c) = Some d /\ hex2i_res (ub c) = Z.of_N d /\ (d < 16)%N).
 Proof.
   unfold hex2i_res. change (FvHap.Model.Conv.zb (ub c)) with (tob c).
-  destruct (HapFV.HapOct.hexv (tob c)) as [d|] eqn:E; [right; exists d; repeat split; auto; eapply hexval_lt16; eauto | left; auto].
+  destruct (HapFV.HapOct.hc_hexv (tob c)) as [d|] eqn:E; [right; exists d; repeat split; auto; eapply hexval_lt16; eauto | left; auto].
 Qed.
 
 Lemma shl4 acc d : 0 <= acc < 2 ^ 52 -> 0 <= d < 16 ->
@@ -89,10 +89,10 @@ Lemma mask_land x : 0 <= x < 2 ^ 56 ->
 Proof. intros Hx. rewrite <- (mask_and x Hx). unfold Int64.and. rewrite !Int64.unsigned_repr by rep_lia. reflexivity. Qed.
 
 Lemma first_hex l k d : 0 <= k < Zlength l -> (0 < k -> is_hex (tob (Znth 0 l)) = true) ->
-  HapFV.HapOct.hexv (tob (Znth k l)) = Some d -> is_hex (tob (Znth 0 l)) = true.
+  HapFV.HapOct.hc_hexv (tob (Znth k l)) = Some d -> is_hex (tob (Znth 0 l)) = true.
 Proof. intros Hk H3 Hd. destruct (Z.eq_dec k 0); [subst; eapply hexval_hexdig; eauto | apply H3; lia]. Qed.
 
-Lemma hs_step acc c r d : HapFV.HapOct.hexv c = Some d -> 0 <= acc ->
+Lemma hs_step acc c r d : HapFV.HapOct.hc_hexv c = Some d -> 0 <= acc ->
   digs (Z.to_N acc) (c :: r) =
   if 2 ^ 52 <=? acc * 16 + Z.of_N d then DgErr else digs (Z.to_N (acc * 16 + Z.of_N d)) r.
 Proof.
@@ -109,7 +109,7 @@ Proof.
   destruct (HapFV.HapOct.oct_eqb b HapFV.HapOct.oCR) eqn:E.
   - destruct (xacc st); [|discriminate]. injection H as <-. apply HapFV.HapOct.oct_eqb_eq in E. subst.
     exists []. reflexivity.
-  - destruct (xstep st b) as [st'|]; [|discriminate]. destruct (IH st' H) as [u ->]. exists (b :: u). reflexivity.
+  - destruct (xsstep st b) as [st'|]; [|discriminate]. destruct (IH st' H) as [u ->]. exists (b :: u). reflexivity.
 Qed.
 
 Lemma W_suffix l k u z : 0 <= k <= Zlength l -> W l k = u ++ HapFV.HapOct.oCR :: z ->
@@ -136,7 +136,7 @@ Proof.
   apply (f_equal Int64.signed) in E. rewrite !Int64.signed_repr in E by rep_lia. lia.
 Qed.
 
-Lemma hs_nothex acc c r : HapFV.HapOct.hexv c = None -> digs acc (c :: r) = DgOk acc (c :: r).
+Lemma hs_nothex acc c r : HapFV.HapOct.hc_hexv c = None -> digs acc (c :: r) = DgOk acc (c :: r).
 Proof. intros H. simpl. rewrite H. reflexivity. Qed.
 
 Lemma ext_cases E r : ext_ret E r ->
@@ -161,7 +161,7 @@ Proof.
     PROP (0 <= k < Zlength l; 0 <= acc < 2 ^ 52; k = 0 -> acc = 0;
           0 < k -> is_hex (tob (Znth 0 l)) = true;
           digs 0 (W l 0) = digs (Z.to_N acc) (W l k);
-          HapFV.HapOct.hexv (tob (Znth k l)) = None)
+          HapFV.HapOct.hc_hexv (tob (Znth k l)) = None)
     LOCAL (temp _ridx (Vlong (Int64.repr (k - Zlength l))); temp _chunk (Vlong (Int64.repr acc));
            gvars gv; temp _end (offset_val (Zlength l) p); temp _avail (Vlong (Int64.repr (Zlength l)));
            temp _pridx pr; temp _pchunk pc)

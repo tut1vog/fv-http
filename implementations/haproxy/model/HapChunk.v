@@ -29,12 +29,12 @@ Import ListNotations.
 Definition xq_ok (b : byte) : bool := negb (hc_ctl b) || hc_spht b.
 
 (** [XTop bws]: the head of the outer loop; [bws]: blanks were just skipped. *)
-Inductive xst := XTop (bws : bool) | XSemi | XName | XNameB | XEq | XVal | XQuo (bs : bool).
+Inductive xsst := XTop (bws : bool) | XSemi | XName | XNameB | XEq | XVal | XQuo (bs : bool).
 
-Definition xtop_step (b : byte) : option xst :=
+Definition xtop_step (b : byte) : option xsst :=
   if oct_eqb b x3b then Some XSemi else if hc_spht b then Some (XTop true) else None.
 
-Definition xstep (st : xst) (b : byte) : option xst :=
+Definition xsstep (st : xsst) (b : byte) : option xsst :=
   match st with
   | XTop _ => xtop_step b
   | XSemi => if hc_spht b then Some XSemi else if hc_tok b then Some XName else None
@@ -52,17 +52,17 @@ Definition xstep (st : xst) (b : byte) : option xst :=
   end.
 
 (** At CR: [!(bws || equal || quote)]. *)
-Definition xacc (st : xst) : bool := match st with XTop false | XName | XVal => true | _ => false end.
+Definition xacc (st : xsst) : bool := match st with XTop false | XName | XVal => true | _ => false end.
 
 (** [XCR r]: the CR was met, [r] follows it. *)
-Inductive xres := XCR (rest : octs) | XErr | XMore.
+Inductive xsres := XCR (rest : octs) | XErr | XMore.
 
-Fixpoint xscan (st : xst) (x : octs) : xres :=
+Fixpoint xscan (st : xsst) (x : octs) : xsres :=
   match x with
   | [] => XMore
   | b :: x' =>
       if oct_eqb b oCR then (if xacc st then XCR x' else XErr)
-      else match xstep st b with Some st' => xscan st' x' | None => XErr end
+      else match xsstep st b with Some st' => xscan st' x' | None => XErr end
   end.
 
 (** ** The size line: [h1_parse_chunk_size] *)
@@ -76,7 +76,7 @@ Fixpoint digs (acc : N) (x : octs) : digres :=
   match x with
   | [] => DgMore
   | c :: x' =>
-      match hexv c with
+      match hc_hexv c with
       | Some d => let a := (acc * 16 + d)%N in if (size_max <=? a)%N then DgErr else digs a x'
       | None => DgOk acc x
       end
@@ -88,7 +88,7 @@ Definition size_line (x : octs) : sizeres :=
   match x with
   | [] => SzWait
   | c :: _ =>
-      match hexv c with
+      match hc_hexv c with
       | None => SzBad                          (* empty size not allowed *)
       | Some _ =>
           match digs 0 x with
@@ -130,10 +130,10 @@ Definition CrlfRet (x : octs) (r : Z) : Prop :=
 (** ** Facts *)
 
 Lemma digs_split x : forall acc n y, digs acc x = DgOk n y ->
-  exists u, x = u ++ y /\ forallb (fun c => match hexv c with Some _ => true | None => false end) u = true.
+  exists u, x = u ++ y /\ forallb (fun c => match hc_hexv c with Some _ => true | None => false end) u = true.
 Proof.
   induction x as [|c x IH]; intros acc n y H; cbn [digs] in H; [discriminate|].
-  destruct (hexv c) eqn:E.
+  destruct (hc_hexv c) eqn:E.
   - destruct (size_max <=? _)%N; [discriminate|]. destruct (IH _ _ _ H) as (u & -> & Hu).
     exists (c :: u). cbn [app forallb]. rewrite E. auto.
   - injection H as <- <-. exists []. auto.
@@ -142,7 +142,7 @@ Qed.
 Lemma digs_bound x : forall acc n y, (acc < size_max)%N -> digs acc x = DgOk n y -> (n < size_max)%N.
 Proof.
   induction x as [|c x IH]; intros acc n y Ha H; cbn [digs] in H; [discriminate|].
-  destruct (hexv c) as [d|]; [|injection H as <- _; exact Ha].
+  destruct (hc_hexv c) as [d|]; [|injection H as <- _; exact Ha].
   destruct (size_max <=? _)%N eqn:E; [discriminate|]. apply N.leb_gt in E. exact (IH _ _ _ E H).
 Qed.
 
@@ -151,7 +151,7 @@ Proof.
   induction x as [|b x IH]; intros st r H; cbn in H; [discriminate|].
   destruct (oct_eqb b oCR) eqn:E.
   - apply oct_eqb_eq in E. subst b. destruct (xacc st); [injection H as <-|discriminate]. exists []. auto.
-  - destruct (xstep st b) as [st'|]; [|discriminate]. destruct (IH _ _ H) as (u & -> & Hu). exists (b :: u).
+  - destruct (xsstep st b) as [st'|]; [|discriminate]. destruct (IH _ _ H) as (u & -> & Hu). exists (b :: u).
     split; [reflexivity|]. intros [K|K]; [subst b; rewrite oct_eqb_refl in E; discriminate|exact (Hu K)].
 Qed.
 
@@ -159,10 +159,10 @@ Qed.
     below 2^52, and it is at least three octets long. *)
 Theorem size_line_shape x n z : size_line x = SzLine n z ->
   exists h e, x = h ++ e ++ [oCR; oLF] ++ z /\ h <> [] /\
-    forallb (fun c => match hexv c with Some _ => true | None => false end) h = true /\ ~ In oCR e /\ (n < size_max)%N.
+    forallb (fun c => match hc_hexv c with Some _ => true | None => false end) h = true /\ ~ In oCR e /\ (n < size_max)%N.
 Proof.
   intros H. destruct x as [|c x]; [discriminate|]. unfold size_line in H.
-  destruct (hexv c) as [d|] eqn:Ec; [|discriminate].
+  destruct (hc_hexv c) as [d|] eqn:Ec; [|discriminate].
   destruct (digs 0 (c :: x)) as [m y| |] eqn:Ed; try discriminate.
   destruct (xscan (XTop false) y) as [[|b r]| |] eqn:Ex; try discriminate.
   destruct (oct_eqb b oLF) eqn:Eb; [|discriminate]. injection H as <- <-. apply oct_eqb_eq in Eb. subst b.
@@ -181,13 +181,13 @@ Proof.
 Qed.
 
 (** *** A complete line depends on its own octets only *)
-Definition digstop (y : octs) : Prop := match y with [] => False | c :: _ => hexv c = None end.
+Definition digstop (y : octs) : Prop := match y with [] => False | c :: _ => hc_hexv c = None end.
 
 Lemma digs_own x : forall acc n y, digs acc x = DgOk n y ->
   digstop y /\ exists u, x = u ++ y /\ forall y', digstop y' -> digs acc (u ++ y') = DgOk n y'.
 Proof.
   induction x as [|c x IH]; intros acc n y H; cbn [digs] in H; [discriminate|].
-  destruct (hexv c) as [d|] eqn:E.
+  destruct (hc_hexv c) as [d|] eqn:E.
   - destruct (size_max <=? _)%N eqn:Em; [discriminate|]. destruct (IH _ _ _ H) as (Hy & u & -> & Hu). split; [exact Hy|].
     exists (c :: u). split; [reflexivity|]. intros y' Hy'. cbn [app digs]. rewrite E, Em. exact (Hu y' Hy').
   - injection H as <- <-. split; [exact E|]. exists []. split; [reflexivity|]. intros y' Hy'. destruct y' as [|b y']; [destruct Hy'|].
@@ -201,7 +201,7 @@ Proof.
   destruct (oct_eqb b oCR) eqn:E.
   - destruct (xacc st) eqn:Ea; [injection H as <-|discriminate]. apply oct_eqb_eq in E. subst b. exists [].
     split; [reflexivity|]. intros r'. cbn. rewrite Ea. reflexivity.
-  - destruct (xstep st b) as [st'|] eqn:Es; [|discriminate]. destruct (IH _ _ H) as (u & -> & Hu). exists (b :: u).
+  - destruct (xsstep st b) as [st'|] eqn:Es; [|discriminate]. destruct (IH _ _ H) as (u & -> & Hu). exists (b :: u).
     split; [reflexivity|]. intros r'. cbn [app xscan]. rewrite E, Es. exact (Hu r').
 Qed.
 
@@ -209,7 +209,7 @@ Theorem size_line_own x n z : size_line x = SzLine n z ->
   exists c, x = c ++ z /\ forall z', size_line (c ++ z') = SzLine n z'.
 Proof.
   intros H. destruct x as [|b x]; [discriminate|]. unfold size_line in H.
-  destruct (hexv b) as [d|] eqn:Eb; [|discriminate].
+  destruct (hc_hexv b) as [d|] eqn:Eb; [|discriminate].
   destruct (digs 0 (b :: x)) as [m y| |] eqn:Ed; try discriminate.
   destruct (xscan (XTop false) y) as [[|l r]| |] eqn:Ex; try discriminate.
   destruct (oct_eqb l oLF) eqn:El; [|discriminate]. injection H as <- <-. apply oct_eqb_eq in El. subst l.
@@ -224,14 +224,14 @@ Qed.
 (** *** More octets do not change a decision *)
 Lemma digs_app_ok x : forall acc n y w, digs acc x = DgOk n y -> digs acc (x ++ w) = DgOk n (y ++ w).
 Proof.
-  induction x as [|c x IH]; intros acc n y w H; [discriminate|]. cbn [app digs] in *. destruct (hexv c) as [d|].
+  induction x as [|c x IH]; intros acc n y w H; [discriminate|]. cbn [app digs] in *. destruct (hc_hexv c) as [d|].
   - destruct (size_max <=? _)%N; [discriminate|]. exact (IH _ _ _ w H).
   - injection H as <- <-. reflexivity.
 Qed.
 
 Lemma digs_app_err x : forall acc w, digs acc x = DgErr -> digs acc (x ++ w) = DgErr.
 Proof.
-  induction x as [|c x IH]; intros acc w H; [discriminate|]. cbn [app digs] in *. destruct (hexv c) as [d|]; [|discriminate].
+  induction x as [|c x IH]; intros acc w H; [discriminate|]. cbn [app digs] in *. destruct (hc_hexv c) as [d|]; [|discriminate].
   destruct (size_max <=? _)%N; [reflexivity|exact (IH _ w H)].
 Qed.
 
@@ -239,19 +239,19 @@ Lemma xscan_app_cr x : forall st z w, xscan st x = XCR z -> xscan st (x ++ w) = 
 Proof.
   induction x as [|b x IH]; intros st z w H; [discriminate|]. cbn in *. destruct (oct_eqb b oCR).
   - destruct (xacc st); [injection H as <-; reflexivity|discriminate].
-  - destruct (xstep st b); [exact (IH _ _ w H)|discriminate].
+  - destruct (xsstep st b); [exact (IH _ _ w H)|discriminate].
 Qed.
 
 Lemma xscan_app_err x : forall st w, xscan st x = XErr -> xscan st (x ++ w) = XErr.
 Proof.
   induction x as [|b x IH]; intros st w H; [discriminate|]. cbn in *. destruct (oct_eqb b oCR).
   - destruct (xacc st); [discriminate|reflexivity].
-  - destruct (xstep st b); [exact (IH _ w H)|reflexivity].
+  - destruct (xsstep st b); [exact (IH _ w H)|reflexivity].
 Qed.
 
 Theorem size_line_app_ok x n z w : size_line x = SzLine n z -> size_line (x ++ w) = SzLine n (z ++ w).
 Proof.
-  intros H. destruct x as [|c x]; [discriminate|]. unfold size_line in *. cbn [app]. destruct (hexv c); [|discriminate].
+  intros H. destruct x as [|c x]; [discriminate|]. unfold size_line in *. cbn [app]. destruct (hc_hexv c); [|discriminate].
   change (c :: x ++ w) with ((c :: x) ++ w). destruct (digs 0 (c :: x)) as [m y| |] eqn:Ed; try discriminate.
   rewrite (digs_app_ok _ _ _ _ w Ed). destruct (xscan (XTop false) y) as [r| |] eqn:Ex; try discriminate.
   rewrite (xscan_app_cr _ _ _ w Ex). destruct r as [|b r]; [discriminate|]. cbn [app].
@@ -260,7 +260,7 @@ Qed.
 
 Theorem size_line_app_err x w : size_line x = SzBad -> size_line (x ++ w) = SzBad.
 Proof.
-  intros H. destruct x as [|c x]; [discriminate|]. unfold size_line in *. cbn [app]. destruct (hexv c); [|reflexivity].
+  intros H. destruct x as [|c x]; [discriminate|]. unfold size_line in *. cbn [app]. destruct (hc_hexv c); [|reflexivity].
   change (c :: x ++ w) with ((c :: x) ++ w). destruct (digs 0 (c :: x)) as [m y| |] eqn:Ed; try discriminate.
   - rewrite (digs_app_ok _ _ _ _ w Ed). destruct (xscan (XTop false) y) as [r| |] eqn:Ex; try discriminate.
     + rewrite (xscan_app_cr _ _ _ w Ex). destruct r as [|b r]; [discriminate|]. cbn [app].
