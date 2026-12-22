@@ -243,7 +243,7 @@ def main(argv=None):
     for t in suff["targets"]:
         for k in ("definition", "procedure", "agreement", "sd"):
             ref(t["id"], t[k])
-    for r in suff["domain"]["legal_execution"] + suff["domain"]["abstract_execution"] + [suff["domain"]["legal"]]:
+    for r in suff["domain"]["legal_execution"] + suff["domain"]["abstract_execution"] + [suff["domain"]["legal"], suff["domain"]["record_projection"]]:
         ref("D1", r)
     sysm = load(SYS)
     sobl = [o["id"] for o in sysm["obligations"]]

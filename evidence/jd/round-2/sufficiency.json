@@ -39,7 +39,8 @@
   "evaluation_material": [
    "scripts/jd_eval.py",
    "evidence/jd/round-1/rehearsal/suite.json"
-  ]
+  ],
+  "record_projection": "JCLocal.t1_exact"
  },
  "targets": [
   {
@@ -568,7 +569,8 @@
    "refs": [
     "MTSDCarrier.cons_end",
     "SDH1.closing_read_inadequate",
-    "JDProfile.exact_excludes"
+    "JDProfile.exact_excludes",
+    "JCLocal.reader_bound"
    ]
   },
   {
