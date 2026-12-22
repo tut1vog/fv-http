@@ -257,7 +257,7 @@ class Fingerprints(Base):
         """A unit file of a unit of e2e/units.txt changes e2e/nginx and that unit;
         a unit outside e2e/units.txt changes only itself."""
         mine = e2e_units(self.root)
-        self.assertEqual(len(mine), 8)
+        self.assertEqual(len(mine), 9)
         r = next(r for r in rows(self.root) if r[1] == "unit" and r[0] in mine
                  and len(units_staging(self.root, r[3])) == 1)
         a = fps(self.root)

@@ -6,6 +6,7 @@ It records, for the files under --root:
 
 - data: the sha256 of every file the method's tools read
   (docs/pc-evidence.tsv, docs/pc-premises.tsv, docs/pc-compositions.json,
+  docs/pc-layers.tsv, docs/pc-cross-build.tsv,
   each descriptor and its source audit tables);
 - sources: per implementation, the pinned version, upstream commit and the
   sha256 of fingerprints.tsv (the file that pins each source file's hash;
@@ -64,7 +65,8 @@ def manifest(root, src):
     impls = pcimpl.load_impls(root)
     rel = lambda p: os.path.relpath(p, root)  # noqa: E731
     data = {}
-    for f in ('docs/pc-evidence.tsv', 'docs/pc-premises.tsv', 'docs/pc-compositions.json'):
+    for f in ('docs/pc-evidence.tsv', 'docs/pc-premises.tsv', 'docs/pc-compositions.json',
+              'docs/pc-layers.tsv', 'docs/pc-cross-build.tsv'):
         data[f] = sha(os.path.join(root, f))
     sources = {}
     for i, d in sorted(impls.items()):

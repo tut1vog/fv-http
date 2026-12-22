@@ -150,7 +150,7 @@
      "N16",
      "N17",
      "N18",
-     "N8i",
+     "N8i2",
      "N8j"
     ],
     "difftest": [
@@ -175,6 +175,8 @@
      "N8e",
      "N8f",
      "N8g",
+     "N8i",
+     "N8i1",
      "N8k",
      "N8k1",
      "N8l",
@@ -191,8 +193,11 @@
      "N6",
      "N7",
      "N8h",
+     "N8i3",
+     "N8i4",
      "N8k2",
      "N8k3",
+     "N8k4",
      "N8o1",
      "N8o2",
      "N8o3",
@@ -232,6 +237,7 @@
     "N8g",
     "N8h",
     "N8i",
+    "N8i1",
     "N8j",
     "N8k",
     "N8k1",
@@ -246,7 +252,10 @@
     "N8p",
     "N8y"
    ],
-   "premises": [],
+   "premises": [
+    "N8i2",
+    "N8i3"
+   ],
    "rests_on": [
     "G1",
     "G3",
@@ -278,11 +287,16 @@
     "N8g",
     "N8h",
     "N8i",
+    "N8i1",
+    "N8i2",
+    "N8i3",
+    "N8i4",
     "N8j",
     "N8k",
     "N8k1",
     "N8k2",
     "N8k3",
+    "N8k4",
     "N8l",
     "N8m",
     "N8n",
@@ -297,8 +311,10 @@
    ],
    "status": "conditional",
    "trust": [
+    "N8i4",
     "N8k2",
     "N8k3",
+    "N8k4",
     "N9"
    ],
    "witnesses": [
@@ -331,7 +347,7 @@
      "N16",
      "N17",
      "N18",
-     "N8i",
+     "N8i2",
      "N8j"
     ],
     "difftest": [
@@ -373,6 +389,8 @@
      "N8e",
      "N8f",
      "N8g",
+     "N8i",
+     "N8i1",
      "N8k",
      "N8k1",
      "N8l",
@@ -400,8 +418,11 @@
      "N6",
      "N7",
      "N8h",
+     "N8i3",
+     "N8i4",
      "N8k2",
      "N8k3",
+     "N8k4",
      "N8o1",
      "N8o2",
      "N8o3",
@@ -474,6 +495,7 @@
     "N8g",
     "N8h",
     "N8i",
+    "N8i1",
     "N8j",
     "N8k",
     "N8k1",
@@ -491,7 +513,10 @@
     "P1",
     "P4"
    ],
-   "premises": [],
+   "premises": [
+    "N8i2",
+    "N8i3"
+   ],
    "rests_on": [
     "G1",
     "G2",
@@ -554,11 +579,16 @@
     "N8g",
     "N8h",
     "N8i",
+    "N8i1",
+    "N8i2",
+    "N8i3",
+    "N8i4",
     "N8j",
     "N8k",
     "N8k1",
     "N8k2",
     "N8k3",
+    "N8k4",
     "N8l",
     "N8m",
     "N8n",
@@ -577,8 +607,10 @@
    "status": "conditional",
    "trust": [
     "H9",
+    "N8i4",
     "N8k2",
     "N8k3",
+    "N8k4",
     "N9"
    ],
    "witnesses": [
@@ -984,6 +1016,26 @@
    "type": "premises"
   },
   {
+   "from": "N8i",
+   "to": "N8i1",
+   "type": "deps"
+  },
+  {
+   "from": "N8i",
+   "to": "N8i4",
+   "type": "trust"
+  },
+  {
+   "from": "N8i",
+   "to": "N8i2",
+   "type": "premises"
+  },
+  {
+   "from": "N8i",
+   "to": "N8i3",
+   "type": "premises"
+  },
+  {
    "from": "N8k",
    "to": "N8k1",
    "type": "deps"
@@ -996,6 +1048,11 @@
   {
    "from": "N8k",
    "to": "N8k3",
+   "type": "trust"
+  },
+  {
+   "from": "N8k",
+   "to": "N8k4",
    "type": "trust"
   },
   {
@@ -2461,7 +2518,35 @@
   {
    "id": "N8i",
    "impl": "nginx 1.31.x",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
+  },
+  {
+   "id": "N8i1",
+   "impl": "nginx 1.31.x",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
+  },
+  {
+   "id": "N8i2",
+   "impl": "nginx 1.31.x",
    "kind": "assumption",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "N8i3",
+   "impl": "nginx 1.31.x",
+   "kind": "review",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "N8i4",
+   "impl": "nginx 1.31.x",
+   "kind": "review",
    "scope": "standalone",
    "status": "assumed"
   },
@@ -2495,6 +2580,13 @@
   },
   {
    "id": "N8k3",
+   "impl": "nginx 1.31.x",
+   "kind": "review",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "N8k4",
    "impl": "nginx 1.31.x",
    "kind": "review",
    "scope": "standalone",

@@ -7,14 +7,20 @@
 <!-- entry results-proved 1300 -->
 - IV11–IV20（IV-II-A）：nginx 1.31.10 的连接保持决策有了程序语义的证明。`ngx_http_handler`（逐字切取，结构体与位域完整）在 Clight 语义下的每次执行，运行到 `ngx_http_core_run_phases` 时 `r->keepalive` 恰好是 `SpecKeepalive.handler_keepalive` 的值（`KaRun.ka_run_model`、`KaWit.ka_run_exact`）。所以 nginx 局部合同中的关闭合同（N8k）是定理，不再是前提（`KeepLink.close_contract`）。字段在调用方之间的传递有两个函数仍靠人工审查；局部决策之后的提前关闭属于环境。
 
+<!-- entry results-proved 1310 -->
+- IV21–IV30（IV-II-B1）：nginx 的头部处理合同（N8i）不再是一整条前提。处理被写成逐行的程序关系：查一次处理函数表，至多调用一次处理函数。不可重复的头部、Connection 与普通头部三个处理函数的结果从 VST 合同读出；查表与静态表一致、字段为 NULL 当且仅当名字没有出现过、沿列表的组合都是定理（`IVNgxHand.hand_contract`、`HandLink.hand_contract_c`）。Host、User-Agent、Proxy-Connection 三个处理函数、运行时散列表的建立、处理循环与状态表示仍是单独登记的前提或人工审查。
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
 <!-- entry roadmap-done 1995 -->
 | 具体实现验证 IV-II-A（IV11–IV20） | 完成：nginx 连接保持决策（N8k）的试点。依赖审计与 58 处赋值登记；`ngx_http_handler` 的 Clight 执行证明；关闭合同实例化到 `LocalContracts`、连接级证据与 `nh_pes`；N8k 拆成两行机器证明与两行人工审查。同时统一 PES-O50-4 的状态（IV-F01），写明参考读取器替换的边界（IV-F02）。下一步 IV-II-B（其余局部合同，先做 N8i） | [`iv-v2.md`](iv-v2.md)、[`iv-reference-reader.md`](iv-reference-reader.md) |
 
+<!-- entry roadmap-done 1997 -->
+| 具体实现验证 IV-II-B1（IV21–IV30） | 完成：头部处理合同 N8i 拆成两行机器证明、一行前提与两行人工审查；32 行处理函数表与源码双向核对；M11 接到 `NgxReq.handle`；`HandR` 与 `CloseR` 都换成程序侧关系。同时登记跨构建边界（IV-F03），自动报告区分局部判定、字段保持与最终关闭（IV-F04）。下一步 IV-II-B2（N8j，target）、IV-II-B3（Host、`PrhR` 与五个合同的整合） | [`iv-v3.md`](iv-v3.md) |
+
 <!-- entry roadmap-coverage 2580 -->
-| 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h–N8j、N8o1–N8o5、N13，以及 N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8g、H8h1、H8j、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成）；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md) |
+| 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8j、N8o1–N8o5、N13，N8i 剩余的 N8i2–N8i4，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8g、H8h1、H8j、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md) |
 
 <!-- entry limitations-scope 3300 -->
 | 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o1–N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
@@ -22,11 +28,17 @@
 <!-- entry limitations-scope 3310 -->
 | 具体实现验证 IV-II-A | 机器证明只覆盖 `ngx_http_handler` 从入口到调用 `ngx_http_core_run_phases` 的一段，配置与结构体布局固定（arm64 LP64，含 gzip，不含 SSL、HTTP/2、HTTP/3），请求不是内部请求；`ngx_http_process_request`、`ngx_http_read_early_body` 不改动相关字段是人工审查（N8k2）；之后只清零、不再置一是赋值表加审查（N8k3），提前关闭何时发生不作证明 | [`iv-v2.md`](iv-v2.md) |
 
+<!-- entry limitations-scope 3320 -->
+| 具体实现验证 IV-II-B1 | 头部处理合同是条件性的：`ngx_http_process_host`（含 `ngx_http_set_virtual_server` 成功）、`ngx_http_process_user_agent`、`ngx_http_process_proxy_connection` 的合同是前提（N8i2）；运行时散列表由静态表建成（N8i3）、处理循环与状态表示（N8i4）是人工审查；其余三个处理函数按 VST 合同读出，不是 Clight 执行上的证明（N8h）。用到一体化构建与 dune 构建两边定理的 PES 结论，没有由同一个内核检查（N8k4） | [`iv-v3.md`](iv-v3.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
 <!-- entry architecture-relations 6960 -->
 | nginx `ngx_http_handler`（C，Clight 语义）→ `IStep` 的关闭标志（IV-II-A） | 已证（局部决策；字段传递部分为人工审查） | `KaRun.ka_run_model`、`KaWit.ka_run_exact`、`IVNgxClose.closek_contract`、`KeepLink.close_contract`、`IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxClosePES.nh_pes_k` | 提前关闭由 `early` 或 `SClose` 表示，见 [`iv-v2.md`](iv-v2.md) |
+
+<!-- entry architecture-relations 6970 -->
+| nginx 头部处理函数与分派 → 参考读者的处理状态 `t_handle`（IV-II-B1） | 已证（单向，条件性；三个处理函数按 VST 合同读出） | `SpecHeadersIn.dispatch_static`、`IVNgxHand.unique_refines`、`IVNgxHand.lines_refine`、`IVNgxHand.hand_contract`、`HandLink.hand_contract_c`、`IVNgxHandPES.nh_pes_h` | 前提为 N8i2、N8i3，见 [`iv-v3.md`](iv-v3.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -38,6 +50,9 @@
 
 <!-- entry guide-paths 8220 -->
 2. [`iv-v2.md`](iv-v2.md)：IV-II-A 试点报告。先读三个问题与 IV19 的拆分表。代码从 `implementations/nginx/bridge/IVNgxClose.v` 读起，再读 `implementations/nginx/proofs/ngx_http_handler-proof/KaDefs.v` 与 `KaRun.v`，最后读合并两者的 `implementations/nginx/e2e/KeepLink.v`。`nh_pes` 中参考读取器的含义见 [`iv-reference-reader.md`](iv-reference-reader.md)。
+
+<!-- entry guide-paths 8230 -->
+3. [`iv-v3.md`](iv-v3.md)：IV-II-B1 报告。先读 IV21 的分解表与 IV28 的剩余合同。代码从 `implementations/nginx/model/SpecHeadersIn.v` 读起，再读 `implementations/nginx/bridge/IVNgxHand.v`，最后读 `implementations/nginx/e2e/HandLink.v`。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -77,3 +92,21 @@
 | `IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxCloseConn.ngx_conn_profile_k`、`IVNgxClosePES.nh_pes_k` | 连接级证据、Profile 符合性与双实现 PES 结论，不再以关闭合同为前提 | 其余四个局部合同与原有环境前提 |
 | `KeepLink.keepalive_close`、`KeepLink.close_contract` | 上面的程序关系取 Clight 执行 `KaRun ge`，在同一内核中得到关闭合同 | — |
 | `KeepLink.prh_keeps` | `ngx_http_process_request_header` 的 VST 合同归还 `method`、`http_version`、`connection_type` | — |
+
+<!-- entry theorems-lines 3320 -->
+
+## 具体实现验证 IV-II-B1（IV21–IV30）
+
+见 [`iv-v3.md`](iv-v3.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SpecHeadersIn.dispatch_static` | 在运行时散列表中查小写名字，得到静态表中的行 | 散列表符合建表形式并恰好保存这些行 |
+| `SpecHeadersIn.run_table_exists` | 每组条件编译开关都有这样的散列表 | — |
+| `IVNgxHand.unique_refines` | 不可重复头部的处理函数（M11）等于 `NgxReq.handle` 的一步 | 状态满足 `Wf` |
+| `IVNgxHand.connection_refines` | Connection 处理函数等于 `BridgeConn.c_handle` 的一步 | 状态满足 `Wf` |
+| `IVNgxHand.lines_refine`、`IVNgxHand.hand_contract` | 逐行处理的结果等于 `c_handle_all`，所以 `HandP` 满足头部处理合同 | 每个处理函数与查表的合同 |
+| `IVNgxHand.ghand_graph`、`IVNgxHand.handp_total` | 取函数模型时关系恰好是 `t_handle` 的图；调用有答案时列表也有答案 | — |
+| `HandLink.unique_call`、`HandLink.conn_call`、`HandLink.line_call` | 三个处理函数的 VST 合同给出上述合同 | — |
+| `HandLink.hand_contract_c`、`HandLink.hand_total_c` | 头部处理合同，取 VST 合同；每个列表都有答案 | 其余三个处理函数的合同、散列表的内容 |
+| `HandLink.conn_evidence_c`、`HandLink.conn_profile_c`、`IVNgxHandPES.nh_pes_h` | 连接级证据、Profile 符合性与双实现 PES 结论，头部处理与关闭合同都来自程序一侧 | 其余三个局部合同与原有环境前提 |

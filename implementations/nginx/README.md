@@ -54,7 +54,7 @@ make -C implementations/nginx U=ngx_http_parse_chunked-proof
 - `ngx_http_validate_host-proof` 与 `ngx_http_parse_chunked-proof` 的 `extract.sh` 从 nginx 1.31.10 源码逐字切函数。`tools/nginx-src.sh` 从 GitHub 的 `release-1.31.10` 标签取源码，并按 `tools/nginx-src.sha256` 核对用到的三个文件；`ngx_http_handler-proof` 的 `extract.sh` 另切出完整结构体，并自己核对它读取的 12 个文件；`make` 在 `NGINX_SRC` 未设置时自动调用它。
 - 每个 `.v` 需要 1.5–2.5 GiB 内存；单独构建全部单元约 2.5 小时 CPU 时间（fv-nginx 的记录）。
 - 构建隔离：根目录的 `dune build` 只编译 `model/` 与 `bridge/`（Rocq 9.3），不碰 VST；VST 证明只在 `make -C implementations/nginx` 与 CI 的 `nginx-vst` 任务中编译。
-- 同一内核的端到端构建：`tools/build-e2e.sh`（同一工具链；CI 中是增量目标 `e2e/nginx`，构建任务 `e2e-unit`、汇总任务 `nginx-e2e`，见 `docs/ci.md`）。它把 `model/` 只编译一次，`e2e/units.txt` 的单元（主定理用到的七个，以及 `KeepLink.v` 用到的 `ngx_http_handler-proof`）按 `units.tsv` 复制（同样核对 sha256、同样的 clightgen）后挂在各自的前缀 `NginxFV.<Tag>` 下，再在同一环境里编译 `e2e/closure.txt` 列出的 fv-http 源文件（`Abbreviation` 写回 Rocq 9.1 的 `Notation`）与 `e2e/*.v`，最后用 `tools/check-e2e.py --audit` 核对公理。`E2E_PAR`（同时编译的单元数）、`UNIT_JOBS`、`MAKE_JOBS` 控制并行。它分层编译（模型、FvHttp、各单元、bridge、`e2e/`），设 `E2E_LAYER_CACHE=<目录>` 时取用其中键相同的已编译层，设 `E2E_LAYER_OUT=<目录>` 时把本次的各层打包留下（CI 中的用法见 `docs/ci.md` 第 3 节）。改动主定理依赖的文件后运行 `python3 tools/check-e2e.py --closure --write` 更新 `closure.txt`。
+- 同一内核的端到端构建：`tools/build-e2e.sh`（同一工具链；CI 中是增量目标 `e2e/nginx`，构建任务 `e2e-unit`、汇总任务 `nginx-e2e`，见 `docs/ci.md`）。它把 `model/` 只编译一次，`e2e/units.txt` 的单元（主定理用到的七个，以及 `KeepLink.v`、`HandLink.v` 用到的 `ngx_http_handler-proof` 与 `ngx_http_process_unique_header_line-proof`）按 `units.tsv` 复制（同样核对 sha256、同样的 clightgen）后挂在各自的前缀 `NginxFV.<Tag>` 下，再在同一环境里编译 `e2e/closure.txt` 列出的 fv-http 源文件（`Abbreviation` 写回 Rocq 9.1 的 `Notation`）与 `e2e/*.v`，最后用 `tools/check-e2e.py --audit` 核对公理。`E2E_PAR`（同时编译的单元数）、`UNIT_JOBS`、`MAKE_JOBS` 控制并行。它分层编译（模型、FvHttp、各单元、bridge、`e2e/`），设 `E2E_LAYER_CACHE=<目录>` 时取用其中键相同的已编译层，设 `E2E_LAYER_OUT=<目录>` 时把本次的各层打包留下（CI 中的用法见 `docs/ci.md` 第 3 节）。改动主定理依赖的文件后运行 `python3 tools/check-e2e.py --closure --write` 更新 `closure.txt`。
 
 ## 审计
 
@@ -66,7 +66,7 @@ make -C implementations/nginx U=ngx_http_parse_chunked-proof
 
 这里的证明由 fv-http 维护，新工作直接写在这里，不再经过 fv-nginx。
 
-- **纯层证明**（Stdlib 与 fv-http 模型，Rocq 9.3）：放在 `bridge/`，dune 自动编译（theory `FvNgxBridge`）；在 `scripts/check-assumptions.sh` 对应的块里列出新定理，在 `scripts/impl-deps.py` 的 `USED`/`UNUSED` 里登记。新的纯模型（`Spec*.v`，只依赖 Stdlib 与 `compcert.lib`）放在 `model/`。
+- **纯层证明**（Stdlib 与 fv-http 模型，Rocq 9.3）：放在 `bridge/`，dune 自动编译（theory `FvNgxBridge`）；在 `scripts/check-assumptions.sh` 对应的块里列出新定理，在 `scripts/impl-deps.py` 的 `USED`/`UNUSED` 里登记。新的纯模型（`Spec*.v`，只依赖 Stdlib 与 `compcert.lib`）放在 `model/`；没有 VST 单元使用的，登记在 `scripts/nginx-port/check-port.py` 的 `BRIDGE_ONLY`。
 - **VST 证明加到已有单元**：文件放在 `proofs/<单元>/`，并在 `units.tsv` 加一行：`<单元>	unit	-	proofs/<单元>/<文件>	<sha256>`（`fv_nginx_path` 写 `-` 表示 fv-http 新增）。`_build/<单元>/theories/` 里能 `From NginxFV Require` 到本单元的全部文件和 `model/`。新定理要进入审计，就把它加到该单元 `result.json` 的 `statements`。
 - **新单元**（新的 C 函数或新的 shim）：建 `proofs/<新单元>/`（含 `result.json`，格式同已有单元）、`clight/<新单元>/`，在 `units.tsv` 登记全部文件；`audit-baseline.tsv` 不加行，`check-audit.py` 要求它的审计为 `ok`。
 - **修改移植来的文件**：直接修改，并把 `units.tsv` 里该行的 sha256 改成新值；`port-baseline.tsv` 不改，它保留移植时的记录，`check-port.py` 会列出与它不同的文件。

@@ -74,4 +74,8 @@
 
 ## 之后的扩展：KeepLink（IV-II-A）
 
-`e2e/KeepLink.v` 与单元 `Hnd`（`ngx_http_handler-proof`）加入同一个内核，把 `ngx_http_handler` 的 Clight 执行与连接模型的关闭合同接在一起；闭包因此增加 `PCNgxConn` 一侧的文件（`e2e/closure.txt`，共 217 个）。`nginx_c_no_smuggle` 及其七个单元没有变化。见 [`iv-v2.md`](iv-v2.md)。
+`e2e/KeepLink.v` 与单元 `Hnd`（`ngx_http_handler-proof`）加入同一个内核，把 `ngx_http_handler` 的 Clight 执行与连接模型的关闭合同接在一起；闭包因此增加 `PCNgxConn` 一侧的文件（`e2e/closure.txt`）。`nginx_c_no_smuggle` 及其七个单元没有变化。见 [`iv-v2.md`](iv-v2.md)。
+
+## 之后的扩展：HandLink（IV-II-B1）
+
+`e2e/HandLink.v` 与单元 `Uniq`（`ngx_http_process_unique_header_line-proof`）加入同一个内核，从三个头部处理函数的 VST 合同读出单次调用的结果，再得到头部处理合同。这里仍是把部分正确性合同读成调用关系。见 [`iv-v3.md`](iv-v3.md)。

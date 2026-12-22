@@ -60,6 +60,11 @@ N8m	PCNgxFinal.caller_classify	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is Loc
 N8m	PCNgxFinal.caller_unproved	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
 N8m	PCNgxFinal.wait_hdr_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
 N8m	PCNgxFinal.wait_len_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8i	HandLink.hand_contract_c	stmt:RestC	premise	N8i2	the contracts of the host, User-Agent and Proxy-Connection handlers
+N8i	HandLink.hand_contract_c	stmt:RunTable	premise	N8i3	the running hash table holds the static rows
+N8i1	IVNgxHand.hand_contract	stmt:HandlerContracts	generic	-	one contract per handler and one for the lookup; HandLink.c_contracts supplies them (N8i)
+N8i1	IVNgxHand.lines_refine	sec:HC	generic	-	HandlerContracts, as in hand_contract
+N8i1	IVNgxHand.dispatch_refines	stmt:RunTable	generic	-	the table of the generic theorem; its instance is N8i's premise N8i3
 N8k1	KaWit.ka_run_exact	sec:Mr	generic	-	the range of the C field method; ka_run_model does not have it
 N8k1	KaWit.ka_run_exact	sec:Vr	generic	-	the range of the C field http_version; ka_run_model does not have it
 N8k1	KaWit.ka_run_exact	sec:Cr	generic	-	the range of the C field connection_type (2 bits); ka_run_model does not have it

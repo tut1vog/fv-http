@@ -1,0 +1,45 @@
+# IV22, IV26: the rows of ngx_http_headers_in[], nginx 1.31.10 src/http/ngx_http_request.c, in order.
+#   Checked by scripts/check-headers-in-table.py against SpecHeadersIn.headers_in_table and, with NGINX_SRC set, the source tree.
+#   field: of ngx_http_headers_in_t (0: the literal offset 0, which the handler does not read); guard: the #if around the row.
+# sha256 331ad5839a98451e31fdec6c67c727416480b1b188665899aa08f1b949e02455 src/http/ngx_http_request.c
+# sha256 3f0338fb0bfe8253da74ae63fb01023b23505e457b52c0a357c942988708e941 src/http/ngx_http_request.h
+# sha256 b8b2c2b848b32f43809c75c92509029881802d4a70d341d16972e0cada4d5b23 src/http/ngx_http.c
+# sha256 f3280d5d50485a5eee34ad904badb1a249d3f009d70d3292ab5466b4dcf3d5d7 src/core/ngx_hash.c
+# sha256 967283b7eeaba5bc29303c675ad5a7cffb44a07a414a1df596c68c10efcf6f10 src/core/ngx_hash.h
+#   Lines "uses" (pattern = file:number of lines; HTTP/2, HTTP/3 and embedded perl left out): the array, the hash built from it, writes to the fields the refusals and the framing read
+# uses \bngx_http_headers_in\b = src/http/ngx_http.c:1 src/http/ngx_http_request.c:1 src/http/ngx_http_request.h:1
+# uses cmcf->headers_in_hash\b = src/http/ngx_http.c:1 src/http/ngx_http_request.c:1
+# uses \br->headers_in\.(host|if_modified_since|if_unmodified_since|if_match|if_none_match|content_length|content_range|if_range|transfer_encoding|expect|authorization|proxy_authorization)\s*=[^=] = src/http/ngx_http_request.c:1
+name	field	handler	guard	line
+Host	host	ngx_http_process_host	-	82
+Connection	connection	ngx_http_process_connection	-	85
+Proxy-Connection	0	ngx_http_process_proxy_connection	-	88
+If-Modified-Since	if_modified_since	ngx_http_process_unique_header_line	-	91
+If-Unmodified-Since	if_unmodified_since	ngx_http_process_unique_header_line	-	95
+If-Match	if_match	ngx_http_process_unique_header_line	-	99
+If-None-Match	if_none_match	ngx_http_process_unique_header_line	-	103
+User-Agent	user_agent	ngx_http_process_user_agent	-	107
+Referer	referer	ngx_http_process_header_line	-	110
+Content-Length	content_length	ngx_http_process_unique_header_line	-	113
+Content-Range	content_range	ngx_http_process_unique_header_line	-	117
+Content-Type	content_type	ngx_http_process_header_line	-	121
+Range	range	ngx_http_process_header_line	-	125
+If-Range	if_range	ngx_http_process_unique_header_line	-	128
+Transfer-Encoding	transfer_encoding	ngx_http_process_unique_header_line	-	132
+TE	te	ngx_http_process_header_line	-	136
+Expect	expect	ngx_http_process_unique_header_line	-	140
+Upgrade	upgrade	ngx_http_process_header_line	-	144
+Accept-Encoding	accept_encoding	ngx_http_process_header_line	(NGX_HTTP_GZIP || NGX_HTTP_HEADERS)	149
+Via	via	ngx_http_process_header_line	(NGX_HTTP_GZIP || NGX_HTTP_HEADERS)	153
+Authorization	authorization	ngx_http_process_unique_header_line	-	157
+Proxy-Authorization	proxy_authorization	ngx_http_process_unique_header_line	-	161
+Keep-Alive	keep_alive	ngx_http_process_header_line	-	165
+X-Forwarded-For	x_forwarded_for	ngx_http_process_header_line	(NGX_HTTP_X_FORWARDED_FOR)	169
+X-Real-IP	x_real_ip	ngx_http_process_header_line	(NGX_HTTP_REALIP)	175
+Accept	accept	ngx_http_process_header_line	(NGX_HTTP_HEADERS)	181
+Accept-Language	accept_language	ngx_http_process_header_line	(NGX_HTTP_HEADERS)	184
+Depth	depth	ngx_http_process_header_line	(NGX_HTTP_DAV)	190
+Destination	destination	ngx_http_process_header_line	(NGX_HTTP_DAV)	193
+Overwrite	overwrite	ngx_http_process_header_line	(NGX_HTTP_DAV)	196
+Date	date	ngx_http_process_header_line	(NGX_HTTP_DAV)	199
+Cookie	cookie	ngx_http_process_header_line	-	203

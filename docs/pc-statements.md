@@ -27,7 +27,7 @@
 
 **声明。** 在下列条件下，nginx 1.31.10 the C program conforms to the front-end profile（C -> NStep，Profile `PCComp.NStep`）。状态：conditional。
 
-依赖 46 行：机器证明 24，人工审查 11，经验检查 1，显式前提 8，开放义务 2。
+依赖 51 行：机器证明 26，人工审查 14，经验检查 1，显式前提 8，开放义务 2。
 
 | 条件类别 | 行 |
 | --- | --- |
@@ -35,12 +35,14 @@
 | 输入域 | N10 N15 N18 |
 | 运行条件 | 无 |
 | 观察语义限制 | N16 N17 |
-| 人工前提（函数模型与调用） | N8i N8j |
+| 人工前提（函数模型与调用） | N8i2 N8j |
 | 源码可信性（经验检查） | N9 |
-| 人工审查 | N5 N6 N7 N8h N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 人工审查 | N5 N6 N7 N8h N8i3 N8i4 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 开放义务 | N13 N8n |
 
 非空见证：N14w（`PCNgxConnRun.conn_witness`；`PCNgxConnRun.conn_witness_profile`）。
+
+分层：连接保持与关闭（局部 keep-alive 判定：机器证明（只限本层），字段在判定之前的传递与判定之后的保持或清零：没有机器证明，最终连接关闭事件：没有机器证明）；头部处理（单次处理函数调用：部分机器证明，处理函数分派：部分机器证明，整个头部列表：部分机器证明）。局部机器证明不等于连接级结论，见 [`pc-report.md`](pc-report.md) 的“分层结论”。
 
 Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）。
 
@@ -48,7 +50,7 @@ Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）�
 
 **声明。** 在下列条件下，nginx 1.31.10 与 HAProxy 3.5.0 the two C programs side by side conform to the chain profile（C ‖ C -> chain，Profile `PCChain.JStepL`）。状态：conditional。
 
-依赖 80 行：机器证明 43，人工审查 16，经验检查 2，显式前提 14，开放义务 5。
+依赖 85 行：机器证明 45，人工审查 19，经验检查 2，显式前提 14，开放义务 5。
 
 | 条件类别 | 行 |
 | --- | --- |
@@ -56,9 +58,9 @@ Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）�
 | 输入域 | N10 N15 N18 |
 | 运行条件 | H10 |
 | 观察语义限制 | H14a H14b N16 N17 |
-| 人工前提（函数模型与调用） | H8h3 H8j N8i N8j |
+| 人工前提（函数模型与调用） | H8h3 H8j N8i2 N8j |
 | 源码可信性（经验检查） | H9 N9 |
-| 人工审查 | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 人工审查 | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8i3 N8i4 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 开放义务 | H12 H8g H8h1 N13 N8n |
 
 组合中消去、不再是条件的单独运行前提：H12m H13（由 P0 P4 消去）。
@@ -108,7 +110,7 @@ Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFi
 | --- | --- | --- |
 | `H8h3` | PC-F21: a call of a HAProxy stage function (h1_parse_msg_hdrs, h1_parse_msg_data, h1_parse_msg_chunks, h1_parse_msg_tlrs) that does not return produces no observable step for the request it is parsing: nothing is committed, forwarded or answered before it returns, so the run is one that stops (H8h2). Not proved for the C program; general termination of HAProxy is outside the research scope | H11 P3 |
 | `H8j` | PC-F18 manual bridge: h1_process_demux (src/mux_h1.c) runs as PCHapImpl.IStepH: h1m->state is the phase, a stage call that consumes is ICall and b_del removes exactly the consumed bytes, the header stage (h1_parse_msg_hdrs) parses from the start of ibuf and consumes nothing until the section is complete, the end of the message is IDone, a parse error IErr, giving up on a full buffer IGive with hfull read on the request so far. Read from the source map, not proved | H11 P3 |
-| `N8i` | HandR ⊆ graph t_handle: the header handlers (Connection type computed by the C model, dispatch by name and other handlers read from the source; IR08) | N12 P3 |
+| `N8i2` | IV28: the calls of the three handlers without a proof here: ngx_http_process_host refuses exactly when the field is set or ngx_http_validate_host declines (its result is M02; that it does not run out of memory and that ngx_http_set_virtual_server succeeds is part of this premise); ngx_http_process_user_agent appends the line and returns NGX_OK; ngx_http_process_proxy_connection refuses only from HTTP/2.0 on | N12 P3 |
 | `N8j` | TgtR ⊆ graph t_target: the target bytes as read (the forwarded part is ImplTarget.c_uri_bridge; IR08) | N12 P3 |
 
 ### 源码可信性（经验检查）
@@ -131,8 +133,11 @@ Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFi
 | `N6` | PC75: every C step other than recv, the decisions and close is an IStep internal step (a parser call that waits, ngx_http_alloc_large_header_buffer, a body filter take or buffer reuse, a phase hand-over) or leaves the IStep state unchanged (event loop, timers, allocation); PC84: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N6); Expect: 100-continue writes to the client and is silent here (FE) | N12 P3 |
 | `N7` | PC77: recv, the refusals (ngx_http_finalize_request with an error), the forward (ngx_http_proxy_create_request) and the closes of nginx are the labelled IStep steps; IStep reads Host, method and target at the decision on the whole buffer (the C code at the end of the line); PC85: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N7); four refusals of the C program have no IStep refusal and are matched by SClose (N17) | N12 P3 |
 | `N8h` | a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness | N12 P3 |
+| `N8i3` | IV26: at run time cmcf->headers_in_hash is a table as ngx_hash_init builds it, holding exactly the rows of ngx_http_headers_in that the build compiles in, and is looked up with the lowercase name and its hash; the 32 rows and the uses of the array and the hash are compared with the source (pc-source/headers-in-table.tsv), ngx_http_init_headers_in_hash and ngx_hash_init are read by hand | N12 P3 |
+| `N8i4` | IV23, IV27: the state the calls see is SpecHeadersIn.hst: a new request has every field NULL and connection_type 0, a chain of ngx_table_elt_t is the list of its lines, nothing between two calls writes those fields, and ngx_http_process_request_headers makes one lookup and at most one call per stored line, in order, until a handler returns an error (the call on each line is in the loop's VST contract, PrhProps.P_known, which does not say what the handler did); max_headers and allocation failures end the connection before the end of the header (N17) | N12 P3 |
 | `N8k2` | IV14, IV15: when nginx enters ngx_http_handler for a client request, r->headers_in.connection_type, r->http_version and r->method are the values the parser and the header handlers left, r->internal is 0 and the connection log is a separate object: ngx_http_process_request_header gives the three fields back (its VST contract, KeepLink.prh_keeps); ngx_http_process_request and ngx_http_read_early_body, which run in between, are read by hand, and no direct assignment to the fields lies there (pc-source/keepalive-writes.tsv) | N12 P3 |
 | `N8k3` | IV18: after ngx_http_handler nothing sets r->keepalive again; 15 assignments clear it (keepalive_requests, keepalive_time, worker exit, error responses, ...; pc-source/keepalive-writes.tsv). Such an early close is the parameter early or an SClose step, which IStep allows in every state; when it happens is configuration, time or the response, not proved | N12 P3 |
+| `N8k4` | IV-F03: KaRun => CloseK => nh_pes_k is not one checked term: the first implication is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_k one of the dune build with the premise KeepaliveOf KR. Both builds compile the same files for the interface (docs/pc-cross-build.tsv, scripts/check-cross-build.py); that the two Rocq versions read them alike, and the application itself, are by review, until IV-IV | N12 P3 |
 | `N8o1` | PC-F12 request line: ngx_http_process_request_line ends in NGX_OK, NGX_AGAIN with room (CWaitLine'), NGX_AGAIN on a full buffer (CLimitLine') or an error code (CRejLine'); that the C loop has no other exit is a reading of the source | N12 P3 |
 | `N8o2` | PC-F12 Host: after NGX_OK, ngx_http_validate_host either accepts (the header stage, or HTTP/0.9: CAcc09') or refuses (CRejHost'); a reading of the source | N12 P3 |
 | `N8o3` | PC-F12 header loop: each ngx_http_parse_header_line call ends a line with its fields (HLine), ends the header (OHDone), waits (CWaitHdr'/CLimitHdr') or refuses (CRejHdr'); a line ended without the four field offsets has no HStep and no CallerDec2 case (hcaller refuses it); that the parser always sets them on NGX_OK is a reading | N12 P3 |

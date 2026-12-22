@@ -164,6 +164,59 @@ def support_sections(ev, cl):
     return L
 
 
+def read_table(path):
+    ls = [l.rstrip('\n').split('\t') for l in open(path, encoding='utf-8') if l.strip() and not l.startswith('#')]
+    if any(len(r) != len(ls[0]) for r in ls):
+        sys.exit(f'{path}: a row does not have {len(ls[0])} columns')
+    return [dict(zip(ls[0], r)) for r in ls[1:]]
+
+
+def layer_level(ev, rows):
+    """IV-F04: the level of a layer, from the kinds of its rows only."""
+    m = [x for x in rows if ev[x]['kind'] == 'machine']
+    return '机器证明（只限本层）' if len(m) == len(rows) else '部分机器证明' if m else '没有机器证明'
+
+
+def layer_sections(ev, layers, cross):
+    """IV-F04: docs/pc-layers.tsv, one table per topic; IV-F03: docs/pc-cross-build.tsv.
+    A layer's level is computed, and what its machine rows rest on by hand
+    (their trust and premises) is printed next to it."""
+    L = ['## 分层结论（IV-F04）', '',
+         '每一层的等级由证据表算出，不能手工设定。一层的机器证明只说明这一层，不能当作下面各层的结论。'
+         '“另依赖”是这一层的机器证明行直接登记的人工审查与前提。', '']
+    topics = []
+    for r in layers:
+        if (r['claim'], r['topic']) not in topics:
+            topics.append((r['claim'], r['topic']))
+    for cl, t in topics:
+        rs = [r for r in layers if (r['claim'], r['topic']) == (cl, t)]
+        if [r['order'] for r in rs] != [str(i + 1) for i in range(len(rs))]:
+            sys.exit(f'docs/pc-layers.tsv: {cl} {t}: the layers are not numbered 1..{len(rs)} in order')
+        L += [f'### {t}（`{cl}`）', '', '| 层 | 等级 | 依据 | 说明了什么 | 没有说明什么 |', '| --- | --- | --- | --- | --- |']
+        for r in rs:
+            rows = pcimpl.lst(r['rows'])
+            bad = [x for x in rows if x not in ev]
+            if bad or not rows:
+                sys.exit(f'docs/pc-layers.tsv: {cl} {t} {r["order"]}: unknown rows {bad}')
+            by = '；'.join(f'{KIND_ZH[k]} {" ".join(x for x in rows if ev[x]["kind"] == k)}'
+                          for k in KIND_ORDER if any(ev[x]['kind'] == k for x in rows))
+            extra = []
+            for x in rows:
+                if ev[x]['kind'] == 'machine':
+                    extra += [y for y in pcimpl.lst(ev[x]['trust']) + pcimpl.lst(ev[x]['premises']) if y not in rows + extra]
+            if extra:
+                by += f'；另依赖 {" ".join(extra)}'
+            L.append(f'| {r["order"]}. {cell(r["layer"])} | {layer_level(ev, rows)} | {by} | {cell(r["says"])} | {cell(r["not"])} |')
+        L.append('')
+    L += ['## 跨构建边界（IV-F03）', '',
+          '下面的结论需要两次构建各提供一个定理：一体化构建（Rocq 9.1.1，含 VST）给出接口的实例，dune 构建的定理以这个接口为前提。'
+          '两边编译同一份接口源码（`scripts/check-cross-build.py`），但没有同一个内核检查最后的代入。', '',
+          '| 编号 | 接口 | 一体化构建中的定理 | dune 构建中的定理 | 没有被同一内核检查的结论 |', '| --- | --- | --- | --- | --- |']
+    for r in cross:
+        L.append(f'| {r["id"]} | `{r["interface"]}` | `{r["supplier"]}` | `{r["consumer"]}` | {cell(r["missing"])} |')
+    return L + ['']
+
+
 def report(root, src=None):
     src = src or root
     method = os.path.relpath(os.path.join(src, 'docs', 'pc-method.md'), os.path.join(root, 'docs'))
@@ -223,6 +276,7 @@ def report(root, src=None):
         L += kind_table(ev, below) + claim_sections(ev, rows_by_kind(ev, below)) + support_sections(ev, cl)
         L += tcb_sections(ev, below, {c['theorem'].split('.')[0]} | {impls[p]['evidence']['impl_model'].split('.')[0]
                                                                    for p in c['parts'] if p in impls}, auds) + ['']
+    L += layer_sections(ev, read_table(os.path.join(src, 'docs/pc-layers.tsv')), read_table(os.path.join(src, 'docs/pc-cross-build.tsv')))
     L += ['## 成本（PC120）', '',
           '| 实现 | Rocq 文件 | 行数 | 定理 | 任务 | 源码对应行 | 机器 | 审查 | 经验 | 前提 | open |',
           '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
@@ -274,6 +328,7 @@ def statements(root, src=None):
          '每条声明都是有条件的：只有下面列出的条件全部成立时，它才是关于源码的结论；'
          '否则它只是实现侧模型的结论（机器证明部分）。符合性指有限观察迹包含（`PCCore.ConformsOn`），'
          '不是等价，也不包括终止、活性或性能。', '']
+    layers = read_table(os.path.join(src, 'docs/pc-layers.tsv'))
     allc = {}
     for cl, who, prof in claims:
         cc = pcimpl.claim_closure(ev, cl)
@@ -295,6 +350,11 @@ def statements(root, src=None):
         wit = pcimpl.lst(ev[cl]['witnesses'])
         L += ['', f'非空见证：{" ".join(wit) or "无"}（'
               + '；'.join(f'`{r}`' for w in wit for r in pcimpl.lst(ev[w]['ref'])) + '）。']
+        if any(r['claim'] == cl for r in layers):
+            L += ['', '分层：' + '；'.join(f'{t}（' + '，'.join(
+                f'{r["layer"]}：{layer_level(ev, pcimpl.lst(r["rows"]))}' for r in layers if (r['claim'], r['topic']) == (cl, t)) + '）'
+                for t in dict.fromkeys(r['topic'] for r in layers if r['claim'] == cl))
+                + '。局部机器证明不等于连接级结论，见 [`pc-report.md`](pc-report.md) 的“分层结论”。']
         reads = [x for x in pcimpl.lst(ev[cl]['aux']) if 'Profile 3.0' in ev[x]['edge']]
         if reads:
             L += ['', 'Profile 3.0 读法（单向，辅助证据）：' + '；'.join(

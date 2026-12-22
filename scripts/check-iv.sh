@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IV (implementation verification) line, docs/iv-v1.md, docs/iv-v2.md: every Theorem, Lemma
+# IV (implementation verification) line, docs/iv-v1.md to docs/iv-v3.md: every Theorem, Lemma
 # and Corollary in theories/IV*.v and implementations/nginx/bridge/IV*.v is
 # closed under the global context (no Admitted, no axioms).
 set -euo pipefail
@@ -8,6 +8,10 @@ cd "$(dirname "$0")/.."
 
 # IV11: the assignments behind the keep-alive decision (against the source when NGINX_SRC is set).
 python3 scripts/check-keepalive-writes.py
+# IV22, IV26: the table of header handlers, in the model, the .tsv and (with NGINX_SRC) the source.
+python3 scripts/check-headers-in-table.py
+# IV-F03: the interface shared by the dune build and the one-kernel build.
+python3 scripts/check-cross-build.py
 
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IV*.v implementations/nginx/bridge/IV*.v; then
   echo "error: unfinished proof or axiom in the IV files" >&2

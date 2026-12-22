@@ -40,7 +40,7 @@
 | M08 | `ngx_http_parse_status_line` | `Verif_status_line.body_…` | `BridgeStatusLine.status_bridge` | **off（本阶段新增）** |
 | M09 | `ngx_http_parse_header_line`，跨读取 | 同 M03 | `HeaderReads.hreads_eq` | **off（本阶段新增）** |
 | M10 | `ngx_http_parse_request_line`，跨读取 | `SpecRequestLine.parse_concat` | `CallerLine.line_caller` | **off（CC 阶段）** |
-| M11 | `ngx_http_process_unique_header_line` | `Verif_unique.body_…` | — | manual |
+| M11 | `ngx_http_process_unique_header_line` | `Verif_unique.body_…` | `IVNgxHand.unique_refines` | **off（IV-II-B1）**：经 `HandLink` 进入连接级证据 |
 | M12 | `ngx_http_process_request_headers`（分派、`max_headers`、缓冲区） | `PrhProps.P_known` 等 | — | manual |
 | M13 | `ngx_http_process_request_line`（交给头部处理） | `Verif_process_line_proj.run_headers_stream`（由 `body_…` 的合同 `Run` 证得） | `CallerLine.line_caller` | **off（CPJ 阶段）** |
 | M14 | `ngx_http_read_request_header` | `Verif_read_header.body_…` | — | manual |
@@ -60,8 +60,8 @@
 | `ngx_http_wait_request_handler` 读第一段字节，`ngx_http_process_request_line` 循环：`ngx_http_read_request_header` → `ngx_http_parse_request_line` → 遇 `NGX_AGAIN` 再读或 `alloc_large_header_buffer` | 一次 `SpecRequestLine.parse s 0 fresh` | 解析器：VST（M01）。跨读取：fv-nginx `SpecRequestLine.parse_concat`、`SpecProcessLine.reach_parse`（纯模型上的定理，未接到 `c_req`）。循环本身：fv-nginx 有 `process_request_line` 的 VST 合同（M13，事件序列形式），IC 阶段没有接到 fv-http（CPJ 阶段已接上，见 CPJ 节） | 解析器已接；调用方人工 |
 | 请求行之后：`ngx_http_process_request_uri`、`ngx_http_validate_host`（请求行里的 host） | `c_host_ok` | VST（M02） | 已接 |
 | HTTP/0.9（版本 < 1000）直接交给 `ngx_http_process_request` | `ver <? 1000` 分支 | fv-nginx `Verif_process_line_props.P_next` | 对照一致（人工） |
-| `ngx_http_process_request_headers` 循环：每行 `ngx_http_parse_header_line`，`invalid_header` 的行在 `ignore_invalid_headers on` 下丢弃，其余按 `lowcase_key` 查 `headers_in_hash` 分派处理函数 | `BridgeHeaders.hcaller`，再 `t_handle` | 解析：VST（M03）；跨读取：`HeaderReads.hreads_eq`（本阶段，M09）；`lowcase_key`：`HeaderLowcase`（T6）；分派与 `max_headers`：fv-nginx `PrhProps.P_known`、`P_invalid_ignored`、`P_max_headers`（未接） | 解析已接；分派人工 |
-| 处理函数：`ngx_http_process_host`、`process_unique_header_line`（11 个名字）、`process_connection`、`process_user_agent`、其他只存储 | `NgxReq.handle` | Host：`validate_host`（M02）；Connection：**`BridgeConn`（本阶段，M07）**；unique：fv-nginx 有 VST 合同（M11），合同说的是 `r->headers_in` 里的槽位是否为空，fv-http 的 `seen` 与它之间的对应未证 | Connection、Host 已接；unique 与分派人工 |
+| `ngx_http_process_request_headers` 循环：每行 `ngx_http_parse_header_line`，`invalid_header` 的行在 `ignore_invalid_headers on` 下丢弃，其余按 `lowcase_key` 查 `headers_in_hash` 分派处理函数 | `BridgeHeaders.hcaller`，再 `t_handle` | 解析：VST（M03）；跨读取：`HeaderReads.hreads_eq`（本阶段，M09）；`lowcase_key`：`HeaderLowcase`（T6）；分派与 `max_headers`：fv-nginx `PrhProps.P_known`、`P_invalid_ignored`、`P_max_headers`（未接）；查表与静态表一致：`SpecHeadersIn.dispatch_static`（IV-II-B1） | 解析已接；查表已证，表的建立与循环的对应人工 |
+| 处理函数：`ngx_http_process_host`、`process_unique_header_line`（11 个名字）、`process_connection`、`process_user_agent`、其他只存储 | `NgxReq.handle` | Host：`validate_host`（M02）；Connection：**`BridgeConn`（本阶段，M07）**；unique：fv-nginx 有 VST 合同（M11），合同说的是 `r->headers_in` 里的槽位是否为空，fv-http 的 `seen` 与它之间的对应由 IV-II-B1 证明（`IVNgxHand.unique_refines`，[`iv-v3.md`](iv-v3.md)） | Connection、Host 的检查、unique 已接；`process_host` 整个函数与 `process_user_agent` 人工 |
 | `ngx_http_process_request_header` | `P.spec_process_request_header` | VST（M04） | 已接 |
 | `ngx_http_handler` 的保持连接判定（`connection_type`、HTTP 版本） | `t_close` | `BridgePrh.keep_of` 读的是 `n_ctype`，后者现在由 C 模型算出（M07） | 输入已接；判定公式由 IV-II-A 证明（M20，[`iv-v2.md`](iv-v2.md)） |
 | `ngx_http_read_client_request_body` 与请求体过滤器（`proxy_request_buffering on`：读完再转发） | `c_read_body`：chunked 走 `BridgeChunked.caller`，定长取前 n 字节 | `parse_chunked`：VST（M05）；过滤器循环：`request_body_chunked_filter` 的 VST 合同投影到 `KStar`（M16，CPJ08），`request_body_length_filter` 每个输入缓冲投影到 `LStarB`（M19，CPJ08）；跨读取：`ParseResume.chunked_calls`（解析器层） | 解析器已接；单次过滤器调用已投影（off）；跨调用的读取与缓冲区管理人工 |
@@ -134,7 +134,7 @@
 | T1 | 解析函数与写出器的 C 代码计算 `Spec*` | VST（外部） | 不变；新增 `process_connection`、`parse_status_line` 两项接到 fv-http | — | — | M01–M08 |
 | T2 | `Spec*` 与 fv-http 模型对应 | 六条桥接 | **八条**：加 `conn_bridge`、`status_bridge` | `conn_bridge` 进入；`status_bridge` 不进入 | 无 | M07、M08 |
 | T3 | `c_req` 的组合方式就是 nginx 的调用顺序 | 人工 | 人工；控制流逐段对照见 IC03，头部循环跨读取已证 | — | — | M10–M16 |
-| T5 | 头部处理函数与保持连接 | 人工 | **Connection 处理函数已接并进入主定理**；分派、unique、保持连接公式仍人工 | 进入 | 无 | M07、M11、M12 |
+| T5 | 头部处理函数与保持连接 | 人工 | **Connection 处理函数已接并进入主定理**；unique、查表与保持连接公式由 IV-II 证明，不在主定理路径上；建表、循环仍人工 | 进入 | 无 | M07、M11、M12 |
 | T6 | `lowcase_key` | 已接 | 不变 | 进入 | — | — |
 | T7 | 跨缓冲区续读 | 解析器层已证，不在主路径 | **头部行循环跨读取已证**（`hreads_eq`）；仍不在主路径；缓冲区搬移、请求行与请求体调用方循环人工 | 不进入 | 无 | M09、M10、M15、M16 |
 | T8 | 转发前提 | 已拆分 | 不变 | — | — | — |
@@ -267,7 +267,7 @@ fv-nginx 提交 `6cc6359`（PR 6），`ngx_http_request_body_chunked_filter-proo
 | `firstn (length …) W = …`（三处） | 每个调用方读到的字节是客户端字节流剩下部分的前缀 | M：事件循环与 `recv` 按序读同一个连接（T10） |
 | `ver ≥ 1000`，`s_rs = PAt a`，`s_me = PAt e` | HTTP/1.x，请求行有方法与目标 | 由解析器结果给出（V，M01）；HTTP/0.9 交接人工 |
 | `c_host_ok W … = true` | Host 检查通过 | V（M02） |
-| `t_handle (map bpair (h_fs c2)) = Some st` | 头部处理函数接受这些行 | Connection：V（M07）；分派与 unique：M（M11、M12） |
+| `t_handle (map bpair (h_fs c2)) = Some st` | 头部处理函数接受这些行 | Connection：V（M07）；unique 与查表：V（M11，IV-II-B1）；建表、循环与 `process_host`：M（M12） |
 | `out_ret o = NGX_OK`，`BodyRun o …` | `process_request_header` 通过，请求体关系对它返回的 `o` 成立 | V（M04）；`BodyRun` 由 CPJ08 的投影给出 |
 | `BodyLater` | chunked 时后续字节在合同的范围内 | 字节范围：P；`MAXOFF` 上限：容量不建模（T11） |
 | 段与段之间的交接 | 请求行 `Ok` 出口的 `Sh` 就是头部第一次调用的状态；头部结束出口就是请求体第一次调用的状态 | M（见下表） |
@@ -311,7 +311,7 @@ fv-nginx 提交 `6cc6359`（PR 6），`ngx_http_request_body_chunked_filter-proo
 | 跨调用 | M | 两次处理函数调用之间没有别的代码改 `*r`（事件循环不在 VST 证明里）；请求体两次过滤器调用之间 `do_read` 的读取与缓冲区回收（`KRead`、`KReset`、`LRead`、`LReset`） |
 | 过滤器输入链 | M | chunked 合同限于一个输入缓冲；定长过滤器整条输入链的组合没有写成一条定理 |
 | 无正文 | M | 非 chunked 且 `content_length_n < 0` 时 nginx 不调用过滤器，与 `BRNone` 对照 |
-| 分派与 unique | M | M11、M12（`t_handle` 的前提） |
+| 分派与 unique | V（unique、查表，IV-II-B1）；M（建表、循环） | M11、M12（`t_handle` 的前提） |
 | 出错与非接受出口 | M | DECLINED、ERROR、`PB_inval`、`max_headers`、400/413/414/505、内存不足、超时、关闭：投影说明在哪个调用方状态结束，没有接到 `c_req` 的 `CRej`/`CMore` |
 | HTTP/0.9 交接 | M | `ver < 1000` 分支 |
 | 配置 | 部署前提 | `cfp`：`underscores_in_headers off`、`ignore_invalid_headers on`（T9），写在每一轮上 |

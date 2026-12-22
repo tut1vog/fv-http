@@ -2267,6 +2267,20 @@ check_closed "PC-III-B1 nginx request decision" "$tmp/CheckPC5.v" -R _build/defa
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC5.v")" -eq 5 ] \
   || { echo "error: expected 5 PC-III-B1 theorems in the list" >&2; exit 1; }
+# IV-II-B1 nginx header handlers, single calls to HandR: bridge/IVNgxHand.v (docs/iv-v3.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIVHand.v" <<'V'
+From FvNgxBridge Require IVNgxHand.
+Print Assumptions IVNgxHand.unique_refines.
+Print Assumptions IVNgxHand.connection_refines.
+Print Assumptions IVNgxHand.dispatch_refines.
+Print Assumptions IVNgxHand.lines_refine.
+Print Assumptions IVNgxHand.hand_contract.
+V
+check_closed "IV-II-B1 nginx header handlers" "$tmp/CheckIVHand.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHand.v")" -eq 5 ] \
+  || { echo "error: expected 5 IV-II-B1 theorems in the list" >&2; exit 1; }
 # PC-III-B2 nginx decision coverage: bridge/PCNgxCover.v (docs/pc.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckPC6.v" <<'V'

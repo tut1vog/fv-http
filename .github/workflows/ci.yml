@@ -954,6 +954,9 @@ jobs:
       - name: Keep-alive assignments against the nginx 1.31.10 source (IV11)
         if: always()
         run: python3 scripts/check-keepalive-writes.py
+      - name: Table of request header handlers against the nginx 1.31.10 source (IV22)
+        if: always()
+        run: python3 scripts/check-headers-in-table.py
       - name: Contract links (CL; shim layouts on each call edge, linked theorems audited)
         if: always()
         run: python3 implementations/nginx/tools/compare-shims.py --check

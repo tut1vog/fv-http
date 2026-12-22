@@ -1,0 +1,7 @@
+# IV-F03: results that hold only when two Rocq builds are read together, checked by scripts/check-cross-build.py.
+# supplier: a theorem of the one-kernel build (implementations/nginx/e2e, Rocq 9.1.1), whose statement is an instance of
+# interface; consumer: a theorem of the dune build that takes the interface as a Section hypothesis or premise and is not
+# compiled in the one-kernel build. No kernel checks the application consumer(supplier); both builds check the interface's text.
+id	interface	interface_file	supplier	supplier_text	consumer	consumer_text	missing
+X1	KeepaliveOf	implementations/nginx/bridge/IVNgxClose.v	KeepLink.keepalive_of	IC.KeepaliveOf (Ka.KaRun ge)	IVNgxClosePES.nh_pes_k	IVNgxClose.KeepaliveOf KR	`KR := KaRun ge` 时的 `nh_pes_k`
+X2	HandlerContracts	implementations/nginx/bridge/IVNgxHand.v	HandLink.c_contracts	RestC Rest -> S.RunTable on T -> H.HandlerContracts on (CCall Rest) (H.gDisp T)	IVNgxHandPES.nh_pes_h	IVNgxHand.HandlerContracts on Call Disp	`Call := CCall Rest`、`Disp := gDisp T` 时的 `nh_pes_h`
