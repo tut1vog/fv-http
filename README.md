@@ -1,18 +1,16 @@
 # fv-http
 
-fv-http 是一个使用 Rocq 对 HTTP 协议语义、报文分帧与请求走私安全性质进行形式化研究的开源项目。
+fv-http 使用 Rocq 研究 HTTP 请求走私。我们用 **Profile** 描述组件的安全相关行为，用 **SD** 定义请求边界与归属的完整性，并研究如何把组合模型中的安全保证传递给具体实现。
 
-项目旨在建立机器可验证的 HTTP 安全理论基础，为协议设计、实现验证、安全评估及独立的安全研究提供理论依据。
+> 能否用同一套 Profile 和 SD 解释有代表性的历史请求走私现象？在什么条件下，仅凭这些抽象就能可靠、完备地判断指定的安全性质，并对组合系统给出保证终止的判定算法？
 
-本仓库专注于形式化定义、数学证明、实现建模、模型内见证及公开研究成果的理论分析。针对真实软件的漏洞挖掘、漏洞复现及利用研究不属于本仓库的研究范围。
+本仓库研究形式化定义、数学证明、实现建模、模型内见证和已公开的历史研究。真实软件的漏洞挖掘、复现及利用研究不在项目范围内。
 
-## Why fv-http?
+## 四项研究目标
 
-请求走私涉及 HTTP 组件之间的请求边界完整性失效，经典情形是两个组件对同一串字节切出不同的请求边界。fv-http 试图回答一个关于 HTTP 安全形式化的核心科学问题：
+先固定研究域（实现、合法组合与环境假设）、独立安全标准族 $\mathcal Q$、历史评价集 $\mathcal H$ 和评价规则。候选模型应在同一研究域内同时满足以下四项要求。
 
-> 是否存在一个具有充分安全表达能力的 HTTP 行为抽象体系，以及一个可靠、完备的形式化请求走私定义，使得在明确的研究域与假设下，能够仅依赖抽象语义建立指定的安全保证，并确定这些保证的有效可判定范围？
-
-研究域（实现、合法组合方式与假设）和独立安全标准族 $\mathcal Q$ 在选择候选之前确定，不随候选缩小。 $W$ 是研究域中所有合法实现组合的执行， $\alpha$ 把执行映射到抽象观察，Profile 空间 $\mathcal P$ 给出抽象语义， $\mathrm{SDsafe}$ 是抽象观察上的走私安全定义。
+$W$ 是研究域中所有合法实现组合的执行， $\alpha$ 把执行映射到抽象观察，Profile 空间 $\mathcal P$ 给出抽象语义， $\mathrm{SDsafe}$ 是抽象观察上的走私安全定义。
 
 **1. Security Expressiveness（安全表达能力）** 抽象是否保留了判断每项指定安全性质所需的信息？
 
@@ -36,11 +34,53 @@ D(C,\mathbf P)=\mathrm{true}
 \iff\forall o\in\mathrm{Obs}(C(\mathbf P)),\;\mathrm{SDsafe}(o)
 ```
 
-目标是确定 $\mathcal D$ 的边界，空的 $\mathcal D$ 不算回答。Profile 个数有限，不意味着状态空间有限。
+要求判定域及其编码明确，目标是确定 $\mathcal D$ 的边界，空的 $\mathcal D$ 不算回答。Profile 个数有限，不意味着状态空间有限。
 
-**更强的目标。** 终极命题进一步要求 Profile 空间准确表达每个实现的全部安全相关行为，并对任意有限组合可判定。指定的安全保证一般不需要这么强的表达能力，但它仍是本项目保留的理论目标，陈述与进展见 [`docs/roadmap.md`](docs/roadmap.md)。
+**4. Explanatory Adequacy（历史解释能力）** 从公开材料提取事实后，能否只用冻结的 Profile 和 SD 解释案例，无需在推理时查阅产品源码或加入案例专属规则？
 
-**当前研究状态。** [Profile v3](docs/p3-v1.md)（[已冻结](docs/p3-final.md)）与 [SD v1.0](docs/smuggling-core-v1.md) 是当前的候选抽象模型与候选安全定义；冻结的是定义与陈述，不是它们满足上述性质的结论。各方向已有部分结果（[`docs/results.md`](docs/results.md)），但**核心问题与终极命题都尚未解决**，也尚未证明这两个候选对一般 HTTP 研究域中的走私安全标准充分。
+对每个案例 $h$，用 $A_h(\mathcal P)$ 表示符合已记录事实的合法抽象解释集合。事实编码与待核对的独立结论 $y_h$ 分开，禁止把结论作为建模前提。令 $V_{\mathrm{SD}}(a)$ 为按统一规则从解释 $a$ 得到的判定，无法判定不计作一致。以 $K(h)$ 表示有明确的独立结论，缺失时两种解释均不成立。
+
+```math
+\begin{aligned}
+\mathrm{Weak}(h) &\iff K(h)\land\exists a\in A_h(\mathcal P),\quad V_{\mathrm{SD}}(a)=y_h \\
+\mathrm{Strong}(h) &\iff K(h)\land A_h(\mathcal P)\ne\varnothing
+\land \bigl(\forall a\in A_h(\mathcal P),\quad V_{\mathrm{SD}}(a)=y_h\bigr)
+\end{aligned}
+```
+
+弱解释表明至少一种解释与历史结论相容。强解释还要求所有符合事实的解释都支持该结论。对预先固定的非空有限评价集和阈值 $0<\tau\leq 1$，我们提出以强解释覆盖率衡量历史解释能力。
+
+```math
+\mathrm{Explanatory}_{\tau}(\mathcal P,\mathrm{SD},\mathcal H)
+\iff
+\frac{|\{h\in\mathcal H\mid\mathrm{Strong}(h)\}|}{|\mathcal H|}\geq\tau
+```
+
+缺少独立结论的案例留在分母中，单列为证据不足，不计入强解释。评价时分别报告证据不足、无合法表示、解释分歧与结论不符。机器证明可以核对编码后的推论，历史材料的真实性和代表性仍需独立审查。
+
+## 联合目标与研究进展
+
+在预先指定的非空判定域 $\mathcal D$ 上，我们研究下列联合命题。$\alpha$ 由候选抽象方案给出，$D$ 必须在该域上可计算且总是终止。
+
+```math
+\begin{aligned}
+\exists\,\mathcal P,\alpha,\mathrm{SD},D,\quad
+&\mathrm{Expressive}_{\mathcal Q}(\mathcal P,\alpha)\\
+{}\land{}&\mathrm{Adequate}_{Q_s}(\alpha,\mathrm{SD})\\
+{}\land{}&\mathrm{Decidable}_{\mathcal D}(\mathcal P,\mathrm{SD},D)\\
+{}\land{}&\mathrm{Explanatory}_{\tau}(\mathcal P,\mathrm{SD},\mathcal H)
+\end{aligned}
+```
+
+[路线图中的原始终极命题](docs/roadmap.md)要求准确表达全部安全相关行为，并对任意有限合法组合可判定。这里把表达要求限定到指定性质，单独研究可判定范围，并增加历史评价约束。两种目标的结论不能直接互推。
+
+**四项要求尚未同时得到验证。** [Profile v3](docs/p3-final.md) 与 [SD v1.0](docs/smuggling-core-v1.md) 是当前候选。[此前的独立评价](docs/ev-v6.md)仅支持部分历史解释，尚不能据此给出两者的联合强解释覆盖率。
+
+| 研究线 | 主要任务 |
+| --- | --- |
+| MT | 研究安全性质的保留、SD 与独立标准的对应及可判定范围 |
+| EVAL | 独立评价历史解释能力，记录证据来源、分歧和局限 |
+| 主线 | 验证具体实现与 Profile 的符合性，明确模型保证传递到实现所需的前提 |
 
 ## 核心贡献
 
