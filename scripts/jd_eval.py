@@ -251,11 +251,12 @@ def check_run(x):
             out.append(f"{k} is out of order or overlaps")
     if out:
         return out
-    if not x["w"]:
-        return ["w is empty"]
-    if any(p[1] != q[0] for p, q in zip(x["w"], x["w"][1:])):
+    if not x["w"]:                                       # JDDomain.no_writes: nothing written, nothing read (JDC-F04)
+        if x["r"]:
+            out.append("r reads where nothing was written")
+    elif any(p[1] != q[0] for p, q in zip(x["w"], x["w"][1:])):
         out.append("w has a gap")
-    if x["r"] and not (x["w"][0][0] == x["r"][0][0] and x["r"][-1][1] <= x["w"][-1][1]):
+    if x["w"] and x["r"] and not (x["w"][0][0] == x["r"][0][0] and x["r"][-1][1] <= x["w"][-1][1]):
         out.append("r does not start where w starts, or ends after w")
     a = x.get("assoc")
     if not isinstance(a, list) or not all(is_int(i) and 0 <= i < len(x["w"]) for i in a):

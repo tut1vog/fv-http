@@ -34,6 +34,14 @@ class Projection(unittest.TestCase):
         x = run(w, [[0, 10], [12, 20]])
         self.assertEqual((C.qcross(*x), C.qend(*x)), (True, False))
 
+    def test_no_writes(self):
+        """JDC-F04: the record that writes nothing lifts to Ex [] [], legal, neither target (JDDomain.no_writes, none_read)."""
+        x = run([], [])
+        self.assertEqual(x, ([], []))
+        self.assertTrue(C.legal(*x))
+        self.assertEqual((C.qcross(*x), C.qend(*x), C.exact_of(*x)), (False, False, True))
+        self.assertFalse(C.legal([], [(0, 4, 4)]))
+
     def test_rehearsal(self):
         """The counts the review computed independently: 177 settled (all hold), 61 unsettled."""
         n, exact, bad = C.projection(C.load(C.D + "rehearsal/suite.json"))

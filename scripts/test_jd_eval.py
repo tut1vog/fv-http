@@ -201,6 +201,17 @@ class Refusals(unittest.TestCase):
         self.suite["cases"][0]["units"][0]["unreachable"] = {"ref": "M.t"}
         self.assertEqual(J.evidence(self.suite["cases"][0]), {"Q-CROSS": "NO_UNIT"})      # not SETTLED, not SAFE
 
+    def test_no_writes(self):
+        """JDC-F04: as in JDDomain, an execution that writes nothing is in the domain; it reads nothing
+        (JDDomain.no_writes) and no question holds of it (JDDomain.none_read). This is one execution with
+        no message, not a system with no execution (a unit with no run, test_empty_unit)."""
+        x = {"w": [], "r": [], "assoc": []}
+        self.assertEqual(J.check_run(x), [])
+        self.assertEqual({k: q(x) for k, q in J.QUESTIONS.items()}, dict.fromkeys(J.QUESTIONS, False))
+        self.assertEqual(J.check_run({**x, "r": [[0, 4]]}), ["r reads where nothing was written"])
+        self.assertEqual(J.check_run({**x, "assoc": [0]}), ["assoc names a message that was not written"])
+        self.assertEqual(J.check_run(J.move(x)), [])
+
     def test_label_facts(self):
         """JD-F09: label_facts of the wrong type is refused, not a TypeError."""
         for v in (None, {"a": 1}, [{}], ["f", "f"], "f"):
@@ -255,7 +266,7 @@ class Refusals(unittest.TestCase):
                 ("r is not a list", lambda s: X(s).pop("r")), ("w is not a list", lambda s: X(s).update(w=[[0, "9"]])),
                 ("w is not a list", lambda s: X(s).update(w=[[0, True]])), ("reversed", lambda s: X(s).update(r=[[0, 0]])),
                 ("overlaps", lambda s: X(s).update(r=[[0, 6], [4, 9]])), ("gap", lambda s: X(s).update(w=[[0, 4], [6, 20]])),
-                ("ends after w", lambda s: X(s).update(r=[[0, 21]])), ("w is empty", lambda s: X(s).update(w=[])),
+                ("ends after w", lambda s: X(s).update(r=[[0, 21]])), ("reads where nothing was written", lambda s: X(s).update(w=[])),
                 ("not written", lambda s: X(s).update(assoc=[5])), ("assoc repeats", lambda s: X(s).update(assoc=[0, 0]))):
             with self.subTest(word):
                 self.suite = copy.deepcopy(J.load(J.SUITE))

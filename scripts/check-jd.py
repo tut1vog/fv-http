@@ -96,7 +96,7 @@ def lift(x):
     """A record of jd_eval as an execution of JDDomain: shift to 0; a reader message
     [s, m) gets the next start as its consumption end, the last one its message end
     (the record does not keep it; neither target reads it)."""
-    o = x["w"][0][0]
+    o = x["w"][0][0] if x["w"] else 0                   # JDDomain.no_writes: then r is empty too
     w = [(a - o, b - o) for a, b in x["w"]]
     r = [(s - o, m - o) for s, m in x["r"]]
     return w, [(s, m, r[i + 1][0] if i + 1 < len(r) else m) for i, (s, m) in enumerate(r)]

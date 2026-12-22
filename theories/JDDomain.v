@@ -87,6 +87,15 @@ Proof. destruct (qendb e) eqn:E; [left|right]; rewrite <- qendb_spec; congruence
 Theorem none_read w : ~ QCross (Ex w []) /\ ~ QEnd (Ex w []).
 Proof. split; [intros (s & m & c & [] & _)|intros (s & m & c & b & [] & _)]. Qed.
 
+(** JDC-F04: an execution with no writer message is in D1; it reads nothing, so it is
+    exactly [Ex [] []], and neither target holds of it ([none_read]). This is one execution
+    with no message, not a system with no execution. *)
+Theorem no_writes e : Legal e -> wr e = [] -> e = Ex [] [].
+Proof.
+  destruct e as [w [|((s, m), c) r]]; cbn; intros (_ & R & B) ->; [reflexivity|].
+  destruct R as (-> & L & M & _). specialize (B 0 m c (or_introl eq_refl)). cbn in B. lia.
+Qed.
+
 (** ** Chains *)
 Lemma wchain_low p l a b : WChain p l -> In (a, b) l -> p <= a /\ a < b.
 Proof.
