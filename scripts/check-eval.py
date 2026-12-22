@@ -747,6 +747,8 @@ class Checker:
                 err(f"{w}: 不在评价对象的定理清单中")
             pr = t["premises"]
             for i, x in enumerate(pr):
+                if (x["status"] == "case") != (x["kind"] in ("wellformed", "input")):
+                    err(f"{w}.premises[{i}]: wellformed 与 input 类前提且只有它们记 case")
                 if x["status"] in ("discharged", "external_basis") and "ref" not in x:
                     err(f"{w}.premises[{i}]: {x['status']} 须写明依据")
                 if x["status"] == "discharged" and "ref" in x and not statement(self.root, x["ref"]):

@@ -294,6 +294,7 @@
   "outcome"
  ],
  "premise_status": [
+  "case",
   "discharged",
   "external_basis",
   "unfounded"

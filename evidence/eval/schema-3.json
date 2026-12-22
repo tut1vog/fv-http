@@ -1608,6 +1608,7 @@
           "status": {
            "type": "string",
            "enum": [
+            "case",
             "discharged",
             "external_basis",
             "unfounded"

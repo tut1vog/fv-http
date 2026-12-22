@@ -57,8 +57,10 @@
 | 字段 | 取值 |
 | --- | --- |
 | `kind` | `wellformed`（良构、解析成功一类）、`input`（只约束输入字节或报文的条件，例如内容非空、方法不是 CONNECT）、`profile_property`（单个组件的 profile 属性）、`deviation`（作为输入给出的偏差）、`topology`（组合关系或连接状态）、`outcome`（直接写入了结果） |
-| `status` | `discharged`（另有已证定理推出，写明定理名）、`external_basis`（由外部依据支持，写明依据）、`unfounded`（既没有证明也没有外部依据） |
-| `ref` | `discharged` 时为定理名；`external_basis` 时为依据（标准条款、事实编号或证据登记）；`unfounded` 时可省略 |
+| `status` | `case`（情形条件：`wellformed` 与 `input` 类前提只限定所讨论的输入，不是关于组件的假设，一律记 `case`）；其余种类取 `discharged`（另有已证定理推出，写明定理名）、`external_basis`（由外部依据支持，写明依据）或 `unfounded`（既没有证明也没有外部依据） |
+| `ref` | `discharged` 时为定理名；`external_basis` 时为依据（标准条款、事实编号或证据登记）；`case` 与 `unfounded` 时可省略 |
+
+固定实例的陈述里写死的偏差或组件行为（例如「后端无条件忽略内容」）也作为前提登记，种类为 `deviation` 或 `profile_property`；这时可满足性记 `witnessed`，见证就是定理本身。
 
 前提中凡 `kind` 为 `outcome` 的，定理在 IC1 下不能支持高于 L2 的等级。
 
