@@ -6,7 +6,7 @@
 
 `CTarget s t` ⟹ `TargetP s t` ⟹ `t = t_target s`
 
-第一步取 VST 合同的后置条件（`TargetLink.c_target`），第二步是桥接定理（`IVNgxTarget.target_contract`）。这是对完整 target 的精化，不是对 URI 的精化；对 absolute-form，两者不同，下文分开陈述。
+第一步取 VST 合同的后置条件（`SemTarget.c_target`），第二步是桥接定理（`IVNgxTarget.target_contract`）。这是对完整 target 的精化，不是对 URI 的精化；对 absolute-form，两者不同，下文分开陈述。
 
 ## 三个问题
 
@@ -23,7 +23,7 @@
 <a id="iv-f05"></a>
 ## IV-F05：处理函数合同的跨构建边界
 
-`HandLink.c_contracts` 是一体化构建的定理，`nh_pes_h` 是 dune 构建的定理，它以 `HandlerContracts` 为前提。这条边界（`docs/pc-cross-build.tsv` 的 X2）此前在证据表中没有对应的行。
+`SemHand.c_contracts` 是一体化构建的定理，`nh_pes_h` 是 dune 构建的定理，它以 `HandlerContracts` 为前提。这条边界（`docs/pc-cross-build.tsv` 的 X2）此前在证据表中没有对应的行。
 
 - 证据表新增 N8i5（人工审查），当时列为 N8i 的可信前提，IV-F08 移到组合层（[`iv-v5.md`](iv-v5.md#iv-f08)）。自动报告的“分层结论”新增一层。
 - N8k4 只描述 X1。

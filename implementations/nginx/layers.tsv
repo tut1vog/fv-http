@@ -1,0 +1,51 @@
+# IV: the layer of every file about nginx that the IV line owns, and of every e2e/ file (docs/iv-v8.md).
+# file (under implementations/nginx/, or theories/) <TAB> layer <TAB> content.  Checked by scripts/check-iv-layers.py:
+#   semantics    requires only Rocq, CompCert, VST, NginxFV (model/, the VST units) and semantics files
+#   observation  the same, and observation files
+#   adapter      may require anything: the current candidate, its reference parser, the connection model
+bridge/IVNgxAgent.v	semantics	header lines that the header caller can store
+bridge/IVNgxSemCall.v	semantics	contracts of single calls and their function models
+bridge/IVNgxReqState.v	semantics	request state, configuration, stages, joint run
+bridge/IVNgxSemRun.v	semantics	the joint run as a function; existence
+e2e/SemKeep.v	semantics	ngx_http_handler, header processing: relations from the proofs
+e2e/SemHand.v	semantics	header handlers
+e2e/SemTarget.v	semantics	request target
+e2e/SemHost.v	semantics	ngx_http_validate_host, ngx_http_process_host
+e2e/SemPrh.v	semantics	ngx_http_process_request_header, User-Agent, Proxy-Connection
+e2e/StateMem.v	semantics	handlers on one shared memory
+e2e/StateCs.v	semantics	the struct layouts of three units
+e2e/StateMem2.v	semantics	handlers on one shared memory, two more units
+e2e/StateLine.v	semantics	request line to request state
+bridge/IVNgxSemObs.v	observation	observations, results, runs from bytes
+e2e/SemLink.v	observation	all of it at the relations of the program
+bridge/IVNgxClose.v	adapter	reference decision
+bridge/IVNgxCloseConn.v	adapter	connection model
+bridge/IVNgxClosePES.v	adapter	PES
+bridge/IVNgxHand.v	adapter	reference decision
+bridge/IVNgxHandPES.v	adapter	PES
+bridge/IVNgxHap.v	adapter	PES
+bridge/IVNgxHost.v	adapter	reference decision
+bridge/IVNgxHostConn.v	adapter	connection model
+bridge/IVNgxHostPES.v	adapter	PES
+bridge/IVNgxObs.v	adapter	reference decision
+bridge/IVNgxObsConn.v	adapter	connection model
+bridge/IVNgxPrh.v	adapter	reference decision
+bridge/IVNgxPrhConn.v	adapter	connection model
+bridge/IVNgxPrhPES.v	adapter	PES
+bridge/IVNgxState.v	adapter	reference decision
+bridge/IVNgxTarget.v	adapter	reference decision
+bridge/IVNgxTargetConn.v	adapter	connection model
+bridge/IVNgxTargetPES.v	adapter	PES
+e2e/Audit.v	adapter	axioms of the e2e/ theorems
+e2e/ExE2E.v	adapter	main theorem, before IV
+e2e/HandLink.v	adapter	reference decision, connection model
+e2e/HostLink.v	adapter	reference decision, connection model
+e2e/Joint.v	adapter	main theorem, before IV
+e2e/KeepLink.v	adapter	reference decision, connection model
+e2e/Link.v	adapter	main theorem, before IV
+e2e/MainLinks.v	adapter	main theorem, before IV
+e2e/PrhLink.v	adapter	reference decision, connection model
+e2e/SatE2E.v	adapter	main theorem, before IV
+e2e/StateLink.v	adapter	reference decision, connection model
+e2e/TargetLink.v	adapter	reference decision, connection model
+theories/IVHapPES.v	adapter	PES

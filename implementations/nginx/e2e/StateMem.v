@@ -2,7 +2,7 @@
 
     The VST contract of each handler speaks of the memory that the handler
     uses: its field of [headers_in], the elements of that field's list,
-    and little more.  [HandLink], [HostLink] and [PrhLink] read the answer
+    and little more.  [SemHand], [SemHost] and [SemPrh] read the answer
     of a call off it, and put in that the other fields stay as they are
     (row N8i6 of docs/pc-evidence.tsv).  Here that part is proved.
 

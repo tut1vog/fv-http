@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IV (implementation verification) line, docs/iv-v1.md to docs/iv-v7.md: every Theorem, Lemma
+# IV (implementation verification) line, docs/iv-v1.md to docs/iv-v8.md: every Theorem, Lemma
 # and Corollary in theories/IV*.v and implementations/nginx/bridge/IV*.v is
 # closed under the global context (no Admitted, no axioms).
 set -euo pipefail
@@ -14,6 +14,9 @@ python3 scripts/check-headers-in-table.py
 python3 scripts/check-cross-build.py
 # IV45, IV55, IV56: the C copies of three header handlers.
 python3 scripts/check-host-copy.py
+# IV-F14, IV79: the implementation layers load no candidate, and build without one.
+python3 scripts/check-iv-layers.py
+MAKE_JOBS=2 implementations/nginx/tools/build-semantics.sh core
 
 if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IV*.v implementations/nginx/bridge/IV*.v; then
   echo "error: unfinished proof or axiom in the IV files" >&2
