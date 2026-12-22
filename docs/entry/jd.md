@@ -62,16 +62,16 @@
 | D1 的执行 → Profile v3 观察与 SD 1.0 载体（JD-II-A） | 定理：`JDProfile.conn_exec`、`JDCarrier.run_exec` 把两种对象读成 D1 的执行 | `theories/JDDomain.v`、`theories/JDCarrier.v`、`theories/JDProfile.v`、`theories/JDSystem.v`、`evidence/jd/round-2/sufficiency.json` | 报文终点不在连接观察中（RO-01）；组合按设计隐藏连接（RO-04） |
 
 <!-- entry results-main 1197 -->
-- **JD-II-B：系统级解释能力与计算边界（JD21–JD30）及 JD-F06–F10。** 对一个存在性目标，系统级正确恰好是两项单向保证同时成立：真实违反都出现在抽象系统中，抽象违反都有真实对应；完整行为等价不必要。过度近似之上，系统级正确等价于后一项，JD-II-A 的逐点条件只是充分条件。上下界一致时判定精确。计算困难来自系统的表示：显式列表上可判定，「有限而无列表」时统一判定蕴含排中律，枚举上蕴含 LPO，而肯定答案总能搜索到。T₀ 的系统级保证多为过度近似，只支持「不会发生」，历史现象要的是「能够发生」。同时修订 JD-II-A：写方分段加读方连接观察在完整 D1 上不充分，`Exact` 是研究域的收窄，排除了关闭时丢弃剩余字节的合法执行。见 [`jd-ii-b-v1.md`](jd-ii-b-v1.md)、[`jd-ii-a-v1.md`](jd-ii-a-v1.md)。
+- **JD-II-B：系统级解释能力与计算边界（JD21–JD30）及 JD-F06–F10。** 对一个存在性目标，系统级正确恰好是两项单向保证同时成立：真实违反都出现在抽象系统中，抽象违反都有真实对应；完整行为等价不必要。过度近似之上，系统级正确等价于后一项，JD-II-A 的逐点条件只是充分条件。上下界一致时判定精确。计算困难来自系统的表示：显式列表上可判定，只证明列表存在时只有命题层的答案，列表存在性只有双重否定时统一判定蕴含排中律，对全部合法执行的枚举统一判定蕴含 LPO，而有效枚举上肯定答案总能搜索到；这些是对整类表示的结论，HTTP 可达执行这一具体类是否可判定仍开放。研究负责人决定 JD-II-B 至此阶段性闭合。T₀ 的系统级保证多为过度近似，只支持「不会发生」，历史现象要的是「能够发生」。同时修订 JD-II-A：写方分段加读方连接观察在完整 D1 上不充分，`Exact` 是研究域的收窄，排除了关闭时丢弃剩余字节的合法执行。见 [`jd-ii-b-v1.md`](jd-ii-b-v1.md)、[`jd-ii-a-v1.md`](jd-ii-a-v1.md)。
 
 <!-- entry results-proved 1302 -->
-- JD21–JD30（JD-II-B）：单个存在性目标的系统级层次（行为等价、性质等价、两项单向保证）及其严格性；过度、不足与双向近似；有限与有效有限的分界（排中律）；枚举上的搜索。JD-F06–F07：`Exact` 排除合法执行，Exact 下 SD 对 Q-CROSS 端到端正确、对 Q-END 不正确。全部不含公理。
+- JD21–JD30（JD-II-B）：单个存在性目标的系统级层次（行为等价、性质等价、两项单向保证）及其严格性；过度、不足与双向近似；有限的四种读法（显式列表、覆盖列表、已证存在、双重否定）及其分界（排中律）；枚举上的搜索。JD-F06–F07：`Exact` 排除合法执行，Exact 下 SD 对 Q-CROSS 端到端正确、对 Q-END 不正确。全部不含公理。
 
 <!-- entry roadmap-done 1999 -->
 | 联合设计评审 JD-II-B（JD21–JD30）与 JD-F06–F10 | 完成：系统级研究对象、四个层次与最弱条件、过度与不足及双向近似、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵；JD-II-A 矩阵按研究域重分；评价程序的类型校验与执行记录投影 | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) |
 
 <!-- entry limitations-scope 3323 -->
-| JD-II-B | 只研究存在性目标；例子是 D1 中最小的执行，没有对真实实现证明「抽象违反都有真实对应」；LPO 与排中律是构造性逻辑的界，不是不可判定性；有界 D1 的显式列表没有构造；评价记录判定不了 `Exact` | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) 第 12 节 |
+| JD-II-B | 只研究存在性目标；例子是 D1 中最小的执行，没有对真实实现证明「抽象违反都有真实对应」；LPO 与排中律是构造性逻辑对整类表示的界，不是不可判定性，HTTP 可达执行类的判定没有研究；有界 D1 的显式列表没有构造；评价记录判定不了 `Exact` | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) 第 12 节 |
 
 <!-- entry theorems-lines 3312 -->
 
@@ -85,6 +85,7 @@
 | `JDLift.levels_strict` | 行为等价、性质等价与两项单向保证互不可逆 | D1 上的实例 |
 | `JDLift.weakest`、`JDLift.pointwise_not_needed` | 过度近似时，系统级正确等价于抽象违反都真实；逐点条件不必要 | 过度近似 |
 | `JDLift.two_sided` | 上下界：下界有违反则真实有，上界无违反则真实无，一致时精确 | 下界 ⊆ 像 ⊆ 上界 |
-| `JDLift.finite_not_decidable`、`JDLift.listed_iff_lem` | 对「不是不可列」的系统统一判定，蕴含排中律 | — |
+| `JDLift.explicit_dec`、`JDLift.listed_decides` | 显式列表给出算法；只证明列表存在时只得到命题层的答案 | 目标可判定 |
+| `JDLift.finite_not_decidable`、`JDLift.listed_iff_lem` | 在列表存在性只有双重否定的系统上统一判定任一目标，蕴含排中律 | Q-CROSS 或 Q-END |
 | `JDLift.covered_dec`、`JDLift.can_search` | 覆盖列表上可判定；枚举上肯定答案可搜索 | 成员与目标可判定 |
 | `JDProfile.exact_excludes`、`JDProfile.exact_sd_cross`、`JDProfile.exact_sd_not_end` | `Exact` 排除合法执行；其子域上 SD 对 Q-CROSS 端到端正确，对 Q-END 不正确 | Profile v3 连接观察 |

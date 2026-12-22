@@ -758,7 +758,7 @@
 | `evidence/jd/round-2/sufficiency.json` | JD-II-A 的登记：研究域、目标、接口、矩阵（五个取值）与剩余义务 RO-01 至 RO-07；`scripts/check-jd.py` 核对 |
 | `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
 | `evidence/jd/round-1/` | JD-I 的登记：基线 `baseline.json`、要求 `requirements.json`、标准 `standards.json`、状态 `states.json`、决策准则 `decision-rules.json`、未解决问题 `open-questions.json`、基准审计 `benchmark-audit.json`、编码试点 `encoding-pilot*.json`、合成演练 `rehearsal/` |
-| `scripts/jd_eval.py`、`scripts/test_jd_eval.py`、`scripts/check-jd.py` | 评价程序（`export`、`score`、`rehearse`；输入校验与拒绝原因）、状态穷举、演练与拒绝的测试、登记、文档数字与 JD-II-A 矩阵的核对；`make check-jd` |
+| `scripts/jd_eval.py`、`scripts/test_jd_eval.py`、`scripts/check-jd.py`、`scripts/test_check_jd.py` | 评价程序（`export`、`score`、`rehearse`；输入校验与拒绝原因）、状态穷举、演练与拒绝的测试、登记、文档数字与 JD-II-A 矩阵的核对；`make check-jd` |
 | `docs/theorems.md` | 核心定理索引（按研究线，`scripts/check-readme-theorems.py` 核对名字），附录 A 是早期主定理的完整陈述 |
 | `docs/limitations.md` | 已知局限的统一入口：范围、可信基、外部义务、代码层证明的未接部分、各研究线模型的范围 |
 | `docs/roadmap.md` | 路线图：已完成的阶段、提高证据强度与扩大覆盖的方向、非目标 |

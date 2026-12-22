@@ -127,19 +127,29 @@ def qend(w, r):
     return any(a == s and m != b for s, m, _ in r for a, b in w)
 
 
+def exact_of(w, r):
+    """JD-F14: what the record says of JDProfile.Exact (message end = consumption end).
+    A gap before the next start refutes it; the last message's consumption end is not
+    recorded, but Legal (m <= c <= wend) fixes it when m reaches the end of what was written."""
+    if any(m != c for _, m, c in r[:-1]):
+        return False
+    if not r or r[-1][1] == w[-1][1]:
+        return True
+    return None
+
+
 def projection(suite):
-    """JD-F10: (number of records, records whose Exact the record cannot settle, errors)."""
+    """JD-F10, JD-F14: (number of records, counter of Exact: True / False / None, errors)."""
     runs = [x for c in suite["cases"] for u in c["units"] for x in u["runs"]] + J.sealed(J.SEED, J.SEALED)
-    bad, open_ = [], 0
+    bad, exact = [], collections.Counter()
     for x in runs:
         w, r = lift(x)
         if not legal(w, r):
             bad.append(f"projection: {x.get('id', x)} is not a legal execution of D1")
         elif (qcross(w, r), qend(w, r)) != (J.q_cross(x), J.q_end(x)):
             bad.append(f"projection: {x.get('id', x)}: jd_eval and JDDomain disagree")
-        gaps = any(m != c for _, m, c in r[:-1])
-        open_ += bool(r) and not gaps
-    return len(runs), open_, bad
+        exact[exact_of(w, r)] += 1
+    return len(runs), exact, bad
 
 
 def main(argv=None):
@@ -205,7 +215,7 @@ def main(argv=None):
         for e in J.check_suite(load(D + name)):
             err(f"{name}: {e}")
 
-    nproj, nopen, perr = projection(load(D + "rehearsal/suite.json"))
+    nproj, nexact, perr = projection(load(D + "rehearsal/suite.json"))
     errs.extend(perr)
 
     suff = load(SUFF)
@@ -287,7 +297,7 @@ def main(argv=None):
     for i in ids:
         if i not in text:
             err(f"{i} is in no document")
-    print("\n".join("check-jd: " + e for e in errs) if errs else f"check-jd: {len(ids)} records, {len(counts)} counts, {len(result)} pilot cases, {len(cells)} matrix cells, {len(suff['interfaces'])} interfaces, {len(scells)} system cells, {nproj} records projected ({nopen} with Exact unsettled): ok")
+    print("\n".join("check-jd: " + e for e in errs) if errs else f"check-jd: {len(ids)} records, {len(counts)} counts, {len(result)} pilot cases, {len(cells)} matrix cells, {len(suff['interfaces'])} interfaces, {len(scells)} system cells, {nproj} records projected (Exact: {nexact[True]} hold, {nexact[False]} fail, {nexact[None]} unsettled): ok")
     return 1 if errs else 0
 
 

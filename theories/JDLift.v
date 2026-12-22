@@ -29,8 +29,11 @@
       covering list has a decidable answer.  [listed_iff_lem]: the system
       [dup P] (agree, and split4 if [P]) has a listing exactly when [P] is
       decided; [nn_listed]: it is never not listed; [can_dup]: its answer
-      is [P].  So [finite_not_decidable]: deciding the answer on every
-      system that is not unlisted decides every proposition.
+      is [P] for either target ([can_dup_end]).  So [finite_not_decidable]:
+      deciding either answer on every system that is not unlisted decides
+      every proposition.  JD-F12: [explicit_dec] (an explicit list gives an
+      algorithm) and [listed_decides] (a proof that a list exists gives the
+      answer as a proposition, not an algorithm).
     - JD28 [can_search]: on an enumerated system a violation, once known
       to exist, is found by search; the negative answer is what needs LPO
       ([JDSystem.can_lpo]).
@@ -178,10 +181,38 @@ Proof. intros N. apply N, listed_iff_lem. right. intros p. apply N, listed_iff_l
 Theorem dup_legal P e : dup P e -> Legal e.
 Proof. destruct ex_legal as (La & _ & Ls & _). intros [->|(-> & _)]; assumption. Qed.
 
-Theorem finite_not_decidable :
-  (forall U : exec -> Prop, (forall e, U e -> Legal e) -> ~ ~ Listed U -> Can QCross U \/ ~ Can QCross U) -> forall P : Prop, P \/ ~ P.
+Theorem can_dup_end P : Can QEnd (dup P) <-> P.
 Proof.
-  intros D P. destruct (D (dup P) (dup_legal P) (nn_listed P)) as [Y|N]; [left; apply can_dup, Y|right; intros p; apply N, can_dup, p].
+  destruct agree_free as (_ & Na). destruct split_both as (_ & Ys). split.
+  - intros (e & [->|(-> & p)] & X); [contradiction|exact p].
+  - intros p. exists split4. split; [right; split; [reflexivity|exact p]|exact Ys].
+Qed.
+
+(** JD-F12: four readings of "finite".  (1) an explicit list ([ExactL], a
+    value), (2) a proof that a list exists ([Listed]), (3) the double
+    negation of (2), (4) a covering list with decidable membership
+    ([covered_dec]).  (1) gives an algorithm ([explicit_dec]); (2) gives
+    the answer as a proposition, [Can \/ ~ Can] ([listed_decides]), without
+    an algorithm; (3) gives nothing uniform, for either target
+    ([finite_not_decidable]). *)
+Definition ExactL {T} (U : T -> Prop) : Type := { l : list T | forall x, U x <-> In x l }.
+
+Theorem explicit_dec {T} (U Q : T -> Prop) : ExactL U -> (forall x, {Q x} + {~ Q x}) -> {Can Q U} + {~ Can Q U}.
+Proof.
+  intros (l & E) DQ. destruct (existsb (fun x => if DQ x then true else false) l) eqn:B.
+  - left. apply existsb_exists in B as (x & I & X). exists x. split; [apply E, I|destruct (DQ x); [assumption|discriminate]].
+  - right. intros (x & Ux & Qx). enough (existsb (fun x => if DQ x then true else false) l = true) by congruence.
+    apply existsb_exists. exists x. split; [apply E, Ux|destruct (DQ x); tauto].
+Qed.
+
+Theorem listed_decides {T} (U Q : T -> Prop) : Listed U -> (forall x, {Q x} + {~ Q x}) -> Can Q U \/ ~ Can Q U.
+Proof. intros (l & E) DQ. destruct (explicit_dec U Q (exist _ l E) DQ); tauto. Qed.
+
+Theorem finite_not_decidable (Q : exec -> Prop) : Q = QCross \/ Q = QEnd ->
+  (forall U : exec -> Prop, (forall e, U e -> Legal e) -> ~ ~ Listed U -> Can Q U \/ ~ Can Q U) -> forall P : Prop, P \/ ~ P.
+Proof.
+  intros HQ D P. assert (C : Can Q (dup P) <-> P) by (destruct HQ as [-> | ->]; [apply can_dup|apply can_dup_end]).
+  destruct (D (dup P) (dup_legal P) (nn_listed P)) as [Y|N]; [left; apply C, Y|right; intros p; apply N, C, p].
 Qed.
 
 (** ** JD28: search on an enumerated system *)
