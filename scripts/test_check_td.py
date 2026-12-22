@@ -10,11 +10,11 @@ spec.loader.exec_module(td)
 
 class Defects(unittest.TestCase):
     def setUp(self):
-        reg, self.template, self.doc, self.doc2, self.doc3, self.doc4, self.doc5 = td.load()
+        reg, self.template, self.docs = td.load()
         self.reg = copy.deepcopy(reg)
 
     def errors(self):
-        return "\n".join(td.check(self.reg, self.template, self.doc, self.doc2, self.doc3, self.doc4, self.doc5)[0])
+        return "\n".join(td.check(self.reg, self.template, self.docs)[0])
 
     def test_clean(self):
         self.assertEqual(self.errors(), "")
@@ -86,6 +86,34 @@ class Defects(unittest.TestCase):
     def test_obligation_without_theorem(self):
         next(o for o in self.reg["obligations"] if o["status"] == "PARTIAL")["refs"] = []
         self.assertIn("an obligation is OPEN", self.errors())
+
+    def test_concept_stale_name(self):
+        self.reg["concepts"][0]["fields"]["C2"] += "（TDAlphaDef.no_such_definition）"
+        self.assertIn("names TDAlphaDef.no_such_definition", self.errors())
+
+    def test_concept_definition(self):
+        self.reg["concepts"][0]["definition"] = "docs/td-iv-a-v1.md"
+        self.assertIn("defined by the latest report", self.errors())
+
+    def test_claim_status(self):
+        self.reg["claims_status"][0]["evidence_level"] = "G-GUESS"
+        self.assertIn("evidence level and direction", self.errors())
+
+    def test_claim_open_named_proved(self):
+        next(x for x in self.reg["claims_status"] if x["proof_status"] == "OPEN")["proof_status"] = "PROVED"
+        self.assertIn("only a claim with its theorems", self.errors())
+
+    def test_independence_condition(self):
+        del self.reg["concepts"][0]["independence"]["定义"]["condition"]
+        self.assertIn("CONDITIONAL without its condition", self.errors())
+
+    def test_independence_obligation(self):
+        del self.reg["concepts"][0]["independence"]["机制事实"]["obligation"]
+        self.assertIn("OPEN without its remaining obligation", self.errors())
+
+    def test_fix_mapping(self):
+        self.reg["fix_mapping"] = [x for x in self.reg["fix_mapping"] if "R1-F06" not in x["jdc"]]
+        self.assertIn("TD-F21 to TD-F27", self.errors())
 
 
 class Measurement(unittest.TestCase):
