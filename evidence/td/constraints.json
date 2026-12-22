@@ -532,7 +532,10 @@
     "JCBound.open_forced",
     "JCBound.best_in",
     "JCBound.class_matters",
-    "JCBound.judge_ne_best"
+    "JCBound.judge_ne_best",
+    "JCReady.family_finer",
+    "JCReady.epist_gap",
+    "JCReady.union_lo_unsound"
    ],
    "states": "在同样的上下界下，任何可靠的结论 T₂ 都给出；它未决时有两个相容而答案相反的系统。",
    "premises": [
@@ -548,20 +551,7 @@
     "TA-05",
     "TA-11"
    ],
-   "pending": [
-    {
-     "ref": "JCReady.family_finer",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
-    },
-    {
-     "ref": "JCReady.epist_gap",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
-    },
-    {
-     "ref": "JCReady.union_lo_unsound",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
-    }
-   ]
+   "pending": []
   },
   {
    "id": "TC-26",
@@ -753,9 +743,12 @@
    "name": "Node.js 读方模型的行为不只由字节决定",
    "refs": [
     "TDContext.cuts_not_bytes",
-    "NodeReq.node_dev_upgrade_split"
+    "NodeReq.node_dev_upgrade_split",
+    "JCIndep.rdesc_not_universal",
+    "JCIndep.faithful_not_sim",
+    "JCReady.faithful_needed"
    ],
-   "states": "在 Node.js 读方模型上，报文数不是全部字节的函数：同样的字节，合在一次读取与分成两次读取，报文数不同。PR 535 另在抽象层面给出：有读方不能由任何只看剩余字节的描述逐输入地表示。",
+   "states": "在 Node.js 读方模型上，报文数不是全部字节的函数：同样的字节，合在一次读取与分成两次读取，报文数不同。JD-C-IV 另在抽象层面给出：有读方不能由任何只看剩余字节的描述逐输入地表示。",
    "premises": [
     "没有 upgrade 监听器的 Node.js 读方模型",
     "要求精确表示报文数"
@@ -768,20 +761,7 @@
     "TA-13",
     "TA-04"
    ],
-   "pending": [
-    {
-     "ref": "JCIndep.rdesc_not_universal",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
-    },
-    {
-     "ref": "JCIndep.faithful_not_sim",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
-    },
-    {
-     "ref": "JCReady.faithful_needed",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
-    }
-   ]
+   "pending": []
   },
   {
    "id": "TC-35",

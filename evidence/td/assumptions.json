@@ -426,19 +426,32 @@
     "note": "评价按执行进行，RQ-19 把各项数学目标分别登记。"
    },
    "conclusion": "研究要求是同一个候选，不是同一种表示。证据需求不同：表达能力要证明，解释能力要独立的事实。允许两种表示，但必须给出它们之间经过证明的映射。",
-   "open": "真实组件的事实与数学描述之间的映射（CO-01）只在 PR 535 中对长度字段这一类有定理。",
+   "open": "真实组件的事实与数学描述之间的映射（CO-01）只对长度字段这一类、在正常请求域内有定理；该域的选择不独立于 nginx（JDC-F11）。",
    "directions": [
     "TD-B",
     "TD-A"
    ],
-   "pending": [
+   "claims": [
     {
-     "ref": "JCIndep.faithful_reads_field",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+     "claim": "在正常请求域内，长度字段读方与 nginx 读方模型的分界一致",
+     "status": "PROVED",
+     "refs": [
+      "JCLenNgx.len_agrees"
+     ]
     },
     {
-     "ref": "JCLenNgx.len_not_faithful",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+     "claim": "该读方在全部输入上对 nginx 读方模型的分界不忠实",
+     "status": "PROVED",
+     "refs": [
+      "JCLenNgx.len_not_faithful"
+     ]
+    },
+    {
+     "claim": "对 nginx 读方模型的分界忠实的描述，必须区分两条只差 Content-Length 取值的请求",
+     "status": "PROVED",
+     "refs": [
+      "JCIndep.faithful_reads_field"
+     ]
     }
    ]
   },
@@ -676,16 +689,6 @@
     "TD-E",
     "TD-O1"
    ],
-   "pending": [
-    {
-     "ref": "JCIndep.rdesc_not_universal",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
-    },
-    {
-     "ref": "JCIndep.faithful_not_sim",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
-    }
-   ],
    "claims": [
     {
      "claim": "现有的 Node.js 读方定理使用了关于读取切分的前提",
@@ -703,6 +706,22 @@
       "NodeReq.node_dev_upgrade_split",
       "TDContext.cuts_not_bytes"
      ]
+    },
+    {
+     "claim": "有合法的读方不能由任何无状态描述逐输入地表示",
+     "status": "PROVED",
+     "refs": [
+      "JCIndep.rdesc_not_universal"
+     ],
+     "note": "抽象的读方，不是真实组件的模型；否定的是精确表示"
+    },
+    {
+     "claim": "对分界忠实严格弱于逐报文模拟",
+     "status": "PROVED",
+     "refs": [
+      "JCIndep.faithful_not_sim"
+     ],
+     "note": "所以否定精确表示不等于否定对目标充分的表示"
     },
     {
      "claim": "不存在对两个目标充分的无状态读方表示",

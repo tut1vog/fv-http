@@ -40,7 +40,7 @@ class Defects(unittest.TestCase):
         self.assertIn("TC-99 is not registered", self.errors())
 
     def test_pending_needs_source(self):
-        next(c for c in self.reg["constraints"] if c["pending"])["pending"][0]["source"] = ""
+        self.reg["constraints"][0]["pending"] = [{"ref": "JCLocal.no_such_theorem", "source": ""}]
         self.assertIn("names no source", self.errors())
 
     def test_claim_without_theorem(self):
