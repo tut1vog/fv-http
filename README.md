@@ -10,41 +10,37 @@ fv-http 是一个使用 Rocq 对 HTTP 协议语义、报文分帧与请求走私
 
 请求走私涉及 HTTP 组件之间的请求边界完整性失效，经典情形是两个组件对同一串字节切出不同的请求边界。fv-http 试图回答一个关于 HTTP 安全形式化的核心科学问题：
 
-> 是否存在一个具有充分表达能力的 HTTP 实现 Profile 空间，以及一个可靠、完备的请求走私形式化定义，使得对于该空间中任意有限 Profile 组合，其请求走私安全性均可被有效判定？
+> 是否存在一个具有充分安全表达能力的 HTTP 行为抽象体系，以及一个可靠、完备的形式化请求走私定义，使得在明确的研究域与假设下，能够仅依赖抽象语义建立指定的安全保证，并确定这些保证的有效可判定范围？
+
+研究域（实现、合法组合方式与假设）和独立安全标准族 $\mathcal Q$ 在选择候选之前确定，不随候选缩小。$W$ 是研究域中所有合法实现组合的执行，$\alpha$ 把执行映射到抽象观察，Profile 空间 $\mathcal P$ 给出抽象语义，$\mathrm{SDsafe}$ 是抽象观察上的走私安全定义。
+
+**1. Security Expressiveness（安全表达能力）** 抽象是否保留了判断每项指定安全性质所需的信息？
 
 ```math
-\exists\,\mathcal P,\mathrm{SD},D,\quad
-\mathrm{Expressive}(\mathcal P)
-\;\land\;\mathrm{Adequate}(\mathcal P,\mathrm{SD})
-\;\land\;\mathrm{Decidable}(\mathcal P,\mathrm{SD},D)
+\forall Q\in\mathcal Q,\;\exists F_Q,\;\forall t\in W,\quad Q(t)\iff F_Q(\alpha(t))
 ```
 
-其中 $\mathcal P$ 为 HTTP 实现的 Profile 空间，$\mathrm{SD}$ 为形式化请求走私安全定义，$D$ 为安全判定算法。实现域 $\mathcal I$、合法组合方式 $\mathcal C_n$、独立安全标准 $Q$ 及观察要求在选择候选 $\mathcal P$ 之前确定，不随候选模型缩小；命题相对于它们成立与否，是本项目的研究对象。
+$F_Q$ 对研究域中的所有实现统一，不随实现改变。这等价于：观察相同的执行，在 $Q$ 上真值相同（`MTSufficiency.obs_sufficient_iff`）。
 
-**1. Expressiveness（可表达性）** 研究范围内的任意 HTTP 实现，能否由某个 Profile 准确表示其安全相关行为？$\approx_{\mathrm{sec}}$ 要求在任意合法组合上下文中保持对应，而不只是单体行为一致。
+**2. Soundness & Completeness（可靠性与完备性）** 对指定的走私安全标准 $Q_s\in\mathcal Q$，SD 是否就是正确的抽象谓词？$Q_s$ 与 SD 各自独立提出，互不由对方定义；从右到左是可靠性，从左到右是完备性。
 
 ```math
-\forall I\in\mathcal I,\;\exists P\in\mathcal P,\quad I\approx_{\mathrm{sec}}P
+\forall t\in W,\quad Q_s(t)\iff\mathrm{SDsafe}(\alpha(t))
 ```
 
-**2. Soundness & Completeness（可靠性与完备性）** 对任意合法的 Profile 组合，形式化走私定义能否准确刻画其所有可能执行中的走私安全性质？$Q$ 是独立于 SD 提出的安全标准（不由 SD 定义），$\alpha$ 是执行轨迹到 SD 观察模型的抽象映射。
+**3. Guarantees & Decidability（抽象保证与可判定范围）** 若实现组合 $C(\mathbf I)$ 的观察都是 Profile 组合 $C(\mathbf P)$ 的观察，SD 的可靠性就把抽象语义上的安全证明迁移到实现。其中哪些组合 $\mathcal D$ 存在统一的、保证终止且正确的判定算法 $D$？
 
 ```math
-\forall n\geq1,\;\forall\mathbf P\in\mathcal P^n,\;\forall C\in\mathcal C_n,\;
-\forall t\in\mathrm{Traces}(C(\mathbf P)),\quad
-Q(t)\iff\mathrm{SDsafe}(\alpha(t))
+\forall(C,\mathbf P)\in\mathcal D,\quad
+D(C,\mathbf P)=\mathrm{true}
+\iff\forall o\in\mathrm{Obs}(C(\mathbf P)),\;\mathrm{SDsafe}(o)
 ```
 
-**3. Decidability（可判定性）** 对具有有效编码的任意有限 Profile 组合，是否存在统一的、保证终止且正确的判定算法？这里的 $D$ 就是顶层命题中存在量化的算法。逐轨迹的等价不自动给出系统级可判定性；有限个 Profile 也不意味着组合系统的状态空间有限。
+目标是确定 $\mathcal D$ 的边界，空的 $\mathcal D$ 不算回答。Profile 个数有限，不意味着状态空间有限。
 
-```math
-\mathrm{TotalComputable}(D)\;\land\;
-\forall n\geq1,\;\forall\mathbf P\in\mathcal P^n,\;\forall C\in\mathcal C_n,\;
-\bigl(D(C,\mathbf P)=\mathrm{true}
-\iff\forall t\in\mathrm{Traces}(C(\mathbf P)),\;\mathrm{SDsafe}(\alpha(t))\bigr)
-```
+**更强的目标。** 终极命题进一步要求 Profile 空间准确表达每个实现的全部安全相关行为，并对任意有限组合可判定。指定的安全保证一般不需要这么强的表达能力，但它仍是本项目保留的理论目标，陈述与进展见 [`docs/roadmap.md`](docs/roadmap.md)。
 
-**当前研究状态。** [Profile v3](docs/p3-v1.md)（Profile 3.0，已于 P3-FINAL 冻结，见 [`docs/p3-final.md`](docs/p3-final.md)）与 [SD v1.0](docs/smuggling-core-v1.md) 是当前的候选实现模型与候选安全定义；冻结的是 Profile 3.0 的定义与陈述，不是它满足终极命题三个性质的结论。项目在三个方向上已有部分形式化结果（见下文与 [`docs/results.md`](docs/results.md)），**尚未证明完整的终极命题**，也不主张这两个候选已满足全部三个性质。元理论分支 MT 研究这些候选的理论能力与适用边界，以及三个性质之间的关系，包括表达能力与可判定性之间可能的权衡，和不同受限模型下能获得的理论保证。
+**当前研究状态。** [Profile v3](docs/p3-v1.md)（[已冻结](docs/p3-final.md)）与 [SD v1.0](docs/smuggling-core-v1.md) 是当前的候选抽象模型与候选安全定义；冻结的是定义与陈述，不是它们满足上述性质的结论。各方向已有部分结果（[`docs/results.md`](docs/results.md)），但**核心问题与终极命题都尚未解决**，也尚未证明这两个候选对一般 HTTP 研究域中的走私安全标准充分。
 
 ## 核心贡献
 

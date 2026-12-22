@@ -1,6 +1,6 @@
 # MT-I：数学基础与研究域（MT01–MT10）
 
-元理论分支 MT 研究 README 中的终极命题：
+元理论分支 MT 从下面的终极命题开始。README 现在以性质相对的核心问题为主问题，终极命题作为更强的目标保留（[`roadmap.md`](roadmap.md)）：
 
 > 是否存在一个具有充分表达能力的 HTTP 实现 Profile 空间，以及一个可靠、完备的请求走私形式化定义，使得对于该空间中任意有限 Profile 组合，其请求走私安全性均可被有效判定？
 
@@ -114,7 +114,7 @@ MT-I 不证明这个命题，只把命题中的每个数学对象写成 Rocq 定
 | `MTExpressiveness.FunctionalExpressive` | 这个关系是函数 `Impl U -> Prof PS` 的图（MT-I 原名 `EffExpressive`） |
 | `MTExpressiveness.EffectiveExpressive` | 这个函数在一阶代码上计算：研究域给定的实现编码、Profile 解码与作为数据的转换 `list nat -> list nat`（MT-F02，见 [`mt-v2.md`](mt-v2.md)） |
 
-`MTExpressiveness.expressive_pointwise` 给出 README 的形式 ∀ I ∈ 𝓘, ∃ P ∈ 𝓟, I ≈sec P。强弱关系：`MTExpressiveness.effective_functional`、`MTExpressiveness.functional_expressive`、`MTExpressiveness.expressive_over`；`MTExpressiveness.over_not_expressive`：允许一切的单个 profile 过近似每个实现，却不精确表示任何实现。从 Exact 到 Functional：见证作为数据、定义域可判定时构造性成立（`MTExpressiveness.expressive_sig`）；一般情形需要排中律与函数选择作为显式前提（`MTExpressiveness.expressive_functional_classical`），不引入选择公理。这里的函数是载体上的 Rocq 项，它是否算法取决于实现如何表示，属于 MT08。
+`MTExpressiveness.expressive_pointwise` 给出终极命题的形式 ∀ I ∈ 𝓘, ∃ P ∈ 𝓟, I ≈sec P。强弱关系：`MTExpressiveness.effective_functional`、`MTExpressiveness.functional_expressive`、`MTExpressiveness.expressive_over`；`MTExpressiveness.over_not_expressive`：允许一切的单个 profile 过近似每个实现，却不精确表示任何实现。从 Exact 到 Functional：见证作为数据、定义域可判定时构造性成立（`MTExpressiveness.expressive_sig`）；一般情形需要排中律与函数选择作为显式前提（`MTExpressiveness.expressive_functional_classical`），不引入选择公理。这里的函数是载体上的 Rocq 项，它是否算法取决于实现如何表示，属于 MT08。
 
 **两种表达能力。** Profile 空间对实现的表达能力（本节）不同于观察空间对安全性质的表达能力（PS 分支，`MTObservation.CritFactors`）：`MTExpressiveness.profile_not_property` 给出一个精确可表达的空间，其上取常值 α 时标准不可表达，而 oracle 定义在任何空间上都使标准可表达。
 
@@ -129,7 +129,7 @@ MT-I 不证明这个命题，只把命题中的每个数学对象写成 Rocq 定
 | 结论 | 定理 |
 | --- | --- |
 | 充分性 = 可达观察上逐点等价 | `MTAdequacy.adequate_iff` |
-| README 的轨迹形式（任意元数、合法组合、轨迹） | `MTAdequacy.adequate_traces` |
+| 终极命题的轨迹形式（任意元数、合法组合、轨迹） | `MTAdequacy.adequate_traces` |
 | 充分性使标准在可达观察上成为 SD 观察的函数（PS 的 `ConstW`） | `MTAdequacy.adequate_factors`、`MTAdequacy.adequate_const` |
 | α 合并一个安全、一个不安全的可达观察时不可能充分 | `MTAdequacy.merge_not_adequate` |
 | 系统层面：组合在标准下安全 ⇔ SD 安全；每个方向单独 | `MTAdequacy.adequate_system`、`MTAdequacy.sound_system`、`MTAdequacy.complete_system` |
@@ -146,7 +146,7 @@ MT-I 不证明这个命题，只把命题中的每个数学对象写成 Rocq 定
 | 概念 | 本文 |
 | --- | --- |
 | 逻辑可判定 | `MTDecision.LogicalDec`；排中律免费给出（`MTDecision.lem_logical`），所以不是算法的证据 |
-| 有效可判定 | `MTDecision.Decidable`；推出逻辑形式（`MTDecision.decidable_logical`）；README 的统一形式 `MTDecision.decidable_uniform`；结合充分性判定标准（`MTDecision.decidable_crit`） |
+| 有效可判定 | `MTDecision.Decidable`；推出逻辑形式（`MTDecision.decidable_logical`）；终极命题的统一形式 `MTDecision.decidable_uniform`；结合充分性判定标准（`MTDecision.decidable_crit`） |
 | 有界可判定 | `MTDecision.BoundedDec`；安全是所有界的合取（`MTDecision.all_bounds_safe`），界本身不给出判定过程；可计算的截断界才给出（`MTDecision.bounded_cutoff`） |
 | 有限轨迹 | `MTDecision.Enum`：每个有效代码的轨迹可枚举、判决可判定时得到判定过程（`MTDecision.enum_decidable`） |
 
@@ -185,7 +185,7 @@ Definition CentralQuestion (U : Universe) : Prop :=
     Admissible U PS pr /\ Expressive (PS := PS) /\ Adequate PS SD /\ Decidable SD pr D.
 ```
 
-`Admissible` 只承载表示的研究约束，不假设三个核心性质中的任何一个。README 的 D 在这里是表示 `pr` 加判定函数 `D`。
+`Admissible` 只承载表示的研究约束，不假设三个核心性质中的任何一个。终极命题的 D 在这里是表示 `pr` 加判定函数 `D`。
 
 | 要求 | 结果 |
 | --- | --- |
