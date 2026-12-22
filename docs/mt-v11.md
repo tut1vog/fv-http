@@ -10,7 +10,7 @@
 2. **可判定性质总有有限的充分抽象，难点在别处。** 性质有布尔过程时，以判决值为观察就是充分的两值抽象（`MTFinite.verdict_abstraction`）。安全等价于「像中没有 `false`」。但要对一切监视系统列出**实际出现**的抽象值，就推出有限全知原则（`MTFinite.image_listing_lpo`）。所以要问的不是「是否存在有限抽象」，而是「抽象是否可计算、它的可达值是否可列出」。
 3. **无限内部行为可以有有限的充分抽象。** 单状态循环有无穷多条执行，长度奇偶这个两值观察对「长度为偶」充分（`MTFinite.parity_sufficient`）。
 4. **有限状态的不变量可判定。** 后继函数有限、状态相等可判定、状态有列表时，「每个可达状态都好」有闭合的布尔过程（`MTFinite.reach_dec`），不需要轨迹有限。
-5. **逻辑上界与可计算上界不同。** 上界条件可判定时，逐点存在给出上界函数（`MTFinite.data_bound`）。一般情况下，即使逐点上界在排中律下存在（`MTFinite.pointwise_bound_lem`），要求对每个监视谓词都有上界函数就推出有限全知原则（`MTFinite.uniform_bound_lpo`）。
+5. **逻辑上界与上界函数是不同的要求。** 上界条件可判定时，逐点存在给出上界函数（`MTFinite.data_bound`）。一般情况下，即使逐点上界在排中律下存在（`MTFinite.pointwise_bound_lem`），要求对每个监视谓词都有上界函数就推出有限全知原则（`MTFinite.uniform_bound_lpo`）。这两条是逻辑强度与构造条件：排中律本身就推出有限全知原则，所以它们不构成严格的计算分离。逐点存在、统一数学函数、统一有效过程是三件事；「没有可计算的上界函数」在建立合适的计算模型前记为 OPEN（[`mt-v12.md`](mt-v12.md) 第 7 节）。
 
 ## 1. MT101：分类
 
@@ -42,10 +42,15 @@
 | 执行有限 | 观察有限 | PROVED | `MTFinite.listed_image` |
 | 观察有限 | 执行有限 | DISPROVED | `MTFinite.obs_not_traces` |
 | 观察有限 | 内部状态有限 | DISPROVED | `MTFinite.obs_not_states` |
-| 观察有限 | 观察充分 | DISPROVED（两者是不同的义务） | `MTSufficiency.ObsSufficient` 要单独证明 |
-| 数学上的有限 | 精确列表 | CONDITIONAL：成员可判定 | `MTFinite.exact_of_listing` |
+| 观察有限 | 观察充分 | DISPROVED（两者是不同的义务） | `MTFinite.finite_obs_insufficient` |
+| 单个组件 | 状态有限 | DISPROVED | `MTFinite.one_component_infinite` |
+| 长度有界（字母无限） | 执行有限 | DISPROVED | `MTFinite.bounded_infinite_alphabet` |
+| `Listed`（有限覆盖） | 存在覆盖列表 | PROVED（即定义） | — |
+| `Listed` + 成员布尔可判定 | 存在精确列表（`Prop`） | PROVED | `MTFinite.listed_exact` |
+| `Listing` 数据 + 成员布尔可判定 | `ExactListing` 数据 | PROVED | `MTFinite.exact_of_listing` |
+| `ExactListing` | 覆盖且可靠的枚举数据 | PROVED | `MTFinite.listing_of_exact` |
 
-重复与顺序不影响对列表的判决（`MTFinite.forallb_same`）。空集合被 `Listed` 接受，不需要非空假设。
+本文的「有限」取有限覆盖的意义（`Listed` 允许列表含多余元素）。重复与顺序不影响对列表的判决（`MTFinite.forallb_same`）。空集合被 `Listed` 接受，不需要非空假设。
 
 ## 3. 有限性到可判定性的附加条件矩阵
 
@@ -58,7 +63,8 @@
 | 每个固定界可判定 | 一个可计算的截断界 | 判定（`MTDecision.bounded_cutoff`）；没有截断界时仍有无限全称量词（`MTDecision.all_bounds_safe`） |
 | 状态有限 | 后继函数、状态相等、状态列表、初始列表、可判定的状态性质 | 可达不变量判定（`MTFinite.reach_dec`） |
 | 状态有限，历史性质 | 性质要能化为状态性质（如与监视器取积） | 一般不是末状态的函数（`MTFinite.history_not_state`）；乘积构造本文未做（OPEN） |
-| 观察有限 | 充分性，且实际出现的值可列出 | 只有两者都有时给出判定；第二项一般推出有限全知原则（`MTFinite.image_listing_lpo`） |
+| 观察有限 | 观察上的性质要有计算表示（`MTFinite.ObsRep`），不只是 `ObsSufficient` | 逐条判定（`MTFinite.obs_rep_pointwise`） |
+| 观察有限，判定「所有执行都好」 | `ObsRep` 加像的精确列表（充分条件，不是必要条件） | `MTFinite.obs_rep_safety`；缺 `ObsRep` 时三者仍推不出判定（`MTFinite.obs_listing_not_decision`）；列出像一般推出有限全知原则（`MTFinite.image_listing_lpo`） |
 | 数学上的上界存在 | 上界函数 | 上界条件可判定时由搜索取得（`MTFinite.data_bound`），否则需另给 |
 
 ## 4. 计算依据与逻辑依赖矩阵
@@ -103,5 +109,5 @@
 
 - 全部在一般抽象层与合成实例，不涉及 HTTP；当前 Profile v3 与 SD 1.0 在任何 HTTP 子域上的有效判定仍未给出。
 - 有限状态判定只处理状态不变量；一般时序或历史性质需要监视器乘积，未做。
-- 不可判定性没有证明：`LEM`、`LPO` 的推出是逻辑强度下界。是否引入明确的计算模型，留待 MT-IV-C 前的依赖评估。
+- 不可判定性没有证明：`LEM`、`LPO` 的推出是逻辑强度下界。计算模型层面的讨论见 [`mt-v12.md`](mt-v12.md)。
 - 抽取运行是一次性本地试验，不在 CI 中。

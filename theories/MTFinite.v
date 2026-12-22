@@ -35,6 +35,14 @@
       is decided by a closed Boolean procedure; [history_not_state]: a
       property of executions need not be a function of the last state.
 
+    - MT-F34: [ObsRep] (a representation of the property on observations,
+      with data), [obs_rep_pointwise], [obs_rep_safety]; without it,
+      finiteness, sufficiency and an exact listing give no decider
+      ([obs_listing_not_decision]).
+    - MT-F35: [listed_exact], [listing_of_exact].
+    - MT-F36: [one_component_infinite], [finite_obs_insufficient],
+      [bounded_infinite_alphabet].
+
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import PFLogic MTUniverse MTSemantics MTObservation MTContext MTCriterion
@@ -292,6 +300,85 @@ Proof.
   intros H g. destruct (H g) as (l & E). destruct (in_dec bool_dec true l) as [I|N].
   - left. apply E in I. destruct I as (n & _ & G). exists n. exact G.
   - right. intros (n & G). apply N, E. exists n. split; [exact Logic.I|exact G].
+Qed.
+
+(** ** MT-F35: from a covering list to an exact one *)
+Theorem listed_exact {X} (P : X -> Prop) (d : BoolDec X P) : Listed P -> inhabited (ExactListing P).
+Proof.
+  intros (l & H). destruct d as (p & Hp). constructor. exact (exact_of_listing P p Hp (exist _ l H)).
+Qed.
+
+Definition listing_of_exact {X} (P : X -> Prop) (l : ExactListing P) : Listing P.
+Proof. exists (proj1_sig l). intros x Px. apply (proj2_sig l). exact Px. Defined.
+
+(** ** MT-F36: direct witnesses for the separation matrix *)
+(** A list of components composed in lockstep. *)
+Definition par (cs : list (TS nat unit)) : TS (list nat) unit :=
+  {| init := fun s => Forall2 (fun c x => init c x) cs s;
+     step := fun s a s' => Forall2 (fun c (x : nat * nat) => step c (fst x) a (snd x)) cs (combine s s')
+                           /\ length s = length cs /\ length s' = length cs |}.
+
+Theorem one_component_infinite : length [count_sys] = 1 /\ ~ Listed (reach (par [count_sys])).
+Proof.
+  split; [reflexivity|]. intros (l & H). apply nat_not_listed. exists (map (hd 0) l). intros n _.
+  change n with (hd 0 [n]). apply in_map, H.
+  assert (R : forall k m, run (par [count_sys]) [m] (repeat tt k) [m + k]).
+  { induction k as [|k IH]; intros m; simpl.
+    - rewrite Nat.add_0_r. constructor.
+    - apply run_cons with (s' := [S m]).
+      + cbn. split; [repeat constructor|split; reflexivity].
+      + rewrite <- Nat.add_succ_comm. apply IH. }
+  exists [0], (repeat tt n). split; [repeat constructor|]. exact (R n 0).
+Qed.
+
+Theorem finite_obs_insufficient :
+  Listed (image (fun _ : bool => tt) (fun _ => True)) /\
+  ~ ObsSufficient bool unit (fun _ => True) (fun _ => tt) (fun b => b = true).
+Proof. split; [exists [tt]; intros [] _; left; reflexivity|exact (proj2 coarsen_breaks)]. Qed.
+
+(** Words of length one over an infinite alphabet. *)
+Theorem bounded_infinite_alphabet :
+  BoundedLength (fun w : list nat => length w = 1) /\ ~ Listed (fun w : list nat => length w = 1).
+Proof.
+  split; [exists 1; intros w E; lia|]. intros (l & H). apply nat_not_listed. exists (map (hd 0) l).
+  intros n _. change n with (hd 0 [n]). apply in_map, H. reflexivity.
+Qed.
+
+(** ** MT-F34: what an observation needs in order to decide *)
+(** A representation of the property on observations, with data. *)
+Definition ObsRep {T O} (alpha : T -> O) (Q : T -> Prop) : Type :=
+  { qo : O -> bool | forall t, Q t <-> qo (alpha t) = true }.
+
+Theorem obs_rep_sufficient {T O} (alpha : T -> O) Q :
+  ObsRep alpha Q -> ObsSufficient T O (fun _ => True) alpha Q.
+Proof. intros (qo & H). exists (fun o => qo o = true). intros t _. apply H. Qed.
+
+(** Each instance is decided by the representation alone. *)
+Definition obs_rep_pointwise {T O} (alpha : T -> O) Q (r : ObsRep alpha Q) : BoolDec T Q.
+Proof. destruct r as (qo & H). exists (fun t => qo (alpha t)). intros t. symmetry. apply H. Defined.
+
+(** An exact listing of the image also decides the property everywhere. *)
+Definition obs_rep_safety {T O} (alpha : T -> O) Q (r : ObsRep alpha Q)
+    (l : ExactListing (image alpha (fun _ => True))) : { b : bool | b = true <-> forall t, Q t }.
+Proof.
+  destruct r as (qo & H), l as (l & E). exists (forallb qo l). rewrite forallb_forall. split.
+  - intros F t. apply H, F, E. exists t. split; [exact Logic.I|reflexivity].
+  - intros S o I. apply E in I. destruct I as (t & _ & <-). apply H, S.
+Defined.
+
+(** Finiteness, sufficiency and an exact listing alone decide nothing:
+    the predicate on observations has no computational content. *)
+Theorem obs_listing_not_decision :
+  (forall (T O : Type) (alpha : T -> O) (Q : T -> Prop),
+     ObsSufficient T O (fun _ => True) alpha Q -> ExactListing (image alpha (fun _ => True)) ->
+     inhabited (BoolDec T Q)) -> LEM.
+Proof.
+  intros H P.
+  assert (S : ObsSufficient unit unit (fun _ => True) (fun x => x) (fun _ => P)).
+  { exists (fun _ => P). intros t _. reflexivity. }
+  assert (E : ExactListing (image (fun x : unit => x) (fun _ => True))).
+  { exists [tt]. intros []. split; [intros _; exists tt; auto|intros _; left; reflexivity]. }
+  destruct (H _ _ _ _ S E) as [d]. destruct (bool_sum unit (fun _ => P) d tt); [left|right]; assumption.
 Qed.
 
 (** ** MT108: invariants of finite successor systems *)
