@@ -75,7 +75,7 @@
 | `JCComp.insufficient_unsound`、`JCComp.open_rule_sound`、`JCComp.merged_open`、`JCComp.t2_if2_unsound`、`JCComp.if2_open`、`JCComp.t2_t0_exact` | 观察不充分时 T₂ 形式的判定不可靠；总答未决的规则可靠，任何可靠规则在合并的观察上只能未决；T₀ 完整接口上如此，`Exact` 上 T₂ 可靠 | — |
 
 <!-- entry results-main 1197 -->
-- **JD-C-III：现实解释能力的准入审查（JDC21–JDC30）。** 冻结第一版候选评价接口与各层的数据依赖；规定机制事实的证据等级（规范、实现证明、独立观察、同源、假设）及各自能支持的界；给出 T₁ 组件描述忠实性的充要条件：描述与真实读方在每个输入上报文起止相同；证据只给出一族可能系统时，下界取交、上界取并，T₂ 才可靠，取并作下界会错答「能发生」；审计 IV 成果对组件事实的支持与每个非通用参数的来源。准入矩阵的结论：T₀、T₁、T₂ 都还不能接受第一轮独立的现实评价。见 [`jd-c-iii-v1.md`](jd-c-iii-v1.md)。
+- **JD-C-III：现实解释能力的准入审查（JDC21–JDC30）。** 冻结第一版候选评价接口与各层的数据依赖；规定机制事实的证据等级（规范、实现证明、独立观察、同源、假设）及各自能支持的界；给出 T₁ 组件描述忠实性的充分条件与受限必要条件：描述与真实读方在每个输入上报文起止相同；证据只给出一族可能系统时，下界取交、上界取并，T₂ 才可靠，取并作下界会错答「能发生」；审计 IV 成果对组件事实的支持与每个非通用参数的来源。准入矩阵的结论：T₀、T₁、T₂ 都还不能接受第一轮独立的现实评价。见 [`jd-c-iii-v1.md`](jd-c-iii-v1.md)。
 
 <!-- entry results-proved 1302 -->
 - JDC21–JDC30（JD-C-III）：T₁ 组件描述忠实性的充分与必要条件；证据给出可能系统族时上下界的可靠取法、错误取法与保守的代价。全部不含公理。
@@ -100,9 +100,9 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `JCReady.faithful_enough`、`JCReady.faithful_needed` | 描述与真实读方报文起止相同，则 T₁ 的两个判定对每个写方都正确；Q-END 判定都正确则要求起止相同 | 后者：没有报文结束在输入末尾 |
+| `JCReady.faithful_enough`、`JCReady.faithful_needed` | 描述与真实读方报文起止相同，则 T₁ 的两个判定对每个写方都正确；Q-END 判定都正确则要求起止相同（受限必要性） | 后者：两份记录都没有报文结束在输入末尾 |
 | `JCReady.epist_fits`、`JCReady.epist_sound` | 下界取可能系统的交、上界取并，每个可能系统都相容，T₂ 可靠 | 观察充分 |
-| `JCReady.union_lo_unsound`、`JCReady.epist_gap` | 下界取并会错答「能发生」；取交时可能丢掉「能发生」 | 例子 |
+| `JCReady.union_lo_unsound`、`JCReady.epist_gap`、`JCReady.gap_ne_yes`、`JCReady.family_finer` | 下界取并会错答「能发生」；取交时原始 `Says` 可能丢掉「能发生」，`judge_ne` 在该例答「能发生」；上下界本身比系统族粗，任何在上下界上可靠的规则都可能只能未决 | 例子 |
 
 <!-- entry results-main 1197 -->
 - **CO-08：把 nginx 接进 T₁。** T₁ 的读方语言新增任意流式读者的形式，能表达按 Content-Length 或 chunked 定界的读方。nginx 的请求解析总留下真后缀，所以 T₁ 对 nginx 模型的读取与 nginx 的读循环在同一处切分，T₁ 的两个判定对每个写方都等于在 nginx 模型上的判定。从 IStep 连接模型到这个模型有机器证明；C 程序到 IStep 只有人工审查，这是链条卡住的一步。nginx 不满足只记录定界字节位置的组合键，长度字段的字节必须保留。见 [`jd-c-co08-v1.md`](jd-c-co08-v1.md)。

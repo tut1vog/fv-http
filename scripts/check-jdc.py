@@ -191,6 +191,9 @@ def main():
             for r in re.findall(r"\b(?:[A-Z][A-Za-z0-9]*\.\w+)", c["math"] + " " + c["evidence"]):
                 if not known(r):
                     err(f"readiness {i}: no {r}")
+    for o in reg["obligations"]:
+        if o.get("part_of") and o["part_of"] not in obl:
+            err(f"{o['id']}: part of an unregistered obligation")
     for i, bs in rd["blocking"].items():
         for b in bs:
             if b not in obl | pids:
@@ -225,6 +228,10 @@ def main():
             err(f"{comp['id']}: candidate and chain")
         for n, x in enumerate(comp["chain"]):
             cell(f"{comp['id']} layer {n + 1}", x)
+            if not set(x["directions"]) <= set(reg["directions"]):
+                err(f"{comp['id']} layer {n + 1}: direction not in {reg['directions']}")
+            if x["status"] in ("PROVED", "CONDITIONAL") and not x["directions"]:
+                err(f"{comp['id']} layer {n + 1}: a proved layer names its direction")
     text4 = open(path(DOC4), encoding="utf-8").read()
     for i in [c["id"] for c in reg["components"]] + ["CO-08", "CO-09"]:
         if i not in text4:

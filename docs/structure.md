@@ -414,7 +414,7 @@
 | `theories/JCBound.v` | JDC10：T₂ 的上下界 `Fits` 与三值判定 `Says`、`judge`，`t2_sound`、`t2_best`、`open_forced`、`upper_never_yes`；两侧抽象按键组合 `join_exact`、`join_spurious`；JD-F15：系统类上的最强性 `best_in`、`best_nonempty`、`empty_lo_gap`、`class_matters`，非空系统的判定 `judge_ne` |
 | `theories/JCCompare.v` | JDC02、JDC09：T₀ 与 T₁ 在同一接口上的比较 `info_inc`、`targets_strict`、`info_lt`、`targets_eq`，T₀ 的判定 `t0_cross`、`t0_not_end` |
 | `theories/JCComp.v` | JDC13–JDC18：合成组件语言 `rdesc`、`rspec`、`sys`，T₁ 观察的推导 `t1_derived`，组合充分性 `comp_writer_bound`、`comp_reader_bound`、`keyed_comp`、`comp_gap`，单侧事实 `answer_not_rect`，T₂ 与观察 `insufficient_unsound`、`merged_open` |
-| `theories/JCReady.v` | JDC23、JDC27、JDC28：T₁ 组件描述的忠实性 `MarksFaithful`、`faithful_enough`、`faithful_needed`；证据给出可能系统族时的上下界 `lo_of`、`hi_of`、`epist_sound`、`union_lo_unsound`、`epist_gap` |
+| `theories/JCReady.v` | JDC23、JDC27、JDC28：T₁ 组件描述的忠实性 `MarksFaithful`、`faithful_enough`、`faithful_needed`；证据给出可能系统族时的上下界 `lo_of`、`hi_of`、`epist_sound`、`union_lo_unsound`、`epist_gap`，JDC-F05 的 `gap_ne_yes`、`family_finer` |
 | `theories/JCNgx.v` | CO-08：流式读者作为 T₁ 的读方 `desc_of`、`desc_valid`、`desc_cuts`；nginx 请求解析的后缀性质 `ngx_req_sfx`，切分一致 `ngx_cuts`，判定忠实 `ngx_t1`，`ngx_close_same`；长度字段与组合键 `ngx_needs_field` |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |

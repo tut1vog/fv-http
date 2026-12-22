@@ -605,7 +605,8 @@
     "JCNgx.desc_cuts"
    ],
    "priority": "最高",
-   "progress": "语言扩充（JCNgx.desc_of）与模型层接入完成（JCNgx.ngx_t1）；C 到 IStep 为人工审查，依赖 IV-II-C2"
+   "progress": "语言扩充（JCNgx.desc_of）与模型层接入完成（JCNgx.ngx_t1）；C 到 IStep 为人工审查，依赖 IV-II-C2",
+   "part_of": "CO-01"
   },
   {
    "id": "CO-09",
@@ -615,7 +616,8 @@
     "JCComp.WOk",
     "CO-08"
    ],
-   "priority": "最高"
+   "priority": "最高",
+   "part_of": "CO-01"
   }
  ],
  "interface": {
@@ -1065,7 +1067,7 @@
    "exact": "CONDITIONAL",
    "upper": "CONDITIONAL",
    "lower": "CONDITIONAL",
-   "note": "在已证明的层次上精确；带环境条件、表示条件与未证明的层次"
+   "note": "在已证明的层次上精确；带环境条件、表示条件与未证明的层次；按方向分别登记（JDC-F08）：soundness 具体行为都为模型允许，completeness 模型行为都有具体依据，preservation 性质沿对应保持到具体一侧，reflection 性质从具体一侧反映回模型，exact 该层双向对应"
   },
   {
    "id": "G-OBS",
@@ -1420,6 +1422,9 @@
      "status": "PROVED",
      "refs": [
       "JCNgx.ngx_t1"
+     ],
+     "directions": [
+      "exact"
      ]
     },
     {
@@ -1428,6 +1433,9 @@
      "refs": [
       "JCNgx.ngx_cuts",
       "JCNgx.ngx_shrinks"
+     ],
+     "directions": [
+      "exact"
      ]
     },
     {
@@ -1435,6 +1443,9 @@
      "status": "PROVED",
      "refs": [
       "JCNgx.ngx_close_same"
+     ],
+     "directions": [
+      "exact"
      ]
     },
     {
@@ -1442,6 +1453,9 @@
      "status": "PROVED",
      "refs": [
       "implementations/nginx/bridge/ImplDecide.v"
+     ],
+     "directions": [
+      "exact"
      ]
     },
     {
@@ -1451,6 +1465,9 @@
      "refs": [
       "implementations/nginx/bridge/PCNgxFinal.v",
       "implementations/nginx/bridge/PCNgxConn.v"
+     ],
+     "directions": [
+      "soundness"
      ]
     },
     {
@@ -1459,6 +1476,9 @@
      "condition": "PR 531 未合并；RunTable；N8h、N8f4、N8i4、N8i6 人工审查；N8d3、N8f3 假设",
      "refs": [
       "docs/iv-v5.md"
+     ],
+     "directions": [
+      "soundness"
      ]
     },
     {
@@ -1467,16 +1487,29 @@
      "refs": [
       "CO-08"
      ],
-     "note": "人工审查 N5、N6、N7、N13，没有机器定理"
+     "note": "人工审查 N5、N6、N7、N13，没有机器定理",
+     "directions": []
     },
     {
      "layer": "二进制对应 C",
      "status": "OPEN",
      "refs": [
       "CO-08"
-     ]
+     ],
+     "directions": []
     }
-   ]
+   ],
+   "transfers": {
+    "No（不能发生）": "沿 soundness 保持到 IStep：IStep 的每个有输出的决策都为模型允许，模型上不违反则 IStep 上不违反（preservation，条件同链条）",
+    "Yes（能发生）": "不传递：链条中没有 completeness，模型上的违反不说明实现会产生它"
+   }
   }
+ ],
+ "directions": [
+  "soundness",
+  "completeness",
+  "preservation",
+  "reflection",
+  "exact"
  ]
 }

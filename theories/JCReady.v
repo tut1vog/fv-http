@@ -9,9 +9,9 @@
     - [faithful_needed]: if the verdicts on [QEnd] agree for every writer,
       the starts and message ends agree on every input where no message
       ends at the last byte.
-    So for T1 the relation a description must satisfy is exactly agreement
-    on starts and message ends; nothing about how much is consumed beyond
-    where the next message starts.
+    So agreement on starts and message ends is sufficient, and necessary
+    on inputs where neither record has a message ending at the last byte;
+    an unconditional characterisation on all of D1 is open.
 
     JDC27, JDC28, bounds from evidence.  Evidence admits a set [Poss] of
     systems and does not say which one is real.
@@ -20,8 +20,12 @@
       fits ([epist_sound]: T2 is sound whichever is real).
     - [union_lo_unsound]: taking as lower bound what some admitted system
       shows lets T2 say "can happen" when the real system cannot.
-    - [epist_gap]: the sound bounds can lose answers: every admitted system
-      violates, through different observations, and T2 is open.
+    - [epist_gap]: the original [Says] can lose answers: every admitted
+      system violates, through different observations, and it is open
+      ([gap_ne_yes]: [judge_ne] answers yes there).
+    - [family_finer]: the bounds themselves lose information: a family
+      where every member violates has bounds that also fit a nonempty
+      system that does not, so no rule sound on the bounds says yes.
 
     No axiom. *)
 From Stdlib Require Import List Arith Lia.
@@ -89,4 +93,58 @@ Proof.
     + intros (o & L & _). destruct (L _ (or_introl eq_refl)) as (a & -> & <-). destruct (L _ (or_intror eq_refl)) as (b & Hb & E).
       cbn in E. congruence.
     + exists 0. split; [|exact I]. exists (fun t => t = 0). split; [left; reflexivity|exists 0; split; reflexivity].
+Qed.
+
+(** ** JDC-F05: the gap above is the original [Says]; [judge_ne] closes it,
+    but bounds still lose what the family knows
+
+    [gap_ne_yes]: on the example of [epist_gap] (lower bound empty, every
+    upper observation violates), [judge_ne] answers [Yes].
+    [family_finer]: three systems' worth of observations {0, 1, 2}, target
+    "not 2".  The family {0, 2}, {1, 2}: every member violates.  Its
+    bounds (lower {2}, upper {0, 1, 2}) also fit the nonempty system {2},
+    which does not violate.  So no verdict other than [Open] is right on
+    all nonempty systems within the bounds ([RightIn Nonempty]), and
+    [judge_ne] answers [Open]: the loss is in passing from the family to
+    its bounds, not in the rule. *)
+Theorem gap_ne_yes : judge_ne (fun _ : nat => true) [] [0; 1] = Yes.
+Proof. reflexivity. Qed.
+
+Definition fam : (nat -> Prop) -> Prop := fun U => U = (fun t => t = 0 \/ t = 2) \/ U = (fun t => t = 1 \/ t = 2).
+Definition not2 (x : nat) : Prop := x <> 2.
+
+Theorem family_finer :
+  (forall U, fam U -> Can not2 U) /\
+  (forall o, lo_of (fun x => x) fam o <-> o = 2) /\
+  (forall o, hi_of (fun x => x) fam o <-> o = 0 \/ o = 1 \/ o = 2) /\
+  ~ RightIn (fun _ => True) (fun x => x) not2 Nonempty (lo_of (fun x => x) fam) (hi_of (fun x => x) fam) Yes /\
+  ~ RightIn (fun _ => True) (fun x => x) not2 Nonempty (lo_of (fun x => x) fam) (hi_of (fun x => x) fam) No /\
+  judge_ne (fun x => negb (x =? 2)) [2] [0; 1; 2] = Open.
+Proof.
+  assert (Lo : forall o, lo_of (fun x => x) fam o <-> o = 2).
+  { intros o. split.
+    - intros L. destruct (L _ (or_introl eq_refl)) as (a & Ha & <-). destruct (L _ (or_intror eq_refl)) as (b & Hb & E).
+      cbn in E. subst b. destruct Ha as [->| ->], Hb as [X|X]; try discriminate X; reflexivity.
+    - intros ->. intros U [->| ->]; exists 2; split; [right; reflexivity|reflexivity|right; reflexivity|reflexivity]. }
+  assert (Hi : forall o, hi_of (fun x => x) fam o <-> o = 0 \/ o = 1 \/ o = 2).
+  { intros o. split.
+    - intros (U & [->| ->] & a & Ha & <-); cbn; destruct Ha as [->| ->]; auto.
+    - intros [->|[->| ->]].
+      + exists (fun t => t = 0 \/ t = 2). split; [left; reflexivity|exists 0; split; [left; reflexivity|reflexivity]].
+      + exists (fun t => t = 1 \/ t = 2). split; [right; reflexivity|exists 1; split; [left; reflexivity|reflexivity]].
+      + exists (fun t => t = 0 \/ t = 2). split; [left; reflexivity|exists 2; split; [right; reflexivity|reflexivity]]. }
+  assert (F : Fits (fun _ => True) (fun x => x) (lo_of (fun x => x) fam) (hi_of (fun x => x) fam) (fun t => t = 2)).
+  { split; [intros; exact I|]. split.
+    - intros o L. apply Lo in L. subst o. exists 2. split; reflexivity.
+    - intros o (t & -> & <-). apply Hi. auto. }
+  split; [|split; [exact Lo|split; [exact Hi|split; [|split]]]].
+  - intros U [->| ->]; [exists 0|exists 1]; (split; [left; reflexivity|discriminate]).
+  - intros R. destruct (R _ (ex_intro _ 2 eq_refl) F) as (x & -> & N). exact (N eq_refl).
+  - intros R. apply (R (fun t => t = 0 \/ t = 2)).
+    + exists 0. left. reflexivity.
+    + split; [intros; exact I|]. split.
+      * intros o L. apply Lo in L. subst o. exists 2. split; [right; reflexivity|reflexivity].
+      * intros o (t & Ht & <-). apply Hi. destruct Ht as [->| ->]; auto.
+    + exists 0. split; [left; reflexivity|discriminate].
+  - reflexivity.
 Qed.
