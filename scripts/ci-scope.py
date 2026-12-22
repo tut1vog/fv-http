@@ -11,7 +11,8 @@
 
 scripts/pr-check.py uses the first two on the author's machine; CI uses
 `validation`.  pull_request: by the files changed since --base.  push (main):
-none, the pull request ran them.  schedule, manual, release: all.  If the
+`validation` by the files changed since --base, the tests of the checkers
+never: the author ran them.  schedule, manual, release: all.  If the
 changed files cannot be determined, all.  `name=true|false` lines go to
 $GITHUB_OUTPUT when it is set, and to stdout.
 
@@ -55,17 +56,16 @@ def extracted_theories(root):
 
 
 def scope(event, changed, root=REPO):
-    if event == "push":
-        return dict.fromkeys(NAMES, False)
-    if event != "pull_request" or changed is None:
-        return dict.fromkeys(NAMES, True)
+    if event not in ("pull_request", "push") or changed is None:
+        out = dict.fromkeys(NAMES, True)
+        return dict(out, ar_tests=False, vst_tests=False) if event == "push" else out
     out = {n: any(fnmatch.fnmatchcase(f, p) for f in changed for p in ps) for n, ps in PATHS.items()}
     if not out["validation"]:
         try:
             out["validation"] = bool(extracted_theories(root) & set(changed))
         except (OSError, UnicodeError):
             out["validation"] = True
-    return out
+    return dict(out, ar_tests=False, vst_tests=False) if event == "push" else out
 
 
 def changed_files(root, base):
@@ -77,7 +77,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--event", required=True); ap.add_argument("--base", default=""); ap.add_argument("--root", default=REPO)
     a = ap.parse_args()
-    ch = changed_files(a.root, a.base) if a.event == "pull_request" else None
+    ch = changed_files(a.root, a.base) if a.event in ("pull_request", "push") else None
     text = "".join(f"{n}={str(v).lower()}\n" for n, v in scope(a.event, ch, a.root).items())
     print(text, end="")
     if os.environ.get("GITHUB_OUTPUT"):
