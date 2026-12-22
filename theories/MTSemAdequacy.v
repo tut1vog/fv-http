@@ -216,6 +216,50 @@ Proof.
     exact (NS (proj1 E (or_intror (conj N0 NS)))).
 Qed.
 
+(** MT-F23: the range of the sample result.  With the whole domain
+    sampled, sample agreement is faithfulness; with samples inside the
+    domain, faithfulness gives sample agreement.  [sample_not_faithful]
+    needs a point of [W] outside the sample and builds the criterion from
+    the sample: it refutes the inference rule, not any criterion fixed in
+    advance. *)
+Theorem sample_cover_faithful (T A : Type) (W : T -> Prop) (alpha : T -> A) (S : A -> Prop) (ls : list T) Q :
+  (forall x, W x -> In x ls) -> SampleAgree ls alpha S Q -> Faithful T A W alpha S Q.
+Proof. intros C H. apply faithful_iff. intros x Wx. exact (H x (C x Wx)). Qed.
+
+Theorem faithful_sample (T A : Type) (W : T -> Prop) (alpha : T -> A) (S : A -> Prop) (ls : list T) Q :
+  (forall x, In x ls -> W x) -> Faithful T A W alpha S Q -> SampleAgree ls alpha S Q.
+Proof. intros I F x H. exact (proj1 (faithful_iff _ _ _ _ _ Q) F x (I x H)). Qed.
+
+(** MT-F24: strict strength.  [between] gives one direction for a weaker
+    or stronger criterion; with a strictness witness in [W] the other
+    direction fails. *)
+Section Strength.
+  Variables (T A : Type) (W : T -> Prop) (alpha : T -> A) (S : A -> Prop) (Q Q' : T -> Prop).
+
+  Theorem strictly_stronger :
+    Faithful T A W alpha S Q -> (forall x, W x -> Q' x -> Q x) -> (exists x, W x /\ Q x /\ ~ Q' x) ->
+    Complete T A W alpha S Q' /\ ~ Sound T A W alpha S Q'.
+  Proof.
+    intros (So & Co) I (x & Wx & Qx & N). split; [exact (complete_strengthen _ _ _ _ _ Q' Q I Co)|].
+    intros So'. exact (N (So' x Wx (Co x Wx Qx))).
+  Qed.
+
+  Theorem strictly_weaker :
+    Faithful T A W alpha S Q -> (forall x, W x -> Q x -> Q' x) -> (exists x, W x /\ Q' x /\ ~ Q x) ->
+    Sound T A W alpha S Q' /\ ~ Complete T A W alpha S Q'.
+  Proof.
+    intros (So & Co) I (x & Wx & Qx & N). split; [exact (sound_weaken _ _ _ _ _ Q Q' I So)|].
+    intros Co'. exact (N (So x Wx (Co' x Wx Qx))).
+  Qed.
+
+  Theorem equiv_faithful :
+    (forall x, W x -> (Q' x <-> Q x)) -> Faithful T A W alpha S Q -> Faithful T A W alpha S Q'.
+  Proof.
+    intros E F. apply faithful_iff. intros x Wx. rewrite (E x Wx).
+    exact (proj1 (faithful_iff _ _ _ _ _ Q) F x Wx).
+  Qed.
+End Strength.
+
 (** ** MT78: domains *)
 Theorem faithful_sub (T A : Type) (W W' : T -> Prop) (alpha : T -> A) (S : A -> Prop) Q :
   (forall x, W' x -> W x) -> Faithful T A W alpha S Q -> Faithful T A W' alpha S Q.

@@ -43,7 +43,7 @@ MT-III-B（[`mt-v6.md`](mt-v6.md)）得到两个结论：
 
    `BoolUniform` 推出每个成员逐点可判定（`MTPropExpr.bool_uniform_dec`）。若要求它对 `unit` 上每个单成员族都成立，就推出排中律（`MTPropExpr.bool_uniform_lem`）。这是一个全称要求的代价，不是在 Rocq 内部证明了两个存在性命题严格分离，所以两级之间的严格性登记为 OPEN。
 
-   作为命题，`EffectiveUniform` 只和它的编码一样强：编码有解码函数时，它可以从 `BoolUniform` 推回（`MTPropExpr.bool_eff_retract`）。过程是否是闭合项、原始输入能否有效转换，是见证的性质，由 `MTEffective` 那样的审计检查，不在命题本身之中。
+   作为命题，`EffectiveUniform` 是编码层的布尔统一表示：编码有左逆时，它与 `BoolUniform` 等价（`MTPropExpr.bool_eff_iff`，MT-F25）。两者都在 `Prop` 中，其中的函数不能提取为计算数据。过程是否是闭合项、原始输入能否有效转换，是见证的性质，由 `MTEffective` 那样的审计检查，不在命题本身之中。
 
    联合充分性推出合取的充分性（`MTPropExpr.conj_of_family`），反方向不成立：合取可以充分，而每个成员都不充分（`MTPropExpr.conj_not_family`）。
 5. **旗舰结论：什么时候必须表达完整行为（MT67）。** 设 `b` 是完整行为，`Qf` 是性质族。
@@ -198,7 +198,7 @@ AR 资产与入口文档继续是定理的权威索引。本矩阵只登记用�
 
 ### 研究目标调整的数学原因
 
-`MTPropExpr.all_kernels_iff`、`MTPropExpr.strict_iff_nsep` 与 `MTPropExpr.nontrivial_coarser` 说明：性质族不区分完整行为时，表达它所需的等价关系严格粗于完整行为等价；有限可判定时还能构造出对应的抽象函数（`MTPropExpr.finite_fun_coarser`）。`MTHttp.h1_not_expressive` 与 `MTHttpEff.h1_no_rawrep` 说明完整行为表达在 HTTP 研究域上代价很高。`MTBaseline.classification` 说明 HTTP 上确实存在需要不同信息的不同性质。所以 MT 不再把更多实现的完整 `Exact` 对应作为默认目标。P3、PC、PES 仍可独立推进各自的行为对应。
+`MTPropExpr.all_kernels_iff`、`MTPropExpr.strict_iff_nsep` 与 `MTPropExpr.nontrivial_coarser` 说明：当族中性质都是完整行为的函数（`ThroughBehaviour`）且性质族不区分完整行为时，表达它所需的等价关系严格粗于完整行为等价；有限可判定时还能构造出对应的抽象函数（`MTPropExpr.finite_fun_coarser`）。`MTHttp.h1_not_expressive` 与 `MTHttpEff.h1_no_rawrep` 说明完整行为表达在 HTTP 研究域上代价很高。`MTBaseline.classification` 说明 HTTP 上确实存在需要不同信息的不同性质。所以 MT 不再把更多实现的完整 `Exact` 对应作为默认目标。P3、PC、PES 仍可独立推进各自的行为对应。
 
 ### 八维报告（本阶段）
 
