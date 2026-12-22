@@ -117,7 +117,7 @@ Rocq 标准库不列入：版本由 nix flake 固定。
 
 ## P3-160：文档、入口与 CI
 
-- 入口文档（经 `docs/entry/p3.md`）：results、roadmap、coverage、limitations、architecture、theory-guide、theorems（第 56 节；P3-IV-C 改为第 54 节，避免与 MT-II-B 的第 53 节重号）写明 Profile 3.0 已冻结、冻结范围与不冻结的部分。
+- 入口文档（经 `docs/entry/p3.md`）：results、roadmap、coverage、limitations、architecture、theory-guide、theorems（第 58 节；P3-IV-C 改为第 54 节，避免与 MT-II-B 的第 53 节重号）写明 Profile 3.0 已冻结、冻结范围与不冻结的部分。
 - [`profile-v3-coverage.md`](profile-v3-coverage.md) 改为冻结版本的覆盖表。
 - CI：`scripts/check-p3.sh` 运行冻结检查；`scripts/test_check_p3_freeze.py` 加入 CI。
 - `docs/structure.md` 登记新文件，删除候选清单的登记。
