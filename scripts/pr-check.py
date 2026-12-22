@@ -4,7 +4,7 @@ them but the VST builds, nginx-e2e and `validation`, which CI runs
 (docs/ci.md §11).  Run it before opening or updating a pull request; CI does
 not repeat these checks until the daily run.
 
-  python3 scripts/pr-check.py              inside `nix develop`: dune build, then every check
+  python3 scripts/pr-check.py              inside `nix develop`: scripts/build.sh, then every check
   python3 scripts/pr-check.py --full       the same, skipping and reusing nothing
   python3 scripts/pr-check.py GROUP...     only these groups
   python3 scripts/pr-check.py --list
@@ -279,8 +279,8 @@ def main(argv=None):
         if not a.groups and base != tip:
             print("pr-check: HEAD does not contain the current origin/main: merge it first, so that the result merged is the one checked")
             return 1
-    if not a.groups and subprocess.run(["dune", "build"], cwd=REPO).returncode:
-        print("pr-check: dune build failed"); return 1
+    if not a.groups and subprocess.run(["scripts/build.sh"], cwd=REPO).returncode:
+        print("pr-check: the build failed"); return 1
     groups = a.groups or list(GROUPS)
     head = (git(REPO, "rev-parse", "--short=12", "HEAD") or "").strip()
     dirty = "" if a.event or not (git(REPO, "status", "--porcelain") or "").strip() else " with uncommitted changes"

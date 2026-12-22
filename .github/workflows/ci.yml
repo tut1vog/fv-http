@@ -193,7 +193,7 @@ jobs:
           restore-keys: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
       - name: Build proofs and extraction
         id: compile
-        run: dune build
+        run: scripts/build.sh
       - name: Regression corpus, freezes checked without Rocq, closure files (scripts/pr-check.py)
         env:
           EVENT: ${{ github.event_name }}
@@ -275,7 +275,7 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - uses: ./.github/actions/restore-dune-cache
       - name: Build (from the cache)
-        run: dune build
+        run: scripts/build.sh
       # An entry of a freeze changed in place shows only against an older
       # commit: three days, in case a daily run did not finish.
       - name: ${{ matrix.group }}

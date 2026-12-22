@@ -26,7 +26,7 @@
 
 ```sh
 nix develop                    # Rocq 9.3、stdlib、stdpp、dune、OCaml（版本由 flake.lock 固定）
-dune build                     # 编译全部证明与抽取
+scripts/build.sh               # 编译全部证明与抽取（dune build，按内存限制并行）
 dune test --force              # 回归语料
 python3 scripts/check-axioms.py   # 没有 Admitted / 公理；提交前的全部检查：python3 scripts/pr-check.py
 
