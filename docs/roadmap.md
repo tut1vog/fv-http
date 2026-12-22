@@ -179,6 +179,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | TD-III-A（TD-F10–F14、TD31–TD40） | 完成，待交叉评审：两个内部概念 TD-α、TD-β，非退化要求，对齐 `jdc-contract/1.1` 的候选模板；`make check-td`、`make check-td-measure` | [`td-iii-a-v1.md`](td-iii-a-v1.md) |
 | 具体实现验证 IV-II-FINAL（IV-F20–IV-F27） | 完成：nginx 阶段性闭合。结束方式分为正常完成、协议拒绝、配置上限、环境中断与未分类退出；`Answers` 拆分，剩余前提登记在 N8i4，未分类退出登记为 N8u3；从合同到 `WRun` 的组合定理与条件表；剩余前提、可信基、覆盖矩阵、给候选研究线的接口说明；版本基线 nginx 实现语义 1.0。此后不再主动加深 nginx 的证明。下一步 IV-III（HAProxy 的独立实现语义） | [`iv-final.md`](iv-final.md) |
 | TD-IV-A（TD-F15–F20、TD41–TD50） | 完成，待交叉评审：TD-α 的系统级定义草案，四个保证层次，五个证据状态，执行结局，RFC 对应表；`make check-td`、`make check-td-measure` | [`td-iv-a-v1.md`](td-iv-a-v1.md) |
+| TD-IV-B（TD-F21–F27、TD51–TD60） | 完成，待交叉评审：固定语言族上的统一保证与联合判定，命题 A、B、C，证明状态登记，JDC-R1-A 整改对应；`make check-td`、`make check-td-measure` | [`td-iv-b-v1.md`](td-iv-b-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

@@ -4,7 +4,8 @@ of the study of restricted contexts and joint observations
 (docs/td-ii-a-v1.md, TD11-TD20), and of the separation of component
 descriptions from the observation of an execution (docs/td-ii-b-v1.md,
 TD21-TD30), of the two internal concepts (docs/td-iii-a-v1.md, TD31-TD40),
-and of the definition of TD-alpha (docs/td-iv-a-v1.md, TD41-TD50).
+and of the definition of TD-alpha (docs/td-iv-a-v1.md, TD41-TD50) and its
+fixed family of languages (docs/td-iv-b-v1.md, TD51-TD60).
 
   check-td.py   the registries evidence/td/{assumptions,constraints,design-space,contexts,layers,concepts,alpha}.json:
                 every entry fills its fields; every class and status is a
@@ -18,7 +19,12 @@ and of the definition of TD-alpha (docs/td-iv-a-v1.md, TD41-TD50).
                 of independence, every requirement of non-degeneracy and the
                 six acceptance rules, and says what drops it; TD-alpha's
                 levels of guarantee, evidence states and correspondence to
-                the RFC name their theorems;
+                the RFC name their theorems; every Module.name a concept's
+                fields, system, complexity and conditions mention exists, and
+                an advancing concept is defined by the latest report; every
+                claim of TD58 has a proof status, an evidence level and a
+                direction, and only a PROVED one may stand without OPEN;
+                every fix of TD-IV-B maps to its JDC-R1 items;
                 no case identifier occurs in evidence/td or in the reports
   check-td.py --measure
                 the definitions the joint observation and the contract rest
@@ -34,7 +40,9 @@ It does not check that the text renders the theorems faithfully.
 import importlib.util, json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIR, DOC, DOC2, DOC3, DOC4, DOC5 = "evidence/td", "docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md", "docs/td-iii-a-v1.md", "docs/td-iv-a-v1.md"
+DIR = "evidence/td"
+DOCS = ["docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md", "docs/td-iii-a-v1.md", "docs/td-iv-a-v1.md", "docs/td-iv-b-v1.md"]
+DOC, LAST, LAST_TD = DOCS[0], DOCS[-1], 60
 ITEMS = ["研究域", "基本对象", "抽象关系", "组合规则", "性质解释", "计算方法", "证据来源", "信息损失", "可靠性", "可证伪性", "比较接口"]
 CLASS = {"RESEARCH_REQUIREMENT": "研究要求", "MATHEMATICAL_NECESSITY": "数学必要条件",
          "ARCHITECTURE_CHOICE": "架构选择", "ENGINEERING_CONVENIENCE": "工程便利"}
@@ -58,13 +66,19 @@ FIELDS = {
     "nondegeneracy": ["id", "kind", "requirement", "check"],
     "domains": ["id", "name", "text", "comparable"],
     "concepts": ["id", "name", "level", "roots", "modules", "fields", "system", "complexity", "independence", "nondegeneracy", "acceptance",
-                 "refuted_by", "scope_limited_by", "dropped_if", "decision", "conditions"],
+                 "refuted_by", "scope_limited_by", "dropped_if", "decision", "conditions", "definition"],
     "guarantee_levels": ["id", "name", "quantifier", "status", "refs"],
     "environment": ["id", "assumption", "why", "if_dropped"],
     "evidence_states": ["state", "meaning", "final", "completion", "refs"],
     "explanations": ["output", "meaning", "refs"],
     "rfc_correspondence": ["item", "rfc", "rocq", "rfcmsg", "genmsg", "refs"],
+    "claims_status": ["id", "claim", "proof_status", "evidence_level", "direction", "refs"],
+    "fix_mapping": ["td", "jdc", "content", "status", "where"],
 }
+PROOF = {"PROVED", "PARTIAL", "OPEN"}
+EVIDENCE = {"G-SPEC", "G-IMPL", "G-OBS", "G-SAME", "G-ASSUME", "NONE"}
+DIRECTION = {"SPEC_TO_MODEL", "MODEL_TO_SPEC", "MODEL_ONLY", "IMPL_TO_MODEL", "NOT_APPLICABLE"}
+NAME = re.compile(r"\b([A-Z]\w*)\.([a-z_]\w*)\b")
 # The keys of a concept: those of jdc-contract/1.1 (docs/jdc-contract-v1.md) and the acceptance rules of TD-III-A.
 PARTS = {
     "fields": [f"C{n}" for n in range(1, 11)],
@@ -91,7 +105,7 @@ def read(p):
 
 
 def label(x):
-    return next((x[k] for k in ("id", "information", "aspect", "name", "method", "level", "restriction", "state", "output", "item") if x.get(k)), "?")
+    return next((x[k] for k in ("id", "information", "aspect", "name", "method", "level", "restriction", "state", "output", "item", "td") if x.get(k)), "?")
 
 
 def known(r):
@@ -103,10 +117,11 @@ def known(r):
     return os.path.exists(os.path.join(REPO, r))
 
 
-def check(reg, template, doc, doc2, doc3, doc4, doc5):
+def check(reg, template, docs):
     """The errors and the notes; reg holds the lists of FIELDS by name."""
     errs, notes = [], []
     err = errs.append
+    doc, alldocs = docs[0], "".join(docs)
     ids = {k: [x["id"] for x in reg[k] if "id" in x] for k in FIELDS}
     flat = [i for v in ids.values() for i in v]
     for i in sorted({i for i in flat if flat.count(i) > 1}, key=str):
@@ -219,12 +234,35 @@ def check(reg, template, doc, doc2, doc3, doc4, doc5):
             for k, x in c[part].items():
                 if x.get("status") not in statuses or not x.get("text") or not x.get("refs"):
                     err(f"{who}: {k} needs a registered status, a text and a reference")
+                if part == "independence" and x.get("status") == "CONDITIONAL" and not x.get("condition"):
+                    err(f"{who}: {k} is CONDITIONAL without its condition")
+                if part == "independence" and x.get("status") == "OPEN" and not x.get("obligation"):
+                    err(f"{who}: {k} is OPEN without its remaining obligation")
                 refs(f"{who} {k}", x.get("refs", []))
         refs(who, c["roots"])
         if c["decision"] not in {"ADVANCE", "HOLD", "DROP"}:
             err(f"{who}: a concept is to ADVANCE, HOLD or DROP")
+        if c["definition"] not in DOCS or (c["decision"] == "ADVANCE" and c["definition"] != LAST):
+            err(f"{who}: an advancing concept is defined by the latest report {LAST}")
+        text = json.dumps([c["fields"], c["system"], c["complexity"], c["conditions"]], ensure_ascii=False)
+        for m, n in sorted(set(NAME.findall(text))):
+            if os.path.isfile(os.path.join(REPO, f"theories/{m}.v")) and not known(f"{m}.{n}"):
+                err(f"{who}: the text names {m}.{n}, which is not in theories/")
     for x in [x for k in ("guarantee_levels", "evidence_states", "explanations", "rfc_correspondence") for x in reg[k]]:
         refs(label(x), x["refs"])
+    for x in reg["claims_status"]:
+        refs(x["id"], x["refs"])
+        if x["proof_status"] not in PROOF or x["evidence_level"] not in EVIDENCE or x["direction"] not in DIRECTION:
+            err(f"{x['id']}: a claim has a registered proof status, evidence level and direction")
+        if x["proof_status"] != "OPEN" and not any(NAME.fullmatch(r) for r in x["refs"]):
+            err(f"{x['id']}: only a claim with its theorems is PROVED or PARTIAL")
+    if sorted(x["td"] for x in reg["fix_mapping"]) != [f"TD-F{n}" for n in range(21, 27)] + ["TD-F27"]:
+        err("the fixes of TD-IV-B are not TD-F21 to TD-F27")
+    for x in reg["fix_mapping"]:
+        if x["status"] not in {"DONE", "PARTIAL", "DEFERRED"} or not all(re.fullmatch(r"R1-F0[1-8]", j) for j in x["jdc"]):
+            err(f"{x['td']}: a fix is DONE, PARTIAL or DEFERRED and maps to R1-F01 to R1-F08")
+    if {j for x in reg["fix_mapping"] for j in x["jdc"]} != {f"R1-F0{n}" for n in range(1, 9)}:
+        err("the fixes of TD-IV-B do not cover R1-F01 to R1-F08")
     for x in reg["guarantee_levels"]:
         if x["status"] not in {"PROVED", "CONDITIONAL", "OPEN"} or (x["status"] != "PROVED") != bool(x.get("condition")):
             err(f"{x['id']}: a level is PROVED, or CONDITIONAL or OPEN with its condition")
@@ -235,18 +273,18 @@ def check(reg, template, doc, doc2, doc3, doc4, doc5):
 
     if re.findall(r"^## (\d+)\. (\S+)$", template, re.M)[1:] != [(str(i), x) for i, x in enumerate(ITEMS, 1)]:
         err("the template does not have the eleven items in order")
-    for i in flat + [f"TD{n:02}" for n in range(1, 51)]:
+    for i in flat + [f"TD{n:02}" for n in range(1, LAST_TD + 1)]:
         if i in ids["constraints"] or i in ids["levels"] or i in ids["layers"]:
             continue
-        if not re.search(rf"\b{i}\b", doc + doc2 + doc3 + doc4 + doc5):
+        if not re.search(rf"\b{i}\b", alldocs):
             err(f"the reports do not name {i}")
     grouped = set(re.findall(r"TC-\d\d", doc.split("## 5.")[1].split("## 6.")[0]))
     for c in reg["constraints"]:
-        if (i := c["id"]) not in grouped and not all(r in doc2 + doc3 + doc4 + doc5 for r in c["refs"][:1]):
-            err(f"{i} is neither in section 5 of {DOC} nor, by its first theorem, in {DOC2}, {DOC3}, {DOC4} or {DOC5}")
-    for i in set(re.findall(r"\b(?:TA|TC|TQ|TI|TO|RC|EV|NG|RD|GL|EA)-\d\d?\b", doc + doc2 + doc3 + doc4 + doc5 + template)) - set(flat):
+        if (i := c["id"]) not in grouped and not all(r in "".join(docs[1:]) for r in c["refs"][:1]):
+            err(f"{i} is neither in section 5 of {DOC} nor, by its first theorem, in a later report")
+    for i in set(re.findall(r"\b(?:TA|TC|TQ|TI|TO|RC|EV|NG|RD|GL|EA|CS)-\d\d?\b", alldocs + template)) - set(flat):
         err(f"{i} is named but not registered")
-    for name, text in [(DIR, json.dumps(reg, ensure_ascii=False)), ("the template", template), (DOC, doc), (DOC2, doc2), (DOC3, doc3), (DOC4, doc4), (DOC5, doc5)]:
+    for name, text in [(DIR, json.dumps(reg, ensure_ascii=False)), ("the template", template)] + list(zip(DOCS, docs)):
         for i in sorted(set(CASE.findall(text))):
             err(f"{name} names the case identifier {i}")
     return errs, notes
@@ -256,7 +294,7 @@ def load():
     reg = {}
     for f in ("assumptions", "constraints", "design-space", "contexts", "layers", "concepts", "alpha"):
         reg.update({k: v for k, v in json.loads(read(f"{DIR}/{f}.json")).items() if k in FIELDS})
-    return reg, read(f"{DIR}/candidate-template.md"), read(DOC), read(DOC2), read(DOC3), read(DOC4), read(DOC5)
+    return reg, read(f"{DIR}/candidate-template.md"), [read(d) for d in DOCS]
 
 
 def measured(closure):
