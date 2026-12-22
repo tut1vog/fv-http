@@ -2503,7 +2503,8 @@ Print Assumptions PCFinal.pcf_ngx_p3.
 Print Assumptions PCFinal.pcf_nh_p3.
 Print Assumptions PCFinal.pcf_p3o45.
 V
-check_closed "PC137 Profile 3.0 readings" "$tmp/CheckPC15.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+# PCFinal loads P3NgxChain and PCNgxHapStage (about 9 GB): checked alone.
+CHECK_ALONE=1 check_closed "PC137 Profile 3.0 readings" "$tmp/CheckPC15.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC15.v")" -eq 3 ] \
   || { echo "error: expected 3 PC137 theorems in the list" >&2; exit 1; }

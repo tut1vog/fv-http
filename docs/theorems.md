@@ -1513,7 +1513,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
 | `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
 
-## 32. Profile 符合性 PC（PC01–PC130）
+## 32. Profile 符合性 PC（PC01–PC140）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
@@ -1577,6 +1577,8 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCNgxCover.idec_acc11` | 一个 HTTP/1.1 请求经请求行、头部、处理器、`process_request_header`、无请求体与保活决定被转发 | 局部合同取函数模型 |
 | `PCSynth.synth_evidence`、`PCSynth.synth_conforms` | 合成中继的实现侧模型对其连接模型满足四条义务，因此在环境上符合（PC125，方法接入测试，不是 HTTP 实现） | 收到的字节都小于 256；累计不超过 `max` |
 | `PCSynth.synth_witness` | 合成中继有一条两次内部搬移、观察为一次接收一次送出的可达运行 | — |
+| `PCFinal.pcf_ngx_p3`、`PCFinal.pcf_nh_p3` | nginx 实现侧模型、nginx 与 HAProxy 实现侧模型的组合，在环境上的有序观察包含于 nginx 组件 profile、联合 profile（Profile 3.0 读法，PC137，单向） | 与 `ngx_conn_profile`、`nh_stage_profile_dis` 相同 |
+| `PCFinal.pcf_p3o45` | P3 的链实例 `P3NgxChain.conn_hap_p3` 的 HAProxy 证据前提由 `hap_stage_evidence_gave` 代入（关闭 P3-O45） | 同上；HAProxy 未放弃（`IGave`） |
 
 ## 37. Profile 3.0 P3-III-D1（A01–A10）
 
