@@ -10,7 +10,7 @@
 2. 联合判定 `decideF` 给出「保证」，当且仅当某一个语言的逐语言判定给出「保证」（`TDAlphaMulti.decideF_one`）；逐语言结果与联合结果同时报告（`TDAlphaMulti.report_joint`）；证据补全时不撤回（`TDAlphaMulti.decideF_stable`）。写方 GenMsg 配读方 RfcMsg 的证据可经包含关系归约为共同语言，写方 RfcMsg 配读方 GenMsg 不行（`TDAlphaMulti.alpha_evidence`、`TDAlphaMulti.alpha_evidence_cross`）。[证明]
 3. 被保证的组合是每个语言一个矩形的并（`TDAlphaMulti.guarF_rect`）。L_alpha 中两个语言都不多余（`TDAlphaMulti.alpha_irredundant`），并集本身不是矩形（`TDAlphaMulti.alpha_not_rect`）。[证明]
 4. 任何有限语言族都覆盖不了合成读方上的全部安全组合（`TDAlphaMulti.finite_langs_incomplete`，由 `TDAudit.no_finite_contracts` 得到）；L_alpha 之外有具体的安全例子（`TDAlphaMulti.alpha_incomplete`）。这是 TD-α 的边界，不是缺陷修复的对象。[证明]
-5. 共同语言的存在、已获得充分证据、有效判定三者分开：证据推出存在，反之不成立；对任意写方集合判定存在与否等价于弱排中律（`TDAlphaMulti.guarF_dec_wlem`）。`decideF` 是可计算函数，但这只是对证据的计算，不是对合同真假的判定。[证明]
+5. 共同语言的存在、已获得充分证据、有效判定三者分开：证据推出存在，反之不成立；若能对任意写方集合在逻辑上判定存在与否，则推出弱排中律（`TDAlphaMulti.guarF_dec_wlem`，只证明了这一个方向，不是计算不可判定性定理；TD-IV-C 修订，TD-F28，见 docs/td-iv-c-v1.md 第 1 节）。`decideF` 是可计算函数，但这只是对证据的计算，不是对合同真假的判定。[证明]
 6. 系统非空、执行存在、读取完成三层分开；正常服务没有建模（OPEN）。[证明]
 7. 解释接口中，合同层只给「否」或「未知」；Q-CROSS 只来自执行记录；两者不会冲突（`TDAlphaMulti.iface_consistent`）。[证明]
 
@@ -70,7 +70,7 @@ L_alpha 中两个语言都满足 `Lang`（`TDAlphaMulti.alpha_lang`）。语言�
 
 前三行都归约为同一语言上的合同证明。[证明]
 
-**TD55 稳定性。** `TDAlphaMulti.decideF_stable`：每条记录的证据被补全（已确立的保持确立），范围证据被补全，保证不撤回。`TDAlphaMulti.decideF_final`：范围证据已是终局（被否定、域外或无法表示），以后永远未决。[证明]
+**TD55 稳定性。** `TDAlphaMulti.decideF_stable`：每条记录的证据被补全（已确立的保持确立），范围证据被补全，保证不撤回。`TDAlphaMulti.decideF_final`：公共的范围证据已是终局（被否定或域外），以后永远未决。无法表示与未知都可以补全，不是终局。单个语言的合同被否定时，其他语言仍可能给出保证（`TDAlphaEntry.one_refuted`）。[证明]（TD-IV-C 修订，TD-F29：原文误把无法表示列为终局。）
 
 ## 3. 语言包含下的证据转换（TD53）
 
@@ -83,7 +83,7 @@ L_alpha 中两个语言都满足 `Lang`（`TDAlphaMulti.alpha_lang`）。语言�
 | 读方，M' 到 M（`conv_r_down`） | 已确立 | 已否定 |
 | 读方，M 到 M'（`conv_r_up`） | 已否定 | 已确立 |
 
-域外与无法表示原样保留。`TDAlphaMulti.conv_states`：转换不产生新的确立，也不产生新的否定。L_alpha 上的实例是 GenMsg ⊆ RfcMsg（`TDAlphaDef.gen_strict`）。[证明]
+域外与无法表示原样保留（继承的依据见 docs/td-iv-c-v1.md 第 1 节，TD-F32）。`TDAlphaMulti.conv_states`：转换不产生新的确立，也不产生新的否定。L_alpha 上的实例是 GenMsg ⊆ RfcMsg（`TDAlphaDef.gen_strict`）。[证明]
 
 ## 4. 矩形并集、命题 A 与 B、有限族的边界（TD56）
 
@@ -122,7 +122,7 @@ L_alpha 中两个语言都满足 `Lang`（`TDAlphaMulti.alpha_lang`）。语言�
 
 1. **数学上存在共同语言**：`GuarF L_alpha W R`，一个命题。
 2. **已获得某个共同语言的充分证据**：`decideF` 给出保证。它推出 1（`TDAlphaMulti.guarF_evidence`）；反之不成立，证据全为未知时总是未决（`TDAlphaMulti.guarF_unk`）。
-3. **有效判定共同语言是否存在**：`TDAlphaMulti.guarF_dec_wlem`：若对每个写方集合 W 都能判定 `GuarF L_alpha W (eq refuser)`，则对任意命题 P 有 ¬P ∨ ¬¬P。所以在构造逻辑里不能对一般的组件集合期待这样的判定；对真实组件是否有有效算法是 OPEN。
+3. **有效判定共同语言是否存在**：`TDAlphaMulti.guarF_dec_wlem`：若对每个写方集合 W 都能判定 `GuarF L_alpha W (eq refuser)`，则对任意命题 P 有 ¬P ∨ ¬¬P。这是构造逻辑中的限制，只证明了这一个方向：逆方向、统一判定算法的存在或不存在、有限编码组件类上的可判定性、三项合同义务各自的可判定性都没有证明（TD-IV-C 修订，TD-F28）。
 
 `decideF` 是可计算的，但它计算的是证据的聚合。证据聚合的可计算性不代替合同真假的可判定性。[证明]
 
