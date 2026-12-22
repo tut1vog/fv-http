@@ -35,13 +35,13 @@ CLOSED_SHARD=1000 check_closed "PES 1.0 final entry" "$tmp/CheckPESFinal.v" -R _
 # whole entry, and two such processes side by side do not fit in 16 GB
 finish_checks
 python3 scripts/pes-freeze.py --selftest
-# AUDIT_LEDGER (CI): take the result verified on main for the same inputs, or
-# run the two comparisons (scripts/audit-cache.py, docs/ci.md §8)
-if [ -n "${AUDIT_LEDGER:-}" ]; then
-  record=(); [ "${AUDIT_RECORD:-}" = true ] && record=(--record)
-  [ -n "${AUDIT_PR_LEDGER:-}" ] && record+=(--pr-ledger "$AUDIT_PR_LEDGER")
-  python3 scripts/audit-cache.py run pes --ledger "$AUDIT_LEDGER" --mode "${AUDIT_MODE:-full}" "${record[@]}" \
-    -- scripts/check-pes-frozen.sh
+# scripts/pr-check.py sets AUDIT_SKIP=pes when no input of the comparisons
+# changed since origin/main, or AUDIT_LEDGER to take this machine's result for
+# the same inputs (scripts/audit-cache.py, docs/ci.md §8)
+if [ "${AUDIT_SKIP:-}" = pes ]; then
+  echo "check-pes-frozen: skipped, no input changed since origin/main"
+elif [ -n "${AUDIT_LEDGER:-}" ]; then
+  python3 scripts/audit-cache.py run pes --ledger "$AUDIT_LEDGER" --mode reuse --record -- scripts/check-pes-frozen.sh
 else
   scripts/check-pes-frozen.sh
 fi

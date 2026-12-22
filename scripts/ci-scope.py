@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
-"""Which optional CI jobs a run needs (docs/ci.md section 10).
-
-Every proof, axiom, freeze and dependency check runs on each pull request.
-What this script decides is only when to repeat the tests of the checkers
-themselves and the comparisons of the extracted programs, whose result can
-change only when their inputs do:
+"""Which checks a change can affect, among those that need not run every time
+(docs/ci.md section 10).
 
   ar_tests    regression tests of the registry checkers (scripts/ar-*.py),
               of scripts/check-eval.py and of scripts/entry-docs.py
@@ -13,9 +9,10 @@ change only when their inputs do:
               when validation/, extraction/ or a theory in the Require
               closure of what they extract changed
 
-pull_request: by the files changed since --base.  push (main): none, the
-pull request ran them.  schedule, manual, release: all.  If the changed
-files cannot be determined, all.  `name=true|false` lines go to
+scripts/pr-check.py uses the first two on the author's machine; CI uses
+`validation`.  pull_request: by the files changed since --base.  push (main):
+none, the pull request ran them.  schedule, manual, release: all.  If the
+changed files cannot be determined, all.  `name=true|false` lines go to
 $GITHUB_OUTPUT when it is set, and to stdout.
 
 usage: ci-scope.py --event EVENT [--base REV] [--root DIR]

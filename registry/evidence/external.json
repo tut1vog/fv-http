@@ -1908,7 +1908,7 @@
      "rocqchk"
     ],
     "rerun": {
-     "file": ".github/workflows/ci.yml",
+     "file": "scripts/pr-check.py",
      "command": "ar-collect.py --check"
     },
     "reviews": []

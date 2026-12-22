@@ -1,6 +1,8 @@
-"""Compare the pruned and exhaustive walks on small compiled Rocq libraries."""
+"""Compare check-vacuous.py's kernel traversal with its pruned and exhaustive
+walks (--walk) on small compiled Rocq libraries."""
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -16,6 +18,7 @@ class WalkTest(unittest.TestCase):
         self.script = self.root / "scripts/check-vacuous.py"
         self.script.parent.mkdir()
         shutil.copy(Path(__file__).with_name(self.script.name), self.script)
+        shutil.copy(Path(__file__).with_name("check-axioms.py"), self.script.parent)
         self.src = self.root / "theories"
         self.src.mkdir()
         self.build = self.root / "_build/default/theories"
@@ -41,15 +44,20 @@ Definition ngx_contract := AcceptBound.
         subprocess.run(["rocq", "compile", "-R", str(self.build), "FvHttp", str(self.build / path.name)],
                        cwd=self.root, check=True)
 
-    def compare(self, expected):
+    def compare(self, expected, extra=frozenset()):
         def run(*flags):
             r = subprocess.run([sys.executable, self.script, "--list", *flags], cwd=self.root,
                                env=dict(os.environ, CHECK_JOBS="1"), capture_output=True, text=True)
             self.assertEqual(r.returncode, expected, r.stdout + r.stderr)
             findings = [s for s in (r.stdout + r.stderr).splitlines() if s.startswith(("  Fv", "error:"))]
             return findings, r.stdout + r.stderr
-        baseline, full = run("--no-prune")
-        actual, fast = run()
+        baseline, full = run("--walk", "--no-prune")
+        actual, fast = run("--walk")
+        # the kernel's traversal finds at least what the walk finds; its roots
+        # are all constants, so it also names helpers the walk only passes through
+        kernel, self.kernel = run()
+        self.assertLessEqual(set(baseline), set(kernel))
+        self.assertLessEqual({re.search(r"Fv\w+\.[\w.]*\w", s)[0] for s in set(kernel) - set(baseline)}, extra)
         self.assertEqual(actual, baseline)
         self.assertEqual(sum(s.startswith("  Fv") for s in actual), 16 + expected)
         return fast, full
@@ -69,7 +77,7 @@ Definition ngx_contract := AcceptBound.
                      "  Definition helper := ImplContract.ngx_contract.\n")
         self.compile("Client", "From FvHttp Require BlindCompare Base.\n"
                      "Definition leak := BlindCompare.helper.\nDefinition ok := Base.value.\n")
-        fast, _ = self.compare(1)
+        fast, _ = self.compare(1, {"FvHttp.BlindCompare.helper"})
         self.assertIn("verified 1 independent", fast)
         self.assertIn("FvHttp.Client.leak rests on", fast)
         self.assertIn("FvHttp.Client.leak reaches AcceptBound", fast)
@@ -83,6 +91,17 @@ Definition ngx_contract := AcceptBound.
         self.assertIn("pruning probe failed", fast)
         self.assertIn("FvHttp.Client.leak rests on", fast)
         self.assertIn("FvHttp.Client.leak reaches AcceptBound", fast)
+
+    def test_statement_and_clean_modules(self):
+        # a premise named only in a statement, and an inductive type over it
+        self.compile("Client", "From FvHttp Require ImplContract.\n"
+                     "Lemma stmt : ImplContract.AcceptBound -> True.\nProof. exact (fun _ => I). Qed.\n"
+                     "Inductive over := C : ImplContract.AcceptBound -> over.\nDefinition clean := 0.\n")
+        r = subprocess.run([sys.executable, self.script, "--list"], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        for n in ("stmt", "over"):
+            self.assertIn(f"error: FvHttp.Client.{n} reaches AcceptBound", r.stderr)
+        self.assertNotIn("Client.clean", r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

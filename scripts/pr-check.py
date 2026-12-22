@@ -1,32 +1,37 @@
 #!/usr/bin/env python3
-"""The checks of a pull request, except the VST builds: one list, run by CI
-(.github/workflows/ci.yml, one job or step per group) and locally by one
-command (docs/ci.md §11).
+"""The checks of a pull request that run on the author's machine: all of
+them but the VST builds, nginx-e2e and `validation`, which CI runs
+(docs/ci.md §11).  Run it before opening or updating a pull request; CI does
+not repeat these checks until the daily run.
 
-  python3 scripts/pr-check.py              inside `nix develop`: dune build, then every blocking check
-  python3 scripts/pr-check.py --fast       the same without the two slowest (FAST below), left to CI
-  python3 scripts/pr-check.py --reports    also the checks that only report
+  python3 scripts/pr-check.py              inside `nix develop`: scripts/build.sh, then every check
+  python3 scripts/pr-check.py --full       the same, skipping and reusing nothing
   python3 scripts/pr-check.py GROUP...     only these groups
   python3 scripts/pr-check.py --list
 
-A failing `block` command fails the group: the compiler, the axioms, the
-freezes, the proof audits.  A failing `report` command (registry, evidence
-records, documents) is shown as a warning on pull requests and on pushes to
-main, and fails the daily, manual and release runs.
+HEAD must contain the current origin/main.  A failing `block` command fails
+the run: the compiler, the axioms, the freezes, the proof audits, the
+checkers' own tests.  A failing `report` command (registry, evidence records,
+documents) is only shown, but it fails the daily run: fix it in the same pull
+request.
 
-The command runs one check at a time; the largest takes about 9.5 GB.
-Locally the PES freeze and check-vacuous start from scratch (12
-and 26 minutes on 4 cores); CI may reuse main's result (docs/ci.md §8).  The VST proofs, nginx-e2e, the
-checkers' own tests and `validation` are not here: CI runs them when their
-inputs change.
+Two kinds of command do not always run locally (--full runs them, and so
+does CI every day):
+  - the checkers' own tests, when no file they test changed since origin/main
+    (scripts/ci-scope.py);
+  - the audits in AUDIT, when none of their inputs (scripts/audit-cache.py)
+    changed since origin/main, or when this machine already passed them for
+    the same inputs (ledger in $XDG_CACHE_HOME/fv-http).
+
+One command at a time, the largest taking about 9.5 GB; the checkers' own
+tests, which are small, side by side.
 """
-import argparse, importlib.util, os, shlex, subprocess, sys, time
+import argparse, concurrent.futures, importlib.util, os, shlex, subprocess, sys, time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FULL_EVENTS = ("schedule", "workflow_dispatch", "release")
 
-# (level, command[, when]).  when: "pr" = not repeated on a push to main (the
-# pull request ran it); "ci" = only in CI, because it rewrites files.
+# (level, command[, when]).  when: "local" / "ci" = only there; "ar_tests",
+# "vst_tests" = locally only if that scope of scripts/ci-scope.py changed.
 GROUPS = {
     # needs the history: the freeze anchors read it (docs/eval-protocol-v2.md §6)
     "eval": [("block", "python3 scripts/check-eval.py --require-history --base {base}")],
@@ -52,129 +57,243 @@ GROUPS = {
     "lines-1": [("block", f"scripts/check-{x}.sh") for x in ("sd", "da", "es", "pf", "p3", "mt")],
     "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "pes-audit", "check-iv")] + [
         ("block", "scripts/check-legacy.sh"),                            # docs/legacy-proof-audit.md
-        ("block", "scripts/check-e2e.sh", "pr"),                         # docs/assurance-e2e.md
-        ("block", "python3 scripts/check-indep.py", "pr"),               # docs/impl-evidence.md (BK04, BP09)
-        ("block", "python3 scripts/check-blind.py", "pr"),
+        ("block", "scripts/check-e2e.sh"),                         # docs/assurance-e2e.md
+        ("block", "python3 scripts/check-indep.py"),               # docs/impl-evidence.md (BK04, BP09)
+        ("block", "python3 scripts/check-blind.py"),
     ],
     # docs/impl-evidence.md (BQ08, BR); the first command checks the pruning against exhaustive walks
     "vacuous": [("block", "python3 scripts/test_check_vacuous.py"), ("block", "python3 scripts/check-vacuous.py")],
-    # what the registry, the evidence files and the documents say about the proofs
+    # the checkers' own tests
+    "self-tests": [
+        ("block", "python3 scripts/test_pr_check.py"),
+        ("block", "python3 scripts/test_ci_scope.py"),
+        ("block", "python3 scripts/test_audit_cache.py", "vst_tests"),
+        ("block", "python3 scripts/vst/test_vstplan.py", "vst_tests"),
+        ("block", "python3 scripts/test_check_eval.py", "ar_tests"),
+        ("report", "python3 scripts/test_entry_docs.py", "ar_tests"),
+        ("report", "python3 scripts/test_ar_check.py", "ar_tests"),
+        ("report", "python3 scripts/test_ar_graph.py", "ar_tests"),
+        ("report", "python3 scripts/test_ar_evidence.py", "ar_tests"),
+        ("report", "python3 scripts/test_ar_delta.py", "ar_tests"),
+        ("report", "python3 scripts/test_ar_final.py", "ar_tests"),
+    ],
+    # what the registry, the evidence files and the documents say about the
+    # proofs
     "records": [
-        ("report", "python3 scripts/entry-docs.py generate", "ci"),
         ("report", "python3 scripts/check-readme-theorems.py"),          # statements quoted in the documents
         ("report", "python3 scripts/check-ev.py"),                       # docs/ev-protocol.md
-        ("report", "python3 scripts/test_check_ev.py", "pr"),
+        ("report", "python3 scripts/test_check_ev.py"),
         ("report", "python3 scripts/check-jd.py"),                       # docs/jd-v1.md
         ("report", "python3 scripts/check-jdc.py"),                      # docs/jd-c-v1.md
-        ("report", "python3 scripts/test_jd_eval.py", "pr"),
-        ("report", "python3 scripts/test_check_jd.py", "pr"),             # the projection of the records (JD-F14)
+        ("report", "python3 scripts/test_jd_eval.py"),
+        ("report", "python3 scripts/test_check_jd.py"),             # the projection of the records (JD-F14)
         ("report", "bash scripts/pc-accept.sh"),                         # docs/pc-method.md PC130
-        ("report", "python3 scripts/impl-deps-term.py", "pr"),           # docs/assurance-closure.md
-        ("report", "python3 scripts/ev-term-deps.py --check", "pr"),     # docs/ev-v5.md (EV-F08)
-        ("report", "python3 scripts/ar-collect.py --check"),             # Check, Print Assumptions, rocqchk (docs/asset-registry.md)
+        ("report", "python3 scripts/ar-check.py"),                       # docs/asset-registry.md, ar-ii.md, ar-iii.md, ar-iv.md
+        ("report", "python3 scripts/ar-graph.py check"),
+        ("report", "python3 scripts/ar-evidence.py check"),
+        ("report", "python3 scripts/ar-delta.py check"),
+        ("report", "python3 scripts/ar-delta.py report --base {base} --gate", "local"),
+        ("report", "python3 scripts/ar-final.py check"),
+        ("report", "python3 scripts/ar-final.py compat --base {base}", "local"),
+        ("report", "python3 scripts/ar-ci.py check"),                    # CI evidence against the GitHub API
+        ("report", "python3 scripts/impl-deps-term.py"),                 # docs/assurance-closure.md
+        ("report", "python3 scripts/ev-term-deps.py --check"),           # docs/ev-v5.md (EV-F08)
+        ("report", "python3 scripts/ar-collect.py --check"),             # Check, Print Assumptions, rocqchk
     ],
 }
 
-# --fast (local only): what replaces the two slowest commands
-FAST = {"scripts/pes-audit.sh": "", "python3 scripts/check-vacuous.py": "python3 scripts/check-vacuous.py --text-only"}
+# Around the groups that read the generated text of the documents: it is made
+# as main will make it after the merge, and taken back (docs/ci.md §9).
+GENERATED = {"self-tests", "records"}
+BEFORE = [("report", "python3 scripts/entry-docs.py check-pr --base {base}", "local"),
+          ("report", "python3 scripts/entry-docs.py generate")]
+AFTER = [("report", "python3 scripts/entry-docs.py reset --base {base}", "local")]
+
+# Groups whose commands run side by side: Python only, on copies of the repository.
+PARALLEL = {"self-tests"}
+
+# The long audits, whose inputs scripts/audit-cache.py lists.  `pes` is the
+# comparison inside scripts/pes-audit.sh, which reads AUDIT_SKIP and
+# AUDIT_LEDGER itself; the rest of that script always runs.
+AUDIT = {"python3 scripts/check-vacuous.py": "vacuous", "python3 scripts/ar-collect.py --check": "ar",
+         "scripts/pes-audit.sh": "pes"}
 
 
-def audit_cache():
-    spec = importlib.util.spec_from_file_location("audit_cache", os.path.join(REPO, "scripts", "audit-cache.py"))
+def load(name, file):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(REPO, "scripts", file))
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m
 
 
-# the audit of a group whose result CI may reuse (scripts/audit-cache.py, docs/ci.md §8);
-# scripts/pes-audit.sh calls audit-cache.py itself
-AUDIT = {"vacuous": "vacuous", "records": "ar", "lines-2": "pes"}
+def git(root, *args):
+    p = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True)
+    return p.stdout if p.returncode == 0 else None
 
 
-def plan(group, event):
-    """The (level, command) pairs of a group that run for this event ('' = local)."""
+def changed_files(root, base):
+    """The files that differ from base, uncommitted and untracked ones included; None when unknown."""
+    a = git(root, "diff", "--name-only", "--no-renames", "-z", base)
+    b = git(root, "ls-files", "--others", "--exclude-standard", "-z")
+    return None if a is None or b is None else {f for f in (a + b).split("\0") if f}
+
+
+def unchanged(audit, changed, root=REPO):
+    """No input of the audit differs from the base: its result is the base's.
+    Unknown changes, an unknown input list and a deleted file count as a change."""
+    if changed is None or any(not os.path.exists(os.path.join(root, f)) for f in changed):
+        return False
+    ac = load("audit_cache", "audit-cache.py")
+    try:
+        lines = ac.manifest(audit, root)
+    except (ac.Uncertain, OSError):
+        return False
+    inputs = {"scripts/audit-cache.py"}
+    for kind, *w in (l.split("\t") for l in lines[1:]):
+        if kind == "file":
+            inputs.add(w[0])
+        elif kind == "vo":
+            inputs.add(w[0].removeprefix("_build/default/")[:-1])        # X.vo: X.v
+        elif kind == "module":
+            inputs.add(f"{w[1]}/{w[0]}.v")
+    return not inputs & changed
+
+
+def local_ledger():
+    return os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "fv-http", "audit-ledger")
+
+
+def ledger_env(root):
+    """This machine's own results, for scripts/audit-cache.py; CI never sees them."""
+    return {"AUDIT_LEDGER": local_ledger(), "AUDIT_MODE": "reuse", "AUDIT_RECORD": "true", "GITHUB_RUN_ID": "local",
+            "GITHUB_RUN_ATTEMPT": "0", "GITHUB_EVENT_NAME": "local", "GITHUB_SHA": (git(root, "rev-parse", "HEAD") or "").strip()}
+
+
+def plan(group, event, scope=None):
+    """[(level, command, reason it is skipped or None)] for this event ('' = local)."""
     out = []
-    for level, cmd, *when in GROUPS[group]:
-        if when == ["pr"] and event == "push" or when == ["ci"] and not event:
+    for level, cmd, *when in GROUPS[group] if isinstance(group, str) else group:
+        w = when[0] if when else None
+        if w == "local" and event or w == "ci" and not event:
             continue
-        out.append((level, cmd))
+        skip = w in ("ar_tests", "vst_tests") and not event and scope is not None and not scope[w]
+        out.append((level, cmd, "nothing it tests changed" if skip else None))
     return out
 
 
-def wrapped(group, cmd, env):
-    """The command, through the ledger when CI gives one and it is the group's audit."""
-    name = AUDIT.get(group)
-    if env.get("AUDIT_LEDGER") and name and audit_cache().name_of(cmd) == name and cmd != "scripts/pes-audit.sh":
-        rec = "--record " if env.get("AUDIT_RECORD") == "true" else ""
-        pr = f"--pr-ledger {shlex.quote(env['AUDIT_PR_LEDGER'])} " if env.get("AUDIT_PR_LEDGER") else ""
-        return (f"python3 scripts/audit-cache.py run {name} --ledger {shlex.quote(env['AUDIT_LEDGER'])} {pr}"
-                f"--mode {env.get('AUDIT_MODE', 'full')} {rec}-- {cmd}")
-    return cmd
-
-
-def run(groups, event, base, env=None, root=REPO, call=None, fast=False):
+def run(groups, event, base, env=None, root=REPO, call=None, full=False):
     """Runs every command, whatever fails.  Returns (blocking failures, reported failures)."""
     env = dict(os.environ if env is None else env)
     if {"axioms", "lines-1", "lines-2"} <= set(groups):
         env.setdefault("CLOSED_BY", "check-axioms")     # scripts/closed-lib.sh: check-axioms.py checks every constant
-    call = call or (lambda c: subprocess.run(["bash", "-eo", "pipefail", "-c", c], cwd=root, env=env).returncode)
-    gh = bool(event)
+    def shell(c, e, quiet=False):
+        p = subprocess.run(["bash", "-eo", "pipefail", "-c", c], cwd=root, env=e, text=True, errors="replace",
+                           **({"stdout": subprocess.PIPE, "stderr": subprocess.STDOUT} if quiet else {}))
+        return (p.returncode, p.stdout) if quiet else p.returncode
+    local = not event and not full
+    changed = changed_files(root, base) if local else None
+    scope = load("ci_scope", "ci-scope.py").scope("pull_request", None if changed is None else sorted(changed), root) if local else None
     bad, rep = [], []
-    for g in groups:
-        for level, cmd in plan(g, event):
-            if fast and cmd in FAST:
-                print(f"== [{g}] {cmd}: left to CI (--fast)", flush=True)
-                cmd = FAST[cmd]
-                if not cmd:
-                    continue
-            cmd = cmd.replace("{base}", shlex.quote(base))
-            print(f"::group::{cmd}" if gh else f"== [{g}] {cmd}", flush=True)
-            t = time.time()
-            rc = call(wrapped(g, cmd, env))
-            print("::endgroup::" if gh else f"   {'ok' if rc == 0 else 'FAILED'} ({time.time() - t:.0f} s)", flush=True)
-            if rc == 0:
+
+    def done(level, shown, rc, t):
+        print("::endgroup::" if event else f"   {'ok' if rc == 0 else 'FAILED'} ({t:.0f} s)", flush=True)
+        if rc:
+            (bad if level == "block" or event else rep).append(shown)
+            if event:
+                print(f"::error::{shown} failed", flush=True)
+
+    def one(g, level, cmd, shown, e):
+        cmd, shown = (c.replace("{base}", shlex.quote(base)) for c in (cmd, shown))
+        print(f"::group::{shown}" if event else f"== [{g}] {shown}", flush=True)
+        t = time.time()
+        done(level, shown, (call or shell)(cmd, e), time.time() - t)
+
+    def group(g):
+        jobs = []
+        for level, cmd, skip in plan(g, event, scope):
+            e, name, shown = env, AUDIT.get(cmd), cmd
+            if name and local:
+                if unchanged(name, changed, root):
+                    if name == "pes":
+                        e = dict(env, AUDIT_SKIP="pes")
+                    else:
+                        skip = "no input changed since origin/main"
+                else:
+                    e = {**env, **ledger_env(root)}
+                    if name != "pes":
+                        cmd = f"python3 scripts/audit-cache.py run {name} --ledger {shlex.quote(e['AUDIT_LEDGER'])} --mode reuse --record -- {cmd}"
+            if skip:
+                print(f"== [{g}] {shown}: skipped, {skip}", flush=True)
                 continue
-            if level == "block" or event in FULL_EVENTS:
-                bad.append(cmd)
-                if gh:
-                    print(f"::error::{cmd} failed", flush=True)
-            else:
-                rep.append(cmd)
-                if gh:
-                    print(f"::warning title=Reported only::{cmd} failed; it does not block (docs/ci.md §11)", flush=True)
+            jobs.append((level, cmd, shown, e))
+        if g not in PARALLEL or call:
+            for level, cmd, shown, e in jobs:
+                one(g, level, cmd, shown, e)
+            return
+
+        def timed(j):
+            t = time.time()
+            return (*shell(j[1], j[3], quiet=True), time.time() - t)
+        with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
+            left = {pool.submit(timed, j): j for j in jobs}
+            for f in concurrent.futures.as_completed(left):
+                rc, out, t = f.result()
+                level, _, shown, _ = left[f]
+                print(f"::group::{shown}" if event else f"== [{g}] {shown}")
+                if rc or event:
+                    print(out, end="")
+                done(level, shown, rc, t)
+
+    first = next((g for g in groups if g in GENERATED), None)
+    try:
+        for g in groups:
+            if g == first:
+                for level, cmd, _ in plan(BEFORE, event):
+                    one("documents", level, cmd, cmd, env)
+            group(g)
+    finally:
+        if first:
+            for level, cmd, _ in plan(AFTER, event):
+                one("documents", level, cmd, cmd, env)
     return bad, rep
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("groups", nargs="*", metavar="GROUP")
-    ap.add_argument("--reports", action="store_true", help="also the groups that only report")
-    ap.add_argument("--fast", action="store_true", help="leave the two slowest checks to CI")
+    ap.add_argument("--full", action="store_true", help="skip and reuse nothing")
     ap.add_argument("--event", default="", help="the GitHub event (CI)")
-    ap.add_argument("--base", default="", help="the base commit, for the EVAL freeze (default: where HEAD left origin/main)")
-    ap.add_argument("--list", action="store_true"); ap.add_argument("--audit", metavar="GROUP", choices=list(GROUPS))
+    ap.add_argument("--base", default="", help="the base commit (default: where HEAD left origin/main)")
+    ap.add_argument("--list", action="store_true")
     a = ap.parse_args(argv)
-    if a.fast and a.event:
-        ap.error("--fast is for local runs")
-    if a.audit:
-        print(AUDIT.get(a.audit, "")); return 0
     if a.list:
         for g, cs in GROUPS.items():
             for c in cs:
-                print(f"{g:8} {c[0]:6} {c[1]}{'   (' + c[2] + ')' if c[2:] else ''}")
+                print(f"{g:10} {c[0]:6} {c[1]}{'   (' + c[2] + ')' if c[2:] else ''}")
         return 0
     unknown = [g for g in a.groups if g not in GROUPS]
     if unknown:
         ap.error(f"unknown group: {' '.join(unknown)} (one of {' '.join(GROUPS)})")
-    groups = a.groups or [g for g, cs in GROUPS.items() if a.reports or any(c[0] == "block" for c in cs)]
-    if not a.groups and subprocess.run(["dune", "build"], cwd=REPO).returncode:
-        print("pr-check: dune build failed"); return 1
-    base = a.base or subprocess.run(["git", "merge-base", "origin/main", "HEAD"], cwd=REPO, capture_output=True,
-                                    text=True).stdout.strip() or "origin/main"
-    bad, rep = run(groups, a.event, base, fast=a.fast)
-    lines = [f"- FAILED: `{c}`" for c in bad] + [f"- reported, does not block: `{c}`" for c in rep]
-    print("\n".join(lines) if lines else f"pr-check: {' '.join(groups)}: all passed" + (f"; left to CI: {', '.join(FAST)}" if a.fast else ""))
-    if lines and os.environ.get("GITHUB_STEP_SUMMARY"):
+    base = a.base
+    if not a.event:
+        if git(REPO, "fetch", "-q", "origin", "main:refs/remotes/origin/main") is None:
+            print("pr-check: could not fetch origin/main; comparing with the copy here")
+        base = base or (git(REPO, "merge-base", "origin/main", "HEAD") or "").strip()
+        tip = (git(REPO, "rev-parse", "origin/main") or "").strip()
+        if not a.groups and base != tip:
+            print("pr-check: HEAD does not contain the current origin/main: merge it first, so that the result merged is the one checked")
+            return 1
+    if not a.groups and subprocess.run(["scripts/build.sh"], cwd=REPO).returncode:
+        print("pr-check: the build failed"); return 1
+    groups = a.groups or list(GROUPS)
+    head = (git(REPO, "rev-parse", "--short=12", "HEAD") or "").strip()
+    dirty = "" if a.event or not (git(REPO, "status", "--porcelain") or "").strip() else " with uncommitted changes"
+    bad, rep = run(groups, a.event, base or "origin/main", full=a.full)
+    lines = [f"- FAILED: `{c}`" for c in bad] + [f"- reported, fails the daily run: `{c}`" for c in rep]
+    if not bad:
+        lines.append(f"pr-check: {'all' if not a.groups else ' '.join(groups)} passed at {head}{dirty} (main {base[:12]})")
+    print("\n".join(lines))
+    if a.event and bad and os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write("\n".join(lines) + "\n")
     return 1 if bad else 0

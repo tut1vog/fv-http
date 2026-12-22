@@ -21,18 +21,15 @@ file with the name of a listed library module changes the classification.
 A missing .vo makes the fingerprint uncertain: the audit runs.
 
 The ledger (LEDGER/<audit>/<fingerprint>/{meta.json,output.txt}) is written
-only by runs on main (pushes, scheduled and manual runs) after the audit
-exited 0; it is cached as audit-ledger-v1-<audit>-*, which pull requests can
-read but never write.  A pull request records its own results in a second
-ledger (--pr-ledger, cached as audit-prledger-v1-<audit>-<number>-*, which
-GitHub scopes to the pull request), for its later pushes only.  Scheduled,
-manual and release runs always run the audit.
+after the audit exited 0.  scripts/pr-check.py keeps one per machine, and
+uses `manifest` to tell whether an input changed since origin/main.  CI has
+none: the daily, manual and release runs always run the audits.
 
 usage:
   audit-cache.py name CHECK                 the audit a CI matrix entry runs, or ''
   audit-cache.py inputs AUDIT [--root R]
   audit-cache.py fp AUDIT [--root R]
-  audit-cache.py run AUDIT --ledger L [--pr-ledger P] --mode full|reuse [--record] -- COMMAND...
+  audit-cache.py run AUDIT --ledger L --mode full|reuse [--record] -- COMMAND...
 """
 import argparse, datetime, hashlib, json, os, re, shutil, subprocess, sys
 
@@ -44,7 +41,7 @@ LIBS = [("theories", "FvHttp"), ("implementations/nginx/bridge", "FvNgxBridge")]
 EXTRA_VO = ["implementations/nginx/model", "common/compcert"]
 AUDITS = {
     "vacuous": {"script": "scripts/check-vacuous.py", "heads": "requires:ImplContract",
-                "always": ["--text-only"]},
+                "files": ["scripts/check-axioms.py"], "always": ["--text-only"]},
     "indep": {"script": "scripts/check-indep.py", "heads": ["IndepParser", "IndepFamily", "ContractEvidence"]},
     "ar": {"script": "scripts/ar-collect.py", "args": ["--check"]},
     "blind": {"script": "scripts/check-blind.py", "heads": ["BlindCompare", "ResidualDomain"]},
@@ -252,17 +249,16 @@ def record(ledger, audit, fp, output, commit, run, event, now=None):
             shutil.rmtree(os.path.join(top, x))
 
 
-def run(audit, ledger, mode, do_record, cmd, root=REPO, env=os.environ, out=sys.stdout, pr_ledger=None):
+def run(audit, ledger, mode, do_record, cmd, root=REPO, env=os.environ, out=sys.stdout):
     """Run the audit, or reuse a verified result for the same fingerprint.
-    With pr_ledger (a pull request) its entries are reused too, and only it is
-    written.  Returns (exit status, 'ran'|'reused', recorded)."""
+    Returns (exit status, 'ran'|'reused', recorded)."""
     try:
         fp = fingerprint(audit, root)
     except (Uncertain, OSError) as e:
         fp = None
         print(f"audit-cache: {audit}: inputs uncertain ({e}): running the audit", file=out)
     if mode == "reuse" and fp:
-        d = entry(ledger, audit, fp) or entry(pr_ledger, audit, fp)
+        d = entry(ledger, audit, fp)
         if d:
             m = json.loads(_read(os.path.join(d, "meta.json")))
             print(f"audit-cache: {audit}: inputs {fp[:12]} verified by run {m['run']} at {m['commit'][:12]} "
@@ -283,7 +279,7 @@ def run(audit, ledger, mode, do_record, cmd, root=REPO, env=os.environ, out=sys.
     if p.returncode == 0 and do_record and fp:
         # the inputs must not have moved while the audit ran
         if fingerprint(audit, root) == fp:
-            record(pr_ledger or ledger, audit, fp, p.stdout, env.get("GITHUB_SHA", ""), f"{env.get('GITHUB_RUN_ID', '')}-"
+            record(ledger, audit, fp, p.stdout, env.get("GITHUB_SHA", ""), f"{env.get('GITHUB_RUN_ID', '')}-"
                    f"{env.get('GITHUB_RUN_ATTEMPT', '')}", env.get("GITHUB_EVENT_NAME", ""))
             recorded = True
             print(f"audit-cache: {audit}: recorded {fp[:12]}", file=out)
@@ -301,7 +297,6 @@ def main(argv=None):
         p = sub.add_parser(c); p.add_argument("audit", choices=sorted(AUDITS)); p.add_argument("--root", default=REPO)
     p = sub.add_parser("run")
     p.add_argument("audit", choices=sorted(AUDITS)); p.add_argument("--ledger", required=True)
-    p.add_argument("--pr-ledger", help="a pull request's own ledger: read as well, and written instead of --ledger")
     p.add_argument("--mode", choices=["full", "reuse"], required=True); p.add_argument("--record", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "name":
@@ -313,7 +308,7 @@ def main(argv=None):
     else:
         if not cmd:
             ap.error("run needs -- COMMAND...")
-        rc, how, rec = run(a.audit, a.ledger, a.mode, a.record, cmd, pr_ledger=a.pr_ledger)
+        rc, how, rec = run(a.audit, a.ledger, a.mode, a.record, cmd)
         gh = os.environ.get("GITHUB_OUTPUT")
         if gh:
             with open(gh, "a") as f:

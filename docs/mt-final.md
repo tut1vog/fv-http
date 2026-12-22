@@ -494,7 +494,7 @@ MT 自身的限制：
 
 ```bash
 nix develop -c scripts/check-mt.sh            # 构建 theories/MT*.v，并做上表的 MT 检查
-nix develop -c python3 scripts/pr-check.py    # 全部拦合并的检查
+nix develop -c python3 scripts/pr-check.py    # 提交前的全部检查
 ```
 
 有意修改核心定义或陈述时，须运行 `scripts/mt-freeze.py --write`，并在新的基线中说明理由。

@@ -1,6 +1,6 @@
 # AR 维护流程（AR-F13）
 
-AR v1.0 冻结后（[`ar-final.md`](ar-final.md) 第 12 节），登记靠下面的流程维护。每一步都有一条检查兜底：漏做时 CI 的 `asset-registry` 作业会失败（FAIL）或在 PR 报告中要求复核（REVIEW）。日常的完整检查是 `make check-ar`。
+AR v1.0 冻结后（[`ar-final.md`](ar-final.md) 第 12 节），登记靠下面的流程维护。每一步都有一条检查兜底：漏做时 `scripts/pr-check.py` 会报告失败（FAIL）或要求复核（REVIEW），每日的 CI 运行会失败。日常的完整检查是 `make check-ar`。
 
 ## 1. 新增资产
 
