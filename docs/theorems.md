@@ -2144,6 +2144,22 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTRelDec.on_transfer` | 合法域上的可计算性传递 | `PreComposes`、可计算归约 |
 | `MTRelDec.legal_domain_matters` | 合法域改变可计算性结论 | 参考模型 |
 
+## 69. 元理论 MT-IV-FINAL（MT-F42–MT-F45、MT131–MT140）
+
+见 [`mt-v14.md`](mt-v14.md)。一般抽象层与合成实例；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTRelDec.modn_domain_total`、`MTRelDec.modn_image_total` | 反例实例的研究域与抽象像都是全域 | 参考模型 |
+| `MTRelDec.no_computable_rep` | 有可计算抽象判定器而无可计算代表元 | 参考模型 |
+| `MTRelDec.semantic_refinement_not_enough` | 复合封闭下仅语义细化不够 | 参考模型 |
+| `MTRelDec.finite_uniform_data` | 有限判定器集合合成统一判定数据 | 索引可比较 |
+| `MTSynth.object_dec` | 因子分解加抽象判定数据给出逐对象判定 | 数据 |
+| `MTSynth.system_dec` | 加统一精确列表给出系统级判定 | 数据 |
+| `MTSynth.totalon_not_total`、`MTSynth.decideson_not_totalon` | 三种停机规约严格不同 | 参考模型 |
+| `MTSynth.single_instance_computable` | 单一实例由常值程序判定 | 逻辑二选一 |
+| `MTSynth.equivalent_representations` | 双向可计算归约保持可计算性 | `PreComposes` |
+
 ## 68. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
 
 EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 62 条已有定理，每条都按源码陈述记下量词、前提、结论、是否固定实例，以及「它不说什么」。陈述散列由 `scripts/check-eval.py` 核对。登记不评分，也不表示定理能解释所关联的现象。例如：`Kettle.cl0_needs_a_deviation` 对所有 RFC profile 成立，但只在一段固定载荷上；`SDControls.ctl_p_clte` 是作者按公开类别写出的抽象配置上的计算，属于分类；`BodyDev.pair_ngx_xspec` 的前提恰好排除了 CL.0 所需的情形。见 [`eval-v1.md`](eval-v1.md) 第 5 节。

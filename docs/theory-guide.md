@@ -334,6 +334,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 11. [`mt-v11.md`](mt-v11.md)：MT-IV-B。有限性分类与分离矩阵、到可判定性的附加条件矩阵、计算依据矩阵。代码在 `theories/MTFinite.v`，合成实例在 `theories/MTFinInst.v`。
 12. [`mt-v12.md`](mt-v12.md)：MT-IV-C。三种可判定、计算性主张审计、外部库评估与依赖决策。代码在 `theories/MTComput.v`。
 13. [`mt-v13.md`](mt-v13.md)：MT-IV-D。语义充分性到抽象判定器的条件与反例。代码在 `theories/MTRelDec.v`。
+14. [`mt-v14.md`](mt-v14.md)：MT-IV-FINAL。四层传递条件、否定结果分类、对研究目标第三项的义务矩阵。代码在 `theories/MTSynth.v`。
 
 ### 理论解释能力评价 EVAL
 

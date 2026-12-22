@@ -128,6 +128,7 @@
 | EVAL-II | 只评 L1、L2，不说明能否从 Profile 推出现象。审计与判定由执行 EVAL-I 的同一评价者完成，外部审阅 `NOT_PERFORMED`；脚本只检查结构、引用与规则一致，不检查判断本身。定理清单限于 EVAL-I 索引的 62 条，清单外的定理不使用。36 条组件前提中 32 条在定理层面无依据，3 条定理没有可满足性见证 | [`eval-v2.md`](eval-v2.md) 第 8 节 |
 | MT-IV-C | 计算模型只是参数化接口加两个参考实例；没有可枚举、复合封闭且带通用求值器的模型；合法性谓词下的部分判定未进接口；外部库试验是一次性本地结果 | [`mt-v12.md`](mt-v12.md) |
 | MT-IV-D | 否定结果相对于合成模型的性质，不是任何 HTTP 性质的不可判定性；固定 HTTP 候选的抽象判定器未研究；没有带通用求值器的模型 | [`mt-v13.md`](mt-v13.md) |
+| MT-IV-FINAL | 固定 HTTP 候选在非平凡合法域上的判定算法与不可判定边界均未建立；系统级链条只在 Rocq 层；部分停机反例用极小模型 | [`mt-v14.md`](mt-v14.md) |
 | 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8k、N8o1–N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12），本轮没有减少这一层；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
 <!-- END entry limitations-scope -->
 
