@@ -189,6 +189,7 @@ flowchart TD
 | 语义与有效终极命题（MT-II-A） | 已证（抽象框架） | `MTSemanticStrength.cq_iff_logical`、`MTSemanticStrength.lem_central`、`MTEffective.effective_semantic`、`MTEffective.effective_raw_decider`、`MTRepresentation.representation`、`MTCharacterization.pointwise_not_global` | 语义命题等价于逐点排中律；有效命题给出 Σ 类型判定器；可表达性是区分等价类的上下文精确关系，满射时才是商嵌入（`MTCharacterization.quot_corr`），见 [`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md) |
 | PC、P3 → MT（HTTP 研究域） | 已证（过近似；条件性：PC 局部合同 H8a–H8g） | `MTHttp.simto_over`、`MTHttp.evidence_then_sim`、`MTHttpHap.hap_simto`、`MTHttpHap.hap_over`、`MTHttpHap.hap_p3`、`MTHttp.h1_not_total` | HAProxy 分阶段模型经 PC 证据被 Profile v3 后端 profile 模拟，单独与 nginx 参考前端两种上下文都是 `CompOver`；HAProxy 的精确等价未证，见 [`mt-v3.md`](mt-v3.md) |
 | 端口轨迹组合性 → HTTP 上下文精确性（MT-II-C） | 已证（H1：单个可变后端槽位，固定的 nginx 参考前端） | `MTPortTrace.par_fintrace`、`MTPortTrace.par_trace_eq`、`MTHttpCompose.ice_iff_traceeq`、`MTHttpCompose.seceq_iff_traceeqp`、`MTHttpCompose.h1x_expressive`、`MTHttpBuf.buf_ctx`、`MTHttpEff.h1_no_rawrep` | 组件级端口轨迹相等等价于一切上下文中的精确表达；缓冲式后端是第一个独立精确实例；完整 H1 无有效原始表示，有效子研究域 `H1E` 经恒等嵌入接入，见 [`mt-v4.md`](mt-v4.md) |
+| 执行层标准 → 观察 → SD 载体（MT-III-A） | 已证（阶段 1，缓冲式后端；阶段 2、3 未证） | `MTSufficiency.obs_sufficient_iff`、`MTSufficiency.sd_correct_iff`、`MTSufficiency.stage1_blocks`、`MTHttpCrit.buf_commit_sufficient`、`MTHttpCrit.buf_sd_reduces` | 观察充分性复用 `PSRealize.expressible_iff`；SD 正确性拆成三个可分别失败的阶段；独立基准 `CommitOK` 不引用 SD、DA、PES、P3，见 [`mt-v5.md`](mt-v5.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

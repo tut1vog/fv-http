@@ -1938,6 +1938,27 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTHttpBuf.buf_ctx` | 缓冲式后端与 `BStep mr` 在一切 H1 上下文中观察相等 | 任意读取器 |
 | `MTHttpBuf.buf_hap_exec` | 用 HAProxy 解析器时缓冲式后端有提交请求的执行 | — |
 
+## 55. 元理论 MT-II 收尾与 MT-III-A（MT-F11、MT-F12、MT41–MT50）
+
+见 [`mt-v5.md`](mt-v5.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTHttpCompose.h1w_expressive_iff` | 限制实现成员资格后精确可表达 ⇔ 限制内的定义域组件都可表示 | 固定上下文与候选语义 |
+| `MTHttpCompose.h1x_maximal` | H1X 可表达且最大 | 同上 |
+| `MTHttpEff.indexed_not_raw` | 可索引不推出原始表示 | — |
+| `MTHttpEff.h1e_expressive` | 有效子研究域上族内读取器空间精确可表达 | — |
+| `MTSufficiency.obs_sufficient_iff` | 观察充分 ⇔ 可达执行上同观察同判决 | — |
+| `MTSufficiency.witness_unique` | 观察层见证在可达观察上唯一 | — |
+| `MTSufficiency.refine_sufficient` | 观察精化保持充分性 | 可达执行上区分不少 |
+| `MTSufficiency.sd_correct_iff` | SD 正确 ⇔ 存在满足 SD 匹配的观察层见证 | — |
+| `MTSufficiency.stage1_blocks` | 观察不充分时任何 SD 都不正确 | — |
+| `MTSufficiency.stage2_blocks` | SD 映射合并标准区分的执行时任何 SD 谓词都不正确 | — |
+| `MTHttpCrit.hobs_img` | H1 执行层的可达运行投影恰好是 H1 单独观察 | — |
+| `MTHttpCrit.buf_commit_sufficient` | 后端提交完整性在缓冲式后端的端口观察上充分 | 任意读取器、任意 `Rq` |
+| `MTHttpCrit.hidden_insufficient` | 读内部状态的标准一般不充分 | — |
+| `MTHttpCrit.buf_sd_reduces` | 相对 `CommitOK` 的 SD 正确性化为观察上的 `SDMatches` | — |
+
 ## 58. Profile 3.0 P3-FINAL（P3-F11、P3-156–P3-160）
 
 见 [`p3-final.md`](p3-final.md)。Profile 3.0 — FROZEN；冻结清单 `docs/p3-v3-frozen.txt`。
