@@ -158,6 +158,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-II-B2（IV31–IV40） | 完成：N8j 改为机器证明，拆出一行机器证明与两行人工审查；`TgtR`、`HandR`、`CloseR` 都是程序侧关系。同时登记处理函数合同的跨构建边界（IV-F05），头部处理的状态更新改为从后置条件推出，剩余的框架条件单独登记（IV-F06）。下一步 IV-II-B3（Host 检查与 `process_host` 的完整合同）、IV-II-B4（其余处理函数与 `process_request_header`）、IV-II-C（调用循环、状态传递与局部合同的组合） | [`iv-v4.md`](iv-v4.md) |
 | 联合设计评审 JD-II-A（JD11–JD20）与 JD-F01–F05 | 完成：研究域 D1 的形式登记，九个观察接口的清单，两个目标的定义、判定与 SD 对应，充分性矩阵与七项剩余义务；评价程序按交叉评审修订 | [`jd-ii-a-v1.md`](jd-ii-a-v1.md)、[`jd-v1.md`](jd-v1.md) |
 | 候选理论比较 JD-C-I（JDC01–JDC10） | 完成：候选的组成与适配层登记，三层比较关系，七种退化情形，T₀、T₁、T₂ 的登记与比较，五项剩余义务；`make check-jdc` | [`jd-c-v1.md`](jd-c-v1.md) |
+| JD-C-II（JD-F15、JDC11–JDC20） | 完成：候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，T₂ 适用范围，独立性审计与可推导性矩阵；`make check-jdc` | [`jd-c-ii-v1.md`](jd-c-ii-v1.md) |
 | 具体实现验证 IV-II-B3（IV41–IV50） | 完成：Host 合同 N8d 改为一体化构建中的机器证明；`ngx_http_process_host` 的函数体证明；N8i2 缩减为两个处理函数。同时更正两个定理的适用域表述（IV-F07），把跨构建边界从局部合同移到组合结论（IV-F08）。下一步 IV-II-B4（其余处理函数与 `process_request_header`）、IV-II-C | [`iv-v5.md`](iv-v5.md) |
 <!-- END entry roadmap-done -->
 
