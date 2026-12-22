@@ -29,7 +29,7 @@
 Require Import VST.floyd.proofauto.
 From Stdlib Require Import List.
 From NginxFV Require SpecKeepalive SpecPrhHeader SpecRequestLine.
-From NginxFV.Prh Require VsDefs VsSetDefs PrhDefs.
+From NginxFV.Prh Require VsDefs VsSetDefs PrhVsLayout PrhDefs.
 From NginxFV.Hnd Require KaDefs KaRun KaWit.
 From FvHttp Require Bytes Spec CompTrace ReqFwd INVCore PCCore PCComp PCEvid.
 From FvNgxBridge Require ImplDecide PCNgxDecide PCNgxConn IVNgxClose IVNgxCloseConn.
@@ -106,8 +106,10 @@ Definition prh_post_sep RQ REG LG gv sh shw shq sh_ro r V ds vn VNo srvs lgs si 
           (gv, sh, shw, shq, sh_ro, r, V, ds, vn, VNo, srvs, lgs, si, ci, acs, p_host, p_cl, p_te, p_ka, p_srv, x, h) xs evs).
 
 Section Keeps.
+  Import NginxFV.SpecPrhHeader.
   Import NginxFV.Prh.PrhDefs.
   Import NginxFV.Prh.ngx_http_process_request_header.
+  Import NginxFV.Prh.PrhVsLayout.
 
   (** What the caller must hand over and what it gets back: the same
       values in [method], [http_version] and [connection_type], whatever
