@@ -2051,6 +2051,25 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTSDAssess.sd_count_sound`、`MTSDAssess.sd_count_not_complete` | SD 对计数完整性可靠、不完备 | 缓冲式后端 |
 | `MTSDAssess.sd_sem_neither` | SD 对语义完整性既不可靠也不完备 | 缓冲式后端 |
 | `MTSDAssess.no_count_view_faithful` | 没有载体谓词同时忠实于计数完整性与视图对应 | 缓冲式后端，急切读取器 |
+
+## 具体实现验证 IV-I（IV01–IV10）
+
+见 [`iv-v1.md`](iv-v1.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IVHapPES.view_hap` | `R_hap` 保持 PES 视图（method、target、content） | — |
+| `IVHapPES.hap_reader`、`IVHapPES.rfc_reader` | HAProxy 模型、RFC 后端都满足链对后端读取器的三项要求 | — |
+| `IVHapPES.ka_fwd` | nginx 的每个合法转发都满足接受条件 `KA_s` | `ok_of`、`part` 拼回原文 |
+| `IVHapPES.pesh_ok` | 链轨迹上被转发的请求都满足 `ok_of` 与 `KA_s` | `part` 拼回原文 |
+| `IVHapPES.racc_hap` | HAProxy 自己的解析器在自身接受条件 `KA_h` 上满足 `RAcc` | — |
+| `IVHapPES.hap_no_contract`、`IVHapPES.sysc_hap_false` | HAProxy 的解析器不满足任何界下的 `PContract`，以它为参考读取器时 `SysC` 恒为假 | — |
+| `IVHapPES.ka_h_not_all` | 有合法转发被严格读取器接受而被 HAProxy 拒绝 | 见证 |
+| `IVHapPES.chain_pes`、`IVHapPES.chain_trace_pes`、`IVHapPES.chain_impl_pes` | 链、链轨迹、符合链的实现满足 `GuarE`、`CausalE`，不需要 `KA`、`RAcc`、`SysC` 前提 | 后端读取器满足 `BackReader`、`part` 拼回原文 |
+| `IVNgxHap.nh_pes_cond` | 双实现组合的 `pes140_impl` 实例，保留 `KA`、`RAcc`、`SysC` | nginx 局部合同、配置、`Env`、`IGave` |
+| `IVNgxHap.nh_pes` | 同上，三个前提已消去；观察属于参考双端系统 | nginx 局部合同、配置、`Env`、`IGave` |
+| `IVNgxHap.nh_pes_witness` | 两请求联合运行同时满足全部前提，观察有两个输入、两个输出 | 具体配置 |
+| `IVNgxHap.nh_pes_excludes` | 没有转发的提交违反 `GuarE` 与 `CausalE` | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
