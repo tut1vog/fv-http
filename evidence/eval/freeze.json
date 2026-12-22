@@ -44,7 +44,13 @@
   "evidence/eval/round-4b/sd.json": "02550fc78ba8db4456d6c0abd92abaddaf07b10cc8c51c3c4ef89fc38003140e",
   "docs/eval-protocol-v7.md": "545a4c8a0bb7d1018c8f06e5452d30861c0be0f3445ad96150cb4dfd48150b31",
   "evidence/eval/rubric-7.json": "b08413160695e102a392f9e39a1ff03973f60e1e209b12962b44e99eb7056362",
-  "evidence/eval/schema-7.json": "9a02f1900e8ce0ed2ebfa1f0713d0ef75ec3ede009efe25fd2aa709d216022cc"
+  "evidence/eval/schema-7.json": "9a02f1900e8ce0ed2ebfa1f0713d0ef75ec3ede009efe25fd2aa709d216022cc",
+  "evidence/eval/round-5/object.json": "fcc8724734621b554623897d5e8267065a8aba8814efc0b148584882034940f5",
+  "evidence/eval/round-5/joint.json": "eb3b72bef7a2a86454c7aa885a2fe48587df8da053acdc6ce72aac4f423494c1",
+  "evidence/eval/round-5/basis.json": "cd858023d5fa6dd06d4ab2ffaa4b6d4a9d4da0b77957c730c833b136c169de01",
+  "evidence/eval/round-5/derivations.json": "0b064c2d71bf59b55a672025c67caa6f333dcd7cd33e344999040d97bdb3f78a",
+  "evidence/eval/round-5/theorems.json": "ac5561b35b841ce67e5aefe85cf3bd4a72480bc410f948bdf27df07a19c4394d",
+  "evidence/eval/round-5/general.json": "64fe351f3b3f492088108646915e46cd301dffe0e0ca8a8e607a10a70dc606cc"
  },
  "protocols": {
   "1": "465437eacc014ff64022db638b1c2f1510cb8d2e",
@@ -53,7 +59,7 @@
   "4": "3282926c31e65c9a5120ebd27601e8c718c4dbf9",
   "5": "9f76b96a7784734b8bc9558418a16ee0ea004767",
   "6": "57113b9e353ae85a5bed02fcc1f80de5f0c5a44d",
-  "7": null
+  "7": "f1300201e3f763daaa78c1cb22cf17ec6c217957"
  },
  "benchmarks": [
   {
@@ -122,6 +128,19 @@
     "evidence/eval/round-4b/sd.json"
    ],
    "commit": "81cbc6c18188cf8f39d047b65c6ce5a53a1bb6e3"
+  },
+  {
+   "round": "round-5",
+   "protocol": 7,
+   "files": [
+    "evidence/eval/round-5/object.json",
+    "evidence/eval/round-5/joint.json",
+    "evidence/eval/round-5/basis.json",
+    "evidence/eval/round-5/derivations.json",
+    "evidence/eval/round-5/theorems.json",
+    "evidence/eval/round-5/general.json"
+   ],
+   "commit": null
   }
  ]
 }

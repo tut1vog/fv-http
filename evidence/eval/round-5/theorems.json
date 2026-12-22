@@ -1,0 +1,247 @@
+{
+ "schema": "eval-indep-theorem/1",
+ "round": "round-5",
+ "note": "协议 v7 第 4、5、7 节：每条推导定理一行。",
+ "rows": [
+  {
+   "name": "BodyDev.cl0_backend_smuggles",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "introduced_for_source",
+    "commit": "db904c8",
+    "instance": "none",
+    "why": "偏差词汇 cl0_all 在 #98 中为 Kettle 的 CL.0（Kettle.cl0_needs_a_deviation）加入；主张 CL-033 来自同一来源 SRC-K2022。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "BodyDev.cl0_backend_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   }
+  },
+  {
+   "name": "BodyDev.zero_cl_hops_disagree",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "none",
+    "instance": "none",
+    "why": "cl0_all 为 Kettle 的 CL.0 加入，不是为主张 CL-102 的来源 Watchfire 加入。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "BodyDev.zero_cl_hops_disagree",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   }
+  },
+  {
+   "name": "Browser.csd_hijack",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "introduced_for_source",
+    "commit": "c66d31e",
+    "instance": "none",
+    "why": "同 Browser.csd_smuggles。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "Browser.csd_hijack",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   }
+  },
+  {
+   "name": "Browser.csd_smuggles",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "introduced_for_source",
+    "commit": "c66d31e",
+    "instance": "none",
+    "why": "Browser 文件头写明为 Kettle 2022 的客户端侧 desync 加入，skip_x 是其中的偏差。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "Browser.csd_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   }
+  },
+  {
+   "name": "ConnState.first_request_routing",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "introduced_for_source",
+    "commit": "2c6d3db",
+    "instance": "none",
+    "why": "route_first 在 #102 中为首个请求路由加入；主张 CL-028 来自 SRC-K2022。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "ConnState.first_request_routing",
+    "why": "陈述本身计算了该路由函数在固定写出上的结果"
+   }
+  },
+  {
+   "name": "ConnState.pause_desync",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "introduced_for_source",
+    "commit": "2c6d3db",
+    "instance": "none",
+    "why": "偏差 reuse_after_timeout 与 tstream 在 #102 中为暂停型 desync 加入（文件头：the pause-based desync）；主张 CL-043 来自 SRC-K2022。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "ConnState.pause_desync",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   }
+  },
+  {
+   "name": "ExpectTiming.expect_timing_safe",
+   "generality": "parametric",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "none",
+    "instance": "none",
+    "why": "ExpectTiming 为 Kettle 2025 的 Expect 类加入，不是为主张 CL-111 的来源 SRC-TREQS 加入。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "TwoHop.first_request_validation_bypass",
+    "why": "合规写出加动作 CSend 满足 c_ok；排程取任意非 SFinalSkip 动作"
+   }
+  },
+  {
+   "name": "H2Stream.ex_progressive_smuggles",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "none",
+    "instance": "none",
+    "why": "逐段转发取自 RFC 9113 §8.1.1 的原文（#20 引用），提交没有指向这个来源。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "H2Stream.ex_progressive_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   }
+  },
+  {
+   "name": "H2Trans.ex_cl_verbatim_smuggles",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "none",
+    "instance": "none",
+    "why": "BfClVerbatim 是 RFC 9113 翻译决策点的一个取值（#18 的六个决策点），提交没有指向这个来源。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "H2Trans.ex_cl_verbatim_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   }
+  },
+  {
+   "name": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "none",
+    "instance": "none",
+    "why": "$uri 的行为取自 nginx 源码模型（proxy_lengths 分支与 NgxUri.ngx_norm），不是为这个来源写的偏差；配置选择写在陈述里。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "NgxNgx.ngx_ngx_uri_var_smuggles",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   }
+  },
+  {
+   "name": "RespWriters.node_cl_poison",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "none",
+    "instance": "none",
+    "why": "#119 的见证是 Node 应用写出错误的 Content-Length，没有指向主张 CL-161 的来源。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "RespWriters.node_cl_poison",
+    "why": "陈述本身就是固定例子，写死的取值即被满足的前提"
+   }
+  },
+  {
+   "name": "TwoHop.first_request_routing_pair",
+   "generality": "fixed_instance",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "introduced_for_source",
+    "commit": "a175208",
+    "instance": "none",
+    "why": "TwoHop 文件头写明为 Kettle 2022 的首个请求校验与路由加入。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "TwoHop.first_request_routing_pair",
+    "why": "陈述本身计算了该路由函数在固定写出上的结果"
+   }
+  },
+  {
+   "name": "TwoHop.two_hop_no_hv",
+   "generality": "parametric",
+   "leak": {
+    "value": "none",
+    "why": "结论由定理计算或证明得到；前提与定义中没有写入来源的结果陈述（round-2b 审计同样为 none）"
+   },
+   "specialization": {
+    "definition": "none",
+    "instance": "none",
+    "why": "TwoHop 的字段伪装部分为 Kettle 2025 加入，不是为主张 CL-112 的来源 SRC-TREQS 加入。固定字节没有与来源例子逐字比对，instance 记 none"
+   },
+   "satisfiable": {
+    "value": "formally_satisfiable",
+    "witness": "TwoHop.first_request_validation_bypass",
+    "why": "该定理给出非空的合规写出序列"
+   }
+  }
+ ]
+}
