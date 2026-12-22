@@ -1915,7 +1915,16 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3PreFreeze.p3_matrix` | 关系矩阵的十二项：`StepSim ⇒ SObsLe ⇒ OObsLe ⇒ VObsLe` 与各步反向的反例，`SObsLeBy eq ⇔ SObsLe`，`KStep ⇒ KTrace`，`KTrace ⇒ KBy R`，`KBy ⇏ KTrace`，`PObsLe ⇒ ObsLe` 与反向反例 | 顺序与可见观察限选项类型；`KBy R` 要求 `R` 自反 |
 | `P3PreFreeze.p3_prefreeze` | 统一入口：上面两项的合取 | — |
 
-## 54. 元理论 MT-II-C（MT-F08–MT-F10、MT31–MT40）
+## 58. Profile 3.0 P3-FINAL（P3-F11、P3-156–P3-160）
+
+见 [`p3-final.md`](p3-final.md)。Profile 3.0 — FROZEN；冻结清单 `docs/p3-v3-frozen.txt`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Final.p3_compat` | 与 Profile v1、v2 的兼容性：`P3Conservative ∧ P3RefineEmbed` | 各项的前提照原文（`Progress`；`WellFormedPlus`、`Compatible`、`ExtContract`） |
+| `P3Final.p3_final` | 冻结入口：兼容性与 `P3PreFreeze`（全部阶段基线、关系矩阵十二项） | — |
+
+## 59. 元理论 MT-II-C（MT-F08–MT-F10、MT31–MT40）
 
 见 [`mt-v4.md`](mt-v4.md)。不修改任何冻结定义。
 
@@ -1940,7 +1949,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTHttpBuf.buf_ctx` | 缓冲式后端与 `BStep mr` 在一切 H1 上下文中观察相等 | 任意读取器 |
 | `MTHttpBuf.buf_hap_exec` | 用 HAProxy 解析器时缓冲式后端有提交请求的执行 | — |
 
-## 55. 元理论 MT-II 收尾与 MT-III-A（MT-F11、MT-F12、MT41–MT50）
+## 60. 元理论 MT-II 收尾与 MT-III-A（MT-F11、MT-F12、MT41–MT50）
 
 见 [`mt-v5.md`](mt-v5.md)。不修改任何冻结定义。
 
@@ -1961,14 +1970,29 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTHttpCrit.hidden_insufficient` | 读内部状态的标准一般不充分 | — |
 | `MTHttpCrit.buf_sd_reduces` | 相对 `CommitOK` 的 SD 正确性化为观察上的 `SDMatches` | — |
 
-## 58. Profile 3.0 P3-FINAL（P3-F11、P3-156–P3-160）
+## 61. 元理论 MT-III-B（MT-F13–MT-F15、MT51–MT60）
 
-见 [`p3-final.md`](p3-final.md)。Profile 3.0 — FROZEN；冻结清单 `docs/p3-v3-frozen.txt`。
+见 [`mt-v6.md`](mt-v6.md)。不修改任何冻结定义。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `P3Final.p3_compat` | 与 Profile v1、v2 的兼容性：`P3Conservative ∧ P3RefineEmbed` | 各项的前提照原文（`Progress`；`WellFormedPlus`、`Compatible`、`ExtContract`） |
-| `P3Final.p3_final` | 冻结入口：兼容性与 `P3PreFreeze`（全部阶段基线、关系矩阵十二项） | — |
+| `MTBaseline.baseline_chain` | 语义完整性 ⇒ 视图对应 ⇒ 计数完整性；HAProxy 关系 ⇒ 视图对应 | — |
+| `MTBaseline.view_not_sem` | 视图对应不推出语义完整性 | 可达运行 |
+| `MTBaseline.faithful_no_bad` | 忠实稳定读取器的模型中没有违反其关系的运行 | `faithful_tr`、`accept_stable` |
+| `MTBaseline.spec_good_commit` | RFC profile 读取器有满足语义完整性的提交运行 | profile `strict` |
+| `MTBaseline.fixed_nontrivial` | 一个固定合成模型内两种判决都有 | 急切读取器 |
+| `MTBaseline.sd_count` | `HopSI` 与 `Exclusive` 推出读方消息不多于写方消息 | 任意载体 |
+| `MTBaseline.classification` | 五个性质的蕴含与反例；SDsafe 只推出计数 | 可达运行 |
+| `MTBaseline.view_not_on_carrier` | 视图对应不是 SD 载体的函数 | 两个读取器 |
+| `MTBaseline.wf_transfer` | 良构性从运行迁移到载体 | 任意读取器 |
+| `MTBaseline.h1_instance` | 执行、观察、载体在 RFC 读取器的运行上贯通 | profile `strict`，一个运行 |
+| `MTSDCarrier.buf_exec` | 每个可达运行与一个 `CompTrace` 执行锁步对应，记录相同 | 任意读取器 |
+| `MTSDCarrier.alphaX_h1hop` | 执行级载体等于 SD 的 `h1hop` | 任意读取器 |
+| `MTSDCarrier.reader_hidden` | 同一观察对应 SDsafe 与违反 `HopSI` 的载体 | 两个读取器 |
+| `MTSDCarrier.carrier_factor` | 载体是观察的函数 | 忠实、稳定、消息终点忠实 |
+| `MTSDCarrier.contract_sdsafe` | 载体满足 `BridgeSafe` | 同上 |
+| `MTSDCarrier.noclose_chain` | 语义基准、SDsafe 与载体分解同时成立 | 忠实、稳定、从不在接受时关闭 |
+| `MTSDCarrier.alphaO_needs_contract` | 合同之外观察级映射判错 | 不忠实读取器 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
