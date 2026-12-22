@@ -11,6 +11,9 @@
     things that exist: files, theorems, each other;
   - numbers marked <!-- jd:key -->N<!-- /jd --> in the two documents;
   - the rehearsal suite passes the input checks of jd_eval;
+  - JD-F10: every execution record of the rehearsal, read as an execution of
+    D1 (JDDomain.exec), is legal, and jd_eval's Q-CROSS and Q-END agree with
+    the Rocq definitions written out again here;
   - JD-II-A (docs/jd-ii-a-v1.md): every cell of the sufficiency matrix and
     every interface has one of the five values and points to theorems that
     exist or to registered obligations; every obligation is in the report.
@@ -24,6 +27,7 @@ import jd_eval as J
 D = "evidence/jd/round-1/"
 DOCS = ["docs/jd-v1.md", "docs/phase-2.md"]
 SUFF, SDOC = "evidence/jd/round-2/sufficiency.json", "docs/jd-ii-a-v1.md"
+SYS, SYSDOC = "evidence/jd/round-3/system.json", "docs/jd-ii-b-v1.md"
 KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
 MARK = re.compile(r"<!-- jd:([\w.-]+) -->(.*?)<!-- /jd -->")
 
@@ -86,6 +90,56 @@ def audit():
         out[f"rep.{k}.no_conclusion"] = c[k, False]
     out["rep.met.not_described"] = sum(rep(p) == "met" and r3[p["id"]]["description"]["verdict"] != "MET" for p in ph)
     return out
+
+
+def lift(x):
+    """A record of jd_eval as an execution of JDDomain: shift to 0; a reader message
+    [s, m) gets the next start as its consumption end, the last one its message end
+    (the record does not keep it; neither target reads it)."""
+    o = x["w"][0][0]
+    w = [(a - o, b - o) for a, b in x["w"]]
+    r = [(s - o, m - o) for s, m in x["r"]]
+    return w, [(s, m, r[i + 1][0] if i + 1 < len(r) else m) for i, (s, m) in enumerate(r)]
+
+
+def legal(w, r):
+    """JDDomain.Legal."""
+    p = 0
+    for a, b in w:
+        if not (a == p and a < b):
+            return False
+        p = b
+    p = 0
+    for s, m, c in r:
+        if not (s == p and s < m <= c):
+            return False
+        p = c
+    return all(c <= (w[-1][1] if w else 0) for _, _, c in r)
+
+
+def qcross(w, r):
+    """JDDomain.QCross."""
+    return any(all(not (a == s and m <= b) for a, b in w) for s, m, _ in r)
+
+
+def qend(w, r):
+    """JDDomain.QEnd."""
+    return any(a == s and m != b for s, m, _ in r for a, b in w)
+
+
+def projection(suite):
+    """JD-F10: (number of records, records whose Exact the record cannot settle, errors)."""
+    runs = [x for c in suite["cases"] for u in c["units"] for x in u["runs"]] + J.sealed(J.SEED, J.SEALED)
+    bad, open_ = [], 0
+    for x in runs:
+        w, r = lift(x)
+        if not legal(w, r):
+            bad.append(f"projection: {x.get('id', x)} is not a legal execution of D1")
+        elif (qcross(w, r), qend(w, r)) != (J.q_cross(x), J.q_end(x)):
+            bad.append(f"projection: {x.get('id', x)}: jd_eval and JDDomain disagree")
+        gaps = any(m != c for _, m, c in r[:-1])
+        open_ += bool(r) and not gaps
+    return len(runs), open_, bad
 
 
 def main(argv=None):
@@ -151,14 +205,19 @@ def main(argv=None):
         for e in J.check_suite(load(D + name)):
             err(f"{name}: {e}")
 
+    nproj, nopen, perr = projection(load(D + "rehearsal/suite.json"))
+    errs.extend(perr)
+
     suff = load(SUFF)
     obl = [o["id"] for o in suff["obligations"]]
     values = set(suff["values"])
     if values != {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}:
         err("sufficiency.json: values")
     cells = [(f"{row['target']}/{c}", row["cells"].get(c)) for row in suff["matrix"]["rows"] for c in suff["matrix"]["columns"]]
-    if [r["target"] for r in suff["matrix"]["rows"]] != ["Q-CROSS", "Q-END"] or any(v is None for _, v in cells):
-        err("sufficiency.json: the matrix needs every column for Q-CROSS and Q-END")
+    cells = [(f"{row['target']}/{row['domain']}/{c}", v) for row in suff["matrix"]["rows"] for c, v in ((c, row["cells"].get(c)) for c in suff["matrix"]["columns"])]
+    if sorted((r["target"], r["domain"]) for r in suff["matrix"]["rows"]) != sorted((t, d) for t in ("Q-CROSS", "Q-END") for d in suff["matrix"]["domains"]) \
+            or any(v is None for _, v in cells):
+        err("sufficiency.json: the matrix needs every column for Q-CROSS and Q-END on every domain")
     for who, x in [*((k, v) for k, v in cells if v), *((i["id"], i) for i in suff["interfaces"])]:
         v = x.get("value", x.get("status"))
         if v not in values:
@@ -176,6 +235,38 @@ def main(argv=None):
             ref(t["id"], t[k])
     for r in suff["domain"]["legal_execution"] + suff["domain"]["abstract_execution"] + [suff["domain"]["legal"]]:
         ref("D1", r)
+    sysm = load(SYS)
+    sobl = [o["id"] for o in sysm["obligations"]]
+    scells = [(f"{r['id']}/{c}", r["cells"].get(c)) for r in sysm["matrix"]["rows"] for c in sysm["matrix"]["columns"]]
+    if any(v is None for _, v in scells):
+        err("system.json: the matrix needs every column on every row")
+    for who, x in [*((k, v) for k, v in scells if v), *((t["id"], t) for t in sysm["t0"])]:
+        if x["value"] not in values:
+            err(f"{who}: value {x['value']}")
+        if x["value"] == "CONDITIONAL" and not x.get("condition"):
+            err(f"{who}: CONDITIONAL without a condition")
+        if x["value"] == "OPEN" and not any(r in sobl for r in x["refs"]):
+            err(f"{who}: OPEN without an obligation")
+        for r in x["refs"]:
+            ref(who, r, sobl)
+    for l in sysm["levels"]:
+        for r in (l["ref"], l.get("general")):
+            if r:
+                ref(l["id"], r)
+    for rel in sysm["relations"]:
+        for r in rel["refs"]:
+            ref("relation", r)
+    for o in sysm["obligations"]:
+        for r in o["refs"]:
+            ref(o["id"], r)
+    stext = open(path(SYSDOC), encoding="utf-8").read()
+    for i in sobl + [r["id"] for r in sysm["matrix"]["rows"]] + [t["id"] for t in sysm["t0"]]:
+        if i not in stext:
+            err(f"{SYSDOC}: {i} is not in the report")
+    for i in re.findall(r"\bRS-\d+\b", stext):
+        if i not in sobl:
+            err(f"{SYSDOC}: no {i}")
+
     text = open(path(SDOC), encoding="utf-8").read()
     for i in obl + [x["id"] for x in suff["interfaces"]]:
         if i not in text:
@@ -196,7 +287,7 @@ def main(argv=None):
     for i in ids:
         if i not in text:
             err(f"{i} is in no document")
-    print("\n".join("check-jd: " + e for e in errs) if errs else f"check-jd: {len(ids)} records, {len(counts)} counts, {len(result)} pilot cases, {len(cells)} matrix cells, {len(suff['interfaces'])} interfaces: ok")
+    print("\n".join("check-jd: " + e for e in errs) if errs else f"check-jd: {len(ids)} records, {len(counts)} counts, {len(result)} pilot cases, {len(cells)} matrix cells, {len(suff['interfaces'])} interfaces, {len(scells)} system cells, {nproj} records projected ({nopen} with Exact unsettled): ok")
     return 1 if errs else 0
 
 

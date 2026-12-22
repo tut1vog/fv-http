@@ -83,7 +83,7 @@
   },
   {
    "id": "OQ-08",
-   "question": "系统层的存在性结论怎样判定，过度近似怎样评价？（第二阶段核心问题）",
+   "question": "系统层的存在性结论怎样判定，过度近似怎样评价？（第二阶段核心问题；JD-II-B 已给出层次与表示方式的分界，实现类上的 Grounded 仍开放）",
    "why": "单条执行可判定推不出系统层可判定；精化只给出观察的包含，抽象系统的违反可能没有对应的真实执行",
    "owner": "JD、MT",
    "stage": "JD-II、JD-IV",
@@ -91,7 +91,10 @@
    "refs": [
     "MTEval.joint_not_preserving",
     "JDSystem.over_spurious",
-    "JDSystem.can_lpo"
+    "JDSystem.can_lpo",
+    "JDLift.weakest",
+    "JDLift.finite_not_decidable",
+    "docs/jd-ii-b-v1.md"
    ]
   },
   {

@@ -201,6 +201,40 @@ class Refusals(unittest.TestCase):
         self.suite["cases"][0]["units"][0]["unreachable"] = {"ref": "M.t"}
         self.assertEqual(J.evidence(self.suite["cases"][0]), {"Q-CROSS": "NO_UNIT"})      # not SETTLED, not SAFE
 
+    def test_label_facts(self):
+        """JD-F09: label_facts of the wrong type is refused, not a TypeError."""
+        for v in (None, {"a": 1}, [{}], ["f", "f"], "f"):
+            self.suite["cases"][0]["label_facts"] = v
+            self.refused("suite", "label_facts is not a list of distinct names")
+
+    def test_types(self):
+        """JD-F09: any value of a wrong type, anywhere in the first case or in an answer, is refused without raising."""
+        bad = [None, {}, "x", 1, True, [], [None], [{}], [[]]]
+
+        def paths(x, p=()):
+            yield p
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    yield from paths(v, p + (k,))
+            elif isinstance(x, list):
+                for i, v in enumerate(x[:2]):
+                    yield from paths(v, p + (i,))
+
+        def put(x, p, v):
+            x = copy.deepcopy(x)
+            y = x
+            for k in p[:-1]:
+                y = y[k]
+            y[p[-1]] = v
+            return x
+        for p in [("cases", 0) + q for q in paths(self.suite["cases"][0]) if q]:
+            for v in bad:
+                J.check_suite(put(self.suite, p, v))
+        k = next(iter(self.sub["answers"]))
+        for p in [("answers", k) + q for q in paths(self.sub["answers"][k]) if q]:
+            for v in bad:
+                self.assertIn(J.score(self.suite, put(self.sub, p, v))["status"], ("REFUSED", "NOT_ADMITTED", "ADMITTED"))
+
     def test_suite(self):
         C = lambda s: s["cases"][0]
         U = lambda s: C(s)["units"][0]

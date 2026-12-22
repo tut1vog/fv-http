@@ -1,57 +1,632 @@
 {
- "schema": "jd-sufficiency/1",
+ "schema": "jd-sufficiency/2",
  "question": "在冻结的研究域 D1 中，Profile v3 提供的抽象信息是否足以支持 Q-CROSS 与 Q-END 的判断？",
- "values": ["PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"],
+ "values": [
+  "PROVED",
+  "CONDITIONAL",
+  "REFUTED",
+  "OPEN",
+  "NOT_APPLICABLE"
+ ],
  "domain": {
-  "id": "D1", "decided": "2026-12-22，研究负责人",
+  "id": "D1",
+  "decided": "2026-12-22，研究负责人",
   "text": "HTTP/1.1 连接上，写出方与读取方对有限报文序列的边界解释。",
-  "includes": ["单跳连接上的报文读写", "多条连续报文", "提前终止与连接关闭", "已有模型支持的分帧转换", "合法执行与其抽象观察之间的对应"],
-  "excludes": ["缓存、路由与业务后果", "完整多跳部署的端到端性质", "HTTP/2、HTTP/3 自身的完整协议语义", "完整实现的内存、并发与调度行为"],
+  "includes": [
+   "单跳连接上的报文读写",
+   "多条连续报文",
+   "提前终止与连接关闭",
+   "已有模型支持的分帧转换",
+   "合法执行与其抽象观察之间的对应"
+  ],
+  "excludes": [
+   "缓存、路由与业务后果",
+   "完整多跳部署的端到端性质",
+   "HTTP/2、HTTP/3 自身的完整协议语义",
+   "完整实现的内存、并发与调度行为"
+  ],
   "legal": "JDDomain.Legal",
-  "legal_execution": ["JDDomain.exec", "JDDomain.Legal"],
-  "abstract_execution": ["P3Core.Obs", "P3Ord.OObs", "P3Inc.VObs", "MTSDCarrier.alphaX"],
-  "evaluation_material": ["scripts/jd_eval.py", "evidence/jd/round-1/rehearsal/suite.json"]
+  "legal_execution": [
+   "JDDomain.exec",
+   "JDDomain.Legal"
+  ],
+  "abstract_execution": [
+   "P3Core.Obs",
+   "P3Ord.OObs",
+   "P3Inc.VObs",
+   "MTSDCarrier.alphaX"
+  ],
+  "evaluation_material": [
+   "scripts/jd_eval.py",
+   "evidence/jd/round-1/rehearsal/suite.json"
+  ]
  },
  "targets": [
-  {"id": "Q-CROSS", "role": "主要安全性质", "definition": "JDDomain.QCross", "procedure": "JDDomain.qcrossb", "agreement": "JDDomain.qcrossb_spec", "sd": "JDCarrier.cross_sd"},
-  {"id": "Q-END", "role": "主要边界一致性性质", "definition": "JDDomain.QEnd", "procedure": "JDDomain.qendb", "agreement": "JDDomain.qendb_spec", "sd": "JDCarrier.end_hop"}
+  {
+   "id": "Q-CROSS",
+   "role": "主要安全性质",
+   "definition": "JDDomain.QCross",
+   "procedure": "JDDomain.qcrossb",
+   "agreement": "JDDomain.qcrossb_spec",
+   "sd": "JDCarrier.cross_sd"
+  },
+  {
+   "id": "Q-END",
+   "role": "主要边界一致性性质",
+   "definition": "JDDomain.QEnd",
+   "procedure": "JDDomain.qendb",
+   "agreement": "JDDomain.qendb_spec",
+   "sd": "JDCarrier.end_hop"
+  }
  ],
  "interfaces": [
-  {"id": "IF-1", "name": "读方的连接观察", "object": "P3Core.Obs", "instance": "P3Embed.hcont", "input": "连接上的全部字节", "output": "每次读取的结果；接受时含请求、剩余字节与关闭标志", "keeps": "读取次数、每次剩余多少字节", "drops": "写出方怎样分段；丢弃字节的关闭读取中报文的终点", "theorems": ["P3Inc.ISuffix", "P3Embed.of_parser_obs", "JDProfile.conn_legal"], "status": "REFUTED", "refs": ["JDProfile.reader_insufficient"], "note": "同样的字节可以写成一条或两条报文；读方单独的观察在消费终点等于报文终点时也不充分"},
-  {"id": "IF-2", "name": "写出方的分段与读方的连接观察", "object": "P3Core.Obs", "instance": "JDProfile.obs_pair", "input": "写出方依次写出的各段字节", "output": "同 IF-1", "keeps": "写方的全部边界、读方的消费终点", "drops": "丢弃字节的关闭读取中报文的终点", "theorems": ["JDProfile.conn_legal", "JDProfile.spec_legal"], "status": "CONDITIONAL", "refs": ["JDProfile.split_sufficient", "JDProfile.split_insufficient"], "condition": "报文终点就是消费终点（JDProfile.Exact）", "note": "去掉条件即不充分：关闭的接受可以丢弃字节，结果中没有报文的终点"},
-  {"id": "IF-3", "name": "写出方的分段与不含剩余字节的结果", "object": "P3Inc.VObs", "instance": "P3Inc.vw", "input": "同 IF-2", "output": "请求与关闭标志", "keeps": "写方的全部边界、读取次数", "drops": "读方每次消费到哪里", "theorems": ["P3Inc.wait_only"], "status": "REFUTED", "refs": ["JDProfile.view_insufficient"], "note": "满足 Exact 时仍不充分。增量观察 P3Inc.IObs 的输出类型相同"},
-  {"id": "IF-4", "name": "部件的有序观察（读方不固定）", "object": "P3Ord.OObs", "instance": "P3PC.lsp", "input": "端口事件中的输入", "output": "端口事件中的输出；全部事件有次序", "keeps": "写入的字节、交付的请求与响应、关闭及其次序", "drops": "读方的报文边界", "theorems": ["P3PC.oobs_fintrace"], "status": "REFUTED", "refs": ["JDProfile.ordered_insufficient", "JDCarrier.trace_insufficient"], "note": "见证是带缓冲后端的两个读方，端口事件相同；对事件的任何输入输出分类都成立"},
-  {"id": "IF-5", "name": "部件的有序观察，读方已知", "object": "P3Ord.OObs", "instance": "JDCarrier.rtrace", "input": "同 IF-4，另加读方", "output": "同 IF-4", "keeps": "整条执行", "drops": "无", "theorems": ["JDCarrier.trace_run"], "status": "PROVED", "refs": ["JDCarrier.reader_trace_sufficient"], "note": "读方固定时轨迹确定整条执行，因此对任何性质都充分；代价是读方成为观察的一部分"},
-  {"id": "IF-6", "name": "有序观察，忠实的读方", "object": "P3Ord.OObs", "instance": "JDCarrier.faithful_free", "input": "同 IF-4", "output": "同 IF-4", "keeps": "不需要", "drops": "不需要", "theorems": ["MTSDCarrier.contract_sdsafe"], "status": "PROVED", "refs": ["JDCarrier.faithful_free", "JDCarrier.noclose_free"], "note": "在忠实、稳定、报文终点忠实的读方上，两个目标恒不违反。这是安全性结论，不是观察能力"},
-  {"id": "IF-7", "name": "双向连接的 Profile", "object": "P3Chain.JProfW", "instance": "P3Chain.jio", "input": "节点与连接事件", "output": "交付、转发、停止、关闭", "keeps": "事件的种类与次序", "drops": "事件中没有字节位置", "theorems": ["P3Chain.jprof_witness"], "status": "OPEN", "refs": ["RO-02"], "note": "与 IF-4 同类，预计也不充分，但没有给出见证"},
-  {"id": "IF-8", "name": "响应读取", "object": "P3Resp.rout", "instance": "P3Resp.rin", "input": "上下文、字节、连接结束", "output": "响应与消费的字节数", "keeps": "读方每条响应的长度", "drops": "写方的分段；关闭时丢弃的字节", "theorems": ["P3Resp.p3_resp_baseline"], "status": "OPEN", "refs": ["RO-03"], "note": "输出直接含消费长度；响应方向的执行尚未映射到 D1"},
-  {"id": "IF-9", "name": "组合后的观察", "object": "P3Compose.seq", "instance": "P3ADec.ADecomp", "input": "第一个部件的输入", "output": "第二个部件的输出", "keeps": "组合两端", "drops": "中间连接上的字节，也就是 D1 的研究对象", "theorems": ["P3Compose.hide_loses"], "status": "OPEN", "refs": ["RO-04"], "note": "组合按设计隐藏连接；要评价一跳，须在组合之前取两个部件的观察（IF-2）"}
+  {
+   "id": "IF-1",
+   "name": "读方的连接观察",
+   "object": "P3Core.Obs",
+   "instance": "P3Embed.hcont",
+   "input": "连接上的全部字节",
+   "output": "每次读取的结果；接受时含请求、剩余字节与关闭标志",
+   "keeps": "读取次数、每次剩余多少字节",
+   "drops": "写出方怎样分段；丢弃字节的关闭读取中报文的终点",
+   "theorems": [
+    "P3Inc.ISuffix",
+    "P3Embed.of_parser_obs",
+    "JDProfile.conn_legal"
+   ],
+   "status": "REFUTED",
+   "refs": [
+    "JDProfile.reader_insufficient"
+   ],
+   "note": "同样的字节可以写成一条或两条报文；读方单独的观察在消费终点等于报文终点时也不充分"
+  },
+  {
+   "id": "IF-2",
+   "name": "写出方的分段与读方的连接观察",
+   "object": "P3Core.Obs",
+   "instance": "JDProfile.obs_pair",
+   "input": "写出方依次写出的各段字节",
+   "output": "同 IF-1",
+   "keeps": "写方的全部边界、读方的消费终点",
+   "drops": "丢弃字节的关闭读取中报文的终点",
+   "theorems": [
+    "JDProfile.conn_legal",
+    "JDProfile.spec_legal"
+   ],
+   "status": "REFUTED",
+   "refs": [
+    "JDProfile.split_insufficient",
+    "JDProfile.exact_excludes",
+    "JDProfile.split_sufficient"
+   ],
+   "note": "在完整的 D1 上不充分；在 Exact 子域上充分，但 Exact 排除了 D1 中关闭时丢弃剩余字节的合法执行（JDProfile.exact_excludes），所以是研究域的收窄，不是实例化义务。真实实现对应的子域是否满足 Exact 是 RO-01"
+  },
+  {
+   "id": "IF-3",
+   "name": "写出方的分段与不含剩余字节的结果",
+   "object": "P3Inc.VObs",
+   "instance": "P3Inc.vw",
+   "input": "同 IF-2",
+   "output": "请求与关闭标志",
+   "keeps": "写方的全部边界、读取次数",
+   "drops": "读方每次消费到哪里",
+   "theorems": [
+    "P3Inc.wait_only"
+   ],
+   "status": "REFUTED",
+   "refs": [
+    "JDProfile.view_insufficient"
+   ],
+   "note": "满足 Exact 时仍不充分。增量观察 P3Inc.IObs 的输出类型相同"
+  },
+  {
+   "id": "IF-4",
+   "name": "部件的有序观察（读方不固定）",
+   "object": "P3Ord.OObs",
+   "instance": "P3PC.lsp",
+   "input": "端口事件中的输入",
+   "output": "端口事件中的输出；全部事件有次序",
+   "keeps": "写入的字节、交付的请求与响应、关闭及其次序",
+   "drops": "读方的报文边界",
+   "theorems": [
+    "P3PC.oobs_fintrace"
+   ],
+   "status": "REFUTED",
+   "refs": [
+    "JDProfile.ordered_insufficient",
+    "JDCarrier.trace_insufficient"
+   ],
+   "note": "见证是带缓冲后端的两个读方，端口事件相同；对事件的任何输入输出分类都成立"
+  },
+  {
+   "id": "IF-5",
+   "name": "部件的有序观察，读方已知",
+   "object": "P3Ord.OObs",
+   "instance": "JDCarrier.rtrace",
+   "input": "同 IF-4，另加读方",
+   "output": "同 IF-4",
+   "keeps": "整条执行",
+   "drops": "无",
+   "theorems": [
+    "JDCarrier.trace_run"
+   ],
+   "status": "PROVED",
+   "refs": [
+    "JDCarrier.reader_trace_sufficient"
+   ],
+   "note": "读方固定时轨迹确定整条执行，因此对任何性质都充分；代价是读方成为观察的一部分"
+  },
+  {
+   "id": "IF-6",
+   "name": "有序观察，忠实的读方",
+   "object": "P3Ord.OObs",
+   "instance": "JDCarrier.faithful_free",
+   "input": "同 IF-4",
+   "output": "同 IF-4",
+   "keeps": "不需要",
+   "drops": "不需要",
+   "theorems": [
+    "MTSDCarrier.contract_sdsafe"
+   ],
+   "status": "PROVED",
+   "refs": [
+    "JDCarrier.faithful_free",
+    "JDCarrier.noclose_free"
+   ],
+   "note": "在忠实、稳定、报文终点忠实的读方上，两个目标恒不违反。这是安全性结论，不是观察能力"
+  },
+  {
+   "id": "IF-7",
+   "name": "双向连接的 Profile",
+   "object": "P3Chain.JProfW",
+   "instance": "P3Chain.jio",
+   "input": "节点与连接事件",
+   "output": "交付、转发、停止、关闭",
+   "keeps": "事件的种类与次序",
+   "drops": "事件中没有字节位置",
+   "theorems": [
+    "P3Chain.jprof_witness"
+   ],
+   "status": "OPEN",
+   "refs": [
+    "RO-02"
+   ],
+   "note": "与 IF-4 同类，预计也不充分，但没有给出见证"
+  },
+  {
+   "id": "IF-8",
+   "name": "响应读取",
+   "object": "P3Resp.rout",
+   "instance": "P3Resp.rin",
+   "input": "上下文、字节、连接结束",
+   "output": "响应与消费的字节数",
+   "keeps": "读方每条响应的长度",
+   "drops": "写方的分段；关闭时丢弃的字节",
+   "theorems": [
+    "P3Resp.p3_resp_baseline"
+   ],
+   "status": "OPEN",
+   "refs": [
+    "RO-03"
+   ],
+   "note": "输出直接含消费长度；响应方向的执行尚未映射到 D1"
+  },
+  {
+   "id": "IF-9",
+   "name": "组合后的观察",
+   "object": "P3Compose.seq",
+   "instance": "P3ADec.ADecomp",
+   "input": "第一个部件的输入",
+   "output": "第二个部件的输出",
+   "keeps": "组合两端",
+   "drops": "中间连接上的字节，也就是 D1 的研究对象",
+   "theorems": [
+    "P3Compose.hide_loses"
+   ],
+   "status": "OPEN",
+   "refs": [
+    "RO-04"
+   ],
+   "note": "组合按设计隐藏连接；要评价一跳，须在组合之前取两个部件的观察（IF-2）"
+  }
  ],
  "matrix": {
-  "subject": "IF-2：写出方的分段与读方的连接观察。它是已审查的接口中，不把读方写进观察而保留边界最多的一个",
-  "columns": ["observation", "predicate", "sd", "computable", "system"],
+  "subject": "IF-2：写出方的分段与读方的连接观察，按研究域分三行",
+  "columns": [
+   "observation",
+   "predicate",
+   "computable",
+   "sd_carrier",
+   "sd_generation",
+   "sd_end_to_end",
+   "system"
+  ],
+  "domains": [
+   "CReach ∧ Exact",
+   "CReach",
+   "目标实现对应的子域"
+  ],
   "rows": [
-   {"target": "Q-CROSS", "cells": {
-    "observation": {"value": "CONDITIONAL", "condition": "Exact", "refs": ["JDProfile.split_sufficient", "JDProfile.split_insufficient"]},
-    "predicate": {"value": "CONDITIONAL", "condition": "Exact；与观察充分性等价", "refs": ["MTSufficiency.obs_sufficient_iff", "JDProfile.split_sufficient"]},
-    "sd": {"value": "PROVED", "refs": ["JDCarrier.cross_sd"]},
-    "computable": {"value": "CONDITIONAL", "condition": "Exact，且观察已完整给出", "refs": ["JDProfile.split_decider"]},
-    "system": {"value": "CONDITIONAL", "condition": "观察充分，且抽象系统恰为真实执行的像，或其违反都有真实执行对应", "refs": ["JDSystem.can_lift", "JDSystem.over_right_iff", "JDSystem.over_spurious", "JDSystem.can_lpo", "RO-05"]}}},
-   {"target": "Q-END", "cells": {
-    "observation": {"value": "CONDITIONAL", "condition": "Exact", "refs": ["JDProfile.split_sufficient", "JDProfile.split_insufficient"]},
-    "predicate": {"value": "CONDITIONAL", "condition": "Exact；与观察充分性等价", "refs": ["MTSufficiency.obs_sufficient_iff", "JDProfile.split_sufficient"]},
-    "sd": {"value": "REFUTED", "refs": ["JDCarrier.sd_verdict_not_end", "JDCarrier.end_hop"]},
-    "computable": {"value": "CONDITIONAL", "condition": "Exact，且观察已完整给出", "refs": ["JDProfile.split_decider"]},
-    "system": {"value": "CONDITIONAL", "condition": "同上", "refs": ["JDSystem.can_lift", "JDSystem.over_right_iff", "JDSystem.over_spurious", "JDSystem.can_lpo", "RO-05"]}}}
+   {
+    "target": "Q-CROSS",
+    "domain": "CReach ∧ Exact",
+    "cells": {
+     "observation": {
+      "value": "PROVED",
+      "refs": [
+       "JDProfile.split_sufficient"
+      ]
+     },
+     "predicate": {
+      "value": "PROVED",
+      "refs": [
+       "JDProfile.split_sufficient",
+       "MTSufficiency.obs_sufficient_iff"
+      ]
+     },
+     "computable": {
+      "value": "PROVED",
+      "refs": [
+       "JDProfile.split_decider"
+      ]
+     },
+     "sd_carrier": {
+      "value": "PROVED",
+      "refs": [
+       "JDCarrier.cross_sd"
+      ]
+     },
+     "sd_generation": {
+      "value": "PROVED",
+      "refs": [
+       "JDProfile.exact_pair_exec"
+      ]
+     },
+     "sd_end_to_end": {
+      "value": "PROVED",
+      "refs": [
+       "JDProfile.exact_sd_cross"
+      ]
+     },
+     "system": {
+      "value": "CONDITIONAL",
+      "refs": [
+       "JDLift.weakest",
+       "JDLift.two_sided",
+       "JDSystem.over_spurious",
+       "JDSystem.can_lpo",
+       "RO-05"
+      ],
+      "condition": "抽象系统的违反都有真实执行对应（JDLift.Grounded）"
+     }
+    }
+   },
+   {
+    "target": "Q-CROSS",
+    "domain": "CReach",
+    "cells": {
+     "observation": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.split_insufficient"
+      ]
+     },
+     "predicate": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.split_insufficient",
+       "MTSemAdequacy.not_suff_no_faithful"
+      ]
+     },
+     "computable": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.split_insufficient"
+      ]
+     },
+     "sd_carrier": {
+      "value": "PROVED",
+      "refs": [
+       "JDCarrier.cross_sd"
+      ]
+     },
+     "sd_generation": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.carrier_not_generated"
+      ]
+     },
+     "sd_end_to_end": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.split_insufficient",
+       "MTSemAdequacy.not_suff_no_faithful"
+      ]
+     },
+     "system": {
+      "value": "REFUTED",
+      "refs": [
+       "MTSystem.syssuff_obs",
+       "JDProfile.split_insufficient"
+      ]
+     }
+    }
+   },
+   {
+    "target": "Q-CROSS",
+    "domain": "目标实现对应的子域",
+    "cells": {
+     "observation": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01"
+      ]
+     },
+     "predicate": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01"
+      ]
+     },
+     "computable": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01"
+      ]
+     },
+     "sd_carrier": {
+      "value": "PROVED",
+      "refs": [
+       "JDCarrier.cross_sd"
+      ]
+     },
+     "sd_generation": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01"
+      ]
+     },
+     "sd_end_to_end": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01"
+      ]
+     },
+     "system": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01",
+       "RO-05"
+      ]
+     }
+    }
+   },
+   {
+    "target": "Q-END",
+    "domain": "CReach ∧ Exact",
+    "cells": {
+     "observation": {
+      "value": "PROVED",
+      "refs": [
+       "JDProfile.split_sufficient"
+      ]
+     },
+     "predicate": {
+      "value": "PROVED",
+      "refs": [
+       "JDProfile.split_sufficient",
+       "MTSufficiency.obs_sufficient_iff"
+      ]
+     },
+     "computable": {
+      "value": "PROVED",
+      "refs": [
+       "JDProfile.split_decider"
+      ]
+     },
+     "sd_carrier": {
+      "value": "REFUTED",
+      "refs": [
+       "JDCarrier.sd_verdict_not_end",
+       "JDCarrier.end_hop"
+      ]
+     },
+     "sd_generation": {
+      "value": "PROVED",
+      "refs": [
+       "JDProfile.exact_pair_exec"
+      ]
+     },
+     "sd_end_to_end": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.exact_sd_not_end"
+      ]
+     },
+     "system": {
+      "value": "CONDITIONAL",
+      "refs": [
+       "JDLift.weakest",
+       "JDLift.two_sided",
+       "JDSystem.over_spurious",
+       "JDSystem.can_lpo",
+       "RO-05"
+      ],
+      "condition": "抽象系统的违反都有真实执行对应（JDLift.Grounded）"
+     }
+    }
+   },
+   {
+    "target": "Q-END",
+    "domain": "CReach",
+    "cells": {
+     "observation": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.split_insufficient"
+      ]
+     },
+     "predicate": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.split_insufficient",
+       "MTSemAdequacy.not_suff_no_faithful"
+      ]
+     },
+     "computable": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.split_insufficient"
+      ]
+     },
+     "sd_carrier": {
+      "value": "REFUTED",
+      "refs": [
+       "JDCarrier.sd_verdict_not_end"
+      ]
+     },
+     "sd_generation": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.carrier_not_generated"
+      ]
+     },
+     "sd_end_to_end": {
+      "value": "REFUTED",
+      "refs": [
+       "JDProfile.split_insufficient",
+       "MTSemAdequacy.not_suff_no_faithful"
+      ]
+     },
+     "system": {
+      "value": "REFUTED",
+      "refs": [
+       "MTSystem.syssuff_obs",
+       "JDProfile.split_insufficient"
+      ]
+     }
+    }
+   },
+   {
+    "target": "Q-END",
+    "domain": "目标实现对应的子域",
+    "cells": {
+     "observation": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01"
+      ]
+     },
+     "predicate": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01"
+      ]
+     },
+     "computable": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01"
+      ]
+     },
+     "sd_carrier": {
+      "value": "REFUTED",
+      "refs": [
+       "JDCarrier.sd_verdict_not_end"
+      ]
+     },
+     "sd_generation": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01"
+      ]
+     },
+     "sd_end_to_end": {
+      "value": "REFUTED",
+      "refs": [
+       "JDCarrier.sd_verdict_not_end",
+       "RO-01"
+      ]
+     },
+     "system": {
+      "value": "OPEN",
+      "refs": [
+       "RO-01",
+       "RO-05"
+      ]
+     }
+    }
+   }
   ]
  },
  "obligations": [
-  {"id": "RO-01", "statement": "判断丢弃字节的关闭读取：给 D1 中各读方登记报文终点的来源，并证明其满足 Exact，或另行给出终点", "needed_for": "把 IF-2 的条件去掉或逐个读方落实", "next": "JD-II-B", "refs": ["MTSDCarrier.cons_end", "SDH1.closing_read_inadequate"]},
-  {"id": "RO-02", "statement": "双向连接的 Profile 是否对两个目标充分：给出一对合并的合法执行，或证明充分", "needed_for": "IF-7", "next": "JD-II-B", "refs": ["P3Chain.jprof_witness"]},
-  {"id": "RO-03", "statement": "把响应方向的读取映射到 D1，并检查写方的分段", "needed_for": "IF-8", "next": "JD-II-B", "refs": ["P3Resp.p3_resp_baseline"]},
-  {"id": "RO-04", "statement": "对组合后的观察给出形式结论：隐藏连接之后两个目标何时仍可判定", "needed_for": "IF-9", "next": "JD-II-B", "refs": ["P3Compose.hide_loses"]},
-  {"id": "RO-05", "statement": "对具体的抽象系统证明：违反目标的抽象观察都有真实执行对应（JDSystem.bad_real），或给出反例", "needed_for": "系统级提升一列（OQ-08）", "next": "JD-II-B、JD-IV", "refs": ["JDSystem.bad_real", "JDSystem.over_right_iff"]},
-  {"id": "RO-06", "statement": "区分「读到此处为止」与「读方认为报文在此结束」：现有记录不能区分，须决定 Q-END 的含义是否收窄", "needed_for": "Q-END 的解释；不影响本矩阵", "next": "研究负责人、JD-III", "refs": ["JDDomain.declared_hidden"]},
-  {"id": "RO-07", "statement": "已有分帧转换模型逐个登记为 D1 的写方：转换后写出的各段与 D1 写方区间的对应", "needed_for": "D1 中分帧转换部分的实例", "next": "JD-II-B", "refs": ["JDDomain.Legal"]}
- ]
+  {
+   "id": "RO-01",
+   "statement": "目标实现对应的子域：对 D1 中要研究的各读方，或证明其报文终点就是消费终点（Exact 由实现的独立语义推出），或在观察中补上报文终点；在此之前不能把 Exact 当作实例化义务",
+   "needed_for": "IF-2 第三行（目标实现子域）全部 OPEN 的格",
+   "next": "JD-II-B",
+   "refs": [
+    "MTSDCarrier.cons_end",
+    "SDH1.closing_read_inadequate",
+    "JDProfile.exact_excludes"
+   ]
+  },
+  {
+   "id": "RO-02",
+   "statement": "双向连接的 Profile 是否对两个目标充分：给出一对合并的合法执行，或证明充分",
+   "needed_for": "IF-7",
+   "next": "JD-II-B",
+   "refs": [
+    "P3Chain.jprof_witness"
+   ]
+  },
+  {
+   "id": "RO-03",
+   "statement": "把响应方向的读取映射到 D1，并检查写方的分段",
+   "needed_for": "IF-8",
+   "next": "JD-II-B",
+   "refs": [
+    "P3Resp.p3_resp_baseline"
+   ]
+  },
+  {
+   "id": "RO-04",
+   "statement": "对组合后的观察给出形式结论：隐藏连接之后两个目标何时仍可判定",
+   "needed_for": "IF-9",
+   "next": "JD-II-B",
+   "refs": [
+    "P3Compose.hide_loses"
+   ]
+  },
+  {
+   "id": "RO-05",
+   "statement": "对具体的抽象系统证明它是 Grounded（每个抽象违反都有真实执行对应），或给出反例；这是必要且充分的条件（JDLift.weakest），逐点条件 JDSystem.bad_real 只是便于证明的充分条件",
+   "needed_for": "系统级提升一列（OQ-08）",
+   "next": "JD-II-B（已承接，见 docs/jd-ii-b-v1.md）",
+   "refs": [
+    "JDLift.weakest",
+    "JDLift.pointwise_not_needed",
+    "JDSystem.bad_real"
+   ]
+  },
+  {
+   "id": "RO-06",
+   "statement": "区分「读到此处为止」与「读方认为报文在此结束」：现有记录不能区分，须决定 Q-END 的含义是否收窄",
+   "needed_for": "Q-END 的解释；不影响本矩阵",
+   "next": "研究负责人、JD-III",
+   "refs": [
+    "JDDomain.declared_hidden"
+   ]
+  },
+  {
+   "id": "RO-07",
+   "statement": "已有分帧转换模型逐个登记为 D1 的写方：转换后写出的各段与 D1 写方区间的对应",
+   "needed_for": "D1 中分帧转换部分的实例",
+   "next": "JD-II-B",
+   "refs": [
+    "JDDomain.Legal"
+   ]
+  }
+ ],
+ "revision": "2026-12-22：交叉评审 JD-F06、JD-F07。IF-2 按研究域分三行；「现有 SD 符合性」拆成载体符合性、载体生成、端到端三列。原矩阵见 git 历史（PR #524）。"
 }

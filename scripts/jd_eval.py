@@ -294,7 +294,11 @@ def check_suite(suite):
             for p in ps:
                 if p not in known:
                     say(w, f"premise {p} is not registered in the suite")
-        if set(ps) & set(c.get("label_facts", [])):
+        lf = c.get("label_facts", [])
+        if not isinstance(lf, list) or not all(isinstance(f, str) for f in lf) or len(set(lf)) != len(lf):
+            say(w, "label_facts is not a list of distinct names")
+            lf = []
+        if set(ps) & set(lf):
             say(w, "a fact is both a premise and the ground of the label")
         if not isinstance(c.get("labels"), dict) or not all(q in QUESTIONS and isinstance(y, bool) for q, y in c["labels"].items()):
             say(w, "labels is not {question: true or false}")
