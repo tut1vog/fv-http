@@ -14,6 +14,16 @@
       has none.  [open_forced]: when T2 is open, two systems fit and
       differ, so the open verdict is not a defect of the rule.
     - [t2_mono]: better bounds keep every definite verdict.
+    - JD-F15, which systems count.  [t2_best] lets the smallest and the
+      largest system that fit be systems.  [best_in]: so it holds in any
+      class [Adm] of systems that contains both.  If a unit must have an execution
+      (docs/jd-v1.md, RQ-04), the smallest one counts when [lo] is not empty
+      ([best_nonempty]).  When [lo] is empty it does not: [empty_lo_gap],
+      T2 is open and every nonempty system that fits violates;
+      [best_empty_lo]: then a right rule may say yes only if no observation of
+      [hi] is without violation, and [judge_ne], [judge_ne_sound],
+      [judge_ne_best] are the rule for listed bounds.  [class_matters]: a
+      class with a further constraint can settle what T2 leaves open.
     - One bound alone, on D1: [upper_never_yes] (a rule that sees only [hi]
       and is right never says yes, unless every observation in [hi]
       violates) and [lower_never_no] (a rule that sees only [lo] never says no).
@@ -100,6 +110,37 @@ Section Bounds.
     Qed.
   End Best.
 
+  (** *** JD-F15: a class of systems *)
+  Definition RightIn (Adm : (T -> Prop) -> Prop) (lo hi : O -> Prop) (v : ans) : Prop :=
+    forall U, Adm U -> Fits lo hi U -> True_of v U.
+  Definition Nonempty (U : T -> Prop) : Prop := exists x, U x.
+
+  Section InClass.
+    Variables lo hi : O -> Prop.
+    Hypothesis Hin : forall o, hi o -> image alpha W o.
+    Hypothesis Hle : forall o, lo o -> hi o.
+
+    Theorem best_in (Adm : (T -> Prop) -> Prop) v : Adm (pull lo) -> Adm (pull hi) -> RightIn Adm lo hi v -> v <> Open -> Says lo hi v.
+    Proof.
+      intros Al Ah R N. destruct v; cbn; [| |congruence].
+      - apply (can_pull lo); [auto|]. apply (R (pull lo) Al), pull_fits; auto.
+      - intros C. apply (R (pull hi) Ah); [apply pull_fits; auto|]. apply can_pull; auto.
+    Qed.
+
+    Theorem best_nonempty v : (exists o, lo o) -> RightIn Nonempty lo hi v -> v <> Open -> Says lo hi v.
+    Proof.
+      intros (o & Lo). destruct (Hin o (Hle o Lo)) as (x & Wx & <-). apply best_in; exists x; split; auto.
+    Qed.
+
+    Theorem best_empty_lo : (forall o, ~ lo o) -> RightIn Nonempty lo hi Yes -> forall o, hi o -> ~ ~ QO o.
+    Proof.
+      intros E R o Ho N. destruct (Hin o Ho) as (x & Wx & <-). destruct (R (fun y => y = x)) as (y & -> & Qx).
+      - exists x. reflexivity.
+      - split; [intros y ->; exact Wx|]. split; [intros o Lo; destruct (E o Lo)|]. intros o (y & -> & <-). exact Ho.
+      - apply N, HQ; assumption.
+    Qed.
+  End InClass.
+
   Theorem t2_mono (lo hi lo' hi' : O -> Prop) v : (forall o, lo o -> lo' o) -> (forall o, hi' o -> hi o) -> v <> Open ->
     Says lo hi v -> Says lo' hi' v.
   Proof.
@@ -144,6 +185,58 @@ Proof.
   assert (K : Can (fun o => q o = true) (fun o => In o lo) -> Can (fun o => q o = true) (fun o => In o hi)) by (intros (o & I & Qo); exists o; auto).
   unfold judge. rewrite <- !E in K. intros v.
   destruct v; cbn; rewrite <- ?E; destruct (existsb q lo), (existsb q hi); intuition (try congruence).
+Qed.
+
+(** The rule for listed bounds when a system must have an execution. *)
+Definition judge_ne {O} (q : O -> bool) (lo hi : list O) : ans :=
+  match lo with [] => if forallb q hi then Yes else judge q lo hi | _ => judge q lo hi end.
+
+Section JudgeNe.
+  Context {T O : Type} (W : T -> Prop) (alpha : T -> O) (Q : T -> Prop) (q : O -> bool).
+  Hypothesis HQ : forall x, W x -> (Q x <-> q (alpha x) = true).
+
+  Theorem judge_ne_sound lo hi : (forall o, In o lo -> In o hi) ->
+    RightIn W alpha Q Nonempty (fun o => In o lo) (fun o => In o hi) (judge_ne q lo hi).
+  Proof.
+    intros L U (x & Ux) F. assert (G : True_of Q (judge q lo hi) U) by (apply (t2_sound W alpha Q (fun o => q o = true) HQ _ _ U _ F); apply t2_listed; [exact L|reflexivity]).
+    destruct lo as [|o lo]; [|exact G]. cbn [judge_ne]. destruct (forallb q hi) eqn:E; [|exact G].
+    rewrite forallb_forall in E. exists x. split; [exact Ux|]. destruct F as (I & _ & H). apply HQ; [auto|]. apply E, H. exists x. auto.
+  Qed.
+
+  Theorem judge_ne_best lo hi v : (forall o, In o hi -> image alpha W o) -> (forall o, In o lo -> In o hi) -> hi <> [] ->
+    RightIn W alpha Q Nonempty (fun o => In o lo) (fun o => In o hi) v -> v <> Open -> judge_ne q lo hi = v.
+  Proof.
+    intros Hin L Ne R N. destruct lo as [|o lo].
+    - destruct hi as [|h hi]; [congruence|]. destruct v; [| |congruence]; cbn [judge_ne].
+      + enough (E : forallb q (h :: hi) = true) by (rewrite E; reflexivity). apply forallb_forall. intros o I.
+        pose proof (best_empty_lo W alpha Q (fun o => q o = true) HQ _ _ Hin (fun o X => X) R o I) as Hn. destruct (q o) eqn:Eq; [reflexivity|]. exfalso. apply Hn. intros X. congruence.
+      + assert (S : Says (fun o => q o = true) (fun o => In o []) (fun o => In o (h :: hi)) No).
+        { cbn. intros C. destruct C as (o & I & Qo). destruct (Hin o I) as (x & Wx & <-). apply (R (fun y => y = x)).
+          - exists x. reflexivity.
+          - split; [intros y ->; exact Wx|]. split; [intros ? []|]. intros o (y & -> & <-). exact I.
+          - exists x. split; [reflexivity|apply HQ; assumption]. }
+        assert (E : forallb q (h :: hi) = false).
+        { cbn. destruct (q h) eqn:Eh; [|reflexivity]. exfalso. apply S. exists h. split; [left; reflexivity|exact Eh]. }
+        rewrite E. apply t2_listed; [exact L|exact S].
+    - cbn [judge_ne]. apply t2_listed; [exact L|].
+      apply (best_nonempty W alpha Q (fun o => q o = true) HQ); auto. exists o. left. reflexivity.
+  Qed.
+End JudgeNe.
+
+Theorem empty_lo_gap : let lo := fun _ : exec => False in let hi := fun e => e = split4 in
+  Says QCross lo hi Open /\ RightIn Legal (fun e => e) QCross Nonempty lo hi Yes /\ judge qcrossb [] [split4] = Open /\ judge_ne qcrossb [] [split4] = Yes.
+Proof.
+  destruct split_both as (Yc & _). cbn. split; [split; [intros (? & [] & _)|exists split4; auto]|]. split; [|split; reflexivity].
+  intros U (x & Ux) (_ & _ & F). exists x. split; [exact Ux|]. rewrite (F x (ex_intro _ x (conj Ux eq_refl))). exact Yc.
+Qed.
+
+(** Here: a system that can do [agree] can also do [split4]. *)
+Theorem class_matters : let lo := fun e => e = agree in let hi := fun e => e = agree \/ e = split4 in
+  let Adm := fun U : exec -> Prop => U agree -> U split4 in
+  Says QCross lo hi Open /\ RightIn Legal (fun e => e) QCross Adm lo hi Yes.
+Proof.
+  destruct split_both as (Yc & _). cbn. split; [apply upper_same|]. intros U A (_ & L & _).
+  destruct (L agree eq_refl) as (x & Ux & E). subst x. exists split4. auto.
 Qed.
 
 Corollary t2_on_t1 lo hi U : Fits Legal t1_obs (fun o => In o lo) (fun o => In o hi) U ->
