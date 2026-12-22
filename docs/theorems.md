@@ -2018,11 +2018,39 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTPropExpr.bool_uniform_lem` | 布尔统一映射对 `unit` 上一切单成员族成立推出排中律 | — |
 | `MTPropExpr.conj_not_family` | 合取充分推不出族充分 | 有限模型 |
 | `MTPropExpr.fam_iff_full` | 族充分 ⇔ 保持完整行为 | 区分完整行为、经由完整行为 |
-| `MTPropExpr.all_kernels_iff` | 每个充分核保持完整行为 ⇔ 性质族区分完整行为 | — |
+| `MTPropExpr.all_kernels_iff` | 每个充分关系（任意二元关系）包含于完整行为等价 ⇔ 性质族区分完整行为 | — |
+| `MTPropExpr.strict_iff_nsep` | 关系层严格粗化 ⇔ 不区分 | `ThroughBehaviour` |
+| `MTPropExpr.finite_fun_coarser` | 不区分推出存在丢失行为的充分抽象函数 | 索引与研究域有限，成员可判定，行为可比较 |
+| `MTPropExpr.nontrivial_coarser` | 非恒真性质上的严格粗化 | 有限模型 |
+| `MTPropExpr.eff_bool`、`MTPropExpr.bool_unif` | 有效统一 ⇒ 布尔统一 ⇒ 统一充分 | — |
 | `MTPropExpr.prop_weaker` | 不区分时，性质族由丢失完整行为的抽象表达 | 有限模型 |
 | `MTPropExpr.property_not_carrier` | 性质充分推不出载体可恢复 | 有限模型 |
 | `MTPropExpr.uniform_iff_union`、`MTPropExpr.per_model_not_uniform` | 模型族统一充分等于不交并上充分，严格强于逐个充分 | — |
 | `MTBaseline.sem_hap_incomparable` | `Rq_sem` 与 `Rq_hap` 互不蕴含 | 具体请求 |
+| `MTBaseline.count_not_sdsafe` | 计数完整性推不出 SDsafe | 缓冲式后端 |
+
+## 63. 元理论 MT-III-C（MT71–MT80）
+
+见 [`mt-v8.md`](mt-v8.md)。不修改 SD 或任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTSemAdequacy.adequate_pointwise` | MT07 的 `Adequate` 是可达观察上的逐点忠实 | — |
+| `MTSemAdequacy.exhaustive_not_complete`、`MTSemAdequacy.complete_not_exhaustive` | 内部分类完备与语义完备互不蕴含 | 有限模型 |
+| `MTSemAdequacy.sample_not_faithful` | 与任意有限样本一致推不出忠实 | 研究域中有一点不在样本中 |
+| `MTSemAdequacy.compose_faithful` | 各阶段两个方向组合成整体忠实 | — |
+| `MTSemAdequacy.one_way_stage` | 一个阶段只可靠时整体可以只可靠 | 有限模型 |
+| `MTSemAdequacy.faithful_suff` | 忠实推出观察充分 | — |
+| `MTSemAdequacy.faithful_unique`、`MTSemAdequacy.faithful_excl` | 同时忠实推出两个标准等价；区分点排除同时忠实 | — |
+| `MTSemAdequacy.between` | 忠实谓词对更强标准完备、对更弱标准可靠 | — |
+| `MTSemAdequacy.faithful_sub`、`MTSemAdequacy.sub_not_sup` | 忠实对子域保持，反之不然 | — |
+| `MTSemAdequacy.vacuous_equiv` | 子域上恒真的两个标准在那里等价 | 有限模型 |
+| `MTSDAssess.sd_internal` | `BoundaryViolation` 恰好是三种文献读法的并 | 写方锚定；排中律作前提 |
+| `MTSDAssess.sd_dtoken_faithful`、`MTSDAssess.sd_dauth_faithful` | SD 相对 `DToken`、`DAuth` 忠实 | — / `PairCover` |
+| `MTSDAssess.dtoken_dauth_agree` | `DToken` 与 `DAuth` 等价 | `PairCover` |
+| `MTSDAssess.sd_count_sound`、`MTSDAssess.sd_count_not_complete` | SD 对计数完整性可靠、不完备 | 缓冲式后端 |
+| `MTSDAssess.sd_sem_neither` | SD 对语义完整性既不可靠也不完备 | 缓冲式后端 |
+| `MTSDAssess.no_count_view_faithful` | 没有载体谓词同时忠实于计数完整性与视图对应 | 缓冲式后端，急切读取器 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

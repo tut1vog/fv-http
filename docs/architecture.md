@@ -193,6 +193,7 @@ flowchart TD
 | 执行层标准 → 观察 → SD 载体（MT-III-A） | 已证（阶段 1，缓冲式后端；阶段 2 见 MT-III-B） | `MTSufficiency.obs_sufficient_iff`、`MTSufficiency.sd_correct_iff`、`MTSufficiency.stage1_blocks`、`MTHttpCrit.buf_commit_sufficient`、`MTHttpCrit.buf_sd_reduces` | 观察充分性复用 `PSRealize.expressible_iff`；SD 正确性拆成三个可分别失败的阶段；独立基准 `CommitOK` 不引用 SD、DA、PES、P3，见 [`mt-v5.md`](mt-v5.md) |
 | HTTP 执行 → `CompTrace` 执行 → SD 载体（MT-III-B） | 已证（缓冲式后端；观察级映射在读取器合同下已证） | `MTSDCarrier.buf_exec`、`MTSDCarrier.alphaX_h1hop`、`MTSDCarrier.carrier_factor`、`MTSDCarrier.reader_hidden`、`MTBaseline.sdsafe_count`、`MTBaseline.classification` | 执行级载体复用 `SDTransChain.h1hop` 与 `SDTransJoint.h1_bridge`；观察不含读方边界；SDsafe 只推出计数完整性，见 [`mt-v6.md`](mt-v6.md) |
 | 观察 → 安全性质（MT-III-B2） | 已证（一般抽象层） | `MTPropExpr.suff_iff_incl`、`MTPropExpr.uniform_iff_family`、`MTPropExpr.all_kernels_iff`、`MTPropExpr.prop_weaker` | 性质充分是核包含；完整行为表达只在性质族区分行为时必要；复用 `MTSufficiency.refine_sufficient`，见 [`mt-v7.md`](mt-v7.md) |
+| 独立标准 → SD 1.0 的忠实性（MT-III-C） | 已证（分层；DA 标准上忠实，HTTP 提交基准上不忠实） | `MTSemAdequacy.compose_faithful`、`MTSemAdequacy.faithful_excl`、`MTSemAdequacy.sample_not_faithful`、`MTSDAssess.sd_dtoken_faithful`、`MTSDAssess.sd_count_not_complete`、`MTSDAssess.no_count_view_faithful` | 内部分类完备、语义完备与外部覆盖互不替代；EVAL 的有限材料评价只支持指定范围内的解释一致性，见 [`mt-v8.md`](mt-v8.md) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
