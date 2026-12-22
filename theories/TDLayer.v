@@ -12,6 +12,8 @@
       ask for ([derives_strict]).  [derives_keyed]: a sufficient condition.
     - TD-F10, [Computes]: a function that computes the joint observation from
       the descriptions; [dsl_computes]: one for the synthetic language.
+      TD-F19: [computes_vacuous] without [Covers]; [computes_consistent];
+      [dsl_covers].
     - TD-F05, TD24, [key_not_needed]: in the synthetic language the
       positions of the delimiters are not needed in full.
     - TD23, TD26.  [Tight]: a reader that goes on starts where its message
@@ -97,6 +99,21 @@ Definition Computes {A B} (C : rdesc -> Prop) (aw : list bytes -> A) (ar : rdesc
 
 Theorem computes_derives {A B} C (aw : list bytes -> A) (ar : rdesc -> B) f : Computes C aw (fun r b => ar r = b) f -> Derives C aw ar.
 Proof. intros H w w' r r' O O' Cr Cr' Ew Er. rewrite (H w r _ O Cr eq_refl), (H w' r' _ O' Cr' eq_refl), Ew, Er. reflexivity. Qed.
+
+(** TD-F19.  [Computes] holds of nothing when no reader has a description:
+    the class must be covered.  Two descriptions of one reader then give
+    the same value. *)
+Definition Covers {B} (C : rdesc -> Prop) (ar : rdesc -> B -> Prop) : Prop := forall r, C r -> exists b, ar r b.
+
+Theorem computes_vacuous {A B} C (aw : list bytes -> A) (f : A -> B -> jst) : Computes C aw (fun _ _ => False) f.
+Proof. intros w r b _ _ []. Qed.
+
+Theorem computes_consistent {A B} C (aw : list bytes -> A) (ar : rdesc -> B -> Prop) f w r b b' :
+  Computes C aw ar f -> WOk w -> C r -> ar r b -> ar r b' -> f (aw w) b = f (aw w) b'.
+Proof. intros H O Cr X Y. rewrite <- (H w r b O Cr X), <- (H w r b' O Cr Y). reflexivity. Qed.
+
+Theorem dsl_covers D : Covers (InDSL D) (fun r sp => SpecIn D sp /\ r = interp sp).
+Proof. intros r H. exact H. Qed.
 
 (** Some string with a given key: [z] stands for the bytes outside [D]. *)
 Definition fill (z : byte) (k : list (option byte)) : bytes := map (fun o => match o with Some x => x | None => z end) k.
