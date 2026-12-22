@@ -370,6 +370,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 6. [`td-v1.md`](td-v1.md)：TD-I 报告，现有理论的基本假设哪些必要、哪些是选择。第 0 节是结论，第 4、5 节是假设与限制的登记，第 10 节是下一阶段的问题。定理在 `theories/TDAudit.v`。
 7. [`td-ii-a-v1.md`](td-ii-a-v1.md)：TD-II-A 报告，必须保留的信息分别来自目标还是架构。第 0 节是结论，第 10 节是综合表。定理在 `theories/TDContext.v` 与 `theories/TDJoint.v`。
 8. [`td-ii-b-v1.md`](td-ii-b-v1.md)：TD-II-B 报告，组件描述与执行观察能否分开。第 0 节是结论，第 9 节是参数化合同，第 10 节是三种结构的对照。定理在 `theories/TDLayer.v` 与 `theories/TDContract.v`。
+9. [`td-iii-a-v1.md`](td-iii-a-v1.md)：TD-III-A 报告，两个内部概念及其去留。第 0 节是结论，第 3 节是报文语言合同，第 5 节是关系观察，第 6 节是设计审查。定理在 `theories/TDAlpha.v` 与 `theories/TDBeta.v`。
 
 ### 具体实现验证 IV
 
