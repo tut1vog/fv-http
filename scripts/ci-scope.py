@@ -27,7 +27,7 @@ CI = [".github/workflows/ci.yml", "scripts/ci-scope.py"]
 PATHS = {                       # fnmatch: * also crosses directories
     "ar_tests": CI + ["registry/*", "scripts/ar-*", "scripts/ar_*", "scripts/test_ar_*", "docs/ar-*", "docs/asset-registry.md",
                       "scripts/entry-docs.py", "scripts/test_entry_docs.py",
-                      "evidence/eval/*", "scripts/check-eval.py", "scripts/test_check_eval.py"],
+                      "evidence/eval/*", "docs/eval-*", "scripts/check-eval.py", "scripts/test_check_eval.py"],
     "vst_tests": CI + [".github/actions/*", "scripts/vst/*", "scripts/audit-cache.py", "scripts/test_audit_cache.py", "flake.*",
                        "implementations/nginx/units.tsv", "implementations/nginx/tools/*", "implementations/nginx/e2e/*.txt"],
     "validation": CI + ["validation/*", "extraction/*", "scripts/check-xcheck.sh", "flake.*", "dune-project", "theories/dune"],

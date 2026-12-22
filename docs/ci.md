@@ -139,7 +139,7 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 - 审计合并成 5 个任务：整库公理检查与 `check-assumptions`；研究线 SD、DA、ES、PF、P3、MT；研究线 INV、IL、IP、PS、PES、IV，加旧证明与端到端审计；`check-vacuous`；`ar-collect`。任务中每条命令都运行，任何一条失败，整个任务失败。
 - 检查器自己的回归测试（`self-tests`）与可执行程序的对照（`validation`）只在输入改变时运行，由 `scripts/ci-scope.py` 按 PR 改动的文件决定；`validation` 的输入包括被抽取程序的 Require 闭包中的理论文件。改动无法确定时全部运行。
-- 推到 main 的运行不重复 PR 已经跑过的检查：保留 `build`、整库公理检查、全部冻结检查、`check-vacuous`、`ar-collect`（后两项写复用账本）与 VST；不跑 `asset-registry`、`self-tests`、`validation`，以及审计命令中标了 `pr:` 的几条（端到端陈述快照与证明项依赖）。
+- 推到 main 的运行不重复 PR 已经跑过的检查：保留 `build`、整库公理检查、全部冻结检查、`asset-registry`（一分钟内完成，含 EVAL 冻结）、`check-vacuous`、`ar-collect`（后两项写复用账本）与 VST；不跑 `self-tests`、`validation`，以及审计命令中标了 `pr:` 的几条（端到端陈述快照与证明项依赖）。
 - 每日定时、手动与发布运行全部检查。因此，上面移出的检查若漏判了影响范围，或两个各自通过的 PR 合在一起才出错，最多晚一天发现。
 - 只关乎排版、不影响证明或证据的规则（例如 README 的字数）不放进 CI。
 - VST 目标在 `build` 完成之后才开始，同一运行的快速检查先拿到 Runner；PR 的 `build` 失败时不再启动 VST 构建（main 与定时运行照常构建）。

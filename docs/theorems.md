@@ -2037,7 +2037,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | --- | --- | --- |
 | `MTSemAdequacy.adequate_pointwise` | MT07 的 `Adequate` 是可达观察上的逐点忠实 | — |
 | `MTSemAdequacy.exhaustive_not_complete`、`MTSemAdequacy.complete_not_exhaustive` | 内部分类完备与语义完备互不蕴含 | 有限模型 |
-| `MTSemAdequacy.sample_not_faithful` | 与任意有限样本一致推不出忠实 | 研究域中有一点不在样本中 |
+| `MTSemAdequacy.sample_not_faithful` | 与有限样本一致推不出忠实（一般规则的反例） | 研究域中有一点不在样本中 |
 | `MTSemAdequacy.compose_faithful` | 各阶段两个方向组合成整体忠实 | — |
 | `MTSemAdequacy.one_way_stage` | 一个阶段只可靠时整体可以只可靠 | 有限模型 |
 | `MTSemAdequacy.faithful_suff` | 忠实推出观察充分 | — |
@@ -2051,6 +2051,46 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTSDAssess.sd_count_sound`、`MTSDAssess.sd_count_not_complete` | SD 对计数完整性可靠、不完备 | 缓冲式后端 |
 | `MTSDAssess.sd_sem_neither` | SD 对语义完整性既不可靠也不完备 | 缓冲式后端 |
 | `MTSDAssess.no_count_view_faithful` | 没有载体谓词同时忠实于计数完整性与视图对应 | 缓冲式后端，急切读取器 |
+
+## 64. 元理论 MT-III-D（MT-F23–MT-F26、MT81–MT90）
+
+见 [`mt-v9.md`](mt-v9.md)。一般抽象层；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTSemAdequacy.sample_cover_faithful` | 样本覆盖研究域时，样本一致即忠实 | 全覆盖 |
+| `MTSemAdequacy.strictly_stronger`、`MTSemAdequacy.strictly_weaker` | 对严格更强的标准完备且不可靠，对严格更弱的可靠且不完备 | 忠实；研究域中的严格性见证 |
+| `MTPropExpr.bool_eff_iff` | `BoolUniform` ⇔ `EffectiveUniform` | 两个编码有左逆 |
+| `MTSystem.safe_form` | 安全型系统性质的刻画 | — |
+| `MTSystem.syseq_iff_closure` | 性质族系统等价的轨迹层充要条件 | — |
+| `MTSystem.all_props_iff_traces` | 全部性质上的系统等价 ⇔ 轨迹相等 | — |
+| `MTSystem.syseq_not_traces` | 性质族系统等价推不出轨迹相等 | 有限模型 |
+| `MTSystem.obs_syssuff`、`MTSystem.syssuff_obs` | 逐执行充分与系统级充分 | 系统类在 `W` 内 / 含单执行系统 |
+| `MTSystem.syssuff_not_obs` | 系统级充分推不出逐执行充分 | 有限模型 |
+| `MTSystem.transfer_all_iff`、`MTSystem.exact_all_iff` | 全部性质单向迁移 ⇔ 像包含；双向 ⇔ 像相等 | — |
+| `MTSystem.uniform_sys_iff` | 跨模型统一 ⇔ 像相同的系统判决相同 | — |
+| `MTSystem.per_not_uniform` | 逐模型推不出统一 | 有限模型 |
+| `MTSystem.syseq_ctx`、`MTSystem.syseq_not_ctx` | 性质族等价的上下文封闭条件与反例 | 最弱前置条件封闭 |
+| `MTSystem.repr_safe` | 抽象像覆盖加观察充分推出系统安全 | — |
+
+## 65. 元理论 MT-IV-A（MT-F27–MT-F29、MT91–MT100）
+
+见 [`mt-v10.md`](mt-v10.md)。一般抽象层；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTSystem.separates_iff_closed` | 性质族区分一切系统 ⇔ 每个系统对闭包封闭 | — |
+| `MTSystem.proper_family_separates` | 真子族仍区分系统 | — |
+| `MTSystem.reverse_without_exact` | 给定性质的反向迁移不需要精确对应 | 有限模型 |
+| `MTEffPres.sum_bool`、`MTEffPres.bool_sum` | 和类型与布尔过程互换 | — |
+| `MTEffPres.log_pointwise` | 逻辑判定 ⇔ 每点一个布尔值 | — |
+| `MTEffPres.log_uniform_uc` | 逻辑判定给出统一函数 | 唯一选择 |
+| `MTEffPres.post_dec` | 两个半判定加逻辑判定给出布尔过程 | — |
+| `MTEffPres.enc_decides`、`MTEffPres.code_log` | 代码层判定的力量 | 编码器 / 无 |
+| `MTEffPres.cover_encoder`、`MTEffPres.search_translation` | 覆盖给出编码器与翻译 | 研究对象有可判定相等 |
+| `MTEffPres.transport_code` | 判定沿翻译迁移 | 翻译数据 |
+| `MTEffPres.uniform_all_lem`、`MTEffPres.uniform_halt_lpo` | 过强的统一要求推出经典原则 | — |
+| `MTEffPres.instance_not_decider` | 一个实例答对不是判定器 | 有限模型 |
 
 ## 具体实现验证 IV-I（IV01–IV10）
 

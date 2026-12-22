@@ -183,7 +183,7 @@ jobs:
       - name: Regenerate the derived regions and entry documents
         if: env.AR == 'true'
         run: python3 scripts/entry-docs.py generate
-      - name: EVAL checker (docs/eval-protocol.md)
+      - name: EVAL checker (docs/eval-protocol-v2.md)
         if: env.AR == 'true'
         run: python3 scripts/test_check_eval.py
       - name: Registry checkers (intact and deliberately broken data), side by side
@@ -211,7 +211,6 @@ jobs:
   # Python standard library only.  The audit job verifies the machine evidence
   # with scripts/ar-collect.py --check or a matching main ledger entry.
   asset-registry:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -255,11 +254,14 @@ jobs:
       - name: Consumer interface ar/1 compatibility against the base branch (AR-F12)
         if: github.event_name == 'pull_request'
         run: python3 scripts/ar-final.py compat --base "origin/${{ github.base_ref }}"
-      # Here because the order check (protocol merged before the benchmark)
-      # reads the history, and this job checks it out in full.
-      - name: EVAL protocol, benchmark and their checker (docs/eval-protocol.md)
+      # Here because the freeze anchors (protocol merged before the benchmark,
+      # frozen entries never updated in place) read the history, and this job
+      # checks it out in full; a missing commit fails (docs/eval-protocol-v2.md §6).
+      - name: EVAL protocol, benchmark and their checker (docs/eval-protocol-v2.md)
+        env:
+          EVAL_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
         run: |
-          python3 scripts/check-eval.py
+          python3 scripts/check-eval.py --require-history --base "$EVAL_BASE"
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:

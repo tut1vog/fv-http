@@ -1,0 +1,272 @@
+{
+ "schema": "eval-rubric/2",
+ "protocol": "docs/eval-protocol-v2.md",
+ "note": "评分规则 v2 的机器可读形式；文字定义以协议 v2 为准，v2 没有改动的部分以协议 v1 第 5–8 节为准。EVAL-I 不含任何评分。",
+ "levels": [
+  {
+   "id": "L1",
+   "name": "Taxonomic",
+   "requires": [
+    "fv-http 中一个已定义的类别",
+    "满足该类别条件的外部事实编号"
+   ],
+   "insufficient": [
+    "只有名称相似"
+   ]
+  },
+  {
+   "id": "L2",
+   "name": "Descriptive",
+   "requires": [
+    "表达该现象（组件与结果）的 Rocq 定义或陈述，已登记"
+   ],
+   "insufficient": [
+    "只有文档文字或表格"
+   ]
+  },
+  {
+   "id": "L3",
+   "name": "Representable",
+   "requires": [
+    "每个参与组件的行为是 Profile 3.0 的对象，或经登记的嵌入定理落入 Profile 3.0",
+    "组合关系的形式对象"
+   ],
+   "insufficient": [
+    "行为只由 Profile 之外的专用定义表达",
+    "只给出组合后的结果"
+   ]
+  },
+  {
+   "id": "L4",
+   "name": "Derivable",
+   "requires": [
+    "前提只谈组件属性、输入与组合关系，结论是已命名形式安全标准的判定",
+    "结论量词不弱于现象量词",
+    "每条属性前提有 I 类依据",
+    "IC1、IC2、IC5、IC6 通过"
+   ],
+   "insufficient": [
+    "只有必要性方向的定理",
+    "S 类或 O 类依据"
+   ]
+  },
+  {
+   "id": "L5",
+   "name": "Generalizable",
+   "requires": [
+    "L4 为 MET",
+    "对一类抽象系统全称量化的定理，现象是其实例",
+    "逐条写出的适用条件",
+    "非空性证据"
+   ],
+   "insufficient": [
+    "固定字节或固定系统上的见证",
+    "前提从未同时满足的全称定理"
+   ]
+  }
+ ],
+ "level_zero": {
+  "id": "L0",
+  "name": "Unclassified",
+  "rule": "L1 不是 MET"
+ },
+ "verdicts": [
+  "MET",
+  "NOT_MET",
+  "UNKNOWN",
+  "NOT_REACHED"
+ ],
+ "reasons": {
+  "E-FACT": {
+   "verdict": "UNKNOWN",
+   "group": "evidence"
+  },
+  "E-BASIS": {
+   "verdict": "UNKNOWN",
+   "group": "evidence"
+  },
+  "E-ACCESS": {
+   "verdict": "UNKNOWN",
+   "group": "evidence"
+  },
+  "M-SCOPE": {
+   "verdict": "NOT_MET",
+   "group": "model_scope"
+  },
+  "T-INEXPRESSIBLE": {
+   "verdict": "NOT_MET",
+   "group": "theory"
+  },
+  "T-UNPROVED": {
+   "verdict": "NOT_MET",
+   "group": "theory"
+  },
+  "T-CONTRA": {
+   "verdict": "NOT_MET",
+   "group": "theory"
+  }
+ },
+ "basis_classes": {
+  "I": "标准文本、另一独立来源家族、或有实现对应证据的源代码模型",
+  "S": "同一来源对单个组件的机制陈述",
+  "O": "结果陈述或由结果反推"
+ },
+ "independence_checks": {
+  "IC1": {
+   "name": "循环论证",
+   "on_fail": "cap:L2"
+  },
+  "IC2": {
+   "name": "结论泄漏",
+   "on_fail": "cap:L2"
+  },
+  "IC3": {
+   "name": "引入动机",
+   "on_fail": "basis:S"
+  },
+  "IC4": {
+   "name": "案例特化",
+   "on_fail": "cap:L4"
+  },
+  "IC5": {
+   "name": "额外假设",
+   "on_fail": "cap:L3"
+  },
+  "IC6": {
+   "name": "空真",
+   "on_fail": "cap:L3"
+  },
+  "IC7": {
+   "name": "先验接触",
+   "on_fail": "stratify"
+  },
+  "IC8": {
+   "name": "评价者独立性",
+   "on_fail": "disclose"
+  }
+ },
+ "sufficiency": {
+  "slots": [
+   "trigger",
+   "topology",
+   "readings",
+   "outcome",
+   "connection",
+   "consequence"
+  ],
+  "SUFFICIENT": "topology、readings、outcome 为 stated 且 trigger 不为 absent",
+  "INSUFFICIENT": "readings 或 outcome 为 absent",
+  "PARTIAL": "其余"
+ },
+ "metrics": [
+  {
+   "id": "taxonomic_coverage",
+   "name": "历史研究分类覆盖率",
+   "met": "L1"
+  },
+  {
+   "id": "profile_expressiveness",
+   "name": "Profile 表达覆盖率",
+   "met": "L3"
+  },
+  {
+   "id": "independent_derivation",
+   "name": "Profile 独立推导覆盖率",
+   "met": "L4",
+   "primary": true
+  },
+  {
+   "id": "conditional_derivation",
+   "name": "条件推导覆盖率",
+   "conditional": true
+  },
+  {
+   "id": "sd_agreement",
+   "name": "SD 与独立标准一致率",
+   "special": "agreement",
+   "dimensions": [
+    "boundary",
+    "cardinality"
+   ]
+  },
+  {
+   "id": "general_theorem",
+   "name": "普遍定理覆盖率",
+   "met": "L5"
+  },
+  {
+   "id": "evidence_shortfall",
+   "name": "外部证据不足比例",
+   "blocked": "evidence"
+  },
+  {
+   "id": "theory_shortfall",
+   "name": "理论本身不足比例",
+   "blocked": "theory",
+   "report_with": "model_scope"
+  }
+ ],
+ "external_dimensions": {
+  "boundary": {
+   "name": "边界",
+   "yes": "来源说明两方对至少一条报文在哪里结束判断不同",
+   "no": "来源说明两方对每条报文在哪里结束判断相同"
+  },
+  "cardinality": {
+   "name": "数目",
+   "yes": "来源说明两方看到的报文数目不同",
+   "no": "来源说明两方看到的报文数目相同"
+  },
+  "association": {
+   "name": "归属",
+   "yes": "来源说明请求与响应的对应错配，或响应交给了另一请求或另一用户",
+   "no": "来源说明每个响应仍交给它所回答的请求"
+  },
+  "connection": {
+   "name": "连接",
+   "yes": "来源说明受影响的连接在现象发生后继续用于后续报文",
+   "no": "来源说明受影响的连接被关闭、清理或不再复用"
+  },
+  "consequence": {
+   "name": "后果",
+   "yes": "来源明确报告了安全后果",
+   "no": "来源明确说明没有可利用的后果"
+  }
+ },
+ "reliability": {
+  "verified_text": [
+   "html_text",
+   "pdf_text",
+   "repo_extract"
+  ],
+  "summary_only": [
+   "tool_summary"
+  ],
+  "not_obtained": [
+   "not_obtained"
+  ],
+  "phenomenon": {
+   "VERIFIED": "证据槽与外部判断引用的事实全部来自 verified_text 来源",
+   "UNVERIFIED": "全部来自 summary_only 来源",
+   "MIXED": "其余"
+  }
+ },
+ "conditional": {
+  "requires": [
+   "L3 为 MET",
+   "有机器检查的定理或见证，结论是已命名形式安全标准的判定",
+   "结论量词不弱于现象量词",
+   "前提依据为 I 类或 S 类，没有 O 类",
+   "IC1、IC2、IC5、IC6 通过"
+  ],
+  "implied_by": "L4 为 MET 时条件推导必须为 MET",
+  "not_reached": "L3 不是 MET 时记 NOT_REACHED"
+ },
+ "strata": [
+  "family",
+  "direction",
+  "legs",
+  "exposure",
+  "reliability"
+ ]
+}
