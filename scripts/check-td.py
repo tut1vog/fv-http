@@ -234,6 +234,10 @@ def check(reg, template, docs):
             for k, x in c[part].items():
                 if x.get("status") not in statuses or not x.get("text") or not x.get("refs"):
                     err(f"{who}: {k} needs a registered status, a text and a reference")
+                if part == "independence" and x.get("status") == "CONDITIONAL" and not x.get("condition"):
+                    err(f"{who}: {k} is CONDITIONAL without its condition")
+                if part == "independence" and x.get("status") == "OPEN" and not x.get("obligation"):
+                    err(f"{who}: {k} is OPEN without its remaining obligation")
                 refs(f"{who} {k}", x.get("refs", []))
         refs(who, c["roots"])
         if c["decision"] not in {"ADVANCE", "HOLD", "DROP"}:

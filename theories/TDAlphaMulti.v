@@ -10,7 +10,11 @@
       refutation the other way ([conv_w_up], [conv_r_down], ...).
     - TD54.  [decideF]: guaranteed when the readers are established in scope
       and one entry has both contracts established.  [decideF_one]: the same
-      as guaranteed by one language; [decideF_guar], [decideF_sound].
+      as guaranteed by one language; [report_joint]: the per-language
+      verdicts are reported with the joint one; [decideF_guar],
+      [decideF_sound].  [alpha_evidence]: which pairs of established
+      evidence reduce to a common language; [alpha_evidence_cross]: the
+      fourth does not.  [lang_not_code]: [Lang] does not make a code.
     - TD55.  [decideF_stable] under completion of every entry;
       [decideF_final].
     - TD56.  [guarF_rect]: the guaranteed pairs are a union of one rectangle
@@ -103,6 +107,15 @@ Section Decide.
   Corollary decideF_sound es sc : decideF es sc = Guaranteed -> SysSafe W R.
   Proof. intros D. exact (guarF_sound _ W R (decideF_guar es sc D)). Qed.
 
+  (** The per-language verdicts are reported together with the joint one. *)
+  Definition report (es : list entry) (sc : evid (InScope R)) : list averdict * averdict :=
+    (map (fun e => decide (ew e) (er e) sc) es, decideF es sc).
+
+  Theorem report_joint es sc : snd (report es sc) = Guaranteed <-> In Guaranteed (fst (report es sc)).
+  Proof.
+    cbn. rewrite decideF_one. rewrite in_map_iff. split; intros (e & A & B); exists e; split; assumption.
+  Qed.
+
   (** ** TD55 *)
   Definition ECompletes (e e' : entry) : Prop := projT1 e = projT1 e' /\
     (state (ew e) = ESTABLISHED -> state (ew e') = ESTABLISHED) /\ (state (er e) = ESTABLISHED -> state (er e') = ESTABLISHED).
@@ -130,6 +143,31 @@ Section Decide.
   Theorem decideF_final (es' : list entry) (sc sc' : evid (InScope R)) : Final sc -> Completes sc sc' -> decideF es' sc' = Undecided.
   Proof. intros Fi C. unfold decideF. destruct sc; try contradiction; destruct sc'; try contradiction; reflexivity. Qed.
 End Decide.
+
+(** ** TD53, TD54: which pairs of established evidence give a common language *)
+Theorem alpha_evidence W R : InScope R ->
+  (WritesAll GenMsg W /\ ReadsAll GenMsg R) \/ (WritesAll GenMsg W /\ ReadsAll RfcMsg R) \/ (WritesAll RfcMsg W /\ ReadsAll RfcMsg R) ->
+  GuarF L_alpha W R.
+Proof.
+  intros S H. split; [exact S|]. destruct H as [(A & B)|[(A & B)|(A & B)]].
+  - exists GenMsg. split; [left; reflexivity|]. split; [exact gen_lang|split; assumption].
+  - exists GenMsg. split; [left; reflexivity|]. split; [exact gen_lang|]. split; [exact A|].
+    exact (proj2 (guar_mono GenMsg RfcMsg W R gen_rfc) B).
+  - exists RfcMsg. split; [right; left; reflexivity|]. split; [exact rfc_lang'|split; assumption].
+Qed.
+
+(** The fourth combination does not suffice: a writer of RfcMsg and a reader of GenMsg can be unsafe. *)
+Theorem alpha_evidence_cross : exists W R, InScope R /\ WritesAll RfcMsg W /\ ReadsAll GenMsg R /\ ~ SysSafe W R.
+Proof.
+  destruct lang_tradeoff as ((A & _) & _ & (_ & C) & _). destruct cross_lang_unsafe as (Sp & Q).
+  exists (eq [msg_lf]), (eq (stateless picky)). split; [exact Sp|]. split; [exact A|]. split; [exact C|].
+  intros H. exact (proj2 (H _ (ex_intro _ [msg_lf] (ex_intro _ (stateless picky) (conj eq_refl (conj eq_refl eq_refl))))) Q).
+Qed.
+
+(** [Lang] asks only that messages be non-empty; it does not make a language a code. *)
+Theorem lang_not_code : let M := fun x : bytes => x = [one] \/ x = [one; one] in
+  Lang M /\ Forall M [[one]; [one]] /\ Forall M [[one; one]] /\ concat [[one]; [one]] = concat [[one; one]].
+Proof. cbn. split; [intros x [->| ->]; discriminate|]. split; [repeat constructor; left; reflexivity|]. split; [repeat constructor; right; reflexivity|reflexivity]. Qed.
 
 (** ** TD56: rectangles *)
 Definition Rect (M : bytes -> Prop) W R : Prop := Lang M /\ WritesAll M W /\ ReadsAll M R.

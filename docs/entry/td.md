@@ -190,10 +190,10 @@
 - TD51–TD59（TD-IV-B）：固定语言族上统一保证的可靠性；语言包含下的证据转换；联合判定与逐语言判定等价、补全稳定；矩形之并、单调性、冗余语言的删除、有限族的不完整；共同语言存在性的判定等价于弱排中律；非空与读取完成的分层；解释接口来源的一致性。全部不含公理。
 
 <!-- entry roadmap-done 2005 -->
-| TD-IV-B（TD-F21–F27、TD51–TD60） | 完成，待交叉评审：固定语言族上的统一保证与联合判定，命题 A、B、C，证明状态登记，JDC-R1 整改对应（原文待核对）；`make check-td`、`make check-td-measure` | [`td-iv-b-v1.md`](td-iv-b-v1.md) |
+| TD-IV-B（TD-F21–F27、TD51–TD60） | 完成，待交叉评审：固定语言族上的统一保证与联合判定，命题 A、B、C，证明状态登记，JDC-R1-A 整改对应；`make check-td`、`make check-td-measure` | [`td-iv-b-v1.md`](td-iv-b-v1.md) |
 
 <!-- entry limitations-scope 3329 -->
-- **TD-α 的固定语言族（TD-IV-B）**：只有两个语言，都在已形式化的请求片段上；有限族的不完整只在合成读方上证明；正常服务未定义；有状态读方的归责与四种结局的完整可恢复性留在 TD-IV-C；JDC-R1-A 原文待核对。见 [`td-iv-b-v1.md`](td-iv-b-v1.md) 第 10、11 节。
+- **TD-α 的固定语言族（TD-IV-B）**：只有两个语言，都在已形式化的请求片段上；有限族的不完整只在合成读方上证明；正常服务未定义；有状态读方的归责与四种结局的完整可恢复性留在 TD-IV-C。见 [`td-iv-b-v1.md`](td-iv-b-v1.md) 第 10、11 节。
 
 <!-- entry architecture-relations 6973 -->
 | 固定语言族上的证据 → 联合判定 → 系统保证（TD-IV-B） | 定理：`TDAlphaMulti.guarF_sound`、`TDAlphaMulti.decideF_one`、`TDAlphaMulti.guarF_rect`、`TDAlphaMulti.finite_langs_incomplete` | `theories/TDAlphaMulti.v`、`evidence/td/alpha.json` | 有状态读方的归责；正常服务；真实组件的证据 |
@@ -211,7 +211,8 @@
 | --- | --- | --- |
 | `TDAlphaMulti.guarF_sound` | 读方在范围内，且语言族中某一语言承载双方合同，系统的每条执行上两个目标都不发生 | 语言族中的语言满足 Lang |
 | `TDAlphaMulti.conv_states` | 语言包含下证据转换不产生新的确立或否定 | — |
-| `TDAlphaMulti.decideF_one`、`TDAlphaMulti.decideF_sound`、`TDAlphaMulti.decideF_stable` | 联合判定等价于某个语言的逐语言判定；可靠；补全不撤回 | — |
+| `TDAlphaMulti.decideF_one`、`TDAlphaMulti.report_joint`、`TDAlphaMulti.decideF_sound`、`TDAlphaMulti.decideF_stable` | 联合判定等价于某个语言的逐语言判定，二者同时报告；可靠；补全不撤回 | — |
+| `TDAlphaMulti.alpha_evidence`、`TDAlphaMulti.alpha_evidence_cross` | 写方 GenMsg 配读方 RfcMsg 可经包含关系得到共同语言；反过来不够 | 后一条：人为构造的严格读方 |
 | `TDAlphaMulti.guarF_rect`、`TDAlphaMulti.guarF_mono`、`TDAlphaMulti.guarF_redundant` | 保证是矩形之并；语言族增大不缩小保证；被覆盖的语言可删 | — |
 | `TDAlphaMulti.alpha_irredundant`、`TDAlphaMulti.alpha_not_rect` | 两个语言都不多余；并集不是矩形 | 人为构造的严格读方 |
 | `TDAlphaMulti.finite_langs_incomplete`、`TDAlphaMulti.alpha_incomplete` | 有限语言族覆盖不了全部安全组合 | 合成读方 |

@@ -103,6 +103,14 @@ class Defects(unittest.TestCase):
         next(x for x in self.reg["claims_status"] if x["proof_status"] == "OPEN")["proof_status"] = "PROVED"
         self.assertIn("only a claim with its theorems", self.errors())
 
+    def test_independence_condition(self):
+        del self.reg["concepts"][0]["independence"]["定义"]["condition"]
+        self.assertIn("CONDITIONAL without its condition", self.errors())
+
+    def test_independence_obligation(self):
+        del self.reg["concepts"][0]["independence"]["机制事实"]["obligation"]
+        self.assertIn("OPEN without its remaining obligation", self.errors())
+
     def test_fix_mapping(self):
         self.reg["fix_mapping"] = [x for x in self.reg["fix_mapping"] if "R1-F06" not in x["jdc"]]
         self.assertIn("TD-F21 to TD-F27", self.errors())

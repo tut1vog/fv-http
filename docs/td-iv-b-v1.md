@@ -1,13 +1,13 @@
 # TD-IV-B：固定语言族上的 TD-α（TD-F21–F27，TD51–TD60）
 
-本轮按 TD-IV-A 评审与 JDC-R1-A 的结论实施：TD-α 作为原生的系统级候选来发展，参数是一个**事先固定**的有限语言族 L_alpha = {GenMsg, RfcMsg}。本轮不增加第三个语言，不冻结 TD-α，不修改 JDC 契约，不进入历史评价，也不申请正式候选准入。
+本轮按 TD-IV-A 评审与 JDC-R1-A 独立审查（以 PR 547、提交 d3e4eb4 为基线）的结论实施：TD-α 作为原生的系统级候选来发展，参数是一个**事先固定**的有限语言族 L_alpha = {GenMsg, RfcMsg}。本轮不增加第三个语言，不冻结 TD-α，不修改 JDC 契约，不进入历史评价，也不申请正式候选准入。
 
 定理在 `theories/TDAlphaMulti.v`，全部不含公理。登记在 `evidence/td/alpha.json`（`claims_status`、`fix_mapping`）与 `evidence/td/concepts.json`。标注：[证明] 有 Rocq 定理；[检查] 由脚本检查；[决策] 是定义上的选择；[论证] 是没有形式化的说理。
 
 ## 0. 结论
 
 1. 统一保证 `GuarF F W R`：读方族在范围内，并且 F 中某一个语言 M 同时承载写方合同与读方合同。它是可靠的（`TDAlphaMulti.guarF_sound`）。[证明]
-2. 联合判定 `decideF` 给出「保证」，当且仅当某一个语言的逐语言判定给出「保证」（`TDAlphaMulti.decideF_one`）；证据补全时不撤回（`TDAlphaMulti.decideF_stable`）。[证明]
+2. 联合判定 `decideF` 给出「保证」，当且仅当某一个语言的逐语言判定给出「保证」（`TDAlphaMulti.decideF_one`）；逐语言结果与联合结果同时报告（`TDAlphaMulti.report_joint`）；证据补全时不撤回（`TDAlphaMulti.decideF_stable`）。写方 GenMsg 配读方 RfcMsg 的证据可经包含关系归约为共同语言，写方 RfcMsg 配读方 GenMsg 不行（`TDAlphaMulti.alpha_evidence`、`TDAlphaMulti.alpha_evidence_cross`）。[证明]
 3. 被保证的组合是每个语言一个矩形的并（`TDAlphaMulti.guarF_rect`）。L_alpha 中两个语言都不多余（`TDAlphaMulti.alpha_irredundant`），并集本身不是矩形（`TDAlphaMulti.alpha_not_rect`）。[证明]
 4. 任何有限语言族都覆盖不了合成读方上的全部安全组合（`TDAlphaMulti.finite_langs_incomplete`，由 `TDAudit.no_finite_contracts` 得到）；L_alpha 之外有具体的安全例子（`TDAlphaMulti.alpha_incomplete`）。这是 TD-α 的边界，不是缺陷修复的对象。[证明]
 5. 共同语言的存在、已获得充分证据、有效判定三者分开：证据推出存在，反之不成立；对任意写方集合判定存在与否等价于弱排中律（`TDAlphaMulti.guarF_dec_wlem`）。`decideF` 是可计算函数，但这只是对证据的计算，不是对合同真假的判定。[证明]
@@ -18,7 +18,7 @@
 
 ## 1. 整改对应（TD-F21 至 TD-F27 与 JDC-R1）
 
-JDC-R1-A 的原文本轮没有找到。下表按 TD-IV-B 任务说明中的对应表实施，**原文待核对**；核对后若有出入，以原文为准另行修订。登记在 `evidence/td/alpha.json` 的 `fix_mapping`，由 `make check-td` 检查覆盖 R1-F01 至 R1-F08。
+下表按 JDC-R1-A 原文逐条核对。R1-F07（带状态合同的可达性限制与组件复用条件）按安排留到 TD-IV-C。登记在 `evidence/td/alpha.json` 的 `fix_mapping`，由 `make check-td` 检查覆盖 R1-F01 至 R1-F08。
 
 | TD 编号 | JDC 编号 | 内容 | 状态 | 位置 |
 | --- | --- | --- | --- | --- |
@@ -48,7 +48,27 @@ L_alpha 中两个语言都满足 `Lang`（`TDAlphaMulti.alpha_lang`）。语言�
 | `TDAlphaMulti.decideF_guar` | 联合判定为保证推出对记录中语言族的统一保证 |
 | `TDAlphaMulti.decideF_sound` | 联合判定为保证推出系统安全 |
 
-联合判定不会把一个语言的写方证据与另一个语言的读方证据拼起来：`TDAlphaDef.cross_lang_unsafe` 说明这样的拼接可以不安全。[证明]
+**逐语言结果与联合结果。** `report es sc` 同时给出每条记录的逐语言结果 `TDAlphaDef.decide` 与联合结果 `decideF`；`TDAlphaMulti.report_joint`：联合结果为保证，当且仅当逐语言结果中有一个保证。所以 JDC-R1-A 的四行表成立：
+
+| GenMsg | RfcMsg | 联合 |
+| --- | --- | --- |
+| 保证 | 保证 | 保证 |
+| 保证 | 未决 | 保证 |
+| 未决 | 保证 | 保证 |
+| 未决 | 未决 | 未决 |
+
+只公布联合结果是不允许的：输出总是这一对。[决策]
+
+**不拼接不同语言的合同。** (∃M, W_M) ∧ (∃N, R_N) 不推出安全：`TDAlphaMulti.alpha_evidence_cross` 给出读方在范围内、写方满足 RfcMsg、读方满足 GenMsg 而系统不安全的例子（来自 `TDAlphaDef.cross_lang_unsafe`）。合法的只有经包含关系的转换，`TDAlphaMulti.alpha_evidence`：
+
+| 写方已有证明 | 读方已有证明 | 共同语言保证 |
+| --- | --- | --- |
+| GenMsg | GenMsg | 有，GenMsg |
+| GenMsg | RfcMsg | 有，读方证据经包含关系降到 GenMsg |
+| RfcMsg | RfcMsg | 有，RfcMsg |
+| RfcMsg | GenMsg | 仅凭这两项没有 |
+
+前三行都归约为同一语言上的合同证明。[证明]
 
 **TD55 稳定性。** `TDAlphaMulti.decideF_stable`：每条记录的证据被补全（已确立的保持确立），范围证据被补全，保证不撤回。`TDAlphaMulti.decideF_final`：范围证据已是终局（被否定、域外或无法表示），以后永远未决。[证明]
 
@@ -90,6 +110,7 @@ L_alpha 中两个语言都满足 `Lang`（`TDAlphaMulti.alpha_lang`）。语言�
 | 存在执行 | 有 `Sys W R e` | 保证且有执行，不推出有读取完成：拒绝一切的读方（`TDAlphaMulti.refuser_degenerate`） |
 | 读取完成 | `NonDeg`：某个非空报文序列的解释结局是 `Finished` | 有读取完成的保证例子（`TDAlphaMulti.nondeg_example`） |
 | 正常服务 | 读方对语言中的合法流不拒绝 | 没有建模，OPEN |
+| 真实行为覆盖 | 组件表示覆盖真实组件的全部行为 | 实现对应义务，OPEN（CS-18） |
 
 `Finished` 只说明读方识别了每条报文，报文终点都一致，不是正常服务。[决策]
 
@@ -97,7 +118,7 @@ L_alpha 中两个语言都满足 `Lang`（`TDAlphaMulti.alpha_lang`）。语言�
 
 ## 6. 命题 C：存在、证据、判定（TD56 续）
 
-三件事分开登记（`claims_status` 的 CS-09、CS-10、CS-11）：
+三件事分开登记（`claims_status` 的 CS-09、CS-10、CS-11），证据聚合函数的终止另记为 CS-20：
 
 1. **数学上存在共同语言**：`GuarF L_alpha W R`，一个命题。
 2. **已获得某个共同语言的充分证据**：`decideF` 给出保证。它推出 1（`TDAlphaMulti.guarF_evidence`）；反之不成立，证据全为未知时总是未决（`TDAlphaMulti.guarF_unk`）。
@@ -140,6 +161,12 @@ L_alpha 中两个语言都满足 `Lang`（`TDAlphaMulti.alpha_lang`）。语言�
 | CS-17 | 两个语言是 RFC 语法的转写 | PARTIAL | G-SPEC |
 | CS-18 | 真实读方满足某个语言的读方合同 | OPEN | G-IMPL |
 | CS-19 | Reads 作为假设-保证合同的精化序、合取与相容性 | OPEN | NONE |
+| CS-20 | 证据聚合函数总会终止；不是合同成立性的判定 | PROVED | NONE |
+| CS-21 | 逐语言结果与联合结果同时报告 | PROVED | NONE |
+| CS-22 | 证据组合表 | PROVED | NONE |
+| CS-23 | Lang 只要求报文非空，不推出唯一分帧 | PROVED | NONE |
+
+两个轴分开：`TDAlphaDef.evid` 的五种状态说一项事实**有没有**证明；`evidence_level` 说这个证明**在哪个层次**成立（只在合成模型或规范转写上，还是对真实实现）。一项 ESTABLISHED 的事实可以只有 G-SPEC 或 NONE 等级。
 
 ## 9. 与 jdc-contract/1.1 对齐与定义草案审查（TD60，TD-F21）
 
@@ -149,6 +176,8 @@ L_alpha 中两个语言都满足 `Lang`（`TDAlphaMulti.alpha_lang`）。语言�
 - system：输入是三项事实在每个语言上的证据；保证是矩形之并；接口一致。
 - complexity：观察按结局计；判定是对固定两个语言逐个检查证据，不是对合同真假的判定。
 - 新字段 `definition` 指向定义它的报告；推进中的概念必须指向最新报告。
+- R1-F08 列出的五处：判定字段加上读方范围；system.consistency 加入 `TDAlphaDef.lift` 与 `TDAlphaDef.guaranteed_no_part` 的适用条件；C8 写入 `reasons` 与四种结局；独立性中 CONDITIONAL 的条目给出 `condition`，OPEN 的条目给出 `obligation`（检查强制）；C6 注明 `Lang` 只要求报文非空（`TDAlphaMulti.lang_not_code`：{a, aa} 满足 Lang，但 aa 有两种分法）。
+- 验收规则「非平凡性」改为问是否有读取完成的保证，而不是是否有满足合同的读方。
 
 `scripts/check-td.py` 新增检查：概念字段、system、complexity、conditions 中出现的每个 `模块.名字`（模块在 `theories/` 中）都必须存在，避免字段落后于定义。[检查]
 
@@ -169,10 +198,9 @@ TD-F24 本轮只做了接口与来源分开。剩下的是：
 - 有限族的不完整只在合成读方上证明；对真实读方类它是否同样成立没有证明。
 - 正常服务没有定义；读取完成只是一个存在性的非退化条件。
 - 没有真实组件的合同证明；证据等级 G-IMPL 的条目全是 OPEN。
-- JDC-R1-A 原文待核对。
 
 ## 12. 检查
 
-- `theories/TDAlphaMulti.v`：23 条主要定理 `Print Assumptions` 全部为 Closed under the global context。
-- `make check-td`：新增 `claims_status`、`fix_mapping` 两张登记表，概念字段中定义名的存在性、`definition` 字段、TD51–TD60 的命名检查；`scripts/test_check_td.py` 新增五个缺陷测试。
+- `theories/TDAlphaMulti.v`：27 条主要定理 `Print Assumptions` 全部为 Closed under the global context。
+- `make check-td`：新增 `claims_status`、`fix_mapping` 两张登记表，概念字段中定义名的存在性、`definition` 字段、TD51–TD60 的命名检查；`scripts/test_check_td.py` 新增七个缺陷测试。
 - `make check-td-measure`：TD-α 的闭包加上 `TDAlphaMulti`，仍不含目标与判定。

@@ -1,6 +1,6 @@
 {
  "schema": "td-alpha/2",
- "note": "TD41 至 TD49：TD-α 的数学定义草案；TD51 至 TD59：固定语言族 L_alpha = {GenMsg, RfcMsg} 上的统一保证（docs/td-iv-b-v1.md）。不是登记的候选，不冻结。fix_mapping 的 JDC-R1 编号按用户转述的对应表，原文待核对。",
+ "note": "TD41 至 TD49：TD-α 的数学定义草案；TD51 至 TD59：固定语言族 L_alpha = {GenMsg, RfcMsg} 上的统一保证（docs/td-iv-b-v1.md）。不是登记的候选，不冻结。fix_mapping 按 JDC-R1-A 原文核对。证明状态与证据等级是两个轴：五种证据状态说的是一项事实有没有证明，claims_status 的 evidence_level 说的是证明在哪个层次上成立。",
  "guarantee_levels": [
   {
    "id": "GL-1",
@@ -378,7 +378,7 @@
   },
   {
    "id": "CS-10",
-   "claim": "命题 C 二：对任意写方集合判定共同语言是否存在，等价于弱排中律；证据聚合可计算不代替合同真假可判定",
+   "claim": "命题 C 二：合同成立性（共同语言是否存在）不能对任意写方集合一致地判定，否则推出弱排中律",
    "proof_status": "PROVED",
    "evidence_level": "NONE",
    "direction": "MODEL_ONLY",
@@ -388,7 +388,7 @@
   },
   {
    "id": "CS-11",
-   "claim": "命题 C 三：对真实组件判定共同语言是否存在的有效算法",
+   "claim": "命题 C 三：对给定的真实组件，WritesAll、ReadsAll、InScope 的成立性有有效判定方法",
    "proof_status": "OPEN",
    "evidence_level": "NONE",
    "direction": "NOT_APPLICABLE",
@@ -480,6 +480,48 @@
    "refs": [
     "docs/td-iv-b-v1.md"
    ]
+  },
+  {
+   "id": "CS-20",
+   "claim": "证据聚合函数 decide 与 decideF 总会终止并给出保证或未决；这是证据的计算，不是合同成立性的判定",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaMulti.decideF",
+    "TDAlphaDef.decide"
+   ]
+  },
+  {
+   "id": "CS-21",
+   "claim": "逐语言结果与联合结果同时报告；联合结果为保证当且仅当某个逐语言结果为保证",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaMulti.report_joint"
+   ]
+  },
+  {
+   "id": "CS-22",
+   "claim": "证据组合表：GenMsg 写方配 GenMsg 或 RfcMsg 读方、RfcMsg 写方配 RfcMsg 读方都给出共同语言；RfcMsg 写方配 GenMsg 读方不够",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaMulti.alpha_evidence",
+    "TDAlphaMulti.alpha_evidence_cross"
+   ]
+  },
+  {
+   "id": "CS-23",
+   "claim": "Lang 只要求报文非空，不推出唯一分帧",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaMulti.lang_not_code"
+   ]
   }
  ],
  "fix_mapping": [
@@ -490,7 +532,7 @@
    ],
    "content": "更新候选登记、复杂度、解释接口与条件字段，并检查字段中的定义名都存在",
    "status": "DONE",
-   "where": "evidence/td/concepts.json；scripts/check-td.py"
+   "where": "concepts.json 按 R1-F08 列出的五处修订：判定字段加上读方范围；system.consistency 加入 lift 与 guaranteed_no_part 的条件；C8 写入 reasons 与四种结局；独立性的 CONDITIONAL 条目给出 condition、OPEN 条目给出 obligation；C6 注明 Lang 不推出唯一分帧。check-td 检查字段中的定义名都存在"
   },
   {
    "td": "TD-F22",
@@ -500,7 +542,7 @@
    ],
    "content": "分开读取完成、系统非空与正常服务",
    "status": "DONE",
-   "where": "TD57；docs/td-iv-a-v1.md 第 6 节表头改为读取完成情况"
+   "where": "TD57；td-iv-a-v1.md 第 6 节表头改为读取完成情况"
   },
   {
    "td": "TD-F23",
@@ -509,7 +551,7 @@
    ],
    "content": "解释信息的来源与可恢复性",
    "status": "PARTIAL",
-   "where": "TD59 只分开来源；完整的可恢复性在 TD65"
+   "where": "TD59 区分原生解释 explain、可推导的 Q-END、需额外观察的 Q-CROSS 与 UNKNOWN；td-iv-a-v1.md 第 6 节接口表修订；完整的可恢复性在 TD65"
   },
   {
    "td": "TD-F24",
@@ -539,7 +581,7 @@
    ],
    "content": "固定多语言合同与联合判定",
    "status": "DONE",
-   "where": "TD51 至 TD56；docs/td-iv-a-v1.md 第 9 节措辞"
+   "where": "TD51 至 TD56：联合判定、逐语言结果同时报告、证据组合表；td-iv-a-v1.md 第 9 节措辞"
   },
   {
    "td": "TD-F27",
@@ -548,7 +590,7 @@
    ],
    "content": "证明状态、证据等级与实现方向的登记",
    "status": "DONE",
-   "where": "TD58，evidence/td/alpha.json 的 claims_status"
+   "where": "TD58：claims_status 的证明状态与证据等级两个轴、方向；合同成立性的可判定性与证据聚合分开登记"
   }
  ]
 }
