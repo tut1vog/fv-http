@@ -2262,6 +2262,10 @@ EVAL-IV 没有新增或修改定理。`evidence/eval/round-4/inventory.json` 是
 
 EVAL-V 没有新增或修改定理。条件推导沿用 round-2b 的 13 条推导定理（`BodyDev.cl0_backend_smuggles`、`ConnState.pause_desync`、`Browser.csd_smuggles` 等，另有 H2Stream 与 H2Trans 中的两个计算例子），逐条登记前提依据、结果泄漏、来源特化与可满足性。一般主张的形式对应引用 `SDConsolidate.bv_excl`、`DAExternal.dupread_only`、`MTBaseline.sd_count`、`DAExternal.overread_only`、`Stream.stream_comparable`、`SDAudit.BoundaryViolation`、`DAExternal.core_readings`、`Downgrade.TransAgree` 等已有项。见 [`eval-v5.md`](eval-v5.md) 第 5、9 节。
 
+## 73. 理论解释能力评价 EVAL-VI（EVAL51–EVAL60）
+
+EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b 登记的 62 条定理的陈述散列，与当前源码相同。推导拆分逐条说明定理实际推出的部分：例如 `ExpectTiming.expect_timing_safe` 推出「不跳过内容时没有走私」，没有推出出口会关闭连接；`TwoHop.two_hop_no_hv` 推出合规重新序列化之后变体不到达出口，没有推出入口会改写。见 [`eval-final.md`](eval-final.md) 第 2、4 节。
+
 ## 具体实现验证 IV-II-A（IV11–IV20）
 
 见 [`iv-v2.md`](iv-v2.md)。不修改任何冻结定义。
@@ -2294,6 +2298,23 @@ EVAL-V 没有新增或修改定理。条件推导沿用 round-2b 的 13 条推�
 | `JDProfile.split_sufficient`、`JDProfile.split_insufficient`、`JDProfile.split_decider` | 写方分段加读方连接观察：`Exact` 下充分并可判定，否则不充分 | `Exact` |
 | `JDProfile.ordered_insufficient` | Profile v3 的有序观察对两个目标都不充分 | 任意事件分类 |
 | `JDSystem.over_spurious`、`JDSystem.over_right_iff`、`JDSystem.can_lpo` | 过度近似只保证「没有抽象违反则没有违反」；枚举单元上的判定蕴含 LPO | — |
+
+## 候选理论比较 JD-C-I（JDC01–JDC10）
+
+见 [`jd-c-v1.md`](jd-c-v1.md)。研究域与目标沿用 JD-II-A，不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCOrder.info_prop`、`JCOrder.prop_all_info`、`JCOrder.prop_not_info` | 信息更多则性质不弱；逆命题对全部性质成立，对固定的性质族不成立 | — |
+| `JCOrder.answer_least`、`JCLocal.answers_not_local` | 答案是信息最少的充分观察；它不是两侧观察的配对 | 后者在 D1 上 |
+| `JCLocal.t1_exact` | T₁ 的观察上，两个目标各有布尔判定函数 | — |
+| `JCLocal.writer_bound`、`JCLocal.reader_bound`、`JCLocal.t1_least` | 充分的两侧观察必须确定写方边界（写入字节数已知时）与读方报文的起点、终点 | D1；两侧分开观察 |
+| `JCLocal.no_finite_side`、`JCLocal.no_finite_reader` | 只取有限多个值的单侧观察不充分 | 分别对 Q-CROSS、Q-END |
+| `JCCompare.info_inc`、`JCCompare.targets_strict` | T₀ 与 T₁ 信息不可比较；对两个目标 T₁ 严格更强 | `CReach` |
+| `JCCompare.info_lt`、`JCCompare.targets_eq`、`JCCompare.t0_cross`、`JCCompare.t0_not_end` | T₁ 信息严格更少，观察都充分；T₀ 的判定对 Q-CROSS 正确，对 Q-END 不正确 | `Exact` |
+| `JCBound.t2_sound`、`JCBound.t2_best`、`JCBound.open_forced` | 三值判定可靠且最强；未决时有两个相容的系统答案相反 | 系统落在上下界之间；观察充分 |
+| `JCBound.upper_never_yes`、`JCBound.lower_never_no` | 只有上界的可靠规则不答「能发生」，只有下界的不答「不能发生」 | 前者要求上界中有不违反的观察 |
+| `JCBound.join_over`、`JCBound.join_exact`、`JCBound.join_spurious` | 按键连接两侧抽象是过度近似；读方只通过键依赖字节时精确；忘掉字节时产生虚假违反 | `Keyed` |
 
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 

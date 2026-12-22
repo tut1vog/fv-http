@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Checks of the registry of candidate theories (docs/jd-c-v1.md, JDC01-JDC10).
+
+  check-jdc.py            the registry evidence/jd/candidates/registry.json:
+                          every candidate fills the same adapter fields; every
+                          status is one of the registered values, and a status
+                          other than OPEN names its evidence; the references exist;
+                          the comparisons name registered candidates; no
+                          candidate carries a figure of historical explanation;
+                          the identifiers and the measured sizes are in the report
+  check-jdc.py --measure  the project definitions each candidate's observation
+                          and verdict rest on, followed through Rocq's `Print`
+                          (needs `dune build theories`, inside `nix develop`);
+                          fails if the registered numbers or modules differ
+"""
+import json, os, re, subprocess, sys, tempfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REG, DOC = "evidence/jd/candidates/registry.json", "docs/jd-c-v1.md"
+VALUES = {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}
+KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
+ADAPTER = ["component", "composition", "observation", "verdict", "knowledge", "external", "refs"]
+PROPERTIES = ["Representability", "Compositionality", "Derivability", "Independence", "Non-vacuity", "Generality", "Faithfulness"]
+RELATIONS = {"LESS", "MORE", "EQUAL", "INCOMPARABLE", "OPEN"}
+QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
+
+
+def path(p):
+    return os.path.join(REPO, p)
+
+
+def load(p):
+    with open(path(p), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def known(r):
+    """A theorem or definition Module.name of theories/, or a file."""
+    if m := re.fullmatch(r"([A-Z]\w*)\.(\w+)", r):
+        p = path(f"theories/{m[1]}.v")
+        kinds = "Theorem|Lemma|Corollary|Definition|Fixpoint|Record|Inductive"
+        return os.path.isfile(p) and re.search(rf"\b({kinds})\s+{m[2]}\b", open(p, encoding="utf-8").read()) is not None
+    return os.path.exists(path(r.split("#")[0]))
+
+
+def closure(roots):
+    """The constants of theories/ reachable from the definitions, roots included."""
+    mods = {f[:-2] for f in os.listdir(path("theories")) if f.endswith(".v")}
+    seen, todo = set(), set(roots)
+    while todo:
+        seen |= todo
+        keys = sorted(todo)
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "JdcMeasure.v")
+            with open(f, "w") as g:
+                g.write("From FvHttp Require " + " ".join(sorted({k.split(".")[0] for k in keys})) + ".\nSet Printing All.\nSet Printing Width 1000000.\n")
+                g.writelines(f"Print {k}.\n" for k in keys)
+            r = subprocess.run(["rocq", "c", "-R", path("_build/default/theories"), "FvHttp", f], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(r.stdout + r.stderr)
+        found = {q.removeprefix("FvHttp.") for q in QNAME.findall(r.stdout)}
+        todo = {q for q in found if q.split(".")[0] in mods} - seen
+    return seen
+
+
+def measure(reg):
+    out = {}
+    for c in reg["candidates"]:
+        if c["size"]["roots"]:
+            s = closure(c["size"]["roots"])
+            out[c["id"]] = {"definitions": len(s), "modules": sorted({x.split(".")[0] for x in s})}
+    return out
+
+
+def main():
+    reg, errs = load(REG), []
+    err = errs.append
+    ids = [c["id"] for c in reg["candidates"]]
+    obl = {o["id"] for o in reg["obligations"]} | {o["id"] for o in load("evidence/jd/round-2/sufficiency.json")["obligations"]}
+    if len(set(ids)) != len(ids):
+        err("duplicate candidate")
+
+    def refs(who, rs):
+        for r in rs:
+            if not (r in obl or known(r)):
+                err(f"{who}: no {r}")
+
+    def cell(who, x):
+        if x.get("status") not in VALUES:
+            err(f"{who}: status {x.get('status')}")
+        if x.get("status") == "CONDITIONAL" and not x.get("condition"):
+            err(f"{who}: CONDITIONAL without a condition")
+        if x.get("status") == "OPEN" and not set(x.get("refs", [])) & obl:
+            err(f"{who}: OPEN without an obligation")
+        if not x.get("refs"):
+            err(f"{who}: no reference")
+        refs(who, x.get("refs", []))
+
+    for c in reg["candidates"]:
+        for k in ADAPTER:
+            if not c["adapter"].get(k):
+                err(f"{c['id']}: adapter field {k} is empty")
+        refs(c["id"], c["adapter"]["refs"])
+        if list(c["properties"]) != PROPERTIES:
+            err(f"{c['id']}: the seven properties, in order")
+        for k, x in [*c["properties"].items(), *c["targets"].items()]:
+            cell(f"{c['id']} {k}", x)
+        if set(c["targets"]) != {"Q-CROSS", "Q-END"}:
+            err(f"{c['id']}: both targets")
+        if c["explanation"] != "OPEN":
+            err(f"{c['id']}: historical explanation is scored by EVAL, not here")
+        if c["kind"] not in KINDS:
+            err(f"{c['id']}: kind {c['kind']}")
+    for x in reg["comparisons"]:
+        who = f"{x['left']}-{x['right']} {x['order']} on {x['domain']}"
+        if not {x["left"], x["right"]} <= set(ids) or x["relation"] not in RELATIONS:
+            err(f"{who}: unknown candidate or relation")
+        if not x["refs"]:
+            err(f"{who}: no reference")
+        refs(who, x["refs"])
+    for x in [*reg["degenerate"], *reg["obligations"]]:
+        refs(x["id"], x["refs"])
+
+    text = open(path(DOC), encoding="utf-8").read()
+    for i in ids + [x["id"] for x in [*reg["degenerate"], *reg["obligations"]]]:
+        if i not in text:
+            err(f"{DOC}: {i} is not in the report")
+    for i in re.findall(r"\b(?:CO|DG)-\d+\b", text):
+        if i not in {x["id"] for x in [*reg["degenerate"], *reg["obligations"]]}:
+            err(f"{DOC}: no {i}")
+    sizes = {c["id"]: {k: c["size"][k] for k in ("definitions", "modules")} for c in reg["candidates"] if c["size"]["roots"]}
+    for i, n in re.findall(r"<!-- jdc:size\.(T\d) -->(\d+)<!-- /jdc -->", text):
+        if sizes[i]["definitions"] != int(n):
+            err(f"{DOC}: size of {i} is {sizes[i]['definitions']}, the text says {n}")
+    if "--measure" in sys.argv:
+        got = measure(reg)
+        for i in sizes:
+            if got[i] != sizes[i]:
+                err(f"{i}: measured {json.dumps(got[i])}")
+    print("\n".join("check-jdc: " + e for e in errs) if errs else f"check-jdc: {len(ids)} candidates, {len(reg['comparisons'])} comparisons: ok")
+    return 1 if errs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

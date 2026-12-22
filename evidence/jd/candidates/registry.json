@@ -1,0 +1,561 @@
+{
+ "schema": "jd-candidates/1",
+ "note": "候选适配层的登记（docs/jd-c-v1.md）。候选无关层见 evidence/jd/round-1/requirements.json 与 EVAL59；本表不含历史解释的成绩。",
+ "domain": "evidence/jd/round-2/sufficiency.json",
+ "statuses": [
+  "PROVED",
+  "CONDITIONAL",
+  "REFUTED",
+  "OPEN",
+  "NOT_APPLICABLE"
+ ],
+ "candidates": [
+  {
+   "id": "T0",
+   "name": "Profile v3 与 SD 1.0",
+   "idea": "保留丰富的行为：字节、请求、每次读取的结果",
+   "kind": "DESIGN",
+   "role": "冻结的比较基线",
+   "adapter": {
+    "component": "Profile v3 的流式组件（P3Core.SP），读方是 HTTP Profile（P3Embed.HP3）",
+    "composition": "P3Compose.seq；评价一跳时取组合之前两个部件的观察",
+    "observation": "IF-2：写方各段与读方每次读取的结果（JDProfile.obs_pair）",
+    "verdict": "SD 1.0 的单一判定，同时作为两个目标的回答（JCCompare.t0）",
+    "knowledge": "单侧：精化给出上界",
+    "external": "每个读方的 Exact（RO-01）；实现符合性",
+    "refs": [
+     "P3Core.Obs",
+     "P3Embed.hcont",
+     "P3Compose.seq",
+     "JDProfile.obs_pair",
+     "JCCompare.t0"
+    ]
+   },
+   "targets": {
+    "Q-CROSS": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCCompare.t0_cross",
+      "JDProfile.split_insufficient"
+     ],
+     "condition": "Exact"
+    },
+    "Q-END": {
+     "status": "REFUTED",
+     "refs": [
+      "JCCompare.t0_not_end"
+     ],
+     "note": "Exact 之下仍不成立；观察本身在 Exact 下充分（JCCompare.targets_eq）"
+    }
+   },
+   "properties": {
+    "Representability": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JDProfile.conn_legal",
+      "JDProfile.spec_legal"
+     ],
+     "condition": "读方只消费前缀，且每次至少消费一个字节"
+    },
+    "Compositionality": {
+     "status": "OPEN",
+     "refs": [
+      "RO-04",
+      "P3Compose.hide_loses"
+     ],
+     "note": "组合隐藏中间连接"
+    },
+    "Derivability": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCCompare.t0_cross",
+      "JCCompare.t0_not_end"
+     ],
+     "condition": "Exact，且只对 Q-CROSS"
+    },
+    "Independence": {
+     "status": "OPEN",
+     "refs": [
+      "CO-04"
+     ],
+     "note": "历史前提的依据由 EVAL 审计"
+    },
+    "Non-vacuity": {
+     "status": "PROVED",
+     "refs": [
+      "JCCompare.two_chunks_in",
+      "JCCompare.half_in"
+     ]
+    },
+    "Generality": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JDProfile.split_sufficient",
+      "JDProfile.split_insufficient"
+     ],
+     "condition": "Exact 子域；完整 D1 上不成立"
+    },
+    "Faithfulness": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCCompare.targets_eq",
+      "JCCompare.targets_strict"
+     ],
+     "condition": "Exact"
+    }
+   },
+   "explanation": "OPEN",
+   "size": {
+    "roots": [
+     "JDProfile.obs_pair",
+     "JDProfile.pair_exec",
+     "JDCarrier.sd_hop",
+     "MTSDCarrier.SDsafe"
+    ],
+    "definitions": 50,
+    "modules": [
+     "Bytes",
+     "JDCarrier",
+     "JDDomain",
+     "JDProfile",
+     "MTSDCarrier",
+     "SDGeneric",
+     "SDTrans",
+     "Spec"
+    ]
+   }
+  },
+  {
+   "id": "T1",
+   "name": "性质导向的最小充分抽象",
+   "idea": "只保留两个目标要求的边界信息，两侧分别观察",
+   "kind": "HYPOTHESIS",
+   "role": "独立候选",
+   "adapter": {
+    "component": "写方是分段的集合；读方是从字节到读取记录的关系，得不到写方的边界（JCBound.joint）。具体的组件描述语言未定（CO-01）",
+    "composition": "按共享字节的键连接两侧的抽象（JCBound.join）",
+    "observation": "写方各报文的区间，读方各报文的起点与报文终点（JCLocal.t1_obs）",
+    "verdict": "每个目标一个布尔函数（JCLocal.t1_cross、JCLocal.t1_end）",
+    "knowledge": "要求系统的恰好的像；不完整时与 T2 合用",
+    "external": "读方的报文终点从哪里来（CO-01）；键保留了读方行为所依赖的事实（CO-03）",
+    "refs": [
+     "JCLocal.t1_obs",
+     "JCLocal.t1_cross",
+     "JCLocal.t1_end",
+     "JCBound.joint",
+     "JCBound.join",
+     "JCCompare.t1"
+    ]
+   },
+   "targets": {
+    "Q-CROSS": {
+     "status": "PROVED",
+     "refs": [
+      "JCLocal.t1_exact",
+      "JCCompare.t1_right"
+     ]
+    },
+    "Q-END": {
+     "status": "PROVED",
+     "refs": [
+      "JCLocal.t1_exact",
+      "JCCompare.t1_right"
+     ]
+    }
+   },
+   "properties": {
+    "Representability": {
+     "status": "OPEN",
+     "refs": [
+      "CO-01"
+     ],
+     "note": "任一 D1 执行都有观察，但还没有组件描述语言"
+    },
+    "Compositionality": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCBound.join_exact",
+      "JCBound.join_spurious"
+     ],
+     "condition": "读方行为只通过键依赖字节（JCBound.Keyed）"
+    },
+    "Derivability": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCLocal.t1_exact",
+      "CO-01"
+     ],
+     "condition": "从观察到判定已证；从组件事实得到观察未证"
+    },
+    "Independence": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCLocal.answers_not_local",
+      "CO-04"
+     ],
+     "condition": "只说明观察不是答案的编码；历史前提的依据未查"
+    },
+    "Non-vacuity": {
+     "status": "PROVED",
+     "refs": [
+      "JCCompare.two_chunks_in",
+      "JCCompare.half_in"
+     ]
+    },
+    "Generality": {
+     "status": "PROVED",
+     "refs": [
+      "JCLocal.t1_exact"
+     ],
+     "note": "对 D1 的每条执行成立，不对历史案例作断言"
+    },
+    "Faithfulness": {
+     "status": "PROVED",
+     "refs": [
+      "JCLocal.t1_sufficient",
+      "JCLocal.t1_least"
+     ]
+    }
+   },
+   "explanation": "OPEN",
+   "size": {
+    "roots": [
+     "JCLocal.t1_obs",
+     "JCLocal.t1_cross",
+     "JCLocal.t1_end"
+    ],
+    "definitions": 8,
+    "modules": [
+     "JCLocal",
+     "JDDomain"
+    ]
+   }
+  },
+  {
+   "id": "T2",
+   "name": "上下界抽象",
+   "idea": "用已证实的行为与尚未排除的行为两个集合表示不完整的知识，判定有三个值",
+   "kind": "HYPOTHESIS",
+   "role": "独立候选；可以叠加在任何充分的观察之上",
+   "adapter": {
+    "component": "每个系统是一对观察集合：下界 lo（已证实会发生），上界 hi（尚未排除）",
+    "composition": "未定（CO-03）",
+    "observation": "取自一个在单条执行上充分的观察；登记的实例用 T1 的观察",
+    "verdict": "能发生、不能发生、未决（JCBound.Says）；有限列表上是封闭函数（JCBound.judge）",
+    "knowledge": "双侧，允许不完整（JCBound.Fits）",
+    "external": "上界与下界各自的依据（CO-02）",
+    "refs": [
+     "JCBound.Fits",
+     "JCBound.Says",
+     "JCBound.judge",
+     "JCBound.t2_on_t1"
+    ]
+   },
+   "targets": {
+    "Q-CROSS": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCBound.t2_sound",
+      "JCBound.t2_on_t1",
+      "JCBound.open_forced"
+     ],
+     "condition": "系统落在上下界之间；判定可以是未决"
+    },
+    "Q-END": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCBound.t2_sound",
+      "JCBound.t2_on_t1",
+      "JCBound.open_forced"
+     ],
+     "condition": "系统落在上下界之间；判定可以是未决"
+    }
+   },
+   "properties": {
+    "Representability": {
+     "status": "OPEN",
+     "refs": [
+      "CO-02"
+     ],
+     "note": "还没有从证据得到上下界的规则"
+    },
+    "Compositionality": {
+     "status": "OPEN",
+     "refs": [
+      "CO-03"
+     ]
+    },
+    "Derivability": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCBound.t2_sound",
+      "JCBound.t2_best"
+     ],
+     "condition": "系统落在上下界之间"
+    },
+    "Independence": {
+     "status": "OPEN",
+     "refs": [
+      "CO-02",
+      "CO-04"
+     ],
+     "note": "上下界的依据可能取自待解释的结论"
+    },
+    "Non-vacuity": {
+     "status": "PROVED",
+     "refs": [
+      "JCBound.pull_fits",
+      "JCBound.upper_same"
+     ]
+    },
+    "Generality": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCBound.t2_best"
+     ],
+     "condition": "系统落在上下界之间；对任何执行类型与充分的观察成立"
+    },
+    "Faithfulness": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "JCBound.t2_sound",
+      "JCBound.open_forced"
+     ],
+     "condition": "系统落在上下界之间；上下界答案不同时未决"
+    }
+   },
+   "explanation": "OPEN",
+   "size": {
+    "roots": [
+     "JCBound.judge",
+     "JCBound.Fits",
+     "JCBound.Says",
+     "JCLocal.t1_obs",
+     "JCLocal.t1_cross",
+     "JCLocal.t1_end"
+    ],
+    "definitions": 17,
+    "modules": [
+     "JCBound",
+     "JCLocal",
+     "JDDomain",
+     "JDSystem",
+     "MTSystem"
+    ]
+   }
+  }
+ ],
+ "comparisons": [
+  {
+   "left": "T1",
+   "right": "T0",
+   "domain": "JDProfile.CReach",
+   "order": "information",
+   "relation": "INCOMPARABLE",
+   "refs": [
+    "JCCompare.info_inc"
+   ],
+   "note": "T0 多字节与请求，T1 多读方的报文终点"
+  },
+  {
+   "left": "T1",
+   "right": "T0",
+   "domain": "JCCompare.CExact",
+   "order": "information",
+   "relation": "LESS",
+   "refs": [
+    "JCCompare.info_lt"
+   ],
+   "note": "T1 严格更少"
+  },
+  {
+   "left": "T1",
+   "right": "T0",
+   "domain": "JDProfile.CReach",
+   "order": "properties: Q-CROSS, Q-END",
+   "relation": "MORE",
+   "refs": [
+    "JCCompare.targets_strict"
+   ],
+   "note": "T1 对两个目标都充分，T0 都不充分"
+  },
+  {
+   "left": "T1",
+   "right": "T0",
+   "domain": "JCCompare.CExact",
+   "order": "properties: Q-CROSS, Q-END",
+   "relation": "EQUAL",
+   "refs": [
+    "JCCompare.targets_eq"
+   ],
+   "note": "观察都充分；判定见 t0_not_end"
+  },
+  {
+   "left": "T1",
+   "right": "T0",
+   "domain": "JDProfile.CReach",
+   "order": "properties: Q-CROSS, Q-END, starts_with",
+   "relation": "INCOMPARABLE",
+   "refs": [
+    "JCCompare.other_inc"
+   ],
+   "note": "加入一个关于字节的性质"
+  },
+  {
+   "left": "T2",
+   "right": "T0",
+   "domain": "系统级，同一观察",
+   "order": "system knowledge",
+   "relation": "MORE",
+   "refs": [
+    "JCBound.upper_same",
+    "JCBound.upper_never_yes"
+   ],
+   "note": "T0 的精化只给上界；T2 另有下界"
+  },
+  {
+   "left": "T2",
+   "right": "T1",
+   "domain": "系统级",
+   "order": "system knowledge",
+   "relation": "OPEN",
+   "refs": [
+    "CO-02"
+   ],
+   "note": "两者处理不同的问题，可以合用（JCBound.t2_on_t1）"
+  },
+  {
+   "left": "T1",
+   "right": "T0",
+   "domain": "EVAL 基准",
+   "order": "explanation",
+   "relation": "OPEN",
+   "refs": [
+    "CO-04"
+   ],
+   "note": ""
+  },
+  {
+   "left": "T2",
+   "right": "T0",
+   "domain": "EVAL 基准",
+   "order": "explanation",
+   "relation": "OPEN",
+   "refs": [
+    "CO-04"
+   ],
+   "note": ""
+  }
+ ],
+ "degenerate": [
+  {
+   "id": "DG-01",
+   "name": "恒定观察",
+   "detect": "充分性不成立",
+   "refs": [
+    "JCOrder.blind_bottom",
+    "JCLocal.no_finite_side"
+   ]
+  },
+  {
+   "id": "DG-02",
+   "name": "存下整条执行",
+   "detect": "充分，但不丢弃任何信息；看信息量与下界的距离",
+   "refs": [
+    "JCOrder.store_top",
+    "JCLocal.t1_least"
+   ]
+  },
+  {
+   "id": "DG-03",
+   "name": "把答案当作观察",
+   "detect": "不是两侧观察的配对",
+   "refs": [
+    "JCOrder.answer_least",
+    "JCOrder.answer_not_local",
+    "JCLocal.answers_not_local"
+   ]
+  },
+  {
+   "id": "DG-04",
+   "name": "让读方的描述看到写方的边界",
+   "detect": "读方的语义只接收字节",
+   "refs": [
+    "JCBound.joint"
+   ]
+  },
+  {
+   "id": "DG-05",
+   "name": "总答未决，或在能判定时答未决",
+   "detect": "与 t2_best 的最强可靠判定比较",
+   "refs": [
+    "JCBound.t2_best",
+    "JCBound.open_forced"
+   ]
+  },
+  {
+   "id": "DG-06",
+   "name": "收窄研究域使候选变得充分",
+   "detect": "在完整 D1 与子域上分别登记",
+   "refs": [
+    "JCOrder.domain_flips",
+    "JDProfile.split_insufficient"
+   ]
+  },
+  {
+   "id": "DG-07",
+   "name": "为来源编写专用组件或查表",
+   "detect": "数学条件排除不了；按 RQ-17 逐项审计，用封存材料评价",
+   "refs": [
+    "evidence/jd/round-1/requirements.json"
+   ]
+  }
+ ],
+ "obligations": [
+  {
+   "id": "CO-01",
+   "statement": "给 T1 一种组件描述语言，从机制事实得到读方的起点与报文终点；包含 RO-01",
+   "needed_for": "T1 的可表示性与可推导性",
+   "refs": [
+    "RO-01",
+    "JCLocal.reader_bound"
+   ]
+  },
+  {
+   "id": "CO-02",
+   "statement": "规定上下界各自接受什么依据，并保证依据不取自待解释的结论",
+   "needed_for": "T2 的可表示性与独立性",
+   "refs": [
+    "JCBound.Fits"
+   ]
+  },
+  {
+   "id": "CO-03",
+   "statement": "为键选择具体的字节特征并证明 Keyed；给出上下界的组合规则",
+   "needed_for": "T1、T2 的组合性",
+   "refs": [
+    "JCBound.Keyed",
+    "JCBound.join_exact",
+    "JCBound.join_spurious"
+   ]
+  },
+  {
+   "id": "CO-04",
+   "statement": "用 EVAL 的独立材料评价每个候选；先补 RQ-09、RQ-12、RQ-13 的缺口",
+   "needed_for": "第一优先级：解释能力",
+   "refs": [
+    "docs/phase-2.md",
+    "evidence/jd/round-1/requirements.json"
+   ]
+  },
+  {
+   "id": "CO-05",
+   "statement": "审查不分两侧的观察（例如两方的首个分歧点）：下界不适用，须另给不编码答案的条件",
+   "needed_for": "候选空间的完整性",
+   "refs": [
+    "JCOrder.Local",
+    "JCLocal.t1_least"
+   ]
+  }
+ ]
+}

@@ -83,6 +83,9 @@ GROUPS = {
         ("report", "python3 scripts/check-readme-theorems.py"),          # statements quoted in the documents
         ("report", "python3 scripts/check-ev.py"),                       # docs/ev-protocol.md
         ("report", "python3 scripts/test_check_ev.py"),
+        ("report", "python3 scripts/check-jd.py"),                       # docs/jd-v1.md
+        ("report", "python3 scripts/check-jdc.py"),                      # docs/jd-c-v1.md
+        ("report", "python3 scripts/test_jd_eval.py"),
         ("report", "bash scripts/pc-accept.sh"),                         # docs/pc-method.md PC130
         ("report", "python3 scripts/ar-check.py"),                       # docs/asset-registry.md, ar-ii.md, ar-iii.md, ar-iv.md
         ("report", "python3 scripts/ar-graph.py check"),
