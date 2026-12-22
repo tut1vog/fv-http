@@ -1600,7 +1600,6 @@
            },
            "dimensions": {
             "type": "array",
-            "minItems": 1,
             "items": {
              "type": "string",
              "enum": [
@@ -1778,7 +1777,6 @@
            },
            "dimensions": {
             "type": "array",
-            "minItems": 1,
             "items": {
              "type": "string",
              "enum": [
@@ -1956,7 +1954,6 @@
            },
            "dimensions": {
             "type": "array",
-            "minItems": 1,
             "items": {
              "type": "string",
              "enum": [
@@ -2134,7 +2131,6 @@
            },
            "dimensions": {
             "type": "array",
-            "minItems": 1,
             "items": {
              "type": "string",
              "enum": [
@@ -2312,7 +2308,6 @@
            },
            "dimensions": {
             "type": "array",
-            "minItems": 1,
             "items": {
              "type": "string",
              "enum": [

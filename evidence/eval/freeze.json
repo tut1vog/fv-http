@@ -19,8 +19,8 @@
   "evidence/eval/round-2/correspondence.json": "75f0721169daeb3b36a462070ffe814679c7bd565ed9bed9d49569177a01d53d",
   "evidence/eval/round-2/ratings.json": "76905216e8e38c5eb8d1a3c3b3c42f4503af33f0b645880d4cfd821f5e705a7f",
   "evidence/eval/rubric-4.json": "2803d36b174c81175430e098d29a7c137748d02016c1d8362db84d2e2c5c2ac4",
-  "evidence/eval/schema-4.json": "15eeea63201fae186d016301e1363ad1abda4608cfde8cb7dcd9a7cb5d1b988d",
-  "docs/eval-protocol-v4.md": "c17a7e0d1fa7539c354bbcc9acee045a41ec02d6d085d31fa4c4d37d2b56f222"
+  "evidence/eval/schema-4.json": "4e6fd880cc2f55251c05750ada7e047855d4d49bb306d54f55bb326b489a479b",
+  "docs/eval-protocol-v4.md": "1ea48cacfed456227f5ddb0fad85e1c82b53570d71333ca0cb2841a7bd307335"
  },
  "protocols": {
   "1": "465437eacc014ff64022db638b1c2f1510cb8d2e",

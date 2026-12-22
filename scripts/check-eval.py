@@ -1119,8 +1119,8 @@ class Checker:
                     elif e["term"] not in pnames:
                         err(f"{ww}: {e['term']} 不属于 P3 冻结清单（协议 v4 第 5.1 节）")
                     if k == "observation":
-                        if not e.get("dimensions"):
-                            err(f"{ww}: 观察须写明覆盖的外部判断维度")
+                        if "dimensions" not in e:
+                            err(f"{ww}: 观察须写明覆盖的外部判断维度（基准四维都未确定时为空表）")
                         if "consequence" in e.get("dimensions", []):
                             err(f"{ww}: 后果维不在 P 的观察域中，单独报告（协议 v4 第 5.3 节）")
                         miss = [m for m in OBS_DIMS if dims.get(m) in ("yes", "no") and m not in e.get("dimensions", [])]

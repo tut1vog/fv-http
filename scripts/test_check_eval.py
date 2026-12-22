@@ -585,6 +585,14 @@ def run_v4_cases():
     add = lambda rd: rd["correspondence"]["rows"].append(
         {"phenomenon": "PH-01", "claim": "CL-009", "theorem": NAME, "relation": "partial", "why": "w", "ic1": "pass",
          "ic2": "pass", "parts": [{"text": "a", "by": "b"}, {"text": "c"}]})
+    # 基准四维都未确定时，观察的维度可以是空表
+    def undet(d):
+        for k in ("boundary", "cardinality"):
+            d["benchmark"]["phenomena"][0]["external"][k] = {"value": "undetermined", "facts": []}
+        d["benchmark"]["denominators"] = ce.denominators(d)
+    empty = ind(0, "observation", verdict="MET", why="w", strength="existing_term", term="P3Core.Obs", dimensions=[])
+    out.append(("四维未确定时观察维度为空", run_v4(empty, base_f=undet), None))
+    out.append(("有已确定的维时观察维度不得为空", run_v4(empty), "漏掉基准已确定的维"))
     out.append(("两条主张缺一行", run_v4(base_f=two), "缺少 PH-01·CL-009"))
     out.append(("两条主张合法", run_v4(add, base_f=two), None))
     rd = v4_data()
