@@ -14,7 +14,11 @@
     - [PrhC] (IV52, IV54): [SpecPrhCall.PrhP PrhCall]; [prh_contract_c]:
       it satisfies the contract [lc_prh];
     - [UaCall] and [ProxyCall] (IV55-IV57): the two handlers;
-      [last_two]: [RestC2] holds of them;
+      [last_two]: [RestC2] holds of them.  The value that the User-Agent
+      contract speaks of is the line's own, with the NUL that the caller
+      writes (IV-F11): so its relation answers on lines whose value does
+      not end in a space ([Trim]), which is every line that nginx's header
+      caller stores ([IVNgxAgent.value_clean]);
     - [CallR_c]: all six handlers, with no parameter left;
     - [local_contracts_all] (IV58): the five relations of
       [LocalContracts], each read off a VST contract or a Clight
@@ -236,29 +240,75 @@ Section Agent.
     In (cells (slot r off) (ua_ptrs r h off es)) (ua_post r h off es shv vd vn vb F gv).
   Proof. split; left; reflexivity. Qed.
 
+  (** What the contract asks of the line's value: it does not end in a
+      space.  [IVNgxAgent.value_clean] (bridge/) proves it of every line
+      that the header caller stores. *)
+  Definition Trim (l : S.line) : Prop := last (snd l) 0 <> 32.
+
   (** As [LineCall]: the lines of the field are those of the list after
-      the call.  The browser flags are not fields of [hst]. *)
+      the call.  The value that the contract speaks of is the line's
+      (IV-F11): its bytes [vb] are those of the line and the NUL that the
+      caller writes, [vn] is its length, and the contract's premises on it
+      hold.  The browser flags ([F], and [ua_flags] of the value after the
+      call) are not fields of [hst]: no answer depends on them
+      ([ua_call_flags]). *)
   Definition UaCall (f : String.string) (l : S.line) (s : S.hst) (o : option S.hst) : Prop :=
     exists (L : val -> S.line) r h off es rc, -1 <= rc <= 0 /\
       S.slots s f = map L (HL.ptrs_of es) /\ L h = l /\
-      (exists shv vd vn vb F gv, ua_ret r h off es shv vd vn vb F gv = Vlong (Int64.repr rc)) /\
+      (exists shv vd vn vb F gv, map Byte.unsigned vb = snd l ++ [0] /\ Zlength vb = vn + 1 /\ Znth vn vb = Byte.zero /\
+         (0 < vn -> Znth (vn - 1) vb <> Byte.repr 32) /\
+         ua_ret r h off es shv vd vn vb F gv = Vlong (Int64.repr rc)) /\
       o = if rc =? 0 then Some (S.mkHst (S.set_slot s f (map L (ua_ptrs r h off es))) (S.ctype s) (S.hist s)) else None.
 
   Theorem ua_call f l s o : UaCall f l s o -> o = S.call_user_agent f l s.
   Proof.
-    intros (L & r & h & off & es & rc & R & Es & HL & (shv & vd & vn & vb & F & gv & E) & ->).
+    intros (L & r & h & off & es & rc & R & Es & HL & (shv & vd & vn & vb & F & gv & _ & _ & _ & _ & E) & ->).
     unfold ua_ret in E. apply HL.vl_code in E; [|lia|lia]. subst rc.
     cbn [Z.eqb]. change (ua_ptrs r h off es) with (HL.conn_ptrs r h off es). rewrite (HL.grown L r h off es l (S.slots s f) Es HL). reflexivity.
   Qed.
 
-  Theorem ua_call_total f l s : UaCall f l s (S.call_user_agent f l s).
+  (** Such calls are on trimmed lines only: the premise is the line's. *)
+  Theorem ua_call_trim f l s o : UaCall f l s o -> Trim l.
   Proof.
-    destruct (HL.elements (S.slots s f) l) as (L & es & h & Es & HL). exists L, nullval, h, 0, es, 0.
-    split; [lia|]. split; [exact Es|]. split; [exact HL|].
-    split; [exists Tsh, nullval, 0, [Byte.zero], (FL Int.zero Int.zero Int.zero Int.zero Int.zero Int.zero Int.zero), (fun _ => nullval); reflexivity|].
-    cbn [Z.eqb]. change (ua_ptrs nullval h 0 es) with (HL.conn_ptrs nullval h 0 es).
-    rewrite (HL.grown L nullval h 0 es l (S.slots s f) Es HL). reflexivity.
+    intros (L & r & h & off & es & rc & _ & _ & _ & (shv & vd & vn & vb & F & gv & B & N & _ & T & _) & _) E. unfold Trim in *.
+    destruct (snd l) as [|z v _] using rev_ind; [discriminate E|]. rewrite last_last in E. subst z.
+    assert (Ln : vn = Zlength v + 1).
+    { apply (f_equal (@Zlength _)) in B. rewrite Zlength_map, !Zlength_app, !Zlength_cons, Zlength_nil in B. lia. }
+    pose proof (Zlength_nonneg v). apply T; [lia|]. apply (f_equal (fun x => Znth (vn - 1) x)) in B.
+    rewrite Znth_map in B by lia. rewrite <- app_assoc, app_Znth2 in B by lia.
+    replace (vn - 1 - Zlength v) with 0 in B by lia. cbn [app] in B. rewrite Znth_0_cons in B.
+    rewrite <- (Byte.repr_unsigned (Znth (vn - 1) vb)), B. reflexivity.
   Qed.
+
+  Theorem ua_call_total f l s : Forall HL.is_byte (snd l) -> Trim l -> UaCall f l s (S.call_user_agent f l s).
+  Proof.
+    intros B T. destruct (HL.elements (S.slots s f) l) as (L & es & h & Es & HL). exists L, nullval, h, 0, es, 0.
+    split; [lia|]. split; [exact Es|]. split; [exact HL|].
+    assert (U : map Byte.unsigned (map Byte.repr (snd l)) = snd l).
+    { rewrite map_map. clear -B. induction B as [|z v Hz _ IH]; [reflexivity|]. cbn [map]. rewrite IH. f_equal. apply Byte.unsigned_repr. exact Hz. }
+    assert (Ln : Zlength (map Byte.repr (snd l)) = Zlength (snd l)) by apply Zlength_map. pose proof (Zlength_nonneg (snd l)) as Pn.
+    split; [exists Tsh, nullval, (Zlength (snd l)), (map Byte.repr (snd l) ++ [Byte.zero]), (FL Int.zero Int.zero Int.zero Int.zero Int.zero Int.zero Int.zero), (fun _ => nullval)|].
+    - split; [rewrite map_app, U; reflexivity|]. split; [rewrite Zlength_app, Zlength_cons, Zlength_nil; lia|].
+      split; [rewrite app_Znth2 by lia; replace (_ - _) with 0 by lia; reflexivity|]. split; [|reflexivity].
+      intros P E. rewrite app_Znth1 in E by lia. apply T. unfold Trim in *. clear T.
+      destruct (snd l) as [|z v _] using rev_ind; [rewrite Zlength_nil in P; lia|]. rewrite last_last.
+      rewrite Znth_map in E by lia. rewrite Zlength_app, Zlength_cons, Zlength_nil in E.
+      rewrite app_Znth2 in E by lia. replace (_ - _) with 0 in E by lia. rewrite Znth_0_cons in E.
+      apply Forall_app in B as [_ B]. inversion B as [|? ? Bz _]; subst. unfold HL.is_byte in Bz.
+      apply (f_equal Byte.unsigned) in E. rewrite !Byte.unsigned_repr in E by (change Byte.max_unsigned with 255 in *; lia). exact E.
+    - cbn [Z.eqb]. change (ua_ptrs nullval h 0 es) with (HL.conn_ptrs nullval h 0 es).
+      rewrite (HL.grown L nullval h 0 es l (S.slots s f) Es HL). reflexivity.
+  Qed.
+
+  (** The answer does not depend on the browser flags, before or after
+      the call: two calls that differ in them only have the same returned
+      value and the same list.  They are no part of what the profile
+      observes, and stay out of [hst]. *)
+  Theorem ua_call_flags r h off es shv vd vn vb F F' gv :
+    ua_ret r h off es shv vd vn vb F gv = ua_ret r h off es shv vd vn vb F' gv /\
+    In (cells (slot r off) (ua_ptrs r h off es)) (ua_post r h off es shv vd vn vb F gv) /\
+    In (cells (slot r off) (ua_ptrs r h off es)) (ua_post r h off es shv vd vn vb F' gv).
+  Proof. split; [reflexivity|]. split; apply ua_cells. Qed.
 End Agent.
 
 (** ** ngx_http_process_proxy_connection (IV56, IV57) *)
@@ -310,14 +360,16 @@ Definition CallR_c : S.CallR := HL.CCall (HO.HCall Last2).
 Theorem last_two : HO.RestC2 Last2.
 Proof. split; [intros f l s o; exact (ua_call f l s o)|intros f l s o; exact (proxy_call s o)]. Qed.
 
-Theorem call_total_c h f l s : Forall HL.is_byte (snd l) -> HL.ct_ok s -> CallR_c h f l s (S.call_fun 1001 h f l s).
+(** On a line whose value does not end in a space (what the User-Agent
+    handler's contract asks). *)
+Theorem call_total_c h f l s : Forall HL.is_byte (snd l) -> Trim l -> HL.ct_ok s -> CallR_c h f l s (S.call_fun 1001 h f l s).
 Proof.
-  intros B J. destruct h; cbn [CallR_c HL.CCall HO.HCall Last2 S.call_fun].
+  intros B Tl J. destruct h; cbn [CallR_c HL.CCall HO.HCall Last2 S.call_fun].
   - exact (HO.host_call_total l s B).
   - exact (HL.conn_call_total f l s B J).
   - exact (proxy_call_total s).
   - exact (HL.unique_call_total f l s).
-  - exact (ua_call_total f l s).
+  - exact (ua_call_total f l s B Tl).
   - exact (HL.line_call_total f l s).
 Qed.
 
@@ -343,15 +395,18 @@ Section Whole.
   Definition conn_profile_all early full hostv := HO.conn_profile_ch ge on Last2 T last_two HT PrhC prh_contract_c early full hostv.
 End Whole.
 
-(** The handlers' relation answers on every list of lines. *)
-Theorem hand_total_all T fs : exists o, HandR_c T fs o.
+(** The handlers' relation answers on every list of lines whose values do
+    not end in a space.  The header caller stores no others
+    ([IVNgxAgent.value_clean]). *)
+Theorem hand_total_all T fs : Forall (fun f => Trim (HL.H.zline f)) fs -> exists o, HandR_c T fs o.
 Proof.
-  apply (HL.H.handp_total _ _ HL.ct_ok); [| |cbv; split; discriminate].
-  - intros h f l s J.
-    assert (B : Forall HL.is_byte (snd (HL.H.zline l))).
+  intros Tr. destruct (S.lines_total CallR_c (HL.H.gDisp T) (fun l => exists f, l = HL.H.zline f /\ Trim l) HL.ct_ok) with
+    (ls := map HL.H.zline fs) (s := S.hst0) as [o H].
+  - intros h f l s [l' [-> Tl]] J.
+    assert (B : Forall HL.is_byte (snd (HL.H.zline l'))).
     { apply Forall_forall. intros z Hz. cbn [HL.H.zline snd] in Hz. apply in_map_iff in Hz as (b & <- & _).
       destruct b; vm_compute; split; congruence. }
-    exists (S.call_fun 1001 h f (HL.H.zline l) s). split; [exact (call_total_c h f _ s B J)|].
+    exists (S.call_fun 1001 h f (HL.H.zline l') s). split; [exact (call_total_c h f _ s B Tl J)|].
     destruct h; cbn [S.call_fun].
     + unfold S.call_host. destruct (S.slots s _); [|exact I]. destruct (NginxFV.SpecHost.host_model _); [exact J|exact I].
     + unfold S.call_connection, HL.ct_ok. cbn [S.ctype].
@@ -361,6 +416,9 @@ Proof.
     + exact J.
     + exact J.
   - intros k. eexists. reflexivity.
+  - apply Forall_forall. intros l Hl. apply in_map_iff in Hl as (f & <- & Hf). exists f. split; [reflexivity|]. exact (proj1 (Forall_forall _ _) Tr f Hf).
+  - cbv; split; discriminate.
+  - exists (option_map HL.H.nix_of o), o. split; [exact H|reflexivity].
 Qed.
 
 (** ** Where the environment fails (IV-F10) *)

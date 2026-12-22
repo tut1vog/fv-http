@@ -86,7 +86,7 @@ Proof.
   split; [intros [A C]|intros A]; nia.
 Qed.
 
-Lemma keepalive_close v st i : StateRep v st i -> (K.handler_keepalive i =? 0) = D.t_close v st.
+Lemma handler_closes v st i : StateRep v st i -> (K.handler_keepalive i =? 0) = D.t_close v st.
 Proof.
   intros [C T L V Rg]. unfold K.handler_keepalive, D.t_close, BridgePrh.keep_of.
   apply Z.eqb_neq in C. rewrite C, T, V, ver11_vdec by exact Rg.
@@ -95,7 +95,7 @@ Proof.
 Qed.
 
 Theorem closek_contract KR : KeepaliveOf KR -> forall v st b, CloseK KR v st b -> b = D.t_close v st.
-Proof. intros H v st b (i & k & S & Kr & ->). rewrite (H i k Kr). exact (keepalive_close v st i S). Qed.
+Proof. intros H v st b (i & k & S & Kr & ->). rewrite (H i k Kr). exact (handler_closes v st i S). Qed.
 
 (** ** IV15: the fields the callees leave *)
 

@@ -49,7 +49,7 @@ Theorem keepalive_of ge : IC.KeepaliveOf (Ka.KaRun ge).
 Proof. intros i k H. exact (KR.ka_run_model ge i k H). Qed.
 
 Theorem keepalive_close ge v st i k : IC.StateRep v st i -> Ka.KaRun ge i k -> (k =? 0) = D.t_close v st.
-Proof. intros S H. rewrite (keepalive_of ge i k H). exact (IC.keepalive_close v st i S). Qed.
+Proof. intros S H. rewrite (keepalive_of ge i k H). exact (IC.handler_closes v st i S). Qed.
 
 Theorem close_contract ge v st b : IC.CloseK (Ka.KaRun ge) v st b -> b = D.t_close v st.
 Proof. exact (IC.closek_contract (Ka.KaRun ge) (keepalive_of ge) v st b). Qed.
@@ -70,7 +70,7 @@ Proof.
   { destruct (IC.handled_ctype fs st H) as [_ L]. pose proof (IC.version_range s ver V) as R.
     apply KW.ka_run_exact; unfold IC.entry_fields; cbn [KM.ka_method KM.ka_version KM.ka_ctype KM.ka_old]; try lia; try reflexivity.
     change Int64.max_unsigned with 18446744073709551615%Z. lia. }
-  rewrite <- (IC.keepalive_close _ _ _ S). exists (IC.entry_fields mcode ver st). eexists. split; [exact S|]. split; [exact Kr|reflexivity].
+  rewrite <- (IC.handler_closes _ _ _ S). exists (IC.entry_fields mcode ver st). eexists. split; [exact S|]. split; [exact Kr|reflexivity].
 Qed.
 
 (** ** IV15: the fields between the callees and the handler *)

@@ -91,3 +91,7 @@
 ## 之后的扩展：PrhLink（IV-II-B4）
 
 `e2e/PrhLink.v` 从 `ngx_http_process_request_header`（单元 `Prh`）、User-Agent 处理函数（单元 `Conn`）与 Proxy-Connection 处理函数（单元 `Uniq`）的合同读出其余的局部关系，再与 `HostLink`、`TargetLink`、`HandLink`、`KeepLink` 组合成 `local_contracts_all`。单元列表没有变化，闭包增加 `IVNgxPrh.v`。见 [`iv-v6.md`](iv-v6.md)。
+
+## 之后的扩展：StateLink（IV-II-C1）
+
+`e2e/StateMem.v`、`StateMem2.v` 把六个头部处理函数的合同放到同一块共享内存上，`StateCs.v` 比较三个单元的结构体，`StateLine.v` 读出请求行函数交给头部读取的请求，`StateLink.v` 把五个阶段在同一份状态上组合。单元列表没有变化，闭包增加 `IVNgxObs.v`、`IVNgxAgent.v`、`IVNgxReqState.v`、`IVNgxState.v`。见 [`iv-v7.md`](iv-v7.md)。

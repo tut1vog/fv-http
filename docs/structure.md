@@ -648,6 +648,11 @@
 | `implementations/nginx/bridge/IVNgxPrh.v`、`implementations/nginx/bridge/IVNgxPrhConn.v`、`implementations/nginx/bridge/IVNgxPrhPES.v` | IV53、IV58、IV59：处理函数结果到调用输入（`handed_over`）、接口 `PrhOf`、`local_contracts_p`；连接级证据；`nh_pes_p` |
 | `implementations/nginx/proofs/ngx_http_process_connection-proof/Verif_ua.v`、`implementations/nginx/proofs/ngx_http_process_unique_header_line-proof/Verif_proxy.v` | IV55、IV56：User-Agent 与 Proxy-Connection 处理函数的函数体证明 |
 | `implementations/nginx/e2e/PrhLink.v` | IV53–IV60：一体化内核中读出其余三个函数，得到 `local_contracts_all` 与连接级证据 |
+| `implementations/nginx/bridge/IVNgxObs.v`、`implementations/nginx/bridge/IVNgxObsConn.v` | IV-F12：连接模型只依赖头部整理结果的三个分量 |
+| `implementations/nginx/bridge/IVNgxAgent.v` | IV-F11：头部调用者保存的值不以空格结尾，不含 NUL |
+| `implementations/nginx/bridge/IVNgxReqState.v`、`implementations/nginx/bridge/IVNgxState.v` | IV62–IV70：共享请求状态与五个阶段 `JRun`；联合精化与联合存在性，以单次调用的合同为前提 |
+| `implementations/nginx/e2e/StateMem.v`、`implementations/nginx/e2e/StateMem2.v`、`implementations/nginx/e2e/StateCs.v` | IV61、IV65：六个处理函数在同一块共享内存上的合同；三个单元的结构体一致 |
+| `implementations/nginx/e2e/StateLine.v`、`implementations/nginx/e2e/StateLink.v` | IV63、IV64、IV66–IV70：阶段之间的交接，以及取程序关系的联合定理 |
 | `implementations/nginx/e2e/TargetLink.v` | IV38–IV40：一体化内核中从 VST 合同的后置条件读出 target，得到 `c_target_of` 与连接级证据 |
 | `implementations/nginx/pc-source/headers-in-table.tsv`、`scripts/check-headers-in-table.py` | IV22：处理函数表，与模型和源码双向比较 |
 | `docs/pc-cross-build.tsv`、`scripts/check-cross-build.py` | IV-F03：需要两个构建的结论，共享接口的一致性检查 |

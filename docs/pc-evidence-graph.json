@@ -181,6 +181,8 @@
      "N8g",
      "N8i",
      "N8i1",
+     "N8i10",
+     "N8i6",
      "N8i7",
      "N8i8",
      "N8i9",
@@ -192,6 +194,9 @@
      "N8m",
      "N8p",
      "N8q",
+     "N8r",
+     "N8r1",
+     "N8s",
      "N8y"
     ],
     "open": [
@@ -207,7 +212,6 @@
      "N8h",
      "N8i3",
      "N8i4",
-     "N8i6",
      "N8j2",
      "N8k2",
      "N8k3",
@@ -256,6 +260,8 @@
     "N8h",
     "N8i",
     "N8i1",
+    "N8i10",
+    "N8i6",
     "N8i7",
     "N8i8",
     "N8i9",
@@ -273,6 +279,9 @@
     "N8o5",
     "N8p",
     "N8q",
+    "N8r",
+    "N8r1",
+    "N8s",
     "N8y"
    ],
    "premises": [
@@ -318,6 +327,7 @@
     "N8h",
     "N8i",
     "N8i1",
+    "N8i10",
     "N8i3",
     "N8i4",
     "N8i6",
@@ -341,6 +351,9 @@
     "N8o5",
     "N8p",
     "N8q",
+    "N8r",
+    "N8r1",
+    "N8s",
     "N8y",
     "N9"
    ],
@@ -350,7 +363,6 @@
     "N8f3",
     "N8f4",
     "N8i4",
-    "N8i6",
     "N8j2",
     "N8k2",
     "N8k3",
@@ -435,6 +447,8 @@
      "N8g",
      "N8i",
      "N8i1",
+     "N8i10",
+     "N8i6",
      "N8i7",
      "N8i8",
      "N8i9",
@@ -446,6 +460,9 @@
      "N8m",
      "N8p",
      "N8q",
+     "N8r",
+     "N8r1",
+     "N8s",
      "N8y",
      "P0",
      "P1",
@@ -475,7 +492,6 @@
      "N8i3",
      "N8i4",
      "N8i5",
-     "N8i6",
      "N8j2",
      "N8j3",
      "N8k2",
@@ -559,6 +575,8 @@
     "N8h",
     "N8i",
     "N8i1",
+    "N8i10",
+    "N8i6",
     "N8i7",
     "N8i8",
     "N8i9",
@@ -576,6 +594,9 @@
     "N8o5",
     "N8p",
     "N8q",
+    "N8r",
+    "N8r1",
+    "N8s",
     "N8y",
     "P0",
     "P1",
@@ -657,6 +678,7 @@
     "N8h",
     "N8i",
     "N8i1",
+    "N8i10",
     "N8i3",
     "N8i4",
     "N8i5",
@@ -683,6 +705,9 @@
     "N8o5",
     "N8p",
     "N8q",
+    "N8r",
+    "N8r1",
+    "N8s",
     "N8y",
     "N9",
     "P0",
@@ -699,7 +724,6 @@
     "N8f5",
     "N8i4",
     "N8i5",
-    "N8i6",
     "N8j2",
     "N8j3",
     "N8k2",
@@ -1161,6 +1185,11 @@
   },
   {
    "from": "N8i",
+   "to": "N8i6",
+   "type": "deps"
+  },
+  {
+   "from": "N8i",
    "to": "N8i7",
    "type": "deps"
   },
@@ -1177,11 +1206,6 @@
   {
    "from": "N8i",
    "to": "N8i4",
-   "type": "trust"
-  },
-  {
-   "from": "N8i",
-   "to": "N8i6",
    "type": "trust"
   },
   {
@@ -1256,6 +1280,96 @@
   },
   {
    "from": "N8q",
+   "to": "N8i3",
+   "type": "premises"
+  },
+  {
+   "from": "N8r",
+   "to": "N8d1",
+   "type": "deps"
+  },
+  {
+   "from": "N8r",
+   "to": "N8f1",
+   "type": "deps"
+  },
+  {
+   "from": "N8r",
+   "to": "N8i1",
+   "type": "deps"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8r",
+   "type": "deps"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8i",
+   "type": "deps"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8d",
+   "type": "deps"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8f",
+   "type": "deps"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8j",
+   "type": "deps"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8k",
+   "type": "deps"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8i6",
+   "type": "deps"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8i10",
+   "type": "deps"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8i4",
+   "type": "trust"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8f4",
+   "type": "trust"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8j2",
+   "type": "trust"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8k2",
+   "type": "trust"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8d3",
+   "type": "trust"
+  },
+  {
+   "from": "N8r1",
+   "to": "N8f3",
+   "type": "trust"
+  },
+  {
+   "from": "N8r1",
    "to": "N8i3",
    "type": "premises"
   },
@@ -1457,6 +1571,26 @@
   {
    "from": "N12",
    "to": "N8q",
+   "type": "deps"
+  },
+  {
+   "from": "N12",
+   "to": "N8i10",
+   "type": "deps"
+  },
+  {
+   "from": "N12",
+   "to": "N8r",
+   "type": "deps"
+  },
+  {
+   "from": "N12",
+   "to": "N8r1",
+   "type": "deps"
+  },
+  {
+   "from": "N12",
+   "to": "N8s",
    "type": "deps"
   },
   {
@@ -2336,6 +2470,26 @@
   },
   {
    "from": "P3",
+   "to": "N8i10",
+   "type": "deps"
+  },
+  {
+   "from": "P3",
+   "to": "N8r",
+   "type": "deps"
+  },
+  {
+   "from": "P3",
+   "to": "N8r1",
+   "type": "deps"
+  },
+  {
+   "from": "P3",
+   "to": "N8s",
+   "type": "deps"
+  },
+  {
+   "from": "P3",
    "to": "N8l",
    "type": "deps"
   },
@@ -2971,9 +3125,16 @@
   {
    "id": "N8i6",
    "impl": "nginx 1.31.x",
-   "kind": "review",
+   "kind": "machine",
    "scope": "standalone",
-   "status": "assumed"
+   "status": "proved"
+  },
+  {
+   "id": "N8i10",
+   "impl": "nginx 1.31.x",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
   },
   {
    "id": "N8i7",
@@ -3047,6 +3208,27 @@
   },
   {
    "id": "N8q",
+   "impl": "nginx 1.31.x",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
+  },
+  {
+   "id": "N8r",
+   "impl": "nginx 1.31.x",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
+  },
+  {
+   "id": "N8r1",
+   "impl": "nginx 1.31.x",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
+  },
+  {
+   "id": "N8s",
    "impl": "nginx 1.31.x",
    "kind": "machine",
    "scope": "standalone",
