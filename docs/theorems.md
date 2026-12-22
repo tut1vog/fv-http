@@ -2590,11 +2590,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | --- | --- | --- |
 | `IVNgxSemRun.run_is_fun`、`IVNgxSemRun.run_exists` | 一个请求的联合运行等于函数 `sem_fun` 的值；解析器接受的每一行都有运行 | 单次调用的合同 `Calls`；后者另需每次调用有回答、配置有值 |
 | `IVNgxSemObs.obs_state`、`IVNgxSemObs.accepted_request` | 观察是请求行与头部行的函数；被接受的请求满足 Host、正文分界、CONNECT、TRACE 的条件 | 单次调用的合同 |
-| `IVNgxSemRun.run_det`、`IVNgxSemObs.result_det` | 同一配置中，请求决定结局，与服务器名的长度无关 | 配置只有一个回答；单次调用的合同 |
+| `IVNgxSemRun.run_det`、`IVNgxSemObs.result_det` | 两次 `JRun` 的观察相同，与服务器名的长度无关；不是 `WRun` 在任意流上的确定性 | 查找虚拟服务器只能成功，`allow_connect` 的值唯一；请求行、头部行、正文与剩余字节相同；单次调用的合同 |
 | `IVNgxReqState.jrun_mono`、`IVNgxSemObs.connect_configured` | 更窄的配置或服务器名规则只减少运行；同一个 CONNECT 请求，默认配置下总以 405 拒绝，打开 `allow_connect` 后总被接受 | 后者：函数模型上的例子 |
 | `IVNgxSemObs.wire_example` | 一个带正文的请求从字节流运行到接受，后面留有下一个请求的字节 | 函数模型上的例子 |
 | `SemLink.calls_c`、`SemLink.run_is_fun_c`、`SemLink.obs_state_c`、`SemLink.run_exists_c` | 上述定理取从 VST 合同与 Clight 执行读出的关系 | 散列表的内容；最后一项另需字节与长度条件、每个值不以空格结尾 |
-| `IVNgxState.target_of_calls`、`IVNgxState.wire_idec`、`StateLink.wire_idec_c` | 从字节流接受的请求是连接模型的决策，也是参考解析器的回答 | 默认配置；单次调用的合同；流短于最大 chunk 长度 |
+| `IVNgxState.target_of_calls`、`IVNgxState.wire_idec`、`StateLink.wire_idec_c` | `WRun` 的结局 `RsAcc` 是连接模型的决策，也是参考解析器的回答 | 默认配置；单次调用的合同；`bytes_ok w` 且 `blen w ≤ MAXOFF - 9`；不含 HTTP/0.9 |
+
+## 具体实现验证 IV-II-C2-B（IV81–IV90）
+
+见 [`iv-v9.md`](iv-v9.md)。这些文件不加载参考解析器、连接模型、Profile v3、SD 与 PES。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IVNgxCallerRun.caller_refines`、`SemCaller.caller_refines_c` | 调用者的每次完整运行都对应同一条流上的一次 `WRun`，结局与程序状态一致 | 没有被外部打断，不是格式错误的 chunked 正文；字节流；被接受的行有 target。后者另需散列表的内容 |
+| `IVNgxCallerRun.line_continuity`、`IVNgxCallerRun.lobs_continuity`、`IVNgxCallerRun.host_continuity`、`IVNgxCallerRun.target_continuity` | 任意多次读取与移动之后，请求的指针指向流中同样的字节 | 请求从缓冲区起点开始 |
+| `IVNgxCallerRun.caller_order` | 调用顺序只有一种，每个已保存的头部行恰好一次 | — |
+| `IVNgxCallerRun.prh_input`、`IVNgxCallerRun.body_source`、`IVNgxCallerRun.close_source` | 头部整理、正文与关闭判定的输入是流与头部行的函数 | 处理函数、查表与关闭判定的合同 |
+| `IVNgxCallerRun.head_cases`、`IVNgxCallerRun.caller_progress` | 解析器的回答没有遗漏；没有结束的调用者总有下一步，或在等待正文 | 后者：下一个被调函数有回答 |
+| `SemCaller.line_steps`、`SemCaller.head_steps` | 请求行与头部循环的 VST 合同的每次运行都是调用者的运行 | 新请求；处理函数的回答；`allow_underscores` 关闭、`ignore_invalid_headers` 打开 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
