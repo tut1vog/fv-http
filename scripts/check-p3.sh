@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Profile 3.0 (P3) branch, docs/p3-v1.md to docs/p3-v17.md and the P3 audits: every Theorem,
+# Profile 3.0 (P3) branch, docs/p3-v1.md to docs/p3-v17.md, docs/p3-final.md and the P3 audits: every Theorem,
 # Lemma and Corollary in theories/P3*.v and in the nginx bridges
 # implementations/nginx/bridge/P3LifeBridge.v, P3PCNgx.v, P3NgxChain.v and P3NgxRfc.v is closed under the global
 # context (no Admitted, no axioms); theories/P3Core.v depends on nothing in FvHttp but INVCore (the
@@ -7,7 +7,7 @@
 # its own); theories/P3Refine.v depends only on INVCore, INVEvent and P3Core
 # (the simulations are INV's); no theories/P3*.v file requires the nginx
 # bridge or model (the incremental theory stays general); the theorem names the P3 documents cite exist
-# in the sources; the candidate freeze list docs/p3-v3-candidate.txt matches (scripts/check-p3-candidate.py).
+# in the sources; Profile 3.0 is frozen: docs/p3-v3-frozen.txt matches the regenerated texts (scripts/check-p3-freeze.py).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -65,7 +65,7 @@ check_closed "profile-3 lifecycle bridge" "$tmp/CheckP3Life.v" -R _build/default
 finish_checks
 
 missing=0
-for doc in docs/p3-v1.md docs/p3-v2.md docs/p3-v3.md docs/p3-v4.md docs/p3-v5.md docs/p3-v6.md docs/p3-v7.md docs/p3-v8.md docs/p3-v9.md docs/p3-v10.md docs/p3-v11.md docs/p3-v12.md docs/p3-v13.md docs/p3-v14.md docs/p3-v15.md docs/p3-v16.md docs/p3-v17.md docs/profile-v3-coverage.md docs/p3-composition-audit.md docs/p3-f001-review.md docs/f001-joint-review.md; do
+for doc in docs/p3-v1.md docs/p3-v2.md docs/p3-v3.md docs/p3-v4.md docs/p3-v5.md docs/p3-v6.md docs/p3-v7.md docs/p3-v8.md docs/p3-v9.md docs/p3-v10.md docs/p3-v11.md docs/p3-v12.md docs/p3-v13.md docs/p3-v14.md docs/p3-v15.md docs/p3-v16.md docs/p3-v17.md docs/p3-final.md docs/profile-v3-coverage.md docs/p3-composition-audit.md docs/p3-f001-review.md docs/f001-joint-review.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue
@@ -76,4 +76,4 @@ for doc in docs/p3-v1.md docs/p3-v2.md docs/p3-v3.md docs/p3-v4.md docs/p3-v5.md
   done < <(grep -oE '`P3[A-Za-z]+\.[A-Za-z_0-9'"'"']+`' "$doc" | tr -d '`' | sort -u)
 done
 [ "$missing" -eq 0 ]
-python3 scripts/check-p3-candidate.py
+python3 scripts/check-p3-freeze.py

@@ -1,8 +1,8 @@
-# Profile 3.0 覆盖表（冻结前，P3-IV-C）
+# Profile 3.0 覆盖表（冻结版本）
 
-本表汇总 Profile 3.0 在冻结前覆盖了什么、没有覆盖什么。依据是 [`p3-v17.md`](p3-v17.md) 的审计；各项的定理见 p3-v1 至 p3-v17。标签含义见 [`p3-v17.md`](p3-v17.md)：PROVED、CONDITIONAL、DISPROVED、OPEN、NOT_COMPARABLE。
+本表汇总 Profile 3.0 冻结时覆盖了什么、没有覆盖什么。依据是 [`p3-v17.md`](p3-v17.md) 的审计；各项的定理见 p3-v1 至 p3-v17。标签含义见 [`p3-v17.md`](p3-v17.md)：PROVED、CONDITIONAL、DISPROVED、OPEN、NOT_COMPARABLE。
 
-候选冻结清单：`docs/p3-v3-candidate.txt`（`scripts/check-p3-candidate.py`）。统一入口：`P3PreFreeze.p3_prefreeze`。
+状态：**FROZEN**（[`p3-final.md`](p3-final.md)）。冻结清单：`docs/p3-v3-frozen.txt`（`scripts/check-p3-freeze.py`）。统一入口：`P3Final.p3_final`。
 
 ## 一、对象
 
@@ -56,3 +56,5 @@
 | 部分 | 8 | O3、O5、O6、O10、O15、O19、O35、O44 |
 | 开放 | 29 | 其余 |
 | 阻塞冻结 | 0 | — |
+
+冻结后的归属见 [`p3-final.md`](p3-final.md) P3-159。P3-O44、P3-O45 按 HAProxy 一侧的四层重新表述：PC 的实现模型证据已提供（`PCHapImpl.hap_stage_evidence`），P3 实例化与双实现模型联合见证仍开放，归属 PC 集成。

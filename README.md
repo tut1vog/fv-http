@@ -44,7 +44,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 \iff\forall t\in\mathrm{Traces}(C(\mathbf P)),\;\mathrm{SDsafe}(\alpha(t))\bigr)
 ```
 
-**当前研究状态。** [Profile v3](docs/p3-v1.md)（Profile 3.0）与 [SD v1.0](docs/smuggling-core-v1.md) 是当前的候选实现模型与候选安全定义。项目在三个方向上已有部分形式化结果（见下文与 [`docs/results.md`](docs/results.md)），**尚未证明完整的终极命题**，也不主张这两个候选已满足全部三个性质。元理论分支 MT 研究这些候选的理论能力与适用边界，以及三个性质之间的关系，包括表达能力与可判定性之间可能的权衡，和不同受限模型下能获得的理论保证。
+**当前研究状态。** [Profile v3](docs/p3-v1.md)（Profile 3.0，已于 P3-FINAL 冻结，见 [`docs/p3-final.md`](docs/p3-final.md)）与 [SD v1.0](docs/smuggling-core-v1.md) 是当前的候选实现模型与候选安全定义；冻结的是 Profile 3.0 的定义与陈述，不是它满足终极命题三个性质的结论。项目在三个方向上已有部分形式化结果（见下文与 [`docs/results.md`](docs/results.md)），**尚未证明完整的终极命题**，也不主张这两个候选已满足全部三个性质。元理论分支 MT 研究这些候选的理论能力与适用边界，以及三个性质之间的关系，包括表达能力与可判定性之间可能的权衡，和不同受限模型下能获得的理论保证。
 
 ## 核心贡献
 
