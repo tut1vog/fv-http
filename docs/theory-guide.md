@@ -374,6 +374,10 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 10. [`td-iv-a-v1.md`](td-iv-a-v1.md)：TD-IV-A 报告，TD-α 的数学定义草案。第 0 节是结论，第 3 节是保证的四个层次，第 5 节是证据与判定，第 6 节是解释输出。定理在 `theories/TDAlphaDef.v`。
 11. [`td-iv-b-v1.md`](td-iv-b-v1.md)：TD-IV-B 报告，固定语言族上的 TD-α。第 0 节是结论，第 1 节是整改对应，第 4 节是矩形之并与有限族的边界，第 6 节是命题 C。定理在 `theories/TDAlphaMulti.v`。
 
+### 独立评价基准 EB
+
+[`eb-v1.md`](eb-v1.md)：EB-I 报告。第 0 节是结论，第 6 节是正反例的证据标准，第 7 节说明本项目内哪些独立性声明成立，第 9 节说明怎样区分「候选失败」与「文献不够」。数据格式与合成案例在 `evidence/eb/round-1/`，检查程序是 `scripts/check-eb.py`。
+
 ### 具体实现验证 IV
 
 1. [`iv-v1.md`](iv-v1.md)：IV-I 基线报告。先读开头的三个问题，再读 IV07（三个前提的审计）与 IV08（组合定理）。代码在 `theories/IVHapPES.v` 与 `implementations/nginx/bridge/IVNgxHap.v`；前置阅读是 `theories/PESChain.v` 的文件头与 [`pc-final.md`](pc-final.md)。
