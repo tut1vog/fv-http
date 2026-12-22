@@ -46,6 +46,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **元理论 MT-IV-D：性质相对的可判定性。** [`docs/mt-v13.md`](mt-v13.md)。语义充分的抽象不自动给出抽象判定器：在程序可枚举且取反封闭的模型中，性质可直接判定、抽象充分，仍没有可计算的全局抽象判定器（`MTRelDec.no_total_abstract`）。代表元函数或因子映射是传递判定的充分条件，其中代表元在模型层不是必要条件（`MTRelDec.abs_from_rep`、`MTRelDec.effective_refine`）；只在合法输入上要求停机会改变结论（`MTRelDec.legal_domain_matters`）。
 - **元理论 MT-IV-FINAL：可判定性综合。** [`docs/mt-v14.md`](mt-v14.md)。语义充分、逐对象判定、系统级判定、模型内保证分四层，逐步列出所需前提；Rocq 层有一条完整的充分条件链（`MTSynth.object_dec`、`MTSynth.system_dec`）；空域和单一实例的可判定不说明问题。固定 HTTP 候选的统一判定仍为 OPEN。
 - **元理论 MT-V-A：四项研究目标的联合元理论。** [`docs/mt-v15.md`](mt-v15.md)。分别可满足不等于联合可满足（`MTJoint.separate_not_joint`）；不限定候选类时，按答案构造的候选同时满足四项（`MTJoint.trivial_joint`）；实现保证另需观察覆盖（`MTJoint.impl_guarantee`）。框架与候选无关，不评价 Profile v3。
+- **元理论 MT-V-B1：候选准入与语义对应。** [`docs/mt-v16.md`](mt-v16.md)。冻结的 Profile v3 与 SD v1.0 目前不能装配成完整候选，逐字段映射表给出 EXACT、DERIVED、CONDITIONAL、PARTIAL、MISSING、MISMATCH；准入分数学、定义依赖、外部审查三层，数学层不蕴含任何目标（`MTAdmit.admmath_not_adequate`）；判定器的三种否定已分开（`MTAdmit.decider_levels`、`MTAdmit.correct_not_computable`）；评价结果层中 `Unknown` 不是强解释也不是相反结论（`MTAdmit.unknown_not_contrary`）；精确覆盖只是充分条件（`MTAdmit.preserving_not_exact`）。不修改任何冻结定义。
+- **元理论 MT-V-B2：固定候选的联合证明义务评价与证据边界。** [`docs/mt-v17.md`](mt-v17.md)。目标对候选字段的依赖矩阵（`MTEval.dep_linked_sd` 等）；强解释失败在读取派生且充分时是证据未定案（`MTEval.strong_failure_is_evidence`）；强解释、证据定案与评价结果互不蕴含（`MTEval.strong_not_settled`、`MTEval.settled_strong_unknown`）；缩小候选类可使联合命题不成立（`MTEval.admission_changes_joint`）；联合命题分给定、存在、模型内三种判定器版本（`MTEval.diag_exists_not_model`）。固定候选的证据等级表不扩大已有证明；Profile v3 与 SD v1.0 的联合命题仍是 OPEN。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -117,6 +119,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - MT-F38–MT-F41、MT121–MT130（MT-IV-D）：研究域上的充分性；抽象与原性质判定的传递条件；全局抽象判定器的模型内反例；细化、统一性与全称性质；合法域上的可计算性传递；
 - MT-F42–MT-F45、MT131–MT140（MT-IV-FINAL）：代表元三层与模型内反例；细化的四种情形；携带数据的有限统一；定义桥接、系统级判定、停机规约、受限域与表示变换；否定结果分类；
 - MT-F46–MT-F48、MT141–MT150（MT-V-A）：抽象谓词沿可计算因子映射传递；研究上下文、候选与联合命题；分别与联合存在；目标间的蕴含与独立性；实现保证迁移；平凡满足审计；
+- MT-F49–MT-F53、MT151–MT160（MT-V-B1）：研究目标与良构性；判定器与候选分离及模型内不可计算实例；三值评价结果层；保持条件弱于精确覆盖；合并组合的完备性损失；事实读取派生与查表候选、复制候选；映射表与义务清单；
+- MT-F54–MT-F58、MT161–MT170（MT-V-B2）：对角实例的判定器状态、EVAL 状态对应、准入范围、编码覆盖五层；目标与字段依赖；解释失败的归因；共享强解释的条件；三层解释关系；准入改变联合命题；三种判定器版本；兼容矩阵与证据等级；
 - IV11–IV20（IV-II-A）：nginx 1.31.10 的连接保持决策有了程序语义的证明。`ngx_http_handler`（逐字切取，结构体与位域完整）在 Clight 语义下的每次执行，运行到 `ngx_http_core_run_phases` 时 `r->keepalive` 恰好是 `SpecKeepalive.handler_keepalive` 的值（`KaRun.ka_run_model`、`KaWit.ka_run_exact`）。所以 nginx 局部合同中的关闭合同（N8k）是定理，不再是前提（`KeepLink.close_contract`）。字段在调用方之间的传递有两个函数仍靠人工审查；局部决策之后的提前关闭属于环境。
 <!-- END entry results-proved -->
 

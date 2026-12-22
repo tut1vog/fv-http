@@ -2174,6 +2174,36 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTJoint.linked_iff_transfer` | 全部抽象谓词可迁移等价于观察覆盖 | — |
 | `MTJoint.impl_guarantee`、`MTJoint.impl_exact` | 实现保证与其反向 | 连接、充分、判定；精确覆盖 |
 
+## 71. 元理论 MT-V-B1（MT-F49–MT-F53、MT151–MT160）
+
+见 [`mt-v16.md`](mt-v16.md)。一般层与小实例；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTAdmit.wellposed_stronger`、`MTAdmit.joint_without_wellposed` | 良构性强于判定域非空 | — |
+| `MTAdmit.decider_levels`、`MTAdmit.correct_not_computable` | 判定器的三种否定不同；模型内无程序 | 参考模型 |
+| `MTAdmit.strong_strongE`、`MTAdmit.unknown_not_contrary` | 两层评价的等价与 `Unknown` | 可靠评价；解释均有确定结果 |
+| `MTAdmit.preserving_exact_verdict`、`MTAdmit.preserving_not_exact` | 保持等价于判定完备，精确覆盖非必要 | 连接、充分、判定 |
+| `MTAdmit.merged_loses_completeness` | 合并组合损失完备性 | 连接、充分 |
+| `MTAdmit.strong_derived`、`MTAdmit.derived_blocks_lookup` | 派生读取下强解释与候选无关，查表被挡住 | 充分、`ReadDerived` |
+| `MTAdmit.oracle_passes`、`MTAdmit.copy_joint` | 冻结读取不够；复制候选通过 | 答案是事实的函数；判定数据 |
+| `MTAdmit.admmath_redundant`、`MTAdmit.admmath_nonempty`、`MTAdmit.admmath_not_adequate` | `AdmMath` 等价于 `ReadDerived`；非空；存在准入而不充分的候选 | — |
+| `MTAdmit.diag_has_decider` | 对角实例存在正确的 Rocq 判定器 | — |
+| `MTAdmit.modeldecider_invariant`、`MTAdmit.encdata_domcovers` | 正确的模型内程序对同一系统的不同代码给同一判决；编码数据给出域覆盖 | — |
+
+## 72. 元理论 MT-V-B2（MT-F54–MT-F58、MT161–MT170）
+
+见 [`mt-v17.md`](mt-v17.md)。一般层与小实例；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTEval.dep_linked_sd`、`MTEval.dep_expressive_sem`、`MTEval.dep_adequate_read`、`MTEval.dep_decides_dom_read`、`MTEval.dep_explanatory_dec` | 目标不读的字段被替换后目标不变 | — |
+| `MTEval.strong_failure_is_evidence`、`MTEval.settled_not_strong_fault` | 强解释失败的归因 | `ReadDerived`、`Adequate` |
+| `MTEval.strong_shared` | 读取对应则案例强解释一致 | `ReadCorr` |
+| `MTEval.strong_not_settled`、`MTEval.settled_strong_unknown` | 强解释、证据定案与评价互不蕴含 | — |
+| `MTEval.jointin_mono`、`MTEval.admission_changes_joint` | 候选类单调；缩小可使联合命题不成立 | — |
+| `MTEval.joint_exists_iff`、`MTEval.joint_exists_of_joint`、`MTEval.diag_exists_not_model` | 三种判定器版本的关系 | 参考模型 |
+
 ## 68. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
 
 EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 62 条已有定理，每条都按源码陈述记下量词、前提、结论、是否固定实例，以及「它不说什么」。陈述散列由 `scripts/check-eval.py` 核对。登记不评分，也不表示定理能解释所关联的现象。例如：`Kettle.cl0_needs_a_deviation` 对所有 RFC profile 成立，但只在一段固定载荷上；`SDControls.ctl_p_clte` 是作者按公开类别写出的抽象配置上的计算，属于分类；`BodyDev.pair_ngx_xspec` 的前提恰好排除了 CL.0 所需的情形。见 [`eval-v1.md`](eval-v1.md) 第 5 节。
