@@ -1,0 +1,200 @@
+{
+ "schema": "eval-rubric/1",
+ "protocol": "docs/eval-protocol.md",
+ "note": "评分规则的机器可读形式；文字定义以协议第 5–8 节为准。EVAL-I 不含任何评分。",
+ "levels": [
+  {
+   "id": "L1",
+   "name": "Taxonomic",
+   "requires": [
+    "fv-http 中一个已定义的类别",
+    "满足该类别条件的外部事实编号"
+   ],
+   "insufficient": [
+    "只有名称相似"
+   ]
+  },
+  {
+   "id": "L2",
+   "name": "Descriptive",
+   "requires": [
+    "表达该现象（组件与结果）的 Rocq 定义或陈述，已登记"
+   ],
+   "insufficient": [
+    "只有文档文字或表格"
+   ]
+  },
+  {
+   "id": "L3",
+   "name": "Representable",
+   "requires": [
+    "每个参与组件的行为是 Profile 3.0 的对象，或经登记的嵌入定理落入 Profile 3.0",
+    "组合关系的形式对象"
+   ],
+   "insufficient": [
+    "行为只由 Profile 之外的专用定义表达",
+    "只给出组合后的结果"
+   ]
+  },
+  {
+   "id": "L4",
+   "name": "Derivable",
+   "requires": [
+    "前提只谈组件属性、输入与组合关系，结论是已命名形式安全标准的判定",
+    "结论量词不弱于现象量词",
+    "每条属性前提有 I 类依据",
+    "IC1、IC2、IC5、IC6 通过"
+   ],
+   "insufficient": [
+    "只有必要性方向的定理",
+    "S 类或 O 类依据"
+   ]
+  },
+  {
+   "id": "L5",
+   "name": "Generalizable",
+   "requires": [
+    "L4 为 MET",
+    "对一类抽象系统全称量化的定理，现象是其实例",
+    "逐条写出的适用条件",
+    "非空性证据"
+   ],
+   "insufficient": [
+    "固定字节或固定系统上的见证",
+    "前提从未同时满足的全称定理"
+   ]
+  }
+ ],
+ "level_zero": {
+  "id": "L0",
+  "name": "Unclassified",
+  "rule": "L1 不是 MET"
+ },
+ "verdicts": [
+  "MET",
+  "NOT_MET",
+  "UNKNOWN",
+  "NOT_REACHED"
+ ],
+ "reasons": {
+  "E-FACT": {
+   "verdict": "UNKNOWN",
+   "group": "evidence"
+  },
+  "E-BASIS": {
+   "verdict": "UNKNOWN",
+   "group": "evidence"
+  },
+  "E-ACCESS": {
+   "verdict": "UNKNOWN",
+   "group": "evidence"
+  },
+  "M-SCOPE": {
+   "verdict": "NOT_MET",
+   "group": "model_scope"
+  },
+  "T-INEXPRESSIBLE": {
+   "verdict": "NOT_MET",
+   "group": "theory"
+  },
+  "T-UNPROVED": {
+   "verdict": "NOT_MET",
+   "group": "theory"
+  },
+  "T-CONTRA": {
+   "verdict": "NOT_MET",
+   "group": "theory"
+  }
+ },
+ "basis_classes": {
+  "I": "标准文本、另一独立来源家族、或有实现对应证据的源代码模型",
+  "S": "同一来源对单个组件的机制陈述",
+  "O": "结果陈述或由结果反推"
+ },
+ "independence_checks": {
+  "IC1": {
+   "name": "循环论证",
+   "on_fail": "cap:L2"
+  },
+  "IC2": {
+   "name": "结论泄漏",
+   "on_fail": "cap:L2"
+  },
+  "IC3": {
+   "name": "引入动机",
+   "on_fail": "basis:S"
+  },
+  "IC4": {
+   "name": "案例特化",
+   "on_fail": "cap:L4"
+  },
+  "IC5": {
+   "name": "额外假设",
+   "on_fail": "cap:L3"
+  },
+  "IC6": {
+   "name": "空真",
+   "on_fail": "cap:L3"
+  },
+  "IC7": {
+   "name": "先验接触",
+   "on_fail": "stratify"
+  },
+  "IC8": {
+   "name": "评价者独立性",
+   "on_fail": "disclose"
+  }
+ },
+ "sufficiency": {
+  "slots": [
+   "trigger",
+   "topology",
+   "readings",
+   "outcome",
+   "connection",
+   "consequence"
+  ],
+  "SUFFICIENT": "topology、readings、outcome 为 stated 且 trigger 不为 absent",
+  "INSUFFICIENT": "readings 或 outcome 为 absent",
+  "PARTIAL": "其余"
+ },
+ "metrics": [
+  {
+   "id": "taxonomic_coverage",
+   "name": "历史研究分类覆盖率",
+   "met": "L1"
+  },
+  {
+   "id": "profile_expressiveness",
+   "name": "Profile 表达覆盖率",
+   "met": "L3"
+  },
+  {
+   "id": "independent_derivation",
+   "name": "Profile 独立推导覆盖率",
+   "met": "L4",
+   "primary": true
+  },
+  {
+   "id": "sd_agreement",
+   "name": "SD 与独立标准一致率",
+   "special": "agreement"
+  },
+  {
+   "id": "general_theorem",
+   "name": "普遍定理覆盖率",
+   "met": "L5"
+  },
+  {
+   "id": "evidence_shortfall",
+   "name": "外部证据不足比例",
+   "blocked": "evidence"
+  },
+  {
+   "id": "theory_shortfall",
+   "name": "理论本身不足比例",
+   "blocked": "theory",
+   "report_with": "model_scope"
+  }
+ ]
+}

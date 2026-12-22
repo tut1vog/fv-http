@@ -1899,7 +1899,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTCharacterization.eqpres_needs_onto` | 缺少满射时等价保持失败 | — |
 | `MTHttp.simto_over` | 模拟关系在单独与前端两种上下文中都是 `CompOver` | — |
 | `MTHttp.h1s_overapprox` | 可模拟子域上 Profile v3 后端空间过近似 | — |
-| `MTHttp.h1_not_total` | 存在没有任何后端 profile 能模拟的组件（只关于 `SimTo`；不可表达性见第 54 节） | — |
+| `MTHttp.h1_not_total` | 存在没有任何后端 profile 能模拟的组件（只关于 `SimTo`；不可表达性见第 59 节） | — |
 | `MTHttp.stutter_ice` | 加入静默自循环的组件与原组件上下文等价 | 定义域 |
 | `MTHttp.exact_alone` | 单独上下文中精确等价就是有限轨迹集合相等 | 模拟、反向包含 |
 | `MTHttpHap.hap_over` | HAProxy 分阶段模型的观察在两种上下文中都是后端 profile 的观察 | PC 局部合同 H8a–H8g（模型层） |
@@ -1983,7 +1983,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTBaseline.fixed_nontrivial` | 一个固定合成模型内两种判决都有 | 急切读取器 |
 | `MTBaseline.sd_count` | `HopSI` 与 `Exclusive` 推出读方消息不多于写方消息 | 任意载体 |
 | `MTBaseline.classification` | 五个性质的蕴含与反例；SDsafe 只推出计数 | 可达运行 |
-| `MTBaseline.view_not_on_carrier` | 视图对应不是 SD 载体的函数 | 两个读取器 |
+| `MTBaseline.view_not_on_carrier` | 没有一个载体谓词对两个模型同时判定视图对应 | 两个模型的并集 |
 | `MTBaseline.wf_transfer` | 良构性从运行迁移到载体 | 任意读取器 |
 | `MTBaseline.h1_instance` | 执行、观察、载体在 RFC 读取器的运行上贯通 | profile `strict`，一个运行 |
 | `MTSDCarrier.buf_exec` | 每个可达运行与一个 `CompTrace` 执行锁步对应，记录相同 | 任意读取器 |
@@ -1991,8 +1991,30 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTSDCarrier.reader_hidden` | 同一观察对应 SDsafe 与违反 `HopSI` 的载体 | 两个读取器 |
 | `MTSDCarrier.carrier_factor` | 载体是观察的函数 | 忠实、稳定、消息终点忠实 |
 | `MTSDCarrier.contract_sdsafe` | 载体满足 `BridgeSafe` | 同上 |
-| `MTSDCarrier.noclose_chain` | 语义基准、SDsafe 与载体分解同时成立 | 忠实、稳定、从不在接受时关闭 |
+| `MTSDCarrier.noclose_chain` | 读取器自身关系下的提交完整性、SDsafe 与载体分解同时成立 | 忠实、稳定、从不在接受时关闭 |
 | `MTSDCarrier.alphaO_needs_contract` | 合同之外观察级映射判错 | 不忠实读取器 |
+
+## 62. 元理论 MT-III-B2（MT-F16–MT-F18、MT61–MT70）
+
+见 [`mt-v7.md`](mt-v7.md)。一般抽象层，不含 HTTP；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTPropExpr.suff_iff_incl` | 观察充分 ⇔ 观察等价包含于性质等价 | 研究域 `W` |
+| `MTPropExpr.chain_incl` | 实现关系保持观察且观察充分，推出实现关系包含于性质等价 | 两个包含分别给出 |
+| `MTPropExpr.strict_ia`、`MTPropExpr.strict_aq` | 两个包含都不可逆 | 有限模型 |
+| `MTPropExpr.fail_ia`、`MTPropExpr.fail_aq` | 两个包含都可能不成立 | 有限模型 |
+| `MTPropExpr.kernel_suff` | 同核的观察充分性相同 | 研究域 `W` |
+| `MTPropExpr.family_iff_each` | 族充分 ⇔ 每个成员充分 | — |
+| `MTPropExpr.uniform_iff_family` | 统一映射 ⇔ 族充分，不用选择原则 | — |
+| `MTPropExpr.bool_uniform_lem` | 布尔统一映射对 `unit` 上一切单成员族成立推出排中律 | — |
+| `MTPropExpr.conj_not_family` | 合取充分推不出族充分 | 有限模型 |
+| `MTPropExpr.fam_iff_full` | 族充分 ⇔ 保持完整行为 | 区分完整行为、经由完整行为 |
+| `MTPropExpr.all_kernels_iff` | 每个充分核保持完整行为 ⇔ 性质族区分完整行为 | — |
+| `MTPropExpr.prop_weaker` | 不区分时，性质族由丢失完整行为的抽象表达 | 有限模型 |
+| `MTPropExpr.property_not_carrier` | 性质充分推不出载体可恢复 | 有限模型 |
+| `MTPropExpr.uniform_iff_union`、`MTPropExpr.per_model_not_uniform` | 模型族统一充分等于不交并上充分，严格强于逐个充分 | — |
+| `MTBaseline.sem_hap_incomparable` | `Rq_sem` 与 `Rq_hap` 互不蕴含 | 具体请求 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

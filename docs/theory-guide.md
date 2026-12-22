@@ -14,7 +14,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 4. **转换之后意图还在吗？** 意图保持（IP）研究请求经过解析、转换、规范化和重新序列化之后，哪些语义被保持，以及请求完整性中哪一部分是意图保持。
 5. **凭什么相信验证的结论？** 证明与证伪（PF）研究证不出安全与不安全之间的距离、Unknown 的含义，以及未完成的证明已经建立了什么。
 6. **外部的协议安全主张在数学上成立吗？** 协议安全基础（PS）把公开的安全主张分成数学命题、经验判断、概率判断与工程建议，在模型中证明能证明的部分，并写明其余部分依赖什么（[`ps-v1.md`](ps-v1.md)）；再区分哪些结论能归属于规范（[`ps-v2.md`](ps-v2.md)），以及形式义务是否如实表达 RFC 原文（[`ps-v3.md`](ps-v3.md)）；最后研究各组件的局部保证在什么条件下组合成系统保证（[`ps-v5.md`](ps-v5.md)）。
-7. **这些研究合起来要回答什么？** 元理论（MT）把 README 的终极命题写成 Rocq 定义：先固定研究域与独立安全标准，再问是否存在可表达的 Profile 空间、可靠且完备的走私定义与统一的判定过程；同时给出排除空真的约束、一个满足全部性质的合成实例，以及 Profile v3、SD v1.0 的证明义务（[`mt-v1.md`](mt-v1.md)）。复审后发现语义版本恰好等价于逐点排中律，没有计算内容；有计算内容的是有效版本 `MTEffective.EffectiveCQ`，可表达性则刻画为区分等价类的上下文精确关系（[`mt-v2.md`](mt-v2.md)）。第一个 HTTP 实例把 HAProxy 分阶段连接模型、Profile v3 后端 profile 与 MT 框架连成一条机器证明：在单独与 nginx 参考前端两种上下文中都是过近似（[`mt-v3.md`](mt-v3.md)）。随后证明端口轨迹在并行组合下是组合的：在这个 HTTP 研究域中，组件与 profile 的端口轨迹相等恰好等于一切上下文中的精确表达，缓冲式后端连接是第一个独立的精确实例；完整研究域则既不可表达，也没有有效原始表示，需要分出有效子研究域（[`mt-v4.md`](mt-v4.md)）。MT-III 开始研究安全定义与独立标准的关系：先问观察是否保留了标准所需的信息，再问 SD 载体与 SD 谓词；第一个独立于 SD 的 HTTP 基准（后端提交完整性）在缓冲式后端的端口观察上是充分的（[`mt-v5.md`](mt-v5.md)）。接着把缓冲式后端的执行接到 SD v1.0 自己的载体上：执行级载体就是 SD 的 hop，观察只携带写方，读方边界要靠读取器合同；SD 安全推出提交计数完整性，但与请求内容的对应互不蕴含（[`mt-v6.md`](mt-v6.md)）。
+7. **这些研究合起来要回答什么？** 元理论（MT）把 README 的终极命题写成 Rocq 定义：先固定研究域与独立安全标准，再问是否存在可表达的 Profile 空间、可靠且完备的走私定义与统一的判定过程；同时给出排除空真的约束、一个满足全部性质的合成实例，以及 Profile v3、SD v1.0 的证明义务（[`mt-v1.md`](mt-v1.md)）。复审后发现语义版本恰好等价于逐点排中律，没有计算内容；有计算内容的是有效版本 `MTEffective.EffectiveCQ`，可表达性则刻画为区分等价类的上下文精确关系（[`mt-v2.md`](mt-v2.md)）。第一个 HTTP 实例把 HAProxy 分阶段连接模型、Profile v3 后端 profile 与 MT 框架连成一条机器证明：在单独与 nginx 参考前端两种上下文中都是过近似（[`mt-v3.md`](mt-v3.md)）。随后证明端口轨迹在并行组合下是组合的：在这个 HTTP 研究域中，组件与 profile 的端口轨迹相等恰好等于一切上下文中的精确表达，缓冲式后端连接是第一个独立的精确实例；完整研究域则既不可表达，也没有有效原始表示，需要分出有效子研究域（[`mt-v4.md`](mt-v4.md)）。MT-III 开始研究安全定义与独立标准的关系：先问观察是否保留了标准所需的信息，再问 SD 载体与 SD 谓词；第一个独立于 SD 的 HTTP 基准（后端提交完整性）在缓冲式后端的端口观察上是充分的（[`mt-v5.md`](mt-v5.md)）。接着把缓冲式后端的执行接到 SD v1.0 自己的载体上：执行级载体就是 SD 的 hop，观察只携带写方，读方边界目前只在读取器合同下由观察取得；SD 安全推出提交计数完整性，但与请求内容的对应互不蕴含（[`mt-v6.md`](mt-v6.md)）。由此 MT 的问题从「抽象是否表达了全部行为」改为「抽象是否表达了指定的安全性质」：观察对性质充分恰好是观察等价包含于性质等价，而只有当性质族能区分完整行为时，才必须表达完整行为（[`mt-v7.md`](mt-v7.md)）。
 
 ## 2. 核心概念
 
@@ -128,7 +128,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 端口轨迹（MT） | `MTPortTrace.VRun`、`MTPortTrace.par_fintrace`、`MTHttpCompose.TraceEqP`、`MTHttpCompose.H1X` | 组件自身的可见端口事件序列（静默步可改变状态）；在 `Par` 中组合运行由两侧轨迹交织而成，所以端口轨迹相等就是一切上下文中的精确表达 |
 | 有效子研究域（MT） | `MTHttpEff.H1E`、`MTHttpEff.h1_no_rawrep` | 完整 H1 的上下文与等价类都太多，没有 `list nat` 编码；代码索引的组件族与前端族组成有效子研究域，经恒等嵌入保持观察 |
 | 观察充分性（MT） | `MTSufficiency.ObsSufficient`、`MTSufficiency.SDCorrect`、`MTHttpCrit.CommitOK` | 独立标准写在执行上；它能在观察上陈述，当且仅当可达执行中同观察者同判决；SD 正确性再分为观察到 SD 载体的信息保留与 SD 谓词本身两步 |
-| SD 载体映射（MT） | `MTSDCarrier.alphaX`、`MTSDCarrier.alphaO`、`MTBaseline.SemanticIntegrity` | 执行级载体由收到的写与读取器的消费记录组成，就是 SD 的 `h1hop`；观察只决定写方，读方边界需要读取器合同；固定的 HTTP 基准分计数、视图对应、语义三层，SD 只推出计数 |
+| SD 载体映射（MT） | `MTSDCarrier.alphaX`、`MTSDCarrier.alphaO`、`MTBaseline.SemanticIntegrity` | 执行级载体由收到的写与读取器的消费记录组成，就是 SD 的 `h1hop`；观察只决定写方，读方边界目前只在读取器合同下由观察取得；固定的 HTTP 基准分计数、视图对应、语义三层，SD 只推出计数 |
+| 性质相对表达能力（MT） | `MTPropExpr.EqQ`、`MTPropExpr.FamilySufficient`、`MTPropExpr.UniformSufficient`、`MTPropExpr.Separates` | 观察对性质充分就是观察等价包含于性质等价；性质族充分等价于逐个充分与统一映射；只有性质族区分完整行为时，才必须表达完整行为 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -320,6 +321,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 4. [`mt-v4.md`](mt-v4.md)：MT-II-B 复审修正与上下文精确性。MT-F08 是观察见证与不可表达，MT-F09 是静默步与非空性，MT-F10 是有效表示边界，MT31–MT35 是端口轨迹与 `Par` 组合性，MT36–MT37 是上下文等价与反向迁移，MT38 是缓冲式后端的精确实例，MT39 是环境相对精确性，MT40 是 HTTP 表示定理。代码先读 `theories/MTPortTrace.v`，再读 `theories/MTHttpCompose.v`、`theories/MTHttpBuf.v`、`theories/MTHttpEff.v`。
 5. [`mt-v5.md`](mt-v5.md)：MT-II 收尾与 MT-III-A。MT-F11 是 H1X 最大性，MT-F12 是表示的四个层次，MT41–MT45 是执行层标准、观察充分性与三阶段分解，MT46 是独立标准清单，MT47–MT50 是 H1 执行层与独立 HTTP 基准。代码在 `theories/MTSufficiency.v`、`theories/MTHttpCrit.v`。
 6. [`mt-v6.md`](mt-v6.md)：MT-III-B。MT-F13 是三个固定基准，MT-F14 是固定模型上的非平凡性，MT-F15 是五个性质的分类；MT51–MT54 是 SD 载体、锁步执行、观察携带的信息与观察到载体的义务，MT55–MT57 是良构性、基准迁移与条件性保持，MT58 是复用登记，MT59 是受限 H1 实例。代码先读 `theories/MTSDCarrier.v`，再读 `theories/MTBaseline.v`。
+7. [`mt-v7.md`](mt-v7.md)：MT-III-B2。MT-F16–MT-F18 是 MT-III-B 的量词与关系更正；MT61 是术语与量词表，MT62–MT65 是三层等价、包含、反例与精化，MT66 是性质族，MT67 是完整行为与性质族的精确关系，MT68 是四种独立性，MT69 是继承矩阵，MT70 是八维报告与范围。代码在 `theories/MTPropExpr.v`。
 <!-- END entry guide-paths -->
 
 
