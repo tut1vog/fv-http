@@ -10,7 +10,7 @@
 2. **不限定候选类时，联合命题几乎没有信息量。** 只要上下文本身有判定数据、有两种结论的见证、相同事实对应相同结论，按答案构造的候选就同时满足四项（`MTJoint.trivial_joint`）。所以候选类（包括事实读取规则）必须在看到评价集之前固定。
 3. **单一标准的表达能力只是「存在某个充分谓词」**（`MTJoint.expressive_std_iff_some_sd`）。当 $Q_s\in\mathcal Q$ 时，充分性推出该项的表达能力（`MTJoint.adequate_expressive_std`），这两条不能算作两项独立进展。
 4. **解释能力与表达、充分性相互独立**；在事实忠实的前提下，充分性加非空解释给出强解释（`MTJoint.faithful_strong`）。
-5. **实现保证还要求观察覆盖**（`MTJoint.Linked`），反向还要求覆盖精确。
+5. **实现保证还要求观察覆盖**（`MTJoint.Linked`）。反向的充分条件是覆盖精确（`MTJoint.impl_exact`），但精确覆盖不是必要条件，更弱的条件见 [`mt-v16.md`](mt-v16.md)（`MTAdmit.preserving_exact_verdict`）。
 
 ## 1. MT141：版本与量词对照
 
@@ -57,7 +57,7 @@ README 与 research-goals 一致（后者给出公式）。终极命题的表达
 | 充分 ⇒ 标准项的表达能力 | PROVED | `MTJoint.adequate_expressive_std` |
 | 表达 ⇒ 充分（SD 已固定） | DISPROVED | `MTJoint.expressive_not_adequate` |
 | 充分 ⇒ 整个性质族的表达能力 | DISPROVED | `MTJoint.adequate_not_family` |
-| 判定与其他目标独立 | PROVED（两个方向的实例） | `MTJoint.decides_independent` |
+| 其他目标不保证给定判定器正确（只是该判定器错误，不说明不存在正确判定器） | PROVED（两个方向的实例） | `MTJoint.decides_independent`；三种否定的区分见 [`mt-v16.md`](mt-v16.md) |
 
 ## 4. MT147：解释能力
 
@@ -76,7 +76,7 @@ README 与 research-goals 一致（后者给出公式）。终极命题的表达
 | --- | --- | --- |
 | 全部抽象谓词可迁移 ⇔ 观察覆盖 | — | `MTJoint.linked_iff_transfer`（复用 `MTSystem.transfer_all_iff`） |
 | 判定为真 ⇒ 实现执行满足独立标准 | 连接、充分、判定、组合在必覆盖集合中 | `MTJoint.impl_guarantee` |
-| 判定 ⇔ 实现安全 | 另加精确覆盖 | `MTJoint.impl_exact` |
+| 判定 ⇔ 实现安全 | 另加精确覆盖（充分条件，非必要） | `MTJoint.impl_exact` |
 | 只有覆盖时的反向 | DISPROVED | `MTJoint.impl_no_converse` |
 
 联合命题应把「连接」作为显式合取项。四项目标全部满足而没有它，不能对实现下结论。
@@ -89,7 +89,7 @@ README 与 research-goals 一致（后者给出公式）。终极命题的表达
 | 事实读取查表返回答案 | 解释率 100% | `MTJoint.trivial_joint` | 读取规则在评价集之前冻结；读取类型上拿不到结论并不足够 |
 | 空评价集 | 解释性真空成立 | `MTJoint.empty_history_vacuous` | `WellPosed` |
 | 解释集合为空 | 全称命题真空 | `MTJoint.Strong` 定义中排除 | — |
-| 空判定域 | 判定性真空 | [`mt-v14.md`](mt-v14.md) 第 4 节 | 必覆盖集合进入上下文 |
+| 空判定域 | 判定性真空 | [`mt-v14.md`](mt-v14.md) 第 4 节 | 必覆盖集合进入上下文；`WellPosed` 还要求必覆盖组合有执行，强于判定域非空，见 [`mt-v16.md`](mt-v16.md) |
 | 缩小研究域或更换评价集 | 预设结论 | 上下文与候选分开 | 上下文冻结 |
 
 `MTJoint.trivial_joint` 的前提是：每个案例都有独立结论、相同事实对应相同结论、有安全和不安全两个执行见证、实现组合上有判定数据。
