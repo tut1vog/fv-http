@@ -1,0 +1,1277 @@
+{
+ "schema": "eval-joint/1",
+ "round": "round-5",
+ "note": "每个范围内的现象与对照一行（协议 v7 第 1 节）。结果由 check-eval.py 推出。",
+ "rows": [
+  {
+   "phenomenon": "PH-01",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "SDGenericH1.h1_r"
+    ],
+    "why": "round-4b 的对象建在 HTTP/1.1 配置的读方 h1_r 上；round-3 组合维不是 MET"
+   },
+   "object": {
+    "status": "encoded",
+    "refs": [
+     "SDControls.p_clte"
+    ],
+    "why": "SDControls 中按公开类别写出的配置；配置本身写入了两方的结束位置"
+   },
+   "correspondence": {
+    "status": "encoding",
+    "refs": [
+     "SDControls.p_clte"
+    ],
+    "why": "对应由构造得到，不是推出的（round-4b）"
+   },
+   "verdict": {
+    "status": "established",
+    "criterion": "SD",
+    "refs": [
+     "SDControls.ctl_p_clte"
+    ],
+    "why": "round-4b：VIOLATION，hopsi fails、exclusive holds"
+   }
+  },
+  {
+   "phenomenon": "PH-02",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "SDGenericH1.h1_r"
+    ],
+    "why": "round-4b 的对象建在 HTTP/1.1 配置的读方 h1_r 上；round-3 组合维不是 MET"
+   },
+   "object": {
+    "status": "encoded",
+    "refs": [
+     "SDControls.p_clte"
+    ],
+    "why": "SDControls 中按公开类别写出的配置；配置本身写入了两方的结束位置"
+   },
+   "correspondence": {
+    "status": "encoding",
+    "refs": [
+     "SDControls.p_clte"
+    ],
+    "why": "对应由构造得到，不是推出的（round-4b）"
+   },
+   "verdict": {
+    "status": "established",
+    "criterion": "SD",
+    "refs": [
+     "SDControls.ctl_p_clte"
+    ],
+    "why": "round-4b：VIOLATION，hopsi fails、exclusive holds"
+   }
+  },
+  {
+   "phenomenon": "PH-03",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-04",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-05",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Chain.JProf"
+    ],
+    "why": "round-3 组合维为 MET：JProf 的前端是 nginx 读取器模型，后端槽取 mr2。前端角色（按 Content-Length 转发）由 nginx 前端体现，后端槽 mr2 = PSH1.xspec_mr cl0_all strict；持久的 hop 2 是"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "JProf 的后端槽取 PSH1.xspec_mr cl0_all strict 这一项类型正确，但源码中没有这个实例的命名项，也没有它的运行；BodyDev.cl0_backend_smuggles 是 be_stream 上的固定计算，不是 JProf 的运行。登记它须新增定义，本轮不新增"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-06",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "SDGenericH1.h1_r"
+    ],
+    "why": "round-4b 的对象建在 HTTP/1.1 配置的读方 h1_r 上；round-3 组合维不是 MET"
+   },
+   "object": {
+    "status": "encoded",
+    "refs": [
+     "SDControls.p_0cl"
+    ],
+    "why": "SDControls 中按公开类别写出的配置；配置本身写入了两方的结束位置"
+   },
+   "correspondence": {
+    "status": "encoding",
+    "refs": [
+     "SDControls.p_0cl"
+    ],
+    "why": "对应由构造得到，不是推出的（round-4b）"
+   },
+   "verdict": {
+    "status": "established",
+    "criterion": "SD",
+    "refs": [
+     "SDControls.ctl_p_0cl"
+    ],
+    "why": "round-4b：VIOLATION，hopsi fails、exclusive holds"
+   }
+  },
+  {
+   "phenomenon": "PH-07",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-08",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Chain.JProf"
+    ],
+    "why": "round-3 组合维为 MET：JProf 的前端是 nginx 读取器模型，后端槽取 mr2。前端角色（流式转发、不缓冲整个内容，F-075）由 nginx 前端在 buffering = false 时体现；持久的 hop 2 是 JProf 的一部分。后端角色依赖时"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "后端角色依赖超时，round-3 组件维为 NOT_MET（M-SCOPE）。另有 encoded 对象 SDControls.p_cl0（round-4b），按协议 v7 第 1 节不登记那条途径"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "同上"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "同上"
+   }
+  },
+  {
+   "phenomenon": "PH-09",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-10",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-11",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-12",
+   "carrier": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "round-3 组合维为 NOT_MET（M-SCOPE）：拓扑是一个前端与多个后端，按 Host 选择后端连接；P 的组合不覆盖多于两个组件与一般拓扑（覆盖表第三节）"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-13",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-14",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-15",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-16",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-17",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-18",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Chain.JProf"
+    ],
+    "why": "round-3 组合维为 MET：JProf 的前端是 nginx 读取器模型，后端槽取 mr2。前端角色（按 Content-Length 转发）由 nginx 前端体现，后端槽 mr2 = PSH1.xspec_mr (cl0_paths early_x) strict"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "与 PH-05 相同：后端槽取 PSH1.xspec_mr (cl0_paths early_x) strict 的 JProf 实例没有命名项，也没有运行（round-4b 同样只到载体可用）"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-19",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "SDGenericH1.h1_r"
+    ],
+    "why": "round-4b 的对象建在 HTTP/1.1 配置的读方 h1_r 上；round-3 组合维不是 MET"
+   },
+   "object": {
+    "status": "encoded",
+    "refs": [
+     "SDControls.p_clte"
+    ],
+    "why": "SDControls 中按公开类别写出的配置；配置本身写入了两方的结束位置"
+   },
+   "correspondence": {
+    "status": "encoding",
+    "refs": [
+     "SDControls.p_clte"
+    ],
+    "why": "对应由构造得到，不是推出的（round-4b）"
+   },
+   "verdict": {
+    "status": "established",
+    "criterion": "SD",
+    "refs": [
+     "SDControls.ctl_p_clte"
+    ],
+    "why": "round-4b：VIOLATION，hopsi fails、exclusive holds"
+   }
+  },
+  {
+   "phenomenon": "PH-20",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-21",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "SDGenericH1.h1_r"
+    ],
+    "why": "round-4b 的对象建在 HTTP/1.1 配置的读方 h1_r 上；round-3 组合维不是 MET"
+   },
+   "object": {
+    "status": "encoded",
+    "refs": [
+     "SDControls.p_cl0"
+    ],
+    "why": "SDControls 中按公开类别写出的配置；配置本身写入了两方的结束位置"
+   },
+   "correspondence": {
+    "status": "encoding",
+    "refs": [
+     "SDControls.p_cl0"
+    ],
+    "why": "对应由构造得到，不是推出的（round-4b）"
+   },
+   "verdict": {
+    "status": "established",
+    "criterion": "SD",
+    "refs": [
+     "SDControls.ctl_p_cl0"
+    ],
+    "why": "round-4b：VIOLATION，hopsi fails、exclusive holds"
+   }
+  },
+  {
+   "phenomenon": "PH-22",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-23",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "SDGenericH1.h1_r"
+    ],
+    "why": "round-4b 的对象建在 HTTP/1.1 配置的读方 h1_r 上；round-3 组合维不是 MET"
+   },
+   "object": {
+    "status": "encoded",
+    "refs": [
+     "SDControls.p_split"
+    ],
+    "why": "SDControls 中按公开类别写出的配置；配置本身写入了两方的结束位置"
+   },
+   "correspondence": {
+    "status": "encoding",
+    "refs": [
+     "SDControls.p_split"
+    ],
+    "why": "对应由构造得到，不是推出的（round-4b）"
+   },
+   "verdict": {
+    "status": "established",
+    "criterion": "SD",
+    "refs": [
+     "SDControls.ctl_p_split"
+    ],
+    "why": "round-4b：VIOLATION，hopsi fails、exclusive holds"
+   }
+  },
+  {
+   "phenomenon": "PH-24",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Codec.FtbP"
+    ],
+    "why": "round-3 组合维为 MET：前后端都认为只有一个请求（F-035），后端读完整条转发：FtbP = seq (TransP p t) (BackP b) 的系统分解 ftb_dec 覆盖这一拓扑"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "FtbP p t b 须取具体的 mprofile、tprofile 与后端；源码中没有对应本现象（只有一个请求、字段被改写）的命名实例，trans_system 是全称定理"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-25",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-26",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-27",
+   "carrier": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "round-3 组合维为 NOT_MET（M-SCOPE）：单组件拓扑，组合退化为该组件自身；该组件（拼接 URL 的应用）不在 P 中，所以退化的组合也不在 P 中"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-28",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Codec.FtbP"
+    ],
+    "why": "round-3 组合维为 MET：前端把一个字段写成后端读到的另一个字段，后端读完整条转发（F-042：很少造成完整失步）：FtbP 的系统分解 ftb_dec 覆盖这一拓扑"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "FtbP 的具体实例（前端把一个字段写成另一个字段）没有命名项；组件维为 UNKNOWN"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-29",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-30",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Codec.FtbP"
+    ],
+    "why": "round-3 组合维为 MET：后端把该字段读作上一字段的续行，仍是一个完整请求：FtbP 的系统分解 ftb_dec 覆盖这一拓扑"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "FtbP 的具体实例（后端把字段读作续行）没有命名项；组件维为 UNKNOWN"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-31",
+   "carrier": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "round-3 组合维为 NOT_MET（M-SCOPE）：拓扑含缓存：缓存与降级、desync 的组合没有建模（建模缺口第 13 条）"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "scope",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-32",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "SDGenericH1.h1_r"
+    ],
+    "why": "round-4b 的对象建在 HTTP/1.1 配置的读方 h1_r 上；round-3 组合维不是 MET"
+   },
+   "object": {
+    "status": "encoded",
+    "refs": [
+     "SDControls.p_cl0"
+    ],
+    "why": "SDControls 中按公开类别写出的配置；配置本身写入了两方的结束位置"
+   },
+   "correspondence": {
+    "status": "encoding",
+    "refs": [
+     "SDControls.p_cl0"
+    ],
+    "why": "对应由构造得到，不是推出的（round-4b）"
+   },
+   "verdict": {
+    "status": "established",
+    "criterion": "SD",
+    "refs": [
+     "SDControls.ctl_p_cl0"
+    ],
+    "why": "round-4b：VIOLATION，hopsi fails、exclusive holds"
+   }
+  },
+  {
+   "phenomenon": "PH-33",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "SDGenericH1.h1_r"
+    ],
+    "why": "round-4b 的对象建在 HTTP/1.1 配置的读方 h1_r 上；round-3 组合维不是 MET"
+   },
+   "object": {
+    "status": "encoded",
+    "refs": [
+     "SDControls.p_cl0"
+    ],
+    "why": "SDControls 中按公开类别写出的配置；配置本身写入了两方的结束位置"
+   },
+   "correspondence": {
+    "status": "encoding",
+    "refs": [
+     "SDControls.p_cl0"
+    ],
+    "why": "对应由构造得到，不是推出的（round-4b）"
+   },
+   "verdict": {
+    "status": "established",
+    "criterion": "SD",
+    "refs": [
+     "SDControls.ctl_p_cl0"
+    ],
+    "why": "round-4b：VIOLATION，hopsi fails、exclusive holds"
+   }
+  },
+  {
+   "phenomenon": "PH-34",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Core.of_rel"
+    ],
+    "why": "round-3 组合维为 MET：单组件拓扑，组合退化为该组件自身（协议 v4 第 5.3 节补充）"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "单组件：Llhttp.ll_req 存在，但来源没有说明 Transfer-Encoding 缺陷的形态，round-3 组件维为 UNKNOWN，无法确定对象就是 ll_req 的哪一处行为"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-35",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Core.of_rel"
+    ],
+    "why": "round-3 组合维为 MET：单组件拓扑，组合退化为该组件自身（协议 v4 第 5.3 节补充）"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "单组件：没有已有定理给出 Llhttp.ll_req 在多行 Transfer-Encoding 上的读法，组件维为 UNKNOWN"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-36",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Core.of_rel"
+    ],
+    "why": "round-3 组合维为 MET：单组件拓扑，组合退化为该组件自身（协议 v4 第 5.3 节补充）"
+   },
+   "object": {
+    "status": "established",
+    "refs": [
+     "Llhttp.ll_req"
+    ],
+    "why": "单组件拓扑，组合退化为组件本身；对象就是 llhttp 9.5.0 的请求读取函数 ll_req"
+   },
+   "correspondence": {
+    "status": "theorem",
+    "refs": [
+     "NodeReq.node_dev_lead_cr"
+    ],
+    "why": "node_dev_lead_cr：ll_req 接受请求前单独的 CR，而每个 RFC profile 都不接受，对应「不严格以 CRLF 分隔请求」（F-129、F-136）；不以 CRLF 结束的字段行没有定理核对"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "单组件上没有已命名的安全标准判定：SD 判定一跳的两方；node_dev_lead_cr 说明的是偏离 RFC，不是安全判定。来源说可能导致走私，但没有说明另一方"
+   }
+  },
+  {
+   "phenomenon": "PH-37",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-38",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-39",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Async.aseq"
+    ],
+    "why": "round-3 组合维为 MET：响应方向的拓扑（后端写出、前端在同一连接上按请求上下文读取）是 P3Async.aseq (P3Resp.WrP ser) (P3Resp.RdP rd)，写出与读取都是参数槽"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "aseq (WrP ser) (RdP rd) 的已有实例只有 RFC 写出与读取（P3Resp 中 ser_rfc 与 rd_rfc）；本现象偏差的写出方或读取方没有已有项，组件维为 UNKNOWN"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-40",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Async.aseq"
+    ],
+    "why": "round-3 组合维为 MET：响应方向的拓扑是 P3Async.aseq (P3Resp.WrP ser) (P3Resp.RdP rd)"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "同 PH-39：aseq 的已有实例只有 RFC 写出与读取，组件维为 UNKNOWN"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-41",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Async.aseq"
+    ],
+    "why": "round-3 组合维为 MET：后端写出两个响应、前端在同一连接上读取：P3Async.aseq (P3Resp.WrP ser) (P3Resp.RdP rd)"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "同 PH-39：aseq 的已有实例只有 RFC 写出与读取，组件维为 UNKNOWN"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-42",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "P3Async.aseq"
+    ],
+    "why": "round-3 组合维为 MET：后端写出、前端按请求次序分配响应：P3Async.aseq (P3Resp.WrP ser) (P3Resp.RdP rd)"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "同 PH-39：aseq 的已有实例只有 RFC 写出与读取，组件维为 UNKNOWN"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有对象"
+   }
+  },
+  {
+   "phenomenon": "PH-43",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-44",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-49",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "SDGenericH1.h1_r"
+    ],
+    "why": "round-4b 的对象建在 HTTP/1.1 配置的读方 h1_r 上；round-3 组合维不是 MET"
+   },
+   "object": {
+    "status": "encoded",
+    "refs": [
+     "SDControls.n_pipe"
+    ],
+    "why": "SDControls 中按公开类别写出的配置；配置本身写入了两方的结束位置"
+   },
+   "correspondence": {
+    "status": "encoding",
+    "refs": [
+     "SDControls.n_pipe"
+    ],
+    "why": "对应由构造得到，不是推出的（round-4b）"
+   },
+   "verdict": {
+    "status": "established",
+    "criterion": "SD",
+    "refs": [
+     "SDControls.ctl_n_pipe"
+    ],
+    "why": "round-4b：SAFE，hopsi holds、exclusive holds"
+   }
+  },
+  {
+   "phenomenon": "PH-50",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "对照不在 round-3 的范围内，没有组合表示的登记；round-4b 中也没有对象"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-51",
+   "carrier": {
+    "status": "established",
+    "refs": [
+     "SDGenericH1.h1_r"
+    ],
+    "why": "round-4b 的对象建在 HTTP/1.1 配置的读方 h1_r 上；round-3 组合维不是 MET"
+   },
+   "object": {
+    "status": "encoded",
+    "refs": [
+     "SDControls.n_close"
+    ],
+    "why": "SDControls 中按公开类别写出的配置；配置本身写入了两方的结束位置"
+   },
+   "correspondence": {
+    "status": "encoding",
+    "refs": [
+     "SDControls.n_close"
+    ],
+    "why": "对应由构造得到，不是推出的（round-4b）"
+   },
+   "verdict": {
+    "status": "established",
+    "criterion": "SD",
+    "refs": [
+     "SDControls.ctl_n_close"
+    ],
+    "why": "round-4b：SAFE，hopsi holds、exclusive holds"
+   }
+  },
+  {
+   "phenomenon": "PH-52",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "对照不在 round-3 的范围内，没有组合表示的登记；round-4b 中也没有对象"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-53",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  },
+  {
+   "phenomenon": "PH-54",
+   "carrier": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "round-3 组合维为 UNKNOWN（T-NO-REPRESENTATION）：没有已知的组合项；这是检索结果，不是已证明的限制"
+   },
+   "object": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "correspondence": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   },
+   "verdict": {
+    "status": "missing",
+    "kind": "not_found",
+    "why": "没有载体"
+   }
+  }
+ ]
+}

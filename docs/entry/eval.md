@@ -15,6 +15,9 @@
 - **EVAL-IV：SD v1.0 与外部判断的一致性。** 按协议 v5（[`docs/eval-protocol-v5.md`](eval-protocol-v5.md)），只在外部判断已确定、形式对象由 round-3 的组件推出、判定值由已有定理给出时比较。结果：边界维外部已确定 20 个、可比较 0 个，数目维已确定 12 个、可比较 0 个；两维一致率无定义，可比较率为 0。这不是 SD 与历史事实不一致。原因依次是：外部判断没有说明分歧处字节被读出（5），没有形式对象（边界 7、数目 2），只有按来源写出的对象（边界 6、数目 1），对象可构造而没有判定（PH-05、PH-18），数目维另有 9 个没有 SD 对应。外部判断与 SD 的对应在两维上都只有一个方向（`¬HopSI` 推出结束位置不同，反之不成立；`MTBaseline.sd_count`：下游多读报文推出违反）。`SDControls` 中按公开类别写出的配置判定全部与外部判断相合（边界 9/9，数目 1/1），只算定义一致性。外部判断中边界维没有一个 `no`，对照的边界维与数目维都未确定，所以误报无法检验。见 [`docs/eval-v4.md`](eval-v4.md)。
 - **EVAL-IV 更正（EVAL-F13–F16，round-4b）。** 按协议 v6（[`docs/eval-protocol-v6.md`](eval-protocol-v6.md)），形式对象分四个证据状态登记：载体可用、对象实例化、对应现象、判定成立。PH-05、PH-18 只达到载体可用，所以「对象可构造而没有判定」的说法撤回，原因改为没有实例化。边界性质一致与完整 SD 判定一致分开计算，完整判定需要 `Exclusive` 的依据。数目相同不能检验误报，因为 `sd_count` 只有一个方向，只有 `boundary = no` 能检验。E 级分三层：边界维标签相合 9/9，其中满足 K2 的 6 个，缺少 K2 的 3 个。可比较率仍为 0：既没有证伪 SD，也没有验证 SD。见 [`docs/eval-v4b.md`](eval-v4b.md)。
 
+<!-- entry results-main 1184 -->
+- **EVAL-V：解释的独立性、条件性与普遍性。** 按协议 v7（[`docs/eval-protocol-v7.md`](eval-protocol-v7.md)），「理论解释了现象」分为三种证据等级：联合表示、条件推导（`P1 ∧ … ⇒ Q`）、独立解释，分别统计。主分母 46 个现象中，联合表示 0 个，条件推导 8 个（11 行），独立解释 0 个；L4、L5 的独立统计与连续统计都是 0。11 行推导的结论都是固定字节上读出的请求或响应，不是 SD 或另一个已命名标准的判定；14 条前提中只有 2 条有独立依据（Klein 对超时后复用连接的描述、RFC 9113 §8.1.1 对逐段转发的承认），9 条只有同源依据；13 条推导定理中 6 条所用偏差为同一来源加入。没有结果泄漏，也没有由结果反推的前提。缺口都记为检索范围内未找到或模型范围之外，没有一个记为已证明的限制。21 条一般主张：formalized 2、partial 10、definitional 4、out_of_scope 5；其中 CL-003、CL-129、CL-169 的形式结果比主张更精确（`bv_excl`、`sd_count` 与 `overread_only`、`stream_comparable`）。见 [`docs/eval-v5.md`](eval-v5.md)。
+
 <!-- entry roadmap-done 1990 -->
 | 理论解释能力评价 EVAL-I（EVAL01–EVAL10） | 完成：冻结协议 v1 与 v2（研究问题、来源途径 R1–R5、逐节穷举、评价单位与五元去重键、L0–L5 的必要证据、独立性检查 IC1–IC8、未达到原因代码、七项指标与分母；v2 增加五维外部判断、条件推导覆盖率与历史锚定）；目录 38 份来源（A 层 27、B 层 11）；现象 54 个（D = 46）、主张 180、事实 269、案例 18；已有成果索引 62 条定理；`make check-eval`。不评分 | [`eval-v1.md`](eval-v1.md) |
 
@@ -32,8 +35,11 @@
 | 理论解释能力评价 EVAL-IV（EVAL31–EVAL40） | 完成：协议 v5（SD 判定对象、单向语义对应、可比较条件 K1–K4、等级 G1/G2/E、检索清单 245 条）；`round-4/`：边界 0/20、数目 0/12 可比较，一致率无定义；E 级边界 9/9、数目 1/1 相合；指出使问题可回答的三项外部工作 | [`eval-v4.md`](eval-v4.md) |
 | EVAL-IV 更正（EVAL-F13–F16） | 完成：协议 v6（对象四个证据状态与组件角色、`hopsi`/`exclusive` 分别登记、两类一致性、能检验误报的否定判断、E 级三层）；`round-4b/`：PH-05、PH-18 改为没有实例化；E 级边界 9/9（K2 6，缺 K2 3）；可比较率仍为 0 | [`eval-v4b.md`](eval-v4b.md) |
 
+<!-- entry roadmap-done 1995 -->
+| 理论解释能力评价 EVAL-V（EVAL41–EVAL50） | 完成：协议 v7（三种证据等级、联合表示四部分与缺失类别、前提依据 I/S/O/none、条件推导蕴含式、循环与可满足性、L4/L5 两套统计、一般主张）；`round-5/`：联合表示 0、条件推导 8、独立解释 0；L4、L5 两套统计都为 0；一般主张 formalized 2、partial 10 | [`eval-v5.md`](eval-v5.md) |
+
 <!-- entry roadmap-coverage 2580 -->
-| 理论解释能力评价 EVAL-V 及以后 | 研究负责人审查 EVAL-IV 后开始：L4、L5 与条件推导、独立推导两项覆盖率（L4 逐条查证 EVAL-II 登记为无依据的 32 条组件前提）、案例特化与额外假设（EVAL-V）、总评（EVAL-VI）。使 SD 一致性可回答需要评价分支之外的工作：在偏差读取器的运行上给出 SD 值的定理（PH-05、PH-18 的对象已可构造）、更多由组件推出的对象、带否定外部判断的基准版本。基准侧待办：补读 9 份只经摘要工具读取的来源全文；收录已知遗漏（gixy、websocket-smuggle、Pingora 2026、Traefik CVE-2026-71324、H3Act）；读取 B 层出处的正文。分母的任何增补都形成新的基准版本，成绩并列公布 | [`eval-v4.md`](eval-v4.md) 第 9 节、[`eval-v1.md`](eval-v1.md) 第 7、8 节 |
+| 理论解释能力评价 EVAL-VI | 研究负责人审查 EVAL-V 后开始：对整个评价分支（EVAL-I 至 EVAL-V）的综合裁决。按 EVAL-V，独立解释需要评价分支之外的工作：推导结论落到已命名判定上（具体对象上的 SD 判定，需要 round-4b 所缺的实例化与对应）、前提的跨来源依据、用参数化或全称定理代替固定例子。基准侧待办不变：补读 9 份只经摘要工具读取的来源全文，收录已知遗漏，读取 B 层出处的全文 | [`eval-v5.md`](eval-v5.md) 第 10 节 |
 
 <!-- entry limitations-scope 3210 -->
 | EVAL-I | 只建立基准，没有评分，不说明 fv-http 能解释多少现象。评价者与理论属同一项目，执行者事先读过 fv-http 的映射文档：主分母 46 个现象中 42 个属于已接触类别，外部审阅 `NOT_PERFORMED`。9 份来源只经摘要工具读取，引文与定位没有逐字比对（可靠性 UNVERIFIED 1 个、MIXED 8 个）；外部判断五维由执行者标注，多数维度为未定；全文取得后，另 6 份来源的摘要定位被更正，并多出 2 个现象。19 个现象只有 PortSwigger 一个来源家族。B 层 11 份出处只登记书目 | [`eval-v1.md`](eval-v1.md) 第 7 节 |
@@ -46,11 +52,14 @@
 <!-- entry limitations-scope 3212 -->
 | EVAL-IV | 没有一个现象可比较，所以既不支持也不否定 SD v1.0 与历史事实一致。`NONE` 只表示检索范围内没有判定值；E 级相合不是独立证据；`manifest`、`count_stated`、`direction` 是同一评价者的判断；对应依赖对来源用语的解释（O2-r 待审查）；基准中没有否定的边界判断，误报无法检验；数目相同不能检验误报（round-4b 更正）；本轮没有 `derived` 对象越过载体可用 | [`eval-v4.md`](eval-v4.md) 第 9、10 节，[`eval-v4b.md`](eval-v4b.md) 第 3、5 节 |
 
+<!-- entry limitations-scope 3213 -->
+| EVAL-V | 独立解释为 0，不说明理论不能解释这些现象：38 个现象没有推导候选是检索范围（沿用 round-2b）的结果，联合表示的缺口都记为未找到或范围之外。依据覆盖、来源特化与一般主张的读法是同一评价者的判断；固定字节是否取自来源例子没有逐字比对；判定标准按 v1 从严，只接受 SD 或另一个已命名标准；可满足性只说明前提在模型中不矛盾 | [`eval-v5.md`](eval-v5.md) 第 10 节 |
+
 <!-- entry architecture-relations 6920 -->
-| 公开走私研究 → 现有理论（理论解释能力评价 EVAL） | 概念（评价，不是定理）；EVAL-I 完成基准，EVAL-II 评定 L1、L2（round-2b 更正），EVAL-III 评定 Profile 3.0 的表示，EVAL-IV 评定 SD v1.0 与外部判断的一致性（可比较率 0） | `docs/eval-protocol.md`、`docs/eval-v1.md`、`docs/eval-v2.md`、`docs/eval-v2b.md`、`docs/eval-v3.md`、`docs/eval-v4.md`、`evidence/eval/`、`scripts/check-eval.py` | 分母由来源章节决定，「没有模型」不是排除理由；事实不含 fv-http 用语；已有定理按源码陈述与散列登记，固定实例不能当作全称；分类最多支持 L1，循环论证最多 L2，L4 需要 I 类依据 |
+| 公开走私研究 → 现有理论（理论解释能力评价 EVAL） | 概念（评价，不是定理）；EVAL-I 完成基准，EVAL-II 评定 L1、L2（round-2b 更正），EVAL-III 评定 Profile 3.0 的表示，EVAL-IV 评定 SD v1.0 与外部判断的一致性（可比较率 0），EVAL-V 评定解释的独立性（独立解释 0，条件推导 8） | `docs/eval-protocol.md`、`docs/eval-v1.md`、`docs/eval-v2.md`、`docs/eval-v2b.md`、`docs/eval-v3.md`、`docs/eval-v4.md`、`docs/eval-v4b.md`、`docs/eval-v5.md`、`evidence/eval/`、`scripts/check-eval.py` | 分母由来源章节决定，「没有模型」不是排除理由；事实不含 fv-http 用语；已有定理按源码陈述与散列登记，固定实例不能当作全称；分类最多支持 L1，循环论证最多 L2，L4 需要 I 类依据 |
 
 <!-- entry architecture-frozen 1000 -->
-| EVAL 协议 v1–v5 与评分规则、Schema（先合并），基准：来源、主张、事实、现象（第二步冻结），评价轮次 `round-<n>/`；各自锚定合并提交，只能追加 | `evidence/eval/freeze.json` | `scripts/check-eval.py --require-history` |
+| EVAL 协议 v1–v7 与评分规则、Schema（先合并），基准：来源、主张、事实、现象（第二步冻结），评价轮次 `round-<n>/`；各自锚定合并提交，只能追加 | `evidence/eval/freeze.json` | `scripts/check-eval.py --require-history` |
 
 <!-- entry guide-paths 8120 -->
 
@@ -63,6 +72,7 @@
 3. [`eval-protocol-v3.md`](eval-protocol-v3.md) 与 [`eval-v2.md`](eval-v2.md)：EVAL-II 的协议与报告。报告第 3 节是定理审计（陈述更正、普遍性、前提依据、可满足性、结论泄漏），第 4 节是现象—定理对应，第 5 节是 L1、L2 判定的理由，第 7 节是已经建立的结论及其适用边界，第 9 节是脚本生成的汇总与逐现象判定。
 4. [`eval-protocol-v4.md`](eval-protocol-v4.md)、[`eval-v2b.md`](eval-v2b.md) 与 [`eval-v3.md`](eval-v3.md)：EVAL-II 的更正与 EVAL-III。协议 v4 第 1、2 节是主张级对应与严格、条件蕴含的规则，第 3、4 节是两套指标与证据强度，第 5 节是表示的判据；round-2b 报告第 1 节复核 PH-09；EVAL-III 报告第 2 节是嵌入与组合项审查，第 3 节是三个维度的判定，第 5 节是结论与证据边界。
 5. [`eval-protocol-v5.md`](eval-protocol-v5.md) 与 [`eval-v4.md`](eval-v4.md)：EVAL-IV。协议第 1 节是 SD 的判定对象与对象来源，第 2 节是外部五维与 SD 性质的单向对应，第 3 节是可比较条件与等级，第 4 节是检索清单；报告第 4、5 节审计边界与数目判断，第 7 节是四个对照，第 9 节是结论与使问题可回答所需的工作。更正见 [`eval-protocol-v6.md`](eval-protocol-v6.md) 与 [`eval-v4b.md`](eval-v4b.md)：协议第 1 节是对象的证据状态，第 2、3 节是两类一致性与能检验误报的判断；报告第 3 节更正 `eval-v4.md` 第 9 节。
+6. [`eval-protocol-v7.md`](eval-protocol-v7.md) 与 [`eval-v5.md`](eval-v5.md)：EVAL-V。协议第 0 节是三种证据等级与三条约束，第 1 节是联合表示的四部分，第 2 节是前提依据的四类，第 3 节是条件推导与独立解释的条件，第 6、7 节是 L4、L5 的两套统计；报告第 5 节列出全部条件推导的蕴含式，第 9 节是一般主张，第 10 节是结论与证据边界。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -87,3 +97,9 @@ EVAL-III 没有新增或修改定理。`evidence/eval/round-3/embeddings.json` �
 ## 71. 理论解释能力评价 EVAL-IV（EVAL31–EVAL40）
 
 EVAL-IV 没有新增或修改定理。`evidence/eval/round-4/inventory.json` 是检索清单：`theories/` 中陈述含 `BoundaryViolation`、`HopSI`、`StructIntegrity`、`Exclusive`、`SDsafe`、`NoBV` 或 `MsgViolation` 的全部 245 条定理，由 `scripts/check-eval.py --sd-inventory` 生成并核对完整。判定用到的定理链：`SDControls.ctl_*`、`wfb_spec`、`classify_sound` 与 `SDConsolidate.h1_msg_boundary`、`h1_exclusive`、`bv_excl`（配置上的 `¬HopSI` 或安全）；对应关系的依据是 `DAExternal.core_readings`（边界）与 `MTBaseline.sd_count`（数目，单向）。见 [`eval-v4.md`](eval-v4.md) 第 2、8 节。
+
+<!-- entry theorems-lines 3304 -->
+
+## 72. 理论解释能力评价 EVAL-V（EVAL41–EVAL50）
+
+EVAL-V 没有新增或修改定理。条件推导沿用 round-2b 的 13 条推导定理（`BodyDev.cl0_backend_smuggles`、`ConnState.pause_desync`、`Browser.csd_smuggles` 等，另有 H2Stream 与 H2Trans 中的两个计算例子），逐条登记前提依据、结果泄漏、来源特化与可满足性。一般主张的形式对应引用 `SDConsolidate.bv_excl`、`DAExternal.dupread_only`、`MTBaseline.sd_count`、`DAExternal.overread_only`、`Stream.stream_comparable`、`SDAudit.BoundaryViolation`、`DAExternal.core_readings`、`Downgrade.TransAgree` 等已有项。见 [`eval-v5.md`](eval-v5.md) 第 5、9 节。
