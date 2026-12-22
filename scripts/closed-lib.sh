@@ -17,6 +17,13 @@
 # on its own (every Print in it answered "Closed"), so a file's check is
 # the same whether its shards ran in one job or in several.
 #
+# CHECK_ALONE=1 check_closed ...  runs that file's shards alone: it first
+#   waits for every shard already running, then compiles its own shards
+#   one at a time in the foreground, so no other shard runs beside them.
+#   Use it for a file whose Requires load a large closure (the nginx
+#   connection model with P3 or HAProxy: about 9 GB per process), which
+#   beside other heavy shards exhausts a CI runner's memory.
+#
 # Loading the libraries takes about a second; the Print Assumptions
 # themselves are the cost, so sharding checks the same theorems in the
 # same contexts, side by side instead of one after another.
@@ -38,6 +45,11 @@ check_closed() {
     if [ $(( check_seq++ % part_n )) -ne "$part_i" ]; then echo skip > "$shard.status"; continue; fi
     awk -v k="$k" -v c="$CLOSED_SHARD" \
       '/^Print Assumptions/ { if (int(i++ / c) == k) print; next } { print }' "$file" > "$shard"
+    if [ "${CHECK_ALONE:-0}" = 1 ]; then
+      wait
+      s=0; rocq c "$@" "$shard" > "$shard.log" 2>&1 || s=$?; echo "$s" > "$shard.status"
+      continue
+    fi
     while [ "$(jobs -rp | wc -l)" -ge "$CHECK_JOBS" ]; do wait -n || true; done
     { s=0; rocq c "$@" "$shard" > "$shard.log" 2>&1 || s=$?; echo "$s" > "$shard.status"; } &
   done
