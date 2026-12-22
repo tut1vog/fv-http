@@ -57,6 +57,17 @@ class Tests(unittest.TestCase):
         self.assertIn("scripts/pes-audit.sh", run(["lines-2"], "push", env=env)[2])
         self.assertIn("python3 scripts/check-vacuous.py", run(["vacuous"], "")[2])
 
+    def test_fast(self):
+        self.assertLessEqual(set(P.FAST), {c[1] for g in BLOCK for c in P.GROUPS[g]})
+        seen = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            P.run(BLOCK, "", "origin/main", env={}, call=lambda c: seen.append(c) or 0, fast=True)
+        self.assertEqual(len(seen), sum(len(P.plan(g, "")) for g in BLOCK) - 1)
+        self.assertNotIn("scripts/pes-audit.sh", seen)
+        self.assertIn("python3 scripts/check-vacuous.py --text-only", seen)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            P.main(["axioms", "--event", "pull_request", "--fast"])          # never in CI
+
     def test_commands_exist(self):
         for cs in P.GROUPS.values():
             for c in cs:

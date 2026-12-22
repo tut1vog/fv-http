@@ -4,7 +4,8 @@
 command (docs/ci.md §11).
 
   python3 scripts/pr-check.py              inside `nix develop`: dune build, then every blocking check
-  python3 scripts/pr-check.py --reports    the same, then the checks that only report
+  python3 scripts/pr-check.py --fast       the same without the two slowest (FAST below), left to CI
+  python3 scripts/pr-check.py --reports    also the checks that only report
   python3 scripts/pr-check.py GROUP...     only these groups
   python3 scripts/pr-check.py --list
 
@@ -14,8 +15,8 @@ records, documents) is shown as a warning on pull requests and on pushes to
 main, and fails the daily, manual and release runs.
 
 The command runs one check at a time; the largest takes about 9.5 GB.
-Locally the PES freeze is compared from scratch (about 8 minutes); CI may
-reuse main's result (docs/ci.md §8).  The VST proofs, nginx-e2e, the
+Locally the PES freeze and check-vacuous start from scratch (12
+and 26 minutes on 4 cores); CI may reuse main's result (docs/ci.md §8).  The VST proofs, nginx-e2e, the
 checkers' own tests and `validation` are not here: CI runs them when their
 inputs change.
 """
@@ -70,6 +71,9 @@ GROUPS = {
     ],
 }
 
+# --fast (local only): what replaces the two slowest commands
+FAST = {"scripts/pes-audit.sh": "", "python3 scripts/check-vacuous.py": "python3 scripts/check-vacuous.py --text-only"}
+
 
 def audit_cache():
     spec = importlib.util.spec_from_file_location("audit_cache", os.path.join(REPO, "scripts", "audit-cache.py"))
@@ -103,7 +107,7 @@ def wrapped(group, cmd, env):
     return cmd
 
 
-def run(groups, event, base, env=None, root=REPO, call=None):
+def run(groups, event, base, env=None, root=REPO, call=None, fast=False):
     """Runs every command, whatever fails.  Returns (blocking failures, reported failures)."""
     env = dict(os.environ if env is None else env)
     if {"axioms", "lines-1", "lines-2"} <= set(groups):
@@ -113,6 +117,11 @@ def run(groups, event, base, env=None, root=REPO, call=None):
     bad, rep = [], []
     for g in groups:
         for level, cmd in plan(g, event):
+            if fast and cmd in FAST:
+                print(f"== [{g}] {cmd}: left to CI (--fast)", flush=True)
+                cmd = FAST[cmd]
+                if not cmd:
+                    continue
             cmd = cmd.replace("{base}", shlex.quote(base))
             print(f"::group::{cmd}" if gh else f"== [{g}] {cmd}", flush=True)
             t = time.time()
@@ -135,10 +144,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("groups", nargs="*", metavar="GROUP")
     ap.add_argument("--reports", action="store_true", help="also the groups that only report")
+    ap.add_argument("--fast", action="store_true", help="leave the two slowest checks to CI")
     ap.add_argument("--event", default="", help="the GitHub event (CI)")
     ap.add_argument("--base", default="", help="the base commit, for the EVAL freeze (default: where HEAD left origin/main)")
     ap.add_argument("--list", action="store_true"); ap.add_argument("--audit", metavar="GROUP", choices=list(GROUPS))
     a = ap.parse_args(argv)
+    if a.fast and a.event:
+        ap.error("--fast is for local runs")
     if a.audit:
         print(AUDIT.get(a.audit, "")); return 0
     if a.list:
@@ -154,9 +166,9 @@ def main(argv=None):
         print("pr-check: dune build failed"); return 1
     base = a.base or subprocess.run(["git", "merge-base", "origin/main", "HEAD"], cwd=REPO, capture_output=True,
                                     text=True).stdout.strip() or "origin/main"
-    bad, rep = run(groups, a.event, base)
+    bad, rep = run(groups, a.event, base, fast=a.fast)
     lines = [f"- FAILED: `{c}`" for c in bad] + [f"- reported, does not block: `{c}`" for c in rep]
-    print("\n".join(lines) if lines else f"pr-check: {' '.join(groups)}: all passed")
+    print("\n".join(lines) if lines else f"pr-check: {' '.join(groups)}: all passed" + (f"; left to CI: {', '.join(FAST)}" if a.fast else ""))
     if lines and os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write("\n".join(lines) + "\n")
