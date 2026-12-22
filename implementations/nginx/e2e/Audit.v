@@ -1,7 +1,7 @@
 (** Run by tools/build-e2e.sh after the build: the axioms the end-to-end
     theorems rest on, checked by tools/check-e2e-audit.py against
     e2e/axioms.txt. *)
-From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E SemKeep SemHand SemTarget SemHost SemPrh StateMem StateCs StateMem2 StateLine SemLink KeepLink HandLink TargetLink HostLink PrhLink StateLink.
+From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E SemKeep SemHand SemTarget SemHost SemPrh StateMem StateCs StateMem2 StateLine SemLink SemCaller KeepLink HandLink TargetLink HostLink PrhLink StateLink.
 Print Assumptions FvNgxE2E.Link.nginx_c_no_smuggle.
 Print Assumptions FvNgxE2E.Joint.nginx_c_sat.
 Print Assumptions FvNgxE2E.MainLinks.nginx_c_no_smuggle_mc.
@@ -93,6 +93,7 @@ Print Assumptions FvNgxE2E.StateMem2.host_state.
 Print Assumptions FvNgxE2E.StateMem2.unique_state_body.
 Print Assumptions FvNgxE2E.StateMem2.proxy_state_body.
 Print Assumptions FvNgxE2E.StateMem2.host_state_body.
+Print Assumptions FvNgxE2E.StateLine.line_to_state_at.
 Print Assumptions FvNgxE2E.StateLine.line_to_state.
 Print Assumptions FvNgxE2E.SemLink.new_state.
 Print Assumptions FvNgxE2E.SemLink.call_state.
@@ -115,3 +116,8 @@ Print Assumptions FvNgxE2E.SemLink.obs_state_c.
 Print Assumptions FvNgxE2E.SemLink.accepted_request_c.
 Print Assumptions FvNgxE2E.SemLink.result_det_c.
 Print Assumptions FvNgxE2E.SemLink.run_exists_c.
+Print Assumptions FvNgxE2E.SemCaller.line_steps.
+Print Assumptions FvNgxE2E.SemCaller.head_steps.
+Print Assumptions FvNgxE2E.SemCaller.fields_kept.
+Print Assumptions FvNgxE2E.SemCaller.caller_refines_c.
+Print Assumptions FvNgxE2E.SemCaller.close_source_c.

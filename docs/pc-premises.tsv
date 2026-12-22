@@ -92,6 +92,10 @@ N8t	*	sec:CC	generic	-	the configuration: allow_connect has a value
 N8t	*	sec:SL	generic	-	the rule for the server name leaves some length; any_srv does
 N8t	*	sec:SH	generic	-	the rule for the server name leaves some length; any_srv does
 N8t1	*	sec:HT	premise	N8i3	the running hash table holds the static rows
+N8u	*	sec:B	generic	-	the stream is a list of bytes
+N8u	*	sec:L	generic	-	the loop of the request line has reached a call that ends the line (IVNgxCallerRun.Line); SemCaller.line_steps gives it for every run of the contract
+N8u	*	sec:HC	generic	-	the contracts of the handlers and the lookup (IVNgxSemCall.HandlerContracts); SemLink.handlers_c supplies them (N8u1)
+N8u1	*	sec:HT	premise	N8i3	the running hash table holds the static rows
 N8t3	*	sec:CL	generic	-	what the smaller configuration allows, the larger does
 N8t3	*	sec:CC	generic	-	what the smaller configuration allows, the larger does
 N8t3	*	sec:SL	generic	-	what the smaller rule allows, the larger does
