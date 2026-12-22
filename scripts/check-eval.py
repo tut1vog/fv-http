@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""EVAL 基准的一致性检查（EVAL09），规则见 docs/eval-protocol.md。
+"""EVAL 基准的一致性检查（EVAL09），规则见 docs/eval-protocol.md 与 docs/eval-protocol-v2.md。
 
-  1. 每个登记文件符合 evidence/eval/schema.json；标识唯一，引用完整；
-  2. 冻结的文件没有被修改（freeze.json），协议先于基准合并（freeze.json 记录的提交中
-     协议、评分规则与 Schema 的散列与现在相同；该提交在当前历史中）；
+  1. 每个登记文件符合最新协议版本的 Schema（v2：evidence/eval/schema-2.json）；标识唯一，引用完整；
+  2. 冻结的文件没有被修改（freeze.json）；冻结项锚定到历史提交：协议版本先于依据它的基准合并，
+     基准版本的合并提交中文件与清单相同；与 --base 的 freeze.json 相比，已冻结项不得原地更新
+     （协议 v2 第 6 节）；--require-history 时缺少历史提交即失败；
   3. 事实、主张、现象中不出现 fv-http 的定义名（EF2），也不出现解释（EF3）；
   4. A 层来源逐节处置，处置引用的现象与主张存在（协议 2.3）；取不到的来源不得登记事实；
   5. 现象的五项去重键互异（协议第 3 节）；每个现象至少有一条 phenomenon 主张与证据槽；
@@ -11,10 +12,12 @@
   7. prior-results.json 的陈述散列与源码一致，固定实例不得登记为全称（协议第 7 节）；
   8. 基线：SD v1.0 指纹与 Profile 3.0 核心、陈述的散列等于 baseline.json 的最后一条；
   9. EVAL-I 期间不存在评分文件；以后的评分文件满足等级的单调性与原因规则；
- 10. docs/eval-v1.md 的汇总块与数据一致。
+ 10. docs/eval-v1.md 的汇总块与数据一致；
+ 11. 外部判断五维各自绑定事实（协议 v2 第 2 节）；可靠性与充分性分开计算（第 3 节）。
 
 用法：
   check-eval.py                      检查
+  check-eval.py --base REF --require-history   另与 REF 的 freeze.json 比较，并要求完整历史（CI）
   check-eval.py --freeze             把尚未登记的冻结项写入 freeze.json（不改已有项）
   check-eval.py --write-summary      重新生成 docs/eval-v1.md 的汇总块
   check-eval.py --verify-quotes DIR  把引文与 DIR/<来源编号>.txt 逐字比对（正文不入库）
@@ -32,7 +35,12 @@ from collections import Counter
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 SLOTS = ["trigger", "topology", "readings", "outcome", "connection", "consequence"]
-PROTOCOL_FILES = ["docs/eval-protocol.md", "evidence/eval/rubric.json", "evidence/eval/schema.json"]
+PROTOCOLS = {1: ["docs/eval-protocol.md", "evidence/eval/rubric.json", "evidence/eval/schema.json"],
+             2: ["docs/eval-protocol-v2.md", "evidence/eval/rubric-2.json", "evidence/eval/schema-2.json"]}
+PROTOCOL_FILES = [f for v in sorted(PROTOCOLS) for f in PROTOCOLS[v]]
+DIMS = ["boundary", "cardinality", "association", "connection", "consequence"]
+DIM_NAMES = {"boundary": "边界", "cardinality": "数目", "association": "归属", "connection": "连接", "consequence": "后果"}
+VERIFIED = {"html_text", "pdf_text", "repo_extract"}
 BENCH_FILES = ["evidence/eval/sources.json", "evidence/eval/claims.json",
                "evidence/eval/evidence.json", "evidence/eval/benchmark.json"]
 DATA = ["sources", "claims", "evidence", "benchmark", "prior-results"]
@@ -106,6 +114,25 @@ def phenomenon_sources(bench, claims):
     return {p["id"]: sorted({by[c]["source"] for c in p["claims"] if c in by}) for p in bench["phenomena"]}
 
 
+def reading_class(s):
+    """来源的读取状态（协议 v2 第 3 节）。"""
+    return "verified_text" if s["retrieval"] in VERIFIED else "summary_only" if s["retrieval"] == "tool_summary" else "not_obtained"
+
+
+def reliability(d):
+    """现象的可靠性：证据槽与外部判断引用的事实来自哪类来源（协议 v2 第 3 节）。"""
+    src = {s["id"]: reading_class(s) for s in d["sources"]["sources"]}
+    fsrc = {f["id"]: src.get(f["source"]) for f in d["evidence"]["facts"]}
+    used = {p["id"]: {f for k in DIMS for f in p["external"][k]["facts"]} for p in d["benchmark"]["phenomena"]}
+    for s in d["evidence"]["slots"]:
+        used.setdefault(s["phenomenon"], set()).update(f for k in SLOTS for f in s[k]["facts"])
+    out = {}
+    for i, fs in used.items():
+        kinds = {fsrc.get(f) for f in fs}
+        out[i] = "VERIFIED" if kinds == {"verified_text"} else "UNVERIFIED" if kinds == {"summary_only"} else "MIXED"
+    return out
+
+
 def denominators(d):
     """分母与分层，全部由登记数据算出。"""
     bench, claims, src = d["benchmark"], d["claims"], {s["id"]: s for s in d["sources"]["sources"]}
@@ -114,13 +141,14 @@ def denominators(d):
     fam = {p["id"]: {src[s]["family"] for s in srcs[p["id"]] if s in src} for p in ph}
     used = {p["id"]: any(src[s]["prior_use"] for s in srcs[p["id"]] if s in src) for p in ph}
     slots = {s["phenomenon"]: sufficiency(s) for s in d["evidence"]["slots"]}
+    rel = reliability(d)
     n = lambda it: dict(sorted(Counter(it).items()))
     return {
         "D": len(ph),
         "controls": sum(p["control"] for p in bench["phenomena"]),
         "out_of_scope": sum(p["scope"] == "out" for p in bench["phenomena"]),
-        "agreement_candidates": sum(p["external_label"]["value"] != "undetermined"
-                                    for p in bench["phenomena"] if p["scope"] == "in"),
+        "agreement_candidates": {k: sum(p["external"][k]["value"] != "undetermined"
+                                        for p in bench["phenomena"] if p["scope"] == "in") for k in ("boundary", "cardinality")},
         "general_claims": sum(c["kind"] == "general" for c in claims["claims"]),
         "by_direction": n(p["key"]["direction"] for p in ph),
         "by_legs": n(p["key"]["legs"] for p in ph),
@@ -128,6 +156,7 @@ def denominators(d):
                        "both" if "PortSwigger" in fam[p["id"]] else "others only" for p in ph),
         "by_exposure": n("prior_use" if used[p["id"]] else "held_out" for p in ph),
         "by_sufficiency": n(slots.get(p["id"], "MISSING") for p in ph),
+        "by_reliability": n(rel.get(p["id"], "MISSING") for p in ph),
     }
 
 
@@ -148,23 +177,26 @@ def metrics(d, ratings, rubric):
             low = sum(all(lv[i][x]["verdict"] == "MET" for x in LEVELS[:k + 1]) for i in D)
             hi = low + sum(b[1] == "evidence" and LEVELS.index(b[0]) <= k for b in block.values() if b[0])
             out[m["id"]] = (low, hi, len(D))
+        elif m.get("conditional"):
+            out[m["id"]] = (sum(rows[i].get("conditional", {}).get("verdict") == "MET" for i in D), len(D))
         elif "blocked" in m:
             hit = lambda g: sum(b[1] == g and LEVELS.index(b[0]) <= 3 for b in block.values() if b[0])
             out[m["id"]] = (hit(m["blocked"]), len(D))
             if "report_with" in m:
                 out[m["report_with"]] = (hit(m["report_with"]), len(D))
         else:
-            comp = agree = total = 0
-            for p in d["benchmark"]["phenomena"]:
-                lab = p["external_label"]["value"]
-                if p["scope"] != "in" or lab == "undetermined":
-                    continue
-                total += 1
-                v = rows.get(p["id"], {}).get("sd_verdict", "none")
-                if v != "none":
-                    comp += 1
-                    agree += v == lab
-            out[m["id"]] = (agree, comp, total)
+            for k in m["dimensions"]:
+                comp = agree = total = 0
+                for p in d["benchmark"]["phenomena"]:
+                    lab = p["external"][k]["value"]
+                    if p["scope"] != "in" or lab == "undetermined":
+                        continue
+                    total += 1
+                    v = rows.get(p["id"], {}).get("sd_verdict", "none")
+                    if v != "none":
+                        comp += 1
+                        agree += v == lab
+                out[f"{m['id']}.{k}"] = (agree, comp, total)
     return out
 
 
@@ -220,36 +252,48 @@ def summary(d, rubric):
     slots = {s["phenomenon"]: sufficiency(s) for s in d["evidence"]["slots"]}
     srcs = phenomenon_sources(d["benchmark"], d["claims"])
     a = [s for s in src if s["tier"] == "A"]
+    rc = Counter(reading_class(s) for s in a)
+    rel = reliability(d)
+    mark = {"yes": "是", "no": "否", "undetermined": "—"}
     L = ["", f"基准版本 `{d['benchmark']['version']}`（由 `scripts/check-eval.py --write-summary` 生成，CI 检查一致）。", "",
          "| 项 | 数目 |", "| --- | --- |",
-         f"| A 层来源（取得正文 / 取不到） | {sum(s['retrieval'] != 'not_obtained' for s in a)} / {sum(s['retrieval'] == 'not_obtained' for s in a)} |",
+         f"| A 层来源：全文取得并逐字核验 / 只经摘要读取 / 没有取得 | {rc['verified_text']} / {rc['summary_only']} / {rc['not_obtained']} |",
          f"| B 层来源（只登记书目） | {sum(s['tier'] == 'B' for s in src)} |",
          f"| 主张 / 事实 / 案例 | {len(d['claims']['claims'])} / {len(d['evidence']['facts'])} / {len(d['benchmark']['cases'])} |",
          f"| **主分母 D（现象）** | **{n['D']}** |",
          f"| 对照 / 范围外 | {n['controls']} / {n['out_of_scope']} |",
-         f"| 来源标签确定的现象与对照（一致率的候选分母） | {n['agreement_candidates']} |",
+         f"| 外部判断确定的现象与对照（一致率的候选分母）：边界 / 数目 | {n['agreement_candidates']['boundary']} / {n['agreement_candidates']['cardinality']} |",
          f"| 一般主张（另计） | {n['general_claims']} |", "", "**主分母的分层**", "", "| 分层 | 分布 |", "| --- | --- |"]
     nice = lambda x: "、".join(f"{LEGS.get(k, k)} {v}" for k, v in x.items())
     for k, t in (("by_direction", "方向"), ("by_legs", "链路形态"), ("by_family", "来源家族"),
-                 ("by_exposure", "先验接触"), ("by_sufficiency", "来源侧充分性")):
+                 ("by_exposure", "先验接触"), ("by_sufficiency", "来源侧充分性"), ("by_reliability", "证据可靠性")):
         L.append(f"| {t} | {nice(n[k])} |")
-    L += ["", "**现象清单**", "", "| 编号 | 现象 | 方向 | 链路 | 来源数 | 来源侧充分性 | 来源标签 |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    L += ["", "**现象清单**（外部判断五维：边界、数目、归属、连接、后果；是 / 否 / — 未确定）", "",
+          "| 编号 | 现象 | 方向 | 链路 | 来源数 | 充分性 | 可靠性 | 边界 | 数目 | 归属 | 连接 | 后果 |",
+          "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for p in d["benchmark"]["phenomena"]:
         tag = "（对照）" if p["control"] else "（范围外）" if p["scope"] == "out" else ""
         L.append(f"| {p['id']}{tag} | {p['title']} | {p['key']['direction']} | {LEGS[p['key']['legs']]} | "
-                 f"{len(srcs[p['id']])} | {slots.get(p['id'], '—')} | {p['external_label']['value']} |")
+                 f"{len(srcs[p['id']])} | {slots.get(p['id'], '—')} | {rel.get(p['id'], '—')} | "
+                 + " | ".join(mark[p["external"][k]["value"]] for k in DIMS) + " |")
     L += ["", "**成绩单**", "", "| 核心指标 | 当前结果 | 分母 |", "| --- | --- | --- |"]
     for m in rubric["metrics"]:
-        den = f"不超过 {n['agreement_candidates']}" if m.get("special") else str(n["D"])
-        L.append(f"| {'**' + m['name'] + '**（主指标）' if m.get('primary') else m['name']} | 待评价 | {den} |")
+        if m.get("special"):
+            for k in m["dimensions"]:
+                L.append(f"| {m['name']}（{DIM_NAMES[k]}维） | 待评价 | 不超过 {n['agreement_candidates'][k]} |")
+            continue
+        L.append(f"| {'**' + m['name'] + '**（主指标）' if m.get('primary') else m['name']} | 待评价 | {n['D']} |")
     return "\n".join(L + [""])
 
 
 # --- 检查 ---
 
 class Checker:
-    def __init__(self, root=ROOT, git=True):
+    def __init__(self, root=ROOT, git=True, base=None, require_history=False):
         self.root, self.git, self.errors, self.notes, self.d = root, git, [], [], {}
+        self.base, self.require_history = base, require_history
+        have = [v for v in sorted(PROTOCOLS) if all(os.path.isfile(self.path(f)) for f in PROTOCOLS[v])]
+        self.version = have[-1] if have else None
 
     def err(self, m):
         self.errors.append(m)
@@ -258,6 +302,8 @@ class Checker:
         return os.path.join(self.root, *p)
 
     def load(self, name):
+        if name in ("schema", "rubric") and self.version:
+            name = os.path.basename(PROTOCOLS[self.version][2 if name == "schema" else 1])[:-5]
         p = self.path("evidence", "eval", name + ".json")
         if not os.path.isfile(p):
             return None
@@ -293,10 +339,33 @@ class Checker:
         self.check_ratings()
         return self.errors
 
+    def git_ok(self, *args):
+        return not subprocess.run(["git", "-C", self.root, *args], capture_output=True).returncode
+
+    def git_show(self, rev, f):
+        r = subprocess.run(["git", "-C", self.root, "show", f"{rev}:{f}"], capture_output=True)
+        return None if r.returncode else r.stdout
+
+    def anchored(self, c, what):
+        """提交 c 在当前历史中可用；浅克隆时按 --require-history 报错或跳过。"""
+        if not self.git_ok("cat-file", "-e", c + "^{commit}"):
+            if self.require_history:
+                self.err(f"{what} 的提交 {c[:12]} 不在本地历史中（要求完整历史）")
+            else:
+                self.notes.append(f"提交 {c[:12]} 不在本地历史中（浅克隆），跳过{what}的锚定核对")
+            return False
+        if not self.git_ok("merge-base", "--is-ancestor", c, "HEAD"):
+            self.err(f"{what} 的提交 {c[:12]} 不是当前历史的祖先")
+            return False
+        return True
+
     def check_freeze(self):
         fz = self.load("freeze") or {}
         files = fz.get("files", {})
-        need = PROTOCOL_FILES + (BENCH_FILES if "benchmark" in self.d else [])
+        protocols = fz.get("protocols", {})
+        benches = fz.get("benchmarks", [])
+        need = [f for v in PROTOCOLS for f in PROTOCOLS[v] if os.path.isfile(self.path(f))]
+        need += BENCH_FILES if "benchmark" in self.d else []
         for f in need:
             if f not in files:
                 self.err(f"{f} 尚未冻结（--freeze）")
@@ -304,25 +373,67 @@ class Checker:
             if not os.path.isfile(self.path(f)):
                 self.err(f"冻结文件 {f} 不存在")
             elif sha(open(self.path(f), "rb").read()) != h:
-                self.err(f"冻结文件 {f} 已被修改；改规则或基准须新建版本（协议第 9 节）")
-        if "benchmark" not in self.d:
+                self.err(f"冻结文件 {f} 已被修改；改规则或基准须新建版本（协议 v2 第 6 节）")
+        for v in PROTOCOLS:
+            if all(os.path.isfile(self.path(f)) for f in PROTOCOLS[v]) and str(v) not in protocols:
+                self.err(f"freeze.json 的 protocols 缺少协议 v{v}")
+        if "benchmark" in self.d and not any(b["files"] == BENCH_FILES for b in benches):
+            self.err("freeze.json 的 benchmarks 没有登记当前基准文件")
+        for b in benches:
+            pv = str(b["protocol"])
+            if not protocols.get(pv):
+                self.err(f"基准 {b['version']} 依据的协议 v{pv} 没有登记合并提交：协议必须先于基准合并")
+        if self.git:
+            for v, c in protocols.items():
+                if not c or not self.anchored(c, f"协议 v{v}"):
+                    continue
+                for f in PROTOCOLS[int(v)]:
+                    got = self.git_show(c, f)
+                    if got is None or sha(got) != files.get(f):
+                        self.err(f"{f} 在协议 v{v} 的提交中的内容与冻结散列不同")
+                for b in benches:
+                    if str(b["protocol"]) == v:
+                        for f in b["files"]:
+                            if self.git_show(c, f) is not None:
+                                self.err(f"{f} 在协议 v{v} 的提交中已存在：协议没有先于基准")
+            for b in benches:
+                c = b.get("commit")
+                if not c or not self.anchored(c, f"基准 {b['version']}"):
+                    continue
+                for f in b["files"]:
+                    got = self.git_show(c, f)
+                    if got is None or sha(got) != files.get(f):
+                        self.err(f"{f} 在基准 {b['version']} 的合并提交中的内容与冻结散列不同：已冻结的基准不能原地更新")
+        if self.base:
+            self.check_immutable(fz)
+
+    def check_immutable(self, fz):
+        """与基准分支的 freeze.json 比较：已冻结项只能新增，null 的提交只能填一次（协议 v2 第 6 节第 5 条）。"""
+        raw = self.git_show(self.base, "evidence/eval/freeze.json") if self.git else None
+        if raw is None:
+            if self.git and not self.git_ok("cat-file", "-e", self.base + "^{commit}"):
+                (self.err if self.require_history else self.notes.append)(f"基准分支 {self.base} 不在本地历史中，无法核对冻结项")
             return
-        c = fz.get("protocol_commit")
-        if not c:
-            return self.err("freeze.json 缺少 protocol_commit：协议必须先于基准合并")
-        if not self.git:
-            return
-        if subprocess.run(["git", "-C", self.root, "cat-file", "-e", c + "^{commit}"], capture_output=True).returncode:
-            return self.notes.append(f"提交 {c[:12]} 不在本地历史中（浅克隆），跳过次序核对")
-        if subprocess.run(["git", "-C", self.root, "merge-base", "--is-ancestor", c, "HEAD"], capture_output=True).returncode:
-            self.err(f"protocol_commit {c[:12]} 不是当前历史的祖先")
-        for f in PROTOCOL_FILES:
-            r = subprocess.run(["git", "-C", self.root, "show", f"{c}:{f}"], capture_output=True)
-            if r.returncode or sha(r.stdout) != files.get(f):
-                self.err(f"{f} 在 protocol_commit 中的内容与冻结散列不同")
-        for f in BENCH_FILES:
-            if not subprocess.run(["git", "-C", self.root, "cat-file", "-e", f"{c}:{f}"], capture_output=True).returncode:
-                self.err(f"{f} 在 protocol_commit 中已存在：协议没有先于基准")
+        old = json.loads(raw)
+        for f, h in old.get("files", {}).items():
+            if fz.get("files", {}).get(f) != h:
+                self.err(f"冻结项 {f} 的散列被改动或删除：已冻结项不能原地更新")
+        oldp = dict(old.get("protocols", {}))
+        if "protocol_commit" in old:
+            oldp.setdefault("1", old["protocol_commit"])
+        for v, c in oldp.items():
+            if c and fz.get("protocols", {}).get(v) != c:
+                self.err(f"协议 v{v} 已登记的提交被改动或删除")
+        now = {b["version"]: b for b in fz.get("benchmarks", [])}
+        for b in old.get("benchmarks", []):
+            n = now.get(b["version"])
+            if not n:
+                self.err(f"基准 {b['version']} 的冻结条目被删除")
+                continue
+            if {k: v for k, v in n.items() if k != "commit"} != {k: v for k, v in b.items() if k != "commit"}:
+                self.err(f"基准 {b['version']} 的冻结条目被改动")
+            if b.get("commit") and n.get("commit") != b["commit"]:
+                self.err(f"基准 {b['version']} 已登记的合并提交被改动")
 
     def check_baseline(self):
         if "baseline" not in self.d:
@@ -422,9 +533,19 @@ class Checker:
             keys[k] = w
             self.text(w, " ".join([p["title"], p["description"], *p["key"].values()]))
             ref(w, p["claims"], C)
-            ref(w, p["external_label"]["facts"], F)
-            if p["external_label"]["value"] != "undetermined" and not p["external_label"]["facts"]:
-                err(f"{w}: 来源标签须有事实依据")
+            own = {C[c]["source"] for c in p["claims"] if c in C}
+            for k in DIMS:
+                x = p["external"][k]
+                ref(f"{w}.{k}", x["facts"], F)
+                if x["value"] != "undetermined" and not x["facts"]:
+                    err(f"{w}.{k}: 外部判断 {x['value']} 须有事实依据（协议 v2 第 2 节）")
+                if x["value"] == "undetermined" and x["facts"]:
+                    err(f"{w}.{k}: undetermined 不绑定事实，依据写在 note 中")
+                for f in x["facts"]:
+                    if f in F and F[f]["source"] not in own:
+                        err(f"{w}.{k}: 事实 {f} 的来源没有关于该现象的主张")
+                if "note" in x:
+                    self.text(f"{w}.{k}", x["note"])
             for c in p["claims"]:
                 if c in C and C[c].get("phenomenon") != w:
                     err(f"{w}: 主张 {c} 不指向它")
@@ -449,6 +570,7 @@ class Checker:
                     if f in F and i in P and F[f]["source"] not in {C[c]["source"] for c in P[i]["claims"] if c in C}:
                         err(f"{w}: 事实 {f} 的来源没有关于该现象的主张")
         used |= {f for c in C.values() for f in c["facts"]} | {f for c in d["benchmark"]["cases"] for f in c["facts"]}
+        used |= {f for p in P.values() for k in DIMS for f in p["external"][k]["facts"]}
         for f in sorted(set(F) - used):
             err(f"{f}: 没有被任何主张、案例或证据槽引用")
         for c in d["benchmark"]["cases"]:
@@ -562,6 +684,25 @@ def check_rating_rows(r, bench, rubric, err):
                 over = [l for l in met if l > c["on_fail"][4:]]
                 if over:
                     err(f"{w}: {k} 未通过，不能达到 {sorted(over)}")
+        cv = x["conditional"]["verdict"]
+        if "L3" not in met and cv != "NOT_REACHED":
+            err(f"{w}: L3 不是 MET，条件推导须为 NOT_REACHED（协议 v2 第 5 节）")
+        if "L3" in met and cv == "NOT_REACHED":
+            err(f"{w}: L3 为 MET，条件推导须给出判定")
+        if "L4" in met and cv != "MET":
+            err(f"{w}: L4 为 MET 时条件推导必须为 MET")
+        if cv == "MET":
+            if not x["conditional"].get("theorems"):
+                err(f"{w}: 条件推导须引用已登记的定理")
+            if not prem or any(p["basis"] == "O" for p in prem):
+                err(f"{w}: 条件推导的前提只能是 I 类或 S 类")
+            for k in ("IC1", "IC2", "IC5", "IC6"):
+                if x.get("checks", {}).get(k) != "pass":
+                    err(f"{w}: 条件推导须通过 {k}")
+        elif cv in ("NOT_MET", "UNKNOWN"):
+            reason = x["conditional"].get("reason")
+            if not reason or rubric["reasons"][reason]["verdict"] != cv:
+                err(f"{w}: 条件推导 {cv} 的原因 {reason} 不符合评分规则")
         if "L4" in met:
             for k in ("IC1", "IC2", "IC3", "IC4", "IC5", "IC6"):
                 if k not in x.get("checks", {}):
@@ -604,27 +745,44 @@ def main():
     ap.add_argument("--write-summary", action="store_true")
     ap.add_argument("--verify-quotes", metavar="DIR")
     ap.add_argument("--statement", nargs="+")
+    ap.add_argument("--base", metavar="REF", help="与该提交的 freeze.json 比较，已冻结项不得原地更新")
+    ap.add_argument("--require-history", action="store_true", help="缺少历史提交时报错，而不是跳过")
     a = ap.parse_args()
     if a.statement:
         for n in a.statement:
             got = statement(ROOT, n)
             print(f"{n}\n  {got[0]} {sha(got[1])}\n  {got[1]}" if got else f"{n}: 找不到")
         return 0
-    c = Checker()
+    mk = lambda: Checker(base=a.base, require_history=a.require_history)
+    c = mk()
     if a.freeze:
         p = c.path("evidence", "eval", "freeze.json")
-        fz = c.load("freeze") or {"schema": "eval-freeze/1", "files": {}}
+        fz = c.load("freeze") or {"files": {}}
+        fz["schema"] = "eval-freeze/2"
+        if "protocol_commit" in fz:
+            fz.setdefault("protocols", {})["1"] = fz.pop("protocol_commit")
+        fz.setdefault("protocols", {})
+        fz.setdefault("benchmarks", [])
+        for v in PROTOCOLS:
+            if all(os.path.isfile(c.path(f)) for f in PROTOCOLS[v]):
+                fz["protocols"].setdefault(str(v), None)
         for f in PROTOCOL_FILES + BENCH_FILES:
             if f not in fz["files"] and os.path.isfile(c.path(f)):
                 fz["files"][f] = sha(open(c.path(f), "rb").read())
                 print("frozen", f)
+        if os.path.isfile(c.path(BENCH_FILES[-1])) and not any(b["files"] == BENCH_FILES for b in fz["benchmarks"]):
+            bench = json.load(open(c.path(BENCH_FILES[-1]), encoding="utf-8"))
+            fz["benchmarks"].append({"version": bench["version"], "protocol": c.version, "files": BENCH_FILES, "commit": None})
+        fz = {"schema": fz["schema"], "files": fz["files"], "protocols": fz["protocols"], "benchmarks": fz["benchmarks"],
+              **{k: v for k, v in fz.items() if k not in ("schema", "files", "protocols", "benchmarks")}}
         open(p, "w", encoding="utf-8").write(json.dumps(fz, ensure_ascii=False, indent=1) + "\n")
+        c = mk()
     if a.write_summary:
         c.run()
         t = open(c.path(REPORT), encoding="utf-8").read()
         h, rest = t.split(BEGIN)
         open(c.path(REPORT), "w", encoding="utf-8").write(h + BEGIN + summary(c.d, c.rubric) + END + rest.split(END)[1])
-        c = Checker()
+        c = mk()
     errors = c.run()
     for n in c.notes:
         print("note:", n)

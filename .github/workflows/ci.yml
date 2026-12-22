@@ -228,11 +228,14 @@ jobs:
         run: python3 scripts/ar-final.py compat --base "origin/${{ github.base_ref }}"
       - name: AR-FINAL regression tests (status properties, joint audit, interface, history replays)
         run: python3 scripts/test_ar_final.py
-      # Here because the order check (protocol merged before the benchmark)
-      # reads the history, and this job checks it out in full.
-      - name: EVAL protocol, benchmark and their checker (docs/eval-protocol.md)
+      # Here because the freeze anchors (protocol merged before the benchmark,
+      # frozen entries never updated in place) read the history, and this job
+      # checks it out in full; a missing commit fails (docs/eval-protocol-v2.md §6).
+      - name: EVAL protocol, benchmark and their checker (docs/eval-protocol-v2.md)
+        env:
+          EVAL_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
         run: |
-          python3 scripts/check-eval.py
+          python3 scripts/check-eval.py --require-history --base "$EVAL_BASE"
           python3 scripts/test_check_eval.py
 
   # Build once, run the quick checks, save the cache for the jobs below.
