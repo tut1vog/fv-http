@@ -181,6 +181,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | TD-IV-A（TD-F15–F20、TD41–TD50） | 完成，待交叉评审：TD-α 的系统级定义草案，四个保证层次，五个证据状态，执行结局，RFC 对应表；`make check-td`、`make check-td-measure` | [`td-iv-a-v1.md`](td-iv-a-v1.md) |
 | TD-IV-B（TD-F21–F27、TD51–TD60） | 完成，待交叉评审：固定语言族上的统一保证与联合判定，命题 A、B、C，证明状态登记，JDC-R1-A 整改对应；`make check-td`、`make check-td-measure` | [`td-iv-b-v1.md`](td-iv-b-v1.md) |
 | 独立评价基准 EB-I（EB01–EB10） | 完成，待交叉评审：既有要求的追踪，统计单元，候选无关的事实层格式，证据标准，角色与独立性，封存与生命周期，两级证据上限，检查程序与合成缺陷；`make check-eb` | [`eb-v1.md`](eb-v1.md) |
+| 文献与理论定位审计 LR-I（LR01–LR10） | 完成，待交叉评审：命题、文献、对应关系与新颖性的登记，四份清单，下一阶段的问题与建议停止的工作；`make check-lr` | [`lr-v1.md`](lr-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
