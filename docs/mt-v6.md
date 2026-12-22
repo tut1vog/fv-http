@@ -29,7 +29,7 @@ MT-III-A（[`mt-v5.md`](mt-v5.md)）把 SD 的正确性拆成三个阶段，并�
    | `MTBaseline.CommitCorrespondence` | `MTBaseline.Rq_view`：方法、目标、内容相同 | `ReqFwd.faithful` 的视图，即前端读到并转发的内容 |
    | `MTBaseline.SemanticIntegrity` | `MTBaseline.Rq_sem`：在 `SpRun.req_sim` 下等于写出的请求 | RFC 后端的 `CompTrace.Inv` 实例（`SpFull.spec_full_tr_sp`） |
 
-   HAProxy 自己的关系 `MTBaseline.Rq_hap`（`HapFull.R_hap`，可以丢掉字段）介于语义完整性与视图对应之间。
+   HAProxy 自己的关系 `MTBaseline.Rq_hap`（`HapFull.R_hap`，可以丢掉字段）也推出视图对应，但与语义完整性互不蕴含（`MTBaseline.sem_hap_incomparable`，MT-F17 更正：此前写作「介于两者之间」，没有证据）。
 
    蕴含关系是 语义 ⇒ 视图 ⇒ 计数，HAProxy 关系 ⇒ 视图（`MTBaseline.baseline_chain`、`MTBaseline.commit_mono`）。每一步都是严格的，见证都是可达运行：
    - `MTBaseline.count_not_view`：方法为空的请求，计数成立而视图对应不成立；
@@ -87,11 +87,11 @@ MT-III-A（[`mt-v5.md`](mt-v5.md)）把 SD 的正确性拆成三个阶段，并�
    - 写方由观察中的 `BRecv` 决定（`MTSDCarrier.writes_obs`）；
    - 已提交列表由最后一个 `BRead` 决定（`MTSDCarrier.hbeta_got`）；
    - 读方边界不由观察决定：读取器 `mra`、`mrb` 从同样两个 `w_post` 的字节读出同样两个请求，端口轨迹相同，但 `mra` 的载体 SDsafe，`mrb` 的载体违反 `HopSI`（`MTSDCarrier.reader_hidden`）；
-   - 因此没有观察上的谓词能对两个读取器同时判定载体的 `HopSI`（`MTSDCarrier.no_obs_decider`）。
+   - 因此没有一个观察谓词能对两个读取器的模型同时判定载体的 `HopSI`（`MTSDCarrier.no_obs_decider`）。量词范围（MT-F18）：这是两个模型并集上的统一判定不存在，不是说每个模型内部都没有观察谓词；单模型内部的充分性本文没有研究。两者的一般关系见 [`mt-v7.md`](mt-v7.md)（`MTPropExpr.uniform_iff_union`、`MTPropExpr.per_model_not_uniform`）。
 
    缺的信息是每次提交的消费偏移（或消息终点）。它来自解析器，不在端口事件里。
 
-7. **观察到载体的映射需要读取器合同（MT54、MT57）。** `MTSDCarrier.alphaO` 只从观察取载体：写方取收到的写，读方取前 `length (last_got o)` 个写方区间。
+7. **读取器合同是观察到载体映射的已证充分条件（MT54、MT57）。** `MTSDCarrier.alphaO` 只从观察取载体：写方取收到的写，读方取前 `length (last_got o)` 个写方区间。
 
    在合同成立的读取器上，这个映射是正确的。合同有三条：
    - `faithful_tr`；
@@ -101,18 +101,18 @@ MT-III-A（[`mt-v5.md`](mt-v5.md)）把 SD 的正确性拆成三个阶段，并�
    在这些读取器上，下面三条同时成立：
    - 运行的载体等于观察的 `alphaO`（`MTSDCarrier.carrier_factor`）；
    - 载体满足 SD 的 `BridgeSafe`，因而 SDsafe（`MTSDCarrier.contract_sdsafe`，复用 `SDTransJoint.h1_bridge`）；
-   - 语义基准成立（`MTSDCarrier.faithful_commit`，复用 `CompTrace.trace_safe`）。
+   - 读取器自身关系 `R` 下的提交完整性 `CommitOK (fun q w => R q (qw_full w))` 成立（`MTSDCarrier.faithful_commit`，复用 `CompTrace.trace_safe`）。只有 `R = req_sim`（RFC profile）时它才是固定的语义完整性；HAProxy 得到的是 `Rq_hap`（MT-F17）。
 
    `MTSDCarrier.noclose_chain` 是三者合起来的形式。
 
-   合同之外，`alphaO` 是错的。`MTSDCarrier.alphaO_needs_contract` 给出一个可达运行：`alphaO` 判它安全，它的载体却违反 `HopSI`，而它的读取器不忠实（`MTSDCarrier.mrb_not_faithful`）。所以 `alphaO` 不是安全的定义，它只在合同的适用域内正确。不能靠选取 `alphaO` 来消除合同这项义务。
+   合同之外，无条件推广不成立。`MTSDCarrier.alphaO_needs_contract` 给出一个可达运行：`alphaO` 判它安全，它的载体却违反 `HopSI`，而它的读取器不忠实（`MTSDCarrier.mrb_not_faithful`）。所以 `alphaO` 不是安全的定义，它的正确性目前只在合同的适用域内得到证明。不能靠选取 `alphaO` 来消除合同这项义务。合同不是已证的必要条件（MT-F16）：没有证明合同外的读取器一律不能分解，某些不满足合同的读取器上 `alphaX` 仍可能等于 `alphaO` 的观察像。另外，完整载体可由观察恢复，强于指定性质可由观察表达：载体分解推出载体上每个性质都观察充分（`MTPropExpr.carrier_to_property`），反方向不成立（`MTPropExpr.property_not_carrier`）。
 
    `scripts/mt-indep.py` 审计 `alphaX` 与 `alphaO` 的闭包（200 个名字），不含任何基准、`CommitOK`、`GotPrefix`，也不含 SD 的安全谓词（`HopSI`、`StructIntegrity`、`Exclusive`、`Owns`、`SDsafe`）。
 
 8. **良构性与基准的迁移（MT55、MT56）。**
    - `MTBaseline.wf_transfer`：对任意读取器，可达运行的写都在类 `qw_ok` 中，写方终点严格递增，写方消息锚点互异，记录长度与提交数、写数一致。
    - `MTBaseline.count_transport`：计数基准是载体的性质（读方消息数 ≤ 写方消息数）。
-   - `MTBaseline.view_not_on_carrier`：视图对应不是载体的性质。两个可达运行的载体相同，判决不同，没有载体上的谓词能对两者同时判定。它在观察上是充分的（`MTHttpCrit.buf_commit_sufficient`）。在 `MTSufficiency` 的分解里，这是语义基准在第二阶段的信息损失。
+   - `MTBaseline.view_not_on_carrier`：视图对应不是载体的性质。两个可达运行的载体相同，判决不同，没有载体上的谓词能对两个模型同时判定（两个模型并集上的统一判定，MT-F18）。它在观察上是充分的（`MTHttpCrit.buf_commit_sufficient`）。在 `MTSufficiency` 的分解里，这是语义基准在第二阶段的信息损失。
 
 9. **受限 H1 正面实例（MT59）。** `MTBaseline.h1_instance` 用 RFC profile `strict` 的读取器 `spec_full_mr strict`，跑一个 `ChainRun.w_post` 的运行。整条链在这个运行上都已贯通：
    - 运行可达，提交一个请求，满足语义完整性；
@@ -128,17 +128,19 @@ MT-III-A（[`mt-v5.md`](mt-v5.md)）把 SD 的正确性拆成三个阶段，并�
 | --- | --- | --- |
 | 执行 → `CompTrace` 执行 | 已证（任意读取器） | `MTSDCarrier.buf_exec` |
 | 执行 → SD 载体（`alphaX` = `h1hop`） | 已证（任意读取器） | `MTSDCarrier.alphaX_h1hop` |
-| 观察 → SD 载体（`alphaO`） | 合同下已证；合同外不成立 | `MTSDCarrier.carrier_factor`、`MTSDCarrier.alphaO_needs_contract` |
+| 观察 → SD 载体（`alphaO`） | 合同下已证（充分条件）；无条件推广不成立（一个反例）；合同的必要性未证 | `MTSDCarrier.carrier_factor`、`MTSDCarrier.alphaO_needs_contract` |
 | SDsafe ⇒ 计数完整性 | 已证（任意读取器） | `MTBaseline.sdsafe_count` |
 | SDsafe ⇒ 视图对应、语义完整性 | 不成立 | `MTBaseline.classification` |
 | 语义完整性 ⇒ SDsafe | 不成立 | `MTSDCarrier.reader_hidden` |
-| 合同 ⇒ 语义完整性 ∧ SDsafe | 已证 | `MTSDCarrier.noclose_chain`、`MTSDCarrier.contract_sdsafe` |
+| 合同（关系 `R`）⇒ `CommitOK_R` ∧ SDsafe | 已证 | `MTSDCarrier.noclose_chain`、`MTSDCarrier.contract_sdsafe` |
+| 合同（`req_sim`，RFC profile）⇒ 语义完整性 | 已证 | `MTBaseline.spec_sem_all` |
+| 语义完整性与 HAProxy 关系 | 互不蕴含，二者都推出视图对应 | `MTBaseline.sem_hap_incomparable`、`MTBaseline.baseline_chain` |
 | SDsafe ⇒ 合同 | 未证，也不期望成立：合同是读取器的全局性质，SDsafe 只是一个运行的性质 | — |
 
 ## 对两个科学问题的回答
 
-- **问题 A（边界完整性）。** 在缓冲式 HTTP/1.1 后端上，SD 的 `HopSI ∧ Exclusive` 就是执行级载体上的边界与归属完整性。载体与 SD 的 `h1hop` 相同，不需要额外假设。观察级的判定需要读取器合同，因为观察不含读方边界。
-- **问题 B（请求完整性）。** SD 不刻画请求内容。SDsafe 只推出计数完整性，推不出顺序对应或语义完整性；语义完整性也推不出 SDsafe。在合同的适用域内两者同时成立，这是两个独立的结论，不是等价。
+- **问题 A（边界完整性）。** 在缓冲式 HTTP/1.1 后端上，SD 的 `HopSI ∧ Exclusive` 就是执行级载体上的边界与归属完整性。载体与 SD 的 `h1hop` 相同，不需要额外假设。观察不含读方边界；已证的观察级判定在读取器合同下成立，合同是充分条件，必要性未证。
+- **问题 B（请求完整性）。** SD 不刻画请求内容。SDsafe 只推出计数完整性，推不出顺序对应或语义完整性；语义完整性也推不出 SDsafe。在合同的适用域内（关系取 `req_sim` 时）两者同时成立，这是两个独立的结论，不是等价。
 
 ## 复用登记（MT58）
 
@@ -156,7 +158,7 @@ MT-III-A（[`mt-v5.md`](mt-v5.md)）把 SD 的正确性拆成三个阶段，并�
 ## 局限
 
 - 只有一个后端模型：缓冲式后端 `bufC`。HAProxy 分阶段模型上没有做这条链。
-- 观察级映射依赖读取器合同。会在接受时关闭的读取器，消息终点可能报告不出来（`SDContract.msgfaithful_unsatisfiable`）。真实 RFC 读取器的 `MsgFaithful` 只在一个具体运行上验证过，没有一般证明。
+- 观察级映射只在读取器合同下证明。会在接受时关闭的读取器，消息终点可能报告不出来（`SDContract.msgfaithful_unsatisfiable`）。真实 RFC 读取器的 `MsgFaithful` 只在一个具体运行上验证过，没有一般证明。
 - 视图对应与语义完整性不能迁移到 SD 载体。若要在载体上陈述它们，需要给载体加内容，这就改变了 SD v1.0 的定义，本阶段不做。
 - 基准的规范来源是现有的 `ReqFwd.faithful` 与 `CompTrace.Inv` 实例；它们是否就是请求完整性的正确规范，仍是人工规范选择。
 - 「不引用 SD」是源码闭包审计，不是定理。
@@ -167,3 +169,10 @@ MT-III-A（[`mt-v5.md`](mt-v5.md)）把 SD 的正确性拆成三个阶段，并�
 - 给真实 RFC 读取器一个一般的消息终点报告，或者在 `Connection: close` 之外的写类上证明它从不在接受时关闭。
 - 带内容的载体扩展与 SD 的请求完整性分层（`SDConsolidate`）的对应：是否存在一个保守扩展，使语义基准可以迁移。
 - 多跳链（`SDCore.ChainBoundary`）上的同一分解。
+
+## 复审更正（MT-F16–MT-F18）
+
+本节由 MT-III-B2 加入，详见 [`mt-v7.md`](mt-v7.md)。
+- MT-F16：读取器合同是已证的充分条件，合同外只证明了无条件推广不成立，合同的必要性未证；载体可恢复强于性质可表达。
+- MT-F17：`MTSDCarrier.faithful_commit` 是关于参数 `R` 的结论 `CommitOK_R`，固定的语义完整性只是 `R = req_sim` 的实例；`Rq_hap` 与 `Rq_sem` 互不蕴含。
+- MT-F18：`MTSDCarrier.no_obs_decider` 与 `MTBaseline.view_not_on_carrier` 否定的是跨两个模型的统一谓词，不否定单个模型内部的充分性。
