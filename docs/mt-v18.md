@@ -1,17 +1,19 @@
 # MT-V-C：跨分支综合与联合命题的当前证据边界（MT-F59–MT-F62、MT171–MT180）
 
+> 复审更正 MT-F63 至 MT-F66 已写入第 0、6、9、10 节（清单见第 11 节）。最终状态以 [`mt-final.md`](mt-final.md) 为准，它的基线晚于本文，并计入 EVAL-IV。
+
 问题：把 MT、P3、PES、PC、PS、SD、DA、ES、INV、PF、IL、EV、EVAL、IV 已有的结论放在一起，对固定候选 Profile 3.0 加 SD v1.0，联合命题的哪些部分已经证明，哪些有条件，哪些被否定，哪些没有答案？
 
 本文只综合已冻结或已合并的结果。不修改任何冻结定义，不改历史评分，不重做历史评价，不设计下一代 Profile。新增的 Rocq 内容只有 MT-F60、MT-F62 的小定理（`theories/MTEval.v`），没有 `Admitted`，没有新的全局公理。
 
 ## 0. 结论
 
-1. **联合命题对 Profile 3.0 加 SD v1.0 是 OPEN：没有证明，也没有否定。** 障碍首先不是某一项目标失败，而是命题的对象没有全部给定：同一个 `alpha`、事实读取 `read`、判定域 `dom` 和判定器 `dec` 都还不存在（第 9 节 J3、J8、J9、J11）。
+1. **联合命题对 Profile 3.0 加 SD v1.0 是 OPEN：没有证明，也没有否定；固定候选只是 PARTIALLY_INSTANTIATED。** 这两件事要分开记（MT-F65）。目前首先不是某一项目标失败，而是命题的对象没有全部给定：同一个 `alpha`、事实读取 `read`、判定域 `dom` 和判定器 `dec` 都还不存在（第 9 节 J3、J8、J9、J11）。
 2. **四项目标各有真实进展，但它们的对象不同，不能拼接。** 表达结果主要在缓冲式后端与 `H1` 上，充分性结果在 SD 载体上，判定结果在合成系统与单条写出上，解释评价在 46 个历史现象上（第 2 至 8 节）。
 3. **SD v1.0 相对 `DToken` 的充分性最强：任意跳上双向成立，没有前提。** 它不等于对所有独立标准都充分：对计数完整性只可靠，对语义完整性两个方向都不成立（第 4 节）。
 4. **同一个 `alpha` 是目前最具体的数学缺口。** 在缓冲式后端上，端口观察能表达提交类性质，却不能跨读取器决定 SD 载体的 `HopSI`；SD 载体能表达 SD 性质，却不能跨读取器决定请求内容的对应（第 2 节）。读取器合同能消除这一差别，但合同内每条执行都已安全，标准在那里没有区分力（第 4 节）。
 5. **历史评价没有验证联合命题。** 冻结数据说明，已登记的形式化资产对历史材料的表示有限，且分类、描述与表示的达到程度差别很大；它既不给出 Profile 3.0 表达能力的上界，也没有计算过强解释覆盖率（第 7 节）。
-6. **没有证据表明必须更换 Profile。** 没有一项 OPEN 义务已被证明来自 Profile 3.0 语义的缺陷；同样，也没有证据表明现有 Profile 足够。更换决定所需的证据见第 10 节。
+6. **没有证据表明必须更换 Profile。** 没有一项 OPEN 义务已被证明来自 Profile 3.0 语义的缺陷；同样，也没有证据表明现有 Profile 足够。决策依据见第 10 节。
 
 ## 1. MT171：评价基线
 
@@ -124,7 +126,7 @@ C3 至 C6 都是单向包含，只支持安全性质从 Profile 迁移到实现�
 
 | ID | Claim | Source | Candidate | Domain | Observation | Standard | Assumptions | Status | Joint relevance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| D1 | 全 `H1` 有有效原始表示 | ROCQ `MTHttpEff.h1_no_rawrep` | `P3B` | `H1` | — | — | — | DISPROVED | 判定域不能是全 `H1` |
+| D1 | 全 `H1` 有有效原始表示 | ROCQ `MTHttpEff.h1_no_rawrep` | `P3B` | `H1` | — | — | — | DISPROVED | 只排除以 `RawRep (H1 Q)` 为输入表示；不排除更弱的编码（下文，MT-F63） |
 | D2 | `H1E` 的闭合族有可运行的原始表示 | ROCQ `MTHttpEff.h1c_rawrep` | `MTHttpEff.P3BE` | 给定的闭合族 | — | — | — | PROVED | 有输入编码，没有判定器 |
 | D3 | 抽象充分、抽象值可判定、像有精确列表 ⇒ 系统级判定 | ROCQ `MTSynth.system_dec` | 任意 | 给定系统族 | 抽象值 | 任意性质 | 三项数据都给定 | CONDITIONAL | 装配判定器的一条充分路线 |
 | D4 | 有限状态系统的不变量可判定 | ROCQ `MTFinite.reach_dec` | 任意 | 有状态列表的迁移系统 | 状态 | 布尔不变量 | 状态相等可判定 | CONDITIONAL | 候选子域，未接到 Profile 3.0 |
@@ -144,8 +146,18 @@ C3 至 C6 都是单向包含，只支持安全性质从 Profile 迁移到实现�
 | 弱语言，单条写出 | 有 | 有条件 | 有条件（D6） | — |
 | 良构单跳的 `HopSI` | 区间足迹 | 有（D7） | 未在此登记 | — |
 | `H1E` 闭合族上的安全问题 | 有（D2） | OPEN | OPEN | OPEN |
-| 全 `H1` | 已证没有（D1） | OPEN | 以原始代码为输入的不适用 | 不适用 |
+| 全 `H1` | 完整对象编码与等价类编码已证没有（D1）；性质相关编码 OPEN | OPEN | 前两种编码下不适用；其余 OPEN | 同左 |
 | Profile 3.0 加 SD v1.0 的组合 | OPEN | OPEN | OPEN（D9） | OPEN |
+
+**D1 的范围（MT-F63）。** 三种编码要分开：
+
+| 编码 | 要求 | 全 `H1` 上的状态 |
+| --- | --- | --- |
+| 完整对象编码 | 代码触到每个合法组合，包括上下文（`MTEffective.RawRep`） | 已证没有：`MTHttpEff.h1_no_rawrep`。障碍来自前端上下文含有任意布尔函数 |
+| 等价类编码 | 代码触到组件的每个上下文等价类 | 已证没有：`MTHttpEff.h1_no_class_code`（以 `list nat` 为代码） |
+| 性质相关编码 | 代码只区分指定性质需要的信息 | OPEN，没有研究 |
+
+D1 对 `MTEval.JointModel` 没有直接约束：`JointModel` 编码的是 Profile 组合 `Sys`，不是实现组合。`MTEval.joint_model_without_impl_code` 给出一个合成实例（计算模型是参考模型 `modM`，程序只做整除检查，不是标准计算模型）：上下文良构，任何代码都不能触到全部实现，候选仍满足 `JointModel`，而且判定对每个实现都是双向正确的。所以完整对象没有有效表示，推不出每个性质都不可判定。
 
 仓库没有标准计算模型下的不可判定性结论，D1、D8 都不能这样引用（[`mt-v14.md`](mt-v14.md) 第 6 节）。`MTEval.JointModel` 以编码为参数，只要求每个系统有代码（`MTAdmit.DomCovers`），没有求代码的有效数据，也没有从实现组合到代码的转换，所以即使成立也不是端到端的算法保证。
 
@@ -216,29 +228,52 @@ IV 对若干函数已有源码级证明，但没有一个组件完成了整体�
 
 对应的 Rocq 形式是 `MTAdmit.ResearchGoal`，其中 $W$、$\mathcal Q$、$\mathcal H$、$\tau$ 与必覆盖组合在 `MTJoint.Context` 中， $C_{\mathrm{adm}}$ 是参数， $\mathcal D$ 目前属于候选（`dom`）。固定候选的版本是 `MTJoint.Joint`。
 
+五个类别可以多重标注（MT-F64）：
+
+| 类别 | 含义 |
+| --- | --- |
+| CORE | 当前联合命题直接要求 |
+| WELL-POSEDNESS | 防止真空成立与循环论证 |
+| TRANSFER | 把抽象保证迁移到实现 |
+| STRENGTHENING | 比联合命题更强的保证 |
+| EVIDENCE | 外部有效性与经验评价 |
+
 | 编号 | 义务 | 状态 | 已有依据 | 还缺什么 | 类别 |
 | --- | --- | --- | --- | --- | --- |
-| J1 | 固定 $W$、 $\mathcal Q$、 $Q_s$、 $\mathcal H$、 $\tau$ | OPEN | EVAL 基准已冻结；`DToken` 可选 | 一份冻结的 `Context`；阈值 | 选择 |
-| J2 | 固定 $C_{\mathrm{adm}}$ | OPEN | `MTAdmit.AdmMath`；`MTEval.admission_changes_joint` 说明它影响结论 | 构造依赖的审查规则 | 选择 + REVIEW |
-| J3 | 一个 `alpha` 同时服务表达、充分与连接 | OPEN；两种现成选择各有否定结果（X5、X6），合同内 CONDITIONAL（X7） | X4 至 X7 | 由 Profile 语义产生、在有区分力的域上足够的 `alpha` | 数学 |
-| J4 | 任意元数的 `Sys`、`sem` 与函数 `rep` | PARTIAL | C1、C2、C4 | 一般拓扑；每个实现所选的 Profile | 数学 + 接口 |
-| J5 | `Linked` | CONDITIONAL（两组件实现侧模型的关系版）；C 程序 OPEN | C3 至 C5、I3 | J3、J4 与源码到模型的证明 | 数学 + AUDIT |
-| J6 | `Expressive`，对指定的 $\mathcal Q$ | OPEN | X4（单项） | J1、J3 | 数学 |
-| J7 | `Adequate` | 载体层对 `DToken` PROVED；执行层 OPEN | A1、A2、A7 | J3；标准有区分力的域 | 数学 |
-| J8 | 非空的 `dom`、编码、必覆盖组合 | OPEN | D2 给出一个输入编码 | 与 Profile 3.0 组合的对应 | 数学 |
-| J9 | 正确的 `dec` | OPEN | D3、D4 给出充分路线 | 固定候选上的数据或否定证明 | 数学 |
-| J9a | 模型内的程序与有效转换 | OPEN | `MTEval.JointModel` 给出规约的一部分 | 求代码的数据、实现到代码的转换 | 数学 |
-| J10 | 判定对实现完备：`Preserving` 或精确覆盖 | OPEN；`Joint` 推不出它，已证（`MTEval.joint_not_preserving`） | X2、X3 只在后端子域有双向结果 | C3、C4 的反向包含 | 数学（在四项目标之外） |
-| J11 | 事实语义 `Holds` 与读取 `read` | OPEN | `MTAdmit.ReadDerived` 给出接口 | 对象本身，且先于案例答案固定 | 接口 + REVIEW |
-| J12 | `Explanatory` | OPEN | H1 至 H6 都不能代替它 | J3、J11，逐案例的 `Strong` | 数学 + EMPIRICAL |
-| J13 | 标准来源的独立性、事实记录的忠实性 | OPEN | A8 | 独立审查 | REVIEW + EXTERNAL |
-| J14 | C 到模型、二进制到 C | OPEN | I2、I3 | 见第 8 节 | 数学 + AUDIT + EXTERNAL |
-| J15 | EVAL 的组件、组合、观察三项由同一个见证同时满足 | OPEN | H4：三项分别判定 | 对同一现象给出一组共同见证 | 只登记，本阶段不新增证明任务 |
-| J16 | `WellPosed`：必覆盖组合有执行，案例集非空 | PARTIAL | `PCNgxHapStageRun.nh_stage_witness` 给出一条联合执行 | 随 J1 固定后重述 | 数学 |
+| J1 | 固定 $W$、 $\mathcal Q$、 $Q_s$、 $\mathcal H$、 $\tau$ | OPEN | EVAL 基准已冻结；`DToken` 可选 | 一份冻结的 `Context`；阈值 | WELL-POSEDNESS、CORE |
+| J2 | 固定 $C_{\mathrm{adm}}$ | OPEN | `MTAdmit.AdmMath`；`MTEval.admission_changes_joint` 说明它影响结论 | 构造依赖的审查规则 | WELL-POSEDNESS |
+| J3 | 一个 `alpha` 同时服务表达、充分与连接 | OPEN；两种现成选择各有否定结果（X5、X6），合同内 CONDITIONAL（X7） | X4 至 X7 | 由 Profile 语义产生、在有区分力的域上足够的 `alpha` | CORE |
+| J4 | 任意元数的 `Sys`、`sem` 与函数 `rep` | PARTIAL | C1、C2、C4 | 一般拓扑；每个实现所选的 Profile | CORE（所需元数内）；任意元数与拓扑为 STRENGTHENING |
+| J5 | `Linked` | CONDITIONAL（两组件实现侧模型的关系版）；C 程序 OPEN | C3 至 C5、I3 | J3、J4 与源码到模型的证明 | CORE、TRANSFER |
+| J6 | `Expressive`，对指定的 $\mathcal Q$ | OPEN | X4（单项） | J1、J3 | CORE |
+| J7 | `Adequate` | 载体层对 `DToken` PROVED；执行层 OPEN | A1、A2、A7 | J3；标准有区分力的域 | CORE |
+| J8 | 非空的 `dom`、编码、必覆盖组合 | OPEN | D2 给出一个输入编码 | 与 Profile 3.0 组合的对应 | CORE、WELL-POSEDNESS |
+| J9 | 正确的 `dec` | OPEN | D3、D4 给出充分路线 | 固定候选上的数据或否定证明 | CORE |
+| J9a | 模型内的程序与有效转换 | OPEN | `MTEval.JointModel` 给出规约的一部分 | 求代码的数据、实现到代码的转换 | STRENGTHENING（相对 `Joint`）；`JointModel` 的 CORE |
+| J10 | 判定对实现完备：`Preserving` 或精确覆盖 | OPEN；`Joint` 推不出它，已证（`MTEval.joint_not_preserving`） | X2、X3 只在后端子域有双向结果 | C3、C4 的反向包含 | STRENGTHENING、TRANSFER |
+| J11 | 事实语义 `Holds` 与读取 `read` | OPEN | `MTAdmit.ReadDerived` 给出接口 | 对象本身，且先于案例答案固定 | CORE、WELL-POSEDNESS |
+| J12 | `Explanatory` | OPEN | H1 至 H6 都不能代替它 | J3、J11，逐案例的 `Strong` | CORE |
+| J13 | 标准来源的独立性、事实记录的忠实性 | OPEN | A8 | 独立审查 | EVIDENCE、WELL-POSEDNESS |
+| J14 | C 到模型、二进制到 C | OPEN | I2、I3 | 见第 8 节 | TRANSFER、EVIDENCE |
+| J15 | EVAL 的组件、组合、观察三项由同一个见证同时满足 | OPEN | H4：三项分别判定 | 对同一现象给出一组共同见证 | EVIDENCE |
+| J16 | `WellPosed`：必覆盖组合有执行，案例集非空 | PARTIAL | `PCNgxHapStageRun.nh_stage_witness` 给出一条联合执行 | 随 J1 固定后重述 | WELL-POSEDNESS |
 
 **不能相互代替的组合。** X4 加 A1 不推出 J6 与 J7：两者的 `alpha` 不同（端口观察与 SD 载体）。C4 加 A1 不推出实现的 SD 安全：C4 的观察不是 SD 载体。D5 加 A1 不推出 J9：判定对象不同。H3 不推出 J6，也不推出 J12。一般原因是分别满足推不出联合满足（`MTJoint.separate_not_joint`）。
 
-**依赖顺序。** J1、J2 先于一切。J3 先于 J5、J6、J7、J12。J4 先于 J5、J8；J8 先于 J9、J9a。J11 先于 J12。所以在 J1 至 J4 完成之前，单独推进判定器或解释覆盖率，得到的结果都不能计入联合命题。
+**逻辑依赖。** 陈述 J5、J6、J7 需要 `alpha`（J3）与上下文（J1）；J5 还需要 J4 的 `Sys`、`sem`、`rep`。判定一项（J8、J9、J9a）读 `Sys`、`sem`、`rep`、`sd`，不读 `alpha`（`MTEval.dep_decides_dom_alpha`）。解释一项（J12）读 `read` 与 `sd`，也不直接读 `alpha`（`MTEval.dep_explanatory_alpha`）；只有要求读取由事实派生时，J11 才经 `alpha` 与 J3 相关。
+
+**项目顺序是另一回事（MT-F64）。** J1 至 J4 没有完成时，判定、解释与实现验证都可以独立推进并产生有效成果。限制只有一条：在证明它们与同一个候选对应之前，不能计入联合命题。任意元数、双向判定、二进制验证与 EVAL 共同见证都不是受限判定域上联合命题的必要条件。
+
+**装配状态（MT-F65）。** 与 PROVED、DISPROVED、OPEN 正交：INSTANTIATED（对象已给出）、PARTIALLY_INSTANTIATED（部分字段或部分域给出）、NOT_INSTANTIATED（没有对象）。
+
+| 问题 | 状态 |
+| --- | --- |
+| 一般联合命题能否形式化 | 已有定义（`MTJoint.Joint`、`MTAdmit.ResearchGoal`） |
+| 不受约束的候选类能否有平凡解 | CONDITIONAL：在 `MTJoint.trivial_joint` 的前提下有 |
+| 固定候选是否已装配为 `Candidate` | PARTIALLY_INSTANTIATED；逐字段见 [`mt-final.md`](mt-final.md) 第 8 节 |
+| 固定候选是否满足联合命题 | OPEN |
+
+第三项没有完成，所以「Profile 3.0 加 SD v1.0 满足 `Joint`」目前还不是一条写得出来的 Rocq 陈述；第四项的 OPEN 指它的数学内容没有答案。
 
 ## 10. MT180：四个问题的回答与冻结
 
@@ -261,9 +296,16 @@ IV 对若干函数已有源码级证明，但没有一个组件完成了整体�
 | J3、J4：公共 `alpha`、一般拓扑 | 不确定；没有证明 Profile 3.0 做不到，也没有证明扩展它就够 |
 | EVAL 中 15 个超出声明范围的现象 | 若把它们纳入 $W$，需要扩展语义范围；能否由 Profile 3.0 的扩展完成没有研究 |
 
-要支持更换，至少需要下列之一：在固定的 $W$ 与 $\mathcal Q$ 上证明 Profile 3.0 的任何合法 `alpha` 都不够；或证明它在所需的判定域上没有正确的判定器。目前两者都没有。
+当前没有建立 Profile v3 在目标研究域上的一般不可能性结论。是否采用其他候选，还可以依据独立、预先规定的理论与经验评价标准决定（MT-F66 更正；原文把不可能性证明列为必要条件，过严）。可用的依据包括：
 
-**冻结。** 本文的基线、各节主张表的状态与 J1 至 J16 的状态即 MT-V-C 的最终基线。后续结果改变某一行时，在新的综合轮次中登记，不改写本文。
+- 维护成本、定义的复杂程度与可理解性。
+- 与独立标准的语义一致性。
+- 证明义务是否可管理。
+- 相同评价协议下可复现的比较结果，以及外部有效性。
+
+Profile v3 继续作为冻结基线；其他候选可以在同一评价标准下独立比较。
+
+**冻结。** 本文的基线、各节主张表的状态与 J1 至 J16 的状态即 MT-V-C 的最终基线。后续结果改变某一行时，在新的综合轮次中登记，不改写本文（复审更正 MT-F63 至 MT-F66 除外）。
 
 ## 11. MT-F59 至 MT-F62 的更正
 
@@ -273,6 +315,15 @@ IV 对若干函数已有源码级证明，但没有一个组件完成了整体�
 | MT-F60 | 「归因可以判定」改为「在明确前提下可以建立归因」；六个蕴含方向逐条登记，补上 `MTEval.settled_not_strong`、`MTEval.strongE_not_strong`、`MTEval.strongE_not_settled` | [`mt-v17.md`](mt-v17.md) 第 0、3、5 节 |
 | MT-F61 | 撤回「不蕴含任何目标」「查表候选被挡住」；撤回「排除复制候选等于限制抽象保留的信息」 | [`mt-v16.md`](mt-v16.md) 第 0、8、9、10 节 |
 | MT-F62 | `impl_exact`、`preserving_exact_verdict` 改为 CONDITIONAL，`MTEval.joint_not_preserving` 说明所缺前提不由 `Joint` 得到；`DomCovers` 与有效编码分开；补上 `MTEval.dep_decides_dom_alpha`、`MTEval.dep_explanatory_alpha`；Soundness 注明前提 | [`mt-v17.md`](mt-v17.md) 第 2、6、7、10 节 |
+
+下面四项是对本文初版的更正：
+
+| 编号 | 更正 | 位置 |
+| --- | --- | --- |
+| MT-F63 | 有效表示的否定结果只针对 `RawRep` 与等价类编码；新增 `MTEval.joint_model_without_impl_code` | 第 6 节 |
+| MT-F64 | J1 至 J16 标注五个类别；逻辑依赖与项目顺序分开 | 第 9 节 |
+| MT-F65 | 装配状态与逻辑状态分开 | 第 0、9 节 |
+| MT-F66 | 更换 Profile 不以不可能性证明为必要条件 | 第 10 节 |
 
 ## 12. 八维评价
 

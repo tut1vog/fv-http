@@ -56,6 +56,9 @@
 <!-- entry results-main 1187 -->
 - **元理论 MT-V-C：跨分支综合与联合命题的证据边界。** [`docs/mt-v18.md`](mt-v18.md)。固定基线后，把各分支的结论按来源、域、观察、标准与前提登记，列出联合命题的义务总表。Profile v3 加 SD v1.0 的联合命题是 OPEN：没有证明，也没有否定。SD v1.0 在载体层与 `DToken` 等价；公共抽象、事实读取与判定器尚未给出；历史评价没有验证联合命题，也不给出 Profile v3 的表达上界。联合命题本身推不出判定对实现完备（`MTEval.joint_not_preserving`）。
 
+<!-- entry results-main 1188 -->
+- **元理论 MT-FINAL：最终报告。** [`docs/mt-final.md`](mt-final.md)。回答五个问题：当前的终极命题、已证明的一般关系、被反例否定的推理、固定候选的结论、开放问题及所需证据。原始终极命题与当前联合命题分开陈述，互不代替。Profile v3 加 SD 1.0 只装配了一部分，联合命题是 OPEN。核心定义与陈述冻结在 [`docs/mt-v1-freeze.txt`](mt-v1-freeze.txt)。实现没有完整编码，不排除联合命题有模型内的判定（`MTEval.joint_model_without_impl_code`）。
+
 <!-- entry results-proved 1280 -->
 - MT01–MT10（MT-I）：研究域与合法组合、非空性与标准非平凡性；实现与 Profile 的双层语义；三层观察与 α 的信息来源；Over、Under、Exact 三层上下文关系与安全迁移、单体与上下文等价的分离；独立标准的接口与轨迹层表示；三种强度的可表达性；可达观察上的可靠性、完备性与违反方向的逻辑原则；有效表示与四种可判定性；NV1–NV7 退化见证；终极命题的分解、系统级迁移、条件判定与有限非平凡实例；SD v1.0、DA、P3 的接入；
 
@@ -110,6 +113,9 @@
 
 <!-- entry results-proved 1297 -->
 - MT-F59–MT-F62、MT171–MT180（MT-V-C）：精确表达与性质表达分开；三层解释关系的六个方向各有无前提反例；联合命题推不出 `Preserving`；目标与字段依赖矩阵的 `alpha` 列补全；跨分支主张表与联合义务总表；
+
+<!-- entry results-proved 1298 -->
+- MT-F63–MT-F66、MT181–MT190（MT-FINAL）：有效表示的否定结果限定到完整对象与等价类编码；五组核心定理索引；义务 J1–J16 的类别与承接方；固定候选的装配状态；公理、经典前提、引用与冻结审计；
 
 <!-- entry roadmap-done 1970 -->
 | 元理论 MT-I（MT01–MT10） | 完成：研究域 `Universe`（先于候选固定，基础文件不依赖候选定义）；双层语义 `ProfileSpace`；三层观察与 `SecDef`；`CompOver`、`CompUnder`、`CompExact`、`SecRel` 与单体等价的分离；独立标准、轨迹层表示与独立性审计；`Overapprox`、`Expressive`、`FunctionalExpressive`（原名 `EffExpressive`）；`SafetySound`、`SafetyComplete`、`Adequate`；`Pres`、`Decidable` 与逻辑、有界、有限轨迹可判定性；NV1–NV7；`CentralQuestion`、分解与重组、`central_system`、`impl_decision`、`central_nontrivial`；合成实例 `toy_central`；SD v1.0、DA、P3 的桥接；Profile v3、SD v1.0 的义务清单。没有修改任何冻结定义 | [`mt-v1.md`](mt-v1.md) |
@@ -166,8 +172,11 @@
 <!-- entry roadmap-done 1987 -->
 | 元理论 MT-V-C（MT-F59–MT-F62、MT171–MT180） | 完成：评价基线冻结；表达、充分、判定、解释与实现级结果的跨分支主张表；联合义务 J1–J16；固定候选的联合命题保持 OPEN；`joint_not_preserving`、`settled_not_strong`、`strongE_not_strong`、`strongE_not_settled` | [`mt-v18.md`](mt-v18.md) |
 
+<!-- entry roadmap-done 1988 -->
+| 元理论 MT-FINAL（MT-F63–MT-F66、MT181–MT190） | 完成，待最终交叉验收：最终基线；两个终极命题的对照；五组核心定理；固定候选的装配状态与结论矩阵；J1–J16 的类别与承接方；`joint_model_without_impl_code`；`scripts/mt-freeze.py` 冻结核心定义与陈述 | [`mt-final.md`](mt-final.md) |
+
 <!-- entry roadmap-coverage 2570 -->
-| 元理论 MT-V-B 及以后 | HAProxy 分阶段模型与前端上下文中的执行到 SD 载体映射；真实 RFC 读取器的一般消息终点报告；带内容的载体扩展与 SD 请求完整性分层的对应；多跳链上的同一分解；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md)、[`mt-v6.md`](mt-v6.md)、[`mt-v7.md`](mt-v7.md)、[`mt-v8.md`](mt-v8.md)、[`mt-v9.md`](mt-v9.md)、[`mt-v10.md`](mt-v10.md)、[`mt-v11.md`](mt-v11.md)、[`mt-v12.md`](mt-v12.md)、[`mt-v13.md`](mt-v13.md)、[`mt-v14.md`](mt-v14.md)、[`mt-v15.md`](mt-v15.md)、[`mt-v16.md`](mt-v16.md)、[`mt-v17.md`](mt-v17.md)、[`mt-v18.md`](mt-v18.md) 尚未解决的问题 |
+| MT 移交的开放问题（MT 分支工作已完成） | 联合义务 J1–J16 按类别与承接方见 [`mt-final.md`](mt-final.md) 第 9 节；各阶段留下的具体问题： HAProxy 分阶段模型与前端上下文中的执行到 SD 载体映射；真实 RFC 读取器的一般消息终点报告；带内容的载体扩展与 SD 请求完整性分层的对应；多跳链上的同一分解；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md)、[`mt-v6.md`](mt-v6.md)、[`mt-v7.md`](mt-v7.md)、[`mt-v8.md`](mt-v8.md)、[`mt-v9.md`](mt-v9.md)、[`mt-v10.md`](mt-v10.md)、[`mt-v11.md`](mt-v11.md)、[`mt-v12.md`](mt-v12.md)、[`mt-v13.md`](mt-v13.md)、[`mt-v14.md`](mt-v14.md)、[`mt-v15.md`](mt-v15.md)、[`mt-v16.md`](mt-v16.md)、[`mt-v17.md`](mt-v17.md)、[`mt-v18.md`](mt-v18.md) 尚未解决的问题 |
 
 <!-- entry limitations-scope 3200 -->
 | MT-I | 终极命题只有定义与抽象结果，没有在 HTTP 研究域上证明或证伪；合成实例 `MTToy` 是合成模型（E1），研究域无限；组合只有统一上下文中同质组件的形式（全是实现或全是 profile），不含混合组合；SD v1.0 与 DA 标准的对应只在 SD 载体上陈述，研究域观察到载体的映射未定义；P3 只以一元上下文接入；判定过程的可计算性是元层面的解读（闭合、无公理的 Rocq 项），没有内部的可计算性理论；标准与 SD 的独立性、代码不含判决都是源码审计，不是定理 | [`mt-v1.md`](mt-v1.md) MT03、MT09、MT10 |
@@ -223,6 +232,9 @@
 
 <!-- entry limitations-scope 3217 -->
 | MT-V-C | 只综合固定基线的版本，不重做历史评价；联合命题 OPEN；公共 `alpha`、`read`、`dom`、`dec` 尚无对象；标准来源、事实记录与源码对应依赖人工审查；综合由同一代理完成 | [`mt-v18.md`](mt-v18.md) |
+
+<!-- entry limitations-scope 3218 -->
+| MT-FINAL | 联合命题对 Profile v3 加 SD 1.0 仍是 OPEN，候选只装配了一部分；没有标准计算模型下的不可判定性定理；判定域与判定器的义务没有承接的研究线；反例多为合成实例；综合与审计由同一代理完成 | [`mt-final.md`](mt-final.md) |
 
 <!-- entry architecture-graph 2400 -->
     MT["元理论 MT-I<br/>研究域、Expressive、Adequate、Decidable、CentralQuestion"] -->|已证：sd_v10_dtoken_adequate、sd_v10_dauth_adequate（条件）| H
@@ -289,6 +301,9 @@
 <!-- entry architecture-relations 6928 -->
 | 各分支结论到联合命题（MT-V-C） | 逐项登记；联合命题 OPEN | `MTJoint.Joint`、`MTAdmit.ResearchGoal`、`MTEval.joint_not_preserving` | 见 [`mt-v18.md`](mt-v18.md) 第 9 节 |
 
+<!-- entry architecture-relations 6929 -->
+| MT → 后续研究（MT-FINAL） | 框架与一般定理完成；义务按类别移交 | `MTAdmit.ResearchGoal`、`MTEval.JointModel`、`MTAdmit.preserving_exact_verdict` | 见 [`mt-final.md`](mt-final.md) 第 9、11 节 |
+
 <!-- entry guide-concepts 6010 -->
 | 研究域（MT） | `MTUniverse.Universe`、`MTUniverse.LegalI`、`MTUniverse.CritNonTrivial` | 实现、环境、组合上下文、执行轨迹、共同观察与独立标准，先于候选对象固定；标准非平凡是研究域层面的要求，不要求单个系统同时安全与不安全 |
 | 上下文安全等价（MT） | `MTContext.CompOver`、`MTContext.CompExact`、`MTContext.SecRel`、`MTContext.MonoEq` | 统一关系相关的组件放进同一合法上下文，比较实现组合与 Profile 组合的观察集合；Over 层支持模型安全向实现迁移，Exact 层双向迁移；单体等价更弱 |
@@ -332,6 +347,7 @@
 16. [`mt-v16.md`](mt-v16.md)：MT-V-B1。候选准入、判定器分离、评价结果层与 Profile v3、SD v1.0 的字段映射。代码在 `theories/MTAdmit.v`。
 17. [`mt-v17.md`](mt-v17.md)：MT-V-B2。目标与字段依赖、解释三层关系、兼容矩阵与证据等级。代码在 `theories/MTEval.v`。
 18. [`mt-v18.md`](mt-v18.md)：MT-V-C。跨分支综合、联合义务总表与当前证据边界。想知道四项研究目标现在各自到哪一步，先读它的第 0、9、10 节。
+19. [`mt-final.md`](mt-final.md)：MT-FINAL。最终报告，可以单独读。只读一篇时读它；它的第 13 节是各阶段报告的索引，第 11 节是核心定理索引。
 
 <!-- entry theorems-lines 3120 -->
 
@@ -726,3 +742,12 @@
 | `MTEval.strongE_not_strong` | 不可靠的评价可以给出语义上不成立的强解释 | 评价不可靠的实例 |
 | `MTEval.strongE_not_settled` | 评价可靠、候选充分且有强评价，证据仍可以未定案 | 读取非派生的实例 |
 | `MTEval.dep_decides_dom_alpha`、`MTEval.dep_explanatory_alpha` | 判定与解释不读 `alpha` | 抽象类型不变 |
+
+<!-- entry theorems-lines 3196 -->
+## 74. 元理论 MT-FINAL（MT-F63–MT-F66、MT181–MT190）
+
+见 [`mt-final.md`](mt-final.md)；五组核心定理的完整索引在它的第 11 节。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTEval.joint_model_without_impl_code` | 上下文良构，任何代码都不能触到全部实现，候选仍满足 `JointModel`，且判定对每个实现双向正确 | 合成实例；参考模型 `modM` |

@@ -969,7 +969,7 @@
      "Rocq 9.3.0"
     ],
     "rerun": {
-     "file": ".github/workflows/ci.yml",
+     "file": "scripts/pr-check.py",
      "command": "scripts/check-legacy.sh"
     },
     "reviews": []
@@ -2270,7 +2270,7 @@
      "Rocq 9.3.0"
     ],
     "rerun": {
-     "file": ".github/workflows/ci.yml",
+     "file": "scripts/pr-check.py",
      "command": "python3 scripts/ev-term-deps.py --check"
     },
     "reviews": []
