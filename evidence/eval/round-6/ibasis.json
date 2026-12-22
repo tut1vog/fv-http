@@ -1,0 +1,55 @@
+{
+ "schema": "eval-ibasis/1",
+ "round": "round-6",
+ "note": "round-5 中依据为 I 的每一行的适用范围与量词（协议 v8 第 3 节）。Permitted(B) 不蕴含 Actual(I,B)。",
+ "rows": [
+  {
+   "id": "PR-03",
+   "scope": "I-EXISTENTIAL",
+   "quantifier": "weaker",
+   "why": "Klein 的 F-231、F-232 说明存在超时后继续复用连接的 Web 服务器，不说明主张 CL-043 所指的服务器有这一行为；前提是关于目标服务器的，依据是存在性的"
+  },
+  {
+   "id": "PR-08",
+   "scope": "I-NORMATIVE",
+   "quantifier": "weaker",
+   "why": "RFC 9113 §8.1.1 承认逐段处理的中间方可能在判定 malformed 之前转发，只说明标准允许这种行为，不说明 CL-009 所指的降级前端采用了它；F-017 只是部分覆盖"
+  },
+  {
+   "id": "PR-15",
+   "scope": "I-NORMATIVE",
+   "quantifier": "weaker",
+   "why": "RFC 9112 §6.3 规定按 Content-Length 确定内容长度，只说明要求的读法；F-159 说的是 Apache 或 HAProxy 入口，不是 nginx"
+  },
+  {
+   "id": "PR-17",
+   "scope": "I-INSTANCE",
+   "quantifier": "match",
+   "why": "PortSwigger（F-091）与 Watchfire（F-154）两个家族都直接描述了 PH-06 中这一方把请求当作没有内容，覆盖目标实例的这一设定"
+  },
+  {
+   "id": "PR-18",
+   "scope": "I-INSTANCE",
+   "quantifier": "match",
+   "why": "PortSwigger（F-092）与 Watchfire（F-154）两个家族都直接描述了 PH-06 中这一方按 Content-Length 等待内容"
+  },
+  {
+   "id": "PR-19",
+   "scope": "I-NORMATIVE",
+   "quantifier": "weaker",
+   "why": "RFC 9112 §6.3 的要求；F-139 没有说前端怎样读"
+  },
+  {
+   "id": "PR-22",
+   "scope": "I-NORMATIVE",
+   "quantifier": "weaker",
+   "why": "RFC 9112 §6.3 的要求；F-015 只来自 PortSwigger 一个家族，不足以单独构成实例依据"
+  },
+  {
+   "id": "PR-29",
+   "scope": "I-NORMATIVE",
+   "quantifier": "weaker",
+   "why": "RFC 9112 §6.3 规定响应按 Content-Length 读取；F-246 没有说下一跳怎样读"
+  }
+ ]
+}

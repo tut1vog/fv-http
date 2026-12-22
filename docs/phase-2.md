@@ -22,6 +22,8 @@
 
 第 6 节的 Q-CROSS 与 Q-END 仍并列，分别报告、分别达标。若两个目标上的结果各有优劣，记录权衡，不合并为总分。该排序不改变第 4 节的评分程序或第 7 节的验收条件。
 
+候选登记在 [`evidence/jd/candidates/registry.json`](../evidence/jd/candidates/registry.json)，比较关系与退化情形的定义见 [`jd-c-v1.md`](jd-c-v1.md)。新候选填写同样的适配字段，写明每个比较所在的域与性质族。
+
 ## 2. 职责
 
 | 分支 | 做什么 | 不做什么 |

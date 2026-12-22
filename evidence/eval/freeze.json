@@ -50,7 +50,14 @@
   "evidence/eval/round-5/basis.json": "cd858023d5fa6dd06d4ab2ffaa4b6d4a9d4da0b77957c730c833b136c169de01",
   "evidence/eval/round-5/derivations.json": "0b064c2d71bf59b55a672025c67caa6f333dcd7cd33e344999040d97bdb3f78a",
   "evidence/eval/round-5/theorems.json": "ac5561b35b841ce67e5aefe85cf3bd4a72480bc410f948bdf27df07a19c4394d",
-  "evidence/eval/round-5/general.json": "64fe351f3b3f492088108646915e46cd301dffe0e0ca8a8e607a10a70dc606cc"
+  "evidence/eval/round-5/general.json": "64fe351f3b3f492088108646915e46cd301dffe0e0ca8a8e607a10a70dc606cc",
+  "docs/eval-protocol-v8.md": "ad7acd77ac982f8655bb5dc4d7e1eb19bc770475493778d096ae5fa6de419ccd",
+  "evidence/eval/rubric-8.json": "cbec5d74fd2ba53cddd19095e11b3191091f68b973df6b963e7bd4cb5eb59410",
+  "evidence/eval/schema-8.json": "2e75ec622ace08e33b83af51ff12e65f9ab4558bb2b25859ceaff3dbfac46b1f",
+  "evidence/eval/round-6/object.json": "d5c1c7304ba05614bfb78fa41d6d1c1a44416f68c76fba3a0321288ef2a49dbe",
+  "evidence/eval/round-6/ibasis.json": "24c78400c0766b95c47b00ae8bb619214219b7f99be061f3955ea456e3cf6ad9",
+  "evidence/eval/round-6/splits.json": "951d6e2ce21263f5512480c06d7449ac61bb12e0f90fdc901a10332ef99bacb8",
+  "evidence/eval/round-6/checks.json": "c85a12b58f64774cd8618a2c1f50031b0028556f28d72046277bdca5d026bb1c"
  },
  "protocols": {
   "1": "465437eacc014ff64022db638b1c2f1510cb8d2e",
@@ -59,7 +66,8 @@
   "4": "3282926c31e65c9a5120ebd27601e8c718c4dbf9",
   "5": "9f76b96a7784734b8bc9558418a16ee0ea004767",
   "6": "57113b9e353ae85a5bed02fcc1f80de5f0c5a44d",
-  "7": "f1300201e3f763daaa78c1cb22cf17ec6c217957"
+  "7": "f1300201e3f763daaa78c1cb22cf17ec6c217957",
+  "8": "9f478db9eb382c917731ecc4c494c94322ea6197"
  },
  "benchmarks": [
   {
@@ -141,6 +149,17 @@
     "evidence/eval/round-5/general.json"
    ],
    "commit": "7a96620334efc7b1a8222e2d51ad3051e29ad817"
+  },
+  {
+   "round": "round-6",
+   "protocol": 8,
+   "files": [
+    "evidence/eval/round-6/object.json",
+    "evidence/eval/round-6/ibasis.json",
+    "evidence/eval/round-6/splits.json",
+    "evidence/eval/round-6/checks.json"
+   ],
+   "commit": null
   }
  ]
 }
