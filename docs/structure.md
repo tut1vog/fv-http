@@ -796,6 +796,9 @@
 | `docs/eb-v1.md`、`docs/entry/eb.md` | EB-I 报告（EB01–EB10）：独立评价基准的契约，既有要求的追踪与冲突，统计单元，候选无关的事实层，证据标准，独立性，封存与生命周期，证据上限；入口文档片段 |
 | `evidence/eb/round-1/` | EB-I 的登记：要求追踪 `requirements.json`、契约 `benchmark-contract.json`、事实层格式 `evidence-schema.json`、角色与独立性 `roles.json`、生命周期 `lifecycle.json`、合成材料与缺陷 `fixtures/` |
 | `scripts/check-eb.py`、`scripts/test_check_eb.py` | EB 的契约与基准版本的检查（`--bundle` 检查一个版本，`--private` 供保管者在仓库之外使用）及其测试（`make check-eb`） |
+| `docs/eb-ii-a-v1.md` | EB-II-A 报告（EB11–EB20）：开发材料试编码，证据充分性，未定案原因，来源独立性敏感度，契约修订建议 |
+| `evidence/eb/round-2/` | EB-II-A 的登记：先于编码提交的选材规则 `selection.json`、字段映射 `mapping.json`、试编码 `trial-main.json` 与 `trial-controls.json`、约定与原因判断 `review.json`、结果 `results.json` |
+| `scripts/eb_pilot.py`、`scripts/test_eb_pilot.py` | EB-II-A 的抽样、检查与统计（`--write` 重写结果）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
 | `docs/jd-ii-b-v1.md` | JD-II-B 报告（JD21–JD30）：系统级研究对象、层次、最弱条件、近似方向、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵 |
 | `evidence/jd/round-3/system.json` | JD-II-B 的登记：层次、关系、系统级矩阵、T₀ 映射与剩余义务 RS-01 至 RS-04；`scripts/check-jd.py` 核对 |

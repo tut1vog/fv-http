@@ -1,0 +1,833 @@
+{
+ "schema": "eb-bundle/2",
+ "version": "eb-ii-a-controls-1",
+ "synthetic": false,
+ "dataset": "EB-DEV",
+ "raw": {
+  "families": [
+   {
+    "id": "FAM-PORTSWIGGER",
+    "basis": "同一研究团队的系列文章，前四篇作者相同，后续文章沿用前作的方法与术语"
+   },
+   {
+    "id": "FAM-NEU",
+    "basis": "作者有重合：Kirda、Onarlioglu、Sprecher"
+   }
+  ],
+  "sources": [
+   {
+    "id": "SRC-K2021",
+    "title": "HTTP/2: The Sequel is Always Worse",
+    "version": "c831de1c0d8d4a7ddfa270c9970088ecf926786e33b6f1fd75bf4508f5c675ad",
+    "origin": "https://portswigger.net/research/http2",
+    "published": "2021-08-05",
+    "retrieved": "2026-12-22",
+    "reading": "verified_text",
+    "text_sha256": "c831de1c0d8d4a7ddfa270c9970088ecf926786e33b6f1fd75bf4508f5c675ad",
+    "family": "FAM-PORTSWIGGER",
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-DESIGN",
+      "status": "EXPOSED",
+      "basis": "EVAL 登记的先前使用：docs/kettle-mapping.md；docs/da-external-v1.md"
+     },
+     {
+      "party": "P-EB",
+      "status": "EXPOSED",
+      "basis": "编码者读过 EVAL 的事实与标签"
+     }
+    ]
+   },
+   {
+    "id": "SRC-K2022",
+    "title": "Browser-Powered Desync Attacks: A New Frontier in HTTP Request Smuggling",
+    "version": "ccb0e5207d3ecfd9f4b0063f917b359948377d2c66476c3bcab96df90173b6b4",
+    "origin": "https://portswigger.net/research/browser-powered-desync-attacks",
+    "published": "2022-08-10",
+    "retrieved": "2026-12-22",
+    "reading": "verified_text",
+    "text_sha256": "ccb0e5207d3ecfd9f4b0063f917b359948377d2c66476c3bcab96df90173b6b4",
+    "family": "FAM-PORTSWIGGER",
+    "dependencies": [
+     {
+      "on": "SRC-K2021",
+      "kind": "SAME_AUTHORS"
+     }
+    ],
+    "exposures": [
+     {
+      "party": "P-DESIGN",
+      "status": "EXPOSED",
+      "basis": "EVAL 登记的先前使用：docs/kettle-mapping.md；docs/da-external-v1.md (K2)"
+     },
+     {
+      "party": "P-EB",
+      "status": "EXPOSED",
+      "basis": "编码者读过 EVAL 的事实与标签"
+     }
+    ]
+   },
+   {
+    "id": "SRC-TREQS",
+    "title": "T-Reqs: HTTP Request Smuggling with Differential Fuzzing",
+    "version": "取得于 2026-12-22，没有散列",
+    "origin": "https://swsprec.com/papers/treqs.pdf",
+    "published": "2021-11",
+    "retrieved": "2026-12-22",
+    "reading": "summary_only",
+    "text_sha256": null,
+    "family": "FAM-NEU",
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-DESIGN",
+      "status": "EXPOSED",
+      "basis": "EVAL 登记的先前使用：docs/da-external-v2.md (A1)；evidence/ev"
+     },
+     {
+      "party": "P-EB",
+      "status": "EXPOSED",
+      "basis": "编码者读过 EVAL 的事实与标签"
+     }
+    ]
+   }
+  ],
+  "reports": [
+   {
+    "id": "RPT-1",
+    "source": "SRC-K2021",
+    "locator": "Tunnelling Confirmation",
+    "about": "对照：流水线请求与走私的表象相同"
+   },
+   {
+    "id": "RPT-2",
+    "source": "SRC-K2022",
+    "locator": "Detecting connection-locked CL.TE",
+    "about": "对照：流水线请求与走私的表象相同"
+   },
+   {
+    "id": "RPT-3",
+    "source": "SRC-K2022",
+    "locator": "Detect",
+    "about": "对照：服务器提前响应但仍读取内容"
+   },
+   {
+    "id": "RPT-4",
+    "source": "SRC-TREQS",
+    "locator": "5.3.1",
+    "about": "对照：服务器在出错或响应后关闭连接"
+   },
+   {
+    "id": "RPT-5",
+    "source": "SRC-TREQS",
+    "locator": "5.3.2",
+    "about": "对照：服务器在出错或响应后关闭连接"
+   },
+   {
+    "id": "RPT-6",
+    "source": "SRC-TREQS",
+    "locator": "5.3.3",
+    "about": "对照：前端改写有歧义的请求后转发"
+   }
+  ],
+  "claims": [],
+  "systems": [
+   {
+    "id": "SYS-closing",
+    "as_stated": "响应后关闭连接的服务器（来源未具名）",
+    "reports": [
+     "RPT-3"
+    ]
+   },
+   {
+    "id": "SYS-varnish-treqs",
+    "as_stated": "T-Reqs 实验中的 Varnish",
+    "reports": [
+     "RPT-4"
+    ]
+   },
+   {
+    "id": "SYS-apache-treqs",
+    "as_stated": "T-Reqs 实验中的 Apache",
+    "reports": [
+     "RPT-5"
+    ]
+   }
+  ],
+  "executions": [],
+  "facts": [
+   {
+    "id": "FCT-U51",
+    "report": null,
+    "status": "UNKNOWN",
+    "origin": "SOURCE",
+    "about": "READING",
+    "asserts": null,
+    "quantifier": null,
+    "system": null,
+    "execution": null,
+    "statement": "读方错误处理 Content-Length 时，是提前结束还是推迟结束",
+    "quote": null,
+    "locator": null,
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-031",
+    "report": "RPT-1",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "多个响应相连是正常行为，不能判断前端认为是一个还是两个",
+    "quote": "Concatenating multiple responses is just how HTTP/1.1 keep-alive works, so we don't know whether the front-end thinks it's sending us one response (and is vulnerable) or two (and is secure).",
+    "locator": "Tunnelling Confirmation",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-054",
+    "report": "RPT-2",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "与无害的流水线无法区分，产生误报",
+    "quote": "this creates huge numbers of false positives since the server behaviour can't be distinguished from a common, harmless feature called HTTP pipelining",
+    "locator": "Detecting connection-locked CL.TE",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-055",
+    "report": "RPT-2",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "无法区分前端按 Content-Length 还是按 chunked",
+    "quote": "you can't tell whether the front-end is using the request's Content-Length and therefore vulnerable, or securely treating it as chunked and assuming the orange data has been pipelined",
+    "locator": "Detecting connection-locked CL.TE",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-068",
+    "report": "RPT-3",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "一些服务器不等内容就响应",
+    "quote": "unfortunately some secure servers respond without waiting for the body so you'll encounter some false positives",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-069a",
+    "report": "RPT-3",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-closing",
+    "execution": null,
+    "statement": "一些服务器不正确处理 Content-Length",
+    "quote": "Other servers don't handle the CL correctly",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-069b",
+    "report": "RPT-3",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "ALL_RUNS",
+    "system": "SYS-closing",
+    "execution": null,
+    "statement": "这些服务器响应后立即关闭每个连接",
+    "quote": "close every connection immediately after responding",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-069c",
+    "report": "RPT-3",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "CONSEQUENCE",
+    "asserts": false,
+    "quantifier": "ALL_RUNS",
+    "system": "SYS-closing",
+    "execution": null,
+    "statement": "因此不可利用",
+    "quote": "making them unexploitable.",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-166a",
+    "report": "RPT-4",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "ALL_RUNS",
+    "system": "SYS-varnish-treqs",
+    "execution": null,
+    "statement": "该服务器清理连接",
+    "quote": "Varnish cleans its connection",
+    "locator": "5.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-166b",
+    "report": "RPT-4",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "CONSEQUENCE",
+    "asserts": false,
+    "quantifier": "ALL_RUNS",
+    "system": "SYS-varnish-treqs",
+    "execution": null,
+    "statement": "阻止了请求走私（只有类别名称）",
+    "quote": "preventing HRS.",
+    "locator": "5.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-167",
+    "report": "RPT-5",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "ALL_RUNS",
+    "system": "SYS-apache-treqs",
+    "execution": null,
+    "statement": "收到这类请求后关闭连接",
+    "quote": "Apache closes the connection after receiving these requests.",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-168",
+    "report": "RPT-5",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "服务器通常用自己的字段替换变体",
+    "quote": "Servers typically re-wrote their own headers in place of our mutations.",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-169",
+    "report": "RPT-6",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "入口重写了 chunked 内容，变体没有保留",
+    "quote": "the entrypoint re-wrote the mutated chunked body and therefore did not preserve the mutation.",
+    "locator": "5.3.3",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   }
+  ],
+  "phenomena": [
+   {
+    "id": "PHN-49",
+    "title": "对照：流水线请求与走私的表象相同",
+    "key": {
+     "direction": "request",
+     "legs": "h1_h1",
+     "writer": "依次写出流水线请求",
+     "reader": "按 chunked 定界",
+     "connection": "继续使用"
+    },
+    "reports": [
+     "RPT-1",
+     "RPT-2"
+    ],
+    "dev_overlap": [
+     "PH-49"
+    ]
+   },
+   {
+    "id": "PHN-50",
+    "title": "对照：服务器提前响应但仍读取内容",
+    "key": {
+     "direction": "request",
+     "legs": "browser_server",
+     "writer": "按 Content-Length 写出内容",
+     "reader": "不等内容就响应，之后仍读取",
+     "connection": "没有说明"
+    },
+    "reports": [
+     "RPT-3"
+    ],
+    "dev_overlap": [
+     "PH-50"
+    ]
+   },
+   {
+    "id": "PHN-51",
+    "title": "对照：服务器在出错或响应后关闭连接",
+    "key": {
+     "direction": "request",
+     "legs": "any",
+     "writer": "继续写出后续字节",
+     "reader": "不正确处理 Content-Length",
+     "connection": "响应后关闭"
+    },
+    "reports": [
+     "RPT-3",
+     "RPT-4",
+     "RPT-5"
+    ],
+    "dev_overlap": [
+     "PH-51"
+    ]
+   },
+   {
+    "id": "PHN-52",
+    "title": "对照：前端改写有歧义的请求后转发",
+    "key": {
+     "direction": "request",
+     "legs": "h1_h1",
+     "writer": "改写有歧义的字段或内容后写出",
+     "reader": "读取改写后的请求",
+     "connection": "没有说明"
+    },
+    "reports": [
+     "RPT-5",
+     "RPT-6"
+    ],
+    "dev_overlap": [
+     "PH-52"
+    ]
+   }
+  ],
+  "units": [
+   {
+    "id": "EU-49",
+    "phenomenon": "PHN-49",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "reason": "HTTP/1.1 连接上一跳的报文边界",
+     "fixed_at": "2026-12-22"
+    },
+    "premises": [],
+    "background": [
+     "FCT-031",
+     "FCT-054",
+     "FCT-055"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-50",
+    "phenomenon": "PHN-50",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "reason": "HTTP/1.1 连接上一跳的报文边界",
+     "fixed_at": "2026-12-22"
+    },
+    "premises": [
+     "FCT-068"
+    ],
+    "background": [],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-51",
+    "phenomenon": "PHN-51",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "reason": "HTTP/1.1 连接上一跳的报文边界",
+     "fixed_at": "2026-12-22"
+    },
+    "premises": [
+     "FCT-069a",
+     "FCT-069b"
+    ],
+    "background": [
+     "FCT-069c",
+     "FCT-166a",
+     "FCT-166b",
+     "FCT-167"
+    ],
+    "unknown": [
+     "FCT-U51"
+    ],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     }
+    },
+    "encoding": [
+     {
+      "id": "short",
+      "why": "提前结束，响应后关闭",
+      "holds": {
+       "FCT-069a": true,
+       "FCT-069b": true,
+       "FCT-U51": true
+      },
+      "runs": [
+       {
+        "id": "run-1",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          4
+         ]
+        ],
+        "assoc": []
+       }
+      ],
+      "complete": {
+       "basis": "construction",
+       "ref": "提前结束，响应后关闭"
+      }
+     },
+     {
+      "id": "long",
+      "why": "推迟结束，取到下一条之中，响应后关闭",
+      "holds": {
+       "FCT-069a": true,
+       "FCT-069b": true,
+       "FCT-U51": false
+      },
+      "runs": [
+       {
+        "id": "run-1",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          15
+         ]
+        ],
+        "assoc": []
+       }
+      ],
+      "complete": {
+       "basis": "construction",
+       "ref": "推迟结束，取到下一条之中，响应后关闭"
+      }
+     }
+    ],
+    "coverage": {
+     "status": "ARGUED",
+     "why": "引文只说处理不正确，没有说偏向哪一边；两种都满足前提"
+    }
+   },
+   {
+    "id": "EU-52",
+    "phenomenon": "PHN-52",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "reason": "HTTP/1.1 连接上一跳的报文边界",
+     "fixed_at": "2026-12-22"
+    },
+    "premises": [
+     "FCT-168",
+     "FCT-169"
+    ],
+    "background": [],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   }
+  ]
+ },
+ "parties": [
+  {
+   "id": "P-EB",
+   "kind": "AGENT",
+   "model": "project-model",
+   "contexts": [
+    "project-chat",
+    "project-files",
+    "repository"
+   ],
+   "note": "EB 线程：同时是契约作者、选材者与唯一的编码者。开发性试编码，不满足 RQ-13"
+  },
+  {
+   "id": "P-DESIGN",
+   "kind": "AGENT",
+   "model": "project-model",
+   "contexts": [
+    "project-chat",
+    "project-files",
+    "repository"
+   ],
+   "note": "设计候选的各线程"
+  }
+ ],
+ "assignments": {
+  "REQUIREMENTS": [
+   "P-EB"
+  ],
+  "DESIGNER": [
+   "P-DESIGN"
+  ],
+  "CURATOR": [
+   "P-EB"
+  ],
+  "ENCODER_A": [
+   "P-EB"
+  ]
+ },
+ "lifecycle": {
+  "history": [
+   {
+    "state": "COLLECTED",
+    "at": "2026-12-22"
+   },
+   {
+    "state": "REVIEWED",
+    "at": "2026-12-22"
+   },
+   {
+    "state": "DEVELOPMENT",
+    "at": "2026-12-22"
+   }
+  ],
+  "commitment": null,
+  "candidate_frozen_at": null,
+  "uses": [],
+  "leaks": []
+ },
+ "claims_asserted": [
+  "IND-RAW"
+ ],
+ "generalisation": false,
+ "statistics": {
+  "units": 4,
+  "out_of_domain": 0,
+  "Q-CROSS": {
+   "N": 4,
+   "D_violated": 0,
+   "D_absent": 0,
+   "D": 0,
+   "D_cross": 0,
+   "E_certified": 0,
+   "E_apart": 0,
+   "E_semantic_max": 0,
+   "open": {
+    "NO_STATEMENT": 4,
+    "CONFLICTING": 0,
+    "QUANTIFIER": 0,
+    "MIXED": 0,
+    "UNREADABLE": 0
+   },
+   "gap": {
+    "MISSING_ENCODING": 0,
+    "INSUFFICIENT_FACTS": 0,
+    "INCOMPLETE_COVERAGE": 0,
+    "INCONSISTENT_EVIDENCE": 0,
+    "UNRESOLVED": 0
+   },
+   "families": 0
+  },
+  "Q-END": {
+   "N": 4,
+   "D_violated": 0,
+   "D_absent": 0,
+   "D": 0,
+   "D_cross": 0,
+   "E_certified": 0,
+   "E_apart": 0,
+   "E_semantic_max": 0,
+   "open": {
+    "NO_STATEMENT": 4,
+    "CONFLICTING": 0,
+    "QUANTIFIER": 0,
+    "MIXED": 0,
+    "UNREADABLE": 0
+   },
+   "gap": {
+    "MISSING_ENCODING": 0,
+    "INSUFFICIENT_FACTS": 0,
+    "INCOMPLETE_COVERAGE": 0,
+    "INCONSISTENT_EVIDENCE": 0,
+    "UNRESOLVED": 0
+   },
+   "families": 0
+  }
+ }
+}
