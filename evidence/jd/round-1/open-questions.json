@@ -3,10 +3,10 @@
  "questions": [
   {
    "id": "OQ-01",
-   "question": "研究域与阈值取什么？（主要目标已定：Q-CROSS 与 Q-END 并列）",
-   "why": "决定分母与 OUT_OF_SCOPE；现有的「范围外」是模型自己的声明",
+   "question": "覆盖率阈值取什么？（研究域 D1 与两个主要目标已定）",
+   "why": "阈值须在看到证据上限之后、任何正式评分之前固定",
    "owner": "研究负责人",
-   "stage": "JD-II 之前",
+   "stage": "EVAL 交付编码之后",
    "blocks": "任何覆盖率",
    "refs": [
     "RQ-01"
@@ -73,9 +73,9 @@
   {
    "id": "OQ-07",
    "question": "执行记录要不要扩展到字段内容、路由、缓存与多跳？",
-   "why": "当前格式只有一跳的读写位置与响应归属",
+   "why": "D1 只含一跳的读写位置与响应归属；扩展要另立研究域",
    "owner": "JD、EVAL",
-   "stage": "JD-II、EVAL",
+   "stage": "后续研究域",
    "blocks": "后果维及同边界内容差异的案例",
    "refs": [
     "scripts/jd_eval.py"
@@ -83,13 +83,15 @@
   },
   {
    "id": "OQ-08",
-   "question": "系统层的过度近似怎样评价？",
-   "why": "评价程序只问候选能否表示给定执行，不查 Profile 组合另外允许的执行",
+   "question": "系统层的存在性结论怎样判定，过度近似怎样评价？（第二阶段核心问题）",
+   "why": "单条执行可判定推不出系统层可判定；精化只给出观察的包含，抽象系统的违反可能没有对应的真实执行",
    "owner": "JD、MT",
-   "stage": "JD-IV",
+   "stage": "JD-II、JD-IV",
    "blocks": "系统级误报；实现级双向判定",
    "refs": [
-    "MTEval.joint_not_preserving"
+    "MTEval.joint_not_preserving",
+    "JDSystem.over_spurious",
+    "JDSystem.can_lpo"
    ]
   },
   {

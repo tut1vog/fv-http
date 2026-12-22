@@ -405,6 +405,10 @@
 | `theories/INVOblig.v` | INV52–INV57：义务状态 `lst`、`ladv`、`lclass`、`ostat`；`oblig_partition`、`term_not_done`、`ostat_ext`、`ostat_revived`；链上传播 `chain_term`、`chain_term_many`；有限前缀 `final_amo_safety`、`settled_not_safety`、`next_decides`；只依赖 `INVCore`、`INVEvent`、`INVChain` |
 | `theories/INVLife.v` | INV58–INV59：`ESClose`/`ESAbort` 的完成状态 `rst_life`、`close_life`、`abort_life`；字节层生命周期 `bytes_life_star`、`bytes_term_unique` |
 | `theories/INVJoint.v` | INV61：两阶段义务的六状态 `jst`、顺序 `jadv`、分类 `jclass`、`jpartition`；只依赖 `INVCore` 与 `INVOblig` |
+| `theories/JDDomain.v` | JD11、JD14、JD15：研究域 D1 的执行 `exec`、`Legal`，目标 `QCross`、`QEnd` 与判定 `qcrossb_spec`、`qendb_spec`，`cross_end`、`end_split`、`cross_not_end`、`declared_hidden`；见 `docs/jd-ii-a-v1.md` |
+| `theories/JDCarrier.v` | JD14、JD17、JD18：SD 1.0 载体 `sd_hop` 与 `cross_sd`、`end_hop`、`sd_verdict_not_end`；带缓冲后端的运行 `run_exec`，`trace_insufficient`、`trace_run`、`reader_trace_sufficient`、`faithful_free` |
+| `theories/JDProfile.v` | JD12、JD13、JD16–JD18：Profile v3 连接观察到 D1 的映射 `conn_exec`、`conn_legal`，`reader_insufficient`、`pair_insufficient`、`pair_sufficient`、`pair_decider`、`view_insufficient`、`ordered_insufficient` |
+| `theories/JDSystem.v` | JD19：系统级提升 `can_lift`、`over_spurious`、`over_right_iff`、`can_listed`、`can_lpo` |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |
 | `theories/INVMuxTerm.v` | INV81–INV89、ES197：联合不变量 `TInv`、`tinv`、`tinv_run`，归属 `rst_owned`、`goaway_owned`，`gaway_mono`；处理证据 `evid`、合同 `Honest`、`evid_unproc_sound`、`evid_possible_open`、`done_stays`；见 `docs/inv-v9.md` |
@@ -729,9 +733,11 @@
 | `docs/eval-v4b.md` | EVAL-IV 更正轮次报告（EVAL-F13–F16）：对象的四个证据状态（PH-05、PH-18 只达到载体可用）、边界性质一致与完整判定一致、更正 `eval-v4.md` 第 9 节（数目相同不能检验误报；撤回依赖已排除样本的解释）、E 级三层；数据在 `evidence/eval/round-4b/` |
 | `docs/eval-v1.md`、`docs/entry/eval.md` | EVAL-I 报告：交叉评审后的修正（EVAL-F01–F04）、历史研究基准的规模与构成、读取状态与证据可靠性、五维外部判断、全文取得后的更正、已有成果索引、验收问题自查、局限与研究负责人的决定；汇总块由 `scripts/check-eval.py --write-summary` 生成；EVAL 研究线的入口文档片段 |
 | `docs/phase-2.md` | 第二阶段（解释充分性）的目标、职责划分、JD-II 至 JD-VI 的入口条件、与候选无关的评价程序、向 EVAL 提出的材料要求、待研究负责人决定的事项 |
+| `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
+| `evidence/jd/round-2/sufficiency.json` | JD-II-A 的登记：研究域、目标、接口、矩阵（五个取值）与剩余义务 RO-01 至 RO-07；`scripts/check-jd.py` 核对 |
 | `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
 | `evidence/jd/round-1/` | JD-I 的登记：基线 `baseline.json`、要求 `requirements.json`、标准 `standards.json`、状态 `states.json`、决策准则 `decision-rules.json`、未解决问题 `open-questions.json`、基准审计 `benchmark-audit.json`、编码试点 `encoding-pilot*.json`、合成演练 `rehearsal/` |
-| `scripts/jd_eval.py`、`scripts/test_jd_eval.py`、`scripts/check-jd.py` | 评价程序（`export`、`score`、`rehearse`）、状态穷举与演练的测试、登记与文档数字的核对；`make check-jd` |
+| `scripts/jd_eval.py`、`scripts/test_jd_eval.py`、`scripts/check-jd.py` | 评价程序（`export`、`score`、`rehearse`；输入校验与拒绝原因）、状态穷举、演练与拒绝的测试、登记、文档数字与 JD-II-A 矩阵的核对；`make check-jd` |
 | `docs/theorems.md` | 核心定理索引（按研究线，`scripts/check-readme-theorems.py` 核对名字），附录 A 是早期主定理的完整陈述 |
 | `docs/limitations.md` | 已知局限的统一入口：范围、可信基、外部义务、代码层证明的未接部分、各研究线模型的范围 |
 | `docs/roadmap.md` | 路线图：已完成的阶段、提高证据强度与扩大覆盖的方向、非目标 |

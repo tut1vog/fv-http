@@ -9,7 +9,11 @@
     label, and its registered result is the computed one;
   - requirements, standards, states, decision rules and open questions refer to
     things that exist: files, theorems, each other;
-  - numbers marked <!-- jd:key -->N<!-- /jd --> in the two documents.
+  - numbers marked <!-- jd:key -->N<!-- /jd --> in the two documents;
+  - the rehearsal suite passes the input checks of jd_eval;
+  - JD-II-A (docs/jd-ii-a-v1.md): every cell of the sufficiency matrix and
+    every interface has one of the five values and points to theorems that
+    exist or to registered obligations; every obligation is in the report.
 """
 import collections, hashlib, json, os, re, subprocess, sys
 
@@ -19,6 +23,7 @@ import jd_eval as J
 
 D = "evidence/jd/round-1/"
 DOCS = ["docs/jd-v1.md", "docs/phase-2.md"]
+SUFF, SDOC = "evidence/jd/round-2/sufficiency.json", "docs/jd-ii-a-v1.md"
 KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
 MARK = re.compile(r"<!-- jd:([\w.-]+) -->(.*?)<!-- /jd -->")
 
@@ -128,16 +133,56 @@ def main(argv=None):
         err("duplicate identifier")
     if [s["code"] for s in states["primary"]] != J.PRIMARY:
         err("states.json and jd_eval.PRIMARY differ")
+    def ref(who, r, more=()):
+        if m := re.fullmatch(r"([A-Z]\w*)\.(\w+)", r):
+            p = path(f"theories/{m[1]}.v")
+            if not os.path.isfile(p) or not re.search(rf"\b(Theorem|Lemma|Corollary|Example|Definition|Fixpoint|Record|Inductive)\s+{m[2]}\b", open(p, encoding="utf-8").read()):
+                err(f"{who}: no {r}")
+        elif not (r in ids or r in more or os.path.exists(path(r.split("#")[0]))):
+            err(f"{who}: no {r}")
+
     for x in [*reqs, *std, *rules["rules"], *opens]:
         if "kind" in x and x["kind"] not in KINDS:
             err(f"{x['id']}: kind {x['kind']}")
         for r in x.get("refs", []):
-            if m := re.fullmatch(r"([A-Z]\w*)\.(\w+)", r):
-                p = path(f"theories/{m[1]}.v")
-                if not os.path.isfile(p) or not re.search(rf"\b(Theorem|Lemma|Corollary|Example|Definition|Record|Inductive)\s+{m[2]}\b", open(p, encoding="utf-8").read()):
-                    err(f"{x['id']}: no {r}")
-            elif not (r in ids or os.path.exists(path(r.split("#")[0]))):
-                err(f"{x['id']}: no {r}")
+            ref(x["id"], r)
+
+    for name in ("rehearsal/suite.json",):
+        for e in J.check_suite(load(D + name)):
+            err(f"{name}: {e}")
+
+    suff = load(SUFF)
+    obl = [o["id"] for o in suff["obligations"]]
+    values = set(suff["values"])
+    if values != {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}:
+        err("sufficiency.json: values")
+    cells = [(f"{row['target']}/{c}", row["cells"].get(c)) for row in suff["matrix"]["rows"] for c in suff["matrix"]["columns"]]
+    if [r["target"] for r in suff["matrix"]["rows"]] != ["Q-CROSS", "Q-END"] or any(v is None for _, v in cells):
+        err("sufficiency.json: the matrix needs every column for Q-CROSS and Q-END")
+    for who, x in [*((k, v) for k, v in cells if v), *((i["id"], i) for i in suff["interfaces"])]:
+        v = x.get("value", x.get("status"))
+        if v not in values:
+            err(f"{who}: value {v}")
+        if v == "CONDITIONAL" and not x.get("condition"):
+            err(f"{who}: CONDITIONAL without a condition")
+        if v == "OPEN" and not any(r in obl for r in x["refs"]):
+            err(f"{who}: OPEN without an obligation")
+        if not x["refs"]:
+            err(f"{who}: no reference")
+        for r in [*x["refs"], *x.get("theorems", [])]:
+            ref(who, r, obl)
+    for t in suff["targets"]:
+        for k in ("definition", "procedure", "agreement", "sd"):
+            ref(t["id"], t[k])
+    for r in suff["domain"]["legal_execution"] + suff["domain"]["abstract_execution"] + [suff["domain"]["legal"]]:
+        ref("D1", r)
+    text = open(path(SDOC), encoding="utf-8").read()
+    for i in obl + [x["id"] for x in suff["interfaces"]]:
+        if i not in text:
+            err(f"{SDOC}: {i} is not in the report")
+    for i in re.findall(r"\b(?:RO|IF)-\d+\b", text):
+        if i not in obl + [x["id"] for x in suff["interfaces"]]:
+            err(f"{SDOC}: no {i}")
 
     for d in DOCS:
         text = open(path(d), encoding="utf-8").read()
@@ -151,7 +196,7 @@ def main(argv=None):
     for i in ids:
         if i not in text:
             err(f"{i} is in no document")
-    print("\n".join("check-jd: " + e for e in errs) if errs else f"check-jd: {len(ids)} records, {len(counts)} counts, {len(result)} pilot cases: ok")
+    print("\n".join("check-jd: " + e for e in errs) if errs else f"check-jd: {len(ids)} records, {len(counts)} counts, {len(result)} pilot cases, {len(cells)} matrix cells, {len(suff['interfaces'])} interfaces: ok")
     return 1 if errs else 0
 
 
