@@ -119,6 +119,7 @@ def lev(n, reason=None, th=True):
 
 RUBRIC = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[2][1])))      # 基准与 EVAL-I 形式的评分按协议 v2
 RUBRIC3 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[3][1])))
+RUBRIC4 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[4][1])))
 OKC = {f"IC{i}": "pass" for i in range(1, 7)}
 
 
@@ -320,27 +321,29 @@ def round_base():
     return d
 
 
-def make_round(root, d, rd, register=True, protocols=None, bench_commit="a" * 40, round_commit=None):
+def make_round(root, d, rd, register=True, protocols=None, bench_commit="a" * 40, round_commit=None, rname="round-2", rubric=None,
+               others=None):
     if bench_commit != "a" * 40:
         rd["object"]["benchmark"]["commit"] = bench_commit
     make(root, d, protocols=protocols, bench_commit=bench_commit)
-    os.makedirs(os.path.join(root, "evidence/eval/round-2"), exist_ok=True)
-    for n, v in rd.items():
-        json.dump(v, open(os.path.join(root, "evidence/eval/round-2", n + ".json"), "w"), ensure_ascii=False)
     p = os.path.join(root, "evidence/eval/freeze.json")
     fz = json.load(open(p))
-    files = [f"evidence/eval/round-2/{n}.json" for n in ce.ROUND_DATA]
-    for f in files:
-        if os.path.isfile(os.path.join(root, f)):
+    for name, data in [(rname, rd)] + list((others or {}).items()):
+        os.makedirs(os.path.join(root, "evidence/eval", name), exist_ok=True)
+        for n, v in data.items():
+            json.dump(v, open(os.path.join(root, "evidence/eval", name, n + ".json"), "w"), ensure_ascii=False)
+        files = [f"evidence/eval/{name}/{n}.json" for n in ce.ROUND_DATA + ce.ROUND_OPTIONAL if n in data]
+        for f in files:
             fz["files"][f] = ce.sha(open(os.path.join(root, f), "rb").read())
-    if register:
-        fz["rounds"] = [{"round": "round-2", "protocol": 3, "files": files, "commit": round_commit}]
+        if register:
+            fz.setdefault("rounds", []).append({"round": name, "protocol": int(data["object"]["protocol"]), "files": files,
+                                                "commit": round_commit if name == rname else None})
+        try:
+            block = ce.round_summary(d, data, rubric or (RUBRIC4 if data["object"]["protocol"] == "4" else RUBRIC3))
+        except Exception:
+            block = ""
+        open(os.path.join(root, ce.ROUND_REPORTS[name]), "w").write(ce.BEGIN + block + ce.END)
     json.dump(fz, open(p, "w"))
-    try:
-        block = ce.round_summary(d, rd, RUBRIC3)
-    except Exception:
-        block = ""
-    open(os.path.join(root, "docs/eval-v2.md"), "w").write(ce.BEGIN + block + ce.END)
 
 
 def run_round(f=None, tamper=None, register=True):
@@ -414,6 +417,196 @@ def run_round_metrics():
     return {k: v["all"] for k, v in m.items()}
 
 
+# --- 评价轮次（协议 v4：主张级对应、严格蕴含规则、证据强度、独立维度、表示） ---
+
+EMB = "P3Embed.of_parser_obs"
+OBQ = "P3Embed.obseq_reader"
+
+
+def v4_data(rname="round-3", scope=("L1", "L2", "L3"), isc=tuple(ce.INDEP)):
+    rd = round_data()
+    last = rd["object"]["baseline"]
+    rd["object"].update({"schema": "eval-object/2", "round": rname, "protocol": "4",
+                         "p3_frozen_sha256": ce.sha(open(os.path.join(ce.ROOT, ce.P3_FROZEN), "rb").read())})
+    rd["audit"].update({"schema": "eval-audit/2", "round": rname})
+    rd["correspondence"] = {"schema": "eval-correspondence/2", "round": rname, "note": "n", "rows": [
+        {"phenomenon": "PH-01", "claim": "CL-001", "theorem": NAME, "relation": "strict", "why": "w", "ic1": "pass", "ic2": "pass",
+         "parts": [{"text": "a", "by": "b"}]}]}
+    st = lambda t: {"name": t, "sha256": ce.sha(ce.statement(ce.ROOT, t)[1]), "quantifiers": "q", "preserves": "p", "not_preserved": "n"}
+    rd["embeddings"] = {"schema": "eval-embeddings/1", "round": rname, "note": "n", "theorems": [
+        dict(st(EMB), premises=[]),
+        dict(st(OBQ), premises=[{"text": "Progress M", "kind": "profile_property", "status": "unfounded"}])]}
+    comp = lambda f: {"verdict": "MET", "why": "w", "strength": "existing_term",
+                      "components": [{"role": "back", "term": "P3Embed.iota1", "setting": "s", "facts": [f]}]}
+    term = lambda t: {"verdict": "MET", "why": "w", "strength": "existing_term", "term": t}
+    obs = {"verdict": "MET", "why": "w", "strength": "existing_term", "term": "P3Core.Obs", "dimensions": ["boundary"]}
+    norep = {"verdict": "UNKNOWN", "why": "w", "reason": "T-NO-REPRESENTATION", "strength": "no_known_representation"}
+    unk = {"verdict": "UNKNOWN", "why": "w", "reason": "E-FACT", "strength": "evidence", "missing": "m"}
+    noth = {"verdict": "NOT_MET", "why": "w", "reason": "T-UNPROVED", "strength": "no_indexed_theorem"}
+    cat = lambda f: {"verdict": "MET", "why": "w", "category": CAT, "facts": [f]}
+    na = {"verdict": "NOT_ASSESSED", "why": "w"}
+    ind = [
+        {"category": cat("F-001"), "description": {"verdict": "MET", "why": "w", "theorems": [NAME]},
+         "component": comp("F-001"), "composition": term("P3Compose.seq"), "observation": obs},
+        {"category": cat("F-002"), "description": noth, "component": comp("F-002"), "composition": norep, "observation": obs},
+        {"category": unk, "description": noth, "component": unk, "composition": term("P3Compose.seq"), "observation": obs}]
+    lv = lambda l, v, **k: dict({"level": l, "verdict": v, "why": "w"}, **k)
+    na3 = lambda l: lv(l, "NOT_ASSESSED") if l not in scope else lv(l, "NOT_REACHED")
+    levels = [
+        [lv("L1", "MET", category=CAT, facts=["F-001"]), lv("L2", "MET", theorems=[NAME]), lv("L3", "MET"), na3("L4"), na3("L5")],
+        [lv("L1", "MET", category=CAT, facts=["F-002"]), lv("L2", "NOT_MET", reason="T-UNPROVED", strength="no_indexed_theorem"),
+         na3("L3"), na3("L4"), na3("L5")],
+        [lv("L1", "UNKNOWN", reason="E-FACT", strength="evidence", missing="m"), na3("L2"), na3("L3"), na3("L4"), na3("L5")]]
+    levels = [[l if l["level"] in scope else lv(l["level"], "NOT_ASSESSED") for l in row] for row in levels]
+    rd["ratings"] = {"schema": "eval-ratings/4", "round": rname, "scope": list(scope), "independent_scope": list(isc),
+                     "baseline": rd["ratings"]["baseline"], "benchmark": "t1", "evaluator_independence": "no", "ratings": [
+        {"phenomenon": f"PH-0{i + 1}", "levels": levels[i], "sd_verdict": "not_assessed", "conditional": na,
+         "independent": {k: (ind[i][k] if k in isc else na) for k in ce.INDEP}} for i in range(3)]}
+    return rd
+
+
+def run_v4(f=None, tamper=None, base_f=None, others=None, rname="round-3"):
+    d, rd = round_base(), v4_data(rname)
+    if base_f:
+        base_f(d)
+    if f:
+        f(rd)
+    with tempfile.TemporaryDirectory() as root:
+        make_round(root, d, rd, rname=rname, others=others)
+        if tamper:
+            tamper(root)
+        return ce.Checker(root, git=False).run()
+
+
+def ind(i, dim, **kw):
+    def f(rd):
+        rd["ratings"]["ratings"][i]["independent"][dim] = kw
+    return f
+
+
+def crow(**kw):
+    def f(rd):
+        rd["correspondence"]["rows"][0].update(kw)
+        for k in [k for k, v in kw.items() if v is None]:
+            del rd["correspondence"]["rows"][0][k]
+    return f
+
+
+def audit(**kw):
+    def f(rd):
+        rd["audit"]["theorems"][0].update(kw)
+    return f
+
+
+def both(*fs):
+    def f(rd):
+        for g in fs:
+            g(rd)
+    return f
+
+
+PARAM = audit(generality="parametric", satisfiable={"status": "witnessed", "ref": NAME})
+V4 = [
+    ("S1 分类计算作条件蕴含", both(audit(generality="classification"), crow(relation="conditional")), "（S1）"),
+    ("S2 固定实例对全称主张严格蕴含", audit(generality="fixed_instance"), None),
+    ("S3 严格蕴含依赖 S 类依据", both(PARAM, audit(premises=[{"text": "p", "kind": "profile_property", "status": "external_basis",
+                                                          "ref": "F-001", "basis": "S"}])), "（S3）"),
+    ("S3 I 类依据可以严格蕴含", both(PARAM, audit(premises=[{"text": "p", "kind": "profile_property", "status": "external_basis",
+                                                         "ref": "RFC 9112", "basis": "I"}])), None),
+    ("S4 严格蕴含没有分解", crow(parts=None), "（S4）"),
+    ("S4 严格蕴含有未建立的合取项", crow(parts=[{"text": "a", "by": "b"}, {"text": "c"}]), "（S4）"),
+    ("S4 部分对应全部建立", crow(relation="partial"), "（S4）"),
+    ("S4 部分对应合法", crow(relation="partial", parts=[{"text": "a", "by": "b"}, {"text": "c"}]), None),
+    ("S5 泄漏边界而 IC2 通过", audit(leak={"status": "boundary", "why": "w"}), "（S5）"),
+    ("S6 条件蕴含而 IC1 失败", crow(relation="conditional", ic1="fail"), "（S6）"),
+    ("S7 有前提却记 n/a", crow(ic1="n/a"), "（S7）"),
+    ("S8 条件蕴含没有列出接受的前提", both(PARAM, audit(premises=[{"text": "p", "kind": "deviation", "status": "unfounded"}]),
+                                     crow(relation="conditional")), "（S8）"),
+    ("S8 条件蕴含合法", both(PARAM, audit(premises=[{"text": "p", "kind": "deviation", "status": "unfounded"}]),
+                          crow(relation="conditional", accepted=[{"premise": "p", "facts": ["F-001"]}])), None),
+    ("S8 接受的事实不属于现象", both(PARAM, audit(premises=[{"text": "p", "kind": "deviation", "status": "unfounded"}]),
+                                  crow(relation="conditional", accepted=[{"premise": "p", "facts": ["F-002"]}])), "不属于该现象"),
+    ("外部依据没有依据类", audit(premises=[{"text": "p", "kind": "wellformed", "status": "case", "basis": "I"}]), "依据类"),
+    ("主张级缺行", lambda rd: rd["correspondence"]["rows"].clear(), "缺少 PH-01·CL-001"),
+    ("v4 轮次用 v3 对应", lambda rd: rd.__setitem__("correspondence", round_data()["correspondence"] | {"round": "round-3"}), "eval-correspondence/2"),
+    ("未达到没有强度", lambda rd: rd["ratings"]["ratings"][1]["levels"][1].pop("strength"), "证据强度"),
+    ("强度与原因不配", lambda rd: rd["ratings"]["ratings"][1]["levels"][1].update(strength="no_category"), "只能配"),
+    ("不可表达没有证明", lambda rd: rd["ratings"]["ratings"][1]["levels"][1].update(
+        reason="T-INEXPRESSIBLE", strength="proven_inexpressible"), "须写明 domain"),
+    ("不可表达的证明不存在", lambda rd: rd["ratings"]["ratings"][1]["levels"][1].update(
+        reason="T-INEXPRESSIBLE", strength="proven_inexpressible", domain="d", observation="o", proof="Nope.nope_x"), "找不到"),
+    ("范围声明不覆盖没有出处", lambda rd: rd["ratings"]["ratings"][1]["levels"][1].update(reason="M-SCOPE", strength="declared_out_of_scope"),
+     "须写明 ref"),
+    ("L1 与独立分类不一致", ind(0, "category", verdict="NOT_MET", why="w", reason="T-NO-CATEGORY", strength="no_category"), "判定须一致"),
+    ("L3 与独立表示不一致", ind(0, "composition", verdict="UNKNOWN", why="w", reason="T-NO-REPRESENTATION",
+                                  strength="no_known_representation"), "L3 与独立的 representable"),
+    ("独立描述引用相关定理", lambda rd: (crow(relation="related", parts=None)(rd)), "不能支持 L2"),
+    ("组件项不在冻结清单且未经嵌入", ind(0, "component", verdict="MET", why="w", strength="existing_term",
+                                     components=[{"role": "b", "term": "BodyDev.be_xspec", "setting": "s", "facts": ["F-001"]}]), "须经嵌入定理"),
+    ("组件经嵌入合法", ind(0, "component", verdict="MET", why="w", strength="existing_term",
+                           components=[{"role": "b", "term": "BodyDev.be_xspec", "setting": "s", "facts": ["F-001"], "via": [EMB]}]), None),
+    ("嵌入定理没有登记", ind(0, "component", verdict="MET", why="w", strength="existing_term",
+                             components=[{"role": "b", "term": "BodyDev.be_xspec", "setting": "s", "facts": ["F-001"],
+                                          "via": ["P3Embed.iota2_empty"]}]), "没有在 embeddings.json 中登记"),
+    ("有未消去前提却记 existing_term", ind(0, "component", verdict="MET", why="w", strength="existing_term",
+                                           components=[{"role": "b", "term": "P3Embed.iota1", "setting": "s", "facts": ["F-001"],
+                                                        "via": [OBQ]}]), "强度应为 conditional"),
+    ("组合项不在冻结清单", ind(0, "composition", verdict="MET", why="w", strength="existing_term", term="ConnState.route_first"),
+     "不属于 P3 冻结清单"),
+    ("观察没有维度", ind(0, "observation", verdict="MET", why="w", strength="existing_term", term="P3Core.Obs"), "覆盖的外部判断维度"),
+    ("表示没有强度", ind(0, "observation", verdict="MET", why="w", term="P3Core.Obs", dimensions=["boundary"]), "existing_term 或 conditional"),
+    ("找不到表示却记 NOT_MET", ind(1, "composition", verdict="NOT_MET", why="w", reason="T-NO-REPRESENTATION",
+                                    strength="no_known_representation"), "只能配"),
+    ("P3 冻结清单散列不符", lambda rd: rd["object"].update(p3_frozen_sha256="0" * 64), "P3 冻结清单的散列"),
+    ("评价表示却没有嵌入登记", lambda rd: rd.pop("embeddings"), "embeddings.json"),
+    ("嵌入定理散列不符", lambda rd: rd["embeddings"]["theorems"][0].update(sha256="0" * 64), "陈述散列与源码不同"),
+    ("范围外维度给了判定", lambda rd: (rd["ratings"].update(independent_scope=["category", "description"])), "范围外的维度只能是 NOT_ASSESSED"),
+]
+
+
+def run_v4_cases():
+    out = [("合法 v4 轮次", run_v4(), None)]
+    for name, f, want in V4:
+        if name.startswith("S2"):
+            out.append((name, run_v4(f, base_f=lambda d: d["claims"]["claims"][0].update(quantifier="forall")), "（S2）"))
+            out.append(("S2 固定实例对存在性主张", run_v4(f), None))
+            continue
+        out.append((name, run_v4(f), want))
+    # 同一现象两条主张：一条严格、一条部分对应，对的关系推出为 partial
+    def two(d):
+        d["benchmark"]["phenomena"][0]["claims"].append("CL-009")
+        d["claims"]["claims"].append({"id": "CL-009", "source": "SRC-A", "section": "Attack", "kind": "phenomenon",
+                                      "quantifier": "exists", "statement": "s", "facts": ["F-001"], "phenomenon": "PH-01"})
+        d["benchmark"]["denominators"] = ce.denominators(d)
+    add = lambda rd: rd["correspondence"]["rows"].append(
+        {"phenomenon": "PH-01", "claim": "CL-009", "theorem": NAME, "relation": "partial", "why": "w", "ic1": "pass",
+         "ic2": "pass", "parts": [{"text": "a", "by": "b"}, {"text": "c"}]})
+    out.append(("两条主张缺一行", run_v4(base_f=two), "缺少 PH-01·CL-009"))
+    out.append(("两条主张合法", run_v4(add, base_f=two), None))
+    rd = v4_data()
+    add(rd)
+    rel = ce.pair_relations(rd["correspondence"])
+    if rel != {("PH-01", NAME): "partial"}:
+        out.append(("对关系推出", [str(rel)], "partial"))
+    # 继承：round-3 的 L1、L2 须与 round-2b 相同
+    def inherit(edit=None):
+        src = v4_data("round-2b", scope=("L1", "L2"), isc=("category", "description"))
+        src.pop("embeddings")
+        if edit:
+            edit(src)
+        return lambda rd: rd["object"].update(inherits="round-2b"), {"round-2b": src}
+    f, o = inherit()
+    out.append(("继承的轮次一致", run_v4(f, others=o), None))
+    f, o = inherit(lambda src: src["ratings"]["ratings"][0]["levels"][0].update(why="other"))
+    out.append(("继承的 L1 被改动", run_v4(f, others=o), "须与继承的轮次"))
+    return out
+
+
+def run_v4_metrics():
+    m = ce.round_metrics(round_base(), v4_data()["ratings"], RUBRIC4)
+    return {k: v["all"] for k, v in m.items()}
+
+
 def main():
     fails = []
 
@@ -442,6 +635,15 @@ def main():
     rm = run_round_metrics()
     if rm != {"taxonomic_coverage": (2, 3, 3), "descriptive_coverage": (1, 2, 3)}:
         fails.append(f"轮次指标: {rm}")
+    v4c = run_v4_cases()
+    for name, errs, want in v4c:
+        expect(name, errs, want)
+    vm = run_v4_metrics()
+    want4 = {"taxonomic_coverage": (2, 3, 3), "descriptive_coverage": (1, 2, 3), "profile_expressiveness": (1, 2, 3),
+             "independent_category": (2, 3, 3), "independent_description": (1, 1, 3), "independent_representable": (1, 2, 3),
+             "independent_component": (2, 3, 3), "independent_composition": (2, 2, 3), "independent_observation": (3, 3, 3)}
+    if vm != want4:
+        fails.append(f"v4 指标: {vm}")
     hist = history_cases()
     for name, errs, want in hist:
         expect(name, errs, want)
@@ -457,7 +659,7 @@ def main():
         fails.append("四部分之和不等于 D")
     for f in fails:
         print("FAIL", f)
-    print(f"{2 + len(BAD) + len(TAMPER) + 2 + len(RATE) + len(hist) + 1 + len(ROUND) + 4 - len(fails)} 项通过，{len(fails)} 项失败")
+    print(f"{2 + len(BAD) + len(TAMPER) + 2 + len(RATE) + len(hist) + 1 + len(ROUND) + 4 + len(v4c) + 1 - len(fails)} 项通过，{len(fails)} 项失败")
     return 1 if fails else 0
 
 
