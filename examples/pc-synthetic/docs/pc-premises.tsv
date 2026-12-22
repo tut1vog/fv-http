@@ -1,0 +1,6 @@
+# PC125: premises of the synthetic component (format: docs/pc-premises.tsv of the repository).
+row	theorem	premise	kind	rows	note
+G1	*	stmt:Env	generic	-	a variable of the generic theorem
+S5m	*	stmt:SEnv	premise	S6 S7	SEnv: bytes below 256 (S6) and at most max bytes (S7)
+S9	*	stmt:SEnv	premise	S6 S7	the domain of the conformance
+S9w	*	stmt:SEnv	concl	-	the witness run is shown to stay in SEnv

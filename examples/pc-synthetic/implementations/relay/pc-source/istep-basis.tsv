@@ -1,0 +1,6 @@
+# PC125: constructor -> source rows.
+constructor	basis	rows	reason
+SInit	source	R01	-
+SSRecv	source	R02	-
+SSMove	source	R03	-
+SSFlush	source	R04	-

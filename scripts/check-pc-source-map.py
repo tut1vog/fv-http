@@ -34,6 +34,12 @@ Checks, always:
 
 With the descriptor's src_env (NGINX_SRC, HAPROXY_SRC) set to the source
 tree: every file's sha256 and every function's line.
+
+PC125: --impl takes any descriptor under --root, and --src says where
+the Rocq model is when --root is not the repository (a component
+kept outside the repository tree).  The step relation needs at least one
+constructor (PC-F26: the old minimum of five was a property of the two
+HTTP cases, not of the method).
 """
 import argparse, csv, hashlib, os, re, sys
 
@@ -70,14 +76,15 @@ def lst(x):
 
 
 def istep_ctors(root, cfg):
-    s = open(os.path.join(root, *cfg['model'])).read()
+    s = open(os.path.join(cfg.get('src_root') or root, *cfg['model'])).read()
     i = s.index('Inductive ' + cfg['step'] + ' ')
     j = s.index('.\n', s.index(':=', i))
     return re.findall(r'^\s*\|\s*([A-Z][A-Za-z0-9_]*)\b', s[i:j], re.M)
 
 
-def check(root, d, impl='nginx', cfg=None):
-    cfg = cfg or load_impls(root)[impl]
+def check(root, d, impl='nginx', cfg=None, src=None):
+    cfg = dict(cfg or load_impls(root)[impl])
+    cfg['src_root'] = src or cfg.get('src_root') or root
     errs = []
     fp = read(os.path.join(d, 'fingerprints.tsv'), COLS_F)
     sm = read(os.path.join(d, 'source-map.tsv'), COLS_S)
@@ -102,8 +109,8 @@ def check(root, d, impl='nginx', cfg=None):
     audit_md = os.path.join(root, 'docs', cfg['doc'])
     audit_txt = open(audit_md).read() if os.path.exists(audit_md) else ''
     ctors = istep_ctors(root, cfg)
-    if len(ctors) < 5:
-        errs.append(f'{cfg["step"]}: only {len(ctors)} constructors found')
+    if not ctors:
+        errs.append(f'{cfg["step"]}: no constructor found')
     want = [cfg['init']] + ctors
     basis = {}
     for r in ba:
@@ -189,20 +196,25 @@ def check(root, d, impl='nginx', cfg=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    ap.add_argument('--impl', default='nginx', choices=sorted(IMPLS))
+    ap.add_argument('--src', help='where the Rocq model is (default --root; PC125)')
+    ap.add_argument('--impl', default='nginx')
     ap.add_argument('--dir')
     a = ap.parse_args()
+    impls = load_impls(a.root)
+    if a.impl not in impls:
+        ap.error(f'--impl must be one of {", ".join(sorted(impls))}')
     d = a.dir or os.path.join(a.root, 'implementations', a.impl, 'pc-source')
-    errs, sm, ba = check(a.root, d, a.impl)
+    errs, sm, ba = check(a.root, d, a.impl, impls[a.impl], a.src)
     for e in errs:
         print('error: ' + e, file=sys.stderr)
     if errs:
         return 1
     n_src = sum(1 for r in ba if r['basis'] == 'source')
     n_open = sum(1 for r in sm if r['corr'] == 'open')
+    env = impls[a.impl]['src']
     print(f'pc-source-map ({a.impl}): {len(sm)} source rows ({n_open} open), {len(ba)} constructors '
           f'({n_src} source, {len(ba) - n_src} abstraction)'
-          + ('; source checked' if os.environ.get(IMPLS[a.impl]['src']) else f'; {IMPLS[a.impl]["src"]} unset, source not read'))
+          + ('; source checked' if os.environ.get(env) else f'; {env} unset, source not read'))
     return 0
 
 

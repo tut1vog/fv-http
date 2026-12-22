@@ -1,0 +1,35 @@
+{
+ "data": {
+  "docs/pc-compositions.json": "f3c3416c14c3c019af15531b3d35f6926f5ba05a19d2e7a41a86603c50cf15d5",
+  "docs/pc-evidence.tsv": "91e479d339c8a696c092c5e1d57c8047eee1df45247aadc57e0649c24adf315e",
+  "docs/pc-premises.tsv": "bb7b73246f5f4c65e86dbb5d934b10a3c721b86b2d5c918069a6e5f17b8a1ff7",
+  "implementations/relay/pc-source/fingerprints.tsv": "6769cf47a00e69735c755567cfca97986c44e3265aa59a545e6a7d6b984b339b",
+  "implementations/relay/pc-source/impl.json": "3397ceb01faa95e3be2bdbd7f4a03c774929ff69d7ff7c9ea94637fdc56f3c16",
+  "implementations/relay/pc-source/istep-basis.tsv": "03cd7bf1ac96044bc745a4cd01f7679f6a867c8024b0c787b6e4fbcb3363720c",
+  "implementations/relay/pc-source/source-map.tsv": "e26d5344d98ba4a0c89a8790737709a56cc755929a4323ae62f9e614e1643faf"
+ },
+ "format": "pc-repro/1",
+ "outputs": {
+  "docs/pc-evidence-graph.json": "38eb2b6220bf13586362c1cf377dbe0bee1a9103258d9378604c2d025f892882",
+  "docs/pc-report.md": "772f45cb452bf8bda69f9033803fdc829bb913433446448642d054fb3985e907"
+ },
+ "rocq": {
+  "theories/PCEvid.v": "b271571ee30cbce2419041a4de19249b89ed0a79e09bfa52ed8e64a2eed2d436",
+  "theories/PCSynth.v": "4ecc07d64d991bc21c8637a11cd6ca4a7ace139333f140d0330ec476e836d07e"
+ },
+ "sources": {
+  "relay": {
+   "commit": "d4235748caef1bf2c8bd2fa011bc617bc0d28fab",
+   "fingerprints": "6769cf47a00e69735c755567cfca97986c44e3265aa59a545e6a7d6b984b339b",
+   "version": "0.1.0"
+  }
+ },
+ "toolchain": {
+  "dune-project": "e7aaecaee57119d6aca893ab4344190971e3d8be00553a41bf0a56c720b04723",
+  "flake.lock:nixpkgs": {
+   "narHash": "sha256-/x8d4PRON8Hla+QqnVZEWD9ltn1/F8QF506et/fsdSc=",
+   "rev": "9215894a320ddc5c43b6bae70a5aee66b7fe061a"
+  },
+  "flake.nix": "473a68e0d266d1d3203bae338fedbd7a6ceb3dc319a2f718402e89be210a2601"
+ }
+}

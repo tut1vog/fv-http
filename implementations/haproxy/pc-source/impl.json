@@ -18,19 +18,27 @@
   },
   "config": {
     "text": "C-H1..C-H4: mode http on a plain TCP bind, no ssl, proxy-protocol or h2/QUIC, option disable-h2-upgrade, http-hardening untrusted, no http-request rules, tune.bufsize, tune.maxrewrite and tune.http.maxhdr fixed",
-    "rows": ["H15"]
+    "rows": [
+      "H15"
+    ]
   },
   "input_domain": {
     "text": "every write received is one a strict sender writes (alone only: discharged next to nginx)",
-    "rows": ["H13"]
+    "rows": [
+      "H13"
+    ]
   },
   "runtime": {
     "text": "HAProxy never gave up on a full buffer (h_gave = false; hfull is a parameter)",
-    "rows": ["H10"]
+    "rows": [
+      "H10"
+    ]
   },
   "trust": {
     "text": "extraction and goto removal of the parser agree with the source (difftest)",
-    "rows": ["H9"]
+    "rows": [
+      "H9"
+    ]
   },
   "source_audit": {
     "dir": "implementations/haproxy/pc-source",
@@ -38,9 +46,16 @@
     "model": "theories/PCHap.v",
     "step": "HBStep",
     "init": "HInitP",
-    "conn_rows": ["H5", "H6", "H7", "H12"],
+    "conn_rows": [
+      "H5",
+      "H6",
+      "H7",
+      "H12"
+    ],
     "body_evidence": [
-      {"kind": "evidence"}
+      {
+        "kind": "evidence"
+      }
     ]
   },
   "evidence": {
@@ -52,8 +67,57 @@
     "evidence_theorem": "PCHapImpl.hap_stage_evidence",
     "profile_theorem": "PCHapImpl.hap_stage_profile",
     "witness": "PCHapImpl.ihap_witness_chunk",
-    "rocq_files": ["theories/PCHapStage.v", "theories/PCHapImpl.v", "implementations/nginx/bridge/PCNgxHapStage.v",
-                   "implementations/nginx/bridge/PCNgxHapStageRun.v"],
-    "tasks": 20
+    "rocq_files": [
+      "theories/PCHapStage.v",
+      "theories/PCHapImpl.v",
+      "implementations/nginx/bridge/PCNgxHapStage.v",
+      "implementations/nginx/bridge/PCNgxHapStageRun.v"
+    ],
+    "tasks": 20,
+    "required_tags": [
+      "callee",
+      "runcond",
+      "writes",
+      "config"
+    ],
+    "optional_tags": [],
+    "premise_names": [
+      "IEnv",
+      "IGave",
+      "DomH"
+    ],
+    "audits": [
+      {
+        "id": "hap:main",
+        "file": "implementations/haproxy/scripts/check-assumptions.sh",
+        "pattern": "^Print Assumptions FvHap\\.\\w+\\.{ref}\\.$",
+        "sources": [
+          "implementations/haproxy/theories"
+        ],
+        "text": "VST 的公理（只允许 VST 的公理列表）"
+      },
+      {
+        "id": "hap:h1",
+        "file": "implementations/haproxy/scripts/check-assumptions-h1.sh",
+        "pattern": "^Print Assumptions FvH1\\.{ref}\\.$",
+        "sources": [
+          "implementations/haproxy/h1/theories"
+        ],
+        "text": "Clight 语义上的定理（h1 的 Print Assumptions 列表）"
+      }
+    ]
+  },
+  "version_series": "3.5.x",
+  "observation": {
+    "label": "PCHapImpl.ilab",
+    "projection": "PCHapImpl.ipi",
+    "projection_rows": [
+      "H4"
+    ],
+    "choice_rows": [
+      "H14a",
+      "H14b"
+    ],
+    "text": "ilab sends IRecv, IKern, IRcv, IDone, IErr, IGive, IClose to HBStep labels and ICall to None; ipi is history ++ buffer, which RelH reads without h_gave (H4); the commit point and the resource refusals are observation choices (H14a, H14b)"
   }
 }
