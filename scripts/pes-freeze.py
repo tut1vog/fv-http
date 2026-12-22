@@ -1,32 +1,40 @@
 #!/usr/bin/env python3
-"""PES155: the PES 1.0 candidate freeze list.
+"""PES157: the PES 1.0 freeze (docs/pes-v1-frozen.txt).
 
-Same mechanism as scripts/es-freeze.py: the core definitions (DEFS) and
-every PES definition they mention, followed transitively, are printed by
-Rocq (`Print`, `Set Printing All`), and the candidate main statements are
-printed by `Check` -- the statement only, never the proof.  Each text is
-written with its SHA-256 to docs/pes-v1-candidate.txt.
+Statements and definitions are printed by Rocq (`Check`, `Print`, with
+`Set Printing All`) and hashed (SHA-256); proofs are not frozen.
 
-The candidate statements are the aliases of the unified entry
-implementations/nginx/bridge/PESPreFreeze.v (`Definition a := @M.n.`): one
-list, read from that file.  PES-IV-C does not freeze PES; `--check` keeps
-the candidate list and the regenerated texts in step, so that a change to
-a candidate statement or core definition is seen and recorded before the
-FINAL round freezes it.  Proofs, comments, auxiliary lemmas and new files
-do not affect the check.
+Internal (frozen here):
+  - the main statements: the aliases of the entry
+    implementations/nginx/bridge/PESFinal.v (`Definition a := @M.n.`);
+  - the core definitions (DEFS);
+  - every PES definition named by them, followed transitively.
+External boundary (PES157): every other project name that a frozen text
+names, followed transitively, is classified:
+  - versioned: listed in the freeze manifest of the line that owns it
+    (P3, ES, INV, IL, IP, SD, Profile v1/v2; see OWNERS).  Recorded with
+    the manifest that versions it; that manifest's own check guards it.
+  - pinned: a definition of no frozen line (core theories such as
+    CompTrace, ReqFwd, ChainTrace): its text is hashed here and its own
+    references are followed, so a change anywhere below a frozen text is
+    seen.
+  - instance: a PC or nginx-model definition (PC*, Ngx*, Hap*, ChainRun,
+    the nginx bridges and model).  Mutable implementation instances owned
+    by PC: the text is hashed one level (a direct change is seen), its
+    references are not followed, and it is not frozen as PES.
+  Library names (Stdlib, CompCert) are versioned by flake.lock.
 
-Run inside `nix develop` after building PESPreFreeze.vo.
-Usage:
-  scripts/pes-freeze.py            print the manifest
-  scripts/pes-freeze.py --write    regenerate docs/pes-v1-candidate.txt
-  scripts/pes-freeze.py --check    compare with docs/pes-v1-candidate.txt
+`--check` fails on any added, removed or changed entry, on a duplicate
+entry in the manifest, on a duplicate alias in PESFinal.v, and when a
+versioned name is no longer in its owner's manifest.
+Usage: scripts/pes-freeze.py [--write | --check | --selftest]   (inside `nix develop`, after building PESFinal.vo)
 """
-import hashlib, pathlib, re, subprocess, sys, tempfile
+import collections, hashlib, pathlib, re, subprocess, sys, tempfile
 
 root = pathlib.Path(__file__).resolve().parent.parent
 args = sys.argv[1:]
-FROZEN = root / "docs" / "pes-v1-candidate.txt"
-ENTRY = root / "implementations" / "nginx" / "bridge" / "PESPreFreeze.v"
+FROZEN = root / "docs" / "pes-v1-frozen.txt"
+ENTRY = root / "implementations" / "nginx" / "bridge" / "PESFinal.v"
 D = {
     "PESH1": "CompatB",
     "PESState": "SContract SDSafeSt",
@@ -37,23 +45,114 @@ D = {
     "PESChain": "CSys DKA ViewAgree",
     "PESChainInst": "KA_s",
 }
-DEFS = [(m + "." + n, "core definition") for m, ns in D.items() for n in ns.split()]
-THMS = re.findall(r"^Definition [A-Za-z0-9_']+ := @([A-Za-z0-9_]+\.[A-Za-z0-9_']+)\.", ENTRY.read_text(), re.M)
+# owner manifests of other lines: name -> manifest (P3 frozen if present, else candidate)
+p3m = "docs/p3-v3-frozen.txt" if (root / "docs" / "p3-v3-frozen.txt").exists() else "docs/p3-v3-candidate.txt"
+OWNERS = [p3m, "docs/es-v1-freeze.txt", "docs/inv-v1-freeze.txt", "docs/il-v1-freeze.txt", "docs/ip-v1-freeze.txt",
+          "docs/smuggling-candidates-frozen.txt", "docs/profile-v1-freeze.txt", "docs/profile-v2-freeze.txt"]
+owned, owned_mod = {}, {}
+for m in OWNERS:
+    t = (root / m).read_text()
+    for n in re.findall(r"^## (\S+)", t, re.M):
+        owned.setdefault(n, m)
+    for f, n in re.findall(r"^semantic theories/([A-Za-z0-9_]+)\.v:(\S+) ", t, re.M):
+        owned.setdefault(f"{f}.{n}", m)
+    for f in re.findall(r"^semantic theories/([A-Za-z0-9_]+)\.v [0-9a-f]+$", t, re.M):
+        owned_mod.setdefault(f, m)
+
+
+def entries(t):
+    hs = re.findall(r"^## (\S+)  \[([^\]]*)\]\n(?:sha256 (\S+))?", t, re.M)
+    dup = [k for k, c in collections.Counter(h[0] for h in hs).items() if c > 1]
+    return {h[0]: (h[1], h[2]) for h in hs}, dup
+
+
+def compare(old, gen):
+    errs = []
+    a, dup = entries(old)
+    errs += [f"duplicate entry in {FROZEN.name}: {k}" for k in dup]
+    b, _ = entries(gen)
+    for k in sorted(set(a) | set(b)):
+        if k not in b:
+            errs.append(f"frozen entry removed: {k}")
+        elif k not in a:
+            errs.append(f"entry added to the frozen closure: {k} [{b[k][0]}]")
+        elif a[k] != b[k]:
+            errs.append(f"frozen entry changed: {k} ({a[k][0]} -> {b[k][0]})")
+    if not errs and old != gen:
+        errs.append(f"{FROZEN.name} differs from the regenerated manifest (header or order)")
+    return errs
+
+
+if args == ["--selftest"]:
+    # the comparison catches each kind of drift, on the committed manifest itself
+    cur = FROZEN.read_text()
+    blocks = cur.split("\n## ")
+    k0 = re.match(r"(\S+)", blocks[-1]).group(1)
+    hashed = next(b for b in blocks[1:] if "\nsha256 " in b)
+    kh = re.match(r"(\S+)", hashed).group(1)
+    cases = {
+        "unchanged": (cur, cur, []),
+        "duplicate": (cur + "\n## " + blocks[-1], cur, ["duplicate entry"]),
+        "removed": (cur, "\n## ".join(blocks[:-1]), ["frozen entry removed: " + k0]),
+        "added": ("\n## ".join(blocks[:-1]), cur, ["entry added to the frozen closure: " + k0]),
+        "changed": (cur, cur.replace("## " + hashed, "## " + re.sub(r"sha256 [0-9a-f]", "sha256 x", hashed, count=1), 1),
+                    ["frozen entry changed: " + kh]),
+    }
+    bad = 0
+    for name, (old, gen, want) in cases.items():
+        got = compare(old, gen)
+        ok = (not want and not got) or (want and all(any(w in g for g in got) for w in want))
+        print(f"pes-freeze selftest {name}: {'ok' if ok else 'FAIL'} {got[:2]}")
+        bad |= not ok
+    sys.exit(1 if bad else 0)
+
+entry = ENTRY.read_text()
+aliases = re.findall(r"^Definition ([A-Za-z0-9_']+) := @([A-Za-z0-9_]+\.[A-Za-z0-9_']+)\.", entry, re.M)
+errors = []
+for kind, xs in (("alias", [a for a, _ in aliases]), ("statement", [q for _, q in aliases])):
+    for x, c in collections.Counter(xs).items():
+        if c > 1:
+            errors.append(f"duplicate {kind} in {ENTRY.name}: {x}")
+THMS = [q for _, q in aliases]
 if len(THMS) < 60:
-    sys.exit(f"error: only {len(THMS)} candidate statements in {ENTRY}")
-FOLLOW = re.compile(r"^PES[A-Za-z0-9]*\.")
+    sys.exit(f"error: only {len(THMS)} statements in {ENTRY}")
+DEFS = {m + "." + n for m, ns in D.items() for n in ns.split()}
+
+dirs = {"theories": "FvHttp", "implementations/nginx/bridge": "FvNgxBridge", "implementations/nginx/model": "NginxFV"}
+modof = {}
+for d in dirs:
+    for p in (root / d).rglob("*.v"):
+        modof.setdefault(p.stem, d)
+for p in (root / "common" / "compcert").rglob("*.v"):
+    modof.setdefault(p.stem, "compcert")
+INSTANCE = re.compile(r"^(PC|Ngx|Hap|Caller|Bridge|Spec[A-Z]|RelayClose|ChainRun)")
+
+
+def classify(q):
+    m = q.split(".")[0]
+    if m.startswith("PES"):
+        return "internal"
+    if m not in modof or modof[m] == "compcert":
+        return None  # library
+    if q in owned:
+        return "versioned"
+    if m in owned_mod:
+        return "versioned-file"
+    if modof[m] != "theories" or INSTANCE.match(m):
+        return "instance"
+    return "pinned"
+
+
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
 RP = ["-R", "_build/default/theories", "FvHttp", "-R", "_build/default/implementations/nginx/model", "NginxFV",
       "-R", "_build/default/common/compcert", "compcert.lib",
       "-R", "_build/default/implementations/nginx/bridge", "FvNgxBridge"]
-mods = sorted(p.stem for p in (root / "theories").glob("PES*.v"))
 
 
 def run(cmds):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "Freeze.v"
-        f.write_text("From FvHttp Require " + " ".join(mods) + ".\n"
-                     "From FvNgxBridge Require PESNgxChain PESNgxRfc PESPreFreeze.\n"
+        f.write_text("From FvNgxBridge Require PESFinal.\n"
                      "Set Printing All.\nSet Printing Width 1000000.\nSet Printing Depth 100000000.\n"
                      + "".join(f"{c}\nCheck (I : True).\n" for c in cmds))
         r = subprocess.run(["rocq", "c", *RP, str(f)], cwd=root, capture_output=True, text=True)
@@ -67,40 +166,68 @@ def run(cmds):
 
 
 texts = dict(zip(THMS, run([f"Check @{k}." for k in THMS])))
-todo = {d for d, _ in DEFS} | {q for t in texts.values() for q in QNAME.findall(t) if FOLLOW.match(q)}
-todo -= set(texts)
-while todo:
-    keys = sorted(todo)
-    got = dict(zip(keys, run([f"Print {k}." for k in keys])))
-    texts.update(got)
-    todo = {q for t in got.values() for q in QNAME.findall(t) if FOLLOW.match(q)} - set(texts)
+kinds = {k: "statement" for k in THMS}
+libs = set()
 
-tags = dict(DEFS)
-out = ["# PES 1.0 — candidate freeze list (PES155): core definitions and main statements",
-       "# Generated by scripts/pes-freeze.py --write; do not edit.  Checked by scripts/pes-audit.sh.",
-       "# Summary: docs/pes-v16.md.  Candidate, not frozen: the FINAL round freezes this list.",
-       f"# {len(DEFS)} core definitions, {len(THMS)} candidate statements, "
-       f"{len(texts)} texts in their closure.", ""]
-for k in sorted(texts):
-    kind = "statement" if k in THMS else ("core: " + tags[k] if k in tags else "closure")
-    out += [f"## {k}  [{kind}]", "sha256 " + hashlib.sha256(texts[k].encode()).hexdigest(), texts[k], ""]
+
+def refs(t):
+    return {q for q in QNAME.findall(t)}
+
+
+todo = set(DEFS) | set().union(*(refs(t) for t in texts.values()))
+while todo:
+    want = []
+    for q in sorted(todo - set(kinds)):
+        c = classify(q)
+        if c is None:
+            libs.add(q.split(".")[0])
+            continue
+        kinds[q] = c if q not in DEFS else "core definition"
+        if c in ("versioned", "versioned-file"):
+            continue
+        want.append(q)
+    got = dict(zip(want, run([f"Print {k}." for k in want]))) if want else {}
+    texts.update(got)
+    todo = set()
+    for q, t in got.items():
+        if kinds[q] != "instance":
+            todo |= refs(t) - set(kinds)
+
+counts = collections.Counter(kinds.values())
+out = ["# PES 1.0 — Frozen (PES157): main statements, core definitions and their dependency boundary",
+       "# Generated by scripts/pes-freeze.py --write; do not edit.  Checked by scripts/pes-audit.sh (CI).",
+       "# Summary: docs/pes-final.md.  Proofs are not frozen; statements and definitions are.",
+       f"# {counts['statement']} statements, {counts['core definition']} core definitions, "
+       f"{counts['internal']} PES definitions in their closure; external: {counts['pinned']} pinned, "
+       f"{counts['instance']} PC instances (one level), {counts['versioned'] + counts['versioned-file']} versioned by "
+       "their own line's manifest.",
+       "# Library modules (versioned by flake.lock): " + " ".join(sorted(libs)), ""]
+for k in sorted(kinds):
+    c = kinds[k]
+    if c == "versioned":
+        out += [f"## {k}  [external: versioned by {owned[k]}]", ""]
+    elif c == "versioned-file":
+        out += [f"## {k}  [external: versioned by {owned_mod[k.split('.')[0]]} (whole file)]", ""]
+    else:
+        label = {"internal": "closure", "pinned": "external: pinned, followed",
+                 "instance": "external: PC instance, one level, not frozen as PES"}.get(c, c)
+        out += [f"## {k}  [{label}]", "sha256 " + hashlib.sha256(texts[k].encode()).hexdigest(), texts[k], ""]
 gen = "\n".join(out)
+
 
 if args == ["--check"]:
     old = FROZEN.read_text() if FROZEN.exists() else ""
-    if old != gen:
-        a = dict(re.findall(r"^## (\S+).*\nsha256 (\S+)", old, re.M))
-        b = dict(re.findall(r"^## (\S+).*\nsha256 (\S+)", gen, re.M))
-        for k in sorted(set(a) | set(b)):
-            if a.get(k) != b.get(k):
-                sys.stderr.write(f"error: PES candidate text changed: {k}\n")
-        if a == b:
-            sys.stderr.write(f"error: {FROZEN} differs from the regenerated manifest (header or order)\n")
-        sys.stderr.write("Record the change in docs/pes-v16.md and regenerate with scripts/pes-freeze.py --write.\n")
+    errors += compare(old, gen)
+    if errors:
+        sys.stderr.write("".join(f"error: {e}\n" for e in errors))
+        sys.stderr.write("PES 1.0 is frozen: revert the change, or regenerate with scripts/pes-freeze.py --write "
+                         "as a deliberate, documented unfreeze (docs/pes-final.md, version rules).\n")
         sys.exit(1)
-    print(f"pes-freeze: {len(texts)} candidate texts unchanged ({len(DEFS)} core definitions, {len(THMS)} statements)")
+    print(f"pes-freeze: {len(kinds)} frozen entries unchanged ({dict(sorted(counts.items()))})")
 elif args == ["--write"]:
+    if errors:
+        sys.exit("".join(f"error: {e}\n" for e in errors))
     FROZEN.write_text(gen)
-    print(f"wrote {FROZEN}: {len(texts)} texts")
+    print(f"wrote {FROZEN}: {dict(sorted(counts.items()))}")
 else:
     sys.stdout.write(gen)

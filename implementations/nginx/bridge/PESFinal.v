@@ -1,20 +1,20 @@
-(** * PES155: PESPreFreeze, the candidate PES 1.0 baseline entry
+(** * PES158: PESFinal, the PES 1.0 unified entry
 
     One file that loads every PES theory and both nginx bridges and names
-    the candidate main statements of PES01–PES155, one alias per
-    statement, grouped by stage.  An alias is the original proof term:
+    the frozen main statements of PES01–PES155, one alias per statement,
+    grouped by stage.  An alias is the original proof term:
     [Print Assumptions] on it is [Print Assumptions] on the original.
 
     - [scripts/pes-freeze.py] reads the alias list below, prints each
-      statement with [Check] and the core definitions with [Print], and
-      compares them with the candidate manifest [docs/pes-v1-candidate.txt].
-      PES-IV-C does not freeze: the manifest is the candidate list that
-      the FINAL round freezes.
-    - [scripts/pes-audit.sh] is the unified audit: it builds this file,
-      checks that every alias is closed under the global context, and
-      runs the matrix, freeze-candidate and dependency checks.
-    - Summary and status of each statement: [docs/pes-v16.md].
+      statement with [Check], the core definitions and their dependency
+      closure with [Print], and compares them with the frozen manifest
+      [docs/pes-v1-frozen.txt] (PES157), external dependencies included.
+    - [scripts/pes-audit.sh] is the unified audit: every alias closed
+      under the global context, the freeze check, and the actual proof
+      dependencies of [pes143], [pes144] ([scripts/pes-deps.py]).
+    - Release document: [docs/pes-final.md].
 
+    PES-IV-C named this file PESPreFreeze; the aliases are unchanged.
     No axiom; no new definition beyond the aliases. *)
 From FvHttp Require PESChain PESChainInst PESCodec PESContracts PESCorr PESCorrEntry PESCross PESDomain PESEntry PESExec PESExecEntry PESH1 PESInc PESJoint PESJointInstance PESJointInv PESMigrate PESObs PESRel PESResp PESState PESStream PESStreamMigrate PESSys PESSysEntry PESTrans PESWriter.
 From FvNgxBridge Require PESNgxChain PESNgxRfc.

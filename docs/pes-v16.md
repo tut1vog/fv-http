@@ -3,13 +3,13 @@
 本阶段为 PES 1.0 冻结做准备，不开展新的大规模证明。新增的 Rocq 内容只有两个文件：
 
 - `theories/PESRel.v`：PES149 中缺少的几条性质关系，包括两条无条件蕴含和五个机器反例。
-- `implementations/nginx/bridge/PESPreFreeze.v`：统一基线入口。它加载全部 PES 理论和两个 nginx 桥接，为 84 条候选主陈述各给一个别名。
+- `implementations/nginx/bridge/PESPreFreeze.v`（PES-FINAL 中改名为 `PESFinal.v`）：统一基线入口。它加载全部 PES 理论和两个 nginx 桥接，为 84 条候选主陈述各给一个别名。
 
 新增三个脚本：
 
 | 脚本 | 作用 | 记录 |
 | --- | --- | --- |
-| `scripts/pes-freeze.py` | 候选冻结清单。用 `Check` 打印候选陈述，用 `Print` 打印核心定义及其闭包，每段文字附 SHA-256 | [`pes-v1-candidate.txt`](pes-v1-candidate.txt) |
+| `scripts/pes-freeze.py` | 候选冻结清单。用 `Check` 打印候选陈述，用 `Print` 打印核心定义及其闭包，每段文字附 SHA-256 | `pes-v1-candidate.txt`（PES-FINAL 中由 [`pes-v1-frozen.txt`](pes-v1-frozen.txt) 取代，264 段文字不变） |
 | `scripts/pes-deps.py` | 用 `Print All Dependencies` 记录 `pes143`、`pes144` 的实际证明依赖 | [`pes-deps.txt`](pes-deps.txt) |
 | `scripts/pes-audit.sh` | 统一审计入口：`check-pes.sh`，`PESPreFreeze` 每个别名闭合，再加上面两项 `--check` | — |
 
@@ -278,7 +278,7 @@ NOT_COMPARABLE 只说明现在无法陈述这一蕴含，不表示两者互不�
 ## PES155：统一基线入口与候选冻结清单
 
 - 入口：`implementations/nginx/bridge/PESPreFreeze.v`，84 个别名，每个都闭合（`scripts/pes-audit.sh`）。
-- 候选清单：[`pes-v1-candidate.txt`](pes-v1-candidate.txt)。内容是 26 个核心定义与 84 条候选陈述，以及它们在 PES 模块中的定义闭包，共 264 段文字，每段附 SHA-256。
+- 候选清单：`pes-v1-candidate.txt`（PES-FINAL 中由 [`pes-v1-frozen.txt`](pes-v1-frozen.txt) 取代，264 段文字不变）。内容是 26 个核心定义与 84 条候选陈述，以及它们在 PES 模块中的定义闭包，共 264 段文字，每段附 SHA-256。
 - 核心定义：`CompatB`、`SContract`、`SDSafeSt`、`WSContract`、`JExec`、`Attr`、`SysC`、`Guar`、`Causal`、`ohist`、`JSys`、`GuarV`、`GuarE`、`CausalE`、`AttrE`、`oseq`、`ObsCorr`、`OrdCorr`、`StateCorr`、`WSim`、`RAcc`、`P2View`、`CSys`、`DKA`、`ViewAgree`、`KA_s`。
 - 本阶段不冻结。`pes-freeze.py --check` 保证清单与当前定义一致，候选陈述或核心定义的任何改动都会被发现。FINAL 阶段把这份清单定为 PES 1.0 冻结清单。
 
