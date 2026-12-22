@@ -580,9 +580,42 @@
    "needed_for": "T1 组合层能小到什么程度",
    "refs": [
     "JCComp.dsl_needs_delims",
-    "JCComp.dsl_keyed"
+    "JCComp.dsl_keyed",
+    "TDContext.dsl_not_coarsest",
+    "TDContext.dsl_merges"
    ],
-   "priority": "中"
+   "priority": "中",
+   "progress": "部分解决（TD-F05，JDC 核对 TDContext.dsl_not_coarsest）：键加边界这一整个观察不是最粗的，已否定；InDSL D 上所有边界都必须保留，已否定（dsl_merges 的 u3、v3 字节相同、边界不同）。定界字节位置是否必须完整保留、是否存在不直接使用目标的最粗表示，仍未决：证明只用到边界不同，没有单独否定键的必要性",
+   "parts": [
+    {
+     "q": "键加边界是否最粗",
+     "status": "REFUTED",
+     "refs": [
+      "TDContext.dsl_not_coarsest"
+     ]
+    },
+    {
+     "q": "InDSL D 上所有边界是否必须保留",
+     "status": "REFUTED",
+     "refs": [
+      "TDContext.dsl_merges"
+     ]
+    },
+    {
+     "q": "定界字节位置是否必须完整保留",
+     "status": "OPEN",
+     "refs": [
+      "CO-06"
+     ]
+    },
+    {
+     "q": "是否存在不直接使用目标的最粗表示",
+     "status": "OPEN",
+     "refs": [
+      "CO-06"
+     ]
+    }
+   ]
   },
   {
    "id": "CO-07",

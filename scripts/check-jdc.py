@@ -283,7 +283,7 @@ def main():
     # JD-C-V: the contract, the domains, the trial registration
     text8 = open(path(DOC8), encoding="utf-8").read()
     text9 = open(path(DOC9), encoding="utf-8").read()
-    for x in reg["questions"]:
+    for x in [*reg["questions"], *reg["obligations"]]:
         for y in x.get("parts", []):
             cell("question part " + y["q"], y)
     dom = {x["id"] for x in reg["domains"]}
