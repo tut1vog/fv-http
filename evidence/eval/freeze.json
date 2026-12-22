@@ -1,8 +1,16 @@
 {
- "schema": "eval-freeze/1",
+ "schema": "eval-freeze/2",
  "files": {
   "docs/eval-protocol.md": "0e5fe9815c32cf48c5a2038993818b2f915cfffe1074fc60db68a8ac314cf30e",
   "evidence/eval/rubric.json": "c65c3e78123e095165db2cf403e43204756a82376747cee75e7553cdd5047aac",
-  "evidence/eval/schema.json": "678cab48eb34fb84d86edd61e30b6f7b96726dc9fabcd3605453c1c7d3b76750"
- }
+  "evidence/eval/schema.json": "678cab48eb34fb84d86edd61e30b6f7b96726dc9fabcd3605453c1c7d3b76750",
+  "docs/eval-protocol-v2.md": "cb4fabcbfbff91c382e190bcf0ed99e3c8b99bf23a5c8185b59d01eb5008f299",
+  "evidence/eval/rubric-2.json": "dd49c971ade02a40ae27372dbc534ef4b8c678b5a96087cf3894bf915985fdc8",
+  "evidence/eval/schema-2.json": "d840b875113ac11f21e66974aa2a4a8020029037d684e541feb4376b32b3aca6"
+ },
+ "protocols": {
+  "1": "465437eacc014ff64022db638b1c2f1510cb8d2e",
+  "2": null
+ },
+ "benchmarks": []
 }

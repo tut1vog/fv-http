@@ -381,6 +381,16 @@ Section Effective.
   Proof.
     intros Rj Ro (D & H). exists (fun a c => D (dj a) (dob c)). intros i x Wx. rewrite Rj, Ro. exact (H i x Wx).
   Qed.
+
+  (** MT-F25: with decoders for both codes the two statements are
+      equivalent, so [EffectiveUniform] is the coded form of
+      [BoolUniform].  Both are propositions: the functions they assert
+      cannot be extracted, and nothing here is evidence of an
+      algorithm. *)
+  Theorem bool_eff_iff (dj : list nat -> J) (dob : list nat -> O) :
+    (forall i, dj (ej i) = i) -> (forall o, dob (eo o) = o) ->
+    (BoolUniform T O J W alpha Qf <-> EffectiveUniform).
+  Proof. intros Rj Ro. split; [exact (bool_eff_retract dj dob Rj Ro)|exact eff_bool]. Qed.
 End Effective.
 
 (** ** MT-F16: carrier factorisation and property factorisation *)
