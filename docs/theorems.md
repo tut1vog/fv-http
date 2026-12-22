@@ -2073,6 +2073,25 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTSystem.syseq_ctx`、`MTSystem.syseq_not_ctx` | 性质族等价的上下文封闭条件与反例 | 最弱前置条件封闭 |
 | `MTSystem.repr_safe` | 抽象像覆盖加观察充分推出系统安全 | — |
 
+## 65. 元理论 MT-IV-A（MT-F27–MT-F29、MT91–MT100）
+
+见 [`mt-v10.md`](mt-v10.md)。一般抽象层；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTSystem.separates_iff_closed` | 性质族区分一切系统 ⇔ 每个系统对闭包封闭 | — |
+| `MTSystem.proper_family_separates` | 真子族仍区分系统 | — |
+| `MTSystem.reverse_without_exact` | 给定性质的反向迁移不需要精确对应 | 有限模型 |
+| `MTEffPres.sum_bool`、`MTEffPres.bool_sum` | 和类型与布尔过程互换 | — |
+| `MTEffPres.log_pointwise` | 逻辑判定 ⇔ 每点一个布尔值 | — |
+| `MTEffPres.log_uniform_uc` | 逻辑判定给出统一函数 | 唯一选择 |
+| `MTEffPres.post_dec` | 两个半判定加逻辑判定给出布尔过程 | — |
+| `MTEffPres.enc_decides`、`MTEffPres.code_log` | 代码层判定的力量 | 编码器 / 无 |
+| `MTEffPres.cover_encoder`、`MTEffPres.search_translation` | 覆盖给出编码器与翻译 | 研究对象有可判定相等 |
+| `MTEffPres.transport_code` | 判定沿翻译迁移 | 翻译数据 |
+| `MTEffPres.uniform_all_lem`、`MTEffPres.uniform_halt_lpo` | 过强的统一要求推出经典原则 | — |
+| `MTEffPres.instance_not_decider` | 一个实例答对不是判定器 | 有限模型 |
+
 ## 具体实现验证 IV-I（IV01–IV10）
 
 见 [`iv-v1.md`](iv-v1.md)。不修改任何冻结定义。
