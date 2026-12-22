@@ -1,0 +1,807 @@
+{
+ "schema": "eval-correspondence/1",
+ "round": "round-2",
+ "note": "EVAL17：EVAL-I 索引中的每个现象—定理对。关系与 IC1、IC2 按协议 v3 第 3 节；claims 是被比较的主张。",
+ "rows": [
+  {
+   "phenomenon": "PH-01",
+   "theorem": "Ambiguity.req_unique",
+   "claims": [
+    "CL-001"
+   ],
+   "relation": "related",
+   "why": "方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-01",
+   "theorem": "Stream.stream_comparable",
+   "claims": [
+    "CL-001"
+   ],
+   "relation": "related",
+   "why": "方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-01",
+   "theorem": "SDControls.ctl_p_clte",
+   "claims": [
+    "CL-001"
+   ],
+   "relation": "partial",
+   "why": "分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-02",
+   "theorem": "Ambiguity.req_unique",
+   "claims": [
+    "CL-002"
+   ],
+   "relation": "related",
+   "why": "方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-02",
+   "theorem": "Stream.stream_comparable",
+   "claims": [
+    "CL-002"
+   ],
+   "relation": "related",
+   "why": "方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-02",
+   "theorem": "SDControls.ctl_p_clte",
+   "claims": [
+    "CL-002"
+   ],
+   "relation": "partial",
+   "why": "分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-03",
+   "theorem": "Ambiguity.req_unique",
+   "claims": [
+    "CL-000",
+    "CL-166"
+   ],
+   "relation": "related",
+   "why": "方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧；两个不同值的 Content-Length 在 RFC 读法下被拒绝",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-04",
+   "theorem": "Ambiguity.req_unique",
+   "claims": [
+    "CL-133",
+    "CL-155"
+   ],
+   "relation": "related",
+   "why": "方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-04",
+   "theorem": "Stream.stream_comparable",
+   "claims": [
+    "CL-156"
+   ],
+   "relation": "related",
+   "why": "方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-05",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "claims": [
+    "CL-033"
+   ],
+   "relation": "related",
+   "why": "必要性方向：任何 RFC profile 都把 w_prefix 读作内容，所以忽略内容需要偏差；不蕴含主张描述的走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "claims": [
+    "CL-033",
+    "CL-145"
+   ],
+   "relation": "conditional",
+   "why": "接受来源对后端的陈述「后端不读内容」（偏差 cl0_all，S 类）后，nginx 前端可写出的 POST 在后端被读成两条请求，第二条是前缀；只是固定例子，主张也只说能够发生",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "theorem": "BodyDev.pair_ngx_xspec",
+   "claims": [
+    "CL-033"
+   ],
+   "relation": "related",
+   "why": "安全方向：偏差不生效时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-05",
+   "theorem": "SDControls.ctl_p_cl0",
+   "claims": [
+    "CL-033"
+   ],
+   "relation": "partial",
+   "why": "分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-06",
+   "theorem": "Kettle.zero_cl_second_request",
+   "claims": [
+    "CL-058"
+   ],
+   "relation": "partial",
+   "why": "只覆盖一方：RFC 读法在 w_cl0 上把 w_prefix 留在连接上；不涉及另一方按 Content-Length 等待",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "theorem": "Kettle.zero_cl_stream_takes_two",
+   "claims": [
+    "CL-058"
+   ],
+   "relation": "partial",
+   "why": "只覆盖一方在固定载荷上读出两条请求",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-06",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "claims": [
+    "CL-058",
+    "CL-102"
+   ],
+   "relation": "conditional",
+   "why": "接受「一方不读内容」（偏差 cl0_all，S 类）后，两方在同一字节上一方读出空内容并留下 w_prefix、另一方把 w_prefix 读作内容，正是 0.CL 的读法分歧；固定例子",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-06",
+   "theorem": "SDControls.ctl_p_0cl",
+   "claims": [
+    "CL-058"
+   ],
+   "relation": "partial",
+   "why": "分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-07",
+   "theorem": "Ambiguity.req_unique",
+   "claims": [
+    "CL-100",
+    "CL-101"
+   ],
+   "relation": "related",
+   "why": "方向相反：定理说按 RFC 读法或满足前提时两方一致或没有走私，不蕴含主张描述的分歧",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-07",
+   "theorem": "NgxHeaders.ngx_ignore_bad_names_needed",
+   "claims": [
+    "CL-157"
+   ],
+   "relation": "related",
+   "why": "说的是 nginx 丢掉名字非法的字段行，不是头部块在哪里结束",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-07",
+   "theorem": "SDControls.ctl_p_head",
+   "claims": [
+    "CL-100"
+   ],
+   "relation": "partial",
+   "why": "分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-08",
+   "theorem": "ConnState.pause_desync",
+   "claims": [
+    "CL-043"
+   ],
+   "relation": "conditional",
+   "why": "接受来源的陈述「超时后保留连接」（布尔输入，S 类）后，后半部分被读成新请求 /evil；固定例子",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-09",
+   "theorem": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "claims": [
+    "CL-070",
+    "CL-071"
+   ],
+   "relation": "strict",
+   "why": "nginx 按 $uri 转发时把解码出的 CR LF 写进请求行，上游读出两条请求；前端行为由源码模型给出，主张只说能够发生，定理给出的正是该情形",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-09",
+   "theorem": "SDControls.ctl_p_split",
+   "claims": [
+    "CL-071"
+   ],
+   "relation": "partial",
+   "why": "分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-10",
+   "theorem": "TwoHop.two_hop_no_hv",
+   "claims": [
+    "CL-056"
+   ],
+   "relation": "related",
+   "why": "安全方向：重新序列化的前端之后，后端看到的字段都来自前端写出的字段",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-10",
+   "theorem": "TwoHop.two_hop_ngx_values",
+   "claims": [
+    "CL-056"
+   ],
+   "relation": "related",
+   "why": "方向相反：说的是 nginx 作后端时看到的字段更少，不是后端看到前端看不到的字段",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-10",
+   "theorem": "TwoHop.hap_ngx_vh",
+   "claims": [
+    "CL-056"
+   ],
+   "relation": "partial",
+   "why": "两种读者对同一字段可见性不同（nginx 看不到、RFC 看得到）；如果 nginx 在前、RFC 在后，就是主张的读法分歧，但陈述把两者都当作后端，也不涉及后果",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-10",
+   "theorem": "TwoHop.ngx_verbatim_vh",
+   "claims": [
+    "CL-056"
+   ],
+   "relation": "partial",
+   "why": "同上，前端是假想的透传前端；只覆盖读法分歧，不涉及后果",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-11",
+   "theorem": "TwoHop.pair_hosts",
+   "claims": [
+    "CL-027"
+   ],
+   "relation": "partial",
+   "why": "只覆盖一部分：后端逐条读到前端写出的 Host，所以只校验首个时后续 Host 会到达后端；不涉及校验本身",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-11",
+   "theorem": "TwoHop.validation_each_safe",
+   "claims": [
+    "CL-027"
+   ],
+   "relation": "related",
+   "why": "安全方向：逐条校验时后端读到的 Host 都合格",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-11",
+   "theorem": "TwoHop.first_request_validation_bypass",
+   "claims": [
+    "CL-027"
+   ],
+   "relation": "conditional",
+   "why": "接受来源的陈述「代理只校验首个请求」（S 类，陈述里没有建模校验位置）后，首个 Host 合格、第二个是 internal，两种后端都读到 internal",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-12",
+   "theorem": "ConnState.first_request_routing",
+   "claims": [
+    "CL-028"
+   ],
+   "relation": "conditional",
+   "why": "接受来源的陈述「按首个请求的 Host 路由整个连接」（route_first，S 类）后，第二条请求被路由到 a 而不是 b",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-12",
+   "theorem": "TwoHop.routing_first_safe",
+   "claims": [
+    "CL-028"
+   ],
+   "relation": "related",
+   "why": "安全方向：连接上 Host 都相同时按首个路由无害",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-12",
+   "theorem": "TwoHop.first_request_routing_pair",
+   "claims": [
+    "CL-028"
+   ],
+   "relation": "conditional",
+   "why": "同 ConnState.first_request_routing，写出序列是合规写出",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-13",
+   "theorem": "NodeReq.node_dev_two_host",
+   "claims": [
+    "CL-141"
+   ],
+   "relation": "partial",
+   "why": "只覆盖一个组件：llhttp 接受两个 Host 而 RFC profile 都不接受；不说两方各取哪一个",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-18",
+   "theorem": "Expect.early_skip_smuggles",
+   "claims": [
+    "CL-095"
+   ],
+   "relation": "partial",
+   "why": "偏差按路径跳过内容，来源说的是缓存命中时跳过；条件不同，只覆盖「跳过内容后余下被读成新请求」这一部分",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-19",
+   "theorem": "H2Msg.accept_cl_consistent",
+   "claims": [
+    "CL-009"
+   ],
+   "relation": "related",
+   "why": "方向相反：RFC 内的 H2 接收方接受的报文 content-length 都与内容一致，所以 H2.CL 需要前端偏差",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-19",
+   "theorem": "H2Trans.ex_cl_verbatim_smuggles",
+   "claims": [
+    "CL-009"
+   ],
+   "relation": "conditional",
+   "why": "接受来源的陈述「降级前端不核对 content-length」（沿用收到的值，S 类）后，后端读出两条请求，第二条为 /evil；固定例子",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-19",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "claims": [
+    "CL-009"
+   ],
+   "relation": "conditional",
+   "why": "接受「前端逐段转发、不等内容收齐核对 content-length」（S 类）后，后端读出第二条请求 /evil；固定例子",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-19",
+   "theorem": "DowngradeUnchecked.unchecked_boundary",
+   "claims": [
+    "CL-009"
+   ],
+   "relation": "related",
+   "why": "安全方向：翻译按 DATA 长度生成 content-length 时后端边界不变",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-20",
+   "theorem": "H2Msg.ex_te_rejected_everywhere",
+   "claims": [
+    "CL-010"
+   ],
+   "relation": "related",
+   "why": "方向相反：RFC 内的 H2 profile 都拒绝 transfer-encoding，H2.TE 需要偏差",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-21",
+   "theorem": "Kettle.cl0_needs_a_deviation",
+   "claims": [
+    "CL-035"
+   ],
+   "relation": "related",
+   "why": "必要性方向，且是 H1 载荷",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-21",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "claims": [
+    "CL-035"
+   ],
+   "relation": "partial",
+   "why": "只覆盖 H1 后端忽略内容的一段；前端是 nginx 的 H1 写出，不是 HTTP/2 降级",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "claims": [
+    "CL-120"
+   ],
+   "relation": "partial",
+   "why": "结论是后端多读出一条请求；陈述没有说降级后声明的长度与实际内容的关系",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-22",
+   "theorem": "H2Msg.accept_cl_consistent",
+   "claims": [
+    "CL-114",
+    "CL-115"
+   ],
+   "relation": "related",
+   "why": "方向相反：RFC 内的接收方接受的报文长度一致",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-23",
+   "theorem": "DowngradeUnchecked.unchecked_no_resplit",
+   "claims": [
+    "CL-012"
+   ],
+   "relation": "related",
+   "why": "安全方向：按长度生成 content-length 且请求行不宽松时不会拆出新请求",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-23",
+   "theorem": "SDControls.ctl_p_split",
+   "claims": [
+    "CL-012"
+   ],
+   "relation": "partial",
+   "why": "分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-25",
+   "theorem": "H2Msg.accept_profile_free",
+   "claims": [
+    "CL-019"
+   ],
+   "relation": "related",
+   "why": "方向相反：RFC 内的 H2 profile 接受的报文相同；重复 :path 在偏差取值上",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-26",
+   "theorem": "H2Msg.accept_profile_free",
+   "claims": [
+    "CL-020"
+   ],
+   "relation": "related",
+   "why": "方向相反；:authority 与 host 并存在偏差取值上",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-28",
+   "theorem": "H2Msg.accept_profile_free",
+   "claims": [
+    "CL-022"
+   ],
+   "relation": "related",
+   "why": "方向相反；字段名含冒号在偏差取值上",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-29",
+   "theorem": "DowngradeUnchecked.ex_method_ws_smuggles",
+   "claims": [
+    "CL-023"
+   ],
+   "relation": "conditional",
+   "why": "接受来源的陈述「后端容忍请求行中的多余内容」（b_ws，S 类）后，:method 中的空白使后端读出另一路径 /admin；用的是 HTAB 变体；不涉及前端规则作用于 :path",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-29",
+   "theorem": "DowngradeUnchecked.unchecked_no_resplit",
+   "claims": [
+    "CL-023"
+   ],
+   "relation": "related",
+   "why": "安全方向：请求行不宽松或伪头不取 PlFieldValue 时方法不变",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "theorem": "Browser.csd_smuggles",
+   "claims": [
+    "CL-036"
+   ],
+   "relation": "conditional",
+   "why": "接受来源的陈述「服务器忽略浏览器请求的 Content-Length」（skip_x，S 类）后，fetch 允许的请求在服务器上被读成两条，第二条是前缀；固定例子",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "theorem": "Browser.csd_hijack",
+   "claims": [
+    "CL-036"
+   ],
+   "relation": "conditional",
+   "why": "同上，受害者的 GET / 被读成 GET /redirect",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "theorem": "Browser.pair_browser_spec",
+   "claims": [
+    "CL-036"
+   ],
+   "relation": "related",
+   "why": "安全方向：RFC 后端读出浏览器写出的前缀",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "theorem": "Browser.browser_get_only_safe",
+   "claims": [
+    "CL-037"
+   ],
+   "relation": "related",
+   "why": "安全方向：排除 POST 与 CORS 时没有走私",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-32",
+   "theorem": "SDControls.ctl_p_cl0",
+   "claims": [
+    "CL-036"
+   ],
+   "relation": "partial",
+   "why": "分类计算：作者按公开类别写出抽象配置，classify 判为边界违例；只覆盖「这种形状算违例」，不涉及来源陈述的机制",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-33",
+   "theorem": "ConnState.pause_desync",
+   "claims": [
+    "CL-046"
+   ],
+   "relation": "partial",
+   "why": "只覆盖服务器超时后复用连接的一侧；浏览器与延迟数据包没有建模",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-33",
+   "theorem": "Browser.csd_smuggles",
+   "claims": [
+    "CL-046"
+   ],
+   "relation": "partial",
+   "why": "只覆盖浏览器发出、服务器跳过内容的一侧；没有暂停",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-34",
+   "theorem": "NodeReq.node_dev_te_junk",
+   "claims": [
+    "CL-090"
+   ],
+   "relation": "partial",
+   "why": "只覆盖一个组件：llhttp 接受 RFC profile 都不接受的 Transfer-Encoding；不涉及两方组合",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-36",
+   "theorem": "NodeReq.node_dev_lead_cr",
+   "claims": [
+    "CL-085"
+   ],
+   "relation": "partial",
+   "why": "只覆盖请求行前的 CR，不是行尾不以 CRLF 结束的一般情形；不涉及两方组合",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-37",
+   "theorem": "Llhttp.ll_smoke_fold",
+   "claims": [
+    "CL-088"
+   ],
+   "relation": "related",
+   "why": "方向相反：建模的是修复后的版本，它拒绝续行",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-39",
+   "theorem": "H2Resp.head_response_no_content",
+   "claims": [
+    "CL-017"
+   ],
+   "relation": "related",
+   "why": "方向相反且协议不同：说的是 H2 接收方拒绝带内容的 HEAD 响应",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-40",
+   "theorem": "NgxFwd.ngx_fwd_dev_1xx_split",
+   "claims": [
+    "CL-063"
+   ],
+   "relation": "partial",
+   "why": "nginx 发出 100 后接内部响应，读者读出 100 与一个完整的 200；覆盖「第二个头部块」的读法，不涉及前端把 100 当作最终响应",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-41",
+   "theorem": "RSer.no_response_splitting_through_proxy",
+   "claims": [
+    "CL-074"
+   ],
+   "relation": "related",
+   "why": "安全方向：转发序列化合规时下游读出同一响应",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-42",
+   "theorem": "RPairs.rpair_rfc_reader",
+   "claims": [
+    "CL-162"
+   ],
+   "relation": "related",
+   "why": "安全方向：忠实后端与合规回答时第 i 个响应就是第 i 个请求的回答",
+   "ic1": "pass",
+   "ic2": "fail"
+  },
+  {
+   "phenomenon": "PH-43",
+   "theorem": "RespWriters.node_cl_poison",
+   "claims": [
+    "CL-160",
+    "CL-161"
+   ],
+   "relation": "conditional",
+   "why": "接受来源的陈述「应用写出的分帧与内容不一致、网关不按其分帧」（S 类）后，四种读者都把多出的字节读成下一个响应；固定例子",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-49",
+   "theorem": "SDControls.ctl_n_pipe",
+   "claims": [
+    "CL-016"
+   ],
+   "relation": "partial",
+   "why": "分类计算：流水线配置被判为没有边界违例；不能作为严格蕴含",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-50",
+   "theorem": "Expect.pair_ngx_eclose",
+   "claims": [
+    "CL-038"
+   ],
+   "relation": "related",
+   "why": "说的是早答后关闭连接的后端，来源说的是早答后仍读取内容",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-50",
+   "theorem": "Expect.abort_then_close",
+   "claims": [
+    "CL-038"
+   ],
+   "relation": "related",
+   "why": "说的是前端截断后关闭，不是服务器早答",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-51",
+   "theorem": "SDControls.ctl_n_close",
+   "claims": [
+    "CL-039"
+   ],
+   "relation": "partial",
+   "why": "分类计算：回答后关闭的配置只有 Desync 为真，其余候选为假",
+   "ic1": "n/a",
+   "ic2": "n/a"
+  },
+  {
+   "phenomenon": "PH-51",
+   "theorem": "ExpectTiming.expect_timing_safe",
+   "claims": [
+    "CL-111"
+   ],
+   "relation": "conditional",
+   "why": "接受来源的陈述「出口在 Expect 变体下关闭连接」（S 类，满足「不取 SFinalSkip」）与客户端动作合规后，后端只读到完整发出的请求",
+   "ic1": "pass",
+   "ic2": "pass"
+  },
+  {
+   "phenomenon": "PH-52",
+   "theorem": "TwoHop.two_hop_no_hv",
+   "claims": [
+    "CL-112"
+   ],
+   "relation": "conditional",
+   "why": "接受来源的陈述「入口用自己的字段重新写出」（合规重新序列化，S 类）后，后端看到的字段都来自入口写出的字段，变体到不了出口",
+   "ic1": "pass",
+   "ic2": "pass"
+  }
+ ]
+}
