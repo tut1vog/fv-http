@@ -47,7 +47,7 @@ MT-II-C（[`mt-v4.md`](mt-v4.md)）给出了 HTTP 研究域上的表达能力刻
 6. **H1 下面有了独立的执行层（MT47）。** H1 中执行即观察，信息保留是平凡的。`MTHttpCrit.HRun` 是组件的运行，含状态与内部事件；`MTHttpCrit.hbeta` 是它的端口投影。可达运行的投影恰好是端口轨迹（`MTHttpCrit.hbeta_img`），加上 `PR` 恰好是 H1 的单独观察（`MTHttpCrit.hobs_img`）。H1 本身没有改。
 7. **一个独立的 HTTP 安全基准，观察充分（MT49）。** `MTHttpCrit.CommitOK` 要求后端提交的每个请求，按顺序在关系 `Rq` 下对应于它收到的写的一个前缀。也就是说，不提交没写过的请求，也不打乱顺序。它读执行：终态的已提交列表和历史中收到的写。它不引用 SD、DA、PES、P3 的任何定义，这一点由 `scripts/mt-indep.py` 审计。
    - 对缓冲式后端与任意读取器，它在端口观察上充分（`MTHttpCrit.buf_commit_sufficient`），在 H1 观察上也充分（`MTHttpCrit.buf_commit_hobs`）。
-   - 两种判决都可达（`MTHttpCrit.commit_nonvacuous`）。
+   - 两种判决都可达（`MTHttpCrit.commit_nonvacuous`）。这是族级非平凡性：正例是空运行，反例用另一个读取器 `mr0`；单个固定模型上的非平凡性见 [`mt-v6.md`](mt-v6.md) MT-F14。
    - 隐藏状态上的标准一般不充分（`MTHttpCrit.hidden_insufficient`）。
 8. **剩下的只在观察上（MT50）。** 对端口观察上的任意 α 与 SD 谓词，相对 `CommitOK` 的正确性恰好是 `SDMatches CommitObs`（`MTHttpCrit.buf_sd_reduces`）。第一阶段已经一次性解决，剩下的是只关于观察的命题。
 
@@ -171,7 +171,7 @@ H1E 的候选空间 `MTHttpEff.P3BE` 是族中的读取器。`MTHttpEff.h1e_expr
 | 关键不变式 | 可达终态的提交列表等于最后一个 `BRead` 的列表（`MTHttpCrit.buf_got_last`） |
 | 公共观察的必要信息 | 收到的写（`BRecv`）、读取时的提交列表（`BRead`）；交付计数与关闭不需要 |
 | 可达性条件 | 从 `binit` 出发的运行；不可达状态上不作断言 |
-| 非空 | 空运行满足；接受空输入的读取器 `MTHttpCrit.mr0` 有违反运行（`MTHttpCrit.commit_nonvacuous`） |
+| 非空 | 族级：空运行满足；接受空输入的读取器 `MTHttpCrit.mr0` 有违反运行（`MTHttpCrit.commit_nonvacuous`）。固定模型见 [`mt-v6.md`](mt-v6.md) |
 | 反例 | 读内部状态的标准不充分（`MTHttpCrit.hidden_insufficient`） |
 
 ## MT50：观察充分性汇总
