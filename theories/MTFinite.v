@@ -37,8 +37,8 @@
 
     - MT-F34: [ObsRep] (a representation of the property on observations,
       with data), [obs_rep_pointwise], [obs_rep_safety]; without it,
-      finiteness, sufficiency and an exact listing give no decider
-      ([obs_listing_not_decision]).
+      obtaining one uniformly from sufficiency and an exact listing costs
+      excluded middle ([obs_listing_not_decision]).
     - MT-F35: [listed_exact], [listing_of_exact].
     - MT-F36: [one_component_infinite], [finite_obs_insufficient],
       [bounded_infinite_alphabet].
@@ -366,8 +366,9 @@ Proof.
   - intros S o I. apply E in I. destruct I as (t & _ & <-). apply H, S.
 Defined.
 
-(** Finiteness, sufficiency and an exact listing alone decide nothing:
-    the predicate on observations has no computational content. *)
+(** A lower bound of logical strength: deriving decision data uniformly,
+    for every property, from sufficiency and an exact listing of the image
+    costs excluded middle.  It is not a non-computability result. *)
 Theorem obs_listing_not_decision :
   (forall (T O : Type) (alpha : T -> O) (Q : T -> Prop),
      ObsSufficient T O (fun _ => True) alpha Q -> ExactListing (image alpha (fun _ => True)) ->

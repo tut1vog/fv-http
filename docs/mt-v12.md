@@ -121,7 +121,7 @@
 
 ## 8. MT120：七个问题
 
-1. **fv-http 目前的「可判定」指什么？** 除特别说明外，指「有一个闭合、无公理的 Rocq 布尔函数及其正确性证明」。`ESObsDec.Decidable`、`MTDecision.LogicalDec` 是例外，只是逻辑可判定。
+1. **fv-http 目前的「可判定」指什么？** 没有单一默认含义，按定义区分（见第 2 节）：`ESObsDec.Decidable`、`MTDecision.LogicalDec` 是逻辑二选一；`ILCompute.Decidable` 是 `Prop` 中「存在布尔函数」；`MTDecision.Decidable D` 是给定 `D` 的正确性规约；`ESObsDec.Executable`、`MTEffPres.BoolDec` 是携带数据的判定；`MTComput.Computable` 是模型内程序。闭合实例是否「可执行」要看实例本身有无公理、能否求值。
 2. **哪些结果真正携带计算数据？** `Type` 中的构造：`BoolDec`、`MTEffPres.post_dec_data`、`MTEffPres.div3_dec`、`MTFinite.reach_dec`、`MTFinite.data_bound`、`MTFinite.obs_rep_safety`、编码器与翻译。它们相对各自的输入函数。
 3. **哪些只有逻辑意义？** `LogDec` 类结论、`Listed` 类有限性、LEM 与 LPO 的推出、`ILCompute.Decidable` 前提下的结论。
 4. **哪些依赖 Rocq 元理论？** 「闭合项是算法」这一解读；`Prop` 不能消去到 `bool` 的说明。
@@ -142,7 +142,14 @@
 | External Validity | 参考模型不是真实编程语言；外部库试验不在 CI | OPEN（EXTERNAL） |
 | Limitations | 见下节 | — |
 
-距离严格的算法可判定性结论还差三项：一个带通用求值器、可枚举且复合封闭的具体计算模型；现有判定函数在该模型中的实现及证明；领域输入到 `nat` 的可计算编码。三项目前都是 OPEN。
+所需条件随研究目标而变：
+
+| 研究目标 | 所需条件 | 现状 |
+| --- | --- | --- |
+| 证明一个具体问题有判定程序 | 明确的模型、输入表示、具体程序及其停机正确性 | 只有合成实例；对 HTTP 性质 OPEN |
+| 通过归约继承可计算性 | 另需模型内可计算的归约和适当的复合封闭性 | 一般定理已证（`MTComput.preserve`） |
+| 一般对角化 | 程序枚举和求值语义 | 已证（`MTComput.diagonal`） |
+| 更强的一般不可计算性结论 | 按具体命题引入额外模型条件（如通用求值器） | OPEN |
 
 ## 10. 局限
 

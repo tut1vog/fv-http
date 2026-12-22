@@ -64,7 +64,7 @@
 | 状态有限 | 后继函数、状态相等、状态列表、初始列表、可判定的状态性质 | 可达不变量判定（`MTFinite.reach_dec`） |
 | 状态有限，历史性质 | 性质要能化为状态性质（如与监视器取积） | 一般不是末状态的函数（`MTFinite.history_not_state`）；乘积构造本文未做（OPEN） |
 | 观察有限 | 观察上的性质要有计算表示（`MTFinite.ObsRep`），不只是 `ObsSufficient` | 逐条判定（`MTFinite.obs_rep_pointwise`） |
-| 观察有限，判定「所有执行都好」 | `ObsRep` 加像的精确列表（充分条件，不是必要条件） | `MTFinite.obs_rep_safety`；缺 `ObsRep` 时三者仍推不出判定（`MTFinite.obs_listing_not_decision`）；列出像一般推出有限全知原则（`MTFinite.image_listing_lpo`） |
+| 观察有限，判定「所有执行都好」 | `ObsRep` 加像的精确列表（充分条件，不是必要条件） | `MTFinite.obs_rep_safety`；若要对任意性质从后两项加观察充分性统一得到判定数据，至少要承担排中律的逻辑强度（`MTFinite.obs_listing_not_decision`，不是不可计算性结论）；列出像一般推出有限全知原则（`MTFinite.image_listing_lpo`） |
 | 数学上的上界存在 | 上界函数 | 上界条件可判定时由搜索取得（`MTFinite.data_bound`），否则需另给 |
 
 ## 4. 计算依据与逻辑依赖矩阵
