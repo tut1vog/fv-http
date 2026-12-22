@@ -2278,6 +2278,23 @@ EVAL-V 没有新增或修改定理。条件推导沿用 round-2b 的 13 条推�
 | `KeepLink.keepalive_close`、`KeepLink.close_contract` | 上面的程序关系取 Clight 执行 `KaRun ge`，在同一内核中得到关闭合同 | — |
 | `KeepLink.prh_keeps` | `ngx_http_process_request_header` 的 VST 合同归还 `method`、`http_version`、`connection_type` | — |
 
+## 75. 联合设计评审 JD-II-A（JD11–JD20）
+
+见 [`jd-ii-a-v1.md`](jd-ii-a-v1.md)。不修改任何冻结定义；MT 的一般结果没有重证，只做实例化。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JDDomain.qcrossb_spec`、`JDDomain.qendb_spec` | 两个目标各有与定义等价的布尔判定 | — |
+| `JDDomain.end_split`、`JDDomain.cross_not_end` | 消费终点在报文终点上时，Q-END 恰是 Q-CROSS 或最后一条读到中间；一般情况下 Q-CROSS 不蕴含 Q-END | `Legal`、`GapLast` |
+| `JDDomain.declared_hidden` | 记录不区分「读到此处」与「读方认为报文在此结束」 | — |
+| `JDCarrier.cross_sd` | SD 1.0 判安全当且仅当不违反 Q-CROSS | D1 的执行 |
+| `JDCarrier.end_hop`、`JDCarrier.sd_verdict_not_end` | SD 1.0 的载体表达 Q-END，判定不决定它 | D1 的执行 |
+| `JDCarrier.trace_insufficient`、`JDCarrier.reader_trace_sufficient` | 端口轨迹对两个目标都不充分；加上读方后充分 | 带缓冲后端 |
+| `JDProfile.reader_insufficient`、`JDProfile.view_insufficient` | 读方单独的连接观察、不含剩余字节的观察都不充分 | 合成读方 |
+| `JDProfile.split_sufficient`、`JDProfile.split_insufficient`、`JDProfile.split_decider` | 写方分段加读方连接观察：`Exact` 下充分并可判定，否则不充分 | `Exact` |
+| `JDProfile.ordered_insufficient` | Profile v3 的有序观察对两个目标都不充分 | 任意事件分类 |
+| `JDSystem.over_spurious`、`JDSystem.over_right_iff`、`JDSystem.can_lpo` | 过度近似只保证「没有抽象违反则没有违反」；枚举单元上的判定蕴含 LPO | — |
+
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 
 见 [`iv-v3.md`](iv-v3.md)。不修改任何冻结定义。
