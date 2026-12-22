@@ -2258,6 +2258,10 @@ EVAL-III 没有新增或修改定理。`evidence/eval/round-3/embeddings.json` �
 
 EVAL-IV 没有新增或修改定理。`evidence/eval/round-4/inventory.json` 是检索清单：`theories/` 中陈述含 `BoundaryViolation`、`HopSI`、`StructIntegrity`、`Exclusive`、`SDsafe`、`NoBV` 或 `MsgViolation` 的全部 245 条定理，由 `scripts/check-eval.py --sd-inventory` 生成并核对完整。判定用到的定理链：`SDControls.ctl_*`、`wfb_spec`、`classify_sound` 与 `SDConsolidate.h1_msg_boundary`、`h1_exclusive`、`bv_excl`（配置上的 `¬HopSI` 或安全）；对应关系的依据是 `DAExternal.core_readings`（边界）与 `MTBaseline.sd_count`（数目，单向）。见 [`eval-v4.md`](eval-v4.md) 第 2、8 节。
 
+## 72. 理论解释能力评价 EVAL-V（EVAL41–EVAL50）
+
+EVAL-V 没有新增或修改定理。条件推导沿用 round-2b 的 13 条推导定理（`BodyDev.cl0_backend_smuggles`、`ConnState.pause_desync`、`Browser.csd_smuggles` 等，另有 H2Stream 与 H2Trans 中的两个计算例子），逐条登记前提依据、结果泄漏、来源特化与可满足性。一般主张的形式对应引用 `SDConsolidate.bv_excl`、`DAExternal.dupread_only`、`MTBaseline.sd_count`、`DAExternal.overread_only`、`Stream.stream_comparable`、`SDAudit.BoundaryViolation`、`DAExternal.core_readings`、`Downgrade.TransAgree` 等已有项。见 [`eval-v5.md`](eval-v5.md) 第 5、9 节。
+
 ## 具体实现验证 IV-II-A（IV11–IV20）
 
 见 [`iv-v2.md`](iv-v2.md)。不修改任何冻结定义。
@@ -2273,6 +2277,55 @@ EVAL-IV 没有新增或修改定理。`evidence/eval/round-4/inventory.json` 是
 | `IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxCloseConn.ngx_conn_profile_k`、`IVNgxClosePES.nh_pes_k` | 连接级证据、Profile 符合性与双实现 PES 结论，不再以关闭合同为前提 | 其余四个局部合同与原有环境前提 |
 | `KeepLink.keepalive_close`、`KeepLink.close_contract` | 上面的程序关系取 Clight 执行 `KaRun ge`，在同一内核中得到关闭合同 | — |
 | `KeepLink.prh_keeps` | `ngx_http_process_request_header` 的 VST 合同归还 `method`、`http_version`、`connection_type` | — |
+
+## 具体实现验证 IV-II-B1（IV21–IV30）
+
+见 [`iv-v3.md`](iv-v3.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SpecHeadersIn.dispatch_static` | 在运行时散列表中查小写名字，得到静态表中的行 | 散列表符合建表形式并恰好保存这些行 |
+| `SpecHeadersIn.run_table_exists` | 每组条件编译开关都有这样的散列表 | — |
+| `IVNgxHand.unique_refines` | 不可重复头部的处理函数（M11）等于 `NgxReq.handle` 的一步 | 状态满足 `Wf` |
+| `IVNgxHand.connection_refines` | Connection 处理函数等于 `BridgeConn.c_handle` 的一步 | 状态满足 `Wf` |
+| `IVNgxHand.lines_refine`、`IVNgxHand.hand_contract` | 逐行处理的结果等于 `c_handle_all`，所以 `HandP` 满足头部处理合同 | 每个处理函数与查表的合同 |
+| `IVNgxHand.ghand_graph`、`IVNgxHand.handp_total` | 取函数模型时关系恰好是 `t_handle` 的图；调用有答案时列表也有答案 | — |
+| `HandLink.unique_call`、`HandLink.conn_call`、`HandLink.line_call` | 三个处理函数的 VST 合同给出上述合同 | — |
+| `HandLink.hand_contract_c`、`HandLink.hand_total_c` | 头部处理合同，取 VST 合同；每个列表都有答案 | 其余三个处理函数的合同、散列表的内容 |
+| `HandLink.conn_evidence_c`、`HandLink.conn_profile_c`、`IVNgxHandPES.nh_pes_h` | 连接级证据、Profile 符合性与双实现 PES 结论，头部处理与关闭合同都来自程序一侧 | 其余三个局部合同与原有环境前提 |
+
+## 具体实现验证 IV-II-B2（IV31–IV40）
+
+见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SpecTarget.target_total`、`SpecTarget.target_det` | 请求行解析成功时，指针标出唯一的 target | 解析函数返回 `NGX_OK` |
+| `SpecTarget.target_hist`、`SpecTarget.target_delimited` | target 等于解析器在 target 状态读过的字节，恰好是两个分隔符之间的极大区间 | 同上 |
+| `SpecTarget.target_caller` | 经过多次读取与缓冲区移动，结论不变 | 调用方状态机 `LStar` |
+| `IVNgxTarget.target_contract`、`IVNgxTarget.target_graph` | 指针标出的 target 就是 `t_target` | 解析函数返回 `NGX_OK` |
+| `IVNgxTarget.origin_uri`、`IVNgxTarget.absolute_uri`、`IVNgxTarget.target_uri_of` | origin-form 的 URI 等于 target；absolute-form 的 URI 严格短于 target；两者都是 `uri_of` 作用于 target | 对应的形式；`target_uri_of` 不含 authority-form |
+| `IVNgxTarget.accepted_form`、`IVNgxTarget.accepted_target` | 被接受的请求有 target，并且不是 authority-form | `c_req` 接受 |
+| `TargetLink.c_target`、`TargetLink.c_target_of` | 从 VST 后置条件的五个字段读出的 target 满足合同 | — |
+| `TargetLink.c_target_total` | 返回 `NGX_OK` 的调用留下这样的 target | 从新请求的初始状态开始的调用；缓冲区不绕过地址空间末尾（`buf_ok`） |
+| `IVNgxTarget.local_contracts_t`、`IVNgxTargetConn.conn_profile_t`、`IVNgxTargetPES.nh_pes_t`、`TargetLink.conn_profile_ct` | 局部合同、连接级 Profile 与双实现 PES 结论，头部处理、target 与关闭都来自程序一侧 | Host 检查与 `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
+
+## 具体实现验证 IV-II-B3（IV41–IV50）
+
+见 [`iv-v5.md`](iv-v5.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SpecHostCheck.host_seg`、`SpecHostCheck.hostp_total` | Host 的两个指针为空或标出请求行之内的一段；检查有回答 | 解析函数返回 `NGX_OK`；后者还要求被调函数有回答 |
+| `IVNgxHost.host_contract`、`IVNgxHost.host_graph` | 指针区间上的检查满足 Host 合同，恰好是 `c_host_ok` 的图 | 被调函数的合同；后者还要求解析成功、被调函数有回答 |
+| `IVNgxHost.host_reference` | 检查的回答等于参考读者从 method 与 target 取出的 Host 的校验结果 | 参考读者读完请求行 |
+| `IVNgxHost.handler_refines` | Host 处理函数接受的恰好是 `NgxReq.handle` 接受的行 | 环境没有中止（内存、虚拟服务器） |
+| `IVNgxHost.accepted_hosts`、`IVNgxHost.line_host_wins`、`IVNgxHost.header_host_else` | 被接受的请求中两处 Host 都合法，头部至多一个；请求行的 Host 优先决定服务器名 | `ngx_req` 接受；对应的 Host 存在 |
+| `IVNgxHost.two_hosts` | 两处名字不同的请求被接受 | 见证 |
+| `Verif_process_host.body_ngx_http_process_host` | `ngx_http_process_host` 满足六种结局的合同 | 被调函数的合同 |
+| `HostLink.check_contract`、`HostLink.host_line_of`、`HostLink.host_line_total` | 从 VST 合同读出的请求行检查满足 Host 合同；解析器接受的每一行都有回答 | — |
+| `HostLink.host_call`、`HostLink.hand_contract_ch` | Host 处理函数的合同，以及只剩两个处理函数前提的头部处理合同 | 后者：其余两个处理函数的合同、散列表的内容 |
+| `HostLink.local_contracts_ch`、`HostLink.conn_profile_ch`、`IVNgxHostPES.nh_pes_s` | 局部合同、连接级 Profile 与双实现 PES 结论，四个关系都来自程序一侧 | `process_request_header` 的合同、处理函数的剩余合同、原有环境前提 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

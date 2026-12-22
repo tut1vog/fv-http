@@ -348,6 +348,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 3. [`eval-protocol-v3.md`](eval-protocol-v3.md) 与 [`eval-v2.md`](eval-v2.md)：EVAL-II 的协议与报告。报告第 3 节是定理审计（陈述更正、普遍性、前提依据、可满足性、结论泄漏），第 4 节是现象—定理对应，第 5 节是 L1、L2 判定的理由，第 7 节是已经建立的结论及其适用边界，第 9 节是脚本生成的汇总与逐现象判定。
 4. [`eval-protocol-v4.md`](eval-protocol-v4.md)、[`eval-v2b.md`](eval-v2b.md) 与 [`eval-v3.md`](eval-v3.md)：EVAL-II 的更正与 EVAL-III。协议 v4 第 1、2 节是主张级对应与严格、条件蕴含的规则，第 3、4 节是两套指标与证据强度，第 5 节是表示的判据；round-2b 报告第 1 节复核 PH-09；EVAL-III 报告第 2 节是嵌入与组合项审查，第 3 节是三个维度的判定，第 5 节是结论与证据边界。
 5. [`eval-protocol-v5.md`](eval-protocol-v5.md) 与 [`eval-v4.md`](eval-v4.md)：EVAL-IV。协议第 1 节是 SD 的判定对象与对象来源，第 2 节是外部五维与 SD 性质的单向对应，第 3 节是可比较条件与等级，第 4 节是检索清单；报告第 4、5 节审计边界与数目判断，第 7 节是四个对照，第 9 节是结论与使问题可回答所需的工作。更正见 [`eval-protocol-v6.md`](eval-protocol-v6.md) 与 [`eval-v4b.md`](eval-v4b.md)：协议第 1 节是对象的证据状态，第 2、3 节是两类一致性与能检验误报的判断；报告第 3 节更正 `eval-v4.md` 第 9 节。
+6. [`eval-protocol-v7.md`](eval-protocol-v7.md) 与 [`eval-v5.md`](eval-v5.md)：EVAL-V。协议第 0 节是三种证据等级与三条约束，第 1 节是联合表示的四部分，第 2 节是前提依据的四类，第 3 节是条件推导与独立解释的条件，第 6、7 节是 L4、L5 的两套统计；报告第 5 节列出全部条件推导的蕴含式，第 9 节是一般主张，第 10 节是结论与证据边界。
 
 ### 第二阶段与联合设计评审 JD
 
@@ -358,6 +359,9 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 1. [`iv-v1.md`](iv-v1.md)：IV-I 基线报告。先读开头的三个问题，再读 IV07（三个前提的审计）与 IV08（组合定理）。代码在 `theories/IVHapPES.v` 与 `implementations/nginx/bridge/IVNgxHap.v`；前置阅读是 `theories/PESChain.v` 的文件头与 [`pc-final.md`](pc-final.md)。
 2. [`iv-v2.md`](iv-v2.md)：IV-II-A 试点报告。先读三个问题与 IV19 的拆分表。代码从 `implementations/nginx/bridge/IVNgxClose.v` 读起，再读 `implementations/nginx/proofs/ngx_http_handler-proof/KaDefs.v` 与 `KaRun.v`，最后读合并两者的 `implementations/nginx/e2e/KeepLink.v`。`nh_pes` 中参考读取器的含义见 [`iv-reference-reader.md`](iv-reference-reader.md)。
+3. [`iv-v3.md`](iv-v3.md)：IV-II-B1 报告。先读 IV21 的分解表与 IV28 的剩余合同。代码从 `implementations/nginx/model/SpecHeadersIn.v` 读起，再读 `implementations/nginx/bridge/IVNgxHand.v`，最后读 `implementations/nginx/e2e/HandLink.v`。
+4. [`iv-v4.md`](iv-v4.md)：IV-II-B2 报告。先读 IV31 的表，它区分原始 target、URI 与 Profile 的观察值。代码从 `implementations/nginx/model/SpecTarget.v` 读起，再读 `implementations/nginx/bridge/IVNgxTarget.v`，最后读 `implementations/nginx/e2e/TargetLink.v`。
+5. [`iv-v5.md`](iv-v5.md)：IV-II-B3 报告。先读 IV45 的六种结局与 IV47 的观察边界。代码从 `implementations/nginx/model/SpecHostCheck.v` 与 `SpecProcessHost.v` 读起，再读 `implementations/nginx/bridge/IVNgxHost.v` 与 `implementations/nginx/proofs/ngx_http_process_host-proof/HostDefs.v`，最后读 `implementations/nginx/e2e/HostLink.v`。
 <!-- END entry guide-paths -->
 
 

@@ -130,6 +130,7 @@
 | MT-IV-C | 计算模型只是参数化接口加两个参考实例；没有可枚举、复合封闭且带通用求值器的模型；合法性谓词下的部分判定未进接口；外部库试验是一次性本地结果 | [`mt-v12.md`](mt-v12.md) |
 | EVAL-IV | 没有一个现象可比较，所以既不支持也不否定 SD v1.0 与历史事实一致。`NONE` 只表示检索范围内没有判定值；E 级相合不是独立证据；`manifest`、`count_stated`、`direction` 是同一评价者的判断；对应依赖对来源用语的解释（O2-r 待审查）；基准中没有否定的边界判断，误报无法检验；数目相同不能检验误报（round-4b 更正）；本轮没有 `derived` 对象越过载体可用 | [`eval-v4.md`](eval-v4.md) 第 9、10 节，[`eval-v4b.md`](eval-v4b.md) 第 3、5 节 |
 | MT-IV-D | 否定结果相对于合成模型的性质，不是任何 HTTP 性质的不可判定性；固定 HTTP 候选的抽象判定器未研究；没有带通用求值器的模型 | [`mt-v13.md`](mt-v13.md) |
+| EVAL-V | 独立解释为 0，不说明理论不能解释这些现象：38 个现象没有推导候选是检索范围（沿用 round-2b）的结果，联合表示的缺口都记为未找到或范围之外。依据覆盖、来源特化与一般主张的读法是同一评价者的判断；固定字节是否取自来源例子没有逐字比对；判定标准按 v1 从严，只接受 SD 或另一个已命名标准；可满足性只说明前提在模型中不矛盾 | [`eval-v5.md`](eval-v5.md) 第 10 节 |
 | MT-IV-FINAL | 固定 HTTP 候选在非平凡合法域上的判定算法与不可判定边界均未建立；系统级链条只在 Rocq 层；部分停机反例用极小模型 | [`mt-v14.md`](mt-v14.md) |
 | MT-V-A | 框架与候选无关，未装配 Profile v3 与 SD v1.0；应固定哪个候选类没有回答；反例是极小系统；事实忠实性是外部证据 | [`mt-v15.md`](mt-v15.md) |
 | MT-V-B1 | 未装配完整候选；`read`、`dec` 在冻结版本中缺失；复制候选不被数学准入排除；正确判定器的存在性在 Rocq 层 OPEN；事实语义与案例忠实性是外部证据 | [`mt-v16.md`](mt-v16.md) |
@@ -138,7 +139,10 @@
 | MT-FINAL | 联合命题对 Profile v3 加 SD 1.0 仍是 OPEN，候选只装配了一部分；没有标准计算模型下的不可判定性定理；判定域与判定器的义务没有承接的研究线；反例多为合成实例；综合与审计由同一代理完成 | [`mt-final.md`](mt-final.md) |
 | 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o1–N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
 | 具体实现验证 IV-II-A | 机器证明只覆盖 `ngx_http_handler` 从入口到调用 `ngx_http_core_run_phases` 的一段，配置与结构体布局固定（arm64 LP64，含 gzip，不含 SSL、HTTP/2、HTTP/3），请求不是内部请求；`ngx_http_process_request`、`ngx_http_read_early_body` 不改动相关字段是人工审查（N8k2）；之后只清零、不再置一是赋值表加审查（N8k3），提前关闭何时发生不作证明 | [`iv-v2.md`](iv-v2.md) |
+| 具体实现验证 IV-II-B1 | 头部处理合同是条件性的：`ngx_http_process_user_agent`、`ngx_http_process_proxy_connection` 的合同是前提（N8i2；`ngx_http_process_host` 由 IV-II-B3 证明）；运行时散列表由静态表建成（N8i3）、处理循环与状态表示（N8i4）是人工审查；其余处理函数按 VST 合同读出，不是 Clight 执行上的证明（N8h）。用到一体化构建与 dune 构建两边定理的 PES 结论，没有由同一个内核检查（N8k4、N8i5）。单次调用不改动其他字段与元素内容，是登记的审查项（N8i6） | [`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md) |
 | JD-I | 演练只用合成材料，封存执行来自简单的随机生成器，没有错误不说明历史泛化。历史案例只试编码了 5 个，编码者就是作者。候选表示历史案例的依据，脚本只查有无，不核对内容；不检查组合是否过度近似。执行记录只含一跳的读写区间与响应归属。没有外部审阅，也没有第二编码者 | [`jd-v1.md`](jd-v1.md) 第 11 节 |
+| 具体实现验证 IV-II-B2 | target 合同只对请求行解析成功（`NGX_OK`）的行成立；asterisk 形式被解析器拒绝，CONNECT 的 authority 不会出现在被接受的请求中。nginx 没有保存原始 target 的字段，它是由指针与输入历史定义的幽灵观察。解析函数的合同按 VST 部分正确性读出（N8h）；指针在使用之前不变、单次调用与调用循环的合同如何拼接是人工审查（N8j2）；代入 `nh_pes_t` 跨越两个 Rocq 构建（N8j3） | [`iv-v4.md`](iv-v4.md) |
+| 具体实现验证 IV-II-B3 | Host 合同不说明两种由环境决定的结局：小写副本分配不到内存、选不出虚拟服务器（N8d3）。选中哪个虚拟服务器、使用哪份配置没有建模；有效的服务器名不是 Profile v3 的单独观察，它与转发时写出的 Host 的关系没有结论。`ngx_http_process_host` 的证明针对一份 C 副本，三处写法差异由脚本还原后与源码逐词比较，结构体声明不在比较范围内；合同按部分正确性读出（N8h）；代入 `nh_pes_s` 跨越两个 Rocq 构建（N8d4） | [`iv-v5.md`](iv-v5.md) |
 <!-- END entry limitations-scope -->
 
 ## 6. 文档

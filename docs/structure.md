@@ -628,6 +628,23 @@
 | `implementations/nginx/model/SpecKeepalive.v`、`implementations/nginx/proofs/ngx_http_handler-proof/`、`implementations/nginx/clight/ngx_http_handler-proof/` | IV12、IV16、IV20：`ngx_http_handler` 的函数模型、Clight 执行证明与见证、源码切取脚本 |
 | `implementations/nginx/e2e/KeepLink.v` | IV15、IV17、IV18：一体化内核中合并 Clight 证明与连接模型 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
+| `implementations/nginx/model/SpecHeadersIn.v` | IV22、IV23、IV26：nginx 头部处理函数表、单次调用与查表的程序关系、`Lines`、`dispatch_static` |
+| `implementations/nginx/bridge/IVNgxHand.v`、`implementations/nginx/bridge/IVNgxHandPES.v` | IV24–IV30：单次调用、分派与列表组合的对应定理，`HandP`、`hand_contract`、`local_contracts_h`；`nh_pes_h` |
+| `implementations/nginx/e2e/HandLink.v` | IV24、IV25、IV28、IV29：一体化内核中从 VST 合同读出三个处理函数，得到 `hand_contract_c` 与连接级证据 |
+| `implementations/nginx/model/SpecTarget.v` | IV32–IV34：请求行解析函数的指针标出的原始 target（`TargetP`），与输入历史、分隔符、调用方缓冲区的关系 |
+| `implementations/nginx/bridge/IVNgxTarget.v`、`implementations/nginx/bridge/IVNgxTargetConn.v`、`implementations/nginx/bridge/IVNgxTargetPES.v` | IV33、IV35–IV40：`target_contract`、URI 与 target 的关系、`local_contracts_t`；连接级证据；`nh_pes_t` |
+| `implementations/nginx/model/SpecHostCheck.v` | IV42：请求行 Host 检查的程序侧关系 `HostP`，被调函数的合同 `HostCheck`，指针的位置 `host_seg` |
+| `implementations/nginx/model/SpecProcessHost.v`、`implementations/nginx/proofs/ngx_http_process_host-proof/`、`implementations/nginx/clight/ngx_http_process_host-proof/` | IV45、IV46：`ngx_http_process_host` 的六种结局、VST 合同与证明、C 副本 |
+| `scripts/check-host-copy.py` | IV45：C 副本与 nginx 源码逐词比较 |
+| `implementations/nginx/bridge/IVNgxHost.v`、`implementations/nginx/bridge/IVNgxHostConn.v`、`implementations/nginx/bridge/IVNgxHostPES.v` | IV44、IV47–IV49：`host_contract`、两处 Host 的组合、`local_contracts_s`；连接级证据；`nh_pes_s` |
+| `implementations/nginx/e2e/HostLink.v` | IV43–IV49：一体化内核中从 VST 合同读出两处 Host 检查，得到 `host_line_of`、`host_call` 与连接级证据 |
+| `implementations/nginx/e2e/TargetLink.v` | IV38–IV40：一体化内核中从 VST 合同的后置条件读出 target，得到 `c_target_of` 与连接级证据 |
+| `implementations/nginx/pc-source/headers-in-table.tsv`、`scripts/check-headers-in-table.py` | IV22：处理函数表，与模型和源码双向比较 |
+| `docs/pc-cross-build.tsv`、`scripts/check-cross-build.py` | IV-F03：需要两个构建的结论，共享接口的一致性检查 |
+| `docs/pc-layers.tsv` | IV-F04：分层结论的数据，由 `scripts/pc-report.py` 写入报告 |
+| `docs/iv-v3.md` | IV-II-B1 报告 |
+| `docs/iv-v4.md` | IV-II-B2 报告 |
+| `docs/iv-v5.md` | IV-II-B3 报告 |
 | `docs/iv-v2.md`、`docs/iv-reference-reader.md` | IV-II-A 报告；参考读取器替换的逻辑边界（IV-F02） |
 | `scripts/check-iv.sh`、`docs/iv-v1.md`、`docs/entry/iv.md` | 具体实现验证 IV：公理审计、IV-I 基线报告、入口文档片段 |
 | `scripts/check-mt.sh`、`scripts/mt-indep.py` | MT 检查：无 `Admitted` 与公理、`MTUniverse` 不依赖 FvHttp、基础文件只依赖 Stdlib/PF/PS/MT、全部结论闭合、文档引用存在；独立性审计（基础文件不含候选定义，`MTToy` 与 SD v1.0/DA 的标准与 SD 互不引用） |
@@ -731,6 +748,7 @@
 | `docs/eval-v3.md` | EVAL-III 报告（EVAL21–EVAL30）：语义空间、嵌入与组合项审查、46 个现象的组件、组合、观察判定、双轨统计、结论与证据边界、局限；汇总块脚本生成；数据在 `evidence/eval/round-3/` |
 | `docs/eval-v4.md` | EVAL-IV 报告（EVAL31–EVAL40）：SD 判定对象、单向语义对应、边界与数目判断的审计、归属连接后果维、四个对照、一致率与可比较率（汇总块脚本生成）、结论与使问题可回答所需的工作、局限；数据在 `evidence/eval/round-4/` |
 | `docs/eval-v4b.md` | EVAL-IV 更正轮次报告（EVAL-F13–F16）：对象的四个证据状态（PH-05、PH-18 只达到载体可用）、边界性质一致与完整判定一致、更正 `eval-v4.md` 第 9 节（数目相同不能检验误报；撤回依赖已排除样本的解释）、E 级三层；数据在 `evidence/eval/round-4b/` |
+| `docs/eval-v5.md` | EVAL-V 报告（EVAL41–EVAL50）：三种证据等级、联合表示、前提与组件设定的依据、条件推导的蕴含式、循环与可满足性、L4 与 L5 的两套统计、21 条一般主张、结论与证据边界（汇总块脚本生成）；数据在 `evidence/eval/round-5/` |
 | `docs/eval-v1.md`、`docs/entry/eval.md` | EVAL-I 报告：交叉评审后的修正（EVAL-F01–F04）、历史研究基准的规模与构成、读取状态与证据可靠性、五维外部判断、全文取得后的更正、已有成果索引、验收问题自查、局限与研究负责人的决定；汇总块由 `scripts/check-eval.py --write-summary` 生成；EVAL 研究线的入口文档片段 |
 | `docs/phase-2.md` | 第二阶段（解释充分性）的目标、职责划分、JD-II 至 JD-VI 的入口条件、与候选无关的评价程序、向 EVAL 提出的材料要求、待研究负责人决定的事项 |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |

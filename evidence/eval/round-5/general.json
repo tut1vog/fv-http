@@ -1,0 +1,280 @@
+{
+ "schema": "eval-general/1",
+ "round": "round-5",
+ "note": "协议 v7 第 8 节：21 条一般主张逐条登记。",
+ "rows": [
+  {
+   "claim": "CL-003",
+   "reading": {
+    "direction": "necessary",
+    "text": "两方结束位置一致（HopSI）时不构成威胁（没有边界违反）"
+   },
+   "status": "partial",
+   "refs": [
+    "SDConsolidate.bv_excl",
+    "DAExternal.dupread_only"
+   ],
+   "generality": "universal",
+   "source_specialized": false,
+   "why": "bv_excl：在 Exclusive 成立时 BoundaryViolation 等价于 ¬HopSI，所以「威胁推出不一致」只在 Exclusive 下成立；¬Exclusive（重复读取）时两方结束位置一致也有违反（DAExternal.dupread_only）"
+  },
+  {
+   "claim": "CL-007",
+   "reading": {
+    "direction": "normative",
+    "text": "容忍有歧义的报文是危险的"
+   },
+   "status": "out_of_scope",
+   "why": "评价性主张（「危险」），不在 SD 与 Profile 的陈述范围内"
+  },
+  {
+   "claim": "CL-008",
+   "reading": {
+    "direction": "sufficient",
+    "text": "降级时前端用帧长度、后端用 CL 或 TE，由此产生 H2.CL 与 H2.TE"
+   },
+   "status": "partial",
+   "refs": [
+    "H2Trans.ex_cl_verbatim_smuggles",
+    "H2Trans.ex_cl_from_data_does_not_smuggle"
+   ],
+   "generality": "fixed_instance",
+   "source_specialized": false,
+   "why": "只有 H2.CL 的固定见证（沿用收到的 content-length 时走私）与对照（按 DATA 长度生成时不走私）；没有 H2.TE 的已有定理，也没有对一般降级前端的全称陈述"
+  },
+  {
+   "claim": "CL-030",
+   "reading": {
+    "direction": "sufficient",
+    "text": "存在不含混淆或歧义（合规）的请求造成走私"
+   },
+   "status": "formalized",
+   "refs": [
+    "BodyDev.cl0_backend_smuggles"
+   ],
+   "generality": "fixed_instance",
+   "source_specialized": true,
+   "why": "cl0_backend_smuggles 给出 nginx 前端可写出的合规请求 w，后端（偏差 cl0_all）读出两个请求；主张是存在性的，一个见证足够。偏差 cl0_all 为同一来源加入"
+  },
+  {
+   "claim": "CL-042",
+   "reading": {
+    "direction": "sufficient",
+    "text": "存在有缺陷的超时实现，在暂停后造成 desync"
+   },
+   "status": "formalized",
+   "refs": [
+    "ConnState.pause_desync"
+   ],
+   "generality": "fixed_instance",
+   "source_specialized": true,
+   "why": "pause_desync：超时后复用连接的读法读出第二个请求；主张是存在性的。偏差 reuse_after_timeout 为同一来源加入"
+  },
+  {
+   "claim": "CL-048",
+   "reading": {
+    "direction": "definition",
+    "text": "HTTP/1.1 请求之间没有分隔符，长度有多种指定方式"
+   },
+   "status": "definitional",
+   "refs": [
+    "Catalogue.affects_framing"
+   ],
+   "source_specialized": false,
+   "why": "RFC 9112 的分帧决策点由 Catalogue 列出，affects_framing 标出能移动报文边界的决策点；这是对协议的刻画，没有定理内容"
+  },
+  {
+   "claim": "CL-051",
+   "reading": {
+    "direction": "sufficient",
+    "text": "desync 不只由解析差异造成（提前响应、暂停等）"
+   },
+   "status": "partial",
+   "refs": [
+    "Expect.early_skip_smuggles",
+    "ConnState.pause_desync"
+   ],
+   "generality": "fixed_instance",
+   "source_specialized": false,
+   "why": "early_skip_smuggles（提前响应后继续读取即 CL.0）与 pause_desync（超时）是两个不来自解析差异的固定见证；主张的其余部分（响应需要请求信息、多个头部块）没有对应定理"
+  },
+  {
+   "claim": "CL-052",
+   "reading": {
+    "direction": "definition",
+    "text": "解析差异分为 V-H 与 H-V 两类"
+   },
+   "status": "partial",
+   "refs": [
+    "TwoHop.hap_ngx_vh",
+    "TwoHop.two_hop_no_hv"
+   ],
+   "generality": "parametric",
+   "source_specialized": true,
+   "why": "TwoHop 有 V-H 的固定见证（hap_ngx_vh）与合规重新序列化时没有 H-V 的参数化定理（two_hop_no_hv）；没有以这两类为名的分类定义"
+  },
+  {
+   "claim": "CL-068",
+   "reading": {
+    "direction": "normative",
+    "text": "请求分隔薄弱使微小缺陷常有严重后果，修补实现不足以解决"
+   },
+   "status": "out_of_scope",
+   "why": "后果与经验判断，不在陈述范围内"
+  },
+  {
+   "claim": "CL-075",
+   "reading": {
+    "direction": "normative",
+    "text": "大多数 CRLF 引发的 desync 可以由浏览器触发"
+   },
+   "status": "out_of_scope",
+   "why": "频率性的经验主张"
+  },
+  {
+   "claim": "CL-083",
+   "reading": {
+    "direction": "sufficient",
+    "text": "头部注入可以导致 desync"
+   },
+   "status": "partial",
+   "refs": [
+    "NgxNgx.ngx_ngx_uri_var_smuggles"
+   ],
+   "generality": "fixed_instance",
+   "source_specialized": false,
+   "why": "ngx_ngx_uri_var_smuggles 给出 CR LF 经 $uri 进入请求行、后端读出两个请求的固定见证；它是请求行注入而不是头部注入，「不是低影响」是评价性的"
+  },
+  {
+   "claim": "CL-104",
+   "reading": {
+    "direction": "definition",
+    "text": "请求走私的成因是入口与出口对消息边界的判断不一致"
+   },
+   "status": "definitional",
+   "refs": [
+    "SDAudit.BoundaryViolation",
+    "DAExternal.core_readings"
+   ],
+   "source_specialized": false,
+   "why": "SD v1.0 把走私定义为边界违反（¬HopSI ∨ ¬Exclusive），core_readings 把 ¬HopSI 分解为 Hidden ∨ Overread；这是定义层面的对应"
+  },
+  {
+   "claim": "CL-129",
+   "reading": {
+    "direction": "equivalence",
+    "text": "走私是一台服务器看到一个请求、另一台看到两个"
+   },
+   "status": "partial",
+   "refs": [
+    "MTBaseline.sd_count",
+    "DAExternal.overread_only"
+   ],
+   "generality": "universal",
+   "source_specialized": false,
+   "why": "sd_count：HopSI 与 Exclusive 成立时读方数目不超过写方，所以读方多出请求推出违反；反方向不成立，overread_only 给出数目不多也有违反的例子"
+  },
+  {
+   "claim": "CL-130",
+   "reading": {
+    "direction": "normative",
+    "text": "正常转换应为一个 HTTP/2 请求生成一个 HTTP/1 请求"
+   },
+   "status": "definitional",
+   "refs": [
+    "Downgrade.TransAgree"
+   ],
+   "source_specialized": false,
+   "why": "TransAgree 定义了降级部署的正确性：后端从序列化结果读出的恰好是前端收到的报文序列；它是规范的形式化定义，不是定理"
+  },
+  {
+   "claim": "CL-165",
+   "reading": {
+    "direction": "normative",
+    "text": "代理与后端的处理差异可以被滥用，危害用户或应用所有者"
+   },
+   "status": "out_of_scope",
+   "why": "后果层面的主张"
+  },
+  {
+   "claim": "CL-169",
+   "reading": {
+    "direction": "necessary",
+    "text": "中间方与端点对畸形报文解释不一致是一类弱点"
+   },
+   "status": "partial",
+   "refs": [
+    "Stream.stream_comparable"
+   ],
+   "generality": "universal",
+   "source_specialized": false,
+   "why": "stream_comparable：任意两个 RFC profile 在同一字节上读出的请求序列可比较，所以边界上的不一致需要一方偏离 RFC；这只是必要方向，「弱点」的分类不是定理"
+  },
+  {
+   "claim": "CL-170",
+   "reading": {
+    "direction": "sufficient",
+    "text": "重复或冲突的字段使中间方与服务器对同一字节有不同解析，可以走私"
+   },
+   "status": "partial",
+   "refs": [
+    "SDControls.ctl_p_clte"
+   ],
+   "generality": "fixed_instance",
+   "source_specialized": false,
+   "why": "只有 SDControls 中按 CL.TE 类别写出的配置（encoded，结果写入），没有从重复字段推出分歧的已有定理；Ambiguity.req_unique 反而说明两个 RFC profile 都接受时读法一致"
+  },
+  {
+   "claim": "CL-174",
+   "reading": {
+    "direction": "definition",
+    "text": "请求走私利用中间方与后端对请求解析的差异"
+   },
+   "status": "definitional",
+   "refs": [
+    "SDAudit.BoundaryViolation",
+    "DAExternal.core_readings"
+   ],
+   "source_specialized": false,
+   "why": "同 CL-104：SD v1.0 的边界违反定义与 core_readings"
+  },
+  {
+   "claim": "CL-175",
+   "reading": {
+    "direction": "sufficient",
+    "text": "恶意请求中暗含第二个请求，通常借助 Content-Length 与 Transfer-Encoding"
+   },
+   "status": "partial",
+   "refs": [
+    "BodyDev.cl0_backend_smuggles",
+    "SDControls.ctl_p_clte"
+   ],
+   "generality": "fixed_instance",
+   "source_specialized": false,
+   "why": "cl0_backend_smuggles 给出内容中暗含第二个请求的固定见证（借助 CL.0 偏差，不是 CL 与 TE）；ctl_p_clte 是 CL.TE 的 encoded 配置；「通常」是频率主张"
+  },
+  {
+   "claim": "CL-177",
+   "reading": {
+    "direction": "definition",
+    "text": "响应走私：注入的内容使一个响应被客户端读作多个"
+   },
+   "status": "partial",
+   "refs": [
+    "RespWriters.node_cl_poison"
+   ],
+   "generality": "fixed_instance",
+   "source_specialized": false,
+   "why": "node_cl_poison 给出一个固定见证：四个读取方都把第二个响应读成内容为 evil 的 200；没有响应走私的一般定义或全称定理"
+  },
+  {
+   "claim": "CL-178",
+   "reading": {
+    "direction": "normative",
+    "text": "响应走私通常借助 Content-Length 与 Transfer-Encoding 的重复字段"
+   },
+   "status": "out_of_scope",
+   "why": "频率性的经验主张"
+  }
+ ]
+}

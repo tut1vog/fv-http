@@ -1,0 +1,410 @@
+{
+ "schema": "eval-derivation/1",
+ "round": "round-5",
+ "note": "协议 v7 第 3 节：round-2b 中 strict 或 conditional 的每一行；独立解释是否成立由 check-eval.py 推出。",
+ "rows": [
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-033",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "premises": [
+    "PR-01"
+   ],
+   "conclusion": "w 的视图是带内容 w_prefix 的 POST /x，后端从它读出 POST /x（空内容）与 GET /evil",
+   "implication": "PR-01 ⇒ Q（BodyDev.cl0_backend_smuggles）",
+   "checked": "BodyDev.cl0_backend_smuggles",
+   "covers": [
+    {
+     "text": "后端忽略 Content-Length",
+     "by": "接受的前提：后端不读内容（cl0_all）"
+    },
+    {
+     "text": "前端转发的内容成为下一个请求的开头",
+     "by": "后端从 w 读出 POST /x（空内容）与 GET /evil，GET /evil 是 w 的内容 w_prefix"
+    },
+    {
+     "text": "请求本身合规",
+     "by": "w 满足 ngx_front，由 Pair.ngx_front_ok 是合规写出（指转发的请求，不是客户端请求）"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受来源对后端的陈述后，结论覆盖主张的每个合取项；固定例子，主张只说能够发生"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-102",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "premises": [
+    "PR-02"
+   ],
+   "conclusion": "带偏差的读法读出空内容并留下 w_prefix；RFC 读法把 w_prefix 读作内容",
+   "implication": "PR-02 ⇒ Q（BodyDev.zero_cl_hops_disagree）",
+   "checked": "BodyDev.zero_cl_hops_disagree",
+   "covers": [
+    {
+     "text": "代理认为请求没有内容",
+     "by": "接受的前提：一方不读内容（cl0_all）"
+    },
+    {
+     "text": "Web 服务器按 Content-Length 读取内容",
+     "by": "RFC 读法把 w_prefix 读作内容"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受「一方不读内容」后，两个合取项都由结论给出；后果（缓存被投毒）不在主张的这两个合取项中，主张原文的后果部分见 F-155，本行不计"
+  },
+  {
+   "phenomenon": "PH-08",
+   "claim": "CL-043",
+   "theorem": "ConnState.pause_desync",
+   "premises": [
+    "PR-03"
+   ],
+   "conclusion": "不停顿时读出 /x；超时后关闭读不出请求；超时后复用读出 /x 与 /evil",
+   "implication": "PR-03 ⇒ Q（ConnState.pause_desync）",
+   "checked": "ConnState.pause_desync",
+   "covers": [
+    {
+     "text": "超时后只读了半个请求却保留连接",
+     "by": "接受的前提：服务器在超时后复用连接（布尔输入）"
+    },
+    {
+     "text": "后半部分被当作新请求",
+     "by": "超时后复用时读出 /x 与 /evil"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受来源对服务器的陈述后，两个合取项都由结论给出；固定例子"
+  },
+  {
+   "phenomenon": "PH-09",
+   "claim": "CL-070",
+   "theorem": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "premises": [
+    "PR-04"
+   ],
+   "conclusion": "nginx 接受 uri_req；规范化后的路径含 CR LF，不是 slash_safe；后端读出 GET /a 与 GET /admin",
+   "implication": "PR-04 ⇒ Q（NgxNgx.ngx_ngx_uri_var_smuggles）",
+   "checked": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "covers": [
+    {
+     "text": "前端把解码出的 CRLF 写入转发给上游的请求",
+     "by": "解码由 NgxUri.ngx_norm 给出（uri_t 解码为含 CR LF 的 uri_dec）；写入请求行是接受的前提（uri_write 由作者按 nginx 源码写出，不是模型推出）"
+    },
+    {
+     "text": "上游把它当作换行",
+     "by": "后端从 uri_write 读出 GET /a 与 GET /admin 两条请求"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "round-2 记为 strict。复核：写出 uri_write 是作者手写的 qwrite（目标取 uri_dec），「前端把 $uri 写进请求行」没有由模型推出，是接受的前提；所以是条件蕴含"
+  },
+  {
+   "phenomenon": "PH-12",
+   "claim": "CL-028",
+   "theorem": "ConnState.first_request_routing",
+   "premises": [
+    "PR-05"
+   ],
+   "conclusion": "逐条路由得到 a、b；按首个请求路由得到 a、a",
+   "implication": "PR-05 ⇒ Q（ConnState.first_request_routing）",
+   "checked": "ConnState.first_request_routing",
+   "covers": [
+    {
+     "text": "前端按第一个请求的 Host 路由整个连接",
+     "by": "接受的前提：前端采用按首个请求路由（round-2b 登记为前提）"
+    },
+    {
+     "text": "任意 Host 的后续请求到达该后端",
+     "by": "按首个请求路由时第二条（Host 为 b）被路由到 a"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受来源对前端的陈述后，结论给出主张的两个合取项"
+  },
+  {
+   "phenomenon": "PH-12",
+   "claim": "CL-028",
+   "theorem": "TwoHop.first_request_routing_pair",
+   "premises": [
+    "PR-06"
+   ],
+   "conclusion": "逐条读到 a、internal；按首个请求路由得到 a、a",
+   "implication": "PR-06 ⇒ Q（TwoHop.first_request_routing_pair）",
+   "checked": "TwoHop.first_request_routing_pair",
+   "covers": [
+    {
+     "text": "前端按第一个请求的 Host 路由整个连接",
+     "by": "接受的前提：前端采用按首个请求路由（round-2b 登记为前提）"
+    },
+    {
+     "text": "任意 Host 的后续请求到达该后端",
+     "by": "按首个请求路由时第二条（Host 为 internal）被路由到 a"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受来源对前端的陈述后，结论给出主张的两个合取项"
+  },
+  {
+   "phenomenon": "PH-19",
+   "claim": "CL-009",
+   "theorem": "H2Trans.ex_cl_verbatim_smuggles",
+   "premises": [
+    "PR-07"
+   ],
+   "conclusion": "后端读出两条请求，第二条目标为 /evil",
+   "implication": "PR-07 ⇒ Q（H2Trans.ex_cl_verbatim_smuggles）",
+   "checked": "H2Trans.ex_cl_verbatim_smuggles",
+   "covers": [
+    {
+     "text": "降级前端不核对 content-length",
+     "by": "接受的前提：翻译沿用收到的 content-length（t_verbatim）"
+    },
+    {
+     "text": "后端按较短的 Content-Length 提前结束",
+     "by": "后端读出两条请求"
+    },
+    {
+     "text": "剩余数据成为下一个请求的前缀",
+     "by": "第二条请求的目标是 /evil，来自 DATA 中多出的字节"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受来源对前端的陈述后，结论覆盖每个合取项；固定例子"
+  },
+  {
+   "phenomenon": "PH-19",
+   "claim": "CL-009",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "premises": [
+    "PR-08"
+   ],
+   "conclusion": "后端读出两条请求，第二条目标为 /evil",
+   "implication": "PR-08 ⇒ Q（H2Stream.ex_progressive_smuggles）",
+   "checked": "H2Stream.ex_progressive_smuggles",
+   "covers": [
+    {
+     "text": "降级前端不核对 content-length",
+     "by": "接受的前提：前端逐段写出，不等内容收齐核对（serialize_progressive）"
+    },
+    {
+     "text": "后端按较短的 Content-Length 提前结束",
+     "by": "后端读出两条请求"
+    },
+    {
+     "text": "剩余数据成为下一个请求的前缀",
+     "by": "第二条请求的目标是 /evil"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "同上"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-037",
+   "theorem": "Browser.csd_smuggles",
+   "premises": [
+    "PR-09"
+   ],
+   "conclusion": "fetch 允许 f_att；浏览器写出带内容 w_prefix 的 POST /x；后端读出 POST /x（空内容）与 GET /evil",
+   "implication": "PR-09 ⇒ Q（Browser.csd_smuggles）",
+   "checked": "Browser.csd_smuggles",
+   "covers": [
+    {
+     "text": "服务器忽略 Content-Length",
+     "by": "接受的前提：后端对 /x 不读内容（skip_x）"
+    },
+    {
+     "text": "请求可由浏览器跨域发出",
+     "by": "fetch_allowed f_att = true，浏览器写出带内容的 POST /x"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受来源对服务器的陈述后，两个合取项都由结论给出"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-036",
+   "theorem": "Browser.csd_hijack",
+   "premises": [
+    "PR-10"
+   ],
+   "conclusion": "浏览器写出 POST /x 与受害者的 GET /；后端把受害者的请求读成 GET /redirect",
+   "implication": "PR-10 ⇒ Q（Browser.csd_hijack）",
+   "checked": "Browser.csd_hijack",
+   "covers": [
+    {
+     "text": "服务器忽略浏览器请求的 Content-Length",
+     "by": "接受的前提：后端对 /x 不读内容（skip_x）"
+    },
+    {
+     "text": "浏览器连接上的下一个请求被加上前缀",
+     "by": "受害者的 GET / 在后端被读成 GET /redirect"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受来源对服务器的陈述后，两个合取项都由结论给出；固定例子"
+  },
+  {
+   "phenomenon": "PH-43",
+   "claim": "CL-161",
+   "theorem": "RespWriters.node_cl_poison",
+   "premises": [
+    "PR-11"
+   ],
+   "conclusion": "四个读者都把第二个响应读成内容为 evil 的 200",
+   "implication": "PR-11 ⇒ Q（RespWriters.node_cl_poison）",
+   "checked": "RespWriters.node_cl_poison",
+   "covers": [
+    {
+     "text": "内容中封装了另一个响应",
+     "by": "接受的前提：写出的 Content-Length 与内容不一致（n_wire）"
+    },
+    {
+     "text": "被当作后续请求的响应",
+     "by": "四种读者都把第二个响应读成内容为 evil 的 200"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是固定字节上读出的请求或响应（或前缀性质），不是 SD 或另一个已命名形式标准的判定；round-4b 中这些对象没有 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受来源的陈述后，结论覆盖两个合取项；固定例子"
+  },
+  {
+   "phenomenon": "PH-51",
+   "claim": "CL-111",
+   "theorem": "ExpectTiming.expect_timing_safe",
+   "premises": [
+    "PR-12",
+    "PR-13"
+   ],
+   "conclusion": "后端读到的是完整发出的请求的某个前缀的视图",
+   "implication": "PR-12 ∧ PR-13 ⇒ Q（ExpectTiming.expect_timing_safe）",
+   "checked": "ExpectTiming.expect_timing_safe",
+   "covers": [
+    {
+     "text": "Expect 变体下出口关闭连接",
+     "by": "接受的前提：服务器不在发出最终响应后跳过内容（关闭连接满足它）"
+    },
+    {
+     "text": "没有走私",
+     "by": "后端读到的是完整发出的请求的前缀"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是「后端读到的是写出的某个前缀」一类的成对定理形状；仓库中没有以它命名的安全标准，也不是 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受来源对出口的陈述与客户端动作合规后，结论给出「没有走私」"
+  },
+  {
+   "phenomenon": "PH-52",
+   "claim": "CL-112",
+   "theorem": "TwoHop.two_hop_no_hv",
+   "premises": [
+    "PR-14"
+   ],
+   "conclusion": "RFC 后端看到的每个字段都与前端写出的某个字段相似；nginx 后端看到的每个字段都是前端写出的字段",
+   "implication": "PR-14 ⇒ Q（TwoHop.two_hop_no_hv）",
+   "checked": "TwoHop.two_hop_no_hv",
+   "covers": [
+    {
+     "text": "入口用自己的字段替换变体",
+     "by": "接受的前提：写出是合规重新序列化的（qw_ok_ctl）"
+    },
+    {
+     "text": "变体没有到达出口",
+     "by": "后端看到的每个字段都来自前端写出的字段"
+    }
+   ],
+   "criterion": {
+    "value": "none",
+    "why": "结论是「后端读到的是写出的某个前缀」一类的成对定理形状；仓库中没有以它命名的安全标准，也不是 SD 判定"
+   },
+   "quantifier": {
+    "value": "ok",
+    "why": "主张的量词是 exists，一个见证足够"
+   },
+   "why": "接受来源对入口的陈述后，结论给出两个合取项"
+  }
+ ]
+}

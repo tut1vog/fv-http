@@ -79,7 +79,7 @@ N8k 没有被整体消除。它拆成四行：两行机器证明，两行人工�
 | `KeepLink.keepalive_close`、`KeepLink.close_contract` | 取 `KR := KaRun ge`，与 Clight 证明合并 | 一体化构建（Rocq 9.1.1） |
 | `KeepLink.conn_evidence`、`KeepLink.conn_profile` | 连接级证据与符合性，`CloseR := CloseK (KaRun ge)` | 一体化构建 |
 
-`nh_pes_k` 没有放进一体化构建，因为它需要两个连接模型的全部文件。在那里它的前提 `KeepaliveOf KR` 与 `KeepLink.keepalive_of` 是同一个陈述，但这一步合并没有由同一个内核检查。
+`nh_pes_k` 没有放进一体化构建，因为它需要两个连接模型的全部文件。在那里它的前提 `KeepaliveOf KR` 与 `KeepLink.keepalive_of` 是同一个陈述，但这一步合并没有由同一个内核检查。这一边界登记为 N8k4，见 [`iv-v3.md`](iv-v3.md#iv-f03)。
 
 **提前关闭单独处理。** 上面的合同只说 `ngx_http_handler` 的局部决策。之后 nginx 还会在 15 处把 `r->keepalive` 清零，原因是配置、连接历史、时间、响应内容或进程退出。`IStep` 用两种方式容纳它：参数 `early`，以及在任何状态都允许的 `SClose`。`IVNgxClose.final_close` 写明最终标志是局部决策与清零的析取。何时发生提前关闭属于环境，这里没有证明；“之后只会清零，不会再置一”依靠赋值表与审查（N8k3）。
 
@@ -108,4 +108,4 @@ N8k 没有被整体消除。它拆成四行：两行机器证明，两行人工�
 
 - 直线代码加位域的小函数，直接在 Clight 小步语义上证明是可行的，`ClightDet` 可以重用。含循环或外部调用的函数仍应使用 VST。
 - 收益最大的是先查清一条人工前提究竟对应哪几段代码。N8k 的输入早已证明，缺的只是一个 `switch`。
-- 下一轮 IV-II-B 建议从 N8i 开始：头部处理函数的分派与唯一性检查。它与本轮的 `connection_type` 折叠直接相连。
+- IV-II-B 从 N8i 开始（已由 [`iv-v3.md`](iv-v3.md) 完成 B1）：头部处理函数的分派与唯一性检查。它与本轮的 `connection_type` 折叠直接相连。

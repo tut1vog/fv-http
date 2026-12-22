@@ -1,0 +1,86 @@
+{
+  "id": "nginx/ngx_http_process_host-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_process_host accepts one Host line with a valid value, stores it, and sets the server name when the request line has not",
+  "subject": "nginx:src/http/ngx_http_request.c:ngx_http_process_host",
+  "tags": [
+    "component:http-request",
+    "input:client"
+  ],
+  "proves": [],
+  "refutes": [],
+  "uses": [
+    "nginx/ngx_http_validate_host-proof"
+  ],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/Verif_process_host.v",
+      "name": "Verif_process_host.body_ngx_http_process_host",
+      "text": "Lemma body_ngx_http_process_host {XR : Type} (Rq : XR -> mpred) : semax_body Vprog (Gprog Rq) f_ngx_http_process_host (ngx_http_process_host_spec Rq)."
+    },
+    {
+      "file": "theories/SpecProcessHost.v",
+      "name": "SpecProcessHost.process_host_ok",
+      "text": "Theorem process_host_ok set v srv mem vs : ho_env (process_host set v srv mem vs) = false -> ho_ok (process_host set v srv mem vs) = negb set && match host_model v with Some _ => true | None => false end."
+    }
+  ],
+  "assumptions": [
+    "Rocq standard library and VST axioms, as Print Assumptions reports them",
+    "CompCert Clight semantics and clightgen (arm64-macosx)",
+    "the C copy: request structs cut to the fields used, ngx_log_error as fixed-arity stand-ins evaluated always, struct copies written as member assignments, not static; scripts/check-host-copy.py undoes these changes and compares the function with nginx 1.31.10",
+    "contracts of the callees ngx_http_finalize_request, ngx_http_close_request, ngx_http_set_virtual_server, ngx_log_error_core (HostDefs.v); that of ngx_http_validate_host is the one proved in ngx_http_validate_host-proof",
+    "whether ngx_http_set_virtual_server selects a server, and which, is not specified"
+  ],
+  "tool": "rocq+vst",
+  "check": "tools/build-unit.sh",
+  "tests": [],
+  "tool_version": "rocq 9.1.1, VST 2.17, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "theories/HostDefs.v",
+      "role": "proof",
+      "sha256": "3f6870333accad7187613331df4c3e470ef6eef85f49369b2bf4d1544ab11445"
+    },
+    {
+      "path": "theories/Verif_process_host.v",
+      "role": "proof",
+      "sha256": "019a06ab0fd0b93443c38cdd0e16fac9d0a85020a7921299f533ab8d91adc04b"
+    },
+    {
+      "path": "theories/LogFmt.v",
+      "role": "model",
+      "sha256": "7510b0c1db896b40ff1c63305de98d3aee8be18f23b4671d803731a80b636a2b"
+    },
+    {
+      "path": "theories/SpecHost.v",
+      "role": "model",
+      "sha256": "f0fe7c94f4a2280d51768d4b323328f962a8643aeebedadb0a792071e3a15c18"
+    },
+    {
+      "path": "theories/SpecProcessHost.v",
+      "role": "model",
+      "sha256": "d7ff5b3b49b106d54784a987d64999304b350294838848e7826169c7e8a42d6a"
+    },
+    {
+      "path": "c/ngx_http_process_host.c",
+      "role": "input",
+      "sha256": "6fe35d58a4b30e5e102bc937791be879dddea1a32f141a17a99063baa31a1089"
+    }
+  ],
+  "revision": 1,
+  "written_at": "2026-12-22T07:50:00+00:00",
+  "body": "IV-II-B3 (docs/iv-v5.md), written in fv-http. The contract separates six ends (SpecProcessHost.hout): accepted with the server name set, accepted with the name of the request line kept, a second Host line (400), a value that ngx_http_validate_host declines (400), no memory for the lower-case copy (500), no virtual server. The last two are the environment's."
+}

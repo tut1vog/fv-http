@@ -33,13 +33,15 @@ for line in open(os.path.join(ng, "units.tsv")):
         err.append(f"{unit}: {ported} missing")
     elif sha(p) != h:
         err.append(f"{unit}: {ported} differs from fv-nginx {orig}")
+# Models no VST unit stages: used by bridge/ and e2e/ only.
+BRIDGE_ONLY = {"model/SpecHeadersIn.v", "model/SpecTarget.v", "model/SpecHostCheck.v"}
 for d in ("model", "proofs", "clight", "difftest"):
     for dp, _, fs in os.walk(os.path.join(ng, d)):
         for f in fs:
             rel = os.path.relpath(os.path.join(dp, f), ng)
             if f == "dune" and d == "model":
                 continue
-            if rel not in listed:
+            if rel not in listed | BRIDGE_ONLY:
                 err.append(f"{rel}: not in units.tsv")
 
 models = set(os.listdir(os.path.join(ng, "model")))

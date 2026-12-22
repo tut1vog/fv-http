@@ -10,7 +10,9 @@
   check-e2e.py --closure --write   rewrite e2e/closure.txt
 
 No e2e/*.v file may contain Admitted, admit, Axiom, Parameter or Conjecture
-(checked by both modes).
+(checked by both modes), nor the command Abbreviation: these files are compiled
+as they stand by Rocq 9.1.1, which does not have it (build-e2e.sh respells it
+only in the fv-http files it stages).
 """
 import glob
 import os
@@ -89,6 +91,8 @@ def no_admits():
         for w in ('Admitted', 'admit', 'Axiom', 'Parameter', 'Conjecture'):
             if re.search(r'\b%s\b' % w, s):
                 bad.append('%s: %s' % (os.path.relpath(f, REPO), w))
+        if re.search(r'^\s*((Local|Global)\s+)?Abbreviation\s', s, re.M):
+            bad.append('%s: Abbreviation (Rocq 9.1.1 reads it as Notation)' % os.path.relpath(f, REPO))
     return bad
 
 

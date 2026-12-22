@@ -60,6 +60,14 @@ N8m	PCNgxFinal.caller_classify	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is Loc
 N8m	PCNgxFinal.caller_unproved	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
 N8m	PCNgxFinal.wait_hdr_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
 N8m	PCNgxFinal.wait_len_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8i	HandLink.hand_contract_c	stmt:RestC	premise	N8i2	the contracts of the Host, User-Agent and Proxy-Connection handlers; hand_contract_ch takes the first from HostLink.host_call (N8i7, N8d3)
+N8i	HostLink.hand_contract_ch	stmt:RestC2	premise	N8i2	the contracts of the User-Agent and Proxy-Connection handlers
+N8i	HostLink.hand_contract_ch	stmt:RunTable	premise	N8i3	the running hash table holds the static rows
+N8i	HandLink.hand_contract_c	stmt:RunTable	premise	N8i3	the running hash table holds the static rows
+N8d1	*	stmt:HostCheck	generic	-	the callee's contract; HostLink.check_contract supplies it (N8d)
+N8i1	IVNgxHand.hand_contract	stmt:HandlerContracts	generic	-	one contract per handler and one for the lookup; HandLink.c_contracts supplies them (N8i)
+N8i1	IVNgxHand.lines_refine	sec:HC	generic	-	HandlerContracts, as in hand_contract
+N8i1	IVNgxHand.dispatch_refines	stmt:RunTable	generic	-	the table of the generic theorem; its instance is N8i's premise N8i3
 N8k1	KaWit.ka_run_exact	sec:Mr	generic	-	the range of the C field method; ka_run_model does not have it
 N8k1	KaWit.ka_run_exact	sec:Vr	generic	-	the range of the C field http_version; ka_run_model does not have it
 N8k1	KaWit.ka_run_exact	sec:Cr	generic	-	the range of the C field connection_type (2 bits); ka_run_model does not have it
@@ -88,6 +96,24 @@ P4	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (co
 P4	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
 P4	*	stmt:Env	premise	N10 N15	nginx side of the domain
 P4	*	stmt:IGave	premise	H10	HAProxy side of the domain: never gave up
+P5	IVNgxTargetPES.nh_pes_t	sec:HK	premise	N8k	the close decision behind KeepaliveOf
+P5	IVNgxTargetPES.nh_pes_t	sec:HC	premise	N8i	the single handler calls behind HandlerContracts
+P5	IVNgxTargetPES.nh_pes_t	sec:HT	premise	N8j	the target relation behind TargetOf
+P5	IVNgxTargetPES.nh_pes_t	sec:Lhost	premise	N8d N8h	the Host relation behind its contract; the contracts read as relations
+P5	IVNgxTargetPES.nh_pes_t	sec:Lprh	premise	N8f	process_request_header
+P5	IVNgxTargetPES.nh_pes_t	sec:Hh	premise	N11	the configured Host value is not empty
+P5	IVNgxTargetPES.nh_pes_t	sec:Hpart	premise	N11	body parts concatenate
+P5	IVNgxTargetPES.nh_pes_t	stmt:Env	premise	N10 N15	nginx side domain
+P5	IVNgxTargetPES.nh_pes_t	stmt:IGave	premise	H10	HAProxy side domain next to nginx
+P5	IVNgxHostPES.nh_pes_s	sec:HK	premise	N8k	the close decision behind KeepaliveOf
+P5	IVNgxHostPES.nh_pes_s	sec:HC	premise	N8i	the single handler calls behind HandlerContracts
+P5	IVNgxHostPES.nh_pes_s	sec:HT	premise	N8j	the target relation behind TargetOf
+P5	IVNgxHostPES.nh_pes_s	sec:HH	premise	N8d N8h	the Host relation behind its contract; the contracts read as relations
+P5	IVNgxHostPES.nh_pes_s	sec:Lprh	premise	N8f	process_request_header
+P5	IVNgxHostPES.nh_pes_s	sec:Hv	premise	N11	the configured Host value is not empty
+P5	IVNgxHostPES.nh_pes_s	sec:Hpart	premise	N11	body parts concatenate
+P5	IVNgxHostPES.nh_pes_s	stmt:Env	premise	N10 N15	nginx side domain
+P5	IVNgxHostPES.nh_pes_s	stmt:IGave	premise	H10	HAProxy side domain next to nginx
 P4e	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	LocalContracts: the five local relations are in their function models
 P4e	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
 P4e	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
