@@ -1,7 +1,7 @@
 {
  "schema": "td-frozen/1",
  "version": "TD-α v1.0",
- "status": "冻结候选：待 TD80 的 TD 与 JDC 验收；合并 PR 554 的提交即冻结提交",
+ "status": "冻结候选：待研究负责人确认与 TD80 的 TD、JDC 验收；PR 554 的内容合并到 main 不代表冻结或验收，冻结提交在确认时登记",
  "contract": "jdc-contract/1.1",
  "report": "docs/td-v1.0.md",
  "entry": [

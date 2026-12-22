@@ -256,16 +256,16 @@
 | `TDAlphaReach.t1_same` | T₁ 的观察与关系表分不出拒绝与关闭 | — |
 
 <!-- entry results-main 1205 -->
-- **TD-V：TD-α v1.0 冻结（TD-F34–F39、TD71–TD80）。** 正式读方合同改为可达历史合同，全历史合同的证据合法迁移；可靠性、单调性、联合保证、判定入口、补全稳定性、语言权衡、并集不是矩形、不完整与弱排中律限制都在新合同上重新证明。证据转换只填入未知项，域外与未表示的不一致报告为冲突；良构证据下保证恰是三种合法组合。不拒绝不分歧与完整读取分开。冻结清单固定入口、语言、规则、输出与所需输入、主张与实现义务（17 项，没有一项已证明），冻结文件的代码散列由检查固定。冻结只表示定义稳定，不表示成功。见 [`td-v1.0.md`](td-v1.0.md)、[`td-final.md`](td-final.md)。
+- **TD-V：TD-α v1.0 冻结候选，待研究负责人确认（TD-F34–F39、TD71–TD80）。** 正式读方合同改为可达历史合同，全历史合同的证据合法迁移；可靠性、单调性、联合保证、判定入口、补全稳定性、语言权衡、并集不是矩形、不完整与弱排中律限制都在新合同上重新证明。证据转换只填入未知项，域外与未表示的不一致报告为冲突；良构证据下保证恰是三种合法组合。不拒绝不分歧与完整读取分开。冻结清单固定入口、语言、规则、输出与所需输入、主张与实现义务（17 项，没有一项已证明），冻结文件的代码散列由检查固定。冻结只表示定义稳定，不表示成功。见 [`td-v1.0.md`](td-v1.0.md)、[`td-final.md`](td-final.md)。
 
 <!-- entry results-proved 1310 -->
 - TD71–TD75（TD-V）：可达历史版本的统一保证及其可靠性、证据迁移、语言单调性与 TD-IV-B 结论的迁移；证据良构与冲突报告；良构证据下判定条件恰是三种合法组合；不拒绝不分歧不推出完整读取。全部不含公理。
 
 <!-- entry roadmap-done 2007 -->
-| TD-V（TD-F34–F39、TD71–TD80） | 完成，待 TD 与 JDC 冻结验收：TD-α v1.0 的正式合同、入口、证据一致性、冻结清单与变更规则；`make check-td`、`make check-td-measure` | [`td-v1.0.md`](td-v1.0.md) |
+| TD-V（TD-F34–F39、TD71–TD80） | 冻结候选，待研究负责人确认与 TD、JDC 冻结验收：TD-α v1.0 的正式合同、入口、证据一致性、冻结清单与变更规则；`make check-td`、`make check-td-measure` | [`td-v1.0.md`](td-v1.0.md) |
 
 <!-- entry limitations-scope 3331 -->
-- **TD-α v1.0（TD-V）**：冻结的是数学候选，不是实现保证；17 项组件表示义务没有一项已证明；Parted 完整元组的恢复是 OPEN；两个正式语言上可达历史版本的覆盖是否严格更大没有证明。见 [`td-v1.0.md`](td-v1.0.md) 第 4、6、10 节。
+- **TD-α v1.0（TD-V）**：待确认冻结的是数学候选，不是实现保证；17 项组件表示义务没有一项已证明；Parted 完整元组的恢复是 OPEN；两个正式语言上可达历史版本的覆盖是否严格更大没有证明。见 [`td-v1.0.md`](td-v1.0.md) 第 4、6、10 节。
 
 <!-- entry architecture-relations 6975 -->
 | 冻结清单 → TD-α v1.0 的定义与检查（TD-V） | 定理：`TDAlphaReach.guarR_sound`、`TDAlphaEntry.decideAlpha_iff_wf`、`TDAlphaEntry.wf_no_conflict` | `evidence/td/frozen/manifest.json`、`theories/TDAlphaEntry.v`、`theories/TDAlphaReach.v` | JDC 复核；真实组件证据 |
