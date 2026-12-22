@@ -2118,7 +2118,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `MTFinite.obs_rep_safety` | 观察上的布尔表示加像的精确列表判定全局性质 | 两项数据 |
-| `MTFinite.obs_listing_not_decision` | 有限、充分、可精确列出仍推不出判定 | 否则得到 LEM |
+| `MTFinite.obs_listing_not_decision` | 由充分性与精确像列表对任意性质统一得到判定数据，至少承担排中律 | 逻辑强度下界 |
 | `MTFinite.listed_exact` | 有限覆盖加成员可判定给出精确列表 | `BoolDec` |
 | `MTComput.computable_data` | 模型可计算推出有判定数据 | — |
 | `MTComput.mod_not_computable` | 有判定数据不推出模型可计算 | 整除模型 |
@@ -2128,7 +2128,23 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTComput.lem_not_computable` | 逻辑可判定不推出可计算 | LEM 作前提 |
 | `MTComput.principle_relations` | LEM、DNE、LPO、WLPO、MP 之间已证关系 | — |
 
-## 64. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
+## 68. 元理论 MT-IV-D（MT-F38–MT-F41、MT121–MT130）
+
+见 [`mt-v13.md`](mt-v13.md)。一般抽象层与合成模型；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTComput.decides_data` | 给定程序返回判定数据 | 正确性证明 |
+| `MTComput.reduction_must_compute`、`MTComput.composition_must_hold` | 保持定理的两个前提各自不可省 | 参考模型 |
+| `MTRelDec.ker_iff_factor` | 两种充分性表述等价 | — |
+| `MTRelDec.abs_from_rep` | 代表元函数给出抽象判定器 | 充分性、判定数据 |
+| `MTRelDec.image_dec` | 像上判定器由搜索取得 | `nat` 域、域可判定 |
+| `MTRelDec.no_total_abstract` | 充分且性质可判定，仍无可计算的全局抽象判定器 | 模型可枚举、取反封闭 |
+| `MTRelDec.each_not_uniform` | 逐个可计算而无统一程序 | LEM 作前提 |
+| `MTRelDec.on_transfer` | 合法域上的可计算性传递 | `PreComposes`、可计算归约 |
+| `MTRelDec.legal_domain_matters` | 合法域改变可计算性结论 | 参考模型 |
+
+## 68. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
 
 EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 62 条已有定理，每条都按源码陈述记下量词、前提、结论、是否固定实例，以及「它不说什么」。陈述散列由 `scripts/check-eval.py` 核对。登记不评分，也不表示定理能解释所关联的现象。例如：`Kettle.cl0_needs_a_deviation` 对所有 RFC profile 成立，但只在一段固定载荷上；`SDControls.ctl_p_clte` 是作者按公开类别写出的抽象配置上的计算，属于分类；`BodyDev.pair_ngx_xspec` 的前提恰好排除了 CL.0 所需的情形。见 [`eval-v1.md`](eval-v1.md) 第 5 节。
 
@@ -2150,6 +2166,10 @@ EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 
 | `IVNgxHap.nh_pes` | 同上，三个前提已消去；观察属于参考双端系统 | nginx 局部合同、配置、`Env`、`IGave` |
 | `IVNgxHap.nh_pes_witness` | 两请求联合运行同时满足全部前提，观察有两个输入、两个输出 | 具体配置 |
 | `IVNgxHap.nh_pes_excludes` | 没有转发的提交违反 `GuarE` 与 `CausalE` | — |
+
+## 69. 理论解释能力评价 EVAL-II（EVAL11–EVAL20）
+
+EVAL-II 没有新增或修改定理。`evidence/eval/round-2/audit.json` 按源码陈述复核 62 条已有定理，记下普遍性、每条前提的种类与依据、可满足性见证和定理侧结论泄漏。要点：全称与参数化定理（如 `Ambiguity.req_unique`、`BodyDev.pair_ngx_xspec`、`TwoHop.two_hop_no_hv`）说明的是「满足前提时不发生」；正面描述现象的固定实例（如 `BodyDev.cl0_backend_smuggles`、`ConnState.pause_desync`、`Browser.csd_smuggles`）把偏差写在陈述里；唯一严格蕴含来源主张的是 `NgxNgx.ngx_ngx_uri_var_smuggles`；`RSer.no_response_splitting_through_proxy`、`NgxFwd.ngx_fwd_dev_1xx_split`、`H2Resp.head_response_no_content` 没有登记可满足性见证。见 [`eval-v2.md`](eval-v2.md) 第 3、7 节。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

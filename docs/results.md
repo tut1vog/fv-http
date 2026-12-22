@@ -40,7 +40,9 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **元理论 MT-IV-A：有效表示与判定的基础。** [`docs/mt-v10.md`](mt-v10.md)。判定分 `Prop` 析取、和类型、布尔过程三层；唯一选择是从前者得到统一函数的充分条件（`MTEffPres.log_uniform_uc`），两个半判定加析取则直接给出布尔过程数据（`MTEffPres.post_dec_data`）。研究对象有可判定相等时，表示的覆盖已经给出编码器与任意两表示间的翻译（`MTEffPres.cover_encoder`、`MTEffPres.search_translation`）；否则换表示需要翻译数据（`MTEffPres.transport_code`）。对每个性质都要求判定过程推出排中律（`MTEffPres.uniform_all_lem`）。
 - **理论解释能力评价（EVAL）。** 回答一个问题：对已公开的 HTTP desync / 请求走私研究，能否脱离具体实现，只凭 Profile 属性及其组合，通过 SD 与相关理论解释其现象。EVAL-I 只建立基准，不评分。协议、评级尺度与 Schema 先于任何基准数据合并并冻结（[`docs/eval-protocol.md`](eval-protocol.md)；交叉评审后的 v2 见 [`docs/eval-protocol-v2.md`](eval-protocol-v2.md)：外部判断分边界、数目、归属、连接、后果五维并各自绑定事实，冻结锚定合并提交，证据可靠性与充分性分开）。基准逐节穷举 27 份 A 层来源，包括 Kettle 2019–2025、CRLF 2026、九篇学术论文、Node.js 与 Pingora 公告、CVE 与 CWE/CAPEC，另登记 11 份 B 层书目。去重后主分母 D = 46 个现象，另有 4 个对照、4 个范围外现象。269 条事实只用来源原文，不含 fv-http 的用语；全文核验的 18 份来源，其引文已逐字比对；只经摘要读取的 9 份没有比对，涉及的现象按可靠性分层。边界维确定的现象与对照 20 个，数目维 12 个。已有成果只建索引：62 条定理按源码陈述登记量词、前提与结论。主分母中 23 个现象关联到全称或条件定理，10 个只有固定见证，13 个没有已有成果；这些都不是评分。七项指标全部待评价。主要依赖是执行者事先接触过 42 个现象、9 份来源只经摘要工具读取、19 个现象只出自 PortSwigger。见 [`docs/eval-v1.md`](eval-v1.md)。
 - **元理论 MT-IV-B：有限、有界与无限语义。** [`docs/mt-v11.md`](mt-v11.md)。单独的有限性（组件、状态、执行、观察、有界）都不自动给出可判定性。可判定性质总有两值的充分抽象，但列出它实际出现的值推出有限全知原则（`MTFinite.verdict_abstraction`、`MTFinite.image_listing_lpo`）；有限状态的可达不变量有闭合的布尔过程（`MTFinite.reach_dec`）；逻辑上界与可计算上界不同（`MTFinite.data_bound`、`MTFinite.uniform_bound_lpo`）。
+- **EVAL-II：既有定理的解释能力（只评 L1、L2）。** 按协议 v3 固定评价对象（基准 `eval-benchmark-v1`、被评价对象 `db2cf1b`、62 条定理），逐条复核定理陈述（7 处与 EVAL-I 登记不同）、普遍性（全称 7、参数化 14、固定实例 34、分类计算 7）、前提依据与可满足性；72 个现象—定理对应中严格蕴含 1、条件蕴含 14、部分对应 24、仅相关 33。历史研究分类覆盖率 34–36/46，形式描述覆盖率 14–16/46。全称与参数化定理对主分母现象只给出「相关」（1 处部分对应），方向都是「满足前提时没有走私」；正面描述现象的都是固定实例或分类计算，偏差写在陈述里、没有定理层面的依据。覆盖集中在 PortSwigger 系列（只出自该系列的 19 个现象中 L2 达到 6 个，其余来源的 19 个中 2 个）。L3–L5 未评价，评价者不独立。见 [`docs/eval-v2.md`](eval-v2.md)。
 - **元理论 MT-IV-C：计算模型与一般判定边界。** [`docs/mt-v12.md`](mt-v12.md)。模型下可计算推出有 Rocq 判定数据，反向取决于模型（`MTComput.computable_data`、`MTComput.mod_not_computable`）；数学归约不保持可计算性；程序可枚举的模型中对角谓词没有程序，排中律下它仍逻辑可判定（`MTComput.diagonal`、`MTComput.lem_not_computable`）。决定暂不引入外部可计算性库。
+- **元理论 MT-IV-D：性质相对的可判定性。** [`docs/mt-v13.md`](mt-v13.md)。语义充分的抽象不自动给出抽象判定器：在程序可枚举且取反封闭的模型中，性质可直接判定、抽象充分，仍没有可计算的全局抽象判定器（`MTRelDec.no_total_abstract`）。代表元函数或因子映射是传递判定的充分条件（`MTRelDec.abs_from_rep`、`MTRelDec.effective_refine`）；只在合法输入上要求停机会改变结论（`MTRelDec.legal_domain_matters`）。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -109,6 +111,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - IV01–IV10（IV-I）：nginx 实现侧模型 `IStep` 与 HAProxy 实现侧模型 `IStepH` 的组合，在 PC 的域 `Env ∧ IGave` 上，每条运行的第二跳 PES 观察满足 `GuarE` 与 `CausalE`，并且是参考双端系统的观察（`IVNgxHap.nh_pes`，关闭 PES-O50-4）。`pes140_impl` 原有的接受条件 `KA`、`RAcc`、`SysC` 前提全部由定理消去：nginx 的转发删去 Connection，所以严格读取器对每个合法转发都保持连接（`IVHapPES.ka_fwd`）。同时证明 HAProxy 自己的解析器不能充当 PES 参考读取器：`SysC` 对它在任何界下都为假（`IVHapPES.sysc_hap_false`）。结论在实现侧模型上，不是关于 C 程序的结论。
 - MT-F30–MT-F33、MT101–MT110（MT-IV-B）：透明的 Post 构造与闭合实例；逻辑判定与有限全知原则的等价；翻译的复合与性质保持；有限性分类与分离；有界语义的判定与截断界；上界与枚举；有限观察与充分抽象；有限状态不变量判定；
 - MT-F34–MT-F37、MT111–MT120（MT-IV-C）：观察判定所需的计算表示；有限覆盖到精确枚举；计算模型接口与三层可判定性；保持性与对角边界；计算性主张审计与依赖决策；
+- MT-F38–MT-F41、MT121–MT130（MT-IV-D）：研究域上的充分性；抽象与原性质判定的传递条件；全局抽象判定器的模型内反例；细化、统一性与全称性质；合法域上的可计算性传递；
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
