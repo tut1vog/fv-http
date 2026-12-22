@@ -8,7 +8,7 @@
 | 联合设计评审 JD-I（JD01–JD10） | 完成：研究基线、解释对象、事实与结论的分界、解释层次、解释集合、四轴状态、独立标准登记、基准有效性审计、决策准则、19 项验收要求与 9 个未解决问题；与候选无关的评价程序和合成演练；`make check-jd`。没有对任何候选评分 | [`jd-v1.md`](jd-v1.md) |
 
 <!-- entry roadmap-coverage 2590 -->
-| 第二阶段 JD-II-B 至 JD-VI | 研究域 D1 与两个并列的主要目标已定，覆盖率阈值保持开放；JD-II-A 已完成，JD-II-B 按其矩阵处理剩余义务 RO-01 至 RO-07（优先系统级的过度近似与读方报文终点的来源）；JD-III 审查 SD 1.0 的外部有效性，两者不等 EVAL 的编码；JD-IV 等 EVAL 交付编码案例、反例与留出材料；JD-V 按登记的规则决定保留、修订或重新设计；JD-VI 在封存材料上验证冻结的候选 | [`phase-2.md`](phase-2.md) 第 3、5、6 节 |
+| 第二阶段 JD-III 至 JD-VI | 研究域 D1 与两个并列的主要目标已定，覆盖率阈值保持开放；JD-II-A、JD-II-B 已完成（JD-II-B 阶段性闭合），JD-C 比较独立候选；JD-III 审查 SD 1.0 的外部有效性；第一阶段 EVAL 已闭合，候选评价由 JD 管理，46 个现象只作开发集与历史比较集，独立编码（RQ-09、RQ-12、RQ-13 的缺口）尚未开展；JD-IV 等独立编码，JD-V 按登记的规则决定，JD-VI 在封存材料上验证 | [`phase-2.md`](phase-2.md) 第 3、5、6 节 |
 
 <!-- entry limitations-scope 3322 -->
 | JD-II-A | 研究域 D1 只是一条连接上的位置；分帧转换模型没有逐个登记为写方；合并的见证是最小的合成读方；双向连接、响应读取与组合后的观察没有实例化（RO-02 至 RO-04）；系统级提升要对具体抽象系统证明违反都有真实执行对应（RO-05）；没有外部审阅 | [`jd-ii-a-v1.md`](jd-ii-a-v1.md) 第 13 节 |
@@ -28,9 +28,10 @@
 1. [`phase-2.md`](phase-2.md)：第二阶段的目标、职责、各阶段入口条件与评价程序。
 2. [`jd-v1.md`](jd-v1.md)：JD-I 报告。先读第 0 节的结论，再读第 4 至 6 节（层次、解释集合、不足的原因）与第 9 节的决策准则。数据在 `evidence/jd/round-1/`，程序是 `scripts/jd_eval.py`。
 3. [`jd-ii-a-v1.md`](jd-ii-a-v1.md)：JD-II-A 报告。第 0 节是结论与矩阵；接口清单在第 2 节，剩余义务在第 10 节。定理在 `theories/JDDomain.v`、`theories/JDCarrier.v`、`theories/JDProfile.v`、`theories/JDSystem.v`。
+4. [`jd-ii-b-v1.md`](jd-ii-b-v1.md)：JD-II-B 报告。第 0 节是结论，第 10 节是系统级能力矩阵。定理在 `theories/JDLift.v`。
 
 <!-- entry results-main 1196 -->
-- **JD-II-A：Profile v3 的安全信息充分性（JD11–JD20）。** 在研究域 D1 上，两个主要目标对 Profile v3 每个观察接口的结论相同：读方单独的连接观察、不含剩余字节的增量观察、读方不固定的有序观察都不充分；写方分段加读方连接观察在「读方报文终点即消费终点」时充分，并有封闭的判定函数，去掉条件即不充分（关闭的接受可以丢弃字节）。SD 1.0 的判定在 D1 上等价于不跨界，但不决定结束位置是否相同，而它的载体足以表达后者：Q-END 的缺口在 SD 谓词，转交 JD-III。系统级提升要对具体抽象系统排除虚假违反（OQ-08）。没有依据替换 Profile v3。见 [`jd-ii-a-v1.md`](jd-ii-a-v1.md)。
+- **JD-II-A：Profile v3 的安全信息充分性（JD11–JD20）。** 在研究域 D1 上，两个主要目标对 Profile v3 每个观察接口的结论相同：读方单独的连接观察、不含剩余字节的增量观察、读方不固定的有序观察都不充分；写方分段加读方连接观察在完整 D1 上也不充分（关闭的接受可以丢弃字节，报文终点不在观察中），只在「读方报文终点即消费终点」的子域上充分并有封闭的判定函数，而这个子域排除了 D1 中的合法执行。SD 1.0 的判定在 D1 上等价于不跨界，但不决定结束位置是否相同，而它的载体足以表达后者：Q-END 的缺口在 SD 谓词，转交 JD-III。系统级提升要对具体抽象系统排除虚假违反（OQ-08）。本轮既不能认定 Profile v3 必须替换，也不能认定它足够。见 [`jd-ii-a-v1.md`](jd-ii-a-v1.md)。
 
 <!-- entry results-proved 1301 -->
 - JD11–JD20（JD-II-A）：研究域 D1 与两个目标的定义及判定函数；SD 1.0 载体与两个目标的对应；Profile v3 连接观察与有序观察的充分性与反例；执行级到系统级的提升条件与 LPO 下界。全部不含公理。
@@ -59,3 +60,32 @@
 
 <!-- entry architecture-relations 6966 -->
 | D1 的执行 → Profile v3 观察与 SD 1.0 载体（JD-II-A） | 定理：`JDProfile.conn_exec`、`JDCarrier.run_exec` 把两种对象读成 D1 的执行 | `theories/JDDomain.v`、`theories/JDCarrier.v`、`theories/JDProfile.v`、`theories/JDSystem.v`、`evidence/jd/round-2/sufficiency.json` | 报文终点不在连接观察中（RO-01）；组合按设计隐藏连接（RO-04） |
+
+<!-- entry results-main 1197 -->
+- **JD-II-B：系统级解释能力与计算边界（JD21–JD30）及 JD-F06–F10。** 对一个存在性目标，系统级正确恰好是两项单向保证同时成立：真实违反都出现在抽象系统中，抽象违反都有真实对应；完整行为等价不必要。过度近似之上，系统级正确等价于后一项，JD-II-A 的逐点条件只是充分条件。上下界一致时判定精确。计算困难来自系统的表示：显式列表上可判定，只证明列表存在时只有命题层的答案，列表存在性只有双重否定时统一判定蕴含排中律，对全部合法执行的枚举统一判定蕴含 LPO，而有效枚举上肯定答案总能搜索到；这些是对整类表示的结论，HTTP 可达执行这一具体类是否可判定仍开放。研究负责人决定 JD-II-B 至此阶段性闭合。T₀ 的系统级保证多为过度近似，只支持「不会发生」，历史现象要的是「能够发生」。同时修订 JD-II-A：写方分段加读方连接观察在完整 D1 上不充分，`Exact` 是研究域的收窄，排除了关闭时丢弃剩余字节的合法执行。见 [`jd-ii-b-v1.md`](jd-ii-b-v1.md)、[`jd-ii-a-v1.md`](jd-ii-a-v1.md)。
+
+<!-- entry results-proved 1302 -->
+- JD21–JD30（JD-II-B）：单个存在性目标的系统级层次（行为等价、性质等价、两项单向保证）及其严格性；过度、不足与双向近似；有限的四种读法（显式列表、覆盖列表、已证存在、双重否定）及其分界（排中律）；枚举上的搜索。JD-F06–F07：`Exact` 排除合法执行，Exact 下 SD 对 Q-CROSS 端到端正确、对 Q-END 不正确。全部不含公理。
+
+<!-- entry roadmap-done 1999 -->
+| 联合设计评审 JD-II-B（JD21–JD30）与 JD-F06–F10 | 完成：系统级研究对象、四个层次与最弱条件、过度与不足及双向近似、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵；JD-II-A 矩阵按研究域重分；评价程序的类型校验与执行记录投影 | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) |
+
+<!-- entry limitations-scope 3323 -->
+| JD-II-B | 只研究存在性目标；例子是 D1 中最小的执行，没有对真实实现证明「抽象违反都有真实对应」；LPO 与排中律是构造性逻辑对整类表示的界，不是不可判定性，HTTP 可达执行类的判定没有研究；有界 D1 的显式列表没有构造；评价记录判定不了 `Exact` | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) 第 12 节 |
+
+<!-- entry theorems-lines 3312 -->
+
+## 76. 联合设计评审 JD-II-B（JD21–JD30）
+
+见 [`jd-ii-b-v1.md`](jd-ii-b-v1.md)。不修改任何冻结定义；MT 的一般结果没有重证。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JDLift.propeq_iff`、`JDLift.beheq_propeq` | 存在性答案一致恰是两项单向保证；行为等价推出它 | 执行级充分 |
+| `JDLift.levels_strict` | 行为等价、性质等价与两项单向保证互不可逆 | D1 上的实例 |
+| `JDLift.weakest`、`JDLift.pointwise_not_needed` | 过度近似时，系统级正确等价于抽象违反都真实；逐点条件不必要 | 过度近似 |
+| `JDLift.two_sided` | 上下界：下界有违反则真实有，上界无违反则真实无，一致时精确 | 下界 ⊆ 像 ⊆ 上界 |
+| `JDLift.explicit_dec`、`JDLift.listed_decides` | 显式列表给出算法；只证明列表存在时只得到命题层的答案 | 目标可判定 |
+| `JDLift.finite_not_decidable`、`JDLift.listed_iff_lem` | 在列表存在性只有双重否定的系统上统一判定任一目标，蕴含排中律 | Q-CROSS 或 Q-END |
+| `JDLift.covered_dec`、`JDLift.can_search` | 覆盖列表上可判定；枚举上肯定答案可搜索 | 成员与目标可判定 |
+| `JDProfile.exact_excludes`、`JDProfile.exact_sd_cross`、`JDProfile.exact_sd_not_end` | `Exact` 排除合法执行；其子域上 SD 对 Q-CROSS 端到端正确，对 Q-END 不正确 | Profile v3 连接观察 |

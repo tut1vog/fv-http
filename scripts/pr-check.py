@@ -67,6 +67,7 @@ GROUPS = {
         ("report", "python3 scripts/check-jd.py"),                       # docs/jd-v1.md
         ("report", "python3 scripts/check-jdc.py"),                      # docs/jd-c-v1.md
         ("report", "python3 scripts/test_jd_eval.py", "pr"),
+        ("report", "python3 scripts/test_check_jd.py", "pr"),             # the projection of the records (JD-F14)
         ("report", "bash scripts/pc-accept.sh"),                         # docs/pc-method.md PC130
         ("report", "python3 scripts/impl-deps-term.py", "pr"),           # docs/assurance-closure.md
         ("report", "python3 scripts/ev-term-deps.py --check", "pr"),     # docs/ev-v5.md (EV-F08)

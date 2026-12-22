@@ -24,6 +24,15 @@
       [split_decider]: by a closed boolean function of the observation;
       [view_insufficient]: neither, when an acceptance is seen without the
       bytes it leaves ([P3Inc.vw]).
+    - JD-F06 [exact_excludes]: [Exact] leaves out legal executions of D1
+      that the connection observation produces (a closing read that
+      discards the rest), so it restricts the domain.
+    - JD-F07, the Profile side of SD: under [Exact] the observation gives
+      back the execution ([exact_pair_exec]), so SD v1.0's verdict on the
+      generated carrier is right for Q-CROSS end to end
+      ([exact_sd_cross]) and still not for Q-END ([exact_sd_not_end]);
+      without [Exact] the carrier is not a function of the observation
+      ([carrier_not_generated]).
     - [ordered_insufficient]: the two runs of [MTSDCarrier.reader_hidden] have
       one ordered observation as Profile v3 objects, for every
       classification of the events.
@@ -212,4 +221,48 @@ Proof.
   exists (map io (hbeta (bufC mra) xa)). split; [|split; [|auto]].
   - apply oobs_fintrace. exists (hbeta (bufC mra) xa). split; [|reflexivity]. exists (fst xa), (snd xa). split; [exact Ra|reflexivity].
   - apply oobs_fintrace. exists (hbeta (bufC mrb) xb). split; [|rewrite E; reflexivity]. exists (fst xb), (snd xb). split; [exact Rb|reflexivity].
+Qed.
+
+(** ** JD-F06, JD-F07: the domain of [Exact], and the Profile side of SD *)
+
+(** [Exact] leaves out legal executions of D1: a closing read that discards the rest. *)
+Theorem exact_excludes : CReach stops_at_1 /\ ~ Exact stops_at_1 /\ CReach takes_both /\ Exact takes_both.
+Proof.
+  split; [apply reach_close; legal|]. split; [intros E; vm_compute in E; discriminate E|].
+  split; [apply reach_close; legal|reflexivity].
+Qed.
+
+(** Under [Exact] the observation gives back the execution, hence SD's carrier of it. *)
+Theorem exact_pair_exec x : Exact x -> pair_exec (obs_pair x) = conn_exec x.
+Proof. destruct x as [ws os me]. unfold Exact. cbn. intros ->. reflexivity. Qed.
+
+Theorem exact_sd_cross x : CReach x -> Exact x ->
+  (SDsafe (sd_hop (pair_exec (obs_pair x))) <-> ~ QCross (conn_exec x)).
+Proof. intros (_ & _ & L) E. rewrite (exact_pair_exec x E). exact (cross_sd _ L). Qed.
+
+(** Without [Exact] the carrier is not a function of the observation. *)
+Theorem carrier_not_generated :
+  obs_pair takes_both = obs_pair stops_at_1 /\
+  EndDiffers (sd_hop (conn_exec takes_both)) /\ ~ EndDiffers (sd_hop (conn_exec stops_at_1)).
+Proof.
+  destruct exact_excludes as ((_ & _ & Ls) & _ & (_ & _ & Lt) & _).
+  split; [reflexivity|]. rewrite (end_hop _ Lt), (end_hop _ Ls). split; byb.
+Qed.
+
+(** Reads the first byte of what is there, answers and closes: an early close that keeps the rest. *)
+Definition first_close : parser := fun x => match x with [] => ONeedMore | _ :: r => OAccept q0 r true end.
+Definition early1 : conn := Cn [[by1; by1]] [OAccept q0 [by1] true] [1].
+
+Theorem exact_sd_not_end :
+  CReach two_chunks /\ Exact two_chunks /\ CReach early1 /\ Exact early1 /\
+  SDsafe (sd_hop (pair_exec (obs_pair two_chunks))) /\ SDsafe (sd_hop (pair_exec (obs_pair early1))) /\
+  ~ QEnd (conn_exec two_chunks) /\ QEnd (conn_exec early1).
+Proof.
+  assert (A : CReach two_chunks) by (apply reach_one; [reflexivity|legal]).
+  assert (B : CReach early1).
+  { split; [|split; [reflexivity|legal]]. exists (of_parser first_close). split.
+    - apply suffix_isuffix. intros [|a x] r rest c E; [discriminate|]. injection E as _ <- _. exists [a]. reflexivity.
+    - apply of_parser_obs. apply CEnd. reflexivity. }
+  split; [exact A|]. split; [reflexivity|]. split; [exact B|]. split; [reflexivity|].
+  split; [apply (exact_sd_cross _ A eq_refl); byb|]. split; [apply (exact_sd_cross _ B eq_refl); byb|]. split; byb.
 Qed.
