@@ -83,6 +83,17 @@ class Rehearsal(unittest.TestCase):
         self.assertEqual([k for k, s in self.cases("HOP").items() if s == "STRONGLY_EXPLAINED"], ["S01", "S03", "S04", "S05", "S13"])
         self.assertEqual(self.cases("HOP")["S02"], "INSUFFICIENT_EVIDENCE")      # it diverges there, and is right to
 
+    def errors(self, cand, q):
+        c = self.res[cand]["targets"][q]["conformity"]
+        return sum(c[p][k] for p in ("pool", "sealed") for k in ("missed", "false_alarm", "unknown", "unrepresented"))
+
+    def test_two_main_targets(self):
+        """Only the candidate with one predicate for each main target meets both."""
+        ok = {k for k, r in self.res.items() if r["admissible"] and not any(self.errors(k, q) for q in J.MAIN)}
+        self.assertEqual(ok, {"PAIR"})
+        early_close = {"w": [[0, 14]], "r": [[0, 4]], "assoc": [0]}
+        self.assertEqual((J.q_end(early_close), J.q_cross(early_close)), (True, False))
+
     def test_can_and_did(self):
         """The same two executions: as reports they settle nothing, as one system that can do both they do."""
         ev = {c["id"]: J.evidence(c) for c in self.suite["cases"]}
@@ -123,7 +134,7 @@ class Rehearsal(unittest.TestCase):
 
     def test_incomplete_answers(self):
         a = J.answers_of(J.cand_hop, self.suite)
-        for bad in (None, {"obs": None, "verdict": "SAFE", "absent": "proved"}, {"obs": 1, "verdict": "SAFE"}, {"obs": "a", "verdict": "OK"}):
+        for bad in (None, {"obs": None, "verdict": "SAFE", "absent": "proved"}, {"obs": 1, "verdict": "SAFE"}, {"obs": "a", "verdict": {"Q-X": "SAFE"}}, {"obs": "a", "verdict": "OK"}):
             b = copy.deepcopy(a)
             b[next(iter(b))] = bad
             r = J.score(self.suite, b)

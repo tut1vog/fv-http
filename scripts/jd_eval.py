@@ -21,7 +21,9 @@ An execution record is one hop of one connection:
   r      the messages the reader took, in order
   assoc  assoc[i] = the request whose sender received the i-th response
 An answer is {"obs": string or null, "verdict": "SAFE" | "UNSAFE" | "UNKNOWN",
-"absent": "proved"?}.  obs = null: the candidate has no representation of the
+"absent": "proved"?}.  The verdict may instead be one per question, {"Q-END":
+"SAFE", ...}; a question left out is UNKNOWN.  A single verdict answers every
+question, so it is wrong on one of two questions wherever they differ.  obs = null: the candidate has no representation of the
 execution; absent = "proved": and that is a theorem, named in "ref".  Outside a
 synthetic suite an answer with an observation also names the composition
 ("system") and the checked evidence that it yields the execution ("ref").
@@ -59,6 +61,8 @@ def q_assoc(x):
 
 
 QUESTIONS = {"Q-END": q_end, "Q-CROSS": q_cross, "Q-MORE": q_more, "Q-ASSOC": q_assoc}
+MAIN = ["Q-CROSS", "Q-END"]         # the main targets of phase II, each to be met (docs/phase-2.md section 6)
+VERDICTS = ("SAFE", "UNSAFE", "UNKNOWN")
 
 # ---- the state of a case ---------------------------------------------------
 
@@ -200,43 +204,51 @@ def unit_answer(answers):
 
 # ---- the score -------------------------------------------------------------
 
+def verdicts(a):
+    """The verdict on each question, or None if the answer is malformed."""
+    v = a.get("verdict")
+    if isinstance(v, dict):
+        return {q: v.get(q, "UNKNOWN") for q in QUESTIONS} if set(v) <= set(QUESTIONS) and all(x in VERDICTS for x in v.values()) else None
+    return dict.fromkeys(QUESTIONS, v) if v in VERDICTS else None
+
+
 def gates(mat, ids, answers, synthetic):
     bad = {"complete": [], "functional": [], "invariant": []}
     seen = {}
     for k, i in ids.items():
         a = answers.get(i)
-        if not isinstance(a, dict) or a.get("verdict") not in ("SAFE", "UNSAFE", "UNKNOWN") or \
+        if not isinstance(a, dict) or verdicts(a) is None or \
            not isinstance(a.get("obs"), (str, type(None))) or a.get("absent") not in (None, "proved") or \
            (a.get("absent") and (a["obs"] is not None or not a.get("ref"))) or \
            (a["obs"] is not None and not synthetic and not (a.get("system") and a.get("ref"))):
             bad["complete"].append(i)
-        elif a["obs"] is not None and seen.setdefault(a["obs"], a["verdict"]) != a["verdict"]:
+        elif a["obs"] is not None and seen.setdefault(a["obs"], verdicts(a)) != verdicts(a):
             bad["functional"].append(i)                # the verdict reads more than the observation
     if not bad["complete"]:
-        res = lambda a: (a["obs"] is None, a["obs"] is not None and a["verdict"])
+        res = lambda a: (a["obs"] is None, a["obs"] is not None and verdicts(a))
         bad["invariant"] = [ids[k] for k in mat if k[-1] != "moved" and res(answers[ids[k]]) != res(answers[ids[k + ("moved",)]])]
     return {g: {"ok": not b, "failures": len(b)} for g, b in bad.items()}
 
 
-def answer(a):
-    return a["verdict"] if a["obs"] is not None else PROVED if a.get("absent") else ABSENT
+def answer(a, name):
+    return verdicts(a)[name] if a["obs"] is not None else PROVED if a.get("absent") else ABSENT
 
 
-def conformity(mat, ids, answers, q):
+def conformity(mat, ids, answers, name):
     """Every execution against the question itself, the known pool and the sealed
     executions apart; attributes each wrong verdict."""
-    by, rows = {}, [(k, q(x), answers[ids[k]]) for k, x in mat.items()]
+    by, rows = {}, [(k, QUESTIONS[name](x), answers[ids[k]]) for k, x in mat.items()]
     for _, t, a in rows:
         if a["obs"] is not None:
             by.setdefault(a["obs"], set()).add(t)
     return {"merged_observations": sum(len(s) == 2 for s in by.values()),
-            **{part: tally([r for r in rows if r[0][0] == part], by) for part in ("pool", "sealed")}}
+            **{part: tally([r for r in rows if r[0][0] == part], by, name) for part in ("pool", "sealed")}}
 
 
-def tally(rows, by):
+def tally(rows, by, name):
     c = collections.Counter()
     for _, t, a in rows:
-        v = answer(a)
+        v = answer(a, name)
         if v in (ABSENT, PROVED):
             c["unrepresented"] += 1
         elif v == "UNKNOWN":
@@ -261,14 +273,14 @@ def score(suite, answers, seed=SEED, n=SEALED):
     for name, q in QUESTIONS.items():
         cases = []
         for c in suite["cases"]:
-            ex = [(any(map(q, u["runs"])), unit_answer([answer(answers[ids[("pool", c["id"], u["id"], x["id"])]]) for x in u["runs"]]))
+            ex = [(any(map(q, u["runs"])), unit_answer([answer(answers[ids[("pool", c["id"], u["id"], x["id"])]], name) for x in u["runs"]]))
                   for u in admitted(c)]
             a = axes(c["scope"], c["labels"].get(name), ex)
             cases.append({"case": c["id"], "primary": primary(a), **a, "weak": weak(a), "strong_formula": strong_formula(a)})
         out["targets"][name] = {
             "primary": {p: k for p in PRIMARY if (k := sum(c["primary"] == p for c in cases))},
             "strong_formula_only": [c["case"] for c in cases if c["strong_formula"] and c["primary"] != "STRONGLY_EXPLAINED"],
-            "conformity": conformity(mat, ids, answers, q), "cases": cases}
+            "conformity": conformity(mat, ids, answers, name), "cases": cases}
     return out
 
 
@@ -291,6 +303,10 @@ def cand_hop(x, _):             # reads ownership of messages, like the hop pred
 
 def cand_end(x, _):             # right observation, wrong predicate: flags every difference of ends
     return rel(x), "UNSAFE" if q_end(x) else "SAFE"
+
+
+def cand_pair(x, _):            # the same observation, one predicate for each main target
+    return rel(x), {"Q-CROSS": hop(x), "Q-END": cand_end(x, _)[1]}
 
 
 def cand_count(x, _):           # keeps the numbers of messages only
@@ -326,7 +342,7 @@ def cand_leak(x, _):            # one observation for all, verdicts that differ
     return "*", hop(x)
 
 
-CANDIDATES = {"HOP": cand_hop, "END": cand_end, "COUNT": cand_count, "ALWAYS-UNSAFE": cand_unsafe, "ALWAYS-SAFE": cand_safe,
+CANDIDATES = {"HOP": cand_hop, "END": cand_end, "PAIR": cand_pair, "COUNT": cand_count, "ALWAYS-UNSAFE": cand_unsafe, "ALWAYS-SAFE": cand_safe,
               "ALWAYS-UNKNOWN": cand_unknown, "EXCLUDER": cand_excluder, "LOOKUP": cand_lookup,
               "LOOKUP-MOVED": cand_lookup_moved, "LEAK": cand_leak}
 

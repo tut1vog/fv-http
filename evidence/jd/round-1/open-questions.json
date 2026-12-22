@@ -3,7 +3,7 @@
  "questions": [
   {
    "id": "OQ-01",
-   "question": "研究域、目标问题与阈值取什么？",
+   "question": "研究域与阈值取什么？（主要目标已定：Q-CROSS 与 Q-END 并列）",
    "why": "决定分母与 OUT_OF_SCOPE；现有的「范围外」是模型自己的声明",
    "owner": "研究负责人",
    "stage": "JD-II 之前",
