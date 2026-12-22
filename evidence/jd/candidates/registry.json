@@ -1,6 +1,6 @@
 {
  "schema": "jd-candidates/1",
- "note": "候选适配层的登记（docs/jd-c-v1.md）。候选无关层见 evidence/jd/round-1/requirements.json 与 EVAL59；本表不含历史解释的成绩。",
+ "note": "候选适配层的登记（docs/jd-c-v1.md）。候选无关层见 evidence/jd/round-1/requirements.json 与 EVAL59；本表不含历史解释的成绩。；JD-C-II 的接口分解、机制事实、独立性审计与可推导性矩阵见 docs/jd-c-ii-v1.md",
  "domain": "evidence/jd/round-2/sufficiency.json",
  "statuses": [
   "PROVED",
@@ -165,19 +165,22 @@
    },
    "properties": {
     "Representability": {
-     "status": "OPEN",
+     "status": "CONDITIONAL",
      "refs": [
+      "JCComp.t1_derived",
+      "JCComp.dsl_valid",
       "CO-01"
      ],
-     "note": "任一 D1 执行都有观察，但还没有组件描述语言"
+     "condition": "合成组件语言；真实组件未决"
     },
     "Compositionality": {
      "status": "CONDITIONAL",
      "refs": [
-      "JCBound.join_exact",
-      "JCBound.join_spurious"
+      "JCComp.keyed_comp",
+      "JCComp.comp_writer_bound",
+      "CO-06"
      ],
-     "condition": "读方行为只通过键依赖字节（JCBound.Keyed）"
+     "condition": "读方只通过键读字节；任意读方时写方须整体保留"
     },
     "Derivability": {
      "status": "CONDITIONAL",
@@ -311,9 +314,11 @@
     "Generality": {
      "status": "CONDITIONAL",
      "refs": [
-      "JCBound.t2_best"
+      "JCBound.t2_best",
+      "JCBound.best_in",
+      "JCBound.best_nonempty"
      ],
-     "condition": "系统落在上下界之间；对任何执行类型与充分的观察成立"
+     "condition": "允许的系统类包含两个极端系统；非空要求下用 judge_ne（JD-F15）"
     },
     "Faithfulness": {
      "status": "CONDITIONAL",
@@ -518,8 +523,11 @@
    "needed_for": "T1 的可表示性与可推导性",
    "refs": [
     "RO-01",
-    "JCLocal.reader_bound"
-   ]
+    "JCLocal.reader_bound",
+    "JCComp.t1_derived",
+    "JCComp.consumption_not_enough"
+   ],
+   "progress": "合成原型完成（JD-C-II）；真实组件的描述未决"
   },
   {
    "id": "CO-02",
@@ -536,8 +544,11 @@
    "refs": [
     "JCBound.Keyed",
     "JCBound.join_exact",
-    "JCBound.join_spurious"
-   ]
+    "JCBound.join_spurious",
+    "JCComp.keyed_comp",
+    "JCComp.comp_writer_bound"
+   ],
+   "progress": "键的充分条件与写方下界完成（JD-C-II）；上下界的组合规则未做"
   },
   {
    "id": "CO-04",
@@ -556,6 +567,334 @@
     "JCOrder.Local",
     "JCLocal.t1_least"
    ]
+  },
+  {
+   "id": "CO-06",
+   "statement": "受限读方类上，键是否必要：例如在 rspec 上定界字节的位置是否必须观察",
+   "needed_for": "T1 组合层能小到什么程度",
+   "refs": [
+    "JCComp.dsl_needs_delims",
+    "JCComp.dsl_keyed"
+   ]
+  },
+  {
+   "id": "CO-07",
+   "statement": "组件合法的系统类上 T2 的最强性",
+   "needed_for": "T2 在 JD-I 单元要求下的最优性",
+   "refs": [
+    "JCBound.best_in",
+    "JCBound.class_matters"
+   ]
+  }
+ ],
+ "interface": {
+  "T0": {
+   "P": {
+    "status": "OPEN",
+    "refs": [
+     "CO-01"
+    ],
+    "note": "Profile v3 描述一个连接，不分组件"
+   },
+   "compose": {
+    "status": "OPEN",
+    "refs": [
+     "CO-01"
+    ],
+    "note": "没有组件层，也就没有组合"
+   },
+   "alpha": {
+    "status": "PROVED",
+    "refs": [
+     "JDProfile.obs_pair"
+    ]
+   },
+   "K": {
+    "status": "PROVED",
+    "refs": [
+     "JDProfile.conn"
+    ],
+    "note": "一个确切的连接"
+   },
+   "V": {
+    "status": "CONDITIONAL",
+    "refs": [
+     "JDProfile.split_decider",
+     "JCCompare.t0_not_end"
+    ],
+    "condition": "Exact 上对 Q-CROSS 正确"
+   }
+  },
+  "T1": {
+   "P": {
+    "status": "CONDITIONAL",
+    "refs": [
+     "JCComp.rdesc",
+     "JCComp.rspec",
+     "JCComp.WOk"
+    ],
+    "condition": "合成原型；真实组件未决"
+   },
+   "compose": {
+    "status": "PROVED",
+    "refs": [
+     "JCComp.sys",
+     "JCComp.sys_legal"
+    ]
+   },
+   "alpha": {
+    "status": "PROVED",
+    "refs": [
+     "JCLocal.t1_obs",
+     "JCComp.t1_derived"
+    ]
+   },
+   "K": {
+    "status": "PROVED",
+    "refs": [
+     "JCComp.sys"
+    ],
+    "note": "一个确切的执行；也可叠加 T2"
+   },
+   "V": {
+    "status": "PROVED",
+    "refs": [
+     "JCLocal.t1_exact"
+    ]
+   }
+  },
+  "T2": {
+   "P": {
+    "status": "NOT_APPLICABLE",
+    "refs": [
+     "JCBound.Fits"
+    ],
+    "note": "沿用下层候选"
+   },
+   "compose": {
+    "status": "OPEN",
+    "refs": [
+     "CO-03"
+    ]
+   },
+   "alpha": {
+    "status": "NOT_APPLICABLE",
+    "refs": [
+     "JCComp.insufficient_unsound"
+    ],
+    "note": "沿用下层候选，须充分"
+   },
+   "K": {
+    "status": "PROVED",
+    "refs": [
+     "JCBound.Fits"
+    ]
+   },
+   "V": {
+    "status": "CONDITIONAL",
+    "refs": [
+     "JCBound.judge_ne_best",
+     "JCBound.best_nonempty"
+    ],
+    "condition": "非空系统用 judge_ne；组件合法的系统类见 CO-07"
+   }
+  }
+ },
+ "facts": [
+  {
+   "id": "MF-01",
+   "fact": "写方怎样分段",
+   "admitted": true,
+   "source": "写方自己的规范或代码",
+   "refs": [
+    "JCComp.WOk"
+   ]
+  },
+  {
+   "id": "MF-02",
+   "fact": "读方怎样确定一条报文的长度",
+   "admitted": true,
+   "source": "读方自己的规范或代码",
+   "refs": [
+    "JCComp.rspec",
+    "JCComp.interp"
+   ]
+  },
+  {
+   "id": "MF-03",
+   "fact": "读方消费多少、是否关闭",
+   "admitted": true,
+   "source": "读方自己的规范或代码",
+   "refs": [
+    "JCComp.cons_only",
+    "JCComp.consumption_not_enough"
+   ],
+   "note": "单独不够"
+  },
+  {
+   "id": "MF-04",
+   "fact": "读方看哪些字节作定界",
+   "admitted": true,
+   "source": "读方自己的规范或代码",
+   "refs": [
+    "JCComp.key",
+    "JCComp.dsl_keyed"
+   ]
+  },
+  {
+   "id": "XF-01",
+   "fact": "这两个组件放在一起会违反",
+   "admitted": false,
+   "reason": "就是答案",
+   "refs": [
+    "JCComp.answer_not_rect"
+   ]
+  },
+  {
+   "id": "XF-02",
+   "fact": "某个案例或版本的标识",
+   "admitted": false,
+   "reason": "不是机制",
+   "refs": [
+    "docs/jd-c-v1.md#5"
+   ]
+  },
+  {
+   "id": "XF-03",
+   "fact": "读方相对写方边界怎样读",
+   "admitted": false,
+   "reason": "读方看不到写方的边界",
+   "refs": [
+    "JCBound.joint"
+   ]
+  }
+ ],
+ "independence": {
+  "roots": [
+   "JCComp.interp",
+   "JCComp.run",
+   "JCComp.sys",
+   "JCComp.key",
+   "JCComp.Valid",
+   "JCComp.WOk"
+  ],
+  "forbidden": [
+   "JDDomain.QCross",
+   "JDDomain.QEnd",
+   "JDDomain.qcrossb",
+   "JDDomain.qendb",
+   "JCLocal.t1_cross",
+   "JCLocal.t1_end"
+  ]
+ },
+ "derivability": [
+  {
+   "candidate": "T1",
+   "item": "写方区间",
+   "source": [
+    "MF-01"
+   ],
+   "status": "PROVED",
+   "refs": [
+    "JCComp.t1_derived"
+   ],
+   "limit": "—"
+  },
+  {
+   "candidate": "T1",
+   "item": "读方起点与终点",
+   "source": [
+    "MF-02"
+   ],
+   "status": "PROVED",
+   "refs": [
+    "JCComp.t1_derived",
+    "JCComp.dsl_valid"
+   ],
+   "limit": "只在合成语言中"
+  },
+  {
+   "candidate": "T1",
+   "item": "读方起点与终点",
+   "source": [
+    "MF-03"
+   ],
+   "status": "REFUTED",
+   "refs": [
+    "JCComp.consumption_not_enough"
+   ],
+   "limit": "—"
+  },
+  {
+   "candidate": "T1",
+   "item": "组合",
+   "source": [
+    "MF-01",
+    "MF-02",
+    "MF-04"
+   ],
+   "status": "CONDITIONAL",
+   "refs": [
+    "JCComp.dsl_comp",
+    "JCComp.keyed_comp",
+    "CO-06"
+   ],
+   "limit": "键的必要性（CO-06）",
+   "condition": "键的必要性（CO-06）"
+  },
+  {
+   "candidate": "T1",
+   "item": "组合，只用边界",
+   "source": [
+    "MF-01",
+    "MF-02"
+   ],
+   "status": "REFUTED",
+   "refs": [
+    "JCComp.comp_gap",
+    "JCComp.dsl_needs_delims"
+   ],
+   "limit": "—"
+  },
+  {
+   "candidate": "T0",
+   "item": "观察 obs_pair",
+   "source": [
+    "组件描述"
+   ],
+   "status": "OPEN",
+   "refs": [
+    "CO-01"
+   ],
+   "limit": "Profile v3 没有组件层"
+  },
+  {
+   "candidate": "T2",
+   "item": "判定",
+   "source": [
+    "上下界"
+   ],
+   "status": "CONDITIONAL",
+   "refs": [
+    "JCBound.judge_ne_best",
+    "JCBound.t2_on_t1",
+    "CO-02",
+    "CO-07"
+   ],
+   "limit": "依据（CO-02）；组件合法的系统类（CO-07）",
+   "condition": "依据（CO-02）；组件合法的系统类（CO-07）"
+  },
+  {
+   "candidate": "T2",
+   "item": "判定，T0 完整接口",
+   "source": [
+    "上下界"
+   ],
+   "status": "REFUTED",
+   "refs": [
+    "JCComp.t2_if2_unsound"
+   ],
+   "limit": "—"
   }
  ]
 }

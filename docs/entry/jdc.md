@@ -36,3 +36,40 @@
 | `JCBound.t2_sound`、`JCBound.t2_best`、`JCBound.open_forced` | 三值判定可靠且最强；未决时有两个相容的系统答案相反 | 系统落在上下界之间；观察充分 |
 | `JCBound.upper_never_yes`、`JCBound.lower_never_no` | 只有上界的可靠规则不答「能发生」，只有下界的不答「不能发生」 | 前者要求上界中有不违反的观察 |
 | `JCBound.join_over`、`JCBound.join_exact`、`JCBound.join_spurious` | 按键连接两侧抽象是过度近似；读方只通过键依赖字节时精确；忘掉字节时产生虚假违反 | `Keyed` |
+
+<!-- entry results-main 1197 -->
+- **JD-C-II：从独立机制事实到充分抽象（JD-F15、JDC11–JDC20）。** 给 T₁ 一个合成的组件描述语言：写方是一列分段，读方只接收字节，说明下一条报文多长、消费多少、是否关闭。由此组合出的总是 D1 的合法执行，T₁ 的观察是两份描述的函数；只知道消费多少则两个目标都推不出。判断一条执行与把组件正确组合之间有严格的信息差距：执行只需写方的报文边界，组合在全部合法读方上必须区分写方的字节，写方本身加读方在每个输入上的起点与终点就够；读方只通过键读字节时，键加边界就够。只描述一个组件的事实不能表示答案。JD-F15：T₂ 的最强性在允许的系统类包含两个极端系统时成立；要求系统非空且下界为空时不成立，改用 `judge_ne`。见 [`jd-c-ii-v1.md`](jd-c-ii-v1.md)。
+
+<!-- entry results-proved 1302 -->
+- JD-F15、JDC11–JDC20（JD-C-II）：组件描述到 T₁ 观察的推导；组合充分性的写方、读方下界与键的充分条件；单侧事实不能表示答案；T₂ 在非空系统类上的修正判定，及在不充分观察上的不可靠性。全部不含公理。
+
+<!-- entry roadmap-done 1998 -->
+| JD-C-II（JD-F15、JDC11–JDC20） | 完成：候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，T₂ 适用范围，独立性审计与可推导性矩阵；`make check-jdc` | [`jd-c-ii-v1.md`](jd-c-ii-v1.md) |
+
+<!-- entry limitations-scope 3323 -->
+- **组件描述（JD-C-II）**：组件语言是合成的，一个写方一个读方顺序读取，不表达长度字段与多字节定界符；真实组件能否这样描述未决（CO-01）。受限读方类上键是否必要未证明（CO-06）；组件合法的系统类上 T₂ 的最强性要逐类确认（CO-07）。见 [`jd-c-ii-v1.md`](jd-c-ii-v1.md) 第 11、12 节。
+
+<!-- entry architecture-relations 6967 -->
+| 组件描述 → T₁ 观察与组合（JD-C-II） | 定理：`JCComp.t1_derived`、`JCComp.comp_writer_bound`、`JCComp.comp_reader_bound`、`JCComp.keyed_comp` | `theories/JCComp.v`、`evidence/jd/candidates/registry.json` | 真实组件的描述（CO-01）；键的必要性（CO-06） |
+
+<!-- entry guide-paths 8155 -->
+5. [`jd-c-ii-v1.md`](jd-c-ii-v1.md)：JD-C-II 报告。第 0 节是结论，第 1 节是 T₂ 的适用范围，第 7 节是执行与组合的信息差距。定理在 `theories/JCComp.v` 与 `theories/JCBound.v`。
+
+<!-- entry theorems-lines 3312 -->
+
+## 从机制事实到充分抽象 JD-C-II（JD-F15、JDC11–JDC20）
+
+见 [`jd-c-ii-v1.md`](jd-c-ii-v1.md)。组件语言是合成的。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCComp.sys_legal`、`JCComp.t1_derived` | 组件描述组合出 D1 的合法执行；T₁ 的观察是两份描述的函数 | 写方分段非空；读方合法 |
+| `JCComp.consumption_not_enough` | 只知道读方消费多少，两个目标都推不出 | — |
+| `JCComp.comp_writer_bound` | 组合充分的写方观察区分任何两个至少两条报文的写方 | Q-CROSS；全部合法读方 |
+| `JCComp.comp_reader_bound` | 组合充分的读方观察确定每个输入上的起点与报文终点 | Q-END；没有报文结束在输入末尾 |
+| `JCComp.all_keyed`、`JCComp.comp_gap` | 写方本身与读方的起点终点足够；只有边界不够 | — |
+| `JCComp.keyed_comp`、`JCComp.dsl_keyed`、`JCComp.dsl_needs_delims` | 读方只通过键读字节时键与边界足够；合成语言的键是长度与定界字节位置；只有边界仍不够 | 读方类受限 |
+| `JCComp.answer_not_rect` | 违反目标的系统不是两个单侧事实的配对 | — |
+| `JCBound.best_in`、`JCBound.best_nonempty`、`JCBound.empty_lo_gap`、`JCBound.class_matters` | T₂ 最强性的适用范围 | 系统类 |
+| `JCBound.judge_ne_sound`、`JCBound.judge_ne_best` | 非空系统类上的修正判定可靠且最强 | 上界非空 |
+| `JCComp.insufficient_unsound`、`JCComp.t2_if2_unsound`、`JCComp.t2_t0_exact` | 观察不充分时上下界判定不可靠；T₀ 完整接口上不可靠，`Exact` 上可靠 | — |
