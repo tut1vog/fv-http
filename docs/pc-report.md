@@ -122,16 +122,16 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 33 �
 
 ### 结论 `N12`：conditional
 
-the C program conforms to the front-end profile（C -> NStep）。依赖的 64 行：
+the C program conforms to the front-end profile（C -> NStep）。依赖的 68 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
-| 机器证明 | 36 | G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8d1 N8d2 N8e N8f N8f1 N8f2 N8g N8i N8i1 N8i7 N8i8 N8i9 N8j N8j1 N8k N8k1 N8l N8m N8p N8q N8y |
-| 人工审查 | 16 | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8i6 N8j2 N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 机器证明 | 41 | G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8d1 N8d2 N8e N8f N8f1 N8f2 N8g N8i N8i1 N8i10 N8i6 N8i7 N8i8 N8i9 N8j N8j1 N8k N8k1 N8l N8m N8p N8q N8r N8r1 N8s N8y |
+| 人工审查 | 15 | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8j2 N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查 | 1 | N9 |
 | 前提 | 8 | N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
 | open | 3 | N13 N8d5 N8n |
-| 合计 | 64 | |
+| 合计 | 68 | |
 
 **适用条件（前提）：**
 
@@ -155,13 +155,12 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 - `N5`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc83）：PC74: ngx_http_init_connection and the first ngx_http_wait_request_handler give PCNgxConn.IInit (empty buffer, request-line caller at its start); PC83: reviewed against nginx 1.31.10 (implementations/nginx/pc-source/source-map.tsv S01 S02), under config C2 (no ssl, http2, quic or proxy_protocol on the listener)
 - `N6`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc84）：PC75: every C step other than recv, the decisions and close is an IStep internal step (a parser call that waits, ngx_http_alloc_large_header_buffer, a body filter take or buffer reuse, a phase hand-over) or leaves the IStep state unchanged (event loop, timers, allocation); PC84: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N6); Expect: 100-continue writes to the client and is silent here (FE)
 - `N7`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc85）：PC77: recv, the refusals (ngx_http_finalize_request with an error), the forward (ngx_http_proxy_create_request) and the closes of nginx are the labelled IStep steps; IStep reads Host, method and target at the decision on the whole buffer (the C code at the end of the line); PC85: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N7); four refusals of the C program have no IStep refusal and are matched by SClose (N17)
-- `N8f4`（nginx 1.31.x，C -> callee）（docs/iv-v6.md#iv53）：IV53: at the entry of ngx_http_process_request_header, headers_in holds what the handlers left (host, the first values of content_length and transfer_encoding, connection_type), content_length_n is -1 and chunked is 0 as ngx_http_alloc_request sets them, and method and http_version are the parser's (IVNgxPrh.AtHeaders). ngx_http_process_request_headers calls it right after the last line (by reading); that the function gives connection_type, method and http_version back is proved (KeepLink.prh_keeps)
+- `N8f4`（nginx 1.31.x，C -> callee）（docs/iv-v7.md#iv66）：IV53, IV66, IV67: ngx_http_process_request_headers calls ngx_http_process_request_header right after the last line, on the same request; content_length_n is -1 and chunked is 0 as ngx_http_alloc_request sets them; the two units' structs name the same fields (layout-matrix.tsv): by reading. That the call's record then meets IVNgxPrh.AtHeaders is a theorem (IVNgxState.run_at_headers), and so is what the shared memory holds in a field: NULL exactly when no such line was stored, else the first line's value (StateLink.first_value)
 - `N8h`（nginx 1.31.x，callee）（docs/ex.md）：a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness
 - `N8i3`（nginx 1.31.x，C -> callee）（docs/iv-v3.md#iv26）：IV26: at run time cmcf->headers_in_hash is a table as ngx_hash_init builds it, holding exactly the rows of ngx_http_headers_in that the build compiles in, and is looked up with the lowercase name and its hash; the 32 rows and the uses of the array and the hash are compared with the source (pc-source/headers-in-table.tsv), ngx_http_init_headers_in_hash and ngx_hash_init are read by hand
-- `N8i4`（nginx 1.31.x，C -> callee）（docs/iv-v3.md#iv27）：IV23, IV27: the state the calls see is SpecHeadersIn.hst: a new request has every field NULL and connection_type 0, a chain of ngx_table_elt_t is the list of its lines, nothing between two calls writes those fields, and ngx_http_process_request_headers makes one lookup and at most one call per stored line, in order, until a handler returns an error (the call on each line is in the loop's VST contract, PrhProps.P_known, which does not say what the handler did); max_headers and allocation failures end the connection before the end of the header (N17)
-- `N8i6`（nginx 1.31.x，C -> callee）（docs/iv-v4.md#iv-f06）：IV-F06: what UniqueCall, ConnCall, LineCall and HostCall put into the state after a call without the postcondition saying it: an element's name and value are the same before and after the call and the element passed holds the current line; the fields that the call does not own (the other header fields; connection_type for the unique-line, the plain and the Host handler; HostCall does not show headers_in.server and port, which the Host handler sets and hst does not have) are unchanged, which is the frame of the VST triple; the ghost hist gets the name of a line stored by the unique-line or the Host handler, which no result depends on (call_hist_blind). The returned value, the addresses in the field's list after the call and connection_type after the Connection handler are read off the postcondition
-- `N8j2`（nginx 1.31.x，C -> callee）（docs/iv-v4.md#iv33）：IV31, IV33: nginx has no field for the target as received; the target is a ghost observation, read off the pointers and equal to the input history. That the pointers of a line read in several pieces are those of one call on the whole line is the caller's contract with M13 (N8b), and the join of the two contracts, as well as that the pointed-to bytes and the pointers do not change between the parser's NGX_OK and the use of the line, is by reading ngx_http_process_request_line
-- `N8k2`（nginx 1.31.x，C -> callee）（docs/iv-v2.md#iv15）：IV14, IV15: when nginx enters ngx_http_handler for a client request, r->headers_in.connection_type, r->http_version and r->method are the values the parser and the header handlers left, r->internal is 0 and the connection log is a separate object: ngx_http_process_request_header gives the three fields back (its VST contract, KeepLink.prh_keeps); ngx_http_process_request and ngx_http_read_early_body, which run in between, are read by hand, and no direct assignment to the fields lies there (pc-source/keepalive-writes.tsv)
+- `N8i4`（nginx 1.31.x，C -> callee）（docs/iv-v7.md#iv64）：IV23, IV27, IV64, IV65: the caller's part of the header loop: ngx_http_alloc_request zeroes the request (that zeroed fields are the shared memory of SpecHeadersIn.hst0 is proved, StateLink.new_state), ngx_http_process_request_headers makes one lookup and at most one call per stored line, in order, until a handler returns an error, passes the element that holds the line, and writes none of the shared fields between two calls (the call on each line is in the loop's VST contract, PrhProps.P_known, which does not say what the handler did); max_headers and allocation failures end the connection before the end of the header (N17). That each call finds what the one before left is proved (StateLink.lines_state, N8i6)
+- `N8j2`（nginx 1.31.x，C -> callee）（docs/iv-v7.md#iv63）：IV31, IV33, IV63: nginx has no field for the target as received; the target is a ghost observation, read off the pointers and equal to the input history. For a line that one call of the parser reads, the request handed to the header reader holds the line's bytes, method, version and pointers of that parse, and the Host check accepted on them (StateLine.line_to_state). By reading: that the pointers of a line read in several pieces are those of one call on the whole line is the caller's contract with M13 (N8b), and the join of the two contracts; and that the bytes and the pointers do not change from there to the use of the target
+- `N8k2`（nginx 1.31.x，C -> callee）（docs/iv-v7.md#iv68）：IV14, IV15, IV68: ngx_http_process_request and ngx_http_read_early_body, which run between ngx_http_process_request_header and ngx_http_handler, do not write r->headers_in.connection_type, r->http_version or r->method (read by hand; no direct assignment to the fields lies there, pc-source/keepalive-writes.tsv); at the entry r->internal is 0, r->keepalive is 0 and the connection log is a separate object. That ngx_http_process_request_header leaves in the request the three fields of the state it was called on is proved (KeepLink.prh_keeps, StateLink.prh_to_close), and that they are then the represented fields of the close decision (IVNgxState.run_state_rep)
 - `N8k3`（nginx 1.31.x，C -> IStep）（docs/iv-v2.md#iv18）：IV18: after ngx_http_handler nothing sets r->keepalive again; 15 assignments clear it (keepalive_requests, keepalive_time, worker exit, error responses, ...; pc-source/keepalive-writes.tsv). Such an early close is the parameter early or an SClose step, which IStep allows in every state; when it happens is configuration, time or the response, not proved
 - `N8o1`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12 request line: ngx_http_process_request_line ends in NGX_OK, NGX_AGAIN with room (CWaitLine'), NGX_AGAIN on a full buffer (CLimitLine') or an error code (CRejLine'); that the C loop has no other exit is a reading of the source
 - `N8o2`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12 Host: after NGX_OK, ngx_http_validate_host either accepts (the header stage, or HTTP/0.9: CAcc09') or refuses (CRejHost'); a reading of the source
@@ -196,6 +195,8 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 - `N8g`（unit:ngx_http_request_body_chunked_filter-proof）：`RbHand.kcalls_proj`
 - `N8i`（e2e）：`HandLink.unique_call` `HandLink.conn_call` `HandLink.line_call` `HandLink.hand_contract_c` `HandLink.hand_total_c` `HostLink.host_call` `HostLink.host_call_total` `HostLink.hand_contract_ch` `PrhLink.ua_call` `PrhLink.proxy_call` `PrhLink.last_two` `PrhLink.call_total_c` `PrhLink.hand_contract_all` `PrhLink.hand_total_all`
 - `N8i1`（closed）：`IVNgxHand.unique_refines` `IVNgxHand.connection_refines` `IVNgxHand.dispatch_refines` `IVNgxHand.lines_refine` `IVNgxHand.hand_contract`
+- `N8i10`（closed）：`IVNgxAgent.value_clean` `IVNgxState.caller_lines` `IVNgxState.trim_zline`
+- `N8i6`（e2e）：`StateMem.plain_state` `StateMem.conn_state` `StateMem.ua_state` `StateMem2.unique_state` `StateMem2.proxy_state` `StateMem2.host_state` `StateMem.plain_state_body` `StateMem.conn_state_body` `StateMem.ua_state_body` `StateMem2.unique_state_body` `StateMem2.proxy_state_body` `StateMem2.host_state_body` `StateCs.same_structs`
 - `N8i7`（unit:ngx_http_process_host-proof）：`Verif_process_host.body_ngx_http_process_host`
 - `N8i8`（unit:ngx_http_process_connection-proof）：`Verif_ua.body_ngx_http_process_user_agent`
 - `N8i9`（unit:ngx_http_process_unique_header_line-proof）：`Verif_proxy.body_ngx_http_process_proxy_connection`
@@ -207,6 +208,9 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 - `N8m`（closed）：`PCNgxFinal.caller_cover2` `PCNgxFinal.caller_classify` `PCNgxFinal.caller_unproved` `PCNgxFinal.wait_line_more` `PCNgxFinal.wait_hdr_more` `PCNgxFinal.wait_len_more` `PCNgxFinal.wait_sim` `PCNgxFinal.ngx_caller_profile2`
 - `N8p`（closed）：`PCNgxConn.conn_internal`
 - `N8q`（e2e）：`PrhLink.local_contracts_all` `PrhLink.hand_contract_all` `PrhLink.hand_total_all`
+- `N8r`（closed）：`IVNgxState.joint_local` `IVNgxState.joint_refines` `IVNgxState.joint_exists` `IVNgxState.joint_accepts` `IVNgxState.run_at_headers` `IVNgxState.run_prh` `IVNgxState.run_state_rep` `IVNgxState.head_wf` `IVNgxState.line_kept`
+- `N8r1`（e2e）：`StateLink.joint_refines_c` `StateLink.joint_exists_c` `StateLink.new_state` `StateLink.call_state` `StateLink.lines_state` `StateLink.first_value` `StateLink.prh_to_close` `StateLine.line_to_state`
+- `N8s`（closed）：`IVNgxObs.body_at_obs` `IVNgxObs.idec_obs` `IVNgxObs.raw_decides` `IVNgxObsConn.step_obs` `IVNgxObsConn.run_obs` `IVNgxObsConn.raw_runs`
 - `N8y`（closed）：`PCNgxFinal.idecy_graph`
 
 **非空性证据（不计入依赖）：**
@@ -226,17 +230,17 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 
 | 层次 | 行 |
 | --- | --- |
-| 模型层（机器证明，对象是通用理论或手写模型） | G1 G3 N1 N2 N3 N8 N8d1 N8f1 N8i1 N8j1 N8l N8m N8y |
+| 模型层（机器证明，对象是通用理论或手写模型） | G1 G3 N1 N2 N3 N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8r N8s N8y |
 | 实现模型符合性（机器证明，对象是实现侧模型） | N13m N14 N5m N6m N7m N8p |
-| 源码层机器证明（对象是固定版本的源码或其 Clight） | N8a N8b N8c N8d N8d2 N8e N8f N8f2 N8g N8i N8i7 N8i8 N8i9 N8j N8k N8k1 N8q |
-| 源码对应（人工审查） | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8i6 N8j2 N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 源码层机器证明（对象是固定版本的源码或其 Clight） | N8a N8b N8c N8d N8d2 N8e N8f N8f2 N8g N8i N8i6 N8i7 N8i8 N8i9 N8j N8k N8k1 N8q N8r1 |
+| 源码对应（人工审查） | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8j2 N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查（difftest，只作源码可信性） | N9 |
 | 显式前提 | N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
 | 开放义务 | N13 N8d5 N8n |
 
 机器证明依赖的公理：
-- 无公理（Print Assumptions：Closed under the global context）：G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8d1 N8f1 N8i1 N8j1 N8l N8m N8p N8y
-- VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c N8d N8f N8i N8j N8k N8q
+- 无公理（Print Assumptions：Closed under the global context）：G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8p N8r N8s N8y
+- VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c N8d N8f N8i N8i6 N8j N8k N8q N8r1
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_handler-proof）：N8k1
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_parse_request_line-proof-1.31.10）：N8a
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_process_connection-proof）：N8i8
@@ -262,16 +266,16 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 
 ### 结论 `P3`：conditional
 
-依赖的 103 行：
+依赖的 107 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
-| 机器证明 | 55 | G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8d1 N8d2 N8e N8f N8f1 N8f2 N8g N8i N8i1 N8i7 N8i8 N8i9 N8j N8j1 N8k N8k1 N8l N8m N8p N8q N8y P0 P1 P4 |
-| 人工审查 | 26 | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8i6 N8j2 N8j3 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 机器证明 | 60 | G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8d1 N8d2 N8e N8f N8f1 N8f2 N8g N8i N8i1 N8i10 N8i6 N8i7 N8i8 N8i9 N8j N8j1 N8k N8k1 N8l N8m N8p N8q N8r N8r1 N8s N8y P0 P1 P4 |
+| 人工审查 | 25 | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查 | 2 | H9 N9 |
 | 前提 | 14 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
 | open | 6 | H12 H8g H8h1 N13 N8d5 N8n |
-| 合计 | 103 | |
+| 合计 | 107 | |
 
 **适用条件（前提）：**
 
@@ -310,16 +314,15 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 - `N6`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc84）：PC75: every C step other than recv, the decisions and close is an IStep internal step (a parser call that waits, ngx_http_alloc_large_header_buffer, a body filter take or buffer reuse, a phase hand-over) or leaves the IStep state unchanged (event loop, timers, allocation); PC84: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N6); Expect: 100-continue writes to the client and is silent here (FE)
 - `N7`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc85）：PC77: recv, the refusals (ngx_http_finalize_request with an error), the forward (ngx_http_proxy_create_request) and the closes of nginx are the labelled IStep steps; IStep reads Host, method and target at the decision on the whole buffer (the C code at the end of the line); PC85: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N7); four refusals of the C program have no IStep refusal and are matched by SClose (N17)
 - `N8d4`（nginx 1.31.x，IStep -> PES）（docs/iv-v5.md#iv49）：IV49: HostLine => nh_pes_s is not one checked term: HostOf HostLine is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_s one of the dune build with the premise HostOf HostR (docs/pc-cross-build.tsv, X4). At HostR := HostP V the dune build supplies the interface itself (nh_pes_sp). Same limits as N8k4
-- `N8f4`（nginx 1.31.x，C -> callee）（docs/iv-v6.md#iv53）：IV53: at the entry of ngx_http_process_request_header, headers_in holds what the handlers left (host, the first values of content_length and transfer_encoding, connection_type), content_length_n is -1 and chunked is 0 as ngx_http_alloc_request sets them, and method and http_version are the parser's (IVNgxPrh.AtHeaders). ngx_http_process_request_headers calls it right after the last line (by reading); that the function gives connection_type, method and http_version back is proved (KeepLink.prh_keeps)
+- `N8f4`（nginx 1.31.x，C -> callee）（docs/iv-v7.md#iv66）：IV53, IV66, IV67: ngx_http_process_request_headers calls ngx_http_process_request_header right after the last line, on the same request; content_length_n is -1 and chunked is 0 as ngx_http_alloc_request sets them; the two units' structs name the same fields (layout-matrix.tsv): by reading. That the call's record then meets IVNgxPrh.AtHeaders is a theorem (IVNgxState.run_at_headers), and so is what the shared memory holds in a field: NULL exactly when no such line was stored, else the first line's value (StateLink.first_value)
 - `N8f5`（nginx 1.31.x，IStep -> PES）（docs/iv-v6.md#iv59）：IV59: PrhC => nh_pes_p is not one checked term: PrhOf PrhC is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_p one of the dune build with the premise PrhOf PrhR (docs/pc-cross-build.tsv, X5). At PrhR := PrhP PCall the dune build supplies the interface itself (nh_pes_pp). Same limits as N8k4
 - `N8h`（nginx 1.31.x，callee）（docs/ex.md）：a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness
 - `N8i3`（nginx 1.31.x，C -> callee）（docs/iv-v3.md#iv26）：IV26: at run time cmcf->headers_in_hash is a table as ngx_hash_init builds it, holding exactly the rows of ngx_http_headers_in that the build compiles in, and is looked up with the lowercase name and its hash; the 32 rows and the uses of the array and the hash are compared with the source (pc-source/headers-in-table.tsv), ngx_http_init_headers_in_hash and ngx_hash_init are read by hand
-- `N8i4`（nginx 1.31.x，C -> callee）（docs/iv-v3.md#iv27）：IV23, IV27: the state the calls see is SpecHeadersIn.hst: a new request has every field NULL and connection_type 0, a chain of ngx_table_elt_t is the list of its lines, nothing between two calls writes those fields, and ngx_http_process_request_headers makes one lookup and at most one call per stored line, in order, until a handler returns an error (the call on each line is in the loop's VST contract, PrhProps.P_known, which does not say what the handler did); max_headers and allocation failures end the connection before the end of the header (N17)
+- `N8i4`（nginx 1.31.x，C -> callee）（docs/iv-v7.md#iv64）：IV23, IV27, IV64, IV65: the caller's part of the header loop: ngx_http_alloc_request zeroes the request (that zeroed fields are the shared memory of SpecHeadersIn.hst0 is proved, StateLink.new_state), ngx_http_process_request_headers makes one lookup and at most one call per stored line, in order, until a handler returns an error, passes the element that holds the line, and writes none of the shared fields between two calls (the call on each line is in the loop's VST contract, PrhProps.P_known, which does not say what the handler did); max_headers and allocation failures end the connection before the end of the header (N17). That each call finds what the one before left is proved (StateLink.lines_state, N8i6)
 - `N8i5`（nginx 1.31.x，IStep -> PES）（docs/iv-v4.md#iv-f05）：IV-F05: HandLink.c_contracts => nh_pes_h is not one checked term: HandlerContracts at Call := CCall Rest, Disp := gDisp T is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_h one of the dune build with the premise HandlerContracts on Call Disp (docs/pc-cross-build.tsv, X2; scripts/check-cross-build.py compares the interface's files). That the two Rocq versions read them alike, and the application itself, are by review, until IV-IV
-- `N8i6`（nginx 1.31.x，C -> callee）（docs/iv-v4.md#iv-f06）：IV-F06: what UniqueCall, ConnCall, LineCall and HostCall put into the state after a call without the postcondition saying it: an element's name and value are the same before and after the call and the element passed holds the current line; the fields that the call does not own (the other header fields; connection_type for the unique-line, the plain and the Host handler; HostCall does not show headers_in.server and port, which the Host handler sets and hst does not have) are unchanged, which is the frame of the VST triple; the ghost hist gets the name of a line stored by the unique-line or the Host handler, which no result depends on (call_hist_blind). The returned value, the addresses in the field's list after the call and connection_type after the Connection handler are read off the postcondition
-- `N8j2`（nginx 1.31.x，C -> callee）（docs/iv-v4.md#iv33）：IV31, IV33: nginx has no field for the target as received; the target is a ghost observation, read off the pointers and equal to the input history. That the pointers of a line read in several pieces are those of one call on the whole line is the caller's contract with M13 (N8b), and the join of the two contracts, as well as that the pointed-to bytes and the pointers do not change between the parser's NGX_OK and the use of the line, is by reading ngx_http_process_request_line
+- `N8j2`（nginx 1.31.x，C -> callee）（docs/iv-v7.md#iv63）：IV31, IV33, IV63: nginx has no field for the target as received; the target is a ghost observation, read off the pointers and equal to the input history. For a line that one call of the parser reads, the request handed to the header reader holds the line's bytes, method, version and pointers of that parse, and the Host check accepted on them (StateLine.line_to_state). By reading: that the pointers of a line read in several pieces are those of one call on the whole line is the caller's contract with M13 (N8b), and the join of the two contracts; and that the bytes and the pointers do not change from there to the use of the target
 - `N8j3`（nginx 1.31.x，IStep -> PES）（docs/iv-v4.md#iv39）：IV39: CTarget => nh_pes_t is not one checked term: TargetOf CTarget is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_t one of the dune build with the premise TargetOf TgtR (docs/pc-cross-build.tsv, X3). At TgtR := TargetP the dune build supplies the interface itself (nh_pes_tp). Same limits as N8k4
-- `N8k2`（nginx 1.31.x，C -> callee）（docs/iv-v2.md#iv15）：IV14, IV15: when nginx enters ngx_http_handler for a client request, r->headers_in.connection_type, r->http_version and r->method are the values the parser and the header handlers left, r->internal is 0 and the connection log is a separate object: ngx_http_process_request_header gives the three fields back (its VST contract, KeepLink.prh_keeps); ngx_http_process_request and ngx_http_read_early_body, which run in between, are read by hand, and no direct assignment to the fields lies there (pc-source/keepalive-writes.tsv)
+- `N8k2`（nginx 1.31.x，C -> callee）（docs/iv-v7.md#iv68）：IV14, IV15, IV68: ngx_http_process_request and ngx_http_read_early_body, which run between ngx_http_process_request_header and ngx_http_handler, do not write r->headers_in.connection_type, r->http_version or r->method (read by hand; no direct assignment to the fields lies there, pc-source/keepalive-writes.tsv); at the entry r->internal is 0, r->keepalive is 0 and the connection log is a separate object. That ngx_http_process_request_header leaves in the request the three fields of the state it was called on is proved (KeepLink.prh_keeps, StateLink.prh_to_close), and that they are then the represented fields of the close decision (IVNgxState.run_state_rep)
 - `N8k3`（nginx 1.31.x，C -> IStep）（docs/iv-v2.md#iv18）：IV18: after ngx_http_handler nothing sets r->keepalive again; 15 assignments clear it (keepalive_requests, keepalive_time, worker exit, error responses, ...; pc-source/keepalive-writes.tsv). Such an early close is the parameter early or an SClose step, which IStep allows in every state; when it happens is configuration, time or the response, not proved
 - `N8k4`（nginx 1.31.x，IStep -> PES）（docs/iv-v3.md#iv-f03）：IV-F03: KaRun => CloseK => nh_pes_k is not one checked term: the first implication is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_k one of the dune build with the premise KeepaliveOf KR. Both builds compile the same files for the interface (docs/pc-cross-build.tsv, scripts/check-cross-build.py); that the two Rocq versions read them alike, and the application itself, are by review, until IV-IV
 - `N8o1`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12 request line: ngx_http_process_request_line ends in NGX_OK, NGX_AGAIN with room (CWaitLine'), NGX_AGAIN on a full buffer (CLimitLine') or an error code (CRejLine'); that the C loop has no other exit is a reading of the source
@@ -372,6 +375,8 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 - `N8g`（unit:ngx_http_request_body_chunked_filter-proof）：`RbHand.kcalls_proj`
 - `N8i`（e2e）：`HandLink.unique_call` `HandLink.conn_call` `HandLink.line_call` `HandLink.hand_contract_c` `HandLink.hand_total_c` `HostLink.host_call` `HostLink.host_call_total` `HostLink.hand_contract_ch` `PrhLink.ua_call` `PrhLink.proxy_call` `PrhLink.last_two` `PrhLink.call_total_c` `PrhLink.hand_contract_all` `PrhLink.hand_total_all`
 - `N8i1`（closed）：`IVNgxHand.unique_refines` `IVNgxHand.connection_refines` `IVNgxHand.dispatch_refines` `IVNgxHand.lines_refine` `IVNgxHand.hand_contract`
+- `N8i10`（closed）：`IVNgxAgent.value_clean` `IVNgxState.caller_lines` `IVNgxState.trim_zline`
+- `N8i6`（e2e）：`StateMem.plain_state` `StateMem.conn_state` `StateMem.ua_state` `StateMem2.unique_state` `StateMem2.proxy_state` `StateMem2.host_state` `StateMem.plain_state_body` `StateMem.conn_state_body` `StateMem.ua_state_body` `StateMem2.unique_state_body` `StateMem2.proxy_state_body` `StateMem2.host_state_body` `StateCs.same_structs`
 - `N8i7`（unit:ngx_http_process_host-proof）：`Verif_process_host.body_ngx_http_process_host`
 - `N8i8`（unit:ngx_http_process_connection-proof）：`Verif_ua.body_ngx_http_process_user_agent`
 - `N8i9`（unit:ngx_http_process_unique_header_line-proof）：`Verif_proxy.body_ngx_http_process_proxy_connection`
@@ -383,6 +388,9 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 - `N8m`（closed）：`PCNgxFinal.caller_cover2` `PCNgxFinal.caller_classify` `PCNgxFinal.caller_unproved` `PCNgxFinal.wait_line_more` `PCNgxFinal.wait_hdr_more` `PCNgxFinal.wait_len_more` `PCNgxFinal.wait_sim` `PCNgxFinal.ngx_caller_profile2`
 - `N8p`（closed）：`PCNgxConn.conn_internal`
 - `N8q`（e2e）：`PrhLink.local_contracts_all` `PrhLink.hand_contract_all` `PrhLink.hand_total_all`
+- `N8r`（closed）：`IVNgxState.joint_local` `IVNgxState.joint_refines` `IVNgxState.joint_exists` `IVNgxState.joint_accepts` `IVNgxState.run_at_headers` `IVNgxState.run_prh` `IVNgxState.run_state_rep` `IVNgxState.head_wf` `IVNgxState.line_kept`
+- `N8r1`（e2e）：`StateLink.joint_refines_c` `StateLink.joint_exists_c` `StateLink.new_state` `StateLink.call_state` `StateLink.lines_state` `StateLink.first_value` `StateLink.prh_to_close` `StateLine.line_to_state`
+- `N8s`（closed）：`IVNgxObs.body_at_obs` `IVNgxObs.idec_obs` `IVNgxObs.raw_decides` `IVNgxObsConn.step_obs` `IVNgxObsConn.run_obs` `IVNgxObsConn.raw_runs`
 - `N8y`（closed）：`PCNgxFinal.idecy_graph`
 - `P0`（closed）：`PCNginxHap.nh_domh` `PCNginxHap.nh_writes`
 - `P1`（closed）：`PCEvidNginx.nh_impl_profile` `PCNginxHap.nginx_hap_conforms`
@@ -410,17 +418,17 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 
 | 层次 | 行 |
 | --- | --- |
-| 模型层（机器证明，对象是通用理论或手写模型） | G1 G2 G3 H1 H2 H3 H8h2 H8i N1 N2 N3 N8 N8d1 N8f1 N8i1 N8j1 N8l N8m N8y P0 P1 |
+| 模型层（机器证明，对象是通用理论或手写模型） | G1 G2 G3 H1 H2 H3 H8h2 H8i N1 N2 N3 N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8r N8s N8y P0 P1 |
 | 实现模型符合性（机器证明，对象是实现侧模型） | H12g H16g H5m H6m H7m N13m N14 N5m N6m N7m N8p P4 |
-| 源码层机器证明（对象是固定版本的源码或其 Clight） | H8a H8b H8c H8d H8e N8a N8b N8c N8d N8d2 N8e N8f N8f2 N8g N8i N8i7 N8i8 N8i9 N8j N8k N8k1 N8q |
-| 源码对应（人工审查） | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8i6 N8j2 N8j3 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 源码层机器证明（对象是固定版本的源码或其 Clight） | H8a H8b H8c H8d H8e N8a N8b N8c N8d N8d2 N8e N8f N8f2 N8g N8i N8i6 N8i7 N8i8 N8i9 N8j N8k N8k1 N8q N8r1 |
+| 源码对应（人工审查） | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查（difftest，只作源码可信性） | H9 N9 |
 | 显式前提 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
 | 开放义务 | H12 H8g H8h1 N13 N8d5 N8n |
 
 机器证明依赖的公理：
-- 无公理（Print Assumptions：Closed under the global context）：G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8d1 N8f1 N8i1 N8j1 N8l N8m N8p N8y P0 P1 P4
-- VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c N8d N8f N8i N8j N8k N8q
+- 无公理（Print Assumptions：Closed under the global context）：G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8p N8r N8s N8y P0 P1 P4
+- VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c N8d N8f N8i N8i6 N8j N8k N8q N8r1
 - Clight 语义上的定理（h1 的 Print Assumptions 列表）（implementations/haproxy/scripts/check-assumptions-h1.sh）：H8e
 - VST 的公理（只允许 VST 的公理列表）（implementations/haproxy/scripts/check-assumptions.sh）：H8a H8b H8c H8d
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_handler-proof）：N8k1
@@ -452,9 +460,9 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 
 | 层 | 等级 | 依据 | 说明了什么 | 没有说明什么 |
 | --- | --- | --- | --- | --- |
-| 1. 单次处理函数调用 | 部分机器证明 | 机器证明 N8i N8i1 N8i7 N8i8 N8i9；人工审查 N8i6 N8h；前提 N8d3；另依赖 N8i4 N8i3 | 六个处理函数的返回值，以及它们更新的那个字段，由 VST 合同的后置条件给出；结果与参考读者的一步处理一致 | 其他字段不变、元素内容不变不在后置条件中，是登记的审查项；Host 处理函数因内存不足或选不出虚拟服务器而结束的情形没有回答 |
+| 1. 单次处理函数调用 | 部分机器证明 | 机器证明 N8i N8i1 N8i6 N8i7 N8i8 N8i9；人工审查 N8h；前提 N8d3；另依赖 N8i4 N8i3 | 六个处理函数的返回值，以及调用之后整块共享的头部状态，由 VST 合同给出；没有写到的字段由框架规则保持不变；结果与参考读者的一步处理一致 | 拒绝之后的内存没有描述；Host 处理函数因内存不足或选不出虚拟服务器而结束的情形没有回答 |
 | 2. 处理函数分派 | 部分机器证明 | 机器证明 N8i1；人工审查 N8i3 | 在保存了静态表各行的散列表中查找小写名字，得到静态表中这个名字的行 | 运行时的散列表确实由静态表建成并且之后不变，靠读源码 |
-| 3. 整个头部列表 | 部分机器证明 | 机器证明 N8i；人工审查 N8i4；另依赖 N8i6 N8d3 N8i3 | 逐行处理的结果等于 `t_handle`，包括拒绝 | 处理循环与逐行关系的对应、初始状态、两次调用之间字段不变，靠读源码；中途结束的连接不在此列 |
+| 3. 整个头部列表 | 部分机器证明 | 机器证明 N8i；人工审查 N8i4；另依赖 N8d3 N8i3 | 逐行处理的结果等于 `t_handle`，包括拒绝 | 请求创建时清零、循环对每一行至多调用一次、两次调用之间不写这些字段，靠读源码；每次调用从上一次留下的状态出发是定理；中途结束的连接不在此列 |
 
 ### request-target（`N12`）
 
@@ -475,13 +483,14 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 | 层 | 等级 | 依据 | 说明了什么 | 没有说明什么 |
 | --- | --- | --- | --- | --- |
 | 1. `ngx_http_process_request_header` 的一次调用 | 部分机器证明 | 机器证明 N8f N8f1 N8f2；人工审查 N8h；前提 N8f3；另依赖 N8f4 | 返回值、`content_length_n`、`chunked` 与终止请求的状态码由 VST 合同的后置条件给出，与模型在自己的输入上的回答一致 | 选不出虚拟服务器，或打开了 `allow_connect` 的 CONNECT 请求，没有结论；`keep_alive_n` 不在观察之内 |
-| 2. 处理函数留下的内存到这次调用的输入 | 部分机器证明 | 机器证明 N8f1；人工审查 N8f4 | 内存与处理函数留下的状态一致时，这次调用的输入就代表模型使用的输入 | 内存在两次调用之间不变、两个字段的初始值，靠读源码 |
+| 2. 处理函数留下的内存到这次调用的输入 | 部分机器证明 | 机器证明 N8f1；人工审查 N8f4 | 内存与处理函数留下的状态一致时，这次调用的输入就代表模型使用的输入 | 这次调用紧跟在最后一行之后、两个字段的初始值，靠读源码；输入由状态得出是定理 |
 
 ### 五个局部合同（`N12`）
 
 | 层 | 等级 | 依据 | 说明了什么 | 没有说明什么 |
 | --- | --- | --- | --- | --- |
-| 1. 同时实例化 | 部分机器证明 | 机器证明 N8q；人工审查 N8i3 | 五个局部关系都从 VST 合同或 Clight 执行读出，连接级证据与 Profile 结论不再含有关于局部决策的任意前提 | 散列表内容、环境与内存表示的条件仍在，分别登记；调用之间如何衔接属于 IV-II-C |
+| 1. 同时实例化 | 部分机器证明 | 机器证明 N8q；人工审查 N8i3 | 五个局部关系都从 VST 合同或 Clight 执行读出，连接级证据与 Profile 结论不再含有关于局部决策的任意前提 | 散列表内容、环境与内存表示的条件仍在，分别登记 |
+| 2. 同一份状态上的组合 | 部分机器证明 | 机器证明 N8r N8r1 N8s；人工审查 N8i4 N8f4 N8j2 N8k2；另依赖 N8d3 N8f3 N8i3 | 一个请求依次经过五个阶段的每条运行，结局都等于参考决策；解析器接受的每一行都有这样的运行 | 存在性指合同允许的调用，不是一次真实执行；调用者的调用顺序与两次调用之间不写字段，靠读源码 |
 
 ### 局部合同代入组合定理（`P3`）
 
@@ -510,7 +519,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 64 �
 | 实现 | Rocq 文件 | 行数 | 定理 | 任务 | 源码对应行 | 机器 | 审查 | 经验 | 前提 | open |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | HAProxy 3.5.0 | 4 | 1237 | 61 | 20 | 38 | 17 | 5 | 1 | 7 | 3 |
-| nginx 1.31.10 | 5 | 2210 | 81 | 50 | 40 | 36 | 16 | 1 | 8 | 3 |
+| nginx 1.31.10 | 5 | 2210 | 81 | 50 | 40 | 41 | 15 | 1 | 8 | 3 |
 
 ## 复现等级（PC-F28）
 

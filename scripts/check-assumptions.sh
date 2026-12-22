@@ -2337,6 +2337,40 @@ CHECK_ALONE=1 check_closed "IV-II-B4 nginx header processing" "$tmp/CheckIVPrh.v
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIVPrh.v")" -eq 8 ] \
   || { echo "error: expected 8 IV-II-B4 theorems in the list" >&2; exit 1; }
+
+# IV-II-C1 one request through nginx's five stages on one state, the lines that the header caller stores, and
+# what the connection model reads of the header processing: bridge/IVNgxState.v, IVNgxAgent.v, IVNgxObs.v,
+# IVNgxObsConn.v (docs/iv-v7.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIVState.v" <<'V'
+From FvNgxBridge Require IVNgxObs IVNgxObsConn IVNgxAgent IVNgxState.
+Print Assumptions IVNgxObs.obs_seen.
+Print Assumptions IVNgxObs.body_at_obs.
+Print Assumptions IVNgxObs.body_later_obs.
+Print Assumptions IVNgxObs.idec_obs.
+Print Assumptions IVNgxObs.raw_decides.
+Print Assumptions IVNgxObsConn.step_obs.
+Print Assumptions IVNgxObsConn.run_obs.
+Print Assumptions IVNgxObsConn.raw_runs.
+Print Assumptions IVNgxAgent.value_clean.
+Print Assumptions IVNgxState.caller_lines.
+Print Assumptions IVNgxState.trim_zline.
+Print Assumptions IVNgxState.line_kept.
+Print Assumptions IVNgxState.fresh_wf.
+Print Assumptions IVNgxState.head_wf.
+Print Assumptions IVNgxState.run_at_headers.
+Print Assumptions IVNgxState.run_prh.
+Print Assumptions IVNgxState.run_state_rep.
+Print Assumptions IVNgxState.joint_local.
+Print Assumptions IVNgxState.joint_refines.
+Print Assumptions IVNgxState.joint_idec.
+Print Assumptions IVNgxState.joint_exists.
+Print Assumptions IVNgxState.joint_accepts.
+V
+CHECK_ALONE=1 check_closed "IV-II-C1 one request on one state" "$tmp/CheckIVState.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVState.v")" -eq 22 ] \
+  || { echo "error: expected 22 IV-II-C1 theorems in the list" >&2; exit 1; }
 # PC-III-B2 nginx decision coverage: bridge/PCNgxCover.v (docs/pc.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckPC6.v" <<'V'
