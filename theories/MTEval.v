@@ -31,6 +31,9 @@
       [diag_exists_not_model]: the joint goal with a given decider, with
       some decider and with a model decider.
 
+    - MT-F63: [joint_model_without_impl_code]: the joint goal with a model
+      decider can hold although the implementations have no code.
+
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import MTJoint MTComput MTRelDec MTAdmit.
@@ -245,4 +248,45 @@ Theorem diag_exists_not_model :
   JointExists (diag_cand diag_dec) /\ ~ ModelDecider (diag_cand diag_dec) modnM (fun n => n).
 Proof.
   split; [exact (joint_exists_of_joint _ diag_joint)|apply correct_not_computable].
+Qed.
+
+(** ** MT-F63: no code for every implementation, yet a joint model decision *)
+
+(** The implementations are all Boolean functions on [list nat], so no
+    function on codes reaches them all; the standard reads one value of the
+    function. *)
+Definition XF : Context.
+Proof.
+  refine {| Ex := bool; Wd := fun _ => True; Idx := unit; Qf := fun _ x => x = true; std := tt;
+            IC := list nat -> bool; impl := fun f x => x = f []; Req := fun _ => True; Case := unit; Facts := unit;
+            history := [tt]; facts := fun _ => tt; Known := fun _ => True; answer := fun _ => true;
+            tau_num := 1; tau_den := 1 |}.
+  auto.
+Defined.
+
+Definition headc : Candidate XF :=
+  Build_Candidate XF bool (fun x => x) bool (fun s a => a = s) (fun f => f []) (fun a => a = true)
+    (fun _ a => a = true) (fun _ => True) (fun s => s).
+
+Theorem joint_model_without_impl_code :
+  WellPosed XF /\
+  (~ exists d : list nat -> IC XF, forall i, exists r, d r = i) /\
+  JointModel headc modM (fun n => n mod 2 =? 0) /\ (forall i, Preserving headc i).
+Proof.
+  split.
+  { split; [exists (fun _ => true), true; split; [exact I|reflexivity]|]. split; [discriminate|].
+    split; [constructor; [intros []|constructor]|]. cbn. lia. }
+  split.
+  { intros (d & H). destruct (H (fun r => negb (d r r))) as (r & E).
+    pose proof (f_equal (fun f => f r) E) as E'. cbn in E'. destruct (d r r); discriminate E'. }
+  split.
+  - split; [|split].
+    + split; [intros i x E; exact E|]. split; [intros j; exists (fun a => a = true); intros x _; reflexivity|].
+      split; [intros x _; reflexivity|]. split; [intros i _; exact I|].
+      exists [tt]. split; [constructor; [intros []|constructor]|]. split; [intros h H; exact H|].
+      split; [|apply le_n]. intros h _. split; [exact I|]. split; [exists true; reflexivity|]. intros a E. exact E.
+    + intros [|] _; [exists 0|exists 1]; reflexivity.
+    + exists 1. intros n _. exists (n mod 2 =? 0). split; [exists 0; reflexivity|].
+      split; [intros E a Ea; cbn in Ea; rewrite Ea; exact E|intros S; exact (S _ eq_refl)].
+  - intros i S a Ea. cbn in Ea. rewrite Ea. exact (S _ eq_refl).
 Qed.
