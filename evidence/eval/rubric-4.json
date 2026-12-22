@@ -1,0 +1,459 @@
+{
+ "schema": "eval-rubric/4",
+ "protocol": "docs/eval-protocol-v4.md",
+ "note": "评分规则 v4 的机器可读形式；文字定义以协议 v4 为准，v4 没有改动的部分以协议 v3、v2、v1 为准。",
+ "levels": [
+  {
+   "id": "L1",
+   "name": "Taxonomic",
+   "requires": [
+    "fv-http 中一个已定义的类别",
+    "满足该类别条件的外部事实编号"
+   ],
+   "insufficient": [
+    "只有名称相似"
+   ]
+  },
+  {
+   "id": "L2",
+   "name": "Descriptive",
+   "requires": [
+    "表达该现象（组件与结果）的 Rocq 定义或陈述，已登记"
+   ],
+   "insufficient": [
+    "只有文档文字或表格"
+   ]
+  },
+  {
+   "id": "L3",
+   "name": "Representable",
+   "requires": [
+    "每个参与组件的行为是 Profile 3.0 的对象，或经登记的嵌入定理落入 Profile 3.0",
+    "组合关系的形式对象"
+   ],
+   "insufficient": [
+    "行为只由 Profile 之外的专用定义表达",
+    "只给出组合后的结果"
+   ]
+  },
+  {
+   "id": "L4",
+   "name": "Derivable",
+   "requires": [
+    "前提只谈组件属性、输入与组合关系，结论是已命名形式安全标准的判定",
+    "结论量词不弱于现象量词",
+    "每条属性前提有 I 类依据",
+    "IC1、IC2、IC5、IC6 通过"
+   ],
+   "insufficient": [
+    "只有必要性方向的定理",
+    "S 类或 O 类依据"
+   ]
+  },
+  {
+   "id": "L5",
+   "name": "Generalizable",
+   "requires": [
+    "L4 为 MET",
+    "对一类抽象系统全称量化的定理，现象是其实例",
+    "逐条写出的适用条件",
+    "非空性证据"
+   ],
+   "insufficient": [
+    "固定字节或固定系统上的见证",
+    "前提从未同时满足的全称定理"
+   ]
+  }
+ ],
+ "level_zero": {
+  "id": "L0",
+  "name": "Unclassified",
+  "rule": "L1 不是 MET"
+ },
+ "verdicts": [
+  "MET",
+  "NOT_MET",
+  "UNKNOWN",
+  "NOT_REACHED",
+  "NOT_ASSESSED"
+ ],
+ "reasons": {
+  "E-FACT": {
+   "verdict": "UNKNOWN",
+   "group": "evidence"
+  },
+  "E-BASIS": {
+   "verdict": "UNKNOWN",
+   "group": "evidence"
+  },
+  "E-ACCESS": {
+   "verdict": "UNKNOWN",
+   "group": "evidence"
+  },
+  "M-SCOPE": {
+   "verdict": "NOT_MET",
+   "group": "model_scope"
+  },
+  "T-INEXPRESSIBLE": {
+   "verdict": "NOT_MET",
+   "group": "theory"
+  },
+  "T-UNPROVED": {
+   "verdict": "NOT_MET",
+   "group": "theory"
+  },
+  "T-CONTRA": {
+   "verdict": "NOT_MET",
+   "group": "theory"
+  },
+  "T-NO-CATEGORY": {
+   "verdict": "NOT_MET",
+   "group": "theory"
+  },
+  "T-NO-REPRESENTATION": {
+   "verdict": "UNKNOWN",
+   "group": "theory_unknown"
+  }
+ },
+ "basis_classes": {
+  "I": "标准文本、另一独立来源家族、或有实现对应证据的源代码模型",
+  "S": "同一来源对单个组件的机制陈述",
+  "O": "结果陈述或由结果反推"
+ },
+ "independence_checks": {
+  "IC1": {
+   "name": "循环论证",
+   "on_fail": "cap:L2"
+  },
+  "IC2": {
+   "name": "结论泄漏",
+   "on_fail": "cap:L2"
+  },
+  "IC3": {
+   "name": "引入动机",
+   "on_fail": "basis:S"
+  },
+  "IC4": {
+   "name": "案例特化",
+   "on_fail": "cap:L4"
+  },
+  "IC5": {
+   "name": "额外假设",
+   "on_fail": "cap:L3"
+  },
+  "IC6": {
+   "name": "空真",
+   "on_fail": "cap:L3"
+  },
+  "IC7": {
+   "name": "先验接触",
+   "on_fail": "stratify"
+  },
+  "IC8": {
+   "name": "评价者独立性",
+   "on_fail": "disclose"
+  }
+ },
+ "sufficiency": {
+  "slots": [
+   "trigger",
+   "topology",
+   "readings",
+   "outcome",
+   "connection",
+   "consequence"
+  ],
+  "SUFFICIENT": "topology、readings、outcome 为 stated 且 trigger 不为 absent",
+  "INSUFFICIENT": "readings 或 outcome 为 absent",
+  "PARTIAL": "其余"
+ },
+ "metrics": [
+  {
+   "id": "taxonomic_coverage",
+   "name": "历史研究分类覆盖率",
+   "met": "L1"
+  },
+  {
+   "id": "descriptive_coverage",
+   "name": "形式描述覆盖率",
+   "met": "L2"
+  },
+  {
+   "id": "independent_category",
+   "name": "分类能力（独立）",
+   "independent": "category"
+  },
+  {
+   "id": "independent_description",
+   "name": "形式描述能力（独立）",
+   "independent": "description"
+  },
+  {
+   "id": "independent_representable",
+   "name": "Profile 表达能力（独立）",
+   "independent": "representable"
+  },
+  {
+   "id": "independent_component",
+   "name": "组件表达（独立）",
+   "independent": "component"
+  },
+  {
+   "id": "independent_composition",
+   "name": "组合表达（独立）",
+   "independent": "composition"
+  },
+  {
+   "id": "independent_observation",
+   "name": "观察表达（独立）",
+   "independent": "observation"
+  },
+  {
+   "id": "profile_expressiveness",
+   "name": "Profile 表达覆盖率",
+   "met": "L3"
+  },
+  {
+   "id": "independent_derivation",
+   "name": "Profile 独立推导覆盖率",
+   "met": "L4",
+   "primary": true
+  },
+  {
+   "id": "conditional_derivation",
+   "name": "条件推导覆盖率",
+   "conditional": true
+  },
+  {
+   "id": "sd_agreement",
+   "name": "SD 与独立标准一致率",
+   "special": "agreement",
+   "dimensions": [
+    "boundary",
+    "cardinality"
+   ]
+  },
+  {
+   "id": "general_theorem",
+   "name": "普遍定理覆盖率",
+   "met": "L5"
+  },
+  {
+   "id": "evidence_shortfall",
+   "name": "外部证据不足比例",
+   "blocked": "evidence"
+  },
+  {
+   "id": "theory_shortfall",
+   "name": "理论本身不足比例",
+   "blocked": "theory",
+   "report_with": "model_scope"
+  }
+ ],
+ "external_dimensions": {
+  "boundary": {
+   "name": "边界",
+   "yes": "来源说明两方对至少一条报文在哪里结束判断不同",
+   "no": "来源说明两方对每条报文在哪里结束判断相同"
+  },
+  "cardinality": {
+   "name": "数目",
+   "yes": "来源说明两方看到的报文数目不同",
+   "no": "来源说明两方看到的报文数目相同"
+  },
+  "association": {
+   "name": "归属",
+   "yes": "来源说明请求与响应的对应错配，或响应交给了另一请求或另一用户",
+   "no": "来源说明每个响应仍交给它所回答的请求"
+  },
+  "connection": {
+   "name": "连接",
+   "yes": "来源说明受影响的连接在现象发生后继续用于后续报文",
+   "no": "来源说明受影响的连接被关闭、清理或不再复用"
+  },
+  "consequence": {
+   "name": "后果",
+   "yes": "来源明确报告了安全后果",
+   "no": "来源明确说明没有可利用的后果"
+  }
+ },
+ "reliability": {
+  "verified_text": [
+   "html_text",
+   "pdf_text",
+   "repo_extract"
+  ],
+  "summary_only": [
+   "tool_summary"
+  ],
+  "not_obtained": [
+   "not_obtained"
+  ],
+  "phenomenon": {
+   "VERIFIED": "证据槽与外部判断引用的事实全部来自 verified_text 来源",
+   "UNVERIFIED": "全部来自 summary_only 来源",
+   "MIXED": "其余"
+  }
+ },
+ "conditional": {
+  "requires": [
+   "L3 为 MET",
+   "有机器检查的定理或见证，结论是已命名形式安全标准的判定",
+   "结论量词不弱于现象量词",
+   "前提依据为 I 类或 S 类，没有 O 类",
+   "IC1、IC2、IC5、IC6 通过"
+  ],
+  "implied_by": "L4 为 MET 时条件推导必须为 MET",
+  "not_reached": "L3 不是 MET 时记 NOT_REACHED"
+ },
+ "strata": [
+  "family",
+  "direction",
+  "legs",
+  "exposure",
+  "reliability",
+  "sufficiency"
+ ],
+ "round_scope": {
+  "rule": "范围外的等级只能是 NOT_ASSESSED，范围内不得使用；条件推导与 SD 判定只在包含 L3 及以上的轮次评定",
+  "independent": "轮次声明 independent_scope；范围外的维度为 NOT_ASSESSED，范围内不得使用；representable 由三个表示维度推出"
+ },
+ "generality": {
+  "universal": "对所有 profile 或输入量化，前提只有良构条件与只约束输入的条件",
+  "parametric": "全称量化，带关于组件的实质性前提",
+  "fixed_instance": "固定字节、配置或布尔输入；存在量词由固定例子给出",
+  "classification": "在作者写出的抽象配置上计算判定函数"
+ },
+ "premise_kinds": [
+  "wellformed",
+  "input",
+  "profile_property",
+  "deviation",
+  "topology",
+  "outcome"
+ ],
+ "premise_status": [
+  "case",
+  "discharged",
+  "external_basis",
+  "unfounded"
+ ],
+ "relations": {
+  "strict": "结论蕴含主张的每个合取项；前提全部消去或有 I 类依据；固定实例只对存在性主张",
+  "conditional": "接受来源陈述的组件行为或未消去的前提后蕴含主张",
+  "partial": "只覆盖主张的一部分",
+  "related": "主题相关，不蕴含主张的任何部分"
+ },
+ "strength": {
+  "no_category": {
+   "verdicts": [
+    "NOT_MET"
+   ],
+   "reasons": [
+    "T-NO-CATEGORY"
+   ]
+  },
+  "no_indexed_theorem": {
+   "verdicts": [
+    "NOT_MET"
+   ],
+   "reasons": [
+    "T-UNPROVED"
+   ]
+  },
+  "no_known_theorem": {
+   "verdicts": [
+    "NOT_MET"
+   ],
+   "reasons": [
+    "T-UNPROVED"
+   ],
+   "requires": [
+    "search"
+   ]
+  },
+  "no_known_representation": {
+   "verdicts": [
+    "UNKNOWN"
+   ],
+   "reasons": [
+    "T-NO-REPRESENTATION"
+   ]
+  },
+  "declared_out_of_scope": {
+   "verdicts": [
+    "NOT_MET"
+   ],
+   "reasons": [
+    "M-SCOPE"
+   ],
+   "requires": [
+    "ref"
+   ]
+  },
+  "proven_inexpressible": {
+   "verdicts": [
+    "NOT_MET"
+   ],
+   "reasons": [
+    "T-INEXPRESSIBLE"
+   ],
+   "requires": [
+    "domain",
+    "observation",
+    "proof"
+   ]
+  },
+  "evidence": {
+   "verdicts": [
+    "UNKNOWN"
+   ],
+   "reasons": [
+    "E-FACT",
+    "E-BASIS",
+    "E-ACCESS"
+   ]
+  }
+ },
+ "met_strength": {
+  "existing_term": "表示所用的项全部已有，嵌入或组合前提都有证明",
+  "conditional": "表示所用的项全部已有，用到的嵌入或组合定理有未消去的前提"
+ },
+ "independent": {
+  "dimensions": [
+   "category",
+   "description",
+   "component",
+   "composition",
+   "observation"
+  ],
+  "derived": {
+   "representable": [
+    "component",
+    "composition",
+    "observation"
+   ]
+  },
+  "levels": {
+   "category": "L1",
+   "description": "L2"
+  },
+  "verdicts": [
+   "MET",
+   "NOT_MET",
+   "UNKNOWN",
+   "NOT_ASSESSED"
+  ]
+ },
+ "strict_rules": {
+  "S1": "classification 不能是 strict 或 conditional",
+  "S2": "fixed_instance 只能对量词为 exists 的主张是 strict",
+  "S3": "strict：每条非 case 前提 discharged，或 external_basis 且依据类为 I",
+  "S4": "strict 与 conditional：每个合取项有 by；partial：至少一项有、一项没有",
+  "S5": "leak 非 none 时 ic2 为 fail；有 outcome 前提时 ic1 为 fail",
+  "S6": "ic1 或 ic2 为 fail 时最多 partial",
+  "S7": "ic1、ic2 为 n/a 当且仅当定理没有前提且 leak 为 none",
+  "S8": "conditional：unfounded 前提须在 accepted 中列出并写明事实"
+ },
+ "pair_relation": "对的关系由主张行推出：全部 strict 为 strict；全部至少 conditional 为 conditional；有 partial 或更强为 partial；否则 related"
+}

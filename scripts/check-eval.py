@@ -41,7 +41,8 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 SLOTS = ["trigger", "topology", "readings", "outcome", "connection", "consequence"]
 PROTOCOLS = {1: ["docs/eval-protocol.md", "evidence/eval/rubric.json", "evidence/eval/schema.json"],
              2: ["docs/eval-protocol-v2.md", "evidence/eval/rubric-2.json", "evidence/eval/schema-2.json"],
-             3: ["docs/eval-protocol-v3.md", "evidence/eval/rubric-3.json", "evidence/eval/schema-3.json"]}
+             3: ["docs/eval-protocol-v3.md", "evidence/eval/rubric-3.json", "evidence/eval/schema-3.json"],
+             4: ["docs/eval-protocol-v4.md", "evidence/eval/rubric-4.json", "evidence/eval/schema-4.json"]}
 PROTOCOL_FILES = [f for v in sorted(PROTOCOLS) for f in PROTOCOLS[v]]
 DIMS = ["boundary", "cardinality", "association", "connection", "consequence"]
 DIM_NAMES = {"boundary": "边界", "cardinality": "数目", "association": "归属", "connection": "连接", "consequence": "后果"}
@@ -53,7 +54,12 @@ REPORT = "docs/eval-v1.md"
 BEGIN, END = "<!-- eval-summary:begin -->", "<!-- eval-summary:end -->"
 LEVELS = ["L1", "L2", "L3", "L4", "L5"]
 ROUND_DATA = ["object", "audit", "correspondence", "ratings"]
-ROUND_REPORTS = {"round-2": "docs/eval-v2.md"}
+ROUND_OPTIONAL = ["embeddings"]
+ROUND_REPORTS = {"round-2": "docs/eval-v2.md", "round-2b": "docs/eval-v2b.md", "round-3": "docs/eval-v3.md"}
+P3_FROZEN = "docs/p3-v3-frozen.txt"
+INDEP = ["category", "description", "component", "composition", "observation"]
+REPR = ["component", "composition", "observation"]
+OBS_DIMS = ["boundary", "cardinality", "association", "connection"]
 
 # EF2：fv-http 自己的定义名与判定词。来源使用的术语（smuggling、desync 等）不在内。
 FORBIDDEN = ["Hidden", "Overread", "DupRead", "BoundaryViolation", "ChainSmuggling", "HopSI", "Exclusive",
@@ -354,7 +360,8 @@ class Checker:
         return sorted(d for d in os.listdir(base) if d.startswith("round-") and os.path.isdir(os.path.join(base, d)))
 
     def round_files(self, r):
-        return [f"evidence/eval/{r}/{n}.json" for n in ROUND_DATA]
+        return [f"evidence/eval/{r}/{n}.json" for n in ROUND_DATA] + \
+            [f"evidence/eval/{r}/{n}.json" for n in ROUND_OPTIONAL if os.path.isfile(self.path("evidence", "eval", r, n + ".json"))]
 
     def git_ok(self, *args):
         return not subprocess.run(["git", "-C", self.root, *args], capture_output=True).returncode
@@ -683,10 +690,11 @@ class Checker:
 
     def round_data(self, r):
         out = {}
-        for n in ROUND_DATA:
+        for n in ROUND_DATA + ROUND_OPTIONAL:
             p = self.path("evidence", "eval", r, n + ".json")
             if not os.path.isfile(p):
-                self.err(f"{r}: 缺少 {n}.json")
+                if n in ROUND_DATA:
+                    self.err(f"{r}: 缺少 {n}.json")
                 continue
             try:
                 out[n] = json.load(open(p, encoding="utf-8"))
@@ -694,25 +702,48 @@ class Checker:
                 self.err(f"{r}/{n}.json: {e}")
         return out
 
+    def round_protocol(self, r):
+        try:
+            return int(json.load(open(self.path("evidence", "eval", r, "object.json"), encoding="utf-8"))["protocol"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return 3
+
+    def phen_facts(self):
+        facts = {}
+        for s in self.d["evidence"]["slots"]:
+            facts.setdefault(s["phenomenon"], set()).update(f for k in SLOTS for f in s[k]["facts"])
+        C = {c["id"]: c for c in self.d["claims"]["claims"]}
+        for p in self.d["benchmark"]["phenomena"]:
+            facts.setdefault(p["id"], set()).update(f for c in p["claims"] if c in C for f in C[c]["facts"])
+        return facts
+
     def check_round(self, r):
         err = self.err
         if self.version < 3:
             return err(f"{r}: 评价轮次需要协议 v3")
         if "benchmark" not in self.d:
             return err(f"{r}: 没有基准")
-        schema = self.load("schema", 3)
+        pv = self.round_protocol(r)
+        if pv not in PROTOCOLS or pv < 3 or pv > self.version:
+            return err(f"{r}: 协议版本 {pv} 不可用")
+        schema = self.load("schema", pv)
         rd = self.round_data(r)
         before = len(self.errors)
         for n, v in rd.items():
+            if n not in schema["$defs"]:
+                err(f"{r}/{n}: 协议 v{pv} 没有这类轮次文件")
+                continue
             validate(v, schema["$defs"][n], f"{r}/{n}", err)
-        if len(self.errors) != before or len(rd) != len(ROUND_DATA):
+        if len(self.errors) != before or any(n not in rd for n in ROUND_DATA):
             return
-        for n in ROUND_DATA[1:]:
+        for n in rd:
             if rd[n]["round"] != r:
                 err(f"{r}/{n}: round 应为 {r}")
-        if rd["object"]["round"] != r:
-            err(f"{r}/object: round 应为 {r}")
         ob, au, co, ra = (rd[n] for n in ROUND_DATA)
+        if pv >= 4 and ra["schema"] != "eval-ratings/4":
+            err(f"{r}/ratings: 协议 v4 的轮次用 eval-ratings/4")
+        if pv < 4 and co["schema"] != "eval-correspondence/1":
+            err(f"{r}/correspondence: 协议 v3 的轮次用 eval-correspondence/1")
         # 第 1 节：评价对象
         fz = self.load("freeze") or {}
         bench = self.d["benchmark"]
@@ -725,6 +756,10 @@ class Checker:
         for k, v in ob["baseline"].items():
             if last.get(k) != v:
                 err(f"{r}/object: 基线 {k} 与 baseline.json 的最后一条不同")
+        if "p3_frozen_sha256" in ob:
+            p3 = self.path(P3_FROZEN)
+            if not os.path.isfile(p3) or sha(open(p3, "rb").read()) != ob["p3_frozen_sha256"]:
+                err(f"{r}/object: P3 冻结清单的散列与 {P3_FROZEN} 不同（协议 v4 第 5.1 节）")
         prior = {t["name"]: t for t in self.d["prior-results"]["theorems"]}
         T = {}
         for t in ob["theorems"]:
@@ -753,6 +788,8 @@ class Checker:
                     err(f"{w}.premises[{i}]: {x['status']} 须写明依据")
                 if x["status"] == "discharged" and "ref" in x and not statement(self.root, x["ref"]):
                     err(f"{w}.premises[{i}]: 消去前提的 {x['ref']} 在源码中找不到")
+                if pv >= 4 and (x["status"] == "external_basis") != ("basis" in x):
+                    err(f"{w}.premises[{i}]: external_basis 且只有它写明依据类 I 或 S（协议 v4 第 2.1 节）")
             sat = t["satisfiable"]["status"]
             if (sat == "trivial") != (not pr):
                 err(f"{w}: 没有前提时且仅在此时可满足性为 trivial")
@@ -777,6 +814,41 @@ class Checker:
                 err(f"{r}/audit: 定理 {n} 没有审计记录")
         # 第 3 节：现象—定理对应
         P = {p["id"]: p for p in bench["phenomena"]}
+        rel = (self.check_corr_v3 if pv < 4 else self.check_corr_v4)(r, co, A)
+        # 嵌入定理（协议 v4 第 5.4 节）
+        E = {}
+        if "embeddings" in rd:
+            for t in rd["embeddings"]["theorems"]:
+                w = f"{r}/embeddings {t['name']}"
+                if t["name"] in E:
+                    err(f"{w}: 重复")
+                E[t["name"]] = t
+                st = statement(self.root, t["name"])
+                if not st:
+                    err(f"{w}: 在源码中找不到")
+                elif sha(st[1]) != t["sha256"]:
+                    err(f"{w}: 陈述散列与源码不同")
+                for i, x in enumerate(t["premises"]):
+                    if (x["status"] == "case") != (x["kind"] in ("wellformed", "input")):
+                        err(f"{w}.premises[{i}]: wellformed 与 input 类前提且只有它们记 case")
+                    if x["status"] in ("discharged", "external_basis") and "ref" not in x:
+                        err(f"{w}.premises[{i}]: {x['status']} 须写明依据")
+                    if x["status"] == "discharged" and "ref" in x and not statement(self.root, x["ref"]):
+                        err(f"{w}.premises[{i}]: 消去前提的 {x['ref']} 在源码中找不到")
+        # 第 4 节：评分
+        self.check_round_ratings(r, ra, ob, T, rel, P, pv, E, rd)
+        if not self.errors:
+            rep = ROUND_REPORTS.get(r)
+            if not rep or not os.path.isfile(self.path(rep)):
+                return err(f"{r}: 缺少轮次报告 {rep}")
+            t = open(self.path(rep), encoding="utf-8").read()
+            if BEGIN not in t or END not in t:
+                return err(f"{rep} 没有汇总块")
+            if t.split(BEGIN)[1].split(END)[0] != round_summary(self.d, rd, self.load("rubric", pv)):
+                err(f"{rep} 的汇总块过期（--write-summary）")
+
+    def check_corr_v3(self, r, co, A):
+        err = self.err
         C = {c["id"]: c for c in self.d["claims"]["claims"]}
         need = {(l["phenomenon"], t) for l in self.d["prior-results"]["links"] for t in l["theorems"]}
         rel = {}
@@ -807,36 +879,122 @@ class Checker:
                     err(f"{w}: IC1 或 IC2 未通过，不能是严格蕴含")
         for k in sorted(need - set(rel)):
             err(f"{r}/correspondence: 缺少 {k[0]}—{k[1]}")
-        # 第 4 节：评分
-        self.check_round_ratings(r, ra, ob, T, rel, P)
-        if not self.errors:
-            rep = ROUND_REPORTS.get(r)
-            if not rep or not os.path.isfile(self.path(rep)):
-                return err(f"{r}: 缺少轮次报告 {rep}")
-            t = open(self.path(rep), encoding="utf-8").read()
-            if BEGIN not in t or END not in t:
-                return err(f"{rep} 没有汇总块")
-            if t.split(BEGIN)[1].split(END)[0] != round_summary(self.d, rd, self.load("rubric", 3)):
-                err(f"{rep} 的汇总块过期（--write-summary）")
+        return rel
 
-    def check_round_ratings(self, r, ra, ob, T, rel, P):
+    def check_corr_v4(self, r, co, A):
+        """主张级对应与严格蕴含规则 S1–S8（协议 v4 第 1、2 节）。返回推出的对关系。"""
         err = self.err
+        C = {c["id"]: c for c in self.d["claims"]["claims"]}
+        of = {}
+        for c in self.d["claims"]["claims"]:
+            if c.get("phenomenon"):
+                of.setdefault(c["phenomenon"], []).append(c["id"])
+        facts = self.phen_facts()
+        need = {(l["phenomenon"], c, t) for l in self.d["prior-results"]["links"] for t in l["theorems"]
+                for c in of.get(l["phenomenon"], [])}
+        rows = {}
+        for x in co["rows"]:
+            k = (x["phenomenon"], x["claim"], x["theorem"])
+            w = f"{r}/correspondence {k[0]}·{k[1]}—{k[2]}"
+            if k in rows:
+                err(f"{w}: 重复")
+            rows[k] = x
+            if x["claim"] not in C or C[x["claim"]].get("phenomenon") != x["phenomenon"]:
+                err(f"{w}: 主张不属于该现象")
+            elif k not in need:
+                err(f"{w}: 不是 EVAL-I 索引中的现象—定理对")
+            a = A.get(x["theorem"])
+            if not a:
+                continue
+            rl, pr, leak = x["relation"], a["premises"], a["leak"]["status"]
+            nopre = not pr and leak == "none"
+            if (x["ic1"] == "n/a") != nopre or (x["ic2"] == "n/a") != nopre:
+                err(f"{w}: IC1、IC2 为 n/a 当且仅当定理没有前提且没有结论泄漏（S7）")
+            if leak != "none" and x["ic2"] != "fail":
+                err(f"{w}: 定理侧结论泄漏为 {leak}，IC2 须为 fail（S5）")
+            if any(p["kind"] == "outcome" for p in pr) and x["ic1"] != "fail":
+                err(f"{w}: 定理的前提直接写入了结果，IC1 须为 fail（S5）")
+            if rl in ("strict", "conditional") and "fail" in (x["ic1"], x["ic2"]):
+                err(f"{w}: IC1 或 IC2 未通过，最多 partial（S6）")
+            if rl in ("strict", "conditional") and a["generality"] == "classification":
+                err(f"{w}: 分类计算不能是 {rl}（S1）")
+            if rl == "strict" and a["generality"] == "fixed_instance" and C.get(x["claim"], {}).get("quantifier") != "exists":
+                err(f"{w}: 固定实例只能对存在性主张是 strict（S2）")
+            if rl == "strict":
+                for p in pr:
+                    if p["status"] == "case" or p["status"] == "discharged" or \
+                            (p["status"] == "external_basis" and p.get("basis") == "I"):
+                        continue
+                    err(f"{w}: 前提「{p['text']}」为 {p['status']}{'（' + p['basis'] + ' 类）' if p.get('basis') else ''}，不能是 strict（S3）")
+            parts = x.get("parts", [])
+            by = [bool(q.get("by")) for q in parts]
+            if rl in ("strict", "conditional") and (not parts or not all(by)):
+                err(f"{w}: {rl} 须分解主张，且每个合取项写明 by（S4）")
+            if rl == "partial" and (not any(by) or all(by)):
+                err(f"{w}: partial 须至少一个合取项有 by、一个没有（S4）")
+            if rl == "related" and parts:
+                err(f"{w}: related 不分解主张")
+            acc = x.get("accepted", [])
+            if acc and rl != "conditional":
+                err(f"{w}: 只有 conditional 登记接受的前提")
+            if rl == "conditional":
+                got = {q["premise"] for q in acc}
+                for p in pr:
+                    if p["status"] == "unfounded" and p["text"] not in got:
+                        err(f"{w}: 无依据的前提「{p['text']}」须在 accepted 中列出（S8）")
+                for q in acc:
+                    if q["premise"] not in {p["text"] for p in pr}:
+                        err(f"{w}: accepted 中的「{q['premise']}」不是该定理的前提")
+                    for f in q["facts"]:
+                        if f not in facts.get(x["phenomenon"], set()):
+                            err(f"{w}: 事实 {f} 不属于该现象")
+        for k in sorted(need - set(rows)):
+            err(f"{r}/correspondence: 缺少 {k[0]}·{k[1]}—{k[2]}")
+        return pair_relations(co)
+
+    def check_strength(self, ww, e, rubric):
+        """未达到的证据强度（协议 v4 第 4 节）。"""
+        v, s = e["verdict"], e.get("strength")
+        tab = rubric["strength"]
+        if s not in tab:
+            return self.err(f"{ww}: {v} 须写明证据强度（协议 v4 第 4 节）")
+        if v not in tab[s]["verdicts"] or e.get("reason") not in tab[s]["reasons"]:
+            self.err(f"{ww}: 强度 {s} 只能配 {tab[s]['verdicts']} 与原因 {tab[s]['reasons']}")
+        for k in tab[s].get("requires", []):
+            if not e.get(k):
+                self.err(f"{ww}: 强度 {s} 须写明 {k}")
+        if s == "proven_inexpressible" and e.get("proof") and not statement(self.root, e["proof"]):
+            self.err(f"{ww}: 不可表达的证明 {e['proof']} 在源码中找不到")
+
+    def check_round_ratings(self, r, ra, ob, T, rel, P, pv=3, E=None, rd=None):
+        err = self.err
+        rubric = self.load("rubric", pv)
         if ra["baseline"] != ob["baseline"]["commit"] or ra["benchmark"] != ob["benchmark"]["version"]:
             err(f"{r}/ratings: 基线或基准与评价对象不同")
         scope = ra["scope"]
         if scope != LEVELS[:len(scope)]:
             err(f"{r}/ratings: 范围须是从 L1 起连续的等级")
-        facts = {}
-        for s in self.d["evidence"]["slots"]:
-            facts.setdefault(s["phenomenon"], set()).update(f for k in SLOTS for f in s[k]["facts"])
-        C = {c["id"]: c for c in self.d["claims"]["claims"]}
-        for p in P.values():
-            facts.setdefault(p["id"], set()).update(f for c in p["claims"] if c in C for f in C[c]["facts"])
+        facts = self.phen_facts()
         need = {i for i, p in P.items() if in_denominator(p)}
         rows = Counter(x["phenomenon"] for x in ra["ratings"])
         for i in sorted(need):
             if rows[i] != 1:
                 err(f"{r}/ratings: 现象 {i} 须恰有一行（分母不可缺行）")
+        isc = ra.get("independent_scope", [])
+        pnames = p3_names(self.root) if pv >= 4 else set()
+        if pv >= 4 and any(k in isc for k in REPR):
+            if "p3_frozen_sha256" not in ob:
+                err(f"{r}/object: 评价表示维度须记录 P3 冻结清单的散列（协议 v4 第 5.1 节）")
+            if E is None or "embeddings" not in (rd or {}):
+                err(f"{r}: 评价表示维度须有 embeddings.json（协议 v4 第 5.4 节）")
+        inh = None
+        if pv >= 4 and ob.get("inherits"):
+            src = ob["inherits"]
+            if src not in self.rounds() or src == r:
+                err(f"{r}/object: 继承的轮次 {src} 不存在")
+            else:
+                got = self.round_data(src).get("ratings")
+                inh = {x["phenomenon"]: x for x in got["ratings"]} if got else None
         for x in ra["ratings"]:
             w = f"{r}/ratings {x['phenomenon']}"
             if x["phenomenon"] not in P:
@@ -861,31 +1019,119 @@ class Checker:
                     err(f"{ww}: 首个未达到的等级之后必须且只能是 NOT_REACHED")
                 if v in ("NOT_MET", "UNKNOWN"):
                     stopped = True
-                    if not reason or self.load("rubric", 3)["reasons"][reason]["verdict"] != v:
+                    if not reason or rubric["reasons"][reason]["verdict"] != v:
                         err(f"{ww}: {v} 的原因 {reason} 不符合评分规则")
                     if v == "UNKNOWN" and not l.get("missing"):
                         err(f"{ww}: UNKNOWN 须写明缺少的事实")
+                    if pv >= 4:
+                        self.check_strength(ww, l, rubric)
                 elif reason:
                     err(f"{ww}: {v} 不带原因")
                 if v == "MET" and l["level"] == "L1":
-                    if not l.get("category") or not statement(self.root, l["category"]):
-                        err(f"{ww}: L1 须写出源码中存在的类别定义")
-                    if not l.get("facts"):
-                        err(f"{ww}: L1 须列出满足类别条件的事实")
-                    for f in l.get("facts", []):
-                        if f not in facts[x["phenomenon"]]:
-                            err(f"{ww}: 事实 {f} 不属于该现象")
+                    self.check_category(ww, l, facts[x["phenomenon"]])
                 if v == "MET" and l["level"] == "L2":
-                    if not l.get("theorems"):
-                        err(f"{ww}: L2 须引用定理")
-                    for t in l.get("theorems", []):
-                        if t not in T:
-                            err(f"{ww}: {t} 不在评价对象的定理清单中")
-                        elif rel.get((x["phenomenon"], t)) in (None, "related"):
-                            err(f"{ww}: {t} 与该现象的对应关系是 {rel.get((x['phenomenon'], t))}，不能支持 L2")
-            if "L3" not in scope:
+                    self.check_description(ww, x["phenomenon"], l, T, rel)
+            if pv >= 4:
+                self.check_independent(w, x, isc, rubric, facts[x["phenomenon"]], T, rel, pnames, E or {})
+                lv = {l["level"]: l["verdict"] for l in x["levels"]}
+                iv = {k: x["independent"][k]["verdict"] for k in INDEP}
+                if "L1" in scope and "category" in isc and (lv["L1"] == "MET") != (iv["category"] == "MET"):
+                    err(f"{w}: L1 与独立的 category 判据相同，判定须一致")
+                if "L2" in scope and "description" in isc and lv["L1"] == "MET" and (lv["L2"] == "MET") != (iv["description"] == "MET"):
+                    err(f"{w}: L1 达到时，L2 与独立的 description 判定须一致")
+                if "L3" in scope and all(k in isc for k in REPR) and lv["L2"] == "MET" and \
+                        (lv["L3"] == "MET") != all(iv[k] == "MET" for k in REPR):
+                    err(f"{w}: L2 达到时，L3 与独立的 representable 判定须一致")
+                if inh is not None:
+                    o = inh.get(x["phenomenon"])
+                    if not o or [l for l in o["levels"] if l["level"] in ("L1", "L2")] != \
+                            [l for l in x["levels"] if l["level"] in ("L1", "L2")] or \
+                            any(o.get("independent", {}).get(k) != x["independent"][k] for k in ("category", "description")):
+                        err(f"{w}: L1、L2 与独立的 category、description 须与继承的轮次 {ob['inherits']} 相同")
+            last = "L4" if pv >= 4 else "L3"
+            if last not in scope:
                 if x["conditional"]["verdict"] != "NOT_ASSESSED" or x["sd_verdict"] != "not_assessed":
-                    err(f"{w}: 范围不含 L3 时条件推导为 NOT_ASSESSED、SD 判定为 not_assessed")
+                    err(f"{w}: 范围不含 {last} 时条件推导为 NOT_ASSESSED、SD 判定为 not_assessed")
+
+    def check_category(self, ww, l, facts):
+        if not l.get("category") or not statement(self.root, l["category"]):
+            self.err(f"{ww}: L1 须写出源码中存在的类别定义")
+        if not l.get("facts"):
+            self.err(f"{ww}: L1 须列出满足类别条件的事实")
+        for f in l.get("facts", []):
+            if f not in facts:
+                self.err(f"{ww}: 事实 {f} 不属于该现象")
+
+    def check_description(self, ww, ph, l, T, rel):
+        if not l.get("theorems"):
+            self.err(f"{ww}: L2 须引用定理")
+        for t in l.get("theorems", []):
+            if t not in T:
+                self.err(f"{ww}: {t} 不在评价对象的定理清单中")
+            elif rel.get((ph, t)) in (None, "related"):
+                self.err(f"{ww}: {t} 与该现象的对应关系是 {rel.get((ph, t))}，不能支持 L2")
+
+    def check_independent(self, w, x, isc, rubric, facts, T, rel, pnames, E):
+        """独立维度（协议 v4 第 3、5 节）。"""
+        err = self.err
+        ph = next((p for p in self.d["benchmark"]["phenomena"] if p["id"] == x["phenomenon"]), {})
+        dims = {k: v["value"] for k, v in ph.get("external", {}).items()}
+        for k in INDEP:
+            e, ww = x["independent"][k], f"{w}.independent.{k}"
+            v = e["verdict"]
+            if k not in isc:
+                if v != "NOT_ASSESSED":
+                    err(f"{ww}: 范围外的维度只能是 NOT_ASSESSED")
+                continue
+            if v == "NOT_ASSESSED":
+                err(f"{ww}: 范围内不得使用 NOT_ASSESSED")
+                continue
+            if v in ("NOT_MET", "UNKNOWN"):
+                self.check_strength(ww, e, rubric)
+                if v == "UNKNOWN" and e.get("strength") == "evidence" and not e.get("missing"):
+                    err(f"{ww}: 证据不足须写明缺少的事实")
+                continue
+            if e.get("reason"):
+                err(f"{ww}: MET 不带原因")
+            if k == "category":
+                self.check_category(ww, e, facts)
+            elif k == "description":
+                self.check_description(ww, x["phenomenon"], e, T, rel)
+            else:
+                if e.get("strength") not in rubric["met_strength"]:
+                    err(f"{ww}: 表示须写明强度 existing_term 或 conditional（协议 v4 第 5.3 节）")
+                vias = list(e.get("via", []))
+                if k == "component":
+                    if not e.get("components"):
+                        err(f"{ww}: 须逐个登记参与组件的表示")
+                    for c in e.get("components", []):
+                        if not statement(self.root, c["term"]):
+                            err(f"{ww}: 组件 {c['role']} 的项 {c['term']} 在源码中找不到")
+                        if c["term"] not in pnames and not c.get("via"):
+                            err(f"{ww}: 组件 {c['role']} 的项 {c['term']} 不属于 P3 冻结清单，须经嵌入定理（via）")
+                        for f in c["facts"]:
+                            if f not in facts:
+                                err(f"{ww}: 事实 {f} 不属于该现象")
+                        vias += c.get("via", [])
+                else:
+                    if not e.get("term"):
+                        err(f"{ww}: 须写明 {k} 所用的项")
+                    elif e["term"] not in pnames:
+                        err(f"{ww}: {e['term']} 不属于 P3 冻结清单（协议 v4 第 5.1 节）")
+                    if k == "observation":
+                        if "dimensions" not in e:
+                            err(f"{ww}: 观察须写明覆盖的外部判断维度（基准四维都未确定时为空表）")
+                        if "consequence" in e.get("dimensions", []):
+                            err(f"{ww}: 后果维不在 P 的观察域中，单独报告（协议 v4 第 5.3 节）")
+                        miss = [m for m in OBS_DIMS if dims.get(m) in ("yes", "no") and m not in e.get("dimensions", [])]
+                        if miss:
+                            err(f"{ww}: 观察漏掉基准已确定的维 {miss}（协议 v4 第 5.3 节）")
+                for t in vias:
+                    if t not in E:
+                        err(f"{ww}: 嵌入定理 {t} 没有在 embeddings.json 中登记")
+                open_ = [t for t in vias if t in E and any(p["status"] not in ("case", "discharged") for p in E[t]["premises"])]
+                if e.get("strength") == "existing_term" and open_:
+                    err(f"{ww}: {open_} 有未消去的前提，强度应为 conditional")
 
 
 def label(b):
@@ -975,27 +1221,39 @@ def strata(d):
 
 
 def round_metrics(d, ratings, rubric):
-    """评分轮次的指标（协议 v3 第 5 节）：范围内的等级覆盖率，带上下界，按分层给出。"""
+    """评分轮次的指标（协议 v3 第 5 节，v4 第 6 节）：范围内的等级与独立维度的覆盖率，带上下界，按分层给出。"""
     group = {k: v["group"] for k, v in rubric["reasons"].items()}
     st = strata(d)
     rows = {r["phenomenon"]: {l["level"]: l for l in r["levels"]} for r in ratings["ratings"]}
+    full = {r["phenomenon"]: r for r in ratings["ratings"]}
+    isc = ratings.get("independent_scope", [])
     out = {}
     for m in rubric["metrics"]:
-        lvl = m.get("met")
-        if not lvl or lvl not in ratings["scope"]:
+        lvl, dim = m.get("met"), m.get("independent")
+        if lvl and lvl in ratings["scope"]:
+            k = LEVELS.index(lvl)
+
+            def bounds(ids):
+                low = hi = 0
+                for i in ids:
+                    lv = rows[i]
+                    if all(lv[x]["verdict"] == "MET" for x in LEVELS[:k + 1]):
+                        low += 1
+                        hi += 1
+                        continue
+                    first = next(lv[x] for x in LEVELS[:k + 1] if lv[x]["verdict"] != "MET")
+                    hi += group.get(first.get("reason"), "") == "evidence"
+                return low, hi, len(ids)
+        elif dim and (dim in isc or (dim == "representable" and all(x in isc for x in REPR))):
+            def bounds(ids, dim=dim):
+                low = hi = 0
+                for i in ids:
+                    v = independent_verdict(full[i], dim)
+                    low += v["verdict"] == "MET"
+                    hi += v["verdict"] == "MET" or v.get("strength") == "evidence"
+                return low, hi, len(ids)
+        else:
             continue
-        k = LEVELS.index(lvl)
-        def bounds(ids):
-            low = hi = 0
-            for i in ids:
-                lv = rows[i]
-                if all(lv[x]["verdict"] == "MET" for x in LEVELS[:k + 1]):
-                    low += 1
-                    hi += 1
-                    continue
-                first = next(lv[x] for x in LEVELS[:k + 1] if lv[x]["verdict"] != "MET")
-                hi += group.get(first.get("reason"), "") == "evidence"
-            return low, hi, len(ids)
         out[m["id"]] = {"all": bounds(list(st))}
         for s in ("family", "exposure", "reliability", "sufficiency"):
             for v in sorted({x[s] for x in st.values()}):
@@ -1003,33 +1261,103 @@ def round_metrics(d, ratings, rubric):
     return out
 
 
+def p3_names(root):
+    """P3 冻结清单中的全部名字（协议 v4 第 5.1 节）。"""
+    p = os.path.join(root, P3_FROZEN)
+    if not os.path.isfile(p):
+        return set()
+    return {m.group(1) for m in re.finditer(r"^## (\S+)  \[", open(p, encoding="utf-8").read(), re.M)}
+
+
+ORDER = ["strict", "conditional", "partial", "related"]
+
+
+def pair_relations(co):
+    """现象—定理对的关系。v3 直接登记；v4 由主张行推出（协议 v4 第 1.3 节）。"""
+    if co["schema"] == "eval-correspondence/1":
+        return {(x["phenomenon"], x["theorem"]): x["relation"] for x in co["rows"]}
+    got = {}
+    for x in co["rows"]:
+        got.setdefault((x["phenomenon"], x["theorem"]), []).append(x["relation"])
+    out = {}
+    for k, rs in got.items():
+        if all(v == "strict" for v in rs):
+            out[k] = "strict"
+        elif all(v in ("strict", "conditional") for v in rs):
+            out[k] = "conditional"
+        elif any(v != "related" for v in rs):
+            out[k] = "partial"
+        else:
+            out[k] = "related"
+    return out
+
+
+def independent_verdict(x, dim):
+    """独立维度的判定；representable 由三个表示维度推出（协议 v4 第 3 节）。"""
+    ind = x["independent"]
+    if dim != "representable":
+        return ind[dim]
+    vs = [ind[k] for k in REPR]
+    if all(v["verdict"] == "MET" for v in vs):
+        return {"verdict": "MET"}
+    if any(v["verdict"] == "NOT_ASSESSED" for v in vs):
+        return {"verdict": "NOT_ASSESSED"}
+    bad = [v for v in vs if v["verdict"] != "MET"]
+    if any(v["verdict"] == "NOT_MET" for v in bad):
+        v = next(v for v in bad if v["verdict"] == "NOT_MET")
+    else:
+        v = bad[0]
+    ev = all(b.get("strength") == "evidence" for b in bad)
+    return {"verdict": v["verdict"], "strength": "evidence" if ev else v.get("strength"), "reason": v.get("reason")}
+
+
 def round_summary(d, rd, rubric):
     ob, au, co, ra = (rd[n] for n in ROUND_DATA)
+    v4 = co["schema"] != "eval-correspondence/1"
     group = {k: v["group"] for k, v in rubric["reasons"].items()}
     names = {m["id"]: m["name"] for m in rubric["metrics"]}
     met = round_metrics(d, ra, rubric)
+    isc = ra.get("independent_scope", [])
     pct = lambda a, b: f"{a}/{b}（{100 * a / b:.1f}%）" if b else "0/0"
     L = ["", f"评价轮次 `{ra['round']}`，基准 `{ob['benchmark']['version']}`（`{ob['benchmark']['commit'][:7]}`），"
          f"被评价对象 `{ob['baseline']['commit'][:7]}`，定理清单 {len(ob['theorems'])} 条，评分范围 {'、'.join(ra['scope'])}"
+         + (f"，独立维度 {'、'.join(isc)}" if v4 else "") +
+         (f"，继承 `{ob['inherits']}` 的 L1、L2" if ob.get("inherits") else "") +
          "（由 `scripts/check-eval.py --write-summary` 生成，CI 检查一致）。", "",
          "**定理审计**", "", "| 项 | 分布 |", "| --- | --- |"]
-    cnt = lambda it: "、".join(f"{k} {v}" for k, v in sorted(Counter(it).items()))
+    cnt = lambda it: "、".join(f"{k} {v}" for k, v in sorted(Counter(it).items())) or "—"
     L.append(f"| 普遍性 | {cnt(t['generality'] for t in au['theorems'])} |")
     L.append(f"| 前提种类 | {cnt(p['kind'] for t in au['theorems'] for p in t['premises'])} |")
     L.append(f"| 前提状态 | {cnt(p['status'] for t in au['theorems'] for p in t['premises'])} |")
+    if v4:
+        L.append(f"| 外部依据类 | {cnt(p['basis'] for t in au['theorems'] for p in t['premises'] if 'basis' in p)} |")
     L.append(f"| 可满足性 | {cnt(t['satisfiable']['status'] for t in au['theorems'])} |")
     L.append(f"| 结论泄漏（定理侧） | {cnt(t['leak']['status'] for t in au['theorems'])} |")
     L.append(f"| 陈述复核有更正 | {sum(t['corrections'] != 'none' for t in au['theorems'])} / {len(au['theorems'])} |")
-    L += ["", "**现象—定理对应**", "", "| 项 | 分布 |", "| --- | --- |",
-          f"| 对应关系（{len(co['rows'])} 对） | {cnt(x['relation'] for x in co['rows'])} |",
-          f"| IC1 删除测试 | {cnt(x['ic1'] for x in co['rows'])} |",
-          f"| IC2 局部性测试 | {cnt(x['ic2'] for x in co['rows'])} |"]
-    best = {}
-    order = ["strict", "conditional", "partial", "related"]
-    for x in co["rows"]:
-        b = best.get(x["phenomenon"])
-        best[x["phenomenon"]] = x["relation"] if b is None or order.index(x["relation"]) < order.index(b) else b
+    pairs = pair_relations(co)
     st = strata(d)
+    if not v4:
+        L += ["", "**现象—定理对应**", "", "| 项 | 分布 |", "| --- | --- |",
+              f"| 对应关系（{len(co['rows'])} 对） | {cnt(x['relation'] for x in co['rows'])} |",
+              f"| IC1 删除测试 | {cnt(x['ic1'] for x in co['rows'])} |",
+              f"| IC2 局部性测试 | {cnt(x['ic2'] for x in co['rows'])} |"]
+    else:
+        L += ["", "**现象—主张—定理对应**（对的关系由主张行推出，协议 v4 第 1.3 节）", "", "| 项 | 分布 |", "| --- | --- |",
+              f"| 主张级关系（{len(co['rows'])} 行） | {cnt(x['relation'] for x in co['rows'])} |",
+              f"| 对的关系（{len(pairs)} 对，推出） | {cnt(pairs.values())} |",
+              f"| IC1 删除测试 | {cnt(x['ic1'] for x in co['rows'])} |",
+              f"| IC2 局部性测试 | {cnt(x['ic2'] for x in co['rows'])} |"]
+        ss = sorted({(x["phenomenon"], x["claim"], x["theorem"]) for x in co["rows"] if x["relation"] == "strict"})
+        L.append(f"| 主张级严格蕴含 | {'；'.join(f'{p} {c}（`{t}`）' for p, c, t in ss) or '—'} |")
+        cb = {}
+        for x in co["rows"]:
+            b = cb.get(x["phenomenon"])
+            cb[x["phenomenon"]] = x["relation"] if b is None or ORDER.index(x["relation"]) < ORDER.index(b) else b
+        L.append(f"| 主分母现象的最强主张级对应 | {cnt(cb.get(i, 'no_theorem') for i in strata(d))} |")
+    best = {}
+    for (p, t), v in pairs.items():
+        b = best.get(p)
+        best[p] = v if b is None or ORDER.index(v) < ORDER.index(b) else b
     L.append(f"| 主分母现象的最强对应 | {cnt(best.get(i, 'no_theorem') for i in st)} |")
     L += ["", "**指标**（下界只数 MET；上界加上因证据原因未达到的现象）", "", "| 指标 | 下界 | 上界 |", "| --- | --- | --- |"]
     for k, v in met.items():
@@ -1042,31 +1370,79 @@ def round_summary(d, rd, rubric):
         s, v = key.split("=", 1)
         L.append(f"| {nice[s]}：{v} | " + " | ".join(f"{met[m][key][0]} / {met[m][key][2]}" for m in met) + " |")
     rows = {r["phenomenon"]: r for r in ra["ratings"]}
-    L += ["", "**未达到的原因**（主分母，按首个未达到的等级）", "", "| 等级 | 证据 | 模型范围 | 理论 |", "| --- | --- | --- | --- |"]
-    for lvl in ra["scope"]:
-        g = Counter(group[l["reason"]] for i in st for l in rows[i]["levels"]
-                    if l["level"] == lvl and l["verdict"] in ("NOT_MET", "UNKNOWN"))
-        L.append(f"| {lvl} | {g['evidence']} | {g['model_scope']} | {g['theory']} |")
+    if not v4:
+        L += ["", "**未达到的原因**（主分母，按首个未达到的等级）", "", "| 等级 | 证据 | 模型范围 | 理论 |", "| --- | --- | --- | --- |"]
+        for lvl in ra["scope"]:
+            g = Counter(group[l["reason"]] for i in st for l in rows[i]["levels"]
+                        if l["level"] == lvl and l["verdict"] in ("NOT_MET", "UNKNOWN"))
+            L.append(f"| {lvl} | {g['evidence']} | {g['model_scope']} | {g['theory']} |")
+    else:
+        L += ["", "**未达到的证据强度**（主分母；连续等级按首个未达到的等级，独立维度逐维）", "",
+              "| 项 | 分布 |", "| --- | --- |"]
+        for lvl in ra["scope"]:
+            L.append(f"| 连续 {lvl} | {cnt(l['strength'] for i in st for l in rows[i]['levels'] if l['level'] == lvl and l['verdict'] in ('NOT_MET', 'UNKNOWN'))} |")
+        for k in INDEP + ["representable"]:
+            if k in isc or (k == "representable" and all(x in isc for x in REPR)):
+                vs = [independent_verdict(rows[i], k) for i in st]
+                L.append(f"| 独立 {k} | {cnt(v.get('strength') or '—' for v in vs if v['verdict'] in ('NOT_MET', 'UNKNOWN'))} |")
+        if any(k in isc for k in REPR):
+            L += ["", "**表示的强度**（主分母中达到的现象）", "", "| 维度 | 分布 | 用到为来源加入的定义 |", "| --- | --- | --- |"]
+            for k in REPR:
+                es = [rows[i]["independent"][k] for i in st if rows[i]["independent"][k]["verdict"] == "MET"]
+                ifs = sum(1 for e in es if e.get("introduced_for_source") or any(c.get("introduced_for_source") for c in e.get("components", [])))
+                L.append(f"| {k} | {cnt(e['strength'] for e in es)} | {ifs} |")
+            P_ = {p["id"]: p for p in d["benchmark"]["phenomena"]}
+            cq = [i for i in st if P_[i]["external"]["consequence"]["value"] in ("yes", "no")]
+            rq = [i for i in cq if independent_verdict(rows[i], "representable")["verdict"] == "MET"]
+            L.append("")
+            L.append(f"后果维已确定的主分母现象 {len(cq)} 个，其中 representable 达到的 {len(rq)} 个：后果不在 P 的观察域中，单独报告（协议 v4 第 5.3 节）。")
+            if "embeddings" in rd:
+                L.append("")
+                L.append(f"嵌入与组合定理登记 {len(rd['embeddings']['theorems'])} 条："
+                         + "、".join(f"`{t['name']}`" for t in rd["embeddings"]["theorems"]) + "。")
     mark = {"MET": "达到", "NOT_MET": "未达到", "UNKNOWN": "未知", "NOT_REACHED": "—", "NOT_ASSESSED": "本轮不评"}
-    L += ["", "**逐现象判定**", "", "| 现象 | " + " | ".join(ra["scope"]) + " | L1 类别 | L2 定理 | 最强对应 |",
-          "| --- | " + " | ".join("---" for _ in ra["scope"]) + " | --- | --- | --- |"]
+    short = {"MET": "✓", "NOT_MET": "✗", "UNKNOWN": "?", "NOT_ASSESSED": "·"}
+    icols = [k for k in INDEP if k in isc] + (["representable"] if all(x in isc for x in REPR) and v4 else [])
+    L += ["", "**逐现象判定**" + ("（独立维度：✓ 达到，✗ 未达到，? 未知）" if v4 else ""), "",
+          "| 现象 | " + " | ".join(ra["scope"]) + " | " + "".join(f"独立 {k} | " for k in icols) + "L1 类别 | L2 定理 | 最强对应 |",
+          "| --- | " + " | ".join("---" for _ in ra["scope"]) + " | " + "".join("--- | " for _ in icols) + "--- | --- | --- |"]
     for i in sorted(st):
         lv = {l["level"]: l for l in rows[i]["levels"]}
         cell = lambda l: mark[l["verdict"]] + (f"（{l['reason']}）" if l.get("reason") else "")
-        L.append(f"| {i} | " + " | ".join(cell(lv[x]) for x in ra["scope"]) +
-                 f" | {('`' + lv['L1']['category'] + '`') if lv['L1'].get('category') else '—'} | "
+        ind = "".join(short[independent_verdict(rows[i], k)["verdict"]] + " | " for k in icols)
+        L.append(f"| {i} | " + " | ".join(cell(lv[x]) for x in ra["scope"]) + " | " + ind +
+                 f"{('`' + lv['L1']['category'] + '`') if lv['L1'].get('category') else '—'} | "
                  f"{'、'.join('`' + t + '`' for t in lv['L2'].get('theorems', [])) or '—'} | {best.get(i, '无索引定理')} |")
-    L += ["", "**成绩单**", "", "| 核心指标 | 本轮结果 | 分母 |", "| --- | --- | --- |"]
     D = len(st)
-    for m in rubric["metrics"]:
-        if m["id"] in met:
-            lo, hi, n = met[m["id"]]["all"]
-            L.append(f"| {m['name']} | {lo}–{hi} | {n} |")
-        elif m.get("special"):
-            for k in m["dimensions"]:
-                L.append(f"| {m['name']}（{DIM_NAMES[k]}维） | 待评价 | — |")
-        else:
-            L.append(f"| {'**' + m['name'] + '**（主指标）' if m.get('primary') else m['name']} | 待评价 | {D} |")
+    if not v4:
+        L += ["", "**成绩单**", "", "| 核心指标 | 本轮结果 | 分母 |", "| --- | --- | --- |"]
+        for m in rubric["metrics"]:
+            if m["id"] in met:
+                lo, hi, n = met[m["id"]]["all"]
+                L.append(f"| {m['name']} | {lo}–{hi} | {n} |")
+            elif m.get("special"):
+                for k in m["dimensions"]:
+                    L.append(f"| {m['name']}（{DIM_NAMES[k]}维） | 待评价 | — |")
+            else:
+                L.append(f"| {'**' + m['name'] + '**（主指标）' if m.get('primary') else m['name']} | 待评价 | {D} |")
+    else:
+        L += ["", "**成绩单**（连续等级与独立维度并列，协议 v4 第 3 节）", "", "| 能力 | 连续等级 | 独立维度 | 分母 |", "| --- | --- | --- | --- |"]
+        res = lambda k: (lambda v: f"{v[0]}–{v[1]}")(met[k]["all"]) if k in met else "待评价"
+        pairs_ = [("历史研究分类", "taxonomic_coverage", "independent_category"),
+                  ("形式描述", "descriptive_coverage", "independent_description"),
+                  ("Profile 表达", "profile_expressiveness", "independent_representable")]
+        for n_, a, b in pairs_:
+            L.append(f"| {n_} | {res(a)} | {res(b)} | {D} |")
+        for k in REPR:
+            L.append(f"| Profile 表达：{ {'component': '组件', 'composition': '组合', 'observation': '观察'}[k] } | — | {res('independent_' + k)} | {D} |")
+        for m in rubric["metrics"]:
+            if m.get("independent") or m["id"] in ("taxonomic_coverage", "descriptive_coverage", "profile_expressiveness"):
+                continue
+            if m.get("special"):
+                for k in m["dimensions"]:
+                    L.append(f"| {m['name']}（{DIM_NAMES[k]}维） | 待评价 | 待评价 | — |")
+            else:
+                L.append(f"| {'**' + m['name'] + '**（主指标）' if m.get('primary') else m['name']} | {res(m['id'])} | 待评价 | {D} |")
     return "\n".join(L + [""])
 
 
@@ -1138,7 +1514,7 @@ def main():
                     fz["files"][f] = sha(open(c.path(f), "rb").read())
                     print("frozen", f)
             if not any(x["round"] == r for x in fz.setdefault("rounds", [])):
-                fz["rounds"].append({"round": r, "protocol": c.version, "files": c.round_files(r), "commit": None})
+                fz["rounds"].append({"round": r, "protocol": c.round_protocol(r), "files": c.round_files(r), "commit": None})
         if os.path.isfile(c.path(BENCH_FILES[-1])) and not any(b["files"] == BENCH_FILES for b in fz["benchmarks"]):
             bench = json.load(open(c.path(BENCH_FILES[-1]), encoding="utf-8"))
             fz["benchmarks"].append({"version": bench["version"], "protocol": c.version, "files": BENCH_FILES, "commit": None})
@@ -1154,10 +1530,10 @@ def main():
         for r in c.rounds():
             rep = ROUND_REPORTS.get(r)
             rd = c.round_data(r)
-            if rep and os.path.isfile(c.path(rep)) and len(rd) == len(ROUND_DATA):
+            if rep and os.path.isfile(c.path(rep)) and all(n in rd for n in ROUND_DATA):
                 t = open(c.path(rep), encoding="utf-8").read()
                 h, rest = t.split(BEGIN)
-                open(c.path(rep), "w", encoding="utf-8").write(h + BEGIN + round_summary(c.d, rd, c.load("rubric", 3)) + END + rest.split(END)[1])
+                open(c.path(rep), "w", encoding="utf-8").write(h + BEGIN + round_summary(c.d, rd, c.load("rubric", c.round_protocol(r))) + END + rest.split(END)[1])
         c = mk()
     errors = c.run()
     for n in c.notes:
