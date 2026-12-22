@@ -81,7 +81,7 @@ def make(root, d, ratings=None, opened=False, protocols=None, bench_commit=None)
     fz = {"schema": "eval-freeze/2", "files": files,
           "protocols": protocols or {str(v): "0" * 40 for v in ce.PROTOCOLS}, "benchmarks": []}
     if "benchmark" in d:
-        fz["benchmarks"] = [{"version": "t1", "protocol": max(ce.PROTOCOLS), "files": ce.BENCH_FILES, "commit": bench_commit}]
+        fz["benchmarks"] = [{"version": "t1", "protocol": 2, "files": ce.BENCH_FILES, "commit": bench_commit}]
     if opened:
         fz["rating_opened"] = "test"
     json.dump(fz, open(os.path.join(root, "evidence/eval/freeze.json"), "w"))
@@ -117,7 +117,8 @@ def lev(n, reason=None, th=True):
     return out
 
 
-RUBRIC = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[max(ce.PROTOCOLS)][1])))
+RUBRIC = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[2][1])))      # 基准与 EVAL-I 形式的评分按协议 v2
+RUBRIC3 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[3][1])))
 OKC = {f"IC{i}": "pass" for i in range(1, 7)}
 
 
@@ -260,7 +261,145 @@ def history_cases():
         out.append(("缺少历史提交（浅克隆，不要求）", ce.Checker(root).run(), None))
         make(root, base(), protocols={str(v): c2 for v in ce.PROTOCOLS}, bench_commit=c2)
         out.append(("协议提交里已有基准", chk(), "没有先于基准"))
+        # 评价轮次（协议 v3 第 6 节）：轮次合并后锚定，再同时改审计数据与散列
+        git(root, "checkout", "-q", "-f", c3)
+        make_round(root, round_base(), round_data(), protocols=prot, bench_commit=c2)
+        git(root, "add", "-A")
+        git(root, "commit", "-qm", "round")
+        c4 = git(root, "rev-parse", "HEAD")
+        make_round(root, round_base(), round_data(), protocols=prot, bench_commit=c2, round_commit=c4)
+        git(root, "commit", "-qam", "anchor round")
+        out.append(("轮次锚定后的合法状态", chk(base=c4), None))
+        rd = round_data()
+        rd["audit"]["theorems"][0]["conclusion"] = "c, edited"
+        make_round(root, round_base(), rd, protocols=prot, bench_commit=c2, round_commit=c4)
+        out.append(("同时改轮次数据与散列（已锚定）", chk(), "不能原地更新"))
     return out
+
+
+# --- 评价轮次（协议 v3） ---
+
+CAT = "SDAudit.BoundaryViolation"
+
+
+def round_data():
+    last = json.load(open(os.path.join(ce.ROOT, "evidence/eval/baseline.json")))["records"][-1]
+    stmt = ce.statement(ce.ROOT, NAME)
+    nr = lambda l: {"level": l, "verdict": "NOT_ASSESSED", "why": "w"}
+    rest = [nr("L3"), nr("L4"), nr("L5")]
+    na = {"verdict": "NOT_ASSESSED", "why": "w"}
+    met1 = {"level": "L1", "verdict": "MET", "why": "w", "category": CAT, "facts": ["F-001"]}
+    return {
+        "object": {"schema": "eval-object/1", "round": "round-2", "protocol": "3",
+                   "benchmark": {"version": "t1", "commit": "a" * 40},
+                   "baseline": {k: last[k] for k in ("commit", "sd_fingerprint", "p3_core_sha256", "p3_statement_sha256")},
+                   "theorems": [{"name": NAME, "file": stmt[0], "sha256": ce.sha(stmt[1])}]},
+        "audit": {"schema": "eval-audit/1", "round": "round-2", "note": "n", "theorems": [
+            {"name": NAME, "quantifiers": "q", "conclusion": "c", "corrections": "none", "generality": "universal",
+             "premises": [{"text": "p", "kind": "wellformed", "status": "discharged", "ref": NAME}],
+             "satisfiable": {"status": "by_construction"}, "leak": {"status": "none"}}]},
+        "correspondence": {"schema": "eval-correspondence/1", "round": "round-2", "note": "n", "rows": [
+            {"phenomenon": "PH-01", "theorem": NAME, "claims": ["CL-001"], "relation": "strict", "why": "w",
+             "ic1": "pass", "ic2": "pass"}]},
+        "ratings": {"schema": "eval-ratings/3", "round": "round-2", "scope": ["L1", "L2"], "baseline": last["commit"],
+                    "benchmark": "t1", "evaluator_independence": "no", "ratings": [
+            {"phenomenon": "PH-01", "levels": [met1, {"level": "L2", "verdict": "MET", "why": "w", "theorems": [NAME]}] + rest,
+             "sd_verdict": "not_assessed", "conditional": na},
+            {"phenomenon": "PH-02", "levels": [dict(met1, facts=["F-002"]),
+                                               {"level": "L2", "verdict": "NOT_MET", "reason": "T-UNPROVED", "why": "w"}] + rest,
+             "sd_verdict": "not_assessed", "conditional": na},
+            {"phenomenon": "PH-03", "levels": [{"level": "L1", "verdict": "UNKNOWN", "reason": "E-FACT", "why": "w", "missing": "m"},
+                                               {"level": "L2", "verdict": "NOT_REACHED", "why": "w"}] + rest,
+             "sd_verdict": "not_assessed", "conditional": na}]},
+    }
+
+
+def round_base():
+    d = base()
+    d["prior-results"]["links"][0]["theorems"] = [NAME]
+    return d
+
+
+def make_round(root, d, rd, register=True, protocols=None, bench_commit="a" * 40, round_commit=None):
+    if bench_commit != "a" * 40:
+        rd["object"]["benchmark"]["commit"] = bench_commit
+    make(root, d, protocols=protocols, bench_commit=bench_commit)
+    os.makedirs(os.path.join(root, "evidence/eval/round-2"), exist_ok=True)
+    for n, v in rd.items():
+        json.dump(v, open(os.path.join(root, "evidence/eval/round-2", n + ".json"), "w"), ensure_ascii=False)
+    p = os.path.join(root, "evidence/eval/freeze.json")
+    fz = json.load(open(p))
+    files = [f"evidence/eval/round-2/{n}.json" for n in ce.ROUND_DATA]
+    for f in files:
+        if os.path.isfile(os.path.join(root, f)):
+            fz["files"][f] = ce.sha(open(os.path.join(root, f), "rb").read())
+    if register:
+        fz["rounds"] = [{"round": "round-2", "protocol": 3, "files": files, "commit": round_commit}]
+    json.dump(fz, open(p, "w"))
+    try:
+        block = ce.round_summary(d, rd, RUBRIC3)
+    except Exception:
+        block = ""
+    open(os.path.join(root, "docs/eval-v2.md"), "w").write(ce.BEGIN + block + ce.END)
+
+
+def run_round(f=None, tamper=None, register=True):
+    d, rd = round_base(), round_data()
+    if f:
+        f(rd)
+    with tempfile.TemporaryDirectory() as root:
+        make_round(root, d, rd, register)
+        if tamper:
+            tamper(root)
+        return ce.Checker(root, git=False).run()
+
+
+def rset(name, *path, value):
+    def f(rd):
+        x = rd[name]
+        for k in path[:-1]:
+            x = x[k]
+        x[path[-1]] = value
+    return f
+
+
+def rlev(i, lvl, **kw):
+    def f(rd):
+        rd["ratings"]["ratings"][i]["levels"][lvl].clear()
+        rd["ratings"]["ratings"][i]["levels"][lvl].update(kw)
+    return f
+
+
+ROUND = [
+    ("评价对象引入新定理", rset("object", "theorems", 0, "name", value="Stream.stream_comparable"), "本轮不得新增定理"),
+    ("评价对象的基准提交不符", rset("object", "benchmark", "commit", value="b" * 40), "合并提交与 freeze.json"),
+    ("评价对象的基线不符", rset("object", "baseline", "sd_fingerprint", value="0" * 64), "基线 sd_fingerprint"),
+    ("审计缺记录", rset("audit", "theorems", value=[]), "没有审计记录"),
+    ("全称却有偏差前提", rset("audit", "theorems", 0, "premises", 0, "kind", value="deviation"), "universal 只能有良构前提"),
+    ("有前提却记为 trivial", rset("audit", "theorems", 0, "satisfiable", value={"status": "trivial"}), "trivial"),
+    ("消去前提的定理不存在", rset("audit", "theorems", 0, "premises", 0, "ref", value="Nope.nope_x"), "找不到"),
+    ("泄漏没有出处", rset("audit", "theorems", 0, "leak", value={"status": "verdict"}), "写明出处"),
+    ("对应缺行", rset("correspondence", "rows", value=[]), "缺少 PH-01"),
+    ("分类计算作严格蕴含", rset("audit", "theorems", 0, "generality", value="classification"), "分类计算不能作为严格蕴含"),
+    ("无依据前提作严格蕴含", rset("audit", "theorems", 0, "premises", 0, "status", value="unfounded"), "IC5"),
+    ("结果前提而 IC1 通过", rset("audit", "theorems", 0, "premises", 0, "kind", value="outcome"), "IC1 须为 fail"),
+    ("主张不属于现象", rset("correspondence", "rows", 0, "claims", value=["CL-002"]), "不属于该现象"),
+    ("范围外给了判定", rlev(0, 2, level="L3", verdict="MET", why="w", theorems=[NAME]), "NOT_ASSESSED"),
+    ("范围内用 NOT_ASSESSED", rlev(1, 1, level="L2", verdict="NOT_ASSESSED", why="w"), "范围内不得使用"),
+    ("L1 没有类别", rlev(0, 0, level="L1", verdict="MET", why="w", facts=["F-001"]), "类别定义"),
+    ("L1 的类别不存在", rlev(0, 0, level="L1", verdict="MET", why="w", category="Nope.Nope", facts=["F-001"]), "类别定义"),
+    ("L1 用了别的现象的事实", rlev(0, 0, level="L1", verdict="MET", why="w", category=CAT, facts=["F-002"]), "不属于该现象"),
+    ("L2 引用仅相关的定理", rset("correspondence", "rows", 0, "relation", value="related"), "不能支持 L2"),
+    ("L2 没有定理", rlev(0, 1, level="L2", verdict="MET", why="w"), "须引用定理"),
+    ("本轮给条件推导", rset("ratings", "ratings", 0, "conditional", value={"verdict": "NOT_REACHED", "why": "w"}), "NOT_ASSESSED"),
+    ("评分缺行", lambda rd: rd["ratings"]["ratings"].pop(2), "恰有一行"),
+    ("范围不连续", rset("ratings", "scope", value=["L2"]), "从 L1 起连续"),
+]
+
+
+def run_round_metrics():
+    m = ce.round_metrics(round_base(), round_data()["ratings"], RUBRIC3)
+    return {k: v["all"] for k, v in m.items()}
 
 
 def main():
@@ -283,6 +422,14 @@ def main():
         r = copy.deepcopy(rating())
         f(r)
         expect(name, run(base(), ratings=r, opened=True), want)
+    expect("合法评价轮次", run_round(), None)
+    for name, f, want in ROUND:
+        expect(name, run_round(f), want)
+    expect("轮次没有登记冻结", run_round(register=False), "rounds 没有登记")
+    expect("轮次报告过期", run_round(tamper=lambda root: open(os.path.join(root, "docs/eval-v2.md"), "w").write(ce.BEGIN + "x" + ce.END)), "汇总块过期")
+    rm = run_round_metrics()
+    if rm != {"taxonomic_coverage": (2, 3, 3), "descriptive_coverage": (1, 2, 3)}:
+        fails.append(f"轮次指标: {rm}")
     hist = history_cases()
     for name, errs, want in hist:
         expect(name, errs, want)
@@ -298,7 +445,7 @@ def main():
         fails.append("四部分之和不等于 D")
     for f in fails:
         print("FAIL", f)
-    print(f"{2 + len(BAD) + len(TAMPER) + 2 + len(RATE) + len(hist) + 1 - len(fails)} 项通过，{len(fails)} 项失败")
+    print(f"{2 + len(BAD) + len(TAMPER) + 2 + len(RATE) + len(hist) + 1 + len(ROUND) + 4 - len(fails)} 项通过，{len(fails)} 项失败")
     return 1 if fails else 0
 
 
