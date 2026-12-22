@@ -27,7 +27,7 @@
 
 **声明。** 在下列条件下，nginx 1.31.10 the C program conforms to the front-end profile（C -> NStep，Profile `PCComp.NStep`）。状态：conditional。
 
-依赖 51 行：机器证明 26，人工审查 14，经验检查 1，显式前提 8，开放义务 2。
+依赖 56 行：机器证明 28，人工审查 18，经验检查 1，显式前提 7，开放义务 2。
 
 | 条件类别 | 行 |
 | --- | --- |
@@ -35,14 +35,14 @@
 | 输入域 | N10 N15 N18 |
 | 运行条件 | 无 |
 | 观察语义限制 | N16 N17 |
-| 人工前提（函数模型与调用） | N8i2 N8j |
+| 人工前提（函数模型与调用） | N8i2 |
 | 源码可信性（经验检查） | N9 |
-| 人工审查 | N5 N6 N7 N8h N8i3 N8i4 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 人工审查 | N5 N6 N7 N8h N8i3 N8i4 N8i5 N8i6 N8j2 N8j3 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 开放义务 | N13 N8n |
 
 非空见证：N14w（`PCNgxConnRun.conn_witness`；`PCNgxConnRun.conn_witness_profile`）。
 
-分层：连接保持与关闭（局部 keep-alive 判定：机器证明（只限本层），字段在判定之前的传递与判定之后的保持或清零：没有机器证明，最终连接关闭事件：没有机器证明）；头部处理（单次处理函数调用：部分机器证明，处理函数分派：部分机器证明，整个头部列表：部分机器证明）。局部机器证明不等于连接级结论，见 [`pc-report.md`](pc-report.md) 的“分层结论”。
+分层：连接保持与关闭（局部 keep-alive 判定：机器证明（只限本层），字段在判定之前的传递与判定之后的保持或清零：没有机器证明，最终连接关闭事件：没有机器证明）；头部处理（单次处理函数调用：部分机器证明，处理函数分派：部分机器证明，整个头部列表：部分机器证明，代入双实现 PES 结论：没有机器证明）；request-target（解析函数留下的指针：部分机器证明，指针在解析与使用之间：部分机器证明，代入双实现 PES 结论：没有机器证明）。局部机器证明不等于连接级结论，见 [`pc-report.md`](pc-report.md) 的“分层结论”。
 
 Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）。
 
@@ -50,7 +50,7 @@ Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）�
 
 **声明。** 在下列条件下，nginx 1.31.10 与 HAProxy 3.5.0 the two C programs side by side conform to the chain profile（C ‖ C -> chain，Profile `PCChain.JStepL`）。状态：conditional。
 
-依赖 85 行：机器证明 45，人工审查 19，经验检查 2，显式前提 14，开放义务 5。
+依赖 90 行：机器证明 47，人工审查 23，经验检查 2，显式前提 13，开放义务 5。
 
 | 条件类别 | 行 |
 | --- | --- |
@@ -58,9 +58,9 @@ Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）�
 | 输入域 | N10 N15 N18 |
 | 运行条件 | H10 |
 | 观察语义限制 | H14a H14b N16 N17 |
-| 人工前提（函数模型与调用） | H8h3 H8j N8i2 N8j |
+| 人工前提（函数模型与调用） | H8h3 H8j N8i2 |
 | 源码可信性（经验检查） | H9 N9 |
-| 人工审查 | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8i3 N8i4 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 人工审查 | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8i3 N8i4 N8i5 N8i6 N8j2 N8j3 N8k2 N8k3 N8k4 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 开放义务 | H12 H8g H8h1 N13 N8n |
 
 组合中消去、不再是条件的单独运行前提：H12m H13（由 P0 P4 消去）。
@@ -111,7 +111,6 @@ Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFi
 | `H8h3` | PC-F21: a call of a HAProxy stage function (h1_parse_msg_hdrs, h1_parse_msg_data, h1_parse_msg_chunks, h1_parse_msg_tlrs) that does not return produces no observable step for the request it is parsing: nothing is committed, forwarded or answered before it returns, so the run is one that stops (H8h2). Not proved for the C program; general termination of HAProxy is outside the research scope | H11 P3 |
 | `H8j` | PC-F18 manual bridge: h1_process_demux (src/mux_h1.c) runs as PCHapImpl.IStepH: h1m->state is the phase, a stage call that consumes is ICall and b_del removes exactly the consumed bytes, the header stage (h1_parse_msg_hdrs) parses from the start of ibuf and consumes nothing until the section is complete, the end of the message is IDone, a parse error IErr, giving up on a full buffer IGive with hfull read on the request so far. Read from the source map, not proved | H11 P3 |
 | `N8i2` | IV28: the calls of the three handlers without a proof here: ngx_http_process_host refuses exactly when the field is set or ngx_http_validate_host declines (its result is M02; that it does not run out of memory and that ngx_http_set_virtual_server succeeds is part of this premise); ngx_http_process_user_agent appends the line and returns NGX_OK; ngx_http_process_proxy_connection refuses only from HTTP/2.0 on | N12 P3 |
-| `N8j` | TgtR ⊆ graph t_target: the target bytes as read (the forwarded part is ImplTarget.c_uri_bridge; IR08) | N12 P3 |
 
 ### 源码可信性（经验检查）
 
@@ -135,6 +134,10 @@ Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFi
 | `N8h` | a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness | N12 P3 |
 | `N8i3` | IV26: at run time cmcf->headers_in_hash is a table as ngx_hash_init builds it, holding exactly the rows of ngx_http_headers_in that the build compiles in, and is looked up with the lowercase name and its hash; the 32 rows and the uses of the array and the hash are compared with the source (pc-source/headers-in-table.tsv), ngx_http_init_headers_in_hash and ngx_hash_init are read by hand | N12 P3 |
 | `N8i4` | IV23, IV27: the state the calls see is SpecHeadersIn.hst: a new request has every field NULL and connection_type 0, a chain of ngx_table_elt_t is the list of its lines, nothing between two calls writes those fields, and ngx_http_process_request_headers makes one lookup and at most one call per stored line, in order, until a handler returns an error (the call on each line is in the loop's VST contract, PrhProps.P_known, which does not say what the handler did); max_headers and allocation failures end the connection before the end of the header (N17) | N12 P3 |
+| `N8i5` | IV-F05: HandLink.c_contracts => nh_pes_h is not one checked term: HandlerContracts at Call := CCall Rest, Disp := gDisp T is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_h one of the dune build with the premise HandlerContracts on Call Disp (docs/pc-cross-build.tsv, X2; scripts/check-cross-build.py compares the interface's files). That the two Rocq versions read them alike, and the application itself, are by review, until IV-IV | N12 P3 |
+| `N8i6` | IV-F06: what UniqueCall, ConnCall and LineCall put into the state after a call without the postcondition saying it: an element's name and value are the same before and after the call and the element passed holds the current line; the fields that the call does not own (the other header fields; connection_type for the unique-line and the plain handler) are unchanged, which is the frame of the VST triple; the ghost hist gets the name of a line stored by the unique-line handler, which no result depends on (call_hist_blind). The returned value, the addresses in the field's list after the call and connection_type after the Connection handler are read off the postcondition | N12 P3 |
+| `N8j2` | IV31, IV33: nginx has no field for the target as received; the target is a ghost observation, read off the pointers and equal to the input history. That the pointers of a line read in several pieces are those of one call on the whole line is the caller's contract with M13 (N8b), and the join of the two contracts, as well as that the pointed-to bytes and the pointers do not change between the parser's NGX_OK and the use of the line, is by reading ngx_http_process_request_line | N12 P3 |
+| `N8j3` | IV39: CTarget => nh_pes_t is not one checked term: TargetOf CTarget is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_t one of the dune build with the premise TargetOf TgtR (docs/pc-cross-build.tsv, X3). At TgtR := TargetP the dune build supplies the interface itself (nh_pes_tp). Same limits as N8k4 | N12 P3 |
 | `N8k2` | IV14, IV15: when nginx enters ngx_http_handler for a client request, r->headers_in.connection_type, r->http_version and r->method are the values the parser and the header handlers left, r->internal is 0 and the connection log is a separate object: ngx_http_process_request_header gives the three fields back (its VST contract, KeepLink.prh_keeps); ngx_http_process_request and ngx_http_read_early_body, which run in between, are read by hand, and no direct assignment to the fields lies there (pc-source/keepalive-writes.tsv) | N12 P3 |
 | `N8k3` | IV18: after ngx_http_handler nothing sets r->keepalive again; 15 assignments clear it (keepalive_requests, keepalive_time, worker exit, error responses, ...; pc-source/keepalive-writes.tsv). Such an early close is the parameter early or an SClose step, which IStep allows in every state; when it happens is configuration, time or the response, not proved | N12 P3 |
 | `N8k4` | IV-F03: KaRun => CloseK => nh_pes_k is not one checked term: the first implication is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_k one of the dune build with the premise KeepaliveOf KR. Both builds compile the same files for the interface (docs/pc-cross-build.tsv, scripts/check-cross-build.py); that the two Rocq versions read them alike, and the application itself, are by review, until IV-IV | N12 P3 |

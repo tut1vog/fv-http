@@ -79,11 +79,13 @@
 | 定理 | 内容 | 内核 |
 | --- | --- | --- |
 | `HandLink.unique_call` | 按 VST 合同的返回值，字段为 NULL 时收下并返回 `NGX_OK`，否则拒绝 | 一体化构建 |
-| `HandLink.unique_first` | 合同的后置条件说明，收下之后字段指向这一行 | 一体化构建 |
+| `HandLink.unique_first` | 合同的后置条件说明，收下之后字段的链表只有这一个元素 | 一体化构建 |
 | `IVNgxHand.unique_refines`（M11） | 在满足 `Wf` 的状态上，上述结果等于 `NgxReq.handle` 对这个名字的一步 | dune |
 | `HandLink.conn_call`、`HandLink.conn_fields` | Connection 处理函数的返回值、追加与新的 `connection_type`，后者经 M07 等于 `SpecConnType.conn_type` | 一体化构建 |
 | `IVNgxHand.connection_refines` | 等于 `BridgeConn.c_handle` 的一步 | dune |
 | `HandLink.line_call` | 普通头部：追加，返回 `NGX_OK` | 一体化构建 |
+
+这些关系中，哪些内容来自后置条件，哪些由定义写入，见 [`iv-v4.md`](iv-v4.md#iv-f06)（IV-F06）。
 
 不变式 `Wf`：对每个拒绝重复的表项，字段为 NULL 当且仅当它的名字没有出现过。它成立是因为没有两个表项共用字段，这一点由计算得出（`slots_apart`）。
 

@@ -79,3 +79,7 @@
 ## 之后的扩展：HandLink（IV-II-B1）
 
 `e2e/HandLink.v` 与单元 `Uniq`（`ngx_http_process_unique_header_line-proof`）加入同一个内核，从三个头部处理函数的 VST 合同读出单次调用的结果，再得到头部处理合同。这里仍是把部分正确性合同读成调用关系。见 [`iv-v3.md`](iv-v3.md)。
+
+## 之后的扩展：TargetLink（IV-II-B2）
+
+`e2e/TargetLink.v` 从请求行解析函数（单元 `RL`）的 VST 合同读出五个指针字段，得到原始 target 的合同，再与 `HandLink`、`KeepLink` 组合。单元列表没有变化，闭包增加 `IVNgxTarget.v`。见 [`iv-v4.md`](iv-v4.md)。

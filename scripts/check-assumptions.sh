@@ -2281,6 +2281,23 @@ check_closed "IV-II-B1 nginx header handlers" "$tmp/CheckIVHand.v" -R _build/def
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHand.v")" -eq 5 ] \
   || { echo "error: expected 5 IV-II-B1 theorems in the list" >&2; exit 1; }
+# IV-II-B2 nginx request target, the parser's pointers to TgtR: bridge/IVNgxTarget.v (docs/iv-v4.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIVTarget.v" <<'V'
+From FvNgxBridge Require IVNgxTarget.
+Print Assumptions IVNgxTarget.reach_hist.
+Print Assumptions IVNgxTarget.target_contract.
+Print Assumptions IVNgxTarget.target_graph.
+Print Assumptions IVNgxTarget.caller_contract.
+Print Assumptions IVNgxTarget.origin_uri.
+Print Assumptions IVNgxTarget.absolute_uri.
+Print Assumptions IVNgxTarget.target_uri_of.
+Print Assumptions IVNgxTarget.accepted_form.
+V
+check_closed "IV-II-B2 nginx request target" "$tmp/CheckIVTarget.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVTarget.v")" -eq 8 ] \
+  || { echo "error: expected 8 IV-II-B2 theorems in the list" >&2; exit 1; }
 # PC-III-B2 nginx decision coverage: bridge/PCNgxCover.v (docs/pc.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckPC6.v" <<'V'

@@ -57,7 +57,7 @@
 
 | nginx 控制流 | `c_req` 中的对应 | 证据 | 状态 |
 | --- | --- | --- | --- |
-| `ngx_http_wait_request_handler` 读第一段字节，`ngx_http_process_request_line` 循环：`ngx_http_read_request_header` → `ngx_http_parse_request_line` → 遇 `NGX_AGAIN` 再读或 `alloc_large_header_buffer` | 一次 `SpecRequestLine.parse s 0 fresh` | 解析器：VST（M01）。跨读取：fv-nginx `SpecRequestLine.parse_concat`、`SpecProcessLine.reach_parse`（纯模型上的定理，未接到 `c_req`）。循环本身：fv-nginx 有 `process_request_line` 的 VST 合同（M13，事件序列形式），IC 阶段没有接到 fv-http（CPJ 阶段已接上，见 CPJ 节） | 解析器已接；调用方人工 |
+| `ngx_http_wait_request_handler` 读第一段字节，`ngx_http_process_request_line` 循环：`ngx_http_read_request_header` → `ngx_http_parse_request_line` → 遇 `NGX_AGAIN` 再读或 `alloc_large_header_buffer` | 一次 `SpecRequestLine.parse s 0 fresh` | 解析器：VST（M01）；它留下的指针标出原始 target，由 IV-II-B2 证明（`IVNgxTarget.target_contract`、`caller_contract`，[`iv-v4.md`](iv-v4.md)）。跨读取：fv-nginx `SpecRequestLine.parse_concat`、`SpecProcessLine.reach_parse`（纯模型上的定理，未接到 `c_req`）。循环本身：fv-nginx 有 `process_request_line` 的 VST 合同（M13，事件序列形式），IC 阶段没有接到 fv-http（CPJ 阶段已接上，见 CPJ 节） | 解析器已接；调用方人工 |
 | 请求行之后：`ngx_http_process_request_uri`、`ngx_http_validate_host`（请求行里的 host） | `c_host_ok` | VST（M02） | 已接 |
 | HTTP/0.9（版本 < 1000）直接交给 `ngx_http_process_request` | `ver <? 1000` 分支 | fv-nginx `Verif_process_line_props.P_next` | 对照一致（人工） |
 | `ngx_http_process_request_headers` 循环：每行 `ngx_http_parse_header_line`，`invalid_header` 的行在 `ignore_invalid_headers on` 下丢弃，其余按 `lowcase_key` 查 `headers_in_hash` 分派处理函数 | `BridgeHeaders.hcaller`，再 `t_handle` | 解析：VST（M03）；跨读取：`HeaderReads.hreads_eq`（本阶段，M09）；`lowcase_key`：`HeaderLowcase`（T6）；分派与 `max_headers`：fv-nginx `PrhProps.P_known`、`P_invalid_ignored`、`P_max_headers`（未接）；查表与静态表一致：`SpecHeadersIn.dispatch_static`（IV-II-B1） | 解析已接；查表已证，表的建立与循环的对应人工 |
