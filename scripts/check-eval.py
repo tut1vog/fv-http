@@ -18,6 +18,8 @@
      前提状态、可满足性与普遍性自洽；现象—定理对应覆盖全部索引，严格蕴含不建立在分类、结果前提或无依据的前提上；
      评分只在声明的范围内判定，范围外为 NOT_ASSESSED；L1 的类别是源码中的定义，L2 引用的定理在对应表中不是 related；
      轮次报告的汇总块与数据一致。
+ 13. 协议 v5 的轮次（EVAL-IV）：评价对象绑定 P3 与 SD 的冻结清单和表示轮次；检索清单由源码重新生成并核对完整；
+     由组件推出的对象只用表示轮次中已达到的组件与组合；判定只引用已有定理；可比较性、一致与等级由脚本推出。
 
 用法：
   check-eval.py                      检查
@@ -26,6 +28,7 @@
   check-eval.py --write-summary      重新生成 docs/eval-v1.md 与各轮次报告的汇总块
   check-eval.py --verify-quotes DIR  把引文与 DIR/<来源编号>.txt 逐字比对（正文不入库）
   check-eval.py --statement M.name   打印一条定理的陈述与散列（登记 prior-results 用）
+  check-eval.py --sd-inventory R     重新生成 evidence/eval/R/inventory.json（协议 v5 第 4 节）
 """
 
 import argparse
@@ -42,7 +45,8 @@ SLOTS = ["trigger", "topology", "readings", "outcome", "connection", "consequenc
 PROTOCOLS = {1: ["docs/eval-protocol.md", "evidence/eval/rubric.json", "evidence/eval/schema.json"],
              2: ["docs/eval-protocol-v2.md", "evidence/eval/rubric-2.json", "evidence/eval/schema-2.json"],
              3: ["docs/eval-protocol-v3.md", "evidence/eval/rubric-3.json", "evidence/eval/schema-3.json"],
-             4: ["docs/eval-protocol-v4.md", "evidence/eval/rubric-4.json", "evidence/eval/schema-4.json"]}
+             4: ["docs/eval-protocol-v4.md", "evidence/eval/rubric-4.json", "evidence/eval/schema-4.json"],
+             5: ["docs/eval-protocol-v5.md", "evidence/eval/rubric-5.json", "evidence/eval/schema-5.json"]}
 PROTOCOL_FILES = [f for v in sorted(PROTOCOLS) for f in PROTOCOLS[v]]
 DIMS = ["boundary", "cardinality", "association", "connection", "consequence"]
 DIM_NAMES = {"boundary": "边界", "cardinality": "数目", "association": "归属", "connection": "连接", "consequence": "后果"}
@@ -55,8 +59,16 @@ BEGIN, END = "<!-- eval-summary:begin -->", "<!-- eval-summary:end -->"
 LEVELS = ["L1", "L2", "L3", "L4", "L5"]
 ROUND_DATA = ["object", "audit", "correspondence", "ratings"]
 ROUND_OPTIONAL = ["embeddings"]
-ROUND_REPORTS = {"round-2": "docs/eval-v2.md", "round-2b": "docs/eval-v2b.md", "round-3": "docs/eval-v3.md"}
+ROUND_DATA_SD = ["object", "inventory", "sd"]          # 协议 v5（EVAL-IV）的轮次文件
+ROUND_REPORTS = {"round-2": "docs/eval-v2.md", "round-2b": "docs/eval-v2b.md", "round-3": "docs/eval-v3.md",
+                 "round-4": "docs/eval-v4.md"}
 P3_FROZEN = "docs/p3-v3-frozen.txt"
+SD_FROZEN = "docs/smuggling-candidates-frozen.txt"
+
+
+def round_names(pv):
+    """协议版本对应的轮次文件：（必需，可选）。"""
+    return (ROUND_DATA_SD, []) if pv >= 5 else (ROUND_DATA, ROUND_OPTIONAL)
 INDEP = ["category", "description", "component", "composition", "observation"]
 REPR = ["component", "composition", "observation"]
 OBS_DIMS = ["boundary", "cardinality", "association", "connection"]
@@ -253,6 +265,52 @@ def sd_fingerprint(root):
     return m.group(1) if m else None
 
 
+def strip_comments(src):
+    out, depth, i = [], 0, 0
+    while i < len(src):
+        two = src[i:i + 2]
+        if two == "(*":
+            depth, i = depth + 1, i + 2
+        elif two == "*)" and depth:
+            depth, i = depth - 1, i + 2
+        else:
+            if not depth:
+                out.append(src[i])
+            i += 1
+    return "".join(out)
+
+
+_SD_INV = {}
+
+
+def sd_inventory(root, rub):
+    """协议 v5 第 4 节的检索清单：陈述中出现 SD 定义名的全部定理，（名字，文件，陈述散列）。"""
+    key = (os.path.realpath(os.path.join(root, rub["dir"])), rub["pattern"], tuple(rub["kinds"]))
+    if key not in _SD_INV:
+        _SD_INV[key] = _sd_inventory(root, rub)
+    return list(_SD_INV[key])
+
+
+def _sd_inventory(root, rub):
+    pat = re.compile(rub["pattern"])
+    decl = re.compile(r"^\s*((?:" + "|".join(rub["kinds"]) + r")\s+([\w']+)(?![\w']).*?\.)(?=\s)", re.S | re.M)
+    out = []
+    base = os.path.join(root, rub["dir"])
+    for f in sorted(os.listdir(base)):
+        if not f.endswith(".v"):
+            continue
+        seen = set()
+        for m in decl.finditer(strip_comments(open(os.path.join(base, f), encoding="utf-8").read())):
+            name = f"{f[:-2]}.{m.group(2)}"
+            if name in seen:
+                continue
+            seen.add(name)
+            st = re.sub(r"\s+", " ", m.group(1)).strip()
+            if pat.search(st):
+                out.append((name, f"{rub['dir']}/{f}", sha(st)))
+    return out
+
+
 # --- 汇总块 ---
 
 LEGS = {"h1_h1": "H1 前端 → H1 后端", "h2_h1": "H2 前端 → H1 后端", "h3_h1": "H3 前端 → H1 后端",
@@ -360,8 +418,9 @@ class Checker:
         return sorted(d for d in os.listdir(base) if d.startswith("round-") and os.path.isdir(os.path.join(base, d)))
 
     def round_files(self, r):
-        return [f"evidence/eval/{r}/{n}.json" for n in ROUND_DATA] + \
-            [f"evidence/eval/{r}/{n}.json" for n in ROUND_OPTIONAL if os.path.isfile(self.path("evidence", "eval", r, n + ".json"))]
+        need, opt = round_names(self.round_protocol(r))
+        return [f"evidence/eval/{r}/{n}.json" for n in need] + \
+            [f"evidence/eval/{r}/{n}.json" for n in opt if os.path.isfile(self.path("evidence", "eval", r, n + ".json"))]
 
     def git_ok(self, *args):
         return not subprocess.run(["git", "-C", self.root, *args], capture_output=True).returncode
@@ -690,10 +749,11 @@ class Checker:
 
     def round_data(self, r):
         out = {}
-        for n in ROUND_DATA + ROUND_OPTIONAL:
+        need, opt = round_names(self.round_protocol(r))
+        for n in need + opt:
             p = self.path("evidence", "eval", r, n + ".json")
             if not os.path.isfile(p):
-                if n in ROUND_DATA:
+                if n in need:
                     self.err(f"{r}: 缺少 {n}.json")
                 continue
             try:
@@ -734,11 +794,13 @@ class Checker:
                 err(f"{r}/{n}: 协议 v{pv} 没有这类轮次文件")
                 continue
             validate(v, schema["$defs"][n], f"{r}/{n}", err)
-        if len(self.errors) != before or any(n not in rd for n in ROUND_DATA):
+        if len(self.errors) != before or any(n not in rd for n in round_names(pv)[0]):
             return
         for n in rd:
             if rd[n]["round"] != r:
                 err(f"{r}/{n}: round 应为 {r}")
+        if pv >= 5:
+            return self.check_round_sd(r, rd, pv)
         ob, au, co, ra = (rd[n] for n in ROUND_DATA)
         if pv >= 4 and ra["schema"] != "eval-ratings/4":
             err(f"{r}/ratings: 协议 v4 的轮次用 eval-ratings/4")
@@ -847,6 +909,144 @@ class Checker:
             if t.split(BEGIN)[1].split(END)[0] != round_summary(self.d, rd, self.load("rubric", pv)):
                 err(f"{rep} 的汇总块过期（--write-summary）")
             check_report_numbers(t, report_numbers(self.d, rd, self.load("rubric", pv)), rep, err)
+
+    def check_round_sd(self, r, rd, pv):
+        """协议 v5 的轮次（EVAL-IV）：评价对象、检索清单、SD 判定行；可比较性由脚本推出。"""
+        err = self.err
+        ob, inv, sd = (rd[n] for n in ROUND_DATA_SD)
+        rubric = self.load("rubric", pv)
+        R = rubric["sd"]
+        fz = self.load("freeze") or {}
+        bench = self.d["benchmark"]
+        # 第 6 节：评价对象
+        reg = next((b for b in fz.get("benchmarks", []) if b["version"] == ob["benchmark"]["version"]), None)
+        if ob["benchmark"]["version"] != bench["version"]:
+            err(f"{r}/object: 基准版本 {ob['benchmark']['version']} 不是当前基准 {bench['version']}")
+        if not reg or reg.get("commit") != ob["benchmark"]["commit"]:
+            err(f"{r}/object: 基准的合并提交与 freeze.json 的登记不同")
+        last = self.d["baseline"]["records"][-1]
+        for k, v in ob["baseline"].items():
+            if last.get(k) != v:
+                err(f"{r}/object: 基线 {k} 与 baseline.json 的最后一条不同")
+        for key, f in (("p3_frozen_sha256", P3_FROZEN), ("sd_frozen_sha256", SD_FROZEN)):
+            q = self.path(f)
+            if not os.path.isfile(q) or sha(open(q, "rb").read()) != ob[key]:
+                err(f"{r}/object: {key} 与 {f} 不同（协议 v5 第 1.1 节）")
+        if sd_fingerprint(self.root) != ob["baseline"]["sd_fingerprint"]:
+            err(f"{r}/object: SD v1.0 指纹与 docs/smuggling-core-v1.md 不同")
+        rep_ = ob["representation"]
+        rr = next((x for x in fz.get("rounds", []) if x["round"] == rep_["round"]), None)
+        if not rr or rr.get("commit") != rep_["commit"] or rr["protocol"] != 4:
+            err(f"{r}/object: 表示轮次 {rep_['round']} 须是已锚定的协议 v4 轮次，合并提交与 freeze.json 相同")
+        rp = self.path("evidence", "eval", rep_["round"], "ratings.json")
+        reprs = {}
+        if os.path.isfile(rp):
+            for x in json.load(open(rp, encoding="utf-8"))["ratings"]:
+                reprs[x["phenomenon"]] = x.get("independent", {})
+        else:
+            err(f"{r}/object: 找不到表示轮次的评分 {rep_['round']}/ratings.json")
+        # 第 4 节：检索清单
+        if inv["pattern"] != R["inventory"]["pattern"]:
+            err(f"{r}/inventory: 检索式与评分规则不同")
+        want = {n: (f, h) for n, f, h in sd_inventory(self.root, R["inventory"])}
+        have = {}
+        for x in inv["theorems"]:
+            if x["name"] in have:
+                err(f"{r}/inventory: {x['name']} 重复")
+            have[x["name"]] = x
+            if x["name"] not in want:
+                err(f"{r}/inventory: {x['name']} 不在检索结果中（或陈述已不含 SD 定义名）")
+            elif want[x["name"]] != (x["file"], x["sha256"]):
+                err(f"{r}/inventory: {x['name']} 的文件或陈述散列与源码不同（--sd-inventory）")
+            if ("object" in x) != (x["use"] in ("instance", "safety")):
+                err(f"{r}/inventory: {x['name']} 的 object 当且仅当 use 为 instance 或 safety 时登记")
+        for n in want:
+            if n not in have:
+                err(f"{r}/inventory: 检索结果中的 {n} 没有登记（清单须完整，--sd-inventory）")
+        # 第 6 节：判定行
+        P = {p["id"]: p for p in bench["phenomena"]}
+        facts = self.phen_facts()
+        need = {p["id"] for p in bench["phenomena"] if p["scope"] == "in"}
+        cnt = Counter(x["phenomenon"] for x in sd["rows"])
+        for i in sorted(need | set(cnt)):
+            if i not in need:
+                err(f"{r}/sd: {i} 不是范围内的现象或对照")
+            elif cnt[i] != 1:
+                err(f"{r}/sd: {i} 须恰有一行")
+        carriers = set(R["carriers"])
+        for x in sd["rows"]:
+            i = x["phenomenon"]
+            w = f"{r}/sd {i}"
+            if i not in P:
+                continue
+            p, o, v = P[i], x["object"], x["verdict"]
+            dv = o["derivation"]
+            if dv == "none" and any(k in o for k in ("carrier", "instance", "components", "hop")):
+                err(f"{w}: 没有对象时不登记 carrier、instance、components、hop")
+            if dv != "none":
+                if o.get("carrier") not in carriers:
+                    err(f"{w}: carrier 须是协议 v5 第 1.4 节的构造之一")
+                if not o.get("instance") or not o.get("hop"):
+                    err(f"{w}: 对象须写明 instance 与 hop（判定的是哪一跳）")
+            if dv == "derived":
+                ind = reprs.get(i, {})
+                ok = all(ind.get(k, {}).get("verdict") == "MET" for k in ("component", "composition"))
+                if not ok:
+                    err(f"{w}: derived 要求表示轮次中 component 与 composition 都为 MET（协议 v5 第 1.3 节）")
+                terms = {c["term"] for c in ind.get("component", {}).get("components", [])} | \
+                    {ind.get("composition", {}).get("term")}
+                if not o.get("components"):
+                    err(f"{w}: derived 须列出组件项")
+                for c in o.get("components", []):
+                    if c not in terms:
+                        err(f"{w}: 组件项 {c} 不在表示轮次该现象的组件或组合表示中")
+            elif "components" in o:
+                err(f"{w}: 只有 derived 登记 components")
+            val = v["value"]
+            if val == "NONE":
+                if any(k in v for k in ("clause", "proof", "premises")):
+                    err(f"{w}: NONE 不登记 clause、proof、premises")
+            else:
+                if dv == "none":
+                    err(f"{w}: 没有对象就没有判定值")
+                if (val == "VIOLATION") != ("clause" in v):
+                    err(f"{w}: clause 当且仅当 VIOLATION 时登记")
+                pr = v.get("proof", [])
+                if not pr:
+                    err(f"{w}: 判定须写明 proof")
+                for n in pr:
+                    if not statement(self.root, n):
+                        err(f"{w}: proof 中的 {n} 在源码中找不到：不得新增定理")
+                if pr and not any(n in have for n in pr):
+                    err(f"{w}: proof 至少一条须在检索清单中（协议 v5 第 4 节）")
+            ext = {k: p["external"][k]["value"] for k in DIMS}
+            if ("boundary" in x) != (ext["boundary"] == "yes"):
+                err(f"{w}: boundary 审计当且仅当外部 boundary 为 yes 时登记（协议 v5 第 2 节）")
+            if "boundary" in x and x["boundary"]["manifest"] == "yes":
+                fs = x["boundary"].get("facts", [])
+                if not fs:
+                    err(f"{w}: manifest 为 yes 须绑定事实")
+                for f in fs:
+                    if f not in facts.get(i, set()):
+                        err(f"{w}: 事实 {f} 不属于该现象")
+            if ("cardinality" in x) != (ext["cardinality"] in ("yes", "no")):
+                err(f"{w}: cardinality 审计当且仅当外部 cardinality 已确定时登记")
+            elif "cardinality" in x and ("direction" in x["cardinality"]) != \
+                    (x["cardinality"]["count_stated"] == "yes" and ext["cardinality"] == "yes"):
+                err(f"{w}: direction 当且仅当 count_stated 与外部 cardinality 都为 yes 时登记")
+            if ("basis" in x) != p["control"]:
+                err(f"{w}: basis 当且仅当对照时登记（协议 v5 第 5 节）")
+        if self.errors:
+            return
+        rep = ROUND_REPORTS.get(r)
+        if not rep or not os.path.isfile(self.path(rep)):
+            return err(f"{r}: 缺少轮次报告 {rep}")
+        t = open(self.path(rep), encoding="utf-8").read()
+        if BEGIN not in t or END not in t:
+            return err(f"{rep} 没有汇总块")
+        if t.split(BEGIN)[1].split(END)[0] != sd_summary(self.d, rd, rubric):
+            err(f"{rep} 的汇总块过期（--write-summary）")
+        check_report_numbers(t, sd_numbers(self.d, rd, rubric), rep, err)
 
     def check_corr_v3(self, r, co, A):
         err = self.err
@@ -1309,6 +1509,153 @@ def check_report_numbers(text, nums, rep, err):
             err(f"{rep}: 正文的 {k} 写作 {v.strip()}，数据为 {nums[k]}")
 
 
+# --- 协议 v5：SD 一致性（EVAL-IV） ---
+
+SD_DIMS = ["boundary", "cardinality"]
+SCOPE_DIMS = ["association", "connection", "consequence"]
+
+
+def sd_eval(d, rd, rubric):
+    """逐（现象，维）推出可比较性、原因、一致与等级（协议 v5 第 3 节）。"""
+    R = rubric["sd"]
+    P = {p["id"]: p for p in d["benchmark"]["phenomena"]}
+    out = []
+    for x in rd["sd"]["rows"]:
+        p = P[x["phenomenon"]]
+        o, v = x["object"], x["verdict"]
+        for k in SD_DIMS:
+            e = p["external"][k]["value"]
+            row = {"ph": p["id"], "dim": k, "control": p["control"], "ext": e, "reason": None, "agree": None, "grade": None}
+            if k == "boundary":
+                hit = e == "yes" and v["value"] == "VIOLATION" and v.get("clause") == "hopsi" or e == "no" and v["value"] == "SAFE"
+                corr = e == "no" or x.get(k, {}).get("manifest") == "yes"
+            else:                               # 只有下游多于上游的数目分歧有对应（协议 v5 第 2 节）
+                hit = e == "yes" and v["value"] == "VIOLATION"
+                corr = e == "yes" and x.get(k, {}).get("direction") == "more"
+            if e not in ("yes", "no"):
+                row["reason"] = "X-UNDETERMINED"
+            elif R["correspondence"].get(k) is None or (k == "cardinality" and not corr):
+                row["reason"] = "X-NO-CORRESPONDENCE"
+            elif not corr:
+                row["reason"] = "X-NOT-MANIFEST"
+            elif o["derivation"] == "none":
+                row["reason"] = "X-NO-OBJECT"
+            elif o["derivation"] == "encoded":
+                row["reason"] = "X-ENCODED"
+            elif v["value"] == "NONE":
+                row["reason"] = "X-NO-VERDICT"
+            else:
+                row["agree"] = hit
+                row["grade"] = "G2" if any(q["status"] == "open" for q in v.get("premises", [])) else "G1"
+            if e in ("yes", "no") and R["correspondence"].get(k) is not None and (k == "boundary" or corr) \
+                    and o["derivation"] == "encoded" \
+                    and v["value"] != "NONE":
+                row["E"] = hit
+            out.append(row)
+    return out
+
+
+def sd_counts(rows):
+    det = [r for r in rows if r["ext"] in ("yes", "no")]
+    comp = [r for r in det if r["reason"] is None]
+    return {"det": len(det), "yes": sum(r["ext"] == "yes" for r in det), "no": sum(r["ext"] == "no" for r in det),
+            "comparable": len(comp), "agree": sum(bool(r["agree"]) for r in comp),
+            "G1": sum(r["grade"] == "G1" for r in comp), "G2": sum(r["grade"] == "G2" for r in comp),
+            "E": sum("E" in r for r in det), "E_consistent": sum(bool(r.get("E")) for r in det),
+            "reasons": Counter(r["reason"] for r in det if r["reason"])}
+
+
+def sd_numbers(d, rd, rubric):
+    """报告正文可引用的机器数字（协议 v5 第 6、7 节）。"""
+    ev = sd_eval(d, rd, rubric)
+    P = {p["id"]: p for p in d["benchmark"]["phenomena"]}
+    rows = {x["phenomenon"]: x for x in rd["sd"]["rows"]}
+    out = {}
+    for grp, ctl in (("", False), ("controls.", True)):
+        for k in SD_DIMS:
+            c = sd_counts([r for r in ev if r["dim"] == k and r["control"] == ctl])
+            for f in ("det", "yes", "no", "comparable", "agree", "G1", "G2", "E", "E_consistent"):
+                out[f"{grp}{k}.{f}"] = c[f]
+            for rs, n in c["reasons"].items():
+                out[f"{grp}{k}.{rs}"] = n
+        for k in SCOPE_DIMS:
+            out[f"{grp}{k}.det"] = sum(P[i]["external"][k]["value"] in ("yes", "no") for i in rows if P[i]["control"] == ctl)
+    main = [i for i in rows if not P[i]["control"]]
+    for key, k in (("manifest", "boundary"), ("count_stated", "cardinality")):
+        for val in rubric["sd"]["audit_values"]:
+            out[f"{key}.{val}"] = sum(rows[i].get(k, {}).get(key) == val for i in main)
+    for val in rubric["sd"]["directions"]:
+        out[f"direction.{val}"] = sum(rows[i].get("cardinality", {}).get("direction") == val for i in main)
+    out["manifest.connection"] = sum(rows[i].get("boundary", {}).get("manifest") == "yes"
+                                     and P[i]["external"]["connection"]["value"] == "yes" for i in main)
+    for val in rubric["sd"]["derivations"]:
+        out[f"object.{val}"] = sum(rows[i]["object"]["derivation"] == val for i in main)
+    for val in rubric["sd"]["verdicts"]:
+        out[f"verdict.{val}"] = sum(rows[i]["verdict"]["value"] == val for i in main)
+    inv = rd["inventory"]["theorems"]
+    out["inventory.total"] = len(inv)
+    for val in rubric["sd"]["inventory"]["uses"]:
+        out[f"inventory.{val}"] = sum(x["use"] == val for x in inv)
+    for val in ("derived", "encoded"):
+        out[f"inventory.object.{val}"] = sum(x.get("object") == val for x in inv)
+    out["rows.main"] = len(main)
+    out["rows.controls"] = len(rows) - len(main)
+    return {k: str(v) for k, v in out.items()}
+
+
+def sd_summary(d, rd, rubric):
+    ob, inv, sd = (rd[n] for n in ROUND_DATA_SD)
+    ev = sd_eval(d, rd, rubric)
+    P = {p["id"]: p for p in d["benchmark"]["phenomena"]}
+    rows = {x["phenomenon"]: x for x in sd["rows"]}
+    rate = lambda a, b: f"{a}/{b}（{100 * a / b:.1f}%）" if b else f"{a}/{b}（无定义）"
+    cnt = lambda it: "、".join(f"{k} {v}" for k, v in sorted(Counter(it).items())) or "—"
+    main = [i for i in rows if not P[i]["control"]]
+    ctls = [i for i in rows if P[i]["control"]]
+    L = ["", f"评价轮次 `{sd['round']}`（协议 v{ob['protocol']}），基准 `{ob['benchmark']['version']}`（`{ob['benchmark']['commit'][:7]}`），"
+         f"被评价对象 `{ob['baseline']['commit'][:7]}`，表示轮次 `{ob['representation']['round']}`（`{ob['representation']['commit'][:7]}`），"
+         f"检索清单 {len(inv['theorems'])} 条，判定行 {len(main)} 个现象与 {len(ctls)} 个对照"
+         "（由 `scripts/check-eval.py --write-summary` 生成，CI 检查一致）。", ""]
+    for title, ctl in (("**一致率与可比较率（主分母）**", False), ("**对照（不进入主分母）**", True)):
+        L += [title, "", "| 维 | 外部已确定（yes / no） | 可比较 | 一致 | 一致率 | 可比较率 | G1 / G2 | 不可比较的原因 |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for k in SD_DIMS:
+            c = sd_counts([r for r in ev if r["dim"] == k and r["control"] == ctl])
+            L.append(f"| {DIM_NAMES[k]} | {c['det']}（{c['yes']} / {c['no']}） | {c['comparable']} | {c['agree']} | "
+                     f"{rate(c['agree'], c['comparable'])} | {rate(c['comparable'], c['det'])} | {c['G1']} / {c['G2']} | "
+                     f"{cnt(c['reasons'].elements())} |")
+        L.append("")
+    L += ["**定义一致性（E 级，不进入一致率）**", "", "| 维 | 对象为 encoded 且有判定、外部已确定 | 判定与外部判断相合 |", "| --- | --- | --- |"]
+    for k in SD_DIMS:
+        for ctl, nm in ((False, "主分母"), (True, "对照")):
+            c = sd_counts([r for r in ev if r["dim"] == k and r["control"] == ctl])
+            L.append(f"| {DIM_NAMES[k]}（{nm}） | {c['E']} | {c['E_consistent']} |")
+    L += ["", "**形式对象与 SD 判定（主分母）**", "", "| 项 | 分布 |", "| --- | --- |",
+          f"| 对象来源 | {cnt(rows[i]['object']['derivation'] for i in main)} |",
+          f"| SD 判定 | {cnt(rows[i]['verdict']['value'] for i in main)} |",
+          f"| 载体构造 | {cnt(rows[i]['object']['carrier'] for i in main if 'carrier' in rows[i]['object'])} |",
+          f"| 边界维审计 manifest | {cnt(rows[i]['boundary']['manifest'] for i in main if 'boundary' in rows[i])} |",
+          f"| 数目维审计 count_stated | {cnt(rows[i]['cardinality']['count_stated'] for i in main if 'cardinality' in rows[i])} |",
+          f"| 数目分歧的方向 | {cnt(rows[i]['cardinality']['direction'] for i in main if 'direction' in rows[i].get('cardinality', {}))} |",
+          "", "**SD 观察范围之外的维（不比较）**", "", "| 维 | 主分母已确定 | 对照已确定 |", "| --- | --- | --- |"]
+    for k in SCOPE_DIMS:
+        f = lambda ids: sum(P[i]["external"][k]["value"] in ("yes", "no") for i in ids)
+        L.append(f"| {DIM_NAMES[k]} | {f(main)} | {f(ctls)} |")
+    mc = sum(rows[i].get("boundary", {}).get("manifest") == "yes" and P[i]["external"]["connection"]["value"] == "yes" for i in main)
+    L += ["", f"`manifest` 为 yes 的现象中外部连接维也为 yes 的：{mc} 个。", "",
+          "**检索清单**", "", "| use | 条数 | 其中 derived / encoded |", "| --- | --- | --- |"]
+    for u in rubric["sd"]["inventory"]["uses"]:
+        xs = [x for x in inv["theorems"] if x["use"] == u]
+        L.append(f"| {u} | {len(xs)} | {sum(x.get('object') == 'derived' for x in xs)} / {sum(x.get('object') == 'encoded' for x in xs)} |")
+    st = strata(d)
+    L += ["", "**分层（主分母，边界维）**", "", "| 分层 | 外部已确定 | 可比较 | 一致 |", "| --- | --- | --- | --- |"]
+    for s in ("family", "exposure", "reliability", "sufficiency"):
+        for val in sorted({x[s] for x in st.values()}):
+            c = sd_counts([r for r in ev if r["dim"] == "boundary" and not r["control"] and st.get(r["ph"], {}).get(s) == val])
+            L.append(f"| {s} = {val} | {c['det']} | {c['comparable']} | {c['agree']} |")
+    return "\n".join(L) + "\n"
+
+
 def p3_names(root):
     """P3 冻结清单中的全部名字（协议 v4 第 5.1 节）。"""
     p = os.path.join(root, P3_FROZEN)
@@ -1545,6 +1892,7 @@ def main():
     ap.add_argument("--write-summary", action="store_true")
     ap.add_argument("--verify-quotes", metavar="DIR")
     ap.add_argument("--statement", nargs="+")
+    ap.add_argument("--sd-inventory", metavar="ROUND", help="重新生成 evidence/eval/ROUND/inventory.json（协议 v5 第 4 节），保留已有的 use 登记")
     ap.add_argument("--base", metavar="REF", help="与该提交的 freeze.json 比较，已冻结项不得原地更新")
     ap.add_argument("--require-history", action="store_true", help="缺少历史提交时报错，而不是跳过")
     a = ap.parse_args()
@@ -1555,6 +1903,21 @@ def main():
         return 0
     mk = lambda: Checker(base=a.base, require_history=a.require_history)
     c = mk()
+    if a.sd_inventory:
+        p = c.path("evidence", "eval", a.sd_inventory, "inventory.json")
+        old = json.load(open(p, encoding="utf-8")) if os.path.isfile(p) else {
+            "schema": "eval-sd-inventory/1", "round": a.sd_inventory, "note": "协议 v5 第 4 节的检索清单；由 check-eval.py --sd-inventory 生成，use 由评价者登记。"}
+        keep = {t["name"]: t for t in old.get("theorems", [])}
+        rub = c.load("rubric", 5)["sd"]["inventory"]
+        rows = []
+        for n, f, h in sd_inventory(ROOT, rub):
+            x = {"name": n, "file": f, "sha256": h, "use": "UNREVIEWED"}
+            x.update({k: v for k, v in keep.get(n, {}).items() if k not in ("name", "file", "sha256")})
+            rows.append(x)
+        old.update(pattern=rub["pattern"], theorems=rows)
+        open(p, "w", encoding="utf-8").write(json.dumps(old, ensure_ascii=False, indent=1) + "\n")
+        print(f"{len(rows)} 条，未登记 use 的 {sum(x['use'] == 'UNREVIEWED' for x in rows)} 条")
+        return 0
     if a.freeze:
         p = c.path("evidence", "eval", "freeze.json")
         fz = c.load("freeze") or {"files": {}}
@@ -1593,10 +1956,12 @@ def main():
         for r in c.rounds():
             rep = ROUND_REPORTS.get(r)
             rd = c.round_data(r)
-            if rep and os.path.isfile(c.path(rep)) and all(n in rd for n in ROUND_DATA):
+            pv = c.round_protocol(r)
+            if rep and os.path.isfile(c.path(rep)) and all(n in rd for n in round_names(pv)[0]):
                 t = open(c.path(rep), encoding="utf-8").read()
                 h, rest = t.split(BEGIN)
-                open(c.path(rep), "w", encoding="utf-8").write(h + BEGIN + round_summary(c.d, rd, c.load("rubric", c.round_protocol(r))) + END + rest.split(END)[1])
+                block = (sd_summary(c.d, rd, c.load("rubric", pv)) if pv >= 5 else round_summary(c.d, rd, c.load("rubric", pv)))
+                open(c.path(rep), "w", encoding="utf-8").write(h + BEGIN + block + END + rest.split(END)[1])
         c = mk()
     errors = c.run()
     for n in c.notes:

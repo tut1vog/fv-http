@@ -71,7 +71,7 @@ def make(root, d, ratings=None, opened=False, protocols=None, bench_commit=None)
     os.makedirs(os.path.join(root, "docs"), exist_ok=True)
     if not os.path.exists(os.path.join(root, "theories")):
         os.symlink(os.path.join(ce.ROOT, "theories"), os.path.join(root, "theories"))
-    for f in ce.PROTOCOL_FILES + ["docs/p3-v3-frozen.txt", "docs/smuggling-core-v1.md", "evidence/eval/baseline.json"]:
+    for f in ce.PROTOCOL_FILES + ["docs/p3-v3-frozen.txt", "docs/smuggling-core-v1.md", ce.SD_FROZEN, "evidence/eval/baseline.json"]:
         shutil.copy(os.path.join(ce.ROOT, f), os.path.join(root, f))
     for n in ce.DATA:
         if n in d:
@@ -120,6 +120,7 @@ def lev(n, reason=None, th=True):
 RUBRIC = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[2][1])))      # 基准与 EVAL-I 形式的评分按协议 v2
 RUBRIC3 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[3][1])))
 RUBRIC4 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[4][1])))
+RUBRIC5 = json.load(open(os.path.join(ce.ROOT, ce.PROTOCOLS[5][1])))
 OKC = {f"IC{i}": "pass" for i in range(1, 7)}
 
 
@@ -332,14 +333,16 @@ def make_round(root, d, rd, register=True, protocols=None, bench_commit="a" * 40
         os.makedirs(os.path.join(root, "evidence/eval", name), exist_ok=True)
         for n, v in data.items():
             json.dump(v, open(os.path.join(root, "evidence/eval", name, n + ".json"), "w"), ensure_ascii=False)
-        files = [f"evidence/eval/{name}/{n}.json" for n in ce.ROUND_DATA + ce.ROUND_OPTIONAL if n in data]
+        files = [f"evidence/eval/{name}/{n}.json" for n in ce.ROUND_DATA + ce.ROUND_OPTIONAL + ce.ROUND_DATA_SD[1:] if n in data]
         for f in files:
             fz["files"][f] = ce.sha(open(os.path.join(root, f), "rb").read())
         if register:
             fz.setdefault("rounds", []).append({"round": name, "protocol": int(data["object"]["protocol"]), "files": files,
                                                 "commit": round_commit if name == rname else None})
         try:
-            block = ce.round_summary(d, data, rubric or (RUBRIC4 if data["object"]["protocol"] == "4" else RUBRIC3))
+            pv = data["object"]["protocol"]
+            block = (ce.sd_summary(d, data, RUBRIC5) if pv == "5" else
+                     ce.round_summary(d, data, rubric or (RUBRIC4 if pv == "4" else RUBRIC3)))
         except Exception:
             block = ""
         open(os.path.join(root, ce.ROUND_REPORTS[name]), "w").write(ce.BEGIN + block + ce.END)
@@ -625,6 +628,120 @@ def run_v4_metrics():
     return {k: v["all"] for k, v in m.items()}
 
 
+# --- 协议 v5：SD 一致性轮次（EVAL-IV） ---
+
+SDPROOF = "SDConsolidate.h1_msg_boundary"
+
+
+def v5_data():
+    last = json.load(open(os.path.join(ce.ROOT, "evidence/eval/baseline.json")))["records"][-1]
+    h = lambda f: ce.sha(open(os.path.join(ce.ROOT, f), "rb").read())
+    inv = [{"name": n, "file": f, "sha256": s, "use": "definitional"} for n, f, s in ce.sd_inventory(ce.ROOT, RUBRIC5["sd"]["inventory"])]
+    obj = lambda dv, **k: dict({"derivation": dv, "why": "w"}, **k)
+    viol = {"value": "VIOLATION", "clause": "hopsi", "proof": [SDPROOF], "why": "w"}
+    none = {"value": "NONE", "why": "w"}
+    aud = lambda key, v, **k: dict({key: v, "why": "w"}, **k)
+    return {
+        "object": {"schema": "eval-sd-object/1", "round": "round-4", "protocol": "5",
+                   "benchmark": {"version": "t1", "commit": "a" * 40},
+                   "baseline": {k: last[k] for k in ("commit", "sd_fingerprint", "p3_core_sha256", "p3_statement_sha256")},
+                   "p3_frozen_sha256": h(ce.P3_FROZEN), "sd_frozen_sha256": h(ce.SD_FROZEN),
+                   "representation": {"round": "round-3", "commit": "b" * 40}},
+        "inventory": {"schema": "eval-sd-inventory/1", "round": "round-4", "note": "n",
+                      "pattern": RUBRIC5["sd"]["inventory"]["pattern"], "theorems": inv},
+        "sd": {"schema": "eval-sd/1", "round": "round-4", "note": "n", "rows": [
+            {"phenomenon": "PH-01", "object": obj("derived", carrier="MTSDCarrier.alphaX", instance="x", hop="h",
+                                                  components=["P3Embed.iota1"]), "verdict": viol,
+             "boundary": aud("manifest", "yes", facts=["F-001"]), "cardinality": aud("count_stated", "yes", direction="more")},
+            {"phenomenon": "PH-02", "object": obj("encoded", carrier="SDGenericH1.h1_w", instance="SDControls.p_clte", hop="h"),
+             "verdict": viol, "boundary": aud("manifest", "yes", facts=["F-002"]), "cardinality": aud("count_stated", "no")},
+            {"phenomenon": "PH-03", "object": obj("none"), "verdict": none,
+             "boundary": aud("manifest", "unclear"), "cardinality": aud("count_stated", "unclear")},
+            {"phenomenon": "PH-04", "object": obj("none"), "verdict": none, "basis": "b"}]},
+    }
+
+
+def run_v5(f=None, tamper=None):
+    d, rd = round_base(), v5_data()
+    if f:
+        f(rd)
+    with tempfile.TemporaryDirectory() as root:
+        make_round(root, d, rd, rname="round-4", others={"round-3": v4_data()})
+        p = os.path.join(root, "evidence/eval/freeze.json")
+        fz = json.load(open(p))
+        for x in fz["rounds"]:
+            if x["round"] == "round-3":
+                x["commit"] = "b" * 40
+        json.dump(fz, open(p, "w"))
+        if tamper:
+            tamper(root)
+        return ce.Checker(root, git=False).run()
+
+
+def srow(i, *path, value=None, drop=None):
+    def f(rd):
+        x = rd["sd"]["rows"][i]
+        for k in path[:-1]:
+            x = x[k]
+        if drop:
+            x.pop(path[-1])
+        else:
+            x[path[-1]] = value
+    return f
+
+
+def prose4(text):
+    return lambda root: open(os.path.join(root, "docs/eval-v4.md"), "a").write(text)
+
+
+V5 = [
+    ("derived 而表示轮次的组合未达到", srow(1, "object", value={"derivation": "derived", "why": "w", "carrier": "MTSDCarrier.alphaX",
+                                                         "instance": "x", "hop": "h", "components": ["P3Embed.iota1"]}),
+     "component 与 composition 都为 MET"),
+    ("derived 的组件不在表示中", srow(0, "object", "components", value=["P3Embed.iota2"]), "不在表示轮次"),
+    ("判定引用不存在的定理", srow(0, "verdict", "proof", value=["SDConsolidate.nope"]), "找不到"),
+    ("判定不经检索清单", srow(0, "verdict", "proof", value=[NAME]), "至少一条须在检索清单"),
+    ("VIOLATION 没有 clause", srow(0, "verdict", "clause", drop=True), "clause 当且仅当"),
+    ("NONE 带 proof", srow(2, "verdict", "proof", value=[SDPROOF]), "NONE 不登记"),
+    ("没有对象却有判定", srow(2, "verdict", value={"value": "SAFE", "proof": [SDPROOF], "why": "w"}), "没有对象就没有判定值"),
+    ("缺一行", lambda rd: rd["sd"]["rows"].pop(2), "须恰有一行"),
+    ("未定为 yes 的边界也审计", srow(3, "boundary", value={"manifest": "no", "why": "w"}), "当且仅当外部 boundary 为 yes"),
+    ("manifest 没有事实", srow(0, "boundary", "facts", drop=True), "须绑定事实"),
+    ("manifest 的事实属于别的现象", srow(0, "boundary", "facts", value=["F-003"]), "不属于该现象"),
+    ("已确定的数目没有审计", srow(0, "cardinality", drop=True), "cardinality 审计"),
+    ("对照没有 basis", srow(3, "basis", drop=True), "basis 当且仅当"),
+    ("载体不是登记的构造", srow(1, "object", "carrier", value="Foo.bar"), "carrier 须是"),
+    ("对象没有写明哪一跳", srow(1, "object", "hop", drop=True), "instance 与 hop"),
+    ("数目没有方向", srow(0, "cardinality", "direction", drop=True), "direction 当且仅当"),
+    ("未陈述数目却有方向", srow(1, "cardinality", "direction", value="more"), "direction 当且仅当"),
+    ("清单漏一条", lambda rd: rd["inventory"]["theorems"].pop(0), "没有登记"),
+    ("清单散列过期", lambda rd: rd["inventory"]["theorems"][0].update(sha256="1" * 64), "散列与源码不同"),
+    ("清单检索式改动", lambda rd: rd["inventory"].update(pattern="HopSI"), "检索式"),
+    ("instance 条目没有 object", lambda rd: rd["inventory"]["theorems"][0].update(use="instance"), "object 当且仅当"),
+    ("清单未审", lambda rd: rd["inventory"]["theorems"][0].update(use="UNREVIEWED"), "不在"),
+    ("SD 冻结清单散列不同", lambda rd: rd["object"].update(sd_frozen_sha256="1" * 64), "sd_frozen_sha256"),
+    ("表示轮次提交不同", lambda rd: rd["object"]["representation"].update(commit="c" * 40), "表示轮次"),
+]
+
+
+def run_v5_cases():
+    out = [("合法 v5 轮次", run_v5(), None)]
+    out += [(n, run_v5(f), w) for n, f, w in V5]
+    out.append(("v5 正文数字一致", run_v5(tamper=prose4("<!-- n:boundary.comparable -->1<!-- /n --> <!-- n:cardinality.X-NO-CORRESPONDENCE -->2<!-- /n -->")), None))
+    out.append(("v5 正文数字不一致", run_v5(tamper=prose4("<!-- n:boundary.agree -->2<!-- /n -->")), "数据为 1"))
+    out.append(("v5 汇总块过期", run_v5(tamper=lambda root: open(os.path.join(root, "docs/eval-v4.md"), "w").write(ce.BEGIN + "x" + ce.END)), "汇总块过期"))
+    n = ce.sd_numbers(round_base(), v5_data(), RUBRIC5)
+    want = {"boundary.det": "3", "boundary.comparable": "1", "boundary.agree": "1", "boundary.X-ENCODED": "1",
+            "boundary.X-NOT-MANIFEST": "1", "boundary.E": "1", "boundary.E_consistent": "1", "cardinality.det": "3",
+            "cardinality.comparable": "1", "cardinality.agree": "1", "cardinality.X-NO-CORRESPONDENCE": "2", "direction.more": "1", "controls.boundary.det": "1",
+            "controls.boundary.no": "1", "controls.boundary.X-NO-OBJECT": "1", "manifest.yes": "2", "manifest.unclear": "1",
+            "count_stated.no": "1", "object.derived": "1", "verdict.VIOLATION": "2", "rows.main": "3", "rows.controls": "1"}
+    bad = {k: (n.get(k), v) for k, v in want.items() if n.get(k) != v}
+    if bad:
+        out.append(("v5 指标", [str(bad)], "（不会出现）"))
+    return out
+
+
 def main():
     fails = []
 
@@ -662,6 +779,9 @@ def main():
              "independent_component": (2, 3, 3), "independent_composition": (2, 2, 3), "independent_observation": (3, 3, 3)}
     if vm != want4:
         fails.append(f"v4 指标: {vm}")
+    v5c = run_v5_cases()
+    for name, errs, want in v5c:
+        expect(name, errs, want)
     hist = history_cases()
     for name, errs, want in hist:
         expect(name, errs, want)
@@ -677,7 +797,7 @@ def main():
         fails.append("四部分之和不等于 D")
     for f in fails:
         print("FAIL", f)
-    print(f"{2 + len(BAD) + len(TAMPER) + 2 + len(RATE) + len(hist) + 1 + len(ROUND) + 4 + len(v4c) + 1 - len(fails)} 项通过，{len(fails)} 项失败")
+    print(f"{2 + len(BAD) + len(TAMPER) + 2 + len(RATE) + len(hist) + 1 + len(ROUND) + 4 + len(v4c) + len(v5c) + 1 - len(fails)} 项通过，{len(fails)} 项失败")
     return 1 if fails else 0
 
 
