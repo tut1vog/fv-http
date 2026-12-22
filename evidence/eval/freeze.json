@@ -71,7 +71,7 @@
     "evidence/eval/round-2b/correspondence.json",
     "evidence/eval/round-2b/ratings.json"
    ],
-   "commit": null
+   "commit": "da3f337fa5129c9abfad0c6be72f5e78c86ae923"
   },
   {
    "round": "round-3",
@@ -83,7 +83,7 @@
     "evidence/eval/round-3/ratings.json",
     "evidence/eval/round-3/embeddings.json"
    ],
-   "commit": null
+   "commit": "da3f337fa5129c9abfad0c6be72f5e78c86ae923"
   }
  ]
 }
