@@ -312,6 +312,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 17. [`pes-v14.md`](pes-v14.md)：PES-F12、PES-IV-B。PES-F12 区分接受存在性、进展与活性，PES131–PES132 是 PC 链、P3 与 PES 的观察范围与事件分类，PES133–PES134 是链的 PES 投影，PES135–PES137 是参考组件义务、来源与链到缓冲组合的包含，PES138 接入 `pes130_on`，PES139 是 RFC 后端与非空实例，PES140 是联合定理、依赖链与缺口。代码在 `theories/PESChain.v`、`theories/PESChainInst.v`。
 18. [`pes-v15.md`](pes-v15.md)：PES-F13、PES-IV-B-FINAL。PES-F13 区分 `KA_s` 的三个命题，PES141–PES142 是接口表与复用的 RFC 结论，PES143 是 nginx 实现模型与 RFC 后端的具名定理，PES144 是联合执行见证上的实例，PES145 是最终依赖矩阵与四级成果。代码在 `implementations/nginx/bridge/PESNgxChain.v`、`implementations/nginx/bridge/PESNgxRfc.v`。
 19. [`pes-v16.md`](pes-v16.md)：PES-IV-C，PES 1.0 冻结前的审计。PES146 是定理清单，PES147 是 ES-FINAL 矩阵核对，PES149 是性质关系矩阵（`theories/PESRel.v`），PES150 是 `pes143`、`pes144` 的实际证明依赖（`scripts/pes-deps.py`、`docs/pes-deps.txt`），PES152 是 PES-O1–O50 的归属，PES155 是统一入口 `implementations/nginx/bridge/PESPreFreeze.v` 与候选冻结清单（`scripts/pes-freeze.py`、`docs/pes-v1-candidate.txt`）；覆盖范围见 [`pes-coverage.md`](pes-coverage.md)；统一审计是 `scripts/pes-audit.sh`。
+20. [`pes-final.md`](pes-final.md)：PES 1.0 正式版本（FROZEN）。PES-F14 是 PES-O50 按 PC 新证据的拆分，PES157 是冻结清单的外部依赖边界与版本变更规则，PES159 是最终性质关系矩阵，PES160 是冻结后必须保留的逻辑区别与研究分工。入口是 `implementations/nginx/bridge/PESFinal.v`，清单是 [`pes-v1-frozen.txt`](pes-v1-frozen.txt)，审计是 `scripts/pes-audit.sh`。
 
 ### 元理论 MT
 

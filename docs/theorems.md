@@ -1825,17 +1825,6 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTBridge.sd_v10_dauth_adequate` | SD v1.0 相对 `DAuth` 充分 | 可达跳上 `PairCover` |
 | `MTBridge.p3_obsle_over` | P3 的 `ObsLe` 是一元 Over 层 | — |
 
-## 50. Profile–执行–走私对应 PES-F13、PES-IV-B-FINAL（PES141–PES145）
-
-见 [`pes-v15.md`](pes-v15.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESChainInst.ka_b_iff`、`PESChainInst.ka_model` | `KA_s` 可判定；与链模型后端 `spec_full_mr strict` 单独读取转发时整个接受且不关闭等价 | — |
-| `PESNgxChain.conn_rfc_conforms` | nginx 实现模型与有证据的后端组合对链（RFC 后端）满足 PC 符合性 | nginx 局部合同、配置、后端 `Evidence` |
-| `PESNgxChain.pes143`、`PESNgxChain.pes143_any` | 组合的每条域内运行，被转发请求满足 `KA_s` 时，PES 观察满足 `GuarE`、`CausalE` | 同上；任意后端形式另需读取器合同、`ViewAgree`、`RAcc`、`SysC` |
-| `PESNgxRfc.pes144` | P3 联合执行见证：nginx 环境内，两次转发、两次提交，`KA_s` 成立，`GuarE`、`CausalE` 成立 | — |
-
 ## 51. Profile 3.0 P3-IV-B-FINAL（P3-F10、P3-141–P3-145）
 
 见 [`p3-v16.md`](p3-v16.md)。
@@ -1874,18 +1863,6 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTRepresentation.refinement_tradeoff` | 同一 Profile 空间，粗观测可表达，细观测对任何观测映射都不可表达 | 合成模型（E1） |
 | `MTRepresentation.representation` | 可表达 ⇔ 某个安全关系在每类代表上有像 | 代表集合与每个类相交 |
 
-## 52. Profile–执行–走私对应 PES-IV-C（PES146–PES155）
-
-见 [`pes-v16.md`](pes-v16.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `PESRel.rel_sd_attr` | 同一条双端执行上，`SDSafeSt` 推出 `Attr` | `JExec` |
-| `PESRel.rel_attr_guar`、`PESRel.rel_sd_guar` | 双端执行上的 `Attr`（从而 `SDSafeSt`）推出其顺序观察上的 `GuarE` | `JExec` |
-| `PESRel.rel_guar_not_causal`、`PESRel.rel_causal_not_guar` | `GuarE`、`CausalE` 互不蕴含（反例） | — |
-| `PESRel.rel_attr_not_guar`、`PESRel.rel_attr_not_causal`、`PESRel.rel_causal_not_attr` | `AttrE` 不推出 `GuarE`、`CausalE`，`CausalE` 不推出 `AttrE`（反例） | — |
-| `PESPreFreeze` 的 84 个别名 | PES01–PES155 的候选主陈述，统一入口 | — |
-
 ## 53. 元理论 MT-II-B（MT-F05–MT-F07、MT21–MT30）
 
 见 [`mt-v3.md`](mt-v3.md)。不修改任何冻结定义。
@@ -1914,6 +1891,37 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3PreFreeze.p3_stages` | 二十一个阶段基线命题同时成立 | — |
 | `P3PreFreeze.p3_matrix` | 关系矩阵的十二项：`StepSim ⇒ SObsLe ⇒ OObsLe ⇒ VObsLe` 与各步反向的反例，`SObsLeBy eq ⇔ SObsLe`，`KStep ⇒ KTrace`，`KTrace ⇒ KBy R`，`KBy ⇏ KTrace`，`PObsLe ⇒ ObsLe` 与反向反例 | 顺序与可见观察限选项类型；`KBy R` 要求 `R` 自反 |
 | `P3PreFreeze.p3_prefreeze` | 统一入口：上面两项的合取 | — |
+
+## 55. Profile–执行–走私对应 PES-F13、PES-IV-B-FINAL（PES141–PES145）
+
+见 [`pes-v15.md`](pes-v15.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESChainInst.ka_b_iff`、`PESChainInst.ka_model` | `KA_s` 可判定；与链模型后端 `spec_full_mr strict` 单独读取转发时整个接受且不关闭等价 | — |
+| `PESNgxChain.conn_rfc_conforms` | nginx 实现模型与有证据的后端组合对链（RFC 后端）满足 PC 符合性 | nginx 局部合同、配置、后端 `Evidence` |
+| `PESNgxChain.pes143`、`PESNgxChain.pes143_any` | 组合的每条域内运行，被转发请求满足 `KA_s` 时，PES 观察满足 `GuarE`、`CausalE` | 同上；任意后端形式另需读取器合同、`ViewAgree`、`RAcc`、`SysC` |
+| `PESNgxRfc.pes144` | P3 联合执行见证：nginx 环境内，两次转发、两次提交，`KA_s` 成立，`GuarE`、`CausalE` 成立 | — |
+
+## 56. Profile–执行–走私对应 PES-IV-C（PES146–PES155）
+
+见 [`pes-v16.md`](pes-v16.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `PESRel.rel_sd_attr` | 同一条双端执行上，`SDSafeSt` 推出 `Attr` | `JExec` |
+| `PESRel.rel_attr_guar`、`PESRel.rel_sd_guar` | 双端执行上的 `Attr`（从而 `SDSafeSt`）推出其顺序观察上的 `GuarE` | `JExec` |
+| `PESRel.rel_guar_not_causal`、`PESRel.rel_causal_not_guar` | `GuarE`、`CausalE` 互不蕴含（反例） | — |
+| `PESRel.rel_attr_not_guar`、`PESRel.rel_attr_not_causal`、`PESRel.rel_causal_not_attr` | `AttrE` 不推出 `GuarE`、`CausalE`，`CausalE` 不推出 `AttrE`（反例） | — |
+| `PESPreFreeze`（今 `PESFinal`）的 84 个别名 | PES01–PES155 的候选主陈述，统一入口 | — |
+
+## 57. Profile–执行–走私对应 PES-FINAL（PES-F14、PES156–PES160）
+
+见 [`pes-final.md`](pes-final.md)。本阶段没有新定理：冻结 `PESFinal` 的 84 条主陈述（PES01–PES155），清单为 [`pes-v1-frozen.txt`](pes-v1-frozen.txt)。
+
+| 入口 | 内容 | 条件 |
+| --- | --- | --- |
+| `PESFinal` 的 84 个别名 | PES 1.0 冻结的主陈述，每个闭合 | 各自原定理的前提 |
 
 ## 58. Profile 3.0 P3-FINAL（P3-F11、P3-156–P3-160）
 
