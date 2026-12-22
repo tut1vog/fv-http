@@ -359,6 +359,12 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 4. [`jd-ii-b-v1.md`](jd-ii-b-v1.md)：JD-II-B 报告。第 0 节是结论，第 10 节是系统级能力矩阵。定理在 `theories/JDLift.v`。
 4. [`jd-c-v1.md`](jd-c-v1.md)：JD-C-I 报告，多个候选理论的比较。第 0 节是结论，第 4 节是比较关系，第 5 节是退化情形，第 6、7 节是三个候选。定理在 `theories/JCOrder.v`、`theories/JCLocal.v`、`theories/JCBound.v`、`theories/JCCompare.v`。
 5. [`jd-c-ii-v1.md`](jd-c-ii-v1.md)：JD-C-II 报告。第 0 节是结论，第 1 节是 T₂ 的适用范围，第 7 节是执行与组合的信息差距。定理在 `theories/JCComp.v` 与 `theories/JCBound.v`。
+6. [`jd-c-iii-v1.md`](jd-c-iii-v1.md)：JD-C-III 报告。第 0 节是结论与消除了哪些假设，第 9 节是解释能力准入矩阵。定理在 `theories/JCReady.v`。
+7. [`jd-c-co08-v1.md`](jd-c-co08-v1.md)：CO-08 报告，nginx 接进 T₁。第 3 节是从 C 程序到 T₁ 的链条与卡住的一层。定理在 `theories/JCNgx.v`。
+8. [`jd-c-iv-v1.md`](jd-c-iv-v1.md)：JD-C-IV 报告。第 0 节是结论，第 9 节是五个问题的回答。定理在 `theories/JCIndep.v`。
+9. [`jd-c-co10-v1.md`](jd-c-co10-v1.md)：CO-10 报告，不依赖 nginx 解析器的读方。第 2 节是正常请求类，第 5 节更新五个问题的回答。定理在 `theories/JCLen.v`、`theories/JCLenNgx.v`。
+10. [`jd-c-co11-v1.md`](jd-c-co11-v1.md)：CO-11 报告，单独的 LF 作为读方参数。第 1 节是参数的来源，第 4 节是见证。定理在 `theories/JCLf.v`。
+11. [`jd-c-v-v1.md`](jd-c-v-v1.md)：JD-C-V 报告，候选的统一比较。第 2 节是研究域限制的来源，第 6 节是比较关系。提交新候选看 [`jdc-contract-v1.md`](jdc-contract-v1.md)。定理在 `theories/JCContract.v`。
 6. [`td-v1.md`](td-v1.md)：TD-I 报告，现有理论的基本假设哪些必要、哪些是选择。第 0 节是结论，第 4、5 节是假设与限制的登记，第 10 节是下一阶段的问题。定理在 `theories/TDAudit.v`。
 
 ### 具体实现验证 IV
