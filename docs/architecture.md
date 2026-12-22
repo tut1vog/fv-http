@@ -232,6 +232,7 @@ flowchart TD
 | nginx 一个请求的五个阶段（同一份状态）→ 参考决策（IV-II-C1） | 已证（单向，对每条运行；环境没有中止时） | `IVNgxState.joint_refines`、`IVNgxState.joint_idec`、`StateLink.joint_refines_c`、`StateLink.joint_exists_c`、`SemLink.lines_state`、`IVNgxObsConn.run_obs` | 前提为散列表内容 N8i3；调用者的行为为人工审查，见 [`iv-v7.md`](iv-v7.md) |
 | nginx 的 VST 合同与 Clight 执行 → 独立的实现语义 `JRun`、`WRun` → 参考决策与连接模型（IV-II-C2-A） | 前一步已证，不加载候选；后一步已证（默认配置；从字节流开始时只含接受的请求） | `SemLink.calls_c`、`IVNgxSemRun.run_is_fun`、`IVNgxSemObs.obs_state`、`IVNgxSemObs.accepted_request`；`IVNgxState.joint_refines`、`IVNgxState.wire_idec` | 三层与独立构建见 [`iv-v8.md`](iv-v8.md) |
 | nginx 的请求行与头部循环的 VST 合同 → 调用者 `CStep` → 从字节流开始的运行 `WRun`（IV-II-C2-B） | 前一步已证（只含这两个循环，处理函数的回答是前提）；后一步已证（完整运行，条件性） | `SemCaller.line_steps`、`SemCaller.head_steps`；`IVNgxCallerRun.caller_refines`、`SemCaller.caller_refines_c` | 头部循环之后的顺序靠阅读，见 [`iv-v9.md`](iv-v9.md) |
+| nginx 两个循环的 VST 合同 → `WRun`，合成一条定理（IV-II-FINAL） | 已证（条件性；到头部循环结束为止） | `SemCaller.contracts_refine`、`SemCaller.line_sure`、`SemCaller.loop_order`、`SemCaller.handled_lines` | 前提为两个合同的连接 `HRel`、处理函数的回答 `Handled`、散列表内容与配置，见 [`iv-final.md`](iv-final.md#iv-f22) |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

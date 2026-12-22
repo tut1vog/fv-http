@@ -2392,7 +2392,7 @@ check_closed "IV-II-C2-A nginx semantics" "$tmp/CheckIVSem.v" -R _build/default/
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIVSem.v")" -eq 9 ] \
   || { echo "error: expected 9 IV-II-C2-A theorems in the list" >&2; exit 1; }
-# IV-II-C2-B the caller of one request as steps: bridge/IVNgxCaller.v, IVNgxCallerRun.v (docs/iv-v9.md).
+# IV-II-C2-B the caller of one request as steps: bridge/IVNgxCaller.v, IVNgxCallerRun.v (docs/iv-v9.md, docs/iv-final.md).
 # No FvHttp on the load path.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVCaller.v" <<'V'
@@ -2413,11 +2413,15 @@ Print Assumptions IVNgxCallerRun.head_cases.
 Print Assumptions IVNgxCallerRun.chunk_cases.
 Print Assumptions IVNgxCallerRun.caller_progress.
 Print Assumptions IVNgxCallerRun.pieces_example.
+Print Assumptions IVNgxCallerRun.line_rc_stream.
+Print Assumptions IVNgxCallerRun.cut_where.
+Print Assumptions IVNgxCallerRun.cut_line_waits.
+Print Assumptions IVNgxCallerRun.done_outcome.
 V
 check_closed "IV-II-C2-B nginx caller" "$tmp/CheckIVCaller.v" -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVCaller.v")" -eq 16 ] \
-  || { echo "error: expected 16 IV-II-C2-B theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVCaller.v")" -eq 20 ] \
+  || { echo "error: expected 20 IV-II-C2-B and IV-II-FINAL theorems in the list" >&2; exit 1; }
 # PC-III-B2 nginx decision coverage: bridge/PCNgxCover.v (docs/pc.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckPC6.v" <<'V'

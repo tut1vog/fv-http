@@ -172,6 +172,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - IV61–IV70（IV-II-C1）：五个局部关系在同一份请求状态上组合。一个请求依次经过请求行、Host 检查、头部处理、头部整理与关闭判定，每个阶段从上一个阶段留下的状态出发；每条这样的运行，包括拒绝的运行，结局都等于参考决策（`StateLink.joint_refines_c`）。解析器接受的每一行都有这样的运行（`StateLink.joint_exists_c`），这是单独的定理。六个头部处理函数对共享内存的作用由 VST 合同推出，没有写到的字段由框架规则保持不变，N8i6 不再是人工审查。连接模型只依赖头部整理结果的三个分量（`IVNgxObsConn.run_obs`）。调用者的调用顺序，以及两次调用之间不写这些字段，仍靠读源码。
 - IV71–IV80（IV-II-C2-A）：nginx 有了一份不依赖任何候选理论的实现语义。15 个文件只依赖 `model/` 与 VST 单元，在加载路径上没有参考解析器、连接模型、Profile v3、SD 与 PES 的环境里独立编译和审计。单次调用满足合同时，一个请求的联合运行恰好是函数 `sem_fun` 的值（`IVNgxSemRun.run_is_fun`）；被接受请求的 target、URI、头部字段、正文决策与关闭决策都是请求行与头部行的函数（`IVNgxSemObs.obs_state`）。`allow_connect` 是配置参数，服务器名长度的自由度是显式参数并登记为义务（N8t2）。旧候选是这份语义的使用者：默认配置下，流短于最大 chunk 长度时，`WRun` 的结局 `RsAcc`（不含 HTTP/0.9）就是连接模型的决策（`IVNgxState.wire_idec`）。一条连接上的多个请求不在其中。
 - IV81–IV90（IV-II-C2-B）：nginx 处理一个请求的调用者写成了逐步转换的机器 `CStep`，每一步只是一次读取、一次解析器调用、一次缓冲区变化或一次函数调用，不引用 `JRun` 与 `WRun`。它的每次完整运行都对应一次从字节流开始的运行，结局与程序状态一致（`IVNgxCallerRun.caller_refines`）。不论请求行分几次读取、缓冲区是否移动，请求的指针仍指向流中同样的字节；头部整理、正文与关闭判定读取的都是流与头部行的函数。请求行与头部循环的 VST 合同的每次运行，都是这个调用者的运行（`SemCaller.line_steps`、`SemCaller.head_steps`），所以这两个循环的出口与调用顺序不再靠阅读源码（N8o1–N8o4）。
+- IV-F20–IV-F27（IV-II-FINAL）：nginx 的阶段性闭合。调用者没有结局的结束必须带原因，请求行与头部循环中只能发生在解析器还没有回答时，或在一行将要保存时；合同中正常完成与协议拒绝的请求不会被记成这样的结束（`IVNgxCallerRun.cut_line_waits`、`SemCaller.line_sure`、`SemCaller.head_sure`）。头部循环的调用顺序只由循环合同推出（`SemCaller.loop_order`），对处理函数的假设缩小为 `Handled`。从两个循环的合同到字节流运行 `WRun` 合成一条定理（`SemCaller.contracts_refine`）。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
