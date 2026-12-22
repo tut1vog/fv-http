@@ -1,0 +1,127 @@
+{
+ "stage": "LR-I",
+ "baseline": {
+  "repo": "tut1vog/fv-http",
+  "commit": "6511f11c2325e0f081a424431d1eadcbb91366b3",
+  "branch": "main",
+  "date": "2026-12-22"
+ },
+ "question": "fv-http 的数学贡献中，哪些是已有理论的实例，哪些可能是新的？",
+ "objects": [
+  {
+   "id": "LO-01",
+   "name": "元理论 MT v1.0",
+   "status": "FROZEN",
+   "refs": [
+    "docs/mt-v1.md",
+    "MTSufficiency.obs_sufficient_iff",
+    "MTJoint.Joint"
+   ],
+   "note": "术语、量词与评价标准不由 LR 修改"
+  },
+  {
+   "id": "LO-02",
+   "name": "Profile v3",
+   "status": "FROZEN",
+   "refs": [
+    "P3Core.SP",
+    "P3Core.ObsEq"
+   ],
+   "note": "与 SD v1.0 尚不能装配为完整候选（见 docs/mt-final.md）"
+  },
+  {
+   "id": "LO-03",
+   "name": "SD v1.0",
+   "status": "FROZEN",
+   "refs": [
+    "SDCore.v",
+    "MTSDAssess.v"
+   ],
+   "note": "只作为被分析的语义对象"
+  },
+  {
+   "id": "LO-04",
+   "name": "JD 与 JDC",
+   "status": "FROZEN",
+   "refs": [
+    "docs/jdc-closure-v1.md",
+    "JDDomain.QCross",
+    "JCLocal.t1_exact"
+   ],
+   "note": "JDC 已正式关闭，合同 1.1 冻结；T₀、T₁、T₂ 是候选形式"
+  },
+  {
+   "id": "LO-05",
+   "name": "PS、PF 与 Profile 近似一线的一般数学结果",
+   "status": "GENERIC",
+   "refs": [
+    "PSRealize.expressible_iff",
+    "PFExpress.Expressible",
+    "Approximation.v",
+    "MeetClosure.meet_is_intersection"
+   ],
+   "note": "仓库没有名为 PA 的代码前缀；任务中的 PA 按 Profile 近似一线（Approximation、BestApprox、AcceptFilter、MeetClosure）解读"
+  },
+  {
+   "id": "LO-06",
+   "name": "TD 已公开的候选概念",
+   "status": "IN_STUDY",
+   "refs": [
+    "TDContract.Reads",
+    "TDAlpha.RfcMsg",
+    "TDJoint.joint",
+    "TDAlphaDef.lift"
+   ],
+   "note": "TD-α 按基线提交评价；另按 TD-IV-A 评审的要求补充 d3e4eb4 中的 lift；TD-β 暂停"
+  },
+  {
+   "id": "LO-07",
+   "name": "RFC 语义定理",
+   "status": "GENERIC",
+   "refs": [
+    "Ambiguity.req_unique",
+    "Main.spec_accept",
+    "Prefix.spec_prefix_accept"
+   ],
+   "note": "相对于仓库转写的 RFC 文法"
+  },
+  {
+   "id": "LO-08",
+   "name": "IL 的编码与解码理论",
+   "status": "GENERIC",
+   "refs": [
+    "ILCode.rel_char",
+    "ILOnline.finite_online_char",
+    "ILResource.frame_not_finite"
+   ],
+   "note": "TD-α 的编码结论与它重叠，故一并登记"
+  }
+ ],
+ "levels": {
+  "EXACT": "严格等价：两个方向都有推导",
+  "INSTANCE": "标准理论的特例：给出代入",
+  "COROLLARY": "可由已有定理直接推出：给出推导",
+  "CONDITIONAL": "增加前提后可以推出：列出前提",
+  "ANALOGY": "仅结构相似，不能支持定理结论",
+  "SEPARATED": "有反例证明二者不同",
+  "OPEN": "尚不能确定"
+ },
+ "novelty": {
+  "N0": "已知数学结论的重新表述或直接机械化",
+  "N1": "已有理论在 HTTP 领域的实例化",
+  "N2": "多个已知结果的非平凡组合或适配",
+  "N3": "有证据支持的推广、严格分离或新边界",
+  "N4": "有充分检索与证明支持的原创一般数学结果",
+  "UNASSESSED": "暂不能判断"
+ },
+ "rules": [
+  "N3、N4 须写明检索范围并经独立评审；本轮只登记候选，不授予",
+  "没有找到相同论文，不足以证明原创性",
+  "数学、机械化与领域应用三项分别评价"
+ ],
+ "untouched": [
+  "EVAL 数据与封存材料未读取、未修改",
+  "TD 设计、JD 标准与冻结基线未修改",
+  "没有提出新的 Profile 或 SD"
+ ]
+}
