@@ -476,7 +476,7 @@
     "TD-D"
    ],
    "decision": "ACCEPTED",
-   "decision_note": "JD 于 2026-12-22 接受，附条件：给出系统判断的语义、与目标的关系，两种接口并存时证明一致，没有执行级接口时写明不适用的指标；契约由 JDC-F20 修订"
+   "decision_note": "JD 于 2026-12-22 接受，附条件：给出系统判断的语义、与目标的关系，两种接口并存时证明一致，没有执行级接口时写明不适用的指标；已写入 jdc-contract/1.1"
   },
   {
    "id": "TI-02",
@@ -489,7 +489,7 @@
     "TD-O4"
    ],
    "decision": "ACCEPTED",
-   "decision_note": "JD 于 2026-12-22 接受；契约由 JDC-F20 修订"
+   "decision_note": "JD 于 2026-12-22 接受；已写入 jdc-contract/1.1"
   },
   {
    "id": "TI-03",
@@ -501,7 +501,7 @@
     "TD-C"
    ],
    "decision": "ACCEPTED",
-   "decision_note": "JD 于 2026-12-22 接受；契约由 JDC-F20 修订"
+   "decision_note": "JD 于 2026-12-22 接受；已写入 jdc-contract/1.1"
   },
   {
    "id": "TI-04",
@@ -513,7 +513,7 @@
     "TD-O4"
    ],
    "decision": "ACCEPTED",
-   "decision_note": "JD 于 2026-12-22 接受；契约由 JDC-F20 修订"
+   "decision_note": "JD 于 2026-12-22 接受；已写入 jdc-contract/1.1"
   }
  ]
 }
