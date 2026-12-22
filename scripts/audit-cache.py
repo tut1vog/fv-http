@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reuse of the proof-term audits (check-vacuous.py, check-indep.py,
-check-blind.py, ar-collect.py --check) when nothing they read has changed (docs/ci.md §8).
+check-blind.py, ar-collect.py --check, check-pes-frozen.sh) when nothing they read has changed (docs/ci.md §8).
 
 Each audit loads a set of modules (its heads). The fingerprint hashes:
   - the script and this file's FP_VERSION;
@@ -14,6 +14,10 @@ Each audit loads a set of modules (its heads). The fingerprint hashes:
     implementations/nginx/model and common/compcert, flake.nix and flake.lock.
 The registry check additionally hashes its helper, registry, evidence and
 all source inputs identified by the last successful comparison.
+The PES freeze additionally hashes the scripts it runs, the entry's source,
+the two records it compares with, the manifests of the other lines that it
+reads, and the directory of every project module that the records name: a new
+file with the name of a listed library module changes the classification.
 A missing .vo makes the fingerprint uncertain: the audit runs.
 
 The ledger (LEDGER/<audit>/<fingerprint>/{meta.json,output.txt}) is written
@@ -41,6 +45,14 @@ AUDITS = {
     "indep": {"script": "scripts/check-indep.py", "heads": ["IndepParser", "IndepFamily", "ContractEvidence"]},
     "ar": {"script": "scripts/ar-collect.py", "args": ["--check"]},
     "blind": {"script": "scripts/check-blind.py", "heads": ["BlindCompare", "ResidualDomain"]},
+    # run by scripts/pes-audit.sh, inside a CI entry of several commands
+    "pes": {"script": "scripts/check-pes-frozen.sh", "within": "scripts/pes-audit.sh",
+            "heads": ["PESFinal", "PESNgxChain", "PESNgxRfc"],
+            "files": ["scripts/pes-freeze.py", "scripts/pes-deps.py", "implementations/nginx/bridge/PESFinal.v",
+                      "docs/p3-v3-frozen.txt", "docs/es-v1-freeze.txt", "docs/inv-v1-freeze.txt",
+                      "docs/il-v1-freeze.txt", "docs/ip-v1-freeze.txt", "docs/smuggling-candidates-frozen.txt",
+                      "docs/profile-v1-freeze.txt", "docs/profile-v2-freeze.txt"],
+            "records": ["docs/pes-v1-frozen.txt", "docs/pes-deps.txt"]},
 }
 
 
@@ -67,8 +79,12 @@ def sha(p):
 
 
 def name_of(check):
-    """The audit a CI matrix entry (`python3 scripts/check-x.py`) runs."""
+    """The audit a CI matrix entry runs: the entry itself (`python3
+    scripts/check-x.py`), or the one inside a command of a `;`-separated entry."""
+    cmds = [c.strip() for c in check.split(";")]
     for n, a in AUDITS.items():
+        if a.get("within") in cmds:
+            return n
         if check.split() == ["python3", a["script"], *a.get("args", [])]:
             return n
     return ""
@@ -135,6 +151,18 @@ def heads(audit, mods, deps, sources=()):
     return sorted(down)
 
 
+def named_modules(root, records):
+    """`module<TAB>directory` of every project file whose module the records name."""
+    words = set()
+    for r in records:
+        words |= set(re.findall(r"[A-Za-z_][A-Za-z0-9_']*", _read(os.path.join(root, r))))
+    out = set()
+    for top in [d for d, _ in LIBS] + EXTRA_VO:
+        for dp, _, fs in os.walk(os.path.join(root, top)):
+            out |= {f"module\t{f[:-2]}\t{os.path.relpath(dp, root)}" for f in fs if f.endswith(".v") and f[:-2] in words}
+    return sorted(out)
+
+
 def manifest(audit, root=REPO):
     mods, deps = modules(root)
     sources = registry_inputs(root) if audit == "ar" else ()
@@ -152,11 +180,14 @@ def manifest(audit, root=REPO):
         for p in sources:
             if os.path.dirname(p) in EXTRA_VO and not os.path.isfile(os.path.join(root, "_build/default", p + "o")):
                 raise Uncertain(f"{p}o missing")
+    records = AUDITS[audit].get("records", [])
+    srcs += AUDITS[audit].get("files", []) + records
     for p in srcs:
         full = os.path.join(root, p)
         if not os.path.isfile(full):
             raise Uncertain(f"{p} missing")
         lines.append(f"file\t{p}\t{sha(full)}")
+    lines += named_modules(root, records) if records else []
     for m in sorted(closure):
         vo = os.path.join("_build/default", mods[m][:-2] + ".vo")
         full = os.path.join(root, vo)

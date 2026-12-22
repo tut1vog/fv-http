@@ -101,6 +101,8 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 `ar-collect.py --check` 也用这份账本。它额外核对 `scripts/ar_rocq.py`、`registry/assets.json`、`registry/evidence/ar-local.json` 和证据中 `source_sha256`、`deps.inputs` 列出的源码。即使只改注释、编译产物相同，相关源码的哈希变化也会触发重采集。重采集时，`rocqchk` 与条目查询、定义图展开并行执行，日志分别记录三项耗时。
 
+PES 1.0 的冻结比对与依赖记录比对（`scripts/check-pes-frozen.sh`，由 `scripts/pes-audit.sh` 调用）也用这份账本，因为两者每次要跑约 6 分钟，而多数合并不改 PES 的依赖闭包。它的入口模块是 `PESFinal`、`PESNgxChain`、`PESNgxRfc`，另外还核对 `pes-freeze.py`、`pes-deps.py`、`PESFinal.v` 的源码、两份记录（`docs/pes-v1-frozen.txt`、`docs/pes-deps.txt`）、所读的其他研究线的冻结清单，以及记录中出现的每个项目模块所在的目录。改动其中任何一项都会重新比对，不一致就报错。`pes-audit.sh` 的其余部分（`check-pes.sh`、别名核对、比对程序的自检）每次照常运行；本地运行 `pes-audit.sh` 不经账本。
+
 - **指纹**：覆盖以下内容。
   - 脚本本身。
   - 审计的入口模块。`check-vacuous` 的入口是 `theories/` 与 `implementations/nginx/bridge/` 中直接或间接 Require `ImplContract` 的全部模块，与脚本自己的算法相同；新模块加入这个集合时，指纹随之改变。
@@ -111,7 +113,7 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 - **账本**：缓存键为 `audit-ledger-v1-<审计>-*`。只有 main 上的推送、定时和手动运行会写入，而且要等审计退出码为 0、并且运行前后指纹不变之后才写。PR 只读不写。条目必须满足以下条件才会被采用，否则直接运行审计：格式版本、审计名、指纹都对得上；退出码为 0；记录了提交和运行号；日期不超过 60 天；保存了输出。
 - **复用时**：打印原来的输出，并写明是哪次运行、在哪个提交上验证的。`check-vacuous` 的文本扫描（`--text-only`，几秒钟）每次照常运行。
 - **全量**：定时、手动和发布运行一律重新跑，不复用。
-- **测试**：`scripts/test_audit_cache.py` 共 20 个用例，在 `self-tests` 任务中运行（第 10 节）。
+- **测试**：`scripts/test_audit_cache.py` 共 23 个用例，在 `self-tests` 任务中运行（第 10 节）。
 
 ### check-vacuous 的遍历范围
 
