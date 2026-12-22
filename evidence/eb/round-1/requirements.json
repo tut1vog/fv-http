@@ -306,6 +306,52 @@
    "sha": "ab77b403a9da"
   },
   {
+   "id": "OQ-10",
+   "status": "PENDING",
+   "tasks": [
+    "EB03"
+   ],
+   "note": "即 CF-02；EB 的事实层同时支持执行判定与历史解释两种接口，交给候选什么待研究负责人裁决（docs/jd-eb-decisions-v1.md 第 1 节）",
+   "sha": "163d5dd94c68"
+  },
+  {
+   "id": "OQ-11",
+   "status": "PENDING",
+   "tasks": [
+    "EB05",
+    "EB09"
+   ],
+   "note": "即 CF-03；EB 同时公布 E 与 E_apart，取舍待研究负责人裁决（docs/jd-eb-decisions-v1.md 第 2 节）",
+   "sha": "e23d5afedf68"
+  },
+  {
+   "id": "OQ-12",
+   "status": "PENDING",
+   "tasks": [
+    "EB02"
+   ],
+   "note": "即 RV-2；编码约定待研究负责人裁决，与 RO-06 同题（docs/jd-eb-decisions-v1.md 第 3 节）",
+   "sha": "e67cb4211d8c"
+  },
+  {
+   "id": "OQ-13",
+   "status": "PENDING",
+   "tasks": [
+    "EB02"
+   ],
+   "note": "即 RV-3；单元在 D1 内外待研究负责人裁决（docs/jd-eb-decisions-v1.md 第 4 节）",
+   "sha": "5eb58a5e9e62"
+  },
+  {
+   "id": "OQ-14",
+   "status": "PENDING",
+   "tasks": [
+    "EB09"
+   ],
+   "note": "即 RV-5；条件解释是否计入主要成绩待研究负责人裁决（docs/jd-eb-decisions-v1.md 第 5 节）",
+   "sha": "bfdc61441beb"
+  },
+  {
    "id": "CO-04",
    "status": "REFINED",
    "tasks": [

@@ -810,6 +810,7 @@
 | `evidence/eb/round-2/` | EB-II-A 的登记：先于编码提交的选材规则 `selection.json`、字段映射 `mapping.json`、试编码 `trial-main.json` 与 `trial-controls.json`、约定与原因判断 `review.json`、结果 `results.json` |
 | `scripts/eb_pilot.py`、`scripts/test_eb_pilot.py` | EB-II-A 的抽样、检查与统计（`--write` 重写结果）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
+| `docs/jd-eb-decisions-v1.md` | EB 交给 JD 的待裁决事项（CF-02、CF-03、RV-2、RV-3、RV-5，OQ-10 至 OQ-14）与覆盖率阈值 OQ-01 的等待条件：研究负责人的建议、EB 的证据、可选裁决与影响，未定案 |
 | `docs/jd-ii-b-v1.md` | JD-II-B 报告（JD21–JD30）：系统级研究对象、层次、最弱条件、近似方向、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵 |
 | `evidence/jd/round-3/system.json` | JD-II-B 的登记：层次、关系、系统级矩阵、T₀ 映射与剩余义务 RS-01 至 RS-04；`scripts/check-jd.py` 核对 |
 | `evidence/jd/round-2/sufficiency.json` | JD-II-A 的登记：研究域、目标、接口、矩阵（五个取值）与剩余义务 RO-01 至 RO-07；`scripts/check-jd.py` 核对 |
