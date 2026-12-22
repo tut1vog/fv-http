@@ -2183,6 +2183,11 @@ def indep_eval(d, rd, rubric, ctx):
 
 
 def indep_numbers(d, rd, rubric, ctx):
+    """报告正文可引用的数字（字符串，与 check_report_numbers 比较）。"""
+    return {k: str(v) for k, v in indep_counts(d, rd, rubric, ctx).items()}
+
+
+def indep_counts(d, rd, rubric, ctx):
     rows, phen = indep_eval(d, rd, rubric, ctx)
     R = rubric["indep"]
     n = {}
@@ -2244,7 +2249,7 @@ def indep_numbers(d, rd, rubric, ctx):
 
 def indep_summary(d, rd, rubric, ctx):
     rows, phen = indep_eval(d, rd, rubric, ctx)
-    n = indep_numbers(d, rd, rubric, ctx)
+    n = indep_counts(d, rd, rubric, ctx)
     R = rubric["indep"]
     ob = rd["object"]
     pct = lambda a, b: f"{a}/{b}（{100 * a / b:.1f}%）" if b else f"{a}/{b}（无定义）"

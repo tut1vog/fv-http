@@ -944,12 +944,19 @@ def run_v7_cases():
     out += [(n, run_v7(f), w) for n, f, w in V7]
     out.append(("v7 汇总块过期", run_v7(tamper=lambda root: open(os.path.join(root, "docs/eval-v5.md"), "w").write(
         ce.BEGIN + "x" + ce.END)), "汇总块过期"))
+    def prose(text):
+        def t(root):
+            p = os.path.join(root, "docs/eval-v5.md")
+            open(p, "a").write(text)
+        return t
+    out.append(("v7 正文数字一致", run_v7(tamper=prose("<!-- n:main.conditional -->1<!-- /n -->")), None))
+    out.append(("v7 正文数字不一致", run_v7(tamper=prose("<!-- n:main.conditional -->2<!-- /n -->")), "数据为 1"))
     with tempfile.TemporaryDirectory() as root:
         make_round(root, round_base(), v7_data(), rname="round-5",
                    others={"round-3": v4_data(), "round-4": v5_data(), "round-4b": v6_data()})
         ctx = ce.indep_ctx(root, v7_data()["object"])
         d = round_base()
-        n = ce.indep_numbers(d, v7_data(), RUBRIC7, ctx)
+        n = ce.indep_counts(d, v7_data(), RUBRIC7, ctx)
         want = {"joint.encoded": 1, "joint.stop.object": 2, "joint.joint": 0, "basis.premise.O": 1, "basis.component.I": 1,
                 "basis.component.none": 1, "main.conditional": 1, "main.independent": 0, "main.fail.V-OUTCOME": 1,
                 "main.l4_ind.V-OUTCOME": 1, "main.l4_ind.V-NO-DERIVATION": 2, "main.l4_cont.V-L3": 2,
@@ -959,7 +966,7 @@ def run_v7_cases():
         rd = v7_data()
         rd["basis"]["rows"][0].update(facts=[], standard="RFC 9112 §6.3", basis="I")
         rd["derivations"]["rows"][0]["instance"] = NAME
-        n = ce.indep_numbers(d, rd, RUBRIC7, ctx)
+        n = ce.indep_counts(d, rd, RUBRIC7, ctx)
         want2 = {"main.independent": 1, "main.l4_ind.MET": 1, "main.l4_cont.MET": 1, "main.l5_ind.MET": 1, "main.l5_cont.MET": 1}
         bad.update({k: (n.get(k), v) for k, v in want2.items() if n.get(k) != v})
         if bad:
