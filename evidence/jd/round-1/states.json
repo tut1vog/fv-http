@@ -1,5 +1,5 @@
 {
- "schema": "jd-states/1",
+ "schema": "jd-states/2",
  "note": "每个案例公布四个轴；primary 由固定次序从四轴推出，只用于汇总。实现：scripts/jd_eval.py 的 axes、primary。",
  "axes": {
   "scope": {
@@ -11,11 +11,12 @@
    "UNSETTLED": "符合前提的单元对结论有分歧",
    "NO_CONCLUSION": "没有独立结论",
    "NO_UNIT": "没有单元满足全部前提",
-   "BENCHMARK_DEFECT": "符合前提的单元一致地与结论相反：材料有错"
+   "BENCHMARK_DEFECT": "符合前提的单元一致地与结论相反：材料有错",
+   "RUNS_INCOMPLETE": "列出的执行与结论不冲突，但有单元没有列全的依据，不能说明不会发生"
   },
   "representation": {
-   "FULL": "符合前提的单元都有表示",
-   "PARTIAL": "只有一部分有表示",
+   "FULL": "符合前提的单元，列出的执行都有表示",
+   "PARTIAL": "只有一部分执行有表示",
    "NONE_KNOWN": "都没有已知表示",
    "NONE_PROVED": "已证明都没有合法表示",
    "NA": "没有单元"
@@ -48,17 +49,18 @@
    "when": "contrary > 0，agree > 0"
   },
   {
-   "code": "NO_VERDICT",
-   "when": "contrary = 0，unknown > 0；agree > 0 时弱解释成立"
+   "code": "PARTIALLY_REPRESENTED",
+   "when": "representation = PARTIAL，contrary = 0",
+   "added": true
   },
   {
-   "code": "PARTIALLY_REPRESENTED",
-   "when": "representation = PARTIAL，有表示的都一致",
-   "added": true
+   "code": "NO_VERDICT",
+   "when": "representation = FULL，contrary = 0，unknown > 0；agree > 0 时弱解释成立"
   },
   {
    "code": "STRONGLY_EXPLAINED",
    "when": "representation = FULL，全部一致"
   }
- ]
+ ],
+ "revision": "2026-12-22：证据轴增加 RUNS_INCOMPLETE；表示轴按执行计算；PARTIALLY_REPRESENTED 移到 NO_VERDICT 之前。"
 }

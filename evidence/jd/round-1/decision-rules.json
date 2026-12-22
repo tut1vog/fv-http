@@ -1,5 +1,5 @@
 {
- "schema": "jd-decision/1",
+ "schema": "jd-decision/2",
  "order": "先看材料是否足以判断（DR-01），再看缺实例（DR-02），再看谓词（DR-03）与抽象（DR-04），最后比较候选（DR-05、DR-06）。",
  "rules": [
   {
@@ -27,8 +27,8 @@
    "id": "DR-03",
    "decision": "局部修订 SD",
    "kind": "PROOF",
-   "needs": "在已定案的单元或独立标准上有错误判定，而且观察已经把两种真值分开（fault_predicate）。修订后在同一观察上存在正确的谓词。",
-   "does_not_suffice": "错误只出现在与 SD 目标不同的问题上；材料有缺陷",
+   "needs": "两项都要：在已定案的单元或独立标准上有错误判定；另有证明说明该观察在整个研究域上充分（或在登记的条件下充分，修订只在这些条件下成立）。",
+   "does_not_suffice": "样本中观察没有合并两种真值。这只说明当前样本上的谓词有错，根因未定；错误只出现在主要目标之外的问题上；材料有缺陷",
    "refs": [
     "RQ-10",
     "MTSufficiency.obs_sufficient_iff"
@@ -39,7 +39,7 @@
    "decision": "修订观察或 Profile",
    "kind": "PROOF",
    "needs": "有一对合法执行，观察相同而目标真值不同（fault_abstraction）。改 SD 无法修复。若冻结的全部观察都合并这一对，或已证明没有合法表示，就是结构性限制，需要重新设计相应部分。",
-   "does_not_suffice": "没有已知表示；后果维等事先不在目标中的问题",
+   "does_not_suffice": "没有已知表示；后果维等事先不在目标中的问题；只在一个观察接口上找到合并，就断言整个 Profile 不足",
    "refs": [
     "RQ-10",
     "MTSemAdequacy.not_suff_no_faithful",

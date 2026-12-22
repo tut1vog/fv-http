@@ -1,7 +1,7 @@
 {
- "schema": "jd-suite/1",
+ "schema": "jd-suite/2",
  "kind": "encoding-pilot",
- "note": "编码试点：检验 EVAL 基准的事实能否写成与候选无关的单元，并且能否定案。没有任何候选作答，不是评分；编码者与 EVAL 评价者、理论作者是同一个 Agent，正式评价须由 EVAL 重新编码。premises 是用作前提的事实，holds 的键与之对应；label_facts 是基准中结论的依据，不得用作前提。",
+ "note": "编码试点：检验 EVAL 基准的事实能否写成与候选无关的单元，并且能否定案。没有任何候选作答，不是评分；编码者与 EVAL 评价者、理论作者是同一个 Agent，正式评价须由 EVAL 重新编码。premises 是用作前提的事实，holds 的键与之对应；label_facts 是基准中结论的依据，不得用作前提。 单元都没有 complete：列出的执行只作见证，没有依据说明已经列全，所以试点中的单元不能支持「不会发生」。",
  "cases": [
   {
    "id": "PH-05/mechanism",

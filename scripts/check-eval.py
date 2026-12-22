@@ -303,23 +303,28 @@ def sd_inventory(root, rub):
     return list(_SD_INV[key])
 
 
-def _sd_inventory(root, rub):
+def sd_inventory_text(text, path, rub):
+    """一个文件中陈述出现 SD 定义名的定理，（名字，文件，陈述散列）。"""
     pat = re.compile(rub["pattern"])
     decl = re.compile(r"^\s*((?:" + "|".join(rub["kinds"]) + r")\s+([\w']+)(?![\w']).*?\.)(?=\s)", re.S | re.M)
+    out, seen, f = [], set(), os.path.basename(path)
+    for m in decl.finditer(strip_comments(text)):
+        name = f"{f[:-2]}.{m.group(2)}"
+        if name in seen:
+            continue
+        seen.add(name)
+        st = re.sub(r"\s+", " ", m.group(1)).strip()
+        if pat.search(st):
+            out.append((name, path, sha(st)))
+    return out
+
+
+def _sd_inventory(root, rub):
     out = []
     base = os.path.join(root, rub["dir"])
     for f in sorted(os.listdir(base)):
-        if not f.endswith(".v"):
-            continue
-        seen = set()
-        for m in decl.finditer(strip_comments(open(os.path.join(base, f), encoding="utf-8").read())):
-            name = f"{f[:-2]}.{m.group(2)}"
-            if name in seen:
-                continue
-            seen.add(name)
-            st = re.sub(r"\s+", " ", m.group(1)).strip()
-            if pat.search(st):
-                out.append((name, f"{rub['dir']}/{f}", sha(st)))
+        if f.endswith(".v"):
+            out += sd_inventory_text(open(os.path.join(base, f), encoding="utf-8").read(), f"{rub['dir']}/{f}", rub)
     return out
 
 
@@ -974,9 +979,17 @@ class Checker:
                 err(f"{r}/inventory: {x['name']} 的文件或陈述散列与源码不同（--sd-inventory）")
             if ("object" in x) != (x["use"] in ("instance", "safety")):
                 err(f"{r}/inventory: {x['name']} 的 object 当且仅当 use 为 instance 或 safety 时登记")
-        for n in want:
-            if n not in have:
-                err(f"{r}/inventory: 检索结果中的 {n} 没有登记（清单须完整，--sd-inventory）")
+        # 清单在轮次锚定时完整；锚定之后新增的定理不属于这一轮（冻结的轮次数据不改）
+        late = [n for n in want if n not in have]
+        anchor = next((x.get("commit") for x in (self.load("freeze") or {}).get("rounds", []) if x["round"] == r), None)
+        if late and anchor and self.anchored(anchor, f"{r} 检索清单"):
+            then = {}
+            for f in {want[n][0] for n in late}:
+                src = self.git_show(anchor, f)
+                then[f] = {x[0] for x in sd_inventory_text(src.decode("utf-8"), f, R["inventory"])} if src is not None else set()
+            late = [n for n in late if n in then[want[n][0]]]
+        for n in late:
+            err(f"{r}/inventory: 检索结果中的 {n} 没有登记（清单须完整，--sd-inventory）")
         # 第 6 节：判定行
         P = {p["id"]: p for p in bench["phenomena"]}
         facts = self.phen_facts()
