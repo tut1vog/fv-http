@@ -8,14 +8,23 @@ kept apart as in scripts/check-pc-evidence.py:
               derived from);
   trust       source trust (what makes the objects of those theorems the
               real program);
-  discharges  a composed row removes an 'alone' row (PC116).
+  discharges  a composed row removes an 'alone' row (PC116);
+  premises    the explicit premises of a machine row's theorems (PC122);
+  witnesses   non-emptiness evidence of a row (PC128, PC-F24);
+  aux         auxiliary rows a claim names (not rested on).
 
 For every claim the graph records:
 
-  logical  the rows reached from the claim by deps edges only;
-  trust    the rows reached through at least one trust edge (the source
-           trust the claim rests on, with what those rows rest on);
-  by_kind  the rows reached by deps or trust, grouped by kind.
+  logical    the rows reached from the claim by deps edges only;
+  trust      the rows reached through at least one trust edge (the source
+             trust the claim rests on, with what those rows rest on);
+  premises   the rows reached only through a premise edge;
+  rests_on   everything the claim rests on (deps, trust, premises; a
+             premise a composed row on the path discharges is not
+             followed), scripts/pcimpl.py claim_closure;
+  discharged the 'alone' rows so skipped;
+  witnesses, aux  as listed (not rested on);
+  by_kind    rests_on grouped by kind.
 
 The graph is written to docs/pc-evidence-graph.json; --check fails when
 that file is not what the list gives now; --dot prints Graphviz.
@@ -33,7 +42,7 @@ def graph(ev):
              for i, d in ev.items()]
     edges = []
     for i, d in ev.items():
-        for t in ('deps', 'trust', 'discharges'):
+        for t in ('deps', 'trust', 'discharges', 'premises', 'witnesses', 'aux'):
             for y in pcimpl.lst(d.get(t, '-')):
                 edges.append({'from': i, 'to': y, 'type': t})
     claims = {}
@@ -41,17 +50,21 @@ def graph(ev):
         if d['kind'] != 'claim':
             continue
         logical = pcimpl.closure(ev, i, ('deps',))
-        allr = pcimpl.closure(ev, i, ('deps', 'trust'))
+        cc = pcimpl.claim_closure(ev, i)
+        allr = cc['full']
         trust = set()
         for x in {i} | allr:
             for y in pcimpl.lst(ev[x]['trust']) if x in ev else []:
-                trust |= {y} | pcimpl.closure(ev, y, ('deps', 'trust'))
+                trust |= {y} | pcimpl.closure_from(ev, [y], ('deps', 'trust', 'premises'))
         by_kind = {}
         for x in sorted(allr):
             if x in ev:
                 by_kind.setdefault(ev[x]['kind'], []).append(x)
-        claims[i] = {'status': d['status'], 'logical': sorted(logical), 'trust': sorted(trust), 'by_kind': by_kind}
-    return {'format': 'pc-evidence-graph/1', 'nodes': nodes, 'edges': edges, 'claims': claims}
+        claims[i] = {'status': d['status'], 'logical': sorted(logical), 'trust': sorted(trust),
+                     'premises': sorted(allr - cc['logic']), 'rests_on': sorted(allr),
+                     'discharged': sorted(cc['discharged']), 'witnesses': pcimpl.lst(d['witnesses']),
+                     'aux': pcimpl.lst(d['aux']), 'by_kind': by_kind}
+    return {'format': 'pc-evidence-graph/2', 'nodes': nodes, 'edges': edges, 'claims': claims}
 
 
 def render(g):
@@ -64,7 +77,8 @@ def dot(g):
              'open': 'octagon', 'claim': 'doubleoctagon'}
     for n in g['nodes']:
         out.append(f'  "{n["id"]}" [shape={shape.get(n["kind"], "plain")}];')
-    style = {'deps': 'solid', 'trust': 'dashed', 'discharges': 'dotted'}
+    style = {'deps': 'solid', 'trust': 'dashed', 'discharges': 'dotted', 'premises': 'bold', 'witnesses': 'tapered',
+             'aux': 'invis'}
     for e in g['edges']:
         out.append(f'  "{e["from"]}" -> "{e["to"]}" [style={style[e["type"]]}];')
     out.append('}')

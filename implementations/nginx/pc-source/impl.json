@@ -18,19 +18,28 @@
   },
   "config": {
     "text": "C2: the listener has no ssl, http2, quic or proxy_protocol; proxy_request_buffering on; the Host value non-empty and body parts concatenate (Hh, Hp)",
-    "rows": ["N11"]
+    "rows": [
+      "N11"
+    ]
   },
   "input_domain": {
     "text": "every committed request is Fwdable (chosen by the client); a connection receives at most MAXOFF - 9 bytes in total",
-    "rows": ["N10", "N15"]
+    "rows": [
+      "N10",
+      "N15"
+    ]
   },
   "runtime": {
     "text": "every forward reaches the upstream whole (upstream failure is outside the theorem)",
-    "rows": ["N18"]
+    "rows": [
+      "N18"
+    ]
   },
   "trust": {
     "text": "hand copies of nginx functions agree with the source (difftest)",
-    "rows": ["N9"]
+    "rows": [
+      "N9"
+    ]
   },
   "source_audit": {
     "dir": "implementations/nginx/pc-source",
@@ -38,10 +47,23 @@
     "model": "implementations/nginx/bridge/PCNgxConn.v",
     "step": "IStep",
     "init": "IInit",
-    "conn_rows": ["N5", "N6", "N7", "N13"],
+    "conn_rows": [
+      "N5",
+      "N6",
+      "N7",
+      "N13"
+    ],
     "body_evidence": [
-      {"kind": "table", "prefix": "M", "file": "docs/impl-closure-map.tsv"},
-      {"kind": "table", "prefix": "CL", "file": "implementations/nginx/contract-links.tsv"}
+      {
+        "kind": "table",
+        "prefix": "M",
+        "file": "docs/impl-closure-map.tsv"
+      },
+      {
+        "kind": "table",
+        "prefix": "CL",
+        "file": "implementations/nginx/contract-links.tsv"
+      }
     ]
   },
   "evidence": {
@@ -53,9 +75,67 @@
     "evidence_theorem": "PCNgxConn.ngx_conn_evidence",
     "profile_theorem": "PCNgxConn.ngx_conn_profile",
     "witness": "PCNgxConnRun.conn_witness",
-    "rocq_files": ["implementations/nginx/bridge/PCNgxDecide.v", "implementations/nginx/bridge/PCNgxCover.v",
-                   "implementations/nginx/bridge/PCNgxFinal.v", "implementations/nginx/bridge/PCNgxConn.v",
-                   "implementations/nginx/bridge/PCNgxConnRun.v"],
-    "tasks": 50
+    "rocq_files": [
+      "implementations/nginx/bridge/PCNgxDecide.v",
+      "implementations/nginx/bridge/PCNgxCover.v",
+      "implementations/nginx/bridge/PCNgxFinal.v",
+      "implementations/nginx/bridge/PCNgxConn.v",
+      "implementations/nginx/bridge/PCNgxConnRun.v"
+    ],
+    "tasks": 50,
+    "required_tags": [
+      "domain",
+      "config",
+      "callee-compose",
+      "callee-line",
+      "callee-caller",
+      "callee-exec",
+      "callee-host",
+      "callee-headers",
+      "callee-prh",
+      "callee-body",
+      "callee-handlers",
+      "callee-target",
+      "callee-close",
+      "callee-coverage"
+    ],
+    "optional_tags": [],
+    "premise_names": [
+      "Env",
+      "AllFwdableN",
+      "LocalContracts",
+      "LC",
+      "LimitAsClose"
+    ],
+    "audits": [
+      {
+        "id": "e2e",
+        "file": "implementations/nginx/e2e/Audit.v",
+        "pattern": "^Print Assumptions (\\S+\\.)?{ref}\\.$",
+        "text": "VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）"
+      },
+      {
+        "id": "unit:*",
+        "baseline": "implementations/nginx/audit-baseline.tsv",
+        "sources": [
+          "implementations/nginx/proofs/{unit}",
+          "implementations/nginx/proofs/_shared"
+        ],
+        "text": "VST 的公理（单元构建对照基线：ok 或声明的额外公理）"
+      }
+    ]
+  },
+  "version_series": "1.31.x",
+  "observation": {
+    "label": "PCNgxConn.lab",
+    "projection": "PCNgxConn.pi",
+    "projection_rows": [
+      "N4"
+    ],
+    "choice_rows": [
+      "N16",
+      "N17"
+    ],
+    "text": "lab sends recv, the refusals, the forwards and the closes to CNStep labels and every other event to None; pi keeps what a1 reads (N4); the limit close and four refusals are observed as a close (N16, N17)"
   }
 }

@@ -1,0 +1,231 @@
+{
+ "claims": {
+  "S10": {
+   "aux": [],
+   "by_kind": {
+    "assumption": [
+     "S6",
+     "S7"
+    ],
+    "machine": [
+     "G1",
+     "S5m",
+     "S9"
+    ],
+    "review": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S8"
+    ]
+   },
+   "discharged": [],
+   "logical": [
+    "G1",
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5m",
+    "S6",
+    "S7",
+    "S9"
+   ],
+   "premises": [],
+   "rests_on": [
+    "G1",
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5m",
+    "S6",
+    "S7",
+    "S8",
+    "S9"
+   ],
+   "status": "conditional",
+   "trust": [
+    "S8"
+   ],
+   "witnesses": [
+    "S9w"
+   ]
+  }
+ },
+ "edges": [
+  {
+   "from": "S5m",
+   "to": "S6",
+   "type": "premises"
+  },
+  {
+   "from": "S5m",
+   "to": "S7",
+   "type": "premises"
+  },
+  {
+   "from": "S9",
+   "to": "G1",
+   "type": "deps"
+  },
+  {
+   "from": "S9",
+   "to": "S5m",
+   "type": "deps"
+  },
+  {
+   "from": "S9",
+   "to": "S6",
+   "type": "premises"
+  },
+  {
+   "from": "S9",
+   "to": "S7",
+   "type": "premises"
+  },
+  {
+   "from": "S9w",
+   "to": "S9",
+   "type": "deps"
+  },
+  {
+   "from": "S10",
+   "to": "S1",
+   "type": "deps"
+  },
+  {
+   "from": "S10",
+   "to": "S2",
+   "type": "deps"
+  },
+  {
+   "from": "S10",
+   "to": "S3",
+   "type": "deps"
+  },
+  {
+   "from": "S10",
+   "to": "S4",
+   "type": "deps"
+  },
+  {
+   "from": "S10",
+   "to": "S9",
+   "type": "deps"
+  },
+  {
+   "from": "S10",
+   "to": "S5m",
+   "type": "deps"
+  },
+  {
+   "from": "S10",
+   "to": "S6",
+   "type": "deps"
+  },
+  {
+   "from": "S10",
+   "to": "S7",
+   "type": "deps"
+  },
+  {
+   "from": "S10",
+   "to": "S8",
+   "type": "trust"
+  },
+  {
+   "from": "S10",
+   "to": "S9w",
+   "type": "witnesses"
+  }
+ ],
+ "format": "pc-evidence-graph/2",
+ "nodes": [
+  {
+   "id": "G1",
+   "impl": "any",
+   "kind": "machine",
+   "scope": "-",
+   "status": "proved"
+  },
+  {
+   "id": "S1",
+   "impl": "relay 0.1.0",
+   "kind": "review",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "S2",
+   "impl": "relay 0.1.0",
+   "kind": "review",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "S3",
+   "impl": "relay 0.1.0",
+   "kind": "review",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "S4",
+   "impl": "relay 0.1.0",
+   "kind": "review",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "S5m",
+   "impl": "relay",
+   "kind": "machine",
+   "scope": "-",
+   "status": "proved"
+  },
+  {
+   "id": "S6",
+   "impl": "relay",
+   "kind": "assumption",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "S7",
+   "impl": "relay",
+   "kind": "assumption",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "S8",
+   "impl": "relay 0.1.0",
+   "kind": "review",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "S9",
+   "impl": "relay",
+   "kind": "machine",
+   "scope": "-",
+   "status": "proved"
+  },
+  {
+   "id": "S9w",
+   "impl": "relay",
+   "kind": "machine",
+   "scope": "-",
+   "status": "proved"
+  },
+  {
+   "id": "S10",
+   "impl": "relay 0.1.0",
+   "kind": "claim",
+   "scope": "standalone",
+   "status": "conditional"
+  }
+ ]
+}

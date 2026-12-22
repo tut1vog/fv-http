@@ -1,0 +1,81 @@
+{
+ "data": {
+  "docs/pc-compositions.json": "30d6fd93cc12549f8c35b000207c45b6d0d08144aafcc855e8380bf5dec98e56",
+  "docs/pc-evidence.tsv": "046d0fb4ebbc616db3aa8eb4966849fdae9c4c882210c6ec2c459a6beeef261e",
+  "docs/pc-premises.tsv": "86a2fd2804262d6e68a669c53aecd29e7ca1def5362f7d088122e7db51d2fd41",
+  "implementations/haproxy/pc-source/fingerprints.tsv": "c9d38971876da042dc1e43c22aac3e6c55a35ecbbd4911beaf3356ecd757dbca",
+  "implementations/haproxy/pc-source/impl.json": "5e7bdd659e19f18b2df801740fc0277b9e7c2aae351beebc7c627df3752bb81f",
+  "implementations/haproxy/pc-source/istep-basis.tsv": "91f0576c62a14816a26772d0df5d2a0d7aa63577f7991ee9cfdf774f5e5b1833",
+  "implementations/haproxy/pc-source/source-map.tsv": "a343cb9ed2457c66971ddb4cbe4148673f2dbfcba78b9f04996d71d1ab2288a7",
+  "implementations/nginx/pc-source/fingerprints.tsv": "2ede24bd6c4398ae8185b8d2a898791598d4ef6343455049beffca480daa9520",
+  "implementations/nginx/pc-source/impl.json": "7203211131d8b794b46bb61ae358fc16affa0ef005c0780633453260023d048b",
+  "implementations/nginx/pc-source/istep-basis.tsv": "5d683fed02540eef36fc73849de80c4b962d084aee8bd621bc50f88a684bb037",
+  "implementations/nginx/pc-source/source-map.tsv": "f48db9b88636ee6e12a30f9646700da15e918fac23fc0d5fbc171f4c25c57ed4"
+ },
+ "format": "pc-repro/1",
+ "outputs": {
+  "docs/pc-evidence-graph.json": "0fddacafe27286b617db2dc72ee1fa5d8c3969e409108c4c3013179441754323",
+  "docs/pc-report.md": "f333d77f09029e9fc35b5039dd1d03cb9fad325f9507da6d7514b2e16564cfd6"
+ },
+ "rocq": {
+  "implementations/haproxy/h1/theories/H1Main.v": "8e1700befbeaee3c0495683fcaecfb5256abf9096474a633c41a3ecd9bacc860",
+  "implementations/haproxy/h1/theories/H1Run.v": "5f50139db0efaae8497ddf0b7bbc1b9abdd56e2bffb5a3512921db3594584ba3",
+  "implementations/haproxy/theories/Verif/Bridge.v": "3b632a3451c435e933ab2898c0ec5c82978a7ed0913deececafac32f03b7a570",
+  "implementations/haproxy/theories/Verif/SameAsOriginal.v": "adcc58c295068152db504c330dedc7dc019c133230948424510c1ddeaee33035",
+  "implementations/haproxy/theories/Verif/Verif_clen.v": "913ad333c38e835fef09fce54e4dcad21c9382a20b96639f3919b891144a79ed",
+  "implementations/haproxy/theories/Verif/Verif_ext.v": "2e917f2559d30c12a232aef33f392691b4d786a3370c4587d0925096dd5a5f5d",
+  "implementations/haproxy/theories/Verif/Verif_hex2i.v": "7be0ccc913830196fafbc1362f72a45dccbeb691d70ded546214103ab68d7125",
+  "implementations/haproxy/theories/Verif/Verif_line.v": "8d2fd28a1f97c8f659e899bbaa493a7f82af683c62ab5a0ae3381017a14a5ce1",
+  "implementations/nginx/bridge/CallerCompose.v": "b1bd3001a06efc260efa691c8da3124ecbfd26711e861f5bdebd10080eb1d859",
+  "implementations/nginx/bridge/CallerHandoff.v": "26e222a6bfa7bc4b3e2d11c6cc1e14f1ab8acd1278e7104ec4dd187ba7d8fc47",
+  "implementations/nginx/bridge/PCCases.v": "8feaebe429fd70fd10776f96510f9610d1ed6d73074d76980bac35eedfde50d6",
+  "implementations/nginx/bridge/PCEvidNginx.v": "030ede8e8a05c68f74d294e9bb59032fabb5755bc3816dfc6cb81d7dc6779a47",
+  "implementations/nginx/bridge/PCNginxComp.v": "9ca86fcf680a1d30943d5d5e090560ee1cb2fbfe6b104f3c593dcb3cf81e1579",
+  "implementations/nginx/bridge/PCNginxHap.v": "2013d761403257258d8e9e180ed09803e1714aeffedf1d1c5dfedde3553e6066",
+  "implementations/nginx/bridge/PCNginxHapRun.v": "7099bf9db088467ebde61a1772d459aaf49ae33c8f71217ef3aba8b3f9218420",
+  "implementations/nginx/bridge/PCNgxConn.v": "68584d875b0930c4c521dce201a16348ebb2ef23bca51cbd11e0678b1fd3e9e9",
+  "implementations/nginx/bridge/PCNgxConnRun.v": "3c652a9be8893ead8f90ef0b5b69dfc6822c0100a371ce90f2e5d5c722029421",
+  "implementations/nginx/bridge/PCNgxCover.v": "1381d5735fcc3e5c08f94aa00643778cad1cd962f0cd6dae0be644cc363f8c65",
+  "implementations/nginx/bridge/PCNgxDecide.v": "903ee40c9fcd50351095fd5ca00f6218a77079993d950a17e472686b271d94ca",
+  "implementations/nginx/bridge/PCNgxFinal.v": "50eba76c9322e2d2c17ce4741238417a093ec368c60f61323495d04352169c39",
+  "implementations/nginx/bridge/PCNgxHapStage.v": "8f3b845ff69e3ca0bf4abdaf11a3dbbf0a9d414a68635f2833b8f7202676c4ee",
+  "implementations/nginx/bridge/PCNgxHapStageRun.v": "b4170e004bace435dae38c59b6141ee3dce45ec2229e4c95f47af300948c9ed8",
+  "implementations/nginx/e2e/ExE2E.v": "704557682bf8aeca3e37c7af27c33396a25dd5a2d759aa53c2777d71779b529a",
+  "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line.v": "706968c395a6fdcc1654e376478b4e9e16acbed74933782560f3da8ee911112e",
+  "implementations/nginx/proofs/ngx_http_process_request_header-proof/Verif_prh_header.v": "2c89bec6918b2174ef945b40d03dec6ca7f5c3888ef4641d2a61f2f5ad94094d",
+  "implementations/nginx/proofs/ngx_http_process_request_headers-proof/PrhHand.v": "411935c994dd4856bdb73944acef532035a91155160b334342985e812c79df6f",
+  "implementations/nginx/proofs/ngx_http_process_request_headers-proof/Verif_prh.v": "a8611ab35be106e23f9c144ca9a8de9784e59c96a8e863d2e6b768d82ae40855",
+  "implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_proj.v": "7bdfac7b18a9925c739bf63f83c0ec69f943f80d3f91ca3ba8f797c7a82d5b35",
+  "implementations/nginx/proofs/ngx_http_request_body_chunked_filter-proof/RbHand.v": "2958903cae167409bbe39c06498c8e32b04b1ed40d29a3ab183103a3f1d31b8b",
+  "implementations/nginx/proofs/ngx_http_validate_host-proof/Verif_host.v": "527df337bbb5253c156dd1663bd647ebb5871d9afac4fd92871b960a3c37ec54",
+  "theories/PCCore.v": "3a5cf1143d10b9ea85f273d97ac3408174ab2cc6652e9ed438729abfd15ed904",
+  "theories/PCEvid.v": "b271571ee30cbce2419041a4de19249b89ed0a79e09bfa52ed8e64a2eed2d436",
+  "theories/PCEvidHap.v": "e23ec2e8d84c877c5e31cd43468662bca6b606cc3a2109ff9bcac2365ca006d5",
+  "theories/PCEvidKit.v": "ee83c3d7f4aab31a8c4f5c833859ed83d6e911a300c658346468a4ea2c762fba",
+  "theories/PCHap.v": "9d1cbb8f517f7579b0a8657fbb41787c753ab37d41490b148ab4d5b8cb9148ac",
+  "theories/PCHapImpl.v": "dea51a0c19799ec26f4cacafaff379ff122945d621e212998838d2e637d1ad0b",
+  "theories/PCHapStage.v": "a580552684aa9b37af35f67bc1640c8f01a8c5c00b38a03d676acd4382b86d9d",
+  "theories/PCHapStagedInst.v": "fec903febc7f86d378e5bbbbb129c276065c5fa4745c9f304bcb6af492d087f9",
+  "theories/PCStaged.v": "ca871f761c5f4eb9b3ac22ff6c8da3b288a341f37b922b392e787e8d1792b94d"
+ },
+ "sources": {
+  "haproxy": {
+   "commit": "cf7df90c5e5f6e0629cfe1626be938c5739a8385",
+   "fingerprints": "c9d38971876da042dc1e43c22aac3e6c55a35ecbbd4911beaf3356ecd757dbca",
+   "version": "3.5.0"
+  },
+  "nginx": {
+   "commit": "6c42faed5ed3b296074dfe59dea3d9312118702f",
+   "fingerprints": "2ede24bd6c4398ae8185b8d2a898791598d4ef6343455049beffca480daa9520",
+   "version": "1.31.10"
+  }
+ },
+ "toolchain": {
+  "dune-project": "e7aaecaee57119d6aca893ab4344190971e3d8be00553a41bf0a56c720b04723",
+  "flake.lock:nixpkgs": {
+   "narHash": "sha256-/x8d4PRON8Hla+QqnVZEWD9ltn1/F8QF506et/fsdSc=",
+   "rev": "9215894a320ddc5c43b6bae70a5aee66b7fe061a"
+  },
+  "flake.nix": "473a68e0d266d1d3203bae338fedbd7a6ceb3dc319a2f718402e89be210a2601"
+ }
+}

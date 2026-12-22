@@ -1,0 +1,13 @@
+id	impl	scope	edge	obligation	kind	audit	ref	status	deps	trust	tags	discharges	premises	witnesses	aux
+G1	any	-	I -> M -> P	PC38: InitCorr, InternalPres, ObsStepSim, EnvBack give I ⊑ M on Env	machine	closed	PCEvid.evidence_sufficient	proved	-	-	-	-	-	-	-
+S1	relay 0.1.0	standalone	C -> SStep	relay_init gives SInit (implementations/relay/pc-source/source-map.tsv R01)	review	-	docs/relay-audit.md	assumed	-	-	init	-	-	-	-
+S2	relay 0.1.0	standalone	C -> SStep	relay_move is the internal step SSMove (R03); nothing else of the C program is internal	review	-	docs/relay-audit.md	assumed	-	-	internal	-	-	-	-
+S3	relay 0.1.0	standalone	C -> SStep	relay_recv and relay_flush are SSRecv and SSFlush (R02, R04)	review	-	docs/relay-audit.md	assumed	-	-	obs	-	-	-	-
+S4	relay 0.1.0	standalone	C -> SStep	the C program stays in SEnv (the environment closed backwards along C steps)	review	-	docs/relay-audit.md	assumed	-	-	envback	-	-	-	-
+S5m	relay	-	SStep -> RStep	Evidence of SStep against RStep on SEnv (InitCorr, InternalPres, ObsStepSim, EnvBack)	machine	closed	PCSynth.synth_evidence	proved	-	-	init internal obs envback	-	S6 S7	-	-
+S6	relay	standalone	input domain	every byte received is below 256	assumption	-	docs/relay-audit.md	assumed	-	-	domain	-	-	-	-
+S7	relay	standalone	configuration	at most max bytes in total, max <= RELAY_CAP	assumption	-	docs/relay-audit.md	assumed	-	-	config	-	-	-	-
+S8	relay 0.1.0	standalone	source	the source is the one fingerprinted (implementations/relay/pc-source/fingerprints.tsv), read by hand	review	-	docs/relay-audit.md	assumed	-	-	trust	-	-	-	-
+S9	relay	-	SStep -> RStep	conformance of SStep to RStep on SEnv, directly and through the PCEvidKit.Case instance	machine	closed	PCSynth.synth_conforms PCSynth.synth_case_conforms	proved	G1 S5m	-	-	-	S6 S7	-	-
+S9w	relay	-	SStep (witness)	a reachable run in SEnv with two internal moves, observed as one receive and one flush	machine	closed	PCSynth.synth_witness	proved	S9	-	-	-	-	-	-
+S10	relay 0.1.0	standalone	C -> RStep	the C relay conforms to RStep	claim	-	-	conditional	S1 S2 S3 S4 S9 S5m S6 S7	S8	-	-	-	S9w	-

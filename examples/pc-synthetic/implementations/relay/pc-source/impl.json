@@ -1,0 +1,52 @@
+{
+  "format": "pc-impl/1",
+  "id": "relay",
+  "name": "synthetic relay",
+  "role": "PC125 synthetic component (not an HTTP implementation)",
+  "version": "0.1.0",
+  "version_series": "0.1.x",
+  "language": "C",
+  "upstream": {
+    "repo": "examples/pc-synthetic/implementations/relay/src (in this repository)",
+    "ref": "-",
+    "commit": "d4235748caef1bf2c8bd2fa011bc617bc0d28fab",
+    "fetch": "none: the source is in the repository",
+    "src_env": "PC_SYNTH_SRC"
+  },
+  "build": {"text": "not built: the method reads the source only", "rows": []},
+  "config": {"text": "max <= RELAY_CAP: the run sees at most max bytes in total", "rows": ["S7"]},
+  "input_domain": {"text": "every byte below 256", "rows": ["S6"]},
+  "runtime": {"text": "none beyond the configuration", "rows": []},
+  "trust": {"text": "the source is read against PCSynth.SStep by hand", "rows": ["S8"]},
+  "source_audit": {
+    "dir": "implementations/relay/pc-source",
+    "doc": "docs/relay-audit.md",
+    "model": "theories/PCSynth.v",
+    "step": "SStep",
+    "init": "SInit",
+    "conn_rows": ["S1", "S2", "S3", "S4"],
+    "body_evidence": [{"kind": "evidence"}]
+  },
+  "observation": {
+    "label": "PCSynth.slab",
+    "projection": "PCSynth.spi",
+    "projection_rows": ["S5m"],
+    "choice_rows": [],
+    "text": "slab sends receives and flushes to RStep labels and the move to None; spi is out ++ buf"
+  },
+  "evidence": {
+    "impl_key": "relay",
+    "claim": "S10",
+    "impl_model": "PCSynth.SStep",
+    "conn_model": "PCSynth.RStep",
+    "profile": "PCSynth.RStep",
+    "evidence_theorem": "PCSynth.synth_evidence",
+    "profile_theorem": "PCSynth.synth_conforms",
+    "witness": "PCSynth.synth_witness",
+    "rocq_files": ["theories/PCSynth.v"],
+    "tasks": 1,
+    "required_tags": ["domain", "config"],
+    "optional_tags": [],
+    "premise_names": ["SEnv"]
+  }
+}
