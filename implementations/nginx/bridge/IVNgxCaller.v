@@ -61,6 +61,18 @@ Module BSC := NginxFV.SpecBodyCaller.
 
 (** ** The state *)
 
+(** Why a request ended with no result of the semantics.  [CutRead],
+    [CutMem] are the environment, [CutCap] a configured limit; for the
+    others the semantics has no account of what the callee decided: the
+    caller's contract gives its return code only. *)
+Inductive cut : Type :=
+| CutRead     (* a read failed: the peer closed, an error, or the read event could not be registered *)
+| CutMem      (* no memory *)
+| CutCap      (* a configured limit: the buffers' size or number, the number of header lines *)
+| CutUri      (* ngx_http_process_request_uri refused *)
+| CutServer   (* ngx_http_set_virtual_server failed *)
+| CutAfter.   (* anything that ends the request after the header loop and is not in the semantics *)
+
 (** How the caller ended.  [w]: what it had read. *)
 Inductive ending : Type :=
 | ELine (w : list Z) (rc : Z)                 (* the request-line parser's error *)
@@ -71,7 +83,7 @@ Inductive ending : Type :=
 | EPrh (w : list Z) (o : P.prh_out)           (* the header processing refused *)
 | EBody (w : list Z)                          (* malformed chunked body *)
 | EAcc (w : list Z) (pos : Z) (out : list Z)  (* accepted: the next byte's offset in [w]; the body *)
-| EEarly (w : list Z).                        (* cut off: a limit, a timeout, no memory, the peer closed *)
+| EEarly (w : list Z) (y : cut).              (* ended with no result of the semantics *)
 
 Inductive phase : Type :=
 | PLine (c : CL.cfg)
@@ -89,10 +101,23 @@ Definition got (p : phase) : list Z :=
   | PHead h | PPrh h _ | PClose h _ => HSC.h_w h
   | PLen c => BSC.l_w c
   | PChunk c => BSC.k_w c
-  | PEnd (ELine w _ | EHost w | E09 w | EHeader w | EHand w | EPrh w _ | EBody w | EAcc w _ _ | EEarly w) => w
+  | PEnd (ELine w _ | EHost w | E09 w | EHeader w | EHand w | EPrh w _ | EBody w | EAcc w _ _ | EEarly w _) => w
   end.
 
 Definition is_end (p : phase) : bool := match p with PEnd _ => true | _ => false end.
+
+(** The endings by what they say of the request (IV-F20): a complete one,
+    a refusal that the semantics describes, a limit of the configuration,
+    the environment, or a decision it does not describe. *)
+Inductive outcome : Type := OComplete | ORefused | OLimit | OEnvironment | OUnknown.
+Definition outcome_of (e : ending) : outcome :=
+  match e with
+  | EAcc _ _ _ | E09 _ => OComplete
+  | ELine _ _ | EHost _ | EHeader _ | EHand _ | EPrh _ _ | EBody _ => ORefused
+  | EEarly _ CutCap => OLimit
+  | EEarly _ (CutRead | CutMem) => OEnvironment
+  | EEarly _ (CutUri | CutServer | CutAfter) => OUnknown
+  end.
 
 (** The callees, as they are called. *)
 Inductive call : Type :=
@@ -105,6 +130,22 @@ Record cst : Type := St { c_ph : phase; c_rq : Q.req; c_ls : list S.line; c_tr :
 
 Definition line_call (c : CL.cfg) : RL.result := RL.parse (CL.cbuf c) (CL.c_pos c) (CL.c_m c).
 Definition head_call (h : HSC.hcfg) : HD.out := HD.parse false false (HSC.hbuf h) (HSC.h_pos h) (HSC.h_m h).
+
+(** When the caller can end with no result.  In the two loops: only while
+    the parser asks for more bytes, or, in the header, at a line that is to
+    be stored (its number, its memory); so never at a line that the parser
+    ended or refused, and never at the empty line.  Before the Host check:
+    the URI, the memory or the virtual server.  After the header loop: with
+    [CutAfter] only, at any point (by reading, docs/iv-final.md). *)
+Definition may_cut (p : phase) (y : cut) : Prop :=
+  match p with
+  | PLine c => RL.r_rc (line_call c) = RL.NGX_AGAIN /\ (y = CutRead \/ y = CutMem \/ y = CutCap)
+  | PHost _ _ => y = CutUri \/ y = CutMem \/ y = CutServer
+  | PHead h => ((exists m, head_call h = HD.OAgain m) /\ (y = CutRead \/ y = CutMem \/ y = CutCap)) \/
+      ((exists k m l, head_call h = HD.ODone k m /\ HSC.field (HSC.hbuf h) m = [l]) /\ (y = CutMem \/ y = CutCap))
+  | PPrh _ _ | PClose _ _ | PLen _ | PChunk _ => y = CutAfter
+  | PEnd _ => False
+  end.
 
 (** The header loop starts on the buffer the line ended in, at its
     [b->pos]. *)
@@ -176,8 +217,8 @@ Section Caller.
   | SChunkEnd c kb sz q ls tr : BSC.kcall c = BC.ODone kb sz ->
       CStep (St (PChunk c) q ls tr) (St (PEnd (EAcc (BSC.k_w c) (BSC.k_d c + kb + 1) (BSC.k_out c))) q ls tr)
   | SChunkBad c sz q ls tr : BSC.kcall c = BC.OInval sz -> CStep (St (PChunk c) q ls tr) (St (PEnd (EBody (BSC.k_w c))) q ls tr)
-  (* what the semantics does not model ends the request where it is *)
-  | SEarly p q ls tr : is_end p = false -> CStep (St p q ls tr) (St (PEnd (EEarly (got p))) q ls tr).
+  (* what the semantics does not model ends the request where it is, but only where [may_cut] says *)
+  | SEarly p y q ls tr : may_cut p y -> CStep (St p q ls tr) (St (PEnd (EEarly (got p) y)) q ls tr).
 
   Inductive CStar : cst -> cst -> Prop :=
   | CS0 s : CStar s s
@@ -199,5 +240,5 @@ Section Caller.
 
   (** A caller that is done takes no step. *)
   Lemma end_stuck e q ls tr s : ~ CStep (St (PEnd e) q ls tr) s.
-  Proof. intros H. inversion H; subst; discriminate. Qed.
+  Proof. intros H. inversion H; subst. contradiction. Qed.
 End Caller.
