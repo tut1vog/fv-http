@@ -298,6 +298,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 18. [`p3-v16.md`](p3-v16.md)：P3-IV-B-FINAL 阶段报告。P3-F10 区分三种非空见证；P3-141 是与 PES 入口的接口表，P3-142–P3-143 是 RFC 参考后端实例，P3-144 是联合执行见证，P3-145 是证据等级与适用范围。
 19. [`p3-v17.md`](p3-v17.md)：P3-IV-C 冻结前审计。P3-148 是观察与精化关系的蕴含矩阵，P3-149 是组合定理的条件表，P3-152 是开放义务的最终状态，P3-153 是给 MT 的接口说明；覆盖表在 [`profile-v3-coverage.md`](profile-v3-coverage.md)。
 11. [`pes-v8.md`](pes-v8.md)：PES-III-C1-B。PES71、PES72 是量化范围与三种输入域，PES73–PES75 是受限域合同的迁移及其与原合同的关系，PES74 含 ES 响应成帧的受限域版本，PES76、PES77 是四层观察与复合，PES78 是联合不变量，PES79 是合成验证。代码在 `theories/PESDomain.v`、`theories/PESJointInv.v`。
+20. [`p3-final.md`](p3-final.md)：Profile 3.0 正式冻结。P3-156 是依赖分类与外部依赖的版本管理，P3-157 是冻结清单与变更规则，P3-159 是剩余义务的归属；冻结记录在文末。
 12. [`pes-v9.md`](pes-v9.md)：PES-III-C2-A。PES81、PES82 是四个流式合同的量化范围与组件投影，PES83–PES86 是由组件推出的四个字段（`c_prefix` 只在合法域上），PES87 是 `c_lim` 的独立性，PES88 是合法域、可达域与全称合同的关系，PES89 是扩展的合同入口，PES90 是更新的来源矩阵。代码在 `theories/PESStream.v`、`theories/PESStreamMigrate.v`。
 13. [`pes-v10.md`](pes-v10.md)：PES-III-C2-B。PES91、PES92 是响应合同的审计与组件投影，PES93–PES96 是 `c_online`、`c_ef` 的推导，PES97 是 `PrefixC` 使用位置的审计表，PES98 是合法请求类型上的实例化，PES99 是两个统一入口，PES100 是更新的来源矩阵。代码在 `theories/PESResp.v`、`theories/PESEntry.v`。
 14. [`pes-v11.md`](pes-v11.md)：PES-III-D1。PES101 是执行状态中请求类型的出现位置，PES102–PES106 是遗忘映射、状态对应、单步模拟与可达状态，PES107 是 `SafeS` 的迁移，PES108 是交付计数结论的量化范围，PES109 是原实例上的合法域安全入口，PES110 是矩阵与未决义务的最终状态。代码在 `theories/PESExec.v`、`theories/PESExecEntry.v`。

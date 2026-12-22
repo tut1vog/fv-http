@@ -42,7 +42,7 @@ flowchart TD
     PES["Profile–执行–走私对应 PES<br/>接口与桥接审计、合同分类、单跳统一定理"] -->|已证：pes09_h1、pes09_ext、pes06_contracts（复用 ILSD、CompTrace、ESE2E）| H
     C -->|已证：Profile 契约是 pes09 的前提| PES
     P3 -->|已证：PC 链级符合性 conn_backend_conforms → pes143、pes144（nginx 第二跳的 GuarE、CausalE）| PES
-    C -->|已证：p3_i_baseline（保守嵌入、连接观察域上严格更强）| P3["Profile 3.0 P3-I<br/>有状态行为 Profile：SP、三个观察域"]
+    C -->|已证：p3_i_baseline（保守嵌入、连接观察域上严格更强）| P3["Profile 3.0（已冻结，P3-FINAL）<br/>有状态行为 Profile：SP、三个观察域"]
     INV -->|复用：Reach| P3
     Y["真实实现与部署"] -.->|待证：外部义务 O5/O6/O9/O10| K
     MT["元理论 MT-I<br/>研究域、Expressive、Adequate、Decidable、CentralQuestion"] -->|已证：sd_v10_dtoken_adequate、sd_v10_dauth_adequate（条件）| H
@@ -181,7 +181,8 @@ flowchart TD
 | PC 实现符合性 → P3 顺序观察包含（P3-IV-A） | 已证（环境域上；单射分类时等价；不是按步模拟） | `P3PC.conforms_oobs`、`P3PC.conforms_iff_oobs`、`P3PC.evidence_oobs`、`P3PC.oobs_fintrace`、`P3PC.lsp_reach`、`P3PCNgx.ngx_impl_p3`、`P3PCNgx.ngx_impl_p3_iff` | 带观察的迁移系统经输入输出分类成为 P3 对象；PC 的环境原样作为域；C 代码到实现模型的证据不在机器证明内，见 [`p3-v14.md`](p3-v14.md) |
 | PC 链级组合 → P3 系统级顺序包含（P3-IV-B） | 已证（条件性：后端实现 `Evidence` 为前提；环境域上） | `P3Chain.evid_sys_oobs`、`P3Chain.agree_iff`、`P3Chain.oobsleon_proj`、`P3Chain.sys_front`、`P3Chain.fwd_not_commit`、`P3Chain.chain_entry`、`P3NgxChain.ngx_conn_p3`、`P3NgxChain.conn_backend_p3` | 联合事件全部观察，关闭显式；转发不是后端提交；C 代码到 `IStep` 是人工审计，见 [`p3-v15.md`](p3-v15.md) |
 | `IStep` ‖ RFC 参考后端 → 联合 profile（P3-IV-B-FINAL） | 已证（nginx 的 `Env` 上；后端证据是参考模型的自反事实）；联合执行见证 | `P3NgxRfc.bref_evidence`、`P3NgxRfc.ngx_rfc_conforms`、`P3NgxRfc.ngx_rfc_p3`、`P3NgxRfc.joint_witness`、`P3NgxRfc.joint_witness_chain` | 给 PES 的 `PESChain.pes140_impl` 提供具名的符合性前提；见 [`p3-v16.md`](p3-v16.md) |
-| Profile 3.0 各阶段 → 冻结前统一入口（P3-IV-C） | 已证（组合，无新模型）；候选冻结清单 | `P3PreFreeze.p3_prefreeze`、`P3PreFreeze.p3_stages`、`P3PreFreeze.p3_matrix` | 关系矩阵按 PROVED / CONDITIONAL / DISPROVED / OPEN / NOT_COMPARABLE 标注；清单由 `scripts/check-p3-candidate.py` 检查，本轮不冻结；见 [`p3-v17.md`](p3-v17.md) |
+| Profile 3.0 各阶段 → 冻结前统一入口（P3-IV-C） | 已证（组合，无新模型）；候选冻结清单 | `P3PreFreeze.p3_prefreeze`、`P3PreFreeze.p3_stages`、`P3PreFreeze.p3_matrix` | 关系矩阵按 PROVED / CONDITIONAL / DISPROVED / OPEN / NOT_COMPARABLE 标注；候选清单已由 P3-FINAL 的冻结清单取代；见 [`p3-v17.md`](p3-v17.md) |
+| Profile 3.0 → 冻结版本（P3-FINAL） | 已证（组合，无新模型）；**FROZEN** | `P3Final.p3_final`、`P3Final.p3_compat` | 冻结清单 `docs/p3-v3-frozen.txt` 含 P3 内部依赖闭包，外部依赖一层并标明归属；由 `scripts/check-p3-freeze.py` 严格检查；桥接实例不冻结；见 [`p3-final.md`](p3-final.md) |
 | 元理论 MT-I：研究域与三个性质 | 已证（抽象框架）；HTTP 研究域上未证 | `MTCentral.central_decompose`、`MTCentral.central_system`、`MTCentral.impl_decision`、`MTCentral.id_expressive_adequate`、`MTNonVacuity.nontrivial_excludes`、`MTToy.toy_central` | 基础文件不依赖候选定义（`scripts/mt-indep.py`）；可表达性与充分性单独可被退化满足，实质在可判定性与构造约束，见 [`mt-v1.md`](mt-v1.md) |
 | SD v1.0、DA、P3 → MT | 已证（条件性：SD 载体上；P3 一元上下文） | `MTBridge.sd_v10_dtoken_adequate`、`MTBridge.sd_v10_dauth_adequate`、`MTBridge.dauth_cover_needed`、`MTBridge.sd_v10_readings_complete`、`MTBridge.p3_obsle_over`、`MTBridge.p3_obsle_not_under` | 充分性的前提依标准而不同（无条件、`PairCover`、排中律）；P3 精化是 Over 层，不是精确等价，见 [`mt-v1.md`](mt-v1.md) MT05、MT10 |
 | 语义与有效终极命题（MT-II-A） | 已证（抽象框架） | `MTSemanticStrength.cq_iff_logical`、`MTSemanticStrength.lem_central`、`MTEffective.effective_semantic`、`MTEffective.effective_raw_decider`、`MTRepresentation.representation`、`MTCharacterization.pointwise_not_global` | 语义命题等价于逐点排中律；有效命题给出 Σ 类型判定器；可表达性是区分等价类的上下文精确关系，满射时才是商嵌入（`MTCharacterization.quot_corr`），见 [`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md) |
