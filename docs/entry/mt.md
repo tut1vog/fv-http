@@ -44,6 +44,9 @@
 <!-- entry results-main 1183 -->
 - **元理论 MT-IV-FINAL：可判定性综合。** [`docs/mt-v14.md`](mt-v14.md)。语义充分、逐对象判定、系统级判定、模型内保证分四层，逐步列出所需前提；Rocq 层有一条完整的充分条件链（`MTSynth.object_dec`、`MTSynth.system_dec`）；空域和单一实例的可判定不说明问题。固定 HTTP 候选的统一判定仍为 OPEN。
 
+<!-- entry results-main 1184 -->
+- **元理论 MT-V-A：四项研究目标的联合元理论。** [`docs/mt-v15.md`](mt-v15.md)。分别可满足不等于联合可满足（`MTJoint.separate_not_joint`）；不限定候选类时，按答案构造的候选同时满足四项（`MTJoint.trivial_joint`）；实现保证另需观察覆盖（`MTJoint.impl_guarantee`）。框架与候选无关，不评价 Profile v3。
+
 <!-- entry results-proved 1280 -->
 - MT01–MT10（MT-I）：研究域与合法组合、非空性与标准非平凡性；实现与 Profile 的双层语义；三层观察与 α 的信息来源；Over、Under、Exact 三层上下文关系与安全迁移、单体与上下文等价的分离；独立标准的接口与轨迹层表示；三种强度的可表达性；可达观察上的可靠性、完备性与违反方向的逻辑原则；有效表示与四种可判定性；NV1–NV7 退化见证；终极命题的分解、系统级迁移、条件判定与有限非平凡实例；SD v1.0、DA、P3 的接入；
 
@@ -86,6 +89,9 @@
 
 <!-- entry results-proved 1293 -->
 - MT-F42–MT-F45、MT131–MT140（MT-IV-FINAL）：代表元三层与模型内反例；细化的四种情形；携带数据的有限统一；定义桥接、系统级判定、停机规约、受限域与表示变换；否定结果分类；
+
+<!-- entry results-proved 1294 -->
+- MT-F46–MT-F48、MT141–MT150（MT-V-A）：抽象谓词沿可计算因子映射传递；研究上下文、候选与联合命题；分别与联合存在；目标间的蕴含与独立性；实现保证迁移；平凡满足审计；
 
 <!-- entry roadmap-done 1970 -->
 | 元理论 MT-I（MT01–MT10） | 完成：研究域 `Universe`（先于候选固定，基础文件不依赖候选定义）；双层语义 `ProfileSpace`；三层观察与 `SecDef`；`CompOver`、`CompUnder`、`CompExact`、`SecRel` 与单体等价的分离；独立标准、轨迹层表示与独立性审计；`Overapprox`、`Expressive`、`FunctionalExpressive`（原名 `EffExpressive`）；`SafetySound`、`SafetyComplete`、`Adequate`；`Pres`、`Decidable` 与逻辑、有界、有限轨迹可判定性；NV1–NV7；`CentralQuestion`、分解与重组、`central_system`、`impl_decision`、`central_nontrivial`；合成实例 `toy_central`；SD v1.0、DA、P3 的桥接；Profile v3、SD v1.0 的义务清单。没有修改任何冻结定义 | [`mt-v1.md`](mt-v1.md) |
@@ -130,8 +136,11 @@
 <!-- entry roadmap-done 1983 -->
 | 元理论 MT-IV-FINAL（MT-F42–MT-F45、MT131–MT140） | 完成：`modn_image_total`、`no_computable_rep`、`semantic_refinement_not_enough`、`finite_uniform_data`、`object_dec`、`system_dec`、`totalon_not_total`、`decideson_not_totalon`、`equivalent_representations`；MT-IV 闭合 | [`mt-v14.md`](mt-v14.md) |
 
+<!-- entry roadmap-done 1984 -->
+| 元理论 MT-V-A（MT-F46–MT-F48、MT141–MT150） | 完成：`refine_computable`、`Context`、`Candidate`、`Joint`、`separate_not_joint`、`trivial_joint`、`faithful_strong`、`impl_guarantee`、`impl_exact` | [`mt-v15.md`](mt-v15.md) |
+
 <!-- entry roadmap-coverage 2570 -->
-| 元理论 MT-V 及以后 | HAProxy 分阶段模型与前端上下文中的执行到 SD 载体映射；真实 RFC 读取器的一般消息终点报告；带内容的载体扩展与 SD 请求完整性分层的对应；多跳链上的同一分解；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md)、[`mt-v6.md`](mt-v6.md)、[`mt-v7.md`](mt-v7.md)、[`mt-v8.md`](mt-v8.md)、[`mt-v9.md`](mt-v9.md)、[`mt-v10.md`](mt-v10.md)、[`mt-v11.md`](mt-v11.md)、[`mt-v12.md`](mt-v12.md)、[`mt-v13.md`](mt-v13.md)、[`mt-v14.md`](mt-v14.md) 尚未解决的问题 |
+| 元理论 MT-V-B 及以后 | HAProxy 分阶段模型与前端上下文中的执行到 SD 载体映射；真实 RFC 读取器的一般消息终点报告；带内容的载体扩展与 SD 请求完整性分层的对应；多跳链上的同一分解；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md)、[`mt-v6.md`](mt-v6.md)、[`mt-v7.md`](mt-v7.md)、[`mt-v8.md`](mt-v8.md)、[`mt-v9.md`](mt-v9.md)、[`mt-v10.md`](mt-v10.md)、[`mt-v11.md`](mt-v11.md)、[`mt-v12.md`](mt-v12.md)、[`mt-v13.md`](mt-v13.md)、[`mt-v14.md`](mt-v14.md)、[`mt-v15.md`](mt-v15.md) 尚未解决的问题 |
 
 <!-- entry limitations-scope 3200 -->
 | MT-I | 终极命题只有定义与抽象结果，没有在 HTTP 研究域上证明或证伪；合成实例 `MTToy` 是合成模型（E1），研究域无限；组合只有统一上下文中同质组件的形式（全是实现或全是 profile），不含混合组合；SD v1.0 与 DA 标准的对应只在 SD 载体上陈述，研究域观察到载体的映射未定义；P3 只以一元上下文接入；判定过程的可计算性是元层面的解读（闭合、无公理的 Rocq 项），没有内部的可计算性理论；标准与 SD 的独立性、代码不含判决都是源码审计，不是定理 | [`mt-v1.md`](mt-v1.md) MT03、MT09、MT10 |
@@ -175,6 +184,9 @@
 
 <!-- entry limitations-scope 3213 -->
 | MT-IV-FINAL | 固定 HTTP 候选在非平凡合法域上的判定算法与不可判定边界均未建立；系统级链条只在 Rocq 层；部分停机反例用极小模型 | [`mt-v14.md`](mt-v14.md) |
+
+<!-- entry limitations-scope 3214 -->
+| MT-V-A | 框架与候选无关，未装配 Profile v3 与 SD v1.0；应固定哪个候选类没有回答；反例是极小系统；事实忠实性是外部证据 | [`mt-v15.md`](mt-v15.md) |
 
 <!-- entry architecture-graph 2400 -->
     MT["元理论 MT-I<br/>研究域、Expressive、Adequate、Decidable、CentralQuestion"] -->|已证：sd_v10_dtoken_adequate、sd_v10_dauth_adequate（条件）| H
@@ -229,6 +241,9 @@
 <!-- entry architecture-relations 6924 -->
 | 语义充分性 → 系统级判定（MT-IV-FINAL） | 条件性（一般抽象层） | `MTSynth.object_dec`、`MTSynth.system_dec` | 还需抽象值上的判定数据与统一精确列表，见 [`mt-v14.md`](mt-v14.md) |
 
+<!-- entry architecture-relations 6925 -->
+| 四项研究目标 → 联合命题（MT-V-A） | 框架已定；一般层结果条件性 | `MTJoint.Joint`、`MTJoint.trivial_joint`、`MTJoint.impl_guarantee` | 联合命题需固定上下文和候选类，见 [`mt-v15.md`](mt-v15.md) |
+
 <!-- entry guide-concepts 6010 -->
 | 研究域（MT） | `MTUniverse.Universe`、`MTUniverse.LegalI`、`MTUniverse.CritNonTrivial` | 实现、环境、组合上下文、执行轨迹、共同观察与独立标准，先于候选对象固定；标准非平凡是研究域层面的要求，不要求单个系统同时安全与不安全 |
 | 上下文安全等价（MT） | `MTContext.CompOver`、`MTContext.CompExact`、`MTContext.SecRel`、`MTContext.MonoEq` | 统一关系相关的组件放进同一合法上下文，比较实现组合与 Profile 组合的观察集合；Over 层支持模型安全向实现迁移，Exact 层双向迁移；单体等价更弱 |
@@ -268,6 +283,7 @@
 12. [`mt-v12.md`](mt-v12.md)：MT-IV-C。三种可判定、计算性主张审计、外部库评估与依赖决策。代码在 `theories/MTComput.v`。
 13. [`mt-v13.md`](mt-v13.md)：MT-IV-D。语义充分性到抽象判定器的条件与反例。代码在 `theories/MTRelDec.v`。
 14. [`mt-v14.md`](mt-v14.md)：MT-IV-FINAL。四层传递条件、否定结果分类、对研究目标第三项的义务矩阵。代码在 `theories/MTSynth.v`。
+15. [`mt-v15.md`](mt-v15.md)：MT-V-A。四项研究目标的联合形式化与平凡满足审计。代码在 `theories/MTJoint.v`。
 
 <!-- entry theorems-lines 3120 -->
 
@@ -598,4 +614,20 @@
 | `MTSynth.totalon_not_total`、`MTSynth.decideson_not_totalon` | 三种停机规约严格不同 | 参考模型 |
 | `MTSynth.single_instance_computable` | 单一实例由常值程序判定 | 逻辑二选一 |
 | `MTSynth.equivalent_representations` | 双向可计算归约保持可计算性 | `PreComposes` |
+
+<!-- entry theorems-lines 3192 -->
+
+## 70. 元理论 MT-V-A（MT-F46–MT-F48、MT141–MT150）
+
+见 [`mt-v15.md`](mt-v15.md)。与候选无关的框架与极小实例；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTRelDec.refine_computable` | 抽象谓词沿可计算因子映射传递 | 模型复合封闭 |
+| `MTJoint.separate_not_joint` | 各项分别有候选达到，联合没有 | 两个候选的类 |
+| `MTJoint.trivial_joint` | 不限候选类时联合命题可由查表候选满足 | 判定数据、见证、事实一致 |
+| `MTJoint.expressive_std_iff_some_sd` | 单一标准的表达能力即存在充分谓词 | — |
+| `MTJoint.faithful_strong` | 充分性给出强解释 | 解释非空、事实忠实 |
+| `MTJoint.linked_iff_transfer` | 全部抽象谓词可迁移等价于观察覆盖 | — |
+| `MTJoint.impl_guarantee`、`MTJoint.impl_exact` | 实现保证与其反向 | 连接、充分、判定；精确覆盖 |
 

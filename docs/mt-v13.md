@@ -72,7 +72,7 @@
 | 情形 | 结果 | 定理 |
 | --- | --- | --- |
 | 有因子映射 `g`（Rocq 层） | 判定器传递 | `MTRelDec.effective_refine` |
-| 模型层有可计算的 `g` 且复合封闭 | 保持 | `MTRelDec.refine_preserves`、`MTComput.preserve` |
+| 模型层有可计算的 `g`、可计算的抽象谓词且复合封闭 | 保持 | `MTRelDec.refine_computable`（复用 `MTComput.preserve`）、`MTRelDec.refine_correct`（MT-F46；原 `MTRelDec.refine_preserves` 以复合后性质可计算为前提，只是改写） |
 | 模型复合封闭，只有语义细化 | 可能失效 | `MTRelDec.semantic_refinement_not_enough` |
 | `g` 可计算，模型不复合封闭 | 可能失效 | `MTRelDec.refinement_not_effective` |
 

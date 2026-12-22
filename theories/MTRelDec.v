@@ -31,6 +31,7 @@
       (a computable abstract decider, no computable representative).
     - MT-F44: [refine_preserves], [semantic_refinement_not_enough].
     - MT-F45: [finite_uniform_data], [finite_uniform_runs].
+    - MT-F46: [refine_computable], [refine_correct].
 
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
@@ -387,6 +388,21 @@ Proof.
   split; [intros x y H; unfold beta in H; rewrite H; reflexivity|].
   split; [exact E|]. split; [intros n; symmetry; apply R|]. split; [exact NF|exact NP].
 Qed.
+
+(** ** MT-F46 *)
+(** The transfer proper: from a computable predicate on the coarse
+    abstract values and a computable factor map to the predicate on the
+    fine ones.  ([refine_preserves] above starts from the composed
+    predicate and only rewrites it.) *)
+Theorem refine_computable (M : Model) (g : nat -> nat) (QA : nat -> Prop) :
+  Composes M -> ComputableFun M g -> Computable M QA -> Computable M (fun b => QA (g b)).
+Proof. intros C F H. exact (preserve M g (fun b => QA (g b)) QA C F (fun _ => iff_refl _) H). Qed.
+
+Theorem refine_correct {X} (W : X -> Prop) (alpha beta : X -> nat) (g : nat -> nat) (Q : X -> Prop)
+    (QA : nat -> Prop) :
+  (forall x, W x -> alpha x = g (beta x)) -> (forall x, W x -> (Q x <-> QA (alpha x))) ->
+  forall x, W x -> (Q x <-> QA (g (beta x))).
+Proof. intros F H x Wx. rewrite <- (F x Wx). exact (H x Wx). Qed.
 
 (** ** MT-F45 *)
 Definition finite_uniform_data {I X} (eqI : forall i j : I, {i = j} + {i <> j}) (Q : I -> X -> Prop)

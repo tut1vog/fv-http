@@ -2,13 +2,15 @@
 
     - MT132, bridges: [decidable_absdec] ([MTDecision.Decidable] is an
       abstract decider with the identity abstraction on valid codes),
-      [obsrep_absdec], [computable_on_data].
+      [obsrep_absdec].  ([MTDecision.Decidable D] is the correctness
+      specification of a given function [D], not the existence of one.)
     - MT133: [object_dec] (a factorisation through the abstraction and
       decision data for the predicate on abstract values decide each
       legal object).
     - MT134: [system_dec] (with a uniform exact listing of the abstract
       values of each legal system, "every observation of the system is
-      good" is decided).
+      good" is decided; the observations of legal systems must lie in
+      the research domain, hypothesis [Inside]).
     - MT135: three halting specifications, [Decides], [TotalOn],
       [DecidesOn]; [decides_totalon], [totalon_decideson], and both
       converses fail ([totalon_not_total], [decideson_not_totalon]).
@@ -55,9 +57,10 @@ Section System.
   Defined.
 End System.
 
-(** A closed instance: a system is a bound, its observations the numbers
-    up to it, the abstraction is parity and the property is "even or
-    odd at most the bound". *)
+(** A closed instance: a system is a bound, its observations are the
+    numbers up to it, the abstraction is parity and the property is
+    evenness.  The decider answers whether every number up to the bound
+    is even. *)
 Definition parity_values (s : nat) : list bool := match s with 0 => [true] | S _ => [true; false] end.
 
 Theorem parity_values_exact s a :
