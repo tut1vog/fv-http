@@ -1,0 +1,72 @@
+{
+ "schema": "eval-check/1",
+ "round": "round-6",
+ "note": "推导定理固定字节的检查状态（协议 v8 第 5 节）。round-5 把没有比对的情形记为 instance = none；本轮如实记为 not_checked，不计为没有来源特化。",
+ "rows": [
+  {
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "Browser.csd_hijack",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "Browser.csd_smuggles",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "ConnState.first_request_routing",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "ConnState.pause_desync",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "ExpectTiming.expect_timing_safe",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "H2Trans.ex_cl_verbatim_smuggles",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "RespWriters.node_cl_poison",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "TwoHop.first_request_routing_pair",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  },
+  {
+   "theorem": "TwoHop.two_hop_no_hv",
+   "status": "not_checked",
+   "why": "EVAL 各轮都没有把这条定理陈述中的固定字节与来源的例子逐字比对；round-5 的 instance = none 是未检查，不是检查后未发现"
+  }
+ ]
+}

@@ -1,0 +1,172 @@
+{
+ "schema": "eval-split/1",
+ "round": "round-6",
+ "note": "round-5 每一行推导的拆分（协议 v8 第 4 节）：来源直接接受的前提、定理真正推出的结论、未覆盖的主张部分。不改变 round-5 的条件推导统计。",
+ "rows": [
+  {
+   "phenomenon": "PH-05",
+   "claim": "CL-033",
+   "theorem": "BodyDev.cl0_backend_smuggles",
+   "accepted": [
+    "PR-01"
+   ],
+   "derived": "在后端不读内容（cl0_all）的固定配置下，后端从固定写出 w 读出 POST /x（空内容）与 GET /evil；w 满足 ngx_front",
+   "uncovered": [],
+   "direction": "forward",
+   "why": "主张的后果（内容成为下一个请求的开头）由结论给出；「后端忽略 Content-Length」是接受的前提"
+  },
+  {
+   "phenomenon": "PH-06",
+   "claim": "CL-102",
+   "theorem": "BodyDev.zero_cl_hops_disagree",
+   "accepted": [
+    "PR-02"
+   ],
+   "derived": "在一方不读内容（cl0_all）时，带偏差的读法与 RFC 读法对同一固定字节读出不同的内容边界",
+   "uncovered": [
+    "主张原文的后果（缓存被投毒，F-155）不在本行的两个合取项中"
+   ],
+   "direction": "forward",
+   "why": "两个合取项中「代理认为没有内容」是接受的前提，「Web 服务器按 Content-Length 读取」由结论给出"
+  },
+  {
+   "phenomenon": "PH-08",
+   "claim": "CL-043",
+   "theorem": "ConnState.pause_desync",
+   "accepted": [
+    "PR-03"
+   ],
+   "derived": "对固定字节，不停顿时读出 /x；超时后关闭读不出请求；超时后复用读出 /x 与 /evil",
+   "uncovered": [],
+   "direction": "forward",
+   "why": "「超时后保留连接」是以布尔输入写在陈述里的前提（I-EXISTENTIAL，见 ibasis）；「后半部分被当作新请求」由结论给出"
+  },
+  {
+   "phenomenon": "PH-09",
+   "claim": "CL-070",
+   "theorem": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "accepted": [
+    "PR-04"
+   ],
+   "derived": "nginx 模型接受 uri_req，规范化后的路径含 CR LF；后端从作者写出的 uri_write 读出 GET /a 与 GET /admin",
+   "uncovered": [
+    "「前端把 $uri 写进请求行」由作者按源码手写的 qwrite 给出，不是模型推出"
+   ],
+   "direction": "forward",
+   "why": "解码由 NgxUri.ngx_norm 推出；写入请求行是接受的前提"
+  },
+  {
+   "phenomenon": "PH-12",
+   "claim": "CL-028",
+   "theorem": "ConnState.first_request_routing",
+   "accepted": [
+    "PR-05"
+   ],
+   "derived": "同时计算逐条路由与按首个请求路由：前者得到 a、b，后者得到 a、a；陈述没有断言前端采用哪一种",
+   "uncovered": [],
+   "direction": "forward",
+   "why": "「前端采用按首个请求路由」是接受的前提；路由结果由结论给出"
+  },
+  {
+   "phenomenon": "PH-12",
+   "claim": "CL-028",
+   "theorem": "TwoHop.first_request_routing_pair",
+   "accepted": [
+    "PR-06"
+   ],
+   "derived": "逐条读到 a、internal；按首个请求路由（pin）得到 a、a；陈述没有断言前端采用 pin",
+   "uncovered": [],
+   "direction": "forward",
+   "why": "同上"
+  },
+  {
+   "phenomenon": "PH-19",
+   "claim": "CL-009",
+   "theorem": "H2Trans.ex_cl_verbatim_smuggles",
+   "accepted": [
+    "PR-07"
+   ],
+   "derived": "在翻译沿用收到的 content-length（t_verbatim）时，后端从固定降级写出读出两条请求，第二条目标为 /evil",
+   "uncovered": [],
+   "direction": "forward",
+   "why": "「前端不核对 content-length」是接受的前提；后端提前结束与剩余数据成为前缀由结论给出"
+  },
+  {
+   "phenomenon": "PH-19",
+   "claim": "CL-009",
+   "theorem": "H2Stream.ex_progressive_smuggles",
+   "accepted": [
+    "PR-08"
+   ],
+   "derived": "在前端逐段写出（serialize_progressive）时，后端从固定写出读出两条请求，第二条目标为 /evil",
+   "uncovered": [],
+   "direction": "forward",
+   "why": "同上；前提的依据只是 I-NORMATIVE"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-037",
+   "theorem": "Browser.csd_smuggles",
+   "accepted": [
+    "PR-09"
+   ],
+   "derived": "fetch 允许固定请求 f_att；浏览器写出带内容的 POST /x；在后端对 /x 不读内容（skip_x）时后端读出 POST /x（空内容）与 GET /evil",
+   "uncovered": [],
+   "direction": "forward",
+   "why": "「服务器忽略 Content-Length」是接受的前提；跨域可发出由结论给出"
+  },
+  {
+   "phenomenon": "PH-32",
+   "claim": "CL-036",
+   "theorem": "Browser.csd_hijack",
+   "accepted": [
+    "PR-10"
+   ],
+   "derived": "在 skip_x 下，浏览器写出 POST /x 与受害者的 GET /，后端把受害者的请求读成 GET /redirect",
+   "uncovered": [],
+   "direction": "forward",
+   "why": "「服务器忽略 Content-Length」是接受的前提；下一个请求被加上前缀由结论给出"
+  },
+  {
+   "phenomenon": "PH-43",
+   "claim": "CL-161",
+   "theorem": "RespWriters.node_cl_poison",
+   "accepted": [
+    "PR-11"
+   ],
+   "derived": "对写出的 Content-Length 与内容不一致的固定写出 n_wire，四种响应读者都把第二个响应读成内容为 evil 的 200",
+   "uncovered": [],
+   "direction": "forward",
+   "why": "「内容中封装了另一个响应」由前提的固定写出给出；被当作后续响应由结论给出"
+  },
+  {
+   "phenomenon": "PH-51",
+   "claim": "CL-111",
+   "theorem": "ExpectTiming.expect_timing_safe",
+   "accepted": [
+    "PR-12",
+    "PR-13"
+   ],
+   "derived": "若服务器动作序列从不取 SFinalSkip 且客户端写出合规、没有停发后复用，则后端读到的是完整发出的请求的某个前缀的视图",
+   "uncovered": [
+    "「Expect 变体下出口关闭连接」这一事实：定理只假设不跳过内容，关闭连接是满足前提的一种情形，定理没有证明关闭会发生"
+   ],
+   "direction": "premise_only",
+   "why": "主张的事实（关闭连接）只是满足了定理的前提；定理推出的是「没有走私」，方向是：若关闭（从而不跳过），则安全"
+  },
+  {
+   "phenomenon": "PH-52",
+   "claim": "CL-112",
+   "theorem": "TwoHop.two_hop_no_hv",
+   "accepted": [
+    "PR-14"
+   ],
+   "derived": "若写出都是合规重新序列化的（qw_ok_ctl），则 RFC 后端看到的每个字段都与前端写出的某个字段相似，nginx 后端看到的每个字段都是前端写出的字段",
+   "uncovered": [
+    "「入口用自己的字段替换变体」这一事实：定理把合规重新序列化作为前提，没有证明入口会改写"
+   ],
+   "direction": "premise_only",
+   "why": "主张的改写事实是定理前提的一个实例，不由定理确立；定理推出的是改写之后变体不到达出口"
+  }
+ ]
+}
