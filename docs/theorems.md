@@ -2502,6 +2502,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TDBeta.hub`、`TDBeta.compat_not_trans` | 与不拒绝的参照读方相容恰好是满足合同；相容本身不传递 | 报文集合固定 |
 | `TDLayer.dsl_computes`、`TDLayer.red_updates` | 由有限描述算出联合观察；多余部分在读写交错时仍多余 | 第一条：合成语言 |
 
+## TD-α 的数学定义 TD-IV-A（TD41–TD50）
+
+见 [`td-iv-a-v1.md`](td-iv-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDAlphaDef.lift`、`TDAlphaDef.lift_can` | 写方集合与读方族对同一语言满足合同，系统的每条执行上两个目标都不发生 | 读方每个状态 Valid、Tight；语言非空 |
+| `TDAlphaDef.hreads_not_needed` | 带状态读方的合同不必要 | 合成语言 |
+| `TDAlphaDef.decide_sound`、`TDAlphaDef.decide_stable`、`TDAlphaDef.decide_final` | 保证可靠；补全证据不推翻保证；被否定或域外则永远未决 | — |
+| `TDAlphaDef.refuted_safe_w`、`TDAlphaDef.refuted_safe_r` | 合同被否定，系统仍可以安全 | 合成语言 |
+| `TDAlphaDef.explain_diverge`、`TDAlphaDef.guaranteed_no_part`、`TDAlphaDef.refuse_all` | 执行结局中的分歧就是第一处分歧；保证时没有分歧；保证不等于服务 | — |
+| `TDAlphaDef.diverge_end`、`TDAlphaDef.diverge_not_cross` | 分歧位置给出 Q-END，给不出 Q-CROSS | 第一条：Valid、Tight |
+| `TDAlphaDef.guar_rect`、`TDAlphaDef.lang_tradeoff`、`TDAlphaDef.cross_lang_unsafe` | 同一语言下保证可任意配对；两个语言互不包含；跨语言组合可以不安全 | 后两条：人为构造的严格读方 |
+| `TDAlphaDef.gen_strict`、`TDAlphaDef.rfc_empty_line` | GenMsg 严格小于 RfcMsg；请求前的空行属于 RfcMsg 的报文 | 已形式化的请求片段 |
+| `TDLayer.computes_vacuous`、`TDLayer.computes_consistent` | 没有覆盖条件时构造性推导可以空真；有覆盖时不同描述结果一致 | — |
+| `TDBeta.no_compose_chain` | 关系表在同一串字节的三种切分上也不能复合 | — |
+
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 
 见 [`iv-v3.md`](iv-v3.md)。不修改任何冻结定义。

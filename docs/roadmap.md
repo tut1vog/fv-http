@@ -177,6 +177,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | TD-II-B（TD-F05–F09、TD21–TD30） | 完成，待交叉评审：四个层次的分离，受限读方类 RC-6，参数化合同（TQ-2），联合观察的审查材料；`make check-td`、`make check-td-measure` | [`td-ii-b-v1.md`](td-ii-b-v1.md) |
 | 具体实现验证 IV-II-C2-B（IV81–IV90） | 完成：独立定义的调用者及其到 `WRun` 的条件性精化（N8u）；请求行与头部循环的步骤从 VST 合同推出（N8u1）；N8o1–N8o4 由人工审查改为机器证明，N8i4、N8f4、N8j2、N8k2、N8o5 缩小。阶段结论的条件写明（IV-F17、IV-F18）；字节流运行的一般存在性与确定性登记为未证明（IV-F19，N8u2）。下一步建议做 nginx 的阶段性闭合评审（IV-II-FINAL），再决定是否转向 HAProxy 的独立实现语义（IV-III） | [`iv-v9.md`](iv-v9.md) |
 | TD-III-A（TD-F10–F14、TD31–TD40） | 完成，待交叉评审：两个内部概念 TD-α、TD-β，非退化要求，对齐 `jdc-contract/1.1` 的候选模板；`make check-td`、`make check-td-measure` | [`td-iii-a-v1.md`](td-iii-a-v1.md) |
+| TD-IV-A（TD-F15–F20、TD41–TD50） | 完成，待交叉评审：TD-α 的系统级定义草案，四个保证层次，五个证据状态，执行结局，RFC 对应表；`make check-td`、`make check-td-measure` | [`td-iv-a-v1.md`](td-iv-a-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
