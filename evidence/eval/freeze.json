@@ -1,0 +1,8 @@
+{
+ "schema": "eval-freeze/1",
+ "files": {
+  "docs/eval-protocol.md": "0e5fe9815c32cf48c5a2038993818b2f915cfffe1074fc60db68a8ac314cf30e",
+  "evidence/eval/rubric.json": "c65c3e78123e095165db2cf403e43204756a82376747cee75e7553cdd5047aac",
+  "evidence/eval/schema.json": "678cab48eb34fb84d86edd61e30b6f7b96726dc9fabcd3605453c1c7d3b76750"
+ }
+}

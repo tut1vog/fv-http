@@ -228,6 +228,12 @@ jobs:
         run: python3 scripts/ar-final.py compat --base "origin/${{ github.base_ref }}"
       - name: AR-FINAL regression tests (status properties, joint audit, interface, history replays)
         run: python3 scripts/test_ar_final.py
+      # Here because the order check (protocol merged before the benchmark)
+      # reads the history, and this job checks it out in full.
+      - name: EVAL protocol, benchmark and their checker (docs/eval-protocol.md)
+        run: |
+          python3 scripts/check-eval.py
+          python3 scripts/test_check_eval.py
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:

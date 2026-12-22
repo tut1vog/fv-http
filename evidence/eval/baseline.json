@@ -1,0 +1,13 @@
+{
+ "schema": "eval-baseline/1",
+ "records": [
+  {
+   "date": "2026-12-22",
+   "commit": "db2cf1bef46f6c992021897a4907f3e52cd48e9e",
+   "sd_fingerprint": "906c8e586a930f8b47bddb4404e219057c9babf7d78b28355ec815eecf6dcb84",
+   "p3_core_sha256": "2a78c7f8dce7da8b07d81cc29af3c444106d2faf6b251fca4e3c343698250763",
+   "p3_statement_sha256": "c770730a1e5bc14691384f7a052f0b3f7d6a014dee3c1f84ea70c111f349f054",
+   "why": "EVAL-I 开始时的 main：Profile 3.0（P3-FINAL）与 SD v1.0"
+  }
+ ]
+}
