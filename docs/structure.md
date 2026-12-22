@@ -417,6 +417,8 @@
 | `theories/JCReady.v` | JDC23、JDC27、JDC28：T₁ 组件描述的忠实性 `MarksFaithful`、`faithful_enough`、`faithful_needed`；证据给出可能系统族时的上下界 `lo_of`、`hi_of`、`epist_sound`、`union_lo_unsound`、`epist_gap`，JDC-F05 的 `gap_ne_yes`、`family_finer` |
 | `theories/JCNgx.v` | CO-08：流式读者作为 T₁ 的读方 `desc_of`、`desc_valid`、`desc_cuts`；nginx 请求解析的后缀性质 `ngx_req_sfx`，切分一致 `ngx_cuts`，判定忠实 `ngx_t1`，`ngx_close_same`；长度字段与组合键 `ngx_needs_field` |
 | `theories/JCIndep.v` | JD-C-IV：读方描述的表达边界 `rdesc_not_universal`；`Simulates`、`sim_faithful`、`faithful_not_sim`；描述 nginx 的下界 `faithful_reads_field`；写方 `ngx_writer` 与系统结论 `fwd_safe`；候选无关的事实接口 `ReaderFact`、`WriterFact`、`t1_adapt` |
+| `theories/JCLen.v` | CO-10：按 RFC 9112 写成、不导入任何实现模型的长度字段读方 `len_read`、`len_valid`；正常请求类 `Normal`；`len_normal`，流上的切分 `stream_run`、`len_run`；见 `docs/jd-c-co10-v1.md` |
+| `theories/JCLenNgx.v` | CO-10：nginx 解析模型接受每条正常请求 `ngx_normal`；与 `len_read` 的记录一致 `len_agrees`、判定一致 `len_t1`；`normal_safe`、`split_end`、`len_spec`；类外的不一致 `len_not_faithful`、`len_no_chunked` |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |
 | `theories/INVMuxTerm.v` | INV81–INV89、ES197：联合不变量 `TInv`、`tinv`、`tinv_run`，归属 `rst_owned`、`goaway_owned`，`gaway_mono`；处理证据 `evid`、合同 `Honest`、`evid_unproc_sound`、`evid_possible_open`、`done_stays`；见 `docs/inv-v9.md` |

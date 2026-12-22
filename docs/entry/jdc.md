@@ -145,7 +145,7 @@
 | JD-C-IV（JDC31–JDC40） | 完成：复杂度分解与描述依赖的度量，独立描述要求与非退化准则，写方证据（CO-09 模型层），候选无关的事实接口，知识表示差距，五个问题的回答；`make check-jdc` | [`jd-c-iv-v1.md`](jd-c-iv-v1.md) |
 
 <!-- entry limitations-scope 3323 -->
-- **T₁ 的组件抽象（JD-C-IV）**：尚无不依赖实现解析器、又被证明与真实组件一致的描述（CO-10）；读方描述不能表达有状态的读方；写方到 socket 只有人工审查。见 [`jd-c-iv-v1.md`](jd-c-iv-v1.md) 第 9–11 节。
+- **T₁ 的组件抽象（JD-C-IV）**：不依赖实现解析器的描述只在正常请求类上被证明与 nginx 模型一致（CO-10）；读方描述不能表达有状态的读方；写方到 socket 只有人工审查。见 [`jd-c-iv-v1.md`](jd-c-iv-v1.md) 第 9–11 节。
 
 <!-- entry architecture-relations 6967 -->
 | 候选无关的组件事实 → T₁ 适配（JD-C-IV） | 定理：`JCIndep.fwd_safe`、`JCIndep.t1_adapt_legal`、`JCIndep.faithful_reads_field` | `theories/JCIndep.v`、`evidence/jd/candidates/registry.json` | 独立的长度字段描述（CO-10）；写方 socket 写出 |
@@ -166,3 +166,36 @@
 | `JCIndep.faithful_reads_field` | 与 nginx 模型忠实的描述必须区分只差 Content-Length 一个数字的输入 | `lim = 100` |
 | `JCIndep.fwd_safe` | nginx 转发的请求与 nginx 读方组成的系统两个目标都不违反 | `qw_ok_dev`；序列化非空 |
 | `JCIndep.t1_adapt_legal` | 候选无关的读方、写方事实经 T₁ 适配总得到合法执行 | — |
+
+<!-- entry results-main 1197 -->
+- **CO-10：不依赖 nginx 解析器的长度字段读方。** 只按 RFC 9112 报文长度规则写成的读方，在任意条正常请求组成的流上与 nginx 模型的读取记录完全相同，所以 T₁ 的两个判定也相同，写方分段任意；不以 nginx 接受为前提。读方依赖 24 个定义，nginx 解析模型的描述是 176 个。这说明 T₁ 的组件描述可以独立于实现；但正常请求上本来就没有分歧，分歧所在的输入（例如单独的 LF 作行尾）还没有这样的描述（CO-11）。见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md)。
+
+<!-- entry results-proved 1302 -->
+- CO-10：nginx 解析模型接受每条正常请求并在预期处结束；规范读方与它在正常请求流上记录一致、T₁ 判定一致；类外不一致的见证。全部不含公理。
+
+<!-- entry roadmap-done 1998 -->
+| CO-10：独立的长度字段读方 | 完成，限正常请求类；五个问题中第 2、4 问有条件肯定，第 3 问仍未决；下一步 CO-11；`make check-jdc` | [`jd-c-co10-v1.md`](jd-c-co10-v1.md) |
+
+<!-- entry limitations-scope 3323 -->
+- **独立的长度字段读方（CO-10）**：只在正常请求类上与 nginx 模型一致；不读 chunked，不表达单独的 LF 作行尾等偏差，因此不能解释分歧（CO-11）；一致性针对模型，不是 C 程序。见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md) 第 2、7 节。
+
+<!-- entry architecture-relations 6967 -->
+| RFC 长度字段读方 → nginx 模型（CO-10） | 定理：`JCLen.len_normal`、`JCLenNgx.ngx_normal`、`JCLenNgx.len_agrees`、`JCLenNgx.len_t1` | `theories/JCLen.v`、`theories/JCLenNgx.v`、`evidence/jd/candidates/registry.json` | 正常请求类之外的偏差（CO-11） |
+
+<!-- entry guide-paths 8155 -->
+9. [`jd-c-co10-v1.md`](jd-c-co10-v1.md)：CO-10 报告，不依赖 nginx 解析器的读方。第 2 节是正常请求类，第 5 节更新五个问题的回答。定理在 `theories/JCLen.v`、`theories/JCLenNgx.v`。
+
+<!-- entry theorems-lines 3312 -->
+
+## 不依赖 nginx 解析器的长度字段读方（CO-10）
+
+见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCLen.len_valid`、`JCLen.len_normal`、`JCLen.len_run` | 规范读方是合法描述，在正常请求的末尾结束，在流上逐条切分 | 后两条：`Normal` |
+| `JCLenNgx.ngx_normal` | nginx 解析模型接受每条正常请求，返回预期的内容与剩余字节 | `Normal` |
+| `JCLenNgx.len_agrees`、`JCLenNgx.len_t1` | 两者的读取记录相同，T₁ 的两个判定相同，写方分段任意 | 正常请求流；nginx 不提前应答并关闭 |
+| `JCLenNgx.normal_safe`、`JCLenNgx.split_end` | 写方按请求分段则两个目标都不违反；把两条当成一条则违反 Q-END | `Normal`；后者为例子 |
+| `JCLenNgx.len_spec` | RFC 接收关系接受正常请求时，结束位置与规范读方相同 | `ngx_agree_profile` |
+| `JCLenNgx.len_not_faithful`、`JCLenNgx.len_no_chunked` | 正常请求类之外两者不一致 | 例子 |

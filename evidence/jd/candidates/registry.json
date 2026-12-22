@@ -626,7 +626,21 @@
    "needed_for": "T1 能否减少组件建模所需的信息（JDC40 第 2、4 问）",
    "refs": [
     "JCIndep.faithful_reads_field",
-    "JCNgx.ngx_t1"
+    "JCNgx.ngx_t1",
+    "JCLenNgx.len_agrees",
+    "JCLenNgx.len_t1"
+   ],
+   "priority": "最高",
+   "part_of": "CO-01",
+   "progress": "完成，限正常请求类 JCLen.Normal；见 docs/jd-c-co10-v1.md"
+  },
+  {
+   "id": "CO-11",
+   "statement": "给长度字段读方加上有独立来源的偏差参数（先是单独的 LF 作行尾，再是 chunked），并证明 nginx 模型对应其中一组取值",
+   "needed_for": "T1 的独立组件描述能否表达两个读方的不同读法",
+   "refs": [
+    "JCLenNgx.len_not_faithful",
+    "JCLenNgx.len_no_chunked"
    ],
    "priority": "最高",
    "part_of": "CO-01"
@@ -1302,7 +1316,7 @@
    ],
    "T1": [
     {
-     "math": "CONDITIONAL：合成语言 rspec，另有任意流式读者的形式 JCNgx.desc_of",
+     "math": "CONDITIONAL：合成语言 rspec，另有任意流式读者的形式 JCNgx.desc_of；不含实现模型的长度字段读方 JCLen.len_read 在正常请求流上与 nginx 模型一致（JCLenNgx.len_agrees）",
      "evidence": "CONDITIONAL：nginx 读方到 IStep 为 G-IMPL（JCNgx.ngx_t1 与 bridge 的 c_req_refines），C 到 IStep 为人工审查",
      "assumptions": "LocalContracts；PCNgxConn.Env；N5、N6、N7、N13 人工审查",
      "scope": "nginx 作为读方，可转发的请求流"
@@ -1412,7 +1426,7 @@
     "PA-05"
    ],
    "T1": [
-    "CO-10",
+    "CO-11",
     "CO-09",
     "CO-04",
     "CO-08"
@@ -1645,6 +1659,28 @@
    "refs": [
     "JCIndep.fwd_safe"
    ]
+  },
+  {
+   "id": "DS-04",
+   "kind": "规范读方",
+   "what": "按 RFC 9112 报文长度规则写成的长度字段读方，不含任何实现模型",
+   "roots": [
+    "JCLen.len_read",
+    "JCComp.run"
+   ],
+   "definitions": 24,
+   "modules": [
+    "Bytes",
+    "JCComp",
+    "JCLen"
+   ],
+   "nondegeneracy": "性质充分抽象",
+   "scope": "正常请求流（JCLen.Normal）；类外不忠实（JCLenNgx.len_not_faithful）",
+   "refs": [
+    "JCLen.len_valid",
+    "JCLenNgx.len_agrees",
+    "JCLenNgx.len_not_faithful"
+   ]
   }
  ],
  "nondegeneracy": [
@@ -1664,29 +1700,33 @@
   },
   {
    "q": "T1 是否减少了组件建模所需的信息",
-   "status": "OPEN",
+   "status": "CONDITIONAL",
    "refs": [
-    "CO-10",
+    "JCLenNgx.len_agrees",
     "JCIndep.faithful_reads_field"
    ],
-   "note": "下界：描述 nginx 必须读长度字段；现有描述用的是完整解析器（176 个定义对 11 个）"
+   "note": "读方 24 个定义，nginx 解析模型的描述 176 个；下界：描述 nginx 必须读长度字段",
+   "condition": "正常请求类 JCLen.Normal；nginx 不提前应答并关闭"
   },
   {
    "q": "T1 是否减少了实现符合性证明成本",
    "status": "OPEN",
    "refs": [
-    "CO-10",
-    "JCIndep.faithful_not_sim"
+    "CO-11",
+    "JCIndep.faithful_not_sim",
+    "JCLenNgx.ngx_normal"
    ],
-   "note": "需要证的是报文起止一致，弱于完整模拟；但现有链条经由完整解析器的等式"
+   "note": "本例没有正面证据：一致性证明仍经由完整解析模型，工作量是增加的，证出的是记录相同"
   },
   {
    "q": "T1 是否能与完整实现语义解耦",
-   "status": "OPEN",
+   "status": "CONDITIONAL",
    "refs": [
-    "CO-10"
+    "JCLenNgx.len_t1",
+    "JCLenNgx.len_not_faithful"
    ],
-   "note": "读方描述目前就是完整解析模型的包装"
+   "note": "读方描述的定义闭包不含 nginx；类外的分歧还没有描述",
+   "condition": "正常请求类 JCLen.Normal；nginx 不提前应答并关闭"
   },
   {
    "q": "T1 是否具有优于 T0 的现实解释证据",

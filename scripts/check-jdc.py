@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks of the registry of candidate theories (docs/jd-c-v1.md, JDC01-JDC10;
 docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20; docs/jd-c-iii-v1.md, JDC21-JDC30; docs/jd-c-co08-v1.md, CO-08;
-docs/jd-c-iv-v1.md, JDC31-JDC40).
+docs/jd-c-iv-v1.md, JDC31-JDC40; docs/jd-c-co10-v1.md, CO-10).
 
   check-jdc.py            the registry evidence/jd/candidates/registry.json:
                           every candidate fills the same adapter fields; every
@@ -32,6 +32,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REG, DOC, DOC2, DOC3 = "evidence/jd/candidates/registry.json", "docs/jd-c-v1.md", "docs/jd-c-ii-v1.md", "docs/jd-c-iii-v1.md"
 DOC4 = "docs/jd-c-co08-v1.md"
 DOC5 = "docs/jd-c-iv-v1.md"
+DOC6 = "docs/jd-c-co10-v1.md"
 VALUES = {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}
 KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
 ADAPTER = ["component", "composition", "observation", "verdict", "knowledge", "external", "refs"]
@@ -210,7 +211,7 @@ def main():
 
     text = open(path(DOC), encoding="utf-8").read()
     text2 = open(path(DOC2), encoding="utf-8").read()
-    for i in ids + [x["id"] for x in reg["degenerate"]] + [x["id"] for x in reg["obligations"] if x["id"] not in ("CO-06", "CO-07", "CO-08", "CO-09", "CO-10")]:
+    for i in ids + [x["id"] for x in reg["degenerate"]] + [x["id"] for x in reg["obligations"] if x["id"] not in ("CO-06", "CO-07", "CO-08", "CO-09", "CO-10", "CO-11")]:
         if i not in text:
             err(f"{DOC}: {i} is not in the report")
     for i in [*facts, "CO-06", "CO-07"]:
@@ -236,6 +237,7 @@ def main():
                 err(f"{comp['id']} layer {n + 1}: a proved layer names its direction")
     text4 = open(path(DOC4), encoding="utf-8").read()
     text5 = open(path(DOC5), encoding="utf-8").read()
+    text6 = open(path(DOC6), encoding="utf-8").read()
     for i in [c["id"] for c in reg["components"]] + ["CO-08", "CO-09"]:
         if i not in text4 + text5:
             err(f"{DOC4}, {DOC5}: {i} is not in the reports")
@@ -243,17 +245,24 @@ def main():
         if x["nondegeneracy"] not in reg["nondegeneracy"]:
             err(f"{x['id']}: nondegeneracy {x['nondegeneracy']}")
         refs(x["id"], x["refs"] + x["roots"])
-        if x["id"] not in text5:
-            err(f"{DOC5}: {x['id']} is not in the report")
+        if x["id"] not in text5 + text6:
+            err(f"{DOC5}, {DOC6}: {x['id']} is not in the reports")
     dsizes = {x["id"]: x["definitions"] for x in reg["descriptions"]}
-    for i, n in re.findall(r"<!-- jdc:desc\.(DS-\d+) -->(\d+)<!-- /jdc -->", text5):
-        if dsizes.get(i) != int(n):
-            err(f"{DOC5}: size of {i} is {dsizes.get(i)}, the text says {n}")
+    for doc, t in ((DOC5, text5), (DOC6, text6)):
+        for i, n in re.findall(r"<!-- jdc:desc\.(DS-\d+) -->(\d+)<!-- /jdc -->", t):
+            if dsizes.get(i) != int(n):
+                err(f"{doc}: size of {i} is {dsizes.get(i)}, the text says {n}")
     for x in reg["questions"]:
         cell("question " + x["q"], x)
     for i in ["CO-10"]:
         if i not in text5:
             err(f"{DOC5}: {i} is not in the report")
+    for i in ["CO-10", "CO-11"]:
+        if i not in text6:
+            err(f"{DOC6}: {i} is not in the report")
+    for r in set(re.findall(r"`(JC\w+\.\w+)`", text6)):
+        if not known(r):
+            err(f"{DOC6}: no {r}")
     for r in set(re.findall(r"`(JC\w+\.\w+)`", text5)):
         if not known(r):
             err(f"{DOC5}: no {r}")
