@@ -8,29 +8,31 @@ MT-III 闭合了语义充分性与忠实性的一般理论。MT-IV 回答最后�
 
 ## 0. 结论
 
-1. **判定分三层。** `Prop` 中的析取（`MTEffPres.LogDec`）、`Type` 中的和类型（`MTEffPres.SumDec`）与布尔过程（`MTEffPres.BoolDec`）。后两层构造性互换（`MTEffPres.sum_bool`、`MTEffPres.bool_sum`）。第一层恰好是「每一点上存在一个布尔值」（`MTEffPres.log_pointwise`）；要得到一个统一函数需要唯一选择作前提（`MTEffPres.log_uniform_uc`）。
-2. **两个半判定加析取就够了。** 若性质和它的否定都能由布尔过程半判定，`LogDec` 就给出 `BoolDec`，用搜索实现，不需要任何公理（`MTEffPres.post_dec`）。
-3. **覆盖何时已经给出编码器。** 表示的覆盖只是 `Prop` 中的存在。当研究对象有可判定相等时，搜索直接给出编码器（`MTEffPres.cover_encoder`），任意两个表示之间也有可计算的翻译（`MTEffPres.search_translation`）。没有可判定相等时，`Prop` 层的对应总是存在（`MTEffPres.prop_translation`），不携带任何计算内容。
+1. **判定分三层。** `Prop` 中的析取（`MTEffPres.LogDec`）、`Type` 中的和类型（`MTEffPres.SumDec`）与布尔过程（`MTEffPres.BoolDec`）。后两层构造性互换（`MTEffPres.sum_bool`、`MTEffPres.bool_sum`）。第一层恰好是「每一点上存在一个布尔值」（`MTEffPres.log_pointwise`）；唯一选择是从它得到统一函数的一个充分条件（`MTEffPres.log_uniform_uc`），本文没有证明它是必要的。
+2. **两个半判定加析取就够了。** 若性质和它的否定都能由布尔过程半判定，`LogDec` 就给出 `BoolDec` 数据本身，用搜索实现，不需要任何公理（`MTEffPres.post_dec_data`，MT-F30；`MTEffPres.post_dec` 是推论）。
+3. **覆盖何时已经给出编码器。** 表示的覆盖只是 `Prop` 中的存在。当研究对象有可判定相等时（充分条件），搜索直接给出编码器（`MTEffPres.cover_encoder`），任意两个表示之间也有可计算的翻译（`MTEffPres.search_translation`）。没有可判定相等时，`Prop` 层的对应总是存在（`MTEffPres.prop_translation`），不携带任何计算内容。
 4. **表示变换下的保持需要翻译数据。** 给定 `MTEffPres.Translation`，代码层判定沿翻译迁移（`MTEffPres.transport_code`）。
-5. **过强的统一要求就是经典原则。** 要求每个性质都有判定过程，推出排中律（`MTEffPres.uniform_all_lem`）；要求每个半判定性质都有，推出有限全知原则（`MTEffPres.uniform_halt_lpo`）。在一个实例上答对的函数不是判定器（`MTEffPres.instance_not_decider`）。
+5. **过强的统一要求推出经典原则（单向）。** 要求每个性质都有判定过程，推出排中律（`MTEffPres.uniform_all_lem`）；要求每个半判定性质都有，推出有限全知原则（`MTEffPres.uniform_halt_lpo`）。这是逻辑强度的下界，不是等价，也不是计算理论意义上的不可判定性。在 `Prop` 层则有等价：一切半判定性质逻辑可判定当且仅当有限全知原则成立（`MTEffPres.halts_logdec_lpo`，MT-F31）。在一个实例上答对的函数不是判定器（`MTEffPres.instance_not_decider`）。
 
 ## 1. MT91：现有计算性定义审计
 
-| 定义 | 层次 | 计算数据 | 输入有有效表示 | 任意函数参数 | 经典依赖 | 闭合实例 | 可直接求值 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `MTDecision.LogicalDec` | `Prop` | 无 | `Code pr` 任意类型 | — | 无（`lem_logical` 以排中律为前提） | `toy_decidable` 推出 | 否 |
-| `MTDecision.ValidDec` | `Prop`（`exists vd`） | 无（存在性） | 否 | `Valid` 任意 | 无 | 语义强度见 `MTSemanticStrength.sigpres_valid` | 否 |
-| `MTDecision.Decidable` | `Prop`，带函数参数 `D` | `D` 是给定函数 | 否（`Code` 任意类型） | 是：`D`、`Valid`、`dctx` | 无 | `MTToy.toy_decidable` | 实例可 |
-| `MTDecision.BoundedDec` | `Prop`，带 `Db` | 同上 | 否 | 是 | 无 | 本仓库无闭合实例 | — |
-| `MTExpressiveness.EffectiveExpressive` | `Type`（`sig`） | 有：`t : list nat -> list nat` | 代码是 `list nat` | 是：`ie`、`pd` 是任意函数 | 无 | `MTToy.toy_effective` | 是 |
-| `MTPropExpr.EffectiveUniform` | `Prop` | 无 | 编码 `ej`、`eo` 是任意函数 | 是 | 无 | 一般定理（`bool_eff_iff`） | 否 |
-| `MTEffective.RawRep` | `Type` 记录 | 有：`rvalid` 与解码 | 代码是 `list nat` | 解码是记录字段 | 无；覆盖只在 `Prop` | `MTHttpEff.h1c_rawrep`；完整 H1 无（`h1_no_rawrep`） | 解码可 |
-| `MTEffective.EffectiveCQ` | `Type` 记录 | 有：`e_tr`、`e_D` | 原始输入 `list nat` | 无（全是记录字段） | 无 | `MTToyEffective.toy_effective_cq` | 是 |
-| `MTEffective.EffectiveCQFor` | `Type` 记录 | 有：`f_tr`、`f_D` | 同上 | `PS`、`SD` 固定为参数 | 无 | 无（固定 HTTP 体系开放） | — |
-| `ESObsDec.Decidable` / `Executable` | `Prop` / `Type` | `Executable` 有 | 输入是事件列表与 `nat` | 策略任意 | 无 | 见 ES 分支 | `Executable` 实例可 |
-| `ILCompute.Decidable` | `Prop`（`exists f`） | 无 | `nat` | — | 无 | — | 否 |
+| 定义 | 层次 | 类型签名中的函数参数 | 记录携带的函数 | 闭合实例 | 计算依赖 | 求值证据 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `MTDecision.LogicalDec` | `Prop` | 无 | — | `toy_decidable` 推出 | 无（`lem_logical` 以排中律为前提） | 否 |
+| `MTDecision.ValidDec` | `Prop`（`exists vd`） | 无 | — | 强度见 `MTSemanticStrength.sigpres_valid` | 无 | 否 |
+| `MTDecision.Decidable` | `Prop` | `D` | — | `MTToy.toy_decidable` | 依赖给定的 `D` 如何构造 | 实例可 |
+| `MTDecision.BoundedDec` | `Prop` | `Db`、`size` | — | `MTFinInst.toy_bounded`（合成实例，本批次补上） | 同上 | `toy_bounded_runs` |
+| `MTExpressiveness.EffectiveExpressive` | `Type`（`sig`） | `ie`、`pd` | `t` | `MTToy.toy_effective` | 实例闭合 | 实例可 |
+| `MTPropExpr.EffectiveUniform` | `Prop` | `ej`、`eo` | — | 一般定理 `bool_eff_iff` | 无数据 | 否 |
+| `MTEffective.RawRep` | `Type` 记录 | 无 | `rvalid`、解码 | `MTHttpEff.h1c_rawrep`；完整 H1 无（`h1_no_rawrep`） | 依赖实例；覆盖只在 `Prop` | 解码可 |
+| `MTEffective.EffectiveCQ` | `Type` 记录 | 无 | `e_pvalid`、`e_tr`、`e_D` | `MTToyEffective.toy_effective_cq` | 依赖实例如何构造 | `toy_raw_decider` |
+| `MTEffective.EffectiveCQFor` | `Type` 记录 | `PS`、`SD` | `f_tr`、`f_D` | 合成固定候选：`MTEffective.effective_to_for` 作用于 `toy_effective_cq`；固定 HTTP 候选无 | 同上 | 随 `toy_effective_cq` |
+| `ESObsDec.Executable` | `Type` | `Pol` | `f` | 见 ES 分支 | 依赖实例 | 实例可 |
+| `ILCompute.Decidable` | `Prop`（`exists f`） | `P` | — | — | 无数据 | 否 |
 
-审计依据：源码（REVIEW）。闭合实例列只列本仓库中能找到的项。一个记录是否有效，取决于构造它的项是否闭合，这是项的性质，不是记录类型的性质。
+内部可计算性（某个明确计算模型中的可计算性）没有任何一项得到证明，本仓库没有引入计算模型，全部为 OPEN。
+
+审计依据：源码（REVIEW）。记录携带的函数是数据，但它们的实际计算依据取决于记录实例如何构造。这是项的性质，不是记录类型的性质。
 
 桥接：`MTEffPres.rawrep_pres` 把任何 `RawRep` 读成合法组合上的表示；`MTEffPres.decidable_booldec` 把带给定 `D` 的 `Decidable` 读成合法代码上的 `BoolDec`。两者都不改原定义，也不证明 `D` 可计算。
 
@@ -42,10 +44,18 @@ MT-III 闭合了语义充分性与忠实性的一般理论。MT-IV 回答最后�
 | `BoolDec` | `SumDec` | 无 | `MTEffPres.bool_sum` |
 | `inhabited BoolDec` | `LogDec` | 无 | `MTEffPres.bool_log` |
 | `LogDec` | 逐点布尔值 | 无 | `MTEffPres.log_pointwise` |
-| `LogDec` | 统一函数（`Prop` 中） | 唯一选择 | `MTEffPres.log_uniform_uc` |
-| `LogDec` + 两个半判定 | `inhabited BoolDec` | 无 | `MTEffPres.post_dec` |
+| `LogDec` | 统一函数（`Prop` 中） | 唯一选择（充分条件） | `MTEffPres.log_uniform_uc` |
+| `LogDec` + 两个半判定 | `BoolDec`（数据） | 无 | `MTEffPres.post_dec_data` |
 
 `LogDec` 不能直接给出数据，因为 `Prop` 中的析取不能消去到 `bool`。这是 Rocq 的类型规则，属于元层面的依据，不是一个内部定理。
+
+**求值与透明度（MT-F30）。** 闭合实例 `MTEffPres.div3_dec`（三整除）由 `post_dec_data` 得到。
+
+| 方式 | 结果 | 依赖 |
+| --- | --- | --- |
+| 内核求值 | `MTEffPres.div3_runs`：`vm_compute` 得到结果 | 搜索引理与实例证明都要透明（`Defined`）。任一组改为 `Qed`，归约卡住（一次性本地试验） |
+| 抽取 | 抽取到 OCaml 后运行，9 得 true、10 得 false、3000 得 true | `Prop` 证明被擦除，与透明度无关；这是一次性本地试验，不在 CI 中（外部经验证据） |
+| 逻辑正确性 | `BoolDec` 的第二分量 | 无公理 |
 
 ## 3. MT93–MT95：表示与表示变换
 
@@ -65,6 +75,11 @@ MT-III 闭合了语义充分性与忠实性的一般理论。MT-IV 回答最后�
 - 对象层判定总给出代码层判定（`MTEffPres.dom_decides_code`）。
 - 没有编码器时，代码层判定只给出逻辑判定（`MTEffPres.code_log`）。
 - 换表示要有翻译（`MTEffPres.transport_code`）。抽象上的对应（`prop_translation`）不够。
+
+**可判定相等是充分条件，不是必要条件（MT-F33）。**
+- 恒等与复合翻译不需要相等判定（`MTEffPres.trans_id`、`MTEffPres.trans_comp`）。
+- 双向翻译把代码层判定规约带到两边（`MTEffPres.transport_both`）。
+- 只判定一个性质时，不必保持完整对象相等，保持该性质的对应就够（`MTEffPres.PTranslation`、`MTEffPres.transport_prop`；`MTEffPres.trans_ptrans` 说明完整翻译是特例）。
 
 ## 4. MT96–MT97：性质与统一计算
 
@@ -107,7 +122,7 @@ MT-III 闭合了语义充分性与忠实性的一般理论。MT-IV 回答最后�
 3. **哪些仍允许任意函数参数？** `Decidable`、`BoundedDec`、`EffectiveExpressive`（`ie`、`pd`）、`EffectiveUniform`。
 4. **主张算法存在需要什么额外假设？** 闭合无公理的项，或明确计算模型下的可计算性定理。在 Rocq 内部，唯一选择只能从逐点判定得到数学函数。
 5. **如何避免把有限实例求值当作一般判定？** 一般判定必须是对全部输入量化的定理加上闭合的项；`vm_compute` 实例只支持该实例。
-6. **MT-IV-B、C 还要解决什么？** 有限状态、有限轨迹、有界语义各保证什么（`bounded_cutoff`、`enum_decidable` 的适用条件）；`BoundedDec` 缺少闭合实例；一般抽象系统的不可判定性边界；是否引入计算模型。
+6. **MT-IV-B、C 还要解决什么？** 有限状态、有限轨迹、有界语义各保证什么（`bounded_cutoff`、`enum_decidable` 的适用条件）；`BoundedDec` 的闭合实例（已在 MT-IV-B 补上）；一般抽象系统的不可判定性边界；是否引入计算模型。
 
 ## 8. 局限
 
