@@ -28,7 +28,7 @@
 nix develop                    # Rocq 9.3、stdlib、stdpp、dune、OCaml（版本由 flake.lock 固定）
 dune build                     # 编译全部证明与抽取
 dune test --force              # 回归语料
-python3 scripts/check-axioms.py   # 没有 Admitted / 公理；其余检查见 .github/workflows/ci.yml
+python3 scripts/check-axioms.py   # 没有 Admitted / 公理；合并前的全部检查：python3 scripts/pr-check.py
 
 # 代码层证明（各自的工具链；CompCert 是非自由软件，需要 NIXPKGS_ALLOW_UNFREE=1 --impure）
 nix develop --impure .#nginx   --command make -C implementations/nginx -j3
@@ -40,5 +40,5 @@ CI 先构建一次，再把各项审计并行跑；三个实现的代码层证�
 
 ## 合并前
 
-- 本地至少跑过 `dune build`、`dune test --force`、`python3 scripts/check-axioms.py` 与 `python3 scripts/check-readme-theorems.py`（后者之前先 `python3 scripts/entry-docs.py generate`，看完用 `reset --base origin/main` 恢复）。
+- 先合并最新的 main，再在 `nix develop` 中跑 `python3 scripts/pr-check.py`：它编译全部证明，并运行 PR 上除 VST 外拦合并的检查，清单与 CI 是同一份（[`docs/ci.md`](docs/ci.md) 第 11 节）。加 `--reports` 另跑只报告的检查（登记表证据、文档中的定理陈述等）；它们不拦合并，但每日运行会因此失败，看到警告应随手修正。
 - 新增文件在 [`docs/structure.md`](docs/structure.md) 中加一行说明。

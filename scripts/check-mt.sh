@@ -7,7 +7,7 @@
 # require only Stdlib, PF*, PS* and MT* modules, and no foundation file
 # requires the instance files MTToy and MTBridge; the independence audit
 # scripts/mt-indep.py passes; the MT names docs/mt-v1.md and docs/mt-v2.md
-# and docs/mt-v3.md, docs/mt-v4.md, docs/mt-v5.md, docs/mt-v6.md, docs/mt-v7.md, docs/mt-v8.md, docs/mt-v9.md, docs/mt-v10.md, docs/mt-v11.md, docs/mt-v12.md, docs/mt-v13.md, docs/mt-v14.md, docs/mt-v15.md, docs/mt-v16.md and docs/mt-v17.md cite exist.  Σ-typed definitions of MT-F02/F03/F05/F06
+# and docs/mt-v3.md, docs/mt-v4.md, docs/mt-v5.md, docs/mt-v6.md, docs/mt-v7.md, docs/mt-v8.md, docs/mt-v9.md, docs/mt-v10.md, docs/mt-v11.md, docs/mt-v12.md, docs/mt-v13.md, docs/mt-v14.md, docs/mt-v15.md, docs/mt-v16.md, docs/mt-v17.md and docs/mt-v18.md cite exist.  Σ-typed definitions of MT-F02/F03/F05/F06
 # are checked closed too.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -63,7 +63,7 @@ check_closed "metatheory" "$tmp/CheckMT.v" -R _build/default/theories FvHttp
 finish_checks
 
 missing=0
-for doc in docs/mt-v1.md docs/mt-v2.md docs/mt-v3.md docs/mt-v4.md docs/mt-v5.md docs/mt-v6.md docs/mt-v7.md docs/mt-v8.md docs/mt-v9.md docs/mt-v10.md docs/mt-v11.md docs/mt-v12.md docs/mt-v13.md docs/mt-v14.md docs/mt-v15.md docs/mt-v16.md docs/mt-v17.md; do
+for doc in docs/mt-v1.md docs/mt-v2.md docs/mt-v3.md docs/mt-v4.md docs/mt-v5.md docs/mt-v6.md docs/mt-v7.md docs/mt-v8.md docs/mt-v9.md docs/mt-v10.md docs/mt-v11.md docs/mt-v12.md docs/mt-v13.md docs/mt-v14.md docs/mt-v15.md docs/mt-v16.md docs/mt-v17.md docs/mt-v18.md; do
   while read -r ref; do
     m=${ref%%.*} t=${ref#*.}
     [ "$t" != v ] || continue

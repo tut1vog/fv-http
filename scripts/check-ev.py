@@ -67,6 +67,7 @@ EV-FINAL（docs/ev-protocol-v7.md）另加：
   python3 scripts/check-ev.py                 # 检查
   python3 scripts/check-ev.py --write-summary # 重新生成 docs/ev-v1.md 的汇总块
   python3 scripts/check-ev.py --freeze        # 把尚未登记的冻结项写入 freeze.json（不改已有项）
+  python3 scripts/check-ev.py --frozen        # 只核对冻结（第 7 条及 9、16 中的条目冻结）：已冻结的内容没有改动、都已登记
 """
 
 import hashlib
@@ -1079,12 +1080,15 @@ def main():
         err(f"claims without a result in any round: {', '.join(missing)}")
 
     # --- freeze (Rule 7) ---
+    before = len(errors)
     fpath = os.path.join(EV, "freeze.json")
     try:
         with open(fpath, encoding="utf-8") as f:
             frz = json.load(f)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as e:
         frz = {"files": {}, "rounds": {}}
+        if not freeze:
+            err(f"freeze.json: cannot read ({e})")
     changed = False
     frz.setdefault("entries", {})
     frz.setdefault("round_claims", {})
@@ -1152,6 +1156,10 @@ def main():
         with open(fpath, "w", encoding="utf-8") as f:
             json.dump(frz, f, ensure_ascii=False, indent=2, sort_keys=True)
             f.write("\n")
+    if "--frozen" in sys.argv:
+        bad = errors[before:]
+        print("".join(f"check-ev: {e}\n" for e in bad) + f"check-ev --frozen: {len(bad)} error(s)")
+        return 1 if bad else 0
 
     # --- summary (Rule 8) ---
     summary = make_summary(rounds, claims, controls, case, clm)

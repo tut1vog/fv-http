@@ -128,11 +128,13 @@
 | EVAL-III | 只评到 L3（表示），不说明能否从 Profile 推出现象。三个维度分别选取形式对象，联合兼容性没有一般检查；三个达到的现象都是局部表示；「未找到已有表示」依赖本轮检索的完整性；组件只在已有定理给出该项读法时算达到，没有逐个检查 `theories/` 中其他实现模型；观察有 9 个凭说明达到；组件表示 6 处用到为来源加入的定义。评价者不独立 | [`eval-v3.md`](eval-v3.md) 第 5.1、6 节 |
 | EVAL-II | 只评 L1、L2，不说明能否从 Profile 推出现象。审计与判定由执行 EVAL-I 的同一评价者完成，外部审阅 `NOT_PERFORMED`；脚本只检查结构、引用与规则一致，不检查判断本身。定理清单限于 EVAL-I 索引的 62 条，清单外的定理不使用。36 条组件前提中 32 条在定理层面无依据，3 条定理没有可满足性见证 | [`eval-v2.md`](eval-v2.md) 第 8 节 |
 | MT-IV-C | 计算模型只是参数化接口加两个参考实例；没有可枚举、复合封闭且带通用求值器的模型；合法性谓词下的部分判定未进接口；外部库试验是一次性本地结果 | [`mt-v12.md`](mt-v12.md) |
+| EVAL-IV | 没有一个现象可比较，所以既不支持也不否定 SD v1.0 与历史事实一致。`NONE` 只表示检索范围内没有判定值；E 级相合不是独立证据；`manifest`、`count_stated`、`direction` 是同一评价者的判断；对应依赖对来源用语的解释（O2-r 待审查）；基准中没有否定的边界判断，误报无法检验 | [`eval-v4.md`](eval-v4.md) 第 9、10 节 |
 | MT-IV-D | 否定结果相对于合成模型的性质，不是任何 HTTP 性质的不可判定性；固定 HTTP 候选的抽象判定器未研究；没有带通用求值器的模型 | [`mt-v13.md`](mt-v13.md) |
 | MT-IV-FINAL | 固定 HTTP 候选在非平凡合法域上的判定算法与不可判定边界均未建立；系统级链条只在 Rocq 层；部分停机反例用极小模型 | [`mt-v14.md`](mt-v14.md) |
 | MT-V-A | 框架与候选无关，未装配 Profile v3 与 SD v1.0；应固定哪个候选类没有回答；反例是极小系统；事实忠实性是外部证据 | [`mt-v15.md`](mt-v15.md) |
 | MT-V-B1 | 未装配完整候选；`read`、`dec` 在冻结版本中缺失；复制候选不被数学准入排除；正确判定器的存在性在 Rocq 层 OPEN；事实语义与案例忠实性是外部证据 | [`mt-v16.md`](mt-v16.md) |
 | MT-V-B2 | 评价框架，不评价 Profile v3 与 SD v1.0；解释评价退化为证据充分性只在派生读取与充分的条件下证明，未证明现有 EVAL 协议发生；联合命题仍 OPEN | [`mt-v17.md`](mt-v17.md) |
+| MT-V-C | 只综合固定基线的版本，不重做历史评价；联合命题 OPEN；公共 `alpha`、`read`、`dom`、`dec` 尚无对象；标准来源、事实记录与源码对应依赖人工审查；综合由同一代理完成 | [`mt-v18.md`](mt-v18.md) |
 | 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o1–N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
 | 具体实现验证 IV-II-A | 机器证明只覆盖 `ngx_http_handler` 从入口到调用 `ngx_http_core_run_phases` 的一段，配置与结构体布局固定（arm64 LP64，含 gzip，不含 SSL、HTTP/2、HTTP/3），请求不是内部请求；`ngx_http_process_request`、`ngx_http_read_early_body` 不改动相关字段是人工审查（N8k2）；之后只清零、不再置一是赋值表加审查（N8k3），提前关闭何时发生不作证明 | [`iv-v2.md`](iv-v2.md) |
 <!-- END entry limitations-scope -->

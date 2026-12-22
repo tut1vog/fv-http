@@ -2185,7 +2185,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTAdmit.strong_strongE`、`MTAdmit.unknown_not_contrary` | 两层评价的等价与 `Unknown` | 可靠评价；解释均有确定结果 |
 | `MTAdmit.preserving_exact_verdict`、`MTAdmit.preserving_not_exact` | 保持等价于判定完备，精确覆盖非必要 | 连接、充分、判定 |
 | `MTAdmit.merged_loses_completeness` | 合并组合损失完备性 | 连接、充分 |
-| `MTAdmit.strong_derived`、`MTAdmit.derived_blocks_lookup` | 派生读取下强解释与候选无关，查表被挡住 | 充分、`ReadDerived` |
+| `MTAdmit.strong_derived`、`MTAdmit.derived_blocks_lookup` | 派生读取下强解释与候选无关；事实允许相反结论时没有强解释 | 充分、`ReadDerived` |
 | `MTAdmit.oracle_passes`、`MTAdmit.copy_joint` | 冻结读取不够；复制候选通过 | 答案是事实的函数；判定数据 |
 | `MTAdmit.admmath_redundant`、`MTAdmit.admmath_nonempty`、`MTAdmit.admmath_not_adequate` | `AdmMath` 等价于 `ReadDerived`；非空；存在准入而不充分的候选 | — |
 | `MTAdmit.diag_has_decider` | 对角实例存在正确的 Rocq 判定器 | — |
@@ -2197,12 +2197,24 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `MTEval.dep_linked_sd`、`MTEval.dep_expressive_sem`、`MTEval.dep_adequate_read`、`MTEval.dep_decides_dom_read`、`MTEval.dep_explanatory_dec` | 目标不读的字段被替换后目标不变 | — |
-| `MTEval.strong_failure_is_evidence`、`MTEval.settled_not_strong_fault` | 强解释失败的归因 | `ReadDerived`、`Adequate` |
+| `MTEval.dep_linked_sd`、`MTEval.dep_expressive_sem`、`MTEval.dep_adequate_read`、`MTEval.dep_decides_dom_alpha`、`MTEval.dep_decides_dom_read`、`MTEval.dep_explanatory_alpha`、`MTEval.dep_explanatory_dec` | 目标不读的字段被替换后目标不变 | — |
+| `MTEval.strong_failure_is_evidence` | 已证明的强解释失败 ⇒ 证据未定案 | `ReadDerived`、`Adequate` |
+| `MTEval.settled_not_strong_fault` | 证据已定案而强解释失败 ⇒ 候选不充分 | `ReadDerived` |
 | `MTEval.strong_shared` | 读取对应则案例强解释一致 | `ReadCorr` |
-| `MTEval.strong_not_settled`、`MTEval.settled_strong_unknown` | 强解释、证据定案与评价互不蕴含 | — |
+| `MTEval.settled_not_strong`、`MTEval.strong_not_settled`、`MTEval.settled_strong_unknown`、`MTEval.strongE_not_strong`、`MTEval.strongE_not_settled` | 强解释、证据定案与评价的六个蕴含方向都有反例 | 不加前提 |
 | `MTEval.jointin_mono`、`MTEval.admission_changes_joint` | 候选类单调；缩小可使联合命题不成立 | — |
 | `MTEval.joint_exists_iff`、`MTEval.joint_exists_of_joint`、`MTEval.diag_exists_not_model` | 三种判定器版本的关系 | 参考模型 |
+## 73. 元理论 MT-V-C（MT-F59–MT-F62、MT171–MT180）
+
+见 [`mt-v18.md`](mt-v18.md)。以综合为主，新增定理都是小实例；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTEval.joint_not_preserving` | 满足联合命题的候选可以把安全的实现判为不安全；推不出 `Preserving` 与精确覆盖 | `X2` 上的实例 |
+| `MTEval.settled_not_strong` | 证据定案、候选充分，仍可以没有强解释 | 读取非派生的实例 |
+| `MTEval.strongE_not_strong` | 不可靠的评价可以给出语义上不成立的强解释 | 评价不可靠的实例 |
+| `MTEval.strongE_not_settled` | 评价可靠、候选充分且有强评价，证据仍可以未定案 | 读取非派生的实例 |
+| `MTEval.dep_decides_dom_alpha`、`MTEval.dep_explanatory_alpha` | 判定与解释不读 `alpha` | 抽象类型不变 |
 
 ## 68. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
 
@@ -2234,6 +2246,10 @@ EVAL-II 没有新增或修改定理。`evidence/eval/round-2/audit.json` 按源�
 ## 70. 理论解释能力评价 EVAL-III（EVAL21–EVAL30）
 
 EVAL-III 没有新增或修改定理。`evidence/eval/round-3/embeddings.json` 登记表示中经过的 7 项：`P3Embed.of_parser_obs`、`P3Core.of_rel_obs`（读取器进入 P）；`P3Chain.JProf`、`P3Chain.jprof_parchain`（两跳请求链，前端固定为 nginx 读取器模型）；`P3Codec.ftb_dec`（降级链，后端只在读完整条转发时给出请求）；`P3Resp.WrP`、`P3Resp.RdP`（响应方向，写出与读取共用一个响应类型）。每项记下保持与不保持的观察。见 [`eval-v3.md`](eval-v3.md) 第 2 节。
+
+## 71. 理论解释能力评价 EVAL-IV（EVAL31–EVAL40）
+
+EVAL-IV 没有新增或修改定理。`evidence/eval/round-4/inventory.json` 是检索清单：`theories/` 中陈述含 `BoundaryViolation`、`HopSI`、`StructIntegrity`、`Exclusive`、`SDsafe`、`NoBV` 或 `MsgViolation` 的全部 245 条定理，由 `scripts/check-eval.py --sd-inventory` 生成并核对完整。判定用到的定理链：`SDControls.ctl_*`、`wfb_spec`、`classify_sound` 与 `SDConsolidate.h1_msg_boundary`、`h1_exclusive`、`bv_excl`（配置上的 `¬HopSI` 或安全）；对应关系的依据是 `DAExternal.core_readings`（边界）与 `MTBaseline.sd_count`（数目，单向）。见 [`eval-v4.md`](eval-v4.md) 第 2、8 节。
 
 ## 具体实现验证 IV-II-A（IV11–IV20）
 
