@@ -2,13 +2,13 @@
 
     The proofs are about the Clight of c/hap_chunk_nogoto.c (see README:
     goto-free copy).  Inputs are arrays of C [char] (signed on x86-64);
-    the model of fv-http ([FvHttp.HapChunked]) reads them through
+    the model ([HapFV.HapChunk]) reads them through
     [tobs], which maps each octet to the standard library byte with the
     same value. *)
 Require Import VST.floyd.proofauto.
 Require Import FvHap.Clight.hap_chunk_nogoto.
 Require FvHap.Model.Conv.
-Require FvHttp.Bytes FvHttp.HapChunked.
+Require HapFV.HapOct HapFV.HapChunk.
 
 #[export] Instance CompSpecs : compspecs. make_compspecs prog. Defined.
 Definition Vprog : varspecs. mk_varspecs prog. Defined.
@@ -20,7 +20,7 @@ Local Open Scope logic.
 
 Definition ub (c : byte) : Z := Byte.unsigned c.
 Definition tob (c : byte) := FvHap.Model.Conv.zb (ub c).
-Definition tobs (l : list byte) : FvHttp.Bytes.bytes := map tob l.
+Definition tobs (l : list byte) : HapFV.HapOct.octs := map tob l.
 
 (** ** The character class table [http_char_classes] *)
 
@@ -46,15 +46,15 @@ Definition classes (sh : share) (gv : globals) : mpred :=
 (** [h1_parse_chunk_ext] returns the (negative) index of the CR that ends
     the extensions, 0 when it runs out of input, and a positive value
     (the opposite of the faulty byte's index) on a syntax error. *)
-Definition ext_ret (e : FvHttp.HapChunked.exres) (r : Z) : Prop :=
+Definition ext_ret (e : HapFV.HapChunk.xres) (r : Z) : Prop :=
   match e with
-  | FvHttp.HapChunked.ExCR z => r = - (Zlength z + 1)
-  | FvHttp.HapChunked.ExMore => r = 0
-  | FvHttp.HapChunked.ExErr => 0 < r
+  | HapFV.HapChunk.XCR z => r = - (Zlength z + 1)
+  | HapFV.HapChunk.XMore => r = 0
+  | HapFV.HapChunk.XErr => 0 < r
   end.
 
 Definition hex2i_res (c : Z) : Z :=
-  match FvHttp.HapChunked.hexval (FvHap.Model.Conv.zb c) with
+  match HapFV.HapOct.hexv (FvHap.Model.Conv.zb c) with
   | Some d => Z.of_N d
   | None => -1
   end.
@@ -88,7 +88,7 @@ Definition h1_parse_chunk_ext_spec :=
     SEP (data_at sh (tarray tschar (Zlength l)) (map Vbyte l) p; classes sht gv)
   POST [ tlong ]
     EX r : Z,
-    PROP (ext_ret (FvHttp.HapChunked.escan (FvHttp.HapChunked.ETop false)
+    PROP (ext_ret (HapFV.HapChunk.xscan (HapFV.HapChunk.XTop false)
                      (tobs (sublist i (Zlength l) l))) r;
           - Zlength l <= r <= Zlength l)
     RETURN (Vlong (Int64.repr r))
@@ -99,12 +99,12 @@ Definition h1_parse_chunk_ext_spec :=
     [end] is one past [avail] contiguous bytes [l].  It returns 1 with the
     size and the index of the byte after the LF, 0 when more data is
     needed, and -1 on an error. *)
-Definition line_post (x : FvHttp.HapChunked.lnres) (r : Z) (vr vc : val) : Prop :=
+Definition line_post (x : HapFV.HapChunk.sizeres) (r : Z) (vr vc : val) : Prop :=
   match x with
-  | FvHttp.HapChunked.LnOk m z =>
+  | HapFV.HapChunk.SzLine m z =>
       r = 1 /\ vr = Vlong (Int64.repr (- Zlength z)) /\ vc = Vlong (Int64.repr (Z.of_N m))
-  | FvHttp.HapChunked.LnMore => r = 0
-  | FvHttp.HapChunked.LnErr => r = -1
+  | HapFV.HapChunk.SzWait => r = 0
+  | HapFV.HapChunk.SzBad => r = -1
   end.
 
 Definition h1_chunk_size_line_spec :=
@@ -120,7 +120,7 @@ Definition h1_chunk_size_line_spec :=
          data_at_ shw tlong pr; data_at_ shw tulong pc)
   POST [ tint ]
     EX r : Z, EX vr : val, EX vc : val,
-    PROP (line_post (FvHttp.HapChunked.chunk_line (tobs l)) r vr vc)
+    PROP (line_post (HapFV.HapChunk.size_line (tobs l)) r vr vc)
     RETURN (Vint (Int.repr r))
     SEP (data_at sh (tarray tschar (Zlength l)) (map Vbyte l) p; classes sht gv;
          data_at shw tlong vr pr; data_at shw tulong vc pc).

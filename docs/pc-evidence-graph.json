@@ -39,12 +39,18 @@
      "H8d",
      "H8e",
      "H8h2",
-     "H8i"
+     "H8i",
+     "H8l",
+     "H8m"
     ],
     "open": [
      "H12",
      "H8g",
-     "H8h1"
+     "H8h1",
+     "H8k1",
+     "H8k2",
+     "H8k3",
+     "H8k4"
     ],
     "review": [
      "H5",
@@ -87,7 +93,13 @@
     "H8h2",
     "H8h3",
     "H8i",
-    "H8j"
+    "H8j",
+    "H8k1",
+    "H8k2",
+    "H8k3",
+    "H8k4",
+    "H8l",
+    "H8m"
    ],
    "premises": [],
    "rests_on": [
@@ -123,6 +135,12 @@
     "H8h3",
     "H8i",
     "H8j",
+    "H8k1",
+    "H8k2",
+    "H8k3",
+    "H8k4",
+    "H8l",
+    "H8m",
     "H9"
    ],
    "status": "conditional",
@@ -454,6 +472,8 @@
      "H8e",
      "H8h2",
      "H8i",
+     "H8l",
+     "H8m",
      "N1",
      "N13m",
      "N14",
@@ -511,6 +531,10 @@
      "H12",
      "H8g",
      "H8h1",
+     "H8k1",
+     "H8k2",
+     "H8k3",
+     "H8k4",
      "N13",
      "N8d5",
      "N8n",
@@ -579,6 +603,12 @@
     "H8h3",
     "H8i",
     "H8j",
+    "H8k1",
+    "H8k2",
+    "H8k3",
+    "H8k4",
+    "H8l",
+    "H8m",
     "N1",
     "N10",
     "N11",
@@ -685,6 +715,12 @@
     "H8h3",
     "H8i",
     "H8j",
+    "H8k1",
+    "H8k2",
+    "H8k3",
+    "H8k4",
+    "H8l",
+    "H8m",
     "H9",
     "N1",
     "N10",
@@ -2138,6 +2174,21 @@
   },
   {
    "from": "H8",
+   "to": "H8k1",
+   "type": "deps"
+  },
+  {
+   "from": "H8",
+   "to": "H8k2",
+   "type": "deps"
+  },
+  {
+   "from": "H8",
+   "to": "H8k3",
+   "type": "deps"
+  },
+  {
+   "from": "H8",
    "to": "H8f",
    "type": "deps"
   },
@@ -2172,6 +2223,21 @@
    "type": "deps"
   },
   {
+   "from": "H8",
+   "to": "H8k4",
+   "type": "deps"
+  },
+  {
+   "from": "H8",
+   "to": "H8l",
+   "type": "deps"
+  },
+  {
+   "from": "H8",
+   "to": "H8m",
+   "type": "deps"
+  },
+  {
    "from": "H8e",
    "to": "H15",
    "type": "premises"
@@ -2180,6 +2246,21 @@
    "from": "H8e",
    "to": "H8j",
    "type": "premises"
+  },
+  {
+   "from": "H8e",
+   "to": "H8k1",
+   "type": "premises"
+  },
+  {
+   "from": "H8m",
+   "to": "H8i",
+   "type": "deps"
+  },
+  {
+   "from": "H8m",
+   "to": "H8l",
+   "type": "deps"
   },
   {
    "from": "H6m",
@@ -3879,6 +3960,48 @@
    "kind": "assumption",
    "scope": "standalone",
    "status": "assumed"
+  },
+  {
+   "id": "H8k1",
+   "impl": "haproxy 3.5.0",
+   "kind": "open",
+   "scope": "standalone",
+   "status": "open"
+  },
+  {
+   "id": "H8k2",
+   "impl": "haproxy 3.5.0",
+   "kind": "open",
+   "scope": "standalone",
+   "status": "open"
+  },
+  {
+   "id": "H8k3",
+   "impl": "haproxy 3.5.0",
+   "kind": "open",
+   "scope": "standalone",
+   "status": "open"
+  },
+  {
+   "id": "H8k4",
+   "impl": "haproxy 3.5.0",
+   "kind": "open",
+   "scope": "standalone",
+   "status": "open"
+  },
+  {
+   "id": "H8l",
+   "impl": "haproxy 3.5.0",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
+  },
+  {
+   "id": "H8m",
+   "impl": "haproxy 3.5.0",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
   },
   {
    "id": "H9",

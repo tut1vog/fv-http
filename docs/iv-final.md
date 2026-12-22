@@ -215,7 +215,8 @@
 | --- | --- |
 | 版本 | nginx 实现语义 1.0 |
 | 对象 | nginx 1.31.10，源码哈希见 `implementations/nginx/tools/nginx-src.sha256` |
-| 清单 | `implementations/nginx/iv-baseline.tsv`：前两层的 18 个文件与它们使用的 20 个 `model/` 文件，各有代码的 SHA-256（不计注释与空白） |
+| 清单 | `implementations/nginx/iv-baseline.tsv`：前两层的 18 个文件与它们使用的 20 个 `model/` 文件，各有代码的 SHA-256。注释与字符串之外的空白不计，字符串字面量逐字节计入（IV-F28） |
+| 算法 | 2。算法版本与语义版本分开：换算法用 `--rehash`，语义版本不变，见 [`iv-hap-v1.md`](iv-hap-v1.md#iv-f28) |
 | 检查 | `python3 scripts/check-iv-layers.py`，每个 PR 的本地检查都运行 |
 | 修改 | 代码变化后检查失败，需要用 `--baseline 新版本号` 登记，并在本节说明改了什么 |
 
@@ -229,6 +230,6 @@
 
 | 阶段 | 目标 |
 | --- | --- |
-| IV-III | HAProxy 的独立实现语义，优先复用已有的证明，不逐项重复 nginx 的过程 |
+| IV-III | HAProxy 的独立实现语义，优先复用已有的证明，不逐项重复 nginx 的过程。IV-III-A 见 [`iv-hap-v1.md`](iv-hap-v1.md) |
 | IV-IV | 多实现观察与可复用接口的审计 |
 | IV-V | 根据 JD、TD 的候选进展决定后续适配 |

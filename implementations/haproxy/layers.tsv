@@ -1,0 +1,93 @@
+# IV93: the layer of every file about HAProxy (docs/iv-hap-v1.md).
+# file <TAB> layer <TAB> content.  Checked by scripts/check-iv-layers.py --impl haproxy:
+#   semantics    requires only Rocq, CompCert, VST and semantics files
+#   observation  the same, and observation files
+#   adapter      may require anything: fv-http's models of HAProxy, the connection model, the candidates
+# A file is named under implementations/haproxy/, or as theories/X.v of the repository (Hap*, IVHap*, PCHap*, PCEvidHap*).
+# theories/Clight/ is written by clightgen from c/ in the build: the baseline covers c/.
+model/HapOct.v	semantics	octets and byte classes
+model/HapClen.v	semantics	IV96 http_parse_cont_len_header: function, call interface, facts
+model/HapChunk.v	semantics	IV97 the chunk-size line and the CRLF after the data: functions, call interfaces, facts
+model/HapState.v	semantics	IV95 the state of one request, the stage calls, runs
+theories/Model/Conv.v	semantics	C octets to the octets of model/
+theories/Model/ExtFlow.v	semantics	the extension scanner along the C control flow
+theories/Verif/Specs.v	semantics	VST specifications of hex2i, h1_parse_chunk_ext, h1_chunk_size_line
+theories/Verif/Classes.v	semantics	the class table, on all 256 octets
+theories/Verif/Lib.v	semantics	helpers of the VST proofs
+theories/Verif/ExtLemmas.v	semantics	helpers: one octet in C and in model/
+theories/Verif/Tac.v	semantics	tactics of the VST proofs
+theories/Verif/Verif_hex2i.v	semantics	VST proof of hex2i
+theories/Verif/Verif_ext.v	semantics	VST proof of h1_parse_chunk_ext
+theories/Verif/Verif_line.v	semantics	VST proof of the size line; its postcondition as SizeRet
+theories/Verif/SameAsOriginal.v	semantics	hex2i: same Clight in the original and the goto-free copy
+theories/Verif/Verif_clen.v	semantics	VST proof of http_parse_cont_len_header; its postcondition as ClenRet
+h1/Clight/hap_h1.v	semantics	Clight of h1_headers_to_hdr_list
+h1/theories/Callee.v	semantics	Small callees: [islower], [http_harden_fn]
+h1/theories/DW.v	semantics	Pieces of the Clight body of [http_msg_complete_header], copied from Clight/hap_h1.v
+h1/theories/Epi.v	semantics	The exits of [h1_headers_to_hdr_list]
+h1/theories/Exec.v	semantics	One Clight step at a time
+h1/theories/Find.v	semantics	[istfind]: the first occurrence of a character in a [struct ist]
+h1/theories/Glob.v	semantics	Read-only globals: the character class table
+h1/theories/H1Main.v	semantics	[h1_headers_to_hdr_list]: from the request line to [return]
+h1/theories/H1Run.v	semantics	From the request line to the end of the header section
+h1/theories/HdA.v	semantics	Header labels: from [hdr_first] to [hdr_l2_lws]
+h1/theories/HdBase.v	semantics	Header labels: the shared invariant and tactics
+h1/theories/HdC.v	semantics	[http_msg_complete_header]
+h1/theories/HdC2.v	semantics	[http_msg_complete_header]: the whole block, from the label to the next one
+h1/theories/HdCBase.v	semantics	[http_msg_complete_header]: the callee contracts and the invariant
+h1/theories/HdRun.v	semantics	The header section: composing the label lemmas
+h1/theories/HdRunM.v	semantics	The header machine: the invariant each label needs
+h1/theories/Ist.v	semantics	[struct ist] helpers: [isteqi]
+h1/theories/LastBase.v	semantics	[http_msg_last_lf]: invariants at the exits and the block after the URI checks
+h1/theories/LastHost.v	semantics	[http_msg_last_lf]: the Host header's value in the table
+h1/theories/LastLf.v	semantics	[http_msg_last_lf]: simulation of [MachL.lstep]
+h1/theories/LastTac.v	semantics	[http_msg_last_lf]: the locals, and the tactics for the calls it makes
+h1/theories/Lbl.v	semantics	Gotos and labels of [h1_headers_to_hdr_list]
+h1/theories/Lib.v	semantics	Reasoning about Clight executions of the HAProxy parser
+h1/theories/Locs.v	semantics	The locals of [h1_headers_to_hdr_list] at the exits
+h1/theories/Mach.v	semantics	The label machine of [h1_headers_to_hdr_list]
+h1/theories/MachC.v	semantics	The label machine: [http_msg_complete_header]
+h1/theories/MachH.v	semantics	The label machine, header part
+h1/theories/MachL.v	semantics	[http_msg_last_lf] on the machine state
+h1/theories/RqA.v	semantics	Request-line labels: [rqbefore], [rqbefore_cr], [rqmeth]
+h1/theories/RqB.v	semantics	Request-line labels: [rqmeth_sp], [req09_*], [invalid_char]
+h1/theories/RqBase.v	semantics	Request-line labels: the shared invariant and tactics
+h1/theories/RqC.v	semantics	Request-line labels: URI, version, end of line
+h1/theories/RqRun.v	semantics	The request line: composing the label lemmas
+h1/theories/Run.v	semantics	Symbolic execution: the tactics
+h1/theories/Sep.v	semantics	Memory as a list of separate regions
+h1/theories/Sep2.v	semantics	Region lists: reordering, splitting a region, calls that write several regions
+h1/theories/SetHdr.v	semantics	[http_set_hdr]: the two struct copies into a header-table slot
+h1/theories/Steps.v	semantics	Statement steps on the abstract state
+h1/theories/Tac.v	semantics	Tactics for symbolic Clight execution
+h1/theories/UriFn.v	semantics	Clight proofs of the URI helpers [http_msg_last_lf] calls
+h1/theories/UriFn2.v	semantics	Clight proofs of [h1_validate_connect_authority] and [h1_validate_mismatch_authority]
+h1/theories/UriM.v	semantics	Models of the URI helpers [http_msg_last_lf] calls
+model/HapObs.v	observation	IV98 accounting, a finished request, the same result for every segmentation, errors
+model/HapWit.v	observation	IV98 runs on a small header stage: the premises hold together
+bridge/HapCandFns.v	adapter	the functions of model/ are those of HapChunked and HapHeaders
+bridge/IVHapCand.v	adapter	a finished run is an acceptance of hap_req
+theories/Verif/Bridge.v	adapter	the C facts read on HapChunked and HapHeaders
+theories/HapCache.v	adapter	HAProxy 3.5.0 cache as an RFC 9111 cache
+theories/HapCacheUse.v	adapter	HAProxy 3.5.0 cache: using a stored response
+theories/HapChain.v	adapter	HAProxy as the intermediary of the composed execution
+theories/HapChunked.v	adapter	HAProxy 3.5.0 chunked parser: a model and its refinement
+theories/HapConn.v	adapter	HAProxy 3.5.0: keeping the client connection open
+theories/HapEnvH2Pair.v	adapter	HTTP/2 and HTTP/3 clients through HAProxy or Envoy: the pair theorems
+theories/HapFull.v	adapter	V06 / U3 (HAProxy): the implementation back end on the full observation
+theories/HapFwd.v	adapter	HAProxy 3.5.0 as a reverse proxy: what it sends to the client
+theories/HapFwdPos.v	adapter	HAProxy 3.5.0: where the regenerated framing field is written
+theories/HapH2.v	adapter	HAProxy 3.5.0's HTTP/2 and HTTP/3 receivers: the request header section
+theories/HapHeaders.v	adapter	HAProxy 3.5.0 header lines: a byte-level model and its refinement
+theories/HapPolicy.v	adapter	HAProxy as an intermediary: its forwarding policy and its relay
+theories/HapReq.v	adapter	HAProxy 3.5.0: a request, from the first byte to the end of its body
+theories/HapReqLine.v	adapter	HAProxy 3.5.0 request line: a byte-level model and its refinement
+theories/HapResp.v	adapter	HAProxy 3.5.0 as a reverse proxy: reading the server's response
+theories/HapTrace.v	adapter	W07: HAProxy as the back end of the composed execution
+theories/HapTrusted.v	adapter	HAProxy 3.5.0 header lines under the "trusted" hardening profile
+theories/IVHapPES.v	adapter	IV-I (IV03, IV05 to IV08): HAProxy's reader model in the PES slots, and the acceptance condition of the PC chain
+theories/PCEvidHap.v	adapter	PC32, PC36, PC39: the evidence an HAProxy implementation needs
+theories/PCHap.v	adapter	PC21–PC28, PC30: HAProxy 3.5.0 as a back-end component
+theories/PCHapImpl.v	adapter	PC107, PC108: an HAProxy connection that parses by stages, and its evidence against [PCHap.HBStep]
+theories/PCHapStage.v	adapter	PC101–PC106: HAProxy's staged request parsing composes to [hap_req]
+theories/PCHapStagedInst.v	adapter	PC115, PC119: HAProxy's staged parsing as an instance of [PCStaged]

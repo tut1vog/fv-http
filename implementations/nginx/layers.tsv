@@ -1,5 +1,5 @@
 # IV: the layer of every file about nginx that the IV line owns, and of every e2e/ file (docs/iv-v8.md).
-# file (under implementations/nginx/, or theories/) <TAB> layer <TAB> content.  Checked by scripts/check-iv-layers.py:
+# file (under implementations/nginx/) <TAB> layer <TAB> content.  Checked by scripts/check-iv-layers.py:
 #   semantics    requires only Rocq, CompCert, VST, NginxFV (model/, the VST units) and semantics files
 #   observation  the same, and observation files
 #   adapter      may require anything: the current candidate, its reference parser, the connection model
@@ -51,4 +51,3 @@ e2e/PrhLink.v	adapter	reference decision, connection model
 e2e/SatE2E.v	adapter	main theorem, before IV
 e2e/StateLink.v	adapter	reference decision, connection model
 e2e/TargetLink.v	adapter	reference decision, connection model
-theories/IVHapPES.v	adapter	PES

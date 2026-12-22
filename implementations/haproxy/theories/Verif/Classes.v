@@ -3,7 +3,7 @@ Require Import VST.floyd.proofauto.
 Require Import FvHap.Clight.hap_chunk_nogoto.
 Require Import FvHap.Verif.Specs.
 Require FvHap.Model.Conv.
-Require FvHttp.Bytes FvHttp.HapReqLine FvHttp.HapChunked.
+Require HapFV.HapOct HapFV.HapChunk.
 
 Lemma ub_range (c : byte) : 0 <= ub c < 256.
 Proof. unfold ub. pose proof (Byte.unsigned_range c). change Byte.modulus with 256 in H. lia. Qed.
@@ -16,36 +16,36 @@ Proof.
 Qed.
 
 (** [HTTP_IS_SPHT], [HTTP_IS_TOKEN], [HTTP_IS_CTL] are the model's
-    [hap_spht], [hap_tok], [hap_ctl]. *)
+    [hc_spht], [hc_tok], [hc_ctl]. *)
 Lemma cls_spht u : 0 <= u < 256 ->
   Int.eq (Int.and (Int.repr (Znth u cls)) (Int.repr 8)) Int.zero
-  = negb (FvHttp.HapReqLine.hap_spht (FvHap.Model.Conv.zb u)).
+  = negb (HapFV.HapOct.hc_spht (FvHap.Model.Conv.zb u)).
 Proof.
   intros Hu. pose proof (FvHap.Model.Conv.all_octets
     (fun z => Bool.eqb (Int.eq (Int.and (Int.repr (Znth z cls)) (Int.repr 8)) Int.zero)
-                       (negb (FvHttp.HapReqLine.hap_spht (FvHap.Model.Conv.zb z))))
+                       (negb (HapFV.HapOct.hc_spht (FvHap.Model.Conv.zb z))))
     ltac:(vm_compute; reflexivity) u Hu) as H.
   apply Bool.eqb_prop in H. exact H.
 Qed.
 
 Lemma cls_tok u : 0 <= u < 256 ->
   Int.eq (Int.and (Int.repr (Znth u cls)) (Int.repr 32)) Int.zero
-  = negb (FvHttp.HapReqLine.hap_tok (FvHap.Model.Conv.zb u)).
+  = negb (HapFV.HapOct.hc_tok (FvHap.Model.Conv.zb u)).
 Proof.
   intros Hu. pose proof (FvHap.Model.Conv.all_octets
     (fun z => Bool.eqb (Int.eq (Int.and (Int.repr (Znth z cls)) (Int.repr 32)) Int.zero)
-                       (negb (FvHttp.HapReqLine.hap_tok (FvHap.Model.Conv.zb z))))
+                       (negb (HapFV.HapOct.hc_tok (FvHap.Model.Conv.zb z))))
     ltac:(vm_compute; reflexivity) u Hu) as H.
   apply Bool.eqb_prop in H. exact H.
 Qed.
 
 Lemma cls_ctl u : 0 <= u < 256 ->
   Int.eq (Int.and (Int.repr (Znth u cls)) (Int.repr 1)) Int.zero
-  = negb (FvHttp.HapChunked.hap_ctl (FvHap.Model.Conv.zb u)).
+  = negb (HapFV.HapOct.hc_ctl (FvHap.Model.Conv.zb u)).
 Proof.
   intros Hu. pose proof (FvHap.Model.Conv.all_octets
     (fun z => Bool.eqb (Int.eq (Int.and (Int.repr (Znth z cls)) (Int.repr 1)) Int.zero)
-                       (negb (FvHttp.HapChunked.hap_ctl (FvHap.Model.Conv.zb z))))
+                       (negb (HapFV.HapOct.hc_ctl (FvHap.Model.Conv.zb z))))
     ltac:(vm_compute; reflexivity) u Hu) as H.
   apply Bool.eqb_prop in H. exact H.
 Qed.

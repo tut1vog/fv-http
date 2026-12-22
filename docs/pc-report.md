@@ -17,16 +17,16 @@
 
 ### 结论 `H11`：conditional
 
-the C program conforms to the back-end profile（C -> BStep）。依赖的 33 行：
+the C program conforms to the back-end profile（C -> BStep）。依赖的 39 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
-| 机器证明 | 17 | G1 G3 H1 H12m H16 H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i |
+| 机器证明 | 19 | G1 G3 H1 H12m H16 H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i H8l H8m |
 | 人工审查 | 5 | H5 H6 H7 H8 H8f |
 | 经验检查 | 1 | H9 |
 | 前提 | 7 | H10 H13 H14a H14b H15 H8h3 H8j |
-| open | 3 | H12 H8g H8h1 |
-| 合计 | 33 | |
+| open | 7 | H12 H8g H8h1 H8k1 H8k2 H8k3 H8k4 |
+| 合计 | 39 | |
 
 **适用条件（前提）：**
 
@@ -43,13 +43,17 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 33 �
 - `H12`（haproxy 3.5.0，C -> HBStep）：PC37 EnvBack: the implementation environment is closed backwards along C steps; PC98: the conditions and their sources are listed (docs/pc-haproxy-audit.md#pc98); that the C program stays inside them is not shown
 - `H8g`（haproxy 3.5.0，callee）：PC96: h1_parse_msg_data, h1_parse_full_contig_chunks, h1_parse_msg_chunks, h1_skip_chunk_crlf and the outer loop of h1_parse_chunk_size (realign with b_slow_realign_ofs on wrap) compose the proved pieces into HapChunked's body reader; not proved; the README notes a position computed without wrap in h1_skip_chunk_crlf
 - `H8h1`（haproxy 3.5.0，callee）：PC96, PC-F20: http_parse_cont_len_header on an empty value (len = 0) returns what HapHeaders.cl_parse gives (functional correctness only); not proved
+- `H8k1`（haproxy 3.5.0，C -> callee）：IV91: the label machine's runs (H8e) take the contracts of five callees of h1_headers_to_hdr_list as hypotheses (te_ok, cl_ok, conn_ok, upg_ok, auth_ok and ccs_wf of h1/theories/HdCBase.v): h1_parse_xfer_enc_header, http_parse_cont_len_header, h1_parse_connection_header, h1_parse_upgrade_header, http_authority_has_forbidden_char. Each says that a call returns and what it writes. H8d does not give cl_ok: it is partial correctness (the call may not return), it is about values of length at least 1, and its C copy has http_harden fixed to 1 while h1/ has the rules and the counters
+- `H8k2`（haproxy 3.5.0，C -> callee）：IV91: h1_headers_to_hdr_list as a function: from the call (allocation of the locals, the initialisation at try_again, the switch on h1m->state) to the label from which H8e starts, for a request at H1_MSG_RQBEFORE; and the trailer call of h1_parse_msg_tlrs, which starts at the header labels with other flags
+- `H8k3`（haproxy 3.5.0，C -> callee）：IV91, IV95: the results of the label machine (H1Main.WRES: the exit, the flags, the table of fields) read as a stage of the implementation semantics: a finished call depends on the octets it consumed only, consumes at least one and leads to the body stage its flags name (HapState.StagesOk, premises of H8l), with h1_parse_msg_hdrs, h1_process_req_vsn and h1_postparse_req_hdrs after it. Shown for the hand-written header model (H8m), not for the machine
+- `H8k4`（haproxy 3.5.0，C -> callee）：IV95: the steps of HapState.HStage are the calls that h1_process_demux and the h1_parse_msg_* functions make: by reading, the assignments of h1m->state, curr_len and body_len in the body stages, the order of the calls and the octets b_del removes. Machine-checked of these steps: the size line (H8a), the only stage whose C contract is an interface of the step relation. The rest is H8g; the CRLF after the data (CrlfRet) has no C proof
 
 **人工信任边界（人工审查与经验检查）：**
 
 - `H5`（haproxy 3.5.0，C -> HBStep）（docs/pc-haproxy-audit.md#pc93）：PC33 InitCorr: a new stream projects to hinit; PC93: reviewed against haproxy 3.5.0 (implementations/haproxy/pc-source/source-map.tsv), config C-H2 (no h2 upgrade, no ssl, no proxy-protocol)
 - `H6`（haproxy 3.5.0，C -> HBStep）（docs/pc-haproxy-audit.md#pc94）：PC34 InternalPres: scheduler, task and buffer-management steps leave the projection unchanged; PC94: reviewed against haproxy 3.5.0; the bytes moved from ibuf into the stream's HTX stay in h_buf until the request ends (FF)
 - `H7`（haproxy 3.5.0，C -> HBStep）（docs/pc-haproxy-audit.md#pc95）：PC35 ObsStepSim: rcv_buf, h1_parse_msg_hdrs and the stream close are HBStep steps; PC95: reviewed against haproxy 3.5.0; the stream starts after the header section, HAcc commits at the end of the message (H14a)
-- `H8`（haproxy 3.5.0，callee）（docs/pc.md#pc-f01）：PC96, PC106: the C parser is contained in graph HapReq.hap_req: the composition of H8a-H8j (five function contracts proved, one by reading; the staged composition proved on the model of the calls (H8i), the C loop being that model is a manual bridge (H8j); the body functions and the empty Content-Length value open; termination outside the claim (H8h2 the general theorem, H8h3 the premise that a C call that does not return makes no observable step))
+- `H8`（haproxy 3.5.0，callee）（docs/pc.md#pc-f01）：PC96, PC106: the C parser is contained in graph HapReq.hap_req: the composition of H8a-H8j (five function contracts proved, one by reading; the staged composition proved on the model of the calls (H8i), the C loop being that model is a manual bridge (H8j); the body functions, the empty Content-Length value, and for h1_headers_to_hdr_list its callees, its entry and its reading as a stage open (H8k1-H8k3); termination outside the claim (H8h2 the general theorem, H8h3 the premise that a C call that does not return makes no observable step))
 - `H8f`（haproxy 3.5.0，callee）（docs/pc-haproxy-audit.md#pc96）：PC96: h1_process_req_vsn and h1_postparse_req_hdrs (src/h1_htx.c: only HTTP/1.0 and 1.1, CONNECT without body, the CL/TE decision) and the three checks of h1_handle_headers (HapReq.mux_ok) are what HapReq.hap_req does after the header section; transcribed by hand, the hap_dev witnesses were run on haproxy 3.5.0
 - `H9`（haproxy 3.5.0，source）（implementations/haproxy/scripts/difftest）：extraction and goto removal of the parser agree with the source
 
@@ -65,13 +69,15 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 33 �
 - `H5m`（closed）：`PCHapImpl.istep_init`
 - `H6m`（closed）：`PCHapImpl.istep_internal`
 - `H7m`（closed）：`PCHapImpl.istep_obs`
-- `H8a`（hap:main）：`Verif_line.body_line` `Bridge.c_line_ok` `Bridge.c_line_complete`
+- `H8a`（hap:main）：`Verif_line.body_line` `Verif_line.line_post_ret` `Bridge.c_line_ok` `Bridge.c_line_complete`
 - `H8b`（hap:main）：`Verif_hex2i.body_hex2i` `SameAsOriginal.same_hex2i`
-- `H8c`（hap:main）：`Verif_ext.body_ext`
-- `H8d`（hap:main）：`Verif_clen.body_clen`
+- `H8c`（hap:main）：`Verif_ext.body_ext` `Bridge.c_ext_cand`
+- `H8d`（hap:main）：`Verif_clen.body_clen` `Verif_clen.clen_post_ret` `Bridge.c_clen_cand`
 - `H8e`（hap:h1）：`H1Main.body_ok` `H1Run.rq_hdrs_ok`
 - `H8h2`（closed）：`PCCore.conforms_stop` `PCCore.conforms_diverge`
 - `H8i`（closed）：`PCHapStage.stage_graph` `PCHapStage.sinv_go` `PCHapStage.stage_fin` `PCHapStage.stage_err` `PCHapStage.stage_wait` `PCHapStage.kcall_go` `PCHapStage.hap_req_head` `PCHapStage.lres_step`
+- `H8l`（closed）：`HapClen.clen_scan_shape` `HapClen.clen_ret_ok` `HapClen.clen_ret_det` `HapChunk.size_line_shape` `HapChunk.size_ret_ok` `HapChunk.crlf_scan_ok` `HapObs.run_account` `HapObs.run_done` `HapObs.run_result` `HapObs.run_err_final` `HapObs.stage_err_keeps` `HapObs.stage_wait_keeps` `HapObs.run_streamed` `HapWit.toy_ok` `HapWit.wit_same` `HapWit.wit_count` `HapWit.wit_err`
+- `H8m`（closed）：`HapCandFns.xscan_cand` `HapCandFns.size_line_cand` `HapCandFns.clen_call_cand` `IVHapCand.cand_ok` `IVHapCand.run_hap_req` `IVHapCand.cand_witness`
 
 **非空性证据（不计入依赖）：**
 
@@ -90,16 +96,16 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 33 �
 
 | 层次 | 行 |
 | --- | --- |
-| 模型层（机器证明，对象是通用理论或手写模型） | G1 G3 H1 H2 H3 H8h2 H8i |
+| 模型层（机器证明，对象是通用理论或手写模型） | G1 G3 H1 H2 H3 H8h2 H8i H8l H8m |
 | 实现模型符合性（机器证明，对象是实现侧模型） | H12m H16 H5m H6m H7m |
 | 源码层机器证明（对象是固定版本的源码或其 Clight） | H8a H8b H8c H8d H8e |
 | 源码对应（人工审查） | H5 H6 H7 H8 H8f |
 | 经验检查（difftest，只作源码可信性） | H9 |
 | 显式前提 | H10 H13 H14a H14b H15 H8h3 H8j |
-| 开放义务 | H12 H8g H8h1 |
+| 开放义务 | H12 H8g H8h1 H8k1 H8k2 H8k3 H8k4 |
 
 机器证明依赖的公理：
-- 无公理（Print Assumptions：Closed under the global context）：G1 G3 H1 H12m H16 H2 H3 H5m H6m H7m H8h2 H8i
+- 无公理（Print Assumptions：Closed under the global context）：G1 G3 H1 H12m H16 H2 H3 H5m H6m H7m H8h2 H8i H8l H8m
 - Clight 语义上的定理（h1 的 Print Assumptions 列表）（implementations/haproxy/scripts/check-assumptions-h1.sh）：H8e
 - VST 的公理（只允许 VST 的公理列表）（implementations/haproxy/scripts/check-assumptions.sh）：H8a H8b H8c H8d
 
@@ -275,16 +281,16 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 
 ### 结论 `P3`：conditional
 
-依赖的 116 行：
+依赖的 122 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
-| 机器证明 | 70 | G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8d1 N8d2 N8e N8f N8f1 N8f2 N8g N8i N8i1 N8i10 N8i6 N8i7 N8i8 N8i9 N8j N8j1 N8k N8k1 N8l N8m N8o1 N8o2 N8o3 N8o4 N8p N8q N8r N8r1 N8s N8t N8t1 N8t3 N8t4 N8u N8u1 N8y P0 P1 P4 |
+| 机器证明 | 72 | G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i H8l H8m N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8d1 N8d2 N8e N8f N8f1 N8f2 N8g N8i N8i1 N8i10 N8i6 N8i7 N8i8 N8i9 N8j N8j1 N8k N8k1 N8l N8m N8o1 N8o2 N8o3 N8o4 N8p N8q N8r N8r1 N8s N8t N8t1 N8t3 N8t4 N8u N8u1 N8y P0 P1 P4 |
 | 人工审查 | 22 | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o5 N8u3 |
 | 经验检查 | 2 | H9 N9 |
 | 前提 | 14 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
-| open | 8 | H12 H8g H8h1 N13 N8d5 N8n N8t2 N8u2 |
-| 合计 | 116 | |
+| open | 12 | H12 H8g H8h1 H8k1 H8k2 H8k3 H8k4 N13 N8d5 N8n N8t2 N8u2 |
+| 合计 | 122 | |
 
 **适用条件（前提）：**
 
@@ -308,6 +314,10 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 - `H12`（haproxy 3.5.0，C -> HBStep）：PC37 EnvBack: the implementation environment is closed backwards along C steps; PC98: the conditions and their sources are listed (docs/pc-haproxy-audit.md#pc98); that the C program stays inside them is not shown
 - `H8g`（haproxy 3.5.0，callee）：PC96: h1_parse_msg_data, h1_parse_full_contig_chunks, h1_parse_msg_chunks, h1_skip_chunk_crlf and the outer loop of h1_parse_chunk_size (realign with b_slow_realign_ofs on wrap) compose the proved pieces into HapChunked's body reader; not proved; the README notes a position computed without wrap in h1_skip_chunk_crlf
 - `H8h1`（haproxy 3.5.0，callee）：PC96, PC-F20: http_parse_cont_len_header on an empty value (len = 0) returns what HapHeaders.cl_parse gives (functional correctness only); not proved
+- `H8k1`（haproxy 3.5.0，C -> callee）：IV91: the label machine's runs (H8e) take the contracts of five callees of h1_headers_to_hdr_list as hypotheses (te_ok, cl_ok, conn_ok, upg_ok, auth_ok and ccs_wf of h1/theories/HdCBase.v): h1_parse_xfer_enc_header, http_parse_cont_len_header, h1_parse_connection_header, h1_parse_upgrade_header, http_authority_has_forbidden_char. Each says that a call returns and what it writes. H8d does not give cl_ok: it is partial correctness (the call may not return), it is about values of length at least 1, and its C copy has http_harden fixed to 1 while h1/ has the rules and the counters
+- `H8k2`（haproxy 3.5.0，C -> callee）：IV91: h1_headers_to_hdr_list as a function: from the call (allocation of the locals, the initialisation at try_again, the switch on h1m->state) to the label from which H8e starts, for a request at H1_MSG_RQBEFORE; and the trailer call of h1_parse_msg_tlrs, which starts at the header labels with other flags
+- `H8k3`（haproxy 3.5.0，C -> callee）：IV91, IV95: the results of the label machine (H1Main.WRES: the exit, the flags, the table of fields) read as a stage of the implementation semantics: a finished call depends on the octets it consumed only, consumes at least one and leads to the body stage its flags name (HapState.StagesOk, premises of H8l), with h1_parse_msg_hdrs, h1_process_req_vsn and h1_postparse_req_hdrs after it. Shown for the hand-written header model (H8m), not for the machine
+- `H8k4`（haproxy 3.5.0，C -> callee）：IV95: the steps of HapState.HStage are the calls that h1_process_demux and the h1_parse_msg_* functions make: by reading, the assignments of h1m->state, curr_len and body_len in the body stages, the order of the calls and the octets b_del removes. Machine-checked of these steps: the size line (H8a), the only stage whose C contract is an interface of the step relation. The rest is H8g; the CRLF after the data (CrlfRet) has no C proof
 - `N13`（nginx 1.31.x，C -> IStep）：PC78: the environment of the C program is PCNgxConn.Env (every committed request Fwdable, at most MAXOFF - 9 bytes received in total over the connection) on the IStep state it corresponds to; PC87: the sources of the conditions are listed (docs/pc-nginx-audit.md#pc87): AllFwdableN is the client's, the byte bound is stronger than the per-chunk check of ngx_http_parse_chunked, and an upstream that fails is outside (N18); that the C program stays inside Env is not shown
 - `N8d5`（nginx 1.31.x，C -> callee）：IV-F09: the server name in r->headers_in.server and port. line_host_wins and header_host_else choose the effective name in the reference reader; server_bytes gives the bytes that one call of ngx_http_process_host stores. The handlers' state hst has neither field, so that the two stored fields are the chosen name after the request line and all the headers is not stated by any theorem, and the selection of the server is not a refinement. No conclusion of the connection model uses it: its decision does not read the server name
 - `N8n`（nginx 1.31.x，callee）：PC57, PC67: NGX_AGAIN on a full buffer that cannot grow (large_client_header_buffers): nginx answers 414/494 and closes, while c_req waits on the same stream (caller_classify); limit_abs_close holds only under LimitAsClose, an abstraction P3 has to fix, and limit_not_reject shows a refusal cannot be matched; for the Profile branch; at the connection level the implementation's limit close ends in NLClose's successor (PCNgxConn.close_state, PC-F14), but which observation the limit has is P3's
@@ -319,7 +329,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 - `H5`（haproxy 3.5.0，C -> HBStep）（docs/pc-haproxy-audit.md#pc93）：PC33 InitCorr: a new stream projects to hinit; PC93: reviewed against haproxy 3.5.0 (implementations/haproxy/pc-source/source-map.tsv), config C-H2 (no h2 upgrade, no ssl, no proxy-protocol)
 - `H6`（haproxy 3.5.0，C -> HBStep）（docs/pc-haproxy-audit.md#pc94）：PC34 InternalPres: scheduler, task and buffer-management steps leave the projection unchanged; PC94: reviewed against haproxy 3.5.0; the bytes moved from ibuf into the stream's HTX stay in h_buf until the request ends (FF)
 - `H7`（haproxy 3.5.0，C -> HBStep）（docs/pc-haproxy-audit.md#pc95）：PC35 ObsStepSim: rcv_buf, h1_parse_msg_hdrs and the stream close are HBStep steps; PC95: reviewed against haproxy 3.5.0; the stream starts after the header section, HAcc commits at the end of the message (H14a)
-- `H8`（haproxy 3.5.0，callee）（docs/pc.md#pc-f01）：PC96, PC106: the C parser is contained in graph HapReq.hap_req: the composition of H8a-H8j (five function contracts proved, one by reading; the staged composition proved on the model of the calls (H8i), the C loop being that model is a manual bridge (H8j); the body functions and the empty Content-Length value open; termination outside the claim (H8h2 the general theorem, H8h3 the premise that a C call that does not return makes no observable step))
+- `H8`（haproxy 3.5.0，callee）（docs/pc.md#pc-f01）：PC96, PC106: the C parser is contained in graph HapReq.hap_req: the composition of H8a-H8j (five function contracts proved, one by reading; the staged composition proved on the model of the calls (H8i), the C loop being that model is a manual bridge (H8j); the body functions, the empty Content-Length value, and for h1_headers_to_hdr_list its callees, its entry and its reading as a stage open (H8k1-H8k3); termination outside the claim (H8h2 the general theorem, H8h3 the premise that a C call that does not return makes no observable step))
 - `H8f`（haproxy 3.5.0，callee）（docs/pc-haproxy-audit.md#pc96）：PC96: h1_process_req_vsn and h1_postparse_req_hdrs (src/h1_htx.c: only HTTP/1.0 and 1.1, CONNECT without body, the CL/TE decision) and the three checks of h1_handle_headers (HapReq.mux_ok) are what HapReq.hap_req does after the header section; transcribed by hand, the hap_dev witnesses were run on haproxy 3.5.0
 - `N5`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc83）：PC74: ngx_http_init_connection and the first ngx_http_wait_request_handler give PCNgxConn.IInit (empty buffer, request-line caller at its start); PC83: reviewed against nginx 1.31.10 (implementations/nginx/pc-source/source-map.tsv S01 S02), under config C2 (no ssl, http2, quic or proxy_protocol on the listener)
 - `N6`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc84）：PC75: every C step other than recv, the decisions and close is an IStep internal step (a parser call that waits, ngx_http_alloc_large_header_buffer, a body filter take or buffer reuse, a phase hand-over) or leaves the IStep state unchanged (event loop, timers, allocation); PC84: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N6); Expect: 100-continue writes to the client and is silent here (FE)
@@ -354,13 +364,15 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 - `H5m`（closed）：`PCHapImpl.istep_init`
 - `H6m`（closed）：`PCHapImpl.istep_internal`
 - `H7m`（closed）：`PCHapImpl.istep_obs`
-- `H8a`（hap:main）：`Verif_line.body_line` `Bridge.c_line_ok` `Bridge.c_line_complete`
+- `H8a`（hap:main）：`Verif_line.body_line` `Verif_line.line_post_ret` `Bridge.c_line_ok` `Bridge.c_line_complete`
 - `H8b`（hap:main）：`Verif_hex2i.body_hex2i` `SameAsOriginal.same_hex2i`
-- `H8c`（hap:main）：`Verif_ext.body_ext`
-- `H8d`（hap:main）：`Verif_clen.body_clen`
+- `H8c`（hap:main）：`Verif_ext.body_ext` `Bridge.c_ext_cand`
+- `H8d`（hap:main）：`Verif_clen.body_clen` `Verif_clen.clen_post_ret` `Bridge.c_clen_cand`
 - `H8e`（hap:h1）：`H1Main.body_ok` `H1Run.rq_hdrs_ok`
 - `H8h2`（closed）：`PCCore.conforms_stop` `PCCore.conforms_diverge`
 - `H8i`（closed）：`PCHapStage.stage_graph` `PCHapStage.sinv_go` `PCHapStage.stage_fin` `PCHapStage.stage_err` `PCHapStage.stage_wait` `PCHapStage.kcall_go` `PCHapStage.hap_req_head` `PCHapStage.lres_step`
+- `H8l`（closed）：`HapClen.clen_scan_shape` `HapClen.clen_ret_ok` `HapClen.clen_ret_det` `HapChunk.size_line_shape` `HapChunk.size_ret_ok` `HapChunk.crlf_scan_ok` `HapObs.run_account` `HapObs.run_done` `HapObs.run_result` `HapObs.run_err_final` `HapObs.stage_err_keeps` `HapObs.stage_wait_keeps` `HapObs.run_streamed` `HapWit.toy_ok` `HapWit.wit_same` `HapWit.wit_count` `HapWit.wit_err`
+- `H8m`（closed）：`HapCandFns.xscan_cand` `HapCandFns.size_line_cand` `HapCandFns.clen_call_cand` `IVHapCand.cand_ok` `IVHapCand.run_hap_req` `IVHapCand.cand_witness`
 - `N1`（closed）：`PCNginxComp.nginx_comp_conforms`
 - `N13m`（closed）：`PCNgxConn.conn_envback`
 - `N14`（closed）：`PCNgxConn.ngx_conn_evidence` `PCNgxConn.ngx_conn_profile`
@@ -436,16 +448,16 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 
 | 层次 | 行 |
 | --- | --- |
-| 模型层（机器证明，对象是通用理论或手写模型） | G1 G2 G3 H1 H2 H3 H8h2 H8i N1 N2 N3 N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8r N8s N8t N8t3 N8t4 N8u N8y P0 P1 |
+| 模型层（机器证明，对象是通用理论或手写模型） | G1 G2 G3 H1 H2 H3 H8h2 H8i H8l H8m N1 N2 N3 N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8r N8s N8t N8t3 N8t4 N8u N8y P0 P1 |
 | 实现模型符合性（机器证明，对象是实现侧模型） | H12g H16g H5m H6m H7m N13m N14 N5m N6m N7m N8p P4 |
 | 源码层机器证明（对象是固定版本的源码或其 Clight） | H8a H8b H8c H8d H8e N8a N8b N8c N8d N8d2 N8e N8f N8f2 N8g N8i N8i6 N8i7 N8i8 N8i9 N8j N8k N8k1 N8o1 N8o2 N8o3 N8o4 N8q N8r1 N8t1 N8u1 |
 | 源码对应（人工审查） | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o5 N8u3 |
 | 经验检查（difftest，只作源码可信性） | H9 N9 |
 | 显式前提 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
-| 开放义务 | H12 H8g H8h1 N13 N8d5 N8n N8t2 N8u2 |
+| 开放义务 | H12 H8g H8h1 H8k1 H8k2 H8k3 H8k4 N13 N8d5 N8n N8t2 N8u2 |
 
 机器证明依赖的公理：
-- 无公理（Print Assumptions：Closed under the global context）：G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8p N8r N8s N8t N8t3 N8t4 N8u N8y P0 P1 P4
+- 无公理（Print Assumptions：Closed under the global context）：G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8h2 H8i H8l H8m N1 N13m N14 N2 N3 N5m N6m N7m N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8p N8r N8s N8t N8t3 N8t4 N8u N8y P0 P1 P4
 - VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c N8d N8f N8i N8i6 N8j N8k N8o1 N8o2 N8o3 N8o4 N8q N8r1 N8t1 N8u1
 - Clight 语义上的定理（h1 的 Print Assumptions 列表）（implementations/haproxy/scripts/check-assumptions-h1.sh）：H8e
 - VST 的公理（只允许 VST 的公理列表）（implementations/haproxy/scripts/check-assumptions.sh）：H8a H8b H8c H8d
@@ -536,7 +548,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 
 | 实现 | Rocq 文件 | 行数 | 定理 | 任务 | 源码对应行 | 机器 | 审查 | 经验 | 前提 | open |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| HAProxy 3.5.0 | 4 | 1237 | 61 | 20 | 38 | 17 | 5 | 1 | 7 | 3 |
+| HAProxy 3.5.0 | 4 | 1237 | 61 | 20 | 38 | 19 | 5 | 1 | 7 | 7 |
 | nginx 1.31.10 | 5 | 2210 | 81 | 50 | 40 | 51 | 12 | 1 | 8 | 5 |
 
 ## 复现等级（PC-F28）

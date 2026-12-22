@@ -2422,6 +2422,52 @@ check_closed "IV-II-C2-B nginx caller" "$tmp/CheckIVCaller.v" -R _build/default/
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIVCaller.v")" -eq 20 ] \
   || { echo "error: expected 20 IV-II-C2-B and IV-II-FINAL theorems in the list" >&2; exit 1; }
+# IV-III-A HAProxy's implementation semantics by itself: implementations/haproxy/model/ (docs/iv-hap-v1.md).
+# No FvHttp on the load path.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIVHapSem.v" <<'V'
+From HapFV Require HapClen HapChunk HapObs HapWit.
+Print Assumptions HapClen.clen_scan_shape.
+Print Assumptions HapClen.clen_scan_accepts.
+Print Assumptions HapClen.clen_ret_ok.
+Print Assumptions HapClen.clen_ret_det.
+Print Assumptions HapClen.clen_ret_ex.
+Print Assumptions HapChunk.size_line_shape.
+Print Assumptions HapChunk.size_line_own.
+Print Assumptions HapChunk.size_ret_ok.
+Print Assumptions HapChunk.size_ret_ex.
+Print Assumptions HapChunk.crlf_scan_ok.
+Print Assumptions HapObs.run_account.
+Print Assumptions HapObs.run_done.
+Print Assumptions HapObs.run_result.
+Print Assumptions HapObs.run_err_final.
+Print Assumptions HapObs.stage_err_keeps.
+Print Assumptions HapObs.stage_wait_keeps.
+Print Assumptions HapObs.run_streamed.
+Print Assumptions HapWit.toy_ok.
+Print Assumptions HapWit.wit_chunk.
+Print Assumptions HapWit.wit_same.
+Print Assumptions HapWit.wit_count.
+Print Assumptions HapWit.wit_err.
+V
+check_closed "IV-III-A HAProxy semantics" "$tmp/CheckIVHapSem.v" -R _build/default/implementations/haproxy/model HapFV
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 22 ] \
+  || { echo "error: expected 22 IV-III-A theorems in the list" >&2; exit 1; }
+# IV-III-A the candidate adapter of HAProxy: implementations/haproxy/bridge/.
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIVHapCand.v" <<'V'
+From FvHapBridge Require HapCandFns IVHapCand.
+Print Assumptions HapCandFns.xscan_cand.
+Print Assumptions HapCandFns.size_line_cand.
+Print Assumptions HapCandFns.clen_call_cand.
+Print Assumptions IVHapCand.cand_ok.
+Print Assumptions IVHapCand.run_hap_req.
+Print Assumptions IVHapCand.cand_witness.
+V
+check_closed "IV-III-A HAProxy adapter" "$tmp/CheckIVHapCand.v" -R _build/default/theories FvHttp \
+  -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapCand.v")" -eq 6 ] \
+  || { echo "error: expected 6 IV-III-A adapter theorems in the list" >&2; exit 1; }
 # PC-III-B2 nginx decision coverage: bridge/PCNgxCover.v (docs/pc.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckPC6.v" <<'V'
