@@ -125,6 +125,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 上下文等价类（MT） | `MTEquivalence.ICE`、`MTEquivalence.PCE`、`MTEquivalence.saturate` | 任何合法组合中替换一个槽位，观察集合不变；可表达性只依赖两侧的商 |
 
 | HTTP 研究域（MT） | `MTHttp.H1`、`MTHttp.HComp`、`MTHttp.P3B`、`MTHttp.SimTo` | HTTP/1.1 后端角色组件（自身的迁移系统与部署环境），单独或位于 nginx 参考前端之后；候选是以读取器为参数的 Profile v3 后端 profile；模拟给出各上下文中的观察包含 |
+| 端口轨迹（MT） | `MTPortTrace.VRun`、`MTPortTrace.par_fintrace`、`MTHttpCompose.TraceEqP`、`MTHttpCompose.H1X` | 组件自身的可见端口事件序列（静默步可改变状态）；在 `Par` 中组合运行由两侧轨迹交织而成，所以端口轨迹相等就是一切上下文中的精确表达 |
+| 有效子研究域（MT） | `MTHttpEff.H1E`、`MTHttpEff.h1_no_rawrep` | 完整 H1 的上下文与等价类都太多，没有 `list nat` 编码；代码索引的组件族与前端族组成有效子研究域，经恒等嵌入保持观察 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -313,6 +315,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 1. [`mt-v1.md`](mt-v1.md)：MT-I 阶段报告。开头的结论是总览；MT01–MT03 是研究域、双层语义与观察，MT04 是上下文等价，MT05 是独立标准与 DA 候选，MT06–MT08 是三个性质，MT09 是退化模型表，MT10 是终极命题、有限实例与 Profile v3、SD v1.0 的义务清单。代码在 `theories/MT*.v`，基础文件先读 `theories/MTUniverse.v` 与 `theories/MTCentral.v`。
 2. [`mt-v2.md`](mt-v2.md)：MT-I 复审修正与 MT-II-A。MT-F01 是语义命题的强度（NV6b），MT-F03 是有效命题与 Σ 类型判定器，MT11–MT13 是上下文等价与商语义，MT14–MT20 是可表达性的必要条件、充分条件、反例与表示定理。代码在 `theories/MTSemanticStrength.v`、`theories/MTEffective.v`、`theories/MTEquivalence.v`、`theories/MTCharacterization.v`、`theories/MTMinimal.v`、`theories/MTRepresentation.v`。
 3. [`mt-v3.md`](mt-v3.md)：MT-II-A 补强与第一个 HTTP 研究域。MT-F05、MT-F06 是有效命题的约化与固定候选，MT-F07 是商空间表述，MT21–MT29 是 H1 研究域、Profile v3 后端空间、过近似、上下文等价与证明义务，MT30 是第一份 HTTP 表达能力评估。代码在 `theories/MTHttp.v`、`theories/MTHttpHap.v`。
+4. [`mt-v4.md`](mt-v4.md)：MT-II-B 复审修正与上下文精确性。MT-F08 是观察见证与不可表达，MT-F09 是静默步与非空性，MT-F10 是有效表示边界，MT31–MT35 是端口轨迹与 `Par` 组合性，MT36–MT37 是上下文等价与反向迁移，MT38 是缓冲式后端的精确实例，MT39 是环境相对精确性，MT40 是 HTTP 表示定理。代码先读 `theories/MTPortTrace.v`，再读 `theories/MTHttpCompose.v`、`theories/MTHttpBuf.v`、`theories/MTHttpEff.v`。
 <!-- END entry guide-paths -->
 
 

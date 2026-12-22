@@ -1895,8 +1895,8 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTCharacterization.eqpres_needs_onto` | 缺少满射时等价保持失败 | — |
 | `MTHttp.simto_over` | 模拟关系在单独与前端两种上下文中都是 `CompOver` | — |
 | `MTHttp.h1s_overapprox` | 可模拟子域上 Profile v3 后端空间过近似 | — |
-| `MTHttp.h1_not_total` | 存在没有任何后端 profile 能模拟的组件 | — |
-| `MTHttp.stutter_ice` | 加入不可观察内部步的组件与原组件上下文等价 | 定义域 |
+| `MTHttp.h1_not_total` | 存在没有任何后端 profile 能模拟的组件（只关于 `SimTo`；不可表达性见第 54 节） | — |
+| `MTHttp.stutter_ice` | 加入静默自循环的组件与原组件上下文等价 | 定义域 |
 | `MTHttp.exact_alone` | 单独上下文中精确等价就是有限轨迹集合相等 | 模拟、反向包含 |
 | `MTHttpHap.hap_over` | HAProxy 分阶段模型的观察在两种上下文中都是后端 profile 的观察 | PC 局部合同 H8a–H8g（模型层） |
 | `MTHttpHap.hap_p3` | 同一包含的 Profile v3 有序观察读法 | 同上 |
@@ -1910,6 +1910,31 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3PreFreeze.p3_stages` | 二十一个阶段基线命题同时成立 | — |
 | `P3PreFreeze.p3_matrix` | 关系矩阵的十二项：`StepSim ⇒ SObsLe ⇒ OObsLe ⇒ VObsLe` 与各步反向的反例，`SObsLeBy eq ⇔ SObsLe`，`KStep ⇒ KTrace`，`KTrace ⇒ KBy R`，`KBy ⇏ KTrace`，`PObsLe ⇒ ObsLe` 与反向反例 | 顺序与可见观察限选项类型；`KBy R` 要求 `R` 自反 |
 | `P3PreFreeze.p3_prefreeze` | 统一入口：上面两项的合取 | — |
+
+## 54. 元理论 MT-II-C（MT-F08–MT-F10、MT31–MT40）
+
+见 [`mt-v4.md`](mt-v4.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTExpressiveness.witness_not_expressive` | 有观察见证的研究域不过近似、不可表达 | 一元上下文见证 |
+| `MTHttp.h1_not_expressive` | 完整 H1 不可表达 | 研究域比现实 HTTP 后端宽 |
+| `MTHttp.silent_move_visible` | 改变状态的静默步可以改变观察，破坏上下文等价 | — |
+| `MTHttp.dom_not_init` | 定义域中有无初始状态、无轨迹、被每个 profile 模拟的组件 | — |
+| `MTHttpEff.h1_no_rawrep` | 完整 H1 没有有效原始表示 | 任意标准 |
+| `MTHttpEff.h1_no_class_code` | 没有 `list nat` 编码触到每个上下文等价类 | 任意标准 |
+| `MTHttpEff.h1e_rawrep` | 有效子研究域有原始表示，并经恒等嵌入保持观察 | 代码索引的读取器族与前端族 |
+| `MTPortTrace.par_fintrace` | `Par` 的观察轨迹 = 端口条件 ∧ 左轨迹 ∧ 右端口轨迹 | 同步读端口标签，左组件全部可见 |
+| `MTPortTrace.par_trace_eq` | 右组件端口轨迹相等推出组合观察相等 | 同上 |
+| `MTPortTrace.raw_sync_breaks` | 同步读内部事件时组合性失败 | — |
+| `MTHttpCompose.ice_iff_traceeq` | H1 中上下文等价恰好是端口轨迹相等 | 定义域 |
+| `MTHttpCompose.rev_ctx` | 反向端口轨迹包含推出每个上下文中的反向包含 | — |
+| `MTHttpCompose.seceq_iff_traceeqp` | 组件与 profile 安全等价恰好是端口轨迹相等 | 定义域 |
+| `MTHttpCompose.h1x_expressive` | 可表示子域上 Profile v3 后端空间精确可表达 | — |
+| `MTHttpCompose.exacton_front` | 环境相对精确性在前端保证环境时提升到前端上下文 | 前端保证 |
+| `MTHttpCompose.exacton_not_wider` | 受限环境上的精确性不推广到全部轨迹 | — |
+| `MTHttpBuf.buf_ctx` | 缓冲式后端与 `BStep mr` 在一切 H1 上下文中观察相等 | 任意读取器 |
+| `MTHttpBuf.buf_hap_exec` | 用 HAProxy 解析器时缓冲式后端有提交请求的执行 | — |
 
 ## 58. Profile 3.0 P3-FINAL（P3-F11、P3-156–P3-160）
 
