@@ -149,6 +149,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | EVAL-II 更正（EVAL-F05–F08） | 完成：协议 v4（主张级对应与推出的对关系、严格与条件蕴含的规则 S1–S8、连续与独立两套指标、五类证据强度）；`round-2b/`：238 个主张级对应中没有严格蕴含，条件蕴含 13 个；覆盖率不变 | [`eval-v2b.md`](eval-v2b.md) |
 | 理论解释能力评价 EVAL-III（EVAL21–EVAL30） | 完成：语义空间固定为 P3 冻结清单；7 项嵌入与组合项登记；46 个现象的组件、组合、观察独立判定；可表示 3–5/46，L3 1–3/46，没有已证不可表达 | [`eval-v3.md`](eval-v3.md) |
 | 理论解释能力评价 EVAL-IV（EVAL31–EVAL40） | 完成：协议 v5（SD 判定对象、单向语义对应、可比较条件 K1–K4、等级 G1/G2/E、检索清单 245 条）；`round-4/`：边界 0/20、数目 0/12 可比较，一致率无定义；E 级边界 9/9、数目 1/1 相合；指出使问题可回答的三项外部工作 | [`eval-v4.md`](eval-v4.md) |
+| EVAL-IV 更正（EVAL-F13–F16） | 完成：协议 v6（对象四个证据状态与组件角色、`hopsi`/`exclusive` 分别登记、两类一致性、能检验误报的否定判断、E 级三层）；`round-4b/`：PH-05、PH-18 改为没有实例化；E 级边界 9/9（K2 6，缺 K2 3）；可比较率仍为 0 | [`eval-v4b.md`](eval-v4b.md) |
 | 具体实现验证 IV-II-A（IV11–IV20） | 完成：nginx 连接保持决策（N8k）的试点。依赖审计与 58 处赋值登记；`ngx_http_handler` 的 Clight 执行证明；关闭合同实例化到 `LocalContracts`、连接级证据与 `nh_pes`；N8k 拆成两行机器证明与两行人工审查。同时统一 PES-O50-4 的状态（IV-F01），写明参考读取器替换的边界（IV-F02）。下一步 IV-II-B（其余局部合同，先做 N8i） | [`iv-v2.md`](iv-v2.md)、[`iv-reference-reader.md`](iv-reference-reader.md) |
 <!-- END entry roadmap-done -->
 
