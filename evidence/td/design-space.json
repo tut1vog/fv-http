@@ -1,0 +1,468 @@
+{
+ "schema": "td-design-space/1",
+ "note": "TD06：设计空间。各方向是未登记的研究假设，不是候选，没有一个被宣布优于 T₀、T₁、T₂。view_of_safe_relation 说明固定目标 Q 之后，它与安全关系 {(w, r) | 组合不违反 Q} 是什么关系。refuted_by 是事先写明的否定证据。",
+ "axes": [
+  {
+   "axis": "基本对象",
+   "values": [
+    "组件描述",
+    "组件间关系",
+    "合同",
+    "商类",
+    "近似集合",
+    "事件集合"
+   ]
+  },
+  {
+   "axis": "抽象与组合的先后",
+   "values": [
+    "先抽象再组合",
+    "先组合再抽象",
+    "以共享参数连接"
+   ]
+  },
+  {
+   "axis": "对方的范围",
+   "values": [
+    "一条执行",
+    "受限的组件类",
+    "全部合法组件"
+   ]
+  },
+  {
+   "axis": "近似的方向",
+   "values": [
+    "精确",
+    "只有上界",
+    "只有下界",
+    "上下界",
+    "系统族"
+   ]
+  },
+  {
+   "axis": "现实事实进入的位置",
+   "values": [
+    "组件描述",
+    "合同的假设",
+    "分界描述",
+    "执行"
+   ]
+  }
+ ],
+ "directions": [
+  {
+   "id": "TD-A",
+   "name": "观察语义与商结构",
+   "question": "能否从目标与允许的系统组合直接导出最小而又有意义的观察？",
+   "basic_objects": "组件之间「放进任何允许的对方都不能区分」的等价关系，及其商",
+   "relaxes": [
+    "TA-01",
+    "TA-03",
+    "TA-07",
+    "TA-11"
+   ],
+   "limited_by": [
+    "TC-01",
+    "TC-20",
+    "TC-22",
+    "TC-28",
+    "TC-33"
+   ],
+   "view_of_safe_relation": "固定安全关系后，把行相等的写方、列相等的读方各自合并",
+   "could_gain": "观察的形状由目标与对方类决定，不必凭经验选择；商本身就是最小性证明。",
+   "cost": "商由目标定义，使用时须另给一个不提目标的表示并证明相等（TN-02）。对方类取多大，直接决定商有没有内容。",
+   "existing_assets": [
+    "TDAudit.reader_ctx",
+    "TDAudit.writer_ctx",
+    "TDAudit.comp_ctx",
+    "MTPropExpr.EqQ",
+    "JCComp.keyed_comp"
+   ],
+   "questions": [
+    "TQ-1"
+   ],
+   "first_round_view": "两个极端已经算出：一条执行上得到 T₁，对全部合法读方得到恒等。有内容的情形只能在两者之间，即受限的读方类。",
+   "status": "HYPOTHESIS"
+  },
+  {
+   "id": "TD-B",
+   "name": "关系语义",
+   "question": "安全性是组件间关系的结构，还是单个 Profile 的属性？",
+   "basic_objects": "写方与读方之间的关系（安全关系，或字节、边界、消费之间的关系）",
+   "relaxes": [
+    "TA-01",
+    "TA-02",
+    "TA-12",
+    "TA-14"
+   ],
+   "limited_by": [
+    "TC-01",
+    "TC-07",
+    "TC-27",
+    "TC-30"
+   ],
+   "view_of_safe_relation": "关系本身就是基本对象；其他方向是它的导出视图",
+   "could_gain": "用一个对象统一观察、合同与近似，免去先选观察再证明充分。",
+   "cost": "关系不自带压缩：直接存整个关系等于存答案。组合定理要重新证明；D1 只有一跳，看不到关系复合的收益。",
+   "existing_assets": [
+    "JCBound.joint",
+    "JCComp.answer_not_rect",
+    "PSWlp.WLP"
+   ],
+   "questions": [
+    "TQ-3"
+   ],
+   "first_round_view": "适合作统一的陈述语言。目前没有证据说明它单独能证明新的东西。",
+   "status": "HYPOTHESIS"
+  },
+  {
+   "id": "TD-C",
+   "name": "Assume-Guarantee 合同",
+   "question": "能否用可组合的合同取代对完整组件行为的统一抽象？",
+   "basic_objects": "写方保证与读方假设，或带参数的合同族",
+   "relaxes": [
+    "TA-01",
+    "TA-03",
+    "TA-11"
+   ],
+   "limited_by": [
+    "TC-28",
+    "TC-29",
+    "TC-30",
+    "TC-31"
+   ],
+   "view_of_safe_relation": "安全关系内部的可靠矩形；合同族是矩形的并",
+   "could_gain": "只写明对方需要的部分，绕开写方单射的下界；各组件可以独立验证。",
+   "cost": "一份或有限多份合同必然放弃一些安全组合，已证明。参数是什么、放弃了什么都必须说明；合同中不得写入目标本身（TN-06）。",
+   "existing_assets": [
+    "TDAudit.no_finite_contracts",
+    "PESContracts.pes06_contracts",
+    "docs/minimal-contract.md",
+    "JCComp.keyed_comp"
+   ],
+   "questions": [
+    "TQ-2"
+   ],
+   "first_round_view": "值得推进，但必须是带参数的合同族，参数的自然候选是双方共享的分界描述（TD-O1）。",
+   "status": "HYPOTHESIS"
+  },
+  {
+   "id": "TD-D",
+   "name": "抽象解释",
+   "question": "是否存在更合理的抽象域、最佳变换或上下近似结构？",
+   "basic_objects": "抽象域、具体化关系、上下近似与变换",
+   "relaxes": [
+    "TA-05",
+    "TA-06",
+    "TA-07",
+    "TA-14"
+   ],
+   "limited_by": [
+    "TC-10",
+    "TC-17",
+    "TC-18",
+    "TC-24",
+    "TC-25"
+   ],
+   "view_of_safe_relation": "对安全关系或系统像的上下近似",
+   "could_gain": "精度与代价可以调节；三值判定、层次之间的精化都有标准结构。",
+   "cost": "判定规则已经最强（TC-25），再改进只能来自知识的形式；Profile 上没有最大下界，经典的最佳变换不能直接套用。",
+   "existing_assets": [
+    "Approximation.no_greatest_lower",
+    "BestApprox.maximal_lower_not_unique",
+    "JDLift.weakest",
+    "JCBound.t2_best",
+    "JCBound.join_over"
+   ],
+   "questions": [
+    "TQ-6"
+   ],
+   "first_round_view": "已有的部分最多，是其他方向的层，而不是替代。作为基本对象重新选择的理由不足。",
+   "status": "HYPOTHESIS"
+  },
+  {
+   "id": "TD-E",
+   "name": "事件结构与偏序语义",
+   "question": "因果、消费与并发能否不经线性轨迹直接表示？",
+   "basic_objects": "带因果与冲突的事件集合，或带切分点的执行",
+   "relaxes": [
+    "TA-04",
+    "TA-09",
+    "TA-13"
+   ],
+   "limited_by": [
+    "TC-05",
+    "TC-15",
+    "TC-34"
+   ],
+   "view_of_safe_relation": "细化「写方与读方放在一起」产生什么执行",
+   "could_gain": "描述读写交错影响读方结果的组件；并发交错不必逐条枚举。",
+   "cost": "D1 的两个目标只看位置，单条执行上已证明不需要因果。引入偏序而目标不变，只会增加义务。",
+   "existing_assets": [
+    "NgxNode.cuts_ok",
+    "NgxNode.node_reads_prefix",
+    "ESTrace.es_causal",
+    "docs/smuggling-observation-causality.md"
+   ],
+   "questions": [
+    "TQ-4"
+   ],
+   "first_round_view": "在 D1 上优先级最低。先回答「多记一列切分点是否已经足够」。",
+   "status": "HYPOTHESIS"
+  },
+  {
+   "id": "TD-O1",
+   "name": "共享的分界描述（转导器）",
+   "question": "能否用双方共同引用的分界语言，取代各自独立的描述？",
+   "basic_objects": "分界描述 f：由字节算出报文边界的有限描述；写方「按 f 写」、读方「按 f 读」",
+   "relaxes": [
+    "TA-01",
+    "TA-03",
+    "TA-11",
+    "TA-13"
+   ],
+   "limited_by": [
+    "TC-27",
+    "TC-31",
+    "TC-33",
+    "TC-34"
+   ],
+   "view_of_safe_relation": "以 f 为参数的一族可靠矩形",
+   "could_gain": "给 TD-C 提供参数，给 TD-A 提供受限的对方类；有限描述带来可判定的子类。",
+   "cost": "长度字段需要计数，超出有限自动机；描述语言太强就把任意读方写进去，失去压缩。",
+   "existing_assets": [
+    "JCComp.rspec",
+    "JCComp.dsl_keyed",
+    "JCComp.dsl_needs_delims"
+   ],
+   "questions": [
+    "TQ-1",
+    "TQ-2"
+   ],
+   "first_round_view": "与 TD-A、TD-C 合并推进，作为二者共同的参数。",
+   "status": "HYPOTHESIS"
+  },
+  {
+   "id": "TD-O2",
+   "name": "安全关系的概念格",
+   "question": "极大的可靠合同本身是否构成自然的抽象域？",
+   "basic_objects": "安全关系中两侧互相决定的极大矩形（形式概念）",
+   "relaxes": [
+    "TA-01",
+    "TA-02",
+    "TA-14"
+   ],
+   "limited_by": [
+    "TC-30",
+    "TC-31"
+   ],
+   "view_of_safe_relation": "全部极大矩形组成的格",
+   "could_gain": "观察、合同与最佳近似出自同一个构造；极大性自带「不能再放宽」的证明。",
+   "cost": "格由目标定义，与 TD-A 有同样的循环风险；没有理由认为它能计算或有限。",
+   "existing_assets": [
+    "TDAudit.no_exact_contract",
+    "JCComp.answer_not_rect"
+   ],
+   "questions": [
+    "TQ-3"
+   ],
+   "first_round_view": "作为 TD-B 的具体化保留，不单独立项。",
+   "status": "HYPOTHESIS"
+  },
+  {
+   "id": "TD-O3",
+   "name": "编码与往返",
+   "question": "安全能否归结为读方是写方的左逆？",
+   "basic_objects": "写方作编码、读方作解码，要求 读(写(m)) 与 m 的边界一致",
+   "relaxes": [
+    "TA-02",
+    "TA-12"
+   ],
+   "limited_by": [
+    "TC-28",
+    "TC-32"
+   ],
+   "view_of_safe_relation": "安全关系中「读方恢复全部边界」的那一部分",
+   "could_gain": "把目标换成熟悉的可逆性，证明可用解析器与打印器的往返引理。",
+   "cost": "往返比两个目标都强：读方提前停止也可以安全。它更像一种充分条件，不是新的基本对象。",
+   "existing_assets": [
+    "JDDomain.Legal",
+    "JCLocal.t1_exact"
+   ],
+   "questions": [],
+   "first_round_view": "不推荐单独立项；可作为实现方证明合同的一种方法。",
+   "status": "HYPOTHESIS"
+  },
+  {
+   "id": "TD-O4",
+   "name": "非两侧的联合观察",
+   "question": "答案与 T₁ 之间有没有有意义的观察，例如第一处分歧？",
+   "basic_objects": "由两侧共同计算的观察",
+   "relaxes": [
+    "TA-09",
+    "TA-10"
+   ],
+   "limited_by": [
+    "TC-20",
+    "TC-21",
+    "TC-22"
+   ],
+   "view_of_safe_relation": "对写方、读方同时作的商，介于答案与两侧商之间",
+   "could_gain": "信息可以比 T₁ 少，同时给出可读的违反原因。",
+   "cost": "与答案编码的界线最模糊，需要新的非循环性判据；组件不能分别验证。",
+   "existing_assets": [
+    "JCOrder.answer_least",
+    "JCLocal.answers_not_local"
+   ],
+   "questions": [
+    "TQ-5"
+   ],
+   "first_round_view": "先做小规模的否定检验，通过之后再立项。",
+   "status": "HYPOTHESIS"
+  }
+ ],
+ "questions": [
+  {
+   "id": "TQ-1",
+   "priority": 1,
+   "directions": [
+    "TD-A",
+    "TD-O1"
+   ],
+   "hypothesis": "存在一类有描述语言的读方，至少含固定长度、定界符与长度字段，使写方关于「该类中没有读方能区分」的商不是恒等，并且可以用一个不提目标的观察表示。",
+   "refuted_by": "对这样的每一类，都构造出一对读方能区分任意两个不同写方（像 comp_ctx 那样退化成恒等）；或者商只能用目标本身来陈述。",
+   "supported_by": "给出表示观察并证明它与商相等，同时给出两个被合并的不同写方。",
+   "value": "直接回答「Profile 应当记什么」是推导出来的还是选出来的；同时解决 CO-06。",
+   "depends_on": [
+    "TC-28",
+    "TC-33"
+   ],
+   "needs_jd": false
+  },
+  {
+   "id": "TQ-2",
+   "priority": 2,
+   "directions": [
+    "TD-C",
+    "TD-O1"
+   ],
+   "hypothesis": "以共享的分界描述为参数的可靠合同族，覆盖某个登记过的组件类中的全部安全组合；或者它放弃的组合可以精确刻画。",
+   "refuted_by": "在该类中找到一个安全的组合，双方不满足任何共同的分界描述，且不能归入事先写明的损失。",
+   "supported_by": "可靠性定理，加上覆盖定理或损失的刻画；每个组件只需一条引理。",
+   "value": "不要求每个实现有 Profile 也能得到证明复用，是对 TA-01 最直接的检验。",
+   "depends_on": [
+    "TC-30",
+    "TC-31"
+   ],
+   "needs_jd": false
+  },
+  {
+   "id": "TQ-3",
+   "priority": 3,
+   "directions": [
+    "TD-B",
+    "TD-O2"
+   ],
+   "hypothesis": "以安全关系为基本对象，能把 T₁ 的下界、键定理、合同族与三值判定都写成同一个构造的推论，并至少得到一条现有框架没有的定理。",
+   "refuted_by": "每条结论的证明仍须分别进行，关系只是换了写法；或者唯一的新结论要用 D1 之外的目标才能陈述。",
+   "supported_by": "统一构造的定理，加上一条新的结论。",
+   "value": "决定 TA-02（观察与判定分离）是导出的视图还是必须的出发点。",
+   "depends_on": [
+    "TC-27",
+    "TC-30"
+   ],
+   "needs_jd": false
+  },
+  {
+   "id": "TQ-4",
+   "priority": 5,
+   "directions": [
+    "TD-E"
+   ],
+   "hypothesis": "读写切分影响结果的读方，不能靠在读方输入中加入切分点来描述，必须使用偏序。",
+   "refuted_by": "把 rdesc 扩充为「字节加切分点」后，仍能组合出 D1 的执行，并保持键定理一类的结果。我预期会被这样否定。",
+   "supported_by": "一个读方，它的 D1 执行不由字节与切分点决定，且差别影响目标。",
+   "value": "以很小的代价决定 TD-E 在 D1 上是否值得继续。",
+   "depends_on": [
+    "TC-15",
+    "TC-34"
+   ],
+   "needs_jd": false
+  },
+  {
+   "id": "TQ-5",
+   "priority": 4,
+   "directions": [
+    "TD-O4"
+   ],
+   "hypothesis": "存在一个充分的联合观察，严格少于 T₁、严格多于答案，其定义不提目标，并能随报文到来逐步计算。",
+   "refuted_by": "证明满足「逐步计算」且充分的观察都决定 T₁ 的某个固定部分，使它不严格少于 T₁；或者每个例子的定义闭包都含有目标。",
+   "supported_by": "具体的观察，充分性证明，与 T₁、与答案的两个严格比较。",
+   "value": "决定 TA-10 是否真是架构选择，对应 CO-05。",
+   "depends_on": [
+    "TC-20",
+    "TC-22"
+   ],
+   "needs_jd": true
+  },
+  {
+   "id": "TQ-6",
+   "priority": 6,
+   "directions": [
+    "TD-D"
+   ],
+   "hypothesis": "在受限的组件类上，用一族系统表示知识，能判定一些上下界加 T₂ 只能未决的系统，且代价可控。",
+   "refuted_by": "对该类证明上下界已经不丢失影响判定的信息；或者代价等于枚举全部系统。",
+   "supported_by": "一个 D1 系统类与一次具体的判定差别，加上可靠性证明。",
+   "value": "回答 T₂ 之外是否还有判定能力可得。PR 535 只有抽象例子。",
+   "depends_on": [
+    "TC-25"
+   ],
+   "needs_jd": true
+  }
+ ],
+ "interface_suggestions": [
+  {
+   "id": "TI-01",
+   "interface": "scripts/jd_eval.py：系统级答案由每条执行的判定取或得到",
+   "cannot_hold": "直接给出系统级答案的候选：上下界、关系、合同。它们必须先化成每条执行的判定，化不成的只能答未决。",
+   "suggestion": "允许候选另交一份系统级判定，程序检查它与执行级判定一致；不替换现有规则。",
+   "touches": [
+    "TD-B",
+    "TD-C",
+    "TD-D"
+   ]
+  },
+  {
+   "id": "TI-02",
+   "interface": "候选登记表的五层接口 interface（JD-C-II）：组件描述、组合、观察、知识、判定",
+   "cannot_hold": "没有组件描述、或先组合再抽象的候选。",
+   "suggestion": "保留 NOT_APPLICABLE，并写明「某层不适用」不算缺项。",
+   "touches": [
+    "TD-A",
+    "TD-B",
+    "TD-O4"
+   ]
+  },
+  {
+   "id": "TI-03",
+   "interface": "候选登记表的独立性条目 independence",
+   "cannot_hold": "针对组件输入隔离的条目预设了逐组件描述。",
+   "suggestion": "改用与结构无关的条件：定义的闭包不含目标、判定与案例标识（TN-01、TN-04）。",
+   "touches": [
+    "TD-B",
+    "TD-C"
+   ]
+  },
+  {
+   "id": "TI-04",
+   "interface": "退化情形 DG-03：用「不是两侧观察的配对」识别答案编码",
+   "cannot_hold": "任何非两侧的观察都会被标成答案编码，包括有意义的联合观察。",
+   "suggestion": "把 DG-03 作为提示而不是判定；非两侧的候选按 TN-03 另外举证。",
+   "touches": [
+    "TD-A",
+    "TD-O4"
+   ]
+  }
+ ]
+}

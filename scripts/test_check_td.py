@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Tests of scripts/check-td.py: each defect put into the registries is reported."""
+import copy, importlib.util, os, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("check_td", os.path.join(HERE, "check-td.py"))
+td = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(td)
+
+
+class Defects(unittest.TestCase):
+    def setUp(self):
+        reg, self.template, self.doc = td.load()
+        self.reg = copy.deepcopy(reg)
+
+    def errors(self):
+        return "\n".join(td.check(self.reg, self.template, self.doc)[0])
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_missing_field(self):
+        self.reg["questions"][0]["refuted_by"] = ""
+        self.assertIn("refuted_by is missing", self.errors())
+
+    def test_unknown_theorem(self):
+        self.reg["constraints"][0]["refs"].append("JCLocal.no_such_theorem")
+        self.assertIn("no such theorem", self.errors())
+
+    def test_class_differs_from_report(self):
+        self.reg["assumptions"][0]["class"] = "RESEARCH_REQUIREMENT"
+        self.assertIn("does not give its class", self.errors())
+
+    def test_necessity_without_proof(self):
+        self.reg["assumptions"][0]["class"] = "MATHEMATICAL_NECESSITY"
+        self.assertIn("without a proof", self.errors())
+
+    def test_unregistered_link(self):
+        self.reg["directions"][0]["limited_by"].append("TC-99")
+        self.assertIn("TC-99 is not registered", self.errors())
+
+    def test_pending_needs_source(self):
+        next(c for c in self.reg["constraints"] if c["pending"])["pending"][0]["source"] = ""
+        self.assertIn("names no source", self.errors())
+
+    def test_case_identifier(self):
+        self.template += "\nPH-01\n"
+        self.assertIn("case identifier", self.errors())
+
+    def test_template_item(self):
+        self.template = self.template.replace("## 8. 信息损失", "## 8. 其他")
+        self.assertIn("eleven items", self.errors())
+
+
+if __name__ == "__main__":
+    unittest.main()

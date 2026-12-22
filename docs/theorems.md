@@ -2348,6 +2348,85 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `JCBound.judge_ne_sound`、`JCBound.judge_ne_best` | 非空系统类上的修正判定可靠且最强 | 上界非空 |
 | `JCComp.insufficient_unsound`、`JCComp.open_rule_sound`、`JCComp.merged_open`、`JCComp.t2_if2_unsound`、`JCComp.if2_open`、`JCComp.t2_t0_exact` | 观察不充分时 T₂ 形式的判定不可靠；总答未决的规则可靠，任何可靠规则在合并的观察上只能未决；T₀ 完整接口上如此，`Exact` 上 T₂ 可靠 | — |
 
+## 现实解释能力的准入审查 JD-C-III（JDC21–JDC30）
+
+见 [`jd-c-iii-v1.md`](jd-c-iii-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCReady.faithful_enough`、`JCReady.faithful_needed` | 描述与真实读方报文起止相同，则 T₁ 的两个判定对每个写方都正确；Q-END 判定都正确则要求起止相同（受限必要性） | 后者：两份记录都没有报文结束在输入末尾 |
+| `JCReady.epist_fits`、`JCReady.epist_sound` | 下界取可能系统的交、上界取并，每个可能系统都相容，T₂ 可靠 | 观察充分 |
+| `JCReady.union_lo_unsound`、`JCReady.epist_gap`、`JCReady.gap_ne_yes`、`JCReady.family_finer` | 下界取并会错答「能发生」；取交时原始 `Says` 可能丢掉「能发生」，`judge_ne` 在该例答「能发生」；上下界本身比系统族粗，任何在上下界上可靠的规则都可能只能未决 | 例子 |
+
+## nginx 接进 T₁（CO-08）
+
+见 [`jd-c-co08-v1.md`](jd-c-co08-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCNgx.desc_valid`、`JCNgx.desc_cuts`、`JCNgx.run_cuts` | 流式读者读成 T₁ 的合法描述；剩余字节为真后缀时切分与 `mstream` 一致 | `Shrinks` |
+| `JCNgx.ngx_req_sfx`、`JCNgx.ngx_shrinks`、`JCNgx.ngx_cuts` | nginx 请求解析留下真后缀，T₁ 对 nginx 模型的切分一致 | — |
+| `JCNgx.ngx_t1`、`JCNgx.ngx_close_same` | T₁ 的两个判定等于 nginx 模型上的判定；IV 精化到的读者给出同一描述 | nginx 模型，不是 C 程序 |
+| `JCNgx.ngx_needs_field` | nginx 不满足只记录定界字节位置的组合键 | 键不含 Content-Length 的两个数字 |
+
+## 从实现模型适配走向独立组件抽象 JD-C-IV（JDC31–JDC40）
+
+见 [`jd-c-iv-v1.md`](jd-c-iv-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCIndep.rdesc_not_universal` | 有合法读取记录不由任何读方描述产生；描述不能记住此前读过的内容 | — |
+| `JCIndep.sim_faithful`、`JCIndep.faithful_not_sim` | 模拟蕴含忠实，反之不成立 | — |
+| `JCIndep.faithful_reads_field` | 与 nginx 模型忠实的描述必须区分只差 Content-Length 一个数字的输入 | `lim = 100` |
+| `JCIndep.fwd_safe` | nginx 转发的请求与 nginx 读方组成的系统两个目标都不违反 | `qw_ok_dev`；序列化非空 |
+| `JCIndep.t1_adapt_legal` | 候选无关的读方、写方事实经 T₁ 适配总得到合法执行 | — |
+
+## 不依赖 nginx 解析器的长度字段读方（CO-10）
+
+见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCLen.len_valid`、`JCLen.len_normal`、`JCLen.len_run` | 规范读方是合法描述，在正常请求的末尾结束，在流上逐条切分 | 后两条：`Normal` |
+| `JCLenNgx.ngx_normal` | nginx 解析模型接受每条正常请求，返回预期的内容与剩余字节 | `Normal` |
+| `JCLenNgx.len_agrees`、`JCLenNgx.len_t1` | 两者的读取记录相同，T₁ 的两个判定相同，写方分段任意 | 正常请求流；nginx 不提前应答并关闭 |
+| `JCLenNgx.normal_safe`、`JCLenNgx.split_end` | 写方按请求分段则两个目标都不违反；把两条当成一条则违反 Q-END | `Normal`；后者为例子 |
+| `JCLenNgx.len_spec` | RFC 接收关系接受正常请求时，结束位置与规范读方相同 | `ngx_agree_profile` |
+| `JCLenNgx.len_not_faithful`、`JCLenNgx.len_no_chunked` | 正常请求类之外两者不一致 | 例子 |
+
+## 单独的 LF 作为读方参数（CO-11）
+
+见 [`jd-c-co11-v1.md`](jd-c-co11-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCLf.lf_valid`、`JCLf.lf_normal` | 三种读法都是合法描述，在 CO-10 的正常请求上结果相同 | 后者：`Normal` |
+| `JCLf.lf_end_normal`、`JCLf.ngx_lnormal` | 「当行尾」与 nginx 模型都在每行任意行尾的正常请求末尾结束 | `LNormal` |
+| `JCLf.lf_agrees`、`JCLf.lf_t1` | 流上记录相同，T₁ 判定相同，写方分段任意 | `LNormal`；nginx 不提前应答并关闭 |
+| `JCLf.lf_modes`、`JCLf.lf_not_faithful` | 三种读法在同一请求上切分不同；只有「当行尾」可能与 nginx 模型忠实 | 例子 |
+| `JCLf.lf_pair` | 按「当行尾」定界原样转发的写方，配「换成空格」的读方违反 Q-END；配另两种都不违反 | 例子，模型内 |
+
+## 候选理论的统一比较 JD-C-V（JDC-F10–F14、JDC41–JDC50）
+
+见 [`jd-c-v-v1.md`](jd-c-v-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCContract.marks_not_universal` | 有合法读方，它的报文起止不等于任何无状态描述的起止 | — |
+| `JCContract.verdict_stable` | 逐维度比较的结论不是「证据不足」时，任何补全证据的方式都给出同一结论 | — |
+| `JCContract.insufficient_open`、`JCContract.insufficient_not_defect` | 「证据不足」有两种补全给出不同结论；对每一方都有补全使它不处于严格劣势 | — |
+
+## 设计章程与基本假设审查 TD-I（TD01–TD10）
+
+见 [`td-v1.md`](td-v1.md)。不定义候选，不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDAudit.reader_ctx`、`TDAudit.reader_ctx_cross` | 没有写方能经 Q-END 区分两个读方，当且仅当起点与报文终点相同；此时 Q-CROSS 也不能区分 | D1 |
+| `TDAudit.writer_ctx` | 没有读方能经 Q-CROSS 区分的两个写方相等 | D1；字节数相同 |
+| `TDAudit.comp_ctx` | 没有合法读方能区分的两个组件写方相等 | 其中一个至少两条报文；全部合法读方 |
+| `TDAudit.no_finite_contracts`、`TDAudit.no_exact_contract` | 有限多份可靠合同不能接受全部安全组合；没有一份恰好接受安全组合 | 读方类能在任意字节数处切断输入；两个目标分别成立 |
+
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 
 见 [`iv-v3.md`](iv-v3.md)。不修改任何冻结定义。

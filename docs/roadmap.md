@@ -159,9 +159,16 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 联合设计评审 JD-II-A（JD11–JD20）与 JD-F01–F05 | 完成：研究域 D1 的形式登记，九个观察接口的清单，两个目标的定义、判定与 SD 对应，充分性矩阵与七项剩余义务；评价程序按交叉评审修订 | [`jd-ii-a-v1.md`](jd-ii-a-v1.md)、[`jd-v1.md`](jd-v1.md) |
 | 候选理论比较 JD-C-I（JDC01–JDC10） | 完成：候选的组成与适配层登记，三层比较关系，七种退化情形，T₀、T₁、T₂ 的登记与比较，五项剩余义务；`make check-jdc` | [`jd-c-v1.md`](jd-c-v1.md) |
 | JD-C-II（JD-F15、JDC11–JDC20） | 完成：候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，T₂ 适用范围，独立性审计与可推导性矩阵；`make check-jdc` | [`jd-c-ii-v1.md`](jd-c-ii-v1.md) |
+| JD-C-III（JDC21–JDC30） | 完成：评价接口 `jdc-if/1`，证据等级，表示忠实性，IV 适用性，参数来源审计，组合证据要求，保守判断，与 EVAL-FINAL 对齐，解释能力准入矩阵（三个候选均未准入）；`make check-jdc` | [`jd-c-iii-v1.md`](jd-c-iii-v1.md) |
+| CO-08：nginx 接进 T₁ | 完成到 IStep：语言扩充、切分一致、判定忠实、组合键反例；C 到 IStep 依赖 IV-II-C2；`make check-jdc` | [`jd-c-co08-v1.md`](jd-c-co08-v1.md) |
+| JD-C-IV（JDC31–JDC40） | 完成：复杂度分解与描述依赖的度量，独立描述要求与非退化准则，写方证据（CO-09 模型层），候选无关的事实接口，知识表示差距，五个问题的回答；`make check-jdc` | [`jd-c-iv-v1.md`](jd-c-iv-v1.md) |
+| CO-10：独立的长度字段读方 | 完成，限正常请求类；五个问题中第 2、4 问有条件肯定，第 3 问仍未决；下一步 CO-11；`make check-jdc` | [`jd-c-co10-v1.md`](jd-c-co10-v1.md) |
+| CO-11（第一部分）：单独的 LF | 完成并停止：参数 PA-08 的三个取值出自 RFC；nginx 模型取「当行尾」；模型内的 Q-END 见证；不改变准入状态；chunked 不做，扩展设计归属待 JD 与 TD 确认；`make check-jdc` | [`jd-c-co11-v1.md`](jd-c-co11-v1.md) |
+| JD-C-V（JDC-F10–F14、JDC41–JDC50） | 完成：评审修订，研究域与限制来源登记，表达限制分项，准入对象分开，候选评价契约第一版与试登记；JDC 进入等待候选提交；`make check-jdc` | [`jd-c-v-v1.md`](jd-c-v-v1.md) |
 | 具体实现验证 IV-II-B3（IV41–IV50） | 完成：Host 合同 N8d 改为一体化构建中的机器证明；`ngx_http_process_host` 的函数体证明；N8i2 缩减为两个处理函数。同时更正两个定理的适用域表述（IV-F07），把跨构建边界从局部合同移到组合结论（IV-F08）。下一步 IV-II-B4（其余处理函数与 `process_request_header`）、IV-II-C | [`iv-v5.md`](iv-v5.md) |
 | 联合设计评审 JD-II-B（JD21–JD30）与 JD-F06–F10 | 完成：系统级研究对象、四个层次与最弱条件、过度与不足及双向近似、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵；JD-II-A 矩阵按研究域重分；评价程序的类型校验与执行记录投影 | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) |
 | 具体实现验证 IV-II-B4（IV51–IV60） | 完成：N8f 改为一体化构建中的机器证明，拆出环境前提 N8f3 与人工审查 N8f4；N8i2 删除；五个局部合同同时实例化（N8q）。同时登记服务器名的状态对应缺口（IV-F09），区分三种非空性（IV-F10）。下一步先评估 IV-II-C（调用组合与状态保持）的必要范围 | [`iv-v6.md`](iv-v6.md) |
+| 设计章程与基本假设审查 TD-I（TD01–TD10） | 完成，待交叉评审：假设、限制与设计空间的登记，候选提交模板，非循环性要求与否定条件，六个下一阶段问题；`make check-td` | [`td-v1.md`](td-v1.md) |
 | 具体实现验证 IV-II-C1（IV61–IV70） | 完成：最小共享请求状态与联合精化（N8r、N8r1）；N8i6 改为机器证明，N8i4、N8f4、N8j2、N8k2 缩小到调用者的行为。同时 User-Agent 的合同参数取实际的值（IV-F11），`seen` 替换的字段不影响连接模型（IV-F12）。下一步 IV-II-C2（调用循环与连接级精化），然后是 IV-II-FINAL（nginx 的结论与可信基审计，nginx 到此停止） | [`iv-v7.md`](iv-v7.md) |
 <!-- END entry roadmap-done -->
 
