@@ -13,16 +13,14 @@ passes.
    [hap_contract], [ngx_contract] or [AcceptBound]; a file outside the
    expected ones fails, and so does any Hint or Ltac line naming one.
 
-2. Proof terms (BR, after the review of BQ): every top-level
-   declaration of every module that depends, directly or not, on
-   ImplContract (theories/ and implementations/nginx/bridge/) is a root.  As in
-   scripts/check-indep.py and scripts/check-blind.py, the script prints
-   each constant (`Print`, with `Set Printing All` and `Set Printing
-   Fully Qualified`) and follows the FvHttp and FvNgxBridge names in the
-   bodies, proofs included, until no new one appears, stopping at libraries
-   verified by Rocq to load without ImplContract.  This sees uses
-   that the text misses: through an intermediate lemma, a notation, a
-   hint or a tactic.  Then
+2. Proof terms (BR, after the review of BQ): every constant and inductive
+   type (from the .glob files, as scripts/check-axioms.py lists them) of
+   every module that depends, directly or not, on ImplContract (theories/
+   and implementations/nginx/bridge/) is a root.  One term names all the
+   roots of a batch, with their types, and `Print All Dependencies` lists
+   what the kernel's own traversal reaches from it, opaque proofs included.
+   This sees uses that the text misses: through an intermediate lemma, a
+   notation, a hint or a tactic.  Then
    - no root other than the two theorems reaches [hap_contract] or
      [ngx_contract];
    - the roots that reach [AcceptBound] are exactly the ones in
@@ -30,9 +28,20 @@ passes.
      it as a premise, and the theorems that refute it.
 
 The second pass needs `dune build` and runs inside `nix develop`.
-Exits 1 on a violation.  Usage: scripts/check-vacuous.py [--text-only] [--no-prune] [--list]
+About 2.5 minutes, at most about 9 GB.  A batch that fails is halved until
+the declarations are found.
+
+`--walk` does pass 2 as it was done until 2026-12: it prints each constant
+(`Print`, `Set Printing All`) and follows the names in the bodies until no
+new one appears, stopping at libraries verified by Rocq to load without
+ImplContract (`--no-prune`: stopping nowhere).  About 25 minutes: over a
+hundred processes, each loading its libraries again.  It is kept as the
+independent comparison of scripts/test_check_vacuous.py.
+
+Exits 1 on a violation.
+Usage: scripts/check-vacuous.py [--text-only] [--list] [--walk [--no-prune]]
 """
-import os, pathlib, re, subprocess, sys, tempfile, threading, time
+import importlib.util, os, pathlib, re, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -133,6 +142,69 @@ for m in down:
     f, lib = mods[m]
     s = re.sub(r"\(\*.*?\*\)", "", f.read_text(), flags=re.S)
     roots += [f"{lib}.{m}.{n}" for n in DECL.findall(s)]
+
+
+def kernel_pass():
+    """Pass 2 by the kernel's traversal.  Returns (reach the vacuous theorems, reach the premise)."""
+    spec = importlib.util.spec_from_file_location("check_axioms", root / "scripts" / "check-axioms.py")
+    ca = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ca)
+
+    def dependencies(lib, ms, groups):
+        """For each group of names, what Rocq prints for one term naming them all."""
+        text = "Set Printing Fully Qualified.\n"
+        for i, ns in enumerate(groups):
+            # other names for the terms of each group (a Module around them would cost gigabytes)
+            text += ca.term(lib, ms, ns, f"all{i}").replace(
+                f"Print Assumptions all{i}_top.", f"Print All Dependencies all{i}_top.") + "Check (I : True).\n"
+        rc, out, err = ca.rocq(str(root), text)
+        parts = re.split(r"^\S*\bI : \S*\bTrue\n\s*: \S*\bTrue\n", out, flags=re.M)
+        if rc != 0 or len(parts) != len(groups) + 1 or parts[-1].strip():
+            sys.exit(f"error: rocq ended with status {rc}, {len(parts) - 1} outputs for {len(groups)} terms "
+                     f"(a negative status: killed, most likely out of memory)\n{err[-2000:]}")
+        return parts[:-1]
+
+    def names_in(out):
+        return {t for t in TARGET_VAC | {TARGET_PREM} if re.search(r"(?<![\w.'])" + re.escape(t) + r"(?![\w'])", out)}
+
+    vac, prem = [], []
+    def search(lib, ms, ns, found):
+        """The names of ns that reach a target, given that together they reach `found`."""
+        if len(ns) == 1:
+            (vac if found & TARGET_VAC else prem).append(ns[0])
+            if found & TARGET_VAC and TARGET_PREM in found:
+                prem.append(ns[0])
+            return
+        half = len(ns) // 2
+        for part in (ns[:half], ns[half:]):
+            got = names_in(dependencies(lib, ms, [part])[0])
+            if got:
+                search(lib, ms, part, got)
+
+    total = 0
+    for d, lib, ms in ca.batches(str(root)):
+        ms = [m for m in ms if m in down]
+        ns = [n for m in ms for n in ca.constants(str(root), d, lib, m)[0]]
+        total += len(ns)
+        ns = [n for n in ns if n not in PREMISE_USERS]
+        if not ns:
+            continue
+        start = time.monotonic()
+        found = names_in(dependencies(lib, ms, [ns])[0])
+        print(f"check-vacuous: {lib}: {len(ns)} constants of {len(ms)} modules in {time.monotonic()-start:.0f}s", flush=True)
+        if found:
+            search(lib, ms, ns, found)
+    # the expected users, one by one: they do reach the premise, which also
+    # shows that the traversal and the search above see it
+    users = sorted(PREMISE_USERS)
+    outs = dependencies("FvHttp", sorted({u.split(".")[1] for u in users}), [[u] for u in users])
+    for u, out in zip(users, outs):
+        got = names_in(out)
+        if TARGET_PREM in got:
+            prem.append(u)
+        if got & TARGET_VAC and u not in TARGET_VAC:
+            vac.append(u)
+    return vac, prem, f"{total} constants"
 
 
 def rocq(cmds, header=HEADER):
@@ -325,22 +397,27 @@ def reach(c):
     return seen
 
 
-try:
-    walk(roots, set() if "--no-prune" in sys.argv else independent_libraries())
-except subprocess.CalledProcessError as e:
-    sys.stderr.write(e.stdout + e.stderr)
-    sys.exit(2)
-for t in TARGET_VAC | {TARGET_PREM}:
-    if t not in edges:
-        print(f"error: {t} was not reached from any root; the walk is broken", file=sys.stderr); bad = 1
-uses_vac, uses_prem = [], []
-for r in sorted(set(roots)):
-    c = canon[r][1]
-    rs = reach(c)
-    if rs & TARGET_VAC and c not in TARGET_VAC:
-        uses_vac.append(c)
-    if TARGET_PREM in rs:
-        uses_prem.append(c)
+def walk_pass():
+    try:
+        walk(roots, set() if "--no-prune" in sys.argv else independent_libraries())
+    except subprocess.CalledProcessError as e:
+        sys.stderr.write(e.stdout + e.stderr)
+        sys.exit(2)
+    for t in TARGET_VAC | {TARGET_PREM}:
+        if t not in edges:
+            sys.exit(f"error: {t} was not reached from any root; the walk is broken")
+    vac, prem = [], []
+    for r in sorted(set(roots)):
+        c = canon[r][1]
+        rs = reach(c)
+        if rs & TARGET_VAC and c not in TARGET_VAC:
+            vac.append(c)
+        if TARGET_PREM in rs:
+            prem.append(c)
+    return vac, prem, f"{len(set(roots))} declarations, {len(edges)} constants walked"
+
+
+uses_vac, uses_prem, what = walk_pass() if "--walk" in sys.argv else kernel_pass()
 for c in uses_vac:
     print(f"error: {c} rests on hap_contract or ngx_contract", file=sys.stderr); bad = 1
 for c in uses_prem:
@@ -349,10 +426,9 @@ for c in uses_prem:
 for c in sorted(set(PREMISE_USERS) - set(uses_prem)):
     print(f"error: {c} is listed in PREMISE_USERS but does not reach AcceptBound", file=sys.stderr); bad = 1
 if "--list" in sys.argv:
-    for c in uses_prem:
+    for c in sorted(uses_prem):
         print(f"  {c}: {PREMISE_USERS.get(c, '?')}")
 if not bad:
-    print(f"check-vacuous: {len(set(roots))} declarations in {len(down)} modules depending on ImplContract, "
-          f"{len(edges)} constants walked; none rests on hap_contract or ngx_contract; "
+    print(f"check-vacuous: {len(down)} modules depending on ImplContract, {what}; none rests on hap_contract or ngx_contract; "
           f"{len(uses_prem)} reach AcceptBound, all expected")
 sys.exit(bad)

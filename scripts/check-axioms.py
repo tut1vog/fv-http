@@ -145,14 +145,14 @@ def rocq(root, text):
     return p.returncode, p.stdout, p.stderr
 
 
-def term(lib, mods, names):
+def term(lib, mods, names, top="all"):
     L = [f"From {lib} Require {' '.join(mods)}."]
     k = 0
     for i in range(0, len(names), CHUNK):
-        L.append(f"Definition all_{k} : True :=\n" + "".join(f"  let _ := @{n} in\n" for n in names[i:i + CHUNK]) + "  I.")
+        L.append(f"Definition {top}_{k} : True :=\n" + "".join(f"  let _ := @{n} in\n" for n in names[i:i + CHUNK]) + "  I.")
         k += 1
-    L.append("Definition all_top : True :=\n" + "".join(f"  let _ := all_{j} in\n" for j in range(k)) + "  I.")
-    L.append("Print Assumptions all_top.")
+    L.append(f"Definition {top}_top : True :=\n" + "".join(f"  let _ := {top}_{j} in\n" for j in range(k)) + "  I.")
+    L.append(f"Print Assumptions {top}_top.")
     return "\n".join(L) + "\n"
 
 
