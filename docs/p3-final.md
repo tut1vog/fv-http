@@ -147,3 +147,14 @@ Rocq 标准库不列入：版本由 nix flake 固定。
 | 日期 | 提交 | 变化 | 受影响的结论 |
 | --- | --- | --- | --- |
 | 2026-12-22 | 73285fd（PR #473） | 初次冻结：490 段文本（83 核心、26 陈述、267 闭包、114 外部） | — |
+
+## 冻结后的义务状态更新（PES-F15）
+
+本节记录冻结之后其他分支关闭的义务，只更新义务状态，不改动上面的冻结历史与冻结文本（冻结清单不变）。
+
+| 义务 | 冻结时（P3-159） | 现在 | 依据 |
+| --- | --- | --- | --- |
+| P3-O45：HAProxy `Evidence` 代入 `conn_hap_p3` | 前提可满足，代入尚未完成 | 已关闭 | `PCFinal.pcf_p3o45`（PC-FINAL，PR #478）：nginx `IStep` ‖ HAProxy `IStepH` 在 `Env ∧ IGave` 上对 `P3Chain.JProf … hap_full_mr` 的顺序观察包含 |
+| P3-O44：双实现模型的非空联合执行见证 | 开放 | 已关闭 | `PCNgxHapStageRun.nh_stage_witness`（PC-F23）：一条可达联合运行，终态满足 `Env` 与 `IGave`，nginx 请求数 2，HAProxy 写入数与请求数 2，`nsync h = 2`、`hsil h = 4`；是具体配置上的非空见证，不是普遍结论 |
+| 第 4 层：PES 的性质传递（PES-O50-4） | 开放 | 开放 | 尚未实例化 `PESChain.pes140_impl`；归属未来的 PES 实例集成，复用 PC 已冻结的结果 |
+

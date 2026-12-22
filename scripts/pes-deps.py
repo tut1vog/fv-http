@@ -58,7 +58,7 @@ def layer(m):
 
 with tempfile.TemporaryDirectory() as d:
     f = pathlib.Path(d) / "Deps.v"
-    f.write_text("From FvNgxBridge Require PESNgxChain PESNgxRfc.\n"
+    f.write_text("From FvNgxBridge Require PESNgxChain PESNgxRfc PESFinal.\n"
                  + "".join(f"Print All Dependencies {t}.\nCheck (I : True).\n" for t in TARGETS))
     r = subprocess.run(["rocq", "c", *RP, str(f)], cwd=root, capture_output=True, text=True)
     if r.returncode != 0:

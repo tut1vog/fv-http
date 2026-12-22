@@ -39,7 +39,10 @@ ROOTS = ["ImplSecure.impl_no_smuggle", "ImplSecure.impl_chain_secure", "ImplSecu
 
 FLAGS = ["-R", "_build/default/theories", "FvHttp", "-R", "_build/default/implementations/nginx/model", "NginxFV",
          "-R", "_build/default/common/compcert", "compcert.lib", "-R", "_build/default/implementations/nginx/bridge", "FvNgxBridge"]
-MODS = sorted({p.stem for p in (root / "implementations" / "nginx" / "bridge").glob("*.v")})
+# Load only the roots' own modules (their dependencies come with them).
+# Requiring every bridge module also loaded P3NgxChain, PESNgx* and PCFinal,
+# about 14 GB together, and the CI runner was killed (exit 143).
+MODS = sorted({r.split(".")[0] for r in ROOTS})
 SEP = re.compile(r"Corelib\.Init\.Datatypes\.tt\s*:\s*Corelib\.Init\.Datatypes\.unit\s*")
 # An entry is a constant's name at the start of a line followed by " :".
 # Rocq puts the type on the same line when it fits and on the next lines
