@@ -24,6 +24,14 @@
       [decides_on_all], [PreComposes], [on_transfer], [legal_domain_matters]
       and [even_transferred].
 
+    - MT-F42: [modn_domain_total], [modn_image_total]: in the [modnM]
+      instance the domain is everything and the image is all of [nat];
+      the obstruction there is the model, not values outside the image.
+    - MT-F43: [MathRep], [RepData], [rep_data_math], [no_computable_rep]
+      (a computable abstract decider, no computable representative).
+    - MT-F44: [refine_preserves], [semantic_refinement_not_enough].
+    - MT-F45: [finite_uniform_data], [finite_uniform_runs].
+
     No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import PFLogic MTSufficiency MTEffPres MTFinite MTComput.
@@ -296,3 +304,109 @@ Proof.
     + split; [lia|]. split; [|discriminate]. intros H. apply Nat.even_spec in H. congruence.
   - exact (proj1 legal_domain_matters).
 Qed.
+
+(** ** MT-F42 *)
+Theorem modn_domain_total : forall x, DomT modnM modn_prog x.
+Proof.
+  intros [i k]. exists (modn_fun (modn_prog i) i). split; [|reflexivity].
+  unfold modn_fun, bit. destruct (xorb _ _); lia.
+Qed.
+
+Theorem modn_image_total : forall a, exists x, DomT modnM modn_prog x /\ fst x = a.
+Proof. intros a. exists (a, 0). split; [apply modn_domain_total|reflexivity]. Qed.
+
+(** ** MT-F43: representatives at three levels *)
+Definition Rep {X A} (W : X -> Prop) (alpha : X -> A) (rep : A -> X) : Prop :=
+  forall x, W x -> W (rep (alpha x)) /\ alpha (rep (alpha x)) = alpha x.
+Definition MathRep {X A} (W : X -> Prop) (alpha : X -> A) : Prop := exists rep, Rep W alpha rep.
+Definition RepData {X A} (W : X -> Prop) (alpha : X -> A) : Type := { rep : A -> X | Rep W alpha rep }.
+Definition ComputableRep (M : Model) (W : nat -> Prop) (alpha : nat -> nat) : Prop :=
+  exists rep, ComputableFun M rep /\ Rep W alpha rep.
+
+Theorem rep_data_math {X A} (W : X -> Prop) (alpha : X -> A) : RepData W alpha -> MathRep W alpha.
+Proof. intros (rep & H). exists rep. exact H. Qed.
+
+(** Three legal objects with three abstract values.  The model composes,
+    the property has a computable total abstract decider, a
+    representative function exists as data, and none is computable. *)
+Definition W3 (x : nat) : Prop := x = 4 \/ x = 6 \/ x = 8.
+Definition alpha3 (x : nat) : nat := Nat.div2 x - 2.
+
+Definition rep3 : RepData W3 alpha3.
+Proof. exists (fun a => 2 * a + 4). intros x [->|[->| ->]]; cbn; unfold W3; auto. Defined.
+
+Theorem no_computable_rep :
+  Composes parM /\
+  (exists p : Prog parM, forall n, Outputs p n (bit true)) /\
+  AbsDec nat nat W3 alpha3 (fun _ => True) (fun _ => true) /\
+  inhabited (RepData W3 alpha3) /\ ~ ComputableRep parM W3 alpha3.
+Proof.
+  split; [exact par_composes|]. split.
+  { exists (Some (1, 1)). intros n. apply par_outputs. cbn. destruct (Nat.even n); reflexivity. }
+  split; [intros x _; split; auto|]. split; [constructor; exact rep3|].
+  intros (rep & (p & C) & R).
+  assert (E : forall a x, W3 x -> alpha3 x = a -> (forall y, W3 y -> alpha3 y = a -> y = x) -> rep a = x).
+  { intros a x Wx Ex U. destruct (R x Wx) as (W' & E'). rewrite Ex in W', E'. exact (U _ W' E'). }
+  assert (U : forall x y, W3 x -> W3 y -> alpha3 y = alpha3 x -> y = x).
+  { intros x y [->|[->| ->]] [->|[->| ->]] H; cbn in H; lia. }
+  assert (R0 : rep 0 = 4).
+  { apply E; [left; reflexivity|reflexivity|]. intros y Wy Ey. apply U; [left; reflexivity|exact Wy|exact Ey]. }
+  assert (R2 : rep 2 = 8).
+  { apply E; [right; right; reflexivity|reflexivity|]. intros y Wy Ey.
+    apply U; [right; right; reflexivity|exact Wy|exact Ey]. }
+  pose proof (proj1 (par_outputs p 0 _) (C 0)) as P0.
+  pose proof (proj1 (par_outputs p 2 _) (C 2)) as P2.
+  rewrite R0 in P0. rewrite R2 in P2. destruct p as [[a b]|]; cbn in P0, P2; congruence.
+Qed.
+
+(** ** MT-F44 *)
+(** With a composing model and a computable factor map the decider
+    carries over. *)
+Theorem refine_preserves (M : Model) (g alpha beta : nat -> nat) (QA : nat -> Prop) :
+  Composes M -> ComputableFun M g -> (forall x, alpha x = g (beta x)) ->
+  Computable M (fun x => QA (alpha x)) -> ComputableFun M beta -> Computable M (fun x => QA (g (beta x))).
+Proof.
+  intros _ _ F (p & H) _. exists p. intros n. destruct (H n) as (b & O & Q). exists b.
+  split; [exact O|]. rewrite <- F. exact Q.
+Qed.
+
+(** The model composes and the finer abstraction (the identity) is
+    computable; the coarser one has a computable predicate; only the
+    factor map between them is not computable, and the finer predicate is
+    not. *)
+Theorem semantic_refinement_not_enough :
+  let alpha := fun n => if n =? 0 then 0 else 1 in
+  let beta := fun n : nat => n in
+  Composes parM /\ ComputableFun parM beta /\
+  (forall x y, beta x = beta y -> alpha x = alpha y) /\
+  Computable parM Nat.Even /\ (forall n, Nat.Even (alpha n) <-> n = 0) /\
+  ~ ComputableFun parM alpha /\ ~ Computable parM (fun b => b = 0).
+Proof.
+  intros alpha beta. destruct reduction_must_compute as (C & E & R & NF & NP).
+  split; [exact C|]. split; [exists None; intros n; apply par_outputs; reflexivity|].
+  split; [intros x y H; unfold beta in H; rewrite H; reflexivity|].
+  split; [exact E|]. split; [intros n; symmetry; apply R|]. split; [exact NF|exact NP].
+Qed.
+
+(** ** MT-F45 *)
+Definition finite_uniform_data {I X} (eqI : forall i j : I, {i = j} + {i <> j}) (Q : I -> X -> Prop)
+    (l : list I) :
+  (forall i, In i l -> BoolDec X (Q i)) ->
+  { D : I -> X -> bool | forall i, In i l -> forall x, D i x = true <-> Q i x }.
+Proof.
+  induction l as [|j l IH]; intros H.
+  - exists (fun _ _ => true). intros i [].
+  - destruct (IH (fun i Hi => H i (or_intror Hi))) as (D & HD).
+    destruct (H j (or_introl eq_refl)) as (d & Hd).
+    exists (fun i => if eqI i j then d else D i). intros i Hi x.
+    destruct (eqI i j) as [->|N]; [apply Hd|]. apply HD. destruct Hi as [E|Hi]; [|exact Hi].
+    exfalso. apply N. symmetry. exact E.
+Defined.
+
+Definition eq_dec_family (i : nat) : BoolDec nat (fun x => x = i).
+Proof. exists (fun x => x =? i). intros x. apply Nat.eqb_eq. Defined.
+
+Theorem finite_uniform_runs :
+  let D := proj1_sig (finite_uniform_data Nat.eq_dec (fun i x => x = i) [2; 5] (fun i _ => eq_dec_family i)) in
+  D 2 2 = true /\ D 5 2 = false /\ D 5 5 = true.
+Proof. repeat split; vm_compute; reflexivity. Qed.
