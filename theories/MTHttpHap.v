@@ -24,7 +24,11 @@
       [PCHapImpl.hap_stage_profile]).
     - [hap_alone_read]: non-vacuity: an alone run of the component in its
       environment observes a read that commits one request, and so does
-      the profile.
+      the profile; [hap_has_exec]: the instance has an initial state and
+      a non-empty alone port trace (MT-F09 [HasInit], [HasExec]).  Only
+      the alone context is shown non-empty here; behind a front end the
+      same trace interleaves with the front end's forwards
+      ([MTPortTrace.par_fintrace]), not proved here for this run.
 
     Evidence level: the model [IStepH] is the PC107 function model; that
     HAProxy's C stage functions are [PCHapStage.scall] is the PC local
@@ -91,4 +95,16 @@ Proof.
   { exists (proj bev hlabH (evs h)). split; [|reflexivity].
     exists h, i. split; [exact (hreach_env _ _ _ _ _ _ _ _ _ _ _ _ (hap_stage_evidence hfull) h i R Ei)|reflexivity]. }
   exists (proj bev hlabH (evs h)). split; [exact T|split; [exact (hap_over hfull CAlone _ T)|exact K]].
+Qed.
+
+(** MT-F09: the registered non-emptiness of the HAProxy instance: an
+    initial state, and a non-empty alone port trace in its environment
+    that commits one request. *)
+Theorem hap_has_exec hfull : HasInit (hapC hfull) /\ HasExec (hapC hfull).
+Proof.
+  assert (X : HasExec (hapC hfull)).
+  { destruct (hap_alone_read hfull) as (t0 & T & _ & K). exists t0. split.
+    - intros ->. discriminate K.
+    - exact (proj1 (alone_iff (hapC hfull) t0) T). }
+  split; [exact (exec_init _ X)|exact X].
 Qed.
