@@ -44,6 +44,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **元理论 MT-IV-C：计算模型与一般判定边界。** [`docs/mt-v12.md`](mt-v12.md)。模型下可计算推出有 Rocq 判定数据，反向取决于模型（`MTComput.computable_data`、`MTComput.mod_not_computable`）；数学归约不保持可计算性；程序可枚举的模型中对角谓词没有程序，排中律下它仍逻辑可判定（`MTComput.diagonal`、`MTComput.lem_not_computable`）。决定暂不引入外部可计算性库。
 - **元理论 MT-IV-D：性质相对的可判定性。** [`docs/mt-v13.md`](mt-v13.md)。语义充分的抽象不自动给出抽象判定器：在程序可枚举且取反封闭的模型中，性质可直接判定、抽象充分，仍没有可计算的全局抽象判定器（`MTRelDec.no_total_abstract`）。代表元函数或因子映射是传递判定的充分条件，其中代表元在模型层不是必要条件（`MTRelDec.abs_from_rep`、`MTRelDec.effective_refine`）；只在合法输入上要求停机会改变结论（`MTRelDec.legal_domain_matters`）。
 - **元理论 MT-IV-FINAL：可判定性综合。** [`docs/mt-v14.md`](mt-v14.md)。语义充分、逐对象判定、系统级判定、模型内保证分四层，逐步列出所需前提；Rocq 层有一条完整的充分条件链（`MTSynth.object_dec`、`MTSynth.system_dec`）；空域和单一实例的可判定不说明问题。固定 HTTP 候选的统一判定仍为 OPEN。
+- **元理论 MT-V-A：四项研究目标的联合元理论。** [`docs/mt-v15.md`](mt-v15.md)。分别可满足不等于联合可满足（`MTJoint.separate_not_joint`）；不限定候选类时，按答案构造的候选同时满足四项（`MTJoint.trivial_joint`）；实现保证另需观察覆盖（`MTJoint.impl_guarantee`）。框架与候选无关，不评价 Profile v3。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -114,6 +115,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - MT-F34–MT-F37、MT111–MT120（MT-IV-C）：观察判定所需的计算表示；有限覆盖到精确枚举；计算模型接口与三层可判定性；保持性与对角边界；计算性主张审计与依赖决策；
 - MT-F38–MT-F41、MT121–MT130（MT-IV-D）：研究域上的充分性；抽象与原性质判定的传递条件；全局抽象判定器的模型内反例；细化、统一性与全称性质；合法域上的可计算性传递；
 - MT-F42–MT-F45、MT131–MT140（MT-IV-FINAL）：代表元三层与模型内反例；细化的四种情形；携带数据的有限统一；定义桥接、系统级判定、停机规约、受限域与表示变换；否定结果分类；
+- MT-F46–MT-F48、MT141–MT150（MT-V-A）：抽象谓词沿可计算因子映射传递；研究上下文、候选与联合命题；分别与联合存在；目标间的蕴含与独立性；实现保证迁移；平凡满足审计；
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

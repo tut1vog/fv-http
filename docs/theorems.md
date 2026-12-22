@@ -2160,6 +2160,20 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTSynth.single_instance_computable` | 单一实例由常值程序判定 | 逻辑二选一 |
 | `MTSynth.equivalent_representations` | 双向可计算归约保持可计算性 | `PreComposes` |
 
+## 70. 元理论 MT-V-A（MT-F46–MT-F48、MT141–MT150）
+
+见 [`mt-v15.md`](mt-v15.md)。与候选无关的框架与极小实例；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTRelDec.refine_computable` | 抽象谓词沿可计算因子映射传递 | 模型复合封闭 |
+| `MTJoint.separate_not_joint` | 各项分别有候选达到，联合没有 | 两个候选的类 |
+| `MTJoint.trivial_joint` | 不限候选类时联合命题可由查表候选满足 | 判定数据、见证、事实一致 |
+| `MTJoint.expressive_std_iff_some_sd` | 单一标准的表达能力即存在充分谓词 | — |
+| `MTJoint.faithful_strong` | 充分性给出强解释 | 解释非空、事实忠实 |
+| `MTJoint.linked_iff_transfer` | 全部抽象谓词可迁移等价于观察覆盖 | — |
+| `MTJoint.impl_guarantee`、`MTJoint.impl_exact` | 实现保证与其反向 | 连接、充分、判定；精确覆盖 |
+
 ## 68. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
 
 EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 62 条已有定理，每条都按源码陈述记下量词、前提、结论、是否固定实例，以及「它不说什么」。陈述散列由 `scripts/check-eval.py` 核对。登记不评分，也不表示定理能解释所关联的现象。例如：`Kettle.cl0_needs_a_deviation` 对所有 RFC profile 成立，但只在一段固定载荷上；`SDControls.ctl_p_clte` 是作者按公开类别写出的抽象配置上的计算，属于分类；`BodyDev.pair_ngx_xspec` 的前提恰好排除了 CL.0 所需的情形。见 [`eval-v1.md`](eval-v1.md) 第 5 节。

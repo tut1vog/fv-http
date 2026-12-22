@@ -201,6 +201,7 @@ flowchart TD
 | 构造性判定 → 模型可计算性（MT-IV-C） | 依赖模型（一般抽象层） | `MTComput.computable_data`、`MTComput.mod_not_computable`、`MTComput.preserve` | 反向恒成立；正向需要模型条件，见 [`mt-v12.md`](mt-v12.md) |
 | 语义充分性 → 有效判定（MT-IV-D） | 条件性（一般抽象层） | `MTRelDec.abs_from_rep`、`MTRelDec.on_transfer`、`MTRelDec.no_total_abstract` | 充分性本身不够，见 [`mt-v13.md`](mt-v13.md) |
 | 语义充分性 → 系统级判定（MT-IV-FINAL） | 条件性（一般抽象层） | `MTSynth.object_dec`、`MTSynth.system_dec` | 还需抽象值上的判定数据与统一精确列表，见 [`mt-v14.md`](mt-v14.md) |
+| 四项研究目标 → 联合命题（MT-V-A） | 框架已定；一般层结果条件性 | `MTJoint.Joint`、`MTJoint.trivial_joint`、`MTJoint.impl_guarantee` | 联合命题需固定上下文和候选类，见 [`mt-v15.md`](mt-v15.md) |
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 <!-- END entry architecture-relations -->
 
