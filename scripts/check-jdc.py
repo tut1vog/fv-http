@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks of the registry of candidate theories (docs/jd-c-v1.md, JDC01-JDC10;
-docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20; docs/jd-c-iii-v1.md, JDC21-JDC30).
+docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20; docs/jd-c-iii-v1.md, JDC21-JDC30; docs/jd-c-co08-v1.md, CO-08).
 
   check-jdc.py            the registry evidence/jd/candidates/registry.json:
                           every candidate fills the same adapter fields; every
@@ -16,7 +16,8 @@ docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20; docs/jd-c-iii-v1.md, JDC21-JDC30).
                           facts and parameters name registered evidence grades;
                           every cell of the readiness matrix records the
                           mathematical and the evidence status, the assumptions
-                          and the scope
+                          and the scope; every layer of a component's chain
+                          has a status and evidence
   check-jdc.py --measure  the project definitions each candidate's observation
                           and verdict rest on, followed through Rocq's `Print`
                           (needs `dune build theories`, inside `nix develop`);
@@ -28,6 +29,7 @@ import json, os, re, subprocess, sys, tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REG, DOC, DOC2, DOC3 = "evidence/jd/candidates/registry.json", "docs/jd-c-v1.md", "docs/jd-c-ii-v1.md", "docs/jd-c-iii-v1.md"
+DOC4 = "docs/jd-c-co08-v1.md"
 VALUES = {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}
 KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
 ADAPTER = ["component", "composition", "observation", "verdict", "knowledge", "external", "refs"]
@@ -203,7 +205,7 @@ def main():
 
     text = open(path(DOC), encoding="utf-8").read()
     text2 = open(path(DOC2), encoding="utf-8").read()
-    for i in ids + [x["id"] for x in reg["degenerate"]] + [x["id"] for x in reg["obligations"] if x["id"] not in ("CO-06", "CO-07", "CO-08")]:
+    for i in ids + [x["id"] for x in reg["degenerate"]] + [x["id"] for x in reg["obligations"] if x["id"] not in ("CO-06", "CO-07", "CO-08", "CO-09")]:
         if i not in text:
             err(f"{DOC}: {i} is not in the report")
     for i in [*facts, "CO-06", "CO-07"]:
@@ -218,6 +220,18 @@ def main():
     for r in set(re.findall(r"`(JC\w+\.\w+)`", text2)):
         if not known(r):
             err(f"{DOC2}: no {r}")
+    for comp in reg["components"]:
+        if comp["candidate"] not in ids or not comp["chain"]:
+            err(f"{comp['id']}: candidate and chain")
+        for n, x in enumerate(comp["chain"]):
+            cell(f"{comp['id']} layer {n + 1}", x)
+    text4 = open(path(DOC4), encoding="utf-8").read()
+    for i in [c["id"] for c in reg["components"]] + ["CO-08", "CO-09"]:
+        if i not in text4:
+            err(f"{DOC4}: {i} is not in the report")
+    for r in set(re.findall(r"`(JC\w+\.\w+)`", text4)):
+        if not known(r):
+            err(f"{DOC4}: no {r}")
     text3 = open(path(DOC3), encoding="utf-8").read()
     for i in [*grades, *pids, "CO-08"]:
         if i not in text3:

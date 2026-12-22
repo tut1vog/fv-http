@@ -600,7 +600,20 @@
    "needed_for": "T1 的第一个有实现依据的组件事实",
    "refs": [
     "JCReady.faithful_needed",
-    "JCComp.rspec"
+    "JCComp.rspec",
+    "JCNgx.ngx_t1",
+    "JCNgx.desc_cuts"
+   ],
+   "priority": "最高",
+   "progress": "语言扩充（JCNgx.desc_of）与模型层接入完成（JCNgx.ngx_t1）；C 到 IStep 为人工审查，依赖 IV-II-C2"
+  },
+  {
+   "id": "CO-09",
+   "statement": "写方一侧：至少一个真实写方的分段事实，接到 T1 的写方描述",
+   "needed_for": "T1 的组件事实两侧都有依据",
+   "refs": [
+    "JCComp.WOk",
+    "CO-08"
    ],
    "priority": "最高"
   }
@@ -984,6 +997,32 @@
     "JCComp.if2_open"
    ],
    "limit": "T2 形式不可靠；可靠规则在合并处只能未决"
+  },
+  {
+   "candidate": "T1",
+   "item": "读方起点与终点（nginx）",
+   "source": [
+    "NGX-R"
+   ],
+   "status": "CONDITIONAL",
+   "refs": [
+    "JCNgx.ngx_t1",
+    "JCNgx.ngx_cuts"
+   ],
+   "limit": "到 IStep 为机器证明；C 到 IStep 为人工审查",
+   "condition": "到 IStep 为机器证明；C 到 IStep 为人工审查"
+  },
+  {
+   "candidate": "T1",
+   "item": "组合，定界字节键（nginx）",
+   "source": [
+    "NGX-R"
+   ],
+   "status": "REFUTED",
+   "refs": [
+    "JCNgx.ngx_needs_field"
+   ],
+   "limit": "—"
   }
  ],
  "interface_version": "jdc-if/1",
@@ -1249,10 +1288,10 @@
    ],
    "T1": [
     {
-     "math": "CONDITIONAL：合成语言 rspec；不能表达按长度字段读的读方",
-     "evidence": "OPEN：没有任何真实组件的描述",
-     "assumptions": "—",
-     "scope": "JCComp"
+     "math": "CONDITIONAL：合成语言 rspec，另有任意流式读者的形式 JCNgx.desc_of",
+     "evidence": "CONDITIONAL：nginx 读方到 IStep 为 G-IMPL（JCNgx.ngx_t1 与 bridge 的 c_req_refines），C 到 IStep 为人工审查",
+     "assumptions": "LocalContracts；PCNgxConn.Env；N5、N6、N7、N13 人工审查",
+     "scope": "nginx 作为读方，可转发的请求流"
     },
     {
      "math": "OPEN",
@@ -1261,15 +1300,15 @@
      "scope": "—"
     },
     {
-     "math": "PROVED：JCComp.t1_derived；忠实性的充要条件 JCReady.faithful_enough、JCReady.faithful_needed",
-     "evidence": "OPEN",
-     "assumptions": "合成语义",
-     "scope": "D1"
+     "math": "PROVED：JCComp.t1_derived；JCReady.faithful_enough、JCReady.faithful_needed；nginx 模型上 JCNgx.ngx_t1",
+     "evidence": "CONDITIONAL：同上",
+     "assumptions": "同上",
+     "scope": "D1；nginx 模型"
     },
     {
-     "math": "CONDITIONAL：读方受限时键充分（JCComp.keyed_comp）",
-     "evidence": "OPEN：KeyedBy 是对全部输入的陈述，只有 G-IMPL 或附加符合性前提的 G-SPEC 能给出",
-     "assumptions": "CO-06",
+     "math": "CONDITIONAL：读方受限时键充分（JCComp.keyed_comp）；nginx 不满足定界字节键（JCNgx.ngx_needs_field）",
+     "evidence": "OPEN：写方一侧没有组件事实",
+     "assumptions": "CO-06、CO-09",
      "scope": "—"
     },
     {
@@ -1292,7 +1331,7 @@
     },
     {
      "math": "—",
-     "evidence": "否：没有组件事实，没有独立材料",
+     "evidence": "否：写方一侧没有组件事实；没有独立材料",
      "assumptions": "—",
      "scope": "—"
     }
@@ -1359,14 +1398,85 @@
     "PA-05"
    ],
    "T1": [
-    "CO-01",
-    "CO-08",
-    "CO-04"
+    "CO-09",
+    "CO-04",
+    "CO-08"
    ],
    "T2": [
     "CO-02",
     "CO-04"
    ]
   }
- }
+ },
+ "components": [
+  {
+   "id": "NGX-R",
+   "candidate": "T1",
+   "component": "nginx 作为读方",
+   "description": "JCNgx.desc_of (NgxNgx.ngx_mr lim early)",
+   "chain": [
+    {
+     "layer": "T1 判定 ⇐ 描述忠实",
+     "status": "PROVED",
+     "refs": [
+      "JCNgx.ngx_t1"
+     ]
+    },
+    {
+     "layer": "T1 切分 = mstream 切分",
+     "status": "PROVED",
+     "refs": [
+      "JCNgx.ngx_cuts",
+      "JCNgx.ngx_shrinks"
+     ]
+    },
+    {
+     "layer": "ngx_mr 与 ngx_full_mr_close 同一描述",
+     "status": "PROVED",
+     "refs": [
+      "JCNgx.ngx_close_same"
+     ]
+    },
+    {
+     "layer": "IStep 决策 c_req = ngx_full_mr_close",
+     "status": "PROVED",
+     "refs": [
+      "implementations/nginx/bridge/ImplDecide.v"
+     ]
+    },
+    {
+     "layer": "调用者与整条连接的边界 = ngx_req",
+     "status": "CONDITIONAL",
+     "condition": "LocalContracts；PCNgxConn.Env",
+     "refs": [
+      "implementations/nginx/bridge/PCNgxFinal.v",
+      "implementations/nginx/bridge/PCNgxConn.v"
+     ]
+    },
+    {
+     "layer": "五个局部合同取自 C",
+     "status": "CONDITIONAL",
+     "condition": "PR 531 未合并；RunTable；N8h、N8f4、N8i4、N8i6 人工审查；N8d3、N8f3 假设",
+     "refs": [
+      "docs/iv-v5.md"
+     ]
+    },
+    {
+     "layer": "C 调用循环、正文过滤器、recv 对应 IStep",
+     "status": "OPEN",
+     "refs": [
+      "CO-08"
+     ],
+     "note": "人工审查 N5、N6、N7、N13，没有机器定理"
+    },
+    {
+     "layer": "二进制对应 C",
+     "status": "OPEN",
+     "refs": [
+      "CO-08"
+     ]
+    }
+   ]
+  }
+ ]
 }

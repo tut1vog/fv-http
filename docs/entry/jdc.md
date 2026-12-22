@@ -103,3 +103,34 @@
 | `JCReady.faithful_enough`、`JCReady.faithful_needed` | 描述与真实读方报文起止相同，则 T₁ 的两个判定对每个写方都正确；Q-END 判定都正确则要求起止相同 | 后者：没有报文结束在输入末尾 |
 | `JCReady.epist_fits`、`JCReady.epist_sound` | 下界取可能系统的交、上界取并，每个可能系统都相容，T₂ 可靠 | 观察充分 |
 | `JCReady.union_lo_unsound`、`JCReady.epist_gap` | 下界取并会错答「能发生」；取交时可能丢掉「能发生」 | 例子 |
+
+<!-- entry results-main 1197 -->
+- **CO-08：把 nginx 接进 T₁。** T₁ 的读方语言新增任意流式读者的形式，能表达按 Content-Length 或 chunked 定界的读方。nginx 的请求解析总留下真后缀，所以 T₁ 对 nginx 模型的读取与 nginx 的读循环在同一处切分，T₁ 的两个判定对每个写方都等于在 nginx 模型上的判定。从 IStep 连接模型到这个模型有机器证明；C 程序到 IStep 只有人工审查，这是链条卡住的一步。nginx 不满足只记录定界字节位置的组合键，长度字段的字节必须保留。见 [`jd-c-co08-v1.md`](jd-c-co08-v1.md)。
+
+<!-- entry results-proved 1302 -->
+- CO-08：流式读者作为 T₁ 的读方描述；nginx 请求解析的后缀性质、切分一致与判定忠实；长度字段读方不满足定界字节键。全部不含公理。
+
+<!-- entry roadmap-done 1998 -->
+| CO-08：nginx 接进 T₁ | 完成到 IStep：语言扩充、切分一致、判定忠实、组合键反例；C 到 IStep 依赖 IV-II-C2；`make check-jdc` | [`jd-c-co08-v1.md`](jd-c-co08-v1.md) |
+
+<!-- entry limitations-scope 3323 -->
+- **nginx 作为 T₁ 的读方（CO-08）**：只到 IStep 连接模型为机器证明，C 程序到 IStep 是人工审查（N5、N6、N7、N13），二进制到 C 没有证明；只覆盖可转发的请求流；写方一侧没有组件事实（CO-09）。见 [`jd-c-co08-v1.md`](jd-c-co08-v1.md) 第 3、7 节。
+
+<!-- entry architecture-relations 6967 -->
+| nginx 读方 → T₁ 描述（CO-08） | 定理：`JCNgx.ngx_cuts`、`JCNgx.ngx_t1`、`JCNgx.ngx_close_same`、`JCNgx.ngx_needs_field` | `theories/JCNgx.v`、`evidence/jd/candidates/registry.json` | C 到 IStep（IV-II-C2）；写方事实（CO-09） |
+
+<!-- entry guide-paths 8155 -->
+7. [`jd-c-co08-v1.md`](jd-c-co08-v1.md)：CO-08 报告，nginx 接进 T₁。第 3 节是从 C 程序到 T₁ 的链条与卡住的一层。定理在 `theories/JCNgx.v`。
+
+<!-- entry theorems-lines 3312 -->
+
+## nginx 接进 T₁（CO-08）
+
+见 [`jd-c-co08-v1.md`](jd-c-co08-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCNgx.desc_valid`、`JCNgx.desc_cuts`、`JCNgx.run_cuts` | 流式读者读成 T₁ 的合法描述；剩余字节为真后缀时切分与 `mstream` 一致 | `Shrinks` |
+| `JCNgx.ngx_req_sfx`、`JCNgx.ngx_shrinks`、`JCNgx.ngx_cuts` | nginx 请求解析留下真后缀，T₁ 对 nginx 模型的切分一致 | — |
+| `JCNgx.ngx_t1`、`JCNgx.ngx_close_same` | T₁ 的两个判定等于 nginx 模型上的判定；IV 精化到的读者给出同一描述 | nginx 模型，不是 C 程序 |
+| `JCNgx.ngx_needs_field` | nginx 不满足只记录定界字节位置的组合键 | 键不含 Content-Length 的两个数字 |
