@@ -43,7 +43,7 @@
 | --- | --- | --- |
 | 合法执行 | 一条连接上写方写出的报文、读方读取的报文，作为字节流中的位置 | `JDDomain.exec`、`JDDomain.Legal` |
 | 抽象执行 | Profile v3 的观察：连接观察、有序观察、增量观察；SD 1.0 的载体 | `P3Core.Obs`、`P3Ord.OObs`、`P3Inc.VObs`、`MTSDCarrier.alphaX` |
-| 有限评价材料 | 演练用的合成案例与执行；将来 EVAL 交付的编码案例 | `scripts/jd_eval.py`、`evidence/jd/round-1/rehearsal/suite.json` |
+| 有限评价材料 | 演练用的合成案例与执行；将来独立编码的案例（第一阶段 EVAL 已闭合，见 [`phase-2.md`](phase-2.md) 第 5 节） | `scripts/jd_eval.py`、`evidence/jd/round-1/rehearsal/suite.json` |
 
 `Legal` 的内容：写方的报文首尾相接、各不为空；读方的每条报文有起点、报文终点与消费终点，下一条从上一条的消费终点开始；读方不读没有写出的字节。读方可以少读、读一部分、一条也不读，可以在报文终点之后多消费（例如关闭时丢弃）。[证明：只是定义]
 
