@@ -104,7 +104,8 @@ def wrapped(group, cmd, env):
     name = AUDIT.get(group)
     if env.get("AUDIT_LEDGER") and name and audit_cache().name_of(cmd) == name and cmd != "scripts/pes-audit.sh":
         rec = "--record " if env.get("AUDIT_RECORD") == "true" else ""
-        return (f"python3 scripts/audit-cache.py run {name} --ledger {shlex.quote(env['AUDIT_LEDGER'])} "
+        pr = f"--pr-ledger {shlex.quote(env['AUDIT_PR_LEDGER'])} " if env.get("AUDIT_PR_LEDGER") else ""
+        return (f"python3 scripts/audit-cache.py run {name} --ledger {shlex.quote(env['AUDIT_LEDGER'])} {pr}"
                 f"--mode {env.get('AUDIT_MODE', 'full')} {rec}-- {cmd}")
     return cmd
 
