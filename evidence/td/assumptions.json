@@ -291,13 +291,9 @@
     "JCCompare.info_inc"
    ],
    "necessity": {
-    "status": "REFUTED",
-    "refs": [
-     "MTSufficiency.refine_sufficient",
-     "JCOrder.info_prop",
-     "JCCompare.info_inc"
-    ],
-    "note": "充分性沿精化方向保持，所以多层次表示有现成的迁移定理。T₀ 与 T₁ 的信息在完整接口上不可比较，说明没有天然的单一层次。"
+    "status": "NONE",
+    "refs": [],
+    "note": "没有必要性证明，也没有不可能性证明。已有定理只说明不同粒度的充分表示并存，且特定的两种表示不可比较，不能由此否定一切统一粒度的理论。"
    },
    "relaxing_loses": [
     "统一粒度让比较只需一次定义。放开后每一对层次都要给出映射与证明，并注明研究域：域变了，比较结果可以反转（domain_flips）。"
@@ -306,13 +302,36 @@
     "status": "YES",
     "note": "提交时每个目标仍须给一个观察与一个判定（RQ-07）；层次之间的映射由候选自己证明。"
    },
-   "conclusion": "不是研究要求。允许多层次，条件是层次之间有经过证明的映射。",
-   "open": "跨层次的规模与代价怎样公平比较，JD 尚无规则。",
+   "conclusion": "不是研究要求。不同粒度的充分表示并存，已证明；统一粒度是否可行、多粒度的组合理论是否存在，都未决。",
+   "open": "多粒度的组合理论；跨层次的规模与代价怎样公平比较。",
    "directions": [
     "TD-A",
     "TD-D"
    ],
-   "pending": []
+   "pending": [],
+   "claims": [
+    {
+     "claim": "存在不同粒度的充分表示",
+     "status": "PROVED",
+     "refs": [
+      "JCCompare.info_lt",
+      "JCCompare.targets_eq",
+      "MTSufficiency.refine_sufficient",
+      "TDJoint.joint_below_t1"
+     ],
+     "note": "前两条在 Exact 子域，后一条在消费终点等于报文终点的执行上"
+    },
+    {
+     "claim": "存在使用不同粒度的统一组合理论",
+     "status": "OPEN",
+     "refs": []
+    },
+    {
+     "claim": "不存在满足目标的统一粒度理论",
+     "status": "OPEN",
+     "refs": []
+    }
+   ]
   },
   {
    "id": "TA-07",
@@ -407,19 +426,32 @@
     "note": "评价按执行进行，RQ-19 把各项数学目标分别登记。"
    },
    "conclusion": "研究要求是同一个候选，不是同一种表示。证据需求不同：表达能力要证明，解释能力要独立的事实。允许两种表示，但必须给出它们之间经过证明的映射。",
-   "open": "真实组件的事实与数学描述之间的映射（CO-01）只在 PR 535 中对长度字段这一类有定理。",
+   "open": "真实组件的事实与数学描述之间的映射（CO-01）只对长度字段这一类、在正常请求域内有定理；该域的选择不独立于 nginx（JDC-F11）。",
    "directions": [
     "TD-B",
     "TD-A"
    ],
-   "pending": [
+   "claims": [
     {
-     "ref": "JCIndep.faithful_reads_field",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+     "claim": "在正常请求域内，长度字段读方与 nginx 读方模型的分界一致",
+     "status": "PROVED",
+     "refs": [
+      "JCLenNgx.len_agrees"
+     ]
     },
     {
-     "ref": "JCLenNgx.len_not_faithful",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+     "claim": "该读方在全部输入上对 nginx 读方模型的分界不忠实",
+     "status": "PROVED",
+     "refs": [
+      "JCLenNgx.len_not_faithful"
+     ]
+    },
+    {
+     "claim": "对 nginx 读方模型的分界忠实的描述，必须区分两条只差 Content-Length 取值的请求",
+     "status": "PROVED",
+     "refs": [
+      "JCIndep.faithful_reads_field"
+     ]
     }
    ]
   },
@@ -493,7 +525,8 @@
      "JCOrder.answer_least",
      "JCLocal.answers_not_local",
      "TDAudit.reader_ctx",
-     "TDAudit.writer_ctx"
+     "TDAudit.writer_ctx",
+     "TDJoint.joint_below_t1"
     ],
     "note": "不分两侧的充分观察存在，最少的一个就是答案，所以去掉这个前提下界立即失效。加上它，T₁ 的形状由目标决定：单侧观察恰好是「没有对方能区分」的商（写方在字节数相同时）。"
    },
@@ -505,8 +538,8 @@
     "status": "YES",
     "note": "接口只要求观察可以计算，不要求它分两侧。"
    },
-   "conclusion": "架构选择，但有明确的作用：它挡住了答案编码。放开它的候选要自带非循环性依据（TN-03）。",
-   "open": "答案与 T₁ 之间有没有有意义的非两侧观察，例如第一处分歧的位置（CO-05），未知。",
+   "conclusion": "架构选择，代价已经量出：它要求保留已读过的全部边界。放开它的联合观察信息更少，但两侧不能分别计算。",
+   "open": "联合观察能否用于组件的分别验证（TO-04）。",
    "directions": [
     "TD-A",
     "TD-B",
@@ -549,9 +582,12 @@
     "refs": [
      "JCComp.keyed_comp",
      "JCComp.dsl_keyed",
-     "TDAudit.comp_ctx"
+     "TDAudit.comp_ctx",
+     "TDContext.dsl_merges",
+     "TDContext.stream_merges",
+     "TDContext.probes_bytes"
     ],
-    "note": "执行级的范围由 D1 固定。组件级取全部合法读方是最坏情形：至少两条报文的写方上，没有读方能区分的商退化成恒等，也就是没有抽象。读方类受限时，键加边界就够。"
+    "note": "执行级的范围由 D1 固定。组件级取全部合法读方是最坏情形：至少两条报文的写方上，商是恒等，即精确保留 Q-CROSS 时不能合并两个不同的写方；更简洁的等价表示、保守近似与有条件的抽象不受此限。换成合成语言或只看所取字节的读方类，商不再是恒等。"
    },
    "relaxing_loses": [
     "对未知对方的保证。换成受限类之后，结论只对该类成立，类的边界要与真实组件对应。"
@@ -560,8 +596,8 @@
     "status": "YES",
     "note": "受限类必须在评价之前登记；类外的案例不移出分母（RQ-01）。"
    },
-   "conclusion": "组件级是架构选择，而且是代价最大的一项。换成有意义的受限类，是得到非平凡抽象的主要途径。",
-   "open": "受限类上键是否最粗（CO-06）；什么样的类既包含真实读方又有小的商。",
+   "conclusion": "组件级是架构选择。它决定商有没有内容：同一个问题在三个读方类上得到三种不同的商。",
+   "open": "有独立语义依据、又能忽略内容字节的读方类（TO-02）；怎样证明真实读方属于某一类（CO-01）。",
    "directions": [
     "TD-A",
     "TD-C",
@@ -633,12 +669,11 @@
     "JCComp.keyed_comp"
    ],
    "necessity": {
-    "status": "REFUTED",
+    "status": "PARTIAL",
     "refs": [
-     "NgxNode.cuts_ok",
-     "NgxNode.node_reads_prefix"
+     "TDContext.cuts_not_bytes"
     ],
-    "note": "仓库中 Node.js 读方的定理需要关于读取切分的前提，结果不只由字节决定。PR 535 另有构造出的读方，不能由任何 rdesc 逐个输入地表示。"
+    "note": "只否定了精确表示：Node.js 读方模型的报文数不是字节的函数。对两个目标是否够用，没有证明。某个定理使用读取切分的前提，不能单独说明该前提不可取消。"
    },
    "relaxing_loses": [
     "组件级的下界与键定理要重新陈述。",
@@ -648,20 +683,51 @@
     "status": "YES",
     "note": "D1 的执行不含读方的内部结构。"
    },
-   "conclusion": "建模便利，不是必要条件，也不覆盖所有真实读方。",
-   "open": "放宽后下界是保持、加强还是失效；最小的扩充是状态、切分点还是两者。",
+   "conclusion": "建模便利。精确行为不能只由字节表示，已有模型见证；对两个目标是否够用未决。",
+   "open": "目标意义下无状态表示是否足够；若不够，最小的扩充是状态、切分点还是两者。",
    "directions": [
     "TD-E",
     "TD-O1"
    ],
-   "pending": [
+   "claims": [
     {
-     "ref": "JCIndep.rdesc_not_universal",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+     "claim": "现有的 Node.js 读方定理使用了关于读取切分的前提",
+     "status": "PROVED",
+     "refs": [
+      "NgxNode.cuts_ok",
+      "NgxNode.node_reads_prefix"
+     ],
+     "note": "说明现有证明怎样写，不说明前提不可取消"
     },
     {
-     "ref": "JCIndep.faithful_not_sim",
-     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+     "claim": "存在字节相同、切分不同而报文数不同的模型执行",
+     "status": "PROVED",
+     "refs": [
+      "NodeReq.node_dev_upgrade_split",
+      "TDContext.cuts_not_bytes"
+     ]
+    },
+    {
+     "claim": "有合法的读方不能由任何无状态描述逐输入地表示",
+     "status": "PROVED",
+     "refs": [
+      "JCIndep.rdesc_not_universal"
+     ],
+     "note": "抽象的读方，不是真实组件的模型；否定的是精确表示"
+    },
+    {
+     "claim": "对分界忠实严格弱于逐报文模拟",
+     "status": "PROVED",
+     "refs": [
+      "JCIndep.faithful_not_sim"
+     ],
+     "note": "所以否定精确表示不等于否定对目标充分的表示"
+    },
+    {
+     "claim": "不存在对两个目标充分的无状态读方表示",
+     "status": "OPEN",
+     "refs": [],
+     "note": "上一条的例子里，差别是第二条请求被丢弃，不直接改变两个目标的答案"
     }
    ]
   },
@@ -706,6 +772,48 @@
     "TD-D"
    ],
    "pending": []
+  },
+  {
+   "id": "TA-15",
+   "name": "执行继续时，观察仍须够用",
+   "question": "这是问题的要求，还是逐步计算的选择？",
+   "class": "ARCHITECTURE_CHOICE",
+   "parts": [],
+   "sources": {
+    "where": "TDJoint 的 ExtSuff；JDC 与 JD 都没有这一要求。T₁ 的下界不使用它。",
+    "refs": [
+     "TDJoint.ExtSuff",
+     "docs/td-ii-a-v1.md"
+    ]
+   },
+   "dependents": [
+    "TDJoint.ext_lower",
+    "TDJoint.answers_not_ext",
+    "TDJoint.t1_not_ext"
+   ],
+   "necessity": {
+    "status": "NONE",
+    "refs": [],
+    "note": "D1 的目标只问一条给定的执行。续算是让观察随报文到来逐步计算的条件，由本轮引入。"
+   },
+   "relaxing_loses": [
+    "排除「只存答案」的依据：两个答案自己不能续算。",
+    "未读边界的下界 ext_lower。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "评价接口不要求它，满足它的观察仍可逐条提交。"
+   },
+   "conclusion": "架构选择。它与两侧分开是两种不同的结构条件，各自挡住答案编码，也各自带来必须保留的信息。",
+   "open": "有没有比二者都弱、又能挡住答案编码的条件。",
+   "directions": [
+    "TD-O4"
+   ],
+   "pending": []
   }
- ]
+ ],
+ "claim_statuses": {
+  "PROVED": "有定理",
+  "OPEN": "没有定理，也没有反例"
+ }
 }
