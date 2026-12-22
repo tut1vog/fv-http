@@ -721,6 +721,7 @@
 | `docs/eval-v2.md` | EVAL-II 报告：评价对象、定理审计（陈述更正、普遍性、前提依据、可满足性、结论泄漏）、现象—定理对应、L1、L2 判定与分层、已经建立的结论及其适用边界、局限；汇总块由 `scripts/check-eval.py --write-summary` 生成；数据在 `evidence/eval/round-2/` |
 | `docs/eval-v2b.md` | EVAL-II 更正轮次报告（EVAL-F05–F08）：PH-09 的主张级复核与严格蕴含的撤回、规则 S1–S8 的机器检查与审计更正、两套指标、证据强度；汇总块脚本生成；数据在 `evidence/eval/round-2b/` |
 | `docs/eval-v3.md` | EVAL-III 报告（EVAL21–EVAL30）：语义空间、嵌入与组合项审查、46 个现象的组件、组合、观察判定、双轨统计、结论与证据边界、局限；汇总块脚本生成；数据在 `evidence/eval/round-3/` |
+| `docs/eval-v4.md` | EVAL-IV 报告（EVAL31–EVAL40）：SD 判定对象、单向语义对应、边界与数目判断的审计、归属连接后果维、四个对照、一致率与可比较率（汇总块脚本生成）、结论与使问题可回答所需的工作、局限；数据在 `evidence/eval/round-4/` |
 | `docs/eval-v1.md`、`docs/entry/eval.md` | EVAL-I 报告：交叉评审后的修正（EVAL-F01–F04）、历史研究基准的规模与构成、读取状态与证据可靠性、五维外部判断、全文取得后的更正、已有成果索引、验收问题自查、局限与研究负责人的决定；汇总块由 `scripts/check-eval.py --write-summary` 生成；EVAL 研究线的入口文档片段 |
 | `docs/theorems.md` | 核心定理索引（按研究线，`scripts/check-readme-theorems.py` 核对名字），附录 A 是早期主定理的完整陈述 |
 | `docs/limitations.md` | 已知局限的统一入口：范围、可信基、外部义务、代码层证明的未接部分、各研究线模型的范围 |
