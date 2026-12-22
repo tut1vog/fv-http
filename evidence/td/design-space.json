@@ -376,11 +376,12 @@
    "tier": "P1",
    "outcome": {
     "status": "CONFIRMED",
-    "text": "限 Valid 且 Tight 的读方与「两个目标都安全」：以报文集合为参数的合同可靠，每个组件证明一次；放弃的组合有精确刻画（读方在写方报文的某个重排上不安全）。报文集合的现实来源未决（TO-07）。",
+    "text": "限 Valid 且 Tight 的读方与「两个目标都安全」：以报文集合为参数的合同可靠，每个组件证明一次；放弃的组合有精确刻画（读方在写方报文的某个重排上不安全）。报文集合可以直接取自 RFC 语法（TDAlpha.rfc_reads）；真实组件满足保证的证据未决（TO-07）。",
     "refs": [
      "TDContract.contract_sound",
      "TDContract.covered_iff",
-     "TDContract.stream_covered"
+     "TDContract.stream_covered",
+     "TDAlpha.rfc_reads"
     ]
    }
   },
@@ -400,7 +401,16 @@
     "TC-30"
    ],
    "needs_jd": false,
-   "tier": "DEFERRED"
+   "tier": "P1",
+   "outcome": {
+    "status": "PARTIAL",
+    "text": "登记的假说要求统一已有结论，这一点没有得到。得到的是一条现有框架没有的结论：足以判断目标不等于足以解释来源（TDBeta.joint_no_origin）；关系表没有证明复用（TDBeta.no_compose）。",
+    "refs": [
+     "TDBeta.joint_no_origin",
+     "TDBeta.no_compose",
+     "TDBeta.aligned_safe"
+    ]
+   }
   },
   {
    "id": "TQ-4",

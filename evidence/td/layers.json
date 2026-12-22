@@ -106,7 +106,7 @@
    "per_component": "PROVE",
    "per_pair": "NONE",
    "per_execution": "NONE",
-   "role": "只证明两个目标都安全",
+   "role": "只证明两个目标都安全；拒绝算安全，不保证服务",
    "refs": [
     "TDContract.contract_all"
    ]
@@ -133,11 +133,12 @@
   {
    "level": "额外信息的必要性",
    "status": "PARTIAL",
-   "text": "条件下界；同时有一部分已证明无用",
+   "text": "条件下界；有一部分已证明无用，读写交错时也无用；两个标志不能同时去掉，单独是否可替代未证",
    "refs": [
     "TDJoint.ext_lower",
     "TDLayer.joint_not_least",
-    "TDLayer.rest_not_enough"
+    "TDLayer.rest_not_enough",
+    "TDLayer.red_updates"
    ]
   },
   {

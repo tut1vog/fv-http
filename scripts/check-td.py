@@ -3,9 +3,9 @@
 of the study of restricted contexts and joint observations
 (docs/td-ii-a-v1.md, TD11-TD20), and of the separation of component
 descriptions from the observation of an execution (docs/td-ii-b-v1.md,
-TD21-TD30).
+TD21-TD30), and of the two internal concepts (docs/td-iii-a-v1.md, TD31-TD40).
 
-  check-td.py   the registries evidence/td/{assumptions,constraints,design-space,contexts,layers}.json:
+  check-td.py   the registries evidence/td/{assumptions,constraints,design-space,contexts,layers,concepts}.json:
                 every entry fills its fields; every class and status is a
                 registered value; every reference is a definition of theories/
                 or a file, except the ones listed as pending with their source;
@@ -13,13 +13,17 @@ TD21-TD30).
                 registered ones; every question says what refutes it;
                 the candidate template has its eleven items; the reports name
                 every identifier and gives each assumption its registered class;
+                each concept fills C1-C10, the six dimensions, the five kinds
+                of independence, every requirement of non-degeneracy and the
+                six acceptance rules, and says what drops it;
                 no case identifier occurs in evidence/td or in the reports
   check-td.py --measure
                 the definitions the joint observation and the contract rest
                 on, followed through Rocq's `Print` (needs `dune build
                 theories`, inside `nix develop`), contain no target and no
                 verdict (TJ-1); one control reaches the targets only through
-                other definitions, one reaches none.  This sees names, not a
+                other definitions, one reaches none; the definitions of
+                each concept lie in the modules registered for it.  This sees names, not a
                 target restated under another name
 
 It does not check that the text renders the theorems faithfully.
@@ -27,7 +31,7 @@ It does not check that the text renders the theorems faithfully.
 import importlib.util, json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIR, DOC, DOC2, DOC3 = "evidence/td", "docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md"
+DIR, DOC, DOC2, DOC3, DOC4 = "evidence/td", "docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md", "docs/td-iii-a-v1.md"
 ITEMS = ["研究域", "基本对象", "抽象关系", "组合规则", "性质解释", "计算方法", "证据来源", "信息损失", "可靠性", "可证伪性", "比较接口"]
 CLASS = {"RESEARCH_REQUIREMENT": "研究要求", "MATHEMATICAL_NECESSITY": "数学必要条件",
          "ARCHITECTURE_CHOICE": "架构选择", "ENGINEERING_CONVENIENCE": "工程便利"}
@@ -47,7 +51,22 @@ FIELDS = {
     "reuse": ["method", "per_component", "per_pair", "per_execution", "role", "refs"],
     "review": ["level", "status", "text", "refs"],
     "coverage": ["restriction", "gains", "excludes", "refs"],
+    "evidence_levels": ["id", "name", "claim", "does_not_give", "refs"],
+    "nondegeneracy": ["id", "kind", "requirement", "check"],
+    "domains": ["id", "name", "text", "comparable"],
+    "concepts": ["id", "name", "level", "roots", "modules", "fields", "system", "complexity", "independence", "nondegeneracy", "acceptance",
+                 "refuted_by", "scope_limited_by", "dropped_if", "decision", "conditions"],
 }
+# The keys of a concept: those of jdc-contract/1.1 (docs/jdc-contract-v1.md) and the acceptance rules of TD-III-A.
+PARTS = {
+    "fields": [f"C{n}" for n in range(1, 11)],
+    "system": ["semantics", "target_relation", "consistency"],
+    "complexity": ["描述", "观察", "组合", "域识别", "判定", "证明"],
+    "independence": ["定义", "参数", "研究域", "机制事实", "评价数据"],
+    "acceptance": ["设计独立性", "解释优先", "来源独立", "非平凡性", "可否定性", "评价隔离"],
+}
+INDEPENDENCE = {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}
+FINDING = {"PROVED", "CHECKED", "PARTIAL", "REFUTED", "OPEN"}
 # The observation of TD18, the contract of TD29, and what their definitions must not reach.
 MEASURED = ["TDJoint.joint", "TDContract.Writes", "TDContract.Reads"]
 FORBIDDEN = {"JDDomain.QCross", "JDDomain.QEnd", "JDDomain.qcrossb", "JDDomain.qendb", "JCLocal.t1_cross", "JCLocal.t1_end", "JDSystem.Can"}
@@ -76,7 +95,7 @@ def known(r):
     return os.path.exists(os.path.join(REPO, r))
 
 
-def check(reg, template, doc, doc2, doc3):
+def check(reg, template, doc, doc2, doc3, doc4):
     """The errors and the notes; reg holds the lists of FIELDS by name."""
     errs, notes = [], []
     err = errs.append
@@ -178,23 +197,41 @@ def check(reg, template, doc, doc2, doc3):
     for x in reg["review"]:
         if x["status"] not in {"CHECKED", "PROVED", "PARTIAL", "FOR_JD"}:
             err(f"{x['level']}: unknown status {x['status']}")
+    for x in reg["evidence_levels"]:
+        refs(x["id"], x["refs"])
+    for c in reg["concepts"]:
+        who = c["id"]
+        for part, keys in {**PARTS, "nondegeneracy": ids["nondegeneracy"]}.items():
+            if set(c[part]) != set(keys) or not all(c[part].values()):
+                err(f"{who}: {part} does not have exactly its entries, filled")
+        for f, v in c["fields"].items():
+            if v.startswith("NOT_APPLICABLE") and f not in {"C1", "C3"}:
+                err(f"{who}: {f} cannot be NOT_APPLICABLE")
+        for part, statuses in [("independence", INDEPENDENCE), ("nondegeneracy", FINDING), ("acceptance", FINDING)]:
+            for k, x in c[part].items():
+                if x.get("status") not in statuses or not x.get("text") or not x.get("refs"):
+                    err(f"{who}: {k} needs a registered status, a text and a reference")
+                refs(f"{who} {k}", x.get("refs", []))
+        refs(who, c["roots"])
+        if c["decision"] not in {"ADVANCE", "HOLD", "DROP"}:
+            err(f"{who}: a concept is to ADVANCE, HOLD or DROP")
     for s in reg["interface_suggestions"]:
         among(s["id"], s["touches"], "directions")
 
     if re.findall(r"^## (\d+)\. (\S+)$", template, re.M)[1:] != [(str(i), x) for i, x in enumerate(ITEMS, 1)]:
         err("the template does not have the eleven items in order")
-    for i in flat + [f"TD{n:02}" for n in range(1, 31)]:
+    for i in flat + [f"TD{n:02}" for n in range(1, 41)]:
         if i in ids["constraints"] or i in ids["levels"] or i in ids["layers"]:
             continue
-        if not re.search(rf"\b{i}\b", doc + doc2 + doc3):
+        if not re.search(rf"\b{i}\b", doc + doc2 + doc3 + doc4):
             err(f"the reports do not name {i}")
     grouped = set(re.findall(r"TC-\d\d", doc.split("## 5.")[1].split("## 6.")[0]))
     for c in reg["constraints"]:
-        if (i := c["id"]) not in grouped and not all(r in doc2 + doc3 for r in c["refs"][:1]):
-            err(f"{i} is neither in section 5 of {DOC} nor, by its first theorem, in {DOC2} or {DOC3}")
-    for i in set(re.findall(r"\b(?:TA|TC|TQ|TI|TO|RC)-\d\d?\b", doc + doc2 + doc3 + template)) - set(flat):
+        if (i := c["id"]) not in grouped and not all(r in doc2 + doc3 + doc4 for r in c["refs"][:1]):
+            err(f"{i} is neither in section 5 of {DOC} nor, by its first theorem, in {DOC2}, {DOC3} or {DOC4}")
+    for i in set(re.findall(r"\b(?:TA|TC|TQ|TI|TO|RC|EV|NG|RD)-\d\d?\b", doc + doc2 + doc3 + doc4 + template)) - set(flat):
         err(f"{i} is named but not registered")
-    for name, text in [(DIR, json.dumps(reg, ensure_ascii=False)), ("the template", template), (DOC, doc), (DOC2, doc2), (DOC3, doc3)]:
+    for name, text in [(DIR, json.dumps(reg, ensure_ascii=False)), ("the template", template), (DOC, doc), (DOC2, doc2), (DOC3, doc3), (DOC4, doc4)]:
         for i in sorted(set(CASE.findall(text))):
             err(f"{name} names the case identifier {i}")
     return errs, notes
@@ -202,9 +239,9 @@ def check(reg, template, doc, doc2, doc3):
 
 def load():
     reg = {}
-    for f in ("assumptions", "constraints", "design-space", "contexts", "layers"):
+    for f in ("assumptions", "constraints", "design-space", "contexts", "layers", "concepts"):
         reg.update({k: v for k, v in json.loads(read(f"{DIR}/{f}.json")).items() if k in FIELDS})
-    return reg, read(f"{DIR}/candidate-template.md"), read(DOC), read(DOC2), read(DOC3)
+    return reg, read(f"{DIR}/candidate-template.md"), read(DOC), read(DOC2), read(DOC3), read(DOC4)
 
 
 def measured(closure):
@@ -221,6 +258,12 @@ def measured(closure):
     return None, reached
 
 
+def strays(concept, closure):
+    """The modules the definitions of a concept lie in, against the registered ones."""
+    found = {x.split(".")[0] for x in closure(concept["roots"])}
+    return sorted(found ^ set(concept["modules"]))
+
+
 def measure():
     spec = importlib.util.spec_from_file_location("check_jdc", os.path.join(REPO, "scripts", "check-jdc.py"))
     jdc = importlib.util.module_from_spec(spec)
@@ -228,6 +271,13 @@ def measure():
     error, reached = measured(jdc.closure)
     if error:
         sys.exit("check-td: " + error)
+    for c in load()[0]["concepts"]:
+        s = jdc.closure(c["roots"])
+        if bad := s & FORBIDDEN:
+            sys.exit(f"check-td: {c['id']} rests on {', '.join(sorted(bad))}")
+        if bad := strays(c, lambda _: s):
+            sys.exit(f"check-td: {c['id']}: the modules differ from the registered ones in {', '.join(bad)}")
+        print(f"check-td: {c['id']} rests on {len(s)} definitions, no target or verdict, in {', '.join(c['modules'])}")
     for m, s in reached.items():
         print(f"check-td: {m} rests on {len(s)} definitions, no target or verdict: {', '.join(sorted(s))}")
 

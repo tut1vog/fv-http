@@ -1,0 +1,496 @@
+{
+ "schema": "td-concepts/1",
+ "note": "TD31 至 TD40：两个内部概念 TD-α、TD-β。不是登记的候选，不使用 T₃、T₄ 的名称。字段名与 jdc-contract/1.1 一致，便于以后转写。",
+ "contract": "jdc-contract/1.1",
+ "evidence_levels": [
+  {
+   "id": "EV-1",
+   "name": "信息充分",
+   "claim": "描述相同则观察相同",
+   "does_not_give": "计算方法；描述可以是无限对象",
+   "refs": [
+    "TDLayer.Derives",
+    "TDLayer.derives_keyed"
+   ]
+  },
+  {
+   "id": "EV-2",
+   "name": "构造性可推导",
+   "claim": "给出由描述算出观察的函数",
+   "does_not_give": "描述本身可以有限表示",
+   "refs": [
+    "TDLayer.Computes",
+    "TDLayer.computes_derives"
+   ]
+  },
+  {
+   "id": "EV-3",
+   "name": "有效可推导",
+   "claim": "函数可执行、总会停止，输入是有限数据",
+   "does_not_give": "代价的上界；真实组件的描述怎样取得",
+   "refs": [
+    "TDLayer.dsl_joint",
+    "TDLayer.dsl_computes"
+   ]
+  }
+ ],
+ "nondegeneracy": [
+  {
+   "id": "NG-1",
+   "kind": "数学对象",
+   "requirement": "删去 Profile v3 与 SD 的全部术语后，基本对象仍可定义",
+   "check": "check-td.py --measure：每个根的定义闭包只落在登记的模块中"
+  },
+  {
+   "id": "NG-2",
+   "kind": "数学对象",
+   "requirement": "不是恒等：至少合并两个不同的对象",
+   "check": "给出一对被合并的对象"
+  },
+  {
+   "id": "NG-3",
+   "kind": "数学对象",
+   "requirement": "严格多于两个答案",
+   "check": "两个答案相同而表示不同的例子"
+  },
+  {
+   "id": "NG-4",
+   "kind": "性质判定",
+   "requirement": "定义闭包不含目标与判定",
+   "check": "check-td.py --measure；挡不住换名重写，所以还要 NG-6"
+  },
+  {
+   "id": "NG-5",
+   "kind": "性质判定",
+   "requirement": "可以返回未决，且未决不推出不安全",
+   "check": "给出未决而安全的例子；全域可判定的概念说明为何不需要"
+  },
+  {
+   "id": "NG-6",
+   "kind": "解释证据",
+   "requirement": "回答一个事先写明、不提目标的问题；两个答案不足以回答它",
+   "check": "问题的定义，以及两个答案不足的反例"
+  },
+  {
+   "id": "NG-7",
+   "kind": "解释证据",
+   "requirement": "声称证明复用时写明每个组件、每种组合、每条执行各做什么；重新计算不算复用",
+   "check": "登记在 reuse 一项"
+  }
+ ],
+ "domains": [
+  {
+   "id": "RD-1",
+   "name": "共同研究域",
+   "text": "D1，不变。两个概念的结论都写明是否覆盖全部 D1",
+   "comparable": "T₁、TD-β 与两个目标"
+  },
+  {
+   "id": "RD-2",
+   "name": "TD-α 的子域",
+   "text": "可写成组件描述的系统，读方 Valid 且 Tight，写方报文非空",
+   "comparable": "在这个子域上，只比较「两个目标都安全」；来源：Valid 来自 D1，Tight 是证明便利，没有参照任何实现选定"
+  },
+  {
+   "id": "RD-3",
+   "name": "不直接比较",
+   "text": "TD-α 给出一对组件在全部执行上的保证，TD-β 给出一条执行的关系；层次不同，按契约登记为 NOT_COMPARABLE",
+   "comparable": "无"
+  }
+ ],
+ "concepts": [
+  {
+   "id": "TD-α",
+   "name": "报文语言合同",
+   "level": "系统层",
+   "roots": [
+    "TDAlpha.RfcMsg",
+    "TDAlpha.GenMsg",
+    "TDContract.Writes",
+    "TDContract.Reads",
+    "TDAlpha.diverge",
+    "TDAlpha.verdict"
+   ],
+   "modules": [
+    "Abnf",
+    "Bytes",
+    "Grammar",
+    "JCComp",
+    "Spec",
+    "TDAlpha",
+    "TDContract"
+   ],
+   "fields": {
+    "C1": "写方：我写的每条报文都在语言 M 中。读方：在 M 的报文起点，我要么拒绝，要么恰好取走这一条。根：TDContract.Writes、TDContract.Reads",
+    "C2": "合同成立时不需要观察执行；未决时用 TDAlpha.diverge：第几条报文、它的长度、读方取走的长度，由双方在报文起点的行为得到",
+    "C3": "双方各自满足同一个 M（TDContract.contract_all）",
+    "C4": "Q-CROSS 与 Q-END 都不发生。只有这一个方向",
+    "C5": "D1 的子域 RD-2",
+    "C6": "参数是报文语言 M，取自 RFC 语法的转写，两种：TDAlpha.RfcMsg（任一许可选择）、TDAlpha.GenMsg（不用任何许可选择）；证据等级 G-SPEC",
+    "C7": "见 complexity",
+    "C8": "保证：语言、双方各自的依据。未决：第一处分歧，以及一方的依据已有时责任在哪一方（TDAlpha.blame_reader、TDAlpha.blame_writer）",
+    "C9": "见 independence",
+    "C10": "未决不推出不安全（TDAlpha.open_safe）；放弃依赖次序或提前停止的安全组合（TDContract.covered_iff）；不确定读了几条（TDAlpha.count_open）；拒绝算安全（TDAlpha.rfc_inhabited）"
+   },
+   "system": {
+    "semantics": "输入是一对组件的合同依据，输出「保证」或「未决」",
+    "target_relation": "保证是可靠的：两个目标在这对组件的执行上都不发生（TDAlpha.verdict_sound）；没有「不安全」一值，不完整",
+    "consistency": "保证成立时，执行级观察的两个标志都不出现（TDContract.contract_joint，限消费终点等于报文终点的读方）；未决时交给执行级接口"
+   },
+   "complexity": {
+    "描述": "语言 RfcMsg 的闭包 244 个定义，是规范语法的转写；Writes 2，Reads 3",
+    "观察": "保证时不需要；未决时是三个数",
+    "组合": "每个组件一次，组合零次",
+    "域识别": "报文是否属于 M 可判定（TDAlpha.rfc_dec）；读方是否 Tight 未给判定",
+    "判定": "保证：两项依据的合取",
+    "证明": "每个组件一条合同证明；真实组件的代价 OPEN"
+   },
+   "independence": {
+    "定义": {
+     "status": "CONDITIONAL",
+     "text": "M 的闭包只含语法与规范模块，不含实现模型；条件是转写忠实于 RFC",
+     "refs": [
+      "TDAlpha.RfcMsg"
+     ]
+    },
+    "参数": {
+     "status": "CONDITIONAL",
+     "text": "M 来自规范，不来自实现或案例；条件同上，另有两种语言须事先选定，不得按结果挑选",
+     "refs": [
+      "TDAlpha.RfcMsg",
+      "TDAlpha.GenMsg"
+     ]
+    },
+    "研究域": {
+     "status": "CONDITIONAL",
+     "text": "Tight 出于证明便利；没有按已知实现的行为选定",
+     "refs": [
+      "TDLayer.tight_needed"
+     ]
+    },
+    "机制事实": {
+     "status": "OPEN",
+     "text": "真实写方与读方满足合同的证据没有取得",
+     "refs": [
+      "docs/iv-v8.md"
+     ]
+    },
+    "评价数据": {
+     "status": "CONDITIONAL",
+     "text": "没有接触封存材料；设计者读过本项目公开的 JD、JDC、EVAL 报告",
+     "refs": [
+      "docs/jdc-contract-v1.md"
+     ]
+    }
+   },
+   "nondegeneracy": {
+    "NG-1": {
+     "status": "CHECKED",
+     "text": "闭包模块见 modules",
+     "refs": [
+      "TDAlpha.RfcMsg"
+     ]
+    },
+    "NG-2": {
+     "status": "PROVED",
+     "text": "合格的两个读方被视为相同，读到的条数不同",
+     "refs": [
+      "TDAlpha.count_open"
+     ]
+    },
+    "NG-3": {
+     "status": "PROVED",
+     "text": "答案相同而第一处分歧不同（未决时的表示）；保证时只有「安全」一项",
+     "refs": [
+      "TDAlpha.answers_no_place"
+     ]
+    },
+    "NG-4": {
+     "status": "CHECKED",
+     "text": "合同与归责的闭包不含目标",
+     "refs": [
+      "TDContract.Reads"
+     ]
+    },
+    "NG-5": {
+     "status": "PROVED",
+     "text": "未决而安全的例子",
+     "refs": [
+      "TDAlpha.open_safe"
+     ]
+    },
+    "NG-6": {
+     "status": "PROVED",
+     "text": "问题：从哪一条报文开始，双方对长度的看法不同。两个答案不足以回答",
+     "refs": [
+      "TDAlpha.answers_no_place",
+      "TDAlpha.diverge_walk"
+     ]
+    },
+    "NG-7": {
+     "status": "PROVED",
+     "text": "每个组件证明一次，组合不再证明",
+     "refs": [
+      "TDContract.contract_all"
+     ]
+    }
+   },
+   "acceptance": {
+    "设计独立性": {
+     "status": "CHECKED",
+     "text": "由字节串集合与读方函数定义",
+     "refs": [
+      "TDContract.Reads"
+     ]
+    },
+    "解释优先": {
+     "status": "PARTIAL",
+     "text": "保证时给出共同语言与双方依据；未决时给出第一处分歧。只有一方的依据已有时才能归责",
+     "refs": [
+      "TDAlpha.diverge_walk",
+      "TDAlpha.blame_reader"
+     ]
+    },
+    "来源独立": {
+     "status": "CHECKED",
+     "text": "语言由规范转写，先于任何评价固定",
+     "refs": [
+      "TDAlpha.RfcMsg"
+     ]
+    },
+    "非平凡性": {
+     "status": "PROVED",
+     "text": "语言能自己定界，任一许可选择下的语法读方都满足；也有读方不满足",
+     "refs": [
+      "TDAlpha.rfc_code",
+      "TDAlpha.rfc_reads",
+      "TDAlpha.gen_weaker"
+     ]
+    },
+    "可否定性": {
+     "status": "CHECKED",
+     "text": "见 refuted_by",
+     "refs": [
+      "TDAlpha.open_safe"
+     ]
+    },
+    "评价隔离": {
+     "status": "CHECKED",
+     "text": "没有使用历史案例，没有给出解释成绩",
+     "refs": [
+      "docs/td-iii-a-v1.md"
+     ]
+    }
+   },
+   "refuted_by": [
+    "发现同一许可范围内的两个语法读方在 M 的报文上取走不同长度",
+    "M 的转写不忠实于 RFC，且修正后不再自己定界",
+    "对有实现证据的读方，合同在 RfcMsg 与 GenMsg 上都证明不了，而且原因不是读方真的取走不同长度"
+   ],
+   "scope_limited_by": [
+    "读方在报文之间跳过字节又不计入报文",
+    "安全依赖报文次序或提前停止"
+   ],
+   "dropped_if": "主要的真实读方在 GenMsg 上都未决，或每个组件都要另设一个语言才能得到保证",
+   "decision": "ADVANCE",
+   "conditions": [
+    "给出未决时与执行级接口的完整定义",
+    "双方依据都没有时，责任无法归给一方，要写明这时输出什么",
+    "核对 M 的转写与 RFC 的逐条对应",
+    "事先固定只用 RfcMsg 与 GenMsg 两个语言"
+   ]
+  },
+  {
+   "id": "TD-β",
+   "name": "关系观察",
+   "level": "执行观察层",
+   "roots": [
+    "TDBeta.table",
+    "TDBeta.origin",
+    "TDBeta.Aligned",
+    "TDBeta.Compat"
+   ],
+   "modules": [
+    "Bytes",
+    "JCComp",
+    "JCLocal",
+    "JDDomain",
+    "TDBeta"
+   ],
+   "fields": {
+    "C1": "NOT_APPLICABLE：直接描述组合后的执行，不要求组件描述",
+    "C2": "关系表 TDBeta.table：每条读到的报文与每条写出的报文，端点之间的先后。不含长度、位置、字节",
+    "C3": "NOT_APPLICABLE：先组合再观察；关系表不能沿中间一方复合（TDBeta.no_compose）",
+    "C4": "Q-CROSS 与 Q-END，都由表读出（TDBeta.table_cross、TDBeta.table_end）",
+    "C5": "D1 全域",
+    "C6": "没有参数",
+    "C7": "见 complexity",
+    "C8": "两个目标的判断；每条读到的报文取自哪几条写出的报文（TDBeta.table_origin）",
+    "C9": "见 independence",
+    "C10": "严格少于 T₁（TDBeta.table_below_t1）；不能续算（TDBeta.table_not_ext）；不能复合；没有跨组件的证明复用"
+   },
+   "system": {
+    "semantics": "NOT_APPLICABLE：只有执行级接口",
+    "target_relation": "执行级上两个目标都精确",
+    "consistency": "NOT_APPLICABLE：没有系统级接口"
+   },
+   "complexity": {
+    "描述": "NOT_APPLICABLE：没有组件描述",
+    "观察": "闭包 9 个定义；表的大小是写出条数乘读到条数",
+    "组合": "NOT_APPLICABLE：先组合再观察",
+    "域识别": "不需要（全域）",
+    "判定": "对表扫描一遍",
+    "证明": "观察一次；每条执行重新计算"
+   },
+   "independence": {
+    "定义": {
+     "status": "PROVED",
+     "text": "闭包不含目标与判定，只含一条执行的两种切分；对位置的任何严格递增变换不变",
+     "refs": [
+      "TDBeta.tab_order"
+     ]
+    },
+    "参数": {
+     "status": "NOT_APPLICABLE",
+     "text": "没有参数",
+     "refs": [
+      "TDBeta.table"
+     ]
+    },
+    "研究域": {
+     "status": "NOT_APPLICABLE",
+     "text": "全域",
+     "refs": [
+      "TDBeta.table_cross"
+     ]
+    },
+    "机制事实": {
+     "status": "OPEN",
+     "text": "现实中两种切分怎样取得，没有研究",
+     "refs": [
+      "docs/iv-v8.md"
+     ]
+    },
+    "评价数据": {
+     "status": "CONDITIONAL",
+     "text": "没有接触封存材料；设计者读过本项目公开的 JD、JDC、EVAL 报告",
+     "refs": [
+      "docs/jdc-contract-v1.md"
+     ]
+    }
+   },
+   "nondegeneracy": {
+    "NG-1": {
+     "status": "CHECKED",
+     "text": "闭包模块见 modules",
+     "refs": [
+      "TDBeta.table"
+     ]
+    },
+    "NG-2": {
+     "status": "PROVED",
+     "text": "两边同时变长，表不变",
+     "refs": [
+      "TDBeta.table_below_t1"
+     ]
+    },
+    "NG-3": {
+     "status": "PROVED",
+     "text": "答案相同而表不同",
+     "refs": [
+      "TDBeta.joint_no_origin"
+     ]
+    },
+    "NG-4": {
+     "status": "CHECKED",
+     "text": "闭包不含目标；但两个目标可以逐项读出，表仍是目标所在的同一类比较",
+     "refs": [
+      "TDBeta.table_cross"
+     ]
+    },
+    "NG-5": {
+     "status": "CHECKED",
+     "text": "全域可判定，所以没有未决",
+     "refs": [
+      "TDBeta.table_end"
+     ]
+    },
+    "NG-6": {
+     "status": "PROVED",
+     "text": "问题：每条读到的报文取自哪几条写出的报文。两个答案与联合观察都不足",
+     "refs": [
+      "TDBeta.joint_no_origin",
+      "TDBeta.table_origin"
+     ]
+    },
+    "NG-7": {
+     "status": "REFUTED",
+     "text": "没有复用：表不能复合。能复合的情形恰好就是两个目标都不发生",
+     "refs": [
+      "TDBeta.no_compose",
+      "TDBeta.aligned_safe"
+     ]
+    }
+   },
+   "acceptance": {
+    "设计独立性": {
+     "status": "CHECKED",
+     "text": "由同一串字节的两种切分定义，不需要组件",
+     "refs": [
+      "TDBeta.table"
+     ]
+    },
+    "解释优先": {
+     "status": "PROVED",
+     "text": "回答来源问题，两个答案不能；但 T₁ 也能",
+     "refs": [
+      "TDBeta.table_origin",
+      "TDBeta.joint_no_origin"
+     ]
+    },
+    "来源独立": {
+     "status": "CHECKED",
+     "text": "区间关系是已有的一般数学对象，不来自评价",
+     "refs": [
+      "TDBeta.tab_order"
+     ]
+    },
+    "非平凡性": {
+     "status": "PARTIAL",
+     "text": "不抄录实现语义；但对每条执行都要重新计算",
+     "refs": [
+      "TDBeta.no_compose"
+     ]
+    },
+    "可否定性": {
+     "status": "CHECKED",
+     "text": "见 refuted_by；其中一条已经发生",
+     "refs": [
+      "TDBeta.no_compose"
+     ]
+    },
+    "评价隔离": {
+     "status": "CHECKED",
+     "text": "没有使用历史案例，没有给出解释成绩",
+     "refs": [
+      "docs/td-iii-a-v1.md"
+     ]
+    }
+   },
+   "refuted_by": [
+    "证明每个可复合的关系都等价于某个报文集合合同，因而没有独立内容",
+    "找不到一个 T₁ 不能回答、关系能回答的解释问题"
+   ],
+   "scope_limited_by": [
+    "需要续算",
+    "需要长度或位置"
+   ],
+   "dropped_if": "下一次设计仍给不出可以替换或复用、又不等同于 TD-α 的关系",
+   "decision": "HOLD",
+   "conditions": [
+    "给出一个可复合的关系，且它不等价于两个目标都不发生",
+    "或给出一个需要关系而 T₁ 不够用的解释问题；在 D1 的单条执行上，表由 T₁ 决定，所以这样的问题只能出现在多条执行或多个读方之间"
+   ]
+  }
+ ]
+}

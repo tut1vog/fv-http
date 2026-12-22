@@ -99,9 +99,49 @@
 | `TDLayer.key_not_needed` | 完整的定界字节位置不必要 | 合成语言，任意非空定界字节集合 |
 | `TDLayer.walk_end`、`TDLayer.walk_safe`、`TDLayer.agree_end` | Q-END 与两个目标都安全只取决于读方在写方报文起点的行为 | Valid、Tight |
 | `TDLayer.head_forgets`、`TDLayer.head_not_cross` | 正文对 Q-END 与安全可以忘掉，对 Q-CROSS 不行 | 决定只依赖首部 |
-| `TDLayer.joint_not_least`、`TDLayer.rest_not_enough`、`TDLayer.padding_passes` | 联合观察有多余部分；标志去不掉；闭包与续算挡不住附加数据 | D1 |
+| `TDLayer.joint_not_least`、`TDLayer.rest_not_enough`、`TDLayer.padding_passes` | 联合观察有多余部分；两个标志不能同时去掉；闭包与续算挡不住附加数据 | D1 |
 | `TDLayer.rend_not_forced` | 可续算的观察不必决定消费终点 | D1 |
 | `TDContract.contract_sound`、`TDContract.contract_all` | 双方各自满足合同则安全；每个组件证明一次 | Valid、Tight |
 | `TDContract.contract_exact` | 对读方的要求等价于与该集合的每个写方安全 | Valid、Tight |
-| `TDContract.covered_iff`、`TDContract.stream_covered` | 有合同当且仅当报文任意重排仍安全；只看所取字节且读完的读方总有 | Valid、Tight |
-| `TDContract.contract_joint` | 合同之下联合观察没有标志，只差读了几条 | 消费终点等于报文终点 |
+| `TDContract.covered_iff`、`TDContract.stream_covered` | 有合同当且仅当报文任意重排仍安全；只看所取字节、且与写方逐条起止一致的读方总有 | Valid、Tight |
+| `TDContract.contract_joint` | 合同之下联合观察没有标志，形状限定为写方某个后缀的长度；读了几条不由合同确定 | 消费终点等于报文终点 |
+
+<!-- entry results-main 1201 -->
+- **TD-III-A：两个独立的候选概念（TD-F10–F14、TD31–TD40）。** 不使用 Profile v3 与 SD 的术语。TD-α 以报文语言为合同参数，语言直接取自 RFC 语法：它能自己定界，按语法读取的读方无论取哪些许可选择都满足合同；结果只有「保证」与「未决」，未决时指出第一处分歧。TD-β 记录两种切分的端点先后，能判断两个目标，并回答联合观察答不了的来源问题，但没有证明复用。内部审查建议 TD-α 有条件进入完整数学定义，TD-β 暂缓。两者都没有登记为候选，没有真实组件的证据。见 [`td-iii-a-v1.md`](td-iii-a-v1.md)。
+
+<!-- entry results-proved 1306 -->
+- TD31–TD40（TD-III-A）：RFC 请求语言的唯一切分与语法读方的合同；未决时的归责；关系表对两个目标的精确性、与 T₁ 和联合观察的比较、不可复合；判断目标与解释来源所需信息不同。全部不含公理。
+
+<!-- entry roadmap-done 2003 -->
+| TD-III-A（TD-F10–F14、TD31–TD40） | 完成，待交叉评审：两个内部概念 TD-α、TD-β，非退化要求，对齐 `jdc-contract/1.1` 的候选模板；`make check-td`、`make check-td-measure` | [`td-iii-a-v1.md`](td-iii-a-v1.md) |
+
+<!-- entry limitations-scope 3327 -->
+- **两个候选概念（TD-III-A）**：TD-α 限请求方向、读方不跳过字节，拒绝算作安全，未决不表示不安全，且没有真实组件满足合同的证据；TD-β 的信息严格少于 T₁，不能复合或续算，没有证明复用。见 [`td-iii-a-v1.md`](td-iii-a-v1.md) 第 3.4、5.4、9 节。
+
+<!-- entry architecture-relations 6971 -->
+| RFC 语法 → 报文语言合同；执行 → 关系表（TD-III-A） | 定理：`TDAlpha.rfc_reads`、`TDAlpha.verdict_sound`、`TDBeta.table_cross`、`TDBeta.table_end` | `theories/TDAlpha.v`、`theories/TDBeta.v`、`evidence/td/concepts.json` | 真实组件满足合同的证据（TO-07）；可复合而不等同于安全的关系 |
+
+<!-- entry guide-paths 8159 -->
+9. [`td-iii-a-v1.md`](td-iii-a-v1.md)：TD-III-A 报告，两个内部概念及其去留。第 0 节是结论，第 3 节是报文语言合同，第 5 节是关系观察，第 6 节是设计审查。定理在 `theories/TDAlpha.v` 与 `theories/TDBeta.v`。
+
+<!-- entry theorems-lines 3316 -->
+
+## 两个独立的候选概念 TD-III-A（TD31–TD40）
+
+见 [`td-iii-a-v1.md`](td-iii-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDAlpha.rfc_dec`、`TDAlpha.rfc_code` | RFC 请求语言可判定，由它连成的字节流第一条唯一 | 已形式化的请求片段 |
+| `TDAlpha.rfc_reads`、`TDAlpha.rfc_safe` | 按语法读取的读方，无论取哪些许可选择都满足合同，与该语言的每个写方组合都安全 | 拒绝算安全 |
+| `TDAlpha.gen_weaker` | 不用许可选择的语言对读方要求严格更弱 | — |
+| `TDAlpha.blame_reader`、`TDAlpha.blame_writer` | 一方满足合同时，第一处分歧归于另一方 | — |
+| `TDAlpha.verdict_sound`、`TDAlpha.open_safe` | 「保证」可靠；「未决」可以是安全的 | 第一条：Lang、Valid、Tight |
+| `TDAlpha.count_open`、`TDAlpha.contract_equal` | 合同不确定读了几条；每条读到的都是写出的某一条 | 第二条：Lang、Valid、Tight |
+| `TDBeta.table_cross`、`TDBeta.table_end` | 关系表能读出两个目标 | 任意执行 |
+| `TDBeta.tab_order` | 关系表只依赖端点的先后 | 严格递增的变换 |
+| `TDBeta.joint_no_origin`、`TDBeta.origin_not_enough` | 联合观察答不了来源问题；来源判断不了 Q-END | D1 |
+| `TDBeta.table_below_t1`、`TDBeta.table_joint`、`TDBeta.table_not_local` | 严格少于 T₁，与联合观察互不包含，不是两侧观察 | D1 |
+| `TDBeta.no_compose`、`TDBeta.aligned_safe` | 关系表不能复合；可复合的对齐关系恰好等价于两个目标都不发生 | 第二条：合法执行 |
+| `TDBeta.hub`、`TDBeta.compat_not_trans` | 与不拒绝的参照读方相容恰好是满足合同；相容本身不传递 | 报文集合固定 |
+| `TDLayer.dsl_computes`、`TDLayer.red_updates` | 由有限描述算出联合观察；多余部分在读写交错时仍多余 | 第一条：合成语言 |
