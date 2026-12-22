@@ -157,13 +157,14 @@ class Tests(unittest.TestCase):
             self.assertIn("not part of the branch", P.verify("HEAD", root))
             self.assertIn("no such commit", P.verify("nosuch", root))
 
-            # the hook: a branch without a record is refused; a deletion or a tag is not checked
+            # the hook: main needs a record, another branch does not; a deletion or a tag is not checked
             os.makedirs(os.path.join(root, "scripts"))
             shutil.copy(os.path.join(HERE, "pr-check.py"), os.path.join(root, "scripts"))
-            def hook(sha, ref="refs/heads/x"):
+            def hook(sha, ref="refs/heads/main"):
                 return subprocess.run([os.path.join(HERE, "hooks/pre-push"), "origin", "url"], cwd=root, capture_output=True,
                                       text=True, input=f"refs/heads/x {sha} {ref} {'0' * 40}\n").returncode
-            self.assertEqual([hook(passed), hook(main), hook("0" * 40), hook(main, "refs/tags/v")], [0, 1, 0, 0])
+            self.assertEqual([hook(passed), hook(main), hook("0" * 40), hook(main, "refs/tags/v"), hook(main, "refs/heads/x")],
+                             [0, 1, 0, 0, 0])
 
     def test_side_by_side(self):
         """The real runner: every result is reported, the output of a failure is shown."""
