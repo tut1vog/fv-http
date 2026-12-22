@@ -8,10 +8,10 @@
 
 ## 0. 结论
 
-1. **目标对候选字段的依赖是稀疏的**（`dep_*`）：表达能力只读 `alpha`；充分性读 `alpha` 与 `sd`；解释能力只读 `sd` 与 `read`；连接读 `alpha`、`sem`、`rep`；判定读 `sem`、`rep`、`sd`、`dom`、`dec`。换掉一个目标不读的字段不改变该目标。所以「同一候选满足全部目标」是对字段交叠处的合取，不是五个独立评价（MT162）。
-2. **解释失败的归因可以判定。** 读取派生且充分时，强解释失败就是证据未定案（`strong_failure_is_evidence`）；证据已定案而强解释失败，则候选不充分（`settled_not_strong_fault`）。不得把证据不足归因于候选的表达能力（MT163）。
+1. **目标对候选字段的依赖是稀疏的**（`dep_*`）：表达能力只读 `alpha`，而判定与解释不读它；充分性读 `alpha` 与 `sd`；解释能力只读 `sd` 与 `read`；连接读 `alpha`、`sem`、`rep`；判定读 `sem`、`rep`、`sd`、`dom`、`dec`。换掉一个目标不读的字段不改变该目标。所以「同一候选满足全部目标」是对字段交叠处的合取，不是五个独立评价（MT162）。
+2. **在明确前提下可以建立解释失败的归因**（MT-F60 更正；原文写作「可以判定」，不成立）。前提是已经证明 `¬Strong`，而不只是没有证出 `Strong`。此时，读取派生且充分推出证据未定案（`strong_failure_is_evidence`）；读取派生且证据已定案推出候选不充分（`settled_not_strong_fault`）。两条都是蕴含，没有给出判定 `Strong` 或 `Settled` 的过程（MT163，第 3 节）。
 3. **共享强解释结果的条件比派生读取宽。** 两个候选的读取在 `sd` 上对应，就解释同样的案例（`strong_shared`）；`derived_strong_independent` 是特例。适用范围限于解释命题 `Strong`，不涉及 `Explanatory` 的阈值之外的任何其他性质，也没有证明目前 EVAL 使用的协议发生这种退化（MT164）。
-4. **三层解释命题互不蕴含。** 无派生读取时强解释不要求证据定案（`strong_not_settled`）；证据定案且强解释成立，评价仍可以全是 `Unknown`，得不到 `StrongE`（`settled_strong_unknown`）（MT165）。
+4. **三层解释命题的六个蕴含方向，不加前提时都有反例**（第 5 节，MT-F60 补齐了三个），附加各自的前提后都有条件性证明。条件性证明不是反例的来源，两者分开登记（MT165）。
 5. **准入范围改变联合命题。** 候选类放大不会使联合命题变假（`jointin_mono`）；缩小可以：同一上下文里不限候选类时联合成立，限于派生读取后不成立（`admission_changes_joint`）。这说明「候选类」是研究问题的一部分，要在评价之前固定（MT166）。
 6. **联合命题有三种版本**：给定判定器（`Joint`）、存在判定器（`JointExists`）、模型内判定器（`JointModel`）。`Joint ⇒ JointExists`；`JointExists` 与 `JointModel` 不等价（`diag_exists_not_model`）（MT167）。
 
@@ -31,11 +31,11 @@
 | B1-6 | Profile v3 加 SD v1.0 的统一判定器 | OPEN | 未装配 |
 | B1-7 | 独立标准的选择与规范依据 | NOT APPLICABLE（外部评价） | 不是数学命题 |
 | B1-8 | 评价结果层与 EVAL 等级状态统一规则 | OPEN | 两者对象不同，见 `mt-v16.md` 第 3 节 |
-| B1-9 | 排除复制候选的抽象限制 | OPEN（治理选择） | `MTAdmit.copy_joint` |
+| B1-9 | 候选构造是否依赖标准答案的审查规则 | OPEN（外部审查） | `MTAdmit.copy_joint` 说明数学准入不能代替它 |
 
 ## 2. MT162：目标与字段依赖矩阵
 
-「读」表示目标的定义提到该字段。`dep_*` 证明目标在不读的字段被替换后不变（替换用 `set_sem` 等）。
+「读」表示目标的定义提到该字段。`dep_*` 证明目标在不读的字段被替换后不变（替换用 `set_alpha`、`set_sem` 等）。标「读」的格子只依据定义，没有逐格给出「改变该字段会改变目标」的反例。`alpha` 的替换保持抽象类型不变。
 
 | 目标 | `alpha` | `sem` | `rep` | `sd` | `read` | `dom` | `dec` | 上下文 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -45,7 +45,7 @@
 | `Decides_dom` | — | 读 | 读 | 读 | — | 读 | 读 | `Req` |
 | `Explanatory` | — | — | — | 读 | 读 | — | — | `history`、`facts`、`Known`、`answer`、τ |
 
-对应定理：`dep_linked_sd`、`dep_linked_read`、`dep_linked_dom`、`dep_linked_dec`；`dep_expressive_sem`、`dep_expressive_rep`、`dep_expressive_sd`、`dep_expressive_read`、`dep_expressive_dom`、`dep_expressive_dec`；`dep_adequate_sem`、`dep_adequate_rep`、`dep_adequate_read`、`dep_adequate_dom`、`dep_adequate_dec`；`dep_decides_dom_read`；`dep_explanatory_sem`、`dep_explanatory_rep`、`dep_explanatory_dom`、`dep_explanatory_dec`。
+矩阵中每个「—」都有对应定理（MT-F62 补上 `alpha` 列的两个）：`dep_decides_dom_alpha`、`dep_explanatory_alpha`；`dep_linked_sd`、`dep_linked_read`、`dep_linked_dom`、`dep_linked_dec`；`dep_expressive_sem`、`dep_expressive_rep`、`dep_expressive_sd`、`dep_expressive_read`、`dep_expressive_dom`、`dep_expressive_dec`；`dep_adequate_sem`、`dep_adequate_rep`、`dep_adequate_read`、`dep_adequate_dom`、`dep_adequate_dec`；`dep_decides_dom_read`；`dep_explanatory_sem`、`dep_explanatory_rep`、`dep_explanatory_dom`、`dep_explanatory_dec`。
 
 推论：`sd` 同时被充分性、判定与解释读取，是联合命题里耦合最强的字段；`read` 只被解释读取，所以事实读取规则的选择不影响其余四项（也因此不能被其余四项检验）。
 
@@ -62,6 +62,15 @@
 | 强解释失败 ⇒ 证据未定案 | `strong_failure_is_evidence` | `ReadDerived`、`Adequate` |
 | 证据已定案而强解释失败 ⇒ 候选不充分 | `settled_not_strong_fault` | `ReadDerived` |
 
+使用这两条时，四种情形不能混用（MT-F60）：
+
+| 情形 | 含义 | 能否用于归因 |
+| --- | --- | --- |
+| `¬Strong` | 已证明强解释不成立 | 可以，配合上表的条件 |
+| 没有证出 `Strong` | 证明或评价尚未完成 | 不可以 |
+| `¬Settled` | 已证明事实不足以定案（或没有独立结论） | 可以 |
+| 现有证据判断不了 `Settled` | 事实语义 `Holds` 未固定，或未完成分析 | 不可以 |
+
 ## 4. MT164：共享强解释结果
 
 `ReadCorr c c' h`：两个候选在案例 `h` 的事实上，每个解释都能在另一方找到 `sd` 值相同的解释。`strong_shared`：`ReadCorr` 推出 `Strong c h ↔ Strong c' h`。
@@ -72,14 +81,16 @@
 
 记号：`Settled`（证据，`MTAdmit`）、`Strong`（语义）、`StrongE`（评价）。
 
-| 方向 | 状态 | 定理与条件 |
+| 方向 | 不加前提 | 加前提后 PROVED：前提与定理 |
 | --- | --- | --- |
-| `Settled ⇒ Strong` | CONDITIONAL | `strong_derived`：`ReadDerived`、`Adequate` |
-| `Strong ⇒ Settled` | CONDITIONAL | 同上；无 `ReadDerived` 时 DISPROVED：`strong_not_settled` |
-| `Strong ⇒ StrongE` | CONDITIONAL | 每个合法解释都有确定结果（`strong_strongE`，需 `EvalSound`）；否则 DISPROVED：`settled_strong_unknown` |
-| `StrongE ⇒ Strong` | CONDITIONAL | `strongE_strong`：`EvalSound` |
-| `Settled ⇒ StrongE` | DISPROVED（无条件） | `settled_strong_unknown`：证据定案，评价全是 `Unknown` |
-| `StrongE ⇒ Settled` | CONDITIONAL | 经上两行的复合：`EvalSound`、`ReadDerived`、`Adequate` |
+| `Settled ⇒ Strong` | DISPROVED：`settled_not_strong`（充分但不读事实的候选） | `ReadDerived`、`Adequate`（`strong_derived`） |
+| `Strong ⇒ Settled` | DISPROVED：`strong_not_settled`（充分，读取非派生） | `ReadDerived`、`Adequate`（`strong_derived`） |
+| `Strong ⇒ StrongE` | DISPROVED：`settled_strong_unknown` | `EvalSound`，且每个合法解释都有确定结果（`strong_strongE`） |
+| `StrongE ⇒ Strong` | DISPROVED：`strongE_not_strong`（评价不可靠） | `EvalSound`（`strongE_strong`） |
+| `Settled ⇒ StrongE` | DISPROVED：`settled_strong_unknown`（评价全是 `Unknown`） | 第一、三行前提的合取（复合） |
+| `StrongE ⇒ Settled` | DISPROVED：`strongE_not_settled`（充分、评价可靠，读取非派生） | `EvalSound`、`ReadDerived`、`Adequate`（复合） |
+
+「不加前提」一列是对任意候选与评价的全称命题的反例，都在 `X2` 上；它不说明前提齐备的候选会失败。六个方向没有 OPEN 项。标「复合」的两格由表中定理直接相接得到，没有单独命名的定理。
 
 ## 6. MT166、MT167
 
@@ -93,6 +104,8 @@
 | 存在判定器 | `JointExists c` | `joint_exists_iff`：等价于某个替换判定器后的 `Joint` |
 | 模型内判定器 | `JointModel c M code` | 对角实例：存在版成立，模型版不成立（`diag_exists_not_model`） |
 
+`JointModel` 以编码 `code` 为参数，只要求 `DomCovers`：域中每个系统都有某个代码。它不含求出代码的有效编码数据（`MTAdmit.EncData`），也不含从实现组合到代码的可计算转换，所以不是端到端的算法保证（MT-F62）。
+
 ## 7. MT168：固定候选已有定理的兼容矩阵
 
 状态词：PROVED（在声明范围内已证明）；DISPROVED（范围内有严格反例）；CONDITIONAL（需要明确的额外假设）；PARTIAL（只覆盖部分对象或子域）；OPEN（尚未建立）；NOT APPLICABLE（命题不适用于该对象）；NOT COMPARABLE（定义、研究域或量词不同，不能直接比较）。
@@ -101,13 +114,15 @@
 
 | 已有结果 | 框架 | 对象 | 与联合命题某项的关系 | 状态 |
 | --- | --- | --- | --- | --- |
-| `MTJoint.impl_guarantee`、`impl_exact` | `Context`、`Candidate` | 任意候选 | 直接是联合命题的推论 | PROVED（范围：满足前提的候选） |
-| `MTAdmit.preserving_exact_verdict` | 同上 | 任意候选 | 对 `Decides_dom` 的完备方向 | PROVED（范围：同上） |
+| `MTJoint.impl_guarantee` | `Context`、`Candidate` | 任意候选 | 联合命题的推论：判定为真 ⇒ 必覆盖的实现安全 | PROVED（前提都在 `Joint` 中） |
+| `MTJoint.impl_exact` | 同上 | 任意候选 | 双向判定；另需精确覆盖，`Joint` 推不出它（`joint_not_preserving`） | CONDITIONAL（MT-F62） |
+| `MTAdmit.preserving_exact_verdict` | 同上 | 任意候选 | 在连接、充分、判定之下，`Preserving` 等价于双向判定；`Preserving` 本身不由 `Joint` 得到（`joint_not_preserving`） | CONDITIONAL（MT-F62） |
+| `JointModel` 中的 `DomCovers` | 同上 | 任意候选与编码 | 只给出代码存在，不给出有效编码数据 | PARTIAL（MT-F62） |
 | `MTBridge.sd_v10_dtoken_adequate` | `MTAdequacy` 的 `Universe`、`ProfileSpace`、`SecDef` | 任意 `Universe` | 对象是 `SecDef`，不是 `Candidate`；`Adequate PS sd` 与 `MTJoint.Adequate c` 同名不同定义 | NOT COMPARABLE，装配时才能对应 |
 | `MTBridge.sd_v10_dauth_adequate` | 同上 | 成对覆盖的可达跳 | 同上，另有条件 | CONDITIONAL，NOT COMPARABLE |
 | `MTSDAssess.sd_count_not_complete`、`sd_sem_neither` | `MTSemAdequacy` | 缓冲式后端，计数完整性与语义完整性 | 独立标准不同于 `DToken` | NOT COMPARABLE（标准不同） |
 | `MTSDCarrier.carrier_factor`、`reader_hidden` | `MTHttp` 与 SD 载体 | 缓冲式后端 | 与 `alpha` 的两种构造对应 | PARTIAL（范围：缓冲式后端） |
-| `MTHttp.h1_not_expressive` | `MTHttp` | `P3B` 在全域 `H1` | 候选 `P3B` 的表达能力 | DISPROVED（范围：全域 `H1`） |
+| `MTHttp.h1_not_expressive` | `MTExpressiveness` | `P3B` 在全域 `H1` | 否定的是精确表达（上下文中的双向观察等价），不是 `MTJoint.Expressive` | DISPROVED（范围：全域 `H1`）；与联合命题 NOT COMPARABLE |
 | `MTHttpCompose.h1x_expressive` | `MTHttpCompose` | `P3BX` 在可表示子域 | 同一候选的另一研究域 | PROVED（范围：`H1X`），与上一行 NOT COMPARABLE |
 | `P3Final.p3_final` | P3 | `SP` 对象与组合 | 与 `Context` 无关联 | NOT APPLICABLE，直到装配 |
 
@@ -119,9 +134,10 @@
 
 | 研究目标 | 范围 | 状态 | 依据 |
 | --- | --- | --- | --- |
-| 表达能力 | `P3B` 在全域 `H1` | DISPROVED | `MTHttp.h1_not_expressive` |
-| 表达能力 | `P3BX` 在可表示子域 `H1X` | PROVED | `MTHttpCompose.h1x_expressive` |
-| 表达能力 | 与 SD 的联合装配 | OPEN | 见第 1 节 B1-1、B1-3 |
+| 精确表达（`MTExpressiveness.Expressive`） | `P3B` 在全域 `H1` | DISPROVED | `MTHttp.h1_not_expressive` |
+| 精确表达（`MTExpressiveness.Expressive`） | `P3BX` 在可表示子域 `H1X` | PROVED | `MTHttpCompose.h1x_expressive` |
+| 上两行与性质表达 `MTJoint.Expressive` 的对应 | — | NOT COMPARABLE；给出性质族与 `alpha` 的装配后才可能有条件性对应 | 没有对应定理 |
+| 性质表达（研究目标第 1 项） | 固定候选对指定性质族 | OPEN | 见第 1 节 B1-1、B1-3 与 [`mt-v18.md`](mt-v18.md) 第 2 节 |
 | SD 的可靠性与完备性 | `DToken` | PROVED（任意 `Universe`） | `MTBridge.sd_v10_dtoken_adequate` |
 | SD 的可靠性与完备性 | `DAuth` | CONDITIONAL | `MTBridge.sd_v10_dauth_adequate` |
 | SD 的可靠性与完备性 | 计数完整性：可靠不完备；语义完整性：两者皆无 | PROVED（缓冲式后端） | `MTSDAssess.sd_count_not_complete`、`sd_sem_neither` |
@@ -132,18 +148,20 @@
 | 实现保证迁移 | 一般 | CONDITIONAL | `MTJoint.impl_guarantee` |
 | 联合命题 | 固定候选 | OPEN | — |
 
+精确表达要求研究域中每个组件都有上下文等价的 Profile；性质表达只要求抽象保留判断指定性质所需的信息。前者不成立推不出后者不成立，所以 `h1_not_expressive` 不是研究目标第 1 项失败的证据（MT-F59）。
+
 ## 9. MT170：冻结范围
 
-冻结：`set_*` 与 `dep_*`、`ReadCorr`、`JointBase`、`JointExists`、`JointModel`（`theories/MTEval.v`）；第 1 至 8 节的状态表。冻结的是评价框架与状态记录，不是候选。
+本文第 0、2、3、5、6、7、8、10 节已按 MT-F59、MT-F60、MT-F62 更正。冻结：`set_*` 与 `dep_*`、`ReadCorr`、`JointBase`、`JointExists`、`JointModel`（`theories/MTEval.v`）；第 1 至 8 节的状态表。冻结的是评价框架与状态记录，不是候选。
 
 ## 10. 八维评价
 
 | 维度 | 结论 | 状态 |
 | --- | --- | --- |
-| Expressiveness | 只读 `alpha`；固定候选的结果有正有反且范围不同 | PROVED / DISPROVED（分范围） |
+| Expressiveness | 性质表达只读 `alpha`；固定候选已有的正反结果都是精确表达，不是性质表达 | 精确表达 PROVED / DISPROVED（分范围）；性质表达 OPEN |
 | Adequacy | 独立标准不同，状态不可混用 | PROVED / CONDITIONAL / NOT COMPARABLE |
-| Soundness | 判定为真 ⇒ 实现安全不变 | PROVED |
-| Completeness | `Preserving` 弱于精确覆盖 | PROVED |
+| Soundness | 判定为真 ⇒ 实现安全。前提：连接、充分、判定正确、实现组合在必覆盖集合中 | CONDITIONAL（一般定理 PROVED，固定候选的前提 OPEN） |
+| Completeness | 实现安全 ⇒ 判定为真还需要 `Preserving`；它弱于精确覆盖，也不由 `Joint` 得到 | CONDITIONAL |
 | Effectiveness | 编码覆盖的五层中有效编码层尚无对象 | PARTIAL |
 | Decidability | 联合命题三种版本；固定候选统一判定器未建立 | PROVED（实例）/ OPEN |
 | External Validity | 事实语义、案例忠实性、标准依据在外部；`Settled` 不含候选 | OUT OF SCOPE |
