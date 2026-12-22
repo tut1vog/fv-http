@@ -22,7 +22,7 @@
 # make then finds it up to date.  Rocq refuses a .vo compiled against other
 # versions of its dependencies, and e2e/ and the audit always run.  With
 # E2E_LAYER_OUT=DIR, every layer of this build (taken or compiled) is left
-# there as <layer>.<key>.tar.  _build/e2e/layers.tsv says which were taken.
+# there as <layer>.<key>.tar, before e2e/ is compiled.  _build/e2e/layers.tsv says which were taken.
 # usage: tools/build-e2e.sh            (MAKE_JOBS=N for parallel compilation)
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -141,9 +141,7 @@ done
 ls u | xargs -P "${E2E_PAR:-3}" -I{} sh -c 'make -f Makefile.u.{} ${UNIT_JOBS:+-j$UNIT_JOBS} > u/{}.log 2>&1 || { tail -40 u/{}.log; echo "e2e: unit {} failed" >&2; exit 1; }'
 # shellcheck disable=SC2086
 mk br "-Q md NginxFV" $UQ "-Q fv FvHttp" "-Q br FvNgxBridge" br/*.v
-# shellcheck disable=SC2086
-mk e2e "-Q md NginxFV" $UQ "-Q fv FvHttp" "-Q br FvNgxBridge" "-Q e2e FvNgxE2E" $(ls e2e/*.v | grep -v Audit.v)
-echo "e2e: built $(ls fv/*.vo br/*.vo md/*.vo u/*/th/*.vo e2e/*.vo | wc -l) libraries ($(grep -c 'taken$' layers.tsv) of $(wc -l < layers.tsv) layers taken from the cache)"
+# before e2e/, so that an error there does not lose the layers
 if [ -n "${E2E_LAYER_OUT:-}" ]; then
   mkdir -p "$E2E_LAYER_OUT"
   for l in $LAYERS; do
@@ -152,6 +150,9 @@ if [ -n "${E2E_LAYER_OUT:-}" ]; then
     else outputs "$(dir_of "$l")" | tar -cf "$E2E_LAYER_OUT/$l.$k.tar" -T -; fi
   done
 fi
+# shellcheck disable=SC2086
+mk e2e "-Q md NginxFV" $UQ "-Q fv FvHttp" "-Q br FvNgxBridge" "-Q e2e FvNgxE2E" $(ls e2e/*.v | grep -v Audit.v)
+echo "e2e: built $(ls fv/*.vo br/*.vo md/*.vo u/*/th/*.vo e2e/*.vo | wc -l) libraries ($(grep -c 'taken$' layers.tsv) of $(wc -l < layers.tsv) layers taken from the cache)"
 # shellcheck disable=SC2086
 rocq c -Q md NginxFV $UQ -Q fv FvHttp -Q br FvNgxBridge -Q e2e FvNgxE2E e2e/Audit.v 2>/dev/null > audit.out
 cat audit.out

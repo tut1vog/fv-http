@@ -54,6 +54,8 @@ class Tests(unittest.TestCase):
                          [P.AUDIT[g] for g in ("vacuous", "records", "lines-2")])
         self.assertIn("python3 scripts/audit-cache.py run vacuous --ledger .l --mode reuse --record -- python3 scripts/check-vacuous.py",
                       run(["vacuous"], "push", env=env)[2])
+        self.assertIn("python3 scripts/audit-cache.py run vacuous --ledger .l --pr-ledger .p --mode reuse --record -- python3 scripts/check-vacuous.py",
+                      run(["vacuous"], "pull_request", env=dict(env, AUDIT_PR_LEDGER=".p"))[2])
         self.assertIn("scripts/pes-audit.sh", run(["lines-2"], "push", env=env)[2])
         self.assertIn("python3 scripts/check-vacuous.py", run(["vacuous"], "")[2])
 

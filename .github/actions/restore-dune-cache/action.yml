@@ -1,0 +1,20 @@
+name: Restore this run's dune cache
+description: >-
+  Unpacks the dune cache that the build job of this run uploaded (docs/ci.md
+  §12).  If it cannot be fetched, `dune build` compiles from scratch instead.
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      id: get
+      continue-on-error: true
+      with:
+        name: dune-cache
+        path: ${{ runner.temp }}/dune-cache
+    - shell: bash
+      env:
+        TAR: ${{ runner.temp }}/dune-cache/dune-cache.tar.zst
+      run: |
+        mkdir -p ~/.cache
+        if [ -f "$TAR" ] && zstd -dc "$TAR" | tar -xf - -C ~/.cache; then rm -f "$TAR"
+        else rm -rf ~/.cache/dune; echo "::warning::no dune cache from the build job: building from scratch"; fi

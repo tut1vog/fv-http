@@ -39,6 +39,7 @@ python3 scripts/pes-freeze.py --selftest
 # run the two comparisons (scripts/audit-cache.py, docs/ci.md §8)
 if [ -n "${AUDIT_LEDGER:-}" ]; then
   record=(); [ "${AUDIT_RECORD:-}" = true ] && record=(--record)
+  [ -n "${AUDIT_PR_LEDGER:-}" ] && record+=(--pr-ledger "$AUDIT_PR_LEDGER")
   python3 scripts/audit-cache.py run pes --ledger "$AUDIT_LEDGER" --mode "${AUDIT_MODE:-full}" "${record[@]}" \
     -- scripts/check-pes-frozen.sh
 else
