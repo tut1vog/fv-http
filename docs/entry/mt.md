@@ -215,9 +215,9 @@
 | `MTHttpHap.hap_over` | HAProxy 分阶段模型的观察在两种上下文中都是后端 profile 的观察 | PC 局部合同 H8a–H8g（模型层） |
 | `MTHttpHap.hap_p3` | 同一包含的 Profile v3 有序观察读法 | 同上 |
 
-<!-- entry theorems-lines 3160 -->
+<!-- entry theorems-lines 3172 -->
 
-## 54. 元理论 MT-II-C（MT-F08–MT-F10、MT31–MT40）
+## 59. 元理论 MT-II-C（MT-F08–MT-F10、MT31–MT40）
 
 见 [`mt-v4.md`](mt-v4.md)。不修改任何冻结定义。
 
@@ -242,9 +242,9 @@
 | `MTHttpBuf.buf_ctx` | 缓冲式后端与 `BStep mr` 在一切 H1 上下文中观察相等 | 任意读取器 |
 | `MTHttpBuf.buf_hap_exec` | 用 HAProxy 解析器时缓冲式后端有提交请求的执行 | — |
 
-<!-- entry theorems-lines 3170 -->
+<!-- entry theorems-lines 3174 -->
 
-## 55. 元理论 MT-II 收尾与 MT-III-A（MT-F11、MT-F12、MT41–MT50）
+## 60. 元理论 MT-II 收尾与 MT-III-A（MT-F11、MT-F12、MT41–MT50）
 
 见 [`mt-v5.md`](mt-v5.md)。不修改任何冻结定义。
 
@@ -265,9 +265,9 @@
 | `MTHttpCrit.hidden_insufficient` | 读内部状态的标准一般不充分 | — |
 | `MTHttpCrit.buf_sd_reduces` | 相对 `CommitOK` 的 SD 正确性化为观察上的 `SDMatches` | — |
 
-<!-- entry theorems-lines 3180 -->
+<!-- entry theorems-lines 3176 -->
 
-## 56. 元理论 MT-III-B（MT-F13–MT-F15、MT51–MT60）
+## 61. 元理论 MT-III-B（MT-F13–MT-F15、MT51–MT60）
 
 见 [`mt-v6.md`](mt-v6.md)。不修改任何冻结定义。
 
