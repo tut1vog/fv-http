@@ -173,6 +173,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-II-C1（IV61–IV70） | 完成：最小共享请求状态与联合精化（N8r、N8r1）；N8i6 改为机器证明，N8i4、N8f4、N8j2、N8k2 缩小到调用者的行为。同时 User-Agent 的合同参数取实际的值（IV-F11），`seen` 替换的字段不影响连接模型（IV-F12）。下一步 IV-II-C2（调用循环与连接级精化），然后是 IV-II-FINAL（nginx 的结论与可信基审计，nginx 到此停止） | [`iv-v7.md`](iv-v7.md) |
 | TD-II-A（TD-F01–F04、TD11–TD20） | 完成，待交叉评审：上下文等价与商，受限读方类，联合观察，必须保留的信息按来源划分，六项剩余义务；`make check-td` | [`td-ii-a-v1.md`](td-ii-a-v1.md) |
 | 具体实现验证 IV-II-C2-A（IV71–IV80） | 完成：实现语义、实现观察、候选适配三层分开，依赖由 `scripts/check-iv-layers.py` 检查（IV-F13、IV-F14），前两层独立构建；`rq_srv` 的抽象登记为 N8t2（IV-F15）；`allow_connect` 等成为配置参数（IV-F16）；结局、观察与从字节流开始的运行有了独立定义。下一步 IV-II-C2-B（调用循环与跨调用的状态精化），然后是 IV-II-FINAL（nginx 实现语义与可信基审计）、IV-III（HAProxy 的独立实现语义）；IV-IV 视候选理论的进展决定 | [`iv-v8.md`](iv-v8.md) |
+| TD-II-B（TD-F05–F09、TD21–TD30） | 完成，待交叉评审：四个层次的分离，受限读方类 RC-6，参数化合同（TQ-2），联合观察的审查材料；`make check-td`、`make check-td-measure` | [`td-ii-b-v1.md`](td-ii-b-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
