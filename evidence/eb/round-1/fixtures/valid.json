@@ -1,0 +1,1164 @@
+{
+ "schema": "eb-bundle/1",
+ "version": "eb-synthetic-1",
+ "synthetic": true,
+ "dataset": "EB-SYNTHETIC",
+ "raw": {
+  "families": [
+   {
+    "id": "FAM-A",
+    "basis": "合成"
+   },
+   {
+    "id": "FAM-B",
+    "basis": "合成"
+   },
+   {
+    "id": "FAM-C",
+    "basis": "合成"
+   },
+   {
+    "id": "FAM-D",
+    "basis": "合成"
+   }
+  ],
+  "sources": [
+   {
+    "id": "SRC-1",
+    "title": "合成来源 SRC-1",
+    "version": "1",
+    "origin": "synthetic:SRC-1",
+    "published": "2026-01-01",
+    "retrieved": "2026-01-02",
+    "reading": "synthetic",
+    "text_sha256": null,
+    "family": "FAM-A",
+    "dependencies": [],
+    "exposures": []
+   },
+   {
+    "id": "SRC-2",
+    "title": "合成来源 SRC-2",
+    "version": "1",
+    "origin": "synthetic:SRC-2",
+    "published": "2026-01-01",
+    "retrieved": "2026-01-02",
+    "reading": "synthetic",
+    "text_sha256": null,
+    "family": "FAM-A",
+    "dependencies": [
+     {
+      "on": "SRC-1",
+      "kind": "RETELLS"
+     }
+    ],
+    "exposures": []
+   },
+   {
+    "id": "SRC-3",
+    "title": "合成来源 SRC-3",
+    "version": "1",
+    "origin": "synthetic:SRC-3",
+    "published": "2026-01-01",
+    "retrieved": "2026-01-02",
+    "reading": "synthetic",
+    "text_sha256": null,
+    "family": "FAM-B",
+    "dependencies": [],
+    "exposures": []
+   },
+   {
+    "id": "SRC-4",
+    "title": "合成来源 SRC-4",
+    "version": "1",
+    "origin": "synthetic:SRC-4",
+    "published": "2026-01-01",
+    "retrieved": "2026-01-02",
+    "reading": "synthetic",
+    "text_sha256": null,
+    "family": "FAM-C",
+    "dependencies": [],
+    "exposures": []
+   },
+   {
+    "id": "SRC-5",
+    "title": "合成来源 SRC-5",
+    "version": "1",
+    "origin": "synthetic:SRC-5",
+    "published": "2026-01-01",
+    "retrieved": "2026-01-02",
+    "reading": "synthetic",
+    "text_sha256": null,
+    "family": "FAM-D",
+    "dependencies": [],
+    "exposures": []
+   }
+  ],
+  "reports": [
+   {
+    "id": "RPT-1",
+    "source": "SRC-1",
+    "locator": "第 1 节",
+    "about": "合成报告"
+   },
+   {
+    "id": "RPT-2",
+    "source": "SRC-2",
+    "locator": "第 1 节",
+    "about": "合成报告"
+   },
+   {
+    "id": "RPT-3",
+    "source": "SRC-3",
+    "locator": "第 1 节",
+    "about": "合成报告"
+   },
+   {
+    "id": "RPT-4",
+    "source": "SRC-4",
+    "locator": "第 1 节",
+    "about": "合成报告"
+   },
+   {
+    "id": "RPT-5",
+    "source": "SRC-3",
+    "locator": "第 1 节",
+    "about": "合成报告"
+   },
+   {
+    "id": "RPT-6",
+    "source": "SRC-4",
+    "locator": "第 1 节",
+    "about": "合成报告"
+   },
+   {
+    "id": "RPT-7",
+    "source": "SRC-5",
+    "locator": "第 1 节",
+    "about": "合成报告"
+   },
+   {
+    "id": "RPT-8",
+    "source": "SRC-5",
+    "locator": "第 1 节",
+    "about": "合成报告"
+   }
+  ],
+  "claims": [
+   {
+    "id": "CLM-1",
+    "report": "RPT-1",
+    "quantifier": "SOME_RUN",
+    "statement": "读方会把剩余字节当作新报文",
+    "facts": [
+     "FCT-1"
+    ]
+   }
+  ],
+  "systems": [
+   {
+    "id": "SYS-1",
+    "as_stated": "写方甲与读方乙",
+    "reports": [
+     "RPT-1",
+     "RPT-2"
+    ]
+   }
+  ],
+  "executions": [
+   {
+    "id": "EXE-1",
+    "system": "SYS-1",
+    "report": "RPT-7",
+    "what": "一次两条报文的读写"
+   }
+  ],
+  "facts": [
+   {
+    "id": "FCT-1",
+    "report": "RPT-1",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "TAKEN_ACROSS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "statement": "读方把第一条报文的剩余字节当作新报文取走",
+    "quote": "读方把第一条报文的剩余字节当作新报文取走",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-2",
+    "report": "RPT-1",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "END_DIFFERS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "statement": "两方认为第一条报文的结束位置不同",
+    "quote": "两方认为第一条报文的结束位置不同",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-3",
+    "report": "RPT-2",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "TAKEN_ACROSS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "statement": "剩余字节成为下一条报文",
+    "quote": "剩余字节成为下一条报文",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [
+     "FCT-1"
+    ],
+    "mixed": false
+   },
+   {
+    "id": "FCT-4",
+    "report": "RPT-3",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "ALL_RUNS",
+    "statement": "读方按规则乙定界，比写方早结束",
+    "quote": "读方按规则乙定界，比写方早结束",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-5",
+    "report": "RPT-3",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "ALL_RUNS",
+    "statement": "读方结束后继续在同一连接上读",
+    "quote": "读方结束后继续在同一连接上读",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-6",
+    "report": "RPT-4",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "ALL_RUNS",
+    "statement": "读方按规则乙定界，比写方早结束",
+    "quote": "读方按规则乙定界，比写方早结束",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-7",
+    "report": "RPT-4",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "ALL_RUNS",
+    "statement": "读方应答后总是关闭连接，不再读",
+    "quote": "读方应答后总是关闭连接，不再读",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-8",
+    "report": "RPT-4",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "TAKEN_ACROSS",
+    "asserts": false,
+    "quantifier": "ALL_RUNS",
+    "statement": "由于关闭，剩余字节从不会成为报文",
+    "quote": "由于关闭，剩余字节从不会成为报文",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-9",
+    "report": "RPT-4",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "END_DIFFERS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "statement": "两方认为的结束位置不同",
+    "quote": "两方认为的结束位置不同",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-10",
+    "report": "RPT-5",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "COUNT_DIFFERS",
+    "asserts": false,
+    "quantifier": "THIS_RUN",
+    "statement": "两方的报文数目相同",
+    "quote": "两方的报文数目相同",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-11",
+    "report": "RPT-5",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "NOT_OBSERVED",
+    "asserts": true,
+    "quantifier": "THIS_RUN",
+    "statement": "测试中没有发现异常",
+    "quote": "测试中没有发现异常",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-12",
+    "report": "RPT-6",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "ALL_RUNS",
+    "statement": "读方按规则丙定界，比写方早结束",
+    "quote": "读方按规则丙定界，比写方早结束",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-13",
+    "report": "RPT-6",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "TAKEN_ACROSS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "statement": "剩余字节可以成为报文",
+    "quote": "剩余字节可以成为报文",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-14",
+    "report": null,
+    "status": "UNKNOWN",
+    "origin": "SOURCE",
+    "about": "CONNECTION",
+    "asserts": null,
+    "quantifier": null,
+    "statement": "读方之后是否继续使用连接",
+    "quote": null,
+    "locator": null,
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-15",
+    "report": "RPT-7",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "INPUT",
+    "asserts": true,
+    "quantifier": "THIS_RUN",
+    "statement": "写方依次写出两条报文",
+    "quote": "写方依次写出两条报文",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-16",
+    "report": "RPT-7",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "TAKEN_ACROSS",
+    "asserts": false,
+    "quantifier": "THIS_RUN",
+    "statement": "读方取走的恰是写出的两条",
+    "quote": "读方取走的恰是写出的两条",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-17",
+    "report": "RPT-7",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "END_DIFFERS",
+    "asserts": false,
+    "quantifier": "THIS_RUN",
+    "statement": "每条报文两方的结束位置一致",
+    "quote": "每条报文两方的结束位置一致",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   },
+   {
+    "id": "FCT-18",
+    "report": "RPT-8",
+    "status": "STATED",
+    "origin": "SOURCE",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "statement": "缓存返回了错误的内容",
+    "quote": "缓存返回了错误的内容",
+    "locator": "第 1 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false
+   }
+  ],
+  "phenomena": [
+   {
+    "id": "PHN-1",
+    "title": "早结束并复用连接",
+    "key": {
+     "direction": "request",
+     "legs": "单跳",
+     "writer": "按规则甲定界",
+     "reader": "按规则乙定界，更早结束",
+     "connection": "复用"
+    },
+    "reports": [
+     "RPT-1",
+     "RPT-2",
+     "RPT-3"
+    ],
+    "dev_overlap": []
+   },
+   {
+    "id": "PHN-2",
+    "title": "早结束后关闭",
+    "key": {
+     "direction": "request",
+     "legs": "单跳",
+     "writer": "按规则甲定界",
+     "reader": "按规则乙定界，更早结束",
+     "connection": "关闭"
+    },
+    "reports": [
+     "RPT-4"
+    ],
+    "dev_overlap": []
+   },
+   {
+    "id": "PHN-3",
+    "title": "只知道数目相同",
+    "key": {
+     "direction": "request",
+     "legs": "单跳",
+     "writer": "按规则甲定界",
+     "reader": "按规则丁定界",
+     "connection": "未说明"
+    },
+    "reports": [
+     "RPT-5"
+    ],
+    "dev_overlap": []
+   },
+   {
+    "id": "PHN-4",
+    "title": "早结束，连接未说明",
+    "key": {
+     "direction": "request",
+     "legs": "单跳",
+     "writer": "按规则甲定界",
+     "reader": "按规则丙定界，更早结束",
+     "connection": "未说明"
+    },
+    "reports": [
+     "RPT-6"
+    ],
+    "dev_overlap": []
+   },
+   {
+    "id": "PHN-5",
+    "title": "一次一致的执行",
+    "key": {
+     "direction": "request",
+     "legs": "单跳",
+     "writer": "按规则甲定界",
+     "reader": "按规则甲定界",
+     "connection": "复用"
+    },
+    "reports": [
+     "RPT-7"
+    ],
+    "dev_overlap": []
+   },
+   {
+    "id": "PHN-6",
+    "title": "缓存后果",
+    "key": {
+     "direction": "request",
+     "legs": "单跳",
+     "writer": "按规则甲定界",
+     "reader": "不涉及",
+     "connection": "不涉及"
+    },
+    "reports": [
+     "RPT-8"
+    ],
+    "dev_overlap": []
+   }
+  ],
+  "units": [
+   {
+    "id": "EU-1",
+    "phenomenon": "PHN-1",
+    "level": "SYSTEM",
+    "scope": {
+     "in": true,
+     "reason": "单跳连接上的报文读写",
+     "fixed_at": "2026-01-03"
+    },
+    "premises": [
+     "FCT-4",
+     "FCT-5"
+    ],
+    "background": [],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "VIOLATED",
+      "why": null,
+      "basis": [
+       "FCT-1",
+       "FCT-3"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 2,
+       "families": 1
+      }
+     },
+     "Q-END": {
+      "value": "VIOLATED",
+      "why": null,
+      "basis": [
+       "FCT-2"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     }
+    },
+    "encoding": [
+     {
+      "id": "reuse",
+      "why": "早结束后继续读",
+      "holds": {
+       "FCT-4": true,
+       "FCT-5": true
+      },
+      "runs": [
+       {
+        "id": "split",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          4
+         ],
+         [
+          4,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "assoc": [
+         0,
+         1
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "EU-2",
+    "phenomenon": "PHN-2",
+    "level": "SYSTEM",
+    "scope": {
+     "in": true,
+     "reason": "单跳连接上的报文读写",
+     "fixed_at": "2026-01-03"
+    },
+    "premises": [
+     "FCT-6",
+     "FCT-7"
+    ],
+    "background": [],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "ABSENT",
+      "why": null,
+      "basis": [
+       "FCT-8"
+      ],
+      "exhaustive": "MECHANISM",
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     },
+     "Q-END": {
+      "value": "VIOLATED",
+      "why": null,
+      "basis": [
+       "FCT-9"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     }
+    },
+    "encoding": [
+     {
+      "id": "close",
+      "why": "早结束后关闭，执行只有这一种",
+      "holds": {
+       "FCT-6": true,
+       "FCT-7": true
+      },
+      "complete": {
+       "basis": "construction"
+      },
+      "runs": [
+       {
+        "id": "close",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          4
+         ]
+        ],
+        "assoc": [
+         0
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "EU-3",
+    "phenomenon": "PHN-3",
+    "level": "SYSTEM",
+    "scope": {
+     "in": true,
+     "reason": "单跳连接上的报文读写",
+     "fixed_at": "2026-01-03"
+    },
+    "premises": [],
+    "background": [
+     "FCT-10",
+     "FCT-11"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     }
+    },
+    "encoding": null
+   },
+   {
+    "id": "EU-4",
+    "phenomenon": "PHN-4",
+    "level": "SYSTEM",
+    "scope": {
+     "in": true,
+     "reason": "单跳连接上的报文读写",
+     "fixed_at": "2026-01-03"
+    },
+    "premises": [
+     "FCT-12"
+    ],
+    "background": [],
+    "unknown": [
+     "FCT-14"
+    ],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "VIOLATED",
+      "why": null,
+      "basis": [
+       "FCT-13"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     }
+    },
+    "encoding": [
+     {
+      "id": "reuse",
+      "why": "继续使用连接",
+      "holds": {
+       "FCT-12": true,
+       "FCT-14": true
+      },
+      "runs": [
+       {
+        "id": "split",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          4
+         ],
+         [
+          4,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "assoc": [
+         0,
+         1
+        ]
+       }
+      ]
+     },
+     {
+      "id": "close",
+      "why": "关闭连接",
+      "holds": {
+       "FCT-12": true,
+       "FCT-14": false
+      },
+      "complete": {
+       "basis": "construction"
+      },
+      "runs": [
+       {
+        "id": "close",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          4
+         ]
+        ],
+        "assoc": [
+         0
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "EU-5",
+    "phenomenon": "PHN-5",
+    "level": "EXECUTION",
+    "scope": {
+     "in": true,
+     "reason": "单跳连接上的报文读写",
+     "fixed_at": "2026-01-03"
+    },
+    "premises": [
+     "FCT-15"
+    ],
+    "background": [],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "ABSENT",
+      "why": null,
+      "basis": [
+       "FCT-16"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     },
+     "Q-END": {
+      "value": "ABSENT",
+      "why": null,
+      "basis": [
+       "FCT-17"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     }
+    },
+    "encoding": [
+     {
+      "id": "once",
+      "why": "报告的这一次",
+      "holds": {
+       "FCT-15": true
+      },
+      "complete": {
+       "basis": "report"
+      },
+      "runs": [
+       {
+        "id": "agree",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "assoc": [
+         0,
+         1
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "EU-6",
+    "phenomenon": "PHN-6",
+    "level": "SYSTEM",
+    "scope": {
+     "in": false,
+     "reason": "缓存后果不在 D1 内",
+     "fixed_at": "2026-01-03"
+    },
+    "premises": [],
+    "background": [
+     "FCT-18"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     }
+    },
+    "encoding": null
+   }
+  ]
+ },
+ "parties": [
+  {
+   "id": "P-REQ",
+   "kind": "HUMAN",
+   "model": null,
+   "contexts": [
+    "ctx-P-REQ"
+   ],
+   "note": "合成"
+  },
+  {
+   "id": "P-DES",
+   "kind": "AGENT",
+   "model": "model-a",
+   "contexts": [
+    "ctx-design"
+   ],
+   "note": "合成"
+  },
+  {
+   "id": "P-CUR",
+   "kind": "HUMAN",
+   "model": null,
+   "contexts": [
+    "ctx-P-CUR"
+   ],
+   "note": "合成"
+  },
+  {
+   "id": "P-ENA",
+   "kind": "HUMAN",
+   "model": null,
+   "contexts": [
+    "ctx-P-ENA"
+   ],
+   "note": "合成"
+  },
+  {
+   "id": "P-ENB",
+   "kind": "AGENT",
+   "model": "model-b",
+   "contexts": [
+    "ctx-P-ENB"
+   ],
+   "note": "合成"
+  },
+  {
+   "id": "P-CUS",
+   "kind": "HUMAN",
+   "model": null,
+   "contexts": [
+    "ctx-P-CUS"
+   ],
+   "note": "合成"
+  },
+  {
+   "id": "P-EVA",
+   "kind": "HUMAN",
+   "model": null,
+   "contexts": [
+    "ctx-P-EVA"
+   ],
+   "note": "合成"
+  },
+  {
+   "id": "P-REV",
+   "kind": "HUMAN",
+   "model": null,
+   "contexts": [
+    "ctx-P-REV"
+   ],
+   "note": "合成"
+  }
+ ],
+ "assignments": {
+  "REQUIREMENTS": [
+   "P-REQ"
+  ],
+  "DESIGNER": [
+   "P-DES"
+  ],
+  "CURATOR": [
+   "P-CUR"
+  ],
+  "ENCODER_A": [
+   "P-ENA"
+  ],
+  "ENCODER_B": [
+   "P-ENB"
+  ],
+  "CUSTODIAN": [
+   "P-CUS"
+  ],
+  "EVALUATOR": [
+   "P-EVA"
+  ],
+  "REVIEWER": [
+   "P-REV"
+  ]
+ },
+ "lifecycle": {
+  "history": [
+   {
+    "state": "COLLECTED",
+    "at": "2026-01-02"
+   },
+   {
+    "state": "REVIEWED",
+    "at": "2026-01-03"
+   },
+   {
+    "state": "ENCODED",
+    "at": "2026-01-04"
+   },
+   {
+    "state": "FROZEN",
+    "at": "2026-01-05"
+   }
+  ],
+  "commitment": null,
+  "candidate_frozen_at": null,
+  "uses": [],
+  "leaks": []
+ },
+ "claims_asserted": [
+  "IND-RAW",
+  "IND-REQUIRE",
+  "IND-SELECT",
+  "IND-DESIGN",
+  "IND-ENCODE",
+  "IND-PROGRAM",
+  "IND-REVIEW"
+ ],
+ "generalisation": false,
+ "statistics": {
+  "units": 6,
+  "out_of_domain": 1,
+  "Q-CROSS": {
+   "N": 5,
+   "D_violated": 2,
+   "D_absent": 2,
+   "D": 4,
+   "E": 3,
+   "E_apart": 1,
+   "families": 3
+  },
+  "Q-END": {
+   "N": 5,
+   "D_violated": 2,
+   "D_absent": 1,
+   "D": 3,
+   "E": 3,
+   "E_apart": 1,
+   "families": 3
+  }
+ }
+}

@@ -794,6 +794,9 @@
 | `docs/eval-final.md` | EVAL-FINAL（EVAL-VI，EVAL51–EVAL60）：第一阶段候选 T0 = (Profile v3, SD v1.0) 的最终报告；研究负责人的裁决与三个命题、EQ1–EQ6、表示与判定分开（EVAL-F17）、I 类依据范围（F18）、推导拆分（F19）、字节检查状态（F20）、原因归类、依赖综合、敏感性分析、第二阶段比较基线两层与 JD-I 的对应、冻结与复现；汇总块是脚本生成的最终能力矩阵；数据在 `evidence/eval/round-6/` |
 | `docs/eval-v1.md`、`docs/entry/eval.md` | EVAL-I 报告：交叉评审后的修正（EVAL-F01–F04）、历史研究基准的规模与构成、读取状态与证据可靠性、五维外部判断、全文取得后的更正、已有成果索引、验收问题自查、局限与研究负责人的决定；汇总块由 `scripts/check-eval.py --write-summary` 生成；EVAL 研究线的入口文档片段 |
 | `docs/phase-2.md` | 第二阶段（解释充分性）的目标、职责划分、JD-II 至 JD-VI 的入口条件、与候选无关的评价程序、向 EVAL 提出的材料要求、待研究负责人决定的事项 |
+| `docs/eb-v1.md`、`docs/entry/eb.md` | EB-I 报告（EB01–EB10）：独立评价基准的契约，既有要求的追踪与冲突，统计单元，候选无关的事实层，证据标准，独立性，封存与生命周期，证据上限；入口文档片段 |
+| `evidence/eb/round-1/` | EB-I 的登记：要求追踪 `requirements.json`、契约 `benchmark-contract.json`、事实层格式 `evidence-schema.json`、角色与独立性 `roles.json`、生命周期 `lifecycle.json`、合成材料与缺陷 `fixtures/` |
+| `scripts/check-eb.py`、`scripts/test_check_eb.py` | EB 的契约与基准版本的检查（`--bundle` 检查一个版本，`--private` 供保管者在仓库之外使用）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
 | `docs/jd-ii-b-v1.md` | JD-II-B 报告（JD21–JD30）：系统级研究对象、层次、最弱条件、近似方向、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵 |
 | `evidence/jd/round-3/system.json` | JD-II-B 的登记：层次、关系、系统级矩阵、T₀ 映射与剩余义务 RS-01 至 RS-04；`scripts/check-jd.py` 核对 |

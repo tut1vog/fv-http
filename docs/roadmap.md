@@ -180,6 +180,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-II-FINAL（IV-F20–IV-F27） | 完成：nginx 阶段性闭合。结束方式分为正常完成、协议拒绝、配置上限、环境中断与未分类退出；`Answers` 拆分，剩余前提登记在 N8i4，未分类退出登记为 N8u3；从合同到 `WRun` 的组合定理与条件表；剩余前提、可信基、覆盖矩阵、给候选研究线的接口说明；版本基线 nginx 实现语义 1.0。此后不再主动加深 nginx 的证明。下一步 IV-III（HAProxy 的独立实现语义） | [`iv-final.md`](iv-final.md) |
 | TD-IV-A（TD-F15–F20、TD41–TD50） | 完成，待交叉评审：TD-α 的系统级定义草案，四个保证层次，五个证据状态，执行结局，RFC 对应表；`make check-td`、`make check-td-measure` | [`td-iv-a-v1.md`](td-iv-a-v1.md) |
 | TD-IV-B（TD-F21–F27、TD51–TD60） | 完成，待交叉评审：固定语言族上的统一保证与联合判定，命题 A、B、C，证明状态登记，JDC-R1-A 整改对应；`make check-td`、`make check-td-measure` | [`td-iv-b-v1.md`](td-iv-b-v1.md) |
+| 独立评价基准 EB-I（EB01–EB10） | 完成，待交叉评审：既有要求的追踪，统计单元，候选无关的事实层格式，证据标准，角色与独立性，封存与生命周期，两级证据上限，检查程序与合成缺陷；`make check-eb` | [`eb-v1.md`](eb-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -254,6 +255,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 理论解释能力评价第二阶段 | 第一阶段已闭合，T0 的评价数据不再改动。第二阶段比较候选 Ti = (Pi, SDi) 时，候选无关层采用 JD-I 的 RQ-01 至 RQ-19；EVAL 材料须先补：两名独立编码者（RQ-13）、每个目标问题正例与反例各不少于 10 个且来自至少 3 个家族（RQ-09）、候选冻结前封存的留出案例（RQ-12），以及固定字节是否取自来源例子的逐字比对 | [`eval-final.md`](eval-final.md) 第 8 节 |
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8g、H8h1、H8j、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md) |
 | 第二阶段 JD-III 至 JD-VI | 研究域 D1 与两个并列的主要目标已定，覆盖率阈值保持开放；JD-II-A、JD-II-B 已完成（JD-II-B 阶段性闭合），JD-C 比较独立候选；JD-III 审查 SD 1.0 的外部有效性；第一阶段 EVAL 已闭合，候选评价由 JD 管理，46 个现象只作开发集与历史比较集，独立编码（RQ-09、RQ-12、RQ-13 的缺口）尚未开展；JD-IV 等独立编码，JD-V 按登记的规则决定，JD-VI 在封存材料上验证 | [`phase-2.md`](phase-2.md) 第 3、5、6 节 |
+| 独立评价基准 EB-II 至 EB-FINAL | 证据模型与编码规范、历史材料审计、独立编码、证据充分性与偏差、封存与集成、独立验收。开始收集留出材料之前，需要定下项目之外的整理者、编码者与保管者，并由 JD 决定候选能否看到机制事实（CF-02）、前提与结论能否同源（CF-03） | [`eb-v1.md`](eb-v1.md) 第 1、7 节 |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标
