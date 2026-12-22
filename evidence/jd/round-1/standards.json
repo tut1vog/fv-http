@@ -1,0 +1,193 @@
+{
+ "schema": "jd-standards/1",
+ "note": "use：consistency 只说明内部一致；criterion 可作目标标准，但须先解除 open 中的假设；label 只能作为独立结论的来源。没有一项经过外部审阅，所有形式化都由本项目完成。",
+ "standards": [
+  {
+   "id": "ST-01",
+   "name": "DToken：来源真实且起点令牌唯一",
+   "origin": "内部原则（DA03）",
+   "formal": true,
+   "source_external": false,
+   "definition_avoids_sd": true,
+   "shares_carrier": true,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "与 SD 安全等价，没有前提",
+   "open": "授权关系就是 SD 的归属关系在同一载体上的改写",
+   "use": "consistency",
+   "refs": [
+    "DACompare.dtoken_iff",
+    "DACompare.auth_owns"
+   ]
+  },
+  {
+   "id": "ST-02",
+   "name": "DAuth：来源真实且授权唯一",
+   "origin": "内部原则（DA03）",
+   "formal": true,
+   "source_external": false,
+   "definition_avoids_sd": true,
+   "shares_carrier": true,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "成对覆盖时等价；前提不能去掉",
+   "open": "良构 HTTP/1.1 之外的前提",
+   "use": "consistency",
+   "refs": [
+    "DACompare.dauth_nobv",
+    "DACompare.dauth_needs_cover"
+   ]
+  },
+  {
+   "id": "ST-03",
+   "name": "Matched、ResourceSafe：事件匹配、资源消费",
+   "origin": "内部原则（DA05、DA06）",
+   "formal": true,
+   "source_external": false,
+   "definition_avoids_sd": true,
+   "shares_carrier": true,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "Matched 在起点互异时等价；ResourceSafe 推不出 SD 的归属子句",
+   "open": "结构与 SD 不同，但仍用同一载体",
+   "use": "consistency",
+   "refs": [
+    "DACompare.matched_excl",
+    "DACompare.resource_not_si"
+   ]
+  },
+  {
+   "id": "ST-04",
+   "name": "计数完整性：提交的请求不多于写出的请求",
+   "origin": "HTTP 提交语义（MT-F13）",
+   "formal": true,
+   "source_external": false,
+   "definition_avoids_sd": true,
+   "shares_carrier": false,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "SD 可靠，不完备",
+   "open": "只在缓冲式 HTTP/1.1 后端上；只看数目，漏掉数目不变的越界",
+   "use": "criterion",
+   "refs": [
+    "MTBaseline.CountIntegrity",
+    "MTSDAssess.sd_count_sound",
+    "MTSDAssess.sd_count_not_complete"
+   ]
+  },
+  {
+   "id": "ST-05",
+   "name": "提交对应：提交的方法、目标、内容等于写出的",
+   "origin": "HTTP 转发语义（MT-F13）",
+   "formal": true,
+   "source_external": false,
+   "definition_avoids_sd": true,
+   "shares_carrier": false,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "SD 推不出；不由 SD 的载体决定",
+   "open": "SD 的观察范围之外",
+   "use": "criterion",
+   "refs": [
+    "MTBaseline.CommitCorrespondence",
+    "MTBaseline.view_not_on_carrier"
+   ]
+  },
+  {
+   "id": "ST-06",
+   "name": "语义完整性：提交的请求与写出的语义相同",
+   "origin": "RFC 后端（MT-F13）",
+   "formal": true,
+   "source_external": false,
+   "definition_avoids_sd": true,
+   "shares_carrier": false,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "两个方向都不成立",
+   "open": "同上；是否属于走私取决于采用哪一族定义",
+   "use": "criterion",
+   "refs": [
+    "MTBaseline.SemanticIntegrity",
+    "MTSDAssess.sd_sem_neither"
+   ]
+  },
+  {
+   "id": "ST-07",
+   "name": "RFC 9112 §11.2、Watchfire 2005：隐藏的额外请求、不同的请求集合",
+   "origin": "外部文本",
+   "formal": false,
+   "source_external": true,
+   "definition_avoids_sd": true,
+   "shares_carrier": null,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "读作 Hidden 时是 SD 违反（条件对应）",
+   "open": "读法待专家审阅（O2-r）；是否包括越界，原文没有说",
+   "use": "label",
+   "refs": [
+    "DAExternal.hidden_bv",
+    "docs/da-external-v2.md"
+   ]
+  },
+  {
+   "id": "ST-08",
+   "name": "PortSwigger 2019、2022、2025：两方对报文在哪里结束看法不同",
+   "origin": "外部文本",
+   "formal": false,
+   "source_external": true,
+   "definition_avoids_sd": true,
+   "shares_carrier": null,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "读作 Hidden 或 Overread 时是 SD 违反；只说结束位置不同时不是",
+   "open": "来源说结束位置不同时，是否意味着剩余字节被读出",
+   "use": "label",
+   "refs": [
+    "DAExternal.core_readings",
+    "SDControls.ctl_n_close"
+   ]
+  },
+  {
+   "id": "ST-09",
+   "name": "CWE-444、CAPEC-33：中间方与端点的解释不一致",
+   "origin": "外部文本",
+   "formal": false,
+   "source_external": true,
+   "definition_avoids_sd": true,
+   "shares_carrier": null,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "互不包含：CWE 含字段差异，SD 含重复读取",
+   "open": "范围比边界宽；要求中间方或攻击者",
+   "use": "label",
+   "refs": [
+    "SDConsolidate.corruption_strict",
+    "docs/da-external-v1.md"
+   ]
+  },
+  {
+   "id": "ST-10",
+   "name": "T-Reqs、Gudifu、HTTP Garden、Topcuoglu 等学术定义",
+   "origin": "外部文本",
+   "formal": false,
+   "source_external": true,
+   "definition_avoids_sd": true,
+   "shares_carrier": null,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "按来源条件对应，部分未知",
+   "open": "各来源的判据不同；「实质差异」没有定义；T-Reqs 与 Gudifu 在 EVAL 中只经摘要读取",
+   "use": "label",
+   "refs": [
+    "docs/da-external-v2.md"
+   ]
+  },
+  {
+   "id": "ST-11",
+   "name": "EVAL 五维外部判断",
+   "origin": "由外部文本标注",
+   "formal": false,
+   "source_external": true,
+   "definition_avoids_sd": true,
+   "shares_carrier": null,
+   "external_review": "NOT_PERFORMED",
+   "relation_to_sd": "边界维只有剩余字节被读出时才对应归属子句；数目维只有下游较多时对应",
+   "open": "同一 Agent 标注，没有第二位标注者；边界维没有否定判断",
+   "use": "label",
+   "refs": [
+    "evidence/eval/benchmark.json",
+    "docs/eval-v4.md"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1656 @@
+{
+ "schema": "eval-sd/2",
+ "round": "round-4b",
+ "note": "每个范围内的现象与对照一行（协议 v6 第 5 节）。对象的证据状态、可比较性、一致与等级中，只有状态由评价者登记，其余由 check-eval.py 推出。",
+ "evaluator_independence": "由执行 EVAL-I 至 EVAL-III 的同一个 Agent 完成，不是独立验证",
+ "rows": [
+  {
+   "phenomenon": "PH-01",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.p_clte",
+    "hop": "按来源描述写出的前端→后端一跳（HTTP/1.1 配置 cs、ce、me）",
+    "why": "配置 p_clte：下游提前结束第一条报文，其余内容成为下一条报文的开头（SDControls 注明对应 CL.TE、TE.CL、H2.CL）。配置的结束位置是按这类现象的公开描述写出的，把来源报告的结果写进了对象，所以只是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.p_clte"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "VIOLATION",
+    "clause": "hopsi",
+    "proof": [
+     "SDControls.ctl_p_clte",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary",
+     "SDConsolidate.h1_exclusive",
+     "SDConsolidate.bv_excl"
+    ],
+    "premises": [
+     {
+      "text": "配置良构（wfb = true）",
+      "status": "discharged",
+      "ref": "SDControls.ctl_p_clte"
+     }
+    ],
+    "why": "ctl_ 计算出 classify 的 MsgViolation 位为 true；classify_sound 与 h1_msg_boundary 给出 BoundaryViolation；良构的 HTTP/1.1 读方满足 Exclusive（h1_exclusive），故 bv_excl 给出 ¬HopSI",
+    "hopsi": {
+     "value": "fails",
+     "proof": [
+      "SDControls.ctl_p_clte",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "SDConsolidate.h1_exclusive",
+      "SDConsolidate.bv_excl"
+     ],
+     "why": "MsgViolation 位为 true，经 h1_msg_boundary 得 BoundaryViolation；Exclusive 成立，bv_excl 给出 ¬HopSI"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_p_clte",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-007"
+    ],
+    "why": "下一个合法请求的开头被加上攻击者的内容：剩余字节在同一连接上成为下一条报文的一部分"
+   },
+   "cardinality": {
+    "count_stated": "no",
+    "why": "F-219 说的是请求经代理被走私，没有陈述两方看到的数目"
+   }
+  },
+  {
+   "phenomenon": "PH-02",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.p_clte",
+    "hop": "按来源描述写出的前端→后端一跳（HTTP/1.1 配置 cs、ce、me）",
+    "why": "配置 p_clte：下游提前结束第一条报文，其余内容成为下一条报文的开头（SDControls 注明对应 CL.TE、TE.CL、H2.CL）。配置的结束位置是按这类现象的公开描述写出的，把来源报告的结果写进了对象，所以只是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.p_clte"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "VIOLATION",
+    "clause": "hopsi",
+    "proof": [
+     "SDControls.ctl_p_clte",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary",
+     "SDConsolidate.h1_exclusive",
+     "SDConsolidate.bv_excl"
+    ],
+    "premises": [
+     {
+      "text": "配置良构（wfb = true）",
+      "status": "discharged",
+      "ref": "SDControls.ctl_p_clte"
+     }
+    ],
+    "why": "ctl_ 计算出 classify 的 MsgViolation 位为 true；classify_sound 与 h1_msg_boundary 给出 BoundaryViolation；良构的 HTTP/1.1 读方满足 Exclusive（h1_exclusive），故 bv_excl 给出 ¬HopSI",
+    "hopsi": {
+     "value": "fails",
+     "proof": [
+      "SDControls.ctl_p_clte",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "SDConsolidate.h1_exclusive",
+      "SDConsolidate.bv_excl"
+     ],
+     "why": "MsgViolation 位为 true，经 h1_msg_boundary 得 BoundaryViolation；Exclusive 成立，bv_excl 给出 ¬HopSI"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_p_clte",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "boundary": {
+    "manifest": "no",
+    "why": "来源只说系统失去同步、偏移反过来，没有说明剩余字节被读成报文"
+   }
+  },
+  {
+   "phenomenon": "PH-03",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-002",
+     "F-149"
+    ],
+    "why": "剩余数据留在后端连接上，下一个请求接在其后；IIS 把这部分当作新请求"
+   },
+   "cardinality": {
+    "count_stated": "unclear",
+    "why": "F-149 说一方当作内容、另一方当作新请求；数目不同是推论，来源没有直接陈述"
+   }
+  },
+  {
+   "phenomenon": "PH-04",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-242"
+    ],
+    "why": "两个服务器把尾部字段的其余部分当作新请求"
+   },
+   "cardinality": {
+    "count_stated": "unclear",
+    "why": "F-242 只说一方把其余部分当作新请求，没有陈述另一方的数目"
+   }
+  },
+  {
+   "phenomenon": "PH-05",
+   "object": {
+    "derivation": "derived",
+    "carrier": "MTSDCarrier.alphaX",
+    "hop": "前端→后端（JProf 的 hop 2）",
+    "why": "载体可用：alphaX 对任意 mreader request byte 有定义，后端组件的类型符合。没有实例化：源码中没有这个读取器的缓冲后端运行（v5 登记的「缓冲后端 MTHttpBuf.bufC (PSH1.xspec_mr cl0_all strict) 的任一可达运行 x，H = alphaX (cons_end mr) x」是任一可达运行，不是具体对象）。也没有对应现象：前端角色被载体抽象掉，没有定理说明某次运行就是来源描述的交互（EVAL-F13）",
+    "states": [
+     "carrier_available"
+    ],
+    "roles": [
+     {
+      "role": "前端",
+      "use": "abstracted",
+      "why": "alphaX 的写方报文取运行收到的任意写出，不经过前端组件；前端按 Content-Length 转发这一事实不在对象中"
+     },
+     {
+      "role": "后端",
+      "term": "PSH1.xspec_mr",
+      "use": "used",
+      "why": "后端读取器就是 alphaX 所作用的缓冲后端的读取器"
+     }
+    ]
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "对象没有实例化，判定无从谈起；即使实例化，检索清单中也没有给出偏差读取器运行上 SD 值的定理",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有实例化的对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有实例化的对象"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-058",
+     "F-210"
+    ],
+    "why": "内容被当作第二个请求的开头"
+   },
+   "cardinality": {
+    "count_stated": "unclear",
+    "why": "F-210 只说内容被当作下一个请求，没有陈述两方的数目"
+   }
+  },
+  {
+   "phenomenon": "PH-06",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.p_0cl",
+    "hop": "按来源描述写出的前端→后端一跳（HTTP/1.1 配置 cs、ce、me）",
+    "why": "配置 p_0cl：下游把第二个请求的头部读成第一条的内容（SDControls 注明对应 0.CL 与 Expect 型 desync）。配置的结束位置是按这类现象的公开描述写出的，把来源报告的结果写进了对象，所以只是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.p_0cl"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "VIOLATION",
+    "clause": "hopsi",
+    "proof": [
+     "SDControls.ctl_p_0cl",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary",
+     "SDConsolidate.h1_exclusive",
+     "SDConsolidate.bv_excl"
+    ],
+    "premises": [
+     {
+      "text": "配置良构（wfb = true）",
+      "status": "discharged",
+      "ref": "SDControls.ctl_p_0cl"
+     }
+    ],
+    "why": "ctl_ 计算出 classify 的 MsgViolation 位为 true；classify_sound 与 h1_msg_boundary 给出 BoundaryViolation；良构的 HTTP/1.1 读方满足 Exclusive（h1_exclusive），故 bv_excl 给出 ¬HopSI",
+    "hopsi": {
+     "value": "fails",
+     "proof": [
+      "SDControls.ctl_p_0cl",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "SDConsolidate.h1_exclusive",
+      "SDConsolidate.bv_excl"
+     ],
+     "why": "MsgViolation 位为 true，经 h1_msg_boundary 得 BoundaryViolation；Exclusive 成立，bv_excl 给出 ¬HopSI"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_p_0cl",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-095"
+    ],
+    "why": "后端把第二个请求的开头读作第一个请求的内容（读方报文吞入后面的字节）"
+   }
+  },
+  {
+   "phenomenon": "PH-07",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-151",
+     "F-153"
+    ],
+    "why": "IIS 把同一输入读成第一个请求加一个（不完整的）第二个请求"
+   },
+   "cardinality": {
+    "count_stated": "yes",
+    "direction": "more",
+    "why": "F-151：IIS 把同一输入解释为两个请求，与另一方的一个请求相对"
+   }
+  },
+  {
+   "phenomenon": "PH-08",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.p_cl0",
+    "hop": "按来源描述写出的前端→后端一跳（HTTP/1.1 配置 cs、ce、me）",
+    "why": "配置 p_cl0：下游不读内容，内容被读成一条请求（SDControls 注明对应 CL.0、H2.0、客户端侧与暂停型 desync）。配置的结束位置是按这类现象的公开描述写出的，把来源报告的结果写进了对象，所以只是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.p_cl0"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "VIOLATION",
+    "clause": "hopsi",
+    "proof": [
+     "SDControls.ctl_p_cl0",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary",
+     "SDConsolidate.h1_exclusive",
+     "SDConsolidate.bv_excl"
+    ],
+    "premises": [
+     {
+      "text": "配置良构（wfb = true）",
+      "status": "discharged",
+      "ref": "SDControls.ctl_p_cl0"
+     }
+    ],
+    "why": "ctl_ 计算出 classify 的 MsgViolation 位为 true；classify_sound 与 h1_msg_boundary 给出 BoundaryViolation；良构的 HTTP/1.1 读方满足 Exclusive（h1_exclusive），故 bv_excl 给出 ¬HopSI",
+    "hopsi": {
+     "value": "fails",
+     "proof": [
+      "SDControls.ctl_p_cl0",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "SDConsolidate.h1_exclusive",
+      "SDConsolidate.bv_excl"
+     ],
+     "why": "MsgViolation 位为 true，经 h1_msg_boundary 得 BoundaryViolation；Exclusive 成立，bv_excl 给出 ¬HopSI"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_p_cl0",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-073",
+     "F-232"
+    ],
+    "why": "后半部分被当作新请求；之后的字节被解析为下一个请求"
+   },
+   "cardinality": {
+    "count_stated": "unclear",
+    "why": "F-232 只说之后的字节被解析为下一个请求"
+   }
+  },
+  {
+   "phenomenon": "PH-09",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-110"
+    ],
+    "why": "一个请求在下游被读成恰好两个请求"
+   },
+   "cardinality": {
+    "count_stated": "yes",
+    "direction": "more",
+    "why": "F-112：走私两个完整请求，上游只发出一个"
+   }
+  },
+  {
+   "phenomenon": "PH-10",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-11",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-12",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-13",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-14",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-15",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-16",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-17",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-18",
+   "object": {
+    "derivation": "derived",
+    "carrier": "MTSDCarrier.alphaX",
+    "hop": "前端→后端（JProf 的 hop 2）",
+    "why": "载体可用：alphaX 对任意 mreader request byte 有定义，后端组件的类型符合。没有实例化：源码中没有这个读取器的缓冲后端运行（v5 登记的「缓冲后端 MTHttpBuf.bufC (PSH1.xspec_mr (cl0_paths early_x) strict) 的任一可达运行 x，H = alphaX (cons_end mr) x」是任一可达运行，不是具体对象）。也没有对应现象：前端角色被载体抽象掉，没有定理说明某次运行就是来源描述的交互（EVAL-F13）",
+    "states": [
+     "carrier_available"
+    ],
+    "roles": [
+     {
+      "role": "前端",
+      "use": "abstracted",
+      "why": "alphaX 的写方报文取运行收到的任意写出，不经过前端组件；前端按 Content-Length 转发这一事实不在对象中"
+     },
+     {
+      "role": "后端",
+      "term": "PSH1.xspec_mr",
+      "use": "used",
+      "why": "后端读取器就是 alphaX 所作用的缓冲后端的读取器"
+     }
+    ]
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "对象没有实例化，判定无从谈起；即使实例化，检索清单中也没有给出偏差读取器运行上 SD 值的定理",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有实例化的对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有实例化的对象"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-143"
+    ],
+    "why": "被走私的内容被当作下一个请求的开头"
+   }
+  },
+  {
+   "phenomenon": "PH-19",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.p_clte",
+    "hop": "按来源描述写出的前端→后端一跳（HTTP/1.1 配置 cs、ce、me）",
+    "why": "配置 p_clte：下游提前结束第一条报文，其余内容成为下一条报文的开头（SDControls 注明对应 CL.TE、TE.CL、H2.CL）。配置的结束位置是按这类现象的公开描述写出的，把来源报告的结果写进了对象，所以只是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.p_clte"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "VIOLATION",
+    "clause": "hopsi",
+    "proof": [
+     "SDControls.ctl_p_clte",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary",
+     "SDConsolidate.h1_exclusive",
+     "SDConsolidate.bv_excl"
+    ],
+    "premises": [
+     {
+      "text": "配置良构（wfb = true）",
+      "status": "discharged",
+      "ref": "SDControls.ctl_p_clte"
+     }
+    ],
+    "why": "ctl_ 计算出 classify 的 MsgViolation 位为 true；classify_sound 与 h1_msg_boundary 给出 BoundaryViolation；良构的 HTTP/1.1 读方满足 Exclusive（h1_exclusive），故 bv_excl 给出 ¬HopSI",
+    "hopsi": {
+     "value": "fails",
+     "proof": [
+      "SDControls.ctl_p_clte",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "SDConsolidate.h1_exclusive",
+      "SDConsolidate.bv_excl"
+     ],
+     "why": "MsgViolation 位为 true，经 h1_msg_boundary 得 BoundaryViolation；Exclusive 成立，bv_excl 给出 ¬HopSI"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_p_clte",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-018"
+    ],
+    "why": "后端提前结束，剩余数据被当作另一个请求的开头"
+   }
+  },
+  {
+   "phenomenon": "PH-20",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "boundary": {
+    "manifest": "no",
+    "why": "来源只说后端提前结束请求内容，没有说明剩余字节被读成报文"
+   }
+  },
+  {
+   "phenomenon": "PH-21",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.p_cl0",
+    "hop": "按来源描述写出的前端→后端一跳（HTTP/1.1 配置 cs、ce、me）",
+    "why": "配置 p_cl0：下游不读内容，内容被读成一条请求（SDControls 注明对应 CL.0、H2.0、客户端侧与暂停型 desync）。配置的结束位置是按这类现象的公开描述写出的，把来源报告的结果写进了对象，所以只是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.p_cl0"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "VIOLATION",
+    "clause": "hopsi",
+    "proof": [
+     "SDControls.ctl_p_cl0",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary",
+     "SDConsolidate.h1_exclusive",
+     "SDConsolidate.bv_excl"
+    ],
+    "premises": [
+     {
+      "text": "配置良构（wfb = true）",
+      "status": "discharged",
+      "ref": "SDControls.ctl_p_cl0"
+     }
+    ],
+    "why": "ctl_ 计算出 classify 的 MsgViolation 位为 true；classify_sound 与 h1_msg_boundary 给出 BoundaryViolation；良构的 HTTP/1.1 读方满足 Exclusive（h1_exclusive），故 bv_excl 给出 ¬HopSI",
+    "hopsi": {
+     "value": "fails",
+     "proof": [
+      "SDControls.ctl_p_cl0",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "SDConsolidate.h1_exclusive",
+      "SDConsolidate.bv_excl"
+     ],
+     "why": "MsgViolation 位为 true，经 h1_msg_boundary 得 BoundaryViolation；Exclusive 成立，bv_excl 给出 ¬HopSI"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_p_cl0",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "boundary": {
+    "manifest": "no",
+    "why": "来源只说忽略 CL；后果（其他用户的请求被存下）没有说明哪些字节被读成哪条报文"
+   }
+  },
+  {
+   "phenomenon": "PH-22",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-176"
+    ],
+    "why": "随后转发的请求被读成内容（读方报文吞入后面的字节）"
+   },
+   "cardinality": {
+    "count_stated": "unclear",
+    "why": "F-176 说后续请求被当作内容，没有陈述数目"
+   }
+  },
+  {
+   "phenomenon": "PH-23",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.p_split",
+    "hop": "按来源描述写出的前端→后端一跳（HTTP/1.1 配置 cs、ce、me）",
+    "why": "配置 p_split：写方注入的头部结束在第一个请求的头部内部结束报文（SDControls 注明对应 H2.X 请求拆分）。配置的结束位置是按这类现象的公开描述写出的，把来源报告的结果写进了对象，所以只是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.p_split"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "VIOLATION",
+    "clause": "hopsi",
+    "proof": [
+     "SDControls.ctl_p_split",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary",
+     "SDConsolidate.h1_exclusive",
+     "SDConsolidate.bv_excl"
+    ],
+    "premises": [
+     {
+      "text": "配置良构（wfb = true）",
+      "status": "discharged",
+      "ref": "SDControls.ctl_p_split"
+     }
+    ],
+    "why": "ctl_ 计算出 classify 的 MsgViolation 位为 true；classify_sound 与 h1_msg_boundary 给出 BoundaryViolation；良构的 HTTP/1.1 读方满足 Exclusive（h1_exclusive），故 bv_excl 给出 ¬HopSI",
+    "hopsi": {
+     "value": "fails",
+     "proof": [
+      "SDControls.ctl_p_split",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "SDConsolidate.h1_exclusive",
+      "SDConsolidate.bv_excl"
+     ],
+     "why": "MsgViolation 位为 true，经 h1_msg_boundary 得 BoundaryViolation；Exclusive 成立，bv_excl 给出 ¬HopSI"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_p_split",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-025",
+     "F-027"
+    ],
+    "why": "注入的前缀成为一个完整的独立请求，后端看到恰好两个请求"
+   },
+   "cardinality": {
+    "count_stated": "yes",
+    "direction": "more",
+    "why": "F-025：后端看到恰好 2 个请求"
+   }
+  },
+  {
+   "phenomenon": "PH-24",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "cardinality": {
+    "count_stated": "yes",
+    "why": "F-035：前后端都认为只有一个请求"
+   }
+  },
+  {
+   "phenomenon": "PH-25",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-26",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-27",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-28",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-29",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-30",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-31",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-32",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.p_cl0",
+    "hop": "按来源描述写出的前端→后端一跳（HTTP/1.1 配置 cs、ce、me）",
+    "why": "配置 p_cl0：下游不读内容，内容被读成一条请求（SDControls 注明对应 CL.0、H2.0、客户端侧与暂停型 desync）。配置的结束位置是按这类现象的公开描述写出的，把来源报告的结果写进了对象，所以只是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.p_cl0"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "VIOLATION",
+    "clause": "hopsi",
+    "proof": [
+     "SDControls.ctl_p_cl0",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary",
+     "SDConsolidate.h1_exclusive",
+     "SDConsolidate.bv_excl"
+    ],
+    "premises": [
+     {
+      "text": "配置良构（wfb = true）",
+      "status": "discharged",
+      "ref": "SDControls.ctl_p_cl0"
+     }
+    ],
+    "why": "ctl_ 计算出 classify 的 MsgViolation 位为 true；classify_sound 与 h1_msg_boundary 给出 BoundaryViolation；良构的 HTTP/1.1 读方满足 Exclusive（h1_exclusive），故 bv_excl 给出 ¬HopSI",
+    "hopsi": {
+     "value": "fails",
+     "proof": [
+      "SDControls.ctl_p_cl0",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "SDConsolidate.h1_exclusive",
+      "SDConsolidate.bv_excl"
+     ],
+     "why": "MsgViolation 位为 true，经 h1_msg_boundary 得 BoundaryViolation；Exclusive 成立，bv_excl 给出 ¬HopSI"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_p_cl0",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "boundary": {
+    "manifest": "unclear",
+    "why": "来源说内容留在连接上、连接失步，但没有直接说明这些字节被服务器读成请求"
+   }
+  },
+  {
+   "phenomenon": "PH-33",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.p_cl0",
+    "hop": "按来源描述写出的前端→后端一跳（HTTP/1.1 配置 cs、ce、me）",
+    "why": "配置 p_cl0：下游不读内容，内容被读成一条请求（SDControls 注明对应 CL.0、H2.0、客户端侧与暂停型 desync）。配置的结束位置是按这类现象的公开描述写出的，把来源报告的结果写进了对象，所以只是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.p_cl0"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "VIOLATION",
+    "clause": "hopsi",
+    "proof": [
+     "SDControls.ctl_p_cl0",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary",
+     "SDConsolidate.h1_exclusive",
+     "SDConsolidate.bv_excl"
+    ],
+    "premises": [
+     {
+      "text": "配置良构（wfb = true）",
+      "status": "discharged",
+      "ref": "SDControls.ctl_p_cl0"
+     }
+    ],
+    "why": "ctl_ 计算出 classify 的 MsgViolation 位为 true；classify_sound 与 h1_msg_boundary 给出 BoundaryViolation；良构的 HTTP/1.1 读方满足 Exclusive（h1_exclusive），故 bv_excl 给出 ¬HopSI",
+    "hopsi": {
+     "value": "fails",
+     "proof": [
+      "SDControls.ctl_p_cl0",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "SDConsolidate.h1_exclusive",
+      "SDConsolidate.bv_excl"
+     ],
+     "why": "MsgViolation 位为 true，经 h1_msg_boundary 得 BoundaryViolation；Exclusive 成立，bv_excl 给出 ¬HopSI"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_p_cl0",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-073"
+    ],
+    "why": "客户端随后发送的后半部分被当作新请求"
+   },
+   "cardinality": {
+    "count_stated": "unclear",
+    "why": "F-073 只说后半部分被当作新请求"
+   }
+  },
+  {
+   "phenomenon": "PH-34",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-35",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-36",
+   "object": {
+    "derivation": "none",
+    "why": "单组件现象（Llhttp.ll_req 经 of_rel 嵌入），没有写方，不构成一跳"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-37",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-38",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-39",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-033"
+    ],
+    "why": "前端超读，把被走私请求的响应的一部分当作本响应的内容"
+   }
+  },
+  {
+   "phenomenon": "PH-40",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "boundary": {
+    "manifest": "yes",
+    "facts": [
+     "F-119",
+     "F-120"
+    ],
+    "why": "前端一直读到没有数据，被走私请求的响应被读进本响应"
+   }
+  },
+  {
+   "phenomenon": "PH-41",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "boundary": {
+    "manifest": "unclear",
+    "why": "读入多余字节一事是作者的推测（F-114）"
+   }
+  },
+  {
+   "phenomenon": "PH-42",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-43",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "cardinality": {
+    "count_stated": "unclear",
+    "why": "F-247 说封装的响应被当作第二个响应，没有陈述两方的数目"
+   }
+  },
+  {
+   "phenomenon": "PH-44",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-49",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.n_pipe",
+    "hop": "流水线上的一跳（HTTP/1.1 配置）",
+    "why": "负对照配置 n_pipe（两条流水线请求，两方结束位置一致）是按对照的描述写出的，所以是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.n_pipe"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "SAFE",
+    "proof": [
+     "SDControls.ctl_n_pipe",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary"
+    ],
+    "premises": [
+     {
+      "text": "配置良构",
+      "status": "discharged",
+      "ref": "SDControls.ctl_n_pipe"
+     }
+    ],
+    "why": "ctl_n_pipe 计算出 MsgViolation 位为 false；h1_msg_boundary 给出 ¬BoundaryViolation",
+    "hopsi": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_n_pipe",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "DALogic.h1_si_dec"
+     ],
+     "why": "MsgViolation 位为 false，经 h1_msg_boundary 得 ¬BoundaryViolation，故 ¬¬HopSI；h1_si_dec 说明 HopSI 在 HTTP/1.1 配置上可判定，所以 HopSI 成立"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_n_pipe",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "basis": "来源说多个响应连在一起正是 keep-alive 的正常行为（F-031）：两方一致地把两个请求识别为两个"
+  },
+  {
+   "phenomenon": "PH-50",
+   "object": {
+    "derivation": "none",
+    "why": "SDControls 没有「提前响应但读完内容」的配置；响应时机不在 SD 的观察范围内"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "basis": "来源说服务器提前响应但仍读完内容，内容没有被当作新请求"
+  },
+  {
+   "phenomenon": "PH-51",
+   "object": {
+    "derivation": "encoded",
+    "carrier": "SDGenericH1.h1_r",
+    "instance": "SDControls.n_close",
+    "hop": "出错或响应后关闭的一跳（HTTP/1.1 配置）",
+    "why": "负对照配置 n_close（读完头部即回答并关闭）是按对照的描述写出的，所以是 encoded",
+    "states": [
+     "carrier_available",
+     "object_instantiated",
+     "phenomenon_matched"
+    ],
+    "match": {
+     "by": "encoding",
+     "refs": [
+      "SDControls.n_close"
+     ],
+     "why": "配置按这类现象的公开描述写出，与来源现象的对应是构造出来的，不是推出的"
+    }
+   },
+   "verdict": {
+    "value": "SAFE",
+    "proof": [
+     "SDControls.ctl_n_close",
+     "SDControls.wfb_spec",
+     "SDControls.classify_sound",
+     "SDConsolidate.h1_msg_boundary"
+    ],
+    "premises": [
+     {
+      "text": "配置良构",
+      "status": "discharged",
+      "ref": "SDControls.ctl_n_close"
+     }
+    ],
+    "why": "ctl_n_close 计算出 MsgViolation 位为 false（Desync 位为 true：结束位置不同而剩余字节没有被读出）；h1_msg_boundary 给出 ¬BoundaryViolation",
+    "hopsi": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_n_close",
+      "SDControls.wfb_spec",
+      "SDControls.classify_sound",
+      "SDConsolidate.h1_msg_boundary",
+      "DALogic.h1_si_dec"
+     ],
+     "why": "MsgViolation 位为 false，经 h1_msg_boundary 得 ¬BoundaryViolation，故 ¬¬HopSI；h1_si_dec 说明 HopSI 在 HTTP/1.1 配置上可判定，所以 HopSI 成立"
+    },
+    "exclusive": {
+     "value": "holds",
+     "proof": [
+      "SDControls.ctl_n_close",
+      "SDControls.wfb_spec",
+      "SDConsolidate.h1_exclusive"
+     ],
+     "why": "良构配置的读方满足 DWF，h1_exclusive 给出 Exclusive"
+    }
+   },
+   "basis": "来源说服务器虽不正确处理 CL，但响应后关闭连接（F-069、F-166、F-167），剩余字节没有被读成请求"
+  },
+  {
+   "phenomenon": "PH-52",
+   "object": {
+    "derivation": "none",
+    "why": "对照不在 round-3 的表示范围内，按协议 v5 第 1.3 节不能构造 derived 对象。相关的一般定理是 ILSD.spec_sd_ok（重新序列化的写方配 RFC 读方，执行的一跳没有 BoundaryViolation），但它的对象不是由该对照的表示推出的"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   },
+   "basis": "来源说前端改写有歧义的请求后转发，两方读到同一个请求"
+  },
+  {
+   "phenomenon": "PH-53",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  },
+  {
+   "phenomenon": "PH-54",
+   "object": {
+    "derivation": "none",
+    "why": "检索清单与 SDControls 中没有对应这一现象的一跳；round-3 中该现象的组件与组合没有同时达到，不能构造 derived 对象"
+   },
+   "verdict": {
+    "value": "NONE",
+    "why": "没有形式对象",
+    "hopsi": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    },
+    "exclusive": {
+     "value": "unknown",
+     "why": "没有形式对象"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "schema": "jd-states/1",
+ "note": "每个案例公布四个轴；primary 由固定次序从四轴推出，只用于汇总。实现：scripts/jd_eval.py 的 axes、primary。",
+ "axes": {
+  "scope": {
+   "IN": "在事先固定的研究域之内",
+   "OUT": "在研究域之外；由评价方在候选提交前声明"
+  },
+  "evidence": {
+   "SETTLED": "符合前提的每个单元都支持独立结论",
+   "UNSETTLED": "符合前提的单元对结论有分歧",
+   "NO_CONCLUSION": "没有独立结论",
+   "NO_UNIT": "没有单元满足全部前提",
+   "BENCHMARK_DEFECT": "符合前提的单元一致地与结论相反：材料有错"
+  },
+  "representation": {
+   "FULL": "符合前提的单元都有表示",
+   "PARTIAL": "只有一部分有表示",
+   "NONE_KNOWN": "都没有已知表示",
+   "NONE_PROVED": "已证明都没有合法表示",
+   "NA": "没有单元"
+  },
+  "verdicts": "有表示的单元中，与独立结论一致（agree）、相反（contrary）、未定（unknown）的数目"
+ },
+ "primary": [
+  {
+   "code": "OUT_OF_SCOPE",
+   "when": "scope = OUT"
+  },
+  {
+   "code": "INSUFFICIENT_EVIDENCE",
+   "when": "evidence ≠ SETTLED；细分取 evidence 轴的值"
+  },
+  {
+   "code": "PROVED_UNREPRESENTABLE",
+   "when": "representation = NONE_PROVED"
+  },
+  {
+   "code": "NO_KNOWN_REPRESENTATION",
+   "when": "representation = NONE_KNOWN"
+  },
+  {
+   "code": "CONTRADICTED",
+   "when": "contrary > 0，agree = 0"
+  },
+  {
+   "code": "DIVERGENT_EXPLANATIONS",
+   "when": "contrary > 0，agree > 0"
+  },
+  {
+   "code": "NO_VERDICT",
+   "when": "contrary = 0，unknown > 0；agree > 0 时弱解释成立"
+  },
+  {
+   "code": "PARTIALLY_REPRESENTED",
+   "when": "representation = PARTIAL，有表示的都一致",
+   "added": true
+  },
+  {
+   "code": "STRONGLY_EXPLAINED",
+   "when": "representation = FULL，全部一致"
+  }
+ ]
+}

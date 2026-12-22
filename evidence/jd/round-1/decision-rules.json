@@ -1,0 +1,74 @@
+{
+ "schema": "jd-decision/1",
+ "order": "先看材料是否足以判断（DR-01），再看缺实例（DR-02），再看谓词（DR-03）与抽象（DR-04），最后比较候选（DR-05、DR-06）。",
+ "rules": [
+  {
+   "id": "DR-01",
+   "decision": "暂不决定",
+   "kind": "DESIGN",
+   "needs": "目标问题缺少已定案的正例或反例，或主要状态是 INSUFFICIENT_EVIDENCE。补证据是 EVAL 的工作，不是修改模型的理由。",
+   "does_not_suffice": "案例数少、覆盖率低",
+   "refs": [
+    "RQ-09"
+   ]
+  },
+  {
+   "id": "DR-02",
+   "decision": "补实例，不改设计",
+   "kind": "DESIGN",
+   "needs": "冻结的核心定义不动，只增加读取器、写出方或组合的实例，就能得到带依据的表示。",
+   "does_not_suffice": "没有找到已有表示。它既不说明能补出来，也不说明补不出来",
+   "refs": [
+    "RQ-06",
+    "docs/eval-v3.md"
+   ]
+  },
+  {
+   "id": "DR-03",
+   "decision": "局部修订 SD",
+   "kind": "PROOF",
+   "needs": "在已定案的单元或独立标准上有错误判定，而且观察已经把两种真值分开（fault_predicate）。修订后在同一观察上存在正确的谓词。",
+   "does_not_suffice": "错误只出现在与 SD 目标不同的问题上；材料有缺陷",
+   "refs": [
+    "RQ-10",
+    "MTSufficiency.obs_sufficient_iff"
+   ]
+  },
+  {
+   "id": "DR-04",
+   "decision": "修订观察或 Profile",
+   "kind": "PROOF",
+   "needs": "有一对合法执行，观察相同而目标真值不同（fault_abstraction）。改 SD 无法修复。若冻结的全部观察都合并这一对，或已证明没有合法表示，就是结构性限制，需要重新设计相应部分。",
+   "does_not_suffice": "没有已知表示；后果维等事先不在目标中的问题",
+   "refs": [
+    "RQ-10",
+    "MTSemAdequacy.not_suff_no_faithful",
+    "MTSDCarrier.no_obs_decider"
+   ]
+  },
+  {
+   "id": "DR-05",
+   "decision": "保留",
+   "kind": "DESIGN",
+   "needs": "两个主要目标分别满足：两类案例齐全；没有未解释的错误判定；域内已定案案例都有带依据的表示；没有候选按 DR-06 胜出。",
+   "does_not_suffice": "没有发现反例，而材料只有正例或大多不能比较",
+   "refs": [
+    "RQ-09",
+    "RQ-14"
+   ]
+  },
+  {
+   "id": "DR-06",
+   "decision": "采用另一候选",
+   "kind": "DESIGN",
+   "needs": "按事先登记的比较规则，在封存材料上：不新增错误判定；事先指定的指标严格更好；数学义务的状态不倒退；定义规模、证明义务与维护成本一并公布。不要求先证明旧候选不可能成功。",
+   "does_not_suffice": "只在 46 个开发案例上更好；放宽合法性或事实相容性之后更好",
+   "refs": [
+    "RQ-12",
+    "RQ-14",
+    "RQ-19",
+    "docs/mt-final.md"
+   ]
+  }
+ ]
+}

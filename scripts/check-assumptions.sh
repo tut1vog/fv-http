@@ -2562,7 +2562,8 @@ CHECK_ALONE=1 check_closed "PC137 Profile 3.0 readings" "$tmp/CheckPC15.v" -R _b
   || { echo "error: expected 3 PC137 theorems in the list" >&2; exit 1; }
 # PC40-PC130: the implementation conformance method's data checks, generated files and regression
 # tests, through its one entry (scripts/pc-accept.sh, docs/pc-method.md PC130).
-bash scripts/pc-accept.sh
+# Under scripts/pr-check.py they run in its `records` group, which reports.
+[ "${CLOSED_BY:-}" = check-axioms ] || bash scripts/pc-accept.sh
 
 # bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
 tmp=$(mktemp -d)

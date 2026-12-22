@@ -29,13 +29,31 @@
   "evidence/eval/round-3/audit.json": "234655f017153ccccce0f0843a9777a03b45b2c93d3998b46c2c6384ef0b55f5",
   "evidence/eval/round-3/correspondence.json": "67538746d90122eb844148256456442a2bba9d5314f5378aa7f5935b4e081770",
   "evidence/eval/round-3/ratings.json": "7cbfeddcfd736bd19caebad4c3e59fe2794d3fb5e7d857842555b96a73520308",
-  "evidence/eval/round-3/embeddings.json": "4dd91fa32209f3e7361a88b4b5593f310e33a4e5332e2c531d272d83b46bb01b"
+  "evidence/eval/round-3/embeddings.json": "4dd91fa32209f3e7361a88b4b5593f310e33a4e5332e2c531d272d83b46bb01b",
+  "docs/eval-protocol-v5.md": "6f998f84276c03a66f51d853380a2c81eca6fae624d2d52ca2583e83a0455c7c",
+  "evidence/eval/rubric-5.json": "2eeef513847b013e863533554f8d6b3c7e53316cbbd015648b0be686de46834f",
+  "evidence/eval/schema-5.json": "b41136acb99ecd156233351aeeca2513ba0c74950dfd740a6c618ed902f2e361",
+  "evidence/eval/round-4/object.json": "bbd6d70f817da91082943919f2d1e51c26eacd131c0300cd7e1abdb323bc6b46",
+  "evidence/eval/round-4/inventory.json": "507f148ec4bad9057d54ae210e343578f4f5eb0cffb3de63a37c9fd9bd602fd7",
+  "evidence/eval/round-4/sd.json": "409e8e3457ab5df84d856dcc2e887583795438dfbc2acc5755230be8d8f76759",
+  "docs/eval-protocol-v6.md": "6be8de8a33371e89a608bd9c3e759688e9ca5ce1a41bc3461b641ad2cc87491d",
+  "evidence/eval/rubric-6.json": "943b4d273b06110e8c914648c6fa20a9e1a6d24b322e0f88460f8d4cc64b6b77",
+  "evidence/eval/schema-6.json": "718a27866ee9e8f90ee5a3247cdd50657f003a35b40e2b52055f08a0c4e1b1f5",
+  "evidence/eval/round-4b/object.json": "7dab576051b6be1d7c65d79b9d051e0fa62f52c61b61d00b86907ce82143345f",
+  "evidence/eval/round-4b/inventory.json": "6bb3c2c11ae1eea92de13a7d35d2465c134b7a9556ee7ce613dcf6906606ae74",
+  "evidence/eval/round-4b/sd.json": "02550fc78ba8db4456d6c0abd92abaddaf07b10cc8c51c3c4ef89fc38003140e",
+  "docs/eval-protocol-v7.md": "545a4c8a0bb7d1018c8f06e5452d30861c0be0f3445ad96150cb4dfd48150b31",
+  "evidence/eval/rubric-7.json": "b08413160695e102a392f9e39a1ff03973f60e1e209b12962b44e99eb7056362",
+  "evidence/eval/schema-7.json": "9a02f1900e8ce0ed2ebfa1f0713d0ef75ec3ede009efe25fd2aa709d216022cc"
  },
  "protocols": {
   "1": "465437eacc014ff64022db638b1c2f1510cb8d2e",
   "2": "5decfa0674339fcfc86c898862b8c8a75934d568",
   "3": "94468c450661d110865944c15ad11ec2b20bc6a3",
-  "4": "3282926c31e65c9a5120ebd27601e8c718c4dbf9"
+  "4": "3282926c31e65c9a5120ebd27601e8c718c4dbf9",
+  "5": "9f76b96a7784734b8bc9558418a16ee0ea004767",
+  "6": "57113b9e353ae85a5bed02fcc1f80de5f0c5a44d",
+  "7": null
  },
  "benchmarks": [
   {
@@ -84,6 +102,26 @@
     "evidence/eval/round-3/embeddings.json"
    ],
    "commit": "da3f337fa5129c9abfad0c6be72f5e78c86ae923"
+  },
+  {
+   "round": "round-4",
+   "protocol": 5,
+   "files": [
+    "evidence/eval/round-4/object.json",
+    "evidence/eval/round-4/inventory.json",
+    "evidence/eval/round-4/sd.json"
+   ],
+   "commit": "eea0ed60f50286da7f95a313cfaa6d40c62ffe95"
+  },
+  {
+   "round": "round-4b",
+   "protocol": 6,
+   "files": [
+    "evidence/eval/round-4b/object.json",
+    "evidence/eval/round-4b/inventory.json",
+    "evidence/eval/round-4b/sd.json"
+   ],
+   "commit": "81cbc6c18188cf8f39d047b65c6ce5a53a1bb6e3"
   }
  ]
 }
