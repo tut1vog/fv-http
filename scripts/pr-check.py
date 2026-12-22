@@ -65,6 +65,7 @@ GROUPS = {
         ("report", "python3 scripts/check-ev.py"),                       # docs/ev-protocol.md
         ("report", "python3 scripts/test_check_ev.py", "pr"),
         ("report", "python3 scripts/check-jd.py"),                       # docs/jd-v1.md
+        ("report", "python3 scripts/check-jdc.py"),                      # docs/jd-c-v1.md
         ("report", "python3 scripts/test_jd_eval.py", "pr"),
         ("report", "bash scripts/pc-accept.sh"),                         # docs/pc-method.md PC130
         ("report", "python3 scripts/impl-deps-term.py", "pr"),           # docs/assurance-closure.md
