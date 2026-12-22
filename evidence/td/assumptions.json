@@ -1,0 +1,711 @@
+{
+ "schema": "td-assumptions/1",
+ "note": "TD04：Profile + SD、T₁、T₂ 所依赖的基本假设。class 是主要类别，parts 在一条假设含两件事时分别归类。necessity.status：NONE 表示没有必要性证明，也没有证明可以取消；PARTIAL 表示一部分有证明；REFUTED 表示已证明对所述目标不必要。「尚未证明必要」不等于「已经证明可以取消」。pending 是未合并的来源，不计作本仓库已有的定理。",
+ "classes": {
+  "RESEARCH_REQUIREMENT": "研究要求：由用户或 JD 固定，TD 不改",
+  "MATHEMATICAL_NECESSITY": "数学必要条件：在写明的前提下已证明不可缺少",
+  "ARCHITECTURE_CHOICE": "架构选择：为得到某种保证而选，换一种选法也可能成立",
+  "ENGINEERING_CONVENIENCE": "工程便利：简化证明或实现，没有独立的理由"
+ },
+ "necessity_statuses": {
+  "PROVED": "在写明的前提下已证明必要",
+  "NONE": "没有必要性证明",
+  "PARTIAL": "部分有证明",
+  "REFUTED": "已证明对所述目标不必要"
+ },
+ "jd_statuses": {
+  "YES": "放松后仍可按 JD 的统一要求评价",
+  "PARTIAL": "可以，但提交形式受限",
+  "NEEDS_JD": "须先由 JD 审查"
+ },
+ "assumptions": [
+  {
+   "id": "TA-01",
+   "name": "每个实现拥有独立的 Profile",
+   "question": "这是研究要求，还是架构选择？",
+   "class": "ARCHITECTURE_CHOICE",
+   "parts": [],
+   "sources": {
+    "where": "Profile v3 为每个组件给一个描述；MT 的终极表达命题要求组件与 Profile 逐个对应；实现证明按组件给出忠实性引理。",
+    "refs": [
+     "MTExpressiveness.Expressive",
+     "MTContext.CompExact",
+     "docs/composition.md",
+     "docs/profile-design.md"
+    ]
+   },
+   "dependents": [
+    "MTExpressiveness.Expressive",
+    "MTContext.CompExact",
+    "MTContext.CompOver",
+    "MTMinimal.class_bound",
+    "MTHttp.h1_not_expressive"
+   ],
+   "necessity": {
+    "status": "NONE",
+    "refs": [
+     "MTJoint.Joint",
+     "MTJoint.Candidate",
+     "MTHttp.h1_not_expressive"
+    ],
+    "note": "联合命题只要求每个组合有一个表示（Candidate 的 rep 以整个组合为输入），没有要求它由各实现的描述拼成。h1_not_expressive 只说明现有的逐个精确对应在 H1 上不成立，不说明另一种表示不存在。"
+   },
+   "relaxing_loses": [
+    "组件证明的复用：新增一个实现只需一条忠实性引理，已有的两两组合定理就能套用（docs/composition.md）。",
+    "等价类数目的下界 class_bound 所针对的对象。",
+    "组件替换：两个实现的描述等价时，组合结论可以互换。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "评价接口按执行询问观察与判定，RQ-06 要求指明具体组合，都不要求组件各有描述。"
+   },
+   "conclusion": "架构选择，主要收益是证明复用。联合命题与评价规则都不要求它。",
+   "open": "没有证明「不按实现给描述」也能得到同等的复用。换成关系或合同之后，新增一个实现的证明代价是多少，未知。",
+   "directions": [
+    "TD-B",
+    "TD-C"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-02",
+   "name": "Profile 与 SD 必须分离",
+   "question": "这种分离是否带来可证明的收益？",
+   "class": "ARCHITECTURE_CHOICE",
+   "parts": [
+    {
+     "part": "判定是观察的函数（RQ-07）",
+     "class": "RESEARCH_REQUIREMENT"
+    },
+    {
+     "part": "观察与判定分成 Profile、SD 两个独立类型",
+     "class": "ARCHITECTURE_CHOICE"
+    }
+   ],
+   "sources": {
+    "where": "MT 的候选记录分别给出 alpha、Sys、sem 与 sd；JD 分开登记观察与判定。",
+    "refs": [
+     "MTJoint.Candidate",
+     "docs/mt-final.md",
+     "evidence/jd/round-1/requirements.json"
+    ]
+   },
+   "dependents": [
+    "MTSufficiency.obs_sufficient_iff",
+    "MTSemAdequacy.not_suff_no_faithful",
+    "MTSystem.transfer_all_iff",
+    "MTJoint.linked_iff_transfer",
+    "MTJoint.impl_guarantee",
+    "MTEval.dep_expressive_sd"
+   ],
+   "necessity": {
+    "status": "PARTIAL",
+    "refs": [
+     "JCOrder.right_suff",
+     "JCOrder.answer_least",
+     "MTSystem.transfer_all_iff"
+    ],
+    "note": "任何判定正确的候选都导出一个充分的观察（right_suff），所以在接口上要求有观察不损失一般性。但这个观察可以就是答案（answer_least），因此分离本身不保证有内容。"
+   },
+   "relaxing_loses": [
+    "一个表示承载多个性质：对每个抽象谓词都能单向迁移，等价于像的包含（transfer_all_iff）。",
+    "错误归因：观察不足与谓词错误可以分开证明（DR-03、DR-04）。",
+    "只改谓词不影响表达能力的结论（dep_expressive_sd）。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "合并二者的候选仍可提交观察与判定；它的观察可能退化成答案，要按 TD07 审查。"
+   },
+   "conclusion": "RQ-07 是研究要求，已经固定。两个独立类型是架构选择，收益是多个性质共用一个表示与可归因的错误，都有定理。要求分离不能防止退化。",
+   "open": "收益只在性质多于一个时显现。D1 只有两个目标，分离在 D1 上是否比直接给关系更简单，没有比较过。",
+   "directions": [
+    "TD-B",
+    "TD-A"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-03",
+   "name": "组件先独立抽象，再组合",
+   "question": "哪些组合结论依赖此顺序？",
+   "class": "ARCHITECTURE_CHOICE",
+   "parts": [],
+   "sources": {
+    "where": "P3 的组合；JDC 的组件语言与组合充分性；连接 join。",
+    "refs": [
+     "P3Compose.hide_loses",
+     "JCComp.CompSuff",
+     "JCBound.join",
+     "docs/composition.md"
+    ]
+   },
+   "dependents": [
+    "JCComp.comp_writer_bound",
+    "JCComp.comp_reader_bound",
+    "JCComp.comp_gap",
+    "JCComp.keyed_comp",
+    "JCBound.join_over",
+    "JCBound.join_exact",
+    "JCBound.join_spurious",
+    "MTContext.CompOver",
+    "P3Compose.hide_loses"
+   ],
+   "necessity": {
+    "status": "NONE",
+    "refs": [
+     "JCComp.comp_gap",
+     "JCComp.t1_derived"
+    ],
+    "note": "已有的结果说明这个顺序的代价：判断一条执行只要边界，先各自抽象再对全部合法读方组合则要区分写方的内容。没有定理说明必须先抽象。"
+   },
+   "relaxing_loses": [
+    "两个组件分别验证、分别复用。",
+    "join_over：两侧抽象按键连接总是可靠的过度近似。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "JD 的单元是一个系统的执行集合，不问系统怎样得到。拟议中的五层接口（TI-02）假定了这个顺序。"
+   },
+   "conclusion": "架构选择。TC-28、TC-29 的下界是这个顺序加上 TA-11 的代价，不是问题本身的代价。",
+   "open": "先组合再抽象时，验证代价能否不随组件对的数目增长，未知。",
+   "directions": [
+    "TD-A",
+    "TD-B",
+    "TD-C"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-04",
+   "name": "观察必须是线性执行轨迹",
+   "question": "偏序或其他表示能否满足同样的评价接口？",
+   "class": "ARCHITECTURE_CHOICE",
+   "parts": [],
+   "sources": {
+    "where": "P3 的运行与观察是事件列表；IF-4 是缓冲后端的轨迹；MT 的 HTTP 实例用同一形状。",
+    "refs": [
+     "JDCarrier.rtrace",
+     "JDProfile.obs_pair",
+     "docs/p3-final.md"
+    ]
+   },
+   "dependents": [
+    "JDCarrier.trace_insufficient",
+    "JDProfile.ordered_insufficient",
+    "MTSDCarrier.no_obs_decider",
+    "MTSDCarrier.carrier_factor"
+   ],
+   "necessity": {
+    "status": "REFUTED",
+    "refs": [
+     "JDDomain.Legal",
+     "JCLocal.t1_exact",
+     "JDCarrier.trace_insufficient"
+    ],
+    "note": "D1 的一条执行是两份静态的区间列表，不记录写与读的交错；评价接口收到的也是区间。T₁ 不含轨迹而对两个目标充分。反过来，现有轨迹观察加上任何输入输出分拣都不充分。"
+   },
+   "relaxing_loses": [
+    "与 P3、事件级定理及已有实现证明的直接联系。",
+    "先后与因果的陈述（ESTrace.es_causal 一类）。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "接口不接收轨迹，任何表示只要给出观察与判定即可。"
+   },
+   "conclusion": "对判断 D1 的单条执行，线性轨迹不必要，这一点已经证明。因果也不需要。偏序若有价值，只能在描述系统怎样产生执行，或在别的研究域上。",
+   "open": "读方结果依赖每次读到多少字节时，仓库已有例子要求关于读取切分的条件（NgxNode.cuts_ok）。描述它需要偏序，还是只要多记一列切分点，未知。",
+   "directions": [
+    "TD-E"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-05",
+   "name": "安全性必须是布尔谓词",
+   "question": "是否应当区分性质真值与证据支持程度？",
+   "class": "RESEARCH_REQUIREMENT",
+   "parts": [
+    {
+     "part": "每条执行上目标的真值是布尔的",
+     "class": "RESEARCH_REQUIREMENT"
+    },
+    {
+     "part": "判定输出只能是「是」或「否」",
+     "class": "ENGINEERING_CONVENIENCE"
+    }
+   ],
+   "sources": {
+    "where": "Q-CROSS 与 Q-END 是谓词；SD 1.0 的判定是命题；T₂ 与评价接口允许未决。",
+    "refs": [
+     "JDDomain.QCross",
+     "JDDomain.QEnd",
+     "docs/jd-v1.md"
+    ]
+   },
+   "dependents": [
+    "JCOrder.answer_least",
+    "JCBound.t2_best",
+    "JCBound.open_forced",
+    "JCBound.judge_ne_best"
+   ],
+   "necessity": {
+    "status": "PARTIAL",
+    "refs": [
+     "JCBound.open_forced",
+     "JCComp.merged_open"
+    ],
+    "note": "真值为布尔是目标的定义，不是推导出来的。要求判定总给出是或否则被否定：知识只有上下界时，存在两个都相容而答案相反的系统；观察合并了不同真值时，可靠规则只能未决。"
+   },
+   "relaxing_loses": [
+    "若把真值也改成多值，answer_least 与评价用的目标标签都要重做，并且改变研究目标。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "评价接口接受 UNKNOWN，并把真值、表示、判定与证据分在四个轴上。改真值本身要由 JD 审查。"
+   },
+   "conclusion": "两件事要分开。真值布尔是已固定的研究要求；证据支持程度应当单独记录，JD 的四轴与 T₂ 已经这样做。",
+   "open": "支持程度除「已证、已否、未决」之外是否需要更细的结构（例如依赖哪些假设），未研究。",
+   "directions": [
+    "TD-D"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-06",
+   "name": "所有候选使用统一的抽象粒度",
+   "question": "能否允许多层次且有明确精化关系的表示？",
+   "class": "ENGINEERING_CONVENIENCE",
+   "parts": [],
+   "sources": {
+    "where": "每个冻结版本的 Profile 给出一种观察；候选登记按一个主要观察比较。",
+    "refs": [
+     "MTJoint.Candidate",
+     "evidence/jd/candidates/registry.json"
+    ]
+   },
+   "dependents": [
+    "JCOrder.info_prop",
+    "MTSufficiency.refine_sufficient",
+    "JCOrder.domain_flips",
+    "JCCompare.info_lt",
+    "JCCompare.info_inc"
+   ],
+   "necessity": {
+    "status": "REFUTED",
+    "refs": [
+     "MTSufficiency.refine_sufficient",
+     "JCOrder.info_prop",
+     "JCCompare.info_inc"
+    ],
+    "note": "充分性沿精化方向保持，所以多层次表示有现成的迁移定理。T₀ 与 T₁ 的信息在完整接口上不可比较，说明没有天然的单一层次。"
+   },
+   "relaxing_loses": [
+    "统一粒度让比较只需一次定义。放开后每一对层次都要给出映射与证明，并注明研究域：域变了，比较结果可以反转（domain_flips）。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "提交时每个目标仍须给一个观察与一个判定（RQ-07）；层次之间的映射由候选自己证明。"
+   },
+   "conclusion": "不是研究要求。允许多层次，条件是层次之间有经过证明的映射。",
+   "open": "跨层次的规模与代价怎样公平比较，JD 尚无规则。",
+   "directions": [
+    "TD-A",
+    "TD-D"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-07",
+   "name": "先建立完整行为语义，再判断性质",
+   "question": "对目标安全性质是否必要？",
+   "class": "ENGINEERING_CONVENIENCE",
+   "parts": [],
+   "sources": {
+    "where": "Profile v3 描述读方的完整输出；早期路线先证明实现与 Profile 的行为对应，再推出安全。",
+    "refs": [
+     "docs/research-goals.md",
+     "docs/profile-design.md"
+    ]
+   },
+   "dependents": [
+    "MTSystem.exact_all_iff",
+    "JDLift.propeq_iff",
+    "JDLift.weakest",
+    "JCCompare.info_lt",
+    "JCComp.comp_writer_bound"
+   ],
+   "necessity": {
+    "status": "REFUTED",
+    "refs": [
+     "JCLocal.t1_exact",
+     "JCCompare.info_lt",
+     "JCCompare.targets_eq",
+     "JDLift.levels_strict",
+     "JDLift.weakest"
+    ],
+    "note": "对固定的目标，系统答案正确严格弱于系统精确，最弱条件已经刻画；T₁ 的信息严格少于 T₀（在 Exact 子域上）而两个目标都充分。只有要求对全部抽象谓词双向成立时，才需要像完全相等（exact_all_iff）。"
+   },
+   "relaxing_loses": [
+    "对事先没有列出的性质的迁移：完整语义能支持以后新增的目标，按目标裁剪的观察不能。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "主要目标已固定为两个。"
+   },
+   "conclusion": "对 D1 的两个目标，逻辑上不必要，已经证明。注意反面：若要求组件抽象对全部合法读方可组合，写方的完整内容又回来了（TC-28）。",
+   "open": "目标增加时（语义、来源等维度），按目标裁剪的总代价是否仍低于完整语义，未知。",
+   "directions": [
+    "TD-A",
+    "TD-D"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-08",
+   "name": "数学表达能力与现实解释能力共享同一表示",
+   "question": "是否应当检查两者的不同证据需求？",
+   "class": "ARCHITECTURE_CHOICE",
+   "parts": [
+    {
+     "part": "同一个候选同时满足四项条件",
+     "class": "RESEARCH_REQUIREMENT"
+    },
+    {
+     "part": "两种能力读取同一种表示",
+     "class": "ARCHITECTURE_CHOICE"
+    }
+   ],
+   "sources": {
+    "where": "联合命题要求同一候选；读取关系 read 与 alpha 是两个字段。",
+    "refs": [
+     "MTJoint.Joint",
+     "MTAdmit.ReadDerived",
+     "docs/research-goals.md"
+    ]
+   },
+   "dependents": [
+    "MTJoint.separate_not_joint",
+    "MTAdmit.strong_derived",
+    "MTAdmit.oracle_passes",
+    "MTAdmit.derived_strong_independent",
+    "MTJoint.coarse_explains"
+   ],
+   "necessity": {
+    "status": "PARTIAL",
+    "refs": [
+     "MTJoint.separate_not_joint",
+     "MTAdmit.oracle_passes",
+     "MTAdmit.strong_derived"
+    ],
+    "note": "四项分别可满足推不出同一候选同时满足，所以「同一候选」有实质内容。但读取规则若与 alpha 无关，候选可以查出答案；由 alpha 派生即可排除，这不要求两者是同一种表示。"
+   },
+   "relaxing_loses": [
+    "若两种表示之间没有经过证明的映射，实现定理不能支持历史解释，历史解释也不能支持实现定理。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "评价按执行进行，RQ-19 把各项数学目标分别登记。"
+   },
+   "conclusion": "研究要求是同一个候选，不是同一种表示。证据需求不同：表达能力要证明，解释能力要独立的事实。允许两种表示，但必须给出它们之间经过证明的映射。",
+   "open": "真实组件的事实与数学描述之间的映射（CO-01）只在 PR 535 中对长度字段这一类有定理。",
+   "directions": [
+    "TD-B",
+    "TD-A"
+   ],
+   "pending": [
+    {
+     "ref": "JCIndep.faithful_reads_field",
+     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+    },
+    {
+     "ref": "JCLenNgx.len_not_faithful",
+     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+    }
+   ]
+  },
+  {
+   "id": "TA-09",
+   "name": "系统是执行的集合，答案是「存在一条违反的执行」",
+   "question": "由此排除了哪些性质？",
+   "class": "RESEARCH_REQUIREMENT",
+   "parts": [],
+   "sources": {
+    "where": "MT 与 JD 的系统级定义；评价中单元的答案由执行列表取或。",
+    "refs": [
+     "JDSystem.Can",
+     "evidence/jd/round-1/requirements.json",
+     "scripts/jd_eval.py"
+    ]
+   },
+   "dependents": [
+    "JDLift.propeq_iff",
+    "JDSystem.can_lpo",
+    "JDLift.finite_not_decidable",
+    "JCBound.t2_best"
+   ],
+   "necessity": {
+    "status": "NONE",
+    "refs": [
+     "JDSystem.can_lpo"
+    ],
+    "note": "这是 RQ-04 对「能够发生」的解释，不是推导出来的。"
+   },
+   "relaxing_loses": [
+    "存在性判定的全部系统级定理。"
+   ],
+   "jd_compatible": {
+    "status": "NEEDS_JD",
+    "note": "活性、分支选择、多条执行之间的关系（超性质）不能写成这种答案；要研究它们须由 JD 修改目标。"
+   },
+   "conclusion": "研究要求，TD 不改。需要记住它的后果：在 D1 内，比执行集合更细的系统描述不会改变答案，只可能改变证明的难易。",
+   "open": "组合方式、概率或时间是否值得成为新的目标，属于 JD。",
+   "directions": [
+    "TD-E",
+    "TD-O4"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-10",
+   "name": "观察由写方与读方两份单侧观察组成",
+   "question": "T₁ 的下界是否依赖它？",
+   "class": "ARCHITECTURE_CHOICE",
+   "parts": [],
+   "sources": {
+    "where": "T₁ 的定义与下界；退化情形 DG-03 的检测。",
+    "refs": [
+     "JCOrder.Local",
+     "JCLocal.TwoSided",
+     "JCLocal.t1_obs"
+    ]
+   },
+   "dependents": [
+    "JCLocal.writer_bound",
+    "JCLocal.reader_bound",
+    "JCLocal.t1_least",
+    "JCLocal.no_finite_side",
+    "JCLocal.no_finite_reader",
+    "JCOrder.local_rect"
+   ],
+   "necessity": {
+    "status": "NONE",
+    "refs": [
+     "JCOrder.answer_least",
+     "JCLocal.answers_not_local",
+     "TDAudit.reader_ctx",
+     "TDAudit.writer_ctx"
+    ],
+    "note": "不分两侧的充分观察存在，最少的一个就是答案，所以去掉这个前提下界立即失效。加上它，T₁ 的形状由目标决定：单侧观察恰好是「没有对方能区分」的商（写方在字节数相同时）。"
+   },
+   "relaxing_loses": [
+    "t1_least 与全部单侧下界。",
+    "DG-03 用「是否两侧配对」识别答案编码；放开后需要另一种检测（TI-04）。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "接口只要求观察可以计算，不要求它分两侧。"
+   },
+   "conclusion": "架构选择，但有明确的作用：它挡住了答案编码。放开它的候选要自带非循环性依据（TN-03）。",
+   "open": "答案与 T₁ 之间有没有有意义的非两侧观察，例如第一处分歧的位置（CO-05），未知。",
+   "directions": [
+    "TD-A",
+    "TD-B",
+    "TD-O4"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-11",
+   "name": "充分性对全部合法的对方成立",
+   "question": "换成受限的对方类，下界还剩多少？",
+   "class": "ARCHITECTURE_CHOICE",
+   "parts": [
+    {
+     "part": "执行级：D1 的全部合法执行",
+     "class": "RESEARCH_REQUIREMENT"
+    },
+    {
+     "part": "组件级：全部合法读方（Valid）",
+     "class": "ARCHITECTURE_CHOICE"
+    }
+   ],
+   "sources": {
+    "where": "D1 的充分性；JDC 的组件充分性 CompSuff。",
+    "refs": [
+     "JDDomain.Legal",
+     "JCComp.CompSuff",
+     "JCComp.Valid"
+    ]
+   },
+   "dependents": [
+    "JCLocal.t1_least",
+    "JCComp.comp_writer_bound",
+    "JCComp.comp_gap",
+    "JCComp.keyed_comp",
+    "JCComp.dsl_keyed"
+   ],
+   "necessity": {
+    "status": "NONE",
+    "refs": [
+     "JCComp.keyed_comp",
+     "JCComp.dsl_keyed",
+     "TDAudit.comp_ctx"
+    ],
+    "note": "执行级的范围由 D1 固定。组件级取全部合法读方是最坏情形：至少两条报文的写方上，没有读方能区分的商退化成恒等，也就是没有抽象。读方类受限时，键加边界就够。"
+   },
+   "relaxing_loses": [
+    "对未知对方的保证。换成受限类之后，结论只对该类成立，类的边界要与真实组件对应。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "受限类必须在评价之前登记；类外的案例不移出分母（RQ-01）。"
+   },
+   "conclusion": "组件级是架构选择，而且是代价最大的一项。换成有意义的受限类，是得到非平凡抽象的主要途径。",
+   "open": "受限类上键是否最粗（CO-06）；什么样的类既包含真实读方又有小的商。",
+   "directions": [
+    "TD-A",
+    "TD-C",
+    "TD-O1"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-12",
+   "name": "研究域是单跳、一个写方一个读方，目标只涉及边界位置",
+   "question": "TD 能否改变？",
+   "class": "RESEARCH_REQUIREMENT",
+   "parts": [],
+   "sources": {
+    "where": "D1、Q-CROSS、Q-END 的定义。",
+    "refs": [
+     "JDDomain.Legal",
+     "JDDomain.QCross",
+     "JDDomain.QEnd",
+     "docs/jd-ii-a-v1.md"
+    ]
+   },
+   "dependents": [
+    "JCLocal.t1_exact",
+    "JCLocal.t1_least",
+    "JDProfile.split_insufficient"
+   ],
+   "necessity": {
+    "status": "NONE",
+    "refs": [
+     "JCCompare.other_inc"
+    ],
+    "note": "用户与 JD 决定的研究范围，不是推导出来的。加入关于内容的性质后，T₀ 与 T₁ 的比较结果就改变（other_inc），说明结论依赖目标的选择。"
+   },
+   "relaxing_loses": [
+    "放松它就不再与 T₀、T₁、T₂ 使用同一比较基准。"
+   ],
+   "jd_compatible": {
+    "status": "NEEDS_JD",
+    "note": "多跳、多个读方、内容或来源维度都要先由 JD 登记。"
+   },
+   "conclusion": "研究要求，TD 不改。结论都只在这个范围内有效：「关系比观察更自然」之类的判断在多跳上可能不同。",
+   "open": "关系的复合在多跳上才有充分的意义，D1 看不到这项收益。",
+   "directions": [
+    "TD-B",
+    "TD-E"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TA-13",
+   "name": "读方是剩余字节的函数，没有跨报文状态",
+   "question": "真实读方是否满足？",
+   "class": "ENGINEERING_CONVENIENCE",
+   "parts": [],
+   "sources": {
+    "where": "合成组件语言 rdesc；JCComp 的全部组件级定理。",
+    "refs": [
+     "JCComp.rdesc",
+     "JCComp.run",
+     "docs/jd-c-ii-v1.md"
+    ]
+   },
+   "dependents": [
+    "JCComp.t1_derived",
+    "JCComp.comp_writer_bound",
+    "JCComp.comp_reader_bound",
+    "JCComp.comp_gap",
+    "JCComp.keyed_comp"
+   ],
+   "necessity": {
+    "status": "REFUTED",
+    "refs": [
+     "NgxNode.cuts_ok",
+     "NgxNode.node_reads_prefix"
+    ],
+    "note": "仓库中 Node.js 读方的定理需要关于读取切分的前提，结果不只由字节决定。PR 535 另有构造出的读方，不能由任何 rdesc 逐个输入地表示。"
+   },
+   "relaxing_loses": [
+    "组件级的下界与键定理要重新陈述。",
+    "组合出合法执行的简单证明。"
+   ],
+   "jd_compatible": {
+    "status": "YES",
+    "note": "D1 的执行不含读方的内部结构。"
+   },
+   "conclusion": "建模便利，不是必要条件，也不覆盖所有真实读方。",
+   "open": "放宽后下界是保持、加强还是失效；最小的扩充是状态、切分点还是两者。",
+   "directions": [
+    "TD-E",
+    "TD-O1"
+   ],
+   "pending": [
+    {
+     "ref": "JCIndep.rdesc_not_universal",
+     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+    },
+    {
+     "ref": "JCIndep.faithful_not_sim",
+     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+    }
+   ]
+  },
+  {
+   "id": "TA-14",
+   "name": "抽象是函数，每条执行恰有一个观察",
+   "question": "能否是关系或近似算子？",
+   "class": "ENGINEERING_CONVENIENCE",
+   "parts": [],
+   "sources": {
+    "where": "MT 的 alpha；JD 的 ObsSufficient；评价接口的观察字段。",
+    "refs": [
+     "MTJoint.Candidate",
+     "MTSufficiency.ObsSufficient"
+    ]
+   },
+   "dependents": [
+    "MTSufficiency.obs_sufficient_iff",
+    "MTSystem.transfer_all_iff",
+    "JDLift.weakest",
+    "JCBound.t2_best"
+   ],
+   "necessity": {
+    "status": "NONE",
+    "refs": [
+     "JCBound.join_over",
+     "Approximation.no_greatest_lower"
+    ],
+    "note": "没有定理说明必须是函数。T₂ 已在函数之上加了上下界两个集合；Profile 上的下界没有最大者，说明有些近似不能由单个最好的元素代表。"
+   },
+   "relaxing_loses": [
+    "obs_sufficient_iff 给出的反例判据：一对观察相同、真值不同的执行。关系式抽象要另立判据。"
+   ],
+   "jd_compatible": {
+    "status": "PARTIAL",
+    "note": "提交时每条执行要给一个可比较的观察，关系式抽象须先选定代表或把集合本身作为观察。"
+   },
+   "conclusion": "方便的约定。放开它时，须先给出相当于 obs_sufficient_iff 的反例判据，否则候选不可证伪。",
+   "open": "关系式抽象在 D1 上有没有函数做不到的收益，未见证据。",
+   "directions": [
+    "TD-B",
+    "TD-D"
+   ],
+   "pending": []
+  }
+ ]
+}

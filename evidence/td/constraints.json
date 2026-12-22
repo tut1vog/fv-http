@@ -1,0 +1,785 @@
+{
+ "schema": "td-constraints/1",
+ "note": "TD05：MT、JD、JDC 的主要限制性结论及其前提。states 是定理的内容，premises 是不可省略的前提，does_not_say 是不能由它推出的话，relaxed_by 是改变哪个前提可以离开它的适用范围（代价另计）。pending 是未合并的来源，不计作已有定理。",
+ "constraints": [
+  {
+   "id": "TC-01",
+   "line": "MT",
+   "name": "充分性就是目标在观察的纤维上不变",
+   "refs": [
+    "MTSufficiency.obs_sufficient_iff",
+    "MTSemAdequacy.not_suff_no_faithful"
+   ],
+   "states": "观察充分，当且仅当观察相同的合法执行目标真值相同；不充分时，任何谓词都不能在该观察上与标准一致。",
+   "premises": [
+    "抽象是函数",
+    "目标是执行的性质"
+   ],
+   "scope": "任意执行集、任意观察",
+   "does_not_say": "不说明观察可以计算，也不说明怎样得到。",
+   "consequence": "每个候选都可以用一对执行来否定；改判定谓词救不了不充分的观察。",
+   "relaxed_by": "改用关系式抽象时要另立判据（TA-14）。",
+   "assumptions": [
+    "TA-02",
+    "TA-14"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-02",
+   "line": "MT",
+   "name": "系统级充分在含单执行系统时回到执行级",
+   "refs": [
+    "MTSystem.syssuff_obs"
+   ],
+   "states": "若允许的系统类含每条合法执行单独构成的系统，系统级充分蕴含执行级充分。",
+   "premises": [
+    "系统类含全部单执行系统"
+   ],
+   "scope": "任意标准",
+   "does_not_say": "系统类较小时不成立，仓库中有反例（syssuff_not_obs）。",
+   "consequence": "想靠「按系统判断」绕开执行级充分性，必须先限制系统类。",
+   "relaxed_by": "限制系统类。",
+   "assumptions": [
+    "TA-09",
+    "TA-11"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-03",
+   "line": "MT",
+   "name": "对全部抽象谓词迁移，等价于像的包含；双向迁移等价于像相等",
+   "refs": [
+    "MTSystem.transfer_all_iff",
+    "MTSystem.exact_all_iff"
+   ],
+   "states": "单向迁移全部抽象谓词当且仅当实现的像包含于抽象系统；双向当且仅当二者相等。",
+   "premises": [
+    "量词是全部抽象谓词"
+   ],
+   "scope": "任意系统",
+   "does_not_say": "对一个固定的性质不要求包含（preserve_without_inclusion）。",
+   "consequence": "只关心固定目标的候选不必做到行为包含。",
+   "relaxed_by": "把性质固定为少数几个。",
+   "assumptions": [
+    "TA-02",
+    "TA-07"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-04",
+   "line": "MT",
+   "name": "H1 上逐个组件的精确表达不成立",
+   "refs": [
+    "MTHttp.h1_not_expressive"
+   ],
+   "states": "按现有类型，H1 上没有同时满足 Total 与 SecRel 的组件到 Profile 的对应。",
+   "premises": [
+    "MT 的 Expressive 定义：组件与 Profile 逐个对应",
+    "H1 实例与 P3B"
+   ],
+   "scope": "该实例",
+   "does_not_say": "不否定过度近似，不否定每个组合一个表示，也不否定别的 Profile 类型。",
+   "consequence": "「每个实现有一个精确 Profile」在已有实例上不可行，不能当作默认目标。",
+   "relaxed_by": "改用过度近似，或不要求逐个组件对应。",
+   "assumptions": [
+    "TA-01"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-05",
+   "line": "MT",
+   "name": "轨迹加任何谓词都不能判断 SD 的结论",
+   "refs": [
+    "MTSDCarrier.no_obs_decider",
+    "JDCarrier.trace_insufficient"
+   ],
+   "states": "存在两个读方，轨迹观察相同而安全结论不同，所以没有统一适用的观察谓词。",
+   "premises": [
+    "缓冲读方",
+    "观察为 hbeta 轨迹，没有报文终点"
+   ],
+   "scope": "P3 的缓冲实例；D1 上由后一条定理给出",
+   "does_not_say": "对忠实、稳定并报告报文终点的读方，观察是足够的（carrier_factor）。",
+   "consequence": "读方的报文终点要么被观察到，要么由读方合同保证。",
+   "relaxed_by": "在观察中加入报文终点，或限制读方。",
+   "assumptions": [
+    "TA-04"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-06",
+   "line": "MT",
+   "name": "逐个模型充分推不出统一充分",
+   "refs": [
+    "MTPropExpr.per_model_not_uniform"
+   ],
+   "states": "每个模型各有一个判定谓词，不蕴含有一个对所有模型都对的谓词。",
+   "premises": [
+    "模型在观察中不可见"
+   ],
+   "scope": "抽象例子",
+   "does_not_say": "不说明在具体领域中一定失败。",
+   "consequence": "候选要声明判定是统一的，还是按实现选择的；后者有个案特化的风险。",
+   "relaxed_by": "让观察携带模型的相关信息。",
+   "assumptions": [
+    "TA-06"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-07",
+   "line": "MT",
+   "name": "四项条件分别成立推不出同一候选同时成立",
+   "refs": [
+    "MTJoint.separate_not_joint"
+   ],
+   "states": "存在两候选的类，四项条件各有成员满足，但没有一个成员同时满足。",
+   "premises": [
+    "构造的两候选类"
+   ],
+   "scope": "见证",
+   "does_not_say": "不说明 HTTP 上四项冲突。",
+   "consequence": "每个候选必须整体提交，不能取各候选的最好成绩拼合。",
+   "relaxed_by": "无。",
+   "assumptions": [
+    "TA-08"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-08",
+   "line": "MT",
+   "name": "不加限制时联合命题可以被平凡满足",
+   "refs": [
+    "MTJoint.trivial_joint",
+    "MTAdmit.oracle_passes"
+   ],
+   "states": "若不限制候选，用答案作表示、用神谕作读取，就能满足联合命题；神谕也能通过充分与连接的要求。",
+   "premises": [
+    "系统答案可判定",
+    "有真、假两种执行",
+    "事实相同则答案相同"
+   ],
+   "scope": "任意上下文",
+   "does_not_say": "不说明有内容的候选存在或不存在。",
+   "consequence": "必须有独立于数学条件的非循环性要求（TD07）。",
+   "relaxed_by": "无：这是必须防住的退化。",
+   "assumptions": [
+    "TA-08"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-09",
+   "line": "MT",
+   "name": "读取由抽象派生时，强解释与候选无关",
+   "refs": [
+    "MTAdmit.strong_derived",
+    "MTAdmit.derived_strong_independent"
+   ],
+   "states": "读取规则由 alpha 派生且判定正确时，强解释一个案例当且仅当事实已经确定答案；两个这样的候选强解释同一批案例。",
+   "premises": [
+    "ReadDerived",
+    "Adequate（在整个域上正确）"
+   ],
+   "scope": "任意上下文",
+   "does_not_say": "对不能表示某些执行、或不满足 Adequate 的候选不适用。",
+   "consequence": "在同样正确的候选之间，解释能力分不出高下；差别只来自表示覆盖、可组合性、代价与未决。",
+   "relaxed_by": "候选有域外或未决时，差别才出现。",
+   "assumptions": [
+    "TA-08"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-10",
+   "line": "MT",
+   "name": "正确的安全结论与精确的安全结论不同",
+   "refs": [
+    "MTAdmit.preserving_exact_verdict"
+   ],
+   "states": "已连接且正确的候选，判定与实现的安全性等价，当且仅当表示对该性质没有虚假违反。",
+   "premises": [
+    "Linked、Adequate、可判定域内"
+   ],
+   "scope": "每个组合分别陈述",
+   "does_not_say": "不说明虚假违反在 HTTP 上有多少。",
+   "consequence": "过度近似的候选必须单独报告虚假违反。",
+   "relaxed_by": "改用双向近似。",
+   "assumptions": [
+    "TA-07"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-11",
+   "line": "MT",
+   "name": "表示的类数是下界",
+   "refs": [
+    "MTMinimal.class_bound"
+   ],
+   "states": "满足表达命题时，两两不等价的组件数不超过 Profile 等价类数。",
+   "premises": [
+    "Expressive",
+    "等价类有有限代表"
+   ],
+   "scope": "抽象",
+   "does_not_say": "没有给出 HTTP 组件的具体数字。",
+   "consequence": "有限个 Profile 不可能精确区分无穷多类组件。",
+   "relaxed_by": "改用过度近似或参数化的表示。",
+   "assumptions": [
+    "TA-01"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-12",
+   "line": "MT",
+   "name": "样本上一致推不出全域一致",
+   "refs": [
+    "MTSemAdequacy.sample_not_faithful",
+    "Approximation.no_finite_confirmation"
+   ],
+   "states": "有限样本上与标准一致，不蕴含在域上忠实；后一条：对固定的有限探针集，总有在探针上一致、却不被 strict 覆盖的实现。",
+   "premises": [
+    "有限样本"
+   ],
+   "scope": "前者抽象，后者为接受行为",
+   "does_not_say": "不说明样本没有价值：反例是确定的否定。",
+   "consequence": "历史材料只能否定候选，不能证明候选。",
+   "relaxed_by": "无。",
+   "assumptions": [
+    "TA-08"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-13",
+   "line": "MT",
+   "name": "列出抽象值的像已蕴含 LPO",
+   "refs": [
+    "MTFinite.image_listing_lpo"
+   ],
+   "states": "若对任意可数系统都能列出实际出现的抽象值，则 LPO 成立。",
+   "premises": [
+    "统一的过程，对全部布尔序列"
+   ],
+   "scope": "构造性可计算",
+   "does_not_say": "对给出有限描述的系统类不适用。",
+   "consequence": "「从系统自动求出精确抽象」不能对一切系统承诺。",
+   "relaxed_by": "限制系统的描述语言。",
+   "assumptions": [
+    "TA-07"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-14",
+   "line": "JD",
+   "name": "T₀ 的配对观察对两个目标都不充分",
+   "refs": [
+    "JDProfile.split_insufficient",
+    "JDProfile.exact_excludes"
+   ],
+   "states": "在可达的连接上，配对观察合并了真值不同的执行。Exact 条件排除了这类执行。",
+   "premises": [
+    "CReach",
+    "接口 IF-2"
+   ],
+   "scope": "D1 中由连接产生的执行；Exact 子域上充分",
+   "does_not_say": "不说明 Profile v3 的其他接口不充分，也不说明整个 Profile 不可用。",
+   "consequence": "T₀ 要么补读方终点，要么只在 Exact 上作保证。",
+   "relaxed_by": "增加读方报文终点，或限制在 Exact 上。",
+   "assumptions": [
+    "TA-01",
+    "TA-02"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-15",
+   "line": "JD",
+   "name": "给轨迹加上先后顺序仍不充分",
+   "refs": [
+    "JDProfile.ordered_insufficient"
+   ],
+   "states": "任取事件的输入输出分拣，存在两次运行，带顺序的观察相同而两个目标的真值都不同。",
+   "premises": [
+    "缓冲读方",
+    "分拣是轨迹事件的函数"
+   ],
+   "scope": "IF-4 一类的轨迹",
+   "does_not_say": "不说明带有报文终点的偏序不充分。",
+   "consequence": "缺的是读方终点，不是顺序。只加偏序不解决 D1 的问题。",
+   "relaxed_by": "在事件上标出报文终点。",
+   "assumptions": [
+    "TA-04"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-16",
+   "line": "JD",
+   "name": "SD 1.0 的判定与 Q-CROSS 一致，但不判断 Q-END",
+   "refs": [
+    "JDCarrier.cross_sd",
+    "JDCarrier.sd_verdict_not_end"
+   ],
+   "states": "合法执行上，SD 安全等价于没有越界；存在 SD 安全而 Q-END 违反的执行。",
+   "premises": [
+    "Legal"
+   ],
+   "scope": "D1",
+   "does_not_say": "不说明 SD 的观察中没有所需信息：在 Exact 上 T₀ 的观察对 Q-END 充分（JCCompare.targets_eq）。",
+   "consequence": "新的目标可能要新的谓词，而不是新的观察；两种错误要分开归因。",
+   "relaxed_by": "另加 Q-END 的谓词。",
+   "assumptions": [
+    "TA-02",
+    "TA-05"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-17",
+   "line": "JD",
+   "name": "系统答案正确的最弱条件",
+   "refs": [
+    "JDLift.propeq_iff",
+    "JDLift.weakest"
+   ],
+   "states": "答案一致，当且仅当不漏（Catches）且违反有依据（Grounded）；过度近似时只差后者。",
+   "premises": [
+    "观察对执行级目标正确"
+   ],
+   "scope": "任意系统",
+   "does_not_say": "不说明 Grounded 容易验证。",
+   "consequence": "过度近似的候选的精度义务就是 Grounded，不必追求行为相等。",
+   "relaxed_by": "无。",
+   "assumptions": [
+    "TA-07"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-18",
+   "line": "JD",
+   "name": "过度近似会产生虚假违反",
+   "refs": [
+    "JDSystem.over_spurious",
+    "JCBound.upper_never_yes"
+   ],
+   "states": "存在真实系统不违反而过度近似违反；只有上界时，可靠规则从不答「能够发生」，除非上界中每个观察都违反。",
+   "premises": [
+    "后者要求上界中有不违反的观察"
+   ],
+   "scope": "D1 见证；后者一般",
+   "does_not_say": "不说明虚假违反在具体组件上出现。",
+   "consequence": "只给过度近似的候选只能证明安全，不能确认违反。",
+   "relaxed_by": "同时给下界。",
+   "assumptions": [
+    "TA-05",
+    "TA-06"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-19",
+   "line": "JD",
+   "name": "系统答案不可统一判定",
+   "refs": [
+    "JDSystem.can_lpo",
+    "JDLift.finite_not_decidable"
+   ],
+   "states": "对任意可数系统判定两个目标蕴含 LPO；只知道系统「不会不有限」时，判定蕴含排中律。",
+   "premises": [
+    "系统由任意函数或任意谓词给出"
+   ],
+   "scope": "构造性可计算",
+   "does_not_say": "不适用于有描述语言的组件类。",
+   "consequence": "可判定性只能针对组件的语言，不能针对任意系统。",
+   "relaxed_by": "给组件一个有限的描述语言。",
+   "assumptions": [
+    "TA-09"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-20",
+   "line": "JDC",
+   "name": "答案是信息最少的充分观察",
+   "refs": [
+    "JCOrder.answer_least"
+   ],
+   "states": "目标的布尔答案充分，并且比任何充分观察都粗。",
+   "premises": [
+    "目标可判定",
+    "每个目标分别陈述"
+   ],
+   "scope": "任意域",
+   "does_not_say": "不说明答案是有用的观察。",
+   "consequence": "「信息最少」不能单独作为目标，否则最优解是编码答案。",
+   "relaxed_by": "加上结构性约束，例如两侧分开。",
+   "assumptions": [
+    "TA-02",
+    "TA-10"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-21",
+   "line": "JDC",
+   "name": "答案不是两侧观察",
+   "refs": [
+    "JCLocal.answers_not_local",
+    "JCOrder.local_rect"
+   ],
+   "states": "两个目标的答案，单独或合在一起，都不是由写方观察与读方观察配成的。",
+   "premises": [
+    "Local 的定义",
+    "D1"
+   ],
+   "scope": "D1",
+   "does_not_say": "不排除非两侧而又有意义的观察。",
+   "consequence": "两侧分开可以挡住答案编码；非两侧的候选要另找依据。",
+   "relaxed_by": "换一种非循环性条件（TN-03）。",
+   "assumptions": [
+    "TA-10"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-22",
+   "line": "JDC",
+   "name": "两侧观察的下界是 T₁",
+   "refs": [
+    "JCLocal.writer_bound",
+    "JCLocal.reader_bound",
+    "JCLocal.t1_least",
+    "TDAudit.reader_ctx",
+    "TDAudit.writer_ctx"
+   ],
+   "states": "对两个目标都充分的两侧观察，加上写入字节数，决定 T₁ 的观察。TDAudit 进一步说明：在字节数相同时，T₁ 的两侧正是「没有对方能区分」的商。",
+   "premises": [
+    "两侧分开",
+    "对两个目标都充分",
+    "全部合法执行",
+    "另给写入字节数"
+   ],
+   "scope": "D1 的一条执行",
+   "does_not_say": "不说明 T₁ 是最好的架构；不约束非两侧观察；不涉及组件；只对 Q-CROSS 充分时读方一侧可以更粗（TC-23）。",
+   "consequence": "在这些前提下，候选之间只能在代价与组合上不同，不能在单条执行的信息上更少。",
+   "relaxed_by": "放弃两侧分开、只看一个目标，或限制对方类。",
+   "assumptions": [
+    "TA-10",
+    "TA-11"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-23",
+   "line": "JDC",
+   "name": "下界的前提不可省",
+   "refs": [
+    "JCLocal.length_matters",
+    "JCLocal.cross_needs_less"
+   ],
+   "states": "不给写入字节数时，两侧充分观察不必决定 T₁；只要求 Q-CROSS 时，读方不必报告全部起点终点。",
+   "premises": [
+    "同 TC-22"
+   ],
+   "scope": "D1 见证",
+   "does_not_say": "不给出这两种情形下的最小观察。",
+   "consequence": "引用 t1_least 必须带上全部前提。",
+   "relaxed_by": "—",
+   "assumptions": [
+    "TA-10"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-24",
+   "line": "JDC",
+   "name": "只取有限多个值的单侧观察不充分",
+   "refs": [
+    "JCLocal.no_finite_side",
+    "JCLocal.no_finite_reader"
+   ],
+   "states": "写方一侧对 Q-CROSS、读方一侧对 Q-END，都没有只取有限多个值的充分观察。",
+   "premises": [
+    "两侧分开",
+    "执行长度无界"
+   ],
+   "scope": "D1",
+   "does_not_say": "长度有界时不适用。",
+   "consequence": "有限抽象域（例如固定的类型标签）不能精确，只能近似。",
+   "relaxed_by": "限制长度，或接受近似。",
+   "assumptions": [
+    "TA-10"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-25",
+   "line": "JDC",
+   "name": "T₂ 的三值判定已经最强",
+   "refs": [
+    "JCBound.t2_best",
+    "JCBound.open_forced",
+    "JCBound.best_in",
+    "JCBound.class_matters",
+    "JCBound.judge_ne_best"
+   ],
+   "states": "在同样的上下界下，任何可靠的结论 T₂ 都给出；它未决时有两个相容而答案相反的系统。",
+   "premises": [
+    "观察充分",
+    "上下界都落在像内且下界含于上界",
+    "系统类含由上下界拉回的两个系统"
+   ],
+   "scope": "满足前提的系统类；类更小时可能更强",
+   "does_not_say": "不说明上下界本身是最好的，也不说明知识只能写成上下界。",
+   "consequence": "改进的空间在知识的形式与上下界的来源，不在判定规则。",
+   "relaxed_by": "换用比上下界更细的知识（系统族）。",
+   "assumptions": [
+    "TA-05",
+    "TA-11"
+   ],
+   "pending": [
+    {
+     "ref": "JCReady.family_finer",
+     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+    },
+    {
+     "ref": "JCReady.epist_gap",
+     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+    },
+    {
+     "ref": "JCReady.union_lo_unsound",
+     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+    }
+   ]
+  },
+  {
+   "id": "TC-26",
+   "line": "JDC",
+   "name": "观察不充分时，可靠规则只能未决",
+   "refs": [
+    "JCComp.insufficient_unsound",
+    "JCComp.merged_open",
+    "JCComp.if2_open"
+   ],
+   "states": "观察合并了两种真值时，T₂ 形式的规则对任何观察谓词都不可靠；任何可靠规则在这个观察上只能未决。",
+   "premises": [
+    "存在被合并的一对执行"
+   ],
+   "scope": "任意域",
+   "does_not_say": "不说明未决的频率。",
+   "consequence": "未决机制不能掩盖观察不足。",
+   "relaxed_by": "先修观察。",
+   "assumptions": [
+    "TA-05"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-27",
+   "line": "JDC",
+   "name": "先抽象再按键连接：可靠但可能虚假",
+   "refs": [
+    "JCBound.join_over",
+    "JCBound.join_spurious",
+    "JCBound.join_exact"
+   ],
+   "states": "按键连接两侧抽象总是过度近似；键忘掉字节时出现虚假违反；读方只通过键依赖字节时精确。",
+   "premises": [
+    "读方只接收字节",
+    "精确性要求 Keyed"
+   ],
+   "scope": "合成的写方集与读方关系",
+   "does_not_say": "不说明真实读方的键是什么。",
+   "consequence": "组合的精度取决于两侧共享什么，而不是每一侧保留多少。",
+   "relaxed_by": "选对共享的接口（TD-O1）。",
+   "assumptions": [
+    "TA-03",
+    "TA-11"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-28",
+   "line": "JDC",
+   "name": "对全部合法读方可组合时，写方不能抽象",
+   "refs": [
+    "JCComp.comp_writer_bound",
+    "TDAudit.comp_ctx"
+   ],
+   "states": "充分的写方观察在至少两条报文的写方上是单射；用商来说，没有合法读方能区分的写方只有它自己。",
+   "premises": [
+    "先抽象再组合",
+    "全部 Valid 读方",
+    "Q-CROSS",
+    "至少两条报文"
+   ],
+   "scope": "合成组件语言",
+   "does_not_say": "是可区分性要求，不是存储或验证成本；对受限的读方类不成立。",
+   "consequence": "想得到有内容的写方抽象，必须限制读方类。",
+   "relaxed_by": "受限读方类，或先组合再抽象。",
+   "assumptions": [
+    "TA-03",
+    "TA-11",
+    "TA-13"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-29",
+   "line": "JDC",
+   "name": "执行与组合之间有严格的信息差距",
+   "refs": [
+    "JCComp.comp_gap",
+    "JCComp.comp_reader_bound",
+    "JCComp.all_keyed"
+   ],
+   "states": "T₁ 判断每条组合出的执行都正确，但单有写方边界（加上字节数）对组合不充分；写方本身加读方在每个输入上的起点终点足够。",
+   "premises": [
+    "同 TC-28",
+    "读方下界要求没有报文结束在输入末尾"
+   ],
+   "scope": "合成组件语言",
+   "does_not_say": "差距只证明在写方一侧。",
+   "consequence": "单条执行上的最小性不能当作组件描述的最小性来引用。",
+   "relaxed_by": "同 TC-28。",
+   "assumptions": [
+    "TA-03",
+    "TA-11"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-30",
+   "line": "JDC",
+   "name": "安全或违反都不是一对单侧谓词的合取",
+   "refs": [
+    "JCComp.answer_not_rect",
+    "TDAudit.no_exact_contract"
+   ],
+   "states": "没有一对写方谓词与读方谓词，其合取恰好是违反的组合；也没有一对恰好是安全的组合。",
+   "premises": [
+    "组件级",
+    "违反一侧：全部 Valid 读方；安全一侧：任何满足 Cuts 的读方类"
+   ],
+   "scope": "合成组件语言",
+   "does_not_say": "不排除多份合同、参数化的合同或只保证一部分安全组合的合同。",
+   "consequence": "一份合同必然损失一些安全组合。",
+   "relaxed_by": "合同族（TC-31）。",
+   "assumptions": [
+    "TA-03"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-31",
+   "line": "TD",
+   "name": "有限多份可靠合同不能覆盖全部安全组合",
+   "refs": [
+    "TDAudit.no_finite_contracts"
+   ],
+   "states": "任给有限多份可靠的（写方条件，读方条件）合同，总有一个安全的组合不满足其中任何一份；两个目标分别成立。",
+   "premises": [
+    "合同是两个独立单侧条件的合取",
+    "读方类能在任意字节数处切断输入（Cuts）：全部合法读方与合成语言都满足"
+   ],
+   "scope": "合成组件语言；写方报文长度无界",
+   "does_not_say": "不排除无穷或参数化的合同族；不说明覆盖一部分组合的价值。",
+   "consequence": "合同理论要么有参数（共享的分界描述），要么写明放弃哪些安全组合。",
+   "relaxed_by": "参数化；限制长度。",
+   "assumptions": [
+    "TA-03",
+    "TA-11"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-32",
+   "line": "JDC",
+   "name": "只知道消费多少，推不出任何目标",
+   "refs": [
+    "JCComp.consumption_not_enough"
+   ],
+   "states": "两个读方消费相同而目标真值不同。",
+   "premises": [
+    "合成组件语言"
+   ],
+   "scope": "见证",
+   "does_not_say": "不说明真实读方不给出报文终点。",
+   "consequence": "读方事实必须独立地给出报文终点。",
+   "relaxed_by": "—",
+   "assumptions": [
+    "TA-13"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-33",
+   "line": "JDC",
+   "name": "键在受限读方类上足够，但不能省到只剩边界",
+   "refs": [
+    "JCComp.keyed_comp",
+    "JCComp.dsl_keyed",
+    "JCComp.dsl_needs_delims"
+   ],
+   "states": "读方只通过键读字节时，键加写方边界足以组合；合成语言的键是长度与定界字节的位置，只留边界仍不够。",
+   "premises": [
+    "KeyedBy",
+    "读方类受限"
+   ],
+   "scope": "合成语言",
+   "does_not_say": "没有证明键最粗（CO-06）。",
+   "consequence": "这是目前唯一已知的、对组件非平凡的充分抽象。",
+   "relaxed_by": "—",
+   "assumptions": [
+    "TA-11",
+    "TA-13"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-34",
+   "line": "JDC",
+   "name": "读方描述的语言有表示不了的读方",
+   "refs": [
+    "NgxNode.cuts_ok"
+   ],
+   "states": "Node.js 读方的定理需要关于读取切分的前提。PR 535 在抽象层面给出：有读方不能由任何只看剩余字节的描述逐输入地表示。",
+   "premises": [
+    "PR 535 的结论针对只看剩余字节、逐输入相等的表示"
+   ],
+   "scope": "PR 535 的见证是构造的读方，不是真实软件",
+   "does_not_say": "不说明只求报文起点终点一致时也不可表示。",
+   "consequence": "组件级下界依赖一个过窄的读方模型，推广前要重证。",
+   "relaxed_by": "加入状态或切分点。",
+   "assumptions": [
+    "TA-13",
+    "TA-04"
+   ],
+   "pending": [
+    {
+     "ref": "JCIndep.rdesc_not_universal",
+     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+    },
+    {
+     "ref": "JCIndep.faithful_not_sim",
+     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+    },
+    {
+     "ref": "JCReady.faithful_needed",
+     "source": "PR 535（分支 claude/project-thread-b0fq2h，未合并）"
+    }
+   ]
+  }
+ ]
+}
