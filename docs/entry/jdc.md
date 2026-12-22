@@ -168,7 +168,7 @@
 | `JCIndep.t1_adapt_legal` | 候选无关的读方、写方事实经 T₁ 适配总得到合法执行 | — |
 
 <!-- entry results-main 1197 -->
-- **CO-10：不依赖 nginx 解析器的长度字段读方。** 只按 RFC 9112 报文长度规则写成的读方，在任意条正常请求组成的流上与 nginx 模型的读取记录完全相同，所以 T₁ 的两个判定也相同，写方分段任意；不以 nginx 接受为前提。读方依赖 24 个定义，nginx 解析模型的描述是 176 个。这说明 T₁ 的组件描述可以独立于实现；但正常请求上本来就没有分歧，分歧所在的输入（例如单独的 LF 作行尾）还没有这样的描述（CO-11）。见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md)。
+- **CO-10：不依赖 nginx 解析器的长度字段读方。** 只按 RFC 9112 报文长度规则写成的读方，在任意条正常请求组成的流上与 nginx 模型的读取记录完全相同，所以 T₁ 的两个判定也相同，写方分段任意；不以 nginx 接受为前提。读方依赖 25 个定义，nginx 解析模型的描述是 176 个。这说明 T₁ 的组件描述可以独立于实现；但正常请求上本来就没有分歧，分歧所在的输入见 CO-11。见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md)。
 
 <!-- entry results-proved 1302 -->
 - CO-10：nginx 解析模型接受每条正常请求并在预期处结束；规范读方与它在正常请求流上记录一致、T₁ 判定一致；类外不一致的见证。全部不含公理。
@@ -177,7 +177,7 @@
 | CO-10：独立的长度字段读方 | 完成，限正常请求类；五个问题中第 2、4 问有条件肯定，第 3 问仍未决；下一步 CO-11；`make check-jdc` | [`jd-c-co10-v1.md`](jd-c-co10-v1.md) |
 
 <!-- entry limitations-scope 3323 -->
-- **独立的长度字段读方（CO-10）**：只在正常请求类上与 nginx 模型一致；不读 chunked，不表达单独的 LF 作行尾等偏差，因此不能解释分歧（CO-11）；一致性针对模型，不是 C 程序。见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md) 第 2、7 节。
+- **独立的长度字段读方（CO-10）**：只在正常请求类上与 nginx 模型一致；不读 chunked；单独的 LF 见 CO-11；一致性针对模型，不是 C 程序。见 [`jd-c-co10-v1.md`](jd-c-co10-v1.md) 第 2、7 节。
 
 <!-- entry architecture-relations 6967 -->
 | RFC 长度字段读方 → nginx 模型（CO-10） | 定理：`JCLen.len_normal`、`JCLenNgx.ngx_normal`、`JCLenNgx.len_agrees`、`JCLenNgx.len_t1` | `theories/JCLen.v`、`theories/JCLenNgx.v`、`evidence/jd/candidates/registry.json` | 正常请求类之外的偏差（CO-11） |
@@ -199,3 +199,35 @@
 | `JCLenNgx.normal_safe`、`JCLenNgx.split_end` | 写方按请求分段则两个目标都不违反；把两条当成一条则违反 Q-END | `Normal`；后者为例子 |
 | `JCLenNgx.len_spec` | RFC 接收关系接受正常请求时，结束位置与规范读方相同 | `ngx_agree_profile` |
 | `JCLenNgx.len_not_faithful`、`JCLenNgx.len_no_chunked` | 正常请求类之外两者不一致 | 例子 |
+
+<!-- entry results-main 1197 -->
+- **CO-11（第一部分）：单独的 LF 作为有独立来源的读方参数。** 单独的 LF 有三种 RFC 允许的读法：当行尾（RFC 9112 §2.2），拒绝，或换成空格（RFC 9110 §5.5）。CO-10 的读方加上这个参数后，三种读法在正常请求上结果相同；nginx 模型对应「当行尾」，并在每行可用 CRLF 或单独 LF 结尾的请求流上与读方记录一致。三种读法在同一条请求上切分不同：按「当行尾」定界、原样转发的写方，配「换成空格」的读方，T₁ 判出 Q-END 违反。这是 T₁ 第一次用两份都有独立来源的描述判出违反；但仓库里没有取「换成空格」的实现，nginx 作为前端也不原样转发，所以只是模型内的线索。见 [`jd-c-co11-v1.md`](jd-c-co11-v1.md)。
+
+<!-- entry results-proved 1302 -->
+- CO-11：单独 LF 的三种读法作为读方参数；在正常请求上不起作用；nginx 模型对应「当行尾」并在每行任意行尾的请求流上一致；三种读法切分不同，原样转发的写方配「换成空格」的读方违反 Q-END。全部不含公理。
+
+<!-- entry roadmap-done 1998 -->
+| CO-11（第一部分）：单独的 LF | 完成：参数 PA-08 的三个取值出自 RFC；nginx 模型取「当行尾」；模型内的 Q-END 见证；chunked 未做；`make check-jdc` | [`jd-c-co11-v1.md`](jd-c-co11-v1.md) |
+
+<!-- entry limitations-scope 3323 -->
+- **单独 LF 的读方参数（CO-11）**：只在模型内；没有取「换成空格」的已知实现，原样转发的写方也没有对应实现，所以 Q-END 见证不是已知的现实分歧；chunked 未做。见 [`jd-c-co11-v1.md`](jd-c-co11-v1.md) 第 0、7 节。
+
+<!-- entry architecture-relations 6967 -->
+| RFC 的单独 LF 读法 → T₁ 读方参数 → nginx 模型（CO-11） | 定理：`JCLf.lf_normal`、`JCLf.ngx_lnormal`、`JCLf.lf_agrees`、`JCLf.lf_pair` | `theories/JCLf.v`、`evidence/jd/candidates/registry.json` | 各实现取哪个值（IV 一侧的证据）；chunked |
+
+<!-- entry guide-paths 8155 -->
+10. [`jd-c-co11-v1.md`](jd-c-co11-v1.md)：CO-11 报告，单独的 LF 作为读方参数。第 1 节是参数的来源，第 4 节是见证。定理在 `theories/JCLf.v`。
+
+<!-- entry theorems-lines 3312 -->
+
+## 单独的 LF 作为读方参数（CO-11）
+
+见 [`jd-c-co11-v1.md`](jd-c-co11-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCLf.lf_valid`、`JCLf.lf_normal` | 三种读法都是合法描述，在 CO-10 的正常请求上结果相同 | 后者：`Normal` |
+| `JCLf.lf_end_normal`、`JCLf.ngx_lnormal` | 「当行尾」与 nginx 模型都在每行任意行尾的正常请求末尾结束 | `LNormal` |
+| `JCLf.lf_agrees`、`JCLf.lf_t1` | 流上记录相同，T₁ 判定相同，写方分段任意 | `LNormal`；nginx 不提前应答并关闭 |
+| `JCLf.lf_modes`、`JCLf.lf_not_faithful` | 三种读法在同一请求上切分不同；只有「当行尾」可能与 nginx 模型忠实 | 例子 |
+| `JCLf.lf_pair` | 按「当行尾」定界原样转发的写方，配「换成空格」的读方违反 Q-END；配另两种都不违反 | 例子，模型内 |

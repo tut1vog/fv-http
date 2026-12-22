@@ -44,11 +44,12 @@ Proof. destruct b; vm_compute; intros H; first [discriminate H|repeat split; dis
 Lemma nb_dig b : dig b = NgxReqLine.is_digit b.
 Proof. reflexivity. Qed.
 
-Lemma ngx_rl_normal q x : Normal q -> NgxReqLine.ngx_reqline (q_rl q ++ crlf ++ x) = NgxReqLine.LDone (q_m q, q_t q, (1, 1)) x.
+Lemma ngx_rl_eol q e x : Normal q -> (e = [CR; LF] \/ e = [LF]) ->
+  NgxReqLine.ngx_reqline (q_rl q ++ e ++ x) = NgxReqLine.LDone (q_m q, q_t q, (1, 1)) x.
 Proof.
-  intros H. destruct (n_method q H) as (N & Hm & Nc & _). destruct (n_target q H) as (u & Et & Hu).
+  intros H He. destruct (n_method q H) as (N & Hm & Nc & _). destruct (n_target q H) as (u & Et & Hu).
   unfold NgxReqLine.ngx_reqline. apply NgxReqLine.ngx_reqline_complete; [|lia].
-  exists [], (q_rl q), crlf. split; [reflexivity|split; [constructor|split; [|left; reflexivity]]].
+  exists [], (q_rl q), e. split; [reflexivity|split; [constructor|split; [|exact He]]].
   unfold q_rl. change (str "HTTP/1.1") with (NgxReqLine.http_1_dot ++ [Byte.x31] ++ []).
   change (1, 1) with (1, decimal_value [Byte.x31]). apply (NgxReqLine.NL_ver _ _ _ true).
   - exact N.
@@ -66,6 +67,9 @@ Proof.
   - vm_compute. lia.
   - constructor.
 Qed.
+
+Lemma ngx_rl_normal q x : Normal q -> NgxReqLine.ngx_reqline (q_rl q ++ crlf ++ x) = NgxReqLine.LDone (q_m q, q_t q, (1, 1)) x.
+Proof. intros H. apply ngx_rl_eol; [exact H|left; reflexivity]. Qed.
 
 (** ** The fields *)
 Lemma sp_trim_tidy v : visible (hd x61 v) = true -> visible (last v x61) = true -> Deviation.sp_trim (SP :: v) = v.
@@ -284,17 +288,18 @@ Proof.
 Qed.
 
 (** ** nginx on a normal request *)
-Theorem ngx_normal lim q y : Normal q ->
-  NgxReq.ngx_req lim (q_bytes q ++ y) = NgxReq.NAccept (q_m q) (q_t q) (1, 1) (q_fs q) (q_body q) y (q_close q).
+(** Once the request line and the fields are read as they are written,
+    nginx's request handling ends a normal request after its body. *)
+Lemma ngx_from lim q x x1 y : Normal q ->
+  NgxReqLine.ngx_reqline x = NgxReqLine.LDone (q_m q, q_t q, (1, 1)) x1 ->
+  NgxHeaders.ngx_headers x1 = NgxHeaders.HDone (q_fs q) (q_body q ++ y) ->
+  NgxReq.ngx_req lim x = NgxReq.NAccept (q_m q) (q_t q) (1, 1) (q_fs q) (q_body q) y (q_close q).
 Proof.
-  intros H. pose proof (normal_fields q H) as F. unfold NgxReq.ngx_req.
-  replace (q_bytes q ++ y) with (q_rl q ++ crlf ++ (f_lines (q_fs q) ++ crlf ++ (q_body q ++ y)))
-    by (unfold q_bytes, q_head; rewrite <- !app_assoc; reflexivity).
-  rewrite (ngx_rl_normal q _ H). destruct (n_method q H) as (_ & _ & Nc & Nt). destruct (n_target q H) as (u & Et & _).
+  intros H Erl Ehd. unfold NgxReq.ngx_req. rewrite Erl. destruct (n_method q H) as (_ & _ & Nc & Nt). destruct (n_target q H) as (u & Et & _).
   assert (C : bytes_eqb (q_m q) (NgxReq.s2b "CONNECT") = false) by (apply not_true_iff_false; intros X; exact (Nc (proj1 (bytes_eqb_eq _ _) X))).
   assert (T : bytes_eqb (q_m q) (NgxReq.s2b "TRACE") = false) by (apply not_true_iff_false; intros X; exact (Nt (proj1 (bytes_eqb_eq _ _) X))).
   replace (NgxReq.rl_host (q_m q) (q_t q)) with (@None bytes) by (unfold NgxReq.rl_host; rewrite C, Et; reflexivity).
-  cbn [fst Nat.eqb]. unfold NgxHeaders.ngx_headers. rewrite ngx_fields_normal by first [exact F|lia].
+  cbn [fst Nat.eqb]. rewrite Ehd.
   destruct (n_host q H) as (h & Eh & Hh).
   destruct (handle_all_normal (q_fs q) NgxReq.nix0) as (s & -> & S1 & S2 & S3 & S4).
   { exact (n_single q H). } { discriminate. } { rewrite Eh. constructor; [exact (host_ok h Hh)|constructor]. }
@@ -316,6 +321,16 @@ Proof.
   - destruct B as (N & D & V). rewrite (atoof_ok v _ N D V (n_size q H)). rewrite Nat2N.id.
     replace (length (q_body q ++ y) <? length (q_body q)) with false by (symmetry; apply Nat.ltb_ge; rewrite length_app; lia).
     rewrite firstn_app, firstn_all, Nat.sub_diag, skipn_app, skipn_all, Nat.sub_diag. cbn [firstn skipn app]. rewrite app_nil_r, K. reflexivity.
+Qed.
+
+Theorem ngx_normal lim q y : Normal q ->
+  NgxReq.ngx_req lim (q_bytes q ++ y) = NgxReq.NAccept (q_m q) (q_t q) (1, 1) (q_fs q) (q_body q) y (q_close q).
+Proof.
+  intros H. apply (ngx_from lim q _ (f_lines (q_fs q) ++ crlf ++ (q_body q ++ y))); [exact H| |].
+  - replace (q_bytes q ++ y) with (q_rl q ++ crlf ++ (f_lines (q_fs q) ++ crlf ++ (q_body q ++ y)))
+      by (unfold q_bytes, q_head; rewrite <- !app_assoc; reflexivity).
+    apply ngx_rl_normal, H.
+  - unfold NgxHeaders.ngx_headers. apply ngx_fields_normal; [exact (normal_fields q H)|lia].
 Qed.
 
 (** ** Agreement on streams *)

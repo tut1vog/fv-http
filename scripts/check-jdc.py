@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks of the registry of candidate theories (docs/jd-c-v1.md, JDC01-JDC10;
 docs/jd-c-ii-v1.md, JD-F15, JDC11-JDC20; docs/jd-c-iii-v1.md, JDC21-JDC30; docs/jd-c-co08-v1.md, CO-08;
-docs/jd-c-iv-v1.md, JDC31-JDC40; docs/jd-c-co10-v1.md, CO-10).
+docs/jd-c-iv-v1.md, JDC31-JDC40; docs/jd-c-co10-v1.md, CO-10; docs/jd-c-co11-v1.md, CO-11).
 
   check-jdc.py            the registry evidence/jd/candidates/registry.json:
                           every candidate fills the same adapter fields; every
@@ -33,6 +33,7 @@ REG, DOC, DOC2, DOC3 = "evidence/jd/candidates/registry.json", "docs/jd-c-v1.md"
 DOC4 = "docs/jd-c-co08-v1.md"
 DOC5 = "docs/jd-c-iv-v1.md"
 DOC6 = "docs/jd-c-co10-v1.md"
+DOC7 = "docs/jd-c-co11-v1.md"
 VALUES = {"PROVED", "CONDITIONAL", "REFUTED", "OPEN", "NOT_APPLICABLE"}
 KINDS = {"PROOF", "EMPIRICAL", "HYPOTHESIS", "DESIGN"}
 ADAPTER = ["component", "composition", "observation", "verdict", "knowledge", "external", "refs"]
@@ -238,6 +239,7 @@ def main():
     text4 = open(path(DOC4), encoding="utf-8").read()
     text5 = open(path(DOC5), encoding="utf-8").read()
     text6 = open(path(DOC6), encoding="utf-8").read()
+    text7 = open(path(DOC7), encoding="utf-8").read()
     for i in [c["id"] for c in reg["components"]] + ["CO-08", "CO-09"]:
         if i not in text4 + text5:
             err(f"{DOC4}, {DOC5}: {i} is not in the reports")
@@ -245,10 +247,10 @@ def main():
         if x["nondegeneracy"] not in reg["nondegeneracy"]:
             err(f"{x['id']}: nondegeneracy {x['nondegeneracy']}")
         refs(x["id"], x["refs"] + x["roots"])
-        if x["id"] not in text5 + text6:
-            err(f"{DOC5}, {DOC6}: {x['id']} is not in the reports")
+        if x["id"] not in text5 + text6 + text7:
+            err(f"{DOC5}, {DOC6}, {DOC7}: {x['id']} is not in the reports")
     dsizes = {x["id"]: x["definitions"] for x in reg["descriptions"]}
-    for doc, t in ((DOC5, text5), (DOC6, text6)):
+    for doc, t in ((DOC5, text5), (DOC6, text6), (DOC7, text7)):
         for i, n in re.findall(r"<!-- jdc:desc\.(DS-\d+) -->(\d+)<!-- /jdc -->", t):
             if dsizes.get(i) != int(n):
                 err(f"{doc}: size of {i} is {dsizes.get(i)}, the text says {n}")
@@ -263,6 +265,12 @@ def main():
     for r in set(re.findall(r"`(JC\w+\.\w+)`", text6)):
         if not known(r):
             err(f"{DOC6}: no {r}")
+    for i in ["CO-11", "PA-08"]:
+        if i not in text7:
+            err(f"{DOC7}: {i} is not in the report")
+    for r in set(re.findall(r"`(JC\w+\.\w+)`", text7)):
+        if not known(r):
+            err(f"{DOC7}: no {r}")
     for r in set(re.findall(r"`(JC\w+\.\w+)`", text5)):
         if not known(r):
             err(f"{DOC5}: no {r}")
@@ -270,7 +278,7 @@ def main():
         if not known(r):
             err(f"{DOC4}: no {r}")
     text3 = open(path(DOC3), encoding="utf-8").read()
-    for i in [*grades, *pids, "CO-08"]:
+    for i in [*grades, *[p for p in pids if p != "PA-08"], "CO-08"]:
         if i not in text3:
             err(f"{DOC3}: {i} is not in the report")
     for i in re.findall(r"\b(?:CO|DG)-\d+\b", text3):

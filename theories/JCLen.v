@@ -65,19 +65,30 @@ Definition vals (k : bytes) (ls : list bytes) : list bytes :=
 Definition dig (b : byte) : bool := (48 <=? bnat b) && (bnat b <=? 57).
 Definition is_close (v : bytes) : bool := bytes_eqb (lower v) (str "close").
 
+(** After a head of [h] bytes whose field lines are [ls], with [r] still
+    unread: where the message ends. *)
+Definition len_body (h : nat) (ls : list bytes) (r : bytes) : option (nat * nat * bool) :=
+  let k := existsb is_close (vals (str "connection") ls) in
+  match vals (str "transfer-encoding") ls, vals (str "content-length") ls with
+  | [], [] => Some (h, h, k)
+  | [], [v] => let n := decimal_value v in
+               if negb (bytes_eqb v []) && forallb dig v && (n <=? length r) then Some (h + n, h + n, k) else None
+  | _, _ => None
+  end.
+
 Definition len_read : rdesc := fun x =>
   match head [] [] x with
-  | Some (_ :: ls, r) =>
-      let k := existsb is_close (vals (str "connection") ls) in
-      let h := length x - length r in
-      match vals (str "transfer-encoding") ls, vals (str "content-length") ls with
-      | [], [] => Some (h, h, k)
-      | [], [v] => let n := decimal_value v in
-                   if negb (bytes_eqb v []) && forallb dig v && (n <=? length r) then Some (h + n, h + n, k) else None
-      | _, _ => None
-      end
+  | Some (_ :: ls, r) => len_body (length x - length r) ls r
   | _ => None
   end.
+
+Lemma len_body_le h ls r m c k : len_body h ls r = Some (m, c, k) -> h <= m /\ m = c /\ m <= h + length r.
+Proof.
+  unfold len_body. destruct (vals (str "transfer-encoding") ls); [|discriminate].
+  destruct (vals (str "content-length") ls) as [|v [|? ?]]; [|destruct (_ && _) eqn:B|]; try discriminate.
+  - intros H. injection H as <- <- _. lia.
+  - intros H. injection H as <- <- _. apply andb_true_iff in B as [_ B]. apply Nat.leb_le in B. lia.
+Qed.
 
 Lemma head_shrinks : forall n x acc ls hs r, length x <= n -> head acc ls x = Some (hs, r) -> length r < length x.
 Proof.
@@ -90,11 +101,7 @@ Qed.
 Theorem len_valid : Valid len_read.
 Proof.
   intros s m c k H. unfold len_read in H. destruct (head [] [] s) as [[[|l ls] r]|] eqn:E; try discriminate.
-  apply (head_shrinks _ _ _ _ _ _ (le_n _)) in E. cbv zeta in H.
-  destruct (vals (str "transfer-encoding") ls); [|discriminate].
-  destruct (vals (str "content-length") ls) as [|v [|? ?]]; [|destruct (_ && _) eqn:B|]; try discriminate.
-  - injection H as <- <- _. lia.
-  - injection H as <- <- _. apply andb_true_iff in B as [_ B]. apply Nat.leb_le in B. lia.
+  apply (head_shrinks _ _ _ _ _ _ (le_n _)) in E. apply len_body_le in H. lia.
 Qed.
 
 (** ** Normal requests *)
@@ -230,28 +237,39 @@ Qed.
 Lemma normal_fields q : Normal q -> FieldsOk (q_fs q).
 Proof. intros H. split; [exact (n_names q H)|exact (n_values q H)]. Qed.
 
-Theorem len_normal q y : Normal q -> len_read (q_bytes q ++ y) = Some (length (q_bytes q), length (q_bytes q), q_close q).
+Lemma head_normal q y : Normal q -> head [] [] (q_bytes q ++ y) = Some (q_rl q :: map f_line (q_fs q), q_body q ++ y).
 Proof.
-  intros H. pose proof (normal_fields q H) as F. unfold len_read.
-  assert (E : head [] [] (q_bytes q ++ y) = Some (q_rl q :: map f_line (q_fs q), q_body q ++ y)).
-  { unfold q_bytes, q_head. rewrite <- !app_assoc. rewrite (head_line (q_rl q) [] []).
-    - rewrite head_fields by exact F. reflexivity.
-    - destruct (n_method q H) as (_ & Hm & _). destruct (n_target q H) as (u & Et & Hu). unfold q_rl. rewrite Et.
-      apply Forall_app. split; [|constructor; [reflexivity|constructor; [reflexivity|apply Forall_app; split; [|repeat constructor]]]].
-      + eapply Forall_impl; [|exact Hm]. intros b Hb. apply bf_vchar, bf_up_vchar, Hb.
-      + eapply Forall_impl; [|exact Hu]. intros b Hb. apply bf_vchar, bf_vis_vchar, Hb.
-    - unfold q_rl. destruct (n_method q H) as (N & _). intros X. apply app_eq_nil in X as (_ & X). apply app_eq_nil in X as (X & _). exact (N X). }
-  rewrite E. cbv zeta. rewrite !vals_fields by first [exact F|repeat constructor]. rewrite (n_te q H).
-  assert (L : length (q_bytes q ++ y) - length (q_body q ++ y) = length (q_head q)).
-  { unfold q_bytes. rewrite !length_app. lia. }
-  rewrite L. fold (q_close q). pose proof (n_length q H) as B.
+  intros H. pose proof (normal_fields q H) as F.
+  unfold q_bytes, q_head. rewrite <- !app_assoc. rewrite (head_line (q_rl q) [] []).
+  - rewrite head_fields by exact F. reflexivity.
+  - destruct (n_method q H) as (_ & Hm & _). destruct (n_target q H) as (u & Et & Hu). unfold q_rl. rewrite Et.
+    apply Forall_app. split; [|constructor; [reflexivity|constructor; [reflexivity|apply Forall_app; split; [|repeat constructor]]]].
+    + eapply Forall_impl; [|exact Hm]. intros b Hb. apply bf_vchar, bf_up_vchar, Hb.
+    + eapply Forall_impl; [|exact Hu]. intros b Hb. apply bf_vchar, bf_vis_vchar, Hb.
+  - unfold q_rl. destruct (n_method q H) as (N & _). intros X. apply app_eq_nil in X as (_ & X). apply app_eq_nil in X as (X & _). exact (N X).
+Qed.
+
+(** The field lines of a normal request fix where it ends, whatever the
+    head's length and whatever follows the body. *)
+Lemma body_normal q h y : Normal q ->
+  len_body h (map f_line (q_fs q)) (q_body q ++ y) = Some (h + length (q_body q), h + length (q_body q), q_close q).
+Proof.
+  intros H. pose proof (normal_fields q H) as F. unfold len_body.
+  rewrite !vals_fields by first [exact F|repeat constructor]. rewrite (n_te q H). fold (q_close q).
+  pose proof (n_length q H) as B.
   pose proof (n_single q H (str "content-length") ltac:(right; left; reflexivity)) as S.
   destruct (fvals (str "content-length") (q_fs q)) as [|v [|? ?]]; [|destruct B as (N & D & V)|cbn in S; lia].
-  - unfold q_bytes. rewrite B, app_nil_r. reflexivity.
+  - rewrite B. cbn. rewrite Nat.add_0_r. reflexivity.
   - rewrite V. replace (forallb dig v) with true by (symmetry; apply forallb_forall, Forall_forall; exact D).
     replace (length (q_body q) <=? length (q_body q ++ y)) with true by (symmetry; apply Nat.leb_le; rewrite length_app; lia).
-    replace (bytes_eqb v []) with false by (destruct v; [congruence|reflexivity]).
-    unfold q_bytes. rewrite length_app. reflexivity.
+    replace (bytes_eqb v []) with false by (destruct v; [congruence|reflexivity]). reflexivity.
+Qed.
+
+Theorem len_normal q y : Normal q -> len_read (q_bytes q ++ y) = Some (length (q_bytes q), length (q_bytes q), q_close q).
+Proof.
+  intros H. unfold len_read. rewrite (head_normal q y H).
+  replace (length (q_bytes q ++ y) - length (q_body q ++ y)) with (length (q_head q)) by (unfold q_bytes; rewrite !length_app; lia).
+  rewrite (body_normal q _ y H). unfold q_bytes. rewrite length_app. reflexivity.
 Qed.
 
 (** ** Streams of normal requests *)

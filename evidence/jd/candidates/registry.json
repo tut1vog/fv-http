@@ -640,10 +640,13 @@
    "needed_for": "T1 的独立组件描述能否表达两个读方的不同读法",
    "refs": [
     "JCLenNgx.len_not_faithful",
-    "JCLenNgx.len_no_chunked"
+    "JCLenNgx.len_no_chunked",
+    "JCLf.lf_agrees",
+    "JCLf.lf_pair"
    ],
    "priority": "最高",
-   "part_of": "CO-01"
+   "part_of": "CO-01",
+   "progress": "单独的 LF 完成（JCLf.lf_agrees、JCLf.lf_pair，见 docs/jd-c-co11-v1.md）；chunked 未做；LfSp 与原样转发的写方没有实现事实"
   }
  ],
  "interface": {
@@ -1250,6 +1253,27 @@
     "JCBound.Fits",
     "CO-02"
    ]
+  },
+  {
+   "id": "PA-08",
+   "candidate": "T1",
+   "parameter": "单独的 LF 的读法（LfEnd、LfReject、LfSp）",
+   "role": "读方怎样分行，决定头部在哪里结束",
+   "needs": [
+    "G-SPEC",
+    "G-IMPL"
+   ],
+   "current": "G-SPEC",
+   "status": "CONDITIONAL",
+   "condition": "取值空间出自 RFC 9112 §2.2 与 RFC 9110 §5.5；nginx 取 LfEnd 只在模型层证明（JCLf.lf_agrees）；LfSp 没有已知实现",
+   "uncertainty": "每个实现取哪个值要逐个确认",
+   "scope": "JCLf.lf_read",
+   "refs": [
+    "JCLf.lf_read",
+    "JCLf.lf_agrees",
+    "JCLf.lf_not_faithful",
+    "CO-11"
+   ]
   }
  ],
  "readiness": {
@@ -1322,10 +1346,10 @@
      "scope": "nginx 作为读方，可转发的请求流"
     },
     {
-     "math": "OPEN",
-     "evidence": "OPEN：PA-01–PA-04 都是合成的",
-     "assumptions": "—",
-     "scope": "—"
+     "math": "CONDITIONAL：PA-08 的取值空间出自 RFC，nginx 模型取 LfEnd（JCLf.lf_agrees）",
+     "evidence": "CONDITIONAL：PA-08 为 G-SPEC，nginx 的取值在模型层；PA-01–PA-04 仍是合成的",
+     "assumptions": "nginx 模型；LfSp 没有已知实现",
+     "scope": "单独的 LF"
     },
     {
      "math": "PROVED：JCComp.t1_derived；JCReady.faithful_enough、JCReady.faithful_needed；nginx 模型上 JCNgx.ngx_t1",
@@ -1668,7 +1692,7 @@
     "JCLen.len_read",
     "JCComp.run"
    ],
-   "definitions": 24,
+   "definitions": 25,
    "modules": [
     "Bytes",
     "JCComp",
@@ -1680,6 +1704,29 @@
     "JCLen.len_valid",
     "JCLenNgx.len_agrees",
     "JCLenNgx.len_not_faithful"
+   ]
+  },
+  {
+   "id": "DS-05",
+   "kind": "规范读方",
+   "what": "DS-04 加上单独 LF 的三种 RFC 读法（参数 PA-08）",
+   "roots": [
+    "JCLf.lf_read",
+    "JCComp.run"
+   ],
+   "definitions": 34,
+   "modules": [
+    "Bytes",
+    "JCComp",
+    "JCLen",
+    "JCLf"
+   ],
+   "nondegeneracy": "性质充分抽象",
+   "scope": "取 LfEnd 时：每行以 CRLF 或单独 LF 结尾的正常请求流（JCLf.LNormal）",
+   "refs": [
+    "JCLf.lf_valid",
+    "JCLf.lf_agrees",
+    "JCLf.lf_not_faithful"
    ]
   }
  ],
@@ -1703,10 +1750,11 @@
    "status": "CONDITIONAL",
    "refs": [
     "JCLenNgx.len_agrees",
-    "JCIndep.faithful_reads_field"
+    "JCIndep.faithful_reads_field",
+    "JCLf.lf_agrees"
    ],
-   "note": "读方 24 个定义，nginx 解析模型的描述 176 个；下界：描述 nginx 必须读长度字段",
-   "condition": "正常请求类 JCLen.Normal；nginx 不提前应答并关闭"
+   "note": "读方 25 个定义（加上单独 LF 的参数为 34），nginx 解析模型的描述 176 个；下界：描述 nginx 必须读长度字段",
+   "condition": "正常请求类，每行可用 CRLF 或单独 LF 结尾（JCLf.LNormal）；nginx 不提前应答并关闭"
   },
   {
    "q": "T1 是否减少了实现符合性证明成本",
@@ -1723,10 +1771,11 @@
    "status": "CONDITIONAL",
    "refs": [
     "JCLenNgx.len_t1",
-    "JCLenNgx.len_not_faithful"
+    "JCLenNgx.len_not_faithful",
+    "JCLf.lf_t1"
    ],
    "note": "读方描述的定义闭包不含 nginx；类外的分歧还没有描述",
-   "condition": "正常请求类 JCLen.Normal；nginx 不提前应答并关闭"
+   "condition": "正常请求类，每行可用 CRLF 或单独 LF 结尾（JCLf.LNormal）；nginx 不提前应答并关闭"
   },
   {
    "q": "T1 是否具有优于 T0 的现实解释证据",
