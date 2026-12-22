@@ -197,6 +197,7 @@ flowchart TD
 | 抽象系统 → 系统级保证（MT-III-D） | 已证（一般抽象层） | `MTSystem.transfer_all_iff`、`MTSystem.exact_all_iff`、`MTSystem.uniform_sys_iff`、`MTSystem.syseq_not_ctx` | 单向包含只支持抽象到具体的安全迁移；复用 `PFTransfer.safe_transfer`，见 [`mt-v9.md`](mt-v9.md) |
 | 公开走私研究 → 现有理论（理论解释能力评价 EVAL） | 概念（评价，不是定理）；EVAL-I 完成基准，未评分 | `docs/eval-protocol.md`、`docs/eval-v1.md`、`evidence/eval/`、`scripts/check-eval.py` | 分母由来源章节决定，「没有模型」不是排除理由；事实不含 fv-http 用语；已有定理按源码陈述与散列登记，固定实例不能当作全称；分类最多支持 L1，循环论证最多 L2，L4 需要 I 类依据 |
 | 语义表示 → 有效判定（MT-IV-A） | 基础已证（一般抽象层） | `MTEffPres.post_dec`、`MTEffPres.cover_encoder`、`MTEffPres.transport_code`、`MTEffPres.uniform_all_lem` | `MTEffPres.rawrep_pres`、`MTEffPres.decidable_booldec` 桥接 MT-I 与 MT-II 的定义；函数存在不等于算法，见 [`mt-v10.md`](mt-v10.md) |
+| 有限性 → 可判定性（MT-IV-B） | 条件性（一般抽象层） | `MTFinite.reach_dec`、`MTFinite.enum_cutoff_decides`、`MTFinite.image_listing_lpo` | 每种有限性都要配有效数据；复用 `MTDecision.enum_decidable`、`bounded_cutoff`，见 [`mt-v11.md`](mt-v11.md) |
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 <!-- END entry architecture-relations -->
 
