@@ -1,0 +1,1528 @@
+{
+ "schema": "eval-prior-results/1",
+ "note": "EVAL08：既有 SD、DA、PS、EV、P3、MT 与各分支成果的索引。每条定理按 Rocq 源码中的实际陈述登记（sha256 是去注释、压缩空白后的陈述），量词、前提与结论由登记者读陈述写出，不采信文档摘要。links 给每个现象恰一条索引：claimed_by 是把它对到该现象的已有文档；空表表示登记者没有找到。本文件不含任何评分，也不表示链接的定理能解释该现象。",
+ "theorems": [
+  {
+   "name": "Ambiguity.req_unique",
+   "file": "theories/Ambiguity.v",
+   "kind": "theorem",
+   "sha256": "0cb8faaa9dd5e6bdaf231c077bcc2ea2b09d2d400a3a4beb689606a4f8597835",
+   "shape": "universal",
+   "quantifiers": "∀ profile p q，∀ 字节 x",
+   "premises": [
+    "p 在 x 上接受出 r1、余下 rest1",
+    "q 在 x 上接受出 r2、余下 rest2"
+   ],
+   "conclusion": "r1 与 r2 相似（req_sim），且 rest1 = rest2",
+   "fixed_instance": false,
+   "not_said": "只比较两个都接受的 RFC 内 profile；不说一方接受、一方拒绝时会怎样，也不说偏差 profile；不涉及两跳之间的转发",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Stream.stream_comparable",
+   "file": "theories/Stream.v",
+   "kind": "theorem",
+   "sha256": "ace92b74b136f4dda1142201359d98ac17196c629c42c24a3668957dd6b0f5c7",
+   "shape": "universal",
+   "quantifiers": "∀ profile p q，∀ 字节 x",
+   "premises": [],
+   "conclusion": "两个 profile 在 x 上读出的请求序列可比（一个是另一个的前缀意义下相同）",
+   "fixed_instance": false,
+   "not_said": "不说哪一方停在何处、为何停；偏差 profile 不在量词范围内",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Ambiguity.allowed_reject_not_complete",
+   "file": "theories/Ambiguity.v",
+   "kind": "theorem",
+   "sha256": "7b5ca61bd4fe4deb9369d73ed95f60996faf95df1ac4e68ec2082cf0f989c9b9",
+   "shape": "fixed_witness",
+   "quantifiers": "固定输入 [LF]",
+   "premises": [],
+   "conclusion": "拒绝 431 在允许集合里，但没有 RFC profile 在 [LF] 上给出 431",
+   "fixed_instance": true,
+   "not_said": "只是一个输入上的例子，说明 Allowed 比 RFC profile 宽；不涉及任何走私现象",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Kettle.cl0_needs_a_deviation",
+   "file": "theories/Kettle.v",
+   "kind": "theorem",
+   "sha256": "4fabf84b408f64e27f545576e926b1084aeb16d7167f9096fcc4c34717c9e376",
+   "shape": "conditional",
+   "quantifiers": "∀ profile p，固定载荷 w_cl",
+   "premises": [
+    "p 在 w_cl 上接受"
+   ],
+   "conclusion": "余下为空，内容恰为 w_prefix",
+   "fixed_instance": true,
+   "not_said": "载荷是固定的一段字节；不说后端为何忽略内容，也不说偏差 profile 的读法",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Kettle.zero_cl_second_request",
+   "file": "theories/Kettle.v",
+   "kind": "theorem",
+   "sha256": "9aa6f4275c5712ee1e6ec038a2db545b4f85450f54375fb7c7a3cf9504ab22d6",
+   "shape": "conditional",
+   "quantifiers": "∀ profile p，固定载荷 w_cl0",
+   "premises": [
+    "p 在 w_cl0 上接受"
+   ],
+   "conclusion": "内容为空，w_prefix 留在连接上",
+   "fixed_instance": true,
+   "not_said": "固定载荷；不说前端为何把 Content-Length 读成 0",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Kettle.zero_cl_stream_takes_two",
+   "file": "theories/Kettle.v",
+   "kind": "theorem",
+   "sha256": "9817e171cc1f44f1558b13804c844b384679cbebedfb975645d15e890655c9d5",
+   "shape": "fixed_witness",
+   "quantifiers": "固定载荷 w_cl0，profile 取 strict 与 lenient",
+   "premises": [],
+   "conclusion": "两个 profile 都取出 /x 与 /evil 两条请求",
+   "fixed_instance": true,
+   "not_said": "只计算两个具体 profile；不是全称陈述",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Kettle.leftover_reading_is_unique",
+   "file": "theories/Kettle.v",
+   "kind": "theorem",
+   "sha256": "335a0a0dadd5c61644e2e93c5d6ef32a0219498db928dd2362577e13afb6f383",
+   "shape": "conditional",
+   "quantifiers": "∀ profile p q，固定载荷 w_prefix",
+   "premises": [
+    "p、q 都在 w_prefix 上接受"
+   ],
+   "conclusion": "两者读出相似的请求、相同的余下",
+   "fixed_instance": true,
+   "not_said": "req_unique 在固定载荷上的实例",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "BodyDev.cl0_backend_smuggles",
+   "file": "theories/BodyDev.v",
+   "kind": "theorem",
+   "sha256": "1b2d993458c50e6f0e14bc6c02d5ac0072a452ed0e6e89f8a60ac5e78a4445f2",
+   "shape": "existential",
+   "quantifiers": "∃ 前端写出 w（nginx 前端可写出），后端取偏差 cl0_all 与 strict",
+   "premises": [],
+   "conclusion": "后端从一条 POST /x 读出 POST /x（空内容）与 GET /evil",
+   "fixed_instance": true,
+   "not_said": "偏差 cl0_all（无条件忽略内容）是作为输入给出的，不是从任何实现或来源推出；只是存在性例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "BodyDev.zero_cl_hops_disagree",
+   "file": "theories/BodyDev.v",
+   "kind": "theorem",
+   "sha256": "fbb02a891c8d3df087cb31fb3a6d429bd3cb4b8851f730fa415ceae13d495992",
+   "shape": "fixed_witness",
+   "quantifiers": "固定载荷 w_cl，偏差 cl0_all 对 strict",
+   "premises": [],
+   "conclusion": "带偏差的后端读出空内容并留下 w_prefix，RFC 读法读出 w_prefix 为内容",
+   "fixed_instance": true,
+   "not_said": "两个读法都是在固定字节上计算的",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "BodyDev.pair_ngx_xspec",
+   "file": "theories/BodyDev.v",
+   "kind": "theorem",
+   "sha256": "714146d89d3b5a6afb8b5187c2715295771408fb212a85bd93e0a06c34ee8266",
+   "shape": "conditional",
+   "quantifiers": "∀ 内容偏差 d，∀ profile q，∀ 前端写出序列 ws",
+   "premises": [
+    "每个 w 都是 nginx 前端可写出的",
+    "对每个 w，d 不跳过它的内容或它的内容为空"
+   ],
+   "conclusion": "后端读出的请求序列是 ws 的前缀的视图",
+   "fixed_instance": false,
+   "not_said": "安全条件；第二个前提正好排除了 CL.0 所需的情形，所以它说的是「偏差不生效时没有走私」",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "ConnState.pause_desync",
+   "file": "theories/ConnState.v",
+   "kind": "theorem",
+   "sha256": "0c417379e3263fbfcbb86049fb5d7bf685dfc6ae47c01d013e5d41c05da2e255",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节 w_cl、w_cl_head 与分段 [w_prefix]，profile strict",
+   "premises": [],
+   "conclusion": "不停顿时读出 /x；超时后关闭则读不出请求；超时后复用读出 /x 与 /evil",
+   "fixed_instance": true,
+   "not_said": "「超时后复用」是布尔输入，不是从时钟或实现推出；只有固定例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "ConnState.position_decides_cl0",
+   "file": "theories/ConnState.v",
+   "kind": "theorem",
+   "sha256": "5cef45418703eda836f2d6ad19473561bd4f1bca598390660df21479a8b8edae",
+   "shape": "existential",
+   "quantifiers": "∃ 两条 nginx 前端可写出的请求，后端偏差 first_clean",
+   "premises": [],
+   "conclusion": "同一请求在连接首位时读对，排在第二位时读出 /evil",
+   "fixed_instance": true,
+   "not_said": "按位置变化的偏差是作为输入给出的；只是存在性例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "ConnState.first_request_routing",
+   "file": "theories/ConnState.v",
+   "kind": "theorem",
+   "sha256": "1b925761372269e9f41c5ee6b9981ed3670d45e88729bf047ce5f49d128f1b4c",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节 w_two_hosts，profile strict",
+   "premises": [],
+   "conclusion": "逐条路由得到 a、b；按首个请求路由得到 a、a",
+   "fixed_instance": true,
+   "not_said": "固定例子；不涉及前端如何写出这段字节",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Expect.early_skip_smuggles",
+   "file": "theories/Expect.v",
+   "kind": "theorem",
+   "sha256": "4c2a3ec3f45117f34ba7caa9ea96f05522c5164f7736080f1d5d6f045c9d6e06",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节 w_cl，偏差 cl0_paths early_x 对 strict",
+   "premises": [],
+   "conclusion": "带偏差时读出 POST /x 与 GET /evil；RFC 读法只读出 POST /x",
+   "fixed_instance": true,
+   "not_said": "偏差作为输入；固定例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Expect.abort_then_reuse_desyncs",
+   "file": "theories/Expect.v",
+   "kind": "theorem",
+   "sha256": "4ea33175654932b76bed794cc6fa109675b24313bb059f080ec8699cd658b9c7",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节，profile strict",
+   "premises": [],
+   "conclusion": "完整发送时读出带内容的 POST；只发送 w_prefix 时读出 GET /evil",
+   "fixed_instance": true,
+   "not_said": "「前端停发后复用」由输入字节表达；固定例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Expect.abort_then_close",
+   "file": "theories/Expect.v",
+   "kind": "theorem",
+   "sha256": "549800a0293470084c7f87bd2dac49feff46c8f016674930c94007e4ff780132",
+   "shape": "conditional",
+   "quantifiers": "∀ profile q，∀ 写出序列 ws 与被截断的 w",
+   "premises": [
+    "ws 与 w 都是合规写出",
+    "w 被截成前缀 a 且确有剩余"
+   ],
+   "conclusion": "后端读出的是 ws 的前缀的视图，被截断的请求不产生请求",
+   "fixed_instance": false,
+   "not_said": "不说截断后复用连接的情形",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Expect.pair_ngx_eclose",
+   "file": "theories/Expect.v",
+   "kind": "theorem",
+   "sha256": "03456197848f15dbff1e19a7d1a2e3e998d4c72554765c111fdb1ea2c81fa0fd",
+   "shape": "conditional",
+   "quantifiers": "∀ early 集合，∀ profile q，∀ nginx 前端写出序列 ws",
+   "premises": [
+    "ws 都是 nginx 前端可写出的"
+   ],
+   "conclusion": "早答后关闭的后端读出 ws 前缀的视图",
+   "fixed_instance": false,
+   "not_said": "不说早答后继续读的后端",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "ExpectTiming.expect_timing_safe",
+   "file": "theories/ExpectTiming.v",
+   "kind": "theorem",
+   "sha256": "d602d2cb025fa1d60a18d89ab8ac6dff38b6500c8e6ef481547badca3c4f084b",
+   "shape": "conditional",
+   "quantifiers": "∀ profile q，∀ 服务器动作排程 sa，∀ 客户端动作序列 ws",
+   "premises": [
+    "sa 从不取 SFinalSkip",
+    "ws 中每个客户端动作都不是停发后复用（c_ok）"
+   ],
+   "conclusion": "后端读到的是完整发出请求的前缀",
+   "fixed_instance": false,
+   "not_said": "时机是排程而非时钟；两条被排除的动作正是攻击所需的",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "ExpectTiming.expect_skip_smuggles",
+   "file": "theories/ExpectTiming.v",
+   "kind": "theorem",
+   "sha256": "e2eb729ef64246bae89f6c7834b26679e96c05f3dc97177a00358d793cd2228b",
+   "shape": "fixed_witness",
+   "quantifiers": "固定请求，服务器动作 SFinalSkip 与其余动作",
+   "premises": [],
+   "conclusion": "SFinalSkip 读出 /evil；其余三种动作只读出 POST",
+   "fixed_instance": true,
+   "not_said": "固定例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "ExpectTiming.expect_abort_reuse_desyncs",
+   "file": "theories/ExpectTiming.v",
+   "kind": "theorem",
+   "sha256": "4475687c1e055f549545a5d642bcdd8bdf6938143173da174ccc893958815846",
+   "shape": "fixed_witness",
+   "quantifiers": "固定请求序列，CAbortReuse，∀ 非 SFinalSkip 服务器动作",
+   "premises": [],
+   "conclusion": "后端把下一条请求读成 POST 的内容",
+   "fixed_instance": true,
+   "not_said": "固定例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "TwoHop.two_hop_no_hv",
+   "file": "theories/TwoHop.v",
+   "kind": "theorem",
+   "sha256": "9b386c8f630fd04b09861947b26a9f3e7553b642ba6b3a705d7a7f429438fee6",
+   "shape": "conditional",
+   "quantifiers": "∀ profile q，∀ 上限 lim，∀ 前端写出序列 ws",
+   "premises": [
+    "ws 都是合规重新序列化的写出（qw_ok_ctl）"
+   ],
+   "conclusion": "RFC 后端与 nginx 后端看到的每个字段都来自前端写出的字段",
+   "fixed_instance": false,
+   "not_said": "前提要求前端重新序列化；透传前端不在范围内；不说前端自己看到什么",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "TwoHop.two_hop_ngx_values",
+   "file": "theories/TwoHop.v",
+   "kind": "theorem",
+   "sha256": "18b586c28b6bc3076209e4f794808d698ce089c88c7429ff3d70a4ae77a34ae1",
+   "shape": "conditional",
+   "quantifiers": "∀ 上限 lim，∀ 前端写出序列 ws",
+   "premises": [
+    "ws 都是合规写出"
+   ],
+   "conclusion": "nginx 后端看得到名字只含字母、数字、- 的字段，其余一律不可见",
+   "fixed_instance": false,
+   "not_said": "只说 nginx 后端",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "TwoHop.hap_ngx_vh",
+   "file": "theories/TwoHop.v",
+   "kind": "theorem",
+   "sha256": "1ebfebd13bb3ff7548ec18d614302bc948cb4fc88d9ef04f1563865d4d061605",
+   "shape": "fixed_witness",
+   "quantifiers": "固定写出 vh_w（X_A: 1）",
+   "premises": [],
+   "conclusion": "nginx 后端看不到 x_a，RFC 后端看得到",
+   "fixed_instance": true,
+   "not_said": "固定例子；不说哪一跳据此做了安全决定",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "TwoHop.ngx_verbatim_vh",
+   "file": "theories/TwoHop.v",
+   "kind": "theorem",
+   "sha256": "7004d7f02190f510074a6789554ee73e10db753d52b820a8d157d0e3b386e6c3",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节 w_us（假想的透传前端）",
+   "premises": [],
+   "conclusion": "nginx 读者看不到 x_a，RFC 读者看得到",
+   "fixed_instance": true,
+   "not_said": "透传前端没有实现模型",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "TwoHop.pair_hosts",
+   "file": "theories/TwoHop.v",
+   "kind": "theorem",
+   "sha256": "c78884fe7a57aac06fc64f34cec4d413822dd71276ace661ca48b0fe4ba8106a",
+   "shape": "conditional",
+   "quantifiers": "∀ profile q，∀ lim，∀ 写出序列 ws",
+   "premises": [
+    "ws 都是合规写出"
+   ],
+   "conclusion": "后端逐条读到的 Host 就是前端写的 Host",
+   "fixed_instance": false,
+   "not_said": "不说前端如何选择 Host 或是否校验",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "TwoHop.validation_each_safe",
+   "file": "theories/TwoHop.v",
+   "kind": "theorem",
+   "sha256": "d4fc48ea20343d9b2cab11b2b54594ad31cf3477170d70080df02528aee91c3b",
+   "shape": "conditional",
+   "quantifiers": "∀ 校验谓词 valid，∀ profile q，∀ lim，∀ 写出序列 ws",
+   "premises": [
+    "ws 都是合规写出",
+    "每条写出的 Host 都通过 valid"
+   ],
+   "conclusion": "后端读到的每个 Host 都通过 valid",
+   "fixed_instance": false,
+   "not_said": "第二个前提就是「逐条校验」本身",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "TwoHop.first_request_validation_bypass",
+   "file": "theories/TwoHop.v",
+   "kind": "theorem",
+   "sha256": "5f35b98de54fedd4b422023056030c60d84ee2583549ec53c1d3da8eadb5dd60",
+   "shape": "fixed_witness",
+   "quantifiers": "固定写出序列 fr_ws",
+   "premises": [],
+   "conclusion": "首个 Host 合格、第二个是 internal，后端读到 internal",
+   "fixed_instance": true,
+   "not_said": "固定例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "TwoHop.routing_first_safe",
+   "file": "theories/TwoHop.v",
+   "kind": "theorem",
+   "sha256": "cf37748838bb83e7554a60fa02d0484b9002c043afd8b53680c0bce21a0b3994",
+   "shape": "conditional",
+   "quantifiers": "∀ q，∀ lim，∀ 写出序列 ws，∀ Host h",
+   "premises": [
+    "ws 都是合规写出",
+    "ws 的 Host 都是 h"
+   ],
+   "conclusion": "按首个请求路由与逐条路由一致",
+   "fixed_instance": false,
+   "not_said": "第二个前提排除了攻击所需的情形",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "TwoHop.first_request_routing_pair",
+   "file": "theories/TwoHop.v",
+   "kind": "theorem",
+   "sha256": "39dca11ab98eabcde1a590695cc0218f50e200fb9f9a5e43ca9ce42145967898",
+   "shape": "fixed_witness",
+   "quantifiers": "固定写出序列 fr_ws，profile strict",
+   "premises": [],
+   "conclusion": "逐条读到 a、internal，按首个请求路由得到 a、a",
+   "fixed_instance": true,
+   "not_said": "固定例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "Browser.csd_smuggles",
+   "file": "theories/Browser.v",
+   "kind": "theorem",
+   "sha256": "36073acc04bf1e650e40d31b1bfadf9d7ed380716a2af00223a5fff0420b3eef",
+   "shape": "fixed_witness",
+   "quantifiers": "固定 fetch 请求 f_att，后端偏差 skip_x",
+   "premises": [],
+   "conclusion": "fetch 允许该请求；后端读出 POST /x 与 GET /evil",
+   "fixed_instance": true,
+   "not_said": "后端偏差作为输入；固定例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md",
+    "docs/browser-client.md"
+   ]
+  },
+  {
+   "name": "Browser.csd_hijack",
+   "file": "theories/Browser.v",
+   "kind": "theorem",
+   "sha256": "a099591784c3e5a864b3342c2ef16bc129e9c94a7ca6fc2d6f77ea9580bbb274",
+   "shape": "fixed_witness",
+   "quantifiers": "固定两条 fetch 请求，后端偏差 skip_x",
+   "premises": [],
+   "conclusion": "受害者的 GET / 被读成 GET /redirect",
+   "fixed_instance": true,
+   "not_said": "固定例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md",
+    "docs/browser-client.md"
+   ]
+  },
+  {
+   "name": "Browser.pair_browser_spec",
+   "file": "theories/Browser.v",
+   "kind": "theorem",
+   "sha256": "d7f71edafb6e42ff8730869d4cb6ecdc50e9bd8d66453172e07f6ba4b2f42369",
+   "shape": "conditional",
+   "quantifiers": "∀ profile q，∀ Host、UA，∀ fetch 请求序列 fs",
+   "premises": [
+    "Host 与 UA 合规",
+    "每个请求都被 fetch 允许"
+   ],
+   "conclusion": "RFC 后端读出浏览器写出的前缀",
+   "fixed_instance": false,
+   "not_said": "后端是 RFC profile；不说偏差后端",
+   "prior_docs": [
+    "docs/kettle-mapping.md",
+    "docs/browser-client.md"
+   ]
+  },
+  {
+   "name": "Browser.browser_get_only_safe",
+   "file": "theories/Browser.v",
+   "kind": "theorem",
+   "sha256": "69119067adcbf004c70e12f4fb9149ff540729e53e277f0581231ee1ee2bb332",
+   "shape": "conditional",
+   "quantifiers": "∀ 方法集 ms，∀ q，∀ fs",
+   "premises": [
+    "ms 不含 POST",
+    "请求被 fetch 允许且不是 CORS 模式"
+   ],
+   "conclusion": "只对 ms 中方法不读内容的后端读出浏览器写出的前缀",
+   "fixed_instance": false,
+   "not_said": "前提排除 CORS；cors_options_smuggles 说明去掉后不成立",
+   "prior_docs": [
+    "docs/kettle-mapping.md",
+    "docs/browser-client.md"
+   ]
+  },
+  {
+   "name": "H2Msg.accept_cl_consistent",
+   "file": "theories/H2Msg.v",
+   "kind": "theorem",
+   "sha256": "d09375415f715b28cb282e7a83e027604cdfa5235dba86d548d89a08bcfb7aab",
+   "shape": "universal",
+   "quantifiers": "∀ H2 profile p，∀ 字段表、DATA、trailer",
+   "premises": [
+    "p 接受出报文 r"
+   ],
+   "conclusion": "r 的 content-length 等于内容长度",
+   "fixed_instance": false,
+   "not_said": "只说接收方；不说降级写出或后端的读法",
+   "prior_docs": [
+    "docs/kettle-mapping.md",
+    "docs/h2-h3-design.md"
+   ]
+  },
+  {
+   "name": "H2Msg.accept_profile_free",
+   "file": "theories/H2Msg.v",
+   "kind": "theorem",
+   "sha256": "18263bbf11c0dfc0b9e2a69454c32abadf5acc36b4e126a3eb1f667572e8a363",
+   "shape": "universal",
+   "quantifiers": "∀ H2 profile p1 p2，∀ 输入",
+   "premises": [
+    "p1、p2 都接受"
+   ],
+   "conclusion": "两者得到同一个报文",
+   "fixed_instance": false,
+   "not_said": "只说 RFC 内 profile；公开向量都放在偏差取值上，这条定理不覆盖偏差",
+   "prior_docs": [
+    "docs/h2-h3-design.md"
+   ]
+  },
+  {
+   "name": "H2Msg.ex_te_rejected_everywhere",
+   "file": "theories/H2Msg.v",
+   "kind": "theorem",
+   "sha256": "8cd0aba112723324d99906e75a3339e4331bceef104dfc681289fc29cf46377a",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字段表 fl_te，profile p_loose 与 p_strict",
+   "premises": [],
+   "conclusion": "两个 profile 都拒绝带 transfer-encoding 的报文",
+   "fixed_instance": true,
+   "not_said": "只算两个 profile",
+   "prior_docs": [
+    "docs/h2-h3-design.md"
+   ]
+  },
+  {
+   "name": "H2Trans.ex_cl_verbatim_smuggles",
+   "file": "theories/H2Trans.v",
+   "kind": "theorem",
+   "sha256": "a07af57084070a3f1ada7eb68666d618211a6c87a9843bd61fa8025963b0337b",
+   "shape": "fixed_witness",
+   "quantifiers": "固定请求，宽松前端、沿用收到的 CL",
+   "premises": [],
+   "conclusion": "后端读出两条请求，第二条目标为 /evil",
+   "fixed_instance": true,
+   "not_said": "前端取值作为输入；固定例子",
+   "prior_docs": [
+    "docs/kettle-mapping.md",
+    "docs/h2-h3-design.md"
+   ]
+  },
+  {
+   "name": "H2Stream.ex_progressive_smuggles",
+   "file": "theories/H2Stream.v",
+   "kind": "theorem",
+   "sha256": "2c0c3e11556c3d2c4d9a4c8df2173e3b48f0d3251a50c2549aa18f98f6715033",
+   "shape": "fixed_witness",
+   "quantifiers": "固定请求，前端 Progressive",
+   "premises": [],
+   "conclusion": "后端读出两条请求，第二条目标为 /evil",
+   "fixed_instance": true,
+   "not_said": "固定例子；取值都在 RFC 内的说法来自文档，不在陈述里",
+   "prior_docs": [
+    "docs/kettle-mapping.md",
+    "docs/h2-h3-design.md"
+   ]
+  },
+  {
+   "name": "DowngradeUnchecked.unchecked_boundary",
+   "file": "theories/DowngradeUnchecked.v",
+   "kind": "theorem",
+   "sha256": "080e54aa3616d7b5954bf3b60f02412507d0339db64f20045fab7d3e920b0b34",
+   "shape": "conditional",
+   "quantifiers": "∀ H2 profile p，∀ 翻译 t，∀ H1 profile b，∀ 输入",
+   "premises": [
+    "t 由 DATA 长度生成 CL",
+    "p 接受出 q",
+    "b 在翻译结果后接 y 上接受",
+    "方法不是 CONNECT"
+   ],
+   "conclusion": "余下恰为 y，内容恰为 q 的内容",
+   "fixed_instance": false,
+   "not_said": "要求翻译自己生成 CL；不说沿用收到的 CL 的前端",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "DowngradeUnchecked.unchecked_no_resplit",
+   "file": "theories/DowngradeUnchecked.v",
+   "kind": "theorem",
+   "sha256": "dd138e1f2fcc7a0589e1d3f2d4068f7d45508ce24c0539e25867dbac68d67541",
+   "shape": "conditional",
+   "quantifiers": "∀ p t b，∀ 输入",
+   "premises": [
+    "t 由 DATA 长度生成 CL",
+    "p 接受出 q",
+    "b 不用宽松请求行，或 p 的伪头不取 PlFieldValue",
+    "方法不是 CONNECT",
+    "b 接受"
+   ],
+   "conclusion": "余下为 y，内容与方法都不变",
+   "fixed_instance": false,
+   "not_said": "第三个前提排除了 :method 含空白的注入",
+   "prior_docs": [
+    "docs/h2-h3-design.md"
+   ]
+  },
+  {
+   "name": "DowngradeUnchecked.ex_method_ws_smuggles",
+   "file": "theories/DowngradeUnchecked.v",
+   "kind": "theorem",
+   "sha256": "e5a7a8930bfaac832a0fcb142f8ede8d7400b6299f3adf77eaaa7ee381ac92a5",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字段表 fl_method_ws，宽松前端，后端 b_ws",
+   "premises": [],
+   "conclusion": "后端读出 CONNECT a:80 与 GET /admin",
+   "fixed_instance": true,
+   "not_said": "固定例子；用的是 HTAB 变体",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "file": "theories/NgxNgx.v",
+   "kind": "theorem",
+   "sha256": "ddff1c7d1cdb258cfc5475a53c18975be106eafeffd5ba26002ba17b886d224e",
+   "shape": "fixed_witness",
+   "quantifiers": "固定请求 uri_req，nginx 前端配置 $uri",
+   "premises": [],
+   "conclusion": "前端解码出 CR LF，后端读出 GET /a 与 GET /admin",
+   "fixed_instance": true,
+   "not_said": "固定配置与固定输入",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "NgxHeaders.ngx_ignore_bad_names_needed",
+   "file": "theories/NgxHeaders.v",
+   "kind": "theorem",
+   "sha256": "6b161874411bb64ad3b07afc0875b7556e1ab1a81caed9ddb4f4177d7441d1cd",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节 w_name",
+   "premises": [],
+   "conclusion": "nginx 丢掉名字非 token 的行，任何 RFC profile 都不这样读",
+   "fixed_instance": true,
+   "not_said": "只说一跳的读法差异，不说两跳组合",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "RSer.no_response_splitting_through_proxy",
+   "file": "theories/RSer.v",
+   "kind": "theorem",
+   "sha256": "0f469ece504cabe69f8a4dd904449f01f6982478a94fbf483e1bdad50e36cb2b",
+   "shape": "conditional",
+   "quantifiers": "∀ 响应 profile、EOF、方法、响应 r、代理策略 ps、后续字节 y",
+   "premises": [
+    "上游读出响应 r",
+    "转发后的序列化合规"
+   ],
+   "conclusion": "下游读出同一状态、原因与内容，余下为 y",
+   "fixed_instance": false,
+   "not_said": "要求序列化合规；不说透传或偏差的代理",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "NgxFwd.ngx_fwd_dev_1xx_split",
+   "file": "theories/NgxFwd.v",
+   "kind": "theorem",
+   "sha256": "2b327e23e7bd632f906c4c96cdf591fc9572486bc5e0c128a81be5f4e7addf25",
+   "shape": "conditional",
+   "quantifiers": "∀ 读者 rq、EOF，固定 nginx 发出的 100 加内部响应",
+   "premises": [
+    "读者在该字节上读出 r1"
+   ],
+   "conclusion": "r1 是 100，余下是一个完整的 200",
+   "fixed_instance": true,
+   "not_said": "固定的发出字节；偏差 1xx 读法作为输入",
+   "prior_docs": [
+    "docs/kettle-mapping.md"
+   ]
+  },
+  {
+   "name": "RPairs.rpair_rfc_reader",
+   "file": "theories/RPairs.v",
+   "kind": "theorem",
+   "sha256": "d5b368b7fb491c6f527249a6f2a95286ed70e849027f1dac5a7720de87332eb8",
+   "shape": "conditional",
+   "quantifiers": "∀ 响应 profile、后端、fuel、EOF、写出 ws、服务器回答",
+   "premises": [
+    "后端忠实",
+    "ws 合规",
+    "回答合规"
+   ],
+   "conclusion": "前端读到的第 i 个响应就是第 i 个请求的回答",
+   "fixed_instance": false,
+   "not_said": "前提排除了后端多读或少读请求的情形",
+   "prior_docs": [
+    "docs/kettle-mapping.md",
+    "docs/pair-response.md"
+   ]
+  },
+  {
+   "name": "RespWriters.node_cl_poison",
+   "file": "theories/RespWriters.v",
+   "kind": "theorem",
+   "sha256": "3f4aedee579c1e4d0805474d53d9acfb23e98b61afa1b83458d034051a36d163",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节 n_wire，四个读者",
+   "premises": [],
+   "conclusion": "四个读者都把第二个响应读成 evil",
+   "fixed_instance": true,
+   "not_said": "固定例子；应用写错 CL 是输入",
+   "prior_docs": [
+    "docs/kettle-mapping.md",
+    "docs/pair-response.md"
+   ]
+  },
+  {
+   "name": "H2Resp.head_response_no_content",
+   "file": "theories/H2Resp.v",
+   "kind": "theorem",
+   "sha256": "649d4567c4248ad8d60f58d9e5163db75d976d6bf6bdc596dcb7b3c16ada7157",
+   "shape": "universal",
+   "quantifiers": "∀ H2 profile p，∀ 字段表与 DATA",
+   "premises": [
+    "DATA 总长不为 0"
+   ],
+   "conclusion": "对 HEAD 的响应被拒绝",
+   "fixed_instance": false,
+   "not_said": "只说 H2 接收方；不说 H1 前端按 CL 读 HEAD 响应",
+   "prior_docs": [
+    "docs/h2-h3-design.md"
+   ]
+  },
+  {
+   "name": "NodeReq.node_dev_te_junk",
+   "file": "theories/NodeReq.v",
+   "kind": "theorem",
+   "sha256": "077f8674818e48ce03adb23666e2f2d0b72ad0546e50f047bc39dfffe5dab074",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节 w_te_junk",
+   "premises": [],
+   "conclusion": "llhttp 接受，RFC profile 都不接受",
+   "fixed_instance": true,
+   "not_said": "只是一个接受/拒绝分歧；不说两跳组合",
+   "prior_docs": [
+    "docs/node-profile.md"
+   ]
+  },
+  {
+   "name": "NodeReq.node_dev_two_host",
+   "file": "theories/NodeReq.v",
+   "kind": "theorem",
+   "sha256": "78d23d50c40d2b155bcfc188135666c9d58dfda9e51aa41d3d5da605f4c8d00d",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节 w_two_host",
+   "premises": [],
+   "conclusion": "llhttp 接受两个 Host，RFC profile 都不接受",
+   "fixed_instance": true,
+   "not_said": "不说取哪一个 Host",
+   "prior_docs": [
+    "docs/node-profile.md"
+   ]
+  },
+  {
+   "name": "NodeReq.node_dev_lead_cr",
+   "file": "theories/NodeReq.v",
+   "kind": "theorem",
+   "sha256": "dbcf2c78432999d2947df0f81c623d0a61a4731a56d9a8b8e9297bd30acc8c47",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节 w_lead_cr（CR CR LF 前缀）",
+   "premises": [],
+   "conclusion": "llhttp 接受，RFC profile 都不接受",
+   "fixed_instance": true,
+   "not_said": "只是请求行前的 CR，不是行尾不是 CRLF 的一般情形",
+   "prior_docs": [
+    "docs/node-profile.md"
+   ]
+  },
+  {
+   "name": "Llhttp.ll_smoke_fold",
+   "file": "theories/Llhttp.v",
+   "kind": "theorem",
+   "sha256": "29e30f19d402cfb1e2d43381a7738038aea0b847f9f91789604899c825c99113",
+   "shape": "fixed_witness",
+   "quantifiers": "固定字节（obs-fold 续行）",
+   "premises": [],
+   "conclusion": "建模的 llhttp 版本拒绝续行",
+   "fixed_instance": true,
+   "not_said": "模型是修复后的版本；不说修复前",
+   "prior_docs": [
+    "docs/node-profile.md"
+   ]
+  },
+  {
+   "name": "SDControls.ctl_p_clte",
+   "file": "theories/SDControls.v",
+   "kind": "theorem",
+   "sha256": "065c3cf4fc2bab56996cac5e20a599551b76c488995a357e59d2c73a43aff8d4",
+   "shape": "fixed_witness",
+   "quantifiers": "固定的抽象配置（整数位置）",
+   "premises": [],
+   "conclusion": "classify 的结果：全部为真",
+   "fixed_instance": true,
+   "not_said": "配置是作者按公开类别写出的「CL.TE、TE.CL、H2.CL 的抽象」，判定结果是分类而不是从来源推出",
+   "prior_docs": [
+    "docs/smuggling-definition-v5.md"
+   ]
+  },
+  {
+   "name": "SDControls.ctl_p_cl0",
+   "file": "theories/SDControls.v",
+   "kind": "theorem",
+   "sha256": "413ee110ac1452f0c810a38a392cfac3fdb28099468e35dd1cabe653d2090fb9",
+   "shape": "fixed_witness",
+   "quantifiers": "固定的抽象配置（整数位置）",
+   "premises": [],
+   "conclusion": "classify 的结果：除 swallow 外为真",
+   "fixed_instance": true,
+   "not_said": "配置是作者按公开类别写出的「CL.0、客户端侧与暂停 desync 的抽象」，判定结果是分类而不是从来源推出",
+   "prior_docs": [
+    "docs/smuggling-definition-v5.md"
+   ]
+  },
+  {
+   "name": "SDControls.ctl_p_0cl",
+   "file": "theories/SDControls.v",
+   "kind": "theorem",
+   "sha256": "e2fb43e2a416023a431b7544bd443bd7a58ea270b20e580b7dc936c7ccf0d310",
+   "shape": "fixed_witness",
+   "quantifiers": "固定的抽象配置（整数位置）",
+   "premises": [],
+   "conclusion": "classify 的结果：除最后一个诊断外为真",
+   "fixed_instance": true,
+   "not_said": "配置是作者按公开类别写出的「0.CL 与 Expect desync 的抽象」，判定结果是分类而不是从来源推出",
+   "prior_docs": [
+    "docs/smuggling-definition-v5.md"
+   ]
+  },
+  {
+   "name": "SDControls.ctl_p_split",
+   "file": "theories/SDControls.v",
+   "kind": "theorem",
+   "sha256": "d2be9ebeac6bfb1661d71c364039ace52c020ea1382410b44c2a49f4b350c9ee",
+   "shape": "fixed_witness",
+   "quantifiers": "固定的抽象配置（整数位置）",
+   "premises": [],
+   "conclusion": "classify 的结果：前四项为真",
+   "fixed_instance": true,
+   "not_said": "配置是作者按公开类别写出的「H2 请求拆分的抽象」，判定结果是分类而不是从来源推出",
+   "prior_docs": [
+    "docs/smuggling-definition-v5.md"
+   ]
+  },
+  {
+   "name": "SDControls.ctl_p_head",
+   "file": "theories/SDControls.v",
+   "kind": "theorem",
+   "sha256": "e381c76da7d8d9f03562767948a3f55fafe0532483c811aa37aa7d3dbfc6f192",
+   "shape": "fixed_witness",
+   "quantifiers": "固定的抽象配置（整数位置）",
+   "premises": [],
+   "conclusion": "classify 的结果：只有 v_ref 为真",
+   "fixed_instance": true,
+   "not_said": "配置是作者按公开类别写出的「头部结束位置分歧的抽象」，判定结果是分类而不是从来源推出",
+   "prior_docs": [
+    "docs/smuggling-definition-v5.md"
+   ]
+  },
+  {
+   "name": "SDControls.ctl_n_pipe",
+   "file": "theories/SDControls.v",
+   "kind": "theorem",
+   "sha256": "e137bcd97d8ee734cf25b0653556a6c2944026aefe006903b34cf7e165894621",
+   "shape": "fixed_witness",
+   "quantifiers": "固定的抽象配置（整数位置）",
+   "premises": [],
+   "conclusion": "classify 的结果：五个候选都为假",
+   "fixed_instance": true,
+   "not_said": "配置是作者按公开类别写出的「流水线对照」，判定结果是分类而不是从来源推出",
+   "prior_docs": [
+    "docs/smuggling-definition-v5.md"
+   ]
+  },
+  {
+   "name": "SDControls.ctl_n_close",
+   "file": "theories/SDControls.v",
+   "kind": "theorem",
+   "sha256": "546c9a2ca884b6c5dc431d189266c7f51c5dd40be01c0a510dedd5c6f0eae25c",
+   "shape": "fixed_witness",
+   "quantifiers": "固定的抽象配置（整数位置）",
+   "premises": [],
+   "conclusion": "classify 的结果：v_desync 为真、其余候选为假",
+   "fixed_instance": true,
+   "not_said": "配置是作者按公开类别写出的「回答后关闭的对照」，判定结果是分类而不是从来源推出",
+   "prior_docs": [
+    "docs/smuggling-definition-v5.md"
+   ]
+  },
+  {
+   "name": "SDCore.no_smuggling_iff",
+   "file": "theories/SDCore.v",
+   "kind": "theorem",
+   "sha256": "d92df4b1c8b366d9c102a7c26c0fa4c00b10566e1a5454c550478af0a5d9c5af",
+   "shape": "universal",
+   "quantifiers": "∀ 链长 n（链 H 为参数）",
+   "premises": [],
+   "conclusion": "链上没有走私 ⇔ 每一跳都没有 BoundaryViolation",
+   "fixed_instance": false,
+   "not_said": "是定义之间的等价，不指向任何具体现象",
+   "prior_docs": [
+    "docs/smuggling-core-v1.md"
+   ]
+  },
+  {
+   "name": "DAExternal.hidden_only",
+   "file": "theories/DAExternal.v",
+   "kind": "theorem",
+   "sha256": "4d31e52699cb337a343dad1bbc38a7e287983a90af4833c73c8881011297291a",
+   "shape": "fixed_witness",
+   "quantifiers": "固定抽象写出与读出",
+   "premises": [],
+   "conclusion": "只有 Hidden 成立",
+   "fixed_instance": true,
+   "not_said": "抽象位置上的例子",
+   "prior_docs": [
+    "docs/da-external-v2.md"
+   ]
+  },
+  {
+   "name": "DAExternal.overread_only",
+   "file": "theories/DAExternal.v",
+   "kind": "theorem",
+   "sha256": "72323fc6a1846cd9ae9b18f8856aa1cfd82c8d17bc97410ae550d659c42ce926",
+   "shape": "fixed_witness",
+   "quantifiers": "固定抽象写出与读出",
+   "premises": [],
+   "conclusion": "只有 Overread 成立，且为 BoundaryViolation",
+   "fixed_instance": true,
+   "not_said": "抽象位置上的例子",
+   "prior_docs": [
+    "docs/da-external-v2.md"
+   ]
+  }
+ ],
+ "links": [
+  {
+   "phenomenon": "PH-01",
+   "theorems": [
+    "Ambiguity.req_unique",
+    "Stream.stream_comparable",
+    "SDControls.ctl_p_clte"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/smuggling-definition-v5.md"
+   ],
+   "note": "kettle-mapping 第 1 行；控制配置 p_clte 是分类"
+  },
+  {
+   "phenomenon": "PH-02",
+   "theorems": [
+    "Ambiguity.req_unique",
+    "Stream.stream_comparable",
+    "SDControls.ctl_p_clte"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/smuggling-definition-v5.md"
+   ],
+   "note": "与 PH-01 同一组定理"
+  },
+  {
+   "phenomenon": "PH-03",
+   "theorems": [
+    "Ambiguity.req_unique"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "kettle-mapping 第 1 行只列决策点 cl_duplicates，没有专门陈述"
+  },
+  {
+   "phenomenon": "PH-04",
+   "theorems": [
+    "Ambiguity.req_unique",
+    "Stream.stream_comparable"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "kettle-mapping 第 1 行"
+  },
+  {
+   "phenomenon": "PH-05",
+   "theorems": [
+    "Kettle.cl0_needs_a_deviation",
+    "BodyDev.cl0_backend_smuggles",
+    "BodyDev.pair_ngx_xspec",
+    "SDControls.ctl_p_cl0"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/smuggling-definition-v5.md"
+   ],
+   "note": "kettle-mapping 第 5 行"
+  },
+  {
+   "phenomenon": "PH-06",
+   "theorems": [
+    "Kettle.zero_cl_second_request",
+    "Kettle.zero_cl_stream_takes_two",
+    "BodyDev.zero_cl_hops_disagree",
+    "SDControls.ctl_p_0cl"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/smuggling-definition-v5.md"
+   ],
+   "note": "kettle-mapping 第 6 行"
+  },
+  {
+   "phenomenon": "PH-07",
+   "theorems": [
+    "Ambiguity.req_unique",
+    "NgxHeaders.ngx_ignore_bad_names_needed",
+    "SDControls.ctl_p_head"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/smuggling-definition-v5.md"
+   ],
+   "note": "kettle-mapping 第 2 行；p_head 是分类"
+  },
+  {
+   "phenomenon": "PH-08",
+   "theorems": [
+    "ConnState.pause_desync"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "kettle-mapping 第 9 行；时间维度是输入"
+  },
+  {
+   "phenomenon": "PH-09",
+   "theorems": [
+    "NgxNgx.ngx_ngx_uri_var_smuggles",
+    "SDControls.ctl_p_split"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/smuggling-definition-v5.md"
+   ],
+   "note": "kettle-mapping「与公开研究对照」表"
+  },
+  {
+   "phenomenon": "PH-10",
+   "theorems": [
+    "TwoHop.two_hop_no_hv",
+    "TwoHop.two_hop_ngx_values",
+    "TwoHop.hap_ngx_vh",
+    "TwoHop.ngx_verbatim_vh"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "kettle-mapping 第 2 行"
+  },
+  {
+   "phenomenon": "PH-11",
+   "theorems": [
+    "TwoHop.pair_hosts",
+    "TwoHop.validation_each_safe",
+    "TwoHop.first_request_validation_bypass"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "kettle-mapping 第 9 行"
+  },
+  {
+   "phenomenon": "PH-12",
+   "theorems": [
+    "ConnState.first_request_routing",
+    "TwoHop.routing_first_safe",
+    "TwoHop.first_request_routing_pair"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "kettle-mapping 第 9 行"
+  },
+  {
+   "phenomenon": "PH-13",
+   "theorems": [
+    "NodeReq.node_dev_two_host"
+   ],
+   "claimed_by": [],
+   "note": "没有文档把它对到这个现象；登记者找到的最近结果"
+  },
+  {
+   "phenomenon": "PH-14",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-15",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-16",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-17",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-18",
+   "theorems": [
+    "Expect.early_skip_smuggles"
+   ],
+   "claimed_by": [],
+   "note": "按路径跳过内容的偏差 cl0_paths 与之形状相近；没有文档把它对到这个现象"
+  },
+  {
+   "phenomenon": "PH-19",
+   "theorems": [
+    "H2Msg.accept_cl_consistent",
+    "H2Trans.ex_cl_verbatim_smuggles",
+    "H2Stream.ex_progressive_smuggles",
+    "DowngradeUnchecked.unchecked_boundary"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/h2-h3-design.md"
+   ],
+   "note": "kettle-mapping 第 4 行"
+  },
+  {
+   "phenomenon": "PH-20",
+   "theorems": [
+    "H2Msg.ex_te_rejected_everywhere"
+   ],
+   "claimed_by": [
+    "docs/h2-h3-design.md"
+   ],
+   "note": "h2-h3-design：H2.TE 必须用偏差"
+  },
+  {
+   "phenomenon": "PH-21",
+   "theorems": [
+    "Kettle.cl0_needs_a_deviation",
+    "BodyDev.cl0_backend_smuggles"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "kettle-mapping 第 5 行把 H2.0 与 CL.0 并列；定理是 H1 的"
+  },
+  {
+   "phenomenon": "PH-22",
+   "theorems": [
+    "H2Stream.ex_progressive_smuggles",
+    "H2Msg.accept_cl_consistent"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/h2-h3-design.md"
+   ],
+   "note": "kettle-mapping「比文献多出来的一条」"
+  },
+  {
+   "phenomenon": "PH-23",
+   "theorems": [
+    "DowngradeUnchecked.unchecked_no_resplit",
+    "SDControls.ctl_p_split"
+   ],
+   "claimed_by": [
+    "docs/h2-h3-design.md",
+    "docs/smuggling-definition-v5.md"
+   ],
+   "note": "h2-h3-design 公开向量表把 CR LF 放在偏差取值上"
+  },
+  {
+   "phenomenon": "PH-24",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-25",
+   "theorems": [
+    "H2Msg.accept_profile_free"
+   ],
+   "claimed_by": [
+    "docs/h2-h3-design.md"
+   ],
+   "note": "公开向量表：两个 :path 放在偏差 AllowDupPseudo"
+  },
+  {
+   "phenomenon": "PH-26",
+   "theorems": [
+    "H2Msg.accept_profile_free"
+   ],
+   "claimed_by": [
+    "docs/h2-h3-design.md"
+   ],
+   "note": "公开向量表：host 与 :authority 并存放在偏差 KeepBoth"
+  },
+  {
+   "phenomenon": "PH-27",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-28",
+   "theorems": [
+    "H2Msg.accept_profile_free"
+   ],
+   "claimed_by": [
+    "docs/h2-h3-design.md"
+   ],
+   "note": "公开向量表：字段名含冒号放在偏差 AcceptColon"
+  },
+  {
+   "phenomenon": "PH-29",
+   "theorems": [
+    "DowngradeUnchecked.ex_method_ws_smuggles",
+    "DowngradeUnchecked.unchecked_no_resplit"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/h2-h3-design.md"
+   ],
+   "note": "kettle-mapping 对照表把 HTAB 变体列为变体"
+  },
+  {
+   "phenomenon": "PH-30",
+   "theorems": [],
+   "claimed_by": [
+    "docs/h2-h3-design.md"
+   ],
+   "note": "公开向量表只列了字段值 CR LF 与丢字段，没有以空格开头的字段名"
+  },
+  {
+   "phenomenon": "PH-31",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-32",
+   "theorems": [
+    "Browser.csd_smuggles",
+    "Browser.csd_hijack",
+    "Browser.pair_browser_spec",
+    "Browser.browser_get_only_safe",
+    "SDControls.ctl_p_cl0"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/browser-client.md"
+   ],
+   "note": "kettle-mapping 第 10 行"
+  },
+  {
+   "phenomenon": "PH-33",
+   "theorems": [
+    "ConnState.pause_desync",
+    "Browser.csd_smuggles"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "kettle-mapping 第 9、10 行：暂停的时间维度是输入，浏览器一侧没有暂停"
+  },
+  {
+   "phenomenon": "PH-34",
+   "theorems": [
+    "NodeReq.node_dev_te_junk"
+   ],
+   "claimed_by": [
+    "docs/node-profile.md"
+   ],
+   "note": "模型是 llhttp 9.5.0（修复后）"
+  },
+  {
+   "phenomenon": "PH-35",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-36",
+   "theorems": [
+    "NodeReq.node_dev_lead_cr"
+   ],
+   "claimed_by": [
+    "docs/node-profile.md"
+   ],
+   "note": "只覆盖请求行前的 CR，不是行尾的一般情形"
+  },
+  {
+   "phenomenon": "PH-37",
+   "theorems": [
+    "Llhttp.ll_smoke_fold"
+   ],
+   "claimed_by": [
+    "docs/node-profile.md"
+   ],
+   "note": "模型是修复后的版本"
+  },
+  {
+   "phenomenon": "PH-38",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-39",
+   "theorems": [
+    "H2Resp.head_response_no_content"
+   ],
+   "claimed_by": [],
+   "note": "只说 H2 接收方；没有文档把它对到这个现象"
+  },
+  {
+   "phenomenon": "PH-40",
+   "theorems": [
+    "NgxFwd.ngx_fwd_dev_1xx_split"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "kettle-mapping 第 3 行"
+  },
+  {
+   "phenomenon": "PH-41",
+   "theorems": [
+    "RSer.no_response_splitting_through_proxy"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "kettle-mapping 第 3 行"
+  },
+  {
+   "phenomenon": "PH-42",
+   "theorems": [
+    "RPairs.rpair_rfc_reader"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/pair-response.md"
+   ],
+   "note": "kettle-mapping 第 3 行"
+  },
+  {
+   "phenomenon": "PH-43",
+   "theorems": [
+    "RespWriters.node_cl_poison"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md",
+    "docs/pair-response.md"
+   ],
+   "note": "kettle-mapping 第 3 行"
+  },
+  {
+   "phenomenon": "PH-44",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-45",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "范围外现象，不索引"
+  },
+  {
+   "phenomenon": "PH-46",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "范围外现象，不索引"
+  },
+  {
+   "phenomenon": "PH-47",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "范围外现象，不索引"
+  },
+  {
+   "phenomenon": "PH-48",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "范围外现象，不索引"
+  },
+  {
+   "phenomenon": "PH-49",
+   "theorems": [
+    "SDControls.ctl_n_pipe"
+   ],
+   "claimed_by": [
+    "docs/smuggling-definition-v5.md"
+   ],
+   "note": "对照"
+  },
+  {
+   "phenomenon": "PH-50",
+   "theorems": [
+    "Expect.pair_ngx_eclose",
+    "Expect.abort_then_close"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "对照"
+  },
+  {
+   "phenomenon": "PH-51",
+   "theorems": [
+    "SDControls.ctl_n_close",
+    "ExpectTiming.expect_timing_safe"
+   ],
+   "claimed_by": [
+    "docs/smuggling-definition-v5.md",
+    "docs/kettle-mapping.md"
+   ],
+   "note": "对照"
+  },
+  {
+   "phenomenon": "PH-52",
+   "theorems": [
+    "TwoHop.two_hop_no_hv"
+   ],
+   "claimed_by": [
+    "docs/kettle-mapping.md"
+   ],
+   "note": "对照：重新序列化的前端"
+  },
+  {
+   "phenomenon": "PH-53",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果"
+  },
+  {
+   "phenomenon": "PH-54",
+   "theorems": [],
+   "claimed_by": [],
+   "note": "未找到已有成果；TwoHop.pair_hosts 只比较重新序列化后的 Host 字段，不涉及绝对形式的请求目标"
+  }
+ ]
+}

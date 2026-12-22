@@ -1,0 +1,2219 @@
+{
+ "schema": "eval-claims/1",
+ "note": "来源中可以单独判断真假的陈述；phenomenon 类主张指向去重后的现象。",
+ "claims": [
+  {
+   "id": "CL-000",
+   "source": "SRC-K2019",
+   "section": "Core concepts",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端以第一个 Content-Length 为准、后端以第二个为准时，后端连接上留下的数据被接到下一个请求之前。",
+   "facts": [
+    "F-000",
+    "F-001",
+    "F-002",
+    "F-003"
+   ],
+   "phenomenon": "PH-03"
+  },
+  {
+   "id": "CL-001",
+   "source": "SRC-K2019",
+   "section": "Core concepts",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端按 Content-Length、后端按 chunked 时（CL.TE），前端转发的剩余部分成为下一个用户请求的前缀。",
+   "facts": [
+    "F-004",
+    "F-005",
+    "F-006",
+    "F-007"
+   ],
+   "phenomenon": "PH-01"
+  },
+  {
+   "id": "CL-002",
+   "source": "SRC-K2019",
+   "section": "Core concepts",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端按 chunked、后端不支持 chunked 时（TE.CL），同样可以造成 desync。",
+   "facts": [
+    "F-008",
+    "F-009",
+    "F-005"
+   ],
+   "phenomenon": "PH-02"
+  },
+  {
+   "id": "CL-003",
+   "source": "SRC-K2019",
+   "section": "Core concepts",
+   "kind": "general",
+   "quantifier": "conditional",
+   "statement": "解析怪癖只在前后端不一致时构成威胁。",
+   "facts": [
+    "F-010"
+   ]
+  },
+  {
+   "id": "CL-004",
+   "source": "SRC-K2019",
+   "section": "Core concepts",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "反向请求走私依赖前后端之间的流水线，很少可行。",
+   "facts": [
+    "F-011"
+   ]
+  },
+  {
+   "id": "CL-005",
+   "source": "SRC-K2019",
+   "section": "Defence",
+   "kind": "recommendation",
+   "quantifier": "normative",
+   "statement": "前端到后端只用 HTTP/2，或不复用后端连接，可以消除所有变体。",
+   "facts": [
+    "F-012"
+   ]
+  },
+  {
+   "id": "CL-006",
+   "source": "SRC-K2019",
+   "section": "Defence",
+   "kind": "recommendation",
+   "quantifier": "normative",
+   "statement": "后端应拒绝有歧义的请求并断开连接；前端可以规范化有歧义的请求。",
+   "facts": [
+    "F-013"
+   ]
+  },
+  {
+   "id": "CL-007",
+   "source": "SRC-K2019",
+   "section": "Conclusion",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "容忍有歧义的报文是危险的。",
+   "facts": [
+    "F-014"
+   ]
+  },
+  {
+   "id": "CL-008",
+   "source": "SRC-K2021",
+   "section": "Request Smuggling via HTTP/2 Downgrades",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "HTTP/2 降级时前端用帧长度、后端只能用 CL 或 TE，由此产生 H2.TE 与 H2.CL 两类问题。",
+   "facts": [
+    "F-015",
+    "F-016"
+   ]
+  },
+  {
+   "id": "CL-009",
+   "source": "SRC-K2021",
+   "section": "H2.CL Desync on Netflix",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "降级前端不核对 content-length，后端按较短的 Content-Length 提前结束，剩余数据成为下一个请求的前缀（H2.CL）。",
+   "facts": [
+    "F-015",
+    "F-017",
+    "F-018",
+    "F-019",
+    "F-020"
+   ],
+   "phenomenon": "PH-19"
+  },
+  {
+   "id": "CL-010",
+   "source": "SRC-K2021",
+   "section": "H2.TE Desync on Application Load Balancer",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端接受 HTTP/2 中的 Transfer-Encoding 并降级转发，后端按 chunked 提前结束（H2.TE）。",
+   "facts": [
+    "F-015",
+    "F-021",
+    "F-022",
+    "F-023"
+   ],
+   "phenomenon": "PH-20"
+  },
+  {
+   "id": "CL-011",
+   "source": "SRC-K2021",
+   "section": "H2.TE via Request Header Injection",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "HTTP/2 字段值中的 CRLF 在降级时注入 Transfer-Encoding 字段，形成 H2.TE。",
+   "facts": [
+    "F-024",
+    "F-023"
+   ],
+   "phenomenon": "PH-20"
+  },
+  {
+   "id": "CL-012",
+   "source": "SRC-K2021",
+   "section": "H2.X via Request Splitting",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "字段中注入的空行在降级后使后端恰好看到两个完整请求，响应队列错位。",
+   "facts": [
+    "F-025",
+    "F-026",
+    "F-027"
+   ],
+   "phenomenon": "PH-23"
+  },
+  {
+   "id": "CL-013",
+   "source": "SRC-K2021",
+   "section": "H2.TE via Header Name Injection",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "字段名中的注入同样可以在降级后加入 transfer-encoding: chunked，形成 H2.TE。",
+   "facts": [
+    "F-028"
+   ],
+   "phenomenon": "PH-20"
+  },
+  {
+   "id": "CL-014",
+   "source": "SRC-K2021",
+   "section": "H2.TE via Request Line Injection",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "伪字段中的注入在降级后的请求行之后加入 Transfer-encoding，形成 H2.TE。",
+   "facts": [
+    "F-029"
+   ],
+   "phenomenon": "PH-20"
+  },
+  {
+   "id": "CL-015",
+   "source": "SRC-K2021",
+   "section": "Desync-Powered Request Tunnelling",
+   "kind": "empirical",
+   "quantifier": "conditional",
+   "statement": "前端不复用后端连接时，desync 只能用作请求隧道，不能直接影响后续请求。",
+   "facts": [
+    "F-030"
+   ]
+  },
+  {
+   "id": "CL-016",
+   "source": "SRC-K2021",
+   "section": "Tunnelling Confirmation",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "在同一连接上得到两个响应并不说明存在 desync：前端可能正确地把它们当作两个请求。",
+   "facts": [
+    "F-031"
+   ],
+   "phenomenon": "PH-49"
+  },
+  {
+   "id": "CL-017",
+   "source": "SRC-K2021",
+   "section": "Tunnel Vision",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端按 HEAD 响应中的 Content-Length 读取内容，越过响应边界读入下一个响应。",
+   "facts": [
+    "F-032",
+    "F-033"
+   ],
+   "phenomenon": "PH-39"
+  },
+  {
+   "id": "CL-018",
+   "source": "SRC-K2021",
+   "section": "Tunnelling Exploitation: Leaking Internal Headers",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "降级后前后端对内容起点判断不同，前端插入的内部字段落入后端读取的内容。",
+   "facts": [
+    "F-034",
+    "F-035",
+    "F-036"
+   ],
+   "phenomenon": "PH-24"
+  },
+  {
+   "id": "CL-019",
+   "source": "SRC-K2021",
+   "section": "Ambiguity and HTTP/2",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "多个 :path 被接受，不同实现处理不同的 :path。",
+   "facts": [
+    "F-037"
+   ],
+   "phenomenon": "PH-25"
+  },
+  {
+   "id": "CL-020",
+   "source": "SRC-K2021",
+   "section": "Ambiguity and HTTP/2",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": ":authority 与 host 同时出现时，可用于 Host 头攻击。",
+   "facts": [
+    "F-038"
+   ],
+   "phenomenon": "PH-26"
+  },
+  {
+   "id": "CL-021",
+   "source": "SRC-K2021",
+   "section": "URL Prefix Injection",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "服务器用未经校验的 :scheme 构造 URL，可覆盖路径或路由目标。",
+   "facts": [
+    "F-039",
+    "F-040"
+   ],
+   "phenomenon": "PH-27"
+  },
+  {
+   "id": "CL-022",
+   "source": "SRC-K2021",
+   "section": "Header Name Splitting",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "HTTP/2 字段名中的冒号在降级后把字段拆成另一字段（例如 Host）。",
+   "facts": [
+    "F-041",
+    "F-042"
+   ],
+   "phenomenon": "PH-28"
+  },
+  {
+   "id": "CL-023",
+   "source": "SRC-K2021",
+   "section": "Request Line Injection",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": ":method 中的空格使降级后的请求行带另一个路径，前端规则作用于 :path，后端处理注入的路径。",
+   "facts": [
+    "F-043",
+    "F-044"
+   ],
+   "phenomenon": "PH-29"
+  },
+  {
+   "id": "CL-024",
+   "source": "SRC-K2021",
+   "section": "Header Tampering Wrap",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "以空格开头的 HTTP/2 字段在降级后成为前一字段的续行，改写其他字段的值。",
+   "facts": [
+    "F-045"
+   ],
+   "phenomenon": "PH-30"
+  },
+  {
+   "id": "CL-025",
+   "source": "SRC-K2021",
+   "section": "Connection",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "一些服务器对连接上的第一个请求区别对待，另一些服务器在请求破坏连接后不断开连接。",
+   "facts": [
+    "F-046"
+   ]
+  },
+  {
+   "id": "CL-026",
+   "source": "SRC-K2021",
+   "section": "Defence",
+   "kind": "recommendation",
+   "quantifier": "normative",
+   "statement": "避免 HTTP/2 降级；降级时强制 HTTP/1 的字符限制。",
+   "facts": [
+    "F-047"
+   ]
+  },
+  {
+   "id": "CL-027",
+   "source": "SRC-K2022",
+   "section": "First-request validation",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "代理只校验连接上第一个请求的 Host，后续请求可以到达内部站点。",
+   "facts": [
+    "F-048",
+    "F-049"
+   ],
+   "phenomenon": "PH-11"
+  },
+  {
+   "id": "CL-028",
+   "source": "SRC-K2022",
+   "section": "First-request routing",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端按第一个请求的 Host 路由整个连接，任意 Host 的后续请求到达该后端。",
+   "facts": [
+    "F-050",
+    "F-051"
+   ],
+   "phenomenon": "PH-12"
+  },
+  {
+   "id": "CL-029",
+   "source": "SRC-K2022",
+   "section": "The surprise factor",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端在降级时为没有 content-length 的 HTTP/2 请求加入 chunked，后端按 chunked 解析客户端提供的内容（H2.TE 形状）。",
+   "facts": [
+    "F-052"
+   ],
+   "phenomenon": "PH-20"
+  },
+  {
+   "id": "CL-030",
+   "source": "SRC-K2022",
+   "section": "The surprise factor",
+   "kind": "general",
+   "quantifier": "exists",
+   "statement": "请求走私不需要混淆或歧义。",
+   "facts": [
+    "F-053"
+   ]
+  },
+  {
+   "id": "CL-031",
+   "source": "SRC-K2022",
+   "section": "Detecting connection-locked CL.TE",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端安全地按 chunked 处理、把余下数据视为流水线请求时，表象与 CL.TE 相同但不是 desync。",
+   "facts": [
+    "F-054",
+    "F-055"
+   ],
+   "phenomenon": "PH-49"
+  },
+  {
+   "id": "CL-032",
+   "source": "SRC-K2022",
+   "section": "Detecting connection-locked CL.TE",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "连接锁定的 CL.TE：前端按 Content-Length 等待（读取挂起），后端按 chunked。",
+   "facts": [
+    "F-056",
+    "F-057"
+   ],
+   "phenomenon": "PH-01"
+  },
+  {
+   "id": "CL-033",
+   "source": "SRC-K2022",
+   "section": "CL.0 browser-compatible desync",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "后端忽略 Content-Length，前端转发的内容成为下一个请求的开头（CL.0）；请求本身合规。",
+   "facts": [
+    "F-058",
+    "F-059",
+    "F-060"
+   ],
+   "phenomenon": "PH-05"
+  },
+  {
+   "id": "CL-034",
+   "source": "SRC-K2022",
+   "section": "CL.0 browser-compatible desync",
+   "kind": "probability",
+   "quantifier": "conditional",
+   "statement": "0.CL 与 0.TE 没有流水线就无法利用（作者 2022 年的判断）。",
+   "facts": [
+    "F-061"
+   ]
+  },
+  {
+   "id": "CL-035",
+   "source": "SRC-K2022",
+   "section": "H2.0 on amazon.com",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "HTTP/2 请求经降级后，后端忽略 CL，内容成为其他用户请求的前缀（H2.0）。",
+   "facts": [
+    "F-062",
+    "F-063"
+   ],
+   "phenomenon": "PH-21"
+  },
+  {
+   "id": "CL-036",
+   "source": "SRC-K2022",
+   "section": "Client-side desync",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "服务器忽略浏览器请求的 Content-Length，浏览器连接上的下一个请求被加上前缀（CSD）。",
+   "facts": [
+    "F-064",
+    "F-065"
+   ],
+   "phenomenon": "PH-32"
+  },
+  {
+   "id": "CL-037",
+   "source": "SRC-K2022",
+   "section": "Detect",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "CSD 的条件：服务器忽略 Content-Length，且请求可由浏览器跨域发出。",
+   "facts": [
+    "F-066",
+    "F-067"
+   ],
+   "phenomenon": "PH-32"
+  },
+  {
+   "id": "CL-038",
+   "source": "SRC-K2022",
+   "section": "Detect",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "服务器不等内容就响应但仍读取内容，看似忽略 Content-Length，实际不是 desync。",
+   "facts": [
+    "F-068"
+   ],
+   "phenomenon": "PH-50"
+  },
+  {
+   "id": "CL-039",
+   "source": "SRC-K2022",
+   "section": "Detect",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "服务器不正确处理 CL 但响应后关闭连接，不可利用。",
+   "facts": [
+    "F-069"
+   ],
+   "phenomenon": "PH-51"
+  },
+  {
+   "id": "CL-040",
+   "source": "SRC-K2022",
+   "section": "Akamai - stacked HEAD",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端在重定向时忽略 Content-Length，内容留在浏览器连接上（CSD 实例）。",
+   "facts": [
+    "F-070"
+   ],
+   "phenomenon": "PH-32"
+  },
+  {
+   "id": "CL-041",
+   "source": "SRC-K2022",
+   "section": "Akamai - stacked HEAD",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "浏览器收到多于预期的响应数据时丢弃连接。",
+   "facts": [
+    "F-071"
+   ]
+  },
+  {
+   "id": "CL-042",
+   "source": "SRC-K2022",
+   "section": "Pause-based desync",
+   "kind": "general",
+   "quantifier": "exists",
+   "statement": "暂停可以触发有缺陷的请求超时实现，造成 desync。",
+   "facts": [
+    "F-072"
+   ]
+  },
+  {
+   "id": "CL-043",
+   "source": "SRC-K2022",
+   "section": "Varnish",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "Varnish 超时后只读了半个请求却保留连接，后半部分被当作新请求。",
+   "facts": [
+    "F-073",
+    "F-078"
+   ],
+   "phenomenon": "PH-08"
+  },
+  {
+   "id": "CL-044",
+   "source": "SRC-K2022",
+   "section": "Apache",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "Apache 在服务器自行生成响应的端点上有同样的超时行为。",
+   "facts": [
+    "F-074"
+   ],
+   "phenomenon": "PH-08"
+  },
+  {
+   "id": "CL-045",
+   "source": "SRC-K2022",
+   "section": "Server-side",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "服务器侧暂停 desync 需要流式转发请求的前端。",
+   "facts": [
+    "F-075",
+    "F-073"
+   ],
+   "phenomenon": "PH-08"
+  },
+  {
+   "id": "CL-046",
+   "source": "SRC-K2022",
+   "section": "MITM-powered",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "中间人延迟浏览器请求的数据包，对独立的 Apache 站点触发客户端侧暂停 desync（超时行为见 Varnish、Apache 两节）。",
+   "facts": [
+    "F-076",
+    "F-077",
+    "F-073",
+    "F-074"
+   ],
+   "phenomenon": "PH-33"
+  },
+  {
+   "id": "CL-047",
+   "source": "SRC-K2022",
+   "section": "Defence",
+   "kind": "recommendation",
+   "quantifier": "normative",
+   "statement": "实现 HTTP 服务器时：请求彼此独立；要么完整支持 chunked，要么拒绝并重置连接；不假设请求没有内容；出错时丢弃连接。",
+   "facts": [
+    "F-079"
+   ]
+  },
+  {
+   "id": "CL-048",
+   "source": "SRC-K2025",
+   "section": "The fatal flaw in HTTP/1.1",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "HTTP/1.1 请求之间的边界很弱：没有分隔符且长度有多种指定方式。",
+   "facts": [
+    "F-080"
+   ]
+  },
+  {
+   "id": "CL-049",
+   "source": "SRC-K2025",
+   "section": "Mitigations that hide but don't fix",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "现有缓解措施只是让经典探测失效，没有消除问题。",
+   "facts": [
+    "F-081"
+   ]
+  },
+  {
+   "id": "CL-050",
+   "source": "SRC-K2025",
+   "section": "Hacking 20 million websites by accident",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "HTTP/2 请求在 CDN 内部被改写为 HTTP/1.1 后发生 H2.0 desync。",
+   "facts": [
+    "F-082",
+    "F-083"
+   ],
+   "phenomenon": "PH-21"
+  },
+  {
+   "id": "CL-051",
+   "source": "SRC-K2025",
+   "section": "\"HTTP/1 is simple\" and other lies",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "HTTP/1.1 desync 不只由解析差异造成；代理读取响应需要请求的信息；一个响应可以有多个头部块；完整响应可以先于完整请求。",
+   "facts": [
+    "F-084"
+   ]
+  },
+  {
+   "id": "CL-052",
+   "source": "SRC-K2025",
+   "section": "Understanding V-H and H-V discrepancies",
+   "kind": "general",
+   "quantifier": "exists",
+   "statement": "解析差异可以分为字段对前端可见而后端不可见（V-H）与相反（H-V）两类。",
+   "facts": [
+    "F-085"
+   ]
+  },
+  {
+   "id": "CL-053",
+   "source": "SRC-K2025",
+   "section": "Turning a V-H discrepancy into a CL.0 desync",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "Content-Length 对后端不可见时形成 CL.0 desync。",
+   "facts": [
+    "F-086"
+   ],
+   "phenomenon": "PH-05"
+  },
+  {
+   "id": "CL-054",
+   "source": "SRC-K2025",
+   "section": "Detecting high-risk parsing",
+   "kind": "probability",
+   "quantifier": "conditional",
+   "statement": "不把 \\n\\n 当作头部块结束的服务器，放在把它当作结束的前端之后可被利用。",
+   "facts": [
+    "F-087"
+   ]
+  },
+  {
+   "id": "CL-055",
+   "source": "SRC-K2025",
+   "section": "Exploiting H-V on IIS behind ALB",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "H-V 差异可用于 CL.TE。",
+   "facts": [
+    "F-088",
+    "F-089"
+   ],
+   "phenomenon": "PH-01"
+  },
+  {
+   "id": "CL-056",
+   "source": "SRC-K2025",
+   "section": "Exploiting H-V on IIS behind ALB",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "H-V 差异使后端处理前端看不到的字段，造成 IP 伪造或认证绕过。",
+   "facts": [
+    "F-088",
+    "F-090"
+   ],
+   "phenomenon": "PH-10"
+  },
+  {
+   "id": "CL-057",
+   "source": "SRC-K2025",
+   "section": "The 0.CL deadlock",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端看不到 Content-Length、后端看得到时（0.CL），通常形成上游连接死锁。",
+   "facts": [
+    "F-091",
+    "F-092",
+    "F-093"
+   ],
+   "phenomenon": "PH-06"
+  },
+  {
+   "id": "CL-058",
+   "source": "SRC-K2025",
+   "section": "Breaking the 0.CL deadlock",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "后端提前响应且保持连接时，0.CL 使第二个请求的开头被当作第一个请求的内容。",
+   "facts": [
+    "F-094",
+    "F-095"
+   ],
+   "phenomenon": "PH-06"
+  },
+  {
+   "id": "CL-059",
+   "source": "SRC-K2025",
+   "section": "Converting 0.CL into CL.0 with a double-desync",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "0.CL 可以经第二个请求转化为 CL.0（利用方式）。",
+   "facts": [
+    "F-096"
+   ],
+   "phenomenon": "PH-06"
+  },
+  {
+   "id": "CL-060",
+   "source": "SRC-K2025",
+   "section": "More desync attacks are coming",
+   "kind": "probability",
+   "quantifier": "forall",
+   "statement": "总会有更多 desync 攻击出现。",
+   "facts": [
+    "F-097"
+   ]
+  },
+  {
+   "id": "CL-061",
+   "source": "SRC-K2025",
+   "section": "The Expect complexity bomb",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "Expect 使前端按 HEAD 响应读取不存在的内容，形成上游死锁。",
+   "facts": [
+    "F-098"
+   ],
+   "phenomenon": "PH-39"
+  },
+  {
+   "id": "CL-062",
+   "source": "SRC-K2025",
+   "section": "The Expect complexity bomb",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "服务器回应 Expect 时泄露内存内容。",
+   "facts": [
+    "F-099"
+   ],
+   "phenomenon": "PH-45"
+  },
+  {
+   "id": "CL-063",
+   "source": "SRC-K2025",
+   "section": "Bypassing response header removal",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "响应的第二个头部块使前端只处理第一个头部块，最终响应的敏感字段被传给客户端。",
+   "facts": [
+    "F-100"
+   ],
+   "phenomenon": "PH-40"
+  },
+  {
+   "id": "CL-064",
+   "source": "SRC-K2025",
+   "section": "0.CL desync via vanilla Expect - T-Mobile",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "合法的 Expect 字段在多种服务器上造成 0.CL。",
+   "facts": [
+    "F-101"
+   ],
+   "phenomenon": "PH-06"
+  },
+  {
+   "id": "CL-065",
+   "source": "SRC-K2025",
+   "section": "0.CL desync via obfuscated Expect - Gitlab",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "混淆的 Expect 造成 0.CL，并被用于响应队列投毒。",
+   "facts": [
+    "F-102",
+    "F-103"
+   ],
+   "phenomenon": "PH-06"
+  },
+  {
+   "id": "CL-066",
+   "source": "SRC-K2025",
+   "section": "CL.0 desync via vanilla Expect - Netlify CDN",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "合法的 Expect 在 CDN 上造成 CL.0 与响应队列投毒。",
+   "facts": [
+    "F-104"
+   ],
+   "phenomenon": "PH-05"
+  },
+  {
+   "id": "CL-067",
+   "source": "SRC-K2025",
+   "section": "CL.0 desync via obfuscated Expect - Akamai CDN",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "混淆的 Expect 在 CDN 内部造成 CL.0。",
+   "facts": [
+    "F-105"
+   ],
+   "phenomenon": "PH-05"
+  },
+  {
+   "id": "CL-068",
+   "source": "SRC-K2025",
+   "section": "Why patching HTTP/1.1 is not enough",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "请求分隔薄弱使微小缺陷常有严重后果，修补实现不足以解决。",
+   "facts": [
+    "F-106"
+   ]
+  },
+  {
+   "id": "CL-069",
+   "source": "SRC-K2025",
+   "section": "How secure is HTTP/2 compared to HTTP/1?",
+   "kind": "probability",
+   "quantifier": "statistical",
+   "statement": "上游 HTTP/2 使 desync 大为减少；降级反而更危险。",
+   "facts": [
+    "F-107"
+   ]
+  },
+  {
+   "id": "CL-070",
+   "source": "SRC-CRLF2026",
+   "section": "Request Header Injection",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端把解码出的 CRLF 写入转发给上游的请求，上游把它当作换行。",
+   "facts": [
+    "F-108",
+    "F-109"
+   ],
+   "phenomenon": "PH-09"
+  },
+  {
+   "id": "CL-071",
+   "source": "SRC-CRLF2026",
+   "section": "HTTP Request Splitting",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "注入的两个 CRLF 使上游看到恰好两个请求，造成响应队列投毒。",
+   "facts": [
+    "F-110",
+    "F-111",
+    "F-108"
+   ],
+   "phenomenon": "PH-09"
+  },
+  {
+   "id": "CL-072",
+   "source": "SRC-CRLF2026",
+   "section": "Response Queue Poisoning via Request Splitting",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "两个完整请求使响应被交给其他用户。",
+   "facts": [
+    "F-112"
+   ],
+   "phenomenon": "PH-09"
+  },
+  {
+   "id": "CL-073",
+   "source": "SRC-CRLF2026",
+   "section": "CRLF-Powered CL.TE Desync Attacks",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "注入的 Transfer-Encoding 只对上游可见，形成 CL.TE。",
+   "facts": [
+    "F-113"
+   ],
+   "phenomenon": "PH-01"
+  },
+  {
+   "id": "CL-074",
+   "source": "SRC-CRLF2026",
+   "section": "The Nested Response Mystery",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端超读并转发多出的响应数据，额外的响应被附加到其他用户的响应之后（原因为推测）。",
+   "facts": [
+    "F-114",
+    "F-115",
+    "F-116"
+   ],
+   "phenomenon": "PH-41"
+  },
+  {
+   "id": "CL-075",
+   "source": "SRC-CRLF2026",
+   "section": "Browser-Powered CRLF Desync Attacks",
+   "kind": "general",
+   "quantifier": "exists",
+   "statement": "大多数 CRLF 引发的 desync 可以由浏览器触发。",
+   "facts": [
+    "F-117"
+   ]
+  },
+  {
+   "id": "CL-076",
+   "source": "SRC-CRLF2026",
+   "section": "HTTP Request Tunnelling",
+   "kind": "empirical",
+   "quantifier": "conditional",
+   "statement": "连接不被复用时，失步只能用作请求隧道。",
+   "facts": [
+    "F-118"
+   ]
+  },
+  {
+   "id": "CL-077",
+   "source": "SRC-CRLF2026",
+   "section": "Bypassing Blind Request Tunnelling",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端把意外的 100-continue 响应当作以关闭为界的响应，后续响应作为其内容返回。",
+   "facts": [
+    "F-119",
+    "F-120"
+   ],
+   "phenomenon": "PH-40"
+  },
+  {
+   "id": "CL-078",
+   "source": "SRC-CRLF2026",
+   "section": "Browser-Powered 0.CL",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "连接锁定的 0.CL 可以由浏览器复用连接触发。",
+   "facts": [
+    "F-121"
+   ],
+   "phenomenon": "PH-06"
+  },
+  {
+   "id": "CL-079",
+   "source": "SRC-CRLF2026",
+   "section": "Browser-Powered IP-Locked Desyncs",
+   "kind": "empirical",
+   "quantifier": "conditional",
+   "statement": "IP 锁定的失步可以借受害者浏览器实施。",
+   "facts": [
+    "F-122"
+   ]
+  },
+  {
+   "id": "CL-080",
+   "source": "SRC-CRLF2026",
+   "section": "Bypassing Response Header Removal",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "注入的 Expect 使前端没有删除最终响应中的敏感字段。",
+   "facts": [
+    "F-123"
+   ],
+   "phenomenon": "PH-40"
+  },
+  {
+   "id": "CL-081",
+   "source": "SRC-CRLF2026",
+   "section": "Response Header Injection",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "配置错误使请求路径中的 CRLF 写入响应头。",
+   "facts": [
+    "F-124"
+   ],
+   "phenomenon": "PH-46"
+  },
+  {
+   "id": "CL-082",
+   "source": "SRC-CRLF2026",
+   "section": "Reverse Desync Attacks",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "注入的 Content-Length 使客户端把一个响应读作两个（反向 desync），现在通常被丢弃多余数据的行为阻断。",
+   "facts": [
+    "F-125",
+    "F-126"
+   ],
+   "phenomenon": "PH-44"
+  },
+  {
+   "id": "CL-083",
+   "source": "SRC-CRLF2026",
+   "section": "Key Takeaways",
+   "kind": "general",
+   "quantifier": "exists",
+   "statement": "头部注入可以导致 desync，不是低影响缺陷。",
+   "facts": [
+    "F-127"
+   ]
+  },
+  {
+   "id": "CL-084",
+   "source": "SRC-NODE-2022-07",
+   "section": "HTTP Request Smuggling - Flawed Parsing of Transfer-Encoding (Medium)(CVE-2022-32213)",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "llhttp 对 Transfer-Encoding 的解析与校验缺陷可能导致请求走私。",
+   "facts": [
+    "F-128"
+   ],
+   "phenomenon": "PH-34"
+  },
+  {
+   "id": "CL-085",
+   "source": "SRC-NODE-2022-07",
+   "section": "HTTP Request Smuggling - Improper Delimiting of Header Fields (Medium)(CVE-2022-32214)",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "llhttp 不严格以 CRLF 分隔请求，可能导致请求走私。",
+   "facts": [
+    "F-129"
+   ],
+   "phenomenon": "PH-36"
+  },
+  {
+   "id": "CL-086",
+   "source": "SRC-NODE-2022-07",
+   "section": "HTTP Request Smuggling - Incorrect Parsing of Multi-line Transfer-Encoding (Medium)(CVE-2022-32215)",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "llhttp 对多行 Transfer-Encoding 的处理缺陷可能导致请求走私。",
+   "facts": [
+    "F-130"
+   ],
+   "phenomenon": "PH-35"
+  },
+  {
+   "id": "CL-087",
+   "source": "SRC-NODE-2022-09",
+   "section": "HTTP Request Smuggling Due to Incorrect Parsing of Multi-line Transfer-Encoding (Medium) (improper fix for CVE-2022-32215)",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "多行 Transfer-Encoding 的修复不完整，缺陷仍在。",
+   "facts": [
+    "F-131"
+   ],
+   "phenomenon": "PH-35"
+  },
+  {
+   "id": "CL-088",
+   "source": "SRC-NODE-2022-09",
+   "section": "CVE-2022-32213 bypass via obs-fold mechanic (Medium) (CVE-2022-32213)",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "Node.js 作为代理时按 chunked 处理续行后的 Transfer-Encoding，并把非法值转发给下游。",
+   "facts": [
+    "F-132",
+    "F-133"
+   ],
+   "phenomenon": "PH-37"
+  },
+  {
+   "id": "CL-089",
+   "source": "SRC-NODE-2022-09",
+   "section": "HTTP Request Smuggling Due to Incorrect Parsing of Header Fields (Medium) (CVE-2022-35256)",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "llhttp 接受不以 CRLF 结束的字段行，可能导致请求走私。",
+   "facts": [
+    "F-134"
+   ],
+   "phenomenon": "PH-36"
+  },
+  {
+   "id": "CL-090",
+   "source": "SRC-CVE-2022-32213",
+   "section": "descriptions",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "llhttp 没有正确解析和校验 Transfer-Encoding 字段，可能导致请求走私。",
+   "facts": [
+    "F-135"
+   ],
+   "phenomenon": "PH-34"
+  },
+  {
+   "id": "CL-091",
+   "source": "SRC-CVE-2022-32214",
+   "section": "descriptions",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "llhttp 不严格以 CRLF 分隔请求，可能导致请求走私。",
+   "facts": [
+    "F-136"
+   ],
+   "phenomenon": "PH-36"
+  },
+  {
+   "id": "CL-092",
+   "source": "SRC-CVE-2022-32215",
+   "section": "descriptions",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "llhttp 没有正确处理多行 Transfer-Encoding，可能导致请求走私。",
+   "facts": [
+    "F-137"
+   ],
+   "phenomenon": "PH-35"
+  },
+  {
+   "id": "CL-093",
+   "source": "SRC-CVE-2022-35256",
+   "section": "descriptions",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "llhttp 没有正确处理不以 CRLF 结束的字段行，可能导致请求走私。",
+   "facts": [
+    "F-138"
+   ],
+   "phenomenon": "PH-36"
+  },
+  {
+   "id": "CL-094",
+   "source": "SRC-CVE-2025-4366",
+   "section": "descriptions",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "缓存命中时，经篡改的请求内容可以注入恶意请求，影响同一 HTTP/1.1 连接上的后续请求。",
+   "facts": [
+    "F-139"
+   ],
+   "phenomenon": "PH-18"
+  },
+  {
+   "id": "CL-095",
+   "source": "SRC-CF-PINGORA",
+   "section": "Request smuggling vulnerability in Pingora",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "缓存命中时未读的请求内容留在连接上，被当作下一个请求的开头。",
+   "facts": [
+    "F-140",
+    "F-141",
+    "F-142"
+   ],
+   "phenomenon": "PH-18"
+  },
+  {
+   "id": "CL-096",
+   "source": "SRC-CF-PINGORA",
+   "section": "Request smuggling vulnerability in Pingora",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "被走私的内容被误当作下一个请求的开头。",
+   "facts": [
+    "F-143"
+   ],
+   "phenomenon": "PH-18"
+  },
+  {
+   "id": "CL-097",
+   "source": "SRC-CF-PINGORA",
+   "section": "What was the vulnerability?",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "访问者随后的请求被导向攻击者的服务器。",
+   "facts": [
+    "F-144"
+   ],
+   "phenomenon": "PH-18"
+  },
+  {
+   "id": "CL-098",
+   "source": "SRC-WATCHFIRE2005",
+   "section": "HRS techniques",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "缓存服务器取最后一个 Content-Length、Web 服务器取第一个，所有组合都受影响。",
+   "facts": [
+    "F-145",
+    "F-146",
+    "F-147"
+   ],
+   "phenomenon": "PH-03"
+  },
+  {
+   "id": "CL-099",
+   "source": "SRC-WATCHFIRE2005",
+   "section": "HRS techniques",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "Web 服务器在固定大小处截断请求内容，前置防火墙仍按 Content-Length 视为内容。",
+   "facts": [
+    "F-148",
+    "F-149"
+   ],
+   "phenomenon": "PH-03"
+  },
+  {
+   "id": "CL-100",
+   "source": "SRC-WATCHFIRE2005",
+   "section": "HRS techniques",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "防火墙把空白续行当作续行，Web 服务器当作头部块结束，看到两个请求。",
+   "facts": [
+    "F-150",
+    "F-151"
+   ],
+   "phenomenon": "PH-07"
+  },
+  {
+   "id": "CL-101",
+   "source": "SRC-WATCHFIRE2005",
+   "section": "HRS techniques",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "代理不把单独的 CR 行当作头部块结束，Web 服务器当作结束。",
+   "facts": [
+    "F-152",
+    "F-153"
+   ],
+   "phenomenon": "PH-07"
+  },
+  {
+   "id": "CL-102",
+   "source": "SRC-WATCHFIRE2005",
+   "section": "HRS techniques",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "代理认为 GET 没有内容，Web 服务器按 Content-Length 读取，缓存被投毒（反向走私）。",
+   "facts": [
+    "F-154",
+    "F-155"
+   ],
+   "phenomenon": "PH-06"
+  },
+  {
+   "id": "CL-103",
+   "source": "SRC-WATCHFIRE2005",
+   "section": "HRS techniques",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端按 chunked 读取后转发，下游按 Content-Length 读取。",
+   "facts": [
+    "F-156"
+   ],
+   "phenomenon": "PH-02"
+  },
+  {
+   "id": "CL-104",
+   "source": "SRC-TREQS",
+   "section": "2.2 HTTP Request Smuggling (HRS)",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "请求走私的成因是入口与出口对消息边界判断不一致。",
+   "facts": [
+    "F-157"
+   ]
+  },
+  {
+   "id": "CL-105",
+   "source": "SRC-TREQS",
+   "section": "5.2.1 Request Line Experiment",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "入口转发请求内容，出口对某些方法（如 TRACE）忽略内容。",
+   "facts": [
+    "F-158",
+    "F-159"
+   ],
+   "phenomenon": "PH-05"
+  },
+  {
+   "id": "CL-106",
+   "source": "SRC-TREQS",
+   "section": "5.2.2 Request Headers Experiment",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "字段变体使部分服务器按 Content-Length、部分按 Transfer-Encoding 分帧。",
+   "facts": [
+    "F-160"
+   ],
+   "phenomenon": "PH-01"
+  },
+  {
+   "id": "CL-107",
+   "source": "SRC-TREQS",
+   "section": "5.2.2 Request Headers Experiment",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "HTTP/1.0 请求中的 chunked 被部分服务器忽略。",
+   "facts": [
+    "F-161"
+   ],
+   "phenomenon": "PH-02"
+  },
+  {
+   "id": "CL-108",
+   "source": "SRC-TREQS",
+   "section": "5.2.3 Request Body Experiment",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "块的变体使一方不再按 chunked 而按 Content-Length 处理。",
+   "facts": [
+    "F-162",
+    "F-163"
+   ],
+   "phenomenon": "PH-02"
+  },
+  {
+   "id": "CL-109",
+   "source": "SRC-TREQS",
+   "section": "5.3 Stage 3+ - Determining Discrepancy HRS Potential",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "持久连接上，入口按 Content-Length、出口按 chunked 的组合成功实施了走私。",
+   "facts": [
+    "F-164",
+    "F-165"
+   ],
+   "phenomenon": "PH-01"
+  },
+  {
+   "id": "CL-110",
+   "source": "SRC-TREQS",
+   "section": "5.3.1 Request Line Mutations",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "出口清理连接时，差异没有导致走私。",
+   "facts": [
+    "F-166"
+   ],
+   "phenomenon": "PH-51"
+  },
+  {
+   "id": "CL-111",
+   "source": "SRC-TREQS",
+   "section": "5.3.2 Header Mutations",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "Expect 变体下出口关闭连接，没有走私。",
+   "facts": [
+    "F-167"
+   ],
+   "phenomenon": "PH-51"
+  },
+  {
+   "id": "CL-112",
+   "source": "SRC-TREQS",
+   "section": "5.3.2 Header Mutations",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "入口用自己的字段替换变体，变体没有到达出口。",
+   "facts": [
+    "F-168"
+   ],
+   "phenomenon": "PH-52"
+  },
+  {
+   "id": "CL-113",
+   "source": "SRC-TREQS",
+   "section": "5.3.3 Body Mutations",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "入口重写变体的 chunked 内容，变体没有到达出口。",
+   "facts": [
+    "F-169"
+   ],
+   "phenomenon": "PH-52"
+  },
+  {
+   "id": "CL-114",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "6.1.1 Incomplete Content-Length Without Body",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "转换后的请求 content-length 大于零却没有内容。",
+   "facts": [
+    "F-170"
+   ],
+   "phenomenon": "PH-22"
+  },
+  {
+   "id": "CL-115",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "6.1.2 Incomplete Content-Length With Body",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "转换后的请求内容短于 content-length。",
+   "facts": [
+    "F-171"
+   ],
+   "phenomenon": "PH-22"
+  },
+  {
+   "id": "CL-116",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "6.1.3 Missing Last Chunk",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "转换后的 chunked 内容缺少最后一个块。",
+   "facts": [
+    "F-172"
+   ],
+   "phenomenon": "PH-22"
+  },
+  {
+   "id": "CL-117",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "6.1.4 Missing Chunk Data Termination",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "转换后的 chunked 内容缺最后一个块与结束 CRLF。",
+   "facts": [
+    "F-173"
+   ],
+   "phenomenon": "PH-22"
+  },
+  {
+   "id": "CL-118",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "6.1.5 Missing Chunk Data",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "转换后的 chunked 内容只有块长度。",
+   "facts": [
+    "F-174"
+   ],
+   "phenomenon": "PH-22"
+  },
+  {
+   "id": "CL-119",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "7.1 Denial-of-Service",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "内容不完整的转换请求使源站等待直到超时。",
+   "facts": [
+    "F-177",
+    "F-175"
+   ],
+   "phenomenon": "PH-22"
+  },
+  {
+   "id": "CL-120",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "7.2 Request Blackholing",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "内容不完整的转换请求使后续请求被当作其内容，从未被处理。",
+   "facts": [
+    "F-177",
+    "F-176"
+   ],
+   "phenomenon": "PH-22"
+  },
+  {
+   "id": "CL-121",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "6.1.6 Invalid Header Value",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "反向代理对含非法字段值的请求仍执行降级。",
+   "facts": [
+    "F-178"
+   ]
+  },
+  {
+   "id": "CL-122",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "6.1.7 Invalid Header Termination",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "转换后的请求出现以单独 LF 结束的字段。",
+   "facts": [
+    "F-179"
+   ]
+  },
+  {
+   "id": "CL-123",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "6.1.8 Repeating Header Name",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "反向代理转发带多个不同 content-length 的请求。",
+   "facts": [
+    "F-180"
+   ]
+  },
+  {
+   "id": "CL-124",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "6.1.9 Repeating Header Value",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "转换后的请求 transfer-encoding 含重复的 chunked。",
+   "facts": [
+    "F-181"
+   ]
+  },
+  {
+   "id": "CL-125",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "6.1.10 Multiple Forwarded Requests",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "反向代理为一个 HTTP/2 请求向上游发出额外的请求。",
+   "facts": [
+    "F-183",
+    "F-184"
+   ],
+   "phenomenon": "PH-23"
+  },
+  {
+   "id": "CL-126",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "7.5 Response Queue Poisoning",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "额外的请求使响应队列差一错位；未观察到受害者收到他人的响应。",
+   "facts": [
+    "F-182",
+    "F-185",
+    "F-186"
+   ],
+   "phenomenon": "PH-23"
+  },
+  {
+   "id": "CL-127",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "7.3 Query-of-Death",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "转换后的请求使代理失去响应。",
+   "facts": [
+    "F-187"
+   ],
+   "phenomenon": "PH-48"
+  },
+  {
+   "id": "CL-128",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "7.4 CPDoS Attack",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "转换请求在源站触发错误，错误响应被缓存。",
+   "facts": [
+    "F-188",
+    "F-189"
+   ],
+   "phenomenon": "PH-31"
+  },
+  {
+   "id": "CL-129",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "7.6 HTTP Request Smuggling",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "请求走私是一台服务器看到一个请求、另一台看到两个。",
+   "facts": [
+    "F-190"
+   ]
+  },
+  {
+   "id": "CL-130",
+   "source": "SRC-FRAMESHIFTER",
+   "section": "3.2 Abnormal Conversions",
+   "kind": "general",
+   "quantifier": "normative",
+   "statement": "正常转换应为一个 HTTP/2 请求生成一个 HTTP/1 请求。",
+   "facts": [
+    "F-191"
+   ]
+  },
+  {
+   "id": "CL-131",
+   "source": "SRC-GARDEN",
+   "section": "2.6 CPDoS",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "缓存与后端看到的路径不同，后端的错误响应被缓存在有效路径下。",
+   "facts": [
+    "F-192",
+    "F-193"
+   ],
+   "phenomenon": "PH-16"
+  },
+  {
+   "id": "CL-132",
+   "source": "SRC-GARDEN",
+   "section": "6.1 Integer Parsing Attacks",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "带前导零的 Content-Length 被转发者按十进制、后端按八进制解析，用于走私。",
+   "facts": [
+    "F-194",
+    "F-195",
+    "F-196"
+   ],
+   "phenomenon": "PH-03"
+  },
+  {
+   "id": "CL-133",
+   "source": "SRC-GARDEN",
+   "section": "6.2 Chunk Parsing Attacks",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "块行中单独 CR 的处理不同，块边界不同，用于走私。",
+   "facts": [
+    "F-197",
+    "F-198",
+    "F-199"
+   ],
+   "phenomenon": "PH-04"
+  },
+  {
+   "id": "CL-134",
+   "source": "SRC-GARDEN",
+   "section": "6.3 Field Line Parsing Attacks",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "转发者把单独 CR 留在字段值中，后端把它当作行分隔符，看到额外的字段。",
+   "facts": [
+    "F-200",
+    "F-201"
+   ],
+   "phenomenon": "PH-10"
+  },
+  {
+   "id": "CL-135",
+   "source": "SRC-GARDEN",
+   "section": "6.4 Field Value Parsing Attacks",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "转发者把「,chunked」当作 chunked、源站不当作 chunked，可以走私。",
+   "facts": [
+    "F-202",
+    "F-203"
+   ],
+   "phenomenon": "PH-02"
+  },
+  {
+   "id": "CL-136",
+   "source": "SRC-GARDEN",
+   "section": "6.5 Denial of Service Attacks",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "单个服务器不检查负长度，导致拒绝服务。",
+   "facts": [
+    "F-204"
+   ],
+   "phenomenon": "PH-47"
+  },
+  {
+   "id": "CL-137",
+   "source": "SRC-GUDIFU",
+   "section": "6.1 Access Control Bypass",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "代理按原样路径应用访问规则，后端规范化为受限路径，访问控制被绕过。",
+   "facts": [
+    "F-205",
+    "F-206"
+   ],
+   "phenomenon": "PH-15"
+  },
+  {
+   "id": "CL-138",
+   "source": "SRC-GUDIFU",
+   "section": "6.2 Cache Poisoning Denial-of-Service",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "缓存键与后端路径不同，错误响应被缓存。",
+   "facts": [
+    "F-207",
+    "F-208"
+   ],
+   "phenomenon": "PH-16"
+  },
+  {
+   "id": "CL-139",
+   "source": "SRC-GUDIFU",
+   "section": "6.3 HTTP Request Smuggling",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "代理删除了 Content-Length 却转发了内容，源站把内容当作下一个请求。",
+   "facts": [
+    "F-209",
+    "F-210"
+   ],
+   "phenomenon": "PH-05"
+  },
+  {
+   "id": "CL-140",
+   "source": "SRC-TOPCUOGLU2025",
+   "section": "2.3 HTTP Processing Discrepancy Attacks",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "代理与源站对编码问号是否为分隔符判断不同，响应以错误的键被公开缓存。",
+   "facts": [
+    "F-211",
+    "F-212",
+    "F-213"
+   ],
+   "phenomenon": "PH-14"
+  },
+  {
+   "id": "CL-141",
+   "source": "SRC-TOPCUOGLU2025",
+   "section": "2.3 HTTP Processing Discrepancy Attacks",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "缓存代理与源站对重复 Host 取值不同，缓存了错误主机的内容。",
+   "facts": [
+    "F-214",
+    "F-215",
+    "F-216"
+   ],
+   "phenomenon": "PH-13"
+  },
+  {
+   "id": "CL-142",
+   "source": "SRC-TOPCUOGLU2025",
+   "section": "2.3 HTTP Processing Discrepancy Attacks",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "代理忽略无效的 Transfer-Encoding 而用 Content-Length，源站宽松地按 Transfer-Encoding，形成走私。",
+   "facts": [
+    "F-217",
+    "F-218",
+    "F-219"
+   ],
+   "phenomenon": "PH-01"
+  },
+  {
+   "id": "CL-143",
+   "source": "SRC-TOPCUOGLU2025",
+   "section": "6.3.1 Case Study 1: Path Confusion",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "缓存服务器把带末段的路径当作静态资源，应用把末段当作路径参数，个人信息以静态资源的键被缓存。",
+   "facts": [
+    "F-220",
+    "F-221",
+    "F-222",
+    "F-223"
+   ],
+   "phenomenon": "PH-53"
+  },
+  {
+   "id": "CL-144",
+   "source": "SRC-TOPCUOGLU2025",
+   "section": "6.3.2 Case Study 2: Host Confusion",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "两方分别从 Host 字段与畸形的绝对 URI 取主机，对目标主机判断不同。",
+   "facts": [
+    "F-224",
+    "F-225"
+   ],
+   "phenomenon": "PH-54"
+  },
+  {
+   "id": "CL-145",
+   "source": "SRC-TOPCUOGLU2025",
+   "section": "6.3.3 Case Study 3: Request Framing Confusion",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "前端转发带内容的 GET，后端不读取内容，持久连接上内容留在连接里。",
+   "facts": [
+    "F-226",
+    "F-227",
+    "F-228"
+   ],
+   "phenomenon": "PH-05"
+  },
+  {
+   "id": "CL-146",
+   "source": "SRC-KLEIN2020",
+   "section": "Variant 1: “Header SP/CR junk: …”",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "代理忽略畸形的 Content-Length 字段、Web 服务器采用它，两方长度不同，造成走私与缓存投毒。",
+   "facts": [
+    "F-229",
+    "F-230"
+   ],
+   "phenomenon": "PH-03"
+  },
+  {
+   "id": "CL-147",
+   "source": "SRC-KLEIN2020",
+   "section": "Variant 2 – “Wait for It”",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "Web 服务器等待超时后处理请求并丢弃部分随后到达的数据，代理与服务器对请求的划分不同。",
+   "facts": [
+    "F-231",
+    "F-232"
+   ],
+   "phenomenon": "PH-08"
+  },
+  {
+   "id": "CL-148",
+   "source": "SRC-KLEIN2020",
+   "section": "Variant 5 – “CR header”",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "代理忽略以 CR 开头的 Content-Length（认为没有内容），Web 服务器采用它并等待内容。",
+   "facts": [
+    "F-233",
+    "F-234"
+   ],
+   "phenomenon": "PH-06"
+  },
+  {
+   "id": "CL-149",
+   "source": "SRC-KLEIN2020",
+   "section": "Variant 3 – HTTP/1.2 to bypass mod_security-like defense",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "以 HTTP/1.2 书写被走私的请求可以避开 CRS 的检测规则。",
+   "facts": [
+    "F-235"
+   ]
+  },
+  {
+   "id": "CL-150",
+   "source": "SRC-KLEIN2020",
+   "section": "Variant 4 – a plain solution",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "以 text/plain 内容类型可以避开低偏执级别的参数检查。",
+   "facts": [
+    "F-236"
+   ]
+  },
+  {
+   "id": "CL-151",
+   "source": "SRC-KLEIN2020",
+   "section": "Signed Content-Length",
+   "kind": "probability",
+   "quantifier": "conditional",
+   "statement": "若有服务器静默忽略带符号的 Content-Length，则可能造成走私。",
+   "facts": [
+    "F-237"
+   ]
+  },
+  {
+   "id": "CL-152",
+   "source": "SRC-KLEIN2020",
+   "section": "Content-Length value with space",
+   "kind": "probability",
+   "quantifier": "conditional",
+   "statement": "若代理把含空格的 Content-Length 读作某个数值，可能造成走私；nginx 认为不可利用。",
+   "facts": [
+    "F-238"
+   ]
+  },
+  {
+   "id": "CL-153",
+   "source": "SRC-KLEIN2020",
+   "section": "Chunky Monkey Business",
+   "kind": "probability",
+   "quantifier": "conditional",
+   "statement": "忽略 Transfer-Encoding 的服务器可能可被利用，作者未找到方法。",
+   "facts": [
+    "F-239"
+   ]
+  },
+  {
+   "id": "CL-154",
+   "source": "SRC-KLEIN2020",
+   "section": "CR is Hyphenated (or in Uppercase?)",
+   "kind": "probability",
+   "quantifier": "conditional",
+   "statement": "若代理静默忽略「Content[CR]Length」，可能造成走私。",
+   "facts": [
+    "F-240"
+   ]
+  },
+  {
+   "id": "CL-155",
+   "source": "SRC-HDHUNTER",
+   "section": "5.2.1 Non-standard number parsing",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "两方对块长度数字的解析不同，块边界不同。",
+   "facts": [
+    "F-241"
+   ],
+   "phenomenon": "PH-04"
+  },
+  {
+   "id": "CL-156",
+   "source": "SRC-HDHUNTER",
+   "section": "5.2.2 Inconsistent trailer section acceptance",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "对尾部字段的处理不同，其余部分被当作新请求。",
+   "facts": [
+    "F-242"
+   ],
+   "phenomenon": "PH-04"
+  },
+  {
+   "id": "CL-157",
+   "source": "SRC-HDHUNTER",
+   "section": "5.2.3 Non-standard line separator",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "单独 LF 作为行分隔符的处理不同，行与头部块的边界不同。",
+   "facts": [
+    "F-243"
+   ],
+   "phenomenon": "PH-07"
+  },
+  {
+   "id": "CL-158",
+   "source": "SRC-HDHUNTER",
+   "section": "5.2.4 Different request TE.CL handling strategies",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "服务器交给应用的 Content-Length 与应用实际读取的内容不一致。",
+   "facts": [
+    "F-244"
+   ],
+   "phenomenon": "PH-38"
+  },
+  {
+   "id": "CL-159",
+   "source": "SRC-HDHUNTER",
+   "section": "5.3.2 Request Confusing",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "应用读取的内容与长度不一致，条件检查被绕过。",
+   "facts": [
+    "F-244",
+    "F-245"
+   ],
+   "phenomenon": "PH-38"
+  },
+  {
+   "id": "CL-160",
+   "source": "SRC-HDHUNTER",
+   "section": "5.2.5 Different response TE.CL handling strategies",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "网关转发 CGI 响应时不按分帧字段，下游按分帧读取。",
+   "facts": [
+    "F-246"
+   ],
+   "phenomenon": "PH-43"
+  },
+  {
+   "id": "CL-161",
+   "source": "SRC-HDHUNTER",
+   "section": "5.3.4 Response Forgery",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "内容中的响应毒化响应队列，被当作后续请求的响应。",
+   "facts": [
+    "F-246",
+    "F-247"
+   ],
+   "phenomenon": "PH-43"
+  },
+  {
+   "id": "CL-162",
+   "source": "SRC-HDHUNTER",
+   "section": "5.2.6 Other notable discrepancies",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "服务器同时处理流水线请求，响应次序可能与请求次序不同。",
+   "facts": [
+    "F-248"
+   ],
+   "phenomenon": "PH-42"
+  },
+  {
+   "id": "CL-163",
+   "source": "SRC-HDHUNTER",
+   "section": "5.3.3 Response Stealing",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "响应次序错乱，攻击者取得本应发给受害者的响应。",
+   "facts": [
+    "F-248",
+    "F-249"
+   ],
+   "phenomenon": "PH-42"
+  },
+  {
+   "id": "CL-164",
+   "source": "SRC-WAFFLED",
+   "section": "4.3. Motivating Example",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "WAF 与框架对 multipart boundary 的解析不同，WAF 漏看的载荷被框架解析。",
+   "facts": [
+    "F-250",
+    "F-251",
+    "F-252"
+   ],
+   "phenomenon": "PH-17"
+  },
+  {
+   "id": "CL-165",
+   "source": "SRC-UNTANGLE",
+   "section": "A. HTTP Proxies and Discrepancy Attacks",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "代理与后端的处理差异可以被滥用，危害用户或应用所有者。",
+   "facts": [
+    "F-253"
+   ]
+  },
+  {
+   "id": "CL-166",
+   "source": "SRC-HINDAWI2022",
+   "section": "2.2.2. Type of HTTP Request Smuggling",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "两个不同值的 Content-Length 被两方处理为不同长度（CL-CL）。",
+   "facts": [
+    "F-254"
+   ],
+   "phenomenon": "PH-03"
+  },
+  {
+   "id": "CL-167",
+   "source": "SRC-HINDAWI2022",
+   "section": "2.2.2. Type of HTTP Request Smuggling",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "CL-TE 类型。",
+   "facts": [
+    "F-255"
+   ],
+   "phenomenon": "PH-01"
+  },
+  {
+   "id": "CL-168",
+   "source": "SRC-HINDAWI2022",
+   "section": "2.2.2. Type of HTTP Request Smuggling",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "TE-CL 类型。",
+   "facts": [
+    "F-256"
+   ],
+   "phenomenon": "PH-02"
+  },
+  {
+   "id": "CL-169",
+   "source": "SRC-CWE444",
+   "section": "Description",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "作为中间方的产品对畸形 HTTP 报文的解释与端点不一致，是一类弱点。",
+   "facts": [
+    "F-257"
+   ]
+  },
+  {
+   "id": "CL-170",
+   "source": "SRC-CWE444",
+   "section": "Extended Description",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "重复或冲突的字段使中间方与服务器对同一字节有不同解析，可以走私报文。",
+   "facts": [
+    "F-258"
+   ]
+  },
+  {
+   "id": "CL-171",
+   "source": "SRC-CWE444",
+   "section": "Demonstrative Examples",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "代理与 Web 服务器对两个 Content-Length 取值不同，代理缓存被投毒。",
+   "facts": [
+    "F-259",
+    "F-260"
+   ],
+   "phenomenon": "PH-03"
+  },
+  {
+   "id": "CL-172",
+   "source": "SRC-CWE444",
+   "section": "Demonstrative Examples",
+   "kind": "phenomenon",
+   "quantifier": "exists",
+   "statement": "防火墙按 Content-Length 视为内容，Web 服务器在固定大小处截断并另起请求。",
+   "facts": [
+    "F-261"
+   ],
+   "phenomenon": "PH-03"
+  },
+  {
+   "id": "CL-173",
+   "source": "SRC-CWE444",
+   "section": "Selected Observed Examples",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "多个 CVE 被归为该弱点，条目只有一句描述。",
+   "facts": [
+    "F-262"
+   ]
+  },
+  {
+   "id": "CL-174",
+   "source": "SRC-CAPEC33",
+   "section": "Description",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "请求走私利用中间方与后端对请求解析的差异。",
+   "facts": [
+    "F-263"
+   ]
+  },
+  {
+   "id": "CL-175",
+   "source": "SRC-CAPEC33",
+   "section": "Extended Description",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "恶意请求中暗含第二个请求，通常借助 Content-Length 与 Transfer-Encoding。",
+   "facts": [
+    "F-264"
+   ]
+  },
+  {
+   "id": "CL-176",
+   "source": "SRC-CAPEC33",
+   "section": "Example Instances",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "所列实例只有简述，没有给出两方读法。",
+   "facts": [
+    "F-265"
+   ]
+  },
+  {
+   "id": "CL-177",
+   "source": "SRC-CAPEC273",
+   "section": "Description",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "响应走私：攻击者注入的内容使一个响应被客户端读作多个响应。",
+   "facts": [
+    "F-266"
+   ]
+  },
+  {
+   "id": "CL-178",
+   "source": "SRC-CAPEC273",
+   "section": "Extended Description",
+   "kind": "general",
+   "quantifier": "forall",
+   "statement": "响应走私通常借助 Content-Length 与 Transfer-Encoding 的重复字段。",
+   "facts": [
+    "F-267"
+   ]
+  },
+  {
+   "id": "CL-179",
+   "source": "SRC-CAPEC273",
+   "section": "Example Instances",
+   "kind": "empirical",
+   "quantifier": "exists",
+   "statement": "实例只有简述，没有给出两方读法。",
+   "facts": [
+    "F-268"
+   ]
+  }
+ ]
+}
