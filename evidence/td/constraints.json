@@ -728,7 +728,7 @@
     "读方类受限"
    ],
    "scope": "合成语言",
-   "does_not_say": "没有证明键最粗（CO-06）。",
+   "does_not_say": "没有证明键最粗；合成语言上它不最粗，也不必要（TC-35、TC-41）。",
    "consequence": "这是目前唯一已知的、对组件非平凡的充分抽象。",
    "relaxed_by": "—",
    "assumptions": [
@@ -779,7 +779,7 @@
    ],
    "scope": "合成组件语言",
    "does_not_say": "没有给出商的一个不提目标的表示，也没有刻画它合并了哪些写方。",
-   "consequence": "CO-06 的回答是否定的：键加边界充分，但不必要。",
+   "consequence": "否定的是「键加边界」整体最粗，不单独否定键的必要性；键见 TC-41。",
    "relaxed_by": "—",
    "assumptions": [
     "TA-11"
@@ -826,7 +826,7 @@
    ],
    "scope": "D1 见证",
    "does_not_say": "不否定 T₁ 在给定执行上的充分性与最小性。",
-   "consequence": "若要逐步计算，答案太少，T₁ 缺消费终点。",
+   "consequence": "若要逐步计算，答案太少；T₁ 合并了一些须区分的消费状态。加上消费终点是充分的办法，不是必要的（TDLayer.rend_not_forced）。",
    "relaxed_by": "不要求续算。",
    "assumptions": [
     "TA-10",
@@ -837,7 +837,7 @@
   {
    "id": "TC-38",
    "line": "TD",
-   "name": "能续算的充分观察必须保留未读的边界",
+   "name": "条件下界：能续算的充分观察保留未读的边界",
    "refs": [
     "TDJoint.ext_lower",
     "TDJoint.joint_extsuff"
@@ -850,10 +850,134 @@
     "续读之后仍合法"
    ],
    "scope": "D1；不要求两侧分开",
-   "does_not_say": "不说明 joint 最小：越界之后、停在报文中间时，它保留的可能多于所需。",
+   "does_not_say": "前提之外没有下界。joint 不最小：两个标志都为真时，剩余长度无用（TDLayer.joint_not_least）。",
    "consequence": "未读的边界不是两侧分开造成的，已读的边界才是。",
    "relaxed_by": "不要求续算。",
    "assumptions": [
+    "TA-15"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-39",
+   "line": "TD",
+   "name": "能推出联合观察的描述，不低于判断两个目标所需",
+   "refs": [
+    "TDLayer.derives_answers",
+    "TDLayer.derives_valid",
+    "TDLayer.derives_bounds",
+    "TDLayer.derives_strict"
+   ],
+   "states": "若两份单侧描述决定联合观察，它们就足以判断两个目标；对全部合法读方，写方描述仍是单射（至少两条报文）。类中有不读的读方时，写方描述须保留全部边界；合成语言上两个答案不要求这一点。",
+   "premises": [
+    "描述分别由两侧算出",
+    "读方合法",
+    "写方各报文非空"
+   ],
+   "scope": "合成组件语言",
+   "does_not_say": "不否定联合观察在执行级信息更少，也不否定换一个执行观察。",
+   "consequence": "联合观察的信息优势留在执行层，不减少组件描述。",
+   "relaxed_by": "不要求由描述推出整个联合观察，只要求答案。",
+   "assumptions": [
+    "TA-03",
+    "TA-10"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-40",
+   "line": "TD",
+   "name": "不跳过字节的读方：Q-END 与安全只取决于报文起点处的行为",
+   "refs": [
+    "TDLayer.agree_end",
+    "TDLayer.walk_safe",
+    "TDLayer.replace_not_all",
+    "TDLayer.tight_needed"
+   ],
+   "states": "两个系统的写方报文长度相同，读方在每条报文起点取走的长度与是否关闭相同，则 Q-END 的答案相同，「两个目标都安全」也相同；Q-CROSS 与联合观察可以不同。",
+   "premises": [
+    "Valid",
+    "Tight：继续读时从本条报文终点开始"
+   ],
+   "scope": "合成组件语言",
+   "does_not_say": "不说明 Q-CROSS 可以这样判断。",
+   "consequence": "对这两个问题，只需知道读方在写方会写出的报文上怎样做。",
+   "relaxed_by": "读方可以跳过字节时不成立。",
+   "assumptions": [
+    "TA-07",
+    "TA-11"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-41",
+   "line": "TD",
+   "name": "合成语言上，完整的定界字节位置不必要",
+   "refs": [
+    "TDLayer.key_not_needed",
+    "JCComp.dsl_needs_delims"
+   ],
+   "states": "对任意含 b 的定界字节集合，有两个写方边界相同、键不同，而没有该语言的读方能区分。完全不看定界字节则不充分。",
+   "premises": [
+    "合成语言 InDSL"
+   ],
+   "scope": "合成组件语言",
+   "does_not_say": "没有说明需要保留位置的哪一部分；不涉及其他读方类。",
+   "consequence": "回答 CO-06 的举例问题，状态由 JDC 确认。",
+   "relaxed_by": "—",
+   "assumptions": [
+    "TA-11"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-42",
+   "line": "TD",
+   "name": "报文集合合同的精确性与覆盖损失",
+   "refs": [
+    "TDContract.covered_iff",
+    "TDContract.contract_exact",
+    "TDContract.stream_covered",
+    "TDContract.early_stop_lost",
+    "TDContract.order_lost"
+   ],
+   "states": "一对组件有合同，当且仅当读方与该写方的报文的任意重排都安全。只看所取字节且读完全部报文的读方总有合同；提前停止的读方与按总长度作决定的读方可以安全而没有合同。",
+   "premises": [
+    "Valid",
+    "Tight",
+    "写方各报文非空",
+    "问题是两个目标都安全"
+   ],
+   "scope": "合成组件语言",
+   "does_not_say": "合同不成立不说明这一对不安全。",
+   "consequence": "参数化合同可以按组件复用，损失是安全性依赖对方这一次写了什么的组合。",
+   "relaxed_by": "允许合同描述报文的次序。",
+   "assumptions": [
+    "TA-01",
+    "TA-03",
+    "TA-11"
+   ],
+   "pending": []
+  },
+  {
+   "id": "TC-43",
+   "line": "TD",
+   "name": "闭包、续算与「严格多于答案」不能限制附加数据",
+   "refs": [
+    "TDLayer.padding_passes",
+    "TDLayer.rest_not_enough",
+    "TDLayer.joint_not_least"
+   ],
+   "states": "给联合观察加一个计数器，定义闭包检查与续算条件仍满足；联合观察自己也保存了无用的长度。去掉两个标志则不充分。",
+   "premises": [
+    "D1"
+   ],
+   "scope": "D1",
+   "does_not_say": "不说明联合观察是答案编码，也不说明它不是。",
+   "consequence": "非循环性须另给下界与独立语义来源；准入由 JD/JDC 判定。",
+   "relaxed_by": "要求观察在续算意义下最小。",
+   "assumptions": [
+    "TA-10",
     "TA-15"
    ],
    "pending": []
