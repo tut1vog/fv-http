@@ -35,6 +35,9 @@
 <!-- entry results-main 1180 -->
 - **元理论 MT-IV-B：有限、有界与无限语义。** [`docs/mt-v11.md`](mt-v11.md)。单独的有限性（组件、状态、执行、观察、有界）都不自动给出可判定性。可判定性质总有两值的充分抽象，但列出它实际出现的值推出有限全知原则（`MTFinite.verdict_abstraction`、`MTFinite.image_listing_lpo`）；有限状态的可达不变量有闭合的布尔过程（`MTFinite.reach_dec`）；逻辑上界与可计算上界不同（`MTFinite.data_bound`、`MTFinite.uniform_bound_lpo`）。
 
+<!-- entry results-main 1181 -->
+- **元理论 MT-IV-C：计算模型与一般判定边界。** [`docs/mt-v12.md`](mt-v12.md)。模型下可计算推出有 Rocq 判定数据，反向取决于模型（`MTComput.computable_data`、`MTComput.mod_not_computable`）；数学归约不保持可计算性；程序可枚举的模型中对角谓词没有程序，排中律下它仍逻辑可判定（`MTComput.diagonal`、`MTComput.lem_not_computable`）。决定暂不引入外部可计算性库。
+
 <!-- entry results-proved 1280 -->
 - MT01–MT10（MT-I）：研究域与合法组合、非空性与标准非平凡性；实现与 Profile 的双层语义；三层观察与 α 的信息来源；Over、Under、Exact 三层上下文关系与安全迁移、单体与上下文等价的分离；独立标准的接口与轨迹层表示；三种强度的可表达性；可达观察上的可靠性、完备性与违反方向的逻辑原则；有效表示与四种可判定性；NV1–NV7 退化见证；终极命题的分解、系统级迁移、条件判定与有限非平凡实例；SD v1.0、DA、P3 的接入；
 
@@ -68,6 +71,9 @@
 
 <!-- entry results-proved 1290 -->
 - MT-F30–MT-F33、MT101–MT110（MT-IV-B）：透明的 Post 构造与闭合实例；逻辑判定与有限全知原则的等价；翻译的复合与性质保持；有限性分类与分离；有界语义的判定与截断界；上界与枚举；有限观察与充分抽象；有限状态不变量判定；
+
+<!-- entry results-proved 1291 -->
+- MT-F34–MT-F37、MT111–MT120（MT-IV-C）：观察判定所需的计算表示；有限覆盖到精确枚举；计算模型接口与三层可判定性；保持性与对角边界；计算性主张审计与依赖决策；
 
 <!-- entry roadmap-done 1970 -->
 | 元理论 MT-I（MT01–MT10） | 完成：研究域 `Universe`（先于候选固定，基础文件不依赖候选定义）；双层语义 `ProfileSpace`；三层观察与 `SecDef`；`CompOver`、`CompUnder`、`CompExact`、`SecRel` 与单体等价的分离；独立标准、轨迹层表示与独立性审计；`Overapprox`、`Expressive`、`FunctionalExpressive`（原名 `EffExpressive`）；`SafetySound`、`SafetyComplete`、`Adequate`；`Pres`、`Decidable` 与逻辑、有界、有限轨迹可判定性；NV1–NV7；`CentralQuestion`、分解与重组、`central_system`、`impl_decision`、`central_nontrivial`；合成实例 `toy_central`；SD v1.0、DA、P3 的桥接；Profile v3、SD v1.0 的义务清单。没有修改任何冻结定义 | [`mt-v1.md`](mt-v1.md) |
@@ -103,8 +109,11 @@
 <!-- entry roadmap-done 1980 -->
 | 元理论 MT-IV-B（MT-F30–MT-F33、MT101–MT110） | 完成：`post_dec_data`、`div3_runs`、`halts_logdec_lpo`、`trans_comp`、`transport_prop`；`Listed`、`fin_states_not_fin_traces`、`bounded_listed`、`enum_bounded`、`enum_cutoff`、`data_bound`、`uniform_bound_lpo`、`exact_of_listing`、`parity_sufficient`、`verdict_abstraction`、`image_listing_lpo`、`reach_dec`、`history_not_state`、`toy_bounded`、`toy_cutoff`；三张矩阵 | [`mt-v11.md`](mt-v11.md) |
 
+<!-- entry roadmap-done 1981 -->
+| 元理论 MT-IV-C（MT-F34–MT-F37、MT111–MT120） | 完成：`obs_rep_safety`、`obs_listing_not_decision`、`listed_exact`、`one_component_infinite`、`computable_data`、`mod_not_computable`、`preserve`、`reduction_not_enough`、`diagonal`、`lem_not_computable`、`principle_relations`；主张审计、外部库隔离试验、依赖决策 | [`mt-v12.md`](mt-v12.md) |
+
 <!-- entry roadmap-coverage 2570 -->
-| 元理论 MT-IV-C 及以后 | HAProxy 分阶段模型与前端上下文中的执行到 SD 载体映射；真实 RFC 读取器的一般消息终点报告；带内容的载体扩展与 SD 请求完整性分层的对应；多跳链上的同一分解；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md)、[`mt-v6.md`](mt-v6.md)、[`mt-v7.md`](mt-v7.md)、[`mt-v8.md`](mt-v8.md)、[`mt-v9.md`](mt-v9.md)、[`mt-v10.md`](mt-v10.md)、[`mt-v11.md`](mt-v11.md) 尚未解决的问题 |
+| 元理论 MT-IV-D 及以后 | HAProxy 分阶段模型与前端上下文中的执行到 SD 载体映射；真实 RFC 读取器的一般消息终点报告；带内容的载体扩展与 SD 请求完整性分层的对应；多跳链上的同一分解；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md)、[`mt-v6.md`](mt-v6.md)、[`mt-v7.md`](mt-v7.md)、[`mt-v8.md`](mt-v8.md)、[`mt-v9.md`](mt-v9.md)、[`mt-v10.md`](mt-v10.md)、[`mt-v11.md`](mt-v11.md)、[`mt-v12.md`](mt-v12.md) 尚未解决的问题 |
 
 <!-- entry limitations-scope 3200 -->
 | MT-I | 终极命题只有定义与抽象结果，没有在 HTTP 研究域上证明或证伪；合成实例 `MTToy` 是合成模型（E1），研究域无限；组合只有统一上下文中同质组件的形式（全是实现或全是 profile），不含混合组合；SD v1.0 与 DA 标准的对应只在 SD 载体上陈述，研究域观察到载体的映射未定义；P3 只以一元上下文接入；判定过程的可计算性是元层面的解读（闭合、无公理的 Rocq 项），没有内部的可计算性理论；标准与 SD 的独立性、代码不含判决都是源码审计，不是定理 | [`mt-v1.md`](mt-v1.md) MT03、MT09、MT10 |
@@ -139,6 +148,9 @@
 
 <!-- entry limitations-scope 3210 -->
 | MT-IV-B | 只在一般抽象层与合成实例；有限状态判定只处理状态不变量，历史性质需要监视器乘积（未做）；没有不可判定性证明，经典原则的推出只是逻辑强度下界；抽取运行是一次性本地试验 | [`mt-v11.md`](mt-v11.md) |
+
+<!-- entry limitations-scope 3211 -->
+| MT-IV-C | 计算模型只是参数化接口加两个参考实例；没有可枚举、复合封闭且带通用求值器的模型；合法性谓词下的部分判定未进接口；外部库试验是一次性本地结果 | [`mt-v12.md`](mt-v12.md) |
 
 <!-- entry architecture-graph 2400 -->
     MT["元理论 MT-I<br/>研究域、Expressive、Adequate、Decidable、CentralQuestion"] -->|已证：sd_v10_dtoken_adequate、sd_v10_dauth_adequate（条件）| H
@@ -184,6 +196,9 @@
 <!-- entry architecture-relations 6921 -->
 | 有限性 → 可判定性（MT-IV-B） | 条件性（一般抽象层） | `MTFinite.reach_dec`、`MTFinite.enum_cutoff_decides`、`MTFinite.image_listing_lpo` | 每种有限性都要配有效数据；复用 `MTDecision.enum_decidable`、`bounded_cutoff`，见 [`mt-v11.md`](mt-v11.md) |
 
+<!-- entry architecture-relations 6922 -->
+| 构造性判定 → 模型可计算性（MT-IV-C） | 依赖模型（一般抽象层） | `MTComput.computable_data`、`MTComput.mod_not_computable`、`MTComput.preserve` | 反向恒成立；正向需要模型条件，见 [`mt-v12.md`](mt-v12.md) |
+
 <!-- entry guide-concepts 6010 -->
 | 研究域（MT） | `MTUniverse.Universe`、`MTUniverse.LegalI`、`MTUniverse.CritNonTrivial` | 实现、环境、组合上下文、执行轨迹、共同观察与独立标准，先于候选对象固定；标准非平凡是研究域层面的要求，不要求单个系统同时安全与不安全 |
 | 上下文安全等价（MT） | `MTContext.CompOver`、`MTContext.CompExact`、`MTContext.SecRel`、`MTContext.MonoEq` | 统一关系相关的组件放进同一合法上下文，比较实现组合与 Profile 组合的观察集合；Over 层支持模型安全向实现迁移，Exact 层双向迁移；单体等价更弱 |
@@ -202,6 +217,7 @@
 | 系统级保证（MT） | `MTSystem.SafeS`、`MTSystem.SysEq`、`MTSystem.SysSuff`、`MTSystem.UniformSys`、`MTSystem.ctx` | 系统是轨迹集合；单向包含支持抽象安全到具体安全的迁移；轨迹相等是对全部性质的系统等价；性质族等价一般不对上下文封闭 |
 | 有效表示与判定（MT） | `MTEffPres.EPres`、`MTEffPres.BoolDec`、`MTEffPres.CodeDec`、`MTEffPres.Translation` | 合法性与解码是函数，覆盖只在 `Prop`；布尔过程是数据；`Prop` 中的析取不是算法 |
 | 有限性（MT） | `MTFinite.Listed`、`MTFinite.BoundedLength`、`MTFinite.ExactListing`、`MTFinite.reach_dec` | 数学有限、列表数据、精确列表、统一上界是不同的东西；状态不变量可判定需要后继函数与状态列表 |
+| 可判定（三层） | `MTComput.LogicalDecidable`、`MTComput.ConstructivelyDecidable`、`MTComput.Computable` | 逻辑二选一、Rocq 判定数据、指定计算模型中的程序 |
 <!-- entry guide-paths 8100 -->
 
 ### 元理论 MT
@@ -219,6 +235,7 @@
 9. [`mt-v9.md`](mt-v9.md)：MT-III-D。MT-F23–MT-F26 是 MT-III-C 的复审更正，MT81–MT83 是系统级性质与系统等价，MT84–MT85 是单向迁移与跨模型统一，MT86 是上下文，MT87–MT89 是有限证据、EVAL 接口与假设登记。代码在 `theories/MTSystem.v`。
 10. [`mt-v10.md`](mt-v10.md)：MT-IV-A。MT91 是现有定义审计，MT92 是三个层次，MT93–MT95 是表示与翻译，MT96–MT98 是统一性与计算依据，MT99 是抽象实例。代码在 `theories/MTEffPres.v`。
 11. [`mt-v11.md`](mt-v11.md)：MT-IV-B。有限性分类与分离矩阵、到可判定性的附加条件矩阵、计算依据矩阵。代码在 `theories/MTFinite.v`，合成实例在 `theories/MTFinInst.v`。
+12. [`mt-v12.md`](mt-v12.md)：MT-IV-C。三种可判定、计算性主张审计、外部库评估与依赖决策。代码在 `theories/MTComput.v`。
 
 <!-- entry theorems-lines 3120 -->
 
@@ -494,4 +511,23 @@
 | `MTFinite.parity_sufficient` | 无限执行、有限充分抽象 | 有限模型 |
 | `MTFinite.reach_dec` | 有限状态可达不变量的布尔过程 | 后继函数、状态相等、状态列表 |
 | `MTFinite.history_not_state` | 历史性质不是末状态函数 | 有限模型 |
+
+<!-- entry theorems-lines 3188 -->
+
+## 67. 元理论 MT-IV-C（MT-F34–MT-F37、MT111–MT120）
+
+见 [`mt-v12.md`](mt-v12.md)。一般抽象层与合成实例；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTFinite.obs_rep_safety` | 观察上的布尔表示加像的精确列表判定全局性质 | 两项数据 |
+| `MTFinite.obs_listing_not_decision` | 有限、充分、可精确列出仍推不出判定 | 否则得到 LEM |
+| `MTFinite.listed_exact` | 有限覆盖加成员可判定给出精确列表 | `BoolDec` |
+| `MTComput.computable_data` | 模型可计算推出有判定数据 | — |
+| `MTComput.mod_not_computable` | 有判定数据不推出模型可计算 | 整除模型 |
+| `MTComput.preserve` | 可计算归约保持可计算性 | 模型对复合封闭 |
+| `MTComput.reduction_not_enough` | 数学归约不够 | 整除模型 |
+| `MTComput.diagonal` | 对角谓词无程序 | 程序可枚举 |
+| `MTComput.lem_not_computable` | 逻辑可判定不推出可计算 | LEM 作前提 |
+| `MTComput.principle_relations` | LEM、DNE、LPO、WLPO、MP 之间已证关系 | — |
 
