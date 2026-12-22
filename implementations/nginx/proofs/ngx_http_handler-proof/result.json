@@ -1,0 +1,118 @@
+{
+  "id": "nginx/ngx_http_handler-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_handler leaves in r->keepalive exactly SpecKeepalive.handler_keepalive of the method, the connection type, the version and the old value",
+  "subject": "nginx:src/http/ngx_http_core_module.c:ngx_http_handler",
+  "tags": [
+    "component:http-request",
+    "input:client"
+  ],
+  "proves": [],
+  "refutes": [],
+  "uses": [],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/ClightDet.v",
+      "name": "ClightDet.step2_det",
+      "text": "Theorem step2_det s t1 s1 t2 s2 : quiet s -> step2 ge s t1 s1 -> step2 ge s t2 s2 -> t1 = E0 /\\ t2 = E0 /\\ s1 = s2."
+    },
+    {
+      "file": "theories/ClightDet.v",
+      "name": "ClightDet.quiet_first_call",
+      "text": "Theorem quiet_first_call fd s s1 s2 : quiet_path fd s s1 -> calls fd s1 -> first_call fd s s2 -> s2 = s1."
+    },
+    {
+      "file": "theories/KaRun.v",
+      "name": "KaRun.handler_runs",
+      "text": "Theorem handler_runs ge fd b o i K0 m : Unit ge fd -> ReqRep ge m b o i -> exists K1 m1, quiet_path ge fd (Callstate (Internal f_ngx_http_handler) [Vptr b o] K0 m) (Callstate fd [Vptr b o] K1 m1) /\\ reads ge m1 (Vptr b o) (r_ _keepalive tint) (Vint (Int.repr (K.handler_keepalive i)))."
+    },
+    {
+      "file": "theories/KaRun.v",
+      "name": "KaRun.ka_run_model",
+      "text": "Theorem ka_run_model ge i k : KaRun ge i k -> k = K.handler_keepalive i."
+    },
+    {
+      "file": "theories/KaRun.v",
+      "name": "KaRun.ka_run_total",
+      "text": "Theorem ka_run_total ge fd b o i m : Unit ge fd -> ReqRep ge m b o i -> KaRun ge i (K.handler_keepalive i)."
+    },
+    {
+      "file": "theories/KaWit.v",
+      "name": "KaWit.wit_unit",
+      "text": "Lemma wit_unit : Unit wge run_phases_fd."
+    },
+    {
+      "file": "theories/KaWit.v",
+      "name": "KaWit.wit_rep",
+      "text": "Theorem wit_rep : exists m b, ReqRep wge m b Ptrofs.zero i."
+    },
+    {
+      "file": "theories/KaWit.v",
+      "name": "KaWit.ka_run_exact",
+      "text": "Theorem ka_run_exact k : KaRun wge i k <-> k = K.handler_keepalive i."
+    },
+    {
+      "file": "theories/KaWit.v",
+      "name": "KaWit.both_answers",
+      "text": "Lemma both_answers : KaRun wge (K.mkKaIn 2 0 1001 0) 1 /\\ KaRun wge (K.mkKaIn 2 0 1000 0) 0 /\\ KaRun wge (K.mkKaIn 2 1 1001 0) 0."
+    }
+  ],
+  "assumptions": [
+    "Rocq standard library axioms and CompCert's parameters external_functions_sem and inline_assembly_sem, as Print Assumptions reports them; no external call happens on the proved path",
+    "CompCert Clight semantics and clightgen (arm64-macosx)",
+    "scripts/extract.sh cuts ngx_http_handler and the whole structs it reads (with their bitfields) verbatim from nginx 1.31.10; configuration macros NGX_HTTP_CACHE, NGX_HTTP_GZIP, NGX_HTTP_HEADERS, NGX_HTTP_X_FORWARDED_FOR",
+    "KaRun is about a request that is not internal (internal = 0) whose connection log is in another block; it says what r->keepalive is when ngx_http_core_run_phases is first called, not what later code does to it"
+  ],
+  "tool": "rocq+compcert",
+  "check": "scripts/check.sh",
+  "tests": [],
+  "tool_version": "rocq 9.1.1, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "theories/ClightDet.v",
+      "role": "proof",
+      "sha256": "9beeff58ec067ba27456bf487c6352498f65396c0855fcd7edd72a4bb64bfc57"
+    },
+    {
+      "path": "theories/KaDefs.v",
+      "role": "proof",
+      "sha256": "7f03cf019392a0d067a874fce0458da3bd958e64c4b1f4cf886593f3315ca903"
+    },
+    {
+      "path": "theories/KaRun.v",
+      "role": "proof",
+      "sha256": "37d3b7ce9a1e1008d8a400b88d1c688931c3b476fcd2990b0b8ff5baafaaeab5"
+    },
+    {
+      "path": "theories/KaWit.v",
+      "role": "proof",
+      "sha256": "8da0cf384c5bf84eb703d39b1db609088bb9bab07ee24921b5cc4bbeb98f62a0"
+    },
+    {
+      "path": "theories/SpecKeepalive.v",
+      "role": "model",
+      "sha256": "1787a67e655b029544d6c2f759d018c45cc19da7f7b7bd19d3ea1f0d7a12891d"
+    },
+    {
+      "path": "scripts/extract.sh",
+      "role": "config",
+      "sha256": "927b62187624763a0af7b1c1cd9859510c705b7affa41e6489d12afc7c1d92e2"
+    }
+  ],
+  "revision": 1,
+  "written_at": "2026-12-22T03:47:20.716375+00:00",
+  "body": "# ngx_http_handler: the keep-alive decision\n\nIV-II-A (docs/iv-v2.md), written in fv-http. The proof is about CompCert's Clight small-step semantics (function_entry2), not a VST contract: VST 2.17 gives l-values as whole (Full) locations only, and r->keepalive, lingering_close and internal are bitfields of one 32-bit unit. `ClightDet` proves that steps without external events are deterministic, `KaRun.handler_runs` executes the function to its call of ngx_http_core_run_phases, `KaRun.ka_run_model` concludes for every execution, and `KaWit` gives a concrete memory for every tuple of fields, so `KaRun wge i k <-> k = handler_keepalive i`."
+}

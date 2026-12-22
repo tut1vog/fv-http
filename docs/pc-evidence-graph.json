@@ -151,8 +151,7 @@
      "N17",
      "N18",
      "N8i",
-     "N8j",
-     "N8k"
+     "N8j"
     ],
     "difftest": [
      "N9"
@@ -176,6 +175,8 @@
      "N8e",
      "N8f",
      "N8g",
+     "N8k",
+     "N8k1",
      "N8l",
      "N8m",
      "N8p",
@@ -190,6 +191,8 @@
      "N6",
      "N7",
      "N8h",
+     "N8k2",
+     "N8k3",
      "N8o1",
      "N8o2",
      "N8o3",
@@ -231,6 +234,7 @@
     "N8i",
     "N8j",
     "N8k",
+    "N8k1",
     "N8l",
     "N8m",
     "N8n",
@@ -276,6 +280,9 @@
     "N8i",
     "N8j",
     "N8k",
+    "N8k1",
+    "N8k2",
+    "N8k3",
     "N8l",
     "N8m",
     "N8n",
@@ -290,6 +297,8 @@
    ],
    "status": "conditional",
    "trust": [
+    "N8k2",
+    "N8k3",
     "N9"
    ],
    "witnesses": [
@@ -323,8 +332,7 @@
      "N17",
      "N18",
      "N8i",
-     "N8j",
-     "N8k"
+     "N8j"
     ],
     "difftest": [
      "H9",
@@ -365,6 +373,8 @@
      "N8e",
      "N8f",
      "N8g",
+     "N8k",
+     "N8k1",
      "N8l",
      "N8m",
      "N8p",
@@ -390,6 +400,8 @@
      "N6",
      "N7",
      "N8h",
+     "N8k2",
+     "N8k3",
      "N8o1",
      "N8o2",
      "N8o3",
@@ -464,6 +476,7 @@
     "N8i",
     "N8j",
     "N8k",
+    "N8k1",
     "N8l",
     "N8m",
     "N8n",
@@ -543,6 +556,9 @@
     "N8i",
     "N8j",
     "N8k",
+    "N8k1",
+    "N8k2",
+    "N8k3",
     "N8l",
     "N8m",
     "N8n",
@@ -561,6 +577,8 @@
    "status": "conditional",
    "trust": [
     "H9",
+    "N8k2",
+    "N8k3",
     "N9"
    ],
    "witnesses": [
@@ -964,6 +982,21 @@
    "from": "N8",
    "to": "N8k",
    "type": "premises"
+  },
+  {
+   "from": "N8k",
+   "to": "N8k1",
+   "type": "deps"
+  },
+  {
+   "from": "N8k",
+   "to": "N8k2",
+   "type": "trust"
+  },
+  {
+   "from": "N8k",
+   "to": "N8k3",
+   "type": "trust"
   },
   {
    "from": "N8m",
@@ -2442,7 +2475,28 @@
   {
    "id": "N8k",
    "impl": "nginx 1.31.x",
-   "kind": "assumption",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
+  },
+  {
+   "id": "N8k1",
+   "impl": "nginx 1.31.x",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
+  },
+  {
+   "id": "N8k2",
+   "impl": "nginx 1.31.x",
+   "kind": "review",
+   "scope": "standalone",
+   "status": "assumed"
+  },
+  {
+   "id": "N8k3",
+   "impl": "nginx 1.31.x",
+   "kind": "review",
    "scope": "standalone",
    "status": "assumed"
   },

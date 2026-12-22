@@ -1,8 +1,8 @@
 {
  "data": {
   "docs/pc-compositions.json": "30d6fd93cc12549f8c35b000207c45b6d0d08144aafcc855e8380bf5dec98e56",
-  "docs/pc-evidence.tsv": "1697ca5af6f79adf41c14d8056fb5834ebb5ce98527acaf909d618f977c84357",
-  "docs/pc-premises.tsv": "e88e6c9dd270c8e7cc7305b5464cf4c2bb65895d67b8b3f1f6b671a1c49ef8f7",
+  "docs/pc-evidence.tsv": "aac7bcf10469118892446a4e122ee07afc45d92066133a7b6347f49e351c6f06",
+  "docs/pc-premises.tsv": "3f16d183b5debf8930fbe225692b1f347856efad3620d8a49c12f1c361bf392b",
   "implementations/haproxy/pc-source/fingerprints.tsv": "c9d38971876da042dc1e43c22aac3e6c55a35ecbbd4911beaf3356ecd757dbca",
   "implementations/haproxy/pc-source/impl.json": "5e7bdd659e19f18b2df801740fc0277b9e7c2aae351beebc7c627df3752bb81f",
   "implementations/haproxy/pc-source/istep-basis.tsv": "91f0576c62a14816a26772d0df5d2a0d7aa63577f7991ee9cfdf774f5e5b1833",
@@ -10,7 +10,7 @@
   "implementations/nginx/pc-source/fingerprints.tsv": "2ede24bd6c4398ae8185b8d2a898791598d4ef6343455049beffca480daa9520",
   "implementations/nginx/pc-source/impl.json": "7203211131d8b794b46bb61ae358fc16affa0ef005c0780633453260023d048b",
   "implementations/nginx/pc-source/istep-basis.tsv": "5d683fed02540eef36fc73849de80c4b962d084aee8bd621bc50f88a684bb037",
-  "implementations/nginx/pc-source/source-map.tsv": "f48db9b88636ee6e12a30f9646700da15e918fac23fc0d5fbc171f4c25c57ed4"
+  "implementations/nginx/pc-source/source-map.tsv": "1fca3504a942b02176d3d422223a8293023ecfc5cb6681f5eeba8879cf9d4512"
  },
  "format": "pc-repro/2",
  "levels": {
@@ -43,9 +43,9 @@
   }
  },
  "outputs": {
-  "docs/pc-evidence-graph.json": "9eda252363840113a6a4930deba1325eeb930d636e064f4f5a2e78e2e18897c4",
-  "docs/pc-report.md": "4617f719ed99274894490ebcbfd447a5d6043c2ed9b09512dbf07b9ab10a81c6",
-  "docs/pc-statements.md": "904dde10bbb0c678290d0fc480f4bc4d7a705723867f807239d0371a9b318b8c"
+  "docs/pc-evidence-graph.json": "cf060fca07193000b738a68b69de75d09545deeb0e56c1b7a9573dfdc58d0867",
+  "docs/pc-report.md": "69adba7bac5871bd0f258fa6b8eb1a0b18f9eac390214877dc8cc25a36c607f0",
+  "docs/pc-statements.md": "9978370c40fed79b1c03101774a805075ded4e208cf81f32baceb006de614ad3"
  },
  "rocq": {
   "implementations/haproxy/h1/theories/H1Main.v": "8e1700befbeaee3c0495683fcaecfb5256abf9096474a633c41a3ecd9bacc860",
@@ -72,6 +72,9 @@
   "implementations/nginx/bridge/PCNgxHapStage.v": "8f3b845ff69e3ca0bf4abdaf11a3dbbf0a9d414a68635f2833b8f7202676c4ee",
   "implementations/nginx/bridge/PCNgxHapStageRun.v": "b4170e004bace435dae38c59b6141ee3dce45ec2229e4c95f47af300948c9ed8",
   "implementations/nginx/e2e/ExE2E.v": "704557682bf8aeca3e37c7af27c33396a25dd5a2d759aa53c2777d71779b529a",
+  "implementations/nginx/e2e/KeepLink.v": "08a7b79a229c9f7dd4ec8856262c91ba8b8bdf31ebc4b863d141d2a2f3c21869",
+  "implementations/nginx/proofs/ngx_http_handler-proof/KaRun.v": "37d3b7ce9a1e1008d8a400b88d1c688931c3b476fcd2990b0b8ff5baafaaeab5",
+  "implementations/nginx/proofs/ngx_http_handler-proof/KaWit.v": "8da0cf384c5bf84eb703d39b1db609088bb9bab07ee24921b5cc4bbeb98f62a0",
   "implementations/nginx/proofs/ngx_http_parse_request_line-proof-1.31.10/Verif_request_line.v": "706968c395a6fdcc1654e376478b4e9e16acbed74933782560f3da8ee911112e",
   "implementations/nginx/proofs/ngx_http_process_request_header-proof/Verif_prh_header.v": "2c89bec6918b2174ef945b40d03dec6ca7f5c3888ef4641d2a61f2f5ad94094d",
   "implementations/nginx/proofs/ngx_http_process_request_headers-proof/PrhHand.v": "411935c994dd4856bdb73944acef532035a91155160b334342985e812c79df6f",

@@ -122,16 +122,16 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 33 �
 
 ### 结论 `N12`：conditional
 
-the C program conforms to the front-end profile（C -> NStep）。依赖的 43 行：
+the C program conforms to the front-end profile（C -> NStep）。依赖的 46 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
-| 机器证明 | 22 | G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8e N8f N8g N8l N8m N8p N8y |
-| 人工审查 | 9 | N5 N6 N7 N8h N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 机器证明 | 24 | G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8e N8f N8g N8k N8k1 N8l N8m N8p N8y |
+| 人工审查 | 11 | N5 N6 N7 N8h N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查 | 1 | N9 |
-| 前提 | 9 | N10 N11 N15 N16 N17 N18 N8i N8j N8k |
+| 前提 | 8 | N10 N11 N15 N16 N17 N18 N8i N8j |
 | open | 2 | N13 N8n |
-| 合计 | 43 | |
+| 合计 | 46 | |
 
 **适用条件（前提）：**
 
@@ -143,7 +143,6 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 43 �
 - `N18`（nginx，upstream environment）（docs/pc-nginx-audit.md#pc87）：PC87, FF: every forward reaches the upstream whole (T10). When ngx_http_upstream_init or ngx_http_upstream_send_request fails, nginx 1.31.10 answers 502 or 504 and keeps the client connection, but no request was forwarded: no IStep step matches that (EAcc would claim a forward, SClose ends the connection the C program keeps). Runs with an upstream failure are outside the theorem
 - `N8i`（nginx 1.31.x，callee）（docs/impl-refinement.md）：HandR ⊆ graph t_handle: the header handlers (Connection type computed by the C model, dispatch by name and other handlers read from the source; IR08)
 - `N8j`（nginx 1.31.x，callee）（docs/impl-refinement.md）：TgtR ⊆ graph t_target: the target bytes as read (the forwarded part is ImplTarget.c_uri_bridge; IR08)
-- `N8k`（nginx 1.31.x，callee）（docs/impl-refinement.md）：CloseR ⊆ graph t_close: the keep-alive decision (IR08)
 
 **开放义务：**
 
@@ -156,6 +155,8 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 43 �
 - `N6`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc84）：PC75: every C step other than recv, the decisions and close is an IStep internal step (a parser call that waits, ngx_http_alloc_large_header_buffer, a body filter take or buffer reuse, a phase hand-over) or leaves the IStep state unchanged (event loop, timers, allocation); PC84: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N6); Expect: 100-continue writes to the client and is silent here (FE)
 - `N7`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc85）：PC77: recv, the refusals (ngx_http_finalize_request with an error), the forward (ngx_http_proxy_create_request) and the closes of nginx are the labelled IStep steps; IStep reads Host, method and target at the decision on the whole buffer (the C code at the end of the line); PC85: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N7); four refusals of the C program have no IStep refusal and are matched by SClose (N17)
 - `N8h`（nginx 1.31.x，callee）（docs/ex.md）：a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness
+- `N8k2`（nginx 1.31.x，C -> callee）（docs/iv-v2.md#iv15）：IV14, IV15: when nginx enters ngx_http_handler for a client request, r->headers_in.connection_type, r->http_version and r->method are the values the parser and the header handlers left, r->internal is 0 and the connection log is a separate object: ngx_http_process_request_header gives the three fields back (its VST contract, KeepLink.prh_keeps); ngx_http_process_request and ngx_http_read_early_body, which run in between, are read by hand, and no direct assignment to the fields lies there (pc-source/keepalive-writes.tsv)
+- `N8k3`（nginx 1.31.x，C -> IStep）（docs/iv-v2.md#iv18）：IV18: after ngx_http_handler nothing sets r->keepalive again; 15 assignments clear it (keepalive_requests, keepalive_time, worker exit, error responses, ...; pc-source/keepalive-writes.tsv). Such an early close is the parameter early or an SClose step, which IStep allows in every state; when it happens is configuration, time or the response, not proved
 - `N8o1`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12 request line: ngx_http_process_request_line ends in NGX_OK, NGX_AGAIN with room (CWaitLine'), NGX_AGAIN on a full buffer (CLimitLine') or an error code (CRejLine'); that the C loop has no other exit is a reading of the source
 - `N8o2`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12 Host: after NGX_OK, ngx_http_validate_host either accepts (the header stage, or HTTP/0.9: CAcc09') or refuses (CRejHost'); a reading of the source
 - `N8o3`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12 header loop: each ngx_http_parse_header_line call ends a line with its fields (HLine), ends the header (OHDone), waits (CWaitHdr'/CLimitHdr') or refuses (CRejHdr'); a line ended without the four field offsets has no HStep and no CallerDec2 case (hcaller refuses it); that the parser always sets them on NGX_OK is a reading
@@ -183,6 +184,8 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 43 �
 - `N8e`（unit:ngx_http_process_request_headers-proof）：`Verif_prh.body_ngx_http_process_request_headers` `PrhHand.headers_entry` `PrhHand.headers_exit`
 - `N8f`（unit:ngx_http_process_request_header-proof）：`Verif_prh_header.body_ngx_http_process_request_header`
 - `N8g`（unit:ngx_http_request_body_chunked_filter-proof）：`RbHand.kcalls_proj`
+- `N8k`（e2e）：`KeepLink.keepalive_close` `KeepLink.close_contract` `KeepLink.accepted_closes`
+- `N8k1`（unit:ngx_http_handler-proof）：`KaRun.handler_runs` `KaRun.ka_run_model` `KaWit.ka_run_exact`
 - `N8l`（closed）：`PCNgxFinal.kcall_rc` `PCNgxFinal.crejbody_vacuous` `PCNgxFinal.kloope_step` `PCNgxFinal.body_err` `PCNgxFinal.chunked_err_at`
 - `N8m`（closed）：`PCNgxFinal.caller_cover2` `PCNgxFinal.caller_classify` `PCNgxFinal.caller_unproved` `PCNgxFinal.wait_line_more` `PCNgxFinal.wait_hdr_more` `PCNgxFinal.wait_len_more` `PCNgxFinal.wait_sim` `PCNgxFinal.ngx_caller_profile2`
 - `N8p`（closed）：`PCNgxConn.conn_internal`
@@ -207,15 +210,16 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 43 �
 | --- | --- |
 | 模型层（机器证明，对象是通用理论或手写模型） | G1 G3 N1 N2 N3 N8 N8l N8m N8y |
 | 实现模型符合性（机器证明，对象是实现侧模型） | N13m N14 N5m N6m N7m N8p |
-| 源码层机器证明（对象是固定版本的源码或其 Clight） | N8a N8b N8c N8d N8e N8f N8g |
-| 源码对应（人工审查） | N5 N6 N7 N8h N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 源码层机器证明（对象是固定版本的源码或其 Clight） | N8a N8b N8c N8d N8e N8f N8g N8k N8k1 |
+| 源码对应（人工审查） | N5 N6 N7 N8h N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查（difftest，只作源码可信性） | N9 |
-| 显式前提 | N10 N11 N15 N16 N17 N18 N8i N8j N8k |
+| 显式前提 | N10 N11 N15 N16 N17 N18 N8i N8j |
 | 开放义务 | N13 N8n |
 
 机器证明依赖的公理：
 - 无公理（Print Assumptions：Closed under the global context）：G1 G3 N1 N13m N14 N2 N3 N5m N6m N7m N8 N8l N8m N8p N8y
-- VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c
+- VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c N8k
+- VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_handler-proof）：N8k1
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_parse_request_line-proof-1.31.10）：N8a
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_process_request_header-proof）：N8f
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_process_request_headers-proof）：N8e
@@ -237,16 +241,16 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 43 �
 
 ### 结论 `P3`：conditional
 
-依赖的 77 行：
+依赖的 80 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
-| 机器证明 | 41 | G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8e N8f N8g N8l N8m N8p N8y P0 P1 P4 |
-| 人工审查 | 14 | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 机器证明 | 43 | G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8e N8f N8g N8k N8k1 N8l N8m N8p N8y P0 P1 P4 |
+| 人工审查 | 16 | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查 | 2 | H9 N9 |
-| 前提 | 15 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8i N8j N8k |
+| 前提 | 14 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8i N8j |
 | open | 5 | H12 H8g H8h1 N13 N8n |
-| 合计 | 77 | |
+| 合计 | 80 | |
 
 **适用条件（前提）：**
 
@@ -264,7 +268,6 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 43 �
 - `N18`（nginx，upstream environment）（docs/pc-nginx-audit.md#pc87）：PC87, FF: every forward reaches the upstream whole (T10). When ngx_http_upstream_init or ngx_http_upstream_send_request fails, nginx 1.31.10 answers 502 or 504 and keeps the client connection, but no request was forwarded: no IStep step matches that (EAcc would claim a forward, SClose ends the connection the C program keeps). Runs with an upstream failure are outside the theorem
 - `N8i`（nginx 1.31.x，callee）（docs/impl-refinement.md）：HandR ⊆ graph t_handle: the header handlers (Connection type computed by the C model, dispatch by name and other handlers read from the source; IR08)
 - `N8j`（nginx 1.31.x，callee）（docs/impl-refinement.md）：TgtR ⊆ graph t_target: the target bytes as read (the forwarded part is ImplTarget.c_uri_bridge; IR08)
-- `N8k`（nginx 1.31.x，callee）（docs/impl-refinement.md）：CloseR ⊆ graph t_close: the keep-alive decision (IR08)
 
 **开放义务：**
 
@@ -285,6 +288,8 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 43 �
 - `N6`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc84）：PC75: every C step other than recv, the decisions and close is an IStep internal step (a parser call that waits, ngx_http_alloc_large_header_buffer, a body filter take or buffer reuse, a phase hand-over) or leaves the IStep state unchanged (event loop, timers, allocation); PC84: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N6); Expect: 100-continue writes to the client and is silent here (FE)
 - `N7`（nginx 1.31.x，C -> IStep）（docs/pc-nginx-audit.md#pc85）：PC77: recv, the refusals (ngx_http_finalize_request with an error), the forward (ngx_http_proxy_create_request) and the closes of nginx are the labelled IStep steps; IStep reads Host, method and target at the decision on the whole buffer (the C code at the end of the line); PC85: reviewed against nginx 1.31.10 (source-map.tsv, rows with audit N7); four refusals of the C program have no IStep refusal and are matched by SClose (N17)
 - `N8h`（nginx 1.31.x，callee）（docs/ex.md）：a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness
+- `N8k2`（nginx 1.31.x，C -> callee）（docs/iv-v2.md#iv15）：IV14, IV15: when nginx enters ngx_http_handler for a client request, r->headers_in.connection_type, r->http_version and r->method are the values the parser and the header handlers left, r->internal is 0 and the connection log is a separate object: ngx_http_process_request_header gives the three fields back (its VST contract, KeepLink.prh_keeps); ngx_http_process_request and ngx_http_read_early_body, which run in between, are read by hand, and no direct assignment to the fields lies there (pc-source/keepalive-writes.tsv)
+- `N8k3`（nginx 1.31.x，C -> IStep）（docs/iv-v2.md#iv18）：IV18: after ngx_http_handler nothing sets r->keepalive again; 15 assignments clear it (keepalive_requests, keepalive_time, worker exit, error responses, ...; pc-source/keepalive-writes.tsv). Such an early close is the parameter early or an SClose step, which IStep allows in every state; when it happens is configuration, time or the response, not proved
 - `N8o1`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12 request line: ngx_http_process_request_line ends in NGX_OK, NGX_AGAIN with room (CWaitLine'), NGX_AGAIN on a full buffer (CLimitLine') or an error code (CRejLine'); that the C loop has no other exit is a reading of the source
 - `N8o2`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12 Host: after NGX_OK, ngx_http_validate_host either accepts (the header stage, or HTTP/0.9: CAcc09') or refuses (CRejHost'); a reading of the source
 - `N8o3`（nginx 1.31.x，callee）（docs/pc.md#pc-f12）：PC-F12 header loop: each ngx_http_parse_header_line call ends a line with its fields (HLine), ends the header (OHDone), waits (CWaitHdr'/CLimitHdr') or refuses (CRejHdr'); a line ended without the four field offsets has no HStep and no CallerDec2 case (hcaller refuses it); that the parser always sets them on NGX_OK is a reading
@@ -329,6 +334,8 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 43 �
 - `N8e`（unit:ngx_http_process_request_headers-proof）：`Verif_prh.body_ngx_http_process_request_headers` `PrhHand.headers_entry` `PrhHand.headers_exit`
 - `N8f`（unit:ngx_http_process_request_header-proof）：`Verif_prh_header.body_ngx_http_process_request_header`
 - `N8g`（unit:ngx_http_request_body_chunked_filter-proof）：`RbHand.kcalls_proj`
+- `N8k`（e2e）：`KeepLink.keepalive_close` `KeepLink.close_contract` `KeepLink.accepted_closes`
+- `N8k1`（unit:ngx_http_handler-proof）：`KaRun.handler_runs` `KaRun.ka_run_model` `KaWit.ka_run_exact`
 - `N8l`（closed）：`PCNgxFinal.kcall_rc` `PCNgxFinal.crejbody_vacuous` `PCNgxFinal.kloope_step` `PCNgxFinal.body_err` `PCNgxFinal.chunked_err_at`
 - `N8m`（closed）：`PCNgxFinal.caller_cover2` `PCNgxFinal.caller_classify` `PCNgxFinal.caller_unproved` `PCNgxFinal.wait_line_more` `PCNgxFinal.wait_hdr_more` `PCNgxFinal.wait_len_more` `PCNgxFinal.wait_sim` `PCNgxFinal.ngx_caller_profile2`
 - `N8p`（closed）：`PCNgxConn.conn_internal`
@@ -360,17 +367,18 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 43 �
 | --- | --- |
 | 模型层（机器证明，对象是通用理论或手写模型） | G1 G2 G3 H1 H2 H3 H8h2 H8i N1 N2 N3 N8 N8l N8m N8y P0 P1 |
 | 实现模型符合性（机器证明，对象是实现侧模型） | H12g H16g H5m H6m H7m N13m N14 N5m N6m N7m N8p P4 |
-| 源码层机器证明（对象是固定版本的源码或其 Clight） | H8a H8b H8c H8d H8e N8a N8b N8c N8d N8e N8f N8g |
-| 源码对应（人工审查） | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8o1 N8o2 N8o3 N8o4 N8o5 |
+| 源码层机器证明（对象是固定版本的源码或其 Clight） | H8a H8b H8c H8d H8e N8a N8b N8c N8d N8e N8f N8g N8k N8k1 |
+| 源码对应（人工审查） | H5 H6 H7 H8 H8f N5 N6 N7 N8h N8k2 N8k3 N8o1 N8o2 N8o3 N8o4 N8o5 |
 | 经验检查（difftest，只作源码可信性） | H9 N9 |
-| 显式前提 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8i N8j N8k |
+| 显式前提 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8i N8j |
 | 开放义务 | H12 H8g H8h1 N13 N8n |
 
 机器证明依赖的公理：
 - 无公理（Print Assumptions：Closed under the global context）：G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8h2 H8i N1 N13m N14 N2 N3 N5m N6m N7m N8 N8l N8m N8p N8y P0 P1 P4
-- VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c
+- VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c N8k
 - Clight 语义上的定理（h1 的 Print Assumptions 列表）（implementations/haproxy/scripts/check-assumptions-h1.sh）：H8e
 - VST 的公理（只允许 VST 的公理列表）（implementations/haproxy/scripts/check-assumptions.sh）：H8a H8b H8c H8d
+- VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_handler-proof）：N8k1
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_parse_request_line-proof-1.31.10）：N8a
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_process_request_header-proof）：N8f
 - VST 的公理（单元构建对照基线：ok 或声明的额外公理）（implementations/nginx/audit-baseline.tsv，单元 ngx_http_process_request_headers-proof）：N8e
@@ -385,7 +393,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 43 �
 | 实现 | Rocq 文件 | 行数 | 定理 | 任务 | 源码对应行 | 机器 | 审查 | 经验 | 前提 | open |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | HAProxy 3.5.0 | 4 | 1237 | 61 | 20 | 38 | 17 | 5 | 1 | 7 | 3 |
-| nginx 1.31.10 | 5 | 2210 | 81 | 50 | 40 | 22 | 9 | 1 | 9 | 2 |
+| nginx 1.31.10 | 5 | 2210 | 81 | 50 | 40 | 24 | 11 | 1 | 8 | 2 |
 
 ## 复现等级（PC-F28）
 

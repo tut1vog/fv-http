@@ -23,7 +23,7 @@ IV 主线的目标是对指定的 HTTP 实现 I 证明：存在 Profile v3 中�
 | --- | --- | --- |
 | PC-FINAL | `1bc3afe`（PR 478） | 已合并 |
 | P3-FINAL | `73285fd`（PR 473） | 已冻结 |
-| PES-FINAL | PR 481，核对时的分支头 `bbe13d1` | 核对时未合并；该分支不改动 `PESChain`、`PESChainInst`、`PESNgxChain` 等 PES 理论，本轮的证明不依赖其中的新文件 |
+| PES-FINAL | `db62101`（PR 481；IV-I 核对时的分支头是 `bbe13d1`） | 已冻结，IV-I 核对时尚未合并；该分支不改动 `PESChain`、`PESChainInst`、`PESNgxChain` 等 PES 理论，本轮的证明不依赖其中的新文件 |
 | 实现版本 | nginx 1.31.10、HAProxy 3.5.0 | 源码审计的版本，见 [`pc-nginx-audit.md`](pc-nginx-audit.md)、[`pc-haproxy-audit.md`](pc-haproxy-audit.md) |
 
 从 [`pc-evidence.tsv`](pc-evidence.tsv) 继承的义务（状态以该表为准，本轮没有改变任何一行）：
@@ -107,6 +107,8 @@ IV 主线的目标是对指定的 HTTP 实现 I 证明：存在 Profile v3 中�
 
 见证的局限：五个局部关系取的是函数模型，不是 C 函数的执行；运行由 `vm_compute` 在模型中计算，没有运行真实服务器。
 
+参考读取器的替换保留了什么、没有保留什么，见 [`iv-reference-reader.md`](iv-reference-reader.md)。
+
 ## IV10：义务对应与审计
 
 | 义务 | 状态 | 依据 | 之后归属 |
@@ -121,3 +123,5 @@ IV 主线的目标是对指定的 HTTP 实现 I 证明：存在 Profile v3 中�
 `nh_pes` 的证明路线：`PCNgxHapStage.nh_stage_profile_dis`（PC）→ `IVHapPES.chain_impl_pes` → `PESChain.hreach_crun`、`PESChain.pes138`（PES），旁支是 `HapTrace.hap_full_tr_sp`、`HapTrace.hap_full_stable`、`IVHapPES.view_hap`、`IVHapPES.ka_fwd`、`PESChainInst.racc_rfc`、`PESChainInst.sysc_rfc`。它不使用 `PCFinal.pcf_p3o45`。
 
 公理审计：`scripts/check-iv.sh` 对 `theories/IV*.v` 与 `implementations/nginx/bridge/IV*.v` 的全部结论运行 `Print Assumptions`，要求全部 `Closed under the global context`。桥接部分单独串行检查，避免与其他重审计同时占用内存。CI 中运行。
+
+IV-II-A（IV11–IV20）之后的状态见 [`iv-v2.md`](iv-v2.md)。上面的表是 IV-I 完成时的记录。

@@ -147,6 +147,8 @@ N12（nginx 1.31.10 符合前端 Profile）依赖的 42 行，按类别：
 | 经验检查 | 1 | N9（手抄的 nginx 函数与源码的差分测试） |
 | 未覆盖义务 | 11 | 未处理（open）：N13、N8n；作为前提登记（assumption）：N10、N11、N15、N16、N17、N18、N8i、N8j、N8k |
 
+IV-II-A 之后（[`iv-v2.md`](iv-v2.md)）：N8k 改为机器证明，并拆出 N8k1（机器证明）与 N8k2、N8k3（人工审查）；上表是 PC 完成时的记录，当前状态以 [`pc-evidence.tsv`](pc-evidence.tsv) 为准。
+
 源码清单 40 行：对应关系 review 36 行、open 4 行（S10、S11 是 FA，S29、S32 是 FF）。`IStep` 的 25 个构造子（含 `IInit`）：22 个有源码依据，3 个（`SWrite`、`SAbort`、`SNet`）是环境，给了理由。
 
 ## PC90：nginx 符合性的条件性结论

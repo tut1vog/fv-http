@@ -1,6 +1,8 @@
 # fv-nginx build-status.tsv rows of the ported units (fv-nginx 6cc6359); see tools/check-audit.py
+# ngx_http_handler-proof is not a ported unit: its row is the audit of its first build in fv-http (docs/iv-v2.md).
 id	type	status	time	audit	undeclared_axioms
 ngx_http_alloc_large_header_buffer-proof	contract	pass	133s	ok	
+ngx_http_handler-proof	contract	pass	20s	ok	
 ngx_http_parse_chunked-proof	contract	pass	218s	ok	
 ngx_http_parse_header_line-proof-1.31.9	contract	pass	469s	ok	
 ngx_http_parse_request_line-proof-1.31.10	contract	pass	2197s	ok	

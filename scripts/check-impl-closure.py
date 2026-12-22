@@ -50,6 +50,8 @@ for line in (ng / "units.tsv").read_text().splitlines():
     u, role, orig, ported, _ = line.split("\t")
     if orig.startswith("theories/"):
         units.setdefault(u, {})[orig[len("theories/"):]] = ported
+    elif orig == "-" and role in ("model", "shared", "unit"):  # a file fv-http added
+        units.setdefault(u, {}).setdefault(ported.rsplit("/", 1)[-1], ported)
 
 rows = []
 for line in (root / "docs" / "impl-closure-map.tsv").read_text().splitlines():

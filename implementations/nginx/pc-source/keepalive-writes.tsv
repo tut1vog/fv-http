@@ -1,0 +1,62 @@
+# IV11, IV12: every direct assignment in nginx 1.31.10 src/http to the request fields behind the keep-alive decision
+#   (r->keepalive, headers_in.connection_type, method, http_version, internal; receivers r and sr).
+#   Checked by scripts/check-keepalive-writes.py (which also explains the classes); with NGINX_SRC set, compared with the source tree both ways.
+file	line	function	field	value	class	note
+src/http/modules/ngx_http_chunked_filter_module.c	98	ngx_http_chunked_header_filter	keepalive	0	clear	the response has no length and the client cannot take chunked
+src/http/modules/ngx_http_mirror_module.c	170	ngx_http_mirror_handler_internal	method	r->method	later	-
+src/http/modules/ngx_http_proxy_module.c	1832	ngx_http_proxy_process_status_line	http_version	NGX_HTTP_VERSION_9	later	-
+src/http/modules/ngx_http_proxy_module.c	1847	ngx_http_proxy_process_status_line	http_version	NGX_HTTP_VERSION_9	later	-
+src/http/modules/ngx_http_tunnel_module.c	301	ngx_http_tunnel_process_header	keepalive	0	clear	CONNECT tunnel
+src/http/ngx_http_core_module.c	859	ngx_http_handler	keepalive	(r->http_version > NGX_HTTP_VERSION_10)	decide	case 0: no Connection value that names close or keep-alive; KaRun.ka_run_model
+src/http/ngx_http_core_module.c	863	ngx_http_handler	keepalive	0	decide	case NGX_HTTP_CONNECTION_CLOSE; KaRun.ka_run_model
+src/http/ngx_http_core_module.c	867	ngx_http_handler	keepalive	1	decide	case NGX_HTTP_CONNECTION_KEEP_ALIVE; KaRun.ka_run_model
+src/http/ngx_http_core_module.c	1392	ngx_http_update_location_config	keepalive	0	clear	configuration: keepalive_timeout 0
+src/http/ngx_http_core_module.c	1395	ngx_http_update_location_config	keepalive	0	clear	configuration and history: keepalive_requests reached
+src/http/ngx_http_core_module.c	1400	ngx_http_update_location_config	keepalive	0	clear	configuration and time: keepalive_time passed
+src/http/ngx_http_core_module.c	1411	ngx_http_update_location_config	keepalive	0	clear	configuration and User-Agent: keepalive_disable msie6, on a POST
+src/http/ngx_http_core_module.c	1422	ngx_http_update_location_config	keepalive	0	clear	configuration and User-Agent: keepalive_disable safari
+src/http/ngx_http_core_module.c	2514	ngx_http_subrequest	method	NGX_HTTP_GET	later	-
+src/http/ngx_http_core_module.c	2515	ngx_http_subrequest	http_version	r->http_version	later	-
+src/http/ngx_http_core_module.c	2577	ngx_http_subrequest	internal	1	later	-
+src/http/ngx_http_core_module.c	2595	ngx_http_subrequest	method	r->method	later	-
+src/http/ngx_http_core_module.c	2663	ngx_http_internal_redirect	internal	1	later	-
+src/http/ngx_http_core_module.c	2720	ngx_http_named_location	internal	1	later	-
+src/http/ngx_http_header_filter_module.c	205	ngx_http_header_filter	keepalive	0	clear	the worker is exiting
+src/http/ngx_http_parse.c	173	ngx_http_parse_request_line	method	NGX_HTTP_GET	parse	-
+src/http/ngx_http_parse.c	178	ngx_http_parse_request_line	method	NGX_HTTP_PUT	parse	-
+src/http/ngx_http_parse.c	188	ngx_http_parse_request_line	method	NGX_HTTP_POST	parse	-
+src/http/ngx_http_parse.c	193	ngx_http_parse_request_line	method	NGX_HTTP_COPY	parse	-
+src/http/ngx_http_parse.c	198	ngx_http_parse_request_line	method	NGX_HTTP_MOVE	parse	-
+src/http/ngx_http_parse.c	203	ngx_http_parse_request_line	method	NGX_HTTP_LOCK	parse	-
+src/http/ngx_http_parse.c	210	ngx_http_parse_request_line	method	NGX_HTTP_HEAD	parse	-
+src/http/ngx_http_parse.c	219	ngx_http_parse_request_line	method	NGX_HTTP_MKCOL	parse	-
+src/http/ngx_http_parse.c	224	ngx_http_parse_request_line	method	NGX_HTTP_PATCH	parse	-
+src/http/ngx_http_parse.c	229	ngx_http_parse_request_line	method	NGX_HTTP_TRACE	parse	-
+src/http/ngx_http_parse.c	237	ngx_http_parse_request_line	method	NGX_HTTP_DELETE	parse	-
+src/http/ngx_http_parse.c	242	ngx_http_parse_request_line	method	NGX_HTTP_UNLOCK	parse	-
+src/http/ngx_http_parse.c	251	ngx_http_parse_request_line	method	NGX_HTTP_OPTIONS	parse	-
+src/http/ngx_http_parse.c	256	ngx_http_parse_request_line	method	NGX_HTTP_CONNECT	parse	-
+src/http/ngx_http_parse.c	265	ngx_http_parse_request_line	method	NGX_HTTP_PROPFIND	parse	-
+src/http/ngx_http_parse.c	274	ngx_http_parse_request_line	method	NGX_HTTP_PROPPATCH	parse	-
+src/http/ngx_http_parse.c	859	ngx_http_parse_request_line	http_version	r->http_major * 1000 + r->http_minor	parse	-
+src/http/ngx_http_request.c	653	ngx_http_alloc_request	method	NGX_HTTP_UNKNOWN	init	-
+src/http/ngx_http_request.c	654	ngx_http_alloc_request	http_version	NGX_HTTP_VERSION_10	init	-
+src/http/ngx_http_request.c	1927	ngx_http_process_connection	headers_in.connection_type	NGX_HTTP_CONNECTION_CLOSE	header	-
+src/http/ngx_http_request.c	1930	ngx_http_process_connection	headers_in.connection_type	NGX_HTTP_CONNECTION_KEEP_ALIVE	header	-
+src/http/ngx_http_request.c	3043	ngx_http_finalize_connection	keepalive	0	clear	the response ends while the request body is still being read
+src/http/ngx_http_request.c	3420	ngx_http_set_keepalive	keepalive	0	clear	ngx_http_set_keepalive: r is done, reset before it is freed; the connection stays open
+src/http/ngx_http_request.c	3930	ngx_http_post_action	http_version	NGX_HTTP_VERSION_9	later	-
+src/http/ngx_http_script.c	1180	ngx_http_script_regex_start_code	internal	1	later	-
+src/http/ngx_http_special_response.c	446	ngx_http_special_response_handler	keepalive	0	clear	error responses 400, 413, 414, 497, 495, 496, 500, 501
+src/http/ngx_http_special_response.c	482	ngx_http_special_response_handler	keepalive	0	clear	the rest of the request body cannot be discarded
+src/http/ngx_http_special_response.c	627	ngx_http_send_error_page	method	NGX_HTTP_GET	later	-
+src/http/ngx_http_special_response.c	641	ngx_http_send_error_page	keepalive	0	clear	the rest of the request body cannot be discarded
+src/http/ngx_http_upstream.c	1108	ngx_http_upstream_cache_send	http_version	NGX_HTTP_VERSION_9	later	-
+src/http/ngx_http_upstream.c	3159	ngx_http_upstream_process_headers	method	NGX_HTTP_GET	later	-
+src/http/ngx_http_upstream.c	3644	ngx_http_upstream_upgrade	keepalive	0	clear	the connection is upgraded (101)
+src/http/ngx_http_upstream.c	4950	ngx_http_upstream_finalize_request	keepalive	0	clear	the upstream failed after the response header was sent
+src/http/v2/ngx_http_v2.c	3150	ngx_http_v2_create_stream	http_version	NGX_HTTP_VERSION_20	other-entry	-
+src/http/v2/ngx_http_v2.c	3173	ngx_http_v2_create_stream	headers_in.connection_type	NGX_HTTP_CONNECTION_CLOSE	other-entry	-
+src/http/v2/ngx_http_v2.c	3500	ngx_http_v2_parse_method	method	test->value	other-entry	-
+src/http/v3/ngx_http_v3_request.c	380	ngx_http_v3_wait_request_handler	http_version	NGX_HTTP_VERSION_30	other-entry	-
+src/http/v3/ngx_http_v3_request.c	792	ngx_http_v3_process_pseudo_header	method	ngx_http_v3_methods[i].method	other-entry	-

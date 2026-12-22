@@ -9,8 +9,9 @@ One row per callee contract (ideal) a ported VST unit assumes
     caller's contract in ShimEnv; A: a contract assumption);
   - proof: where a proof of that exact ideal exists (in_port: a ported unit
     proves it; fv-nginx: only fv-nginx, not ported; -: none);
-  - path: `main` when the unit is one of the seven of e2e/units.txt, whose
-    semax_body theorems the end-to-end theorem `Link.nginx_c_no_smuggle`
+  - path: `main` when the unit is one of the seven of e2e/units.txt that
+    e2e/Link.v loads (`From NginxFV.<Tag>`; the unit Hnd is there for
+    e2e/KeepLink.v, docs/iv-v2.md), whose semax_body theorems the end-to-end theorem `Link.nginx_c_no_smuggle`
     (VL) cites next to `impl_no_smuggle`; this script also requires that
     set to be exactly the units whose bridge lemma is in
     scripts/impl-deps.py's USED (the lemmas the proof terms of the main
@@ -87,17 +88,16 @@ def compute():
             bridged.add(unit)
         elif lem not in unused:
             sys.exit(f"contract-matrix: {lem} is in neither USED nor UNUSED of scripts/impl-deps.py")
-    main = {l.split("\t")[1].strip() for l in open(os.path.join(ROOT, "e2e", "units.txt"), encoding="utf-8")
-            if l.strip() and not l.startswith("#")}
-    if main != bridged:
-        sys.exit(f"contract-matrix: e2e/units.txt {sorted(main)} differs from the units bridged into the main theorems {sorted(bridged)}")
-    links = {}
-    for r in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv"), encoding="utf-8"), delimiter="\t"):
-        links[(r["caller"], r["ideal"])] = (r["edge"], r["level"])
+    link_v = strip_comments(open(os.path.join(ROOT, "e2e", "Link.v"), encoding="utf-8").read())
     tags = {l.split("\t")[0].strip(): l.split("\t")[1].strip()
             for l in open(os.path.join(ROOT, "e2e", "units.txt"), encoding="utf-8")
             if l.strip() and not l.startswith("#")}
-    link_v = strip_comments(open(os.path.join(ROOT, "e2e", "Link.v"), encoding="utf-8").read())
+    main = {tags[t] for t in re.findall(r"From NginxFV\.(\w+) Require", link_v)}
+    if main != bridged:
+        sys.exit(f"contract-matrix: the units of e2e/Link.v {sorted(main)} differ from the units bridged into the main theorems {sorted(bridged)}")
+    links = {}
+    for r in csv.DictReader(open(os.path.join(ROOT, "contract-links.tsv"), encoding="utf-8"), delimiter="\t"):
+        links[(r["caller"], r["ideal"])] = (r["edge"], r["level"])
     cc = re.search(r"Definition CodeContracts.*?exact", link_v, re.S).group(0)
     caller_body = {tags[t]: n for t, n in re.findall(r"type of @?NginxFV\.(\w+)\.\w+\.(\w+)", cc)}
     cited = {(tags[t], m + "." + n) for t, m, n in
