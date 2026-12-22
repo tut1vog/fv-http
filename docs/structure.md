@@ -416,6 +416,7 @@
 | `theories/JCComp.v` | JDC13–JDC18：合成组件语言 `rdesc`、`rspec`、`sys`，T₁ 观察的推导 `t1_derived`，组合充分性 `comp_writer_bound`、`comp_reader_bound`、`keyed_comp`、`comp_gap`，单侧事实 `answer_not_rect`，T₂ 与观察 `insufficient_unsound`、`merged_open` |
 | `theories/JCReady.v` | JDC23、JDC27、JDC28：T₁ 组件描述的忠实性 `MarksFaithful`、`faithful_enough`、`faithful_needed`；证据给出可能系统族时的上下界 `lo_of`、`hi_of`、`epist_sound`、`union_lo_unsound`、`epist_gap`，JDC-F05 的 `gap_ne_yes`、`family_finer` |
 | `theories/JCNgx.v` | CO-08：流式读者作为 T₁ 的读方 `desc_of`、`desc_valid`、`desc_cuts`；nginx 请求解析的后缀性质 `ngx_req_sfx`，切分一致 `ngx_cuts`，判定忠实 `ngx_t1`，`ngx_close_same`；长度字段与组合键 `ngx_needs_field` |
+| `theories/JCIndep.v` | JD-C-IV：读方描述的表达边界 `rdesc_not_universal`；`Simulates`、`sim_faithful`、`faithful_not_sim`；描述 nginx 的下界 `faithful_reads_field`；写方 `ngx_writer` 与系统结论 `fwd_safe`；候选无关的事实接口 `ReaderFact`、`WriterFact`、`t1_adapt` |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
 | `theories/INVMux.v` | INV71–INV79、ES186、ES188：多流联合不变量 `MInv`、`minv`，身份 `key_unique`、`owner_unique`、`start_fresh`，单流投影 `run_local`，归属 `delivery_owner`、`final_iff`、`final_count`，代际 `fx_current`、`old_terminal`，`start_commute`；见 `docs/inv-v8.md` |
 | `theories/INVMuxTerm.v` | INV81–INV89、ES197：联合不变量 `TInv`、`tinv`、`tinv_run`，归属 `rst_owned`、`goaway_owned`，`gaway_mono`；处理证据 `evid`、合同 `Honest`、`evid_unproc_sound`、`evid_possible_open`、`done_stays`；见 `docs/inv-v9.md` |
@@ -766,6 +767,7 @@
 | `docs/jd-c-ii-v1.md` | JD-C-II 报告（JD-F15、JDC11–JDC20）：T₂ 最强性的适用范围，候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，独立性审计，可推导性矩阵，剩余义务 CO-06、CO-07 |
 | `docs/jd-c-iii-v1.md` | JD-C-III 报告（JDC21–JDC30）：评价接口 `jdc-if/1`，证据等级，表示忠实性，IV 成果的适用性，参数来源审计，组合证据要求，保守判断，与 EVAL-FINAL 对齐，解释能力准入矩阵，CO-08 |
 | `docs/jd-c-co08-v1.md` | CO-08 报告：T₁ 读方语言的扩充，nginx 模型接入 T₁，从 C 程序到 T₁ 的链条与卡住的一层，组合键的 nginx 实例，CO-09 |
+| `docs/jd-c-iv-v1.md` | JD-C-IV 报告（JDC31–JDC40）：复杂度分解，四类描述与依赖度量，独立描述的要求，非退化准则，写方证据，候选无关的事实接口，完整语义对照，知识表示，五个问题，CO-10 |
 | `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
 | `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
 | `evidence/jd/round-1/` | JD-I 的登记：基线 `baseline.json`、要求 `requirements.json`、标准 `standards.json`、状态 `states.json`、决策准则 `decision-rules.json`、未解决问题 `open-questions.json`、基准审计 `benchmark-audit.json`、编码试点 `encoding-pilot*.json`、合成演练 `rehearsal/` |

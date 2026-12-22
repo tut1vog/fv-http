@@ -134,3 +134,35 @@
 | `JCNgx.ngx_req_sfx`、`JCNgx.ngx_shrinks`、`JCNgx.ngx_cuts` | nginx 请求解析留下真后缀，T₁ 对 nginx 模型的切分一致 | — |
 | `JCNgx.ngx_t1`、`JCNgx.ngx_close_same` | T₁ 的两个判定等于 nginx 模型上的判定；IV 精化到的读者给出同一描述 | nginx 模型，不是 C 程序 |
 | `JCNgx.ngx_needs_field` | nginx 不满足只记录定界字节位置的组合键 | 键不含 Content-Length 的两个数字 |
+
+<!-- entry results-main 1197 -->
+- **JD-C-IV：从实现模型适配走向独立组件抽象（JDC31–JDC40）。** T₁ 第一次从两侧的组件事实推出系统结论：nginx 转发的请求作为写方、nginx 解析模型作为读方，两个目标都不违反，与已有配对定理一致。任何与 nginx 报文起止一致的描述都必须读长度字段；现有的 nginx 读方描述就是完整解析器的包装（176 个定义，合成读方 11 个）。T₁ 的读方类型只能按剩余字节决定，表达不了有状态的读方。忠实性弱于模拟。对 JDC40 五个问题：只有「是否减少最终判定所需信息」为是，其余未决，系于 CO-10。见 [`jd-c-iv-v1.md`](jd-c-iv-v1.md)。
+
+<!-- entry results-proved 1302 -->
+- JDC31–JDC40（JD-C-IV）：读方描述类型的表达边界；忠实与模拟的区别；描述 nginx 的信息下界；nginx 到 nginx 的 T₁ 系统结论；候选无关的组件事实接口。全部不含公理。
+
+<!-- entry roadmap-done 1998 -->
+| JD-C-IV（JDC31–JDC40） | 完成：复杂度分解与描述依赖的度量，独立描述要求与非退化准则，写方证据（CO-09 模型层），候选无关的事实接口，知识表示差距，五个问题的回答；`make check-jdc` | [`jd-c-iv-v1.md`](jd-c-iv-v1.md) |
+
+<!-- entry limitations-scope 3323 -->
+- **T₁ 的组件抽象（JD-C-IV）**：尚无不依赖实现解析器、又被证明与真实组件一致的描述（CO-10）；读方描述不能表达有状态的读方；写方到 socket 只有人工审查。见 [`jd-c-iv-v1.md`](jd-c-iv-v1.md) 第 9–11 节。
+
+<!-- entry architecture-relations 6967 -->
+| 候选无关的组件事实 → T₁ 适配（JD-C-IV） | 定理：`JCIndep.fwd_safe`、`JCIndep.t1_adapt_legal`、`JCIndep.faithful_reads_field` | `theories/JCIndep.v`、`evidence/jd/candidates/registry.json` | 独立的长度字段描述（CO-10）；写方 socket 写出 |
+
+<!-- entry guide-paths 8155 -->
+8. [`jd-c-iv-v1.md`](jd-c-iv-v1.md)：JD-C-IV 报告。第 0 节是结论，第 9 节是五个问题的回答。定理在 `theories/JCIndep.v`。
+
+<!-- entry theorems-lines 3312 -->
+
+## 从实现模型适配走向独立组件抽象 JD-C-IV（JDC31–JDC40）
+
+见 [`jd-c-iv-v1.md`](jd-c-iv-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCIndep.rdesc_not_universal` | 有合法读取记录不由任何读方描述产生；描述不能记住此前读过的内容 | — |
+| `JCIndep.sim_faithful`、`JCIndep.faithful_not_sim` | 模拟蕴含忠实，反之不成立 | — |
+| `JCIndep.faithful_reads_field` | 与 nginx 模型忠实的描述必须区分只差 Content-Length 一个数字的输入 | `lim = 100` |
+| `JCIndep.fwd_safe` | nginx 转发的请求与 nginx 读方组成的系统两个目标都不违反 | `qw_ok_dev`；序列化非空 |
+| `JCIndep.t1_adapt_legal` | 候选无关的读方、写方事实经 T₁ 适配总得到合法执行 | — |

@@ -617,6 +617,18 @@
     "CO-08"
    ],
    "priority": "最高",
+   "part_of": "CO-01",
+   "progress": "模型层写方描述与系统结论完成（JCIndep.fwd_safe）；C 的请求序列化有机器证据（BridgeProxyRequest.create_request_bridge_qw），socket 写出是人工审查；sp_values 形式的写方尚未接入 T1"
+  },
+  {
+   "id": "CO-10",
+   "statement": "给出不依赖 nginx 解析器的长度字段读方描述，并在定义好的正常协议输入类上证明它与 nginx 模型的报文起止一致",
+   "needed_for": "T1 能否减少组件建模所需的信息（JDC40 第 2、4 问）",
+   "refs": [
+    "JCIndep.faithful_reads_field",
+    "JCNgx.ngx_t1"
+   ],
+   "priority": "最高",
    "part_of": "CO-01"
   }
  ],
@@ -1308,10 +1320,10 @@
      "scope": "D1；nginx 模型"
     },
     {
-     "math": "CONDITIONAL：读方受限时键充分（JCComp.keyed_comp）；nginx 不满足定界字节键（JCNgx.ngx_needs_field）",
-     "evidence": "OPEN：写方一侧没有组件事实",
-     "assumptions": "CO-06、CO-09",
-     "scope": "—"
+     "math": "CONDITIONAL：读方受限时键充分（JCComp.keyed_comp）；nginx 不满足定界字节键（JCNgx.ngx_needs_field）；nginx 到 nginx 的系统在模型上不违反（JCIndep.fwd_safe）",
+     "evidence": "CONDITIONAL：读方到 IStep；写方的请求序列化到 C 有机器证据，socket 写出为人工审查",
+     "assumptions": "qw_ok_dev；请求序列化非空",
+     "scope": "nginx 到 nginx，正常转发"
     },
     {
      "math": "CONDITIONAL：六项独立性中前三项有证据",
@@ -1400,6 +1412,7 @@
     "PA-05"
    ],
    "T1": [
+    "CO-10",
     "CO-09",
     "CO-04",
     "CO-08"
@@ -1503,6 +1516,54 @@
     "No（不能发生）": "沿 soundness 保持到 IStep：IStep 的每个有输出的决策都为模型允许，模型上不违反则 IStep 上不违反（preservation，条件同链条）",
     "Yes（能发生）": "不传递：链条中没有 completeness，模型上的违反不说明实现会产生它"
    }
+  },
+  {
+   "id": "NGX-W",
+   "candidate": "T1",
+   "component": "nginx 作为写方（转发）",
+   "description": "JCIndep.ngx_writer ws",
+   "chain": [
+    {
+     "layer": "T1 写方 = 每个转发请求一段",
+     "status": "PROVED",
+     "directions": [
+      "exact"
+     ],
+     "refs": [
+      "JCIndep.ngx_writer"
+     ]
+    },
+    {
+     "layer": "nginx 对符合 qw_ok_dev 的请求逐个准确读取",
+     "status": "PROVED",
+     "directions": [
+      "exact"
+     ],
+     "refs": [
+      "JCIndep.fwd_safe"
+     ]
+    },
+    {
+     "layer": "C 的请求序列化写出 qw_bytes 形式的字节（字段值为 sp_values）",
+     "status": "CONDITIONAL",
+     "directions": [
+      "soundness"
+     ],
+     "condition": "默认配置（proxy_pass 不带 URI、默认请求头脚本与隐藏头、proxy_request_buffering on）；hostv 非空；正文长度小于 10^64；VST 合同读作执行为部分正确性（N8h）；与 ngx_writer 的字节差在字段值前的一个空格",
+     "refs": [
+      "implementations/nginx/bridge/BridgeProxyRequest.v"
+     ]
+    },
+    {
+     "layer": "upstream 把 buf 链写到 socket",
+     "status": "OPEN",
+     "directions": [],
+     "refs": [
+      "CO-09"
+     ],
+     "note": "人工审查 N7，没有 VST 证明"
+    }
+   ]
   }
  ],
  "directions": [
@@ -1511,5 +1572,129 @@
   "preservation",
   "reflection",
   "exact"
+ ],
+ "descriptions": [
+  {
+   "id": "DS-01",
+   "kind": "有限描述语言",
+   "what": "JCComp.rspec 的读方",
+   "roots": [
+    "JCComp.interp",
+    "JCComp.run"
+   ],
+   "definitions": 11,
+   "modules": [
+    "Bytes",
+    "JCComp"
+   ],
+   "nondegeneracy": "行为摘要",
+   "refs": [
+    "JCComp.dsl_valid"
+   ]
+  },
+  {
+   "id": "DS-02",
+   "kind": "外部语义适配",
+   "what": "desc_of 作用于 nginx 解析模型",
+   "roots": [
+    "JCNgx.desc_of",
+    "NgxNgx.ngx_mr",
+    "JCComp.run"
+   ],
+   "definitions": 176,
+   "modules": [
+    "Abnf",
+    "Bytes",
+    "CompStream",
+    "Deviation",
+    "JCComp",
+    "JCNgx",
+    "NgxChunked",
+    "NgxHeaders",
+    "NgxNgx",
+    "NgxReq",
+    "NgxReqLine",
+    "Spec"
+   ],
+   "nondegeneracy": "直接语义包装",
+   "refs": [
+    "JCNgx.ngx_t1"
+   ]
+  },
+  {
+   "id": "DS-03",
+   "kind": "外部语义适配",
+   "what": "nginx 转发写出作为 T1 写方",
+   "roots": [
+    "JCComp.sys",
+    "JCIndep.ngx_writer"
+   ],
+   "definitions": 35,
+   "modules": [
+    "Bytes",
+    "FwdSer",
+    "H1Ser",
+    "JCComp",
+    "JCIndep",
+    "JDDomain",
+    "JDProfile",
+    "ReqFwd",
+    "Spec"
+   ],
+   "nondegeneracy": "直接语义包装",
+   "refs": [
+    "JCIndep.fwd_safe"
+   ]
+  }
+ ],
+ "nondegeneracy": [
+  "直接语义包装",
+  "行为摘要",
+  "性质充分抽象",
+  "完整模拟"
+ ],
+ "questions": [
+  {
+   "q": "T1 是否减少了最终判定所需的信息",
+   "status": "PROVED",
+   "condition": "两侧分开观察的候选类",
+   "refs": [
+    "JCLocal.t1_least"
+   ]
+  },
+  {
+   "q": "T1 是否减少了组件建模所需的信息",
+   "status": "OPEN",
+   "refs": [
+    "CO-10",
+    "JCIndep.faithful_reads_field"
+   ],
+   "note": "下界：描述 nginx 必须读长度字段；现有描述用的是完整解析器（176 个定义对 11 个）"
+  },
+  {
+   "q": "T1 是否减少了实现符合性证明成本",
+   "status": "OPEN",
+   "refs": [
+    "CO-10",
+    "JCIndep.faithful_not_sim"
+   ],
+   "note": "需要证的是报文起止一致，弱于完整模拟；但现有链条经由完整解析器的等式"
+  },
+  {
+   "q": "T1 是否能与完整实现语义解耦",
+   "status": "OPEN",
+   "refs": [
+    "CO-10"
+   ],
+   "note": "读方描述目前就是完整解析模型的包装"
+  },
+  {
+   "q": "T1 是否具有优于 T0 的现实解释证据",
+   "status": "OPEN",
+   "refs": [
+    "CO-04"
+   ],
+   "note": "两者都没有独立评价"
+  }
  ]
 }
