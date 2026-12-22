@@ -183,7 +183,7 @@ nix develop --command python3 scripts/pr-check.py axioms   # 只跑一组；--li
 
 - PR 上只留本地跑不了的：VST 与 `nginx-e2e` 用另一套工具链（含非自由的 CompCert），编译以小时计；`validation` 要构建真实的 nginx。
 - 每日运行（UTC 18:17）用同一份清单在干净的机器上从头检查一遍，任何一项失败都让它失败。漏跑本地检查，或两个各自通过的 PR 合在一起才出错，最多晚一天发现。冻结条目被就地改写要与旧提交比较才看得出，所以每日运行的 EVAL 检查以三天前的 main 为基准。
-- `scripts/build.sh` 编译全部证明：`theories/` 用全部核；nginx 桥接中有几个文件各要约 5 GB，四个一起编译会超过 16 GB，所以其余部分每 6 GB 内存一个任务。
+- `scripts/build.sh` 编译全部证明：`theories/` 用全部核；nginx 桥接的 `PCNgxConn`、`PCNgxConnRun` 要 8 GB 与 10 GB，单独编译；另有约十个文件各要 4 到 5 GB，所以其余部分每 6 GB 内存一个任务。直接 `dune build` 在 16 GB、4 核的机器上从零编译会耗尽内存。
 - 命令逐条运行，单条最多占约 9.5 GB 内存；检查器自测只用 Python，并行运行。
 - `scripts/test_pr_check.py` 核对：冻结与公理检查都会让脚本失败；每日运行包含每一组，PR 与 main 不含；跳过与复用的条件。
 
