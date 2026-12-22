@@ -1031,6 +1031,9 @@ class Checker:
                         err(f"{w}: 事实 {f} 不属于该现象")
             if ("cardinality" in x) != (ext["cardinality"] in ("yes", "no")):
                 err(f"{w}: cardinality 审计当且仅当外部 cardinality 已确定时登记")
+            elif "cardinality" in x and ("direction" in x["cardinality"]) != \
+                    (x["cardinality"]["count_stated"] == "yes" and ext["cardinality"] == "yes"):
+                err(f"{w}: direction 当且仅当 count_stated 与外部 cardinality 都为 yes 时登记")
             if ("basis" in x) != p["control"]:
                 err(f"{w}: basis 当且仅当对照时登记（协议 v5 第 5 节）")
         if self.errors:
@@ -1523,12 +1526,17 @@ def sd_eval(d, rd, rubric):
         for k in SD_DIMS:
             e = p["external"][k]["value"]
             row = {"ph": p["id"], "dim": k, "control": p["control"], "ext": e, "reason": None, "agree": None, "grade": None}
-            hit = e == "yes" and v["value"] == "VIOLATION" and v.get("clause") == "hopsi" or e == "no" and v["value"] == "SAFE"
+            if k == "boundary":
+                hit = e == "yes" and v["value"] == "VIOLATION" and v.get("clause") == "hopsi" or e == "no" and v["value"] == "SAFE"
+                corr = e == "no" or x.get(k, {}).get("manifest") == "yes"
+            else:                               # 只有下游多于上游的数目分歧有对应（协议 v5 第 2 节）
+                hit = e == "yes" and v["value"] == "VIOLATION"
+                corr = e == "yes" and x.get(k, {}).get("direction") == "more"
             if e not in ("yes", "no"):
                 row["reason"] = "X-UNDETERMINED"
-            elif R["correspondence"].get(k) is None:
+            elif R["correspondence"].get(k) is None or (k == "cardinality" and not corr):
                 row["reason"] = "X-NO-CORRESPONDENCE"
-            elif e == "yes" and x.get(k, {}).get("manifest") != "yes":
+            elif not corr:
                 row["reason"] = "X-NOT-MANIFEST"
             elif o["derivation"] == "none":
                 row["reason"] = "X-NO-OBJECT"
@@ -1539,7 +1547,8 @@ def sd_eval(d, rd, rubric):
             else:
                 row["agree"] = hit
                 row["grade"] = "G2" if any(q["status"] == "open" for q in v.get("premises", [])) else "G1"
-            if e in ("yes", "no") and R["correspondence"].get(k) is not None and o["derivation"] == "encoded" \
+            if e in ("yes", "no") and R["correspondence"].get(k) is not None and (k == "boundary" or corr) \
+                    and o["derivation"] == "encoded" \
                     and v["value"] != "NONE":
                 row["E"] = hit
             out.append(row)
@@ -1575,6 +1584,8 @@ def sd_numbers(d, rd, rubric):
     for key, k in (("manifest", "boundary"), ("count_stated", "cardinality")):
         for val in rubric["sd"]["audit_values"]:
             out[f"{key}.{val}"] = sum(rows[i].get(k, {}).get(key) == val for i in main)
+    for val in rubric["sd"]["directions"]:
+        out[f"direction.{val}"] = sum(rows[i].get("cardinality", {}).get("direction") == val for i in main)
     out["manifest.connection"] = sum(rows[i].get("boundary", {}).get("manifest") == "yes"
                                      and P[i]["external"]["connection"]["value"] == "yes" for i in main)
     for val in rubric["sd"]["derivations"]:
@@ -1625,6 +1636,7 @@ def sd_summary(d, rd, rubric):
           f"| 载体构造 | {cnt(rows[i]['object']['carrier'] for i in main if 'carrier' in rows[i]['object'])} |",
           f"| 边界维审计 manifest | {cnt(rows[i]['boundary']['manifest'] for i in main if 'boundary' in rows[i])} |",
           f"| 数目维审计 count_stated | {cnt(rows[i]['cardinality']['count_stated'] for i in main if 'cardinality' in rows[i])} |",
+          f"| 数目分歧的方向 | {cnt(rows[i]['cardinality']['direction'] for i in main if 'direction' in rows[i].get('cardinality', {}))} |",
           "", "**SD 观察范围之外的维（不比较）**", "", "| 维 | 主分母已确定 | 对照已确定 |", "| --- | --- | --- |"]
     for k in SCOPE_DIMS:
         f = lambda ids: sum(P[i]["external"][k]["value"] in ("yes", "no") for i in ids)

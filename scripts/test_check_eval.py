@@ -652,7 +652,7 @@ def v5_data():
         "sd": {"schema": "eval-sd/1", "round": "round-4", "note": "n", "rows": [
             {"phenomenon": "PH-01", "object": obj("derived", carrier="MTSDCarrier.alphaX", instance="x", hop="h",
                                                   components=["P3Embed.iota1"]), "verdict": viol,
-             "boundary": aud("manifest", "yes", facts=["F-001"]), "cardinality": aud("count_stated", "yes")},
+             "boundary": aud("manifest", "yes", facts=["F-001"]), "cardinality": aud("count_stated", "yes", direction="more")},
             {"phenomenon": "PH-02", "object": obj("encoded", carrier="SDGenericH1.h1_w", instance="SDControls.p_clte", hop="h"),
              "verdict": viol, "boundary": aud("manifest", "yes", facts=["F-002"]), "cardinality": aud("count_stated", "no")},
             {"phenomenon": "PH-03", "object": obj("none"), "verdict": none,
@@ -712,6 +712,8 @@ V5 = [
     ("对照没有 basis", srow(3, "basis", drop=True), "basis 当且仅当"),
     ("载体不是登记的构造", srow(1, "object", "carrier", value="Foo.bar"), "carrier 须是"),
     ("对象没有写明哪一跳", srow(1, "object", "hop", drop=True), "instance 与 hop"),
+    ("数目没有方向", srow(0, "cardinality", "direction", drop=True), "direction 当且仅当"),
+    ("未陈述数目却有方向", srow(1, "cardinality", "direction", value="more"), "direction 当且仅当"),
     ("清单漏一条", lambda rd: rd["inventory"]["theorems"].pop(0), "没有登记"),
     ("清单散列过期", lambda rd: rd["inventory"]["theorems"][0].update(sha256="1" * 64), "散列与源码不同"),
     ("清单检索式改动", lambda rd: rd["inventory"].update(pattern="HopSI"), "检索式"),
@@ -725,13 +727,13 @@ V5 = [
 def run_v5_cases():
     out = [("合法 v5 轮次", run_v5(), None)]
     out += [(n, run_v5(f), w) for n, f, w in V5]
-    out.append(("v5 正文数字一致", run_v5(tamper=prose4("<!-- n:boundary.comparable -->1<!-- /n --> <!-- n:cardinality.X-NO-CORRESPONDENCE -->3<!-- /n -->")), None))
+    out.append(("v5 正文数字一致", run_v5(tamper=prose4("<!-- n:boundary.comparable -->1<!-- /n --> <!-- n:cardinality.X-NO-CORRESPONDENCE -->2<!-- /n -->")), None))
     out.append(("v5 正文数字不一致", run_v5(tamper=prose4("<!-- n:boundary.agree -->2<!-- /n -->")), "数据为 1"))
     out.append(("v5 汇总块过期", run_v5(tamper=lambda root: open(os.path.join(root, "docs/eval-v4.md"), "w").write(ce.BEGIN + "x" + ce.END)), "汇总块过期"))
     n = ce.sd_numbers(round_base(), v5_data(), RUBRIC5)
     want = {"boundary.det": "3", "boundary.comparable": "1", "boundary.agree": "1", "boundary.X-ENCODED": "1",
             "boundary.X-NOT-MANIFEST": "1", "boundary.E": "1", "boundary.E_consistent": "1", "cardinality.det": "3",
-            "cardinality.comparable": "0", "cardinality.X-NO-CORRESPONDENCE": "3", "controls.boundary.det": "1",
+            "cardinality.comparable": "1", "cardinality.agree": "1", "cardinality.X-NO-CORRESPONDENCE": "2", "direction.more": "1", "controls.boundary.det": "1",
             "controls.boundary.no": "1", "controls.boundary.X-NO-OBJECT": "1", "manifest.yes": "2", "manifest.unclear": "1",
             "count_stated.no": "1", "object.derived": "1", "verdict.VIOLATION": "2", "rows.main": "3", "rows.controls": "1"}
     bad = {k: (n.get(k), v) for k, v in want.items() if n.get(k) != v}

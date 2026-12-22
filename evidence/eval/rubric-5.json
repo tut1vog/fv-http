@@ -495,7 +495,12 @@
     "no": "SAFE",
     "basis": "DAExternal.core_readings；解释见 docs/da-external-v1.md（O2-r 待审查）"
    },
-   "cardinality": null,
+   "cardinality": {
+    "property": "not (HopSI and Exclusive)",
+    "yes": "VIOLATION（任一子句），且 count_stated 为 yes、direction 为 more",
+    "no": null,
+    "basis": "MTBaseline.sd_count 的逆否；反方向不成立（DAExternal.overread_only）"
+   },
    "association": null,
    "connection": null,
    "consequence": null
@@ -517,7 +522,7 @@
      "X-NO-CORRESPONDENCE",
      "X-NOT-MANIFEST"
     ],
-    "text": "该维有 SD 对应；boundary = yes 时 manifest 为 yes"
+    "text": "该维有 SD 对应：boundary = yes 时 manifest 为 yes；cardinality 只有 yes 且 direction 为 more 时有对应"
    },
    {
     "id": "K3",
@@ -572,6 +577,11 @@
     "instance",
     "other"
    ]
-  }
+  },
+  "directions": [
+   "more",
+   "fewer",
+   "unstated"
+  ]
  }
 }

@@ -81,7 +81,7 @@ SD 只看一跳上的读写报文的锚点与足迹。它不看：字段内容�
 | 维 | SD 性质 | 方向 | 依据 |
 | --- | --- | --- | --- |
 | `boundary` | `¬HopSI H` | 见下 | `DAExternal.core_readings`：在 `WellAnchored` 下，`¬HopSI` 恰是 `Hidden ∨ Overread`；「两方对报文结束位置判断不同」读作 `Hidden ∨ Overread` 是解释（`docs/da-external-v1.md`，外部义务 O2-r 待专家审查） |
-| `cardinality` | 没有 | 无 | SD v1.0 没有关于报文数目的定义，检索清单中也没有把读写报文数目与 `HopSI`、`Exclusive` 或 `BoundaryViolation` 联系起来的定理 |
+| `cardinality` | `¬(HopSI H ∧ Exclusive (hr H))` | 见下，只有一个方向 | SD v1.0 没有关于报文数目的定义；`MTBaseline.sd_count`：在任意一跳上，`HopSI` 与 `Exclusive` 合起来推出读方报文数不多于写方报文数 |
 | `association` | 没有 | 无 | 请求与响应的对应在 SD 的观察范围之外（第 1.5 节） |
 | `connection` | 没有 | 无 | 同上 |
 | `consequence` | 没有 | 无 | 同上 |
@@ -92,7 +92,12 @@ SD 只看一跳上的读写报文的锚点与足迹。它不看：字段内容�
 - 外部 `boundary = no` 对应 `HopSI H`；
 - 比较用 `¬HopSI`，不用 `BoundaryViolation`。两者只差 `¬Exclusive`（`DAExternal.ext_readings`：恰是 `DupRead`，没有来源称其为走私）。判定为 `VIOLATION` 的行登记 `clause`（`hopsi` 或 `exclusive`），只有 `hopsi` 的 `VIOLATION` 与 `boundary = yes` 一致。
 
-**数目维（EVAL36）。** 数目维没有对应的 SD 性质，所有行都不可比较。EVAL36 仍审计每个已确定的 `cardinality` 判断：登记 `count_stated`：`yes` 表示绑定的事实确实陈述了两方看到的报文数目，`no` 表示事实陈述的是别的（例如某条请求对一方不可见），`unclear` 表示无法判断，都写明理由。这一审计不改变基准（基准冻结），只在报告中公布。
+**数目维的方向（EVAL36）。** 由 `MTBaseline.sd_count` 的逆否，读方看到的报文**多于**写方写出的报文时，该跳 `BoundaryViolation`（两个子句之一不成立）。反方向不成立：报文数相同也可以违反（`DAExternal.overread_only`：一条写、一条读、读方越界），读方看到的报文**少于**写方时也推不出任何 SD 值。所以：
+
+- 外部 `cardinality = yes` 只有在来源说明**读方（下游）看到的报文多于写方（上游）**时，才对应 `VIOLATION`（任一子句）；
+- 外部 `cardinality = no` 与读方较少的 `yes` 都没有对应，记 `X-NO-CORRESPONDENCE`。
+
+EVAL36 审计每个已确定的 `cardinality` 判断：登记 `count_stated`：`yes` 表示绑定的事实确实陈述了两方看到的报文数目，`no` 表示事实陈述的是别的（例如某条请求对一方不可见），`unclear` 表示无法判断，都写明理由。`count_stated` 为 `yes` 且外部为 `yes` 时另登记 `direction`：`more`（下游多于上游）、`fewer`（下游少于上游）或 `unstated`。这一审计不改变基准（基准冻结），只在报告中公布。
 
 **归属、连接、后果维（EVAL37）。** 三维在 SD 的观察范围之外，不进入一致性比较。报告公布三维已确定的现象数，以及 `manifest` 为 `yes` 的现象中外部 `connection` 也为 `yes` 的数目（剩余字节在同一跳上被读出，需要连接继续使用；两维仍分别判断，不互相推断）。
 
@@ -105,11 +110,11 @@ SD 只看一跳上的读写报文的锚点与足迹。它不看：字段内容�
 | 条件 | 不满足时的原因 |
 | --- | --- |
 | K1 外部判断为 `yes` 或 `no` | `X-UNDETERMINED`（不计入可比较率的分母） |
-| K2 该维有 SD 对应（第 2 节）；`boundary = yes` 时 `manifest` 为 `yes` | `X-NO-CORRESPONDENCE`、`X-NOT-MANIFEST` |
+| K2 该维有 SD 对应（第 2 节）：`boundary = yes` 时 `manifest` 为 `yes`；`cardinality` 只有 `yes` 且 `direction` 为 `more` 时有对应 | `X-NO-CORRESPONDENCE`、`X-NOT-MANIFEST` |
 | K3 有形式对象且为 `derived` | `X-NO-OBJECT`、`X-ENCODED` |
 | K4 SD 判定为 `VIOLATION` 或 `SAFE` | `X-NO-VERDICT` |
 
-满足 K1–K4 的行可比较。可比较的行，`boundary = yes` 与 `VIOLATION`（`clause` 为 `hopsi`）一致，`boundary = no` 与 `SAFE` 一致，其余不一致。
+满足 K1–K4 的行可比较。可比较的行，`boundary = yes` 与 `VIOLATION`（`clause` 为 `hopsi`）一致，`boundary = no` 与 `SAFE` 一致，`cardinality = yes`（`more`）与 `VIOLATION`（任一子句）一致，其余不一致。
 
 ### 3.2 两个指标
 
@@ -164,7 +169,7 @@ E 级只说明 SD 的定义与来源的描述在用词上相合（它们的一�
 - 每个范围内的现象与对照恰有一行；
 - `derived` 的对象满足第 1.3 节；`encoded` 与 `derived` 的对象写明 `carrier`（第 1.4 节的构造之一）与 `instance`（源码中存在的项，或判定定理对其量化的说明）；
 - `VIOLATION` 写明 `clause`；`VIOLATION` 与 `SAFE` 的 `verdict.proof` 满足第 4 节；
-- `boundary.manifest` 当且仅当外部 `boundary` 为 `yes` 时登记，为 `yes` 时绑定的事实属于该现象；`cardinality.count_stated` 当且仅当外部 `cardinality` 已确定时登记；
+- `boundary.manifest` 当且仅当外部 `boundary` 为 `yes` 时登记，为 `yes` 时绑定的事实属于该现象；`cardinality.count_stated` 当且仅当外部 `cardinality` 已确定时登记，`direction` 当且仅当 `count_stated` 与外部判断都为 `yes` 时登记；
 - 报告 `docs/eval-v4.md` 的汇总块与数据一致，正文的数字标记与数据一致（v4 的 EVAL-F12 规则）。
 
 ## 7. 统计（EVAL39）
