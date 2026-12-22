@@ -121,6 +121,7 @@
 | MT-III-B | 只有缓冲式后端一个模型，HAProxy 分阶段模型与前端上下文未做；观察到 SD 载体的映射只在读取器合同（忠实、稳定、消息终点忠实）下证明，合同的必要性未证，真实 RFC 读取器的消息终点只在一个运行上验证；视图对应与语义完整性不能迁移到 SD 载体，SD 不刻画请求内容；基准的规范来源（`ReqFwd.faithful`、`CompTrace.Inv` 实例）是否就是正确的请求完整性规范，仍是人工选择；独立性是源码审计 | [`mt-v6.md`](mt-v6.md) |
 | MT-III-B2 | 性质相对表达能力的定理都在一般抽象层，HTTP 上只有 MT-III-B 的实例；对一切抽象的陈述用关系核表示，限定为函数核需要商或命题外延，未引入；规范独立与经验独立只登记、没有机器证据，经验独立全部 OPEN；数学独立只由人工审查支持，登记为 CONDITIONAL；函数层严格粗化只在有限可判定条件下构造；布尔统一与有效统一之间的严格性未证 | [`mt-v7.md`](mt-v7.md) |
 | MT-III-C | HTTP 实例只在缓冲式后端一个模型上；`DToken`、`DAuth`、文献读法与 SD 共用载体，独立性只在谓词层面；标准是否适合作独立基准是人工审查（REVIEW）；有效性与可判定性未研究；外部覆盖由 EVAL 负责，有限样本一致不推出普遍忠实 | [`mt-v8.md`](mt-v8.md) |
+| MT-III-D | 全部在一般抽象层，没有新的 HTTP 实例；系统只用轨迹集合表示，不涉及分支时间、公平性与活性；上下文是单参数的关系像；与 MT-II 上下文等价的衔接和 EVAL 接口是人工审查；模型到实现的包含是外部义务 | [`mt-v9.md`](mt-v9.md) |
 | 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8k、N8o1–N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12），本轮没有减少这一层；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
 <!-- END entry limitations-scope -->
 

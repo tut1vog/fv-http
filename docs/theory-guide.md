@@ -131,6 +131,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | SD 载体映射（MT） | `MTSDCarrier.alphaX`、`MTSDCarrier.alphaO`、`MTBaseline.SemanticIntegrity` | 执行级载体由收到的写与读取器的消费记录组成，就是 SD 的 `h1hop`；观察只决定写方，读方边界目前只在读取器合同下由观察取得；固定的 HTTP 基准分计数、视图对应、语义三层，SD 只推出计数 |
 | 性质相对表达能力（MT） | `MTPropExpr.EqQ`、`MTPropExpr.FamilySufficient`、`MTPropExpr.UniformSufficient`、`MTPropExpr.Separates` | 观察对性质充分就是观察等价包含于性质等价；性质族充分等价于逐个充分与统一映射；只有性质族区分完整行为时，才必须表达完整行为 |
 | 语义忠实性（MT） | `MTSemAdequacy.Sound`、`MTSemAdequacy.Complete`、`MTSemAdequacy.Faithful`、`MTSemAdequacy.Exhaustive`、`MTSemAdequacy.SampleAgree` | 安全谓词经载体映射与独立标准逐点一致；内部分类穷尽、相对标准完备、与有限样本一致是三件不同的事；同一谓词不能忠实于两个语义不同的标准 |
+| 系统级保证（MT） | `MTSystem.SafeS`、`MTSystem.SysEq`、`MTSystem.SysSuff`、`MTSystem.UniformSys`、`MTSystem.ctx` | 系统是轨迹集合；单向包含支持抽象安全到具体安全的迁移；轨迹相等是对全部性质的系统等价；性质族等价一般不对上下文封闭 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -325,6 +326,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 6. [`mt-v6.md`](mt-v6.md)：MT-III-B。MT-F13 是三个固定基准，MT-F14 是固定模型上的非平凡性，MT-F15 是五个性质的分类；MT51–MT54 是 SD 载体、锁步执行、观察携带的信息与观察到载体的义务，MT55–MT57 是良构性、基准迁移与条件性保持，MT58 是复用登记，MT59 是受限 H1 实例。代码先读 `theories/MTSDCarrier.v`，再读 `theories/MTBaseline.v`。
 7. [`mt-v7.md`](mt-v7.md)：MT-III-B2。MT-F16–MT-F18 是 MT-III-B 的量词与关系更正；MT61 是术语与量词表，MT62–MT65 是三层等价、包含、反例与精化，MT66 是性质族，MT67 是完整行为与性质族的精确关系，MT68 是四种独立性，MT69 是继承矩阵，MT70 是八维报告与范围。代码在 `theories/MTPropExpr.v`。
 8. [`mt-v8.md`](mt-v8.md)：MT-III-C。MT71 是 SD 1.0 主张清单，MT72 是三种完备性，MT73 是独立标准来源，MT74–MT76 是分阶段的忠实性与迁移，MT77 是不同标准，MT78 是研究域，MT79 是与 EVAL 的接口，MT80 是语义评价报告。代码先读 `theories/MTSemAdequacy.v`，再读 `theories/MTSDAssess.v`。
+9. [`mt-v9.md`](mt-v9.md)：MT-III-D。MT-F23–MT-F26 是 MT-III-C 的复审更正，MT81–MT83 是系统级性质与系统等价，MT84–MT85 是单向迁移与跨模型统一，MT86 是上下文，MT87–MT89 是有限证据、EVAL 接口与假设登记。代码在 `theories/MTSystem.v`。
 
 ### 具体实现验证 IV
 
