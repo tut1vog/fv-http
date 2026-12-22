@@ -20,13 +20,22 @@
   "evidence/eval/round-2/ratings.json": "76905216e8e38c5eb8d1a3c3b3c42f4503af33f0b645880d4cfd821f5e705a7f",
   "evidence/eval/rubric-4.json": "2803d36b174c81175430e098d29a7c137748d02016c1d8362db84d2e2c5c2ac4",
   "evidence/eval/schema-4.json": "4e6fd880cc2f55251c05750ada7e047855d4d49bb306d54f55bb326b489a479b",
-  "docs/eval-protocol-v4.md": "1ea48cacfed456227f5ddb0fad85e1c82b53570d71333ca0cb2841a7bd307335"
+  "docs/eval-protocol-v4.md": "1ea48cacfed456227f5ddb0fad85e1c82b53570d71333ca0cb2841a7bd307335",
+  "evidence/eval/round-2b/object.json": "3942b6e19dd7c0b44457e6f24d690e1d718f1799264b6ea178ad6413f75f26ff",
+  "evidence/eval/round-2b/audit.json": "bcd7758d213fcd7cf1cb5d4cf36ea9ffc8f8e397732a22ae28e31732ee95daf1",
+  "evidence/eval/round-2b/correspondence.json": "c75ddec39ecec93a61f9475dd833549dd78edce1c994c2588deb529619c5bcc5",
+  "evidence/eval/round-2b/ratings.json": "b395c290cd7314bcf73d29b6dc9c5cb7c098daeb50981b345e23b6be533a6063",
+  "evidence/eval/round-3/object.json": "4fef0867658e481ed8bfe3e2955aaad57b853ff12998016f9da583f0b00a7b76",
+  "evidence/eval/round-3/audit.json": "234655f017153ccccce0f0843a9777a03b45b2c93d3998b46c2c6384ef0b55f5",
+  "evidence/eval/round-3/correspondence.json": "67538746d90122eb844148256456442a2bba9d5314f5378aa7f5935b4e081770",
+  "evidence/eval/round-3/ratings.json": "7cbfeddcfd736bd19caebad4c3e59fe2794d3fb5e7d857842555b96a73520308",
+  "evidence/eval/round-3/embeddings.json": "4dd91fa32209f3e7361a88b4b5593f310e33a4e5332e2c531d272d83b46bb01b"
  },
  "protocols": {
   "1": "465437eacc014ff64022db638b1c2f1510cb8d2e",
   "2": "5decfa0674339fcfc86c898862b8c8a75934d568",
   "3": "94468c450661d110865944c15ad11ec2b20bc6a3",
-  "4": null
+  "4": "3282926c31e65c9a5120ebd27601e8c718c4dbf9"
  },
  "benchmarks": [
   {
@@ -52,6 +61,29 @@
     "evidence/eval/round-2/ratings.json"
    ],
    "commit": "3a364c8bbb52a0a8e77600a6fc663a78da3a40bf"
+  },
+  {
+   "round": "round-2b",
+   "protocol": 4,
+   "files": [
+    "evidence/eval/round-2b/object.json",
+    "evidence/eval/round-2b/audit.json",
+    "evidence/eval/round-2b/correspondence.json",
+    "evidence/eval/round-2b/ratings.json"
+   ],
+   "commit": null
+  },
+  {
+   "round": "round-3",
+   "protocol": 4,
+   "files": [
+    "evidence/eval/round-3/object.json",
+    "evidence/eval/round-3/audit.json",
+    "evidence/eval/round-3/correspondence.json",
+    "evidence/eval/round-3/ratings.json",
+    "evidence/eval/round-3/embeddings.json"
+   ],
+   "commit": null
   }
  ]
 }

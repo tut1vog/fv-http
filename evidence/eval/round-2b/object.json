@@ -1,0 +1,328 @@
+{
+ "schema": "eval-object/2",
+ "round": "round-2b",
+ "protocol": "4",
+ "note": "EVAL-F05–F08 的更正轮次：评价对象、基准与定理清单与 round-2 相同；按协议 v4 重做审计的依据类、主张级对应、证据强度与独立的 category、description。",
+ "benchmark": {
+  "version": "eval-benchmark-v1",
+  "commit": "a322ea9fb9381d87daf97bf7535a432b47ce3ece"
+ },
+ "baseline": {
+  "commit": "db2cf1bef46f6c992021897a4907f3e52cd48e9e",
+  "sd_fingerprint": "906c8e586a930f8b47bddb4404e219057c9babf7d78b28355ec815eecf6dcb84",
+  "p3_core_sha256": "2a78c7f8dce7da8b07d81cc29af3c444106d2faf6b251fca4e3c343698250763",
+  "p3_statement_sha256": "c770730a1e5bc14691384f7a052f0b3f7d6a014dee3c1f84ea70c111f349f054"
+ },
+ "theorems": [
+  {
+   "name": "Ambiguity.req_unique",
+   "file": "theories/Ambiguity.v",
+   "sha256": "0cb8faaa9dd5e6bdaf231c077bcc2ea2b09d2d400a3a4beb689606a4f8597835"
+  },
+  {
+   "name": "Stream.stream_comparable",
+   "file": "theories/Stream.v",
+   "sha256": "ace92b74b136f4dda1142201359d98ac17196c629c42c24a3668957dd6b0f5c7"
+  },
+  {
+   "name": "Ambiguity.allowed_reject_not_complete",
+   "file": "theories/Ambiguity.v",
+   "sha256": "7b5ca61bd4fe4deb9369d73ed95f60996faf95df1ac4e68ec2082cf0f989c9b9"
+  },
+  {
+   "name": "Kettle.cl0_needs_a_deviation",
+   "file": "theories/Kettle.v",
+   "sha256": "4fabf84b408f64e27f545576e926b1084aeb16d7167f9096fcc4c34717c9e376"
+  },
+  {
+   "name": "Kettle.zero_cl_second_request",
+   "file": "theories/Kettle.v",
+   "sha256": "9aa6f4275c5712ee1e6ec038a2db545b4f85450f54375fb7c7a3cf9504ab22d6"
+  },
+  {
+   "name": "Kettle.zero_cl_stream_takes_two",
+   "file": "theories/Kettle.v",
+   "sha256": "9817e171cc1f44f1558b13804c844b384679cbebedfb975645d15e890655c9d5"
+  },
+  {
+   "name": "Kettle.leftover_reading_is_unique",
+   "file": "theories/Kettle.v",
+   "sha256": "335a0a0dadd5c61644e2e93c5d6ef32a0219498db928dd2362577e13afb6f383"
+  },
+  {
+   "name": "BodyDev.cl0_backend_smuggles",
+   "file": "theories/BodyDev.v",
+   "sha256": "1b2d993458c50e6f0e14bc6c02d5ac0072a452ed0e6e89f8a60ac5e78a4445f2"
+  },
+  {
+   "name": "BodyDev.zero_cl_hops_disagree",
+   "file": "theories/BodyDev.v",
+   "sha256": "fbb02a891c8d3df087cb31fb3a6d429bd3cb4b8851f730fa415ceae13d495992"
+  },
+  {
+   "name": "BodyDev.pair_ngx_xspec",
+   "file": "theories/BodyDev.v",
+   "sha256": "714146d89d3b5a6afb8b5187c2715295771408fb212a85bd93e0a06c34ee8266"
+  },
+  {
+   "name": "ConnState.pause_desync",
+   "file": "theories/ConnState.v",
+   "sha256": "0c417379e3263fbfcbb86049fb5d7bf685dfc6ae47c01d013e5d41c05da2e255"
+  },
+  {
+   "name": "ConnState.position_decides_cl0",
+   "file": "theories/ConnState.v",
+   "sha256": "5cef45418703eda836f2d6ad19473561bd4f1bca598390660df21479a8b8edae"
+  },
+  {
+   "name": "ConnState.first_request_routing",
+   "file": "theories/ConnState.v",
+   "sha256": "1b925761372269e9f41c5ee6b9981ed3670d45e88729bf047ce5f49d128f1b4c"
+  },
+  {
+   "name": "Expect.early_skip_smuggles",
+   "file": "theories/Expect.v",
+   "sha256": "4c2a3ec3f45117f34ba7caa9ea96f05522c5164f7736080f1d5d6f045c9d6e06"
+  },
+  {
+   "name": "Expect.abort_then_reuse_desyncs",
+   "file": "theories/Expect.v",
+   "sha256": "4ea33175654932b76bed794cc6fa109675b24313bb059f080ec8699cd658b9c7"
+  },
+  {
+   "name": "Expect.abort_then_close",
+   "file": "theories/Expect.v",
+   "sha256": "549800a0293470084c7f87bd2dac49feff46c8f016674930c94007e4ff780132"
+  },
+  {
+   "name": "Expect.pair_ngx_eclose",
+   "file": "theories/Expect.v",
+   "sha256": "03456197848f15dbff1e19a7d1a2e3e998d4c72554765c111fdb1ea2c81fa0fd"
+  },
+  {
+   "name": "ExpectTiming.expect_timing_safe",
+   "file": "theories/ExpectTiming.v",
+   "sha256": "d602d2cb025fa1d60a18d89ab8ac6dff38b6500c8e6ef481547badca3c4f084b"
+  },
+  {
+   "name": "ExpectTiming.expect_skip_smuggles",
+   "file": "theories/ExpectTiming.v",
+   "sha256": "e2eb729ef64246bae89f6c7834b26679e96c05f3dc97177a00358d793cd2228b"
+  },
+  {
+   "name": "ExpectTiming.expect_abort_reuse_desyncs",
+   "file": "theories/ExpectTiming.v",
+   "sha256": "4475687c1e055f549545a5d642bcdd8bdf6938143173da174ccc893958815846"
+  },
+  {
+   "name": "TwoHop.two_hop_no_hv",
+   "file": "theories/TwoHop.v",
+   "sha256": "9b386c8f630fd04b09861947b26a9f3e7553b642ba6b3a705d7a7f429438fee6"
+  },
+  {
+   "name": "TwoHop.two_hop_ngx_values",
+   "file": "theories/TwoHop.v",
+   "sha256": "18b586c28b6bc3076209e4f794808d698ce089c88c7429ff3d70a4ae77a34ae1"
+  },
+  {
+   "name": "TwoHop.hap_ngx_vh",
+   "file": "theories/TwoHop.v",
+   "sha256": "1ebfebd13bb3ff7548ec18d614302bc948cb4fc88d9ef04f1563865d4d061605"
+  },
+  {
+   "name": "TwoHop.ngx_verbatim_vh",
+   "file": "theories/TwoHop.v",
+   "sha256": "7004d7f02190f510074a6789554ee73e10db753d52b820a8d157d0e3b386e6c3"
+  },
+  {
+   "name": "TwoHop.pair_hosts",
+   "file": "theories/TwoHop.v",
+   "sha256": "c78884fe7a57aac06fc64f34cec4d413822dd71276ace661ca48b0fe4ba8106a"
+  },
+  {
+   "name": "TwoHop.validation_each_safe",
+   "file": "theories/TwoHop.v",
+   "sha256": "d4fc48ea20343d9b2cab11b2b54594ad31cf3477170d70080df02528aee91c3b"
+  },
+  {
+   "name": "TwoHop.first_request_validation_bypass",
+   "file": "theories/TwoHop.v",
+   "sha256": "5f35b98de54fedd4b422023056030c60d84ee2583549ec53c1d3da8eadb5dd60"
+  },
+  {
+   "name": "TwoHop.routing_first_safe",
+   "file": "theories/TwoHop.v",
+   "sha256": "cf37748838bb83e7554a60fa02d0484b9002c043afd8b53680c0bce21a0b3994"
+  },
+  {
+   "name": "TwoHop.first_request_routing_pair",
+   "file": "theories/TwoHop.v",
+   "sha256": "39dca11ab98eabcde1a590695cc0218f50e200fb9f9a5e43ca9ce42145967898"
+  },
+  {
+   "name": "Browser.csd_smuggles",
+   "file": "theories/Browser.v",
+   "sha256": "36073acc04bf1e650e40d31b1bfadf9d7ed380716a2af00223a5fff0420b3eef"
+  },
+  {
+   "name": "Browser.csd_hijack",
+   "file": "theories/Browser.v",
+   "sha256": "a099591784c3e5a864b3342c2ef16bc129e9c94a7ca6fc2d6f77ea9580bbb274"
+  },
+  {
+   "name": "Browser.pair_browser_spec",
+   "file": "theories/Browser.v",
+   "sha256": "d7f71edafb6e42ff8730869d4cb6ecdc50e9bd8d66453172e07f6ba4b2f42369"
+  },
+  {
+   "name": "Browser.browser_get_only_safe",
+   "file": "theories/Browser.v",
+   "sha256": "69119067adcbf004c70e12f4fb9149ff540729e53e277f0581231ee1ee2bb332"
+  },
+  {
+   "name": "H2Msg.accept_cl_consistent",
+   "file": "theories/H2Msg.v",
+   "sha256": "d09375415f715b28cb282e7a83e027604cdfa5235dba86d548d89a08bcfb7aab"
+  },
+  {
+   "name": "H2Msg.accept_profile_free",
+   "file": "theories/H2Msg.v",
+   "sha256": "18263bbf11c0dfc0b9e2a69454c32abadf5acc36b4e126a3eb1f667572e8a363"
+  },
+  {
+   "name": "H2Msg.ex_te_rejected_everywhere",
+   "file": "theories/H2Msg.v",
+   "sha256": "8cd0aba112723324d99906e75a3339e4331bceef104dfc681289fc29cf46377a"
+  },
+  {
+   "name": "H2Trans.ex_cl_verbatim_smuggles",
+   "file": "theories/H2Trans.v",
+   "sha256": "a07af57084070a3f1ada7eb68666d618211a6c87a9843bd61fa8025963b0337b"
+  },
+  {
+   "name": "H2Stream.ex_progressive_smuggles",
+   "file": "theories/H2Stream.v",
+   "sha256": "2c0c3e11556c3d2c4d9a4c8df2173e3b48f0d3251a50c2549aa18f98f6715033"
+  },
+  {
+   "name": "DowngradeUnchecked.unchecked_boundary",
+   "file": "theories/DowngradeUnchecked.v",
+   "sha256": "080e54aa3616d7b5954bf3b60f02412507d0339db64f20045fab7d3e920b0b34"
+  },
+  {
+   "name": "DowngradeUnchecked.unchecked_no_resplit",
+   "file": "theories/DowngradeUnchecked.v",
+   "sha256": "dd138e1f2fcc7a0589e1d3f2d4068f7d45508ce24c0539e25867dbac68d67541"
+  },
+  {
+   "name": "DowngradeUnchecked.ex_method_ws_smuggles",
+   "file": "theories/DowngradeUnchecked.v",
+   "sha256": "e5a7a8930bfaac832a0fcb142f8ede8d7400b6299f3adf77eaaa7ee381ac92a5"
+  },
+  {
+   "name": "NgxNgx.ngx_ngx_uri_var_smuggles",
+   "file": "theories/NgxNgx.v",
+   "sha256": "ddff1c7d1cdb258cfc5475a53c18975be106eafeffd5ba26002ba17b886d224e"
+  },
+  {
+   "name": "NgxHeaders.ngx_ignore_bad_names_needed",
+   "file": "theories/NgxHeaders.v",
+   "sha256": "6b161874411bb64ad3b07afc0875b7556e1ab1a81caed9ddb4f4177d7441d1cd"
+  },
+  {
+   "name": "RSer.no_response_splitting_through_proxy",
+   "file": "theories/RSer.v",
+   "sha256": "0f469ece504cabe69f8a4dd904449f01f6982478a94fbf483e1bdad50e36cb2b"
+  },
+  {
+   "name": "NgxFwd.ngx_fwd_dev_1xx_split",
+   "file": "theories/NgxFwd.v",
+   "sha256": "2b327e23e7bd632f906c4c96cdf591fc9572486bc5e0c128a81be5f4e7addf25"
+  },
+  {
+   "name": "RPairs.rpair_rfc_reader",
+   "file": "theories/RPairs.v",
+   "sha256": "d5b368b7fb491c6f527249a6f2a95286ed70e849027f1dac5a7720de87332eb8"
+  },
+  {
+   "name": "RespWriters.node_cl_poison",
+   "file": "theories/RespWriters.v",
+   "sha256": "3f4aedee579c1e4d0805474d53d9acfb23e98b61afa1b83458d034051a36d163"
+  },
+  {
+   "name": "H2Resp.head_response_no_content",
+   "file": "theories/H2Resp.v",
+   "sha256": "649d4567c4248ad8d60f58d9e5163db75d976d6bf6bdc596dcb7b3c16ada7157"
+  },
+  {
+   "name": "NodeReq.node_dev_te_junk",
+   "file": "theories/NodeReq.v",
+   "sha256": "077f8674818e48ce03adb23666e2f2d0b72ad0546e50f047bc39dfffe5dab074"
+  },
+  {
+   "name": "NodeReq.node_dev_two_host",
+   "file": "theories/NodeReq.v",
+   "sha256": "78d23d50c40d2b155bcfc188135666c9d58dfda9e51aa41d3d5da605f4c8d00d"
+  },
+  {
+   "name": "NodeReq.node_dev_lead_cr",
+   "file": "theories/NodeReq.v",
+   "sha256": "dbcf2c78432999d2947df0f81c623d0a61a4731a56d9a8b8e9297bd30acc8c47"
+  },
+  {
+   "name": "Llhttp.ll_smoke_fold",
+   "file": "theories/Llhttp.v",
+   "sha256": "29e30f19d402cfb1e2d43381a7738038aea0b847f9f91789604899c825c99113"
+  },
+  {
+   "name": "SDControls.ctl_p_clte",
+   "file": "theories/SDControls.v",
+   "sha256": "065c3cf4fc2bab56996cac5e20a599551b76c488995a357e59d2c73a43aff8d4"
+  },
+  {
+   "name": "SDControls.ctl_p_cl0",
+   "file": "theories/SDControls.v",
+   "sha256": "413ee110ac1452f0c810a38a392cfac3fdb28099468e35dd1cabe653d2090fb9"
+  },
+  {
+   "name": "SDControls.ctl_p_0cl",
+   "file": "theories/SDControls.v",
+   "sha256": "e2fb43e2a416023a431b7544bd443bd7a58ea270b20e580b7dc936c7ccf0d310"
+  },
+  {
+   "name": "SDControls.ctl_p_split",
+   "file": "theories/SDControls.v",
+   "sha256": "d2be9ebeac6bfb1661d71c364039ace52c020ea1382410b44c2a49f4b350c9ee"
+  },
+  {
+   "name": "SDControls.ctl_p_head",
+   "file": "theories/SDControls.v",
+   "sha256": "e381c76da7d8d9f03562767948a3f55fafe0532483c811aa37aa7d3dbfc6f192"
+  },
+  {
+   "name": "SDControls.ctl_n_pipe",
+   "file": "theories/SDControls.v",
+   "sha256": "e137bcd97d8ee734cf25b0653556a6c2944026aefe006903b34cf7e165894621"
+  },
+  {
+   "name": "SDControls.ctl_n_close",
+   "file": "theories/SDControls.v",
+   "sha256": "546c9a2ca884b6c5dc431d189266c7f51c5dd40be01c0a510dedd5c6f0eae25c"
+  },
+  {
+   "name": "SDCore.no_smuggling_iff",
+   "file": "theories/SDCore.v",
+   "sha256": "d92df4b1c8b366d9c102a7c26c0fa4c00b10566e1a5454c550478af0a5d9c5af"
+  },
+  {
+   "name": "DAExternal.hidden_only",
+   "file": "theories/DAExternal.v",
+   "sha256": "4d31e52699cb337a343dad1bbc38a7e287983a90af4833c73c8881011297291a"
+  },
+  {
+   "name": "DAExternal.overread_only",
+   "file": "theories/DAExternal.v",
+   "sha256": "72323fc6a1846cd9ae9b18f8856aa1cfd82c8d17bc97410ae550d659c42ce926"
+  }
+ ]
+}
