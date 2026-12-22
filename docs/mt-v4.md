@@ -39,7 +39,7 @@ MT-II-B（[`mt-v3.md`](mt-v3.md)）建立了第一个 HTTP 研究域 `MTHttp.H1`
 9. **HTTP 表示定理（MT40）。**
    - 端口轨迹相等是 `P3B` 的安全关系（`MTHttpCompose.traceeqp_secrel`）。
    - 域内组件与某个 profile 安全等价，当且仅当它的端口轨迹集合等于某个读取器的端口轨迹集合（`MTHttpCompose.seceq_iff_traceeqp`、`MTHttpCompose.h1_seceq_iff_repr`）。
-   - 在这样的「可表示子域」`MTHttpCompose.H1X` 上，Profile v3 后端空间精确可表达（`MTHttpCompose.h1x_expressive`），而且这是最大的这种子域。
+   - 在这样的「可表示子域」`MTHttpCompose.H1X` 上，Profile v3 后端空间精确可表达（`MTHttpCompose.h1x_expressive`）。它是最大的这种子域：本文只给出逐组件的刻画，一般子域上的最大性定理在 [`mt-v5.md`](mt-v5.md) MT-F11 中证明（`MTHttpCompose.h1x_maximal`）。
 10. **完整 H1 没有有效原始表示（MT-F10）。**
     - `MTHttpEff.h1_no_rawrep`：对每个标准，`H1` 都没有 `MTEffective.RawRep`。证明是构造性对角化：`list nat` 经收缩嵌入 `bytes`（`MTHttpEff.dec_enc`），前端参数 `f_early` 取遍全部布尔函数（`MTHttpEff.cantor_retract`）。障碍在上下文里，先于任何实现、profile 或标准。
     - 换到商上也不行：没有从 `list nat` 到组件的函数能触到每个 `ICE` 类（`MTHttpEff.h1_no_class_code`）。

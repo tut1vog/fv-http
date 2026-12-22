@@ -20,6 +20,11 @@ constant it mentions is followed transitively, as in scripts/da-indep.py.
   the profile's step (PCComp.BStep, CompTrace.Step) nor its state, wire or
   computed buffer (CompTrace.st, CompTrace.wire, CompTrace.avail); it
   shares only the reader type and the port events.
+- MTHttpCrit (MT48): the execution-level criterion CommitOK and its
+  observation form CommitObs mention no SD, DA, PES or P3 definition and no
+  security-definition interface (MTObservation, MTAdequacy).  They share
+  mathematical objects (port events, requests, writes) with the candidates;
+  sharing a safety definition is what is excluded.
 - MTBridge: SD v1.0 (sd_v10) mentions no DA constant, and the three
   criteria (DADefs.DAuth, DADefs.DToken, MTBridge.NoReading) mention none of SD v1.0's
   definitions.
@@ -33,7 +38,7 @@ MODS = {p.stem for p in (root / "theories").glob("*.v")}
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
 FOUNDATION = ["MTUniverse", "MTSemantics", "MTObservation", "MTContext", "MTCriterion",
               "MTExpressiveness", "MTAdequacy", "MTDecision", "MTCentral", "MTSemanticStrength",
-              "MTEffective", "MTEquivalence", "MTCharacterization", "MTMinimal"]
+              "MTEffective", "MTEquivalence", "MTCharacterization", "MTMinimal", "MTSufficiency"]
 CANDIDATE_PREFIXES = ("SD", "DA", "P3", "PES", "PC")
 SD_FORBIDDEN = {
     "SDGeneric.Owns", "SDGeneric.StructIntegrity", "SDGeneric.Exclusive", "SDGeneric.WellAnchored",
@@ -50,7 +55,7 @@ def defs(mod):
 def print_each(keys):
     with tempfile.TemporaryDirectory() as d:
         f = pathlib.Path(d) / "MtIndep.v"
-        f.write_text("From FvHttp Require " + " ".join(FOUNDATION + ["MTToy", "MTToyEffective", "MTBridge", "MTHttp", "MTHttpBuf", "DADefs"]) + ".\n"
+        f.write_text("From FvHttp Require " + " ".join(FOUNDATION + ["MTToy", "MTToyEffective", "MTBridge", "MTHttp", "MTHttpBuf", "MTHttpCrit", "DADefs"]) + ".\n"
                      "Set Printing All.\nSet Printing Width 1000000.\n"
                      + "".join(f"Print FvHttp.{k}.\nCheck (I : True).\n" for k in keys))
         r = subprocess.run(["rocq", "c", "-R", "_build/default/theories", "FvHttp", str(f)],
@@ -112,6 +117,11 @@ b_bad = sorted(bside & BUF_FORBIDDEN)
 if b_bad:
     errors.append("MTHttpBuf: the buffered back end uses the profile's definitions: " + ", ".join(b_bad))
 
+crit = closure(["MTHttpCrit.CommitOK", "MTHttpCrit.CommitObs"])
+c_bad = sorted(k for k in crit if k.split(".")[0].startswith(("SD", "DA", "PES", "P3", "MTObservation", "MTAdequacy")))
+if c_bad:
+    errors.append("MTHttpCrit: the criterion uses candidate or SD definitions: " + ", ".join(c_bad))
+
 sd10 = closure(["MTBridge.sd_v10"])
 da_in_sd = sorted(k for k in sd10 if k.startswith(("DADefs.", "DAExternal.")))
 if da_in_sd:
@@ -124,5 +134,5 @@ if sd_in_crit:
 if errors:
     sys.exit("error: " + "\nerror: ".join(errors))
 print(f"ok: {len(found_roots)} MT foundation definitions, closure of {len(found)} names, no candidate definition;"
-      f" MTHttp implementation side profile-free ({len(hside)} names); MTHttpBuf back end independent of the profile's step ({len(bside)} names); MTToy criterion and SD notions independent; MTToyEffective codes and translation verdict-free ({len(rep)} names);"
+      f" MTHttp implementation side profile-free ({len(hside)} names); MTHttpBuf back end independent of the profile's step ({len(bside)} names); MTHttpCrit criterion SD/DA/PES/P3-free ({len(crit)} names); MTToy criterion and SD notions independent; MTToyEffective codes and translation verdict-free ({len(rep)} names);"
       f" SD v1.0 and the 3 DA criteria independent")
