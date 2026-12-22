@@ -227,7 +227,8 @@
      "N8j2",
      "N8k2",
      "N8k3",
-     "N8o5"
+     "N8o5",
+     "N8u3"
     ]
    },
    "discharged": [],
@@ -298,6 +299,7 @@
     "N8u",
     "N8u1",
     "N8u2",
+    "N8u3",
     "N8y"
    ],
    "premises": [
@@ -378,6 +380,7 @@
     "N8u",
     "N8u1",
     "N8u2",
+    "N8u3",
     "N8y",
     "N9"
    ],
@@ -535,7 +538,8 @@
      "N8k2",
      "N8k3",
      "N8k4",
-     "N8o5"
+     "N8o5",
+     "N8u3"
     ]
    },
    "discharged": [
@@ -639,6 +643,7 @@
     "N8u",
     "N8u1",
     "N8u2",
+    "N8u3",
     "N8y",
     "P0",
     "P1",
@@ -758,6 +763,7 @@
     "N8u",
     "N8u1",
     "N8u2",
+    "N8u3",
     "N8y",
     "N9",
     "P0",
@@ -1726,6 +1732,11 @@
    "type": "trust"
   },
   {
+   "from": "N8o3",
+   "to": "N8i4",
+   "type": "trust"
+  },
+  {
    "from": "N8o4",
    "to": "N8e",
    "type": "deps"
@@ -1948,6 +1959,11 @@
   {
    "from": "N12",
    "to": "N8o5",
+   "type": "deps"
+  },
+  {
+   "from": "N12",
+   "to": "N8u3",
    "type": "deps"
   },
   {
@@ -2822,6 +2838,11 @@
   },
   {
    "from": "P3",
+   "to": "N8u3",
+   "type": "deps"
+  },
+  {
+   "from": "P3",
    "to": "N8p",
    "type": "deps"
   },
@@ -3599,6 +3620,13 @@
    "kind": "open",
    "scope": "standalone",
    "status": "open"
+  },
+  {
+   "id": "N8u3",
+   "impl": "nginx 1.31.x",
+   "kind": "review",
+   "scope": "standalone",
+   "status": "assumed"
   },
   {
    "id": "N8s",

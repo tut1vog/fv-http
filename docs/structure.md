@@ -650,8 +650,9 @@
 | `implementations/nginx/e2e/KeepLink.v` | IV15、IV17、IV18：一体化内核中合并 Clight 证明与连接模型 |
 | `implementations/nginx/bridge/IVNgxSemCall.v`、`implementations/nginx/bridge/IVNgxSemRun.v`、`implementations/nginx/bridge/IVNgxSemObs.v` | IV71–IV77：独立的 nginx 实现语义：调用合同 `Calls`、联合运行的函数 `sem_fun`、结局 `result`、观察 `obs`、从字节流开始的 `WRun` |
 | `implementations/nginx/e2e/SemKeep.v`、`implementations/nginx/e2e/SemHand.v`、`implementations/nginx/e2e/SemTarget.v`、`implementations/nginx/e2e/SemHost.v`、`implementations/nginx/e2e/SemPrh.v`、`implementations/nginx/e2e/SemLink.v` | IV72：从 VST 合同读出的调用关系，以及取程序关系的独立语义，不加载参考解析器 |
-| `implementations/nginx/bridge/IVNgxCaller.v`、`implementations/nginx/bridge/IVNgxCallerRun.v`、`implementations/nginx/e2e/SemCaller.v` | IV82–IV90：nginx 处理一个请求的调用者 `CStep`，逐步定义，不引用 `JRun` 与 `WRun`；它保持什么；到 `WRun` 的精化；从请求行与头部循环的 VST 合同推出它的步骤 |
+| `implementations/nginx/bridge/IVNgxCaller.v`、`implementations/nginx/bridge/IVNgxCallerRun.v`、`implementations/nginx/e2e/SemCaller.v` | IV82–IV90、IV-F20–IV-F22：nginx 处理一个请求的调用者 `CStep`，逐步定义，不引用 `JRun` 与 `WRun`；它保持什么；到 `WRun` 的精化；从请求行与头部循环的 VST 合同推出它的步骤 |
 | `implementations/nginx/layers.tsv`、`scripts/check-iv-layers.py`、`implementations/nginx/tools/build-semantics.sh` | IV-F13、IV-F14、IV79：三层划分、依赖检查、不含候选的独立构建 |
+| `implementations/nginx/iv-baseline.tsv` | IV-F27：nginx 实现语义的版本基线（前两层与所用模型的代码哈希），由 `scripts/check-iv-layers.py` 检查 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
 | `implementations/nginx/model/SpecHeadersIn.v` | IV22、IV23、IV26：nginx 头部处理函数表、单次调用与查表的程序关系、`Lines`、`dispatch_static` |

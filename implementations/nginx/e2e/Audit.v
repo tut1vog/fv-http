@@ -121,3 +121,9 @@ Print Assumptions FvNgxE2E.SemCaller.head_steps.
 Print Assumptions FvNgxE2E.SemCaller.fields_kept.
 Print Assumptions FvNgxE2E.SemCaller.caller_refines_c.
 Print Assumptions FvNgxE2E.SemCaller.close_source_c.
+Print Assumptions FvNgxE2E.SemCaller.line_sure.
+Print Assumptions FvNgxE2E.SemCaller.loop_order.
+Print Assumptions FvNgxE2E.SemCaller.handled_lines.
+Print Assumptions FvNgxE2E.SemCaller.head_sure.
+Print Assumptions FvNgxE2E.SemCaller.empty_not_cut.
+Print Assumptions FvNgxE2E.SemCaller.contracts_refine.

@@ -27,7 +27,7 @@
 
 **声明。** 在下列条件下，nginx 1.31.10 the C program conforms to the front-end profile（C -> NStep，Profile `PCComp.NStep`）。状态：conditional。
 
-依赖 76 行：机器证明 51，人工审查 11，经验检查 1，显式前提 8，开放义务 5。
+依赖 77 行：机器证明 51，人工审查 12，经验检查 1，显式前提 8，开放义务 5。
 
 | 条件类别 | 行 |
 | --- | --- |
@@ -37,7 +37,7 @@
 | 观察语义限制 | N16 N17 |
 | 人工前提（函数模型与调用） | N8d3 N8f3 |
 | 源码可信性（经验检查） | N9 |
-| 人工审查 | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8j2 N8k2 N8k3 N8o5 |
+| 人工审查 | N5 N6 N7 N8f4 N8h N8i3 N8i4 N8j2 N8k2 N8k3 N8o5 N8u3 |
 | 开放义务 | N13 N8d5 N8n N8t2 N8u2 |
 
 非空见证：N14w（`PCNgxConnRun.conn_witness`；`PCNgxConnRun.conn_witness_profile`）。
@@ -50,7 +50,7 @@ Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）�
 
 **声明。** 在下列条件下，nginx 1.31.10 与 HAProxy 3.5.0 the two C programs side by side conform to the chain profile（C ‖ C -> chain，Profile `PCChain.JStepL`）。状态：conditional。
 
-依赖 115 行：机器证明 70，人工审查 21，经验检查 2，显式前提 14，开放义务 8。
+依赖 116 行：机器证明 70，人工审查 22，经验检查 2，显式前提 14，开放义务 8。
 
 | 条件类别 | 行 |
 | --- | --- |
@@ -60,7 +60,7 @@ Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）�
 | 观察语义限制 | H14a H14b N16 N17 |
 | 人工前提（函数模型与调用） | H8h3 H8j N8d3 N8f3 |
 | 源码可信性（经验检查） | H9 N9 |
-| 人工审查 | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o5 |
+| 人工审查 | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o5 N8u3 |
 | 开放义务 | H12 H8g H8h1 N13 N8d5 N8n N8t2 N8u2 |
 
 组合中消去、不再是条件的单独运行前提：H12m H13（由 P0 P4 消去）。
@@ -139,7 +139,7 @@ Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFi
 | `N8f5` | IV59: PrhC => nh_pes_p is not one checked term: PrhOf PrhC is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_p one of the dune build with the premise PrhOf PrhR (docs/pc-cross-build.tsv, X5). At PrhR := PrhP PCall the dune build supplies the interface itself (nh_pes_pp). Same limits as N8k4 | P3 |
 | `N8h` | a VST function contract read as a relation on executions: done by execution only for the request line (N8c); for the others it is a reading of partial correctness | N12 P3 |
 | `N8i3` | IV26: at run time cmcf->headers_in_hash is a table as ngx_hash_init builds it, holding exactly the rows of ngx_http_headers_in that the build compiles in, and is looked up with the lowercase name and its hash; the 32 rows and the uses of the array and the hash are compared with the source (pc-source/headers-in-table.tsv), ngx_http_init_headers_in_hash and ngx_hash_init are read by hand | N12 P3 |
-| `N8i4` | IV23, IV27, IV64, IV65, IV81: what the handler calls in the header loop rest on by reading: ngx_http_alloc_request zeroes the request (that zeroed fields are the shared memory of SpecHeadersIn.hst0 is proved, SemLink.new_state); a handler call of the loop's contract is a call of that handler's contract on this element and this request (the loop's contract names the handler and the element, not what it did); ngx_http_read_request_header and ngx_http_alloc_large_header_buffer, called between two lines, write none of the shared fields, and neither does a handler of a field it does not own. No longer by reading: one lookup and at most one call per stored line, in order, before the next call of the parser, until a refusal (SemCaller.head_steps); that an iteration without a read leaves the fields (SemCaller.fields_kept); that each call finds what the one before left (SemLink.lines_state, N8i6). max_headers and allocation failures end the connection before the end of the header (N17) | N12 P3 |
+| `N8i4` | IV23, IV27, IV64, IV65, IV81: what the handler calls in the header loop rest on by reading: ngx_http_alloc_request zeroes the request (that zeroed fields are the shared memory of SpecHeadersIn.hst0 is proved, SemLink.new_state); a handler call of the loop's contract is a call of that handler's contract on this element and this request (the loop's contract names the handler and the element, not what it did), and the loop ends at that call if and only if the handler refused (the contract has both ends and does not tie them to the return code), which are the premise SemCaller.Handled; a name without a handler in the loop's table has none in the lookup of Handle1; ngx_http_read_request_header and ngx_http_alloc_large_header_buffer, called between two lines, write none of the shared fields, and neither does a handler of a field it does not own. No longer by reading: one lookup and at most one call per stored line, in order, before the next call of the parser, with no iteration after the one that ends the loop (SemCaller.loop_order, from the loop's contract alone); that an iteration without a read leaves the fields (SemCaller.fields_kept); that each call finds what the one before left (SemLink.lines_state, N8i6). max_headers and allocation failures end the connection before the end of the header (N17) | N12 P3 |
 | `N8i5` | IV-F05: SemHand.c_contracts => nh_pes_h is not one checked term: HandlerContracts at Call := CCall Rest, Disp := gDisp T is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_h one of the dune build with the premise HandlerContracts on Call Disp (docs/pc-cross-build.tsv, X2; scripts/check-cross-build.py compares the interface's files). That the two Rocq versions read them alike, and the application itself, are by review, until IV-IV | P3 |
 | `N8j2` | IV31, IV33, IV63, IV81, IV83: nginx has no field for the target as received; the target is a ghost observation, read off the pointers and equal to the input history. For every run of the contract of ngx_http_process_request_line on a new request, the line read in any pieces and moved or not, the request handed to the header loop holds the line's bytes, method, version and pointers of one parse of the buffer, the Host check accepted on them, and the header loop's buffer and position are those (SemCaller.line_steps); on these bytes the target is that of the stream (IVNgxCallerRun.target_continuity). By reading: the bytes and the pointers do not change from there to the use of the target; the request starts at the start of its buffer (a pipelined request does not) | N12 P3 |
 | `N8j3` | IV39: CTarget => nh_pes_t is not one checked term: TargetOf CTarget is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_t one of the dune build with the premise TargetOf TgtR (docs/pc-cross-build.tsv, X3). At TgtR := TargetP the dune build supplies the interface itself (nh_pes_tp). Same limits as N8k4 | P3 |
@@ -147,6 +147,7 @@ Profile 3.0 读法（单向，辅助证据）：P4p3（`PCFinal.pcf_nh_p3` `PCFi
 | `N8k3` | IV18: after ngx_http_handler nothing sets r->keepalive again; 15 assignments clear it (keepalive_requests, keepalive_time, worker exit, error responses, ...; pc-source/keepalive-writes.tsv). Such an early close is the parameter early or an SClose step, which IStep allows in every state; when it happens is configuration, time or the response, not proved | N12 P3 |
 | `N8k4` | IV-F03: KaRun => CloseK => nh_pes_k is not one checked term: the first implication is a theorem of the one-kernel build (Rocq 9.1.1), nh_pes_k one of the dune build with the premise KeepaliveOf KR. Both builds compile the same files for the interface (docs/pc-cross-build.tsv, scripts/check-cross-build.py); that the two Rocq versions read them alike, and the application itself, are by review, until IV-IV | P3 |
 | `N8o5` | PC-F12, IV81, IV90 body: no body, Content-Length (wait: CWaitLen; done: BALength) or chunked (kcall ends OK, AGAIN, done or OInval: kcall_rc proves the codes); that these are all the answers of the chunk parser is proved (IVNgxCallerRun.chunk_cases), and that a caller in the body has a step or waits for bytes (caller_progress); that the filters take no other exit, and that no caller-side limit applies to the body, is a reading | N12 P3 |
+| `N8u3` | IV-F20: endings that are recorded and not described (IVNgxCaller.outcome OUnknown): an error of ngx_http_process_request_uri (the contract gives the return code; the function refuses a URI it cannot normalise, with 400, and ends on no memory, with 500), an error of ngx_http_set_virtual_server (no memory, a failed regex, a name other than the one negotiated by TLS), and CutAfter, any end after the header loop that is not in the semantics (the checks of ngx_http_process_request, the phases, client_max_body_size, a failed read of the body). The timeout of the read event (408), which both contracts give before their loop, is no step of CStep at all. No result says which requests end so, so a refusal by one of them is not told from an interruption | N12 P3 |
 
 ### 开放义务
 
