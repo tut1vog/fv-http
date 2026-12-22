@@ -195,7 +195,7 @@ flowchart TD
 | 观察 → 安全性质（MT-III-B2） | 已证（一般抽象层） | `MTPropExpr.suff_iff_incl`、`MTPropExpr.uniform_iff_family`、`MTPropExpr.all_kernels_iff`、`MTPropExpr.prop_weaker` | 性质充分是核包含；完整行为表达只在性质族区分行为时必要；复用 `MTSufficiency.refine_sufficient`，见 [`mt-v7.md`](mt-v7.md) |
 | 独立标准 → SD 1.0 的忠实性（MT-III-C） | 已证（分层；DA 标准上忠实，HTTP 提交基准上不忠实） | `MTSemAdequacy.compose_faithful`、`MTSemAdequacy.faithful_excl`、`MTSemAdequacy.sample_not_faithful`、`MTSDAssess.sd_dtoken_faithful`、`MTSDAssess.sd_count_not_complete`、`MTSDAssess.no_count_view_faithful` | 内部分类完备、语义完备与外部覆盖互不替代；EVAL 的有限材料评价只支持指定范围内的解释一致性，见 [`mt-v8.md`](mt-v8.md) |
 | 抽象系统 → 系统级保证（MT-III-D） | 已证（一般抽象层） | `MTSystem.transfer_all_iff`、`MTSystem.exact_all_iff`、`MTSystem.uniform_sys_iff`、`MTSystem.syseq_not_ctx` | 单向包含只支持抽象到具体的安全迁移；复用 `PFTransfer.safe_transfer`，见 [`mt-v9.md`](mt-v9.md) |
-| 公开走私研究 → 现有理论（理论解释能力评价 EVAL） | 概念（评价，不是定理）；EVAL-I 完成基准，EVAL-II 评定 L1、L2 | `docs/eval-protocol.md`、`docs/eval-v1.md`、`docs/eval-v2.md`、`evidence/eval/`、`scripts/check-eval.py` | 分母由来源章节决定，「没有模型」不是排除理由；事实不含 fv-http 用语；已有定理按源码陈述与散列登记，固定实例不能当作全称；分类最多支持 L1，循环论证最多 L2，L4 需要 I 类依据 |
+| 公开走私研究 → 现有理论（理论解释能力评价 EVAL） | 概念（评价，不是定理）；EVAL-I 完成基准，EVAL-II 评定 L1、L2（round-2b 更正），EVAL-III 评定 Profile 3.0 的表示 | `docs/eval-protocol.md`、`docs/eval-v1.md`、`docs/eval-v2.md`、`docs/eval-v2b.md`、`docs/eval-v3.md`、`evidence/eval/`、`scripts/check-eval.py` | 分母由来源章节决定，「没有模型」不是排除理由；事实不含 fv-http 用语；已有定理按源码陈述与散列登记，固定实例不能当作全称；分类最多支持 L1，循环论证最多 L2，L4 需要 I 类依据 |
 | 语义表示 → 有效判定（MT-IV-A） | 基础已证（一般抽象层） | `MTEffPres.post_dec`、`MTEffPres.cover_encoder`、`MTEffPres.transport_code`、`MTEffPres.uniform_all_lem` | `MTEffPres.rawrep_pres`、`MTEffPres.decidable_booldec` 桥接 MT-I 与 MT-II 的定义；函数存在不等于算法，见 [`mt-v10.md`](mt-v10.md) |
 | 有限性 → 可判定性（MT-IV-B） | 条件性（一般抽象层） | `MTFinite.reach_dec`、`MTFinite.enum_cutoff_decides`、`MTFinite.image_listing_lpo` | 每种有限性都要配有效数据；复用 `MTDecision.enum_decidable`、`bounded_cutoff`，见 [`mt-v11.md`](mt-v11.md) |
 | 构造性判定 → 模型可计算性（MT-IV-C） | 依赖模型（一般抽象层） | `MTComput.computable_data`、`MTComput.mod_not_computable`、`MTComput.preserve` | 反向恒成立；正向需要模型条件，见 [`mt-v12.md`](mt-v12.md) |
@@ -217,7 +217,7 @@ flowchart TD
 | IP v1.0 | `docs/ip-v1-freeze.txt`（54 个 `theories/IP*.v` 的字节哈希、1139 条结论名单） | `scripts/check-ip.sh`（调用 `scripts/ip-freeze.py`） |
 | IL v1.0 | `docs/il-v1-freeze.txt`（28 个核心定义与 `theories/ILConsolidate.v` 的 28 条主定理陈述，沿 IL 定义传递展开，283 段文本的 SHA-256；证明不冻结） | `scripts/check-il.sh`（调用 `scripts/il-freeze.py`） |
 | EV 协议（v1、v2、v3）、事实基准（含外部知识基准）、对照、逐条来源、主张、定理范围、修复条目与贡献、各轮次的主张快照与已冻结的评价轮次 | `evidence/ev/freeze.json` | `scripts/check-ev.py` |
-| EVAL 协议 v1、v2、v3 与评分规则、Schema（先合并），基准：来源、主张、事实、现象（第二步冻结），评价轮次 `round-<n>/`；各自锚定合并提交，只能追加 | `evidence/eval/freeze.json` | `scripts/check-eval.py --require-history` |
+| EVAL 协议 v1–v4 与评分规则、Schema（先合并），基准：来源、主张、事实、现象（第二步冻结），评价轮次 `round-<n>/`；各自锚定合并提交，只能追加 | `evidence/eval/freeze.json` | `scripts/check-eval.py --require-history` |
 <!-- END entry architecture-frozen -->
 
 冻结的定义只增不改。DA 与 ES 都在 SD v1.0 之上新增结论，没有改动冻结定义（`check-da.sh`、`check-es.sh` 会再跑一次 `sd-freeze.py --check`）。IP v1.0 的冻结比定义冻结更严：`theories/IP*.v` 的任何字节改变或新增 IP 文件都会让 `check-ip.sh` 失败，只能经 `scripts/ip-freeze.py --write` 有意解冻。

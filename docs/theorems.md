@@ -2199,7 +2199,11 @@ EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 
 
 ## 69. 理论解释能力评价 EVAL-II（EVAL11–EVAL20）
 
-EVAL-II 没有新增或修改定理。`evidence/eval/round-2/audit.json` 按源码陈述复核 62 条已有定理，记下普遍性、每条前提的种类与依据、可满足性见证和定理侧结论泄漏。要点：全称与参数化定理（如 `Ambiguity.req_unique`、`BodyDev.pair_ngx_xspec`、`TwoHop.two_hop_no_hv`）说明的是「满足前提时不发生」；正面描述现象的固定实例（如 `BodyDev.cl0_backend_smuggles`、`ConnState.pause_desync`、`Browser.csd_smuggles`）把偏差写在陈述里；唯一严格蕴含来源主张的是 `NgxNgx.ngx_ngx_uri_var_smuggles`；`RSer.no_response_splitting_through_proxy`、`NgxFwd.ngx_fwd_dev_1xx_split`、`H2Resp.head_response_no_content` 没有登记可满足性见证。见 [`eval-v2.md`](eval-v2.md) 第 3、7 节。
+EVAL-II 没有新增或修改定理。`evidence/eval/round-2/audit.json` 按源码陈述复核 62 条已有定理，记下普遍性、每条前提的种类与依据、可满足性见证和定理侧结论泄漏。要点：全称与参数化定理（如 `Ambiguity.req_unique`、`BodyDev.pair_ngx_xspec`、`TwoHop.two_hop_no_hv`）说明的是「满足前提时不发生」；正面描述现象的固定实例（如 `BodyDev.cl0_backend_smuggles`、`ConnState.pause_desync`、`Browser.csd_smuggles`）把偏差写在陈述里；round-2 曾登记 `NgxNgx.ngx_ngx_uri_var_smuggles` 严格蕴含来源主张，round-2b 按主张级复核后撤回（[`eval-v2b.md`](eval-v2b.md)）；`RSer.no_response_splitting_through_proxy`、`NgxFwd.ngx_fwd_dev_1xx_split`、`H2Resp.head_response_no_content` 没有登记可满足性见证。见 [`eval-v2.md`](eval-v2.md) 第 3、7 节。
+
+## 70. 理论解释能力评价 EVAL-III（EVAL21–EVAL30）
+
+EVAL-III 没有新增或修改定理。`evidence/eval/round-3/embeddings.json` 登记表示中经过的 7 项：`P3Embed.of_parser_obs`、`P3Core.of_rel_obs`（读取器进入 P）；`P3Chain.JProf`、`P3Chain.jprof_parchain`（两跳请求链，前端固定为 nginx 读取器模型）；`P3Codec.ftb_dec`（降级链，后端只在读完整条转发时给出请求）；`P3Resp.WrP`、`P3Resp.RdP`（响应方向，写出与读取共用一个响应类型）。每项记下保持与不保持的观察。见 [`eval-v3.md`](eval-v3.md) 第 2 节。
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
