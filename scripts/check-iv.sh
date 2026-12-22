@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# IV (implementation verification) line, docs/iv-v1.md: every Theorem, Lemma
+# and Corollary in theories/IV*.v and implementations/nginx/bridge/IV*.v is
+# closed under the global context (no Admitted, no axioms).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/closed-lib.sh
+
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IV*.v implementations/nginx/bridge/IV*.v; then
+  echo "error: unfinished proof or axiom in the IV files" >&2
+  exit 1
+fi
+
+# prints_of FILE.v...  one Print Assumptions line per result.
+prints_of() {
+  local f m
+  for f in "$@"; do
+    m=$(basename "${f%.v}")
+    { grep -oE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' "$f" || true; } | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
+  done
+}
+mods() { local f; for f in "$@"; do basename "${f%.v}"; done | tr '\n' ' '; }
+
+dune build $(for f in theories/IV*.v implementations/nginx/bridge/IV*.v; do echo "./${f%.v}.vo"; done)
+tmp=$(mktemp -d)
+{ echo "From FvHttp Require $(mods theories/IV*.v)."; prints_of theories/IV*.v; } > "$tmp/CheckIV.v"
+{ echo "From FvNgxBridge Require $(mods implementations/nginx/bridge/IV*.v)."; prints_of implementations/nginx/bridge/IV*.v; } > "$tmp/CheckIVBridge.v"
+n=$(grep -c '^Print Assumptions' "$tmp/CheckIV.v"); nb=$(grep -c '^Print Assumptions' "$tmp/CheckIVBridge.v")
+[ "$n" -ge 15 ] && [ "$nb" -ge 5 ] || { echo "error: only $n + $nb IV results found" >&2; exit 1; }
+check_closed "implementation verification" "$tmp/CheckIV.v" -R _build/default/theories FvHttp
+# The bridge loads both staged connection models (as PCFinal does): checked alone.
+CHECK_ALONE=1 check_closed "implementation verification bridge" "$tmp/CheckIVBridge.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+finish_checks
