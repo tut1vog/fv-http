@@ -1,0 +1,582 @@
+{
+ "schema": "eval-basis/1",
+ "round": "round-5",
+ "note": "协议 v7 第 2 节：推导定理的每条前提与 round-3 组件维 MET 的每个组件设定；依据类由 check-eval.py 按事实的家族、角色与覆盖核对。",
+ "rows": [
+  {
+   "id": "PR-01",
+   "subject": {
+    "theorem": "BodyDev.cl0_backend_smuggles",
+    "premise": "1"
+   },
+   "text": "后端对每个请求都不读内容（偏差 cl0_all，写在陈述里）",
+   "facts": [
+    {
+     "id": "F-058",
+     "fit": "covers"
+    },
+    {
+     "id": "F-227",
+     "fit": "partial",
+     "why": "Jabiyev-Kirda：后端不读带内容的 GET 的内容；定理的请求是 POST /x，偏差 cl0_all 对每个请求"
+    },
+    {
+     "id": "F-158",
+     "fit": "partial",
+     "why": "ATS 只对 TRACE 忽略内容"
+    }
+   ],
+   "basis": "S",
+   "why": "只有 PortSwigger（主张 CL-033 的家族）的 F-058 覆盖「后端完全忽略 Content-Length」；另一家族的事实只覆盖 GET 或 TRACE"
+  },
+  {
+   "id": "PR-02",
+   "subject": {
+    "theorem": "BodyDev.zero_cl_hops_disagree",
+    "premise": "1"
+   },
+   "text": "一方对每个请求都不读内容（偏差 cl0_all，写在陈述里）",
+   "facts": [
+    {
+     "id": "F-154",
+     "fit": "partial",
+     "why": "Watchfire：代理认为 GET 没有内容；定理的实例是 POST /x，偏差 cl0_all 对每个请求"
+    },
+    {
+     "id": "F-058",
+     "fit": "partial",
+     "why": "说的是另一个系统中的后端，不是主张 CL-102 中的代理"
+    }
+   ],
+   "basis": "none",
+   "why": "没有事实覆盖定理实例中的读法：来源只说代理对 GET 不读内容，定理用的是 POST /x；其他家族的事实说的是别的组件"
+  },
+  {
+   "id": "PR-03",
+   "subject": {
+    "theorem": "ConnState.pause_desync",
+    "premise": "1"
+   },
+   "text": "服务器在超时后复用连接（布尔输入 true，写在陈述里）",
+   "facts": [
+    {
+     "id": "F-073",
+     "fit": "covers"
+    },
+    {
+     "id": "F-231",
+     "fit": "covers",
+     "why": "Klein：内容不足时 Web 服务器等待 30 秒后处理请求"
+    },
+    {
+     "id": "F-232",
+     "fit": "covers",
+     "why": "Klein：随后到达的数据被读取并丢弃，之后的字节被解析为下一个请求，即超时后继续复用连接"
+    }
+   ],
+   "basis": "I",
+   "why": "Klein（不是主张 CL-043 的 PortSwigger 家族）的 F-231、F-232 独立说明了服务器在超时后不关闭连接、继续读取"
+  },
+  {
+   "id": "PR-04",
+   "subject": {
+    "theorem": "NgxNgx.ngx_ngx_uri_var_smuggles",
+    "premise": "1"
+   },
+   "text": "前端按 $uri 转发：把解码后的路径写进转发的请求行（nginx 的行为由源码模型给出；用 $uri 是部署配置，写在陈述里）（以 nginx 源码模型为据；写出方没有实现对应证据，按协议 v1 第 6.1 节不算 I 类，round-2b 改记 unfounded）",
+   "facts": [
+    {
+     "id": "F-108",
+     "fit": "covers"
+    }
+   ],
+   "basis": "S",
+   "why": "只有 PortSwigger 的 F-108；nginx 读取一侧有源码模型，但写出一侧没有实现对应证据，按协议 v1 第 6.1 节不算 model 依据（round-2b 已改记 unfounded）"
+  },
+  {
+   "id": "PR-05",
+   "subject": {
+    "theorem": "ConnState.first_request_routing",
+    "premise": "1"
+   },
+   "text": "前端按连接上首个请求的 Host 路由整个连接（陈述同时计算 route_each 与 route_first，没有断言前端采用哪一种；对应时须把「采用 route_first」作为前提）",
+   "facts": [
+    {
+     "id": "F-050",
+     "fit": "covers"
+    }
+   ],
+   "basis": "S",
+   "why": "只有 PortSwigger 的 F-050"
+  },
+  {
+   "id": "PR-06",
+   "subject": {
+    "theorem": "TwoHop.first_request_routing_pair",
+    "premise": "1"
+   },
+   "text": "前端按连接上首个请求的 Host 路由整个连接（陈述计算 pin，没有断言前端采用它；对应时须把「采用 pin」作为前提）",
+   "facts": [
+    {
+     "id": "F-050",
+     "fit": "covers"
+    }
+   ],
+   "basis": "S",
+   "why": "只有 PortSwigger 的 F-050"
+  },
+  {
+   "id": "PR-07",
+   "subject": {
+    "theorem": "H2Trans.ex_cl_verbatim_smuggles",
+    "premise": "1"
+   },
+   "text": "降级翻译沿用收到的 content-length 而不按 DATA 长度生成（t_verbatim，写在陈述里）",
+   "facts": [
+    {
+     "id": "F-017",
+     "fit": "covers"
+    },
+    {
+     "id": "F-015",
+     "fit": "partial",
+     "why": "只说后端只能用 CL 或 TE，没有说前端沿用收到的 content-length"
+    }
+   ],
+   "basis": "S",
+   "why": "只有 PortSwigger 的 F-017；RFC 9113 §8.1.1 要求 content-length 与 DATA 总长相等，沿用而不核对不是标准允许的行为"
+  },
+  {
+   "id": "PR-08",
+   "subject": {
+    "theorem": "H2Stream.ex_progressive_smuggles",
+    "premise": "1"
+   },
+   "text": "前端逐段写出降级后的请求，不等内容收齐再核对 content-length（serialize_progressive，写在陈述里）",
+   "facts": [
+    {
+     "id": "F-017",
+     "fit": "partial",
+     "why": "只说不核对 content-length，没有说逐段写出"
+    }
+   ],
+   "standard": "RFC 9113 §8.1.1",
+   "basis": "I",
+   "why": "RFC 9113 §8.1.1 明文承认逐段处理的中间方可能在判定报文 malformed 之前已经转发；前提描述的正是标准允许的这种行为"
+  },
+  {
+   "id": "PR-09",
+   "subject": {
+    "theorem": "Browser.csd_smuggles",
+    "premise": "1"
+   },
+   "text": "后端对路径 /x 的请求不读内容（偏差 skip_x，写在陈述里）",
+   "facts": [
+    {
+     "id": "F-066",
+     "fit": "covers"
+    },
+    {
+     "id": "F-070",
+     "fit": "covers",
+     "why": "Akamai 发重定向时忽略请求的 Content-Length"
+    }
+   ],
+   "basis": "S",
+   "why": "F-066 与 F-070 都来自 PortSwigger（主张 CL-037 的家族）"
+  },
+  {
+   "id": "PR-10",
+   "subject": {
+    "theorem": "Browser.csd_hijack",
+    "premise": "1"
+   },
+   "text": "后端对路径 /x 的请求不读内容（偏差 skip_x，写在陈述里）",
+   "facts": [
+    {
+     "id": "F-066",
+     "fit": "covers"
+    },
+    {
+     "id": "F-070",
+     "fit": "covers",
+     "why": "Akamai 发重定向时忽略请求的 Content-Length"
+    }
+   ],
+   "basis": "S",
+   "why": "F-066 与 F-070 都来自 PortSwigger（主张 CL-036 的家族）"
+  },
+  {
+   "id": "PR-11",
+   "subject": {
+    "theorem": "RespWriters.node_cl_poison",
+    "premise": "1"
+   },
+   "text": "应用写出的 Content-Length 与实际内容不一致（n_wire，写在陈述里）",
+   "facts": [
+    {
+     "id": "F-246",
+     "fit": "partial",
+     "why": "Mu：Apache 把 CL 与 TE 两个字段和全部内容转发给下游；定理的前提是 Node 应用写出与内容不一致的 Content-Length，组件不同"
+    }
+   ],
+   "basis": "none",
+   "why": "没有事实覆盖「应用写出的 Content-Length 与内容不一致」：来源说的是 Apache 转发两个分帧字段"
+  },
+  {
+   "id": "PR-12",
+   "subject": {
+    "theorem": "ExpectTiming.expect_timing_safe",
+    "premise": "1"
+   },
+   "text": "sa 从不取 SFinalSkip（服务器不在发出最终响应后跳过内容）",
+   "facts": [
+    {
+     "id": "F-167",
+     "fit": "covers",
+     "why": "Apache 收到 Expect 变体后关闭连接，没有在最终响应后跳过内容继续读"
+    },
+    {
+     "id": "F-069",
+     "fit": "partial",
+     "why": "PortSwigger：另一些服务器响应后关闭连接；说的是别的服务器"
+    }
+   ],
+   "basis": "S",
+   "why": "覆盖的只有 Jabiyev-Kirda（主张 CL-111 的家族）的 F-167"
+  },
+  {
+   "id": "PR-13",
+   "subject": {
+    "theorem": "ExpectTiming.expect_timing_safe",
+    "premise": "2"
+   },
+   "text": "ws 中每个动作的写出合规，且没有「停发后复用」（c_ok）",
+   "facts": [],
+   "basis": "none",
+   "why": "c_ok 是对客户端写出的假设（合规、没有停发后复用）；来源没有说明客户端写出，标准只定义什么是合规，不说明本现象的客户端满足它"
+  },
+  {
+   "id": "PR-14",
+   "subject": {
+    "theorem": "TwoHop.two_hop_no_hv",
+    "premise": "1"
+   },
+   "text": "ws 都是合规重新序列化的写出（qw_ok_ctl）",
+   "facts": [
+    {
+     "id": "F-168",
+     "fit": "covers",
+     "why": "服务器通常用自己的字段替换变体"
+    },
+    {
+     "id": "F-169",
+     "fit": "covers",
+     "why": "入口重写了变体的 chunked 内容"
+    }
+   ],
+   "basis": "S",
+   "why": "F-168、F-169 都来自 Jabiyev-Kirda（主张 CL-112 的家族）"
+  },
+  {
+   "id": "PR-15",
+   "subject": {
+    "phenomenon": "PH-05",
+    "role": "前端",
+    "term": "ClosePolicy.ngx_close_mr"
+   },
+   "text": "nginx 读取器模型，lim、early 任取；按 RFC 的 Content-Length 读取，fwd_of 以 Content-Length 转发内容",
+   "facts": [
+    {
+     "id": "F-159",
+     "fit": "partial",
+     "why": "说的是 Apache 或 HAProxy 入口，不是 nginx"
+    }
+   ],
+   "standard": "RFC 9112 §6.3",
+   "basis": "I",
+   "why": "RFC 9112 §6.3 规定按有效的 Content-Length 确定内容长度；设定就是这一读法"
+  },
+  {
+   "id": "PR-16",
+   "subject": {
+    "phenomenon": "PH-05",
+    "role": "后端",
+    "term": "PSH1.xspec_mr"
+   },
+   "text": "BodyDev 偏差 cl0_all，profile strict：对所有请求跳过内容，内容留在连接上",
+   "facts": [
+    {
+     "id": "F-058",
+     "fit": "covers"
+    },
+    {
+     "id": "F-059",
+     "fit": "partial",
+     "why": "context：命名，不是机制"
+    }
+   ],
+   "basis": "S",
+   "why": "只有 PortSwigger 的 F-058"
+  },
+  {
+   "id": "PR-17",
+   "subject": {
+    "phenomenon": "PH-06",
+    "role": "前端",
+    "term": "BodyDev.be_xspec"
+   },
+   "text": "BodyDev 偏差 cl0_all，profile strict",
+   "facts": [
+    {
+     "id": "F-091",
+     "fit": "covers",
+     "why": "前端看不到 Content-Length，把后续数据当作下一个请求"
+    },
+    {
+     "id": "F-154",
+     "fit": "covers",
+     "why": "代理认为 GET 没有内容"
+    }
+   ],
+   "basis": "I",
+   "why": "PortSwigger 与 Watchfire 两个家族都说明这一方把请求当作没有内容"
+  },
+  {
+   "id": "PR-18",
+   "subject": {
+    "phenomenon": "PH-06",
+    "role": "后端",
+    "term": "P3Embed.iota1"
+   },
+   "text": "profile strict；按 Content-Length 等待内容",
+   "facts": [
+    {
+     "id": "F-092",
+     "fit": "covers"
+    },
+    {
+     "id": "F-154",
+     "fit": "covers",
+     "why": "Web 服务器按 Content-Length 等待内容"
+    }
+   ],
+   "basis": "I",
+   "why": "PortSwigger 与 Watchfire 两个家族都说明这一方按 Content-Length 等待内容（也是 RFC 9112 §6.3 的读法）"
+  },
+  {
+   "id": "PR-19",
+   "subject": {
+    "phenomenon": "PH-18",
+    "role": "前端",
+    "term": "ClosePolicy.ngx_close_mr"
+   },
+   "text": "nginx 读取器模型；按 Content-Length 读取并转发内容",
+   "facts": [
+    {
+     "id": "F-139",
+     "fit": "partial",
+     "why": "只说缓存命中时篡改的内容影响后续请求，没有说前端怎样读"
+    }
+   ],
+   "standard": "RFC 9112 §6.3",
+   "basis": "I",
+   "why": "RFC 9112 §6.3 规定按 Content-Length 读取"
+  },
+  {
+   "id": "PR-20",
+   "subject": {
+    "phenomenon": "PH-18",
+    "role": "后端",
+    "term": "PSH1.xspec_mr"
+   },
+   "text": "BodyDev 偏差 cl0_paths early_x，profile strict：对满足路径谓词的请求跳过内容",
+   "facts": [
+    {
+     "id": "F-140",
+     "fit": "covers"
+    },
+    {
+     "id": "F-141",
+     "fit": "covers"
+    }
+   ],
+   "basis": "S",
+   "why": "F-140、F-141 都来自 Cloudflare"
+  },
+  {
+   "id": "PR-21",
+   "subject": {
+    "phenomenon": "PH-19",
+    "role": "前端（降级）",
+    "term": "P3Codec.TransP"
+   },
+   "text": "mprofile p_loose，tprofile t_verbatim（BfClVerbatim）",
+   "facts": [
+    {
+     "id": "F-017",
+     "fit": "covers"
+    },
+    {
+     "id": "F-015",
+     "fit": "partial",
+     "why": "只说后端只能用 CL 或 TE"
+    }
+   ],
+   "basis": "S",
+   "why": "只有 PortSwigger 的 F-017"
+  },
+  {
+   "id": "PR-22",
+   "subject": {
+    "phenomenon": "PH-19",
+    "role": "后端",
+    "term": "P3Embed.iota1"
+   },
+   "text": "profile lenient；按 Content-Length 读取",
+   "facts": [
+    {
+     "id": "F-015",
+     "fit": "covers"
+    },
+    {
+     "id": "F-018",
+     "fit": "partial",
+     "why": "结果陈述，不用作依据"
+    }
+   ],
+   "standard": "RFC 9112 §6.3",
+   "basis": "I",
+   "why": "RFC 9112 §6.3 规定按 Content-Length 读取；F-015 只来自 PortSwigger 一个家族"
+  },
+  {
+   "id": "PR-23",
+   "subject": {
+    "phenomenon": "PH-21",
+    "role": "前端（降级）",
+    "term": "P3Codec.TransP"
+   },
+   "text": "mprofile 任取，tprofile 的 tp_body = BfClFromData",
+   "facts": [
+    {
+     "id": "F-062",
+     "fit": "partial",
+     "why": "说的是 amazon.com 后端忽略 CL，不是前端怎样生成 content-length"
+    }
+   ],
+   "basis": "none",
+   "why": "没有事实覆盖前端按 DATA 长度生成 content-length"
+  },
+  {
+   "id": "PR-24",
+   "subject": {
+    "phenomenon": "PH-21",
+    "role": "后端",
+    "term": "BodyDev.be_xspec"
+   },
+   "text": "BodyDev 偏差 cl0_paths（对发往某些路径的请求跳过内容），profile strict",
+   "facts": [
+    {
+     "id": "F-062",
+     "fit": "covers"
+    }
+   ],
+   "basis": "S",
+   "why": "只有 PortSwigger 的 F-062"
+  },
+  {
+   "id": "PR-25",
+   "subject": {
+    "phenomenon": "PH-29",
+    "role": "前端（降级）",
+    "term": "P3Codec.TransP"
+   },
+   "text": "mprofile p_loose，tprofile t_base",
+   "facts": [
+    {
+     "id": "F-043",
+     "fit": "covers",
+     "why": "Apache mod_proxy 允许 :method 含空格"
+    }
+   ],
+   "basis": "S",
+   "why": "只有 PortSwigger 的 F-043"
+  },
+  {
+   "id": "PR-26",
+   "subject": {
+    "phenomenon": "PH-29",
+    "role": "后端",
+    "term": "P3Embed.iota1"
+   },
+   "text": "profile DowngradeUnchecked.b_ws；按空白切分请求行、容忍末尾多余内容",
+   "facts": [
+    {
+     "id": "F-043",
+     "fit": "covers",
+     "why": "后端容忍请求行末尾多余内容"
+    }
+   ],
+   "basis": "S",
+   "why": "只有 PortSwigger 的 F-043"
+  },
+  {
+   "id": "PR-27",
+   "subject": {
+    "phenomenon": "PH-36",
+    "role": "服务器",
+    "term": "Llhttp.ll_req"
+   },
+   "text": "llhttp 9.5.0 与 Node.js 默认标志（Llhttp、NodeReq 文件头）",
+   "facts": [
+    {
+     "id": "F-129",
+     "fit": "covers"
+    },
+    {
+     "id": "F-136",
+     "fit": "covers"
+    }
+   ],
+   "basis": "S",
+   "why": "F-129、F-136 都来自 Node.js 一个家族"
+  },
+  {
+   "id": "PR-28",
+   "subject": {
+    "phenomenon": "PH-43",
+    "role": "写出方",
+    "term": "RespWriters.node_write"
+   },
+   "text": "Node.js 写出，应用给出 Content-Length: 0 而内容带一个完整响应（n_bad）",
+   "facts": [
+    {
+     "id": "F-246",
+     "fit": "partial",
+     "why": "说的是 Apache 转发两个分帧字段，不是 Node 应用写出错误的 Content-Length"
+    }
+   ],
+   "basis": "none",
+   "why": "没有事实覆盖设定 n_bad"
+  },
+  {
+   "id": "PR-29",
+   "subject": {
+    "phenomenon": "PH-43",
+    "role": "下一跳读取方",
+    "term": "ESBytesRFC.rd_rfc"
+   },
+   "text": "RFC 响应读取（rstrict）",
+   "facts": [
+    {
+     "id": "F-246",
+     "fit": "partial",
+     "why": "没有说下一跳怎样读"
+    }
+   ],
+   "standard": "RFC 9112 §6.3",
+   "basis": "I",
+   "why": "RFC 9112 §6.3 规定响应按 Content-Length 读取"
+  }
+ ]
+}
