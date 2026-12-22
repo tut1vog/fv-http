@@ -138,6 +138,7 @@
 | MT-FINAL | 联合命题对 Profile v3 加 SD 1.0 仍是 OPEN，候选只装配了一部分；没有标准计算模型下的不可判定性定理；判定域与判定器的义务没有承接的研究线；反例多为合成实例；综合与审计由同一代理完成 | [`mt-final.md`](mt-final.md) |
 | 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o1–N8o5、N13；HAProxy：H5–H7、H8f、H8g、H8h1、H8h3、H8j、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
 | 具体实现验证 IV-II-A | 机器证明只覆盖 `ngx_http_handler` 从入口到调用 `ngx_http_core_run_phases` 的一段，配置与结构体布局固定（arm64 LP64，含 gzip，不含 SSL、HTTP/2、HTTP/3），请求不是内部请求；`ngx_http_process_request`、`ngx_http_read_early_body` 不改动相关字段是人工审查（N8k2）；之后只清零、不再置一是赋值表加审查（N8k3），提前关闭何时发生不作证明 | [`iv-v2.md`](iv-v2.md) |
+| JD-I | 演练只用合成材料，封存执行来自简单的随机生成器，没有错误不说明历史泛化。历史案例只试编码了 5 个，编码者就是作者。候选表示历史案例的依据，脚本只查有无，不核对内容；不检查组合是否过度近似。执行记录只含一跳的读写区间与响应归属。没有外部审阅，也没有第二编码者 | [`jd-v1.md`](jd-v1.md) 第 11 节 |
 <!-- END entry limitations-scope -->
 
 ## 6. 文档

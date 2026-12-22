@@ -151,6 +151,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 理论解释能力评价 EVAL-IV（EVAL31–EVAL40） | 完成：协议 v5（SD 判定对象、单向语义对应、可比较条件 K1–K4、等级 G1/G2/E、检索清单 245 条）；`round-4/`：边界 0/20、数目 0/12 可比较，一致率无定义；E 级边界 9/9、数目 1/1 相合；指出使问题可回答的三项外部工作 | [`eval-v4.md`](eval-v4.md) |
 | EVAL-IV 更正（EVAL-F13–F16） | 完成：协议 v6（对象四个证据状态与组件角色、`hopsi`/`exclusive` 分别登记、两类一致性、能检验误报的否定判断、E 级三层）；`round-4b/`：PH-05、PH-18 改为没有实例化；E 级边界 9/9（K2 6，缺 K2 3）；可比较率仍为 0 | [`eval-v4b.md`](eval-v4b.md) |
 | 具体实现验证 IV-II-A（IV11–IV20） | 完成：nginx 连接保持决策（N8k）的试点。依赖审计与 58 处赋值登记；`ngx_http_handler` 的 Clight 执行证明；关闭合同实例化到 `LocalContracts`、连接级证据与 `nh_pes`；N8k 拆成两行机器证明与两行人工审查。同时统一 PES-O50-4 的状态（IV-F01），写明参考读取器替换的边界（IV-F02）。下一步 IV-II-B（其余局部合同，先做 N8i） | [`iv-v2.md`](iv-v2.md)、[`iv-reference-reader.md`](iv-reference-reader.md) |
+| 联合设计评审 JD-I（JD01–JD10） | 完成：研究基线、解释对象、事实与结论的分界、解释层次、解释集合、四轴状态、独立标准登记、基准有效性审计、决策准则、19 项验收要求与 9 个未解决问题；与候选无关的评价程序和合成演练；`make check-jd`。没有对任何候选评分 | [`jd-v1.md`](jd-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -224,6 +225,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | MT 移交的开放问题（MT v1.0 已闭合） | 联合义务 J1–J16 按类别与承接方见 [`mt-final.md`](mt-final.md) 第 9 节；各阶段留下的具体问题： HAProxy 分阶段模型与前端上下文中的执行到 SD 载体映射；真实 RFC 读取器的一般消息终点报告；带内容的载体扩展与 SD 请求完整性分层的对应；多跳链上的同一分解；HAProxy 分阶段模型上的观察充分性；HAProxy 实例的反向包含（stage 完备性与 `IEnv` 中的可达性）；两个可变组件与多端口组件的组合定理；有效子研究域上的可判定性与 `EffectiveCQFor H1E`；带逐槽角色兼容的双可变组件研究域与 nginx 实现模型接入；`R_HTTP` 与 `EffectiveCQFor U_HTTP R_HTTP P3 SD_v1.0`；有向性之外的全局一致性条件；HTTP 研究域的具体选择及其与 PES 外部观察、P3 顺序观察、SD 载体的映射（MT-O1）；任意元数与拓扑的组合语义，P3 组合作为 `PExec` 的实例（MT-O2）；Exact 层的第一个 HTTP 结果或不可能性（MT-O3）；可表达性与可判定性的权衡与受限 Profile 类的可判定性分类（MT-O4，MT-IV）；比源码闭包更强的独立性形式（MT-O5）；Profile v3、SD v1.0 的 13 项义务（O-U1–O-C1） | [`mt-v1.md`](mt-v1.md) MT10、[`mt-v2.md`](mt-v2.md)、[`mt-v3.md`](mt-v3.md)、[`mt-v4.md`](mt-v4.md)、[`mt-v5.md`](mt-v5.md)、[`mt-v6.md`](mt-v6.md)、[`mt-v7.md`](mt-v7.md)、[`mt-v8.md`](mt-v8.md)、[`mt-v9.md`](mt-v9.md)、[`mt-v10.md`](mt-v10.md)、[`mt-v11.md`](mt-v11.md)、[`mt-v12.md`](mt-v12.md)、[`mt-v13.md`](mt-v13.md)、[`mt-v14.md`](mt-v14.md)、[`mt-v15.md`](mt-v15.md)、[`mt-v16.md`](mt-v16.md)、[`mt-v17.md`](mt-v17.md)、[`mt-v18.md`](mt-v18.md) 尚未解决的问题 |
 | 理论解释能力评价 EVAL-V 及以后 | 研究负责人审查 EVAL-IV 后开始：L4、L5 与条件推导、独立推导两项覆盖率（L4 逐条查证 EVAL-II 登记为无依据的 32 条组件前提）、案例特化与额外假设（EVAL-V）、总评（EVAL-VI）。使 SD 一致性可回答需要评价分支之外的工作：在偏差读取器的运行上给出 SD 值的定理（PH-05、PH-18 的对象已可构造）、更多由组件推出的对象、带否定外部判断的基准版本。基准侧待办：补读 9 份只经摘要工具读取的来源全文；收录已知遗漏（gixy、websocket-smuggle、Pingora 2026、Traefik CVE-2026-71324、H3Act）；读取 B 层出处的正文。分母的任何增补都形成新的基准版本，成绩并列公布 | [`eval-v4.md`](eval-v4.md) 第 9 节、[`eval-v1.md`](eval-v1.md) 第 7、8 节 |
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h–N8j、N8o1–N8o5、N13，以及 N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8g、H8h1、H8j、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成）；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md) |
+| 第二阶段 JD-II 至 JD-VI | 主要目标已定为两个并列的问题，研究域待研究负责人确定；JD-II 审查 Profile v3 的充分性，JD-III 审查 SD 1.0 的外部有效性，两者不等 EVAL 的编码；JD-IV 等 EVAL 交付编码案例、反例与留出材料；JD-V 按登记的规则决定保留、修订或重新设计；JD-VI 在封存材料上验证冻结的候选 | [`phase-2.md`](phase-2.md) 第 3、5、6 节 |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标

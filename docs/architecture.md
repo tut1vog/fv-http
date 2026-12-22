@@ -208,6 +208,7 @@ flowchart TD
 | MT → 后续研究（MT-FINAL） | 框架与一般定理完成；义务按类别移交 | `MTAdmit.ResearchGoal`、`MTEval.JointModel`、`MTAdmit.preserving_exact_verdict` | 见 [`mt-final.md`](mt-final.md) 第 9、11 节 |
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 | nginx `ngx_http_handler`（C，Clight 语义）→ `IStep` 的关闭标志（IV-II-A） | 已证（局部决策；字段传递部分为人工审查） | `KaRun.ka_run_model`、`KaWit.ka_run_exact`、`IVNgxClose.closek_contract`、`KeepLink.close_contract`、`IVNgxCloseConn.ngx_conn_evidence_k`、`IVNgxClosePES.nh_pes_k` | 提前关闭由 `early` 或 `SClose` 表示，见 [`iv-v2.md`](iv-v2.md) |
+| Profile 与 SD → 现实解释能力（联合设计评审 JD） | 概念（评价方法，不是定理）；JD-I 完成要求与程序，没有对候选评分 | `docs/jd-v1.md`、`docs/phase-2.md`、`evidence/jd/round-1/`、`scripts/jd_eval.py`、`scripts/check-jd.py` | 候选不提供读取规则，不看案例与标签；事实不能既作前提又支持结论；已知 46 个现象是开发材料；有限材料上的一致不是全域结论 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
