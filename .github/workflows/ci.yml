@@ -957,6 +957,9 @@ jobs:
       - name: Table of request header handlers against the nginx 1.31.10 source (IV22)
         if: always()
         run: python3 scripts/check-headers-in-table.py
+      - name: C copy of ngx_http_process_host against the nginx 1.31.10 source (IV45)
+        if: always()
+        run: python3 scripts/check-host-copy.py
       - name: Contract links (CL; shim layouts on each call edge, linked theorems audited)
         if: always()
         run: python3 implementations/nginx/tools/compare-shims.py --check

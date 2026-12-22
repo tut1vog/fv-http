@@ -2298,6 +2298,27 @@ check_closed "IV-II-B2 nginx request target" "$tmp/CheckIVTarget.v" -R _build/de
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckIVTarget.v")" -eq 8 ] \
   || { echo "error: expected 8 IV-II-B2 theorems in the list" >&2; exit 1; }
+# IV-II-B3 nginx Host check, the parser's pointers to HostR, and the PES result with the four relations behind
+# their interfaces: bridge/IVNgxHost.v, IVNgxHostConn.v, IVNgxTargetPES.v, IVNgxHostPES.v (docs/iv-v5.md).
+tmp=$(mktemp -d)
+cat > "$tmp/CheckIVHost.v" <<'V'
+From FvNgxBridge Require IVNgxHost IVNgxHostConn IVNgxTargetPES IVNgxHostPES.
+Print Assumptions IVNgxHost.host_contract.
+Print Assumptions IVNgxHost.host_graph.
+Print Assumptions IVNgxHost.host_reference.
+Print Assumptions IVNgxHost.accepted_hosts.
+Print Assumptions IVNgxHost.line_host_wins.
+Print Assumptions IVNgxHost.header_host_else.
+Print Assumptions IVNgxHost.two_hosts.
+Print Assumptions IVNgxHostConn.conn_evidence_s.
+Print Assumptions IVNgxHostConn.conn_profile_s.
+Print Assumptions IVNgxTargetPES.nh_pes_t.
+Print Assumptions IVNgxHostPES.nh_pes_s.
+V
+CHECK_ALONE=1 check_closed "IV-II-B3 nginx Host check" "$tmp/CheckIVHost.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHost.v")" -eq 11 ] \
+  || { echo "error: expected 11 IV-II-B3 theorems in the list" >&2; exit 1; }
 # PC-III-B2 nginx decision coverage: bridge/PCNgxCover.v (docs/pc.md).
 tmp=$(mktemp -d)
 cat > "$tmp/CheckPC6.v" <<'V'

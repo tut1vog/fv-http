@@ -13,7 +13,7 @@
 **消除了哪些未经证明的假设？**
 
 - 整条 N8j。它现在是一体化构建中的定理，三种形式（origin、absolute、authority）都覆盖。
-- `ImplTarget.c_uri_bridge` 原来以“参考决策接受了请求”（`c_req = CAcc …`）为前提。`target_uri_of` 只要求解析函数返回 `NGX_OK`。
+- `ImplTarget.c_uri_bridge` 原来以“参考决策接受了请求”（`c_req = CAcc …`）为前提。`target_uri_of` 只要求解析函数返回 `NGX_OK`，并且 target 不是 authority-form（`f <> FAuthority`）。
 - 头部处理的调用关系原来直接写入“这一行追加到列表末尾”。现在这一点从后置条件中的链表推出（IV-F06）。
 
 **新增了哪些不可避免的可信前提？** 没有新增种类。原先合在 N8j 一句话里、机器证明够不到的部分拆成两行：指针在解析之后到使用之前不变，以及多次读取时两份合同的拼接（N8j2）；跨构建边界（N8j3）。N8i5、N8i6 登记的是上一轮就存在、但没有单独写明的内容。
@@ -25,7 +25,7 @@
 
 `HandLink.c_contracts` 是一体化构建的定理，`nh_pes_h` 是 dune 构建的定理，它以 `HandlerContracts` 为前提。这条边界（`docs/pc-cross-build.tsv` 的 X2）此前在证据表中没有对应的行。
 
-- 证据表新增 N8i5（人工审查），成为 N8i 的可信前提。自动报告的“分层结论”新增一层。
+- 证据表新增 N8i5（人工审查），当时列为 N8i 的可信前提，IV-F08 移到组合层（[`iv-v5.md`](iv-v5.md#iv-f08)）。自动报告的“分层结论”新增一层。
 - N8k4 只描述 X1。
 - 本轮的 X3 同样单独登记，为 N8j3。
 
@@ -101,7 +101,7 @@
 | --- | --- | --- |
 | origin | `origin_uri` | URI 等于 target，也等于 `t_target` |
 | absolute | `absolute_uri` | target 由前缀、URI 与可能的后缀组成，前缀非空；URI 严格短于 target，不等于 `t_target` |
-| origin 与 absolute | `target_uri_of` | URI 等于 `uri_of` 作用于 target，不要求请求被接受 |
+| origin 与 absolute | `target_uri_of` | 形式不是 authority 时（`f <> FAuthority`），URI 等于 `uri_of` 作用于 target；不要求请求被接受 |
 | authority | `accepted_form` | 解析器收下 CONNECT 的 authority，`TargetP` 对它成立；但被接受的请求不会是这种形式，因为 `ngx_http_process_request_header` 拒绝 CONNECT |
 | asterisk | `star_refused`、`star_connect_refused`、`no_star` | 解析器不返回 `NGX_OK`，所以不在定义域内 |
 
@@ -123,7 +123,7 @@
 
 ## IV40：审计
 
-- **非空性。** `target_total` 与 `c_target_total`：每次成功的解析都有 target。`accepted_target`：参考决策接受的每个请求都有 target。`ex_abs_accepted` 与 `c_target_ex` 给出 absolute-form 的具体请求，`SpecTarget` 中每种形式各有一个例子。
+- **非空性。** `target_total`：解析函数在一行上返回 `NGX_OK` 时有 target。`c_target_total`：同样的结论，对象是从新请求的初始状态（`fresh`）开始、缓冲区不绕过地址空间末尾（`buf_ok`）的一次调用；读到一半再继续的调用不在其内（N8j2）。`accepted_target`：参考决策接受的每个请求都有 target。`ex_abs_accepted` 与 `c_target_ex` 给出 absolute-form 的具体请求，`SpecTarget` 中每种形式各有一个例子。
 - **循环论证。** `TargetP` 的定义不引用参考读者；`c_req = CAcc …` 只出现在 `accepted_form` 与 `accepted_target` 中，两者都不是精化定理的依据。
 - **公理。** 桥接文件对全局环境封闭（`scripts/check-iv.sh`、`scripts/check-assumptions.sh`）。`TargetLink` 的定理由 `e2e/Audit.v` 打印，与 `e2e/axioms.txt` 比较。没有本项目自己的公理。
 - **依赖。** 没有改动任何 VST 单元；一体化构建的单元列表不变，请求行解析函数的单元 `RL` 原来就在其中。
@@ -134,8 +134,8 @@
 | N8j | `CTarget` 满足 target 合同 | 机器证明（一体化构建） |
 | N8j1 | `TargetP` 的性质与精化，URI 的投影关系 | 机器证明 |
 | N8j2 | 合同的拼接，指针在使用前不变 | 人工审查 |
-| N8j3 | 跨构建边界 X3 | 人工审查 |
-| N8i5 | 跨构建边界 X2 | 人工审查 |
+| N8j3 | 跨构建边界 X3；IV-F08 之后只作为组合结论的可信前提（[`iv-v5.md`](iv-v5.md#iv-f08)） | 人工审查 |
+| N8i5 | 跨构建边界 X2；同上 | 人工审查 |
 | N8i6 | 单次处理函数调用的框架条件与表示 | 人工审查 |
 
 ## 对后续任务的影响

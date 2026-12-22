@@ -31,6 +31,7 @@ fv-http 用到的 nginx 代码层证明。它们原在 fv-nginx，2026-12-19 从
 | `ngx_http_parse_request_line-proof-1.31.10` | M01、M10 | `Verif_request_line.body_ngx_http_parse_request_line` | 18 | 6/1/13 | 3 |
 | `ngx_http_parse_status_line-proof-1.31.10` | M08 | `Verif_status_line.body_ngx_http_parse_status_line` | 15 | 2/1/1 | 1 |
 | `ngx_http_process_connection-proof` | M07 | `Verif_conn.body_ngx_http_process_connection` | 3 | 4/15/5 | 4 |
+| `ngx_http_process_host-proof` | M21 | `Verif_process_host.body_ngx_http_process_host`（IV-II-B3，在 fv-http 中写成） | 2 | 2/1/2 | 1 |
 | `ngx_http_process_request_header-proof` | M04 | `Verif_prh_header.body_ngx_http_process_request_header` | 1 | 3/2/22 | 3 |
 | `ngx_http_process_request_headers-proof` | M12、M18 | `Verif_prh.body_ngx_http_process_request_headers` | 20 | 4/6/29 | 3 |
 | `ngx_http_process_request_line-proof` | M13 | `Verif_process_line.body_ngx_http_process_request_line` | 28 | 7/4/31 | 5 |
@@ -54,7 +55,7 @@ make -C implementations/nginx U=ngx_http_parse_chunked-proof
 - `ngx_http_validate_host-proof` 与 `ngx_http_parse_chunked-proof` 的 `extract.sh` 从 nginx 1.31.10 源码逐字切函数。`tools/nginx-src.sh` 从 GitHub 的 `release-1.31.10` 标签取源码，并按 `tools/nginx-src.sha256` 核对用到的三个文件；`ngx_http_handler-proof` 的 `extract.sh` 另切出完整结构体，并自己核对它读取的 12 个文件；`make` 在 `NGINX_SRC` 未设置时自动调用它。
 - 每个 `.v` 需要 1.5–2.5 GiB 内存；单独构建全部单元约 2.5 小时 CPU 时间（fv-nginx 的记录）。
 - 构建隔离：根目录的 `dune build` 只编译 `model/` 与 `bridge/`（Rocq 9.3），不碰 VST；VST 证明只在 `make -C implementations/nginx` 与 CI 的 `nginx-vst` 任务中编译。
-- 同一内核的端到端构建：`tools/build-e2e.sh`（同一工具链；CI 中是增量目标 `e2e/nginx`，构建任务 `e2e-unit`、汇总任务 `nginx-e2e`，见 `docs/ci.md`）。它把 `model/` 只编译一次，`e2e/units.txt` 的单元（主定理用到的七个，以及 `KeepLink.v`、`HandLink.v` 用到的 `ngx_http_handler-proof` 与 `ngx_http_process_unique_header_line-proof`；`TargetLink.v` 用的是主定理的单元 `RL`）按 `units.tsv` 复制（同样核对 sha256、同样的 clightgen）后挂在各自的前缀 `NginxFV.<Tag>` 下，再在同一环境里编译 `e2e/closure.txt` 列出的 fv-http 源文件（`Abbreviation` 写回 Rocq 9.1 的 `Notation`）与 `e2e/*.v`，最后用 `tools/check-e2e.py --audit` 核对公理。`E2E_PAR`（同时编译的单元数）、`UNIT_JOBS`、`MAKE_JOBS` 控制并行。它分层编译（模型、FvHttp、各单元、bridge、`e2e/`），设 `E2E_LAYER_CACHE=<目录>` 时取用其中键相同的已编译层，设 `E2E_LAYER_OUT=<目录>` 时把本次的各层打包留下（CI 中的用法见 `docs/ci.md` 第 3 节）。改动主定理依赖的文件后运行 `python3 tools/check-e2e.py --closure --write` 更新 `closure.txt`。
+- 同一内核的端到端构建：`tools/build-e2e.sh`（同一工具链；CI 中是增量目标 `e2e/nginx`，构建任务 `e2e-unit`、汇总任务 `nginx-e2e`，见 `docs/ci.md`）。它把 `model/` 只编译一次，`e2e/units.txt` 的单元（主定理用到的七个，以及 `KeepLink.v`、`HandLink.v`、`HostLink.v` 用到的 `ngx_http_handler-proof`、`ngx_http_process_unique_header_line-proof` 与 `ngx_http_process_host-proof`；`TargetLink.v` 用的是主定理的单元 `RL`）按 `units.tsv` 复制（同样核对 sha256、同样的 clightgen）后挂在各自的前缀 `NginxFV.<Tag>` 下，再在同一环境里编译 `e2e/closure.txt` 列出的 fv-http 源文件（`Abbreviation` 写回 Rocq 9.1 的 `Notation`）与 `e2e/*.v`，最后用 `tools/check-e2e.py --audit` 核对公理。`E2E_PAR`（同时编译的单元数）、`UNIT_JOBS`、`MAKE_JOBS` 控制并行。它分层编译（模型、FvHttp、各单元、bridge、`e2e/`），设 `E2E_LAYER_CACHE=<目录>` 时取用其中键相同的已编译层，设 `E2E_LAYER_OUT=<目录>` 时把本次的各层打包留下（CI 中的用法见 `docs/ci.md` 第 3 节）。改动主定理依赖的文件后运行 `python3 tools/check-e2e.py --closure --write` 更新 `closure.txt`。
 
 ## 审计
 

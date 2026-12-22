@@ -50,6 +50,7 @@
 | M18 | `ngx_http_process_request_headers`（行循环：读取、AGAIN、清空与搬移、收下的名字与值） | `PrhProj.run_headers_sinv`（由 `body_…` 的合同 `chain` 证得） | `CallerHeader.header_caller` | **off（CPJ 阶段）** |
 | M19 | `ngx_http_request_body_length_filter` | `RbProj.ostep_proj`（由 `Verif_rb_length.body_length` 的合同里每个输入缓冲的一步证得） | `CallerBody.length_caller` | **off（CPJ 阶段）** |
 | M20 | `ngx_http_handler`（保持连接的判定） | `KaRun.ka_run_model`（Clight 小步语义上的证明，不是 VST 合同） | `IVNgxClose.closek_contract` | **off（IV-II-A）**：经 `KeepLink` 进入连接级证据 |
+| M21 | `ngx_http_process_host` | `Verif_process_host.body_…` | `IVNgxHost.handler_refines` | **off（IV-II-B3）**：经 `HostLink` 进入连接级证据 |
 
 ## IC03：调用方组合与实际控制流
 
@@ -61,7 +62,7 @@
 | 请求行之后：`ngx_http_process_request_uri`、`ngx_http_validate_host`（请求行里的 host） | `c_host_ok` | VST（M02） | 已接 |
 | HTTP/0.9（版本 < 1000）直接交给 `ngx_http_process_request` | `ver <? 1000` 分支 | fv-nginx `Verif_process_line_props.P_next` | 对照一致（人工） |
 | `ngx_http_process_request_headers` 循环：每行 `ngx_http_parse_header_line`，`invalid_header` 的行在 `ignore_invalid_headers on` 下丢弃，其余按 `lowcase_key` 查 `headers_in_hash` 分派处理函数 | `BridgeHeaders.hcaller`，再 `t_handle` | 解析：VST（M03）；跨读取：`HeaderReads.hreads_eq`（本阶段，M09）；`lowcase_key`：`HeaderLowcase`（T6）；分派与 `max_headers`：fv-nginx `PrhProps.P_known`、`P_invalid_ignored`、`P_max_headers`（未接）；查表与静态表一致：`SpecHeadersIn.dispatch_static`（IV-II-B1） | 解析已接；查表已证，表的建立与循环的对应人工 |
-| 处理函数：`ngx_http_process_host`、`process_unique_header_line`（11 个名字）、`process_connection`、`process_user_agent`、其他只存储 | `NgxReq.handle` | Host：`validate_host`（M02）；Connection：**`BridgeConn`（本阶段，M07）**；unique：fv-nginx 有 VST 合同（M11），合同说的是 `r->headers_in` 里的槽位是否为空，fv-http 的 `seen` 与它之间的对应由 IV-II-B1 证明（`IVNgxHand.unique_refines`，[`iv-v3.md`](iv-v3.md)） | Connection、Host 的检查、unique 已接；`process_host` 整个函数与 `process_user_agent` 人工 |
+| 处理函数：`ngx_http_process_host`、`process_unique_header_line`（11 个名字）、`process_connection`、`process_user_agent`、其他只存储 | `NgxReq.handle` | Host：`validate_host`（M02）；Connection：**`BridgeConn`（本阶段，M07）**；unique：fv-nginx 有 VST 合同（M11），合同说的是 `r->headers_in` 里的槽位是否为空，fv-http 的 `seen` 与它之间的对应由 IV-II-B1 证明（`IVNgxHand.unique_refines`，[`iv-v3.md`](iv-v3.md)） | Connection、Host、unique 已接（`process_host` 整个函数由 IV-II-B3 证明，M21，[`iv-v5.md`](iv-v5.md)）；`process_user_agent` 人工 |
 | `ngx_http_process_request_header` | `P.spec_process_request_header` | VST（M04） | 已接 |
 | `ngx_http_handler` 的保持连接判定（`connection_type`、HTTP 版本） | `t_close` | `BridgePrh.keep_of` 读的是 `n_ctype`，后者现在由 C 模型算出（M07） | 输入已接；判定公式由 IV-II-A 证明（M20，[`iv-v2.md`](iv-v2.md)） |
 | `ngx_http_read_client_request_body` 与请求体过滤器（`proxy_request_buffering on`：读完再转发） | `c_read_body`：chunked 走 `BridgeChunked.caller`，定长取前 n 字节 | `parse_chunked`：VST（M05）；过滤器循环：`request_body_chunked_filter` 的 VST 合同投影到 `KStar`（M16，CPJ08），`request_body_length_filter` 每个输入缓冲投影到 `LStarB`（M19，CPJ08）；跨读取：`ParseResume.chunked_calls`（解析器层） | 解析器已接；单次过滤器调用已投影（off）；跨调用的读取与缓冲区管理人工 |
@@ -267,7 +268,7 @@ fv-nginx 提交 `6cc6359`（PR 6），`ngx_http_request_body_chunked_filter-proo
 | `firstn (length …) W = …`（三处） | 每个调用方读到的字节是客户端字节流剩下部分的前缀 | M：事件循环与 `recv` 按序读同一个连接（T10） |
 | `ver ≥ 1000`，`s_rs = PAt a`，`s_me = PAt e` | HTTP/1.x，请求行有方法与目标 | 由解析器结果给出（V，M01）；HTTP/0.9 交接人工 |
 | `c_host_ok W … = true` | Host 检查通过 | V（M02） |
-| `t_handle (map bpair (h_fs c2)) = Some st` | 头部处理函数接受这些行 | Connection：V（M07）；unique 与查表：V（M11，IV-II-B1）；建表、循环与 `process_host`：M（M12） |
+| `t_handle (map bpair (h_fs c2)) = Some st` | 头部处理函数接受这些行 | Connection：V（M07）；unique、查表与 `process_host`：V（M11、M21，IV-II）；建表与循环：M（M12） |
 | `out_ret o = NGX_OK`，`BodyRun o …` | `process_request_header` 通过，请求体关系对它返回的 `o` 成立 | V（M04）；`BodyRun` 由 CPJ08 的投影给出 |
 | `BodyLater` | chunked 时后续字节在合同的范围内 | 字节范围：P；`MAXOFF` 上限：容量不建模（T11） |
 | 段与段之间的交接 | 请求行 `Ok` 出口的 `Sh` 就是头部第一次调用的状态；头部结束出口就是请求体第一次调用的状态 | M（见下表） |

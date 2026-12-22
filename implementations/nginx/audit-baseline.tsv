@@ -15,3 +15,5 @@ ngx_http_process_unique_header_line-proof	contract	pass	630s	ok
 ngx_http_read_request_header-proof	contract	pass	358s	ok	
 ngx_http_request_body_chunked_filter-proof	contract	pass	226s	ok	
 ngx_http_validate_host-proof	contract	pass	154s	ok	
+# ngx_http_process_host-proof is not a ported unit: its row is the audit of its first build in fv-http (docs/iv-v5.md).
+ngx_http_process_host-proof	contract	pass	130s	ok	

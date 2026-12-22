@@ -12,7 +12,7 @@
 | `haproxy/main` | 块长度行、Content-Length 的 VST 证明 | `make -C implementations/haproxy` |
 | `haproxy/h1` | `h1_headers_to_hdr_list` 的 Clight 证明 | `make -C implementations/haproxy/h1` |
 | `curl/main` | curl 的 VST 证明 | `make -C implementations/curl` |
-| `e2e/nginx` | `e2e/units.txt` 的 nginx 单元（八个）、`e2e/closure.txt` 的 fv-http 源文件与 `e2e/*.v` 在同一个 Rocq 9.1.1 内核中编译，审计端到端定理的公理 | `implementations/nginx/tools/build-e2e.sh` |
+| `e2e/nginx` | `e2e/units.txt` 的 nginx 单元（十个）、`e2e/closure.txt` 的 fv-http 源文件与 `e2e/*.v` 在同一个 Rocq 9.1.1 内核中编译，审计端到端定理的公理 | `implementations/nginx/tools/build-e2e.sh` |
 
 每个目标有一个**输入指纹**：对它的构建会读到的每个文件，按磁盘上的实际内容求 sha256，再对整张清单求 sha256（`vstplan.py inputs <目标>` 打印清单）。清单包括：
 

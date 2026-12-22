@@ -6,3 +6,4 @@ id	interface	interface_file	supplier	supplier_text	consumer	consumer_text	missin
 X1	KeepaliveOf	implementations/nginx/bridge/IVNgxClose.v	KeepLink.keepalive_of	IC.KeepaliveOf (Ka.KaRun ge)	IVNgxClosePES.nh_pes_k	IVNgxClose.KeepaliveOf KR	`KR := KaRun ge` 时的 `nh_pes_k`
 X2	HandlerContracts	implementations/nginx/bridge/IVNgxHand.v	HandLink.c_contracts	RestC Rest -> S.RunTable on T -> H.HandlerContracts on (CCall Rest) (H.gDisp T)	IVNgxHandPES.nh_pes_h	IVNgxHand.HandlerContracts on Call Disp	`Call := CCall Rest`、`Disp := gDisp T` 时的 `nh_pes_h`
 X3	TargetOf	implementations/nginx/bridge/IVNgxTarget.v	TargetLink.c_target_of	TG.TargetOf CTarget	IVNgxTargetPES.nh_pes_t	IVNgxTarget.TargetOf TgtR	`TgtR := CTarget` 时的 `nh_pes_t`
+X4	HostOf	implementations/nginx/bridge/IVNgxHost.v	HostLink.host_line_of	HB.HostOf HostLine	IVNgxHostPES.nh_pes_s	IVNgxHost.HostOf HostR	`HostR := HostLine` 时的 `nh_pes_s`

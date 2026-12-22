@@ -1,7 +1,7 @@
 (** Run by tools/build-e2e.sh after the build: the axioms the end-to-end
     theorems rest on, checked by tools/check-e2e-audit.py against
     e2e/axioms.txt. *)
-From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E KeepLink HandLink TargetLink.
+From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E KeepLink HandLink TargetLink HostLink.
 Print Assumptions FvNgxE2E.Link.nginx_c_no_smuggle.
 Print Assumptions FvNgxE2E.Joint.nginx_c_sat.
 Print Assumptions FvNgxE2E.MainLinks.nginx_c_no_smuggle_mc.
@@ -37,3 +37,21 @@ Print Assumptions FvNgxE2E.TargetLink.c_target_ex.
 Print Assumptions FvNgxE2E.TargetLink.local_contracts_ct.
 Print Assumptions FvNgxE2E.TargetLink.conn_evidence_ct.
 Print Assumptions FvNgxE2E.TargetLink.conn_profile_ct.
+Print Assumptions FvNgxE2E.HostLink.check_body.
+Print Assumptions FvNgxE2E.HostLink.host_body.
+Print Assumptions FvNgxE2E.HostLink.check_contract.
+Print Assumptions FvNgxE2E.HostLink.check_total.
+Print Assumptions FvNgxE2E.HostLink.same_ret_line.
+Print Assumptions FvNgxE2E.HostLink.same_ret_handler.
+Print Assumptions FvNgxE2E.HostLink.host_line.
+Print Assumptions FvNgxE2E.HostLink.host_line_of.
+Print Assumptions FvNgxE2E.HostLink.host_line_total.
+Print Assumptions FvNgxE2E.HostLink.host_fields.
+Print Assumptions FvNgxE2E.HostLink.env_means.
+Print Assumptions FvNgxE2E.HostLink.host_call.
+Print Assumptions FvNgxE2E.HostLink.host_call_total.
+Print Assumptions FvNgxE2E.HostLink.server_bytes.
+Print Assumptions FvNgxE2E.HostLink.hand_contract_ch.
+Print Assumptions FvNgxE2E.HostLink.local_contracts_ch.
+Print Assumptions FvNgxE2E.HostLink.conn_evidence_ch.
+Print Assumptions FvNgxE2E.HostLink.conn_profile_ch.
