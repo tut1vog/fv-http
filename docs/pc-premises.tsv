@@ -1,0 +1,103 @@
+# PC122: the explicit premises of the machine rows of docs/pc-evidence.tsv.
+# premise: sec:NAME (a Hypothesis or Context of a Section around the theorem), sec:* (every one: a function
+#   contract's precondition), stmt:NAME (a premise name of a descriptor in the statement).
+# kind: premise (rows register it), contract (a function contract's precondition, rows read it),
+#   generic (a variable of a generic theorem, an instance supplies it), concl (the name is in what is proved).
+# A machine row's premises column is the union of the rows of its premise and contract lines
+#   (scripts/check-pc-evidence.py).  The check reads the source text, not Rocq's typing: see docs/pc-method.md PC122.
+row	theorem	premise	kind	rows	note
+G1	*	stmt:Env	generic	-	a variable of the generic theorem (an instance names the environment)
+G3	PCEvid.evidence_contract	sec:Mono	generic	-	a parameter of the generic theorem; instances supply it
+G3	PCCore.contract_sim	sec:Mono	generic	-	a parameter of the generic theorem; instances supply it
+G3	PCEvid.evidence_contract	stmt:Env	generic	-	a variable of the generic theorem (an instance names the environment)
+G4	PCEvid.evidence_weaken	stmt:Env	generic	-	a variable of the generic theorem (an instance names the environment)
+G6	PCCases.hap_case_profile	stmt:IEnv	premise	H10 H13	IEnv: received writes qw_ok (H13) and never gave up (H10)
+G6	PCCases.ngx_case_conn	sec:L	premise	N8d N8f N8h N8i N8j N8k	LocalContracts: the five local relations are in their function models
+G6	PCCases.ngx_case_conn	stmt:Env	premise	N10 N15	PCNgxConn.Env: AllFwdableN (N10) and the byte bound (N15)
+G7	PCStaged.staged_graph	sec:C	generic	-	the staged contract the instance supplies (G7: PCHapStagedInst.hap_staged)
+G7	PCStaged.grun_inv	sec:C	generic	-	the staged contract the instance supplies (G7: PCHapStagedInst.hap_staged)
+G7	PCStaged.sinvg_go	sec:C	generic	-	the staged contract the instance supplies (G7: PCHapStagedInst.hap_staged)
+G7	PCStaged.sinvg_stop	sec:C	generic	-	the staged contract the instance supplies (G7: PCHapStagedInst.hap_staged)
+N1	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N1	*	sec:Hp	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N1	*	stmt:AllFwdableN	premise	N10	every committed request Fwdable (client input domain)
+N2	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N2	*	sec:Hp	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N2	*	stmt:AllFwdableN	premise	N10	every committed request Fwdable (client input domain)
+N2	*	stmt:Env	generic	-	Env is a variable here with Env ⇒ AllFwdableN; the instance (N14) names it
+N3	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N3	*	sec:Hp	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N3	PCEvidNginx.ngx_contract_profile	stmt:AllFwdableN	premise	N10	every committed request Fwdable (client input domain)
+N4	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N4	*	sec:Hp	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N6m	*	stmt:Env	premise	N10 N15	the environment of InternalPres
+N7m	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	LocalContracts: the five local relations are in their function models
+N7m	PCNgxConn.conn_obs	stmt:Env	premise	N10 N15	the environment of ObsStepSim
+N13m	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	LocalContracts: the five local relations are in their function models
+N13m	*	stmt:Env	concl	-	the theorem proves Env closed backwards (EnvBack)
+N14	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	LocalContracts: the five local relations are in their function models
+N14	*	stmt:Env	premise	N10 N15	the domain of the conformance
+N14	PCNgxConn.ngx_conn_profile	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N14	PCNgxConn.ngx_conn_profile	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N14w	*	stmt:Env	concl	-	the witness run is shown to stay in Env
+N8	PCNgxDecide.idec_graph	stmt:LocalContracts	premise	N8d N8f N8h N8i N8j N8k	the five local relations are in their function models
+N8	PCNgxDecide.ngx_idec_profile	stmt:LocalContracts	premise	N8d N8f N8h N8i N8j N8k	the five local relations are in their function models
+N8	PCNgxDecide.ngx_idec_profile	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N8	PCNgxCover.ngx_caller_profile	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N8m	PCNgxFinal.ngx_caller_profile2	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N8	PCNgxDecide.ngx_idec_profile	sec:Hp	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N8	PCNgxCover.ngx_caller_profile	sec:Hp	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N8m	PCNgxFinal.ngx_caller_profile2	sec:Hp	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N8	PCNgxDecide.ngx_idec_profile	stmt:AllFwdableN	premise	N10	every committed request Fwdable (client input domain)
+N8	PCNgxCover.ngx_caller_profile	stmt:AllFwdableN	premise	N10	every committed request Fwdable (client input domain)
+N8m	PCNgxFinal.ngx_caller_profile2	stmt:AllFwdableN	premise	N10	every committed request Fwdable (client input domain)
+N8	PCNgxCover.idecx_graph	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8	PCNgxCover.caller_graph	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8	PCNgxCover.ngx_caller_profile	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8y	PCNgxFinal.idecy_graph	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8m	PCNgxFinal.ngx_caller_profile2	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8m	PCNgxFinal.caller_classify	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8m	PCNgxFinal.caller_unproved	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8m	PCNgxFinal.wait_hdr_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8m	PCNgxFinal.wait_len_more	stmt:LC	premise	N8d N8f N8h N8i N8j N8k	LC is LocalContracts
+N8p	*	stmt:Env	premise	N10 N15	the environment of InternalPres
+H1	*	stmt:DomH	premise	H10 H13	DomH: received writes qw_ok (H13) and never gave up (H10)
+H2	*	stmt:DomH	premise	H10 H13	DomH: received writes qw_ok (H13) and never gave up (H10)
+H2	*	stmt:Env	generic	-	Env is a variable here with Env ⇒ DomH; the instance (H16) names it
+H3	PCEvidHap.hap_contract_profile	stmt:DomH	premise	H10 H13	DomH: received writes qw_ok (H13) and never gave up (H10)
+H8e	*	sec:*	contract	H8j H15	the VST precondition of the function contract (memory layout, the h1m flags of the configuration): read as part of the contract at the call site (H8j) under the configuration (H15)
+H12m	*	stmt:IEnv	concl	-	the theorem proves IEnv closed backwards (EnvBack)
+H16	*	stmt:IEnv	premise	H10 H13	IEnv: received writes qw_ok (H13) and never gave up (H10)
+H16g	PCHapImpl.hap_stage_evidence_gave	stmt:IGave	premise	H10	never gave up
+H12g	*	stmt:IGave	concl	-	the theorem proves IGave closed backwards (EnvBack)
+H16w	*	stmt:IEnv	concl	-	the witness runs are shown to stay in IEnv
+P0	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+P0	*	sec:Hp	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+P0	PCNginxHap.nh_domh	stmt:AllFwdableN	premise	N10	nginx side: every committed request Fwdable
+P0	PCNginxHap.nh_domh	stmt:DomH	concl	-	the theorem proves the qw_ok half of DomH from nginx's forwards (the discharge of H13)
+P1	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+P1	*	sec:Hp	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+P1	*	stmt:AllFwdableN	premise	N10	nginx side: every committed request Fwdable
+P2	PCNginxHapRun.nginx_hap_witness	stmt:AllFwdableN	concl	-	the witness run is shown to satisfy AllFwdableN
+P4	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	LocalContracts: the five local relations are in their function models
+P4	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+P4	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+P4	*	stmt:Env	premise	N10 N15	nginx side of the domain
+P4	*	stmt:IGave	premise	H10	HAProxy side of the domain: never gave up
+P4e	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	LocalContracts: the five local relations are in their function models
+P4e	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+P4e	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+P4e	*	stmt:Env	premise	N10 N15	nginx side of the domain
+P4e	*	stmt:IEnv	premise	H10 H13	HAProxy side of the domain, qw_ok not discharged
+P4w	*	stmt:Env	concl	-	the witness run is shown to stay in Env
+P4w	*	stmt:IGave	concl	-	the witness run is shown to stay in IGave
+P4w	PCNgxHapStageRun.nh_stage_witness_dis	stmt:LocalContracts	concl	-	the function-model contracts are shown to satisfy LocalContracts
+N14p3	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	the five local relations are in their function models
+N14p3	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N14p3	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+N14p3	*	stmt:Env	premise	N10 N15	nginx side of the domain
+P4p3	*	sec:L	premise	N8d N8f N8h N8i N8j N8k	the five local relations are in their function models
+P4p3	*	sec:Hh	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+P4p3	*	sec:Hpart	premise	N11	Hh: Host value non-empty; Hp: body parts concatenate (configuration)
+P4p3	*	stmt:Env	premise	N10 N15	nginx side of the domain
+P4p3	*	stmt:IGave	premise	H10	HAProxy side of the domain: never gave up

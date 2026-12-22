@@ -2485,20 +2485,31 @@ check_closed "PC-IV-A nginx and HAProxy cases" "$tmp/CheckPC13.v" -R _build/defa
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
 [ "$(grep -c '^Print Assumptions' "$tmp/CheckPC13.v")" -eq 2 ] \
   || { echo "error: expected 2 PC-IV-A case theorems in the list" >&2; exit 1; }
-# PC40, PC-F06: the evidence list names only audited theorems, keeps claims
-# conditional on open obligations, and fails when a claim loses a row it needs.
-python3 scripts/check-pc-evidence.py
-python3 scripts/test_check_pc_evidence.py
-# PC81, PC82, PC89, PC92: the nginx and HAProxy source audit tables (sha256 and lines only with NGINX_SRC or HAPROXY_SRC).
-python3 scripts/check-pc-source-map.py
-python3 scripts/check-pc-source-map.py --impl haproxy
-python3 scripts/test_check_pc_source_map.py
-# PC112-PC119: implementation descriptors, the evidence dependency graph and the generated report are
-# consistent with the list and with each other; the tools reject the regression mutations.
-python3 scripts/check-pc-impl.py
-python3 scripts/pc-evidence-graph.py --check
-python3 scripts/pc-report.py --check
-python3 scripts/test_pc_framework.py
+# PC125: the synthetic component (examples/pc-synthetic) is machine-checked like any other.
+cat > "$tmp/CheckPC14.v" <<'V'
+From FvHttp Require PCSynth.
+Print Assumptions PCSynth.synth_evidence.
+Print Assumptions PCSynth.synth_conforms.
+Print Assumptions PCSynth.synth_case_conforms.
+Print Assumptions PCSynth.synth_witness.
+V
+check_closed "PC125 synthetic component" "$tmp/CheckPC14.v" -R _build/default/theories FvHttp
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC14.v")" -eq 4 ] \
+  || { echo "error: expected 4 PC125 synthetic theorems in the list" >&2; exit 1; }
+# PC137: the final PC statements read as Profile 3.0 ordered-observation inclusion.
+cat > "$tmp/CheckPC15.v" <<'V'
+From FvNgxBridge Require PCFinal.
+Print Assumptions PCFinal.pcf_ngx_p3.
+Print Assumptions PCFinal.pcf_nh_p3.
+Print Assumptions PCFinal.pcf_p3o45.
+V
+check_closed "PC137 Profile 3.0 readings" "$tmp/CheckPC15.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckPC15.v")" -eq 3 ] \
+  || { echo "error: expected 3 PC137 theorems in the list" >&2; exit 1; }
+# PC40-PC130: the implementation conformance method's data checks, generated files and regression
+# tests, through its one entry (scripts/pc-accept.sh, docs/pc-method.md PC130).
+bash scripts/pc-accept.sh
 
 # bridge/ImplFamily.v: the total theorem for the independent family (docs/impl-evidence.md, BM10).
 tmp=$(mktemp -d)

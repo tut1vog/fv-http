@@ -23,12 +23,30 @@ composition is in docs/pc-compositions.json.  Checks:
   Rocq files counted for cost exist;
 - a composition names known implementations, a composed claim, existing
   theorems, and discharging rows that discharge something;
-- every claim of docs/pc-evidence.tsv about a versioned implementation is
-  some descriptor's or composition's claim.
+- every claim of docs/pc-evidence.tsv is some descriptor's or
+  composition's claim;
+- PC-F26: the descriptor gives the tags its claims need
+  (evidence.required_tags, each carried by some row about it), the
+  premise names its theorems use (evidence.premise_names) and its version
+  series (version_series: a row about a version names the version or the
+  series);
+- PC-F24: the descriptor's evidence and profile theorems are theorems of
+  rows the claim rests on, its witness a theorem of one of the claim's
+  witness rows; a composition's theorem is a theorem of a composed
+  machine row on the claim's logical path, its witness a theorem of a
+  composed witness row of the claim, and its discharging rows are
+  exactly the discharging rows on the claim's logical path (the report
+  shows these, so what it shows is what the list rests on);
+- PC128: the observation (label and projection Definitions of the
+  implementation model's module), the projection rows (machine rows the
+  claim rests on or names as auxiliary) and the observation-choice rows
+  (assumption rows tagged obs the claim rests on).
 
 The descriptors only describe: no evidence level is read from them.
 
-usage: check-pc-impl.py [--root DIR]
+--src is where the Rocq sources are (default --root; PC125).
+
+usage: check-pc-impl.py [--root DIR] [--src DIR]
 """
 import argparse, os, re, sys
 
@@ -36,7 +54,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pcimpl  # noqa: E402
 
 
-def check(root, impls=None, comps=None, ev=None):
+def check(root, impls=None, comps=None, ev=None, src=None):
+    src = src or root
     impls = pcimpl.load_impls(root) if impls is None else impls
     comps = pcimpl.load_compositions(root) if comps is None else comps
     ev = pcimpl.load_evidence(root) if ev is None else ev
@@ -90,9 +109,9 @@ def check(root, impls=None, comps=None, ev=None):
             if not d['build'].get(x):
                 errs.append(f'{i}: build needs a text')
         for x in ('dir', 'doc', 'model'):
-            if not os.path.exists(os.path.join(root, sa.get(x, '\0'))):
+            if not os.path.exists(os.path.join(src if x == 'model' else root, sa.get(x, '\0'))):
                 errs.append(f'{i}: source_audit {x} {sa.get(x)} does not exist')
-        mp = os.path.join(root, sa.get('model', '\0'))
+        mp = os.path.join(src, sa.get('model', '\0'))
         if os.path.exists(mp) and not re.search(r'^\s*Inductive\s+' + re.escape(sa.get('step', '\0')) + r'\b',
                                                 open(mp).read(), re.M):
             errs.append(f'{i}: {sa.get("step")} is not an Inductive of {sa["model"]}')
@@ -115,18 +134,74 @@ def check(root, impls=None, comps=None, ev=None):
         else:
             if key not in ev[cl]['impl']:
                 errs.append(f'{i}: claim {cl} is about {ev[cl]["impl"]}')
-            below = pcimpl.closure(ev, cl)
+            below = pcimpl.claim_closure(ev, cl)['full']
             for r in sorted(listed):
                 if r in ev and r not in below:
                     errs.append(f'{i}: claim {cl} does not rest on {r}, which the descriptor lists')
+            wit = pcimpl.lst(ev[cl].get('witnesses', '-'))
+            aux = pcimpl.lst(ev[cl].get('aux', '-'))
+            for x in ('evidence_theorem', 'profile_theorem'):
+                rs = pcimpl.row_of_theorem(ev, e.get(x, ''))
+                if not any(r in below for r in rs):
+                    errs.append(f'{i}: {x} {e.get(x)} is a theorem of no row claim {cl} rests on')
+            if not any(r in wit for r in pcimpl.row_of_theorem(ev, e.get('witness', ''))):
+                errs.append(f'{i}: witness {e.get("witness")} is a theorem of no witness row of {cl}')
+            t = pcimpl.rocq_theorem(src, e.get('witness', ''))
+            step = e.get('impl_model', '.').split('.')[-1]
+            if t is None or not pcimpl.mentions(t[1], step):
+                errs.append(f'{i}: the statement of witness {e.get("witness")} does not run {step} (PC128)')
+            ob = d.get('observation')
+            if not isinstance(ob, dict) or not ob.get('text'):
+                errs.append(f'{i}: observation needs a text (PC128)')
+            else:
+                mod = e.get('impl_model', '.').split('.')[0]
+                for x in ('label', 'projection'):
+                    ref = ob.get(x, '')
+                    if not ref.startswith(mod + '.') or not pcimpl.find_definition(src, ref):
+                        errs.append(f'{i}: observation {x} {ref} is not a Definition of {mod}')
+                if not ob.get('projection_rows'):
+                    errs.append(f'{i}: no projection row (PC128)')
+                for r in ob.get('projection_rows', []):
+                    if r not in ev or ev[r]['kind'] != 'machine' or key not in pcimpl.families(ev[r]['impl'], {key}):
+                        errs.append(f'{i}: projection row {r} is not a machine row about {key}')
+                    elif r not in below and r not in aux:
+                        errs.append(f'{i}: claim {cl} neither rests on nor names the projection row {r}')
+                for r in ob.get('choice_rows', []):
+                    if r not in ev or ev[r]['kind'] != 'assumption' or 'obs' not in pcimpl.lst(ev[r]['tags']):
+                        errs.append(f'{i}: observation choice {r} is not an assumption row tagged obs')
+                    elif r not in below:
+                        errs.append(f'{i}: claim {cl} does not rest on the observation choice {r}')
+        for au in e.get('audits', []):
+            if not au.get('id') or not au.get('text') or not (('file' in au and '{ref}' in au.get('pattern', ''))
+                                                              or ('baseline' in au and au['id'].endswith(':*'))):
+                errs.append(f'{i}: audit {au.get("id")} needs id, text, and file with a {{ref}} pattern or a baseline (PC-F26)')
+            elif not os.path.exists(os.path.join(src, au.get('file') or au.get('baseline'))):
+                errs.append(f'{i}: audit {au["id"]}: {au.get("file") or au.get("baseline")} does not exist')
+        rt = e.get('required_tags')
+        if not isinstance(rt, list) or not rt:
+            errs.append(f'{i}: evidence.required_tags must list the tags its claims need (PC-F26)')
+        else:
+            for t in rt:
+                if not any(t in pcimpl.lst(r['tags']) and key in pcimpl.families(r['impl'], {key}) for r in ev.values()):
+                    errs.append(f'{i}: required tag {t} is carried by no row about {key}')
+        if not isinstance(e.get('premise_names'), list):
+            errs.append(f'{i}: evidence.premise_names must be a list (PC122)')
+        ser = d.get('version_series', '')
+        if not ser.endswith('.x') or not d['version'].startswith(ser[:-1]):
+            errs.append(f'{i}: version_series {ser!r} is not a series of version {d["version"]}')
+        for r, row in ev.items():
+            toks = re.split(r'[\s+]+', row['impl'])
+            for n, t in enumerate(toks[:-1]):
+                if t == key and re.match(r'\d', toks[n + 1]) and toks[n + 1] not in (d['version'], ser):
+                    errs.append(f'{r}: names {key} {toks[n + 1]}, the descriptor pins {d["version"]} ({ser})')
         for x in ('evidence_theorem', 'profile_theorem', 'witness'):
-            if not pcimpl.find_def(root, e.get(x, '')):
+            if not pcimpl.find_def(src, e.get(x, '')):
                 errs.append(f'{i}: {x} {e.get(x)} is not a Theorem or Lemma')
         for x in ('impl_model', 'conn_model', 'profile'):
-            if not pcimpl.find_ctor(root, e.get(x, '')):
+            if not pcimpl.find_ctor(src, e.get(x, '')):
                 errs.append(f'{i}: {x} {e.get(x)} is not an Inductive')
         for f in e.get('rocq_files', []):
-            if not os.path.exists(os.path.join(root, f)):
+            if not os.path.exists(os.path.join(src, f)):
                 errs.append(f'{i}: rocq file {f} does not exist')
         if not isinstance(e.get('tasks'), int) or e['tasks'] <= 0:
             errs.append(f'{i}: evidence.tasks must be a positive count')
@@ -142,15 +217,36 @@ def check(root, impls=None, comps=None, ev=None):
         if cl not in ev or ev[cl]['kind'] != 'claim' or ev[cl]['scope'] != 'composed':
             errs.append(f'composition {cid}: claim {cl} is not a composed claim')
         for x in ('theorem', 'witness'):
-            if not pcimpl.find_def(root, c.get(x, '')):
+            if not pcimpl.find_def(src, c.get(x, '')):
                 errs.append(f'composition {cid}: {x} {c.get(x)} is not a Theorem or Lemma')
-        if not pcimpl.find_ctor(root, c.get('profile', '')):
+        if not pcimpl.find_ctor(src, c.get('profile', '')):
             errs.append(f'composition {cid}: profile {c.get("profile")} is not an Inductive')
         for r in c.get('discharging_rows', []):
             if r not in ev or not pcimpl.lst(ev[r].get('discharges', '-')):
                 errs.append(f'composition {cid}: {r} discharges nothing')
+        if cl in ev and ev[cl]['kind'] == 'claim':
+            cc = pcimpl.claim_closure(ev, cl)
+            rs = pcimpl.row_of_theorem(ev, c.get('theorem', ''))
+            if not any(r in cc['logic'] and ev[r]['kind'] == 'machine' and ev[r]['scope'] == 'composed' for r in rs):
+                errs.append(f'composition {cid}: theorem {c.get("theorem")} is a theorem of no composed machine row '
+                            f'on the logical path of {cl}')
+            wit = pcimpl.lst(ev[cl].get('witnesses', '-'))
+            if not any(r in wit and ev[r]['scope'] == 'composed' for r in pcimpl.row_of_theorem(ev, c.get('witness', ''))):
+                errs.append(f'composition {cid}: witness {c.get("witness")} is a theorem of no composed witness row of {cl}')
+            t = pcimpl.rocq_theorem(src, c.get('witness', ''))
+            for p in c.get('parts', []):
+                step = impls.get(p, {}).get('evidence', {}).get('impl_model', '.').split('.')[-1]
+                if p in impls and (t is None or not pcimpl.mentions(t[1], step)):
+                    errs.append(f'composition {cid}: the statement of witness {c.get("witness")} does not run {step} (PC128)')
+            on_path = pcimpl.dischargers(ev, cc['logic'])
+            if set(c.get('discharging_rows', [])) != on_path:
+                errs.append(f'composition {cid}: discharging_rows {" ".join(c.get("discharging_rows", []))}, '
+                            f'the logical path of {cl} has {" ".join(sorted(on_path)) or "none"}')
+            fam = pcimpl.families(ev[cl]['impl'], pcimpl.keys(impls))
+            if fam != {impls[p]['evidence']['impl_key'] for p in c.get('parts', []) if p in impls}:
+                errs.append(f'composition {cid}: claim {cl} is about {ev[cl]["impl"]}, not the parts')
     for r, d in ev.items():
-        if d['kind'] == 'claim' and re.search(r'\d', d['impl']) and r not in claims:
+        if d['kind'] == 'claim' and r not in claims:
             errs.append(f'claim {r} ({d["impl"]}) has no descriptor or composition')
     return errs
 
@@ -158,8 +254,9 @@ def check(root, impls=None, comps=None, ev=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    ap.add_argument('--src')
     a = ap.parse_args()
-    errs = check(a.root)
+    errs = check(a.root, src=a.src)
     for e in errs:
         print('error: ' + e, file=sys.stderr)
     if errs:

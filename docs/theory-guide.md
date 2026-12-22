@@ -14,7 +14,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 4. **转换之后意图还在吗？** 意图保持（IP）研究请求经过解析、转换、规范化和重新序列化之后，哪些语义被保持，以及请求完整性中哪一部分是意图保持。
 5. **凭什么相信验证的结论？** 证明与证伪（PF）研究证不出安全与不安全之间的距离、Unknown 的含义，以及未完成的证明已经建立了什么。
 6. **外部的协议安全主张在数学上成立吗？** 协议安全基础（PS）把公开的安全主张分成数学命题、经验判断、概率判断与工程建议，在模型中证明能证明的部分，并写明其余部分依赖什么（[`ps-v1.md`](ps-v1.md)）；再区分哪些结论能归属于规范（[`ps-v2.md`](ps-v2.md)），以及形式义务是否如实表达 RFC 原文（[`ps-v3.md`](ps-v3.md)）；最后研究各组件的局部保证在什么条件下组合成系统保证（[`ps-v5.md`](ps-v5.md)）。
-7. **这些研究合起来要回答什么？** 元理论（MT）把 README 的终极命题写成 Rocq 定义：先固定研究域与独立安全标准，再问是否存在可表达的 Profile 空间、可靠且完备的走私定义与统一的判定过程；同时给出排除空真的约束、一个满足全部性质的合成实例，以及 Profile v3、SD v1.0 的证明义务（[`mt-v1.md`](mt-v1.md)）。复审后发现语义版本恰好等价于逐点排中律，没有计算内容；有计算内容的是有效版本 `MTEffective.EffectiveCQ`，可表达性则刻画为区分等价类的上下文精确关系（[`mt-v2.md`](mt-v2.md)）。第一个 HTTP 实例把 HAProxy 分阶段连接模型、Profile v3 后端 profile 与 MT 框架连成一条机器证明：在单独与 nginx 参考前端两种上下文中都是过近似，精确等价仍缺反向对应（[`mt-v3.md`](mt-v3.md)）。
+7. **这些研究合起来要回答什么？** 元理论（MT）把 README 的终极命题写成 Rocq 定义：先固定研究域与独立安全标准，再问是否存在可表达的 Profile 空间、可靠且完备的走私定义与统一的判定过程；同时给出排除空真的约束、一个满足全部性质的合成实例，以及 Profile v3、SD v1.0 的证明义务（[`mt-v1.md`](mt-v1.md)）。复审后发现语义版本恰好等价于逐点排中律，没有计算内容；有计算内容的是有效版本 `MTEffective.EffectiveCQ`，可表达性则刻画为区分等价类的上下文精确关系（[`mt-v2.md`](mt-v2.md)）。第一个 HTTP 实例把 HAProxy 分阶段连接模型、Profile v3 后端 profile 与 MT 框架连成一条机器证明：在单独与 nginx 参考前端两种上下文中都是过近似（[`mt-v3.md`](mt-v3.md)）。随后证明端口轨迹在并行组合下是组合的：在这个 HTTP 研究域中，组件与 profile 的端口轨迹相等恰好等于一切上下文中的精确表达，缓冲式后端连接是第一个独立的精确实例；完整研究域则既不可表达，也没有有效原始表示，需要分出有效子研究域（[`mt-v4.md`](mt-v4.md)）。MT-III 开始研究安全定义与独立标准的关系：先问观察是否保留了标准所需的信息，再问 SD 载体与 SD 谓词；第一个独立于 SD 的 HTTP 基准（后端提交完整性）在缓冲式后端的端口观察上是充分的（[`mt-v5.md`](mt-v5.md)）。
 
 ## 2. 核心概念
 
@@ -125,6 +125,9 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 上下文等价类（MT） | `MTEquivalence.ICE`、`MTEquivalence.PCE`、`MTEquivalence.saturate` | 任何合法组合中替换一个槽位，观察集合不变；可表达性只依赖两侧的商 |
 
 | HTTP 研究域（MT） | `MTHttp.H1`、`MTHttp.HComp`、`MTHttp.P3B`、`MTHttp.SimTo` | HTTP/1.1 后端角色组件（自身的迁移系统与部署环境），单独或位于 nginx 参考前端之后；候选是以读取器为参数的 Profile v3 后端 profile；模拟给出各上下文中的观察包含 |
+| 端口轨迹（MT） | `MTPortTrace.VRun`、`MTPortTrace.par_fintrace`、`MTHttpCompose.TraceEqP`、`MTHttpCompose.H1X` | 组件自身的可见端口事件序列（静默步可改变状态）；在 `Par` 中组合运行由两侧轨迹交织而成，所以端口轨迹相等就是一切上下文中的精确表达 |
+| 有效子研究域（MT） | `MTHttpEff.H1E`、`MTHttpEff.h1_no_rawrep` | 完整 H1 的上下文与等价类都太多，没有 `list nat` 编码；代码索引的组件族与前端族组成有效子研究域，经恒等嵌入保持观察 |
+| 观察充分性（MT） | `MTSufficiency.ObsSufficient`、`MTSufficiency.SDCorrect`、`MTHttpCrit.CommitOK` | 独立标准写在执行上；它能在观察上陈述，当且仅当可达执行中同观察者同判决；SD 正确性再分为观察到 SD 载体的信息保留与 SD 谓词本身两步 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -298,6 +301,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 18. [`p3-v16.md`](p3-v16.md)：P3-IV-B-FINAL 阶段报告。P3-F10 区分三种非空见证；P3-141 是与 PES 入口的接口表，P3-142–P3-143 是 RFC 参考后端实例，P3-144 是联合执行见证，P3-145 是证据等级与适用范围。
 19. [`p3-v17.md`](p3-v17.md)：P3-IV-C 冻结前审计。P3-148 是观察与精化关系的蕴含矩阵，P3-149 是组合定理的条件表，P3-152 是开放义务的最终状态，P3-153 是给 MT 的接口说明；覆盖表在 [`profile-v3-coverage.md`](profile-v3-coverage.md)。
 11. [`pes-v8.md`](pes-v8.md)：PES-III-C1-B。PES71、PES72 是量化范围与三种输入域，PES73–PES75 是受限域合同的迁移及其与原合同的关系，PES74 含 ES 响应成帧的受限域版本，PES76、PES77 是四层观察与复合，PES78 是联合不变量，PES79 是合成验证。代码在 `theories/PESDomain.v`、`theories/PESJointInv.v`。
+20. [`p3-final.md`](p3-final.md)：Profile 3.0 正式冻结。P3-156 是依赖分类与外部依赖的版本管理，P3-157 是冻结清单与变更规则，P3-159 是剩余义务的归属；冻结记录在文末。
 12. [`pes-v9.md`](pes-v9.md)：PES-III-C2-A。PES81、PES82 是四个流式合同的量化范围与组件投影，PES83–PES86 是由组件推出的四个字段（`c_prefix` 只在合法域上），PES87 是 `c_lim` 的独立性，PES88 是合法域、可达域与全称合同的关系，PES89 是扩展的合同入口，PES90 是更新的来源矩阵。代码在 `theories/PESStream.v`、`theories/PESStreamMigrate.v`。
 13. [`pes-v10.md`](pes-v10.md)：PES-III-C2-B。PES91、PES92 是响应合同的审计与组件投影，PES93–PES96 是 `c_online`、`c_ef` 的推导，PES97 是 `PrefixC` 使用位置的审计表，PES98 是合法请求类型上的实例化，PES99 是两个统一入口，PES100 是更新的来源矩阵。代码在 `theories/PESResp.v`、`theories/PESEntry.v`。
 14. [`pes-v11.md`](pes-v11.md)：PES-III-D1。PES101 是执行状态中请求类型的出现位置，PES102–PES106 是遗忘映射、状态对应、单步模拟与可达状态，PES107 是 `SafeS` 的迁移，PES108 是交付计数结论的量化范围，PES109 是原实例上的合法域安全入口，PES110 是矩阵与未决义务的最终状态。代码在 `theories/PESExec.v`、`theories/PESExecEntry.v`。
@@ -312,6 +316,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 1. [`mt-v1.md`](mt-v1.md)：MT-I 阶段报告。开头的结论是总览；MT01–MT03 是研究域、双层语义与观察，MT04 是上下文等价，MT05 是独立标准与 DA 候选，MT06–MT08 是三个性质，MT09 是退化模型表，MT10 是终极命题、有限实例与 Profile v3、SD v1.0 的义务清单。代码在 `theories/MT*.v`，基础文件先读 `theories/MTUniverse.v` 与 `theories/MTCentral.v`。
 2. [`mt-v2.md`](mt-v2.md)：MT-I 复审修正与 MT-II-A。MT-F01 是语义命题的强度（NV6b），MT-F03 是有效命题与 Σ 类型判定器，MT11–MT13 是上下文等价与商语义，MT14–MT20 是可表达性的必要条件、充分条件、反例与表示定理。代码在 `theories/MTSemanticStrength.v`、`theories/MTEffective.v`、`theories/MTEquivalence.v`、`theories/MTCharacterization.v`、`theories/MTMinimal.v`、`theories/MTRepresentation.v`。
 3. [`mt-v3.md`](mt-v3.md)：MT-II-A 补强与第一个 HTTP 研究域。MT-F05、MT-F06 是有效命题的约化与固定候选，MT-F07 是商空间表述，MT21–MT29 是 H1 研究域、Profile v3 后端空间、过近似、上下文等价与证明义务，MT30 是第一份 HTTP 表达能力评估。代码在 `theories/MTHttp.v`、`theories/MTHttpHap.v`。
+4. [`mt-v4.md`](mt-v4.md)：MT-II-B 复审修正与上下文精确性。MT-F08 是观察见证与不可表达，MT-F09 是静默步与非空性，MT-F10 是有效表示边界，MT31–MT35 是端口轨迹与 `Par` 组合性，MT36–MT37 是上下文等价与反向迁移，MT38 是缓冲式后端的精确实例，MT39 是环境相对精确性，MT40 是 HTTP 表示定理。代码先读 `theories/MTPortTrace.v`，再读 `theories/MTHttpCompose.v`、`theories/MTHttpBuf.v`、`theories/MTHttpEff.v`。
+5. [`mt-v5.md`](mt-v5.md)：MT-II 收尾与 MT-III-A。MT-F11 是 H1X 最大性，MT-F12 是表示的四个层次，MT41–MT45 是执行层标准、观察充分性与三阶段分解，MT46 是独立标准清单，MT47–MT50 是 H1 执行层与独立 HTTP 基准。代码在 `theories/MTSufficiency.v`、`theories/MTHttpCrit.v`。
 <!-- END entry guide-paths -->
 
 

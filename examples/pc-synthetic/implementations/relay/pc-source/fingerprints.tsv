@@ -1,0 +1,4 @@
+# PC125: the synthetic relay's source, version 0.1.0, commit d4235748caef1bf2c8bd2fa011bc617bc0d28fab (git blob of src/relay.c).
+# scripts/check-pc-source-map.py --root examples/pc-synthetic --src . --impl relay checks the hash and lines when PC_SYNTH_SRC is set.
+file	sha256	role
+relay.c	1fbdc0051861da11076491e91fc602e61cacf2db722f7a7bb799e9ef3f52e899	the whole component

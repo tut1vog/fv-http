@@ -1,0 +1,6 @@
+# PC125: relay function -> stage -> PCSynth.SStep constructors.
+id	stage	file	line	function	istep	audit	body	corr	note
+R01	init	relay.c	17	relay_init	SInit	S1	-	review	all three lengths zero: SInit (empty buffer, output and history)
+R02	recv	relay.c	25	relay_recv	SSRecv	S3	-	review	appends to buf and counts seen; the -1 branch needs more than RELAY_CAP bytes in total, outside S7
+R03	move	relay.c	36	relay_move	SSMove	S2	-	review	moves buf[0] to the end of out; on an empty buffer it does nothing (no step)
+R04	flush	relay.c	45	relay_flush	SSFlush	S3	-	review	sends out when buf is empty; otherwise returns 0 and changes nothing (no step)

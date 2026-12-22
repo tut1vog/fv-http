@@ -15,8 +15,8 @@ MT-II-A（[`mt-v2.md`](mt-v2.md)）把语义终极命题与有效终极命题分
 5. **Profile v3 后端空间** `MTHttp.P3B`：profile 是读取器 `mr`，行为是 `PCComp.BStep mr`。单独上下文的轨迹就是 P3 的有序观察（`MTHttp.p3_alone`）；前端上下文的 profile 组合就是 PC 对联合 profile 的拆分（`MTHttp.ppar_is_parchain`）。
 6. **过近似在两种上下文中都成立。** 模拟关系 `MTHttp.SimTo` 是 `CompOver` 关系（`MTHttp.simto_over`），前端上下文用的是 PC 的替换定理。在可模拟子域上得到 `Overapprox`（`MTHttp.h1s_overapprox`）。
 7. **一条贯通的机器证明**（MT30）。HAProxy 分阶段连接模型 `PCHapImpl.IStepH` 被后端 profile `BStep hap_full_mr` 模拟（`MTHttpHap.hap_simto`）。由此，在单独与 nginx 参考前端两种上下文中，它的每个观察都是 profile 的观察（`MTHttpHap.hap_over`），profile 安全迁移到实现（`MTHttpHap.hap_safe`）。同一包含关系的 Profile v3 读法见 `MTHttpHap.hap_p3`。实例非空：实现的一次单独运行提交了一个请求，profile 也有这条观察（`MTHttpHap.hap_alone_read`）。
-8. **整个研究域上 Total 不成立。** 一个组件在什么都没收到时就交付 5 个字节，没有任何后端 profile 能模拟它（`MTHttp.h1_not_total`）。所以任何可表达性结论都必须写在受限域上。
-9. **内部 stage 调用对一切上下文不可见。** 给组件加任意多个不可观察的内部步（例如 HAProxy 分阶段解析中的 stage 调用），在两种上下文中都不改变观察，组件与其加步版本 `ICE` 等价（`MTHttp.stutter_ice`）。单独上下文已经能区分不同的轨迹类（`MTHttp.ice_alone`）。
+8. **模拟关系 `SimTo` 在整个研究域上不是全关系。** 一个组件在什么都没收到时就交付 5 个字节，没有任何后端 profile 能模拟它（`MTHttp.h1_not_total`、`MTHttp.h1_simto_not_total`）。这只排除了 `SimTo` 这一个关系；整个研究域不可表达的正式证明与范围见 [`mt-v4.md`](mt-v4.md) MT-F08（`MTHttp.h1_not_expressive`）。
+9. **静默自循环对一切上下文不可见。** 给组件加不改变状态的静默步，在两种上下文中都不改变观察，组件与其加步版本 `ICE` 等价（`MTHttp.stutter_ice`）。改变状态的内部步（例如 HAProxy 的 stage 调用）不在此列，见 [`mt-v4.md`](mt-v4.md) MT-F09。单独上下文已经能区分不同的轨迹类（`MTHttp.ice_alone`）。
 10. **距离 Exact 还缺什么。** 单独上下文中，反向的有限轨迹包含就给出 `CompUnder`，精确等于轨迹集合相等（`MTHttp.rev_alone_under`、`MTHttp.exact_alone`）。前端上下文中，反向需要 profile 被组件的可见步模拟，这还没有证明；HAProxy 是否满足反向包含也还没有证明。
 
 ## MT-F05：有效命题的约化
@@ -86,7 +86,7 @@ MT-II-A（[`mt-v2.md`](mt-v2.md)）把语义终极命题与有效终极命题分
 | H1 的合法组合恰好是一个属于定义域的组件 | `MTHttp.h1_legal` |
 | Profile 一侧恰好是一个读取器 | `MTHttp.p3b_legal` |
 
-这样没有不合法的组合，也就没有靠空执行得到的平凡等价。代价是：两个**都可变**的组件（例如前端实现与后端实现同时替换）不在本研究域中，需要带逐槽兼容条件的研究域（见「尚未解决的问题」）。
+这样没有不合法的组合。（复审更正：这**不**排除靠空执行得到的平凡等价，`HDom` 不要求初始状态或执行，见 [`mt-v4.md`](mt-v4.md) MT-F09。）代价是：两个**都可变**的组件（例如前端实现与后端实现同时替换）不在本研究域中，需要带逐槽兼容条件的研究域（见「尚未解决的问题」）。
 
 ## MT23：公共观察与对应
 
@@ -145,25 +145,25 @@ MT-II-A（[`mt-v2.md`](mt-v2.md)）把语义终极命题与有效终极命题分
 | 结论 | 定理 | 适用 |
 | --- | --- | --- |
 | `ICE` 组件的单独轨迹相同 | `MTHttp.ice_alone` | 单组件上下文已经区分轨迹类 |
-| 加入任意不可观察的内部步，单独轨迹不变 | `MTHttp.stutter_alone` | 单独 |
+| 加入静默自循环，单独轨迹不变 | `MTHttp.stutter_alone` | 单独 |
 | 同上，位于前端之后 | `MTHttp.stutter_front` | 组合 |
 | 组件与其加步版本 `ICE` | `MTHttp.stutter_ice` | 两种上下文 |
 
-HTTP 含义：HAProxy 把一个请求分成多次 stage 调用解析，调用本身不可观察；这些调用的次数与位置对任何 H1 上下文都不可见。
+复审更正：这里加入的静默步不改变状态（`None => s' = s`），定理只说明静默自循环不可见。HAProxy 的 stage 调用改变解析阶段与缓冲区，不是自循环；它是否 `ICE` 于某个 profile 由端口轨迹是否相等决定（[`mt-v4.md`](mt-v4.md) `MTHttpCompose.ice_iff_traceeq`）。
 
-反过来，单独轨迹相同是否推出 `ICE`（即有限轨迹语义在前端组合下是否组合的）本阶段没有证明；它是 MT29 前端情形的同一个缺口。
+反过来，单独轨迹相同是否推出 `ICE` 本阶段没有证明；MT-II-C 已证明它成立（[`mt-v4.md`](mt-v4.md) MT36）。
 
 ## MT28：表达性证明义务
 
 | 义务 | 要求 | 当前状态 | 依据 |
 | --- | --- | --- | --- |
-| Total | 每个域内实现都有候选 profile | 整个 H1 上**不成立**；可模拟子域上成立（定义） | `MTHttp.h1_not_total`、`MTHttp.h1s_overapprox` |
+| Total | 每个域内实现都有候选 profile | `SimTo` 在整个 H1 上不是全关系；可模拟子域上成立（定义） | `MTHttp.h1_not_total`、`MTHttp.h1s_overapprox` |
 | DomPreserving | 对应保持定义域 | 成立 | `MTHttp.simto_dom` |
 | CompOver | 实现观察包含于模型观察 | 成立，两种上下文 | `MTHttp.simto_over` |
 | CompUnder | 模型观察有实现对应 | 单独上下文：给定反向包含时成立；前端上下文：未证 | `MTHttp.rev_alone_under` |
 | CompExact | 双向观察等价 | 单独上下文：等于轨迹集合相等；前端上下文：未证 | `MTHttp.exact_alone` |
 | SecRel | 全局一致的对应关系 | 未证（依赖 CompExact） | — |
-| Expressive | 整个研究域 | 不成立（Total 失败）；受限域上未证 | — |
+| Expressive | 整个研究域 | 原文写「不成立（Total 失败）」，推理有缺口：`SimTo` 不全不排除其他关系。MT-II-C 用观察见证正式证明不成立（`MTHttp.h1_not_expressive`），并给出精确可表达的最大子域（[`mt-v4.md`](mt-v4.md) MT40） | — |
 | HAProxy 实例 | | Over：已证（两种上下文）；Under：未证 | `MTHttpHap.hap_over` |
 
 ## MT29：反向对应
@@ -174,6 +174,8 @@ HTTP 含义：HAProxy 把一个请求分成多次 stage 调用解析，调用本
 | 单独上下文：Over 加反向包含就是精确等价 | `MTHttp.exact_alone` |
 
 前端上下文还缺的条件：
+
+（MT-II-C 已闭合 1–2：只需要端口轨迹的反向包含，见 [`mt-v4.md`](mt-v4.md) MT37。）
 
 1. **反向模拟。** `PCComp.subst_r` 的反向用法要求 profile `BStep mr` 被组件模拟，而组件有不可观察步，被模拟一侧必须是组件的「可见步」系统（内部步闭包），再证明可见步系统与组件在 `Par` 下轨迹相同。
 2. **有限轨迹语义的组合性。** 若能证明「组件的单独轨迹集合决定其在 `Par` 中的轨迹集合」，单独上下文的精确等价就提升到前端上下文，MT27 的逆命题也随之成立。这是下一阶段的首要引理。
@@ -187,13 +189,13 @@ HTTP 含义：HAProxy 把一个请求分成多次 stage 调用解析，调用本
 | 研究域 | `MTHttp.H1`：HTTP/1.1 后端角色组件，单独或位于 nginx 参考前端之后，有限运行，端口事件观察 |
 | 候选空间 | `MTHttp.P3B`：以读取器为参数的 Profile v3 后端 profile |
 | 公共观察 | 端口事件序列；与 P3 有序观察一致（单独上下文）；响应方向与请求身份缺失 |
-| 已证层级 | `CompOver`（两种上下文）；可模拟子域上 `Overapprox`；整个研究域上 Total 不成立 |
+| 已证层级 | `CompOver`（两种上下文）；可模拟子域上 `Overapprox`；`SimTo` 在整个研究域上不是全关系 |
 | 单组件与组合 | 过近似两者都成立（组合用模拟）；精确等价只在单独上下文中化为轨迹相等 |
 | 贯通证明 | HAProxy `IStepH` → PC 证据 → `PCHap.HBStep` → `BStep hap_full_mr` → H1 两种上下文的 `CompOver` 与安全迁移 → P3 有序观察包含（`MTHttpHap.hap_simto`、`MTHttpHap.hap_over`、`MTHttpHap.hap_safe`、`MTHttpHap.hap_p3`），实例非空（`MTHttpHap.hap_alone_read`） |
 | 未完成 | 反向对应（前端上下文、HAProxy 实例）；可变的双组件组合；SD v1.0 在 H1 观察上的接入；`R_HTTP` 与 `EffectiveCQFor` |
 | 与 SD v1.0、PES 的关系 | SD v1.0 的载体是跳的读写边界（`MTBridge.sd_v10`），H1 观察中有 `BRecv` 写出与 `BRead` 提交，但从 H1 观察到 SD 载体的映射未定义；PES 链级接口与 `CFront` 共用 PC 拆分，形式对应未证 |
 
-结论：在当前 HTTP 研究域中，Profile v3 后端空间**过近似**可模拟的实现（含 HAProxy 分阶段模型），并且这对组合上下文同样成立；**精确可表达性**还缺反向对应与有限轨迹组合性两步，整个研究域上则因 Total 失败而不可能。
+结论：在当前 HTTP 研究域中，Profile v3 后端空间**过近似**可模拟的实现（含 HAProxy 分阶段模型），并且这对组合上下文同样成立；**精确可表达性**还缺反向对应与有限轨迹组合性两步。（复审更正：原文「整个研究域上则因 Total 失败而不可能」推理有缺口；整个研究域不可表达由 [`mt-v4.md`](mt-v4.md) MT-F08 正式证明，且该研究域比现实 HTTP 后端宽得多。组合性与反向对应在 MT-II-C 中闭合。）
 
 ## 检查
 

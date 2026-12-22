@@ -1513,7 +1513,7 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3Joint.witness_joint`、`P3Joint.jinit_needed`、`P3Joint.jpres_needed` | 合成编解码器上的非空实例；联合初始条件与联合保持都不可去掉 | — |
 | `P3Joint.p3_joint_baseline` | 以上结论的汇总 | — |
 
-## 32. Profile 符合性 PC（PC01–PC120）
+## 32. Profile 符合性 PC（PC01–PC130）
 
 见 [`pc.md`](pc.md)。不修改任何已有定义。
 
@@ -1575,6 +1575,8 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `PCStaged.staged_graph` | 满足三条局部义务的分段解析，任何一串调用的结论都是整体解析器在已消费加缓冲区上的结论 | `StagedContract` |
 | `PCNgxConnRun.conn_witness_profile` | 该运行的投影是带相同标签的 `CNStep` 运行 | 同上 |
 | `PCNgxCover.idec_acc11` | 一个 HTTP/1.1 请求经请求行、头部、处理器、`process_request_header`、无请求体与保活决定被转发 | 局部合同取函数模型 |
+| `PCSynth.synth_evidence`、`PCSynth.synth_conforms` | 合成中继的实现侧模型对其连接模型满足四条义务，因此在环境上符合（PC125，方法接入测试，不是 HTTP 实现） | 收到的字节都小于 256；累计不超过 `max` |
+| `PCSynth.synth_witness` | 合成中继有一条两次内部搬移、观察为一次接收一次送出的可达运行 | — |
 
 ## 37. Profile 3.0 P3-III-D1（A01–A10）
 
@@ -1895,13 +1897,13 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTCharacterization.eqpres_needs_onto` | 缺少满射时等价保持失败 | — |
 | `MTHttp.simto_over` | 模拟关系在单独与前端两种上下文中都是 `CompOver` | — |
 | `MTHttp.h1s_overapprox` | 可模拟子域上 Profile v3 后端空间过近似 | — |
-| `MTHttp.h1_not_total` | 存在没有任何后端 profile 能模拟的组件 | — |
-| `MTHttp.stutter_ice` | 加入不可观察内部步的组件与原组件上下文等价 | 定义域 |
+| `MTHttp.h1_not_total` | 存在没有任何后端 profile 能模拟的组件（只关于 `SimTo`；不可表达性见第 54 节） | — |
+| `MTHttp.stutter_ice` | 加入静默自循环的组件与原组件上下文等价 | 定义域 |
 | `MTHttp.exact_alone` | 单独上下文中精确等价就是有限轨迹集合相等 | 模拟、反向包含 |
 | `MTHttpHap.hap_over` | HAProxy 分阶段模型的观察在两种上下文中都是后端 profile 的观察 | PC 局部合同 H8a–H8g（模型层） |
 | `MTHttpHap.hap_p3` | 同一包含的 Profile v3 有序观察读法 | 同上 |
 
-## 53. Profile 3.0 P3-IV-C（P3-146–P3-155）
+## 54. Profile 3.0 P3-IV-C（P3-146–P3-155）
 
 见 [`p3-v17.md`](p3-v17.md)。本轮是冻结前审计，没有新模型。
 
@@ -1910,6 +1912,61 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `P3PreFreeze.p3_stages` | 二十一个阶段基线命题同时成立 | — |
 | `P3PreFreeze.p3_matrix` | 关系矩阵的十二项：`StepSim ⇒ SObsLe ⇒ OObsLe ⇒ VObsLe` 与各步反向的反例，`SObsLeBy eq ⇔ SObsLe`，`KStep ⇒ KTrace`，`KTrace ⇒ KBy R`，`KBy ⇏ KTrace`，`PObsLe ⇒ ObsLe` 与反向反例 | 顺序与可见观察限选项类型；`KBy R` 要求 `R` 自反 |
 | `P3PreFreeze.p3_prefreeze` | 统一入口：上面两项的合取 | — |
+
+## 54. 元理论 MT-II-C（MT-F08–MT-F10、MT31–MT40）
+
+见 [`mt-v4.md`](mt-v4.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTExpressiveness.witness_not_expressive` | 有观察见证的研究域不过近似、不可表达 | 一元上下文见证 |
+| `MTHttp.h1_not_expressive` | 完整 H1 不可表达 | 研究域比现实 HTTP 后端宽 |
+| `MTHttp.silent_move_visible` | 改变状态的静默步可以改变观察，破坏上下文等价 | — |
+| `MTHttp.dom_not_init` | 定义域中有无初始状态、无轨迹、被每个 profile 模拟的组件 | — |
+| `MTHttpEff.h1_no_rawrep` | 完整 H1 没有有效原始表示 | 任意标准 |
+| `MTHttpEff.h1_no_class_code` | 没有 `list nat` 编码触到每个上下文等价类 | 任意标准 |
+| `MTHttpEff.h1e_rawrep` | 有效子研究域有原始表示，并经恒等嵌入保持观察 | 代码索引的读取器族与前端族 |
+| `MTPortTrace.par_fintrace` | `Par` 的观察轨迹 = 端口条件 ∧ 左轨迹 ∧ 右端口轨迹 | 同步读端口标签，左组件全部可见 |
+| `MTPortTrace.par_trace_eq` | 右组件端口轨迹相等推出组合观察相等 | 同上 |
+| `MTPortTrace.raw_sync_breaks` | 同步读内部事件时组合性失败 | — |
+| `MTHttpCompose.ice_iff_traceeq` | H1 中上下文等价恰好是端口轨迹相等 | 定义域 |
+| `MTHttpCompose.rev_ctx` | 反向端口轨迹包含推出每个上下文中的反向包含 | — |
+| `MTHttpCompose.seceq_iff_traceeqp` | 组件与 profile 安全等价恰好是端口轨迹相等 | 定义域 |
+| `MTHttpCompose.h1x_expressive` | 可表示子域上 Profile v3 后端空间精确可表达 | — |
+| `MTHttpCompose.exacton_front` | 环境相对精确性在前端保证环境时提升到前端上下文 | 前端保证 |
+| `MTHttpCompose.exacton_not_wider` | 受限环境上的精确性不推广到全部轨迹 | — |
+| `MTHttpBuf.buf_ctx` | 缓冲式后端与 `BStep mr` 在一切 H1 上下文中观察相等 | 任意读取器 |
+| `MTHttpBuf.buf_hap_exec` | 用 HAProxy 解析器时缓冲式后端有提交请求的执行 | — |
+
+## 55. 元理论 MT-II 收尾与 MT-III-A（MT-F11、MT-F12、MT41–MT50）
+
+见 [`mt-v5.md`](mt-v5.md)。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTHttpCompose.h1w_expressive_iff` | 限制实现成员资格后精确可表达 ⇔ 限制内的定义域组件都可表示 | 固定上下文与候选语义 |
+| `MTHttpCompose.h1x_maximal` | H1X 可表达且最大 | 同上 |
+| `MTHttpEff.indexed_not_raw` | 可索引不推出原始表示 | — |
+| `MTHttpEff.h1e_expressive` | 有效子研究域上族内读取器空间精确可表达 | — |
+| `MTSufficiency.obs_sufficient_iff` | 观察充分 ⇔ 可达执行上同观察同判决 | — |
+| `MTSufficiency.witness_unique` | 观察层见证在可达观察上唯一 | — |
+| `MTSufficiency.refine_sufficient` | 观察精化保持充分性 | 可达执行上区分不少 |
+| `MTSufficiency.sd_correct_iff` | SD 正确 ⇔ 存在满足 SD 匹配的观察层见证 | — |
+| `MTSufficiency.stage1_blocks` | 观察不充分时任何 SD 都不正确 | — |
+| `MTSufficiency.stage2_blocks` | SD 映射合并标准区分的执行时任何 SD 谓词都不正确 | — |
+| `MTHttpCrit.hobs_img` | H1 执行层的可达运行投影恰好是 H1 单独观察 | — |
+| `MTHttpCrit.buf_commit_sufficient` | 后端提交完整性在缓冲式后端的端口观察上充分 | 任意读取器、任意 `Rq` |
+| `MTHttpCrit.hidden_insufficient` | 读内部状态的标准一般不充分 | — |
+| `MTHttpCrit.buf_sd_reduces` | 相对 `CommitOK` 的 SD 正确性化为观察上的 `SDMatches` | — |
+
+## 58. Profile 3.0 P3-FINAL（P3-F11、P3-156–P3-160）
+
+见 [`p3-final.md`](p3-final.md)。Profile 3.0 — FROZEN；冻结清单 `docs/p3-v3-frozen.txt`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `P3Final.p3_compat` | 与 Profile v1、v2 的兼容性：`P3Conservative ∧ P3RefineEmbed` | 各项的前提照原文（`Progress`；`WellFormedPlus`、`Compatible`、`ExtContract`） |
+| `P3Final.p3_final` | 冻结入口：兼容性与 `P3PreFreeze`（全部阶段基线、关系矩阵十二项） | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

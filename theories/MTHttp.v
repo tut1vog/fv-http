@@ -43,16 +43,35 @@
 
     MT27, contextual equivalence.  [ice_alone]: [ICE] components have
     the same [CAlone] traces (the alone context already separates trace
-    classes).  [stutter_alone] and [stutter_front]: adding silent steps
-    (such as HAProxy's unobserved stage calls) changes no observation in
-    any context, so a component and its stuttering variant are [ICE]
-    ([stutter_ice]).
+    classes).  [stutter_alone] and [stutter_front]: adding silent
+    self-loops (a new silent event whose step leaves the state
+    unchanged, [None => s' = s]) changes no observation in any context,
+    so a component and its self-loop variant are [ICE] ([stutter_ice]).
+    This is invariance under silent self-loops only.  A silent step that
+    changes the state (HAProxy's stage calls change the stage and the
+    buffer) can change what is observed later: [silent_move_visible].
+    Whether a component with state-changing internal steps is [ICE] to
+    another is answered by port-trace equality ([MTHttpCompose.ice_iff_traceeq]).
 
     MT28, obligations.  [simto_dom] (DomPreserving), [simto_over]
-    (CompOver); [h1_not_total]: no profile simulates a component whose
-    first observed event delivers bytes that were never sent, so Total
-    fails on the full domain and every expressiveness claim needs a
-    restricted domain.
+    (CompOver); [h1_simto_not_total]: no profile simulates [cdlv], a
+    component whose first observed event delivers bytes that were never
+    sent.  That is a statement about the relation [SimTo] only.  MT-F08:
+    [cdlv_witness]: [cdlv] has an alone observation that no profile of
+    [P3B] produces, so by [MTExpressiveness.witness_not_over] no relation
+    at all over-approximates on the full domain ([h1_not_overapprox])
+    and the full domain is not expressive ([h1_not_expressive]).  [HComp]
+    admits arbitrary state machines over the port labels, more than
+    HTTP back ends: [cdlv] reports a delivery on an empty connection.  The
+    result does not say that Profile v3 fails to express real HTTP
+    implementations.
+
+    MT-F09, non-emptiness.  [HDom] is a condition on the environment
+    only.  [HasInit] (an initial state) and [HasExec] (a non-empty alone
+    port trace) are separate obligations: [cnone] is in the domain with
+    no initial state, every profile simulates it and it has no trace in
+    any context ([dom_not_init]); [cidle] has an initial state and no
+    step ([init_not_exec]); [exec_init]: [HasExec] implies [HasInit].
 
     MT29, reverse direction.  [rev_alone_under]: a reverse inclusion of
     finite traces gives [CompUnder] in [CAlone]; [exact_alone]: in
@@ -62,7 +81,7 @@
     docs/mt-v3.md.  No axiom. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Spec CompStream CompTrace ReqFwd Pair ReqFwdSp ChainTrace INVCore INVEvent
-  PCCore PCChain PCComp PCEvid P3Core P3Ord P3PC MTUniverse MTSemantics MTContext MTExpressiveness MTEquivalence.
+  PCCore PCChain PCComp PCEvid P3Core P3Ord P3PC MTUniverse MTSemantics MTContext MTExpressiveness MTEquivalence MTPortTrace.
 Import ListNotations.
 
 Definition pst : Type := CompTrace.st byte qwrite request.
@@ -339,9 +358,117 @@ Section NotTotal.
     match goal with H : _ <= length _ |- _ => cbn in H; inversion H end.
   Qed.
 
-  Theorem h1_not_total_expressive : ~ Total (U := H1 Q) (PS := P3B Q) SimTo.
+  (** The relation [SimTo] is not total.  This alone says nothing about
+      other relations. *)
+  Theorem h1_simto_not_total : ~ Total (U := H1 Q) (PS := P3B Q) SimTo.
   Proof. intros T. destruct (T cdlv cdlv_dom) as (mr & S). exact (h1_not_total mr S). Qed.
+
+  (** MT-F08: no profile has the observation of [cdlv]. *)
+  Lemma bstep_init_dlv mr d b : 0 < d -> BStep mr (CompTrace.init byte qwrite request) (BDlv d) b -> False.
+  Proof.
+    intros Hd S. inversion S; subst. match goal with H : CompTrace.Step _ _ _ _ _ _ _ _ _ |- _ => inversion H; subst end.
+    match goal with H : d <= length _ |- _ => cbn in H end. lia.
+  Qed.
+
+  Lemma cdlv_alone : ctrace cdlv CAlone [PR (BDlv 5)].
+  Proof.
+    exists [BDlv 5]. split; [|reflexivity]. exists [(false, tt, true)], true. split; [|reflexivity].
+    apply (HNext _ _ _ _ [] false tt true); [apply HInit; reflexivity|split; [split; reflexivity|exact Logic.I]].
+  Qed.
+
+  Lemma no_profile_dlv mr : ~ ptrace mr CAlone [PR (BDlv 5)].
+  Proof.
+    intros (t0 & F & E). destruct t0 as [|b [|b' t0]]; try discriminate E. injection E as Eb. subst b.
+    apply fintrace_vrun in F as (s0 & s & I0 & R). unfold SInit in I0. subst s0.
+    destruct (vis_cons pst bev (BStep mr) _ (BDlv 5) [] s R) as (b & Sb & _). exact (bstep_init_dlv mr 5 b ltac:(lia) Sb).
+  Qed.
+
+  Theorem cdlv_witness : ObsWitness (U := H1 Q) (PS := P3B Q) cdlv.
+  Proof.
+    split; [exact cdlv_dom|]. intros mr _. exists CAlone, tt, [PR (BDlv 5)]. split; [|split].
+    - apply h1_legal. exists cdlv. split; [reflexivity|exact cdlv_dom].
+    - exists [PR (BDlv 5)]. split; [exact cdlv_alone|reflexivity].
+    - intros (t & T & E). cbn in T, E. subst t. exact (no_profile_dlv mr T).
+  Qed.
+
+  Theorem h1_not_overapprox : ~ Overapprox (U := H1 Q) (PS := P3B Q).
+  Proof. exact (witness_not_over (H1 Q) (P3B Q) cdlv cdlv_witness). Qed.
+
+  Theorem h1_not_expressive : ~ Expressive (U := H1 Q) (PS := P3B Q).
+  Proof. exact (witness_not_expressive (H1 Q) (P3B Q) cdlv cdlv_witness). Qed.
 End NotTotal.
+
+(** Alone observations are port traces under [PR]. *)
+Lemma map_pr_inj (t0 t1 : list bev) : map (@PR nev bev) t0 = map PR t1 -> t0 = t1.
+Proof.
+  revert t1. induction t0 as [|x t0 IH]; intros [|y t1] E; try discriminate E; [reflexivity|].
+  injection E as -> E. f_equal. exact (IH t1 E).
+Qed.
+
+Theorem alone_iff c t0 : ctrace c CAlone (map PR t0) <-> FinTrace (hs c) (he c) bev (hinit c) (hstepE c) (hlab c) t0.
+Proof.
+  split; [intros (t1 & F & E); apply map_pr_inj in E; subst t1; exact F|intros F; exists t0; auto].
+Qed.
+
+Theorem palone_iff mr t0 : ptrace mr CAlone (map PR t0) <-> FinTrace pst bev bev SInit (BStep mr) (@Some bev) t0.
+Proof.
+  split; [intros (t1 & F & E); apply map_pr_inj in E; subst t1; exact F|intros F; exists t0; auto].
+Qed.
+
+(** ** MT-F09: non-emptiness is a separate obligation *)
+Definition HasInit (c : HComp) : Prop := exists s, hinit c s.
+Definition HasExec (c : HComp) : Prop :=
+  exists t0, t0 <> [] /\ FinTrace (hs c) (he c) bev (hinit c) (hstepE c) (hlab c) t0.
+
+Theorem exec_init c : HasExec c -> HasInit c.
+Proof. intros (t0 & _ & F). apply fintrace_vrun in F as (s0 & _ & I0 & _). exists s0. exact I0. Qed.
+
+Definition cnone : HComp := HC unit unit (fun _ => False) (fun _ _ _ => False) (fun _ => None) (fun _ => True).
+Definition cidle : HComp := HC unit unit (fun _ => True) (fun _ _ _ => False) (fun _ => None) (fun _ => True).
+
+Theorem dom_not_init : HDom cnone /\ ~ HasInit cnone /\ (forall mr, SimTo cnone mr) /\ forall C t, ~ ctrace cnone C t.
+Proof.
+  split; [intros s e s' St; destruct St|split; [intros (s & []) |split]].
+  - intros mr. exists (fun _ _ => True). split; [intros c []|intros c a e c' _ _ (St & _); destruct St].
+  - intros [|f] t T.
+    + destruct T as (t0 & F & _). apply fintrace_vrun in F as (s0 & _ & [] & _).
+    + apply fintrace_vrun in T as (s0 & _ & (_ & []) & _).
+Qed.
+
+Theorem init_not_exec : HDom cidle /\ HasInit cidle /\ ~ HasExec cidle.
+Proof.
+  split; [intros s e s' St; destruct St|split; [exists tt; exact Logic.I|]].
+  intros (t0 & N & F). apply fintrace_vrun in F as (s0 & s & _ & R).
+  destruct R as [|? ? ? ? ? (St & _)|? ? ? ? ? ? (St & _)]; [exact (N eq_refl)|destruct St|destruct St].
+Qed.
+
+(** A silent step that changes the state is not a self-loop: [cmv true]
+    moves silently from 0 to 1, where it can close; [cmv false] cannot
+    leave 0. *)
+Definition cmv (sil : bool) : HComp :=
+  HC nat bool (fun n => n = 0)
+    (fun n e m => (e = true /\ n = 1 /\ m = 2) \/ (e = false /\ sil = true /\ n = 0 /\ m = 1))
+    (fun e => if e then Some BClose else None) (fun _ => True).
+
+Theorem silent_move_visible (Q : hobs -> Prop) :
+  HDom (cmv false) /\ HDom (cmv true) /\ ctrace (cmv true) CAlone [PR BClose] /\
+  (~ ctrace (cmv false) CAlone [PR BClose]) /\ (~ ICE (U := H1 Q) (cmv false) (cmv true)).
+Proof.
+  assert (Df : HDom (cmv false)) by (intros s e s' _ _; exact Logic.I).
+  assert (Dt : HDom (cmv true)) by (intros s e s' _ _; exact Logic.I).
+  assert (T : ctrace (cmv true) CAlone [PR BClose]).
+  { exists [BClose]. split; [|reflexivity]. apply fintrace_vrun. exists 0, 2. split; [reflexivity|].
+    refine (VSil 0 false 1 _ _ (conj (or_intror (conj eq_refl (conj eq_refl (conj eq_refl eq_refl)))) Logic.I) eq_refl _).
+    exact (VVis 1 true BClose 2 [] 2 (conj (or_introl (conj eq_refl (conj eq_refl eq_refl))) Logic.I) eq_refl (VNil 2)). }
+  assert (N : ~ ctrace (cmv false) CAlone [PR BClose]).
+  { intros (t0 & F & E). apply fintrace_vrun in F as (s0 & s & I0 & R). cbn in I0. subst s0.
+    inversion R as [|? e ? ? ? (St & _) _ _|? e ? ? ? ? (St & _) _ _]; subst.
+    - discriminate E.
+    - destruct St as [(_ & D & _)|(_ & D & _)]; discriminate D.
+    - destruct St as [(_ & D & _)|(_ & D & _)]; discriminate D. }
+  split; [exact Df|split; [exact Dt|split; [exact T|split; [exact N|]]]].
+  intros I. apply N. exact (proj2 (ice_alone Q _ _ I [PR BClose]) T).
+Qed.
 
 (** ** MT29: the reverse direction in the alone context *)
 Section Reverse.
