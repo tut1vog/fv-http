@@ -163,8 +163,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | CO-08：nginx 接进 T₁ | 完成到 IStep：语言扩充、切分一致、判定忠实、组合键反例；C 到 IStep 依赖 IV-II-C2；`make check-jdc` | [`jd-c-co08-v1.md`](jd-c-co08-v1.md) |
 | JD-C-IV（JDC31–JDC40） | 完成：复杂度分解与描述依赖的度量，独立描述要求与非退化准则，写方证据（CO-09 模型层），候选无关的事实接口，知识表示差距，五个问题的回答；`make check-jdc` | [`jd-c-iv-v1.md`](jd-c-iv-v1.md) |
 | CO-10：独立的长度字段读方 | 完成，限正常请求类；五个问题中第 2、4 问有条件肯定，第 3 问仍未决；下一步 CO-11；`make check-jdc` | [`jd-c-co10-v1.md`](jd-c-co10-v1.md) |
-| CO-11（第一部分）：单独的 LF | 完成并停止：参数 PA-08 的三个取值出自 RFC；nginx 模型取「当行尾」；模型内的 Q-END 见证；不改变准入状态；chunked 不做，扩展设计归属待 JD 与 TD 确认；`make check-jdc` | [`jd-c-co11-v1.md`](jd-c-co11-v1.md) |
+| CO-11（第一部分）：单独的 LF | 完成并停止：参数 PA-08 的三个取值出自 RFC；nginx 模型取「当行尾」；模型内的 Q-END 见证；不改变准入状态；chunked 不做，后续设计已转交 TD；`make check-jdc` | [`jd-c-co11-v1.md`](jd-c-co11-v1.md) |
 | JD-C-V（JDC-F10–F14、JDC41–JDC50） | 完成：评审修订，研究域与限制来源登记，表达限制分项，准入对象分开，候选评价契约第一版与试登记；JDC 进入等待候选提交；`make check-jdc` | [`jd-c-v-v1.md`](jd-c-v-v1.md) |
+| JDC-FINAL（JDC-F15–F20） | 完成：证据不足的表述，关系与适用范围分开，登记校验与回归测试，证据变化分类，数学比较与研究优先级分开，TD 接口 TI-01 至 TI-04；CO-06 部分解决；契约 `jdc-contract/1.1` 冻结，JDC 等待候选提交；`make check-jdc` | [`jdc-final-v1.md`](jdc-final-v1.md) |
 | 具体实现验证 IV-II-B3（IV41–IV50） | 完成：Host 合同 N8d 改为一体化构建中的机器证明；`ngx_http_process_host` 的函数体证明；N8i2 缩减为两个处理函数。同时更正两个定理的适用域表述（IV-F07），把跨构建边界从局部合同移到组合结论（IV-F08）。下一步 IV-II-B4（其余处理函数与 `process_request_header`）、IV-II-C | [`iv-v5.md`](iv-v5.md) |
 | 联合设计评审 JD-II-B（JD21–JD30）与 JD-F06–F10 | 完成：系统级研究对象、四个层次与最弱条件、过度与不足及双向近似、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵；JD-II-A 矩阵按研究域重分；评价程序的类型校验与执行记录投影 | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) |
 | 具体实现验证 IV-II-B4（IV51–IV60） | 完成：N8f 改为一体化构建中的机器证明，拆出环境前提 N8f3 与人工审查 N8f4；N8i2 删除；五个局部合同同时实例化（N8q）。同时登记服务器名的状态对应缺口（IV-F09），区分三种非空性（IV-F10）。下一步先评估 IV-II-C（调用组合与状态保持）的必要范围 | [`iv-v6.md`](iv-v6.md) |

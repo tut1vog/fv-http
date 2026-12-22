@@ -2416,6 +2416,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `JCContract.verdict_stable` | 逐维度比较的结论不是「证据不足」时，任何补全证据的方式都给出同一结论 | — |
 | `JCContract.insufficient_open`、`JCContract.insufficient_not_defect` | 「证据不足」有两种补全给出不同结论；对每一方都有补全使它不处于严格劣势 | — |
 
+## 评价契约的修订与冻结 JDC-FINAL（JDC-F15–F20）
+
+见 [`jdc-final-v1.md`](jdc-final-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `JCContract.insufficient_one_sided`、`JCContract.one_sided_example` | 一方已有优于对方的维度时，任何补全都不让对方严格占优 | — |
+| `JCContract.equal_iff` | 结论为 EQUAL 当且仅当每个维度都已知且相同 | — |
+| `JCContract.revision_unprotected` | 推翻已知维度或增加维度会改变已判出的结论；增加维度不是补全 | 例子 |
+
 ## 设计章程与基本假设审查 TD-I（TD01–TD10）
 
 见 [`td-v1.md`](td-v1.md)。不定义候选，不修改任何冻结定义。
