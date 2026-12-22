@@ -1,0 +1,403 @@
+{
+ "search_scope": "search-log.json 的 25 个定向检索主题，不含系统的引用追踪",
+ "independent_review": "未进行；N3 及以上只是候选",
+ "assessments": [
+  {
+   "claim": "LC-01",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "核与分解；粗糙集可定义性、视图决定性是同一命题",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-02",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "LC-01 的限制版",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-03",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "蕴涵与等价的初等区别",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-04",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "上近似与满射消去",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-05",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "最粗强保持划分的无算子情形",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-06",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "鸽巢原理",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-07",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "reason": "标准对角线论证放入抽象的观察模型",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-08",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "像与逆像的伴随",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-09",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "reason": "满抽象的抽象形状；Onto 假定了可定义性",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-10",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "观察等价非同余的小反例",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-11",
+   "mathematics": "N1",
+   "mechanisation": "N2",
+   "domain": "N2",
+   "reason": "迹满抽象的方法已知；HTTP/1 连接语义上的证明是适配工作",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-12",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N2",
+   "reason": "行列等价是已知的；它恰好等于边界三元组是协议内容",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-13",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "矩形性质",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-14",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N2",
+   "reason": "非同余现象已知；「任何读方摘要都补不回来」的量化形式针对组件组合",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-15",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "确定答案的三值形式",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-16",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "与彻底语义的已知差别同型",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-17",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N0",
+   "reason": "量词的初等性质",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-18",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "reason": "具体投影的反例",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-19",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "上下文等价的极大性",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-20",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N2",
+   "reason": "探针论证已知；结论约束了只看所取字节的读方类",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-21",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N2",
+   "reason": "右同余下界的方法已知；量化到部分消费的边界",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-22",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N2",
+   "reason": "以报文语言为接口的合同；组合论证很短",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-23",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "reason": "最弱保证",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-24",
+   "mathematics": "N1",
+   "mechanisation": "UNASSESSED",
+   "domain": "N2",
+   "reason": "前缀码是经典概念；HTTP 完整宽松文法满足它不是自动的",
+   "condition": "ironhttp 与 lean-http1 有相近陈述，须先对照"
+  },
+  {
+   "claim": "LC-25",
+   "mathematics": "N1",
+   "mechanisation": "UNASSESSED",
+   "domain": "N2",
+   "reason": "不同选择的读方在公共语言上一致，是合同与 LC-31 的组合",
+   "condition": "同上"
+  },
+  {
+   "claim": "LC-26",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "可靠而不完备",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-27",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "reason": "与合同归责相似，但没有监控语义",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-28",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "reason": "前缀码与即时可译的等价；加入观察与关系解码器。EV 阶段对它的评价为 N2，本轮就数学部分取较低档",
+   "condition": "与 docs/ev-v3.md 的差别来自拆分维度"
+  },
+  {
+   "claim": "LC-29",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "reason": "确定答案与可能答案",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-30",
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N2",
+   "reason": "拟合总可能；作为评价标准的防线有领域意义",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-31",
+   "mathematics": "UNASSESSED",
+   "mechanisation": "N2",
+   "domain": "N3",
+   "reason": "跨全部选择的一致性是新的领域陈述；一般数学部分没有可比定理",
+   "condition": "候选；沿用 docs/ev-v4.md 第 9 节的限定：lean-http1 的边界定理更早，不称首个形式化证明；须独立评审"
+  },
+  {
+   "claim": "LC-32",
+   "mathematics": "N0",
+   "mechanisation": "N2",
+   "domain": "N1",
+   "reason": "解析器正确性；机械化量大",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-33",
+   "mathematics": "N1",
+   "mechanisation": "N2",
+   "domain": "N2",
+   "reason": "Moore 族理论已知；具体语言族在交下封闭需要逐项证明",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-34",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "reason": "迭代关系的迹语言刻画",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-35",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "reason": "接口闭包上的安全；与最弱保证同一论证",
+   "condition": "无"
+  },
+  {
+   "claim": "LC-36",
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "reason": "逐点提升是常规论证；必要性的失败说明了可达性的作用",
+   "condition": "lift 晚于基线，按 d3e4eb4 评价"
+  }
+ ],
+ "lists": {
+  "classical": [
+   "LC-01",
+   "LC-02",
+   "LC-03",
+   "LC-04",
+   "LC-05",
+   "LC-06",
+   "LC-08",
+   "LC-10",
+   "LC-13",
+   "LC-15",
+   "LC-16",
+   "LC-17",
+   "LC-19",
+   "LC-26",
+   "LC-29",
+   "LC-30",
+   "LC-07",
+   "LC-09",
+   "LC-23",
+   "LC-27",
+   "LC-28",
+   "LC-34",
+   "LC-18",
+   "LC-35",
+   "LC-36"
+  ],
+  "domain": [
+   "LC-31",
+   "LC-11",
+   "LC-12",
+   "LC-14",
+   "LC-20",
+   "LC-21",
+   "LC-22",
+   "LC-24",
+   "LC-25",
+   "LC-32",
+   "LC-33"
+  ],
+  "general_mathematics": [],
+  "insufficient_evidence": [
+   "LC-24",
+   "LC-25",
+   "LC-31"
+  ]
+ },
+ "general_mathematics_note": "本轮没有一条命题有证据列为一般数学创新。最可能产生这类结果的位置见 docs/lr-v1.md 第 9 节",
+ "next": [
+  {
+   "id": "LN-1",
+   "priority": 1,
+   "line": "LR-IV 与 LR-V 合并提前",
+   "question": "在允许拒绝、部分消费和多种读方选择的条件下，报文语言 M 上「安全」「不拒绝」「流式」三项各自等价于哪一类编码条件？",
+   "refuted_by": "找到已有定理直接覆盖三项；或加入部分消费后等价不再成立",
+   "why": "LK-26、LK-27 已给出单读方的精确对应，且能直接约束 TD-α"
+  },
+  {
+   "id": "LN-2",
+   "priority": 2,
+   "line": "LR-II",
+   "question": "固定继续与组合两类操作后，对 Q-CROSS、Q-END 完备的最粗观察是什么，是否有限？",
+   "refuted_by": "最粗观察就是全部字节或全部未消费长度，没有更粗的可用表示",
+   "why": "LK-05、LK-06 说明没有操作时完备性不提供指导；这是评价未来 Profile 的准则"
+  },
+  {
+   "id": "LN-3",
+   "priority": 3,
+   "line": "LR-VI",
+   "question": "能否给出不依赖答案构造的可检验条件，使照抄答案的候选被排除而真实机制不被排除？",
+   "refuted_by": "任何只看候选与案例的条件都被某个照抄候选满足",
+   "why": "LK-31 指出一致性与蕴涵不够"
+  },
+  {
+   "id": "LN-5",
+   "priority": 4,
+   "line": "LR-IV",
+   "question": "把读方义务限制到固定语言下可达的历史之后，合同对该语言的全部写方是否既可靠又必要？它与已有的可达性不变式、最一般环境方法是什么关系？",
+   "refuted_by": "可达性不得不借助「此前边界都安全」来定义；或存在限制后仍不必要的读方",
+   "why": "LK-38；等待 TD-IV-C 的可达历史合同"
+  },
+  {
+   "id": "LN-4",
+   "priority": 5,
+   "line": "先例核对",
+   "question": "ironhttp、lean-http1 与 Proven-Commons 的边界定理与 rfc_code、req_unique 的关系是什么？",
+   "refuted_by": "—（事实核对）",
+   "why": "决定 LC-24、LC-25、LC-31 能否作为领域贡献陈述"
+  }
+ ],
+ "stop": [
+  {
+   "what": "继续为 ObsSufficient 写新的等价形式或单纯的核、商定理",
+   "why": "LK-01 至 LK-05：已是初等结果"
+  },
+  {
+   "what": "把「充分且最小」单独作为 Profile 的成果",
+   "why": "没有操作时最粗的充分观察就是答案本身"
+  },
+  {
+   "what": "把三值判断、确定答案或非同余反例表述为新理论",
+   "why": "LK-16、LK-18、LK-19"
+  },
+  {
+   "what": "用逻辑一致加蕴涵来支持「解释了历史案例」",
+   "why": "LK-31"
+  }
+ ]
+}

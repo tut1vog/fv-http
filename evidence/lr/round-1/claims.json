@@ -1,0 +1,566 @@
+[
+ {
+  "id": "LC-01",
+  "theorems": [
+   "MTSufficiency.obs_sufficient_iff"
+  ],
+  "statement": "存在观察上的谓词 Q_O 使可达执行上 Q(t) ↔ Q_O(β(t))，当且仅当 Q 在 β 的每个可达纤维上取值相同",
+  "quantifiers": "任意类型 T、O，任意 β、Q；只量化可达执行",
+  "assumptions": "无",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "谓词经映射分解的条件是映射的核包含于谓词的核",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-02",
+  "theorems": [
+   "PSRealize.expressible_iff",
+   "PFExpress.Expressible"
+  ],
+  "statement": "规约性质在可实现行为 W 上可精确表达，当且仅当它在每个可实现的观察类上取值相同",
+  "quantifiers": "任意 U、B、π、W、S",
+  "assumptions": "无",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "同 LC-01，限制到子集 W",
+  "only_set_theory": "YES",
+  "maturity": "GENERIC",
+  "object": "LO-05"
+ },
+ {
+  "id": "LC-03",
+  "theorems": [
+   "PFExpress.preserves_not_expresses"
+  ],
+  "statement": "存在系统与抽象，使模型性质保持规约性质但不精确表达它",
+  "quantifiers": "存在量词，有限反例",
+  "assumptions": "无",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "蕴涵弱于等价：可靠不推出精确",
+  "only_set_theory": "YES",
+  "maturity": "GENERIC",
+  "object": "LO-05"
+ },
+ {
+  "id": "LC-04",
+  "theorems": [
+   "MTSufficiency.canonical_witness",
+   "MTSufficiency.witness_unique"
+  ],
+  "statement": "若充分，则可能像 Dia(o)=∃t 可达, β(t)=o ∧ Q(t) 是一个见证；任意两个见证在可达像上一致",
+  "quantifiers": "同 LC-01",
+  "assumptions": "见证存在",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "沿满射到像的分解唯一；见证是直像",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-05",
+  "theorems": [
+   "MTPropExpr.suff_iff_incl",
+   "MTPropExpr.fameq_coarsest"
+  ],
+  "statement": "性质族的「答案全同」关系是最粗的充分核；任何充分核都包含于它",
+  "quantifiers": "任意性质族；可达域 W",
+  "assumptions": "无",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "映射族联合核的极大性",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-06",
+  "theorems": [
+   "MTMinimal.class_bound",
+   "MTMinimal.count_not_sufficient"
+  ],
+  "statement": "若抽象有表达力，则两两可区分的实现数不超过抽象等价类的代表数；反之只比较个数不能推出表达力",
+  "quantifiers": "任意有限代表列表与有限实现列表",
+  "assumptions": "表达力（上半）",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "鸽巢原理及其逆的反例",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-07",
+  "theorems": [
+   "MTRelDec.no_total_abstract",
+   "MTComput.diagonal"
+  ],
+  "statement": "在所给可计算性模型中，存在充分的观察与性质，其观察上的判定不能由任何全程序实现",
+  "quantifiers": "任意满足枚举与取反封闭的抽象模型",
+  "assumptions": "程序可枚举；模型对取反封闭",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "信息充分不推出可计算的分解",
+  "only_set_theory": "NO",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-08",
+  "theorems": [
+   "PFTransfer.exact_transfer_iff",
+   "MTSystem.exact_all_iff"
+  ],
+  "statement": "模型行为集等于实现行为集的像，且性质保持并反映时，安全性与违反双向转移；对全部观察性质精确转移，当且仅当行为集等于像",
+  "quantifiers": "任意系统、抽象与性质",
+  "assumptions": "行为的精确对应；性质保持与反映",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "逆像与直像下全称量词的保持",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-09",
+  "theorems": [
+   "MTCharacterization.quot_corr"
+  ],
+  "statement": "若对应关系 R 全定义、保持并反映上下文中的安全行为、且满射，则对应的实现上下文等价当且仅当 Profile 上下文等价",
+  "quantifiers": "R i p, R j q；上下文对两层分别量化",
+  "assumptions": "Total、SecRel、Onto",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "两层等价关系的双向对应，即满抽象的形状",
+  "only_set_theory": "NO",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-10",
+  "theorems": [
+   "MTContext.mono_not_ctx",
+   "MTSystem.syseq_not_ctx"
+  ],
+  "statement": "单组件（或单系统）的观察相等不推出放入组合后仍相等",
+  "quantifiers": "存在反例；有限论域",
+  "assumptions": "无",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "观察等价不必是同余",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-11",
+  "theorems": [
+   "MTHttpCompose.ice_iff_traceeq"
+  ],
+  "statement": "H1 组件的上下文等价，当且仅当两者在域中且迹等价",
+  "quantifiers": "全部 H1 连接上下文",
+  "assumptions": "组件在域 HDom 内",
+  "axioms": "NONE",
+  "http_structure": "连接的输入、输出与观察由 HTTP/1 模型给出",
+  "generic_meaning": "上下文等价被一种不提上下文的等价刻画",
+  "only_set_theory": "NO",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-12",
+  "theorems": [
+   "JCLocal.t1_exact",
+   "JCLocal.t1_least"
+  ],
+  "statement": "T₁ 在每条执行上精确给出 Q-CROSS 与 Q-END；在两侧分别观察的方案中，并入写方末端后 T₁ 是最粗的",
+  "quantifiers": "全部 Legal 执行；最小性相对 TwoSided 类",
+  "assumptions": "两侧分开观察；加上写方总长",
+  "axioms": "NONE",
+  "http_structure": "写方边界、读方起点与报文终点",
+  "generic_meaning": "两方函数在行列等价意义下的最粗精确表示",
+  "only_set_theory": "NO",
+  "maturity": "FROZEN",
+  "object": "LO-04"
+ },
+ {
+  "id": "LC-13",
+  "theorems": [
+   "JCOrder.local_rect",
+   "JCOrder.answer_not_local"
+  ],
+  "statement": "可拆成左右两份的观察满足矩形性质；两个答案本身不满足",
+  "quantifiers": "全部执行；Local 观察",
+  "assumptions": "左右可重组",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "积映射的纤维是矩形",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-04"
+ },
+ {
+  "id": "LC-14",
+  "theorems": [
+   "JCComp.comp_gap"
+  ],
+  "statement": "T₁ 在每条执行上精确，但在组件层，任何只含写方边界的写方摘要都不充分，无论读方摘要是什么",
+  "quantifiers": "全部良构写方与合法读方；读方摘要任取",
+  "assumptions": "读方类为全部 Valid",
+  "axioms": "NONE",
+  "http_structure": "合成组件语言",
+  "generic_meaning": "执行上的充分性不提升到组件上的充分性",
+  "only_set_theory": "NO",
+  "maturity": "FROZEN",
+  "object": "LO-04"
+ },
+ {
+  "id": "LC-15",
+  "theorems": [
+   "JCBound.t2_sound",
+   "JCBound.t2_best",
+   "JCBound.open_forced"
+  ],
+  "statement": "由上下界给出的三值判断可靠；在只知道上下界时，它给出一切可以给出的确定答案；答 Open 时两种情形都有符合界的系统",
+  "quantifiers": "全部夹在 lo 与 hi 之间的系统 U",
+  "assumptions": "界的覆盖",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "不完全信息下的确定答案：对全部完备化取交",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-04"
+ },
+ {
+  "id": "LC-16",
+  "theorems": [
+   "JCReady.epist_gap"
+  ],
+  "statement": "存在系统族，其每个成员都满足目标，但由逐事件上下界算出的判断是 Open",
+  "quantifiers": "存在反例；两元系统族",
+  "assumptions": "界取族的并与交",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "逐点三值近似严格弱于对整个族取全称",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-04"
+ },
+ {
+  "id": "LC-17",
+  "theorems": [
+   "JDLift.weakest"
+  ],
+  "statement": "观察性质覆盖时，安全问题在观察上等价，当且仅当 S 的可达推出 Q 的可达",
+  "quantifiers": "全部覆盖的 S",
+  "assumptions": "覆盖",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "存在量化命题的等价只需另一方向",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-04"
+ },
+ {
+  "id": "LC-18",
+  "theorems": [
+   "JDProfile.split_insufficient"
+  ],
+  "statement": "把一次连接投影为字节与结局序列后，两个目标都不再可由观察决定",
+  "quantifiers": "全部可达连接",
+  "assumptions": "连接模型",
+  "axioms": "NONE",
+  "http_structure": "HTTP 组件的字节与结局",
+  "generic_meaning": "具体投影丢失目标信息的反例",
+  "only_set_theory": "NO",
+  "maturity": "FROZEN",
+  "object": "LO-04"
+ },
+ {
+  "id": "LC-19",
+  "theorems": [
+   "TDContext.quot_least",
+   "TDContext.quot_suff"
+  ],
+  "statement": "任何充分的一对观察都细于上下文等价；任何细于它的一对都充分",
+  "quantifiers": "任意写方域、读方类与问题族",
+  "assumptions": "无",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "上下文等价是最粗的充分商",
+  "only_set_theory": "YES",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ },
+ {
+  "id": "LC-20",
+  "theorems": [
+   "TDContext.stream_bytes"
+  ],
+  "statement": "若对方可以是任意 Stream 读方，充分的写方摘要必须保留全部字节",
+  "quantifiers": "良构写方，至少两条报文；读方类含「恰好取给定串」的读方",
+  "assumptions": "Stream 类；两条以上报文",
+  "axioms": "NONE",
+  "http_structure": "HTTP 语法不出现；合成的字节读方",
+  "generic_meaning": "足够丰富的上下文类使上下文等价退化为相等",
+  "only_set_theory": "NO",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ },
+ {
+  "id": "LC-21",
+  "theorems": [
+   "TDJoint.ext_lower",
+   "TDJoint.answers_not_ext"
+  ],
+  "statement": "在执行可以继续时仍充分的观察，必须在报文边界处保留未消费的长度；两个答案不够",
+  "quantifiers": "全部 Legal 执行，未违反 Q-CROSS，两侧未消费总长相同",
+  "assumptions": "对继续操作保持充分",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "右同余：对全部后续不可区分才可合并",
+  "only_set_theory": "NO",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ },
+ {
+  "id": "LC-22",
+  "theorems": [
+   "TDContract.contract_sound",
+   "TDContract.Writes",
+   "TDContract.Reads"
+  ],
+  "statement": "写方只写 M 中的报文，读方在每条由 M 中报文组成的流上拒绝或取完整第一条，则组合对两个目标都安全",
+  "quantifiers": "任意非空报文语言 M，任意有限写方，任意 Valid、Tight 读方",
+  "assumptions": "Lang M、Valid r、Tight r",
+  "axioms": "NONE",
+  "http_structure": "只有报文边界；M 任意",
+  "generic_meaning": "接口集合合同的组合可靠性",
+  "only_set_theory": "NO",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ },
+ {
+  "id": "LC-23",
+  "theorems": [
+   "TDContract.contract_exact"
+  ],
+  "statement": "Reads M r 当且仅当 r 与每个遵守 M 的写方组合都安全",
+  "quantifiers": "同 LC-22",
+  "assumptions": "Lang M、Valid r、Tight r",
+  "axioms": "NONE",
+  "http_structure": "同上",
+  "generic_meaning": "保证是使假设推出目标的最弱条件",
+  "only_set_theory": "NO",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ },
+ {
+  "id": "LC-24",
+  "theorems": [
+   "TDAlpha.rfc_code"
+  ],
+  "statement": "两条 RFC 报文后接任意字节后若相等，则两条报文相等",
+  "quantifiers": "全部字节后缀 ts、us；报文含任一 Profile 选择，但不含字段名与冒号之间的空白",
+  "assumptions": "ws_colon = false 的 Profile 之并",
+  "axioms": "NONE",
+  "http_structure": "RFC 9110、9112 的请求文法",
+  "generic_meaning": "报文语言是前缀码",
+  "only_set_theory": "NO",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ },
+ {
+  "id": "LC-25",
+  "theorems": [
+   "TDAlpha.rfc_reads",
+   "TDAlpha.rfc_safe"
+  ],
+  "statement": "按文法读取的读方，无论取哪组选择，都满足 Reads RfcMsg，故与每个只写 RFC 报文的写方组合都安全",
+  "quantifiers": "全部 24 字段 Profile；全部遵守语言的写方；允许拒绝",
+  "assumptions": "写方输出在 RfcMsg 中",
+  "axioms": "NONE",
+  "http_structure": "规约读方 spec p",
+  "generic_meaning": "不同方言的读方在公共语言上一致",
+  "only_set_theory": "NO",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ },
+ {
+  "id": "LC-26",
+  "theorems": [
+   "TDAlpha.verdict_sound",
+   "TDAlpha.open_safe"
+  ],
+  "statement": "两个布尔检查各自可靠时，判断 Guaranteed 推出安全；判断未决时组合仍可能安全",
+  "quantifiers": "任意可靠检查；反例在合成语言",
+  "assumptions": "检查的可靠性",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "可靠而不完备的充分条件判定",
+  "only_set_theory": "YES",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ },
+ {
+  "id": "LC-27",
+  "theorems": [
+   "TDAlpha.blame_reader",
+   "TDAlpha.blame_writer"
+  ],
+  "statement": "若存在第一处分歧，则遵守语言的写方把它归于读方；遵守义务的读方把它归于写方余下的某条报文",
+  "quantifiers": "任意 M、r、w；diverge 有定义",
+  "assumptions": "相应一侧遵守合同",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "沿合同边界定位违反方",
+  "only_set_theory": "NO",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ },
+ {
+  "id": "LC-28",
+  "theorems": [
+   "ILCode.rel_char",
+   "ILCode.ud_not_prefix_free"
+  ],
+  "statement": "存在函数关系持续实现语言 L，当且仅当 L 非空、一致且无前缀冲突；唯一可译不推出无前缀冲突",
+  "quantifiers": "任意带观察的编码语言",
+  "assumptions": "无",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "即时可译当且仅当前缀码；与唯一可译严格分离",
+  "only_set_theory": "YES",
+  "maturity": "GENERIC",
+  "object": "LO-08"
+ },
+ {
+  "id": "LC-29",
+  "theorems": [
+   "MTJoint.strong_weak",
+   "MTJoint.faithful_strong"
+  ],
+  "statement": "Strong 推出 Weak；读法忠实且 SD 适当时得到 Strong",
+  "quantifiers": "任意上下文、候选与案例",
+  "assumptions": "faithful_strong 需要 Adequate 与忠实读法",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "非空集合上全称推出存在",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-30",
+  "theorems": [
+   "MTJoint.trivial_joint",
+   "MTAdmit.oracle_passes"
+  ],
+  "statement": "只要事实决定答案，就能构造照抄答案的候选，使所列案例都得到 Strong",
+  "quantifiers": "任意满足条件的上下文；候选不受限制",
+  "assumptions": "事实到答案是函数",
+  "axioms": "NONE",
+  "http_structure": "无（纯抽象）",
+  "generic_meaning": "拟合总是可能的；解释力需要候选类之外的限制",
+  "only_set_theory": "YES",
+  "maturity": "FROZEN",
+  "object": "LO-01"
+ },
+ {
+  "id": "LC-31",
+  "theorems": [
+   "Ambiguity.req_unique"
+  ],
+  "statement": "同一输入在任意两组 Profile 选择下若都能解析，则请求等价且剩余字节相同",
+  "quantifiers": "全部字节串，全部两组 Profile",
+  "assumptions": "输入两边都可推导",
+  "axioms": "NONE",
+  "http_structure": "RFC 请求文法与 24 个选择",
+  "generic_meaning": "一族文法的联合无歧义性",
+  "only_set_theory": "NO",
+  "maturity": "GENERIC",
+  "object": "LO-07"
+ },
+ {
+  "id": "LC-32",
+  "theorems": [
+   "Main.spec_accept",
+   "Main.spec_complete"
+  ],
+  "statement": "可执行规约接受的都可由文法推导，可推导的都被接受，结果只差请求等价",
+  "quantifiers": "全部字节串与 Profile",
+  "assumptions": "无",
+  "axioms": "NONE",
+  "http_structure": "RFC 请求文法",
+  "generic_meaning": "解析器相对文法的可靠与完备",
+  "only_set_theory": "NO",
+  "maturity": "GENERIC",
+  "object": "LO-07"
+ },
+ {
+  "id": "LC-33",
+  "theorems": [
+   "MeetClosure.meet_is_intersection",
+   "MeetClosure.galois_em"
+  ],
+  "statement": "两个 v1 Profile 的下确界接受的语言是两者接受语言的交；可表示语言有最小上近似",
+  "quantifiers": "全部 v1 Profile；第二条需要排中律或判定",
+  "assumptions": "galois_em 以排中律为显式前提",
+  "axioms": "NONE",
+  "http_structure": "24 个布尔选择与具体文法",
+  "generic_meaning": "有限交封闭的语言族给出最佳上近似",
+  "only_set_theory": "NO",
+  "maturity": "GENERIC",
+  "object": "LO-05"
+ },
+ {
+  "id": "LC-34",
+  "theorems": [
+   "P3Core.stateless_iff"
+  ],
+  "statement": "状态机 Profile 与某个单报文关系观察等价，当且仅当其迹可逐报文分解",
+  "quantifiers": "全部 Profile v3 状态机",
+  "assumptions": "无",
+  "axioms": "NONE",
+  "http_structure": "报文结局的种类",
+  "generic_meaning": "迹语言由单步关系迭代生成的条件",
+  "only_set_theory": "NO",
+  "maturity": "FROZEN",
+  "object": "LO-02"
+ },
+ {
+  "id": "LC-35",
+  "theorems": [
+   "TDContract.covered_iff"
+  ],
+  "statement": "一对组件存在某个合同，当且仅当读方与「该写方用到的报文」任意排列成的每个序列组合都安全",
+  "quantifiers": "任意良构写方与 Valid、Tight 读方；语言存在量化",
+  "assumptions": "WOk w、Valid r、Tight r",
+  "axioms": "NONE",
+  "http_structure": "只有报文边界",
+  "generic_meaning": "存在接口断言的条件是在接口闭包上安全：合同看不到报文的次序与次数",
+  "only_set_theory": "NO",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ },
+ {
+  "id": "LC-36",
+  "theorems": [
+   "TDAlphaDef.lift",
+   "TDAlphaDef.hreads_not_needed"
+  ],
+  "statement": "写方集合与带状态读方族各自对同一语言满足合同，则系统的每条执行都安全；对单个带状态读方，合同不是必要的",
+  "quantifiers": "任意写方集合与读方族；读方每个状态 Valid、Tight；反例在合成语言",
+  "assumptions": "Lang M、InScope R、WritesAll、ReadsAll",
+  "axioms": "NONE",
+  "http_structure": "只有报文边界",
+  "generic_meaning": "合同证明对组件行为集合逐点提升；对不可达状态的要求使规则不完备",
+  "only_set_theory": "NO",
+  "maturity": "IN_STUDY",
+  "object": "LO-06"
+ }
+]

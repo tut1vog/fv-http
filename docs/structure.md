@@ -430,6 +430,7 @@
 | `theories/TDContract.v` | TD27、TD29：以报文集合为参数的合同 `Writes`、`Reads`；`contract_sound`、`contract_all`、`contract_exact`；覆盖 `covered_iff`、`stream_covered` 与损失 `early_stop_lost`、`order_lost`；`contract_joint`；合成语言中的实例 |
 | `theories/TDAlpha.v` | TD34–TD37：TD-α，以 RFC 语法为参数的报文语言合同。`RfcMsg`、`GenMsg`、`rfc_code`、`rfc_reads`；第一处分歧 `diverge` 与归责 `blame_reader`、`blame_writer`；判定 `verdict_sound`、`open_safe`；TD-F11 `count_open` |
 | `theories/TDAlphaDef.v` | TD41–TD49：TD-α 的系统级定义。带状态的读方 `hdesc`、`fix_input`、系统 `Sys`；合同 `WritesAll`、`HReads`、`ReadsAll`、`InScope` 与提升 `lift`、`lift_can`、`hreads_not_needed`；证据 `evid`、判定 `decide`，`decide_sound`、`decide_stable`、`decide_final`、`refuted_safe_w`；执行结局 `explain`、`guaranteed_no_part`、`refuse_all`、`diverge_not_cross`；语言 `guar_rect`、`lang_tradeoff`、`cross_lang_unsafe`、`gen_strict`、`rfc_empty_line` |
+| `theories/LRCorr.v` | LR05、LR06、LR08、LR09：与已有理论的对应。充分性与完备性 `suff_forward`、`suff_backward`；右同余 `nerode_coarsest`；编码与服务 `serves_iff_code`、`stream_iff_prefix`、`rfc_served`；确定答案 `strong_iff`；Profile 的 Galois 连接 `v1_moore`、`v3_galois` |
 | `theories/TDAlphaMulti.v` | TD51–TD59：固定语言族 `L_alpha` 上的 TD-α。统一保证 `GuarF`、`guarF_sound`；证据转换 `conv_states`；联合判定 `decideF`、`decideF_one`、`decideF_stable`；矩形 `guarF_rect`、`guarF_mono`、`guarF_redundant`、`alpha_irredundant`、`alpha_not_rect`、`finite_langs_incomplete`；命题 C `guarF_dec_wlem`；分层 `sys_inhabited`、`refuser_degenerate`；接口 `tri`、`iface_consistent`、`same_record`、`parted_record` |
 | `theories/TDAlphaEntry.v` | TD-F30–F35、TD71–TD73：TD-α v1.0 的判定入口（读方合同 `ReadsAllR`）。证据良构 `WellFormed`、`wf_no_conflict`、`derive_only_unknown`、`decideAlpha_iff_wf`、`migrate`；证据 `AlphaEvidence`，推导 `d_gen_r`、`d_rfc_w`，判定 `decideAlpha`、报告 `reportAlpha`；`decideAlpha_guar`、`decideAlpha_iff`、`decideAlpha_stable`、`decideAlpha_final`、`derived_needed`、`one_refuted` |
 | `theories/TDAlphaReach.v` | TD61–TD67：可达历史 `Visits`、合同 `HReadsR`、`ReachOn`；`reach_exact`、`reach_on_exact`、`reach_strict`、`reach_env_reuse`、`reach_writer`、`reach_exec`；结局恢复 `finished_record`、`stop_position`；归责 `blame_reader_reach`、`blame_writer_reach`；`t1_same`；`NoRefusalOrDivergence`、`CompleteRead`、`through_not_complete`；TD71–TD72：v1.0 的合同 `ReadsAllR`、保证 `GuarR`，`guarR_sound`、`readsAll_R`、`readsR_mono`、`alpha_irredundant_R`、`alpha_incomplete_R`、`guarR_dec_wlem` |
@@ -810,6 +811,9 @@
 | `evidence/td/assumptions.json`、`evidence/td/constraints.json`、`evidence/td/design-space.json` | TD-I 的登记：基本假设 TA-01 至 TA-15，限制 TC-01 至 TC-43 及其前提，方向、问题 TQ-1 至 TQ-6 与接口建议 TI-01 至 TI-04；`scripts/check-td.py` 检查 |
 | `evidence/td/candidate-template.md` | TD08：不依赖具体架构的候选提交模板 |
 | `scripts/check-td.py`、`scripts/test_check_td.py` | TD 登记表、模板与报告的一致性检查及其测试（`make check-td`） |
+| `docs/lr-v1.md`、`docs/entry/lr.md` | LR-I 报告（LR01–LR10）：研究范围，核心命题与新颖性，充分性、抽象解释、语义等价、合同、编码、不完全信息六方面的对照，四份清单与下一阶段建议；入口文档片段 |
+| `evidence/lr/round-1/` | LR-I 的登记：范围 `scope.json`、命题 `claims.json`、文献 `bibliography.json`、检索 `search-log.json`、对应关系 `correspondence.json`、新颖性 `novelty.json` |
+| `scripts/check_lr.py`、`scripts/test_check_lr.py` | LR 登记与报告的一致性检查及其测试（`make check-lr`） |
 | `docs/jd-c-v1.md`、`docs/entry/jdc.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05；入口文档片段 |
 | `docs/jd-c-ii-v1.md` | JD-C-II 报告（JD-F15、JDC11–JDC20）：T₂ 最强性的适用范围，候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，独立性审计，可推导性矩阵，剩余义务 CO-06、CO-07 |
 | `docs/jd-c-iii-v1.md` | JD-C-III 报告（JDC21–JDC30）：评价接口 `jdc-if/1`，证据等级，表示忠实性，IV 成果的适用性，参数来源审计，组合证据要求，保守判断，与 EVAL-FINAL 对齐，解释能力准入矩阵，CO-08 |

@@ -1,0 +1,348 @@
+{
+ "protocol": {
+  "sources": [
+   "通用网页检索",
+   "arXiv",
+   "Crossref（核对书目与 DOI）",
+   "出版社与作者主页的公开版本",
+   "GitHub 上三份 HTTP 形式化仓库的 README"
+  ],
+  "not_used": [
+   "Web of Science",
+   "Scopus",
+   "DBLP 的系统检索",
+   "Google Scholar 的引用追踪",
+   "MathSciNet"
+  ],
+  "include": [
+   "给出原始定义或定理的论文",
+   "能与已登记命题写出明确数学关系的结果",
+   "HTTP 或二进制格式的形式化工作"
+  ],
+  "exclude": [
+   "只有应用、没有定义或定理的综述",
+   "只与名称相似、无法写出关系的工作"
+  ],
+  "access": {
+   "FULL_TEXT": "取得全文并直接检索原文",
+   "FULL_TEXT_VIA_SUMMARY": "取得全文，但经摘录工具阅读，措辞可能不完全",
+   "METADATA_ONLY": "只取得书目、摘要或目录，所用内容来自转述"
+  },
+  "limits": [
+   "检索是按已知理论名定向进行的，不是穷尽性综述，不能支持「没有先例」的结论",
+   "全部检索在同一天完成，没有前向引用追踪"
+  ]
+ },
+ "record_note": "关键词按检索主题归并后登记，不是逐字的查询串；同一主题的重复查询合为一条",
+ "queries": [
+  {
+   "id": "LS-01",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "抽象解释",
+   "keywords": "Giacobazzi Ranzato Scozzari complete shell core abstract interpretation",
+   "kept": [
+    "LB-03",
+    "LB-05"
+   ]
+  },
+  {
+   "id": "LS-02",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "抽象解释",
+   "keywords": "Ranzato Tapparo generalized strong preservation",
+   "kept": [
+    "LB-04",
+    "LB-06"
+   ]
+  },
+  {
+   "id": "LS-03",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "抽象解释",
+   "keywords": "Cousot 1977 abstract interpretation unified lattice model",
+   "kept": [
+    "LB-01"
+   ]
+  },
+  {
+   "id": "LS-04",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "抽象解释",
+   "keywords": "Cousot 1979 systematic design Moore family closure operator",
+   "kept": [
+    "LB-02"
+   ]
+  },
+  {
+   "id": "LS-05",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "信息与核",
+   "keywords": "Nash Segoufin Vianu determinacy rewriting",
+   "kept": [
+    "LB-24"
+   ]
+  },
+  {
+   "id": "LS-06",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "信息与核",
+   "keywords": "Pawlak rough sets lower upper approximation definable",
+   "kept": [
+    "LB-25"
+   ]
+  },
+  {
+   "id": "LS-07",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "信息与核",
+   "keywords": "Yao Kushilevitz Nisan combinatorial rectangle fooling set",
+   "kept": [
+    "LB-28"
+   ]
+  },
+  {
+   "id": "LS-08",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "信息与核",
+   "keywords": "Myhill–Nerode right congruence; Paige–Tarjan partition refinement",
+   "kept": [
+    "LB-27",
+    "LB-06"
+   ]
+  },
+  {
+   "id": "LS-09",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "语义等价",
+   "keywords": "Milner Curien full abstraction definability adequacy",
+   "kept": [
+    "LB-07",
+    "LB-08"
+   ]
+  },
+  {
+   "id": "LS-10",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "语义等价",
+   "keywords": "Jeffrey Rathke Java Jr fully abstract trace semantics",
+   "kept": [
+    "LB-09"
+   ]
+  },
+  {
+   "id": "LS-11",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "安全与三值",
+   "keywords": "Clarkson Schneider hyperproperties refinement",
+   "kept": [
+    "LB-10"
+   ]
+  },
+  {
+   "id": "LS-12",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "安全与三值",
+   "keywords": "Bruns Godefroid generalized model checking thorough semantics",
+   "kept": [
+    "LB-26"
+   ]
+  },
+  {
+   "id": "LS-13",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "合同",
+   "keywords": "Abadi Lamport conjoining composing specifications assume guarantee",
+   "kept": [
+    "LB-11",
+    "LB-12"
+   ]
+  },
+  {
+   "id": "LS-14",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "合同",
+   "keywords": "Benveniste contracts for system design; mechanized theory of contracts",
+   "kept": [
+    "LB-14",
+    "LB-13"
+   ]
+  },
+  {
+   "id": "LS-15",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "合同",
+   "keywords": "de Alfaro Henzinger interface automata compatibility",
+   "kept": [
+    "LB-15"
+   ]
+  },
+  {
+   "id": "LS-16",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "合同",
+   "keywords": "Dimoulas correct blame for contracts",
+   "kept": [
+    "LB-16"
+   ]
+  },
+  {
+   "id": "LS-17",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "编码与文法",
+   "keywords": "Berstel Perrin Reutenauer prefix codes deciphering delay",
+   "kept": [
+    "LB-18"
+   ]
+  },
+  {
+   "id": "LS-18",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "编码与文法",
+   "keywords": "Sardinas Patterson unique decodability",
+   "kept": [
+    "LB-17"
+   ]
+  },
+  {
+   "id": "LS-19",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "编码与文法",
+   "keywords": "EverParse strong prefix property non-malleable parser",
+   "kept": [
+    "LB-19"
+   ]
+  },
+  {
+   "id": "LS-20",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "不完全信息",
+   "keywords": "Libkin certain answers objects knowledge",
+   "kept": [
+    "LB-20"
+   ]
+  },
+  {
+   "id": "LS-21",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "不完全信息",
+   "keywords": "Imieliński Lipski incomplete information relational databases",
+   "kept": [
+    "LB-21"
+   ]
+  },
+  {
+   "id": "LS-22",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "不完全信息",
+   "keywords": "Abiteboul Kanellakis Grahne possible worlds POSS CERT",
+   "kept": [
+    "LB-22"
+   ]
+  },
+  {
+   "id": "LS-23",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "不完全信息",
+   "keywords": "Eiter Gottlob complexity logic-based abduction",
+   "kept": [
+    "LB-23"
+   ]
+  },
+  {
+   "id": "LS-24",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "extended",
+   "direction": "HTTP 相关工作",
+   "keywords": "verified HTTP/1.1 request framing proof prefix boundary desync smuggling",
+   "kept": [
+    "LB-29",
+    "LB-30",
+    "LB-31",
+    "LB-32"
+   ]
+  },
+  {
+   "id": "LS-25",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "HTTP 相关工作",
+   "keywords": "certain answers explanation historical evidence attribution formal model",
+   "kept": []
+  }
+ ],
+ "not_obtained": [
+  {
+   "what": "LB-03 全文",
+   "tried": "作者主页、出版社页面与通用检索",
+   "effect": "完备壳的存在条件用 LB-04、LB-05 的转述；CONDITIONAL 条目不引用原文编号"
+  },
+  {
+   "what": "LB-07、LB-14、LB-15、LB-27、LB-28 全文",
+   "tried": "通用检索",
+   "effect": "定义用 LB-08 与课程讲义的表述；合同的一致性与相容性不作严格对应"
+  },
+  {
+   "what": "LB-18 正文",
+   "tried": "出版社章首页",
+   "effect": "编码理论的对应在本仓库中直接证明，不依赖书中定理编号"
+  },
+  {
+   "what": "Proven-Commons/http 的 PR #4",
+   "tried": "两次，均被读取服务限流",
+   "effect": "可能是相关先例，未评估"
+  },
+  {
+   "what": "LB-30 的提交日期",
+   "tried": "两次，均被读取服务限流",
+   "effect": "不能判断它与 TDAlpha.rfc_code 的先后"
+  }
+ ]
+}
