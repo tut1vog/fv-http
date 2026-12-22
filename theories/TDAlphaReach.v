@@ -185,7 +185,7 @@ Proof. exact (reach_lang_iff M hr). Qed.
 Theorem reach_env_reuse M (E : list bytes -> Prop) hr : (forall w, E w -> Writes M w) -> HReadsR M hr -> ReachOn E hr.
 Proof. intros I H. apply reach_lang in H. exact (reach_mono E (Writes M) hr I H). Qed.
 
-(** An environment can admit a reader the language does not. *)
+(** An environment can accept a reader the language does not. *)
 Theorem reach_env_strict : ReachOn (Writes GenMsg) (stateless picky) /\ ~ HReadsR RfcMsg (stateless picky).
 Proof.
   destruct lang_tradeoff as (_ & _ & (_ & C) & D). destruct picky_scope as (V & T). split.
