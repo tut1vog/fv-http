@@ -207,7 +207,7 @@
 - CO-11：单独 LF 的三种读法作为读方参数；在正常请求上不起作用；nginx 模型对应「当行尾」并在每行任意行尾的请求流上一致；三种读法切分不同，原样转发的写方配「换成空格」的读方违反 Q-END。全部不含公理。
 
 <!-- entry roadmap-done 1998 -->
-| CO-11（第一部分）：单独的 LF | 完成并停止：参数 PA-08 的三个取值出自 RFC；nginx 模型取「当行尾」；模型内的 Q-END 见证；不改变准入状态；chunked 不做，扩展设计转 TD；`make check-jdc` | [`jd-c-co11-v1.md`](jd-c-co11-v1.md) |
+| CO-11（第一部分）：单独的 LF | 完成并停止：参数 PA-08 的三个取值出自 RFC；nginx 模型取「当行尾」；模型内的 Q-END 见证；不改变准入状态；chunked 不做，扩展设计归属待 JD 与 TD 确认；`make check-jdc` | [`jd-c-co11-v1.md`](jd-c-co11-v1.md) |
 
 <!-- entry limitations-scope 3323 -->
 - **单独 LF 的读方参数（CO-11）**：只在模型内；没有取「换成空格」的已知实现，原样转发的写方也没有对应实现，所以 Q-END 见证不是已知的现实分歧；chunked 未做。见 [`jd-c-co11-v1.md`](jd-c-co11-v1.md) 第 0、7 节。

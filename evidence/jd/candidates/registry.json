@@ -647,7 +647,7 @@
    ],
    "priority": "停止",
    "part_of": "CO-01",
-   "progress": "停止（JD-C-IV 与 CO-10 交叉评审）：单独的 LF 完成，登记为限定的模型内结果（JCLf.lf_agrees、JCLf.lf_pair，docs/jd-c-co11-v1.md），不改变准入状态；chunked 不做，候选扩展设计转 TD"
+   "progress": "停止（JD-C-IV 与 CO-10 交叉评审）：单独的 LF 完成，登记为限定的模型内结果（JCLf.lf_agrees、JCLf.lf_pair，docs/jd-c-co11-v1.md），不改变准入状态；chunked 不做；候选扩展设计的归属待 JD 与 TD 确认"
   },
   {
    "id": "CO-12",
