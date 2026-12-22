@@ -2111,6 +2111,23 @@ AR-FINAL 也不新增定理，并把登记冻结为 AR v1.0。它修正了条件
 | `MTFinite.reach_dec` | 有限状态可达不变量的布尔过程 | 后继函数、状态相等、状态列表 |
 | `MTFinite.history_not_state` | 历史性质不是末状态函数 | 有限模型 |
 
+## 67. 元理论 MT-IV-C（MT-F34–MT-F37、MT111–MT120）
+
+见 [`mt-v12.md`](mt-v12.md)。一般抽象层与合成实例；不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MTFinite.obs_rep_safety` | 观察上的布尔表示加像的精确列表判定全局性质 | 两项数据 |
+| `MTFinite.obs_listing_not_decision` | 有限、充分、可精确列出仍推不出判定 | 否则得到 LEM |
+| `MTFinite.listed_exact` | 有限覆盖加成员可判定给出精确列表 | `BoolDec` |
+| `MTComput.computable_data` | 模型可计算推出有判定数据 | — |
+| `MTComput.mod_not_computable` | 有判定数据不推出模型可计算 | 整除模型 |
+| `MTComput.preserve` | 可计算归约保持可计算性 | 模型对复合封闭 |
+| `MTComput.reduction_not_enough` | 数学归约不够 | 整除模型 |
+| `MTComput.diagonal` | 对角谓词无程序 | 程序可枚举 |
+| `MTComput.lem_not_computable` | 逻辑可判定不推出可计算 | LEM 作前提 |
+| `MTComput.principle_relations` | LEM、DNE、LPO、WLPO、MP 之间已证关系 | — |
+
 ## 64. 理论解释能力评价 EVAL-I（EVAL01–EVAL10）
 
 EVAL-I 没有新增定理。它在 `evidence/eval/prior-results.json` 中登记 62 条已有定理，每条都按源码陈述记下量词、前提、结论、是否固定实例，以及「它不说什么」。陈述散列由 `scripts/check-eval.py` 核对。登记不评分，也不表示定理能解释所关联的现象。例如：`Kettle.cl0_needs_a_deviation` 对所有 RFC profile 成立，但只在一段固定载荷上；`SDControls.ctl_p_clte` 是作者按公开类别写出的抽象配置上的计算，属于分类；`BodyDev.pair_ngx_xspec` 的前提恰好排除了 CL.0 所需的情形。见 [`eval-v1.md`](eval-v1.md) 第 5 节。
