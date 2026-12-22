@@ -2823,7 +2823,7 @@
       },
       {
        "kind": "script",
-       "script": "scripts/check-assurance.sh",
+       "script": "scripts/check-axioms.py",
        "note": "CI audit 作业运行该脚本（.github/workflows/ci.yml）"
       },
       {
@@ -2868,9 +2868,6 @@
     }
    ],
    "indexes": [
-    {
-     "path": "scripts/assurance-manifest.txt"
-    },
     {
      "path": "docs/legacy-statements.txt"
     }

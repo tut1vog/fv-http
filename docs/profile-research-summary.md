@@ -232,7 +232,6 @@ nix develop -c scripts/check-profile-research.sh [--quick]
 |---|---|---|
 | 冻结 | `check-profile-v1.py`、`test_check_profile_v1.py`、`check-profile-v2.py`、`test_check_profile_v2.py` | v1、v2 的语义与接口冻结 |
 | 公理 | `check-assumptions.sh` | 无 `Admitted`、无公理；推断块、`CheckBU` 块等 |
-| 依赖 | `check-assurance.sh` | `assurance.md` 清单定理闭合 |
 | 空真 | `check-vacuous.py` | 已证伪前提（`hap_contract`、`ngx_contract`）没有下游使用 |
 | 独立性 | `check-indep.py`、`check-blind.py` | 独立实现不依赖参考执行器；盲推断不读模型与 profile |
 | README | `check-readme-theorems.py` | 文档中的定理陈述与源码一致 |

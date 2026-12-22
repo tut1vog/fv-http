@@ -19,7 +19,7 @@
 
 ## 证明
 
-- `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-assumptions.sh`）；未完成的证明登记在对应文档中，不以 `Admitted` 留在源码里。
+- `theories/` 与 `implementations/nginx/bridge/` 不含 `Admitted`，不依赖公理（`scripts/check-axioms.py`）；未完成的证明登记在对应文档中，不以 `Admitted` 留在源码里。
 - 冻结的研究线（见 [`docs/architecture.md`](docs/architecture.md) 的冻结清单）不再修改其定义与陈述，新问题登记为开放问题。
 
 ## 构建
@@ -28,7 +28,7 @@
 nix develop                    # Rocq 9.3、stdlib、stdpp、dune、OCaml（版本由 flake.lock 固定）
 dune build                     # 编译全部证明与抽取
 dune test --force              # 回归语料
-scripts/check-assumptions.sh   # 没有 Admitted / 公理；其余检查见 .github/workflows/ci.yml
+python3 scripts/check-axioms.py   # 没有 Admitted / 公理；其余检查见 .github/workflows/ci.yml
 
 # 代码层证明（各自的工具链；CompCert 是非自由软件，需要 NIXPKGS_ALLOW_UNFREE=1 --impure）
 nix develop --impure .#nginx   --command make -C implementations/nginx -j3
@@ -40,5 +40,5 @@ CI 先构建一次，再把各项审计并行跑；三个实现的代码层证�
 
 ## 合并前
 
-- 本地至少跑过 `dune build`、`dune test --force`、`scripts/check-assumptions.sh` 与 `python3 scripts/check-readme-theorems.py`（后者之前先 `python3 scripts/entry-docs.py generate`，看完用 `reset --base origin/main` 恢复）。
+- 本地至少跑过 `dune build`、`dune test --force`、`python3 scripts/check-axioms.py` 与 `python3 scripts/check-readme-theorems.py`（后者之前先 `python3 scripts/entry-docs.py generate`，看完用 `reset --base origin/main` 恢复）。
 - 新增文件在 [`docs/structure.md`](docs/structure.md) 中加一行说明。

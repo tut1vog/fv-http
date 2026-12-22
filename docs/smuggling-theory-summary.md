@@ -60,6 +60,6 @@ nix develop --command python3 scripts/sd-core.py --check docs/smuggling-core-v1.
 nix develop --command python3 scripts/sd-freeze.py --check                          # 只查冻结哈希
 ```
 
-`check-sd.sh` 会对 `theories/SD*.v` 中的每一条 Theorem、Lemma、Corollary 执行 `Print Assumptions`，要求不依赖任何公理或 Admitted。CI 在每个 PR 上运行同样的检查。全部检查（`check-assumptions`、`check-assurance`、`check-legacy`、`check-e2e` 等）用时约 20 分钟。
+`check-sd.sh` 会对 `theories/SD*.v` 中的每一条 Theorem、Lemma、Corollary 执行 `Print Assumptions`，要求不依赖任何公理或 Admitted。CI 在每个 PR 上运行同样的检查。全部检查（`check-axioms`、`check-assumptions`、`check-legacy`、`check-e2e` 等）用时约 20 分钟。
 
 本项目只做形式化证明和模型内的见证，不在真实软件或真实环境中复现任何走私。

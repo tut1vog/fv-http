@@ -377,7 +377,7 @@
   "scripts/check-il.sh": "theories/IL*.v",
   "scripts/check-ip.sh": "theories/IP*.v",
   "scripts/check-ps.sh": "theories/PS*.v",
-  "scripts/check-assurance.sh": "manifest:scripts/assurance-manifest.txt",
+  "scripts/check-axioms.py": "theories/*.v",
   "scripts/check-e2e.sh": "manifest:scripts/e2e-manifest.txt",
   "scripts/check-legacy.sh": "manifest:scripts/legacy-proof-manifest.txt"
  },

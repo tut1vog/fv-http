@@ -131,29 +131,17 @@ jobs:
           path: /tmp/vst-plan/
           include-hidden-files: true
 
-  # The incremental VST planner (docs/ci.md §6): no toolchain needed.
-  vst-tests:
+  # Which of the optional jobs this run needs (scripts/ci-scope.py, docs/ci.md
+  # §10): the checkers' own regression tests and the comparisons of the
+  # extracted programs run on a pull request that changes their inputs and in
+  # full every day, not on every run.
+  scope:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-      - name: Incremental VST planner regression tests
-        run: python3 scripts/vst/test_vstplan.py
-      - name: Proof-term audit reuse regression tests (scripts/audit-cache.py)
-        run: python3 scripts/test_audit_cache.py
-
-  # The entry documents' generated regions come from docs/entry/
-  # (docs/entry/README.md, docs/ci.md §9), with the counts the fragments name
-  # as {{ar.*}} placeholders computed from the registry; the AR reports'
-  # derived regions come from the registry.  A pull request edits only the
-  # fragments and the registry; main regenerates after the merge
-  # (entry-docs.yml).
-  entry-docs:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    outputs:
+      ar_tests: ${{ steps.scope.outputs.ar_tests }}
+      vst_tests: ${{ steps.scope.outputs.vst_tests }}
+      validation: ${{ steps.scope.outputs.validation }}
     defaults:
       run:
         shell: bash
@@ -161,20 +149,65 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2          # the merge commit's first parent is the base
-      - name: The fragments assemble into the entry documents
-        run: python3 scripts/entry-docs.py generate && git checkout -- .
-      - name: No generated or derived region edited by hand or committed
-        if: github.event_name == 'pull_request'
-        run: python3 scripts/entry-docs.py check-pr --base HEAD^1
-      - name: Generator regression tests
+      - run: python3 scripts/test_ci_scope.py
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 scripts/ci-scope.py --event "$EVENT" --base HEAD^1 | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Regression tests of the checkers themselves: no toolchain needed.
+  self-tests:
+    needs: scope
+    if: needs.scope.outputs.ar_tests == 'true' || needs.scope.outputs.vst_tests == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      AR: ${{ needs.scope.outputs.ar_tests }}
+      VST: ${{ needs.scope.outputs.vst_tests }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # test_ar_final.py replays recorded commits
+      - name: Incremental VST planner (docs/ci.md §6)
+        if: env.VST == 'true'
+        run: python3 scripts/vst/test_vstplan.py
+      - name: Proof-term audit reuse (scripts/audit-cache.py)
+        if: env.VST == 'true'
+        run: python3 scripts/test_audit_cache.py
+      - name: Entry document generator (scripts/entry-docs.py)
+        if: env.AR == 'true'
         run: python3 scripts/test_entry_docs.py
+      - name: Regenerate the derived regions and entry documents
+        if: env.AR == 'true'
+        run: python3 scripts/entry-docs.py generate
+      - name: EVAL checker (docs/eval-protocol-v2.md)
+        if: env.AR == 'true'
+        run: python3 scripts/test_check_eval.py
+      - name: Registry checkers (intact and deliberately broken data), side by side
+        if: env.AR == 'true'
+        run: |
+          tests="test_ar_check test_ar_graph test_ar_evidence test_ar_delta test_ar_final"
+          for t in $tests; do { python3 "scripts/$t.py" > "/tmp/$t.log" 2>&1; echo $? > "/tmp/$t.rc"; } & done
+          wait
+          fail=0
+          for t in $tests; do
+            echo "::group::$t (exit $(cat /tmp/$t.rc))"; cat "/tmp/$t.log"; echo "::endgroup::"
+            [ "$(cat /tmp/$t.rc)" = 0 ] || { echo "::error::$t failed"; fail=1; }
+          done
+          exit $fail
 
   # The proof asset registry (docs/asset-registry.md): schema, sources,
   # statements, statuses against the machine evidence, evidence levels
   # against their own systems; the CI evidence records against the GitHub
   # API; the dependency graph (docs/ar-ii.md); the external evidence
   # registry (docs/ar-iii.md); global consistency and, on a pull request, the
-  # trust change report against its base (docs/ar-iv.md); and the negative tests.
+  # trust change report against its base (docs/ar-iv.md).  The checkers' negative
+  # tests are in self-tests.  The entry documents are assembled here too
+  # (docs/entry/README.md, docs/ci.md §9): a pull request edits only the
+  # fragments and the registry; main regenerates after the merge (entry-docs.yml).
   # Python standard library only.  The audit job verifies the machine evidence
   # with scripts/ar-collect.py --check or a matching main ledger entry.
   asset-registry:
@@ -187,26 +220,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0     # ar-ci.py check lists the checked files at each recorded job's commit
+      - name: No generated or derived region edited by hand or committed
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/entry-docs.py check-pr --base HEAD^1
       # The derived report regions and entry counts as the registry makes them:
       # a pull request does not commit them (docs/ci.md §9).
       - name: Regenerate the derived regions and entry documents
         run: python3 scripts/entry-docs.py generate
       - name: Registry consistency and coverage report
         run: python3 scripts/ar-check.py --report | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Checker regression tests (intact and deliberately broken registry data)
-        run: python3 scripts/test_ar_check.py
       - name: CI evidence records against the GitHub API (AR-F01)
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ar-ci.py check
       - name: Trusted-premise dependency graph, trust-base summaries, generated statistics (AR-II)
         run: python3 scripts/ar-graph.py check
-      - name: Dependency graph regression tests (broken graph data, no trust propagation)
-        run: python3 scripts/test_ar_graph.py
       - name: External evidence registry, claim status, independence, lifecycle, conflicts (AR-III)
         run: python3 scripts/ar-evidence.py check | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Evidence registry regression tests (broken evidence data, independence, lifecycle)
-        run: python3 scripts/test_ar_evidence.py
       - name: Global consistency of assets, premises, evidence, claims and documents (AR-IV)
         run: python3 scripts/ar-delta.py check
       - name: Trust change report and gate against the base branch (AR-IV; FAIL fails, REVIEW is reported)
@@ -219,15 +249,11 @@ jobs:
           name: ar-delta-report
           path: ar-delta.json
           if-no-files-found: ignore
-      - name: Change-audit regression tests (combined changes, propagation, gate classes)
-        run: python3 scripts/test_ar_delta.py
       - name: Joint audit of the four stages, conclusion records, consumer interface, generated report (AR-FINAL)
         run: python3 scripts/ar-final.py check
       - name: Consumer interface ar/1 compatibility against the base branch (AR-F12)
         if: github.event_name == 'pull_request'
         run: python3 scripts/ar-final.py compat --base "origin/${{ github.base_ref }}"
-      - name: AR-FINAL regression tests (status properties, joint audit, interface, history replays)
-        run: python3 scripts/test_ar_final.py
       # Here because the freeze anchors (protocol merged before the benchmark,
       # frozen entries never updated in place) read the history, and this job
       # checks it out in full; a missing commit fails (docs/eval-protocol-v2.md §6).
@@ -236,7 +262,6 @@ jobs:
           EVAL_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
         run: |
           python3 scripts/check-eval.py --require-history --base "$EVAL_BASE"
-          python3 scripts/test_check_eval.py
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:
@@ -290,33 +315,31 @@ jobs:
           path: ~/.cache/dune
           key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
 
-  # The axiom/Admitted audits do not depend on each other.  The long ones
-  # get a job each; the ones that take a minute or two share a job (one
-  # entry, `;`-separated), because a job spends about a minute on setup and,
-  # above all, waits for a runner: 18 jobs a run kept the account's 20
-  # runners busy (docs/ci.md §10).  Every command of an entry runs, and the
-  # job fails if any of them fails.
+  # The proof audits.  An entry is one job: `;`-separated commands, which all
+  # run, and any failure fails the job.  A command marked `pr:` is not
+  # repeated on a push to main: the pull request ran it, and the daily run
+  # runs everything (docs/ci.md §10).
   audit:
     needs: build
     name: ${{ matrix.check }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # scripts/closed-lib.sh: the first entry below checks the axioms of every
+      # constant at once; the other scripts only check that their names are
+      # among them.
+      CLOSED_BY: check-axioms
     strategy:
       fail-fast: false
       matrix:
         check:
-          - python3 scripts/check-vacuous.py    # docs/impl-evidence.md (BQ08, BR)
-          # no Admitted, no axioms: the shards split over two jobs
-          - CHECK_PART=1/2 scripts/check-assumptions.sh
-          - CHECK_PART=2/2 scripts/check-assumptions.sh
-          # research lines: SD, DA, ES, PF, P3, MT / INV, IL, IP, PS, PES, IV
+          # no Admitted, no axioms (docs/ci.md §8)
+          - python3 scripts/check-axioms.py; python3 scripts/test_check_axioms.py; scripts/check-assumptions.sh
+          # research lines, with their freezes: SD, DA, ES, PF, P3, MT / INV, IL, IP, PS, PES, IV
           - scripts/check-sd.sh; scripts/check-da.sh; scripts/check-es.sh; scripts/check-pf.sh; scripts/check-p3.sh; scripts/check-mt.sh
-          - scripts/check-inv.sh; scripts/check-il.sh; scripts/check-ip.sh; scripts/check-ps.sh; scripts/pes-audit.sh; scripts/check-iv.sh
-          # docs/assurance.md, docs/assurance-e2e.md, docs/legacy-proof-audit.md,
-          # docs/assurance-closure.md, docs/ev-v5.md (EV-F08)
-          - scripts/check-assurance.sh; scripts/check-e2e.sh; scripts/check-legacy.sh; python3 scripts/impl-deps-term.py; python3 scripts/ev-term-deps.py --check
-          - python3 scripts/check-indep.py      # docs/impl-evidence.md (BK04)
-          - python3 scripts/check-blind.py      # docs/impl-evidence.md (BP09)
+          # and docs/legacy-proof-audit.md; on pull requests also: docs/assurance-e2e.md, docs/assurance-closure.md, docs/ev-v5.md (EV-F08), docs/impl-evidence.md (BK04, BP09)
+          - scripts/check-inv.sh; scripts/check-il.sh; scripts/check-ip.sh; scripts/check-ps.sh; scripts/pes-audit.sh; scripts/check-iv.sh; scripts/check-legacy.sh; pr:scripts/check-e2e.sh; pr:python3 scripts/impl-deps-term.py; pr:python3 scripts/ev-term-deps.py --check; pr:python3 scripts/check-indep.py; pr:python3 scripts/check-blind.py
+          - python3 scripts/check-vacuous.py    # docs/impl-evidence.md (BQ08, BR)
           # AR registry machine evidence: Check, Print Assumptions, rocqchk (docs/asset-registry.md)
           - python3 scripts/ar-collect.py --check
     steps:
@@ -328,7 +351,7 @@ jobs:
           key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-${{ github.sha }}
       - name: Build (from the cache)
         run: dune build
-      # check-vacuous, check-indep, check-blind and ar-collect can reuse a
+      # check-vacuous and ar-collect can reuse a
       # result verified on main for the same inputs (scripts/audit-cache.py,
       # docs/ci.md §8).  Full runs (schedule, manual, release) run them all.
       - id: ac
@@ -347,6 +370,7 @@ jobs:
         id: run
         env:
           CHECK: ${{ matrix.check }}
+          EVENT: ${{ github.event_name }}
           AUDIT: ${{ steps.ac.outputs.audit }}
           MODE: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 'reuse' || 'full' }}
           RECORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'release' }}
@@ -360,6 +384,10 @@ jobs:
             for c in "${cmds[@]}"; do
               c="${c#"${c%%[![:space:]]*}"}"
               [ -n "$c" ] || continue
+              case $c in pr:*)
+                c=${c#pr:}
+                if [ "$EVENT" = push ]; then echo "not repeated on main: $c"; continue; fi ;;
+              esac
               echo "::group::$c"
               if bash -eo pipefail -c "$c"; then echo "::endgroup::"
               else echo "::endgroup::"; echo "::error::$c failed"; fail=1; fi
@@ -372,9 +400,11 @@ jobs:
           path: .audit-ledger/${{ steps.ac.outputs.audit }}
           key: audit-ledger-v1-${{ steps.ac.outputs.audit }}-${{ github.run_id }}-${{ github.run_attempt }}
 
-  # The executable checks against independent sources and real nginx.
+  # The executable checks against independent sources and real nginx, when
+  # what they compare changed (scripts/ci-scope.py) and every day.
   validation:
-    needs: build
+    needs: [scope, build]
+    if: needs.scope.outputs.validation == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
