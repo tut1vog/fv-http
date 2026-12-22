@@ -1,6 +1,6 @@
 # 仓库根目录的便捷入口；完整的检查列表见 .github/workflows/ci.yml。
 
-.PHONY: check-ev check-eval check-ar
+.PHONY: check-ev check-eval check-jd check-ar
 
 # EV（独立评价）证据文件的一致性检查与检查脚本的回归测试，见 docs/ev-protocol.md 第 7 节
 check-ev:
@@ -11,6 +11,11 @@ check-ev:
 check-eval:
 	python3 scripts/check-eval.py
 	python3 scripts/test_check_eval.py
+
+# JD（第二阶段：解释能力的要求与评价程序）的登记检查与程序测试，见 docs/jd-v1.md、docs/phase-2.md
+check-jd:
+	python3 scripts/check-jd.py
+	python3 scripts/test_jd_eval.py
 
 # 统一证明资产登记（AR）：登记表一致性、覆盖率报告与校验器的回归测试，见 docs/asset-registry.md
 # 先按登记表重新生成 AR 报告的派生区域与入口文档（docs/entry/README.md）；生成结果不要提交，

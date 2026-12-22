@@ -1,0 +1,34 @@
+{
+ "schema": "jd-pilot-result/1",
+ "note": "scripts/check-jd.py 重新计算并核对。",
+ "evidence": {
+  "PH-05/mechanism": {
+   "Q-CROSS": "UNSETTLED",
+   "Q-END": "SETTLED"
+  },
+  "PH-05/connection": {
+   "Q-CROSS": "SETTLED",
+   "Q-END": "SETTLED"
+  },
+  "PH-06/mechanism": {
+   "Q-CROSS": "UNSETTLED",
+   "Q-END": "UNSETTLED"
+  },
+  "PH-06/connection": {
+   "Q-CROSS": "SETTLED",
+   "Q-END": "SETTLED"
+  },
+  "PH-18/mechanism": {
+   "Q-CROSS": "SETTLED"
+  },
+  "PH-18/without-F-141": {
+   "Q-CROSS": "UNSETTLED"
+  },
+  "PH-22/mechanism": {
+   "Q-CROSS": "UNSETTLED"
+  },
+  "PH-42/mechanism": {
+   "Q-ASSOC": "UNSETTLED"
+  }
+ }
+}
