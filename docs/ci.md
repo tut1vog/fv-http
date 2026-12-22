@@ -86,7 +86,7 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 ### 整库公理检查
 
-`scripts/check-axioms.py` 对 `theories/`、`implementations/nginx/model` 与 `implementations/nginx/bridge` 的每一个常量检查公理。以前是对约一万三千条定理逐条 `Print Assumptions`，每条都重新遍历它依赖的全部证明；现在每批模块写成一个提到全部常量的项，只问一次，Rocq 对每个常量只访问一次。
+`scripts/check-axioms.py` 对 `theories/`、`implementations/nginx/model`、`implementations/nginx/bridge` 与 `implementations/haproxy/` 的 `model`、`bridge` 的每一个常量检查公理。以前是对约一万三千条定理逐条 `Print Assumptions`，每条都重新遍历它依赖的全部证明；现在每批模块写成一个提到全部常量的项，只问一次，Rocq 对每个常量只访问一次。
 
 - 常量名取自 Rocq 写在 `.vo` 旁边的 `.glob`，包括定义、归纳类型与嵌套模块中的定理，不靠源码文本猜测；`.glob` 中出现公理声明时直接失败。
 - `theories/` 一批，约 40 秒，内存约 1.1 GB。nginx 桥接按编译闭包的大小分成几批，依次运行，每批约一分钟，内存约 9 GB；全部一次加载会超过 16 GB 的 Runner。
