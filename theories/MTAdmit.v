@@ -12,6 +12,10 @@
       [strong_strongE], [unknown_not_strongE], [unknown_not_contrary].
     - MT-F52: [Preserving]; [exact_preserving], [preserving_exact_verdict],
       [preserving_not_exact].
+    - MT-F54: [diag_has_decider] (a correct decider exists for that instance).
+    - MT-F57: [DomCovers], [EncData], [RepInvariant]; [domcovers_codecovers],
+      [encdata_domcovers], [modeldecider_invariant].
+    - MT-F56: [admmath_redundant].
     - MT-F53: [ReqImage], [CodeCovers]; [req_image_dom], [merged_same_verdict],
       [merged_loses_completeness].
     - MT153: [linked_top].
@@ -155,6 +159,13 @@ Proof.
   apply N. intros s. apply (diag_safe diag_dec). apply (C s I). reflexivity.
 Qed.
 
+(** MT-F54: for this instance a correct decider exists (in Rocq, with no
+    classical premise), so "no correct decider" is false here; what is true
+    is that no program of [modnM] on the codes computes one.  Whether some
+    candidate has no correct decider at all is a separate, general question. *)
+Theorem diag_has_decider : HasDecider (diag_cand diag_dec).
+Proof. exists diag_dec. exact (proj1 (proj1 (proj2 (proj2 (proj2 diag_joint))))). Qed.
+
 (** ** MT-F51: evaluation results *)
 Inductive Result := RTrue | RFalse | RUnknown.
 
@@ -274,6 +285,37 @@ Section Domains.
   (** An encoding of decision inputs covers the image. *)
   Definition CodeCovers (code : nat -> Sys c) : Prop := forall i, Req X i -> exists n, code n = rep c i.
 
+  (** MT-F57: layers of coverage and encoding. *)
+  Definition DomCovers (code : nat -> Sys c) : Prop := forall s, dom c s -> exists n, code n = s.
+  Definition EncData (code : nat -> Sys c) : Type := { enc : Sys c -> nat | forall s, dom c s -> code (enc s) = s }.
+  Definition RepInvariant (D : nat -> bool) (code : nat -> Sys c) : Prop :=
+    forall n m, dom c (code n) -> code n = code m -> D n = D m.
+
+  Theorem domcovers_codecovers code : Covers c -> DomCovers code -> CodeCovers code.
+  Proof. intros Co Dc i Ri. apply Dc, Co, Ri. Qed.
+
+  Theorem encdata_domcovers code : EncData code -> DomCovers code.
+  Proof. intros (enc & H) s Ds. exists (enc s). apply H, Ds. Qed.
+
+  (** A correct program decides each system the same way under any two
+      codes of it; the model does not have to be told so. *)
+  Theorem modeldecider_invariant M code (p : Prog M) :
+    (forall n, dom c (code n) -> exists b, Outputs p n (bit b) /\ (b = true <-> SafeSys c (code n))) ->
+    forall n m, dom c (code n) -> code n = code m ->
+      forall b b', Outputs p n (bit b) -> Outputs p m (bit b') -> b = b'.
+  Proof.
+    intros H n m Dn E b b' Ob Ob'.
+    destruct (H n Dn) as (b0 & O0 & Q0). assert (Dm : dom c (code m)) by (rewrite <- E; exact Dn).
+    destruct (H m Dm) as (b1 & O1 & Q1).
+    assert (e0 : bit b0 = bit b) by exact (outputs_fun M p n _ _ O0 Ob).
+    assert (e1 : bit b1 = bit b') by exact (outputs_fun M p m _ _ O1 Ob').
+    assert (E0 : b0 = b) by (destruct b0, b; cbn in e0; congruence).
+    assert (E1 : b1 = b') by (destruct b1, b'; cbn in e1; congruence).
+    subst b0 b1. rewrite <- E in Q1. destruct b, b'; auto; exfalso.
+    - discriminate (proj2 Q1 (proj1 Q0 eq_refl)).
+    - discriminate (proj2 Q0 (proj1 Q1 eq_refl)).
+  Qed.
+
   Theorem req_image_dom : Covers c -> forall s, ReqImage s -> dom c s.
   Proof. intros Co s (i & Ri & <-). apply Co, Ri. Qed.
 
@@ -384,6 +426,10 @@ End Reading.
     reading of facts only; it does not mention the four goals. *)
 Definition AdmMath {X : Context} (Holds : Facts X -> Ex X -> Prop) (c : Candidate X) : Prop :=
   ReadLegal c /\ ReadDerived Holds c.
+
+(** The two clauses are not independent obligations. *)
+Theorem admmath_redundant {X : Context} (Holds : Facts X -> Ex X -> Prop) c : AdmMath Holds c <-> ReadDerived Holds c.
+Proof. split; [intros (_ & D); exact D|intros D; split; [exact (derived_legal Holds c D)|exact D]]. Qed.
 
 Theorem admmath_nonempty (X : Context) (Holds : Facts X -> Ex X -> Prop) d : AdmMath Holds (copy Holds d).
 Proof. split; [apply (derived_legal Holds); apply copy_derived|apply copy_derived]. Qed.

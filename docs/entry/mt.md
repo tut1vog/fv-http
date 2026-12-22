@@ -662,4 +662,6 @@
 | `MTAdmit.merged_loses_completeness` | 合并组合损失完备性 | 连接、充分 |
 | `MTAdmit.strong_derived`、`MTAdmit.derived_blocks_lookup` | 派生读取下强解释与候选无关，查表被挡住 | 充分、`ReadDerived` |
 | `MTAdmit.oracle_passes`、`MTAdmit.copy_joint` | 冻结读取不够；复制候选通过 | 答案是事实的函数；判定数据 |
-| `MTAdmit.admmath_nonempty`、`MTAdmit.admmath_not_adequate` | 数学准入非空且不蕴含目标 | — |
+| `MTAdmit.admmath_redundant`、`MTAdmit.admmath_nonempty`、`MTAdmit.admmath_not_adequate` | `AdmMath` 等价于 `ReadDerived`；非空；存在准入而不充分的候选 | — |
+| `MTAdmit.diag_has_decider` | 对角实例存在正确的 Rocq 判定器 | — |
+| `MTAdmit.modeldecider_invariant`、`MTAdmit.encdata_domcovers` | 正确的模型内程序对同一系统的不同代码给同一判决；编码数据给出域覆盖 | — |
