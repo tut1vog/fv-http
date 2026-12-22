@@ -1,0 +1,440 @@
+{
+ "schema": "eb-contract/1",
+ "version": "eb-contract/1",
+ "date": "2026-12-22",
+ "note": "EB-I 的评价基准契约（docs/eb-v1.md）。不含任何候选的类型、谓词或判定；两个目标取自 docs/phase-2.md 第 6 节，由 scripts/jd_eval.py 的 q_cross、q_end 定义。",
+ "datasets": [
+  {
+   "id": "EB-DEV",
+   "use": "已公开、设计者已了解的历史材料；引用 EVAL 的冻结版本，不复制、不改写",
+   "generalisation": "NO",
+   "source": "eval-benchmark-v1（a322ea9）"
+  },
+  {
+   "id": "EB-CONTROL",
+   "use": "有明确证据的正反对照",
+   "generalisation": "NO",
+   "source": "待 EB-III",
+   "note": "要用于泛化评价的对照，须从未暴露，并编入 EB-HOLDOUT 的同一版本封存；单独的对照集不支持泛化结论"
+  },
+  {
+   "id": "EB-HOLDOUT",
+   "use": "独立封存的历史材料，正反例都要有",
+   "generalisation": "ONCE",
+   "source": "不在公开仓库中"
+  },
+  {
+   "id": "EB-SYNTHETIC",
+   "use": "检验评价程序与编码逻辑",
+   "generalisation": "NO",
+   "source": "evidence/eb/round-1/fixtures"
+  }
+ ],
+ "objects": [
+  {
+   "id": "source",
+   "name": "来源",
+   "what": "一份可引用的文献或记录的一个版本",
+   "counts_as": "阅读量，不是证据量"
+  },
+  {
+   "id": "family",
+   "name": "来源家族",
+   "what": "有转述、共同作者、共同数据或推导关系的来源归为一族",
+   "counts_as": "独立证据数的上界"
+  },
+  {
+   "id": "report",
+   "name": "报告",
+   "what": "来源中关于一件事的一处陈述，有定位",
+   "counts_as": "不计数"
+  },
+  {
+   "id": "claim",
+   "name": "主张",
+   "what": "可以单独判断真假的陈述，带量词",
+   "counts_as": "不计数"
+  },
+  {
+   "id": "system",
+   "name": "系统",
+   "what": "来源所述的一对组件及其配置，照原文登记",
+   "counts_as": "单列，不进分母"
+  },
+  {
+   "id": "execution",
+   "name": "执行",
+   "what": "来源所述的一次具体读写",
+   "counts_as": "单列，不进分母"
+  },
+  {
+   "id": "phenomenon",
+   "name": "现象",
+   "what": "去重后的解释差异；去重键只含方向、连接段、写方定界、读方定界、连接的后续使用，不含结果",
+   "counts_as": "分母的来源"
+  },
+  {
+   "id": "unit",
+   "name": "评价单元",
+   "what": "一个现象在一个版本中的登记：范围、前提、背景、未知，和两个目标各自的结论",
+   "counts_as": "N 的计数单位；每个现象恰好一个"
+  }
+ ],
+ "targets": {
+  "Q-CROSS": {
+   "proposition": "TAKEN_ACROSS",
+   "question": "读方是否取走了不属于任何一条已写报文开头部分的报文"
+  },
+  "Q-END": {
+   "proposition": "END_DIFFERS",
+   "question": "同一位置开始的报文，两方认为的结束位置是否不同"
+  }
+ },
+ "witnesses": [
+  {
+   "id": "W-1",
+   "why": "两方各有两条报文，数目相同，结束位置不同",
+   "run": {
+    "w": [
+     [
+      0,
+      10
+     ],
+     [
+      10,
+      20
+     ]
+    ],
+    "r": [
+     [
+      0,
+      12
+     ],
+     [
+      12,
+      20
+     ]
+    ],
+    "assoc": [
+     0,
+     1
+    ]
+   },
+   "shows": {
+    "Q-END": true,
+    "Q-MORE": false
+   }
+  },
+  {
+   "id": "W-2",
+   "why": "读方提前结束第一条后关闭：结束位置不同，没有跨界；Q-END 的违反不是走私",
+   "run": {
+    "w": [
+     [
+      0,
+      10
+     ],
+     [
+      10,
+      20
+     ]
+    ],
+    "r": [
+     [
+      0,
+      4
+     ]
+    ],
+    "assoc": [
+     0
+    ]
+   },
+   "shows": {
+    "Q-END": true,
+    "Q-CROSS": false
+   }
+  },
+  {
+   "id": "W-3",
+   "why": "读方跳过两个字节后取下一条：跨界，但没有同起点而不同终点的报文；Q-CROSS 也推不出 Q-END",
+   "run": {
+    "w": [
+     [
+      0,
+      10
+     ],
+     [
+      10,
+      20
+     ]
+    ],
+    "r": [
+     [
+      0,
+      10
+     ],
+     [
+      12,
+      20
+     ]
+    ],
+    "assoc": [
+     0,
+     1
+    ]
+   },
+   "shows": {
+    "Q-CROSS": true,
+    "Q-END": false
+   }
+  }
+ ],
+ "statistics": {
+  "N": "域内评价单元数；两个目标共用研究域 D1，所以相同",
+  "D": "对目标 q 有确定独立结论（肯定或否定）的域内单元数，分列 D_violated、D_absent",
+  "E": "D 中已定案的单元数：与前提相容的每个系统都支持该结论（jd_eval 的 SETTLED）",
+  "E_apart": "E 中前提的来源家族与结论依据的来源家族不相交的单元数",
+  "S": "候选 T 达到强解释的单元数，由 jd_eval 计算",
+  "inequality": "S_q(T) ≤ E_q ≤ D_q ≤ N_q，E_apart_q ≤ E_q",
+  "zero": "分母为 0 时比率没有定义，写 undefined，不写 0 % 或 100 %",
+  "publish": [
+   "S/N（全体域内覆盖率）",
+   "S/E（已定案覆盖率）",
+   "D/N 与 E/N（两级证据上限）",
+   "E_apart/N",
+   "D_violated 与 D_absent",
+   "恒答违反与恒答安全的成绩",
+   "按来源家族、可靠性分层"
+  ],
+  "threshold": "不设。OQ-01 由研究负责人决定"
+ },
+ "attribution": [
+  {
+   "gap": "N − D",
+   "cause": "文献没有给出独立结论",
+   "candidate": false,
+   "next": "补结论来源；改候选没有用"
+  },
+  {
+   "gap": "D − E",
+   "cause": "有结论，但前提事实不足以决定它，或材料有缺陷",
+   "candidate": false,
+   "next": "补机制事实；改候选没有用"
+  },
+  {
+   "gap": "E − S",
+   "cause": "事实已经决定结论，候选没有强解释：没有表示、没有判定或判错",
+   "candidate": true,
+   "next": "按 JD 的主状态与 DR-02 至 DR-04 处理"
+  }
+ ],
+ "checks": [
+  {
+   "code": "FIELD",
+   "task": "EB03、EB10",
+   "what": "字段与类型恰好符合格式；多出的字段（包括候选专属的）被拒绝"
+  },
+  {
+   "code": "ID",
+   "task": "EB02",
+   "what": "编号格式正确，不重复"
+  },
+  {
+   "code": "REF",
+   "task": "EB04",
+   "what": "引用的记录存在"
+  },
+  {
+   "code": "CANDIDATE",
+   "task": "EB03",
+   "what": "原始事实层的文字不出现已知候选的名称或 Rocq 项"
+  },
+  {
+   "code": "SOURCE",
+   "task": "EB04",
+   "what": "逐字核对过的来源登记正文散列"
+  },
+  {
+   "code": "FAMILY",
+   "task": "EB04",
+   "what": "有依赖关系的来源在同一家族"
+  },
+  {
+   "code": "SUPPORT",
+   "task": "EB04",
+   "what": "登记的来源数与家族数等于从依据算出的值"
+  },
+  {
+   "code": "FACT",
+   "task": "EB05",
+   "what": "已陈述的事实有真假、出处与量词；列为未知的确实未知"
+  },
+  {
+   "code": "NO_QUOTE",
+   "task": "EB04",
+   "what": "来源的陈述有引文与定位"
+  },
+  {
+   "code": "INFERENCE",
+   "task": "EB04",
+   "what": "推断写明依据与理由，不冒充原始陈述"
+  },
+  {
+   "code": "UNKNOWN_AS_FALSE",
+   "task": "EB05",
+   "what": "未知事实不带真假"
+  },
+  {
+   "code": "UNKNOWN_USED",
+   "task": "EB05",
+   "what": "未知事实不作前提、依据或推断的来源"
+  },
+  {
+   "code": "UNKNOWN_RESOLVED",
+   "task": "EB05",
+   "what": "编码对每个未知事实同时保留成立与不成立的系统"
+  },
+  {
+   "code": "OVERLAP",
+   "task": "EB05",
+   "what": "前提与依据不相交，连同推断来源与同义复述"
+  },
+  {
+   "code": "OUTCOME_PREMISE",
+   "task": "EB05",
+   "what": "陈述结果的事实、拆不开的事实不作前提"
+  },
+  {
+   "code": "OMITTED",
+   "task": "EB05",
+   "what": "现象的报告中直接谈到目标命题的事实都有去处"
+  },
+  {
+   "code": "BASIS",
+   "task": "EB06",
+   "what": "确定的结论有直接陈述目标命题的来源事实；未决写明原因"
+  },
+  {
+   "code": "NEGATIVE",
+   "task": "EB06",
+   "what": "系统级否定有覆盖全部执行的陈述与穷尽性依据"
+  },
+  {
+   "code": "CONFLICT",
+   "task": "EB06",
+   "what": "来源相互矛盾时结论为未决"
+  },
+  {
+   "code": "ENCODING",
+   "task": "EB02",
+   "what": "相容系统是合格的 JD 材料；执行级单元只有一条执行"
+  },
+  {
+   "code": "COUNTING",
+   "task": "EB02、EB09",
+   "what": "每个现象恰好一个单元；去重键不重复"
+  },
+  {
+   "code": "STATISTICS",
+   "task": "EB09",
+   "what": "登记的 N、D、E 等于从材料算出的值"
+  },
+  {
+   "code": "PARTY",
+   "task": "EB07",
+   "what": "参与者与角色已登记，agent 写明模型"
+  },
+  {
+   "code": "INDEPENDENCE",
+   "task": "EB07",
+   "what": "声明的独立性由角色分配与上下文支持"
+  },
+  {
+   "code": "LIFECYCLE",
+   "task": "EB08",
+   "what": "状态按规定转移，日期不倒退；候选先冻结后评价"
+  },
+  {
+   "code": "SEALED_PUBLIC",
+   "task": "EB08",
+   "what": "公开仓库中没有尚未解封的留出内容"
+  },
+  {
+   "code": "COMMITMENT",
+   "task": "EB08",
+   "what": "封存有承诺，解封内容与承诺一致"
+  },
+  {
+   "code": "REUSED",
+   "task": "EB08",
+   "what": "留出版本只用于一轮评价"
+  },
+  {
+   "code": "LEAKED",
+   "task": "EB08",
+   "what": "泄漏过的版本不声称泛化"
+  },
+  {
+   "code": "EXPOSED",
+   "task": "EB07、EB08",
+   "what": "声称泛化时，每个来源对每个设计者都有未接触的依据，且不与开发材料重合"
+  },
+  {
+   "code": "GENERALISATION",
+   "task": "EB08",
+   "what": "只有有效的留出版本可以声称泛化，且五项独立性成立"
+  }
+ ],
+ "review": [
+  {
+   "id": "HR-01",
+   "task": "EB04",
+   "what": "引文是否真的在来源中，陈述是否忠实于引文"
+  },
+  {
+   "id": "HR-02",
+   "task": "EB05",
+   "what": "about、asserts、quantifier 是否选对；mixed 是否漏标"
+  },
+  {
+   "id": "HR-03",
+   "task": "EB05",
+   "what": "两条事实是否其实是同一件事而没有登记 restates"
+  },
+  {
+   "id": "HR-04",
+   "task": "EB02",
+   "what": "两个现象写法不同而机制相同，或机制不同而被合并"
+  },
+  {
+   "id": "HR-05",
+   "task": "EB05、EB09",
+   "what": "相容系统是否列全；有没有未登记的未知事实"
+  },
+  {
+   "id": "HR-06",
+   "task": "EB06",
+   "what": "穷尽性依据是否真的覆盖全部执行"
+  },
+  {
+   "id": "HR-07",
+   "task": "EB04",
+   "what": "来源之间有没有未登记的依赖"
+  },
+  {
+   "id": "HR-08",
+   "task": "EB07",
+   "what": "参与者的上下文与暴露记录是否属实"
+  },
+  {
+   "id": "HR-09",
+   "task": "EB03",
+   "what": "有没有换了名字的候选概念混入事实"
+  },
+  {
+   "id": "HR-10",
+   "task": "EB08",
+   "what": "仓库之外有没有泄漏；选材是否偏向某类结论"
+  }
+ ]
+}

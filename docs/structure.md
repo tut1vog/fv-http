@@ -430,6 +430,7 @@
 | `theories/TDContract.v` | TD27、TD29：以报文集合为参数的合同 `Writes`、`Reads`；`contract_sound`、`contract_all`、`contract_exact`；覆盖 `covered_iff`、`stream_covered` 与损失 `early_stop_lost`、`order_lost`；`contract_joint`；合成语言中的实例 |
 | `theories/TDAlpha.v` | TD34–TD37：TD-α，以 RFC 语法为参数的报文语言合同。`RfcMsg`、`GenMsg`、`rfc_code`、`rfc_reads`；第一处分歧 `diverge` 与归责 `blame_reader`、`blame_writer`；判定 `verdict_sound`、`open_safe`；TD-F11 `count_open` |
 | `theories/TDAlphaDef.v` | TD41–TD49：TD-α 的系统级定义。带状态的读方 `hdesc`、`fix_input`、系统 `Sys`；合同 `WritesAll`、`HReads`、`ReadsAll`、`InScope` 与提升 `lift`、`lift_can`、`hreads_not_needed`；证据 `evid`、判定 `decide`，`decide_sound`、`decide_stable`、`decide_final`、`refuted_safe_w`；执行结局 `explain`、`guaranteed_no_part`、`refuse_all`、`diverge_not_cross`；语言 `guar_rect`、`lang_tradeoff`、`cross_lang_unsafe`、`gen_strict`、`rfc_empty_line` |
+| `theories/LRCorr.v` | LR05、LR06、LR08、LR09：与已有理论的对应。充分性与完备性 `suff_forward`、`suff_backward`；右同余 `nerode_coarsest`；编码与服务 `serves_iff_code`、`stream_iff_prefix`、`rfc_served`；确定答案 `strong_iff`；Profile 的 Galois 连接 `v1_moore`、`v3_galois` |
 | `theories/TDAlphaMulti.v` | TD51–TD59：固定语言族 `L_alpha` 上的 TD-α。统一保证 `GuarF`、`guarF_sound`；证据转换 `conv_states`；联合判定 `decideF`、`decideF_one`、`decideF_stable`；矩形 `guarF_rect`、`guarF_mono`、`guarF_redundant`、`alpha_irredundant`、`alpha_not_rect`、`finite_langs_incomplete`；命题 C `guarF_dec_wlem`；分层 `sys_inhabited`、`refuser_degenerate`；接口 `tri`、`iface_consistent`、`same_record`、`parted_record` |
 | `theories/TDBeta.v` | TD38、TD39：TD-β，两种切分的关系表 `table`，`table_cross`、`table_end`、`tab_order`；来源问题 `origin`、`joint_no_origin`；复用边界 `no_compose`、`aligned_safe`、`hub`、`compat_not_trans` |
 | `theories/INVJLife.v` | INV61–INV69：字节层联合模型上的联合不变量 `JInv`、`jinv`，逐类事件 `jsubmit`、`jdispatch`、`jdispatch_stopped`、`jgen`、`jread`、`jclose`、`jwipe`、`jstop`，`jno_revival`、`jprefix`；见 `docs/inv-v7.md` |
@@ -800,6 +801,9 @@
 | `docs/eval-final.md` | EVAL-FINAL（EVAL-VI，EVAL51–EVAL60）：第一阶段候选 T0 = (Profile v3, SD v1.0) 的最终报告；研究负责人的裁决与三个命题、EQ1–EQ6、表示与判定分开（EVAL-F17）、I 类依据范围（F18）、推导拆分（F19）、字节检查状态（F20）、原因归类、依赖综合、敏感性分析、第二阶段比较基线两层与 JD-I 的对应、冻结与复现；汇总块是脚本生成的最终能力矩阵；数据在 `evidence/eval/round-6/` |
 | `docs/eval-v1.md`、`docs/entry/eval.md` | EVAL-I 报告：交叉评审后的修正（EVAL-F01–F04）、历史研究基准的规模与构成、读取状态与证据可靠性、五维外部判断、全文取得后的更正、已有成果索引、验收问题自查、局限与研究负责人的决定；汇总块由 `scripts/check-eval.py --write-summary` 生成；EVAL 研究线的入口文档片段 |
 | `docs/phase-2.md` | 第二阶段（解释充分性）的目标、职责划分、JD-II 至 JD-VI 的入口条件、与候选无关的评价程序、向 EVAL 提出的材料要求、待研究负责人决定的事项 |
+| `docs/eb-v1.md`、`docs/entry/eb.md` | EB-I 报告（EB01–EB10）：独立评价基准的契约，既有要求的追踪与冲突，统计单元，候选无关的事实层，证据标准，独立性，封存与生命周期，证据上限；入口文档片段 |
+| `evidence/eb/round-1/` | EB-I 的登记：要求追踪 `requirements.json`、契约 `benchmark-contract.json`、事实层格式 `evidence-schema.json`、角色与独立性 `roles.json`、生命周期 `lifecycle.json`、合成材料与缺陷 `fixtures/` |
+| `scripts/check-eb.py`、`scripts/test_check_eb.py` | EB 的契约与基准版本的检查（`--bundle` 检查一个版本，`--private` 供保管者在仓库之外使用）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
 | `docs/jd-ii-b-v1.md` | JD-II-B 报告（JD21–JD30）：系统级研究对象、层次、最弱条件、近似方向、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵 |
 | `evidence/jd/round-3/system.json` | JD-II-B 的登记：层次、关系、系统级矩阵、T₀ 映射与剩余义务 RS-01 至 RS-04；`scripts/check-jd.py` 核对 |
@@ -812,6 +816,9 @@
 | `evidence/td/assumptions.json`、`evidence/td/constraints.json`、`evidence/td/design-space.json` | TD-I 的登记：基本假设 TA-01 至 TA-15，限制 TC-01 至 TC-43 及其前提，方向、问题 TQ-1 至 TQ-6 与接口建议 TI-01 至 TI-04；`scripts/check-td.py` 检查 |
 | `evidence/td/candidate-template.md` | TD08：不依赖具体架构的候选提交模板 |
 | `scripts/check-td.py`、`scripts/test_check_td.py` | TD 登记表、模板与报告的一致性检查及其测试（`make check-td`） |
+| `docs/lr-v1.md`、`docs/entry/lr.md` | LR-I 报告（LR01–LR10）：研究范围，核心命题与新颖性，充分性、抽象解释、语义等价、合同、编码、不完全信息六方面的对照，四份清单与下一阶段建议；入口文档片段 |
+| `evidence/lr/round-1/` | LR-I 的登记：范围 `scope.json`、命题 `claims.json`、文献 `bibliography.json`、检索 `search-log.json`、对应关系 `correspondence.json`、新颖性 `novelty.json` |
+| `scripts/check_lr.py`、`scripts/test_check_lr.py` | LR 登记与报告的一致性检查及其测试（`make check-lr`） |
 | `docs/jd-c-v1.md`、`docs/entry/jdc.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05；入口文档片段 |
 | `docs/jd-c-ii-v1.md` | JD-C-II 报告（JD-F15、JDC11–JDC20）：T₂ 最强性的适用范围，候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，独立性审计，可推导性矩阵，剩余义务 CO-06、CO-07 |
 | `docs/jd-c-iii-v1.md` | JD-C-III 报告（JDC21–JDC30）：评价接口 `jdc-if/1`，证据等级，表示忠实性，IV 成果的适用性，参数来源审计，组合证据要求，保守判断，与 EVAL-FINAL 对齐，解释能力准入矩阵，CO-08 |

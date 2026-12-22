@@ -1,0 +1,2111 @@
+{
+ "schema": "eb-cases/1",
+ "note": "合成测试。每个案例从 bases 中的一个版本出发，依次应用 shared 中的编辑与 edits（[路径, 新值]；路径以 + 结尾时追加；承诺写成 $COMMIT 时按内容计算），expect 是检查程序应当报告的全部错误代码。全部内容是抽象的合成材料，不对应任何真实软件。",
+ "bases": {
+  "valid": "valid.json",
+  "stub": "sealed-stub.json"
+ },
+ "shared": {
+  "opened": [
+   [
+    [
+     "dataset"
+    ],
+    "EB-HOLDOUT"
+   ],
+   [
+    [
+     "generalisation"
+    ],
+    true
+   ],
+   [
+    [
+     "lifecycle"
+    ],
+    {
+     "history": [
+      {
+       "state": "COLLECTED",
+       "at": "2026-01-02"
+      },
+      {
+       "state": "REVIEWED",
+       "at": "2026-01-03"
+      },
+      {
+       "state": "ENCODED",
+       "at": "2026-01-04"
+      },
+      {
+       "state": "FROZEN",
+       "at": "2026-01-05"
+      },
+      {
+       "state": "SEALED",
+       "at": "2026-01-06"
+      },
+      {
+       "state": "EVALUATED",
+       "at": "2026-01-20"
+      },
+      {
+       "state": "OPENED",
+       "at": "2026-01-21"
+      }
+     ],
+     "commitment": {
+      "manifest": "$COMMIT",
+      "nonce": "abababababababababababababababababababababababababababababababab",
+      "published_at": "2026-01-06"
+     },
+     "candidate_frozen_at": "2026-01-19",
+     "uses": [
+      {
+       "round": "R1",
+       "at": "2026-01-20"
+      }
+     ],
+     "leaks": []
+    }
+   ],
+   [
+    [
+     "raw",
+     "sources",
+     0,
+     "exposures"
+    ],
+    [
+     {
+      "party": "P-DES",
+      "status": "ATTESTED_NONE",
+      "basis": "合成"
+     }
+    ]
+   ],
+   [
+    [
+     "raw",
+     "sources",
+     1,
+     "exposures"
+    ],
+    [
+     {
+      "party": "P-DES",
+      "status": "ATTESTED_NONE",
+      "basis": "合成"
+     }
+    ]
+   ],
+   [
+    [
+     "raw",
+     "sources",
+     2,
+     "exposures"
+    ],
+    [
+     {
+      "party": "P-DES",
+      "status": "ATTESTED_NONE",
+      "basis": "合成"
+     }
+    ]
+   ],
+   [
+    [
+     "raw",
+     "sources",
+     3,
+     "exposures"
+    ],
+    [
+     {
+      "party": "P-DES",
+      "status": "ATTESTED_NONE",
+      "basis": "合成"
+     }
+    ]
+   ],
+   [
+    [
+     "raw",
+     "sources",
+     4,
+     "exposures"
+    ],
+    [
+     {
+      "party": "P-DES",
+      "status": "ATTESTED_NONE",
+      "basis": "合成"
+     }
+    ]
+   ]
+  ],
+  "sealed": [
+   [
+    [
+     "dataset"
+    ],
+    "EB-HOLDOUT"
+   ],
+   [
+    [
+     "lifecycle"
+    ],
+    {
+     "history": [
+      {
+       "state": "COLLECTED",
+       "at": "2026-01-02"
+      },
+      {
+       "state": "REVIEWED",
+       "at": "2026-01-03"
+      },
+      {
+       "state": "ENCODED",
+       "at": "2026-01-04"
+      },
+      {
+       "state": "FROZEN",
+       "at": "2026-01-05"
+      },
+      {
+       "state": "SEALED",
+       "at": "2026-01-06"
+      }
+     ],
+     "commitment": {
+      "manifest": "$COMMIT",
+      "nonce": "abababababababababababababababababababababababababababababababab",
+      "published_at": "2026-01-06"
+     },
+     "candidate_frozen_at": "2026-01-19",
+     "uses": [],
+     "leaks": []
+    }
+   ]
+  ]
+ },
+ "cases": [
+  {
+   "id": "ok",
+   "what": "合格的合成版本",
+   "base": "valid",
+   "edits": [],
+   "expect": []
+  },
+  {
+   "id": "ok-opened",
+   "what": "解封后的留出版本，声称泛化",
+   "base": "valid",
+   "with": [
+    "opened"
+   ],
+   "edits": [],
+   "expect": []
+  },
+  {
+   "id": "ok-sealed-private",
+   "what": "保管者在仓库之外检查封存版本",
+   "base": "valid",
+   "private": true,
+   "with": [
+    "sealed"
+   ],
+   "edits": [],
+   "expect": []
+  },
+  {
+   "id": "ok-stub",
+   "what": "仓库中的封存承诺",
+   "base": "stub",
+   "edits": [],
+   "expect": []
+  },
+  {
+   "id": "ok-conflict",
+   "what": "来源矛盾，登记为未决",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      "+"
+     ],
+     {
+      "id": "FCT-19",
+      "report": "RPT-4",
+      "status": "STATED",
+      "origin": "SOURCE",
+      "about": "TAKEN_ACROSS",
+      "asserts": true,
+      "quantifier": "SOME_RUN",
+      "statement": "剩余字节曾成为报文",
+      "quote": "剩余字节曾成为报文",
+      "locator": "第 1 节",
+      "derived_from": [],
+      "rule": null,
+      "restates": [],
+      "mixed": false
+     }
+    ],
+    [
+     [
+      "raw",
+      "units",
+      1,
+      "conclusions",
+      "Q-CROSS"
+     ],
+     {
+      "value": "UNDETERMINED",
+      "why": "CONFLICTING",
+      "basis": [
+       "FCT-8",
+       "FCT-19"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     }
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "E": 2,
+       "E_apart": 1,
+       "families": 3
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "E": 3,
+       "E_apart": 1,
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": []
+  },
+  {
+   "id": "dup-id",
+   "what": "重复编号",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      "+"
+     ],
+     {
+      "id": "FCT-1",
+      "report": "RPT-1",
+      "status": "STATED",
+      "origin": "SOURCE",
+      "about": "TAKEN_ACROSS",
+      "asserts": true,
+      "quantifier": "SOME_RUN",
+      "statement": "读方把第一条报文的剩余字节当作新报文取走",
+      "quote": "读方把第一条报文的剩余字节当作新报文取走",
+      "locator": "第 1 节",
+      "derived_from": [],
+      "rule": null,
+      "restates": [],
+      "mixed": false
+     }
+    ]
+   ],
+   "expect": [
+    "ID"
+   ]
+  },
+  {
+   "id": "bad-ref",
+   "what": "引用不存在的来源",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "reports",
+      0,
+      "source"
+     ],
+     "SRC-99"
+    ]
+   ],
+   "expect": [
+    "REF"
+   ]
+  },
+  {
+   "id": "extra-field",
+   "what": "事实层多出候选专属字段",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "profile_type"
+     ],
+     "X"
+    ]
+   ],
+   "expect": [
+    "FIELD"
+   ]
+  },
+  {
+   "id": "dropped-unit",
+   "what": "去掉一个困难样本",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units"
+     ],
+     [
+      {
+       "id": "EU-1",
+       "phenomenon": "PHN-1",
+       "level": "SYSTEM",
+       "scope": {
+        "in": true,
+        "reason": "单跳连接上的报文读写",
+        "fixed_at": "2026-01-03"
+       },
+       "premises": [
+        "FCT-4",
+        "FCT-5"
+       ],
+       "background": [],
+       "unknown": [],
+       "conclusions": {
+        "Q-CROSS": {
+         "value": "VIOLATED",
+         "why": null,
+         "basis": [
+          "FCT-1",
+          "FCT-3"
+         ],
+         "exhaustive": null,
+         "support": {
+          "sources": 2,
+          "families": 1
+         }
+        },
+        "Q-END": {
+         "value": "VIOLATED",
+         "why": null,
+         "basis": [
+          "FCT-2"
+         ],
+         "exhaustive": null,
+         "support": {
+          "sources": 1,
+          "families": 1
+         }
+        }
+       },
+       "encoding": [
+        {
+         "id": "reuse",
+         "why": "早结束后继续读",
+         "holds": {
+          "FCT-4": true,
+          "FCT-5": true
+         },
+         "runs": [
+          {
+           "id": "split",
+           "w": [
+            [
+             0,
+             10
+            ],
+            [
+             10,
+             20
+            ]
+           ],
+           "r": [
+            [
+             0,
+             4
+            ],
+            [
+             4,
+             10
+            ],
+            [
+             10,
+             20
+            ]
+           ],
+           "assoc": [
+            0,
+            1
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "EU-2",
+       "phenomenon": "PHN-2",
+       "level": "SYSTEM",
+       "scope": {
+        "in": true,
+        "reason": "单跳连接上的报文读写",
+        "fixed_at": "2026-01-03"
+       },
+       "premises": [
+        "FCT-6",
+        "FCT-7"
+       ],
+       "background": [],
+       "unknown": [],
+       "conclusions": {
+        "Q-CROSS": {
+         "value": "ABSENT",
+         "why": null,
+         "basis": [
+          "FCT-8"
+         ],
+         "exhaustive": "MECHANISM",
+         "support": {
+          "sources": 1,
+          "families": 1
+         }
+        },
+        "Q-END": {
+         "value": "VIOLATED",
+         "why": null,
+         "basis": [
+          "FCT-9"
+         ],
+         "exhaustive": null,
+         "support": {
+          "sources": 1,
+          "families": 1
+         }
+        }
+       },
+       "encoding": [
+        {
+         "id": "close",
+         "why": "早结束后关闭，执行只有这一种",
+         "holds": {
+          "FCT-6": true,
+          "FCT-7": true
+         },
+         "complete": {
+          "basis": "construction"
+         },
+         "runs": [
+          {
+           "id": "close",
+           "w": [
+            [
+             0,
+             10
+            ],
+            [
+             10,
+             20
+            ]
+           ],
+           "r": [
+            [
+             0,
+             4
+            ]
+           ],
+           "assoc": [
+            0
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "EU-4",
+       "phenomenon": "PHN-4",
+       "level": "SYSTEM",
+       "scope": {
+        "in": true,
+        "reason": "单跳连接上的报文读写",
+        "fixed_at": "2026-01-03"
+       },
+       "premises": [
+        "FCT-12"
+       ],
+       "background": [],
+       "unknown": [
+        "FCT-14"
+       ],
+       "conclusions": {
+        "Q-CROSS": {
+         "value": "VIOLATED",
+         "why": null,
+         "basis": [
+          "FCT-13"
+         ],
+         "exhaustive": null,
+         "support": {
+          "sources": 1,
+          "families": 1
+         }
+        },
+        "Q-END": {
+         "value": "UNDETERMINED",
+         "why": "NO_STATEMENT",
+         "basis": [],
+         "exhaustive": null,
+         "support": {
+          "sources": 0,
+          "families": 0
+         }
+        }
+       },
+       "encoding": [
+        {
+         "id": "reuse",
+         "why": "继续使用连接",
+         "holds": {
+          "FCT-12": true,
+          "FCT-14": true
+         },
+         "runs": [
+          {
+           "id": "split",
+           "w": [
+            [
+             0,
+             10
+            ],
+            [
+             10,
+             20
+            ]
+           ],
+           "r": [
+            [
+             0,
+             4
+            ],
+            [
+             4,
+             10
+            ],
+            [
+             10,
+             20
+            ]
+           ],
+           "assoc": [
+            0,
+            1
+           ]
+          }
+         ]
+        },
+        {
+         "id": "close",
+         "why": "关闭连接",
+         "holds": {
+          "FCT-12": true,
+          "FCT-14": false
+         },
+         "complete": {
+          "basis": "construction"
+         },
+         "runs": [
+          {
+           "id": "close",
+           "w": [
+            [
+             0,
+             10
+            ],
+            [
+             10,
+             20
+            ]
+           ],
+           "r": [
+            [
+             0,
+             4
+            ]
+           ],
+           "assoc": [
+            0
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "EU-5",
+       "phenomenon": "PHN-5",
+       "level": "EXECUTION",
+       "scope": {
+        "in": true,
+        "reason": "单跳连接上的报文读写",
+        "fixed_at": "2026-01-03"
+       },
+       "premises": [
+        "FCT-15"
+       ],
+       "background": [],
+       "unknown": [],
+       "conclusions": {
+        "Q-CROSS": {
+         "value": "ABSENT",
+         "why": null,
+         "basis": [
+          "FCT-16"
+         ],
+         "exhaustive": null,
+         "support": {
+          "sources": 1,
+          "families": 1
+         }
+        },
+        "Q-END": {
+         "value": "ABSENT",
+         "why": null,
+         "basis": [
+          "FCT-17"
+         ],
+         "exhaustive": null,
+         "support": {
+          "sources": 1,
+          "families": 1
+         }
+        }
+       },
+       "encoding": [
+        {
+         "id": "once",
+         "why": "报告的这一次",
+         "holds": {
+          "FCT-15": true
+         },
+         "complete": {
+          "basis": "report"
+         },
+         "runs": [
+          {
+           "id": "agree",
+           "w": [
+            [
+             0,
+             10
+            ],
+            [
+             10,
+             20
+            ]
+           ],
+           "r": [
+            [
+             0,
+             10
+            ],
+            [
+             10,
+             20
+            ]
+           ],
+           "assoc": [
+            0,
+            1
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "EU-6",
+       "phenomenon": "PHN-6",
+       "level": "SYSTEM",
+       "scope": {
+        "in": false,
+        "reason": "缓存后果不在 D1 内",
+        "fixed_at": "2026-01-03"
+       },
+       "premises": [],
+       "background": [
+        "FCT-18"
+       ],
+       "unknown": [],
+       "conclusions": {
+        "Q-CROSS": {
+         "value": "UNDETERMINED",
+         "why": "NO_STATEMENT",
+         "basis": [],
+         "exhaustive": null,
+         "support": {
+          "sources": 0,
+          "families": 0
+         }
+        },
+        "Q-END": {
+         "value": "UNDETERMINED",
+         "why": "NO_STATEMENT",
+         "basis": [],
+         "exhaustive": null,
+         "support": {
+          "sources": 0,
+          "families": 0
+         }
+        }
+       },
+       "encoding": null
+      }
+     ]
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 5,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 4,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "E": 3,
+       "E_apart": 1,
+       "families": 3
+      },
+      "Q-END": {
+       "N": 4,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "E": 3,
+       "E_apart": 1,
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": [
+    "COUNTING"
+   ]
+  },
+  {
+   "id": "dup-phenomenon",
+   "what": "同一机制登记成两个现象",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "phenomena",
+      1,
+      "key"
+     ],
+     {
+      "direction": "request",
+      "legs": "单跳",
+      "writer": "按规则甲定界",
+      "reader": "按规则乙定界，更早结束",
+      "connection": "复用"
+     }
+    ]
+   ],
+   "expect": [
+    "COUNTING"
+   ]
+  },
+  {
+   "id": "candidate-term",
+   "what": "事实里写了候选的谓词",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      3,
+      "statement"
+     ],
+     "读方不满足 SDCore.HopSI"
+    ]
+   ],
+   "expect": [
+    "CANDIDATE"
+   ]
+  },
+  {
+   "id": "candidate-name",
+   "what": "报告里提到候选版本",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "reports",
+      0,
+      "about"
+     ],
+     "Profile v3 能表示的情形"
+    ]
+   ],
+   "expect": [
+    "CANDIDATE"
+   ]
+  },
+  {
+   "id": "no-hash",
+   "what": "逐字核对的来源没有散列",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "sources",
+      0,
+      "reading"
+     ],
+     "verified_text"
+    ]
+   ],
+   "expect": [
+    "SOURCE"
+   ]
+  },
+  {
+   "id": "split-family",
+   "what": "转述者登记为另一家族",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "sources",
+      1,
+      "family"
+     ],
+     "FAM-B"
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "E": 3,
+       "E_apart": 0,
+       "families": 4
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "E": 3,
+       "E_apart": 1,
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": [
+    "FAMILY",
+    "SUPPORT"
+   ]
+  },
+  {
+   "id": "support",
+   "what": "把两个同族来源算成两份独立证据",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "conclusions",
+      "Q-CROSS",
+      "support",
+      "families"
+     ],
+     2
+    ]
+   ],
+   "expect": [
+    "SUPPORT"
+   ]
+  },
+  {
+   "id": "no-asserts",
+   "what": "已陈述的事实没有真假",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      3,
+      "asserts"
+     ],
+     null
+    ]
+   ],
+   "expect": [
+    "FACT"
+   ]
+  },
+  {
+   "id": "stated-unknown",
+   "what": "已陈述的事实列为未知",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "unknown"
+     ],
+     [
+      "FCT-10"
+     ]
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "background"
+     ],
+     [
+      "FCT-11"
+     ]
+    ]
+   ],
+   "expect": [
+    "FACT"
+   ]
+  },
+  {
+   "id": "no-quote",
+   "what": "来源陈述没有引文",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      3,
+      "quote"
+     ],
+     null
+    ]
+   ],
+   "expect": [
+    "NO_QUOTE"
+   ]
+  },
+  {
+   "id": "bare-inference",
+   "what": "推断没有写明依据",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      3,
+      "origin"
+     ],
+     "INFERENCE"
+    ]
+   ],
+   "expect": [
+    "INFERENCE"
+   ]
+  },
+  {
+   "id": "unknown-false",
+   "what": "未知事实编码为否定",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      13,
+      "asserts"
+     ],
+     false
+    ]
+   ],
+   "expect": [
+    "UNKNOWN_AS_FALSE"
+   ]
+  },
+  {
+   "id": "unknown-premise",
+   "what": "未知事实作前提",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      3,
+      "premises"
+     ],
+     [
+      "FCT-12",
+      "FCT-14"
+     ]
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "E": 4,
+       "E_apart": 1,
+       "families": 3
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "E": 3,
+       "E_apart": 1,
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": [
+    "UNKNOWN_USED"
+   ]
+  },
+  {
+   "id": "unknown-dropped",
+   "what": "编码只保留未知事实的一种答案",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      3,
+      "encoding"
+     ],
+     [
+      {
+       "id": "reuse",
+       "why": "继续使用连接",
+       "holds": {
+        "FCT-12": true,
+        "FCT-14": true
+       },
+       "runs": [
+        {
+         "id": "split",
+         "w": [
+          [
+           0,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "r": [
+          [
+           0,
+           4
+          ],
+          [
+           4,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "assoc": [
+          0,
+          1
+         ]
+        }
+       ]
+      }
+     ]
+    ]
+   ],
+   "expect": [
+    "STATISTICS",
+    "UNKNOWN_RESOLVED"
+   ]
+  },
+  {
+   "id": "overlap",
+   "what": "同一事实既作前提又作依据",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "conclusions",
+      "Q-END"
+     ],
+     {
+      "value": "VIOLATED",
+      "why": null,
+      "basis": [
+       "FCT-2",
+       "FCT-4"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 2,
+       "families": 2
+      }
+     }
+    ]
+   ],
+   "expect": [
+    "ENCODING",
+    "OVERLAP"
+   ]
+  },
+  {
+   "id": "overlap-inferred",
+   "what": "前提由结论依据推出",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "origin"
+     ],
+     "INFERENCE"
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "derived_from"
+     ],
+     [
+      "FCT-2"
+     ]
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "rule"
+     ],
+     "结束位置不同，所以还在读"
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "E": 3,
+       "E_apart": 0,
+       "families": 3
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "E": 3,
+       "E_apart": 0,
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": [
+    "OUTCOME_PREMISE",
+    "OVERLAP"
+   ]
+  },
+  {
+   "id": "overlap-restated",
+   "what": "前提是结论依据的复述",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "restates"
+     ],
+     [
+      "FCT-2"
+     ]
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "E": 3,
+       "E_apart": 0,
+       "families": 3
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "E": 3,
+       "E_apart": 0,
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": [
+    "OUTCOME_PREMISE",
+    "OVERLAP"
+   ]
+  },
+  {
+   "id": "outcome-premise",
+   "what": "结果事实作前提",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "premises"
+     ],
+     [
+      "FCT-10"
+     ]
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "background"
+     ],
+     [
+      "FCT-11"
+     ]
+    ]
+   ],
+   "expect": [
+    "OUTCOME_PREMISE"
+   ]
+  },
+  {
+   "id": "mixed-premise",
+   "what": "拆不开的事实作前提",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      3,
+      "mixed"
+     ],
+     true
+    ]
+   ],
+   "expect": [
+    "OUTCOME_PREMISE"
+   ]
+  },
+  {
+   "id": "omitted",
+   "what": "略去一条谈到目标的陈述",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "conclusions",
+      "Q-CROSS",
+      "basis"
+     ],
+     [
+      "FCT-1"
+     ]
+    ]
+   ],
+   "expect": [
+    "OMITTED",
+    "SUPPORT"
+   ]
+  },
+  {
+   "id": "count-only",
+   "what": "用数目相同支持结束位置一致",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "background"
+     ],
+     [
+      "FCT-11"
+     ]
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-END"
+     ],
+     {
+      "value": "ABSENT",
+      "why": null,
+      "basis": [
+       "FCT-10"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     }
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "E": 3,
+       "E_apart": 1,
+       "families": 3
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 2,
+       "D": 4,
+       "E": 3,
+       "E_apart": 1,
+       "families": 4
+      }
+     }
+    ]
+   ],
+   "expect": [
+    "BASIS",
+    "NEGATIVE"
+   ]
+  },
+  {
+   "id": "not-observed",
+   "what": "用没有观察到违反支持系统级否定",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "background"
+     ],
+     [
+      "FCT-10"
+     ]
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-CROSS"
+     ],
+     {
+      "value": "ABSENT",
+      "why": null,
+      "basis": [
+       "FCT-11"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     }
+    ],
+    [
+     [
+      "statistics"
+     ],
+     {
+      "units": 6,
+      "out_of_domain": 1,
+      "Q-CROSS": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 3,
+       "D": 5,
+       "E": 3,
+       "E_apart": 1,
+       "families": 4
+      },
+      "Q-END": {
+       "N": 5,
+       "D_violated": 2,
+       "D_absent": 1,
+       "D": 3,
+       "E": 3,
+       "E_apart": 1,
+       "families": 3
+      }
+     }
+    ]
+   ],
+   "expect": [
+    "BASIS",
+    "NEGATIVE"
+   ]
+  },
+  {
+   "id": "end-to-cross",
+   "what": "由 Q-END 的违反推出 Q-CROSS",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "conclusions",
+      "Q-CROSS"
+     ],
+     {
+      "value": "VIOLATED",
+      "why": null,
+      "basis": [
+       "FCT-2"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     }
+    ],
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "background"
+     ],
+     [
+      "FCT-1",
+      "FCT-3"
+     ]
+    ]
+   ],
+   "expect": [
+    "BASIS"
+   ]
+  },
+  {
+   "id": "no-reason",
+   "what": "未决没有写原因",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-END",
+      "why"
+     ],
+     null
+    ]
+   ],
+   "expect": [
+    "BASIS"
+   ]
+  },
+  {
+   "id": "one-run-negative",
+   "what": "用一次执行支持系统级否定",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      7,
+      "quantifier"
+     ],
+     "THIS_RUN"
+    ]
+   ],
+   "expect": [
+    "NEGATIVE"
+   ]
+  },
+  {
+   "id": "bare-negative",
+   "what": "系统级否定只有断言",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      1,
+      "conclusions",
+      "Q-CROSS",
+      "exhaustive"
+     ],
+     "BARE_ASSERTION"
+    ]
+   ],
+   "expect": [
+    "NEGATIVE"
+   ]
+  },
+  {
+   "id": "conflict",
+   "what": "来源矛盾却给出确定结论",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      2,
+      "asserts"
+     ],
+     false
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      2,
+      "quantifier"
+     ],
+     "ALL_RUNS"
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      2,
+      "restates"
+     ],
+     []
+    ]
+   ],
+   "expect": [
+    "CONFLICT"
+   ]
+  },
+  {
+   "id": "encoding-type",
+   "what": "相容系统的格式错误",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "encoding",
+      0,
+      "runs",
+      0,
+      "w"
+     ],
+     [
+      [
+       0,
+       0
+      ]
+     ]
+    ]
+   ],
+   "expect": [
+    "ENCODING"
+   ]
+  },
+  {
+   "id": "wrong-count",
+   "what": "登记的分母与材料不一致",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "statistics",
+      "Q-END",
+      "N"
+     ],
+     4
+    ]
+   ],
+   "expect": [
+    "STATISTICS"
+   ]
+  },
+  {
+   "id": "party",
+   "what": "分配给未登记的参与者",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "assignments",
+      "CURATOR"
+     ],
+     [
+      "P-99"
+     ]
+    ]
+   ],
+   "expect": [
+    "PARTY"
+   ]
+  },
+  {
+   "id": "same-model",
+   "what": "两个 agent 声称是两名独立研究者",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "claims_asserted"
+     ],
+     [
+      "IND-RESEARCH"
+     ]
+    ]
+   ],
+   "expect": [
+    "INDEPENDENCE"
+   ]
+  },
+  {
+   "id": "shared-context",
+   "what": "共享上下文却声称互不可见",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "parties",
+      4,
+      "contexts"
+     ],
+     [
+      "ctx-P-ENA"
+     ]
+    ]
+   ],
+   "expect": [
+    "INDEPENDENCE"
+   ]
+  },
+  {
+   "id": "unseen",
+   "what": "没有暴露记录却声称未见",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "claims_asserted"
+     ],
+     [
+      "IND-UNSEEN"
+     ]
+    ]
+   ],
+   "expect": [
+    "INDEPENDENCE"
+   ]
+  },
+  {
+   "id": "skip-state",
+   "what": "跳过审查直接冻结",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "lifecycle",
+      "history"
+     ],
+     [
+      {
+       "state": "COLLECTED",
+       "at": "2026-01-02"
+      },
+      {
+       "state": "FROZEN",
+       "at": "2026-01-05"
+      }
+     ]
+    ]
+   ],
+   "expect": [
+    "LIFECYCLE"
+   ]
+  },
+  {
+   "id": "late-freeze",
+   "what": "评价在候选冻结之前",
+   "base": "valid",
+   "with": [
+    "opened"
+   ],
+   "edits": [
+    [
+     [
+      "lifecycle",
+      "candidate_frozen_at"
+     ],
+     "2026-02-01"
+    ]
+   ],
+   "expect": [
+    "LIFECYCLE"
+   ]
+  },
+  {
+   "id": "sealed-in-repo",
+   "what": "封存内容进入公开仓库",
+   "base": "valid",
+   "with": [
+    "sealed"
+   ],
+   "edits": [],
+   "expect": [
+    "SEALED_PUBLIC"
+   ]
+  },
+  {
+   "id": "stub-leaks",
+   "what": "承诺文件附带案例数目",
+   "base": "stub",
+   "edits": [
+    [
+     [
+      "units"
+     ],
+     6
+    ]
+   ],
+   "expect": [
+    "SEALED_PUBLIC"
+   ]
+  },
+  {
+   "id": "stub-manifest",
+   "what": "承诺不是散列",
+   "base": "stub",
+   "edits": [
+    [
+     [
+      "manifest"
+     ],
+     "x"
+    ]
+   ],
+   "expect": [
+    "COMMITMENT"
+   ]
+  },
+  {
+   "id": "altered",
+   "what": "解封内容与承诺不符",
+   "base": "valid",
+   "with": [
+    "opened"
+   ],
+   "edits": [
+    [
+     [
+      "lifecycle",
+      "commitment",
+      "manifest"
+     ],
+     "0000000000000000000000000000000000000000000000000000000000000000"
+    ]
+   ],
+   "expect": [
+    "COMMITMENT"
+   ]
+  },
+  {
+   "id": "reused",
+   "what": "留出版本用于第二轮",
+   "base": "valid",
+   "with": [
+    "opened"
+   ],
+   "edits": [
+    [
+     [
+      "lifecycle",
+      "uses",
+      "+"
+     ],
+     {
+      "round": "R2",
+      "at": "2026-01-21"
+     }
+    ]
+   ],
+   "expect": [
+    "REUSED"
+   ]
+  },
+  {
+   "id": "leaked",
+   "what": "提前泄漏后仍声称泛化",
+   "base": "valid",
+   "with": [
+    "opened"
+   ],
+   "edits": [
+    [
+     [
+      "lifecycle",
+      "leaks",
+      "+"
+     ],
+     {
+      "at": "2026-01-10",
+      "what": "合成"
+     }
+    ]
+   ],
+   "expect": [
+    "LEAKED"
+   ]
+  },
+  {
+   "id": "exposed",
+   "what": "设计者接触过来源",
+   "base": "valid",
+   "with": [
+    "opened"
+   ],
+   "edits": [
+    [
+     [
+      "raw",
+      "sources",
+      2,
+      "exposures"
+     ],
+     [
+      {
+       "party": "P-DES",
+       "status": "EXPOSED",
+       "basis": "合成"
+      }
+     ]
+    ]
+   ],
+   "expect": [
+    "EXPOSED"
+   ]
+  },
+  {
+   "id": "maybe-exposed",
+   "what": "可能见过也不算未见",
+   "base": "valid",
+   "with": [
+    "opened"
+   ],
+   "edits": [
+    [
+     [
+      "raw",
+      "sources",
+      2,
+      "exposures"
+     ],
+     [
+      {
+       "party": "P-DES",
+       "status": "POSSIBLE",
+       "basis": "早于训练截止"
+      }
+     ]
+    ]
+   ],
+   "expect": [
+    "EXPOSED"
+   ]
+  },
+  {
+   "id": "known-phenomenon",
+   "what": "新来源报告的是已知现象",
+   "base": "valid",
+   "with": [
+    "opened"
+   ],
+   "edits": [
+    [
+     [
+      "raw",
+      "phenomena",
+      0,
+      "dev_overlap"
+     ],
+     [
+      "DEV-1"
+     ]
+    ]
+   ],
+   "expect": [
+    "EXPOSED"
+   ]
+  },
+  {
+   "id": "dev-generalises",
+   "what": "开发材料声称泛化",
+   "base": "valid",
+   "edits": [
+    [
+     [
+      "dataset"
+     ],
+     "EB-DEV"
+    ],
+    [
+     [
+      "generalisation"
+     ],
+     true
+    ]
+   ],
+   "expect": [
+    "GENERALISATION"
+   ]
+  },
+  {
+   "id": "designer-encodes",
+   "what": "设计者自己编码",
+   "base": "valid",
+   "with": [
+    "opened"
+   ],
+   "edits": [
+    [
+     [
+      "assignments",
+      "ENCODER_A"
+     ],
+     [
+      "P-DES"
+     ]
+    ]
+   ],
+   "expect": [
+    "GENERALISATION",
+    "INDEPENDENCE"
+   ]
+  }
+ ]
+}
