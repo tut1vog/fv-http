@@ -280,13 +280,14 @@
   "rule": "范围外的等级只能是 NOT_ASSESSED，范围内不得使用；条件推导与 SD 判定只在包含 L3 及以上的轮次评定"
  },
  "generality": {
-  "universal": "对所有 profile 或输入量化，前提只有良构条件",
-  "parametric": "全称量化，带实质性前提或参数",
+  "universal": "对所有 profile 或输入量化，前提只有良构条件与只约束输入的条件",
+  "parametric": "全称量化，带关于组件的实质性前提",
   "fixed_instance": "固定字节、配置或布尔输入；存在量词由固定例子给出",
   "classification": "在作者写出的抽象配置上计算判定函数"
  },
  "premise_kinds": [
   "wellformed",
+  "input",
   "profile_property",
   "deviation",
   "topology",

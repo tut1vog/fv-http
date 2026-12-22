@@ -11,9 +11,9 @@
   "evidence/eval/claims.json": "36b853c612a75f0ec04d6fe41343b50321a800b407d0f7180414f6ef1c203052",
   "evidence/eval/evidence.json": "93caa48f68579cd0fc0db06c230b8e84b37d80f74b6e86f12a37a92aa6f907e7",
   "evidence/eval/benchmark.json": "f11296f0fb945e4703fb017ad0fc2b442f4d67ec0038971dc787b8af7223f4a1",
-  "docs/eval-protocol-v3.md": "95c38fc1c7cc3f683f2398ce6227d94997ad87e0a2cdea2392f21978ad1e63b6",
-  "evidence/eval/rubric-3.json": "236069bf8dbc2eaccfc10dedcebe340557e4145f54cc9f720944137da1725e25",
-  "evidence/eval/schema-3.json": "04791429e0bd623d6d2ec188749a0bc49183eb56453567a8685cd23dd218c0b2"
+  "docs/eval-protocol-v3.md": "c7a65dce1a82a62f34cd9ef409ed1b88b89d3695178ccf7d62197c6023ff0795",
+  "evidence/eval/rubric-3.json": "958ab4edc84c9a426eba8f5536086b44105dc293d49b0bbc656aae532e5d0a47",
+  "evidence/eval/schema-3.json": "c9c6234cb828db88156f870b7e0bb498fc09d5486e18e1f236c7f545418a9c29"
  },
  "protocols": {
   "1": "465437eacc014ff64022db638b1c2f1510cb8d2e",

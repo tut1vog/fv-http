@@ -765,8 +765,8 @@ class Checker:
             if t["leak"]["status"] != "none" and not t["leak"].get("why"):
                 err(f"{w}: 结论泄漏须写明出处")
             g = t["generality"]
-            if g == "universal" and any(x["kind"] != "wellformed" for x in pr):
-                err(f"{w}: universal 只能有良构前提，否则为 parametric")
+            if g == "universal" and any(x["kind"] not in ("wellformed", "input") for x in pr):
+                err(f"{w}: universal 只能有良构前提与输入条件，否则为 parametric")
             if t["name"] in prior and prior[t["name"]]["fixed_instance"] and g in ("universal", "parametric") \
                     and "fixed" not in t["corrections"]:
                 err(f"{w}: EVAL-I 登记为固定实例，改为 {g} 须在 corrections 中说明（fixed）")

@@ -43,8 +43,8 @@
 
 | 类 | 判据 |
 | --- | --- |
-| `universal` | 对所有 profile 或所有输入量化，前提只有良构类条件 |
-| `parametric` | 全称量化，但带实质性前提或参数（例如某个偏差、某种拓扑、某个读法） |
+| `universal` | 对所有 profile 或所有输入量化，前提只有良构类条件与只约束输入的条件（`wellformed`、`input`） |
+| `parametric` | 全称量化，但带关于组件的实质性前提（`profile_property`、`deviation`、`topology` 或 `outcome`） |
 | `fixed_instance` | 结论只在固定字节、固定配置或固定的布尔输入上成立，包括存在量词由固定例子给出的定理 |
 | `classification` | 在作者按公开类别写出的抽象配置上计算判定函数；属于分类，不是推导 |
 
@@ -56,7 +56,7 @@
 
 | 字段 | 取值 |
 | --- | --- |
-| `kind` | `wellformed`（良构、解析成功一类）、`profile_property`（单个组件的 profile 属性）、`deviation`（作为输入给出的偏差）、`topology`（组合关系或连接状态）、`outcome`（直接写入了结果） |
+| `kind` | `wellformed`（良构、解析成功一类）、`input`（只约束输入字节或报文的条件，例如内容非空、方法不是 CONNECT）、`profile_property`（单个组件的 profile 属性）、`deviation`（作为输入给出的偏差）、`topology`（组合关系或连接状态）、`outcome`（直接写入了结果） |
 | `status` | `discharged`（另有已证定理推出，写明定理名）、`external_basis`（由外部依据支持，写明依据）、`unfounded`（既没有证明也没有外部依据） |
 | `ref` | `discharged` 时为定理名；`external_basis` 时为依据（标准条款、事实编号或证据登记）；`unfounded` 时可省略 |
 
