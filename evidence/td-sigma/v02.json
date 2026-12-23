@@ -995,25 +995,25 @@
  "adoptions": [
   {
    "id": "LE-21",
-   "status": "PENDING_MERGE",
+   "status": "ADOPTED",
    "text": "八步检查用于实际发生的压缩，不作为构建候选的前置条件",
-   "source": "LR-IV-A 评审（PR #575，尚未合入），用户采纳"
+   "source": "LR-IV-A（docs/lr-v7.md，PR #575 已合入），用户采纳"
   },
   {
    "id": "LE-22",
-   "status": "PENDING_MERGE",
+   "status": "ADOPTED",
    "text": "允许未来事实所需信息保留在局部扩展",
    "source": "同上，用户采纳"
   },
   {
    "id": "LE-23",
-   "status": "PENDING_MERGE",
-   "text": "删除理论时须保持判断（LR-F33）",
+   "status": "ADOPTED",
+   "text": "删除理论时须保持判断（LR-F33：LRExpl.drop_safe、LRExpl.drop_by_mech）",
    "source": "同上，修订后采纳"
   },
   {
    "id": "LE-24",
-   "status": "PENDING_MERGE",
+   "status": "ADOPTED",
    "text": "Strong 提升必须排除竞争解释被误删",
    "source": "同上，用户采纳"
   }

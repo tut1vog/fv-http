@@ -265,14 +265,14 @@ TI-01 的 system 字段（JDC 1.2 第 4.1 节）：
 - F-CL0 改为接受 cl0_methods、cl0_paths，收窄 AS-1。
 - 为 GUARANTEE_ONLY 的类别接入已有见证，或按 JDC 4.4 审查逆否方向的条件。
 
-LR-IV-A 的建议只登记，等 PR #575 合入后改为采用：
+LR-IV-A 的建议（PR #575 已合入）登记为采用。它们约束以后的压缩与删除，不改变本轮的构造：
 
 | 编号 | 内容 | 状态 |
 |---|---|---|
-| LE-21 | 八步检查用于实际发生的压缩，不作为构建候选的前置条件 | PENDING_MERGE |
-| LE-22 | 允许未来事实所需信息保留在局部扩展 | PENDING_MERGE |
-| LE-23 | 删除理论时须保持判断（LR-F33） | PENDING_MERGE |
-| LE-24 | Strong 提升必须排除竞争解释被误删 | PENDING_MERGE |
+| LE-21 | 八步检查用于实际发生的压缩，不作为构建候选的前置条件 | ADOPTED |
+| LE-22 | 允许未来事实所需信息保留在局部扩展 | ADOPTED |
+| LE-23 | 删除理论时须保持判断（LR-F33：LRExpl.drop_safe、LRExpl.drop_by_mech） | ADOPTED |
+| LE-24 | Strong 提升必须排除竞争解释被误删 | ADOPTED |
 
 ## 10. 局限
 
