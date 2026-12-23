@@ -1,0 +1,233 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-164",
+   "left": "理论族中含有 T1，问题是单条执行是否避开两个目标",
+   "relation": "⟹",
+   "right": "有严格的判断增益",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.d1_no_gain"
+   ],
+   "witness": "T1 对每条执行都有回答，其余理论无论怎样选都不能增加",
+   "sources": []
+  },
+  {
+   "id": "LI-165",
+   "left": "T1 与 `joint` 联合，问四个问题：两个目标、来源、对双方都合法的续读之后的两个目标",
+   "relation": "⟹",
+   "right": "能回答的问题严格多于各自，并且四个都能回答",
+   "status": "PROVED",
+   "premises": "D1 的合法执行；「能回答」指观察决定答案",
+   "theorems": [
+    "LRComp.d1_questions",
+    "LRComp.d1_gain"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-166",
+   "left": "在 T1 与 `joint` 之外再加入关系表",
+   "relation": "⟹",
+   "right": "多回答一个问题",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.d1_gain"
+   ],
+   "witness": "关系表能回答的，T1 都能回答",
+   "sources": []
+  },
+  {
+   "id": "LI-167",
+   "left": "T1 的观察再加一个数：消费到哪里为止",
+   "relation": "⟹",
+   "right": "单独回答全部四个问题",
+   "status": "PROVED",
+   "premises": "D1 的合法执行",
+   "theorems": [
+    "LRComp.d1_one_number",
+    "TDJoint.joint_below"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-168",
+   "left": "T1 的观察加消费终点",
+   "relation": "⟹",
+   "right": "是回答这四个问题的最粗观察",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.d1_not_coarsest"
+   ],
+   "witness": "「来源加 `joint`」也回答四个问题，并且区分得更少",
+   "sources": []
+  },
+  {
+   "id": "LI-169",
+   "left": "TD-α 对一个系统给出保证",
+   "relation": "⟹",
+   "right": "该系统的每条执行都合法，并且避开两个目标",
+   "status": "PROVED",
+   "premises": "保证取 v1.0 的 `GuarR`。合法性由 TD-Σ 在 PR 573 独立证明（TSProto 的 alpha_legal），那里还推出 SD 安全；SO-03 由 TD-Σ 收口",
+   "theorems": [
+    "LRComp.guar_exec",
+    "TDAlphaReach.guarR_sound"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-175",
+   "left": "只要求观察能回答四个问题",
+   "relation": "⟹",
+   "right": "最粗的观察存在",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.no_coarsest_four"
+   ],
+   "witness": "空执行可以分别与「一条长度为 2 的报文」和「两条长度为 1 的报文」合并，这两者却不能合并",
+   "sources": []
+  },
+  {
+   "id": "LI-176",
+   "left": "观察还要能判断哪些读取合法，并在读取之后更新",
+   "relation": "⟹",
+   "right": "最粗的关系存在",
+   "status": "PROVED",
+   "premises": "D1 的合法执行，只考虑读取；当前要回答的是两个目标与来源",
+   "theorems": [
+    "LRComp.coarsest_enabled",
+    "LRComp.partial_coarsest"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-177",
+   "left": "观察能回答四个问题",
+   "relation": "⟹",
+   "right": "观察能判断哪些读取合法",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.later_not_enables"
+   ],
+   "witness": "把「一条长度为 2 的报文、尚未读取」与空执行合并的观察",
+   "sources": []
+  },
+  {
+   "id": "LI-178",
+   "left": "T1、关系表、`joint`、T1 加消费终点",
+   "relation": "⟹",
+   "right": "前两者既不能判断读取是否合法，也不能更新；后两者都能",
+   "status": "PROVED",
+   "premises": "D1 的合法执行，一次合法读取",
+   "theorems": [
+    "LRComp.three_abilities"
+   ],
+   "witness": "—",
+   "sources": []
+  }
+ ],
+ "source": "资产编号与内容取自 TD-Σ-I（PR 566，提交 40d21fee）的登记，没有改动",
+ "assets": [
+  {
+   "id": "LW-01",
+   "asset": "TS-SD",
+   "quantifier": "单条执行、链",
+   "object": "D1 上经 `sd_hop` 对应到同一对象",
+   "answers": "只有 Q-CROSS，两个方向都回答",
+   "applies": "D1 上处处适用",
+   "gain": "D1 内没有：被 T1 支配",
+   "missing": "链与其他载体上的增益不在 D1 内，没有比较",
+   "theorems": [
+    "JDCarrier.cross_sd",
+    "JDCarrier.sd_verdict_not_end"
+   ]
+  },
+  {
+   "id": "LW-02",
+   "asset": "TS-TDA",
+   "quantifier": "整个系统、组件",
+   "object": "一对组件，不是一条执行",
+   "answers": "只回答「有保证」，否则没有回答",
+   "applies": "证据齐备时",
+   "gain": "有：对所有执行的保证，执行级理论单独给不出",
+   "missing": "没有；执行合法与安全已推出（LI-169）",
+   "theorems": [
+    "LRComp.guar_exec",
+    "TDAlphaReach.guarR_sound"
+   ]
+  },
+  {
+   "id": "LW-03",
+   "asset": "TS-TDB",
+   "quantifier": "单条执行",
+   "object": "D1 的合法执行",
+   "answers": "两个目标与来源",
+   "applies": "D1 上处处适用",
+   "gain": "有 T1 时没有；作为解释的书写形式是否更好，数学不回答",
+   "missing": "没有",
+   "theorems": [
+    "TDBeta.table_below_t1",
+    "TDBeta.table_origin",
+    "LRComp.d1_gain"
+   ]
+  },
+  {
+   "id": "LW-04",
+   "asset": "TS-T1",
+   "quantifier": "单条执行、组件",
+   "object": "D1 的合法执行",
+   "answers": "两个目标与来源；续读之后的目标、读取是否合法、更新都不能",
+   "applies": "D1 上处处适用",
+   "gain": "对 `joint` 有：来源",
+   "missing": "补上消费终点后三项都有（LI-167、LI-178）",
+   "theorems": [
+    "JCLocal.t1_exact",
+    "TDJoint.t1_not_ext",
+    "LRComp.d1_questions"
+   ]
+  },
+  {
+   "id": "LW-05",
+   "asset": "TS-T2",
+   "quantifier": "整个系统",
+   "object": "系统可能产生的观察的上下界",
+   "answers": "「有」「没有」或没有回答",
+   "applies": "上下界可靠时",
+   "gain": "有：能对整个系统回答「否」；在所给的上下界之内已是最好的",
+   "missing": "上下界从哪里来要另行证明",
+   "theorems": [
+    "JCBound.t2_sound",
+    "JCBound.t2_best",
+    "JCBound.t2_mono"
+   ]
+  },
+  {
+   "id": "LW-06",
+   "asset": "SM-D1",
+   "quantifier": "单条执行",
+   "object": "定义合法执行与两个目标",
+   "answers": "不作回答，它给出问题本身",
+   "applies": "—",
+   "gain": "不计增益：它是共同语义",
+   "missing": "没有",
+   "theorems": [
+    "JCLocal.t1_exact"
+   ]
+  }
+ ],
+ "extra": "`joint` 来自语义模块 SM-TDCTX，不在六项之内；在本轮比较的原始观察（T1、关系表、`joint`）中，只有它支持续读，因此一并比较；仓库中还有 `LRAbs.obs` 等其他可续算的观察"
+}

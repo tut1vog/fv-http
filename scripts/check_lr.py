@@ -781,9 +781,121 @@ def before5():
     return before4() | identifiers(load4()[0])
 
 
+DIR6, DOC6 = "evidence/lr/round-6", "docs/lr-v6.md"
+PARTS6 = ["partial-theories", "complementarity", "redundancy", "joint-explanation", "preservation", "applicability"]
+NAMES6 = ["bibliography", *PARTS6, "decisions"]
+TASKS6 = {f"LR{i}" for i in range(51, 61)} | {"FINAL"}
+FIELDS6 = {
+    "bibliography": FIELDS5["bibliography"],
+    "implications": FIELDS5["implications"],
+    "states": ["id", "state", "definition", "report", "obligation"],
+    "ranges": ["id", "name", "formula", "use"],
+    "kinds": ["id", "kind", "criterion", "example", "removable", "theorems"],
+    "levels": ["id", "level", "formula", "upgrade", "theorems"],
+    "steps": ["id", "step", "kept", "gained", "lost", "recover", "history", "theorems"],
+    "assets": ["id", "asset", "quantifier", "object", "answers", "applies", "gain", "missing", "theorems"],
+    "answers": FIELDS5["answers"],
+    "advice": FIELDS5["advice"],
+}
+
+
+def load6():
+    return {n: json.loads(read(f"{DIR6}/{n}.json")) for n in NAMES6}, read(DOC6)
+
+
+def check6(reg, doc, earlier):
+    """Round 6: every relation has a theorem or says what is missing, every
+    way to be redundant, level of explanation, step and asset is judged in
+    full, and the report has each row as registered."""
+    errs = []
+    err = errs.append
+    dec = reg["decisions"]
+    part = {"bibliography": reg["bibliography"]["references"], "implications": [x for n in PARTS6 for x in reg[n]["implications"]],
+            "states": reg["partial-theories"]["states"], "ranges": reg["partial-theories"]["ranges"], "kinds": reg["redundancy"]["kinds"],
+            "levels": reg["joint-explanation"]["levels"], "steps": reg["preservation"]["steps"], "assets": reg["applicability"]["assets"],
+            "answers": dec["answers"], "advice": dec["advice"]}
+    for k, xs in part.items():
+        for x in xs:
+            for f in FIELDS6[k]:
+                if x.get(f) in (None, "", [], {}) and not (k == "implications" and f in {"theorems", "sources"}):
+                    err(f"{k} {x.get('id', '?')}: {f} is missing or empty")
+    if errs:
+        return errs
+
+    flat = [x["id"] for xs in part.values() for x in xs]
+    for i in sorted({i for i in flat if flat.count(i) > 1 or i in earlier}):
+        err(f"{i}: used twice")
+    every = set(flat) | earlier | {n["id"] for n in dec["next"]} | {x["id"] for x in reg["bibliography"]["queries"]}
+    every |= {x["id"] for x in dec["closed"] if x.get("question")}  # asked and answered in this round
+    cited = [(x["id"], x["sources"]) for x in part["implications"]] + [(x["id"], x["evidence"]) for x in part["answers"] + part["advice"]]
+    cited += [("reused", [b["ref"]]) for b in reg["bibliography"]["reused"]] + [(x["id"], x["kept"]) for x in reg["bibliography"]["queries"]]
+    cited += [("closed", [x["id"]]) for x in dec["closed"]]
+    for who, xs in cited:
+        for i in xs:
+            if i not in every:
+                err(f"{who}: {i} is not registered")
+    for x in part["implications"] + part["kinds"] + part["levels"] + part["steps"] + part["assets"]:
+        for t in x["theorems"]:
+            if not known(t):
+                err(f"{x['id']}: no such theorem or file: {t}")
+    for b in part["bibliography"]:
+        if b["access"] not in ACCESS or b["kind"] not in KINDS or not b["link"].startswith("https://"):
+            err(f"{b['id']}: unknown access or kind, or no stable link")
+    judged = [i for x in dec["assessments"] for i in x["items"]]
+    for x in part["implications"]:
+        s = x["status"]
+        if s not in {"PROVED", "REFUTED", "OPEN"}:
+            err(f"{x['id']}: unknown status {s}")
+        if (s != "OPEN") != bool(x["theorems"]):
+            err(f"{x['id']}: {s} {'names a theorem' if x['theorems'] else 'names no theorem'}")
+        if s == "OPEN" and x["premises"] in NOTHING:
+            err(f"{x['id']}: OPEN does not say what is missing")
+        if s == "REFUTED" and x["witness"] in NOTHING:
+            err(f"{x['id']}: REFUTED without its witness")
+        if judged.count(x["id"]) != (s != "OPEN"):
+            err(f"{x['id']}: {s}, assessed {judged.count(x['id'])} times")
+    if missing := TASKS6 - {x["task"] for x in dec["answers"]}:
+        err(f"no answer for {', '.join(sorted(missing))}")
+    for x in part["advice"]:
+        if x["to"] not in {"TD", "JD"}:
+            err(f"{x['id']}: advice to {x['to']}")
+        if x["ruling"] not in dec["rulings"]:
+            err(f"{x['id']}: unknown ruling {x['ruling']}")
+    for x in dec["assessments"]:
+        errs.extend(novelty_errors(x["items"][0], x, dec["independent_review"]))
+
+    row = {}
+    for m in re.finditer(r"^\| (L[A-Z]-\d+) \|.*$", doc, re.M):
+        row.setdefault(m[1], m[0])
+    hidden = {"id", "title", "authors", "year", "venue", "identifier", "link", "direction", "kind", "access", "locations"}
+    for k, xs in part.items():
+        for x in xs:
+            if x["id"] not in row:
+                err(f"{x['id']}: {DOC6} has no row for it")
+                continue
+            for f in FIELDS6[k]:
+                if (k == "bibliography" and f in hidden) or not isinstance(x[f], str):
+                    continue
+                v = dec["rulings"].get(x[f], x[f]) if f == "ruling" else x[f]
+                if f"| {v.replace('|', chr(92) + '|')} |" not in row[x["id"]]:
+                    err(f"{x['id']}: {DOC6} does not give {v}")
+    for m in re.finditer(r"\bL[A-Z]-\d+\b", doc):
+        if m[0] not in every:
+            err(f"{DOC6}: {m[0]} is not registered")
+    for m in re.finditer(r"`((?:LR|TD|JD|JC)\w+\.\w+)`", doc):
+        if not known(m[1]):
+            err(f"{DOC6}: no such theorem {m[1]}")
+    return sorted(set(errs), key=errs.index)
+
+
+def before6():
+    return before5() | identifiers(load5()[0])
+
+
 def main():
     errs = check(*load()) + check2(*load2(), load()[0]) + check3(*load3(), load()[0], load2()[0]) \
-        + check4(*load4(), before4()) + check5(*load5(), before5())
+        + check4(*load4(), before4()) + check5(*load5(), before5()) \
+        + check6(*load6(), before6())
     for e in errs:
         print("FAIL", e)
     if not errs:
@@ -802,6 +914,9 @@ def main():
         reg, _ = load5()
         print(f"OK {len(reg['combination']['implications'])} implications, {len(reg['bibliography']['references'])} references, "
               f"{len(reg['decisions']['advice'])} proposals in round 5")
+        reg, _ = load6()
+        print(f"OK {sum(len(reg[n]['implications']) for n in PARTS6)} implications, {len(reg['bibliography']['references'])} references, "
+              f"{len(reg['decisions']['advice'])} proposals in round 6")
     return bool(errs)
 
 

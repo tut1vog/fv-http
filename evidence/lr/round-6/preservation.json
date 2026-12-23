@@ -1,0 +1,162 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-159",
+   "left": "用一个只找出部分适用对象的判定代替适用关系",
+   "relation": "⟹",
+   "right": "可靠性不变",
+   "status": "PROVED",
+   "premises": "判定为适用的，确实适用；回答范围可能变小",
+   "theorems": [
+    "LRComp.recognised"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-160",
+   "left": "带标签的观察在一个操作之后仍可续算",
+   "relation": "⟺",
+   "right": "下一个标签由当前标签与观察决定，并且在新标签下的观察也由它们决定",
+   "status": "PROVED",
+   "premises": "操作处处可用；每个对象选定一个标签",
+   "theorems": [
+    "LRComp.switch_iff"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-161",
+   "left": "分两步提取带操作的公共抽象",
+   "relation": "⟺",
+   "right": "与一步直接提取相同",
+   "status": "PROVED",
+   "premises": "第一步与操作相容，要回答的问题在第一步的结果上有定义；操作处处可用",
+   "theorems": [
+    "LRComp.nerode_stages"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-06"
+   ]
+  },
+  {
+   "id": "LI-162",
+   "left": "操作有前提，并把「此刻能不能做」计入观察",
+   "relation": "⟹",
+   "right": "最粗的可续算公共抽象存在",
+   "status": "PROVED",
+   "premises": "对任意对象类型成立，包括不交并",
+   "theorems": [
+    "LRComp.partial_coarsest"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-72"
+   ]
+  },
+  {
+   "id": "LI-163",
+   "left": "操作有前提，不把「此刻能不能做」计入观察",
+   "relation": "⟹",
+   "right": "最粗的可续算公共抽象存在",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.no_coarsest",
+    "LRAbs.no_coarsest_end",
+    "LRAbs.no_coarsest_both"
+   ],
+   "witness": "只有一个标签、只有读操作的 D1 上已经不存在",
+   "sources": []
+  }
+ ],
+ "steps": [
+  {
+   "id": "LJ-06",
+   "step": "独立的不完整理论",
+   "kept": "各自的定理",
+   "gained": "—",
+   "lost": "不能比较",
+   "recover": "—",
+   "history": "每个理论自己的来源证据",
+   "theorems": [
+    "LRComp.status_spec"
+   ]
+  },
+  {
+   "id": "LJ-07",
+   "step": "带标签的不交并",
+   "kept": "全部局部结论",
+   "gained": "统一的提交形式",
+   "lost": "没有",
+   "recover": "随时可以取回原理论",
+   "history": "没有新的要求",
+   "theorems": [
+    "LRHet.emb_inj",
+    "LRHet.union_sound"
+   ]
+  },
+  {
+   "id": "LJ-08",
+   "step": "适用关系与互补覆盖",
+   "kept": "可靠性；已有的回答",
+   "gained": "回答范围取并，可以严格扩大",
+   "lost": "用部分识别代替适用关系时，回答范围可能变小",
+   "recover": "换用更强的识别",
+   "history": "标签所依据的机制事实",
+   "theorems": [
+    "LRComp.gain_iff",
+    "LRComp.recognised",
+    "LRHet.ask_more"
+   ]
+  },
+  {
+   "id": "LJ-09",
+   "step": "共同语义与关联保持",
+   "kept": "各自的结论",
+   "gained": "同一个对象上的联合问题",
+   "lost": "没有，前提是保留成对观察；只存各自结论时丢失关联",
+   "recover": "保留原执行，重新计算成对观察",
+   "history": "声称历史上的联合解释时，需要该对象的历史依据",
+   "theorems": [
+    "LRComp.levels",
+    "LRComp.http_interface",
+    "LRHet.http_correlation"
+   ]
+  },
+  {
+   "id": "LJ-10",
+   "step": "提取公共抽象",
+   "kept": "事先列明的问题",
+   "gained": "更小的表示",
+   "lost": "没有列明的问题",
+   "recover": "从原理论重新提取；只凭抽象不能恢复",
+   "history": "没有新的要求",
+   "theorems": [
+    "LRComp.nerode_stages",
+    "LRComp.partial_coarsest",
+    "LRHet.lost_forever"
+   ]
+  },
+  {
+   "id": "LJ-11",
+   "step": "公共核心与局部扩展",
+   "kept": "核心保留的问题，加上扩展保留的问题",
+   "gained": "公共部分的定理只证明一次",
+   "lost": "删去扩展时，丢失它单独保留的问题",
+   "recover": "保留扩展或原理论",
+   "history": "声称核心解释更多历史现象时，需要独立评价",
+   "theorems": [
+    "LRComp.d1_gain",
+    "LRComp.d1_one_number"
+   ]
+  }
+ ]
+}
