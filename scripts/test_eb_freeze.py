@@ -154,8 +154,11 @@ def pair(grade="REHEARSAL"):
         p["item"] = number[stands[p["id"]]]
         p["dev_overlap"] = [] if grade == "REHEARSAL" else [stands[p["id"]]]
     a["coding"]["grade"] = grade
-    if grade != "REHEARSAL":
+    if grade != "REHEARSAL":                             # a registered version that can be read whole stands for every text
         a.update(synthetic=False, dataset="EB-DEV", claims_asserted=[])
+        klein = next(t for t in F.load(F.DIR + "texts.json")["texts"] if t["source"] == "SRC-KLEIN2020")
+        for t in a["raw"]["texts"]:
+            t.update(sha256=klein["sha256"], range="FULL")
     b = eb.edited(a, spec["second"])
     b["coding"]["labels"] = "ATTESTED_NONE"
     return restarted(a), restarted(b)
@@ -280,7 +283,48 @@ class Command(unittest.TestCase):
             self.assertIn(why, " ".join(F.ranges(x)))
             self.refused(why, restarted(x), b, "DEVELOPMENT")
         x = eb.edited(a, [[["raw", "texts", 0, "sha256"], texts["SRC-K2022"]["sha256"]], [["raw", "texts", 0, "range"], "PART"]])
+        cited = [f for f in x["raw"]["facts"] if f["report"] and next(r for r in x["raw"]["reports"] if r["id"] == f["report"])["text"] == x["raw"]["texts"][0]["id"]]
+        self.assertTrue(cited)
+        self.assertEqual(sorted(e.split(":")[0] for e in F.ranges(x)), sorted(f["id"] for f in cited))   # the synthetic places are no section of it
+        section = F.materials()["SRC-K2022"]["sections"][0]
+        for r in x["raw"]["reports"]:
+            r["locator"] = section
+        for f in x["raw"]["facts"]:
+            f["locator"] = f["locator"] and section
         self.assertEqual(F.ranges(x), [])
+
+    def test_an_unregistered_version_is_refused(self):
+        """EB-F19: a text that texts.json does not register is not material, whatever its range."""
+        a, b = pair("DEVELOPMENT")
+        x = eb.edited(a, [[["raw", "texts", 0, "sha256"], "0" * 64]])
+        self.assertIn("not a version registered", " ".join(F.ranges(x)))
+        self.refused("not a version registered", restarted(x), b, "DEVELOPMENT")
+        self.assertEqual(F.ranges(pair()[0]), [])                                         # the rehearsal keeps its synthetic texts
+
+    def test_a_place_outside_the_sections_is_refused(self):
+        """EB-F19: a fact or an excerpt cites only the sections that materials.json lists."""
+        a, b = pair("DEVELOPMENT")
+        texts = {t["source"]: t for t in F.load(F.DIR + "texts.json")["texts"]}
+        section = F.materials()["SRC-K2022"]["sections"][0]
+        x = copy.deepcopy(a)
+        for t in x["raw"]["texts"]:
+            t.update(sha256=texts["SRC-K2022"]["sha256"], range="PART")
+        for r in x["raw"]["reports"]:
+            r["locator"] = section
+        for f in x["raw"]["facts"]:
+            f["locator"] = f["locator"] and section
+        for e in x["raw"]["excerpts"]:
+            e["locator"] = section
+        self.assertEqual(F.ranges(x), [])
+        f = next(i for i, f in enumerate(x["raw"]["facts"]) if f["report"] and f["locator"])
+        y = eb.edited(x, [[["raw", "facts", f, "locator"], "Gitlab"]])
+        self.assertEqual(F.ranges(y), [f"{y['raw']['facts'][f]['id']}: cites Gitlab of {next(r['text'] for r in y['raw']['reports'] if r['id'] == y['raw']['facts'][f]['report'])}, which is not in the range of materials.json"])
+        if x["raw"]["excerpts"]:
+            y = eb.edited(x, [[["raw", "excerpts", 0, "locator"], "Gitlab"]])
+            self.assertIn(x["raw"]["excerpts"][0]["id"] + ": cites Gitlab", " ".join(F.ranges(y)))
+        r = next(r for r in x["raw"]["reports"] if any(f["report"] == r["id"] for f in x["raw"]["facts"]))
+        r["locator"] = "Gitlab"                                                           # a report out of range may stand, but nothing is taken from it
+        self.assertTrue(F.ranges(x))
 
     def test_the_domain_is_compared_with_the_record(self):
         a, b = pair("DEVELOPMENT")
@@ -325,7 +369,9 @@ class Analysis(unittest.TestCase):
         a, b = pair()
         self.assertTrue(self.run_on(a, b)["access"]["same_texts"])
         b["raw"]["texts"][4]["range"] = "PART"
-        self.assertFalse(self.run_on(a, b)["access"]["same_texts"])
+        self.assertIn("did not read the same material", " ".join(F.refuse(F.register("REHEARSAL", SALT, "2026-01-01"), SALT, (a, b))))
+        with self.assertRaises(ValueError):                                               # EB-F19: no comparison at all, not a comparison marked unequal
+            self.run_on(a, b)
 
     def test_only_an_independent_review_moves_the_formal_interval(self):
         """With every condition of the freeze met, which the present file does not say."""

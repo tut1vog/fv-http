@@ -78,17 +78,43 @@ def coverage():
 
 
 def ranges(b):
-    """What a coding says it could read that is not the registered range: [reason]."""
+    """What a coding reads or cites that is not the registered material: [reason].
+    The archived text is found by its hash, whatever the coder calls its source.  A
+    rehearsal is coded on synthetic texts, which are registered nowhere: it is the
+    only grade that skips this."""
+    if b["coding"]["grade"] == "REHEARSAL":
+        return []
     want = {"FULL": "FULL", "SECTIONS": "PART"}
     m, out = materials(), []
-    by = {t["sha256"]: m[t["source"]] for t in load(DIR + "texts.json")["texts"] if t["sha256"]}
-    for t in b["raw"]["texts"]:                          # the archived text, whatever the coder calls its source
-        s = by.get(t["sha256"])
-        if s and t["range"] != want.get(s["state"], "NONE"):
+    reg = {t["sha256"]: t["source"] for t in load(DIR + "texts.json")["texts"] if t["sha256"]}
+    text = {t["id"]: t for t in b["raw"]["texts"]}
+    for t in b["raw"]["texts"]:
+        s = m.get(reg.get(t["sha256"]))
+        if s is None:
+            out.append(f"{t['id']}: not a version registered in texts.json and materials.json")
+            continue
+        if t["range"] != want.get(s["state"], "NONE"):
             out.append(f"{t['id']}: range {t['range']}, but materials.json says {s['state']}")
-        if s and t["id"] in b["coding"]["read"] and s["state"] not in want:
+        if t["id"] in b["coding"]["read"] and s["state"] not in want:
             out.append(f"{t['id']}: read, but materials.json says {s['state']}")
+    def outside(tid, locator):
+        source = reg.get(text[tid]["sha256"]) if tid in text else None
+        return source in m and not readable(m, source, locator)
+    report = {r["id"]: r for r in b["raw"]["reports"]}
+    for f in b["raw"]["facts"]:
+        r = report.get(f["report"])
+        if r and any(outside(r["text"], x) for x in (r["locator"], f["locator"]) if x is not None):
+            out.append(f"{f['id']}: cites {f['locator'] or r['locator']} of {r['text']}, which is not in the range of materials.json")
+    for x in b["raw"]["excerpts"]:
+        if outside(x["text"], x["locator"]):
+            out.append(f"{x['id']}: cites {x['locator']} of {x['text']}, which is not in the range of materials.json")
     return out
+
+
+def access(b):
+    """The material a coding had: (origin, hash, range) of each text it read."""
+    origin = {s["id"]: s["origin"] for s in b["raw"]["sources"]}
+    return {(origin.get(t["source"]), t["sha256"], t["range"]) for t in b["raw"]["texts"] if t["id"] in b["coding"]["read"]}
 
 
 def refuse(run, salt, pair):
@@ -113,6 +139,8 @@ def refuse(run, salt, pair):
             elif n > 1:
                 out.append(f"{name}: {i} is used for {n} phenomena")
         out += [f"{name}: {p['item']} is not the number of {', '.join(p['dev_overlap'])}" for p in b["raw"]["phenomena"] if p["dev_overlap"] and p["item"] in items and items[p["item"]] not in p["dev_overlap"]]
+    if access(pair[0]) != access(pair[1]):
+        out.append("the two codings did not read the same material, so their agreement is not a comparison")
     if pair[0]["coding"]["coder"] == pair[1]["coding"]["coder"]:
         out.append("two codings of one coder say nothing about agreement")
     return out
@@ -211,12 +239,11 @@ def analyse(P, run, salt, a, b, texts=None, F=None):
         raise ValueError("\n".join(bad))
     groups, name = sample(), numbered(salt)
     items = {i: groups[p] for i, p in name.items()}
-    read = lambda x: {(next(s["origin"] for s in x["raw"]["sources"] if s["id"] == t["source"]), t["sha256"], t["range"]) for t in x["raw"]["texts"] if t["id"] in x["coding"]["read"]}
     both = (ca, cb)
     cover = coverage() if run["grade"] != "REHEARSAL" else {p: "FULL" for p in name.values()}
     out = {"run": {"grade": run["grade"], "method": run["method"], "items": {g: sum(g in ("ALL", x) for x in items.values()) for g in ("ALL", "MAIN", "CONTROL")}},
            "coverage": {g: {k: sum(cover[name[i]] == k for i in items if g in ("ALL", items[i])) for k in ("FULL", "PART", "NONE")} for g in ("ALL", "MAIN", "CONTROL")},
-           "access": {"same_texts": read(ba) == read(bb), "first": {k: ba["coding"][k] for k in ("access", "labels")}, "second": {k: bb["coding"][k] for k in ("access", "labels")}}}
+           "access": {"same_texts": access(ba) == access(bb), "first": {k: ba["coding"][k] for k in ("access", "labels")}, "second": {k: bb["coding"][k] for k in ("access", "labels")}}}
     out["primary"] = {q: {g: whole(outcomes(ca), outcomes(cb), [i for i in items if g in ("ALL", items[i])], lambda x: x[q] if x else MISSING)
                           for g in ("ALL", *sorted(set(items.values())))} for q in eb.TARGETS}
     cause = lambda c: {c.more[i]["item"]: c.more[i]["scope"]["cause"] for i in c.units}
