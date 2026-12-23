@@ -33,6 +33,8 @@ check-eb:
 	python3 scripts/test_check_eb.py
 	python3 scripts/eb_pilot.py
 	python3 scripts/test_eb_pilot.py
+	python3 scripts/eb_protocol.py
+	python3 scripts/test_eb_protocol.py
 
 # 联合观察与合同的定义闭包（docs/td-ii-a-v1.md 第 9 节、docs/td-ii-b-v1.md 第 8、9 节）；在 nix develop 中运行，先编译 theories
 check-td-measure:

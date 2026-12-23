@@ -792,6 +792,7 @@ def main(argv=None):
     errs = check_contract(K)
     skip = {path(DIR + f) for f in ("requirements.json", "roles.json", "benchmark-contract.json", "evidence-schema.json", "lifecycle.json", "fixtures/cases.json")}
     skip |= {path(f"evidence/eb/round-2/{f}.json") for f in ("selection", "mapping", "review", "results")}      # scripts/eb_pilot.py
+    skip |= {path(f"evidence/eb/round-3/{f}.json") for f in ("protocol", "models", "layer-main", "layer-controls", "results")}  # scripts/eb_protocol.py
     files = {}
     for f in sorted(glob.glob(path("evidence/eb/**/*"), recursive=True)):
         if os.path.isfile(f) and f not in skip:
