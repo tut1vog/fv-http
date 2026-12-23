@@ -37,7 +37,14 @@
       recipient grammar - leniency outside the compliant domain is
       invisible to the boundary property - and HS-O8.
     - [hs_h1v4_no] (HS39): NO on H1-v4, the domain whose senders are
-      [SpecFrames] and whose recipients meet [RfcFramesOn SpecFrames].
+      [SpecFrames] and whose recipients meet [RfcFramesOn SpecFrames].  The
+      obligation is antitone in the sender class ([frames_on_antitone]), so
+      H1-v4 has more senders and fewer recipients than H1-v3 and neither
+      domain of executions is claimed to contain the other (HS-F14).  What
+      [frames_on_iff] characterises is boundary correctness on a given
+      input domain, not [HSMain.HSNo]: the chain-level conclusion follows
+      from it through [HSSpec.hs_reduction_reader], and the converse is not
+      studied (HS-F15).
     - [hs_h1v3_nonvacuous_spec] (HS38): the H1-v3 domain contains an
       execution whose recipient is [be_spec lenient_req] and whose two
       messages are framed the two ways RFC 9112 §6.3 allows, by
@@ -134,6 +141,23 @@ Qed.
 Corollary rfc_frames_of_boundary (P : bytes -> Prop) be :
   (forall x, P x -> SpecFrames x) -> BoundaryOn P be -> RfcFramesOn P be.
 Proof. intros HP H. exact (proj2 (frames_on_iff P be HP) H). Qed.
+
+(** HS-F14: the obligation is antitone in the sender class.  Its body is
+    universally quantified over the inputs a sender of the class produces,
+    so asking it on a larger class asks for more: the recipients of H1-v4
+    are a subset of those of H1-v3, while the senders go the other way.
+    Nothing here, and nothing below, claims an inclusion between the two
+    domains of executions. *)
+Lemma frames_on_antitone (P Q : bytes -> Prop) be :
+  (forall x, P x -> Q x) -> RfcFramesOn Q be -> RfcFramesOn P be.
+Proof.
+  intros HPQ [Hn Ha]. split; [exact Hn|].
+  intros x y m t b rest Hx He. exact (Ha _ _ _ _ _ _ (HPQ x Hx) He).
+Qed.
+
+Corollary frames_on_frames_sends be :
+  RfcFramesOn SpecFrames be -> RfcFramesOn SpecSends be.
+Proof. exact (frames_on_antitone SpecSends SpecFrames be spec_sends_frames). Qed.
 
 Corollary rfc_reads_boundary be : RfcReads be -> BoundaryOn SpecSends be.
 Proof.

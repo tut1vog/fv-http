@@ -10,7 +10,7 @@
 - **HTTP 标准安全性 HS-II-B（HS21–HS30）。** 规范覆盖与接收方义务两侧都有了可证的陈述。发送方：`HSSpec.SpecSends` 在字节上按 RFC 9112 §2.1、§5.1、§6.3、§7.1 写出规范发送方（字段行是整行一条文法规则，chunked 正文是逐行的字节关系），并证明每条这样的报文都是 H1-v2 的写入（`HSSpec.spec_sends_covered`），于是 H1-v2 的 NO 适用于它（HS-O1c 在这套描述上闭合）。接收方：`HSSpec.RfcFramesOn` 把 §2.1、§2.2、§5.1、§6.3 的分帧义务写成字节层条件，不提 `Allowed` 也不提 Profile，不约束接收方上交的正文表示，也只在规范发送方产生的报文流上要求（较强的 `HSSpec.RfcReads` 蕴含它）；满足义务的接收方在规范报文流上的每次完整接受都在报文末尾停下（`HSSpec.spec_end_framed`、`HSSpec.spec_end`，HS-O2 在这套义务上闭合）。由此得到 H1-v3 域（规范发送方 × 义务接收方）上的 NO（`HSSpec.hs_h1v3_no`），证明路径不经过 `Allowed`，域非空（`hs_h1v3_nonvacuous`）。`theories/Grammar.v` 对 RFC ABNF 的逐条审计没有发现模型比标准窄的地方（HS-O6 部分闭合，仍是人工对照）。新增两项义务：容错解析在合规报文流上是否改变分帧（HS-O7），profile 接收方满足义务的桥接（HS-O8）。见 [`hs-ii-b-v1.md`](hs-ii-b-v1.md)。
 
 <!-- entry results-main 1243 -->
-- **HTTP 标准安全性 HS-II-C（HS31–HS40）。** 接收方一侧的两项义务闭合。前提审计：边界正确性只用到 `HSRecv.SpecFrames`（头部各行非空且不含 LF、字段行可解码、正文按 §6.3 分帧），请求行文法、target 形式、Host、Content-Length 与 Transfer-Encoding 的条件都不是它的前提（`HSRecv.frames_end`，且该前提严格弱于 `SpecSends`：`HSRecv.frames_not_sends`）。义务的刻画：在任何一类合规报文流上，分帧义务与「空输入不取请求且每次接受都停在报文末尾」等价（`HSRecv.frames_on_iff`），所以接收方类不比结论所需更强。覆盖：形式化里每个 profile 接收方都在类内，容错选择任意（`HSRecv.be_spec_frames`），其中 `be_spec lenient_req` 接受裸 LF 报文而 `be_spec strict` 不接受（`HSRecv.lenient_accepts_lf`），于是 HS-O7 不需要扩展接收方文法、HS-O8 闭合。非空性换成真正的 RFC 接收方：两跳执行、接收方是 `be_spec lenient_req`、两条报文分别按 Content-Length 与 chunked 分帧（`HSRecv.hs_h1v3_nonvacuous_spec`）。H1-v4（发送方只需 `SpecFrames`）上同样为 NO（`HSRecv.hs_h1v4_no`）。见 [`hs-ii-c-v1.md`](hs-ii-c-v1.md)。
+- **HTTP 标准安全性 HS-II-C（HS31–HS40）。** 接收方一侧的两项义务闭合。前提审计：边界正确性只用到 `HSRecv.SpecFrames`（头部各行非空且不含 LF、字段行可解码、正文按 §6.3 分帧），请求行文法、target 形式、Host、Content-Length 与 Transfer-Encoding 的条件都不是它的前提（`HSRecv.frames_end`，且该前提严格弱于 `SpecSends`：`HSRecv.frames_not_sends`）。义务的刻画：在任何一类合规报文流上，分帧义务与「空输入不取请求且每次接受都停在报文末尾」等价（`HSRecv.frames_on_iff`）；这条等价刻画的是指定输入域上的局部接受边界正确性，链级安全性由 `HSSpec.hs_reduction_reader` 从它充分地推出。覆盖：`Spec.Profile` 描述的接收方族里每个成员都在类内，容错选择任意（`HSRecv.be_spec_frames`），其中 `be_spec lenient_req` 接受裸 LF 报文而 `be_spec strict` 不接受（`HSRecv.lenient_accepts_lf`），于是 HS-O7 与 HS-O8 在这个族内闭合（`ws_colon` 为假、发送方域为 `SpecSends`）；「所有 RFC 合规接收方都能由该族描述」没有证明，登记为 HS-O9。非空性换成真正的 RFC 接收方：两跳执行、接收方是 `be_spec lenient_req`、两条报文分别按 Content-Length 与 chunked 分帧（`HSRecv.hs_h1v3_nonvacuous_spec`）。发送方前提放宽到 `SpecFrames` 的 H1-v4 域上同样为 NO（`HSRecv.hs_h1v4_no`）；义务对发送方类反单调（`HSRecv.frames_on_antitone`），所以 H1-v4 的接收方类更窄，两个执行域之间没有建立包含关系，H1-v3 的接收方覆盖结果也没有迁移过去。见 [`hs-ii-c-v1.md`](hs-ii-c-v1.md)。
 
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
@@ -22,7 +22,7 @@
 - HS21–HS29（HS-II-B）：字节层的规范发送方 `SpecSends` 与它被 `RfcSends` 覆盖；RFC 接收方分帧义务 `RfcReads` 与只在规范报文流上要求的较弱义务 `RfcFramesOn`；头部各行与报文结束位置的唯一性；H1-v3 域上的 NO 与非空性；块长行切分与 chunked 正文前缀唯一性。全部不含公理。
 
 <!-- entry results-proved 1403 -->
-- HS31–HS39（HS-II-C）：边界正确性实际使用的发送方前提 `SpecFrames` 与它的严格更弱性；分帧义务与边界正确性在合规域上的等价；线上原始正文不是 §6.3 的正文内容；每个 profile 接收方满足义务；按 Content-Length 与按 chunked 分帧的两跳非空性见证；H1-v4 上的 NO。全部不含公理。
+- HS31–HS39（HS-II-C）：边界正确性实际使用的发送方前提 `SpecFrames` 与它的严格更弱性；分帧义务与局部边界正确性在合规域上的等价与它对发送方类的反单调性；线上原始正文不是 §6.3 的正文内容；形式化接收方族满足义务；按 Content-Length 与按 chunked 分帧的两跳非空性见证；H1-v4 上的 NO。全部不含公理。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -34,10 +34,10 @@
 | HTTP 标准安全性 HS-II-B（HS21–HS30） | RFC 9110/9112 分帧条款清单（发送方与接收方两侧）、`theories/Grammar.v` 对 RFC ABNF 的逐条审计与四类区分、字节层规范发送方 `SpecSends`、覆盖定理、接收方分帧义务 `RfcReads` 与 `RfcFramesOn`、头部与报文结束位置的边界正确性、H1-v3 上的 NO 与非空性、新增义务 HS-O7–HS-O8；`scripts/check-hs.sh` | [`hs-ii-b-v1.md`](hs-ii-b-v1.md) |
 
 <!-- entry roadmap-done 2043 -->
-| HTTP 标准安全性 HS-II-C（HS31–HS40） | `spec_end` 前提的机器审计（`SpecFrames`）、正文表示与分帧的分离见证、只约束合规流的接收方义务与它同边界正确性的等价、profile 接收方满足义务（HS-O7、HS-O8 闭合）、Content-Length 与 chunked 两种分帧的非空性见证、H1-v4 上的 NO；`scripts/check-hs.sh` | [`hs-ii-c-v1.md`](hs-ii-c-v1.md) |
+| HTTP 标准安全性 HS-II-C（HS31–HS40） | `spec_end` 前提的机器审计（`SpecFrames`）、正文表示与分帧的分离见证、只约束合规流的接收方义务与它同局部边界正确性的等价及其反单调性、形式化接收方族满足义务（HS-O7、HS-O8 在该族内闭合，新增规范对应假设 HS-O9）、Content-Length 与 chunked 两种分帧的非空性见证、H1-v4 上的 NO；交叉评审有条件通过，HS-F14–F17 已整改；`scripts/check-hs.sh` | [`hs-ii-c-v1.md`](hs-ii-c-v1.md) |
 
 <!-- entry limitations-scope 3430 -->
-- **HTTP 标准安全性（HS-I、HS-II-A、HS-II-B、HS-II-C）**：NO 在 H1-v2、H1-v3 与 H1-v4 域上成立。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）；接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，它上交的正文表示与它在研究域之外的行为都不受约束。在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`），形式化里的每个 profile 接收方都满足它，容错选择任意（`HSRecv.be_spec_frames`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计，没有发现模型比标准窄之处）、条款清单没有漏掉与边界有关的 MUST、π 的约定忠实。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；接收方是函数式的，带状态读方不在类内；执行模型是一跳一条连接、读方整条取出或停下，不含 Expect、提前响应、中途停止后复用、协议升级与重开；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。见 [`hs-ii-c-v1.md`](hs-ii-c-v1.md) 第 10 节。
+- **HTTP 标准安全性（HS-I、HS-II-A、HS-II-B、HS-II-C）**：NO 在 H1-v2、H1-v3 与 H1-v4 域上成立。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）；接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，它上交的正文表示与它在研究域之外的行为都不受约束。在合规域上这条义务等价于「每次接受都停在报文末尾」这一局部性质（`HSRecv.frames_on_iff`，链级安全性由它充分地推出，不是与它等价），`Spec.Profile` 描述的接收方族里每个成员都满足它，容错选择任意（`HSRecv.be_spec_frames`，`ws_colon` 为假、发送方域为 `SpecSends`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计，没有发现模型比标准窄之处）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、π 的约定忠实。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；接收方是函数式的，带状态读方不在类内；执行模型是一跳一条连接、读方整条取出或停下，不含 Expect、提前响应、中途停止后复用、协议升级与重开；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。见 [`hs-ii-c-v1.md`](hs-ii-c-v1.md) 第 10 节。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -57,7 +57,7 @@
 1. [`hs-v1.md`](hs-v1.md)：HS-I 报告。第 0 节是结论，第 4 节是合规执行的定义与四类条件的区分，第 9 节是剩余义务，第 10 节回答每轮的三个问题。定理从 `theories/HSDomain.v` 的 `WriterCompliant`、`ReaderCompliant`、`pi` 读起，再读 `theories/HSMain.v` 的 `HSNo`、`hs_h1_no` 与 `hs_h1_reduction`。
 2. [`hs-ii-a-v1.md`](hs-ii-a-v1.md)：HS-II-A 报告。第 1 节是 RFC 9112 发送方覆盖清单，第 3 节是 `RfcSends` 的四类条件，第 9 节是剩余义务。定理从 `theories/HSSend.v` 的 `RfcSends`、`selfdelim_of_req`、`hs_h1v2_no` 读起。
 3. [`hs-ii-b-v1.md`](hs-ii-b-v1.md)：HS-II-B 报告。第 2 节是 `theories/Grammar.v` 对 RFC ABNF 的逐条审计，第 4、6 节是字节层的规范发送方与接收方义务，第 9 节是剩余义务与可信假设清单。定理从 `theories/HSSpec.v` 的 `SpecSends`、`RfcFramesOn`、`spec_sends_covered`、`spec_end`、`hs_h1v3_no` 读起；第 12 节是交叉评审 HS-F10–F13 的整改。
-4. [`hs-ii-c-v1.md`](hs-ii-c-v1.md)：HS-II-C 报告。第 1 节是边界证明实际使用的前提审计，第 3 节是义务与边界正确性的等价，第 5、6 节回答 HS-O7 与 HS-O8，第 10 节是剩余假设与交付给 TD 的理论知识。定理从 `theories/HSRecv.v` 的 `SpecFrames`、`frames_end`、`frames_on_iff`、`be_spec_frames`、`hs_h1v4_no` 读起。
+4. [`hs-ii-c-v1.md`](hs-ii-c-v1.md)：HS-II-C 报告。第 1 节是边界证明实际使用的前提审计，第 3 节是义务与边界正确性的等价，第 5、6 节回答 HS-O7 与 HS-O8，第 10 节是剩余假设与交付给 TD 的理论知识，第 13 节是交叉评审 HS-F14–F17 的整改。定理从 `theories/HSRecv.v` 的 `SpecFrames`、`frames_end`、`frames_on_iff`、`be_spec_frames`、`hs_h1v4_no` 读起。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -120,7 +120,8 @@
 | `HSRecv.frames_on_iff` | 在一类合规报文流上，分帧义务等价于「空输入不取请求且每次接受停在报文末尾」 | 该类流都满足 `SpecFrames` |
 | `HSRecv.rfc_reads_boundary` | 强义务蕴含规范报文流上的边界正确性 | `RfcReads` |
 | `HSRecv.wire_body_not_content` | chunked 报文的线上字节不是这组字段的 §6.3 正文内容 | 具体实例 |
-| `HSRecv.be_spec_frames`、`HSRecv.be_spec_lenient_frames` | 形式化里每个 profile 接收方都满足义务，容错选择任意 | `ws_colon` 为假 |
+| `HSRecv.be_spec_frames`、`HSRecv.be_spec_lenient_frames` | `Spec.Profile` 描述的接收方族里每个成员都满足义务，容错选择任意 | `ws_colon` 为假，发送方域为 `SpecSends` |
+| `HSRecv.frames_on_antitone`、`HSRecv.frames_on_frames_sends` | 分帧义务对发送方类反单调：发送方类越大，接收方类越小 | — |
 | `HSRecv.lenient_accepts_lf` | `be_spec lenient_req` 接受三行都以裸 LF 结束的报文，`be_spec strict` 不接受 | 计算判定 |
 | `HSRecv.msg_cl_sends`、`HSRecv.msg_ch_sends`、`HSRecv.hs_h1v3_nonvacuous_spec` | 按 Content-Length 与按 chunked 分帧的两条规范报文；接收方是 `be_spec lenient_req` 的两跳执行取出两条且无走私 | 具体实例 |
 | `HSRecv.hs_h1v4_no`、`hs_h1v4_not_yes`、`hs_h1v4_nonvacuous` | H1-v4 域（发送方只需 `SpecFrames`）上的 NO 与非空性 | H1-v4 域 |
