@@ -101,7 +101,7 @@
 | 具体实现验证 IV-V-A（IV161–IV170） | 完成：按 TD-Σ 的需要重新打开两项。接受的请求严格消费输入（nginx、HAProxy）；nginx 接受的结果由字节流唯一决定，N8u2 缩小为拒绝的结果、HTTP/0.9 与结果的存在。请求写出（MI-3）、跳过字节的读取语义（MI-4）与同一连接上的多个请求不在这一轮 | [`iv-v-a.md`](iv-v-a.md) |
 
 <!-- entry roadmap-done 2040 -->
-| 具体实现验证 IV-V-B（IV171–IV180，MI-3 S0） | 完成：nginx 写方的独立语义与 C 合同的连接，W1 以发送过程的前提为条件；机器证明、人工审查与可信前提分开。发送过程的 C 证明（S1）、声明长度（W2）、内容对应（W3）与 HAProxy 写方没有启动 | [`iv-v-b.md`](iv-v-b.md) |
+| 具体实现验证 IV-V-B（IV171–IV180、IV-F53、IV-F54，MI-3 S0） | 完成，状态 `CONDITIONAL`：nginx 写方的独立语义与 C 合同的连接，W1 以发送过程的前提为条件；机器证明、人工审查与可信前提分开。发送过程的 C 证明（S1）、声明长度（W2）、内容对应（W3）与 HAProxy 写方没有启动 | [`iv-v-b.md`](iv-v-b.md) |
 
 <!-- entry roadmap-coverage 2580 -->
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：接口审计已完成；C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5，按需要重新打开；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md)、[`iv-iv.md`](iv-iv.md) |
@@ -559,7 +559,8 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `Verif_pcr_writer.body_pcr_writer` | 函数返回 `NGX_OK` 时，`u->request_bufs` 处的缓冲区链是组装好的请求：头部，后接请求体的各个缓冲区 | `body_pcr` 的前提；调用者拥有请求体的字节，数据从 `start` 开始 |
+| `Verif_pcr_writer.body_pcr_writer` | 函数返回 `NGX_OK` 时，`u->request_bufs` 处的缓冲区链是组装好的请求：头部，后接请求体的各个缓冲区 | `body_pcr` 的前提；调用者拥有请求体的字节，每个在 [0,255] 内，数据从 `start` 开始 |
+| `Verif_pcr_writer.req_chain_bytes`、`Verif_pcr_writer.bytes_at_exact` | 链中每个数都在 [0,255] 内；范围内的列表由内存表示唯一确定 | 头部的范围由 `body_pcr` 的前提推出，请求体的是合同前提 |
 | `Verif_pcr_writer.reinit_data` | 重试时把 `pos` 设回 `start`，得到原来的缓冲区 | 数据从 `start` 开始 |
 | `SpecUpstream.w1`、`SpecUpstream.w1_bounds` | 连接上的字节是完整请求首尾相接，每段非空，最后至多一个没有写完；写成区间 | `Sends`（MI3-P1）；组装结果来自成功的组装 |
 | `SpecUpstream.w1_all` | 区间恰好覆盖整条流 | 同上；每次尝试都写完 |
