@@ -3005,6 +3005,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `MachFinal.in_one`、`MachFinal.in_pieces` | 同一个 chunked 请求一次与分三次到达，结果相同 | 语义实例的见证 |
 | `MachFinal.reported_not_returned` | 解析已完成，但这次调用因无法创建 stream 而没有成功返回 | 语义实例的见证 |
 | `MachFinal.counted`、`MachFinal.no_body`、`MachFinal.body_refused`、`MachFinal.trailer_refused`、`MachFinal.body_limited` | 定长与无正文的请求，正文与 trailer 的拒绝，正文的资源限制 | 语义实例的见证 |
+
+## 具体实现验证 IV-V-A（IV161–IV170）
+
+见 [`iv-v-a.md`](iv-v-a.md)。文件在 `implementations/interfaces/`，由 `scripts/check-iv-clients.sh` 编译，不加载 fv-http。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `IVConsume.ngx_consumes` | nginx 接受带头部的请求后，剩余字节严格短于输入 | 没有前提；HTTP/0.9 见 `ngx_line09` |
+| `IVConsume.hap_consumes`、`IVConsume.hap_quiet_consumes` | HAProxy 解析完成的请求同样如此，含改写与撤销 | `IncOk`；前者另需撤销规则 |
+| `IVSettled.hstar_hrun`、`IVSettled.body_fun` | 头部行、头部段的结尾、三种正文的内容与结尾，都是字节流的函数 | 头部段读完；正文读完 |
+| `IVSettled.accepted_reading`、`IVSettled.reading_fun` | 每个接受的请求就是它的字节流的读法 `Reading`，读法至多一个 | 单次调用的合同 `Calls`；延长后的流仍由字节组成 |
+| `IVSettled.ngx_settled` | 相容输入上的两次接受，观察与正文相同，停在同一个字节 | `Calls` |
+| `IVSettled.ngx_settled_models` | 函数模型上，对每个固定的配置成立 | 头部处理函数的表 `RunTable` |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

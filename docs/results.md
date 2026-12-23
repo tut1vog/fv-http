@@ -214,6 +214,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
 - IV101–IV150（IV-III-B1 至 IV-III-FINAL）：HAProxy 的阶段性闭合。头部解析函数与正文函数的 C 证明接到独立的实现语义；头部分多次到达、就地改写与重新解析都在语义之内（`MachInc.mach_inc_ok`、`MachBuf.head_return`、`Verif_data.body_parse_msg_data`）。调用者 `h1_process_demux` 写成自己状态上的逐步转换，它的每次有限运行都与一个请求结果一致（`HapDemuxSem.demux_sem`）。完成的请求从一个与输入等长、只在已读部分可能被改写的缓冲区读出（`HapFinal.reports_buffer`）；没有改写时就从输入本身读出，并且与到达方式无关（`HapFinal.quiet_exact`、`HapFinal.quiet_same`）。这是带显式可信前提的精化证明：C 的循环就是这个调用者仍靠阅读（H8k4）。
 - IV151–IV160（IV-IV）：nginx 与 HAProxy 两份实现语义的接口审计。两者可以在同一个文件中引用，不加载参考解析器、Profile 或 SD，并由检查脚本保证（`IVBoth.ngx_leaves`、`IVBoth.hap_leaves`、`IVBoth.hap_settled`）。直接可比的是被接受的请求与剩余字节；结束方式、改写与分段无关性的条件不同，逐项列出。没有设计统一的抽象，也没有比较两者的接受集合。
+- IV161–IV170（IV-V-A）：两个实现接受的请求都严格消费输入（`IVConsume.ngx_consumes`、`IVConsume.hap_consumes`，后者含改写与撤销）。nginx 接受的带头部的请求与字节的到达方式无关：同一条流的两次接受，观察、正文与剩余字节都相同（`IVSettled.ngx_settled`）；对每个固定的配置成立，前提是单次调用的合同，函数模型上只剩处理函数表的条件（`IVSettled.ngx_settled_models`）。不涉及拒绝的结果，也不保证每个输入都有结果。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

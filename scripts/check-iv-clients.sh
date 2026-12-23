@@ -6,7 +6,7 @@
 # leave: run those first.  The results must be exactly those of EXPECTED, so
 # that none can disappear unnoticed, and all are closed.
 set -euo pipefail
-EXPECTED='IVBoth.hap_leaves IVBoth.hap_leaves_past IVBoth.hap_settled IVBoth.ngx_leaves IVBoth.ngx_leaves_used'
+EXPECTED='IVBoth.hap_leaves IVBoth.hap_leaves_past IVBoth.hap_settled IVBoth.ngx_leaves IVBoth.ngx_leaves_used IVConsume.body_ahead IVConsume.hap_consumes IVConsume.hap_quiet_consumes IVConsume.hi_star IVConsume.len_ahead IVConsume.ngx_consumes IVConsume.ngx_line09 IVConsume.start_ok IVSettled.accepted_octets IVSettled.accepted_reading IVSettled.after_app IVSettled.answer_obs IVSettled.body_end IVSettled.body_fun IVSettled.field_buf IVSettled.hrun_det IVSettled.hrun_more IVSettled.hstar_hrun IVSettled.kdec_adjust IVSettled.kdec_take IVSettled.kstar_kdec IVSettled.kstep_kdec IVSettled.ngx_settled IVSettled.ngx_settled_models IVSettled.ngx_settled_used IVSettled.pos_buf IVSettled.reading_fun IVSettled.run_buf IVSettled.run_kdec IVSettled.skip_first IVSettled.stands_star IVSettled.stands_step IVSettled.step_shift IVSettled.stream_buf'
 cd "$(dirname "$0")/.."
 D=$PWD/_build/default
 Q=(-Q "$D/common/compcert" compcert.lib -Q "$D/implementations/nginx/model" NginxFV
