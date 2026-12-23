@@ -2757,6 +2757,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSCand.tda_v1_safe` | TD-α v1.0 判定为 Guaranteed 时，得到 L_alpha 上的 GuarR 与原生 SysSafe | `decideAlpha` 的证据 |
 | `TSCand.sigma_nonuniform` | SD_Σ 不是常值 | — |
 
+## 评价接口 TD-Σ v0.2（TDS41–TDS50）
+
+见 [`td-sigma-v0.2.md`](td-sigma-v0.2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSEval.D1.d1_blind`、`TSEval.Pair.prefix_blind` | 哪些成员适用只由哪些事实给出决定 | — |
+| `TSEval.D1.d1_sound`、`TSEval.D1.d1_answer`、`TSEval.D1.d1_no_conflict` | D1 评价族的四个成员可靠；回答为真；没有冲突 | 事实是值加证明 |
+| `TSEval.Pair.prefix_sound`、`TSEval.Pair.prefix_answer`、`TSEval.Pair.prefix_no_conflict` | 两跳评价族的两个成员可靠；回答为真；没有冲突 | 同上 |
+| `TSEval.D1.skip2_out`、`TSEval.D1.close4_out`、`TSEval.D1.bare_out` | 记录上的确定回答；没有事实时不适用 | JDDomain 的示例执行 |
+| `TSEval.D1.close4_sd_undecided`、`TSEval.D1.system_undecided` | 成员适用而沉默：证据不足时未决 | 只有 MSD；或 TD-α 未判为 Guaranteed |
+| `TSEval.D1.system_out` | 没有执行记录时，TD-α v1.0 的 Guaranteed 判定回答两个目标都不发生 | decideAlpha 为 Guaranteed |
+| `TSEval.Pair.rfc_pair_out`、`TSEval.Pair.cl0_pair_out` | 两跳问题的两个方向：RFC 后端不可能，cl0_all 偏差后端可能 | — |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
