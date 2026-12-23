@@ -2635,6 +2635,30 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LRHet.realizable_iff`、`LRHet.coarse_interface` | 相容的描述都有共同对象，当且仅当接口值相同的局部对象都来自同一个对象；接口太粗时不成立 | 共同对象的域独立给出 |
 | `LRHet.joint_search`、`LRHet.joint_not_computable` | 各自的解释总存在、逐个可检查，共同解释仍可等价于无界搜索；后者不可计算时前者也不可计算 | 第二条：计算模型取 `MTComput.Model`，搜索的不可计算性是前提 |
 
+### LR-III-C：互补性与语义整合（LR51–LR60）
+
+见 [`lr-v6.md`](lr-v6.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRComp.status_iff`、`LRComp.recognised` | 每个对象恰好处于不适用、没有回答、是、否之一；适用关系可以换成只找出部分适用对象的判定 | 各理论可靠；第一条要适用关系可判定 |
+| `LRComp.gain_iff`、`LRComp.top_no_gain`、`LRComp.gain_or_top` | 联合严格多于每个理论，当且仅当每个理论都有别人回答而它没有回答的对象；有一个理论包含全部时没有增益；两者可判定 | 理论族非空；最后一条：对象可以列完，范围可判定 |
+| `LRComp.sides_complete`、`LRComp.sides_alone` | 一个只说「是」、一个只说「否」的理论何时联合完整；两种对象都存在时各自不完整 | 两者可靠 |
+| `LRComp.contract_says`、`LRComp.run_says`、`LRComp.contract_probe` | 「对语言中的每个写方都安全」：合同与执行各说一边，联合有严格增益而不完整 | 读方 `Valid`、`Tight`；增益在三个合成读方上给出 |
+| `LRComp.redundant_iff`、`LRComp.remove_ask`、`LRComp.prune` | 可以删去当且仅当范围被其余覆盖；删去后回答逐个不变；总有范围相同而不可再删的子族 | 第二条：各理论可靠；第三条：冗余可判定 |
+| `LRComp.redundant_not_dominated`、`LRComp.not_both`、`LRComp.irreducible_not_smallest` | 冗余不等于被某一个支配；两个各自冗余不能同时删；不可再删的子族不一定个数最少 | 具体例子 |
+| `LRComp.levels`、`LRComp.pairwise_not_all`、`LRComp.certain_vacuous` | 共同对象推出接口相容，再推出各自存在；两两有共同对象不推出全体有；没有共同解释时「一致」自动成立 | — |
+| `LRComp.weak_chain`、`LRComp.strong_chain` | 三个理论成链时，每两个有一对相容取值仍不够；相邻两个的投影集合相等时，任何局部解释都能扩展 | 三个理论的链 |
+| `LRComp.http_interface`、`LRComp.http_coarse` | 写方记录与读方记录在总长度上一致时来自同一条合法执行；接口什么都不说时不成立 | D1 的合法记录 |
+| `LRComp.switch_iff` | 带标签的观察可以续算，当且仅当下一个标签与新观察都由它决定 | 操作处处可用，每个对象选定一个标签 |
+| `LRComp.nerode_stages`、`LRComp.partial_coarsest` | 有操作时分步提取与直接提取相同；部分操作下，把可用的操作计入观察时最粗的可续算关系存在 | 第一条：第一步与操作相容，问题在其结果上有定义 |
+| `LRComp.d1_no_gain` | 含有 T1 的理论族，对两个目标没有判断增益 | 单条执行 |
+| `LRComp.d1_questions`、`LRComp.d1_gain` | T1 与关系表回答两个目标与来源，`joint` 回答两个目标与合法续读之后的两个目标；T1 与 `joint` 联合严格多于各自，关系表冗余 | D1 的合法执行 |
+| `LRComp.d1_one_number`、`LRComp.d1_not_coarsest` | T1 加消费终点单独回答四个问题；它不是最粗的，「来源加 `joint`」更粗 | D1 的合法执行 |
+| `LRComp.three_abilities`、`LRComp.later_not_enables` | `joint` 与 T1 加消费终点能判断读取是否合法并随之更新，T1 与关系表都不能；能回答续读之后的问题，不推出能判断读取是否合法 | D1 的合法执行 |
+| `LRComp.no_coarsest_four`、`LRComp.coarsest_enabled` | 只要求回答四个问题时没有最粗的观察；把合法的读取计入观察后，最粗的关系存在 | D1 的合法执行，只考虑读取 |
+| `LRComp.guar_exec` | TD-α 的保证推出系统的每条执行合法，且没有 Q-CROSS 与 Q-END | v1.0 的 `GuarR` |
+
 ## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
 
 见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。

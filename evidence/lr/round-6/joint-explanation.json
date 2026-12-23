@@ -1,0 +1,179 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-154",
+   "left": "有共同对象",
+   "relation": "⟹",
+   "right": "接口相容；接口相容又推出各自存在",
+   "status": "PROVED",
+   "premises": "两个投影在接口上一致",
+   "theorems": [
+    "LRComp.levels",
+    "LRHet.realized_glued"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-155",
+   "left": "三个理论中，每两个都有共同对象",
+   "relation": "⟹",
+   "right": "三个有共同对象",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.pairwise_not_all"
+   ],
+   "witness": "三个对象，每个理论各排除其中一个",
+   "sources": [
+    "LB-70",
+    "LB-71"
+   ]
+  },
+  {
+   "id": "LI-156",
+   "left": "「所有共同解释都给出同一回答」",
+   "relation": "⟹",
+   "right": "有共同解释",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.certain_vacuous"
+   ],
+   "witness": "没有共同解释时，相反的两个回答都「一致成立」",
+   "sources": []
+  },
+  {
+   "id": "LI-157",
+   "left": "写方记录与读方记录在「写出的总长度」上取值相同",
+   "relation": "⟹",
+   "right": "有一条合法执行同时给出两者",
+   "status": "PROVED",
+   "premises": "D1 的合法执行；写方记录满足 `WChain`，读方记录满足 `RChain` 且不超过总长度",
+   "theorems": [
+    "LRComp.http_interface"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-158",
+   "left": "写方记录与读方记录各自合法，接口什么都不说",
+   "relation": "⟹",
+   "right": "有一条合法执行同时给出两者",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.http_coarse"
+   ],
+   "witness": "写方写出一个字节，读方消费两个字节",
+   "sources": []
+  },
+  {
+   "id": "LI-172",
+   "left": "三个理论成链（公共部分无环），每两个都有一对取值相容的解释",
+   "relation": "⟹",
+   "right": "有一组取值同时符合三者",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.weak_chain"
+   ],
+   "witness": "第一对依赖中间理论的一个取值，第二对依赖它的另一个取值",
+   "sources": [
+    "LB-71"
+   ]
+  },
+  {
+   "id": "LI-173",
+   "left": "三个理论成链，相邻两个在公共部分上的投影集合相等",
+   "relation": "⟹",
+   "right": "任何一个局部解释都能扩展成符合三者的一组取值",
+   "status": "PROVED",
+   "premises": "投影集合相等，强于「存在一对相容取值」；这里只证明三个理论的链，一般的无环情形引用文献",
+   "theorems": [
+    "LRComp.strong_chain"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-71"
+   ]
+  },
+  {
+   "id": "LI-174",
+   "left": "有一组取值同时符合各局部描述（数据库意义的全局关系）",
+   "relation": "⟹",
+   "right": "有一条合法执行实现它",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.http_coarse"
+   ],
+   "witness": "写方写一个字节、读方消费两个字节：没有共享属性，组合存在，合法执行不存在。需要的前提见 LI-138",
+   "sources": []
+  }
+ ],
+ "levels": [
+  {
+   "id": "LV-14",
+   "level": "各自有解释",
+   "formula": "∃d₁, P₁ d₁，并且 ∃d₂, P₂ d₂",
+   "upgrade": "升到下一层：两侧有解释在接口上取同一个值",
+   "theorems": [
+    "LRComp.levels",
+    "LRHet.glue_iff"
+   ]
+  },
+  {
+   "id": "LV-15",
+   "level": "接口相容",
+   "formula": "∃d₁ d₂, s₁ d₁ = s₂ d₂ ∧ P₁ d₁ ∧ P₂ d₂",
+   "upgrade": "升到下一层：接口足够细，接口值相同的局部对象都来自同一个对象",
+   "theorems": [
+    "LRHet.realizable_iff",
+    "LRComp.http_interface"
+   ]
+  },
+  {
+   "id": "LV-16",
+   "level": "有共同对象",
+   "formula": "∃d, P₁ (p₁ d) ∧ P₂ (p₂ d)",
+   "upgrade": "升到下一层：所有共同对象给出同一结论。它不是历史解释，见证据维度",
+   "theorems": [
+    "LRComp.levels"
+   ]
+  },
+  {
+   "id": "LV-17",
+   "level": "所有共同解释一致",
+   "formula": "∃d, P d，并且 ∀d, P d → Q d",
+   "upgrade": "与上一层分开检查：先有共同解释，再谈一致",
+   "theorems": [
+    "LRComp.certain_vacuous"
+   ]
+  }
+ ],
+ "evidence_dimensions": [
+  {
+   "name": "事实来源",
+   "question": "每条事实出自哪里"
+  },
+  {
+   "name": "独立性",
+   "question": "事实是否独立于待解释的结论"
+  },
+  {
+   "name": "事实完整度",
+   "question": "哪些相关事实缺失"
+  },
+  {
+   "name": "历史结论可信程度",
+   "question": "已知结论本身有多可靠"
+  }
+ ]
+}

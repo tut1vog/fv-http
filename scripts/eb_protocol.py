@@ -92,6 +92,12 @@ class Coding:
         """The reviews of a claim that count: format 3 names those that do not (EB-F17)."""
         return [r for r in x["reviews"] if (x["unit"], x["target"], r["party"]) not in self.more.get("uncounted", ())]
 
+    def partly(self, s):
+        """Whether only a part of the source could be read (eb-method/1.1): its texts say
+        what of them could be read, and none of them could be read in full."""
+        ts = self.more.get(s, {}).get("texts", [])
+        return bool(ts) and all(t["range"] is not None for t in ts) and not any(t["range"] == "FULL" for t in ts)
+
     def closure(self, fs):
         return eb.closure(self.facts, [f for f in fs if f in self.facts])
 
@@ -202,7 +208,8 @@ def check_reasons(P, c, say):
             say("REASON", f"{who}: an unknown reason, or the main one repeated")
             continue
         need = P["reasons"][r["reason"]]["needs"].split()
-        unread = {c.ids["report"][x]["source"] for x in c.ids["phenomenon"][c.units[r["unit"]]["phenomenon"]]["reports"]} - set(c.l["read"])
+        unread = {c.ids["report"][x]["source"] for x in c.ids["phenomenon"][c.units[r["unit"]]["phenomenon"]]["reports"]}
+        unread = unread - set(c.l["read"]) | {s for s in unread if c.partly(s)}
         ev = r["evidence"]
         if "read" in need and unread:                  # silence can be claimed only of a text that was read
             say("REASON", f"{who}: {r['reason']}, but nobody read " + ", ".join(sorted(unread)))
