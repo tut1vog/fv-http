@@ -2545,30 +2545,11 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LRCorr.suff_forward`、`LRCorr.suff_backward` | 观察充分，当且仅当诱导的闭包对该性质前向完备；也当且仅当对「与该性质取交」后向完备 | 第二条：集合取在可达域内 |
 | `LRCorr.stable_forward`、`LRCorr.nerode_coarsest`、`LRCorr.suff_not_stable` | 核对操作稳定，当且仅当对各逆像前向完备；最粗的稳定充分关系是任意操作序列后答案相同；充分不推出稳定 | 前两条：操作在可达域内封闭 |
 | `LRCorr.first_prefix_free`、`LRCorr.rfc_prefix_free` | `TDAlpha.rfc_code` 的形式等价于无前缀冲突；RFC 报文语言满足它 | 后缀任意 |
-| `LRCorr.silent_reads`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix` | 允许拒绝时合同对语言没有要求；存在满足首条报文服务的读方当且仅当唯一可译；其中的 Stream 读方存在当且仅当前缀码 | 后两条：无空报文，成员关系有布尔判定 |
-| `LRCorr.code_no_stream`、`LRCorr.rfc_served` | 两级严格不同；RFC 语言有满足首条报文服务的 Stream 读方 | 第一条：两条报文的例子 |
+| `LRCorr.silent_reads`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix` | 允许拒绝时合同对语言没有要求；存在不拒绝的读方当且仅当唯一可译；存在不拒绝的 Stream 读方当且仅当前缀码 | 后两条：无空报文，成员关系有布尔判定 |
+| `LRCorr.code_no_stream`、`LRCorr.rfc_served` | 两级严格不同；RFC 语言有不拒绝的 Stream 读方 | 第一条：两条报文的例子 |
 | `LRCorr.writes_adjoint`、`LRCorr.covered_set` | 合同只看到写方用到的报文集合；存在覆盖合同，当且仅当读方与这些报文的任意序列都安全 | 第二条：无状态读方，Valid、Tight |
 | `LRCorr.strong_iff`、`LRCorr.weak_iff`、`LRCorr.empty_certain`、`LRCorr.certain_consistent` | Strong、Weak 是确定答案与可能答案加附加条件；解释集为空时正反结论都确定，非空时不会 | — |
 | `LRCorr.v1_moore`、`LRCorr.v3_galois`、`LRCorr.v3_gen` | v1 的接受语言在有限交下封闭；v3 的全部状态机与迹集合构成 Galois 连接，闭包是补全前缀 | v3：全部状态机，按迹包含排序 |
-
-### LR-II-A：服务、延迟、合同与完备壳（LR11–LR20）
-
-见 [`lr-v2.md`](lr-v2.md)。
-
-| 定理 | 结论 | 条件 |
-| --- | --- | --- |
-| `LRServe.full_iff`、`LRServe.first_not_full`、`LRServe.goes_not_first` | 完整服务等于首条服务加「还有报文时不关闭」；任一单独都不够 | 反例：语言非空 |
-| `LRServe.full_iff_code`、`LRServe.stream_full_iff_prefix`、`LRServe.hfull_code` | 完整服务的读方存在当且仅当唯一可译；其中的 Stream 读方存在当且仅当前缀码；状态不扩大可服务的语言 | 前两条：无空报文，成员关系有布尔判定 |
-| `LRServe.persist_prefix`、`LRServe.look_iff`、`LRServe.abb_no_look` | 不用结尾信息的服务要求前缀码；所需前瞻就是语言的字节延迟；有的唯一可译语言没有有界前瞻 | 读方满足首条报文服务 |
-| `LRServe.bdelay_wdelay`、`LRServe.wdelay_cdelay`、`LRServe.cdelay_pdelay`、`LRServe.pdelay_code` | 四种有限延迟依次变弱，都强于唯一可译 | 第一条：无空报文 |
-| `LRServe.longs_no_byte_delay`、`LRServe.graded_delay`、`LRServe.staged_delay`、`LRServe.abb_no_delay` | 上述蕴涵都不能反过来 | 具体语言 |
-| `LRServe.stream_online` | 有限语言上，流式的完整服务与 `ILOnline` 的在线解码器同时存在 | 无空报文 |
-| `LRServe.over_read`、`LRServe.full_record` | 结局 Finished 不保证记录正确；加上 Tight 就恰好是写出的报文 | 第二条：Valid、Tight，无空报文 |
-| `LRServe.hfull_reads` | 按声明的终点完整服务的带状态读方，必定满足 `TDAlphaDef.HReads`；不说明执行到过哪里 | — |
-| `LRServe.hfull_record`、`LRServe.hfull_reached`、`LRServe.hfull_not_reached` | 执行记录恰好是写出的报文，每个报文边界都有一次读取从那里开始；去掉 Tight 不成立 | 各状态 Valid、Tight，无空报文 |
-| `LRServe.look_end_only` | 声明的终点不需要前瞻时，消费量与关闭仍可随任意远的输入改变 | 具体读方，Valid、Tight |
-| `LRServe.conj_not_mixed` | 分别完整服务两种语言，在混合流上仍可能读错 | 具体语言；合并后仍唯一可译 |
-| `LRServe.shell_char`、`LRServe.shell_not_part`、`LRServe.agree_iff`、`LRServe.shell_agree`、`LRServe.op_shell` | 完备壳的显式形式；它可以严格小于划分域；一致的充要条件；带操作时的形式 | 最后一条：全操作 |
 
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 
