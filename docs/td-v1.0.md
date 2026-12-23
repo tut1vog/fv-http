@@ -102,7 +102,7 @@
 
 ## 7. JDC 提交包与依赖审计（TD77、TD78）
 
-**提交包。** `evidence/td/concepts.json` 的 TD-α 条目：C1–C10、六维复杂度、五类独立性（CONDITIONAL 带 condition，OPEN 带 obligation）、六条验收规则、系统接口（semantics、target_relation、consistency），定义报告指向本报告。冻结主张及其定理、前提与证据等级在 `claims_status`，清单把它们分为 PROVED（31 项）、PARTIAL（1 项）、OPEN（6 项）。
+**提交包。** `evidence/td/concepts.json` 的 TD-α 条目：C1–C10、六维复杂度、五类独立性（CONDITIONAL 带 condition，OPEN 带 obligation）、六条验收规则、系统接口（semantics、target_relation、consistency），定义报告指向本报告。冻结主张及其定理、前提与证据等级在 `claims_status`，清单把它们分为 PROVED（33 项）、PARTIAL（1 项）、OPEN（6 项）。
 
 本轮新增的主张：CS-33（v1.0 的保证可靠、旧证据迁移）、CS-34（单调性与命题 A、B）、CS-35（权衡、并集、不完整与弱排中律的迁移）、CS-36（证据一致性）、CS-37（不拒绝不分歧不推出完整读取）、CS-38（Parted 元组的恢复，OPEN）。
 
@@ -114,7 +114,7 @@
 | 答案编码 | `make check-td-measure`：TD-α 的闭包（含 `ReadsAllR`、`GuarR`、`decideAlpha`、`reportAlpha`、`Visits`）不含 Q-CROSS、Q-END、它们的布尔版本、T₁ 的判定与 `JDSystem.Can` |
 | 封存材料 | 登记与报告不含案例标识（`make check-td`）；没有读取封存材料 |
 | 闭包模块 | Abnf、Bytes、Grammar、JCComp、Spec、TDAlpha、TDAlphaDef、TDAlphaEntry、TDAlphaMulti、TDAlphaReach、TDContract、TDLayer |
-| 冻结文件 | 七个 TD 文件的代码散列（不计注释与空白）记在清单中，`make check-td` 检查；共享模块由它们自己的基线负责 |
+| 冻结文件 | 七个 TD 文件的原始字节散列（SHA-256，TD-F41）记在清单中，`make check-td` 检查；共享模块由它们自己的基线负责 |
 
 ## 8. 变更规则（TD79）
 
@@ -161,10 +161,10 @@
 
 **提交包登记（JDC 初审 P1 至 P4、S1 至 S4）。** 只改登记与文档，定义与证明不变。
 
-- P1，输出：清单 `outputs` 的正式评价输出写明五项证据各自的状态与证据等级（两个轴，等级由提交者逐项登记）、适用域 RD-2、与独立结论比对的项目（`TDAlphaMulti.from_contract`：保证对应两个目标都为否，未决对应未知）。概念登记 C8 同步。
+- P1，输出：清单 `outputs` 的正式评价输出写明五项证据各自的状态与证据来源等级（两个轴；等级取值 G-SPEC、G-IMPL、G-OBS、G-SAME、G-ASSUME，即 jdc-contract/1.1 的 C6，由提交者逐项登记）、适用域 RD-2、与独立结论比对的项目（`TDAlphaMulti.from_contract`：保证对应两个目标都为否，未决对应未知）。概念登记 C8 同步。
 - P2，适用域：RD-2 逐项登记前提的来源与是否在知道被比较实现后选定（Valid 来自 D1，Tight 是证明便利，写方报文非空来自语言条件 `Lang`，三项都不是看过实现后选定），EA-1 至 EA-4 列为环境前提；域外统计没有做，登记为 OPEN。
-- P3，版本：`system.target_relation` 与 C10 改为只引用 v1.0 的结论（`GuarR`、`alpha_not_rect_R`、`alpha_incomplete_R`；有限族不完整按第 2 节表格，引用同一定理）。每个主张登记 `version`：全历史合同（v1.0 前身）、两个版本共用或 v1.0；清单 `claim_versions` 列出前两类，`check-td.py` 检查每个主张都有版本。
-- P4，空真：W 或 R 为空时保证空真成立。清单 `submission_requirements` 规定提交评价时随保证登记组件表示、存在执行、存在完成读取与行为覆盖；C10 与 `limitations` 同步。
+- P3，版本：`system.target_relation` 与 C10 改为只引用 v1.0 的结论（`GuarR`、`alpha_not_rect_R`、`alpha_incomplete_R`；有限族不完整按第 2 节表格，引用同一定理）。每个主张登记 `version`：全历史合同（v1.0 前身）、两个版本共用或 v1.0（CS-02 的读方项是全历史合同 `ReadsAll`，归入前身，v1.0 的对应结论是 CS-34 与 CS-24）；清单 `claim_versions` 列出前两类，`check-td.py` 检查每个主张都有版本。
+- P4，空真：W 或 R 为空时保证空真成立。清单 `submission_requirements` 规定提交评价时随保证登记组件表示、存在执行、存在完成读取与行为覆盖（GL-3：W 覆盖被比较写方的全部行为，R 覆盖被比较读方的全部行为与配置）；C10 与 `limitations` 同步。
 - S1：`WellFormed` 只比较两个语言的同一项，不比较范围项与读方项。两个读方项都为域外而范围为确立时算良构，结果是未决，不影响可靠性；登记为局限。
 - S2：`reasons` 对每个语言按 `decideAlpha` 使用的三项调用，即写方项、读方项与范围项，取推导之后的值。
 - S3：IO-03、IO-12 的剩余义务补上 `docs/iv-final.md` 第 110 行的 N8k2、N8o5、N8u3。
