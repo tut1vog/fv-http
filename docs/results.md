@@ -207,6 +207,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - IV81–IV90（IV-II-C2-B）：nginx 处理一个请求的调用者写成了逐步转换的机器 `CStep`，每一步只是一次读取、一次解析器调用、一次缓冲区变化或一次函数调用，不引用 `JRun` 与 `WRun`。它的每次完整运行都对应一次从字节流开始的运行，结局与程序状态一致（`IVNgxCallerRun.caller_refines`）。不论请求行分几次读取、缓冲区是否移动，请求的指针仍指向流中同样的字节；头部整理、正文与关闭判定读取的都是流与头部行的函数。请求行与头部循环的 VST 合同的每次运行，都是这个调用者的运行（`SemCaller.line_steps`、`SemCaller.head_steps`），所以这两个循环的出口与调用顺序不再靠阅读源码（N8o1–N8o4）。
 - IV-F20–IV-F27（IV-II-FINAL）：nginx 的阶段性闭合。调用者没有结局的结束必须带原因，请求行与头部循环中只能发生在解析器还没有回答时，或在一行将要保存时；合同中正常完成与协议拒绝的请求不会被记成这样的结束（`IVNgxCallerRun.cut_line_waits`、`SemCaller.line_sure`、`SemCaller.head_sure`）。头部循环的调用顺序只由循环合同推出（`SemCaller.loop_order`），对处理函数的假设缩小为 `Handled`。从两个循环的合同到字节流运行 `WRun` 合成一条定理（`SemCaller.contracts_refine`）。
 - IV-F28、IV91–IV100（IV-III-A）：HAProxy 的独立实现语义。chunk size 行与 Content-Length 等四个 C 函数的 VST 证明改以 HAProxy 自己的函数陈述，编译时不再加载 fv-http；原生请求状态 `HapState.hapreq` 与阶段调用；对任何满足 `StagesOk` 的头部与 trailer 阶段，字节记账（`HapObs.hrun_account`）、结束的请求的正文（`HapObs.hrun_done`）与结果同分段方式无关（`HapObs.hrun_result`）。与手写模型的一致是单独的适配定理（`IVHapCand.run_hap_req`）。
+- IV101–IV150（IV-III-B1 至 IV-III-FINAL）：HAProxy 的阶段性闭合。头部解析函数与正文函数的 C 证明接到独立的实现语义；头部分多次到达、就地改写与重新解析都在语义之内（`MachInc.mach_inc_ok`、`MachBuf.head_return`、`Verif_data.body_parse_msg_data`）。调用者 `h1_process_demux` 写成自己状态上的逐步转换，它的每次有限运行都与一个请求结果一致（`HapDemuxSem.demux_sem`）。完成的请求从一个与输入等长、只在已读部分可能被改写的缓冲区读出（`HapFinal.reports_buffer`）；没有改写时就从输入本身读出，并且与到达方式无关（`HapFinal.quiet_exact`、`HapFinal.quiet_same`）。这是带显式可信前提的精化证明：C 的循环就是这个调用者仍靠阅读（H8k4）。
+- IV151–IV160（IV-IV）：nginx 与 HAProxy 两份实现语义的接口审计。两者可以在同一个文件中引用，不加载参考解析器、Profile 或 SD，并由检查脚本保证（`IVBoth.ngx_leaves`、`IVBoth.hap_leaves`、`IVBoth.hap_settled`）。直接可比的是被接受的请求与剩余字节；结束方式、改写与分段无关性的条件不同，逐项列出。没有设计统一的抽象，也没有比较两者的接受集合。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

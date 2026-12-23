@@ -411,7 +411,11 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 10. [`iv-final.md`](iv-final.md)：nginx 阶段性闭合报告。想判断 nginx 的结论能用到哪里、还依赖什么时，先读这一份：IV-F25 是覆盖矩阵，IV-F23 是剩余前提与可信基，IV-F26 是给候选理论的接口与使用条件。代码从 `implementations/nginx/bridge/IVNgxCaller.v` 的 `outcome_of` 与 `may_cut` 读起，再读 `implementations/nginx/e2e/SemCaller.v` 的 `contracts_refine`。
 11. [`iv-hap-v1.md`](iv-hap-v1.md)：HAProxy 的独立实现语义。想知道 HAProxy 的结论依赖什么、还缺什么时先读 IV100 的覆盖矩阵。代码从 `implementations/haproxy/model/HapState.v` 的 `hapreq` 与 `HStage` 读起，再读 `HapObs.v` 的 `hrun_done` 与 `hrun_result`；与参考模型的关系在 `implementations/haproxy/bridge/IVHapCand.v`。
 12. [`iv-hap-v2.md`](iv-hap-v2.md)：HAProxy 头部解析的 C 证明怎样成为语义中的一个阶段。先读 IV101 的对照表与缺口，再读 `implementations/haproxy/h1/theories/MachStage.v` 的 `mach_ok` 与 `body_head`。
-13. [`iv-hap-v3.md`](iv-hap-v3.md)：HAProxy 正文处理的 C 证明。先读 IV111 的发现与 IV115 的三种结束，再读 `implementations/haproxy/theories/Verif/BodySpecs.v` 的 `h1_parse_msg_data_spec` 与 `BodyObs.v` 的 `data_run`；一次调用在语义中是什么，见 `model/HapBody.v` 的 `BodyRun`。IV120 是最新的覆盖矩阵。
+13. [`iv-hap-v3.md`](iv-hap-v3.md)：HAProxy 正文处理的 C 证明。先读 IV111 的发现与 IV115 的三种结束，再读 `implementations/haproxy/theories/Verif/BodySpecs.v` 的 `h1_parse_msg_data_spec` 与 `BodyObs.v` 的 `data_run`；一次调用在语义中是什么，见 `model/HapBody.v` 的 `BodyRun`。
+14. [`iv-hap-v4.md`](iv-hap-v4.md)：HAProxy 分多次读取头部时会发生什么。先读 IV121 的发现与 IV126 的四个问题，再读 `implementations/haproxy/model/HapInc.v` 的 `IncOk` 与 `HapIncObs.v` 的 `inc_run`、`quiet_result`；标签机怎样满足它，见 `h1/theories/MachInc.v` 的 `mcall`。想找分段方式影响结果的地方，看 `MachIncWit.v`。
+15. [`iv-hap-v5.md`](iv-hap-v5.md)：HAProxy 的调用者怎样把各阶段组成一个请求。先读 IV131 的发现与 IV138 的五种结束，再读 `implementations/haproxy/model/HapDemux.v` 的 `DStep` 与 `HapDemuxSem.v` 的 `RSem`、`demux_sem`；完整的运行见 `h1/theories/MachDemux.v` 的 `run_ok`。
+16. [`iv-hap-final.md`](iv-hap-final.md)：HAProxy 部分的总结，只想使用结论时从这里开始。IV142 是证明链，IV144 是剩余前提，IV149 说明怎样引用。对应的文件是 `implementations/haproxy/model/HapFinal.v`。
+17. [`iv-iv.md`](iv-iv.md)：在自己的研究中使用 nginx 或 HAProxy 的实现语义时，先读 IV157 与 IV158，再看例子 `implementations/interfaces/IVBoth.v`。
 <!-- END entry guide-paths -->
 
 
