@@ -25,7 +25,12 @@
    "digest": "e56dfaf8454d47c503db71e8301443641e16f4b884306e92221eba1cda522320",
    "covers": "第一编码者提交的全部内容（eb-bundle/3，16 个条目），lifecycle 除外",
    "status": "OPENED",
-   "checked": "揭盲时用公开的随机数重算，与公布的摘要一致"
+   "checked": "揭盲时用公开的随机数重算，与公布的摘要一致",
+   "published": {
+    "where": "fv-http 提交 d2325216（PR 576，2026-12-23 创建），提交时间 2026-12-23T05:02:34Z",
+    "kind": "仓库历史；提交时间由提交者填写，GitHub 另有推送记录",
+    "before_opening": true
+   }
   },
   {
    "stage": "SEGMENTATION",
@@ -37,7 +42,12 @@
    "digest": "e0de24c55cd529705d4709f86f66c6099d1b4e924d1d2192953b67f3f2b78a45",
    "covers": "第二编码者的切分（eb-segmentation/1）",
    "status": "OPENED",
-   "checked": "揭盲时用公开的随机数重算，与公布的摘要一致"
+   "checked": "揭盲时用公开的随机数重算，与公布的摘要一致",
+   "published": {
+    "where": "项目线程「独立编码 HTTP 材料(第二编码者)」中第二编码者的消息，服务器时间 2026-12-23T06:17:09Z；仓库中首见于提交 364e1530（2026-12-23T06:18:33Z）",
+    "kind": "项目内部的消息记录，带服务器时间，不是公开的时间戳服务",
+    "before_opening": true
+   }
   },
   {
    "stage": "SECOND_CODING",
@@ -49,11 +59,16 @@
    "digest": "1650f5c02baa7d08ff3c23d29e2f93bf2cfd4443198abfbffd12c30ebaedb437",
    "covers": "第二编码者提交的全部内容（eb-bundle/3，16 个条目），lifecycle 除外；终稿与草稿 5 逐字节相同",
    "status": "OPENED",
-   "checked": "保管者先用 commit.py 与 eb_freeze.py commit 重算，与公布的摘要一致；揭盲时再次核对"
+   "checked": "保管者先用 commit.py 与 eb_freeze.py commit 重算，与公布的摘要一致；揭盲时再次核对",
+   "published": {
+    "where": "项目线程「独立编码 HTTP 材料(第二编码者)」中第二编码者的消息，服务器时间 2026-12-23T06:35:20Z；仓库中与揭盲内容同在提交 6ccc0078（2026-12-23T06:40:25Z）",
+    "kind": "项目内部的消息记录，带服务器时间，不是公开的时间戳服务",
+    "before_opening": true
+   }
   }
  ],
  "pending": [
-  "研究负责人验收 EB49–EB50"
+  "研究负责人验收 EB-II-FINAL"
  ],
  "deviations": [
   {
@@ -90,7 +105,7 @@
   },
   {
    "by": "CUSTODIAN",
-   "what": "第二编码者自己给来源与文本命名（SRC-01…、TXT-01…），而冻结程序的引文核对 faithful 按登记的来源编号找存档文本，所以登记分析中第二份编码的引文计数为 0/0，这是程序的局限，不是没有引文。事后按文本的 sha-256 重新匹配：第一份 67/67，第二份 101/101 都在存档文本中找到（posthoc.json 的 faithfulness_by_sha）。冻结程序本身没有改"
+   "what": "第二编码者自己给来源与文本命名（SRC-01…、TXT-01…），而冻结程序的引文核对 faithful 按登记的来源编号找存档文本，所以登记分析中第二份编码的引文计数为 0/0，这是程序的局限，不是没有引文。事后按文本的 sha-256 重新匹配：第一份 67/67，第二份 101/101 都在存档文本中找到（posthoc.json 的 faithfulness_by_sha）。冻结程序本身没有改。EB-F21 已在 eb-method/1.2 中修正，修正后的重算见 dev-run-1/analysis-eb-f21.json"
   }
  ],
  "opened": {
@@ -120,7 +135,35 @@
   "analysis": {
    "registered": "dev-run-1/analysis.json",
    "command": "python3 scripts/eb_freeze.py analyse evidence/eb-runs/dev-run-1/run.json evidence/eb-runs/dev-run-1/salt evidence/eb-runs/dev-run-1/first.json evidence/eb-runs/dev-run-1/second.json TEXTS_DIR",
-   "post_hoc": "dev-run-1/posthoc.json（dev-run-1/posthoc.py 生成；事后分析，没有事先登记）"
-  }
+   "post_hoc": "dev-run-1/posthoc.json（dev-run-1/posthoc.py 生成；事后分析，没有事先登记）",
+   "program_corrected": "dev-run-1/analysis-eb-f21.json（同一登记与材料，用修正了 EB-F21 的程序在 eb-method/1.1 下重算；只有第二份编码的引文计数不同）"
+  },
+  "disagreements": "dev-run-1/disagreements.json（EB-F22：逐项分歧分类与 ITEM-02 的争议登记）"
+ },
+ "order": {
+  "what": "各步骤的先后，按能找到的记录（EB-F23）",
+  "steps": [
+   [
+    "2026-12-23T05:02:34Z",
+    "第一份编码的承诺与运行登记一起公布（提交 d2325216）"
+   ],
+   [
+    "2026-12-23T06:17:09Z",
+    "第二编码者公布切分承诺（项目线程）"
+   ],
+   [
+    "2026-12-23T06:35:20Z",
+    "第二编码者公布编码承诺（项目线程）"
+   ],
+   [
+    "2026-12-23T06:40:25Z",
+    "揭盲：盐、随机数与两份编码进入仓库（提交 6ccc0078）"
+   ]
+  ],
+  "limits": [
+   "第二份编码的承诺在仓库里与揭盲内容出现在同一个提交中，揭盲提交的父版本只有前两项承诺；它先于揭盲公布，只能由项目线程的服务器时间证明，这是项目内部的记录，不能由外部独立核验",
+   "运行登记与第一份编码的承诺同时公布，不能证明登记先于编码（EB45 已接受的偏离）",
+   "正式实验应当在编码之前把运行登记与每项承诺各自推送到仓库，或交给公开的时间戳服务"
+  ]
  }
 }
