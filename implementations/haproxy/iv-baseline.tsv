@@ -4,7 +4,7 @@
 # Written by scripts/check-iv-layers.py --baseline VERSION or --rehash, which also checks it.
 # algorithm: how the hashes are computed.  version: the implementation semantics.
 # algorithm 2
-# version 0.4
+# version 0.4.1
 implementations/haproxy/c/hap_chunk.c	source	da367900206fdacf16fce718ae2040a8a460dcb99f5e3d9913ce11d3741a9f2f
 implementations/haproxy/c/hap_chunk_nogoto.c	source	c272d2ffce411e6293d8c626596b42d9c30a1f3d5e4ca8257d573e9f88feb386
 implementations/haproxy/c/hap_clen.c	source	6030316b7445936c33e8072ff2ed7064338088e6b303a4d56e1b3b276e4c09ff
@@ -35,7 +35,7 @@ implementations/haproxy/h1/theories/Lbl.v	semantics	81ad5072e766142805ce020c3731
 implementations/haproxy/h1/theories/Lib.v	semantics	48e41ff7de2927308b413d656d4e0ecc83d98d7405fe5fe213a93d4942b7ec11
 implementations/haproxy/h1/theories/Locs.v	semantics	15da7894229de08f9e4784adda41405ffe2602fae42fd1b28eb39daa4b66a3a0
 implementations/haproxy/h1/theories/Mach.v	semantics	bf7265355acb9985e42eef7a6077155f629d7451a58cac6415eba8f0a5b94b69
-implementations/haproxy/h1/theories/MachBuf.v	semantics	523910fc6ffc19c4293857763a2d673e976fb21bc93b8aad8f5477a4e2662c13
+implementations/haproxy/h1/theories/MachBuf.v	semantics	22bc95cc3a17db3bed09b0f3bc8d144106617f156d0f08a318d5d4bee590d747
 implementations/haproxy/h1/theories/MachC.v	semantics	065b5f3cc47077864ea077a23c2c4b9139b07be16fcba71932821293a17dcf61
 implementations/haproxy/h1/theories/MachCatch.v	semantics	ebf6dbd67a68b6b2f5d56c1848c0e4257e1247562dc4b4d5a4d5e488bb936b57
 implementations/haproxy/h1/theories/MachCnt.v	semantics	61255e29b9b246440f5e865a6c6c7b87710f969d73ebaa810af462248272b23e
@@ -68,7 +68,7 @@ implementations/haproxy/model/HapBodyObs.v	observation	83350b1588326385d7d432bc1
 implementations/haproxy/model/HapChunk.v	semantics	9cdc6f639e256c9f92efa4da6f5f65ae1688ba655f946d8f272132f4d09f4264
 implementations/haproxy/model/HapClen.v	semantics	00b7cc79f63afc1bd92a7d6668f8816f596e9f9f98b33ee010f2f15ec45c6d17
 implementations/haproxy/model/HapInc.v	semantics	28b09cbcfa2b0652c148380b964fe0d318bdc55fd20eab6a38ff464851fda99d
-implementations/haproxy/model/HapIncObs.v	observation	92b043c78559569deac519a593b9030d08894cbd44a047545aaecfd8036ac980
+implementations/haproxy/model/HapIncObs.v	observation	ddb3755cb3adcd0453c28b4eb8c0831337a4c0ef796db44656733a9ee61f9c18
 implementations/haproxy/model/HapObs.v	observation	8221e78cffd53d1174c25f6263b86b564e33de45bc59feec37046cd9569f3b7e
 implementations/haproxy/model/HapOct.v	semantics	ced1694cc8d6280cfe02cca717ef57bb50f3dc235cc26ffff6c7e034b452cfc6
 implementations/haproxy/model/HapState.v	semantics	b2ac0af01229ef5d1c7a16b986ee7482c6a67faf6ba622f616168cf6635753cb

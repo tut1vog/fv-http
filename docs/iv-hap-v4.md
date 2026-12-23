@@ -142,7 +142,7 @@ IV-F36–IV-F38 是对上一轮结论的更正，写在 [`iv-hap-v3.md`](iv-hap-
 
 **适用域。** 请求方向；`H1_MF_CLEAN_CONN_HDR` 打开；加固规则为 `untrusted` 默认值；缓冲区中的请求头部连续存放。分段方式没有限制，包括一次收到零个字节。
 
-**候选独立性。** 新文件只加载 CompCert 与 `model/`，由 `check-iv-layers.py` 检查。哪些差别可以忽略，由使用这个语义的理论决定。实现语义的版本由 0.3 升为 0.4：增量头部是新增的定义，`HapState` 没有改动。
+**候选独立性。** 新文件只加载 CompCert 与 `model/`，由 `check-iv-layers.py` 检查。哪些差别可以忽略，由使用这个语义的理论决定。实现语义的版本由 0.3 升为 0.4：增量头部是新增的定义，`HapState` 没有改动。IV-F39、IV-F40 增加两条导出定理，版本记为 0.4.1，没有改动定义。
 
 **公理。** `HapInc` 与 `HapIncObs` 的定理是封闭的。`check-assumptions-h1.sh` 审计 71 条，只有 CompCert 的参数与经典公理。
 
