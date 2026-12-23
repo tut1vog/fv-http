@@ -2679,6 +2679,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LRExpl.compress`、`LRExpl.core_with_local` | 一族理论换成一个公共理论而保持 Weak 与 Strong 的检查；局部扩展至少要分开什么 | 第二条：答案相等可判定 |
 | `LRExpl.http_joint_explains`、`LRExpl.http_joint_source`、`LRExpl.http_late_fact` | `joint` 保持两个目标的 Weak 与 Strong，不保持报文来源，也不能表达报文来源类事实 | D1 的合法执行；抽象层的解释取为像 |
 
+### LR-IV-A 的应用：TD-Σ v0.1 的成员
+
+见 [`lr-v8.md`](lr-v8.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRSigma.brw_pair`、`LRSigma.time_pair`、`LRSigma.h2_pair`、`LRSigma.dev_pair` | 每个成员各有一对只差一个参数的 Profile，一个安全、一个由已有见证否定 | 具体 Profile |
+| `LRSigma.forgets_loses` | 把这样一对 Profile 视为相同的抽象，不能保持安全判断 | — |
+| `LRSigma.brw_ms_needed`、`LRSigma.time_sa_needed`、`LRSigma.dev_d_needed`、`LRSigma.h2_body_needed` | 完全遗忘后端的方法表、时机表、偏差或正文分帧所作的区分，判断丢失；保留派生属性即可 | — |
+| `LRSigma.mpair_is_mdev` | MPAIR 的系统就是 MDEV 在 RFC 偏差处的系统，安全谓词相同 | 不涉及评价接口 |
+| `LRSigma.sd_outside` | MSD 有不来自任何合法执行的 Profile | 只说沿 T1 观察合并不能覆盖 |
+| `LRSigma.constant_members` | MRFC、MPS、MRESP 的安全谓词在全部 Profile 上成立，任何抽象都保持判断 | — |
+
 ## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
 
 见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。
