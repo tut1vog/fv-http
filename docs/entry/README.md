@@ -41,7 +41,7 @@
 3. 想在本地看效果时运行 `python3 scripts/entry-docs.py generate`，看完用上面的 `reset` 恢复。
 4. 生成区域之外的文字（标题、导语、段落）照常直接编辑。
 
-PR 合并后，main 上的 `entry-docs` 工作流（`.github/workflows/entry-docs.yml`）重新生成入口文档并提交。CI 中读取入口文档的检查（`scripts/check-readme-theorems.py`）先在工作区中重新生成，再检查，所以检查的总是片段拼出来的文本。
+PR 合入时，`land` 工作流（`.github/workflows/land.yml`）重新生成入口文档，与合并结果一起检查、一起进入 main；手动合并的 PR 由 `entry-docs.yml` 在合并后补上。CI 中读取入口文档的检查（`scripts/check-readme-theorems.py`）先在工作区中重新生成，再检查，所以检查的总是片段拼出来的文本。
 
 项目规范中“同一个 PR 同步更新入口文档”的要求不变，只是改动写在片段文件里。
 
