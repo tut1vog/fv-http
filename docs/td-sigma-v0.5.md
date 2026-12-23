@@ -21,3 +21,10 @@ IV 方面：IV-V-A 研究 MI-1（每次接受严格消耗）与 MI-2（nginx 的
 
 - 按 #588 的 E01 重新审查 v0.4 的 RA-7：nginx 组装请求的 C 函数已有带前提的证明，“没有实现符合性证明”的说法要改。
 - TDS76 的登记要写清哪条候选定理要用写方边界、需要到哪一级，供用户决定 MI-3 是否立项。
+
+IV-V-A 的结果（PR #590，分支 claude/iv-mi-consumption，docs/iv-v-a.md，未合入）：
+
+- MI-1：`IVConsume.ngx_consumes`（带头部的请求，无前提）；`IVConsume.hap_consumes`（一般 Reports，需 IncOk 与撤销规则）；`hap_quiet_consumes`（只需 IncOk）。
+- MI-2：`IVSettled.ngx_settled`（形式即 IVBoth.Settled，前提 Calls）；`ngx_settled_models` 对任意配置成立；`accepted_reading`、`reading_fun` 给出流决定的读法。
+- 边界：HTTP/0.9 不在 ngx_accepts 内，是否算接受由 TD 规定；唯一性不说明存在完整读取，接受对拒绝或等待没有结论；HAProxy 的 Settled 仍只覆盖 QuietReports；“下一个请求从剩余字节读起”不是 IV 定理，是 TSIV.Reads 自己的假设；IV 不导入 TSIV、JDDomain。
+- RA-7：nginx 默认配置下 `ngx_http_proxy_create_request` 已有 VST 证明（Verif_pcr_main.body_pcr，模型 SpecProxyRequest.v）；没有证明的是发送到上游连接与连接复用。
