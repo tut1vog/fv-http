@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10, REPORT11 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10, REPORT11, REPORT12 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10, self.report11 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10, REPORT11
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10, self.report11, self.report12 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10, REPORT11, REPORT12
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10, self.report11))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10, self.report11, self.report12))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -812,6 +812,55 @@ class Defects(unittest.TestCase):
     def test_l2a_report_silent(self):
         self.report9 = self.report9.replace("C3-SAME", "C3-x")
         self.assertIn("td-sigma-l2-ii-a.md: does not name C3-SAME", self.errors())
+
+    # TD-L2-II-C
+    def lc(self):
+        return self.reg["l2-ii-c"]
+
+    def test_l2c_tasks(self):
+        self.lc()["tasks"].pop()
+        self.assertIn("l2-ii-c: the tasks are not TDL2-31 .. TDL2-40", self.errors())
+
+    def test_l2c_scope_out_but_covered(self):
+        self.lc()["scope"][0]["parts"]["P3"] = "RESPONSE"
+        self.assertIn("l2-ii-c scope L2-1 P3: outside the request direction, but the assessment covers it", self.errors())
+
+    def test_l2c_scope_in_uncovered(self):
+        self.lc()["scope"][2]["parts"]["P4"] = "IN"
+        self.assertIn("l2-ii-c scope L2-3 P4: inside the request direction, but uncovered without a reason", self.errors())
+
+    def test_l2c_writer_coverage(self):
+        self.lc()["writer_abstraction"]["covers"].append("L2-2")
+        self.assertIn("l2-ii-c writer abstraction: covers is not the claims whose writer outputs a qwrite", self.errors())
+
+    def test_l2c_observation_kind(self):
+        self.lc()["observations"][1]["kind"] = "WRITER_GROUNDED"
+        self.assertIn("l2-ii-c observation L2-2: WRITER_GROUNDED, but the source of n is REFERENCE_COUNT", self.errors())
+
+    def test_l2c_handwritten_unregistered(self):
+        self.lc()["adjustments"] = [a for a in self.lc()["adjustments"] if a["id"] != "AD-3"]
+        self.assertIn("l2-ii-c WR-3: a hand-written writer without its model change", self.errors())
+
+    def test_l2c_freedom(self):
+        self.lc()["freedom"][1]["by_researcher"] = 1
+        self.assertIn("l2-ii-c freedom L2-2: by_researcher is 1", self.errors())
+
+    def test_l2c_constraint(self):
+        self.lc()["retrospective"][0]["results"]["IR-3"]["decided"] = "CONSTRAINT"
+        self.assertIn("l2-ii-c retrospective L2-1 IR-3: only IR-7 is a constraint", self.errors())
+
+    def test_l2c_freeze_empty(self):
+        self.lc()["freeze"]["criteria"] = []
+        self.lc()["freeze"]["answer"] = "YES"
+        self.assertIn("l2-ii-c freeze: ready exactly when every criterion is met", self.errors())
+
+    def test_l2c_blocking(self):
+        self.lc()["freeze"]["blocking"] = ["FZ-1"]
+        self.assertIn("l2-ii-c freeze: the blocking criteria are not among the unmet ones", self.errors())
+
+    def test_l2c_handoff(self):
+        self.lc()["handoff"] = [h for h in self.lc()["handoff"] if h["from"] != "SM-2"]
+        self.assertIn("l2-ii-c handoff: not every missing correspondence of TD-L2-II-B goes to SC", self.errors())
 
     # TD-L2-II-B
     def lb(self):
