@@ -146,6 +146,42 @@ def proof_text(path, name):
     return m[1] if m else ""
 
 
+def statement(r):
+    """The statement of theorem Module.name, up to its Proof."""
+    m = REF.fullmatch(r)
+    p = vfile(m[1]) if m else None
+    if p is None:
+        return ""
+    t = re.search(rf"\b(?:{THMS})\s+{re.escape(m[3])}\b(.*?)\bProof\.", read(p), re.S)
+    return t[1] if t else ""
+
+
+def proof_deps(r):
+    """The theorems of other modules that the proof of Module.name uses (TDL2-F09):
+    qualified names, and bare names resolved through the file's imports."""
+    m = REF.fullmatch(r)
+    p = vfile(m[1]) if m else None
+    if p is None:
+        return []
+    t = read(p)
+    body = re.search(rf"\b(?:{THMS})\s+{re.escape(m[3])}\b.*?\bProof\.(.*?)\b(?:Qed|Defined)\.", t, re.S)
+    if not body:
+        return []
+    imps = [x for line in re.findall(r"From FvHttp Require Import ([^.]*)\.", t) for x in line.split()]
+    out = []
+    for q in re.findall(r"\b[A-Z]\w*\.\w+\b", body[1]):
+        if q.split(".")[0] != m[1] and declared(q, THMS + "|Example") and q not in out:
+            out.append(q)
+    for b in re.findall(r"(?<![\w.])([A-Za-z_]\w*)\b(?!\.\w)", body[1]):
+        for i in imps:
+            q = f"{i}.{b}"
+            if declared(q, THMS + "|Example"):
+                if q not in out:
+                    out.append(q)
+                break
+    return sorted(out)
+
+
 def matrix():
     rows = {p: [x.strip() for x in r.split("|")]
             for p, r in re.findall(r"^\| (PH-\d+) \| (.*)\|$", read(EVAL), re.M)}
@@ -1971,8 +2007,21 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
     if r1 and REQS != ["LOCALITY", "PROPERTY_INDEPENDENCE", "NON_CIRCULAR", "JOINT_SAT", "SCOPE"]:
         err("l2-r1: not the five requirements")
     DKS = list(r1.get("dependence_kinds", {}))
-    if r1 and sorted(DKS) != ["EQUIVALENCE", "IFF", "IMPOSSIBLE", "NECESSARY", "SUFFICIENT"]:
-        err("l2-r1: the dependence kinds are not necessary, sufficient, iff, equivalence and impossible")
+    if r1 and sorted(DKS) != ["CONTRAST", "EQUIVALENCE", "IFF", "IMPOSSIBLE", "NECESSARY", "SUFFICIENT"]:
+        err("l2-r1: the dependence kinds are not necessary, sufficient, iff, equivalence, impossible and contrast")
+    PF = r1.get("proved_forms", {})
+    if r1 and (sorted({k for v in PF.values() for k in v}) != sorted(DKS) or PF.get("B=>Q") != ["SUFFICIENT"]):
+        err("l2-r1: the proved forms do not give every dependence kind, with B=>Q only sufficient")
+    M3C = r1.get("m3_rule", {}).get("counting", [])
+    if r1 and (not set(M3C) <= set(DKS) or "SUFFICIENT" in M3C or "EQUIVALENCE" in M3C or not r1.get("m3_rule", {}).get("rule", "").strip()):
+        err("l2-r1 m3_rule: a sufficient condition or an equivalence alone must not give M3")
+    ABT = list(r1.get("abouts", {}))
+    if r1 and sorted(ABT) != ["MECHANISM", "SAFE_SIDE", "TARGET"]:
+        err("l2-r1: the dependence subjects are not target, mechanism and safe side")
+    TRO, TRS = list(r1.get("target_roles", {})), list(r1.get("target_results", {}))
+    if r1 and (sorted(TRO) != ["BACKGROUND", "MECHANISM", "PRE_REGISTERED", "REGISTERED_UNCOVERED"] or
+               sorted(TRS) != ["DERIVED", "FORMALIZED", "RESTATEMENT", "UNCOVERED"]):
+        err("l2-r1: the target roles and results are not the registered ones")
     SCS = list(r1.get("scopes", {}))
     if r1 and sorted(SCS) != ["FIXED_INSTANCE", "GENERAL", "IMPLEMENTATION", "MODEL_FAMILY"]:
         err("l2-r1: the scopes are not fixed instance, model family, general and implementation")
@@ -1986,8 +2035,13 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
     if r1 and (jr.get("changed") is not False or jr.get("rows") != [{"cls": x.get("cls"), "status": x.get("status")} for x in v6.get("jdc", {}).get("rows", [])]):
         err("l2-r1 jdc: not the unchanged JDC 1.2 table of the first report")
 
-    def assess(tag, a, facts, ass, mcs, lvl):
-        """One claim on the four dimensions (TD-L2-R1)."""
+    if r1 and [x.get("id") for x in r1.get("review_fixes", [])] != [f"TDL2-F0{i}" for i in range(5, 10)]:
+        err("l2-r1: the review fixes are not TDL2-F05 .. TDL2-F09")
+    for x in r1.get("review_fixes", []):
+        among(f"l2-r1 {x.get('id')}", x.get("status"), ["DONE", "PARTIAL", "OPEN"], "fix status")
+
+    def assess(tag, a, facts, ass, mcs, lvl, parts=(), pre=None, uncovered=()):
+        """One claim on the four dimensions (TD-L2-R1, with the review fixes TDL2-F05..F09)."""
         for k in ["D", "E", "G"]:
             among(f"{tag} {k}", a.get(k, {}).get("value"), DIMS.get(k, {}).get("values", []), f"{k} value")
         if a.get("G", {}).get("value") != "NOT_TESTED":
@@ -2019,21 +2073,69 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
             for q in REQS:
                 if rq.get(q, {}).get("status") != "PASS" or not rq.get(q, {}).get("note", "").strip():
                     err(f"{tag} M: {ml} needs the requirement {q} to pass, with a note")
-        for key in ["dependence", "mechanism_only"]:
-            for x in m.get(key, []):
-                w = f"{tag} M {key} {x.get('ref')}"
-                among(w, x.get("kind"), DKS, "dependence kind")
-                among(w, x.get("scope"), SCS, "scope")
-                if x.get("ref") not in mcs:
-                    err(f"{w}: not a conclusion of the report")
-                elif mcs[x.get("ref")].get("kind") == "WITNESS" and x.get("kind") != "SUFFICIENT":
-                    err(f"{w}: a witness carries no {x.get('kind')} dependence")
-                if not x.get("behaviour", "").strip():
-                    err(f"{w}: which component behaviour it is about is missing")
-        if "DEPENDENCE" in need and not any(mcs.get(x.get("ref"), {}).get("kind") in DKS for x in m.get("dependence", [])):
-            err(f"{tag} M: {ml} needs a dependence on a necessary, sufficient, iff, equivalence or impossible theorem")
-        if ml == "M0" and (m.get("witness") or m.get("derivation") or m.get("dependence")):
+        def dep(w, x, about):
+            among(w, x.get("kind"), DKS, "dependence kind")
+            among(w, x.get("scope"), SCS, "scope")
+            among(w, x.get("about"), about, "dependence subject")
+            if x.get("kind") not in PF.get(x.get("proved"), []):
+                err(f"{w}: a theorem of the form {x.get('proved')} does not give a {x.get('kind')} dependence")
+            c = mcs.get(x.get("ref"))
+            if c is None:
+                err(f"{w}: not a conclusion of the report")
+                return
+            if c.get("kind") == "WITNESS" and x.get("kind") not in ("SUFFICIENT", "CONTRAST"):
+                err(f"{w}: a witness carries no {x.get('kind')} dependence")
+            if not x.get("behaviour", "").strip() or not x.get("outcome", "").strip():
+                err(f"{w}: which component behaviour and which observation it is about is missing")
+            if x.get("kind") == "CONTRAST":
+                oc = x.get("outcomes", [])
+                if not x.get("held") or not x.get("varied", "").strip() or len(oc) < 2 or \
+                        not any(o.get("q") is True for o in oc) or not any(o.get("q") is False for o in oc):
+                    err(f"{w}: a contrast without the conditions it holds, what it varies, and one outcome with and one without the observation")
+            if x.get("scope") == "MODEL_FAMILY":
+                st = statement(c.get("ref", ""))
+                fp = x.get("family_pred", [])
+                if not fp or not x.get("family", "").strip():
+                    err(f"{w}: a model family without its predicates")
+                for q in fp:
+                    if not re.search(rf"(?<![\w.]){re.escape(q)}\b", st):
+                        err(f"{w}: {q} is not in the statement of {c.get('ref')}: the family goes beyond what the theorem quantifies")
+        for x in m.get("dependence", []):
+            dep(f"{tag} M dependence {x.get('ref')}", x, ["TARGET", "MECHANISM"])
+        for x in m.get("safe_side", []):
+            dep(f"{tag} M safe side {x.get('ref')}", x, ["SAFE_SIDE"])
+        if "mechanism_only" in m:
+            err(f"{tag} M: mechanism_only is now a dependence about MECHANISM")
+        tdep = [x for x in m.get("dependence", []) if x.get("about") == "TARGET" and x.get("kind") in M3C]
+        if "DEPENDENCE" in need and not tdep:
+            err(f"{tag} M: {ml} needs a dependence on the target beyond the witness ({', '.join(M3C)}); a witness alone does not give M3")
+        if ml == "M0" and (m.get("witness") or m.get("derivation") or any(x.get("about") == "TARGET" for x in m.get("dependence", []))):
             err(f"{tag} M: M0 with a witness, derivation or dependence")
+        tg = a.get("targets", [])
+        if [t.get("part") for t in tg] != list(parts):
+            err(f"{tag} targets: not each part of the claim once, in order")
+        for t in tg:
+            w = f"{tag} target {t.get('part')}"
+            among(w, t.get("role"), TRO, "target role")
+            among(w, t.get("result"), TRS, "target result")
+            if (t.get("part") in uncovered) != (t.get("result") == "UNCOVERED"):
+                err(f"{w}: uncovered here and in the report differ")
+        if pre is not None:
+            for role, key in [("PRE_REGISTERED", "targets"), ("REGISTERED_UNCOVERED", "uncovered"), ("BACKGROUND", "background")]:
+                if sorted(t.get("part") for t in tg if t.get("role") == role) != sorted(pre.get(key, [])):
+                    err(f"{tag} targets: the {role} parts are not the ones registered in advance")
+        qs = [t.get("part") for t in tg if t.get("role") in ("PRE_REGISTERED", "REGISTERED_UNCOVERED")]
+        if sorted(a.get("q", [])) != sorted(qs):
+            err(f"{tag} q: the target is not the parts registered in advance as targets")
+        der = [t.get("part") for t in tg if t.get("result") == "DERIVED"]
+        if any(p not in qs for p in der):
+            err(f"{tag} targets: a derived part outside the target")
+        if ml in ("M2", "M3") and not der:
+            err(f"{tag} M: {ml}, but no part of the target is derived")
+        if ml == "M0" and der:
+            err(f"{tag} M: M0, but a part of the target is derived")
+        if tg and (a.get("D", {}).get("value") == "PASS") != (not any(t.get("result") == "UNCOVERED" for t in tg)):
+            err(f"{tag} D: PASS exactly when no part is uncovered")
         if ml == "M0" and not m.get("note", "").strip():
             err(f"{tag} M: M0 without saying why")
         og = {o.get("id"): o for o in a.get("origins", [])}
@@ -2077,7 +2179,8 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
     if r1 and [x.get("claim") for x in r1.get("assessments", [])] != [cl6.get("id")]:
         err("l2-r1: the assessments are not the first report alone")
     for a in r1.get("assessments", []):
-        assess(f"l2-r1 {a.get('claim')}", a, facts6, ass6, mcs6, v6.get("level", {}).get("overall"))
+        assess(f"l2-r1 {a.get('claim')}", a, facts6, ass6, mcs6, v6.get("level", {}).get("overall"), parts6, a.get("preregistered"),
+               [x.get("part") for x in v6.get("level", {}).get("parts", []) if x.get("level") == "NOT_COVERED"])
         if len(a.get("reservations", [])) < 2 or len(a.get("verdict", [])) < 5:
             err(f"l2-r1 {a.get('claim')}: the verdict and its two reservations are missing")
     reps = {rp.get("claim", {}).get("id"): rp for rp in la.get("reports", [])}
@@ -2087,25 +2190,46 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         rp = reps.get(a.get("claim"), {})
         assess(f"l2-ii-a assessment {a.get('claim')}", a, {f.get("id"): f for f in rp.get("facts", [])},
                {x.get("id"): x for x in rp.get("assumptions", [])}, {c.get("id"): c for c in rp.get("conclusions", [])},
-               rp.get("level", {}).get("overall"))
+               rp.get("level", {}).get("overall"), [x.get("id") for x in rp.get("claim", {}).get("parts", [])],
+               la.get("preregistered", {}).get(a.get("claim"), {}),
+               [x.get("part") for x in rp.get("level", {}).get("parts", []) if x.get("level") == "NOT_COVERED"])
     for x in la.get("metrics", []):
         rp = reps.get(x.get("report"))
         if rp is None:
             err(f"l2-ii-a metrics: {x.get('report')} is not a report")
             continue
         u = next((y for y in la.get("usage", []) if y.get("report") == x.get("report")), {})
-        got = {"theorems_new": sum(1 for c in rp.get("conclusions", []) if c.get("new")),
-               "theorems_reused": sum(1 for c in rp.get("conclusions", []) if not c.get("new")),
+        th = []
+        for c in rp.get("conclusions", []):
+            for t in [c.get("ref")] + c.get("also", []):
+                if t not in th:
+                    th.append(t)
+        new = [t for t in th if t.startswith("TSL2X.")]
+        got = {"theorems_new": new, "theorems_reused": [t for t in th if t not in new],
+               "proof_deps": sorted({d for t in new for d in proof_deps(t)} - set(th)),
                "assumptions": len(rp.get("assumptions", [])), "definitions_new": len(u.get("new_definitions", []))}
         for k, v in got.items():
             if x.get(k) != v:
                 err(f"l2-ii-a metrics {x.get('report')}: {k} is {x.get(k)}, the report has {v}")
     if la and sorted(x.get("report") for x in la.get("metrics", [])) != sorted(reps):
         err("l2-ii-a metrics: not every report")
+    allA = r1.get("assessments", []) + la.get("assessments", [])
+    sm = la.get("summary", {})
+    if la and allA:
+        got = {"claims": len(allA), "described": sum(1 for x in allA if x.get("D", {}).get("value") in ("PASS", "PARTIAL")),
+               "mechanistic": sum(1 for x in allA if x.get("M", {}).get("level") in ("M2", "M3")),
+               "m3": sum(1 for x in allA if x.get("M", {}).get("level") == "M3"),
+               "sd_same_instance": sum(1 for x in allA if any(y.get("status") == "SAME_INSTANCE" for y in x.get("sd", []))),
+               "generalized": sum(1 for x in allA if x.get("G", {}).get("value") != "NOT_TESTED")}
+        for k, v in got.items():
+            if sm.get(k) != v:
+                err(f"l2-ii-a summary: {k} is {sm.get(k)}, the assessments give {v}")
+    if la and not la.get("metrics_unit", "").strip():
+        err("l2-ii-a metrics: the unit of counting is not stated")
     if la:
         among("l2-ii-a unified semantics", la.get("unified_semantics", {}).get("answer"), ["YES", "PARTIAL", "NO"], "answer")
     if r1:
-        for i in [t.get("id") for t in r1.get("tasks", [])] + MLV + REQS + list(ORG) + SDS + ["TSL2R.skip_sd", "TSL2R.sd_contrast"]:
+        for i in [t.get("id") for t in r1.get("tasks", [])] + MLV + REQS + list(ORG) + SDS + ["TSL2R.skip_sd", "TSL2R.sd_contrast"] + [x.get("id") for x in r1.get("review_fixes", [])] + M3C:
             if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report10):
                 err(f"{REPORT10}: does not name {i}")
         for a in la.get("assessments", []):

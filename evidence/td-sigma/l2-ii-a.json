@@ -1577,6 +1577,32 @@
     "value": "PARTIAL",
     "note": "P4（任意下一请求加前缀，多个客户端）写不出"
    },
+   "targets": [
+    {
+     "part": "P1",
+     "role": "MECHANISM",
+     "result": "FORMALIZED"
+    },
+    {
+     "part": "P2",
+     "role": "MECHANISM",
+     "result": "FORMALIZED"
+    },
+    {
+     "part": "P3",
+     "role": "PRE_REGISTERED",
+     "result": "DERIVED"
+    },
+    {
+     "part": "P4",
+     "role": "BACKGROUND",
+     "result": "UNCOVERED",
+     "note": "预先登记为只作背景"
+    }
+   ],
+   "q": [
+    "P3"
+   ],
    "M": {
     "level": "M3",
     "scope": "FIXED_INSTANCE",
@@ -1588,25 +1614,66 @@
     ],
     "dependence": [
      {
-      "kind": "NECESSARY",
-      "ref": "MC2-2",
-      "behaviour": "前端在核对消息之前已经转发内容",
-      "scope": "MODEL_FAMILY",
-      "family": "等到消息结束再转发的所有前端"
-     },
-     {
-      "kind": "SUFFICIENT",
+      "kind": "CONTRAST",
+      "proved": "B<=>Q",
+      "about": "TARGET",
       "ref": "MC2-1",
-      "behaviour": "前端把转发的内容截到声明的长度",
+      "behaviour": "前端不把转发的内容截到声明的长度",
+      "outcome": "lenient 后端读出两条请求，第二条的目标是 /evil",
       "scope": "FIXED_INSTANCE",
-      "family": "同一消息上逐步转发与截断两种前端"
+      "held": [
+       "消息模型 H2Msg.p_loose",
+       "转换 H2Trans.t_base",
+       "字段 fl_cl0（content-length 0）",
+       "数据 [H2Trans.evil_request]、无尾部字段",
+       "后端 Stream.stream lenient"
+      ],
+      "varied": "front_progressive 的 cap 参数",
+      "outcomes": [
+       {
+        "value": "cap = false",
+        "observation": "前端事后发现消息不合法（detected），但内容已转发；后端读出两条请求，第二条的目标是 /evil",
+        "q": true
+       },
+       {
+        "value": "cap = true",
+        "observation": "后端只读出一条请求",
+        "q": false
+       }
+      ]
      },
      {
-      "kind": "NECESSARY",
-      "ref": "MC2-3",
-      "behaviour": "转换按数据重算长度、等到结束",
+      "kind": "IMPOSSIBLE",
+      "proved": "B=>notQ",
+      "about": "MECHANISM",
+      "ref": "MC2-2",
+      "behaviour": "前端用 H2Msg.accept（等到消息结束才转发）",
+      "outcome": "content-length 与数据不一致的消息什么都不转发",
       "scope": "MODEL_FAMILY",
-      "family": "严格 HTTP/1.1 渲染下的所有后端"
+      "family": "H2Msg.accept 的任意消息 Profile p、字段、数据与尾部字段，只要投影成功且 content-length 与数据不一致",
+      "family_pred": [
+       "accept",
+       "cl_consistent",
+       "project"
+      ],
+      "note": "定理只说 H2Msg.accept 返回 None；从“什么都不转发”到“后端读不出第二条请求”这一步没有形式化，所以登记为机制，不作为 Q 的依赖"
+     }
+    ],
+    "safe_side": [
+     {
+      "kind": "IMPOSSIBLE",
+      "proved": "B=>notQ",
+      "about": "SAFE_SIDE",
+      "ref": "MC2-3",
+      "behaviour": "转换等到结束、按数据重算长度（BfClFromData）",
+      "outcome": "严格 HTTP/1.1 渲染下，每个后端都恰好读出转换后的请求",
+      "scope": "MODEL_FAMILY",
+      "family": "DowngradeAgree 的转换描述 d，只要 d 的内容定界是 BfClFromData",
+      "family_pred": [
+       "TransAgreeSim",
+       "BfClFromData"
+      ],
+      "note": "这是另一模型（DowngradeAgree 的转换）上的安全一侧结论，不是 L2-2 目标现象的必要条件"
      }
     ],
     "requirements": [
@@ -1633,7 +1700,7 @@
      {
       "id": "SCOPE",
       "status": "PASS",
-      "note": "固定消息；MC2-2、MC2-3 是模型族上的定理"
+      "note": "M3 只来自固定消息上的对照；MC2-2 只登记为机制，MC2-3 是另一模型上的安全一侧结论"
      }
     ]
    },
@@ -1653,6 +1720,9 @@
      ],
      "note": "TS-Σ 的 MH2 成员用的是 H2Trans 的转换模型，它的 SD 反例已证；逐步转发的 H2Stream 不是成员，两种模型的对应没有证明，所以这里只有读方观察"
     }
+   ],
+   "fixes": [
+    "TDL2-F05：MC2-1 原登记为“截断”的 SUFFICIENT，方向错了（截断 ⇒ ¬Q）；改为写明不变条件与两个观察的 CONTRAST。MC2-2 对齐到 H2Msg.accept 的量化范围并改为机制；MC2-3 移到安全一侧"
    ]
   },
   {
@@ -1700,29 +1770,65 @@
     "value": "PARTIAL",
     "note": "机制（P1–P3）写得出；主张的后果 P4（响应与缓存）写不出"
    },
+   "targets": [
+    {
+     "part": "P1",
+     "role": "MECHANISM",
+     "result": "FORMALIZED",
+     "note": "组件行为的形式化：通过"
+    },
+    {
+     "part": "P2",
+     "role": "MECHANISM",
+     "result": "FORMALIZED",
+     "note": "局部机制的数学分析（MC3-1、MC3-2）：有实质成果"
+    },
+    {
+     "part": "P3",
+     "role": "PRE_REGISTERED",
+     "result": "RESTATEMENT",
+     "note": "预先登记的目标，但它就是 P1 与 P2 的合取：作为独立后果，推导只是前提的重述，不计入有效推导"
+    },
+    {
+     "part": "P4",
+     "role": "REGISTERED_UNCOVERED",
+     "result": "UNCOVERED",
+     "note": "历史后果：M0，在表达范围之外"
+    }
+   ],
+   "q": [
+    "P3",
+    "P4"
+   ],
    "M": {
     "level": "M0",
     "scope": "FIXED_INSTANCE",
     "witness": [],
     "derivation": [],
-    "dependence": [],
-    "mechanism_only": [
+    "dependence": [
      {
       "kind": "IFF",
+      "proved": "B<=>Q",
+      "about": "MECHANISM",
       "ref": "MC3-1",
-      "behaviour": "一跳是否跳过这一 GET 请求的内容",
+      "behaviour": "一跳跳过这一 GET 请求的内容",
+      "outcome": "这一跳读出无内容的 GET，内容留在连接上",
       "scope": "FIXED_INSTANCE",
-      "family": "任意内容偏差"
+      "family": "固定输入上的任意内容偏差"
      },
      {
       "kind": "NECESSARY",
+      "proved": "notB=>notQ",
+      "about": "MECHANISM",
       "ref": "MC3-2",
-      "behaviour": "偏离 RFC 的一跳",
+      "behaviour": "一跳偏离 RFC",
+      "outcome": "内容留在连接上",
       "scope": "FIXED_INSTANCE",
-      "family": "所有接受这一输入的 RFC Profile"
+      "family": "接受这一输入的所有 RFC Profile"
      }
     ],
-    "note": "现象 Q 是 P4，不在模型内：模型能推出的只是两跳的内容边界不同，这是前提的合取。MC3-1、MC3-2 有区分力，但区分的是哪一跳偏离，不到 Q，所以不计入 M"
+    "safe_side": [],
+    "note": "评价目标由预先登记的 P3 与预先登记为不覆盖的 P4 组成。P3 只是前提的重述，P4 不在模型内，所以 M0。MC3-1、MC3-2 有区分力，但区分的是哪一跳偏离，登记为机制，不计入 M。这里不扩展响应或缓存语义，先明确 TD 对请求方向的解释责任边界"
    },
    "E": {
     "value": "INSUFFICIENT",
@@ -1731,7 +1837,10 @@
    "G": {
     "value": "NOT_TESTED"
    },
-   "sd": []
+   "sd": [],
+   "fixes": [
+    "TDL2-F07：原登记把 Q 写成 P4，与第 2 节预先登记的目标（P3）不一致；改为逐部分登记角色与结果，P3 为重述，P4 为预先登记的不覆盖目标"
+   ]
   },
   {
    "claim": "L2-4",
@@ -1783,8 +1892,29 @@
     "value": "PARTIAL",
     "note": "P3（完全控制转发请求结构的一般形式）没有证明"
    },
+   "targets": [
+    {
+     "part": "P1",
+     "role": "MECHANISM",
+     "result": "FORMALIZED"
+    },
+    {
+     "part": "P2",
+     "role": "PRE_REGISTERED",
+     "result": "DERIVED"
+    },
+    {
+     "part": "P3",
+     "role": "BACKGROUND",
+     "result": "UNCOVERED",
+     "note": "预先登记为只评价已有定理的固定输入"
+    }
+   ],
+   "q": [
+    "P2"
+   ],
    "M": {
-    "level": "M3",
+    "level": "M2",
     "scope": "FIXED_INSTANCE",
     "witness": [
      "MC4-1"
@@ -1792,13 +1922,21 @@
     "derivation": [
      "MC4-1"
     ],
-    "dependence": [
+    "dependence": [],
+    "safe_side": [
      {
-      "kind": "NECESSARY",
+      "kind": "IMPOSSIBLE",
+      "proved": "B=>notQ",
+      "about": "SAFE_SIDE",
       "ref": "MC4-2",
-      "behaviour": "proxy_pass 带变量（解码后的路径进入请求行）",
+      "behaviour": "写方属于 ngx_front_x",
+      "outcome": "nginx 上游读出转发请求的前缀",
       "scope": "MODEL_FAMILY",
-      "family": "不带变量的所有 nginx 转发配置"
+      "family": "满足 ngx_front_x 谓词的写方模型序列（经 NgxTomcat.ngx_fwd_set 组装、set_ok 的配置）",
+      "family_pred": [
+       "ngx_front_x"
+      ],
+      "note": "定理只对 ngx_front_x 这一类写方成立。它是否覆盖所有不带变量的 nginx 配置、带变量的 uri_write 是否在类外，都没有证明，所以推不出“带变量是必要条件”"
      }
     ],
     "requirements": [
@@ -1825,7 +1963,7 @@
      {
       "id": "SCOPE",
       "status": "PASS",
-      "note": "固定载荷、上游限定为 nginx；MC4-2 是配置族上的定理"
+      "note": "固定载荷、上游限定为 nginx；MC4-2 只登记为 ngx_front_x 类上的安全一侧结论"
      }
     ]
    },
@@ -1843,8 +1981,11 @@
      "refs": [
       "NgxNgx.pair_ngx_ngx_x"
      ],
-     "note": "不带变量的配置族满足与 SD 同形的前缀性质（pair_ngx_ngx_x，安全的一侧）；带变量的见证用 rd1 陈述，没有写成 SD 形式的反例，nginx 对 nginx 也不是 TS-Σ 成员"
+     "note": "ngx_front_x 这一类写方满足与 SD 同形的前缀性质（pair_ngx_ngx_x，安全的一侧）；带变量的见证用 rd1 陈述，没有写成 SD 形式的反例，nginx 对 nginx 也不是 TS-Σ 成员"
     }
+   ],
+   "fixes": [
+    "TDL2-F06：MC4-2 原描述为对所有不带变量的 nginx 配置成立，并登记带变量为必要条件，超出 pair_ngx_ngx_x 的量化范围（ngx_front_x）；改为安全一侧结论，M3 降为 M2"
    ]
   }
  ],
@@ -1852,22 +1993,49 @@
  "metrics": [
   {
    "report": "L2-2",
-   "theorems_new": 1,
-   "theorems_reused": 2,
+   "theorems_new": [
+    "TSL2X.h2_progressive"
+   ],
+   "theorems_reused": [
+    "H2Stream.at_end_forwards_nothing",
+    "DowngradeAgree.trans_agree_h2",
+    "DowngradeAgree.from_data_reads_one"
+   ],
+   "proof_deps": [
+    "H2Stream.ex_progressive_capped_safe",
+    "H2Stream.ex_progressive_detects",
+    "H2Stream.ex_progressive_smuggles"
+   ],
    "assumptions": 4,
    "definitions_new": 0
   },
   {
    "report": "L2-3",
-   "theorems_new": 3,
-   "theorems_reused": 1,
+   "theorems_new": [
+    "TSL2X.get_iff_skip",
+    "TSL2X.get_rfc_all",
+    "TSL2X.get_rfc",
+    "TSL2X.get_hops_disagree"
+   ],
+   "theorems_reused": [
+    "BodyDev.zero_cl_hops_disagree"
+   ],
+   "proof_deps": [
+    "Main.spec_complete",
+    "Mono.Req_mono",
+    "Mono.profile_le_lenient"
+   ],
    "assumptions": 4,
    "definitions_new": 1
   },
   {
    "report": "L2-4",
-   "theorems_new": 0,
-   "theorems_reused": 2,
+   "theorems_new": [],
+   "theorems_reused": [
+    "NgxNgx.ngx_ngx_uri_var_smuggles",
+    "NgxNgx.pair_ngx_ngx_x"
+   ],
+   "proof_deps": [],
    "assumptions": 5,
    "definitions_new": 0
   }
@@ -1907,5 +2075,45 @@
  "unified_semantics": {
   "answer": "NO",
   "note": "有共同的 HTTP/1.1 读方语义，没有独立于案例的统一执行：见证分别用 be_stream、Stream.stream、rd1 陈述"
+ },
+ "metrics_unit": "统计单位是 Rocq 定理（Theorem、Lemma、Example），一条结论的 ref 与 also 分别计。新增：TSL2X 中为这项主张证明的；复用：结论直接引用的已有定理；证明依赖：新增定理的证明实际用到、但结论没有引用的其他模块定理",
+ "preregistered": {
+  "note": "第 2 节预先登记的评价目标，按部分写出（TDL2-F07）；表格本身在选择时已提交，不改",
+  "L2-2": {
+   "targets": [
+    "P3"
+   ],
+   "uncovered": [],
+   "background": [
+    "P4"
+   ]
+  },
+  "L2-3": {
+   "targets": [
+    "P3"
+   ],
+   "uncovered": [
+    "P4"
+   ],
+   "background": []
+  },
+  "L2-4": {
+   "targets": [
+    "P2"
+   ],
+   "uncovered": [],
+   "background": [
+    "P3"
+   ]
+  }
+ },
+ "summary": {
+  "note": "开发案例的阶段性结果（L2-1 见 l2-r1.json），不能外推为全部历史研究的解释覆盖率。L2-2 的 M3 按 TDL2-F05 修正后登记，待评审确认",
+  "claims": 4,
+  "described": 4,
+  "mechanistic": 3,
+  "m3": 2,
+  "sd_same_instance": 1,
+  "generalized": 0
  }
 }

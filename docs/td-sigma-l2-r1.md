@@ -44,11 +44,19 @@
 - `WITNESS`：至少一个已证结论，在模型中给出与现象一致的执行（登记为 witness）。
 - `DERIVATION`：至少一个已证结论，以组件行为与登记的条件为前提推出现象（登记为 derivation），并给出它的范围。
 - `REQUIREMENTS`：五项不可放松的要求都通过（requirements）。
-- `DEPENDENCE`：至少一条依赖关系（dependence），指向必要、充分、等价、当且仅当或不可能的已证结论，写明是哪一个组件行为、在什么范围内。
+- `DEPENDENCE`：至少一条关于目标现象、有区分力的依赖关系（m3_rule），写明组件行为、定理实际证明的形式与范围。
 
-依赖关系的种类：`NECESSARY`（必要性）、`SUFFICIENT`（充分性）、`IFF`（当且仅当）、`EQUIVALENCE`（等价）、`IMPOSSIBLE`（不可能性）。依赖关系逐条登记种类，不合并成等级：M3 不要求覆盖所有实现，也不要求充要条件；同为 M3 的两项解释，数学结论可以很不同。见证本身只能登记充分性（它说明这一行为足以产生后果）。
+依赖关系的种类：`NECESSARY`（必要性）、`SUFFICIENT`（充分性）、`IFF`（当且仅当）、`EQUIVALENCE`（等价）、`IMPOSSIBLE`（不可能性）、`CONTRAST`（保持其他条件一致的对照）。依赖关系逐条登记种类，不合并成等级：M3 不要求覆盖所有实现，也不要求充要条件；同为 M3 的两项解释，数学结论可以很不同。见证本身只能登记充分性（它说明这一行为足以产生后果）。
+
+**M3 规则（#600 交叉评审（TDL2-F08））。** 单独一个成功见证不能自动获得 M3：否则任何 M2 都可以把固定实例的全部条件合取起来登记为充分条件。M3 需要见证之外的区分信息，至少一条关于目标现象（about 为 TARGET）的依赖关系，种类是 IFF、CONTRAST、NECESSARY 或 IMPOSSIBLE；SUFFICIENT 与 EQUIVALENCE 不单独构成 M3。可以提供的区分信息：双向依赖（IFF）；严格限定范围内的必要性（NECESSARY）；保持其他条件一致的对照（CONTRAST）；超出单一见证的模型族结论（scope 为 MODEL_FAMILY，family_pred 出现在定理陈述中）；与目标现象直接相关的不可能性（IMPOSSIBLE）。不要求每项都满足。
+
+定理实际证明的形式（proved）与它能给出的依赖种类：`B=>Q` → `SUFFICIENT`；`Q=>B` → `NECESSARY`；`notB=>notQ` → `NECESSARY`；`B<=>Q` → `IFF`、`CONTRAST`；`B=>notQ` → `IMPOSSIBLE`；`B<=>B2` → `EQUIVALENCE`。proved 写定理实际证明的形式，kind 必须是这一形式能推出的种类：由 C ⇒ ¬Q 可得 Q ⇒ ¬C（以 ¬C 为 B 登记 NECESSARY，或以 C 为 B 登记 IMPOSSIBLE），但推不出 C ⇒ Q，也推不出 Q ⇒ C。about 区分目标现象（TARGET）、机制上的中间观察（MECHANISM）与安全一侧的结论（SAFE_SIDE，登记在 safe_side，不计入 M3）。CONTRAST 要写出保持不变的条件（held）、变化的一项（varied）和每一变体的观察（outcomes），其中至少一个得到 Q、一个得不到。
+
+依赖关系的对象（about）：`TARGET`（目标现象 Q 本身）、`MECHANISM`（机制上的中间观察，不是 Q）、`SAFE_SIDE`（安全一侧的结论）。
 
 范围：`FIXED_INSTANCE`（固定输入或固定实例）、`MODEL_FAMILY`（一个参数化的模型族（例如任意偏差、任意配置））、`GENERAL`（一般性定理）、`IMPLEMENTATION`（真实实现的保证）。
+
+评价目标的登记：每一部分的角色 `MECHANISM`（机制部分，作为前提形式化）、`PRE_REGISTERED`（预先登记的评价目标）、`REGISTERED_UNCOVERED`（预先登记为目标、并预期不覆盖）、`BACKGROUND`（预先登记为不作为目标）；结果 `FORMALIZED`（在模型中写出）、`DERIVED`（由组件行为与条件推出（计入 M））、`RESTATEMENT`（推导只是前提的重述（不计入 M））、`UNCOVERED`（不在表达范围内）。统计口径（TDL2-F07）：每项主张的每一部分恰好登记一次角色与结果；Q 由预先登记的目标与预先登记为不覆盖的目标组成，不在 Q 中的部分不计入 M；Q 的部分全部未覆盖或只有重述时 M 为 M0；未覆盖的部分与报告的 NOT_COVERED 一致。
 
 五项不可放松的要求，M2 与 M3 都要逐项通过，并写明理由：
 
@@ -108,10 +116,11 @@ v0.6 的这一步现在已证，用的是 v0.6 自己的见证 `TSL2.kw`：
 
 - D：`PASS`。P1–P4 都在模型中写出。
 - M：`M3`，范围 `FIXED_INSTANCE`。见证 `MC-10`、`MC-4`、`MC-9`；推导 `MC-1`。
-  - 依赖 `IFF`（MC-1，`FIXED_INSTANCE`，任意内容偏差 d）：后端是否跳过这一请求（POST /x）的内容
-  - 依赖 `EQUIVALENCE`（MC-2，`FIXED_INSTANCE`）：跳过这一请求的内容与把 Content-Length 读成 0
-  - 依赖 `NECESSARY`（MC-3，`FIXED_INSTANCE`，所有接受这一输入的 RFC Profile）：后端偏离 RFC 的读法
-  - 依赖 `NECESSARY`（MC-7，`MODEL_FAMILY`，nginx 前端下的任意请求序列）：后端的内容偏差在非空内容上生效
+- 评价目标 Q：P3、P4。P1 `MECHANISM` → `FORMALIZED`；P2 `MECHANISM` → `FORMALIZED`；P3 `PRE_REGISTERED` → `DERIVED`；P4 `PRE_REGISTERED` → `DERIVED`。
+  - 依赖（TARGET）`IFF`，定理形式 `B<=>Q`（MC-1，`FIXED_INSTANCE`，固定输入上的任意内容偏差 d）。B：后端跳过这一请求（POST /x）的内容；观察：后端读出两条请求，第二条是 GET /evil
+  - 依赖（MECHANISM）`EQUIVALENCE`，定理形式 `B<=>B2`（MC-2，`FIXED_INSTANCE`）。B：跳过这一请求的内容；观察：与把 Content-Length 读成 0 的读法相同
+  - 依赖（TARGET）`NECESSARY`，定理形式 `notB=>notQ`（MC-3，`FIXED_INSTANCE`，接受这一输入的所有 RFC Profile）。B：后端偏离 RFC 的读法；观察：正文之后留下剩余字节
+  - 依赖（TARGET）`NECESSARY`，定理形式 `notB=>notQ`（MC-7，`MODEL_FAMILY`，满足 ngx_front_ctl 的写方序列与任意偏差 d）。B：后端的内容偏差在某个非空内容上生效；观察：后端读出的不是转发请求的前缀
   - LOCALITY `PASS`：前端是 nginx 的转发模型（Pair.ngx_fwd），后端是带偏差 d 的读方（BodyDev.be_xspec）；读出两条请求是 be_stream 对字节算出的，不在任何一个组件的定义里
   - PROPERTY_INDEPENDENCE `PASS`：现象 Q 是 be_stream 的输出，SD 是 TS-Σ 成员上早已定义的 TSCand.SD；两者都没有为 v0.6 修改
   - NON_CIRCULAR `PASS`：结果片段 FA-1c 只作 TARGET；FA-1b 是结果反推，登记为假设
@@ -124,6 +133,25 @@ v0.6 的这一步现在已证，用的是 v0.6 自己的见证 `TSL2.kw`：
   - FA-1c：结果片段只作 TARGET。
 - 与 SD 1.0：MC-1 `SAME_INSTANCE`（`TSL2R.skip_sd`、`TSL2R.sd_contrast`、`TSCand.dev_refuted`）。新增两条定理：任何跳过这一请求内容的偏差，都使（nginx 前端、这一后端、strict）这一 MDEV 成员系统不满足 SD，用的见证就是 v0.6 的 kw；RFC 后端在同一前端下满足 SD。只有一个方向：不跳过这一请求不说明偏差安全，因为 SD 对前端的所有写出量化。
 - TD 内部等级仍为 `CONDITIONAL_EXPLANATION`，记在 v06.json 里，不改。
+
+## 6a. #600 交叉评审的整改（TDL2-F05–F09）
+
+| 编号 | 优先级 | 要求 | 状态 | 登记 |
+|---|---|---|---|---|
+| TDL2-F05 | 高 | L2-2 的依赖方向，写明目标后果与对照结果 | DONE | l2-ii-a.json assessments L2-2：MC2-1 改为 CONTRAST，MC2-2 改为机制，MC2-3 移到 safe_side |
+| TDL2-F06 | 高 | 收紧 L2-4 的模型族范围，无法支持必要性时降为 M2 | DONE | l2-ii-a.json assessments L2-4：M2，MC4-2 按 ngx_front_x 登记为安全一侧 |
+| TDL2-F07 | 高 | 统一预登记目标、最终评价目标与未覆盖目标的统计口径 | DONE | target_roles、target_results、target_rule；各登记的 targets、q；l2-ii-a.json preregistered |
+| TDL2-F08 | 中 | 加强 M3 检查，区分见证、推导与有区分力的依赖关系 | DONE | m3_rule、proved_forms、abouts；检查器核对种类与证明形式、对照、模型族谓词 |
+| TDL2-F09 | 中 | 修正复用度量，区分新增定理、复用定理与实际证明依赖 | DONE | l2-ii-a.json metrics、metrics_unit；检查器从证明文本重算 |
+
+整改后的四项结果：
+
+| 主张 | D | M | E | G | SD 对应 |
+|---|---|---|---|---|---|
+| L2-1 | PASS | M3 | 不充分 | 未验证 | SAME_INSTANCE |
+| L2-2 | PARTIAL | M3（固定实例对照，按 F05 修正，待确认） | 不充分 | 未验证 | OBSERVATION_ONLY |
+| L2-3 | PARTIAL | M0 | 不充分 | 未验证 | 历史后果未覆盖 |
+| L2-4 | PARTIAL | M2 | 部分 | 未验证 | OBSERVATION_ONLY |
 
 ## 7. 报告模板与检查器（TDL2-R06）
 
@@ -141,7 +169,10 @@ v0.6 的这一步现在已证，用的是 v0.6 自己的见证 `TSL2.kw`：
 检查器（`scripts/check-td-sigma.py` 的 l2-r1 部分）检查：
 
 - 四个维度、M0–M3、五项要求、四类来源、四种 SD 状态都已定义，高一级的准入条件包含低一级的；
-- 每项登记的 M 等级满足它的准入条件：见证与推导是报告里的结论，五项要求都 PASS 且有理由，M3 至少有一条指向必要、充分、当且仅当、等价或不可能定理的依赖关系，见证只能登记充分性；
+- 每项登记的 M 等级满足它的准入条件：见证与推导是报告里的结论，五项要求都 PASS 且有理由；M3 至少有一条关于目标现象、种类为 IFF、CONTRAST、NECESSARY 或 IMPOSSIBLE 的依赖关系，单独一个见证不够；
+- 每条依赖关系的种类必须能由定理实际证明的形式（proved）推出；见证只能登记充分性或对照；对照要写出不变条件、变化的一项，以及得到与得不到目标现象的两个观察；模型族范围要列出谓词，并且这些谓词出现在定理陈述里；安全一侧的结论单独登记，不计入 M3；
+- 评价目标逐部分登记，角色与预先登记一致，Q 由预先登记的目标组成，M2、M3 至少推出 Q 的一部分，M0 一部分也不推出，D 为 PASS 恰好在没有未覆盖部分时；
+- 复用度量以 Rocq 定理为单位，新增、复用与证明依赖由检查器从结论与证明文本重新算出；
 - 每条事实与 AS 都有来源分类；结果反推与外部假设必须标为假设；旧登记 LIKELY 的必须是结果反推，POSSIBLE、UNKNOWN 的前提必须标为假设；TARGET 不能是假设；
 - 前提里有假设或同源机制时，E 不能是 INDEPENDENT；G 在冻结前只能是 NOT_TESTED；
 - 每条推导结论都有 SD 对应，除 OBSERVATION_ONLY 外都要引用已有定理，SAME_INSTANCE 与 SAME_SYSTEM 要有 TS-Σ 成员上的定理；

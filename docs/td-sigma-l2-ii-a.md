@@ -6,13 +6,13 @@
 
 **阶段性评价（TDL2-20）：PARTIAL。** 解释方法可以复用：同一报告结构、同一检查、同一套等级在四项主张上都给出了有区别的结果（三项条件解释、一项描述）。理论只部分复用：共同的是 HTTP/1.1 读方语义，各项的写方都是专门的模型，四个见证用三种执行词汇陈述，没有共同的定理形式。按用户的标准，现在得到的更接近一组共享读方语义的形式化案例研究，还不是统一 Profile。
 
-按 TD-L2-R1 的方法（[`td-sigma-l2-r1.md`](td-sigma-l2-r1.md)）重新登记后，三项的机制解释分别是 M3、M0、M3（第 10 节）。旧的 TD 内部等级保留不改。
+按 TD-L2-R1 的方法（[`td-sigma-l2-r1.md`](td-sigma-l2-r1.md)）重新登记后，三项的机制解释分别是 M3、M0、M2（第 10 节，已按 #600 评审整改 TDL2-F05–F09）。旧的 TD 内部等级保留不改。
 
 | 主张 | 类 | 来源 | D | M | E | G | TD 内部等级（旧） |
 |---|---|---|---|---|---|---|---|
 | L2-2（CL-009） | HC-04 | SRC-K2021 | `PARTIAL` | `M3`（FIXED_INSTANCE） | `INSUFFICIENT` | `NOT_TESTED` | `CONDITIONAL_EXPLANATION` |
 | L2-3（CL-102） | HC-06 | SRC-WATCHFIRE2005 | `PARTIAL` | `M0`（FIXED_INSTANCE） | `INSUFFICIENT` | `NOT_TESTED` | `DESCRIPTION` |
-| L2-4（CL-070） | HC-OUT | SRC-CRLF2026 | `PARTIAL` | `M3`（FIXED_INSTANCE） | `PARTIAL` | `NOT_TESTED` | `CONDITIONAL_EXPLANATION` |
+| L2-4（CL-070） | HC-OUT | SRC-CRLF2026 | `PARTIAL` | `M2`（FIXED_INSTANCE） | `PARTIAL` | `NOT_TESTED` | `CONDITIONAL_EXPLANATION` |
 
 下一步：下一步最有价值的数学工作是一个共同陈述：写方意图的请求数与读方读出的请求数之差，在 be_stream、Stream.stream、ngx_rd 三种执行之上统一，先证明三者在 HTTP/1.1 字节上一致。
 
@@ -341,53 +341,64 @@ PARTIAL。解释方法可以复用：同一报告结构、同一检查、同一�
 ### L2-2：M3
 
 - D：`PARTIAL`。P4（任意下一请求加前缀，多个客户端）写不出
+- 评价目标 Q：P3。P1 `MECHANISM` → `FORMALIZED`；P2 `MECHANISM` → `FORMALIZED`；P3 `PRE_REGISTERED` → `DERIVED`；P4 `BACKGROUND` → `UNCOVERED`（预先登记为只作背景）
 - M：`M3`，范围 `FIXED_INSTANCE`。见证 `MC2-1`；推导 `MC2-1`。
-  - 依赖 `NECESSARY`（MC2-2，`MODEL_FAMILY`，等到消息结束再转发的所有前端）：前端在核对消息之前已经转发内容
-  - 依赖 `SUFFICIENT`（MC2-1，`FIXED_INSTANCE`，同一消息上逐步转发与截断两种前端）：前端把转发的内容截到声明的长度
-  - 依赖 `NECESSARY`（MC2-3，`MODEL_FAMILY`，严格 HTTP/1.1 渲染下的所有后端）：转换按数据重算长度、等到结束
+  - 依赖（目标现象）：`CONTRAST`，定理形式 `B<=>Q`（MC2-1，`FIXED_INSTANCE`）。B：前端不把转发的内容截到声明的长度；观察：lenient 后端读出两条请求，第二条的目标是 /evil
+    - 保持不变：消息模型 H2Msg.p_loose；转换 H2Trans.t_base；字段 fl_cl0（content-length 0）；数据 [H2Trans.evil_request]、无尾部字段；后端 Stream.stream lenient。变化：front_progressive 的 cap 参数
+    - cap = false：前端事后发现消息不合法（detected），但内容已转发；后端读出两条请求，第二条的目标是 /evil（得到目标现象）
+    - cap = true：后端只读出一条请求（得不到目标现象）
+  - 只到机制，不计入 M：`IMPOSSIBLE`，定理形式 `B=>notQ`（MC2-2，`MODEL_FAMILY`，H2Msg.accept 的任意消息 Profile p、字段、数据与尾部字段，只要投影成功且 content-length 与数据不一致）。B：前端用 H2Msg.accept（等到消息结束才转发）；观察：content-length 与数据不一致的消息什么都不转发。定理只说 H2Msg.accept 返回 None；从“什么都不转发”到“后端读不出第二条请求”这一步没有形式化，所以登记为机制，不作为 Q 的依赖
+  - 安全一侧，不计入 M：`IMPOSSIBLE`，定理形式 `B=>notQ`（MC2-3，`MODEL_FAMILY`，DowngradeAgree 的转换描述 d，只要 d 的内容定界是 BfClFromData）。B：转换等到结束、按数据重算长度（BfClFromData）；观察：严格 HTTP/1.1 渲染下，每个后端都恰好读出转换后的请求。这是另一模型（DowngradeAgree 的转换）上的安全一侧结论，不是 L2-2 目标现象的必要条件
   - LOCALITY `PASS`：前端是一般的逐步转发转换器（H2Stream），后端是 lenient 的 RFC 读方；两条请求是读方算出的
   - PROPERTY_INDEPENDENCE `PASS`：现象是 Stream.stream 的输出，未为这一主张修改
   - NON_CIRCULAR `PASS`：FA2-3 只作 TARGET；FA2-2 是假设
   - JOINT_SAT `PASS`：TSL2X.h2_progressive：四项条件的共同见证
-  - SCOPE `PASS`：固定消息；MC2-2、MC2-3 是模型族上的定理
+  - SCOPE `PASS`：M3 只来自固定消息上的对照；MC2-2 只登记为机制，MC2-3 是另一模型上的安全一侧结论
 - E：`INSUFFICIENT`。前端行为 FA2-2 只有同源陈述，可能由结果推断；前端模型是一般转换器，不是历史组件
 - G：`NOT_TESTED`
 - 来源：FA2-1 `REPORTED`；FA2-2 `REPORTED`（假设）；FA2-3 `OBSERVED`；FA2-4 `REPORTED`；FA2-5 `REPORTED`；4 项 AS 都是 `EXTERNAL_ASSUMPTION`
 - 与 SD 1.0：MC2-1 `OBSERVATION_ONLY`（`LRSigma.h2_refuted`）。TS-Σ 的 MH2 成员用的是 H2Trans 的转换模型，它的 SD 反例已证；逐步转发的 H2Stream 不是成员，两种模型的对应没有证明，所以这里只有读方观察
+- 整改：TDL2-F05：MC2-1 原登记为“截断”的 SUFFICIENT，方向错了（截断 ⇒ ¬Q）；改为写明不变条件与两个观察的 CONTRAST。MC2-2 对齐到 H2Msg.accept 的量化范围并改为机制；MC2-3 移到安全一侧
 
 ### L2-3：M0
 
 - D：`PARTIAL`。机制（P1–P3）写得出；主张的后果 P4（响应与缓存）写不出
-- M：`M0`，范围 `FIXED_INSTANCE`。见证 —；推导 —。现象 Q 是 P4，不在模型内：模型能推出的只是两跳的内容边界不同，这是前提的合取。MC3-1、MC3-2 有区分力，但区分的是哪一跳偏离，不到 Q，所以不计入 M。
-  - 只到机制，不计入 M：`IFF`（MC3-1，`FIXED_INSTANCE`）：一跳是否跳过这一 GET 请求的内容
-  - 只到机制，不计入 M：`NECESSARY`（MC3-2，`FIXED_INSTANCE`）：偏离 RFC 的一跳
+- 评价目标 Q：P3、P4。P1 `MECHANISM` → `FORMALIZED`（组件行为的形式化：通过）；P2 `MECHANISM` → `FORMALIZED`（局部机制的数学分析（MC3-1、MC3-2）：有实质成果）；P3 `PRE_REGISTERED` → `RESTATEMENT`（预先登记的目标，但它就是 P1 与 P2 的合取：作为独立后果，推导只是前提的重述，不计入有效推导）；P4 `REGISTERED_UNCOVERED` → `UNCOVERED`（历史后果：M0，在表达范围之外）
+- M：`M0`，范围 `FIXED_INSTANCE`。见证 —；推导 —。评价目标由预先登记的 P3 与预先登记为不覆盖的 P4 组成。P3 只是前提的重述，P4 不在模型内，所以 M0。MC3-1、MC3-2 有区分力，但区分的是哪一跳偏离，登记为机制，不计入 M。这里不扩展响应或缓存语义，先明确 TD 对请求方向的解释责任边界。
+  - 只到机制，不计入 M：`IFF`，定理形式 `B<=>Q`（MC3-1，`FIXED_INSTANCE`，固定输入上的任意内容偏差）。B：一跳跳过这一 GET 请求的内容；观察：这一跳读出无内容的 GET，内容留在连接上
+  - 只到机制，不计入 M：`NECESSARY`，定理形式 `notB=>notQ`（MC3-2，`FIXED_INSTANCE`，接受这一输入的所有 RFC Profile）。B：一跳偏离 RFC；观察：内容留在连接上
 - E：`INSUFFICIENT`。代理行为只有同源陈述
 - G：`NOT_TESTED`
 - 来源：FA3-1a `REPORTED`（假设）；FA3-1b `REPORTED`；FA3-2 `OBSERVED`；4 项 AS 都是 `EXTERNAL_ASSUMPTION`
 - 与 SD 1.0：没有推导，不登记
+- 整改：TDL2-F07：原登记把 Q 写成 P4，与第 2 节预先登记的目标（P3）不一致；改为逐部分登记角色与结果，P3 为重述，P4 为预先登记的不覆盖目标
 
-### L2-4：M3
+### L2-4：M2
 
 - D：`PARTIAL`。P3（完全控制转发请求结构的一般形式）没有证明
-- M：`M3`，范围 `FIXED_INSTANCE`。见证 `MC4-1`；推导 `MC4-1`。
-  - 依赖 `NECESSARY`（MC4-2，`MODEL_FAMILY`，不带变量的所有 nginx 转发配置）：proxy_pass 带变量（解码后的路径进入请求行）
+- 评价目标 Q：P2。P1 `MECHANISM` → `FORMALIZED`；P2 `PRE_REGISTERED` → `DERIVED`；P3 `BACKGROUND` → `UNCOVERED`（预先登记为只评价已有定理的固定输入）
+- M：`M2`，范围 `FIXED_INSTANCE`。见证 `MC4-1`；推导 `MC4-1`。
+  - 安全一侧，不计入 M：`IMPOSSIBLE`，定理形式 `B=>notQ`（MC4-2，`MODEL_FAMILY`，满足 ngx_front_x 谓词的写方模型序列（经 NgxTomcat.ngx_fwd_set 组装、set_ok 的配置））。B：写方属于 ngx_front_x；观察：nginx 上游读出转发请求的前缀。定理只对 ngx_front_x 这一类写方成立。它是否覆盖所有不带变量的 nginx 配置、带变量的 uri_write 是否在类外，都没有证明，所以推不出“带变量是必要条件”
   - LOCALITY `PASS`：解码是 NgxUri.ngx_norm，写方把解码结果放进请求行（FA4-1 本身）；两条请求是上游读方 rd1 算出的。写方的组装是手写的
   - PROPERTY_INDEPENDENCE `PASS`：现象是 rd1 的输出，未为这一主张修改
   - NON_CIRCULAR `PASS`：FA4-2a 只作 TARGET
   - JOINT_SAT `PASS`：NgxNgx.ngx_ngx_uri_var_smuggles：五项条件的共同见证
-  - SCOPE `PASS`：固定载荷、上游限定为 nginx；MC4-2 是配置族上的定理
+  - SCOPE `PASS`：固定载荷、上游限定为 nginx；MC4-2 只登记为 ngx_front_x 类上的安全一侧结论
 - E：`PARTIAL`。解码一步有源码依据，与来源无关；写方与解码是读源码的手写模型，没有 C 证明
 - G：`NOT_TESTED`
 - 来源：FA4-1 `REPORTED`；FA4-2a `OBSERVED`；FA4-2b `REPORTED`；5 项 AS 都是 `EXTERNAL_ASSUMPTION`
-- 与 SD 1.0：MC4-1 `OBSERVATION_ONLY`（`NgxNgx.pair_ngx_ngx_x`）。不带变量的配置族满足与 SD 同形的前缀性质（pair_ngx_ngx_x，安全的一侧）；带变量的见证用 rd1 陈述，没有写成 SD 形式的反例，nginx 对 nginx 也不是 TS-Σ 成员
+- 与 SD 1.0：MC4-1 `OBSERVATION_ONLY`（`NgxNgx.pair_ngx_ngx_x`）。ngx_front_x 这一类写方满足与 SD 同形的前缀性质（pair_ngx_ngx_x，安全的一侧）；带变量的见证用 rd1 陈述，没有写成 SD 形式的反例，nginx 对 nginx 也不是 TS-Σ 成员
+- 整改：TDL2-F06：MC4-2 原描述为对所有不带变量的 nginx 配置成立，并登记带变量为必要条件，超出 pair_ngx_ngx_x 的量化范围（ngx_front_x）；改为安全一侧结论，M3 降为 M2
 
 ### 复用的度量
 
-| 报告 | 新定理 | 复用的定理 | 专用假设（AS） | 新定义 |
-|---|---|---|---|---|
-| L2-2 | 1 | 2 | 4 | 0 |
-| L2-3 | 3 | 1 | 4 | 1 |
-| L2-4 | 0 | 2 | 5 | 0 |
+统计单位是 Rocq 定理（Theorem、Lemma、Example），一条结论的 ref 与 also 分别计。新增：TSL2X 中为这项主张证明的；复用：结论直接引用的已有定理；证明依赖：新增定理的证明实际用到、但结论没有引用的其他模块定理（TDL2-F09）。
+
+| 报告 | 新增定理 | 复用定理 | 证明依赖 | 专用假设（AS） | 新定义 |
+|---|---|---|---|---|---|
+| L2-2 | 1：`TSL2X.h2_progressive` | 3：`H2Stream.at_end_forwards_nothing`、`DowngradeAgree.trans_agree_h2`、`DowngradeAgree.from_data_reads_one` | 3：`H2Stream.ex_progressive_capped_safe`、`H2Stream.ex_progressive_detects`、`H2Stream.ex_progressive_smuggles` | 4 | 0 |
+| L2-3 | 4：`TSL2X.get_iff_skip`、`TSL2X.get_rfc_all`、`TSL2X.get_rfc`、`TSL2X.get_hops_disagree` | 1：`BodyDev.zero_cl_hops_disagree` | 3：`Main.spec_complete`、`Mono.Req_mono`、`Mono.profile_le_lenient` | 4 | 1 |
+| L2-4 | 0：— | 2：`NgxNgx.ngx_ngx_uri_var_smuggles`、`NgxNgx.pair_ngx_ngx_x` | 0：— | 5 | 0 |
 
 | 定义 | 用到的报告 | 说明 |
 |---|---|---|
@@ -395,6 +406,8 @@ PARTIAL。解释方法可以复用：同一报告结构、同一检查、同一�
 | Spec / Exec.spec 的 HTTP/1.1 读方（strict、lenient） | L2-1、L2-2、L2-3 | 共同的读方语义 |
 | Refine.NoSmuggle 的形状 | L2-1、L2-4 | L2-1 是成员系统的 SD 反例；L2-4 只有安全一侧 |
 | 前端写方模型 | — | 三项各用一种：Pair.ngx_fwd、H2Stream、NgxNgx 的手写写方；没有共享 |
+
+四项主张合计（L2-1 见 [`td-sigma-l2-r1.md`](td-sigma-l2-r1.md)）：4/4 至少部分表达历史材料，3/4 有实质机制解释（M2 及以上），2/4 登记为 M3，1/4 用同一见证建立 SD 对应，0/4 完成泛化验证。开发案例的阶段性结果（L2-1 见 l2-r1.json），不能外推为全部历史研究的解释覆盖率。L2-2 的 M3 按 TDL2-F05 修正后登记，待评审确认。
 
 独立于案例编号的统一语义：`NO`。有共同的 HTTP/1.1 读方语义，没有独立于案例的统一执行：见证分别用 be_stream、Stream.stream、rd1 陈述。
 

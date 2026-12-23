@@ -882,6 +882,70 @@ class Defects(unittest.TestCase):
         self.a1()["td_level"] = "INDEPENDENT_EXPLANATION"
         self.assertIn("l2-r1 L2-1: the TD level is not the one of its report", self.errors())
 
+    def la_a(self, cid):
+        return next(x for x in self.la()["assessments"] if x["claim"] == cid)
+
+    def test_f05_contrast_one_sided(self):
+        d = self.la_a("L2-2")["M"]["dependence"][0]
+        d["outcomes"] = [o for o in d["outcomes"] if o["q"]]
+        self.assertIn("l2-ii-a assessment L2-2 M dependence MC2-1: a contrast without", self.errors())
+
+    def test_f05_wrong_direction(self):
+        d = self.la_a("L2-2")["M"]["dependence"][0]
+        d["kind"], d["proved"] = "SUFFICIENT", "B=>notQ"
+        self.assertIn("MC2-1: a theorem of the form B=>notQ does not give a SUFFICIENT dependence", self.errors())
+
+    def test_f05_safe_side_as_target(self):
+        a = self.la_a("L2-2")["M"]
+        a["dependence"].append(a["safe_side"].pop())
+        self.assertIn("l2-ii-a assessment L2-2 M dependence MC2-3: SAFE_SIDE is not a registered dependence subject", self.errors())
+
+    def test_f06_m3_without_target_dependence(self):
+        self.la_a("L2-4")["M"]["level"] = "M3"
+        self.assertIn("l2-ii-a assessment L2-4 M: M3 needs a dependence on the target beyond the witness", self.errors())
+
+    def test_f06_family_beyond_theorem(self):
+        self.la_a("L2-4")["M"]["safe_side"][0]["family_pred"] = ["ngx_front_any"]
+        self.assertIn("ngx_front_any is not in the statement of NgxNgx.pair_ngx_ngx_x", self.errors())
+
+    def test_f07_role_not_preregistered(self):
+        self.la_a("L2-3")["targets"][3]["role"] = "PRE_REGISTERED"
+        self.assertIn("l2-ii-a assessment L2-3 targets: the PRE_REGISTERED parts are not the ones registered in advance", self.errors())
+
+    def test_f07_q_mismatch(self):
+        self.la_a("L2-3")["q"] = ["P4"]
+        self.assertIn("l2-ii-a assessment L2-3 q: the target is not the parts registered in advance", self.errors())
+
+    def test_f07_uncovered_mismatch(self):
+        self.la_a("L2-3")["targets"][3]["result"] = "RESTATEMENT"
+        self.assertIn("l2-ii-a assessment L2-3 target P4: uncovered here and in the report differ", self.errors())
+
+    def test_f07_d_pass_with_uncovered(self):
+        self.la_a("L2-4")["D"]["value"] = "PASS"
+        self.assertIn("l2-ii-a assessment L2-4 D: PASS exactly when no part is uncovered", self.errors())
+
+    def test_f08_witness_alone(self):
+        a = self.la_a("L2-4")["M"]
+        a["level"] = "M3"
+        a["dependence"] = [{"kind": "SUFFICIENT", "proved": "B=>Q", "about": "TARGET", "ref": "MC4-1", "behaviour": "全部条件", "outcome": "两条请求", "scope": "FIXED_INSTANCE"}]
+        self.assertIn("l2-ii-a assessment L2-4 M: M3 needs a dependence on the target beyond the witness", self.errors())
+
+    def test_f08_rule_counts_sufficient(self):
+        self.r1()["m3_rule"]["counting"].append("SUFFICIENT")
+        self.assertIn("l2-r1 m3_rule: a sufficient condition or an equivalence alone must not give M3", self.errors())
+
+    def test_f09_metrics_count(self):
+        self.la()["metrics"][1]["theorems_new"].pop()
+        self.assertIn("l2-ii-a metrics L2-3: theorems_new is", self.errors())
+
+    def test_f09_proof_deps(self):
+        self.la()["metrics"][1]["proof_deps"] = []
+        self.assertIn("l2-ii-a metrics L2-3: proof_deps is [], the report has", self.errors())
+
+    def test_f09_summary(self):
+        self.la()["summary"]["m3"] = 3
+        self.assertIn("l2-ii-a summary: m3 is 3, the assessments give 2", self.errors())
+
     def test_r1_m0_with_witness(self):
         a = next(x for x in self.la()["assessments"] if x["claim"] == "L2-3")
         a["M"]["witness"] = ["MC3-3"]
