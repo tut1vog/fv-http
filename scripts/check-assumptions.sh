@@ -2490,15 +2490,18 @@ Print Assumptions HapDemuxSem.demux_done.
 Print Assumptions HapDemuxSem.demux_quiet.
 Print Assumptions HapDemuxSem.demux_same.
 Print Assumptions HapDemuxSem.quiet_drun.
+Print Assumptions HapFinal.reports_history.
 Print Assumptions HapFinal.reports_buffer.
 Print Assumptions HapFinal.reports_rest.
+Print Assumptions HapFinal.reports_returned.
 Print Assumptions HapFinal.quiet_reports.
+Print Assumptions HapFinal.quiet_returned.
 Print Assumptions HapFinal.quiet_exact.
 Print Assumptions HapFinal.quiet_same.
 V
 check_closed "IV-III-A HAProxy semantics" "$tmp/CheckIVHapSem.v" -R _build/default/implementations/haproxy/model HapFV
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 68 ] \
-  || { echo "error: expected 68 IV-III-A to IV-III-FINAL theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 71 ] \
+  || { echo "error: expected 71 IV-III-A to IV-III-FINAL theorems in the list" >&2; exit 1; }
 # IV-III-A the candidate adapter of HAProxy: implementations/haproxy/bridge/.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHapCand.v" <<'V'

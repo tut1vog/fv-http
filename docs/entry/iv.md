@@ -83,7 +83,7 @@
 | 具体实现验证 IV-III-C2（IV-F39–IV-F41、IV131–IV140） | 完成：调用者 `h1_process_demux` 有了独立的语义（缓冲区、偏移、删除、拥塞、对端关闭），任意有限运行都与一个请求结果一致（H8k10；完整内容只对完成的请求）；正文调用从 C 合同导出；调用最多五步返回；五种结束分开，资源退出是非确定性的过近似；标签机上有完整运行与其余各种结束的见证（H8k11）；H8k4 缩小为“C 循环的每一趟就是调用者的一步”；HAProxy 实现语义版本 0.5。下一步 IV-III-FINAL（闭合） | [`iv-hap-v5.md`](iv-hap-v5.md) |
 
 <!-- entry roadmap-done 2010 -->
-| 具体实现验证 IV-III-FINAL（IV-F42–IV-F45、IV141–IV150） | 完成：HAProxy 阶段性闭合。资源退出命名并登记为过近似，正文合同的连接条件按来源分开；证明链、C 合同接口与剩余前提各汇总成一张表；完整请求的接口 `Reports`、`QuietReports`，含原始字节与剩余输入的保证；每种正文、每种结束各有见证；HAProxy 实现语义版本 1.0。下一步 IV-IV（多实现观察与接口审计） | [`iv-hap-final.md`](iv-hap-final.md) |
+| 具体实现验证 IV-III-FINAL（IV-F42–IV-F47、IV141–IV150） | 完成：HAProxy 阶段性闭合。资源退出命名并登记为过近似，正文合同的连接条件按来源分开；证明链、C 合同接口与剩余前提各汇总成一张表；解析完成的请求的接口 `Reports`、`QuietReports`、`Returned`，含原始字节与剩余输入的保证；每种正文、每种结束各有见证；HAProxy 实现语义版本 1.0。下一步 IV-IV（多实现观察与接口审计） | [`iv-hap-final.md`](iv-hap-final.md) |
 
 <!-- entry roadmap-coverage 2580 -->
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md) |
@@ -134,7 +134,7 @@
 | 具体实现验证 IV-III-C2 | 调用者 `HapDemux.DStep` 从 C 代码读出，没有证明 C 的 `h1_process_demux` 就是它（H8k4）；快速转发、撤销头部段时保留的标志、正文调用前的内存、缓冲区已满时才放弃 size 行也是读出的。HTX 的空间不在状态中，因空间或 stream 而退出是非确定性的，可能多于真实程序；正常后继存在不排除它们。调用最多五步返回说的是这个语义，不是 C 函数终止；完整的请求内容只对完成的运行成立，其余结束只给出解析状态；请求是否读完取决于环境。字段过多与语法错误在 C 中合并，本轮都归入拒绝。出错时不承诺已交出的正文。VST 与标签机的结论在两次构建中检查，没有一条定理同时引用两者。不含 HTTP/2 升级、从 TCP 升级的连接、响应方向 | [`iv-hap-v5.md`](iv-hap-v5.md) |
 
 <!-- entry limitations-scope 3450 -->
-| 具体实现验证 IV-III-FINAL | 不是任意真实执行的完整覆盖，也不是二进制符合性。连接前提 H8k1、H8k2、H8k4–H8k6、H8k8、H8f、H8h1、H8h3 仍靠阅读。接口只说完成的请求：不能得出“每个输入都有结果”。有改写或撤销时，头部段不保证是原始字节，两次运行之间没有结论。标签机与 VST 的证明在两次构建中检查 | [`iv-hap-final.md`](iv-hap-final.md) |
+| 具体实现验证 IV-III-FINAL | 不是任意真实执行的完整覆盖，也不是二进制符合性。连接前提 H8k1、H8k2、H8k4–H8k6、H8k8、H8f、H8h1、H8h3 仍靠阅读。接口只说解析完成的请求，观察时点可以早于调用返回，也不涉及之后的转发：不能得出“每个输入都有结果”。有改写或撤销时，头部段不保证是原始字节，两次运行之间没有结论。标签机与 VST 的证明在两次构建中检查 | [`iv-hap-final.md`](iv-hap-final.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -490,9 +490,12 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `HapFinal.reports_buffer`、`HapFinal.reports_rest` | 完成的请求从一个与输入等长的缓冲区读出，从某个位置起两者相同；消息的结尾不早于该位置时，剩余字节就是输入的末尾 | `IncOk`、撤销规则；调用者的定义（H8k4） |
+| `HapFinal.reports_history` | 解析完成的请求所在的缓冲区，由哪些接收、等待与撤销得到（`HPoint`）；相同后缀的起点由这段历史决定 | `IncOk`、撤销规则；调用者的定义（H8k4） |
+| `HapFinal.reports_returned`、`HapFinal.quiet_returned` | 有运行解析完成一个请求，当且仅当有运行带着它返回。这里比较的是存在的运行，不是说手上这次运行一定返回 | 同上 |
+| `HapFinal.reports_buffer`、`HapFinal.reports_rest` | 解析完成的请求从一个与输入等长的缓冲区读出，从某个位置起两者相同；消息的结尾不早于该位置时，剩余字节就是输入的末尾 | `IncOk`、撤销规则；调用者的定义（H8k4） |
 | `HapFinal.quiet_exact` | 没有改写与撤销时，输入就是头部段、正文、剩余字节依次相接 | 另需 `QuietOk` |
 | `HapFinal.quiet_same` | 这样的两次运行，输入相容时请求相同，并停在同一个字节 | 同上；两次都完成 |
-| `MachFinal.mach_reports`、`MachFinal.mach_quiet_exact`、`MachFinal.mach_quiet_same` | 以上结论在标签机上成立 | `mcfg_ok`（H8k1）；恢复调用另需 H8k5 |
+| `MachFinal.mach_reports`、`MachFinal.mach_history`、`MachFinal.mach_returned`、`MachFinal.mach_quiet_exact`、`MachFinal.mach_quiet_same` | 以上结论在标签机上成立 | `mcfg_ok`（H8k1）；恢复调用另需 H8k5 |
 | `MachFinal.in_one`、`MachFinal.in_pieces` | 同一个 chunked 请求一次与分三次到达，结果相同 | 语义实例的见证 |
+| `MachFinal.reported_not_returned` | 解析已完成，但这次调用因无法创建 stream 而没有成功返回 | 语义实例的见证 |
 | `MachFinal.counted`、`MachFinal.no_body`、`MachFinal.body_refused`、`MachFinal.trailer_refused`、`MachFinal.body_limited` | 定长与无正文的请求，正文与 trailer 的拒绝，正文的资源限制 | 语义实例的见证 |

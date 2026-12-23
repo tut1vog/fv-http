@@ -5,6 +5,8 @@
     [mcfg_ok].  Then the audit of what is reached (IV145), all with the
     simple field parsers of [MachWit] and with callers that rewrote and
     undid nothing, so that the hypotheses of [quiet_same] are met too:
+    - a request that was reported by a run whose call then returned
+      without a stream ([reported_not_returned]);
     - complete requests: chunked with a trailer, in one piece and in three
       ([in_one], [in_pieces]); counted; without a body;
     - refusals in the body and in the trailer, and a size line that fills
@@ -26,6 +28,13 @@ Local Notation QR := (QuietReports int Kq0 I cap).
 Theorem mach_reports w r rest : Reports int I mrk cap w r rest -> exists k y m c wb,
   fl_ok k /\ length y = length w /\ (m <= length w)%nat /\ skipn m y = skipn m w /\ y = c ++ wb ++ rest /\ Reads (whole int I k) c wb r.
 Proof. exact (reports_buffer int fl_ok I mrk cap (mach_inc_ok g P OK) (inc_undo g P) w r rest). Qed.
+
+Theorem mach_history w r rest : Reports int I mrk cap w r rest -> exists k h0 b1 sv m more c wb,
+  fl_ok k /\ w = h0 ++ more /\ HPoint int I mrk h0 b1 sv m /\ b1 ++ more = c ++ wb ++ rest /\ Reads (whole int I k) c wb r.
+Proof. exact (reports_history int fl_ok I mrk cap (mach_inc_ok g P OK) (inc_undo g P) w r rest). Qed.
+
+Theorem mach_returned w r rest : Reports int I mrk cap w r rest <-> Returned int I mrk cap w r rest.
+Proof. exact (reports_returned int fl_ok I mrk cap (mach_inc_ok g P OK) (inc_undo g P) w r rest). Qed.
 
 Theorem mach_quiet_exact w r rest : QR w r rest -> exists c wb, w = c ++ wb ++ rest /\ Reads (whole0 int I) c wb r.
 Proof. exact (quiet_exact int fl_ok Kq0 I cap (mach_inc_ok g P OK) (mach_quiet_ok g P) w r rest). Qed.
@@ -143,6 +152,16 @@ Proof. first_done. Qed.
 Theorem no_body : QuietReports int Kq0 I0 1024 (t_get ++ [x47]) (HReqd l_get [(obs [72;111;115;116]%N, obs [98]%N)] 5136 [] []) [x47].
 Proof.
   pose proof (DRun0 int Q0 (no_undo int) 1024 (t_get ++ [x47]) ltac:(le_c)) as R. enter R. head R quiet_get. fin R. report R.
+Qed.
+
+(** The same input: parsing completed, so the request is reported, and yet
+    this run's call returns without a stream. *)
+Theorem reported_not_returned : exists tr t c w w', QRun 1024 (t_get ++ [x47]) tr (LLeave t c, w) /\ d_stat int w = DBlk /\
+  QStep 1024 (LLeave t c, w) (DNoStream int) (LOut, w') /\ d_stat int w' = DOther.
+Proof.
+  pose proof (DRun0 int Q0 (no_undo int) 1024 (t_get ++ [x47]) ltac:(le_c)) as R. enter R. head R quiet_get.
+  match type of R with DRun _ _ _ ?cap _ _ (LLoop ?t, ?w) => pose proof (XDone int Q0 (no_undo int) cap w t eq_refl) as S; step_with R S; clear S end.
+  do 5 eexists. split; [exact R|]. split; [reflexivity|]. split; [apply XNoStream; [intros k; discriminate|reflexivity]|reflexivity].
 Qed.
 
 (** *** Refusals after the header section, and a limit *)

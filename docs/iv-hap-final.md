@@ -1,8 +1,8 @@
 # IV-III-FINAL：HAProxy 阶段性闭合（IV141–IV150）
 
-> fv-http 已经为 HAProxy 3.5.0 建立独立于候选 Profile 和 SD 的单请求 HTTP 实现语义。它从调用者 `h1_process_demux` 自己的状态出发，机器证明了调用者的有限运行与请求语义一致，并把头部与正文的主要 C 函数证明接到这个语义上。这是**带显式可信前提的实现语义精化证明**：C 的调用者就是语义中的调用者，仍靠阅读（H8k4）。
+> fv-http 为 HAProxy 3.5.0 建立了独立于候选 Profile 和 SD 的 HTTP/1 单请求实现语义，并在显式可信前提下，机器证明了调用者有限运行到请求语义的精化，以及特定条件下的原始输入分解和分段无关性。头部与正文的主要 C 函数证明已接到这个语义上。这是**带显式可信前提的实现语义精化证明**：C 的调用者就是语义中的调用者，仍靠阅读（H8k4）。
 
-这句话不包含：任意真实执行都被覆盖；完整二进制符合性；响应方向与转发；终止性、一般的内存安全与并发安全；HTX 的内存管理。
+这句话不包含：任意真实 HAProxy 执行都符合某个候选 Profile；任意真实执行都被覆盖；完整二进制符合性；响应方向与转发；终止性、一般的内存安全与并发安全；HTX 的内存管理。
 
 本轮之后，不再主动加深 HAProxy 的证明。剩余义务登记在 [`pc-evidence.tsv`](pc-evidence.tsv)，由使用者按需要重新打开。
 
@@ -109,6 +109,7 @@
 | 拒绝 `DRefuse`：头部；正文；trailer | `MachDemux.run_refused`；`MachFinal.body_refused`；`trailer_refused` |
 | 限制 `DLimit`：头部；正文 | `MachDemux.run_limited`；`MachFinal.body_limited` |
 | 中断 `DCut`；无法创建 stream `DOther` | `MachDemux.run_cut`；`run_no_stream` |
+| 解析已完成，但没有成功返回 | `MachFinal.reported_not_returned` |
 | 正文 C 合同的三种结束 | `BodyObs.ends_ok`、`ends_err`、`ends_limit` |
 | `quiet_same` 的前提同时成立 | `in_one` 与 `in_pieces`：同一输入，一次与分三次到达 |
 
@@ -117,16 +118,27 @@
 <a id="iv146"></a>
 ## IV146：原始字节、改写与剩余输入
 
-记 `w` 为收到的全部字节，`rest` 为完成后留在缓冲区的字节。
+记 `w` 为收到的全部字节，`rest` 为解析完成时消息之后留在缓冲区的字节。
 
 | 问题 | 任意完成的运行（`reports_buffer`、`reports_rest`） | 没有改写与撤销的运行（`quiet_exact`） |
 | --- | --- | --- |
 | 请求从什么读出 | 一个与 `w` 一样长的缓冲区 `y`：头部段、正文、`rest` 依次相接 | `w` 本身 |
-| `y` 与 `w` 的关系 | 从位置 `m` 起相同。`m` 是最后一次等待或撤销时读到的位置 | 相同 |
+| `y` 与 `w` 的关系 | 从位置 `m` 起相同，`m` 见下文 | 相同 |
 | 消费的长度 | `w` 的长度减去 `rest` 的长度 | 同左 |
 | `rest` 是 `w` 的末尾 | 是，只要消息的结尾不早于 `m` | 是 |
 | 正文是原始字节 | 是，只要头部段的结尾不早于 `m` | 是 |
 | 头部段是原始字节 | 不保证：Connection、Upgrade 可能被改写 | 是 |
+
+**`m` 从哪里来（IV-F46）。** `m` 由头部段的解析历史 `HPoint` 决定：
+
+| 历史中的一步 | `m` 变成 |
+| --- | --- |
+| 开始 | 0 |
+| 又收到字节 | 不变 |
+| 一次调用等待 | 当时已收到的全部长度 |
+| 撤销一个长度为 `n` 的头部段 | `m` 与 `n` 中较大的一个 |
+
+所以撤销不一定改变 `m`：先等待过、后撤销时，`m` 仍可能是等待时的位置。`reports_buffer` 与 `reports_rest` 只说这样的 `m` 存在，单看它们的陈述，`m` 取整个输入的长度也成立。需要知道 `m` 的来源时，用 `HapFinal.reports_history`：它保留 `HPoint`，对历史归纳就得到上表。
 
 位置 `m` 之前具体改写了什么，没有定理。`MachIncWit.rewritten` 说明字段值确实可以不同。
 
@@ -154,8 +166,8 @@
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
 | 模块依赖 | `python3 scripts/check-iv-layers.py --impl haproxy` | 实现语义 78 个文件，实现观察 13 个；都不加载参考解析器、手写模型、连接模型、Profile v3、SD、PES、TD-α、TD-Σ |
-| 不含候选的构建，核心部分 | `implementations/haproxy/tools/build-semantics.sh core` | 13 个文件，154 条结论，全部封闭 |
-| 标签机 | `implementations/haproxy/scripts/check-assumptions-h1.sh` | 94 条，只有 CompCert 的参数与经典公理 |
+| 不含候选的构建，核心部分 | `implementations/haproxy/tools/build-semantics.sh core` | 13 个文件，158 条结论，全部封闭 |
+| 标签机 | `implementations/haproxy/scripts/check-assumptions-h1.sh` | 97 条，只有 CompCert 的参数与经典公理 |
 | C 合同 | `implementations/haproxy/scripts/check-assumptions.sh semantics` | 27 条，只有 VST 的公理 |
 
 本轮没有增加公理，没有修改 C 合同与已有定义。
@@ -167,17 +179,24 @@
 
 | 需要什么 | 文件 | 主要入口 |
 | --- | --- | --- |
-| 完整请求与剩余字节，不关心读取过程 | `HapFinal`；标签机上 `MachFinal` | `Reports`、`QuietReports`、`Reads`；`reports_buffer`、`quiet_exact`、`quiet_same` |
+| 解析完成的请求与剩余字节，不关心读取过程 | `HapFinal`；标签机上 `MachFinal` | `Reports`、`Returned`、`QuietReports`、`Reads`；`reports_buffer`、`quiet_exact`、`quiet_same` |
+| 同上，并且需要缓冲区的来历 | `HapFinal` | `reports_history`、`HPoint` |
 | 没有完成的请求：等待、拒绝、限制、中断 | `HapDemuxSem` | `RSem`、`Agrees`、`demux_sem`、`end_cause` |
 | 逐步行为：接收、偏移、阶段调用、退出 | `HapDemux`、`HapInc`、`HapBody` | `DStep`、`DRun`、`step_ground`、`call_next` |
 | 落到真实函数 | `MachBuf`、`MachStage`；`Verif/DemuxObs` | `head_return`、`body_head`；`demux_body_step` |
 
     From HapFV Require HapDemux HapDemuxSem HapFinal.
 
+**观察时点（IV-F47）。** `Reports` 与 `QuietReports` 说的是**解析完成**时的状态（`DBlk`），这时调用可能还没有返回。它们不说请求已经交给 stream，也不涉及转发。
+
+- 解析完成之后，这次调用仍可能因为无法创建 stream 而以 `DOther` 结束（`HapDemuxSem.end_final`；见证 `MachFinal.reported_not_returned`）。
+- 需要“调用已带着这个状态返回”时，用 `Returned`：同样的内容，另外要求位置是 `LOut`。
+- 两个关系在同样的 `w`、`r`、`rest` 上成立（`reports_returned`、`quiet_returned`），所以上面的定理对 `Returned` 都可以使用。这说的是存在一次成功返回的运行，不是每次解析完成的运行都会成功返回。
+
 **使用时必须保留的条件：**
 
 1. H8k4，以及用到恢复调用时的 H8k5；在标签机上还有 `mcfg_ok`（H8k1）；
-2. `Reports` 只说明完成的运行得到什么。不能由它得出“每个输入都有结果”或“结果唯一”；唯一性只在 `QuietReports` 之间成立；
+2. `Reports` 只说明解析完成的运行得到什么。不能由它得出“每个输入都有结果”或“结果唯一”；唯一性只在 `QuietReports` 之间成立；
 3. 不能把 `DLimit` 或抽象的资源退出当作对请求的拒绝，也不能得出“真实程序一定在这里退出”；
 4. 头部段的字节只在 `QuietReports` 时是原始输入；
 5. 头部之后的检查是参数。要得到“HAProxy 拒绝某个请求”，需要代入具体的检查（H8f）。
