@@ -679,6 +679,7 @@
 | `docs/iv-v-a.md` | IV-V-A 报告：接受的请求严格消费输入（两个实现），nginx 接受的结果与字节到达方式无关；给使用者的引用清单与剩余限制 |
 | `docs/iv-v-b.md` | IV-V-B 报告：nginx 写方语义 S0，组装、发送尝试与实际写出的区分，连接前提 MI3-P1，证据分级与引用清单 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
+| `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
 | `implementations/nginx/model/SpecHeadersIn.v` | IV22、IV23、IV26：nginx 头部处理函数表、单次调用与查表的程序关系、`Lines`、`dispatch_static` |
@@ -826,11 +827,11 @@
 | `evidence/eb/round-2/` | EB-II-A 的登记：先于编码提交的选材规则 `selection.json`、字段映射 `mapping.json`、试编码 `trial-main.json` 与 `trial-controls.json`、约定与原因判断 `review.json`、结果 `results.json` |
 | `scripts/eb_pilot.py`、`scripts/test_eb_pilot.py` | EB-II-A 的抽样、检查与统计（`--write` 重写结果）及其测试（`make check-eb`） |
 | `docs/eb-ii-b-v1.md`、`docs/eb-coding-guide.md` | EB-II-B 报告（EB21–EB30）：充分与不充分两种主张的复核责任，确定程度，未决原因，条件解释，区间，双编码设计与冻结前审查；可单独交给独立编码者的编码指南 |
-| `evidence/eb/round-3/` | EB-II-B 的登记：复核规范 `protocol.json`、合成模型 `models.json`、覆盖在试编码之上的附加层 `layer-main.json` 与 `layer-controls.json`、结果 `results.json` |
+| `evidence/eb/round-3/` | EB-II-B 的登记：复核规范 `protocol.json`、合成模型 `models.json`、覆盖在试编码之上的附加层 `layer-main.json` 与 `layer-controls.json`、结果 `results.json`；生成这些文件的脚本在 `evidence/eb-runs/round-3-generators/`（揭盲后原样公开） |
 | `docs/eb-ii-c1-v1.md` | EB-II-C1 报告（EB31–EB40）：第三版证据格式，双编码实验预登记，统计分析计划，原文登记，全流程演练，方法契约冻结候选 |
 | `docs/eb-ii-c2-v1.md` | EB-II-C2 报告（EB41 起，按批次补充）：两名编码者共同使用的可读材料，受影响的条目，编码前的接触，`eb-method/1.1`，第一份编码与 EB-II-B 的比较，第二份编码、揭盲与稳定性统计，EB-F20–F24 与 EB-II-FINAL |
 | `evidence/eb/round-4/` | EB-II-C1 的登记：编码规则 `contract.json`、第三版格式 `evidence-schema.json`、迁移的试编码 `trial-main.json` 与 `trial-controls.json`、实验与分析计划 `experiment.json`、来源文本 `texts.json`、要求对照 `conformance.json`、合成缺陷 `models.json`、演练 `rehearsal.json`、冻结清单 `freeze.json` |
-| `evidence/eb-runs/` | EB-II-C2 的开发性重复编码：保管者的运行登记与各编码者的承诺 `dev-run-1.json`；揭盲后公开的盐、随机数、两份编码、切分、工作记录与格式检查在 `dev-run-1/`，登记分析 `analysis.json`，事后分析 `posthoc.py` 与 `posthoc.json`，EB-F21 修正后的重算 `analysis-eb-f21.json`，逐项分歧与争议 `disagreements.json` |
+| `evidence/eb-runs/` | EB-II-C2 的开发性重复编码：保管者的运行登记与各编码者的承诺 `dev-run-1.json`；揭盲后公开的盐、随机数、两份编码、切分、工作记录与格式检查在 `dev-run-1/`，登记分析 `analysis.json`，事后分析 `posthoc.py` 与 `posthoc.json`，EB-F21 修正后的重算 `analysis-eb-f21.json`，逐项分歧与争议 `disagreements.json`；第一编码者的工作脚本 `dev-run-1/first-tools/`（揭盲后公开） |
 | `scripts/eb_bundle.py`、`scripts/eb_freeze.py`、`scripts/test_eb_freeze.py` | 第三版格式的检查、与旧版的转换、文本核对；登记的分析、演练与冻结清单的检查（`--write` 重写演练结果与散列），及其测试（`make check-eb`） |
 | `scripts/eb_protocol.py`、`scripts/test_eb_protocol.py` | EB-II-B 的检查与统计（`--write` 重写结果，`package` 导出盲化材料包，`mapping` 供保管者使用，`agreement` 比较两份编码）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |

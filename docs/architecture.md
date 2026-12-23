@@ -50,6 +50,8 @@ flowchart TD
     P3 -->|已证：p3_obsle_over（一元 Over 层）| MT
     PS -->|复用：expressible_iff| MT
     PF -->|复用：Safe、Violation、LEM、DNE| MT
+    HS["HTTP 标准安全性 HS<br/>H_RFC、π、HSYes/HSNo"] -->|已证：hs_h1_no（H1-v1 域）、hs_h1_reduction| H
+    A -->|复用：Allowed、req_unique、qser_roundtrip| HS
 <!-- END entry architecture-graph -->
 ```
 
@@ -233,6 +235,7 @@ flowchart TD
 | 局部理论接口 → 带标签不交并；D1 原型 → T1；TD-α 保证 → D1 执行（TD-Σ-II-A） | 定理：`TSFamily.says_emb`、`TSFamily.sound_conservative`、`TSProto.union_is_t1`、`TSProto.product_t1`、`TSProto.alpha_sd` | `theories/TSFamily.v`、`theories/TSProto.v`、`evidence/td-sigma/ii-a.json` | 互补覆盖（SO-17）；T1 回答不了的任务（SO-18） |
 | 12 项局部理论 → 异构 Profile 空间 P_Σ 与 SD_Σ（TD-Σ v0.1） | 定理：`TSCand.SDSig_emb`、`TSCand.transfer`、`TSCand.sigma_nonuniform`、`TSCand.dev_is_pair`、`TSCand.tdb_t1`、`TSCand.tda_t1` | `theories/TSCand.v`、`evidence/td-sigma/v01.json` | 信息互补（SO-20）、最小观察（SO-21）、跨成员组合（SO-22） |
 | 带事实的评价对象 → TD-Σ 候选的四种输出（TD-Σ v0.2） | 定理：`TSEval.D1.d1_blind`、`TSEval.D1.d1_answer`、`TSEval.D1.d1_no_conflict`、`TSEval.Pair.prefix_answer` | `theories/TSEval.v`、`evidence/td-sigma/v02.json` | 事实的证据等级（JDC C6）；其余六个成员进入评价族 |
+| 匿名执行或 TD-α 证据 → TD-Σ 的输出记录（TD-Σ v0.3） | 定理：`TSOut.Out.explain_correct`、`TSOut.Out.explain_iff`、`TSOut.Out.exec_sys_consistent`、`TSOut.Out.explain_exec_refuses` | `theories/TSOut.v`、`evidence/td-sigma/v03.json` | 去标识化记录到 `JDDomain.exec` 的对应；MSD 的判定 |
 | 本仓库的概念 → 已有理论（LR-I） | 定理：`LRCorr.suff_forward`、`LRCorr.suff_backward`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix`、`LRCorr.strong_iff`；其余对应见登记 | `theories/LRCorr.v`、`evidence/lr/round-1/correspondence.json` | 对继续与组合完备的壳（LN-2） |
 | 读方的服务能力 → 编码条件（LR-II-A） | 定理：`LRServe.full_iff`、`LRServe.full_iff_code`、`LRServe.stream_full_iff_prefix`、`LRServe.persist_prefix`、`LRServe.hfull_reads` | `theories/LRServe.v`、`evidence/lr/round-2/implications.json` | 无穷语言上带正延迟的在线解码器；「还不够」与「拒绝」的区分 |
 | `req_unique` → 已有 HTTP 形式化工作的一致性陈述（LR-II-B） | 定理：`LRBaseline.two_base`、`LRBaseline.base_pair`、`LRBaseline.two_top`、`LRBaseline.req_top`、`LRBaseline.req_framing`；与外部模型的字段对应是手工核对 | `theories/LRBaseline.v`、`evidence/lr/round-3/semantic-mapping.json` | 外部接收方模型的机械化翻译（LN-8，暂缓）；对有偏差的读方的统一陈述（LN-9，不纳入下一阶段） |
@@ -249,6 +252,7 @@ flowchart TD
 | nginx 的请求行与头部循环的 VST 合同 → 调用者 `CStep` → 从字节流开始的运行 `WRun`（IV-II-C2-B） | 前一步已证（只含这两个循环，处理函数的回答是前提）；后一步已证（完整运行，条件性） | `SemCaller.line_steps`、`SemCaller.head_steps`；`IVNgxCallerRun.caller_refines`、`SemCaller.caller_refines_c` | 头部循环之后的顺序靠阅读，见 [`iv-v9.md`](iv-v9.md) |
 | nginx 两个循环的 VST 合同 → `WRun`，合成一条定理（IV-II-FINAL） | 已证（条件性；到头部循环结束为止） | `SemCaller.contracts_refine`、`SemCaller.line_sure`、`SemCaller.loop_order`、`SemCaller.handled_lines` | 前提为两个合同的连接 `HRel`、处理函数的回答 `Handled`、散列表内容与配置，见 [`iv-final.md`](iv-final.md#iv-f22) |
 | HAProxy 的 C 函数 → 实现语义 → 手写模型 `hap_req`（IV-III-A） | 部分已证：四个 C 函数到接口；阶段运行到 `hap_req`（头部与 trailer 取手写模型）；头部的 C 证明到阶段，含内存中的字段（IV-III-B1、C1，有条件）；头部的续读到运行，从标签机开始（IV-III-C1）；正文的 C 证明到运行（IV-III-B2，有条件）；调用者到请求（IV-III-C2，从 `DStep` 开始；C 循环就是 `DStep` 靠阅读） | `Verif_line.line_post_ret`、`Verif_clen.clen_post_ret`、`HapObs.hrun_result`、`MachStage.body_head`、`MachStage.mach_ok`、`MachBuf.head_return`、`MachInc.mach_inc_ok`、`HapIncObs.inc_run`、`Verif_data.body_parse_msg_data`、`BodyObs.data_run`、`DemuxObs.demux_body_step`、`HapDemuxSem.demux_sem`、`HapFinal.reports_buffer`、`IVHapCand.run_hap_req` | 第一段在 Rocq 9.1.1 中，只有 VST 的公理；缺口见 [`iv-hap-final.md`](iv-hap-final.md#iv144) |
+| RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v1 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_no`、`HSMain.hs_h1_reduction` | `theories/HSDomain.v`、`theories/HSMain.v` | 完整 RFC 发送方关系（HS-O1）、MUST 级读方（HS-O2）、执行步骤（HS-O3）、链的衔接（HS-O4） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

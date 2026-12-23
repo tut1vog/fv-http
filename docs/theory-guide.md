@@ -383,6 +383,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 15. [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)：TD-Σ-II-A 报告，几套已有理论放在一起后多了什么。第 0 节是结论，第 4 节是保守扩展的反例，第 8 节说明 D1 原型为什么归约到 T1，第 10 节是可恢复性矩阵。定理从 `theories/TSFamily.v` 的 `theory` 与 `says_emb` 读起，再读 `theories/TSProto.v` 的 `union_is_t1`。
 16. [`td-sigma-v0.1.md`](td-sigma-v0.1.md)：TD-Σ v0.1 报告，第一个有实际成员的异构候选。第 2 节是 17 项理论的审阅，第 4 节是成员清单，第 5 节是各成员安全谓词的差异，第 7 节是解释能力登记。定理从 `theories/TSCand.v` 的 `P`、`Sys`、`SD` 与 `SDSig_emb` 读起。
 17. [`td-sigma-v0.2.md`](td-sigma-v0.2.md)：TD-Σ v0.2 报告，候选怎样接受一个问题。第 2 节是两个评价族，第 4 节是输出实例，第 5 节是七项 PARTIAL 的重新审查。定理从 `theories/TSEval.v` 的 `D1.app` 与 `D1.d1_answer` 读起。
+18. [`td-sigma-v0.3.md`](td-sigma-v0.3.md)：TD-Σ v0.3 报告，候选怎样算出自己的输出。第 2 节是输出记录，第 4 节是完整实例，第 5、6 节是事实与独立性登记。定理从 `theories/TSOut.v` 的 `Out.explain` 与 `Out.explain_correct` 读起。
 
 ### 独立评价基准 EB
 
@@ -416,6 +417,11 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 15. [`iv-hap-v5.md`](iv-hap-v5.md)：HAProxy 的调用者怎样把各阶段组成一个请求。先读 IV131 的发现与 IV138 的五种结束，再读 `implementations/haproxy/model/HapDemux.v` 的 `DStep` 与 `HapDemuxSem.v` 的 `RSem`、`demux_sem`；完整的运行见 `h1/theories/MachDemux.v` 的 `run_ok`。
 16. [`iv-hap-final.md`](iv-hap-final.md)：HAProxy 部分的总结，只想使用结论时从这里开始。IV142 是证明链，IV144 是剩余前提，IV149 说明怎样引用。对应的文件是 `implementations/haproxy/model/HapFinal.v`。
 17. [`iv-iv.md`](iv-iv.md)：在自己的研究中使用 nginx 或 HAProxy 的实现语义时，先读 IV157 与 IV158，再看例子 `implementations/interfaces/IVBoth.v`。
+18. [`iv-v-a.md`](iv-v-a.md)：需要“每次接受都消费输入”或“同一条流只有一个接受结果”时，从 IV165 与 IV170 的引用清单开始。
+
+### HTTP 标准安全性 HS
+
+1. [`hs-v1.md`](hs-v1.md)：HS-I 报告。第 0 节是结论，第 4 节是合规执行的定义与四类条件的区分，第 9 节是剩余义务，第 10 节回答每轮的三个问题。定理从 `theories/HSDomain.v` 的 `WriterCompliant`、`ReaderCompliant`、`pi` 读起，再读 `theories/HSMain.v` 的 `HSNo`、`hs_h1_no` 与 `hs_h1_reduction`。
 <!-- END entry guide-paths -->
 
 
