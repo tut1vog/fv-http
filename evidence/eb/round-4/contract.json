@@ -1,7 +1,7 @@
 {
  "schema": "eb-protocol/3",
  "date": "2026-12-23",
- "status": "冻结候选。编码规则：确定程度、可靠性、原因、复核责任、条件解释、执行证据、区间。实验设计在 experiment.json，冻结清单在 freeze.json",
+ "status": "已冻结（eb-method/1，2026-12-23）。编码规则：确定程度、可靠性、原因、复核责任、条件解释、执行证据、区间。实验设计在 experiment.json，冻结清单在 freeze.json",
  "certainty": {
   "DIRECT": {
    "what": "直接陈述：来源对一个具体的系统、组件或执行这样说",

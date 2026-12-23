@@ -1,9 +1,17 @@
 {
  "schema": "eb-freeze/1",
- "version": "eb-method/1-rc2",
+ "version": "eb-method/1",
  "date": "2026-12-23",
- "status": "CANDIDATE",
- "what": "方法契约的冻结候选（EB40）。研究负责人验收后 status 改为 FROZEN，版本去掉 rc2",
+ "status": "FROZEN",
+ "frozen_at": "2026-12-23",
+ "acceptance": {
+  "at": "2026-12-23",
+  "by": "研究负责人",
+  "baseline": "4d76786（eb-method/1-rc2）",
+  "decision": "批准冻结 eb-method/1，EB-II-C1 闭合，启动 EB-II-C2；EB-F15 至 EB-F18 全部通过",
+  "checked": "80 项单元测试与清单中 27 个文件的散列独立复核一致；经命令行作了变异测试；没有重新核验外部原文"
+ },
+ "what": "冻结的方法契约（EB40）。改动只按 policy 进行",
  "versions": {
   "contract": "eb-protocol/3",
   "format": "eb-bundle/3（eb-evidence-schema/3）",
@@ -14,21 +22,22 @@
   "history": [
    "eb-bundle/2 与 eb-protocol/1（EB-II-A）",
    "eb-layer/2 与 eb-protocol/2（EB-II-B）",
-   "eb-method/1-rc1（提交 21c4a2e，未冻结，没有据此做过编码）"
+   "eb-method/1-rc1（提交 21c4a2e，未冻结，没有据此做过编码）",
+   "eb-method/1-rc2（提交 4d76786，验收基线）"
   ],
   "run": "eb-run/1"
  },
  "files": {
-  "evidence/eb/round-4/contract.json": "359dbe753115e1e1d8c7aa5a45415b1aca1060fc4e32aa6aab65b8cbc53e8b16",
+  "evidence/eb/round-4/contract.json": "3cdd3cecfc52c0159fab5cbd5e862817333b6c56d4f448a82b286db0a5c708ff",
   "evidence/eb/round-4/evidence-schema.json": "4a2de10aad53b9773d52d236d72cd22e8a69b06f92874bd31fdc7681361f7202",
-  "evidence/eb/round-4/experiment.json": "4f19b2d13ed62fe1d0882d1847a33a06aafff6bf7149f44ab180fcc660aecc05",
+  "evidence/eb/round-4/experiment.json": "704b3949c4c9157cda0459c4306b7e32299955673e201dca0fcb336704e544d9",
   "evidence/eb/round-4/texts.json": "b9647ee350a4b64c9e9b8a6273093a5526f540d9653ee42a3ca023a9f767ab38",
   "evidence/eb/round-4/conformance.json": "4b0f03f7629e8f1c7260990b1e3c744958b995c8a5c2b791bafc6cb1c1972200",
   "evidence/eb/round-4/models.json": "be29af76355a24f65cd5ae4ca3cb18a0dcd8b8bf81eb8fe810114e5d2e3b0044",
-  "evidence/eb/round-4/rehearsal.json": "a953a22485b83a331dc97a0af41f946ca32a662123fa2694fe7c53e5080ca5e7",
+  "evidence/eb/round-4/rehearsal.json": "045045e296262e89cbbe7d3602df9bf6c29ddafe1f479be395ab82651f087bfa",
   "evidence/eb/round-4/trial-main.json": "567835fa5baccf98a7b2decf02f7d0ed80185f97200659e1e25aa758346fd132",
   "evidence/eb/round-4/trial-controls.json": "cbd1f787003cc0862cb18c1707521464a5bba137c92a6396fda477a7b9d00693",
-  "docs/eb-coding-guide.md": "339a24d4fc79396d7a2dde3deeb398abeba7ee56ed1275b2768e43b0ac122fe1",
+  "docs/eb-coding-guide.md": "28698efb711f69443c7b3c0b64524ff480994f81644cb75ed8e423cc110e4ca3",
   "evidence/eb/round-1/benchmark-contract.json": "b03edd65482aca35cdc92ace01360ecf074915666bba826b14996df3d60a251b",
   "evidence/eb/round-1/evidence-schema.json": "407f991cff1e664145b8fff2289b195a94aaed392b118d2dad439f5862a0e963",
   "evidence/eb/round-1/roles.json": "350181a0ec57af90846f166322a2bb77db38797dabe32966c044cb1f987b47bd",
@@ -67,6 +76,16 @@
     "演练改用 16 个合成条目，走正式分析的同一入口"
    ],
    "effect": "EB-II-A 与 EB-II-B 的结果不变；迁移文件只多出留空的新字段"
+  },
+  {
+   "version": "eb-method/1",
+   "at": "2026-12-23",
+   "kind": "CLERICAL",
+   "why": "最终冻结验收通过",
+   "changes": [
+    "版本与状态改为冻结；G-07、G-12 改为满足；各文件的状态说明随之改写"
+   ],
+   "effect": "检查、统计与规则不变；演练结果只有方法版本名不同"
   }
  ],
  "gates": [
@@ -109,8 +128,8 @@
   {
    "id": "G-07",
    "for": "CONTRACT",
-   "state": "READY",
-   "note": "第 3 版格式已合并全部字段；EB-F18 已修，待最终复审"
+   "state": "MET",
+   "note": "第 3 版格式已合并全部字段；EB-F18 已修，研究负责人 2026-12-23 验收"
   },
   {
    "id": "G-08",
@@ -139,8 +158,8 @@
   {
    "id": "G-12",
    "for": "CONTRACT",
-   "state": "READY",
-   "note": "分析计划已登记并可执行；EB-F16、EB-F17 已修，待最终复审"
+   "state": "MET",
+   "note": "分析计划已登记并可执行；EB-F16、EB-F17 已修，研究负责人 2026-12-23 验收"
   }
  ]
 }

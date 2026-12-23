@@ -772,7 +772,7 @@
   "4 analysis": {
    "run": {
     "grade": "REHEARSAL",
-    "method": "eb-method/1-rc2",
+    "method": "eb-method/1",
     "items": {
      "ALL": 16,
      "MAIN": 12,
