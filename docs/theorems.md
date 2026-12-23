@@ -3271,6 +3271,26 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSResp.l_boundary` | 边界不变量迁移到生命周期域 | 准入条件 + 发送方合规 |
 | `HSResp.hs_resp_no`、`HSResp.hs_resp_not_yes` | 生命周期域上的 NO，**准入条件里没有任何安全谓词，也没有响应时机的假设** | 域成员资格 |
 | `HSResp.hs_resp_nonvacuous` | 两跳、每跳两条请求全部提交，请求 0 有临时响应、两条都已最终答复的执行在域内且无走私 | 具体实例 |
+
+## HTTP 标准安全性 HS-IV-C2（HS111–HS120）
+
+见 [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSKeep.k_stage` | 头部阶段与响应记账的不变量：`|k_ends| ≤ k_head ≤ |k_ends|+1`、`k_fin ≤ k_head`、`k_skip ≤ k_pos`、发出过响应就说明有字节已读到 | 无（对任意关系成立） |
+| `HSKeep.k_resp_arrived` | 答复任何请求都要求已经读到字节（HS-O17 关闭） | 无 |
+| `HSKeep.k_head_arrival` | 解析第 i 条请求头部的那一刻，这条请求本身已经开始到达 | 准入条件 + 发送方合规 + §9.3 |
+| `HSKeep.rreach_to_kreach` | HS-IV-B 的每条执行都是本轮的执行（提交前插入头部事件），两种模式都如此 | 准入条件 |
+| `HSKeep.k_boundary` | 带 §9.3 时读方边界仍是写方边界的前缀，消费指针与报文边界的差额恰是放弃的字节数 | 准入条件 + 发送方合规 + §9.3 |
+| `HSKeep.kreach_erase`、`HSKeep.kpi_erase` | 带 §9.3 的执行擦除成 HS-IV-B 的执行，擦除不改变观察 | §9.3 |
+| `HSKeep.k_close_terminal` | 关闭是终态：之后唯一可用的步骤是再关闭一次，状态不变 | 无 |
+| `HSKeep.hs_keep_no`、`HSKeep.hs_keep_not_yes` | 带 §9.3 的域上 NO，准入条件与 HS-IV-B 相同、无安全谓词 | 发送方合规 + 每次提交都是协议关系允许的解析 + §9.3 |
+| `HSKeep.hs_keep_nonvacuous` | 域非空：两跳、每跳两条请求全部提交，响应真的发出过，没有放弃任何字节 | 具体实例 |
+| `HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`、`HSKeep.hs_keep_yes` | 去掉 §9.3 后走私可达：答复后放弃正文再提交下一条，读方的一条请求横跨写方两条报文 | 具体实例 |
+| `HSKeep.ks_bad_not_strict` | 同一个状态在 §9.3 之下不可达 | §9.3 |
+| `HSKeep.hs_keep_93_necessary` | 第四个二值结论：带 §9.3 为 NO，不带为 YES | 上面两条 |
+| `HSKeep.hs_keep_no_expect` | 安全结论不依赖 Expect 等待条件（满足它的子域上照旧成立） | 同 `hs_keep_no` |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

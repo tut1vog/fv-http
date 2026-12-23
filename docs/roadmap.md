@@ -230,6 +230,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 标准安全性 HS-IV-B（HS91–HS100） | 规范关系与解析算法的准确关系、soundness／completeness 的量化范围审计、关系允许与函数选择的差别、跨 profile 边界唯一性、以协议关系为准入条件的接收方执行语义、该定义不预设结论的三条证据、与冻结域的双向包含与观察相等、分帧义务作为推论、关系域上的无附加条件安全定理与非空性、HS-O16 的关闭与 HS-IV-C 计划；`scripts/check-hs.sh` | [`hs-iv-b-v1.md`](hs-iv-b-v1.md) |
 
 | HTTP 标准安全性 HS-IV-C1（HS101–HS110） | 响应事件与请求身份、临时／最终响应与处理完成的区分、RFC 允许的事件顺序（含「答复先于提交」的可达见证）、持久化与复用义务的两支（复用那一支成为定理）、生命周期扩展后的观察映射、与 HS-IV-B 的双向对应、边界不变量迁移、生命周期域上的第三个二值结论与非空性、HS-O17 的登记与 HS-IV-C2 计划；`scripts/check-hs.sh` | [`hs-iv-c1-v1.md`](hs-iv-c1-v1.md) |
+
+| HTTP 标准安全性 HS-IV-C2（HS111–HS120） | 请求头部完成阶段（HS-O17 关闭）、响应与请求身份、「答复后放弃正文」的建模、RFC 9112 §9.3 的表述与必要性、Expect 等待条件、关闭的终态性、扩展域上的观察忠实性、第四个二值结论（带 §9.3 为 NO、不带为 YES） | `theories/HSKeep.v`（27 条）、[`hs-iv-c2-v1.md`](hs-iv-c2-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
