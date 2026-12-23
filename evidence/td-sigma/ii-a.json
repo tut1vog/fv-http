@@ -1,0 +1,766 @@
+{
+ "schema": "td-sigma-ii-a/1",
+ "note": "TD-Σ-II-A：异构理论族的第一个原型（TDS11–TDS20）与 TD-Σ-I 交叉评审的整改（TDS-F01–F05）。定理在 theories/TSFamily.v（与协议无关）与 theories/TSProto.v（D1 上的原型）。不依赖尚未合入的 LRHet；引用 LR 的结论时注明尚未评审或尚未合入。",
+ "review_fixes": [
+  {
+   "id": "TDS-F01",
+   "status": "DONE",
+   "text": "H4、H5 的统计改为：全部资产中没有 ESTABLISHED 项，适用这两层的资产全部为 OPEN；写明 independent_evaluations 为空的含义",
+   "refs": [
+    "docs/td-sigma-v1.md",
+    "evidence/td-sigma/evidence-levels.json"
+   ]
+  },
+  {
+   "id": "TDS-F02",
+   "status": "DONE",
+   "text": "TR-22 改为 NOT_COMPARABLE，登记关系类型的含义，与 jdc-contract/1.2 一致",
+   "refs": [
+    "evidence/td-sigma/relations.json",
+    "docs/jdc-contract-v1.md"
+   ]
+  },
+  {
+   "id": "TDS-F03",
+   "status": "DONE",
+   "text": "TR-17 与 SO-03 改用 TD-α v1.0 的正式保证链；本轮由 TDS18 证明单向桥接",
+   "refs": [
+    "TDAlphaEntry.decideAlpha_sound",
+    "TDAlphaReach.guarR_sound",
+    "JDCarrier.cross_sd",
+    "TSProto.alpha_sd"
+   ]
+  },
+  {
+   "id": "TDS-F04",
+   "status": "DONE",
+   "text": "H5 须指明与对象、版本、任务相符的独立评价登记；LV-3、LV-4 同时检查历史类别；增加回归测试",
+   "refs": [
+    "scripts/check-td-sigma.py",
+    "scripts/test_check_td_sigma.py"
+   ]
+  },
+  {
+   "id": "TDS-F05",
+   "status": "DONE",
+   "text": "H2 作为 H3、H4 的必要前提登记为 LV-7，只适用于完整局部理论与语义模块；LV-2 只检查评分",
+   "refs": [
+    "evidence/td-sigma/evidence-levels.json",
+    "scripts/check-td-sigma.py"
+   ]
+  },
+  {
+   "id": "TDS-F06",
+   "status": "DONE",
+   "text": "保守扩展的表述收窄：反例只说明去掉某一前提后一般保证会失效，不说明每个含不可靠子理论的扩展或每种其他聚合都会失败；冲突归因改为 Conflict ⇒ ¬(AppDom ∧ AllSound)，同时审查可靠性与适用关系",
+   "refs": [
+    "TSFamily.conflict_blame",
+    "TSFamily.sound_conservative"
+   ]
+  },
+  {
+   "id": "TDS-F07",
+   "status": "DONE",
+   "text": "TD-α 逆方向分四项登记（bridge）：两项 PROVED，单独 SD 安全推出无 Q-END 为 REFUTED，完整执行性质推出语言合同保证为 OPEN（SO-19）；TR-17 的旧描述已清理",
+   "refs": [
+    "TSProto.alpha_legal",
+    "TSProto.alpha_sd",
+    "JDCarrier.sd_verdict_not_end"
+   ]
+  },
+  {
+   "id": "TDS-F08",
+   "status": "DONE",
+   "text": "区分三件事：信息严格包含（关系表严格少于 T1）、联合信息无增益（积等于 T1）、指定任务回答等价；登记 TD-β 为相对 T1 严格更粗、对三类问题仍充分的公共抽象实例，不声称最小",
+   "refs": [
+    "TSProto.tb_coarser",
+    "TSProto.product_t1",
+    "TDBeta.table_below_t1"
+   ]
+  },
+  {
+   "id": "TDS-F09",
+   "status": "DONE",
+   "text": "删除由 Prop 推出不可计算的表述：D1 上 SD 的回答可由 cross_sd 与 qcrossb_spec 从合法执行算出；只给一般 SD 载体时的有效判定另行研究",
+   "refs": [
+    "JDCarrier.cross_sd",
+    "JDDomain.qcrossb_spec",
+    "TSProto.sd_qc_complete"
+   ]
+  },
+  {
+   "id": "TDS-F10",
+   "status": "DONE",
+   "text": "检查器：比较项须齐全且各引用定理、编号不重复；矩阵格唯一；引用可写嵌套模块名（模块.子模块.名字），顶层名不接受嵌在子模块里的声明",
+   "refs": [
+    "scripts/check-td-sigma.py",
+    "scripts/test_check_td_sigma.py"
+   ]
+  }
+ ],
+ "tasks": [
+  {
+   "id": "TDS11",
+   "status": "DONE",
+   "text": "局部理论的最低数学接口：研究域、观察、所说的话（关系而非函数，可以不回答，不要求可计算）、可靠与完整分开",
+   "refs": [
+    "TSFamily.theory",
+    "TSFamily.Sound",
+    "TSFamily.Complete"
+   ]
+  },
+  {
+   "id": "TDS12",
+   "status": "DONE",
+   "text": "带标签的不交并与自然嵌入：标签区分、单射（标签相等可判定时）、局部语义保持（Σ-A）",
+   "refs": [
+    "TSFamily.emb_label",
+    "TSFamily.emb_apart",
+    "TSFamily.emb_inj",
+    "TSFamily.says_emb",
+    "TSFamily.sound_emb"
+   ]
+  },
+  {
+   "id": "TDS13",
+   "status": "DONE",
+   "text": "保守扩展：局部定理保持与整体结论保持分开；可靠时确定回答不减少；三个合成反例（Σ-B）",
+   "refs": [
+    "TSFamily.Conservative",
+    "TSFamily.sound_conservative",
+    "TSFamily.Synthetic.cons_changes",
+    "TSFamily.Synthetic.unsound_breaks",
+    "TSFamily.Synthetic.first_breaks"
+   ]
+  },
+  {
+   "id": "TDS14",
+   "status": "DONE",
+   "text": "允许多重适用与无适用的 Applicable；四种结果（不适用、无回答、回答、矛盾）；只由声明事实计算的适用关系看不到答案",
+   "refs": [
+    "TSFamily.NotApplicable",
+    "TSFamily.NoAnswer",
+    "TSFamily.Answer",
+    "TSFamily.Conflict",
+    "TSFamily.sound_no_conflict",
+    "TSFamily.says_perm",
+    "TSFamily.blind_same"
+   ]
+  },
+  {
+   "id": "TDS15",
+   "status": "DONE",
+   "text": "SM-D1、TS-SD、TS-T1、TS-TDB 组成第一个原型：公共载体是 D1 的合法执行，三个子理论各有观察与所说的话",
+   "refs": [
+    "TSProto.lexec",
+    "TSProto.fam",
+    "TSProto.sdT",
+    "TSProto.t1T",
+    "TSProto.tbT"
+   ]
+  },
+  {
+   "id": "TDS16",
+   "status": "DONE",
+   "text": "共同问题上的结论一致：三者都可靠，没有矛盾，两者都回答时回答相同；适用域为 D1 的合法执行",
+   "refs": [
+    "TSProto.fam_sound",
+    "TSProto.fam_no_conflict",
+    "TSProto.fam_agree"
+   ]
+  },
+  {
+   "id": "TDS17",
+   "status": "DONE",
+   "text": "单理论观察、不交并与同一执行上的积：在 D1 上，积与 T1 区分的执行相同；理论族在每个问题上的回答就是 T1 的回答",
+   "refs": [
+    "TSProto.sd_factor",
+    "TSProto.tb_factor",
+    "TSProto.product_t1",
+    "TSProto.union_is_t1",
+    "TDBeta.table_below_t1"
+   ]
+  },
+  {
+   "id": "TDS18",
+   "status": "DONE",
+   "text": "TD-α v1.0 正式保证到 D1 执行性质的单向条件桥接；Legal 由保证推出，不作假设",
+   "refs": [
+    "TSProto.alpha_legal",
+    "TSProto.alpha_sd",
+    "TSProto.entry_sd",
+    "TSProto.alpha_t1",
+    "JDCarrier.sd_verdict_not_end"
+   ]
+  },
+  {
+   "id": "TDS19",
+   "status": "DONE",
+   "text": "原型的解释问题清单与可恢复性矩阵：按所说的话与按观察分开登记",
+   "refs": [
+    "evidence/td-sigma/ii-a.json"
+   ]
+  },
+  {
+   "id": "TDS20",
+   "status": "DONE",
+   "text": "原型的科学贡献、信息损失、独立性与是否扩大理论族的综合评价",
+   "refs": [
+    "docs/td-sigma-ii-a-v1.md"
+   ]
+  }
+ ],
+ "propositions": [
+  {
+   "id": "Σ-A",
+   "text": "自然嵌入后子理论的已有判定保持：V_Σ(ι_i(p)) = V_i(p)",
+   "status": "PROVED",
+   "refs": [
+    "TSFamily.says_emb",
+    "TSFamily.sound_emb"
+   ],
+   "scope": "任意标签类型与任意局部理论；不交并的判定按标签调用原理论，不增加也不减少"
+  },
+  {
+   "id": "Σ-B",
+   "text": "局部保守扩展不自动给出整体结论不变",
+   "status": "PROVED",
+   "refs": [
+    "TSFamily.sound_conservative",
+    "TSFamily.Synthetic.cons_changes",
+    "TSFamily.Synthetic.unsound_breaks",
+    "TSFamily.Synthetic.first_breaks"
+   ],
+   "scope": "固定公共语义、固定适用关系（AppDom）与当前聚合方式下，扩展后的子理论都可靠时，确定回答保持；结论整体不是不变量（无回答可以变为回答）。反例只说明去掉可靠性、或改用按顺序选择时，一般保证会失效；不说明每个含不可靠子理论的扩展都失败，也不说明其他聚合方式都失败"
+  },
+  {
+   "id": "Σ-C",
+   "text": "对任务集合 {Q-CROSS, Q-END, 来源}，是否存在一个子理论，其观察决定全部任务",
+   "status": "PROVED",
+   "refs": [
+    "TSProto.union_is_t1",
+    "TSProto.product_t1",
+    "TSProto.t1_complete"
+   ],
+   "scope": "在 D1 的合法执行上成立，取 T_k = T1：其他两个子理论没有增加这一意义下的解释信息。不推出在其他研究域或其他任务上成立"
+  }
+ ],
+ "prototype": {
+  "carrier": {
+   "asset": "SM-D1",
+   "ref": "TSProto.lexec",
+   "text": "D1 的合法执行"
+  },
+  "questions": [
+   {
+    "id": "QC",
+    "text": "Q-CROSS",
+    "ref": "JDDomain.QCross"
+   },
+   {
+    "id": "QE",
+    "text": "Q-END",
+    "ref": "JDDomain.QEnd"
+   },
+   {
+    "id": "QO",
+    "text": "来源：读方第 k 条报文是否取了写方第 j 条报文的字节",
+    "ref": "TDBeta.origin"
+   }
+  ],
+  "members": [
+   {
+    "asset": "TS-SD",
+    "ref": "TSProto.sdT",
+    "observation": "SD v1.0 载体 sd_hop",
+    "says": "SDsafe 的真假，只对 Q-CROSS"
+   },
+   {
+    "asset": "TS-T1",
+    "ref": "TSProto.t1T",
+    "observation": "t1_obs：写方报文与读方的起点和报文终点",
+    "says": "t1_cross、t1_end，以及由关系表算出的来源"
+   },
+   {
+    "asset": "TS-TDB",
+    "ref": "TSProto.tbT",
+    "observation": "关系表 table",
+    "says": "由表读出两个目标与来源"
+   }
+  ],
+  "applicable": {
+   "text": "三者都适用于每条合法执行；适用关系不看答案",
+   "ref": "TSProto.app"
+  },
+  "external": [
+   {
+    "asset": "TS-TDA",
+    "role": "系统级接口，不放入同一种内部类型；经 TDS18 连接到执行层",
+    "refs": [
+     "TSProto.alpha_sd"
+    ]
+   },
+   {
+    "asset": "TS-T2",
+    "role": "系统级接口，本轮未连接",
+    "refs": []
+   }
+  ]
+ },
+ "recoverability_statuses": [
+  "ANSWERS",
+  "EXPRESSIBLE",
+  "NOT_ANSWERED",
+  "NOT_RECOVERABLE",
+  "OPEN"
+ ],
+ "recoverability_note": "ANSWERS：子理论所说的话回答该问题（可靠且完整）；EXPRESSIBLE：观察上有一个谓词恰好表达它，但子理论不说；NOT_ANSWERED：子理论不说，观察上是否可表达另行登记；NOT_RECOVERABLE：观察不决定它；OPEN：没有证明",
+ "recoverability": [
+  {
+   "asset": "TS-SD",
+   "question": "QC",
+   "by_says": {
+    "status": "ANSWERS",
+    "basis": "SD 的判定可靠，并在每条合法执行上回答",
+    "refs": [
+     "TSProto.sd_sound",
+     "TSProto.sd_qc_complete"
+    ]
+   },
+   "by_observation": {
+    "status": "ANSWERS",
+    "basis": "SDsafe(sd_hop e) 当且仅当没有 Q-CROSS",
+    "refs": [
+     "JDCarrier.cross_sd"
+    ]
+   }
+  },
+  {
+   "asset": "TS-SD",
+   "question": "QE",
+   "by_says": {
+    "status": "NOT_ANSWERED",
+    "basis": "SD 的判定不回答 Q-END；两条都安全的执行一条有 Q-END",
+    "refs": [
+     "TSProto.sd_silent",
+     "JDCarrier.sd_verdict_not_end"
+    ]
+   },
+   "by_observation": {
+    "status": "EXPRESSIBLE",
+    "basis": "载体上的 EndDiffers 恰好是 Q-END，但它不是 SD v1.0 的判定",
+    "refs": [
+     "JDCarrier.end_hop"
+    ]
+   }
+  },
+  {
+   "asset": "TS-SD",
+   "question": "QO",
+   "by_says": {
+    "status": "NOT_ANSWERED",
+    "basis": "SD 的判定不谈来源",
+    "refs": [
+     "TSProto.sd_silent"
+    ]
+   },
+   "by_observation": {
+    "status": "OPEN",
+    "basis": "载体是 T1 观察的函数（sd_factor）；反方向（载体决定 T1 观察）没有证明，所以来源能否由载体决定未证",
+    "refs": [
+     "TSProto.sd_factor"
+    ]
+   }
+  },
+  {
+   "asset": "TS-T1",
+   "question": "QC",
+   "by_says": {
+    "status": "ANSWERS",
+    "basis": "t1_exact",
+    "refs": [
+     "TSProto.t1_sound",
+     "TSProto.t1_complete"
+    ]
+   },
+   "by_observation": {
+    "status": "ANSWERS",
+    "basis": "t1_cross",
+    "refs": [
+     "JCLocal.t1_exact"
+    ]
+   }
+  },
+  {
+   "asset": "TS-T1",
+   "question": "QE",
+   "by_says": {
+    "status": "ANSWERS",
+    "basis": "t1_exact",
+    "refs": [
+     "TSProto.t1_sound",
+     "TSProto.t1_complete"
+    ]
+   },
+   "by_observation": {
+    "status": "ANSWERS",
+    "basis": "t1_end",
+    "refs": [
+     "JCLocal.t1_exact"
+    ]
+   }
+  },
+  {
+   "asset": "TS-T1",
+   "question": "QO",
+   "by_says": {
+    "status": "ANSWERS",
+    "basis": "来源是关系表的函数，关系表是 T1 观察的函数",
+    "refs": [
+     "TSProto.t1_sound",
+     "TSProto.tb_factor"
+    ]
+   },
+   "by_observation": {
+    "status": "ANSWERS",
+    "basis": "table_origin",
+    "refs": [
+     "TDBeta.table_origin"
+    ]
+   }
+  },
+  {
+   "asset": "TS-TDB",
+   "question": "QC",
+   "by_says": {
+    "status": "ANSWERS",
+    "basis": "table_cross",
+    "refs": [
+     "TSProto.tb_sound",
+     "TSProto.tb_complete"
+    ]
+   },
+   "by_observation": {
+    "status": "ANSWERS",
+    "basis": "table_cross",
+    "refs": [
+     "TDBeta.table_cross"
+    ]
+   }
+  },
+  {
+   "asset": "TS-TDB",
+   "question": "QE",
+   "by_says": {
+    "status": "ANSWERS",
+    "basis": "table_end",
+    "refs": [
+     "TSProto.tb_sound",
+     "TSProto.tb_complete"
+    ]
+   },
+   "by_observation": {
+    "status": "ANSWERS",
+    "basis": "table_end",
+    "refs": [
+     "TDBeta.table_end"
+    ]
+   }
+  },
+  {
+   "asset": "TS-TDB",
+   "question": "QO",
+   "by_says": {
+    "status": "ANSWERS",
+    "basis": "table_origin",
+    "refs": [
+     "TSProto.tb_sound",
+     "TSProto.tb_complete"
+    ]
+   },
+   "by_observation": {
+    "status": "ANSWERS",
+    "basis": "table_origin",
+    "refs": [
+     "TDBeta.table_origin"
+    ]
+   }
+  },
+  {
+   "asset": "SM-TDCTX",
+   "question": "QC",
+   "by_says": {
+    "status": "NOT_ANSWERED",
+    "basis": "对照：语义模块，不在理论族中",
+    "refs": []
+   },
+   "by_observation": {
+    "status": "ANSWERS",
+    "basis": "joint_spec：联合观察含两个答案",
+    "refs": [
+     "TDJoint.joint_spec"
+    ]
+   }
+  },
+  {
+   "asset": "SM-TDCTX",
+   "question": "QE",
+   "by_says": {
+    "status": "NOT_ANSWERED",
+    "basis": "对照：语义模块，不在理论族中",
+    "refs": []
+   },
+   "by_observation": {
+    "status": "ANSWERS",
+    "basis": "joint_spec",
+    "refs": [
+     "TDJoint.joint_spec"
+    ]
+   }
+  },
+  {
+   "asset": "SM-TDCTX",
+   "question": "QO",
+   "by_says": {
+    "status": "NOT_ANSWERED",
+    "basis": "对照：语义模块，不在理论族中",
+    "refs": []
+   },
+   "by_observation": {
+    "status": "NOT_RECOVERABLE",
+    "basis": "联合观察相同、来源不同的两条合法执行",
+    "refs": [
+     "TDBeta.joint_no_origin"
+    ]
+   }
+  }
+ ],
+ "bridge_statuses": [
+  "PROVED",
+  "REFUTED",
+  "OPEN"
+ ],
+ "bridge": [
+  {
+   "id": "BR-1",
+   "text": "TD-α 保证推出系统的每条执行合法",
+   "status": "PROVED",
+   "refs": [
+    "TSProto.alpha_legal"
+   ]
+  },
+  {
+   "id": "BR-2",
+   "text": "TD-α 保证推出系统的每条执行 SD 安全且没有 Q-END",
+   "status": "PROVED",
+   "refs": [
+    "TSProto.alpha_sd",
+    "TSProto.entry_sd"
+   ]
+  },
+  {
+   "id": "BR-3",
+   "text": "单独的 SD 安全推出没有 Q-END",
+   "status": "REFUTED",
+   "refs": [
+    "JDCarrier.sd_verdict_not_end"
+   ]
+  },
+  {
+   "id": "BR-4",
+   "text": "系统的每条执行都合法、SD 安全且没有 Q-END，推出固定语言合同的保证 GuarR(L_α, W, R)",
+   "status": "OPEN",
+   "refs": [],
+   "obligation": "SO-19"
+  }
+ ],
+ "comparison": [
+  {
+   "id": "CMP-01",
+   "text": "联合信息：积 (sd_hop, t1_obs, table) 与 t1_obs 区分的执行相同，联合观察相对 T1 没有增加信息",
+   "refs": [
+    "TSProto.product_t1",
+    "TSProto.sd_factor"
+   ],
+   "result": "NO_INFORMATION_GAIN"
+  },
+  {
+   "id": "CMP-02",
+   "text": "回答：理论族在每个问题上的回答就是 T1 的回答；SD 只回答 Q-CROSS",
+   "refs": [
+    "TSProto.union_is_t1",
+    "TSProto.sd_silent"
+   ],
+   "result": "NO_ANSWER_GAIN"
+  },
+  {
+   "id": "CMP-03",
+   "text": "表示：关系表只依赖位置的先后（换成任何保序的位置不变），T1 观察依赖位置本身；关系表不可续算",
+   "refs": [
+    "TDBeta.tab_order",
+    "TDBeta.table_not_ext"
+   ],
+   "result": "REPRESENTATION_DIFFERENCE"
+  },
+  {
+   "id": "CMP-04",
+   "text": "判定与观察分离：SD 的载体能表达 Q-END，SD 的判定不说",
+   "refs": [
+    "JDCarrier.end_hop",
+    "TSProto.sd_silent"
+   ],
+   "result": "VERDICT_DIFFERENCE"
+  },
+  {
+   "id": "CMP-05",
+   "text": "系统级与执行级：TD-α 的保证推出每条系统执行合法、SD 安全且没有 Q-END；逆方向按 bridge 分项登记",
+   "refs": [
+    "TSProto.alpha_sd",
+    "TSProto.alpha_legal"
+   ],
+   "result": "ONE_WAY_BRIDGE"
+  },
+  {
+   "id": "CMP-06",
+   "text": "信息严格包含与任务等价：关系表严格少于 T1，却对三类问题仍可靠且完整；TD-β 是相对 T1 严格更粗、对这些任务充分的公共抽象实例（不声称最小）",
+   "refs": [
+    "TSProto.tb_coarser",
+    "TDBeta.table_below_t1"
+   ],
+   "result": "STRICT_COARSER_SUFFICIENT"
+  }
+ ],
+ "comparison_results": [
+  "STRICT_COARSER_SUFFICIENT",
+  "NO_INFORMATION_GAIN",
+  "NO_ANSWER_GAIN",
+  "REPRESENTATION_DIFFERENCE",
+  "VERDICT_DIFFERENCE",
+  "ONE_WAY_BRIDGE"
+ ],
+ "contributions": [
+  {
+   "id": "CT-1",
+   "item": "统一接口",
+   "status": "ACHIEVED",
+   "text": "一个接口容纳三种观察与两种判定形式（命题与布尔），不要求共同内部类型",
+   "refs": [
+    "TSFamily.theory",
+    "TSProto.fam"
+   ]
+  },
+  {
+   "id": "CT-2",
+   "item": "结论比较",
+   "status": "ACHIEVED",
+   "text": "共同问题上的回答可以比较，且一致",
+   "refs": [
+    "TSProto.fam_agree"
+   ]
+  },
+  {
+   "id": "CT-3",
+   "item": "冲突解释",
+   "status": "ACHIEVED",
+   "text": "矛盾推出「适用关系把理论用到研究域之外，或有子理论不可靠」：Conflict ⇒ ¬(AppDom ∧ AllSound)；须同时审查理论可靠性与适用关系",
+   "refs": [
+    "TSFamily.conflict_blame",
+    "TSFamily.Synthetic.unsound_breaks"
+   ]
+  },
+  {
+   "id": "CT-4",
+   "item": "增加子理论的成本",
+   "status": "ACHIEVED",
+   "text": "可靠且矛盾单列时，增加子理论不减少已有的确定回答；按顺序选择时不成立",
+   "refs": [
+    "TSFamily.sound_conservative",
+    "TSFamily.Synthetic.first_breaks"
+   ]
+  },
+  {
+   "id": "CT-5",
+   "item": "新的证明复用",
+   "status": "PARTIAL",
+   "text": "TD-α 的保证、cross_sd 与 sys_legal 接成执行级结论，Legal 不再是假设；这是已有定理的组合，没有新的推理规则",
+   "refs": [
+    "TSProto.alpha_sd",
+    "TSProto.alpha_legal"
+   ]
+  },
+  {
+   "id": "CT-6",
+   "item": "解释能力增益",
+   "status": "NOT_ACHIEVED",
+   "text": "在 D1 与这三个问题上，理论族可以归约到 T1：没有新增回答，也没有新增信息",
+   "refs": [
+    "TSProto.union_is_t1",
+    "TSProto.product_t1"
+   ]
+  }
+ ],
+ "contribution_statuses": [
+  "ACHIEVED",
+  "PARTIAL",
+  "NOT_ACHIEVED"
+ ],
+ "external_tools": [
+  {
+   "id": "XT-1",
+   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
+   "names": [
+    "LRHet.covered_decides",
+    "LRHet.parts_complete",
+    "LRHet.ask_order",
+    "LRHet.ask_more"
+   ],
+   "use": "部分理论的互补覆盖：每个对象有某个可靠理论回答即可判定，不要求任何子理论完整。D1 原型中 T1 已完整，用不到；扩大理论族到 D1 之外时是主要工具",
+   "status": "REVIEWED"
+  },
+  {
+   "id": "XT-2",
+   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
+   "names": [
+    "LRHet.http_correlation",
+    "LRHet.each_joint_iff",
+    "LRHet.red_images",
+    "LRHet.tuple_exact"
+   ],
+   "use": "系统级的关联：只保存各理论的结论会丢失同一执行上同时成立的信息。原型的结论按执行聚合，保留了执行的身份",
+   "status": "REVIEWED"
+  },
+  {
+   "id": "XT-3",
+   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
+   "names": [
+    "LRHet.keeps_split",
+    "LRHet.lost_forever",
+    "LRHet.http_origin_lost",
+    "LRHet.keeps_trans"
+   ],
+   "use": "公共抽象：先列出须保留的问题；丢失的信息不能由后续抽象恢复。保留原始子理论，以后可以回到原始表示重新提取",
+   "status": "REVIEWED"
+  },
+  {
+   "id": "XT-4",
+   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
+   "names": [
+    "LRHet.EncodesPattern",
+    "LRHet.pattern_not_single",
+    "LRHet.realizable_iff"
+   ],
+   "use": "标签审计（单个标签与标签集合两种编码）与共同对象的实现性；标签检查通过不等于证据独立",
+   "status": "REVIEWED"
+  }
+ ],
+ "decision": {
+  "text": "D1 原型：三个子理论在 D1 与 {Q-CROSS, Q-END, 来源} 上归约到 T1。这是成功的研究结果：差异在判定与表示，不在信息。下一步要检验互补覆盖，应把理论族扩到子理论的适用域互不包含的地方（TS-H2、TS-RESP、TS-BROWSER 在 D1 之外，SO-13），或者加入 D1 上不能由 T1 回答的任务（例如机制解释、可续算、组合）。不建议把 17 项理论一次并入",
+  "next": [
+   "SO-02",
+   "SO-06",
+   "SO-13",
+   "SO-17",
+   "SO-18"
+  ]
+ }
+}

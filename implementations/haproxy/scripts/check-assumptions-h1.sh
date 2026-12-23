@@ -52,6 +52,8 @@ Print Assumptions FvH1.MachObs.mach_result.
 Print Assumptions FvH1.MachObs.mach_finished.
 Print Assumptions FvH1.MachObs.mach_streamed.
 Print Assumptions FvH1.MachObs.mach_progress.
+Print Assumptions FvH1.MachObs.mach_fit.
+Print Assumptions FvH1.MachObs.mach_ready.
 Print Assumptions FvH1.MachWit.wit_cfg.
 Print Assumptions FvH1.MachWit.mach_head_ex.
 Print Assumptions FvH1.MachWit.mach_live.
@@ -63,4 +65,4 @@ BAD=$(printf '%s\n' "$OUT" | grep -E '^[A-Za-z_][A-Za-z0-9_.]* :' | grep -vE "^(
 if [ -n "$BAD" ] || printf '%s\n' "$OUT" | grep -q Error; then
   printf '%s\n' "$OUT" >&2; echo "check-assumptions-h1: unexpected axioms" >&2; exit 1
 fi
-echo "check-assumptions-h1: OK (47 lemmas, CompCert parameters and classical axioms only)"
+echo "check-assumptions-h1: OK (49 lemmas, CompCert parameters and classical axioms only)"

@@ -96,6 +96,8 @@ IV-III-A（[`iv-hap-v1.md`](iv-hap-v1.md)）之后：H8a、H8c、H8d 的 VST 证
 
 IV-III-B1（[`iv-hap-v2.md`](iv-hap-v2.md)）之后：H8k3 由 open 变为 machine；新增三个 open 行：H8k5（等待之后的续读）、H8k6（正文错误的准确位置）、H8k7（返回时缓冲区里的字段内容）。
 
+IV-III-B2（[`iv-hap-v3.md`](iv-hap-v3.md)）之后：H8g 由 open 变为 machine；H8k4 缩小到 `h1_process_demux` 的调用与删除，H8k6 仍未完成（公共合同中错误的位置是过近似，IV-F37）；新增 open 行 H8k8（正文函数调用的六个函数）。
+
 ## PC97：已有证明与源码清单的链接
 
 | 证据 | 覆盖的源码行 | 证明了什么 | 不证明什么 |
