@@ -2,13 +2,12 @@
  "status": {
   "PROVED": "本仓库已证明",
   "REFUTED": "本仓库有反例",
-  "LITERATURE_NO": "文献证明不成立，适用条件见前提",
   "OPEN": "没有判断"
  },
  "implications": [
   {
    "id": "LI-75",
-   "left": "`obs` 相同",
+   "left": "空间 C：`obs` 相同",
    "relation": "⟺",
    "right": "剩余字节数相同，且任何可用的读写续接之后两个目标的答案都相同",
    "status": "PROVED",
@@ -24,7 +23,7 @@
   },
   {
    "id": "LI-76",
-   "left": "能续算、并能给出剩余字节数的任何观察",
+   "left": "空间 C：对读写续接可续算、并能给出剩余字节数的任何观察",
    "relation": "⟹",
    "right": "不比 `obs` 粗",
    "status": "PROVED",
@@ -65,11 +64,11 @@
   },
   {
    "id": "LI-79",
-   "left": "只允许续读",
+   "left": "空间 B：剩余字节数相同，只允许续读",
    "relation": "⟹",
    "right": "最粗的可续算观察有显式规范形 `normr`",
    "status": "PROVED",
-   "premises": "合法状态；比较剩余字节数",
+   "premises": "合法状态；两个目标合起来",
    "theorems": [
     "LRAbs.normr_exact"
    ],
@@ -78,13 +77,15 @@
   },
   {
    "id": "LI-80",
-   "left": "只比较两边都可用的续读，不看剩余字节数",
+   "left": "空间 A：只比较两边都可用的续读",
    "relation": "⟹",
    "right": "存在最粗的可续算观察",
    "status": "REFUTED",
-   "premises": "—",
+   "premises": "对 Q-CROSS、对 Q-END、对两者合起来，三种要求分别证明",
    "theorems": [
-    "LRAbs.no_coarsest"
+    "LRAbs.no_coarsest",
+    "LRAbs.no_coarsest_end",
+    "LRAbs.no_coarsest_both"
    ],
    "witness": "什么都没写、写了一条 2 字节、写了两条 1 字节",
    "sources": [
@@ -119,41 +120,39 @@
   },
   {
    "id": "LI-83",
-   "left": "控制有限，且积压有上界",
+   "left": "控制有限，只看积压不超过 b 的执行",
    "relation": "⟹",
-   "right": "有一个算法判定系统是否会违反目标",
+   "right": "有一个算法判定其中是否有执行违反目标",
    "status": "PROVED",
-   "premises": "控制状态已列出，每个状态的后续事件有限；事件按长度给出",
+   "premises": "控制状态已列出，每个状态的后续事件有限；事件按长度给出。超过 b 的执行不在结论之内",
    "theorems": [
     "LRAbs.bounded_decides",
     "LRAbs.bounded_targets"
    ],
    "witness": "—",
-   "sources": [
-    "LB-52"
-   ]
+   "sources": []
   },
   {
    "id": "LI-84",
-   "left": "积压没有上界，通道成环",
+   "left": "控制有限，积压没有上界",
    "relation": "⟹",
-   "right": "仍有统一的判定算法",
-   "status": "LITERATURE_NO",
-   "premises": "有限控制、有限报文字母表的通信自动机；HTTP 组件与它的对应没有证明",
+   "right": "Q-CROSS、Q-END 有统一的判定算法",
+   "status": "OPEN",
+   "premises": "既没有算法，也没有不可判定的归约。上界是已证明的充分条件，不是必要条件；状态无限不等于不可判定",
    "theorems": [],
-   "witness": "把 Post 标签系统编码进两台机器",
+   "witness": "—",
    "sources": [
-    "LB-52",
-    "LB-53"
+    "LB-53",
+    "LB-57"
    ]
   },
   {
    "id": "LI-85",
    "left": "观察相同就推出操作同样可用，且走到同样的观察",
    "relation": "⟺",
-   "right": "这一步对每个状态集合都精确",
+   "right": "这一步对每个合法状态集合都精确",
    "status": "PROVED",
-   "premises": "操作在合法域内封闭",
+   "premises": "操作在合法域内封闭；右边对所有集合量化，只对某个系统的可达集合精确时不要求左边",
    "theorems": [
     "LRAbs.local_iff"
    ],
@@ -197,11 +196,11 @@
   },
   {
    "id": "LI-88",
-   "left": "用 `obs` 作抽象",
+   "left": "用 `obs` 作抽象，考虑任意可用的读写",
    "relation": "⟹",
    "right": "两个目标都不产生假告警",
    "status": "PROVED",
-   "premises": "起点是任意一组合法执行；操作是读与写",
+   "premises": "起点是任意一组合法执行；对象是读写的可达闭包，不是某个具体系统",
    "theorems": [
     "LRAbs.obs_local",
     "LRAbs.obs_no_alarm"
@@ -280,11 +279,11 @@
   },
   {
    "id": "LI-94",
-   "left": "写方与语言 M 的所有合同读方都安全",
+   "left": "写方与语言 M 的所有合同读方都安全（无状态读方，两个目标）",
    "relation": "⟺",
    "right": "写方只写 M 中的报文",
    "status": "PROVED",
-   "premises": "M 的成员关系可判定，唯一可译；写出的总长不是 1 字节",
+   "premises": "Lang M（无空报文）；Code M（唯一可译）；成员关系有布尔判定；写方 WOk；读方遍历全部满足 Valid、Tight、Reads M 者；写出的总长不是 1 字节",
    "theorems": [
     "LRAbs.writes_maximal",
     "LRAbs.one_byte_free"
@@ -294,11 +293,11 @@
   },
   {
    "id": "LI-95",
-   "left": "写方与 RFC 语言的所有合同读方都安全",
+   "left": "写方与 RFC 语言的所有合同读方都安全（无状态读方，两个目标）",
    "relation": "⟺",
    "right": "写方只写 RFC 报文",
    "status": "PROVED",
-   "premises": "写出的总长不是 1 字节",
+   "premises": "写方 WOk；读方遍历全部满足 Valid、Tight、Reads RfcMsg 者；写出的总长不是 1 字节。Lang、Code 与成员判定对 RfcMsg 已证",
    "theorems": [
     "LRAbs.rfc_maximal"
    ],
@@ -328,9 +327,104 @@
    "theorems": [
     "LRAbs.sd_adequate",
     "LRAbs.sd_decides",
-    "LRAbs.sd_decides_ex"
+    "LRAbs.sd_decides_all",
+    "LRAbs.sd_decides_safe",
+    "LRAbs.sd_decides_unsafe"
    ],
-   "witness": "`obs` 与「两个标志都没有置位」，判定域是有限控制加有界积压",
+   "witness": "`obs` 与「两个标志都没有置位」；判定域含一个安全系统与一个不安全系统，两者自身的积压都不超过 2",
+   "sources": []
+  },
+  {
+   "id": "LI-99",
+   "left": "系统自身的积压总不超过 b",
+   "relation": "⟹",
+   "right": "只看积压不超过 b 的执行，就是看全部执行",
+   "status": "PROVED",
+   "premises": "控制有限时，左边本身也可判定",
+   "theorems": [
+    "LRAbs.runs_all",
+    "LRAbs.fits_decides",
+    "LRAbs.sd_decides_all"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-100",
+   "left": "只看积压不超过 b 的执行时安全",
+   "relation": "⟹",
+   "right": "系统安全",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.bound_hides"
+   ],
+   "witness": "上界取 1，而系统会积压 2 字节",
+   "sources": []
+  },
+  {
+   "id": "LI-101",
+   "left": "空间 D：比较两边都可用的读写续接，不看剩余字节数",
+   "relation": "⟹",
+   "right": "最粗的可续算观察存在，有显式规范形 `normc`",
+   "status": "PROVED",
+   "premises": "合法执行；两个目标合起来",
+   "theorems": [
+    "LRAbs.obsc_exact",
+    "LRAbs.obsc_coarsest",
+    "LRAbs.normc_exact"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-102",
+   "left": "空间 D 的最粗观察相同",
+   "relation": "⟹",
+   "right": "同样的读操作可用",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.obsc_not_enabled"
+   ],
+   "witness": "两个标志都已置位，一边剩 1 字节，另一边不剩",
+   "sources": []
+  },
+  {
+   "id": "LI-103",
+   "left": "空间 B、C、D 中只要求一个目标",
+   "relation": "⟹",
+   "right": "最粗观察也有显式规范形",
+   "status": "OPEN",
+   "premises": "只对两个目标合起来证明了；单个目标的规范形没有算",
+   "theorems": [],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-104",
+   "left": "抽象系统对目标的答案正确（PropEq，含 Grounded）",
+   "relation": "⟹",
+   "right": "每一步都局部完备",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.grounded_not_local"
+   ],
+   "witness": "系统另有一条真实的越界，掩盖了某一步的精度损失",
+   "sources": []
+  },
+  {
+   "id": "LI-105",
+   "left": "具体系统，状态是控制加 `obs`",
+   "relation": "⟹",
+   "right": "两个目标都不产生假告警",
+   "status": "PROVED",
+   "premises": "起点合法；事件由该系统的控制决定",
+   "theorems": [
+    "LRAbs.control_no_alarm"
+   ],
+   "witness": "—",
    "sources": []
   },
   {
@@ -355,7 +449,9 @@
     "LI-78",
     "LI-79",
     "LI-81",
-    "LI-82"
+    "LI-82",
+    "LI-101",
+    "LI-102"
    ],
    "mathematics": "N0",
    "mechanisation": "N1",
@@ -378,7 +474,9 @@
   {
    "items": [
     "LI-83",
-    "LI-97"
+    "LI-97",
+    "LI-99",
+    "LI-100"
    ],
    "mathematics": "N0",
    "mechanisation": "N1",
@@ -397,7 +495,9 @@
     "LI-90",
     "LI-91",
     "LI-92",
-    "LI-93"
+    "LI-93",
+    "LI-104",
+    "LI-105"
    ],
    "mathematics": "N0",
    "mechanisation": "N1",

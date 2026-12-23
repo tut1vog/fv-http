@@ -92,7 +92,7 @@
    ],
    "problem": "多条性质应当共用一个抽象，还是各做一个再合起来",
    "transfer": "可以，结论更简单：观察诱导的划分取交就是联合观察（LRAbs.targets_apart）",
-   "obstacle": "降积的收益来自两个域互相收紧；对划分且都精确时没有东西可收紧"
+   "obstacle": "降积的收益来自两个域互相收紧；单条执行上的划分取交时没有东西可收紧；系统级与异构理论之间没有研究，留给 LR-III-B"
   },
   {
    "id": "LB-52",
@@ -109,9 +109,9 @@
     "第 7 节",
     "定理 7.2"
    ],
-   "problem": "写方与读方之间有不限长度的字节缓冲时，能否判定会不会出错",
-   "transfer": "部分可以。通信图去掉方向后无环时可判定；只要有环就不可判定。请求与响应两条通道正好构成环",
-   "obstacle": "模型是有限控制与有限报文字母表；真实组件的控制不是有限的，报文长度也没有上界"
+   "problem": "写方与读方之间有不限长度的缓冲时，能否判定会不会出错",
+   "transfer": "不能直接迁移。定理 7.2 的判定问题是「稳定复合状态」：给定一组局部状态，能否到达它们并且所有通道都空。协议类由通信图给定；通信图去掉方向后有环时，这个问题对该类不可判定，无环时可判定",
+   "obstacle": "判定问题不同：Q-CROSS、Q-END 比较的是长度切分，不是空通道上的局部状态；从 HTTP 组件到该模型也没有归约。所以它对 HTTP 只是提醒，不是结论"
   },
   {
    "id": "LB-53",
@@ -129,7 +129,7 @@
     "定义 1.4、3.1"
    ],
    "problem": "哪些拓扑或运行限制能让带缓冲的系统恢复可判定",
-   "transfer": "可以作为备选：无环拓扑，或收到即处理（eager）的运行",
+   "transfer": "可以作为线索：缓冲无界时，限制拓扑或限制为 eager 的运行，仍可能可判定",
    "obstacle": "判定一个系统是否 eager 本身就不可判定；流水线请求恰好违反收到即处理"
   },
   {
@@ -185,6 +185,24 @@
    "problem": "最佳抽象转移在数学上存在，怎样真正算出来",
    "transfer": "暂不需要：LRAbs.obs 的更新就是在规范形上直接走一步（LRAbs.normv_step）",
    "obstacle": "要求抽象域没有无穷上升链，并有判定过程；只读到摘要"
+  },
+  {
+   "id": "LB-57",
+   "title": "On the decidability of homomorphism equivalence for languages",
+   "authors": "K. Culik II, A. Salomaa",
+   "year": "1978",
+   "venue": "Journal of Computer and System Sciences",
+   "identifier": "MaRDI 1251076",
+   "link": "https://portal.mardi4nfdi.de/wiki/Publication:1251076",
+   "direction": "形式语言",
+   "kind": "ORIGINAL",
+   "access": "METADATA_ONLY",
+   "locations": [
+    "题录"
+   ],
+   "problem": "写方与读方由同一个有限控制驱动、缓冲无界时，两边的切分是否总是一致",
+   "transfer": "只是线索：两个同态在正则语言的每个词上是否相等，是可判定的，形式上接近「切分总是一致」",
+   "obstacle": "我们的读还受「未读字节够不够」的限制，不是单纯的同态相等；没有归约，也只读到题录"
   }
  ],
  "reused": [
@@ -240,6 +258,17 @@
    "kept": [
     "LB-56"
    ]
+  },
+  {
+   "id": "LS-48",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "形式语言",
+   "keywords": "Culik Salomaa \"On the decidability of homomorphism equivalence for languages\" regular languages equality of morphisms decidable",
+   "kept": [
+    "LB-57"
+   ]
   }
  ],
  "query_note": "另有 10 次通用检索（局部完备、完备壳的可判定性、积算子、通信自动机、不完全指定的机器、双团覆盖），原始检索式没有留存，只留存了命中的来源",
@@ -250,6 +279,7 @@
   }
  ],
  "limits": [
+  "LB-52 与 LB-53 的结论只按它们自己的判定问题引用，不外推到 HTTP",
   "定向检索，没有系统的引用追踪",
   "本轮目标是找可用的理论，不是新颖性核对"
  ]

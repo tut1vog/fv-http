@@ -135,7 +135,7 @@
    "theorems": [
     "LRAbs.ok1"
    ],
-   "caution": "全操作的最小化定理不能直接套用（`LRAbs.no_coarsest`）"
+   "caution": "全操作的最小化定理不能直接套用；是否存在最粗观察取决于操作族，见第 4 节"
   }
  ]
 }

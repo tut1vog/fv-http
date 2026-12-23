@@ -31,10 +31,10 @@ docs/lr-v4.md, LR31-LR40) against their registries evidence/lr/round-*/*.json.
     and refused for LC-31 stands in the report;
   - round 4: every work says which of our problems it solves, whether it
     transfers and what stands in the way; a PROVED or REFUTED relation names
-    a theorem, one from the literature a source, an OPEN one what is missing;
+    a theorem, an OPEN one what is missing;
     the matrix gives each object a verdict on each tool; LR31-LR40 and the
     four questions are answered; advice to TD and JD names
-    registered relations;
+    registered relations and the ruling on it;
   - the report names every claim, correspondence and reference, and gives
     each correspondence its registered level and each claim its novelty.
 
@@ -517,7 +517,7 @@ FIELDS4 = {
     "implications": ["id", "left", "relation", "right", "status", "premises", "witness"],
     "matrix": ["id", "object", "verdicts", "why"],
     "answers": ["id", "task", "question", "answer", "evidence"],
-    "advice": ["id", "to", "item", "proposal", "evidence"],
+    "advice": ["id", "to", "item", "proposal", "ruling", "evidence"],
 }
 
 
@@ -593,10 +593,8 @@ def check4(reg, doc, earlier):
             err(f"{x['id']}: unknown status {s}")
         if (s in {"PROVED", "REFUTED"}) != bool(x["theorems"]):
             err(f"{x['id']}: {s} {'names a theorem' if x['theorems'] else 'names no theorem'}")
-        if s == "LITERATURE_NO" and not x["sources"]:
-            err(f"{x['id']}: from the literature, with no source")
-        if s in {"OPEN", "LITERATURE_NO"} and x["premises"] in NOTHING:
-            err(f"{x['id']}: {s} does not say what is missing")
+        if s == "OPEN" and x["premises"] in NOTHING:
+            err(f"{x['id']}: OPEN does not say what is missing")
     for x in part["matrix"]:
         if len(x["verdicts"]) != len(app["tools"]) or not set(x["verdicts"]) <= set(app["verdicts"]):
             err(f"{x['id']}: not one known verdict for each tool")
@@ -613,6 +611,8 @@ def check4(reg, doc, earlier):
     for x in part["advice"]:
         if x["to"] not in {"TD", "JD"}:
             err(f"{x['id']}: advice to {x['to']}")
+        if x["ruling"] not in dec["rulings"]:
+            err(f"{x['id']}: unknown ruling {x['ruling']}")
     for x in dec["tools"]:
         if x["decision"] not in {"ADOPT", "REFERENCE", "REJECT"}:
             err(f"{x['tool']}: unknown decision {x['decision']}")
@@ -630,7 +630,7 @@ def check4(reg, doc, earlier):
     for m in re.finditer(r"^\| (L[A-Z]-\d+) \|.*$", doc, re.M):
         row.setdefault(m[1], m[0])  # the assessments, later, may also begin with an identifier
     shown = [(x, x["status"]) for x in part["implications"] + part["notions"]] + [(x, x["kind"]) for x in part["objects"]] \
-        + [(x, " | ".join(x["verdicts"])) for x in part["matrix"]] + [(x, x["proposal"]) for x in part["advice"]] \
+        + [(x, " | ".join(x["verdicts"])) for x in part["matrix"]] + [(x, f"{x['proposal']} | {x['ruling']}") for x in part["advice"]] \
         + [(x, " | ".join([x["problem"], x["transfer"], x["obstacle"]])) for x in part["bibliography"]]
     for i in flat:
         if i not in row:

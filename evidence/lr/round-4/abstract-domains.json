@@ -39,7 +39,7 @@
    "id": "LY-04",
    "object": "本轮的 `obs`",
    "kind": "OBSERVATION",
-   "why": "可续算的最粗观察，带自己的更新规则",
+   "why": "能给出剩余字节数、对读写续接可续算的观察中最粗的一个，带自己的更新规则",
    "refs": [
     "LRAbs.obs_exact",
     "LRAbs.normv_step"
@@ -90,7 +90,7 @@
    "operation": "读一条报文（声明 m 字节，消费 c 字节）",
    "enabled": "0 < m ≤ c，且 c 不超过未读字节数",
    "closed": "合法执行之内封闭（`LRAbs.grow_joint`）",
-   "context": "前提取决于未读字节数，所以观察必须包含它"
+   "context": "前提取决于未读字节数；观察要能判断读是否可用，就得包含它"
   },
   {
    "id": "LY-10",

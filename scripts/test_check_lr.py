@@ -255,9 +255,17 @@ class Defects4(unittest.TestCase):
         self.implication("REFUTED")["theorems"] = []
         self.assertIn("REFUTED names no theorem", self.errors())
 
-    def test_literature_without_source(self):
-        self.implication("LITERATURE_NO")["sources"] = []
-        self.assertIn("from the literature, with no source", self.errors())
+    def test_open_without_what_is_missing(self):
+        self.implication("OPEN")["premises"] = "—"
+        self.assertIn("OPEN does not say what is missing", self.errors())
+
+    def test_ruling_differs_from_report(self):
+        self.reg["decisions"]["advice"][7]["ruling"] = "ACCEPTED"
+        self.assertIn("LE-08: docs/lr-v4.md does not give", self.errors())
+
+    def test_unknown_ruling(self):
+        self.reg["decisions"]["advice"][0]["ruling"] = "DONE"
+        self.assertIn("LE-01: unknown ruling DONE", self.errors())
 
     def test_open_with_theorem(self):
         self.implication("OPEN")["theorems"] = ["LRAbs.obs_exact"]

@@ -12,28 +12,35 @@
       be updated.  [normr_exact]: the same for reads alone.
       [joint_not_coarsest], [joint_coarsest]: [joint] is that observation
       as long as no end was wrong, and not after.
-    - Partial operations.  [no_coarsest]: comparing on the continuations that
-      both allow, with nothing said of what is left, has no coarsest
-      observation.
+    - LR-F17: what is compared.  Reads alone, on what both allow: no coarsest
+      observation, for either target or both ([no_coarsest],
+      [no_coarsest_end], [no_coarsest_both]).  Reads and writes, on what both
+      allow: there is one, [obsc] ([obsc_exact], [obsc_coarsest]), but it does
+      not tell which reads are enabled ([obsc_not_enabled]).
     - Size.  [obs_many]: [2 ^ k] values at least with [S k] bytes left;
       [states_all]: with a bound they are a list.  [search_ok],
-      [bounded_decides], [bounded_targets]: for finite control and a bounded
-      backlog, whether some run meets a target is decided.
-    - No false alarm.  [local_iff]: a step is exact on every set exactly when
-      the observation tells if it is enabled and where it goes.
+      [bounded_decides], [bounded_targets]: for finite control, whether some
+      run within the bound meets a target is decided.  LR-F16: [runs_all]:
+      these are all the runs when the bound holds of the system, and
+      [fits_decides]: whether it does is decided too.  [bound_hides]: if it
+      does not, the answer is not about the system.
+    - No false alarm.  [local_iff]: a step is exact on every legal set exactly
+      when the observation tells if it is enabled and where it goes.
       [chain_exact], [local_exact], [local_propeq]: exact along the runs is
-      enough for [JDLift.PropEq]; [alarm_blame].  [obs_no_alarm]: so for
-      [obs], from any set of legal executions; [answers_alarm]: not for the
-      two answers.  [sound_enough]: "no violation" needs none of it.
-    - The joint proposition.  [sd_adequate], [sd_decides]: the first three of
-      its four parts hold together for [obs] on this domain, for finite
-      control and a bounded backlog.
+      enough for [JDLift.PropEq]; [alarm_blame].  LR-F18:
+      [grounded_not_local]: not needed.  [obs_no_alarm]: so for [obs], for all
+      enabled events; [control_no_alarm]: and for one system with its control;
+      [answers_alarm]: not for the two answers.  [sound_enough]: "no
+      violation" needs none of it.
+    - The joint proposition.  [sd_adequate], [sd_decides], [sd_decides_all]:
+      the first three of its four parts hold together for [obs] on this
+      domain; [sd_decides_safe], [sd_decides_unsafe]: a system of each kind.
     - One way.  [dom_both], [dom_top], [dom_strict]: the order "violates
       whenever" is strictly weaker than the equivalence.
     - Two targets.  [targets_apart], [both_not_from_each].
     - Contracts.  [writes_maximal]: a decidable language [M] with [Code M]
-      has all the writers that are safe with its readers, but for
-      streams of one byte ([one_byte_free]); [rfc_maximal].
+      has all the writers that are safe with all its readers of this form,
+      but for streams of one byte ([one_byte_free]); [rfc_maximal].
     - CS-38.  [parted_tuple]: the record gives the tuple of a parting.
 
     No axiom. *)
@@ -406,25 +413,161 @@ Qed.
 (** Without the number of bytes left, there is no coarsest one. *)
 Definition exec_dec (e e' : exec) : {e = e'} + {e <> e'}.
 Proof. repeat decide equality. Defined.
+(** One execution with nothing read, taken for the empty one. *)
+Definition merge (e x : exec) : exec := if exec_dec x e then Ex [] [] else x.
+Lemma merge_same e : merge e e = merge e (Ex [] []).
+Proof. unfold merge. destruct (exec_dec e e) as [_|N]; [|congruence]. destruct (exec_dec (Ex [] []) e) as [_|_]; reflexivity. Qed.
+Lemma merge_suff (Q : exec -> Prop) e : rd e = [] -> ~ Q e -> ~ Q (Ex [] []) -> ExtSuff (merge e) Q.
+Proof.
+  intros R Ne Nz x y xs _ _ A B E. set (z := Ex [] []) in *.
+  assert (Z : Legal (exts z xs) -> xs = []).
+  { destruct xs as [|(m, c) xs]; [reflexivity|]. intros K. apply (exts_ok _ z ltac:(legal)) in K. cbn in K. lia. }
+  assert (P : forall u v, (u = e \/ u = z) -> (v = e \/ v = z) -> Legal (exts u xs) -> Legal (exts v xs) -> u = v \/ (xs = [] /\ ~ Q u /\ ~ Q v)).
+  { intros u v [-> | ->] [-> | ->] Lu Lv; auto; right; auto. }
+  assert (D : x = y \/ (xs = [] /\ ~ Q x /\ ~ Q y)).
+  { unfold merge in E. destruct (exec_dec x e) as [->|Nx], (exec_dec y e) as [->|Ny]; [auto|apply P; auto|apply P; auto|auto]. }
+  destruct D as [->|(-> & X & Y)]; [reflexivity|]. cbn [exts fold_left]. tauto.
+Qed.
+Lemma none_read (e : exec) : rd e = [] -> ~ QCross e /\ ~ QEnd e.
+Proof. intros R. split; [intros (s & m & c & I & _)|intros (s & m & c & b & I & _)]; rewrite R in I; destruct I. Qed.
+
+Definition e_two : exec := Ex [(0, 2)] [].
+Definition e_ones : exec := Ex [(0, 1); (1, 2)] [].
+Lemma no_coarsest_gen (Q : exec -> Prop) (O : Type) (o : exec -> O) : ExtSuff o Q -> ~ (Q (exts e_two [(2, 2)]) <-> Q (exts e_ones [(2, 2)])) ->
+  ~ (forall e, rd e = [] -> Finer Legal (merge e) o).
+Proof.
+  intros S N H. apply N. apply (S e_two e_ones [(2, 2)]); try legal.
+  exact (eq_trans (H e_two eq_refl e_two (Ex [] []) ltac:(legal) ltac:(legal) (merge_same _)) (eq_sym (H e_ones eq_refl e_ones (Ex [] []) ltac:(legal) ltac:(legal) (merge_same _)))).
+Qed.
 Theorem no_coarsest : ~ exists (O : Type) (o : exec -> O), ExtSuff o QCross /\
   forall o' : exec -> exec, ExtSuff o' QCross -> Finer Legal o' o.
 Proof.
-  intros [O [o (S & H)]]. set (e1 := Ex [(0, 2)] []). set (e2 := Ex [(0, 1); (1, 2)] []). set (z := Ex [] []).
-  assert (L1 : Legal e1) by legal. assert (L2 : Legal e2) by legal. assert (Lz : Legal z) by legal.
-  assert (Z : forall xs, Legal (exts z xs) -> xs = []).
-  { intros [|(m, c) xs] K; [reflexivity|]. apply (exts_ok _ z Lz) in K. cbn in K. lia. }
-  assert (M : forall e, Legal e -> rd e = [] -> o e = o z).
-  { intros e L R. apply (H (fun x => if exec_dec x e then z else x)); [|exact L|exact Lz|].
-    - assert (Q : forall x y xs, (x = e \/ x = z) -> (y = e \/ y = z) -> Legal (exts x xs) -> Legal (exts y xs) -> (x = y \/ xs = [])).
-      { intros x y xs [-> | ->] [-> | ->] A B; auto; right; eauto. }
-      intros x y xs _ _ A B E. assert (D : x = y \/ xs = []).
-      { destruct (exec_dec x e) as [->|Nx], (exec_dec y e) as [->|Ny]; [auto|apply Q; auto|apply Q; auto|auto]. }
-      destruct D as [-> | ->]; [reflexivity|]. cbn [exts fold_left].
-      assert (F : forall x, x = e \/ x = z -> ~ QCross x) by (intros u [-> | ->] (s & m & c & I & _); [rewrite R in I|]; destruct I).
-      destruct (exec_dec x e) as [->|Nx], (exec_dec y e) as [->|Ny]; [reflexivity| | |subst; reflexivity]; split; intros X; exfalso; revert X; apply F; auto.
-    - destruct (exec_dec e e) as [_|N]; [|congruence]. destruct (exec_dec z e) as [_|_]; reflexivity. }
-  pose proof (S e1 e2 [(2, 2)] L1 L2 ltac:(legal) ltac:(legal) (eq_trans (M e1 L1 eq_refl) (eq_sym (M e2 L2 eq_refl)))) as X.
-  rewrite <- !qcrossb_spec in X. destruct X as (_ & X). discriminate (X eq_refl).
+  intros [O [o (S & H)]]. apply (no_coarsest_gen QCross O o S); [rewrite <- !qcrossb_spec; intros X; discriminate (proj2 X eq_refl)|].
+  intros e R. apply H, merge_suff; [exact R|apply none_read, R|apply none_read; reflexivity].
+Qed.
+Theorem no_coarsest_end : ~ exists (O : Type) (o : exec -> O), ExtSuff o QEnd /\
+  forall o' : exec -> exec, ExtSuff o' QEnd -> Finer Legal o' o.
+Proof.
+  intros [O [o (S & H)]]. apply (no_coarsest_gen QEnd O o S); [rewrite <- !qendb_spec; intros X; discriminate (proj2 X eq_refl)|].
+  intros e R. apply H, merge_suff; [exact R|apply none_read, R|apply none_read; reflexivity].
+Qed.
+Theorem no_coarsest_both : ~ exists (O : Type) (o : exec -> O), (ExtSuff o QCross /\ ExtSuff o QEnd) /\
+  forall o' : exec -> exec, ExtSuff o' QCross -> ExtSuff o' QEnd -> Finer Legal o' o.
+Proof.
+  intros [O [o ((S & _) & H)]]. apply (no_coarsest_gen QCross O o S); [rewrite <- !qcrossb_spec; intros X; discriminate (proj2 X eq_refl)|].
+  intros e R. apply H; (apply merge_suff; [exact R|apply none_read, R|apply none_read; reflexivity]).
+Qed.
+
+(** *** With writes as well, it is there without the bytes left *)
+(** Compared on what both allow, reads and writes. *)
+Definition simc (s s' : jst) : Prop := forall xs, ok (total (snd s)) xs -> ok (total (snd s')) xs -> fst (runv s xs) = fst (runv s' xs).
+Definition lost (s : jst) : bool := snd (fst s) && (fst (fst s) || begun (snd s)).
+Definition normc (s : jst) : jst := (fst s, if lost s then (if fst (fst s) then [] else [(false, 1)]) else snd s).
+
+Lemma simc_sym s s' : simc s s' -> simc s' s.
+Proof. intros H xs K K'. symmetry. apply H; assumption. Qed.
+
+Lemma lost_run xs : forall vc l l', Wf l -> Wf l' -> vc || begun l = true -> vc || begun l' = true -> ok (total l) xs -> ok (total l') xs ->
+  fst (runv ((vc, true), l) xs) = fst (runv ((vc, true), l') xs).
+Proof.
+  induction xs as [|x xs IH]; intros vc l l' W W' B B' K K'; [reflexivity|]. destruct K as (K & Ks), K' as (K' & Ks').
+  destruct (wf_step ((vc, true), l) x W K) as (W1 & T1). destruct (wf_step ((vc, true), l') x W' K') as (W1' & T1'). cbn [snd] in *.
+  unfold runv in *. cbn [fold_left]. destruct x as [m c|n]; cbn [stepv step fst snd aft] in *.
+  - assert (F : forall l, vc || begun l = true -> vc || negb (fits m l) = true) by (destruct vc; [reflexivity|]; intros [|([|], n) k] X; cbn in *; congruence).
+    rewrite (F l B), (F l' B') in *. apply IH; [exact W1|exact W1'|reflexivity|reflexivity|rewrite T1; exact Ks|rewrite T1'; exact Ks'].
+  - apply IH; [exact W1|exact W1'| | |rewrite T1; exact Ks|rewrite T1'; exact Ks']; [destruct l|destruct l']; cbn [begun app] in *; destruct vc; try reflexivity; try discriminate; assumption.
+Qed.
+
+Lemma drop_app c : forall l k, c <= total l -> drop c (l ++ k) = drop c l ++ k.
+Proof.
+  intros l. revert c. induction l as [|(f, n) l IH]; intros c k L; [cbn in L; replace c with 0 by lia; destruct k as [|(g, y) k]; reflexivity|].
+  cbn [app drop]. destruct (c =? 0); [reflexivity|]. destruct (Nat.ltb_spec c n); [reflexivity|]. apply IH. cbn in L. lia.
+Qed.
+Lemma drop_total l : Wf l -> drop (total l) l = [].
+Proof.
+  intros W. destruct (wf_drop l (total l) W) as (W1 & T). rewrite Nat.sub_diag in T. destruct (drop (total l) l) as [|(f, n) k]; [reflexivity|]. destruct W1. cbn in T. lia.
+Qed.
+
+(** One message against something longer. *)
+Lemma simc_tail v e k g n r : v && e = false -> n < k -> Wf ((g, n) :: r) -> ~ simc ((v, e), [(true, k)]) ((v, e), (g, n) :: r ++ [(true, k)]).
+Proof.
+  intros V L (P & _) H. set (m := if g then k else 1). assert (Q : 0 < m <= k) by (unfold m; destruct g; lia).
+  specialize (H [Rd m m]). cbn [ok ok1 snd total aft] in H. rewrite total_app in H. cbn [total] in H. specialize (H ltac:(lia) ltac:(lia)).
+  unfold runv in H. cbn [fold_left stepv step fits off fst snd] in H. replace (m <=? k) with true in H by (symmetry; apply Nat.leb_le; lia).
+  unfold m in H. destruct g; cbn [fits off] in H.
+  - rewrite Nat.eqb_refl in H. replace (k <=? n) with false in H by (symmetry; apply Nat.leb_gt; lia). replace (k =? n) with false in H by (symmetry; apply Nat.eqb_neq; lia).
+    destruct v, e; discriminate.
+  - replace (1 =? k) with false in H by (symmetry; apply Nat.eqb_neq; lia). destruct v, e; discriminate.
+Qed.
+
+Lemma simc_more v e l l' : lost ((v, e), l) = false -> Wf l -> Wf l' -> total l < total l' -> ~ simc ((v, e), l) ((v, e), l').
+Proof.
+  intros D W W' L H. unfold lost in D. cbn [fst snd] in D. destruct (wf_drop l' (total l) W') as (Wd & Td).
+  destruct (drop (total l) l') as [|(g, n) r] eqn:Dr; [cbn in Td; lia|]. set (k := S n).
+  assert (App : drop (total l) (l' ++ [(true, k)]) = (g, n) :: r ++ [(true, k)]) by (rewrite drop_app, Dr by lia; reflexivity).
+  destruct l as [|(f, y) l].
+  - assert (V : v && e = false) by (cbn [begun] in D; rewrite orb_false_r, andb_comm in D; exact D). cbn [total] in App, Dr. rewrite drop0 in App, Dr. subst l'.
+    apply (simc_tail v e k g n r V ltac:(unfold k; lia) Wd). intros xs K K'. apply (H (Wr k :: xs)); (split; [cbn; unfold k; lia|]); cbn [aft snd] in *; [cbn [total] in *; rewrite Nat.add_0_r in K; exact K|].
+    replace (total ((g, n) :: r) + k) with (total ((g, n) :: r ++ [(true, k)])) by (change ((g, n) :: r ++ [(true, k)]) with (((g, n) :: r) ++ [(true, k)]); rewrite total_app; cbn; lia). exact K'.
+  - destruct W as (P & F). set (t := total ((f, y) :: l)) in *. assert (Ly : y <= t) by (unfold t; cbn; lia). set (m := if f then y else 1). assert (Q : 0 < m <= t) by (unfold m; destruct f; lia).
+    assert (E1 : drop t (((f, y) :: l) ++ [(true, k)]) = [(true, k)]) by (rewrite drop_app by (unfold t; lia); unfold t; rewrite drop_total by (split; assumption); reflexivity).
+    set (v1 := v || negb (fits m ((f, y) :: l ++ [(true, k)]))). set (e1 := e || off m ((f, y) :: l ++ [(true, k)])).
+    assert (V1 : v1 && e1 = false).
+    { unfold v1, e1, m. destruct f; cbn [fits off begun] in *; [rewrite Nat.leb_refl, Nat.eqb_refl; cbn; rewrite !orb_false_r in *; rewrite andb_comm; exact D|].
+      rewrite !orb_true_r in D. rewrite andb_true_r in D. subst e. apply andb_false_r. }
+    set (v2 := v || negb (fits m (l' ++ [(true, k)]))). set (e2 := e || off m (l' ++ [(true, k)])).
+    assert (Fl : (v1, e1) = (v2, e2)).
+    { specialize (H [Wr k; Rd m t]). cbn [ok ok1 aft snd] in H. fold t in H. exact (H ltac:(unfold k; lia) ltac:(unfold k; lia)). }
+    injection Fl as E2 E3. apply (simc_tail v1 e1 k g n r V1 ltac:(unfold k; lia) Wd). intros xs K K'.
+    specialize (H (Wr k :: Rd m t :: xs)). cbn [ok ok1 aft snd] in H. fold t in H.
+    replace (t + k - t) with (total [(true, k)]) in H by (cbn; lia). replace (total l' + k - t) with (total ((g, n) :: r ++ [(true, k)])) in H by (change ((g, n) :: r ++ [(true, k)]) with (((g, n) :: r) ++ [(true, k)]); rewrite total_app; cbn [total] in *; lia).
+    specialize (H ltac:(repeat split; try lia; try exact K; unfold k; lia) ltac:(repeat split; try lia; try exact K'; unfold k; lia)).
+    unfold runv in *. cbn [fold_left stepv step fst snd] in H. rewrite E1, App in H. fold v2 e2 in H. rewrite <- E2, <- E3 in H. exact H.
+Qed.
+
+Lemma lost_flags s s' : fst s = fst s' -> lost s = true -> lost s' = true -> normc s = normc s'.
+Proof. intros E A B. unfold normc. rewrite A, B, E. reflexivity. Qed.
+
+Theorem normc_exact s s' : Wf (snd s) -> Wf (snd s') -> (simc s s' <-> normc s = normc s').
+Proof.
+  intros W W'. split.
+  - intros H. pose proof (H [] I I) as E. cbn in E. destruct (lost s) eqn:A, (lost s') eqn:B.
+    + exact (lost_flags _ _ E A B).
+    + exfalso. destruct s as ((vc, ve), l), s' as (v', l'). cbn [fst snd] in *. subst v'. unfold lost in A, B. cbn [fst snd] in A, B. apply andb_true_iff in A as (-> & A). destruct vc; [discriminate|]. cbn [orb andb] in A, B.
+      destruct l as [|([|], n) l]; try discriminate. specialize (H [Wr 1; Rd 1 1]). cbn [ok ok1 aft snd] in H. specialize (H ltac:(lia) ltac:(lia)). unfold runv in H. cbn [fold_left stepv step fst snd app fits off] in H.
+      destruct l' as [|([|], y) l']; cbn [app fits off begun] in *; [discriminate| |discriminate]. destruct W' as (P & _). replace (1 <=? y) with true in H by (symmetry; apply Nat.leb_le; lia). discriminate.
+    + exfalso. apply simc_sym in H. destruct s as ((vc, ve), l), s' as (v', l'). cbn [fst snd] in *. subst v'. unfold lost in A, B. cbn [fst snd] in A, B. apply andb_true_iff in B as (-> & B). destruct vc; [discriminate|]. cbn [orb andb] in A, B.
+      destruct l' as [|([|], n) l']; try discriminate. specialize (H [Wr 1; Rd 1 1]). cbn [ok ok1 aft snd] in H. specialize (H ltac:(lia) ltac:(lia)). unfold runv in H. cbn [fold_left stepv step fst snd app fits off] in H.
+      destruct l as [|([|], y) l]; cbn [app fits off begun] in *; [discriminate| |discriminate]. destruct W as (P & _). replace (1 <=? y) with true in H by (symmetry; apply Nat.leb_le; lia). discriminate.
+    + destruct s as (v, l), s' as (v', l'). cbn [fst snd] in *. subst v'. destruct v as (vc, ve). destruct (lt_eq_lt_dec (total l) (total l')) as [[L|L]|L].
+      * destruct (simc_more vc ve l l' A W W' L H).
+      * assert (S : normv ((vc, ve), l) = normv ((vc, ve), l')) by (apply normv_needed; [exact W|exact W'|split; [exact L|intros xs K; apply H; [exact K|cbn [snd] in *; rewrite <- L; exact K]]]).
+        unfold normc. rewrite A, B. cbn [normv] in S. unfold lost in A, B. cbn [fst snd] in A, B. rewrite A, B in S. exact S.
+      * destruct (simc_more vc ve l' l B W' W L (simc_sym _ _ H)).
+  - intros E xs K K'. pose proof (f_equal fst E) as F. cbn [normc fst] in F. destruct s as ((vc, ve), l), s' as (v', l'). cbn [fst snd] in *. subst v'.
+    apply (f_equal snd) in E. unfold normc in E. cbn [fst snd] in E. destruct (lost ((vc, ve), l)) eqn:A, (lost ((vc, ve), l')) eqn:B; unfold lost in A, B; cbn [fst snd] in A, B.
+    + apply andb_true_iff in A as (-> & A), B as (_ & B). apply lost_run; assumption.
+    + exfalso. apply andb_true_iff in A as (-> & A). destruct vc; [discriminate|]. subst l'. discriminate.
+    + exfalso. apply andb_true_iff in B as (-> & B). destruct vc; [discriminate|]. subst l. discriminate.
+    + subst l'. reflexivity.
+Qed.
+
+Definition obsc (e : exec) : jst := normc (joint e).
+Definition Contc (e e' : exec) : Prop := forall xs, ok (left_of e) xs -> ok (left_of e') xs ->
+  (QCross (grows e xs) <-> QCross (grows e' xs)) /\ (QEnd (grows e xs) <-> QEnd (grows e' xs)).
+Theorem obsc_exact e e' : Legal e -> Legal e' -> (obsc e = obsc e' <-> Contc e e').
+Proof.
+  intros L L'. unfold obsc. rewrite <- normc_exact by (apply joint_wf; assumption). unfold simc, Contc, left_of. split; intros H xs K K';
+    destruct (grows_joint xs e L K) as (M & E); destruct (grows_joint xs e' L' K') as (M' & E'); specialize (H xs K K').
+  - rewrite <- E, <- E' in H. exact (proj1 (flags_iff _ _ M M') H).
+  - rewrite <- E, <- E'. exact (proj2 (flags_iff _ _ M M') H).
+Qed.
+Corollary obsc_coarsest {O} (o : exec -> O) : (forall e e', Legal e -> Legal e' -> o e = o e' -> Contc e e') -> Finer Legal o obsc.
+Proof. intros H e e' L L' E. apply (obsc_exact e e' L L'), H; assumption. Qed.
+(** It does not tell which reads are enabled; [obs] does. *)
+Theorem obsc_not_enabled : exists e e', Legal e /\ Legal e' /\ obsc e = obsc e' /\ obs e <> obs e' /\ ok1 (left_of e) (Rd 1 1) /\ ~ ok1 (left_of e') (Rd 1 1).
+Proof.
+  exists (Ex [(0, 1); (1, 2); (2, 3)] [(0, 2, 2)]), (Ex [(0, 1); (1, 2)] [(0, 2, 2)]). split; [legal|]. split; [legal|]. split; [reflexivity|]. split; [discriminate|]. cbn. lia.
 Qed.
 
 (** ** LR35, LR38: how large it is *)
@@ -595,11 +738,63 @@ Section Bounded.
       - intros (e & (xs & q' & G & K & ->) & B). destruct (goes_path xs q s0 q' G K I) as (p & P & R). exists p. split; [exact P|].
         destruct (grows_joint xs _ Lz (okb_ok _ _ K)) as (M & J). apply (HT _ M) in B. rewrite J in B. exact (eq_trans (f_equal bad R) B). }
     destruct (within st nexts bad (length sts) (q, s0)); [left; apply E; reflexivity|right; intros C; apply E in C; discriminate].
-  Qed.
+  Defined.
   Corollary bounded_targets q : ({Can QCross (Runs q)} + {~ Can QCross (Runs q)}) * ({Can QEnd (Runs q)} + {~ Can QEnd (Runs q)}).
   Proof.
     split; [apply (bounded_decides QCross fst)|apply (bounded_decides QEnd snd)]; intros e L; rewrite (flags_spec e L); [rewrite <- qcrossb_spec|rewrite <- qendb_spec]; reflexivity.
   Qed.
+
+  (** The system itself, with no bound on what is enabled. *)
+  Definition RunsAll (q : Q) (e : exec) : Prop := exists xs q', goes q xs q' /\ ok 0 xs /\ e = grows (Ex [] []) xs.
+  (** The bound is a fact about it, not a restriction. *)
+  Definition Fits_b (q : Q) : Prop := forall xs q', goes q xs q' -> ok 0 xs -> okb 0 xs.
+  Theorem runs_all q : Fits_b q -> forall e, Runs q e <-> RunsAll q e.
+  Proof.
+    intros F e. split; intros (xs & q' & G & K & E); exists xs, q'; (split; [exact G|]); (split; [|exact E]); [exact (okb_ok _ _ K)|exact (F xs q' G K)].
+  Qed.
+
+  (** One more event is enabled and passes the bound. *)
+  Definition spill1 (t : nat) (x : ev) : bool :=
+    match x with Rd m c => (0 <? m) && (m <=? c) && (c <=? t) | Wr n => 0 <? n end && negb (aft t x <=? b).
+  Lemma spill1_ok t x : spill1 t x = true <-> ok1 t x /\ ~ aft t x <= b.
+  Proof. unfold spill1. rewrite andb_true_iff, negb_true_iff, Nat.leb_gt, <- Nat.nle_gt. destruct x; cbn [ok1 aft]; rewrite ?andb_true_iff, ?Nat.leb_le, ?Nat.ltb_lt; tauto. Qed.
+  Lemma total_run xs : forall s, Wf (snd s) -> ok (total (snd s)) xs -> Wf (snd (runv s xs)).
+  Proof. induction xs as [|x xs IH]; intros s W K; [exact W|]. destruct K as (K & Ks). destruct (wf_step s x W K) as (A & B). apply IH; [exact A|rewrite B; exact Ks]. Qed.
+  Lemma goes_app xs : forall q q1, goes q xs q1 -> forall x q2, In (x, q2) (tr q1) -> goes q (xs ++ [x]) q2.
+  Proof. induction xs as [|y xs IH]; intros q q1 G x q2 I; inversion G; subst; [econstructor; [exact I|constructor]|]. cbn. econstructor; [eassumption|]. eapply IH; eassumption. Qed.
+  Lemma ok_app xs x : forall s, Wf (snd s) -> (ok (total (snd s)) (xs ++ [x]) <-> ok (total (snd s)) xs /\ ok1 (total (snd (runv s xs))) x).
+  Proof.
+    induction xs as [|y xs IH]; intros s W; [cbn; tauto|]. cbn [app ok]. split.
+    - intros (K & Ks). destruct (wf_step s y W K) as (A & B). rewrite <- B in *. apply (IH _ A) in Ks. tauto.
+    - intros ((K & Ks) & L). destruct (wf_step s y W K) as (A & B). split; [exact K|]. rewrite <- B in *. apply (IH _ A). tauto.
+  Qed.
+  Lemma okb_app xs x : forall s, Wf (snd s) -> okb (total (snd s)) (xs ++ [x]) -> ok1 (total (snd (runv s xs))) x /\ aft (total (snd (runv s xs))) x <= b.
+  Proof.
+    induction xs as [|y xs IH]; intros s W K; [exact (proj1 K)|]. destruct K as (K & Ks). destruct (wf_step s y W (proj1 K)) as (A & B). rewrite <- B in Ks. exact (IH _ A Ks).
+  Qed.
+  Lemma first_spill xs : forall s q q', goes q xs q' -> Wf (snd s) -> ok (total (snd s)) xs ->
+    okb (total (snd s)) xs \/ exists ys q1 x q2, goes q ys q1 /\ okb (total (snd s)) ys /\ In (x, q2) (tr q1) /\ spill1 (total (snd (runv s ys))) x = true.
+  Proof.
+    induction xs as [|x xs IH]; intros s q q' G W K; [left; exact I|]. inversion G as [|? ? q1 ? ? J G']; subst. destruct K as (K & Ks). destruct (wf_step s x W K) as (A & B).
+    destruct (le_lt_dec (aft (total (snd s)) x) b) as [L|L].
+    - rewrite <- B in Ks. destruct (IH _ q1 q' G' A Ks) as [Z|(ys & q2 & y & q3 & Gy & Ky & Jy & Sy)].
+      + left. split; [split; [exact K|exact L]|]. rewrite <- B. exact Z.
+      + right. exists (x :: ys), q2, y, q3. split; [econstructor; eassumption|]. split; [split; [split; [exact K|exact L]|rewrite <- B; exact Ky]|]. split; [exact Jy|exact Sy].
+    - right. exists [], q, x, q1. split; [constructor|]. split; [exact I|]. split; [exact J|]. apply spill1_ok. split; [exact K|cbn [runv fold_left]; lia].
+  Qed.
+
+  (** Whether the bound holds of the system is itself decided. *)
+  Theorem fits_decides q : {Fits_b q} + {exists xs q', goes q xs q' /\ ok 0 xs /\ ~ okb 0 xs}.
+  Proof.
+    set (s0 := ((false, false), []) : jst). set (bad := fun x : st => existsb (fun y => spill1 (total (snd (snd x))) (fst y)) (tr (fst x))).
+    assert (E := search_ok st st_dec nexts sts bad sts_closed (q, s0) (proj2 (sts_in (q, s0)) (conj I (Nat.le_0_l b)))).
+    destruct (within st nexts bad (length sts) (q, s0)) eqn:B.
+    - right. destruct (proj1 E eq_refl) as (p & P & X). destruct (path_goes p q s0 P I) as (xs & G & K & R). unfold bad in X. apply existsb_exists in X as ((x, q2) & J & X). cbn [fst] in X.
+      rewrite R in X. exists (xs ++ [x]), q2. split; [exact (goes_app xs q _ G x q2 J)|]. apply spill1_ok in X as (X1 & X2). split; [apply (ok_app xs x s0 I); split; [exact (okb_ok _ _ K)|exact X1]|].
+      intros Z. apply X2. exact (proj2 (okb_app xs x s0 I Z)).
+    - left. intros xs q' G K. destruct (first_spill xs s0 q q' G I K) as [Z|(ys & q1 & x & q2 & Gy & Ky & J & X)]; [exact Z|exfalso].
+      assert (Y : false = true); [|discriminate Y]. apply E. destruct (goes_path ys q s0 q1 Gy Ky I) as (p & P & R). exists p. split; [exact P|]. refine (eq_trans (f_equal bad R) _). apply existsb_exists. exists (x, q2). auto.
+  Defined.
 End Bounded.
 
 (** ** LR33, LR34, LR38: when an abstract system raises no false alarm *)
@@ -709,6 +904,38 @@ Proof.
   split; [exact N|]. split; [exact Y|]. intros H. exact (N (H Y)).
 Qed.
 
+(** The answer can be right with a step that is not locally complete. *)
+Theorem grounded_not_local : let al := fun e => fst (joint e) in let op := fun x e => grow e x in let U := fun e => e = ea \/ e = Ex [(0, 1); (1, 3)] [(0, 1, 2); (2, 3, 3)] in
+  PropEq exec (bool * bool) QCross (fun o => fst o = true) (CReach exec ev op enabled U) (AReach exec (bool * bool) ev Legal al op enabled U) /\
+  ~ LocalAt exec (bool * bool) ev Legal al op enabled (Rd 2 2) U.
+Proof.
+  cbn zeta. set (v := Ex [(0, 1); (1, 3)] [(0, 1, 2); (2, 3, 3)]). split.
+  - assert (Qv : QCross v) by (rewrite <- qcrossb_spec; reflexivity).
+    split; intros _; [exists (true, false)|exists v]; (split; [|first [reflexivity|exact Qv]]); exists []; [exists v; split; [right; reflexivity|reflexivity]|right; reflexivity].
+  - intros H. destruct answers_not_ext as (La & Lb & _ & Ma & Mb & Na & Yb). destruct (H (fst (joint (grow eb (Rd 2 2))))) as (y & (x & [-> | ->] & K & ->) & E).
+    + exists eb. split; [exact Lb|]. split; [cbv; lia|]. split; [exists ea; split; [left; reflexivity|reflexivity]|reflexivity].
+    + discriminate E.
+    + cbv in K. lia.
+Qed.
+
+(** With the control of one system: the state is kept beside [obs]. *)
+Theorem control_no_alarm (Q : Type) (tr : Q -> list (ev * Q)) (U : Q * exec -> Prop) : (forall p, U p -> Legal (snd p)) ->
+  let op := fun (k : ev * Q) (p : Q * exec) => (snd k, grow (snd p) (fst k)) in
+  let G := fun (k : ev * Q) (p : Q * exec) => In k (tr (fst p)) /\ enabled (fst k) (snd p) in
+  let al := fun p : Q * exec => (fst p, obs (snd p)) in let W := fun p : Q * exec => Legal (snd p) in
+  let C := CReach (Q * exec) (ev * Q) op G U in let A := AReach (Q * exec) (Q * jst) (ev * Q) W al op G U in
+  PropEq _ _ (fun p => QCross (snd p)) (fun o => fst (fst (snd o)) = true) C A /\ PropEq _ _ (fun p => QEnd (snd p)) (fun o => snd (fst (snd o)) = true) C A.
+Proof.
+  intros HU op G al W C A. assert (Cl : forall k p, W p -> G k p -> W (op k p)) by (intros k p L (_ & K); exact (grow_legal (fst k) (snd p) L K)).
+  assert (L : forall ks k, LocalAt (Q * exec) (Q * jst) (ev * Q) W al op G k (cposts (Q * exec) (ev * Q) op G ks U)).
+  { intros ks k. assert (Lk := proj2 (local_iff (Q * exec) (Q * jst) (ev * Q) W al op G k)). apply Lk.
+    - intros (q, e) (q', e') Le Le' E (J & K). unfold al in E. cbn [fst snd] in *. injection E as <- E. pose proof (proj1 (proj1 (obs_exact e e' Le Le') E)) as T.
+      split; [split; [exact J|exact (eq_ind _ (fun t => ok1 t (fst k)) K _ T)]|]. unfold al, op. cbn [fst snd]. f_equal. exact (obs_continues e e' (fst k) Le Le' K E).
+    - intros p H. apply (creach_in (Q * exec) (ev * Q) W op G Cl U HU). exists ks. exact H. }
+  split; apply (local_propeq (Q * exec) (Q * jst) (ev * Q) W al op G Cl U); auto; intros (q, e) Le; unfold al; cbn [fst snd]; rewrite obs_flags, (flags_spec e Le); cbn [fst snd];
+    symmetry; [apply qcrossb_spec|apply qendb_spec].
+Qed.
+
 (** *** The first three parts of the joint proposition, on this domain *)
 (** docs/research-goals.md: the observation decides each target, the
     abstract verdict is the standard, and one procedure decides the systems
@@ -729,10 +956,55 @@ Proof.
   - right. exact C.
   - left. intros e R. destruct (sdsafe (obs e)) eqn:E; [reflexivity|]. destruct N. exists e. auto.
 Defined.
-(** Not empty: one writer of two messages, and a reader that joins them. *)
-Theorem sd_decides_ex : let tr := fun q => match q with 0 => [(Wr 1, 1)] | 1 => [(Wr 1, 2)] | 2 => [(Rd 1 1, 3); (Rd 2 2, 3)] | _ => [] end in
-  within (st nat) (nexts nat tr 2) (fun x => negb (sdsafe (snd x))) 5 (0, ((false, false), [])) = true.
-Proof. reflexivity. Qed.
+(** For the system itself, once the bound is known to hold of it. *)
+Corollary sd_decides_all (Q : Type) (q_dec : forall x y : Q, {x = y} + {x <> y}) (qs : list Q) (tr : Q -> list (ev * Q)) (b : nat) : (forall q, In q qs) ->
+  forall q, Fits_b Q tr b q -> {forall e, RunsAll Q tr q e -> sdsafe (obs e) = true} + {exists e, RunsAll Q tr q e /\ sdsafe (obs e) = false}.
+Proof.
+  intros A q F. destruct (sd_decides Q q_dec qs tr b A q) as [S|N]; [left|right].
+  - intros e R. apply S, (runs_all Q tr b q F), R.
+  - destruct N as (e & R & E). exists e. split; [apply (runs_all Q tr b q F), R|exact E].
+Defined.
+
+(** *** Two systems of the class: a type of control states that is a list *)
+Inductive ctl := C0 | C1 | C2 | C3 | C4.
+Definition ctl_dec (x y : ctl) : {x = y} + {x <> y}.
+Proof. decide equality. Defined.
+Definition ctls : list ctl := [C0; C1; C2; C3; C4].
+Lemma ctls_all q : In q ctls.
+Proof. destruct q; cbn; tauto. Qed.
+(** Two messages of one byte are written; they are read one by one. *)
+Definition tr_good (q : ctl) : list (ev * ctl) := match q with C0 => [(Wr 1, C1)] | C1 => [(Wr 1, C2)] | C2 => [(Rd 1 1, C3)] | C3 => [(Rd 1 1, C4)] | C4 => [] end.
+(** Or, by another choice, as one. *)
+Definition tr_bad (q : ctl) : list (ev * ctl) := match q with C2 => [(Rd 1 1, C3); (Rd 2 2, C4)] | _ => tr_good q end.
+Definition is_left {A B : Prop} (d : {A} + {B}) : bool := if d then true else false.
+
+Lemma good_fits : Fits_b ctl tr_good 2 C0 /\ Fits_b ctl tr_bad 2 C0.
+Proof.
+  split; [pose (d := fits_decides ctl ctl_dec ctls tr_good 2 ctls_all C0)|pose (d := fits_decides ctl ctl_dec ctls tr_bad 2 ctls_all C0)];
+    assert (E : is_left d = true) by (vm_compute; reflexivity); destruct d as [F|F]; [exact F|discriminate E|exact F|discriminate E].
+Qed.
+(** The decision, computed, on one safe system and one that is not. *)
+Theorem sd_decides_safe : is_left (sd_decides ctl ctl_dec ctls tr_good 2 ctls_all C0) = true /\ (exists e, RunsAll ctl tr_good C0 e /\ rd e <> []) /\
+  forall e, RunsAll ctl tr_good C0 e -> sdsafe (obs e) = true.
+Proof.
+  assert (E : is_left (sd_decides ctl ctl_dec ctls tr_good 2 ctls_all C0) = true) by (vm_compute; reflexivity). split; [exact E|]. split.
+  - exists (grows (Ex [] []) [Wr 1; Wr 1; Rd 1 1]). split; [|discriminate]. exists [Wr 1; Wr 1; Rd 1 1], C3. split; [repeat (econstructor; [left; reflexivity|]); constructor|]. split; [cbn; lia|reflexivity].
+  - intros e R. destruct (sd_decides ctl ctl_dec ctls tr_good 2 ctls_all C0) as [S|N]; [|discriminate E]. apply S, (runs_all ctl tr_good 2 C0 (proj1 good_fits)), R.
+Qed.
+Theorem sd_decides_unsafe : is_left (sd_decides ctl ctl_dec ctls tr_bad 2 ctls_all C0) = false /\ exists e, RunsAll ctl tr_bad C0 e /\ sdsafe (obs e) = false.
+Proof.
+  assert (E : is_left (sd_decides ctl ctl_dec ctls tr_bad 2 ctls_all C0) = false) by (vm_compute; reflexivity). split; [exact E|].
+  destruct (sd_decides ctl ctl_dec ctls tr_bad 2 ctls_all C0) as [S|(e & R & N)]; [discriminate E|]. exists e. split; [apply (runs_all ctl tr_bad 2 C0 (proj2 good_fits)), R|exact N].
+Qed.
+(** With a bound that the system passes, the answer is not about it. *)
+Theorem bound_hides : (forall e, Runs ctl tr_bad 1 C0 e -> sdsafe (obs e) = true) /\ (exists e, RunsAll ctl tr_bad C0 e /\ sdsafe (obs e) = false) /\ ~ Fits_b ctl tr_bad 1 C0.
+Proof.
+  assert (A : forall e, Runs ctl tr_bad 1 C0 e -> sdsafe (obs e) = true).
+  { assert (E : is_left (sd_decides ctl ctl_dec ctls tr_bad 1 ctls_all C0) = true) by (vm_compute; reflexivity).
+    destruct (sd_decides ctl ctl_dec ctls tr_bad 1 ctls_all C0) as [S|N]; [exact S|discriminate E]. }
+  destruct sd_decides_unsafe as (_ & e & R & N). split; [exact A|]. split; [exists e; auto|]. intros F.
+  apply (runs_all ctl tr_bad 1 C0 F) in R. rewrite (A e R) in N. discriminate N.
+Qed.
 
 (** ** LR35: one-way guarantees need an order, not a partition *)
 Definition leb2 (a b : bool * bool) : Prop := (fst a = true -> fst b = true) /\ (snd a = true -> snd b = true).

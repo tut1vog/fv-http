@@ -57,11 +57,12 @@
    "notion": "不动点完备",
    "definition": "反复走到底之后仍不产生误差",
    "gives": "对任意长的运行，抽象可达集就是实际可达集的像",
-   "here": "`obs` 从任意一组合法执行出发都成立",
+   "here": "`obs` 从任意一组合法执行出发都成立，操作是全部可用的读写；加上具体系统的控制也成立（`LRAbs.control_no_alarm`）",
    "status": "HOLDS",
    "refs": [
     "LRAbs.local_exact",
-    "LRAbs.obs_no_alarm"
+    "LRAbs.obs_no_alarm",
+    "LRAbs.control_no_alarm"
    ]
   },
   {
@@ -69,12 +70,12 @@
    "notion": "局部完备",
    "definition": "只对实际出现的输入要求完备",
    "gives": "足以保证报出的违反为真",
-   "here": "沿运行逐步成立即可；它是充分条件，对单条性质不是必要条件",
+   "here": "沿运行逐步成立即可；它是充分条件，不是必要条件：某一步不局部完备，答案仍可以是对的",
    "status": "CONDITIONAL",
    "refs": [
     "LRAbs.chain_exact",
     "LRAbs.local_propeq",
-    "JDLift.pointwise_not_needed"
+    "LRAbs.grounded_not_local"
    ]
   },
   {
