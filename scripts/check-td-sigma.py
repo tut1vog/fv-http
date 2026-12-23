@@ -27,12 +27,13 @@ import json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td-sigma"
-FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03"]
+FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04"]
 REPORT = "docs/td-sigma-v1.md"
 REPORT2 = "docs/td-sigma-ii-a-v1.md"
 REPORT3 = "docs/td-sigma-v0.1.md"
 REPORT4 = "docs/td-sigma-v0.2.md"
 REPORT5 = "docs/td-sigma-v0.3.md"
+REPORT6 = "docs/td-sigma-v0.4.md"
 EVALV = "theories/TSEval.v"
 CAND = "theories/TSCand.v"
 TEMPLATE = f"{DIR}/theory-template.md"
@@ -109,7 +110,7 @@ def is_theorem(r):
 
 def load():
     reg = {n: json.loads(read(f"{DIR}/{n}.json")) for n in FILES}
-    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3), read(REPORT4), read(REPORT5)
+    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3), read(REPORT4), read(REPORT5), read(REPORT6)
 
 
 def constructors(path, name):
@@ -141,7 +142,7 @@ def counts(rows, ph):
             "judged": c(10, "✓"), "conditional": c(11, "✓"), "independent": c(12, "✓")}
 
 
-def check(reg, template, report, report2="", report3="", report4="", report5=""):
+def check(reg, template, report, report2="", report3="", report4="", report5="", report6=""):
     errs = []
     err = errs.append
     ch, th, hc, lv, rl, ob, ia, v1, v2 = (reg[n] for n in FILES[:9])
@@ -1299,13 +1300,252 @@ def check(reg, template, report, report2="", report3="", report4="", report5="")
         if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report5):
             err(f"{REPORT5}: does not name {i}")
 
+    # TD-Σ v0.4
+    v4 = reg.get("v04", {})
+    IVV = "theories/TSIV.v"
+    TASKS6 = [f"TDS{i}" for i in range(61, 71)]
+    if [t.get("id") for t in v4.get("tasks", [])] != TASKS6:
+        err("v04: the tasks are not TDS61 .. TDS70")
+    for t in v4.get("tasks", []):
+        if t.get("status") != "DONE":
+            err(f"v04: {t.get('id')} is not DONE")
+        refs(f"v04 {t.get('id')}", t.get("refs", []), need=True)
+
+    IVB = "implementations/interfaces/IVBoth.v"
+    ivb = read(IVB) if os.path.isfile(os.path.join(REPO, IVB)) else None
+
+    def ivref(who, r):
+        """IVBoth.name: checked in the file when it is present, else the snapshot names its commit."""
+        if ivb is not None:
+            if not re.search(rf"\b(?:Theorem|Lemma|Definition)\s+{re.escape(r.split('.', 1)[1])}\b", ivb):
+                err(f"{who}: {r} is not in {IVB}")
+        elif not re.search(r"@[0-9a-f]{7,}", v4.get("iv_snapshot", {}).get("version", "")):
+            err(f"{who}: {r} is cited from unmerged material without its commit")
+
+    def anyref(who, rs, need=False):
+        own = [r for r in rs if not r.startswith("IVBoth.")]
+        refs(who, own, need=need and not rs)
+        for r in rs:
+            if r.startswith("IVBoth."):
+                ivref(who, r)
+
+    # TDS61: the record format and the sample records
+    fm = v4.get("record_format", {})
+    if fm.get("keys") != ["wr", "rd"] or [f.get("key") for f in fm.get("fields", [])] != ["wr", "rd"]:
+        err("v04 record format: the keys are not wr, rd")
+    refs("v04 record format", [fm.get("refuses")] if fm.get("refuses") else [], need=True)
+    recs = {}
+    try:
+        sample = json.loads(read(fm.get("file", "")))
+    except (OSError, ValueError):
+        sample = {}
+        err(f"v04 record format: {fm.get('file')} is not a JSON file")
+    if sample.get("format") != fm.get("id"):
+        err("v04 records: the format is not the registered one")
+    for x in sample.get("records", []):
+        who = f"v04 record {x.get('id')}"
+        if sorted(k for k in x if k != "id") != ["rd", "wr"]:
+            err(f"{who}: a record has only wr and rd")
+        if not all(isinstance(p, list) and len(p) == 2 and all(isinstance(n, int) and n >= 0 for n in p) for p in x.get("wr", [])) or \
+                not all(isinstance(p, list) and len(p) == 3 and all(isinstance(n, int) and n >= 0 for n in p) for p in x.get("rd", [])):
+            err(f"{who}: wr is a list of pairs and rd of triples of numbers")
+            continue
+        recs[x.get("id")] = (x["wr"], x["rd"])
+    for m in sorted(set(CASE.findall(json.dumps(sample, ensure_ascii=False)))):
+        err(f"{fm.get('file')}: names the case {m}")
+    for x in v4.get("record_outputs", []):
+        who = f"v04 output {x.get('record')} {x.get('asked')}"
+        if x.get("record") not in recs:
+            err(f"{who}: no such record")
+            continue
+        if not is_theorem(x.get("ref", "")):
+            err(f"{who}: {x.get('ref')} is not a theorem")
+            continue
+        w, r = recs[x["record"]]
+        stmt = re.sub(r"\s+", " ", proof_text(f"theories/{x['ref'].split('.')[0]}.v", x["ref"].rsplit(".", 1)[1]).split("Proof.", 1)[0])
+        lit = "JDDomain.Ex [" + "; ".join(f"({a}, {b})" for a, b in w) + "] [" + "; ".join(f"({s}, {m}, {c})" for s, m, c in r) + "]"
+        if lit not in stmt and not (x["ref"].startswith("TSOut.") and any(
+                n in stmt and jdex(n) == (w, r) for n in ["skip2", "close4", "agree", "split4"])):
+            err(f"{who}: the statement of {x['ref']} is not about this record")
+        if not legal(w, r):
+            if x.get("v_all") != "REFUSED":
+                err(f"{who}: the record is not legal, it is refused")
+            continue
+        t = qcross(w, r) if x.get("asked") == "CQC" else qend(w, r)
+        if x.get("v_all") != f"V_ANSWER {'true' if t else 'false'}":
+            err(f"{who}: {x.get('v_all')} is not what the target gives on the record")
+
+    # TDS62: the closure of the execution path, recomputed
+    cl = v4.get("closure", {})
+    ctext = {}
+
+    def ctxt(m):
+        if m not in ctext:
+            p = f"theories/{m}.v"
+            ctext[m] = re.sub(r"\(\*.*?\*\)", "", read(p), flags=re.S) if os.path.isfile(os.path.join(REPO, p)) else None
+        return ctext[m]
+
+    def cimports(m):
+        t = ctxt(m) or ""
+        first = [x.split(".")[0] for x in re.findall(r"^\s*Import\s+([A-Z][\w.]*)\s*\.", t, re.M)]
+        rest = [y for x in re.findall(r"From FvHttp Require (?:Import |Export )?([^.]*)\.", t) for y in x.split()]
+        return first + rest
+
+    def cbody(m, n):
+        t = ctxt(m)
+        if t is None:
+            return None
+        b = re.search(rf"^\s*(?:Definition|Fixpoint|Inductive|Record|Let)\s+{re.escape(n)}\b(.*?)\.\s*$", t, re.M | re.S)
+        return b[1] if b else None
+
+    seenc, todo = set(), [tuple(r.split(".")[0::len(r.split(".")) - 1]) for r in cl.get("roots", [])]
+    while todo:
+        m, n = todo.pop()
+        if (m, n) in seenc:
+            continue
+        b = cbody(m, n)
+        if b is None:
+            continue
+        seenc.add((m, n))
+        for M, _, x, y in re.findall(r"\b([A-Z]\w*)\.(?:([A-Z]\w*)\.)?([A-Za-z_][\w']*)|\b([A-Za-z_][\w']*)\b", b):
+            if M and ctxt(M) is not None:
+                todo.append((M, x))
+                continue
+            nm = x if M else y
+            for cm in [m] + cimports(m):
+                if cbody(cm, nm) is not None:
+                    todo.append((cm, nm))
+                    break
+    if not seenc:
+        err("v04 closure: the roots are not definitions")
+    for f in cl.get("forbidden", []):
+        if tuple(f.split(".")) in seenc:
+            err(f"v04 closure: the execution path reaches {f}")
+    for m, n in seenc:
+        if CASE.search(cbody(m, n) or ""):
+            err(f"v04 closure: {m}.{n} names a case")
+    if cl.get("status") == "PROVED":
+        err("v04 closure: a textual closure is at most CONDITIONAL")
+
+    # TDS63
+    pk = v4.get("package", {})
+    if pk.get("task") != "ET-VERDICT" or pk.get("status") not in ("PREPARED", "DRAFT"):
+        err("v04 package: an ET-VERDICT package, prepared, not submitted by TD")
+    for x in pk.get("items", []):
+        refs(f"v04 package {x.get('item')}", x.get("refs", []), need=True)
+    if not pk.get("limits"):
+        err("v04 package: the limits are missing")
+
+    # TDS64, TDS65
+    infam2 = {m.get("id"): m.get("family") for m in v2.get("members", [])}
+    me_cls = sorted(x.get("cls") for x in v4.get("model_explanations", []))
+    want_me = sorted([x.get("id") for x in v3.get("reevaluation", []) if x.get("after") == "MODEL_EXPLANATION"] +
+                     [x.get("id") for x in v2.get("rereview", {}).get("items", []) if x.get("after") == "MODEL_EXPLANATION"])
+    if me_cls != want_me:
+        err(f"v04: the model explanations are not {want_me}")
+    for x in v4.get("model_explanations", []):
+        who = f"v04 model explanation {x.get('cls')}"
+        if x.get("family") != infam2.get(x.get("member")):
+            err(f"{who}: {x.get('member')} is in {infam2.get(x.get('member'))}")
+        among(who, x.get("interface"), ["COMPUTED", "PROPOSITIONAL", "NONE"], "interface")
+        if (x.get("interface") == "NONE") != (x.get("family") is None):
+            err(f"{who}: a member has an interface exactly when it is in a family")
+        if x.get("interface") == "COMPUTED" and x.get("family") != "EF-D1":
+            err(f"{who}: only EF-D1 has a computed record")
+        if not is_theorem(x.get("native", "")):
+            err(f"{who}: {x.get('native')} is not a theorem")
+        if x.get("output"):
+            refs(who, [x["output"]], need=True)
+    for x in v4.get("expressibility", []):
+        who = f"v04 {x.get('id')}"
+        among(who, x.get("status"), ["EXPRESSED", "NOT_EXPRESSIBLE", "MODULE_ONLY"], "expressibility")
+        refs(who, [x.get("ref")], need=True)
+        if (x.get("status") == "EXPRESSED") != bool(x.get("via")):
+            err(f"{who}: an expressed conclusion names the output it goes through, and only then")
+
+    # TDS66
+    sn = v4.get("iv_snapshot", {})
+    norm = lambda t: re.sub(r"\s+", " ", t or "").strip()
+    for k in ["Leaves", "Settled"]:
+        m = re.search(rf"^Definition {k}\b.*?\.\s*$", read(IVV), re.M | re.S)
+        if not m or norm(m[0]) != norm(sn.get(k)):
+            err(f"v04 iv snapshot: TSIV.{k} is not the text of {IVB}")
+        if ivb is not None:
+            m2 = re.search(rf"^Definition {k}\b.*?\.\s*$", ivb, re.M | re.S)
+            if not m2 or norm(m2[0]) != norm(sn.get(k)):
+                err(f"v04 iv snapshot: {k} is not the text of {IVB}")
+    if not re.search(r"@[0-9a-f]{7,}", sn.get("version", "")):
+        err("v04 iv snapshot: the version names a branch and commit")
+    mids = [m.get("id") for m in v4.get("missing_iv", [])]
+    for x in v4.get("iv_correspondence", []):
+        who = f"v04 {x.get('id')}"
+        anyref(who, x.get("iv", []) + x.get("td", []), need=True)
+        among(who, x.get("status"), ["PROVED", "CONDITIONAL", "OPEN"], "correspondence status")
+        for r in x.get("td", []):
+            if not (r.startswith("TSIV.") and is_theorem(r)):
+                err(f"{who}: {r} is not a theorem of TSIV")
+        if x.get("status") != "PROVED" and not x.get("conditions"):
+            err(f"{who}: a conditional correspondence states its conditions")
+        for m in re.findall(r"\bMI-\d+", " ".join(x.get("conditions", []))):
+            among(who, m, mids, "missing IV theorem")
+        if "reads_unique" in " ".join(x.get("td", [])) and not any("settled" in r.lower() for r in x.get("iv", [])):
+            err(f"{who}: uniqueness needs Settled from IV")
+    for m in v4.get("missing_iv", []):
+        for k in ["theorem", "impl", "needed_by", "known"]:
+            if not m.get(k, "").strip():
+                err(f"v04 {m.get('id')}: {k} is missing")
+
+    # TDS67, TDS68
+    for f in v4.get("component_facts", []):
+        who = f"v04 {f.get('id')}"
+        among(who, f.get("grade"), [g.get("id") for g in v3.get("grades", [])], "evidence grade")
+        for k in ["source", "scope", "grade_condition", "direction"]:
+            if not f.get(k, "").strip():
+                err(f"{who}: {k} is missing")
+        if not f.get("premises"):
+            err(f"{who}: the premises are missing")
+    for a in v4.get("assumptions", []):
+        who = f"v04 {a.get('id')}"
+        among(who, a.get("status"), v4.get("assumption_statuses", []), "assumption status")
+        if not a.get("basis", "").strip():
+            err(f"{who}: no basis")
+        if a.get("status") == "UNKNOWN" and re.search(r"\b(?:hap|ngx)_\w+", a.get("basis", "")) and "N8u2" not in a.get("basis", ""):
+            err(f"{who}: an unknown assumption does not cite a proof")
+
+    # TDS69
+    ex4 = v4.get("example", {})
+    kinds4 = [s.get("kind") for s in ex4.get("steps", [])]
+    for k in ["INDEPENDENT_FACT", "CANDIDATE_THEOREM", "CANDIDATE_OUTPUT", "MISSING"]:
+        if k not in kinds4:
+            err(f"v04 example: no {k} step")
+    for s in ex4.get("steps", []):
+        if s.get("ref"):
+            anyref(f"v04 example {s.get('kind')}", [s["ref"]], need=True)
+    among("v04 example", ex4.get("result"), ["ANSWERED", "UNDECIDED"], "example result")
+    if ex4.get("result") == "ANSWERED" and "MISSING" in kinds4:
+        err("v04 example: an answer with a missing fact")
+
+    # TDS70
+    if [q.get("id") for q in v4.get("core_questions", [])] != ["TD-Q1", "TD-Q2", "TD-Q3"] or \
+            not all(q.get("answer", "").strip() for q in v4.get("core_questions", [])):
+        err("v04: the core questions are not TD-Q1 .. TD-Q3, each answered")
+    if [p.get("task") for p in v4.get("plan", [])] != ["ET-VERDICT", "ET-EXPLAIN"]:
+        err("v04: the plan is not decided for ET-VERDICT and ET-EXPLAIN separately")
+    if v4.get("decision", {}).get("pre_review") != "NOT_READY":
+        err("v04 decision: this round does not enter the formal pre-review")
+    for i in TASKS6 + [x.get("id") for x in v4.get("iv_correspondence", [])] + mids + \
+             [f.get("id") for f in v4.get("component_facts", [])] + [a.get("id") for a in v4.get("assumptions", [])] + \
+             [x.get("id") for x in v4.get("expressibility", [])] + [ex4.get("id", "")] + [pk.get("id", "")] + list(recs):
+        if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report6):
+            err(f"{REPORT6}: does not name {i}")
+
     # Σ-P1: case ids only in the historical correspondence
     for n in FILES:
         if n == "historical-correspondence":
             continue
         for m in sorted(set(CASE.findall(json.dumps(reg[n], ensure_ascii=False)))):
             err(f"{n}.json: names the case {m}")
-    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3), (REPORT4, report4), (REPORT5, report5)]:
+    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3), (REPORT4, report4), (REPORT5, report5), (REPORT6, report6)]:
         for m in sorted(set(CASE.findall(text))):
             err(f"{name}: names the case {m}")
 
@@ -1353,8 +1593,8 @@ def summary(reg):
 
 
 def main():
-    reg, template, report, report2, report3, report4, report5 = load()
-    errs = check(reg, template, report, report2, report3, report4, report5)
+    reg, template, report, report2, report3, report4, report5, report6 = load()
+    errs = check(reg, template, report, report2, report3, report4, report5, report6)
     if "--report" in sys.argv:
         print("\n".join(summary(reg)))
     for e in errs:

@@ -152,3 +152,34 @@
 | `TSOut.Out.explain_correct`、`TSOut.Out.explain_iff` | 计算出的判断就是 TSEval.D1 的结果；从不是冲突 | — |
 | `TSOut.Out.v_exec_no_sys`、`TSOut.Out.v_sys_no_rec`、`TSOut.Out.exec_sys_consistent` | 执行判断与系统判断分开计算，两者都回答时相同；`TSOut.Out.exec_without_sys`：一个回答、另一个未决是可能的 | — |
 | `TSOut.Out.out_skip2` 等九个实例 | 原始输入上的完整记录 | `out_system` 等需要 decideAlpha 的判定 |
+
+<!-- entry results-main 1206 -->
+- **TD-Σ v0.4：实际候选能力与独立证据对应（TDS61–TDS70）。** 第一次接上已证明的独立组件语义：IV 的 `Leaves`（接受之后剩下的是输入的末尾）与 `Settled`（接受与到达方式无关）逐字重述在 `TSIV` 中。读方的接受满足 `Leaves` 时，连成的 D1 读记录合法，执行入口接受它；满足 `Settled` 时记录唯一（`TSIV.reads_legal`、`TSIV.reads_unique`）。HAProxy 两条都有（没有改写时），nginx 只有 `Leaves`（N8u2）。对实际组件，Q-CROSS、Q-END 的答案取决于写方报文边界，它没有独立来源，所以从独立事实到候选判断的示例结果是未决；缺的 IV 定理登记为 MI-1 至 MI-4。四项模型解释中只有 HC-05 能经候选接口表达。ET-VERDICT 的提交包（记录格式、样例、定义闭包审计）已整理，交 JD/JDC 判断。见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md)。
+
+<!-- entry results-proved 1311 -->
+- TDS66、TDS69（TD-Σ v0.4）：满足 `Leaves` 的读方给出合法的 D1 读记录，被执行入口接受；满足 `Settled` 时记录唯一；两个由写方边界决定答案的例子。全部不含公理。
+
+<!-- entry roadmap-done 2008 -->
+| 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 进行中（草稿 PR）：IV 的 Leaves、Settled 接入 D1 记录，示例结果未决；ET-VERDICT 提交包交 JD/JDC；缺的 IV 定理 MI-1 至 MI-4 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
+
+<!-- entry limitations-scope 3332 -->
+- **独立证据（TD-Σ v0.4）**：IVBoth.v 不在本仓库的构建中，`Leaves`、`Settled` 是逐字重述；写方边界没有来源，对实际组件的判断未决；接受连成的记录不能表示跳过字节的读；nginx 的记录不唯一（N8u2）；定义闭包审计是文本上的。见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md) 第 8 节。
+
+<!-- entry architecture-relations 6976 -->
+| IV 的接受（Leaves、Settled）→ D1 读记录 → TD-Σ 的执行入口（TD-Σ v0.4） | 定理：`TSIV.reads_legal`、`TSIV.reads_unique`、`TSIV.reads_explained` | `theories/TSIV.v`、`evidence/td-sigma/v04.json` | 每次接受消耗字节（MI-1）；nginx 的分段无关性（MI-2，N8u2）；写方边界（MI-3） |
+
+<!-- entry guide-paths 8164 -->
+19. [`td-sigma-v0.4.md`](td-sigma-v0.4.md)：TD-Σ v0.4 报告，独立的组件语义能让候选多说什么。第 2 节是 IV 的对应与缺的定理，第 3 节是从独立事实到判断的示例。定理从 `theories/TSIV.v` 的 `reads_legal` 读起。
+
+<!-- entry theorems-lines 3321 -->
+
+## 独立证据 TD-Σ v0.4（TDS66、TDS69）
+
+见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSIV.reads_legal`、`TSIV.reads_explained` | 读方的接受连成合法的 D1 读记录，执行入口接受它 | `Leaves`；每次接受消耗字节；写方首尾相接写完整条流 |
+| `TSIV.reads_unique` | 读记录由字节流唯一确定 | `Settled` |
+| `TSIV.reads_no_skip` | 这样的记录中每条读都停在消耗的末尾 | — |
+| `TSIV.one_two_messages`、`TSIV.one_one_message` | 同一份读记录，写方边界不同，答案相反 | — |

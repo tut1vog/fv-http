@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4, self.report5 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -689,6 +689,43 @@ class Defects(unittest.TestCase):
     def test_v03_report_missing(self):
         self.report5 = self.report5.replace("MC-6", "MC6")
         self.assertIn("does not name MC-6", self.errors())
+
+    # TD-Σ v0.4
+    def test_v04_snapshot_differs(self):
+        self.reg["v04"]["iv_snapshot"]["Leaves"] = "Definition Leaves := True."
+        self.assertIn("TSIV.Leaves is not the text of", self.errors())
+
+    def test_v04_output_wrong(self):
+        next(x for x in self.reg["v04"]["record_outputs"] if x["record"] == "ER-7" and x["asked"] == "CQC")["v_all"] = "V_ANSWER false"
+        self.assertIn("v04 output ER-7 CQC: V_ANSWER false is not what the target gives", self.errors())
+
+    def test_v04_output_other_record(self):
+        next(x for x in self.reg["v04"]["record_outputs"] if x["record"] == "ER-6" and x["asked"] == "CQC")["record"] = "ER-7"
+        self.assertIn("is not about this record", self.errors())
+
+    def test_v04_closure_forbidden(self):
+        self.reg["v04"]["closure"]["forbidden"].append("JCLocal.t1_cross")
+        self.assertIn("the execution path reaches JCLocal.t1_cross", self.errors())
+
+    def test_v04_closure_proved(self):
+        self.reg["v04"]["closure"]["status"] = "PROVED"
+        self.assertIn("at most CONDITIONAL", self.errors())
+
+    def test_v04_interface_none_in_family(self):
+        next(x for x in self.reg["v04"]["model_explanations"] if x["cls"] == "HC-05")["interface"] = "NONE"
+        self.assertIn("v04 model explanation HC-05: a member has an interface exactly when", self.errors())
+
+    def test_v04_unique_without_settled(self):
+        next(x for x in self.reg["v04"]["iv_correspondence"] if x["id"] == "IVC-2")["td"].append("TSIV.reads_unique")
+        self.assertIn("v04 IVC-2: uniqueness needs Settled", self.errors())
+
+    def test_v04_example_answered(self):
+        self.reg["v04"]["example"]["result"] = "ANSWERED"
+        self.assertIn("an answer with a missing fact", self.errors())
+
+    def test_v04_plan_merged(self):
+        self.reg["v04"]["plan"] = self.reg["v04"]["plan"][:1]
+        self.assertIn("ET-VERDICT and ET-EXPLAIN separately", self.errors())
 
 
 if __name__ == "__main__":
