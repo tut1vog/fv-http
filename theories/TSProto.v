@@ -39,7 +39,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes JDDomain JDCarrier JCLocal JCComp TDContract TDAlphaDef TDAlphaMulti TDAlphaReach TDAlphaEntry TDBeta TSFamily.
-From FvHttp Require SDGeneric SDTrans MTSDCarrier.
+From FvHttp Require SDGeneric SDTrans MTSDCarrier TDAlpha.
 Import ListNotations.
 
 (** ** TDS15: the prototype *)
@@ -97,10 +97,10 @@ Theorem t1_sound q : Sound lexec question truth t1T q.
 Proof.
   intros x _. destruct (t1_exact (ex x)) as (C & E).
   assert (K : forall b, Says1 lexec question t1T q x b -> (truth q x <-> b = true)).
-  { intros b H. destruct q as [| |k j]; cbn in H |- *.
-    - exact (bool_iff _ _ _ C H).
-    - exact (bool_iff _ _ _ E H).
-    - rewrite origin_t1. rewrite H. split; intros; assumption. }
+  { intros b H. destruct q as [| |k j].
+    - cbn in H |- *. exact (bool_iff _ _ _ C H).
+    - cbn in H |- *. exact (bool_iff _ _ _ E H).
+    - unfold Says1 in H. cbn [says t1T alpha t1_says truth] in H |- *. rewrite origin_t1, H. tauto. }
   split; [intros H; exact (proj2 (K _ H) eq_refl)|intros H T; discriminate (proj1 (K _ H) T)].
 Qed.
 
@@ -108,10 +108,10 @@ Theorem tb_sound q : Sound lexec question truth tbT q.
 Proof.
   intros x _.
   assert (K : forall b, Says1 lexec question tbT q x b -> (truth q x <-> b = true)).
-  { intros b H. destruct q as [| |k j]; cbn in H |- *.
-    - exact (bool_iff _ _ _ (table_cross (ex x)) H).
-    - exact (bool_iff _ _ _ (table_end (ex x)) H).
-    - rewrite table_origin, H. split; intros; assumption. }
+  { intros b H. destruct q as [| |k j].
+    - cbn in H |- *. exact (bool_iff _ _ _ (table_cross (ex x)) H).
+    - cbn in H |- *. exact (bool_iff _ _ _ (table_end (ex x)) H).
+    - unfold Says1 in H. cbn [says tbT alpha tb_says truth] in H |- *. rewrite table_origin, H. tauto. }
   split; [intros H; exact (proj2 (K _ H) eq_refl)|intros H T; discriminate (proj1 (K _ H) T)].
 Qed.
 
@@ -130,10 +130,13 @@ Proof. destruct i; [apply sd_sound|apply t1_sound|apply tb_sound]. Qed.
 Theorem fam_no_conflict l x q : ~ Conflict lexec question tid fam app l x q.
 Proof. apply (sound_no_conflict _ _ truth _ _ _ _ _ _ app_dom). intros i _. apply fam_sound. Qed.
 
+Lemma fam_dom i x : dom lexec question (fam i) x.
+Proof. destruct i; exact I. Qed.
+
 Theorem fam_agree i j x q b c : Says1 lexec question (fam i) q x b -> Says1 lexec question (fam j) q x c -> b = c.
 Proof.
-  intros H H'. pose proof (sound_says _ _ _ _ _ _ (fam_sound i q) I H) as A.
-  pose proof (sound_says _ _ _ _ _ _ (fam_sound j q) I H') as B. destruct b, c; try reflexivity.
+  intros H H'. pose proof (sound_says _ _ _ _ _ _ _ (fam_sound i q) (fam_dom i x) H) as A.
+  pose proof (sound_says _ _ _ _ _ _ _ (fam_sound j q) (fam_dom j x) H') as B. destruct b, c; try reflexivity.
   - discriminate (proj1 B (proj2 A eq_refl)).
   - discriminate (proj1 A (proj2 B eq_refl)).
 Qed.
@@ -169,7 +172,7 @@ Proof. reflexivity. Qed.
 Theorem product_t1 e e' : t1_obs e = t1_obs e' <-> (sd_hop e, t1_obs e, table e) = (sd_hop e', t1_obs e', table e').
 Proof.
   split; [intros E; rewrite !sd_factor, !tb_factor, E; reflexivity|].
-  intros E. injection E as _ E _. exact E.
+  intros E. exact (f_equal (fun t => snd (fst t)) E).
 Qed.
 
 Theorem union_is_t1 x q b : Answer lexec question tid fam app all x q b <-> Says1 lexec question t1T q x b.
@@ -194,7 +197,7 @@ Proof.
   exact (proj2 (cross_sd e (alpha_legal F W R e G Y)) C).
 Qed.
 
-Corollary entry_sd W R a e : decideAlpha W R a = Guaranteed -> Sys W R e -> MTSDCarrier.SDsafe (sd_hop e) /\ ~ QEnd e.
+Corollary entry_sd W R a e : decideAlpha W R a = TDAlpha.Guaranteed -> Sys W R e -> MTSDCarrier.SDsafe (sd_hop e) /\ ~ QEnd e.
 Proof. intros D. exact (alpha_sd _ W R e (decideAlpha_guar W R a D)). Qed.
 
 Corollary alpha_t1 F W R e : GuarR F W R -> Sys W R e -> t1_cross (t1_obs e) = false /\ t1_end (t1_obs e) = false.
