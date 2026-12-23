@@ -25,14 +25,16 @@
       [pdelay_code]; none of the four can be turned round
       ([longs_no_byte_delay], [graded_delay], [staged_delay], [abb_no_delay]).
       [persist_prefix]: without the end of the input every delay is lost.
-      [look_iff]: the bytes a serving reader looks at are the byte delay.
+      [look_iff]: the bytes a serving reader needs for the declared end are
+      the byte delay; [look_end_only]: not those for consuming or closing.
       [stream_online]: for finite languages, [Stream] and full service is
       the online decoder of ILOnline.
     - LR16.  [over_read]: the outcome of TD-alpha does not see consumption
       over the declared end; [full_record]: under [Tight] it does not need to.
-    - LR17, LR18.  [hfull_reads]: a reader that serves every stream in full
-      satisfies [HReads]; the gap of [hreads_not_needed] is that of readers
-      that stop.
+    - LR17, LR18, LR-F07.  [hfull_reads]: a reader whose declared ends serve
+      every stream in full satisfies [HReads].  This says nothing of where
+      it gets to ([hfull_not_reached]); with [Valid] and [Tight] a read
+      starts at every boundary ([hfull_record], [hfull_reached]).
     - LR19.  [conj_not_mixed]: the contracts of two languages do not give
       that of their union.
     - LR-F06.  [neg_dir], [neg_finite].
@@ -322,8 +324,8 @@ Proof.
   rewrite concat_app in E. unfold fix_input in E. rewrite firstn_concat in E. exact E.
 Qed.
 
-(** LR17, LR18: where every stream is served, the demand at every history is
-    needed. *)
+(** LR17, LR18: where every stream is served by the declared ends, the demand
+    holds at every history. *)
 Theorem hfull_reads M hr : HFull M hr -> HReads M hr.
 Proof. intros F hs x ts Fh Mx Ft. destruct (hfull_at M hr hs x ts F Fh Mx Ft) as (c & k & -> & _). reflexivity. Qed.
 
@@ -657,6 +659,41 @@ Proof.
     pose proof (f_equal (@length byte) E) as Y. rewrite !length_firstn in Y. rewrite !firstn_all2 in E by lia. exact E.
 Qed.
 
+(** [LookOn] speaks of the declared end only.  Here no byte after the message
+    matters to it, and consumption and closing depend on the length of the
+    whole input, whatever number of bytes is looked at. *)
+Definition parity : rdesc := fun s =>
+  match s with [] => None | _ => if Nat.even (length s) then Some (1, length s, true) else Some (1, 1, false) end.
+
+Theorem look_end_only : let M := fun x => x = [ax] in
+  Valid parity /\ Tight parity /\ Serves M parity /\ (forall n, LookOn M n parity) /\
+  forall n, exists ts ts' c c', Forall M ts /\ Forall M ts' /\
+    firstn (1 + n) (concat ([ax] :: ts)) = firstn (1 + n) (concat ([ax] :: ts')) /\
+    parity (concat ([ax] :: ts)) = Some (1, c, true) /\ parity (concat ([ax] :: ts')) = Some (1, c', false) /\ c <> c'.
+Proof.
+  cbn zeta. assert (E : forall s m c k, parity s = Some (m, c, k) -> m = 1 /\ (k = false -> c = 1) /\ 1 <= c <= length s).
+  { intros [|a s] m c k E; [discriminate E|]. unfold parity in E. destruct (Nat.even _); injection E as <- <- <-; cbn [length]; repeat split; (discriminate || lia). }
+  assert (R : forall n, Forall (fun x => x = [ax]) (repeat [ax] n)) by (intros n; apply Forall_forall; intros z I; exact (repeat_spec _ _ _ I)).
+  assert (C : forall n, concat (repeat [ax] n) = repeat ax n) by (induction n as [|n IH]; [reflexivity|cbn; f_equal; exact IH]).
+  split; [|split; [|split; [|split]]].
+  - intros s m c k H. destruct (E _ _ _ _ H) as (-> & _ & B). lia.
+  - intros s m c k H K. destruct (E _ _ _ _ H) as (-> & A & _). exact (A K).
+  - intros x ts -> _. cbn [concat app length]. unfold parity. destruct (Nat.even _); eauto.
+  - intros n x ts x' ts' m c k m' c' k' _ _ _ _ A B _. destruct (E _ _ _ _ A) as (-> & _). destruct (E _ _ _ _ B) as (-> & _). reflexivity.
+  - intros n. exists (repeat [ax] (S (2 * n))), (repeat [ax] (2 * n)), (S (S (2 * n))), 1.
+    split; [apply R|split; [apply R|]].
+    assert (P : forall k, concat ([ax] :: repeat [ax] k) = repeat ax (S k)) by (intros k; cbn [concat app repeat]; f_equal; apply C).
+    rewrite !P. split; [|split; [|split; [|lia]]].
+    + assert (Q : forall k, 1 + n <= k -> firstn (1 + n) (repeat ax k) = repeat ax (1 + n)).
+      { intros k K. replace k with (1 + n + (k - (1 + n))) by lia. rewrite repeat_app, firstn_app, repeat_length, Nat.sub_diag, firstn_O, app_nil_r.
+        apply firstn_all2. rewrite repeat_length. lia. }
+      rewrite !Q by lia. reflexivity.
+    + unfold parity. cbn [repeat]. change (ax :: ax :: repeat ax (2 * n)) with (repeat ax (S (S (2 * n)))). rewrite repeat_length.
+      replace (S (S (2 * n))) with (2 * S n) by lia. rewrite Nat.even_mul. cbn [Nat.even orb]. reflexivity.
+    + unfold parity. cbn [repeat]. change (ax :: repeat ax (2 * n)) with (repeat ax (S (2 * n))). rewrite repeat_length.
+      rewrite Nat.even_succ, <- Nat.negb_even, Nat.even_mul. reflexivity.
+Qed.
+
 (** No number of bytes is enough for {a, ab, bb}: every reader that serves
     it needs the end of the input, or an unbounded part of it. *)
 Theorem abb_no_look r n : Serves abb r -> ~ LookOn abb n r.
@@ -696,22 +733,68 @@ Proof.
   - intros T. specialize (T [one; ax; one; ax] 2 3 false eq_refl eq_refl). discriminate T.
 Qed.
 
-(** Under [Tight] full service is reading exactly the messages written. *)
+(** Under [Valid] and [Tight] the outcome [Finished] is the record of exactly
+    the messages written. *)
+Lemma finished_reads r : Valid r -> Tight r -> forall w i f p, WOk w -> length (concat w) <= f -> explain i r w = Finished ->
+  map fst (go f r p (concat w)) = wmsgs p w.
+Proof.
+  intros V T. induction w as [|x t IH]; intros i f p O Lf H.
+  - destruct f as [|f]; [reflexivity|]. cbn [go concat]. destruct (r []) as [((m, c), k)|] eqn:E; [|reflexivity].
+    destruct (V _ _ _ _ E) as (A & B & C). cbn in C. lia.
+  - inversion_clear O as [|? ? Nx Ot]. assert (Lx : 0 < length x) by (destruct x; [congruence|cbn; lia]).
+    cbn [explain] in H. destruct (r (concat (x :: t))) as [((m, c), k)|] eqn:E; [|discriminate].
+    destruct (m =? length x) eqn:Q; [|discriminate]. apply Nat.eqb_eq in Q. subst m.
+    cbn [concat] in Lf. rewrite length_app in Lf. destruct f as [|f]; [lia|]. cbn [go]. rewrite E. cbn [map fst wmsgs]. f_equal.
+    destruct k; [destruct t; [reflexivity|discriminate]|].
+    rewrite (T _ _ _ _ E eq_refl). cbn [concat]. rewrite skipn_app_len. apply (IH (S i)); [exact Ot|lia|exact H].
+Qed.
+
 Theorem full_record M r : Lang M -> Valid r -> Tight r -> Full M r -> forall w, Forall M w ->
   map fst (rd (sys w r)) = wmsgs 0 w.
+Proof. intros L V T F w Fw. exact (finished_reads r V T w 0 _ 0 (writes_ok M w L Fw) (le_n _) (F w Fw)). Qed.
+
+(** ** LR-F07: what is declared and where the reader gets to *)
+(** For readers with state in the scope of TD-alpha, full service is the
+    record of exactly the messages written, so a read starts at every
+    message boundary. *)
+Theorem hfull_record M hr : Lang M -> (forall h, Valid (hr h) /\ Tight (hr h)) -> HFull M hr -> forall w, Forall M w ->
+  map fst (rd (hsys w hr)) = wmsgs 0 w.
 Proof.
-  intros L V T F. apply full_iff in F as (S & G).
-  assert (K : forall w f p, Forall M w -> length (concat w) <= f -> map fst (go f r p (concat w)) = wmsgs p w).
-  { induction w as [|x t IH]; intros f p Fx Lf.
-    - destruct f as [|f]; [reflexivity|]. cbn [go concat]. destruct (r []) as [((m, c), k)|] eqn:E; [|reflexivity].
-      destruct (V _ _ _ _ E) as (A & B & C). cbn in C. lia.
-    - inversion_clear Fx as [|? ? Mx Ft]. destruct (S x t Mx Ft) as (c & k & E).
-      assert (Lx : 0 < length x) by (destruct x; [destruct (L _ Mx eq_refl)|cbn; lia]).
-      cbn [concat] in Lf. rewrite length_app in Lf. destruct f as [|f]; [lia|]. cbn [go]. rewrite E. cbn [map fst wmsgs]. f_equal.
-      destruct k.
-      + destruct t as [|y t]; [reflexivity|]. pose proof (G x (y :: t) _ _ _ Mx Ft ltac:(discriminate) E). discriminate.
-      + rewrite (T _ _ _ _ E eq_refl). cbn [concat]. rewrite skipn_app_len. apply IH; [exact Ft|lia]. }
-  intros w Fw. exact (K w _ 0 Fw (le_n _)).
+  intros L S F w Fw. destruct (fix_scope hr (concat w) S) as (V & T).
+  exact (finished_reads _ V T w 0 _ 0 (writes_ok M w L Fw) (le_n _) (F w Fw)).
+Qed.
+
+Lemma wmsgs_at hs x ts : forall p, In (p + length (concat hs), p + length (concat hs) + length x) (wmsgs p (hs ++ x :: ts)).
+Proof.
+  induction hs as [|h hs IH]; intros p; cbn [app concat wmsgs].
+  - left. cbn [length]. f_equal; lia.
+  - right. rewrite length_app. replace (p + (length h + length (concat hs))) with (p + length h + length (concat hs)) by lia. apply IH.
+Qed.
+
+Theorem hfull_reached M hr : Lang M -> (forall h, Valid (hr h) /\ Tight (hr h)) -> HFull M hr ->
+  forall hs x ts, Forall M hs -> M x -> Forall M ts ->
+  exists c, In (length (concat hs), length (concat hs) + length x, c) (rd (hsys (hs ++ x :: ts) hr)).
+Proof.
+  intros L S F hs x ts Fh Mx Ft. assert (W : Forall M (hs ++ x :: ts)) by (apply Forall_app; auto).
+  pose proof (wmsgs_at hs x ts 0) as I. apply (eq_ind_r (fun l => In _ l)) with (2 := hfull_record M hr L S F _ W) in I. apply in_map_iff in I as (((a, b), c) & E & I).
+  exists c. injection E as -> ->. exact I.
+Qed.
+
+(** Without [Tight]: one-byte messages, each declared right, two bytes
+    taken.  Full service and [HReads] hold, and the second message is never
+    the start of a read. *)
+Definition strider : hdesc := fun _ s => match s with [] => None | [_] => Some (1, 1, false) | _ => Some (1, 2, false) end.
+
+Theorem hfull_not_reached : let M := fun x => x = [ax] in
+  (forall h, Valid (strider h)) /\ HFull M strider /\ HReads M strider /\
+  rd (hsys [[ax]; [ax]; [ax]] strider) = [(0, 1, 2); (2, 3, 3)] /\ ~ Tight (strider []).
+Proof.
+  cbn zeta. assert (F : HFull (fun x => x = [ax]) strider).
+  { intros w. generalize (concat w) at 1. intros s F. generalize 0. induction F as [|x t -> F IH]; intros i; [reflexivity|].
+    destruct F as [|y t -> F]; exact (IH (S i)). }
+  split; [|split; [exact F|split; [exact (hfull_reads _ _ F)|split; [reflexivity|]]]].
+  - intros h [|a [|b s]] m c k E; try discriminate E; injection E as <- <- _; cbn; lia.
+  - intros T. specialize (T [ax; ax] 1 2 false eq_refl eq_refl). discriminate T.
 Qed.
 
 (** ** LR19: two languages *)

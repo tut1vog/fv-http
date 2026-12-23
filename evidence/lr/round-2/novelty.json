@@ -54,8 +54,7 @@
     "LI-14",
     "LI-15",
     "LI-16",
-    "LI-37",
-    "LI-38"
+    "LI-37"
    ],
    "mathematics": "N1",
    "mechanisation": "N1",
@@ -70,7 +69,8 @@
     "LI-18",
     "LI-20",
     "LI-21",
-    "LI-22"
+    "LI-22",
+    "LI-39"
    ],
    "mathematics": "N1",
    "mechanisation": "N1",
@@ -95,13 +95,25 @@
    "items": [
     "LI-25",
     "LI-26",
-    "LI-27"
+    "LI-40",
+    "LI-41"
    ],
    "mathematics": "N1",
    "mechanisation": "N1",
    "domain": "N2",
    "review_status": "SELF_ASSESSED",
-   "reason": "可达性恢复必要性是常规现象；完整服务使可达性限制多余，是有用的领域判据",
+   "reason": "完整服务推出合同，是有用的领域判据；声明与消费的区别使它不能直接读成可达性",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-27"
+   ],
+   "mathematics": "UNASSESSED",
+   "mechanisation": "UNASSESSED",
+   "domain": "UNASSESSED",
+   "review_status": "SELF_ASSESSED",
+   "reason": "定理在 PR 554 中，合入后再评",
    "condition": "无"
   },
   {
@@ -132,6 +144,19 @@
   },
   {
    "items": [
+    "LI-38",
+    "LI-42",
+    "LI-43"
+   ],
+   "mathematics": "UNASSESSED",
+   "mechanisation": "UNASSESSED",
+   "domain": "UNASSESSED",
+   "review_status": "SELF_ASSESSED",
+   "reason": "未决，无从评价",
+   "condition": "无"
+  },
+  {
+   "items": [
     "LC-31"
    ],
    "mathematics": "UNASSESSED",
@@ -139,7 +164,7 @@
    "domain": "N3",
    "review_status": "CANDIDATE",
    "reason": "收窄后的陈述：任意两组 RFC 允许的选择，都接受时给出等价的请求与相同的剩余字节，双方都可以是宽松配置。「一个严格解析器接受的报文，对一族接收方只有一种分帧」已有更早的公开证明（LK-56），不再作为候选的一部分",
-   "condition": "候选；须独立评审，并由熟悉两边模型的人核对 LK-56 的互不包含"
+   "condition": "候选；须独立评审；双向包含关系（LI-42、LI-43）未决"
   }
  ],
  "general_mathematics": [],
