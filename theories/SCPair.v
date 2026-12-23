@@ -18,7 +18,7 @@
       followed by anything it reads that write's view and leaves exactly
       what follows) satisfies both [SD_pair] and SD 1.0 on every
       execution over [W].
-    - [pair_not_sd10]: [SD_pair] does not give SD 1.0.  A back end that
+    - [sdpair_not_sd10]: [SD_pair] does not give SD 1.0.  A back end that
       answers and closes ([Expect.be_eclose]) is [Refine.gamma]-safe,
       hence [SD_pair]-safe, but [pi] reports a boundary violation: the
       bytes it discards on close are counted as consumed by its message
@@ -138,7 +138,7 @@ Proof. apply qw_ok_ctl_wider, w_get_ok. Qed.
 Lemma pi_close_eq : pi [w_get; w_get] be_close 3 = Hop (h1_w [26; 52]) (h1_r [52] [52]).
 Proof. vm_compute. reflexivity. Qed.
 
-Theorem pair_not_sd10 :
+Theorem sdpair_not_sd10 :
   TSCand.SD_pair (qw_ok_ctl, be_close) /\ Forall qw_ok_ctl [w_get; w_get] /\
   BoundaryViolation (pi [w_get; w_get] be_close 3).
 Proof.
@@ -185,12 +185,12 @@ Proof.
 Qed.
 
 (** ** Both directions fail, so the two are incomparable *)
-Theorem pair_sd10_incomparable :
+Theorem sdpair_sd10_incomparable :
   (exists F be, TSCand.SD_pair (F, be) /\ ~ SD10sys F be) /\
   (exists F be, SD10sys F be /\ ~ TSCand.SD_pair (F, be)).
 Proof.
   split.
-  - exists qw_ok_ctl, be_close. destruct pair_not_sd10 as (A & Fw & B). split; [exact A|].
+  - exists qw_ok_ctl, be_close. destruct sdpair_not_sd10 as (A & Fw & B). split; [exact A|].
     intros S. exact (S 3 _ Fw B).
   - exists qw_ok, be_relabel. destruct sd10_not_pair as (A & B). split; [|exact B].
     intros fuel ws Hws. apply sd10_of_pos, A, Hws.
