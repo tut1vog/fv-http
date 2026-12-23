@@ -192,10 +192,11 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 异构候选 TD-Σ v0.1（TDS31–TDS40） | 交叉评审接受（整改 TDS-F11–F15），未冻结：17 项理论的审阅、12 个成员的 P_Σ、S_Σ、SD_Σ、成员定理与对应、成员清单、安全谓词登记、解释能力登记，LE-09 至 LE-17、LE-19 的采用登记；`make check-td-sigma` | [`td-sigma-v0.1.md`](td-sigma-v0.1.md) |
 | 评价接口 TD-Σ v0.2（TDS41–TDS50） | 完成，待交叉评审：两个评价族、四种输出、七项 PARTIAL 的重新审查、解释依据链与假设对照、JDC 1.2 提交草案；预审 NOT_READY | [`td-sigma-v0.2.md`](td-sigma-v0.2.md) |
 | 输出记录与评价准备 TD-Σ v0.3（TDS51–TDS60） | 进行中（草稿 PR）：输出记录与两个入口、完整实例、C6、C7、C9 登记、IV 对应、HC-04、HC-07、HC-10 的模型解释；ET-VERDICT、ET-EXPLAIN 都 NOT_READY | [`td-sigma-v0.3.md`](td-sigma-v0.3.md) |
-| 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 进行中（草稿 PR）：IV 的 Leaves、Settled 接入 D1 记录（接口 CONDITIONAL，端到端 OPEN），示例结果未决；ET-VERDICT 提交包交 JD/JDC 预审；MI-1、MI-2 由 IV-V-A 研究 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
+| 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 完成，交叉评审有条件通过（整改 TDS-F27–F31）：IV 的 Leaves、Settled 接入 D1 记录（接口 CONDITIONAL，端到端 OPEN），示例结果未决；ET-VERDICT 提交包交 JD/JDC 预审；MI-1、MI-2 由 IV-V-A 研究 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
 | 具体实现验证 IV-III-C2（IV-F39–IV-F41、IV131–IV140） | 完成：调用者 `h1_process_demux` 有了独立的语义（缓冲区、偏移、删除、拥塞、对端关闭），任意有限运行都与一个请求结果一致（H8k10；完整内容只对完成的请求）；正文调用从 C 合同导出；调用最多五步返回；五种结束分开，资源退出是非确定性的过近似；标签机上有完整运行与其余各种结束的见证（H8k11）；H8k4 缩小为“C 循环的每一趟就是调用者的一步”；HAProxy 实现语义版本 0.5。下一步 IV-III-FINAL（闭合） | [`iv-hap-v5.md`](iv-hap-v5.md) |
-| 实际组件的语义对应 TD-Σ v0.5（TDS71–TDS80） | 进行中（草稿 PR）：IV 读方定理在同一内核中进入候选；写方 S0 待接入；ET-VERDICT-0.4 获 JD/JDC 有条件准入（AD-02） | [`td-sigma-v0.5.md`](td-sigma-v0.5.md) |
+| 实际组件的语义对应 TD-Σ v0.5（TDS71–TDS80） | 完成，交叉评审接受（整改 TDS-F32–F36）：IV 读方定理在同一内核中进入候选；写方 S0 为 CONDITIONAL；ET-VERDICT-0.4 获 JD/JDC 有条件准入（AD-02） | [`td-sigma-v0.5.md`](td-sigma-v0.5.md) |
 | 具体实现验证 IV-III-FINAL（IV-F42–IV-F47、IV141–IV150） | 完成：HAProxy 阶段性闭合。资源退出命名并登记为过近似，正文合同的连接条件按来源分开；证明链、C 合同接口与剩余前提各汇总成一张表；解析完成的请求的接口 `Reports`、`QuietReports`、`Returned`，含原始字节与剩余输入的保证；每种正文、每种结束各有见证；HAProxy 实现语义版本 1.0。下一步 IV-IV | [`iv-hap-final.md`](iv-hap-final.md) |
+| 第一份历史解释报告 TD-Σ v0.6（TD-L2-I） | 进行中（草稿 PR）：CL.0 主张的逐项报告，后果部分为条件解释；前提收紧为充要条件；前端字节接到 C 合同 | [`td-sigma-v0.6.md`](td-sigma-v0.6.md) |
 | 具体实现验证 IV-IV（IV-F48–IV-F50、IV151–IV160） | 完成：跨实现接口审计。输入与剩余字节、结束方式、增量解析、分段无关性、C 证明与可信前提逐项对照；同时引用两份语义的例子与检查；能力矩阵。IV 阶段性冻结：不启动 IV-V，由具体候选的需求按列出的条件重新打开 | [`iv-iv.md`](iv-iv.md) |
 | 独立评价基准 EB-I（EB01–EB10） | 交叉评审有条件通过，已按 EB-F01–F05 修订：既有要求的追踪，统计单元，候选无关的事实层格式，证据标准，角色与独立性，封存与生命周期，两级证据上限，检查程序与合成缺陷；`make check-eb` | [`eb-v1.md`](eb-v1.md) |
 | 独立评价基准 EB-II-A（EB11–EB20） | 交叉评审通过：字段映射，预先登记的选材，开发性试编码，证据充分性、未定案原因与来源独立性的统计，七条契约修订建议 | [`eb-ii-a-v1.md`](eb-ii-a-v1.md) |
@@ -216,6 +217,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 标准安全性 HS-II-A（HS11–HS20） | RFC 9112 发送方覆盖清单（含规范强度与“超集”项）、H1-v1 写方的覆盖审计、`RfcSends`、H1-v1 与 H1-v2 的对应、`Allowed` 在扩展域上的接受与唯一性、π 的忠实性、H1-v2 上的 `SelfDelim` 与 NO、剩余义务 HS-O1–HS-O6；交叉评审有条件通过，HS-F05–F09 已整改 | [`hs-ii-a-v1.md`](hs-ii-a-v1.md) |
 | HTTP 标准安全性 HS-II-B（HS21–HS30） | RFC 9110/9112 分帧条款清单（发送方与接收方两侧）、`theories/Grammar.v` 对 RFC ABNF 的逐条审计与四类区分、字节层规范发送方 `SpecSends`、覆盖定理、接收方分帧义务 `RfcReads` 与 `RfcFramesOn`、头部与报文结束位置的边界正确性、H1-v3 上的 NO 与非空性、新增义务 HS-O7–HS-O8；`scripts/check-hs.sh` | [`hs-ii-b-v1.md`](hs-ii-b-v1.md) |
 | HTTP 标准安全性 HS-II-C（HS31–HS40） | `spec_end` 前提的机器审计（`SpecFrames`）、正文表示与分帧的分离见证、只约束合规流的接收方义务与它同局部边界正确性的等价及其反单调性、形式化接收方族满足义务（HS-O7、HS-O8 在该族内闭合，新增规范对应假设 HS-O9）、Content-Length 与 chunked 两种分帧的非空性见证、H1-v4 上的 NO；交叉评审有条件通过，HS-F14–F17 已整改；`scripts/check-hs.sh` | [`hs-ii-c-v1.md`](hs-ii-c-v1.md) |
+| HTTP 标准安全性 HS-III-A（HS41–HS50） | 可复用执行语义盘点（`INVCore`、`Prefix`、`backend`）、RFC 9110/9112 请求生命周期与连接管理义务清单、独立于实现的执行域 `XStep`、执行状态到 SD 1.0 的观察映射与非平凡性见证、可达状态上的边界不变量、动态执行与静态报文模型的两条单向结论、条件的三层登记与 `PrefixStable` 独立性的机器证明、H1-v5 上的条件性 NO 与非空性、HS-O5 拆分与新增义务 HS-O10–HS-O13；交叉评审有条件通过，HS-F18–F22 已整改；`scripts/check-hs.sh` | [`hs-iii-a-v1.md`](hs-iii-a-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

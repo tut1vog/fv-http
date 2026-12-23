@@ -256,6 +256,7 @@ flowchart TD
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
 | RFC 文法（字节层规范发送方与接收方义务）→ SD 1.0 边界（HS-II-B） | 已证（H1-v3 域）：`HSSpec.spec_sends_covered`、`HSSpec.spec_end_framed`、`HSSpec.spec_end`、`HSSpec.hs_reduction_reader`、`HSSpec.hs_h1v3_no` | `theories/HSSpec.v` | 文法与 RFC ABNF 的对应（HS-O6） |
 | 字节层接收方义务 ⇄ RFC 读方关系 `Allowed`（HS-II-C） | 已证（合规域）：`HSRecv.frames_end`、`HSRecv.frames_on_iff`、`HSRecv.be_spec_frames`、`HSRecv.hs_h1v4_no` | `theories/HSRecv.v` | 执行步骤（HS-O3）、带状态读方与 π（HS-O5） |
+| 分帧义务 + 流式接受稳定性 → 执行级 SD 1.0 边界（HS-III-A） | 已证（H1-v5 执行域）：`HSExec.x_boundary`、`HSExec.xpi_boundary`、`HSExec.hs_h1v5_no`、`HSExec.xreader_needs_prefix_stable` | `theories/HSExec.v` | 响应方向与 Expect（HS-O3 余项）、带状态读方（HS-O11）、关闭与写入竞争（HS-O12） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

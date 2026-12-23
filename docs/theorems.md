@@ -2821,6 +2821,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSIVLink.hap_chain` | 同上，HAProxy 的读方 | IncOk、QuietOk；QuietReports |
 | `TSIV.consumes_reads` | 有 Consumes 时接受链就是 Reads 记录 | — |
 
+## 历史解释报告 TD-Σ v0.6（TD-L2-I）
+
+见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2.cl0_iff_skip`、`TSL2.cl0_iff_skip_sp` | nginx 转发 Kettle 载荷后，后端读出 POST（无内容）与 GET /evil 当且仅当它跳过这一请求的内容，否则读出带内容的一条 POST | 一条连接、一条转发请求、strict |
+| `TSL2.skip_is_cl0` | 跳过这一请求内容的读法，等于把 Content-Length 读成 0 | 载荷 |
+| `TSL2.w_cl_valid`、`TSL2.kw_valid_sp` | 客户端请求与转发请求都是一条 strict 请求 | 载荷 |
+| `TSL2Link.cl0_c` | 上述结论在规格 `SpecUpstream.bufs` 为这一输入算出的字节上成立；C 代码写出这些字节靠外部 VST 合同 | 输入对应、NGX_OK、部分正确性；接到读方还要 MI3-P1 与传输 |
+| `TSL2Link.joint_model` | 全部条件在模型中同时成立的一个见证 | 模型层，不是一次 C 执行 |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
@@ -3047,6 +3059,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `MachCnt.HW_cnt`、`MachCatch.mcall_cnt` | 结果不依赖所有请求共用的加固计数器 | `mcfg_ok`、`ccs_cnt`（H8k1） |
 | `MachIncWit.delayed`、`MachIncWit.not_prompt` | 一次调用拒绝时，恢复调用可以仍在等待 | 语义实例的见证 |
 | `MachIncWit.conn_twice`、`MachIncWit.rewritten` | Connection 的改写不是幂等的；分段到达时交付的字段值可以与一次到达时不同 | 见证；Connection 解析是手工转写 |
+
+## HTTP 标准安全性 HS-III-A（HS41–HS50）
+
+见 [`hs-iii-a-v1.md`](hs-iii-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSExec.be_spec_prefix_stable` | 形式化的接收方族满足流式接受稳定性：接受之后追加字节不改变结果 | — |
+| `HSExec.x_boundary` | 执行的每个可达状态上，消费掉的字节恰好是发送方的前 k 条报文，接受位置恰好是累积边界的前 k 项 | 发送方报文都在域内，接收方满足 `XReader`（分帧义务 + `PrefixStable`） |
+| `HSExec.hop_firstn_boundary` | 严格递增的累积边界取前 k 项时，载体上的 `HopSI` 与 `Exclusive` 成立 | 边界严格递增 |
+| `HSExec.xpi_boundary` | 每个可达状态的观察满足 `HopSI` 与 `Exclusive` | 同 `x_boundary`，且每条报文非空 |
+| `HSExec.hs_exec_reduction`、`HSExec.hs_h1v5_no`、`HSExec.hs_h1v5_not_yes` | 任意发送方类（报文非空）上执行域的 NO；H1-v5（规范发送方）上的 NO | 执行域成员资格 |
+| `HSExec.hs_h1v5_nonvacuous` | 两跳、每跳一条 Content-Length 与一条 chunked 请求、接收方是 `be_spec lenient_req` 的执行在域内，每跳取出两条且无走私 | 具体实例 |
+| `HSExec.x_read_at` | 在分帧义务下，对已到达字节的任何一次接受恰好消费当前这条报文 | 发送方报文在域内，`BoundaryOn` |
+| `HSExec.x_reads_reachable`、`HSExec.x_full_reach` | 「写完整条流再逐条读」的状态可达；对最宽容的 RFC 解析器无需额外假设 | `XReader`，且接收方在每条报文起点接受 |
+| `HSExec.be_spec_lenient_accepts` | 最宽容的 RFC 解析器接受任何规范报文加任意后缀，并停在报文末尾 | `SpecSends` |
+| `HSExec.xpi_can_violate`、`HSExec.be_half_not_reader` | 每五个字节接受一次的接收方在可达状态上使 `HopSI` 不成立；它违反分帧义务 | 具体实例 |
+| `HSExec.xreader_needs_prefix_stable` | 存在满足分帧义务、违反 `PrefixStable` 的接收方，它在可达状态上产生边界违例：只有分帧义务不足以得到动态安全性（必要性未证） | 具体实例 |
 
 ## 具体实现验证 IV-III-C2（IV131–IV140）
 
