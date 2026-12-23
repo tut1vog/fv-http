@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks of the literature review and theoretical positioning (docs/lr-v1.md,
-LR01-LR10, and docs/lr-v2.md, LR11-LR20) against their registries
-evidence/lr/round-1/*.json and evidence/lr/round-2/*.json.
+LR01-LR10, docs/lr-v2.md, LR11-LR20, and docs/lr-v3.md, LR21-LR30) against
+their registries evidence/lr/round-*/*.json.
 
   - every entry fills its fields, every identifier is used once, and every
     level, novelty and kind of access is a registered value;
@@ -23,6 +23,12 @@ evidence/lr/round-1/*.json and evidence/lr/round-2/*.json.
   - whether a relation holds, where its proof is, its class and its novelty
     are separate; a refuted relation, one proved outside main and an open
     one are never shown among those that hold;
+  - round 3: every external theorem gives its statement, quantifiers,
+    premises, conclusion, shape and how much of it was read; a REFUTED or
+    PROVED implication names a theorem and an OPEN one what is missing; each
+    is assessed once; at least two works besides verilith have a theorem
+    here; every work with a theorem has a trusted base; the wording allowed
+    and refused for LC-31 stands in the report;
   - the report names every claim, correspondence and reference, and gives
     each correspondence its registered level and each claim its novelty.
 
@@ -34,6 +40,7 @@ import json, os, re, sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR, DOC = "evidence/lr/round-1", "docs/lr-v1.md"
 DIR2, DOC2 = "evidence/lr/round-2", "docs/lr-v2.md"
+DIR3, DOC3 = "evidence/lr/round-3", "docs/lr-v3.md"
 NAMES = ["scope", "claims", "bibliography", "search-log", "correspondence", "novelty"]
 LEVELS = {"EXACT", "INSTANCE", "COROLLARY", "CONDITIONAL", "ANALOGY", "SEPARATED", "OPEN"}
 NOVELTY = {"N0", "N1", "N2", "N3", "N4", "UNASSESSED"}
@@ -366,8 +373,124 @@ def check2(reg, doc, first):
     return sorted(set(errs), key=errs.index)
 
 
+NAMES3 = ["bibliography", "external-theorems", "semantic-mapping", "implications", "trusted-base", "novelty", "decisions"]
+TASKS3 = {f"LR{i}" for i in range(21, 31)}
+VERILITH = {"LB-41", "LB-44"}
+FIELDS3 = {
+    "bibliography": [f for f in FIELDS["bibliography"]] + ["public_date", "revision"],
+    "external-theorems": ["id", "ref", "name", "at", "statement", "quantifiers", "premises", "conclusion", "shape", "read"],
+    "ours": ["id", "theorem", "statement", "quantifiers", "premises", "conclusion"],
+    "mapping": ["id", "aspect", "ours", "theirs", "relation", "note"],
+    "implications": ["id", "left", "relation", "right", "status", "premises", "witness"],
+    "trusted-base": ["id", "ref", "specification", "trusted_model", "toolchain", "axioms", "outside", "checked_here"],
+    "decisions": ["id", "task", "question", "answer", "evidence"],
+}
+
+
+def load3():
+    return {n: json.loads(read(f"{DIR3}/{n}.json")) for n in NAMES3}, read(DOC3)
+
+
+def check3(reg, doc, first, second):
+    """Round 3; [first] and [second] hold the registries it cites."""
+    errs = []
+    err = errs.append
+    ext, mapping, nov, dec = reg["external-theorems"], reg["semantic-mapping"], reg["novelty"], reg["decisions"]
+    part = {"bibliography": reg["bibliography"]["references"], "external-theorems": ext["theorems"], "ours": mapping["ours"],
+            "mapping": mapping["mapping"], "implications": reg["implications"]["implications"],
+            "trusted-base": reg["trusted-base"]["entries"], "decisions": dec["answers"]}
+    for k, xs in part.items():
+        for x in xs:
+            for f in FIELDS3[k]:
+                if x.get(f) in (None, "", [], {}):
+                    err(f"{k} {x.get('id', '?')}: {f} is missing or empty")
+    if errs:
+        return errs
+
+    books = {b["id"] for b in first["bibliography"] + second["bibliography"] + part["bibliography"]}
+    earlier = {x["id"] for k in ("claims", "bibliography", "correspondence") for x in first[k]}
+    earlier |= {x["id"] for x in second["bibliography"] + second["correspondence"] + second["implications"]["implications"]
+                + second["semantics"]["definitions"] + second["decisions"]["answers"]}
+    flat = [x["id"] for xs in part.values() for x in xs]
+    for i in sorted({i for i in flat if flat.count(i) > 1 or i in earlier}):
+        err(f"{i}: used twice")
+    every = set(flat) | earlier
+
+    for b in part["bibliography"]:
+        if b["access"] not in ACCESS or b["kind"] not in KINDS or not b["link"].startswith("https://"):
+            err(f"{b['id']}: unknown access or kind, or no stable link")
+    for q in reg["bibliography"]["queries"]:
+        for i in q["kept"]:
+            if i not in books:
+                err(f"{q['id']}: {i} is not a registered reference")
+    for x in part["external-theorems"]:
+        if x["ref"] not in books:
+            err(f"{x['id']}: {x['ref']} is not a registered reference")
+        if x["shape"] not in ext["shapes"] or x["read"] not in ext["read"]:
+            err(f"{x['id']}: unknown shape or way of reading")
+    works = {x["ref"] for x in part["external-theorems"]}
+    if len(works - VERILITH) < 2:
+        err("external-theorems: fewer than two works besides verilith")
+    for w in sorted(works - {x["ref"] for x in part["trusted-base"]}):
+        err(f"{w}: a theorem is quoted and no trusted base is given")
+    for x in part["ours"]:
+        if not known(x["theorem"]):
+            err(f"{x['id']}: no such theorem {x['theorem']}")
+    for x in part["mapping"]:
+        if x["relation"] not in mapping["relation"]:
+            err(f"{x['id']}: unknown relation {x['relation']}")
+    for x in part["implications"]:
+        if x["status"] not in reg["implications"]["status"]:
+            err(f"{x['id']}: unknown status {x['status']}")
+        if (x["status"] == "OPEN") == bool(x["theorems"]):
+            err(f"{x['id']}: {x['status']} {'names a theorem' if x['theorems'] else 'names no theorem'}")
+        if x["status"] == "OPEN" and x["premises"] in NOTHING:
+            err(f"{x['id']}: OPEN does not say what is missing")
+        for r in x["theorems"]:
+            if not known(r):
+                err(f"{x['id']}: no such theorem {r}")
+    if missing := TASKS3 - {x["task"] for x in dec["answers"]}:
+        err(f"no answer for {', '.join(sorted(missing))}")
+    for x in dec["answers"]:
+        for i in x["evidence"]:
+            if i not in every:
+                err(f"{x['id']}: {i} is not registered")
+    judged = [i for x in nov["assessments"] for i in x["items"]]
+    for x in part["implications"]:
+        if judged.count(x["id"]) != (x["status"] != "OPEN"):
+            err(f"{x['id']}: {x['status']}, assessed {judged.count(x['id'])} times")
+    for x in nov["assessments"]:
+        errs.extend(novelty_errors(x["items"][0], x, nov["independent_review"]))
+        cells = " | ".join(["、".join(x["items"]), x["mathematics"], x["mechanisation"], x["domain"], x["review_status"]])
+        if f"| {cells} |" not in doc:
+            err(f"{x['items'][0]}: {DOC3} does not give its novelty and review status")
+    lc = nov["LC-31"]
+    if not lc["allowed"] or lc["allowed"] not in doc:
+        err(f"LC-31: {DOC3} does not give the allowed wording")
+    for s in lc["not_allowed"]:
+        if s not in doc:
+            err(f"LC-31: {DOC3} does not refuse: {s}")
+
+    row = {m[1]: m[0] for m in re.finditer(r"^\| (L[A-Z]3?-\d+) \|.*$", doc, re.M)}
+    for i in flat:
+        if i not in row:
+            err(f"{i}: {DOC3} has no row for it")
+    for x, v in [(x, x["status"]) for x in part["implications"]] + [(x, x["shape"]) for x in part["external-theorems"]] \
+            + [(x, x["relation"]) for x in part["mapping"]]:
+        if x["id"] in row and f"| {v} |" not in row[x["id"]]:
+            err(f"{x['id']}: {DOC3} does not give {v}")
+    every |= {n["id"] for n in dec["open"]} | {n["id"] for n in second["decisions"]["next"]}
+    for m in re.finditer(r"\bL[A-Z]3?-\d+\b", doc):
+        if m[0] not in every:
+            err(f"{DOC3}: {m[0]} is not registered")
+    for m in re.finditer(r"`(LR\w+\.\w+)`", doc):
+        if not known(m[1]):
+            err(f"{DOC3}: no such theorem {m[1]}")
+    return sorted(set(errs), key=errs.index)
+
+
 def main():
-    errs = check(*load()) + check2(*load2(), load()[0])
+    errs = check(*load()) + check2(*load2(), load()[0]) + check3(*load3(), load()[0], load2()[0])
     for e in errs:
         print("FAIL", e)
     if not errs:
@@ -377,6 +500,9 @@ def main():
         reg, _ = load2()
         print(f"OK {len(reg['implications']['implications'])} implications, {len(reg['correspondence'])} correspondences, "
               f"{len(reg['bibliography'])} references in round 2")
+        reg, _ = load3()
+        print(f"OK {len(reg['external-theorems']['theorems'])} external theorems, {len(reg['implications']['implications'])} implications, "
+              f"{len(reg['semantic-mapping']['mapping'])} mappings in round 3")
     return bool(errs)
 
 

@@ -1,0 +1,294 @@
+{
+ "note": "逐字段的对应是手工核对两边源文本得到的，没有机械化；不构成翻译",
+ "relation": {
+  "SAME": "含义相同",
+  "FINER": "本仓库分得更细",
+  "NARROWER": "本仓库允许的读法更少",
+  "WIDER": "本仓库更一般",
+  "SPLIT": "分在两条定理中",
+  "CONDITIONAL": "加条件才对应",
+  "ONE_SIDED": "只有一边有"
+ },
+ "vocabulary": [
+  {
+   "name": "输入域 X",
+   "definition": "全部有限字节串"
+  },
+  {
+   "name": "读方 R c x v",
+   "definition": "配置 c 接受 x 并读成 v；不接受就没有 v"
+  },
+  {
+   "name": "基准 S x v",
+   "definition": "固定读方接受 x 并读成 v"
+  },
+  {
+   "name": "一致 E u v",
+   "definition": "两个读数在所比较的项目上相同"
+  },
+  {
+   "name": "固定基准一致性 Base",
+   "definition": "∀x p u v，S x u ∧ R p x v ⇒ E u v"
+  },
+  {
+   "name": "任意两方一致性 Pair",
+   "definition": "∀x p q u v，R p x u ∧ R q x v ⇒ E u v"
+  },
+  {
+   "name": "门内一致性 Gate",
+   "definition": "∀x s p q u v，S x s ∧ R p x u ∧ R q x v ⇒ E u v"
+  }
+ ],
+ "ours": [
+  {
+   "id": "LO3-01",
+   "theorem": "Ambiguity.req_unique",
+   "statement": "∀ p q x r₁ k₁ c₁ r₂ k₂ c₂，Req p x r₁ k₁ c₁ → Req q x r₂ k₂ c₂ → req_sim r₁ r₂ ∧ k₁ = k₂",
+   "quantifiers": "24 个开关的全部两组取值；全部字节串",
+   "premises": "两组都能推导。前提不含解析器，也不要求 p、q 之一是严格的",
+   "conclusion": "请求在折行空格个数之外相同；剩余字节相同。是否关闭不比较"
+  },
+  {
+   "id": "LO3-02",
+   "theorem": "LRBaseline.req_framing",
+   "statement": "两组 Profile 都接受 x，则报文头终点、分帧方式、正文与剩余字节都相同",
+   "quantifiers": "同上",
+   "premises": "同上",
+   "conclusion": "本轮新增：把结论写成与外部定理可比的形式"
+  },
+  {
+   "id": "LO3-03",
+   "theorem": "TDAlpha.rfc_code",
+   "statement": "x、y 是 RFC 报文且 x ++ ts = y ++ us，则 x = y",
+   "quantifiers": "全部 RFC 报文与后缀",
+   "premises": "字段名与冒号间无空白的 Profile 之并",
+   "conclusion": "语言是前缀码"
+  },
+  {
+   "id": "LO3-04",
+   "theorem": "TDAlpha.rfc_reads",
+   "statement": "按文法读取的读方，无论取哪组选择，都满足 Reads RfcMsg",
+   "quantifiers": "全部 Profile；全部由 RFC 报文组成的流",
+   "premises": "流由 RFC 报文写成",
+   "conclusion": "要么拒绝，要么首条终点正确"
+  },
+  {
+   "id": "LO3-05",
+   "theorem": "LRBaseline.req_top",
+   "statement": "req_unique 当且仅当全部开关打开的文法 lenient 无歧义",
+   "quantifiers": "全部 Profile",
+   "premises": "每个开关只增加可推导的输入（Mono.Req_mono）",
+   "conclusion": "说明「任意两组」的量词可以消去"
+  }
+ ],
+ "mapping": [
+  {
+   "id": "LM-01",
+   "aspect": "输入域",
+   "ours": "字节列表",
+   "theirs": "字节序列 Seq<u8>",
+   "relation": "SAME",
+   "note": "都是有限字节串"
+  },
+  {
+   "id": "LM-02",
+   "aspect": "读方",
+   "ours": "关系 Req p x r k c，可以有多个推导",
+   "theirs": "函数 read_request(b, c)",
+   "relation": "WIDER",
+   "note": "折行的空格个数由读方自选，所以本仓库用关系"
+  },
+  {
+   "id": "LM-03",
+   "aspect": "接受",
+   "ours": "存在推导",
+   "theirs": "Reading::Accept",
+   "relation": "SAME",
+   "note": "两边都把整条请求接受与只接受报文头分开：对方在这里只读报文头与分帧"
+  },
+  {
+   "id": "LM-04",
+   "aspect": "未完成",
+   "ours": "不在 Req 中",
+   "theirs": "Reading::Incomplete",
+   "relation": "ONE_SIDED",
+   "note": "对方的定理排除了「还不够」，req_unique 不谈"
+  },
+  {
+   "id": "LM-05",
+   "aspect": "报文头终点",
+   "ours": "全长减去报文头之后的长度",
+   "theirs": "head",
+   "relation": "SAME",
+   "note": "LRBaseline.ReadsF 的第一项"
+  },
+  {
+   "id": "LM-06",
+   "aspect": "分帧方式",
+   "ours": "由字段与正文长度导出",
+   "theirs": "framing",
+   "relation": "CONDITIONAL",
+   "note": "CONNECT 例外：本仓库认为它没有正文，对方按 Content-Length 判定"
+  },
+  {
+   "id": "LM-07",
+   "aspect": "分块正文",
+   "ours": "同一个 Req 推导中",
+   "theirs": "另一条定理 theorem_chunked_unique",
+   "relation": "SPLIT",
+   "note": "对方的两条定理须手工衔接，没有单条陈述"
+  },
+  {
+   "id": "LM-08",
+   "aspect": "请求内容",
+   "ours": "方法、目标、版本、字段、正文、尾部字段",
+   "theirs": "接收方的读法中没有",
+   "relation": "ONE_SIDED",
+   "note": "只有严格文法自己给出方法与字段的位置"
+  },
+  {
+   "id": "LM-09",
+   "aspect": "剩余字节",
+   "ours": "结论的一部分",
+   "theirs": "可由终点与分帧推出",
+   "relation": "CONDITIONAL",
+   "note": "对长度分帧直接推出；分块须借助另一条定理"
+  },
+  {
+   "id": "LM-10",
+   "aspect": "基准",
+   "ours": "没有",
+   "theirs": "严格文法 parse_request 与 request_body",
+   "relation": "ONE_SIDED",
+   "note": "对方的基准单独定义，不是接收方族的一员"
+  },
+  {
+   "id": "LM-11",
+   "aspect": "配置：行尾 LF",
+   "ours": "bare_lf_start、bare_lf_fields、bare_lf_trailer",
+   "theirs": "bare_lf",
+   "relation": "FINER",
+   "note": "本仓库按位置分开；分块行必须 CRLF，对方也允许并列为偏离"
+  },
+  {
+   "id": "LM-12",
+   "aspect": "配置：开头空行",
+   "ours": "skip_leading_empty",
+   "theirs": "empty_lines",
+   "relation": "NARROWER",
+   "note": "对方按条数计，本仓库不限条数"
+  },
+  {
+   "id": "LM-13",
+   "aspect": "配置：请求行空白",
+   "ours": "lenient_request_line",
+   "theirs": "ws_start_line",
+   "relation": "SAME",
+   "note": "按文字对应"
+  },
+  {
+   "id": "LM-14",
+   "aspect": "配置：首个字段前的空白行",
+   "ours": "consume_ws_lines",
+   "theirs": "ignore_ws_lines",
+   "relation": "SAME",
+   "note": "按文字对应"
+  },
+  {
+   "id": "LM-15",
+   "aspect": "配置：折行",
+   "ours": "unfold_obs_fold_fields、unfold_obs_fold_trailer",
+   "theirs": "unfold",
+   "relation": "FINER",
+   "note": "对方固定补一个空格；尾部字段对方不解析"
+  },
+  {
+   "id": "LM-16",
+   "aspect": "配置：TE 与 CL 并存",
+   "ours": "te_with_cl",
+   "theirs": "te_overrides_cl",
+   "relation": "SAME",
+   "note": "对方另有偏离 cl_wins"
+  },
+  {
+   "id": "LM-17",
+   "aspect": "配置：重复的 CL",
+   "ours": "cl_duplicates",
+   "theirs": "cl_list",
+   "relation": "SAME",
+   "note": "对方另有偏离 cl_pick、cl_prefix、cl_whole_value"
+  },
+  {
+   "id": "LM-18",
+   "aspect": "配置：HTTP/1.0 中的 TE",
+   "ours": "te_in_http10",
+   "theirs": "http10_te",
+   "relation": "NARROWER",
+   "note": "对方允许任意读法，本仓库只按分块读"
+  },
+  {
+   "id": "LM-19",
+   "aspect": "配置：编码参数",
+   "ours": "chunked_params、comp_params",
+   "theirs": "te_params",
+   "relation": "NARROWER",
+   "note": "同上"
+  },
+  {
+   "id": "LM-20",
+   "aspect": "配置：其他编码",
+   "ours": "other_codings",
+   "theirs": "无开关，总是接受",
+   "relation": "NARROWER",
+   "note": "对方只看最后一个编码"
+  },
+  {
+   "id": "LM-21",
+   "aspect": "配置：单独的 CR",
+   "ours": "bare_cr_start、bare_cr_fields、bare_cr_trailer、bare_cr_chunk",
+   "theirs": "bare_cr_to_sp",
+   "relation": "FINER",
+   "note": "对方另有偏离 cr_ends_line"
+  },
+  {
+   "id": "LM-22",
+   "aspect": "配置：NUL",
+   "ours": "nul_sp_fields、nul_sp_trailer",
+   "theirs": "nul_to_sp",
+   "relation": "FINER",
+   "note": "对方另有偏离 nul_ends_value"
+  },
+  {
+   "id": "LM-23",
+   "aspect": "配置：其他控制字符、userinfo",
+   "ours": "ctl_fields、ctl_trailer、userinfo_ok",
+   "theirs": "不检查，总是接受",
+   "relation": "NARROWER",
+   "note": "对方的模型不查字节类别与目标"
+  },
+  {
+   "id": "LM-24",
+   "aspect": "配置：冒号前空白",
+   "ours": "ws_colon",
+   "theirs": "ws_before_colon",
+   "relation": "SAME",
+   "note": "对请求方向，两边都认为违反 RFC"
+  },
+  {
+   "id": "LM-25",
+   "aspect": "只有对方有的偏离",
+   "ours": "—",
+   "theirs": "cr_ends_line、fold_as_line、nul_ends_value、underscore_dash、cl_whole_value、cl_prefix、cl_pick、cl_wins、te_lines、te_ignored_unless_chunked，及 ChunkReader 的 4 个开关",
+   "relation": "ONE_SIDED",
+   "note": "Profile 不能表达偏离；本仓库另有 Deviation.v、BodyDev.v 的偏差词汇，不在 req_unique 的范围内"
+  },
+  {
+   "id": "LM-26",
+   "aspect": "只有本仓库有的检查",
+   "ours": "目标文法、Host、主版本、Connection 中的控制字符",
+   "theirs": "接收方不检查；严格文法查 Host 与主版本",
+   "relation": "ONE_SIDED",
+   "note": "拒绝更多不会造成不一致，但会缩小前提"
+  }
+ ]
+}

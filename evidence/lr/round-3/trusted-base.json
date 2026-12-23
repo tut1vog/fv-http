@@ -1,0 +1,85 @@
+{
+ "entries": [
+  {
+   "id": "LU-01",
+   "ref": "fv-http",
+   "specification": "RFC 文法与 24 个开关的写法（Grammar.v、Spec.v）",
+   "trusted_model": "req_unique 不用接收方模型：Profile 就是文法的参数，不含偏离",
+   "toolchain": "Rocq 内核",
+   "axioms": "无（Print Assumptions）",
+   "outside": "真实读方是否符合某个 Profile",
+   "checked_here": "本轮重新编译并核对"
+  },
+  {
+   "id": "LU-02",
+   "ref": "LB-41",
+   "specification": "src/spec.rs、src/chunked.rs 的状态机",
+   "trusted_model": "src/rfc.rs 的接收方模型，自述为受信任",
+   "toolchain": "Verus、Z3、Rust 编译器；若干 SIMD 指令规约",
+   "axioms": "未核对",
+   "outside": "适配层代码；真实接收方是否落在模型中；只认整个值为 chunked、区分大小写的读方不在模型内",
+   "checked_here": "只读陈述与模型，没有运行 Verus"
+  },
+  {
+   "id": "LU-03",
+   "ref": "LB-44",
+   "specification": "同 LB-41，另加连接层规约",
+   "trusted_model": "无：只对自己的规约",
+   "toolchain": "同上，加操作系统接口与密码库",
+   "axioms": "未核对",
+   "outside": "事件循环、HTTP/2 与 HTTP/3 的胶合代码",
+   "checked_here": "只读陈述"
+  },
+  {
+   "id": "LU-04",
+   "ref": "LB-31",
+   "specification": "Msg、frame、readerCL、readerTE 的定义",
+   "trusted_model": "两个读法就是模型",
+   "toolchain": "Lean 4 内核",
+   "axioms": "自述：Lean 的三条标准公理",
+   "outside": "折行、分块扩展、尾部字段；真实解析器",
+   "checked_here": "没有运行"
+  },
+  {
+   "id": "LU-05",
+   "ref": "LB-30",
+   "specification": "由 RFC 导出的规约，自述须人工评审",
+   "trusted_model": "core/src/spec/recipient.rs 的宽松接收方",
+   "toolchain": "Verus、Z3",
+   "axioms": "自述：核心中没有 assume 与 external_body",
+   "outside": "事件循环外壳、部署假设 S-1 至 S-17、两种模型之外的后端",
+   "checked_here": "没有运行；定理只读到自述"
+  },
+  {
+   "id": "LU-06",
+   "ref": "LB-45",
+   "specification": "P4 自动机的定义",
+   "trusted_model": "无",
+   "toolchain": "Rocq 内核、公理 K、SMT 求解器与打印插件",
+   "axioms": "Streicher 公理 K",
+   "outside": "完备性与终止性；联合接受时的存储一致没有机械化",
+   "checked_here": "没有运行"
+  },
+  {
+   "id": "LU-07",
+   "ref": "LB-46",
+   "specification": "格式定义与组合子性质的陈述",
+   "trusted_model": "无",
+   "toolchain": "Verus、Z3、rustc",
+   "axioms": "未核对",
+   "outside": "格式定义是否符合标准",
+   "checked_here": "没有运行"
+  },
+  {
+   "id": "LU-08",
+   "ref": "LB-19",
+   "specification": "格式描述与组合子性质的陈述",
+   "trusted_model": "无",
+   "toolchain": "F*、Z3、KreMLin 与 C 编译器",
+   "axioms": "未核对",
+   "outside": "格式描述是否符合标准",
+   "checked_here": "没有运行"
+  }
+ ],
+ "note": "三类假设要分开：文法假设（规约是否写对）、模型假设（接收方是否像模型）、工具假设。只有最后一类由证明助手减小"
+}

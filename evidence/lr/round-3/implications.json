@@ -1,0 +1,311 @@
+{
+ "status": {
+  "PROVED": "theories/ 中有定理",
+  "REFUTED": "theories/ 中有反例",
+  "OPEN": "未决"
+ },
+ "supersedes": [
+  {
+   "old": "LI-42",
+   "by": [
+    "LI-63",
+    "LI-57",
+    "LI-65"
+   ],
+   "result": "按实例比较，不成立；对方模型的 RFC 子族是否两两一致未决"
+  },
+  {
+   "old": "LI-43",
+   "by": [
+    "LI-62",
+    "LI-57"
+   ],
+   "result": "按实例比较，不成立"
+  }
+ ],
+ "reading": "两条都已证明的命题，在实质蕴涵的意义下互相蕴涵，这没有信息。这里问的是：把一条定理代入具体对象，能否得到另一条的每个实例",
+ "implications": [
+  {
+   "id": "LI-44",
+   "left": "任意两方一致",
+   "relation": "⟹",
+   "right": "固定基准一致",
+   "status": "PROVED",
+   "premises": "基准的每个读数，族内某个读方也读得出（相差 E）；E 传递",
+   "theorems": [
+    "LRBaseline.pair_base"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-45",
+   "left": "任意两方一致",
+   "relation": "⟹",
+   "right": "固定基准一致",
+   "status": "PROVED",
+   "premises": "基准本身在族内；对 E 没有要求",
+   "theorems": [
+    "LRBaseline.pair_base_in"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-46",
+   "left": "固定基准一致",
+   "relation": "⟹",
+   "right": "任意两方一致",
+   "status": "PROVED",
+   "premises": "两方共同接受的输入，基准都接受；E 对称且传递",
+   "theorems": [
+    "LRBaseline.base_pair"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-47",
+   "left": "固定基准一致，基准在族内，E 为相等",
+   "relation": "⟹",
+   "right": "任意两方一致",
+   "status": "REFUTED",
+   "premises": "缺覆盖条件",
+   "theorems": [
+    "LRBaseline.base_not_pair"
+   ],
+   "witness": "基准从不接受；另两方读数不同"
+  },
+  {
+   "id": "LI-48",
+   "left": "固定基准一致，且覆盖",
+   "relation": "⟹",
+   "right": "任意两方一致",
+   "status": "REFUTED",
+   "premises": "E 对称而不传递",
+   "theorems": [
+    "LRBaseline.base_not_trans"
+   ],
+   "witness": "E 为「相差不超过 1」，读数 0、1、2"
+  },
+  {
+   "id": "LI-49",
+   "left": "固定基准一致，且覆盖",
+   "relation": "⟹",
+   "right": "任意两方一致",
+   "status": "REFUTED",
+   "premises": "E 传递而不对称",
+   "theorems": [
+    "LRBaseline.base_not_sym"
+   ],
+   "witness": "E 为 ≤，基准读数 0"
+  },
+  {
+   "id": "LI-50",
+   "left": "任意两方一致",
+   "relation": "⟹",
+   "right": "固定基准一致",
+   "status": "REFUTED",
+   "premises": "基准不在族内",
+   "theorems": [
+    "LRBaseline.pair_not_base"
+   ],
+   "witness": "族内都读成真，基准读成假"
+  },
+  {
+   "id": "LI-51",
+   "left": "任意两方一致",
+   "relation": "⟺",
+   "right": "固定基准一致 ∧ 基准不接受处的两两一致",
+   "status": "PROVED",
+   "premises": "基准在族内且是否接受可判定；E 对称且传递",
+   "theorems": [
+    "LRBaseline.pair_split"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-52",
+   "left": "任意两方一致",
+   "relation": "⟺",
+   "right": "最宽松者无歧义；也等价于以它为基准的一致",
+   "status": "PROVED",
+   "premises": "族内有一个读方能读出其他读方的全部读数；对 E 没有要求",
+   "theorems": [
+    "LRBaseline.pair_top"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-53",
+   "left": "有两方在同一输入上读数不一致",
+   "relation": "⟹",
+   "right": "不存在无歧义的共同上界",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRBaseline.conflict_no_top"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-54",
+   "left": "固定基准一致",
+   "relation": "⟹",
+   "right": "门内任意两方一致",
+   "status": "PROVED",
+   "premises": "E 对称且传递",
+   "theorems": [
+    "LRBaseline.base_gate"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-55",
+   "left": "门内任意两方一致",
+   "relation": "⟹",
+   "right": "固定基准一致",
+   "status": "PROVED",
+   "premises": "作门的读方在族内",
+   "theorems": [
+    "LRBaseline.gate_base"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-56",
+   "left": "「读数与基准相同，或者拒绝」",
+   "relation": "⟹",
+   "right": "固定基准一致",
+   "status": "PROVED",
+   "premises": "每个读方至多一个读数",
+   "theorems": [
+    "LRBaseline.verdict_base"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-57",
+   "left": "固定基准一致",
+   "relation": "⟹",
+   "right": "基准不接受处的任何一致",
+   "status": "REFUTED",
+   "premises": "基准无歧义，且在 x₀ 不接受；E 不是全关系",
+   "theorems": [
+    "LRBaseline.silent"
+   ],
+   "witness": "任取这样的基准，都能加进两个只在 x₀ 上不一致的读方"
+  },
+  {
+   "id": "LI-58",
+   "left": "对某些项目一致",
+   "relation": "⟹",
+   "right": "对其他项目一致",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRBaseline.part_not_whole"
+   ],
+   "witness": "第一项总相同，第二项随配置变"
+  },
+  {
+   "id": "LI-59",
+   "left": "更强的一致",
+   "relation": "⟹",
+   "right": "更弱的一致",
+   "status": "PROVED",
+   "premises": "E 蕴涵 E′",
+   "theorems": [
+    "LRBaseline.pair_weaken"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-60",
+   "left": "LC-31（req_unique）",
+   "relation": "⟺",
+   "right": "lenient 文法无歧义",
+   "status": "PROVED",
+   "premises": "每个 Profile 的推导在 lenient 下也成立（Mono.Req_mono）",
+   "theorems": [
+    "LRBaseline.req_top"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-61",
+   "left": "两组 Profile 都接受",
+   "relation": "⟹",
+   "right": "报文头终点、分帧方式、正文、剩余字节都相同",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRBaseline.req_framing"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-62",
+   "left": "LC-31 的每个实例",
+   "relation": "⟹",
+   "right": "也是 theorem_request_unique 的实例",
+   "status": "REFUTED",
+   "premises": "对方文法的手工转写 vh_head 正确",
+   "theorems": [
+    "LRBaseline.lf_not_vh"
+   ],
+   "witness": "行尾都是 LF 的请求：两组 Profile 接受，严格文法拒绝"
+  },
+  {
+   "id": "LI-63",
+   "left": "theorem_request_unique 的每个实例",
+   "relation": "⟹",
+   "right": "也是 LC-31 的实例",
+   "status": "REFUTED",
+   "premises": "同上；该输入通过对方的分帧规则是手工核对",
+   "theorems": [
+    "LRBaseline.vh_not_rfc"
+   ],
+   "witness": "请求目标为 a：对方接受报文头，没有 Profile 接受"
+  },
+  {
+   "id": "LI-64",
+   "left": "对方的接收方族",
+   "relation": "⟹",
+   "right": "任意两方一致",
+   "status": "REFUTED",
+   "premises": "只取 Content-Length 的「首个算」与「末个算」两种读法，作简化模型；与 rfc.rs 的对应是手工核对",
+   "theorems": [
+    "LRBaseline.cl_conflict"
+   ],
+   "witness": "两行 Content-Length：3 与 5"
+  },
+  {
+   "id": "LI-65",
+   "left": "对方的接收方族，关闭全部偏离并固定两个自由读法",
+   "relation": "⟹",
+   "right": "任意两方一致",
+   "status": "OPEN",
+   "premises": "对方没有陈述；本仓库没有机械化其接收方模型",
+   "theorems": [],
+   "witness": "—"
+  },
+  {
+   "id": "LI-66",
+   "left": "LC-31",
+   "relation": "⟹",
+   "right": "lean-http1 的 no_desync",
+   "status": "OPEN",
+   "premises": "no_desync 的输入是已解析的报文，没有字节层的对应",
+   "theorems": [],
+   "witness": "—"
+  },
+  {
+   "id": "LI-67",
+   "left": "rfc_code",
+   "relation": "⟹",
+   "right": "ironhttp 的 thm_request_boundary",
+   "status": "OPEN",
+   "premises": "需要对方严格文法包含于 RfcMsg；只读到自述",
+   "theorems": [],
+   "witness": "—"
+  }
+ ]
+}
