@@ -13,7 +13,7 @@ Rocq 文件是新增的 `theories/HSProto.v`（10 条结果）。HS 十个文件
 
    域非空（`hs_proto_nonvacuous`，两跳、每跳两条请求、全部读入后提交两次）。
 4. **执行模型没有把结论预设进去**（`proto_model_permits_violation`，HS84）。把一个不属于该族的分帧函数放进同一个模型——每五个字节切一刀的 `be_half`——就能到达一个观察不满足 `SDGeneric.StructIntegrity` 的可达状态，并且它确实违反分帧义务（`be_half_not_boundary`）。所以结论来自该族满足的分帧义务，不来自 `CStep` 的形状。
-5. **这不是原始命题的答案**。`ProtoExec` 还不是「形式化 HTTP 协议允许的全部执行」：它没有响应方向、Expect 与提前响应、升级与 CONNECT、关闭与写入竞争；接收方族是否覆盖协议允许的全部接收方（HS-O9）、分帧驱动的消费语义是否覆盖全部合规执行（HS-O15）也都没有证明。**剩下的是覆盖义务，不是安全条件**——这是本轮最值得记录的一点：目前不需要再添加任何安全假设，需要的是把域扩大到协议允许的全部执行。
+5. **这不是原始命题的答案**。`ProtoExec` 还不是「形式化 HTTP 协议允许的全部执行」：它没有响应方向、Expect 与提前响应、升级与 CONNECT、关闭与写入竞争；接收方族是否覆盖协议允许的全部接收方（HS-O9）、分帧驱动的消费语义是否覆盖全部合规执行（HS-O15）也都没有证明。**在这个冻结的域上不需要再添加任何安全假设**。但要把两种声明分开（HS-F40）：「冻结的 `ProtoExec` 上，除域成员关系外不需要额外安全假设」已经证明；「完整形式化 HTTP 协议不再需要任何额外安全条件、剩下的全部只是覆盖义务」**没有**证明——域扩大之后原来的安全定理是否仍然成立，是一个待证命题。见第 9.1 节的三行登记。
 
 ## 1. HS81：现有形式化 HTTP/1.1 协议定义的盘点
 
@@ -35,9 +35,21 @@ Rocq 文件是新增的 `theories/HSProto.v`（10 条结果）。HS 十个文件
 | 类别 | 例子 | 本轮的处理 |
 | --- | --- | --- |
 | 协议定义 | `Grammar`、`Spec.Req`、`SpecSends`、`SpecFrames`、`RfcFramesOn` | 进入 `ProtoExec` 的定义 |
-| 解析算法 | `Exec`、`SpRun`、`be_spec` 的算法部分 | 不进入域定义；只用它的**存在性**说明族非空 |
+| 解析算法 | `Exec.spec`、`SpRun`、`ReqFwd.be_spec` | **进入域定义**：`ProtoRecv be := ∃q, ws_colon q = false ∧ be = be_spec q`，接收方族由解析函数 `be_spec q` 给出，安全定理量化该族的**全部**成员；它与独立规范关系的覆盖与等价程度仍需核查（HS-O16） |
 | 执行模型 | `CStep`（写入、交付、物理读取、提交、中止、关闭）与 `Reach` | 进入 `ProtoExec` 的定义，但它是「协议执行怎么发生」的模型，不是安全条件 |
 | 安全假设 | `HSExec.PrefixStable`、`HSLife.CommitsComplete`、`HSConn.ClaimsComplete`、`HSConn.ConsumesClaim` | **全部不进入** `ProtoExec`：前两者在 H1-v8 之后不再需要，后两者在该域上是定理 |
+
+如实记下这一点（HS-F38）：本轮的域**不是**只用解析算法说明非空性，而是直接用它定义接收方族。`ReqFwd.be_spec q x` 的定义是对解析算法 `Exec.spec q x` 的结果做一次投影：
+
+```coq
+Definition be_spec (q : Profile) : backend :=
+  fun x => match spec q x with          (* spec = Exec.spec *)
+           | OAccept r rest _ => Some (req_method r, req_target r, req_body r, rest)
+           | _ => None
+           end.
+```
+
+而 `Exec.spec p x = ` 对 `Exec.exec_fuel p (S |x|) x` 的结果分情况（`Ok` → `OAccept`，`Err` → `OReject`，`More`／`OutOfFuel` → `ONeedMore`）。所以 `hs_proto_no` 的量化范围精确地是「`Exec.spec q` 这一族解析函数」，不是「`Spec.Req` 这条规范关系允许的全部接收行为」。两者的关系由 `theories/Sound.v`、`theories/Complete.v` 的 soundness 与 completeness 定理承担，本轮没有审查它们的量化范围与前提，因此登记为新的开放义务 HS-O16，并作为 HS-IV-B 的首要任务（HS91、HS92）。这不影响 `hs_proto_no` 本身的正确性：该定理对它量化的那一族接收方成立，机器检查过。
 
 界线问题（必须如实记下）：`CS_commit` 把「消费量 = 分帧判定归于该请求的字节数」写进了执行模型。它是一条**建模决定**，不是安全假设（它不提安全性质，也不能直接推出安全性质——见 HS84 的反面见证），但它是否覆盖全部合规执行仍是 HS-O15。
 
@@ -98,14 +110,27 @@ Definition ProtoExec (t : cexec) : Prop :=
 | HS-O6 | `theories/Grammar.v` 与 RFC ABNF 一致 | 形式化翻译的可信度 |
 | HS-O13 | 其余容错开关对应的 RFC 许可；`ws_colon = false` 的条款理由 | 形式化翻译的可信度 |
 | HS-O14 | 模型的逻辑消费位置与实现指针的对应 | 实现对应 |
+| HS-O16（本轮新增） | `spec q` 这一族解析函数与规范关系 `Spec.Req` 允许的接收行为之间的覆盖与等价程度（`Sound.v`、`Complete.v` 的量化范围与前提未审查） | 协议定义 vs 解析算法 |
 
-**注意这张表里没有一条是安全条件**。它们都是「域是否足够大」「形式化是否忠实」两类问题。这与 HS-III-C 的状态相比是实质变化：那时还欠一条独立的消费义务。
+**这张表里没有一条是冻结域上欠下的安全条件**：对 `ProtoExec` 而言它们都是「域是否足够大」「形式化是否忠实」「协议定义与解析算法的关系」三类问题。这与 HS-III-C 的状态相比是实质变化：那时还欠一条独立的消费义务。
+
+但不能由此得出「完整形式化协议也不需要安全条件」（HS-F40）。把域按这张表扩大之后，原来的安全定理是否仍然成立并没有证明；如果不成立，需要哪些附加条件也还没有研究。第 9.1 节把这三件事分开登记。
 
 ## 9. HS89：直接尝试无附加条件的安全定理
 
 `hs_proto_no : HSNo ProtoExec ce_n cobs`，`hs_proto_not_yes` 是否定形式，`hs_proto_nonvacuous` 给出非空见证。证明路径：`proto_in_h1v8`（用 `proto_framing` 解除两条前提）→ `HSCons.hs_h1v8_no`。
 
-**读法**：在冻结的形式化协议域上，答案是 **YES（无走私）**，并且这个 YES **不依赖任何额外安全假设**。原始命题 `∀τ∈𝓔_HTTP, ¬ChainSmuggling(π(τ))` 仍未回答，差的是第 8 节列出的覆盖义务，而不是安全条件。
+**读法**：在冻结的形式化协议域上，答案是 **YES（无走私）**，并且这个 YES 除「属于该域」之外 **不依赖任何额外安全假设**。原始命题 `∀τ∈𝓔_HTTP, ¬ChainSmuggling(π(τ))` 仍未回答。
+
+### 9.1 两种「无附加条件」必须分开（HS-F40）
+
+| 命题 | 状态 |
+| --- | --- |
+| 冻结域 `ProtoExec` 上，除域成员关系外不需要附加安全条件 | **已证明**（`hs_proto_no`，无公理，非空） |
+| 把域扩大到协议允许的全部执行之后，仍然不需要附加安全条件 | **待证明** |
+| 如果扩大后的域不安全，需要哪些附加条件 | **待研究** |
+
+第三行不是修辞上的保留：扩大域的每一步（关系型接收方、响应方向、Expect、升级与 CONNECT、关闭与写入竞争）都可能让某条现在是定理的性质重新变成假设。HS-III-A 已经出现过一次这种情况——完整输入上的分帧义务在报文流域里够用，到了动态执行域就不够用，必须再加一条充分条件。所以「剩下的只是覆盖义务」只能作为冻结域内部的描述，不能作为对完整形式化协议的判断。
 
 ## 10. 本轮没有做的事
 
@@ -121,37 +146,92 @@ Definition ProtoExec (t : cexec) : Prop :=
 ### 11.1 三个验收问题
 
 1. **形式化 HTTP 协议是否保证无 SD 1.0 请求走私？** 在本轮冻结的协议执行域 `ProtoExec` 上：**是**，无附加安全条件（`hs_proto_no`）。在包含响应方向、Expect 与提前响应、升级与 CONNECT、关闭与写入竞争的完整形式化协议上：**尚未回答**（域还不够大）。
-2. **如果不能保证，增加哪些条件可以保证？** 当前**不需要**增加安全条件。第 8 节列出的全部是覆盖义务与形式化忠实性义务。
+2. **如果不能保证，增加哪些条件可以保证？** 在冻结域上**不需要**增加安全条件（第 8 节列出的全部是覆盖义务、形式化忠实性义务与「协议定义 vs 解析算法」义务）。对扩大后的域，这个问题还没有答案：既没有证明不需要附加条件，也没有确定需要哪些（第 9.1 节）。
 3. **上述结论是否已经获得形式化证明？** 是：`HSProto.hs_proto_no`，机器检查，无公理，非空（`hs_proto_nonvacuous`）。
 
-### 11.2 下一阶段建议（HS-IV-B／HS-IV-C）
+### 11.2 下一阶段：HS-IV-B（HS91–HS100）
 
-| 编号 | 任务 | 为什么先做这一条 |
-| --- | --- | --- |
-| HS91 | 把「接收方族覆盖协议允许的全部接收方」（HS-O9）变成可证命题：先确定「协议允许的接收方」的形式化定义（候选：满足 `RfcFramesOn` 的任意 backend） | 这是域扩大的最短路径：如果协议允许的接收方被刻画为「满足分帧义务」，那么 H1-v8 的前提立即满足，域即可扩到全部合规接收方 |
-| HS92 | 对该刻画重做 HS89，看安全定理是否仍然无附加条件 | 直接检验上一条 |
-| HS93 | 把分帧驱动的消费语义（HS-O15）表述为协议层命题，或给出它不成立时的反面见证 | 这是唯一剩下的建模决定 |
-| HS94–HS96 | 执行模型扩展：响应发送事件、连接复用决策、关闭与写入竞争 | HS-O3、HS-O12 的主体 |
-| HS97–HS99 | Expect／100-continue、升级与 CONNECT | 剩余生命周期 |
-| HS100 | 对扩展后的域重做最终安全命题 | HS-IV-D |
+**本节原先的 HS91 方案已被否决（HS-F39）。** 原方案是「把协议允许的接收方刻画为满足 `RfcFramesOn` 的任意 backend，于是 H1-v8 的前提立即满足」。这个推论是错的：
 
-如果 HS91 的刻画成立，H1 的域就可以一次性扩到「满足分帧义务的任意接收方」，这比继续增加抽象条件更接近原始命题。
+- HS-II-C 的 `frames_on_iff` 给出 `RfcFramesOn P be ⟺ BoundaryOn P be`；
+- 但 H1-v8 需要的是 `BoundaryOn P be ∧ RestStable be`；
+- 目前**没有** `RfcFramesOn P be ⟹ RestStable be`。HS-III-A 正是在这一点上证明了完整输入上的分帧义务不足以单独保证动态执行中的边界正确性（`HSExec.xreader_needs_prefix_stable`）。
 
-## 12. 每轮必答的四个问题
+所以「因此立即满足 H1-v8 的全部前提」这句话删除。此外，把 `RfcFramesOn` 直接当作协议接收方的准入条件，等于又一次把局部边界正确性写进域定义，这正是本轮要避免的做法。
+
+修订后的 HS-IV-B 研究的是：仓库里**独立的形式化协议关系**能够表达哪些接收行为，以及它与 `ProtoExec` 是什么关系。设 `𝓔_ProtoExec` 为本轮冻结的域、`𝓔_FormalHTTP` 为规范关系允许的执行域，目标是证明 `𝓔_FormalHTTP ⊆ 𝓔_ProtoExec`，或给出保持 SD 观察的映射，使现有定理可以迁移；不要求完整行为等价。
+
+| 编号 | 任务 |
+| --- | --- |
+| HS91 | 盘点 `Spec.Req`、`Allowed`、`spec`、`be_spec` 的准确数学关系 |
+| HS92 | 审查已有 soundness 与 completeness 定理的量化范围及前提 |
+| HS93 | 区分形式化规范关系允许的行为与解析函数实际选择的行为 |
+| HS94 | 独立定义基于现有形式化协议关系的接收方执行语义 |
+| HS95 | 审查该定义是否直接或间接预设边界安全结论 |
+| HS96 | 建立协议关系与 `ProtoExec` 的观察对应 |
+| HS97 | 审查动态执行所需条件能否从协议关系直接推出 |
+| HS98 | 建立非空性及已有协议执行的覆盖证明 |
+| HS99 | 直接尝试证明关系语义下的无附加条件安全定理 |
+| HS100 | 发布第二个二值结论及剩余覆盖义务 |
+
+约束：禁止把 `BoundaryOn`、`RfcFramesOn`、`RestStable` 用作新协议域的准入条件（允许作为中间定理）；不要求证明行为完全等价；不修改 SD 1.0；不因第一份无条件安全定理已经成立而提前关闭 HS。HS-IV-B 之后继续 HS-IV-C 的协议生命周期覆盖。
+
+## 12. HS-F41：协议域的冻结登记
+
+「冻结」不能只是报告里的说法。`ProtoExec` 的数学含义由一串别处的定义决定，即使 `HSProto.v` 一个字节都不改，改动这些依赖也会改变 `hs_proto_no` 的含义。本轮按 SD 1.0 已有的冻结机制（`scripts/sd-freeze.py`、`scripts/il-freeze.py`、`scripts/es-freeze.py`）加了一份同样形式的清单，不新建治理体系。
+
+| 项 | 内容 |
+| --- | --- |
+| 版本标识 | **HS-Proto v1.0** |
+| 清单文件 | [`hs-proto-v1-freeze.txt`](hs-proto-v1-freeze.txt)（11 条核心定义、`HSProto.v` 的 10 条陈述、63 条锚点，合计 149 段文本，每段带 SHA-256） |
+| 生成与检查 | `scripts/hs-freeze.py --write` ／ `--check`；`--check` 已接进 `scripts/check-hs.sh`，CI 每次跑 |
+| 基线提交 | 清单文件最后一次重新生成的提交：`git log -1 --format=%H -- docs/hs-proto-v1-freeze.txt` |
+| 更新规则 | 语义变化时必须显式解冻：`--write` 重新生成、在本表里升版本号（HS-Proto v1.1、v2.0……）、并在报告里写明改了什么、为什么、对 `hs_proto_no` 的含义有什么影响。偷偷改依赖会被 `--check` 拦住 |
+
+冻结的核心定义（HS83 的域定义及其直接依赖）：
+
+| 常量 | 作用 |
+| --- | --- |
+| `HSProto.ProtoExec` | 执行域 |
+| `HSProto.ProtoRecv` | 接收方族 |
+| `HSSpec.SpecSends` | 字节层规范发送方 |
+| `ReqFwd.be_spec`、`Exec.spec` | 接收方族由哪个解析函数给出（HS-F38） |
+| `HSCons.CStep`、`HSCons.CReach` | 执行语义与可达性 |
+| `HSCons.cexec`、`HSCons.cpi`、`HSCons.cobs` | 执行与 SD 观察映射 |
+| `HSMain.HSNo` | 结论「NO」的形状 |
+
+冻结的范围与它的界线（如实记下）：
+
+- **按含义冻结，不按证明冻结。** 清单记的是 `Print`（`Set Printing All`）与 `Check` 的输出，不含证明脚本。重写证明不触发失败，改定义或改陈述会触发。
+- **HS 内部跟到底。** 核心定义提到的每个 `HS*` 常量都被传递地展开并冻结。
+- **HS 之外按一层锚定。** 出现在这些文本里的非 HS 项目常量（`Exec.exec_fuel`、`Spec.Profile`、`Grammar.*`、`SDTrans.HopSI`、`SDGenericH1.h1_w`／`h1_r`、`INVCore.Reach` 等 63 条）只冻结它们自己的打印文本，不再往下跟；再往下的依赖由基线提交锁定。所以这份清单能挡住「改了域的定义或它一层之内的依赖」，挡不住「只改了第二层以下的内部常量而上层文本不变」——SD 1.0 自己的 `sd-freeze.py --check` 覆盖 SD 一侧，`Grammar`／`Spec`／`Exec` 一侧仍以基线提交为准（HS-O6、HS-O16）。
+- **这不是对 RFC 的冻结**，只是对形式化定义的冻结。
+
+## 13. 每轮必答的四个问题
 
 1. **本轮实际证明了哪一项 HTTP 标准安全性质？** 在不含任何安全条件的冻结协议执行域上（发送方规范、接收方属于形式化 RFC 接收方族、H1-v8 执行语义），每一跳的观察都保持 SD 1.0 的结构完整性与读方互斥性（`hs_proto_no`、`hs_proto_nonvacuous`）。
-2. **距离最终 YES/NO 还剩哪些具体义务？** 第 8 节的表，全部是覆盖义务与形式化忠实性义务，没有安全条件。
+2. **距离最终 YES/NO 还剩哪些具体义务？** 第 8 节的表（含本轮新增的 HS-O16）。就**冻结域**而言其中没有欠下的安全条件；但域扩大之后是否需要附加安全条件，本身是第 9.1 节第二、三行的待证命题。
 3. **本轮是否发现 HTTP 形式化语义或 SD 1.0 需要修订？** 都不需要修订，一个字节都没有改。一点记录：此前几轮把尚未证明的条件写进域定义，容易让人误以为原始命题已经成立；本轮把域定义与安全条件分开之后，这个风险消失了。
 4. **本轮证明识别出了哪些能够被候选理论直接使用的协议语义事实？**
    - 形式化 RFC 接收方族的成员资格足以推出 H1-v8 的两条分帧前提（`proto_framing`）。
    - 执行模型本身不蕴含安全性：同一模型里换一个违反分帧义务的分帧函数就能到达不安全观察（`proto_model_permits_violation`、`be_half_not_boundary`）。
    - 安全结论对容错开关的组合是一致的（除 `ws_colon` 外全部自由）。
 
-## 13. 复现
+## 14. 复现
 
 ```sh
 nix develop --command dune build theories/HSProto.vo
 nix develop --command bash scripts/check-hs.sh
+nix develop --command python3 scripts/hs-freeze.py --check
 ```
 
-`scripts/check-hs.sh` 检查三件事：十个 HS 文件不含 `Admitted` 与公理声明、导入白名单、以及每条结果 `Print Assumptions` 为空。
+`scripts/check-hs.sh` 检查四件事：十个 HS 文件不含 `Admitted` 与公理声明、导入白名单、每条结果 `Print Assumptions` 为空，以及 HS-Proto v1.0 的冻结清单未变（最后一条就是上面第三行那个命令）。
+
+## 15. 本轮整改（HS-F38–F41）
+
+| 编号 | 要求 | 本轮改动 |
+| --- | --- | --- |
+| HS-F38（P0） | 纠正解析算法与协议域的依赖声明 | 第 2 节的表与其后一段：删掉「解析算法不进入域定义、只用来说明族非空」的说法，改为如实登记 `ProtoRecv` 由 `ReqFwd.be_spec q`（对 `Exec.spec q` 的投影）定义接收方族，安全定理量化该族全部成员，与规范关系的覆盖与等价程度未核查，新增开放义务 HS-O16（第 8 节），并列为 HS-IV-B 的首要任务；README 与入口文档同步；`hs_proto_no` 未改 |
+| HS-F39（P0） | 纠正 HS91 的逻辑推论 | 第 11.2 节：写明 `RfcFramesOn ⟹ BoundaryOn`（`frames_on_iff`）成立、`RfcFramesOn ⟹ RestStable` 没有，删除「因此立即满足 H1-v8 的全部前提」，并说明把 `RfcFramesOn` 当作准入条件会重新把局部边界正确性写进域定义；换上评审给出的 HS91–HS100 |
+| HS-F40（P0） | 区分两种无附加条件的声明 | 新增第 9.1 节的三行登记（冻结域已证明／扩大后待证明／不安全时的附加条件待研究）；第 0.5 节、第 8 节结尾、第 11.1 节与第 13 节的相应表述全部改为限定在冻结域上；README 与入口文档同步 |
+| HS-F41（P1） | 真正冻结 `ProtoExec` 的定义依赖 | 新增第 12 节的冻结登记，以及 `scripts/hs-freeze.py` 与 [`hs-proto-v1-freeze.txt`](hs-proto-v1-freeze.txt)（版本标识 HS-Proto v1.0、11 条核心定义、10 条陈述、63 条锚点、149 段带哈希的文本），`--check` 接进 `scripts/check-hs.sh`；复用 SD 1.0 的机制，没有新建治理体系 |

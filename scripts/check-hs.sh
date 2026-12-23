@@ -4,7 +4,8 @@
 #   global context (no Admitted, no axioms);
 # - the HS files import no Profile v1-v3, TD, PC or implementation-model
 #   module directly (HS principle 1: no Profile, no implementation);
-# - the hs-count marker of the current HS report (docs/hs-*.md) matches the files.
+# - the hs-count marker of the current HS report (docs/hs-*.md) matches the files;
+# - HS-Proto v1.0 (the frozen protocol execution domain, HS-F41) is unchanged.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -39,4 +40,10 @@ grep -qF "<!-- hs-count: $files = $total -->" docs/hs-*.md ||
   { echo "error: a docs/hs-*.md report needs <!-- hs-count: $files = $total -->" >&2; exit 1; }
 echo "hs-count: $n results in $files"
 check_closed "http-standard-safety" "$tmp/CheckHS.v" -R _build/default/theories FvHttp
+
+# HS-F41: the protocol execution domain of HS-IV-A is frozen by meaning, not
+# only by name: ProtoExec, what it unfolds to inside HS, the anchors outside
+# HS, and the statements of HSProto.v.
+python3 scripts/hs-freeze.py --check
+
 finish_checks
