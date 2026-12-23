@@ -23,7 +23,7 @@
 <!-- entry architecture-relations 6978 -->
 | 本仓库的概念 → 已有理论（LR-I） | 定理：`LRCorr.suff_forward`、`LRCorr.suff_backward`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix`、`LRCorr.strong_iff`；其余对应见登记 | `theories/LRCorr.v`、`evidence/lr/round-1/correspondence.json` | 对继续与组合完备的壳（LN-2） |
 | 读方的服务能力 → 编码条件（LR-II-A） | 定理：`LRServe.full_iff`、`LRServe.full_iff_code`、`LRServe.stream_full_iff_prefix`、`LRServe.persist_prefix`、`LRServe.hfull_reads` | `theories/LRServe.v`、`evidence/lr/round-2/implications.json` | 无穷语言上带正延迟的在线解码器；「还不够」与「拒绝」的区分 |
-| `req_unique` → 已有 HTTP 形式化工作的一致性陈述（LR-II-B） | 定理：`LRBaseline.pair_base`、`LRBaseline.base_pair`、`LRBaseline.pair_top`、`LRBaseline.req_top`、`LRBaseline.req_framing`；与外部模型的字段对应是手工核对 | `theories/LRBaseline.v`、`evidence/lr/round-3/semantic-mapping.json` | 外部接收方模型的机械化翻译（LN-8）；对有偏差的读方的统一陈述（LN-9） |
+| `req_unique` → 已有 HTTP 形式化工作的一致性陈述（LR-II-B） | 定理：`LRBaseline.two_base`、`LRBaseline.base_pair`、`LRBaseline.two_top`、`LRBaseline.req_top`、`LRBaseline.req_framing`；与外部模型的字段对应是手工核对 | `theories/LRBaseline.v`、`evidence/lr/round-3/semantic-mapping.json` | 外部接收方模型的机械化翻译（LN-8）；对有偏差的读方的统一陈述（LN-9） |
 
 <!-- entry guide-paths 8190 -->
 15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。再续 [`lr-v3.md`](lr-v3.md) 与这些工作逐条比较，第 5 节讲两种量词结构，第 8 节是 LC-31 允许的表述；定理在 `theories/LRBaseline.v`。
@@ -74,10 +74,10 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `LRBaseline.pair_base`、`LRBaseline.base_pair` | 任意两方一致推出固定基准一致，反之亦然 | 前者：基准的读数在族内出现，一致关系传递。后者：基准接受两方共同接受的输入，一致关系对称且传递 |
-| `LRBaseline.base_not_pair`、`LRBaseline.base_not_trans`、`LRBaseline.base_not_sym`、`LRBaseline.pair_not_base` | 上述条件都不能去掉 | 有限例子 |
-| `LRBaseline.pair_split`、`LRBaseline.silent` | 两种陈述的差额就是基准不接受处的一致；固定基准对那里没有约束 | 前者：基准在族内，是否接受可判定 |
-| `LRBaseline.pair_top`、`LRBaseline.conflict_no_top` | 族内有最宽松者时，任意两方一致等价于它无歧义；有冲突时不存在无歧义的上界 | — |
+| `LRBaseline.two_base`、`LRBaseline.base_pair` | 任意两方一致推出固定基准一致，反之亦然 | 前者：基准的读数在族内出现，一致关系传递。后者：基准接受两方共同接受的输入，一致关系对称且传递 |
+| `LRBaseline.base_not_pair`、`LRBaseline.base_not_trans`、`LRBaseline.base_not_sym`、`LRBaseline.two_not_base` | 上述条件都不能去掉 | 有限例子 |
+| `LRBaseline.two_split`、`LRBaseline.silent` | 两种陈述的差额就是基准不接受处的一致；固定基准对那里没有约束 | 前者：基准在族内，是否接受可判定 |
+| `LRBaseline.two_top`、`LRBaseline.conflict_no_top` | 族内有最宽松者时，任意两方一致等价于它无歧义；有冲突时不存在无歧义的上界 | — |
 | `LRBaseline.req_top` | `Ambiguity.req_unique` 等价于 `lenient` 文法无歧义 | 每个开关只增加可推导的输入 |
 | `LRBaseline.req_framing` | 两组选择都接受时，报文头终点、分帧方式、正文与剩余字节都相同 | — |
 | `LRBaseline.lf_not_vh`、`LRBaseline.vh_not_rfc` | verilith-http 的报文头文法与 RFC 文法互不包含 | 前者的文法是手工转写 |

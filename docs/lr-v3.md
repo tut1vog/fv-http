@@ -121,7 +121,7 @@ R 是读方族，S 是基准，E 是「一致」。
 | 任意两方 `LRBaseline.Pair` | p、q 都接受 x，读成 u、v，则 E u v |
 | 门内一致 `LRBaseline.Gate` | S 接受 x，且 p、q 都接受 x，则两者的读数一致 |
 
-**由任意两方到固定基准**（`LRBaseline.pair_base`）。需要：S 的每个读数，族内有某个读方也读得出，至多相差 E；并且 E 传递。基准在族内时没有别的要求（`LRBaseline.pair_base_in`）。基准不在族内时可以不成立（`LRBaseline.pair_not_base`）。
+**由任意两方到固定基准**（`LRBaseline.two_base`）。需要：S 的每个读数，族内有某个读方也读得出，至多相差 E；并且 E 传递。基准在族内时没有别的要求（`LRBaseline.two_base_in`）。基准不在族内时可以不成立（`LRBaseline.two_not_base`）。
 
 **由固定基准到任意两方**（`LRBaseline.base_pair`）。需要三条，逐条都不能去掉：
 
@@ -131,9 +131,9 @@ R 是读方族，S 是基准，E 是「一致」。
 | E 传递 | `LRBaseline.base_not_trans`：「相差不超过 1」 |
 | E 对称 | `LRBaseline.base_not_sym`：「不大于」 |
 
-**差额是什么。** 基准在族内时，任意两方一致恰好等于固定基准一致，加上「基准不接受的输入上两两一致」（`LRBaseline.pair_split`）。固定基准对后一部分没有任何约束：无论基准是什么，都能加进两个只在基准之外不一致的读方（`LRBaseline.silent`）。
+**差额是什么。** 基准在族内时，任意两方一致恰好等于固定基准一致，加上「基准不接受的输入上两两一致」（`LRBaseline.two_split`）。固定基准对后一部分没有任何约束：无论基准是什么，都能加进两个只在基准之外不一致的读方（`LRBaseline.silent`）。
 
-**有最宽松者时，三种说法合一**（`LRBaseline.pair_top`）。若某个读方 t 能读出其他读方的全部读数，则下面三条等价，对 E 不作任何要求：任意两方一致；以 t 为基准一致；t 自身无歧义。本仓库的 24 个开关都只增加可推导的输入，`lenient` 就是 t，于是 `LRBaseline.req_top` 把 `req_unique` 化为 `lenient` 无歧义。
+**有最宽松者时，三种说法合一**（`LRBaseline.two_top`）。若某个读方 t 能读出其他读方的全部读数，则下面三条等价，对 E 不作任何要求：任意两方一致；以 t 为基准一致；t 自身无歧义。本仓库的 24 个开关都只增加可推导的输入，`lenient` 就是 t，于是 `LRBaseline.req_top` 把 `req_unique` 化为 `lenient` 无歧义。
 
 **有冲突时，最宽松者不存在**（`LRBaseline.conflict_no_top`）。只要两个读方在一个输入上读数不一致，任何包含它们的读方都有歧义。Verilith 的接收方族正是这样（`LRBaseline.cl_conflict`，简化模型）。ironhttp 的宽松接收方在字段有误时可以任选分帧，也属于这种情形。
 
@@ -267,22 +267,22 @@ R 是读方族，S 是基准，E 是「一致」。
 
 | 编号 | 左 | 关系 | 右 | 状态 | 前提或缺少的条件 | 定理 | 见证 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| LI-44 | 任意两方一致 | ⟹ | 固定基准一致 | PROVED | 基准的每个读数，族内某个读方也读得出（相差 E）；E 传递 | `LRBaseline.pair_base` | — |
-| LI-45 | 任意两方一致 | ⟹ | 固定基准一致 | PROVED | 基准本身在族内；对 E 没有要求 | `LRBaseline.pair_base_in` | — |
+| LI-44 | 任意两方一致 | ⟹ | 固定基准一致 | PROVED | 基准的每个读数，族内某个读方也读得出（相差 E）；E 传递 | `LRBaseline.two_base` | — |
+| LI-45 | 任意两方一致 | ⟹ | 固定基准一致 | PROVED | 基准本身在族内；对 E 没有要求 | `LRBaseline.two_base_in` | — |
 | LI-46 | 固定基准一致 | ⟹ | 任意两方一致 | PROVED | 两方共同接受的输入，基准都接受；E 对称且传递 | `LRBaseline.base_pair` | — |
 | LI-47 | 固定基准一致，基准在族内，E 为相等 | ⟹ | 任意两方一致 | REFUTED | 缺覆盖条件 | `LRBaseline.base_not_pair` | 基准从不接受；另两方读数不同 |
 | LI-48 | 固定基准一致，且覆盖 | ⟹ | 任意两方一致 | REFUTED | E 对称而不传递 | `LRBaseline.base_not_trans` | E 为「相差不超过 1」，读数 0、1、2 |
 | LI-49 | 固定基准一致，且覆盖 | ⟹ | 任意两方一致 | REFUTED | E 传递而不对称 | `LRBaseline.base_not_sym` | E 为 ≤，基准读数 0 |
-| LI-50 | 任意两方一致 | ⟹ | 固定基准一致 | REFUTED | 基准不在族内 | `LRBaseline.pair_not_base` | 族内都读成真，基准读成假 |
-| LI-51 | 任意两方一致 | ⟺ | 固定基准一致 ∧ 基准不接受处的两两一致 | PROVED | 基准在族内且是否接受可判定；E 对称且传递 | `LRBaseline.pair_split` | — |
-| LI-52 | 任意两方一致 | ⟺ | 最宽松者无歧义；也等价于以它为基准的一致 | PROVED | 族内有一个读方能读出其他读方的全部读数；对 E 没有要求 | `LRBaseline.pair_top` | — |
+| LI-50 | 任意两方一致 | ⟹ | 固定基准一致 | REFUTED | 基准不在族内 | `LRBaseline.two_not_base` | 族内都读成真，基准读成假 |
+| LI-51 | 任意两方一致 | ⟺ | 固定基准一致 ∧ 基准不接受处的两两一致 | PROVED | 基准在族内且是否接受可判定；E 对称且传递 | `LRBaseline.two_split` | — |
+| LI-52 | 任意两方一致 | ⟺ | 最宽松者无歧义；也等价于以它为基准的一致 | PROVED | 族内有一个读方能读出其他读方的全部读数；对 E 没有要求 | `LRBaseline.two_top` | — |
 | LI-53 | 有两方在同一输入上读数不一致 | ⟹ | 不存在无歧义的共同上界 | PROVED | 无 | `LRBaseline.conflict_no_top` | — |
 | LI-54 | 固定基准一致 | ⟹ | 门内任意两方一致 | PROVED | E 对称且传递 | `LRBaseline.base_gate` | — |
 | LI-55 | 门内任意两方一致 | ⟹ | 固定基准一致 | PROVED | 作门的读方在族内 | `LRBaseline.gate_base` | — |
 | LI-56 | 「读数与基准相同，或者拒绝」 | ⟹ | 固定基准一致 | PROVED | 每个读方至多一个读数 | `LRBaseline.verdict_base` | — |
 | LI-57 | 固定基准一致 | ⟹ | 基准不接受处的任何一致 | REFUTED | 基准无歧义，且在 x₀ 不接受；E 不是全关系 | `LRBaseline.silent` | 任取这样的基准，都能加进两个只在 x₀ 上不一致的读方 |
 | LI-58 | 对某些项目一致 | ⟹ | 对其他项目一致 | REFUTED | — | `LRBaseline.part_not_whole` | 第一项总相同，第二项随配置变 |
-| LI-59 | 更强的一致 | ⟹ | 更弱的一致 | PROVED | E 蕴涵 E′ | `LRBaseline.pair_weaken` | — |
+| LI-59 | 更强的一致 | ⟹ | 更弱的一致 | PROVED | E 蕴涵 E′ | `LRBaseline.two_weaken` | — |
 | LI-60 | LC-31（req_unique） | ⟺ | lenient 文法无歧义 | PROVED | 每个 Profile 的推导在 lenient 下也成立（Mono.Req_mono） | `LRBaseline.req_top` | — |
 | LI-61 | 两组 Profile 都接受 | ⟹ | 报文头终点、分帧方式、正文、剩余字节都相同 | PROVED | 无 | `LRBaseline.req_framing` | — |
 | LI-62 | LC-31 的每个实例 | ⟹ | 也是 theorem_request_unique 的实例 | REFUTED | 对方文法的手工转写 vh_head 正确 | `LRBaseline.lf_not_vh` | 行尾都是 LF 的请求：两组 Profile 接受，严格文法拒绝 |

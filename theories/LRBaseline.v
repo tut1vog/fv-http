@@ -6,10 +6,10 @@
       [S] does, or does not accept (verilith-http's [theorem_request_unique]);
     - [Pair]: any two recipients that accept agree ([Ambiguity.req_unique]).
 
-    - LR25.  [pair_base], [base_pair]: each follows from the other under
+    - LR25.  [two_base], [base_pair]: each follows from the other under
       stated conditions; the counterexamples show that each is needed.
-      [pair_split]: for a baseline in the family, [Pair] is [Base] plus
-      agreement where the baseline does not accept.  [pair_top]: where one
+      [two_split]: for a baseline in the family, [Pair] is [Base] plus
+      agreement where the baseline does not accept.  [two_top]: where one
       recipient reads all that the others read, [Pair] says only that this
       one is unambiguous.  [silent]: [Base] says nothing off the baseline.
     - LR23, LR25.  [req_top]: [req_unique] is the unambiguity of the most
@@ -39,11 +39,11 @@ Section Shapes.
   Definition Unamb (S : X -> V -> Prop) := forall x u v, S x u -> S x v -> E u v.
 
   (** From any two to a baseline: the baseline is read by the family. *)
-  Theorem pair_base (S : X -> V -> Prop) : (forall a b c, E a b -> E b c -> E a c) ->
+  Theorem two_base (S : X -> V -> Prop) : (forall a b c, E a b -> E b c -> E a c) ->
     (forall x u, S x u -> exists c w, R c x w /\ E u w) -> Pair -> Base S.
   Proof. intros T I P x p u v Su Rv. destruct (I x u Su) as (c & w & Rw & Euw). exact (T _ _ _ Euw (P x c p w v Rw Rv)). Qed.
 
-  Corollary pair_base_in c : Pair -> Base (R c).
+  Corollary two_base_in c : Pair -> Base (R c).
   Proof. intros P x p u v. apply P. Qed.
 
   (** From a baseline to any two: it accepts whatever two of them accept. *)
@@ -58,24 +58,24 @@ Section Shapes.
   Proof. intros G x p u v Ru Rv. exact (G x u c p u v Ru Ru Rv). Qed.
 
   (** What [Pair] says beyond [Base], for a baseline in the family. *)
-  Theorem pair_split c : (forall a b, E a b -> E b a) -> (forall a b c, E a b -> E b c -> E a c) ->
+  Theorem two_split c : (forall a b, E a b -> E b a) -> (forall a b c, E a b -> E b c -> E a c) ->
     (forall x, (exists s, R c x s) \/ ~ exists s, R c x s) ->
     (Pair <-> Base (R c) /\ forall x, (~ exists s, R c x s) -> forall p q u v, R p x u -> R q x v -> E u v).
   Proof.
     intros Y T D. split.
-    - intros P. split; [exact (pair_base_in c P)|]. intros x _ p q u v. apply P.
+    - intros P. split; [exact (two_base_in c P)|]. intros x _ p q u v. apply P.
     - intros (B & O) x p q u v Ru Rv. destruct (D x) as [(s & Rs)|N]; [|exact (O x N p q u v Ru Rv)].
       exact (base_gate (R c) Y T B x s p q u v Rs Ru Rv).
   Qed.
 
   (** One recipient reads all that the others read: [Pair], [Base] at that
       recipient and its unambiguity are one statement.  Nothing is asked of [E]. *)
-  Theorem pair_top t : (forall c x v, R c x v -> R t x v) -> (Pair <-> Unamb (R t)) /\ (Pair <-> Base (R t)).
+  Theorem two_top t : (forall c x v, R c x v -> R t x v) -> (Pair <-> Unamb (R t)) /\ (Pair <-> Base (R t)).
   Proof.
     intros M. split; split.
     - intros P x u v. apply P.
     - intros U x p q u v Ru Rv. exact (U x u v (M _ _ _ Ru) (M _ _ _ Rv)).
-    - exact (pair_base_in t).
+    - exact (two_base_in t).
     - intros B x p q u v Ru Rv. exact (B x q u v (M _ _ _ Ru) Rv).
   Qed.
 
@@ -134,14 +134,14 @@ Proof.
 Qed.
 
 (** The baseline must be read by the family. *)
-Theorem pair_not_base : exists (R : unit -> unit -> bool -> Prop) S, Pair R eq /\ Unamb eq S /\ ~ Base R eq S.
+Theorem two_not_base : exists (R : unit -> unit -> bool -> Prop) S, Pair R eq /\ Unamb eq S /\ ~ Base R eq S.
 Proof.
   exists (fun _ _ w => w = true), (fun _ w => w = false). split; [intros x p q u v -> ->; reflexivity|]. split; [intros x u v -> ->; reflexivity|].
   intros B. discriminate (B tt tt false true eq_refl eq_refl).
 Qed.
 
 (** *** Strength of the conclusion *)
-Theorem pair_weaken {C X V} (R : C -> X -> V -> Prop) (E E' : V -> V -> Prop) : (forall u v, E u v -> E' u v) -> Pair R E -> Pair R E'.
+Theorem two_weaken {C X V} (R : C -> X -> V -> Prop) (E E' : V -> V -> Prop) : (forall u v, E u v -> E' u v) -> Pair R E -> Pair R E'.
 Proof. intros H P x p q u v Ru Rv. exact (H _ _ (P x p q u v Ru Rv)). Qed.
 
 (** Agreement on one component says nothing of the other. *)
@@ -158,7 +158,7 @@ Definition same1 (u v : request * bytes) : Prop := req_sim (fst u) (fst v) /\ sn
 Theorem req_top : (forall p x v, Reads1 p x v -> Reads1 lenient x v) /\ (Pair Reads1 same1 <-> Unamb same1 (Reads1 lenient)) /\ Pair Reads1 same1.
 Proof.
   assert (M : forall p x v, Reads1 p x v -> Reads1 lenient x v) by (intros p x v (c & H); exists c; exact (Req_mono p lenient (profile_le_lenient p) _ _ _ _ H)).
-  split; [exact M|]. split; [exact (proj1 (pair_top Reads1 same1 lenient M))|].
+  split; [exact M|]. split; [exact (proj1 (two_top Reads1 same1 lenient M))|].
   intros x p q u v (c & Hu) (d & Hv). exact (req_unique p q x _ _ _ _ _ _ Hu Hv).
 Qed.
 

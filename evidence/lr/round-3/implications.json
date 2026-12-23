@@ -33,7 +33,7 @@
    "status": "PROVED",
    "premises": "基准的每个读数，族内某个读方也读得出（相差 E）；E 传递",
    "theorems": [
-    "LRBaseline.pair_base"
+    "LRBaseline.two_base"
    ],
    "witness": "—"
   },
@@ -45,7 +45,7 @@
    "status": "PROVED",
    "premises": "基准本身在族内；对 E 没有要求",
    "theorems": [
-    "LRBaseline.pair_base_in"
+    "LRBaseline.two_base_in"
    ],
    "witness": "—"
   },
@@ -105,7 +105,7 @@
    "status": "REFUTED",
    "premises": "基准不在族内",
    "theorems": [
-    "LRBaseline.pair_not_base"
+    "LRBaseline.two_not_base"
    ],
    "witness": "族内都读成真，基准读成假"
   },
@@ -117,7 +117,7 @@
    "status": "PROVED",
    "premises": "基准在族内且是否接受可判定；E 对称且传递",
    "theorems": [
-    "LRBaseline.pair_split"
+    "LRBaseline.two_split"
    ],
    "witness": "—"
   },
@@ -129,7 +129,7 @@
    "status": "PROVED",
    "premises": "族内有一个读方能读出其他读方的全部读数；对 E 没有要求",
    "theorems": [
-    "LRBaseline.pair_top"
+    "LRBaseline.two_top"
    ],
    "witness": "—"
   },
@@ -213,7 +213,7 @@
    "status": "PROVED",
    "premises": "E 蕴涵 E′",
    "theorems": [
-    "LRBaseline.pair_weaken"
+    "LRBaseline.two_weaken"
    ],
    "witness": "—"
   },

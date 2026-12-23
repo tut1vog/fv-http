@@ -190,7 +190,7 @@ class Defects3(unittest.TestCase):
         self.assertIn("REFUTED names no theorem", self.errors())
 
     def test_open_with_theorem(self):
-        self.implication("OPEN")["theorems"] = ["LRBaseline.pair_top"]
+        self.implication("OPEN")["theorems"] = ["LRBaseline.two_top"]
         self.assertIn("OPEN names a theorem", self.errors())
 
     def test_too_few_works(self):
