@@ -789,6 +789,26 @@ class Defects(unittest.TestCase):
         del self.reg["v05"]["jd_review"]
         self.assertIn("done exactly when JD's pre-review is registered", self.errors())
 
+    def test_v05_three_questions(self):
+        self.reg["v05"]["core_questions"] = self.reg["v05"]["core_questions"][:3]
+        self.assertIn("TD-Q1 .. TD-Q5", self.errors())
+
+    def test_v05_dx2_counted(self):
+        self.reg["v05"]["example"]["counted"] = True
+        self.assertIn("not counted as an answered instance", self.errors())
+
+    def test_v05_writer_source_accepted(self):
+        self.reg["v05"]["writer"]["obligations"][1]["status"] = "ACCEPTED"
+        self.assertIn("separate obligations", self.errors())
+
+    def test_v05_native_missing(self):
+        self.reg["v05"]["losses"][0]["native_ref"] = "LRSigma.nope"
+        self.assertIn("the member's own explanation and its theorem are missing", self.errors())
+
+    def test_v05_repro_incomplete(self):
+        self.reg["v05"]["reproduce"] = [r for r in self.reg["v05"]["reproduce"] if "TSET" not in r]
+        self.assertIn("not complete", self.errors())
+
 
 if __name__ == "__main__":
     unittest.main()

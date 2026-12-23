@@ -4,12 +4,52 @@
 
 登记在 [`evidence/td-sigma/v05.json`](../evidence/td-sigma/v05.json)，由 `make check-td-sigma` 检查；同一内核的证明在 [`implementations/td-sigma/TSIVLink.v`](../implementations/td-sigma/TSIVLink.v)，由 `scripts/check-td-sigma-iv.sh` 编译并审计公理（不含公理）。
 
-## 三个核心问题
+## 五个核心问题（TD-L2 标准）
 
-- **TD-Q1：本轮产生或实质改善了哪个具体候选理论？** TD-Σ 的 EF-D1 执行入口第一次接上了在同一内核中检查的实现证明：TSIVLink.chain 与它在 nginx、HAProxy 上的实例 ngx_chain、hap_chain。
-- **TD-Q2：本轮对候选的现实解释能力获得了什么新证据？** IV-V-A 的 ngx_consumes、ngx_settled 与 IV-IV 的 ngx_leaves、hap_leaves、hap_settled 不再是文本对应：IV 的证明就是 TSIV 前提的证明。由此，对 nginx 与 HAProxy（QuietReports）的读方，候选能说：读完一条流的接受链是这条流上唯一的完整记录，配上写方边界后执行入口的判断就是 MT1 的回答。
-- **TD-Q3：距离候选能够接受独立评价还剩哪些具体阻碍？** ET-VERDICT：JD/JDC 有条件准入（AD-02），剩下的是 JD 在合入提交上的重跑、非合成材料上的 system 与 ref（TD 的条件，OPEN）和评价方登记的数据独立性。ET-EXPLAIN：读方一侧已有实现级条件判断；写方一侧 S0 是 CONDITIONAL 且尚未接入；接受链的存在、发送过程与传输对应仍是前提；四项模型解释仍有表达损失。
+- **TD-Q1：本轮产生或实质改善了哪个具体候选理论？** TD-Σ 与独立实现语义的对应：IV 的读方定理在同一 Rocq 内核中证明 TSIV 的前提（TSIVLink），nginx 与 HAProxy 的读方各一个实例。
+- **TD-Q2：本轮对已有历史研究的形式化解释获得了什么新证据？** 没有新增独立验证的历史解释结论；新增的是实现语义层面的证明依据。
+- **TD-Q3：相比上一版本，哪些解释结论获得了更强的独立依据？** 三项解释前提的证据增强：接受后留下原输入后缀、接受至少消耗一个字节、完整接受记录唯一（见 strengthened）；HC-04、HC-05、HC-07、HC-10 的历史解释等级没有升级。
+- **TD-Q4：哪些结论仍然只是描述、条件性解释或未经验证的假说？** 四项模型解释仍是 MODEL_EXPLANATION；完整读取链存在是 CONDITION；写方边界的实际对应、发送与传输一致是 OPEN；DX-2 没有具体判定实例；独立历史解释 OPEN（见 claims）。
+- **TD-Q5：本轮新增数学工作解决了哪个实际存在的必要依赖？** v0.4 遗留的依赖：IV 证明的组件性质能否直接作为 TD-Σ 定理的前提，而不由研究者重新声明。TSIVLink 给出肯定的回答。
 - **是否具备首项实现级条件解释？** PARTIAL。读方一侧具备：判断在同一内核中从 IV 的实现定理推出。完整的实现级条件解释还要写方边界接入（S0 合入并修正 IV-F53 后），所以尚不具备。
+
+
+| 进展 | 数量 |
+|---|---:|
+| 新增候选成员 | 0 |
+| 新增模型解释 | 0 |
+| 新增实现语义桥接实例 | 2 |
+| 新增完整实现级解释 | 0 |
+| 新增独立历史解释 | 0 |
+
+解释前提的证据增强：
+
+| 主张 | 之前 | 现在 | 依据 |
+|---|---|---|---|
+| 接受后留下原输入后缀 | 文本对应 | IV 证明直接接入（同一内核） | `TSIVLink.ngx_leaves`、`TSIVLink.hap_leaves` |
+| 接受至少消耗一个字节 | 外部假设（MI-1） | 实现语义定理 | `TSIVLink.ngx_consumes`、`TSIVLink.hap_consumes` |
+| 完整接受记录唯一 | HAProxy 文本对应，nginx OPEN | 两者在明确条件下证明（nginx：Calls；HAProxy：QuietReports） | `TSIVLink.ngx_settled`、`TSIVLink.hap_settled` |
+
+| 结论 | 状态 |
+|---|---|
+| 既有四项模型解释 | MODEL_EXPLANATION |
+| nginx 读方语义对应 | PROVED，具有明确前提 |
+| HAProxy 读方语义对应 | PROVED，限 QuietReports |
+| 完整读取链存在 | CONDITION |
+| 写方边界的实际对应 | OPEN |
+| 发送过程与传输一致 | OPEN |
+| DX-2 的实际系统判断 | NO_INSTANCE，尚无具体判定实例 |
+| 独立历史解释成立 | OPEN |
+
+## 评审整改（TDS-F32–TDS-F36）
+
+| 编号 | 改动 | 依据 |
+|---|---|---|
+| TDS-F32 | 按 TD-L2 标准回答五个核心问题，登记进展统计、证据增强与结论状态；检查器对 v0.5 起要求五问 | `scripts/check-td-sigma.py` |
+| TDS-F33 | DX-2 分层：参数化条件定理 PROVED；具体读取实例、系统输入与确定回答未建立；不计为现实实例 | `TSIVLink.ngx_chain` |
+| TDS-F34 | 写方义务分开：W1 的数学充分性、实现来源、传输对应、语义范围 | `TSET.exec_verdict`、`TSIV.reads_legal` |
+| TDS-F35 | 模型解释分开登记成员的原生解释能力与统一评价接口的表达能力 | `evidence/td-sigma/v04.json` |
+| TDS-F36 | 补齐干净环境下的复现顺序；本地检查与 CI 检查的证据状态分开 | `scripts/check-td-sigma-iv.sh` |
 
 ## 1. 任务
 
@@ -63,6 +103,15 @@ IV 的版本：main@58a7011（`58a701173a0a15fccca9f45fbad257ae52a732c6`），�
 
 **保留发送前提后多得什么：** S0 的 w1_bounds、w1_all 给出 Writes 的两部分；与 ngx_chain 合起来，候选在 nginx 写、nginx 或 HAProxy 读的一条连接上给出确定的判断，条件是发送前提、传输对应与接受链的存在。
 
+写方的义务分开登记（TDS-F34）：
+
+| 编号 | 义务 | 状态 | 依据 | 说明 |
+|---|---|---|---|---|
+| WO-1 | W1 的数学充分性：对 Q-CROSS、Q-END，写方与读方的报文边界足够 | ACCEPTED | `TSET.exec_verdict` |  |
+| WO-2 | 实现来源：区间来自指定实现的写出行为（TSIV.Writes 本身只要求连续并覆盖总长度，不说明来源） | OPEN | — | S0（#594）CONDITIONAL，未合入，未接入 |
+| WO-3 | 传输对应：写方写出的字节就是读方观察的输入 | OPEN | — | S0 不提供 |
+| WO-4 | 研究对象属于指定语义范围 | CONDITION | — | IV 与 S0 的适用范围 |
+
 **MI-3 S0（PR #594（未合入））：CONDITIONAL。** 定理 `SpecUpstream.w1_bounds`、`SpecUpstream.w1_all`、`Verif_pcr_writer.body_pcr_writer`。引用时保留：发送过程：真实 C 程序满足 MI3-P1（未证明）；传输对应：对端收到写出的字节（未证明）；完整读取的存在性（TSIV.Accepted）。接入：OPEN：S0 尚未合入，body_pcr_writer 待 IV-F53 修正；合入后在 TSIVLink 中把 w1_all 接到 TSIV.Writes。不给出：连接末尾有未写完的请求时得不到 Writes，TD 登记为未决，不补末段；连接复用、发送失败与重试。
 
 RA-7 更正：nginx 的请求组装已有机器证明（Verif_pcr_main.body_pcr，模型 SpecProxyRequest.v，桥接 BridgeProxyRequest.v，带前提）；缺的是发送到上游连接与连接复用。
@@ -83,16 +132,27 @@ RA-7 更正：nginx 的请求组装已有机器证明（Verif_pcr_main.body_pcr�
 | PREMISE | `TSIV.Accepted` | 接受链存在并读到流的末尾 |
 | PREMISE | `TSIV.Writes` | 写方边界（S0 合入后由 w1_all 提供，带发送与传输前提） |
 
-**结果：CONDITIONAL_ANSWER。** 对任意满足两项前提的 nginx 字节流，判断由内核证明等于 t1_judge 的值，不再像 DX-1 那样未决；但没有一条具体字节流的完整实例：IV 的例子 ngx_settled_used 在请求之后留下 "GET"，不是读完的流。
+**结果：CONDITIONAL_ANSWER**（参数化条件定理：对满足前提的任意字节流，判断等于 t1_judge 的值；不是一个已经回答的现实系统实例）。对任意满足两项前提的 nginx 字节流，判断由内核证明等于 t1_judge 的值，这是参数化的条件定理，不计为已经回答的现实系统实例；没有一条具体字节流的完整实例：IV 的例子 ngx_settled_used 在请求之后留下 "GET"，不是读完的流。
+
+| 层次 | 状态 |
+|---|---|
+| 参数化条件判断定理 | PROVED |
+| 读方实现语义接入 | PROVED，具有前提 |
+| 具体非空完整读取实例 | NOT_ESTABLISHED |
+| 具体系统评价输入 | NOT_ESTABLISHED |
+| 具体系统的确定回答 | NOT_OBTAINED |
+| 独立历史解释 | NOT_OBTAINED |
 
 ## 6. 模型解释的表达损失（TDS78）
 
-| 类别 | 成员 | 缺什么 | 说明 |
-|---|---|---|---|
-| HC-04 | MH2 | INPUT_AND_OUTPUT | MH2 不在评价族：没有共同问题接收它的输入（HTTP/2 帧到 HTTP/1 的翻译），也没有输出 |
-| HC-05 | MDEV | OUTPUT | EF-PAIR 只有命题结果 CQ-PREFIX 为真；后端读出了哪些请求不在输出中（EX-2） |
-| HC-07 | MTIME | INPUT_AND_OUTPUT | MTIME 不在评价族：早答与跳过内容需要时间与跳读（MI-4），D1 没有 |
-| HC-10 | MBRW | INPUT_AND_OUTPUT | MBRW 不在评价族：浏览器一侧不在 D1 中 |
+原生解释能力与接口表达能力分开登记：四项模型解释都保留在成员自己的数学对象与定理中（native），没有因为评价接口而失去；损失只在统一评价接口（EF-D1、EF-PAIR）上。按用户 v0.5 评审第四节，局部解释今后不必都经 EF-D1 表达。
+
+| 类别 | 成员 | 原生解释 | 原生定理 | 接口缺什么 | 说明 |
+|---|---|---|---|---|---|
+| HC-04 | MH2 | MODEL_EXPLANATION | `LRSigma.h2_refuted` | INPUT_AND_OUTPUT | MH2 不在评价族：没有共同问题接收它的输入（HTTP/2 帧到 HTTP/1 的翻译），也没有输出 |
+| HC-05 | MDEV | MODEL_EXPLANATION | `TSCand.dev_refuted` | OUTPUT | EF-PAIR 只有命题结果 CQ-PREFIX 为真；后端读出了哪些请求不在输出中（EX-2） |
+| HC-07 | MTIME | MODEL_EXPLANATION | `LRSigma.time_refuted` | INPUT_AND_OUTPUT | MTIME 不在评价族：早答与跳过内容需要时间与跳读（MI-4），D1 没有 |
+| HC-10 | MBRW | MODEL_EXPLANATION | `LRSigma.brw_refuted` | INPUT_AND_OUTPUT | MBRW 不在评价族：浏览器一侧不在 D1 中 |
 
 ## 7. JD/JDC 对 ET-VERDICT-0.4 的预审（TDS79）
 
@@ -118,10 +178,23 @@ JD/JDC 对提交项 `TD-SIGMA-ETV-0.4` 的判断：**CONDITIONALLY_ADMITTED**（
 - `scripts/check-td-sigma-iv.sh` 在本地运行，GitHub 的检查没有运行它。
 - 接受与拒绝、等待之间没有结论；HTTP/0.9、跳过字节的读不在范围内。
 
-## 9. 复现
+## 9. 复现与检查状态（TDS-F36）
+
+干净环境中依次运行：
 
 ```sh
-make check-td-sigma
-implementations/nginx/tools/build-semantics.sh core && implementations/haproxy/tools/build-semantics.sh core
+nix develop
+dune build theories/TSET.vo
+implementations/nginx/tools/build-semantics.sh core
+implementations/haproxy/tools/build-semantics.sh core
 scripts/check-td-sigma-iv.sh
+make check-td-sigma
 ```
+
+| 检查 | 状态 | 由谁 | 说明 |
+|---|---|---|---|
+| 本地内核编译（scripts/check-td-sigma-iv.sh） | REPORTED_PASS | 作者 |  |
+| 本地公理审计 | REPORTED_PASS | 作者 | 九项 closed |
+| GitHub CI 对这一桥接的验证 | NOT_ESTABLISHED | — | 脚本不在 CI 中 |
+| 评审者独立重新编译 | NOT_DONE | 评审者 |  |
+| check-td-sigma 与检查器测试 | CI | GitHub checks 与本地 | 本地 0 错误，测试全部通过 |

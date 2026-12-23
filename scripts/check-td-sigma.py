@@ -1690,8 +1690,38 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         err("v05 losses: not the model explanations of v0.4")
     for x in v5.get("losses", []):
         among(f"v05 loss {x.get('cls')}", x.get("loss"), ["INPUT", "OUTPUT", "INPUT_AND_OUTPUT", "CORRESPONDENCE"], "loss")
-    if [q.get("id") for q in v5.get("core_questions", [])] != ["TD-Q1", "TD-Q2", "TD-Q3"]:
-        err("v05: the core questions are not TD-Q1 .. TD-Q3")
+    # TDS-F32: from v0.5 on, the five core questions of TD-L2
+    if [q.get("id") for q in v5.get("core_questions", [])] != [f"TD-Q{i}" for i in range(1, 6)] or \
+            not all(q.get("question", "").strip() and q.get("answer", "").strip() for q in v5.get("core_questions", [])):
+        err("v05: the core questions are not TD-Q1 .. TD-Q5, each asked and answered")
+    prog = {x.get("item"): x.get("count") for x in v5.get("progress", [])}
+    if prog.get("新增实现语义桥接实例") != len(v5.get("links", [])):
+        err("v05 progress: the bridge instances are not the links")
+    if prog.get("新增完整实现级解释", 0) and v5.get("first", {}).get("answer") != "YES":
+        err("v05 progress: a complete implementation-level explanation that the first answer does not have")
+    for x in v5.get("strengthened", []):
+        refs(f"v05 strengthened {x.get('claim')}", x.get("refs", []), need=True)
+    for x in v5.get("claims", []):
+        among(f"v05 claim {x.get('claim')}", x.get("status"), ["MODEL_EXPLANATION", "PROVED", "CONDITION", "OPEN", "NO_INSTANCE"], "claim status")
+    if [x.get("id") for x in v5.get("review_fixes", [])] != [f"TDS-F{i}" for i in range(32, 37)]:
+        err("v05: the review fixes are not TDS-F32 .. TDS-F36")
+    # TDS-F33: a parametric theorem is not an answered instance
+    if ex5.get("result") == "CONDITIONAL_ANSWER" and (ex5.get("counted") is not False or not ex5.get("result_means")):
+        err("v05 example: a parametric conditional answer is not counted as an answered instance")
+    # TDS-F34: W1's sufficiency apart from its source and the transport
+    obl = {x.get("id"): x.get("status") for x in wr5.get("obligations", [])}
+    if len(obl) < 3 or list(obl.values()).count("ACCEPTED") > 1 or ("未合入" in s0.get("pr", "") and "ACCEPTED" in list(obl.values())[1:]):
+        err("v05 writer: W1's sufficiency, its source and the transport are separate obligations")
+    # TDS-F35: native explanation apart from the interface
+    for x in v5.get("losses", []):
+        if x.get("native") != "MODEL_EXPLANATION" or not is_theorem(x.get("native_ref", "")):
+            err(f"v05 loss {x.get('cls')}: the member's own explanation and its theorem are missing")
+    # TDS-F36
+    rp = v5.get("reproduce", [])
+    if not any("TSET.vo" in r for r in rp) or not any("check-td-sigma-iv" in r for r in rp) or not any("build-semantics" in r for r in rp):
+        err("v05 reproduce: the order in a clean environment is not complete")
+    if not any(x.get("status") == "NOT_ESTABLISHED" and "CI" in x.get("check", "") for x in v5.get("checks", [])):
+        err("v05 checks: the local check of the link is not told apart from CI")
     among("v05 first", v5.get("first", {}).get("answer"), ["YES", "PARTIAL", "NO"], "answer")
     for i in TASKS7 + [x.get("id") for x in v5.get("links", [])] + [x.get("id") for x in v5.get("scope", [])] + [ex5.get("id", "")]:
         if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report7):
