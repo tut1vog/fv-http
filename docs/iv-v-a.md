@@ -1,6 +1,6 @@
 # IV-V-A：读方接口补全（IV161–IV170）
 
-TD-Σ v0.4 向 IV 提出四项需要（PR 586 第 8 节）。用户决定重新打开 IV，只做其中两项：每次接受都消费输入（MI-1），nginx 接受的结果与字节到达方式无关（MI-2）。请求的写出（MI-3）与多个请求的连接（MI-4）不在本轮。
+TD-Σ v0.4 向 IV 提出四项需要（PR 586 第 8 节）。用户决定重新打开 IV，只做其中两项：每次接受都消费输入（MI-1），nginx 接受的结果与字节到达方式无关（MI-2）。请求的写出（MI-3）与跳过字节的读取语义（MI-4：记录中报文结束的位置早于实际消费到的位置）不在本轮。
 
 **结论：两项都已证明，没有修改任何冻结的语义定义。** 新结论在 `implementations/interfaces/` 的两个文件中，不加载参考解析器、Profile、SD 或 TD 的任何文件。
 
@@ -90,17 +90,31 @@ nginx 接受 HTTP/0.9 请求时，结果是 `RsAcc09`，只有请求行的观察
 - `accepted_reading`：每个接受的请求都是它的输入的读法，把输入延长之后仍然是；
 - `ngx_settled`：由以上三条得到 `Settled`。
 
-`ngx_settled_models` 代入函数模型，对任意配置成立，只要求头部处理函数的表与模块开关一致。`ngx_settled_used` 是一个具体的流：`ex_post` 之后不论接什么字节、怎样到达，只要被接受，就是那一个请求，剩下 `GET` 与后面的字节。
+`ngx_settled_models` 代入函数模型，对任意一个固定的配置成立，只要求头部处理函数的表与模块开关一致。`ngx_settled_used` 是一个具体的流：`ex_post` 之后不论接什么字节、怎样到达，只要被接受，就是那一个请求，剩下 `GET` 与后面的字节。
 
 <a id="iv170"></a>
 ## IV170：引用清单
 
-| 需要 | nginx | HAProxy |
-| --- | --- | --- |
-| 接受后剩余严格变短 | `IVConsume.ngx_consumes`，没有前提 | `IVConsume.hap_consumes`，一般 `Reports` |
-| 接受后剩余是输入的末尾 | `IVBoth.ngx_leaves` | `IVBoth.hap_leaves`；有改写时 `hap_leaves_past` |
-| 同一条流的两次接受相同 | `IVSettled.ngx_settled`，`Calls` | `IVBoth.hap_settled`，没有改写与撤销，`QuietOk` |
-| 接受的请求由流决定的具体形式 | `IVSettled.accepted_reading` | `HapFinal.quiet_exact` |
+引用时要保留“前提”一列。前提都写在定理里，不是另外的说明。
+
+| 需要 | 定理 | 前提 | 适用范围 |
+| --- | --- | --- | --- |
+| 剩余严格变短 | `IVConsume.ngx_consumes` | 没有 | nginx，带头部的接受 |
+| | `IVConsume.ngx_line09` | 没有 | nginx，HTTP/0.9：只说请求行结束在大于 0 的位置 |
+| | `IVConsume.hap_consumes` | `IncOk`、撤销规则 `UNDO` | HAProxy，一般 `Reports`，含改写与撤销 |
+| | `IVConsume.hap_quiet_consumes` | `IncOk` | HAProxy，`QuietReports` |
+| 剩余是输入的末尾 | `IVBoth.ngx_leaves` | 没有 | nginx，带头部的接受 |
+| | `IVBoth.hap_leaves` | `IncOk`、`QuietOk` | HAProxy，`QuietReports` |
+| | `IVBoth.hap_leaves_past` | `IncOk`、`UNDO`；消息的结尾不早于 `m` | HAProxy，一般 `Reports` |
+| 同一条流的两次接受相同 | `IVSettled.ngx_settled` | `Calls` | nginx，带头部的接受，任意一个固定的配置 |
+| | `IVSettled.ngx_settled_models` | `RunTable` | 同上，被调用的函数取函数模型 |
+| | `IVBoth.hap_settled` | `IncOk`、`QuietOk` | HAProxy，`QuietReports` |
+| 接受的请求是流的读法 | `IVSettled.accepted_reading` | `Calls`；延长后的输入仍由字节组成 | nginx，带头部的接受 |
+
+两点说明：
+
+- `accepted_reading` 给出的是延长后的输入上的 `Reading` 关系。它不说明延长后的输入有一次新的接受运行；运行的存在仍属于 N8u2；
+- `ngx_settled` 中的两次接受用同一个配置。它对每个固定的配置成立，不比较不同配置之间的行为。
 
 这些结论使用使用者自己定义的 `Leaves`、`Settled`、`Consumes`。使用者可以照原样引用，也可以在自己的文件里重述。重述不是同一个内核里的定理链：IV 不导入使用者的文件，适配由使用者负责。
 
@@ -126,4 +140,13 @@ nginx 接受 HTTP/0.9 请求时，结果是 `RsAcc09`，只有请求行的观察
 - 存在一次完整的读取，不能由唯一性推出；唯一性只说至多一个；
 - 是否把 HTTP/0.9 算作接受，以及它之后剩下什么；
 - 使用者如果需要拒绝也唯一，或需要接受与否与分段无关，就需要重新打开 N8u2 的其余部分；
-- 请求怎样写给上游（MI-3）、同一个连接上的多个请求（MI-4），由用户另行决定。
+- 请求怎样写给上游（MI-3），等待 TD-Σ v0.5 的 TDS76；
+- 跳过字节的读取语义（MI-4）：报文在 `m` 结束而读方消费到 `c`，`m < c`。暂缓；
+- 同一个连接上的多个请求是另一个问题，不属于 MI-1 至 MI-4，也没有启动。
+
+## 收尾：IV-F51、IV-F52 与重新冻结
+
+- IV-F51：MI-4 原来误写成“同一连接上的多个请求”。现在按 TD-Σ 的原义改正，两个问题分开登记；
+- IV-F52：引用清单逐条写明前提，并说明 `accepted_reading` 的含义。
+
+**IV 重新冻结（2026-12-23）。** 不继续扩大 N8u2，不启动新的底层 C 证明。以后仍由候选的具体需求重新打开。

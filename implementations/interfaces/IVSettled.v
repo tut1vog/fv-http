@@ -408,8 +408,8 @@ Proof.
 Qed.
 End REQUEST.
 
-(** With the function models for the called functions, in any
-    configuration, no premise is left. *)
+(** With the function models for the called functions, in any fixed
+    configuration, only the table of header handlers is a premise. *)
 Theorem ngx_settled_models on T C Srv : S.RunTable on T ->
   Settled (ngx_accepts C Srv IVNgxSemCall.gHost (IVNgxSemCall.gCall 1001) (IVNgxSemCall.gDisp T) IVNgxSemCall.gPrh ST.TargetP IVNgxSemCall.gKeep).
 Proof. intros H. exact (ngx_settled on C Srv _ _ _ _ _ _ (IVNgxSemCall.g_calls on T H)). Qed.
