@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2 = TEMPLATE, REPORT, REPORT2
+        self.template, self.report, self.report2, self.report3 = TEMPLATE, REPORT, REPORT2, REPORT3
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -160,6 +160,7 @@ class Defects(unittest.TestCase):
         self.assertIn("ANSWERS needs a Rocq theorem", self.errors())
 
     def test_iia_unmerged_dependency(self):
+        self.reg["ii-a"]["external_tools"][0]["status"] = "REVIEWED"
         self.reg["ii-a"]["tasks"][0]["refs"].append("LRHet.covered_decides")
         self.assertIn("is an unmerged external tool", self.errors())
 
@@ -286,6 +287,156 @@ class Defects(unittest.TestCase):
     def test_template_section(self):
         self.template = self.template.replace("## 8. 证据状态", "## 8. 证据")
         self.assertIn("section 证据状态 is missing", self.errors())
+
+    # TD-Σ v0.1
+    def mem(self, i):
+        return next(x for x in self.reg["v01"]["members"] if x["id"] == i)
+
+    def capc(self, i):
+        return next(x for x in self.reg["v01"]["capability"] if x["id"] == i)
+
+    def test_v01_withdrawn_task_reused(self):
+        self.reg["v01"]["tasks"][0]["id"] = "TDS21"
+        self.assertIn("TDS21 is withdrawn", self.errors())
+
+    def test_v01_member_not_a_constructor(self):
+        self.mem("MRFC")["id"] = "MNONE"
+        self.assertIn("are not the constructors of TSCand.mem", self.errors())
+
+    def test_v01_member_dropped(self):
+        self.reg["v01"]["members"] = [m for m in self.reg["v01"]["members"] if m["id"] != "MH2"]
+        self.assertIn("are not the constructors of TSCand.mem", self.errors())
+
+    def test_v01_review_missing_theory(self):
+        self.reg["v01"]["review"] = [r for r in self.reg["v01"]["review"] if r["theory"] != "TS-ES"]
+        self.assertIn("does not cover each full local theory exactly once", self.errors())
+
+    def test_v01_review_wrong_member(self):
+        next(r for r in self.reg["v01"]["review"] if r["theory"] == "TS-RFC")["member"] = "MPS"
+        self.assertIn("the member MPS belongs to TS-PS", self.errors())
+
+    def test_v01_member_without_profile_role(self):
+        next(r for r in self.reg["v01"]["review"] if r["theory"] == "TS-PS")["roles"] = ["SEMANTIC_MODULE"]
+        self.assertIn("a member needs the role PROFILE_SUBSPACE", self.errors())
+
+    def test_v01_embedded_not_in_tscand(self):
+        self.mem("MRFC")["embedded"][0]["ref"] = "Ambiguity.req_unique"
+        self.assertIn("is not a theorem of TSCand", self.errors())
+
+    def test_v01_embedded_unused_source(self):
+        self.mem("MRFC")["embedded"][0]["from"] = ["Stream.stream_comparable"]
+        self.assertIn("the proof does not use Stream.stream_comparable", self.errors())
+
+    def test_v01_direct_without_source(self):
+        self.mem("MRFC")["embedded"][0]["from"] = []
+        self.assertIn("TSCand.rfc_safe: no references", self.errors())
+
+    def test_v01_sd_scope_missing(self):
+        self.mem("MTDA")["sd"]["scope"] = ""
+        self.assertIn("v01 member MTDA sd: scope is missing", self.errors())
+
+    def test_v01_no_missing_correspondence(self):
+        self.mem("MPS")["missing"] = []
+        self.assertIn("v01 member MPS: missing is empty", self.errors())
+
+    def test_v01_composition_defined(self):
+        self.reg["v01"]["candidate"]["composition"] = "DEFINED"
+        self.assertIn("must stay UNDEFINED", self.errors())
+
+    def test_v01_capability_missing_class(self):
+        self.reg["v01"]["capability"] = self.reg["v01"]["capability"][1:]
+        self.assertIn("does not cover each historical class exactly once", self.errors())
+
+    def test_v01_capability_rescored(self):
+        self.capc("HC-07")["evidence"]["historical"]["inherited_h3"] = "ESTABLISHED"
+        self.assertIn("is not the registered H3", self.errors())
+
+    def test_v01_capability_independent(self):
+        self.capc("HC-01")["independent"]["status"] = "PENDING_DONE"
+        self.assertIn("not a registered independent status", self.errors())
+
+    def test_v01_explained_without_theorem(self):
+        self.capc("HC-03")["explained"]["refs"] = ["TSCand.SD_resp"]
+        self.assertIn("PARTIAL needs a theorem of TSCand", self.errors())
+
+    def test_v01_explained_not_connected(self):
+        self.capc("HC-08")["explained"] = {"status": "PARTIAL", "refs": ["TSCand.time_safe"], "text": "x"}
+        self.assertIn("explained without being connected", self.errors())
+
+    def test_v01_adoption_new_proof(self):
+        self.reg["v01"]["adoptions"][0]["refs"].append("TSCand.rfc_safe")
+        self.assertIn("is not an existing LR theorem", self.errors())
+
+    def test_v01_adoption_le18(self):
+        self.reg["v01"]["adoptions"][-1]["id"] = "LE-18"
+        self.assertIn("the adoptions are not", self.errors())
+
+    def test_v01_report_missing_member(self):
+        self.report3 = self.report3.replace("MTIME", "M-TIME")
+        self.assertIn("does not name MTIME", self.errors())
+
+    def test_v01_sealed(self):
+        self.capc("HC-01")["evidence"]["historical"]["ref"] = "evidence/eb/x.json"
+        self.assertIn("must not read", self.errors())
+
+    # TDS-F14: the four mutations of the review, and their kin
+    def test_v01_capability_no_member(self):
+        self.capc("HC-01")["members"] = []
+        self.assertIn("HC-01: no member", self.errors())
+
+    def test_v01_capability_wrong_member(self):
+        self.capc("HC-01")["members"] = ["MRESP"]
+        self.assertIn("HC-01 connected: TSCand.rfc_safe is not a theorem", self.errors())
+
+    def test_v01_capability_wrong_theorem(self):
+        self.capc("HC-01")["connected"]["refs"] = ["TSCand.resp_safe"]
+        self.assertIn("HC-01 connected: TSCand.resp_safe is not a theorem", self.errors())
+
+    def test_v01_capability_wrong_explained(self):
+        self.capc("HC-01")["explained"].update(status="EXPLAINED", refs=["TSCand.resp_safe"])
+        e = self.errors()
+        self.assertIn("HC-01 explained: TSCand.resp_safe is not a theorem", e)
+        self.assertIn("EXPLAINED needs an explanation and linked evidence", e)
+
+    def test_v01_capability_wrong_predicate(self):
+        self.capc("HC-01")["formal"]["refs"] = ["TSCand.SD_resp"]
+        self.assertIn("is not the safety predicate of a member", self.errors())
+
+    def test_v01_explanation_without_target(self):
+        self.capc("HC-05")["explained"]["target"] = ""
+        self.assertIn("an explanation names what it explains", self.errors())
+
+    def test_v01_linked_without_record(self):
+        self.capc("HC-05")["explained"]["basis"].append("EVIDENCE_LINKED")
+        self.assertIn("needs a record of the candidate's own", self.errors())
+
+    def test_v01_basis_missing(self):
+        self.capc("HC-03")["explained"]["basis"] = []
+        self.assertIn("does not fit PARTIAL", self.errors())
+
+    def test_v01_layer_unknown(self):
+        self.mem("MT1")["layer"]["profile"] = "PROFILE"
+        self.assertIn("not a registered semantic layer", self.errors())
+
+    def test_v01_alignment_missing(self):
+        del self.mem("MT1")["alignment"]
+        self.assertIn("MT1 alignment: no target", self.errors())
+
+    def test_v01_alignment_open_direction(self):
+        self.mem("MRFC")["alignment"]["targets"][0]["direction"] = "SUFFICIENT"
+        self.assertIn("SUFFICIENT needs a theorem or definition, not OPEN", self.errors())
+
+    def test_v01_core_question_unanswered(self):
+        self.reg["v01"]["core_questions"][2]["answer"] = " "
+        self.assertIn("each answered", self.errors())
+
+    def test_v01_gap_dropped(self):
+        del self.reg["v01"]["admission_gaps"]["items"][5]
+        self.assertIn("the admission gaps are not", self.errors())
+
+    def test_v01_gap_research_obligation(self):
+        self.reg["v01"]["admission_gaps"]["items"][0]["gap"] = "SO-21"
+        self.assertIn("is not an admission requirement", self.errors())
 
 
 if __name__ == "__main__":
