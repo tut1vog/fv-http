@@ -493,7 +493,8 @@
     "TR-15",
     "TR-16",
     "TR-17",
-    "TR-23"
+    "TR-23",
+    "TR-34"
    ],
    "limitations": [
     "SD 判定不决定 Q-END（JDCarrier.sd_verdict_not_end）",
@@ -1374,7 +1375,8 @@
     "TR-19",
     "TR-20",
     "TR-22",
-    "TR-23"
+    "TR-23",
+    "TR-34"
    ],
    "limitations": [
     "组件描述只有合成语言",
