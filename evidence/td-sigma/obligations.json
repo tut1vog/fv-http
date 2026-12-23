@@ -1,0 +1,222 @@
+{
+ "schema": "td-sigma-obligations/1",
+ "note": "TDS10：交给 TD-Σ-II 及以后的待研究问题与证明义务。EXTERNAL 的义务不由 TD-Σ 完成。",
+ "phases": [
+  "TD-Σ-II",
+  "TD-Σ-III",
+  "TD-Σ-IV",
+  "TD-Σ-V",
+  "EXTERNAL"
+ ],
+ "obligations": [
+  {
+   "id": "SO-01",
+   "question": "Σ-RQ2",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "把局部理论记录 T_i = (D_i, P_i, O_i, α_i, Q_i, E_i) 写成 Rocq 中的类型，允许字段不适用；先只登记已审计的完整局部理论",
+   "refs": [
+    "evidence/td-sigma/theory-template.md"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-02",
+   "question": "Σ-RQ2",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "为每个完整局部理论给出适用关系 Applicable ⊆ D × I 的判定方式与识别成本；不使用 Select : D → I",
+   "refs": [
+    "evidence/td-sigma/relations.json"
+   ],
+   "depends_on": [
+    "SO-01"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-03",
+   "question": "Σ-RQ3",
+   "phase": "TD-Σ-III",
+   "owner": "TD-Σ",
+   "text": "在 D1 上把 TD-α 的保证、T1 的精确性与 SD 的 Q-CROSS 等价接成一条机器检查的一致性定理，并核对 TD-α 的执行与 JDDomain.Legal 的对应",
+   "refs": [
+    "TDAlphaMulti.iface_consistent",
+    "JDCarrier.cross_sd",
+    "JCLocal.t1_exact"
+   ],
+   "depends_on": [
+    "SO-01"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-04",
+   "question": "Σ-RQ4",
+   "phase": "TD-Σ-IV",
+   "owner": "TD-Σ",
+   "text": "判断 TD-α 的保证是否 Refine.compose 或 CompRefine.hop_safe 的实例；若是，登记为证明复用",
+   "refs": [
+    "Refine.compose",
+    "CompRefine.hop_safe",
+    "TDAlphaReach.GuarR"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-05",
+   "question": "Σ-RQ4",
+   "phase": "TD-Σ-IV",
+   "owner": "TD-Σ",
+   "text": "研究 IL 的持久语言与 TD-α 的报文语言是否共享前缀码结构，能否由一个定理同时给出",
+   "refs": [
+    "ILCode.rel_char",
+    "TDAlpha.rfc_code"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-06",
+   "question": "Σ-RQ1",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "TS-DEV、TS-TIME、TS-BROWSER 的语义标签部分依赖历史类别：从 RFC 的选择集合或规范之外的改写空间重新说明每个偏差的依据，说明不了的登记为历史分类",
+   "refs": [
+    "evidence/eval/round-5/theorems.json"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-07",
+   "question": "Σ-RQ1",
+   "phase": "EXTERNAL",
+   "owner": "EB",
+   "text": "推导定理中的固定字节与来源例子逐字比对（EVAL 为 not_checked）；TD-Σ 不做，不读封存材料",
+   "refs": [
+    "evidence/eval/round-6/checks.json"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-08",
+   "question": "Σ-RQ1",
+   "phase": "EXTERNAL",
+   "owner": "EB",
+   "text": "为推导前提补充覆盖目标实例的独立依据（H4）",
+   "refs": [
+    "docs/eval-final.md"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-09",
+   "question": "Σ-RQ1",
+   "phase": "TD-Σ-V",
+   "owner": "JDC",
+   "text": "冻结后的 TD-Σ 候选在独立材料上评价（H5）；按 jdc-contract/1.2 的 ET-VERDICT 与 ET-EXPLAIN 分别报告",
+   "refs": [
+    "docs/jdc-contract-v1.md"
+   ],
+   "depends_on": [
+    "SO-01"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-10",
+   "question": "Σ-RQ2",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "Kettle 十类之外的七个主分母现象：只有请求行注入一项有条件推导（配对模型），路径、内容格式与绝对形式目标没有完整局部理论适用（Applicable 为空），缓存只有语义模块；逐项决定是研究范围之外，还是需要新的局部理论",
+   "refs": [
+    "evidence/td-sigma/historical-correspondence.json"
+   ],
+   "depends_on": [
+    "SO-02"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-11",
+   "question": "Σ-RQ2",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "Σ-P2：不交并的自然嵌入与局部保持之外，TD-Σ-II 须事先写明它争取的贡献（统一接口、结论比较、冲突解释、增加子理论的成本、新的证明复用），并在阶段结束时逐项登记是否达到",
+   "refs": [
+    "evidence/td-sigma/charter.json"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-12",
+   "question": "Σ-RQ4",
+   "phase": "TD-Σ-IV",
+   "owner": "TD-Σ",
+   "text": "Σ-P3：分别研究 P_guarantee、P_verdict、P_explanation；已知执行记录不区分拒绝与关闭（same_record），关系表能答来源而联合观察不能（joint_no_origin）",
+   "refs": [
+    "TDAlphaMulti.same_record",
+    "TDBeta.joint_no_origin",
+    "PFVerdict.VSound"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-13",
+   "question": "Σ-RQ2",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "TS-H2、TS-RESP、TS-BROWSER 在 D1 之外：异构理论族的研究域要么扩展到这些域（须登记识别成本与域外统计），要么把它们登记为 D1 之外的子理论，不计入 D1 的结论",
+   "refs": [
+    "evidence/td-sigma/relations.json",
+    "docs/jdc-contract-v1.md"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-14",
+   "question": "Σ-RQ1",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "TD-β 暂停：决定是否作为解释任务的子理论进入理论族（它有来源信息，没有证明复用）",
+   "refs": [
+    "TDBeta.joint_no_origin",
+    "docs/td-iii-a-v1.md"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-15",
+   "question": "Σ-RQ1",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "TS-SD 的分类（EVAL L1）直接使用谓词名，评价独立性为 NO：作为子理论登记时须把 SDControls 的构造对象排除在解释证据之外（X-ENCODED）",
+   "refs": [
+    "evidence/eval/round-5/joint.json"
+   ],
+   "depends_on": [],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-16",
+   "question": "Σ-RQ3",
+   "phase": "EXTERNAL",
+   "owner": "LR",
+   "text": "LR-III-B 为异构理论族提供数学工具的适用条件：不交并（组织）、积与降积（同一对象上多项性质的联合与关联）、商（公共抽象）分别承担不同职责；只保存各子理论的最终判断可能丢失联合评价需要的关联信息。TD-Σ-II 选择结构前读入这些结论；LR-III-A 尚未合入，本轮不登记其定理",
+   "refs": [],
+   "depends_on": [
+    "SO-11"
+   ],
+   "status": "OPEN"
+  }
+ ]
+}

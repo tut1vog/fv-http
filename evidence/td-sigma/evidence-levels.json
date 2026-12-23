@@ -1,0 +1,115 @@
+{
+ "schema": "td-sigma-levels/1",
+ "note": "TDS05：五个互相独立的证据层次与六类数学成果。任何一层的状态不由另一层推出。",
+ "levels": [
+  {
+   "id": "H1",
+   "name": "Classification",
+   "question": "能否对公开现象进行分类？",
+   "established_when": "现象可以归入理论的一个类别，归入的依据是理论自己的定义",
+   "does_not_imply": "存在形式化对象（H2）"
+  },
+  {
+   "id": "H2",
+   "name": "Formal Representation",
+   "question": "是否存在明确的形式化对象？",
+   "established_when": "有 Rocq 中的定义或定理承载这一类现象",
+   "does_not_imply": "对象与公开证据对应（H3）；对象由推导而不是构造得到"
+  },
+  {
+   "id": "H3",
+   "name": "Evidence Correspondence",
+   "question": "数学对象与公开证据是否具有可核对的对应？",
+   "established_when": "有逐条的对应记录，事实、定理前提与结论分开登记，固定实例与来源例子比对过",
+   "does_not_imply": "证据独立（H4）"
+  },
+  {
+   "id": "H4",
+   "name": "Independent Support",
+   "question": "数学主张是否获得独立证据支持？",
+   "established_when": "前提的依据独立于待解释的结论，且覆盖目标实例（I-INSTANCE 或 I-FORMAL）",
+   "does_not_imply": "冻结理论在独立材料上保持解释能力（H5）"
+  },
+  {
+   "id": "H5",
+   "name": "Independent Evaluation",
+   "question": "冻结理论能否在独立材料上保持解释能力？",
+   "established_when": "理论冻结后，在设计时未接触的材料上，由独立评价者按事先登记的规则评价",
+   "does_not_imply": "安全保证；安全保证仍须可靠性证明"
+  }
+ ],
+ "statuses": [
+  "ESTABLISHED",
+  "PARTIAL",
+  "OPEN",
+  "REFUTED",
+  "NOT_APPLICABLE"
+ ],
+ "result_kinds": [
+  {
+   "id": "GENERAL_SAFETY",
+   "name": "一般性安全定理",
+   "shows": "特定前提下的安全保证"
+  },
+  {
+   "id": "NECESSARY_CONDITION",
+   "name": "必要条件定理",
+   "shows": "某性质成立时必须满足的条件（例如分歧必须来自偏差）"
+  },
+  {
+   "id": "EXISTENCE",
+   "name": "存在性定理",
+   "shows": "数学模型中存在满足特定性质的对象"
+  },
+  {
+   "id": "FIXED_WITNESS",
+   "name": "固定模型见证",
+   "shows": "一个具体形式化实例成立"
+  },
+  {
+   "id": "IMPL_CONFORMANCE",
+   "name": "实现符合性证明",
+   "shows": "在对应范围内连接数学模型与实现（含转写模型对 RFC 的精化，须注明是否到 C 代码）"
+  },
+  {
+   "id": "HISTORICAL_EVALUATION",
+   "name": "独立历史评价",
+   "shows": "理论在既定材料上的解释表现"
+  }
+ ],
+ "grades": [
+  "G-SPEC",
+  "G-IMPL",
+  "G-OBS",
+  "G-SAME",
+  "G-ASSUME",
+  "NONE"
+ ],
+ "rules": [
+  {
+   "id": "LV-1",
+   "text": "五层分别登记，任何一层不由另一层推出；H2 成立不默认 H3、H4 成立"
+  },
+  {
+   "id": "LV-2",
+   "text": "定理数量不换算为解释能力评分；登记中不出现分数"
+  },
+  {
+   "id": "LV-3",
+   "text": "H3、H4、H5 为 ESTABLISHED 或 PARTIAL 时，依据中必须有 Rocq 之外的记录（docs/ 或 evidence/ 下的文件）"
+  },
+  {
+   "id": "LV-4",
+   "text": "H5 为 ESTABLISHED 时，依据必须是 independent_evaluations 中登记的评价"
+  },
+  {
+   "id": "LV-5",
+   "text": "证明工具的 H1、H3、H5 为 NOT_APPLICABLE：工具不直接解释现象"
+  },
+  {
+   "id": "LV-6",
+   "text": "HISTORICAL_EVALUATION 只引用评价记录，不引用 Rocq 定理"
+  }
+ ],
+ "independent_evaluations": []
+}

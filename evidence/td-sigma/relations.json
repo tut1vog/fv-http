@@ -1,0 +1,912 @@
+{
+ "schema": "td-sigma-relations/1",
+ "note": "TD-Σ-I 的研究域（TDS07）与理论之间的关系（TDS08）。kind 与 status 分开：status 说明关系是否已证，compatibility 说明在共同问题上结论是否一致。",
+ "kinds": [
+  "INCLUSION",
+  "EQUIVALENCE",
+  "INSTANCE",
+  "DEPENDS",
+  "OVERLAP",
+  "SEPARATED",
+  "INCOMPARABLE",
+  "UNDETERMINED"
+ ],
+ "statuses": [
+  "PROVED",
+  "ARGUED",
+  "OPEN"
+ ],
+ "compatibility_statuses": [
+  "PROVED",
+  "ARGUED",
+  "OPEN",
+  "NOT_APPLICABLE"
+ ],
+ "domains": [
+  {
+   "id": "DM-D1",
+   "name": "共同研究域 D1",
+   "definition": "一条 HTTP/1.1 连接，请求方向；写方写出的报文与读方取走的报文，作为字节流中的位置（JDDomain）",
+   "relation_to_d1": "D1 本身"
+  },
+  {
+   "id": "DM-H1-FRAG",
+   "name": "已形式化的 RFC 9112 请求片段",
+   "definition": "单条请求或一条连接上的请求流，只限已形式化的文法与分帧；近似见 docs/traceability.md",
+   "relation_to_d1": "与 D1 重叠：D1 的写出若落在片段内，可用该片段的读法解释读方"
+  },
+  {
+   "id": "DM-H1-PAIR",
+   "name": "HTTP/1.1 前后端配对",
+   "definition": "前端写出、后端读出的一跳，前端按模型重新序列化",
+   "relation_to_d1": "与 D1 重叠：一跳即 D1 的一条连接，但写方由前端的写出模型给出"
+  },
+  {
+   "id": "DM-CARRIER",
+   "name": "协议无关的载体",
+   "definition": "写方报文的锚点与足迹、读方报文的起点与位置；H1、H2、H3 各有实例",
+   "relation_to_d1": "D1 是它在 HTTP/1.1 上的一个实例（JDCarrier.sd_hop）"
+  },
+  {
+   "id": "DM-CHAIN",
+   "name": "多跳与执行",
+   "definition": "多跳链、异步转发、连接池、重试、端到端执行",
+   "relation_to_d1": "包含 D1 的一跳，但量词在执行与链上"
+  },
+  {
+   "id": "DM-H2",
+   "name": "HTTP/2、HTTP/3 与降级",
+   "definition": "帧与报文层，以及翻译到 HTTP/1.1 后端的一跳",
+   "relation_to_d1": "在 D1 之外：前端一侧不是 HTTP/1.1 字节流"
+  },
+  {
+   "id": "DM-RESP",
+   "name": "响应方向",
+   "definition": "响应的分帧、转发与前后端配对",
+   "relation_to_d1": "在 D1 之外：D1 只有请求方向"
+  },
+  {
+   "id": "DM-BROWSER",
+   "name": "浏览器客户端",
+   "definition": "浏览器作前端，页面是攻击者，服务器是后端",
+   "relation_to_d1": "在 D1 之外：写方能力由 Fetch 标准限定，复用策略参与"
+  },
+  {
+   "id": "DM-CACHE",
+   "name": "缓存",
+   "definition": "存储与使用决定，缓存键",
+   "relation_to_d1": "在 D1 之外"
+  },
+  {
+   "id": "DM-IMPL",
+   "name": "固定版本的实现",
+   "definition": "nginx 1.31.10、HAProxy 3.5.0 等固定版本与默认配置的模型或代码",
+   "relation_to_d1": "与 D1 的关系由各实现的符合性证据给出"
+  },
+  {
+   "id": "DM-SYNTH",
+   "name": "合成组件语言",
+   "definition": "TD、JD-C 为证明构造的组件与读方类",
+   "relation_to_d1": "D1 的子集上的构造，不等于真实组件"
+  },
+  {
+   "id": "DM-ABSTRACT",
+   "name": "抽象数学对象",
+   "definition": "不涉及 HTTP 的编码、意图、迁移系统与比较关系",
+   "relation_to_d1": "不适用"
+  },
+  {
+   "id": "DM-HIST",
+   "name": "公开历史材料",
+   "definition": "公开研究与评价记录",
+   "relation_to_d1": "不适用：材料不是数学研究域"
+  }
+ ],
+ "relations": [
+  {
+   "id": "TR-01",
+   "a": "TS-DEV",
+   "b": "TS-RFC",
+   "kind": "DEPENDS",
+   "status": "PROVED",
+   "refs": [
+    "Kettle.cl0_needs_a_deviation"
+   ],
+   "same_question": [
+    "分帧边界"
+   ],
+   "domain_overlap": [
+    "DM-H1-FRAG"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "在给定载荷上 RFC 读法唯一；偏差在 RFC 关系之外，两者在偏差处不同时适用",
+    "refs": [
+     "Kettle.cl0_needs_a_deviation"
+    ]
+   },
+   "note": "偏差理论以 RFC 读法的唯一性为前提，把分歧归于离开 RFC 的一方"
+  },
+  {
+   "id": "TR-02",
+   "a": "TS-PAIR",
+   "b": "TS-RFC",
+   "kind": "DEPENDS",
+   "status": "PROVED",
+   "refs": [
+    "ReqFwd.faithful_spec"
+   ],
+   "same_question": [
+    "前缀性质"
+   ],
+   "domain_overlap": [
+    "DM-H1-PAIR",
+    "DM-H1-FRAG"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "RFC 后端在合规写出上忠实，配对定理取它为后端义务",
+    "refs": [
+     "ReqFwd.faithful_spec"
+    ]
+   },
+   "note": "后端义务由 TS-RFC 满足"
+  },
+  {
+   "id": "TR-03",
+   "a": "TS-PS",
+   "b": "TS-RFC",
+   "kind": "INSTANCE",
+   "status": "PROVED",
+   "refs": [
+    "PSH1.h1_coaccept_unique"
+   ],
+   "same_question": [
+    "共同接受时的边界"
+   ],
+   "domain_overlap": [
+    "DM-H1-FRAG"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "PS 的共同接受唯一性在 HTTP/1.1 上由 RFC 读法实例化",
+    "refs": [
+     "PSH1.h1_coaccept_unique"
+    ]
+   },
+   "note": "PS 的一般定义以 TS-RFC 为一个实例"
+  },
+  {
+   "id": "TR-04",
+   "a": "TS-P3",
+   "b": "TS-RFC",
+   "kind": "INCLUSION",
+   "status": "PROVED",
+   "refs": [
+    "P3Embed.of_parser_obs"
+   ],
+   "same_question": [
+    "连接观察"
+   ],
+   "domain_overlap": [
+    "DM-H1-FRAG"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "Profile v1、v2 嵌入 P3 后连接观察不变",
+    "refs": [
+     "P3Embed.of_parser_obs"
+    ]
+   },
+   "note": "P3 包含无状态的 RFC Profile 作为特例"
+  },
+  {
+   "id": "TR-05",
+   "a": "TS-TDA",
+   "b": "TS-RFC",
+   "kind": "DEPENDS",
+   "status": "PROVED",
+   "refs": [
+    "TDAlpha.rfc_reads"
+   ],
+   "same_question": [
+    "首条报文终点"
+   ],
+   "domain_overlap": [
+    "DM-D1",
+    "DM-H1-FRAG"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "按语法读取的读方无论取哪些许可选择都满足 RfcMsg 合同",
+    "refs": [
+     "TDAlpha.rfc_reads"
+    ]
+   },
+   "note": "TD-α 的语言取自 RFC 文法"
+  },
+  {
+   "id": "TR-06",
+   "a": "TS-TIME",
+   "b": "TS-RFC",
+   "kind": "DEPENDS",
+   "status": "PROVED",
+   "refs": [
+    "ConnState.tstream_rfc_prefix"
+   ],
+   "same_question": [
+    "前缀性质"
+   ],
+   "domain_overlap": [
+    "DM-H1-FRAG"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "带停顿的 RFC 接收方读出前缀",
+    "refs": [
+     "ConnState.tstream_rfc_prefix"
+    ]
+   },
+   "note": "时机与连接状态在 RFC 读法上加排程"
+  },
+  {
+   "id": "TR-07",
+   "a": "PT-LR",
+   "b": "TS-RFC",
+   "kind": "EQUIVALENCE",
+   "status": "PROVED",
+   "refs": [
+    "LRBaseline.req_top_rfc"
+   ],
+   "same_question": [
+    "任意两方一致"
+   ],
+   "domain_overlap": [
+    "DM-H1-FRAG"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "任意两方一致等价于最大元读数唯一",
+    "refs": [
+     "LRBaseline.req_top_rfc"
+    ]
+   },
+   "note": "LR 把 TS-RFC 的量词结构归约到一个读方"
+  },
+  {
+   "id": "TR-08",
+   "a": "SM-IMPL",
+   "b": "TS-RFC",
+   "kind": "DEPENDS",
+   "status": "PROVED",
+   "refs": [
+    "HapChunked.hap_chunked_refines"
+   ],
+   "same_question": [
+    "chunk 行"
+   ],
+   "domain_overlap": [
+    "DM-IMPL",
+    "DM-H1-FRAG"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "转写模型在这一段对 RFC 无偏差",
+    "refs": [
+     "HapChunked.hap_chunked_refines"
+    ]
+   },
+   "note": "实现模型与 RFC 读法的一致与偏差逐段证明"
+  },
+  {
+   "id": "TR-09",
+   "a": "TS-SD",
+   "b": "SM-D1",
+   "kind": "EQUIVALENCE",
+   "status": "PROVED",
+   "refs": [
+    "JDCarrier.cross_sd"
+   ],
+   "same_question": [
+    "Q-CROSS"
+   ],
+   "domain_overlap": [
+    "DM-D1",
+    "DM-CARRIER"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "D1 的合法执行上 SDsafe 当且仅当 Q-CROSS 不发生",
+    "refs": [
+     "JDCarrier.cross_sd"
+    ]
+   },
+   "note": "只就 Q-CROSS"
+  },
+  {
+   "id": "TR-10",
+   "a": "TS-SD",
+   "b": "SM-D1",
+   "kind": "SEPARATED",
+   "status": "PROVED",
+   "refs": [
+    "JDCarrier.sd_verdict_not_end"
+   ],
+   "same_question": [
+    "Q-END"
+   ],
+   "domain_overlap": [
+    "DM-D1",
+    "DM-CARRIER"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "两个 SD 都安全的执行，一个有 Q-END、一个没有：SD 判定回答不了 Q-END",
+    "refs": [
+     "JDCarrier.sd_verdict_not_end"
+    ]
+   },
+   "note": "同一载体，不同问题：异构性不可在 Q-END 上由 SD 消除"
+  },
+  {
+   "id": "TR-11",
+   "a": "TS-IL",
+   "b": "TS-SD",
+   "kind": "INCLUSION",
+   "status": "PROVED",
+   "refs": [
+    "ILSD.il_sd_safe"
+   ],
+   "same_question": [
+    "边界安全"
+   ],
+   "domain_overlap": [
+    "DM-H1-FRAG",
+    "DM-CARRIER"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "持久语言中的写出推出 SD 安全（在其前提下）",
+    "refs": [
+     "ILSD.il_sd_safe"
+    ]
+   },
+   "note": "单向：IL 写出 ⊆ SD 安全的执行"
+  },
+  {
+   "id": "TR-12",
+   "a": "TS-IP",
+   "b": "TS-SD",
+   "kind": "EQUIVALENCE",
+   "status": "PROVED",
+   "refs": [
+    "IPLinearBridge.ri_linear"
+   ],
+   "same_question": [
+    "请求完整性"
+   ],
+   "domain_overlap": [
+    "DM-CARRIER"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "WellAnchored 与两个列表长度前提下，请求完整性等价于单射式授权",
+    "refs": [
+     "IPLinearBridge.ri_linear"
+    ]
+   },
+   "note": "条件等价"
+  },
+  {
+   "id": "TR-13",
+   "a": "TS-ES",
+   "b": "TS-SD",
+   "kind": "DEPENDS",
+   "status": "PROVED",
+   "refs": [
+    "ESCore.es_h2_boundary"
+   ],
+   "same_question": [
+    "链上的边界"
+   ],
+   "domain_overlap": [
+    "DM-CHAIN",
+    "DM-CARRIER"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "SD 的链定理在异步运行的每个状态成立",
+    "refs": [
+     "ESCore.es_h2_boundary"
+    ]
+   },
+   "note": "ES 在 SD 之上加执行"
+  },
+  {
+   "id": "TR-14",
+   "a": "PT-PES",
+   "b": "TS-SD",
+   "kind": "DEPENDS",
+   "status": "PROVED",
+   "refs": [
+    "PESH1.pes09_h1"
+   ],
+   "same_question": [
+    "一跳上的 SD 安全"
+   ],
+   "domain_overlap": [
+    "DM-H1-PAIR",
+    "DM-CARRIER"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "Profile 合同、执行与 SD 安全在一跳上相连",
+    "refs": [
+     "PESH1.pes09_h1"
+    ]
+   },
+   "note": "PES 是 TS-P3 与 TS-SD 之间的桥"
+  },
+  {
+   "id": "TR-15",
+   "a": "TS-P3",
+   "b": "TS-SD",
+   "kind": "SEPARATED",
+   "status": "PROVED",
+   "refs": [
+    "MTSDCarrier.no_obs_decider"
+   ],
+   "same_question": [
+    "边界性质"
+   ],
+   "domain_overlap": [
+    "DM-H1-FRAG",
+    "DM-CARRIER"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "端口观察跨读取器不决定 SD 载体的边界性质",
+    "refs": [
+     "MTSDCarrier.no_obs_decider"
+    ]
+   },
+   "note": "P3 的观察不足以回答 SD 的问题"
+  },
+  {
+   "id": "TR-16",
+   "a": "PT-MT",
+   "b": "TS-SD",
+   "kind": "DEPENDS",
+   "status": "PROVED",
+   "refs": [
+    "MTSDAssess.sd_count_not_complete"
+   ],
+   "same_question": [
+    "计数完整性"
+   ],
+   "domain_overlap": [
+    "DM-CARRIER"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "SD 1.0 对计数完整性不完备",
+    "refs": [
+     "MTSDAssess.sd_count_not_complete"
+    ]
+   },
+   "note": "MT 对 SD 的评价"
+  },
+  {
+   "id": "TR-17",
+   "a": "TS-TDA",
+   "b": "TS-SD",
+   "kind": "OVERLAP",
+   "status": "ARGUED",
+   "refs": [
+    "TDAlphaMulti.iface_consistent",
+    "JDCarrier.cross_sd"
+   ],
+   "same_question": [
+    "Q-CROSS"
+   ],
+   "domain_overlap": [
+    "DM-D1"
+   ],
+   "compatibility": {
+    "status": "ARGUED",
+    "text": "TD-α 的保证推出执行上 qcrossb 为否（iface_consistent），D1 上 ¬Q-CROSS 等价于 SDsafe（cross_sd）；两条定理可以接起来，但复合定理没有写出，Sys 与 Legal 的对应也没有核对",
+    "refs": [
+     "TDAlphaMulti.iface_consistent",
+     "JDCarrier.cross_sd"
+    ]
+   },
+   "note": "两个理论在 D1 上回答同一个问题，结论一致性可望由已有定理推出",
+   "obligation": "SO-03"
+  },
+  {
+   "id": "TR-18",
+   "a": "TS-T1",
+   "b": "TS-TDA",
+   "kind": "OVERLAP",
+   "status": "ARGUED",
+   "refs": [
+    "JCLocal.t1_exact",
+    "TDAlphaReach.guarR_sound"
+   ],
+   "same_question": [
+    "Q-CROSS",
+    "Q-END"
+   ],
+   "domain_overlap": [
+    "DM-D1"
+   ],
+   "compatibility": {
+    "status": "ARGUED",
+    "text": "T1 在 D1 上精确，TD-α 的保证可靠：TD-α 保证的系统中 T1 对每条执行都给出安全；复合没有机械化",
+    "refs": [
+     "JCLocal.t1_exact",
+     "TDAlphaReach.guarR_sound"
+    ]
+   },
+   "note": "执行级与系统级回答同一问题",
+   "obligation": "SO-03"
+  },
+  {
+   "id": "TR-19",
+   "a": "TS-T1",
+   "b": "SM-TDCTX",
+   "kind": "INCLUSION",
+   "status": "PROVED",
+   "refs": [
+    "TDJoint.joint_below_t1"
+   ],
+   "same_question": [
+    "两个目标"
+   ],
+   "domain_overlap": [
+    "DM-D1"
+   ],
+   "compatibility": {
+    "status": "NOT_APPLICABLE",
+    "text": "信息序上的比较，不是结论的比较",
+    "refs": []
+   },
+   "note": "联合观察严格少于 T1（消费终点等于报文终点）"
+  },
+  {
+   "id": "TR-20",
+   "a": "TS-TDB",
+   "b": "TS-T1",
+   "kind": "INCLUSION",
+   "status": "PROVED",
+   "refs": [
+    "TDBeta.table_below_t1"
+   ],
+   "same_question": [
+    "两个目标"
+   ],
+   "domain_overlap": [
+    "DM-D1"
+   ],
+   "compatibility": {
+    "status": "NOT_APPLICABLE",
+    "text": "信息序上的比较",
+    "refs": []
+   },
+   "note": "关系表严格少于 T1"
+  },
+  {
+   "id": "TR-21",
+   "a": "TS-TDB",
+   "b": "SM-TDCTX",
+   "kind": "INCOMPARABLE",
+   "status": "PROVED",
+   "refs": [
+    "TDBeta.table_joint",
+    "TDBeta.joint_no_origin"
+   ],
+   "same_question": [
+    "来源",
+    "两个目标"
+   ],
+   "domain_overlap": [
+    "DM-D1"
+   ],
+   "compatibility": {
+    "status": "NOT_APPLICABLE",
+    "text": "信息序上互不包含：关系表答来源问题，联合观察答不了",
+    "refs": []
+   },
+   "note": "安全判定与来源解释需要不同信息"
+  },
+  {
+   "id": "TR-22",
+   "a": "TS-T1",
+   "b": "TS-T2",
+   "kind": "INCOMPARABLE",
+   "status": "ARGUED",
+   "refs": [
+    "evidence/jd/candidates/registry.json"
+   ],
+   "same_question": [
+    "两个目标"
+   ],
+   "domain_overlap": [
+    "DM-D1"
+   ],
+   "compatibility": {
+    "status": "NOT_APPLICABLE",
+    "text": "JDC 登记为 NOT_COMPARABLE：层次不同",
+    "refs": []
+   },
+   "note": "执行观察层与知识层"
+  },
+  {
+   "id": "TR-23",
+   "a": "TS-T1",
+   "b": "TS-SD",
+   "kind": "SEPARATED",
+   "status": "PROVED",
+   "refs": [
+    "JCCompare.t0_not_end",
+    "JCCompare.t1_right"
+   ],
+   "same_question": [
+    "Q-END"
+   ],
+   "domain_overlap": [
+    "DM-D1"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "Exact 之下 T₀ 的单一判定仍回答不了 Q-END，T1 回答",
+    "refs": [
+     "JCCompare.t0_not_end",
+     "JCCompare.t1_right"
+    ]
+   },
+   "note": "JDC 的 T₀ 与 T1 比较登记为 INSUFFICIENT；在 Q-END 一维上已分离"
+  },
+  {
+   "id": "TR-24",
+   "a": "TS-TDA",
+   "b": "TS-PAIR",
+   "kind": "UNDETERMINED",
+   "status": "OPEN",
+   "refs": [
+    "Refine.compose",
+    "TDAlphaReach.GuarR"
+   ],
+   "same_question": [
+    "前缀性质",
+    "两个目标"
+   ],
+   "domain_overlap": [
+    "DM-D1",
+    "DM-H1-PAIR"
+   ],
+   "compatibility": {
+    "status": "OPEN",
+    "text": "两者都是「写出类加读方义务」的形状；TD-α 是否 Refine.compose 或 CompRefine.hop_safe 的实例没有研究",
+    "refs": []
+   },
+   "note": "可能的证明复用关系",
+   "obligation": "SO-04"
+  },
+  {
+   "id": "TR-25",
+   "a": "TS-TDA",
+   "b": "TS-IL",
+   "kind": "UNDETERMINED",
+   "status": "OPEN",
+   "refs": [
+    "ILCode.rel_char",
+    "TDAlpha.rfc_code"
+   ],
+   "same_question": [
+    "持久读取"
+   ],
+   "domain_overlap": [
+    "DM-H1-FRAG"
+   ],
+   "compatibility": {
+    "status": "OPEN",
+    "text": "两者都依赖前缀码；IL 的持久语言与 TD-α 的 RfcMsg 之间没有定理",
+    "refs": []
+   },
+   "note": "可能的共享结构",
+   "obligation": "SO-05"
+  },
+  {
+   "id": "TR-26",
+   "a": "PT-LR",
+   "b": "TS-TDA",
+   "kind": "DEPENDS",
+   "status": "PROVED",
+   "refs": [
+    "LRServe.conj_not_mixed",
+    "LRServe.hfull_not_reached"
+   ],
+   "same_question": [
+    "服务"
+   ],
+   "domain_overlap": [
+    "DM-SYNTH"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "分别服务两种语言不推出混用；去掉 Tight 时声明全对也可从未走到第二条报文",
+    "refs": [
+     "LRServe.conj_not_mixed"
+    ]
+   },
+   "note": "LR 按 TD-α 的原定义研究服务"
+  },
+  {
+   "id": "TR-27",
+   "a": "TS-PAIR",
+   "b": "PT-COMP",
+   "kind": "INSTANCE",
+   "status": "PROVED",
+   "refs": [
+    "CompRefine.hop_safe",
+    "TwoHop.two_hop_no_hv"
+   ],
+   "same_question": [
+    "前缀性质"
+   ],
+   "domain_overlap": [
+    "DM-H1-PAIR"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "TwoHop 的连接级结论由 CompRefine.hop_safe 推出",
+    "refs": [
+     "CompRefine.hop_safe"
+    ]
+   },
+   "note": "配对定理是一般组合定理的实例"
+  },
+  {
+   "id": "TR-28",
+   "a": "TS-RESP",
+   "b": "TS-PAIR",
+   "kind": "DEPENDS",
+   "status": "PROVED",
+   "refs": [
+    "RPairs.rpair_gen"
+   ],
+   "same_question": [
+    "回答对应"
+   ],
+   "domain_overlap": [
+    "DM-RESP",
+    "DM-H1-PAIR"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "响应方向的配对以请求方向的配对定理为前提",
+    "refs": [
+     "RPairs.rpair_gen"
+    ]
+   },
+   "note": "两个方向"
+  },
+  {
+   "id": "TR-29",
+   "a": "TS-H2",
+   "b": "TS-PAIR",
+   "kind": "OVERLAP",
+   "status": "ARGUED",
+   "refs": [
+    "theories/NgxH2Pair.v"
+   ],
+   "same_question": [
+    "前缀性质"
+   ],
+   "domain_overlap": [
+    "DM-H2",
+    "DM-H1-PAIR"
+   ],
+   "compatibility": {
+    "status": "ARGUED",
+    "text": "NgxH2Pair 把降级定理与 HTTP/1.1 配对定理接起来；是否是 Refine.compose 的实例没有核对",
+    "refs": []
+   },
+   "note": "跨协议配对"
+  },
+  {
+   "id": "TR-30",
+   "a": "TS-BROWSER",
+   "b": "TS-PAIR",
+   "kind": "OVERLAP",
+   "status": "ARGUED",
+   "refs": [
+    "Browser.browser_get_only_safe",
+    "Refine.compose"
+   ],
+   "same_question": [
+    "回答对应"
+   ],
+   "domain_overlap": [
+    "DM-BROWSER"
+   ],
+   "compatibility": {
+    "status": "ARGUED",
+    "text": "同一形状（写出类加忠实后端），Browser 不经 Refine.compose 证明",
+    "refs": []
+   },
+   "note": "客户端侧配对"
+  },
+  {
+   "id": "TR-31",
+   "a": "TS-TIME",
+   "b": "TS-DEV",
+   "kind": "DEPENDS",
+   "status": "ARGUED",
+   "refs": [
+    "ConnState.position_decides_cl0",
+    "BodyDev.cl0_backend_smuggles"
+   ],
+   "same_question": [
+    "分帧边界"
+   ],
+   "domain_overlap": [
+    "DM-H1-FRAG"
+   ],
+   "compatibility": {
+    "status": "ARGUED",
+    "text": "按位置变化的偏差使用 CL.0 的偏差形状",
+    "refs": []
+   },
+   "note": "连接状态的偏差复用正文分帧的偏差"
+  },
+  {
+   "id": "TR-32",
+   "a": "EM-IV",
+   "b": "SM-IMPL",
+   "kind": "DEPENDS",
+   "status": "ARGUED",
+   "refs": [
+    "docs/iv-final.md"
+   ],
+   "same_question": [
+    "单请求读法"
+   ],
+   "domain_overlap": [
+    "DM-IMPL"
+   ],
+   "compatibility": {
+    "status": "ARGUED",
+    "text": "nginx 六个函数的 VST 证明计算 model/ 中的纯函数；调用者一侧剩两层人工前提",
+    "refs": [
+     "docs/iv-final.md"
+    ]
+   },
+   "note": "实现符合性"
+  },
+  {
+   "id": "TR-33",
+   "a": "TS-ES",
+   "b": "PT-INV",
+   "kind": "DEPENDS",
+   "status": "ARGUED",
+   "refs": [
+    "theories/INVCore.v",
+    "docs/inv-final.md"
+   ],
+   "same_question": [
+    "不变式"
+   ],
+   "domain_overlap": [
+    "DM-CHAIN"
+   ],
+   "compatibility": {
+    "status": "NOT_APPLICABLE",
+    "text": "工具关系",
+    "refs": []
+   },
+   "note": "ES 的不变式由 INV 框架统一归纳"
+  }
+ ]
+}

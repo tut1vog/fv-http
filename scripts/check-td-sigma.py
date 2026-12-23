@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""Check the TD-Σ-I registries (evidence/td-sigma/).
+
+This checks the consistency of the registries and the integrity of their
+references, nothing else.  It does not run, simulate or score any evaluation.
+It never reads evidence/eb/: a reference into that directory is an error.
+
+  - every registry has its fields; every value of a closed field is registered;
+  - every id is unique across the registries; every cross-reference resolves;
+  - every reference is a definition Module.name of theories/ or an existing
+    file of the repository;
+  - the evidence rules LV-1 .. LV-6 of evidence-levels.json hold;
+  - a relation that is PROVED cites a theorem; an OPEN or UNDETERMINED one
+    names a registered obligation; theory.relations equals the relations the
+    theory takes part in;
+  - the historical classes partition the main EVAL denominator exactly once,
+    and their counts equal those recomputed from the matrix of
+    docs/eval-final.md;
+  - case ids appear only in historical-correspondence.json (Σ-P1);
+  - no registry carries a score;
+  - the report and the template name what they must.
+
+With --report it prints a summary of the registries.
+"""
+import json, os, re, sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DIR = "evidence/td-sigma"
+FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations"]
+REPORT = "docs/td-sigma-v1.md"
+TEMPLATE = f"{DIR}/theory-template.md"
+EVAL = "docs/eval-final.md"
+BENCH = "evidence/eval/benchmark.json"
+SEALED = "evidence/eb/"
+
+CASE = re.compile(r"\b(?:PH-\d+|CVE-\d+(?:-\d+)?|GHSA-\w+|F-\d{2,})\b")
+LEVELS = ["H1", "H2", "H3", "H4", "H5"]
+TASKS = [f"TDS{i:02d}" for i in range(1, 11)]
+INDEPENDENCE = ["label", "parameters", "evaluation"]
+IND_STATUS = ["YES", "PARTIAL", "NO", "OPEN", "NOT_APPLICABLE"]
+TEMPLATE_SECTIONS = ["标识与类别", "语义依据", "研究域", "基本对象与观察", "性质与量词",
+                     "前提", "定理", "证据状态", "证据来源等级与独立性", "关系、限制与义务"]
+SCORE_KEYS = re.compile(r"score|rating|points|得分|评分", re.I)
+
+FIELDS = {
+    "relation": ["id", "a", "b", "kind", "status", "refs", "same_question", "domain_overlap", "compatibility", "note"],
+    "domain": ["id", "name", "definition", "relation_to_d1"],
+    "class": ["id", "kettle_row", "name", "legacy_status", "formal_assets", "result_kinds", "phenomena",
+              "eval_counts", "levels", "note"],
+    "obligation": ["id", "question", "phase", "owner", "text", "refs", "depends_on", "status"],
+    "degeneracy": ["id", "risk", "text", "observed", "refs", "mitigation", "status"],
+}
+COUNTS = ["phenomena", "L1", "L2", "joint", "judged", "conditional", "independent"]
+
+
+def read(p):
+    with open(os.path.join(REPO, p), encoding="utf-8") as f:
+        return f.read()
+
+
+def is_rocq(r):
+    return re.fullmatch(r"[A-Z]\w*\.\w+", r) is not None and not os.path.exists(os.path.join(REPO, r))
+
+
+def known(r):
+    """A definition Module.name of theories/, or a file of the repository."""
+    if m := re.fullmatch(r"([A-Z]\w*)\.(\w+)", r):
+        p = f"theories/{m[1]}.v"
+        if os.path.isfile(os.path.join(REPO, p)):
+            kinds = "Theorem|Lemma|Corollary|Proposition|Definition|Fixpoint|Record|Inductive|Example|Class"
+            return re.search(rf"\b({kinds})\s+{re.escape(m[2])}\b", read(p)) is not None
+    return os.path.exists(os.path.join(REPO, r))
+
+
+def is_theorem(r):
+    m = re.fullmatch(r"([A-Z]\w*)\.(\w+)", r)
+    if not m or not os.path.isfile(os.path.join(REPO, f"theories/{m[1]}.v")):
+        return False
+    return re.search(rf"\b(Theorem|Lemma|Corollary|Proposition)\s+{re.escape(m[2])}\b",
+                     read(f"theories/{m[1]}.v")) is not None
+
+
+def load():
+    reg = {n: json.loads(read(f"{DIR}/{n}.json")) for n in FILES}
+    return reg, read(TEMPLATE), read(REPORT)
+
+
+def matrix():
+    rows = {p: [x.strip() for x in r.split("|")]
+            for p, r in re.findall(r"^\| (PH-\d+) \| (.*)\|$", read(EVAL), re.M)}
+    bench = json.loads(read(BENCH))
+    main = [p["id"] for p in bench["phenomena"] if p.get("scope") == "in" and not p.get("control")]
+    return rows, main
+
+
+def counts(rows, ph):
+    c = lambda i, v: sum(1 for p in ph if p in rows and rows[p][i] == v)
+    return {"phenomena": len(ph), "L1": c(0, "MET"), "L2": c(1, "MET"), "joint": c(9, "✓"),
+            "judged": c(10, "✓"), "conditional": c(11, "✓"), "independent": c(12, "✓")}
+
+
+def check(reg, template, report):
+    errs = []
+    err = errs.append
+    ch, th, hc, lv, rl, ob = (reg[n] for n in FILES)
+    md = ch.get("minimum_description", {})
+    classes = [c["id"] if isinstance(c, dict) else c for c in md.get("classes", [])]
+    quants = md.get("quantifiers", [])
+    required = md.get("required_fields", [])
+    statuses = lv.get("statuses", [])
+    kinds = [k["id"] for k in lv.get("result_kinds", [])]
+    grades = lv.get("grades", [])
+    rkinds, rstatus, cstatus = rl.get("kinds", []), rl.get("statuses", []), rl.get("compatibility_statuses", [])
+    phases = ob.get("phases", [])
+    rqs = [q["id"] for q in ch.get("research_questions", [])]
+
+    theories = th.get("theories", [])
+    domains = rl.get("domains", [])
+    rels = rl.get("relations", [])
+    hcs = hc.get("classes", [])
+    obls = ob.get("obligations", [])
+    dgs = ch.get("degeneracy", [])
+
+    # ids, unique across registries
+    ids = {}
+    for kind, xs, key in [("theory", theories, "theory_id"), ("domain", domains, "id"), ("relation", rels, "id"),
+                          ("class", hcs, "id"), ("obligation", obls, "id"), ("degeneracy", dgs, "id")]:
+        for x in xs:
+            i = x.get(key)
+            if not i:
+                err(f"a {kind} has no {key}")
+            elif i in ids:
+                err(f"{i}: the id is used twice ({ids[i]} and {kind})")
+            else:
+                ids[i] = kind
+    TH = {x["theory_id"]: x for x in theories if "theory_id" in x}
+    DM = {x["id"] for x in domains if "id" in x}
+    OB = {x["id"] for x in obls if "id" in x}
+    RL = {x["id"]: x for x in rels if "id" in x}
+
+    def refs(who, rs, need=False):
+        if need and not rs:
+            err(f"{who}: no references")
+        for r in rs or []:
+            if r.startswith(SEALED):
+                err(f"{who}: {r} is under {SEALED}, which this line must not read")
+            elif not known(r):
+                err(f"{who}: {r}: no such theorem, definition or file")
+
+    def among(who, xs, allowed, what):
+        for x in xs if isinstance(xs, list) else [xs]:
+            if x not in allowed:
+                err(f"{who}: {x} is not a registered {what}")
+
+    def level(who, e, rules=True):
+        if not isinstance(e, dict) or "status" not in e or "basis" not in e or "refs" not in e:
+            err(f"{who}: needs status, basis and refs")
+            return
+        among(who, e["status"], statuses, "evidence status")
+        if not e["basis"].strip():
+            err(f"{who}: the basis is empty")
+        refs(who, e["refs"], need=e["status"] not in ("OPEN", "NOT_APPLICABLE"))
+
+    # charter
+    for k in ["base_principle", "goal", "research_questions", "principles", "local_theory_record",
+              "scope", "exit_conditions", "phases", "tasks", "minimum_description", "degeneracy"]:
+        if k not in ch:
+            err(f"charter: {k} is missing")
+    if [q.get("order") for q in ch.get("research_questions", [])] != list(range(1, len(rqs) + 1)):
+        err("charter: the research questions are not numbered in order")
+    if sorted(p.get("id") for p in ch.get("principles", [])) != ["Σ-P1", "Σ-P2", "Σ-P3"]:
+        err("charter: the principles are not Σ-P1, Σ-P2, Σ-P3")
+    if [t.get("id") for t in ch.get("tasks", [])] != TASKS:
+        err("charter: the tasks are not TDS01 .. TDS10")
+    for t in ch.get("tasks", []):
+        if t.get("status") != "DONE":
+            err(f"charter: {t.get('id')} is not DONE")
+    for d in dgs:
+        who = d.get("id", "?")
+        for f in FIELDS["degeneracy"]:
+            if f not in d:
+                err(f"{who}: {f} is missing")
+        among(who, d.get("status"), ch.get("degeneracy_statuses", []), "degeneracy status")
+        refs(who, d.get("refs", []), need=d.get("status") == "OBSERVED")
+
+    # theories
+    for x in theories:
+        who = x.get("theory_id", "?")
+        for f in required:
+            if f not in x or x[f] in ("", None):
+                err(f"{who}: {f} is missing")
+        cls = x.get("asset_class")
+        among(who, cls, classes, "asset class")
+        among(who, x.get("domain", []), DM, "domain")
+        if not x.get("domain"):
+            err(f"{who}: no domain")
+        among(who, x.get("quantifiers", []), quants, "quantifier")
+        among(who, x.get("evidence_grade", []), grades, "grade")
+        for t in x.get("theorems", []):
+            among(who, t.get("kind"), kinds, "result kind")
+            refs(who, [t.get("ref", "")])
+            if t.get("kind") == "HISTORICAL_EVALUATION" and is_rocq(t.get("ref", "")):
+                err(f"{who}: {t['ref']}: a historical evaluation is not a Rocq theorem (LV-6)")
+        if cls == "FULL_THEORY" and not x.get("theorems"):
+            err(f"{who}: a full local theory needs at least one theorem")
+        es = x.get("evidence_status", {})
+        if sorted(es) != LEVELS:
+            err(f"{who}: evidence_status must have exactly H1 .. H5")
+        for h in LEVELS:
+            if h in es:
+                level(f"{who} {h}", es[h])
+        # LV-3: H3 .. H5 rest on a record outside the Rocq sources
+        for h in ["H3", "H4", "H5"]:
+            e = es.get(h, {})
+            if e.get("status") in ("ESTABLISHED", "PARTIAL") and not any(
+                    r.startswith(("docs/", "evidence/")) for r in e.get("refs", [])):
+                err(f"{who} {h}: {e['status']} needs a record under docs/ or evidence/ (LV-3)")
+        # LV-4: H5 only through a registered independent evaluation
+        if es.get("H5", {}).get("status") == "ESTABLISHED" and not any(
+                who in ev.get("theories", []) for ev in lv.get("independent_evaluations", [])):
+            err(f"{who} H5: ESTABLISHED without a registered independent evaluation (LV-4)")
+        # LV-5: a proof tool is not classified, matched or evaluated
+        if cls == "PROOF_TOOL":
+            for h in ["H1", "H3", "H5"]:
+                if es.get(h, {}).get("status") != "NOT_APPLICABLE":
+                    err(f"{who} {h}: a proof tool takes NOT_APPLICABLE (LV-5)")
+        # LV-2: H2 does not carry over to H3/H4
+        if es.get("H2", {}).get("status") != "ESTABLISHED":
+            for h in ["H3", "H4"]:
+                if es.get(h, {}).get("status") == "ESTABLISHED":
+                    err(f"{who} {h}: ESTABLISHED while H2 is not (LV-2)")
+        ind = x.get("independence", {})
+        for k in INDEPENDENCE:
+            e = ind.get(k)
+            if not isinstance(e, dict) or "status" not in e or "basis" not in e:
+                err(f"{who}: independence.{k} is missing")
+                continue
+            among(f"{who} independence.{k}", e["status"], IND_STATUS, "independence status")
+            refs(f"{who} independence.{k}", e.get("refs", []))
+        among(who, x.get("open_obligations", []), OB, "obligation")
+        mine = sorted(r for r, v in RL.items() if who in (v.get("a"), v.get("b")))
+        if sorted(x.get("relations", [])) != mine:
+            err(f"{who}: relations {sorted(x.get('relations', []))} differ from relations.json {mine}")
+
+    # domains and relations
+    for d in domains:
+        for f in FIELDS["domain"]:
+            if f not in d:
+                err(f"{d.get('id', '?')}: {f} is missing")
+    for r in rels:
+        who = r.get("id", "?")
+        for f in FIELDS["relation"]:
+            if f not in r:
+                err(f"{who}: {f} is missing")
+        among(who, [r.get("a"), r.get("b")], TH, "theory")
+        if r.get("a") == r.get("b"):
+            err(f"{who}: a relation needs two theories")
+        among(who, r.get("kind"), rkinds, "relation kind")
+        among(who, r.get("status"), rstatus, "relation status")
+        among(who, r.get("domain_overlap", []), DM, "domain")
+        refs(who, r.get("refs", []), need=r.get("status") != "OPEN")
+        if r.get("status") == "PROVED" and not any(is_theorem(x) for x in r.get("refs", [])):
+            err(f"{who}: PROVED needs a Rocq theorem among the references")
+        if (r.get("status") == "OPEN" or r.get("kind") == "UNDETERMINED") and r.get("obligation") not in OB:
+            err(f"{who}: an open or undetermined relation needs a registered obligation")
+        if "obligation" in r and r["obligation"] not in OB:
+            err(f"{who}: {r['obligation']} is not a registered obligation")
+        c = r.get("compatibility", {})
+        among(f"{who} compatibility", c.get("status"), cstatus, "compatibility status")
+        refs(f"{who} compatibility", c.get("refs", []))
+        if c.get("status") == "PROVED" and not any(is_theorem(x) for x in c.get("refs", [])):
+            err(f"{who}: compatibility PROVED needs a Rocq theorem")
+
+    # obligations
+    for o in obls:
+        who = o.get("id", "?")
+        for f in FIELDS["obligation"]:
+            if f not in o:
+                err(f"{who}: {f} is missing")
+        among(who, o.get("question"), rqs, "research question")
+        among(who, o.get("phase"), phases, "phase")
+        among(who, o.get("depends_on", []), OB, "obligation")
+        if who in o.get("depends_on", []):
+            err(f"{who}: depends on itself")
+        refs(who, o.get("refs", []))
+
+    # historical correspondence
+    rows, main = matrix()
+    seen = {}
+    for c in hcs:
+        who = c.get("id", "?")
+        for f in FIELDS["class"]:
+            if f not in c:
+                err(f"{who}: {f} is missing")
+        among(who, c.get("formal_assets", []), TH, "theory")
+        among(who, c.get("result_kinds", []), kinds, "result kind")
+        for p in c.get("phenomena", []):
+            if p in seen:
+                err(f"{p}: in both {seen[p]} and {who}")
+            seen[p] = who
+            if p not in main:
+                err(f"{who}: {p} is not in the main denominator")
+        want = counts(rows, c.get("phenomena", []))
+        got = c.get("eval_counts", {})
+        for k in COUNTS:
+            if got.get(k) != want[k]:
+                err(f"{who}: eval_counts.{k} is {got.get(k)}, the matrix gives {want[k]}")
+        lvs = c.get("levels", {})
+        if sorted(lvs) != LEVELS:
+            err(f"{who}: levels must have exactly H1 .. H5")
+        for h in LEVELS:
+            if h in lvs:
+                level(f"{who} {h}", lvs[h])
+        if want["joint"] + want["conditional"] == 0 and lvs.get("H3", {}).get("status") in ("ESTABLISHED", "PARTIAL"):
+            err(f"{who} H3: {lvs['H3']['status']} without a joint or conditional derivation in the matrix")
+        if want["independent"] == 0 and lvs.get("H4", {}).get("status") in ("ESTABLISHED", "PARTIAL"):
+            err(f"{who} H4: {lvs['H4']['status']} without an independent premise in the matrix")
+        if lvs.get("H5", {}).get("status") == "ESTABLISHED" and not lv.get("independent_evaluations"):
+            err(f"{who} H5: ESTABLISHED without a registered independent evaluation (LV-4)")
+    missing = [p for p in main if p not in seen]
+    if missing:
+        err(f"historical-correspondence: {', '.join(missing)} not in any class")
+    if hc.get("main_denominator") != len(main):
+        err(f"historical-correspondence: main_denominator is {hc.get('main_denominator')}, the benchmark has {len(main)}")
+    for s in hc.get("sources", []):
+        refs("historical-correspondence sources", [s])
+
+    # Σ-P1: case ids only in the historical correspondence
+    for n in FILES:
+        if n == "historical-correspondence":
+            continue
+        for m in sorted(set(CASE.findall(json.dumps(reg[n], ensure_ascii=False)))):
+            err(f"{n}.json: names the case {m}")
+    for name, text in [(REPORT, report), (TEMPLATE, template)]:
+        for m in sorted(set(CASE.findall(text))):
+            err(f"{name}: names the case {m}")
+
+    # no scores
+    def keys(o, path):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if SCORE_KEYS.search(k):
+                    err(f"{path}: the key {k} is a score")
+                keys(v, f"{path}.{k}")
+        elif isinstance(o, list):
+            for v in o:
+                keys(v, path)
+    for n in FILES:
+        keys(reg[n], n)
+
+    # the report names every id and task; the template has its sections
+    for i in list(ids) + TASKS + LEVELS + ["Σ-P1", "Σ-P2", "Σ-P3"] + rqs:
+        if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report):
+            err(f"{REPORT}: does not name {i}")
+    for s in TEMPLATE_SECTIONS:
+        if not re.search(rf"^## \d+\. {re.escape(s)}$", template, re.M):
+            err(f"{TEMPLATE}: section {s} is missing")
+    return errs
+
+
+def summary(reg):
+    th, hc, rl, ob = reg["theories"], reg["historical-correspondence"], reg["relations"], reg["obligations"]
+    out = []
+    by = {}
+    for x in th["theories"]:
+        by.setdefault(x["asset_class"], []).append(x["theory_id"])
+    for k, v in by.items():
+        out.append(f"{k}: {len(v)} ({', '.join(v)})")
+    rs = {}
+    for r in rl["relations"]:
+        rs[r["status"]] = rs.get(r["status"], 0) + 1
+    out.append(f"relations: {len(rl['relations'])} {rs}")
+    out.append(f"domains: {len(rl['domains'])}; obligations: {len(ob['obligations'])}")
+    for c in hc["classes"]:
+        k = c["eval_counts"]
+        out.append(f"{c['id']}: {k['phenomena']} phenomena; " +
+                   " ".join(f"{h} {c['levels'][h]['status']}" for h in LEVELS))
+    return out
+
+
+def main():
+    reg, template, report = load()
+    errs = check(reg, template, report)
+    if "--report" in sys.argv:
+        print("\n".join(summary(reg)))
+    for e in errs:
+        print("error:", e)
+    print(f"check-td-sigma: {len(errs)} error(s)")
+    return 1 if errs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
