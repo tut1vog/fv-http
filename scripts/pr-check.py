@@ -96,6 +96,8 @@ GROUPS = {
         ("report", "python3 scripts/check-td.py"),                       # docs/td-v1.md
         ("report", "python3 scripts/test_check_td.py"),
         ("report", "python3 scripts/check-td.py --measure"),             # docs/td-ii-a-v1.md, TJ-1
+        ("report", "python3 scripts/check-td-sigma.py"),                 # docs/td-sigma-v1.md
+        ("report", "python3 scripts/test_check_td_sigma.py"),
         ("report", "python3 scripts/check_lr.py"),                       # docs/lr-v1.md
         ("report", "python3 scripts/test_check_lr.py"),
         ("report", "python3 scripts/check-eb.py"),                       # docs/eb-v1.md
