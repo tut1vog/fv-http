@@ -149,7 +149,7 @@ v0.6 的这一步现在已证，用的是 v0.6 自己的见证 `TSL2.kw`：
 | 主张 | D | M | E | G | SD 对应 |
 |---|---|---|---|---|---|
 | L2-1 | PASS | M3 | 不充分 | 未验证 | SAME_INSTANCE |
-| L2-2 | PARTIAL | M3（固定实例对照，按 F05 修正，待确认） | 不充分 | 未验证 | OBSERVATION_ONLY |
+| L2-2 | PARTIAL | M3（固定实例对照，按 F05 修正） | 不充分 | 未验证 | OBSERVATION_ONLY |
 | L2-3 | PARTIAL | M0 | 不充分 | 未验证 | 历史后果未覆盖 |
 | L2-4 | PARTIAL | M2 | 部分 | 未验证 | OBSERVATION_ONLY |
 
