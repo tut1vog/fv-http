@@ -826,6 +826,7 @@
 | `docs/td-ii-b-v1.md` | TD-II-B 报告（TD-F05–F09、TD21–TD30）：四个层次，描述的忠实性，只看首部的读方，键的必要性，组件替换与证明复用，联合观察的审查材料，参数化合同，三种结构的对照 |
 | `evidence/td/layers.json` | TD-II-B 的登记：层次 LY-1 至 LY-4，忠实性，证明复用的对象，联合观察的四层审查，覆盖损失 |
 | `evidence/td/contexts.json` | TD-II-A 的登记：固定条件，层次，读方类 RC-1 至 RC-6，综合矩阵，剩余义务 TO-01 至 TO-08 |
+| `docs/td-updates-v1.md`、`evidence/td/updates.json` | TD-α v1.0 冻结之后的登记更新 TU-01 至 TU-06：来源、裁决、前后状态、范围与依据；冻结清单不变 |
 | `evidence/td/assumptions.json`、`evidence/td/constraints.json`、`evidence/td/design-space.json` | TD-I 的登记：基本假设 TA-01 至 TA-15，限制 TC-01 至 TC-43 及其前提，方向、问题 TQ-1 至 TQ-6 与接口建议 TI-01 至 TI-04；`scripts/check-td.py` 检查 |
 | `evidence/td/candidate-template.md` | TD08：不依赖具体架构的候选提交模板 |
 | `scripts/check-td.py`、`scripts/test_check_td.py` | TD 登记表、模板与报告的一致性检查及其测试（`make check-td`） |

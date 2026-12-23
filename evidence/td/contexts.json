@@ -256,12 +256,14 @@
   },
   {
    "id": "TO-05",
-   "text": "可续算的最小观察：越界之后与停在报文中间的情形",
+   "text": "可续算的最小观察：越界之后与停在报文中间的情形。在限定范围内完成（TU-01）：D1 上两个目标合起来，读写续接，观察要能给出剩余字节数",
    "task": "TD19",
-   "status": "PARTIAL",
+   "status": "DONE",
    "refs": [
     "TDJoint.ext_lower",
-    "TDLayer.joint_not_least"
+    "TDLayer.joint_not_least",
+    "LRAbs.obs_exact",
+    "LRAbs.obs_coarsest"
    ]
   },
   {
