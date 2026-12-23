@@ -183,7 +183,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | TD-IV-B（TD-F21–F27、TD51–TD60） | 完成，待交叉评审：固定语言族上的统一保证与联合判定，命题 A、B、C，证明状态登记，JDC-R1-A 整改对应；`make check-td`、`make check-td-measure` | [`td-iv-b-v1.md`](td-iv-b-v1.md) |
 | 具体实现验证 IV-III-B1（IV-F29–IV-F32、IV101–IV110） | 完成：`h1_headers_to_hdr_list` 的标签机满足 `StagesOk`，每个缓冲区恰好有一个结果，并与 C 代码的定理连接（H8k3 由未完成变为机器证明）；部分正确性、关系非空、输入覆盖、结果唯一写成四个独立性质；审计新登记 H8k5（等待之后的续读）、H8k6（正文错误的准确位置）、H8k7（返回时缓冲区里的字段内容）；HAProxy 实现语义版本 0.2。下一步 IV-III-B2（正文阶段的 C 合同），然后 IV-III-C（调用者与请求状态）、IV-III-FINAL（闭合） | [`iv-hap-v2.md`](iv-hap-v2.md) |
 | TD-IV-C（TD-F28–F33、TD61–TD70） | 完成，待冻结前交叉评审：固定语言族判定入口，可达历史合同，四种可达性，解释可恢复性与条件归责，解释比较矩阵，组件表示义务 15 项；`make check-td`、`make check-td-measure` | [`td-iv-c-v1.md`](td-iv-c-v1.md) |
-| TD-V（TD-F34–F39、TD71–TD80） | 数学核心已验收，冻结基线为标签 `td-alpha-v1.0`：TD-α v1.0 的正式合同、入口、证据一致性、冻结清单与变更规则；`make check-td`、`make check-td-measure` | [`td-v1.0.md`](td-v1.0.md) |
+| TD-V（TD-F34–F39、TD71–TD80） | 数学核心已验收，冻结基线为提交 `ac06b61`：TD-α v1.0 的正式合同、入口、证据一致性、冻结清单与变更规则；`make check-td`、`make check-td-measure` | [`td-v1.0.md`](td-v1.0.md) |
 | 独立评价基准 EB-I（EB01–EB10） | 交叉评审有条件通过，已按 EB-F01–F05 修订：既有要求的追踪，统计单元，候选无关的事实层格式，证据标准，角色与独立性，封存与生命周期，两级证据上限，检查程序与合成缺陷；`make check-eb` | [`eb-v1.md`](eb-v1.md) |
 | 独立评价基准 EB-II-A（EB11–EB20） | 完成，待交叉评审：字段映射，预先登记的选材，开发性试编码，证据充分性、未定案原因与来源独立性的统计，七条契约修订建议 | [`eb-ii-a-v1.md`](eb-ii-a-v1.md) |
 | 文献与理论定位审计 LR-I（LR01–LR10） | 有条件通过，整改 LR-F01–F06 已完成：命题、文献、对应关系与新颖性的登记，四份清单；`make check-lr` | [`lr-v1.md`](lr-v1.md) |

@@ -1,7 +1,8 @@
 {
  "schema": "td-frozen/1",
  "version": "TD-α v1.0",
- "status": "冻结候选，冻结条件见研究负责人 2026-12-23 的验收：数学核心通过；TD-F40、TD-F41 整改与 JDC 复核完成后冻结，以最终合并提交为基线。目前 TD-F40、TD-F41 已整改，JDC 复核（TD80-B）对 PR 554 的 efe3e4fc 给出通过，最终检查（TD80-A）是合并的前提；通过后，PR 556 合入 main 的合并提交即冻结基线，标签 td-alpha-v1.0",
+ "status": "已冻结（v1.0）。依据研究负责人 2026-12-23 的验收：数学核心通过；TD-F40、TD-F41 已整改，JDC 复核（TD80-B）对 PR 554 的 efe3e4fc 给出通过，最终检查（TD80-A）在 PR 556 合入时通过。冻结基线是 PR 556 合入 main 的合并提交 ac06b61e4337aa64350aa4d0d94641cf95a7e3bb",
+ "baseline": {"commit": "ac06b61e4337aa64350aa4d0d94641cf95a7e3bb", "pull_request": 556},
  "contract": "jdc-contract/1.1",
  "report": "docs/td-v1.0.md",
  "entry": [
@@ -237,7 +238,7 @@
   ],
   "note": "不在本清单中计算散列；它们的变化由各自的基线与冻结检查负责，影响 TD-α 时须重新审查"
  },
- "contract_note": "本冻结候选对应 jdc-contract/1.1",
+ "contract_note": "本冻结版本对应 jdc-contract/1.1",
  "hash_rule": "散列为文件原始字节的 SHA-256（TD-F41）",
  "claim_versions": {
   "全历史合同（v1.0 前身）": [
