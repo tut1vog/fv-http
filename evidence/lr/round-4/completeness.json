@@ -1,0 +1,93 @@
+{
+ "status": {
+  "HOLDS": "已证明成立",
+  "FAILS": "已证明不成立",
+  "CONDITIONAL": "在写明的条件下成立",
+  "NOT_STUDIED": "没有研究"
+ },
+ "notions": [
+  {
+   "id": "LP-01",
+   "notion": "前向完备",
+   "definition": "从域里的元素出发，走一步仍恰好落在域里",
+   "gives": "观察可以自己更新",
+   "here": "`obs` 成立；`t1_obs` 与两个答案不成立",
+   "status": "HOLDS",
+   "refs": [
+    "LRAbs.obs_continues",
+    "TDJoint.t1_not_ext",
+    "TDJoint.answers_not_ext"
+   ]
+  },
+  {
+   "id": "LP-02",
+   "notion": "后向完备",
+   "definition": "先抽象输入，不影响走一步之后的抽象结果",
+   "gives": "抽象计算不产生误差",
+   "here": "与下面的局部完备对全部输入成立是一回事；`obs` 成立，两个答案不成立",
+   "status": "HOLDS",
+   "refs": [
+    "LRAbs.obs_local",
+    "LRAbs.answers_alarm"
+   ]
+  },
+  {
+   "id": "LP-03",
+   "notion": "相对完备（固定操作族）",
+   "definition": "只对选定的操作要求完备",
+   "gives": "壳有意义，并且不会退化为恒等",
+   "here": "操作族固定为读与写",
+   "status": "HOLDS",
+   "refs": [
+    "LRAbs.normv_exact",
+    "LRServe.op_shell"
+   ]
+  },
+  {
+   "id": "LP-04",
+   "notion": "绝对完备（全部操作）",
+   "definition": "对所有函数完备",
+   "gives": "没有丢失信息之虞，但域会退化",
+   "here": "不作为目标：输入不能精确表示时，对全部程序都局部完备的域只有「什么都不区分」的那一个（LB-49 定理 7 的证明）",
+   "status": "NOT_STUDIED",
+   "refs": []
+  },
+  {
+   "id": "LP-05",
+   "notion": "不动点完备",
+   "definition": "反复走到底之后仍不产生误差",
+   "gives": "对任意长的运行，抽象可达集就是实际可达集的像",
+   "here": "`obs` 从任意一组合法执行出发都成立，操作是全部可用的读写；加上具体系统的控制也成立（`LRAbs.control_no_alarm`）",
+   "status": "HOLDS",
+   "refs": [
+    "LRAbs.local_exact",
+    "LRAbs.obs_no_alarm",
+    "LRAbs.control_no_alarm"
+   ]
+  },
+  {
+   "id": "LP-06",
+   "notion": "局部完备",
+   "definition": "只对实际出现的输入要求完备",
+   "gives": "足以保证报出的违反为真",
+   "here": "沿运行逐步成立即可；它是充分条件，不是必要条件：某一步不局部完备，答案仍可以是对的",
+   "status": "CONDITIONAL",
+   "refs": [
+    "LRAbs.chain_exact",
+    "LRAbs.local_propeq",
+    "LRAbs.grounded_not_local"
+   ]
+  },
+  {
+   "id": "LP-07",
+   "notion": "只要可靠",
+   "definition": "不要求任何完备",
+   "gives": "「没有违反」可信",
+   "here": "足以支持安全声明",
+   "status": "HOLDS",
+   "refs": [
+    "LRAbs.sound_enough"
+   ]
+  }
+ ]
+}

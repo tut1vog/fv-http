@@ -1,0 +1,117 @@
+{
+ "kinds": {
+  "OBSERVATION": "执行到某个集合的函数；诱导划分型的抽象域",
+  "COMPONENT": "描述一个组件，不是执行的抽象",
+  "CONTRACT": "两侧组件之间的关系，由一族语言参数化",
+  "ANSWER": "只记录结论"
+ },
+ "objects": [
+  {
+   "id": "LY-01",
+   "object": "Profile v1（一组 RFC 开关）",
+   "kind": "COMPONENT",
+   "why": "选定一个报文文法。接受语言对有限交封闭，只有这一层像抽象域",
+   "refs": [
+    "LRCorr.v1_moore"
+   ]
+  },
+  {
+   "id": "LY-02",
+   "object": "Profile v3（状态机与迹）",
+   "kind": "COMPONENT",
+   "why": "状态机与迹集合之间有 Galois 连接，但那是组件一侧的；执行一侧的抽象是它的连接观察",
+   "refs": [
+    "LRCorr.v3_galois",
+    "JDProfile.conn_exec"
+   ]
+  },
+  {
+   "id": "LY-03",
+   "object": "JDC 的联合观察 `joint`",
+   "kind": "OBSERVATION",
+   "why": "从执行直接算出，可续算；不是最粗的",
+   "refs": [
+    "TDJoint.joint",
+    "LRAbs.joint_not_coarsest"
+   ]
+  },
+  {
+   "id": "LY-04",
+   "object": "本轮的 `obs`",
+   "kind": "OBSERVATION",
+   "why": "能给出剩余字节数、对读写续接可续算的观察中最粗的一个，带自己的更新规则",
+   "refs": [
+    "LRAbs.obs_exact",
+    "LRAbs.normv_step"
+   ]
+  },
+  {
+   "id": "LY-05",
+   "object": "T₁（两侧切分）",
+   "kind": "OBSERVATION",
+   "why": "两侧各看各的；缺少消费终点，不能续算",
+   "refs": [
+    "TDJoint.t1_not_ext"
+   ]
+  },
+  {
+   "id": "LY-06",
+   "object": "两个答案",
+   "kind": "ANSWER",
+   "why": "对当前这条执行充分，不能续算，并且会产生假告警",
+   "refs": [
+    "TDJoint.answers_not_ext",
+    "LRAbs.answers_alarm"
+   ]
+  },
+  {
+   "id": "LY-07",
+   "object": "TD-α",
+   "kind": "CONTRACT",
+   "why": "报文语言 M 对应「写方全体 × 读方全体」的矩形，不是单条执行的抽象",
+   "refs": [
+    "TDAlphaMulti.guarF_rect",
+    "LRAbs.writes_maximal"
+   ]
+  },
+  {
+   "id": "LY-08",
+   "object": "SD 1.0",
+   "kind": "ANSWER",
+   "why": "观察上的谓词；它要求前面的抽象已经给出足够的信息",
+   "refs": [
+    "JDCarrier.cross_sd"
+   ]
+  }
+ ],
+ "operations": [
+  {
+   "id": "LY-09",
+   "operation": "读一条报文（声明 m 字节，消费 c 字节）",
+   "enabled": "0 < m ≤ c，且 c 不超过未读字节数",
+   "closed": "合法执行之内封闭（`LRAbs.grow_joint`）",
+   "context": "前提取决于未读字节数；观察要能判断读是否可用，就得包含它"
+  },
+  {
+   "id": "LY-10",
+   "operation": "写一条报文",
+   "enabled": "长度为正",
+   "closed": "封闭（`TDJoint.joint_write`）",
+   "context": "任何时候都可以；它使「最后一字节」不再特殊"
+  },
+  {
+   "id": "LY-11",
+   "operation": "关闭连接",
+   "enabled": "本模型不在执行里记录",
+   "closed": "—",
+   "context": "结局的种类不在记录中（`TDAlphaMulti.same_record`），需要另外观察"
+  },
+  {
+   "id": "LY-12",
+   "operation": "接上另一个组件（转发）",
+   "enabled": "写出的字节要等于读到的",
+   "closed": "本轮没有研究",
+   "context": "两两安全不推出整条链安全（`TDBeta.compat_not_trans`），要由中间组件重新建立合同"
+  }
+ ]
+}
