@@ -22,9 +22,13 @@
       each is classified in docs/hs-iii-a-v1.md: [HSRecv.BoundaryOn] (the
       HS-II obligation: on the domain's streams every accept stops at the
       end of the message) and [PrefixStable] (an accept does not change
-      when more bytes arrive after it).  The second is a property of the
-      execution model rather than a clause of the RFC; for the recipients
-      of the formalisation it is a theorem ([be_spec_prefix_stable], from
+      when more bytes arrive after it).  The second is the *sufficient*
+      condition this proof uses; how it relates to the RFC's own
+      obligations on message completeness (RFC 9110 6.1), incremental
+      processing and connection management (RFC 9112 9.3) is not
+      established here (HS-O10), and it is not proved necessary for a
+      recipient to be safe.  For the recipients of the formalisation it is
+      a theorem ([be_spec_prefix_stable], from
       [Prefix.spec_prefix_accept]).
     - [x_boundary] (HS47): at every reachable state the bytes the recipient
       has consumed are exactly the first [k] messages of the sender, for
@@ -134,10 +138,16 @@ Qed.
 (** ** HS48: the recipient's obligations in an execution
 
     [PrefixStable]: once the recipient has taken a request from what has
-    arrived, bytes that arrive later do not change that decision.  Nothing
-    in RFC 9112 states this; it is how a streaming reader works, and for
+    arrived, bytes that arrive later do not change that decision.  This is
+    the condition the proofs below use; whether (and how much of) it
+    follows from the RFC's obligations on message completeness and
+    incremental processing is open (HS-O10, docs/hs-iii-a-v1.md 2).  For
     the recipients of the formalisation it is a theorem
-    ([Prefix.spec_prefix_accept]). *)
+    ([Prefix.spec_prefix_accept]).  The read step [XS_read] also merges
+    several events the RFC keeps apart - processing what has arrived,
+    completing a message by its framing, and committing a request that SD
+    1.0 then observes - so the condition is stated on that merged step,
+    which is itself a modelling choice (HS-III-B). *)
 Definition PrefixStable (be : backend) : Prop :=
   forall x y m t b r, be x = Some (m, t, b, r) -> be (x ++ y) = Some (m, t, b, r ++ y).
 
@@ -580,16 +590,20 @@ Proof.
   revert Er. vm_compute. lia.
 Qed.
 
-(** ** HS48: [PrefixStable] is a real extra assumption
+(** ** HS48: [PrefixStable] does not follow from the HS-II obligation
 
-    Its source is not RFC 9112: the RFC says what a complete request is and
-    where it ends, not that a recipient must wait for one before it
-    answers.  Here is a recipient that meets the whole HS-II obligation
+    Here is a recipient that meets the whole HS-II obligation
     ([BoundaryOn] on the domain's streams) and still breaks the execution
     boundary, by accepting after three bytes - at that state the sender has
     written no complete message at all, so the hop has no write message for
-    the accept.  [be_spec] recipients do not do this ([be_spec_prefix_stable]),
-    but that is a theorem about them, not a consequence of the obligation. *)
+    the accept.  So the dynamic conclusion needs something beyond the
+    static framing obligation.  What it does *not* show is that
+    [PrefixStable] is the thing it needs: no converse is proved here, and
+    [PrefixStable] also fixes the method, target and body that the accept
+    returns, which the boundary argument never reads (the read step of
+    [x_inv_step] uses only the remainder component).  [be_spec] recipients
+    satisfy it ([be_spec_prefix_stable]), but that is a theorem about them,
+    not a consequence of the obligation. *)
 Lemma spec_sends_len x : SpecSends x -> 5 <= length x.
 Proof.
   intros (m & t & ls & gs & bb & c & tr & Ex & _). subst x.
