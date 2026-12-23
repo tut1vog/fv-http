@@ -33,7 +33,9 @@ total=$(cat theories/HS*.v | grep -cE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'
 files=$(for f in theories/HS*.v; do basename "${f%.v}"; done | tr '\n' ' ' | sed 's/ $//')
 # The current round's report carries the marker (docs/hs-v1.md for HS-I,
 # docs/hs-ii-a-v1.md for HS-II-A); earlier reports keep their own counts.
-cat docs/hs-*.md | grep -qF "<!-- hs-count: $files = $total -->" ||
+# grep reads the files itself: under pipefail a pipe from cat could fail
+# with SIGPIPE once grep -q has found the marker (HS-F09).
+grep -qF "<!-- hs-count: $files = $total -->" docs/hs-*.md ||
   { echo "error: a docs/hs-*.md report needs <!-- hs-count: $files = $total -->" >&2; exit 1; }
 echo "hs-count: $n results in $files"
 check_closed "http-standard-safety" "$tmp/CheckHS.v" -R _build/default/theories FvHttp

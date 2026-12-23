@@ -38,8 +38,11 @@
       profile refuses some H1-v2 writes (501), which takes no request;
     - [of_qw_bytes], [of_xw_sends], [of_qw_sends] (HS14): H1-v1, and the
       intermediate OWS layer [xw_ok], sit inside H1-v2 with the same
-      bytes; [h1v2_strictly_larger], [hs_h1v2x_nonvacuous]: H1-v2 is
-      strictly larger and its domain is not empty.
+      bytes; [h1v2_strictly_larger] (structured domains) and
+      [h1v2_bytes_strictly_larger] (byte languages): H1-v2 is strictly
+      larger; [hs_h1v2c_nonvacuous] (no content coding involved) and
+      [hs_h1v2x_nonvacuous] (framing-layer witness with gzip): the domain
+      is not empty.
 
     The intermediate layer [xw_ok] (OWS around field values over
     [ReqFwd.qwrite]) is the first step of the handoff and is kept: it
@@ -592,7 +595,15 @@ Qed.
 Corollary of_qw_sends w : qw_ok w -> RfcSends (of_qw w).
 Proof. intros Hw. exact (proj1 (of_xw_sends w (h1v1_in_h1v2 w Hw))). Qed.
 
-(** ** H1-v2 is strictly larger, and not empty *)
+(** ** H1-v2 is strictly larger, and not empty
+
+    [xw_ext] is a framing-layer witness (HS-F07): it shows the extended
+    framing syntax (codings before chunked, size spellings, extensions,
+    last chunk, trailer OWS) is in the domain, accepted by a profile and
+    bounded correctly.  Its content "ab" is not a gzip stream; the model
+    does not interpret transfer codings other than chunked, so it is no
+    evidence about a compliant execution under the full semantics of gzip.
+    [xw_chk] below is a witness that needs no content-coding semantics. *)
 
 Definition s_gzip_chunked : bytes := [x67; x7a; x69; x70; x2c; x20; x63; x68; x75; x6e; x6b; x65; x64].
 
@@ -615,6 +626,20 @@ Proof.
     constructor; [apply matchb_spec; reflexivity|constructor; [apply matchb_spec; reflexivity|constructor]].
 Qed.
 
+(** The strict profile, another RFC recipient, rejects this write
+    (501, transfer coding not implemented): H1-v2 contains writes that some
+    compliant recipients refuse, and the NO theorem covers them, since a
+    refusal takes no request. *)
+Theorem xw_ext_strict_rejects : spec strict (xw_bytes xw_ext) = OReject 501.
+Proof. vm_compute. reflexivity. Qed.
+
+(** HS14, HS-F06.  [h1v2_strictly_larger] is a statement about the
+    structured sender domains: [xw_ext] is not the translation of any
+    write of the OWS layer (so of no H1-v1 write).  [h1v2_bytes_strictly_larger]
+    is the byte-language statement: no write of the OWS layer (so no H1-v1
+    write) has the bytes of [xw_ext], because [strict] reads every such
+    write back ([xw_roundtrip]) and rejects [xw_ext] ([xw_ext_strict_rejects]).
+    With [of_qw_bytes] this gives Bytes(H1-v1) ⊆ Bytes(OWS layer) ⊊ Bytes(H1-v2). *)
 Theorem h1v2_strictly_larger : RfcSends xw_ext /\ forall w, xw_ok w -> of_qw w <> xw_ext.
 Proof.
   split; [exact xw_ext_ok|]. intros w Hw E. destruct Hw as (_ & _ & Hfr).
@@ -623,12 +648,53 @@ Proof.
   destruct Hfr as (Hte & _). vm_compute in Hte. discriminate Hte.
 Qed.
 
-(** The strict profile, another RFC recipient, rejects this write
-    (501, transfer coding not implemented): H1-v2 contains writes that some
-    compliant recipients refuse, and the NO theorem covers them, since a
-    refusal takes no request. *)
-Theorem xw_ext_strict_rejects : spec strict (xw_bytes xw_ext) = OReject 501.
-Proof. vm_compute. reflexivity. Qed.
+Theorem h1v2_bytes_strictly_larger : RfcSends xw_ext /\ forall w, xw_ok w -> qw_bytes w <> xw_bytes xw_ext.
+Proof.
+  split; [exact xw_ext_ok|]. intros w Hw E.
+  pose proof (xw_roundtrip w [] Hw) as H. rewrite app_nil_r, E in H.
+  destruct (spec_complete strict _ _ _ _ H) as (r' & c' & Es & _).
+  rewrite xw_ext_strict_rejects in Es. discriminate Es.
+Qed.
+
+Corollary h1v1_bytes_in_h1v2 w : qw_ok w -> exists v, RfcSends v /\ xw_bytes v = qw_bytes w.
+Proof. intros Hw. exists (of_qw w). split; [exact (of_qw_sends w Hw)|apply of_qw_bytes]. Qed.
+
+(** A witness with no content coding (HS-F07): "POST / HTTP/1.1",
+    "Host: a " with OWS, "Transfer-Encoding: chunked", one chunk "ab" with
+    size "002" and extension ";x=y", last chunk "00", trailer " t:  1 ".
+    Nothing in it depends on the meaning of a coding other than chunked;
+    the strict profile accepts it, so its read-back needs no recipient
+    choice beyond [strict]. *)
+Definition xw_chk : xwrite :=
+  mkXw s_POST [x2f] [(s_Host, [x20; x61; x20]); (s_TE, s_chunked)]
+       (XChunk [([x30; x30; x32], [x3b; x78; x3d; x79], [x61; x62])] [x30; x30] [] [([x74], [x20; x20; x31; x20])])
+       [x61; x62].
+
+Lemma xw_chk_ok : RfcSends xw_chk.
+Proof.
+  split; [vm_compute; reflexivity|].
+  cbn [xw_fs xw_fr xw_body xw_chk xfr_ok]. unfold te_frames, te_once.
+  repeat split; try (vm_compute; reflexivity).
+  - vm_compute. discriminate.
+  - change (te_elems (map trimf [(s_Host, [x20; x61; x20]); (s_TE, s_chunked)])) with [s_chunked].
+    constructor; [apply matchb_spec; reflexivity|constructor].
+Qed.
+
+Theorem xw_chk_strict_accepts : exists r c, spec strict (xw_bytes xw_chk) = OAccept r [] c.
+Proof. eexists; eexists. vm_compute. reflexivity. Qed.
+
+Definition t_v2c : gexec xwrite := GX 1 (fun _ => [xw_chk; of_qw w_get]) (fun _ => be_spec strict) (fun _ => 3).
+
+Theorem hs_h1v2c_nonvacuous :
+  GCompliant RfcSends t_v2c /\ (forall k, k <= 1 -> length (hr (gobs xw_bytes t_v2c k)) = 2) /\
+  ~ ChainSmuggling (gobs xw_bytes t_v2c) 1.
+Proof.
+  assert (C : GCompliant RfcSends t_v2c).
+  { intros k _. split.
+    - constructor; [exact xw_chk_ok|constructor; [exact (of_qw_sends _ w_get_ok)|constructor]].
+    - exact (spec_reader_compliant strict eq_refl). }
+  split; [exact C|]. split; [intros k _; vm_compute; reflexivity|exact (hs_h1v2_no _ C)].
+Qed.
 
 Definition t_v2x : gexec xwrite := GX 1 (fun _ => [xw_ext; of_qw w_get]) (fun _ => be_spec p_tc) (fun _ => 3).
 
