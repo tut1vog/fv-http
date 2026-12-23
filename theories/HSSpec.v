@@ -22,24 +22,30 @@
       each field line at its first colon ([field_line_split],
       [decode_line_split]) and turns a [CBody] derivation into a chunk list
       ([cbody_chunks]).
-    - [RfcReads] (HS26): the recipient obligations of RFC 9112 taken
-      directly from the text and *not* from [Allowed]: on an accept, the
-      input splits as head, empty line, body, remainder; the head lines are
-      non-empty and LF-free (§2.2: a line ends at the first LF, and the
-      header section ends at the first empty line); the request's fields are
-      the decoded head lines (§5.1); and the body bytes are those §6.3
-      prescribes for those fields ([BodyBytes]).  Nothing says the
+    - [RfcReads], [FramedAccept], [RfcFramesOn] (HS26): the recipient
+      obligations of RFC 9112 taken directly from the text and *not* from
+      [Allowed]: on an accept, the input splits as head, empty line, body,
+      remainder; the head lines are non-empty and LF-free (§2.2: a line ends
+      at the first LF, and the header section ends at the first empty line);
+      the request's fields are the decoded head lines (§5.1); and the body
+      bytes are those §6.3 prescribes for those fields ([BodyBytes]).
+      [RfcFramesOn P] is the weaker relation the boundary proof needs, and
+      the one the H1-v3 domain uses: the framed content is existentially
+      quantified, since a recipient may hand its caller a decoded content
+      (§6.1) (HS-F10), and the obligation is required only on the streams a
+      compliant sender produces, so leniency outside the domain does not
+      put a recipient outside the class (HS-F11).  Nothing says the
       recipient's parse is in [Allowed], and nothing fixes what it does with
       a non-compliant stream: it may reject, wait or close.
-    - [spec_head_agree] (HS27), [spec_body_agree], [spec_end] (HS28): on a
-      [SpecSends] message followed by anything, every [RfcReads] accept
+    - [spec_end_framed], [spec_end] (HS27, HS28): on a [SpecSends] message
+      followed by anything, every accept that meets the framing obligation
       splits the head exactly where the sender did, reads the same fields,
       and ends exactly at the end of the message.  This is HS-O2 for these
       recipient obligations: RFCReaderAccept(x, r) => CorrectBoundary(x, r),
       with no claim that the recipient's behaviour is expressible in
-      [Allowed].
+      [Allowed], and none about the content it hands on.
     - [hs_h1v3_no] (HS29): NO on H1-v3, the domain whose senders are
-      [SpecSends] and whose recipients are the [RfcReads] ones.  The
+      [SpecSends] and whose recipients meet [RfcFramesOn SpecSends].  The
       reduction [hs_reduction_reader] is HS-II-A's [hs_h1_reduction] with
       the recipient hypothesis weakened from [HSDomain.ReaderCompliant]
       (an accept of [Allowed]) to a boundary obligation, so the H1-v3
@@ -569,6 +575,13 @@ Qed.
     Nothing fixes what the recipient does with any other stream: it may
     reject it, wait for more, or close.  Nothing says its parse is an
     accept of [Allowed]. *)
+Definition FramedAccept (x rest : bytes) : Prop :=
+  exists rl ls gs z tr wire_body,
+    x = hdlines (rl :: ls) ++ CRLF_b ++ z /\
+    LineOk rl /\ Forall LineOk ls /\
+    map decode_line ls = map Some gs /\
+    BodyBytes gs z wire_body tr rest.
+
 Definition RfcReads (be : backend) : Prop :=
   be [] = None /\
   forall x m t b rest, be x = Some (m, t, b, rest) ->
@@ -578,16 +591,44 @@ Definition RfcReads (be : backend) : Prop :=
       map decode_line ls = map Some gs /\
       BodyBytes gs z b tr rest.
 
+(** HS-F10, HS-F11: the obligation the boundary proof actually needs.
+
+    [RfcFramesOn P be]: on an input that extends a message of the class [P]
+    - the only streams a compliant sender puts on the connection - an
+      accept consumes a head and a body in the sense above.  Two things are
+      weaker than in [RfcReads]:
+    - HS-F10: the body [BodyBytes] frames is existentially quantified, so a
+      recipient that hands its caller a *decoded* content (RFC 9112 §6.1
+      lets a recipient decode a transfer coding) still meets the
+      obligation; the boundary conclusion never mentions the content;
+    - HS-F11: nothing is required of the recipient on inputs that no
+      compliant sender produces.  A recipient with extra leniency outside
+      the domain (RFC 9112 §2.2: it MAY recognize a single LF as a line
+      terminator) is therefore inside the class, as long as it frames the
+      domain's streams this way.
+    [rfc_reads_frames]: [RfcReads] is the stronger relation. *)
+Definition RfcFramesOn (P : bytes -> Prop) (be : backend) : Prop :=
+  be [] = None /\
+  forall x y m t b rest, P x -> be (x ++ y) = Some (m, t, b, rest) ->
+    FramedAccept (x ++ y) rest.
+
+Lemma rfc_reads_frames P be : RfcReads be -> RfcFramesOn P be.
+Proof.
+  intros [Hn Ha]. split; [exact Hn|]. intros x y m t b rest _ He.
+  destruct (Ha _ _ _ _ _ He) as (rl & ls & gs & z & tr & Ex & Hrl & Hls & Hdec & Hbb).
+  exists rl, ls, gs, z, tr, b. split; [exact Ex|]. split; [exact Hrl|]. split; [exact Hls|].
+  split; [exact Hdec|exact Hbb].
+Qed.
+
 (** HS27, HS28: on a specification message followed by anything, every
-    recipient that meets the obligations splits the head where the sender
-    did, reads the same fields, and stops at the end of the message:
-    RFCReaderAccept(x, r) => CorrectBoundary(x, r). *)
-Theorem spec_end be x y m t b rest :
-  SpecSends x -> RfcReads be -> be (x ++ y) = Some (m, t, b, rest) -> rest = y.
+    recipient that meets the framing obligation on the domain's streams
+    splits the head where the sender did, reads the same fields, and stops
+    at the end of the message: RFCReaderAccept(x, r) => CorrectBoundary(x, r).
+    The content the recipient hands on plays no part (HS-F10). *)
+Theorem spec_end_framed x y rest : SpecSends x -> FramedAccept (x ++ y) rest -> rest = y.
 Proof.
   intros (m0 & t0 & ls & gs & bb & c & tr & Ex & Hm & Ht & _ & _ & Hls & Hdec & _ & _ & _ & _ & Hbb)
-         [_ Hacc] Hbe.
-  destruct (Hacc _ _ _ _ _ Hbe) as (rl2 & ls2 & gs2 & z & tr2 & Ex2 & Hrl2 & Hls2 & Hdec2 & Hbb2).
+         (rl2 & ls2 & gs2 & z & tr2 & wb & Ex2 & Hrl2 & Hls2 & Hdec2 & Hbb2).
   set (rl := m0 ++ SP :: t0 ++ SP :: s_HTTP11) in *.
   assert (E : hdlines (rl :: ls) ++ CRLF_b ++ (bb ++ y) = hdlines (rl2 :: ls2) ++ CRLF_b ++ z).
   { rewrite <- Ex2, Ex. unfold SpecHead. rewrite <- !app_assoc. reflexivity. }
@@ -601,10 +642,20 @@ Proof.
   exact (eq_sym (body_bytes_unique _ _ _ _ _ _ _ _ Hbby Hbb2)).
 Qed.
 
+Theorem spec_end be x y m t b rest :
+  SpecSends x -> RfcFramesOn SpecSends be -> be (x ++ y) = Some (m, t, b, rest) -> rest = y.
+Proof.
+  intros Hx [_ Hacc] He. exact (spec_end_framed x y rest Hx (Hacc _ _ _ _ _ _ Hx He)).
+Qed.
+
+Corollary spec_end_reads be x y m t b rest :
+  SpecSends x -> RfcReads be -> be (x ++ y) = Some (m, t, b, rest) -> rest = y.
+Proof. intros Hx Hr He. exact (spec_end be x y m t b rest Hx (rfc_reads_frames _ _ Hr) He). Qed.
+
 (** ** HS29: NO on H1-v3
 
     H1-v3 is the domain whose senders are [SpecSends] and whose recipients
-    are the [RfcReads] ones.  The reduction is HS-II-A's
+    meet [RfcFramesOn SpecSends].  The reduction is HS-II-A's
     [HSMain.hs_h1_reduction] with the recipient hypothesis weakened: there
     the recipient had to be [HSDomain.ReaderCompliant] (each accept an
     accept of [Allowed]) and the sender class had to satisfy
@@ -667,11 +718,11 @@ Section GenR.
   Qed.
 End GenR.
 
-Definition H1v3 : gexec bytes -> Prop := GCompliantR bytes SpecSends RfcReads.
+Definition H1v3 : gexec bytes -> Prop := GCompliantR bytes SpecSends (RfcFramesOn SpecSends).
 
 Theorem hs_h1v3_no : HSNo H1v3 gx_n (gobs (fun x : bytes => x)).
 Proof.
-  apply (hs_reduction_reader bytes (fun x : bytes => x) SpecSends RfcReads).
+  apply (hs_reduction_reader bytes (fun x : bytes => x) SpecSends (RfcFramesOn SpecSends)).
   - exact spec_sends_nonempty.
   - intros be [H _]. exact H.
   - intros be w y m t b r HR Hw He. exact (spec_end be w y m t b r Hw HR He).
@@ -735,6 +786,6 @@ Proof.
   assert (C : H1v3 t_v3).
   { intros k _. split.
     - constructor; [exact msg_get_sends|constructor; [exact msg_get_sends|constructor]].
-    - exact be_one_reads. }
+    - exact (rfc_reads_frames SpecSends be_one be_one_reads). }
   split; [exact C|]. split; [intros k _; vm_compute; reflexivity|exact (hs_h1v3_no _ C)].
 Qed.
