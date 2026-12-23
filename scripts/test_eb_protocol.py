@@ -184,6 +184,51 @@ class Agreement(unittest.TestCase):
             self.assertEqual((r["CONCLUSION"]["Q-END"]["n"], r["CONCLUSION"]["Q-END"]["range"]), (0, [0.0, 1.0]))
             self.assertEqual(r["BOUNDS"]["Q-END"], [0, 2, 0, 2])
 
+    def test_the_largest_matching_is_counted_not_assumed(self):
+        """Against every subset of the pairs: all graphs of 3 and 3 records, sparse
+        and lopsided ones of up to 4 and 2 (EB-F15)."""
+        for n, m in [(3, 3), (4, 2), (2, 4), (1, 3)]:
+            cells = list(itertools.product(range(n), range(m)))
+            for k in range(1, len(cells) + 1):
+                for part in itertools.combinations(cells, k):
+                    fit = [set(x) for z in range(1, min(n, m) + 1) for x in itertools.combinations(part, z) if len({i for i, _ in x}) == len({j for _, j in x}) == z]
+                    top = max(map(len, fit))
+                    self.assertEqual(E.largest(part), top)
+                    self.assertEqual(sorted(map(sorted, E.matchings(part))), sorted(sorted(x) for x in fit if len(x) == top))
+
+    def crowd(self, n, m, joined):
+        """Facts of one source; a pair is a candidate if and only if joined says so, all with one similarity."""
+        pair = [(i, j) for i in range(n) for j in range(m) if joined(i, j)]
+        side = lambda k, size: {"facts": [{"id": f"{k}{i}", "at": "S", "quote": str(i), "certainty": "DIRECT", "about": "ORDER", "asserts": i % 2 == 0} for i in range(size)], "units": []}
+        return side("a", n), side("b", m), pair
+
+    def compared(self, a, b, pair):
+        linked = {frozenset((f"a{i}", f"b{j}")) for i, j in pair}
+        was = E.align
+        E.align = lambda x, y: E.tiers({(i, j): 1 for i, f in enumerate(x) for j, g in enumerate(y) if frozenset((f["id"], g["id"])) in linked})
+        try:
+            return E.agreement(P, a, b)["FACT"]
+        finally:
+            E.align = was
+
+    def test_a_large_sparse_group_has_no_invented_partners(self):
+        """The case of the review: 7 and 7 records, every pair through one record of
+        either side, so at most two can be matched, not seven."""
+        star = lambda i, j: i == 0 or j == 0
+        for n, m, joined, want in [(7, 7, star, 2), (9, 4, star, 2), (7, 7, lambda i, j: True, 7), (8, 7, lambda i, j: i < 2 or j < 1, 3), (12, 12, lambda i, j: abs(i - j) < 2, 12)]:
+            a, b, pair = self.crowd(n, m, joined)
+            got = self.compared(a, b, pair)
+            self.assertEqual((got["AMBIGUOUS_ALIGNMENT"]["pairs"], got["extraction"]), (want, E.rate(2 * want, n + m)))
+            rnd = random.Random(15)
+            for x, y in [(self.shuffled(a, rnd), self.shuffled(b, rnd)), (b, a)]:
+                other = self.compared(x, y, pair)
+                for k in ("extraction", "asserts"):
+                    self.assertEqual(other[k], got[k])
+        a, b, pair = self.crowd(7, 7, lambda i, j: True)
+        self.assertIsNone(self.compared(a, b, pair)["asserts"]["range"])           # 5040 matchings: the range is not known, the number is
+        a, b, pair = self.crowd(7, 7, star)
+        self.assertEqual(self.compared(a, b, pair)["asserts"]["range"], [0.0, 1.0])
+
     def test_a_missing_unit_widens_the_bounds(self):
         v = E.view(E.codings()["main"])
         w = {**v, "units": [u for u in v["units"] if u["id"] != "EU-39"]}

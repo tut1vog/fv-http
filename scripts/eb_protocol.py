@@ -620,27 +620,46 @@ def tiers(cand):
     return pairs, groups
 
 
-LIMIT = 5000                     # matchings of one comparison that are looked at; beyond, only the trivial range is given
+LIMIT = 5000                     # matchings of one comparison that are looked at; beyond, the range is not given
 
 
-def matchings(group):
-    """Every largest matching of an ambiguous group, or None if there are too many."""
-    left, right, part = group
-    if math.perm(max(len(left), len(right)), min(len(left), len(right))) > LIMIT:
-        return None
-    flip = len(left) > len(right)
-    small, large = sorted(right if flip else left), sorted(left if flip else right)
+def largest(part):
+    """The size of a largest matching of the pairs, by augmenting paths (EB-F15)."""
+    nxt, mate = collections.defaultdict(list), {}
+    for i, j in part:
+        nxt[i].append(j)
+
+    def grow(i, seen):
+        for j in nxt[i]:
+            if j not in seen:
+                seen.add(j)
+                if j not in mate or grow(mate[j], seen):
+                    mate[j] = i
+                    return True
+        return False
+    return sum(grow(i, set()) for i in nxt)
+
+
+def matchings(part):
+    """Every largest matching of the pairs, or None if there are more than LIMIT.
+    A choice is followed only if the rest can still be completed, so each one
+    leads to a matching, and whether the limit is met depends on their number alone."""
     out = []
-    for size in range(len(small), 0, -1):                # fewer pairs only if the group is not complete
-        for some in itertools.combinations(small, size):
-            for other in itertools.permutations(large, size):
-                m = [(b, a) if flip else (a, b) for a, b in zip(some, other)]
-                if set(m) <= part:
-                    out.append(m)
-                    if len(out) > LIMIT:
-                        return None
-        if out:
-            return out
+
+    def go(rest, need, got):
+        if not need:
+            out.append(got)
+        elif rest:
+            i = min(a for a, _ in rest)
+            for e in sorted(e for e in rest if e[0] == i):
+                after = {f for f in rest if f[0] != i and f[1] != e[1]}
+                if len(out) <= LIMIT and largest(after) == need - 1:
+                    go(after, need - 1, got + [e])
+            without = {f for f in rest if f[0] != i}
+            if len(out) <= LIMIT and largest(without) == need:
+                go(without, need, got)
+    go(set(part), largest(part), [])
+    return None if len(out) > LIMIT else out
 
 
 def rate(k, n):
@@ -708,8 +727,8 @@ def agreement(P, a, b):
     too many to look at."""
     facts = align(a["facts"], b["facts"])
     pairs, groups = facts
-    choice = [matchings(g) for g in groups]
-    m, k, na, nb = len(pairs), sum(min(len(g[0]), len(g[1])) if c is None else len(c[0]) for g, c in zip(groups, choice)), len(a["facts"]), len(b["facts"])
+    choice = [matchings(g[2]) for g in groups]
+    m, k, na, nb = len(pairs), sum(largest(g[2]) for g in groups), len(a["facts"]), len(b["facts"])
     level = {"aligned": m, "AMBIGUOUS_ALIGNMENT": {**ambiguous(groups), "pairs": k}, "only_first": na - m - ambiguous(groups)["first"], "only_second": nb - m - ambiguous(groups)["second"],
              "extraction": rate(2 * (m + k), na + nb)}
     for f in ("certainty", "about", "asserts"):
@@ -718,7 +737,7 @@ def agreement(P, a, b):
         level[f] = {**res, "range": None if None in ks else [rate(res["agree"] + sum(map(g, ks)), m + k) for g in (min, max)]}
     out = {"FACT": level}
     pairs, groups = align_units(a["units"], b["units"], a["facts"], b["facts"], facts)
-    choice = [matchings(g) for g in groups]
+    choice = [matchings(g[2]) for g in groups]
     many = None in choice or math.prod(map(len, choice)) > LIMIT
     worlds = [] if many else [below(P, a["units"], b["units"], pairs + sum(c, [])) for c in itertools.product(*choice)]
 
