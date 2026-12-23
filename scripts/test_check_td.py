@@ -128,12 +128,30 @@ class Defects(unittest.TestCase):
         self.reg["manifest"]["claims"].append("CS-11")
         self.assertIn("CS-11 is listed as PROVED", self.errors())
 
-    def test_code_hash_ignores_comments(self):
-        self.assertEqual(td.code_hash("theories/TDAlphaEntry.v"), td.code_hash("theories/TDAlphaEntry.v"))
+    def test_code_hash_raw_bytes(self):
+        """TD-F41: whitespace inside a string, or in a comment, changes the hash."""
+        import tempfile
+        src = td.read("theories/TDAlpha.v")
+        self.assertIn('"Host: a"', src)
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "theories"))
+            for new in (src.replace('"Host: a"', '"Host:a"', 1), src.replace("(*", "(* ", 1), src + "\n"):
+                with open(os.path.join(d, "theories/TDAlpha.v"), "w") as f:
+                    f.write(new)
+                self.assertNotEqual(td.code_hash("theories/TDAlpha.v", d), td.code_hash("theories/TDAlpha.v"))
+
+    def test_manifest_missing_file(self):
+        """TD-F41: a frozen file that is missing fails the check."""
+        real = td.code_hash
+        td.code_hash = lambda p, root=None: None if p.endswith("TDLayer.v") else real(p, root)
+        try:
+            self.assertIn("the frozen file theories/TDLayer.v is missing", self.errors())
+        finally:
+            td.code_hash = real
 
     def test_fix_mapping(self):
         self.reg["fix_mapping"] = [x for x in self.reg["fix_mapping"] if "R1-F06" not in x["jdc"]]
-        self.assertIn("TD-F21 to TD-F39", self.errors())
+        self.assertIn("TD-F21 to TD-F41", self.errors())
 
 
 class Measurement(unittest.TestCase):

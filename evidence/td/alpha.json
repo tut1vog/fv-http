@@ -286,7 +286,8 @@
    "direction": "MODEL_ONLY",
    "refs": [
     "TDAlphaMulti.guarF_sound"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-02",
@@ -296,7 +297,8 @@
    "direction": "MODEL_ONLY",
    "refs": [
     "TDAlphaMulti.conv_states"
-   ]
+   ],
+   "version": "两个版本共用"
   },
   {
    "id": "CS-03",
@@ -308,7 +310,8 @@
     "TDAlphaMulti.decideF_one",
     "TDAlphaMulti.decideF_guar",
     "TDAlphaMulti.decideF_sound"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-04",
@@ -319,7 +322,8 @@
    "refs": [
     "TDAlphaMulti.decideF_stable",
     "TDAlphaMulti.decideF_final"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-05",
@@ -329,7 +333,8 @@
    "direction": "MODEL_ONLY",
    "refs": [
     "TDAlphaMulti.guarF_mono"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-06",
@@ -340,7 +345,8 @@
    "refs": [
     "TDAlphaMulti.guarF_redundant",
     "TDAlphaMulti.alpha_irredundant"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-07",
@@ -351,7 +357,8 @@
    "refs": [
     "TDAlphaMulti.guarF_rect",
     "TDAlphaMulti.alpha_not_rect"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-08",
@@ -363,7 +370,8 @@
     "TDAlphaMulti.finite_langs_incomplete",
     "TDAlphaMulti.alpha_incomplete",
     "TDAudit.no_finite_contracts"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-09",
@@ -374,7 +382,8 @@
    "refs": [
     "TDAlphaMulti.guarF_evidence",
     "TDAlphaMulti.guarF_unk"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-10",
@@ -384,7 +393,8 @@
    "direction": "MODEL_ONLY",
    "refs": [
     "TDAlphaMulti.guarF_dec_wlem"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-11",
@@ -394,7 +404,8 @@
    "direction": "NOT_APPLICABLE",
    "refs": [
     "docs/td-iv-b-v1.md"
-   ]
+   ],
+   "version": "两个版本共用"
   },
   {
    "id": "CS-12",
@@ -406,7 +417,8 @@
     "TDAlphaMulti.sys_inhabited",
     "TDAlphaMulti.refuser_degenerate",
     "TDAlphaMulti.nondeg_example"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-13",
@@ -416,7 +428,8 @@
    "direction": "NOT_APPLICABLE",
    "refs": [
     "docs/td-iv-b-v1.md"
-   ]
+   ],
+   "version": "两个版本共用"
   },
   {
    "id": "CS-14",
@@ -427,7 +440,8 @@
    "refs": [
     "TDAlphaMulti.iface_consistent",
     "TDAlphaDef.diverge_not_cross"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-15",
@@ -440,7 +454,8 @@
     "TDAlphaMulti.same_record",
     "TDAlphaReach.finished_record",
     "TDAlphaReach.stop_position"
-   ]
+   ],
+   "version": "两个版本共用"
   },
   {
    "id": "CS-16",
@@ -451,7 +466,8 @@
    "refs": [
     "TDAlphaReach.blame_reader_reach",
     "TDAlphaReach.blame_writer_reach"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-17",
@@ -462,17 +478,19 @@
    "refs": [
     "TDAlpha.rfc_dec",
     "TDAlphaDef.rfc_empty_line"
-   ]
+   ],
+   "version": "两个版本共用"
   },
   {
    "id": "CS-18",
-   "claim": "真实读方满足某一语言的读方合同",
+   "claim": "真实读方满足某一语言的读方合同（G-IMPL 是所需的证据等级，不是已有等级；目前没有证据）",
    "proof_status": "OPEN",
    "evidence_level": "G-IMPL",
    "direction": "IMPL_TO_MODEL",
    "refs": [
     "docs/td-iv-b-v1.md"
-   ]
+   ],
+   "version": "两个版本共用"
   },
   {
    "id": "CS-19",
@@ -482,7 +500,8 @@
    "direction": "MODEL_ONLY",
    "refs": [
     "docs/td-iv-b-v1.md"
-   ]
+   ],
+   "version": "两个版本共用"
   },
   {
    "id": "CS-20",
@@ -493,7 +512,8 @@
    "refs": [
     "TDAlphaMulti.decideF",
     "TDAlphaDef.decide"
-   ]
+   ],
+   "version": "两个版本共用"
   },
   {
    "id": "CS-21",
@@ -503,7 +523,8 @@
    "direction": "MODEL_ONLY",
    "refs": [
     "TDAlphaMulti.report_joint"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-22",
@@ -514,7 +535,8 @@
    "refs": [
     "TDAlphaMulti.alpha_evidence",
     "TDAlphaMulti.alpha_evidence_cross"
-   ]
+   ],
+   "version": "全历史合同（v1.0 前身；v1.0 只引用 CS-33 至 CS-35 迁移后的结论）"
   },
   {
    "id": "CS-23",
@@ -524,7 +546,8 @@
    "direction": "MODEL_ONLY",
    "refs": [
     "TDAlphaMulti.lang_not_code"
-   ]
+   ],
+   "version": "两个版本共用"
   },
   {
    "id": "CS-24",
@@ -536,7 +559,8 @@
     "TDAlphaEntry.decideAlpha_guar",
     "TDAlphaEntry.decideAlpha_iff",
     "TDAlphaEntry.decideAlpha_iff_wf"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-25",
@@ -547,7 +571,8 @@
    "refs": [
     "TDAlphaEntry.decideAlpha_stable",
     "TDAlphaEntry.decideAlpha_final"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-26",
@@ -558,7 +583,8 @@
    "refs": [
     "TDAlphaReach.reach_exact",
     "TDAlphaReach.reach_on_exact"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-27",
@@ -569,7 +595,8 @@
    "refs": [
     "TDAlphaReach.reach_strict",
     "TDAlphaReach.reach_stateless"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-28",
@@ -582,7 +609,8 @@
     "TDAlphaReach.reach_env_strict",
     "TDAlphaReach.reach_writer",
     "TDAlphaReach.reach_exec"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-29",
@@ -595,7 +623,8 @@
     "TDAlphaReach.stop_position",
     "TDAlphaMulti.parted_record",
     "TDAlphaMulti.same_record"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-30",
@@ -607,7 +636,8 @@
     "TDAlphaReach.blame_reader_reach",
     "TDAlphaReach.blame_writer_reach",
     "TDAlphaReach.no_blame_without_writer"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-31",
@@ -617,17 +647,19 @@
    "direction": "MODEL_ONLY",
    "refs": [
     "TDAlphaReach.t1_same"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-32",
-   "claim": "nginx 读方满足某一语言的读方合同（从 IV-II-FINAL 语义）",
+   "claim": "nginx 读方满足某一语言的读方合同（从 IV-II-FINAL 语义）（G-IMPL 是所需的证据等级，不是已有等级；目前没有证据）",
    "proof_status": "OPEN",
    "evidence_level": "G-IMPL",
    "direction": "IMPL_TO_MODEL",
    "refs": [
     "docs/iv-final.md"
-   ]
+   ],
+   "version": "两个版本共用"
   },
   {
    "id": "CS-33",
@@ -640,7 +672,8 @@
     "TDAlphaReach.readsAll_R",
     "TDAlphaReach.guarF_R",
     "TDAlphaEntry.migrate_state"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-34",
@@ -652,7 +685,8 @@
     "TDAlphaReach.readsR_mono",
     "TDAlphaReach.guarR_mono",
     "TDAlphaReach.guarR_redundant"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-35",
@@ -665,7 +699,8 @@
     "TDAlphaReach.alpha_not_rect_R",
     "TDAlphaReach.alpha_incomplete_R",
     "TDAlphaReach.guarR_dec_wlem"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-36",
@@ -677,7 +712,8 @@
     "TDAlphaEntry.derive_only_unknown",
     "TDAlphaEntry.wf_no_conflict",
     "TDAlphaEntry.conflict_reported"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-37",
@@ -687,7 +723,8 @@
    "direction": "MODEL_ONLY",
    "refs": [
     "TDAlphaReach.through_not_complete"
-   ]
+   ],
+   "version": "v1.0"
   },
   {
    "id": "CS-38",
@@ -697,7 +734,34 @@
    "direction": "MODEL_ONLY",
    "refs": [
     "docs/td-v1.0.md"
-   ]
+   ],
+   "version": "v1.0"
+  },
+  {
+   "id": "CS-39",
+   "claim": "证据一致性检查通过当且仅当证据良构",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaEntry.consistent_iff"
+   ],
+   "version": "v1.0"
+  },
+  {
+   "id": "CS-40",
+   "claim": "非良构登记一律报告冲突（附原始证据与内部结果），不成为评价结果；写方、读方两个方向都有回归例子",
+   "proof_status": "PROVED",
+   "evidence_level": "NONE",
+   "direction": "MODEL_ONLY",
+   "refs": [
+    "TDAlphaEntry.submit_eligible",
+    "TDAlphaEntry.submit_ineligible",
+    "TDAlphaEntry.submit_sound",
+    "TDAlphaEntry.conflict_readers",
+    "TDAlphaEntry.conflict_writers"
+   ],
+   "version": "v1.0"
   }
  ],
  "fix_mapping": [
@@ -875,6 +939,24 @@
    "content": "JDC 登记与审计范围一致",
    "status": "DONE",
    "where": "concepts.json 的 C1、C3、system、complexity；iv_obligations 按两个语言分开；冻结清单"
+  },
+  {
+   "td": "TD-F40",
+   "jdc": [
+    "R1-F03"
+   ],
+   "content": "证据一致性检查与评价资格入口：非良构登记明确报告冲突，不静默进入评价",
+   "status": "DONE",
+   "where": "TDAlphaEntry.conflicts、consistent、consistent_iff、submitAlpha、submit_eligible、submit_ineligible、conflict_readers、conflict_writers；docs/td-v1.0.md 第 12 节"
+  },
+  {
+   "td": "TD-F41",
+   "jdc": [
+    "R1-F08"
+   ],
+   "content": "冻结散列改为原始字节；缺失文件与字符串内空白的改动都使检查失败",
+   "status": "DONE",
+   "where": "scripts/check-td.py 的 code_hash 与 frozen；scripts/test_check_td.py；冻结清单的七个散列"
   }
  ],
  "reach_levels": [
@@ -1007,7 +1089,7 @@
    "item": "一条请求的报文终点 m",
    "iv_basis": "被接受的请求给出剩余字节，m 可由此读出；只在 Done、StreamOk 与人工前提下",
    "status": "CONDITIONAL",
-   "remaining": "N8h、N8i4、N8f4",
+   "remaining": "N8h、N8i4、N8f4、N8k2、N8o5、N8u3（docs/iv-final.md 第 110 行）",
    "refs": [
     "docs/iv-final.md"
    ]
@@ -1097,7 +1179,7 @@
    "item": "EA-2：读方一次看到全部剩余字节",
    "iv_basis": "contracts_refine：调用者 Done 时，以已读字节开头的每条流上都有结局一致的 WRun",
    "status": "CONDITIONAL",
-   "remaining": "Done 与 IV-F22 的连接条件",
+   "remaining": "Done 与 IV-F22 的连接条件；头部循环之后的调用顺序与正文过滤器出口的人工前提 N8f4、N8k2、N8o5、N8u3（docs/iv-final.md 第 110 行）",
    "refs": [
     "docs/iv-final.md"
    ]
