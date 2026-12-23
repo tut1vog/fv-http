@@ -707,7 +707,7 @@
  "external_tools": [
   {
    "id": "XT-1",
-   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
+   "source": "LRHet（PR #567，用户评审通过，已合入 main）",
    "names": [
     "LRHet.covered_decides",
     "LRHet.parts_complete",
@@ -715,11 +715,11 @@
     "LRHet.ask_more"
    ],
    "use": "部分理论的互补覆盖：每个对象有某个可靠理论回答即可判定，不要求任何子理论完整。D1 原型中 T1 已完整，用不到；扩大理论族到 D1 之外时是主要工具",
-   "status": "REVIEWED"
+   "status": "MERGED"
   },
   {
    "id": "XT-2",
-   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
+   "source": "LRHet（PR #567，用户评审通过，已合入 main）",
    "names": [
     "LRHet.http_correlation",
     "LRHet.each_joint_iff",
@@ -727,11 +727,11 @@
     "LRHet.tuple_exact"
    ],
    "use": "系统级的关联：只保存各理论的结论会丢失同一执行上同时成立的信息。原型的结论按执行聚合，保留了执行的身份",
-   "status": "REVIEWED"
+   "status": "MERGED"
   },
   {
    "id": "XT-3",
-   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
+   "source": "LRHet（PR #567，用户评审通过，已合入 main）",
    "names": [
     "LRHet.keeps_split",
     "LRHet.lost_forever",
@@ -739,18 +739,18 @@
     "LRHet.keeps_trans"
    ],
    "use": "公共抽象：先列出须保留的问题；丢失的信息不能由后续抽象恢复。保留原始子理论，以后可以回到原始表示重新提取",
-   "status": "REVIEWED"
+   "status": "MERGED"
   },
   {
    "id": "XT-4",
-   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
+   "source": "LRHet（PR #567，用户评审通过，已合入 main）",
    "names": [
     "LRHet.EncodesPattern",
     "LRHet.pattern_not_single",
     "LRHet.realizable_iff"
    ],
    "use": "标签审计（单个标签与标签集合两种编码）与共同对象的实现性；标签检查通过不等于证据独立",
-   "status": "REVIEWED"
+   "status": "MERGED"
   }
  ],
  "decision": {
