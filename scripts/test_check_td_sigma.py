@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2 = TEMPLATE, REPORT, REPORT2
+        self.template, self.report, self.report2, self.report3 = TEMPLATE, REPORT, REPORT2, REPORT3
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)

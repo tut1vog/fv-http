@@ -27,9 +27,11 @@ import json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td-sigma"
-FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a"]
+FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01"]
 REPORT = "docs/td-sigma-v1.md"
 REPORT2 = "docs/td-sigma-ii-a-v1.md"
+REPORT3 = "docs/td-sigma-v0.1.md"
+CAND = "theories/TSCand.v"
 TEMPLATE = f"{DIR}/theory-template.md"
 EVAL = "docs/eval-final.md"
 BENCH = "evidence/eval/benchmark.json"
@@ -104,7 +106,22 @@ def is_theorem(r):
 
 def load():
     reg = {n: json.loads(read(f"{DIR}/{n}.json")) for n in FILES}
-    return reg, read(TEMPLATE), read(REPORT), read(REPORT2)
+    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3)
+
+
+def constructors(path, name):
+    """The constructors of Inductive name in path."""
+    m = re.search(rf"\bInductive {name}\s*:=(.*?)\.\s", read(path), re.S)
+    if not m:
+        return []
+    body = re.sub(r"\(\*.*?\*\)", "", m[1], flags=re.S)
+    return re.findall(r"\|\s*(\w+)", body)
+
+
+def proof_text(path, name):
+    """The statement and proof of a theorem of path, up to its Qed."""
+    m = re.search(rf"\b(?:{THMS})\s+{re.escape(name)}\b(.*?)\bQed\.", read(path), re.S)
+    return m[1] if m else ""
 
 
 def matrix():
@@ -121,10 +138,10 @@ def counts(rows, ph):
             "judged": c(10, "✓"), "conditional": c(11, "✓"), "independent": c(12, "✓")}
 
 
-def check(reg, template, report, report2=""):
+def check(reg, template, report, report2="", report3=""):
     errs = []
     err = errs.append
-    ch, th, hc, lv, rl, ob, ia = (reg[n] for n in FILES)
+    ch, th, hc, lv, rl, ob, ia, v1 = (reg[n] for n in FILES)
     md = ch.get("minimum_description", {})
     classes = [c["id"] if isinstance(c, dict) else c for c in md.get("classes", [])]
     quants = md.get("quantifiers", [])
@@ -479,13 +496,147 @@ def check(reg, template, report, report2=""):
         if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report2):
             err(f"{REPORT2}: does not name {i}")
 
+    # TD-Σ v0.1
+    TASKS3 = [f"TDS{i}" for i in range(31, 41)]
+    WITHDRAWN = [f"TDS{i}" for i in range(21, 31)]
+    if [t.get("id") for t in v1.get("tasks", [])] != TASKS3:
+        err("v01: the tasks are not TDS31 .. TDS40")
+    for t in v1.get("tasks", []):
+        if t.get("status") != "DONE":
+            err(f"v01: {t.get('id')} is not DONE")
+        refs(f"v01 {t.get('id')}", t.get("refs", []), need=True)
+    if v1.get("withdrawn", {}).get("ids") != WITHDRAWN:
+        err("v01: the withdrawn tasks are not TDS21 .. TDS30")
+    for t in ia.get("tasks", []) + v1.get("tasks", []):
+        if t.get("id") in WITHDRAWN:
+            err(f"v01: {t.get('id')} is withdrawn and cannot be a task")
+    full = [x["theory_id"] for x in theories if x.get("asset_class") == "FULL_THEORY"]
+    roles = v1.get("roles", [])
+    mems = v1.get("members", [])
+    MEM = {}
+    for m in mems:
+        if m.get("id") in MEM:
+            err(f"v01 member {m.get('id')}: registered twice")
+        MEM[m.get("id")] = m
+    ctors = constructors(CAND, "mem")
+    if sorted(MEM) != sorted(ctors) or not ctors:
+        err(f"v01: the members {sorted(MEM)} are not the constructors of TSCand.mem {sorted(ctors)}")
+    rv = [r.get("theory") for r in v1.get("review", [])]
+    if sorted(rv) != sorted(full) or len(set(rv)) != len(rv):
+        err("v01: the review does not cover each full local theory exactly once")
+    for r in v1.get("review", []):
+        who = f"v01 review {r.get('theory')}"
+        if not r.get("roles"):
+            err(f"{who}: no role")
+        among(who, r.get("roles", []), roles, "role")
+        if not r.get("reason", "").strip():
+            err(f"{who}: no reason")
+        k = r.get("member")
+        if k is not None:
+            if k not in MEM:
+                err(f"{who}: {k} is not a member")
+            elif MEM[k].get("theory") != r.get("theory"):
+                err(f"{who}: the member {k} belongs to {MEM[k].get('theory')}")
+            if "PROFILE_SUBSPACE" not in r.get("roles", []):
+                err(f"{who}: a member needs the role PROFILE_SUBSPACE")
+    reviewed = {r.get("member") for r in v1.get("review", [])}
+    for k in MEM:
+        if k not in reviewed:
+            err(f"v01 member {k}: no review names it")
+    cd = v1.get("candidate", {})
+    for k in ["index", "profile", "system", "interface", "safety", "union_profile", "union_system", "union_safety"]:
+        if not cd.get(k) or not known(cd[k]):
+            err(f"v01 candidate {k}: {cd.get(k)}: no such definition")
+    for r in cd.get("embedding", []) + [cd.get("nonuniform", "")]:
+        if not is_theorem(r):
+            err(f"v01 candidate: {r} is not a Rocq theorem")
+    if cd.get("composition") != "UNDEFINED":
+        err("v01 candidate: composition across members must stay UNDEFINED")
+    modes = v1.get("embed_modes", [])
+    for k, m in MEM.items():
+        who = f"v01 member {k}"
+        among(who, m.get("theory"), full, "full local theory")
+        for f in ["profile", "system"]:
+            e = m.get(f, {})
+            if not e.get("type", "").strip() or not e.get("text", "").strip():
+                err(f"{who} {f}: needs type and text")
+            refs(f"{who} {f}", e.get("refs", []), need=True)
+        sd = m.get("sd", {})
+        refs(f"{who} sd", [sd.get("ref")] if sd.get("ref") else [], need=True)
+        for f in ["object", "scope", "difference"]:
+            if not sd.get(f, "").strip():
+                err(f"{who} sd: {f} is missing")
+        if not m.get("embedded"):
+            err(f"{who}: no embedded result")
+        for e in m.get("embedded", []):
+            r = e.get("ref", "")
+            if not r.startswith("TSCand.") or not is_theorem(r):
+                err(f"{who}: {r} is not a theorem of TSCand")
+                continue
+            among(f"{who} {r}", e.get("mode"), modes, "embedding mode")
+            refs(f"{who} {r}", e.get("from", []), need=e.get("mode") in ("DIRECT", "RESTATED", "COMPOSED", "WITNESS"))
+            body = proof_text(CAND, r.split(".", 1)[1])
+            for x in e.get("from", []):
+                if x not in body:
+                    err(f"{who} {r}: the proof does not use {x}")
+        for f in ["missing", "tasks"]:
+            if not m.get(f) or not all(isinstance(x, str) and x.strip() for x in m[f]):
+                err(f"{who}: {f} is empty")
+    for c in v1.get("correspondences", []):
+        who = f"v01 {c.get('id')}"
+        among(who, [c.get("a"), c.get("b")], list(MEM), "member")
+        if not is_theorem(c.get("ref", "")) or not c.get("ref", "").startswith("TSCand."):
+            err(f"{who}: {c.get('ref')} is not a theorem of TSCand")
+    cs = v1.get("capability_statuses", {})
+    HCS = {c["id"]: c for c in hcs if "id" in c}
+    cap = [c.get("id") for c in v1.get("capability", [])]
+    if sorted(cap) != sorted(HCS) or len(set(cap)) != len(cap):
+        err("v01: the capability register does not cover each historical class exactly once")
+    for c in v1.get("capability", []):
+        who = f"v01 capability {c.get('id')}"
+        among(who, c.get("members", []), list(MEM), "member")
+        for d in ["formal", "connected", "explained", "evidence", "independent"]:
+            e = c.get(d)
+            if not isinstance(e, dict):
+                err(f"{who}: {d} is missing")
+                continue
+            among(f"{who} {d}", e.get("status"), cs.get(d, []), f"{d} status")
+            refs(f"{who} {d}", e.get("refs", []) + ([e["ref"]] if e.get("ref") else []))
+        f, n, x = c.get("formal", {}), c.get("connected", {}), c.get("explained", {})
+        if f.get("status") in ("REPRESENTED", "PARTIAL") and not any(r.startswith("TSCand.") for r in f.get("refs", [])):
+            err(f"{who} formal: {f.get('status')} needs a definition of TSCand")
+        for e, ok in [(n, ("CONNECTED",)), (x, ("EXPLAINED", "PARTIAL"))]:
+            if e.get("status") in ok and not any(r.startswith("TSCand.") and is_theorem(r) for r in e.get("refs", [])):
+                err(f"{who}: {e.get('status')} needs a theorem of TSCand")
+        if x.get("status") in ("EXPLAINED", "PARTIAL") and n.get("status") != "CONNECTED":
+            err(f"{who}: explained without being connected to the candidate")
+        if n.get("status") == "CONNECTED" and f.get("status") == "NOT_REPRESENTED":
+            err(f"{who}: connected without a formal representation")
+        h3 = HCS.get(c.get("id"), {}).get("levels", {}).get("H3", {}).get("status")
+        if c.get("evidence", {}).get("inherited_h3") != h3:
+            err(f"{who} evidence: inherited_h3 is not the registered H3 {h3} (no rescoring)")
+        if c.get("independent", {}).get("status") != "PENDING" and not EVALS:
+            err(f"{who} independent: only PENDING without a registered independent evaluation")
+    if [a.get("id") for a in v1.get("adoptions", [])] != ["LE-15", "LE-16", "LE-17", "LE-19"]:
+        err("v01: the adoptions are not LE-15, LE-16, LE-17, LE-19")
+    for a in v1.get("adoptions", []):
+        if a.get("status") != "ADOPTED":
+            err(f"v01 {a.get('id')}: not ADOPTED")
+        if a.get("refs"):
+            err(f"v01 {a.get('id')}: an adoption is registered without new proofs or references")
+    among("v01 later", v1.get("later", []), OB, "obligation")
+    for i in TASKS3 + WITHDRAWN[:1] + list(MEM) + [c.get("id") for c in v1.get("correspondences", [])] + \
+             cap + [a.get("id") for a in v1.get("adoptions", [])] + v1.get("later", []):
+        if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report3):
+            err(f"{REPORT3}: does not name {i}")
+
     # Σ-P1: case ids only in the historical correspondence
     for n in FILES:
         if n == "historical-correspondence":
             continue
         for m in sorted(set(CASE.findall(json.dumps(reg[n], ensure_ascii=False)))):
             err(f"{n}.json: names the case {m}")
-    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2)]:
+    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3)]:
         for m in sorted(set(CASE.findall(text))):
             err(f"{name}: names the case {m}")
 
@@ -533,8 +684,8 @@ def summary(reg):
 
 
 def main():
-    reg, template, report, report2 = load()
-    errs = check(reg, template, report, report2)
+    reg, template, report, report2, report3 = load()
+    errs = check(reg, template, report, report2, report3)
     if "--report" in sys.argv:
         print("\n".join(summary(reg)))
     for e in errs:
