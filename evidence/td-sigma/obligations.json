@@ -40,9 +40,10 @@
    "question": "Σ-RQ3",
    "phase": "TD-Σ-III",
    "owner": "TD-Σ",
-   "text": "在 D1 上把 TD-α 的保证、T1 的精确性与 SD 的 Q-CROSS 等价接成一条机器检查的一致性定理，并核对 TD-α 的执行与 JDDomain.Legal 的对应",
+   "text": "在 D1 上证明 TD-α v1.0 正式保证到执行性质的单向条件桥接：Guaranteed_α(W,R) ∧ Sys(W,R,e) ∧ Legal(e) ⇒ SDsafe(sd_hop e)，经 decideAlpha_sound、guarR_sound 与 cross_sd；须先核对 TD-α 的系统执行与 JDDomain.Legal 的对应。不登记为等价",
    "refs": [
-    "TDAlphaMulti.iface_consistent",
+    "TDAlphaEntry.decideAlpha_sound",
+    "TDAlphaReach.guarR_sound",
     "JDCarrier.cross_sd",
     "JCLocal.t1_exact"
    ],

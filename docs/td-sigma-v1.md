@@ -9,10 +9,10 @@
 ## 0. 结论
 
 1. **可登记的理论资产是 32 项，不是 715 个 Rocq 文件。** 完整局部理论 17 项，局部语义模块 5 项，证明工具 7 项，证据材料 3 项（第 3 节）。一个模块不自动成为一个理论。
-2. **形式表示（H2）普遍成立，后面三层没有一项成立。** 完整局部理论的 H2 都是 ESTABLISHED 或 PARTIAL；H3 最多 PARTIAL；H4 与 H5 在全部资产与全部历史类别上都是 OPEN。`independent_evaluations` 为空：至今没有一项冻结理论在独立材料上评价过（第 5 节）。
+2. **形式表示（H2）普遍成立，H4、H5 没有一项成立。** 完整局部理论的 H2 都是 ESTABLISHED 或 PARTIAL；H3 最多 PARTIAL。在本轮登记的全部资产中，H4、H5 都没有 ESTABLISHED 项；对适用这两个层次的资产，其状态全部为 OPEN，其余为 NOT_APPLICABLE。历史类别的 H4、H5 全部为 OPEN。`independent_evaluations` 为空，只说明本登记中没有满足本项目标准的独立评价记录，不证明从未有过任何形式的独立评价（第 5 节）。
 3. **kettle-mapping 的「十类都有覆盖」说的是 H2 与成果类型，不是解释能力。** 按 EVAL 最终矩阵重算，十类加类外共 46 个主分母现象；类外有 7 个，HC-08 没有对应的主分母现象；联合表示只出现在 HC-02，独立前提在所有类上都是 0（第 4 节）。
 4. **语义标签多数独立，三项部分依赖历史类别。** TS-DEV、TS-TIME、TS-BROWSER 的部分定义是为某个历史类别加入的（DG-02，SO-06）；TS-SD 的分类直接使用谓词名，评价独立性为 NO（SO-15）（第 6 节）。
-5. **理论之间已有可证的关系，也已有可证的不可消除的异构。** 登记关系 33 项：已证 23，论证 8，开放 2。在共同研究域 D1 上，SD 与两个目标在 Q-CROSS 上等价（TR-09），在 Q-END 上分离（TR-10），T1 与 SD 也在 Q-END 上分离（TR-23）：这是 Σ-RQ4 的第一批「不能由某个已有理论消除」的结果。TD-α 与 SD 在 D1 上的一致可以由已有定理组合出来，但还没有机器检查（TR-17，SO-03）（第 8 节）。
+5. **理论之间已有可证的关系，也已有可证的不可消除的异构。** 登记关系 33 项：已证 23，论证 7，开放 3。在共同研究域 D1 上，SD 与两个目标在 Q-CROSS 上等价（TR-09），在 Q-END 上分离（TR-10），T1 与 SD 也在 Q-END 上分离（TR-23）：这是 Σ-RQ4 的第一批「不能由某个已有理论消除」的结果。T1 与 T2 没有共同的比较层次（TR-22，NOT_COMPARABLE），这不构成不可归约性的证明。TD-α 到 SD 是系统保证向执行性质的单向条件迁移，经 TD-α v1.0 的正式保证链 `TDAlphaEntry.decideAlpha_sound`、`TDAlphaReach.guarR_sound` 与 `JDCarrier.cross_sd`，桥接定理尚未写出，登记为 OPEN（TR-17，SO-03）（第 8 节）。
 6. **退出条件 EX-1 没有触发。** D1 上有六项资产重叠且回答同一问题（TS-SD、TS-TDA、TS-TDB、TS-T1、TS-T2、SM-D1），异构理论族不会退化为互不相关的列表；TD-Σ-II 有研究对象（第 10 节）。
 
 ## 1. 设计章程（TDS01）
@@ -169,10 +169,11 @@ kettle-mapping 用「有定理」「只有见证」描述十类研究。本轮�
 
 - **LV-1**：五层分别登记，任何一层不由另一层推出；H2 成立不默认 H3、H4 成立
 - **LV-2**：定理数量不换算为解释能力评分；登记中不出现分数
-- **LV-3**：H3、H4、H5 为 ESTABLISHED 或 PARTIAL 时，依据中必须有 Rocq 之外的记录（docs/ 或 evidence/ 下的文件）
-- **LV-4**：H5 为 ESTABLISHED 时，依据必须是 independent_evaluations 中登记的评价
+- **LV-3**：H3、H4、H5 为 ESTABLISHED 或 PARTIAL 时，依据中必须有 Rocq 之外的记录（docs/ 或 evidence/ 下的文件）；理论资产与历史类别同样适用
+- **LV-4**：H5 为 ESTABLISHED 或 PARTIAL 时，必须在 evaluation 字段指明 independent_evaluations 中的一项登记：该登记覆盖当前对象（id 与 version 都相同）与所称的评价任务，并有 Rocq 之外的评价记录；理论资产与历史类别同样适用
 - **LV-5**：证明工具的 H1、H3、H5 为 NOT_APPLICABLE：工具不直接解释现象
 - **LV-6**：HISTORICAL_EVALUATION 只引用评价记录，不引用 Rocq 定理
+- **LV-7**：必要前提，不是推断：完整局部理论与局部语义模块的 H3 或 H4 为 ESTABLISHED 时，H2 必须为 ESTABLISHED，因为证据对应与独立支持是对一个已有形式对象的对应与支持。反方向不成立（LV-1）。证据材料与证明工具不适用
 
 完整局部理论上的分布：H1 ESTABLISHED 1、NOT_APPLICABLE 5、OPEN 2、PARTIAL 9；H2 ESTABLISHED 15、PARTIAL 2；H3 OPEN 9、PARTIAL 8；H4 OPEN 17；H5 NOT_APPLICABLE 3、OPEN 14。证据来源等级 G-SPEC、G-IMPL、G-OBS、G-SAME、G-ASSUME、NONE 见 `evidence-levels.json`。
 
@@ -210,6 +211,19 @@ kettle-mapping 用「有定理」「只有见证」描述十类研究。本轮�
 
 关系类型与状态分开登记：`status` 说明关系是否已证，`compatibility` 说明两者在共同问题上的结论是否一致。
 
+关系类型的含义（`relations.json` 的 `kind_definitions`）：
+
+- `INCLUSION`：一方的研究域、观察或结论包含于另一方
+- `EQUIVALENCE`：在登记的条件下双方给出相同的回答
+- `INSTANCE`：一方是另一方一般定义的实例
+- `DEPENDS`：一方的定义或证明使用另一方
+- `OVERLAP`：研究域相交，并回答同一个问题
+- `SEPARATED`：同一对象上，已证一方能回答而另一方不能回答的问题
+- `INCOMPARABLE`：同 jdc-contract/1.2：在共同的比较层次上，双方各有不可替代的优势（已证）
+- `NOT_COMPARABLE`：同 jdc-contract/1.2：当前没有适用的共同比较层次；不是不可归约性的证明
+- `UNDETERMINED`：关系尚未确定
+
+
 | 编号 | 理论 | 关系 | 状态 | 一致性 | 义务 | 说明 |
 |---|---|---|---|---|---|---|
 | TR-01 | TS-DEV — TS-RFC | DEPENDS | PROVED | PROVED |  | 偏差理论以 RFC 读法的唯一性为前提，把分歧归于离开 RFC 的一方 |
@@ -228,12 +242,12 @@ kettle-mapping 用「有定理」「只有见证」描述十类研究。本轮�
 | TR-14 | PT-PES — TS-SD | DEPENDS | PROVED | PROVED |  | PES 是 TS-P3 与 TS-SD 之间的桥 |
 | TR-15 | TS-P3 — TS-SD | SEPARATED | PROVED | PROVED |  | P3 的观察不足以回答 SD 的问题 |
 | TR-16 | PT-MT — TS-SD | DEPENDS | PROVED | PROVED |  | MT 对 SD 的评价 |
-| TR-17 | TS-TDA — TS-SD | OVERLAP | ARGUED | ARGUED | SO-03 | 两个理论在 D1 上回答同一个问题，结论一致性可望由已有定理推出 |
+| TR-17 | TS-TDA — TS-SD | OVERLAP | OPEN | OPEN | SO-03 | 系统保证向执行性质的单向迁移；两个理论在 D1 上回答同一个问题的不同量词形式 |
 | TR-18 | TS-T1 — TS-TDA | OVERLAP | ARGUED | ARGUED | SO-03 | 执行级与系统级回答同一问题 |
 | TR-19 | TS-T1 — SM-TDCTX | INCLUSION | PROVED | NOT_APPLICABLE |  | 联合观察严格少于 T1（消费终点等于报文终点） |
 | TR-20 | TS-TDB — TS-T1 | INCLUSION | PROVED | NOT_APPLICABLE |  | 关系表严格少于 T1 |
 | TR-21 | TS-TDB — SM-TDCTX | INCOMPARABLE | PROVED | NOT_APPLICABLE |  | 安全判定与来源解释需要不同信息 |
-| TR-22 | TS-T1 — TS-T2 | INCOMPARABLE | ARGUED | NOT_APPLICABLE |  | 执行观察层与知识层 |
+| TR-22 | TS-T1 — TS-T2 | NOT_COMPARABLE | ARGUED | NOT_APPLICABLE |  | 执行观察层与知识层；没有共同比较层次，不是不可归约性的证明 |
 | TR-23 | TS-T1 — TS-SD | SEPARATED | PROVED | PROVED |  | JDC 的 T₀ 与 T1 比较登记为 INSUFFICIENT；在 Q-END 一维上已分离 |
 | TR-24 | TS-TDA — TS-PAIR | UNDETERMINED | OPEN | OPEN | SO-04 | 可能的证明复用关系 |
 | TR-25 | TS-TDA — TS-IL | UNDETERMINED | OPEN | OPEN | SO-05 | 可能的共享结构 |
@@ -249,8 +263,8 @@ kettle-mapping 用「有定理」「只有见证」描述十类研究。本轮�
 三点观察：
 
 - 关系图以 TS-RFC 与 TS-SD 为两个中心（TR-01 至 TR-08、TR-09 至 TR-16）。很多资产以 DEPENDS 或 INSTANCE 连到它们，这是已有的证明复用，不是 TD-Σ 的贡献（Σ-P2）。
-- 分离关系（TR-10、TR-15、TR-23）与不可比关系（TR-21、TR-22）是已证或已论证的异构：同一载体上的不同问题需要不同信息。它们支持 Σ-P3，不同任务可以保留不同的公共抽象。
-- 两项 UNDETERMINED（TR-24、TR-25）与两项 D1 上的重叠（TR-17、TR-18）是 TD-Σ-III、TD-Σ-IV 的直接对象。
+- 分离关系（TR-10、TR-15、TR-23）与不可比关系（TR-21）是已证的异构：同一载体上的不同问题需要不同信息。它们支持 Σ-P3，不同任务可以保留不同的公共抽象。TR-22 是 NOT_COMPARABLE（同 jdc-contract/1.2）：T₁ 与 T₂ 在不同层次，没有共同的比较层次；缺少比较层次不是数学上的不可归约性。
+- 两项 UNDETERMINED（TR-24、TR-25）与两项 D1 上的重叠（TR-17、TR-18）是 TD-Σ-III、TD-Σ-IV 的直接对象。TR-17 只按单向迁移研究：Guaranteed_α(W,R) ∧ Sys(W,R,e) ∧ Legal(e) ⇒ SDsafe(sd_hop e)，不称 TD-α 与 SD 等价。
 
 ## 9. 非循环性与退化风险（TDS09）
 
@@ -274,7 +288,7 @@ OBSERVED 是在已有记录中出现过的退化，PREVENTIVE 是 TD-Σ-II 引�
 |---|---|---|---|---|---|
 | SO-01 | Σ-RQ2 | TD-Σ-II | TD-Σ | 把局部理论记录 T_i = (D_i, P_i, O_i, α_i, Q_i, E_i) 写成 Rocq 中的类型，允许字段不适用；先只登记已审计的完整局部理论 | — |
 | SO-02 | Σ-RQ2 | TD-Σ-II | TD-Σ | 为每个完整局部理论给出适用关系 Applicable ⊆ D × I 的判定方式与识别成本；不使用 Select : D → I | SO-01 |
-| SO-03 | Σ-RQ3 | TD-Σ-III | TD-Σ | 在 D1 上把 TD-α 的保证、T1 的精确性与 SD 的 Q-CROSS 等价接成一条机器检查的一致性定理，并核对 TD-α 的执行与 JDDomain.Legal 的对应 | SO-01 |
+| SO-03 | Σ-RQ3 | TD-Σ-III | TD-Σ | 在 D1 上证明 TD-α v1.0 正式保证到执行性质的单向条件桥接：Guaranteed_α(W,R) ∧ Sys(W,R,e) ∧ Legal(e) ⇒ SDsafe(sd_hop e)，经 decideAlpha_sound、guarR_sound 与 cross_sd；须先核对 TD-α 的系统执行与 JDDomain.Legal 的对应。不登记为等价 | SO-01 |
 | SO-04 | Σ-RQ4 | TD-Σ-IV | TD-Σ | 判断 TD-α 的保证是否 Refine.compose 或 CompRefine.hop_safe 的实例；若是，登记为证明复用 | — |
 | SO-05 | Σ-RQ4 | TD-Σ-IV | TD-Σ | 研究 IL 的持久语言与 TD-α 的报文语言是否共享前缀码结构，能否由一个定理同时给出 | — |
 | SO-06 | Σ-RQ1 | TD-Σ-II | TD-Σ | TS-DEV、TS-TIME、TS-BROWSER 的语义标签部分依赖历史类别：从 RFC 的选择集合或规范之外的改写空间重新说明每个偏差的依据，说明不了的登记为历史分类 | — |
@@ -300,15 +314,23 @@ OBSERVED 是在已有记录中出现过的退化，PREVENTIVE 是 TD-Σ-II 引�
 
 - 现象到历史类别的归入是一人按标题判断，没有第二人核对；它只影响第 4 节的统计，不影响任何理论登记。
 - 资产的合并（哪些模块算同一项理论）是本轮的判断，登记了理由但没有形式标准。
-- 理论关系中有 8 项只是论证（ARGUED），没有机器检查。
+- 理论关系中有 7 项只是论证（ARGUED），没有机器检查。
 - 证据层次全部来自已有记录：本轮没有新做评价，也没有读取 EB 封存材料，因此 H4、H5 的 OPEN 是「没有记录」，不是「已被否定」。
 - 本轮没有使用尚未合入 main 的研究成果。
 
-## 12. 检查
+## 12. 交叉评审整改（TDS-F01–F05）
+
+- **TDS-F01**：第 0 节改为「全部资产中 H4、H5 没有 ESTABLISHED 项；适用这两层的资产全部为 OPEN」，并写明 `independent_evaluations` 为空的含义（`independent_evaluations_note`）。
+- **TDS-F02**：TR-22 改为 NOT_COMPARABLE，关系类型的含义与 jdc-contract/1.2 一致（`kind_definitions`）；第 0、8 节不再把它算作不可消除的异构。
+- **TDS-F03**：TR-17 与 SO-03 改用 TD-α v1.0 的正式保证链（`TDAlphaEntry.decideAlpha_sound`、`TDAlphaReach.guarR_sound`、`JDCarrier.cross_sd`），登记为单向条件迁移，状态 OPEN，等待桥接定理。
+- **TDS-F04**：H5 为 ESTABLISHED 或 PARTIAL 时必须指明一项独立评价登记，并与对象、版本、任务逐项相符；LV-3、LV-4 同时检查理论资产与历史类别；评价登记本身的字段、任务与记录也要检查。增加了无关评价、空评价、只有 Rocq 引用、版本不符与任务不符的回归测试。
+- **TDS-F05**：原先检查脚本中误标为 LV-2 的条件，现在登记为章程中的新规则 LV-7：它是必要前提，不是推断，只适用于完整局部理论与语义模块。LV-2 只检查不出现评分。
+
+## 13. 检查
 
 ```
 make check-td-sigma
 python3 scripts/test_check_td_sigma.py
 ```
 
-检查只覆盖登记的一致性与引用完整性：字段、编号唯一、引用存在（Rocq 定义或仓库文件）、规则 LV-1 至 LV-6、关系与义务的交叉引用、历史类别对主分母的划分与计数、案例标识的位置、没有评分字段，以及本报告提到全部编号。
+检查只覆盖登记的一致性与引用完整性：字段、编号唯一、引用存在（Rocq 定义或仓库文件）、规则 LV-2 至 LV-7（LV-1 是读法规则）、H5 与独立评价登记的对象、版本与任务的对应、关系与义务的交叉引用、历史类别对主分母的划分与计数、案例标识的位置、没有评分字段，以及本报告提到全部编号。

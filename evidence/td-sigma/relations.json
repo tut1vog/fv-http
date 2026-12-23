@@ -9,8 +9,20 @@
   "OVERLAP",
   "SEPARATED",
   "INCOMPARABLE",
+  "NOT_COMPARABLE",
   "UNDETERMINED"
  ],
+ "kind_definitions": {
+  "INCLUSION": "一方的研究域、观察或结论包含于另一方",
+  "EQUIVALENCE": "在登记的条件下双方给出相同的回答",
+  "INSTANCE": "一方是另一方一般定义的实例",
+  "DEPENDS": "一方的定义或证明使用另一方",
+  "OVERLAP": "研究域相交，并回答同一个问题",
+  "SEPARATED": "同一对象上，已证一方能回答而另一方不能回答的问题",
+  "INCOMPARABLE": "同 jdc-contract/1.2：在共同的比较层次上，双方各有不可替代的优势（已证）",
+  "NOT_COMPARABLE": "同 jdc-contract/1.2：当前没有适用的共同比较层次；不是不可归约性的证明",
+  "UNDETERMINED": "关系尚未确定"
+ },
  "statuses": [
   "PROVED",
   "ARGUED",
@@ -501,9 +513,10 @@
    "a": "TS-TDA",
    "b": "TS-SD",
    "kind": "OVERLAP",
-   "status": "ARGUED",
+   "status": "OPEN",
    "refs": [
-    "TDAlphaMulti.iface_consistent",
+    "TDAlphaEntry.decideAlpha_sound",
+    "TDAlphaReach.guarR_sound",
     "JDCarrier.cross_sd"
    ],
    "same_question": [
@@ -513,14 +526,15 @@
     "DM-D1"
    ],
    "compatibility": {
-    "status": "ARGUED",
-    "text": "TD-α 的保证推出执行上 qcrossb 为否（iface_consistent），D1 上 ¬Q-CROSS 等价于 SDsafe（cross_sd）；两条定理可以接起来，但复合定理没有写出，Sys 与 Legal 的对应也没有核对",
+    "status": "OPEN",
+    "text": "待证的是单向的条件迁移：Guaranteed_α(W,R) ∧ Sys(W,R,e) ∧ Legal(e) ⇒ SDsafe(sd_hop e)。TD-α v1.0 的正式保证链是 decideAlpha_sound 与 guarR_sound（可达历史版本），D1 上 ¬Q-CROSS 与 SDsafe 的等价是 cross_sd；TD-α 的系统执行与 JDDomain.Legal 的对应没有核对，桥接定理没有写出。不是等价：两者的输入与输出语义不同",
     "refs": [
-     "TDAlphaMulti.iface_consistent",
+     "TDAlphaEntry.decideAlpha_sound",
+     "TDAlphaReach.guarR_sound",
      "JDCarrier.cross_sd"
     ]
    },
-   "note": "两个理论在 D1 上回答同一个问题，结论一致性可望由已有定理推出",
+   "note": "系统保证向执行性质的单向迁移；两个理论在 D1 上回答同一个问题的不同量词形式",
    "obligation": "SO-03"
   },
   {
@@ -623,10 +637,11 @@
    "id": "TR-22",
    "a": "TS-T1",
    "b": "TS-T2",
-   "kind": "INCOMPARABLE",
+   "kind": "NOT_COMPARABLE",
    "status": "ARGUED",
    "refs": [
-    "evidence/jd/candidates/registry.json"
+    "evidence/jd/candidates/registry.json",
+    "docs/jdc-contract-v1.md"
    ],
    "same_question": [
     "两个目标"
@@ -636,10 +651,10 @@
    ],
    "compatibility": {
     "status": "NOT_APPLICABLE",
-    "text": "JDC 登记为 NOT_COMPARABLE：层次不同",
+    "text": "JDC 1.2 登记为 NOT_COMPARABLE：T₁ 是执行观察层，T₂ 是叠加其上的系统知识层，没有共同的比较层次",
     "refs": []
    },
-   "note": "执行观察层与知识层"
+   "note": "执行观察层与知识层；没有共同比较层次，不是不可归约性的证明"
   },
   {
    "id": "TR-23",

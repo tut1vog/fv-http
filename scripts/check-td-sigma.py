@@ -9,7 +9,8 @@ It never reads evidence/eb/: a reference into that directory is an error.
   - every id is unique across the registries; every cross-reference resolves;
   - every reference is a definition Module.name of theories/ or an existing
     file of the repository;
-  - the evidence rules LV-1 .. LV-6 of evidence-levels.json hold;
+  - the evidence rules LV-2 .. LV-7 of evidence-levels.json hold (LV-1 is
+    a reading rule: no level is inferred from another);
   - a relation that is PROVED cites a theorem; an OPEN or UNDETERMINED one
     names a registered obligation; theory.relations equals the relations the
     theory takes part in;
@@ -161,6 +162,50 @@ def check(reg, template, report):
             err(f"{who}: the basis is empty")
         refs(who, e["refs"], need=e["status"] not in ("OPEN", "NOT_APPLICABLE"))
 
+    EVALS = {}
+    for ev in lv.get("independent_evaluations", []):
+        i = ev.get("id")
+        for f in lv.get("independent_evaluation_fields", {}):
+            if f not in ev or ev[f] in ("", None, []):
+                err(f"independent evaluation {i}: {f} is missing")
+        among(f"independent evaluation {i}", ev.get("tasks", []), lv.get("evaluation_tasks", []), "evaluation task")
+        for o in ev.get("objects", []):
+            if not isinstance(o, dict) or not o.get("id") or not o.get("version"):
+                err(f"independent evaluation {i}: each object needs id and version")
+        for r in ev.get("records", []):
+            if is_rocq(r):
+                err(f"independent evaluation {i}: {r}: a record is not a Rocq definition (LV-4)")
+        refs(f"independent evaluation {i}", ev.get("records", []))
+        if i in EVALS or i in ids:
+            err(f"{i}: the id is used twice")
+        EVALS[i] = ev
+
+    def outside(who, es):
+        # LV-3: H3 .. H5 rest on a record outside the Rocq sources
+        for h in ["H3", "H4", "H5"]:
+            e = es.get(h, {})
+            if e.get("status") in ("ESTABLISHED", "PARTIAL") and not any(
+                    r.startswith(("docs/", "evidence/")) and not r.startswith(SEALED) for r in e.get("refs", [])):
+                err(f"{who} {h}: {e['status']} needs a record under docs/ or evidence/ (LV-3)")
+        # LV-4: H5 only through a registered independent evaluation of this object, version and task
+        e = es.get("H5", {})
+        if e.get("status") in ("ESTABLISHED", "PARTIAL"):
+            a = e.get("evaluation")
+            if not isinstance(a, dict) or not all(a.get(k) for k in ("id", "version", "task")):
+                err(f"{who} H5: {e['status']} needs evaluation {{id, version, task}} (LV-4)")
+                return
+            ev = EVALS.get(a["id"])
+            if ev is None:
+                err(f"{who} H5: {a['id']} is not a registered independent evaluation (LV-4)")
+                return
+            if not any(isinstance(o, dict) and o.get("id") == who and o.get("version") == a["version"]
+                       for o in ev.get("objects", [])):
+                err(f"{who} H5: {a['id']} does not evaluate {who} at version {a['version']} (LV-4)")
+            if a["task"] not in ev.get("tasks", []):
+                err(f"{who} H5: {a['id']} does not cover the task {a['task']} (LV-4)")
+            if not ev.get("records"):
+                err(f"{who} H5: {a['id']} has no evaluation record (LV-4)")
+
     # charter
     for k in ["base_principle", "goal", "research_questions", "principles", "local_theory_record",
               "scope", "exit_conditions", "phases", "tasks", "minimum_description", "degeneracy"]:
@@ -209,26 +254,17 @@ def check(reg, template, report):
         for h in LEVELS:
             if h in es:
                 level(f"{who} {h}", es[h])
-        # LV-3: H3 .. H5 rest on a record outside the Rocq sources
-        for h in ["H3", "H4", "H5"]:
-            e = es.get(h, {})
-            if e.get("status") in ("ESTABLISHED", "PARTIAL") and not any(
-                    r.startswith(("docs/", "evidence/")) for r in e.get("refs", [])):
-                err(f"{who} {h}: {e['status']} needs a record under docs/ or evidence/ (LV-3)")
-        # LV-4: H5 only through a registered independent evaluation
-        if es.get("H5", {}).get("status") == "ESTABLISHED" and not any(
-                who in ev.get("theories", []) for ev in lv.get("independent_evaluations", [])):
-            err(f"{who} H5: ESTABLISHED without a registered independent evaluation (LV-4)")
+        outside(who, es)
         # LV-5: a proof tool is not classified, matched or evaluated
         if cls == "PROOF_TOOL":
             for h in ["H1", "H3", "H5"]:
                 if es.get(h, {}).get("status") != "NOT_APPLICABLE":
                     err(f"{who} {h}: a proof tool takes NOT_APPLICABLE (LV-5)")
-        # LV-2: H2 does not carry over to H3/H4
-        if es.get("H2", {}).get("status") != "ESTABLISHED":
+        # LV-7: a correspondence is one of an existing formal object (a precondition, not an inference)
+        if cls in ("FULL_THEORY", "SEMANTIC_MODULE") and es.get("H2", {}).get("status") != "ESTABLISHED":
             for h in ["H3", "H4"]:
                 if es.get(h, {}).get("status") == "ESTABLISHED":
-                    err(f"{who} {h}: ESTABLISHED while H2 is not (LV-2)")
+                    err(f"{who} {h}: ESTABLISHED while H2 is not (LV-7)")
         ind = x.get("independence", {})
         for k in INDEPENDENCE:
             e = ind.get(k)
@@ -315,8 +351,7 @@ def check(reg, template, report):
             err(f"{who} H3: {lvs['H3']['status']} without a joint or conditional derivation in the matrix")
         if want["independent"] == 0 and lvs.get("H4", {}).get("status") in ("ESTABLISHED", "PARTIAL"):
             err(f"{who} H4: {lvs['H4']['status']} without an independent premise in the matrix")
-        if lvs.get("H5", {}).get("status") == "ESTABLISHED" and not lv.get("independent_evaluations"):
-            err(f"{who} H5: ESTABLISHED without a registered independent evaluation (LV-4)")
+        outside(who, lvs)
     missing = [p for p in main if p not in seen]
     if missing:
         err(f"historical-correspondence: {', '.join(missing)} not in any class")
@@ -340,7 +375,7 @@ def check(reg, template, report):
         if isinstance(o, dict):
             for k, v in o.items():
                 if SCORE_KEYS.search(k):
-                    err(f"{path}: the key {k} is a score")
+                    err(f"{path}: the key {k} is a score (LV-2)")
                 keys(v, f"{path}.{k}")
         elif isinstance(o, list):
             for v in o:

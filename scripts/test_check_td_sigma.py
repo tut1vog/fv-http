@@ -73,6 +73,75 @@ class Defects(unittest.TestCase):
         self.theory("TS-RFC")["evidence_status"]["H5"]["status"] = "ESTABLISHED"
         self.assertIn("(LV-4)", self.errors())
 
+    EV = {"id": "IE-01", "objects": [{"id": "HC-02", "version": "v1"}], "tasks": ["ET-EXPLAIN"],
+          "evaluator": "独立评价者", "records": ["docs/eval-final.md"]}
+
+    def h5(self, who, **evaluation):
+        lv = {"status": "ESTABLISHED", "basis": "x", "refs": ["docs/eval-final.md"]}
+        if evaluation:
+            lv["evaluation"] = evaluation
+        self.cls(who)["levels"]["H5"] = lv
+
+    def test_reviewer_injection(self):
+        # an unrelated, empty evaluation; a class H5 ESTABLISHED on a Rocq theorem only
+        self.reg["evidence-levels"]["independent_evaluations"].append({"id": "IE-09"})
+        self.cls("HC-01")["levels"]["H5"] = {"status": "ESTABLISHED", "basis": "x", "refs": ["Ambiguity.req_unique"]}
+        e = self.errors()
+        self.assertIn("independent evaluation IE-09: objects is missing", e)
+        self.assertIn("HC-01 H5: ESTABLISHED needs a record under docs/ or evidence/ (LV-3)", e)
+        self.assertIn("HC-01 H5: ESTABLISHED needs evaluation {id, version, task} (LV-4)", e)
+
+    def test_class_h3_rocq_only(self):
+        self.cls("HC-02")["levels"]["H3"]["refs"] = ["Ambiguity.req_unique"]
+        self.assertIn("HC-02 H3: PARTIAL needs a record under docs/ or evidence/ (LV-3)", self.errors())
+
+    def test_evaluation_matches(self):
+        self.reg["evidence-levels"]["independent_evaluations"].append(copy.deepcopy(self.EV))
+        self.h5("HC-02", id="IE-01", version="v1", task="ET-EXPLAIN")
+        self.assertEqual(self.errors(), "")
+
+    def test_evaluation_unregistered(self):
+        self.h5("HC-02", id="IE-01", version="v1", task="ET-EXPLAIN")
+        self.assertIn("IE-01 is not a registered independent evaluation", self.errors())
+
+    def test_evaluation_unrelated(self):
+        self.reg["evidence-levels"]["independent_evaluations"].append(copy.deepcopy(self.EV))
+        self.h5("HC-03", id="IE-01", version="v1", task="ET-EXPLAIN")
+        self.assertIn("IE-01 does not evaluate HC-03 at version v1", self.errors())
+
+    def test_evaluation_version(self):
+        self.reg["evidence-levels"]["independent_evaluations"].append(copy.deepcopy(self.EV))
+        self.h5("HC-02", id="IE-01", version="v2", task="ET-EXPLAIN")
+        self.assertIn("IE-01 does not evaluate HC-02 at version v2", self.errors())
+
+    def test_evaluation_task(self):
+        self.reg["evidence-levels"]["independent_evaluations"].append(copy.deepcopy(self.EV))
+        self.h5("HC-02", id="IE-01", version="v1", task="ET-VERDICT")
+        self.assertIn("IE-01 does not cover the task ET-VERDICT", self.errors())
+
+    def test_evaluation_empty_record(self):
+        ev = copy.deepcopy(self.EV)
+        ev["records"] = []
+        self.reg["evidence-levels"]["independent_evaluations"].append(ev)
+        self.h5("HC-02", id="IE-01", version="v1", task="ET-EXPLAIN")
+        e = self.errors()
+        self.assertIn("independent evaluation IE-01: records is missing", e)
+        self.assertIn("IE-01 has no evaluation record", e)
+
+    def test_evaluation_rocq_record(self):
+        ev = copy.deepcopy(self.EV)
+        ev["records"] = ["Ambiguity.req_unique"]
+        self.reg["evidence-levels"]["independent_evaluations"].append(ev)
+        self.assertIn("a record is not a Rocq definition", self.errors())
+
+    def test_theory_h5_partial(self):
+        self.theory("TS-RFC")["evidence_status"]["H5"]["status"] = "PARTIAL"
+        self.assertIn("TS-RFC H5: PARTIAL needs evaluation", self.errors())
+
+    def test_not_comparable_kind(self):
+        self.rel("TR-22")["kind"] = "INCOMPARABLES"
+        self.assertIn("not a registered relation kind", self.errors())
+
     def test_tool_classifies(self):
         self.theory("PT-MT")["evidence_status"]["H1"]["status"] = "OPEN"
         self.assertIn("(LV-5)", self.errors())
@@ -80,7 +149,12 @@ class Defects(unittest.TestCase):
     def test_h3_without_h2(self):
         t = self.theory("TS-P3")
         t["evidence_status"]["H3"]["status"] = "ESTABLISHED"
-        self.assertIn("(LV-2)", self.errors())
+        self.assertIn("TS-P3 H3: ESTABLISHED while H2 is not (LV-7)", self.errors())
+
+    def test_h3_without_h2_material(self):
+        t = self.theory("EM-HIST")
+        t["evidence_status"]["H3"]["status"] = "ESTABLISHED"
+        self.assertNotIn("(LV-7)", self.errors())
 
     def test_history_as_theorem(self):
         self.theory("TS-RFC")["theorems"][0]["kind"] = "HISTORICAL_EVALUATION"
@@ -88,7 +162,7 @@ class Defects(unittest.TestCase):
 
     def test_score(self):
         self.theory("TS-RFC")["score"] = 3
-        self.assertIn("is a score", self.errors())
+        self.assertIn("is a score (LV-2)", self.errors())
 
     def test_case_id_in_theory(self):
         self.theory("TS-RFC")["limitations"].append("见 PH-01")

@@ -1053,9 +1053,14 @@
    ],
    "theorems": [
     {
+     "ref": "TDAlphaEntry.decideAlpha_sound",
+     "kind": "GENERAL_SAFETY",
+     "note": "正式入口：decideAlpha 返回 Guaranteed 推出 SysSafe"
+    },
+    {
      "ref": "TDAlphaReach.guarR_sound",
      "kind": "GENERAL_SAFETY",
-     "note": "冻结于 ac06b61"
+     "note": "冻结于 ac06b61；可达历史版本"
     },
     {
      "ref": "TDAlphaReach.alpha_irredundant_R",
