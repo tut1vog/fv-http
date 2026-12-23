@@ -102,14 +102,14 @@
   {
    "source": "SRC-KLEIN2020",
    "address": "https://i.blackhat.com/USA-20/Wednesday/us-20-Klein-HTTP-Request-Smuggling-In-2020-New-Variants-New-Defenses-And-New-Challenges-wp.pdf",
-   "file": null,
+   "file": "klein",
    "retrieved": "2026-12-23",
-   "reading": "not_obtained",
-   "range": "NONE",
-   "extraction": null,
-   "raw_sha256": null,
-   "sha256": null,
-   "why": "本环境的网络不允许访问该网站"
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "pdftotext 24.02",
+   "raw_sha256": "0f39e1d02a2fd1cf5d78a859d175509ece6f57678ee402d9aced3f1d4fa4329b",
+   "sha256": "c306fe8fa1ba1f098c964c675e8357a4402cea79fc6f3648a7466282f2b84e85",
+   "why": null
   },
   {
    "source": "SRC-TOPCUOGLU2025",
@@ -138,26 +138,26 @@
   {
    "source": "SRC-WATCHFIRE2005",
    "address": "https://www.cgisecurity.com/lib/HTTP-Request-Smuggling.pdf",
-   "file": null,
+   "file": "wf",
    "retrieved": "2026-12-23",
-   "reading": "not_obtained",
-   "range": "NONE",
-   "extraction": null,
-   "raw_sha256": null,
-   "sha256": null,
-   "why": "本环境的网络不允许访问该网站"
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "pdftotext 24.02",
+   "raw_sha256": "32eee447b9b8aa36bda0a6b7c6c26048d0103b260650f5fe294da60c6b8ff299",
+   "sha256": "85f804d3ff8e497b4a2b28246393083b3d9703fa26702f7359e63ed17fdbe2eb",
+   "why": null
   },
   {
    "source": "SRC-TREQS",
    "address": "https://swsprec.com/papers/treqs.pdf",
-   "file": null,
+   "file": "treqs",
    "retrieved": "2026-12-23",
-   "reading": "not_obtained",
-   "range": "NONE",
-   "extraction": null,
-   "raw_sha256": null,
-   "sha256": null,
-   "why": "本环境的网络不允许访问该网站"
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "pdftotext 24.02",
+   "raw_sha256": "093372154d479b74abe1046f447e8db0c1fcd2861f0c5bf56da352e0b80ca745",
+   "sha256": "316367b1d70647b730af781648aae0c7300370d1fe6710893f3a9f57712ebb34",
+   "why": null
   },
   {
    "source": "SRC-GARDEN",
@@ -181,7 +181,7 @@
    "extraction": null,
    "raw_sha256": null,
    "sha256": null,
-   "why": "本环境的网络不允许访问该网站"
+   "why": "没有取得：本环境的网络没有放行该网站，也没有查到放行范围内的副本"
   },
   {
    "source": "SRC-CRLF2026",
