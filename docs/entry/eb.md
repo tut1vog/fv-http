@@ -32,4 +32,4 @@
 
 [`eb-ii-b-v1.md`](eb-ii-b-v1.md)：EB-II-B 报告，怎样复核「前提充分」与「前提不充分」。第 1 节是两种主张的举证责任，第 5 节是条件解释，第 9 节是进入独立重复编码的准入条件。给编码者的规范是 [`eb-coding-guide.md`](eb-coding-guide.md)。
 
-[`eb-ii-c1-v1.md`](eb-ii-c1-v1.md)：EB-II-C1 报告，方法契约的冻结候选。第 2 节是第三版格式，第 4、5 节是双编码实验与统计分析计划，第 8 节是冻结清单与准入条件的现状。数据在 `evidence/eb/round-4/`，检查程序是 `scripts/eb_bundle.py` 与 `scripts/eb_freeze.py`。
+[`eb-ii-c1-v1.md`](eb-ii-c1-v1.md)：EB-II-C1 报告，方法契约的冻结候选。第 2 节是第三版格式，第 4、5 节是双编码实验与统计分析计划，第 8 节是冻结清单与准入条件的现状，第 10 节是冻结复审后的修正。数据在 `evidence/eb/round-4/`，检查程序是 `scripts/eb_bundle.py` 与 `scripts/eb_freeze.py`。

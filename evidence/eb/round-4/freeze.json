@@ -1,9 +1,9 @@
 {
  "schema": "eb-freeze/1",
- "version": "eb-method/1-rc1",
+ "version": "eb-method/1-rc2",
  "date": "2026-12-23",
  "status": "CANDIDATE",
- "what": "方法契约的冻结候选（EB40）。研究负责人验收后 status 改为 FROZEN，版本去掉 rc1",
+ "what": "方法契约的冻结候选（EB40）。研究负责人验收后 status 改为 FROZEN，版本去掉 rc2",
  "versions": {
   "contract": "eb-protocol/3",
   "format": "eb-bundle/3（eb-evidence-schema/3）",
@@ -13,20 +13,22 @@
   "guide": "docs/eb-coding-guide.md 版本 3",
   "history": [
    "eb-bundle/2 与 eb-protocol/1（EB-II-A）",
-   "eb-layer/2 与 eb-protocol/2（EB-II-B）"
-  ]
+   "eb-layer/2 与 eb-protocol/2（EB-II-B）",
+   "eb-method/1-rc1（提交 21c4a2e，未冻结，没有据此做过编码）"
+  ],
+  "run": "eb-run/1"
  },
  "files": {
-  "evidence/eb/round-4/contract.json": "995ec1d592b91c959f7ca3161c249c6667a9486eabbef94c58b4c2aa5f595be6",
-  "evidence/eb/round-4/evidence-schema.json": "4c208598e0d77c51b1a4c089f83f4f492a2ca34985fa628d4f26a44e7f9d43fb",
-  "evidence/eb/round-4/experiment.json": "0fbc65d5b5570dd3f1ec22a8d916bc4548f8f332dafc08baf619075284977e92",
+  "evidence/eb/round-4/contract.json": "359dbe753115e1e1d8c7aa5a45415b1aca1060fc4e32aa6aab65b8cbc53e8b16",
+  "evidence/eb/round-4/evidence-schema.json": "4a2de10aad53b9773d52d236d72cd22e8a69b06f92874bd31fdc7681361f7202",
+  "evidence/eb/round-4/experiment.json": "4f19b2d13ed62fe1d0882d1847a33a06aafff6bf7149f44ab180fcc660aecc05",
   "evidence/eb/round-4/texts.json": "b9647ee350a4b64c9e9b8a6273093a5526f540d9653ee42a3ca023a9f767ab38",
-  "evidence/eb/round-4/conformance.json": "c2fc6f548165f847d301095cc51220f1d6801cf4d820daf77aadd5605d6e9ad7",
-  "evidence/eb/round-4/models.json": "65ad89ef5b3049a78914dd9f5296d9b482cbd581735ecda922ec74b9438dbde2",
-  "evidence/eb/round-4/rehearsal.json": "27188d6a517f3aae63ca7227d5c2ec8601b1e43f6c62f7a1ac2656e7eab1bfd5",
-  "evidence/eb/round-4/trial-main.json": "5bf3e5a6f8b8b76828484c23accd8d32382d1ee782dc9547f8c6a1b907e453ba",
-  "evidence/eb/round-4/trial-controls.json": "130d4c67973d32faa9a01bbd2db601a1f438651962e3eb134e2855987e26bb68",
-  "docs/eb-coding-guide.md": "8e8aef9714e21918f028c80c473c85bac5dd2d9a2176b45cb758de71dca521f5",
+  "evidence/eb/round-4/conformance.json": "4b0f03f7629e8f1c7260990b1e3c744958b995c8a5c2b791bafc6cb1c1972200",
+  "evidence/eb/round-4/models.json": "be29af76355a24f65cd5ae4ca3cb18a0dcd8b8bf81eb8fe810114e5d2e3b0044",
+  "evidence/eb/round-4/rehearsal.json": "a953a22485b83a331dc97a0af41f946ca32a662123fa2694fe7c53e5080ca5e7",
+  "evidence/eb/round-4/trial-main.json": "567835fa5baccf98a7b2decf02f7d0ed80185f97200659e1e25aa758346fd132",
+  "evidence/eb/round-4/trial-controls.json": "cbd1f787003cc0862cb18c1707521464a5bba137c92a6396fda477a7b9d00693",
+  "docs/eb-coding-guide.md": "339a24d4fc79396d7a2dde3deeb398abeba7ee56ed1275b2768e43b0ac122fe1",
   "evidence/eb/round-1/benchmark-contract.json": "b03edd65482aca35cdc92ace01360ecf074915666bba826b14996df3d60a251b",
   "evidence/eb/round-1/evidence-schema.json": "407f991cff1e664145b8fff2289b195a94aaed392b118d2dad439f5862a0e963",
   "evidence/eb/round-1/roles.json": "350181a0ec57af90846f166322a2bb77db38797dabe32966c044cb1f987b47bd",
@@ -41,9 +43,9 @@
   "evidence/eb/round-3/models.json": "5e8bd957ff585d718017cd625dae9d1e0b601b8d23f0e8d470e97a7944b85c7d",
   "evidence/eb/round-3/results.json": "c8583825f56762b4ad9295d8b20231055b13fc5c48b9f21813320649ff314aa1",
   "scripts/check-eb.py": "6d1a94d1fedf1ad62d2fdac2707c78c6b57d11bfedb181f6d5476974728693f3",
-  "scripts/eb_protocol.py": "86a5d5390de171a5ead88e8e1fafa2855f64173475029ff80a5b57de1b3b0421",
-  "scripts/eb_bundle.py": "bcad34acd74e6af7810a2834d3679f6a485a8c3ca46d81a07f9b24d8bb16d713",
-  "scripts/eb_freeze.py": "9d5a4f432d8cfd65942b4f890dfe3fad6715054c7c5a925a5cdc7412494e8cbe"
+  "scripts/eb_protocol.py": "e2757548ddcd57bbeea6b4264b4f106d2a2e6dfa9766c695cbf5e8e235179abb",
+  "scripts/eb_bundle.py": "16aede9fc3c696a5d7be602f25687787e75c41fa0d72ef8414d890cc2fa81e46",
+  "scripts/eb_freeze.py": "1e37699330fa49768fbe2aba179e2cd2de4b36d29619d945a7b69e82fc7b5ea6"
  },
  "not_pinned": "scripts/jd_eval.py 与 evidence/jd 由 JD 维护，不登记散列：它们的行为由重算 EB-II-A、EB-II-B 与演练的结果来核对，要求原文由 conformance.json 的 sha 核对",
  "policy": {
@@ -52,7 +54,21 @@
   "RULE": "规则、格式或分析计划的改动：只限 experiment.json 的 amend 所列情形，升版本，旧版本原样保留，受影响的编码与复核失效",
   "HISTORY": "round-1 至 round-3 的数据不改；更正另立新版本"
  },
- "log": [],
+ "log": [
+  {
+   "version": "eb-method/1-rc2",
+   "at": "2026-12-23",
+   "kind": "RULE",
+   "why": "研究负责人对 rc1 的冻结复审",
+   "changes": [
+    "EB-F16：条目全集只由登记的样本与保管者的编号给出；新增运行登记 eb-run/1；不合格的材料拒绝分析",
+    "EB-F17：实验等级进入运行登记、编码与复核；开发性与演练的复核不进入正式区间",
+    "EB-F18：域内与域外的理由、引用的研究域限制与原因分开登记；域内分母的变化单独公布",
+    "演练改用 16 个合成条目，走正式分析的同一入口"
+   ],
+   "effect": "EB-II-A 与 EB-II-B 的结果不变；迁移文件只多出留空的新字段"
+  }
+ ],
  "gates": [
   {
    "id": "G-01",
@@ -94,7 +110,7 @@
    "id": "G-07",
    "for": "CONTRACT",
    "state": "READY",
-   "note": "第 3 版格式已合并全部字段，待验收"
+   "note": "第 3 版格式已合并全部字段；EB-F18 已修，待最终复审"
   },
   {
    "id": "G-08",
@@ -124,7 +140,7 @@
    "id": "G-12",
    "for": "CONTRACT",
    "state": "READY",
-   "note": "分析计划已登记并可执行，待验收"
+   "note": "分析计划已登记并可执行；EB-F16、EB-F17 已修，待最终复审"
   }
  ]
 }

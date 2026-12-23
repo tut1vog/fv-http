@@ -137,7 +137,7 @@
   {
    "id": "RQ-01",
    "status": "ENFORCED",
-   "how": "目标与样本在编码前固定；域外与没有编码的条目留在登记样本中",
+   "how": "目标与样本在编码前固定，分析的条目只取自登记；域外要有登记的理由，域外与没有编码的条目留在登记样本中",
    "checks": [
     "SCOPE",
     "COUNTING"
@@ -233,7 +233,7 @@
   {
    "id": "RQ-13",
    "status": "PROCEDURE",
-   "how": "两级重复编码分开；开发性的一级登记为不满足 RQ-13",
+   "how": "实验等级由保管者登记，并写进编码与复核；演练与开发性的编码不满足 RQ-13，其复核不进入正式区间；正式实验的条件由程序核对登记，真实性由人核对",
    "checks": [],
    "sha": "5be21174f8a4"
   },
@@ -362,7 +362,7 @@
   {
    "source": "docs/research-goals.md",
    "quote": "判断依据是现象成立所需的条件",
-   "how": "scope.cause 按此登记；PROGRAM_DEFECT 须有证据"
+   "how": "scope.cause 按此登记，与 scope.ground 分开；PROGRAM_DEFECT 须有直接陈述"
   },
   {
    "source": "docs/research-goals.md",

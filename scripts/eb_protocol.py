@@ -88,6 +88,10 @@ class Coding:
         self.facts, self.units = self.ids["fact"], self.ids["unit"]
         self.excerpts = {x["id"]: x for x in layer["excerpts"]}
 
+    def reviews(self, x):
+        """The reviews of a claim that count: format 3 names those that do not (EB-F17)."""
+        return [r for r in x["reviews"] if (x["unit"], x["target"], r["party"]) not in self.more.get("uncounted", ())]
+
     def closure(self, fs):
         return eb.closure(self.facts, [f for f in fs if f in self.facts])
 
@@ -334,7 +338,7 @@ def state(c, x):
     """What a claim is worth.  Without a complete and current review it is the encoder's judgement."""
     if x["withdrawn"]:
         return "WITHDRAWN"
-    found = [{v["finding"] for v in r["items"].values()} for r in x["reviews"] if r["against"] == against(c, x)]
+    found = [{v["finding"] for v in r["items"].values()} for r in c.reviews(x) if r["against"] == against(c, x)]
     return "DISPUTED" if any("FAILS" in f for f in found) else "REVIEWED" if {"HOLDS"} in found else "JUDGEMENT"
 
 

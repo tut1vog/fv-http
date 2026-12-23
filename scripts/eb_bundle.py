@@ -73,15 +73,15 @@ def up(b, l):
         was, suff = one("changes", u, q), one("claims", u, q)
         return {"value": "UNDETERMINED" if was else c["value"], "was": was and {"value": c["value"], **was}, "basis": c["basis"], "exhaustive": c["exhaustive"],
                 "existence": one("existence", u, q), "reason": one("reasons", u, q), "term": one("terms", u, q),
-                "sufficiency": suff and {**suff, "reviews": [{**r, "items": items(r["items"])} for r in suff["reviews"]]},
+                "sufficiency": suff and {**suff, "reviews": [{**r, "grade": None, "items": items(r["items"])} for r in suff["reviews"]]},
                 "conditions": [{**x, "judged": items(x["judged"])} for x in mine("conditions", u, q)]}
     new["units"] = [{**{k: v for k, v in u.items() if k not in ("conclusions", "coverage")},
-                     "scope": {**u["scope"], "cause": None, "settings": [], "evidence": [], "cause_why": None},
+                     "scope": {**u["scope"], "ground": None, "limits": [], "cause": None, "settings": [], "evidence": [], "cause_why": None},
                      "conclusions": {q: conclusion(u, q, c) for q, c in u["conclusions"].items()},
                      "coverage": u["coverage"] and {k: u["coverage"][k] for k in ("status", "why")}} for u in raw["units"]]
     return {"schema": "eb-bundle/3", **{k: b[k] for k in ("version", "synthetic", "dataset")}, "contract": rules()["schema"], "raw": new,
             **{k: b[k] for k in ("parties", "assignments", "lifecycle", "claims_asserted", "generalisation")},
-            "coding": {"coder": l["coder"], "access": "EXCERPTS", "read": [again.get(s, cited[s]) for s in l["read"]], "labels": "EXPOSED", "labels_why": "migrated: the coder knew the labels of EVAL"},
+            "coding": {"coder": l["coder"], "grade": None, "access": "EXCERPTS", "read": [again.get(s, cited[s]) for s in l["read"]], "labels": "EXPOSED", "labels_why": "migrated: the coder knew the labels of EVAL"},
             "history": l["history"]}
 
 
@@ -95,9 +95,17 @@ def cited_text(raw):
     return out
 
 
-def down(b):
+def counts(b, r):
+    """Whether a review moves the interval of its coding (EB-F17): it was made in the
+    grade of the coding, and that grade is not a development experiment.  On synthetic
+    material the interval is synthetic too."""
+    return b["coding"]["grade"] in ("REHEARSAL", "INDEPENDENT") and r["grade"] == b["coding"]["grade"]
+
+
+def down(b, every=False):
     """(eb-bundle/2, eb-layer/2, more): the two forms that the checks of the
-    earlier rounds read, and what format 3 adds to units and sources."""
+    earlier rounds read, and what format 3 adds to units and sources.  every: as if
+    each review counted, whatever its grade; for a diagnosis only."""
     raw, C = copy.deepcopy(b["raw"]), b["coding"]
     text, cited = {t["id"]: t for t in raw["texts"]}, cited_text(raw)
     old = {k: raw[k] for k in ("families", "systems", "executions")}
@@ -122,7 +130,7 @@ def down(b):
         if c["was"]:
             layer["changes"].append({**at, "rule": c["was"]["rule"], "why": c["was"]["why"]})
         if x := c["sufficiency"]:
-            layer["claims"].append({**at, **x, "reviews": [{**r, "items": named(r["items"])} for r in x["reviews"]]})
+            layer["claims"].append({**at, **x, "reviews": [{**{k: v for k, v in r.items() if k != "grade"}, "items": named(r["items"])} for r in x["reviews"]]})
         layer["conditions"] += [{**at, **x, "judged": named(x["judged"])} for x in c["conditions"]]
         value, basis = c["was"]["value"] if c["was"] else c["value"], {src[f] for f in c["basis"]} - {None}
         why = None if value != "UNDETERMINED" else WHY.get((c["reason"] or {}).get("reason"), "NO_STATEMENT")
@@ -141,6 +149,7 @@ def down(b):
            **{k: layer[k] for k in ("terms", "existence", "changes", "reasons", "claims", "conditions")}, "history": b["history"]}
     item = {p["id"]: p["item"] for p in raw["phenomena"]}
     more = {u["id"]: {"scope": u["scope"], "item": item[u["phenomenon"]]} for u in raw["units"]}
+    more["uncounted"] = {(u["id"], q, r["party"]) for u in raw["units"] for q, c in u["conclusions"].items() if c["sufficiency"] for r in c["sufficiency"]["reviews"] if not (every or counts(b, r))}
     more.update({s["id"]: {"texts": [t for t in raw["texts"] if t["source"] == s["id"]]} for s in raw["sources"]})
     return two, lay, more
 
@@ -153,9 +162,49 @@ def counted(two):
 
 # ---- the checks of format 3 ------------------------------------------------
 
+def check_scope(P, u, facts, origin, say):
+    """The place in the domain and the cause are two questions (EB-F18).  Not to know
+    the cause is no ground for leaving a unit out; a limit of the domain fixed in
+    advance is, and so is a defect of the program that a source states.  Whether the
+    cause or the limit is rightly judged is for people."""
+    s, who = u["scope"], u["id"]
+    known = {f for f in facts if facts[f]["certainty"] not in ("CONJECTURE", "UNKNOWN")}
+    if s["ground"] is None:
+        if origin or s["limits"]:
+            say("SCOPE", f"{who}: whether it is in the domain, or on what ground not, is not registered")
+    elif s["in"] != (s["ground"] == "IN_SCOPE"):
+        say("SCOPE", f"{who}: {s['ground']} does not go with in = {s['in']}")
+    if (s["ground"] == "OUTSIDE_D1") != bool(s["limits"]):
+        say("SCOPE", f"{who}: outside D1 by a registered limit of the domain, and only then with one")
+    for x in s["limits"]:
+        if x["limit"] not in P["domain_limits"] or not known & set(x["evidence"]):
+            say("SCOPE", f"{who}: {x['limit']} is not a registered limit of the domain, or no statement shows that it applies")
+    if s["cause"] is None and origin or s["cause"] and not s["cause_why"] or not set(s["settings"]) <= set(P["settings"]):
+        say("SCOPE", f"{who}: no kind of cause with its reason, or an unknown setting")
+    if s["cause"] not in (None, "UNDETERMINED") and not known & set(s["evidence"]):
+        say("SCOPE", f"{who}: {s['cause']} without evidence; it is undetermined")
+    if s["cause"] == "PROGRAM_DEFECT" and (s["in"] or not any(facts[f]["certainty"] == "DIRECT" for f in s["evidence"])):
+        say("SCOPE", f"{who}: a defect of the program alone: needs a direct statement, and is out of scope")
+    if s["ground"] == "PROGRAM_DEFECT_ONLY" and s["cause"] != "PROGRAM_DEFECT":
+        say("SCOPE", f"{who}: left out for a defect of the program, but the cause is {s['cause']}")
+
+
+def check_grade(b, origin, say):
+    """The grade of the experiment is part of what a coder commits to (EB-F17)."""
+    g, synthetic = b["coding"]["grade"], b["synthetic"] is True
+    if (g is None) == origin:
+        say("GRADE", "a coding from the originals has a grade; a migrated one has none")
+    if g and synthetic != (g == "REHEARSAL"):
+        say("GRADE", "synthetic material is for a rehearsal, and a rehearsal is on synthetic material")
+    if g != "INDEPENDENT" and not synthetic and b["generalisation"]:
+        say("GRADE", "only an independent experiment can claim generalisation")
+    if g == "DEVELOPMENT" and {"IND-ENCODE", "IND-REVIEW"} & set(b["claims_asserted"]):
+        say("GRADE", "a development coding asserts no independent coding or review")
+
+
 def check_new(b, say):
     """What format 3 adds: the text a place refers to, what the coder could read,
-    the kind of cause, a revised conclusion, and the seal."""
+    the grade, the ground of the scope, the kind of cause, a revised conclusion, and the seal."""
     raw, C, P = b["raw"], b["coding"], rules()
     text, cited = {t["id"]: t for t in raw["texts"]}, cited_text(raw)
     read, origin = set(C["read"]), C["access"] == "ORIGINALS"
@@ -180,16 +229,12 @@ def check_new(b, say):
     if origin:
         if off := sorted({r["id"] for r in raw["reports"] if r["text"] not in read and any(f["report"] == r["id"] and f["certainty"] != "UNKNOWN" for f in raw["facts"])}):
             say("ACCESS", "coded from the originals, but with facts from a text not read: " + ", ".join(off))
+    check_grade(b, origin, say)
+    facts = {f["id"]: f for f in raw["facts"]}
     for u in raw["units"]:
-        s = u["scope"]
+        check_scope(P, u, facts, origin, say)
         if (any(type(x.get("why", "")) is not str for x in u["encoding"] if isinstance(x, dict)) if isinstance(u["encoding"], list) else u["encoding"] is not None):
             say("FIELD", f"{u['id']}: encoding: not a list of systems with their reasons in words")
-        if s["cause"] is None and origin or s["cause"] and not s["cause_why"] or not set(s["settings"]) <= set(P["settings"]):
-            say("SCOPE", f"{u['id']}: no kind of cause with its reason, or an unknown setting")
-        if s["cause"] not in (None, "UNDETERMINED") and not s["evidence"]:
-            say("SCOPE", f"{u['id']}: {s['cause']} without evidence; it is undetermined")
-        if s["cause"] == "PROGRAM_DEFECT" and s["in"]:
-            say("SCOPE", f"{u['id']}: only a defect of the program brings it about, so it is out of scope")
         for q, c in u["conclusions"].items():
             if c["was"] and (c["value"] != "UNDETERMINED" or c["was"]["value"] not in E.WANT):
                 say("REVISION", f"{u['id']} {q}: only a decided conclusion can become undetermined")
@@ -212,6 +257,8 @@ def check(b):
         return None, errs
     if not isinstance(b["parties"], list) or not all(isinstance(p, dict) and isinstance(p.get("id"), str) for p in b["parties"]):
         return None, [("PARTY", "parties: malformed")]
+    if not eb.texts(b["claims_asserted"]):
+        return None, [("FIELD", "claims_asserted: not a list of names")]
     check_new(b, say)
     if errs:
         return None, errs

@@ -192,6 +192,16 @@
   "argued": {
    "ARGUED": "已论证",
    "OPEN": "没有论证"
+  },
+  "grade": {
+   "REHEARSAL": "演练：只用合成材料，区间也是合成的",
+   "DEVELOPMENT": "开发性重复编码：复核不计入区间",
+   "INDEPENDENT": "正式独立编码：满足独立性条件时，复核计入正式区间"
+  },
+  "scope_ground": {
+   "IN_SCOPE": "属于研究域，原因不明的也在内",
+   "OUTSIDE_D1": "受一条预先登记的研究域限制，写明是哪一条与依据；与原因是否已知无关",
+   "PROGRAM_DEFECT_ONLY": "来源直接陈述它只由程序级缺陷引起"
   }
  },
  "records": {
@@ -452,6 +462,15 @@
    "in": {
     "type": "bool"
    },
+   "ground": {
+    "type": "enum:scope_ground",
+    "null": true,
+    "note": "域内或域外的理由，与原因分开登记；迁移的旧材料为空"
+   },
+   "limits": {
+    "type": "recs:limit",
+    "note": "OUTSIDE_D1 时必填，其余为空"
+   },
    "reason": {
     "type": "text"
    },
@@ -536,6 +555,11 @@
    },
    "at": {
     "type": "date"
+   },
+   "grade": {
+    "type": "enum:grade",
+    "null": true,
+    "note": "作出复核的实验等级；与编码的等级不同，或等级为 DEVELOPMENT 时，不计入区间"
    },
    "against": {
     "type": "text",
@@ -790,6 +814,11 @@
    "coder": {
     "type": "text"
    },
+   "grade": {
+    "type": "enum:grade",
+    "null": true,
+    "note": "由保管者的运行登记给出；迁移的旧材料为空"
+   },
    "access": {
     "type": "enum:access"
    },
@@ -801,6 +830,18 @@
     "note": "对历史标签与已有结论的接触"
    },
    "labels_why": {
+    "type": "text"
+   }
+  },
+  "limit": {
+   "limit": {
+    "type": "text",
+    "note": "contract.json 的 domain_limits 中的代码"
+   },
+   "evidence": {
+    "type": "refs:fact"
+   },
+   "why": {
     "type": "text"
    }
   }

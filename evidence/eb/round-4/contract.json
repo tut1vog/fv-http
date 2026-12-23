@@ -285,6 +285,39 @@
   "UNDETERMINED": "来源不足以确定；单元保留在分母中"
  },
  "cause_rule": "判断依据是现象成立所需的条件，不是实现使用的语言或线程（docs/research-goals.md「研究范围」）。原因按来源登记，与候选能否解释无关；确定的原因要有事实依据，没有依据就是 UNDETERMINED，不得据此移出分母",
+ "scope_grounds": {
+  "IN_SCOPE": "属于研究域，原因不明的也在内",
+  "OUTSIDE_D1": "受一条预先登记的研究域限制，写明是哪一条与依据；与原因是否已知无关",
+  "PROGRAM_DEFECT_ONLY": "来源直接陈述它只由程序级缺陷引起"
+ },
+ "domain_limits": {
+  "D1-BOUNDARY": {
+   "what": "差异不在报文边界，而在字段、内容等其他方面",
+   "source": "evidence/jd/round-2/sufficiency.json",
+   "quote": "对有限报文序列的边界解释"
+  },
+  "D1-CONNECTION": {
+   "what": "写方或读方不在同一条 HTTP/1.1 连接上，例如程序内部的接口",
+   "source": "evidence/jd/round-2/sufficiency.json",
+   "quote": "HTTP/1.1 连接上，写出方与读取方"
+  },
+  "D1-EFFECT": {
+   "what": "只涉及缓存、路由或业务后果",
+   "source": "evidence/jd/round-2/sufficiency.json",
+   "quote": "缓存、路由与业务后果"
+  },
+  "D1-MULTIHOP": {
+   "what": "只在完整多跳部署的端到端性质中出现",
+   "source": "evidence/jd/round-2/sufficiency.json",
+   "quote": "完整多跳部署的端到端性质"
+  },
+  "D1-VERSION": {
+   "what": "只涉及 HTTP/2、HTTP/3 自身的协议语义",
+   "source": "evidence/jd/round-2/sufficiency.json",
+   "quote": "HTTP/2、HTTP/3 自身的完整协议语义"
+  }
+ },
+ "scope_rule": "研究域资格（scope.in、ground、limits）与原因（cause）分开登记。原因不明不是移出的理由。D1 登记的第四项「完整实现的内存、并发与调度行为」不能用作 OUTSIDE_D1 的理由：程序缺陷只走 PROGRAM_DEFECT_ONLY，要有原因分类与至少一条直接陈述；正常的并发、流式处理与先后次序在域内。程序只核对结构与证据登记，因果判断由人审查",
  "settings": {
   "SINGLE_VERSION": "两方使用同一版本的协议",
   "CONVERSION": "一方在协议版本之间转换",
@@ -293,6 +326,11 @@
  "access": {
   "ORIGINALS": "可读原文：每条事实取自编码者读过的、已登记散列的文本",
   "EXCERPTS": "只有摘录：EB-II-A 的条件，只用于迁移的旧材料"
+ },
+ "grades": {
+  "REHEARSAL": "演练：只用合成材料，区间也是合成的",
+  "DEVELOPMENT": "开发性重复编码：复核不计入区间",
+  "INDEPENDENT": "正式独立编码：满足独立性条件时，复核计入正式区间"
  },
  "checks": [
   {
@@ -313,7 +351,11 @@
   },
   {
    "code": "SCOPE",
-   "what": "原因类别没有理由或证据；只因程序缺陷出现的现象仍算在域内"
+   "what": "域内或域外没有理由，或与原因不符；域外没有引用登记的限制与依据；原因类别没有理由或证据；把原因不明当作排除的理由"
+  },
+  {
+   "code": "GRADE",
+   "what": "实验等级没有登记，或与材料不符；开发性编码自称独立"
   },
   {
    "code": "REVISION",
