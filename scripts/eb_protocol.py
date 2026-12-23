@@ -78,13 +78,19 @@ def digest(x):
 
 
 class Coding:
-    """A bundle that passed scripts/check-eb.py, with its layer."""
+    """A bundle that passed scripts/check-eb.py, with its layer.  rules: the
+    protocol it is coded by; more: what a later format says of a unit or source
+    beyond these two (scripts/eb_bundle.py), which a review rests on as well."""
 
-    def __init__(self, bundle, layer):
-        self.b, self.l = bundle, layer
+    def __init__(self, bundle, layer, rules=None, more=None):
+        self.b, self.l, self.rules, self.more = bundle, layer, rules or PROTOCOL, more or {}
         self.ids = eb.raw_layer(eb.contract()["schema"], bundle["raw"], lambda *a: None)
         self.facts, self.units = self.ids["fact"], self.ids["unit"]
         self.excerpts = {x["id"]: x for x in layer["excerpts"]}
+
+    def reviews(self, x):
+        """The reviews of a claim that count: format 3 names those that do not (EB-F17)."""
+        return [r for r in x["reviews"] if (x["unit"], x["target"], r["party"]) not in self.more.get("uncounted", ())]
 
     def closure(self, fs):
         return eb.closure(self.facts, [f for f in fs if f in self.facts])
@@ -267,12 +273,13 @@ def against(c, x):
             sources.add(s)
             todo += [d["on"] for d in c.ids["source"][s]["dependencies"]]
     pick = lambda kind, key: [c.ids[kind][i] for i in sorted({c.facts[f][key] for f in fs if c.facts[f][key]})]
-    return digest({"rules": {k: PROTOCOL[k] for k in RULES}, "unit": u, "phenomenon": c.ids["phenomenon"][u["phenomenon"]],
+    return digest({"rules": {k: c.rules[k] for k in RULES}, "unit": u, "phenomenon": c.ids["phenomenon"][u["phenomenon"]],
                    "facts": [[c.facts[f], l["facts"][f]] for f in fs], "excerpts": [c.excerpts[e] for e in xs],
                    "systems": pick("system", "system"), "executions": pick("execution", "execution"), "reports": [c.ids["report"][i] for i in reports],
                    "sources": [[{k: v for k, v in c.ids["source"][s].items() if k != "exposures"}, l["read"].get(s), l["hands"].get(s)] for s in sorted(sources)],
                    "audit": [y for y in l["existence"] if here(y)], "terms": [t for t in l["terms"] if here(t)],
-                   "claim": {k: v for k, v in x.items() if k not in ("reviews", "withdrawn")}})
+                   "claim": {k: v for k, v in x.items() if k not in ("reviews", "withdrawn")},
+                   **({"more": [c.more[i] for i in (x["unit"], *sorted(sources)) if i in c.more]} if c.more else {})})
 
 
 def to_check(c, x):
@@ -331,7 +338,7 @@ def state(c, x):
     """What a claim is worth.  Without a complete and current review it is the encoder's judgement."""
     if x["withdrawn"]:
         return "WITHDRAWN"
-    found = [{v["finding"] for v in r["items"].values()} for r in x["reviews"] if r["against"] == against(c, x)]
+    found = [{v["finding"] for v in r["items"].values()} for r in c.reviews(x) if r["against"] == against(c, x)]
     return "DISPUTED" if any("FAILS" in f for f in found) else "REVIEWED" if {"HOLDS"} in found else "JUDGEMENT"
 
 
@@ -469,11 +476,11 @@ def joint(rows):
             sum(not all(has(r, "INSUFFICIENT") for r in p if r[0] is not None) for p in either), len(both), len(either)]
 
 
-def checked(P, b, l):
+def checked(P, b, l, more=None):
     """(the coding or None, [(code, what)]): the form first, since the rest relies on it."""
     if bad := shape(l, LAYER):
         return None, [("LAYER", w) for w in bad]
-    c = Coding(b, l)
+    c = Coding(b, l, P, more)
     return c, check_layer(P, c)
 
 
@@ -496,20 +503,25 @@ def check_layer(P, c):
 
 # ---- the second coding (EB28) ----------------------------------------------
 
-def order(salt):
+def order(salt, sample=None):
     """The sample in the order of the custodian's salt: neither stratum nor control shows."""
     rank = lambda i: hashlib.sha256(salt + i.encode()).hexdigest()
-    return sorted((i for i, _ in pilot.select(load(pilot.DIR + "selection.json"))), key=rank)
+    return sorted(sample or (i for i, _ in pilot.select(load(pilot.DIR + "selection.json"))), key=rank)
 
 
-def package(salt, stage):
-    """What a second coder receives, from EVAL's sources and quotations only."""
-    M, src = pilot.material(), {s["id"]: s for s in load("evidence/eval/sources.json")["sources"]}
-    items = [(f"ITEM-{n:02}", M[i]["pool"]) for n, i in enumerate(order(salt), 1)]
+def package(salt, stage, pools=None, src=None, texts=None):
+    """What a coder receives, from sources and quotations only: by default those
+    of EVAL on the sample.  pools: phenomenon -> facts; src: source -> title and
+    url; texts: source -> the archived text that the places refer to."""
+    sample = pools and list(pools)
+    pools = pools or {i: p["pool"] for i, p in pilot.material().items()}
+    src = src or {s["id"]: s for s in load("evidence/eval/sources.json")["sources"]}
+    sample = order(salt, sample)
+    items = [(f"ITEM-{n:02}", pools[i]) for n, i in enumerate(sample, 1)]
     used = sorted({f["source"] for _, fs in items for f in fs}, key=lambda s: hashlib.sha256(salt + s.encode()).hexdigest())
     name = {s: f"TEXT-{n:02}" for n, s in enumerate(used, 1)}
     place = lambda fs: sorted({(name[f["source"]], f["locator"]) for f in fs})
-    out = {"schema": "eb-package/1", "stage": stage, "guide": GUIDE, "texts": [{"id": name[s], "title": src[s]["title"], "address": src[s]["url"]} for s in used]}
+    out = {"schema": "eb-package/1", "stage": stage, "guide": GUIDE, "texts": [{"id": name[s], "title": src[s]["title"], "address": src[s]["url"], **(texts[s] if texts else {})} for s in used]}
     if stage == 1:                                       # which reports belong together is the coder's own answer
         return {**out, "places": [{"text": t, "locator": p} for t, p in place([f for _, fs in items for f in fs])]}
     return {**out, "items": [{"id": i, "places": [{"text": t, "locator": p} for t, p in place(fs)],
@@ -538,7 +550,7 @@ def leaks(p, secret):
     parts = [("text", x) for x in p.get("texts", [])] + [("place", x) for x in p.get("places", [])]
     for i in p.get("items", []):
         parts += [("item", i)] + [("place", x) for x in i.get("places", [])] + [("quotation", x) for x in i.get("quotations", [])]
-    if set(p) != PACKAGE["top"] | {"places" if p.get("stage") == 1 else "items"} or any(set(x) != PACKAGE[k] for k, x in parts):
+    if set(p) != PACKAGE["top"] | {"places" if p.get("stage") == 1 else "items"} or any(set(x) - ({"sha256", "range"} if k == "text" else set()) != PACKAGE[k] for k, x in parts):
         say("a field that is not a source, a place or a quotation")
     free = [v for k, x in parts for f, v in x.items() if isinstance(v, str) and f != "quote"] + [p.get("guide", "")]
     for t in free + [x["quote"] for k, x in parts if k == "quotation" and "quote" in x]:
@@ -591,7 +603,7 @@ def view(c):
     units = []
     for i, u in c.units.items():
         fs = c.closure(u["premises"] + u["background"] + [f for x in u["conclusions"].values() for f in x["basis"]])
-        units.append({"id": i, "facts": fs, "scope": u["scope"]["in"], "value": {q: c.concluded(u, q) for q in eb.TARGETS},
+        units.append({"id": i, "item": c.more.get(i, {}).get("item"), "facts": fs, "scope": u["scope"]["in"], "value": {q: c.concluded(u, q) for q in eb.TARGETS},
                       "claim": {q: claim.get((i, q), ("NONE", None)) for q in eb.TARGETS}, "reason": {q: why.get((i, q)) for q in eb.TARGETS}})
     return {"facts": facts, "units": units}
 
@@ -620,27 +632,46 @@ def tiers(cand):
     return pairs, groups
 
 
-LIMIT = 5000                     # matchings of one comparison that are looked at; beyond, only the trivial range is given
+LIMIT = 5000                     # matchings of one comparison that are looked at; beyond, the range is not given
 
 
-def matchings(group):
-    """Every largest matching of an ambiguous group, or None if there are too many."""
-    left, right, part = group
-    if math.perm(max(len(left), len(right)), min(len(left), len(right))) > LIMIT:
-        return None
-    flip = len(left) > len(right)
-    small, large = sorted(right if flip else left), sorted(left if flip else right)
+def largest(part):
+    """The size of a largest matching of the pairs, by augmenting paths (EB-F15)."""
+    nxt, mate = collections.defaultdict(list), {}
+    for i, j in part:
+        nxt[i].append(j)
+
+    def grow(i, seen):
+        for j in nxt[i]:
+            if j not in seen:
+                seen.add(j)
+                if j not in mate or grow(mate[j], seen):
+                    mate[j] = i
+                    return True
+        return False
+    return sum(grow(i, set()) for i in nxt)
+
+
+def matchings(part):
+    """Every largest matching of the pairs, or None if there are more than LIMIT.
+    A choice is followed only if the rest can still be completed, so each one
+    leads to a matching, and whether the limit is met depends on their number alone."""
     out = []
-    for size in range(len(small), 0, -1):                # fewer pairs only if the group is not complete
-        for some in itertools.combinations(small, size):
-            for other in itertools.permutations(large, size):
-                m = [(b, a) if flip else (a, b) for a, b in zip(some, other)]
-                if set(m) <= part:
-                    out.append(m)
-                    if len(out) > LIMIT:
-                        return None
-        if out:
-            return out
+
+    def go(rest, need, got):
+        if not need:
+            out.append(got)
+        elif rest:
+            i = min(a for a, _ in rest)
+            for e in sorted(e for e in rest if e[0] == i):
+                after = {f for f in rest if f[0] != i and f[1] != e[1]}
+                if len(out) <= LIMIT and largest(after) == need - 1:
+                    go(after, need - 1, got + [e])
+            without = {f for f in rest if f[0] != i}
+            if len(out) <= LIMIT and largest(without) == need:
+                go(without, need, got)
+    go(set(part), largest(part), [])
+    return None if len(out) > LIMIT else out
 
 
 def rate(k, n):
@@ -664,7 +695,10 @@ def align(a, b):
 def align_units(a, b, fa, fb, facts):
     """Units by the facts they use, not by a name or place: coders cut the material
     by themselves, and one section of a source may report several phenomena.  Facts
-    of one ambiguous group count as interchangeable."""
+    of one ambiguous group count as interchangeable.  If both were handed the same
+    list of items (stage 2 of the protocol), the item is the partner."""
+    if all(u.get("item") for u in a + b):
+        return tiers({(i, j): 1 for i, x in enumerate(a) for j, y in enumerate(b) if x["item"] == y["item"]})
     pairs, groups = facts
     names = ({}, {})
     for n, (left, right) in enumerate([({i}, {j}) for i, j in pairs] + [g[:2] for g in groups]):
@@ -708,8 +742,8 @@ def agreement(P, a, b):
     too many to look at."""
     facts = align(a["facts"], b["facts"])
     pairs, groups = facts
-    choice = [matchings(g) for g in groups]
-    m, k, na, nb = len(pairs), sum(min(len(g[0]), len(g[1])) if c is None else len(c[0]) for g, c in zip(groups, choice)), len(a["facts"]), len(b["facts"])
+    choice = [matchings(g[2]) for g in groups]
+    m, k, na, nb = len(pairs), sum(largest(g[2]) for g in groups), len(a["facts"]), len(b["facts"])
     level = {"aligned": m, "AMBIGUOUS_ALIGNMENT": {**ambiguous(groups), "pairs": k}, "only_first": na - m - ambiguous(groups)["first"], "only_second": nb - m - ambiguous(groups)["second"],
              "extraction": rate(2 * (m + k), na + nb)}
     for f in ("certainty", "about", "asserts"):
@@ -718,7 +752,7 @@ def agreement(P, a, b):
         level[f] = {**res, "range": None if None in ks else [rate(res["agree"] + sum(map(g, ks)), m + k) for g in (min, max)]}
     out = {"FACT": level}
     pairs, groups = align_units(a["units"], b["units"], a["facts"], b["facts"], facts)
-    choice = [matchings(g) for g in groups]
+    choice = [matchings(g[2]) for g in groups]
     many = None in choice or math.prod(map(len, choice)) > LIMIT
     worlds = [] if many else [below(P, a["units"], b["units"], pairs + sum(c, [])) for c in itertools.product(*choice)]
 

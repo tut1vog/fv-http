@@ -518,7 +518,7 @@
     "JDSystem.can_lpo",
     "RS-05"
    ],
-   "note": "JDSystem.can_lpo 是对全部合法执行枚举的统一结论，推不出具体的 HTTP 可达执行类不可判定；要得到 R4 的形式，先要构造可达运行的有效枚举并证明完备（RS-05）"
+   "note": "JDSystem.can_lpo 是对全部合法执行枚举的统一结论，推不出具体的 HTTP 可达执行类不可判定；要得到 R4 的形式，先要构造可达运行的有效枚举并证明完备（RS-05）。LR-III-A（LE-08，2026-12-23）：有限控制、积压有界的长度事件系统上可判定（LRAbs.bounded_decides）；积压无界时 OPEN，不推定不可判定"
   }
  ],
  "obligations": [
@@ -529,7 +529,8 @@
     "JDLift.weakest",
     "MTHttpHap.hap_simto"
    ],
-   "arrangement": "保留，具体候选需要时再开展"
+   "arrangement": "保留，具体候选需要时再开展",
+   "note": "LE-07（2026-12-23）：逐步局部完备是证明 Grounded 的一种充分方法（LRAbs.local_propeq），不是必要条件（LRAbs.grounded_not_local），检查失败不推出存在假告警"
   },
   {
    "id": "RS-02",
@@ -562,9 +563,76 @@
     "MTHttpCrit.HReachR",
     "JDSystem.can_lpo"
    ],
-   "arrangement": "暂缓（JD-F11 新增）"
+   "arrangement": "暂缓（JD-F11 新增）",
+   "note": "LE-08（2026-12-23）：积压上界是已证明的充分条件（LRAbs.bounded_decides）；无界时判定性 OPEN，应继续研究"
   }
  ],
  "revision": "2026-12-22：交叉评审 JD-F11–F13。T0-6 改为 OPEN；R3 分成已证存在与双重否定两行，R2 分成显式列表与覆盖两行；R4 限定为任意枚举；近似系统的搜索改为 CONDITIONAL。原文见 PR #530 的 710b016。",
- "status": "JD-II-B 正式阶段性闭合（研究负责人 2026-12-22，JD-F11–F15 通过验收），不展开 JD31–JD40"
+ "status": "JD-II-B 正式阶段性闭合（研究负责人 2026-12-22，JD-F11–F15 通过验收），不展开 JD31–JD40",
+ "lr_feedback": {
+  "source": "docs/lr-v4.md",
+  "ruled": "研究负责人 2026-12-23（LR-III-A 交叉评审，PR 564）",
+  "entries": [
+   {
+    "id": "LE-05",
+    "ruling": "ACCEPTED_WITH_SCOPE",
+    "jd": "联合命题的前三项（表达、与两个目标一致、可判定）可以同时成立",
+    "scope": "只在执行按长度给出、控制有限、系统自身积压有界的域上（LRAbs 的长度事件系统，观察取 LRAbs.obs，安全谓词为两个标志都未置位）；安全与不安全的系统各有一个实例。不含历史解释能力，也不含真实组件能否写成这样的系统（LI-98 OPEN）。只看积压不超过上界的执行时安全，推不出系统安全（LRAbs.bound_hides），所以要另证系统自身满足积压上界（LRAbs.runs_all）",
+    "refs": [
+     "LRAbs.sd_adequate",
+     "LRAbs.sd_decides",
+     "LRAbs.sd_decides_all",
+     "LRAbs.sd_decides_safe",
+     "LRAbs.sd_decides_unsafe",
+     "LRAbs.runs_all",
+     "LRAbs.bound_hides"
+    ],
+    "affects": []
+   },
+   {
+    "id": "LE-06",
+    "ruling": "REJECTED_AS_REQUIREMENT",
+    "jd": "局部完备性（观察决定目标答案、操作是否可用与下一步观察）是构造精确增量抽象的一组充分条件",
+    "scope": "满足它就没有假告警；不满足不说明候选有误。PropEq（含 Grounded）推不出每一步局部完备（LRAbs.grounded_not_local）。不作为 JD 或 JDC 的准入条件，jdc-contract/1.2 不变。LRAbs.local_iff 要求对所有合法状态集合精确",
+    "refs": [
+     "LRAbs.local_iff",
+     "LRAbs.local_exact",
+     "LRAbs.local_propeq",
+     "LRAbs.grounded_not_local"
+    ],
+    "affects": []
+   },
+   {
+    "id": "LE-07",
+    "ruling": "ACCEPTED_AS_SUFFICIENT",
+    "jd": "沿运行逐步检查局部完备，是证明 RS-01（Grounded）的一种充分方法",
+    "scope": "检查失败不能推出存在假告警；反过来，有假告警则必有某一步不局部完备（LRAbs.alarm_blame）。固定系统、固定操作序列与任意合法操作闭包上的结果分开：LRAbs.control_no_alarm 针对状态为控制加 obs 的具体系统",
+    "refs": [
+     "LRAbs.chain_exact",
+     "LRAbs.local_propeq",
+     "LRAbs.alarm_blame",
+     "LRAbs.grounded_not_local",
+     "LRAbs.control_no_alarm"
+    ],
+    "affects": [
+     "RS-01"
+    ]
+   },
+   {
+    "id": "LE-08",
+    "ruling": "REJECTED_AND_WITHDRAWN",
+    "jd": "积压上界是目前已证明的判定充分条件；没有上界时 Q-CROSS、Q-END 的判定性 OPEN",
+    "scope": "已证明的只有有界 ⟹ 可判定（指定模型上）；没有证明无界 ⟹ 不可判定，也没有不可判定的归约。状态无限、表示无限不等于不可判定。外部的 CFSM 不可判定结果针对特定通信图上的稳定复合状态问题，不直接适用。「无界时不要寻找统一算法」的建议已撤回",
+    "refs": [
+     "LRAbs.bounded_decides",
+     "LRAbs.bounded_targets",
+     "LRAbs.fits_decides"
+    ],
+    "affects": [
+     "T0-6",
+     "RS-05"
+    ]
+   }
+  ]
+ }
 }

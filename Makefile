@@ -40,12 +40,14 @@ check-eb:
 	python3 scripts/test_eb_pilot.py
 	python3 scripts/eb_protocol.py
 	python3 scripts/test_eb_protocol.py
+	python3 scripts/eb_freeze.py
+	python3 scripts/test_eb_freeze.py
 
 # 联合观察与合同的定义闭包（docs/td-ii-a-v1.md 第 9 节、docs/td-ii-b-v1.md 第 8、9 节）；在 nix develop 中运行，先编译 theories
 check-td-measure:
 	python3 scripts/check-td.py --measure
 
-# LR（文献与理论定位审计）的登记检查，见 docs/lr-v1.md、docs/lr-v2.md、docs/lr-v3.md、docs/lr-v4.md
+# LR（文献与理论定位审计）的登记检查，见 docs/lr-v1.md、docs/lr-v2.md、docs/lr-v3.md、docs/lr-v4.md、docs/lr-v5.md
 check-lr:
 	python3 scripts/check_lr.py
 	python3 scripts/test_check_lr.py

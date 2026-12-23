@@ -434,6 +434,7 @@
 | `theories/LRServe.v` | LR-F01、LR-F03、LR-F04、LR11–LR19：完备壳与划分域 `shell_not_part`、`agree_iff`；服务分层 `full_iff`、`full_iff_code`、`stream_full_iff_prefix`；解码延迟及分离 `WDelay`、`BDelay`、`persist_prefix`；与在线解码器的对应 `stream_online`；带状态与多语言的合同 `hfull_reads`、`hfull_reached`、`hfull_not_reached`、`conj_not_mixed` |
 | `theories/LRBaseline.v` | LR23–LR26：固定基准一致 `Base` 与任意两方一致 `Pair` 的条件与反例 `two_base`、`base_pair`、`two_split`、`two_top`、`silent`；`base_pair_euclid`、`euclid_exact`；`req_unique` 等价于 `lenient` 在 `same1` 下读数唯一 `req_top`，合规子域上的 `req_top_rfc`；报文头终点与分帧投影一致 `req_framing`，投影的适用域 `framing_faithful`；verilith-http 报文头文法的转写 `vh_head` 与两个方向的见证 `lf_not_vh`、`vh_not_rfc` |
 | `theories/LRAbs.v` | LR31–LR40：抽象解释的应用。可续算的最粗观察 `obs`、`obs_exact`、`obs_coarsest`、`normv_step`，`obsc_exact`，`no_coarsest_both`；局部完备 `local_iff`、`local_propeq`、`grounded_not_local`、`obs_no_alarm`、`control_no_alarm`、`answers_alarm`；有界搜索 `bounded_decides`、`fits_decides`、`sd_adequate`、`sd_decides_all`；合同的极大性 `writes_maximal`、`rfc_maximal`；`parted_tuple`；见 `docs/lr-v4.md` |
+| `theories/LRHet.v` | LR41–LR48：异构理论族。不交并 `union_universal`、`union_sound`、`covered_decides`、`parts_complete`；标签 `oracle_family`、`encodes_iff`、`pattern_not_single`；公共抽象 `keeps_split`、`stages_coarsest`、`lost_forever`、`common_nerode`、`no_common`；联合评价 `each_joint_iff`、`tuple_exact`、`red_images`、`http_correlation`、`glue_iff`、`realizable_iff`；归约 `joint_search` |
 | `theories/TDAlphaMulti.v` | TD51–TD59：固定语言族 `L_alpha` 上的 TD-α。统一保证 `GuarF`、`guarF_sound`；证据转换 `conv_states`；联合判定 `decideF`、`decideF_one`、`decideF_stable`；矩形 `guarF_rect`、`guarF_mono`、`guarF_redundant`、`alpha_irredundant`、`alpha_not_rect`、`finite_langs_incomplete`；命题 C `guarF_dec_wlem`；分层 `sys_inhabited`、`refuser_degenerate`；接口 `tri`、`iface_consistent`、`same_record`、`parted_record` |
 | `theories/TDAlphaEntry.v` | TD-F30–F35、TD71–TD73：TD-α v1.0 的判定入口（读方合同 `ReadsAllR`）。证据良构 `WellFormed`、`wf_no_conflict`、`derive_only_unknown`、`decideAlpha_iff_wf`、`migrate`；证据 `AlphaEvidence`，推导 `d_gen_r`、`d_rfc_w`，判定 `decideAlpha`、报告 `reportAlpha`；`decideAlpha_guar`、`decideAlpha_iff`、`decideAlpha_stable`、`decideAlpha_final`、`derived_needed`、`one_refuted`；TD-F40 的评价资格入口 `submitAlpha`、`consistent_iff`、`submit_eligible`、`submit_ineligible`、`conflict_writers`、`conflict_readers` |
 | `theories/TDAlphaReach.v` | TD61–TD67：可达历史 `Visits`、合同 `HReadsR`、`ReachOn`；`reach_exact`、`reach_on_exact`、`reach_strict`、`reach_env_reuse`、`reach_writer`、`reach_exec`；结局恢复 `finished_record`、`stop_position`；归责 `blame_reader_reach`、`blame_writer_reach`；`t1_same`；`NoRefusalOrDivergence`、`CompleteRead`、`through_not_complete`；TD71–TD72：v1.0 的合同 `ReadsAllR`、保证 `GuarR`，`guarR_sound`、`readsAll_R`、`readsR_mono`、`alpha_irredundant_R`、`alpha_incomplete_R`、`guarR_dec_wlem` |
@@ -815,6 +816,9 @@
 | `scripts/eb_pilot.py`、`scripts/test_eb_pilot.py` | EB-II-A 的抽样、检查与统计（`--write` 重写结果）及其测试（`make check-eb`） |
 | `docs/eb-ii-b-v1.md`、`docs/eb-coding-guide.md` | EB-II-B 报告（EB21–EB30）：充分与不充分两种主张的复核责任，确定程度，未决原因，条件解释，区间，双编码设计与冻结前审查；可单独交给独立编码者的编码指南 |
 | `evidence/eb/round-3/` | EB-II-B 的登记：复核规范 `protocol.json`、合成模型 `models.json`、覆盖在试编码之上的附加层 `layer-main.json` 与 `layer-controls.json`、结果 `results.json` |
+| `docs/eb-ii-c1-v1.md` | EB-II-C1 报告（EB31–EB40）：第三版证据格式，双编码实验预登记，统计分析计划，原文登记，全流程演练，方法契约冻结候选 |
+| `evidence/eb/round-4/` | EB-II-C1 的登记：编码规则 `contract.json`、第三版格式 `evidence-schema.json`、迁移的试编码 `trial-main.json` 与 `trial-controls.json`、实验与分析计划 `experiment.json`、来源文本 `texts.json`、要求对照 `conformance.json`、合成缺陷 `models.json`、演练 `rehearsal.json`、冻结清单 `freeze.json` |
+| `scripts/eb_bundle.py`、`scripts/eb_freeze.py`、`scripts/test_eb_freeze.py` | 第三版格式的检查、与旧版的转换、文本核对；登记的分析、演练与冻结清单的检查（`--write` 重写演练结果与散列），及其测试（`make check-eb`） |
 | `scripts/eb_protocol.py`、`scripts/test_eb_protocol.py` | EB-II-B 的检查与统计（`--write` 重写结果，`package` 导出盲化材料包，`mapping` 供保管者使用，`agreement` 比较两份编码）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
 | `docs/jd-eb-decisions-v1.md` | EB 交给 JD 的五项问题（CF-02、CF-03、RV-2、RV-3、RV-5，OQ-10 至 OQ-14）：登记、可选裁决与影响，以及研究负责人 2026-12-23 的裁决（第 0 节：ET-VERDICT 与 ET-EXPLAIN，四类解释证据，同源证据，中途放弃与未取走，条件解释）；覆盖率阈值 OQ-01 的等待条件 |
@@ -826,6 +830,7 @@
 | `docs/td-ii-b-v1.md` | TD-II-B 报告（TD-F05–F09、TD21–TD30）：四个层次，描述的忠实性，只看首部的读方，键的必要性，组件替换与证明复用，联合观察的审查材料，参数化合同，三种结构的对照 |
 | `evidence/td/layers.json` | TD-II-B 的登记：层次 LY-1 至 LY-4，忠实性，证明复用的对象，联合观察的四层审查，覆盖损失 |
 | `evidence/td/contexts.json` | TD-II-A 的登记：固定条件，层次，读方类 RC-1 至 RC-6，综合矩阵，剩余义务 TO-01 至 TO-08 |
+| `docs/td-updates-v1.md`、`evidence/td/updates.json` | TD-α v1.0 冻结之后的登记更新 TU-01 至 TU-06：来源、裁决、前后状态、范围与依据；冻结清单不变 |
 | `evidence/td/assumptions.json`、`evidence/td/constraints.json`、`evidence/td/design-space.json` | TD-I 的登记：基本假设 TA-01 至 TA-15，限制 TC-01 至 TC-43 及其前提，方向、问题 TQ-1 至 TQ-6 与接口建议 TI-01 至 TI-04；`scripts/check-td.py` 检查 |
 | `evidence/td/candidate-template.md` | TD08：不依赖具体架构的候选提交模板 |
 | `scripts/check-td.py`、`scripts/test_check_td.py` | TD 登记表、模板与报告的一致性检查及其测试（`make check-td`） |
@@ -833,10 +838,12 @@
 | `docs/lr-v2.md` | LR-II-A 报告（LR11–LR20，含整改 LR-F01–F10）：完备壳与划分，GRS 2000 的条件，服务分层，解码延迟，流式与部分消费，合同，既有 HTTP 形式化工作，综合定位 |
 | `docs/lr-v3.md` | LR-II-B 报告（LR21–LR30）：与已有 HTTP 形式化工作的逻辑关系；外部定理的完整陈述、共同词汇、两种量词结构、结论强度、可信基、LC-31 的重评与允许的表述 |
 | `docs/lr-v4.md` | LR-III-A 报告（LR31–LR40）：抽象解释的词汇、对象类型、完备性、可续算的最粗观察、可判定的范围、适用性矩阵、四个必答问题、给 TD 与 JD 的建议 |
+| `docs/lr-v5.md` | LR-III-B 报告（LR41–LR50）：异构理论族的研究对象、不交并、标签与选择、联合评价、公共抽象、可判定的范围、适用性矩阵、五个必答问题、给 TD 与 JD 的建议 |
 | `evidence/lr/round-1/` | LR-I 的登记：范围 `scope.json`、命题 `claims.json`、文献 `bibliography.json`、检索 `search-log.json`、对应关系 `correspondence.json`、新颖性 `novelty.json` |
 | `evidence/lr/round-2/` | LR-II-A 的登记：文献 `bibliography.json`、检索 `search-log.json`、语义 `semantics.json`、对应 `correspondence.json`、蕴涵 `implications.json`、新颖性 `novelty.json`、决策 `decisions.json` |
 | `evidence/lr/round-3/` | LR-II-B 的登记：外部定理、语义对应、蕴涵、可信基、新颖性、决策 |
 | `evidence/lr/round-4/` | LR-III-A 的登记：文献与每篇的三个问题 `bibliography.json`、术语、对象类型、完备性、对应 `correspondence.json`、适用性 `applicability.json`、决策与建议 `decisions.json` |
+| `evidence/lr/round-5/` | LR-III-B 的登记：文献 `bibliography.json`、研究对象与标签来源 `theory-objects.json`、组合 `combination.json`、公共抽象 `common-abstraction.json`、性质保持 `preservation.json`、适用性与决策 |
 | `scripts/check_lr.py`、`scripts/test_check_lr.py` | LR 登记与报告的一致性检查及其测试（`make check-lr`） |
 | `docs/jd-c-v1.md`、`docs/entry/jdc.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05；入口文档片段 |
 | `docs/jd-c-ii-v1.md` | JD-C-II 报告（JD-F15、JDC11–JDC20）：T₂ 最强性的适用范围，候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，独立性审计，可推导性矩阵，剩余义务 CO-06、CO-07 |
