@@ -50,6 +50,8 @@ flowchart TD
     P3 -->|已证：p3_obsle_over（一元 Over 层）| MT
     PS -->|复用：expressible_iff| MT
     PF -->|复用：Safe、Violation、LEM、DNE| MT
+    HS["HTTP 标准安全性 HS<br/>H_RFC、π、HSYes/HSNo"] -->|已证：hs_h1_no（H1-v1 域）、hs_h1_reduction| H
+    A -->|复用：Allowed、req_unique、qser_roundtrip| HS
 <!-- END entry architecture-graph -->
 ```
 
@@ -249,6 +251,7 @@ flowchart TD
 | nginx 的请求行与头部循环的 VST 合同 → 调用者 `CStep` → 从字节流开始的运行 `WRun`（IV-II-C2-B） | 前一步已证（只含这两个循环，处理函数的回答是前提）；后一步已证（完整运行，条件性） | `SemCaller.line_steps`、`SemCaller.head_steps`；`IVNgxCallerRun.caller_refines`、`SemCaller.caller_refines_c` | 头部循环之后的顺序靠阅读，见 [`iv-v9.md`](iv-v9.md) |
 | nginx 两个循环的 VST 合同 → `WRun`，合成一条定理（IV-II-FINAL） | 已证（条件性；到头部循环结束为止） | `SemCaller.contracts_refine`、`SemCaller.line_sure`、`SemCaller.loop_order`、`SemCaller.handled_lines` | 前提为两个合同的连接 `HRel`、处理函数的回答 `Handled`、散列表内容与配置，见 [`iv-final.md`](iv-final.md#iv-f22) |
 | HAProxy 的 C 函数 → 实现语义 → 手写模型 `hap_req`（IV-III-A） | 部分已证：四个 C 函数到接口；阶段运行到 `hap_req`（头部与 trailer 取手写模型）；头部的 C 证明到阶段，含内存中的字段（IV-III-B1、C1，有条件）；头部的续读到运行，从标签机开始（IV-III-C1）；正文的 C 证明到运行（IV-III-B2，有条件）；调用者到请求（IV-III-C2，从 `DStep` 开始；C 循环就是 `DStep` 靠阅读） | `Verif_line.line_post_ret`、`Verif_clen.clen_post_ret`、`HapObs.hrun_result`、`MachStage.body_head`、`MachStage.mach_ok`、`MachBuf.head_return`、`MachInc.mach_inc_ok`、`HapIncObs.inc_run`、`Verif_data.body_parse_msg_data`、`BodyObs.data_run`、`DemuxObs.demux_body_step`、`HapDemuxSem.demux_sem`、`HapFinal.reports_buffer`、`IVHapCand.run_hap_req` | 第一段在 Rocq 9.1.1 中，只有 VST 的公理；缺口见 [`iv-hap-final.md`](iv-hap-final.md#iv144) |
+| RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v1 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_no`、`HSMain.hs_h1_reduction` | `theories/HSDomain.v`、`theories/HSMain.v` | 完整 RFC 发送方关系（HS-O1）、MUST 级读方（HS-O2）、执行步骤（HS-O3）、链的衔接（HS-O4） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
