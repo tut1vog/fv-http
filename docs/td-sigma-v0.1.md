@@ -6,7 +6,7 @@
 
 ## 0. 结论与范围
 
-- **候选**：P_Σ = ⊎ P_i 有 12 个成员，取自 17 项完整局部理论中的 12 项。每个成员保留原理论自己的 Profile 类型、系统类型与安全谓词，类型彼此不同；冗余保留（MRFC 与 MPS 的 Profile 类型相同，MT1 与 MTDB 的安全执行相同）。
+- **候选**：P_Σ = ⊎ P_i 有 12 个成员，取自 17 项完整局部理论中的 12 项。每个成员保留原理论自己的 Profile 类型、系统类型与安全谓词。类型不要求互不相同，冗余保留：MRFC 与 MPS 的 Profile 类型相同，MPAIR 与 MDEV 的系统类型和安全谓词相同，MT1 与 MTDB 的类型相同、安全执行也相同。
 - **安全定义**：S_Σ = ⊎ S_i，SD_Σ(ι_i s) := SD_i(s)，系统接口 sys_Σ(ι_i p) := ι_i(sys_i p)。嵌入等式按定义成立（`TSCand.SDSig_emb`、`TSCand.sysSig_emb`），成员的安全定理经 `TSCand.transfer` 原样迁移到 P_Σ。跨成员的系统组合不定义。
 - **嵌入**：每个成员至少有一条成员定理，证明直接调用已有定理；检查器核对每条成员定理的证明确实使用了登记的来源定理。SD_Σ 不是常值：MRFC 的配置全部安全，MDEV 中 nginx 前端接 CL.0 偏差后端的配置由已有见证否定（`TSCand.sigma_nonuniform`）。
 - **没有主张**：本轮不证明异构性必要，不证明候选优于 T1，不主张任何最小性，也不提取公共抽象。Σ-D、严格互补、最小观察与跨成员组合留作后续义务（SO-17、SO-20、SO-21、SO-22）。
@@ -76,7 +76,7 @@ SD_Σ (existT i s) := SD i s                        TSCand.SDSig
 |---|---|---|---|---|---|---|
 | MRFC | TS-RFC | Profile × Profile | sys(p, q) = (Req p, Req q)：两种读法对同一字节的接受关系 | `TSCand.SD_rfc` | `rfc_safe` DIRECT（`Ambiguity.req_unique`） | Stream.stream_comparable 的请求流可比性没有写成这个成员的安全谓词；偏差读法不在这个子空间（见 MDEV） |
 | MPS | TS-PS | Profile × Profile | sys(p, q) = (h1 p, h1 q)：两种读法作为消息读方 | `TSCand.SD_ps` | `ps_safe` DIRECT（`PSH1.h1_coaccept_unique`） | MPS 与 MRFC 的安全谓词之间的蕴涵没有在 TSCand 中写出（PSDefs.coaccept_unique_iff 给出了一般形式） |
-| MPAIR | TS-PAIR | (qwrite → Prop) × Profile | sys(F, q) = (F, be_spec q) | `TSCand.SD_pair` | `pair_safe` COMPOSED（`Refine.compose_faithful`、`ReqFwd.faithful_spec`）；`pair_compose` DIRECT（`Refine.compose`） | TwoHop 的多跳结论没有接入；具体前端（如 Pair.ngx_front）与 RFC 后端的配对定理没有逐个重述 |
+| MPAIR | TS-PAIR | (qwrite → Prop) × Profile | sys(F, q) = (F, be_spec q) | `TSCand.SD_pair` | `rfc_backend_safe` COMPOSED（`Refine.compose_faithful`、`ReqFwd.faithful_spec`）；`compose_safe` DIRECT（`Refine.compose`） | TwoHop 的多跳结论没有接入；具体前端（如 Pair.ngx_front）与 RFC 后端的配对定理没有逐个重述 |
 | MDEV | TS-DEV | (qwrite → Prop) × BodyDev × Profile | sys(F, d, q) = (F, be_xspec d q) | `TSCand.SD_pair` | `dev_is_pair` DEFINITIONAL（无）；`dev_refuted` WITNESS（`BodyDev.cl0_backend_smuggles`） | Deviation 的其余偏差（ChunkDev 等）没有逐项接入；Kettle.zero_cl_second_request 的见证没有接入 |
 | MBRW | TS-BROWSER | list bytes × Profile × bytes × list field | sys = (允许的 fetch, br_write, be_xspec (cl0_methods ms) q) | `TSCand.SD_brw` | `brw_safe` RESTATED（`Browser.browser_get_only_safe`）；`brw_of_pair` BRIDGE（无） | Browser.csd_smuggles 的见证没有接入；MBRW 到 MPAIR 只有单向的充分条件 |
 | MTIME | TS-TIME | Profile × (nat → sact) | sys(q, sa) = 第 j 条请求用 be_sact q (sa j) 读 | `TSCand.SD_time` | `time_safe` DIRECT（`ExpectTiming.expect_timing_safe`） | ExpectTiming.expect_abort_reuse_desyncs 与 ConnState.pause_desync 的见证没有接入 |
@@ -121,7 +121,7 @@ SD_Σ (existT i s) := SD i s                        TSCand.SDSig
 | MTDB | `TSCand.SD_tdb` | D1 的一条执行 | 单条执行 | 用对齐关系表达：读出的每条消息都是写出的消息；与 MT1 在合法执行上外延相同，表示不同 |
 | MTDA | `TDAlphaDef.SysSafe` | 语言对 (W, R) 定义的一类系统 | 系统的全部执行 | 量词在系统的全部执行上；其余成员多数在单个配置上 |
 
-这些谓词的对象分属请求方向的单跳读法、两跳转发、浏览器前端、服务器调度、跨协议翻译、响应方向、SD 载体、D1 执行与语言对系统，没有一个公共的「安全」概念把它们统一起来；v0.1 也不尝试统一。
+这些谓词的对象分属请求方向的单跳读法、两跳转发、浏览器前端、服务器调度、跨协议翻译、响应方向、SD 载体、D1 执行与语言对系统。是否存在统一它们的公共安全概念，v0.1 不作判断，也不尝试统一。
 
 ## 6. 成员之间的对应（TDS34）
 
@@ -142,7 +142,7 @@ SD_Σ (existT i s) := SD i s                        TSCand.SDSig
 | 类别 | 名称 | 成员 | 形式表示 | 接入候选 | 数学解释 | 证据对应（沿用 H3） | 独立评价 |
 |---|---|---|---|---|---|---|---|
 | HC-01 | TE/CL 混淆（CL.TE、TE.CL、TE.TE、CL.CL） | MRFC、MPS | REPRESENTED | CONNECTED（`TSCand.rfc_safe`、`TSCand.ps_safe`） | PARTIAL：说明 RFC 读法之间不分歧，分歧只能来自偏离；偏离的一侧（SM-IMPL）不是成员 | OPEN | PENDING |
-| HC-02 | 行结尾与头部混淆（H-V、V-H） | MRFC、MPAIR | REPRESENTED | CONNECTED（`TSCand.pair_compose`、`TSCand.pair_safe`） | PARTIAL：给出写出类在后端忠实闭包内的安全条件；具体的行结尾与头部见证没有接入 | PARTIAL | PENDING |
+| HC-02 | 行结尾与头部混淆（H-V、V-H） | MRFC、MPAIR | REPRESENTED | CONNECTED（`TSCand.compose_safe`、`TSCand.rfc_backend_safe`） | PARTIAL：给出写出类在后端忠实闭包内的安全条件；具体的行结尾与头部见证没有接入 | PARTIAL | PENDING |
 | HC-03 | 响应拆分与响应队列 | MRESP | REPRESENTED | CONNECTED（`TSCand.resp_safe`） | PARTIAL：说明经序列化闸门的代理后响应不变；响应队列的见证没有接入 | PARTIAL | PENDING |
 | HC-04 | HTTP/2 降级 | MH2 | REPRESENTED | CONNECTED（`TSCand.h2_safe`） | PARTIAL：说明按数据长度写 Content-Length 的翻译安全；不检查的翻译的见证没有接入 | PARTIAL | PENDING |
 | HC-05 | CL.0、H2.0 | MDEV、MRFC | REPRESENTED | CONNECTED（`TSCand.dev_refuted`、`TSCand.dev_is_pair`） | PARTIAL：在模型中给出 CL.0 偏差配置下安全谓词不成立的见证；H2.0 没有接入 | PARTIAL | PENDING |

@@ -12,7 +12,7 @@
     Every member is an existing local theory of the repository.  Its
     profile type, system type and safety predicate are the ones that
     theory already uses; nothing is re-encoded into a common format.
-    The members' types differ: parser profile pairs, write classes with
+    The members' types are not made uniform (some share a type): parser profile pairs, write classes with
     a back end, browser fetch policies, server schedules, HTTP/2
     translation profiles, response proxy chains, SD hops, executions of
     the D1 domain, and the language pairs of TD-α.
@@ -202,11 +202,11 @@ Proof. intros x r1 rest1 c1 r2 rest2 c2 H1 H2. exact (Ambiguity.req_unique _ _ _
 Theorem ps_safe (p : P MPS) : SD MPS (sys MPS p).
 Proof. exact (PSH1.h1_coaccept_unique (fst p) (snd p)). Qed.
 
-Theorem pair_compose (F W : ReqFwd.qwrite -> Prop) be :
+Theorem compose_safe (F W : ReqFwd.qwrite -> Prop) be :
   (forall w, F w -> W w) -> Refine.gamma W be -> SD MPAIR (F, be).
 Proof. exact (Refine.compose F W be). Qed.
 
-Theorem pair_safe q : SD MPAIR (sys MPAIR (ReqFwd.qw_ok, q)).
+Theorem rfc_backend_safe q : SD MPAIR (sys MPAIR (ReqFwd.qw_ok, q)).
 Proof. exact (Refine.compose_faithful _ (ReqFwd.faithful_spec q)). Qed.
 
 (** DEV and PAIR share a system type and a safety predicate: a

@@ -51,7 +51,7 @@
 | `TSProto.alpha_legal`、`TSProto.alpha_sd`、`TSProto.entry_sd`、`TSProto.alpha_t1` | TD-α 保证的系统，每条执行合法、SD 安全且没有 Q-END | GuarR，或 `decideAlpha` 为 Guaranteed |
 
 <!-- entry results-main 1206 -->
-- **TD-Σ v0.1：第一个异构候选理论（TDS31–TDS40）。** 原定的 TDS21–TDS30 已撤回。17 项完整局部理论逐项审阅后，12 项作为 Profile 子空间进入候选：RFC 读法对、共同接受、配对、偏差后端、浏览器前端、Expect 时机、HTTP/2 降级、响应转发、SD 载体、T1、TD-β、TD-α。P_Σ 与 S_Σ 是带标签的不交并，SD_Σ(ι_i s) := SD_i(s)；每个成员保留原理论自己的 Profile 类型、系统类型与安全谓词，类型互不相同，冗余保留。每个成员至少有一条成员定理，证明直接调用已有定理；SD_Σ 不是常值，nginx 前端接 CL.0 偏差后端的配置由已有见证否定。成员之间登记了五条已证明的对应（偏差即配对、浏览器归约到配对、SD 与 TD-β 在 D1 上与 T1 一致、TD-α 系统落在 T1 安全集合内）。解释能力登记分形式表示、接入候选、数学解释、证据对应、独立评价五项：11 个历史类别中 7 类有部分数学解释，没有一类达到完整解释。不主张异构性必要、优于 T1 或任何最小性。见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md)。
+- **TD-Σ v0.1：第一个异构候选理论（TDS31–TDS40）。** 原定的 TDS21–TDS30 已撤回。17 项完整局部理论逐项审阅后，12 项作为 Profile 子空间进入候选：RFC 读法对、共同接受、配对、偏差后端、浏览器前端、Expect 时机、HTTP/2 降级、响应转发、SD 载体、T1、TD-β、TD-α。P_Σ 与 S_Σ 是带标签的不交并，SD_Σ(ι_i s) := SD_i(s)；每个成员保留原理论自己的 Profile 类型、系统类型与安全谓词；有的成员共用同一类型（例如 T1 与 TD-β），冗余保留。每个成员至少有一条成员定理，证明直接调用已有定理；SD_Σ 不是常值，nginx 前端接 CL.0 偏差后端的配置由已有见证否定。成员之间登记了五条已证明的对应（偏差即配对、浏览器归约到配对、SD 与 TD-β 在 D1 上与 T1 一致、TD-α 系统落在 T1 安全集合内）。解释能力登记分形式表示、接入候选、数学解释、证据对应、独立评价五项：11 个历史类别中 7 类有部分数学解释，没有一类达到完整解释。不主张异构性必要、优于 T1 或任何最小性。见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md)。
 
 <!-- entry results-proved 1311 -->
 - TDS32–TDS34（TD-Σ v0.1）：异构 Profile 空间与安全谓词的嵌入等式；12 个成员各自的安全定理或反例（由已有定理直接得到）；成员之间的五条对应；SD_Σ 非常值。全部不含公理。
@@ -78,7 +78,7 @@
 | --- | --- | --- |
 | `TSCand.SDSig_emb`、`TSCand.sysSig_emb`、`TSCand.transfer` | SD_Σ 在 ι_i 上就是 SD_i；成员的安全定理原样迁移到 P_Σ | — |
 | `TSCand.rfc_safe`、`TSCand.ps_safe` | 两个 RFC 读法在共同接受处边界相同；作为消息读方共同接受唯一 | 全部 Profile 对 |
-| `TSCand.pair_compose`、`TSCand.pair_safe` | 写出类落在后端忠实闭包内即不走私；合规写出接 RFC 后端安全 | — |
+| `TSCand.compose_safe`、`TSCand.rfc_backend_safe` | 写出类落在后端忠实闭包内即不走私；合规写出接 RFC 后端安全 | — |
 | `TSCand.dev_is_pair`、`TSCand.dev_refuted` | 偏差后端的系统就是配对系统；nginx 前端接 CL.0 偏差后端时安全谓词不成立 | 已有见证 |
 | `TSCand.brw_safe`、`TSCand.brw_of_pair` | 不发 POST 的浏览器安全；浏览器系统可归约到配对 | Host、UA 合规 |
 | `TSCand.time_safe`、`TSCand.h2_safe`、`TSCand.resp_safe`、`TSCand.tda_safe` | Expect 时机、HTTP/2 降级、响应经代理、TD-α 语言对各自的安全定理 | 服务器不跳过最终响应；按数据长度写 Content-Length；序列化闸门；GuarR |

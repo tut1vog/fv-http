@@ -46,7 +46,7 @@
    "refs": [
     "TSCand.rfc_safe",
     "TSCand.ps_safe",
-    "TSCand.pair_safe",
+    "TSCand.rfc_backend_safe",
     "TSCand.dev_refuted",
     "TSCand.brw_safe",
     "TSCand.time_safe",
@@ -411,7 +411,7 @@
    },
    "embedded": [
     {
-     "ref": "TSCand.pair_safe",
+     "ref": "TSCand.rfc_backend_safe",
      "from": [
       "Refine.compose_faithful",
       "ReqFwd.faithful_spec"
@@ -420,7 +420,7 @@
      "text": "合规写出类接 RFC 后端"
     },
     {
-     "ref": "TSCand.pair_compose",
+     "ref": "TSCand.compose_safe",
      "from": [
       "Refine.compose"
      ],
@@ -967,14 +967,14 @@
    "connected": {
     "status": "CONNECTED",
     "refs": [
-     "TSCand.pair_compose",
-     "TSCand.pair_safe"
+     "TSCand.compose_safe",
+     "TSCand.rfc_backend_safe"
     ]
    },
    "explained": {
     "status": "PARTIAL",
     "refs": [
-     "TSCand.pair_compose"
+     "TSCand.compose_safe"
     ],
     "text": "给出写出类在后端忠实闭包内的安全条件；具体的行结尾与头部见证没有接入"
    },
