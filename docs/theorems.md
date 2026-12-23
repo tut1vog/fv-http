@@ -2545,11 +2545,45 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LRCorr.suff_forward`、`LRCorr.suff_backward` | 观察充分，当且仅当诱导的闭包对该性质前向完备；也当且仅当对「与该性质取交」后向完备 | 第二条：集合取在可达域内 |
 | `LRCorr.stable_forward`、`LRCorr.nerode_coarsest`、`LRCorr.suff_not_stable` | 核对操作稳定，当且仅当对各逆像前向完备；最粗的稳定充分关系是任意操作序列后答案相同；充分不推出稳定 | 前两条：操作在可达域内封闭 |
 | `LRCorr.first_prefix_free`、`LRCorr.rfc_prefix_free` | `TDAlpha.rfc_code` 的形式等价于无前缀冲突；RFC 报文语言满足它 | 后缀任意 |
-| `LRCorr.silent_reads`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix` | 允许拒绝时合同对语言没有要求；存在不拒绝的读方当且仅当唯一可译；存在不拒绝的 Stream 读方当且仅当前缀码 | 后两条：无空报文，成员关系有布尔判定 |
-| `LRCorr.code_no_stream`、`LRCorr.rfc_served` | 两级严格不同；RFC 语言有不拒绝的 Stream 读方 | 第一条：两条报文的例子 |
+| `LRCorr.silent_reads`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix` | 允许拒绝时合同对语言没有要求；存在满足首条报文服务的读方当且仅当唯一可译；其中的 Stream 读方存在当且仅当前缀码 | 后两条：无空报文，成员关系有布尔判定 |
+| `LRCorr.code_no_stream`、`LRCorr.rfc_served` | 两级严格不同；RFC 语言有满足首条报文服务的 Stream 读方 | 第一条：两条报文的例子 |
 | `LRCorr.writes_adjoint`、`LRCorr.covered_set` | 合同只看到写方用到的报文集合；存在覆盖合同，当且仅当读方与这些报文的任意序列都安全 | 第二条：无状态读方，Valid、Tight |
 | `LRCorr.strong_iff`、`LRCorr.weak_iff`、`LRCorr.empty_certain`、`LRCorr.certain_consistent` | Strong、Weak 是确定答案与可能答案加附加条件；解释集为空时正反结论都确定，非空时不会 | — |
 | `LRCorr.v1_moore`、`LRCorr.v3_galois`、`LRCorr.v3_gen` | v1 的接受语言在有限交下封闭；v3 的全部状态机与迹集合构成 Galois 连接，闭包是补全前缀 | v3：全部状态机，按迹包含排序 |
+
+### LR-II-A：服务、延迟、合同与完备壳（LR11–LR20）
+
+见 [`lr-v2.md`](lr-v2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRServe.full_iff`、`LRServe.first_not_full`、`LRServe.goes_not_first` | 完整服务等于首条服务加「还有报文时不关闭」；任一单独都不够 | 反例：语言非空 |
+| `LRServe.full_iff_code`、`LRServe.stream_full_iff_prefix`、`LRServe.hfull_code` | 完整服务的读方存在当且仅当唯一可译；其中的 Stream 读方存在当且仅当前缀码；状态不扩大可服务的语言 | 前两条：无空报文，成员关系有布尔判定 |
+| `LRServe.persist_prefix`、`LRServe.look_iff`、`LRServe.abb_no_look` | 不用结尾信息的服务要求前缀码；所需前瞻就是语言的字节延迟；有的唯一可译语言没有有界前瞻 | 读方满足首条报文服务 |
+| `LRServe.bdelay_wdelay`、`LRServe.wdelay_cdelay`、`LRServe.cdelay_pdelay`、`LRServe.pdelay_code` | 四种有限延迟依次变弱，都强于唯一可译 | 第一条：无空报文 |
+| `LRServe.longs_no_byte_delay`、`LRServe.graded_delay`、`LRServe.staged_delay`、`LRServe.abb_no_delay` | 上述蕴涵都不能反过来 | 具体语言 |
+| `LRServe.stream_online` | 有限语言上，流式的完整服务与 `ILOnline` 的在线解码器同时存在 | 无空报文 |
+| `LRServe.over_read`、`LRServe.full_record` | 结局 Finished 不保证记录正确；加上 Tight 就恰好是写出的报文 | 第二条：Valid、Tight，无空报文 |
+| `LRServe.hfull_reads` | 按声明的终点完整服务的带状态读方，必定满足 `TDAlphaDef.HReads`；不说明执行到过哪里 | — |
+| `LRServe.hfull_record`、`LRServe.hfull_reached`、`LRServe.hfull_not_reached` | 执行记录恰好是写出的报文，每个报文边界都有一次读取从那里开始；去掉 Tight 不成立 | 各状态 Valid、Tight，无空报文 |
+| `LRServe.look_end_only` | 声明的终点不需要前瞻时，消费量与关闭仍可随任意远的输入改变 | 具体读方，Valid、Tight |
+| `LRServe.conj_not_mixed` | 分别完整服务两种语言，在混合流上仍可能读错 | 具体语言；合并后仍唯一可译 |
+| `LRServe.shell_char`、`LRServe.shell_not_part`、`LRServe.agree_iff`、`LRServe.shell_agree`、`LRServe.op_shell` | 完备壳的显式形式；它可以严格小于划分域；一致的充要条件；带操作时的形式 | 最后一条：全操作 |
+
+## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
+
+见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDAlphaEntry.decideAlpha_guar`、`TDAlphaEntry.decideAlpha_iff` | 固定语言族入口的保证推出统一保证；保证恰是三种合法证据组合 | — |
+| `TDAlphaEntry.decideAlpha_stable`、`TDAlphaEntry.decideAlpha_final`、`TDAlphaEntry.one_refuted` | 严格补全下不撤回；公共范围终局时永远未决；单个语言被否定不终结入口 | — |
+| `TDAlphaReach.reach_exact`、`TDAlphaReach.reach_on_exact` | 可达历史合同恰是与语言内（或任意集合内）全部写方都安全 | Lang（或 WOk）；每个状态 Valid、Tight |
+| `TDAlphaReach.reach_strict`、`TDAlphaReach.reach_stateless` | 严格弱于全历史合同；无状态时等于 Reads | — |
+| `TDAlphaReach.reach_env_reuse`、`TDAlphaReach.reach_env_strict`、`TDAlphaReach.reach_writer`、`TDAlphaReach.reach_exec` | 语言级复用到环境；环境级可更宽；写方级等于系统安全；执行级等于一条执行的安全 | — |
+| `TDAlphaReach.finished_record`、`TDAlphaReach.stop_position` | Finished 由执行记录与条数恢复；拒绝与关闭只恢复位置 | WOk、Valid、Tight |
+| `TDAlphaReach.blame_reader_reach`、`TDAlphaReach.blame_writer_reach` | 一方合同确立时分歧否定另一方合同 | 有状态读方 |
+| `TDAlphaReach.t1_same` | T₁ 的观察与关系表分不出拒绝与关闭 | — |
 
 ## 具体实现验证 IV-II-B1（IV21–IV30）
 
@@ -2566,6 +2600,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SemHand.unique_call`、`SemHand.conn_call`、`SemHand.line_call` | 三个处理函数的 VST 合同给出上述合同 | — |
 | `HandLink.hand_contract_c`、`HandLink.hand_total_c` | 头部处理合同，取 VST 合同；每个列表都有答案 | 其余三个处理函数的合同、散列表的内容 |
 | `HandLink.conn_evidence_c`、`HandLink.conn_profile_c`、`IVNgxHandPES.nh_pes_h` | 连接级证据、Profile 符合性与双实现 PES 结论，头部处理与关闭合同都来自程序一侧 | 其余三个局部合同与原有环境前提 |
+
+## TD-α v1.0 TD-V（TD71–TD80）
+
+见 [`td-v1.0.md`](td-v1.0.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDAlphaReach.guarR_sound`、`TDAlphaReach.readsAll_R`、`TDAlphaReach.guarF_R` | v1.0 的保证可靠；全历史合同的证据可用 | 读方在范围内 |
+| `TDAlphaReach.readsR_mono`、`TDAlphaReach.guarR_mono`、`TDAlphaReach.guarR_redundant` | 可达历史合同随语言向下单调；保证随语言族单调；被覆盖的语言可删 | — |
+| `TDAlphaReach.alpha_irredundant_R`、`TDAlphaReach.alpha_not_rect_R`、`TDAlphaReach.alpha_incomplete_R`、`TDAlphaReach.guarR_dec_wlem` | TD-IV-B 的权衡、并集、不完整与弱排中律限制在 v1.0 上成立 | — |
+| `TDAlphaEntry.decideAlpha_iff_wf`、`TDAlphaEntry.wf_no_conflict`、`TDAlphaEntry.derive_only_unknown` | 良构证据下保证恰是三种组合；推导只填入未知项 | — |
+| `TDAlphaEntry.consistent_iff`、`TDAlphaEntry.submit_eligible`、`TDAlphaEntry.submit_ineligible`、`TDAlphaEntry.conflict_writers`、`TDAlphaEntry.conflict_readers` | 一致性检查通过当且仅当良构；正式评价入口 `submitAlpha` 对非良构登记一律报告冲突项并保留原始证据与内部结果，不作为评价结果；两个方向都有例子（TD-F40） | — |
+| `TDAlphaReach.through_not_complete` | 不拒绝不分歧不推出完整读取 | — |
 
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
@@ -2670,6 +2717,34 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SemCaller.loop_order` | 每个保存的行在自己的一轮处理；结束循环的一轮是最后一轮；头部整理至多调用一次，在最后一轮 | 只有头部循环的合同 |
 | `SemCaller.handled_lines` | 全部头部行依次经过处理函数，有拒绝时循环在拒绝处结束 | 处理函数的回答 `Handled` |
 | `SemCaller.contracts_refine` | 请求行与头部循环的合同的运行合为一次调用者运行；`Done` 时有结局一致的 `WRun` | 两个合同的连接 `HRel`；`Handled`；散列表的内容；`allow_underscores` 关闭、`ignore_invalid_headers` 打开 |
+
+## 具体实现验证 IV-III-A（IV91–IV100）
+
+见 [`iv-hap-v1.md`](iv-hap-v1.md)。前五行的文件不加载 fv-http 的任何其他部分。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Verif_clen.clen_post_ret`、`HapClen.clen_ret_ok`、`HapClen.clen_scan_shape`、`HapClen.clen_ret_det` | `http_parse_cont_len_header` 接受的值是空白、一个不超过 64 位且没有前导零的十进制数、空白；写出的长度就是这个数；返回码唯一，成功时长度与数字串也唯一 | 值的长度至少为 1；`http_harden` 为 1；部分正确性 |
+| `Verif_line.line_post_ret`、`HapChunk.size_ret_ok`、`HapChunk.size_line_own` | size 行的返回值是这一行的长度，大小小于 2^52，结果只由这一行决定 | 连续内存；部分正确性 |
+| `HapObs.hrun_account`、`HapObs.hrun_done` | 收到的字节按顺序消费或仍在缓冲区；结束的请求由头部段与三种正文之一组成 | 后者：头部与 trailer 阶段满足 `StagesOk` |
+| `HapObs.hrun_result` | 同一字节流上两次结束的运行消费与交出的都相同，与到达方式和每次交出的大小无关 | `StagesOk` |
+| `HapObs.hrun_err_final`、`HapObs.stage_err_keeps`、`HapObs.hrun_streamed`、`HapWit.wit_err` | 出错之后没有下一步，已交给流的内容不收回；正文出错时流可以已经开始 | — |
+| `HapCandFns.size_line_cand`、`HapCandFns.clen_call_cand` | 实现语义的两个函数就是手写模型的 `chunk_line` 与 `cl_parse` | — |
+| `IVHapCand.cand_ok`、`IVHapCand.run_hap_req`、`IVHapCand.cand_witness` | 手写模型的头部与 trailer 阶段满足 `StagesOk`；其上每次结束的运行都是 `hap_req` 的一次接受，各部分与剩余字节相同；有这样的运行 | C 的头部与 trailer 阶段就是这两个读法，没有证明（H8f、H8k3） |
+
+## 具体实现验证 IV-III-B1（IV101–IV110）
+
+见 [`iv-hap-v2.md`](iv-hap-v2.md)。这些文件不加载 fv-http 的参考解析器、手写模型与候选。不修改任何冻结定义。`mcfg_ok` 是关于字段值解析函数的三条性质（H8k1）。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `MachStage.mach_ok` | `h1_headers_to_hdr_list` 的标签机，读成头部阶段与 trailer 阶段，满足 `StagesOk`；头部之后的检查可以是任意函数 | `mcfg_ok` |
+| `MachStage.mach_total`、`MachStage.mach_fun` | 每个缓冲区恰好有一个结果：完成、等待或错误 | 前者：`mcfg_ok`。不是 C 函数终止 |
+| `MachStage.body_head` | 从 `http_msg_rqbefore` 开始，C 代码到达标签机的结局 `f` 所描述的 `return`；阶段结果是 `f` 的投影，后处理（H8f）与返回时的缓冲区（H8k7）不在结论内 | H8e 的前提；`mcfg_ok`；全新的调用 |
+| `MachObs.mach_result`、`MachObs.mach_finished` | `HapObs` 关于结束的运行的定理在这两个阶段上成立 | `mcfg_ok` |
+| `MachWit.wit_cfg`、`MachWit.mach_run` | 前提可以同时成立；分三段到达的带 trailer 的 chunked 请求有结束的运行 | 语义实例的见证：字段值解析与后处理都是为见证写的，不是 C 函数 |
+| `HapObs.hstage_progress`、`HapObs.hstage_kind` | 没有结束也没有出错时有下一次调用；等待、出错、继续三者互斥 | `StageTotal`；`StageFun` |
+| `HapWit.mute_ok`、`HapWit.mute_empty` | 从不给出结果的阶段也满足 `StagesOk`，所以覆盖性要单独证明 | — |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
