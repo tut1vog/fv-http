@@ -350,9 +350,9 @@
   },
   {
    "id": "G-05",
-   "what": "OQ-10 至 OQ-14 的裁决已进入 JD 与 EB 的登记（PR 555）",
+   "what": "OQ-10 至 OQ-14 的裁决已进入 JD 与 EB 的登记（PR 555，随 PR 556 合并）",
    "by": "person",
-   "met": false
+   "met": true
   },
   {
    "id": "G-06",
