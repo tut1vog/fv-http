@@ -1520,5 +1520,392 @@
    "by": "GitHub checks 与本地",
    "note": "本地 0 错误"
   }
- ]
+ ],
+ "assessments": [
+  {
+   "claim": "L2-2",
+   "td_level": "CONDITIONAL_EXPLANATION",
+   "origins": [
+    {
+     "id": "FA2-1",
+     "origin": "REPORTED",
+     "hypothesis": false
+    },
+    {
+     "id": "FA2-2",
+     "origin": "REPORTED",
+     "hypothesis": true,
+     "note": "可能由结果推断（旧登记 POSSIBLE），作为前提时是假设"
+    },
+    {
+     "id": "FA2-3",
+     "origin": "OBSERVED",
+     "hypothesis": false
+    },
+    {
+     "id": "FA2-4",
+     "origin": "REPORTED",
+     "hypothesis": false
+    },
+    {
+     "id": "FA2-5",
+     "origin": "REPORTED",
+     "hypothesis": false
+    },
+    {
+     "id": "AS2-1",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    },
+    {
+     "id": "AS2-2",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    },
+    {
+     "id": "AS2-3",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    },
+    {
+     "id": "AS2-4",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    }
+   ],
+   "D": {
+    "value": "PARTIAL",
+    "note": "P4（任意下一请求加前缀，多个客户端）写不出"
+   },
+   "M": {
+    "level": "M3",
+    "scope": "FIXED_INSTANCE",
+    "witness": [
+     "MC2-1"
+    ],
+    "derivation": [
+     "MC2-1"
+    ],
+    "dependence": [
+     {
+      "kind": "NECESSARY",
+      "ref": "MC2-2",
+      "behaviour": "前端在核对消息之前已经转发内容",
+      "scope": "MODEL_FAMILY",
+      "family": "等到消息结束再转发的所有前端"
+     },
+     {
+      "kind": "SUFFICIENT",
+      "ref": "MC2-1",
+      "behaviour": "前端把转发的内容截到声明的长度",
+      "scope": "FIXED_INSTANCE",
+      "family": "同一消息上逐步转发与截断两种前端"
+     },
+     {
+      "kind": "NECESSARY",
+      "ref": "MC2-3",
+      "behaviour": "转换按数据重算长度、等到结束",
+      "scope": "MODEL_FAMILY",
+      "family": "严格 HTTP/1.1 渲染下的所有后端"
+     }
+    ],
+    "requirements": [
+     {
+      "id": "LOCALITY",
+      "status": "PASS",
+      "note": "前端是一般的逐步转发转换器（H2Stream），后端是 lenient 的 RFC 读方；两条请求是读方算出的"
+     },
+     {
+      "id": "PROPERTY_INDEPENDENCE",
+      "status": "PASS",
+      "note": "现象是 Stream.stream 的输出，未为这一主张修改"
+     },
+     {
+      "id": "NON_CIRCULAR",
+      "status": "PASS",
+      "note": "FA2-3 只作 TARGET；FA2-2 是假设"
+     },
+     {
+      "id": "JOINT_SAT",
+      "status": "PASS",
+      "note": "TSL2X.h2_progressive：四项条件的共同见证"
+     },
+     {
+      "id": "SCOPE",
+      "status": "PASS",
+      "note": "固定消息；MC2-2、MC2-3 是模型族上的定理"
+     }
+    ]
+   },
+   "E": {
+    "value": "INSUFFICIENT",
+    "note": "前端行为 FA2-2 只有同源陈述，可能由结果推断；前端模型是一般转换器，不是历史组件"
+   },
+   "G": {
+    "value": "NOT_TESTED"
+   },
+   "sd": [
+    {
+     "ref": "MC2-1",
+     "status": "OBSERVATION_ONLY",
+     "refs": [
+      "LRSigma.h2_refuted"
+     ],
+     "note": "TS-Σ 的 MH2 成员用的是 H2Trans 的转换模型，它的 SD 反例已证；逐步转发的 H2Stream 不是成员，两种模型的对应没有证明，所以这里只有读方观察"
+    }
+   ]
+  },
+  {
+   "claim": "L2-3",
+   "td_level": "DESCRIPTION",
+   "origins": [
+    {
+     "id": "FA3-1a",
+     "origin": "REPORTED",
+     "hypothesis": true,
+     "note": "是否由结果推断不明（旧登记 UNKNOWN），作为前提时是假设"
+    },
+    {
+     "id": "FA3-1b",
+     "origin": "REPORTED",
+     "hypothesis": false
+    },
+    {
+     "id": "FA3-2",
+     "origin": "OBSERVED",
+     "hypothesis": false
+    },
+    {
+     "id": "AS3-1",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    },
+    {
+     "id": "AS3-2",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    },
+    {
+     "id": "AS3-3",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    },
+    {
+     "id": "AS3-4",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    }
+   ],
+   "D": {
+    "value": "PARTIAL",
+    "note": "机制（P1–P3）写得出；主张的后果 P4（响应与缓存）写不出"
+   },
+   "M": {
+    "level": "M0",
+    "scope": "FIXED_INSTANCE",
+    "witness": [],
+    "derivation": [],
+    "dependence": [],
+    "mechanism_only": [
+     {
+      "kind": "IFF",
+      "ref": "MC3-1",
+      "behaviour": "一跳是否跳过这一 GET 请求的内容",
+      "scope": "FIXED_INSTANCE",
+      "family": "任意内容偏差"
+     },
+     {
+      "kind": "NECESSARY",
+      "ref": "MC3-2",
+      "behaviour": "偏离 RFC 的一跳",
+      "scope": "FIXED_INSTANCE",
+      "family": "所有接受这一输入的 RFC Profile"
+     }
+    ],
+    "note": "现象 Q 是 P4，不在模型内：模型能推出的只是两跳的内容边界不同，这是前提的合取。MC3-1、MC3-2 有区分力，但区分的是哪一跳偏离，不到 Q，所以不计入 M"
+   },
+   "E": {
+    "value": "INSUFFICIENT",
+    "note": "代理行为只有同源陈述"
+   },
+   "G": {
+    "value": "NOT_TESTED"
+   },
+   "sd": []
+  },
+  {
+   "claim": "L2-4",
+   "td_level": "CONDITIONAL_EXPLANATION",
+   "origins": [
+    {
+     "id": "FA4-1",
+     "origin": "REPORTED",
+     "hypothesis": false,
+     "note": "与 nginx 源码一致，读源码是独立于报告的依据"
+    },
+    {
+     "id": "FA4-2a",
+     "origin": "OBSERVED",
+     "hypothesis": false
+    },
+    {
+     "id": "FA4-2b",
+     "origin": "REPORTED",
+     "hypothesis": false
+    },
+    {
+     "id": "AS4-1",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    },
+    {
+     "id": "AS4-2",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    },
+    {
+     "id": "AS4-3",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    },
+    {
+     "id": "AS4-4",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    },
+    {
+     "id": "AS4-5",
+     "origin": "EXTERNAL_ASSUMPTION",
+     "hypothesis": true
+    }
+   ],
+   "D": {
+    "value": "PARTIAL",
+    "note": "P3（完全控制转发请求结构的一般形式）没有证明"
+   },
+   "M": {
+    "level": "M3",
+    "scope": "FIXED_INSTANCE",
+    "witness": [
+     "MC4-1"
+    ],
+    "derivation": [
+     "MC4-1"
+    ],
+    "dependence": [
+     {
+      "kind": "NECESSARY",
+      "ref": "MC4-2",
+      "behaviour": "proxy_pass 带变量（解码后的路径进入请求行）",
+      "scope": "MODEL_FAMILY",
+      "family": "不带变量的所有 nginx 转发配置"
+     }
+    ],
+    "requirements": [
+     {
+      "id": "LOCALITY",
+      "status": "PASS",
+      "note": "解码是 NgxUri.ngx_norm，写方把解码结果放进请求行（FA4-1 本身）；两条请求是上游读方 rd1 算出的。写方的组装是手写的"
+     },
+     {
+      "id": "PROPERTY_INDEPENDENCE",
+      "status": "PASS",
+      "note": "现象是 rd1 的输出，未为这一主张修改"
+     },
+     {
+      "id": "NON_CIRCULAR",
+      "status": "PASS",
+      "note": "FA4-2a 只作 TARGET"
+     },
+     {
+      "id": "JOINT_SAT",
+      "status": "PASS",
+      "note": "NgxNgx.ngx_ngx_uri_var_smuggles：五项条件的共同见证"
+     },
+     {
+      "id": "SCOPE",
+      "status": "PASS",
+      "note": "固定载荷、上游限定为 nginx；MC4-2 是配置族上的定理"
+     }
+    ]
+   },
+   "E": {
+    "value": "PARTIAL",
+    "note": "解码一步有源码依据，与来源无关；写方与解码是读源码的手写模型，没有 C 证明"
+   },
+   "G": {
+    "value": "NOT_TESTED"
+   },
+   "sd": [
+    {
+     "ref": "MC4-1",
+     "status": "OBSERVATION_ONLY",
+     "refs": [
+      "NgxNgx.pair_ngx_ngx_x"
+     ],
+     "note": "不带变量的配置族满足与 SD 同形的前缀性质（pair_ngx_ngx_x，安全的一侧）；带变量的见证用 rd1 陈述，没有写成 SD 形式的反例，nginx 对 nginx 也不是 TS-Σ 成员"
+    }
+   ]
+  }
+ ],
+ "assessment_note": "按 TD-L2-R1 的方法（l2-r1.json）重新登记三份报告；旧的 TD 内部等级保留在各报告的 level 里，不改",
+ "metrics": [
+  {
+   "report": "L2-2",
+   "theorems_new": 1,
+   "theorems_reused": 2,
+   "assumptions": 4,
+   "definitions_new": 0
+  },
+  {
+   "report": "L2-3",
+   "theorems_new": 3,
+   "theorems_reused": 1,
+   "assumptions": 4,
+   "definitions_new": 1
+  },
+  {
+   "report": "L2-4",
+   "theorems_new": 0,
+   "theorems_reused": 2,
+   "assumptions": 5,
+   "definitions_new": 0
+  }
+ ],
+ "profile_reuse": [
+  {
+   "definition": "BodyDev 的内容偏差（bd_skip、be_xspec）",
+   "used_by": [
+    "L2-1",
+    "L2-3"
+   ],
+   "note": "直接复用，L2-3 只加了 GET 的载荷"
+  },
+  {
+   "definition": "Spec / Exec.spec 的 HTTP/1.1 读方（strict、lenient）",
+   "used_by": [
+    "L2-1",
+    "L2-2",
+    "L2-3"
+   ],
+   "note": "共同的读方语义"
+  },
+  {
+   "definition": "Refine.NoSmuggle 的形状",
+   "used_by": [
+    "L2-1",
+    "L2-4"
+   ],
+   "note": "L2-1 是成员系统的 SD 反例；L2-4 只有安全一侧"
+  },
+  {
+   "definition": "前端写方模型",
+   "used_by": [],
+   "note": "三项各用一种：Pair.ngx_fwd、H2Stream、NgxNgx 的手写写方；没有共享"
+  }
+ ],
+ "unified_semantics": {
+  "answer": "NO",
+  "note": "有共同的 HTTP/1.1 读方语义，没有独立于案例的统一执行：见证分别用 be_stream、Stream.stream、rd1 陈述"
+ }
 }

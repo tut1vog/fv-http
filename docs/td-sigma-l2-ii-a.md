@@ -6,11 +6,13 @@
 
 **阶段性评价（TDL2-20）：PARTIAL。** 解释方法可以复用：同一报告结构、同一检查、同一套等级在四项主张上都给出了有区别的结果（三项条件解释、一项描述）。理论只部分复用：共同的是 HTTP/1.1 读方语义，各项的写方都是专门的模型，四个见证用三种执行词汇陈述，没有共同的定理形式。按用户的标准，现在得到的更接近一组共享读方语义的形式化案例研究，还不是统一 Profile。
 
-| 主张 | 类 | 来源 | 解释等级 | 之前 |
-|---|---|---|---|---|
-| L2-2（CL-009） | HC-04 | SRC-K2021 | `CONDITIONAL_EXPLANATION` | `MODEL_EXPLANATION` |
-| L2-3（CL-102） | HC-06 | SRC-WATCHFIRE2005 | `DESCRIPTION` | `MODEL_EXPLANATION` |
-| L2-4（CL-070） | HC-OUT | SRC-CRLF2026 | `CONDITIONAL_EXPLANATION` | `MODEL_EXPLANATION` |
+按 TD-L2-R1 的方法（[`td-sigma-l2-r1.md`](td-sigma-l2-r1.md)）重新登记后，三项的机制解释分别是 M3、M0、M3（第 10 节）。旧的 TD 内部等级保留不改。
+
+| 主张 | 类 | 来源 | D | M | E | G | TD 内部等级（旧） |
+|---|---|---|---|---|---|---|---|
+| L2-2（CL-009） | HC-04 | SRC-K2021 | `PARTIAL` | `M3`（FIXED_INSTANCE） | `INSUFFICIENT` | `NOT_TESTED` | `CONDITIONAL_EXPLANATION` |
+| L2-3（CL-102） | HC-06 | SRC-WATCHFIRE2005 | `PARTIAL` | `M0`（FIXED_INSTANCE） | `INSUFFICIENT` | `NOT_TESTED` | `DESCRIPTION` |
+| L2-4（CL-070） | HC-OUT | SRC-CRLF2026 | `PARTIAL` | `M3`（FIXED_INSTANCE） | `PARTIAL` | `NOT_TESTED` | `CONDITIONAL_EXPLANATION` |
 
 下一步：下一步最有价值的数学工作是一个共同陈述：写方意图的请求数与读方读出的请求数之差，在 be_stream、Stream.stream、ngx_rd 三种执行之上统一，先证明三者在 HTTP/1.1 字节上一致。
 
@@ -332,7 +334,71 @@ PARTIAL。解释方法可以复用：同一报告结构、同一检查、同一�
 
 下一步最有价值的数学工作是一个共同陈述：写方意图的请求数与读方读出的请求数之差，在 be_stream、Stream.stream、ngx_rd 三种执行之上统一，先证明三者在 HTTP/1.1 字节上一致。
 
-## 10. 检查
+## 10. 按 TD-L2-R1 的方法重新登记
+
+按 TD-L2-R1 的方法（l2-r1.json）重新登记三份报告；旧的 TD 内部等级保留在各报告的 level 里，不改。准入条件与五项要求见 [`td-sigma-l2-r1.md`](td-sigma-l2-r1.md)，由同一段检查检查。
+
+### L2-2：M3
+
+- D：`PARTIAL`。P4（任意下一请求加前缀，多个客户端）写不出
+- M：`M3`，范围 `FIXED_INSTANCE`。见证 `MC2-1`；推导 `MC2-1`。
+  - 依赖 `NECESSARY`（MC2-2，`MODEL_FAMILY`，等到消息结束再转发的所有前端）：前端在核对消息之前已经转发内容
+  - 依赖 `SUFFICIENT`（MC2-1，`FIXED_INSTANCE`，同一消息上逐步转发与截断两种前端）：前端把转发的内容截到声明的长度
+  - 依赖 `NECESSARY`（MC2-3，`MODEL_FAMILY`，严格 HTTP/1.1 渲染下的所有后端）：转换按数据重算长度、等到结束
+  - LOCALITY `PASS`：前端是一般的逐步转发转换器（H2Stream），后端是 lenient 的 RFC 读方；两条请求是读方算出的
+  - PROPERTY_INDEPENDENCE `PASS`：现象是 Stream.stream 的输出，未为这一主张修改
+  - NON_CIRCULAR `PASS`：FA2-3 只作 TARGET；FA2-2 是假设
+  - JOINT_SAT `PASS`：TSL2X.h2_progressive：四项条件的共同见证
+  - SCOPE `PASS`：固定消息；MC2-2、MC2-3 是模型族上的定理
+- E：`INSUFFICIENT`。前端行为 FA2-2 只有同源陈述，可能由结果推断；前端模型是一般转换器，不是历史组件
+- G：`NOT_TESTED`
+- 来源：FA2-1 `REPORTED`；FA2-2 `REPORTED`（假设）；FA2-3 `OBSERVED`；FA2-4 `REPORTED`；FA2-5 `REPORTED`；4 项 AS 都是 `EXTERNAL_ASSUMPTION`
+- 与 SD 1.0：MC2-1 `OBSERVATION_ONLY`（`LRSigma.h2_refuted`）。TS-Σ 的 MH2 成员用的是 H2Trans 的转换模型，它的 SD 反例已证；逐步转发的 H2Stream 不是成员，两种模型的对应没有证明，所以这里只有读方观察
+
+### L2-3：M0
+
+- D：`PARTIAL`。机制（P1–P3）写得出；主张的后果 P4（响应与缓存）写不出
+- M：`M0`，范围 `FIXED_INSTANCE`。见证 —；推导 —。现象 Q 是 P4，不在模型内：模型能推出的只是两跳的内容边界不同，这是前提的合取。MC3-1、MC3-2 有区分力，但区分的是哪一跳偏离，不到 Q，所以不计入 M。
+  - 只到机制，不计入 M：`IFF`（MC3-1，`FIXED_INSTANCE`）：一跳是否跳过这一 GET 请求的内容
+  - 只到机制，不计入 M：`NECESSARY`（MC3-2，`FIXED_INSTANCE`）：偏离 RFC 的一跳
+- E：`INSUFFICIENT`。代理行为只有同源陈述
+- G：`NOT_TESTED`
+- 来源：FA3-1a `REPORTED`（假设）；FA3-1b `REPORTED`；FA3-2 `OBSERVED`；4 项 AS 都是 `EXTERNAL_ASSUMPTION`
+- 与 SD 1.0：没有推导，不登记
+
+### L2-4：M3
+
+- D：`PARTIAL`。P3（完全控制转发请求结构的一般形式）没有证明
+- M：`M3`，范围 `FIXED_INSTANCE`。见证 `MC4-1`；推导 `MC4-1`。
+  - 依赖 `NECESSARY`（MC4-2，`MODEL_FAMILY`，不带变量的所有 nginx 转发配置）：proxy_pass 带变量（解码后的路径进入请求行）
+  - LOCALITY `PASS`：解码是 NgxUri.ngx_norm，写方把解码结果放进请求行（FA4-1 本身）；两条请求是上游读方 rd1 算出的。写方的组装是手写的
+  - PROPERTY_INDEPENDENCE `PASS`：现象是 rd1 的输出，未为这一主张修改
+  - NON_CIRCULAR `PASS`：FA4-2a 只作 TARGET
+  - JOINT_SAT `PASS`：NgxNgx.ngx_ngx_uri_var_smuggles：五项条件的共同见证
+  - SCOPE `PASS`：固定载荷、上游限定为 nginx；MC4-2 是配置族上的定理
+- E：`PARTIAL`。解码一步有源码依据，与来源无关；写方与解码是读源码的手写模型，没有 C 证明
+- G：`NOT_TESTED`
+- 来源：FA4-1 `REPORTED`；FA4-2a `OBSERVED`；FA4-2b `REPORTED`；5 项 AS 都是 `EXTERNAL_ASSUMPTION`
+- 与 SD 1.0：MC4-1 `OBSERVATION_ONLY`（`NgxNgx.pair_ngx_ngx_x`）。不带变量的配置族满足与 SD 同形的前缀性质（pair_ngx_ngx_x，安全的一侧）；带变量的见证用 rd1 陈述，没有写成 SD 形式的反例，nginx 对 nginx 也不是 TS-Σ 成员
+
+### 复用的度量
+
+| 报告 | 新定理 | 复用的定理 | 专用假设（AS） | 新定义 |
+|---|---|---|---|---|
+| L2-2 | 1 | 2 | 4 | 0 |
+| L2-3 | 3 | 1 | 4 | 1 |
+| L2-4 | 0 | 2 | 5 | 0 |
+
+| 定义 | 用到的报告 | 说明 |
+|---|---|---|
+| BodyDev 的内容偏差（bd_skip、be_xspec） | L2-1、L2-3 | 直接复用，L2-3 只加了 GET 的载荷 |
+| Spec / Exec.spec 的 HTTP/1.1 读方（strict、lenient） | L2-1、L2-2、L2-3 | 共同的读方语义 |
+| Refine.NoSmuggle 的形状 | L2-1、L2-4 | L2-1 是成员系统的 SD 反例；L2-4 只有安全一侧 |
+| 前端写方模型 | — | 三项各用一种：Pair.ngx_fwd、H2Stream、NgxNgx 的手写写方；没有共享 |
+
+独立于案例编号的统一语义：`NO`。有共同的 HTTP/1.1 读方语义，没有独立于案例的统一执行：见证分别用 be_stream、Stream.stream、rd1 陈述。
+
+## 11. 检查
 
 | 检查 | 状态 | 执行者 | 说明 |
 |---|---|---|---|

@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -812,6 +812,92 @@ class Defects(unittest.TestCase):
     def test_l2a_report_silent(self):
         self.report9 = self.report9.replace("C3-SAME", "C3-x")
         self.assertIn("td-sigma-l2-ii-a.md: does not name C3-SAME", self.errors())
+
+    # TD-L2-R1
+    def r1(self):
+        return self.reg["l2-r1"]
+
+    def a1(self):
+        return self.r1()["assessments"][0]
+
+    def test_r1_clean(self):
+        self.assertEqual("", self.errors())
+
+    def test_r1_tasks(self):
+        self.r1()["tasks"].pop()
+        self.assertIn("l2-r1: the tasks are not TDL2-R01 .. TDL2-R06", self.errors())
+
+    def test_r1_levels_not_monotone(self):
+        self.r1()["m_levels"][3]["requires"] = ["WITNESS", "DEPENDENCE"]
+        self.assertIn("l2-r1 M3: does not require what M2 requires", self.errors())
+
+    def test_r1_m3_without_dependence(self):
+        self.a1()["M"]["dependence"] = []
+        self.assertIn("l2-r1 L2-1 M: M3 needs a dependence", self.errors())
+
+    def test_r1_witness_dependence(self):
+        self.a1()["M"]["dependence"] = [{"kind": "NECESSARY", "ref": "MC-10", "behaviour": "x", "scope": "FIXED_INSTANCE"}]
+        self.assertIn("l2-r1 L2-1 M dependence MC-10: a witness carries no NECESSARY dependence", self.errors())
+
+    def test_r1_requirement_fails(self):
+        self.a1()["M"]["requirements"][2]["status"] = "PARTIAL"
+        self.assertIn("l2-r1 L2-1 M: M3 needs the requirement NON_CIRCULAR to pass", self.errors())
+
+    def test_r1_inferred_not_hypothesis(self):
+        o = next(x for x in self.a1()["origins"] if x["id"] == "FA-1b")
+        o["hypothesis"] = False
+        self.assertIn("l2-r1 L2-1 origin FA-1b: INFERRED_FROM_OUTCOME is used only as a hypothesis", self.errors())
+
+    def test_r1_inferred_relabelled(self):
+        o = next(x for x in self.a1()["origins"] if x["id"] == "FA-1b")
+        o["origin"] = "OBSERVED"
+        self.assertIn("l2-r1 L2-1 origin FA-1b: likely inferred from the outcome, but not registered so", self.errors())
+
+    def test_r1_target_hypothesis(self):
+        o = next(x for x in self.a1()["origins"] if x["id"] == "FA-1c")
+        o["hypothesis"] = True
+        self.assertIn("l2-r1 L2-1 origin FA-1c: a target is not a hypothesis", self.errors())
+
+    def test_r1_e_independent(self):
+        self.a1()["E"]["value"] = "INDEPENDENT"
+        self.assertIn("l2-r1 L2-1 E: independent, but", self.errors())
+
+    def test_r1_g_early(self):
+        self.a1()["G"]["value"] = "PASS"
+        self.assertIn("l2-r1 L2-1 G: generalization is evaluated only after the freeze", self.errors())
+
+    def test_r1_sd_missing(self):
+        self.a1()["sd"] = []
+        self.assertIn("l2-r1 L2-1 sd: the derivation MC-1 has no SD correspondence", self.errors())
+
+    def test_r1_sd_unproved(self):
+        self.a1()["sd"][0]["refs"] = ["TSL2.cl0_iff_skip"]
+        self.assertIn("l2-r1 L2-1 sd MC-1: SAME_INSTANCE without a theorem on a TS-Σ member", self.errors())
+
+    def test_r1_jdc_changed(self):
+        self.r1()["jdc"]["rows"][2]["status"] = "ADMITTED"
+        self.assertIn("l2-r1 jdc: not the unchanged JDC 1.2 table", self.errors())
+
+    def test_r1_td_level(self):
+        self.a1()["td_level"] = "INDEPENDENT_EXPLANATION"
+        self.assertIn("l2-r1 L2-1: the TD level is not the one of its report", self.errors())
+
+    def test_r1_m0_with_witness(self):
+        a = next(x for x in self.la()["assessments"] if x["claim"] == "L2-3")
+        a["M"]["witness"] = ["MC3-3"]
+        self.assertIn("l2-ii-a assessment L2-3 M: M0 with a witness", self.errors())
+
+    def test_r1_l2ii_missing(self):
+        self.la()["assessments"].pop()
+        self.assertIn("l2-ii-a assessments: not every report", self.errors())
+
+    def test_r1_metrics_wrong(self):
+        self.la()["metrics"][0]["assumptions"] = 1
+        self.assertIn("l2-ii-a metrics L2-2: assumptions is 1, the report has 4", self.errors())
+
+    def test_r1_report_silent(self):
+        self.report10 = self.report10.replace("TSL2R.skip_sd", "x")
+        self.assertIn("td-sigma-l2-r1.md: does not name TSL2R.skip_sd", self.errors())
 
     # TD-Σ v0.6
     def v6(self):

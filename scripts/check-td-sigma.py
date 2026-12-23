@@ -27,7 +27,7 @@ import json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td-sigma"
-FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04", "v05", "v06", "l2-ii-a"]
+FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04", "v05", "v06", "l2-ii-a", "l2-r1"]
 REPORT = "docs/td-sigma-v1.md"
 REPORT2 = "docs/td-sigma-ii-a-v1.md"
 REPORT3 = "docs/td-sigma-v0.1.md"
@@ -37,6 +37,7 @@ REPORT6 = "docs/td-sigma-v0.4.md"
 REPORT7 = "docs/td-sigma-v0.5.md"
 REPORT8 = "docs/td-sigma-v0.6.md"
 REPORT9 = "docs/td-sigma-l2-ii-a.md"
+REPORT10 = "docs/td-sigma-l2-r1.md"
 EVALV = "theories/TSEval.v"
 CAND = "theories/TSCand.v"
 TEMPLATE = f"{DIR}/theory-template.md"
@@ -127,7 +128,7 @@ def is_theorem(r):
 
 def load():
     reg = {n: json.loads(read(f"{DIR}/{n}.json")) for n in FILES}
-    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3), read(REPORT4), read(REPORT5), read(REPORT6), read(REPORT7), read(REPORT8), read(REPORT9)
+    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3), read(REPORT4), read(REPORT5), read(REPORT6), read(REPORT7), read(REPORT8), read(REPORT9), read(REPORT10)
 
 
 def constructors(path, name):
@@ -159,7 +160,7 @@ def counts(rows, ph):
             "judged": c(10, "✓"), "conditional": c(11, "✓"), "independent": c(12, "✓")}
 
 
-def check(reg, template, report, report2="", report3="", report4="", report5="", report6="", report7="", report8="", report9=""):
+def check(reg, template, report, report2="", report3="", report4="", report5="", report6="", report7="", report8="", report9="", report10=""):
     errs = []
     err = errs.append
     ch, th, hc, lv, rl, ob, ia, v1, v2 = (reg[n] for n in FILES[:9])
@@ -1945,13 +1946,179 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
             if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report9):
                 err(f"{REPORT9}: does not name {i}")
 
+    # TD-L2-R1: the four dimensions D, M, E, G and the SD correspondence
+    r1 = reg.get("l2-r1", {})
+    if [t.get("id") for t in r1.get("tasks", [])] != [f"TDL2-R0{i}" for i in range(1, 7)]:
+        err("l2-r1: the tasks are not TDL2-R01 .. TDL2-R06")
+    for t in r1.get("tasks", []):
+        among(f"l2-r1 {t.get('id')}", t.get("status"), ["DONE", "PARTIAL", "OPEN"], "task status")
+    DIMS = {d.get("id"): d for d in r1.get("dimensions", [])}
+    if r1 and sorted(DIMS) != ["D", "E", "G", "M"]:
+        err("l2-r1: the dimensions are not D, M, E and G")
+    MLV = [m.get("id") for m in r1.get("m_levels", [])]
+    if r1 and (MLV != ["M0", "M1", "M2", "M3"] or DIMS.get("M", {}).get("values") != MLV):
+        err("l2-r1: the mechanism levels are not M0 .. M3")
+    EVR = r1.get("evidence_required", {})
+    for m in r1.get("m_levels", []):
+        for q in m.get("requires", []):
+            if q not in EVR:
+                err(f"l2-r1 {m.get('id')}: requires {q}, which is not defined")
+    for lo, hi in zip(r1.get("m_levels", []), r1.get("m_levels", [])[1:]):
+        if not set(lo.get("requires", [])) <= set(hi.get("requires", [])):
+            err(f"l2-r1 {hi.get('id')}: does not require what {lo.get('id')} requires")
+    MREQ = {m.get("id"): set(m.get("requires", [])) for m in r1.get("m_levels", [])}
+    REQS = [x.get("id") for x in r1.get("requirements", [])]
+    if r1 and REQS != ["LOCALITY", "PROPERTY_INDEPENDENCE", "NON_CIRCULAR", "JOINT_SAT", "SCOPE"]:
+        err("l2-r1: not the five requirements")
+    DKS = list(r1.get("dependence_kinds", {}))
+    if r1 and sorted(DKS) != ["EQUIVALENCE", "IFF", "IMPOSSIBLE", "NECESSARY", "SUFFICIENT"]:
+        err("l2-r1: the dependence kinds are not necessary, sufficient, iff, equivalence and impossible")
+    SCS = list(r1.get("scopes", {}))
+    if r1 and sorted(SCS) != ["FIXED_INSTANCE", "GENERAL", "IMPLEMENTATION", "MODEL_FAMILY"]:
+        err("l2-r1: the scopes are not fixed instance, model family, general and implementation")
+    ORG = {o.get("id"): o for o in r1.get("origins", [])}
+    if r1 and sorted(ORG) != ["EXTERNAL_ASSUMPTION", "INFERRED_FROM_OUTCOME", "OBSERVED", "REPORTED"]:
+        err("l2-r1: the origins are not observed, reported, inferred from outcome and external assumption")
+    SDS = list(r1.get("sd_status", {}))
+    if r1 and sorted(SDS) != ["OBSERVATION_ONLY", "SAME_INSTANCE", "SAME_SYSTEM", "SHAPE_ONLY"]:
+        err("l2-r1: the SD statuses are not same instance, same system, shape only and observation only")
+    jr = r1.get("jdc", {})
+    if r1 and (jr.get("changed") is not False or jr.get("rows") != [{"cls": x.get("cls"), "status": x.get("status")} for x in v6.get("jdc", {}).get("rows", [])]):
+        err("l2-r1 jdc: not the unchanged JDC 1.2 table of the first report")
+
+    def assess(tag, a, facts, ass, mcs, lvl):
+        """One claim on the four dimensions (TD-L2-R1)."""
+        for k in ["D", "E", "G"]:
+            among(f"{tag} {k}", a.get(k, {}).get("value"), DIMS.get(k, {}).get("values", []), f"{k} value")
+        if a.get("G", {}).get("value") != "NOT_TESTED":
+            err(f"{tag} G: generalization is evaluated only after the freeze (TD-L2-III)")
+        if a.get("td_level") != lvl:
+            err(f"{tag}: the TD level is not the one of its report")
+        if lvl == "DESCRIPTION" and a.get("D", {}).get("value") == "FAIL":
+            err(f"{tag}: a described claim cannot fail D")
+        m = a.get("M", {})
+        ml = m.get("level")
+        among(f"{tag} M", ml, MLV, "mechanism level")
+        need = MREQ.get(ml, set())
+        among(f"{tag} M", m.get("scope"), SCS, "scope")
+        if "WITNESS" in need:
+            refs_ = m.get("witness", [])
+            if not refs_:
+                err(f"{tag} M: {ml} needs a model witness")
+            for r in refs_:
+                if r not in mcs:
+                    err(f"{tag} M witness: {r} is not a conclusion of the report")
+        if "DERIVATION" in need:
+            if not m.get("derivation"):
+                err(f"{tag} M: {ml} needs a derivation of the outcome")
+            for r in m.get("derivation", []):
+                if r not in mcs:
+                    err(f"{tag} M derivation: {r} is not a conclusion of the report")
+        if "REQUIREMENTS" in need:
+            rq = {x.get("id"): x for x in m.get("requirements", [])}
+            for q in REQS:
+                if rq.get(q, {}).get("status") != "PASS" or not rq.get(q, {}).get("note", "").strip():
+                    err(f"{tag} M: {ml} needs the requirement {q} to pass, with a note")
+        for key in ["dependence", "mechanism_only"]:
+            for x in m.get(key, []):
+                w = f"{tag} M {key} {x.get('ref')}"
+                among(w, x.get("kind"), DKS, "dependence kind")
+                among(w, x.get("scope"), SCS, "scope")
+                if x.get("ref") not in mcs:
+                    err(f"{w}: not a conclusion of the report")
+                elif mcs[x.get("ref")].get("kind") == "WITNESS" and x.get("kind") != "SUFFICIENT":
+                    err(f"{w}: a witness carries no {x.get('kind')} dependence")
+                if not x.get("behaviour", "").strip():
+                    err(f"{w}: which component behaviour it is about is missing")
+        if "DEPENDENCE" in need and not any(mcs.get(x.get("ref"), {}).get("kind") in DKS for x in m.get("dependence", [])):
+            err(f"{tag} M: {ml} needs a dependence on a necessary, sufficient, iff, equivalence or impossible theorem")
+        if ml == "M0" and (m.get("witness") or m.get("derivation") or m.get("dependence")):
+            err(f"{tag} M: M0 with a witness, derivation or dependence")
+        if ml == "M0" and not m.get("note", "").strip():
+            err(f"{tag} M: M0 without saying why")
+        og = {o.get("id"): o for o in a.get("origins", [])}
+        if sorted(og) != sorted(list(facts) + list(ass)):
+            err(f"{tag} origins: not every fact and assumption of the report")
+        for i, o in og.items():
+            among(f"{tag} origin {i}", o.get("origin"), list(ORG), "origin")
+            if ORG.get(o.get("origin"), {}).get("hypothesis") == "REQUIRED" and o.get("hypothesis") is not True:
+                err(f"{tag} origin {i}: {o.get('origin')} is used only as a hypothesis")
+            if i in ass and o.get("origin") != "EXTERNAL_ASSUMPTION":
+                err(f"{tag} origin {i}: an assumption is an external assumption")
+            f = facts.get(i)
+            if f is not None:
+                if f.get("inferred_from_outcome") == "LIKELY" and o.get("origin") != "INFERRED_FROM_OUTCOME":
+                    err(f"{tag} origin {i}: likely inferred from the outcome, but not registered so")
+                if f.get("use") == "PREMISE" and f.get("inferred_from_outcome") in ("POSSIBLE", "UNKNOWN") and o.get("hypothesis") is not True:
+                    err(f"{tag} origin {i}: possibly inferred from the outcome, but not a hypothesis")
+                if f.get("use") == "TARGET" and o.get("hypothesis"):
+                    err(f"{tag} origin {i}: a target is not a hypothesis")
+        weak = [i for i, f in facts.items() if f.get("use") == "PREMISE" and (f.get("same_source") or og.get(i, {}).get("hypothesis"))]
+        if a.get("E", {}).get("value") == "INDEPENDENT" and (weak or ass):
+            err(f"{tag} E: independent, but {', '.join(weak + list(ass))} are hypotheses or from the source of the outcome")
+        if not a.get("E", {}).get("note", "").strip():
+            err(f"{tag} E: no reason")
+        sdr = {x.get("ref"): x for x in a.get("sd", [])}
+        for r in m.get("derivation", []):
+            if r not in sdr:
+                err(f"{tag} sd: the derivation {r} has no SD correspondence")
+        for r, x in sdr.items():
+            w = f"{tag} sd {r}"
+            among(w, x.get("status"), SDS, "SD status")
+            if r not in mcs:
+                err(f"{w}: not a conclusion of the report")
+            if not x.get("note", "").strip():
+                err(f"{w}: no note")
+            refs(w, x.get("refs", []), need=x.get("status") != "OBSERVATION_ONLY")
+            if x.get("status") in ("SAME_INSTANCE", "SAME_SYSTEM") and not any(q.startswith(("TSCand.", "TSL2R.")) for q in x.get("refs", [])):
+                err(f"{w}: {x.get('status')} without a theorem on a TS-Σ member")
+        return ml
+
+    if r1 and [x.get("claim") for x in r1.get("assessments", [])] != [cl6.get("id")]:
+        err("l2-r1: the assessments are not the first report alone")
+    for a in r1.get("assessments", []):
+        assess(f"l2-r1 {a.get('claim')}", a, facts6, ass6, mcs6, v6.get("level", {}).get("overall"))
+        if len(a.get("reservations", [])) < 2 or len(a.get("verdict", [])) < 5:
+            err(f"l2-r1 {a.get('claim')}: the verdict and its two reservations are missing")
+    reps = {rp.get("claim", {}).get("id"): rp for rp in la.get("reports", [])}
+    if la and sorted(x.get("claim") for x in la.get("assessments", [])) != sorted(reps):
+        err("l2-ii-a assessments: not every report, by the method of TD-L2-R1")
+    for a in la.get("assessments", []):
+        rp = reps.get(a.get("claim"), {})
+        assess(f"l2-ii-a assessment {a.get('claim')}", a, {f.get("id"): f for f in rp.get("facts", [])},
+               {x.get("id"): x for x in rp.get("assumptions", [])}, {c.get("id"): c for c in rp.get("conclusions", [])},
+               rp.get("level", {}).get("overall"))
+    for x in la.get("metrics", []):
+        rp = reps.get(x.get("report"))
+        if rp is None:
+            err(f"l2-ii-a metrics: {x.get('report')} is not a report")
+            continue
+        u = next((y for y in la.get("usage", []) if y.get("report") == x.get("report")), {})
+        got = {"theorems_new": sum(1 for c in rp.get("conclusions", []) if c.get("new")),
+               "theorems_reused": sum(1 for c in rp.get("conclusions", []) if not c.get("new")),
+               "assumptions": len(rp.get("assumptions", [])), "definitions_new": len(u.get("new_definitions", []))}
+        for k, v in got.items():
+            if x.get(k) != v:
+                err(f"l2-ii-a metrics {x.get('report')}: {k} is {x.get(k)}, the report has {v}")
+    if la and sorted(x.get("report") for x in la.get("metrics", [])) != sorted(reps):
+        err("l2-ii-a metrics: not every report")
+    if la:
+        among("l2-ii-a unified semantics", la.get("unified_semantics", {}).get("answer"), ["YES", "PARTIAL", "NO"], "answer")
+    if r1:
+        for i in [t.get("id") for t in r1.get("tasks", [])] + MLV + REQS + list(ORG) + SDS + ["TSL2R.skip_sd", "TSL2R.sd_contrast"]:
+            if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report10):
+                err(f"{REPORT10}: does not name {i}")
+        for a in la.get("assessments", []):
+            if not re.search(rf"{re.escape(a.get('claim', ''))}.*{a.get('M', {}).get('level')}", report9):
+                err(f"{REPORT9}: does not give the mechanism level of {a.get('claim')}")
+
     # Σ-P1: case ids only in the historical correspondence
     for n in FILES:
         if n == "historical-correspondence":
             continue
         for m in sorted(set(CASE.findall(json.dumps(reg[n], ensure_ascii=False)))):
             err(f"{n}.json: names the case {m}")
-    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3), (REPORT4, report4), (REPORT5, report5), (REPORT6, report6), (REPORT7, report7), (REPORT8, report8), (REPORT9, report9)]:
+    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3), (REPORT4, report4), (REPORT5, report5), (REPORT6, report6), (REPORT7, report7), (REPORT8, report8), (REPORT9, report9), (REPORT10, report10)]:
         for m in sorted(set(CASE.findall(text))):
             err(f"{name}: names the case {m}")
 
@@ -2010,8 +2177,8 @@ def main():
     global IVBOTH
     if "--ivboth" in sys.argv:
         IVBOTH = sys.argv[sys.argv.index("--ivboth") + 1]
-    reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9 = load()
-    errs = check(reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9)
+    reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9, report10 = load()
+    errs = check(reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9, report10)
     if "--report" in sys.argv:
         print("\n".join(summary(reg)))
     for e in errs:
