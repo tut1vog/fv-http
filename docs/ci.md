@@ -1,6 +1,6 @@
 # CI：增量的代码层证明
 
-本文说明 CI 中三个实现的 VST 证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`，[`vst-link.md`](vst-link.md)）怎样只构建输入变了的部分，以及为什么没有重新构建的结果在当前提交下仍然成立。其余检查（编译、公理、冻结、审计、登记表与文档）合并到 main 之前在本地运行，CI 在 PR 上只核对通过记录和几项不需编译的检查，每日、手动与发布运行中全部重做一遍（第 11 节）。
+本文说明 CI 中三个实现的 VST 证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`，[`vst-link.md`](vst-link.md)）怎样只构建输入变了的部分，以及为什么没有重新构建的结果在当前提交下仍然成立。其余检查（编译、公理、冻结、审计、登记表与文档）在 GitHub 上运行：PR 标为可评审后跑一遍，合入 main 之前对将要成为 main 的那个提交再跑一遍，每日、手动与发布运行中全部重做（第 11 节）。
 
 ## 1. 目标与指纹
 
@@ -98,9 +98,9 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 `check-vacuous.py`、`ar-collect.py --check` 与 PES 1.0 的冻结比对的结果，只取决于它们加载的编译产物、所读的文件和脚本本身（`scripts/audit-cache.py` 列出每项的全部输入）。`scripts/pr-check.py` 在本地据此决定是否运行：
 
-- 相对最新的 main 没有任何输入改动时，跳过：main 的内容由提交它的 PR 检查过，每日运行再查一遍。改动包括未提交与未跟踪的文件；有文件被删除、输入清单或改动无法确定时，照常运行。
+- 相对分出时的 main 没有任何输入改动时，跳过：main 的内容在合入前检查过，每日运行再查一遍。改动包括未提交与未跟踪的文件；有文件被删除、输入清单或改动无法确定时，照常运行。
 - 有改动时运行，通过后记进这台机器自己的账本（`~/.cache/fv-http/audit-ledger`）；同样的输入再次检查时直接取用结果。
-- `--full` 两样都不用。CI 没有这份账本，每日、手动与发布运行总是重新运行。
+- `--full` 两样都不用。CI 没有这份账本，总是重新运行。
 
 `ar-collect.py --check` 额外核对 `scripts/ar_rocq.py`、`registry/assets.json`、`registry/evidence/ar-local.json` 和证据中 `source_sha256`、`deps.inputs` 列出的源码。即使只改注释、编译产物相同，相关源码的哈希变化也会触发重采集。重采集时，`rocqchk` 与条目查询、定义图展开并行执行，日志分别记录三项耗时。
 
@@ -129,70 +129,93 @@ PES 1.0 的冻结比对与依赖记录比对（`scripts/check-pes-frozen.sh`，�
 
 - PR 只改自己研究线的片段文件，不碰生成区域。不同研究线的分支改的是不同文件，不会在入口文档上冲突。
 - 片段不手写由机器计算的数目，而写占位符（如 `{{ar.evidence}} 条证据`），生成时由 `scripts/ar-delta.py` 从登记表算出填入。登记一条证据不再需要改任何片段，两个各自登记证据的分支也不会在数目上冲突；`ar-delta.py` 的 D01 拒绝片段中手写的数目，即使数目正确。
-- AR 报告中由脚本从登记表生成的区域（`docs/ar-i.md`、`ar-ii.md` 的统计，`ar-iii.md` 的证据表，`ar-final.md` 除历史回放外的生成部分）同样处理：`entry-docs.py generate` 一并重新生成，PR 不提交，合并后由 main 生成。`pr-check.py` 先在工作区中重新生成，再运行各项 AR 检查，最后把生成的文本还原，所以检查的仍是登记表给出的文本。以前每登记一条 CI 作业或外部证据，这几张表都要在 PR 中重写，并行的分支总在同几行上冲突。
+- AR 报告中由脚本从登记表生成的区域（`docs/ar-i.md`、`ar-ii.md` 的统计，`ar-iii.md` 的证据表，`ar-final.md` 除历史回放外的生成部分）同样处理：`entry-docs.py generate` 一并重新生成，PR 不提交，合入时生成。`pr-check.py` 先在工作区中重新生成，再运行各项 AR 检查，最后把生成的文本还原，所以检查的仍是登记表给出的文本。以前每登记一条 CI 作业或外部证据，这几张表都要在 PR 中重写，并行的分支总在同几行上冲突。
 - `pr-check.py` 还检查片段能拼成入口文档，并且 PR 没有手改或提交生成区域与派生区域（与 PR 基点比较）；`scripts/test_entry_docs.py` 有 17 个用例（第 10 节）。生成时还检查仓库首页 `README.md` 没有生成区域：README 由人工维护，研究成果只进 `docs/results.md`。
 - 检查入口文档中的定理陈述与模块名（`check-readme-theorems.py`）也在重新生成之后，所以检查的总是合并后会出现在 main 上的文本。
-- 合并后，`.github/workflows/entry-docs.yml` 在 main 上重新生成并提交（提交者 `github-actions[bot]`）；派生区域依赖登记表、源码与证据，所以它在 main 的每次推送后都运行，没有变化时直接结束。用 `GITHUB_TOKEN` 推送的提交不会再触发 CI；它的内容就是提交前已经检查过的文本。
+- 合入时由 `land.yml` 重新生成，和合并结果放在同一批提交里一起检查、一起进入 main（第 11 节）。以前是合并后由 `entry-docs.yml` 另推一个提交，每合并一个 PR，main 就变两次。`entry-docs.yml` 只在手动合并之后还起作用；它用 `GITHUB_TOKEN` 推送，不会再触发 CI。
 - 片段拼接的结果逐字节等于拆分前的文档（迁移时已核对）。README 的四个生成区域迁到 `docs/results.md` 时，同样核对了片段拼出的文本与迁移后的文档一致。
 
 ## 10. Runner 与合并要等的检查
 
 账户同时只有 20 台 Runner，标准机器只有 16 GB 内存。各次运行做的事：
 
-| 任务 | PR | 推到 main | 每日、手动、发布 |
+| 任务 | PR | 合入之后的 main | 每日、手动、发布 |
 | --- | --- | --- | --- |
-| `fast`：`pr-check.py` 的 `static` 组（只读源码与历史，不编译），并核对本地检查的通过记录 | 运行，约 1 分钟 | 不运行 | `static` 组在 `audit` 中运行 |
+| `fast`：`pr-check.py` 的 `static` 组（只读源码与历史，不编译） | 运行，约 1 分钟；草稿 PR 只有这一项 | 不运行 | `static` 组在 `checks` 中运行 |
 | `vst-plan`、VST 目标、`nginx-e2e` 与四个汇总 | 不运行 | 输入没有验证过的目标 | 全部，不复用 |
 | `validation`（独立来源对照、真实 nginx 对照） | 不运行 | 输入改变时 | 运行 |
-| `build`、`self-tests`、`audit`（`pr-check.py` 的各组，每组一台） | 不运行，合并前在本地跑 | 不运行 | 运行，不复用 |
+| `checks`（`checks.yml`：`pr-check.py` 的各组，每组一台） | 可评审的 PR 运行，检查的是与当前 main 合并的结果 | 不运行，`land.yml` 已对同一个提交跑过；不经 `land.yml` 推到 main 的提交在这里补跑 | 运行 |
 
-- 没有设置分支保护。PR 上的 `fast` 通过就可以合并。
+- 没有设置分支保护。合入 main 用 `land.yml`（第 11 节），不直接点合并。
 - **main 变红时先修好，再合并下一个改到同一处的 PR。** VST、`nginx-e2e` 与 `validation` 的错误要到合并之后才看得到。改动这些目标输入的人在合并后查看那次 main 运行的结果，失败就马上修正或撤回。失败的目标不会写入账本，之后每次推送都会重新构建它，main 一直是红的，直到修好。
 - 改到 VST 单元时，可以先在本地构建那个单元（第 7 节），避免把错误带进 main。`e2e/*.v` 中 Rocq 9.1 不支持的写法由 `static` 组中的 `check-e2e.py --closure` 直接拒绝。
-- `validation` 的输入包括被抽取程序的 Require 闭包中的理论文件，由 `scripts/ci-scope.py` 按这次推送改动的文件决定；改动无法确定时运行。检查器自己的回归测试同样按改动决定是否在本地运行。
+- `validation` 的输入包括被抽取程序的 Require 闭包中的理论文件，由 `scripts/ci-scope.py` 按这次推送改动的文件决定；改动无法确定时运行。检查器自己的回归测试在本地同样按改动决定是否运行，在 GitHub 上总是运行。
 - 只关乎排版、不影响证明或证据的规则（例如 README 的字数）不放进 CI。
 - `nginx-unit` 同时最多 8 台，给其他运行留出 Runner。
 - 同一个 PR 推送新提交时，旧运行整体取消（工作流级 `concurrency`）；main 上同一目标同时只构建一次。后到的运行如果没有改这个目标，推迟给正在构建它的运行，不再排队；改了它的才排队（第 3 节）。
 
-## 11. 合并到 main 之前在本地检查
+## 11. 分支、检查与合入 main
 
-**研究分支随时推送，完整检查只在合并到 main 时要求。** 各研究线平时推送到自己的长期分支，只跑与改动相关的检查，不需要通过记录；到关键节点（[`CONTRIBUTING.md`](../CONTRIBUTING.md)）才合并最新的 main，跑一次完整检查，再合并。长期开着的 PR 在此之前显示 `fast` 失败是正常的，它表示还不能合并。
+开发在分支上进行，检查在 GitHub 上进行，main 只由 `land.yml` 推进。三者互不等待。
 
-**能在本地自查的，合并前在本地跑完，不依赖 CI。** PR 都由开发者的机器发起，那里本来就编译过全部证明。一周的统计（2026-12-15 至 12-22）中，543 次 PR 运行有 44 次失败，其中只有 5 次是证明本身的问题（两次出在 VST），其余是名单和证据记录没同步、检查脚本出错、Runner 内存耗尽等。
+| 阶段 | 做什么 | GitHub 运行什么 |
+| --- | --- | --- |
+| 研究分支，没有 PR | 随时推送；不需要合并 main，不需要通过记录 | 无 |
+| 草稿 PR | 同上，用来展示进度 | `fast`，约 1 分钟 |
+| PR 标为可评审（ready for review） | 评审与下一阶段的开发同时进行 | 全部检查，对象是与当前 main 合并的结果；再次推送时取消旧的运行 |
+| 合入 | 请求 `land.yml`，可以一次合入几个 PR | 对候选提交跑全部检查，通过后把它推成 main |
 
-先合并最新的 main，然后：
+**合入。** 在 Actions 页面运行 `land`，填 PR 编号；或者：
 
 ```sh
-nix develop --command python3 scripts/pr-check.py          # scripts/build.sh，再跑全部检查
-nix develop --command python3 scripts/pr-check.py --full   # 同上，不跳过也不复用任何一项
-nix develop --command python3 scripts/pr-check.py axioms   # 只跑一组；--list 列出各组
+gh api -X POST repos/{owner}/{repo}/actions/workflows/land.yml/dispatches -f ref=main -f 'inputs[prs]=553 554'
 ```
 
-HEAD 不含最新的 main 时脚本直接停下，因为要检查的是合并后的结果。
+加 `-F 'inputs[dry-run]=true'` 时只检查，不改 main。每次合入做三件事：
 
-**通过记录与 hook。** 在没有未提交改动的工作区里全部通过后，脚本加一条空提交，说明里写着 `Pr-Check: tree <内容的哈希> on main <提交>`。之后内容一改，记录就不再对应，要重新检查。
+1. **候选提交**（`scripts/land.py`）：在当前的 main 上依次合并各 PR，生成入口文档，推到分支 `landing/candidate`。有冲突、是草稿、手改了生成区域时直接停下。
+2. **检查**：对候选提交运行 `checks.yml` 的全部组。各 PR 自己的运行留下的 dune 缓存会先取来，编译过的证明不再编译；审计全部重跑。
+3. **推进 main**：把**同一个提交**推成 main，不再合并一次。然后启动 main 的运行（VST、`nginx-e2e`、`validation`）。
 
-- PR 上的 `fast` 用 `pr-check.py --verify` 核对最后一条提交里的记录，没有或对不上就失败，这样的 PR 不能合并。
-- `scripts/hooks/pre-push` 对直接推送到 `main` 的内容做同样的核对，没有记录就拒绝；推送其他分支时只提示，不拒绝。它只读记录，不运行检查，所以推送不会变慢。
-- Git 不会随克隆启用 hook。`scripts/build.sh`（`pr-check.py` 先调用它）在 `core.hooksPath` 没有设置时把它设为 `scripts/hooks`；也可以手动运行 `git config core.hooksPath scripts/hooks`。
+任何一步失败，main 不变，各 PR 上会有一条说明。
 
-| 失败时 | 检查 |
+**已有的结果何时有效。** 检查结果只对它检查过的那个提交有效，这一点没有放宽。变的是顺序：合入请求排队，一次只处理一个，所以检查期间 main 不会变，结果到推送时一定还有效。分支上的检查结果只用来尽早发现问题，main 前进后不需要重跑，也不需要把 main 合并进分支；只有真的冲突时才需要。
+
+以前，要合入的内容必须包含最新的 main，而检查在各自的机器上进行。一个 PR 合并后，其他 PR 都要重新合并 main、重新检查。2026-12-22 的 17 个 PR（535 至 551）共合并 main 26 次，从第一次为合入而合并 main 到真正合入，累计 10.1 小时，最长的一个 130 分钟。
+
+**约定。**
+
+- 合入用合并提交，不压缩。这样同一个长期分支可以继续开发，之后用新的 PR（或仍然开着的同一个 PR）再次合入，不会与自己已合入的内容冲突。
+- 只在关键节点合入，几条线同时到达时一次合入。几个一起失败时逐个合入，找出出错的那个。
+- **改动 `.github/workflows/` 的 PR 要手动合并**：`GITHUB_TOKEN` 无权推送工作流的改动。等它自己的检查通过、没有合入在进行时再合并；推到 main 后 `ci.yml` 会再检查一遍。
+- 仓库属于个人账户，用不了 GitHub 自带的合并队列（只提供给组织的仓库），所以由 `land.yml` 实现。
+
+**在本地**只需跑与改动有关的部分，尽早发现错误：
+
+```sh
+nix develop --command python3 scripts/pr-check.py axioms   # 只跑一组；--list 列出各组
+nix develop --command python3 scripts/pr-check.py          # scripts/build.sh，再跑全部检查
+nix develop --command python3 scripts/pr-check.py --full   # 同上，不跳过也不复用任何一项
+```
+
+| 在本地失败时 | 检查 |
 | --- | --- |
-| 不能合并 | 编译与回归语料；整库公理检查；全部冻结清单（Profile v1/v2/3.0、SD、ES、INV、IL、IP、PS、PES、旧证明陈述、端到端陈述、EV 与 EVAL 的冻结项）；各研究线脚本；`check-vacuous`、独立性检查；计划、账本与 EVAL 检查器的自测 |
-| 列为“reported”，应在同一个 PR 中修正，否则每日运行失败 | 资产登记表与 CI 作业证据（`ar-*.py`，EVAL 除外）、`ar-collect`、入口文档片段、文档引用的定理陈述、EV 证据记录之间的一致性、PC 证据表（`pc-accept.sh`）、证明项依赖记录（`impl-deps-term`、`ev-term-deps`），以及这些检查器自己的测试 |
+| 脚本失败 | 编译与回归语料；整库公理检查；全部冻结清单（Profile v1/v2/3.0、SD、ES、INV、IL、IP、PS、PES、旧证明陈述、端到端陈述、EV 与 EVAL 的冻结项）；各研究线脚本；`check-vacuous`、独立性检查；计划、账本与 EVAL 检查器的自测 |
+| 只列为“reported”，在 GitHub 上同样算失败 | 资产登记表与 CI 作业证据（`ar-*.py`，EVAL 除外）、`ar-collect`、入口文档片段、文档引用的定理陈述、EV 证据记录之间的一致性、PC 证据表（`pc-accept.sh`）、证明项依赖记录（`impl-deps-term`、`ev-term-deps`），以及这些检查器自己的测试 |
 
-- 不在这份清单里的只有 VST、`nginx-e2e` 与 `validation`：前两者用另一套工具链（含非自由的 CompCert），编译以小时计；`validation` 要构建真实的 nginx。它们在合并后的 main 与每日运行中检查（第 10 节）。
-- 每日运行（UTC 18:17）用同一份清单在干净的机器上从头检查一遍，任何一项失败都让它失败。漏跑本地检查，或两个各自通过的 PR 合在一起才出错，最多晚一天发现。冻结条目被就地改写要与旧提交比较才看得出，所以每日运行的 EVAL 检查以三天前的 main 为基准。
+- 不在这份清单里的只有 VST、`nginx-e2e` 与 `validation`：前两者用另一套工具链（含非自由的 CompCert），编译以小时计；`validation` 要构建真实的 nginx。它们在合入后的 main 与每日运行中检查（第 10 节）。
+- 每日运行（UTC 18:17）用同一份清单从头检查一遍。冻结条目被就地改写要与旧提交比较才看得出，所以每日运行的 EVAL 检查以三天前的 main 为基准。
 - `scripts/build.sh` 编译全部证明：`theories/` 用全部核；nginx 桥接中加载连接模型 `PCNgxConn` 的十几个文件各要 8 到 10 GB，每 12 GB 内存一个任务；其余桥接文件最多约 5.3 GB，每 6 GB 一个任务。直接 `dune build` 在 16 GB、4 核的机器上从零编译会耗尽内存。
 - 命令逐条运行，单条最多占约 9.5 GB 内存；检查器自测只用 Python，并行运行。
-- `scripts/test_pr_check.py` 核对：冻结与公理检查都会让脚本失败；每日运行包含每一组，PR 只有 `static` 组与通过记录；记录只对应它检查过的内容；hook 拒绝没有记录的内容推送到 main，不拦其他分支；跳过与复用的条件。
+- `scripts/build.sh` 与 `pr-check.py` 都把 `DUNE_CACHE` 设为 `enabled`，与 CI 相同，避免两种设置交替使用时重新编译。
+- `scripts/test_pr_check.py` 核对：冻结与公理检查都会让脚本失败；`checks.yml` 包含每一组；`land.yml` 推到 main 的就是检查过的那个提交，检查没有通过就不推；跳过与复用的条件。`scripts/test_land.py` 核对候选提交的构造与拒绝条件。
 
 ## 12. 缓存配额
 
 GitHub 给每个仓库 10 GB 缓存，超出时先删最久未用的。dune 缓存一份约 1.5 GB，以前每个 PR 的每次推送都存一份，几份就占满配额，把 VST 工具链（约 0.7 GB，重建要 14 到 19 分钟）和 `e2e/nginx` 的分层缓存挤掉。现在：
 
-- **dune 缓存只由 main 上的每日与手动运行保存**，键取自源码内容，源码没变就不再存。main 上的 `validation` 从最近的一份开始增量编译。
-- **同一次运行内用工件传递**：`build` 把编译后的 dune 缓存打包成工件 `dune-cache`（保留一天，不占缓存配额），审计与 `validation` 任务用 `.github/actions/restore-dune-cache` 取出。取不到时给出警告并从头编译，结果不受影响。
+- **dune 缓存只由 main 上的运行（每日、手动与合入）保存**，键取自源码内容，源码没变就不再存。PR 的运行只读取它。main 上的 `validation` 从最近的一份开始增量编译。
+- **同一次运行内用工件传递**：`build` 把编译后的 dune 缓存打包成工件 `dune-cache`（保留一天，PR 的保留三天，供 `land.yml` 取用；不占缓存配额），审计任务和全量运行的 `validation` 用 `.github/actions/restore-dune-cache` 取出。取不到时给出警告并从头编译，结果不受影响。
 - **`prune-caches`** 在 main 的运行中删除较旧的 dune 与 e2e 分层缓存，各留最新两份。只有这个任务有 `actions: write` 权限，它不在 PR 上运行。
 
 新增大体积缓存之前先算配额：`gh api repos/{owner}/{repo}/actions/cache/usage`。

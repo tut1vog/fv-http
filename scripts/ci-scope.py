@@ -21,7 +21,7 @@ usage: ci-scope.py --event EVENT [--base REV] [--root DIR]
 import argparse, fnmatch, glob, os, re, subprocess, sys
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-CI = [".github/workflows/ci.yml", "scripts/ci-scope.py"]
+CI = [".github/workflows/*", "scripts/ci-scope.py"]
 PATHS = {                       # fnmatch: * also crosses directories
     "ar_tests": CI + ["registry/*", "scripts/ar-*", "scripts/ar_*", "scripts/test_ar_*", "docs/ar-*", "docs/asset-registry.md",
                       "scripts/entry-docs.py", "scripts/test_entry_docs.py",

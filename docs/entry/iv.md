@@ -384,8 +384,8 @@
 | --- | --- | --- |
 | `MachStage.mach_ok` | `h1_headers_to_hdr_list` 的标签机，读成头部阶段与 trailer 阶段，满足 `StagesOk`；头部之后的检查可以是任意函数 | `mcfg_ok` |
 | `MachStage.mach_total`、`MachStage.mach_fun` | 每个缓冲区恰好有一个结果：完成、等待或错误 | 前者：`mcfg_ok`。不是 C 函数终止 |
-| `MachStage.body_head` | 从 `http_msg_rqbefore` 开始，C 代码到达阶段结果所描述的 `return` | H8e 的前提；`mcfg_ok`；全新的调用 |
+| `MachStage.body_head` | 从 `http_msg_rqbefore` 开始，C 代码到达标签机的结局 `f` 所描述的 `return`；阶段结果是 `f` 的投影，后处理（H8f）与返回时的缓冲区（H8k7）不在结论内 | H8e 的前提；`mcfg_ok`；全新的调用 |
 | `MachObs.mach_result`、`MachObs.mach_finished` | `HapObs` 关于结束的运行的定理在这两个阶段上成立 | `mcfg_ok` |
-| `MachWit.wit_cfg`、`MachWit.mach_run` | 前提可以同时成立；分三段到达的带 trailer 的 chunked 请求有结束的运行 | 见证用的解析函数 |
+| `MachWit.wit_cfg`、`MachWit.mach_run` | 前提可以同时成立；分三段到达的带 trailer 的 chunked 请求有结束的运行 | 语义实例的见证：字段值解析与后处理都是为见证写的，不是 C 函数 |
 | `HapObs.hstage_progress`、`HapObs.hstage_kind` | 没有结束也没有出错时有下一次调用；等待、出错、继续三者互斥 | `StageTotal`；`StageFun` |
 | `HapWit.mute_ok`、`HapWit.mute_empty` | 从不给出结果的阶段也满足 `StagesOk`，所以覆盖性要单独证明 | — |

@@ -28,7 +28,7 @@
 nix develop                    # Rocq 9.3、stdlib、stdpp、dune、OCaml（版本由 flake.lock 固定）
 scripts/build.sh               # 编译全部证明与抽取（dune build，按内存限制并行）
 dune test --force              # 回归语料
-python3 scripts/check-axioms.py   # 没有 Admitted / 公理；提交前的全部检查：python3 scripts/pr-check.py
+python3 scripts/check-axioms.py   # 没有 Admitted / 公理；全部检查：python3 scripts/pr-check.py
 
 # 代码层证明（各自的工具链；CompCert 是非自由软件，需要 NIXPKGS_ALLOW_UNFREE=1 --impure）
 nix develop --impure .#nginx   --command make -C implementations/nginx -j3
@@ -36,13 +36,12 @@ nix develop --impure .#haproxy --command make -C implementations/haproxy
 nix develop .#vst --command bash implementations/curl/setup.sh && nix develop .#vst --command make -C implementations/curl
 ```
 
-检查提交前在本地运行；PR 上的 CI 只有约 1 分钟的快检查，代码层证明在合并后的 main 上构建，每日再由 CI 全部重做一遍。三个实现的代码层证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`）从干净检出用各自的工具链构建，不依赖任何其他仓库（[`implementations/README.md`](implementations/README.md)）。代码层证明按目标增量构建：只构建输入指纹没有被 main 上的可信运行验证过的目标，nginx 每个单元一台 Runner；每日定时、手动触发和发布时全量构建（[`docs/ci.md`](docs/ci.md)）。
+全部检查由 GitHub 在 PR 上和合入前运行；代码层证明在合入后的 main 上构建，每日再由 CI 全部重做一遍。三个实现的代码层证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`）从干净检出用各自的工具链构建，不依赖任何其他仓库（[`implementations/README.md`](implementations/README.md)）。代码层证明按目标增量构建：只构建输入指纹没有被 main 上的可信运行验证过的目标，nginx 每个单元一台 Runner；每日定时、手动触发和发布时全量构建（[`docs/ci.md`](docs/ci.md)）。
 
-## 提交前
+## 推送与合入 main
 
-- **研究分支随时推送。** 每条研究线默认提交并推送到自己的长期分支，推送前只跑与改动相关的检查（例如 `make check-td`、`pr-check.py <组>`），不要求完整检查记录，也不因 main 有更新而重跑。只在关键节点合并到 main：阶段闭合或冻结、其他研究线需要这部分成果，或研究负责人要求。
-- **合并到 main 之前做一次完整检查，在本地跑完，不依赖 CI。** 提交改动，合并最新的 main，再运行 `nix develop --command python3 scripts/pr-check.py`。它编译全部证明，检查公理、冻结、审计、登记表与文档；通过后自动加一条空提交作为记录。然后推送、开 PR（[`docs/ci.md`](docs/ci.md) 第 11 节）。
-- 没有通过记录的 PR 在 CI 上会失败，不能合并。仓库自带的 pre-push hook 只拒绝把没有记录的内容直接推送到 main，推送其他分支时只提示；`scripts/build.sh` 与 `pr-check.py` 运行时自动启用它。
-- PR 上的 CI 约 1 分钟，通过就可以合并。VST、`nginx-e2e` 与 `validation` 在合并后的 main 上运行：**改到它们的输入时，合并后要查看那次 main 运行；main 变红时先修好，再合并下一个改到同一处的 PR。**
-- 列为“reported”的项目不让脚本失败，但会让每日运行失败，应在同一个 PR 中修正。
+- **研究分支随时推送。** 每条研究线推送到自己的长期分支，推送前只跑与改动相关的检查（例如 `make check-td`、`pr-check.py <组>`）。不需要合并 main，不需要通过记录。
+- **完整检查由 GitHub 运行。** 开发中的 PR 保持草稿，只跑约 1 分钟的 `fast`；阶段完成后标为可评审，GitHub 跑全部检查，评审和下一阶段的开发同时进行。
+- **合入 main 用 `land` 工作流，不直接点合并。** 它把一个或几个 PR 合到当前的 main 上，对结果跑全部检查，再把这个提交推成 main；请求依次处理，所以不会因为别人先合入而重跑（[`docs/ci.md`](docs/ci.md) 第 11 节）。只在关键节点合入：阶段闭合或冻结、其他研究线需要这部分成果，或研究负责人要求。
+- VST、`nginx-e2e` 与 `validation` 在合入后的 main 上运行：**改到它们的输入时，合入后要查看那次 main 运行；main 变红时先修好，再合入下一个改到同一处的 PR。**
 - 新增文件在 [`docs/structure.md`](docs/structure.md) 中加一行说明。

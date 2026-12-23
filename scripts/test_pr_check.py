@@ -7,7 +7,7 @@ spec = importlib.util.spec_from_file_location("pr_check", os.path.join(HERE, "pr
 P = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(P)
 REPORT = {"records"}                    # the groups with report commands only
-FULL_EVENTS = ("schedule", "workflow_dispatch", "release")
+EVENTS = ("", "pull_request", "push", "landing") + P.FULL_EVENTS
 
 
 def run(groups, event, failing=(), changed=None, **kw):
@@ -30,8 +30,8 @@ class Tests(unittest.TestCase):
     def test_a_failure_never_stops_the_others(self):
         for g, cs in P.GROUPS.items():
             for level, cmd, *when in cs:
-                for ev in ("",) + FULL_EVENTS:
-                    if when == ["local"] and ev:
+                for ev in EVENTS:
+                    if when == ["base"] and ev in P.FULL_EVENTS:
                         continue
                     bad, rep, seen, _ = run([g], ev, [cmd.replace("{base}", "BASE")])
                     self.assertTrue(bad if level == "block" or ev else rep, (cmd, ev))
@@ -59,6 +59,10 @@ class Tests(unittest.TestCase):
             self.assertIn("test_", seen[i[0] + 1])
             self.assertIn("entry-docs.py reset --base BASE", seen[-1])
         self.assertFalse([c for c in run(["records"], "schedule")[2] if "--base" in c])     # nothing to compare with
+        seen = " ".join(run(["records"], "landing")[2])                 # the commit has the generated text
+        self.assertIn("ar-final.py compat --base BASE", seen)
+        self.assertNotIn("check-pr", seen)
+        self.assertNotIn("reset", seen)
         self.assertFalse([c for c in run(["corpus"], "")[2] if "entry-docs" in c])
 
     def test_self_tests_follow_the_changed_files(self):
@@ -131,41 +135,6 @@ class Tests(unittest.TestCase):
             self.assertEqual(P.changed_files(root, "HEAD~1"), {"a", "b", "c", "new"})
             self.assertIsNone(P.changed_files(root, "nosuch"))
 
-    def test_record(self):
-        """A pass counts for exactly the content and the main it was made on."""
-        with tempfile.TemporaryDirectory() as root:
-            def git(*a):
-                return subprocess.run(["git", "-C", root, *a], check=True, capture_output=True, text=True).stdout.strip()
-            git("init", "-q", "-b", "x"); git("config", "user.name", "t"); git("config", "user.email", "t@t")
-            def commit(name):
-                open(os.path.join(root, name), "w").close()
-                git("add", name); git("commit", "-qm", name)
-                return git("rev-parse", "HEAD")
-            main = commit("a")
-            commit("b")
-            self.assertIn("records no pass", P.verify("HEAD", root))
-            self.assertTrue(P.record(main, root))
-            self.assertIsNone(P.verify("HEAD", root))
-            passed, line = git("rev-parse", "HEAD"), git("log", "-1", "--format=%B").splitlines()[-1]
-            commit("c")
-            self.assertIn("records no pass", P.verify("HEAD", root))
-            git("commit", "-q", "--allow-empty", "-m", line)            # an old record on new content
-            self.assertIn("content changed", P.verify("HEAD", root))
-            git("checkout", "-q", "--orphan", "other"); other = commit("d")
-            git("checkout", "-q", "x")
-            git("commit", "-q", "--allow-empty", "-m", P.RECORD.format(tree=git("rev-parse", "HEAD^{tree}"), main=other))
-            self.assertIn("not part of the branch", P.verify("HEAD", root))
-            self.assertIn("no such commit", P.verify("nosuch", root))
-
-            # the hook: main needs a record, another branch does not; a deletion or a tag is not checked
-            os.makedirs(os.path.join(root, "scripts"))
-            shutil.copy(os.path.join(HERE, "pr-check.py"), os.path.join(root, "scripts"))
-            def hook(sha, ref="refs/heads/main"):
-                return subprocess.run([os.path.join(HERE, "hooks/pre-push"), "origin", "url"], cwd=root, capture_output=True,
-                                      text=True, input=f"refs/heads/x {sha} {ref} {'0' * 40}\n").returncode
-            self.assertEqual([hook(passed), hook(main), hook("0" * 40), hook(main, "refs/tags/v"), hook(main, "refs/heads/x")],
-                             [0, 1, 0, 0, 0])
-
     def test_side_by_side(self):
         """The real runner: every result is reported, the output of a failure is shown."""
         old = P.GROUPS["self-tests"]
@@ -186,23 +155,32 @@ class Tests(unittest.TestCase):
                     self.assertTrue(os.path.isfile(os.path.join(P.REPO, f)), f)
 
     def test_ci(self):
-        """The full runs run every group.  A pull request runs one job: the group static and the record."""
-        with open(os.path.join(P.REPO, ".github/workflows/ci.yml")) as f:
-            s = f.read()
-        jobs = dict(zip(*[iter(re.split(r"^  ([\w-]+):\n", s[s.index("\njobs:\n"):], flags=re.M)[1:])] * 2))
-        fast = jobs.pop("fast")
-        self.assertIn("    if: github.event_name == 'pull_request'\n", fast)
-        self.assertEqual(re.findall(r"scripts/pr-check\.py (static|--\S+)", fast), ["static", "--verify"])
+        """checks.yml runs every group.  ci.yml calls it for a pull request that is ready, a full run and a push that
+        no landing made; land.yml for the commit it then pushes, and only pushes when it passed."""
+        def jobs(name):
+            with open(os.path.join(P.REPO, ".github/workflows", name)) as f:
+                s = f.read()
+            return dict(zip(*[iter(re.split(r"^  ([\w-]+):\n", s[s.index("\njobs:\n"):], flags=re.M)[1:])] * 2))
         groups = []
-        for name, body in jobs.items():
-            if re.search(r"^    needs:", body, re.M) is None:               # the others need one of these
-                self.assertIn("    if: github.event_name != 'pull_request'", body, name)
-            if "scripts/pr-check.py" not in re.sub(r"^\s*#.*", "", body, flags=re.M):
-                continue
-            self.assertIn("    if: github.event_name != 'pull_request' && github.event_name != 'push'\n", body, name)
+        for name, body in jobs("checks.yml").items():
+            self.assertIsNone(re.search(r"^    (if|continue-on-error):", body, re.M), name)
+            self.assertIn("ref: ${{ inputs.ref }}", body)
             m = re.search(r"^        group: \[(.*)\]", body, re.M)
             groups += m.group(1).split(", ") if m else re.findall(r"scripts/pr-check\.py ([a-z0-9-]+) ", body)
         self.assertEqual(sorted(groups), sorted(P.GROUPS))
+
+        ci = jobs("ci.yml")
+        self.assertEqual(re.findall(r"scripts/pr-check\.py (\S+)", ci["fast"]), ["static"])
+        self.assertIn("uses: ./.github/workflows/checks.yml", ci["checks"])
+        self.assertIn("!inputs.before && (github.event_name != 'pull_request' || !github.event.pull_request.draft)\n", ci["checks"])
+        for name in ("vst-plan", "scope"):
+            self.assertIn("    if: github.event_name != 'pull_request'\n", ci[name])
+
+        land = jobs("land.yml")
+        self.assertIn("ref: ${{ needs.candidate.outputs.sha }}", land["checks"])
+        self.assertIn("needs: [candidate, checks]\n    if: ${{ !inputs.dry-run }}\n", land["land"])
+        self.assertIn('git push origin "$SHA:refs/heads/main"', land["land"])
+        self.assertIn("SHA: ${{ needs.candidate.outputs.sha }}", land["land"])
 
 
 if __name__ == "__main__":

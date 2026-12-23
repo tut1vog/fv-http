@@ -1,29 +1,21 @@
 #!/usr/bin/env python3
 """Every check of the repository but the VST builds, nginx-e2e and
-`validation`, on the author's machine (docs/ci.md §11).  Run it before a pull
-request is merged into main; work saved on a branch needs only the checks of
-what it changed.
+`validation` (docs/ci.md §11).  GitHub runs it: on a pull request that is ready
+for review, on the commit a landing is about to make main (land.yml), and every
+day.  Nothing has to be run here before a push; what the change touches is
+worth running, e.g. one group.
 
-  python3 scripts/pr-check.py              inside `nix develop`: scripts/build.sh, then every check
+  python3 scripts/pr-check.py GROUP...     only these groups, inside `nix develop`
+  python3 scripts/pr-check.py              scripts/build.sh, then every group
   python3 scripts/pr-check.py --full       the same, skipping and reusing nothing
-  python3 scripts/pr-check.py GROUP...     only these groups
-  python3 scripts/pr-check.py --verify REV was the content of REV checked?
   python3 scripts/pr-check.py --list
 
-A pass of all groups on a clean tree is recorded as an empty commit whose
-message names the tree (RECORD).  CI refuses a pull request that does not end
-in such a commit, and repeats only the group `static` there;
-scripts/hooks/pre-push asks for the record on a push to main, not on other
-branches.  CI runs every group once a day.
+On GitHub every failing command fails the run.  Here a failing `report` command
+(registry, evidence records, documents) is only shown; a failing `block`
+command (the compiler, the axioms, the freezes, the proof audits, the checkers'
+own tests) fails the run.
 
-HEAD must contain the current origin/main.  A failing `block` command fails
-the run: the compiler, the axioms, the freezes, the proof audits, the
-checkers' own tests.  A failing `report` command (registry, evidence records,
-documents) is only shown, but it fails the daily run: fix it in the same pull
-request.
-
-Two kinds of command do not always run locally (--full runs them, and so
-does CI every day):
+Two kinds of command do not always run here (--full and GitHub run them):
   - the checkers' own tests, when no file they test changed since origin/main
     (scripts/ci-scope.py);
   - the audits in AUDIT, when none of their inputs (scripts/audit-cache.py)
@@ -33,12 +25,15 @@ does CI every day):
 One command at a time, the largest taking about 9.5 GB; the checkers' own
 tests, which are small, side by side.
 """
-import argparse, concurrent.futures, importlib.util, os, re, shlex, subprocess, sys, time
+import argparse, concurrent.futures, importlib.util, os, shlex, subprocess, sys, time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# (level, command[, when]).  when: "local" / "ci" = only there; "ar_tests",
-# "vst_tests" = locally only if that scope of scripts/ci-scope.py changed.
+# (level, command[, when]).  when: "base" = compares with main, so not in a
+# full run; "branch" = also not on a landing, whose commit has the generated
+# text; "ar_tests", "vst_tests" = locally only if that scope of
+# scripts/ci-scope.py changed.
+FULL_EVENTS = ("schedule", "workflow_dispatch", "release")
 GROUPS = {
     # reads the sources and the history only: under a minute, no build, so CI
     # repeats it on every pull request
@@ -57,6 +52,7 @@ GROUPS = {
         ("block", "python3 scripts/test_check_iv_layers.py"),
         ("block", "python3 scripts/test_pr_check.py"),
         ("block", "python3 scripts/test_ci_scope.py"),
+        ("block", "python3 scripts/test_land.py"),
     ],
     # regression corpus (extracted parser)
     "corpus": [("block", "dune test --force")],
@@ -115,9 +111,9 @@ GROUPS = {
         ("report", "python3 scripts/ar-graph.py check"),
         ("report", "python3 scripts/ar-evidence.py check"),
         ("report", "python3 scripts/ar-delta.py check"),
-        ("report", "python3 scripts/ar-delta.py report --base {base} --gate", "local"),
+        ("report", "python3 scripts/ar-delta.py report --base {base} --gate", "base"),
         ("report", "python3 scripts/ar-final.py check"),
-        ("report", "python3 scripts/ar-final.py compat --base {base}", "local"),
+        ("report", "python3 scripts/ar-final.py compat --base {base}", "base"),
         ("report", "python3 scripts/ar-ci.py check"),                    # CI evidence against the GitHub API
         ("report", "python3 scripts/impl-deps-term.py"),                 # docs/assurance-closure.md
         ("report", "python3 scripts/ev-term-deps.py --check"),           # docs/ev-v5.md (EV-F08)
@@ -128,9 +124,9 @@ GROUPS = {
 # Around the groups that read the generated text of the documents: it is made
 # as main will make it after the merge, and taken back (docs/ci.md §9).
 GENERATED = {"self-tests", "records"}
-BEFORE = [("report", "python3 scripts/entry-docs.py check-pr --base {base}", "local"),
+BEFORE = [("report", "python3 scripts/entry-docs.py check-pr --base {base}", "branch"),
           ("report", "python3 scripts/entry-docs.py generate")]
-AFTER = [("report", "python3 scripts/entry-docs.py reset --base {base}", "local")]
+AFTER = [("report", "python3 scripts/entry-docs.py reset --base {base}", "branch")]
 
 # Groups whose commands run side by side: Python only, on copies of the repository.
 PARALLEL = {"self-tests"}
@@ -197,7 +193,7 @@ def plan(group, event, scope=None):
     out = []
     for level, cmd, *when in GROUPS[group] if isinstance(group, str) else group:
         w = when[0] if when else None
-        if w == "local" and event or w == "ci" and not event:
+        if w in ("base", "branch") and event in FULL_EVENTS or w == "branch" and event == "landing":
             continue
         skip = w in ("ar_tests", "vst_tests") and not event and scope is not None and not scope[w]
         out.append((level, cmd, "nothing it tests changed" if skip else None))
@@ -281,45 +277,14 @@ def run(groups, event, base, env=None, root=REPO, call=None, full=False):
     return bad, rep
 
 
-# The record of a pass: a line of the message of an empty commit, so it names
-# the tree of the commit that carries it.
-RECORD = "Pr-Check: tree {tree} on main {main}"
-
-
-def verify(rev, root=REPO):
-    """Why the content of rev was not checked, or None if it was."""
-    msg, tree = git(root, "log", "-1", "--format=%B", rev), git(root, "rev-parse", f"{rev}^{{tree}}")
-    if msg is None or tree is None:
-        return f"{rev}: no such commit"
-    m = re.findall("^" + RECORD.format(tree="([0-9a-f]{40})", main="([0-9a-f]{40})") + "$", msg, re.M)
-    if not m:
-        return f"{rev[:12]}: its last commit records no pass of scripts/pr-check.py"
-    if m[-1][0] != tree.strip():
-        return f"{rev[:12]}: the content changed after scripts/pr-check.py passed"
-    if git(root, "merge-base", "--is-ancestor", m[-1][1], rev) is None:
-        return f"{rev[:12]}: the recorded main {m[-1][1][:12]} is not part of the branch"
-    return None
-
-
-def record(main, root=REPO):
-    tree = git(root, "rev-parse", "HEAD^{tree}").strip()
-    return git(root, "commit", "--allow-empty", "--no-verify", "-q", "-m",
-               "pr-check passed\n\n" + RECORD.format(tree=tree, main=main)) is not None
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("groups", nargs="*", metavar="GROUP")
     ap.add_argument("--full", action="store_true", help="skip and reuse nothing")
     ap.add_argument("--event", default="", help="the GitHub event (CI)")
     ap.add_argument("--base", default="", help="the base commit (default: where HEAD left origin/main)")
-    ap.add_argument("--verify", metavar="REV", help="exit 0 if REV records a pass for its content")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args(argv)
-    if a.verify:
-        why = verify(a.verify)
-        print(f"pr-check: {why or a.verify[:12] + ': checked'}")
-        return 1 if why else 0
     if a.list:
         for g, cs in GROUPS.items():
             for c in cs:
@@ -333,29 +298,17 @@ def main(argv=None):
         if git(REPO, "fetch", "-q", "origin", "main:refs/remotes/origin/main") is None:
             print("pr-check: could not fetch origin/main; comparing with the copy here")
         base = base or (git(REPO, "merge-base", "origin/main", "HEAD") or "").strip()
-        tip = (git(REPO, "rev-parse", "origin/main") or "").strip()
-        if not a.groups and base != tip:
-            print("pr-check: HEAD does not contain the current origin/main: merge it first, so that the result merged is the one checked")
-            return 1
+    os.environ.setdefault("DUNE_CACHE", "enabled")      # as scripts/build.sh: the other setting rebuilds everything
     if not a.groups and subprocess.run(["scripts/build.sh"], cwd=REPO).returncode:
         print("pr-check: the build failed"); return 1
     groups = a.groups or list(GROUPS)
     head = (git(REPO, "rev-parse", "--short=12", "HEAD") or "").strip()
-    tree = (git(REPO, "rev-parse", "HEAD^{tree}") or "").strip()
     dirty = "" if a.event or not (git(REPO, "status", "--porcelain") or "").strip() else " with uncommitted changes"
     bad, rep = run(groups, a.event, base or "origin/main", full=a.full)
-    lines = [f"- FAILED: `{c}`" for c in bad] + [f"- reported, fails the daily run: `{c}`" for c in rep]
+    lines = [f"- FAILED: `{c}`" for c in bad] + [f"- reported, fails on GitHub: `{c}`" for c in rep]
     if not bad:
         lines.append(f"pr-check: {'all' if not a.groups else ' '.join(groups)} passed at {head}{dirty} (main {base[:12]})")
     print("\n".join(lines))
-    if not bad and not a.event and not a.groups:
-        clean = not (git(REPO, "status", "--porcelain") or "").strip() and (git(REPO, "rev-parse", "HEAD^{tree}") or "").strip() == tree
-        if dirty or not clean:
-            print("pr-check: not recorded: commit the changes and run it again")
-        elif record(base):
-            print("pr-check: recorded in a new empty commit: push the branch")
-        else:
-            print("pr-check: the pass could not be recorded: git commit failed"); return 1
     if a.event and bad and os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write("\n".join(lines) + "\n")

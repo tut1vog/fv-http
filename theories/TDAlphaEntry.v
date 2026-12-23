@@ -24,6 +24,12 @@
       [one_refuted]: a refuted language does not stop the other.
     - [migrate]: evidence of the full-history contract becomes evidence of
       v1.0; establishment carries, refutation does not.
+    - TD-F40.  [conflicts], [consistent]; [consistent_iff]: the check passes
+      iff the evidence is well-formed.  [submitAlpha]: the formal entry for
+      evaluation; [submit_eligible], [submit_ineligible]: a registration that
+      is not well-formed is reported with its conflicts and is never an
+      evaluation result; [submit_sound].  [conflict_readers],
+      [conflict_writers]: both directions.
 
     No axiom. *)
 
@@ -155,6 +161,54 @@ Section Entry.
     destruct (scope a); try contradiction; destruct (scope a'); try contradiction;
       destruct (gen_w a'), (fst (d_gen_r a')), (fst (d_rfc_w a')), (rfc_r a'); reflexivity.
   Qed.
+  (** ** TD-F40: eligibility for evaluation *)
+  Inductive side := Writers | Readers.
+  (** Each pair of items whose component-level states differ, with both states. *)
+  Definition cnum {P} (e : evid P) : nat := match e with Out => 1 | Unrep => 2 | _ => 0 end.
+  Definition conflicts (a : AlphaEvidence) : list (side * estate * estate) :=
+    (if cnum (gen_w a) =? cnum (rfc_w a) then [] else [(Writers, state (gen_w a), state (rfc_w a))]) ++
+    (if cnum (gen_r a) =? cnum (rfc_r a) then [] else [(Readers, state (gen_r a), state (rfc_r a))]).
+  Definition consistent (a : AlphaEvidence) : bool := match conflicts a with [] => true | _ => false end.
+
+  Lemma comp_eqb {P Q} (e : evid P) (f : evid Q) : (cnum e =? cnum f) = true <-> comp e = comp f.
+  Proof. destruct e, f; cbn; split; congruence. Qed.
+
+  Theorem consistent_iff a : consistent a = true <-> WellFormed a.
+  Proof.
+    unfold consistent, conflicts, WellFormed.
+    destruct (cnum (gen_w a) =? cnum (rfc_w a)) eqn:X, (cnum (gen_r a) =? cnum (rfc_r a)) eqn:Y; cbn;
+      pose proof (comp_eqb (gen_w a) (rfc_w a)) as CX; pose proof (comp_eqb (gen_r a) (rfc_r a)) as CY;
+      rewrite X in CX; rewrite Y in CY;
+      (split; [intros H; first [discriminate H|split; [apply CX|apply CY]; reflexivity]
+              |intros (A & B); first [reflexivity|apply CX in A; discriminate A|apply CY in B; discriminate B]]).
+  Qed.
+
+  (** The formal entry for evaluation: a well-formed registration gives its
+      report; any other gives the conflicts, with the raw evidence and the
+      internal report kept, and is not an evaluation result. *)
+  Inductive Submission := Eligible (r : AlphaReport) | Ineligible (c : list (side * estate * estate)) (r : AlphaReport).
+  Definition submitAlpha (a : AlphaEvidence) : Submission :=
+    match conflicts a with [] => Eligible (reportAlpha a) | c => Ineligible c (reportAlpha a) end.
+
+  Theorem submit_eligible a : (exists r, submitAlpha a = Eligible r) <-> WellFormed a.
+  Proof.
+    rewrite <- consistent_iff. unfold submitAlpha, consistent. destruct (conflicts a); split.
+    - intros _. reflexivity.
+    - intros _. eexists. reflexivity.
+    - intros (r & E). discriminate E.
+    - discriminate.
+  Qed.
+
+  Theorem submit_ineligible a : ~ WellFormed a -> exists c r, submitAlpha a = Ineligible c r /\ c <> [] /\ r = reportAlpha a.
+  Proof.
+    rewrite <- consistent_iff. unfold submitAlpha, consistent. destruct (conflicts a) as [|x c]; [tauto|].
+    intros _. exists (x :: c), (reportAlpha a). split; [reflexivity|split; [discriminate|reflexivity]].
+  Qed.
+
+  Corollary submit_sound a r : submitAlpha a = Eligible r -> joint r = Guaranteed -> SysSafe W R.
+  Proof.
+    unfold submitAlpha. destruct (conflicts a); [|discriminate]. intros E J. injection E as <-. exact (decideAlpha_sound a J).
+  Qed.
 End Entry.
 
 (** Evidence of the full-history contract, as evidence of v1.0. *)
@@ -188,6 +242,12 @@ Theorem conflict_reported : let a := AE W1 R1 (Est w1_gen) Out Unk (Est r1_rfc) 
   ~ WellFormed _ _ a /\ snd (d_gen_r _ _ a) = Conflict /\ v_gen _ _ a = Undecided.
 Proof. cbn zeta. split; [intros (_ & X); discriminate X|split; reflexivity]. Qed.
 
+(** The two directions of conflict are both reported, and neither is an
+    evaluation result, although the internal decision may guarantee. *)
+Theorem conflict_readers : let a := AE W1 R1 (Est w1_gen) Out Unk (Est r1_rfc) (Est r1_scope) in
+  submitAlpha _ _ a = Ineligible [(Readers, OUT_OF_SCOPE, ESTABLISHED)] (reportAlpha _ _ a).
+Proof. reflexivity. Qed.
+
 (** One language refuted, the other guarantees. *)
 Definition W2 := eq [msg_lf].
 Lemma w2_not_gen : ~ WritesAll GenMsg W2.
@@ -199,3 +259,8 @@ Qed.
 Theorem one_refuted : let a := AE W2 R1 (Ref w2_not_gen) Unk (Est (proj1 (proj1 lang_tradeoff))) (Est (readsAll_R _ _ (proj2 (proj1 lang_tradeoff)))) (Est r1_scope) in
   Final (gen_w _ _ a) /\ WellFormed _ _ a /\ decideAlpha _ _ a = Guaranteed.
 Proof. split; [exact I|split; [split; reflexivity|reflexivity]]. Qed.
+
+Theorem conflict_writers : let a := AE W2 R1 Out Unk (Est (proj1 (proj1 lang_tradeoff))) (Est (readsAll_R _ _ (proj2 (proj1 lang_tradeoff)))) (Est r1_scope) in
+  ~ WellFormed _ _ a /\ decideAlpha _ _ a = Guaranteed /\
+  submitAlpha _ _ a = Ineligible [(Writers, OUT_OF_SCOPE, ESTABLISHED)] (reportAlpha _ _ a).
+Proof. cbn zeta. split; [intros (X & _); discriminate X|split; reflexivity]. Qed.

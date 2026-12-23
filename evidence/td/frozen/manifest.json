@@ -1,13 +1,14 @@
 {
  "schema": "td-frozen/1",
  "version": "TD-α v1.0",
- "status": "冻结候选：待研究负责人确认与 TD80 的 TD、JDC 验收；PR 554 的内容合并到 main 不代表冻结或验收，冻结提交在确认时登记",
+ "status": "冻结候选，冻结条件见研究负责人 2026-12-23 的验收：数学核心通过；TD-F40、TD-F41 整改与 JDC 复核完成后冻结，以最终合并提交为基线。目前 TD-F40、TD-F41 已整改，JDC 复核（TD80-B）对 PR 554 的 efe3e4fc 给出通过，最终检查（TD80-A）是合并的前提；通过后，PR 556 合入 main 的合并提交即冻结基线，标签 td-alpha-v1.0",
  "contract": "jdc-contract/1.1",
  "report": "docs/td-v1.0.md",
  "entry": [
   "TDAlphaEntry.AlphaEvidence",
   "TDAlphaEntry.decideAlpha",
-  "TDAlphaEntry.reportAlpha"
+  "TDAlphaEntry.reportAlpha",
+  "TDAlphaEntry.submitAlpha"
  ],
  "guarantee": "TDAlphaReach.GuarR",
  "writer_contract": "TDAlphaDef.WritesAll",
@@ -57,6 +58,16 @@
     "TDAlphaEntry.decideAlpha_stable",
     "TDAlphaEntry.migrate"
    ]
+  },
+  {
+   "rule": "评价资格：只有良构登记由 submitAlpha 给出 Eligible 并成为评价结果；非良构登记给出 Ineligible，附冲突项、原始证据与内部结果",
+   "refs": [
+    "TDAlphaEntry.consistent_iff",
+    "TDAlphaEntry.submitAlpha",
+    "TDAlphaEntry.submit_eligible",
+    "TDAlphaEntry.submit_ineligible",
+    "TDAlphaEntry.submit_sound"
+   ]
   }
  ],
  "evidence_states": [
@@ -67,6 +78,15 @@
   "UNREPRESENTED"
  ],
  "outputs": [
+  {
+   "output": "Eligible（评价报告）或 Ineligible（冲突项、原始证据、内部报告）；报告含五项证据各自的状态与证据来源等级（两个轴；等级取值 G-SPEC、G-IMPL、G-OBS、G-SAME、G-ASSUME（jdc-contract/1.1 的 C6），由提交者逐项登记）、适用域 RD-2、与独立结论比对的项目（TDAlphaMulti.from_contract：保证对应两个目标都为否，未决对应未知）",
+   "inputs": "五项证据",
+   "refs": [
+    "TDAlphaEntry.submitAlpha",
+    "TDAlphaMulti.from_contract",
+    "TDAlphaDef.state"
+   ]
+  },
   {
    "output": "Guaranteed 或 Undecided",
    "inputs": "五项证据",
@@ -82,10 +102,11 @@
    ]
   },
   {
-   "output": "未确立的事实及其状态",
+   "output": "未确立的事实及其状态：对每个语言，按 decideAlpha 使用的三项（写方、读方、范围，推导之后）调用 reasons",
    "inputs": "证据",
    "refs": [
-    "TDAlphaDef.reasons"
+    "TDAlphaDef.reasons",
+    "TDAlphaEntry.decideAlpha"
    ]
   },
   {
@@ -142,7 +163,9 @@
   "CS-34",
   "CS-35",
   "CS-36",
-  "CS-37"
+  "CS-37",
+  "CS-39",
+  "CS-40"
  ],
  "open": [
   "CS-11",
@@ -174,11 +197,14 @@
  "limitations": [
   "一写一读、一条连接，按 EA-1 至 EA-4",
   "只有两个语言，都在已形式化的请求片段上；RFC 转写只核对了十项",
-  "任何有限语言族都不完整（合成读方上证明）",
+  "L_alpha 不完整（TDAlphaReach.alpha_incomplete_R）；任何有限语言族都不完整，在无状态合成读方上证明",
   "没有「不安全」一值；合同被否定不推出系统不安全",
   "解释给不出 Q-CROSS、报文来源与拒绝和关闭的区别（后者只在有组件描述时）",
   "合同成立性的判定只有弱排中律方向的限制，算法可判定性没有结论",
-  "组件表示义务 17 项没有一项 PROVED；不作任何真实实现安全声明"
+  "组件表示义务 17 项没有一项 PROVED；不作任何真实实现安全声明",
+  "W 或 R 为空时保证空真成立；提交评价时须随保证登记：组件表示、存在执行、存在完成读取、行为覆盖",
+  "良构只比较两个语言的同一项，不比较范围项与读方项：两个读方项都为域外而范围为确立时算良构，结果仍是未决，不影响可靠性",
+  "存在一个共同语言、同时满足多个独立语言的合同、满足合并语言的合同是三件不同的事，互不替代；v1.0 的保证只指第一种（LRServe.conj_not_mixed，docs/lr-v2.md）"
  ],
  "change_rules": [
   "新增报文语言",
@@ -190,13 +216,13 @@
  ],
  "evidence_updates": "补充既有命题的证明与实现证据，登记为证据更新，候选定义不变",
  "files": {
-  "theories/TDAlpha.v": "8c840ccd6ed725321dcdb8a23b320cb610497e76d6f727c561b451933f9dea04",
-  "theories/TDAlphaDef.v": "2e899d91e50b02f9e4a5cb2acf6b88fabd33d7b25e6bbe7cb7cdcb0146765074",
-  "theories/TDAlphaMulti.v": "1b694df46fca8eb1c0dc4358393ebb25b1da50f91ebc3d886a4b3c85f0696982",
-  "theories/TDAlphaReach.v": "775a4ed04d6406c25282c3a87752dd57c0acbdc88ac33ea8cfad7377f2523cf5",
-  "theories/TDAlphaEntry.v": "5083826b81cb6a32736964ac266102272ef427e82463c38c7fd26bbecc806c8c",
-  "theories/TDContract.v": "fbb4a9e8184352c54c2decbb285f2077c0e135d18b413be9369bf525589e2528",
-  "theories/TDLayer.v": "c9b4553f0afa0b9febf1279f005c581134642b7cba13b2350a35e5b88ee74346"
+  "theories/TDAlpha.v": "1a86fdd066def4e7bfd41b81699a2d468354d3e6658abb84a1aad84bfaf1203f",
+  "theories/TDAlphaDef.v": "b981a3d34cb69c1bcf728c85fa44722f2261ffeaecc6c92af81abc46df4379f1",
+  "theories/TDAlphaMulti.v": "17f0384c237b3a60c9ffeeabee7a6ced4f5892d7c52e1d1d83ae5c497004bd5c",
+  "theories/TDAlphaReach.v": "5a79c452fb434b487cbc6df4275b5f834635b83fc8bcb7723ddefc18b5a28a82",
+  "theories/TDAlphaEntry.v": "d18dfe754ed7ead79b34723b790b602e8b4a965faeb3f72708b2bda63433eb7c",
+  "theories/TDContract.v": "88feddb2d942e606f7f586138ab9d44b2e26f617e62d3d287a4d3b12512b5c77",
+  "theories/TDLayer.v": "bee000e7bb2802c7fcfc07b6e955aeced5fbddb7fee53898035eeb99129caa35"
  },
  "partial": [
   "CS-17"
@@ -210,5 +236,37 @@
    "Spec"
   ],
   "note": "不在本清单中计算散列；它们的变化由各自的基线与冻结检查负责，影响 TD-α 时须重新审查"
- }
+ },
+ "contract_note": "本冻结候选对应 jdc-contract/1.1",
+ "hash_rule": "散列为文件原始字节的 SHA-256（TD-F41）",
+ "claim_versions": {
+  "全历史合同（v1.0 前身）": [
+   "CS-01",
+   "CS-02",
+   "CS-03",
+   "CS-04",
+   "CS-05",
+   "CS-06",
+   "CS-07",
+   "CS-08",
+   "CS-09",
+   "CS-10",
+   "CS-12",
+   "CS-14",
+   "CS-21",
+   "CS-22"
+  ],
+  "两个版本共用": [
+   "CS-15",
+   "CS-20",
+   "CS-23"
+  ],
+  "说明": "其余 PROVED 主张属于 v1.0；v1.0 的保证只引用 v1.0 与共用的主张（docs/td-v1.0.md 第 2 节）"
+ },
+ "submission_requirements": [
+  "组件表示：写方与读方如何表示为组件描述（IO-01 至 IO-17）",
+  "存在执行：W 与 R 都非空（TDAlphaMulti.sys_inhabited）",
+  "存在完成读取：至少一个执行读完写方的报文（TDAlphaMulti.NonDeg）",
+  "行为覆盖（GL-3）：写方集合 W 覆盖被比较写方的全部行为，读方族 R 覆盖被比较读方的全部行为与配置"
+ ]
 }

@@ -1,0 +1,163 @@
+# Every group of scripts/pr-check.py, on GitHub's machines (docs/ci.md §11).
+# Called by ci.yml (a pull request ready for review; the full runs) and by
+# land.yml (the commit that is about to become main).
+name: checks
+on:
+  workflow_call:
+    inputs:
+      event:
+        description: What scripts/pr-check.py is told (pull_request, landing or a full run's event)
+        type: string
+        required: true
+      ref:
+        description: The commit to check (default, the one of the calling run)
+        type: string
+        default: ''
+      base:
+        description: The main it is compared with (default, a pull request's base; three days ago in a full run)
+        type: string
+        default: ''
+      cache-runs:
+        description: Runs whose dune cache holds part of what is built here
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # dune's shared cache, keyed by flake.lock: a run rebuilds only what a
+  # change can affect.  `build` saves it on main.
+  DUNE_CACHE: enabled
+
+defaults:
+  run:
+    shell: nix develop --command bash -eo pipefail {0}
+
+jobs:
+  # Regression tests of the checkers themselves: no toolchain needed.
+  self-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0     # test_ar_final.py replays recorded commits
+      - env:
+          EVENT: ${{ inputs.event }}
+          BASE: ${{ inputs.base }}
+        run: |
+          base=$(scripts/check-base.sh "$EVENT" "$BASE")
+          python3 scripts/pr-check.py self-tests --event "$EVENT" --base "$base"
+
+  # Build once, run the quick checks, save the cache for the jobs below.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: cachix/install-nix-action@v31
+      # About 1.5 GB, of the 10 GB GitHub keeps per repository: only runs on
+      # main save it, once per state of the sources, and prune-caches keeps
+      # the newest two.  A copy per pull request evicted the VST toolchains
+      # and the e2e layers (docs/ci.md §12).
+      - uses: actions/cache/restore@v4
+        id: dune
+        with:
+          path: ~/.cache/dune
+          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-src-${{ hashFiles('dune-project', 'theories/**', 'implementations/**', 'common/**', 'extraction/**', 'validation/**', 'tests/**', 'examples/**') }}
+          restore-keys: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
+      # What the pull requests' own runs compiled.  dune's cache is addressed
+      # by the content of the inputs, so adding entries cannot make a changed
+      # file look built; without them the build is only slower.
+      - name: Add the dune caches of the pull requests' runs
+        if: inputs.cache-runs != ''
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.cache-runs }}
+        run: |
+          mkdir -p ~/.cache
+          for r in $RUNS; do
+            d="$RUNNER_TEMP/cache-$r"
+            if gh run download "$r" -R "$GITHUB_REPOSITORY" -n dune-cache -D "$d"; then
+              zstd -dc "$d/dune-cache.tar.zst" | tar -xf - -C ~/.cache --skip-old-files
+            else
+              echo "::notice::run $r left no dune cache"
+            fi
+            rm -rf "$d"
+          done
+      - name: Build proofs and extraction
+        id: compile
+        run: scripts/build.sh
+      - name: Regression corpus (scripts/pr-check.py)
+        env:
+          EVENT: ${{ inputs.event }}
+        run: python3 scripts/pr-check.py corpus --event "$EVENT"
+      - name: Trim the dune cache
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: dune cache trim --size=2GB
+      # The jobs below take the cache as an artifact of this run, which does
+      # not count towards the cache quota; land.yml takes a pull request's.
+      - name: Pack the dune cache for the jobs below
+        shell: bash
+        run: tar -cf - -C ~/.cache dune | zstd -q -T0 -o "$RUNNER_TEMP/dune-cache.tar.zst"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dune-cache
+          path: ${{ runner.temp }}/dune-cache.tar.zst
+          compression-level: 0
+          retention-days: ${{ inputs.event == 'pull_request' && 3 || 1 }}
+          overwrite: true
+      # Saved even when a check above fails, if everything compiled: what was
+      # built is still valid.
+      - uses: actions/cache/save@v4
+        if: >-
+          ${{ !cancelled() && steps.compile.outcome == 'success' && steps.dune.outputs.cache-hit != 'true' &&
+          github.ref == 'refs/heads/main' }}
+        continue-on-error: true
+        with:
+          path: ~/.cache/dune
+          key: ${{ steps.dune.outputs.cache-primary-key }}
+
+  # The other groups of scripts/pr-check.py, one job each: it lists the
+  # commands (docs/ci.md §10, §11).  All commands of a group run.
+  audit:
+    needs: build
+    name: ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # scripts/closed-lib.sh: `axioms` checks the axioms of every constant at
+      # once; the other scripts only check that their names are among them.
+      CLOSED_BY: check-axioms
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [static, axioms, lines-1, lines-2, vacuous, records]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0     # the EVAL anchors and ar-ci.py read the history
+      - uses: cachix/install-nix-action@v31
+      - uses: ./.github/actions/restore-dune-cache
+      - name: Build (from the cache)
+        run: scripts/build.sh
+      - name: ${{ matrix.group }}
+        env:
+          GROUP: ${{ matrix.group }}
+          EVENT: ${{ inputs.event }}
+          BASE: ${{ inputs.base }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(scripts/check-base.sh "$EVENT" "$BASE")
+          python3 scripts/pr-check.py "$GROUP" --event "$EVENT" --base "$base"

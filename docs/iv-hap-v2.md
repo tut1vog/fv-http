@@ -41,7 +41,7 @@
 | 标签机的出口（`WRES`） | C 的返回 | 阶段结果 | 说明 |
 | --- | --- | --- | --- |
 | `FErr`，缓冲区读完 | 0，写回状态与位置 | `HrWait` | 位置是 `h1m->next`；不消费字节 |
-| `FErr`，无效或表满 | -1、-2，写回 `err_state`、`err_pos` | `HrErr` | 状态与位置是 C 写入的值。拒绝 Transfer-Encoding 或 Content-Length 时，状态可以已经是 27（`H1_MSG_DATA`） |
+| `FErr`，无效或表满 | -1、-2，写回 `err_state`、`err_pos` | `HrErr` | 状态与位置是 C 写入的值。解析完成之后的检查也可以给出 `HrErr`，那时位置来自参数 `mpost`（H8f，IV-F34）。拒绝 Transfer-Encoding 或 Content-Length 时，状态可以已经是 27（`H1_MSG_DATA`） |
 | `FDone`，状态 26 | 消费的字节数 | `HrDone`，`MSize` | 标志含 `H1_MF_CHNK`，长度为 0 |
 | `FDone`，状态 27 | 同上 | `HrDone`，`MData` 或 `MDone` | 含 `H1_MF_CLEN` 时是定长正文；否则消息结束，长度为 0 |
 | `FNone` | — | 没有结果 | 步数不够，或走到配置以外的路径。已证明在本配置下不会一直如此 |
@@ -99,9 +99,26 @@ IV106 要求每个标签的转移只看已经走过的字节。这由 `MachExt.v
 
 | 连接 | 定理 | 内容 |
 | --- | --- | --- |
-| C 代码到阶段结果 | `body_head` | 在 H8e 的前提下，从 `http_msg_rqbefore` 标签开始，C 代码到达一个 `return`，返回值与写回的 `h1m` 就是阶段结果所描述的。证明不再含步数参数 |
+| C 代码到阶段结果 | `body_head` | 在 H8e 的前提下，从 `http_msg_rqbefore` 标签开始，C 代码到达一个 `return`，返回值与写回的 `h1m` 由标签机的结局 `f` 描述；阶段结果 `r` 是 `f` 的投影。证明不再含步数参数 |
 | 阶段到 `HStage`、`HapRun` | `mach_result`、`mach_finished`、`mach_streamed`、`mach_progress`（`MachObs.v`） | `HapObs` 的定理在标签机的阶段上成立 |
-| 运行存在 | `mach_run` | 一个 chunked POST，带 trailer，分三段到达，头部与数据都被切开，运行结束，正文与 trailer 正确 |
+| 运行存在（语义实例） | `mach_run` | 一个 chunked POST，带 trailer，分三段到达，头部与数据都被切开，运行结束，正文与 trailer 正确 |
+
+<a id="iv-f33"></a>
+**从 C 函数到阶段结果有两步（IV-F33）。**
+
+`C 函数` →(1) `f` →(2) `proj_head P X f` = `r`
+
+| 环节 | 依据 |
+| --- | --- |
+| (1) 返回值与写回的 `h1m` 对应 `f` | 机器证明 `body_head`，前提见 H8k1、H8k2 |
+| (2) 从 `f` 到 `r` | 数学定义，不是关于 C 的结论 |
+| `P` 对应真实的后处理函数 | 没有证明，H8f。它可以把完成的解析变成错误（`VErr`），也可以去掉正文（`VNoBody`） |
+| `X` 对应 C 返回时的缓冲区 | 没有证明，H8k7 |
+
+所以不能说 `r` 的全部字段都由 C 的后置条件证明。
+
+<a id="iv-f35"></a>
+**见证的等级（IV-F35）。** `mach_live`、`mach_run` 是“实现语义实例见证”：字段值解析用 `cc_wit`，后处理用 `P_wit`（头部一律通过，trailer 原样保留）。它们说明前提不是空的，不说明这个实例就是 HAProxy 默认配置下的 C 实现；具体的字段值解析函数（H8k1）与后处理（H8f）都还没有实例化。
 
 `body_head` 说的是每次头部调用，不是运行。运行中的正文步骤仍靠 H8k4 与 H8g，调用循环靠 H8j，所以还不能说一次真实的运行就是一个 `HapRun`。
 
