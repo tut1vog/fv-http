@@ -3254,6 +3254,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSRel.hs_rel_no`、`HSRel.hs_rel_not_yes` | 关系域上的 NO，**准入条件里只有「每次提交都是协议关系允许的解析」** | 域成员资格 |
 | `HSRel.hs_rel_nonvacuous` | 两跳、每跳两条请求、接收方就是整条关系的执行在域内且无走私 | 具体实例 |
 | `HSRel.rel_excludes_be_half`、`HSRel.rel_model_permits_violation` | 每五字节切一刀的接收方装得进同一套语义并到达不安全观察，但不满足准入条件 | 具体实例 |
+
+## HTTP 标准安全性 HS-IV-C1（HS101–HS110）
+
+见 [`hs-iv-c1-v1.md`](hs-iv-c1-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSResp.l_resp_ord`、`HSResp.l_resp_scope` | 响应只指向已提交的请求或正在接收的那一条；临时响应不越过最终响应的进度 | 无（对任意关系成立） |
+| `HSResp.l_final_before_commit` | 最终响应先于提交的状态可达（RFC 9110 §10.1.1）：模型没有预设响应在提交之后 | 具体实例 |
+| `HSResp.l_close_available` | 关闭动作在任何状态可用（不是 RFC 9112 §9.3 的关闭义务） | 无 |
+| `HSResp.l_committed_consumed` | 凡已提交的请求，其字节已完整逻辑消费（与响应无关） | 准入条件 + 发送方合规 |
+| `HSResp.life_rel_same_obs` | 生命周期域与 HS-IV-B 关系域的观察集合相同（跳数与逐跳观察） | 无 |
+| `HSResp.lpi_resp_blind` | 响应记账不进入 SD 观察：观察只是投影后状态的函数 | 无 |
+| `HSResp.rreach_to_lreach`、`HSResp.lreach_to_rreach` | 生命周期模型与 HS-IV-B 模型双向对应，响应事件在投影下是原地步 | 无 |
+| `HSResp.l_boundary` | 边界不变量迁移到生命周期域 | 准入条件 + 发送方合规 |
+| `HSResp.hs_resp_no`、`HSResp.hs_resp_not_yes` | 生命周期域上的 NO，**准入条件里没有任何安全谓词，也没有响应时机的假设** | 域成员资格 |
+| `HSResp.hs_resp_nonvacuous` | 两跳、每跳两条请求全部提交，请求 0 有临时响应、两条都已最终答复的执行在域内且无走私 | 具体实例 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
