@@ -3095,6 +3095,26 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `MachDemux.call_fresh` | 从起点开始的头部调用是对缓冲区的一次完整解析 | `mcfg_ok` |
 | `MachDemux.run_ok`、`MachDemux.run_refused`、`MachDemux.run_limited`、`MachDemux.run_cut`、`MachDemux.run_no_stream`、`MachDemux.run_undone` | 完整运行、其余四种结束、撤销后重新解析，各有实例 | 语义实例的见证 |
 
+## HTTP 标准安全性 HS-III-B（HS51–HS60）
+
+见 [`hs-iii-b-v1.md`](hs-iii-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSLife.frames_prefix_unique`、`HSLife.complete_prefix_eq` | 完整请求前缀无关：一条完整请求不是另一条的真前缀；同一段字节上的两条完整请求相等 | `SpecFrames` |
+| `HSLife.commit_at_message` | 消费了一条完整请求的提交，消费的就是发送方的下一条请求 | 域内报文都完整分帧 |
+| `HSLife.y_ends_only_commit`、`HSLife.y_commit_ends` | 只有提交事件改变读方观察；每次提交恰好新增一条读方报文 | — |
+| `HSLife.commits_complete_boundary_on_arrivals` | 同输入域、同接收方表示下，新义务给出边界性质（不是无限定的蕴含） | 函数式接收方，输入是 `Arrival` |
+| `HSLife.y_boundary` | 每个可达状态已提交的边界恰好是发送方累积边界的前 k 项 | 发送方报文完整分帧且非空，接收方满足 `CommitsComplete`（不需要 `PrefixStable`、不需要无状态或确定） |
+| `HSLife.xlen_xfull`、`HSLife.xfull_next`、`HSLife.xfull_spec` | 写出 n 字节时完整写出的报文条数的刻画 | — |
+| `HSLife.ypi_boundary`、`HSLife.hs_life_reduction`、`HSLife.hs_h1v6_no`、`HSLife.hs_h1v6_not_yes` | 可达状态的观察满足 `HopSI` 与 `Exclusive`；H1-v6 域上的 NO | 域成员资格 |
+| `HSLife.hs_h1v6_nonvacuous` | 两跳、每跳一条 Content-Length 与一条 chunked 请求的执行在 H1-v6 内，每跳取出两条且无走私 | 具体实例 |
+| `HSLife.prefix_rest_stable`、`HSLife.be_wobbly_rest_stable`、`HSLife.be_wobbly_not_prefix_stable` | 边界论证只需要剩余字节稳定；该削弱是严格的 | 具体实例 |
+| `HSLife.commits_complete_of_backend`、`HSLife.reader_commits_complete`、`HSLife.rd_count_complete`、`HSLife.be_spec_commits_complete` | 提交动作与某个 backend 一致的带状态接收方满足新义务；形式化接收方族（含带计数器的版本）在域内 | `BoundaryOn` 与 `RestStable`，`ws_colon` 为假 |
+| `HSLife.h1v6_strictly_wider` | 存在满足新义务却不在 `HSExec.XReader` 内的接收方：H1-v6 的接收方类严格更宽 | 具体实例 |
+| `HSLife.x_to_y`、`HSLife.x_in_h1v6` | H1-v5 的每条执行连同观察嵌入 H1-v6 | H1-v5 域 |
+| `HSLife.y_partial_write_safe`、`HSLife.ypi_can_violate`、`HSLife.rd_eager_not_complete` | 半条报文在路上不算违例；三字节就提交的接收方在可达状态上使 `HopSI` 不成立并违反义务 | 具体实例 |
+
 ## 具体实现验证 IV-III-FINAL（IV141–IV150）
 
 见 [`iv-hap-final.md`](iv-hap-final.md)。这些文件不加载 fv-http 的参考解析器、手写模型与候选。不修改任何冻结定义。
