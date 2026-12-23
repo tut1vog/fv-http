@@ -1,37 +1,49 @@
-(** * HS13-HS18 (file HSSend): a sender relation taken from the RFC 9112 field-line grammar
+(** * HS13-HS19 (file HSSend): H1-v2, a request sender relation taken from the RFC 9112 grammar
 
-    H1-v1 ([HSDomain]) writes every field line as [name:value] with no
-    optional whitespace ([H1Ser.field_ok] requires [trim v = v]).  RFC 9112
-    §5.1 defines
+    H1-v1 ([HSDomain]) writes one canonical layout: "name:value" with no
+    optional whitespace, chunk sizes from one function, no chunk
+    extensions, last chunk "0", and only [Transfer-Encoding: chunked].
+    This file replaces it by the sender relation [RfcSends] read off
+    RFC 9112 and RFC 9110 directly (docs/hs-ii-a-v1.md, HS11-HS13):
 
-        field-line = field-name ":" OWS field-value OWS
+    - field lines [field-name ":" OWS field-value OWS] (RFC 9112 §5.1):
+      [xfield_ok (n, v)] says the raw text [v] after the colon matches
+      [Grammar.field_line_rest], which is [OWS *field-content OWS]; the
+      field the line carries is [(n, trim v)] ([trimf]).  The same holds
+      for trailer lines (RFC 9112 §7.1.2);
+    - chunks [chunk-size [chunk-ext] CRLF chunk-data CRLF] with any size
+      spelling of the right value and any [chunk_ext], and a last chunk
+      [1*("0") [chunk-ext] CRLF] (RFC 9112 §7.1, [chunk3], [xchunks]);
+    - Transfer-Encoding any list of [transfer_coding] elements whose last
+      coding is chunked, with parameters, and no Content-Length (RFC 9112
+      §6.1, §6.2, [te_frames]); chunked at most once ([te_once], a MUST
+      kept in the relation, used by no proof);
+    - otherwise the H1-v1 rules on the carried fields: request-line in
+      the grammar, HTTP/1.1, [target_ok strict] (no userinfo, asterisk
+      only with OPTIONS), exactly one valid Host, Content-Length a single
+      [1*DIGIT] equal to the content length or absent with no content, no
+      CONNECT.
 
-    and RFC 9110 §5.6.3 lets a sender put optional whitespace there.  This
-    file widens the sender to the grammar itself, with the request-line,
-    the framing and the Host rule unchanged.
+    Results:
+    - [rfc_sends_roundtrip]: one RFC profile, [p_tc] ([strict] that
+      accepts codings before chunked and transfer-coding parameters),
+      reads every write back and stops at its end;
+    - [selfdelim_of_req]: a read-back by one profile gives
+      [HSMain.SelfDelim] (by [Ambiguity.req_unique]); [rfc_sends_selfdelim]
+      (HS18), [rfc_sends_nonempty] (HS15), [hs_h1v2_no] (HS19): NO on
+      H1-v2;
+    - [rfc_sends_allowed], [rfc_sends_accept_unique] (HS16): [Allowed]
+      accepts every H1-v2 write, and each of its accepts reads the written
+      request and stops at the end; [xw_ext_strict_rejects]: the strict
+      profile refuses some H1-v2 writes (501), which takes no request;
+    - [of_qw_bytes], [of_xw_sends], [of_qw_sends] (HS14): H1-v1, and the
+      intermediate OWS layer [xw_ok], sit inside H1-v2 with the same
+      bytes; [h1v2_strictly_larger], [hs_h1v2x_nonvacuous]: H1-v2 is
+      strictly larger and its domain is not empty.
 
-    - [xfield_ok (n, v)]: [n] is a [field_name] and the raw text [v] after
-      the colon matches [field_line_rest], which is exactly
-      [OWS *field-content OWS] ([Grammar.field_line_rest_g]).  The field
-      the line carries is [(n, trim v)] ([trimf]).
-    - [xw_ok w]: the request elements as [ReqFwd.qser_ok] (method, target,
-      no CONNECT), every field line [xfield_ok], exactly one Host and the
-      framing rules of [ReqFwd.qfr_ok] read on the carried fields.  These
-      are the same RFC sender MUSTs as H1-v1, read on the field values
-      the RFC defines, not on the raw line text.
-    - [xw_roundtrip]: the strict profile reads the written bytes back as
-      the request with the carried fields and stops right at their end.
-    - [selfdelim_of_req]: any sender class whose writes one RFC profile
-      reads back with the right remainder satisfies [HSMain.SelfDelim];
-      [xw_selfdelim] is the instance.  [hs_h1v2_no]: NO on the domain
-      H1-v2 (this sender, recipients inside [Allowed]).
-    - [h1v1_in_h1v2]: every H1-v1 write is an H1-v2 write with the same
-      bytes ([qw_xw]); [h1v2_strict]: H1-v2 is strictly larger, it
-      contains a write with OWS around a field value ([xw_ows_ok]).
-    - [xw_nonempty]: H1-v2 writes are never empty (HS15).
-
-    Chunk extensions, OWS inside trailer lines and transfer codings other
-    than [chunked] stay outside H1-v2 (docs/hs-ii-a-v1.md, HS11). *)
+    The intermediate layer [xw_ok] (OWS around field values over
+    [ReqFwd.qwrite]) is the first step of the handoff and is kept: it
+    shows OWS alone is covered with the reader being [strict]. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main Ambiguity H1Ser FwdSer ReqFwd
@@ -248,14 +260,6 @@ Qed.
 
 Lemma lff_chunk_ext : alpha_ok lff chunk_ext = true. Proof. vm_compute. reflexivity. Qed.
 
-(** A chunk is its extension text and its data; an empty data chunk is not
-    written (a zero size ends the content). *)
-Definition xchunk1 (hx : nat -> bytes) (c : bytes * bytes) : bytes :=
-  match snd c with [] => [] | _ :: _ => hx (length (snd c)) ++ fst c ++ CRLF_b ++ snd c ++ CRLF_b end.
-
-Definition xchunk_enc (hx : nat -> bytes) (cs : list (bytes * bytes)) (le : bytes) (tr : list field) : bytes :=
-  flat_map (xchunk1 hx) cs ++ x30 :: le ++ CRLF_b ++ flat_map ser_field tr ++ CRLF_b.
-
 Definition ext_ok (e : bytes) : bool := matchb chunk_ext e.
 
 Lemma flush_strict_raw_tr n v : xfield_ok (n, v) = true ->
@@ -289,85 +293,170 @@ Proof.
     + exact (IH _ _ false z (flush_strict_raw_tr n v Hn) Hfs).
 Qed.
 
-Theorem xchunk_roundtrip hx cs le tr y : hx_ok hx -> forallb (fun c => ext_ok (fst c)) cs = true ->
-  ext_ok le = true -> forallb xfield_ok tr = true ->
-  Chunked strict (xchunk_enc hx cs le tr ++ y) (concat (map snd cs)) (map trimf tr) y.
+
+(** ** Chunks as the RFC writes them
+
+    RFC 9112 §7.1:
+
+        chunked-body = *chunk last-chunk trailer-section CRLF
+        chunk        = chunk-size [ chunk-ext ] CRLF chunk-data CRLF
+        last-chunk   = 1*("0") [ chunk-ext ] CRLF
+
+    A chunk is the triple of its size text, its extension text and its
+    data.  The size text is any [chunk_size] whose value is the data
+    length (leading zeros included, and a different spelling in every
+    chunk); the data is not empty (a zero size is the last chunk).  The
+    last chunk is any run of zeros [zs] with an extension [le]. *)
+Definition chunk3 := (bytes * bytes * bytes)%type.
+
+Definition c3_data (c : chunk3) : bytes := snd c.
+
+Definition xch_ok (c : chunk3) : bool :=
+  match c with
+  | (hs, e, d) => matchb chunk_size hs && (hex_value hs =? length d) && negb (is_nil d) && ext_ok e
+  end.
+
+Definition xch_bytes (c : chunk3) : bytes :=
+  match c with (hs, e, d) => hs ++ e ++ CRLF_b ++ d ++ CRLF_b end.
+
+Definition xchunks (cs : list chunk3) (zs le : bytes) (tr : list field) : bytes :=
+  flat_map xch_bytes cs ++ zs ++ le ++ CRLF_b ++ flat_map ser_field tr ++ CRLF_b.
+
+Lemma lff_zeros : alpha_ok lff zeros = true. Proof. vm_compute. reflexivity. Qed.
+
+Theorem xchunks_roundtrip cs zs le tr y :
+  forallb xch_ok cs = true -> matchb zeros zs = true -> ext_ok le = true -> forallb xfield_ok tr = true ->
+  Chunked strict (xchunks cs zs le tr ++ y) (concat (map c3_data cs)) (map trimf tr) y.
 Proof.
-  intros Hx Hcs Hle Htr. unfold ext_ok in *. apply matchb_spec in Hle. induction cs as [|[e d] cs IH].
-  - assert (E : xchunk_enc hx [] le tr ++ y = (x30 :: le) ++ CR :: LF :: (flat_map ser_field tr ++ CRLF_b ++ y))
-      by (unfold xchunk_enc, CRLF_b; cbn [flat_map]; repeat (cbn [app]; repeat rewrite <- app_assoc); reflexivity).
+  intros Hcs Hz Hle Htr. unfold ext_ok in *. apply matchb_spec in Hle, Hz.
+  induction cs as [|[[hs e] d] cs IH].
+  - assert (E : xchunks [] zs le tr ++ y = (zs ++ le) ++ CR :: LF :: (flat_map ser_field tr ++ CRLF_b ++ y))
+      by (unfold xchunks, CRLF_b; cbn [flat_map]; repeat (cbn [app]; repeat rewrite <- app_assoc); reflexivity).
     rewrite E. cbn [concat map].
-    assert (Hz : matches zeros [x30]) by (apply matchb_spec; reflexivity).
-    apply (C_last strict _ (flat_map ser_field tr ++ CRLF_b ++ y) [x30] le).
-    + apply (line_strict_chunk (x30 :: le)). constructor; [reflexivity|exact (alpha_ok_sound _ _ _ lff_chunk_ext Hle)].
+    apply (C_last strict _ (flat_map ser_field tr ++ CRLF_b ++ y) zs le).
+    + apply line_strict_chunk. apply Forall_app.
+      split; [exact (alpha_ok_sound _ _ _ lff_zeros Hz)|exact (alpha_ok_sound _ _ _ lff_chunk_ext Hle)].
     + exact Hz.
     + exact Hle.
     + change (map trimf tr) with ([] ++ map trimf tr). apply xser_trailer_ok; [reflexivity|exact Htr].
-  - cbn [forallb fst] in Hcs. apply andb_true_iff in Hcs as [He Hcs]. apply matchb_spec in He.
-    specialize (IH Hcs). unfold xchunk_enc in IH |- *. cbn [flat_map concat map snd]. destruct d as [|b d'].
-    + cbn [xchunk1 snd app]. exact IH.
-    + destruct (Hx (length (b :: d')) ltac:(simpl; lia)) as [Hs Hv].
-      rewrite <- (app_assoc (xchunk1 hx (e, b :: d'))).
-      set (hs := hx (length (b :: d'))) in *.
-      set (rest := flat_map (xchunk1 hx) cs ++ x30 :: le ++ CRLF_b ++ flat_map ser_field tr ++ CRLF_b) in *.
-      assert (E : (xchunk1 hx (e, b :: d') ++ rest) ++ y =
-                  (hs ++ e) ++ CR :: LF :: ((b :: d') ++ CR :: LF :: (rest ++ y))).
-      { unfold xchunk1. cbn [snd fst]. fold hs. unfold CRLF_b. rewrite <- ?app_assoc. cbn [app].
-        rewrite <- ?app_assoc. reflexivity. }
-      rewrite E. eapply C_chunk.
-      * apply line_strict_chunk. apply Forall_app.
-        split; [exact (alpha_ok_sound _ _ _ lff_chunk_size Hs)|exact (alpha_ok_sound _ _ _ lff_chunk_ext He)].
-      * exact Hs.
-      * exact He.
-      * rewrite Hv. simpl. lia.
-      * symmetry. exact Hv.
-      * reflexivity.
-      * exact IH.
+  - cbn [forallb xch_ok] in Hcs. rewrite !andb_true_iff in Hcs.
+    destruct Hcs as [[[[Hs Hv] Hne] He] Hcs]. apply matchb_spec in Hs, He. apply Nat.eqb_eq in Hv.
+    specialize (IH Hcs). unfold xchunks in IH |- *. cbn [flat_map concat map c3_data snd].
+    rewrite <- (app_assoc (xch_bytes (hs, e, d)) (flat_map xch_bytes cs)).
+    set (rest := flat_map xch_bytes cs ++ zs ++ le ++ CRLF_b ++ flat_map ser_field tr ++ CRLF_b) in *.
+    assert (E : (xch_bytes (hs, e, d) ++ rest) ++ y = (hs ++ e) ++ CR :: LF :: (d ++ CR :: LF :: (rest ++ y))).
+    { unfold xch_bytes, CRLF_b. rewrite <- ?app_assoc. cbn [app]. rewrite <- ?app_assoc. reflexivity. }
+    rewrite E. eapply C_chunk.
+    + apply line_strict_chunk. apply Forall_app.
+      split; [exact (alpha_ok_sound _ _ _ lff_chunk_size Hs)|exact (alpha_ok_sound _ _ _ lff_chunk_ext He)].
+    + exact Hs.
+    + exact He.
+    + rewrite Hv. destruct d; [discriminate Hne|cbn; lia].
+    + symmetry. exact Hv.
+    + reflexivity.
+    + exact IH.
 Qed.
+
+(** ** Transfer codings
+
+    RFC 9112 §6.1: [Transfer-Encoding = #transfer-coding]; "If any
+    transfer coding other than chunked is applied to a request's content,
+    the sender MUST apply chunked as the final transfer coding"; "A
+    sender MUST NOT apply the chunked transfer coding more than once";
+    RFC 9112 §6.2: "A sender MUST NOT send a Content-Length header field
+    in any message that contains a Transfer-Encoding header field".
+
+    [te_frames]: the list read from the carried fields is a non-empty list
+    of [transfer_coding] elements whose last coding is chunked, and there
+    is no Content-Length.  Codings before chunked (gzip, deflate, an
+    extension coding) and parameters are allowed; the grammar of
+    [transfer_coding] is the RFC's.  [te_once]: the MUST about applying
+    chunked once.  It is part of [RfcSends] so that the relation is the
+    RFC's, but no proof below uses it. *)
+Definition te_elems (gs : list field) : list bytes := list_elems (field_values s_transfer_encoding gs).
+
+Definition te_frames (gs : list field) : Prop :=
+  te_elems gs <> [] /\ Forall (matches transfer_coding) (te_elems gs) /\
+  last (map coding_name (te_elems gs)) [] = s_chunked /\ field_values s_content_length gs = [].
+
+Definition te_once (gs : list field) : Prop :=
+  length (filter (bytes_eqb s_chunked) (map coding_name (te_elems gs))) = 1.
+
+(** The recipient choices of [Spec.Profile] that a write with codings
+    before chunked, or with transfer-coding parameters, meets: RFC 9112
+    §6.1 (a coding other than chunked: "SHOULD respond with 501" if not
+    understood, otherwise framed by chunked), §7 (parameters on chunked
+    "SHOULD be treated as an error"), §7.2 (parameters on a compression
+    coding, the same).  [p_tc] is [strict] with exactly these three
+    choices taken the accepting way.  It is one RFC profile among others;
+    nothing below assumes a recipient takes it: [selfdelim_of_req] needs
+    only one profile that reads the write back. *)
+Definition p_tc : Profile :=
+  mkProfile false false false false false false false false false false false true
+            false false false false false false false false false true false true.
+
+Lemma strict_le_tc : profile_le strict p_tc.
+Proof. apply profile_le_strict. Qed.
 
 (** ** RfcSends: the H1-v2 sender *)
 
-Inductive xfr := XLen | XChunk (cs : list (bytes * bytes)) (le : bytes) (tr : list field).
+Inductive xfr := XLen | XChunk (cs : list chunk3) (zs le : bytes) (tr : list field).
 
-Record xwrite := mkXw { xw_hx : nat -> bytes; xw_m : bytes; xw_t : bytes; xw_fs : list field; xw_fr : xfr; xw_body : bytes }.
+Record xwrite := mkXw { xw_m : bytes; xw_t : bytes; xw_fs : list field; xw_fr : xfr; xw_body : bytes }.
 
-Definition xpayload (hx : nat -> bytes) (fr : xfr) (body : bytes) : bytes :=
-  match fr with XLen => body | XChunk cs le tr => xchunk_enc hx cs le tr end.
+Definition xpayload (fr : xfr) (body : bytes) : bytes :=
+  match fr with XLen => body | XChunk cs zs le tr => xchunks cs zs le tr end.
 
-Definition xtr (fr : xfr) : list field := match fr with XLen => [] | XChunk _ _ tr => map trimf tr end.
+Definition xtr (fr : xfr) : list field := match fr with XLen => [] | XChunk _ _ _ tr => map trimf tr end.
 
 Definition xw_bytes (w : xwrite) : bytes :=
   xw_m w ++ SP :: xw_t w ++ SP :: s_HTTP11 ++ CRLF_b ++ flat_map ser_field (xw_fs w) ++ CRLF_b ++
-  xpayload (xw_hx w) (xw_fr w) (xw_body w).
+  xpayload (xw_fr w) (xw_body w).
 
 Definition xfr_ok (gs : list field) (fr : xfr) (body : bytes) : Prop :=
   match fr with
   | XLen => field_values s_transfer_encoding gs = [] /\ cl_ok gs body = true
-  | XChunk cs le tr =>
-      field_values s_transfer_encoding gs = [s_chunked] /\ field_values s_content_length gs = [] /\
-      concat (map snd cs) = body /\ forallb (fun c => ext_ok (fst c)) cs = true /\ ext_ok le = true /\
-      forallb xfield_ok tr = true
+  | XChunk cs zs le tr =>
+      te_frames gs /\ te_once gs /\ concat (map c3_data cs) = body /\
+      forallb xch_ok cs = true /\ matchb zeros zs = true /\ ext_ok le = true /\ forallb xfield_ok tr = true
   end.
 
 (** HS13: the sender relation of H1-v2. *)
 Definition RfcSends (w : xwrite) : Prop :=
-  hx_ok (xw_hx w) /\ xser_ok (xw_m w) (xw_t w) (xw_fs w) = true /\ xfr_ok (map trimf (xw_fs w)) (xw_fr w) (xw_body w).
+  xser_ok (xw_m w) (xw_t w) (xw_fs w) = true /\ xfr_ok (map trimf (xw_fs w)) (xw_fr w) (xw_body w).
 
 Definition rs_req (w : xwrite) : request :=
   mkRequest (xw_m w) (xw_t w) (1, 1) (map trimf (xw_fs w)) (xw_body w) (xtr (xw_fr w)).
 
-Theorem rfc_sends_roundtrip w y : RfcSends w ->
-  Req strict (xw_bytes w ++ y) (rs_req w) y (negb (persistent 1 (map trimf (xw_fs w)))).
+Lemma rs_head m t fs z : xser_ok m t fs = true ->
+  Head strict ((m ++ SP :: t ++ SP :: s_HTTP11) ++ CR :: LF :: (flat_map ser_field fs ++ CRLF_b ++ z))
+       (m, t, (1, 1)) (map trimf fs) z.
 Proof.
-  destruct w as [hx m t fs fr body]. unfold RfcSends, xw_bytes, rs_req. cbn [xw_hx xw_m xw_t xw_fs xw_fr xw_body].
-  intros (Hx & Hok & Hfr). unfold xser_ok in Hok. rewrite !andb_true_iff in Hok.
-  destruct Hok as [[[[[Hm Ht] Htg] Hfs] Hho] Hcn].
-  apply matchb_spec in Hm, Ht.
-  set (gs := map trimf fs) in *.
+  intros Hok. unfold xser_ok in Hok. rewrite !andb_true_iff in Hok.
+  destruct Hok as [[[[[Hm Ht] _] Hfs] _] _]. apply matchb_spec in Hm, Ht.
   assert (Hv : matches HTTP_version s_HTTP11) by (apply matchb_spec; reflexivity).
-  assert (Hb : Body strict 1 gs (xpayload hx fr body ++ y) body (xtr fr) y false).
-  { destruct fr as [|cs le tr]; cbn [xpayload xtr] in *.
-    - destruct Hfr as [Hte Hcl]. unfold cl_ok in Hcl.
+  eapply H_start.
+  - apply pline_strict. apply Forall_app. split; [exact (alpha_ok_sound _ _ _ lff_method Hm)|].
+    constructor; [reflexivity|]. apply Forall_app.
+    split; [exact (alpha_ok_sound _ _ _ lff_target Ht)|].
+    constructor; [reflexivity|exact (alpha_ok_sound _ _ _ lff_version Hv)].
+  - exact (RL_strict strict m t s_HTTP11 Hm Ht Hv).
+  - exact (xser_fields_ok fs None [] true z eq_refl Hfs).
+Qed.
+
+Lemma te_frames_nonnil gs : te_frames gs -> field_values s_transfer_encoding gs <> [].
+Proof. intros (Hne & _) E. apply Hne. unfold te_elems. rewrite E. reflexivity. Qed.
+
+Theorem rfc_sends_roundtrip w y : RfcSends w ->
+  Req p_tc (xw_bytes w ++ y) (rs_req w) y (negb (persistent 1 (map trimf (xw_fs w)))).
+Proof.
+  destruct w as [m t fs fr body]. unfold RfcSends, xw_bytes, rs_req. cbn [xw_m xw_t xw_fs xw_fr xw_body].
+  intros (Hok & Hfr). pose proof Hok as Hok'. unfold xser_ok in Hok'. rewrite !andb_true_iff in Hok'.
+  destruct Hok' as [[[[[_ _] Htg] Hfs] Hho] Hcn].
+  set (gs := map trimf fs) in *.
+  assert (Hb : Body p_tc 1 gs (xpayload fr body ++ y) body (xtr fr) y false).
+  { destruct fr as [|cs zs le tr]; cbn [xpayload xtr] in *.
+    - destruct Hfr as [Hte Hcl]. apply (Body_mono strict p_tc strict_le_tc). unfold cl_ok in Hcl.
       destruct (field_values s_content_length gs) as [|v [|v' vs]] eqn:Ecl; try discriminate.
       + apply is_nil_true in Hcl. subst body. cbn [app]. apply B_none; assumption.
       + apply andb_true_iff in Hcl as [Hc Hn]. apply matchb_spec in Hc. apply Nat.eqb_eq in Hn.
@@ -376,45 +465,58 @@ Proof.
         * constructor; [exact Hc|constructor].
         * constructor; [exact Hn|constructor].
         * simpl. lia.
-    - destruct Hfr as (Hte & Hcl & Hcs & Hexts & Hle & Htr). subst body.
+    - destruct Hfr as (Hte & _ & Hcs & Hch & Hz & Hle & Htr). subst body.
+      pose proof (te_frames_nonnil gs Hte) as Hnn.
+      destruct Hte as (Hne & Hfa & Hlast & Hcl).
       replace false with (negb (is_nil_list (field_values s_content_length gs)) || (1 =? 0))
         by (rewrite Hcl; reflexivity).
-      apply B_chunked; rewrite ?Hte, ?te_chunked_elems'.
-      + discriminate.
-      + discriminate.
-      + constructor; [apply matchb_spec; reflexivity|constructor].
-      + reflexivity.
+      apply B_chunked.
+      + exact Hnn.
+      + exact Hne.
+      + exact Hfa.
+      + exact Hlast.
       + intros HH; exfalso; apply HH; exact Hcl.
       + discriminate.
-      + intros HH; exfalso; apply HH; reflexivity.
-      + cbn. discriminate.
-      + cbn. discriminate.
-      + apply xchunk_roundtrip; assumption. }
-  assert (E : (m ++ SP :: t ++ SP :: s_HTTP11 ++ CRLF_b ++ flat_map ser_field fs ++ CRLF_b ++ xpayload hx fr body) ++ y =
+      + intros _; reflexivity.
+      + intros _; reflexivity.
+      + intros _; reflexivity.
+      + apply (Chunked_mono strict p_tc strict_le_tc). apply xchunks_roundtrip; assumption. }
+  assert (E : (m ++ SP :: t ++ SP :: s_HTTP11 ++ CRLF_b ++ flat_map ser_field fs ++ CRLF_b ++ xpayload fr body) ++ y =
               (m ++ SP :: t ++ SP :: s_HTTP11) ++ CR :: LF ::
-              (flat_map ser_field fs ++ CRLF_b ++ xpayload hx fr body ++ y)).
+              (flat_map ser_field fs ++ CRLF_b ++ xpayload fr body ++ y)).
   { repeat (cbn [app]; repeat rewrite <- app_assoc). reflexivity. }
   rewrite E. eapply R_intro.
-  - eapply H_start.
-    + apply pline_strict. apply Forall_app. split; [exact (alpha_ok_sound _ _ _ lff_method Hm)|].
-      constructor; [reflexivity|]. apply Forall_app.
-      split; [exact (alpha_ok_sound _ _ _ lff_target Ht)|].
-      constructor; [reflexivity|exact (alpha_ok_sound _ _ _ lff_version Hv)].
-    + exact (RL_strict strict m t s_HTTP11 Hm Ht Hv).
-    + exact (xser_fields_ok fs None [] true (xpayload hx fr body ++ y) eq_refl Hfs).
+  - exact (Head_mono strict p_tc strict_le_tc _ _ _ _ (rs_head m t fs _ Hok)).
   - reflexivity.
-  - exact Htg.
+  - exact (target_ok_mono strict p_tc strict_le_tc m t Htg).
   - exact Hho.
   - exact (conn_noctl_trim fs Hfs).
   - unfold ReqBody. apply negb_true_iff in Hcn. rewrite Hcn. exact Hb.
   - intros Hc. split; [reflexivity|]. destruct (persistent 1 gs); [reflexivity|discriminate Hc].
 Qed.
 
+(** HS16: every H1-v2 write is accepted by [Allowed], and every accept of
+    it (by any RFC profile, so by any compliant recipient) reads the
+    written request up to SP runs and stops at its end. *)
+Theorem rfc_sends_allowed w y : RfcSends w ->
+  exists c, Allowed (xw_bytes w ++ y) (OAccept (rs_req w) y c).
+Proof.
+  intros Hw. eexists. cbn [Allowed].
+  exact (Req_mono p_tc lenient_req (profile_le_lenient_req p_tc eq_refl) _ _ _ _ (rfc_sends_roundtrip w y Hw)).
+Qed.
+
+Theorem rfc_sends_accept_unique w y q r c : RfcSends w ->
+  Allowed (xw_bytes w ++ y) (OAccept q r c) -> req_sim q (rs_req w) /\ r = y.
+Proof.
+  intros Hw HA. cbn [Allowed] in HA.
+  exact (req_unique lenient_req p_tc _ _ _ _ _ _ _ HA (rfc_sends_roundtrip w y Hw)).
+Qed.
+
 (** HS18: [SelfDelim] on H1-v2; HS15: nonempty writes; HS19: NO. *)
 Theorem rfc_sends_selfdelim : SelfDelim xwrite xw_bytes RfcSends.
 Proof.
   apply selfdelim_of_req. intros w y Hw.
-  exists strict, (rs_req w), (negb (persistent 1 (map trimf (xw_fs w)))). exact (rfc_sends_roundtrip w y Hw).
+  exists p_tc, (rs_req w), (negb (persistent 1 (map trimf (xw_fs w)))). exact (rfc_sends_roundtrip w y Hw).
 Qed.
 
 Theorem rfc_sends_nonempty : NonEmptyW xwrite xw_bytes RfcSends.
@@ -426,64 +528,109 @@ Proof. exact (hs_h1_reduction _ _ _ rfc_sends_selfdelim rfc_sends_nonempty). Qed
 Corollary hs_h1v2_not_yes : ~ HSYes (GCompliant RfcSends) gx_n (gobs xw_bytes).
 Proof. apply hs_no_iff. exact hs_h1v2_no. Qed.
 
-(** ** HS14: H1-v1 is a part of H1-v2, with the same bytes *)
+(** ** HS14: H1-v1 (and the OWS layer) inside H1-v2, with the same bytes
+
+    A [qwrite] spells every chunk size with its function [qw_hx], writes
+    no chunk for empty data, ends with "0" and no extension. *)
+Definition of_chunks (hx : nat -> bytes) (cs : list bytes) : list chunk3 :=
+  map (fun d => (hx (length d), [], d)) (filter (fun d => negb (is_nil d)) cs).
 
 Definition of_qw (w : qwrite) : xwrite :=
-  mkXw (qw_hx w) (qw_m w) (qw_t w) (qw_fs w)
-       (match qw_fr w with QLen => XLen | QChunk cs tr => XChunk (map (pair []) cs) [] tr end) (qw_body w).
+  mkXw (qw_m w) (qw_t w) (qw_fs w)
+       (match qw_fr w with QLen => XLen | QChunk cs tr => XChunk (of_chunks (qw_hx w) cs) [x30] [] tr end)
+       (qw_body w).
 
-Lemma xchunk1_nil hx cs : flat_map (xchunk1 hx) (map (pair []) cs) = flat_map (chunk1 hx) cs.
-Proof. induction cs as [|d cs IH]; [reflexivity|]. cbn. rewrite IH. destruct d; reflexivity. Qed.
+Lemma of_chunks_bytes hx cs : flat_map xch_bytes (of_chunks hx cs) = flat_map (chunk1 hx) cs.
+Proof.
+  unfold of_chunks. induction cs as [|d cs IH]; [reflexivity|].
+  destruct d as [|b d]; cbn [filter is_nil negb map flat_map chunk1 xch_bytes app]; [exact IH|rewrite IH; reflexivity].
+Qed.
 
-Lemma concat_snd_pair (cs : list bytes) : concat (map snd (map (pair (@nil byte)) cs)) = concat cs.
-Proof. rewrite map_map. cbn. rewrite map_id. reflexivity. Qed.
+Lemma of_chunks_data hx cs : concat (map c3_data (of_chunks hx cs)) = concat cs.
+Proof.
+  unfold of_chunks. induction cs as [|d cs IH]; [reflexivity|].
+  destruct d as [|b d]; cbn [filter is_nil negb map concat c3_data snd app]; [exact IH|rewrite IH; reflexivity].
+Qed.
 
-Lemma forallb_ext_nil (cs : list bytes) : forallb (fun c => ext_ok (fst c)) (map (pair (@nil byte)) cs) = true.
-Proof. induction cs as [|d cs IH]; [reflexivity|]. cbn [map forallb fst]. rewrite IH. vm_compute. reflexivity. Qed.
+Lemma of_chunks_ok hx cs : hx_ok hx -> forallb xch_ok (of_chunks hx cs) = true.
+Proof.
+  intros Hx. unfold of_chunks. induction cs as [|d cs IH]; [reflexivity|]. destruct d as [|b d]; [exact IH|].
+  cbn [filter is_nil negb map forallb]. rewrite IH.
+  destruct (Hx (length (b :: d)) ltac:(cbn; lia)) as [Hs Hv]. cbn [xch_ok].
+  apply matchb_spec in Hs. rewrite Hs, Hv, Nat.eqb_refl. reflexivity.
+Qed.
 
 Theorem of_qw_bytes w : xw_bytes (of_qw w) = qw_bytes w.
 Proof.
   destruct w as [hx m t fs [|cs tr] body]; [reflexivity|].
-  unfold xw_bytes, qw_bytes, qser, of_qw. cbn [xw_m xw_t xw_fs xw_fr xw_body xw_hx qw_hx qw_m qw_t qw_fs qw_fr qw_body xpayload qpayload].
-  unfold xchunk_enc, chunk_enc. rewrite xchunk1_nil. reflexivity.
+  unfold xw_bytes, qw_bytes, qser, of_qw. cbn [xw_m xw_t xw_fs xw_fr xw_body qw_hx qw_m qw_t qw_fs qw_fr qw_body xpayload qpayload].
+  unfold xchunks, chunk_enc. rewrite of_chunks_bytes. reflexivity.
 Qed.
 
-Theorem of_qw_sends w : qw_ok w -> RfcSends (of_qw w).
+Theorem of_xw_sends w : xw_ok w -> RfcSends (of_qw w) /\ rs_req (of_qw w) = xw_req w.
 Proof.
-  intros Hw. destruct (qw_xw w Hw) as ((Hx & Hok & Hfr) & _).
-  destruct Hw as (_ & Hok1 & _). unfold qser_ok in Hok1. rewrite !andb_true_iff in Hok1.
-  destruct Hok1 as [[[[[_ _] _] Hfs1] _] _].
-  destruct w as [hx m t fs [|cs tr] body]; cbn in *; split; auto; split; auto.
-  destruct Hfr as (Hte & Hcl & Hcs & Htr). repeat split; auto.
-  - rewrite concat_snd_pair. exact Hcs.
-  - apply forallb_ext_nil.
-  - apply forallb_field_xfield. exact Htr.
+  intros (Hx & Hok & Hfr). destruct w as [hx m t fs [|cs tr] body];
+    unfold RfcSends, rs_req, xw_req, of_qw in *;
+    cbn [qw_hx qw_m qw_t qw_fs qw_fr qw_body qfr_ok qtr xtr xfr_ok xw_m xw_t xw_fs xw_fr xw_body] in Hx, Hok, Hfr |- *.
+  - split; [split; [exact Hok|exact Hfr]|reflexivity].
+  - destruct Hfr as (Hte & Hcl & Hcs & Htr0).
+    assert (Htr : forallb xfield_ok tr = true) by (apply forallb_field_xfield; exact Htr0).
+    assert (Ee : te_elems (map trimf fs) = [s_chunked]) by (unfold te_elems; rewrite Hte; vm_compute; reflexivity).
+    split; [split; [exact Hok|]|].
+    + repeat split.
+      * rewrite Ee. discriminate.
+      * rewrite Ee. constructor; [apply matchb_spec; reflexivity|constructor].
+      * rewrite Ee. reflexivity.
+      * exact Hcl.
+      * unfold te_once. rewrite Ee. reflexivity.
+      * rewrite of_chunks_data. exact Hcs.
+      * apply of_chunks_ok. exact Hx.
+      * exact Htr.
+    + unfold rs_req, xw_req. cbn. rewrite (map_trimf_id tr Htr0). reflexivity.
 Qed.
 
-(** ** H1-v2 is strictly larger *)
+Corollary of_qw_sends w : qw_ok w -> RfcSends (of_qw w).
+Proof. intros Hw. exact (proj1 (of_xw_sends w (h1v1_in_h1v2 w Hw))). Qed.
 
-(** "POST / HTTP/1.1", "Host: a ", Transfer-Encoding: chunked, one chunk
-    "ab" with the extension ";x=y", trailer " t:  1 " with OWS. *)
+(** ** H1-v2 is strictly larger, and not empty *)
+
+Definition s_gzip_chunked : bytes := [x67; x7a; x69; x70; x2c; x20; x63; x68; x75; x6e; x6b; x65; x64].
+
+(** "POST / HTTP/1.1", "Host: a ", "Transfer-Encoding: gzip, chunked",
+    one chunk "ab" with size "002" and extension ";x=y", last chunk "00",
+    trailer " t:  1 " with OWS. *)
 Definition xw_ext : xwrite :=
-  mkXw hex s_POST [x2f] [(s_Host, [x20; x61; x20]); (s_TE, s_chunked)]
-       (XChunk [([x3b; x78; x3d; x79], [x61; x62])] [] [([x74], [x20; x20; x31; x20])]) [x61; x62].
+  mkXw s_POST [x2f] [(s_Host, [x20; x61; x20]); (s_TE, s_gzip_chunked)]
+       (XChunk [([x30; x30; x32], [x3b; x78; x3d; x79], [x61; x62])] [x30; x30] [] [([x74], [x20; x20; x31; x20])])
+       [x61; x62].
 
 Lemma xw_ext_ok : RfcSends xw_ext.
 Proof.
-  split; [exact hex_hx_ok|]. split; [vm_compute; reflexivity|].
-  cbn [xw_fs xw_fr xw_body xw_ext xfr_ok]. repeat split; vm_compute; reflexivity.
+  split; [vm_compute; reflexivity|].
+  cbn [xw_fs xw_fr xw_body xw_ext xfr_ok]. unfold te_frames, te_once.
+  repeat split; try (vm_compute; reflexivity).
+  - vm_compute. discriminate.
+  - change (te_elems (map trimf [(s_Host, [x20; x61; x20]); (s_TE, s_gzip_chunked)]))
+      with [[x67; x7a; x69; x70]; s_chunked].
+    constructor; [apply matchb_spec; reflexivity|constructor; [apply matchb_spec; reflexivity|constructor]].
 Qed.
 
-Theorem h1v2_strictly_larger : RfcSends xw_ext /\ forall w, qw_ok w -> of_qw w <> xw_ext.
+Theorem h1v2_strictly_larger : RfcSends xw_ext /\ forall w, xw_ok w -> of_qw w <> xw_ext.
 Proof.
-  split; [exact xw_ext_ok|]. intros w Hw E. destruct Hw as (_ & Hok & _).
-  unfold qser_ok in Hok. rewrite !andb_true_iff in Hok.
-  destruct Hok as [[[[[_ _] _] Hfs] _] _].
+  split; [exact xw_ext_ok|]. intros w Hw E. destruct Hw as (_ & _ & Hfr).
   assert (Efs : qw_fs w = xw_fs xw_ext) by (rewrite <- E; reflexivity).
-  rewrite Efs in Hfs. vm_compute in Hfs. discriminate Hfs.
+  destruct w as [hx m t fs [|cs tr] body]; cbn in Efs, Hfr; subst fs; unfold of_qw in E; cbn in E; [discriminate E|].
+  destruct Hfr as (Hte & _). vm_compute in Hte. discriminate Hte.
 Qed.
 
-Definition t_v2x : gexec xwrite := GX 1 (fun _ => [xw_ext; of_qw w_get]) (fun _ => be_spec strict) (fun _ => 3).
+(** The strict profile, another RFC recipient, rejects this write
+    (501, transfer coding not implemented): H1-v2 contains writes that some
+    compliant recipients refuse, and the NO theorem covers them, since a
+    refusal takes no request. *)
+Theorem xw_ext_strict_rejects : spec strict (xw_bytes xw_ext) = OReject 501.
+Proof. vm_compute. reflexivity. Qed.
+
+Definition t_v2x : gexec xwrite := GX 1 (fun _ => [xw_ext; of_qw w_get]) (fun _ => be_spec p_tc) (fun _ => 3).
 
 Theorem hs_h1v2x_nonvacuous :
   GCompliant RfcSends t_v2x /\ (forall k, k <= 1 -> length (hr (gobs xw_bytes t_v2x k)) = 2) /\
@@ -492,6 +639,6 @@ Proof.
   assert (C : GCompliant RfcSends t_v2x).
   { intros k _. split.
     - constructor; [exact xw_ext_ok|constructor; [exact (of_qw_sends _ w_get_ok)|constructor]].
-    - exact (spec_reader_compliant strict eq_refl). }
+    - exact (spec_reader_compliant p_tc eq_refl). }
   split; [exact C|]. split; [intros k _; vm_compute; reflexivity|exact (hs_h1v2_no _ C)].
 Qed.

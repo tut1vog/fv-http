@@ -4,7 +4,7 @@
 #   global context (no Admitted, no axioms);
 # - the HS files import no Profile v1-v3, TD, PC or implementation-model
 #   module directly (HS principle 1: no Profile, no implementation);
-# - the hs-count marker of docs/hs-v1.md matches the files.
+# - the hs-count marker of the current HS report (docs/hs-*.md) matches the files.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/closed-lib.sh
@@ -31,8 +31,10 @@ tmp=$(mktemp -d)
 n=$(grep -c '^Print Assumptions' "$tmp/CheckHS.v")
 total=$(cat theories/HS*.v | grep -cE '^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+' || true)
 files=$(for f in theories/HS*.v; do basename "${f%.v}"; done | tr '\n' ' ' | sed 's/ $//')
-grep -qF "<!-- hs-count: $files = $total -->" docs/hs-v1.md ||
-  { echo "error: docs/hs-v1.md needs <!-- hs-count: $files = $total -->" >&2; exit 1; }
+# The current round's report carries the marker (docs/hs-v1.md for HS-I,
+# docs/hs-ii-a-v1.md for HS-II-A); earlier reports keep their own counts.
+cat docs/hs-*.md | grep -qF "<!-- hs-count: $files = $total -->" ||
+  { echo "error: a docs/hs-*.md report needs <!-- hs-count: $files = $total -->" >&2; exit 1; }
 echo "hs-count: $n results in $files"
 check_closed "http-standard-safety" "$tmp/CheckHS.v" -R _build/default/theories FvHttp
 finish_checks
