@@ -85,6 +85,7 @@ cd h1 && make     # 证明 + scripts/check-assumptions-h1.sh
 | 函数体：`body_ok`：从任一请求行标签出发，请求行、头部段、`http_msg_last_lf` 之后一直走到 `return`，返回状态满足 `FPOST (WRES …)`：`WRES` 是三台机器组合的结果（出错出口的返回值、状态、`ptr` 位置，或正常结束时的头部表），`FPOST` 把它对应到返回值与调用者内存。为此给各出口补了 `ptr` 在缓冲区内的事实（`INV2`、`HINV` 的出口情形，`lstep_pi`），`ccs_wf` 多了一条：Content-Length 解析出错时给出的位置在值内 | `H1Main.v`、`H1Run.v`、`HdRunM.v` |
 | 标签机读成阶段（IV-III-B1）：结果只由消费的字节决定；`mach_ok` 满足 `HapState.StagesOk`，`mach_total`、`mach_fun` 说每个缓冲区恰好一个结果；`body_head` 把 C 代码接到阶段结果；运行的定理与见证。见 [`docs/iv-hap-v2.md`](../../docs/iv-hap-v2.md) | `MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` |
 | 等待与恢复（IV-III-C1）：`body_fields` 说返回时 C 内存里的起始行与字段就是阶段的；`mach_inc_ok` 把首次调用、等待、恢复与重新解析接到 `model/HapInc.v` 的增量语义；`mach_catchup` 等说没有改写时与一次调用一致；见证给出延迟的拒绝与不同的字段值。见 [`docs/iv-hap-v4.md`](../../docs/iv-hap-v4.md) | `MachBuf.v`、`MachCnt.v`、`MachInc.v`、`MachCatch.v`、`MachIncWit.v` |
+| 调用者（IV-III-C2）：`model/HapDemux.v` 是 `h1_process_demux` 在自己状态上的语义，`HapDemuxSem.demux_sem` 说它的运行就是一个请求的运行；`MachDemux.v` 把它放在标签机上，并给出完整运行与各种结束的见证；`theories/Verif/DemuxObs.v` 从 C 合同导出正文步。见 [`docs/iv-hap-v5.md`](../../docs/iv-hap-v5.md) | `MachDemux.v` |
 
 `complete_header` 调用的 `h1_parse_xfer_enc_header`、`http_parse_cont_len_header`、`h1_parse_connection_header`、`h1_parse_upgrade_header`、`http_authority_has_forbidden_char` 目前以契约（`HdCBase.v` 的 `te_ok` 等，写进引理的前提，不是公理）出现：每个契约说明被调函数只改写哪些区域、返回值和改写结果由抽象函数 `te_c`/`cl_c`/… 给出。把契约落实到这些函数的实际证明（其中 Content-Length 与已有的 VST 证明 `body_clen` 对应）还没有做。
 

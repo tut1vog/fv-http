@@ -2426,7 +2426,7 @@ check_closed "IV-II-C2-B nginx caller" "$tmp/CheckIVCaller.v" -R _build/default/
 # No FvHttp on the load path.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHapSem.v" <<'V'
-From HapFV Require HapClen HapChunk HapObs HapWit HapBodyObs HapInc HapIncObs.
+From HapFV Require HapClen HapChunk HapObs HapWit HapBodyObs HapInc HapIncObs HapDemux HapDemuxSem.
 Print Assumptions HapClen.clen_scan_shape.
 Print Assumptions HapClen.clen_scan_accepts.
 Print Assumptions HapClen.clen_ret_ok.
@@ -2474,10 +2474,25 @@ Print Assumptions HapInc.quiet_done.
 Print Assumptions HapIncObs.quiet_req.
 Print Assumptions HapIncObs.quiet_result.
 Print Assumptions HapInc.wait_not_done.
+Print Assumptions HapDemuxSem.demux_sem.
+Print Assumptions HapDemuxSem.point_account.
+Print Assumptions HapDemuxSem.inc_point.
+Print Assumptions HapDemuxSem.point_inc.
+Print Assumptions HapDemuxSem.qat_run.
+Print Assumptions HapDemuxSem.qat_done.
+Print Assumptions HapDemuxSem.offs_in.
+Print Assumptions HapDemuxSem.call_decr.
+Print Assumptions HapDemuxSem.call_next.
+Print Assumptions HapDemuxSem.end_cause.
+Print Assumptions HapDemuxSem.end_final.
+Print Assumptions HapDemuxSem.demux_done.
+Print Assumptions HapDemuxSem.demux_quiet.
+Print Assumptions HapDemuxSem.demux_same.
+Print Assumptions HapDemuxSem.quiet_drun.
 V
 check_closed "IV-III-A HAProxy semantics" "$tmp/CheckIVHapSem.v" -R _build/default/implementations/haproxy/model HapFV
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 47 ] \
-  || { echo "error: expected 47 IV-III-A to IV-III-C1 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 62 ] \
+  || { echo "error: expected 62 IV-III-A to IV-III-C2 theorems in the list" >&2; exit 1; }
 # IV-III-A the candidate adapter of HAProxy: implementations/haproxy/bridge/.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHapCand.v" <<'V'

@@ -76,8 +76,11 @@
 <!-- entry roadmap-done 2008 -->
 | 具体实现验证 IV-III-C1（IV-F36–IV-F38、IV121–IV130） | 完成：头部解析的恢复调用有了独立的增量语义，原始输入、当前缓冲区、交付的字段分开；完成的调用是对当前缓冲区的完整解析，并接到 `HapRun`（H8k9）；没有改写时与一次调用一致；返回时 C 内存中的起始行与字段已证明（H8k7 变为机器证明）；延迟拒绝与非幂等改写各有见证；H8k5 缩小；HAProxy 实现语义版本 0.4。下一步 IV-III-C2（调用者与联合运行）、IV-III-FINAL（闭合） | [`iv-hap-v4.md`](iv-hap-v4.md) |
 
+<!-- entry roadmap-done 2009 -->
+| 具体实现验证 IV-III-C2（IV-F39–IV-F41、IV131–IV140） | 完成：调用者 `h1_process_demux` 有了独立的语义（缓冲区、偏移、删除、拥塞、对端关闭），任意有限运行都对应一个请求（H8k10）；正文调用从 C 合同导出；调用一旦开始必然返回；五种结束分开；标签机上有完整运行与其余各种结束的见证（H8k11）；H8k4 缩小为“C 循环的每一趟就是调用者的一步”；HAProxy 实现语义版本 0.5。下一步 IV-III-FINAL（闭合） | [`iv-hap-v5.md`](iv-hap-v5.md) |
+
 <!-- entry roadmap-coverage 2580 -->
-| 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md) |
+| 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md) |
 
 <!-- entry limitations-scope 3300 -->
 | 具体实现验证 IV-I | 结论的对象是实现侧模型 `IStep`、`IStepH`，C 源码到这两个模型仍是人工审查或开放义务（nginx：N5–N7、N8h–N8j、N8o5、N13；HAProxy：H5–H7、H8f、H8h1、H8h3、H8j、H8k 各行、H12）；域是 nginx 的 `Env` 与 HAProxy 的 `IGave`；`GuarE`、`CausalE` 是安全性质，不保证后端提交被转发的请求（HAProxy 会拒绝某些合法转发，`IVHapPES.ka_h_not_all`）；只看第二跳请求方向的 method、target、content | [`iv-v1.md`](iv-v1.md) |
@@ -121,6 +124,9 @@
 <!-- entry limitations-scope 3430 -->
 | 具体实现验证 IV-III-C1 | 恢复调用的静默扫描与 `switch` 入口从 C 代码读出，没有证明（H8k5）；增量语义的定理说的是标签机。分段到达与一次到达只在等待前没有改写缓冲区、没有留下 Connection 标志时证明一致；一般情形下字段值可能不同，拒绝可能推迟，两者都有见证，差别的范围没有定理。Connection 解析的见证是手工转写，没有与 C 代码连接（H8k1）。返回时的字段内容只对请求的首次调用证明，不含 trailer（H8k2） | [`iv-hap-v4.md`](iv-hap-v4.md) |
 
+<!-- entry limitations-scope 3440 -->
+| 具体实现验证 IV-III-C2 | 调用者 `HapDemux.DStep` 从 C 代码读出，没有证明 C 的 `h1_process_demux` 就是它（H8k4）；快速转发、撤销头部段时保留的标志、缓冲区已满时才放弃 size 行也是读出的。调用必然返回说的是这个语义，不是 C 函数终止；请求是否读完取决于环境。字段过多与语法错误在 C 中合并，本轮都归入拒绝。出错时不承诺已交出的正文。VST 与标签机的结论在两次构建中检查，没有一条定理同时引用两者。不含 HTTP/2 升级、从 TCP 升级的连接、响应方向 | [`iv-hap-v5.md`](iv-hap-v5.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
@@ -152,7 +158,7 @@
 | nginx 两个循环的 VST 合同 → `WRun`，合成一条定理（IV-II-FINAL） | 已证（条件性；到头部循环结束为止） | `SemCaller.contracts_refine`、`SemCaller.line_sure`、`SemCaller.loop_order`、`SemCaller.handled_lines` | 前提为两个合同的连接 `HRel`、处理函数的回答 `Handled`、散列表内容与配置，见 [`iv-final.md`](iv-final.md#iv-f22) |
 
 <!-- entry architecture-relations 7050 -->
-| HAProxy 的 C 函数 → 实现语义 → 手写模型 `hap_req`（IV-III-A） | 部分已证：四个 C 函数到接口；阶段运行到 `hap_req`（头部与 trailer 取手写模型）；头部的 C 证明到阶段，含内存中的字段（IV-III-B1、C1，有条件）；头部的续读到运行，从标签机开始（IV-III-C1）；正文的 C 证明到运行（IV-III-B2，有条件）；调用循环靠阅读 | `Verif_line.line_post_ret`、`Verif_clen.clen_post_ret`、`HapObs.hrun_result`、`MachStage.body_head`、`MachStage.mach_ok`、`MachBuf.head_return`、`MachInc.mach_inc_ok`、`HapIncObs.inc_run`、`Verif_data.body_parse_msg_data`、`BodyObs.data_run`、`IVHapCand.run_hap_req` | 第一段在 Rocq 9.1.1 中，只有 VST 的公理；缺口见 [`iv-hap-v4.md`](iv-hap-v4.md#iv130) |
+| HAProxy 的 C 函数 → 实现语义 → 手写模型 `hap_req`（IV-III-A） | 部分已证：四个 C 函数到接口；阶段运行到 `hap_req`（头部与 trailer 取手写模型）；头部的 C 证明到阶段，含内存中的字段（IV-III-B1、C1，有条件）；头部的续读到运行，从标签机开始（IV-III-C1）；正文的 C 证明到运行（IV-III-B2，有条件）；调用者到请求（IV-III-C2，从 `DStep` 开始；C 循环就是 `DStep` 靠阅读） | `Verif_line.line_post_ret`、`Verif_clen.clen_post_ret`、`HapObs.hrun_result`、`MachStage.body_head`、`MachStage.mach_ok`、`MachBuf.head_return`、`MachInc.mach_inc_ok`、`HapIncObs.inc_run`、`Verif_data.body_parse_msg_data`、`BodyObs.data_run`、`DemuxObs.demux_body_step`、`HapDemuxSem.demux_sem`、`IVHapCand.run_hap_req` | 第一段在 Rocq 9.1.1 中，只有 VST 的公理；缺口见 [`iv-hap-v5.md`](iv-hap-v5.md#iv140) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -199,7 +205,10 @@
 13. [`iv-hap-v3.md`](iv-hap-v3.md)：HAProxy 正文处理的 C 证明。先读 IV111 的发现与 IV115 的三种结束，再读 `implementations/haproxy/theories/Verif/BodySpecs.v` 的 `h1_parse_msg_data_spec` 与 `BodyObs.v` 的 `data_run`；一次调用在语义中是什么，见 `model/HapBody.v` 的 `BodyRun`。
 
 <!-- entry guide-paths 8340 -->
-14. [`iv-hap-v4.md`](iv-hap-v4.md)：HAProxy 分多次读取头部时会发生什么。先读 IV121 的发现与 IV126 的四个问题，再读 `implementations/haproxy/model/HapInc.v` 的 `IncOk` 与 `HapIncObs.v` 的 `inc_run`、`quiet_result`；标签机怎样满足它，见 `h1/theories/MachInc.v` 的 `mcall`。想找分段方式影响结果的地方，看 `MachIncWit.v`。IV130 是最新的覆盖矩阵。
+14. [`iv-hap-v4.md`](iv-hap-v4.md)：HAProxy 分多次读取头部时会发生什么。先读 IV121 的发现与 IV126 的四个问题，再读 `implementations/haproxy/model/HapInc.v` 的 `IncOk` 与 `HapIncObs.v` 的 `inc_run`、`quiet_result`；标签机怎样满足它，见 `h1/theories/MachInc.v` 的 `mcall`。想找分段方式影响结果的地方，看 `MachIncWit.v`。
+
+<!-- entry guide-paths 8350 -->
+15. [`iv-hap-v5.md`](iv-hap-v5.md)：HAProxy 的调用者怎样把各阶段组成一个请求。先读 IV131 的发现与 IV138 的五种结束，再读 `implementations/haproxy/model/HapDemux.v` 的 `DStep` 与 `HapDemuxSem.v` 的 `RSem`、`demux_sem`；完整的运行见 `h1/theories/MachDemux.v` 的 `run_ok`。IV140 是最新的覆盖矩阵。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -441,3 +450,21 @@
 | `MachCnt.HW_cnt`、`MachCatch.mcall_cnt` | 结果不依赖所有请求共用的加固计数器 | `mcfg_ok`、`ccs_cnt`（H8k1） |
 | `MachIncWit.delayed`、`MachIncWit.not_prompt` | 一次调用拒绝时，恢复调用可以仍在等待 | 语义实例的见证 |
 | `MachIncWit.conn_twice`、`MachIncWit.rewritten` | Connection 的改写不是幂等的；分段到达时交付的字段值可以与一次到达时不同 | 见证；Connection 解析是手工转写 |
+
+<!-- entry theorems-lines 3530 -->
+
+## 具体实现验证 IV-III-C2（IV131–IV140）
+
+见 [`iv-hap-v5.md`](iv-hap-v5.md)。这些文件不加载 fv-http 的参考解析器、手写模型与候选。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapDemuxSem.demux_sem` | 调用者的任意有限运行，都有一个只用收到的字节陈述的请求结果与它一致 | `IncOk`、撤销规则；调用者的定义从 C 代码读出（H8k4） |
+| `HapDemuxSem.demux_done` | 报告完成的请求由头部段与正文组成，之后的字节留在缓冲区 | 同上；头部段按完成时的缓冲区陈述 |
+| `HapDemuxSem.call_next`、`HapDemuxSem.call_decr` | 处在调用中的状态总有下一步，且最多五步返回 | 另需 `HeadFit`、阶段调用有结果。不是 C 函数终止 |
+| `HapDemuxSem.end_cause`、`HapDemuxSem.end_final` | 完成、拒绝、资源限制、环境中断、无法创建 stream 各有原因，并且是最终的 | 前者没有前提；后者同 `demux_sem` |
+| `HapDemuxSem.demux_same` | 等待时没有改写、没有撤销的两次完成的运行，结果与分段方式无关 | `IncOk`、`QuietOk` |
+| `DemuxObs.demux_body_pre`、`DemuxObs.demux_body_step` | 运行到正文时 C 合同的前置条件成立，合同的三种结束各是调用者的一步 | H8k8；缓冲区已满时才放弃 size 行（H8k4） |
+| `MachDemux.mach_demux`、`MachDemux.mach_comes_back` | 以上结论在标签机上成立 | `mcfg_ok`（H8k1）；恢复调用另需 H8k5 |
+| `MachDemux.call_fresh` | 从起点开始的头部调用是对缓冲区的一次完整解析 | `mcfg_ok` |
+| `MachDemux.run_ok`、`MachDemux.run_refused`、`MachDemux.run_limited`、`MachDemux.run_cut`、`MachDemux.run_no_stream`、`MachDemux.run_undone` | 完整运行、其余四种结束、撤销后重新解析，各有实例 | 语义实例的见证 |

@@ -124,7 +124,15 @@ H8k7	*	sec:*	contract	H8j H15	the memory layout of H8e
 H8k9	*	sec:OK	premise	H8k1	mcfg_ok: ccs_wf, ccs_len and ccs_bits of the parsers of field values; MachIncWit.conn_cfg gives an instance
 H8k9	*	sec:Fl	premise	H15	m_fl g = FL0: the flags at the first call are those of the configuration (h1m_init_req with NO_PHDR and CLEAN_CONN_HDR)
 H8k9	*	sec:Hc	premise	H8k1	ccs_cnt: the parsers of Content-Length and Upgrade do not read the counters; MachIncWit.wit_cnt gives instances
-H8g	*	sec:*	contract	H8j H8k3 H8k8	the contracts of the body functions: the memory they are called with (H8j), the specifications of the six callees (H8k8), the stages meet StagesOk and HeadFit (MachStage.mach_ok, MachObs.mach_fit for the label machine: H8k3)
+H8k10	*	sec:OK	generic	-	IncOk: what the header calls and the trailer calls meet; MachInc.mach_inc_ok for the label machine (H8k9)
+H8k10	*	sec:UNDO	generic	-	the flags that an output-full reset leaves are ones a request can begin with; MachDemux.inc_undo for the label machine
+H8k10	*	sec:KZ	generic	-	the flags at the first call are such flags; MachStage.fl_ok0
+H8k10	*	sec:FIT	generic	-	HeadFit: what a finished header section leaves fits the C fields, never both body flags; MachDemux.inc_fit
+H8k10	*	sec:TOT	generic	-	every header call has a result; MachCatch.mcall_total
+H8k10	*	sec:TLR	generic	-	every trailer call has a result; MachStage.mach_total
+H8k10	*	sec:QOK	generic	-	QuietOk: a finished call on a run that rewrote nothing is a parse with the flags of a first call; MachCatch.mach_quiet_ok
+H8k11	*	sec:OK	premise	H8k1 H8k4	mcfg_ok: ccs_wf, ccs_len and ccs_bits of the parsers of field values (H8k1); the flags kept by an output-full reset are those of MachDemux.mrk (H8k4)
+H8g	*	sec:*	contract	H8j H8k3 H8k4 H8k8	the contracts of the body functions: the memory they are called with (H8j), the specifications of the six callees (H8k8), the stages meet StagesOk and HeadFit (MachStage.mach_ok, MachObs.mach_fit for the label machine: H8k3), and in DemuxObs that a size line is given up exactly on a full buffer (H8k4)
 H8l	*	sec:OK	generic	-	the header and trailer stages meet HapState.StagesOk; IVHapCand.cand_ok supplies it for the hand-written models, HapWit.toy_ok for a small stage; MachStage.mach_ok for the label machine of the C program (H8k3)
 H8l	*	sec:QOK	generic	-	QuietOk: a finished call on a run that rewrote nothing is a parse with the flags of a first call; MachCatch.mach_quiet_ok for the label machine (H8k9)
 H8l	*	sec:FIT	generic	-	HeadFit: the header stage leaves numbers that fit the C fields and never both body flags; HapBodyObs.toy_fit for a small stage, MachObs.mach_fit for the label machine of the C program (H8k3)

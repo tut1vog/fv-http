@@ -11,6 +11,8 @@ _model/HapBody.v
 _model/HapBodyObs.v
 _model/HapInc.v
 _model/HapIncObs.v
+_model/HapDemux.v
+_model/HapDemuxSem.v
 theories/Clight/hap_chunk.v
 theories/Clight/hap_chunk_nogoto.v
 theories/Clight/hap_clen_nogoto.v
@@ -36,3 +38,4 @@ theories/Verif/Verif_chunk.v
 theories/Verif/Verif_chunks.v
 theories/Verif/Verif_data.v
 theories/Verif/BodyObs.v
+theories/Verif/DemuxObs.v
