@@ -160,7 +160,7 @@
 - TDS66、TDS69（TD-Σ v0.4）：接受连成的 D1 读记录合法并被执行入口接受；满足 `Leaves` 时与流的字节对应（没有它时不成立）；满足 `Settled` 时完整记录唯一；`Reads` 只覆盖读完整个输入的执行；两个由写方边界决定答案的例子。TDS-F30：评价方记录上的判断只看读的 (s, m)。全部不含公理。
 
 <!-- entry roadmap-done 2008 -->
-| 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 进行中（草稿 PR）：IV 的 Leaves、Settled 接入 D1 记录（接口 CONDITIONAL，端到端 OPEN），示例结果未决；ET-VERDICT 提交包交 JD/JDC 预审；MI-1、MI-2 由 IV-V-A 研究 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
+| 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 完成，交叉评审有条件通过（整改 TDS-F27–F31）：IV 的 Leaves、Settled 接入 D1 记录（接口 CONDITIONAL，端到端 OPEN），示例结果未决；ET-VERDICT 提交包交 JD/JDC 预审；MI-1、MI-2 由 IV-V-A 研究 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
 
 <!-- entry limitations-scope 3332 -->
 - **独立证据（TD-Σ v0.4）**：IVBoth.v 不在本仓库的构建中，`Leaves`、`Settled` 是逐字重述；没有机械化代入；写方边界没有来源，对实际组件的判断未决；`Reads` 只覆盖读完整个输入的执行，记录的存在性没有证明；接受连成的记录不能表示跳过字节的读；nginx 的记录不唯一（N8u2）；定义闭包审计是文本上的。见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md) 第 8 节。
@@ -194,7 +194,7 @@
 - TDS72、TDS73、TDS75（TD-Σ v0.5）：`TSIVLink.chain`，以及它在 nginx 与 HAProxy 读方上的实例 `ngx_chain`、`hap_chain`，与 IV 的接口在同一内核中编译（`scripts/check-td-sigma-iv.sh`），不含公理。
 
 <!-- entry roadmap-done 2009 -->
-| 实际组件的语义对应 TD-Σ v0.5（TDS71–TDS80） | 进行中（草稿 PR）：IV 读方定理在同一内核中进入候选；写方 S0 待接入；ET-VERDICT-0.4 获 JD/JDC 有条件准入（AD-02） | [`td-sigma-v0.5.md`](td-sigma-v0.5.md) |
+| 实际组件的语义对应 TD-Σ v0.5（TDS71–TDS80） | 完成，交叉评审接受（整改 TDS-F32–F36）：IV 读方定理在同一内核中进入候选；写方 S0 为 CONDITIONAL；ET-VERDICT-0.4 获 JD/JDC 有条件准入（AD-02） | [`td-sigma-v0.5.md`](td-sigma-v0.5.md) |
 
 <!-- entry limitations-scope 3333 -->
 - **同一内核的对应（TD-Σ v0.5）**：接受链的存在是前提，没有一条读完的具体字节流的实例；写方边界是前提；`scripts/check-td-sigma-iv.sh` 只在本地运行。见 [`td-sigma-v0.5.md`](td-sigma-v0.5.md) 第 7 节。
@@ -211,3 +211,30 @@
 | `TSIVLink.ngx_chain` | 同上，nginx 的读方 | Calls；固定配置；IV 的可信前提 |
 | `TSIVLink.hap_chain` | 同上，HAProxy 的读方 | IncOk、QuietOk；QuietReports |
 | `TSIV.consumes_reads` | 有 Consumes 时接受链就是 Reads 记录 | — |
+
+<!-- entry results-main 1208 -->
+- **TD-Σ v0.6：第一份历史解释报告（TD-L2-I）。** 只做一项公开主张：CL.0（来源 SRC-K2022，EVAL 主张 CL-033），逐项列出主张的四个部分、事实（主张自己的事实拆成前端、后端、结果三段，结果段只作评价目标）、五项建模假设、十项数学结论、事实对应、五项附加条件的五项审查（JDC 4.4）与模型层的联合可满足性、未决部分与解释等级。新定理 `TSL2.cl0_iff_skip`：nginx 转发这一载荷后，带任意内容偏差的后端读出第二个请求，当且仅当它跳过这一请求的内容，所以 v0.2 过宽的 `cl0_all` 收紧为事实所说的那一条前提；`TSL2.skip_is_cl0`、`TSL2.w_cl_valid` 是“忽略即读成 0”“请求合规”的形式对应。前端字节接到 nginx 的 C 合同（`TSL2Link.cl0_c`，经 `BridgeProxyRequest.create_request_bridge` 与 IV-V-B 的 `body_pcr_writer`）。结论：这项主张的后果部分是 TD 内部的条件解释，不是独立解释，JDC 的 E、E_apart 不准入，E_cond 待 JDC 审查；后端忽略 Content-Length 是从同源事实接受的，而且很可能是原作者从结果推断的，前端是选出来的实例，载荷是特例，连接与发送是前提。HC-05 的 H1–H5 不变。见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md)。
+
+<!-- entry results-proved 1313 -->
+- TD-Σ v0.6：`TSL2.cl0_iff_skip`、`cl0_iff_skip_sp`（后端读出两条请求当且仅当跳过这一请求的内容，含 nginx 实际写的“name: value”形式）、`skip_is_cl0`、`w_cl_valid`、`kw_valid_sp`、`kw_front`，不含公理；`TSL2Link.kin_bytes`、`cl0_c`（规格缓冲区的字节）与 `joint_model`（全部条件的模型层共同见证）在本地同一内核中检查。
+
+<!-- entry roadmap-done 2010 -->
+| 第一份历史解释报告 TD-Σ v0.6（TD-L2-I） | 进行中（草稿 PR）：CL.0 主张的逐项报告，后果部分为条件解释；前提收紧为充要条件；前端字节接到 C 合同 | [`td-sigma-v0.6.md`](td-sigma-v0.6.md) |
+
+<!-- entry limitations-scope 3334 -->
+- **历史解释报告（TD-Σ v0.6）**：只审查了一项主张；它的事实与主张同源，机制前提是接受的，不是推出的；载荷是一个固定字节串，没有与来源逐字比对；连接上只有一条转发请求；nginx 读方给出的输入是手写模型，发送（MI3-P1）与传输是前提；联合可满足性只在模型层，真实 C 执行的存在性没有建立；`TSL2Link` 只在本地检查。见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md) 第 8 节。
+
+<!-- entry theorems-lines 3323 -->
+
+## 历史解释报告 TD-Σ v0.6（TD-L2-I）
+
+见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2.cl0_iff_skip`、`TSL2.cl0_iff_skip_sp` | nginx 转发 Kettle 载荷后，后端读出 POST（无内容）与 GET /evil 当且仅当它跳过这一请求的内容，否则读出带内容的一条 POST | 一条连接、一条转发请求、strict |
+| `TSL2.skip_is_cl0` | 跳过这一请求内容的读法，等于把 Content-Length 读成 0 | 载荷 |
+| `TSL2.w_cl_valid`、`TSL2.kw_valid_sp` | 客户端请求与转发请求都是一条 strict 请求 | 载荷 |
+| `TSL2Link.cl0_c` | 上述结论在规格 `SpecUpstream.bufs` 为这一输入算出的字节上成立；C 代码写出这些字节靠外部 VST 合同 | 输入对应、NGX_OK、部分正确性；接到读方还要 MI3-P1 与传输 |
+| `TSL2Link.joint_model` | 全部条件在模型中同时成立的一个见证 | 模型层，不是一次 C 执行 |
+

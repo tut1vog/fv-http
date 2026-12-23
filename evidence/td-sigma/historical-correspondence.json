@@ -777,5 +777,64 @@
    },
    "note": "请求行注入、路径分隔与规范化、缓存键、内容格式、绝对形式目标：kettle-mapping 的「十类都有覆盖」不包括它们"
   }
+ ],
+ "l2_traces": [
+  {
+   "id": "L2-HC05",
+   "claim": "L2-1",
+   "cls": "HC-05",
+   "eval_claim": "CL-033",
+   "phenomenon": "PH-05",
+   "register": "evidence/td-sigma/v06.json",
+   "facts": [
+    {
+     "id": "FA-1a",
+     "fact": "F-058",
+     "segment": "前端"
+    },
+    {
+     "id": "FA-1b",
+     "fact": "F-058",
+     "segment": "后端"
+    },
+    {
+     "id": "FA-1c",
+     "fact": "F-058",
+     "segment": "结果"
+    },
+    {
+     "id": "FA-2",
+     "fact": "F-059"
+    },
+    {
+     "id": "FA-3",
+     "fact": "F-060"
+    },
+    {
+     "id": "FA-4",
+     "fact": "F-226"
+    },
+    {
+     "id": "FA-5",
+     "fact": "F-227"
+    },
+    {
+     "id": "FA-6",
+     "fact": "F-228"
+    },
+    {
+     "id": "FA-7",
+     "fact": "F-158"
+    },
+    {
+     "id": "FA-8",
+     "fact": "F-159"
+    }
+   ],
+   "sources": [
+    "evidence/eval/claims.json",
+    "evidence/eval/evidence.json"
+   ]
+  }
  ]
 }
