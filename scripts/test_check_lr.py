@@ -167,5 +167,67 @@ class Defects2(unittest.TestCase):
         self.assertIn("no such theorem LRServe.no_such_theorem", self.errors())
 
 
+class Defects3(unittest.TestCase):
+    def setUp(self):
+        reg, self.doc = lr.load3()
+        self.reg, self.first, self.second = copy.deepcopy(reg), lr.load()[0], lr.load2()[0]
+
+    def errors(self):
+        return "\n".join(lr.check3(self.reg, self.doc, self.first, self.second))
+
+    def implication(self, status):
+        return next(x for x in self.reg["implications"]["implications"] if x["status"] == status)
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_statement_missing(self):
+        self.reg["external-theorems"]["theorems"][0]["quantifiers"] = ""
+        self.assertIn("quantifiers is missing or empty", self.errors())
+
+    def test_inclusion_without_theorem(self):
+        self.implication("REFUTED")["theorems"] = []
+        self.assertIn("REFUTED names no theorem", self.errors())
+
+    def test_open_with_theorem(self):
+        self.implication("OPEN")["theorems"] = ["LRBaseline.two_top"]
+        self.assertIn("OPEN names a theorem", self.errors())
+
+    def test_translation_claimed(self):
+        next(x for x in self.reg["implications"]["implications"] if x["id"] == "LI-62")["translation"] = "NOT_APPLICABLE"
+        self.assertIn("correspondence MANUAL with translation NOT_APPLICABLE", self.errors())
+
+    def test_other_project_without_correspondence(self):
+        next(x for x in self.reg["implications"]["implications"] if x["id"] == "LI-64").update(correspondence="NONE", translation="NOT_APPLICABLE")
+        self.assertIn("speaks of another project", self.errors())
+
+    def test_too_few_works(self):
+        t = self.reg["external-theorems"]
+        t["theorems"] = [x for x in t["theorems"] if x["ref"] in lr.VERILITH | {"LB-31"}]
+        self.assertIn("fewer than two works besides verilith", self.errors())
+
+    def test_no_trusted_base(self):
+        b = self.reg["trusted-base"]
+        b["entries"] = [x for x in b["entries"] if x["ref"] != "LB-30"]
+        self.assertIn("LB-30: a theorem is quoted and no trusted base is given", self.errors())
+
+    def test_allowed_wording_differs(self):
+        self.reg["novelty"]["LC-31"]["allowed"] += "首次。"
+        self.assertIn("does not give the allowed wording", self.errors())
+
+    def test_candidate_confirmed_without_review(self):
+        next(x for x in self.reg["novelty"]["assessments"] if x["items"] == ["LC-31"])["review_status"] = "CONFIRMED"
+        self.assertIn("not marked as a candidate", self.errors())
+
+    def test_task_without_answer(self):
+        self.reg["decisions"]["answers"] = [x for x in self.reg["decisions"]["answers"] if x["task"] != "LR25"]
+        self.assertIn("no answer for LR25", self.errors())
+
+    def test_status_differs_from_report(self):
+        x = self.implication("PROVED")
+        x["status"] = "REFUTED"
+        self.assertIn("does not give REFUTED", self.errors())
+
+
 if __name__ == "__main__":
     unittest.main()

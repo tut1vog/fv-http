@@ -2570,6 +2570,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LRServe.conj_not_mixed` | 分别完整服务两种语言，在混合流上仍可能读错 | 具体语言；合并后仍唯一可译 |
 | `LRServe.shell_char`、`LRServe.shell_not_part`、`LRServe.agree_iff`、`LRServe.shell_agree`、`LRServe.op_shell` | 完备壳的显式形式；它可以严格小于划分域；一致的充要条件；带操作时的形式 | 最后一条：全操作 |
 
+### LR-II-B：固定基准与任意两方（LR21–LR30）
+
+见 [`lr-v3.md`](lr-v3.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRBaseline.two_base`、`LRBaseline.base_pair` | 任意两方一致推出固定基准一致，反之亦然 | 前者：基准的读数在族内出现，一致关系传递。后者：基准接受两方共同接受的输入，一致关系对称且传递。都是充分条件 |
+| `LRBaseline.base_pair_euclid`、`LRBaseline.euclid_exact`、`LRBaseline.cover_not_needed` | 对称加传递可以换成「与同一读数一致的两个读数彼此一致」，它恰是规则普遍成立的条件；覆盖条件对具体实例不是必要的 | — |
+| `LRBaseline.base_not_pair`、`LRBaseline.base_not_trans`、`LRBaseline.base_not_sym`、`LRBaseline.two_not_base` | 去掉上述任一条件，规则失效 | 有限例子 |
+| `LRBaseline.two_split`、`LRBaseline.silent` | 两种陈述的差额就是基准不接受处的一致；固定基准对那里没有约束 | 前者：基准在族内，是否接受可判定 |
+| `LRBaseline.two_top`、`LRBaseline.conflict_no_top` | 族内有最大元时，任意两方一致等价于它的读数唯一；有冲突时不存在读数唯一的上界 | — |
+| `LRBaseline.req_top`、`LRBaseline.req_top_rfc` | `Ambiguity.req_unique` 等价于 `lenient` 在 `same1` 下读数唯一；请求方向的合规子域以 `lenient_req` 为最大元，同样成立 | 每个开关只增加可推导的输入；`same1` 不比较连续空格的个数与关闭标志 |
+| `LRBaseline.same1_not_eq`、`LRBaseline.close_free` | 同一输入可以读成不相等的请求；关闭标志总可以取真 | 前者：带折行的请求 |
+| `LRBaseline.req_framing` | 两组选择都接受时，报文头终点、分帧投影 `framing_of`、正文与剩余字节都相同 | 投影由本仓库定义 |
+| `LRBaseline.framing_faithful` | 该投影说明正文实际按分块还是按长度读取 | 方法不是 CONNECT；CONNECT 没有正文 |
+| `LRBaseline.lf_not_vh`、`LRBaseline.vh_not_rfc` | verilith-http 的报文头文法与 RFC 文法互不包含 | 前者的文法是手工转写 |
+
 ## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
 
 见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。

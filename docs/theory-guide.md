@@ -383,7 +383,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 [`eb-v1.md`](eb-v1.md)：EB-I 报告。第 0 节是结论，第 6 节是正反例的证据标准，第 7 节说明本项目内哪些独立性声明成立，第 9 节说明怎样区分「候选失败」与「文献不够」。数据格式与合成案例在 `evidence/eb/round-1/`，检查程序是 `scripts/check-eb.py`。
 
 [`eb-ii-a-v1.md`](eb-ii-a-v1.md)：EB-II-A 报告，历史材料能支持多少结论。第 0 节回答五个验收问题，第 8 节是敏感度，第 9 节是契约修订建议。数据在 `evidence/eb/round-2/`，检查程序是 `scripts/eb_pilot.py`。
-15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。
+15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。再续 [`lr-v3.md`](lr-v3.md) 与这些工作逐条比较，第 5 节讲两种量词结构，第 8 节是 LC-31 允许的表述；定理在 `theories/LRBaseline.v`。
 
 ### 具体实现验证 IV
 

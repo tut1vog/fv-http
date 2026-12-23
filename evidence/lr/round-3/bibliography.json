@@ -1,0 +1,216 @@
+{
+ "references": [
+  {
+   "id": "LB-44",
+   "title": "verilith-server 0.1.0",
+   "authors": "verilith（crates.io 软件包）",
+   "year": "2026",
+   "venue": "crates.io，2026-11-27 发布",
+   "identifier": "crates.io verilith-server 0.1.0",
+   "link": "https://docs.rs/verilith-server/0.1.0/verilith_server/",
+   "direction": "HTTP 形式化",
+   "kind": "SOFTWARE",
+   "access": "FULL_TEXT",
+   "locations": [
+    "src/conn.rs：first、prefix_ok",
+    "src/respond.rs：theorem_head_parses",
+    "README：What is proven、What is not proven yet"
+   ],
+   "public_date": "2026-11-27",
+   "revision": "上游提交 d5cc6cdf；包 sha256 1f06b7ca…db88"
+  },
+  {
+   "id": "LB-45",
+   "title": "Leapfrog: Certified Equivalence for Protocol Parsers",
+   "authors": "R. Doenges 等",
+   "year": "2022",
+   "venue": "PLDI 2022",
+   "identifier": "arXiv:2205.08762",
+   "link": "https://arxiv.org/abs/2205.08762",
+   "direction": "已验证解析",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "定义 3.6",
+    "引理 4.5、定理 4.6、5.2、5.7",
+    "§6.4",
+    "表 2"
+   ],
+   "public_date": "2022-05",
+   "revision": "arXiv v1"
+  },
+  {
+   "id": "LB-46",
+   "title": "Vest: Verified, Secure, High-Performance Parsing and Serialization for Rust",
+   "authors": "Y. Cai 等",
+   "year": "2025",
+   "venue": "USENIX Security 2025",
+   "identifier": "usenixsecurity25 cai-yi",
+   "link": "https://www.usenix.org/conference/usenixsecurity25/presentation/cai-yi",
+   "direction": "已验证解析",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "图 12",
+    "§4.1 定理 1、定理 2"
+   ],
+   "public_date": "2025-08",
+   "revision": "会议版"
+  }
+ ],
+ "pinned": [
+  {
+   "ref": "LB-41",
+   "public_date": "2026-11-27",
+   "revision": "上游提交 d5cc6cdf；包 sha256 aa57f705…47a8；crates.io 上唯一版本",
+   "name": "verilith-http 0.1.0"
+  },
+  {
+   "ref": "LB-31",
+   "public_date": "2026-09-28（首次提交 58a8184）",
+   "revision": "EV 线固定到 2026-11-20 的 aaf0960",
+   "name": "lean-http1"
+  },
+  {
+   "ref": "LB-30",
+   "public_date": "未核对；README 不写日期",
+   "revision": "2026-12-23 读到的 main，没有固定提交",
+   "name": "ironhttp"
+  },
+  {
+   "ref": "LB-19",
+   "public_date": "2019-08",
+   "revision": "USENIX Security 2019",
+   "name": "EverParse"
+  }
+ ],
+ "ours": {
+  "commit": "54ac22e2",
+  "date": "2026-12-12",
+  "theorem": "Ambiguity.req_unique",
+  "note": "引入 req_unique 的提交（#7）。ev-v4 第 9 节写仓库历史从 2026-12-19 开始，与 git 记录不符"
+ },
+ "date_note": "日期只说明目前核实到的公开顺序，不能单独确定成果的先后",
+ "queries": [
+  {
+   "id": "LS-35",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "HTTP 形式化",
+   "keywords": "formally verified HTTP/1.1 parser request smuggling mechanized theorem",
+   "kept": []
+  },
+  {
+   "id": "LS-36",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "HTTP 形式化",
+   "keywords": "Vest non-malleability parser combinators",
+   "kept": [
+    "LB-46"
+   ]
+  },
+  {
+   "id": "LS-37",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "HTTP 形式化",
+   "keywords": "verified HTTP parser grammar unambiguity any two parsers agree",
+   "kept": [
+    "LB-45"
+   ]
+  },
+  {
+   "id": "LS-38",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "HTTP 形式化",
+   "keywords": "verilith Verus HTTP HPACK",
+   "kept": []
+  },
+  {
+   "id": "LS-39",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "HTTP 形式化",
+   "keywords": "EverParse HTTP text formats strong prefix",
+   "kept": [
+    "LB-19"
+   ]
+  },
+  {
+   "id": "LS-40",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "extended",
+   "direction": "HTTP 形式化",
+   "keywords": "request smuggling theorem Lean、Verus、Dafny、Rocq 仓库",
+   "kept": [
+    "LB-31",
+    "LB-30"
+   ]
+  },
+  {
+   "id": "LS-41",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "HTTP 形式化",
+   "keywords": "ironhttp smuggling theorem upstream",
+   "kept": []
+  },
+  {
+   "id": "LS-42",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "HTTP 形式化",
+   "keywords": "HTTP/1.1 parser differentials unambiguous RFC-permitted recipients theorem",
+   "kept": []
+  },
+  {
+   "id": "LS-43",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "HTTP 形式化",
+   "keywords": "leniency lattice grammars union unambiguous robustness principle",
+   "kept": []
+  },
+  {
+   "id": "LS-44",
+   "date": "2026-12-23",
+   "engine": "crates.io 检索接口",
+   "mode": "standard",
+   "direction": "HTTP 形式化",
+   "keywords": "verified http parser、smuggling verified、verus http、http1 formally",
+   "kept": [
+    "LB-44",
+    "LB-41"
+   ]
+  }
+ ],
+ "not_obtained": [
+  {
+   "what": "Proven-Commons/http 的 issue 1 与 PR 4、stdhttp-verify、zttp PR 289",
+   "why": "抓取服务限流，各两次失败后停止"
+  },
+  {
+   "what": "lean-http1 源码的逐字复读",
+   "why": "同上；定理陈述取自本仓库 EV-IV 的源码摘录（F-LIT-16 至 F-LIT-18）与 README"
+  },
+  {
+   "what": "ironhttp 的定理源码",
+   "why": "只读到 README 与 recipient.rs 的转述"
+  }
+ ],
+ "limits": [
+  "仍是定向检索，没有系统的引用追踪",
+  "没有检索 DBLP、Scopus、Web of Science；没有遍历 GitHub 上的全部同类仓库"
+ ]
+}
