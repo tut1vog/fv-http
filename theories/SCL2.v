@@ -367,3 +367,50 @@ Proof.
   split; [split; [exact sc03_sends|exact sc03_not_proto]|].
   split; [exact Hr|exact sc04_not_sends].
 Qed.
+
+(** ** SC06 / SC-F04: what each violation rests on
+
+    [bv_two] needs only [rends = [a; b]] and [0 < a]: it proves the
+    violation and nothing about closing or discarding, nor that [a] lies
+    before the end of the write.  [Inside] records what the four fixed
+    instances give in addition, by computation: the first take returns as
+    its rest exactly the suffix of the input from [a] (no byte of the
+    input is dropped or invented by that take), [a] lies strictly inside
+    the single write, and the second take ends at the end of the write.
+    Whether the second take *consumed* or *closed and discarded* is not
+    decided by these facts: the type [ReqFwd.backend] does not say, and
+    the violation does not depend on it (its anchor [a] is fixed by the
+    first take alone).  That last reading is backend semantics: for
+    [be_spec] the rest is the parser's rest by definition ([SCHS.be_spec_suf]). *)
+Definition Inside (be : backend) (x : bytes) (a b : nat) : Prop :=
+  (exists m t c, be (xs [x]) = Some (m, t, c, skipn a (xs [x]))) /\
+  0 < a < length x /\ rends be 3 0 (xs [x]) = [a; b] /\ b = length x.
+
+Lemma bv_inside x be a b : Inside be x a b -> BoundaryViolation (hobs [x] be 3).
+Proof. intros (_ & (Ha & _) & E & _). exact (bv_two x be 3 a b E Ha). Qed.
+
+Theorem sc06_l21 d : BodyDev.bd_skip d s_POST s_x = true ->
+  Inside (BodyDev.be_xspec d strict) (qw_bytes TSL2.kw) 53 84.
+Proof.
+  intros S. split; [|split; [vm_compute; lia|split; [exact (rends_kw_skip d S)|vm_compute; reflexivity]]].
+  rewrite kw_xs, xspec_kw, S. exists s_POST, s_x, []. vm_compute. reflexivity.
+Qed.
+
+Theorem sc06_l22 : Inside (be_spec strict) x2 47 78.
+Proof.
+  split; [eexists; eexists; eexists; vm_compute; reflexivity|].
+  split; [vm_compute; lia|split; vm_compute; reflexivity].
+Qed.
+
+Theorem sc06_l23 : Inside proxy3 w_get_cl 48 79.
+Proof.
+  split; [eexists; eexists; eexists; vm_compute; reflexivity|].
+  split; [vm_compute; lia|split; vm_compute; reflexivity].
+Qed.
+
+Theorem sc06_l24 : Inside (be_spec strict) (qw_bytes NgxNgx.uri_write) 28 77 /\
+                   Inside (be_ngx NgxReq.lim0) (qw_bytes NgxNgx.uri_write) 28 77.
+Proof.
+  split; (split; [eexists; eexists; eexists; vm_compute; reflexivity|];
+          split; [vm_compute; lia|split; vm_compute; reflexivity]).
+Qed.

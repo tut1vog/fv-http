@@ -2,26 +2,26 @@
 
 SC（Semantic Correspondence）回答三个问题：异构执行语义能否共享同一个安全定义（SC-Q1）；HS 已证明的协议安全性能在多大范围内迁移到 TD（SC-Q2）；SD 1.0 是否足以表达 TD 希望解释的安全性质（SC-Q3）。SC-I 只处理 TD-L2 已有的四项主张（L2-1 到 L2-4，按 #600 整改后的版本 a73a03d）与 HS-IV-A 冻结的协议执行域（#604，1d0bb43，`HSProto.hs_proto_no` 是唯一的 HS 基线）。
 
-Rocq 文件是新增的 `theories/SCPair.v`、`theories/SCL2.v`、`theories/SCHS.v`<!-- sc-count: SCHS SCL2 SCPair = 81 -->，共 81 条定理、引理与推论，全部闭合、不含公理（`scripts/check-sc.sh` 对每条逐一 `Print Assumptions`）。SD 1.0、`HSProto.ProtoExec`、`HSCons.CStep`、TD 的 Profile 与机制等级都没有修改，没有新增历史案例。
+Rocq 文件是新增的 `theories/SCPair.v`、`theories/SCL2.v`、`theories/SCHS.v`<!-- sc-count: SCHS SCL2 SCPair = 86 -->，共 86 条定理、引理与推论，全部闭合、不含公理（`scripts/check-sc.sh` 对每条逐一 `Print Assumptions`）。SD 1.0、`HSProto.ProtoExec`、`HSCons.CStep`、TD 的 Profile 与机制等级都没有修改，没有新增历史案例。
 
 **基线。** 分支是 `main` 合并 #604 的头（`claude/hs-iv-a-protocol`，含 #603）。#600 没有合入，所以 `TSL2R`、`TSL2X` 不在基线里：SC 需要的两处——`TSL2R.skip_sd` 的陈述与 `TSL2X.w_get_cl` 的载荷——在 `SCL2` 里按原定义重写（`sc01_both` 的前半、`SCL2.w_get_cl`），#600 合入后可以改为直接引用。#606（HS-IV-B）的 `rel_of_iff`、`rel_rfc_iff`、`proto_rel_same_obs` 本轮没有使用。
 
 ## 0. 结论
 
-1. **TD-Σ 的 `SD` 不是冻结的 SD 1.0，两者互不蕴含。** MDEV/MPAIR 成员的谓词 `TSCand.SD_pair = Refine.NoSmuggle` 比较的是读方读出的（方法、目标、正文）列表与转发列表的前缀关系；SD 1.0 比较的是写方与读方报文在字节载体上的锚点与足迹（`SDAudit.BoundaryViolation`）。在同一个观察映射（HS-I 的 `HSDomain.pi`）下：存在 `SD_pair` 成立而 SD 1.0 不成立的 PAIR 系统（应答后关闭的后端，`SCPair.pair_not_sd10`），也存在 SD 1.0 成立而 `SD_pair` 不成立的系统（分帧正确但报错方法的后端，`SCPair.sd10_not_pair`），合起来是 `SCPair.pair_sd10_incomparable`。两者共享的是一个**充分核心**：在写方类 `W` 上忠实的后端（`ReqFwdDev.faithful_on`）同时满足两者（`SCPair.core_both`）。
+1. **TD-Σ 的 `SD` 不是冻结的 SD 1.0，两者互不蕴含。** MDEV/MPAIR 成员的谓词 `TSCand.SD_pair = Refine.NoSmuggle` 比较的是读方读出的（方法、目标、正文）列表与转发列表的前缀关系；SD 1.0 比较的是写方与读方报文在字节载体上的锚点与足迹（`SDAudit.BoundaryViolation`）。**在一般 PAIR 系统空间上（任意写方类 `F`、任意 `ReqFwd.backend`），经固定观察映射 π（HS-I 的 `HSDomain.pi`），`SD_pair` 与 `SD10sys` 互不蕴含**：存在 `SD_pair` 成立而 SD 1.0 不成立的系统（应答后关闭的后端，`SCPair.pair_not_sd10`），也存在 SD 1.0 成立而 `SD_pair` 不成立的系统（分帧正确但报错方法的后端，`SCPair.sd10_not_pair`），合起来是 `SCPair.pair_sd10_incomparable`。这个量化范围比 TD-Σ 成员的实际系统大：`TSCand.sys MPAIR` 只构造 `be_spec q`，`TSCand.sys MDEV` 只构造 `BodyDev.be_xspec d q`，两个反例的后端（`Expect.be_eclose`、`SCPair.be_relabel`）不是这样构造的。**MPAIR、MDEV 各自可构造系统子域上的关系仍待独立审查**（SC-O2），本轮没有在那里找到反例，也没有证明等价。两者共享的是一个**充分核心**：在写方类 `W` 上忠实的后端（`ReqFwdDev.faithful_on`）同时满足两者（`SCPair.core_both`）。
 2. **四项主张的请求边界现象都能在冻结的 SD 1.0 上写出并证明。** 用同一个观察映射（写方报文是组件本意发送的那条报文，读方报文是后端每次取走的字节）：L2-1 在 v0.6 见证上 SD 1.0 违例**当且仅当**偏差跳过 POST /x 的内容（`SCL2.sc01_iff`，固定实例，两个方向）；L2-2 逐步转发的 HTTP/2 前端输出被协议族内的 RFC 后端读成两条请求，截断后为一条（`sc02_violation`、`sc02_capped_safe`，对照）；L2-3 在客户端字节上代理一跳违例、服务器一跳安全（`sc03_proxy_violation`、`sc03_server_safe`）；L2-4 nginx 由解码后的 `$uri` 构造的请求被 RFC 后端与 nginx 后端都读成两条（`sc04_violation`、`sc04_violation_ngx`）。L2-3 的历史后果（响应被当成另一资源的内容）**不是**请求边界性质，不在 SD 1.0 的 `ChainSmuggling` 之内，也不在 TD 与 HS 的执行模型之内。
 3. **HS 的安全定理可以迁移到协议合规子域，迁移是精确的。** 设 `D = {(ws, be, fuel) | 每条写入的字节都是 SpecSends，be ∈ ProtoRecv}`，`R(e, h) := ce_n h = 0 ∧ cobs h 0 = π(e)`。执行覆盖（`SCHS.sc07_cover`）与性质迁移（`SCHS.sc07_transfer_pi`）都已证明，由 `hs_proto_no` 得到 `∀e∈D, ¬BoundaryViolation(π(e))`。覆盖用到的唯一接收方事实是「剩余字节是输入的后缀」，它由 `Spec.Req` 的定义证明（`SCHS.spec_suffix`），不引用任何安全性质。
-4. **违例的执行不能被 HS 覆盖，HS 因而给出归因。** 观察中有边界违例的局部执行不是任何 `ProtoExec` 执行的观察（`SCHS.sc07_nogo`），于是「写方不全是 SpecSends 或后端不在 ProtoRecv」（`SCHS.sc07_writer_or_reader`）。四项主张逐项落地（`SCL2.sc07_attribution`）：L2-1 写方是 SpecSends、后端不在 ProtoRecv；L2-2 后端在 ProtoRecv、写方输出不是 SpecSends；L2-3 客户端请求是 SpecSends、代理不在 ProtoRecv；L2-4 后端在 ProtoRecv、nginx 写出的请求不是 SpecSends。这些都是模型内的定理，不是对历史组件的断言。
+4. **违例的执行不属于当前冻结的 `ProtoExec`，HS 因而给出归因。** 观察中有边界违例的局部执行不是当前 `ProtoExec` 中任何执行的观察（`SCHS.sc07_nogo`）。这只排除了冻结域内具有相同观察的执行，**不**说明它不属于完整形式化的 HTTP 协议，也**不**说明它不符合 RFC；当前冻结域是否有覆盖缺口，本轮没有证明（§9）。由此得到构造性的 `¬(Forall SpecSends ws ∧ ProtoRecv be)`（`SCHS.sc07_writer_or_reader`），具体归因由另一侧已证成立的推论承担（`sc07_writer_of_reader`、`sc07_reader_of_writer`）。四项主张逐项落地（`SCL2.sc07_attribution`）：L2-1 写方是 SpecSends、后端不在 ProtoRecv；L2-2 后端 `be_spec strict` 在 ProtoRecv、写方输出不是 SpecSends；L2-3 客户端请求是 SpecSends、代理不在 ProtoRecv；L2-4 用后端 `be_spec strict`（在 ProtoRecv）推出 nginx 写出的请求不是 SpecSends，nginx 后端 `be_ngx lim0` 是否属于 ProtoRecv 本轮未证（§6）。这些都是模型内的定理，不是对历史组件的断言。
 5. **SC10 阶段性裁决：证据不足，暂不选择路线。** 已有证据支持 B 与 C 的组成部分，排除「直接把 TD-Σ 当前的成员谓词当作共享 SD」这一读法，不能排除 D。SC-Q3 的回答见第 12 节。
 
 ## 1. 结果矩阵
 
 | 对象 | 局部谓词 | SD 1.0 对应 | 观察保持 | HS 复用 | 限制归属 |
 | --- | --- | --- | --- | --- | --- |
-| L2-1 | `TSCand.SD MDEV` = `Refine.NoSmuggle`（视图前缀）；TD 见证 `TSL2.cl0_iff_skip` | 固定实例上双向：违例 ⇔ 跳过 POST /x（`sc01_iff`）；两者同时失败（`sc01_both`）；安全侧到写方族（`sc01_family`、`sc01_rfc_family`）。一般情形两谓词互不蕴含（`pair_sd10_incomparable`） | 边界信息保持；视图内容不进入 SD 1.0；`π` 的关闭约定见 §8 | 对照执行被覆盖并由 `hs_proto_no` 得安全（`sc07_l21`）；违例执行不可覆盖；归因：后端不在 `ProtoRecv` | 性质不同（SC/SD，已证）；实现证据不足（IV，FA-1b 仍是假设）；MDEV 族上两谓词的关系未证（SC，SC-O2） |
-| L2-2 | TD 观察：`Stream.stream lenient` 读出的条数；`TSCand.MH2` 的系统空间不含逐步转发前端 | 固定实例对照：截断与否决定违例（`sc02_violation`、`sc02_violation_req`、`sc02_capped_safe`） | 写方报文取一条 HTTP/2 消息的转换结果；TD 读方与 `be_spec` 读方只在实例上一致（SC-O3） | 后端在 `ProtoRecv`；HS 推出前端输出不是 `SpecSends`（`sc02_not_sends`） | 执行模型限制（TD：MH2 不含该前端）；观察信息不足（TD/SC：读方对应只到实例）；实现证据不足（IV） |
-| L2-3 | TD 见证 `TSL2X.get_iff_skip`、`get_hops_disagree`（两个读方读同一段字节） | 代理一跳违例、服务器一跳安全（`sc03_proxy_violation`、`sc03_server_safe`）；后果不在 SD 1.0 内 | 三层分开：读方观察（已证）、机制主张（代理偏差，同源假设）、模型外后果（响应与缓存） | 服务器一跳被覆盖；代理一跳不可覆盖；归因：代理不在 `ProtoRecv`，客户端请求是 `SpecSends`（`sc07_l23`） | 性质不同（SC/SD）；执行模型限制（TD：无响应方向、无代理写方）；协议域覆盖不足（HS：无响应方向）；SD 表达限制**未证明** |
-| L2-4 | TD 见证 `NgxNgx.ngx_ngx_uri_var_smuggles`（`rd1` 读出两条视图） | 固定实例违例，RFC 后端与 nginx 后端都是（`sc04_violation`、`sc04_violation_ngx`）；安全侧到写方族（`sc04_safe_family`），见证在族外（`sc04_outside_class`） | 只到固定实例；没有「任意 `$uri` 配置、任意编码路径」的族结论 | 后端在 `ProtoRecv`；HS 推出写出的请求不是 `SpecSends`（`sc04_not_sends`） | 证明尚未完成（SC/TD：族结论）；实现证据部分（IV） |
+| L2-1 | `TSCand.SD MDEV` = `Refine.NoSmuggle`（视图前缀）；TD 见证 `TSL2.cl0_iff_skip` | 固定实例上：SD 1.0 边界违例 ⇔ 偏差跳过 POST /x 这一行为属性（`sc01_iff`；不是两个安全谓词的等价）；跳过时两谓词同时失败（`sc01_both`）；安全侧到写方族（`sc01_family`、`sc01_rfc_family`）。一般 PAIR 系统空间上两谓词互不蕴含（`pair_sd10_incomparable`），MDEV 可构造子域上未审 | 边界信息保持；视图内容不进入 SD 1.0；`π` 的关闭约定见 §8 | 对照执行被覆盖并由 `hs_proto_no` 得安全（`sc07_l21`）；违例执行不在当前 `ProtoExec` 中；归因：后端不在 `ProtoRecv` | 性质不同（SC/SD，一般 PAIR 空间上已证）；实现证据不足（IV，FA-1b 仍是假设）；MDEV 可构造子域上两谓词的关系未证（SC，SC-O2）；违例执行在当前 `ProtoExec` 之外（已证），不等于协议覆盖完整 |
+| L2-2 | TD 观察：`Stream.stream lenient` 读出的条数；`TSCand.MH2` 的系统空间不含逐步转发前端 | 固定实例对照：截断与否决定违例（`sc02_violation`、`sc02_violation_req`、`sc02_capped_safe`） | 写方报文取一条 HTTP/2 消息的转换结果；TD 读方与 `be_spec` 读方只在实例上一致（SC-O3b） | 后端在 `ProtoRecv`；HS 推出前端输出不是 `SpecSends`（`sc02_not_sends`） | 执行模型限制（TD：MH2 不含该前端）；观察信息不足（TD/SC：读方对应只到实例）；实现证据不足（IV） |
+| L2-3 | TD 见证 `TSL2X.get_iff_skip`、`get_hops_disagree`（两个读方读同一段字节） | 代理一跳违例、服务器一跳安全（`sc03_proxy_violation`、`sc03_server_safe`）；后果不在 SD 1.0 内 | 三层分开：读方观察（已证）、机制主张（代理偏差，同源假设）、模型外后果（响应与缓存） | 服务器一跳被覆盖；代理一跳不在当前 `ProtoExec` 中；归因：代理不在 `ProtoRecv`，客户端请求是 `SpecSends`（`sc07_l23`） | 性质不同（SC/SD）；执行模型限制（TD：无响应方向、无代理写方）；协议域覆盖不足（HS：无响应方向）；SD 表达限制**未证明** |
+| L2-4 | TD 见证 `NgxNgx.ngx_ngx_uri_var_smuggles`（`rd1` 读出两条视图） | 固定实例违例，RFC 后端与 nginx 后端都是（`sc04_violation`、`sc04_violation_ngx`）；安全侧到写方族（`sc04_safe_family`），见证在族外（`sc04_outside_class`） | 只到固定实例；没有「任意 `$uri` 配置、任意编码路径」的族结论 | 用 `be_spec strict`（在 `ProtoRecv`）推出写出的请求不是 `SpecSends`（`sc04_not_sends`）；`be_ngx lim0` 的 SD 1.0 违例已证，`ProtoRecv` 成员资格未证 | 证明尚未完成（SC/TD：族结论）；实现证据部分（IV） |
 
 ## 2. 共同的观察映射
 
@@ -42,19 +42,19 @@ SD 1.0 在一跳上的观察是一对报文表：写方报文 `WM i a f`、读�
 
 **映射使用的信息。** 写入的字节长度与后端每次留下的剩余字节；不用后端报出的方法、目标、正文。
 
-**观察是否保持。** 边界信息保持；内容不进入 SD 1.0 的边界观察。两个谓词一般互不蕴含（§8，`pair_sd10_incomparable`）。
+**观察是否保持。** 边界信息保持；内容不进入 SD 1.0 的边界观察。在一般 PAIR 系统空间上两个谓词互不蕴含（§8，`pair_sd10_incomparable`）；`sys MDEV` 可构造的子域上未审（SC-O2）。
 
 **已证的蕴含方向。**
 
 | 定理 | 内容 | 范围 |
 | --- | --- | --- |
-| `SCL2.sc01_iff` | `BoundaryViolation (π [kw] (be_xspec d strict) 3) ⇔ bd_skip d POST /x = true` | 固定输入、任意偏差 `d`，双向 |
+| `SCL2.sc01_iff` | `BoundaryViolation (π [kw] (be_xspec d strict) 3) ⇔ bd_skip d POST /x = true`：边界违例与偏差的一个行为属性等价，不是 `SD_pair` 与 SD 1.0 两个安全谓词等价 | 固定输入、任意偏差 `d`，双向 |
 | `SCL2.sc01_both` | 跳过时 `¬TSCand.SD MDEV …` 与 SD 1.0 违例同时成立（前半即 `TSL2R.skip_sd` 的陈述） | 同上，单向 |
 | `SCL2.sc01_family` | 偏差 `d` 的后端在它不跳过的写入（或无正文的写入）组成的任意连接上满足 SD 1.0 | 模型族（任意 `d`、`q`、写入列表、读取次数） |
 | `SCL2.sc01_rfc_family` | RFC 后端在 nginx 的全部写入上满足 SD 1.0（`TSL2R.sd_contrast` 的安全侧推广到整个写方类） | 模型族 |
 | `SCPair.core_both` | 在 `W` 上忠实的后端同时满足 `SD_pair` 与 SD 1.0 | 一般定理 |
 
-**未证的义务。** MDEV 族（`be_xspec d q` 这一族后端）上 `SD_pair` 与 `SD10sys` 是否等价：两个反例都不在这一族内，族内的关系没有研究（SC-O2）。不跳过 POST /x 不说明偏差安全，这一点在 SD 1.0 上同样成立：`SD10sys` 对所有写入量化。
+**未证的义务。** MDEV 可构造子域（`be_xspec d q` 这一族后端）与 MPAIR 可构造子域（`be_spec q`）上 `SD_pair` 与 `SD10sys` 的关系：两个反例的后端都不是这样构造的，子域内的关系没有研究（SC-O2）。不跳过 POST /x 不说明偏差安全，这一点在 SD 1.0 上同样成立：`SD10sys` 对所有写入量化。
 
 ## 4. SC02：L2-2
 
@@ -69,7 +69,7 @@ SD 1.0 在一跳上的观察是一对报文表：写方报文 `WM i a f`、读�
 
 这是 SD 1.0 上的固定实例对照：保持其余条件不变，只改「是否截断」，一个违例、一个安全。
 
-**观察保持。** TD 的读方（`Stream.stream lenient`）与这里的读方（`be_spec`）在这一实例上给出相同条数（2 与 1），一般的对应没有证明（SC-O3）。这正是 TD-L2-II-A 建议的下一步（在 `be_stream`、`Stream.stream`、`ngx_rd` 之上统一读方）。
+**观察保持。** TD 的读方（`Stream.stream lenient`）与这里的读方（`be_spec`）在这一实例上给出相同条数（2 与 1），一般的对应没有证明。这正是 TD-L2-II-A 建议的下一步（在 `be_stream`、`Stream.stream`、`ngx_rd` 之上统一读方）；读方统一 TD 已在 #605 给出（§16，SC-O3a），读方条数与 SD 1.0 边界观察的一般对应仍待做（SC-O3b）。
 
 **HS。** 后端在 `ProtoRecv`，于是 HS 推出前端输出不是 `SpecSends`（`sc02_not_sends`）：在形式化协议里，这一现象是写方的责任。
 
@@ -100,7 +100,14 @@ SD 1.0 在一跳上的观察是一对报文表：写方报文 `WM i a f`、读�
 
 固定实例没有被扩大：没有「任意 `$uri` 配置、任意编码路径都违例」的族结论，SC 也不声称有。
 
-**HS。** 后端在 `ProtoRecv`，HS 推出 `uri_write` 的字节不是 `SpecSends`（`sc04_not_sends`）。
+**HS。** 归因用的接收方是 RFC 后端 `be_spec strict`：它在 `ProtoRecv`，于是 HS 推出 `uri_write` 的字节不是 `SpecSends`（`sc04_not_sends`、`sc07_attribution`）。两种接收方的证据并不对称：
+
+| 接收方 | SD 1.0 实例结论 | `ProtoRecv` 成员资格 |
+| --- | --- | --- |
+| `be_spec strict` | 已证（`sc04_violation`） | 已证（定义） |
+| `be_ngx lim0` | 已证（`sc04_violation_ngx`） | 本轮未证 |
+
+所以「nginx 写出的请求不是 `SpecSends`」可以保留，但它经由 RFC 后端得到；本轮没有证明 nginx 接收方属于 `ProtoRecv`，也没有用 nginx 接收方做 HS 归因。
 
 ## 7. SC05：写方与读方证据的充分性
 
@@ -119,7 +126,7 @@ SD 1.0 在一跳上的观察是一对报文表：写方报文 `WM i a f`、读�
 | --- | --- | --- |
 | 映射是否丢失必要信息 | **是，对内容。** SD 1.0 的边界观察不含方法、目标、正文：分帧正确而报错方法的后端在 SD 1.0 上安全、在 `SD_pair` 上不安全。SD 1.0 另有 `SDAudit.CommitSemIntegrity` 管内容，但它不在 `ChainSmuggling` 里 | `SCPair.sd10_not_pair` |
 | 映射是否凭空补充信息 | **是，对关闭。** `π` 令消费终点等于报文终点（HS-I 的约定 `ce = me`）。应答后关闭、丢弃剩余字节的后端，在 `π` 下表现为一条读方报文覆盖了后面的写入；`Refine.gamma` 把这种「读完即关」当作安全。后端类型 `ReqFwd.backend` 不区分「消费」与「关闭时丢弃」，这一区分是映射加进去的解释 | `SCPair.pair_not_sd10` |
-| 四个见证的违例是否由上一条约定造成 | **否。** 四个违例都是同一形状：第二次取走的锚点严格落在一条写方报文内部（`SCL2.bv_two`），不涉及关闭与丢弃 | `bv_two` 的前提 `0 < a` 与 `rends` 的计算 |
+| 四个见证的违例是否由上一条约定造成 | **实例计算支持「否」，后半依赖后端语义。** 分三层：(1) 一般引理 `SCL2.bv_two` 只要求 `rends = [a; b]` 与 `0 < a`，它证明违例，**不**证明关闭与丢弃不存在，也**不**证明 `a` 小于写方长度；(2) 固定实例计算（`SCL2.Inside`，`sc06_l21`–`sc06_l24`，五个后端）进一步给出：第一次取走返回的剩余字节恰好是输入从 `a` 起的后缀（这一步没有丢弃或补充字节），`0 < a < length x`，第二次取走结束在写方报文末尾；违例的锚点 `a` 只由第一次取走决定（`bv_inside`）；(3) 第二次取走是「消费」还是「关闭并丢弃」，`ReqFwd.backend` 的类型不区分，属于后端语义解释：对 `be_spec` 剩余字节按定义就是解析器的剩余（`SCHS.be_spec_suf`），对 `be_xspec` 由 `BodyDev` 的定义、对 `be_ngx` 由 `NgxReq` 的定义决定，本轮没有单独证明后两者不丢弃。违例结论不依赖第 (3) 层 | `bv_two`、`Inside`、`sc06_l21`–`sc06_l24`、`bv_inside` |
 | 固定实例是否被扩大为模型族 | 否。实例结论（`sc01_iff`、`sc02_*`、`sc03_*`、`sc04_violation*`）都按实例陈述；族结论只出现在安全侧，且都由 `faithful_on` 推出（`sc01_family`、`sc01_rfc_family`、`sc04_safe_family`） | 各定理的量词 |
 | 单次执行性质是否被扩大为系统性质 | 否。违例实例只用来否定全称的系统性质（一个反例足够）；正面的系统性质只来自族定理 | `SD10` 与 `SD10sys` 分开定义 |
 | 是否通过映射定义编码了预期结论 | 否。映射只读写入长度与剩余字节；同一映射在同一模型里给出两种结论（`sc01_iff` 的两个方向、L2-2 的截断对照、L2-3 的代理与服务器）；HS 一侧的覆盖关系是观察相等，不是安全性 | `SCHS.hobs`、`SCHS.sc07_cover` |
@@ -144,7 +151,15 @@ S_i(e) := ¬BoundaryViolation (π e)        S_H(h) := ¬ChainSmuggling (cobs h) 
 
 **实例。** L2-1 的 RFC 对照执行（`[kw]`、`be_spec strict`）在 `D` 内，被覆盖并由 `hs_proto_no` 得到 SD 1.0 安全（`SCL2.sc07_l21`）；L2-3 的服务器一跳同样（`sc07_l23`）。
 
-**不可覆盖与归因。** `SCHS.sc07_nogo`：有边界违例的观察不是任何 `ProtoExec` 执行的观察。所以四个违例见证都不能被 HS 覆盖——不是 HS 覆盖不足，而是这些执行本来就不在形式化协议之内；HS 的定理在这里起的作用是归因（`sc07_writer_or_reader` 及两个推论，`SCL2.sc07_attribution`）。
+**不在当前 `ProtoExec` 中与归因。** `SCHS.sc07_nogo` 的严格结论是 `BoundaryViolation o ⇒ ¬∃h k, ProtoExec h ∧ k ≤ ce_n h ∧ cobs h k = o`：它只排除当前冻结域中具有相同观察的执行。三个命题要分开：
+
+| 命题 | 本轮状态 |
+| --- | --- |
+| 违例执行不属于当前 `ProtoExec` | 已证（`sc07_nogo`） |
+| 违例执行不属于完整形式化的 HTTP 协议 | 未证：冻结域只是一个子域（单跳 HTTP/1.1、`SpecSends` 写方、`ProtoRecv` 接收方） |
+| 违例执行不符合 RFC | 未证：RFC 没有在本轮形式化为执行集合 |
+
+所以本轮不能说「不存在 HS 覆盖缺口」。HS 的定理在这里起的作用是归因：`sc07_writer_or_reader` 保留构造性的 `¬(Forall SpecSends ws ∧ ProtoRecv be)`，具体落到写方或读方，由已证明另一侧成立的推论承担（`sc07_writer_of_reader`、`sc07_reader_of_writer`，逐项见 `SCL2.sc07_attribution`）。
 
 **没有做的。** 没有证明双向执行等价，也不需要。TD 的写方类（`qw_ok`、`Pair.ngx_front`、`NgxNgx.ngx_front_x`）是否落在 `SpecSends` 内没有证明（SC-O1）；本轮只对具体写入 `kw`、L2-3 的客户端请求逐个证明。在族的层面，安全侧另有一条不经 `hs_proto_no` 的路径（HS-I 的 `HSDomain.pi_boundary`、本文件的 `pi_boundary_on`），本轮按要求以 `hs_proto_no` 为基线，两条路径并存。
 
@@ -154,17 +169,19 @@ S_i(e) := ¬BoundaryViolation (π e)        S_H(h) := ¬ChainSmuggling (cobs h) 
 
 | 主张 | 原因 | 状态 | 后续责任 |
 | --- | --- | --- | --- |
-| L2-1 | 性质不同：TD-Σ 的 `SD_pair` 与 SD 1.0 互不蕴含 | **已证**（`pair_sd10_incomparable`）；在 L2-1 实例上二者同时失败（`sc01_both`） | SC / SD |
-| L2-1 | 证明尚未完成：MDEV 族上二者的关系 | 待研究（SC-O2） | SC |
+| L2-1 | 性质不同：在一般 PAIR 系统空间上，`SD_pair` 与 SD 1.0 互不蕴含 | **已证**（`pair_sd10_incomparable`）；在 L2-1 实例上二者同时失败（`sc01_both`） | SC / SD |
+| L2-1 | 证明尚未完成：MDEV（与 MPAIR）可构造子域上二者的关系 | 待研究（SC-O2） | SC |
 | L2-1 | 实现证据不足：后端行为是结果反推 | 沿用 TD 登记（E 为 INSUFFICIENT） | IV |
-| L2-1 | 协议域覆盖不足 | **否**：违例执行的后端不在 `ProtoRecv`（已证），不是 HS 的覆盖缺口 | — |
+| L2-1 | 协议域之外（当前 `ProtoExec`） | **已证**：违例执行不在当前 `ProtoExec` 中（`sc07_nogo`），后端不在 `ProtoRecv`（`sc01_not_proto`） | — |
+| L2-1 | 协议域覆盖不足 | **未证，也未排除**：「在当前冻结域之外」不等于「不在完整形式化协议内」或「不符合 RFC」（§9） | HS / SC |
 | L2-2 | 执行模型限制：`TSCand.MH2` 的系统空间不含逐步转发前端 | 按成员定义成立 | TD |
-| L2-2 | 观察信息不足：TD 读方与 `be_spec` 读方的对应只到实例 | 待研究（SC-O3） | TD / SC |
+| L2-2 | 观察信息不足：TD 读方与 `be_spec` 读方的对应只到实例 | 读方统一见 #605（SC-O3a）；边界观察对应待研究（SC-O3b） | TD / SC |
 | L2-2 | 实现证据不足：前端是一般转换器而非历史组件 | 沿用 TD 登记 | IV |
 | L2-3 | 性质不同：历史后果是响应归属与缓存，不是请求边界 | 判断成立；**未证明** SD 1.0 无法表达 | SC / SD |
 | L2-3 | 执行模型限制：TD 无响应方向、无代理写方 | 沿用 TD 的 OP3-1、OP3-2 | TD |
 | L2-3 | 协议域覆盖不足：HS 无响应方向 | HS 自身登记（HS-O3） | HS |
 | L2-4 | 证明尚未完成：只到固定实例 | 族结论未证；安全侧族结论已证（`sc04_safe_family`） | SC / TD |
+| L2-4 | 协议域之外（当前 `ProtoExec`）：经 `be_spec strict` 归于写方 | **已证**（`sc04_not_sends`）；nginx 接收方 `be_ngx lim0` 的 `ProtoRecv` 成员资格未证 | SC / HS |
 | L2-4 | 实现证据不足：写方构造没有 C 证明 | 沿用 TD 登记（E 为 PARTIAL） | IV |
 | 全部 | SD 表达限制 | **没有一项被证明是 SD 1.0 的表达限制**：四项的请求边界部分都已在 SD 1.0 上证明；L2-3 的后果是否可表达未定 | — |
 
@@ -175,7 +192,7 @@ S_i(e) := ¬BoundaryViolation (π e)        S_H(h) := ¬ChainSmuggling (cobs h) 
 | 直接复用的定义 | SD 1.0：`SDGeneric.StructIntegrity`、`SDTrans.HopSI`、`SDGeneric.Exclusive`、`SDAudit.BoundaryViolation`、`SDCore.ChainSmuggling`、`SDGenericH1.h1_w`、`h1_r`；HS：`HSDomain.pi`、`rends`、`cums`、`HSProto.ProtoExec`、`ProtoRecv`、`HSCons.CStep`、`CReach`、`cpi`、`cobs`、`cexec`、`HSSpec.SpecSends`、`HSExec.xs`、`xc`、`xfull`；TD：`TSCand.SD`、`SD_pair`、`sys`、`MDEV`、`BodyDev.be_xspec`、`qw_xok`、`cl0_methods`、`TSL2.kw`、`H2Stream.front_progressive`、`fl_cl0`、`NgxNgx.uri_write`、`ngx_front_x`；其他：`Refine.NoSmuggle`、`Expect.be_eclose`、`ReqFwdDev.faithful_on`、`ReqFwd.be_spec`、`be_ngx` |
 | 直接复用的定理 | `HSProto.hs_proto_no`、`HSDomain.pi_boundary`、`HSDomain.cums_incr`、`HSExec.hop_firstn_boundary`、`SDConsolidate.h1_exclusive`、`ReqFwd.faithful_spec`、`Refine.compose`、`Refine.compose_faithful_on`、`Expect.faithful_eclose`、`BodyDev.faithful_xspec`、`NgxNgx.faithful_x`、`TSL2.kw_front`、`TSL2.cl0_iff_skip`、`Pair.ngx_front_ok`、`ReqFwdDev.qw_ok_ctl_wider`、`Ambiguity.req_unique`、`Main.spec_accept`、`ReqFwd.spec_nil`、`HSSpec.msg_get_sends` |
 | 需要额外条件才能复用 | `HSDomain.pi_boundary` 只对 `qw_ok` 与 `faithful` 陈述，SC 需要任意写方类上的忠实性：重写为 `SCPair.rends_prefix_on`、`pi_boundary_on`（证明同构）；`hs_proto_no` 需要执行覆盖：新增后缀引理与提交循环 |
-| 新增的对应引理 | 81 条：`SCPair` 15 条（两谓词的关系与共同核心）、`SCHS` 34 条（后缀引理、观察对应、执行覆盖、迁移、不可覆盖、归因）、`SCL2` 32 条（四项主张的实例与族结论、规范报文证明） |
+| 新增的对应引理 | 86 条：`SCPair` 15 条（两谓词的关系与共同核心）、`SCHS` 34 条（后缀引理、观察对应、执行覆盖、迁移、不可覆盖、归因）、`SCL2` 37 条（四项主张的实例与族结论、规范报文证明、违例依据的实例计算） |
 | 重写而非引用 | `TSL2R.skip_sd` 的陈述（`sc01_both` 前半）、`TSL2X.w_get_cl`（#600 未合入） |
 | 仍依赖专用语义的部分 | L2-2 的逐步转发前端（`H2Stream`）；L2-4 的路径解码（`NgxUri`）；偏差词汇 `BodyDev`；TD 的三种读方（`be_stream`、`Stream.stream`、`ngx_rd`）只在实例上与 `rends` 对齐 |
 
@@ -184,7 +201,7 @@ S_i(e) := ¬BoundaryViolation (π e)        S_H(h) := ¬ChainSmuggling (cobs h) 
 | 路线 | 已有证据支持的 | 不能排除的 | 已排除的 |
 | --- | --- | --- | --- |
 | A：统一 Profile 与统一 SD | 无（SC-I 不检验 Profile 的统一） | 原则上不能排除 | — |
-| B：异构 Profile，共享统一 SD | 三种执行词汇（`BodyDev`、HTTP/2 转换输出、nginx 请求构造）上的请求边界现象都能在冻结的 SD 1.0 上经同一观察映射陈述并证明（§3–§6）；HS 的定理经同一映射迁移（§9） | 是 | 「把 TD-Σ 当前的成员谓词当作共享的 SD」：`SD_pair` 不是 SD 1.0（`pair_sd10_incomparable`）。B 要成立，成员谓词须换成 SD 1.0 加各成员的观察映射；本轮只对 PAIR/DEV 形状的执行做了 |
+| B：异构 Profile，共享统一 SD | 三种执行词汇（`BodyDev`、HTTP/2 转换输出、nginx 请求构造）上的请求边界现象都能在冻结的 SD 1.0 上经同一观察映射陈述并证明（§3–§6）；HS 的定理经同一映射迁移（§9） | 是 | 在一般 PAIR 系统空间上，「把 TD-Σ 当前的成员谓词当作共享的 SD」：`SD_pair` 与经 π 的 SD 1.0 互不蕴含（`pair_sd10_incomparable`）。MPAIR、MDEV 可构造子域上没有排除（SC-O2）。B 要成立，成员谓词须换成 SD 1.0 加各成员的观察映射，或在可构造子域上证明二者一致；本轮只对 PAIR/DEV 形状的执行做了 |
 | C：共享公共安全核心，允许专用性质 | 共同的**充分**核心 `faithful_on` 同时推出 `SD_pair` 与 SD 1.0（`core_both`）；`SD_pair` 的内容分量与 L2-3 的响应后果是 SD 1.0 边界之外的性质 | 是 | — |
 | D：相互关联的安全性质族 | `SD_pair` 与 SD 1.0 互不蕴含但有共同充分核心，这与「相互关联的性质族」一致 | 是 | — |
 
@@ -192,8 +209,8 @@ S_i(e) := ¬BoundaryViolation (π e)        S_H(h) := ¬ChainSmuggling (cobs h) 
 
 **三个研究问题的阶段性回答。**
 
-- **SC-Q1**：部分是。四项主张的异构执行可以共享冻结的 SD 1.0（同一观察映射下都已证明）；TD-Σ 的成员谓词本身并不共享统一语义（`SD_pair` 与 SD 1.0 互不蕴含）。
-- **SC-Q2**：HS 的安全定理精确地迁移到协议合规子域 `D`（覆盖与迁移都已证明）；违例执行不在任何对应之下（`sc07_nogo`），HS 对它们给出的是归因而不是安全性。族层面的迁移还差 TD 写方类与 `SpecSends` 的包含关系（SC-O1）。
+- **SC-Q1**：部分是。四项主张的异构执行可以共享冻结的 SD 1.0（同一观察映射下都已在固定实例上证明）。在一般 PAIR 系统空间上，经固定观察映射 π，`SD_pair` 与 `SD10sys` 互不蕴含；MPAIR、MDEV 各自可构造系统子域上的关系仍待独立审查，所以「TD-Σ 成员谓词与 SD 1.0 不共享语义」只在一般空间上成立。
+- **SC-Q2**：HS 的安全定理精确地迁移到协议合规子域 `D`（覆盖与迁移都已证明）；违例执行不是当前 `ProtoExec` 中任何执行的观察（`sc07_nogo`），HS 对它们给出的是归因而不是安全性；这不说明它们在完整协议或 RFC 之外。族层面的迁移还差 TD 写方类与 `SpecSends` 的包含关系（SC-O1）。
 - **SC-Q3**：就请求边界而言，SD 1.0 足以表达四项主张希望解释的性质（四项都在 SD 1.0 上证明了实例结论）。L2-3 的历史后果是否能由 SD 1.0 表达没有确定；TD-Σ 现有的 `SD` 表达的是另一个性质。
 
 ## 13. 剩余义务
@@ -201,8 +218,8 @@ S_i(e) := ¬BoundaryViolation (π e)        S_H(h) := ¬ChainSmuggling (cobs h) 
 | 编号 | 义务 | 责任 |
 | --- | --- | --- |
 | SC-O1 | TD 写方类（`qw_ok`、`Pair.ngx_front`、`NgxNgx.ngx_front_x`）的字节落在 `HSSpec.SpecSends` 内，或刻画落在其外的部分 | SC / HS |
-| SC-O2 | `BodyDev.be_xspec` 这一族后端上 `SD_pair` 与 `SD10sys` 的关系 | SC |
-| SC-O3 | TD 的读方 `Stream.stream`、`ngx_rd` 与 `rends` 的一般对应（目前只在实例上一致） | TD / SC |
+| SC-O2 | MPAIR（`be_spec q`）与 MDEV（`BodyDev.be_xspec d q`）各自可构造系统子域上 `SD_pair` 与 `SD10sys` 的关系 | SC |
+| SC-O3 | 按 §16 重新划分。SC-O3a（读方统一，TD 已在 #605 完成，SC 不重复）：`be_stream`、`Stream.stream` 是 `CompStream.mstream` 的实例，`ngx_rd` 在 L2-4 实例上与之一致。SC-O3b（边界观察对应，待做）：`mstream` 的读出条数与 π 的读方报文 `rends` 之间的一般关系，以及 `Excess`/`Exact` 与 `BoundaryViolation` 的逻辑关系 | SC |
 | SC-O4 | 用 #606 的 `rel_rfc_iff`、`proto_rel_same_obs` 把 `D` 的后端扩大到关系型接收方 | SC |
 | SC-O5 | L2-3 的响应归属后果能否由 SD 1.0 或 SD 族中的性质表达；需要响应方向的执行模型 | SD / TD / HS |
 | SC-O6 | 关闭时丢弃的字节：`ReqFwd.backend` 不区分消费与丢弃，`π` 的约定把丢弃算作消费（`pair_not_sd10`）；要让 SD 1.0 正确判断关闭型后端，需要在后端类型或映射中显式表示关闭 | SC / SD |
@@ -218,6 +235,20 @@ S_i(e) := ¬BoundaryViolation (π e)        S_H(h) := ¬ChainSmuggling (cobs h) 
 
 ```
 scripts/check-sc.sh
-sc-count: 81 results in SCHS SCL2 SCPair
-ok: 81 semantic-correspondence theorems closed under the global context
+sc-count: 86 results in SCHS SCL2 SCPair
+ok: 86 semantic-correspondence theorems closed under the global context
 ```
+
+## 16. 后续成果说明：TD-L2-II-B（#605）
+
+SC-I 保持 #600（a73a03d）的冻结口径，不追溯修改上面的评价。评审时 TD 在 #605（`theories/TSL2B.v`，未合入，头 328c7e3）取得了共同读方抽象，记在这里，避免 SC-II 重复：
+
+| #605 的结果 | 内容 | 与 SC-I 的关系 |
+| --- | --- | --- |
+| `CompStream.mstream` | `be_stream`、`Stream.stream` 是消息读方 `mreader` 的流 `mstream` 的实例（`ReqFwd.be_stream_mstream`、`CompInst.spec_view_mstream`）；`ngx_rd` 是 `CompSched.rloop` 在 `ngx_mr` 上的实例（`NgxNgx.ngx_rd_rloop`），与 `mstream` 只在 L2-4 实例上一致（`l24_common`）；#605 把四个见证都陈述在 `mstream` 上 | 解决了 SC-O3 原先登记的「读方统一」部分（SC-O3a）；SC-I 的 L2-2 读方对应只到实例，这一判断针对的是 #600 的口径 |
+| `Excess`、`Exact` | 读出条数多于（等于）参考条数 `n` | 是读方观察，不是边界观察：它数请求，不看锚点与足迹 |
+| `excess_refutes` | 字节是 `qstream ws` 时，`Excess … (length ws)` 否定 `Refine.NoSmuggle` | 连接的是 `SD_pair`，不是 SD 1.0；与 SC-I 的 SD 1.0 实例结论并列 |
+| `l21_l23_open` | L2-1、L2-3 的字节上 strict 解析器第一条之后不关闭 | 与 §8 的第 (3) 层同一问题的一部分（`be_mr` 丢掉关闭标志）；只覆盖解析器的关闭标志，不覆盖 `be_xspec` 的剩余字节解释 |
+| `l24_shape` | L2-4 的写入由 `be_ngx` 读出，否定只含这一条写入的类上的 `NoSmuggle` | 系统不在 TD-Σ 成员内，与 `sc04_violation_ngx` 并列 |
+
+尚未完成的是边界观察的对应（SC-O3b）：`Excess`/`Exact` 与 `BoundaryViolation (π …)` 之间、`mstream` 的条数与 `rends` 的长度和锚点之间的一般关系。四个实例上两边都已算出（#605 的 `l21_excess`–`l24_excess` 与本文的 `sc01_iff`、`sc02_violation`、`sc03_proxy_violation`、`sc04_violation`），一般定理没有。
