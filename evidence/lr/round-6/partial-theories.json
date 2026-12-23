@@ -1,0 +1,78 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-139",
+   "left": "理论族在一个对象上的状态：不适用、没有回答、是、否",
+   "relation": "⟺",
+   "right": "没有适用的理论；有适用的但都没有回答；有理论回答「是」；有理论回答「否」",
+   "status": "PROVED",
+   "premises": "各理论可靠；适用关系可判定。这时不会出现第五种状态「互相矛盾」",
+   "theorems": [
+    "LRComp.status_spec"
+   ],
+   "witness": "—",
+   "sources": []
+  }
+ ],
+ "states": [
+  {
+   "id": "LY-19",
+   "state": "不适用",
+   "definition": "没有理论适用于这个对象",
+   "report": "报告为研究域之外，不计入「没有回答」",
+   "obligation": "适用判定的依据"
+  },
+  {
+   "id": "LY-20",
+   "state": "没有回答",
+   "definition": "有理论适用，但都没有给出「是」或「否」",
+   "report": "报告为 OPEN，写明问过哪些理论",
+   "obligation": "没有；它不是结论"
+  },
+  {
+   "id": "LY-21",
+   "state": "是",
+   "definition": "某个适用的理论回答「是」",
+   "report": "写明由哪个理论给出、性质是什么",
+   "obligation": "该理论的可靠性"
+  },
+  {
+   "id": "LY-22",
+   "state": "否",
+   "definition": "某个适用的理论回答「否」",
+   "report": "写明由哪个理论给出，有见证时附见证",
+   "obligation": "该理论的可靠性"
+  }
+ ],
+ "ranges": [
+  {
+   "id": "LY-23",
+   "name": "适用范围",
+   "formula": "{d | App d i}",
+   "use": "理论谈论哪些对象"
+  },
+  {
+   "id": "LY-24",
+   "name": "回答范围",
+   "formula": "{d | App d i ∧ V_i(d) ≠ None}",
+   "use": "互补与判断冗余按它计算"
+  },
+  {
+   "id": "LY-25",
+   "name": "保证范围",
+   "formula": "{d | App d i ∧ V_i(d) = 是}",
+   "use": "单向保证按它计算；一般严格小于回答范围"
+  },
+  {
+   "id": "LY-26",
+   "name": "问题范围",
+   "formula": "{问题 q | 观察 i 决定 q}",
+   "use": "同一批对象上比较不同观察的能力"
+  }
+ ]
+}

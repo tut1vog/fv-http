@@ -1,0 +1,118 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-140",
+   "left": "联合的回答范围严格大于其中每一个",
+   "relation": "⟺",
+   "right": "对每个理论，都有另一个理论回答了它没有回答的某个对象",
+   "status": "PROVED",
+   "premises": "范围可以是「有回答」「回答为是」或「回答为否」，分别应用",
+   "theorems": [
+    "LRComp.gain_iff",
+    "LRComp.gain_two"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-68"
+   ]
+  },
+  {
+   "id": "LI-141",
+   "left": "某个理论已经包含联合的全部回答",
+   "relation": "⟹",
+   "right": "没有严格增益",
+   "status": "PROVED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.top_no_gain"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-142",
+   "left": "对象可以列完，每个范围可判定",
+   "relation": "⟹",
+   "right": "或者有一个理论包含全部回答，或者有严格增益，并且可以判定是哪一种",
+   "status": "PROVED",
+   "premises": "对象有限；范围可判定",
+   "theorems": [
+    "LRComp.gain_or_top"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-143",
+   "left": "一个理论只说「是」，另一个只说「否」，联合处处有回答",
+   "relation": "⟺",
+   "right": "前者找到全部的「是」，后者找到全部的「否」，且每个对象非此即彼",
+   "status": "PROVED",
+   "premises": "两者可靠",
+   "theorems": [
+    "LRComp.sides_complete"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-69"
+   ]
+  },
+  {
+   "id": "LI-144",
+   "left": "既有「是」也有「否」的对象",
+   "relation": "⟹",
+   "right": "只说「是」的理论与只说「否」的理论各自都不完整",
+   "status": "PROVED",
+   "premises": "两者可靠",
+   "theorems": [
+    "LRComp.sides_alone"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-69"
+   ]
+  },
+  {
+   "id": "LI-145",
+   "left": "「读方对语言中的每个写方都安全」：合同只回答「是」，运行只回答「否」",
+   "relation": "⟹",
+   "right": "两者可靠，联合严格多于各自",
+   "status": "PROVED",
+   "premises": "合同一侧要求读方满足合同；运行一侧要求所列写方属于该语言。严格增益在三个读方的例子上给出",
+   "theorems": [
+    "LRComp.contract_says",
+    "LRComp.run_says",
+    "LRComp.one_way",
+    "LRComp.contract_probe"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-69"
+   ]
+  },
+  {
+   "id": "LI-146",
+   "left": "合同与运行合起来",
+   "relation": "⟹",
+   "right": "对每个读方都有回答",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.contract_probe"
+   ],
+   "witness": "拒绝一切的读方：它安全，但合同没有登记它，所列的运行也没有发现问题",
+   "sources": []
+  }
+ ],
+ "procedure": [
+  "固定一批对象与同一个问题，写出每个理论的回答范围",
+  "找一个包含全部其他范围的理论；有，则没有增益，联合只剩组织价值",
+  "没有，则对每个理论给出一个它没有回答、别的理论回答了的对象，作为增益的见证",
+  "列出仍没有任何理论回答的对象，联合是否完整由它决定"
+ ]
+}

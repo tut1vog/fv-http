@@ -1,0 +1,162 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-147",
+   "left": "删去一个理论，联合的回答范围不变",
+   "relation": "⟺",
+   "right": "它的回答范围被其余理论合起来覆盖",
+   "status": "PROVED",
+   "premises": "该理论在列表中",
+   "theorems": [
+    "LRComp.redundant_iff"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-148",
+   "left": "回答范围冗余",
+   "relation": "⟹",
+   "right": "依次询问的结果逐个对象不变",
+   "status": "PROVED",
+   "premises": "各理论可靠",
+   "theorems": [
+    "LRComp.remove_ask"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-149",
+   "left": "某一个理论支配它",
+   "relation": "⟹",
+   "right": "它是冗余的",
+   "status": "PROVED",
+   "premises": "支配它的是另一个理论",
+   "theorems": [
+    "LRComp.dominated_redundant"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-150",
+   "left": "一个理论是冗余的",
+   "relation": "⟹",
+   "right": "有某一个理论支配它",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.redundant_not_dominated"
+   ],
+   "witness": "第三个理论的两个对象分别由第一、第二个覆盖",
+   "sources": []
+  },
+  {
+   "id": "LI-151",
+   "left": "两个理论各自冗余",
+   "relation": "⟹",
+   "right": "可以同时删去",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.not_both"
+   ],
+   "witness": "两个理论的回答范围相同",
+   "sources": [
+    "LB-74"
+   ]
+  },
+  {
+   "id": "LI-152",
+   "left": "任何有限的理论族",
+   "relation": "⟹",
+   "right": "有一个回答范围相同、没有冗余的子族",
+   "status": "PROVED",
+   "premises": "冗余可判定；子族不唯一",
+   "theorems": [
+    "LRComp.prune"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-73"
+   ]
+  },
+  {
+   "id": "LI-153",
+   "left": "两种观察对两个目标都给出全部回答",
+   "relation": "⟹",
+   "right": "其中一种可以删去",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.http_redundancy"
+   ],
+   "witness": "关系表与 `joint` 都能回答 Q-CROSS 与 Q-END；只有关系表能回答来源，只有 `joint` 能支持继续读取",
+   "sources": []
+  }
+ ],
+ "kinds": [
+  {
+   "id": "LQ-01",
+   "kind": "判断冗余",
+   "criterion": "它的回答范围被其余理论覆盖",
+   "example": "D1 的两个目标上，T1 之外的观察都是",
+   "removable": "只在「只要判断」时可以删",
+   "theorems": [
+    "LRComp.redundant_iff",
+    "LRComp.remove_ask"
+   ]
+  },
+  {
+   "id": "LQ-02",
+   "kind": "保证冗余",
+   "criterion": "它的保证范围被其余理论的保证范围覆盖；量词也要相同",
+   "example": "对单条执行的回答不覆盖「对所有写方」的保证",
+   "removable": "不能用执行级的理论代替",
+   "theorems": [
+    "LRComp.contract_probe",
+    "LRComp.one_way"
+   ]
+  },
+  {
+   "id": "LQ-03",
+   "kind": "解释冗余",
+   "criterion": "它能回答的来源、位置等问题，其余理论也能回答",
+   "example": "有 T1 时关系表是；只有 `joint` 时不是",
+   "removable": "逐个问题检查",
+   "theorems": [
+    "LRComp.http_redundancy",
+    "LRComp.d1_gain"
+   ]
+  },
+  {
+   "id": "LQ-04",
+   "kind": "机制信息冗余",
+   "criterion": "把机制信息当作要回答的问题之后，判据同上",
+   "example": "拒绝与关闭在已知执行记录中不能区分（TDAlphaMulti.same_record）",
+   "removable": "没有列出的机制信息不能判为冗余",
+   "theorems": [
+    "LRComp.redundant_iff",
+    "TDAlphaMulti.same_record"
+   ]
+  },
+  {
+   "id": "LQ-05",
+   "kind": "组合能力冗余",
+   "criterion": "继续运行之后的问题，其余理论也能回答",
+   "example": "`joint` 不是：去掉它，T1 与关系表都不能续算",
+   "removable": "不能删 `joint`，除非给 T1 补上消费终点",
+   "theorems": [
+    "LRComp.http_redundancy",
+    "LRComp.d1_gain",
+    "LRComp.d1_one_number"
+   ]
+  }
+ ]
+}

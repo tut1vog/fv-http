@@ -1,0 +1,240 @@
+{
+ "references": [
+  {
+   "id": "LB-68",
+   "title": "Conditional Model Checking",
+   "authors": "D. Beyer, T. A. Henzinger, M. E. Keremoglu, P. Wendler",
+   "year": "2011",
+   "venue": "技术报告 MIP-1107（会议版 FSE 2012）",
+   "identifier": "arXiv 1109.6926",
+   "link": "https://arxiv.org/pdf/1109.6926",
+   "direction": "互补验证",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "摘要",
+    "第 I 节",
+    "第 III 节",
+    "第 IV.B 节"
+   ],
+   "original": "验证工具中途放弃时，已经完成的工作怎样留下来，让另一个工具接着做",
+   "conditions": "各工具检查同一个程序、同一个规约；输出一个条件 Ψ，说明在什么范围内已经证明",
+   "problem": "不完整的理论怎样说清楚自己回答了哪一部分",
+   "transfer": "可以，直接对应：每个理论除了回答，还要写明回答范围。条件 Ψ 就是「回答为是」的范围，后面的理论只需处理它之外的对象",
+   "obstacle": "它的范围是同一个程序的状态集合；我们的理论有的谈论一条执行，有的谈论全部执行，先要统一对象"
+  },
+  {
+   "id": "LB-69",
+   "title": "Compositional May-Must Program Analysis: Unleashing the Power of Alternation",
+   "authors": "P. Godefroid, A. V. Nori, S. K. Rajamani, S. D. Tetali",
+   "year": "2010",
+   "venue": "POPL 2010",
+   "identifier": "doi 10.1145/1706299.1706307",
+   "link": "https://microsoft.com/en-us/research/wp-content/uploads/2016/02/smash.pdf",
+   "direction": "互补验证",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "第 2、3、4.3、5.1 节"
+   ],
+   "original": "证明没有错误的方法与找出错误的方法怎样合用",
+   "conditions": "上近似的摘要只用来回答「不会发生」，下近似的摘要只用来回答「会发生」，同一个查询不会两者都适用；有限数据域、无动态分配时终止",
+   "problem": "合同只会说安全，执行只会说不安全，两者怎样组成一个理论",
+   "transfer": "可以：LRComp.sides_complete、LRComp.contract_probe 是同一结构。论文还说明，两者交替使用比各自跑一遍更强",
+   "obstacle": "交替的收益要靠两种摘要互相提供中间结论，我们的理论之间还没有这样的接口"
+  },
+  {
+   "id": "LB-70",
+   "title": "Relational Databases and Bell's Theorem",
+   "authors": "S. Abramsky",
+   "year": "2013",
+   "venue": "收入 In Search of Elegance in the Theory and Practice of Computation（LNCS 8000）",
+   "identifier": "arXiv 1208.6416",
+   "link": "https://arxiv.org/pdf/1208.6416",
+   "direction": "局部与全局相容",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "第 2 节，命题 2.2、2.3",
+    "第 6 节",
+    "第 8 节"
+   ],
+   "original": "各处的局部信息两两相容，是否有一个全局对象同时给出它们",
+   "conditions": "局部信息是同一组属性的不同子集上的关系；相容指在公共属性上投影相同",
+   "problem": "接口相容何时能推出共同对象",
+   "transfer": "可以：两两相容是必要条件，不充分；有全局对象时，自然联接是其中最大的一个",
+   "obstacle": "它的对象是关系（可能值的集合）；我们还要求全局对象是合法执行，见 LRHet.realizable_iff"
+  },
+  {
+   "id": "LB-71",
+   "title": "Consistency, Acyclicity, and Positive Semirings",
+   "authors": "A. Atserias, P. G. Kolaitis",
+   "year": "2020",
+   "venue": "arXiv 预印本",
+   "identifier": "arXiv 2009.09488",
+   "link": "https://arxiv.org/pdf/2009.09488",
+   "direction": "局部与全局相容",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "第 5 节，定理 2、3"
+   ],
+   "original": "什么样的属性结构保证两两相容就全局相容",
+   "conditions": "定理 2（Beeri、Fagin、Maier、Yannakakis 1983）：对普通关系，当且仅当超图无环。定理 3 推广到正半环上的关系",
+   "problem": "多个理论要检查到什么程度，才能说有共同解释",
+   "transfer": "可以作为设计准则：理论之间的公共部分成树状时，逐对检查就够；有环时必须整体检查",
+   "obstacle": "给出的是结构条件，对所有实例成立；某个具体实例在有环时仍可能相容"
+  },
+  {
+   "id": "LB-72",
+   "title": "The Linear Time – Branching Time Spectrum I",
+   "authors": "R. J. van Glabbeek",
+   "year": "2001",
+   "venue": "Handbook of Process Algebra",
+   "identifier": "doi 10.1016/B978-044482830-9/50019-9",
+   "link": "https://cgi.cse.unsw.edu.au/~rvg/3152/spectrum1.pdf",
+   "direction": "部分操作",
+   "kind": "SURVEY",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "第 1.2 节",
+    "定义 3、4、6",
+    "命题 6.1"
+   ],
+   "original": "比较进程时，观察者能看到什么",
+   "conditions": "I(p) 是当前可以执行的动作；完成迹、失败、就绪迹等语义的差别在于怎样观察 I(p)",
+   "problem": "操作有前提时，要不要把「此刻能不能做」计入观察",
+   "transfer": "可以：把可用的操作计入观察，对应 LRComp.partial_coarsest；不计入时，本仓库已有不存在最粗观察的反例",
+   "obstacle": "综述针对非确定进程；我们的操作是确定的部分函数，差别要小得多"
+  },
+  {
+   "id": "LB-73",
+   "title": "Rough sets and Boolean reasoning",
+   "authors": "Z. Pawlak, A. Skowron",
+   "year": "2007",
+   "venue": "Information Sciences 177",
+   "identifier": "doi 10.1016/j.ins.2006.06.007",
+   "link": "https://bcpw.bg.pw.edu.pl/Content/1970/download",
+   "direction": "冗余约简",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "第 2.1、2.2 节"
+   ],
+   "original": "哪些属性可以删去而不影响分类",
+   "conditions": "约简是保持不可区分关系的极小属性集；核是全部约简的交；相对决策的约简只要求保持决策",
+   "problem": "一族理论里哪些可以删，哪些不能删",
+   "transfer": "可以：极小的子族不唯一，对应 LRComp.prune、LRComp.not_both；全部极小子族都包含的那些理论就是不可缺的",
+   "obstacle": "论文注明相对约简的交可以为空，所以「公共核心」不能取作各极小子族的交"
+  },
+  {
+   "id": "LB-74",
+   "title": "Using the Shapley Value to Analyze Algorithm Portfolios",
+   "authors": "A. Fréchette, L. Kotthoff, T. Michalak, T. Rahwan, H. H. Hoos, K. Leyton-Brown",
+   "year": "2016",
+   "venue": "AAAI 2016（扩展版）",
+   "identifier": "doi 10.1609/aaai.v30i1.10440",
+   "link": "https://www.cs.ubc.ca/~kevinlb/papers/2016-AAAI-portfolio-shapley-extended.pdf",
+   "direction": "互补贡献的度量",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "引言",
+    "「The Shapley Value」一节"
+   ],
+   "original": "一组算法里，每个算法贡献了多少",
+   "conditions": "组合的表现取其中最好的一个；边际贡献是去掉它之后的损失",
+   "problem": "怎样衡量一个子理论对理论族的贡献",
+   "transfer": "作为警告可以：两个相同的算法各自的边际贡献都是零，所以边际为零不说明没有用处，对应 LRComp.not_both",
+   "obstacle": "Shapley 值需要一个数值化的表现；我们比较的是回答范围，没有理由赋予数值"
+  }
+ ],
+ "reused": [
+  {
+   "ref": "LB-06",
+   "problem": "带操作的最粗稳定关系",
+   "transfer": "已用：LRComp.nerode_stages 说明它可以分两步得到",
+   "obstacle": "操作处处可用；有前提时用 LRComp.partial_coarsest"
+  },
+  {
+   "ref": "LB-58",
+   "problem": "接口相容与同一对象上的描述",
+   "transfer": "已用：第 5 节的三层",
+   "obstacle": "降积要求同一个具体域"
+  }
+ ],
+ "queries": [
+  {
+   "id": "LS-57",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "互补验证",
+   "keywords": "Beyer Henzinger Keremoglu Wendler \"Conditional Model Checking\" arXiv condition sequential combination of verifiers",
+   "kept": [
+    "LB-68"
+   ]
+  },
+  {
+   "id": "LS-58",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "局部与全局相容",
+   "keywords": "Abramsky \"Relational databases and Bell's theorem\" arXiv pairwise consistent global universal relation; Beeri Fagin Maier Yannakakis acyclic database schemes pairwise consistency total consistency",
+   "kept": [
+    "LB-70",
+    "LB-71"
+   ]
+  },
+  {
+   "id": "LS-59",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "互补验证",
+   "keywords": "Godefroid Nori Rajamani Tetali \"Compositional may-must program analysis\" SYNERGY combining testing and proving property checking",
+   "kept": [
+    "LB-69"
+   ]
+  },
+  {
+   "id": "LS-60",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "冗余约简",
+   "keywords": "Pawlak rough sets reducts core indispensable attributes intersection of all reducts decision-relative reduct definition pdf arXiv",
+   "kept": [
+    "LB-73"
+   ]
+  },
+  {
+   "id": "LS-61",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "部分操作",
+   "keywords": "van Glabbeek \"The Linear Time - Branching Time Spectrum\" ready trace failures semantics enabled actions partial operations deterministic coincide pdf",
+   "kept": [
+    "LB-72"
+   ]
+  },
+  {
+   "id": "LS-62",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "互补贡献的度量",
+   "keywords": "Rice \"The Algorithm Selection Problem\" algorithm portfolio SAT \"virtual best solver\" SATzilla complementarity marginal contribution Xu Hutter Hoos Leyton-Brown \"Evaluating component solver contributions\"",
+   "kept": [
+    "LB-74"
+   ]
+  }
+ ],
+ "limits": [
+  "LB-69、LB-72、LB-73、LB-74 的全文经网页摘要工具读取，没有逐字核对原文",
+  "LB-72 关于确定进程的一节没有读到，不引用其中的结论",
+  "定向检索，没有系统的引用追踪；没有找到 HTTP 上的互补理论族，不说明不存在"
+ ]
+}
