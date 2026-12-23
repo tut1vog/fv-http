@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT = ts.load()
+REG, TEMPLATE, REPORT, REPORT2 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report = TEMPLATE, REPORT
+        self.template, self.report, self.report2 = TEMPLATE, REPORT, REPORT2
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -141,6 +141,40 @@ class Defects(unittest.TestCase):
     def test_not_comparable_kind(self):
         self.rel("TR-22")["kind"] = "INCOMPARABLES"
         self.assertIn("not a registered relation kind", self.errors())
+
+    def test_iia_task_missing(self):
+        self.reg["ii-a"]["tasks"].pop()
+        self.assertIn("the tasks are not TDS11 .. TDS20", self.errors())
+
+    def test_iia_proved_without_theorem(self):
+        self.reg["ii-a"]["propositions"][0]["refs"] = ["docs/td-sigma-v1.md"]
+        self.assertIn("PROVED needs a Rocq theorem", self.errors())
+
+    def test_iia_matrix_cell_missing(self):
+        m = self.reg["ii-a"]["recoverability"]
+        m[:] = [c for c in m if not (c["asset"] == "TS-T1" and c["question"] == "QO")]
+        self.assertIn("TS-T1 QO is missing", self.errors())
+
+    def test_iia_answers_without_theorem(self):
+        self.reg["ii-a"]["recoverability"][0]["by_says"]["refs"] = []
+        self.assertIn("ANSWERS needs a Rocq theorem", self.errors())
+
+    def test_iia_unmerged_dependency(self):
+        self.reg["ii-a"]["tasks"][0]["refs"].append("LRHet.covered_decides")
+        self.assertIn("is an unmerged external tool", self.errors())
+
+    def test_obligation_proved_without_theorem(self):
+        o = next(x for x in self.reg["obligations"]["obligations"] if x["id"] == "SO-03")
+        o["resolution"]["refs"] = ["docs/td-sigma-v1.md"]
+        self.assertIn("SO-03: PROVED needs a Rocq theorem in its resolution", self.errors())
+
+    def test_obligation_status(self):
+        self.reg["obligations"]["obligations"][0]["status"] = "DONE"
+        self.assertIn("not a registered obligation status", self.errors())
+
+    def test_report2_misses_id(self):
+        self.report2 = self.report2.replace("CT-6", "CT-X")
+        self.assertIn("does not name CT-6", self.errors())
 
     def test_tool_classifies(self):
         self.theory("PT-MT")["evidence_status"]["H1"]["status"] = "OPEN"

@@ -513,8 +513,10 @@
    "a": "TS-TDA",
    "b": "TS-SD",
    "kind": "OVERLAP",
-   "status": "OPEN",
+   "status": "PROVED",
    "refs": [
+    "TSProto.alpha_sd",
+    "TSProto.alpha_legal",
     "TDAlphaEntry.decideAlpha_sound",
     "TDAlphaReach.guarR_sound",
     "JDCarrier.cross_sd"
@@ -526,9 +528,10 @@
     "DM-D1"
    ],
    "compatibility": {
-    "status": "OPEN",
-    "text": "待证的是单向的条件迁移：Guaranteed_α(W,R) ∧ Sys(W,R,e) ∧ Legal(e) ⇒ SDsafe(sd_hop e)。TD-α v1.0 的正式保证链是 decideAlpha_sound 与 guarR_sound（可达历史版本），D1 上 ¬Q-CROSS 与 SDsafe 的等价是 cross_sd；TD-α 的系统执行与 JDDomain.Legal 的对应没有核对，桥接定理没有写出。不是等价：两者的输入与输出语义不同",
+    "status": "PROVED",
+    "text": "TD-Σ-II-A 的 TSProto.alpha_sd 证明了单向的条件迁移（Legal 由保证推出）。原先登记的问题是：Guaranteed_α(W,R) ∧ Sys(W,R,e) ∧ Legal(e) ⇒ SDsafe(sd_hop e)。TD-α v1.0 的正式保证链是 decideAlpha_sound 与 guarR_sound（可达历史版本），D1 上 ¬Q-CROSS 与 SDsafe 的等价是 cross_sd；TD-α 的系统执行与 JDDomain.Legal 的对应没有核对，桥接定理没有写出。不是等价：两者的输入与输出语义不同",
     "refs": [
+     "TSProto.alpha_sd",
      "TDAlphaEntry.decideAlpha_sound",
      "TDAlphaReach.guarR_sound",
      "JDCarrier.cross_sd"
@@ -542,8 +545,9 @@
    "a": "TS-T1",
    "b": "TS-TDA",
    "kind": "OVERLAP",
-   "status": "ARGUED",
+   "status": "PROVED",
    "refs": [
+    "TSProto.alpha_t1",
     "JCLocal.t1_exact",
     "TDAlphaReach.guarR_sound"
    ],
@@ -555,11 +559,10 @@
     "DM-D1"
    ],
    "compatibility": {
-    "status": "ARGUED",
-    "text": "T1 在 D1 上精确，TD-α 的保证可靠：TD-α 保证的系统中 T1 对每条执行都给出安全；复合没有机械化",
+    "status": "PROVED",
+    "text": "TD-α 保证的系统中，T1 对每条执行都给出两个目标都不发生（TSProto.alpha_t1，TD-Σ-II-A）",
     "refs": [
-     "JCLocal.t1_exact",
-     "TDAlphaReach.guarR_sound"
+     "TSProto.alpha_t1"
     ]
    },
    "note": "执行级与系统级回答同一问题",
@@ -922,6 +925,32 @@
     "refs": []
    },
    "note": "ES 的不变式由 INV 框架统一归纳"
+  },
+  {
+   "id": "TR-34",
+   "a": "TS-SD",
+   "b": "TS-T1",
+   "kind": "INCLUSION",
+   "status": "PROVED",
+   "refs": [
+    "TSProto.sd_factor",
+    "TSProto.product_t1"
+   ],
+   "same_question": [
+    "Q-CROSS"
+   ],
+   "domain_overlap": [
+    "DM-D1"
+   ],
+   "compatibility": {
+    "status": "PROVED",
+    "text": "两者在 Q-CROSS 上回答相同（TSProto.fam_agree）；SD 不回答 Q-END",
+    "refs": [
+     "TSProto.fam_agree",
+     "TSProto.sd_silent"
+    ]
+   },
+   "note": "信息序：D1 上 SD 载体是 T1 观察的函数（TD-Σ-II-A 新增）"
   }
  ]
 }

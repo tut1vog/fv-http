@@ -8,6 +8,13 @@
   "TD-Σ-V",
   "EXTERNAL"
  ],
+ "statuses": [
+  "OPEN",
+  "PARTIAL",
+  "PROVED",
+  "TOOLS_DELIVERED"
+ ],
+ "status_note": "状态在 TD-Σ-II-A 更新：resolution 写明由什么关闭或推进；TOOLS_DELIVERED 指外部理论工具已交付，具体实例化仍开放",
  "obligations": [
   {
    "id": "SO-01",
@@ -19,7 +26,14 @@
     "evidence/td-sigma/theory-template.md"
    ],
    "depends_on": [],
-   "status": "OPEN"
+   "status": "PARTIAL",
+   "resolution": {
+    "text": "TD-Σ-II-A 把局部理论接口写成 Rocq 记录，判定可以不适用或不回答（TDS11）；只登记了原型的三项理论",
+    "refs": [
+     "TSFamily.theory",
+     "TSProto.fam"
+    ]
+   }
   },
   {
    "id": "SO-02",
@@ -33,7 +47,14 @@
    "depends_on": [
     "SO-01"
    ],
-   "status": "OPEN"
+   "status": "PARTIAL",
+   "resolution": {
+    "text": "原型的适用关系可判定且不看答案（每条合法执行都适用）；其余完整局部理论的适用关系与识别成本仍待登记",
+    "refs": [
+     "TSProto.app",
+     "TSFamily.blind_same"
+    ]
+   }
   },
   {
    "id": "SO-03",
@@ -50,7 +71,16 @@
    "depends_on": [
     "SO-01"
    ],
-   "status": "OPEN"
+   "status": "PROVED",
+   "resolution": {
+    "text": "TDS18：GuarR 与 Sys 推出 Legal、SD 安全与没有 Q-END，Legal 由保证推出；单向，反方向不成立",
+    "refs": [
+     "TSProto.alpha_legal",
+     "TSProto.alpha_sd",
+     "TSProto.entry_sd",
+     "JDCarrier.sd_verdict_not_end"
+    ]
+   }
   },
   {
    "id": "SO-04",
@@ -153,7 +183,13 @@
     "evidence/td-sigma/charter.json"
    ],
    "depends_on": [],
-   "status": "OPEN"
+   "status": "PARTIAL",
+   "resolution": {
+    "text": "原型逐项登记了六项贡献：统一接口、结论比较、冲突解释、增加子理论的成本已达到，证明复用部分达到，解释能力增益在 D1 原型上没有达到",
+    "refs": [
+     "evidence/td-sigma/ii-a.json"
+    ]
+   }
   },
   {
    "id": "SO-12",
@@ -216,6 +252,42 @@
    "refs": [],
    "depends_on": [
     "SO-11"
+   ],
+   "status": "TOOLS_DELIVERED",
+   "resolution": {
+    "text": "LR-III-B 交付了不交并、成对观察、商与互补覆盖的工具（LRHet，PR #567，尚未合入）；用户裁决为理论工具已交付，具体实例化仍开放",
+    "refs": []
+   }
+  },
+  {
+   "id": "SO-17",
+   "question": "Σ-RQ2",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "互补覆盖：把理论族扩到子理论的确定回答区域互不包含的地方（D1 之外的 TS-H2、TS-RESP、TS-BROWSER，或 D1 上的部分理论），检验联合回答区域是否严格大于每个子理论；工具为 LR 的逐对象覆盖判定（待合入）",
+   "refs": [
+    "evidence/td-sigma/ii-a.json"
+   ],
+   "depends_on": [
+    "SO-02",
+    "SO-13",
+    "SO-16"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-18",
+   "question": "Σ-RQ4",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "在 D1 上加入不能由 T1 的判定回答的任务（机制解释、可续算、组合、位置无关的表示），检验 TS-TDB 与 SM-TDCTX 在判定之外是否提供不可替代的信息；D1 原型在 {Q-CROSS, Q-END, 来源} 上已归约到 T1",
+   "refs": [
+    "TSProto.union_is_t1",
+    "TDBeta.tab_order",
+    "TDJoint.joint_ext"
+   ],
+   "depends_on": [
+    "SO-12"
    ],
    "status": "OPEN"
   }

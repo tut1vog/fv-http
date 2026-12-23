@@ -11,3 +11,39 @@
 
 <!-- entry guide-paths 8164 -->
 14. [`td-sigma-v1.md`](td-sigma-v1.md)：TD-Σ-I 报告，已有理论作为异构理论族的子理论各自能解释到哪一层。第 0 节是结论，第 3 节是资产清单，第 4、5 节是历史分类与证据层次，第 10 节是交给 TD-Σ-II 的义务。登记在 `evidence/td-sigma/`。
+
+<!-- entry results-main 1206 -->
+- **TD-Σ-II-A：异构理论族的第一个原型（TDS11–TDS20）。** 局部理论有了最低的数学接口：研究域、观察和它所说的话。所说的话是关系，可以不回答，也不要求可计算。带标签的不交并按标签调用原有判定，不增也不减。所有子理论可靠、矛盾单独登记时，增加子理论不会减少已有的确定回答；三个合成反例说明，结论整体并不保持，可靠性不能去掉，「取第一个适用的理论」这种选择方式也会丢掉回答。SM-D1、TS-SD、TS-T1、TS-TDB 组成的原型中，三者一致，在 Q-CROSS、Q-END 与来源上的回答都等于 T1 的回答，三者的积也只区分 T1 区分的执行：在 D1 上，它们的差别在判定与表示，不在信息。TD-α v1.0 的保证推出系统的每条执行都合法、SD 安全且没有 Q-END，这是单向的。见 [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)。
+
+<!-- entry results-proved 1311 -->
+- TDS11–TDS18（TD-Σ-II-A）：局部理论接口、带标签不交并的嵌入与语义保持、可靠时的保守扩展及三个合成反例、四种结果的适用关系；D1 原型的可靠性、一致性、积与 T1 等价、理论族回答等于 T1；TD-α 正式保证到合法性、SD 安全与无 Q-END 的单向桥接。全部不含公理。
+
+<!-- entry roadmap-done 2008 -->
+| 异构理论族原型 TD-Σ-II-A（TDS11–TDS20） | 完成，待交叉评审：局部理论接口、不交并、保守扩展、D1 原型、TD-α 到执行层的桥接、可恢复性矩阵与贡献登记；`make check-td-sigma` | [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md) |
+
+<!-- entry limitations-scope 3332 -->
+- **异构理论族原型（TD-Σ-II-A）**：只有 D1、三类问题和三个子理论；在这里理论族归约到 T1，不推出在其他研究域或任务上成立。SD 的判定是命题，理论族的结果没有统一算法。SD 载体能否决定来源没有证明。没有历史解释能力的评价。见 [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md) 第 13 节。
+
+<!-- entry architecture-relations 6976 -->
+| 局部理论接口 → 带标签不交并；D1 原型 → T1；TD-α 保证 → D1 执行（TD-Σ-II-A） | 定理：`TSFamily.says_emb`、`TSFamily.sound_conservative`、`TSProto.union_is_t1`、`TSProto.product_t1`、`TSProto.alpha_sd` | `theories/TSFamily.v`、`theories/TSProto.v`、`evidence/td-sigma/ii-a.json` | 互补覆盖（SO-17）；T1 回答不了的任务（SO-18） |
+
+<!-- entry guide-paths 8164 -->
+15. [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)：TD-Σ-II-A 报告，几套已有理论放在一起后多了什么。第 0 节是结论，第 4 节是保守扩展的反例，第 8 节说明 D1 原型为什么归约到 T1，第 10 节是可恢复性矩阵。定理从 `theories/TSFamily.v` 的 `theory` 与 `says_emb` 读起，再读 `theories/TSProto.v` 的 `union_is_t1`。
+
+<!-- entry theorems-lines 3321 -->
+
+## 异构理论族原型 TD-Σ-II-A（TDS11–TDS20）
+
+见 [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSFamily.emb_label`、`TSFamily.emb_apart`、`TSFamily.emb_inj` | 标签区分理论；嵌入是单射 | 单射要求标签相等可判定 |
+| `TSFamily.says_emb`、`TSFamily.sound_emb` | 不交并在嵌入的观察上所说的就是原理论所说的；局部可靠性保留（Σ-A） | — |
+| `TSFamily.sound_no_conflict`、`TSFamily.sound_answer`、`TSFamily.says_perm`、`TSFamily.blind_same` | 适用的理论都可靠时回答为真且没有矛盾；结果与顺序无关；由声明事实计算的适用关系看不到答案 | 适用推出在研究域内 |
+| `TSFamily.sound_conservative` | 增加子理论不减少已有的确定回答（Σ-B 的正面部分） | 扩展后的子理论都可靠 |
+| `TSFamily.Synthetic.cons_changes`、`TSFamily.Synthetic.unsound_breaks`、`TSFamily.Synthetic.first_breaks` | 结论整体不保持；不可靠的子理论引入矛盾；按顺序选择会丢失回答 | 合成例子 |
+| `TSProto.fam_sound`、`TSProto.fam_no_conflict`、`TSProto.fam_agree` | SD、T1、关系表在三类问题上可靠、不矛盾、回答一致 | D1 的合法执行 |
+| `TSProto.sd_factor`、`TSProto.product_t1`、`TSProto.union_is_t1` | SD 载体与关系表是 T1 观察的函数；三者的积与 T1 区分相同；理论族的回答等于 T1 的（Σ-C） | D1 的合法执行；Q-CROSS、Q-END、来源 |
+| `TSProto.sd_qc_complete`、`TSProto.sd_silent` | SD 只回答 Q-CROSS | D1 的合法执行 |
+| `TSProto.alpha_legal`、`TSProto.alpha_sd`、`TSProto.entry_sd`、`TSProto.alpha_t1` | TD-α 保证的系统，每条执行合法、SD 安全且没有 Q-END | GuarR，或 `decideAlpha` 为 Guaranteed |
