@@ -1,0 +1,125 @@
+{
+ "search_scope": "三轮共 44 个定向检索主题，没有系统的引用追踪",
+ "independent_review": "未进行；N3 只是候选",
+ "assessments": [
+  {
+   "items": [
+    "LI-44",
+    "LI-45",
+    "LI-46",
+    "LI-47",
+    "LI-48",
+    "LI-49",
+    "LI-50",
+    "LI-51",
+    "LI-53",
+    "LI-54",
+    "LI-55",
+    "LI-56",
+    "LI-57",
+    "LI-58",
+    "LI-59"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "由定义直接得到；用处是说清两种陈述各自少说了什么",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-68",
+    "LI-69",
+    "LI-70",
+    "LI-71",
+    "LI-73"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "对前述条件与观察的限定，由定义或小例子得到",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-72",
+    "LI-74"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "把 LI-60、LI-61 限定到合规子域与非 CONNECT 请求",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-52",
+    "LI-60"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "「一族读方有最大元时，两两一致就是最大元的读数唯一」。它说明 LC-31 的量词结构本身不是数学上的新内容",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-61",
+    "LI-62",
+    "LI-63",
+    "LI-64"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N2",
+   "review_status": "SELF_ASSESSED",
+   "reason": "与已有工作的逐例比较",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LC-31"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N2",
+   "domain": "N3",
+   "review_status": "CANDIDATE",
+   "reason": "数学上等价于最大文法在指定观察下的语义唯一性，加上各开关的单调性，是经典结构；机械化上，任意字节输入、完整请求内容、24 个开关的规模有工作量，但同类机械化已有先例；领域上，已读到的先例都以一个严格的读方或写方为前提，没有一条覆盖「严格解析器拒绝、而两个请求方向的合规读方都接受」的输入",
+   "condition": "候选；须独立评审。降为 N2 需要同时查明：先例的输入域与配置覆盖这里的合规子域，其观察对应到 same1，并且由先例的定理能推出本陈述。LI-65 单独得到肯定答案不足以降级，得到否定答案也不证明原创。不为确认这一项继续投入"
+  },
+  {
+   "items": [
+    "LC-24"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N2",
+   "review_status": "SELF_ASSESSED",
+   "reason": "前缀码是经典概念；ironhttp 自述已对其严格文法证明同类结论（LT-08）。剩下的差别是语言取全部宽松选择之并",
+   "condition": "无"
+  }
+ ],
+ "LC-31": {
+  "verdict": "KEEP_NARROWED",
+  "verdict_name": "保留为领域 N3 候选，再次收窄；不能单独作为论文的主要创新",
+  "allowed": "在本仓库形式化的请求文法范围内（RFC 9110、9112），取请求方向的合规子域（字段名与冒号之间不允许空白，其余 23 个开关任取），对任意字节输入，任意两组选择只要都接受，就读出相同的方法、目标、版本、字段、正文、尾部字段（字段值中连续空格的个数除外）与剩余字节，报文头终点也相同；是否关闭连接不在比较之内。等价地说：子域内最宽松的文法在这一观察下读数唯一，而每个开关只增加接受的输入，不改变读法。这是相对于指定观察的语义唯一性，不是解析树意义下的文法无歧义。前提不要求任何严格解析器接受该输入。证明在 Rocq 中，不依赖公理。",
+  "not_allowed": [
+   "首次证明 HTTP/1.1 分帧无歧义，或首次机械化证明接收方之间的一致性",
+   "「任意两方」比「固定基准」更强，或本仓库的定理强于 Verilith 的定理",
+   "该定理覆盖有偏差的接收方，或排除了请求走私",
+   "数学上的创新，或由量词结构带来的创新",
+   "以提交日期早晚主张优先权",
+   "文法无歧义而不注明所用的观察，或称 lenient 为合规的请求读方",
+   "作为论文的主要原创性支柱"
+  ],
+  "must_cite": [
+   "LB-41",
+   "LB-31",
+   "LB-30"
+  ]
+ }
+}

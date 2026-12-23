@@ -1,0 +1,174 @@
+{
+ "core_question": "在显式给出语义域、配置、接受条件与结论之间的对应后，fv-http 的 RFC 请求一致性定理与已有 HTTP 形式化工作之间，究竟具有怎样的逻辑关系？",
+ "answers": [
+  {
+   "id": "LG-21",
+   "task": "LR21",
+   "question": "外部基线固定在哪里？",
+   "answer": "Verilith 两个软件包固定到上游提交 d5cc6cdf 与包校验和；其余写明所读版本。日期只作公开顺序",
+   "evidence": [
+    "LB-41",
+    "LB-44",
+    "LB-31",
+    "LB-30"
+   ]
+  },
+  {
+   "id": "LG-22",
+   "task": "LR22",
+   "question": "外部定理究竟说了什么？",
+   "answer": "Verilith 是固定基准形；lean-http1 的 no_desync 是门内一致；ironhttp 以代理的输出为基准，另有一条前缀性定理",
+   "evidence": [
+    "LT-01",
+    "LT-03",
+    "LT-06",
+    "LT-08",
+    "LT-09"
+   ]
+  },
+  {
+   "id": "LG-23",
+   "task": "LR23",
+   "question": "本仓库的对应定理怎样标准化？",
+   "answer": "req_unique 是任意两方形；另证明它给出报文头终点与分帧投影的一致；论文表述用合规子域上的形式",
+   "evidence": [
+    "LO3-01",
+    "LO3-02",
+    "LO3-06",
+    "LI-61",
+    "LI-72",
+    "LI-74"
+   ]
+  },
+  {
+   "id": "LG-24",
+   "task": "LR24",
+   "question": "两边能否用同一套词汇陈述？",
+   "answer": "能：输入、读方、基准、一致四项。配置只有逐字段的对应，没有机械化的翻译",
+   "evidence": [
+    "LM-01",
+    "LM-10",
+    "LM-25"
+   ]
+  },
+  {
+   "id": "LG-25",
+   "task": "LR25",
+   "question": "两种量词结构是什么关系？",
+   "answer": "互不直接推出。各自的充分条件已证明；逐条去掉后，统一的推理规则失效，但个别实例仍可能成立。有最大元时，任意两方一致就是它的读数唯一",
+   "evidence": [
+    "LI-44",
+    "LI-46",
+    "LI-51",
+    "LI-52",
+    "LI-68",
+    "LI-70"
+   ]
+  },
+  {
+   "id": "LG-26",
+   "task": "LR26",
+   "question": "结论谁强谁弱？",
+   "answer": "LC-31 的结论项目更多，含请求内容；Verilith 另外列尽了拒绝的原因，并排除「还不够」。两边都有对方没有的部分",
+   "evidence": [
+    "LI-61",
+    "LI-58",
+    "LM-04",
+    "LM-08"
+   ]
+  },
+  {
+   "id": "LG-27",
+   "task": "LR27",
+   "question": "各自信任什么？",
+   "answer": "文法假设两边都有；Verilith 与 ironhttp 另有受信任的接收方模型，所以能谈偏差；req_unique 没有用到，所以不谈",
+   "evidence": [
+    "LU-01",
+    "LU-02",
+    "LU-05"
+   ]
+  },
+  {
+   "id": "LG-28",
+   "task": "LR28",
+   "question": "还有哪些公开先例？",
+   "answer": "lean-http1、ironhttp、Leapfrog、Vest、EverParse 已对照，没有一条直接陈述 LC-31；三个仓库的内容没有读到",
+   "evidence": [
+    "LT-06",
+    "LT-07",
+    "LT-08",
+    "LT-09",
+    "LT-10",
+    "LT-11",
+    "LT-12"
+   ]
+  },
+  {
+   "id": "LG-29",
+   "task": "LR29",
+   "question": "LC-31 怎么处理？",
+   "answer": "保留登记为领域 N3 候选，不授予；数学定为 N0；不作为论文的主要原创性支柱，不再为它投入",
+   "evidence": [
+    "LC-31",
+    "LI-60",
+    "LI-62",
+    "LI-63"
+   ]
+  },
+  {
+   "id": "LG-30",
+   "task": "LR30",
+   "question": "可以对外怎样陈述？",
+   "answer": "只用第 8 节的允许表述，并引用三项先例；LC-24 的领域等级维持 N2，机械化定为 N1",
+   "evidence": [
+    "LC-31",
+    "LC-24"
+   ]
+  }
+ ],
+ "contribution": [
+  {
+   "what": "合规子域内最宽松请求文法的语义唯一性与各开关的单调性",
+   "status": "可以陈述，须用第 8 节的表述并引用先例"
+  },
+  {
+   "what": "说明「固定基准」与「任意两方」各自覆盖哪些输入",
+   "status": "可以陈述为比较方法，不主张新数学"
+  },
+  {
+   "what": "同时评价组件抽象、组合、独立标准与解释能力",
+   "status": "本轮没有涉及，不下结论"
+  }
+ ],
+ "corrections": [
+  "lr-v2 第 8 节说 Verilith 没有整条流的陈述。这对 verilith-http 成立；同一项目的 verilith-server 有一条，但只谈自己与规约一致（LT-05）",
+  "lr-v2 第 8 节说 ironhttp 没有新增信息。本轮读到它的自述与宽松接收方模型",
+  "LI-42、LI-43 由本轮取代"
+ ],
+ "open": [
+  {
+   "id": "LN-2",
+   "priority": 1,
+   "question": "操作完备壳与稳定划分（评审要求立即启动，见 LR-III-A）",
+   "refuted_by": "见 lr-v2 第 9 节"
+  },
+  {
+   "id": "LN-8",
+   "priority": 2,
+   "question": "Verilith 的接收方族关闭偏离后，任意两方是否一致？（LI-65）评审决定暂缓",
+   "refuted_by": "其接收方模型在某两组 RFC 选择下读数不同"
+  },
+  {
+   "id": "LN-9",
+   "priority": 3,
+   "question": "不纳入 LR 下一阶段。本仓库能否加入偏差读方，得到「严格 Profile 接受则偏差读方一致或拒绝」？本仓库的偏差目前分散在 Deviation、BodyDev 等模块，没有查到对它们统一量化的陈述",
+   "refuted_by": "Deviation、BodyDev、Pair 等已有模块已给出同样强的结论（本轮没有逐一核对）"
+  }
+ ],
+ "untouched": [
+  "TD-α 的定义与评价标准",
+  "JD 标准与冻结基线",
+  "EVAL 数据与封存材料",
+  "没有真实软件的测试或复现"
+ ]
+}
