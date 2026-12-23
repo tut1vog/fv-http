@@ -23,10 +23,10 @@
 
     A fact is a value with its proof: an object cannot declare a record
     that is not its run.  Which members apply depends only on which facts
-    are present ([d1_blind], [pair_blind]), never on the answer, on a
+    are present ([d1_blind], [prefix_blind]), never on the answer, on a
     historical class or on a case.  Several members may apply; a member
-    that applies may say nothing.  [d1_answer], [pair_answer]: whatever
-    the family answers is true; [d1_no_conflict], [pair_no_conflict].
+    that applies may say nothing.  [d1_answer], [prefix_answer]: whatever
+    the family answers is true; [d1_no_conflict], [prefix_no_conflict].
 
     The instances (TDS48) show each outcome on objects built from the
     executions of [JDDomain] and the existing witnesses:
@@ -296,13 +296,13 @@ Module Pair.
   Definition app (i : pmem) (x : obj) : bool := match i with P_PAIR => fst (facts x) | P_DEV => snd (facts x) end.
   Definition all : list pmem := [P_PAIR; P_DEV].
 
-  Theorem pair_blind : Blind obj pmem app facts.
+  Theorem prefix_blind : Blind obj pmem app facts.
   Proof. exists (fun i f => match i with P_PAIR => fst f | P_DEV => snd f end). intros [|] x; reflexivity. Qed.
 
   Theorem app_dom : AppDom obj unit pmem fam app.
   Proof. intros [|] x _; exact I. Qed.
 
-  Theorem pair_sound i q : Sound obj unit truth (fam i) q.
+  Theorem prefix_sound i q : Sound obj unit truth (fam i) q.
   Proof.
     intros x _. destruct i; cbn [fam Says1 says alpha].
     - split; [intros (_ & D); discriminate D|intros (R & _) N]. destruct (rfc x) as [[q' (E & F)]|]; [|discriminate R].
@@ -311,17 +311,17 @@ Module Pair.
       intros H. apply TSCand.dev_refuted. intros fuel ws Hw. cbn. rewrite <- E. apply H. exact (Forall_impl _ F Hw).
   Qed.
 
-  Theorem pair_answer x b : Says obj unit pmem fam app all x tt b -> (truth tt x <-> b = true).
-  Proof. exact (sound_answer _ _ truth _ fam app all x tt b app_dom (fun i _ => pair_sound i tt)). Qed.
+  Theorem prefix_answer x b : Says obj unit pmem fam app all x tt b -> (truth tt x <-> b = true).
+  Proof. exact (sound_answer _ _ truth _ fam app all x tt b app_dom (fun i _ => prefix_sound i tt)). Qed.
 
-  Theorem pair_no_conflict x : ~ Conflict obj unit pmem fam app all x tt.
-  Proof. exact (sound_no_conflict _ _ truth _ fam app all x tt app_dom (fun i _ => pair_sound i tt)). Qed.
+  Theorem prefix_no_conflict x : ~ Conflict obj unit pmem fam app all x tt.
+  Proof. exact (sound_no_conflict _ _ truth _ fam app all x tt app_dom (fun i _ => prefix_sound i tt)). Qed.
 
   (** TDS-F17: on two-hop systems the applicable member's tag decides
       the answer: whatever is answered is true exactly when MDEV applies.
-      The facts carry the proof of the answer; [pair_blind] does not show
+      The facts carry the proof of the answer; [prefix_blind] does not show
       that they were obtained independently of it. *)
-  Theorem pair_label_decides x b :
+  Theorem prefix_label_decides x b :
     Answer obj unit pmem fam app all x tt b -> (b = true <-> app P_DEV x = true).
   Proof.
     intros ((i & I & A & H) & N). destruct i; cbn in H; destruct H as (O & ->).
@@ -335,13 +335,13 @@ Module Pair.
 
   Theorem rfc_pair_out q : Answer obj unit pmem fam app all (o_rfc q) tt false.
   Proof.
-    apply (sound_answer_says _ _ truth _ fam app _ _ _ _ app_dom (fun i _ => pair_sound i tt)).
+    apply (sound_answer_says _ _ truth _ fam app _ _ _ _ app_dom (fun i _ => prefix_sound i tt)).
     exists P_PAIR. split; [left; reflexivity|split; [reflexivity|split; reflexivity]].
   Qed.
 
   Theorem cl0_pair_out : Answer obj unit pmem fam app all o_cl0 tt true.
   Proof.
-    apply (sound_answer_says _ _ truth _ fam app _ _ _ _ app_dom (fun i _ => pair_sound i tt)).
+    apply (sound_answer_says _ _ truth _ fam app _ _ _ _ app_dom (fun i _ => prefix_sound i tt)).
     exists P_DEV. split; [right; left; reflexivity|split; [reflexivity|split; reflexivity]].
   Qed.
 

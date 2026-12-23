@@ -17,8 +17,8 @@
 | 编号 | 内容 | 依据 |
 |---|---|---|
 | TDS-F16 | MT1 经自身观察 t1_obs 与判定 t1_cross、t1_end 回答，由 t1_exact 对应目标；JDDomain 的判定只作参考（t1_reference） | `TSEval.D1.t1_judge`、`TSEval.D1.t1_reference`、`JCLocal.t1_exact` |
-| TDS-F17 | 登记 EF-PAIR 的适用标签决定回答（pair_label_decides），并以 d1_facts_not_decide 对照 EF-D1；分开事实依赖与事实独立性，C9 保持 OPEN | `TSEval.Pair.pair_label_decides`、`TSEval.D1.d1_facts_not_decide` |
-| TDS-F18 | 四种结果标为命题语义，CONFLICT 登记为不可达及其证明；输出记录标为 DESCRIBED，C8 保持 PARTIAL；实例分为具体、子族与参数化 | `TSEval.D1.d1_no_conflict`、`TSEval.Pair.pair_no_conflict` |
+| TDS-F17 | 登记 EF-PAIR 的适用标签决定回答（prefix_label_decides），并以 d1_facts_not_decide 对照 EF-D1；分开事实依赖与事实独立性，C9 保持 OPEN | `TSEval.Pair.prefix_label_decides`、`TSEval.D1.d1_facts_not_decide` |
+| TDS-F18 | 四种结果标为命题语义，CONFLICT 登记为不可达及其证明；输出记录标为 DESCRIBED，C8 保持 PARTIAL；实例分为具体、子族与参数化 | `TSEval.D1.d1_no_conflict`、`TSEval.Pair.prefix_no_conflict` |
 | TDS-F19 | 提交草案补 JDC 1.2 §4.1 TI-01 的 system：semantics、target_relation、consistency；EF-D1 与 EF-PAIR 不合并 | 无 |
 | TDS-F20 | 逆否方向写全全部前提；OVER_APPROXIMATES 的迁移边界；HC-05 的证据边界；MTDA 的可计算性分为证据上的判定与证据的获得；系统入口仍含 run | `TDAlphaEntry.decideAlpha` |
 | TDS-F21 | 检查器把实例绑定到评价族、给出的事实、由事实算出的适用成员、结果与本族定理 | 无 |
@@ -101,19 +101,19 @@
 | `P_PAIR` | MPAIR | F-RFC | CQP | 回答不可能 | 无 F-RFC 时不适用 |
 | `P_DEV` | MDEV | F-CL0 | CQP | 回答可能（已有见证） | 无 F-CL0 时不适用 |
 
-适用关系 `TSEval.Pair.app` 只看事实是否给出（`TSEval.Pair.pair_blind`）。可靠性 `TSEval.Pair.pair_sound`；回答为真 `TSEval.Pair.pair_answer`；没有冲突 `TSEval.Pair.pair_no_conflict`。
+适用关系 `TSEval.Pair.app` 只看事实是否给出（`TSEval.Pair.prefix_blind`）。可靠性 `TSEval.Pair.prefix_sound`；回答为真 `TSEval.Pair.prefix_answer`；没有冲突 `TSEval.Pair.prefix_no_conflict`。
 
 | 事实与回答的性质 | 状态 | 依据 | 说明 |
 |---|---|---|---|
-| 适用关系由声明事实计算 | PROVED | `TSEval.Pair.pair_blind` | — |
-| 事实满足声明的数学条件 | PROVED | `TSEval.Pair.pair_sound` | 事实带证明 |
-| 适用标签决定回答 | HOLDS | `TSEval.Pair.pair_label_decides` | 回答为 true 当且仅当 MDEV 适用：事实的存在本身决定答案 |
+| 适用关系由声明事实计算 | PROVED | `TSEval.Pair.prefix_blind` | — |
+| 事实满足声明的数学条件 | PROVED | `TSEval.Pair.prefix_sound` | 事实带证明 |
+| 适用标签决定回答 | HOLDS | `TSEval.Pair.prefix_label_decides` | 回答为 true 当且仅当 MDEV 适用：事实的存在本身决定答案 |
 | 事实来源独立于预期答案 | OPEN | — | F-RFC、F-CL0 各自携带答案的证明；它们怎样获得、怎样选择没有登记 |
 | 适配程序不存在答案泄漏 | OPEN | — | 没有适配程序 |
 
 在独立性审计完成之前，EF-PAIR 只是给定证据时复用已有数学证明的接口，其结果不能用来说明候选有独立的历史解释能力。
 
-事实是值加证明：对象不能声明一条与运行不同的记录，也不能声明一个不含这次运行的系统。所以适用的成员都在自己的研究域内，冲突在两个评价族上都被排除。事实带证明只说明事实满足声明的数学条件，不说明事实的来源独立于预期答案；在 EF-PAIR 上，适用成员的标签本身就决定了回答（`TSEval.Pair.pair_label_decides`），所以 EF-PAIR 的结果不能用来说明候选有独立的历史解释能力。C9 仍为 OPEN。
+事实是值加证明：对象不能声明一条与运行不同的记录，也不能声明一个不含这次运行的系统。所以适用的成员都在自己的研究域内，冲突在两个评价族上都被排除。事实带证明只说明事实满足声明的数学条件，不说明事实的来源独立于预期答案；在 EF-PAIR 上，适用成员的标签本身就决定了回答（`TSEval.Pair.prefix_label_decides`），所以 EF-PAIR 的结果不能用来说明候选有独立的历史解释能力。C9 仍为 OPEN。
 
 ## 3. 输出（TDS43、TDS44）
 
@@ -124,7 +124,7 @@
 | NOT_APPLICABLE | `TSFamily.NotApplicable` | 未决 | 没有成员适用：给出的事实不足以让任何成员工作 | 是 | `TSEval.D1.bare_out` |
 | NO_ANSWER | `TSFamily.NoAnswer` | 未决 | 有成员适用，但都沉默 | 是 | `TSEval.D1.system_undecided` |
 | ANSWER | `TSFamily.Answer` | 能发生（true）或不能发生（false） | 至少一个适用成员回答，没有相反回答 | 是 | `TSEval.D1.skip2_out` |
-| CONFLICT | `TSFamily.Conflict` | 不输出判断 | 适用成员回答相反 | 否 | `TSEval.D1.d1_no_conflict`、`TSEval.Pair.pair_no_conflict` |
+| CONFLICT | `TSFamily.Conflict` | 不输出判断 | 适用成员回答相反 | 否 | `TSEval.D1.d1_no_conflict`、`TSEval.Pair.prefix_no_conflict` |
 
 对照 jdc-contract/1.2 第 4 节的五项输出：
 
@@ -243,7 +243,7 @@ TI-01 的 system 字段（JDC 1.2 第 4.1 节）：
 | 参数 | OPEN | 非通用参数（ms、偏差、前端模型）的来源没有登记 |
 | 研究域 | OPEN | EF-PAIR 是子域；它是否在知道被比较实现的行为后选定，没有登记 |
 | 机制事实 | OPEN | F-CL0 依赖 nginx 模型与偏差参数，来源审计没有做 |
-| 评价数据 | OPEN | 设计者接触过 docs/kettle-mapping.md 等公开开发材料，须逐项登记为既往接触；EF-PAIR 中适用标签决定回答（TSEval.Pair.pair_label_decides），事实来源的独立性未审 |
+| 评价数据 | OPEN | 设计者接触过 docs/kettle-mapping.md 等公开开发材料，须逐项登记为既往接触；EF-PAIR 中适用标签决定回答（TSEval.Pair.prefix_label_decides），事实来源的独立性未审 |
 
 相对 v0.1 准入差距的变化：
 

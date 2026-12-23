@@ -52,12 +52,12 @@
    ],
    "status": "PARTIAL",
    "resolution": {
-    "text": "原型的适用关系可判定且不看答案（每条合法执行都适用）。TD-Σ v0.2 为 6 个成员给出只看事实是否给出的适用关系（TSEval.D1.d1_blind、TSEval.Pair.pair_blind）；其余 6 个成员的适用关系与识别事实的成本仍待登记",
+    "text": "原型的适用关系可判定且不看答案（每条合法执行都适用）。TD-Σ v0.2 为 6 个成员给出只看事实是否给出的适用关系（TSEval.D1.d1_blind、TSEval.Pair.prefix_blind）；其余 6 个成员的适用关系与识别事实的成本仍待登记",
     "refs": [
      "TSProto.app",
      "TSFamily.blind_same",
      "TSEval.D1.d1_blind",
-     "TSEval.Pair.pair_blind"
+     "TSEval.Pair.prefix_blind"
     ]
    }
   },
