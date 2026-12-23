@@ -477,8 +477,10 @@ Qed.
 Theorem h1v2_strictly_larger : RfcSends xw_ext /\ forall w, qw_ok w -> of_qw w <> xw_ext.
 Proof.
   split; [exact xw_ext_ok|]. intros w Hw E. destruct Hw as (_ & Hok & _).
-  destruct w as [hx m t fs fr body]. unfold of_qw in E. cbn in E. injection E as _ _ _ Efs _ _. subst fs.
-  vm_compute in Hok. discriminate Hok.
+  unfold qser_ok in Hok. rewrite !andb_true_iff in Hok.
+  destruct Hok as [[[[[_ _] _] Hfs] _] _].
+  assert (Efs : qw_fs w = xw_fs xw_ext) by (rewrite <- E; reflexivity).
+  rewrite Efs in Hfs. vm_compute in Hfs. discriminate Hfs.
 Qed.
 
 Definition t_v2x : gexec xwrite := GX 1 (fun _ => [xw_ext; of_qw w_get]) (fun _ => be_spec strict) (fun _ => 3).
