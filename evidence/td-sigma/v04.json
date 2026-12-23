@@ -524,7 +524,7 @@
  "iv_snapshot": {
   "file": "implementations/interfaces/IVBoth.v",
   "version": "claude/iv-iv-interfaces@38d83f6",
-  "pr": "PR #584（未合入）",
+  "pr": "PR #584（快照取自分支提交；该 PR 已合入 main，检查器与 main 上的文件逐字比较）",
   "Leaves": "Definition Leaves {A X} (R : list A -> X -> list A -> Prop) : Prop := forall w x rest, R w x rest -> exists p, w = p ++ rest.",
   "Settled": "Definition Settled {A X} (R : list A -> X -> list A -> Prop) : Prop := forall w1 x1 rest1 w2 x2 rest2 z1 z2, R w1 x1 rest1 -> R w2 x2 rest2 -> w1 ++ z1 = w2 ++ z2 -> x1 = x2 /\\ rest1 ++ z1 = rest2 ++ z2.",
   "sha": "38d83f60ecea6492e9a32b55ae638e3137faa8a1",

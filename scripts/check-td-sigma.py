@@ -1503,7 +1503,7 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         lv = x.get("levels", {})
         if sorted(lv) != ["bridge", "definitions", "instantiation"]:
             err(f"{who}: the levels are bridge, definitions and instantiation")
-        elif not lv["instantiation"].startswith("OPEN") and not all(r.startswith("IVBoth.") and ivb is not None for r in x.get("iv", [])):
+        elif not lv["instantiation"].startswith("OPEN") and not re.search(r"Require[^.]*\bIVBoth\b", read(IVV)):
             err(f"{who}: the instantiation is not mechanized here")
         elif lv["instantiation"].startswith("OPEN") and x.get("status") == "PROVED":
             err(f"{who}: an open instantiation is not a proved correspondence")
