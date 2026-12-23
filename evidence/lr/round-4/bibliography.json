@@ -1,0 +1,256 @@
+{
+ "references": [
+  {
+   "id": "LB-47",
+   "title": "Abstract Interpretation Repair",
+   "authors": "R. Bruni, R. Giacobazzi, R. Gori, F. Ranzato",
+   "year": "2022",
+   "venue": "PLDI 2022",
+   "identifier": "doi 10.1145/3519939.3523453",
+   "link": "https://www.math.unipd.it/~ranzato/papers/pldi22.pdf",
+   "direction": "抽象解释",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "定义 4.1",
+    "例 4.2",
+    "例 4.6",
+    "定理 4.4、4.9、4.11"
+   ],
+   "problem": "抽象报出违反、实际没有，问题出在哪一步，怎样以最小的代价改进抽象",
+   "transfer": "可以。LRAbs.local_iff、chain_exact、alarm_blame 是这一思路在有前提条件的操作上的形式",
+   "obstacle": "它的修复往域里加一个点，得到的一般不是划分；局部完备不随复合保持（例 4.2），最小的修复可能不存在（例 4.6）"
+  },
+  {
+   "id": "LB-48",
+   "title": "A Correctness and Incorrectness Program Logic",
+   "authors": "R. Bruni, R. Giacobazzi, R. Gori, F. Ranzato",
+   "year": "2023",
+   "venue": "J. ACM（作者稿）",
+   "identifier": "hdl 11577/3492788",
+   "link": "https://research.unipd.it/bitstream/11577/3492788/1/longlics.pdf",
+   "direction": "抽象解释",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "定理 4.4、5.5、5.14、5.15"
+   ],
+   "problem": "同一次抽象计算怎样既能证明安全，又能保证报出的违反是真的",
+   "transfer": "可以。定理 5.5 说明沿运行逐步局部完备就够了，这正是 JD 的 Grounded 所需要的条件",
+   "obstacle": "它的逻辑针对命令式程序；5.15 说明非平凡的域上总有不能推出的真三元组，不要期待完整的证明系统"
+  },
+  {
+   "id": "LB-49",
+   "title": "Elusive but Coverable: The Recursion-Theoretic Structure of Complete Abstract Interpretations",
+   "authors": "N. Carpenter, R. Giacobazzi",
+   "year": "2026",
+   "venue": "arXiv 预印本",
+   "identifier": "arXiv 2607.09128",
+   "link": "https://arxiv.org/pdf/2607.09128",
+   "direction": "抽象解释",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "定理 1、7、8、11、12"
+   ],
+   "problem": "能否写一个程序，判定任意组件对给定抽象是否不产生假告警",
+   "transfer": "不能照搬，它是一条边界：定理 7、8 说明，对非平凡的抽象与固定的不可精确表示的输入，这个程序类不可判定，而且它与补集都不可递归枚举",
+   "obstacle": "针对图灵完备的程序类；限制到有限控制与有界积压后不适用，见 LRAbs.bounded_decides"
+  },
+  {
+   "id": "LB-50",
+   "title": "A Rice's Theorem for Abstract Semantics",
+   "authors": "P. Baldan, F. Ranzato, L. Zhang",
+   "year": "2021",
+   "venue": "ICALP 2021",
+   "identifier": "arXiv 2105.14579",
+   "link": "https://arxiv.org/pdf/2105.14579",
+   "direction": "抽象解释",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "摘要",
+    "定义 3.2"
+   ],
+   "problem": "只看抽象语义，能否绕开 Rice 定理",
+   "transfer": "不能照搬，它是一条边界：满足其条件的抽象语义上，非平凡的性质仍不可判定",
+   "obstacle": "要求语义满足 strong smn 与 fair 条件；本仓库没有核对 Profile v3 是否满足"
+  },
+  {
+   "id": "LB-51",
+   "title": "A Survey on Product Operators in Abstract Interpretation",
+   "authors": "A. Cortesi, G. Costantini, P. Ferrara",
+   "year": "2013",
+   "venue": "EPTCS 129（Festschrift for Dave Schmidt）",
+   "identifier": "arXiv 1309.5146",
+   "link": "https://arxiv.org/pdf/1309.5146",
+   "direction": "抽象解释",
+   "kind": "SURVEY",
+   "access": "FULL_TEXT",
+   "locations": [
+    "第 2.2 节"
+   ],
+   "problem": "多条性质应当共用一个抽象，还是各做一个再合起来",
+   "transfer": "可以，结论更简单：观察诱导的划分取交就是联合观察（LRAbs.targets_apart）",
+   "obstacle": "降积的收益来自两个域互相收紧；对划分且都精确时没有东西可收紧"
+  },
+  {
+   "id": "LB-52",
+   "title": "Reachability Problems for Communicating Finite State Machines",
+   "authors": "J. K. Pachl",
+   "year": "1982",
+   "venue": "滑铁卢大学技术报告 CS-82-12（arXiv 重印）",
+   "identifier": "arXiv cs/0306121",
+   "link": "https://arxiv.org/pdf/cs/0306121",
+   "direction": "通信自动机",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "第 7 节",
+    "定理 7.2"
+   ],
+   "problem": "写方与读方之间有不限长度的字节缓冲时，能否判定会不会出错",
+   "transfer": "部分可以。通信图去掉方向后无环时可判定；只要有环就不可判定。请求与响应两条通道正好构成环",
+   "obstacle": "模型是有限控制与有限报文字母表；真实组件的控制不是有限的，报文长度也没有上界"
+  },
+  {
+   "id": "LB-53",
+   "title": "Reachability Analysis of Communicating Pushdown Systems",
+   "authors": "A. Heußner, J. Leroux, A. Muscholl, G. Sutre",
+   "year": "2012",
+   "venue": "Logical Methods in Computer Science 8(3)",
+   "identifier": "arXiv 1209.0359",
+   "link": "https://arxiv.org/pdf/1209.0359",
+   "direction": "通信自动机",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "第 1 节",
+    "定义 1.4、3.1"
+   ],
+   "problem": "哪些拓扑或运行限制能让带缓冲的系统恢复可判定",
+   "transfer": "可以作为备选：无环拓扑，或收到即处理（eager）的运行",
+   "obstacle": "判定一个系统是否 eager 本身就不可判定；流水线请求恰好违反收到即处理"
+  },
+  {
+   "id": "LB-54",
+   "title": "Effective Reductions of Mealy Machines",
+   "authors": "F. Renkin, P. Schlehuber-Caissier, A. Duret-Lutz, A. Pommellet",
+   "year": "2022",
+   "venue": "FORTE 2022",
+   "identifier": "arXiv 2206.10228",
+   "link": "https://arxiv.org/pdf/2206.10228",
+   "direction": "自动机",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "定义 3"
+   ],
+   "problem": "操作不是处处有定义时，还有没有唯一的最小抽象",
+   "transfer": "可以。它的「可互换」关系对称而不传递，本仓库的续读有同样的现象（LRAbs.no_coarsest）",
+   "obstacle": "它的部分性在输出上，本仓库的在操作是否可用上，因此是类比，不是实例"
+  },
+  {
+   "id": "LB-55",
+   "title": "Incompleteness, Counterexamples, and Refinements in Abstract Model-Checking",
+   "authors": "R. Giacobazzi, E. Quintarelli",
+   "year": "2001",
+   "venue": "SAS 2001",
+   "identifier": "doi 10.1007/3-540-47764-0_20",
+   "link": "https://link.springer.com/chapter/10.1007/3-540-47764-0_20",
+   "direction": "抽象解释",
+   "kind": "ORIGINAL",
+   "access": "METADATA_ONLY",
+   "locations": [
+    "题录与摘要"
+   ],
+   "problem": "虚假反例与抽象不完备是什么关系",
+   "transfer": "已由 LB-47 覆盖，不单独使用",
+   "obstacle": "只读到摘要"
+  },
+  {
+   "id": "LB-56",
+   "title": "Symbolic Implementation of the Best Transformer",
+   "authors": "T. Reps, M. Sagiv, G. Yorsh",
+   "year": "2004",
+   "venue": "VMCAI 2004",
+   "identifier": "doi 10.1007/978-3-540-24622-0_21",
+   "link": "https://link.springer.com/doi/10.1007/978-3-540-24622-0_21",
+   "direction": "抽象解释",
+   "kind": "ORIGINAL",
+   "access": "METADATA_ONLY",
+   "locations": [
+    "题录与摘要"
+   ],
+   "problem": "最佳抽象转移在数学上存在，怎样真正算出来",
+   "transfer": "暂不需要：LRAbs.obs 的更新就是在规范形上直接走一步（LRAbs.normv_step）",
+   "obstacle": "要求抽象域没有无穷上升链，并有判定过程；只读到摘要"
+  }
+ ],
+ "reused": [
+  {
+   "ref": "LB-03",
+   "problem": "怎样以最小的代价让抽象对给定操作完备",
+   "transfer": "已用：LRServe.op_shell、shell_agree",
+   "obstacle": "完备壳一般不是划分；全操作的结论不能直接用于有前提条件的操作"
+  },
+  {
+   "ref": "LB-06",
+   "problem": "最粗的稳定划分怎样计算",
+   "transfer": "已用：LRCorr.nerode_coarsest；本轮把它算成了具体的规范形（LRAbs.normv_exact）",
+   "obstacle": "算法针对有限状态；这里的状态无限，靠手工找出规范形"
+  },
+  {
+   "ref": "LB-05",
+   "problem": "组合时抽象是否丢失信息",
+   "transfer": "只作参考",
+   "obstacle": "它的结论针对逻辑程序的合一；HTTP 的组合是接续与转发"
+  }
+ ],
+ "queries": [
+  {
+   "id": "LS-45",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "自动机",
+   "keywords": "myhill nerode partial right congruence \"syntactic congruence\" incompletely specified Mealy machine state minimization NP-complete Pfleeger 1973",
+   "kept": [
+    "LB-54"
+   ]
+  },
+  {
+   "id": "LS-46",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "抽象解释",
+   "keywords": "Cousot \"calculational design\" completeness best abstraction safety verification soundness enough completeness inductive invariant expressible",
+   "kept": [
+    "LB-49"
+   ]
+  },
+  {
+   "id": "LS-47",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "抽象解释",
+   "keywords": "best abstraction finite abstract domain not computable \"best transformer\" symbolic abstraction Reps Sagiv Yorsh effective construction",
+   "kept": [
+    "LB-56"
+   ]
+  }
+ ],
+ "query_note": "另有 10 次通用检索（局部完备、完备壳的可判定性、积算子、通信自动机、不完全指定的机器、双团覆盖），原始检索式没有留存，只留存了命中的来源",
+ "not_obtained": [
+  {
+   "what": "Analyzing Program Analyses（POPL 2015）；Optimal Domains for Disjunctive Abstract Interpretation",
+   "why": "作者机构的站点在本环境不可访问；析取完备化只按教科书定义使用"
+  }
+ ],
+ "limits": [
+  "定向检索，没有系统的引用追踪",
+  "本轮目标是找可用的理论，不是新颖性核对"
+ ]
+}

@@ -1,0 +1,433 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "LITERATURE_NO": "文献证明不成立，适用条件见前提",
+  "OPEN": "没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-75",
+   "left": "`obs` 相同",
+   "relation": "⟺",
+   "right": "剩余字节数相同，且任何可用的读写续接之后两个目标的答案都相同",
+   "status": "PROVED",
+   "premises": "两条合法执行",
+   "theorems": [
+    "LRAbs.obs_exact",
+    "LRAbs.normv_exact"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-06"
+   ]
+  },
+  {
+   "id": "LI-76",
+   "left": "能续算、并能给出剩余字节数的任何观察",
+   "relation": "⟹",
+   "right": "不比 `obs` 粗",
+   "status": "PROVED",
+   "premises": "同上；续接包括读与写",
+   "theorems": [
+    "LRAbs.obs_coarsest"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-06"
+   ]
+  },
+  {
+   "id": "LI-77",
+   "left": "`joint` 可续算",
+   "relation": "⟹",
+   "right": "`joint` 是最粗的",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.joint_not_coarsest"
+   ],
+   "witness": "写方 3+1 与写方 4，读方都在第一字节处结束",
+   "sources": []
+  },
+  {
+   "id": "LI-78",
+   "left": "还没有出现错误终点",
+   "relation": "⟹",
+   "right": "`joint` 与 `obs` 分得一样细",
+   "status": "PROVED",
+   "premises": "合法执行，非 Q-END",
+   "theorems": [
+    "LRAbs.joint_coarsest"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-79",
+   "left": "只允许续读",
+   "relation": "⟹",
+   "right": "最粗的可续算观察有显式规范形 `normr`",
+   "status": "PROVED",
+   "premises": "合法状态；比较剩余字节数",
+   "theorems": [
+    "LRAbs.normr_exact"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-80",
+   "left": "只比较两边都可用的续读，不看剩余字节数",
+   "relation": "⟹",
+   "right": "存在最粗的可续算观察",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.no_coarsest"
+   ],
+   "witness": "什么都没写、写了一条 2 字节、写了两条 1 字节",
+   "sources": [
+    "LB-54"
+   ]
+  },
+  {
+   "id": "LI-81",
+   "left": "剩余 k+1 个字节",
+   "relation": "⟹",
+   "right": "`obs` 至少有 2^k 个不同的值",
+   "status": "PROVED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.obs_many"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-82",
+   "left": "剩余字节有上界",
+   "relation": "⟹",
+   "right": "全部状态可以列出",
+   "status": "PROVED",
+   "premises": "合法状态",
+   "theorems": [
+    "LRAbs.states_all"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-83",
+   "left": "控制有限，且积压有上界",
+   "relation": "⟹",
+   "right": "有一个算法判定系统是否会违反目标",
+   "status": "PROVED",
+   "premises": "控制状态已列出，每个状态的后续事件有限；事件按长度给出",
+   "theorems": [
+    "LRAbs.bounded_decides",
+    "LRAbs.bounded_targets"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-52"
+   ]
+  },
+  {
+   "id": "LI-84",
+   "left": "积压没有上界，通道成环",
+   "relation": "⟹",
+   "right": "仍有统一的判定算法",
+   "status": "LITERATURE_NO",
+   "premises": "有限控制、有限报文字母表的通信自动机；HTTP 组件与它的对应没有证明",
+   "theorems": [],
+   "witness": "把 Post 标签系统编码进两台机器",
+   "sources": [
+    "LB-52",
+    "LB-53"
+   ]
+  },
+  {
+   "id": "LI-85",
+   "left": "观察相同就推出操作同样可用，且走到同样的观察",
+   "relation": "⟺",
+   "right": "这一步对每个状态集合都精确",
+   "status": "PROVED",
+   "premises": "操作在合法域内封闭",
+   "theorems": [
+    "LRAbs.local_iff"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-47"
+   ]
+  },
+  {
+   "id": "LI-86",
+   "left": "沿全部运行逐步局部完备",
+   "relation": "⟹",
+   "right": "抽象系统与实际系统对目标的答案相同",
+   "status": "PROVED",
+   "premises": "目标由观察决定",
+   "theorems": [
+    "LRAbs.chain_exact",
+    "LRAbs.local_exact",
+    "LRAbs.local_propeq"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-48"
+   ]
+  },
+  {
+   "id": "LI-87",
+   "left": "抽象系统报出虚假违反",
+   "relation": "⟹",
+   "right": "不可能每一步都局部完备",
+   "status": "PROVED",
+   "premises": "同上；结论是否定形式，不直接给出是哪一步",
+   "theorems": [
+    "LRAbs.alarm_blame"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-47",
+    "LB-55"
+   ]
+  },
+  {
+   "id": "LI-88",
+   "left": "用 `obs` 作抽象",
+   "relation": "⟹",
+   "right": "两个目标都不产生假告警",
+   "status": "PROVED",
+   "premises": "起点是任意一组合法执行；操作是读与写",
+   "theorems": [
+    "LRAbs.obs_local",
+    "LRAbs.obs_no_alarm"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-89",
+   "left": "用两个答案作抽象",
+   "relation": "⟹",
+   "right": "不产生假告警",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.answers_alarm"
+   ],
+   "witness": "写方 2+2 被当成 2+1+1",
+   "sources": []
+  },
+  {
+   "id": "LI-90",
+   "left": "抽象只是可靠",
+   "relation": "⟹",
+   "right": "「抽象上没有违反」推出「实际没有违反」",
+   "status": "PROVED",
+   "premises": "抽象包含起点，对每一步封闭",
+   "theorems": [
+    "LRAbs.sound_enough"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-91",
+   "left": "「只要这边违反，那边就违反」的序",
+   "relation": "⟹",
+   "right": "就是等价关系",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.dom_strict",
+    "LRAbs.dom_both",
+    "LRAbs.dom_top"
+   ],
+   "witness": "一条未违反与一条已违反的状态",
+   "sources": []
+  },
+  {
+   "id": "LI-92",
+   "left": "两个目标各自的等价关系取交",
+   "relation": "⟺",
+   "right": "两个目标合起来的等价关系",
+   "status": "PROVED",
+   "premises": "剩余字节数相同",
+   "theorems": [
+    "LRAbs.targets_apart"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-51"
+   ]
+  },
+  {
+   "id": "LI-93",
+   "left": "系统对两个目标各自是否违反",
+   "relation": "⟹",
+   "right": "系统中是否有一条执行同时违反两者",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.both_not_from_each"
+   ],
+   "witness": "一个系统由两条执行各违反一个；另一个系统由一条执行违反两个",
+   "sources": []
+  },
+  {
+   "id": "LI-94",
+   "left": "写方与语言 M 的所有合同读方都安全",
+   "relation": "⟺",
+   "right": "写方只写 M 中的报文",
+   "status": "PROVED",
+   "premises": "M 的成员关系可判定，唯一可译；写出的总长不是 1 字节",
+   "theorems": [
+    "LRAbs.writes_maximal",
+    "LRAbs.one_byte_free"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-95",
+   "left": "写方与 RFC 语言的所有合同读方都安全",
+   "relation": "⟺",
+   "right": "写方只写 RFC 报文",
+   "status": "PROVED",
+   "premises": "写出的总长不是 1 字节",
+   "theorems": [
+    "LRAbs.rfc_maximal"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-96",
+   "left": "结局是 Parted，元组为 (j, n, m)",
+   "relation": "⟺",
+   "right": "从执行记录算出的第一处分歧是 (j, n, m)",
+   "status": "PROVED",
+   "premises": "无空报文，读方 Valid、Tight",
+   "theorems": [
+    "LRAbs.parted_tuple"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-97",
+   "left": "联合命题的前三项（表达、充分、可判定）",
+   "relation": "⟹",
+   "right": "在本模型上不能同时成立",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRAbs.sd_adequate",
+    "LRAbs.sd_decides",
+    "LRAbs.sd_decides_ex"
+   ],
+   "witness": "`obs` 与「两个标志都没有置位」，判定域是有限控制加有界积压",
+   "sources": []
+  },
+  {
+   "id": "LI-98",
+   "left": "真实组件",
+   "relation": "⟹",
+   "right": "可以写成有限控制的长度事件系统",
+   "status": "OPEN",
+   "premises": "缺少从字节级组件到长度事件的抽取定理；对 nginx 等模型只有逐个的结果",
+   "theorems": [],
+   "witness": "—",
+   "sources": []
+  }
+ ],
+ "independent_review": "未进行：以下为实施者自评",
+ "assessments": [
+  {
+   "items": [
+    "LI-75",
+    "LI-76",
+    "LI-77",
+    "LI-78",
+    "LI-79",
+    "LI-81",
+    "LI-82"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "最粗稳定划分是经典概念；这里算出了 HTTP 切分上的具体形式，回答 TO-05",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-80"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "与不完全指定机器的已知现象同类",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-83",
+    "LI-97"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "有限状态搜索；用处是给出联合命题前三项同时成立的一个非空判定域",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-85",
+    "LI-86",
+    "LI-87",
+    "LI-88",
+    "LI-89",
+    "LI-90",
+    "LI-91",
+    "LI-92",
+    "LI-93"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "局部完备性的已知结果，改写到有前提条件的操作并实例化",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-94",
+    "LI-95"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "矩形的极大性是形式概念分析的标准结构；反例读方是 HTTP 分帧上的构造",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-96"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "对列表的直接归纳；补上 CS-38 的空缺",
+   "condition": "无"
+  }
+ ]
+}

@@ -229,5 +229,74 @@ class Defects3(unittest.TestCase):
         self.assertIn("does not give REFUTED", self.errors())
 
 
+class Defects4(unittest.TestCase):
+    def setUp(self):
+        reg, self.doc = lr.load4()
+        self.reg = copy.deepcopy(reg)
+
+    def errors(self):
+        return "\n".join(lr.check4(self.reg, self.doc, lr.before4()))
+
+    def implication(self, status):
+        return next(x for x in self.reg["correspondence"]["implications"] if x["status"] == status)
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_question_not_answered(self):
+        self.reg["bibliography"]["references"][0]["obstacle"] = ""
+        self.assertIn("LB-47: obstacle is missing or empty", self.errors())
+
+    def test_question_not_answered_for_a_reused_work(self):
+        self.reg["bibliography"]["reused"][0]["transfer"] = ""
+        self.assertIn("LB-03: one of the three questions is not answered", self.errors())
+
+    def test_refuted_without_theorem(self):
+        self.implication("REFUTED")["theorems"] = []
+        self.assertIn("REFUTED names no theorem", self.errors())
+
+    def test_literature_without_source(self):
+        self.implication("LITERATURE_NO")["sources"] = []
+        self.assertIn("from the literature, with no source", self.errors())
+
+    def test_open_with_theorem(self):
+        self.implication("OPEN")["theorems"] = ["LRAbs.obs_exact"]
+        self.assertIn("OPEN names a theorem", self.errors())
+
+    def test_verdict_missing(self):
+        self.reg["applicability"]["matrix"][3]["verdicts"].pop()
+        self.assertIn("not one known verdict for each tool", self.errors())
+
+    def test_object_not_judged(self):
+        self.reg["applicability"]["matrix"].pop()
+        self.assertIn("TD-α is not judged once", self.errors())
+
+    def test_column_missing(self):
+        self.reg["applicability"]["existence"]["rows"][0]["cells"].pop()
+        self.assertIn("does not answer every column", self.errors())
+
+    def test_task_without_answer(self):
+        d = self.reg["decisions"]
+        d["answers"] = [x for x in d["answers"] if x["task"] != "Q3"]
+        self.assertIn("no answer for Q3", self.errors())
+
+    def test_advice_on_unregistered(self):
+        self.reg["decisions"]["advice"][0]["evidence"] = ["LI-999"]
+        self.assertIn("LE-01: LI-999 is not registered", self.errors())
+
+    def test_identifier_of_an_earlier_round(self):
+        self.implication("PROVED")["id"] = "LI-44"
+        self.assertIn("LI-44: used twice", self.errors())
+
+    def test_status_differs_from_report(self):
+        x = self.implication("PROVED")
+        x["status"] = "REFUTED"
+        self.assertIn("does not give REFUTED", self.errors())
+
+    def test_report_names_missing_theorem(self):
+        self.doc += "\n`LRAbs.no_such_theorem`\n"
+        self.assertIn("no such theorem LRAbs.no_such_theorem", self.errors())
+
+
 if __name__ == "__main__":
     unittest.main()

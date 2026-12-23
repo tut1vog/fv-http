@@ -1,0 +1,141 @@
+{
+ "note": "同一个词在两边含义不同时，以本表为准",
+ "terms": [
+  {
+   "id": "LV-01",
+   "term": "具体域",
+   "classical": "状态集合的幂集，按包含排序",
+   "here": "D1 上合法执行的集合：`JDDomain.exec` 加 `Legal`",
+   "theorems": [
+    "JDDomain.Legal"
+   ],
+   "caution": "只含单条连接、按位置记录的执行，不含字节内容"
+  },
+  {
+   "id": "LV-02",
+   "term": "抽象域",
+   "classical": "具体域中对任意交封闭的一族集合（闭包算子的像）",
+   "here": "`LRServe.Moore`",
+   "theorems": [
+    "LRServe.Moore"
+   ],
+   "caution": "Profile 与合同都不是现成的抽象域，见第 2 节"
+  },
+  {
+   "id": "LV-03",
+   "term": "Galois 连接",
+   "classical": "α、γ 单调，且 α(c) ≤ a 当且仅当 c ≤ γ(a)",
+   "here": "观察 o 诱导：α 取像，γ 取逆像",
+   "theorems": [
+    "LRCorr.cl_closure",
+    "LRCorr.v3_galois"
+   ],
+   "caution": "由函数诱导的连接总是划分型的"
+  },
+  {
+   "id": "LV-04",
+   "term": "划分域",
+   "classical": "等价类的任意并组成的域",
+   "here": "观察函数能表达的恰是它",
+   "theorems": [
+    "LRServe.Sat",
+    "LRServe.sat_domain"
+   ],
+   "caution": "只是抽象域的一种；单向的序更粗"
+  },
+  {
+   "id": "LV-05",
+   "term": "最佳正确近似",
+   "classical": "先具体化，走一步，再抽象",
+   "here": "`LRAbs.apost`",
+   "theorems": [
+    "LRAbs.apost",
+    "LRAbs.apost_sound"
+   ],
+   "caution": "数学上总存在，不表示能计算"
+  },
+  {
+   "id": "LV-06",
+   "term": "可靠",
+   "classical": "抽象结果包含实际结果的抽象",
+   "here": "`JDLift.Catches` 是它对一条性质的后果",
+   "theorems": [
+    "JDLift.over_catches",
+    "LRAbs.sound_enough"
+   ],
+   "caution": "只支持「没有违反」这一方向"
+  },
+  {
+   "id": "LV-07",
+   "term": "（全局）完备",
+   "classical": "对每个输入，抽象地走一步不比先走再抽象更粗",
+   "here": "对全部状态集合的 `LRAbs.LocalAt`",
+   "theorems": [
+    "LRAbs.LocalAt",
+    "LRAbs.local_iff"
+   ],
+   "caution": "不同文献的前向、后向名称相反，见第 3 节"
+  },
+  {
+   "id": "LV-08",
+   "term": "局部完备",
+   "classical": "只对给定的输入要求上一条",
+   "here": "`LRAbs.LocalAt k U`",
+   "theorems": [
+    "LRAbs.LocalAt"
+   ],
+   "caution": "不随复合自动保持；要沿运行逐步检查"
+  },
+  {
+   "id": "LV-09",
+   "term": "完备壳",
+   "classical": "在原域上加入最少的元素后得到的完备域",
+   "here": "`LRServe.shell`、`LRServe.op_shell`",
+   "theorems": [
+    "LRServe.shell_char",
+    "LRServe.op_shell"
+   ],
+   "caution": "局部完备的壳可能不存在（LB-47 例 4.6）"
+  },
+  {
+   "id": "LV-10",
+   "term": "降积",
+   "classical": "两个域的乘积，再去掉互相矛盾或可收紧的成分",
+   "here": "两个观察配成一对",
+   "theorems": [
+    "LRAbs.targets_apart"
+   ],
+   "caution": "对划分就是取交"
+  },
+  {
+   "id": "LV-11",
+   "term": "析取完备化",
+   "classical": "对并也封闭的最小域",
+   "here": "`LRServe.ushell`",
+   "theorems": [
+    "LRServe.union_shell"
+   ],
+   "caution": "得到的是答案预序的上集，不一定是划分"
+  },
+  {
+   "id": "LV-12",
+   "term": "强保持",
+   "classical": "抽象答案与具体答案相同",
+   "here": "`JDLift.PropEq`",
+   "theorems": [
+    "JDLift.propeq_iff"
+   ],
+   "caution": "只对一条性质；弱于行为等价 `BehEq`"
+  },
+  {
+   "id": "LV-13",
+   "term": "部分操作",
+   "classical": "只在满足前提时才能执行的操作",
+   "here": "读：0 < m ≤ c ≤ 剩余字节；写：长度为正（`LRAbs.ok1`）",
+   "theorems": [
+    "LRAbs.ok1"
+   ],
+   "caution": "全操作的最小化定理不能直接套用（`LRAbs.no_coarsest`）"
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks of the literature review and theoretical positioning (docs/lr-v1.md,
-LR01-LR10, docs/lr-v2.md, LR11-LR20, and docs/lr-v3.md, LR21-LR30) against
-their registries evidence/lr/round-*/*.json.
+LR01-LR10, docs/lr-v2.md, LR11-LR20, docs/lr-v3.md, LR21-LR30, and
+docs/lr-v4.md, LR31-LR40) against their registries evidence/lr/round-*/*.json.
 
   - every entry fills its fields, every identifier is used once, and every
     level, novelty and kind of access is a registered value;
@@ -29,6 +29,12 @@ their registries evidence/lr/round-*/*.json.
     is assessed once; at least two works besides verilith have a theorem
     here; every work with a theorem has a trusted base; the wording allowed
     and refused for LC-31 stands in the report;
+  - round 4: every work says which of our problems it solves, whether it
+    transfers and what stands in the way; a PROVED or REFUTED relation names
+    a theorem, one from the literature a source, an OPEN one what is missing;
+    the matrix gives each object a verdict on each tool; LR31-LR40 and the
+    four questions are answered; advice to TD and JD names
+    registered relations;
   - the report names every claim, correspondence and reference, and gives
     each correspondence its registered level and each claim its novelty.
 
@@ -498,8 +504,156 @@ def check3(reg, doc, first, second):
     return sorted(set(errs), key=errs.index)
 
 
+DIR4, DOC4 = "evidence/lr/round-4", "docs/lr-v4.md"
+NAMES4 = ["bibliography", "terminology", "abstract-domains", "completeness", "correspondence", "applicability", "decisions"]
+TASKS4 = {f"LR{i}" for i in range(31, 41)} | {"Q1", "Q2", "Q3", "Q4"}
+OBJECTS4 = ["MT", "JDC", "Profile v3", "TD-α"]
+FIELDS4 = {
+    "bibliography": FIELDS["bibliography"] + ["problem", "transfer", "obstacle"],
+    "terms": ["id", "term", "classical", "here", "theorems", "caution"],
+    "objects": ["id", "object", "kind", "why", "refs"],
+    "operations": ["id", "operation", "enabled", "closed", "context"],
+    "notions": ["id", "notion", "definition", "gives", "here", "status"],
+    "implications": ["id", "left", "relation", "right", "status", "premises", "witness"],
+    "matrix": ["id", "object", "verdicts", "why"],
+    "answers": ["id", "task", "question", "answer", "evidence"],
+    "advice": ["id", "to", "item", "proposal", "evidence"],
+}
+
+
+def load4():
+    return {n: json.loads(read(f"{DIR4}/{n}.json")) for n in NAMES4}, read(DOC4)
+
+
+def identifiers(x):
+    """Every "id" in a registry."""
+    if isinstance(x, dict):
+        return ({x["id"]} if isinstance(x.get("id"), str) else set()).union(*(identifiers(v) for v in x.values()))
+    return set().union(*(identifiers(v) for v in x)) if isinstance(x, list) else set()
+
+
+def check4(reg, doc, earlier):
+    """Round 4; [earlier] holds the identifiers of the rounds before."""
+    errs = []
+    err = errs.append
+    dom, cor, app, dec = reg["abstract-domains"], reg["correspondence"], reg["applicability"], reg["decisions"]
+    part = {"bibliography": reg["bibliography"]["references"], "terms": reg["terminology"]["terms"], "objects": dom["objects"],
+            "operations": dom["operations"], "notions": reg["completeness"]["notions"], "implications": cor["implications"],
+            "matrix": app["matrix"], "answers": dec["answers"], "advice": dec["advice"]}
+    for k, xs in part.items():
+        for x in xs:
+            for f in FIELDS4[k]:
+                if x.get(f) in (None, "", [], {}):
+                    err(f"{k} {x.get('id', '?')}: {f} is missing or empty")
+    for b in reg["bibliography"]["reused"]:
+        if not all(b.get(f) for f in ("ref", "problem", "transfer", "obstacle")):
+            err(f"{b.get('ref', '?')}: one of the three questions is not answered")
+        elif b["ref"] not in earlier:
+            err(f"{b['ref']}: reused and not registered before")
+    if errs:
+        return errs
+
+    flat = [x["id"] for xs in part.values() for x in xs]
+    for i in sorted({i for i in flat if flat.count(i) > 1 or i in earlier}):
+        err(f"{i}: used twice")
+    every = set(flat) | earlier | {n["id"] for n in dec["next"]}
+
+    def refs(who, rs):
+        for r in rs:
+            if not known(r):
+                err(f"{who}: no such theorem or file: {r}")
+
+    def among(who, xs):
+        for i in xs:
+            if i not in every:
+                err(f"{who}: {i} is not registered")
+
+    for b in part["bibliography"]:
+        if b["access"] not in ACCESS or b["kind"] not in KINDS or not b["link"].startswith("https://"):
+            err(f"{b['id']}: unknown access or kind, or no stable link")
+    for q in reg["bibliography"]["queries"]:
+        among(q["id"], q["kept"])
+    for x in part["terms"]:
+        refs(x["id"], x["theorems"])
+    for x in part["objects"]:
+        refs(x["id"], x["refs"])
+        if x["kind"] not in dom["kinds"]:
+            err(f"{x['id']}: unknown kind {x['kind']}")
+    for x in part["notions"]:
+        refs(x["id"], x["refs"])
+        if x["status"] not in reg["completeness"]["status"]:
+            err(f"{x['id']}: unknown status {x['status']}")
+        if (x["status"] == "NOT_STUDIED") == bool(x["refs"]):
+            err(f"{x['id']}: {x['status']} {'names a theorem' if x['refs'] else 'names no theorem'}")
+    for x in part["implications"]:
+        refs(x["id"], x["theorems"])
+        among(x["id"], x["sources"])
+        s = x["status"]
+        if s not in cor["status"]:
+            err(f"{x['id']}: unknown status {s}")
+        if (s in {"PROVED", "REFUTED"}) != bool(x["theorems"]):
+            err(f"{x['id']}: {s} {'names a theorem' if x['theorems'] else 'names no theorem'}")
+        if s == "LITERATURE_NO" and not x["sources"]:
+            err(f"{x['id']}: from the literature, with no source")
+        if s in {"OPEN", "LITERATURE_NO"} and x["premises"] in NOTHING:
+            err(f"{x['id']}: {s} does not say what is missing")
+    for x in part["matrix"]:
+        if len(x["verdicts"]) != len(app["tools"]) or not set(x["verdicts"]) <= set(app["verdicts"]):
+            err(f"{x['id']}: not one known verdict for each tool")
+    for o in OBJECTS4:
+        if sum(x["object"].startswith(o) for x in part["matrix"]) != 1:
+            err(f"applicability: {o} is not judged once")
+    for r in app["existence"]["rows"]:
+        if len(r["cells"]) != len(app["existence"]["columns"]):
+            err(f"existence: {r['object']} does not answer every column")
+    if missing := TASKS4 - {x["task"] for x in dec["answers"]}:
+        err(f"no answer for {', '.join(sorted(missing))}")
+    for x in part["answers"] + part["advice"]:
+        among(x["id"], x["evidence"])
+    for x in part["advice"]:
+        if x["to"] not in {"TD", "JD"}:
+            err(f"{x['id']}: advice to {x['to']}")
+    for x in dec["tools"]:
+        if x["decision"] not in {"ADOPT", "REFERENCE", "REJECT"}:
+            err(f"{x['tool']}: unknown decision {x['decision']}")
+    judged = [i for x in cor["assessments"] for i in x["items"]]
+    for x in part["implications"]:
+        if judged.count(x["id"]) != (x["status"] in {"PROVED", "REFUTED"}):
+            err(f"{x['id']}: {x['status']}, assessed {judged.count(x['id'])} times")
+    for x in cor["assessments"]:
+        errs.extend(novelty_errors(x["items"][0], x, cor["independent_review"]))
+        cells = " | ".join(["、".join(x["items"]), x["mathematics"], x["mechanisation"], x["domain"], x["review_status"]])
+        if f"| {cells} |" not in doc:
+            err(f"{x['items'][0]}: {DOC4} does not give its novelty and review status")
+
+    row = {}
+    for m in re.finditer(r"^\| (L[A-Z]-\d+) \|.*$", doc, re.M):
+        row.setdefault(m[1], m[0])  # the assessments, later, may also begin with an identifier
+    shown = [(x, x["status"]) for x in part["implications"] + part["notions"]] + [(x, x["kind"]) for x in part["objects"]] \
+        + [(x, " | ".join(x["verdicts"])) for x in part["matrix"]] + [(x, x["proposal"]) for x in part["advice"]] \
+        + [(x, " | ".join([x["problem"], x["transfer"], x["obstacle"]])) for x in part["bibliography"]]
+    for i in flat:
+        if i not in row:
+            err(f"{i}: {DOC4} has no row for it")
+    for x, v in shown:
+        if x["id"] in row and f"| {v} |" not in row[x["id"]]:
+            err(f"{x['id']}: {DOC4} does not give {v}")
+    for m in re.finditer(r"\bL[A-Z]-\d+\b", doc):
+        if m[0] not in every:
+            err(f"{DOC4}: {m[0]} is not registered")
+    for m in re.finditer(r"`((?:LR|TD|JD|JC)\w+\.\w+)`", doc):
+        if not known(m[1]):
+            err(f"{DOC4}: no such theorem {m[1]}")
+    return sorted(set(errs), key=errs.index)
+
+
+def before4():
+    return set().union(*(identifiers(r[0]) for r in (load(), load2(), load3())))
+
+
 def main():
-    errs = check(*load()) + check2(*load2(), load()[0]) + check3(*load3(), load()[0], load2()[0])
+    errs = check(*load()) + check2(*load2(), load()[0]) + check3(*load3(), load()[0], load2()[0]) \
+        + check4(*load4(), before4())
     for e in errs:
         print("FAIL", e)
     if not errs:
@@ -512,6 +666,9 @@ def main():
         reg, _ = load3()
         print(f"OK {len(reg['external-theorems']['theorems'])} external theorems, {len(reg['implications']['implications'])} implications, "
               f"{len(reg['semantic-mapping']['mapping'])} mappings in round 3")
+        reg, _ = load4()
+        print(f"OK {len(reg['correspondence']['implications'])} implications, {len(reg['bibliography']['references'])} references, "
+              f"{len(reg['decisions']['advice'])} proposals in round 4")
     return bool(errs)
 
 
