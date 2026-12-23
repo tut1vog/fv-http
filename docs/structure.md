@@ -868,6 +868,7 @@
 | `docs/jdc-contract-v1.md` | 候选评价契约 `jdc-contract/1.2`（现行，2026-12-23 按 OQ-10 至 OQ-14 修订第 4 节；1.1 见 `docs/jdc-contract-v1.1.md`）：新候选最少要给出的十个字段、抽象层次、研究域、复杂度、解释接口（含系统级候选）、独立性及适用条件、比较关系与适用范围、证据变化分类、决策规则、TD 模板对应 |
 | `docs/jdc-contract-v1.1.md` | 候选评价契约 `jdc-contract/1.1` 的原文，历史版本，冻结；按它登记的提交与比较仍标为 1.1 |
 | `docs/jdc-closure-v1.md` | JDC 闭合登记：冻结状态，首次正式比较的入口条件 FE-1 至 FE-4，联合观察的准入判定（TD-F08），CO-06 更新 |
+| `docs/jdc-et-verdict-0.4.md` | ET-VERDICT 预审（AD-02）：TD-Σ 的 EF-D1 执行判定子候选 ET-VERDICT-0.4 有条件准入；两次合成运行、内核层定义闭包与五类独立性；数据在 `evidence/jd/prereview/` |
 | `docs/jdc-final-v1.md` | JDC-FINAL 报告（JDC-F15–F20）：契约的最后一轮修订与冻结，CO-06 部分解决，JDC 进入等待候选提交 |
 | `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py`、`scripts/test_check_jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
 | `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
