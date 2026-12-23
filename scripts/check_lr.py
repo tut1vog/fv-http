@@ -924,10 +924,34 @@ def before7():
     return before6() | identifiers(load6()[0])
 
 
+DIR8, DOC8 = "evidence/lr/round-8", "docs/lr-v8.md"
+PARTS8 = ["sigma"]
+NAMES8 = ["bibliography", *PARTS8, "decisions"]
+TASKS8 = {"RQ1", "RQ2", "RQ3", "FINAL"}
+LISTS8 = {"members": "sigma"}
+FIELDS8 = {
+    **{k: FIELDS6[k] for k in ("bibliography", "implications", "answers", "advice")},
+    "members": ["id", "member", "reuse", "distinction", "abstraction", "theorems"],
+}
+
+
+def load8():
+    return {n: json.loads(read(f"{DIR8}/{n}.json")) for n in NAMES8}, read(DOC8)
+
+
+def check8(reg, doc, earlier):
+    """The application of round 7 to the members of TD-Sigma v0.1."""
+    return check_parts(reg, doc, earlier, DOC8, PARTS8, LISTS8, FIELDS8, TASKS8, {"TD"})
+
+
+def before8():
+    return before7() | identifiers(load7()[0])
+
+
 def main():
     errs = check(*load()) + check2(*load2(), load()[0]) + check3(*load3(), load()[0], load2()[0]) \
         + check4(*load4(), before4()) + check5(*load5(), before5()) \
-        + check6(*load6(), before6()) + check7(*load7(), before7())
+        + check6(*load6(), before6()) + check7(*load7(), before7()) + check8(*load8(), before8())
     for e in errs:
         print("FAIL", e)
     if not errs:
@@ -952,6 +976,9 @@ def main():
         reg, _ = load7()
         print(f"OK {sum(len(reg[n]['implications']) for n in PARTS7)} implications, {len(reg['bibliography']['references'])} references, "
               f"{len(reg['decisions']['advice'])} proposals in round 7")
+        reg, _ = load8()
+        print(f"OK {len(reg['sigma']['implications'])} implications, {len(reg['sigma']['members'])} members, "
+              f"{len(reg['decisions']['advice'])} proposals in round 8")
     return bool(errs)
 
 

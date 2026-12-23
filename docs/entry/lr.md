@@ -8,6 +8,7 @@
 - **LR-III-B：异构理论族与公共抽象（LR41–LR50）。** 为 TD-Σ 提供数学工具，不设计候选。不交并保留原始子理论的局部结论，回答范围取并；各子理论都不完整，合起来仍可以完整。依次询问适用的子理论总是可靠，与顺序无关，每个对象都有回答且适用关系可判定时可判定。对任何问题都能造出标签就是答案的理论族，单个标签与标签集合要分别检查。各自有解释不推出有共同的解释，接口值相同也不推出，降积补不上这一差别，要保留成对观察。公共抽象可以分步提取，每步保留后面仍需要的答案；最后一步取最粗的商时，与直接提取一样粗。整改 LR-F21–F26 已完成。TD-Σ 登记的局部理论是否满足这些前提未决。
 - **LR-III-C：互补性与语义整合（LR51–LR60）。** 回答「联合起来比最好的单个理论多回答了什么」。联合有严格增益，当且仅当没有一个理论包含全部回答。D1 上单条执行是否避开两个目标，T1 已经全部回答，没有增益；再问来源与合法续读之后的结果，T1 与 `joint` 联合比各自多答一个问题，而给 T1 补上消费终点就能单独做到。只要求回答这四个问题时，最粗的观察不存在；再要求判断读取是否合法并随之更新，就存在。对所有写方的安全，合同只能说「是」，执行只能说「否」，在一个合成实例上两者联合严格多于各自，但仍不完整。TD-α 的保证推出系统的每条执行合法并避开两个目标。判断相同不等于可以删去，五种冗余分别检查。联合解释分层，三个理论每两个有共同对象，不推出三个有，公共部分无环时也不行，除非投影集合相等；共同对象存在不等于历史解释成立。带操作的公共抽象可以分步提取；操作有前提时，要把可用的操作计入观察。整改 LR-F27–F31 已完成。见 [`lr-v6.md`](lr-v6.md)。
 - **LR-IV-A：保持解释能力的抽象（LR61–LR70）。** 判断保持不足以保证解释保持：每个解释的判断都不变，压缩仍可能删去竞争解释使 Strong 虚假地成立，或引入没有具体对象的解释使它丢失。抽象层的解释恰好是原有解释的像、判断不变时，Weak 与 Strong 都保持；判断对应预先固定、量词取遍所有抽象判断时，这也是必要的。判断、机制、报文来源可以各自单独丢失：D1 上 `joint` 保持两个目标的 Weak 与 Strong，不保持报文来源。删去一个理论要同时比较机制、假设与判断，否则会删去竞争解释，使 Strong 虚假地成立。去掉的词汇不影响现有结论，但以后得到的事实若谈论它就用不上，因此压缩前要先列出事实的词汇。给出八步压缩检查；没有通过的部分留作局部扩展。没有使用历史案例的事实。见 [`lr-v7.md`](lr-v7.md)。
+- **LR-IV-A 的应用：TD-Σ v0.1 的成员。** MBRW、MTIME、MH2 各有一条已有的模型见证落在成员自己的 Profile 空间内，与成员的安全定理只差一个参数。后端的方法表、服务器的时机表、正文分帧与偏差四组区分不能被完全遗忘：把它们区分的两个 Profile 视为相同，安全判断就不再是抽象的函数；保留参数、派生属性还是局部扩展，由 TD 决定。成员合并分三层：MPAIR 的 Profile 嵌入 MDEV 且安全谓词保持，MTDB 与 MT1 的安全谓词等价，评价接口的保持没有验证，暂不建议删除成员；沿 T1 观察合并不能覆盖 MSD 的全部 Profile；MRFC、MPS、MRESP 的判断恒真，任何抽象都「保持判断」。不说明异构本身必要，也不说明历史解释能力。见 [`lr-v8.md`](lr-v8.md)。
 
 <!-- entry results-proved 1309 -->
 - LR-I 的对应定理（`theories/LRCorr.v`）：充分性与前向、后向完备性等价；稳定的核与逆像的前向完备等价，最粗的稳定充分关系；报文语言的两级编码条件与满足首条报文服务的读方存在性等价，及其严格分离；RFC 语言是前缀码并可被流式读方服务；Profile v1、v3 的 Galois 连接形式。都是经典理论的对应，不主张是新数学。全部不含公理。
@@ -17,6 +18,7 @@
 - LR-III-B 的定理（`theories/LRHet.v`）：不交并的泛性质、可靠性迁移，依次询问的判定条件与互补覆盖；单个标签与标签集合编码答案的刻画与分离；公共抽象保留答案的充要条件、分步提取的精细程度与不可恢复；共同解释与矩形性等价；接口相容与共同对象的区别；降积的含义与界限，HTTP 合法执行上关联丢失的例子；共同解释到无界搜索的归约。都是经典理论的应用，全部不含公理。
 - LR-III-C 的定理（`theories/LRComp.v`）：不完整理论的四种状态；严格增益与冗余的充要条件，无冗余子族的存在，冗余不等于被支配、两个各自冗余不能同时删的反例；只说「是」与只说「否」的理论联合完整的条件，及合同与执行的实例；三层解释，两两相容不推出全局相容；D1 上写方与读方记录由总长度粘合；分步提取与直接提取在有操作时一致，部分操作下最粗观察的存在；D1 上 T1、关系表、`joint` 对四个问题的完整比较。都是标准事实的应用，全部不含公理。
 - LR-IV-A 的定理（`theories/LRExpl.v`）：Weak、Strong 与溯因解释的对应；两者在抽象下保持的充要条件及两种失败；极小事实依据相同等价于对每组事实判断相同；去掉词汇后保留的结论、与后加事实的交换条件、不可区分性的刻画；相对于机制与假设的理论冗余，以及删去后 Weak、Strong 不变的两条充分条件；一族理论换成一个公共理论的检查条件；D1 上 `joint` 的实例。都是已有理论的应用，全部不含公理。
+- LR-IV-A 应用的定理（`theories/LRSigma.v`）：三条已有见证在 TD-Σ 成员内的实例，四个参数的必要性，MPAIR 与 MDEV 的对应，MSD 的 Profile 超出合法执行，三个成员的判断恒真。全部不含公理，不修改 TD-Σ 的文件。
 
 <!-- entry roadmap-done 2030 -->
 | 文献与理论定位审计 LR-I（LR01–LR10） | 有条件通过，整改 LR-F01–F06 已完成：命题、文献、对应关系与新颖性的登记，四份清单；`make check-lr` | [`lr-v1.md`](lr-v1.md) |
@@ -26,6 +28,7 @@
 | 异构理论族与公共抽象 LR-III-B（LR41–LR50） | 有条件通过，整改 LR-F21–F26 已完成：研究对象、组合、公共抽象、性质保持、适用性与给 TD、JD 的六条建议；下一步是互补性与语义整合（LR-III-C，LN-13） | [`lr-v5.md`](lr-v5.md) |
 | 互补性与语义整合 LR-III-C（LR51–LR60） | 有条件通过，整改 LR-F27–F31 已完成：统一语义、互补与增益、五种冗余、联合解释、渐进抽象、D1 资产的适用性与给 TD、JD 的六条建议；下一步是解释能力的保持（LR-IV-A，LN-17） | [`lr-v6.md`](lr-v6.md) |
 | 保持解释能力的抽象 LR-IV-A（LR61–LR70） | 有条件通过，整改 LR-F32–F35 已完成：解释对象、保持的层次、Weak 与 Strong 的条件、事实依据、词汇压缩、解释冗余、八步检查与给 TD、JD、EB 的六条建议；通用元理论到此暂停，不开 LR-IV-B；下一步是对具体的 TD-Σ 候选做一次应用性评审（LN-18） | [`lr-v7.md`](lr-v7.md) |
+| LR-IV-A 的应用：TD-Σ v0.1 | 有条件通过，整改 LR-F36–F38 已完成：逐个成员的复用、必要区分与抽象，给 TD 的四条建议已裁决。LR 阶段性闭合，等 TD-Σ 下一版候选再按需启动（LN-18） | [`lr-v8.md`](lr-v8.md) |
 
 <!-- entry limitations-scope 3335 -->
 - **理论定位（LR-I）**：检索是定向的，没有引用追踪，不能支持「没有先例」；若干来源只读了摘录或书目，编码理论的教科书只读到章节摘要；新颖性等级是单人判断，N3 只是候选。完备性对应只针对常量与过滤，不针对组合；Profile v3 的有效子类是否构成抽象域未决。见 [`lr-v1.md`](lr-v1.md) 第 12 节。
@@ -35,6 +38,7 @@
 - **异构理论族（LR-III-B）**：定理在抽象层，只有关联与来源两处在 HTTP 执行上实例化；TD-Σ 登记的局部理论没有逐项套用（LI-128）；操作有前提时，不交并上的最粗观察未决（LI-129）；外部文献有六篇没有直接读到全文。见 [`lr-v5.md`](lr-v5.md) 第 13 节。
 - **互补性（LR-III-C）**：D1 的比较只涉及四个问题，不含拒绝、关闭、时机与转发；合同与执行的配对只在合成读方上给出实例，没有在 TD-α 的 `L_alpha` 上套用；严格增益不说明没有单个理论能做到同样的事；链状结构的全局相容只证明了三个理论的情形，一般的无环条件引用文献；观察能决定答案，不说明它是好的解释。见 [`lr-v6.md`](lr-v6.md) 第 13 节。
 - **解释保持（LR-IV-A）**：定理在抽象层，只有 `joint` 与报文来源在 HTTP 执行上实例化；事实依据与报文来源的关系未建立（LI-205）；其他局部理论没有登记机制与假设，没有套用（LI-204）；没有读取任何历史案例的事实，不说明现有理论实际解释了什么；极小事实依据只适用于事实增加时结论保持的情形，Weak 一般不满足，Strong 要先保证事实相容；抽象决定答案，不说明能有效算出。见 [`lr-v7.md`](lr-v7.md) 第 14 节。
+- **LR-IV-A 的应用**：只检查了 MBRW、MTIME、MH2 三个成员的已有见证；成员没有登记机制与假设，删去成员只能比较判断（LI-220）；评价接口的保持没有验证（LI-221）；结果说明成员内部哪些区分必要，不说明异构本身必要，也不要求原参数完整保留。见 [`lr-v8.md`](lr-v8.md) 第 8 节。
 
 <!-- entry architecture-relations 6978 -->
 | 本仓库的概念 → 已有理论（LR-I） | 定理：`LRCorr.suff_forward`、`LRCorr.suff_backward`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix`、`LRCorr.strong_iff`；其余对应见登记 | `theories/LRCorr.v`、`evidence/lr/round-1/correspondence.json` | 对继续与组合完备的壳（LN-2） |
@@ -44,9 +48,10 @@
 | 多个局部理论 → 不交并、成对观察与公共抽象（LR-III-B） | 定理：`LRHet.union_sound`、`LRHet.covered_decides`、`LRHet.each_joint_iff`、`LRHet.keeps_split`、`LRHet.http_correlation` | `theories/LRHet.v`、`evidence/lr/round-5/combination.json` | 各局部理论的适用判定（SO-02） |
 | 多个不完整的局部理论 → 联合的回答范围、冗余与共同对象（LR-III-C） | 定理：`LRComp.gain_iff`、`LRComp.redundant_iff`、`LRComp.d1_gain`、`LRComp.d1_one_number`、`LRComp.guar_exec`、`LRComp.contract_probe`、`LRComp.http_interface`、`LRComp.partial_coarsest` | `theories/LRComp.v`、`evidence/lr/round-6/applicability.json` | 系统级配对的剩余范围（LN-15） |
 | 局部理论的解释 → 公共抽象的解释（LR-IV-A） | 定理：`LRExpl.same_explanations`、`LRExpl.every_exact`、`LRExpl.forget_exact`、`LRExpl.insep_iff`、`LRExpl.drop_iff`、`LRExpl.compress`、`LRExpl.http_joint_explains` | `theories/LRExpl.v`、`evidence/lr/round-7/preservation.json` | TD-Σ 局部理论的机制与假设登记（LN-18）；限定语言中的假设（LN-19） |
+| LR-IV-A → TD-Σ v0.1 的成员 | 定理：`LRSigma.brw_pair`、`LRSigma.time_pair`、`LRSigma.h2_pair`、`LRSigma.forgets_loses`、`LRSigma.mpair_is_mdev`、`LRSigma.sd_outside`、`LRSigma.constant_members` | `theories/LRSigma.v`、`evidence/lr/round-8/sigma.json` | 成员的机制与假设登记（LN-18） |
 
 <!-- entry guide-paths 8190 -->
-15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。再续 [`lr-v3.md`](lr-v3.md) 与这些工作逐条比较，第 5 节讲两种量词结构，第 8 节是 LC-31 允许的表述；定理在 `theories/LRBaseline.v`。[`lr-v4.md`](lr-v4.md) 用抽象解释回答 TD 与 JD 的开放问题，第 4、5 节是主要结果，第 8 节是建议；定理在 `theories/LRAbs.v`。[`lr-v5.md`](lr-v5.md) 讲多个局部理论怎样组织、联合评价与提取公共抽象，第 3 节讲标签何时就是答案，第 9 节区分数学与历史证据；定理在 `theories/LRHet.v`。[`lr-v6.md`](lr-v6.md) 回答多个不完整的理论联合起来多回答了什么，第 2 节讲增益，第 3 节讲冗余，第 7 节比较 D1 上的资产；定理在 `theories/LRComp.v`。[`lr-v7.md`](lr-v7.md) 讲压缩理论时怎样保留解释能力，第 4 节是 Weak 与 Strong 的条件，第 7 节是八步检查；定理在 `theories/LRExpl.v`。
+15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。再续 [`lr-v3.md`](lr-v3.md) 与这些工作逐条比较，第 5 节讲两种量词结构，第 8 节是 LC-31 允许的表述；定理在 `theories/LRBaseline.v`。[`lr-v4.md`](lr-v4.md) 用抽象解释回答 TD 与 JD 的开放问题，第 4、5 节是主要结果，第 8 节是建议；定理在 `theories/LRAbs.v`。[`lr-v5.md`](lr-v5.md) 讲多个局部理论怎样组织、联合评价与提取公共抽象，第 3 节讲标签何时就是答案，第 9 节区分数学与历史证据；定理在 `theories/LRHet.v`。[`lr-v6.md`](lr-v6.md) 回答多个不完整的理论联合起来多回答了什么，第 2 节讲增益，第 3 节讲冗余，第 7 节比较 D1 上的资产；定理在 `theories/LRComp.v`。[`lr-v7.md`](lr-v7.md) 讲压缩理论时怎样保留解释能力，第 4 节是 Weak 与 Strong 的条件，第 7 节是八步检查；定理在 `theories/LRExpl.v`。[`lr-v8.md`](lr-v8.md) 把这些工具用在 TD-Σ v0.1 的成员上，定理在 `theories/LRSigma.v`。
 
 <!-- entry guide-concepts 6011 -->
 | 与已有理论的对应（LR） | `LRCorr.Cl`、`LRCorr.Stable`、`LRCorr.Nerode`、`LRCorr.Code`、`LRCorr.Serves`、`LRCorr.Certain` | 观察诱导的闭包；对操作稳定的关系与右同余；报文语言的唯一可译；对每条流给出正确的首条报文；对全部相容解释都成立的结论 |
@@ -198,3 +203,16 @@
 | `LRExpl.weak_not_mono`、`LRExpl.strong_mono`、`LRExpl.strong_not_mono` | 加入事实后 Weak 可能丢失；Strong 在仍有解释时保持，否则丢失 | 解释取为满足全部事实的取值 |
 | `LRExpl.compress`、`LRExpl.core_with_local` | 一族理论换成一个公共理论而保持 Weak 与 Strong 的检查；局部扩展至少要分开什么 | 第二条：答案相等可判定 |
 | `LRExpl.http_joint_explains`、`LRExpl.http_joint_source`、`LRExpl.http_late_fact` | `joint` 保持两个目标的 Weak 与 Strong，不保持报文来源，也不能表达报文来源类事实 | D1 的合法执行；抽象层的解释取为像 |
+
+### LR-IV-A 的应用：TD-Σ v0.1 的成员
+
+见 [`lr-v8.md`](lr-v8.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRSigma.brw_pair`、`LRSigma.time_pair`、`LRSigma.h2_pair`、`LRSigma.dev_pair` | 每个成员各有一对只差一个参数的 Profile，一个安全、一个由已有见证否定 | 具体 Profile |
+| `LRSigma.forgets_loses` | 把这样一对 Profile 视为相同的抽象，不能保持安全判断 | — |
+| `LRSigma.brw_ms_needed`、`LRSigma.time_sa_needed`、`LRSigma.dev_d_needed`、`LRSigma.h2_body_needed` | 完全遗忘后端的方法表、时机表、偏差或正文分帧所作的区分，判断丢失；保留派生属性即可 | — |
+| `LRSigma.mpair_is_mdev` | MPAIR 的系统就是 MDEV 在 RFC 偏差处的系统，安全谓词相同 | 不涉及评价接口 |
+| `LRSigma.sd_outside` | MSD 有不来自任何合法执行的 Profile | 只说沿 T1 观察合并不能覆盖 |
+| `LRSigma.constant_members` | MRFC、MPS、MRESP 的安全谓词在全部 Profile 上成立，任何抽象都保持判断 | — |
