@@ -21,9 +21,11 @@
       completeness ([Main.spec_complete], no premise, with the same remainder)
       give a pointwise equivalence between "the relation permits this
       method and this boundary" and "the parsing function returns them".
-      So HS-O16 is answered on exactly the data the observation reads: the
-      two differ only in field values up to SP runs ([SpRun.req_sim]) and
-      in the close flag.
+      So HS-O16 is answered on the method and the boundary, which is more
+      than the observation needs: the SD observation [HSCons.cpi] reads the
+      writer's anchors and the cumulative commit ends, not the method
+      (HS-F44).  The relation and the function differ only in field values
+      up to SP runs ([SpRun.req_sim]) and in the close flag.
     - [rel_rfc_unique] (HS93): two accepts of the relation, from any two
       profiles, agree on the committed method and on the remainder
       ([Ambiguity.req_unique]).  This is a fact about the relation, proved
@@ -37,7 +39,19 @@
       it.  The observation map is literally [HSCons.cpi]; nothing is
       reinterpreted.
     - [hs_rel_no] (HS99): the safety theorem on the relational domain,
-      again with no additional safety assumption.
+      again with no additional safety assumption.  Read it as
+      [R subset RelRfc -> Safe R], transferred along the inclusion of
+      reachable states; it is *not* a proof that every admitted relation
+      satisfies [HSLife.RestStable] on its own (HS-F45).  Remainder
+      stability is used once, for the representative function
+      [ReqFwd.be_spec lenient_req], as a tool inside the proof.
+    - [proto_rel_functional] (HS-F43): an admitted relation cannot offer
+      two methods or two boundaries on one buffer, so after admission it is
+      a partial function on that data; the non-determinism the framework
+      allows is about *whether* to commit and about which profile's
+      permission a commit rests on.
+    - [rel_exec_in_proto], [proto_rel_same_obs] (HS-F42): the two domains
+      have the same observations, chain length included.
     - [rel_excludes_be_half], [rel_model_permits_violation] (HS95): the
       relational execution model does not presuppose the conclusion
       either; a receiver that cuts every five bytes fits the model, is not
@@ -125,6 +139,20 @@ Proof.
   intros (q1 & _ & r1 & c1 & HR1 & ->) (q2 & _ & r2 & c2 & HR2 & ->).
   destruct (req_unique q1 q2 x r1 rest1 c1 r2 rest2 c2 HR1 HR2) as ((Hm & _) & ->).
   split; [exact Hm|reflexivity].
+Qed.
+
+(** HS-F43: hence an *admitted* receiver is a partial function on the data
+    the admission condition speaks about.  The execution framework below
+    describes receivers by a relation, and each accept may rest on a
+    different profile's permission, but once the relation is inside
+    [RelRfc] it cannot offer two different methods or two different
+    boundaries on one buffer.  What it may still do is not commit at all. *)
+Corollary proto_rel_functional (R : rrel) :
+  (forall x m rest, R x m rest -> RelRfc x m rest) ->
+  forall x m1 rest1 m2 rest2, R x m1 rest1 -> R x m2 rest2 -> m1 = m2 /\ rest1 = rest2.
+Proof.
+  intros HP x m1 rest1 m2 rest2 H1 H2.
+  exact (rel_rfc_unique x m1 rest1 m2 rest2 (HP _ _ _ H1) (HP _ _ _ H2)).
 Qed.
 
 (** ** HS97: the framing obligations are consequences, not admissions *)
@@ -322,6 +350,41 @@ Proof.
   - intros x m rest H. exists q. split; [exact Hw|].
     apply rel_of_sound. rewrite <- Eb. exact H.
   - exact (rreach_of_creach (ce_ws t k) (ce_be t k) (ce_st t k) HR).
+Qed.
+
+(** HS-F42: and back at the level of whole executions, not only per hop.
+    Reading every hop through [be_spec lenient_req] turns a relational
+    execution into an execution of the frozen domain with the same length
+    and the same observation at every hop. *)
+Definition cexec_of_rel (t : rexec) : cexec :=
+  CE (re_n t) (re_ws t) (fun _ => be_spec lenient_req) (re_st t).
+
+Theorem rel_exec_in_proto t :
+  RelExec t -> ProtoExec (cexec_of_rel t) /\ forall k, cobs (cexec_of_rel t) k = robs t k.
+Proof.
+  intros C. split.
+  - intros k Lk. destruct (C k Lk) as (Hws & HP & HR).
+    cbn [ce_ws ce_be ce_st cexec_of_rel]. split; [exact Hws|].
+    split; [exact proto_recv_lenient|].
+    apply rel_in_proto. exact (rreach_mono (re_ws t k) (re_R t k) RelRfc HP (re_st t k) HR).
+  - reflexivity.
+Qed.
+
+(** The two domains therefore have the same set of observations: chain
+    length and every hop's SD observation.  Enlarging the receiver from a
+    fixed parsing function to any RFC-permitted parse, chosen per commit,
+    adds no observable behaviour. *)
+Theorem proto_rel_same_obs :
+  (forall t, ProtoExec t ->
+     exists t', RelExec t' /\ re_n t' = ce_n t /\ forall k, robs t' k = cobs t k) /\
+  (forall t, RelExec t ->
+     exists t', ProtoExec t' /\ ce_n t' = re_n t /\ forall k, cobs t' k = robs t k).
+Proof.
+  split.
+  - intros t C. exists (rexec_of t).
+    split; [exact (proto_exec_in_rel t C)|split; reflexivity].
+  - intros t C. destruct (rel_exec_in_proto t C) as (CP & Eo).
+    exists (cexec_of_rel t). split; [exact CP|split; [reflexivity|exact Eo]].
 Qed.
 
 (** A relational execution whose receiver is the whole RFC-permitted
