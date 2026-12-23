@@ -102,6 +102,8 @@ GROUPS = {
         ("report", "python3 scripts/test_check_eb.py"),
         ("report", "python3 scripts/eb_pilot.py"),                       # docs/eb-ii-a-v1.md
         ("report", "python3 scripts/test_eb_pilot.py"),
+        ("report", "python3 scripts/eb_protocol.py"),                    # docs/eb-ii-b-v1.md
+        ("report", "python3 scripts/test_eb_protocol.py"),
         ("report", "python3 scripts/test_jd_eval.py"),
         ("report", "python3 scripts/test_check_jd.py"),             # the projection of the records (JD-F14)
         ("report", "bash scripts/pc-accept.sh"),                         # docs/pc-method.md PC130
