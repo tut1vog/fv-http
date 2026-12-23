@@ -1,0 +1,3329 @@
+{
+ "schema": "td-sigma-theories/1",
+ "note": "TD-Σ-I 的局部理论资产登记（TDS02、TDS03、TDS06、TDS07）。资产按四类登记；一个 Rocq 模块不等于一个理论。evidence_status 的五层互不推出（evidence-levels.json）。",
+ "theories": [
+  {
+   "theory_id": "TS-RFC",
+   "name": "RFC 9112 选项语义与分帧唯一性",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "RFC 9112 的 ABNF 与正文分帧规则；规范中每一处 MAY 写成 Profile 的一个开关，Req p 是 RFC 允许的读法",
+   "domain": [
+    "DM-H1-FRAG"
+   ],
+   "carrier": "Spec.Profile（24 个开关）与关系 Spec.Req",
+   "observation": "读出的请求（至 req_sim）与剩余字节；请求流上的读出序列",
+   "properties": [
+    "两个 RFC 读法共同接受时边界相同",
+    "请求流可比（一个是另一个的前缀）"
+   ],
+   "quantifiers": [
+    "EXECUTION",
+    "COMPONENT"
+   ],
+   "assumptions": [
+    "已形式化的请求方向片段（docs/traceability.md 的近似）",
+    "一条连接，没有代理"
+   ],
+   "theorems": [
+    {
+     "ref": "Ambiguity.req_unique",
+     "kind": "GENERAL_SAFETY",
+     "note": "全部 Profile 对、全部字节"
+    },
+    {
+     "ref": "Stream.stream_comparable",
+     "kind": "GENERAL_SAFETY",
+     "note": "可比，不是互为前缀（EV-VI ST-002 的更正）"
+    },
+    {
+     "ref": "LRBaseline.req_top_rfc",
+     "kind": "NECESSARY_CONDITION",
+     "note": "任意两方一致归约为最大元 lenient_req 的读数唯一"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "PARTIAL",
+     "basis": "kettle-mapping 第 1、2 类用它说明 RFC 内读法不分歧，只能按「一方偏离」分类；它本身不对现象分类",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "Req、Profile 与两条定理在 Rocq 中，不含公理",
+     "refs": [
+      "Ambiguity.req_unique",
+      "Spec.Req"
+     ]
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "EVAL round-2b 把 req_unique 与 TE/CL 类主张逐条对照，关系记为 related（方向相反），不是推导",
+     "refs": [
+      "evidence/eval/round-2b/correspondence.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "开关取自 RFC 的 MAY 条款，删去全部历史材料仍可定义",
+     "refs": [
+      "Spec.Profile"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "没有逐案例参数",
+     "refs": [
+      "Spec.Profile"
+     ]
+    },
+    "evaluation": {
+     "status": "OPEN",
+     "basis": "EVAL 的评价者读过映射文档；没有独立评价",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-01",
+    "TR-02",
+    "TR-03",
+    "TR-04",
+    "TR-05",
+    "TR-06",
+    "TR-07",
+    "TR-08"
+   ],
+   "limitations": [
+    "只有请求方向的已形式化片段",
+    "不给出真实实现等于某个 Profile（O9）",
+    "拒绝分支上的 Allowed 有意更宽"
+   ],
+   "open_obligations": [
+    "SO-02"
+   ]
+  },
+  {
+   "theory_id": "TS-DEV",
+   "name": "偏差词汇与分歧归因",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "在 RFC 关系之外，按决策点写出的局部改写（chunk 行、字段节、正文分帧）；分歧归因于离开 RFC 的那一方",
+   "domain": [
+    "DM-H1-FRAG"
+   ],
+   "carrier": "Deviation.ChunkDev 等偏差词汇，BodyDev 的正文分帧偏差",
+   "observation": "与 TS-RFC 相同",
+   "properties": [
+    "固定载荷上 RFC 读法唯一，分歧必须来自偏差",
+    "指定偏差下的走私见证"
+   ],
+   "quantifiers": [
+    "EXECUTION",
+    "FIXED_INSTANCE"
+   ],
+   "assumptions": [
+    "偏差是按已公开类别逐个加入的局部改写"
+   ],
+   "theorems": [
+    {
+     "ref": "Kettle.cl0_needs_a_deviation",
+     "kind": "NECESSARY_CONDITION",
+     "note": "只在一个固定载荷上"
+    },
+    {
+     "ref": "BodyDev.cl0_backend_smuggles",
+     "kind": "FIXED_WITNESS",
+     "note": "偏差 cl0_all 写在陈述里"
+    },
+    {
+     "ref": "Kettle.zero_cl_second_request",
+     "kind": "FIXED_WITNESS",
+     "note": "固定字节"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "PARTIAL",
+     "basis": "第 5、6 类按「哪一跳读了内容」分类；分类来自 Kettle 的公开类别",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "偏差与见证在 Rocq 中",
+     "refs": [
+      "BodyDev.cl0_backend_smuggles"
+     ]
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "EVAL round-5、round-6 有推导行与拆分；13 条推导定理的固定字节都没有与来源逐字比对（not_checked）",
+     "refs": [
+      "evidence/eval/round-6/splits.json",
+      "evidence/eval/round-6/checks.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC",
+    "G-SAME"
+   ],
+   "independence": {
+    "label": {
+     "status": "PARTIAL",
+     "basis": "偏差 cl0_all 为 Kettle 的 CL.0 加入（EVAL round-5 记 introduced_for_source）；它是 RFC 之外的改写，有独立的语义，但选取哪一个改写依赖历史类别",
+     "refs": [
+      "evidence/eval/round-5/theorems.json"
+     ]
+    },
+    "parameters": {
+     "status": "NO",
+     "basis": "偏差参数逐类选取",
+     "refs": [
+      "evidence/eval/round-5/theorems.json"
+     ]
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "设计时接触过评价所用的来源",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-01",
+    "TR-31"
+   ],
+   "limitations": [
+    "偏差词汇不完备",
+    "攻击几乎都只有固定见证",
+    "偏差为来源加入，不能作独立证据"
+   ],
+   "open_obligations": [
+    "SO-06",
+    "SO-07"
+   ]
+  },
+  {
+   "theory_id": "TS-PAIR",
+   "name": "写出类与忠实读方的组合（配对定理）",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "前端保证写出落在类 W 中，后端在 W 上忠实，则后端读到的是写出的前缀（精化组合）",
+   "domain": [
+    "DM-H1-PAIR"
+   ],
+   "carrier": "ReqFwd.qwrite、ReqFwd.backend；字段级的 TwoHop 写出与读出",
+   "observation": "后端逐条读到的（方法、目标、字段表、内容）与前端写出的对应",
+   "properties": [
+    "前缀性质（不走私）",
+    "字段表忠实（H-V 不可能）",
+    "Host 逐条对应"
+   ],
+   "quantifiers": [
+    "PAIR",
+    "EXECUTION"
+   ],
+   "assumptions": [
+    "前端重新序列化",
+    "后端模型等于实现（实现模型另需符合性证明）"
+   ],
+   "theorems": [
+    {
+     "ref": "Refine.compose",
+     "kind": "GENERAL_SAFETY",
+     "note": "标准精化组合（EV-VI 定为 N1）"
+    },
+    {
+     "ref": "ReqFwd.faithful_spec",
+     "kind": "GENERAL_SAFETY",
+     "note": "任何 RFC Profile 在 qw 写出上忠实"
+    },
+    {
+     "ref": "TwoHop.two_hop_no_hv",
+     "kind": "GENERAL_SAFETY",
+     "note": "重新序列化的前端之后"
+    },
+    {
+     "ref": "TwoHop.hap_ngx_vh",
+     "kind": "FIXED_WITNESS",
+     "note": "V-H 见证"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "PARTIAL",
+     "basis": "第 2、9 类按「前端是否重新序列化、是否逐条校验」分类",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "配对定理在 Rocq 中",
+     "refs": [
+      "Refine.compose",
+      "TwoHop.two_hop_no_hv"
+     ]
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "两个对照现象的推导行是 premise_only：主张的事实只满足定理前提",
+     "refs": [
+      "evidence/eval/round-6/splits.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC",
+    "G-IMPL"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "写出类与忠实性不依赖历史类别",
+     "refs": [
+      "Refine.compose"
+     ]
+    },
+    "parameters": {
+     "status": "PARTIAL",
+     "basis": "实现写出模型来自源码阅读",
+     "refs": [
+      "theories/Pair.v"
+     ]
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "设计时接触过 Kettle 的类别",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-02",
+    "TR-24",
+    "TR-27",
+    "TR-28",
+    "TR-29",
+    "TR-30"
+   ],
+   "limitations": [
+    "透传前端没有实现模型",
+    "HAProxy 作后端的字段级读法只到 hap_req",
+    "没有在真实环境复现（本项目也不做）"
+   ],
+   "open_obligations": [
+    "SO-04"
+   ]
+  },
+  {
+   "theory_id": "TS-SD",
+   "name": "SD v1.0：载体上的边界与结构完整性",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "协议无关的载体：写方报文的锚点与足迹，读方报文的起点；边界违反与请求完整性分开定义",
+   "domain": [
+    "DM-CARRIER",
+    "DM-D1"
+   ],
+   "carrier": "SDGeneric.StructIntegrity、SDGeneric.WellAnchored；SDAudit.BoundaryViolation、SDAudit.RequestIntegrity",
+   "observation": "一跳上写方与读方报文的锚点、足迹与位置",
+   "properties": [
+    "边界违反",
+    "请求完整性",
+    "三种读法（Hidden、Overread、DupRead）"
+   ],
+   "quantifiers": [
+    "EXECUTION",
+    "CHAIN"
+   ],
+   "assumptions": [
+    "载体由协议实例给出（H1、H2、H3）",
+    "三种读法的穷尽分解需要排中律与 WellAnchored"
+   ],
+   "theorems": [
+    {
+     "ref": "SDConsolidate.bv_excl",
+     "kind": "GENERAL_SAFETY",
+     "note": "Exclusive 下边界违反等价于 ¬HopSI"
+    },
+    {
+     "ref": "DAExternal.bv_iff_readings",
+     "kind": "GENERAL_SAFETY",
+     "note": "以排中律为前提"
+    },
+    {
+     "ref": "DAExternal.readings_overlap",
+     "kind": "EXISTENCE",
+     "note": "三种读法可以同时出现"
+    },
+    {
+     "ref": "JDCarrier.cross_sd",
+     "kind": "GENERAL_SAFETY",
+     "note": "D1 上 SDsafe 等价于 Q-CROSS 不发生"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "ESTABLISHED",
+     "basis": "EVAL L1 用 DAExternal 的三种读法给 34/46 个主分母现象分类",
+     "refs": [
+      "docs/eval-final.md",
+      "DAExternal.Hidden"
+     ]
+    },
+    "H2": {
+     "status": "PARTIAL",
+     "basis": "定义在 Rocq 中；按公开类别写出的配置（SDControls）把结束位置直接写入，EVAL 记为 X-ENCODED",
+     "refs": [
+      "SDGeneric.StructIntegrity",
+      "evidence/eval/round-5/joint.json"
+     ]
+    },
+    "H3": {
+     "status": "OPEN",
+     "basis": "EVAL round-4b 中 SD 两维可比较数为 0",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "SD 的定义闭包经 da-indep.py 核对，不含 Profile 与实现模型",
+     "refs": [
+      "scripts/da-indep.py"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "没有逐案例参数",
+     "refs": [
+      "SDGeneric.StructIntegrity"
+     ]
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "EVAL 的分类直接使用 SD 的谓词名",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-09",
+    "TR-10",
+    "TR-11",
+    "TR-12",
+    "TR-13",
+    "TR-14",
+    "TR-15",
+    "TR-16",
+    "TR-17",
+    "TR-23"
+   ],
+   "limitations": [
+    "SD 判定不决定 Q-END（JDCarrier.sd_verdict_not_end）",
+    "对计数完整性与语义完整性不完备（MTSDAssess）",
+    "谓词名的自然语言含义不是已证性质（EV-F09）"
+   ],
+   "open_obligations": [
+    "SO-03"
+   ]
+  },
+  {
+   "theory_id": "TS-P3",
+   "name": "Profile 3.0：有状态行为 Profile",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "把一个实现描述为抽象状态机，观察是输入事件与输出事件的序列；协议无关",
+   "domain": [
+    "DM-H1-FRAG",
+    "DM-CHAIN"
+   ],
+   "carrier": "P3Core 的状态机、P3Compose.seq、P3System.SDecomp",
+   "observation": "P3Core.Obs：一条字节串上每次读取的结果",
+   "properties": [
+    "行为精化",
+    "组合与状态封装",
+    "Profile v1、v2 的嵌入"
+   ],
+   "quantifiers": [
+    "COMPONENT",
+    "SYSTEM"
+   ],
+   "assumptions": [
+    "实现侧须有符合性证明（PC、IV）"
+   ],
+   "theorems": [
+    {
+     "ref": "P3Embed.of_parser_obs",
+     "kind": "GENERAL_SAFETY",
+     "note": "嵌入保持连接观察"
+    },
+    {
+     "ref": "P3Compose.hide_loses",
+     "kind": "EXISTENCE",
+     "note": "组合隐藏中间连接"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "PARTIAL",
+     "basis": "EVAL 的组件、组合、观察三维按 P3 的类型评定，三维同时成立的只有 3/46",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H2": {
+     "status": "PARTIAL",
+     "basis": "EVAL L2：14/46；联合表示 1/46",
+     "refs": [
+      "docs/eval-final.md",
+      "P3Core.Obs"
+     ]
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "唯一的联合表示（载体、对象、对应由定理给出）只在单组件、局部事实上",
+     "refs": [
+      "evidence/eval/round-5/joint.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC",
+    "G-IMPL"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "状态机语义与历史类别无关",
+     "refs": [
+      "P3Core.Obs"
+     ]
+    },
+    "parameters": {
+     "status": "PARTIAL",
+     "basis": "实现 Profile 的取值来自源码与测试",
+     "refs": [
+      "docs/p3-final.md"
+     ]
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "EVAL 第一阶段以 T₀ 为对象，评价者不独立",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-04",
+    "TR-15"
+   ],
+   "limitations": [
+    "抽象后端研究域 H1 不可由 Profile 3.0 后端空间精确表达（MTHttp.h1_not_expressive）",
+    "端口观察跨读取器不决定 SD 边界"
+   ],
+   "open_obligations": [
+    "SO-13"
+   ]
+  },
+  {
+   "theory_id": "TS-IL",
+   "name": "互操作语言（IL v1.0）",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "一族接收方读法相同的写出构成语言；持久读取的可实现性是编码论问题（前缀无关、一致、码字非空）",
+   "domain": [
+    "DM-H1-FRAG",
+    "DM-ABSTRACT"
+   ],
+   "carrier": "ILCode 的抽象编码与观察；ILCore 的三层语言",
+   "observation": "写出的编码与它的观察值",
+   "properties": [
+    "持久读取可实现的充要条件",
+    "在线解码的状态下界"
+   ],
+   "quantifiers": [
+    "COMPONENT",
+    "SYSTEM"
+   ],
+   "assumptions": [
+    "抽象层不涉及 HTTP；HTTP 实例只在已形式化片段上"
+   ],
+   "theorems": [
+    {
+     "ref": "ILCode.rel_char",
+     "kind": "GENERAL_SAFETY",
+     "note": "充要条件；NonEmpty 指码字编码非空（EV-F10）"
+    },
+    {
+     "ref": "ILSD.il_sd_safe",
+     "kind": "GENERAL_SAFETY",
+     "note": "IL 写出推出 SD 安全"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不对历史现象分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "IL v1.0 冻结",
+     "refs": [
+      "ILCode.rel_char",
+      "docs/il-v1-freeze.txt"
+     ]
+    },
+    "H3": {
+     "status": "OPEN",
+     "basis": "没有与公开证据的逐条对应",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不对历史现象作解释，没有解释接口",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "编码论概念",
+     "refs": [
+      "ILCode.rel_char"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "没有逐案例参数",
+     "refs": [
+      "ILCore.ILs"
+     ]
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与历史评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-11",
+    "TR-25"
+   ],
+   "limitations": [
+    "不证明可计算解码器存在",
+    "只有请求方向"
+   ],
+   "open_obligations": [
+    "SO-05"
+   ]
+  },
+  {
+   "theory_id": "TS-IP",
+   "name": "意图保持（IP）",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "报文经解释得到意图；变换保持意图，按观察者与授权改写分解；资源敏感的授权对应请求完整性",
+   "domain": [
+    "DM-ABSTRACT",
+    "DM-CHAIN"
+   ],
+   "carrier": "IPIntent.Sem、IPIntent.Observer、IPRect.JRClo",
+   "observation": "意图在观察者上的等价类",
+   "properties": [
+    "联合保持与分量保持的差距",
+    "授权改写的组合",
+    "单射式授权与请求完整性"
+   ],
+   "quantifiers": [
+    "SYSTEM",
+    "CHAIN"
+   ],
+   "assumptions": [
+    "抽象层不涉及 HTTP；桥接文件只引用冻结的 SD 定义"
+   ],
+   "theorems": [
+    {
+     "ref": "IPLinearBridge.ri_linear",
+     "kind": "GENERAL_SAFETY",
+     "note": "WellAnchored 与两个列表长度前提（EV-F10）"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不对历史现象分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "IP v1.0",
+     "refs": [
+      "IPLinearBridge.ri_linear",
+      "docs/ip-v1-freeze.txt"
+     ]
+    },
+    "H3": {
+     "status": "OPEN",
+     "basis": "没有与公开证据的逐条对应",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有解释接口",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "意图与观察者是一般概念",
+     "refs": [
+      "IPIntent.Sem"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "没有逐案例参数",
+     "refs": [
+      "IPIntent.Sem"
+     ]
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与历史评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-12"
+   ],
+   "limitations": [
+    "只在抽象模型与 SD 载体上；不涉及实现"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "TS-ES",
+   "name": "执行语义（ES/INV v1.0）",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "异步转发、连接池、重试、流控、帧级重组与双向端到端执行的迁移系统；不变式框架统一归纳",
+   "domain": [
+    "DM-CHAIN",
+    "DM-H2"
+   ],
+   "carrier": "ESFinal 的统一入口，INVCore 的迁移系统",
+   "observation": "执行上的提交、写出与交付记录",
+   "properties": [
+    "生命周期完整性",
+    "每个流至多一次最终交付",
+    "端到端的请求与响应对应"
+   ],
+   "quantifiers": [
+    "SYSTEM",
+    "CHAIN"
+   ],
+   "assumptions": [
+    "外部合同记录 E2EContracts（十六项），部分由 PES 从组件合同导出"
+   ],
+   "theorems": [
+    {
+     "ref": "ESFinal.es_final",
+     "kind": "GENERAL_SAFETY",
+     "note": "在合同记录下"
+    },
+    {
+     "ref": "ESCore.es_h2_boundary",
+     "kind": "GENERAL_SAFETY",
+     "note": "异步运行上的 SD 链定理"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不对历史现象分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "ES、INV v1.0 冻结",
+     "refs": [
+      "ESFinal.es_final",
+      "docs/es-v1-freeze.txt"
+     ]
+    },
+    "H3": {
+     "status": "OPEN",
+     "basis": "没有与公开证据的逐条对应",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有解释接口",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC",
+    "G-ASSUME"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "执行事件由协议定义",
+     "refs": [
+      "ESFinal.es_final"
+     ]
+    },
+    "parameters": {
+     "status": "PARTIAL",
+     "basis": "合同记录是假设",
+     "refs": [
+      "theories/ESE2E.v"
+     ]
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与历史评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-13",
+    "TR-33"
+   ],
+   "limitations": [
+    "端到端定理以外部合同为前提",
+    "见证只在玩具编解码器上"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "TS-PS",
+   "name": "协议安全的共同接受理论（PS）",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "两个读方的歧义分为接受差异、边界歧义、语义差异与流不可比；规范义务按角色归属",
+   "domain": [
+    "DM-H1-FRAG",
+    "DM-H2"
+   ],
+   "carrier": "PSDefs.CoAcceptUnique 等定义；PSCross 的跨协议观察",
+   "observation": "读方在同一载体上的接受与读出",
+   "properties": [
+    "共同接受唯一性",
+    "条件分帧定理",
+    "跨协议的长度确定性"
+   ],
+   "quantifiers": [
+    "COMPONENT",
+    "PAIR"
+   ],
+   "assumptions": [
+    "读方取自已有模型"
+   ],
+   "theorems": [
+    {
+     "ref": "PSH1.h1_coaccept_unique",
+     "kind": "GENERAL_SAFETY",
+     "note": "TS-RFC 的实例"
+    },
+    {
+     "ref": "PSDefs.coaccept_unique_iff",
+     "kind": "GENERAL_SAFETY",
+     "note": "一般刻画"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "PARTIAL",
+     "basis": "歧义的四种类型可用于分类，未用于历史基准",
+     "refs": [
+      "docs/ps-final.md"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "PS 冻结",
+     "refs": [
+      "PSDefs.CoAcceptUnique"
+     ]
+    },
+    "H3": {
+     "status": "OPEN",
+     "basis": "PS-IV-E 只评价了三条 HTTP/2 主张的既有证据",
+     "refs": [
+      "docs/ps-v15.md"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "歧义类型由两个读方的关系定义",
+     "refs": [
+      "PSDefs.CoAcceptUnique"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "没有逐案例参数",
+     "refs": [
+      "PSDefs.CoAcceptUnique"
+     ]
+    },
+    "evaluation": {
+     "status": "OPEN",
+     "basis": "没有独立评价",
+     "refs": [
+      "docs/ps-final.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-03"
+   ],
+   "limitations": [
+    "读方取自现有模型，继承它们的近似"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "TS-TDA",
+   "name": "TD-α v1.0：报文语言合同",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "报文语言由 RFC 语法给出（GenMsg、RfcMsg）；写方集合与读方族在同一语言上满足合同，系统的每条执行上两个目标都不发生",
+   "domain": [
+    "DM-D1"
+   ],
+   "carrier": "TDAlphaMulti.L_alpha；TDAlphaDef.WritesAll、TDAlphaReach.ReadsAllR",
+   "observation": "五项证据状态与执行记录；解释输出 TDAlphaEntry.reportAlpha",
+   "properties": [
+    "Q-CROSS 与 Q-END 都不发生（保证或未决）",
+    "第一处分歧的归责"
+   ],
+   "quantifiers": [
+    "SYSTEM",
+    "COMPONENT"
+   ],
+   "assumptions": [
+    "读方每个状态 Valid、Tight",
+    "环境 EA-1 至 EA-4",
+    "W、R 非空时保证才不空真"
+   ],
+   "theorems": [
+    {
+     "ref": "TDAlphaEntry.decideAlpha_sound",
+     "kind": "GENERAL_SAFETY",
+     "note": "正式入口：decideAlpha 返回 Guaranteed 推出 SysSafe"
+    },
+    {
+     "ref": "TDAlphaReach.guarR_sound",
+     "kind": "GENERAL_SAFETY",
+     "note": "冻结于 ac06b61；可达历史版本"
+    },
+    {
+     "ref": "TDAlphaReach.alpha_irredundant_R",
+     "kind": "EXISTENCE",
+     "note": "两个语言都不多余"
+    },
+    {
+     "ref": "TDAlphaMulti.finite_langs_incomplete",
+     "kind": "EXISTENCE",
+     "note": "有限语言族不完整（合成读方）"
+    },
+    {
+     "ref": "TDAlphaMulti.same_record",
+     "kind": "EXISTENCE",
+     "note": "拒绝与关闭不能由执行记录区分"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "OPEN",
+     "basis": "冻结后尚未接触任何历史材料",
+     "refs": [
+      "evidence/td/frozen/manifest.json"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "冻结清单与七个文件的散列",
+     "refs": [
+      "TDAlphaReach.GuarR",
+      "evidence/td/frozen/manifest.json"
+     ]
+    },
+    "H3": {
+     "status": "OPEN",
+     "basis": "实现义务 IO-01 至 IO-17 没有一项 PROVED",
+     "refs": [
+      "evidence/td/alpha.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "没有独立证据",
+     "refs": [
+      "docs/td-v1.0.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "等待 JDC 准入与 EB 评价",
+     "refs": [
+      "docs/td-final.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "check-td --measure：闭包不含目标、判定与案例标识",
+     "refs": [
+      "scripts/check-td.py"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "语言事先固定",
+     "refs": [
+      "TDAlphaMulti.L_alpha"
+     ]
+    },
+    "evaluation": {
+     "status": "YES",
+     "basis": "冻结前没有读取评价材料（TD-V 第 7 节）",
+     "refs": [
+      "docs/td-v1.0.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-05",
+    "TR-17",
+    "TR-18",
+    "TR-24",
+    "TR-25",
+    "TR-26"
+   ],
+   "limitations": [
+    "一写一读",
+    "解释给不出 Q-CROSS 与拒绝和关闭的区别",
+    "没有「不安全」一值"
+   ],
+   "open_obligations": [
+    "SO-03",
+    "SO-04",
+    "SO-05",
+    "SO-12"
+   ]
+  },
+  {
+   "theory_id": "TS-TDB",
+   "name": "TD-β：端点先后的关系表",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "记录写方与读方两种切分的端点先后；判断两个目标，并回答来源问题",
+   "domain": [
+    "DM-D1"
+   ],
+   "carrier": "TDBeta 的关系表",
+   "observation": "两种切分的端点先后关系",
+   "properties": [
+    "Q-CROSS、Q-END",
+    "来源（哪一条写出）"
+   ],
+   "quantifiers": [
+    "EXECUTION"
+   ],
+   "assumptions": [
+    "执行在 D1 上"
+   ],
+   "theorems": [
+    {
+     "ref": "TDBeta.table_cross",
+     "kind": "GENERAL_SAFETY",
+     "note": "任意执行"
+    },
+    {
+     "ref": "TDBeta.joint_no_origin",
+     "kind": "EXISTENCE",
+     "note": "联合观察答不了来源问题"
+    },
+    {
+     "ref": "TDBeta.no_compose",
+     "kind": "EXISTENCE",
+     "note": "关系表不能复合"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "OPEN",
+     "basis": "暂停，没有接触历史材料",
+     "refs": [
+      "docs/td-iii-a-v1.md"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "定义与定理在 Rocq 中",
+     "refs": [
+      "TDBeta.table_cross"
+     ]
+    },
+    "H3": {
+     "status": "OPEN",
+     "basis": "没有对应记录",
+     "refs": [
+      "docs/td-iii-a-v1.md"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "没有独立证据",
+     "refs": [
+      "docs/td-iii-a-v1.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "暂停",
+     "refs": [
+      "docs/td-iii-a-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "端点先后是一般关系",
+     "refs": [
+      "TDBeta.tab_order"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "没有参数",
+     "refs": [
+      "TDBeta.tab_order"
+     ]
+    },
+    "evaluation": {
+     "status": "YES",
+     "basis": "没有接触评价材料",
+     "refs": [
+      "docs/td-iii-a-v1.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-20",
+    "TR-21"
+   ],
+   "limitations": [
+    "没有证明复用",
+    "不能复合或续算"
+   ],
+   "open_obligations": [
+    "SO-14"
+   ]
+  },
+  {
+   "theory_id": "TS-T1",
+   "name": "T1：性质导向的最小充分观察",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "只保留两个目标所需的边界：写方各报文区间、读方起点与报文终点，两侧分别观察",
+   "domain": [
+    "DM-D1",
+    "DM-SYNTH"
+   ],
+   "carrier": "JCLocal.t1_obs；组件描述 JCComp.rdesc",
+   "observation": "两侧的区间与起止",
+   "properties": [
+    "Q-CROSS、Q-END 的精确判断"
+   ],
+   "quantifiers": [
+    "EXECUTION",
+    "COMPONENT"
+   ],
+   "assumptions": [
+    "组件描述语言是合成的，真实组件未决（CO-01）"
+   ],
+   "theorems": [
+    {
+     "ref": "JCLocal.t1_exact",
+     "kind": "GENERAL_SAFETY",
+     "note": "D1 上精确"
+    },
+    {
+     "ref": "TDAudit.comp_ctx",
+     "kind": "NECESSARY_CONDITION",
+     "note": "全部合法读方上组件写方的商是恒等"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "只回答两个目标，不对现象分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "JD-C 登记",
+     "refs": [
+      "JCLocal.t1_exact",
+      "evidence/jd/candidates/registry.json"
+     ]
+    },
+    "H3": {
+     "status": "OPEN",
+     "basis": "解释能力 OPEN（CO-04）",
+     "refs": [
+      "evidence/jd/candidates/registry.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "没有独立证据",
+     "refs": [
+      "evidence/jd/candidates/registry.json"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有准入候选进入独立评价",
+     "refs": [
+      "docs/jdc-final-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "由目标导出",
+     "refs": [
+      "JCLocal.t1_obs"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "没有参数",
+     "refs": [
+      "JCLocal.t1_obs"
+     ]
+    },
+    "evaluation": {
+     "status": "OPEN",
+     "basis": "未评价",
+     "refs": [
+      "docs/jdc-final-v1.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-18",
+    "TR-19",
+    "TR-20",
+    "TR-22",
+    "TR-23"
+   ],
+   "limitations": [
+    "组件描述只有合成语言",
+    "不能分别验证两个组件之外的性质"
+   ],
+   "open_obligations": [
+    "SO-13"
+   ]
+  },
+  {
+   "theory_id": "TS-T2",
+   "name": "T2：系统可能行为的上下界",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "系统是执行集合；只知道观察的下界（已见行为）与上界，判定按两界给出",
+   "domain": [
+    "DM-D1"
+   ],
+   "carrier": "JCBound 的两个观察集合",
+   "observation": "已知可发生与可能发生的观察",
+   "properties": [
+    "存在性问题 Can Q U 的三值判定"
+   ],
+   "quantifiers": [
+    "SYSTEM"
+   ],
+   "assumptions": [
+    "界由证据给出"
+   ],
+   "theorems": [
+    {
+     "ref": "JCBound.join",
+     "kind": "GENERAL_SAFETY",
+     "note": "两侧的连接"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "知识层，不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "JD-C 登记",
+     "refs": [
+      "JCBound.joint",
+      "evidence/jd/candidates/registry.json"
+     ]
+    },
+    "H3": {
+     "status": "OPEN",
+     "basis": "未对应",
+     "refs": [
+      "evidence/jd/candidates/registry.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "未评价",
+     "refs": [
+      "evidence/jd/candidates/registry.json"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "未评价",
+     "refs": [
+      "evidence/jd/candidates/registry.json"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-OBS"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "一般的知识层构造",
+     "refs": [
+      "JCBound.join"
+     ]
+    },
+    "parameters": {
+     "status": "OPEN",
+     "basis": "界的来源未定",
+     "refs": [
+      "evidence/jd/candidates/registry.json"
+     ]
+    },
+    "evaluation": {
+     "status": "OPEN",
+     "basis": "未评价",
+     "refs": [
+      "evidence/jd/candidates/registry.json"
+     ]
+    }
+   },
+   "relations": [
+    "TR-22"
+   ],
+   "limitations": [
+    "与 T1 层次不同，JDC 登记为 NOT_COMPARABLE"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "TS-TIME",
+   "name": "Expect 时机与连接状态",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "RFC 9110 §10.1.1 允许的客户端与服务器动作写成独立排程；连接上的读法可随位置变化，带停顿",
+   "domain": [
+    "DM-H1-FRAG",
+    "DM-H1-PAIR"
+   ],
+   "carrier": "ExpectTiming 的两侧动作；ConnState.tstream",
+   "observation": "后端读到的请求序列",
+   "properties": [
+    "任意排程下的前缀性质",
+    "超时后复用的偏差"
+   ],
+   "quantifiers": [
+    "EXECUTION",
+    "PAIR"
+   ],
+   "assumptions": [
+    "时机是排程，不是时钟"
+   ],
+   "theorems": [
+    {
+     "ref": "ExpectTiming.expect_timing_safe",
+     "kind": "GENERAL_SAFETY",
+     "note": "停发后不复用、服务器不跳过内容"
+    },
+    {
+     "ref": "ExpectTiming.expect_abort_reuse_desyncs",
+     "kind": "FIXED_WITNESS",
+     "note": "被排除的动作足以走私"
+    },
+    {
+     "ref": "ConnState.tstream_rfc_prefix",
+     "kind": "GENERAL_SAFETY",
+     "note": "RFC 接收方不在超时后复用"
+    },
+    {
+     "ref": "ConnState.pause_desync",
+     "kind": "FIXED_WITNESS",
+     "note": "偏差 reuse_after_timeout"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "PARTIAL",
+     "basis": "第 7、9 类",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "定理在 Rocq 中",
+     "refs": [
+      "ExpectTiming.expect_timing_safe"
+     ]
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "对照现象的推导行 premise_only；超时现象的推导依赖存在性依据",
+     "refs": [
+      "evidence/eval/round-6/splits.json",
+      "evidence/eval/round-6/ibasis.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC",
+    "G-SAME"
+   ],
+   "independence": {
+    "label": {
+     "status": "PARTIAL",
+     "basis": "动作集合取自 RFC，但文件是为补上映射的第 7 类加入的",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    },
+    "parameters": {
+     "status": "PARTIAL",
+     "basis": "偏差 reuse_after_timeout 是一个布尔",
+     "refs": [
+      "ConnState.pause_desync"
+     ]
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "为已知类别设计",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-06",
+    "TR-31"
+   ],
+   "limitations": [
+    "没有时钟，不能回答超时长度",
+    "pause 的时间维度是输入"
+   ],
+   "open_obligations": [
+    "SO-06"
+   ]
+  },
+  {
+   "theory_id": "TS-BROWSER",
+   "name": "浏览器作客户端的配对理论",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "Fetch 标准给出页面能力；浏览器写出分帧；服务器忠实或早答后关闭时回答一一对应",
+   "domain": [
+    "DM-BROWSER"
+   ],
+   "carrier": "Browser 的攻击者能力与写出模型",
+   "observation": "浏览器第 i 个请求与第 i 个回答",
+   "properties": [
+    "回答对应",
+    "只对 GET/HEAD/OPTIONS 不读内容的服务器的安全"
+   ],
+   "quantifiers": [
+    "PAIR"
+   ],
+   "assumptions": [
+    "复用策略只从 Chromium、Firefox 源码读出"
+   ],
+   "theorems": [
+    {
+     "ref": "Browser.browser_get_only_safe",
+     "kind": "GENERAL_SAFETY",
+     "note": "no-cors、表单攻击者"
+    },
+    {
+     "ref": "Browser.csd_smuggles",
+     "kind": "FIXED_WITNESS",
+     "note": "固定见证"
+    },
+    {
+     "ref": "Browser.chrome_reuse",
+     "kind": "IMPL_CONFORMANCE",
+     "note": "读源码，没有规范，可信度低一档"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "PARTIAL",
+     "basis": "第 10 类",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "定理在 Rocq 中",
+     "refs": [
+      "Browser.browser_get_only_safe"
+     ]
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "一个客户端侧现象有条件推导",
+     "refs": [
+      "evidence/eval/round-5/derivations.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC",
+    "G-IMPL"
+   ],
+   "independence": {
+    "label": {
+     "status": "PARTIAL",
+     "basis": "为客户端侧 desync 建立；能力模型取自 Fetch 标准",
+     "refs": [
+      "docs/browser-client.md"
+     ]
+    },
+    "parameters": {
+     "status": "PARTIAL",
+     "basis": "复用策略来自源码",
+     "refs": [
+      "Browser.chrome_reuse"
+     ]
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "为已知类别设计",
+     "refs": [
+      "docs/browser-client.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-30"
+   ],
+   "limitations": [
+    "时序是输入 extra",
+    "复用策略未实测（本项目也不实测）"
+   ],
+   "open_obligations": [
+    "SO-06"
+   ]
+  },
+  {
+   "theory_id": "TS-H2",
+   "name": "HTTP/2、HTTP/3 降级",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "RFC 9113、9114 的帧与报文层，以及 H2/H3/T 决策点；翻译后由 HTTP/1.1 后端读取",
+   "domain": [
+    "DM-H2"
+   ],
+   "carrier": "H2Msg.accept、H2Trans 的翻译、Downgrade 的决策点目录",
+   "observation": "翻译写出的 HTTP/1.1 请求与后端读出",
+   "properties": [
+    "降级不走私（CL 按 DATA 重算、chunked 翻译）",
+    "路由一致"
+   ],
+   "quantifiers": [
+    "PAIR",
+    "EXECUTION"
+   ],
+   "assumptions": [
+    "检查翻译结果的翻译器；HPACK 是参数"
+   ],
+   "theorems": [
+    {
+     "ref": "H2Msg.accept_cl_consistent",
+     "kind": "GENERAL_SAFETY",
+     "note": "H2.CL 在 RFC 内构造不出来"
+    },
+    {
+     "ref": "DowngradeAgree.from_data_reads_one",
+     "kind": "GENERAL_SAFETY",
+     "note": "CL 由 DATA 重算"
+    },
+    {
+     "ref": "DowngradeUnchecked.unchecked_boundary",
+     "kind": "GENERAL_SAFETY",
+     "note": "不检查渲染的翻译器"
+    },
+    {
+     "ref": "H2Stream.ex_progressive_smuggles",
+     "kind": "FIXED_WITNESS",
+     "note": "全部取值在 RFC 内"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "PARTIAL",
+     "basis": "第 4 类；12 个降级现象中 L1 达到的见 historical-correspondence.json",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "定理在 Rocq 中",
+     "refs": [
+      "H2Msg.accept_cl_consistent"
+     ]
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "一个 H2.CL 现象有条件推导，依据是规范层（I-NORMATIVE）",
+     "refs": [
+      "evidence/eval/round-6/ibasis.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "决策点取自 RFC 9113、9114；公开向量在之后逐条定位",
+     "refs": [
+      "docs/h2-h3-design.md"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "没有逐案例参数",
+     "refs": [
+      "H2Msg.accept"
+     ]
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "设计时读过公开向量表",
+     "refs": [
+      "docs/h2-h3-design.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-29"
+   ],
+   "limitations": [
+    "实现侧只有 nginx 接收方",
+    "不在 D1 中"
+   ],
+   "open_obligations": [
+    "SO-13"
+   ]
+  },
+  {
+   "theory_id": "TS-RESP",
+   "name": "响应方向：写出、转发与配对",
+   "asset_class": "FULL_THEORY",
+   "semantic_basis": "RFC 9112 §4、§6.3 的响应分帧（依赖请求方法与状态码）；合规转发不拆分响应",
+   "domain": [
+    "DM-RESP"
+   ],
+   "carrier": "Response.spec_resp、RSer.rser、RPairs",
+   "observation": "前端读到的第 i 个响应与后端对第 i 个请求的回答",
+   "properties": [
+    "不拆分",
+    "响应队列对应"
+   ],
+   "quantifiers": [
+    "PAIR",
+    "EXECUTION"
+   ],
+   "assumptions": [
+    "请求方向的配对定理成立"
+   ],
+   "theorems": [
+    {
+     "ref": "RSer.no_response_splitting_through_proxy",
+     "kind": "GENERAL_SAFETY",
+     "note": "合规转发"
+    },
+    {
+     "ref": "RPairs.rpair_gen",
+     "kind": "GENERAL_SAFETY",
+     "note": "两个方向"
+    },
+    {
+     "ref": "RespWriters.node_cl_poison",
+     "kind": "FIXED_WITNESS",
+     "note": "应用写错 CL"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "PARTIAL",
+     "basis": "第 3 类",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "定理在 Rocq 中",
+     "refs": [
+      "RSer.no_response_splitting_through_proxy"
+     ]
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "一个响应方向现象有条件推导",
+     "refs": [
+      "evidence/eval/round-5/derivations.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC",
+    "G-IMPL"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "响应分帧取自 RFC",
+     "refs": [
+      "Response.spec_resp"
+     ]
+    },
+    "parameters": {
+     "status": "PARTIAL",
+     "basis": "实现写出模型来自源码",
+     "refs": [
+      "theories/RPairImpl.v"
+     ]
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "为已知类别设计",
+     "refs": [
+      "docs/pair-response.md"
+     ]
+    }
+   },
+   "relations": [
+    "TR-28"
+   ],
+   "limitations": [
+    "实现级 1xx 配对未覆盖",
+    "不在 D1 中"
+   ],
+   "open_obligations": [
+    "SO-13"
+   ]
+  },
+  {
+   "theory_id": "SM-D1",
+   "name": "研究域 D1 与两个目标",
+   "asset_class": "SEMANTIC_MODULE",
+   "semantic_basis": "一条 HTTP/1.1 连接上写方与读方的报文位置；Q-CROSS、Q-END 由研究负责人固定，不提 Profile 与 SD",
+   "domain": [
+    "DM-D1"
+   ],
+   "carrier": "JDDomain 的执行",
+   "observation": "写方与读方报文的位置",
+   "properties": [
+    "Q-CROSS",
+    "Q-END"
+   ],
+   "quantifiers": [
+    "EXECUTION"
+   ],
+   "assumptions": [
+    "一条连接，请求方向"
+   ],
+   "theorems": [
+    {
+     "ref": "JDCarrier.cross_sd",
+     "kind": "GENERAL_SAFETY",
+     "note": "与 SD 载体的对应"
+    },
+    {
+     "ref": "JDCarrier.sd_verdict_not_end",
+     "kind": "EXISTENCE",
+     "note": "SD 判定不决定 Q-END"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "目标定义，不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "定义在 Rocq 中",
+     "refs": [
+      "JDDomain.QCross",
+      "JDDomain.QEnd"
+     ]
+    },
+    "H3": {
+     "status": "NOT_APPLICABLE",
+     "basis": "目标定义本身不对应证据",
+     "refs": []
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "由研究负责人事先固定",
+     "refs": [
+      "docs/jd-ii-a-v1.md"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "没有参数",
+     "refs": [
+      "JDDomain.QCross"
+     ]
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-09",
+    "TR-10"
+   ],
+   "limitations": [
+    "只有请求方向与一条连接；TS-H2、TS-RESP、TS-BROWSER 在 D1 之外"
+   ],
+   "open_obligations": [
+    "SO-13"
+   ]
+  },
+  {
+   "theory_id": "SM-TDCTX",
+   "name": "TD 的上下文等价、联合观察与报文集合合同",
+   "asset_class": "SEMANTIC_MODULE",
+   "semantic_basis": "上下文等价的商；从左到右一起读两侧的联合观察；以报文集合为参数的合同",
+   "domain": [
+    "DM-D1",
+    "DM-SYNTH"
+   ],
+   "carrier": "TDContext、TDJoint.joint、TDContract",
+   "observation": "联合观察的标志与形状",
+   "properties": [
+    "充分性",
+    "可续算",
+    "合同的精确覆盖"
+   ],
+   "quantifiers": [
+    "EXECUTION",
+    "COMPONENT"
+   ],
+   "assumptions": [
+    "组件语言是合成的"
+   ],
+   "theorems": [
+    {
+     "ref": "TDJoint.joint_below_t1",
+     "kind": "EXISTENCE",
+     "note": "严格少于 T1"
+    },
+    {
+     "ref": "TDContract.contract_exact",
+     "kind": "GENERAL_SAFETY",
+     "note": "Valid、Tight"
+    },
+    {
+     "ref": "TDContext.dsl_not_coarsest",
+     "kind": "EXISTENCE",
+     "note": "合成语言"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "定理在 Rocq 中",
+     "refs": [
+      "TDJoint.joint_below_t1"
+     ]
+    },
+    "H3": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不直接对应现象",
+     "refs": []
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "PARTIAL",
+     "basis": "JDC 判定联合观察整体不通过非循环性准入，剩余部分有条件（AD-01）",
+     "refs": [
+      "docs/jdc-closure-v1.md"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "没有参数",
+     "refs": [
+      "TDJoint.joint"
+     ]
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-19",
+    "TR-21"
+   ],
+   "limitations": [
+    "组件级结论在合成语言中"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "SM-WIRE",
+   "name": "HTTP/2、HTTP/3 的帧、HPACK 与 QPACK",
+   "asset_class": "SEMANTIC_MODULE",
+   "semantic_basis": "RFC 9113、7541、9114、9204 的帧层与字段编码",
+   "domain": [
+    "DM-H2"
+   ],
+   "carrier": "H2Wire、Hpack、H3Wire",
+   "observation": "一个流的报文",
+   "properties": [
+    "帧层定界",
+    "字段块解码"
+   ],
+   "quantifiers": [
+    "COMPONENT"
+   ],
+   "assumptions": [
+    "QUIC 本身被信任"
+   ],
+   "theorems": [
+    {
+     "ref": "H2Wire.glue",
+     "kind": "GENERAL_SAFETY",
+     "note": "帧到单元的组装（定义）"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "语义模块",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "在 Rocq 中",
+     "refs": [
+      "H2Wire.glue"
+     ]
+    },
+    "H3": {
+     "status": "NOT_APPLICABLE",
+     "basis": "语义模块",
+     "refs": []
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "语义模块",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "语义模块",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "取自 RFC",
+     "refs": [
+      "docs/h2-requirements.md"
+     ]
+    },
+    "parameters": {
+     "status": "YES",
+     "basis": "HPACK 表由 RFC 文本生成",
+     "refs": [
+      "theories/HpackTables.v"
+     ]
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [],
+   "limitations": [
+    "只为降级与端到端执行使用"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "SM-IMPL",
+   "name": "实现函数模型（nginx、HAProxy、llhttp、Envoy、Go、Apache、curl）",
+   "asset_class": "SEMANTIC_MODULE",
+   "semantic_basis": "从固定版本源码转写的函数模型，或按决策点记录的实现 Profile；不是规范",
+   "domain": [
+    "DM-IMPL"
+   ],
+   "carrier": "NgxReq.ngx_req、HapReq.hap_req、Llhttp.ll_req 等",
+   "observation": "实现读出的请求与剩余字节",
+   "properties": [
+    "与 RFC 读法的一致与偏差"
+   ],
+   "quantifiers": [
+    "COMPONENT"
+   ],
+   "assumptions": [
+    "转写忠实；只对固定版本与默认配置"
+   ],
+   "theorems": [
+    {
+     "ref": "HapChunked.hap_chunked_refines",
+     "kind": "IMPL_CONFORMANCE",
+     "note": "转写模型对 RFC 的精化，不是 C 代码"
+    },
+    {
+     "ref": "NgxHeaders.ngx_ignore_bad_names_needed",
+     "kind": "NECESSARY_CONDITION",
+     "note": "偏差必需"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "语义模块",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "模型在 Rocq 中",
+     "refs": [
+      "NgxReq.ngx_req",
+      "HapReq.hap_req"
+     ]
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "nginx 六个函数有 VST 证明连接到 model/（见 EM-IV）；其余实现只读源码与差分测试",
+     "refs": [
+      "docs/iv-final.md",
+      "docs/differential.md"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "实现事实为同源（G-SAME）或源码阅读",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "语义模块",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "G-IMPL",
+    "G-SAME"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "模型以实现为对象，不提供语义标签",
+     "refs": [
+      "NgxReq.ngx_req"
+     ]
+    },
+    "parameters": {
+     "status": "PARTIAL",
+     "basis": "版本与配置固定",
+     "refs": [
+      "docs/nginx-port.md"
+     ]
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-08",
+    "TR-32"
+   ],
+   "limitations": [
+    "透传前端没有模型",
+    "除 nginx 外没有 C 级证明"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "SM-CACHE",
+   "name": "缓存与缓存键",
+   "asset_class": "SEMANTIC_MODULE",
+   "semantic_basis": "RFC 9111 的存储与使用决定；缓存键的可靠性定义为源站对两个请求作同样回答",
+   "domain": [
+    "DM-CACHE"
+   ],
+   "carrier": "Cache.cache_cfg、CacheKey.KeySound",
+   "observation": "存储与命中",
+   "properties": [
+    "键可靠"
+   ],
+   "quantifiers": [
+    "COMPONENT",
+    "PAIR"
+   ],
+   "assumptions": [
+    "源站按所读的目标、Host 与字段回答"
+   ],
+   "theorems": [
+    {
+     "ref": "CacheKey.key_sound_origin",
+     "kind": "GENERAL_SAFETY",
+     "note": "一般陈述"
+    },
+    {
+     "ref": "CacheKey.ngx_key_host_poison",
+     "kind": "FIXED_WITNESS",
+     "note": "nginx 键的见证"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "OPEN",
+     "basis": "缓存类现象在 Kettle 十类之外；EVAL 中没有用它分类",
+     "refs": [
+      "docs/kettle-mapping.md"
+     ]
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "在 Rocq 中",
+     "refs": [
+      "CacheKey.KeySound"
+     ]
+    },
+    "H3": {
+     "status": "OPEN",
+     "basis": "没有对应记录",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "EVAL round-6：推导前提中确认独立的为 0 条，I 类依据只有规范层与存在性层；没有独立确认",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "没有冻结后在独立材料上的评价；EVAL 是对 T₀ 的自评，没有留出材料（RQ-12），EB 尚未用于任何候选",
+     "refs": [
+      "docs/eval-final.md",
+      "docs/eb-v1.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SPEC",
+    "G-IMPL"
+   ],
+   "independence": {
+    "label": {
+     "status": "YES",
+     "basis": "取自 RFC 9111",
+     "refs": [
+      "Cache.cache_cfg"
+     ]
+    },
+    "parameters": {
+     "status": "PARTIAL",
+     "basis": "实现键来自源码",
+     "refs": [
+      "CacheKey.ngx_key"
+     ]
+    },
+    "evaluation": {
+     "status": "OPEN",
+     "basis": "未评价",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    }
+   },
+   "relations": [],
+   "limitations": [
+    "不在 D1 中；与走私的关系没有定理"
+   ],
+   "open_obligations": [
+    "SO-10"
+   ]
+  },
+  {
+   "theory_id": "PT-MT",
+   "name": "MT 元理论：充分性、迁移与联合命题",
+   "asset_class": "PROOF_TOOL",
+   "semantic_basis": "观察充分当且仅当观察相同的合法执行在性质上真值相同；系统级迁移只需单向包含",
+   "domain": [
+    "DM-ABSTRACT"
+   ],
+   "carrier": "MTSufficiency.ObsSufficient、MTJoint、MTAdmit",
+   "observation": "不适用：工具不定义 HTTP 观察",
+   "properties": [
+    "为其他理论提供一般定理"
+   ],
+   "quantifiers": [
+    "SYSTEM"
+   ],
+   "assumptions": [
+    "协议无关"
+   ],
+   "theorems": [
+    {
+     "ref": "MTSufficiency.obs_sufficient_iff",
+     "kind": "GENERAL_SAFETY",
+     "note": "公共抽象 q 保持判定的检验方法"
+    },
+    {
+     "ref": "MTSystem.transfer_all_iff",
+     "kind": "GENERAL_SAFETY",
+     "note": "单向观察包含"
+    },
+    {
+     "ref": "MTJoint.separate_not_joint",
+     "kind": "EXISTENCE",
+     "note": "分别可满足不推出联合可满足"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "在 Rocq 中",
+     "refs": [
+      "MTSufficiency.obs_sufficient_iff"
+     ]
+    },
+    "H3": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不直接对应现象",
+     "refs": []
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不作解释",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "NONE"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不提供语义标签",
+     "refs": []
+    },
+    "parameters": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有参数",
+     "refs": []
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-16"
+   ],
+   "limitations": [
+    "联合命题对 T₀ 是 OPEN"
+   ],
+   "open_obligations": [
+    "SO-01"
+   ]
+  },
+  {
+   "theory_id": "PT-PF",
+   "name": "PF：证明、证伪与三值判定",
+   "asset_class": "PROOF_TOOL",
+   "semantic_basis": "Safe 与 Violation 的构造性对偶；判定是验证器的输出，不是真值",
+   "domain": [
+    "DM-ABSTRACT"
+   ],
+   "carrier": "PFTrace.Safe、PFVerdict.Verdict",
+   "observation": "不适用：工具不定义 HTTP 观察",
+   "properties": [
+    "为其他理论提供一般定理"
+   ],
+   "quantifiers": [
+    "SYSTEM"
+   ],
+   "assumptions": [
+    "协议无关"
+   ],
+   "theorems": [
+    {
+     "ref": "PFVerdict.vsound_no_conflict",
+     "kind": "GENERAL_SAFETY",
+     "note": "可靠判定无冲突"
+    },
+    {
+     "ref": "PFTransfer.not_observable_no_factor",
+     "kind": "EXISTENCE",
+     "note": "不可观察的性质不经抽象"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "在 Rocq 中",
+     "refs": [
+      "PFVerdict.VSound"
+     ]
+    },
+    "H3": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不直接对应现象",
+     "refs": []
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不作解释",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "NONE"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不提供语义标签",
+     "refs": []
+    },
+    "parameters": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有参数",
+     "refs": []
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [],
+   "limitations": [
+    "只在抽象迁移系统上"
+   ],
+   "open_obligations": [
+    "SO-12"
+   ]
+  },
+  {
+   "theory_id": "PT-COMP",
+   "name": "通用组合理论（CompSpec、CompRefine、CompTrace）",
+   "asset_class": "PROOF_TOOL",
+   "semantic_basis": "任意载体与请求类型上的一跳安全、精化与轨迹安全",
+   "domain": [
+    "DM-ABSTRACT"
+   ],
+   "carrier": "CompSpec.Boundary、CompRefine.hop_safe",
+   "observation": "不适用：工具不定义 HTTP 观察",
+   "properties": [
+    "为其他理论提供一般定理"
+   ],
+   "quantifiers": [
+    "SYSTEM"
+   ],
+   "assumptions": [
+    "协议无关"
+   ],
+   "theorems": [
+    {
+     "ref": "CompRefine.hop_safe",
+     "kind": "GENERAL_SAFETY",
+     "note": "一跳"
+    },
+    {
+     "ref": "CompSpec.Boundary",
+     "kind": "GENERAL_SAFETY",
+     "note": "定义"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "在 Rocq 中",
+     "refs": [
+      "CompRefine.hop_safe"
+     ]
+    },
+    "H3": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不直接对应现象",
+     "refs": []
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不作解释",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "NONE"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不提供语义标签",
+     "refs": []
+    },
+    "parameters": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有参数",
+     "refs": []
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-27"
+   ],
+   "limitations": [],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "PT-INV",
+   "name": "INV 不变式框架",
+   "asset_class": "PROOF_TOOL",
+   "semantic_basis": "带标签迁移系统上的不变式与模拟，统一归纳",
+   "domain": [
+    "DM-ABSTRACT"
+   ],
+   "carrier": "INVCore.Reach",
+   "observation": "不适用：工具不定义 HTTP 观察",
+   "properties": [
+    "为其他理论提供一般定理"
+   ],
+   "quantifiers": [
+    "SYSTEM"
+   ],
+   "assumptions": [
+    "协议无关"
+   ],
+   "theorems": [
+    {
+     "ref": "INVCore.Reach",
+     "kind": "GENERAL_SAFETY",
+     "note": "可达性定义"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "在 Rocq 中",
+     "refs": [
+      "INVCore.Reach"
+     ]
+    },
+    "H3": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不直接对应现象",
+     "refs": []
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不作解释",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "NONE"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不提供语义标签",
+     "refs": []
+    },
+    "parameters": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有参数",
+     "refs": []
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-33"
+   ],
+   "limitations": [],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "PT-JDC",
+   "name": "JDC 比较关系",
+   "asset_class": "PROOF_TOOL",
+   "semantic_basis": "逐维度比较得出 STRICT、EQUAL、INCOMPARABLE、INSUFFICIENT；只对补全证据稳定",
+   "domain": [
+    "DM-ABSTRACT"
+   ],
+   "carrier": "JCContract.verdict_of",
+   "observation": "不适用：工具不定义 HTTP 观察",
+   "properties": [
+    "为其他理论提供一般定理"
+   ],
+   "quantifiers": [
+    "SYSTEM"
+   ],
+   "assumptions": [
+    "协议无关"
+   ],
+   "theorems": [
+    {
+     "ref": "JCContract.verdict_stable",
+     "kind": "GENERAL_SAFETY",
+     "note": "补全证据下稳定"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "在 Rocq 中",
+     "refs": [
+      "JCContract.verdict_of"
+     ]
+    },
+    "H3": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不直接对应现象",
+     "refs": []
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不作解释",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "NONE"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不提供语义标签",
+     "refs": []
+    },
+    "parameters": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有参数",
+     "refs": []
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [],
+   "limitations": [
+    "契约本身是决策"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "PT-LR",
+   "name": "LR 文献对应：最大元归约与服务",
+   "asset_class": "PROOF_TOOL",
+   "semantic_basis": "任意两方一致在有最大元时归约为最大元的读数唯一；服务分三项",
+   "domain": [
+    "DM-ABSTRACT"
+   ],
+   "carrier": "LRBaseline.req_top_rfc、LRServe",
+   "observation": "不适用：工具不定义 HTTP 观察",
+   "properties": [
+    "为其他理论提供一般定理"
+   ],
+   "quantifiers": [
+    "SYSTEM"
+   ],
+   "assumptions": [
+    "协议无关"
+   ],
+   "theorems": [
+    {
+     "ref": "LRBaseline.req_top_rfc",
+     "kind": "NECESSARY_CONDITION",
+     "note": "合规子域"
+    },
+    {
+     "ref": "LRServe.conj_not_mixed",
+     "kind": "EXISTENCE",
+     "note": "分别服务两种语言不推出混用"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "在 Rocq 中",
+     "refs": [
+      "LRBaseline.req_top_rfc"
+     ]
+    },
+    "H3": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不直接对应现象",
+     "refs": []
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不作解释",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "NONE"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不提供语义标签",
+     "refs": []
+    },
+    "parameters": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有参数",
+     "refs": []
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-07",
+    "TR-26"
+   ],
+   "limitations": [
+    "LR-III-A 尚未评审，不计入"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "PT-PES",
+   "name": "PES：Profile、执行与走私定义的桥",
+   "asset_class": "PROOF_TOOL",
+   "semantic_basis": "Profile 合同加执行推出一跳上的 SD 安全；ES 的合同记录由组件合同导出",
+   "domain": [
+    "DM-ABSTRACT"
+   ],
+   "carrier": "PESH1.pes09_h1",
+   "observation": "不适用：工具不定义 HTTP 观察",
+   "properties": [
+    "为其他理论提供一般定理"
+   ],
+   "quantifiers": [
+    "SYSTEM"
+   ],
+   "assumptions": [
+    "协议无关"
+   ],
+   "theorems": [
+    {
+     "ref": "PESH1.pes09_h1",
+     "kind": "GENERAL_SAFETY",
+     "note": "一跳"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "ESTABLISHED",
+     "basis": "在 Rocq 中",
+     "refs": [
+      "PESH1.pes09_h1"
+     ]
+    },
+    "H3": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不直接对应现象",
+     "refs": []
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "同上",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证明工具不作解释",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "NONE"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不提供语义标签",
+     "refs": []
+    },
+    "parameters": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有参数",
+     "refs": []
+    },
+    "evaluation": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不参与评价",
+     "refs": []
+    }
+   },
+   "relations": [
+    "TR-14"
+   ],
+   "limitations": [],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "EM-IV",
+   "name": "IV：nginx 1.31.10 的实现语义与 VST 证明",
+   "asset_class": "EVIDENCE_MATERIAL",
+   "semantic_basis": "独立于候选的单请求实现语义；六个 C 函数的 VST 函数级证明与调用者运行的观察精化",
+   "domain": [
+    "DM-IMPL"
+   ],
+   "carrier": "不适用：证据材料不定义数学对象",
+   "observation": "不适用",
+   "properties": [
+    "为其他资产提供实现或历史对应依据"
+   ],
+   "quantifiers": [
+    "FIXED_INSTANCE"
+   ],
+   "assumptions": [
+    "见各自的报告"
+   ],
+   "theorems": [
+    {
+     "ref": "docs/iv-final.md",
+     "kind": "IMPL_CONFORMANCE",
+     "note": "材料"
+    },
+    {
+     "ref": "implementations/nginx/e2e/axioms.txt",
+     "kind": "IMPL_CONFORMANCE",
+     "note": "材料"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证据材料本身不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证据材料不是形式化对象",
+     "refs": []
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "在列出的配置、环境与调用合同下连接 C 函数与实现语义；剩两层人工前提（N8h、N8i4 等）",
+     "refs": [
+      "docs/iv-final.md"
+     ]
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "实现符合性不是历史证据",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不评价解释能力",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "G-IMPL"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证据材料不提供语义标签",
+     "refs": []
+    },
+    "parameters": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有参数",
+     "refs": []
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "评价者与被评价工作的作者不独立",
+     "refs": [
+      "docs/iv-final.md",
+      "implementations/nginx/e2e/axioms.txt"
+     ]
+    }
+   },
+   "relations": [
+    "TR-32"
+   ],
+   "limitations": [
+    "一条连接上的多个请求、转发与响应不在范围内",
+    "部分正确性"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "EM-PC",
+   "name": "PC：实现迁移系统对连接模型的符合性",
+   "asset_class": "EVIDENCE_MATERIAL",
+   "semantic_basis": "实现的有限轨迹经观察含于 Profile 的有限轨迹",
+   "domain": [
+    "DM-IMPL"
+   ],
+   "carrier": "不适用：证据材料不定义数学对象",
+   "observation": "不适用",
+   "properties": [
+    "为其他资产提供实现或历史对应依据"
+   ],
+   "quantifiers": [
+    "FIXED_INSTANCE"
+   ],
+   "assumptions": [
+    "见各自的报告"
+   ],
+   "theorems": [
+    {
+     "ref": "docs/pc-final.md",
+     "kind": "IMPL_CONFORMANCE",
+     "note": "材料"
+    },
+    {
+     "ref": "docs/pc-evidence.tsv",
+     "kind": "IMPL_CONFORMANCE",
+     "note": "材料"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证据材料本身不分类",
+     "refs": []
+    },
+    "H2": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证据材料不是形式化对象",
+     "refs": []
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "手写连接模型对 Profile；与 C 代码只经共享源文件相连",
+     "refs": [
+      "docs/pc-final.md"
+     ]
+    },
+    "H4": {
+     "status": "NOT_APPLICABLE",
+     "basis": "实现符合性不是历史证据",
+     "refs": []
+    },
+    "H5": {
+     "status": "NOT_APPLICABLE",
+     "basis": "不评价解释能力",
+     "refs": []
+    }
+   },
+   "evidence_grade": [
+    "G-IMPL"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证据材料不提供语义标签",
+     "refs": []
+    },
+    "parameters": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有参数",
+     "refs": []
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "评价者与被评价工作的作者不独立",
+     "refs": [
+      "docs/pc-final.md",
+      "docs/pc-evidence.tsv"
+     ]
+    }
+   },
+   "relations": [],
+   "limitations": [
+    "调用方循环人工核对"
+   ],
+   "open_obligations": []
+  },
+  {
+   "theory_id": "EM-HIST",
+   "name": "Kettle 映射、EV 与 EVAL 的历史对应记录",
+   "asset_class": "EVIDENCE_MATERIAL",
+   "semantic_basis": "公开研究的十类映射；EV 的最终自评；EVAL 对 T₀ 的历史评价",
+   "domain": [
+    "DM-HIST"
+   ],
+   "carrier": "不适用：证据材料不定义数学对象",
+   "observation": "不适用",
+   "properties": [
+    "为其他资产提供实现或历史对应依据"
+   ],
+   "quantifiers": [
+    "FIXED_INSTANCE"
+   ],
+   "assumptions": [
+    "见各自的报告"
+   ],
+   "theorems": [
+    {
+     "ref": "docs/kettle-mapping.md",
+     "kind": "HISTORICAL_EVALUATION",
+     "note": "材料"
+    },
+    {
+     "ref": "docs/ev-v6.md",
+     "kind": "HISTORICAL_EVALUATION",
+     "note": "材料"
+    },
+    {
+     "ref": "docs/eval-final.md",
+     "kind": "HISTORICAL_EVALUATION",
+     "note": "材料"
+    }
+   ],
+   "evidence_status": {
+    "H1": {
+     "status": "PARTIAL",
+     "basis": "提供分类材料",
+     "refs": [
+      "docs/kettle-mapping.md",
+      "docs/ev-v6.md",
+      "docs/eval-final.md"
+     ]
+    },
+    "H2": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证据材料不是形式化对象",
+     "refs": []
+    },
+    "H3": {
+     "status": "PARTIAL",
+     "basis": "EVAL 有 13 行推导与拆分；固定字节全部 not_checked",
+     "refs": [
+      "evidence/eval/round-6/checks.json"
+     ]
+    },
+    "H4": {
+     "status": "OPEN",
+     "basis": "确认独立 2 项，未确认 31 项（EVAL 第 7 节）",
+     "refs": [
+      "docs/eval-final.md"
+     ]
+    },
+    "H5": {
+     "status": "OPEN",
+     "basis": "EV 与 EVAL 都是自评；没有留出材料",
+     "refs": [
+      "docs/ev-v6.md",
+      "docs/eval-final.md"
+     ]
+    }
+   },
+   "evidence_grade": [
+    "G-SAME"
+   ],
+   "independence": {
+    "label": {
+     "status": "NOT_APPLICABLE",
+     "basis": "证据材料不提供语义标签",
+     "refs": []
+    },
+    "parameters": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有参数",
+     "refs": []
+    },
+    "evaluation": {
+     "status": "NO",
+     "basis": "评价者与被评价工作的作者不独立",
+     "refs": [
+      "docs/kettle-mapping.md",
+      "docs/ev-v6.md",
+      "docs/eval-final.md"
+     ]
+    }
+   },
+   "relations": [],
+   "limitations": [
+    "评价者与标注者不独立",
+    "对照只有 4 个"
+   ],
+   "open_obligations": []
+  }
+ ]
+}

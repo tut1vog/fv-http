@@ -2587,6 +2587,29 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LRBaseline.framing_faithful` | 该投影说明正文实际按分块还是按长度读取 | 方法不是 CONNECT；CONNECT 没有正文 |
 | `LRBaseline.lf_not_vh`、`LRBaseline.vh_not_rfc` | verilith-http 的报文头文法与 RFC 文法互不包含 | 前者的文法是手工转写 |
 
+### LR-III-A：抽象解释（LR31–LR40）
+
+见 [`lr-v4.md`](lr-v4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRAbs.obs_exact`、`LRAbs.obs_coarsest`、`LRAbs.normv_step` | `obs` 相同，当且仅当剩余字节数相同且任何可用的读写续接之后两个目标的答案都相同；其他能续算并给出剩余字节数的观察都不比它粗；它可以自己更新 | 合法执行 |
+| `LRAbs.normr_exact` | 只允许续读时的最粗观察 | 合法状态 |
+| `LRAbs.joint_not_coarsest`、`LRAbs.joint_coarsest` | `joint` 不是最粗的；没有错误终点时是 | 后者：非 Q-END |
+| `LRAbs.no_coarsest`、`LRAbs.no_coarsest_end`、`LRAbs.no_coarsest_both` | 只比较两边都可用的续读，最粗的可续算观察不存在 | 分别对 Q-CROSS、Q-END、两者 |
+| `LRAbs.obsc_exact`、`LRAbs.obsc_coarsest`、`LRAbs.obsc_not_enabled` | 比较两边都可用的读写续接，最粗的观察存在；它不能判断读是否可用 | 两个目标合起来 |
+| `LRAbs.obs_many`、`LRAbs.states_all` | 剩余 k+1 字节时至少有 2^k 个值；有上界时可以列出 | — |
+| `LRAbs.bounded_decides`、`LRAbs.bounded_targets` | 判定积压不超过上界的执行中有没有满足目标的 | 控制状态已列出，事件按长度给出 |
+| `LRAbs.runs_all`、`LRAbs.fits_decides`、`LRAbs.bound_hides` | 系统自身有界时，上述执行就是全部执行；是否有界可以判定；不核对这一点，不安全的系统可以被判为安全 | 同上 |
+| `LRAbs.sd_adequate`、`LRAbs.sd_decides_all`、`LRAbs.sd_decides_safe`、`LRAbs.sd_decides_unsafe` | 联合命题的表达、可靠与完备、可判定三项同时成立；安全与不安全的系统各一例 | 同上，且系统自身有界；不涉及历史解释与真实组件 |
+| `LRAbs.local_iff`、`LRAbs.chain_exact`、`LRAbs.local_propeq`、`LRAbs.alarm_blame` | 一步对所有合法状态集合精确的充要条件；沿运行局部完备推出系统答案相同；有假告警就不可能每步都局部完备 | 操作在合法域内封闭 |
+| `LRAbs.obs_no_alarm`、`LRAbs.control_no_alarm`、`LRAbs.answers_alarm`、`LRAbs.sound_enough` | 用 `obs`，对全部可用的读写与对固定的系统都没有假告警；只记两个答案则有；「没有违反」只需可靠 | 起点合法 |
+| `LRAbs.grounded_not_local` | 答案正确不推出每一步局部完备 | 具体例子 |
+| `LRAbs.dom_both`、`LRAbs.dom_strict` | 单向的违反序严格粗于等价关系 | — |
+| `LRAbs.targets_apart`、`LRAbs.both_not_from_each` | 单条执行上两个目标可以分开；系统层面「同一条执行同时违反」不能由各自答案得到 | — |
+| `LRAbs.writes_maximal`、`LRAbs.rfc_maximal`、`LRAbs.one_byte_free` | 与语言的全部合同读方都安全的写方，恰好只写该语言的报文 | 语言无空报文、唯一可译、成员关系可判定；写方无空报文；读方遍历全部无状态的 Valid、Tight 合同读方；写出总长不是 1 字节 |
+| `LRAbs.parted_tuple` | Parted 结局的元组就是记录中的第一处分歧 | 无空报文；读方 Valid、Tight |
+
 ## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
 
 见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。
