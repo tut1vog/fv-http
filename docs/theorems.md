@@ -2679,6 +2679,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LRExpl.compress`、`LRExpl.core_with_local` | 一族理论换成一个公共理论而保持 Weak 与 Strong 的检查；局部扩展至少要分开什么 | 第二条：答案相等可判定 |
 | `LRExpl.http_joint_explains`、`LRExpl.http_joint_source`、`LRExpl.http_late_fact` | `joint` 保持两个目标的 Weak 与 Strong，不保持报文来源，也不能表达报文来源类事实 | D1 的合法执行；抽象层的解释取为像 |
 
+### LR-IV-A 的应用：TD-Σ v0.1 的成员
+
+见 [`lr-v8.md`](lr-v8.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRSigma.brw_pair`、`LRSigma.time_pair`、`LRSigma.h2_pair`、`LRSigma.dev_pair` | 每个成员各有一对只差一个参数的 Profile，一个安全、一个由已有见证否定 | 具体 Profile |
+| `LRSigma.forgets_loses` | 把这样一对 Profile 视为相同的抽象，不能保持安全判断 | — |
+| `LRSigma.brw_ms_needed`、`LRSigma.time_sa_needed`、`LRSigma.dev_d_needed`、`LRSigma.h2_body_needed` | 完全遗忘后端的方法表、时机表、偏差或正文分帧所作的区分，判断丢失；保留派生属性即可 | — |
+| `LRSigma.mpair_is_mdev` | MPAIR 的系统就是 MDEV 在 RFC 偏差处的系统，安全谓词相同 | 不涉及评价接口 |
+| `LRSigma.sd_outside` | MSD 有不来自任何合法执行的 Profile | 只说沿 T1 观察合并不能覆盖 |
+| `LRSigma.constant_members` | MRFC、MPS、MRESP 的安全谓词在全部 Profile 上成立，任何抽象都保持判断 | — |
+
 ## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
 
 见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。
@@ -2756,6 +2769,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSCand.sd_t1`、`TSCand.tdb_t1`、`TSCand.tda_t1` | SD 载体、TD-β、TD-α 与 T1 的对应 | D1 的合法执行 |
 | `TSCand.tda_v1_safe` | TD-α v1.0 判定为 Guaranteed 时，得到 L_alpha 上的 GuarR 与原生 SysSafe | `decideAlpha` 的证据 |
 | `TSCand.sigma_nonuniform` | SD_Σ 不是常值 | — |
+
+## 评价接口 TD-Σ v0.2（TDS41–TDS50）
+
+见 [`td-sigma-v0.2.md`](td-sigma-v0.2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSEval.D1.d1_blind`、`TSEval.Pair.prefix_blind` | 哪些成员适用只由哪些事实给出决定 | — |
+| `TSEval.D1.d1_sound`、`TSEval.D1.d1_answer`、`TSEval.D1.d1_no_conflict` | D1 评价族的四个成员可靠；回答为真；没有冲突 | 事实是值加证明 |
+| `TSEval.Pair.prefix_sound`、`TSEval.Pair.prefix_answer`、`TSEval.Pair.prefix_no_conflict` | 两跳评价族的两个成员可靠；回答为真；没有冲突 | 同上 |
+| `TSEval.D1.skip2_out`、`TSEval.D1.close4_out`、`TSEval.D1.bare_out` | 记录上的确定回答；没有事实时不适用 | JDDomain 的示例执行 |
+| `TSEval.D1.close4_sd_undecided`、`TSEval.D1.system_undecided` | 成员适用而沉默：证据不足时未决 | 只有 MSD；或 TD-α 未判为 Guaranteed |
+| `TSEval.D1.system_out` | 没有执行记录时，TD-α v1.0 的 Guaranteed 判定回答两个目标都不发生 | decideAlpha 为 Guaranteed |
+| `TSEval.Pair.rfc_pair_out`、`TSEval.Pair.cl0_pair_out` | 两跳问题的两个方向：RFC 后端不可能，cl0_all 偏差后端可能 | — |
 
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
