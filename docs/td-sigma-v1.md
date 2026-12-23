@@ -12,7 +12,7 @@
 2. **形式表示（H2）普遍成立，H4、H5 没有一项成立。** 完整局部理论的 H2 都是 ESTABLISHED 或 PARTIAL；H3 最多 PARTIAL。在本轮登记的全部资产中，H4、H5 都没有 ESTABLISHED 项；对适用这两个层次的资产，其状态全部为 OPEN，其余为 NOT_APPLICABLE。历史类别的 H4、H5 全部为 OPEN。`independent_evaluations` 为空，只说明本登记中没有满足本项目标准的独立评价记录，不证明从未有过任何形式的独立评价（第 5 节）。
 3. **kettle-mapping 的「十类都有覆盖」说的是 H2 与成果类型，不是解释能力。** 按 EVAL 最终矩阵重算，十类加类外共 46 个主分母现象；类外有 7 个，HC-08 没有对应的主分母现象；联合表示只出现在 HC-02，独立前提在所有类上都是 0（第 4 节）。
 4. **语义标签多数独立，三项部分依赖历史类别。** TS-DEV、TS-TIME、TS-BROWSER 的部分定义是为某个历史类别加入的（DG-02，SO-06）；TS-SD 的分类直接使用谓词名，评价独立性为 NO（SO-15）（第 6 节）。
-5. **理论之间已有可证的关系，也已有可证的不可消除的异构。** 登记关系 33 项：已证 23，论证 7，开放 3。在共同研究域 D1 上，SD 与两个目标在 Q-CROSS 上等价（TR-09），在 Q-END 上分离（TR-10），T1 与 SD 也在 Q-END 上分离（TR-23）：这是 Σ-RQ4 的第一批「不能由某个已有理论消除」的结果。T1 与 T2 没有共同的比较层次（TR-22，NOT_COMPARABLE），这不构成不可归约性的证明。TD-α 到 SD 是系统保证向执行性质的单向条件迁移，经 TD-α v1.0 的正式保证链 `TDAlphaEntry.decideAlpha_sound`、`TDAlphaReach.guarR_sound` 与 `JDCarrier.cross_sd`，桥接定理尚未写出，登记为 OPEN（TR-17，SO-03）（第 8 节）。
+5. **理论之间已有可证的关系，也已有可证的不可消除的异构。** 登记关系 34 项（含 TD-Σ-II-A 的更新）：已证 26，论证 6，开放 2。在共同研究域 D1 上，SD 与两个目标在 Q-CROSS 上等价（TR-09），在 Q-END 上分离（TR-10），T1 与 SD 也在 Q-END 上分离（TR-23）：这是 Σ-RQ4 的第一批「不能由某个已有理论消除」的结果。T1 与 T2 没有共同的比较层次（TR-22，NOT_COMPARABLE），这不构成不可归约性的证明。TD-α 到 SD 是系统保证向执行性质的单向条件迁移，经 TD-α v1.0 的正式保证链 `TDAlphaEntry.decideAlpha_sound`、`TDAlphaReach.guarR_sound` 与 `JDCarrier.cross_sd`，TD-Σ-I 时桥接定理尚未写出，登记为 OPEN；TD-Σ-II-A 已证明（`TSProto.alpha_sd`，TR-17 与 SO-03 的状态已更新）（第 8 节）。
 6. **退出条件 EX-1 没有触发。** D1 上有六项资产重叠且回答同一问题（TS-SD、TS-TDA、TS-TDB、TS-T1、TS-T2、SM-D1），异构理论族不会退化为互不相关的列表；TD-Σ-II 有研究对象（第 10 节）。
 
 ## 1. 设计章程（TDS01）
@@ -242,8 +242,8 @@ kettle-mapping 用「有定理」「只有见证」描述十类研究。本轮�
 | TR-14 | PT-PES — TS-SD | DEPENDS | PROVED | PROVED |  | PES 是 TS-P3 与 TS-SD 之间的桥 |
 | TR-15 | TS-P3 — TS-SD | SEPARATED | PROVED | PROVED |  | P3 的观察不足以回答 SD 的问题 |
 | TR-16 | PT-MT — TS-SD | DEPENDS | PROVED | PROVED |  | MT 对 SD 的评价 |
-| TR-17 | TS-TDA — TS-SD | OVERLAP | OPEN | OPEN | SO-03 | 系统保证向执行性质的单向迁移；两个理论在 D1 上回答同一个问题的不同量词形式 |
-| TR-18 | TS-T1 — TS-TDA | OVERLAP | ARGUED | ARGUED | SO-03 | 执行级与系统级回答同一问题 |
+| TR-17 | TS-TDA — TS-SD | OVERLAP | PROVED | PROVED |  | 系统保证向执行性质的单向迁移；两个理论在 D1 上回答同一个问题的不同量词形式 |
+| TR-18 | TS-T1 — TS-TDA | OVERLAP | PROVED | PROVED | SO-03 | 执行级与系统级回答同一问题 |
 | TR-19 | TS-T1 — SM-TDCTX | INCLUSION | PROVED | NOT_APPLICABLE |  | 联合观察严格少于 T1（消费终点等于报文终点） |
 | TR-20 | TS-TDB — TS-T1 | INCLUSION | PROVED | NOT_APPLICABLE |  | 关系表严格少于 T1 |
 | TR-21 | TS-TDB — SM-TDCTX | INCOMPARABLE | PROVED | NOT_APPLICABLE |  | 安全判定与来源解释需要不同信息 |
@@ -259,6 +259,7 @@ kettle-mapping 用「有定理」「只有见证」描述十类研究。本轮�
 | TR-31 | TS-TIME — TS-DEV | DEPENDS | ARGUED | ARGUED |  | 连接状态的偏差复用正文分帧的偏差 |
 | TR-32 | EM-IV — SM-IMPL | DEPENDS | ARGUED | ARGUED |  | 实现符合性 |
 | TR-33 | TS-ES — PT-INV | DEPENDS | ARGUED | NOT_APPLICABLE |  | ES 的不变式由 INV 框架统一归纳 |
+| TR-34 | TS-SD — TS-T1 | INCLUSION | PROVED | PROVED |  | 信息序：D1 上 SD 载体是 T1 观察的函数（TD-Σ-II-A 新增） |
 
 三点观察：
 
@@ -284,24 +285,29 @@ OBSERVED 是在已有记录中出现过的退化，PREVENTIVE 是 TD-Σ-II 引�
 
 ## 10. 交给 TD-Σ-II 的研究对象与义务（TDS10）
 
-| 编号 | 问题 | 阶段 | 负责 | 内容 | 依赖 |
-|---|---|---|---|---|---|
-| SO-01 | Σ-RQ2 | TD-Σ-II | TD-Σ | 把局部理论记录 T_i = (D_i, P_i, O_i, α_i, Q_i, E_i) 写成 Rocq 中的类型，允许字段不适用；先只登记已审计的完整局部理论 | — |
-| SO-02 | Σ-RQ2 | TD-Σ-II | TD-Σ | 为每个完整局部理论给出适用关系 Applicable ⊆ D × I 的判定方式与识别成本；不使用 Select : D → I | SO-01 |
-| SO-03 | Σ-RQ3 | TD-Σ-III | TD-Σ | 在 D1 上证明 TD-α v1.0 正式保证到执行性质的单向条件桥接：Guaranteed_α(W,R) ∧ Sys(W,R,e) ∧ Legal(e) ⇒ SDsafe(sd_hop e)，经 decideAlpha_sound、guarR_sound 与 cross_sd；须先核对 TD-α 的系统执行与 JDDomain.Legal 的对应。不登记为等价 | SO-01 |
-| SO-04 | Σ-RQ4 | TD-Σ-IV | TD-Σ | 判断 TD-α 的保证是否 Refine.compose 或 CompRefine.hop_safe 的实例；若是，登记为证明复用 | — |
-| SO-05 | Σ-RQ4 | TD-Σ-IV | TD-Σ | 研究 IL 的持久语言与 TD-α 的报文语言是否共享前缀码结构，能否由一个定理同时给出 | — |
-| SO-06 | Σ-RQ1 | TD-Σ-II | TD-Σ | TS-DEV、TS-TIME、TS-BROWSER 的语义标签部分依赖历史类别：从 RFC 的选择集合或规范之外的改写空间重新说明每个偏差的依据，说明不了的登记为历史分类 | — |
-| SO-07 | Σ-RQ1 | EXTERNAL | EB | 推导定理中的固定字节与来源例子逐字比对（EVAL 为 not_checked）；TD-Σ 不做，不读封存材料 | — |
-| SO-08 | Σ-RQ1 | EXTERNAL | EB | 为推导前提补充覆盖目标实例的独立依据（H4） | — |
-| SO-09 | Σ-RQ1 | TD-Σ-V | JDC | 冻结后的 TD-Σ 候选在独立材料上评价（H5）；按 jdc-contract/1.2 的 ET-VERDICT 与 ET-EXPLAIN 分别报告 | SO-01 |
-| SO-10 | Σ-RQ2 | TD-Σ-II | TD-Σ | Kettle 十类之外的七个主分母现象：只有请求行注入一项有条件推导（配对模型），路径、内容格式与绝对形式目标没有完整局部理论适用（Applicable 为空），缓存只有语义模块；逐项决定是研究范围之外，还是需要新的局部理论 | SO-02 |
-| SO-11 | Σ-RQ2 | TD-Σ-II | TD-Σ | Σ-P2：不交并的自然嵌入与局部保持之外，TD-Σ-II 须事先写明它争取的贡献（统一接口、结论比较、冲突解释、增加子理论的成本、新的证明复用），并在阶段结束时逐项登记是否达到 | — |
-| SO-12 | Σ-RQ4 | TD-Σ-IV | TD-Σ | Σ-P3：分别研究 P_guarantee、P_verdict、P_explanation；已知执行记录不区分拒绝与关闭（same_record），关系表能答来源而联合观察不能（joint_no_origin） | — |
-| SO-13 | Σ-RQ2 | TD-Σ-II | TD-Σ | TS-H2、TS-RESP、TS-BROWSER 在 D1 之外：异构理论族的研究域要么扩展到这些域（须登记识别成本与域外统计），要么把它们登记为 D1 之外的子理论，不计入 D1 的结论 | — |
-| SO-14 | Σ-RQ1 | TD-Σ-II | TD-Σ | TD-β 暂停：决定是否作为解释任务的子理论进入理论族（它有来源信息，没有证明复用） | — |
-| SO-15 | Σ-RQ1 | TD-Σ-II | TD-Σ | TS-SD 的分类（EVAL L1）直接使用谓词名，评价独立性为 NO：作为子理论登记时须把 SDControls 的构造对象排除在解释证据之外（X-ENCODED） | — |
-| SO-16 | Σ-RQ3 | EXTERNAL | LR | LR-III-B 为异构理论族提供数学工具的适用条件：不交并（组织）、积与降积（同一对象上多项性质的联合与关联）、商（公共抽象）分别承担不同职责；只保存各子理论的最终判断可能丢失联合评价需要的关联信息。TD-Σ-II 选择结构前读入这些结论；LR-III-A 尚未合入，本轮不登记其定理 | SO-11 |
+状态列在 TD-Σ-II-A 更新，关闭或推进的依据见 `obligations.json` 的 `resolution` 与 [td-sigma-ii-a-v1.md](td-sigma-ii-a-v1.md)。
+
+| 编号 | 问题 | 阶段 | 负责 | 内容 | 依赖 | 状态 |
+|---|---|---|---|---|---|---|
+| SO-01 | Σ-RQ2 | TD-Σ-II | TD-Σ | 把局部理论记录 T_i = (D_i, P_i, O_i, α_i, Q_i, E_i) 写成 Rocq 中的类型，允许字段不适用；先只登记已审计的完整局部理论 | — | PARTIAL |
+| SO-02 | Σ-RQ2 | TD-Σ-II | TD-Σ | 为每个完整局部理论给出适用关系 Applicable ⊆ D × I 的判定方式与识别成本；不使用 Select : D → I | SO-01 | PARTIAL |
+| SO-03 | Σ-RQ3 | TD-Σ-III | TD-Σ | 在 D1 上证明 TD-α v1.0 正式保证到执行性质的单向条件桥接：Guaranteed_α(W,R) ∧ Sys(W,R,e) ∧ Legal(e) ⇒ SDsafe(sd_hop e)，经 decideAlpha_sound、guarR_sound 与 cross_sd；须先核对 TD-α 的系统执行与 JDDomain.Legal 的对应。不登记为等价 | SO-01 | PROVED |
+| SO-04 | Σ-RQ4 | TD-Σ-IV | TD-Σ | 判断 TD-α 的保证是否 Refine.compose 或 CompRefine.hop_safe 的实例；若是，登记为证明复用 | — | OPEN |
+| SO-05 | Σ-RQ4 | TD-Σ-IV | TD-Σ | 研究 IL 的持久语言与 TD-α 的报文语言是否共享前缀码结构，能否由一个定理同时给出 | — | OPEN |
+| SO-06 | Σ-RQ1 | TD-Σ-II | TD-Σ | TS-DEV、TS-TIME、TS-BROWSER 的语义标签部分依赖历史类别：从 RFC 的选择集合或规范之外的改写空间重新说明每个偏差的依据，说明不了的登记为历史分类 | — | OPEN |
+| SO-07 | Σ-RQ1 | EXTERNAL | EB | 推导定理中的固定字节与来源例子逐字比对（EVAL 为 not_checked）；TD-Σ 不做，不读封存材料 | — | OPEN |
+| SO-08 | Σ-RQ1 | EXTERNAL | EB | 为推导前提补充覆盖目标实例的独立依据（H4） | — | OPEN |
+| SO-09 | Σ-RQ1 | TD-Σ-V | JDC | 冻结后的 TD-Σ 候选在独立材料上评价（H5）；按 jdc-contract/1.2 的 ET-VERDICT 与 ET-EXPLAIN 分别报告 | SO-01 | OPEN |
+| SO-10 | Σ-RQ2 | TD-Σ-II | TD-Σ | Kettle 十类之外的七个主分母现象：只有请求行注入一项有条件推导（配对模型），路径、内容格式与绝对形式目标没有完整局部理论适用（Applicable 为空），缓存只有语义模块；逐项决定是研究范围之外，还是需要新的局部理论 | SO-02 | OPEN |
+| SO-11 | Σ-RQ2 | TD-Σ-II | TD-Σ | Σ-P2：不交并的自然嵌入与局部保持之外，TD-Σ-II 须事先写明它争取的贡献（统一接口、结论比较、冲突解释、增加子理论的成本、新的证明复用），并在阶段结束时逐项登记是否达到 | — | PARTIAL |
+| SO-12 | Σ-RQ4 | TD-Σ-IV | TD-Σ | Σ-P3：分别研究 P_guarantee、P_verdict、P_explanation；已知执行记录不区分拒绝与关闭（same_record），关系表能答来源而联合观察不能（joint_no_origin） | — | OPEN |
+| SO-13 | Σ-RQ2 | TD-Σ-II | TD-Σ | TS-H2、TS-RESP、TS-BROWSER 在 D1 之外：异构理论族的研究域要么扩展到这些域（须登记识别成本与域外统计），要么把它们登记为 D1 之外的子理论，不计入 D1 的结论 | — | OPEN |
+| SO-14 | Σ-RQ1 | TD-Σ-II | TD-Σ | TD-β 暂停：决定是否作为解释任务的子理论进入理论族（它有来源信息，没有证明复用） | — | OPEN |
+| SO-15 | Σ-RQ1 | TD-Σ-II | TD-Σ | TS-SD 的分类（EVAL L1）直接使用谓词名，评价独立性为 NO：作为子理论登记时须把 SDControls 的构造对象排除在解释证据之外（X-ENCODED） | — | OPEN |
+| SO-16 | Σ-RQ3 | EXTERNAL | LR | LR-III-B 为异构理论族提供数学工具的适用条件：不交并（组织）、积与降积（同一对象上多项性质的联合与关联）、商（公共抽象）分别承担不同职责；只保存各子理论的最终判断可能丢失联合评价需要的关联信息。TD-Σ-II 选择结构前读入这些结论；LR-III-A 尚未合入，本轮不登记其定理 | SO-11 | TOOLS_DELIVERED |
+| SO-17 | Σ-RQ2 | TD-Σ-II | TD-Σ | 互补覆盖：把理论族扩到子理论的确定回答区域互不包含的地方（D1 之外的 TS-H2、TS-RESP、TS-BROWSER，或 D1 上的部分理论），检验联合回答区域是否严格大于每个子理论；工具为 LR 的逐对象覆盖判定（待合入） | SO-02, SO-13, SO-16 | OPEN |
+| SO-19 | Σ-RQ3 | TD-Σ-III | TD-Σ | TD-α 桥接的逆命题：系统 (W, R) 的每条执行都合法、SD 安全且没有 Q-END，是否推出 GuarR(L_α, W, R)。量词在系统的全部执行上，与单条执行上的 sd_verdict_not_end 不同 | SO-03 | OPEN |
+| SO-18 | Σ-RQ4 | TD-Σ-II | TD-Σ | 在 D1 上加入不能由 T1 的判定回答的任务（机制解释、可续算、组合、位置无关的表示），检验 TS-TDB 与 SM-TDCTX 在判定之外是否提供不可替代的信息；D1 原型在 {Q-CROSS, Q-END, 来源} 上已归约到 T1 | SO-12 | OPEN |
 
 建议 TD-Σ-II 的起点：
 
@@ -314,7 +320,7 @@ OBSERVED 是在已有记录中出现过的退化，PREVENTIVE 是 TD-Σ-II 引�
 
 - 现象到历史类别的归入是一人按标题判断，没有第二人核对；它只影响第 4 节的统计，不影响任何理论登记。
 - 资产的合并（哪些模块算同一项理论）是本轮的判断，登记了理由但没有形式标准。
-- 理论关系中有 7 项只是论证（ARGUED），没有机器检查。
+- 理论关系中有 6 项只是论证（ARGUED），没有机器检查（TD-Σ-II-A 证明了 TR-17、TR-18，新增 TR-34）。
 - 证据层次全部来自已有记录：本轮没有新做评价，也没有读取 EB 封存材料，因此 H4、H5 的 OPEN 是「没有记录」，不是「已被否定」。
 - 本轮没有使用尚未合入 main 的研究成果。
 

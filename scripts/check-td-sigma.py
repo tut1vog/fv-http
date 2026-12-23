@@ -27,8 +27,9 @@ import json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td-sigma"
-FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations"]
+FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a"]
 REPORT = "docs/td-sigma-v1.md"
+REPORT2 = "docs/td-sigma-ii-a-v1.md"
 TEMPLATE = f"{DIR}/theory-template.md"
 EVAL = "docs/eval-final.md"
 BENCH = "evidence/eval/benchmark.json"
@@ -59,31 +60,51 @@ def read(p):
         return f.read()
 
 
+KINDS = "Theorem|Lemma|Corollary|Proposition|Definition|Fixpoint|Record|Inductive|Example|Class"
+THMS = "Theorem|Lemma|Corollary|Proposition"
+REF = re.compile(r"([A-Z]\w*)\.(?:([A-Z]\w*)\.)?(\w+)")
+
+
 def is_rocq(r):
-    return re.fullmatch(r"[A-Z]\w*\.\w+", r) is not None and not os.path.exists(os.path.join(REPO, r))
+    return REF.fullmatch(r) is not None and not os.path.exists(os.path.join(REPO, r))
+
+
+def scope(m, sub):
+    """The text of theories/m.v in which a name of m (sub None) or of its
+    submodule sub is declared: the top level without nested modules, or the
+    body of Module sub."""
+    p = f"theories/{m}.v"
+    if not os.path.isfile(os.path.join(REPO, p)):
+        return None
+    t = read(p)
+    if sub is None:
+        return re.sub(r"^\s*Module\s+(?!Type\b)(\w+)\b[^.]*\.\s*$.*?^\s*End\s+\1\s*\.", "", t, flags=re.S | re.M)
+    b = re.search(rf"^\s*Module\s+{re.escape(sub)}\b[^.]*\.\s*$(.*?)^\s*End\s+{re.escape(sub)}\s*\.", t, re.S | re.M)
+    return b.group(1) if b else None
+
+
+def declared(r, kinds):
+    m = REF.fullmatch(r)
+    if not m:
+        return False
+    t = scope(m[1], m[2])
+    return t is not None and re.search(rf"\b({kinds})\s+{re.escape(m[3])}\b", t) is not None
 
 
 def known(r):
-    """A definition Module.name of theories/, or a file of the repository."""
-    if m := re.fullmatch(r"([A-Z]\w*)\.(\w+)", r):
-        p = f"theories/{m[1]}.v"
-        if os.path.isfile(os.path.join(REPO, p)):
-            kinds = "Theorem|Lemma|Corollary|Proposition|Definition|Fixpoint|Record|Inductive|Example|Class"
-            return re.search(rf"\b({kinds})\s+{re.escape(m[2])}\b", read(p)) is not None
+    """A definition Module.name or Module.Sub.name of theories/, or a file of the repository."""
+    if REF.fullmatch(r) and os.path.isfile(os.path.join(REPO, f"theories/{REF.fullmatch(r)[1]}.v")):
+        return declared(r, KINDS)
     return os.path.exists(os.path.join(REPO, r))
 
 
 def is_theorem(r):
-    m = re.fullmatch(r"([A-Z]\w*)\.(\w+)", r)
-    if not m or not os.path.isfile(os.path.join(REPO, f"theories/{m[1]}.v")):
-        return False
-    return re.search(rf"\b(Theorem|Lemma|Corollary|Proposition)\s+{re.escape(m[2])}\b",
-                     read(f"theories/{m[1]}.v")) is not None
+    return declared(r, THMS)
 
 
 def load():
     reg = {n: json.loads(read(f"{DIR}/{n}.json")) for n in FILES}
-    return reg, read(TEMPLATE), read(REPORT)
+    return reg, read(TEMPLATE), read(REPORT), read(REPORT2)
 
 
 def matrix():
@@ -100,10 +121,10 @@ def counts(rows, ph):
             "judged": c(10, "✓"), "conditional": c(11, "✓"), "independent": c(12, "✓")}
 
 
-def check(reg, template, report):
+def check(reg, template, report, report2=""):
     errs = []
     err = errs.append
-    ch, th, hc, lv, rl, ob = (reg[n] for n in FILES)
+    ch, th, hc, lv, rl, ob, ia = (reg[n] for n in FILES)
     md = ch.get("minimum_description", {})
     classes = [c["id"] if isinstance(c, dict) else c for c in md.get("classes", [])]
     quants = md.get("quantifiers", [])
@@ -319,6 +340,16 @@ def check(reg, template, report):
         if who in o.get("depends_on", []):
             err(f"{who}: depends on itself")
         refs(who, o.get("refs", []))
+        st = o.get("status")
+        among(who, st, ob.get("statuses", ["OPEN"]), "obligation status")
+        res = o.get("resolution")
+        if st != "OPEN":
+            if not isinstance(res, dict) or not res.get("text"):
+                err(f"{who}: {st} needs a resolution")
+            else:
+                refs(f"{who} resolution", res.get("refs", []))
+                if st == "PROVED" and not any(is_theorem(x) for x in res.get("refs", [])):
+                    err(f"{who}: PROVED needs a Rocq theorem in its resolution")
 
     # historical correspondence
     rows, main = matrix()
@@ -360,13 +391,101 @@ def check(reg, template, report):
     for s in hc.get("sources", []):
         refs("historical-correspondence sources", [s])
 
+    # TD-Σ-II-A
+    TASKS2 = [f"TDS{i}" for i in range(11, 21)]
+    FIXES = [f"TDS-F{i:02d}" for i in range(1, 11)]
+    if [t.get("id") for t in ia.get("tasks", [])] != TASKS2:
+        err("ii-a: the tasks are not TDS11 .. TDS20")
+    if [t.get("id") for t in ia.get("review_fixes", [])] != FIXES:
+        err("ii-a: the review fixes are not TDS-F01 .. TDS-F10")
+    for t in ia.get("tasks", []) + ia.get("review_fixes", []):
+        if t.get("status") != "DONE":
+            err(f"ii-a: {t.get('id')} is not DONE")
+        refs(f"ii-a {t.get('id')}", t.get("refs", []), need=True)
+    for p in ia.get("propositions", []):
+        who = f"ii-a {p.get('id')}"
+        among(who, p.get("status"), ["PROVED", "OPEN", "REFUTED"], "proposition status")
+        refs(who, p.get("refs", []))
+        if p.get("status") == "PROVED" and not any(is_theorem(x) for x in p.get("refs", [])):
+            err(f"{who}: PROVED needs a Rocq theorem")
+    if sorted(p.get("id") for p in ia.get("propositions", [])) != ["Σ-A", "Σ-B", "Σ-C"]:
+        err("ii-a: the propositions are not Σ-A, Σ-B, Σ-C")
+    pr = ia.get("prototype", {})
+    among("ii-a prototype", [pr.get("carrier", {}).get("asset")] + [m.get("asset") for m in pr.get("members", [])]
+          + [m.get("asset") for m in pr.get("external", [])], TH, "theory")
+    for m in [pr.get("carrier", {}), pr.get("applicable", {})] + pr.get("members", []) + pr.get("questions", []):
+        refs("ii-a prototype", [m.get("ref")] if m.get("ref") else [], need=True)
+    qs = [q.get("id") for q in pr.get("questions", [])]
+    rs = ia.get("recoverability_statuses", [])
+    cells = set()
+    for c in ia.get("recoverability", []):
+        who = f"ii-a recoverability {c.get('asset')} {c.get('question')}"
+        if (c.get("asset"), c.get("question")) in cells:
+            err(f"{who}: the cell is registered twice")
+        among(who, c.get("asset"), TH, "theory")
+        among(who, c.get("question"), qs, "prototype question")
+        cells.add((c.get("asset"), c.get("question")))
+        for k in ["by_says", "by_observation"]:
+            e = c.get(k, {})
+            among(f"{who} {k}", e.get("status"), rs, "recoverability status")
+            refs(f"{who} {k}", e.get("refs", []))
+            if e.get("status") in ("ANSWERS", "EXPRESSIBLE", "NOT_RECOVERABLE") and not any(is_theorem(x) for x in e.get("refs", [])):
+                err(f"{who} {k}: {e.get('status')} needs a Rocq theorem")
+    for m in pr.get("members", []):
+        for q in qs:
+            if (m.get("asset"), q) not in cells:
+                err(f"ii-a recoverability: {m.get('asset')} {q} is missing")
+    cmp_ids = [c.get("id") for c in ia.get("comparison", [])]
+    if cmp_ids != [f"CMP-{i:02d}" for i in range(1, len(cmp_ids) + 1)] or not cmp_ids:
+        err(f"ii-a: the comparisons are not CMP-01 .. CMP-NN in order: {cmp_ids}")
+    for k in ia.get("comparison_results", []):
+        if k not in [c.get("result") for c in ia.get("comparison", [])]:
+            err(f"ii-a: no comparison has the result {k}")
+    for c in ia.get("comparison", []):
+        among(f"ii-a {c.get('id')}", c.get("result"), ia.get("comparison_results", []), "comparison result")
+        refs(f"ii-a {c.get('id')}", c.get("refs", []), need=True)
+        if not any(is_theorem(x) for x in c.get("refs", [])):
+            err(f"ii-a {c.get('id')}: a comparison needs a Rocq theorem")
+    for b in ia.get("bridge", []):
+        who = f"ii-a {b.get('id')}"
+        among(who, b.get("status"), ia.get("bridge_statuses", []), "bridge status")
+        refs(who, b.get("refs", []))
+        if b.get("status") in ("PROVED", "REFUTED") and not any(is_theorem(x) for x in b.get("refs", [])):
+            err(f"{who}: {b.get('status')} needs a Rocq theorem")
+        if b.get("status") == "OPEN" and b.get("obligation") not in OB:
+            err(f"{who}: OPEN needs a registered obligation")
+    for c in ia.get("contributions", []):
+        among(f"ii-a {c.get('id')}", c.get("status"), ia.get("contribution_statuses", []), "contribution status")
+        refs(f"ii-a {c.get('id')}", c.get("refs", []), need=c.get("status") != "NOT_ACHIEVED")
+    for x in ia.get("external_tools", []):
+        among(f"ii-a {x.get('id')}", x.get("status"), ["NOT_REVIEWED", "REVIEWED", "MERGED"], "external tool status")
+    among("ii-a decision", ia.get("decision", {}).get("next", []), OB, "obligation")
+    ext = {n for x in ia.get("external_tools", []) for n in x.get("names", [])}
+    def nodep(o, path):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k != "external_tools":
+                    nodep(v, f"{path}.{k}")
+        elif isinstance(o, list):
+            for v in o:
+                nodep(v, path)
+        elif isinstance(o, str) and o in ext:
+            err(f"{path}: {o} is an unmerged external tool; name it only in external_tools")
+    for n in FILES:
+        nodep(reg[n], n)
+    for i in TASKS2 + FIXES + [p.get("id") for p in ia.get("propositions", [])] + \
+             [c.get("id") for k in ["comparison", "contributions", "external_tools", "bridge"] for c in ia.get(k, [])] + \
+             [o for o in ia.get("decision", {}).get("next", [])]:
+        if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report2):
+            err(f"{REPORT2}: does not name {i}")
+
     # Σ-P1: case ids only in the historical correspondence
     for n in FILES:
         if n == "historical-correspondence":
             continue
         for m in sorted(set(CASE.findall(json.dumps(reg[n], ensure_ascii=False)))):
             err(f"{n}.json: names the case {m}")
-    for name, text in [(REPORT, report), (TEMPLATE, template)]:
+    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2)]:
         for m in sorted(set(CASE.findall(text))):
             err(f"{name}: names the case {m}")
 
@@ -414,8 +533,8 @@ def summary(reg):
 
 
 def main():
-    reg, template, report = load()
-    errs = check(reg, template, report)
+    reg, template, report, report2 = load()
+    errs = check(reg, template, report, report2)
     if "--report" in sys.argv:
         print("\n".join(summary(reg)))
     for e in errs:
