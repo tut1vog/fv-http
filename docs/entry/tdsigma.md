@@ -219,7 +219,7 @@
 - TD-Σ v0.6：`TSL2.cl0_iff_skip`、`cl0_iff_skip_sp`（后端读出两条请求当且仅当跳过这一请求的内容，含 nginx 实际写的“name: value”形式）、`skip_is_cl0`、`w_cl_valid`、`kw_valid_sp`、`kw_front`，不含公理；`TSL2Link.kin_bytes`、`cl0_c`（规格缓冲区的字节）与 `joint_model`（全部条件的模型层共同见证）在本地同一内核中检查。
 
 <!-- entry roadmap-done 2010 -->
-| 第一份历史解释报告 TD-Σ v0.6（TD-L2-I） | 进行中（草稿 PR）：CL.0 主张的逐项报告，后果部分为条件解释；前提收紧为充要条件；前端字节接到 C 合同 | [`td-sigma-v0.6.md`](td-sigma-v0.6.md) |
+| 第一份历史解释报告 TD-Σ v0.6（TD-L2-I） | 完成，交叉评审有条件通过（整改 TDL2-F01–F04）：CL.0 主张的逐项报告，后果部分为条件解释；前提收紧为充要条件；前端字节接到 C 合同 | [`td-sigma-v0.6.md`](td-sigma-v0.6.md) |
 
 <!-- entry limitations-scope 3334 -->
 - **历史解释报告（TD-Σ v0.6）**：只审查了一项主张；它的事实与主张同源，机制前提是接受的，不是推出的；载荷是一个固定字节串，没有与来源逐字比对；连接上只有一条转发请求；nginx 读方给出的输入是手写模型，发送（MI3-P1）与传输是前提；联合可满足性只在模型层，真实 C 执行的存在性没有建立；`TSL2Link` 只在本地检查。见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md) 第 8 节。
@@ -237,4 +237,28 @@
 | `TSL2.w_cl_valid`、`TSL2.kw_valid_sp` | 客户端请求与转发请求都是一条 strict 请求 | 载荷 |
 | `TSL2Link.cl0_c` | 上述结论在规格 `SpecUpstream.bufs` 为这一输入算出的字节上成立；C 代码写出这些字节靠外部 VST 合同 | 输入对应、NGX_OK、部分正确性；接到读方还要 MI3-P1 与传输 |
 | `TSL2Link.joint_model` | 全部条件在模型中同时成立的一个见证 | 模型层，不是一次 C 执行 |
+
+<!-- entry results-main 1209 -->
+- **TD-L2-II-A：解释方法能否复用（TDL2-11–TDL2-20）。** 按事先固定的选择规则，从 round-6 的公开推导拆分中选出三项证据结构不同的主张：HTTP/2 降级（CL-009）、0.CL（CL-102）、nginx 带变量的 proxy_pass 注入换行（CL-070），沿用第一份报告的结构逐项登记，由同一段检查检查。L2-2、L2-4 的后果是模型内的条件解释，L2-3 只到描述（预先登记的目标就是机制的合取，主张的缓存后果不在模型内）。新增定理只有 L2-3 需要的 GET 实例（`TSL2X.get_iff_skip`、`get_rfc_all`），用的是第一份报告的偏差词汇。阶段性评价为 PARTIAL：报告方法可以复用，理论只部分复用；共同的是 HTTP/1.1 读方语义，各项的写方都是专门模型，四个见证用三种执行词汇陈述，还没有共同的定理形式。见 [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md)。
+
+<!-- entry results-proved 1314 -->
+- TD-L2-II-A：`TSL2X.get_iff_skip`（一跳读出无内容的 GET，当且仅当它跳过这一请求的内容）、`get_rfc`、`get_rfc_all`、`get_hops_disagree`、`h2_progressive`，不含公理。
+
+<!-- entry roadmap-done 2011 -->
+| 解释方法能否复用 TD-L2-II-A（TDL2-11–TDL2-20） | 进行中（草稿 PR）：三份报告，两项条件解释、一项描述；阶段性评价 PARTIAL | [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md) |
+
+<!-- entry limitations-scope 3335 -->
+- **解释方法的复用（TD-L2-II-A）**：只有三项主张，按规则选出，但规则本身是一人制定的；各报告的写方是为这些现象写的手写模型；三种执行词汇之间没有证明一致；共同的定理形式缺失。见 [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md) 第 7、8 节。
+
+<!-- entry theorems-lines 3324 -->
+
+## 解释方法的复用 TD-L2-II-A
+
+见 [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2X.get_iff_skip` | 带任意内容偏差的一跳，读出无内容的 GET 并留下内容，当且仅当它跳过这一请求的内容 | 固定载荷、strict |
+| `TSL2X.get_rfc_all` | 所有接受这一 GET 载荷的 RFC Profile 都读出内容、不留剩余 | 固定载荷 |
+| `TSL2X.h2_progressive` | 逐步转发的 HTTP/2 前端发现消息不合法时内容已转发，后端读出两条请求；截到声明长度后只读出一条 | 固定消息、lenient |
 

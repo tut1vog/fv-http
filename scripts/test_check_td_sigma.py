@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -765,6 +765,54 @@ class Defects(unittest.TestCase):
         self.assertIn("the full hash of the version is missing", self.errors())
 
     # TD-Σ v0.5
+    # TD-L2-II-A
+    def la(self):
+        return self.reg["l2-ii-a"]
+
+    def test_l2a_tasks(self):
+        self.la()["tasks"].pop()
+        self.assertIn("l2-ii-a: the tasks are not TDL2-11 .. TDL2-20", self.errors())
+
+    def test_l2a_case_id(self):
+        self.la()["reports"][0]["facts"][0]["statement"] = "F-017"
+        self.assertIn("l2-ii-a.json: names the case F-017", self.errors())
+
+    def test_l2a_level_raised(self):
+        self.la()["reports"][1]["level"]["overall"] = "CONDITIONAL_EXPLANATION"
+        self.assertIn("l2-ii-a L2-3 level: the overall level does not match the parts", self.errors())
+
+    def test_l2a_target_as_premise(self):
+        self.la()["reports"][0]["correspondence"][2]["premises"].append("FA2-3")
+        self.assertIn("l2-ii-a L2-2 correspondence P3: FA2-3 is a target used as a premise", self.errors())
+
+    def test_l2a_unreviewed(self):
+        self.la()["reports"][2]["conditions"].pop()
+        self.assertIn("l2-ii-a L2-4 AS4-5: no condition reviews it", self.errors())
+
+    def test_l2a_uncovered_unclassified(self):
+        self.la()["failures"] = [x for x in self.la()["failures"] if x["report"] != "L2-3" or x["part"] != "P4"]
+        self.assertIn("l2-ii-a L2-3 P4: an uncovered part without the class of its failure", self.errors())
+
+    def test_l2a_failure_class(self):
+        self.la()["failures"][0]["cls"] = "OTHER"
+        self.assertIn("is not a registered failure class", self.errors())
+
+    def test_l2a_reuse_unknown(self):
+        self.la()["reuse"][0]["used_by"].append("L2-9")
+        self.assertIn("L2-9 is not a report", self.errors())
+
+    def test_l2a_usage_missing(self):
+        self.la()["usage"].pop()
+        self.assertIn("l2-ii-a usage: not every report", self.errors())
+
+    def test_l2a_round_questions(self):
+        self.la()["round_questions"].pop()
+        self.assertIn("l2-ii-a: the round_questions are not RQ-1 .. RQ-5", self.errors())
+
+    def test_l2a_report_silent(self):
+        self.report9 = self.report9.replace("C3-SAME", "C3-x")
+        self.assertIn("td-sigma-l2-ii-a.md: does not name C3-SAME", self.errors())
+
     # TD-Σ v0.6
     def v6(self):
         return self.reg["v06"]
