@@ -268,6 +268,20 @@ class Command(unittest.TestCase):
         self.assertEqual((got["status"], got["interval"]), ("UNCHANGED", F.on_record()))
         self.assertTrue({"G-09 is OPEN", "G-10 is OPEN", "G-11 is OPEN"} <= set(got["why"]))
 
+    def test_the_readable_range_is_that_of_the_materials(self):
+        """eb-method/1.1: a coding reads what materials.json says, no more and no less."""
+        a, b = pair("DEVELOPMENT")
+        texts = {t["source"]: t for t in F.load(F.DIR + "texts.json")["texts"]}
+        got = self.run_on(a, b, "DEVELOPMENT")
+        self.assertEqual({g: sum(v.values()) for g, v in got["coverage"].items()}, {"ALL": 16, "MAIN": 12, "CONTROL": 4})
+        self.assertEqual(got["coverage"]["MAIN"], {"FULL": 6, "PART": 3, "NONE": 3})
+        for source, range_, why in (("SRC-K2021", "FULL", "materials.json says BLOCKED"), ("SRC-K2022", "FULL", "materials.json says SECTIONS"), ("SRC-KLEIN2020", "PART", "materials.json says FULL")):
+            x = eb.edited(a, [[["raw", "texts", 0, "sha256"], texts[source]["sha256"]], [["raw", "texts", 0, "range"], range_]])
+            self.assertIn(why, " ".join(F.ranges(x)))
+            self.refused(why, restarted(x), b, "DEVELOPMENT")
+        x = eb.edited(a, [[["raw", "texts", 0, "sha256"], texts["SRC-K2022"]["sha256"]], [["raw", "texts", 0, "range"], "PART"]])
+        self.assertEqual(F.ranges(x), [])
+
     def test_the_domain_is_compared_with_the_record(self):
         a, b = pair("DEVELOPMENT")
         got = self.run_on(a, b, "DEVELOPMENT")["domain"]
@@ -310,7 +324,7 @@ class Analysis(unittest.TestCase):
     def test_the_two_coders_need_the_same_texts(self):
         a, b = pair()
         self.assertTrue(self.run_on(a, b)["access"]["same_texts"])
-        b["raw"]["texts"][0]["range"] = "PART"
+        b["raw"]["texts"][4]["range"] = "PART"
         self.assertFalse(self.run_on(a, b)["access"]["same_texts"])
 
     def test_only_an_independent_review_moves_the_formal_interval(self):
