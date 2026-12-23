@@ -18,8 +18,8 @@
     is not empty ([ngx_leaves_used]).  HAProxy: [hap_leaves] and
     [hap_settled], if no octet was rewritten; if some may have been, a
     request leaves the end of the input under the condition in
-    [hap_leaves_past], which keeps the history it depends on.  That nginx's results are [Settled] is not proved
-    (N8u2 of docs/pc-evidence.tsv), so there is no such theorem here.
+    [hap_leaves_past], which keeps the history it depends on.  That nginx's accepted requests are
+    [Settled] is in IVSettled.v.
 
     No axiom. *)
 From Stdlib Require Import String List ZArith Lia.
