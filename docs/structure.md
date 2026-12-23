@@ -672,6 +672,10 @@
 | `docs/iv-hap-v1.md` | IV-III-A 报告：HAProxy 的材料清点、依赖审计、接口、覆盖矩阵、缺失合同与优先级 |
 | `docs/iv-hap-v2.md` | IV-III-B1 报告：头部标签机的审计、投影、`StagesOk`、与 C 证明的连接、更新后的覆盖矩阵 |
 | `docs/iv-hap-v3.md` | IV-III-B2 报告：正文函数的审计、环形缓冲区、合同与三种结束、接到请求的运行、更新后的覆盖矩阵 |
+| `docs/iv-hap-v4.md` | IV-III-C1 报告：头部解析的等待与恢复、增量语义、C 内存中的字段、与一次调用的关系、见证、更新后的覆盖矩阵 |
+| `docs/iv-hap-v5.md` | IV-III-C2 报告：调用者 `h1_process_demux` 的语义、阶段之间的交接、五种结束、到请求的精化、见证、更新后的覆盖矩阵 |
+| `docs/iv-hap-final.md` | IV-III-FINAL 报告：HAProxy 的适用范围、证明链、C 合同接口、剩余可信前提、非空性、对外接口与版本基线 |
+| `docs/iv-iv.md` | IV-IV 报告：nginx 与 HAProxy 实现语义的接口对照、同时引用的例子、能力矩阵与重新打开的条件 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |

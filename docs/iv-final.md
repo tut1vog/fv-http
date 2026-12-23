@@ -231,5 +231,5 @@
 | 阶段 | 目标 |
 | --- | --- |
 | IV-III | HAProxy 的独立实现语义，优先复用已有的证明，不逐项重复 nginx 的过程。IV-III-A 见 [`iv-hap-v1.md`](iv-hap-v1.md) |
-| IV-IV | 多实现观察与可复用接口的审计 |
+| IV-IV | 多实现观察与可复用接口的审计，见 [`iv-iv.md`](iv-iv.md) |
 | IV-V | 根据 JD、TD 的候选进展决定后续适配 |

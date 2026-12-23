@@ -35,20 +35,23 @@ Proof.
 Qed.
 
 (** What each parser of a field value may do to [h1m->flags]:
-    [h1_parse_xfer_enc_header] leaves [CLEN] (1), [RESP] (4), [TOLOWER]
-    (8), [NO_PHDR] (1024) and [HDRS_ONLY] (2048), and sets [CHNK] (2) only
-    with [XFER_ENC] (512); the parsers of Connection and Upgrade also
-    leave [CHNK] and [XFER_ENC].  Read from c/hap_h1.c. *)
+    [h1_parse_xfer_enc_header] leaves [CLEN] (1), [CONN_CLO] (32),
+    [CONN_KAL] (64) and the bits that no parser writes ([RESP] 4, [TOLOWER]
+    8, [NO_PHDR] 1024, [HDRS_ONLY] 2048, [CLEAN_CONN_HDR] 4096,
+    [METH_CONNECT] 8192, [METH_HEAD] 16384), and sets [CHNK] (2) only with
+    [XFER_ENC] (512); the parsers of Connection and Upgrade also leave
+    [CHNK] and [XFER_ENC], but may set [CONN_CLO] and [CONN_KAL].  Read from
+    c/hap_h1.c. *)
 Definition te_link (f : int) : Prop := iand f 2 = true -> iand f 512 = true.
 Definition ccs_bits (cc : ccs) : Prop :=
-  (forall v f, keep 3085 (snd (te_c cc v f)) f /\ (te_link f -> te_link (snd (te_c cc v f)))) /\
-  (forall v f, let '(f', _, _) := conn_c cc v f in keep 3599 f' f) /\
-  (forall v f r fo fx, let '(f', _, _, _, _) := upg_c cc v f r fo fx in keep 3599 f' f).
+  (forall v f, keep 31853 (snd (te_c cc v f)) f /\ (te_link f -> te_link (snd (te_c cc v f)))) /\
+  (forall v f, let '(f', _, _) := conn_c cc v f in keep 32271 f' f) /\
+  (forall v f r fo fx, let '(f', _, _, _, _) := upg_c cc v f r fo fx in keep 32271 f' f).
 
 (** The invariant: chunked only with Transfer-Encoding; a length only with
     [H1_MF_CLEN]; [curr_len = body_len]. *)
 Definition finv (s : hs) : Prop := te_link (hflags s) /\ (iand (hflags s) 1 = false -> hcl s = Int64.zero) /\ hcl s = hbl s.
-Definition fkeep (s s' : hs) : Prop := (finv s -> finv s') /\ keep 3084 (hflags s') (hflags s).
+Definition fkeep (s s' : hs) : Prop := (finv s -> finv s') /\ keep 31756 (hflags s') (hflags s).
 
 Lemma fkeep_refl s : fkeep s s.
 Proof. split; [auto|reflexivity]. Qed.
@@ -161,7 +164,7 @@ Proof.
   destruct (ieqb _ s_te).
   { set (v := MachC.sub X vp vl). destruct (Bt v (hflags s)) as (B1 & B2).
     assert (G : fkeep s (hset_fl s (snd (te_c cc v (hflags s))))).
-    { split; [|cbn; exact (keep_sub _ 3084 _ _ B1 eq_refl)].
+    { split; [|cbn; exact (keep_sub _ 31756 _ _ B1 eq_refl)].
       intros (I1 & I2 & I3). unfold finv. cbn [hflags hcl hbl hset_fl]. rewrite (keep_iand _ 1 _ _ B1 eq_refl). auto. }
     destruct (Int.lt _ _); [exact G|]. destruct (Int.eq _ _); exact G. }
   destruct (ieqb _ s_cl).
@@ -175,13 +178,13 @@ Proof.
   destruct (ieqb _ s_conn).
   { pose proof (Bc (MachC.sub X vp vl) (hflags s)) as B. destruct (conn_c cc _ _) as [[fl len] ys].
     assert (G : fkeep s (hset_fl s fl)).
-    { split; [|cbn; exact (keep_sub _ 3084 _ _ B eq_refl)]. intros (I1 & I2 & I3). unfold finv, te_link. cbn [hflags hcl hbl hset_fl].
+    { split; [|cbn; exact (keep_sub _ 31756 _ _ B eq_refl)]. intros (I1 & I2 & I3). unfold finv, te_link. cbn [hflags hcl hbl hset_fl].
       rewrite (keep_iand _ 1 _ _ B eq_refl), (keep_iand _ 2 _ _ B eq_refl), (keep_iand _ 512 _ _ B eq_refl). auto. }
     destruct (Int64.eq _ _); exact G. }
   destruct (ieqb _ s_upg).
   { pose proof (Bu (MachC.sub X vp vl) (hflags s) rules (hfound s) (hfixed s)) as B. destruct (upg_c cc _ _ _ _ _) as [[[[fl len] ys] fo] fx].
     assert (G : fkeep s (hset_hd (hset_fl s fl) fo fx)).
-    { split; [|cbn; exact (keep_sub _ 3084 _ _ B eq_refl)]. intros (I1 & I2 & I3). unfold finv, te_link. cbn [hflags hcl hbl hset_fl hset_hd].
+    { split; [|cbn; exact (keep_sub _ 31756 _ _ B eq_refl)]. intros (I1 & I2 & I3). unfold finv, te_link. cbn [hflags hcl hbl hset_fl hset_hd].
       rewrite (keep_iand _ 1 _ _ B eq_refl), (keep_iand _ 2 _ _ B eq_refl), (keep_iand _ 512 _ _ B eq_refl). auto. }
     destruct (Int64.eq _ _); exact G. }
   destruct (negb _ && _); [|apply fkeep_refl].
