@@ -162,7 +162,7 @@ Local Notation POSTL := (LastBase.POSTL kc bf m0 fpw bb so vslp bm om h_state h_
 (** The run, and then [http_msg_last_lf] if it gets there. *)
 Definition HPOST (r : hlbl * hs * list byte) : state -> Prop :=
   match r with
-  | (LastLf', s', X') => fun S => (length X' = length x /\ HINV LastLf' X' s') /\ POSTL (lf_k kc) (lstep cc rules hnum sl0 X' s') S
+  | (LastLf', s', X') => fun S => (length X' = length x /\ HINV LastLf' X' s') /\ POSTL (mb pbuf bb so (map Byte X')) (lf_k kc) (lstep cc rules hnum sl0 X' s') S
   | _ => POST r
   end.
 

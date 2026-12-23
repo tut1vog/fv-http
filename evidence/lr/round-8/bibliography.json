@@ -1,0 +1,21 @@
+{
+ "references": [],
+ "reused": [
+  {
+   "ref": "LB-73",
+   "problem": "TD-Σ 的哪些成员可以删去",
+   "transfer": "已用：删去成员按「机制、假设、判断」三项比较（LRExpl.drop_safe）",
+   "obstacle": "成员没有登记机制与假设，只能比较判断"
+  },
+  {
+   "ref": "LB-80",
+   "problem": "抽象决定判断，是否就能从抽象算出判断",
+   "transfer": "作为警告：本轮只说「判断不是抽象的函数」，不说能计算",
+   "obstacle": "—"
+  }
+ ],
+ "queries": [],
+ "limits": [
+  "本轮没有新的外部文献；工具全部来自 lr-v5 至 lr-v7"
+ ]
+}

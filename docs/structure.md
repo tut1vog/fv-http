@@ -436,6 +436,8 @@
 | `theories/LRAbs.v` | LR31–LR40：抽象解释的应用。可续算的最粗观察 `obs`、`obs_exact`、`obs_coarsest`、`normv_step`，`obsc_exact`，`no_coarsest_both`；局部完备 `local_iff`、`local_propeq`、`grounded_not_local`、`obs_no_alarm`、`control_no_alarm`、`answers_alarm`；有界搜索 `bounded_decides`、`fits_decides`、`sd_adequate`、`sd_decides_all`；合同的极大性 `writes_maximal`、`rfc_maximal`；`parted_tuple`；见 `docs/lr-v4.md` |
 | `theories/LRHet.v` | LR41–LR48：异构理论族。不交并 `union_universal`、`union_sound`、`covered_decides`、`parts_complete`；标签 `oracle_family`、`encodes_iff`、`pattern_not_single`；公共抽象 `keeps_split`、`stages_coarsest`、`lost_forever`、`common_nerode`、`no_common`；联合评价 `each_joint_iff`、`tuple_exact`、`red_images`、`http_correlation`、`glue_iff`、`realizable_iff`；归约 `joint_search` |
 | `theories/LRComp.v` | LR51–LR59：互补性与语义整合。状态 `status_spec`；增益 `gain_iff`、`gain_or_top`、`sides_complete`、`contract_probe`；冗余 `redundant_iff`、`remove_ask`、`prune`、`http_redundancy`；解释 `levels`、`pairwise_not_all`、`http_interface`；抽象 `switch_iff`、`nerode_stages`、`partial_coarsest`；D1 的比较 `d1_no_gain`、`d1_gain`、`d1_one_number`、`three_abilities`、`no_coarsest_four`、`coarsest_enabled`；TD-α 到执行 `guar_exec`；见 `docs/lr-v6.md` |
+| `theories/LRExpl.v` | LR61–LR69：保持解释能力的抽象。`some_abduction`、`every_abduction`；`same_explanations`、`some_exact`、`every_exact`、`fake_strong`；`levels_free`；事实依据 `why_iff`；词汇 `forget_exact`、`forget_late`、`insep_iff`；`drop_iff`、`drop_safe`、`compress`、`core_with_local`；D1 上的 `http_joint_explains`、`http_late_fact`；见 `docs/lr-v7.md` |
+| `theories/LRSigma.v` | LR-IV-A 的应用：TD-Σ v0.1 的成员。已有见证在成员内的实例 `brw_pair`、`time_pair`、`h2_pair`、`dev_pair`；必要的参数 `forgets_loses`；`mpair_is_mdev`、`sd_outside`、`constant_members`；只读 `TSCand`；见 `docs/lr-v8.md` |
 | `theories/TDAlphaMulti.v` | TD51–TD59：固定语言族 `L_alpha` 上的 TD-α。统一保证 `GuarF`、`guarF_sound`；证据转换 `conv_states`；联合判定 `decideF`、`decideF_one`、`decideF_stable`；矩形 `guarF_rect`、`guarF_mono`、`guarF_redundant`、`alpha_irredundant`、`alpha_not_rect`、`finite_langs_incomplete`；命题 C `guarF_dec_wlem`；分层 `sys_inhabited`、`refuser_degenerate`；接口 `tri`、`iface_consistent`、`same_record`、`parted_record` |
 | `theories/TDAlphaEntry.v` | TD-F30–F35、TD71–TD73：TD-α v1.0 的判定入口（读方合同 `ReadsAllR`）。证据良构 `WellFormed`、`wf_no_conflict`、`derive_only_unknown`、`decideAlpha_iff_wf`、`migrate`；证据 `AlphaEvidence`，推导 `d_gen_r`、`d_rfc_w`，判定 `decideAlpha`、报告 `reportAlpha`；`decideAlpha_guar`、`decideAlpha_iff`、`decideAlpha_stable`、`decideAlpha_final`、`derived_needed`、`one_refuted`；TD-F40 的评价资格入口 `submitAlpha`、`consistent_iff`、`submit_eligible`、`submit_ineligible`、`conflict_writers`、`conflict_readers` |
 | `theories/TDAlphaReach.v` | TD61–TD67：可达历史 `Visits`、合同 `HReadsR`、`ReachOn`；`reach_exact`、`reach_on_exact`、`reach_strict`、`reach_env_reuse`、`reach_writer`、`reach_exec`；结局恢复 `finished_record`、`stop_position`；归责 `blame_reader_reach`、`blame_writer_reach`；`t1_same`；`NoRefusalOrDivergence`、`CompleteRead`、`through_not_complete`；TD71–TD72：v1.0 的合同 `ReadsAllR`、保证 `GuarR`，`guarR_sound`、`readsAll_R`、`readsR_mono`、`alpha_irredundant_R`、`alpha_incomplete_R`、`guarR_dec_wlem` |
@@ -670,6 +672,10 @@
 | `docs/iv-hap-v1.md` | IV-III-A 报告：HAProxy 的材料清点、依赖审计、接口、覆盖矩阵、缺失合同与优先级 |
 | `docs/iv-hap-v2.md` | IV-III-B1 报告：头部标签机的审计、投影、`StagesOk`、与 C 证明的连接、更新后的覆盖矩阵 |
 | `docs/iv-hap-v3.md` | IV-III-B2 报告：正文函数的审计、环形缓冲区、合同与三种结束、接到请求的运行、更新后的覆盖矩阵 |
+| `docs/iv-hap-v4.md` | IV-III-C1 报告：头部解析的等待与恢复、增量语义、C 内存中的字段、与一次调用的关系、见证、更新后的覆盖矩阵 |
+| `docs/iv-hap-v5.md` | IV-III-C2 报告：调用者 `h1_process_demux` 的语义、阶段之间的交接、五种结束、到请求的精化、见证、更新后的覆盖矩阵 |
+| `docs/iv-hap-final.md` | IV-III-FINAL 报告：HAProxy 的适用范围、证明链、C 合同接口、剩余可信前提、非空性、对外接口与版本基线 |
+| `docs/iv-iv.md` | IV-IV 报告：nginx 与 HAProxy 实现语义的接口对照、同时引用的例子、能力矩阵与重新打开的条件 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
@@ -819,8 +825,9 @@
 | `docs/eb-ii-b-v1.md`、`docs/eb-coding-guide.md` | EB-II-B 报告（EB21–EB30）：充分与不充分两种主张的复核责任，确定程度，未决原因，条件解释，区间，双编码设计与冻结前审查；可单独交给独立编码者的编码指南 |
 | `evidence/eb/round-3/` | EB-II-B 的登记：复核规范 `protocol.json`、合成模型 `models.json`、覆盖在试编码之上的附加层 `layer-main.json` 与 `layer-controls.json`、结果 `results.json` |
 | `docs/eb-ii-c1-v1.md` | EB-II-C1 报告（EB31–EB40）：第三版证据格式，双编码实验预登记，统计分析计划，原文登记，全流程演练，方法契约冻结候选 |
-| `docs/eb-ii-c2-v1.md` | EB-II-C2 报告（EB41 起，按批次补充）：两名编码者共同使用的可读材料，受影响的条目，编码前的接触，`eb-method/1.1` |
+| `docs/eb-ii-c2-v1.md` | EB-II-C2 报告（EB41 起，按批次补充）：两名编码者共同使用的可读材料，受影响的条目，编码前的接触，`eb-method/1.1`，第一份编码与 EB-II-B 的比较，第二份编码、揭盲与稳定性统计，EB-F20–F24 与 EB-II-FINAL |
 | `evidence/eb/round-4/` | EB-II-C1 的登记：编码规则 `contract.json`、第三版格式 `evidence-schema.json`、迁移的试编码 `trial-main.json` 与 `trial-controls.json`、实验与分析计划 `experiment.json`、来源文本 `texts.json`、要求对照 `conformance.json`、合成缺陷 `models.json`、演练 `rehearsal.json`、冻结清单 `freeze.json` |
+| `evidence/eb-runs/` | EB-II-C2 的开发性重复编码：保管者的运行登记与各编码者的承诺 `dev-run-1.json`；揭盲后公开的盐、随机数、两份编码、切分、工作记录与格式检查在 `dev-run-1/`，登记分析 `analysis.json`，事后分析 `posthoc.py` 与 `posthoc.json`，EB-F21 修正后的重算 `analysis-eb-f21.json`，逐项分歧与争议 `disagreements.json` |
 | `scripts/eb_bundle.py`、`scripts/eb_freeze.py`、`scripts/test_eb_freeze.py` | 第三版格式的检查、与旧版的转换、文本核对；登记的分析、演练与冻结清单的检查（`--write` 重写演练结果与散列），及其测试（`make check-eb`） |
 | `scripts/eb_protocol.py`、`scripts/test_eb_protocol.py` | EB-II-B 的检查与统计（`--write` 重写结果，`package` 导出盲化材料包，`mapping` 供保管者使用，`agreement` 比较两份编码）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
@@ -843,12 +850,16 @@
 | `docs/lr-v4.md` | LR-III-A 报告（LR31–LR40）：抽象解释的词汇、对象类型、完备性、可续算的最粗观察、可判定的范围、适用性矩阵、四个必答问题、给 TD 与 JD 的建议 |
 | `docs/lr-v5.md` | LR-III-B 报告（LR41–LR50）：异构理论族的研究对象、不交并、标签与选择、联合评价、公共抽象、可判定的范围、适用性矩阵、五个必答问题、给 TD 与 JD 的建议 |
 | `docs/lr-v6.md` | LR-III-C 报告（LR51–LR60）：不完整理论的统一语义、互补与严格增益、五种冗余、联合解释的层次、渐进公共抽象、D1 资产的适用性、给 TD 与 JD 的建议 |
+| `docs/lr-v7.md` | LR-IV-A 报告（LR61–LR70）：解释对象、Weak 与 Strong 和溯因、保持的层次与条件、事实依据、词汇与替代、八步压缩检查、给 TD、JD、EB 的建议 |
+| `docs/lr-v8.md` | LR-IV-A 的应用：逐个成员的复用、必要区分与抽象，三条接入的见证，给 TD 的建议 |
 | `evidence/lr/round-1/` | LR-I 的登记：范围 `scope.json`、命题 `claims.json`、文献 `bibliography.json`、检索 `search-log.json`、对应关系 `correspondence.json`、新颖性 `novelty.json` |
 | `evidence/lr/round-2/` | LR-II-A 的登记：文献 `bibliography.json`、检索 `search-log.json`、语义 `semantics.json`、对应 `correspondence.json`、蕴涵 `implications.json`、新颖性 `novelty.json`、决策 `decisions.json` |
 | `evidence/lr/round-3/` | LR-II-B 的登记：外部定理、语义对应、蕴涵、可信基、新颖性、决策 |
 | `evidence/lr/round-4/` | LR-III-A 的登记：文献与每篇的三个问题 `bibliography.json`、术语、对象类型、完备性、对应 `correspondence.json`、适用性 `applicability.json`、决策与建议 `decisions.json` |
 | `evidence/lr/round-5/` | LR-III-B 的登记：文献 `bibliography.json`、研究对象与标签来源 `theory-objects.json`、组合 `combination.json`、公共抽象 `common-abstraction.json`、性质保持 `preservation.json`、适用性与决策 |
 | `evidence/lr/round-6/` | LR-III-C 的登记：文献 `bibliography.json`、状态 `partial-theories.json`、互补 `complementarity.json`、冗余 `redundancy.json`、联合解释 `joint-explanation.json`、分步保持 `preservation.json`、D1 资产 `applicability.json`、决策与建议 `decisions.json` |
+| `evidence/lr/round-7/` | LR-IV-A 的登记：文献 `bibliography.json`、解释对象 `explanation.json`、事实依据 `provenance.json`、保持层次与检查步骤 `preservation.json`、解释冗余 `redundancy.json`、D1 上的观察 `applicability.json`、决策与建议 `decisions.json` |
+| `evidence/lr/round-8/` | LR-IV-A 应用的登记：沿用的文献 `bibliography.json`、成员与对应关系 `sigma.json`、回答与建议 `decisions.json` |
 | `scripts/check_lr.py`、`scripts/test_check_lr.py` | LR 登记与报告的一致性检查及其测试（`make check-lr`） |
 | `docs/jd-c-v1.md`、`docs/entry/jdc.md` | JD-C-I 报告（JDC01–JDC10）：候选理论的组成、共同接口、三层比较关系、复杂度维度与退化情形、T₀、T₁、T₂、剩余义务 CO-01 至 CO-05；入口文档片段 |
 | `docs/jd-c-ii-v1.md` | JD-C-II 报告（JD-F15、JDC11–JDC20）：T₂ 最强性的适用范围，候选的五层接口，机制事实的准入，合成组件语言，执行与组合的信息差距，独立性审计，可推导性矩阵，剩余义务 CO-06、CO-07 |

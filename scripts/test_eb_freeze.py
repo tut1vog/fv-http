@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of scripts/eb_bundle.py and scripts/eb_freeze.py: format 3 loses no check of the
 earlier formats, and the registered analysis cannot be moved by what is left out."""
-import copy, json, os, random, subprocess, sys, tempfile, unittest
+import copy, hashlib, json, os, random, subprocess, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eb_freeze as F
@@ -135,6 +135,23 @@ class Texts(unittest.TestCase):
         text = "The reader keeps\nthe rest, and ends the mes-\nsage early."
         for q, want in [("the reader keeps the rest", True), ("The reader … ends the message early", True), ("ends the message … the reader", False), ("the reader drops the rest", False)]:
             self.assertEqual(B.found(q, text), want, q)
+
+    def test_quotations_are_found_by_the_hash_not_the_name_of_the_source(self):
+        """EB-F21: a coder who names its sources itself loses no quotation."""
+        b, texts = F.synthetic()
+        by = {hashlib.sha256(v.encode()).hexdigest(): v for v in texts.values()}
+        count = lambda x: sorted((k, n) for k, n, _ in B.faithful(x, by).values())
+        before = count(b)
+        self.assertTrue(before and all(k == n for k, n in before))
+        renamed = copy.deepcopy(b)
+        for t in renamed["raw"]["texts"]:
+            t["source"] = "SRC-OWN-" + t["source"][4:]
+        for s in renamed["raw"]["sources"]:
+            s["id"] = "SRC-OWN-" + s["id"][4:]
+        self.assertEqual(count(renamed), before)
+        wrong = copy.deepcopy(b)
+        wrong["raw"]["texts"][0]["sha256"] = "0" * 64                                        # a version that is not archived is not looked up
+        self.assertLess(sum(n for _, n in count(wrong)), sum(n for _, n in before))
 
     def test_plain_text_of_a_page(self):
         self.assertEqual(B.plain(b"<html><script>x()</script><p>a &amp; b</p>\r\n\r\n<div>c</div></html>").strip(), "a & b\nc")

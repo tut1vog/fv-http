@@ -2426,7 +2426,7 @@ check_closed "IV-II-C2-B nginx caller" "$tmp/CheckIVCaller.v" -R _build/default/
 # No FvHttp on the load path.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHapSem.v" <<'V'
-From HapFV Require HapClen HapChunk HapObs HapWit HapBodyObs.
+From HapFV Require HapClen HapChunk HapObs HapWit HapBodyObs HapInc HapIncObs HapDemux HapDemuxSem HapFinal.
 Print Assumptions HapClen.clen_scan_shape.
 Print Assumptions HapClen.clen_scan_accepts.
 Print Assumptions HapClen.clen_ret_ok.
@@ -2464,10 +2464,44 @@ Print Assumptions HapBodyObs.call_payload.
 Print Assumptions HapBodyObs.toy_fit.
 Print Assumptions HapBodyObs.wit_call.
 Print Assumptions HapBodyObs.full_no_wait.
+Print Assumptions HapInc.inc_account.
+Print Assumptions HapIncObs.inc_run.
+Print Assumptions HapIncObs.inc_done.
+Print Assumptions HapIncObs.inc_done_history.
+Print Assumptions HapInc.inc_rest.
+Print Assumptions HapInc.quiet_run.
+Print Assumptions HapInc.quiet_done.
+Print Assumptions HapIncObs.quiet_req.
+Print Assumptions HapIncObs.quiet_result.
+Print Assumptions HapInc.wait_not_done.
+Print Assumptions HapDemuxSem.demux_sem.
+Print Assumptions HapDemuxSem.point_account.
+Print Assumptions HapDemuxSem.inc_point.
+Print Assumptions HapDemuxSem.point_inc.
+Print Assumptions HapDemuxSem.qat_run.
+Print Assumptions HapDemuxSem.qat_done.
+Print Assumptions HapDemuxSem.offs_in.
+Print Assumptions HapDemuxSem.call_decr.
+Print Assumptions HapDemuxSem.call_next.
+Print Assumptions HapDemuxSem.step_ground.
+Print Assumptions HapDemuxSem.end_cause.
+Print Assumptions HapDemuxSem.end_final.
+Print Assumptions HapDemuxSem.demux_done.
+Print Assumptions HapDemuxSem.demux_quiet.
+Print Assumptions HapDemuxSem.demux_same.
+Print Assumptions HapDemuxSem.quiet_drun.
+Print Assumptions HapFinal.reports_history.
+Print Assumptions HapFinal.reports_buffer.
+Print Assumptions HapFinal.reports_rest.
+Print Assumptions HapFinal.reports_returned.
+Print Assumptions HapFinal.quiet_reports.
+Print Assumptions HapFinal.quiet_returned.
+Print Assumptions HapFinal.quiet_exact.
+Print Assumptions HapFinal.quiet_same.
 V
 check_closed "IV-III-A HAProxy semantics" "$tmp/CheckIVHapSem.v" -R _build/default/implementations/haproxy/model HapFV
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 37 ] \
-  || { echo "error: expected 37 IV-III-A to IV-III-B2 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 71 ] \
+  || { echo "error: expected 71 IV-III-A to IV-III-FINAL theorems in the list" >&2; exit 1; }
 # IV-III-A the candidate adapter of HAProxy: implementations/haproxy/bridge/.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHapCand.v" <<'V'

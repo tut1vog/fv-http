@@ -1,0 +1,120 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "未建立，没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-195",
+   "left": "一组事实支持结论",
+   "relation": "⟹",
+   "right": "其中有一组极小的事实支持结论",
+   "status": "PROVED",
+   "premises": "事实增加时结论保持；事实相等可判定",
+   "theorems": [
+    "LRExpl.min_inside"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-75"
+   ]
+  },
+  {
+   "id": "LI-196",
+   "left": "两个理论的极小事实依据相同",
+   "relation": "⟺",
+   "right": "对每一组事实，两者的判断相同",
+   "status": "PROVED",
+   "premises": "事实增加时结论保持；事实相等可判定",
+   "theorems": [
+    "LRExpl.why_iff"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-75"
+   ]
+  },
+  {
+   "id": "LI-197",
+   "left": "在手头这组事实上判断相同",
+   "relation": "⟹",
+   "right": "依据的事实相同",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.verdict_not_why"
+   ],
+   "witness": "两个事实都在手时，两个理论各依据其中一个",
+   "sources": []
+  },
+  {
+   "id": "LI-198",
+   "left": "极小事实依据相同",
+   "relation": "⟹",
+   "right": "推导结构相同",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.why_not_how"
+   ],
+   "witness": "同一事实上，一个理论有一条推导，另一个有两条",
+   "sources": [
+    "LB-76"
+   ]
+  },
+  {
+   "id": "LI-210",
+   "left": "一组事实使结论 Weak",
+   "relation": "⟹",
+   "right": "再加入与它相容的事实，结论仍 Weak",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.weak_not_mono"
+   ],
+   "witness": "新事实排除了给出该结论的解释",
+   "sources": []
+  },
+  {
+   "id": "LI-211",
+   "left": "一组事实使结论 Strong",
+   "relation": "⟹",
+   "right": "加入事实后，只要仍有解释，结论仍 Strong",
+   "status": "PROVED",
+   "premises": "加入后的事实相容；不相容时不成立（LRExpl.strong_not_mono）",
+   "theorems": [
+    "LRExpl.strong_mono",
+    "LRExpl.strong_not_mono"
+   ],
+   "witness": "—",
+   "sources": []
+  }
+ ],
+ "notions": [
+  {
+   "name": "依据集合",
+   "content": "支持结论的一组事实",
+   "invariant": "—",
+   "use": "说明结论可以由什么得到"
+  },
+  {
+   "name": "极小依据集合",
+   "content": "去掉任何一条都不再支持结论",
+   "invariant": "只取决于理论的判断，与证明写法无关",
+   "use": "比较两个理论依据是否相同"
+  },
+  {
+   "name": "推导结构",
+   "content": "事实怎样合用、有几条替代的推导",
+   "invariant": "随证明写法改变",
+   "use": "说明推导，不宜用来判断两个理论是否相同"
+  }
+ ],
+ "limits": [
+  "结论要随事实增加而保持。Weak 通常不满足：新事实可能排除给出结论的解释（`LRExpl.weak_not_mono`）",
+  "Strong 只在加入后仍有解释时满足（`LRExpl.strong_mono`、`LRExpl.strong_not_mono`）；使用前要先保证事实相容",
+  "极小依据取决于具体理论及其推导关系，换一个理论就可能不同（`LRExpl.verdict_not_why`）。它应由候选评价阶段计算，不写入独立事实的登记",
+  "极小依据集合说明逻辑上的依赖，不说明这些事实彼此独立，也不说明它们真实"
+ ]
+}
