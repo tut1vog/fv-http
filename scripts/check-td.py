@@ -8,7 +8,7 @@ and of the definition of TD-alpha (docs/td-iv-a-v1.md, TD41-TD50) and its
 fixed family of languages (docs/td-iv-b-v1.md, TD51-TD60), and of reachable
 histories, explanation and component obligations (docs/td-iv-c-v1.md, TD61-TD70).
 
-  check-td.py   the registries evidence/td/{assumptions,constraints,design-space,contexts,layers,concepts,alpha}.json:
+  check-td.py   the registries evidence/td/{assumptions,constraints,design-space,contexts,layers,concepts,alpha,updates}.json:
                 every entry fills its fields; every class and status is a
                 registered value; every reference is a definition of theories/
                 or a file, except the ones listed as pending with their source;
@@ -26,6 +26,8 @@ histories, explanation and component obligations (docs/td-iv-c-v1.md, TD61-TD70)
                 claim of TD58 has a proof status, an evidence level and a
                 direction, and only a PROVED one may stand without OPEN;
                 every fix of TD-IV-B maps to its JDC-R1 items;
+                every update after the freeze (docs/td-updates-v1.md) agrees
+                with the registered state, and a settled one has its theorem;
                 no case identifier occurs in evidence/td or in the reports
   check-td.py --freeze
                 records the code hashes of the frozen files of TD-alpha v1.0
@@ -46,7 +48,7 @@ import importlib.util, json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td"
-DOCS = ["docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md", "docs/td-iii-a-v1.md", "docs/td-iv-a-v1.md", "docs/td-iv-b-v1.md", "docs/td-iv-c-v1.md", "docs/td-v1.0.md", "docs/td-final.md"]
+DOCS = ["docs/td-v1.md", "docs/td-ii-a-v1.md", "docs/td-ii-b-v1.md", "docs/td-iii-a-v1.md", "docs/td-iv-a-v1.md", "docs/td-iv-b-v1.md", "docs/td-iv-c-v1.md", "docs/td-v1.0.md", "docs/td-final.md", "docs/td-updates-v1.md"]
 DOC, LAST, LAST_TD = DOCS[0], "docs/td-v1.0.md", 80
 MANIFEST = "evidence/td/frozen/manifest.json"
 FROZEN = ["TDAlpha", "TDAlphaDef", "TDAlphaMulti", "TDAlphaReach", "TDAlphaEntry", "TDContract", "TDLayer"]
@@ -84,8 +86,10 @@ FIELDS = {
     "reach_levels": ["level", "object", "equivalent_to", "reuse", "refs"],
     "explanation_matrix": ["question", "td_alpha", "t1", "td_beta", "refs"],
     "iv_obligations": ["id", "item", "iv_basis", "status", "remaining", "refs"],
+    "updates": ["id", "source", "ruling", "target", "before", "after", "text", "scope", "remaining", "refs"],
 }
 IV_STATUS = {"PROVED", "CONDITIONAL", "UNKNOWN", "UNREPRESENTED"}
+SETTLED = {"DONE", "PROVED"}
 PROOF = {"PROVED", "PARTIAL", "OPEN"}
 EVIDENCE = {"G-SPEC", "G-IMPL", "G-OBS", "G-SAME", "G-ASSUME", "NONE"}
 DIRECTION = {"SPEC_TO_MODEL", "MODEL_TO_SPEC", "MODEL_ONLY", "IMPL_TO_MODEL", "NOT_APPLICABLE"}
@@ -310,6 +314,23 @@ def check(reg, template, docs):
             err(f"{x['id']}: a claim has a registered proof status, evidence level and direction")
         if x["proof_status"] != "OPEN" and not any(NAME.fullmatch(r) for r in x["refs"]):
             err(f"{x['id']}: only a claim with its theorems is PROVED or PARTIAL")
+    claim = {x["id"]: x["proof_status"] for x in reg["claims_status"]}
+    task = {o["id"]: o["status"] for o in reg["obligations"]}
+    for x in reg["updates"]:
+        refs(x["id"], x["refs"])
+        t = x["target"]
+        if x["after"] not in SETTLED | {"POSITION", "METHOD", "OPEN"}:
+            err(f"{x['id']}: the state after an update is not registered")
+        if x["after"] in SETTLED and not any(NAME.fullmatch(r) for r in x["refs"]):
+            err(f"{x['id']}: a settled update has its theorem")
+        if re.fullmatch(r"CS-\d\d", t):
+            if claim.get(t) != x["before"]:
+                err(f"{x['id']}: {t} keeps its state at the freeze, {x['before']}, in alpha.json")
+        elif re.fullmatch(r"TO-\d\d", t):
+            if task.get(t) != x["after"]:
+                err(f"{x['id']}: {t} is registered as {task.get(t)}, not {x['after']}")
+        elif x["before"] != "NONE":
+            err(f"{x['id']}: only a registered claim or obligation has a state before")
     if sorted(x["td"] for x in reg["fix_mapping"]) != [f"TD-F{n}" for n in range(21, 42)]:
         err("the fixes of TD-IV-B to TD-V are not TD-F21 to TD-F41")
     for x in reg["fix_mapping"]:
@@ -344,7 +365,7 @@ def check(reg, template, docs):
     for c in reg["constraints"]:
         if (i := c["id"]) not in grouped and not all(r in "".join(docs[1:]) for r in c["refs"][:1]):
             err(f"{i} is neither in section 5 of {DOC} nor, by its first theorem, in a later report")
-    for i in set(re.findall(r"\b(?:TA|TC|TQ|TI|TO|RC|EV|NG|RD|GL|EA|CS|IO)-\d\d?\b", alldocs + template)) - set(flat):
+    for i in set(re.findall(r"\b(?:TA|TC|TQ|TI|TO|RC|EV|NG|RD|GL|EA|CS|IO|TU)-\d\d?\b", alldocs + template)) - set(flat):
         err(f"{i} is named but not registered")
     for name, text in [(DIR, json.dumps(reg, ensure_ascii=False)), ("the template", template)] + list(zip(DOCS, docs)):
         for i in sorted(set(CASE.findall(text))):
@@ -354,7 +375,7 @@ def check(reg, template, docs):
 
 def load():
     reg = {}
-    for f in ("assumptions", "constraints", "design-space", "contexts", "layers", "concepts", "alpha"):
+    for f in ("assumptions", "constraints", "design-space", "contexts", "layers", "concepts", "alpha", "updates"):
         reg.update({k: v for k, v in json.loads(read(f"{DIR}/{f}.json")).items() if k in FIELDS})
     reg["manifest"] = json.loads(read(MANIFEST))
     return reg, read(f"{DIR}/candidate-template.md"), [read(d) for d in DOCS]

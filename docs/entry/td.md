@@ -44,7 +44,7 @@
 - **受限上下文与联合观察（TD-II-A）**：组件级结论在合成组件语言中，长度字段读方只是最小模型；只研究精确保留，不含保守近似；商的不提目标的表示未决（TO-01），联合观察在组件级没有信息优势（TO-04，见 TD-II-B）。见 [`td-ii-a-v1.md`](td-ii-a-v1.md) 第 11、12 节。
 
 <!-- entry architecture-relations 6969 -->
-| 读方类 → 写方的商；两侧 → 联合观察（TD-II-A） | 定理：`TDContext.stream_merges`、`TDContext.probes_bytes`、`TDContext.dsl_not_coarsest`、`TDJoint.joint_spec`、`TDJoint.ext_lower` | `theories/TDContext.v`、`theories/TDJoint.v`、`evidence/td/contexts.json` | 商的不提目标的表示（TO-01）；可续算的最小观察（TO-05） |
+| 读方类 → 写方的商；两侧 → 联合观察（TD-II-A） | 定理：`TDContext.stream_merges`、`TDContext.probes_bytes`、`TDContext.dsl_not_coarsest`、`TDJoint.joint_spec`、`TDJoint.ext_lower` | `theories/TDContext.v`、`theories/TDJoint.v`、`evidence/td/contexts.json` | 商的不提目标的表示（TO-01）；可续算的最粗观察已在限定范围内得到（TO-05，见 [`td-updates-v1.md`](td-updates-v1.md)） |
 
 <!-- entry guide-paths 8157 -->
 7. [`td-ii-a-v1.md`](td-ii-a-v1.md)：TD-II-A 报告，必须保留的信息分别来自目标还是架构。第 0 节是结论，第 10 节是综合表。定理在 `theories/TDContext.v` 与 `theories/TDJoint.v`。
@@ -263,15 +263,16 @@
 
 <!-- entry roadmap-done 2007 -->
 | TD-V（TD-F34–F39、TD71–TD80） | 数学核心已验收，冻结基线为提交 `ac06b61`：TD-α v1.0 的正式合同、入口、证据一致性、冻结清单与变更规则；`make check-td`、`make check-td-measure` | [`td-v1.0.md`](td-v1.0.md) |
+| TD 冻结后的登记更新（TU-01 至 TU-06） | 完成：按 LR-III-A 的裁决，TO-05 在限定范围内关闭，CS-38 已证明；TD-α v1.0 与冻结清单不变 | [`td-updates-v1.md`](td-updates-v1.md) |
 
 <!-- entry limitations-scope 3331 -->
-- **TD-α v1.0（TD-V）**：冻结的是数学候选，不是实现保证；17 项组件表示义务没有一项已证明；Parted 完整元组的恢复是 OPEN；两个正式语言上可达历史版本的覆盖是否严格更大没有证明。见 [`td-v1.0.md`](td-v1.0.md) 第 4、6、10 节。
+- **TD-α v1.0（TD-V）**：冻结的是数学候选，不是实现保证；17 项组件表示义务没有一项已证明；Parted 完整元组的恢复在冻结时是 OPEN，之后由 `LRAbs.parted_tuple` 证明（写方无空报文，读方 Valid、Tight）；两个正式语言上可达历史版本的覆盖是否严格更大没有证明。保证是单向的，不要求完备；在现有合同形式、无状态读方全集与两个目标下，RFC 语言合同的写方条件不能再放宽；积压没有上界时两个目标的判定性未决。见 [`td-v1.0.md`](td-v1.0.md) 第 4、6、10 节与 [`td-updates-v1.md`](td-updates-v1.md)。
 
 <!-- entry architecture-relations 6975 -->
 | 冻结清单 → TD-α v1.0 的定义与检查（TD-V） | 定理：`TDAlphaReach.guarR_sound`、`TDAlphaEntry.decideAlpha_iff_wf`、`TDAlphaEntry.wf_no_conflict` | `evidence/td/frozen/manifest.json`、`theories/TDAlphaEntry.v`、`theories/TDAlphaReach.v` | JDC 复核；真实组件证据 |
 
 <!-- entry guide-paths 8163 -->
-13. [`td-v1.0.md`](td-v1.0.md)：TD-α v1.0 冻结报告。第 2 节是正式数学对象与迁移，第 3 节是证据一致性，第 8 节是变更规则，第 9 节是冻结验收。[`td-final.md`](td-final.md) 是 TD01–TD80 的总结。
+13. [`td-v1.0.md`](td-v1.0.md)：TD-α v1.0 冻结报告。第 2 节是正式数学对象与迁移，第 3 节是证据一致性，第 8 节是变更规则，第 9 节是冻结验收。[`td-final.md`](td-final.md) 是 TD01–TD80 的总结，冻结之后的状态变化见 [`td-updates-v1.md`](td-updates-v1.md)。
 
 <!-- entry theorems-lines 3320 -->
 
