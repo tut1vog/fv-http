@@ -436,5 +436,47 @@ class Defects6(unittest.TestCase):
         self.assertIn("LI-106: used twice", self.errors())
 
 
+class Defects7(unittest.TestCase):
+    def setUp(self):
+        reg, self.doc = lr.load7()
+        self.reg = copy.deepcopy(reg)
+
+    def errors(self):
+        return "\n".join(lr.check7(self.reg, self.doc, lr.before7()))
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_check_without_what_goes_wrong(self):
+        self.reg["preservation"]["checks"][2]["failure"] = ""
+        self.assertIn("LQ-08: failure is missing or empty", self.errors())
+
+    def test_unknown_theorem_in_a_level(self):
+        self.reg["preservation"]["levels"][0]["theorems"] = ["LRExpl.nothing"]
+        self.assertIn("LV-18: no such theorem or file: LRExpl.nothing", self.errors())
+
+    def test_observation_differs_from_report(self):
+        self.reg["applicability"]["observations"][2]["source"] = "保持"
+        self.reg["applicability"]["observations"][2]["late"] = "都可以"
+        self.assertIn("LW-09: docs/lr-v7.md does not give 都可以", self.errors())
+
+    def test_refuted_without_witness(self):
+        x = next(x for x in self.reg["preservation"]["implications"] if x["status"] == "REFUTED")
+        x["witness"] = "—"
+        self.assertIn(f"{x['id']}: REFUTED without its witness", self.errors())
+
+    def test_advice_to_nobody(self):
+        self.reg["decisions"]["advice"][0]["to"] = "XX"
+        self.assertIn("LE-21: advice to XX", self.errors())
+
+    def test_question_not_answered(self):
+        self.reg["decisions"]["answers"].pop()
+        self.assertIn("no answer for FINAL", self.errors())
+
+    def test_identifier_used_before(self):
+        self.reg["explanation"]["implications"][0]["id"] = "LI-139"
+        self.assertIn("LI-139: used twice", self.errors())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,346 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "未建立，没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-182",
+   "left": "原有解释全部保留，没有新增解释，判断不变",
+   "relation": "⟹",
+   "right": "抽象前后 Weak 相同，Strong 也相同",
+   "status": "PROVED",
+   "premises": "判断不变只需对事实允许的解释成立",
+   "theorems": [
+    "LRExpl.same_explanations"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-183",
+   "left": "原有解释全部保留，判断不变",
+   "relation": "⟹",
+   "right": "原来 Weak 则抽象后 Weak；抽象后 Strong 则原来 Strong",
+   "status": "PROVED",
+   "premises": "后一条还要求原来至少有一个解释",
+   "theorems": [
+    "LRExpl.some_down",
+    "LRExpl.every_up"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-184",
+   "left": "没有新增解释，判断不变",
+   "relation": "⟹",
+   "right": "抽象后 Weak 则原来 Weak；再加上全部保留，原来 Strong 则抽象后 Strong",
+   "status": "PROVED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.some_up",
+    "LRExpl.every_down"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-185",
+   "left": "具体判断取为抽象判断沿 f 的回拉（V = V′∘f）；对每个 V′，抽象前后 Weak 都相同（或 Strong 都相同）",
+   "relation": "⟺",
+   "right": "抽象层的解释恰好是原有解释的像",
+   "status": "PROVED",
+   "premises": "判断对应 V = V′∘f 是预先固定的条件，不是结论；V′ 取遍抽象层上的任意谓词。只关心有限几个指定判断时，精确取像未必必要（LI-206）",
+   "theorems": [
+    "LRExpl.some_exact",
+    "LRExpl.every_exact"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-186",
+   "left": "每个保留下来的解释，判断都不变",
+   "relation": "⟹",
+   "right": "Strong 不变",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.fake_strong",
+    "LRExpl.lost_strong"
+   ],
+   "witness": "删去竞争解释，Strong 由假变真；加入没有具体对象的解释，Strong 由真变假",
+   "sources": []
+  },
+  {
+   "id": "LI-187",
+   "left": "判断保持",
+   "relation": "⟹",
+   "right": "机制保持，或关于解释的第三类问题（例如报文来源）保持",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.levels_free",
+    "LRExpl.http_joint_source"
+   ],
+   "witness": "三者各自可以单独丢失；D1 上 `joint` 保留两个目标，丢失报文来源。这里不涉及事实依据",
+   "sources": []
+  },
+  {
+   "id": "LI-188",
+   "left": "机制决定判断，且抽象保留机制",
+   "relation": "⟹",
+   "right": "抽象保留判断",
+   "status": "PROVED",
+   "premises": "「决定」指机制相同则判断相同",
+   "theorems": [
+    "LRHet.keeps_trans"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-189",
+   "left": "从理论中去掉一部分词汇（遗忘）",
+   "relation": "⟹",
+   "right": "剩下的恰好是不用这部分词汇能说的全部结论",
+   "status": "PROVED",
+   "premises": "结论可以是任意谓词，不考虑能否用某种语言写出",
+   "theorems": [
+    "LRExpl.forget_exact",
+    "LRExpl.forget_unique"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-79"
+   ]
+  },
+  {
+   "id": "LI-190",
+   "left": "事实只用保留的词汇",
+   "relation": "⟹",
+   "right": "先遗忘再加入事实，与先加入事实再遗忘相同",
+   "status": "PROVED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.forget_fact"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-191",
+   "left": "两个理论遗忘之后相同",
+   "relation": "⟹",
+   "right": "再加入任何同样的事实，结论仍相同",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.forget_late"
+   ],
+   "witness": "事实谈论被去掉的词汇时，一个推出结论，另一个不推出",
+   "sources": []
+  },
+  {
+   "id": "LI-192",
+   "left": "用保留词汇中的任何事实与问题都分不开两个理论",
+   "relation": "⟺",
+   "right": "两者遗忘之后相同",
+   "status": "PROVED",
+   "premises": "事实与问题可以是任意谓词",
+   "theorems": [
+    "LRExpl.insep_iff"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-78"
+   ]
+  },
+  {
+   "id": "LI-193",
+   "left": "公共核心加局部扩展回答某个问题",
+   "relation": "⟺",
+   "right": "核心分不开而答案不同的两个解释，局部扩展都能分开",
+   "status": "PROVED",
+   "premises": "答案相等可判定",
+   "theorems": [
+    "LRExpl.core_with_local"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-194",
+   "left": "用一个公共理论代替一族局部理论：每个局部解释有像，每个公共解释都是某个局部解释的像，判断不变",
+   "relation": "⟹",
+   "right": "整族的 Weak、Strong 与公共理论的相同",
+   "status": "PROVED",
+   "premises": "第一、三项逐个理论检查",
+   "theorems": [
+    "LRExpl.compress"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-206",
+   "left": "对某一个指定的判断，抽象前后 Weak 与 Strong 都相同",
+   "relation": "⟹",
+   "right": "抽象层的解释恰好是原有解释的像",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.one_verdict_inexact"
+   ],
+   "witness": "抽象层多出一个解释，判断恒真，Weak 与 Strong 仍都相同",
+   "sources": []
+  }
+ ],
+ "levels": [
+  {
+   "id": "LV-18",
+   "level": "判断保持",
+   "question": "每个解释的结论还能读出吗",
+   "condition": "抽象相同则判断相同",
+   "theorems": [
+    "LRHet.keeps_split",
+    "LRExpl.http_joint_explains"
+   ]
+  },
+  {
+   "id": "LV-19",
+   "level": "解释存在保持（Weak）",
+   "question": "还有给出已知结论的解释吗",
+   "condition": "保留：解释有像。反方向：没有新增解释",
+   "theorems": [
+    "LRExpl.some_down",
+    "LRExpl.some_up"
+   ]
+  },
+  {
+   "id": "LV-20",
+   "level": "一致解释保持（Strong）",
+   "question": "所有解释仍然一致吗",
+   "condition": "解释全部保留，且没有新增",
+   "theorems": [
+    "LRExpl.same_explanations",
+    "LRExpl.every_exact"
+   ]
+  },
+  {
+   "id": "LV-21",
+   "level": "机制保持",
+   "question": "还能说出怎样发生吗",
+   "condition": "抽象相同则机制相同",
+   "theorems": [
+    "LRExpl.levels_free",
+    "LRExpl.core_with_local"
+   ]
+  },
+  {
+   "id": "LV-22",
+   "level": "事实依据保持",
+   "question": "还能说出依据哪些事实吗",
+   "condition": "结论随事实增加而保持；对每一组事实判断都相同，不只是手头这一组",
+   "theorems": [
+    "LRExpl.why_iff",
+    "LRExpl.verdict_not_why"
+   ]
+  },
+  {
+   "id": "LV-23",
+   "level": "报文来源保持",
+   "question": "还能说出读取的数据属于哪些报文吗",
+   "condition": "抽象相同则报文来源相同",
+   "theorems": [
+    "LRExpl.levels_free",
+    "LRExpl.http_joint_source"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "LQ-06",
+   "step": "列出问题",
+   "check": "写明压缩之后仍要回答的判断、机制与报文来源问题",
+   "failure": "没有列出的，压缩后可能无法回答",
+   "theorems": [
+    "LRHet.lost_forever"
+   ]
+  },
+  {
+   "id": "LQ-07",
+   "step": "列出事实的词汇",
+   "check": "写明以后还会加入的事实用到哪些词汇，全部留在公共表示中",
+   "failure": "以后得到的事实用不上",
+   "theorems": [
+    "LRExpl.forget_fact",
+    "LRExpl.forget_late",
+    "LRExpl.http_late_fact"
+   ]
+  },
+  {
+   "id": "LQ-08",
+   "step": "原有解释都保留",
+   "check": "每个局部理论的每个解释，在公共理论中有像",
+   "failure": "竞争解释消失，Strong 虚假地成立",
+   "theorems": [
+    "LRExpl.fake_strong",
+    "LRExpl.compress"
+   ]
+  },
+  {
+   "id": "LQ-09",
+   "step": "没有新增解释",
+   "check": "公共理论允许的每个解释，都来自某个局部理论的解释",
+   "failure": "出现没有具体对象的解释，Strong 丢失或 Weak 虚假地成立",
+   "theorems": [
+    "LRExpl.lost_strong",
+    "LRExpl.some_up",
+    "LRExpl.compress"
+   ]
+  },
+  {
+   "id": "LQ-10",
+   "step": "判断不变",
+   "check": "对每个允许的解释，局部判断与公共判断相同",
+   "failure": "结论改变",
+   "theorems": [
+    "LRExpl.compress"
+   ]
+  },
+  {
+   "id": "LQ-11",
+   "step": "机制与报文来源",
+   "check": "对列出的每个机制与报文来源问题，检查公共表示相同则答案相同",
+   "failure": "只能给出判断，不能说明原因",
+   "theorems": [
+    "LRExpl.levels_free",
+    "LRExpl.core_with_local"
+   ]
+  },
+  {
+   "id": "LQ-12",
+   "step": "删去局部理论",
+   "check": "它的每个解释，有别的理论给出同一机制、假设不更多的解释；并且满足下面之一：那个解释的判断也相同；已证明机制决定判断；删去后重新检查整族的 Weak 与 Strong",
+   "failure": "失去假设较少的解释或不同的机制；漏掉判断时，还可能删去竞争解释，Strong 虚假地成立",
+   "theorems": [
+    "LRExpl.drop_iff",
+    "LRExpl.drop_safe",
+    "LRExpl.drop_by_mech",
+    "LRExpl.drop_fake_strong"
+   ]
+  },
+  {
+   "id": "LQ-13",
+   "step": "没有通过的部分",
+   "check": "保留为局部扩展：扩展要分开核心分不开而答案不同的解释",
+   "failure": "核心单独使用时丢失解释",
+   "theorems": [
+    "LRExpl.core_with_local"
+   ]
+  }
+ ]
+}
