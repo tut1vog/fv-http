@@ -19,7 +19,8 @@
   "mechanised": [
    "PSRealize.const_box_dia",
    "MTSufficiency.obs_sufficient_iff"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-02",
@@ -39,7 +40,8 @@
   "missing": "无；原文另研究有限实例与具体查询语言，那些结论不随之转移",
   "mechanised": [
    "MTSufficiency.obs_sufficient_iff"
-  ]
+  ],
+  "basis": "SUBSTITUTION"
  },
  {
   "id": "LK-03",
@@ -61,7 +63,8 @@
   "mechanised": [
    "LRCorr.cl_closure",
    "LRCorr.suff_forward"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-04",
@@ -89,7 +92,8 @@
   "missing": "无",
   "mechanised": [
    "LRCorr.suff_backward"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-05",
@@ -103,14 +107,15 @@
    }
   ],
   "level": "INSTANCE",
-  "relation": "把性质族 Q_j 当作语言 L 的原子公式的语义。最粗的充分核就是逻辑等价的划分，对应最粗的强保持划分",
+  "relation": "把性质族 Q_j 当作语言 L 的原子公式的语义。在「执行上的等价关系」这一候选空间里，最粗的充分核就是逻辑等价的划分，对应最粗的强保持划分。shell_family 只刻画充分性，不构造完备壳",
   "direction": "由强保持理论代入得到本仓库结论",
   "domain": "没有逻辑算子的性质族",
-  "missing": "无；一旦加入时序算子，对应的是带算子的强保持，本条不覆盖",
+  "missing": "一旦加入时序算子，对应的是带算子的强保持，本条不覆盖。一般抽象域（任意 Moore 族）里的完备壳可以严格更小，见第二轮 LK-41",
   "mechanised": [
    "MTPropExpr.fameq_coarsest",
    "LRCorr.shell_family"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-06",
@@ -121,18 +126,19 @@
   "sources": [
    {
     "ref": "LB-04",
-    "at": "引理 6.1 前向完备壳；定理 7.2"
+    "at": "§6.1 前向完备的定义；定理 7.2（划分上的最粗化）"
    }
   ],
   "level": "CONDITIONAL",
-  "relation": "加入操作 op_k 后，核对操作稳定，当且仅当每个闭集的 op_k 逆像仍是闭集，即对各逆像算子前向完备；最粗的稳定充分核是「经任意操作序列后答案仍相同」",
+  "relation": "加入操作 op_k 后，核对操作稳定，当且仅当每个闭集的 op_k 逆像仍是闭集，即划分诱导的抽象域对各逆像算子前向完备。最粗的稳定充分「关系」是「经任意操作序列后答案仍相同」；它的最粗性只在等价关系之间成立，不是引理 6.1 中一般抽象域的完备壳",
   "direction": "双向（在前提下）",
   "domain": "操作在 W 内封闭",
-  "missing": "要先固定操作族（继续执行、组合、写方增长），且操作在合法执行内全定义；现行 Profile 没有登记这样的操作族",
+  "missing": "要先固定操作族（继续执行、组合、写方增长），且操作在合法执行内全定义；现行 Profile 没有登记这样的操作族。与一般完备壳的差别见第二轮 LK-41、LK-42",
   "mechanised": [
    "LRCorr.stable_forward",
    "LRCorr.nerode_coarsest"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-07",
@@ -145,15 +151,16 @@
     "at": "右同余（用讲义定理 16.3）"
    }
   ],
-  "level": "INSTANCE",
-  "relation": "「继续任意多步后答案相同」是 Nerode 右同余；TDJoint.ext_lower 给出它在同一剩余总长下的一个下界",
+  "level": "CONDITIONAL",
+  "relation": "「继续任意多步后答案相同」与 Nerode 右同余形状相同；TDJoint.ext_lower 给出它在同一剩余总长下的一个下界",
   "direction": "由右同余的定义代入；下界本身是另行证明的",
   "domain": "字母为一次读取 (m,c)，且后续执行合法",
-  "missing": "合法性使操作是部分的，故不是标准自动机的字面实例",
+  "missing": "操作是部分的：只有合法的读取才能继续。要成为标准右同余的实例，须给出把部分操作补成全操作（例如加入吸收的非法状态）的转换并证明答案保持；本仓库没有做",
   "mechanised": [
    "LRCorr.nerode_coarsest",
    "TDJoint.ext_lower"
-  ]
+  ],
+  "basis": "SUBSTITUTION"
  },
  {
   "id": "LK-08",
@@ -174,7 +181,8 @@
   "mechanised": [
    "LRCorr.suff_not_stable",
    "TDJoint.answers_not_ext"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-09",
@@ -199,7 +207,8 @@
   "mechanised": [
    "LRCorr.v1_moore",
    "MeetClosure.galois_em"
-  ]
+  ],
+  "basis": "SUBSTITUTION"
  },
  {
   "id": "LK-10",
@@ -224,7 +233,8 @@
   "mechanised": [
    "LRCorr.v3_galois",
    "LRCorr.v3_gen"
-  ]
+  ],
+  "basis": "SUBSTITUTION"
  },
  {
   "id": "LK-11",
@@ -246,7 +256,8 @@
   "direction": "—",
   "domain": "Profile v3 的有效表示子类",
   "missing": "子类的定义、子类上的最佳近似、与组合相容的转移函数",
-  "mechanised": []
+  "mechanised": [],
+  "basis": "NONE"
  },
  {
   "id": "LK-12",
@@ -264,7 +275,8 @@
   "direction": "—",
   "domain": "—",
   "missing": "没有把一边的结果翻译成另一边",
-  "mechanised": []
+  "mechanised": [],
+  "basis": "NONE"
  },
  {
   "id": "LK-13",
@@ -285,7 +297,8 @@
   "mechanised": [
    "MTSufficiency.canonical_witness",
    "MTSufficiency.witness_unique"
-  ]
+  ],
+  "basis": "ELEMENTARY"
  },
  {
   "id": "LK-14",
@@ -305,7 +318,8 @@
   "missing": "精确对应需要行为集相等，不只是包含",
   "mechanised": [
    "MTSystem.exact_all_iff"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-15",
@@ -317,21 +331,18 @@
    {
     "ref": "LB-08",
     "at": "满抽象的定义；判据 2.1"
-   },
-   {
-    "ref": "LB-09",
-    "at": "定理 1"
    }
   ],
   "level": "INSTANCE",
-  "relation": "取实现层上下文等价 ICE 与 Profile 层上下文等价 PCE，quot_corr 的结论就是满抽象的等式形状；ice_iff_traceeq 是 H1 连接上下文下的迹满抽象",
-  "direction": "由满抽象的定义代入；证明各自独立",
+  "relation": "取实现层上下文等价 ICE 与 Profile 层上下文等价 PCE，quot_corr 的结论就是满抽象定义的等式形状；ice_iff_traceeq 是同一定义在 H1 连接上下文、以迹为语义时的一例",
+  "direction": "由满抽象的一般定义代入；证明各自独立",
   "domain": "H1 模型的上下文；Profile 对应关系满足 Total、SecRel、Onto",
-  "missing": "没有真实语言的语法可定义性问题：Onto 直接假定了每个 Profile 都有实现",
+  "missing": "只对应一般定义，不对应任何一篇论文的具体定理。Onto 直接假定了每个 Profile 都有实现，可定义性没有证明",
   "mechanised": [
    "MTCharacterization.quot_corr",
    "MTHttpCompose.ice_iff_traceeq"
-  ]
+  ],
+  "basis": "SUBSTITUTION"
  },
  {
   "id": "LK-16",
@@ -353,7 +364,8 @@
   "mechanised": [
    "MTContext.mono_not_ctx",
    "JCComp.comp_gap"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-17",
@@ -375,7 +387,8 @@
   "mechanised": [
    "JCOrder.local_rect",
    "JCLocal.t1_least"
-  ]
+  ],
+  "basis": "SUBSTITUTION"
  },
  {
   "id": "LK-18",
@@ -401,7 +414,8 @@
    "JCBound.t2_sound",
    "JCBound.t2_best",
    "JCBound.open_forced"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-19",
@@ -414,14 +428,15 @@
     "at": "定义 15 与 §4.1"
    }
   ],
-  "level": "INSTANCE",
-  "relation": "逐点三值语义给出未知，而对全部完备化取全称（彻底语义）给出真；epist_gap 是这种差别在系统族上的一例",
-  "direction": "由同一分离现象代入",
+  "level": "ANALOGY",
+  "relation": "部分 Kripke 结构上，逐点三值语义可以给出未知，而对全部完备化取全称（彻底语义）给出真。epist_gap 展示了形状相同的差别：逐事件的上下界答 Open，而系统族的每个成员都满足目标",
+  "direction": "没有推导",
   "domain": "两元系统族",
-  "missing": "没有证明本仓库的上下界语义与部分 Kripke 结构上的语义互相翻译",
+  "missing": "没有给出从两元系统族与上下界语义到部分 Kripke 结构及其完备化的实例化映射",
   "mechanised": [
    "JCReady.epist_gap"
-  ]
+  ],
+  "basis": "NONE"
  },
  {
   "id": "LK-20",
@@ -442,7 +457,8 @@
   "missing": "stream_bytes 的内容（商保留全部字节）是具体计算，依赖读方类含探针",
   "mechanised": [
    "TDContext.quot_least"
-  ]
+  ],
+  "basis": "SUBSTITUTION"
  },
  {
   "id": "LK-21",
@@ -467,7 +483,8 @@
   "missing": "还需证明 A∧G 推出 Q-CROSS、Q-END 都不发生（contract_sound 的实际内容）；Abadi–Lamport 的循环推理在这里不需要",
   "mechanised": [
    "TDContract.contract_exact"
-  ]
+  ],
+  "basis": "SUBSTITUTION"
  },
  {
   "id": "LK-22",
@@ -489,7 +506,8 @@
   "direction": "—",
   "domain": "—",
   "missing": "合同运算；两篇文献的全文",
-  "mechanised": []
+  "mechanised": [],
+  "basis": "NONE"
  },
  {
   "id": "LK-23",
@@ -510,7 +528,8 @@
   "mechanised": [
    "TDAlpha.open_safe",
    "TDContract.early_stop_lost"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-24",
@@ -528,7 +547,8 @@
   "direction": "—",
   "domain": "—",
   "missing": "运行时监控语义、所有权标注与完整性定理",
-  "mechanised": []
+  "mechanised": [],
+  "basis": "NONE"
  },
  {
   "id": "LK-25",
@@ -540,21 +560,18 @@
    {
     "ref": "LB-18",
     "at": "第 3 章前缀码"
-   },
-   {
-    "ref": "LB-19",
-    "at": "定义 2 强前缀性质"
    }
   ],
   "level": "EXACT",
-  "relation": "「两条报文后接任意字节相等则报文相等」当且仅当语言无前缀冲突，故 RfcMsg 是前缀码；EverParse 的强前缀性质是同一性质的解析器版本",
+  "relation": "「两条报文后接任意字节相等则报文相等」当且仅当语言无前缀冲突，故 RfcMsg 是前缀码",
   "direction": "双向",
   "domain": "任意字节语言；后缀不受限制；空词要另行排除（Lang）",
-  "missing": "与 EverParse 的对应是性质形状相同，没有机械化两种解析器类型之间的翻译",
+  "missing": "空词须另行排除（Lang）；书中定义编号未核对",
   "mechanised": [
    "LRCorr.first_prefix_free",
    "LRCorr.rfc_prefix_free"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-26",
@@ -577,7 +594,8 @@
    "LRCorr.serves_iff_code",
    "LRCorr.silent_reads",
    "LRCorr.code_factorisation"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-27",
@@ -600,7 +618,8 @@
   "mechanised": [
    "LRCorr.stream_iff_prefix",
    "LRCorr.rfc_served"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-28",
@@ -625,7 +644,8 @@
   "mechanised": [
    "LRCorr.code_no_stream",
    "ILCode.ud_not_prefix_free"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-29",
@@ -643,14 +663,17 @@
    }
   ],
   "level": "INSTANCE",
-  "relation": "以与事实相容的解释为可能世界，以 sd 为布尔查询。结论为真时 Strong 是确定答案，Weak 是可能答案；结论为假时是「非 Q」的确定与可能，也即 Q 不可能、Q 不确定",
+  "relation": "以与事实相容的解释为可能世界，以 sd 为布尔查询，Q(a) 表示 sd 在 a 上为真。结论为真时，Strong 是 Q 的确定答案，Weak 是可能答案。结论为假时，Rocq 证明的是 Strong ⟺ 每个 a 都有 ¬Q(a)，Weak ⟺ ∃a,¬Q(a)。前者就是 Q 不可能；后者推出 ¬∀a,Q(a)（Q 不确定）只有这一个方向是构造性的",
   "direction": "由定义代入",
   "domain": "单个案例；解释集由候选的 read 给出",
-  "missing": "两项附加条件不在标准定义中：独立结论已知（Known），解释集非空",
+  "missing": "「∃a,¬Q(a)」与「¬∀a,Q(a)」的等价需要排中律，或 Q 可判定且候选解释有限（LRServe.neg_finite）。另有两项附加条件不在标准定义中：独立结论已知（Known），解释集非空",
   "mechanised": [
    "LRCorr.strong_iff",
-   "LRCorr.weak_iff"
-  ]
+   "LRCorr.weak_iff",
+   "LRServe.neg_dir",
+   "LRServe.neg_finite"
+  ],
+  "basis": "SUBSTITUTION"
  },
  {
   "id": "LK-30",
@@ -671,7 +694,8 @@
   "mechanised": [
    "LRCorr.empty_certain",
    "LRCorr.certain_consistent"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-31",
@@ -692,7 +716,8 @@
   "mechanised": [
    "MTJoint.trivial_joint",
    "MTAdmit.oracle_passes"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-32",
@@ -710,7 +735,8 @@
   "direction": "—",
   "domain": "24 个选择的全部组合",
   "missing": "合并文法的无歧义性一般不可判定，只能逐个证明；更全面的先例检索",
-  "mechanised": []
+  "mechanised": [],
+  "basis": "NONE"
  },
  {
   "id": "LK-33",
@@ -737,7 +763,8 @@
   "direction": "—",
   "domain": "—",
   "missing": "逐条对照对方的定义与证明；核对先后",
-  "mechanised": []
+  "mechanised": [],
+  "basis": "NONE"
  },
  {
   "id": "LK-34",
@@ -747,21 +774,17 @@
    "LC-06",
    "LC-18"
   ],
-  "sources": [
-   {
-    "ref": "LB-04",
-    "at": "强保持与弱保持的区别"
-   }
-  ],
+  "sources": [],
   "level": "COROLLARY",
-  "relation": "只用到像、逆像、蕴涵与鸽巢原理",
+  "relation": "只用到像、逆像、蕴涵与鸽巢原理，是初等集合论的推论，不归于某篇文献的定理",
   "direction": "由初等集合论推出",
   "domain": "各命题自己的论域",
-  "missing": "无",
+  "missing": "LB-04 讨论的强保持与弱保持只是相近的背景，不是来源",
   "mechanised": [
    "JDLift.weakest",
    "PFExpress.preserves_not_expresses"
-  ]
+  ],
+  "basis": "ELEMENTARY"
  },
  {
   "id": "LK-35",
@@ -779,7 +802,8 @@
   "direction": "—",
   "domain": "—",
   "missing": "两种规约语言的翻译",
-  "mechanised": []
+  "mechanised": [],
+  "basis": "NONE"
  },
  {
   "id": "LK-36",
@@ -797,7 +821,7 @@
    }
   ],
   "level": "INSTANCE",
-  "relation": "令 α(W) = W 用到的报文集合，γ(M) = M 中报文的全部有限序列。W ⊆ γ(M) ⟺ α(W) ⊆ M，是 Galois 连接。存在覆盖合同 ⟺ 读方在 γ(α(W)) 上安全",
+  "relation": "令 α(W) = W 用到的报文集合，γ(M) = M 中报文的全部有限序列。W ⊆ γ(M) ⟺ α(W) ⊆ M，是 Galois 连接，不需要前提。在 premises 所列前提下，存在覆盖合同 ⟺ 读方在 γ(α(W)) 上安全",
   "direction": "由 Galois 连接代入；读方一侧用 contract_exact",
   "domain": "写方集合；Valid、Tight 的无状态读方",
   "missing": "抽象 γ∘α 丢掉次序与次数，early_stop_lost、order_lost 正是这种损失",
@@ -805,7 +829,14 @@
    "LRCorr.writes_adjoint",
    "LRCorr.covered_set",
    "TDContract.early_stop_lost"
-  ]
+  ],
+  "premises": [
+   "写方集合中每个序列都满足 JCComp.WOk（没有空报文）",
+   "读方满足 Valid",
+   "读方满足 Tight（继续时恰好取到报文终点）",
+   "读方无状态"
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-37",
@@ -823,14 +854,17 @@
    }
   ],
   "level": "COROLLARY",
-  "relation": "把 LK-21 的合同对写方集合与读方族逐点取全称。同一接口语言下的任意配对来自「对 W 的条件」与「对 R 的条件」是合取，互不提及",
-  "direction": "由单对可靠性推出；带状态读方先固定其输入",
+  "relation": "把 LK-21 的合同对写方集合与读方族逐点取全称。无状态时直接逐点提升；带状态时先固定整个输入（fix_input），再对已读过的报文历史作归纳（辅助引理 walk_hist、hsafe），不是单纯的逐点提升。同一接口语言下的任意配对来自「对 W 的条件」与「对 R 的条件」是合取，互不提及",
+  "direction": "无状态部分由单对可靠性推出；带状态部分另需历史归纳",
   "domain": "一写一读，写方先于读方，没有相互依赖",
   "missing": "集合是否覆盖真实组件，是合同理论之外的义务",
   "mechanised": [
    "TDAlphaDef.lift",
+   "TDAlphaDef.walk_hist",
+   "TDAlphaDef.hsafe",
    "TDAlphaDef.guar_rect"
-  ]
+  ],
+  "basis": "PROVED_HERE"
  },
  {
   "id": "LK-38",
@@ -852,6 +886,48 @@
   "direction": "—",
   "domain": "带状态读方；M 固定",
   "missing": "可达历史的定义，且定义不能提到目标是否发生；LB-15 全文",
-  "mechanised": []
+  "mechanised": [],
+  "basis": "NONE"
+ },
+ {
+  "id": "LK-39",
+  "claims": [
+   "LC-11"
+  ],
+  "sources": [
+   {
+    "ref": "LB-09",
+    "at": "定理 1"
+   }
+  ],
+  "level": "ANALOGY",
+  "relation": "Java Jr. 的定理 1 说明该语言构件的测试等价与迹等价一致。ice_iff_traceeq 的结论形状相同，对象是 H1 连接而不是程序",
+  "direction": "没有推导",
+  "domain": "那里是带对象与包的语言，上下文是程序；这里上下文是连接的另一端",
+  "missing": "两种上下文与两种迹之间的翻译；可定义性论证",
+  "mechanised": [],
+  "basis": "NONE"
+ },
+ {
+  "id": "LK-40",
+  "claims": [
+   "LC-24"
+  ],
+  "sources": [
+   {
+    "ref": "LB-19",
+    "at": "定义 2 强前缀性质"
+   }
+  ],
+  "level": "CONDITIONAL",
+  "relation": "强前缀性质说：解析器的结果只取决于它消费的字节。对本仓库的读方，这就是 Stream 的第二条。它约束一个解析器，不是一个语言；由它得到语言的前缀性还需要解析器在语言上不拒绝（LRCorr.stream_prefix）",
+  "direction": "逐项对照定义；没有机械化翻译",
+  "domain": "成功返回的输入",
+  "missing": "EverParse 的解析器类型与 rdesc 之间的翻译；rdesc 另有声明终点与关闭两项",
+  "mechanised": [
+   "LRCorr.stream_prefix",
+   "LRCorr.front_stream"
+  ],
+  "basis": "SUBSTITUTION"
  }
 ]

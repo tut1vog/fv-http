@@ -1,0 +1,124 @@
+{
+ "note": "编号接续第一轮。关键词按主题归并，不是逐字的查询串",
+ "queries": [
+  {
+   "id": "LS-26",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "编码",
+   "keywords": "Codes and Automata 有限解码延迟 的定义",
+   "kept": [
+    "LB-38",
+    "LB-39",
+    "LB-36"
+   ]
+  },
+  {
+   "id": "LS-27",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "extended",
+   "direction": "编码",
+   "keywords": "Codes and Automata 稿本 第 5 章 weakly prefix",
+   "kept": []
+  },
+  {
+   "id": "LS-28",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "编码",
+   "keywords": "Staiger infinitary finite length codes 有限延迟 ω-code",
+   "kept": [
+    "LB-37",
+    "LB-36"
+   ]
+  },
+  {
+   "id": "LS-29",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "抽象解释",
+   "keywords": "Making abstract interpretations complete 全文 定理 5.10",
+   "kept": []
+  },
+  {
+   "id": "LS-30",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "extended",
+   "direction": "抽象解释",
+   "keywords": "Making abstract interpretations complete 作者主页 absolute complete shell",
+   "kept": [
+    "LB-35"
+   ]
+  },
+  {
+   "id": "LS-31",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "抽象解释",
+   "keywords": "Making abstract interpretations complete 机构库",
+   "kept": []
+  },
+  {
+   "id": "LS-32",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "合同",
+   "keywords": "contracts conjunction refinement saturated assume guarantee",
+   "kept": [
+    "LB-40"
+   ]
+  },
+  {
+   "id": "LS-33",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "extended",
+   "direction": "HTTP 形式化",
+   "keywords": "lean-http1 no_desync HTTP/1.1 framing",
+   "kept": [
+    "LB-42"
+   ]
+  },
+  {
+   "id": "LS-34",
+   "date": "2026-12-22",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "extended",
+   "direction": "HTTP 形式化",
+   "keywords": "formally verified HTTP/1.1 parser unambiguous framing（Coq、Isabelle、Lean、F*、Dafny）",
+   "kept": [
+    "LB-41",
+    "LB-43"
+   ]
+  }
+ ],
+ "not_obtained": [
+  {
+   "what": "Codes and Automata 正文",
+   "why": "只有出版社摘要可读；作者主页的稿本所在主机无法访问"
+  },
+  {
+   "what": "Capocelli 1983 原文",
+   "why": "只取得转述"
+  },
+  {
+   "what": "stdhttp-verify、zttp PR 289、Proven-Commons/http PR 4 的内容",
+   "why": "抓取服务限流，两次失败后停止"
+  },
+  {
+   "what": "ironhttp 的发布时间与证明",
+   "why": "同上；只有第一轮读到的 README"
+  }
+ ],
+ "limits": [
+  "仍是定向检索，没有系统的前向引用追踪",
+  "没有检索 DBLP、Scopus、Web of Science"
+ ]
+}

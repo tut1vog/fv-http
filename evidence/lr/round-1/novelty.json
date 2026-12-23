@@ -8,7 +8,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "核与分解；粗糙集可定义性、视图决定性是同一命题",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-02",
@@ -16,7 +17,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "LC-01 的限制版",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-03",
@@ -24,7 +26,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "蕴涵与等价的初等区别",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-04",
@@ -32,7 +35,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "上近似与满射消去",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-05",
@@ -40,7 +44,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "最粗强保持划分的无算子情形",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-06",
@@ -48,7 +53,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "鸽巢原理",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-07",
@@ -56,7 +62,8 @@
    "mechanisation": "N1",
    "domain": "N1",
    "reason": "标准对角线论证放入抽象的观察模型",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-08",
@@ -64,7 +71,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "像与逆像的伴随",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-09",
@@ -72,7 +80,8 @@
    "mechanisation": "N1",
    "domain": "N1",
    "reason": "满抽象的抽象形状；Onto 假定了可定义性",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-10",
@@ -80,7 +89,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "观察等价非同余的小反例",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-11",
@@ -88,7 +98,8 @@
    "mechanisation": "N2",
    "domain": "N2",
    "reason": "迹满抽象的方法已知；HTTP/1 连接语义上的证明是适配工作",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-12",
@@ -96,7 +107,8 @@
    "mechanisation": "N1",
    "domain": "N2",
    "reason": "行列等价是已知的；它恰好等于边界三元组是协议内容",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-13",
@@ -104,7 +116,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "矩形性质",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-14",
@@ -112,7 +125,8 @@
    "mechanisation": "N1",
    "domain": "N2",
    "reason": "非同余现象已知；「任何读方摘要都补不回来」的量化形式针对组件组合",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-15",
@@ -120,7 +134,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "确定答案的三值形式",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-16",
@@ -128,7 +143,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "与彻底语义的已知差别同型",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-17",
@@ -136,7 +152,8 @@
    "mechanisation": "N0",
    "domain": "N0",
    "reason": "量词的初等性质",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-18",
@@ -144,7 +161,8 @@
    "mechanisation": "N1",
    "domain": "N1",
    "reason": "具体投影的反例",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-19",
@@ -152,7 +170,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "上下文等价的极大性",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-20",
@@ -160,7 +179,8 @@
    "mechanisation": "N1",
    "domain": "N2",
    "reason": "探针论证已知；结论约束了只看所取字节的读方类",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-21",
@@ -168,7 +188,8 @@
    "mechanisation": "N1",
    "domain": "N2",
    "reason": "右同余下界的方法已知；量化到部分消费的边界",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-22",
@@ -176,7 +197,8 @@
    "mechanisation": "N1",
    "domain": "N2",
    "reason": "以报文语言为接口的合同；组合论证很短",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-23",
@@ -184,7 +206,8 @@
    "mechanisation": "N1",
    "domain": "N1",
    "reason": "最弱保证",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-24",
@@ -192,7 +215,8 @@
    "mechanisation": "UNASSESSED",
    "domain": "N2",
    "reason": "前缀码是经典概念；HTTP 完整宽松文法满足它不是自动的",
-   "condition": "ironhttp 与 lean-http1 有相近陈述，须先对照"
+   "condition": "ironhttp 与 lean-http1 有相近陈述，须先对照",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-25",
@@ -200,7 +224,8 @@
    "mechanisation": "UNASSESSED",
    "domain": "N2",
    "reason": "不同选择的读方在公共语言上一致，是合同与 LC-31 的组合",
-   "condition": "同上"
+   "condition": "同上",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-26",
@@ -208,7 +233,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "可靠而不完备",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-27",
@@ -216,7 +242,8 @@
    "mechanisation": "N1",
    "domain": "N1",
    "reason": "与合同归责相似，但没有监控语义",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-28",
@@ -224,7 +251,8 @@
    "mechanisation": "N1",
    "domain": "N1",
    "reason": "前缀码与即时可译的等价；加入观察与关系解码器。EV 阶段对它的评价为 N2，本轮就数学部分取较低档",
-   "condition": "与 docs/ev-v3.md 的差别来自拆分维度"
+   "condition": "与 docs/ev-v3.md 的差别来自拆分维度",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-29",
@@ -232,7 +260,8 @@
    "mechanisation": "N0",
    "domain": "N1",
    "reason": "确定答案与可能答案",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-30",
@@ -240,7 +269,8 @@
    "mechanisation": "N0",
    "domain": "N2",
    "reason": "拟合总可能；作为评价标准的防线有领域意义",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-31",
@@ -248,7 +278,8 @@
    "mechanisation": "N2",
    "domain": "N3",
    "reason": "跨全部选择的一致性是新的领域陈述；一般数学部分没有可比定理",
-   "condition": "候选；沿用 docs/ev-v4.md 第 9 节的限定：lean-http1 的边界定理更早，不称首个形式化证明；须独立评审"
+   "condition": "候选；陈述在第二轮收窄：verilith-http 0.1.0（2026-11-27 发布）已证明严格解析器接受的报文只有一种分帧，见 docs/lr-v2.md 第 8 节。沿用 docs/ev-v4.md 第 9 节的限定，不称首个形式化证明；须独立评审",
+   "review_status": "CANDIDATE"
   },
   {
    "claim": "LC-32",
@@ -256,7 +287,8 @@
    "mechanisation": "N2",
    "domain": "N1",
    "reason": "解析器正确性；机械化量大",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-33",
@@ -264,7 +296,8 @@
    "mechanisation": "N2",
    "domain": "N2",
    "reason": "Moore 族理论已知；具体语言族在交下封闭需要逐项证明",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-34",
@@ -272,7 +305,8 @@
    "mechanisation": "N1",
    "domain": "N1",
    "reason": "迭代关系的迹语言刻画",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-35",
@@ -280,7 +314,8 @@
    "mechanisation": "N1",
    "domain": "N1",
    "reason": "接口闭包上的安全；与最弱保证同一论证",
-   "condition": "无"
+   "condition": "无",
+   "review_status": "SELF_ASSESSED"
   },
   {
    "claim": "LC-36",
@@ -288,7 +323,8 @@
    "mechanisation": "N1",
    "domain": "N1",
    "reason": "逐点提升是常规论证；必要性的失败说明了可达性的作用",
-   "condition": "lift 晚于基线，按 d3e4eb4 评价"
+   "condition": "lift 晚于基线，按 d3e4eb4 评价",
+   "review_status": "SELF_ASSESSED"
   }
  ],
  "lists": {

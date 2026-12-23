@@ -50,7 +50,7 @@ class Defects(unittest.TestCase):
 
     def test_exact_on_metadata(self):
         k = self.link("EXACT")
-        k["sources"], k["missing"] = [{"ref": "LB-03", "at": "—"}], "无"
+        k["sources"], k["missing"] = [{"ref": "LB-07", "at": "—"}], "无"
         self.assertIn("read only as metadata", self.errors())
 
     def test_level_differs_from_report(self):
@@ -63,11 +63,11 @@ class Defects(unittest.TestCase):
 
     def test_candidate_not_marked(self):
         x = next(x for x in self.reg["novelty"]["assessments"] if "N3" in x.values())
-        x["condition"] = "已确认"
+        x["review_status"] = "CONFIRMED"
         self.assertIn("not marked as a candidate", self.errors())
 
     def test_mathematics_outside_list(self):
-        self.reg["novelty"]["assessments"][0].update(mathematics="N4", condition="候选")
+        self.reg["novelty"]["assessments"][0].update(mathematics="N4", condition="候选", review_status="CANDIDATE")
         self.assertIn("not in the list of general mathematics", self.errors())
 
     def test_claim_without_correspondence(self):
@@ -83,6 +83,69 @@ class Defects(unittest.TestCase):
     def test_report_names_unregistered(self):
         self.doc += "\nLK-99\n"
         self.assertIn("LK-99 is not registered", self.errors())
+
+    def test_candidate_not_shown(self):
+        self.doc = self.doc.replace("N3（候选）", "N3")
+        self.assertIn("LC-31: docs/lr-v1.md does not give its novelty", self.errors())
+
+    def test_no_source(self):
+        self.link("EXACT")["sources"] = []
+        self.assertIn("not marked as elementary", self.errors())
+
+    def test_analogy_with_a_basis(self):
+        self.link("ANALOGY")["basis"] = "SOURCE_THEOREM"
+        self.assertIn("ANALOGY does not go with the basis", self.errors())
+
+
+class Defects2(unittest.TestCase):
+    def setUp(self):
+        reg, self.doc = lr.load2()
+        self.reg, self.first = copy.deepcopy(reg), lr.load()[0]
+
+    def errors(self):
+        return "\n".join(lr.check2(self.reg, self.doc, self.first))
+
+    def implication(self, status):
+        return next(x for x in self.reg["implications"]["implications"] if x["status"] == status)
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_proved_without_theorem(self):
+        self.implication("PROVED")["theorems"] = []
+        self.assertIn("PROVED names no theorem", self.errors())
+
+    def test_unmerged_names_a_theorem(self):
+        self.implication("UNMERGED")["theorems"] = ["LRServe.full_iff"]
+        self.assertIn("UNMERGED names a theorem of main", self.errors())
+
+    def test_unknown_theorem(self):
+        self.implication("REFUTED")["theorems"] = ["LRServe.no_such_theorem"]
+        self.assertIn("no such theorem", self.errors())
+
+    def test_identifier_of_round_1(self):
+        self.reg["correspondence"][0]["id"] = "LK-01"
+        self.assertIn("LK-01: used twice", self.errors())
+
+    def test_status_differs_from_report(self):
+        self.implication("LITERATURE")["status"] = "OPEN"
+        self.assertIn("does not give OPEN", self.errors())
+
+    def test_task_without_answer(self):
+        self.reg["decisions"]["answers"] = [x for x in self.reg["decisions"]["answers"] if x["task"] != "LR14"]
+        self.assertIn("no answer for LR14", self.errors())
+
+    def test_unclassified(self):
+        self.reg["decisions"]["classes"]["open"]["items"] = []
+        self.assertIn("in 0 classes", self.errors())
+
+    def test_candidate_confirmed_without_review(self):
+        self.reg["novelty"]["assessments"][-1]["review_status"] = "CONFIRMED"
+        self.assertIn("not marked as a candidate", self.errors())
+
+    def test_report_names_missing_theorem(self):
+        self.doc += "\n`LRServe.no_such_theorem`\n"
+        self.assertIn("no such theorem LRServe.no_such_theorem", self.errors())
 
 
 if __name__ == "__main__":
