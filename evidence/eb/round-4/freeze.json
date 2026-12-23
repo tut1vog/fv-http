@@ -65,7 +65,7 @@
   "scripts/check-eb.py": "6d1a94d1fedf1ad62d2fdac2707c78c6b57d11bfedb181f6d5476974728693f3",
   "scripts/eb_protocol.py": "696f3612f789d789ee233e4910e30f258123d08034cc35d336e3f5e383c607ed",
   "scripts/eb_bundle.py": "16aede9fc3c696a5d7be602f25687787e75c41fa0d72ef8414d890cc2fa81e46",
-  "scripts/eb_freeze.py": "ffb025ea82ee96cbc9970b6909a089bbe4730c3879f45a0106fbcb9c991fec07",
+  "scripts/eb_freeze.py": "95ee43208e116834d8516c8cc57e08177633c6c889f4120be7c4b085b9911218",
   "evidence/eb/round-4/materials.json": "049776072dca7fa6aa5fc60c7cc3e09a940d4994451fdf446615cdfa62fac588"
  },
  "not_pinned": "scripts/jd_eval.py 与 evidence/jd 由 JD 维护，不登记散列：它们的行为由重算 EB-II-A、EB-II-B 与演练的结果来核对，要求原文由 conformance.json 的 sha 核对",
@@ -109,7 +109,7 @@
     "只读了一部分的来源，需要通读的原因（SRC_SILENT 等）不能作主要原因，主要原因写 NOT_READ",
     "正式分析拒绝可读范围与 materials.json 不符的编码，并公布可读材料覆盖率",
     "编码指南第 4、6 节随之改写",
-    "EB-F19：正式材料拒绝 texts.json 没有登记的文本版本；事实与摘录引用的位置必须在 materials.json 的可读范围内；双方读到的材料不同时拒绝比较，演练也一样；演练的合成文本不登记，仍然可用"
+    "EB-F19：正式材料拒绝 texts.json 没有登记的文本版本（没有取得的来源没有版本，可以列出，但不能读，也不能引用）；事实与摘录引用的位置必须在 materials.json 的可读范围内；双方读到的材料不同时拒绝比较，演练也一样；演练的合成文本不登记，仍然可用"
    ],
    "effect": "EB-II-A、EB-II-B 的结果与演练不变；没有任何编码受影响，因为编码还没有开始"
   },

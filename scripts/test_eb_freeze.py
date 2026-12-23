@@ -300,6 +300,9 @@ class Command(unittest.TestCase):
         self.assertIn("not a version registered", " ".join(F.ranges(x)))
         self.refused("not a version registered", restarted(x), b, "DEVELOPMENT")
         self.assertEqual(F.ranges(pair()[0]), [])                                         # the rehearsal keeps its synthetic texts
+        x = eb.edited(a, [[["raw", "texts", 0, "sha256"], None], [["raw", "texts", 0, "source"], "SRC-HINDAWI2022"], [["raw", "texts", 0, "range"], "NONE"], [["coding", "read"], [t for t in a["coding"]["read"] if t != a["raw"]["texts"][0]["id"]]]])
+        self.assertEqual([e for e in F.ranges(x) if e.startswith(a["raw"]["texts"][0]["id"] + ":")], [])  # a source that was not obtained has no version, and is read nowhere
+        self.assertTrue(F.ranges(x))                                                       # but nothing may be cited from it
 
     def test_a_place_outside_the_sections_is_refused(self):
         """EB-F19: a fact or an excerpt cites only the sections that materials.json lists."""

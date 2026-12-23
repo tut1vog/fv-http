@@ -90,6 +90,8 @@ def ranges(b):
     text = {t["id"]: t for t in b["raw"]["texts"]}
     for t in b["raw"]["texts"]:
         s = m.get(reg.get(t["sha256"]))
+        if t["sha256"] is None and m.get(t["source"], {}).get("state") == "NOT_OBTAINED":
+            s = m[t["source"]]                           # nothing to hash: a place in it is cited, nothing is read
         if s is None:
             out.append(f"{t['id']}: not a version registered in texts.json and materials.json")
             continue
@@ -98,7 +100,8 @@ def ranges(b):
         if t["id"] in b["coding"]["read"] and s["state"] not in want:
             out.append(f"{t['id']}: read, but materials.json says {s['state']}")
     def outside(tid, locator):
-        source = reg.get(text[tid]["sha256"]) if tid in text else None
+        t = text.get(tid)
+        source = None if t is None else t["source"] if t["sha256"] is None else reg.get(t["sha256"])
         return source in m and not readable(m, source, locator)
     report = {r["id"]: r for r in b["raw"]["reports"]}
     for f in b["raw"]["facts"]:
