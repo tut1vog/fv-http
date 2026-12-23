@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3 = TEMPLATE, REPORT, REPORT2, REPORT3
+        self.template, self.report, self.report2, self.report3, self.report4 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -437,6 +437,77 @@ class Defects(unittest.TestCase):
     def test_v01_gap_research_obligation(self):
         self.reg["v01"]["admission_gaps"]["items"][0]["gap"] = "SO-21"
         self.assertIn("is not an admission requirement", self.errors())
+
+    # TD-Σ v0.2
+    def v2fam(self, i):
+        return next(x for x in self.reg["v02"]["families"] if x["id"] == i)
+
+    def test_v02_wrong_tag(self):
+        self.v2fam("EF-D1")["members"][0]["member"] = "MTDB"
+        e = self.errors()
+        self.assertIn("does not send E_T1 to MTDB", e)
+        self.assertIn("MTDB is in two evaluation families", e)
+
+    def test_v02_member_family_mismatch(self):
+        next(m for m in self.reg["v02"]["members"] if m["id"] == "MRFC")["family"] = "EF-D1"
+        self.assertIn("v02 member MRFC: family EF-D1 is not the one", self.errors())
+
+    def test_v02_outside_without_reason(self):
+        next(m for m in self.reg["v02"]["members"] if m["id"] == "MRESP")["outside"] = ""
+        self.assertIn("a member in no family says why", self.errors())
+
+    def test_v02_fact_without_source(self):
+        self.v2fam("EF-PAIR")["facts"][1]["source"] = ""
+        self.assertIn("the source of the fact is missing", self.errors())
+
+    def test_v02_blind_not_theorem(self):
+        self.v2fam("EF-D1")["blind"] = "TSEval.D1.app"
+        self.assertIn("is not a theorem", self.errors())
+
+    def test_v02_rereview_upgrade_without_trace(self):
+        next(x for x in self.reg["v02"]["rereview"]["items"] if x["id"] == "HC-07")["after"] = "MODEL_EXPLANATION"
+        self.assertIn("HC-07: a model explanation needs a trace", self.errors())
+
+    def test_v02_rereview_foreign_theorem(self):
+        next(x for x in self.reg["v02"]["rereview"]["items"] if x["id"] == "HC-01")["refs"] = ["TSCand.resp_safe"]
+        self.assertIn("is not a theorem of a member of the class", self.errors())
+
+    def test_v02_rereview_missing_class(self):
+        self.reg["v02"]["rereview"]["items"].pop()
+        self.assertIn("does not cover the PARTIAL classes", self.errors())
+
+    def test_v02_trace_without_source_use(self):
+        t = self.reg["v02"]["traces"][0]
+        t["steps"] = [s for s in t["steps"] if s["ref"] != "BodyDev.cl0_backend_smuggles"]
+        self.assertIn("uses none of the source theorems", self.errors())
+
+    def test_v02_instance_not_eval(self):
+        self.reg["v02"]["instances"][0]["ref"] = "TSCand.rfc_safe"
+        self.assertIn("is not a theorem of TSEval", self.errors())
+
+    def test_v02_no_undecided_instance(self):
+        self.reg["v02"]["instances"] = [x for x in self.reg["v02"]["instances"] if x["outcome"] != "NO_ANSWER"]
+        self.assertIn("no instance shows NO_ANSWER", self.errors())
+
+    def test_v02_submission_field_missing(self):
+        del self.reg["v02"]["submission"]["fields"]["C7"]
+        self.assertIn("the fields are not C1 .. C10", self.errors())
+
+    def test_v02_submission_not_draft(self):
+        self.reg["v02"]["submission"]["status"] = "SUBMITTED"
+        self.assertIn("only a DRAFT", self.errors())
+
+    def test_v02_ready_with_open(self):
+        self.reg["v02"]["decision"]["pre_review"] = "READY"
+        self.assertIn("READY with OPEN fields", self.errors())
+
+    def test_v02_gap_before_wrong(self):
+        self.reg["v02"]["gap_changes"][0]["before"] = "READY"
+        self.assertIn("before is not the v0.1 status", self.errors())
+
+    def test_v02_report_missing(self):
+        self.report4 = self.report4.replace("IN-6", "IN6")
+        self.assertIn("does not name IN-6", self.errors())
 
 
 if __name__ == "__main__":

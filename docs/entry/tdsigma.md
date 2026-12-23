@@ -85,3 +85,38 @@
 | `TSCand.sd_t1`、`TSCand.tdb_t1`、`TSCand.tda_t1` | SD 载体、TD-β、TD-α 与 T1 的对应 | D1 的合法执行 |
 | `TSCand.tda_v1_safe` | TD-α v1.0 判定为 Guaranteed 时，得到 L_alpha 上的 GuarR 与原生 SysSafe | `decideAlpha` 的证据 |
 | `TSCand.sigma_nonuniform` | SD_Σ 不是常值 | — |
+
+<!-- entry results-main 1206 -->
+- **TD-Σ v0.2：候选接受问题（TDS41–TDS50）。** 评价对象带声明的事实（值加证明），候选据此说明哪些成员适用、各自说什么，输出不适用、未决、确定回答或冲突四种结果之一。两个评价族：D1 执行上的 Q-CROSS、Q-END（MT1、MTDB、MSD、MTDA），两跳系统上后端是否可能读出转发前缀之外的内容（MPAIR、MDEV）。适用关系只看事实是否给出，回答已证明为真，冲突被排除；八个实例覆盖确定回答的两个方向、证据不足的未决与不适用。重新审查后，v0.1 的七项 PARTIAL 中六项只有安全保证，只有 CL.0（HC-05）是模型解释，并有依据链与四项模型假设的对照。按 JDC 1.2 写了提交草案，C6、C7、C9 与 ET-EXPLAIN 适配程序仍缺，暂不进入预审。见 [`td-sigma-v0.2.md`](td-sigma-v0.2.md)。
+
+<!-- entry results-proved 1311 -->
+- TDS43、TDS44、TDS48（TD-Σ v0.2）：两个评价族上事实驱动的适用关系、回答的可靠性与无冲突、八个输出实例。全部不含公理。
+
+<!-- entry roadmap-done 2008 -->
+| 评价接口 TD-Σ v0.2（TDS41–TDS50） | 完成，待交叉评审：两个评价族、四种输出、七项 PARTIAL 的重新审查、解释依据链与假设对照、JDC 1.2 提交草案；预审 NOT_READY | [`td-sigma-v0.2.md`](td-sigma-v0.2.md) |
+
+<!-- entry limitations-scope 3332 -->
+- **评价接口（TD-Σ v0.2）**：只有 6 个成员进入评价族；事实由提交方给出，证据等级与独立性没有登记；MSD 与 MTDA 的判断是命题而非可执行判定；唯一的模型解释（HC-05）依赖一个过宽的后端假设与只在模型内成立的前端。见 [`td-sigma-v0.2.md`](td-sigma-v0.2.md) 第 10 节。
+
+<!-- entry architecture-relations 6976 -->
+| 带事实的评价对象 → TD-Σ 候选的四种输出（TD-Σ v0.2） | 定理：`TSEval.D1.d1_blind`、`TSEval.D1.d1_answer`、`TSEval.D1.d1_no_conflict`、`TSEval.Pair.pair_answer` | `theories/TSEval.v`、`evidence/td-sigma/v02.json` | 事实的证据等级（JDC C6）；其余六个成员进入评价族 |
+
+<!-- entry guide-paths 8164 -->
+17. [`td-sigma-v0.2.md`](td-sigma-v0.2.md)：TD-Σ v0.2 报告，候选怎样接受一个问题。第 2 节是两个评价族，第 4 节是输出实例，第 5 节是七项 PARTIAL 的重新审查。定理从 `theories/TSEval.v` 的 `D1.app` 与 `D1.d1_answer` 读起。
+
+<!-- entry theorems-lines 3321 -->
+
+## 评价接口 TD-Σ v0.2（TDS41–TDS50）
+
+见 [`td-sigma-v0.2.md`](td-sigma-v0.2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSEval.D1.d1_blind`、`TSEval.Pair.pair_blind` | 哪些成员适用只由哪些事实给出决定 | — |
+| `TSEval.D1.d1_sound`、`TSEval.D1.d1_answer`、`TSEval.D1.d1_no_conflict` | D1 评价族的四个成员可靠；回答为真；没有冲突 | 事实是值加证明 |
+| `TSEval.Pair.pair_sound`、`TSEval.Pair.pair_answer`、`TSEval.Pair.pair_no_conflict` | 两跳评价族的两个成员可靠；回答为真；没有冲突 | 同上 |
+| `TSEval.D1.skip2_out`、`TSEval.D1.close4_out`、`TSEval.D1.bare_out` | 记录上的确定回答；没有事实时不适用 | JDDomain 的示例执行 |
+| `TSEval.D1.close4_sd_undecided`、`TSEval.D1.system_undecided` | 成员适用而沉默：证据不足时未决 | 只有 MSD；或 TD-α 未判为 Guaranteed |
+| `TSEval.D1.system_out` | 没有执行记录时，TD-α v1.0 的 Guaranteed 判定回答两个目标都不发生 | decideAlpha 为 Guaranteed |
+| `TSEval.Pair.rfc_pair_out`、`TSEval.Pair.cl0_pair_out` | 两跳问题的两个方向：RFC 后端不可能，cl0_all 偏差后端可能 | — |
+
