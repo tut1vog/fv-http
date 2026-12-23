@@ -19,27 +19,38 @@
       complete once the bytes its framing indicates are available, and a
       received request *is* a message.
     - [ConsumesClaim] (HS61, B): a commit consumes exactly the bytes it
-      attributed - no fewer (RFC 9112 9.3: a server must read the complete
-      request body, or close the connection) and no more (the bytes after a
-      complete request on a persistent connection are the next request).
-      A commit may not consume bytes that have not arrived
-      ([n <= length (z_in ws s)] in the step); that is not a normative
-      assumption but what "consume" means.
+      attributed.  Normative source, as far as it goes: RFC 9112 9.3 says
+      a server must read the complete request body or close the connection
+      after responding, which bears on the "no fewer" direction but is an
+      obligation on the connection's lifecycle, not on a single commit.
+      The "no more" direction has *no* direct clause: RFC 9112 9.3.2
+      allows a server to process pipelined safe-method requests in
+      parallel and only requires the responses to be sent in the order the
+      requests were received, so response ordering gives neither
+      sequential processing nor the upper bound (HS-F28).  Both directions
+      stay open (HS-O10b, HS-O10c).  A commit may not consume bytes that
+      have not arrived ([n <= length (z_in ws s)] in the step); that is not
+      a normative assumption but what "consume" means.
     - [ZStep] (HS63): writing, *delivery* (a separate step: bytes written
       are not bytes arrived, HS66), processing, committing, aborting and
-      closing.  Aborting is how a recipient stops without committing -
-      RFC 9112 9.3's other branch - so not every execution runs to
-      completion.
+      closing.  [ZAbort] is the abstract form of a recipient that stops
+      without committing; it is *not* a model of RFC 9112 9.3's "close the
+      connection after responding", because this file has no response
+      event at all, so [ZAbort] and [ZClose] differ only in their label
+      and premise (HS-F31).
     - [claims_commits_complete] (HS68): (A) and (B) give
       [HSLife.CommitsComplete] for the recipient read as an HS-III-B
       recipient.  With [z_to_y] (HS67) every H1-v7 execution is an H1-v6
       execution, so the boundary invariant and NO transfer
       ([z_boundary], [hs_h1v7_no], HS69).
-    - [claim_without_consume_violates] (HS68, the negative half): (A) alone
-      does not do it.  A recipient that attributes the right request and
-      consumes one byte too many reaches a state whose observation has no
-      structural integrity.  So (B) is needed, and its source is RFC 9112
-      9.3 rather than RFC 9110 6.1.
+    - [claim_without_consume_violates] (HS68, the negative half): (A)
+      alone does not establish the boundary invariant.  A recipient that
+      attributes the right request and consumes one byte too many reaches
+      a state whose observation has no structural integrity.  What this
+      proves is exactly (A) -/-> safety; it does not prove that safety
+      requires (B), and the witness is not claimed to be RFC-compliant in
+      every other respect.  (B) is *a* condition that completes the present
+      proof; its necessity and its normative source are open (HS-F29).
     - [zpi] (HS64, HS66): write messages are counted on bytes *written*,
       read messages on commits; delivery sits in between
       ([xfull_mono] is what makes the two comparable). *)
@@ -77,10 +88,33 @@ Definition ClaimsComplete (P : bytes -> Prop) (rz : zreader) : Prop :=
   forall st u c n st', Arrival P u -> rz_commit rz st u c n st' ->
     P c /\ exists y, u = c ++ y.
 
-(** (B) RFC 9112 9.3: a commit consumes exactly what it attributed. *)
+(** (B) RFC 9112 9.3: a commit consumes exactly what it attributed.
+
+    [ConsumesClaim] is the *global* form: it constrains every internal
+    state and every input, including states that are not reachable and
+    inputs that are not produced by a compliant sender.  [ClaimsComplete]
+    constrains only inputs in [Arrival P], so the two quantify over
+    different ranges.  [ConsumesClaimOn] is the obligation restricted to
+    the same range as (A); the boundary results below are proved from the
+    restricted form, and the global form is the special case
+    ([consumes_claim_on]).  Which of the two a real recipient satisfies,
+    and whether either is normatively required, is HS-O10b/HS-O10c. *)
 Definition ConsumesClaim (rz : zreader) : Prop :=
   forall st u c n st', rz_commit rz st u c n st' -> n = length c.
 
+Definition ConsumesClaimOn (P : bytes -> Prop) (rz : zreader) : Prop :=
+  forall st u c n st', Arrival P u -> rz_commit rz st u c n st' -> n = length c.
+
+Lemma consumes_claim_on (P : bytes -> Prop) rz :
+  ConsumesClaim rz -> ConsumesClaimOn P rz.
+Proof. intros H st u c n st' _ Hco. exact (H st u c n st' Hco). Qed.
+
+(** The state.  [z_pos] is the *logical consumption* position: the
+    cumulative number of bytes that commit events have removed from the
+    pending protocol input.  It is deliberately not the physical read
+    position and not the parsing progress - a recipient may read ahead
+    into later requests, or parse further than it commits, and this model
+    says nothing about either (HS-F30; registered as HS-O14). *)
 Record zst := ZS {
   z_sent : nat; z_deliv : nat; z_pos : nat;
   z_ends : list nat; z_open : bool; z_rd : St }.
@@ -122,15 +156,19 @@ Definition y_of_zr (rz : zreader) : reader St :=
   RD (rz_process rz)
      (fun st u m t b rest st' => exists c n, rz_commit rz st u c n st' /\ rest = skipn n u).
 
-Theorem claims_commits_complete (P : bytes -> Prop) rz :
-  ClaimsComplete P rz -> ConsumesClaim rz -> CommitsComplete P (y_of_zr rz).
+Theorem claims_commits_complete_on (P : bytes -> Prop) rz :
+  ClaimsComplete P rz -> ConsumesClaimOn P rz -> CommitsComplete P (y_of_zr rz).
 Proof.
   intros HA HB st u m t b rest st' Har (c & n & Hco & Er).
   destruct (HA st u c n st' Har Hco) as (Hc & y & Ey).
-  pose proof (HB st u c n st' Hco) as En.
+  pose proof (HB st u c n st' Har Hco) as En.
   exists c. split; [exact Hc|].
   rewrite Er, En, Ey, skipn_app, Nat.sub_diag, skipn_all. cbn [skipn app]. reflexivity.
 Qed.
+
+Corollary claims_commits_complete (P : bytes -> Prop) rz :
+  ClaimsComplete P rz -> ConsumesClaim rz -> CommitsComplete P (y_of_zr rz).
+Proof. intros HA HB. exact (claims_commits_complete_on P rz HA (consumes_claim_on P rz HB)). Qed.
 End Conn.
 
 Arguments ZR {St}.
@@ -138,6 +176,8 @@ Arguments rz_process {St}.
 Arguments rz_commit {St}.
 Arguments ClaimsComplete {St}.
 Arguments ConsumesClaim {St}.
+Arguments ConsumesClaimOn {St}.
+Arguments consumes_claim_on {St}.
 Arguments ZS {St}.
 Arguments z_sent {St}.
 Arguments z_deliv {St}.
@@ -151,6 +191,7 @@ Arguments ZInit {St}.
 Arguments ZReach {St}.
 Arguments y_of_zr {St}.
 Arguments claims_commits_complete {St}.
+Arguments claims_commits_complete_on {St}.
 
 (** ** HS63, HS67: the positions, and the execution read as an HS-III-B one
 
@@ -208,9 +249,9 @@ Proof.
 Qed.
 
 (** HS67: the boundary invariant of the normative execution. *)
-Theorem z_boundary ws {St} (rz : zreader St) (P : bytes -> Prop) s0 :
+Theorem z_boundary_on ws {St} (rz : zreader St) (P : bytes -> Prop) s0 :
   (forall u, P u -> SpecFrames u) -> (forall u, P u -> 0 < length u) ->
-  Forall P ws -> ClaimsComplete P rz -> ConsumesClaim rz ->
+  Forall P ws -> ClaimsComplete P rz -> ConsumesClaimOn P rz ->
   forall s, ZReach ws rz s0 s ->
     z_ends s = firstn (length (z_ends s)) (xc ws) /\
     z_pos s = xlen (length (z_ends s)) ws /\
@@ -218,9 +259,21 @@ Theorem z_boundary ws {St} (rz : zreader St) (P : bytes -> Prop) s0 :
 Proof.
   intros HPf HPne Hws HA HB s HR.
   destruct (y_boundary ws (y_of_zr rz) P s0 HPf HPne Hws
-              (claims_commits_complete P rz HA HB) (y_of_zs s) (z_to_y ws rz s0 s HR))
+              (claims_commits_complete_on P rz HA HB) (y_of_zs s) (z_to_y ws rz s0 s HR))
     as (Ee & Ep & Lk & _).
   cbn [y_ends y_pos y_of_zs] in Ee, Ep, Lk. auto.
+Qed.
+
+Corollary z_boundary ws {St} (rz : zreader St) (P : bytes -> Prop) s0 :
+  (forall u, P u -> SpecFrames u) -> (forall u, P u -> 0 < length u) ->
+  Forall P ws -> ClaimsComplete P rz -> ConsumesClaim rz ->
+  forall s, ZReach ws rz s0 s ->
+    z_ends s = firstn (length (z_ends s)) (xc ws) /\
+    z_pos s = xlen (length (z_ends s)) ws /\
+    length (z_ends s) <= length ws.
+Proof.
+  intros HPf HPne Hws HA HB.
+  exact (z_boundary_on ws rz P s0 HPf HPne Hws HA (consumes_claim_on P rz HB)).
 Qed.
 
 (** ** HS64: the observation
@@ -234,13 +287,13 @@ Definition zpi {St} (ws : list bytes) (s : zst St) : hop nat :=
 Lemma zpi_reads {St} ws (s : zst St) : length (hr (zpi ws s)) = length (z_ends s).
 Proof. unfold zpi, h1_r. cbn [hr]. rewrite length_map, List.length_seq. reflexivity. Qed.
 
-Theorem zpi_boundary ws {St} (rz : zreader St) (P : bytes -> Prop) s0 :
+Theorem zpi_boundary_on ws {St} (rz : zreader St) (P : bytes -> Prop) s0 :
   (forall u, P u -> SpecFrames u) -> (forall u, P u -> 0 < length u) ->
-  Forall P ws -> ClaimsComplete P rz -> ConsumesClaim rz ->
+  Forall P ws -> ClaimsComplete P rz -> ConsumesClaimOn P rz ->
   forall s, ZReach ws rz s0 s -> HopSI (zpi ws s) /\ Exclusive (hr (zpi ws s)).
 Proof.
   intros HPf HPne Hws HA HB s HR.
-  destruct (z_boundary ws rz P s0 HPf HPne Hws HA HB s HR) as (Ee & Ep & Lk).
+  destruct (z_boundary_on ws rz P s0 HPf HPne Hws HA HB s HR) as (Ee & Ep & Lk).
   pose proof (z_ord ws rz s0 s HR) as (Hpd & Hds & Hsl).
   assert (Hne' : Forall (fun w : bytes => 0 < length w) ws)
     by (apply (Forall_impl _ HPne Hws)).
@@ -254,6 +307,15 @@ Proof.
   apply hop_firstn_boundary.
   - apply incr_firstn, xc_incr, Hne'.
   - rewrite length_firstn, xc_length. lia.
+Qed.
+
+Corollary zpi_boundary ws {St} (rz : zreader St) (P : bytes -> Prop) s0 :
+  (forall u, P u -> SpecFrames u) -> (forall u, P u -> 0 < length u) ->
+  Forall P ws -> ClaimsComplete P rz -> ConsumesClaim rz ->
+  forall s, ZReach ws rz s0 s -> HopSI (zpi ws s) /\ Exclusive (hr (zpi ws s)).
+Proof.
+  intros HPf HPne Hws HA HB.
+  exact (zpi_boundary_on ws rz P s0 HPf HPne Hws HA (consumes_claim_on P rz HB)).
 Qed.
 
 Section ZChain.
@@ -271,18 +333,47 @@ Definition ZCompliant (P : bytes -> Prop) (t : zexec) : Prop :=
     Forall P (ze_ws t k) /\ ClaimsComplete P (ze_rz t k) /\ ConsumesClaim (ze_rz t k) /\
     ZReach (ze_ws t k) (ze_rz t k) (ze_s0 t k) (ze_st t k).
 
+(** HS-F32: the same domain with (B) required only on arrivals.  It is
+    wider ([z_compliant_on]) and the safety theorem still holds on it. *)
+Definition ZCompliantOn (P : bytes -> Prop) (t : zexec) : Prop :=
+  forall k, k <= ze_n t ->
+    Forall P (ze_ws t k) /\ ClaimsComplete P (ze_rz t k) /\ ConsumesClaimOn P (ze_rz t k) /\
+    ZReach (ze_ws t k) (ze_rz t k) (ze_s0 t k) (ze_st t k).
+
+Lemma z_compliant_on (P : bytes -> Prop) t : ZCompliant P t -> ZCompliantOn P t.
+Proof.
+  intros C k Lk. destruct (C k Lk) as (Hws & HA & HB & HR).
+  split; [exact Hws|]. split; [exact HA|].
+  split; [exact (consumes_claim_on P (ze_rz t k) HB)|exact HR].
+Qed.
+
 Definition zobs (t : zexec) : forall k, hop nat := fun k => zpi (ze_ws t k) (ze_st t k).
 
-Theorem hs_conn_reduction (P : bytes -> Prop) :
+Theorem hs_conn_reduction_on (P : bytes -> Prop) :
   (forall u, P u -> SpecFrames u) -> (forall u, P u -> 0 < length u) ->
-  HSNo (ZCompliant P) ze_n zobs.
+  HSNo (ZCompliantOn P) ze_n zobs.
 Proof.
   intros HPf HPne. apply hs_no_of_boundary. intros t C k Lk.
   destruct (C k Lk) as (Hws & HA & HB & HR).
-  exact (zpi_boundary (ze_ws t k) (ze_rz t k) P (ze_s0 t k) HPf HPne Hws HA HB (ze_st t k) HR).
+  exact (zpi_boundary_on (ze_ws t k) (ze_rz t k) P (ze_s0 t k) HPf HPne Hws HA HB
+           (ze_st t k) HR).
+Qed.
+
+Corollary hs_conn_reduction (P : bytes -> Prop) :
+  (forall u, P u -> SpecFrames u) -> (forall u, P u -> 0 < length u) ->
+  HSNo (ZCompliant P) ze_n zobs.
+Proof.
+  intros HPf HPne t C. apply (hs_conn_reduction_on P HPf HPne t (z_compliant_on P t C)).
 Qed.
 
 Definition H1v7 : zexec -> Prop := ZCompliant SpecSends.
+Definition H1v7On : zexec -> Prop := ZCompliantOn SpecSends.
+
+Theorem hs_h1v7_on_no : HSNo H1v7On ze_n zobs.
+Proof. apply hs_conn_reduction_on; [exact spec_sends_frames|exact spec_sends_nonempty]. Qed.
+
+Corollary hs_h1v7_on_not_yes : ~ HSYes H1v7On ze_n zobs.
+Proof. apply hs_no_iff. exact hs_h1v7_on_no. Qed.
 
 Theorem hs_h1v7_no : HSNo H1v7 ze_n zobs.
 Proof. apply hs_conn_reduction; [exact spec_sends_frames|exact spec_sends_nonempty]. Qed.
@@ -298,6 +389,8 @@ Arguments ze_rz {St}.
 Arguments ze_s0 {St}.
 Arguments ze_st {St}.
 Arguments ZCompliant {St}.
+Arguments ZCompliantOn {St}.
+Arguments z_compliant_on {St}.
 Arguments zobs {St}.
 Arguments H1v7 {St}.
 
@@ -513,12 +606,12 @@ Qed.
 
 Corollary z_consumed_exact ws {St} (rz : zreader St) (P : bytes -> Prop) s0 :
   (forall u, P u -> SpecFrames u) -> (forall u, P u -> 0 < length u) ->
-  Forall P ws -> ClaimsComplete P rz -> ConsumesClaim rz ->
+  Forall P ws -> ClaimsComplete P rz -> ConsumesClaimOn P rz ->
   forall s, ZReach ws rz s0 s ->
     firstn (z_pos s) (xs ws) = xs (firstn (length (z_ends s)) ws) /\
     skipn (z_pos s) (xs ws) = xs (skipn (length (z_ends s)) ws).
 Proof.
   intros HPf HPne Hws HA HB s HR.
-  destruct (z_boundary ws rz P s0 HPf HPne Hws HA HB s HR) as (_ & Ep & _).
+  destruct (z_boundary_on ws rz P s0 HPf HPne Hws HA HB s HR) as (_ & Ep & _).
   rewrite Ep. split; [apply xs_take_firstn|apply xs_skip_firstn].
 Qed.
