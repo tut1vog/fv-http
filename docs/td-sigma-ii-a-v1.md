@@ -2,7 +2,7 @@
 
 本文是 TD-Σ 第二阶段第一轮 TD-Σ-II-A 的研究报告，对应任务 TDS11–TDS20，以及两次交叉评审的整改 TDS-F01–TDS-F05（TD-Σ-I）与 TDS-F06–TDS-F10（TD-Σ-II-A）。定理在 `theories/TSFamily.v`（与协议无关）与 `theories/TSProto.v`（D1 上的原型），全部不含公理。登记在 `evidence/td-sigma/ii-a.json`，由 `scripts/check-td-sigma.py` 检查（`make check-td-sigma`）。
 
-本轮没有修改 TD-α v1.0 与 JDC 1.2，没有接触 EB 封存材料，没有重新计算 EV/EVAL 的历史结果，也没有按历史类别或预期答案设计适用关系。LR-III-B 的 `LRHet` 尚未合入，本轮的定理不依赖它；引用的 LR 结论都注明尚未评审或尚未合入（第 12 节）。
+本轮没有修改 TD-α v1.0 与 JDC 1.2，没有接触 EB 封存材料，没有重新计算 EV/EVAL 的历史结果，也没有按历史类别或预期答案设计适用关系。LR-III-B 的 `LRHet` 在本轮期间尚未合入，本轮的定理不依赖它（它后来随 #567 合入，第 12 节的外部工具已改记为 MERGED）。
 
 ## 0. 结论
 
@@ -150,10 +150,10 @@ ANSWERS：子理论所说的话回答该问题（可靠且完整）；EXPRESSIBL
 
 | 编号 | 来源 | 名称 | 用途 | 状态 |
 |---|---|---|---|---|
-| XT-1 | LRHet（PR #567，用户评审通过，尚未合入） | `LRHet.covered_decides`、`LRHet.parts_complete`、`LRHet.ask_order`、`LRHet.ask_more` | 部分理论的互补覆盖：每个对象有某个可靠理论回答即可判定，不要求任何子理论完整。D1 原型中 T1 已完整，用不到；扩大理论族到 D1 之外时是主要工具 | REVIEWED |
-| XT-2 | LRHet（PR #567，用户评审通过，尚未合入） | `LRHet.http_correlation`、`LRHet.each_joint_iff`、`LRHet.red_images`、`LRHet.tuple_exact` | 系统级的关联：只保存各理论的结论会丢失同一执行上同时成立的信息。原型的结论按执行聚合，保留了执行的身份 | REVIEWED |
-| XT-3 | LRHet（PR #567，用户评审通过，尚未合入） | `LRHet.keeps_split`、`LRHet.lost_forever`、`LRHet.http_origin_lost`、`LRHet.keeps_trans` | 公共抽象：先列出须保留的问题；丢失的信息不能由后续抽象恢复。保留原始子理论，以后可以回到原始表示重新提取 | REVIEWED |
-| XT-4 | LRHet（PR #567，用户评审通过，尚未合入） | `LRHet.EncodesPattern`、`LRHet.pattern_not_single`、`LRHet.realizable_iff` | 标签审计（单个标签与标签集合两种编码）与共同对象的实现性；标签检查通过不等于证据独立 | REVIEWED |
+| XT-1 | LRHet（PR #567，用户评审通过，已合入 main） | `LRHet.covered_decides`、`LRHet.parts_complete`、`LRHet.ask_order`、`LRHet.ask_more` | 部分理论的互补覆盖：每个对象有某个可靠理论回答即可判定，不要求任何子理论完整。D1 原型中 T1 已完整，用不到；扩大理论族到 D1 之外时是主要工具 | MERGED |
+| XT-2 | LRHet（PR #567，用户评审通过，已合入 main） | `LRHet.http_correlation`、`LRHet.each_joint_iff`、`LRHet.red_images`、`LRHet.tuple_exact` | 系统级的关联：只保存各理论的结论会丢失同一执行上同时成立的信息。原型的结论按执行聚合，保留了执行的身份 | MERGED |
+| XT-3 | LRHet（PR #567，用户评审通过，已合入 main） | `LRHet.keeps_split`、`LRHet.lost_forever`、`LRHet.http_origin_lost`、`LRHet.keeps_trans` | 公共抽象：先列出须保留的问题；丢失的信息不能由后续抽象恢复。保留原始子理论，以后可以回到原始表示重新提取 | MERGED |
+| XT-4 | LRHet（PR #567，用户评审通过，已合入 main） | `LRHet.EncodesPattern`、`LRHet.pattern_not_single`、`LRHet.realizable_iff` | 标签审计（单个标签与标签集合两种编码）与共同对象的实现性；标签检查通过不等于证据独立 | MERGED |
 
 本轮的定理都不依赖这些名字。登记中它们只出现在 `external_tools` 里，检查脚本拒绝在其他地方引用它们。用户在 LR-III-B 评审中把 SO-16 裁决为「理论工具已交付，具体实例化仍开放」，登记状态为 TOOLS_DELIVERED。
 
