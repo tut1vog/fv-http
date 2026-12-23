@@ -1,0 +1,98 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-179",
+   "left": "Weak：某个与事实相容的解释给出已知结论",
+   "relation": "⟺",
+   "right": "有一个假设，与事实相容，并与事实一起推出结论",
+   "status": "PROVED",
+   "premises": "假设可以是任意谓词；案例的结论已知。限定假设的语言后，只剩右推左",
+   "theorems": [
+    "LRExpl.some_abduction",
+    "LRExpl.jd_weak"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-77"
+   ]
+  },
+  {
+   "id": "LI-180",
+   "left": "Strong：有解释，且所有解释都给出已知结论",
+   "relation": "⟺",
+   "right": "不加任何假设，事实就推出结论，且事实相容",
+   "status": "PROVED",
+   "premises": "案例的结论已知",
+   "theorems": [
+    "LRExpl.every_abduction",
+    "LRExpl.jd_strong"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-77"
+   ]
+  },
+  {
+   "id": "LI-181",
+   "left": "Strong",
+   "relation": "⟺",
+   "right": "有解释，且没有给出相反结论的竞争解释",
+   "status": "PROVED",
+   "premises": "每个解释的判断非此即彼",
+   "theorems": [
+    "LRExpl.no_rival"
+   ],
+   "witness": "—",
+   "sources": []
+  }
+ ],
+ "objects": [
+  {
+   "id": "LY-27",
+   "object": "事实",
+   "formal": "限制哪些解释允许的条件",
+   "meaning": "独立记录的内容，不含待解释的结论",
+   "distinct": "事实不是解释；它的真实性是证据问题"
+  },
+  {
+   "id": "LY-28",
+   "object": "解释",
+   "formal": "事实允许的一个取值 a（E a）",
+   "meaning": "对案例的一种完整解读，例如一条合法执行",
+   "distinct": "解释存在不等于它就是发生过的那一次"
+  },
+  {
+   "id": "LY-29",
+   "object": "判断",
+   "formal": "V a",
+   "meaning": "某个解释之下结论是否成立",
+   "distinct": "同一判断可以来自不同解释"
+  },
+  {
+   "id": "LY-30",
+   "object": "假设",
+   "formal": "事实之外另加的条件 H",
+   "meaning": "为得到结论而补充的内容",
+   "distinct": "假设要登记，不能混入事实"
+  },
+  {
+   "id": "LY-31",
+   "object": "来源",
+   "formal": "支持结论的极小事实集合",
+   "meaning": "结论依赖哪些事实",
+   "distinct": "与机制不同：来源说依据，机制说怎样发生"
+  },
+  {
+   "id": "LY-32",
+   "object": "证明",
+   "formal": "从事实到结论的推导",
+   "meaning": "推导本身，含事实用了几次、怎样合用",
+   "distinct": "来源相同，推导可以不同"
+  }
+ ]
+}
