@@ -874,6 +874,78 @@
    ]
   },
   {
+   "id": "silent-part",
+   "what": "只读了来源的一部分，却说来源没有这项陈述（eb-method/1.1）",
+   "edits": [
+    [
+     [
+      "raw",
+      "texts",
+      2,
+      "range"
+     ],
+     "PART"
+    ]
+   ],
+   "expect": [
+    "REASON"
+   ]
+  },
+  {
+   "id": "silent-part-unread",
+   "what": "只读了一部分，主要原因写未读，没有陈述列为次要原因：允许",
+   "edits": [
+    [
+     [
+      "raw",
+      "texts",
+      2,
+      "range"
+     ],
+     "PART"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-CROSS",
+      "reason"
+     ],
+     {
+      "reason": "NOT_READ",
+      "also": [
+       "SRC_SILENT"
+      ],
+      "evidence": [],
+      "rule": null,
+      "why": "合成：只读了相关章节"
+     }
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-END",
+      "reason"
+     ],
+     {
+      "reason": "NOT_READ",
+      "also": [
+       "SRC_SILENT"
+      ],
+      "evidence": [],
+      "rule": null,
+      "why": "合成：只读了相关章节"
+     }
+    ]
+   ],
+   "expect": []
+  },
+  {
    "id": "revision",
    "what": "修订之后仍写肯定",
    "edits": [

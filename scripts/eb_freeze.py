@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eb_bundle as B
 
 E, eb, load = B.E, B.eb, B.load
-DIR, DOC, GUIDE = B.DIR, "docs/eb-ii-c1-v1.md", E.GUIDE
+DIR, DOC, DOC2, GUIDE = B.DIR, "docs/eb-ii-c1-v1.md", "docs/eb-ii-c2-v1.md", E.GUIDE
 MARK = re.compile(r"<!-- eb4:([\w.-]+) -->(.*?)<!-- /eb4 -->")
 OUT, MISSING = "OUT_OF_SCOPE", "MISSING"
 
@@ -54,6 +54,72 @@ def numbered(salt):
     return {f"ITEM-{n:02}": i for n, i in enumerate(E.order(salt, list(sample())), 1)}
 
 
+def materials():
+    """source -> its state in materials.json, with the places that could be read."""
+    return {s["source"]: s for s in load(DIR + "materials.json")["sources"]}
+
+
+def readable(m, source, locator):
+    s = m.get(source)
+    return s is not None and (s["state"] == "FULL" or s["state"] == "SECTIONS" and locator in s["sections"])
+
+
+def coverage():
+    """registered phenomenon -> FULL, PART or NONE: whether every place that reports it can be read."""
+    m, out = materials(), {}
+    for f in B.MIGRATED.values():
+        raw = load(f)["raw"]
+        source = {t["id"]: t["source"] for t in raw["texts"]}
+        at = {r["id"]: readable(m, source[r["text"]], r["locator"]) for r in raw["reports"]}
+        for p in raw["phenomena"]:
+            ok = [at[r] for r in p["reports"]]
+            out[p["dev_overlap"][0]] = "FULL" if all(ok) else "NONE" if not any(ok) else "PART"
+    return out
+
+
+def ranges(b):
+    """What a coding reads or cites that is not the registered material: [reason].
+    The archived text is found by its hash, whatever the coder calls its source.  A
+    rehearsal is coded on synthetic texts, which are registered nowhere: it is the
+    only grade that skips this."""
+    if b["coding"]["grade"] == "REHEARSAL":
+        return []
+    want = {"FULL": "FULL", "SECTIONS": "PART"}
+    m, out = materials(), []
+    reg = {t["sha256"]: t["source"] for t in load(DIR + "texts.json")["texts"] if t["sha256"]}
+    text = {t["id"]: t for t in b["raw"]["texts"]}
+    for t in b["raw"]["texts"]:
+        s = m.get(reg.get(t["sha256"]))
+        if t["sha256"] is None and m.get(t["source"], {}).get("state") == "NOT_OBTAINED":
+            s = m[t["source"]]                           # nothing to hash: a place in it is cited, nothing is read
+        if s is None:
+            out.append(f"{t['id']}: not a version registered in texts.json and materials.json")
+            continue
+        if t["range"] != want.get(s["state"], "NONE"):
+            out.append(f"{t['id']}: range {t['range']}, but materials.json says {s['state']}")
+        if t["id"] in b["coding"]["read"] and s["state"] not in want:
+            out.append(f"{t['id']}: read, but materials.json says {s['state']}")
+    def outside(tid, locator):
+        t = text.get(tid)
+        source = None if t is None else t["source"] if t["sha256"] is None else reg.get(t["sha256"])
+        return source in m and not readable(m, source, locator)
+    report = {r["id"]: r for r in b["raw"]["reports"]}
+    for f in b["raw"]["facts"]:
+        r = report.get(f["report"])
+        if r and any(outside(r["text"], x) for x in (r["locator"], f["locator"]) if x is not None):
+            out.append(f"{f['id']}: cites {f['locator'] or r['locator']} of {r['text']}, which is not in the range of materials.json")
+    for x in b["raw"]["excerpts"]:
+        if outside(x["text"], x["locator"]):
+            out.append(f"{x['id']}: cites {x['locator']} of {x['text']}, which is not in the range of materials.json")
+    return out
+
+
+def access(b):
+    """The material a coding had: (origin, hash, range) of each text it read."""
+    origin = {s["id"]: s["origin"] for s in b["raw"]["sources"]}
+    return {(origin.get(t["source"]), t["sha256"], t["range"]) for t in b["raw"]["texts"] if t["id"] in b["coding"]["read"]}
+
+
 def refuse(run, salt, pair):
     """Why these two bundles are not material for the registered analysis: [reason]."""
     if not isinstance(run, dict) or set(run) != RUN or run["grade"] not in B.rules()["grades"] or not eb.is_date(run["at"]):
@@ -66,6 +132,7 @@ def refuse(run, salt, pair):
             out.append(f"{name}: migrated or coded from excerpts; its results are recomputed by eb_freeze.py without arguments, it is not material for the experiment")
         elif b["coding"]["grade"] != run["grade"]:
             out.append(f"{name}: coded as {b['coding']['grade']}, but the run is {run['grade']}")
+        out += [f"{name}: {x}" for x in ranges(b)]
         has = [p["item"] for p in b["raw"]["phenomena"]]
         if None in has:
             out.append(f"{name}: {has.count(None)} phenomena without an item number")
@@ -75,6 +142,8 @@ def refuse(run, salt, pair):
             elif n > 1:
                 out.append(f"{name}: {i} is used for {n} phenomena")
         out += [f"{name}: {p['item']} is not the number of {', '.join(p['dev_overlap'])}" for p in b["raw"]["phenomena"] if p["dev_overlap"] and p["item"] in items and items[p["item"]] not in p["dev_overlap"]]
+    if access(pair[0]) != access(pair[1]):
+        out.append("the two codings did not read the same material, so their agreement is not a comparison")
     if pair[0]["coding"]["coder"] == pair[1]["coding"]["coder"]:
         out.append("two codings of one coder say nothing about agreement")
     return out
@@ -173,10 +242,11 @@ def analyse(P, run, salt, a, b, texts=None, F=None):
         raise ValueError("\n".join(bad))
     groups, name = sample(), numbered(salt)
     items = {i: groups[p] for i, p in name.items()}
-    read = lambda x: {(next(s["origin"] for s in x["raw"]["sources"] if s["id"] == t["source"]), t["sha256"], t["range"]) for t in x["raw"]["texts"] if t["id"] in x["coding"]["read"]}
     both = (ca, cb)
+    cover = coverage() if run["grade"] != "REHEARSAL" else {p: "FULL" for p in name.values()}
     out = {"run": {"grade": run["grade"], "method": run["method"], "items": {g: sum(g in ("ALL", x) for x in items.values()) for g in ("ALL", "MAIN", "CONTROL")}},
-           "access": {"same_texts": read(ba) == read(bb), "first": {k: ba["coding"][k] for k in ("access", "labels")}, "second": {k: bb["coding"][k] for k in ("access", "labels")}}}
+           "coverage": {g: {k: sum(cover[name[i]] == k for i in items if g in ("ALL", items[i])) for k in ("FULL", "PART", "NONE")} for g in ("ALL", "MAIN", "CONTROL")},
+           "access": {"same_texts": access(ba) == access(bb), "first": {k: ba["coding"][k] for k in ("access", "labels")}, "second": {k: bb["coding"][k] for k in ("access", "labels")}}}
     out["primary"] = {q: {g: whole(outcomes(ca), outcomes(cb), [i for i in items if g in ("ALL", items[i])], lambda x: x[q] if x else MISSING)
                           for g in ("ALL", *sorted(set(items.values())))} for q in eb.TARGETS}
     cause = lambda c: {c.more[i]["item"]: c.more[i]["scope"]["cause"] for i in c.units}
@@ -429,6 +499,30 @@ def check_experiment(X, say):
         say(f"{GUIDE}: names what a second coder should not see: " + ", ".join(bad))
 
 
+def check_materials(say):
+    """materials.json: every source of the sample once, in a registered state, with
+    places that the sample reports; the coverage it registers is that of the places."""
+    M, T = load(DIR + "materials.json"), {t["source"]: t for t in load(DIR + "texts.json")["texts"]}
+    m = materials()
+    places = {}
+    for f in B.MIGRATED.values():
+        raw = load(f)["raw"]
+        source = {t["id"]: t["source"] for t in raw["texts"]}
+        for r in raw["reports"]:
+            places.setdefault(source[r["text"]], set()).add(r["locator"])
+    if set(m) != set(T) or len(m) != len(M["sources"]):
+        say("materials: not exactly the sources of texts.json")
+    for s, x in m.items():
+        if x["state"] not in M["states"] or (x["state"] == "SECTIONS") != bool(x["sections"]) or not set(x["sections"]) <= places.get(s, set()) or not x["why"]:
+            say(f"materials {s}: state, places or reason")
+        if s in T and (x["state"] == "NOT_OBTAINED") != (T[s]["file"] is None):
+            say(f"materials {s}: obtained in texts.json, or not, but not here")
+    if M["coverage"] != coverage():
+        say("materials: the registered coverage is not that of the places that can be read")
+    if M["version"] != load(DIR + "freeze.json")["version"] or not M["exposures"]:
+        say("materials: another version, or no record of what the coder saw before coding")
+
+
 def check_conformance(say):
     """Every requirement of JD that is in force is met somewhere, or it says who meets it (EB35)."""
     C, have = load(DIR + "conformance.json"), eb.sources_of_requirements()
@@ -457,11 +551,18 @@ def numbers(X, R, C, F):
     A = R["result"]["4 analysis"]
     T = load(DIR + "texts.json")["texts"]
     flat = {"models": len(load(DIR + "models.json")["models"]), "checks": len(B.rules()["checks"]), "texts": len(T), "texts.read": sum(t["file"] is not None for t in T),
-            "items": len(X["sample"]["items"]), "limits": len(B.rules()["domain_limits"]), "frozen": len(F["files"]), "audit": len(C["audit"]), "requirements": len(C["requirements"]), "met": sum(g["state"] == "MET" for g in F["gates"]), "gates": len(F["gates"])}
+            "items": len(X["sample"]["items"]), "limits": len(B.rules()["domain_limits"]), "frozen": len(load(DIR + "freeze-1.json")["files"]), "frozen.now": len(F["files"]), "audit": len(C["audit"]), "requirements": len(C["requirements"]), "met": sum(g["state"] == "MET" for g in F["gates"]), "gates": len(F["gates"])}
     for q in eb.TARGETS:
         p = A["primary"][q]["ALL"]
         flat[f"rehearsal.{q}"] = f"{p['agree']}/{p['n']}"
     flat.update({f"width.{n}": f"{100 * lo:.0f}%" for n, lo in X["analysis"]["width"].items()})
+    M, cover, groups = load(DIR + "materials.json"), coverage(), sample()
+    for k in M["states"]:
+        flat[f"state.{k}"] = sum(s["state"] == k for s in M["sources"])
+    flat["readable"] = flat["state.FULL"] + flat["state.SECTIONS"]
+    for g in ("MAIN", "CONTROL"):
+        for k in ("FULL", "PART", "NONE"):
+            flat[f"cover.{g}.{k}"] = sum(groups[p] == g and v == k for p, v in cover.items())
     return flat
 
 
@@ -483,6 +584,7 @@ def run_checks():
         say("models: no defect for " + ", ".join(sorted(codes - hit)))
     check_experiment(X, say)
     check_conformance(say)
+    check_materials(say)
     if rehearse(R["spec"]) != R["result"]:
         say("rehearsal.json is not what the steps give; run eb_freeze.py --write")
     if F["status"] not in ("CANDIDATE", "FROZEN") or F["status"] == "FROZEN" and any(g["state"] != "MET" for g in F["gates"] if g["for"] == "CONTRACT"):
@@ -490,12 +592,17 @@ def run_checks():
     for f, h in F["files"].items():
         if sha(f) != h:
             say(f"freeze: {f} changed; follow the policy of freeze.json, then run eb_freeze.py --write")
-    with open(eb.path(DOC), encoding="utf-8") as f:
-        text = f.read()
     flat = numbers(X, R, C, F)
-    for k, v in MARK.findall(text):
-        if str(flat.get(k)) != v:
-            say(f"{DOC}: {k} is {flat.get(k)}, not {v}")
+    for doc in (DOC2, DOC):
+        with open(eb.path(doc), encoding="utf-8") as f:
+            text = f.read()
+        for k, v in MARK.findall(text):
+            if str(flat.get(k)) != v:
+                say(f"{doc}: {k} is {flat.get(k)}, not {v}")
+        if doc == DOC2:
+            for i in ["EB41", F["version"], *load(DIR + "materials.json")["states"], *(s["source"] for s in load(DIR + "materials.json")["sources"])]:
+                if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", text):
+                    say(f"{DOC2}: does not name {i}")
     names = [*codes, *(g["id"] for g in F["gates"]), *(f"EB{n}" for n in range(31, 41)), "EB-F15", "EB-F16", "EB-F17", "EB-F18", *B.rules()["grades"], *B.rules()["scope_grounds"], *X["disagreements"], *(a["id"] for a in C["audit"])]
     for i in names:
         if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", text):
