@@ -21,7 +21,9 @@
       system.  The system entry takes TD-α v1.0 evidence for a system and
       the proof that the run belongs to it; it still needs the run.
       [v_exec_no_sys], [v_sys_no_rec]: removing the other fact changes
-      neither verdict, so the two kinds of judgement stay apart.
+      neither verdict, so the two kinds of judgement stay apart;
+      [exec_sys_consistent]: they never answer oppositely, and an answer of
+      either is the answer of the family ([exec_answer_all], [sys_answer_all]).
     - TDS53 [explain_correct]: the computed verdict is the outcome of
       [TSEval.D1] — not applicable, no answer, or an answer — and never a
       conflict; [explain_iff]: conversely each outcome gives its verdict.
@@ -302,6 +304,35 @@ Module Out.
 
   Theorem sys_entry_no_exec r s q : v_exec (explain_sys r s q) = V_NOT_APPLICABLE.
   Proof. reflexivity. Qed.
+
+  Lemma in_said_kind q x k b : verdict_of (of_kind k (entries_of q x)) = V_ANSWER b ->
+    exists i w, In i all /\ kind_of i = k /\ step q x i = Said b w.
+  Proof.
+    unfold verdict_of. intros H. apply combine_answer in H as (_ & I). apply in_flat_map in I as (en & Ie & Ib).
+    unfold of_kind in Ie. apply filter_In in Ie as (Ie & K). unfold entries_of in Ie.
+    apply in_map_iff in Ie as (i & <- & Ii). cbn in Ib, K. destruct (step q x i) as [b' w|] eqn:S; [|contradiction].
+    destruct Ib as [<-|[]]. exists i, w. split; [exact Ii|split; [destruct (kind_of i), k; first [reflexivity|discriminate]|exact S]].
+  Qed.
+
+  (** TI-01 [consistency]: an answer of either kind is the answer of the
+      whole family, so the two kinds never answer oppositely. *)
+  Theorem exec_answer_all q x b : v_exec (explain q x) = V_ANSWER b -> v_all (explain q x) = V_ANSWER b.
+  Proof.
+    intros H. apply in_said_kind in H as (i & w & I & _ & S). apply step_said in S as (A & H).
+    apply (proj2 (proj2 (explain_iff q x))). apply (answer_by i); assumption.
+  Qed.
+
+  Theorem sys_answer_all q x b : v_sys (explain q x) = V_ANSWER b -> v_all (explain q x) = V_ANSWER b.
+  Proof.
+    intros H. apply in_said_kind in H as (i & w & I & _ & S). apply step_said in S as (A & H).
+    apply (proj2 (proj2 (explain_iff q x))). apply (answer_by i); assumption.
+  Qed.
+
+  Theorem exec_sys_consistent q x b b' :
+    v_exec (explain q x) = V_ANSWER b -> v_sys (explain q x) = V_ANSWER b' -> b = b'.
+  Proof.
+    intros E S. apply exec_answer_all in E. apply sys_answer_all in S. rewrite E in S. injection S as ->. reflexivity.
+  Qed.
 
   (** ** TDS54: complete records on raw inputs *)
   Theorem out_skip2 : explain_exec JDDomain.skip2 CQC = Some (Out CQC
