@@ -10,7 +10,7 @@
    "id": "LH-05",
    "property": "表达能力",
    "cells": [
-    "保持，每个子理论单射嵌入",
+    "保持，每个子理论单射嵌入；回答范围取并",
     "保持，并增加关联",
     "不变",
     "只保持列明的答案"
@@ -43,14 +43,15 @@
    "id": "LH-07",
    "property": "完整等价性",
    "cells": [
-    "每个对象都有适用且完整的子理论时保持",
+    "每个对象都有子理论给出确定回答时保持；各子理论不必完整",
     "对成对的问题完整",
     "能判断有没有共同对象",
     "对列明的答案保持"
    ],
    "premise": "覆盖；否则有对象得不到回答",
    "theorems": [
-    "LRHet.union_decides",
+    "LRHet.covered_decides",
+    "LRHet.parts_complete",
     "LRHet.tuple_exact",
     "LRHet.red_empty",
     "LRHet.keeps_split"
@@ -65,11 +66,11 @@
     "为空与否不能由各自可判定得到",
     "给出可计算的公共表示时保持"
    ],
-   "premise": "见 LI-109、LI-110、LI-127",
+   "premise": "见 LI-109、LI-110、LI-127；后两项只证明了归约",
    "theorems": [
-    "LRHet.union_decides",
-    "LRHet.oracle_family",
-    "LRHet.joint_undecidable"
+    "LRHet.covered_decides",
+    "LRHet.oracle_not_computable",
+    "LRHet.joint_not_computable"
    ]
   },
   {

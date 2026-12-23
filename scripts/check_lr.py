@@ -36,7 +36,8 @@ docs/lr-v4.md, LR31-LR40, and docs/lr-v5.md, LR41-LR50) against their registries
     four questions are answered; advice to TD and JD names
     registered relations and the ruling on it;
   - round 5: every external theory gives its own question and conditions; a
-    REFUTED relation names its witness as well; every structure is judged for
+    REFUTED relation names its witness as well, and a proved reduction
+    the premise on which its conclusion rests; every structure is judged for
     every property and every tool for every object; LR41-LR50, the five
     questions and the final one are answered;
   - the report names every claim, correspondence and reference, and gives
@@ -668,7 +669,7 @@ FIELDS5 = {
     "properties": ["id", "property", "cells", "premise", "theorems"],
     "matrix": FIELDS4["matrix"],
     "answers": FIELDS4["answers"],
-    "advice": ["id", "to", "item", "proposal", "evidence"],
+    "advice": FIELDS4["advice"],
 }
 
 
@@ -723,12 +724,12 @@ def check5(reg, doc, earlier):
         s = x["status"]
         if s not in com["status"]:
             err(f"{x['id']}: unknown status {s}")
-        if (s in {"PROVED", "REFUTED"}) != bool(x["theorems"]):
+        if (s != "OPEN") != bool(x["theorems"]):
             err(f"{x['id']}: {s} {'names a theorem' if x['theorems'] else 'names no theorem'}")
-        if s == "OPEN" and x["premises"] in NOTHING:
-            err(f"{x['id']}: OPEN does not say what is missing")
-        if s == "REFUTED" and x["witness"] in NOTHING:
-            err(f"{x['id']}: REFUTED without its witness")
+        if s in {"OPEN", "REDUCTION_PROVED"} and x["premises"] in NOTHING:
+            err(f"{x['id']}: {s} does not say what is missing")
+        if s in {"REFUTED", "REDUCTION_PROVED"} and x["witness"] in NOTHING:
+            err(f"{x['id']}: {s} without its witness")
     for x in part["properties"]:
         if len(x["cells"]) != len(pre["structures"]):
             err(f"{x['id']}: not one answer for each structure")
@@ -742,9 +743,11 @@ def check5(reg, doc, earlier):
     for x in part["advice"]:
         if x["to"] not in {"TD", "JD"}:
             err(f"{x['id']}: advice to {x['to']}")
+        if x["ruling"] not in dec["rulings"]:
+            err(f"{x['id']}: unknown ruling {x['ruling']}")
     judged = [i for x in dec["assessments"] for i in x["items"]]
     for x in part["implications"]:
-        if judged.count(x["id"]) != (x["status"] in {"PROVED", "REFUTED"}):
+        if judged.count(x["id"]) != (x["status"] != "OPEN"):
             err(f"{x['id']}: {x['status']}, assessed {judged.count(x['id'])} times")
     for x in dec["assessments"]:
         errs.extend(novelty_errors(x["items"][0], x, dec["independent_review"]))
@@ -754,7 +757,7 @@ def check5(reg, doc, earlier):
         row.setdefault(m[1], m[0])
     shown = {"implications": ["left", "right", "status", "premises", "witness"], "objects": ["symbol", "duty"],
              "labels": ["use", "verdict_task", "explain_task"], "conditions": ["condition"], "stages": ["keeps", "loses"],
-             "properties": ["cells", "premise"], "matrix": ["verdicts"], "answers": ["answer"], "advice": ["proposal"],
+             "properties": ["cells", "premise"], "matrix": ["verdicts"], "answers": ["answer"], "advice": ["proposal", "ruling"],
              "bibliography": ["original", "conditions", "problem", "transfer", "obstacle"]}
     for k, xs in part.items():
         for x in xs:

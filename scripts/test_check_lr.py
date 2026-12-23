@@ -352,6 +352,14 @@ class Defects5(unittest.TestCase):
         self.reg["decisions"]["answers"].pop()
         self.assertIn("no answer for FINAL", self.errors())
 
+    def test_reduction_without_its_premise(self):
+        self.implication("REDUCTION_PROVED")["premises"] = "—"
+        self.assertIn("REDUCTION_PROVED does not say what is missing", self.errors())
+
+    def test_ruling_differs_from_report(self):
+        self.reg["decisions"]["advice"][1]["ruling"] = "ACCEPTED"
+        self.assertIn("LE-10: docs/lr-v5.md does not give", self.errors())
+
     def test_label_rule_differs_from_report(self):
         self.reg["theory-objects"]["labels"][4]["use"] = "可以"
         self.assertIn("LX-05: docs/lr-v5.md does not give", self.errors())
@@ -362,7 +370,7 @@ class Defects5(unittest.TestCase):
 
     def test_not_assessed(self):
         self.reg["decisions"]["assessments"][0]["items"].pop()
-        self.assertIn("LI-126: PROVED, assessed 0 times", self.errors())
+        self.assertIn("LI-138: PROVED, assessed 0 times", self.errors())
 
 
 if __name__ == "__main__":
