@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """Tests of scripts/check-td-sigma.py: each defect put into the registries is reported."""
-import copy, importlib.util, os, unittest
+import copy, importlib.util, json, os, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4, self.report5 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -689,6 +689,80 @@ class Defects(unittest.TestCase):
     def test_v03_report_missing(self):
         self.report5 = self.report5.replace("MC-6", "MC6")
         self.assertIn("does not name MC-6", self.errors())
+
+    # TD-Σ v0.4
+    def test_v04_snapshot_differs(self):
+        self.reg["v04"]["iv_snapshot"]["Leaves"] = "Definition Leaves := True."
+        self.assertIn("TSIV.Leaves is not the text of", self.errors())
+
+    def test_v04_output_wrong(self):
+        next(x for x in self.reg["v04"]["record_outputs"] if x["record"] == "ER-7" and x["asked"] == "CQC")["v_all"] = "V_ANSWER false"
+        self.assertIn("v04 output ER-7 CQC: V_ANSWER false is not what the target gives", self.errors())
+
+    def test_v04_output_other_record(self):
+        next(x for x in self.reg["v04"]["record_outputs"] if x["record"] == "ER-6" and x["asked"] == "CQC")["record"] = "ER-7"
+        self.assertIn("is not about this record", self.errors())
+
+    def test_v04_closure_forbidden(self):
+        self.reg["v04"]["closure"]["forbidden"].append("JCLocal.t1_cross")
+        self.assertIn("the execution path reaches JCLocal.t1_cross", self.errors())
+
+    def test_v04_closure_proved(self):
+        self.reg["v04"]["closure"]["status"] = "PROVED"
+        self.assertIn("at most CONDITIONAL", self.errors())
+
+    def test_v04_interface_none_in_family(self):
+        next(x for x in self.reg["v04"]["model_explanations"] if x["cls"] == "HC-05")["interface"] = "NONE"
+        self.assertIn("v04 model explanation HC-05: a member has an interface exactly when", self.errors())
+
+    def test_v04_unique_without_settled(self):
+        next(x for x in self.reg["v04"]["iv_correspondence"] if x["id"] == "IVC-2")["td"].append("TSIV.reads_unique")
+        self.assertIn("v04 IVC-2: uniqueness needs Settled", self.errors())
+
+    def test_v04_example_answered(self):
+        self.reg["v04"]["example"]["result"] = "ANSWERED"
+        self.assertIn("an answer with a missing fact", self.errors())
+
+    def test_v04_plan_merged(self):
+        self.reg["v04"]["plan"] = self.reg["v04"]["plan"][:1]
+        self.assertIn("ET-VERDICT and ET-EXPLAIN separately", self.errors())
+
+    def test_v04_bool_is_not_a_number(self):
+        # TDS-F30: JSON true is an int in Python, not a natural number
+        src = json.loads(open(os.path.join(ts.REPO, "evidence/td-sigma/et-verdict/records.json")).read())
+        src["records"][0]["wr"][0][0] = True
+        old = ts.read
+        ts.read = lambda p: json.dumps(src) if p.endswith("records.json") else old(p)
+        try:
+            self.assertIn("v04 record ER-1: wr is a list of pairs", self.errors())
+        finally:
+            ts.read = old
+
+    def test_v04_unknown_question(self):
+        self.reg["v04"]["record_outputs"][0]["asked"] = "CQX"
+        self.assertIn("the question is CQC or CQE", self.errors())
+
+    def test_v04_bytes_without_leaves(self):
+        x = next(x for x in self.reg["v04"]["iv_correspondence"] if x["id"] == "IVC-2")
+        x["iv"] = []
+        x["td"] = ["TSIV.reads_bytes"]
+        self.assertIn("v04 IVC-2: the octets need Leaves from IV", self.errors())
+
+    def test_v04_instantiation_claimed(self):
+        self.reg["v04"]["iv_correspondence"][0]["levels"]["instantiation"] = "PROVED"
+        self.assertIn("the instantiation is not mechanized here", self.errors())
+
+    def test_v04_scope_unestablished_with_proof(self):
+        next(x for x in self.reg["v04"]["scope"] if x["id"] == "SC-4")["ref"] = "TSIV.reads_unique"
+        self.assertIn("v04 SC-4: what is not established cites no theorem", self.errors())
+
+    def test_v04_mapping_changed(self):
+        self.reg["v04"]["evaluator_input"]["mapping"][2]["answer"] = "SAFE"
+        self.assertIn("the mapping of verdicts to answers", self.errors())
+
+    def test_v04_short_hash(self):
+        self.reg["v04"]["iv_snapshot"]["sha"] = "38d83f6"
+        self.assertIn("the full hash of the version is missing", self.errors())
 
 
 if __name__ == "__main__":
