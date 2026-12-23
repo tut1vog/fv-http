@@ -128,7 +128,7 @@ JD-II 与 JD-III 主要是构造与证明，不等独立编码。JD-IV 要等，
 - OQ-13（RV-3）选 B：保留在评价范围，区分执行事实与系统主张（RQ-26）。
 - OQ-14（RV-5）选 A：接受条件解释，与原始主张分列公布（RQ-24、RQ-27）。
 
-候选评价契约随之修订为 `jdc-contract/1.2`（[`jdc-contract-v1.md`](jdc-contract-v1.md)），1.1 保留为历史版本（[`jdc-contract-v1.1.md`](jdc-contract-v1.1.md)）。
+候选评价契约随之修订为 `jdc-contract/1.2`（[`jdc-contract-v1.md`](jdc-contract-v1.md)），1.1 保留为历史版本（[`jdc-contract-v1.1.md`](jdc-contract-v1.1.md)）。研究负责人 2026-12-23 确认向后兼容过渡：按 1.1 的已有提交、比较与冻结（包括 TD-α v1.0）继续有效，新的提交与比较适用 1.2；1.2 正式启用。
 
 **待定：**
 
