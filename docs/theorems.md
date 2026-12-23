@@ -2784,6 +2784,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSEval.D1.system_out` | 没有执行记录时，TD-α v1.0 的 Guaranteed 判定回答两个目标都不发生 | decideAlpha 为 Guaranteed |
 | `TSEval.Pair.rfc_pair_out`、`TSEval.Pair.cl0_pair_out` | 两跳问题的两个方向：RFC 后端不可能，cl0_all 偏差后端可能 | — |
 
+## 输出记录 TD-Σ v0.3（TDS51–TDS54）
+
+见 [`td-sigma-v0.3.md`](td-sigma-v0.3.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSOut.legalb_spec`、`TSOut.Out.explain_exec_refuses` | 合法性可判定；执行入口恰好拒绝不合法的输入 | — |
+| `TSOut.Out.step_said`、`TSOut.Out.step_complete`、`TSOut.Out.sd_not_kept` | 记录中的每一个回答都是成员真正说的话；MT1、MTDB、MTDA 的回答都进入记录，MSD 的不进入 | — |
+| `TSOut.Out.explain_correct`、`TSOut.Out.explain_iff` | 计算出的判断就是 TSEval.D1 的结果；从不是冲突 | — |
+| `TSOut.Out.v_exec_no_sys`、`TSOut.Out.v_sys_no_rec`、`TSOut.Out.exec_sys_consistent` | 执行判断与系统判断分开计算，两者都回答时相同；`TSOut.Out.exec_without_sys`：一个回答、另一个未决是可能的 | — |
+| `TSOut.Out.out_skip2` 等九个实例 | 原始输入上的完整记录 | `out_system` 等需要 decideAlpha 的判定 |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
