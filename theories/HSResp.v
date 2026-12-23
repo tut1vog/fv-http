@@ -27,33 +27,51 @@
       in progress; interim responses never run ahead of the final-response
       progress; [l_fin] never passes the number of committed requests by
       more than one.
-    - [l_final_before_commit] (HS102, HS104): the 10.1.1 case is
-      reachable - a final response for a request that has not been
-      committed.  So the model does not presuppose response-after-commit.
-    - [l_close_always] (HS103): the "or close the connection" branch of
-      9.3 is available in every state.
-    - [l_reuse_body_read] (HS103, HS107): and the other branch is a
-      theorem.  If request i has been answered and a later request has been
-      committed on the same connection, request i's bytes - head and
-      content - were logically consumed in full.  This is the lifecycle
-      statement HS-F34 said was *not* established in HS-III-D, now that
-      responses and reuse exist in the model.
+    - [l_final_before_commit], [l_final_after_read] (HS102, HS104): a
+      final response for a request that has not been committed is
+      reachable, so the model does not presuppose response-after-commit.
+      It is *not* RFC 9110 10.1.1's case: there is no head-parse event
+      here, so "the method, the target and the complete head have been
+      received" cannot be stated (HS-O17, HS-F47).
+    - [l_close_available] (HS103): the close *action* is available in every
+      state.  That is not 9.3's obligation to close (HS-O18, HS-F48).
+    - [l_committed_consumed] (HS107), [l_consumed_before_next]: every
+      committed request's bytes - head and content - were logically
+      consumed in full.  HS-F46: this is a consequence of the boundary
+      invariant and carries no response premise, so it is *not* the
+      lifecycle statement HS-F34 said was missing; that one needs an event
+      for the reuse decision itself (HS-O18, HS-IV-C2).
     - [lpi], [lpi_resp_blind] (HS105): the SD observation is the H1-v8 one
       composed with the projection that forgets the response fields.
       Responses do not enter [SDCore.ChainSmuggling]'s observation; the
       map is not reinterpreted.
-    - [rreach_to_lreach], [lreach_to_rreach] (HS106): every HS-IV-B
-      execution embeds, and every lifecycle execution projects back.
+    - [rreach_to_lreach], [lreach_to_rreach] (HS106), [life_rel_same_obs]
+      (HS-F50): every HS-IV-B execution embeds, every lifecycle execution
+      projects back, and the two domains have the same observation set,
+      hop by hop - which is what "the response events do not change what SD
+      1.0 sees" means precisely.
     - [l_boundary] (HS107), [hs_resp_nonvacuous] (HS108),
       [hs_resp_no] (HS109): the boundary invariant transfers, the domain is
       non-empty with responses actually sent, and the third binary
       conclusion holds with no additional safety condition.
 
+    What the response events do *not* yet do (HS-F49): they do not change
+    any request-direction state.  No step of the request side has a
+    response premise, there is no event by which a response triggers a
+    change in request processing, and there is no connection-reuse decision
+    event of its own.  So what this file establishes is the conservativity
+    of the response extension: adding the interim and final response events
+    defined here, with their ordering constraints, keeps SD 1.0's request
+    boundary safety with no additional safety assumption, under the
+    unchanged request execution semantics of HS-IV-B.
+
     Open (HS110): the model does not require that the request a response
     answers has begun arriving (there is no head-parse event), so
     answering "the next request" is permitted even when no bytes of it are
-    there (HS-O17).  Expect/100-continue semantics, early request
-    termination, close/write races, CONNECT and upgrade are HS-IV-C2. *)
+    there (HS-O17); and RFC 9112 9.3's obligation itself - read the content
+    or close - is not stated, only the availability of each branch
+    (HS-O18).  Expect/100-continue semantics, early request termination,
+    close/write races, CONNECT and upgrade are HS-IV-C2. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Prefix Main Ambiguity H1Ser FwdSer ReqFwd
@@ -128,8 +146,14 @@ Definition LInit (s : lst) : Prop := s = LS 0 0 0 0 [] true [] 0.
 Definition LReach (ws : list bytes) (R : rrel) : lst -> Prop :=
   Reach lst LEv LInit (LStep ws R).
 
-(** ** HS103: the "or close the connection" branch is always available *)
-Lemma l_close_always ws R s :
+(** ** HS103: closing is available in every state
+
+    HS-F48: this says the close *action* is available
+    ([forall s, exists s', s -Close-> s']), which is RFC 9112 9.6.  It is
+    *not* RFC 9112 9.3's obligation: "available to close" and "must close
+    in this situation" are different propositions, and the second is not
+    established here (HS-O18). *)
+Lemma l_close_available ws R s :
   LStep ws R s LClose
     (LS (l_sent s) (l_deliv s) (l_read s) (l_pos s) (l_ends s) false
         (l_prov s) (l_fin s)).
@@ -170,14 +194,48 @@ Proof.
   - intros i Hi. rewrite Forall_forall in Hp. exact (Hp i Hi).
 Qed.
 
-(** ** HS102, HS104: a final response may precede the commit (RFC 9110 10.1.1)
+(** ** HS102, HS104: a final response may precede the commit
 
-    Nothing in the model forces a response to come after the request it
-    answers has been fully received and committed. *)
+    HS-F47: read this for exactly what it says.  Nothing in the model
+    forces a response to come after the request it answers has been
+    committed - not even after a single byte has arrived, and not even when
+    [ws] is empty.  So it establishes that *the model permits a final
+    response before the commit*; it does **not** establish that an early
+    response in RFC 9110 10.1.1's sense - where the method, the target and
+    the complete head have been received - has a formal execution here.
+    There is no head-parse event in this model (HS-O17), so that case
+    cannot yet be stated. *)
 Theorem l_final_before_commit ws R : LReach ws R (LS 0 0 0 0 [] true [] 1).
 Proof.
   eapply RNext; [apply RInit; reflexivity|].
   exact (LS_final ws R (LS 0 0 0 0 [] true [] 0) eq_refl ltac:(cbn; lia)).
+Qed.
+
+(** Closer to 10.1.1, though still short of it: the whole stream has been
+    written, delivered and physically read, nothing has been committed, and
+    a final response goes out.  The bytes of the request *are* there; what
+    is missing is the event that says its head has been parsed. *)
+Theorem l_final_after_read ws R :
+  LReach ws R (LS (length (xs ws)) (length (xs ws)) (length (xs ws)) 0 [] true [] 1).
+Proof.
+  assert (R1 : LReach ws R (LS (length (xs ws)) 0 0 0 [] true [] 0)).
+  { eapply RNext; [apply RInit; reflexivity|].
+    exact (LS_write ws R (LS 0 0 0 0 [] true [] 0) (length (xs ws)) eq_refl
+             ltac:(cbn; lia)). }
+  assert (R2 : LReach ws R
+                 (LS (length (xs ws)) (length (xs ws)) 0 0 [] true [] 0)).
+  { eapply RNext; [exact R1|].
+    exact (LS_deliver ws R (LS (length (xs ws)) 0 0 0 [] true [] 0)
+             (length (xs ws)) eq_refl ltac:(cbn; lia)). }
+  assert (R3 : LReach ws R
+                 (LS (length (xs ws)) (length (xs ws)) (length (xs ws)) 0 [] true [] 0)).
+  { eapply RNext; [exact R2|].
+    exact (LS_read ws R (LS (length (xs ws)) (length (xs ws)) 0 0 [] true [] 0)
+             (length (xs ws)) eq_refl ltac:(cbn; lia)). }
+  eapply RNext; [exact R3|].
+  exact (LS_final ws R
+           (LS (length (xs ws)) (length (xs ws)) (length (xs ws)) 0 [] true [] 0)
+           eq_refl ltac:(cbn; lia)).
 Qed.
 
 (** ** HS106: the lifecycle model and the HS-IV-B model *)
@@ -263,18 +321,33 @@ Proof.
   apply xs_firstn_le.
 Qed.
 
-(** If request [i] has been answered and a later request has been committed
-    on the same connection, request [i] was logically consumed in full -
-    head and content.  RFC 9112 9.3's other branch, closing, is
-    [l_close_always]. *)
-Theorem l_reuse_body_read ws R s :
+(** HS-F46: what is actually proved here is about *commits*, not about
+    responses.  Every committed request has been logically consumed in
+    full - head and content.  The response bookkeeping plays no part in the
+    proof, and the statement carries no response premise. *)
+Theorem l_committed_consumed ws R s :
   (forall x m rest, R x m rest -> RelRfc x m rest) -> Forall SpecSends ws ->
   LReach ws R s ->
-  forall i, i < l_fin s -> S i <= length (l_ends s) -> xlen (S i) ws <= l_pos s.
+  forall i, S i <= length (l_ends s) -> xlen (S i) ws <= l_pos s.
 Proof.
-  intros HP Hws HR i _ Li.
+  intros HP Hws HR i Li.
   destruct (l_boundary ws R s HP Hws HR) as (_ & Ep & _).
   rewrite Ep. exact (xlen_mono (S i) (length (l_ends s)) ws Li).
+Qed.
+
+(** The connection-reuse reading of it, with the index condition that
+    actually says "a later request was committed as well": request [i] has
+    been answered and request [i+1] is committed, so the connection was
+    reused.  Note that this still follows from the boundary invariant
+    alone; the premise [i < l_fin s] is not used, which is exactly why RFC
+    9112 9.3's obligation is *not* established by it (HS-O18, HS-IV-C2). *)
+Corollary l_consumed_before_next ws R s :
+  (forall x m rest, R x m rest -> RelRfc x m rest) -> Forall SpecSends ws ->
+  LReach ws R s ->
+  forall i, i < l_fin s -> S (S i) <= length (l_ends s) -> xlen (S i) ws <= l_pos s.
+Proof.
+  intros HP Hws HR i _ Li.
+  exact (l_committed_consumed ws R s HP Hws HR i ltac:(lia)).
 Qed.
 
 (** ** HS109: the lifecycle domain and the third binary conclusion *)
@@ -354,4 +427,54 @@ Proof.
     split; [exact ws0_sends|]. split; [intros x m rest H; exact H|exact ls_full_reach]. }
   split; [exact C|]. destruct hs_h1v8_nonvacuous as (_ & Hlen & Hns).
   split; [exact Hlen|]. split; [exact Hns|]. split; reflexivity.
+Qed.
+
+(** ** HS-F50: the two execution domains observe the same hops
+
+    HS-F42 gave this for HS-IV-B at the level of the observation sets of
+    [ProtoExec] and [RelExec].  The same holds one level up, between
+    [RelExec] and [LifeExec], and it is what "the response events do not
+    change what SD 1.0 sees" means precisely: every lifecycle execution has
+    a relation execution with the same hop count and the same observation
+    at every hop, and conversely. *)
+Definition rexec_of_life (t : lexec) : rexec :=
+  RE (le_n t) (le_ws t) (le_R t) (fun k => c_of_l (le_st t k)).
+
+Definition lexec_of_rel (t : rexec) : lexec :=
+  LE (re_n t) (re_ws t) (re_R t) (fun k => l_of_c (re_st t k)).
+
+Theorem life_in_rel t :
+  LifeExec t ->
+  RelExec (rexec_of_life t) /\ re_n (rexec_of_life t) = le_n t /\
+  (forall k, robs (rexec_of_life t) k = lobs t k).
+Proof.
+  intros C. split; [|split; [reflexivity|intros k; reflexivity]].
+  intros k Lk. destruct (C k Lk) as (Hws & HP & HR).
+  cbn [re_ws re_R re_st rexec_of_life].
+  split; [exact Hws|]. split; [exact HP|].
+  exact (lreach_to_rreach (le_ws t k) (le_R t k) (le_st t k) HR).
+Qed.
+
+Theorem rel_in_life t :
+  RelExec t ->
+  LifeExec (lexec_of_rel t) /\ le_n (lexec_of_rel t) = re_n t /\
+  (forall k, lobs (lexec_of_rel t) k = robs t k).
+Proof.
+  intros C. split; [|split; [reflexivity|intros k; reflexivity]].
+  intros k Lk. destruct (C k Lk) as (Hws & HP & HR).
+  cbn [le_ws le_R le_st lexec_of_rel].
+  split; [exact Hws|]. split; [exact HP|].
+  exact (rreach_to_lreach (re_ws t k) (re_R t k) (re_st t k) HR).
+Qed.
+
+(** The observation sets are therefore equal, in both directions. *)
+Theorem life_rel_same_obs :
+  (forall t, LifeExec t ->
+     exists t', RelExec t' /\ re_n t' = le_n t /\ forall k, robs t' k = lobs t k) /\
+  (forall t, RelExec t ->
+     exists t', LifeExec t' /\ le_n t' = re_n t /\ forall k, lobs t' k = robs t k).
+Proof.
+  split; intros t C.
+  - exists (rexec_of_life t). exact (life_in_rel t C).
+  - exists (lexec_of_rel t). exact (rel_in_life t C).
 Qed.
