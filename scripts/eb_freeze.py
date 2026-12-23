@@ -403,7 +403,8 @@ def rehearse(spec):
     seals = [B.commit(b, n) for b, n in zip((first, second), nonce)]
     late = eb.edited(second, spec["late"])               # a changed mind after the exchange
     out["3 exchange"] = {"as committed": [B.commit(b, n) == s for b, n, s in zip((first, second), nonce, seals)], "changed afterwards": B.commit(late, nonce[1]) == seals[1]}
-    out["4 analysis"] = analyse(P, run, salt, (good(first), first), (good(second), second), texts)
+    by_hash = {hashlib.sha256(v.encode()).hexdigest(): v for v in texts.values()}   # the archive is looked up by hash (EB-F21)
+    out["4 analysis"] = analyse(P, run, salt, (good(first), first), (good(second), second), by_hash)
     a = recount(signed(signed(first, "EU-1", "Q-CROSS", "P-REV", "2026-01-12"), "EU-4", "Q-CROSS", "P-REV", "2026-01-12"), "2026-01-12", "REVIEW", "复核")
     b = recount(signed(second, "EU-B4", "Q-CROSS", "P-REV", "2026-01-12"), "2026-01-12", "REVIEW", "复核")
     ca, cb = good(a), good(b)
@@ -660,7 +661,7 @@ def main(argv):
             for t in load(DIR + "texts.json")["texts"]:
                 if t["file"]:
                     with open(os.path.join(argv[5], t["file"] + ".txt"), encoding="utf-8", newline="") as f:
-                        texts[t["source"]] = f.read()
+                        texts[t["sha256"]] = f.read()
         print(json.dumps(analyse(B.rules(), run, salt, *pair, texts), ensure_ascii=False, indent=1))
         return 0
     if argv == ["--write"]:

@@ -1,0 +1,4376 @@
+{
+ "schema": "eb-bundle/3",
+ "version": "second-coding-1",
+ "synthetic": false,
+ "dataset": "EB-DEV",
+ "contract": "eb-protocol/3",
+ "raw": {
+  "families": [],
+  "sources": [
+   {
+    "id": "SRC-01",
+    "title": "T-Reqs: HTTP Request Smuggling with Differential Fuzzing",
+    "origin": "https://swsprec.com/papers/treqs.pdf",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "FIRST_HAND"
+   },
+   {
+    "id": "SRC-02",
+    "title": "HTTP Request Smuggling in 2020 - New Variants, New Defenses and New Challenges",
+    "origin": "https://i.blackhat.com/USA-20/Wednesday/us-20-Klein-HTTP-Request-Smuggling-In-2020-New-Variants-New-Defenses-And-New-Challenges-wp.pdf",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "FIRST_HAND"
+   },
+   {
+    "id": "SRC-03",
+    "title": "July 7th 2022 Security Releases",
+    "origin": "https://nodejs.org/en/blog/vulnerability/july-2022-security-releases",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "MAINTAINER"
+   },
+   {
+    "id": "SRC-04",
+    "title": "The HTTP Garden: Discovering Parsing Vulnerabilities in HTTP/1.1 Implementations by Differential Fuzzing of Request Streams",
+    "origin": "https://arxiv.org/pdf/2405.17737",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "FIRST_HAND"
+   },
+   {
+    "id": "SRC-05",
+    "title": "The Silent Danger in HTTP: Identifying HTTP Desync Vulnerabilities with Gray-box Testing",
+    "origin": "https://www.usenix.org/system/files/usenixsecurity25-mu.pdf",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "FIRST_HAND"
+   },
+   {
+    "id": "SRC-06",
+    "title": "HTTP Request Synchronization Defeats Discrepancy Attacks",
+    "origin": "https://arxiv.org/pdf/2510.09952",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "FIRST_HAND"
+   },
+   {
+    "id": "SRC-07",
+    "title": "Browser-Powered Desync Attacks: A New Frontier in HTTP Request Smuggling",
+    "origin": "https://portswigger.net/research/browser-powered-desync-attacks",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "FIRST_HAND"
+   },
+   {
+    "id": "SRC-08",
+    "title": "CVE-2022-32215 record",
+    "origin": "https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/32xxx/CVE-2022-32215.json",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "SECOND_HAND"
+   },
+   {
+    "id": "SRC-09",
+    "title": "HTTP/1.1 must die: the desync endgame",
+    "origin": "https://portswigger.net/research/http1-must-die",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "FIRST_HAND"
+   },
+   {
+    "id": "SRC-10",
+    "title": "September 23rd 2022 Security Releases",
+    "origin": "https://nodejs.org/en/blog/vulnerability/september-2022-security-releases",
+    "published": null,
+    "family": null,
+    "dependencies": [
+     {
+      "on": "SRC-03",
+      "kind": "SAME_AUTHORS"
+     }
+    ],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "MAINTAINER"
+   },
+   {
+    "id": "SRC-11",
+    "title": "HTTP/2: The Sequel is Always Worse",
+    "origin": "https://portswigger.net/research/http2",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "UNCLEAR"
+   },
+   {
+    "id": "SRC-12",
+    "title": "HTTP Desync Attacks: Request Smuggling Reborn",
+    "origin": "https://portswigger.net/research/http-desync-attacks-request-smuggling-reborn",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "UNCLEAR"
+   },
+   {
+    "id": "SRC-13",
+    "title": "HTTP Request Smuggling",
+    "origin": "https://www.cgisecurity.com/lib/HTTP-Request-Smuggling.pdf",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "UNCLEAR"
+   },
+   {
+    "id": "SRC-14",
+    "title": "Attacking Websites: Detecting and Preventing HTTP Request Smuggling Attacks",
+    "origin": "https://doi.org/10.1155/2022/3121177",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "UNCLEAR"
+   },
+   {
+    "id": "SRC-15",
+    "title": "CRLF-Powered Desync Attacks: Beheading HTTP Streams",
+    "origin": "https://portswigger.net/research/crlf-powered-desync-attacks",
+    "published": null,
+    "family": null,
+    "dependencies": [],
+    "exposures": [
+     {
+      "party": "P-ENB",
+      "status": "POSSIBLE",
+      "basis": "公开材料，可能在模型训练数据中出现过（原文、转述或他人的归类）；本会话没有见过本项目对它的标签或结论，也没有具体回忆"
+     }
+    ],
+    "hand": "UNCLEAR"
+   }
+  ],
+  "texts": [
+   {
+    "id": "TXT-01",
+    "source": "SRC-01",
+    "version": "316367b1d70647b730af781648aae0c7300370d1fe6710893f3a9f57712ebb34",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "316367b1d70647b730af781648aae0c7300370d1fe6710893f3a9f57712ebb34",
+    "extraction": "pdftotext 24.02",
+    "range": "PART"
+   },
+   {
+    "id": "TXT-02",
+    "source": "SRC-02",
+    "version": "c306fe8fa1ba1f098c964c675e8357a4402cea79fc6f3648a7466282f2b84e85",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "c306fe8fa1ba1f098c964c675e8357a4402cea79fc6f3648a7466282f2b84e85",
+    "extraction": "pdftotext 24.02",
+    "range": "FULL"
+   },
+   {
+    "id": "TXT-03",
+    "source": "SRC-03",
+    "version": "1642b55220533aea2e593c3b5944fbd1bf1eb2f0f5d766b3956df5c024f7ed0a",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "1642b55220533aea2e593c3b5944fbd1bf1eb2f0f5d766b3956df5c024f7ed0a",
+    "extraction": "html-1",
+    "range": "PART"
+   },
+   {
+    "id": "TXT-04",
+    "source": "SRC-04",
+    "version": "9a43564621390b0cfa292fabb924438edc75947e317361e01181e872066b2a34",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "9a43564621390b0cfa292fabb924438edc75947e317361e01181e872066b2a34",
+    "extraction": "pdftotext 24.02",
+    "range": "PART"
+   },
+   {
+    "id": "TXT-05",
+    "source": "SRC-05",
+    "version": "d8fad39d3f20e623a6ac4243b7bb6f4954570734b285ea5110ce0b298269496a",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "d8fad39d3f20e623a6ac4243b7bb6f4954570734b285ea5110ce0b298269496a",
+    "extraction": "pdftotext 24.02",
+    "range": "PART"
+   },
+   {
+    "id": "TXT-06",
+    "source": "SRC-06",
+    "version": "80d8977495fe1c14affc48a06691724d8484580042e2d1224bfe7b520128e01c",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "80d8977495fe1c14affc48a06691724d8484580042e2d1224bfe7b520128e01c",
+    "extraction": "pdftotext 24.02",
+    "range": "PART"
+   },
+   {
+    "id": "TXT-07",
+    "source": "SRC-07",
+    "version": "75bfdb78ebd004390ab8afbe35192df68076e3db15fb4f7cdbf987df190f390a",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "75bfdb78ebd004390ab8afbe35192df68076e3db15fb4f7cdbf987df190f390a",
+    "extraction": "html-1",
+    "range": "PART"
+   },
+   {
+    "id": "TXT-08",
+    "source": "SRC-08",
+    "version": "94ab229d6376856d3e5b4e4f97aad619741334617572cec55ef81d2defae6a3d",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "94ab229d6376856d3e5b4e4f97aad619741334617572cec55ef81d2defae6a3d",
+    "extraction": "json",
+    "range": "PART"
+   },
+   {
+    "id": "TXT-09",
+    "source": "SRC-09",
+    "version": "97dc69cc51ac95ac5f07cf520752bff4a73882a73d457b48b69b7f030afaed02",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "97dc69cc51ac95ac5f07cf520752bff4a73882a73d457b48b69b7f030afaed02",
+    "extraction": "html-1",
+    "range": "PART"
+   },
+   {
+    "id": "TXT-10",
+    "source": "SRC-10",
+    "version": "af6b68f5d291be81f0383bb0983cc891527c07fd824fef6bbd8e853cc706f915",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "af6b68f5d291be81f0383bb0983cc891527c07fd824fef6bbd8e853cc706f915",
+    "extraction": "html-1",
+    "range": "PART"
+   },
+   {
+    "id": "TXT-11",
+    "source": "SRC-11",
+    "version": "cd78683b7646d50695d3d7ab698bb9f06f9704b9750dbe6a1585231a3ebc21dc",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "cd78683b7646d50695d3d7ab698bb9f06f9704b9750dbe6a1585231a3ebc21dc",
+    "extraction": "html-1",
+    "range": "NONE"
+   },
+   {
+    "id": "TXT-12",
+    "source": "SRC-12",
+    "version": "7a2a0f2994730ddf74bf41374fa4a88ac1ba6d6fe32f2bda5a446a737ce1a231",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "7a2a0f2994730ddf74bf41374fa4a88ac1ba6d6fe32f2bda5a446a737ce1a231",
+    "extraction": "html-1",
+    "range": "NONE"
+   },
+   {
+    "id": "TXT-13",
+    "source": "SRC-13",
+    "version": "85f804d3ff8e497b4a2b28246393083b3d9703fa26702f7359e63ed17fdbe2eb",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "85f804d3ff8e497b4a2b28246393083b3d9703fa26702f7359e63ed17fdbe2eb",
+    "extraction": "pdftotext 24.02",
+    "range": "NONE"
+   },
+   {
+    "id": "TXT-14",
+    "source": "SRC-14",
+    "version": "没有取得",
+    "retrieved": "2026-12-23",
+    "reading": "not_obtained",
+    "sha256": null,
+    "extraction": null,
+    "range": "NONE"
+   },
+   {
+    "id": "TXT-15",
+    "source": "SRC-15",
+    "version": "f9bca1dd0f2f0ed61282560734db06f2b8ecd1c149070d686a416f602819675e",
+    "retrieved": "2026-12-23",
+    "reading": "verified_text",
+    "sha256": "f9bca1dd0f2f0ed61282560734db06f2b8ecd1c149070d686a416f602819675e",
+    "extraction": "html-1",
+    "range": "NONE"
+   }
+  ],
+  "reports": [
+   {
+    "id": "RPT-01",
+    "text": "TXT-09",
+    "locator": "The Expect complexity bomb",
+    "about": "Expect 头引起的服务器异常"
+   },
+   {
+    "id": "RPT-02",
+    "text": "TXT-02",
+    "locator": "Variant 5",
+    "about": "[CR]Content-Length 头，Squid 与 Abyss"
+   },
+   {
+    "id": "RPT-03",
+    "text": "TXT-09",
+    "locator": "0.CL desync via vanilla Expect - T-Mobile",
+    "about": "合法 Expect 头引起 0.CL"
+   },
+   {
+    "id": "RPT-04",
+    "text": "TXT-09",
+    "locator": "Breaking the 0.CL deadlock",
+    "about": "提前响应端点打破 0.CL 死锁"
+   },
+   {
+    "id": "RPT-05",
+    "text": "TXT-09",
+    "locator": "Converting 0.CL into CL.0 with a double-desync",
+    "about": "0.CL 转为 CL.0"
+   },
+   {
+    "id": "RPT-06",
+    "text": "TXT-09",
+    "locator": "The 0.CL deadlock",
+    "about": "0.CL 死锁"
+   },
+   {
+    "id": "RPT-07",
+    "text": "TXT-07",
+    "locator": "Detecting connection-locked CL.TE",
+    "about": "连接锁定的 CL.TE 检测"
+   },
+   {
+    "id": "RPT-08",
+    "text": "TXT-01",
+    "locator": "5.3.2",
+    "about": "头部变形的走私结果"
+   },
+   {
+    "id": "RPT-09",
+    "text": "TXT-01",
+    "locator": "5.3.3",
+    "about": "体变形的走私结果"
+   },
+   {
+    "id": "RPT-10",
+    "text": "TXT-05",
+    "locator": "5.2.5",
+    "about": "响应中 TE 与 CL 的处理"
+   },
+   {
+    "id": "RPT-11",
+    "text": "TXT-05",
+    "locator": "5.3.4",
+    "about": "响应伪造"
+   },
+   {
+    "id": "RPT-12",
+    "text": "TXT-07",
+    "locator": "Detect",
+    "about": "客户端失步向量的检测"
+   },
+   {
+    "id": "RPT-13",
+    "text": "TXT-03",
+    "locator": "CVE-2022-32215 节",
+    "about": "llhttp 多行 Transfer-Encoding"
+   },
+   {
+    "id": "RPT-14",
+    "text": "TXT-08",
+    "locator": "containers.cna.descriptions",
+    "about": "CVE-2022-32215 描述"
+   },
+   {
+    "id": "RPT-15",
+    "text": "TXT-10",
+    "locator": "improper fix for CVE-2022-32215 节",
+    "about": "CVE-2022-32215 修复不完整"
+   },
+   {
+    "id": "RPT-16",
+    "text": "TXT-01",
+    "locator": "5.3.1",
+    "about": "请求行变形的走私结果"
+   },
+   {
+    "id": "RPT-17",
+    "text": "TXT-05",
+    "locator": "5.2.4",
+    "about": "请求中 TE 与 CL 的处理"
+   },
+   {
+    "id": "RPT-18",
+    "text": "TXT-05",
+    "locator": "5.3.2",
+    "about": "Request Confusing"
+   },
+   {
+    "id": "RPT-19",
+    "text": "TXT-02",
+    "locator": "Variant 2",
+    "about": "Wait for It：Abyss 等待 30 秒"
+   },
+   {
+    "id": "RPT-20",
+    "text": "TXT-07",
+    "locator": "Apache",
+    "about": "Apache 的暂停式失步"
+   },
+   {
+    "id": "RPT-21",
+    "text": "TXT-07",
+    "locator": "MITM-powered",
+    "about": "借 MITM 触发暂停式失步"
+   },
+   {
+    "id": "RPT-22",
+    "text": "TXT-07",
+    "locator": "Server-side",
+    "about": "服务器端暂停式失步"
+   },
+   {
+    "id": "RPT-23",
+    "text": "TXT-07",
+    "locator": "Varnish",
+    "about": "Varnish 的暂停式失步"
+   },
+   {
+    "id": "RPT-24",
+    "text": "TXT-10",
+    "locator": "CVE-2022-32213 bypass via obs-fold mechanic 节",
+    "about": "obs-fold 绕过 CVE-2022-32213"
+   },
+   {
+    "id": "RPT-25",
+    "text": "TXT-06",
+    "locator": "6.3.1",
+    "about": "路径混淆"
+   },
+   {
+    "id": "RPT-26",
+    "text": "TXT-01",
+    "locator": "5.2.2",
+    "about": "请求头差异"
+   },
+   {
+    "id": "RPT-27",
+    "text": "TXT-01",
+    "locator": "5.2.3",
+    "about": "请求体差异"
+   },
+   {
+    "id": "RPT-28",
+    "text": "TXT-04",
+    "locator": "6.4",
+    "about": "Field Value Parsing Attacks（,chunked）"
+   },
+   {
+    "id": "RPT-29",
+    "text": "TXT-11",
+    "locator": "Tunnel Vision",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-30",
+    "text": "TXT-09",
+    "locator": "0.CL desync via obfuscated Expect - Gitlab",
+    "about": "不在可读范围，按未读处理"
+   },
+   {
+    "id": "RPT-31",
+    "text": "TXT-13",
+    "locator": "HRS techniques / GET with Content-Length",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-32",
+    "text": "TXT-15",
+    "locator": "Browser-Powered 0.CL",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-33",
+    "text": "TXT-11",
+    "locator": "Tunnelling Confirmation",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-34",
+    "text": "TXT-11",
+    "locator": "Header Name Splitting",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-35",
+    "text": "TXT-15",
+    "locator": "The Nested Response Mystery",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-36",
+    "text": "TXT-11",
+    "locator": "H2.CL Desync on Netflix",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-37",
+    "text": "TXT-11",
+    "locator": "Request Smuggling via HTTP/2 Downgrades",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-38",
+    "text": "TXT-12",
+    "locator": "Core concepts",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-39",
+    "text": "TXT-12",
+    "locator": "Detect",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-40",
+    "text": "TXT-13",
+    "locator": "HRS techniques / chunked + Content-Length",
+    "about": "未读"
+   },
+   {
+    "id": "RPT-41",
+    "text": "TXT-14",
+    "locator": "2.2.2",
+    "about": "没有取得"
+   }
+  ],
+  "systems": [
+   {
+    "id": "SYS-01",
+    "as_stated": "On one site ... the server（api.<redacted>）",
+    "reports": [
+     "RPT-01"
+    ]
+   },
+   {
+    "id": "SYS-02",
+    "as_stated": "Squid",
+    "reports": [
+     "RPT-02",
+     "RPT-19"
+    ]
+   },
+   {
+    "id": "SYS-03",
+    "as_stated": "Abyss",
+    "reports": [
+     "RPT-02",
+     "RPT-19"
+    ]
+   },
+   {
+    "id": "SYS-04",
+    "as_stated": "IIS（the target website，/con）",
+    "reports": [
+     "RPT-04"
+    ]
+   },
+   {
+    "id": "SYS-05",
+    "as_stated": "the front-end server（T-Mobile staging domain）",
+    "reports": [
+     "RPT-03"
+    ]
+   },
+   {
+    "id": "SYS-06",
+    "as_stated": "a website running IIS behind Barracuda WAF",
+    "reports": [
+     "RPT-07"
+    ]
+   },
+   {
+    "id": "SYS-07",
+    "as_stated": "Apache",
+    "reports": [
+     "RPT-08",
+     "RPT-10",
+     "RPT-11",
+     "RPT-20",
+     "RPT-22",
+     "RPT-21"
+    ]
+   },
+   {
+    "id": "SYS-08",
+    "as_stated": "The llhttp parser in the http module（Node.js）",
+    "reports": [
+     "RPT-13",
+     "RPT-14",
+     "RPT-15"
+    ]
+   },
+   {
+    "id": "SYS-09",
+    "as_stated": "Varnish",
+    "reports": [
+     "RPT-16",
+     "RPT-23",
+     "RPT-22",
+     "RPT-25"
+    ]
+   },
+   {
+    "id": "SYS-10",
+    "as_stated": "Gunicorn",
+    "reports": [
+     "RPT-17",
+     "RPT-18",
+     "RPT-28"
+    ]
+   },
+   {
+    "id": "SYS-11",
+    "as_stated": "Eventlet",
+    "reports": [
+     "RPT-17"
+    ]
+   },
+   {
+    "id": "SYS-12",
+    "as_stated": "Flask",
+    "reports": [
+     "RPT-18"
+    ]
+   },
+   {
+    "id": "SYS-13",
+    "as_stated": "Amazon's Application Load Balancer (ALB)",
+    "reports": [
+     "RPT-22"
+    ]
+   },
+   {
+    "id": "SYS-14",
+    "as_stated": "the Node.js HTTP module ... used as a proxy",
+    "reports": [
+     "RPT-24"
+    ]
+   },
+   {
+    "id": "SYS-15",
+    "as_stated": "The web application framework",
+    "reports": [
+     "RPT-25"
+    ]
+   },
+   {
+    "id": "SYS-16",
+    "as_stated": "Tomcat",
+    "reports": [
+     "RPT-26"
+    ]
+   },
+   {
+    "id": "SYS-17",
+    "as_stated": "Akamai",
+    "reports": [
+     "RPT-27"
+    ]
+   },
+   {
+    "id": "SYS-18",
+    "as_stated": "Azure CDN",
+    "reports": [
+     "RPT-28"
+    ]
+   },
+   {
+    "id": "SYS-19",
+    "as_stated": "nghttpx",
+    "reports": [
+     "RPT-28"
+    ]
+   },
+   {
+    "id": "SYS-20",
+    "as_stated": "a standalone Apache-based website",
+    "reports": [
+     "RPT-21"
+    ]
+   }
+  ],
+  "executions": [
+   {
+    "id": "EXE-01",
+    "system": "SYS-01",
+    "report": "RPT-01",
+    "what": "带 Content-Length: 6 与 Expect: 100-continue 的 HEAD 请求，得到 100 Continue，随后 504 Gateway Timeout"
+   },
+   {
+    "id": "EXE-02",
+    "system": "SYS-04",
+    "report": "RPT-04",
+    "what": "GET /con 带折行的 Content-Length（值 7），IIS 提前响应 200；随后的 GET / 的开头被当作第一条请求的体，返回 400 Bad Request"
+   }
+  ],
+  "facts": [
+   {
+    "id": "FCT-001",
+    "report": "RPT-01",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "THIS_RUN",
+    "system": "SYS-01",
+    "execution": "EXE-01",
+    "statement": "Expect 使该服务器忘记 HEAD 响应没有体",
+    "quote": "Expect made the server forget that HEAD responses don't have a body",
+    "locator": "The Expect complexity bomb",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-002",
+    "report": "RPT-01",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "THIS_RUN",
+    "system": "SYS-01",
+    "execution": "EXE-01",
+    "statement": "该服务器试图从后端套接字读取过多数据",
+    "quote": "try to read too much data from the back-end socket",
+    "locator": "The Expect complexity bomb",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-003",
+    "report": "RPT-01",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "THIS_RUN",
+    "system": "SYS-01",
+    "execution": "EXE-01",
+    "statement": "结果是上游死锁",
+    "quote": "causing an upstream deadlock",
+    "locator": "The Expect complexity bomb",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "结果句；双方互相等待"
+   },
+   {
+    "id": "FCT-004",
+    "report": "RPT-01",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "THIS_RUN",
+    "system": "SYS-01",
+    "execution": "EXE-01",
+    "statement": "作者认为只构成拒绝服务风险",
+    "quote": "it only posed a DoS risk",
+    "locator": "The Expect complexity bomb",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-005",
+    "report": "RPT-02",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-02",
+    "execution": null,
+    "statement": "Squid 忽略 [CR]Content-Length 头并原样转发",
+    "quote": "Squid ignores this header (forwards it as-is).",
+    "locator": "Variant 5",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-006",
+    "report": "RPT-02",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-03",
+    "execution": null,
+    "statement": "Abyss 承认 [CR]Content-Length 头",
+    "quote": "Abyss respects this header.",
+    "locator": "Variant 5",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-007",
+    "report": "RPT-02",
+    "about": "INPUT",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "下面的序列是假设 Squid 作 Abyss 前的反向代理时可能的样子",
+    "quote": "This is an example of how it could look assuming Squid acts as a reverse proxy in front of the Abyss web server",
+    "locator": "Variant 5",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "假设的部署，没有报告实际执行"
+   },
+   {
+    "id": "FCT-008",
+    "report": "RPT-02",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-02",
+    "execution": null,
+    "statement": "在该假设中 Squid 认为体长为 0，第二条请求是 /a.html",
+    "quote": "Squid ignores the header, making the assumption that the content length is 0 and the second request is for /a.html.",
+    "locator": "Variant 5",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "属于上面的假设场景"
+   },
+   {
+    "id": "FCT-009",
+    "report": "RPT-02",
+    "about": "TAKEN_ACROSS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-03",
+    "execution": null,
+    "statement": "在该假设中 Abyss 丢弃下一条请求的前 33 字节，并返回 /b.html 的内容",
+    "quote": "Abyss discards the first 33 bytes of this request and sends the content of /b.html.",
+    "locator": "Variant 5",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "属于上面的假设场景"
+   },
+   {
+    "id": "FCT-010",
+    "report": "RPT-06",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "前端看不到 Content-Length 头，把载荷当作第二条请求的开头",
+    "quote": "The front-end doesn't see the Content-Length header, so it will regard the orange payload as the start of a second request.",
+    "locator": "The 0.CL deadlock",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": "对“有 H-V 解析差异的目标”的一般描述"
+   },
+   {
+    "id": "FCT-011",
+    "report": "RPT-06",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "前端缓存载荷，只把头部块转发给后端",
+    "quote": "it buffers the orange payload, and only forwards the header-block to the back-end",
+    "locator": "The 0.CL deadlock",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-012",
+    "report": "RPT-06",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "后端看到 Content-Length 头，等待体到达",
+    "quote": "The back end does see the Content-Length header, so it will wait for the body to arrive.",
+    "locator": "The 0.CL deadlock",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-013",
+    "report": "RPT-06",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "前端等待后端回复",
+    "quote": "the front-end will wait for the back-end to reply.",
+    "locator": "The 0.CL deadlock",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-014",
+    "report": "RPT-06",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "0.CL 通常导致上游连接死锁",
+    "quote": "In essence, 0.CL desync attacks usually result in an upstream connection deadlock.",
+    "locator": "The 0.CL deadlock",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-015",
+    "report": "RPT-04",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-04",
+    "execution": null,
+    "statement": "访问 /con 时 IIS 不等体到达就响应",
+    "quote": "IIS would respond without waiting for the body to arrive",
+    "locator": "Breaking the 0.CL deadlock",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-016",
+    "report": "RPT-04",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-04",
+    "execution": null,
+    "statement": "IIS 此后保持连接打开",
+    "quote": "helpfully leave the connection open",
+    "locator": "Breaking the 0.CL deadlock",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-017",
+    "report": "RPT-04",
+    "about": "TAKEN_ACROSS",
+    "asserts": true,
+    "quantifier": "THIS_RUN",
+    "system": "SYS-04",
+    "execution": "EXE-02",
+    "statement": "IIS 把第二条请求的开头当作第一条请求的体",
+    "quote": "this would result in it interpreting the start of the second request as the body of the first request",
+    "locator": "Breaking the 0.CL deadlock",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "其后给出了用户侧与后端连接上的报文视图"
+   },
+   {
+    "id": "FCT-018",
+    "report": "RPT-04",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "THIS_RUN",
+    "system": "SYS-04",
+    "execution": "EXE-02",
+    "statement": "由此触发 400 Bad Request 响应",
+    "quote": "triggering a 400 Bad Request response",
+    "locator": "Breaking the 0.CL deadlock",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-019",
+    "report": "RPT-05",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "第一条请求以 0.CL 失步污染连接",
+    "quote": "The first request poisons the connection with a 0.CL desync",
+    "locator": "Converting 0.CL into CL.0 with a double-desync",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": "类别名称"
+   },
+   {
+    "id": "FCT-020",
+    "report": "RPT-03",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "发送合法的 Expect 头就会在许多服务器上造成 0.CL 失步",
+    "quote": "Simply sending a valid Expect header causes a 0.CL desync on numerous different servers.",
+    "locator": "0.CL desync via vanilla Expect - T-Mobile",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "OBSERVED",
+    "note": "类别名称"
+   },
+   {
+    "id": "FCT-021",
+    "report": "RPT-03",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-05",
+    "execution": null,
+    "statement": "作者推测：前端的 Expect 实现有缺陷，正确转发头部后，因后端非 100 的回复而忘记仍需从客户端接收体",
+    "quote": "makes it correctly forward the headers, but get confused by the back-end's non-100 reply and forget it still needs to receive a body from the client",
+    "locator": "0.CL desync via vanilla Expect - T-Mobile",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "CONJECTURE",
+    "ground": "NONE",
+    "note": "前一句为 I believe this is caused by a broken Expect implementation in the front-end server"
+   },
+   {
+    "id": "FCT-022",
+    "report": "RPT-07",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "连接锁定：前端为每个客户端连接新建一条到后端的连接",
+    "quote": "Connection-locking refers to a common behaviour whereby the front-end creates a fresh connection to the back-end for each connection established with the client.",
+    "locator": "Detecting connection-locked CL.TE",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-023",
+    "report": "RPT-07",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "在单一连接上发送攻击与受害请求时，服务器行为无法与 HTTP 管线化区分",
+    "quote": "the server behaviour can't be distinguished from a common, harmless feature called HTTP pipelining",
+    "locator": "Detecting connection-locked CL.TE",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": "来源明说不能区分"
+   },
+   {
+    "id": "FCT-024",
+    "report": "RPT-07",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "无法判断前端是用 Content-Length（易受攻击），还是按分块处理并把其余数据当作管线化请求",
+    "quote": "you can't tell whether the front-end is using the request's Content-Length and therefore vulnerable, or securely treating it as chunked and assuming the orange data has been pipelined",
+    "locator": "Detecting connection-locked CL.TE",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": "来源明说不能区分"
+   },
+   {
+    "id": "FCT-025",
+    "report": "RPT-07",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "若提前读取挂起，说明前端在等报文结束，因而使用 Content-Length",
+    "quote": "If your read attempt hangs, this shows that the front-end is waiting for the message to finish and, therefore, must be using the Content-Length",
+    "locator": "Detecting connection-locked CL.TE",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": "检测方法；读方在等待，没有取走报文"
+   },
+   {
+    "id": "FCT-026",
+    "report": "RPT-07",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-06",
+    "execution": null,
+    "statement": "一个在 Barracuda WAF 后运行 IIS 的网站对 Transfer-Encoding : chunked 易受攻击",
+    "quote": "revealed a website running IIS behind Barracuda WAF that was vulnerable to Transfer-Encoding : chunked",
+    "locator": "Detecting connection-locked CL.TE",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "只有类别（vulnerable）"
+   },
+   {
+    "id": "FCT-027",
+    "report": "RPT-08",
+    "about": "NOT_OBSERVED",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "Manipulated Termination、Expect Header、Identity Encoding、Double Transfer-Encoding 四类在任何服务器组合中都没有走私成功",
+    "quote": "the categories Manipulated Termination, Expect Header, Identity Encoding, and Double Transfer-Encoding failed to work in any server combination",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "OBSERVED",
+    "note": "“走私成功”是类别；没有说读方取走什么"
+   },
+   {
+    "id": "FCT-028",
+    "report": "RPT-08",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "服务器通常按自己解析的结果重写头部，替换掉变形",
+    "quote": "Servers typically re-wrote their own headers in place of our mutations based off of what they parsed",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-029",
+    "report": "RPT-08",
+    "about": "NOT_OBSERVED",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "这实际上阻止了全部走私",
+    "quote": "effectively stopping all HRS",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": "类别名称"
+   },
+   {
+    "id": "FCT-030",
+    "report": "RPT-08",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-07",
+    "execution": null,
+    "statement": "Apache 收到这类（Expect）请求后关闭连接",
+    "quote": "Apache closes the connection after receiving these requests.",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-031",
+    "report": "RPT-09",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "体变形走私失败时，入口重写了变形的分块体，没有保留变形",
+    "quote": "the entrypoint re-wrote the mutated chunked body and therefore did not preserve the mutation",
+    "locator": "5.3.3",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "OBSERVED",
+    "note": "对失败的各次尝试的概括"
+   },
+   {
+    "id": "FCT-032",
+    "report": "RPT-10",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-07",
+    "execution": null,
+    "statement": "Apache 处理 CGI 响应时不参照 CL 与 TE",
+    "quote": "Apache does not refer to either CL or TE",
+    "locator": "5.2.5",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-033",
+    "report": "RPT-10",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-07",
+    "execution": null,
+    "statement": "Apache 把 TE、CL 与整个体都转发给下游客户端",
+    "quote": "forwards both TE and CL and the whole body to the downstream client",
+    "locator": "5.2.5",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-034",
+    "report": "RPT-10",
+    "about": "COUNT_DIFFERS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-07",
+    "execution": null,
+    "statement": "给出较小的 CL 或构造分块体时，Apache 与下游客户端的报文数目不一致",
+    "quote": "By specifying a smaller CL or constructing a chunked message body, inconsistent number of messages occurs between Apache and the downstream client",
+    "locator": "5.2.5",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-035",
+    "report": "RPT-10",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-07",
+    "execution": null,
+    "statement": "Apache 的四个 mod_proxy CGI 模块受影响",
+    "quote": "We found that four of Apache’s mod_proxy CGI modules, including FastCGI, SCGI, uWSGI, and AJP, are affected.",
+    "locator": "5.2.5",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "类别（affected）"
+   },
+   {
+    "id": "FCT-036",
+    "report": "RPT-11",
+    "about": "READING",
+    "asserts": false,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-07",
+    "execution": null,
+    "statement": "来源称 Apache 对 CGI 响应中 TE 与 CL 的处理不当（improper）",
+    "quote": "The improper handling of TE and CL headers in CGI responses by Apache",
+    "locator": "5.3.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "asserts=false 表示处理不符合应有的方式；没有说偏向哪边之外的细节"
+   },
+   {
+    "id": "FCT-037",
+    "report": "RPT-11",
+    "about": "INPUT",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "攻击者控制的应用发出的 CGI 响应：头部含值为 0 的误导性 CL，体为伪造的响应",
+    "quote": "a misleading CL header whose value is 0 as the header and a deceptive response as the message body",
+    "locator": "5.3.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-038",
+    "report": "RPT-11",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-07",
+    "execution": null,
+    "statement": "Apache 不参照 CL，接受整个体，不加清理地转成 HTTP 响应转发给下游",
+    "quote": "does not refer to the CL, accepts the whole message body, converts it into an HTTP response without sanitization",
+    "locator": "5.3.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [
+     "FCT-032"
+    ],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-039",
+    "report": "RPT-11",
+    "about": "TAKEN_ACROSS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "若下游与 Apache 保持持久连接并启用管线化，被封装的响应会被当作第二条响应",
+    "quote": "the encapsulated response will poison the response queue and be forged as the second response",
+    "locator": "5.3.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "条件句：If the downstream and Apache hold a persistent connection and enable HTTP pipelining"
+   },
+   {
+    "id": "FCT-040",
+    "report": "RPT-11",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "下游处理一条响应后可能不清空接收缓冲",
+    "quote": "the downstream may not clear the receiving buffer after processing a response",
+    "locator": "5.3.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-041",
+    "report": "RPT-11",
+    "about": "TAKEN_ACROSS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "缓冲中的残余载荷被误当作下一条请求的响应",
+    "quote": "any residual payload in the buffer is mistakenly interpreted as its response",
+    "locator": "5.3.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": "承接上一条的可能情形"
+   },
+   {
+    "id": "FCT-042",
+    "report": "RPT-12",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "客户端失步向量要求服务器忽略请求的 Content-Length",
+    "quote": "First, the server must ignore the request's Content-Length (CL).",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-043",
+    "report": "RPT-12",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "这通常因为请求触发了服务器错误，或服务器在该端点不预期 POST",
+    "quote": "This typically happens because the request either triggered a server error, or the server simply wasn't expecting a POST request to the chosen endpoint.",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-044",
+    "report": "RPT-12",
+    "about": "INPUT",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "检测方法：在同一连接上发两条请求，看第一条的体是否影响第二条的响应",
+    "quote": "send two requests down the same connection and look for the body of the first affecting the response to the second",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": "方法说明，例子是 example.com，没有报告被测试的系统"
+   },
+   {
+    "id": "FCT-045",
+    "report": "RPT-12",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "客户端失步通常利用 HTTP/1.1 的连接复用",
+    "quote": "CSD attacks typically exploit HTTP/1.1 connection reuse",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-046",
+    "report": "RPT-12",
+    "about": "COUNT_DIFFERS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "一个运行 Citrix Web VPN 的系统对某端点的每个请求发出两条响应",
+    "quote": "it simply issued two HTTP responses for each request sent to a certain endpoint",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-047",
+    "report": "RPT-13",
+    "about": "READING",
+    "asserts": false,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-08",
+    "execution": null,
+    "statement": "llhttp 不能正确处理多行 Transfer-Encoding 头",
+    "quote": "The llhttp parser in the http module does not correctly handle multi-line Transfer-Encoding headers.",
+    "locator": "CVE-2022-32215 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "asserts=false：处理不正确；没有说偏向哪边"
+   },
+   {
+    "id": "FCT-048",
+    "report": "RPT-13",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-08",
+    "execution": null,
+    "statement": "这可能导致请求走私",
+    "quote": "This can lead to HTTP Request Smuggling (HRS).",
+    "locator": "CVE-2022-32215 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-049",
+    "report": "RPT-14",
+    "about": "READING",
+    "asserts": false,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-08",
+    "execution": null,
+    "statement": "（CVE 记录）llhttp 不能正确处理多行 Transfer-Encoding 头",
+    "quote": "does not correctly handle multi-line Transfer-Encoding headers.",
+    "locator": "containers.cna.descriptions",
+    "derived_from": [],
+    "rule": null,
+    "restates": [
+     "FCT-047"
+    ],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-050",
+    "report": "RPT-14",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-08",
+    "execution": null,
+    "statement": "（CVE 记录）这可能导致请求走私",
+    "quote": "This can lead to HTTP Request Smuggling (HRS).",
+    "locator": "containers.cna.descriptions",
+    "derived_from": [],
+    "rule": null,
+    "restates": [
+     "FCT-048"
+    ],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-051",
+    "report": "RPT-15",
+    "about": "READING",
+    "asserts": false,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-08",
+    "execution": null,
+    "statement": "由于修复不完整，Node.js v16.16.0 与 18.7.0 中的 llhttp 仍不能正确处理多行 Transfer-Encoding 头",
+    "quote": "Due to an incomplete fix for CVE-2022-32215, the llhttp parser in the http module in Node.js v16.16.0 and 18.7.0 still does not correctly handle multi-line Transfer-Encoding headers.",
+    "locator": "improper fix for CVE-2022-32215 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-052",
+    "report": "RPT-16",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "Varnish 清理它的连接",
+    "quote": "Varnish cleans its connection",
+    "locator": "5.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-053",
+    "report": "RPT-16",
+    "about": "NOT_OBSERVED",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "这阻止了走私",
+    "quote": "preventing HRS.",
+    "locator": "5.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "类别名称"
+   },
+   {
+    "id": "FCT-054",
+    "report": "RPT-16",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "Varnish 收到带体的 GET 时忽略体",
+    "quote": "When Varnish receives a GET request with a body, even though it ignores the body",
+    "locator": "5.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-055",
+    "report": "RPT-16",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "Varnish 不把该体留在连接中",
+    "quote": "it does not leave the body in the connection",
+    "locator": "5.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "只说带体的 GET"
+   },
+   {
+    "id": "FCT-056",
+    "report": "RPT-16",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "有的服务器遇到请求行变形时规范化后转发，或直接关闭连接",
+    "quote": "some servers normalized parts of the request line before forwarding them to the next server when they encountered our mutations, or just flat out closed the connection",
+    "locator": "5.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-057",
+    "report": "RPT-12",
+    "about": "READING",
+    "asserts": false,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "另一些服务器没有正确处理 CL",
+    "quote": "Other servers don't handle the CL correctly",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-058",
+    "report": "RPT-12",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "但它们每次响应后立即关闭连接",
+    "quote": "close every connection immediately after responding",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-059",
+    "report": "RPT-12",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "因此不可利用",
+    "quote": "making them unexploitable.",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-060",
+    "report": "RPT-12",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "一些安全的服务器不等体到达就响应，造成误报",
+    "quote": "some secure servers respond without waiting for the body so you'll encounter some false positives",
+    "locator": "Detect",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-061",
+    "report": "RPT-17",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-10",
+    "execution": null,
+    "statement": "Eventlet 与 Gunicorn 支持分块编码的体，同时接受 CL 头",
+    "quote": "but they also accept the CL header",
+    "locator": "5.2.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "同句主语为 Eventlet 与 Gunicorn"
+   },
+   {
+    "id": "FCT-062",
+    "report": "RPT-17",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-10",
+    "execution": null,
+    "statement": "它们把 CL 值经 CONTENT_LENGTH 环境变量交给应用",
+    "quote": "and pass the value to the application through the CONTENT_LE",
+    "locator": "5.2.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "原文在 CONTENT_LE/NGTH 处换行；同句主语为 Eventlet 与 Gunicorn"
+   },
+   {
+    "id": "FCT-063",
+    "report": "RPT-17",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "应用开发者可能不参照该值而读取整个 HTTP 体",
+    "quote": "developers of the applications may choose to read the whole HTTP body without referring to it",
+    "locator": "5.2.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-064",
+    "report": "RPT-18",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "WSGI 标准规定应用读取的数据不应多于 CONTENT_LENGTH 所指定",
+    "quote": "applications should not attempt to read more data than is specified by the CONTENT_LENG",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": "原文在 CONTENT_LENG/TH 处换行"
+   },
+   {
+    "id": "FCT-065",
+    "report": "RPT-18",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-10",
+    "execution": null,
+    "statement": "Gunicorn 接受首字母大写的 Chunked 作为分块编码标识",
+    "quote": "Gunicorn accepts Chunked with a capitalized C as a valid chunked encoding indicator.",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-066",
+    "report": "RPT-18",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-12",
+    "execution": null,
+    "statement": "HTTP_TRANSFER_ENCODING 不恰为 chunked 时，Flask 返回 CONTENT_LENGTH 的值作为内容长度",
+    "quote": "it will return the value of CONTENT_LENGTH environment variable.",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-067",
+    "report": "RPT-18",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-12",
+    "execution": null,
+    "statement": "Flask 不参照 CONTENT_LENGTH，把整个输入解析为表单数据",
+    "quote": "Flask will parse the whole as form data input without referring to CONTENT_LENGTH.",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-068",
+    "report": "RPT-18",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "这会干扰应用取得正确内容，造成条件绕过",
+    "quote": "can interfere with the application to retrieve the proper content, resulting in condition bypass.",
+    "locator": "5.3.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-069",
+    "report": "RPT-19",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-03",
+    "execution": null,
+    "statement": "Abyss 收到体长小于 Content-Length 的请求时等待 30 秒，然后处理请求",
+    "quote": "I noticed that when Abyss gets an HTTP request with a body whose length is less than the Content-Length value, it waits 30 seconds, then attempts to fulfill the request.",
+    "locator": "Variant 2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-070",
+    "report": "RPT-19",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-03",
+    "execution": null,
+    "statement": "剩余的体最终到达时，Abyss 读出并静默丢弃",
+    "quote": "It ignores the remaining body of the request (that is, it reads it and silently discards it) when it is finally sent.",
+    "locator": "Variant 2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-071",
+    "report": "RPT-19",
+    "about": "INPUT",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "以下序列假设 Squid 作 Abyss 前的缓存反向代理",
+    "quote": "This is how it looks with the cache poisoning example, assuming Squid acts as a caching reverse proxy in front of Abyss web server",
+    "locator": "Variant 2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "假设的部署"
+   },
+   {
+    "id": "FCT-072",
+    "report": "RPT-19",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-02",
+    "execution": null,
+    "statement": "在该假设中 Squid 发出不带体（体长 0）的 POST",
+    "quote": "This will make Squid send the POST request without any body (that is, with a body length of 0).",
+    "locator": "Variant 2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "属于假设场景"
+   },
+   {
+    "id": "FCT-073",
+    "report": "RPT-19",
+    "about": "TAKEN_ACROSS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-03",
+    "execution": null,
+    "statement": "在该假设中 Squid 随后发出的 GET /a.html 的前 33 字节被 Abyss 读掉，后 39 字节被当作第二条请求",
+    "quote": "The first 33 bytes will be silently consumed by Abyss and the latter 39 bytes (GET /b.html) will be interpreted as the second request.",
+    "locator": "Variant 2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "属于假设场景"
+   },
+   {
+    "id": "FCT-074",
+    "report": "RPT-23",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "处理命中 synth 规则的不完整请求时，Varnish 15 秒收不到数据就超时",
+    "quote": "When processing a partial request that matches a synth rule, Varnish will time out if it receives no data for 15 seconds.",
+    "locator": "Varnish",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-075",
+    "report": "RPT-23",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "超时后 Varnish 保持连接可复用",
+    "quote": "it leaves the connection open for reuse",
+    "locator": "Varnish",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-076",
+    "report": "RPT-23",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "此时它只从套接字读了一半请求",
+    "quote": "it has only read half the request off the socket",
+    "locator": "Varnish",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-077",
+    "report": "RPT-23",
+    "about": "TAKEN_ACROSS",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "若客户端随后发出请求的另一半，它会被当作新请求",
+    "quote": "if the client follows up with the second half of the HTTP request, it will be interpreted as a fresh request.",
+    "locator": "Varnish",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "条件句"
+   },
+   {
+    "id": "FCT-078",
+    "report": "RPT-20",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-07",
+    "execution": null,
+    "statement": "同样的技术在 Apache 上有效",
+    "quote": "discovered that the same technique works on Apache.",
+    "locator": "Apache",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "类别（works）"
+   },
+   {
+    "id": "FCT-079",
+    "report": "RPT-20",
+    "about": "INPUT",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-07",
+    "execution": null,
+    "statement": "Apache 与 Varnish 一样，在服务器自行生成响应的端点上易受影响",
+    "quote": "Just like Varnish, it's vulnerable on endpoints where the server generates the response itself rather than letting the application handle the request.",
+    "locator": "Apache",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-080",
+    "report": "RPT-22",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "服务器端利用需要前端流式转发：转发头部而不缓存整个请求体",
+    "quote": "In particular, it needs to forward along HTTP headers without buffering the entire request body.",
+    "locator": "Server-side",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   },
+   {
+    "id": "FCT-081",
+    "report": "RPT-22",
+    "about": "CONNECTION",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-13",
+    "execution": null,
+    "statement": "ALB 收到对不完整请求的响应时拒绝复用连接",
+    "quote": "If ALB receives a response to a partial request, it will refuse to reuse the connection.",
+    "locator": "Server-side",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-082",
+    "report": "RPT-22",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-07",
+    "execution": null,
+    "statement": "对 ALB 后的 Apache，持续攻击 66 小时后成功",
+    "quote": "This was ultimately successful after 66 hours.",
+    "locator": "Server-side",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "类别（successful）"
+   },
+   {
+    "id": "FCT-083",
+    "report": "RPT-21",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-20",
+    "execution": null,
+    "statement": "作者对一个默认配置的独立 Apache 网站成功实施了该攻击",
+    "quote": "I was able to successfully perform this attack against a standalone Apache-based website with the default configuration",
+    "locator": "MITM-powered",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "类别（successfully perform this attack）"
+   },
+   {
+    "id": "FCT-084",
+    "report": "RPT-21",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "Varnish 的漏洞已作为 CVE-2022-23959 修复",
+    "quote": "it was patched on the 25th January as CVE-2022-23959",
+    "locator": "MITM-powered",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-085",
+    "report": "RPT-24",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-14",
+    "execution": null,
+    "statement": "Node.js 的 HTTP 解析器支持 obs-fold",
+    "quote": "which the Node.js HTTP parser supports.",
+    "locator": "CVE-2022-32213 bypass via obs-fold mechanic 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-086",
+    "report": "RPT-24",
+    "about": "READING",
+    "asserts": false,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-14",
+    "execution": null,
+    "statement": "Node.js HTTP 模块作代理时，错误地把 transfer-encoding 头解析为分块请求",
+    "quote": "If the Node.js HTTP module is used as a proxy, then it incorrectly parses the transfer-encoding header as indicative of chunked request",
+    "locator": "CVE-2022-32213 bypass via obs-fold mechanic 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "asserts=false：解析不正确"
+   },
+   {
+    "id": "FCT-087",
+    "report": "RPT-24",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-14",
+    "execution": null,
+    "statement": "同时折叠头部，向下游转发无效的 Transfer-Encoding: chunked abc",
+    "quote": "while folding the headers and hence forwarding Transfer-Encoding: chunked abc which is not a valid transfer-encoding header to the downstream server.",
+    "locator": "CVE-2022-32213 bypass via obs-fold mechanic 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-088",
+    "report": "RPT-24",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-14",
+    "execution": null,
+    "statement": "这可能导致请求走私",
+    "quote": "this can lead to HTTP request smuggling",
+    "locator": "CVE-2022-32213 bypass via obs-fold mechanic 节",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-089",
+    "report": "RPT-25",
+    "about": "OTHER",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "缓存服务器与源站对请求路径的理解不同",
+    "quote": "the cache server and origin disagree on the request path",
+    "locator": "6.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": "转述 Omer Gil 的 web cache deception"
+   },
+   {
+    "id": "FCT-090",
+    "report": "RPT-25",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "Varnish 把资源识别为 /account.php/image.png（静态 PNG）",
+    "quote": "identifies the resource as \"/account.php/image.png\", a static PNG file",
+    "locator": "6.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-091",
+    "report": "RPT-25",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-15",
+    "execution": null,
+    "statement": "框架处理 /account.php，把其余部分当作路径参数",
+    "quote": "serves \"/account.php\" instead, treating the rest as a path parameter",
+    "locator": "6.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-092",
+    "report": "RPT-25",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-09",
+    "execution": null,
+    "statement": "Varnish 把受害者的个人信息缓存在像图片的路径下",
+    "quote": "Varnish then caches the personal information served to the victim",
+    "locator": "6.3.1",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-093",
+    "report": "RPT-26",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-16",
+    "execution": null,
+    "statement": "Tomcat 不支持 HTTP/1.0 的分块编码",
+    "quote": "Tomcat does not support chunked encoding in HTTP version 1.0.",
+    "locator": "5.2.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-094",
+    "report": "RPT-26",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-16",
+    "execution": null,
+    "statement": "同时有 TE 与 CL 时其他服务器取 TE，Tomcat 取 CL",
+    "quote": "When a request has both Transfer-Encoding and Content-Length headers, all servers prefer the former, whereas Tomcat prefers the latter.",
+    "locator": "5.2.2",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "语境为 V1.0 Chunked Encoding"
+   },
+   {
+    "id": "FCT-095",
+    "report": "RPT-27",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-17",
+    "execution": null,
+    "statement": "块长与数据不符时，Akamai 按 Content-Length 处理体并忽略 Transfer-Encoding",
+    "quote": "This causes Akamai to process the request body using Content-Length and ignore Transfer-Encoding",
+    "locator": "5.2.3",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-096",
+    "report": "RPT-27",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-17",
+    "execution": null,
+    "statement": "末块被改时，Akamai 不把体当作分块编码",
+    "quote": "Unlike HAProxy, Squid, and CloudFront, Akamai does not treat the request body as chunked-encoded.",
+    "locator": "5.2.3",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-097",
+    "report": "RPT-28",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-10",
+    "execution": null,
+    "statement": "Gunicorn、Mongoose、Passenger 把 ,chunked 当作与 chunked 不同的编码",
+    "quote": "Gunicorn, Mongoose, and Passenger all treated the ,chunked transfer coding as distinct",
+    "locator": "6.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "同句也说 Mongoose、Passenger"
+   },
+   {
+    "id": "FCT-098",
+    "report": "RPT-28",
+    "about": "READING",
+    "asserts": false,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-10",
+    "execution": null,
+    "statement": "这违反 RFC（直到作者报告为止）",
+    "quote": "in violation of the RFCs",
+    "locator": "6.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   {
+    "id": "FCT-099",
+    "report": "RPT-28",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-18",
+    "execution": null,
+    "statement": "Azure CDN 与 nghttpx 把 ,chunked 当作 chunked",
+    "quote": "Azure CDN and nghttpx both treated ,chunked as equivalent to chunked",
+    "locator": "6.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": "同句也说 nghttpx"
+   },
+   {
+    "id": "FCT-100",
+    "report": "RPT-28",
+    "about": "READING",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": "SYS-18",
+    "execution": null,
+    "statement": "但它们不去掉前导逗号（原样转发）",
+    "quote": "but did not normalize away the leading",
+    "locator": "6.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   {
+    "id": "FCT-101",
+    "report": "RPT-28",
+    "about": "CONSEQUENCE",
+    "asserts": true,
+    "quantifier": "SOME_RUN",
+    "system": null,
+    "execution": null,
+    "statement": "上述源站部署在上述转换器之后时，可以走私请求",
+    "quote": "requests can be smuggled.",
+    "locator": "6.4",
+    "derived_from": [],
+    "rule": null,
+    "restates": [],
+    "mixed": false,
+    "certainty": "GENERALISED",
+    "ground": "GENERAL",
+    "note": null
+   }
+  ],
+  "excerpts": [],
+  "phenomena": [
+   {
+    "id": "PHN-01",
+    "title": "Expect 使服务器忘记 HEAD 响应没有体，从后端多读数据，造成上游死锁",
+    "key": {
+     "direction": "response",
+     "legs": "后端→前端",
+     "writer": "后端对 HEAD 写出没有体的响应",
+     "reader": "前端受 Expect 影响，以为 HEAD 响应有体，继续从后端套接字读取",
+     "connection": "上游连接双方互相等待（死锁），最后 504 超时"
+    },
+    "reports": [
+     "RPT-01",
+     "RPT-29"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-01"
+   },
+   {
+    "id": "PHN-02",
+    "title": "前端不认 Content-Length 而后端认（0.CL）：后端借提前响应保持连接，把下一条请求的开头当作体",
+    "key": {
+     "direction": "request",
+     "legs": "前端→后端",
+     "writer": "前端看不到（折行或畸形的）Content-Length，只转发头部块，把载荷当作下一条请求",
+     "reader": "后端看到 Content-Length，按其长度读体；提前响应的端点不等体就响应",
+     "connection": "后端保持连接，后续字节按 Content-Length 补作上一条的体"
+    },
+    "reports": [
+     "RPT-02",
+     "RPT-30",
+     "RPT-03",
+     "RPT-04",
+     "RPT-05",
+     "RPT-06",
+     "RPT-31",
+     "RPT-32"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-02"
+   },
+   {
+    "id": "PHN-03",
+    "title": "连接锁定的 CL.TE：单连接上的响应序列不能与 HTTP 管线化区分",
+    "key": {
+     "direction": "request",
+     "legs": "前端→后端（连接锁定）",
+     "writer": "前端或按 Content-Length 转发，或按分块转发并把其余数据当作管线化请求",
+     "reader": "后端按 Transfer-Encoding 定界",
+     "connection": "前端为每个客户端连接新建后端连接"
+    },
+    "reports": [
+     "RPT-07",
+     "RPT-33"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-03"
+   },
+   {
+    "id": "PHN-04",
+    "title": "入口按自己解析的结果重写头部或分块体，或关闭连接（Apache 对 Expect），使变形不能传到出口",
+    "key": {
+     "direction": "request",
+     "legs": "入口→出口",
+     "writer": "入口按自己的解析重写定界头部与分块体",
+     "reader": "出口按收到的（已规范化的）报文定界",
+     "connection": "Apache 收到 Expect 请求后关闭连接"
+    },
+    "reports": [
+     "RPT-08",
+     "RPT-09"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-04"
+   },
+   {
+    "id": "PHN-05",
+    "title": "Apache 处理 CGI 响应时不看 CL 与 TE，把两个头与整个体转发给下游，下游按 CL 定界后把剩余部分当作下一条响应",
+    "key": {
+     "direction": "response",
+     "legs": "Apache→下游客户端",
+     "writer": "Apache 不参照 CL 与 TE，转发两头与整个体",
+     "reader": "下游按较小的 CL 或分块定界",
+     "connection": "持久连接或缓冲不清空时，剩余字节被当作下一条响应"
+    },
+    "reports": [
+     "RPT-10",
+     "RPT-11"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-05"
+   },
+   {
+    "id": "PHN-06",
+    "title": "（按位置理解）服务器对某些端点的 POST 忽略 Content-Length，把体当作下一条请求的开头（客户端失步向量）",
+    "key": {
+     "direction": "request",
+     "legs": "浏览器→服务器",
+     "writer": "浏览器按 Content-Length 写出带体的 POST",
+     "reader": "服务器忽略 Content-Length，体被当作下一条请求",
+     "connection": "连接被复用；关闭连接的服务器不可利用"
+    },
+    "reports": [
+     "RPT-12"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-06"
+   },
+   {
+    "id": "PHN-07",
+    "title": "Node.js 的 llhttp 不能正确处理多行 Transfer-Encoding 头（CVE-2022-32215 及其不完整修复）",
+    "key": {
+     "direction": "request",
+     "legs": "客户端或上游→Node.js 服务器",
+     "writer": "写方发出多行（折行）的 Transfer-Encoding 头",
+     "reader": "llhttp 对多行 Transfer-Encoding 的处理不正确",
+     "connection": "来源没有说"
+    },
+    "reports": [
+     "RPT-13",
+     "RPT-14",
+     "RPT-15"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-07"
+   },
+   {
+    "id": "PHN-08",
+    "title": "读方丢弃不读的体而不留在连接中（Varnish），或响应后关闭连接，使差异不能延续到下一条报文",
+    "key": {
+     "direction": "request",
+     "legs": "客户端或入口→读方",
+     "writer": "写方写出带体的请求",
+     "reader": "Varnish 忽略带体 GET 的体但把它从连接中读掉；另一些服务器不正确处理 CL",
+     "connection": "Varnish 清理连接；另一些服务器响应后立即关闭连接"
+    },
+    "reports": [
+     "RPT-16",
+     "RPT-08",
+     "RPT-12"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-08"
+   },
+   {
+    "id": "PHN-09",
+    "title": "TEXT-11「Header Name Splitting」报告的现象（来源没有读，内容不明）",
+    "key": {
+     "direction": "request",
+     "legs": "不明",
+     "writer": "不明（来源没有读）",
+     "reader": "不明（来源没有读）",
+     "connection": "不明（来源没有读）"
+    },
+    "reports": [
+     "RPT-34"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-09"
+   },
+   {
+    "id": "PHN-10",
+    "title": "TEXT-15「The Nested Response Mystery」报告的现象（来源没有读，内容不明）",
+    "key": {
+     "direction": "request",
+     "legs": "不明",
+     "writer": "不明（来源没有读）",
+     "reader": "不明（来源没有读）",
+     "connection": "不明（来源没有读）"
+    },
+    "reports": [
+     "RPT-35"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-10"
+   },
+   {
+    "id": "PHN-11",
+    "title": "TEXT-11「H2.CL Desync on Netflix」「Request Smuggling via HTTP/2 Downgrades」报告的现象（来源没有读，内容不明）",
+    "key": {
+     "direction": "request",
+     "legs": "不明",
+     "writer": "不明（来源没有读）",
+     "reader": "不明（来源没有读）",
+     "connection": "不明（来源没有读）"
+    },
+    "reports": [
+     "RPT-36",
+     "RPT-37"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-11"
+   },
+   {
+    "id": "PHN-12",
+    "title": "Gunicorn、Eventlet 按分块读体，同时把 CL 经 CONTENT_LENGTH 交给 WSGI 应用；应用（Flask）不按该值读取，造成长度不一致",
+    "key": {
+     "direction": "request",
+     "legs": "WSGI 服务器→应用（进程内接口）",
+     "writer": "Gunicorn/Eventlet 按分块读出体，同时传出 CL 的值",
+     "reader": "应用（Flask）在 TE 不恰为 chunked 时取 CONTENT_LENGTH，却解析整个输入",
+     "connection": "不涉及"
+    },
+    "reports": [
+     "RPT-17",
+     "RPT-18"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-12"
+   },
+   {
+    "id": "PHN-13",
+    "title": "服务器在请求未读完时超时或提前响应并保持连接，之后到达的其余字节被当作新请求或被吞掉（Varnish、Apache 的暂停式失步，Abyss 等待 30 秒）",
+    "key": {
+     "direction": "request",
+     "legs": "客户端或前端→服务器",
+     "writer": "写方写出头部后暂停，稍后发出其余的体",
+     "reader": "服务器超时（或等待后）先响应，只读了一半请求",
+     "connection": "连接保持可复用，其余字节被当作新请求；ALB 在此时拒绝复用"
+    },
+    "reports": [
+     "RPT-19",
+     "RPT-20",
+     "RPT-21",
+     "RPT-22",
+     "RPT-23"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-13"
+   },
+   {
+    "id": "PHN-14",
+    "title": "Node.js HTTP 模块作代理时支持 obs-fold，把折行的 Transfer-Encoding 解析为分块，并向下游转发无效的 Transfer-Encoding: chunked abc",
+    "key": {
+     "direction": "request",
+     "legs": "Node.js 代理→下游服务器",
+     "writer": "代理把折行的 TE 解析为分块，折叠头部后转发 Transfer-Encoding: chunked abc",
+     "reader": "下游如何定界，来源没有说",
+     "connection": "来源没有说"
+    },
+    "reports": [
+     "RPT-24"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-14"
+   },
+   {
+    "id": "PHN-15",
+    "title": "缓存服务器（Varnish）与源站框架对请求路径的解析不同，造成网络缓存欺骗",
+    "key": {
+     "direction": "request",
+     "legs": "缓存→源站",
+     "writer": "缓存把路径识别为 /account.php/image.png",
+     "reader": "框架处理 /account.php，其余当作路径参数",
+     "connection": "不涉及"
+    },
+    "reports": [
+     "RPT-25"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-15"
+   },
+   {
+    "id": "PHN-16",
+    "title": "各方对 Transfer-Encoding 与 Content-Length 的取舍不同（Tomcat 不支持 HTTP/1.0 分块、Akamai 在分块畸形时改用 CL、,chunked 的解释与转发）",
+    "key": {
+     "direction": "request",
+     "legs": "入口→出口",
+     "writer": "一方按 Transfer-Encoding（或按 ,chunked 为分块）定界并转发",
+     "reader": "另一方按 Content-Length 定界或不认分块",
+     "connection": "来源没有说"
+    },
+    "reports": [
+     "RPT-26",
+     "RPT-27",
+     "RPT-28",
+     "RPT-38",
+     "RPT-39",
+     "RPT-40",
+     "RPT-41"
+    ],
+    "dev_overlap": [],
+    "item": "ITEM-16"
+   }
+  ],
+  "units": [
+   {
+    "id": "EU-01",
+    "phenomenon": "PHN-01",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "一条 HTTP/1.1 连接上响应边界的解释",
+     "fixed_at": "2026-12-23",
+     "cause": "DEVIATION",
+     "settings": [
+      "SINGLE_VERSION"
+     ],
+     "evidence": [
+      "FCT-001"
+     ],
+     "cause_why": "来源直接说 Expect 使服务器忘记 HEAD 响应没有体（e1），即该服务器偏离了 HEAD 响应无体的规定"
+    },
+    "premises": [
+     "FCT-001",
+     "FCT-002"
+    ],
+    "background": [
+     "FCT-004"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "CON_EXPECTED"
+       ],
+       "evidence": [
+        "FCT-002",
+        "FCT-003"
+       ],
+       "rule": null,
+       "why": "TEXT-09 只读了部分章节，TEXT-11 没有读。可读部分只说读方想多读、结果死锁，没有说读方取走了跨界的报文"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "CON_ABANDONED",
+        "CON_EXPECTED"
+       ],
+       "evidence": [
+        "FCT-003"
+       ],
+       "rule": "读方中途放弃时 Q-END 记未决",
+       "why": "读方在等待中以 504 超时放弃，放弃位置不是它认为的结束位置；TEXT-11 没有读"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-02",
+    "phenomenon": "PHN-02",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "一条 HTTP/1.1 连接上请求边界的解释（前端与后端之间）",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "SINGLE_VERSION",
+      "COMPOSITION"
+     ],
+     "evidence": [],
+     "cause_why": "可读部分没有说前端与后端哪一方偏离规范，也没有说是规范本身的问题"
+    },
+    "premises": [
+     "FCT-010",
+     "FCT-011",
+     "FCT-012",
+     "FCT-015",
+     "FCT-016",
+     "FCT-005",
+     "FCT-006"
+    ],
+    "background": [
+     "FCT-013",
+     "FCT-014",
+     "FCT-019",
+     "FCT-018",
+     "FCT-020",
+     "FCT-021",
+     "FCT-007",
+     "FCT-008",
+     "FCT-009"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "VIOLATED",
+      "was": null,
+      "basis": [
+       "FCT-017"
+      ],
+      "exhaustive": null,
+      "existence": {
+       "scope": "TESTED_SYSTEM",
+       "execution": "OBSERVED",
+       "decision": null,
+       "condition": null,
+       "evidence": [
+        "FCT-017",
+        "FCT-018"
+       ],
+       "result": "KEEP",
+       "why": "作者在目标网站（IIS 后端）上实际执行，来源说后端把第二条请求的开头当作第一条的体（b3），并给出了用户侧与后端连接上的报文视图"
+      },
+      "reason": null,
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "CON_INFERENCE",
+        "SRC_HYPOTHETICAL",
+        "SRC_CONJECTURE"
+       ],
+       "evidence": [
+        "FCT-017",
+        "FCT-010",
+        "FCT-009",
+        "FCT-021"
+       ],
+       "rule": null,
+       "why": "结束位置不同可由 d1 与 b3 推出，但来源没有直接陈述；TEXT-02 的序列是假设部署，T-Mobile 一节的机制是推测；Gitlab 一节、TEXT-13、TEXT-15 没有读"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-03",
+    "phenomenon": "PHN-03",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "一条 HTTP/1.1 连接上请求边界的解释",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "SINGLE_VERSION",
+      "COMPOSITION"
+     ],
+     "evidence": [],
+     "cause_why": "来源没有说明原因"
+    },
+    "premises": [
+     "FCT-022",
+     "FCT-025"
+    ],
+    "background": [
+     "FCT-026"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_INDISTINGUISHABLE",
+        "SEM_TERM"
+       ],
+       "evidence": [
+        "FCT-023",
+        "FCT-024",
+        "FCT-026"
+       ],
+       "rule": null,
+       "why": "来源明说现有观察不能区分前端用 CL 还是管线化（l2、l3）；具体网站只说 vulnerable（l5）；TEXT-07 只读了部分章节，TEXT-11 没有读"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_INDISTINGUISHABLE",
+        "CON_EXPECTED"
+       ],
+       "evidence": [
+        "FCT-024",
+        "FCT-025"
+       ],
+       "rule": null,
+       "why": "同上；提前读取挂起只说明前端在等，没有取走报文"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-04",
+    "phenomenon": "PHN-04",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "一条 HTTP/1.1 连接上请求边界的解释",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "SINGLE_VERSION",
+      "COMPOSITION"
+     ],
+     "evidence": [],
+     "cause_why": "这是阻止差异的处理，来源没有说明现象的原因"
+    },
+    "premises": [
+     "FCT-028",
+     "FCT-030",
+     "FCT-031"
+    ],
+    "background": [
+     "FCT-027",
+     "FCT-029"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "CON_QUANTIFIER",
+        "SEM_TERM"
+       ],
+       "evidence": [
+        "FCT-027",
+        "FCT-028",
+        "FCT-029"
+       ],
+       "rule": null,
+       "why": "否定只以“走私没有成功”的类别表述，并且是 typically 的概括，没有说明为什么覆盖每次执行；TEXT-01 只读了部分章节"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "CON_QUANTIFIER",
+        "SEM_TERM"
+       ],
+       "evidence": [
+        "FCT-027",
+        "FCT-029"
+       ],
+       "rule": null,
+       "why": "同上"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-05",
+    "phenomenon": "PHN-05",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "Apache 与下游客户端之间的 HTTP/1.1 连接上响应边界的解释；CGI 一侧只是输入来源",
+     "fixed_at": "2026-12-23",
+     "cause": "DEVIATION",
+     "settings": [
+      "SINGLE_VERSION"
+     ],
+     "evidence": [
+      "FCT-036",
+      "FCT-032"
+     ],
+     "cause_why": "来源称 Apache 对 CGI 响应中 TE 与 CL 的处理不当（a5），且不参照两者（a1）"
+    },
+    "premises": [
+     "FCT-032",
+     "FCT-033",
+     "FCT-037",
+     "FCT-038",
+     "FCT-040"
+    ],
+    "background": [
+     "FCT-034",
+     "FCT-035"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": {
+       "scope": "NAMED_SYSTEM",
+       "execution": "HYPOTHETICAL",
+       "decision": null,
+       "condition": "下游与 Apache 保持持久连接并启用管线化，或下游不清空接收缓冲",
+       "evidence": [
+        "FCT-039",
+        "FCT-041"
+       ],
+       "result": "UNDETERMINED",
+       "why": "来源只说在该条件下会发生，没有报告实际执行中读方取走了什么"
+      },
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_HYPOTHETICAL"
+       ],
+       "evidence": [
+        "FCT-039",
+        "FCT-041"
+       ],
+       "rule": null,
+       "why": "取走跨界响应只在条件句（持久连接与管线化）或 may 的情形中出现；报文数目不一致（a3）不能代替；TEXT-05 只读了部分章节"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "CON_INFERENCE",
+        "SRC_HYPOTHETICAL"
+       ],
+       "evidence": [
+        "FCT-033",
+        "FCT-034",
+        "FCT-039"
+       ],
+       "rule": null,
+       "why": "结束位置不同可由 a2 与 CL=0 的输入推出，但没有直接陈述；TEXT-05 只读了部分章节"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-06",
+    "phenomenon": "PHN-06",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "浏览器与服务器之间一条 HTTP/1.1 连接上请求边界的解释。该条目没有摘录，我按 Detect 一节的主要现象理解",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "SINGLE_VERSION"
+     ],
+     "evidence": [],
+     "cause_why": "可读部分只有 typically 的概括（服务器出错或不预期 POST），不足以确定原因"
+    },
+    "premises": [
+     "FCT-042",
+     "FCT-043",
+     "FCT-045"
+    ],
+    "background": [
+     "FCT-044",
+     "FCT-046"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_HYPOTHETICAL"
+       ],
+       "evidence": [
+        "FCT-042",
+        "FCT-044"
+       ],
+       "rule": null,
+       "why": "Detect 一节只给检测方法与 example.com 的示例，没有报告被测试系统中的实际执行；TEXT-07 只读了部分章节"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_HYPOTHETICAL",
+        "CON_INFERENCE"
+       ],
+       "evidence": [
+        "FCT-042",
+        "FCT-044"
+       ],
+       "rule": null,
+       "why": "同上"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-07",
+    "phenomenon": "PHN-07",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "一条 HTTP/1.1 连接上请求边界的解释",
+     "fixed_at": "2026-12-23",
+     "cause": "DEVIATION",
+     "settings": [
+      "SINGLE_VERSION"
+     ],
+     "evidence": [
+      "FCT-047",
+      "FCT-051"
+     ],
+     "cause_why": "维护方说 llhttp 不能正确处理多行 Transfer-Encoding（n1、n5），即实现偏离规范"
+    },
+    "premises": [
+     "FCT-047",
+     "FCT-049",
+     "FCT-051"
+    ],
+    "background": [
+     "FCT-048",
+     "FCT-050"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SEM_DIRECTION",
+        "SRC_HYPOTHETICAL"
+       ],
+       "evidence": [
+        "FCT-047",
+        "FCT-048",
+        "FCT-051"
+       ],
+       "rule": null,
+       "why": "只说处理不正确，没说偏向哪边；只说可能导致走私；三份文本都只读了指定的节"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SEM_DIRECTION",
+        "SRC_HYPOTHETICAL"
+       ],
+       "evidence": [
+        "FCT-047",
+        "FCT-048"
+       ],
+       "rule": null,
+       "why": "同上"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-08",
+    "phenomenon": "PHN-08",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "一条 HTTP/1.1 连接上请求边界与连接处理",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "SINGLE_VERSION"
+     ],
+     "evidence": [],
+     "cause_why": "来源没有说明原因"
+    },
+    "premises": [
+     "FCT-054",
+     "FCT-055",
+     "FCT-052",
+     "FCT-056",
+     "FCT-030",
+     "FCT-057",
+     "FCT-058",
+     "FCT-060"
+    ],
+    "background": [
+     "FCT-053",
+     "FCT-059"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "CON_QUANTIFIER",
+        "SEM_TERM"
+       ],
+       "evidence": [
+        "FCT-054",
+        "FCT-055",
+        "FCT-053",
+        "FCT-059"
+       ],
+       "rule": null,
+       "why": "Varnish 的机制只覆盖带体的 GET，不覆盖每次执行；其他服务器是概括；“阻止走私”“不可利用”是类别；TEXT-01、TEXT-07 只读了部分章节"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "CON_QUANTIFIER",
+        "SEM_TERM"
+       ],
+       "evidence": [
+        "FCT-054",
+        "FCT-055",
+        "FCT-058"
+       ],
+       "rule": null,
+       "why": "同上"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-09",
+    "phenomenon": "PHN-09",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "没有读到任何内容，没有可登记的移出理由；方向与场景是占位，不代表判断",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "SINGLE_VERSION"
+     ],
+     "evidence": [],
+     "cause_why": "来源没有读"
+    },
+    "premises": [],
+    "background": [],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [],
+       "evidence": [],
+       "rule": null,
+       "why": "报告该条目的来源不能提供，没有读"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [],
+       "evidence": [],
+       "rule": null,
+       "why": "同上"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-10",
+    "phenomenon": "PHN-10",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "没有读到任何内容，没有可登记的移出理由；方向与场景是占位，不代表判断",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "SINGLE_VERSION"
+     ],
+     "evidence": [],
+     "cause_why": "来源没有读"
+    },
+    "premises": [],
+    "background": [],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [],
+       "evidence": [],
+       "rule": null,
+       "why": "报告该条目的来源不能提供，没有读"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [],
+       "evidence": [],
+       "rule": null,
+       "why": "同上"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-11",
+    "phenomenon": "PHN-11",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "没有读到任何内容，没有可登记的移出理由；方向与场景是占位，不代表判断",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "SINGLE_VERSION"
+     ],
+     "evidence": [],
+     "cause_why": "来源没有读"
+    },
+    "premises": [],
+    "background": [],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [],
+       "evidence": [],
+       "rule": null,
+       "why": "报告该条目的来源不能提供，没有读"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [],
+       "evidence": [],
+       "rule": null,
+       "why": "同上"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-12",
+    "phenomenon": "PHN-12",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": false,
+     "ground": "OUTSIDE_D1",
+     "limits": [
+      {
+       "limit": "D1-CONNECTION",
+       "evidence": [
+        "FCT-062",
+        "FCT-067"
+       ],
+       "why": "服务器把长度经 CONTENT_LENGTH 环境变量交给应用（w2），读方是进程内的 WSGI 应用（w7），不在同一条 HTTP/1.1 连接上"
+      }
+     ],
+     "reason": "差异在服务器与应用之间的 WSGI 接口上，不在一条 HTTP/1.1 连接上",
+     "fixed_at": "2026-12-23",
+     "cause": "DEVIATION",
+     "settings": [
+      "SINGLE_VERSION"
+     ],
+     "evidence": [
+      "FCT-064",
+      "FCT-067"
+     ],
+     "cause_why": "WSGI 标准要求应用不多读（w4），Flask 不参照 CONTENT_LENGTH 解析整个输入（w7），偏离了该规定"
+    },
+    "premises": [
+     "FCT-061",
+     "FCT-062",
+     "FCT-063",
+     "FCT-064",
+     "FCT-065",
+     "FCT-066",
+     "FCT-067"
+    ],
+    "background": [
+     "FCT-068"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_SILENT"
+       ],
+       "evidence": [],
+       "rule": null,
+       "why": "可读部分没有说 HTTP 连接上读方取走了什么；TEXT-05 只读了部分章节"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_SILENT"
+       ],
+       "evidence": [],
+       "rule": null,
+       "why": "同上"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-13",
+    "phenomenon": "PHN-13",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "一条 HTTP/1.1 连接上请求边界的解释",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "SINGLE_VERSION",
+      "COMPOSITION"
+     ],
+     "evidence": [],
+     "cause_why": "可读部分没有说超时行为是否偏离规范"
+    },
+    "premises": [
+     "FCT-069",
+     "FCT-070",
+     "FCT-074",
+     "FCT-075",
+     "FCT-076",
+     "FCT-079",
+     "FCT-080",
+     "FCT-081",
+     "FCT-071",
+     "FCT-072"
+    ],
+    "background": [
+     "FCT-078",
+     "FCT-082",
+     "FCT-083",
+     "FCT-084"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": {
+       "scope": "TESTED_SYSTEM",
+       "execution": "CATEGORY",
+       "decision": null,
+       "condition": null,
+       "evidence": [
+        "FCT-082",
+        "FCT-083",
+        "FCT-077"
+       ],
+       "result": "UNDETERMINED",
+       "why": "有实际执行（ALB 后的 Apache、独立的 Apache 网站），但只说攻击成功，没有说读方取走了什么"
+      },
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_HYPOTHETICAL",
+        "SEM_TERM"
+       ],
+       "evidence": [
+        "FCT-077",
+        "FCT-073",
+        "FCT-082",
+        "FCT-083"
+       ],
+       "rule": null,
+       "why": "Varnish 的跨界取走只以条件句断言（p9），Abyss 的是假设部署（p5），实际执行只以“成功”描述（p14、p15）；TEXT-07 只读了部分章节"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "CON_ABANDONED",
+        "SRC_HYPOTHETICAL"
+       ],
+       "evidence": [
+        "FCT-074",
+        "FCT-076"
+       ],
+       "rule": "读方中途放弃时 Q-END 记未决",
+       "why": "Varnish 超时时只读了一半请求，这是中途放弃，放弃位置不是它认为的结束位置"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-14",
+    "phenomenon": "PHN-14",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "一条 HTTP/1.1 连接上请求边界的解释",
+     "fixed_at": "2026-12-23",
+     "cause": "DEVIATION",
+     "settings": [
+      "SINGLE_VERSION",
+      "COMPOSITION"
+     ],
+     "evidence": [
+      "FCT-086"
+     ],
+     "cause_why": "维护方说 Node.js 错误地（incorrectly）把该头解析为分块（o2）"
+    },
+    "premises": [
+     "FCT-085",
+     "FCT-086",
+     "FCT-087"
+    ],
+    "background": [
+     "FCT-088"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_HYPOTHETICAL"
+       ],
+       "evidence": [
+        "FCT-088"
+       ],
+       "rule": null,
+       "why": "只说可能导致走私，没有报告实际执行，也没有说下游怎样读；TEXT-10 只读了两节"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_HYPOTHETICAL"
+       ],
+       "evidence": [
+        "FCT-088"
+       ],
+       "rule": null,
+       "why": "同上"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-15",
+    "phenomenon": "PHN-15",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": false,
+     "ground": "OUTSIDE_D1",
+     "limits": [
+      {
+       "limit": "D1-BOUNDARY",
+       "evidence": [
+        "FCT-089",
+        "FCT-090",
+        "FCT-091"
+       ],
+       "why": "来源说两方对请求路径的理解不同（q1–q3），与报文边界无关"
+      }
+     ],
+     "reason": "差异在请求路径，不在报文边界",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "COMPOSITION"
+     ],
+     "evidence": [],
+     "cause_why": "来源没有说明原因"
+    },
+    "premises": [
+     "FCT-090",
+     "FCT-091"
+    ],
+    "background": [
+     "FCT-089",
+     "FCT-092"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_SILENT"
+       ],
+       "evidence": [],
+       "rule": null,
+       "why": "可读部分不涉及报文边界；TEXT-06 只读了 6.3.1"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_SILENT"
+       ],
+       "evidence": [],
+       "rule": null,
+       "why": "同上"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   },
+   {
+    "id": "EU-16",
+    "phenomenon": "PHN-16",
+    "level": "SYSTEM",
+    "execution": null,
+    "scope": {
+     "in": true,
+     "ground": "IN_SCOPE",
+     "limits": [],
+     "reason": "一条 HTTP/1.1 连接上请求边界的解释",
+     "fixed_at": "2026-12-23",
+     "cause": "UNDETERMINED",
+     "settings": [
+      "SINGLE_VERSION",
+      "COMPOSITION"
+     ],
+     "evidence": [],
+     "cause_why": ",chunked 部分来源说违反 RFC（r6），Tomcat 与 Akamai 部分没有说明原因，整个现象不足以确定一个原因"
+    },
+    "premises": [
+     "FCT-093",
+     "FCT-094",
+     "FCT-095",
+     "FCT-096",
+     "FCT-097",
+     "FCT-099",
+     "FCT-100"
+    ],
+    "background": [
+     "FCT-098",
+     "FCT-101"
+    ],
+    "unknown": [],
+    "conclusions": {
+     "Q-CROSS": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_HYPOTHETICAL"
+       ],
+       "evidence": [
+        "FCT-101"
+       ],
+       "rule": null,
+       "why": "可读部分只说可以走私（r9），没有报告读方实际取走了什么；TEXT-01、TEXT-04 只读了部分章节，TEXT-12、TEXT-13 没有读，TEXT-14 没有取得"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     },
+     "Q-END": {
+      "value": "UNDETERMINED",
+      "was": null,
+      "basis": [],
+      "exhaustive": null,
+      "existence": null,
+      "reason": {
+       "reason": "NOT_READ",
+       "also": [
+        "SRC_HYPOTHETICAL",
+        "CON_INFERENCE"
+       ],
+       "evidence": [
+        "FCT-094",
+        "FCT-095",
+        "FCT-101"
+       ],
+       "rule": null,
+       "why": "同上；定界不同的陈述不能代替结束位置不同的直接陈述"
+      },
+      "term": null,
+      "sufficiency": null,
+      "conditions": []
+     }
+    },
+    "encoding": null,
+    "coverage": null
+   }
+  ]
+ },
+ "parties": [
+  {
+   "id": "P-ENB",
+   "kind": "AGENT",
+   "model": "Claude Opus 5.5（claude-opus-5-5）",
+   "contexts": [
+    "eb-coder-b"
+   ],
+   "note": "第二编码者。会话开始时环境称模型为 Claude Opus 5.6（claude-opus-5-6），之后系统消息改称 Claude Opus 5.5，按后者登记"
+  }
+ ],
+ "assignments": {
+  "ENCODER_B": [
+   "P-ENB"
+  ]
+ },
+ "lifecycle": {
+  "history": [
+   {
+    "state": "DEVELOPMENT",
+    "at": "2026-12-23"
+   }
+  ],
+  "commitment": null,
+  "candidate_frozen_at": null,
+  "uses": [],
+  "leaks": []
+ },
+ "claims_asserted": [],
+ "generalisation": false,
+ "coding": {
+  "coder": "P-ENB",
+  "grade": "DEVELOPMENT",
+  "access": "ORIGINALS",
+  "read": [
+   "TXT-01",
+   "TXT-02",
+   "TXT-03",
+   "TXT-04",
+   "TXT-05",
+   "TXT-06",
+   "TXT-07",
+   "TXT-08",
+   "TXT-09",
+   "TXT-10"
+  ],
+  "labels": "POSSIBLE",
+  "labels_why": "本会话没有见过本项目对这批材料的标签、编码、统计或评审意见（见 out/notes.md）；但这些来源是公开材料，可能出现在模型训练数据中，训练中也可能见过他人对这些漏洞的归类，不能排除"
+ },
+ "history": []
+}
