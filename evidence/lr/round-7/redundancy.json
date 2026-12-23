@@ -1,0 +1,97 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "未建立，没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-199",
+   "left": "删去一个理论，整族在每个案例上能给出的「机制加假设范围」不变",
+   "relation": "⟺",
+   "right": "它的每个解释，都有另一个理论给出同一机制、假设不更多的解释",
+   "status": "PROVED",
+   "premises": "假设的「更多」按包含关系。能力中不含判断，单凭这一条不能删去理论（LI-207）",
+   "theorems": [
+    "LRExpl.drop_iff",
+    "LRComp.redundant_iff"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-200",
+   "left": "两个理论解释同样的案例，判断与机制都相同",
+   "relation": "⟹",
+   "right": "任意一个都可以删去",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.same_cases_more_assumed"
+   ],
+   "witness": "其中一个需要多一个假设；只能删去假设较多的那个",
+   "sources": []
+  },
+  {
+   "id": "LI-207",
+   "left": "删去一个理论，「案例、机制、假设范围」的能力不变",
+   "relation": "⟹",
+   "right": "整族的 Strong 不变",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.drop_fake_strong"
+   ],
+   "witness": "两个理论的案例、机制、假设都相同，判断相反；删去给出相反判断的那个，Weak 不变，Strong 由假变真",
+   "sources": []
+  },
+  {
+   "id": "LI-208",
+   "left": "被删理论的每个解释，都有别的理论对同一案例给出判断相同的解释",
+   "relation": "⟹",
+   "right": "整族在每个案例上的 Weak 与 Strong 不变",
+   "status": "PROVED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.drop_safe"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-209",
+   "left": "删去一个理论，「案例、机制、假设范围」的能力不变，并且机制决定判断",
+   "relation": "⟹",
+   "right": "整族在每个案例上的 Weak 与 Strong 不变",
+   "status": "PROVED",
+   "premises": "「决定」只需对这一族在同一案例上给出的解释成立",
+   "theorems": [
+    "LRExpl.drop_by_mech"
+   ],
+   "witness": "—",
+   "sources": []
+  }
+ ],
+ "reasons_to_keep": [
+  {
+   "reason": "更少的假设",
+   "covered": "`LRExpl.drop_iff`",
+   "note": "按包含关系比较；个数较少但内容不同的假设不能互相代替"
+  },
+  {
+   "reason": "不同的机制",
+   "covered": "`LRExpl.drop_iff`",
+   "note": "机制按登记的分类比较；分类太粗会误判为相同"
+  },
+  {
+   "reason": "更直接的依据",
+   "covered": "`LRExpl.why_iff`",
+   "note": "逐个理论比较极小依据集合"
+  },
+  {
+   "reason": "更容易理解的推导",
+   "covered": "没有",
+   "note": "数学不判断；保留与否由研究负责人决定"
+  }
+ ]
+}

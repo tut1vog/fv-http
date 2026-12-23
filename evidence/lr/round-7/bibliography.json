@@ -1,0 +1,221 @@
+{
+ "references": [
+  {
+   "id": "LB-75",
+   "title": "Provenance in Databases: Why, How, and Where",
+   "authors": "J. Cheney, L. Chiticariu, W.-C. Tan",
+   "year": "2009",
+   "venue": "Foundations and Trends in Databases 1(4)",
+   "identifier": "doi 10.1561/1900000006",
+   "link": "https://homepages.inf.ed.ac.uk/jcheney/publications/provdbsurvey.pdf",
+   "direction": "数据来源",
+   "kind": "SURVEY",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "定义与第 2 章",
+    "定理 2.7、2.10",
+    "推论 2.11"
+   ],
+   "original": "查询结果由哪些原始数据支持，怎样得到，从哪里复制",
+   "conditions": "极小见证只取决于查询的含义，换一种等价写法不变；见证基与推导结构随写法改变",
+   "problem": "一个历史结论依赖哪些独立事实",
+   "transfer": "可以：用极小事实集合表示依据，它不受证明写法影响（LRExpl.min_inside、LRExpl.why_iff）",
+   "obstacle": "结论要随事实增加而保持；事实增加会推翻结论时（例如「没有别的解释」）不适用"
+  },
+  {
+   "id": "LB-76",
+   "title": "Provenance Semirings",
+   "authors": "T. J. Green, G. Karvounarakis, V. Tannen",
+   "year": "2007",
+   "venue": "PODS 2007",
+   "identifier": "doi 10.1145/1265530.1265535",
+   "link": "https://www.cs.ucdavis.edu/~green/papers/pods07.pdf",
+   "direction": "来源半环",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "命题 3.5",
+    "第 4 节，图 5",
+    "命题 4.2、定理 4.3"
+   ],
+   "original": "怎样用一种标注同时表示多条推导的合用与替代",
+   "conditions": "正关系代数，标注取自交换半环；乘表示合用，加表示替代",
+   "problem": "多个解释之间，哪些是一起用的，哪些是互相替代的",
+   "transfer": "思想可以：依据集合相同，推导仍可不同（LRExpl.why_not_how）",
+   "obstacle": "只适用于正的推导；我们的安全结论含「对所有执行」与否定，没有直接的半环解释"
+  },
+  {
+   "id": "LB-77",
+   "title": "The Complexity of Logic-Based Abduction",
+   "authors": "T. Eiter, G. Gottlob",
+   "year": "1995",
+   "venue": "Journal of the ACM 42(1)",
+   "identifier": "doi 10.1145/200836.200838",
+   "link": "https://scispace.com/pdf/the-complexity-of-logic-based-abduction-5b3moaihzu.pdf",
+   "direction": "溯因",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "定义 2.1、2.2、2.3",
+    "定理 4.2、4.3"
+   ],
+   "original": "给定理论与现象，是否有解释，哪些假设必要",
+   "conditions": "解释是一组假设，与理论相容，并与理论一起推出现象；命题逻辑，假设与变量有限",
+   "problem": "Weak 与 Strong 和经典的「解释」是什么关系",
+   "transfer": "可以：Weak 是「加上某个假设就能解释」，Strong 是「不加假设就能解释」（LRExpl.some_abduction、LRExpl.every_abduction）",
+   "obstacle": "它要求假设来自事先给定的集合；JD 没有登记允许的假设。一般情形下存在性已是 Σ₂ᴾ 完全"
+  },
+  {
+   "id": "LB-78",
+   "title": "Inseparability and Conservative Extensions of Description Logic Ontologies: A Survey",
+   "authors": "E. Botoeva, B. Konev, C. Lutz, V. Ryzhikov, F. Wolter, M. Zakharyaschev",
+   "year": "2016",
+   "venue": "Reasoning Web 2016",
+   "identifier": "arXiv 1804.07805",
+   "link": "https://arxiv.org/pdf/1804.07805",
+   "direction": "不可分性；保守扩展",
+   "kind": "SURVEY",
+   "access": "FULL_TEXT",
+   "locations": [
+    "定义 1、2、8、12",
+    "定理 13",
+    "例 19",
+    "定理 14"
+   ],
+   "original": "两个理论在给定词汇与问题族上何时可以互相替代",
+   "conditions": "词汇固定；按概念、模型或查询三种粒度定义；模型不可分性推出概念不可分性",
+   "problem": "公共抽象何时可以替代局部理论",
+   "transfer": "可以：「可以替代」总是相对于一组词汇与问题。对任意谓词表达的事实与问题，恰好是遗忘之后相同（LRExpl.insep_iff）",
+   "obstacle": "结论的可判定性依赖具体的描述逻辑，ALC 中模型保守扩展不可判定；我们没有固定语言"
+  },
+  {
+   "id": "LB-79",
+   "title": "A Brief Survey on Forgetting from a Knowledge Representation and Reasoning Perspective",
+   "authors": "T. Eiter, G. Kern-Isberner",
+   "year": "2019",
+   "venue": "KI – Künstliche Intelligenz 33",
+   "identifier": "doi 10.1007/s13218-018-0564-6",
+   "link": "https://haendel.kr.tuwien.ac.at/staff/eiter/et-archive/files/forgetting_ki_aam.pdf",
+   "direction": "遗忘；统一插值",
+   "kind": "SURVEY",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "第 4.1、4.2、4.4 节",
+    "第 7 节"
+   ],
+   "original": "去掉一部分词汇之后，理论还能说什么",
+   "conditions": "语义上：遗忘之后的模型，是与原理论某个模型只在被遗忘的部分上不同的那些；结果不一定能用原来的语言写出",
+   "problem": "去掉局部词汇后保留什么、丢失什么",
+   "transfer": "可以：保留的恰好是不用被去掉的词汇能说的全部结论（LRExpl.forget_exact、LRExpl.forget_unique）",
+   "obstacle": "我们用任意谓词，绕开了可表达性；换成具体语言时，结果可能不存在"
+  },
+  {
+   "id": "LB-80",
+   "title": "Views and Queries: Determinacy and Rewriting",
+   "authors": "A. Nash, L. Segoufin, V. Vianu",
+   "year": "2010",
+   "venue": "ACM TODS 35(3)",
+   "identifier": "doi 10.1145/1806907.1806913",
+   "link": "https://www.di.ens.fr/~segoufin/Papers/Mypapers/views.pdf",
+   "direction": "视图决定性",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "第 1 节",
+    "命题 2.1",
+    "定理 3.1、3.4"
+   ],
+   "original": "视图决定了查询的答案，能否用视图写出这个查询",
+   "conditions": "决定性只要求视图相同则答案相同；改写还要求答案能用给定语言从视图写出",
+   "problem": "抽象决定了解释，是否就能从抽象算出解释",
+   "transfer": "作为警告可以：信息足够不等于能有效恢复。有限实例上，对一阶查询与视图完备的改写语言必须能表达全部可计算查询（定理 3.4）",
+   "obstacle": "对象是数据库查询；我们只登记「决定」，不主张能计算"
+  }
+ ],
+ "reused": [
+  {
+   "ref": "LB-06",
+   "problem": "保留较多的答案，是否保留由它们决定的答案",
+   "transfer": "已用：LRHet.keeps_trans",
+   "obstacle": "只说决定，不说计算"
+  },
+  {
+   "ref": "LB-73",
+   "problem": "哪些理论可以删去",
+   "transfer": "已用：LRComp.redundant_iff 用于解释任务",
+   "obstacle": "要先把「能做什么」列成对象"
+  }
+ ],
+ "queries": [
+  {
+   "id": "LS-63",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "来源半环",
+   "keywords": "Green Karvounarakis Tannen \"Provenance Semirings\" PODS 2007 how-provenance polynomials homomorphism commutation",
+   "kept": [
+    "LB-76"
+   ]
+  },
+  {
+   "id": "LS-64",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "数据来源",
+   "keywords": "Buneman Khanna Tan \"Why and Where: A Characterization of Data Provenance\" ICDT 2001 minimal witness; Cheney Chiticariu Tan \"Provenance in Databases: Why, How, and Where\"",
+   "kept": [
+    "LB-75"
+   ]
+  },
+  {
+   "id": "LS-65",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "不可分性",
+   "keywords": "Konev Lutz Walther Wolter \"Model-theoretic inseparability and modularity of description logic ontologies\" Botoeva \"Inseparability and conservative extensions of description logic ontologies: a survey\" arXiv",
+   "kept": [
+    "LB-78"
+   ]
+  },
+  {
+   "id": "LS-66",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "遗忘",
+   "keywords": "Lin Reiter \"Forget It!\" forgetting uniform interpolation survey \"Forgetting in Logic\" Eiter Kern-Isberner \"A Brief Survey on Forgetting from a Knowledge Representation and Reasoning Perspective\"",
+   "kept": [
+    "LB-79"
+   ]
+  },
+  {
+   "id": "LS-67",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "溯因",
+   "keywords": "Eiter Gottlob \"The Complexity of Logic-Based Abduction\" JACM explanation existence relevance necessity minimal explanations pdf",
+   "kept": [
+    "LB-77"
+   ]
+  },
+  {
+   "id": "LS-68",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "视图决定性",
+   "keywords": "Nash Segoufin Vianu \"Views and queries: determinacy and rewriting\" TODS determinacy does not imply effective rewriting undecidable",
+   "kept": [
+    "LB-80"
+   ]
+  }
+ ],
+ "limits": [
+  "LB-75、LB-76、LB-77、LB-79 的全文经网页摘要工具读取，没有逐字核对原文",
+  "定向检索，没有系统的引用追踪；没有找到对 HTTP 历史漏洞作解释保持的先例，不说明不存在"
+ ]
+}
