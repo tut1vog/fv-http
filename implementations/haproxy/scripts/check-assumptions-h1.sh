@@ -92,6 +92,7 @@ Print Assumptions FvH1.MachDemux.run_limited.
 Print Assumptions FvH1.MachDemux.run_cut.
 Print Assumptions FvH1.MachDemux.run_no_stream.
 Print Assumptions FvH1.MachDemux.run_undone.
+Print Assumptions FvH1.MachDemux.room_choice.
 V
 )
 ALLOWED='ClassicalDedekindReals.sig_not_dec|ClassicalDedekindReals.sig_forall_dec|FunctionalExtensionality.functional_extensionality_dep|Classical_Prop.classic|Events.inline_assembly_sem|Events.external_functions_sem'
@@ -99,4 +100,4 @@ BAD=$(printf '%s\n' "$OUT" | grep -E '^[A-Za-z_][A-Za-z0-9_.]* :' | grep -vE "^(
 if [ -n "$BAD" ] || printf '%s\n' "$OUT" | grep -q Error; then
   printf '%s\n' "$OUT" >&2; echo "check-assumptions-h1: unexpected axioms" >&2; exit 1
 fi
-echo "check-assumptions-h1: OK (83 lemmas, CompCert parameters and classical axioms only)"
+echo "check-assumptions-h1: OK (84 lemmas, CompCert parameters and classical axioms only)"

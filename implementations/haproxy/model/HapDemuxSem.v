@@ -403,15 +403,16 @@ Proof.
 Qed.
 
 (** And there is always such a step, which is neither the environment's nor
-    a failure to create the stream, when the stages answer. *)
+    an abstract exit, when the stages answer.  It says that a normal step
+    exists, not that the abstract exits are closed: see [step_ground]. *)
 Hypothesis TOT : forall s b, is_inv K C s b -> exists r, is_call s b r.
 Hypothesis TLR : forall x, exists r, is_tlr K C x r.
 
-Theorem call_next b tr x : DRun b tr x -> fst x <> LOut -> exists e y, DStep x e y /\ dev_env K e = false /\ e <> DNoStream K /\ e <> DRoom K.
+Theorem call_next b tr x : DRun b tr x -> fst x <> LOut -> exists e y, DStep x e y /\ dev_env K e = false /\ e <> DNoStream K /\ (forall c, e <> DRoom K c).
 Proof.
   intros R O. pose proof (loc_run _ _ _ R) as Lo. destruct x as [[|t|t c] w]; [exfalso; apply O; reflexivity| |]; unfold LocOk in Lo; cbn [fst snd] in Lo.
   - assert (Full : {isfull cap (d_buf K w)} + {~ isfull cap (d_buf K w)}) by apply le_dec.
-    assert (Bod : inbody (d_st K w) -> exists e y, DStep (LLoop t, w) e y /\ dev_env K e = false /\ e <> DNoStream K /\ e <> DRoom K).
+    assert (Bod : inbody (d_st K w) -> exists e y, DStep (LLoop t, w) e y /\ dev_env K e = false /\ e <> DNoStream K /\ (forall c, e <> DRoom K c)).
     { intros B. destruct (demux_sem _ _ _ R) as (r & Rs & A). unfold Agrees in A. rewrite Lo in A.
       destruct r as [b0 s|k' p|q]; [exfalso; destruct A as (_ & _ & S' & _); rewrite S' in B; destruct B as [B|[B|B]]; discriminate B|destruct A|].
       destruct A as (-> & _). inversion Rs as [| |q Q]; subst. cbn [offs] in Q.
@@ -464,13 +465,43 @@ Proof.
     do 2 eexists. split; [apply XLeaveCut; assumption|split; [reflexivity|split; discriminate]].
 Qed.
 
+(** ** What a step of a call rests on (IV-F42)
+
+    For every step at the head of the loop or on the return.  An answer of
+    a stage, an empty input, the end of the message: read off the state.
+    [DRoom] and [DNoStream] are the abstract exits; of these only the stage
+    is known and, for [RmUndo] and the two [Big], that it had finished its
+    section. *)
+Definition Finished (w : dst) (t : nat) : Prop :=
+  exists k n st fl len l hs b, d_st K w = MHdr k /\ is_call (d_sv K k w) (skipn t (d_buf K w)) (InDone K n st fl len l hs b).
+Definition Ground (x : dloc * dst) (e : dev K) : Prop :=
+  let w := snd x in let t := offs (fst x) in
+  match e with
+  | DIdle _ => (exists k, d_st K w = MHdr k) /\ d_buf K w = [] \/ d_st K w = MTlr /\ skipn t (d_buf K w) = []
+  | DHead _ k r => d_st K w = MHdr k /\ is_call (d_sv K k w) (skipn t (d_buf K w)) r
+  | DBody _ rb ev => inbody (d_st K w) /\ exists w', BodyCall K C cap w t rb ev w'
+  | DTlr _ r => d_st K w = MTlr /\ is_tlr K C (skipn t (d_buf K w)) r
+  | DDone _ => d_st K w = MDone
+  | DReturn _ => exists c, fst x = LLeave t c
+  | DRoom _ RmHead => exists k, d_st K w = MHdr k
+  | DRoom _ RmUndo | DRoom _ RmHeadBig => Finished w t
+  | DRoom _ RmTlr => d_st K w = MTlr /\ skipn t (d_buf K w) <> []
+  | DRoom _ RmTlrBig => d_st K w = MTlr /\ exists n ts, is_tlr K C (skipn t (d_buf K w)) (TrDone n ts)
+  | DNoStream _ => (forall k, d_st K w <> MHdr k) /\ d_sc K w = false
+  | _ => False
+  end.
+Theorem step_ground x e y : fst x <> LOut -> DStep x e y -> Ground x e.
+Proof.
+  intros O St. destruct St; cbn [fst] in O; try congruence; unfold Ground, Finished; cbn [fst snd offs]; eauto 12.
+Qed.
+
 (** ** IV138: why it ended *)
 Theorem end_cause x e y : d_stat K (snd x) = DGo -> DStep x e y ->
   match d_stat K (snd y) with
   | DGo => True
   | DBlk => e = DDone K /\ d_st K (snd x) = MDone
   | DRefuse s p => (exists k j, e = DHead K k (InErr K j p) /\ s = MHdr j) \/ (exists ev, e = DBody K (RdErr s p) ev) \/ e = DTlr K (TrErr p) /\ s = MTlr
-  | DLimit => e = DRoom K \/ fst x = LLoop 0 /\ isfull cap (d_buf K (snd x))
+  | DLimit => e = DRoom K RmHeadBig \/ e = DRoom K RmTlrBig \/ fst x = LLoop 0 /\ isfull cap (d_buf K (snd x))
   | DCut => e = DReset K \/ e = DReturn K /\ d_eos K (snd x) = true /\ d_st K (snd x) <> MDone
   | DOther => e = DNoStream K
   end.

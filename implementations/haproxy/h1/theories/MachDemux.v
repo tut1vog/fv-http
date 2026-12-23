@@ -54,7 +54,7 @@ Proof. exact (demux_sem int fl_ok I mrk cap (mach_inc_ok g P OK) inc_undo b tr x
 
 (** A call always goes on, and each step brings it closer to its return. *)
 Theorem mach_comes_back b tr x : DRun b tr x -> fst x <> LOut ->
-  (exists e y, DStep int I mrk cap x e y /\ dev_env int e = false /\ e <> DNoStream int /\ e <> DRoom int) /\
+  (exists e y, DStep int I mrk cap x e y /\ dev_env int e = false /\ e <> DNoStream int /\ (forall c, e <> DRoom int c)) /\
   (forall e y, DStep int I mrk cap x e y -> (rank int y < rank int x)%nat) /\ (rank int x <= 5)%nat.
 Proof.
   intros R O. split; [|split].
@@ -228,7 +228,7 @@ Qed.
 Lemma undo_fl : mrk 71186 = Some FL0.
 Proof. vm_compute. reflexivity. Qed.
 Theorem run_undone : exists tr, DRun int I0 mrk 1024 (p1 ++ p2) tr (LLoop (length t_req), w_2 FL0) /\
-  exists a c, tr = a ++ [DRoom _; DReturn _; DEnter _; DHead _ 0 c].
+  exists a c, tr = a ++ [DRoom _ RmUndo; DReturn _; DEnter _; DHead _ 0 c].
 Proof.
   start (p1 ++ p2).
   go R (XHeadUndo int I0 mrk 1024 (set_buf int (dst0 int I0) (p1 ++ p2)) 0 0 (length t_req) MSize 71186%N 0%N l_req t_fields (p1 ++ p2) FL0 undo_fl eq_refl ltac:(discriminate) call_whole) (LLeave 0 true, set_buf int (dst0 int I0) (p1 ++ p2)).
@@ -236,4 +236,17 @@ Proof.
   go R (XEnter int I0 mrk 1024 (set_buf int (dst0 int I0) (p1 ++ p2)) eq_refl) (LLoop 0, set_buf int (dst0 int I0) (p1 ++ p2)).
   go R (XHead int I0 mrk 1024 (set_buf int (dst0 int I0) (p1 ++ p2)) 0 0 _ _ _ _ _ _ _ eq_refl ltac:(discriminate) call_whole) (LLoop (length t_req), w_2 FL0).
   eexists. split; [exact R|]. exists [DEnter _]. eexists. reflexivity.
+Qed.
+
+(** The abstract exits are open where a normal step is: from one state the
+    section is read, or it is given up as too large, or it is not begun. *)
+Theorem room_choice : exists tr x, DRun int I0 mrk 1024 (p1 ++ p2) tr x /\
+  (exists y, DStep int I0 mrk 1024 x (DHead _ 0 (InDone _ (length t_req) MSize 71186 0 l_req t_fields (p1 ++ p2))) y) /\
+  (exists w, DStep int I0 mrk 1024 x (DRoom _ RmHeadBig) (LOut, w) /\ d_stat int w = DLimit) /\
+  (exists w, DStep int I0 mrk 1024 x (DRoom _ RmHead) (LLeave 0 false, w)).
+Proof.
+  start (p1 ++ p2). do 2 eexists. split; [exact R|]. split; [|split].
+  - eexists. eapply XHead; [reflexivity|discriminate|exact call_whole].
+  - eexists. split; [eapply XHeadBig; [reflexivity|discriminate|exact call_whole]|reflexivity].
+  - eexists. eapply XHeadRoom. reflexivity.
 Qed.

@@ -100,7 +100,7 @@ IV-III-B2（[`iv-hap-v3.md`](iv-hap-v3.md)）之后：H8g 由 open 变为 machin
 
 IV-III-C1（[`iv-hap-v4.md`](iv-hap-v4.md)）之后：H8k7 由 open 变为 machine（返回时 C 内存中的起始行与字段）；新增 machine 行 H8k9（头部的增量语义）；H8k5 缩小到 C 的恢复路径与有改写的运行，原来要求的“改写是幂等的”不成立；H8k1 写明新的前提 `ccs_cnt`；`next_st` 的阅读从 H8k7 移到 H8k4。
 
-IV-III-C2（[`iv-hap-v5.md`](iv-hap-v5.md)）之后：新增 machine 行 H8k10（调用者的运行就是一个请求的运行）与 H8k11（标签机上的实例与见证）；H8k4 缩小为“C 循环的每一趟就是 `HapDemux.DStep` 的一步”；H8g 增加调用者一侧的连接。H8j 说的是候选模型 `IStepH`，没有改变。
+IV-III-C2（[`iv-hap-v5.md`](iv-hap-v5.md)）之后：新增 machine 行 H8k10（调用者的运行就是一个请求的运行）与 H8k11（标签机上的实例与见证）；H8k4 缩小为“C 循环的每一趟都是 `HapDemux.DStep` 允许的一步”，因空间或 stream 而退出是非确定性的过近似；H8g 增加调用者一侧的连接。H8j 说的是候选模型 `IStepH`，没有改变。
 
 ## PC97：已有证明与源码清单的链接
 

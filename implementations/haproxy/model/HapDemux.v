@@ -24,9 +24,12 @@
     - [DCut]: the environment: the peer closed before the end of the
       message, or the connection failed;
     - [DOther]: no stream could be created for a parsed header section.
-    There is no other way to stop: a call that has begun has a next step
-    and comes back after at most five more ([HapDemuxSem.call_next],
-    [call_decr]).
+    A call that has begun always has a next step that is none of the
+    abstract exits ([HapDemuxSem.call_next]) and comes back after at most
+    five ([call_decr]).  That does not exclude the abstract ones: [DRoom]
+    and [DNoStream] can be possible in the same state.  Every other step
+    of a call has its ground in the state or in what a stage answered
+    ([step_ground]).
 
     Fixed: a request on a frontend connection, in the configuration of
     HapState.v; not the HTTP/2 preface, not a TCP connection upgraded to
@@ -34,6 +37,23 @@
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From HapFV Require Import HapOct HapChunk HapState HapInc HapBody.
 Import ListNotations.
+
+(** Where the room in the HTX message decides.  The message is not part of
+    the state, so each of these is an abstraction: the step is possible
+    whenever its stage is reached (for the last call of a section: whenever
+    the section is read), beside the step that the stage itself takes.
+    They over-approximate these branches of the C code (H8k4):
+    - [RmHead]: h1_parse_msg_hdrs, [!max];
+    - [RmUndo]: h1_postparse_req_hdrs, the section larger than [max] and
+      the message not empty (output_full);
+    - [RmHeadBig]: the same with an empty message (431), or a failure of
+      htx_add_stline or htx_add_all_headers;
+    - [RmTlr]: h1_parse_msg_tlrs, [!max], or trailers larger than [max]
+      with a message that is not empty (output_full);
+    - [RmTlrBig]: the same with an empty message, or the message refuses
+      the trailers for want of room.
+    For the body the room shows in the contract: [BStop] with [BFull]. *)
+Inductive room := RmHead | RmUndo | RmHeadBig | RmTlr | RmTlrBig.
 
 Inductive dstat := DGo | DBlk | DRefuse (s : hmst) (pos : nat) | DLimit | DCut | DOther.
 
@@ -126,7 +146,7 @@ Inductive dev :=
 | DHead (k : nat) (r : incret K)     (* h1_handle_headers, from the state [k] *)
 | DBody (r : bdret) (ev : list hapev)
 | DTlr (r : tlrret)
-| DRoom                       (* a stage could not start or not keep its result: no room in the HTX message *)
+| DRoom (c : room)            (* a stage could not start or not keep its result: no room in the HTX message *)
 | DIdle                       (* nothing to parse *)
 | DDone.                      (* H1_MSG_DONE: block the input side *)
 
@@ -149,7 +169,7 @@ Inductive DStep : dloc * dst -> dev -> dloc * dst -> Prop :=
 | XEnter w : d_stat w = DGo -> DStep (LOut, w) DEnter (LLoop 0, w)
 (* the header section *)
 | XHeadIdle w t k : d_st w = MHdr k -> d_buf w = [] -> DStep (LLoop t, w) DIdle (LLeave t false, w)
-| XHeadRoom w t k : d_st w = MHdr k -> DStep (LLoop t, w) DRoom (LLeave t false, w)
+| XHeadRoom w t k : d_st w = MHdr k -> DStep (LLoop t, w) (DRoom RmHead) (LLeave t false, w)
 | XHeadWait w t k s b : d_st w = MHdr k -> d_buf w <> [] -> is_call K C (d_sv k w) (skipn t (d_buf w)) (InWait K s b) ->
     ~ (t = 0 /\ isfull (d_buf w)) ->
     DStep (LLoop t, w) (DHead k (InWait K s b)) (LLeave t false, set_hdr w s (firstn t (d_buf w) ++ b))
@@ -164,11 +184,11 @@ Inductive DStep : dloc * dst -> dev -> dloc * dst -> Prop :=
 (* the section was read but the message has no room: undone, the rewritten octets excepted *)
 | XHeadUndo w t k n st fl len l hs b k' : rk fl = Some k' -> d_st w = MHdr k -> d_buf w <> [] ->
     is_call K C (d_sv k w) (skipn t (d_buf w)) (InDone K n st fl len l hs b) ->
-    DStep (LLoop t, w) DRoom (LLeave t true, set_hdr w (ISave K 0 0 k') (firstn t (d_buf w) ++ b))
+    DStep (LLoop t, w) (DRoom RmUndo) (LLeave t true, set_hdr w (ISave K 0 0 k') (firstn t (d_buf w) ++ b))
 (* and the message is empty *)
 | XHeadBig w t k n st fl len l hs b : d_st w = MHdr k -> d_buf w <> [] ->
     is_call K C (d_sv k w) (skipn t (d_buf w)) (InDone K n st fl len l hs b) ->
-    DStep (LLoop t, w) DRoom (LOut, set_stat w DLimit)
+    DStep (LLoop t, w) (DRoom RmHeadBig) (LOut, set_stat w DLimit)
 (* the body *)
 | XBody w t u ev w' : inbody (d_st w) -> BodyCall w t (RdOk u) ev w' ->
     DStep (LLoop t, w) (DBody (RdOk u) ev)
@@ -183,7 +203,7 @@ Inductive DStep : dloc * dst -> dev -> dloc * dst -> Prop :=
     DStep (LLoop t, w) (DBody RdLimit ev) (LOut, set_stat w' DLimit)
 (* the trailers: each call reads them from their start *)
 | XTlrIdle w t : d_st w = MTlr -> skipn t (d_buf w) = [] -> DStep (LLoop t, w) DIdle (LLeave t false, w)
-| XTlrRoom w t : d_st w = MTlr -> skipn t (d_buf w) <> [] -> DStep (LLoop t, w) DRoom (LLeave t true, w)
+| XTlrRoom w t : d_st w = MTlr -> skipn t (d_buf w) <> [] -> DStep (LLoop t, w) (DRoom RmTlr) (LLeave t true, w)
 | XTlrWait w t : d_st w = MTlr -> skipn t (d_buf w) <> [] -> is_tlr K C (skipn t (d_buf w)) TrWait -> ~ (t = 0 /\ isfull (d_buf w)) ->
     DStep (LLoop t, w) (DTlr TrWait) (LLeave t false, w)
 | XTlrLimit w t : d_st w = MTlr -> skipn t (d_buf w) <> [] -> is_tlr K C (skipn t (d_buf w)) TrWait -> t = 0 -> isfull (d_buf w) ->
@@ -193,7 +213,7 @@ Inductive DStep : dloc * dst -> dev -> dloc * dst -> Prop :=
 | XTlr w t n ts : d_st w = MTlr -> skipn t (d_buf w) <> [] -> is_tlr K C (skipn t (d_buf w)) (TrDone n ts) ->
     DStep (LLoop t, w) (DTlr (TrDone n ts)) (LLoop (t + n), set_tlr w ts)
 | XTlrBig w t n ts : d_st w = MTlr -> skipn t (d_buf w) <> [] -> is_tlr K C (skipn t (d_buf w)) (TrDone n ts) ->
-    DStep (LLoop t, w) DRoom (LOut, set_stat w DLimit)
+    DStep (LLoop t, w) (DRoom RmTlrBig) (LOut, set_stat w DLimit)
 (* the end of the message *)
 | XDone w t : d_st w = MDone -> DStep (LLoop t, w) DDone (LLeave t false, set_stat w DBlk)
 (* the return: the octets used are deleted, the stream is created once the header section is read,

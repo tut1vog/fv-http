@@ -8,11 +8,21 @@
     three ends ([demux_body_step]).  So of the caller's steps those of the
     body do not rest on reading that function.
 
-    One premise joins the two ([LIM]).  The contract says that a size line
-    that has not ended is given up at the offset 0 only; that it is given up
-    exactly when the input buffer is full is in the C code
-    ([!ofs && !buf_room_for_htx_data(srcbuf)], h1_htx.c) and not in the
-    contract. *)
+    What comes from where (IV-F43):
+    - from the run of the caller: the offset is in the buffer, no error so
+      far, the body invariant, the sizes of h1m's fields, and which kind of
+      body it is ([demux_body_pre]);
+    - from the C contract: the events, what is left in the buffer, the
+      state, the payload when there is no error, the return value, and of a
+      [BLimit] that there is no error, the offset is 0, no octet was used
+      and a size line waits ([data_post]);
+    - joined by hand (H8k4): the memory holds the caller's buffer when the
+      call begins ([Holds]; after the call it is proved), the message has
+      no error flag ([clean]; after [BOk] it is proved), and two facts on a
+      full input buffer, which the contract does not mention: a size line
+      is given up only then ([FULL]), and then it is not left waiting at
+      the offset 0 with nothing used ([WAIT]).  Both are read from
+      [!ofs && !buf_room_for_htx_data(srcbuf)] in h1_htx.c. *)
 From FvHap.Verif Require Import BodySpecs.
 From Stdlib Require Import List NArith ZArith Lia.
 From compcert Require Import Integers Values.
@@ -73,10 +83,11 @@ Section Demux.
   Theorem body_call w t l l' e ev q' f' ep es ep' es' ret d' :
     Holds l w -> BodyRun T (d_view K w t) ev q' -> BRep l l' (Z.of_nat t) (zlen (b_used ev)) q' ->
     data_post T e (Z.of_nat t) ev q' f' ep es ep' es' ret (d_data K w) d' ->
-    forall LIM : (e = BLimit <-> q_err q' = None /\ t = 0%nat /\ b_used ev = [] /\ q_state q' = MSize /\ isfull cap (d_buf K w)),
+    forall (FULL : e = BLimit -> isfull cap (d_buf K w))
+           (WAIT : e = BOk -> t = 0%nat -> b_used ev = [] -> q_state q' = MSize -> ~ isfull cap (d_buf K w)),
     BodyCall K C cap w t (ret_of e ev q') ev (after w q' l' d') /\ Holds l' (after w q' l' d').
   Proof.
-    intros H R (L & Lu & Bf) P LIM. split; [|reflexivity].
+    intros H R (L & Lu & Bf) P FULL WAIT. split; [|reflexivity].
     assert (Zu : zlen (b_used ev) = Z.of_nat (length (b_used ev))) by (unfold zlen; apply Zlength_correct).
     pose proof (Zlength_nonneg l') as N'.
     assert (Len : length (W l' 0) = length (d_buf K w)).
@@ -87,9 +98,10 @@ Section Demux.
     split. { exists d'. split; [reflexivity|]. intros E. destruct e; cbn in P; [tauto| |tauto]. destruct P as (s & p & E' & _). congruence. }
     destruct e; cbn in P; cbn [ret_of].
     - destruct P as (E & _ & _ & _ & _ & _ & St). split; [exact E|]. split; [reflexivity|]. split; [exact St|].
-      intros (U & T0 & Fu & S). assert (X : BOk = BLimit) by (apply LIM; repeat split; auto; apply length_zero_iff_nil; exact U). discriminate X.
+      intros (U & T0 & Fu & S). exact (WAIT eq_refl T0 (proj1 (length_zero_iff_nil _) U) S Fu).
     - destruct P as (s & p & E & _). rewrite E. reflexivity.
-    - destruct P as (E & _ & _ & _ & S & Bw & _). destruct (proj1 LIM eq_refl) as (_ & T0 & U & _ & Fu). auto 6.
+    - destruct P as (E & O & Z & _ & S & Bw & _). assert (T0 : t = 0%nat) by lia. assert (U : b_used ev = []) by (apply length_zero_iff_nil; lia).
+      pose proof (FULL eq_refl). auto 6.
   Qed.
 
   (** A call of the C function where the caller makes one is a step of the
@@ -98,20 +110,21 @@ Section Demux.
     DRun K C rk cap b tr (LLoop t, w) -> is_body (d_view K w t) -> Holds l w ->
     BodyRun T (d_view K w t) ev q' -> BRep l l' (Z.of_nat t) (zlen (b_used ev)) q' ->
     data_post T e (Z.of_nat t) ev q' f' ep es ep' es' ret (d_data K w) d' ->
-    (e = BLimit <-> q_err q' = None /\ t = 0%nat /\ b_used ev = [] /\ q_state q' = MSize /\ isfull cap (d_buf K w)) ->
+    (e = BLimit -> isfull cap (d_buf K w)) ->
+    (e = BOk -> t = 0%nat -> b_used ev = [] -> q_state q' = MSize -> ~ isfull cap (d_buf K w)) ->
     exists o w', DRun K C rk cap b (tr ++ [DBody K (ret_of e ev q') ev]) (o, w') /\ Holds l' w' /\
       d_st K w' = q_state q' /\ d_curr K w' = q_curr q' /\ d_data K w' = d' /\
       match e with
-      | BOk => d_stat K w' = DGo /\ Z.of_nat (offs o) = Z.of_nat t + ret
+      | BOk => clean f' /\ d_stat K w' = DGo /\ Z.of_nat (offs o) = Z.of_nat t + ret
       | BErr => ret = 0 /\ exists s p, d_stat K w' = DRefuse s p
       | BLimit => ret = 0 /\ d_stat K w' = DLimit
       end.
   Proof.
-    intros R B H Br Bp P LIM. destruct (body_call _ _ _ _ _ _ _ _ _ _ _ _ _ _ H Br Bp P LIM) as (Bc & H').
+    intros R B H Br Bp P FULL WAIT. destruct (body_call _ _ _ _ _ _ _ _ _ _ _ _ _ _ H Br Bp P FULL WAIT) as (Bc & H').
     pose proof (loc_run K C rk cap b tr _ R) as Lo. cbn in Lo. set (w1 := after w q' l' d') in *.
     destruct e; cbn [ret_of data_post] in *.
-    - destruct P as (_ & -> & _). do 2 eexists. split; [eapply DRunS; [exact R|]; eapply XBody; [exact B|exact Bc]|].
-      split; [exact H'|]. do 3 (split; [reflexivity|]). split; [exact Lo|].
+    - destruct P as (_ & -> & Cl & _). do 2 eexists. split; [eapply DRunS; [exact R|]; eapply XBody; [exact B|exact Bc]|].
+      split; [exact H'|]. do 3 (split; [reflexivity|]). split; [exact Cl|]. split; [exact Lo|].
       unfold zlen. rewrite Zlength_correct. destruct (d_st K w1); cbn [offs]; lia.
     - destruct P as (s & p & E & Rt & _). rewrite E in *. do 2 eexists. split; [eapply DRunS; [exact R|]; eapply XBodyErr; [exact B|exact Bc]|].
       split; [exact H'|]. do 3 (split; [reflexivity|]). split; [exact Rt|]. exists s, p. reflexivity.
