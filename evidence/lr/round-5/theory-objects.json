@@ -1,0 +1,96 @@
+{
+ "note": "记法沿用 TD-Σ-I 的局部理论记录 T_i = (D_i, P_i, O_i, α_i, Q_i, E_i) 与适用关系 Applicable ⊆ D × I（evidence/td-sigma/charter.json，PR 566），不另立一套",
+ "objects": [
+  {
+   "id": "LY-13",
+   "object": "具体域",
+   "symbol": "D_i",
+   "formal": "`D`，适用范围是 `App d i`",
+   "meaning": "理论谈论的实际对象，例如一条合法执行",
+   "duty": "写明对象是什么、谁提供；不同 D_i 之间先找公共部分"
+  },
+  {
+   "id": "LY-14",
+   "object": "抽象表示",
+   "symbol": "P_i",
+   "formal": "不单独出现；要用到时必须给出它对应的观察",
+   "meaning": "理论使用的数学对象，例如状态机、合同、关系表",
+   "duty": "写明从 P_i 怎样得到观察，或说明它是组件描述，不是执行的抽象"
+  },
+  {
+   "id": "LY-15",
+   "object": "观察",
+   "symbol": "O_i、α_i",
+   "formal": "`O i`、`al i : D → O i`",
+   "meaning": "从对象算出、理论实际使用的信息",
+   "duty": "α_i 在适用范围之内有定义；不含待评价的结论"
+  },
+  {
+   "id": "LY-16",
+   "object": "性质",
+   "symbol": "Q_i",
+   "formal": "`Q : D → Prop`；判断是 `V i : O i → option bool`",
+   "meaning": "独立于理论定义的问题；判断可以是「是」「否」「没有回答」",
+   "duty": "相同的问题要由同一个 Q 表述，不能只是名称相同"
+  },
+  {
+   "id": "LY-17",
+   "object": "证明义务",
+   "symbol": "（登记中的 theorems、open_obligations）",
+   "formal": "`Sound`、`Complete`",
+   "meaning": "理论为它的判断承担的定理",
+   "duty": "可靠与完整分开登记"
+  },
+  {
+   "id": "LY-18",
+   "object": "证据",
+   "symbol": "E_i",
+   "formal": "不在本模块之内",
+   "meaning": "数学对象与公开证据的对应",
+   "duty": "数学定理不能代替；见第 9 节"
+  }
+ ],
+ "label_note": "标签能否使用，取决于它从哪里来。ET-VERDICT 与 ET-EXPLAIN 是 jdc-contract/1.2 的两种评价任务",
+ "labels": [
+  {
+   "id": "LX-01",
+   "source": "已知的协议事实",
+   "example": "协议版本、方向、规范条文",
+   "use": "可以",
+   "verdict_task": "可以，按已知事实登记",
+   "explain_task": "可以，不算推导"
+  },
+  {
+   "id": "LX-02",
+   "source": "由组件结构决定",
+   "example": "读方是否带状态、是否有转发",
+   "use": "可以，要能从组件描述算出",
+   "verdict_task": "可以",
+   "explain_task": "可以，但结构事实本身要有依据"
+  },
+  {
+   "id": "LX-03",
+   "source": "由独立机制事实决定",
+   "example": "某实现采用的分帧规则",
+   "use": "可以，但必须有独立来源",
+   "verdict_task": "可以，结论以该事实为条件",
+   "explain_task": "必须满足独立性要求；与案例同源时不计入解释"
+  },
+  {
+   "id": "LX-04",
+   "source": "由模型内部计算得到",
+   "example": "比较两侧切分后选择子理论",
+   "use": "可以，计算要在看到结论之前完成",
+   "verdict_task": "可以；它的代价计入判定",
+   "explain_task": "可以，计算步骤就是推导的一部分"
+  },
+  {
+   "id": "LX-05",
+   "source": "依赖待评价的结论",
+   "example": "先知道不安全，再选「不安全」的子理论",
+   "use": "不可以",
+   "verdict_task": "不可以：标签就是答案（`LRHet.oracle_family`）",
+   "explain_task": "不可以"
+  }
+ ]
+}

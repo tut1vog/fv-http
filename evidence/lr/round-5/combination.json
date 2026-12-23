@@ -1,0 +1,545 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REDUCTION_PROVED": "本仓库证明了归约；左边不推出右边，还依赖写明的外部前提",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-106",
+   "left": "把各子理论的观察空间作带标签的不交并",
+   "relation": "⟹",
+   "right": "每个子理论单射地嵌入；各自的解释唯一地合成一个总解释",
+   "status": "PROVED",
+   "premises": "标签相等可判定（只用于单射）",
+   "theorems": [
+    "LRHet.emb_inj",
+    "LRHet.emb_apart",
+    "LRHet.union_universal"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-65"
+   ]
+  },
+  {
+   "id": "LI-107",
+   "left": "每个子理论都可靠",
+   "relation": "⟺",
+   "right": "不交并可靠",
+   "status": "PROVED",
+   "premises": "各子理论在自己的适用范围内，回答同一个问题 Q",
+   "theorems": [
+    "LRHet.union_sound"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-108",
+   "left": "两个可靠的子理论同时适用",
+   "relation": "⟹",
+   "right": "不会一个回答「是」、另一个回答「否」",
+   "status": "PROVED",
+   "premises": "同一个对象、同一个问题；可以有一方没有回答",
+   "theorems": [
+    "LRHet.sound_compatible"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-109",
+   "left": "依次询问全部适用的子理论",
+   "relation": "⟹",
+   "right": "回答可靠；某个适用的子理论有回答就有回答；每个对象都有回答时可判定",
+   "status": "PROVED",
+   "premises": "标签可列出；适用关系可判定；各子理论对同一个问题可靠；每个对象至少有一个适用并给出确定回答的子理论。不要求任何子理论完整",
+   "theorems": [
+    "LRHet.ask_sound",
+    "LRHet.ask_some",
+    "LRHet.covered_decides",
+    "LRHet.union_decides"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-110",
+   "left": "每个子理论都可靠、完整、判断可计算，每个对象都有适用的子理论",
+   "relation": "⟹",
+   "right": "统一判定可计算",
+   "status": "REDUCTION_PROVED",
+   "premises": "归约已证明；最终结论要求问题在所取的计算模型（`MTComput.Model`）中不可计算，这一点是前提",
+   "theorems": [
+    "LRHet.oracle_family",
+    "LRHet.oracle_not_computable"
+   ],
+   "witness": "对任意问题都有这样的族：两个子理论各给一个常数回答，选对标签就等于回答问题",
+   "sources": []
+  },
+  {
+   "id": "LI-130",
+   "left": "每个子理论都不完整",
+   "relation": "⟹",
+   "right": "联合起来不完整",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.parts_complete"
+   ],
+   "witness": "两个对象、两个理论，各回答其中一个",
+   "sources": []
+  },
+  {
+   "id": "LI-131",
+   "left": "换一个询问顺序，或加入新的可靠理论",
+   "relation": "⟹",
+   "right": "已有的确定回答不变",
+   "status": "PROVED",
+   "premises": "各理论可靠；换序时列表的成员相同",
+   "theorems": [
+    "LRHet.ask_order",
+    "LRHet.ask_more"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-132",
+   "left": "每个对象都有适用的子理论",
+   "relation": "⟹",
+   "right": "每个对象都有确定回答",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.domain_not_answer",
+    "LRHet.covered_answer_domain"
+   ],
+   "witness": "一个处处适用、从不回答的理论；反方向成立",
+   "sources": []
+  },
+  {
+   "id": "LI-111",
+   "left": "只看标签就能回答",
+   "relation": "⟺",
+   "right": "每个子理论的判断在自己的范围内是常数",
+   "status": "PROVED",
+   "premises": "各子理论可靠、完整",
+   "theorems": [
+    "LRHet.encodes_iff"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-112",
+   "left": "同一个标签之下既有满足 Q 的对象，也有不满足的",
+   "relation": "⟹",
+   "right": "单个标签没有编码答案",
+   "status": "PROVED",
+   "premises": "不排除标签的集合编码答案，见 LI-134",
+   "theorems": [
+    "LRHet.not_encoded"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-133",
+   "left": "适用标签的集合编码答案",
+   "relation": "⟺",
+   "right": "适用标签完全相同的对象，答案相同",
+   "status": "PROVED",
+   "premises": "每个对象都有适用标签时，单个标签编码答案推出集合编码答案",
+   "theorems": [
+    "LRHet.pattern_iff",
+    "LRHet.single_pattern"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-134",
+   "left": "每个标签之下都有「是」也有「否」",
+   "relation": "⟹",
+   "right": "适用标签的集合不编码答案",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.pattern_not_single"
+   ],
+   "witness": "四个对象、四个标签排成环，每个对象适用相邻的两个标签",
+   "sources": []
+  },
+  {
+   "id": "LI-113",
+   "left": "每个子理论各自可以逐步续算",
+   "relation": "⟹",
+   "right": "不交并可以续算",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.switch_breaks"
+   ],
+   "witness": "两个理论各自可续算；操作之后换到哪个标签，由当前标签与观察决定不了",
+   "sources": []
+  },
+  {
+   "id": "LI-114",
+   "left": "公共表示保留某个答案",
+   "relation": "⟺",
+   "right": "各子理论之内保留，且映到同一表示的两个子理论回答相同",
+   "status": "PROVED",
+   "premises": "标签相等可判定",
+   "theorems": [
+    "LRHet.keeps_split"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-61"
+   ]
+  },
+  {
+   "id": "LI-115",
+   "left": "某一阶段丢失了一个答案",
+   "relation": "⟹",
+   "right": "后面的阶段可以恢复",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.lost_forever",
+    "LRHet.http_origin_lost"
+   ],
+   "witness": "`joint` 回答两个目标，但不保留来源；由它再得到的任何表示也不保留",
+   "sources": []
+  },
+  {
+   "id": "LI-116",
+   "left": "公共表示保留较多的答案，较少的答案由它们决定",
+   "relation": "⟹",
+   "right": "公共表示也保留较少的答案",
+   "status": "PROVED",
+   "premises": "只说保留，不说精细程度",
+   "theorems": [
+    "LRHet.keeps_trans"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-135",
+   "left": "分步提取，每一步都保留最终的答案",
+   "relation": "⟹",
+   "right": "结果与直接提取一样粗",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.stage_finer"
+   ],
+   "witness": "四个对象只问奇偶：直接提取得两类，保留全部四类也能正确回答",
+   "sources": []
+  },
+  {
+   "id": "LI-136",
+   "left": "分步提取的结果是最粗的",
+   "relation": "⟺",
+   "right": "最后一步是前一步留下的表示上最粗的",
+   "status": "PROVED",
+   "premises": "最终的答案由前一步的表示决定；不考虑操作",
+   "theorems": [
+    "LRHet.stages_coarsest",
+    "LRHet.stages_same",
+    "LRHet.coarsest_keeps"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-117",
+   "left": "不交并上的操作处处可用",
+   "relation": "⟹",
+   "right": "最粗的可续算公共抽象存在且唯一",
+   "status": "PROVED",
+   "premises": "要保留的问题已列明",
+   "theorems": [
+    "LRHet.common_nerode"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-06"
+   ]
+  },
+  {
+   "id": "LI-118",
+   "left": "把「没有回答」视为与任何回答相容",
+   "relation": "⟹",
+   "right": "最粗的公共抽象存在",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.no_common"
+   ],
+   "witness": "三个对象：没有回答、是、否",
+   "sources": [
+    "LB-54"
+   ]
+  },
+  {
+   "id": "LI-119",
+   "left": "把「没有回答」当作一个独立的值",
+   "relation": "⟹",
+   "right": "最粗的公共抽象存在",
+   "status": "PROVED",
+   "premises": "不考虑操作",
+   "theorems": [
+    "LRHet.na_common"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-120",
+   "left": "每个子理论各有一个解释",
+   "relation": "⟹",
+   "right": "有一个共同的解释",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.glue_not_each",
+    "LRAbs.both_not_from_each"
+   ],
+   "witness": "两个子理论对共享部分给出不同的值；两条执行各违反一个目标",
+   "sources": [
+    "LB-58"
+   ]
+  },
+  {
+   "id": "LI-121",
+   "left": "各自的解释总能合成共同的解释",
+   "relation": "⟺",
+   "right": "系统是矩形的：两侧分别出现过的值，也会同时出现",
+   "status": "PROVED",
+   "premises": "对任意一对问题而言",
+   "theorems": [
+    "LRHet.each_joint_iff",
+    "LRHet.joint_each"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-122",
+   "left": "「所有执行都满足两条性质」",
+   "relation": "⟺",
+   "right": "所有执行满足第一条，并且所有执行满足第二条",
+   "status": "PROVED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.all_splits"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-123",
+   "left": "两个系统的成对观察取值相同",
+   "relation": "⟺",
+   "right": "对「是否有一条执行同时具有某种组合」的回答全部相同",
+   "status": "PROVED",
+   "premises": "与降基数幂的对应只在信息表示层面：成对取值与「给定一侧、另一侧可能的值」互相决定；没有处理序、单调函数空间与抽象运算",
+   "theorems": [
+    "LRHet.tuple_exact",
+    "LRHet.power_is_tuple"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-63"
+   ]
+  },
+  {
+   "id": "LI-124",
+   "left": "对同一个对象的两份描述作降积",
+   "relation": "⟹",
+   "right": "含义不变，两侧都收紧到最小；为空当且仅当没有对象同时符合",
+   "status": "PROVED",
+   "premises": "两份描述共用一个具体域",
+   "theorems": [
+    "LRHet.red_same",
+    "LRHet.red_least",
+    "LRHet.red_empty"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-58"
+   ]
+  },
+  {
+   "id": "LI-125",
+   "left": "对系统的两个像作降积",
+   "relation": "⟹",
+   "right": "恢复哪些结论在同一条执行上出现",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.red_images",
+    "LRHet.http_correlation"
+   ],
+   "witness": "两个系统的两个像相同，像已经是最小的；只有一个系统有同时违反两个目标的执行",
+   "sources": [
+    "LB-58"
+   ]
+  },
+  {
+   "id": "LI-126",
+   "left": "两个具体域有公共接口，存在接口值相同的一对描述",
+   "relation": "⟺",
+   "right": "两侧各有描述，且在接口上取同一个值",
+   "status": "PROVED",
+   "premises": "只说接口值相容，不说有同一个对象；接口只有一个值时，各自存在就够了",
+   "theorems": [
+    "LRHet.glue_iff",
+    "LRHet.glue_free"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-58"
+   ]
+  },
+  {
+   "id": "LI-137",
+   "left": "接口值相容",
+   "relation": "⟹",
+   "right": "有一个对象同时符合两侧的描述",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRHet.coarse_interface"
+   ],
+   "witness": "接口什么都不说，而两侧看到的是对象的同一个比特",
+   "sources": []
+  },
+  {
+   "id": "LI-138",
+   "left": "任何相容的描述都能由同一个对象实现",
+   "relation": "⟺",
+   "right": "接口值相同的任意一对局部对象，都来自同一个对象",
+   "status": "PROVED",
+   "premises": "共同对象所在的域 D 与两侧的投影独立给出",
+   "theorems": [
+    "LRHet.realizable_iff",
+    "LRHet.realized_glued"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-127",
+   "left": "各自的解释总存在，每个对象是否为解释可以计算",
+   "relation": "⟹",
+   "right": "共同解释是否存在可判定",
+   "status": "REDUCTION_PROVED",
+   "premises": "归约已证明；最终结论要求无界搜索在所取的计算模型中不可计算，这一点是前提，标准的不可判定性来自外部计算理论",
+   "theorems": [
+    "LRHet.joint_search",
+    "LRHet.joint_not_computable"
+   ],
+   "witness": "共同解释存在，等价于一个无界搜索成功",
+   "sources": [
+    "LB-59"
+   ]
+  },
+  {
+   "id": "LI-128",
+   "left": "TD-Σ-I 登记的完整局部理论",
+   "relation": "⟹",
+   "right": "满足 LI-109 的前提",
+   "status": "OPEN",
+   "premises": "适用关系的判定方式与识别成本还没有给出（SO-02），公共问题只在 D1 上核对过",
+   "theorems": [],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-129",
+   "left": "不交并上的操作有前提",
+   "relation": "⟹",
+   "right": "最粗的可续算公共抽象存在",
+   "status": "OPEN",
+   "premises": "单个理论上已有反例与三种成立的情形（LI-80、LI-75、LI-79、LI-101）；跨理论时没有研究",
+   "theorems": [],
+   "witness": "—",
+   "sources": []
+  }
+ ],
+ "roles": [
+  {
+   "role": "异构组织",
+   "structure": "不交并",
+   "keeps": "原始子理论及其局部结论；回答范围是各子理论之并，可以严格大于任何一个",
+   "lacks": "没有新的局部推理规则，不说明子理论之间的关系"
+  },
+  {
+   "role": "联合评价",
+   "structure": "积：同一对象的成对观察",
+   "keeps": "哪些结论在同一对象上出现",
+   "lacks": "要求各理论谈论同一个对象，或有写明的公共部分"
+  },
+  {
+   "role": "信息交换",
+   "structure": "降积",
+   "keeps": "同一个对象的含义；去掉互相矛盾的描述",
+   "lacks": "不恢复系统中的关联；逐对收紧不一定最小"
+  },
+  {
+   "role": "公共抽象",
+   "structure": "商",
+   "keeps": "事先列明的答案",
+   "lacks": "没有列明的答案可能不可逆地丢失"
+  }
+ ],
+ "readings": [
+  {
+   "name": "各自存在",
+   "formula": "对每个 i，存在 d，使理论 i 在 d 上成立",
+   "theorem": "LRHet.joint_each",
+   "use": "只说明各理论单独可用"
+  },
+  {
+   "name": "接口相容",
+   "formula": "各有一个对象，它们在公共接口上的值相同",
+   "theorem": "LRHet.glue_iff",
+   "use": "还不是共同解释；接口可能太粗"
+  },
+  {
+   "name": "共同存在",
+   "formula": "存在 d，使所有理论在同一个 d 上成立",
+   "theorem": "LRHet.each_joint_iff",
+   "use": "联合解释需要的是这一种"
+  },
+  {
+   "name": "一致",
+   "formula": "所有合法的 d 上，适用的理论不互相矛盾",
+   "theorem": "LRHet.sound_compatible",
+   "use": "可靠就足够；它不说明存在解释"
+  }
+ ],
+ "method": {
+  "name": "依次询问",
+  "steps": [
+   "列出子理论与它们共同回答的问题 Q",
+   "对给定对象，逐个判定是否适用",
+   "取第一个给出的回答；都没有回答就报告没有回答"
+  ],
+  "preserved": "可靠性总是保持；结果与询问的顺序无关；增加可靠的理论不减少回答；每个对象都有回答时可判定",
+  "theorems": [
+   "LRHet.ask_sound",
+   "LRHet.ask_some",
+   "LRHet.ask_order",
+   "LRHet.ask_more",
+   "LRHet.covered_decides"
+  ],
+  "limit": "只回答单个对象上的共同问题 Q；涉及「同时」的系统级问题要保留成对观察"
+ }
+}
