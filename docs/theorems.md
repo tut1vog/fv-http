@@ -2659,6 +2659,26 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LRComp.no_coarsest_four`、`LRComp.coarsest_enabled` | 只要求回答四个问题时没有最粗的观察；把合法的读取计入观察后，最粗的关系存在 | D1 的合法执行，只考虑读取 |
 | `LRComp.guar_exec` | TD-α 的保证推出系统的每条执行合法，且没有 Q-CROSS 与 Q-END | v1.0 的 `GuarR` |
 
+### LR-IV-A：保持解释能力的抽象（LR61–LR70）
+
+见 [`lr-v7.md`](lr-v7.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRExpl.some_abduction`、`LRExpl.every_abduction`、`LRExpl.no_rival` | Weak 是加某个假设能解释，Strong 是不加假设能解释；Strong 等价于有解释而没有竞争解释 | 假设取任意谓词；第三条：判断非此即彼 |
+| `LRExpl.same_explanations` | 解释不少、不多、判断不变时，Weak 与 Strong 都保持 | — |
+| `LRExpl.some_exact`、`LRExpl.every_exact` | 具体判断取为 V′∘f 时，对每个 V′ 都保持，当且仅当抽象层的解释恰好是像 | V′ 取遍任意谓词；对一个指定的判断未必必要（`LRExpl.one_verdict_inexact`） |
+| `LRExpl.fake_strong`、`LRExpl.lost_strong` | 每个解释的判断不变，Strong 仍可能由假变真或由真变假 | 具体例子 |
+| `LRExpl.levels_free` | 判断、机制与第三类问题（如报文来源）可以各自单独丢失 | 具体例子 |
+| `LRExpl.min_inside`、`LRExpl.why_iff`、`LRExpl.verdict_not_why` | 极小事实依据存在；依据相同当且仅当对每组事实判断相同；只在手头的事实上相同不够 | 事实增加时结论保持 |
+| `LRExpl.forget_exact`、`LRExpl.forget_fact`、`LRExpl.forget_late` | 去掉词汇后，保留词汇能说的结论不变；用保留词汇的事实可以后加，其他事实不可以 | 结论与事实取任意谓词 |
+| `LRExpl.insep_iff` | 用保留词汇的事实与问题分不开两个理论，当且仅当去掉词汇后相同 | 同上 |
+| `LRExpl.drop_iff`、`LRExpl.same_cases_more_assumed` | 删去一个理论不损失「案例、机制、假设范围」的能力，当且仅当它的每个解释都有别的理论以同一机制、不更多的假设给出；案例与判断相同不够 | 假设按包含关系比较；能力不含判断 |
+| `LRExpl.drop_fake_strong`、`LRExpl.drop_safe`、`LRExpl.drop_by_mech` | 只满足上一条，删去后 Strong 可能虚假地成立；替代的解释判断相同，或机制决定判断，则 Weak 与 Strong 不变 | 后两条是充分条件 |
+| `LRExpl.weak_not_mono`、`LRExpl.strong_mono`、`LRExpl.strong_not_mono` | 加入事实后 Weak 可能丢失；Strong 在仍有解释时保持，否则丢失 | 解释取为满足全部事实的取值 |
+| `LRExpl.compress`、`LRExpl.core_with_local` | 一族理论换成一个公共理论而保持 Weak 与 Strong 的检查；局部扩展至少要分开什么 | 第二条：答案相等可判定 |
+| `LRExpl.http_joint_explains`、`LRExpl.http_joint_source`、`LRExpl.http_late_fact` | `joint` 保持两个目标的 Weak 与 Strong，不保持报文来源，也不能表达报文来源类事实 | D1 的合法执行；抽象层的解释取为像 |
+
 ## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
 
 见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。
@@ -2720,6 +2740,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSProto.tb_coarser` | 关系表严格少于 T1，对三类问题仍可靠且完整 | D1 的合法执行 |
 | `TSProto.sd_qc_complete`、`TSProto.sd_silent` | SD 只回答 Q-CROSS | D1 的合法执行 |
 | `TSProto.alpha_legal`、`TSProto.alpha_sd`、`TSProto.entry_sd`、`TSProto.alpha_t1` | TD-α 保证的系统，每条执行合法、SD 安全且没有 Q-END | GuarR，或 `decideAlpha` 为 Guaranteed |
+
+## 异构候选 TD-Σ v0.1（TDS31–TDS40）
+
+见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSCand.SDSig_emb`、`TSCand.sysSig_emb`、`TSCand.transfer` | SD_Σ 在 ι_i 上就是 SD_i；成员的安全定理原样迁移到 P_Σ | — |
+| `TSCand.rfc_safe`、`TSCand.ps_safe` | 两个 RFC 读法在共同接受处边界相同；作为消息读方共同接受唯一 | 全部 Profile 对 |
+| `TSCand.compose_safe`、`TSCand.rfc_backend_safe` | 写出类落在后端忠实闭包内即不走私；合规写出接 RFC 后端安全 | — |
+| `TSCand.dev_is_pair`、`TSCand.dev_refuted` | 偏差后端的系统就是配对系统；nginx 前端接 CL.0 偏差后端时安全谓词不成立 | 已有见证 |
+| `TSCand.brw_safe`、`TSCand.brw_of_pair` | 浏览器的允许请求序列上，后端读出转发序列的前缀；配对安全推出浏览器系统安全 | 后端只对 POST 之外的方法忽略正文；`br_ok`；允许的非 Cors fetch |
+| `TSCand.time_safe`、`TSCand.h2_safe`、`TSCand.resp_safe`、`TSCand.tda_safe` | Expect 时机、HTTP/2 降级、响应经代理、TD-α 语言对各自的安全定理 | 服务器不跳过最终响应；按数据长度写 Content-Length；序列化闸门；GuarR |
+| `TSCand.sd_t1`、`TSCand.tdb_t1`、`TSCand.tda_t1` | SD 载体、TD-β、TD-α 与 T1 的对应 | D1 的合法执行 |
+| `TSCand.tda_v1_safe` | TD-α v1.0 判定为 Guaranteed 时，得到 L_alpha 上的 GuarR 与原生 SysSafe | `decideAlpha` 的证据 |
+| `TSCand.sigma_nonuniform` | SD_Σ 不是常值 | — |
 
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
