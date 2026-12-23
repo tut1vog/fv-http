@@ -788,8 +788,19 @@
    "register": "evidence/td-sigma/v06.json",
    "facts": [
     {
-     "id": "FA-1",
-     "fact": "F-058"
+     "id": "FA-1a",
+     "fact": "F-058",
+     "segment": "前端"
+    },
+    {
+     "id": "FA-1b",
+     "fact": "F-058",
+     "segment": "后端"
+    },
+    {
+     "id": "FA-1c",
+     "fact": "F-058",
+     "segment": "结果"
     },
     {
      "id": "FA-2",

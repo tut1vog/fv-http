@@ -27,7 +27,7 @@
     (MI3-P1, [SpecUpstream.Sends]); and that the transport keeps the bytes
     and their order.  Each is a premise of [docs/td-sigma-v0.6.md]. *)
 
-From Stdlib Require Import List ZArith.
+From Stdlib Require Import List ZArith Lia.
 From Stdlib Require String.
 From NginxFV Require SpecProxyRequest SpecUpstream.
 From FvHttp Require Import Bytes Spec NgxReq ReqFwd ReqFwdDev Pair ReqFwdSp Kettle BodyDev TSL2.
@@ -56,3 +56,32 @@ Proof. vm_compute. reflexivity. Qed.
 Theorem cl0_c d : exists x, concat (U.bufs kin) = zs x /\
   be_stream (be_xspec d strict) 3 x = if bd_skip d (s2b "POST") (s2b "/x") then two else one.
 Proof. exists (qstream_sp [kw]). split; [exact kin_bytes|apply cl0_iff_skip_sp]. Qed.
+
+(** ** The conditions together (TDL2-F02)
+
+    One model-level witness of all the conditions of the explanation at
+    once: the front end's input [kin] and the bytes it assembles
+    (C-INPUT, C-FRONT), the payload (C-PAYLOAD), one connection whose
+    bytes are those of one complete attempt, so that MI3-P1 holds of it
+    (C-CONN), and a back end that skips this request's content (C-BACK,
+    here [cl0_all]); and on it the observation the claim speaks of.
+    This is satisfiability in the model: it is not a run of nginx's C
+    code, which the partial-correctness contract does not give. *)
+
+Definition asm1 : U.asms := fun q => match q with O => Some (U.bufs kin) | _ => None end.
+
+Theorem joint_model :
+  U.Made asm1 /\ U.Sends asm1 (concat (U.bufs kin)) [(O, concat (U.bufs kin))] /\
+  bd_skip cl0_all (s2b "POST") (s2b "/x") = true /\
+  concat (U.bufs kin) = zs (qstream_sp [kw]) /\
+  be_stream (be_xspec cl0_all strict) 3 (qstream_sp [kw]) = two.
+Proof.
+  split; [|split; [|split; [reflexivity|split; [exact kin_bytes|]]]].
+  - intros [|q] b E; [|discriminate E]. injection E as <-. exists kin. constructor.
+  - constructor.
+    + reflexivity.
+    + constructor; [|constructor]. exists []. exists (U.bufs kin). split; [reflexivity|]. cbn. rewrite app_nil_r. reflexivity.
+    + intros l t l' E N. exfalso. apply (f_equal (@length _)) in E.
+      rewrite length_app in E. cbn [length] in E. destruct l'; [contradiction|]. cbn [length] in E. lia.
+  - rewrite (cl0_iff_skip_sp cl0_all). reflexivity.
+Qed.

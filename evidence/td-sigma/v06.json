@@ -66,14 +66,40 @@
  },
  "facts": [
   {
-   "id": "FA-1",
+   "id": "FA-1a",
    "source": "SRC-K2022",
    "role": "mechanism",
+   "use": "PREMISE",
    "same_source": true,
-   "statement": "前端使用 Content-Length，后端完全忽略它，把内容当作第二个请求方法的开头",
+   "segment": "FA-1 的前端片段",
+   "statement": "前端使用 Content-Length",
    "parts": [
-    "P1",
-    "P2",
+    "P1"
+   ]
+  },
+  {
+   "id": "FA-1b",
+   "source": "SRC-K2022",
+   "role": "mechanism",
+   "use": "PREMISE",
+   "same_source": true,
+   "segment": "FA-1 的后端片段",
+   "statement": "后端完全忽略 Content-Length",
+   "parts": [
+    "P2"
+   ],
+   "inferred_from_outcome": "LIKELY",
+   "inference_note": "原文写的是后端“evidently”忽略它：后端行为是作者从观察到的结果推断的，不是对后端的独立观察。所以拆开这句话并不带来事实独立性，FA-1b 仍是同源、条件性的机制假设"
+  },
+  {
+   "id": "FA-1c",
+   "source": "SRC-K2022",
+   "role": "outcome",
+   "use": "TARGET",
+   "same_source": true,
+   "segment": "FA-1 的结果片段",
+   "statement": "后端把内容当作第二个请求方法的开头",
+   "parts": [
     "P3"
    ]
   },
@@ -81,6 +107,7 @@
    "id": "FA-2",
    "source": "SRC-K2022",
    "role": "context",
+   "use": "CONTEXT",
    "same_source": true,
    "statement": "忽略 Content-Length 等于把它当作 0",
    "parts": [
@@ -91,6 +118,7 @@
    "id": "FA-3",
    "source": "SRC-K2022",
    "role": "context",
+   "use": "TARGET",
    "same_source": true,
    "statement": "触发它的是完全合规的请求",
    "parts": [
@@ -101,6 +129,7 @@
    "id": "FA-4",
    "source": "SRC-TOPCUOGLU2025",
    "role": "mechanism",
+   "use": "PREMISE",
    "same_source": false,
    "statement": "nginx 处理带内容的 GET，并在转发的请求中带上内容",
    "parts": [
@@ -111,6 +140,7 @@
    "id": "FA-5",
    "source": "SRC-TOPCUOGLU2025",
    "role": "mechanism",
+   "use": "PREMISE",
    "same_source": false,
    "statement": "后端（另一实现）不读取这段内容",
    "parts": [
@@ -121,6 +151,7 @@
    "id": "FA-6",
    "source": "SRC-TOPCUOGLU2025",
    "role": "outcome",
+   "use": "CONTEXT",
    "same_source": false,
    "statement": "在持久连接上，这一差异可以导致请求走私",
    "parts": [
@@ -131,6 +162,7 @@
    "id": "FA-7",
    "source": "SRC-TREQS",
    "role": "mechanism",
+   "use": "PREMISE",
    "same_source": false,
    "statement": "一个实现对某一方法（TRACE）忽略请求内容，其他实现不忽略",
    "parts": [
@@ -141,6 +173,7 @@
    "id": "FA-8",
    "source": "SRC-TREQS",
    "role": "mechanism",
+   "use": "PREMISE",
    "same_source": false,
    "statement": "入口解析并转发请求内容",
    "parts": [
@@ -148,7 +181,7 @@
    ]
   }
  ],
- "fact_note": "FA 编号到 EVAL 事实编号的对应只登记在 historical-correspondence.json 的 l2_traces（Σ-P1）。FA-1–FA-3 与主张同源；FA-4–FA-8 来自其他来源，但说的是别的系统、别的方法或别的请求，只能作为附加条件的依据，不能作为这一主张后果的独立证据",
+ "fact_note": "FA 编号到 EVAL 事实编号的对应只登记在 historical-correspondence.json 的 l2_traces（Σ-P1）；FA-1a、FA-1b、FA-1c 是同一条 EVAL 事实的三个片段，EVAL 材料不改。TARGET 片段只作评价目标，不能作推导前提（TDL2-F01）。FA-1a–FA-3 与主张同源；FA-4–FA-8 来自其他来源，但说的是别的系统、别的方法或别的请求，只能作为附加条件的依据，不能作为这一主张后果的独立证据",
  "assumptions": [
   {
    "id": "AS6-1",
@@ -236,7 +269,8 @@
    "ref": "Kettle.cl0_needs_a_deviation",
    "new": false,
    "kind": "NECESSARY",
-   "text": "每个接受这一载荷的 RFC Profile 都读出一条请求，内容就是前缀、不留剩余：CL.0 的读法不是 RFC 内的选择，是偏差",
+   "semantics": "RELATION",
+   "text": "对本报告的固定输入 w_cl，所有接受它的 RFC Profile 在正文与剩余字节的观察上一致：正文是前缀，不留剩余。所以对这一输入，CL.0 的读法不是 RFC 内的选择，是偏差。定理不涉及其他输入，也不说解析结果的其他部分唯一",
    "also": []
   },
   {
@@ -244,10 +278,18 @@
    "ref": "TSL2.w_cl_valid",
    "new": true,
    "kind": "WITNESS",
-   "text": "客户端的请求与 nginx 转发的请求都是一条 strict 请求，内容是前缀",
-   "also": [
-    "TSL2.kw_valid_sp"
-   ]
+   "semantics": "RELATION",
+   "text": "客户端的请求在 strict 的关系语义（Spec.Req）下是一条请求，不留剩余，内容是前缀",
+   "also": []
+  },
+  {
+   "id": "MC-9",
+   "ref": "TSL2.kw_valid_sp",
+   "new": true,
+   "kind": "WITNESS",
+   "semantics": "EXECUTION",
+   "text": "在 nginx 转发的字节上运行 strict 的执行函数（be_spec），读出带内容的一条 POST：这是一次执行的观察结果，不是关系语义上的证明",
+   "also": []
   },
   {
    "id": "MC-5",
@@ -280,20 +322,30 @@
    "ref": "TSL2Link.cl0_c",
    "new": true,
    "kind": "IFF",
-   "text": "MC-1 在 nginx 的 C 代码为这一输入组装的字节上成立",
+   "text": "MC-1 在规格 SpecUpstream.bufs 为这一输入算出的缓冲区字节上成立。TSL2Link 证明的是规格计算与 TD 模型字节一致；C 代码写出这些缓冲区，靠的是外部的 VST 合同及其前提",
    "also": [
     "TSL2Link.kin_bytes"
    ]
+  },
+  {
+   "id": "MC-10",
+   "ref": "TSL2Link.joint_model",
+   "new": true,
+   "kind": "WITNESS",
+   "semantics": "MODEL",
+   "text": "全部条件在模型中同时成立的一个见证：kin 的组装、一次写完的发送满足 MI3-P1、cl0_all 的后端，读出两条请求",
+   "also": []
   }
  ],
  "correspondence": [
   {
    "part": "P1",
-   "facts": [
-    "FA-1",
+   "premises": [
+    "FA-1a",
     "FA-4",
     "FA-8"
    ],
+   "targets": [],
    "conclusions": [
     "MC-6",
     "MC-8"
@@ -303,16 +355,16 @@
     "AS6-5"
    ],
    "kind": "ACCEPTED_PREMISE",
-   "text": "主张的前提，不由定理推出。模型选 nginx 为前端实例，C 合同保证它为这一输入组装的字节（CX-1）；FA-4 是另一来源关于 nginx 转发内容的事实，但请求是 GET"
+   "text": "主张的前提，不由定理推出。模型选 nginx 为前端实例；规格缓冲区与模型字节一致（TSL2Link），C 代码写出它们靠外部 VST 合同（CX-1）。FA-4 是另一来源关于 nginx 转发内容的事实，但请求是 GET"
   },
   {
    "part": "P2",
-   "facts": [
-    "FA-1",
-    "FA-2",
+   "premises": [
+    "FA-1b",
     "FA-5",
     "FA-7"
    ],
+   "targets": [],
    "conclusions": [
     "MC-1",
     "MC-2"
@@ -321,43 +373,50 @@
     "AS6-1"
    ],
    "kind": "ACCEPTED_PREMISE",
-   "text": "主张的机制，从同源事实接受。MC-1 说明结论需要的正是这一条，不多也不少；MC-2 是 FA-2 的形式对应。FA-5、FA-7 是其他系统上忽略内容的事实"
+   "text": "主张的机制，从同源片段 FA-1b 接受；它很可能是作者从结果推断的，所以仍是条件性的机制假设。MC-1 说明结论需要的正是这一条；MC-2 是 FA-2 的形式对应。FA-5、FA-7 是其他系统上忽略内容的事实"
   },
   {
    "part": "P3",
-   "facts": [
-    "FA-1",
-    "FA-6"
+   "premises": [
+    "FA-1a",
+    "FA-1b"
+   ],
+   "targets": [
+    "FA-1c"
    ],
    "conclusions": [
     "MC-1",
     "MC-5",
     "MC-7",
-    "MC-8"
+    "MC-8",
+    "MC-10"
    ],
    "assumptions": [
     "AS6-1",
     "AS6-2",
     "AS6-3",
-    "AS6-4"
+    "AS6-4",
+    "AS6-5"
    ],
    "kind": "DERIVED",
-   "text": "由 P1、P2 与载荷、连接条件推出，而且是充要的。模型只覆盖内容是一整条请求、连接上只有这一条转发请求的特例"
+   "text": "模型内的条件推导：由 P1、P2 的条件与载荷、连接条件推出 FA-1c，而且是充要的。FA-1c 只作评价目标，不作前提。只覆盖内容是一整条请求、连接上只有这一条转发请求的特例；FA-6 是另一来源的同类结果，只作背景"
   },
   {
    "part": "P4",
-   "facts": [
+   "premises": [],
+   "targets": [
     "FA-3"
    ],
    "conclusions": [
     "MC-4",
+    "MC-9",
     "MC-3"
    ],
    "assumptions": [
     "AS6-3"
    ],
    "kind": "DERIVED",
-   "text": "两跳上的请求都合规（MC-4）；合规请求上所有 RFC Profile 只有一种读法（MC-3），所以去同步必然来自偏差。这解释了 FA-3 为什么值得注意，只依赖载荷条件"
+   "text": "固定输入上的模型内合规性：客户端请求在 strict 的关系语义下是一条请求（MC-4），转发的字节在 strict 的执行函数上读出一条请求（MC-9，执行观察）。对这一固定输入，所有接受它的 RFC Profile 在正文与剩余字节上一致（MC-3），所以这一输入上的去同步来自偏差。只依赖载荷条件"
   }
  ],
  "review_items": [
@@ -371,24 +430,24 @@
   {
    "id": "C-BACK",
    "assumption": "AS6-1",
-   "text": "后端跳过这一请求的内容（FA-1 的形式化，不是新增事实；按条件审查，因为形式化用的是为这一类加入的 BodyDev 词汇）",
+   "text": "后端跳过这一请求的内容（FA-1b 的形式化，不是新增事实；按条件审查，因为形式化用的是为这一类加入的 BodyDev 词汇）",
    "review": {
     "SEMANTICS": {
      "status": "MET",
      "note": "BodyDev.bd_skip 的定义不提下一个请求"
     },
     "GROUND": {
-     "status": "MET",
-     "note": "同源事实 FA-1、FA-2；FA-5、FA-7 是其他系统上的同类事实",
+     "status": "PARTIAL",
+     "note": "同源片段 FA-1b 与 FA-2；FA-1b 很可能是作者从结果推断的（TDL2-F01）。FA-5、FA-7 是其他系统上的同类事实",
      "independence": "SAME_SOURCE"
     },
     "NON_CIRCULAR": {
      "status": "MET",
-     "note": "结论还需要前缀本身是请求（MC-5）与连接条件；MC-1 的另一方向说明前提不是结论的重述"
+     "note": "条件不提下一个请求；结论还需要前缀本身是请求（MC-5）与连接条件，MC-1 的另一方向说明条件不是结论的重述。依据上的依赖另见 GROUND"
     },
     "SATISFIABLE": {
      "status": "MET",
-     "note": "cl0_all、cl0_paths 都满足"
+     "note": "cl0_all、cl0_paths 都满足；与其他条件一起见 joint"
     },
     "SCOPE": {
      "status": "MET",
@@ -421,6 +480,34 @@
     "SCOPE": {
      "status": "CHANGED",
      "note": "把存在性主张的见证限定为 nginx；不说明历史上的前端是 nginx"
+    }
+   }
+  },
+  {
+   "id": "C-INPUT",
+   "assumption": "AS6-5",
+   "text": "nginx 的读方把客户端请求读成 ngx_req 给出的请求行与字段，按 c_hdr 存放，并以 kin 调用 create_request；内容全部读入，长度 31，不分块",
+   "review": {
+    "SEMANTICS": {
+     "status": "MET",
+     "note": "kin 由读方模型的输出定义，不提后端"
+    },
+    "GROUND": {
+     "status": "PARTIAL",
+     "note": "ngx_req 是读源码写成的手写模型，差分测试核对；c_hdr 的存放方式与 BridgeProxyRequest 相同，没有 C 证明",
+     "independence": "IMPLEMENTATION"
+    },
+    "NON_CIRCULAR": {
+     "status": "MET",
+     "note": "只说前端的输入"
+    },
+    "SATISFIABLE": {
+     "status": "MET",
+     "note": "TSL2Link.kin 由 ngx_req 的接受结果算出"
+    },
+    "SCOPE": {
+     "status": "CHANGED",
+     "note": "只有 nginx 1.31.10 的默认配置、请求体全部在内存的这一条请求"
     }
    }
   },
@@ -472,7 +559,7 @@
     },
     "SATISFIABLE": {
      "status": "MET",
-     "note": "SpecUpstream.ustar_sends：发送机的运行满足 MI3-P1"
+     "note": "SpecUpstream.ustar_sends：发送机的运行满足 MI3-P1；与其他条件一起见 joint"
     },
     "SCOPE": {
      "status": "CHANGED",
@@ -481,6 +568,19 @@
    }
   }
  ],
+ "joint": {
+  "level": "MODEL",
+  "ref": "TSL2Link.joint_model",
+  "conditions": [
+   "C-BACK",
+   "C-FRONT",
+   "C-INPUT",
+   "C-PAYLOAD",
+   "C-CONN"
+  ],
+  "text": "F ∧ C-BACK ∧ C-FRONT ∧ C-INPUT ∧ C-PAYLOAD ∧ C-CONN 在模型中有共同见证：kin 的组装结果、一次写完的发送（满足 MI3-P1）、cl0_all 的后端与 strict 读法，并且这个见证上读出两条请求",
+  "limit": "这是模型层面的联合可满足性。真实 C 执行的存在性没有建立：VST 合同是部分正确性，不给出一次调用，发送没有 C 证明。结论限定在模型这一层"
+ },
  "level": {
   "claim": "L2-1",
   "overall": "CONDITIONAL_EXPLANATION",
@@ -492,25 +592,51 @@
    },
    {
     "part": "P2",
-    "level": "ACCEPTED_PREMISE"
+    "level": "ACCEPTED_PREMISE",
+    "note": "同源"
    },
    {
     "part": "P3",
-    "level": "CONDITIONAL_EXPLANATION"
+    "level": "CONDITIONAL_EXPLANATION",
+    "note": "模型内条件推导成立"
    },
    {
     "part": "P4",
-    "level": "CONDITIONAL_EXPLANATION"
+    "level": "CONDITIONAL_EXPLANATION",
+    "note": "固定输入上的模型内合规性成立"
    }
   ],
-  "why": "P3、P4 由 F ∧ C 推出，四项条件都做了五项审查；C-PAYLOAD 与 C-CONN 的依据只是部分的，三项条件改变了范围，都如实登记。这一升级只针对 L2-1 这一项主张，HC-05 的 H1–H5 不变",
+  "why": "P3、P4 在模型内由 F ∧ C 推出，五项条件都做了五项审查，并有模型层的联合见证（joint）；C-BACK、C-INPUT、C-PAYLOAD、C-CONN 的依据只是部分的，四项条件改变了范围，都如实登记。这是 TD 内部的等级，JDC 的正式准入另见 jdc。这一升级只针对 L2-1 这一项主张，HC-05 的 H1–H5 不变",
   "not_independent": [
-   "P2 的机制从同源事实接受，没有推出",
+   "P2 的机制从同源片段接受，没有推出，而且很可能是作者从结果推断的",
    "前端实例是选出来的，事实没有写前端是谁",
    "载荷是特例，字节没有逐字比对",
    "连接与发送是可信前提"
   ],
   "means": "主张的后果在模型中成立，而且恰好依赖后端是否跳过这一请求的内容；这不证明任何真实部署发生过或会发生"
+ },
+ "jdc": {
+  "by": "TD-L2-I 交叉评审",
+  "note": "TD 内部的解释等级与 JDC 的正式评价等级分开登记。GROUND 为 PARTIAL 是否足以准入，由 JDC 决定，TD 的检查器不判断",
+  "rows": [
+   {
+    "cls": "E",
+    "status": "NOT_ADMITTED"
+   },
+   {
+    "cls": "E_apart",
+    "status": "NOT_ADMITTED"
+   },
+   {
+    "cls": "E_cond",
+    "status": "PENDING_JDC",
+    "note": "等待 JDC 对 TDL2-F01、F02 整改的审查"
+   },
+   {
+    "cls": "E_cond_apart",
+    "status": "INSUFFICIENT"
+   }
+  ]
  },
  "open": [
   {
@@ -542,6 +668,38 @@
    "id": "OP-6",
    "part": "",
    "text": "主张之外的后果（浏览器发起、响应队列）：CL-033 不要求，不在本报告内"
+  }
+ ],
+ "review_fixes": [
+  {
+   "id": "TDL2-F01",
+   "text": "FA-1 拆成前端、后端、结果三个片段；结果片段 FA-1c 只作评价目标；登记后端片段很可能由结果推断，拆分不带来独立性",
+   "refs": [
+    "evidence/td-sigma/historical-correspondence.json"
+   ]
+  },
+  {
+   "id": "TDL2-F02",
+   "text": "AS6-5 由新条件 C-INPUT 审查；联合可满足性由 TSL2Link.joint_model 给出，限定在模型层，真实 C 执行的存在性没有建立",
+   "refs": [
+    "TSL2Link.joint_model"
+   ]
+  },
+  {
+   "id": "TDL2-F03",
+   "text": "MC-3 与 P4 的文字限定在固定输入、正文与剩余字节；MC-4（关系语义）与 MC-9（执行观察）分开；CX-1 分开 TSL2Link 自身的规格层证明与外部 VST 合同",
+   "refs": [
+    "Kettle.cl0_needs_a_deviation",
+    "TSL2.kw_valid_sp"
+   ]
+  },
+  {
+   "id": "TDL2-F04",
+   "text": "检查器：每项假设都有条件审查；评价目标不作前提；条件解释要有联合可满足性登记；整体等级与分项一致；CHANGED 只用于 SCOPE。各有回归测试",
+   "refs": [
+    "scripts/check-td-sigma.py",
+    "scripts/test_check_td_sigma.py"
+   ]
   }
  ],
  "native": [
@@ -627,12 +785,16 @@
     "TSL2Link.cl0_c"
    ],
    "premises": [
-    "AS6-5 的输入对应",
+    "AS6-5 的输入对应（C-INPUT）",
     "调用返回 NGX_OK，合同是部分正确性",
     "默认配置，proxy_pass http://backend，请求体全部在内存",
     "接到读方还要 MI3-P1 与传输（C-CONN）"
    ],
-   "text": "create_request_bridge 已在 main 上（CI 的 nginx-vst 任务），对一般请求成立；body_pcr_writer（IV-V-B，S0）给出请求体缓冲区的字节。TSL2Link 把两者落到这一项主张的输入上，并接到 MC-1"
+   "layers": [
+    "TSL2Link 自身证明：规格 SpecUpstream.bufs 为 kin 算出的字节，与 TD 模型的转发字节一致（kin_bytes）",
+    "C 实现的保证：C 代码在 u->request_bufs 留下这些缓冲区，来自外部的 VST 合同 body_pcr_writer 及其前提，TSL2Link 不重新证明"
+   ],
+   "text": "create_request_bridge 已在 main 上，对一般请求成立；body_pcr_writer（IV-V-B，S0）给出请求体缓冲区的字节。TSL2Link 只在规格层把两者落到这一项主张的输入上，并接到 MC-1"
   }
  ],
  "not_connected": [
@@ -658,7 +820,7 @@
   {
    "id": "TD-Q2",
    "question": "本轮对已有历史研究的形式化解释获得了什么新证据",
-   "answer": "第一份逐项的 L2 报告：L2-1 的后果部分（P3、P4）是条件解释，四项附加条件都做了五项审查；FA-2、FA-3 有了证明过的形式对应（MC-2、MC-4）"
+   "answer": "第一份逐项的 L2 报告：L2-1 的后果部分（P3、P4）是条件解释，五项附加条件都做了五项审查，有模型层的联合见证；FA-2、FA-3 有了证明过的形式对应（MC-2、MC-4、MC-9）"
   },
   {
    "id": "TD-Q3",
@@ -687,7 +849,7 @@
    "check": "TSL2Link.v（scripts/check-td-sigma-iv.sh）",
    "status": "REPORTED_PASS",
    "by": "作者",
-   "note": "本地十一项 closed"
+   "note": "本地十二项 closed"
   },
   {
    "check": "GitHub CI 对 TSL2Link 的验证",

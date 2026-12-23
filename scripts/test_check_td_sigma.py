@@ -786,7 +786,7 @@ class Defects(unittest.TestCase):
         self.assertIn("v06 facts: not the facts of the trace", self.errors())
 
     def test_v06_same_source_wrong(self):
-        self.v6()["facts"][3]["same_source"] = True
+        next(f for f in self.v6()["facts"] if f["id"] == "FA-4")["same_source"] = True
         self.assertIn("v06 FA-4: same_source does not match the sources", self.errors())
 
     def test_v06_conclusion_not_theorem(self):
@@ -836,6 +836,36 @@ class Defects(unittest.TestCase):
     def test_v06_report_silent(self):
         self.report8 = self.report8.replace("OP-3", "OP-x")
         self.assertIn("td-sigma-v0.6.md: does not name OP-3", self.errors())
+
+    def test_v06_assumption_unreviewed(self):
+        self.v6()["conditions"] = [c for c in self.v6()["conditions"] if c["assumption"] != "AS6-5"]
+        self.assertIn("v06 AS6-5: no condition reviews it", self.errors())
+
+    def test_v06_target_as_premise(self):
+        self.v6()["correspondence"][2]["premises"].append("FA-1c")
+        self.assertIn("v06 correspondence P3: FA-1c is a target used as a premise", self.errors())
+
+    def test_v06_joint_missing(self):
+        del self.v6()["joint"]
+        self.assertIn("v06 level: a conditional explanation without joint satisfiability", self.errors())
+
+    def test_v06_joint_partial(self):
+        self.v6()["joint"]["conditions"].pop()
+        self.assertIn("v06 joint: not all the conditions together", self.errors())
+
+    def test_v06_overall_above_parts(self):
+        for x in self.v6()["level"]["parts"]:
+            if x["level"] == "CONDITIONAL_EXPLANATION":
+                x["level"] = "MODEL_EXPLANATION"
+        self.assertIn("v06 level: the overall level does not match the parts", self.errors())
+
+    def test_v06_changed_not_scope(self):
+        self.v6()["conditions"][0]["review"]["GROUND"]["status"] = "CHANGED"
+        self.assertIn("v06 C-BACK GROUND: CHANGED applies only to SCOPE", self.errors())
+
+    def test_v06_inference_unexplained(self):
+        next(f for f in self.v6()["facts"] if f["id"] == "FA-1b")["inference_note"] = ""
+        self.assertIn("v06 FA-1b: whether it is inferred from the outcome is not explained", self.errors())
 
     def test_v05_link_unused(self):
         self.reg["v05"]["links"][0]["iv"].append("IVSettled.reading_fun")

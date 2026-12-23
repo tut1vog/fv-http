@@ -1752,6 +1752,9 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
     if tr6 and sorted(x.get("id") for x in tr6[0].get("facts", [])) != sorted(facts6):
         err("v06 facts: not the facts of the trace in the historical correspondence")
     for f in facts6.values():
+        among(f"v06 {f.get('id')}", f.get("use"), ["PREMISE", "TARGET", "CONTEXT"], "fact use")
+        if f.get("use") == "PREMISE" and f.get("same_source") and "inferred_from_outcome" in f and not f.get("inference_note", "").strip():
+            err(f"v06 {f.get('id')}: whether it is inferred from the outcome is not explained")
         if not isinstance(f.get("same_source"), bool) or not f.get("source", "").startswith("SRC-"):
             err(f"v06 {f.get('id')}: its source and whether it shares the claim's are missing")
         elif f["same_source"] != (f["source"] == cl6.get("source")):
@@ -1775,12 +1778,16 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         among(who, c.get("kind"), ["ACCEPTED_PREMISE", "DERIVED", "DESCRIBED", "NOT_COVERED"], "correspondence kind")
         if c.get("part") not in parts6:
             err(f"{who}: not a part of the claim")
-        for x, pool in [("facts", facts6), ("conclusions", mcs6), ("assumptions", ass6)]:
+        for x, pool in [("premises", facts6), ("targets", facts6), ("conclusions", mcs6), ("assumptions", ass6)]:
             for i in c.get(x, []):
                 if i not in pool:
                     err(f"{who}: {i} is not registered")
         if c.get("kind") == "DERIVED" and not c.get("conclusions"):
             err(f"{who}: a derived part without a conclusion")
+        # TDL2-F01: what is to be explained is not a premise of it
+        for i in c.get("premises", []):
+            if i in c.get("targets", []) or facts6.get(i, {}).get("use") == "TARGET":
+                err(f"{who}: {i} is a target used as a premise")
     if sorted(c.get("part") for c in v6.get("correspondence", [])) != sorted(parts6):
         err("v06 correspondence: not every part of the claim")
     # JDC 4.4: each added condition, five items
@@ -1792,6 +1799,9 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         if c.get("assumption") not in ass6:
             err(f"{who}: {c.get('assumption')} is not a registered assumption")
         rv = c.get("review", {})
+        for k, x in rv.items():
+            if x.get("status") == "CHANGED" and k != "SCOPE":
+                err(f"{who} {k}: CHANGED applies only to SCOPE")
         if sorted(rv) != sorted(items):
             err(f"{who}: not reviewed on the five items")
         for k, x in rv.items():
@@ -1800,6 +1810,19 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
                 err(f"{who} {k}: no note")
         if rv.get("GROUND"):
             among(f"{who} GROUND", rv["GROUND"].get("independence"), ["SAME_SOURCE", "CROSS_SOURCE", "IMPLEMENTATION"], "independence")
+    # TDL2-F02: every assumption reviewed, and the conditions satisfiable together
+    for a in ass6:
+        if not any(c.get("assumption") == a for c in v6.get("conditions", [])):
+            err(f"v06 {a}: no condition reviews it")
+    jt = v6.get("joint")
+    if jt:
+        among("v06 joint", jt.get("level"), ["MODEL", "C_EXECUTION"], "joint level")
+        if not is_theorem(jt.get("ref", "")):
+            err(f"v06 joint: {jt.get('ref')} is not a theorem")
+        if sorted(jt.get("conditions", [])) != sorted(c.get("id") for c in v6.get("conditions", [])):
+            err("v06 joint: not all the conditions together")
+        if jt.get("level") == "MODEL" and not jt.get("limit", "").strip():
+            err("v06 joint: a model-level witness without its limit")
     lv6 = v6.get("level", {})
     among("v06 level", lv6.get("overall"), LV6, "explanation level")
     for x in lv6.get("parts", []):
@@ -1809,6 +1832,12 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
     conds = v6.get("conditions", [])
     if lv6.get("overall") == "CONDITIONAL_EXPLANATION" and not conds:
         err("v06 level: a conditional explanation without its conditions")
+    if lv6.get("overall") == "CONDITIONAL_EXPLANATION" and not jt:
+        err("v06 level: a conditional explanation without joint satisfiability")
+    # the overall level is the highest level of a part that is not a premise
+    ranked = [LV6.index(x.get("level")) for x in lv6.get("parts", []) if x.get("level") in LV6]
+    if lv6.get("overall") in LV6 and (not ranked or LV6.index(lv6["overall"]) != max(ranked)):
+        err("v06 level: the overall level does not match the parts")
     if lv6.get("overall") == "INDEPENDENT_EXPLANATION" and (conds or any(f.get("same_source") for f in facts6.values())):
         err("v06 level: an independent explanation with added conditions or same-source facts")
     if lv6.get("overall") in ("CONDITIONAL_EXPLANATION", "INDEPENDENT_EXPLANATION") and any(
@@ -1849,7 +1878,7 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         err("v06 reproduce: the local check of the link is missing")
     if v6:
         for i in ["GA", "GB", "GC", cl6.get("id", ""), cl6.get("source", "")] + parts6 + list(facts6) + list(ass6) + list(mcs6) + \
-                [c.get("id") for c in conds] + [o.get("id") for o in v6.get("open", [])] + [x.get("id") for x in v6.get("native", [])] + \
+                [c.get("id") for c in conds] + [o.get("id") for o in v6.get("open", [])] + [x.get("id") for x in v6.get("review_fixes", [])] + [x.get("id") for x in v6.get("native", [])] + \
                 [x.get("id") for x in v6.get("connections", [])] + [q.get("id") for q in v6.get("core_questions", [])]:
             if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report8):
                 err(f"{REPORT8}: does not name {i}")

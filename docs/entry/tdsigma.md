@@ -213,16 +213,16 @@
 | `TSIV.consumes_reads` | 有 Consumes 时接受链就是 Reads 记录 | — |
 
 <!-- entry results-main 1208 -->
-- **TD-Σ v0.6：第一份历史解释报告（TD-L2-I）。** 只做一项公开主张：CL.0（来源 SRC-K2022，EVAL 主张 CL-033），逐项列出主张的四个部分、八条事实（三条与主张同源）、五项建模假设、八项数学结论、事实对应、四项附加条件的五项审查（JDC 4.4）、未决部分与解释等级。新定理 `TSL2.cl0_iff_skip`：nginx 转发这一载荷后，带任意内容偏差的后端读出第二个请求，当且仅当它跳过这一请求的内容，所以 v0.2 过宽的 `cl0_all` 收紧为事实所说的那一条前提；`TSL2.skip_is_cl0`、`TSL2.w_cl_valid` 是“忽略即读成 0”“请求合规”的形式对应。前端字节接到 nginx 的 C 合同（`TSL2Link.cl0_c`，经 `BridgeProxyRequest.create_request_bridge` 与 IV-V-B 的 `body_pcr_writer`）。结论：这项主张的后果部分是条件解释，不是独立解释；后端忽略 Content-Length 是从同源事实接受的，前端是选出来的实例，载荷是特例，连接与发送是前提。HC-05 的 H1–H5 不变。见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md)。
+- **TD-Σ v0.6：第一份历史解释报告（TD-L2-I）。** 只做一项公开主张：CL.0（来源 SRC-K2022，EVAL 主张 CL-033），逐项列出主张的四个部分、事实（主张自己的事实拆成前端、后端、结果三段，结果段只作评价目标）、五项建模假设、十项数学结论、事实对应、五项附加条件的五项审查（JDC 4.4）与模型层的联合可满足性、未决部分与解释等级。新定理 `TSL2.cl0_iff_skip`：nginx 转发这一载荷后，带任意内容偏差的后端读出第二个请求，当且仅当它跳过这一请求的内容，所以 v0.2 过宽的 `cl0_all` 收紧为事实所说的那一条前提；`TSL2.skip_is_cl0`、`TSL2.w_cl_valid` 是“忽略即读成 0”“请求合规”的形式对应。前端字节接到 nginx 的 C 合同（`TSL2Link.cl0_c`，经 `BridgeProxyRequest.create_request_bridge` 与 IV-V-B 的 `body_pcr_writer`）。结论：这项主张的后果部分是 TD 内部的条件解释，不是独立解释，JDC 的 E、E_apart 不准入，E_cond 待 JDC 审查；后端忽略 Content-Length 是从同源事实接受的，而且很可能是原作者从结果推断的，前端是选出来的实例，载荷是特例，连接与发送是前提。HC-05 的 H1–H5 不变。见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md)。
 
 <!-- entry results-proved 1313 -->
-- TD-Σ v0.6：`TSL2.cl0_iff_skip`、`cl0_iff_skip_sp`（后端读出两条请求当且仅当跳过这一请求的内容，含 nginx 实际写的“name: value”形式）、`skip_is_cl0`、`w_cl_valid`、`kw_valid_sp`、`kw_front`，不含公理；`TSL2Link.kin_bytes`、`cl0_c`（C 组装的字节）在本地同一内核中检查。
+- TD-Σ v0.6：`TSL2.cl0_iff_skip`、`cl0_iff_skip_sp`（后端读出两条请求当且仅当跳过这一请求的内容，含 nginx 实际写的“name: value”形式）、`skip_is_cl0`、`w_cl_valid`、`kw_valid_sp`、`kw_front`，不含公理；`TSL2Link.kin_bytes`、`cl0_c`（规格缓冲区的字节）与 `joint_model`（全部条件的模型层共同见证）在本地同一内核中检查。
 
 <!-- entry roadmap-done 2010 -->
 | 第一份历史解释报告 TD-Σ v0.6（TD-L2-I） | 进行中（草稿 PR）：CL.0 主张的逐项报告，后果部分为条件解释；前提收紧为充要条件；前端字节接到 C 合同 | [`td-sigma-v0.6.md`](td-sigma-v0.6.md) |
 
 <!-- entry limitations-scope 3334 -->
-- **历史解释报告（TD-Σ v0.6）**：只审查了一项主张；它的事实与主张同源，机制前提是接受的，不是推出的；载荷是一个固定字节串，没有与来源逐字比对；连接上只有一条转发请求；nginx 读方给出的输入是手写模型，发送（MI3-P1）与传输是前提；`TSL2Link` 只在本地检查。见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md) 第 8 节。
+- **历史解释报告（TD-Σ v0.6）**：只审查了一项主张；它的事实与主张同源，机制前提是接受的，不是推出的；载荷是一个固定字节串，没有与来源逐字比对；连接上只有一条转发请求；nginx 读方给出的输入是手写模型，发送（MI3-P1）与传输是前提；联合可满足性只在模型层，真实 C 执行的存在性没有建立；`TSL2Link` 只在本地检查。见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md) 第 8 节。
 
 <!-- entry theorems-lines 3323 -->
 
@@ -235,5 +235,6 @@
 | `TSL2.cl0_iff_skip`、`TSL2.cl0_iff_skip_sp` | nginx 转发 Kettle 载荷后，后端读出 POST（无内容）与 GET /evil 当且仅当它跳过这一请求的内容，否则读出带内容的一条 POST | 一条连接、一条转发请求、strict |
 | `TSL2.skip_is_cl0` | 跳过这一请求内容的读法，等于把 Content-Length 读成 0 | 载荷 |
 | `TSL2.w_cl_valid`、`TSL2.kw_valid_sp` | 客户端请求与转发请求都是一条 strict 请求 | 载荷 |
-| `TSL2Link.cl0_c` | 上述结论在 nginx 的 C 代码为这一输入组装的字节上成立 | 输入对应、NGX_OK、部分正确性；接到读方还要 MI3-P1 与传输 |
+| `TSL2Link.cl0_c` | 上述结论在规格 `SpecUpstream.bufs` 为这一输入算出的字节上成立；C 代码写出这些字节靠外部 VST 合同 | 输入对应、NGX_OK、部分正确性；接到读方还要 MI3-P1 与传输 |
+| `TSL2Link.joint_model` | 全部条件在模型中同时成立的一个见证 | 模型层，不是一次 C 执行 |
 
