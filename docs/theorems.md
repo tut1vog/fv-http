@@ -2852,6 +2852,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSL2R.skip_sd` | 跳过 v0.6 那一请求内容的任何偏差，使（nginx 前端、该后端、strict）不满足 SD | 偏差 d 跳过 POST /x 的内容 |
 | `TSL2R.sd_contrast` | 同一前端下，RFC 后端满足 SD，这样的 d 不满足 | 同上 |
 
+## 共同陈述 TD-L2-II-B
+
+见 [`td-sigma-l2-ii-b.md`](td-sigma-l2-ii-b.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2B.excess_refutes` | 读方从一组写出读出的请求多于写出的条数，则这一写方类与后端不满足 `Refine.NoSmuggle` | 写出属于该类 |
+| `TSL2B.l21_excess`、`l22_excess`、`l23_excess`、`l24_excess` | 四个见证在 `CompStream.mstream` 上读出两条，对照（有的话）读出一条 | 固定实例 |
+| `TSL2B.l24_shape` | 只含 L2-4 见证写出的类与 nginx 后端不满足 NoSmuggle | 固定写出 |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
