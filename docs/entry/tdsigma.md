@@ -154,19 +154,19 @@
 | `TSOut.Out.out_skip2` 等九个实例 | 原始输入上的完整记录 | `out_system` 等需要 decideAlpha 的判定 |
 
 <!-- entry results-main 1206 -->
-- **TD-Σ v0.4：实际候选能力与独立证据对应（TDS61–TDS70）。** 第一次接上已证明的独立组件语义：IV 的 `Leaves`（接受之后剩下的是输入的末尾）与 `Settled`（接受与到达方式无关）逐字重述在 `TSIV` 中。读方的接受满足 `Leaves` 时，连成的 D1 读记录合法，执行入口接受它；满足 `Settled` 时记录唯一（`TSIV.reads_legal`、`TSIV.reads_unique`）。HAProxy 两条都有（没有改写时），nginx 只有 `Leaves`（N8u2）。对实际组件，Q-CROSS、Q-END 的答案取决于写方报文边界，它没有独立来源，所以从独立事实到候选判断的示例结果是未决；缺的 IV 定理登记为 MI-1 至 MI-4。四项模型解释中只有 HC-05 能经候选接口表达。ET-VERDICT 的提交包（记录格式、样例、定义闭包审计）已整理，交 JD/JDC 判断。见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md)。
+- **TD-Σ v0.4：实际候选能力与独立证据对应（TDS61–TDS70）。** 第一次接上已证明的独立组件语义：IV 的 `Leaves`（接受之后剩下的是输入的末尾）与 `Settled`（接受与到达方式无关）逐字重述在 `TSIV` 中。读方接受连成的 D1 读记录合法、执行入口接受它，这一点不用 IV（`TSIV.reads_legal`）；满足 `Leaves` 时记录中的读就是流上的接受（`TSIV.reads_bytes`）；满足 `Settled` 时同一输入上的完整记录只有一份（`TSIV.reads_unique`，不保证存在）。HAProxy 两条都有（QuietReports 的运行），nginx 只有 `Leaves`（N8u2）。接口对应是 CONDITIONAL（参数化证明加文本对应），端到端的实现对应是 OPEN。对实际组件，Q-CROSS、Q-END 的答案取决于写方报文边界，它没有独立来源，所以从独立事实到候选判断的示例结果是未决；缺的 IV 定理登记为 MI-1 至 MI-4。四项模型解释中只有 HC-05 能经候选接口表达。ET-VERDICT 的提交包（EF-D1 匿名执行判定子候选）已整理，评价方的记录经评价方自己的投影进入执行入口，补上的消费终点不改变判断（`TSET.verdict_pairs`），交 JD/JDC 预审。见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md)。
 
 <!-- entry results-proved 1311 -->
-- TDS66、TDS69（TD-Σ v0.4）：满足 `Leaves` 的读方给出合法的 D1 读记录，被执行入口接受；满足 `Settled` 时记录唯一；两个由写方边界决定答案的例子。全部不含公理。
+- TDS66、TDS69（TD-Σ v0.4）：接受连成的 D1 读记录合法并被执行入口接受；满足 `Leaves` 时与流的字节对应（没有它时不成立）；满足 `Settled` 时完整记录唯一；`Reads` 只覆盖读完整个输入的执行；两个由写方边界决定答案的例子。TDS-F30：评价方记录上的判断只看读的 (s, m)。全部不含公理。
 
 <!-- entry roadmap-done 2008 -->
-| 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 进行中（草稿 PR）：IV 的 Leaves、Settled 接入 D1 记录，示例结果未决；ET-VERDICT 提交包交 JD/JDC；缺的 IV 定理 MI-1 至 MI-4 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
+| 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 进行中（草稿 PR）：IV 的 Leaves、Settled 接入 D1 记录（接口 CONDITIONAL，端到端 OPEN），示例结果未决；ET-VERDICT 提交包交 JD/JDC 预审；MI-1、MI-2 由 IV-V-A 研究 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
 
 <!-- entry limitations-scope 3332 -->
-- **独立证据（TD-Σ v0.4）**：IVBoth.v 不在本仓库的构建中，`Leaves`、`Settled` 是逐字重述；写方边界没有来源，对实际组件的判断未决；接受连成的记录不能表示跳过字节的读；nginx 的记录不唯一（N8u2）；定义闭包审计是文本上的。见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md) 第 8 节。
+- **独立证据（TD-Σ v0.4）**：IVBoth.v 不在本仓库的构建中，`Leaves`、`Settled` 是逐字重述；没有机械化代入；写方边界没有来源，对实际组件的判断未决；`Reads` 只覆盖读完整个输入的执行，记录的存在性没有证明；接受连成的记录不能表示跳过字节的读；nginx 的记录不唯一（N8u2）；定义闭包审计是文本上的。见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md) 第 8 节。
 
 <!-- entry architecture-relations 6976 -->
-| IV 的接受（Leaves、Settled）→ D1 读记录 → TD-Σ 的执行入口（TD-Σ v0.4） | 定理：`TSIV.reads_legal`、`TSIV.reads_unique`、`TSIV.reads_explained` | `theories/TSIV.v`、`evidence/td-sigma/v04.json` | 每次接受消耗字节（MI-1）；nginx 的分段无关性（MI-2，N8u2）；写方边界（MI-3） |
+| IV 的接受（Leaves、Settled）→ D1 读记录 → TD-Σ 的执行入口（TD-Σ v0.4） | 定理：`TSIV.reads_legal`、`TSIV.reads_bytes`、`TSIV.reads_unique`、`TSIV.reads_explained` | `theories/TSIV.v`、`evidence/td-sigma/v04.json` | 每次接受消耗字节（MI-1）；nginx 的分段无关性（MI-2，N8u2）；写方边界（MI-3） |
 
 <!-- entry guide-paths 8164 -->
 19. [`td-sigma-v0.4.md`](td-sigma-v0.4.md)：TD-Σ v0.4 报告，独立的组件语义能让候选多说什么。第 2 节是 IV 的对应与缺的定理，第 3 节是从独立事实到判断的示例。定理从 `theories/TSIV.v` 的 `reads_legal` 读起。
@@ -179,7 +179,10 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `TSIV.reads_legal`、`TSIV.reads_explained` | 读方的接受连成合法的 D1 读记录，执行入口接受它 | `Leaves`；每次接受消耗字节；写方首尾相接写完整条流 |
-| `TSIV.reads_unique` | 读记录由字节流唯一确定 | `Settled` |
+| `TSIV.reads_legal`、`TSIV.reads_explained` | 读方的接受连成合法的 D1 读记录，执行入口接受它 | 每次接受消耗字节；写方首尾相接写完整条流 |
+| `TSIV.reads_bytes` | 第 i 条读 (s, m, c) 是流上从第 s 个字节起的接受，剩下第 c 个字节起的输入 | `Leaves`（没有它时不成立：`TSIV.jump_legal_not_bytes`） |
+| `TSIV.reads_unique` | 同一输入上的两份完整记录相同 | `Settled`（只用到它蕴含的 `Determined`） |
+| `TSIV.reads_scope` | `Reads` 的记录读完整个输入 | — |
+| `TSET.exec_verdict`、`TSET.verdict_pairs` | 合法执行上的判断是 MT1 的回答，只看写方报文和读的 (s, m) | 执行合法 |
 | `TSIV.reads_no_skip` | 这样的记录中每条读都停在消耗的末尾 | — |
 | `TSIV.one_two_messages`、`TSIV.one_one_message` | 同一份读记录，写方边界不同，答案相反 | — |

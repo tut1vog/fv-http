@@ -1312,7 +1312,7 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         refs(f"v04 {t.get('id')}", t.get("refs", []), need=True)
 
     IVB = "implementations/interfaces/IVBoth.v"
-    ivb = read(IVB) if os.path.isfile(os.path.join(REPO, IVB)) else None
+    ivb = open(IVBOTH).read() if IVBOTH else read(IVB) if os.path.isfile(os.path.join(REPO, IVB)) else None
 
     def ivref(who, r):
         """IVBoth.name: checked in the file when it is present, else the snapshot names its commit."""
@@ -1346,8 +1346,9 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         who = f"v04 record {x.get('id')}"
         if sorted(k for k in x if k != "id") != ["rd", "wr"]:
             err(f"{who}: a record has only wr and rd")
-        if not all(isinstance(p, list) and len(p) == 2 and all(isinstance(n, int) and n >= 0 for n in p) for p in x.get("wr", [])) or \
-                not all(isinstance(p, list) and len(p) == 3 and all(isinstance(n, int) and n >= 0 for n in p) for p in x.get("rd", [])):
+        if not isinstance(x.get("wr"), list) or not isinstance(x.get("rd"), list) or \
+                not all(isinstance(p, list) and len(p) == 2 and all(map(isnat, p)) for p in x["wr"]) or \
+                not all(isinstance(p, list) and len(p) == 3 and all(map(isnat, p)) for p in x["rd"]):
             err(f"{who}: wr is a list of pairs and rd of triples of numbers")
             continue
         recs[x.get("id")] = (x["wr"], x["rd"])
@@ -1360,6 +1361,9 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
             continue
         if not is_theorem(x.get("ref", "")):
             err(f"{who}: {x.get('ref')} is not a theorem")
+            continue
+        if x.get("asked") not in ("CQC", "CQE"):
+            err(f"{who}: the question is CQC or CQE")
             continue
         w, r = recs[x["record"]]
         stmt = re.sub(r"\s+", " ", proof_text(f"theories/{x['ref'].split('.')[0]}.v", x["ref"].rsplit(".", 1)[1]).split("Proof.", 1)[0])
@@ -1476,6 +1480,10 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
                 err(f"v04 iv snapshot: {k} is not the text of {IVB}")
     if not re.search(r"@[0-9a-f]{7,}", sn.get("version", "")):
         err("v04 iv snapshot: the version names a branch and commit")
+    if not re.fullmatch(r"[0-9a-f]{40}", sn.get("sha", "")) or not sn["sha"].startswith(sn.get("version", "@").rsplit("@", 1)[-1]):
+        err("v04 iv snapshot: the full hash of the version is missing")
+    if sn.get("sha", "x") not in sn.get("verify", "") or "--ivboth" not in sn.get("verify", ""):
+        err("v04 iv snapshot: how to verify the snapshot against the file is not stated")
     mids = [m.get("id") for m in v4.get("missing_iv", [])]
     for x in v4.get("iv_correspondence", []):
         who = f"v04 {x.get('id')}"
@@ -1490,8 +1498,40 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
             among(who, m, mids, "missing IV theorem")
         if "reads_unique" in " ".join(x.get("td", [])) and not any("settled" in r.lower() for r in x.get("iv", [])):
             err(f"{who}: uniqueness needs Settled from IV")
+        if "reads_bytes" in " ".join(x.get("td", [])) and not any("leaves" in r.lower() for r in x.get("iv", [])):
+            err(f"{who}: the octets need Leaves from IV")
+        lv = x.get("levels", {})
+        if sorted(lv) != ["bridge", "definitions", "instantiation"]:
+            err(f"{who}: the levels are bridge, definitions and instantiation")
+        elif not lv["instantiation"].startswith("OPEN") and not all(r.startswith("IVBoth.") and ivb is not None for r in x.get("iv", [])):
+            err(f"{who}: the instantiation is not mechanized here")
+        elif lv["instantiation"].startswith("OPEN") and x.get("status") == "PROVED":
+            err(f"{who}: an open instantiation is not a proved correspondence")
+    for x in v4.get("scope", []):
+        who = f"v04 {x.get('id')}"
+        among(who, x.get("status"), ["PROVED", "NOT_ESTABLISHED"], "scope status")
+        if x.get("status") == "PROVED" and not is_theorem(x.get("ref", "")):
+            err(f"{who}: {x.get('ref')} is not a theorem")
+        if x.get("status") != "PROVED" and x.get("ref"):
+            err(f"{who}: what is not established cites no theorem")
+    if not any(x.get("ref") == "TSIV.reads_scope" for x in v4.get("scope", [])):
+        err("v04 scope: the domain of Reads is not stated")
+    ei = v4.get("evaluator_input", {})
+    if [(m.get("v"), m.get("answer")) for m in ei.get("mapping", [])] != [
+            ("V_ANSWER true", "UNSAFE"), ("V_ANSWER false", "SAFE"), ("V_NO_ANSWER", "UNKNOWN"), ("V_NOT_APPLICABLE", "UNKNOWN"), ("REFUSED", "UNKNOWN")]:
+        err("v04 evaluator input: the mapping of verdicts to answers is not the registered one")
+    if not is_theorem(ei.get("ref", "")):
+        err("v04 evaluator input: the ref is not a theorem")
+    for k in ["verdict", "independence"]:
+        for r in re.findall(r"TSET\.\w+", ei.get(k, "")) or [None]:
+            if not r or not is_theorem(r):
+                err(f"v04 evaluator input: {k} cites no theorem of TSET")
+    if not os.path.isfile(os.path.join(REPO, "scripts/td-sigma-verdict.py")):
+        err("v04 evaluator input: scripts/td-sigma-verdict.py is missing")
+    if not v4.get("example", {}).get("grade"):
+        err("v04 example: the grade of the example is missing")
     for m in v4.get("missing_iv", []):
-        for k in ["theorem", "impl", "needed_by", "known"]:
+        for k in ["theorem", "impl", "needed_by", "known", "decision"]:
             if not m.get(k, "").strip():
                 err(f"v04 {m.get('id')}: {k} is missing")
 
@@ -1525,6 +1565,11 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
     if ex4.get("result") == "ANSWERED" and "MISSING" in kinds4:
         err("v04 example: an answer with a missing fact")
 
+    if [x.get("id") for x in v4.get("review_fixes", [])] != [f"TDS-F{i}" for i in range(27, 32)]:
+        err("v04: the review fixes are not TDS-F27 .. TDS-F31")
+    for x in v4.get("review_fixes", []):
+        refs(f"v04 {x.get('id')}", x.get("refs", []), need=True)
+
     # TDS70
     if [q.get("id") for q in v4.get("core_questions", [])] != ["TD-Q1", "TD-Q2", "TD-Q3"] or \
             not all(q.get("answer", "").strip() for q in v4.get("core_questions", [])):
@@ -1535,7 +1580,8 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         err("v04 decision: this round does not enter the formal pre-review")
     for i in TASKS6 + [x.get("id") for x in v4.get("iv_correspondence", [])] + mids + \
              [f.get("id") for f in v4.get("component_facts", [])] + [a.get("id") for a in v4.get("assumptions", [])] + \
-             [x.get("id") for x in v4.get("expressibility", [])] + [ex4.get("id", "")] + [pk.get("id", "")] + list(recs):
+             [x.get("id") for x in v4.get("expressibility", [])] + [ex4.get("id", "")] + [pk.get("id", "")] + list(recs) + \
+             [x.get("id") for x in v4.get("review_fixes", [])] + [x.get("id") for x in v4.get("scope", [])]:
         if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report6):
             err(f"{REPORT6}: does not name {i}")
 
@@ -1592,7 +1638,18 @@ def summary(reg):
     return out
 
 
+IVBOTH = None
+
+
+def isnat(n):
+    """A JSON number that is a natural number: not a boolean (TDS-F30)."""
+    return isinstance(n, int) and not isinstance(n, bool) and n >= 0
+
+
 def main():
+    global IVBOTH
+    if "--ivboth" in sys.argv:
+        IVBOTH = sys.argv[sys.argv.index("--ivboth") + 1]
     reg, template, report, report2, report3, report4, report5, report6 = load()
     errs = check(reg, template, report, report2, report3, report4, report5, report6)
     if "--report" in sys.argv:
