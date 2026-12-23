@@ -61,3 +61,13 @@ v0.4 的 RA-4（每次接受消耗字节）不再是 UNKNOWN；RA-3（nginx 的 
 `accepted_reading` 需要 Calls，且延长后的输入仍由字节组成；它给出的是延长后输入上的 `Reading` 关系，不推出那里存在新的接受运行，TSIV 不这样使用它。`ngx_settled` 的两次接受用同一个固定配置。
 
 用户决定（2026-12-23）：批准 MI-3 S0（IV-V-B，nginx 1.31.10 请求组装与条件性写方语义，W1）；S1 未批准。修正 TDS76：即使 S0 完成，完整读取的存在性仍需独立证据，v0.5 的登记把它作为条件保留，不把条件性定理写成真实部署上的无条件结论。
+
+## MI-3 S0 的结果（IV-V-B，PR #594，未评审；引用清单见 docs/iv-v-b.md 的 IV180）
+
+| IV 定理 | 给出 | 在 TD 中用于 |
+|---|---|---|
+| `SpecUpstream.w1_bounds` | 区间从 0 开始、首尾相接、每段非空；末尾至多一个未写完的请求 | `TSIV.Writes` 的 `WChain 0` 部分 |
+| `SpecUpstream.w1_all` | 每次尝试都写完时恰好覆盖整条流 | `TSIV.Writes` 的 `wend wr = length w` 部分 |
+| `Verif_pcr_writer.body_pcr_writer` | 组装到达 C 函数体 | 写方边界的来源 |
+
+适配层保留的条件：Made（每个组装结果来自一次成功的组装）；Sends（MI3-P1 的三部分，C 程序是否满足是可信前提）；`w1_all` 还要每次尝试都写完；连接末尾有未写完的请求时得不到 `Writes`，TD 把这种情形登记为未决，不补末段；写方写出的字节等于读方的输入要另有传输前提；`Reads` 的存在性 S0 不提供，仍是条件。适配写在 TD 一侧，IV 不导入 TSIV、JDDomain。
