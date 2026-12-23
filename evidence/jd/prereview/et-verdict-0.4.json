@@ -10,7 +10,7 @@
   "commit": "c857472e",
   "pr": 586,
   "includes": "PR 581（TSOut）",
-  "final_hash": "PENDING：581 与 586 合入 main 后在合入提交上重跑一次并登记"
+  "final_hash": "b83c4c912d4f393d0fefdc629f9582ae717f863c"
  },
  "kind": "PRE_REVIEW",
  "not_a_score": "这是准入判断，不是正式评分；所用材料是 JD-I 的合成演练与新抽取的合成执行，不是 EB 或 EVAL 的材料",
@@ -133,6 +133,67 @@
     "answers": "298d4589f2d127c5549efba03b9ce7815a7f20bd9815c8d681ae0cd49cb94fff",
     "scripts/td-sigma-verdict.py": "91dad98e89b73084daefa5c6909931ac8474b4717626219b40cba1d8f869a602"
    }
+  },
+  {
+   "id": "RUN-3",
+   "of": "RUN-2",
+   "commit": "b83c4c912d4f393d0fefdc629f9582ae717f863c",
+   "note": "准入条件 1：581（57432489）、586（9cfb8d06）、591（1d9c7d34）合入后在 main 上重跑 RUN-2，种子与条数相同",
+   "status": "ADMITTED",
+   "gates": {
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "conformity": {
+    "Q-CROSS": {
+     "pool": {
+      "right_unsafe": 30,
+      "right_safe": 46,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     },
+     "sealed": {
+      "right_unsafe": 586,
+      "right_safe": 1414,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     }
+    },
+    "Q-END": {
+     "pool": {
+      "right_unsafe": 40,
+      "right_safe": 36,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     },
+     "sealed": {
+      "right_unsafe": 668,
+      "right_safe": 1332,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     }
+    }
+   },
+   "sha256": {
+    "export": "6d87fdd9266f8273a573668cd6452f57e5d1eb0112529b511d06be2c44f1e0fd",
+    "answers": "298d4589f2d127c5549efba03b9ce7815a7f20bd9815c8d681ae0cd49cb94fff",
+    "scripts/td-sigma-verdict.py": "91dad98e89b73084daefa5c6909931ac8474b4717626219b40cba1d8f869a602"
+   },
+   "same_as": "RUN-2：三份文件的散列逐字相同"
   }
  ],
  "closure": {
@@ -255,9 +316,9 @@
   {
    "id": "PC-9",
    "item": "预审对象是已合入 main、固定散列的提交",
-   "status": "PENDING",
+   "status": "MET",
    "refs": [
-    "docs/td-sigma-v0.4.md"
+    "RUN-3"
    ],
    "kind": "决策"
   },
@@ -304,6 +365,9 @@
    "不含 MTDA 系统入口、EF-PAIR、历史解释能力"
   ],
   "by": "JD/JDC",
-  "date": "2026-12-23"
+  "date": "2026-12-23",
+  "met": [
+   "条件 (1)：RUN-3（2026-12-23，main b83c4c91）"
+  ]
  }
 }
