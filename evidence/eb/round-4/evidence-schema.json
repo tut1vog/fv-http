@@ -1,0 +1,849 @@
+{
+ "schema": "eb-evidence-schema/3",
+ "note": "eb-bundle/3 的 raw 与 coding（EB32）。解释执行的程序与第 2 版相同（scripts/check-eb.py 的 fields）；含义由 scripts/eb_bundle.py 的 down() 定义。每件事只登记一次：能由别处算出的不登记",
+ "prefixes": {
+  "family": "FAM",
+  "source": "SRC",
+  "report": "RPT",
+  "system": "SYS",
+  "execution": "EXE",
+  "fact": "FCT",
+  "phenomenon": "PHN",
+  "unit": "EU",
+  "text": "TXT",
+  "excerpt": "XC?"
+ },
+ "collections": {
+  "families": "family",
+  "sources": "source",
+  "texts": "text",
+  "reports": "report",
+  "systems": "system",
+  "executions": "execution",
+  "facts": "fact",
+  "excerpts": "excerpt",
+  "phenomena": "phenomenon",
+  "units": "unit"
+ },
+ "enums": {
+  "reading": {
+   "verified_text": "取得全文，引文逐字核对",
+   "summary_only": "只经摘要读取",
+   "not_obtained": "没有取得内容",
+   "synthetic": "合成材料，没有外部来源"
+  },
+  "dependency": {
+   "RETELLS": "转述",
+   "SAME_AUTHORS": "作者有重合",
+   "SAME_DATA": "使用同一批数据或同一次测试",
+   "DERIVED": "结论由对方推出"
+  },
+  "exposure": {
+   "EXPOSED": "确认接触过",
+   "POSSIBLE": "可能接触过，含公开材料早于模型训练截止的情形",
+   "ATTESTED_NONE": "有正面依据说明没有接触过"
+  },
+  "quantifier": {
+   "SOME_RUN": "能够发生",
+   "THIS_RUN": "这一次执行",
+   "ALL_RUNS": "该系统的每一次执行"
+  },
+  "about": {
+   "INPUT": "输入与配置",
+   "READING": "一方怎样读写",
+   "CONNECTION": "连接是否继续使用",
+   "END_DIFFERS": "同一位置开始的报文，两方认为的结束位置不同",
+   "TAKEN_ACROSS": "读方取走了不属于任何一条已写报文开头部分的报文",
+   "COUNT_DIFFERS": "两方的报文数目不同",
+   "ASSOCIATION": "响应归属错误",
+   "CONSEQUENCE": "安全后果",
+   "NOT_OBSERVED": "试过，没有观察到违反",
+   "OTHER": "其他"
+  },
+  "level": {
+   "SYSTEM": "结论关于一个系统的全部可能执行",
+   "EXECUTION": "结论关于一次执行"
+  },
+  "direction": {
+   "request": "请求",
+   "response": "响应"
+  },
+  "value": {
+   "VIOLATED": "肯定：违反发生或能够发生",
+   "ABSENT": "否定：违反不发生",
+   "UNDETERMINED": "未决"
+  },
+  "exhaustive": {
+   "MECHANISM": "来源给出机制说明为什么每次执行都不违反",
+   "PROOF": "来源给出证明",
+   "EXHAUSTIVE_TEST": "来源穷尽了一个事先登记的有限执行空间",
+   "BARE_ASSERTION": "来源只作断言，没有依据"
+  },
+  "coverage": {
+   "ARGUED": "有理由认为与前提相容的系统，凡会改变结论的都已列出",
+   "OPEN": "还没有列全，或没有论证",
+   "DISPUTED": "编码者对编码本身有疑问，或两份编码不一致"
+  },
+  "target": {
+   "Q-CROSS": "跨界",
+   "Q-END": "结束位置"
+  },
+  "certainty": {
+   "DIRECT": "直接陈述：来源对一个具体的系统、组件或执行这样说",
+   "GENERALISED": "概括：来源对一类组件、多个系统或通常的情形这样说",
+   "CONJECTURE": "推测：来源自己标明没有确认",
+   "INFERENCE": "推断：编码者由登记的事实得出，来源没有说",
+   "UNKNOWN": "未知：来源没有回答的问题"
+  },
+  "ground": {
+   "OBSERVED": "来源给出了具体的测试对象与看到的结果",
+   "DECLARED": "来源对具体对象断言，没有给出看到的结果",
+   "GENERAL": "只有对一类对象的断言",
+   "DERIVED": "来自推断；可靠性不高于它所依据的事实",
+   "NONE": "没有依据"
+  },
+  "hand": {
+   "FIRST_HAND": "作者自己测试或分析",
+   "MAINTAINER": "实现的维护方",
+   "SECOND_HAND": "转述别人的结果",
+   "UNCLEAR": "看不出"
+  },
+  "reason": {
+   "SRC_SILENT": "通读了报告该现象的全部来源，没有这项陈述",
+   "SRC_CONJECTURE": "来源只作推测",
+   "SRC_HYPOTHETICAL": "来源只说会发生或可以发生，没有报告它实际发生的系统或执行",
+   "SRC_INDISTINGUISHABLE": "来源明说现有观察不能区分两种情形",
+   "EXC_STATED": "原文有这项陈述，EVAL 的摘录没有收。只用于只凭摘录编码的旧材料；读原文的编码者应当把它登记为事实",
+   "SEM_TERM": "只有类别名称，没有直接说出目标命题；按定义得到的推断另计",
+   "SEM_DIRECTION": "只说处理不正确，没有说偏向哪一边",
+   "CON_DOUBLE_USE": "该内容只出现在陈述结论的句子里，同一陈述不能既作前提又作依据",
+   "CON_INFERENCE": "结论可由来源的陈述推出，但契约要求来源直接陈述",
+   "CON_ABANDONED": "读方中途放弃；放弃的位置不是它认为的报文结束",
+   "CON_EXPECTED": "只有预期长度的分歧，没有取走报文",
+   "NOT_READ": "至少一个来源的原文没有得到，不能断定是原文缺失还是摘录缺失",
+   "SRC_CONFLICT": "来源之间，或与结论，相互矛盾",
+   "CON_QUANTIFIER": "陈述的量词不足以支持结论，例如只说一次执行，或否定没有覆盖每次执行",
+   "CON_MIXED": "陈述同时含前提与结论，拆不开，又没有别的依据"
+  },
+  "cause": {
+   "SPECIFICATION": "协议设计或规范限定不足：各方都遵守规范时仍会出现",
+   "DEVIATION": "实现偏离规范：误解、不完整实现或兼容处理",
+   "BOTH": "两者共同造成",
+   "PROGRAM_DEFECT": "只在内存破坏、数据竞争或其他程序级未定义行为发生时出现；原则上在研究范围之外，单独登记",
+   "UNDETERMINED": "来源不足以确定；单元保留在分母中"
+  },
+  "access": {
+   "ORIGINALS": "可读原文：每条事实取自编码者读过的、已登记散列的文本",
+   "EXCERPTS": "只有摘录：EB-II-A 的条件，只用于迁移的旧材料"
+  },
+  "range": {
+   "FULL": "全文可读",
+   "PART": "只有一部分可读，写在 version 中",
+   "NONE": "没有读到"
+  },
+  "claim": {
+   "SUFFICIENT": "每个与 F 相容的系统都给出同一个答案",
+   "INSUFFICIENT": "有两个与 F 相容的系统给出不同答案"
+  },
+  "execution": {
+   "OBSERVED": "来源报告了被测试的系统中实际发生的这一情形，并给出看到的结果",
+   "ASSERTED": "来源断言某系统会这样，没有报告它实际发生",
+   "HYPOTHETICAL": "只在来源没有证实的前提下会发生",
+   "CATEGORY": "来源报告了实际执行，但只用类别名称或后果描述，没有说读方取走了什么"
+  },
+  "decision": {
+   "COMPLETED": "读方实际完成了边界决定，取走了报文",
+   "EXPECTED": "只有双方对长度的预期",
+   "ABANDONED": "读方中途放弃",
+   "NOT_TAKEN": "没有取走报文",
+   "UNSTATED": "来源没有说明"
+  },
+  "scope_of": {
+   "TESTED_SYSTEM": "被测试的一个系统中存在这样的执行",
+   "SINGLE_RUN": "只说一次执行",
+   "NAMED_SYSTEM": "具名的系统，没有说明测试",
+   "CLASS": "对一类系统的概括"
+  },
+  "kept": {
+   "KEEP": "保留肯定结论",
+   "UNDETERMINED": "目标未决"
+  },
+  "event": {
+   "REVIEW": "新的有效复核：下界可升，上界可降",
+   "DISAGREEMENT": "复核或编码出现分歧：下界可降，上界可升",
+   "WITHDRAWAL": "撤回证据或主张：同上，有独立结论的单元数可减",
+   "VERSION": "材料或契约版本变更：摘要不符的复核全部失效，两界按新版本重算"
+  },
+  "changes": {
+   "SYSTEMS": "限制所谈的系统",
+   "EXECUTIONS": "限制系统的执行",
+   "ENVIRONMENT": "限制两方之外的行为，如时机与客户端输入"
+  },
+  "support": {
+   "STATED": "前提中对本系统的直接陈述，或只由这样的陈述得出并登记了理由的推断",
+   "GENERAL_ONLY": "只有对一类组件的概括",
+   "NOT_STATED": "没有前提陈述"
+  },
+  "finding": {
+   "HOLDS": "成立",
+   "FAILS": "不成立",
+   "CANNOT_TELL": "不能判断"
+  },
+  "argued": {
+   "ARGUED": "已论证",
+   "OPEN": "没有论证"
+  },
+  "grade": {
+   "REHEARSAL": "演练：只用合成材料，区间也是合成的",
+   "DEVELOPMENT": "开发性重复编码：复核不计入区间",
+   "INDEPENDENT": "正式独立编码：满足独立性条件时，复核计入正式区间"
+  },
+  "scope_ground": {
+   "IN_SCOPE": "属于研究域，原因不明的也在内",
+   "OUTSIDE_D1": "受一条预先登记的研究域限制，写明是哪一条与依据；与原因是否已知无关",
+   "PROGRAM_DEFECT_ONLY": "来源直接陈述它只由程序级缺陷引起"
+  }
+ },
+ "records": {
+  "family": {
+   "id": {
+    "type": "id"
+   },
+   "basis": {
+    "type": "text",
+    "note": "为什么算同一家族"
+   }
+  },
+  "source": {
+   "id": {
+    "type": "id"
+   },
+   "title": {
+    "type": "text"
+   },
+   "origin": {
+    "type": "text",
+    "note": "原始出处：网址、DOI 或档案号"
+   },
+   "published": {
+    "type": "pdate",
+    "note": "照来源所给的精度，不补齐"
+   },
+   "family": {
+    "type": "ref:family"
+   },
+   "dependencies": {
+    "type": "recs:dependency"
+   },
+   "exposures": {
+    "type": "recs:exposure",
+    "note": "每个参与者至多一条"
+   },
+   "hand": {
+    "type": "enum:hand"
+   }
+  },
+  "dependency": {
+   "on": {
+    "type": "ref:source"
+   },
+   "kind": {
+    "type": "enum:dependency"
+   }
+  },
+  "exposure": {
+   "party": {
+    "type": "text"
+   },
+   "status": {
+    "type": "enum:exposure"
+   },
+   "basis": {
+    "type": "text"
+   }
+  },
+  "report": {
+   "id": {
+    "type": "id"
+   },
+   "text": {
+    "type": "ref:text",
+    "note": "位置只对一份文本有意义"
+   },
+   "locator": {
+    "type": "text"
+   },
+   "about": {
+    "type": "text"
+   }
+  },
+  "system": {
+   "id": {
+    "type": "id"
+   },
+   "as_stated": {
+    "type": "text",
+    "note": "照来源的写法；只供核对，不进入去重键"
+   },
+   "reports": {
+    "type": "refs:report"
+   }
+  },
+  "execution": {
+   "id": {
+    "type": "id"
+   },
+   "system": {
+    "type": "ref:system"
+   },
+   "report": {
+    "type": "ref:report"
+   },
+   "what": {
+    "type": "text"
+   }
+  },
+  "fact": {
+   "id": {
+    "type": "id"
+   },
+   "report": {
+    "type": "ref:report",
+    "null": true,
+    "note": "UNKNOWN 时可以为空"
+   },
+   "about": {
+    "type": "enum:about"
+   },
+   "asserts": {
+    "type": "bool",
+    "null": true,
+    "note": "对 about 所列命题的真假；UNKNOWN 时必须为空"
+   },
+   "quantifier": {
+    "type": "enum:quantifier",
+    "null": true
+   },
+   "system": {
+    "type": "ref:system",
+    "null": true,
+    "note": "陈述所说的系统；空表示来源没有限定，按可能涉及任何系统处理"
+   },
+   "execution": {
+    "type": "ref:execution",
+    "null": true,
+    "note": "THIS_RUN 时必填，其余为空"
+   },
+   "statement": {
+    "type": "text"
+   },
+   "quote": {
+    "type": "text",
+    "null": true
+   },
+   "locator": {
+    "type": "text",
+    "null": true
+   },
+   "derived_from": {
+    "type": "refs:fact",
+    "note": "INFERENCE 时必填"
+   },
+   "rule": {
+    "type": "text",
+    "null": true,
+    "note": "推断的理由"
+   },
+   "restates": {
+    "type": "refs:fact",
+    "note": "与另一条事实说的是同一件事"
+   },
+   "mixed": {
+    "type": "bool",
+    "note": "同时含前提与结论，拆不开"
+   },
+   "certainty": {
+    "type": "enum:certainty",
+    "note": "UNKNOWN 即没有陈述；INFERENCE 即编码者的推断"
+   },
+   "ground": {
+    "type": "enum:ground"
+   },
+   "note": {
+    "type": "text",
+    "null": true
+   }
+  },
+  "phenomenon": {
+   "id": {
+    "type": "id"
+   },
+   "title": {
+    "type": "text"
+   },
+   "key": {
+    "type": "rec:key"
+   },
+   "reports": {
+    "type": "refs:report"
+   },
+   "dev_overlap": {
+    "type": "texts",
+    "note": "与已知开发材料是同一现象时，列出其编号"
+   },
+   "item": {
+    "type": "text",
+    "null": true,
+    "note": "材料包中的条目编号；两份编码按它对应"
+   }
+  },
+  "key": {
+   "direction": {
+    "type": "enum:direction"
+   },
+   "legs": {
+    "type": "text"
+   },
+   "writer": {
+    "type": "text",
+    "note": "写方怎样定界"
+   },
+   "reader": {
+    "type": "text",
+    "note": "读方怎样定界"
+   },
+   "connection": {
+    "type": "text",
+    "note": "之后连接怎样使用"
+   }
+  },
+  "unit": {
+   "id": {
+    "type": "id"
+   },
+   "phenomenon": {
+    "type": "ref:phenomenon"
+   },
+   "level": {
+    "type": "enum:level"
+   },
+   "execution": {
+    "type": "ref:execution",
+    "null": true,
+    "note": "EXECUTION 时必填，其余为空"
+   },
+   "scope": {
+    "type": "rec:scope"
+   },
+   "premises": {
+    "type": "refs:fact"
+   },
+   "background": {
+    "type": "refs:fact"
+   },
+   "unknown": {
+    "type": "refs:fact"
+   },
+   "conclusions": {
+    "type": "rec:conclusions"
+   },
+   "encoding": {
+    "type": "any",
+    "null": true,
+    "note": "与前提相容的系统，即 JD 的单元（scripts/jd_eval.py 的 units）；空表示还没有编码"
+   },
+   "coverage": {
+    "type": "rec:coverage",
+    "null": true,
+    "note": "有编码时必填"
+   }
+  },
+  "scope": {
+   "in": {
+    "type": "bool"
+   },
+   "ground": {
+    "type": "enum:scope_ground",
+    "null": true,
+    "note": "域内或域外的理由，与原因分开登记；迁移的旧材料为空"
+   },
+   "limits": {
+    "type": "recs:limit",
+    "note": "OUTSIDE_D1 时必填，其余为空"
+   },
+   "reason": {
+    "type": "text"
+   },
+   "fixed_at": {
+    "type": "date"
+   },
+   "cause": {
+    "type": "enum:cause",
+    "null": true,
+    "note": "迁移的旧材料没有登记，为空"
+   },
+   "settings": {
+    "type": "texts"
+   },
+   "evidence": {
+    "type": "refs:fact"
+   },
+   "cause_why": {
+    "type": "text",
+    "null": true
+   }
+  },
+  "conclusions": {
+   "Q-CROSS": {
+    "type": "rec:conclusion"
+   },
+   "Q-END": {
+    "type": "rec:conclusion"
+   }
+  },
+  "conclusion": {
+   "value": {
+    "type": "enum:value",
+    "note": "现行的结论"
+   },
+   "was": {
+    "type": "rec:revision",
+    "null": true,
+    "note": "较早版本的确定结论，因规则或证据改为未决"
+   },
+   "basis": {
+    "type": "refs:fact"
+   },
+   "exhaustive": {
+    "type": "enum:exhaustive",
+    "null": true,
+    "note": "系统级否定时必填"
+   },
+   "existence": {
+    "type": "rec:existence",
+    "null": true,
+    "note": "系统级肯定结论的执行证据"
+   },
+   "reason": {
+    "type": "rec:reason",
+    "null": true,
+    "note": "未决或前提不足时必填"
+   },
+   "term": {
+    "type": "rec:term",
+    "null": true
+   },
+   "sufficiency": {
+    "type": "rec:sufficiency",
+    "null": true
+   },
+   "conditions": {
+    "type": "recs:condition"
+   }
+  },
+  "coverage": {
+   "status": {
+    "type": "enum:coverage"
+   },
+   "why": {
+    "type": "text"
+   }
+  },
+  "review": {
+   "party": {
+    "type": "text"
+   },
+   "at": {
+    "type": "date"
+   },
+   "grade": {
+    "type": "enum:grade",
+    "null": true,
+    "note": "作出复核的实验等级；与编码的等级不同，或等级为 DEVELOPMENT 时，不计入区间"
+   },
+   "against": {
+    "type": "text",
+    "note": "复核所针对内容的摘要"
+   },
+   "facts": {
+    "type": "refs:fact"
+   },
+   "items": {
+    "type": "recs:answer"
+   }
+  },
+  "text": {
+   "id": {
+    "type": "id"
+   },
+   "source": {
+    "type": "ref:source"
+   },
+   "version": {
+    "type": "text",
+    "note": "版本、修订号或取得时的说明"
+   },
+   "retrieved": {
+    "type": "date"
+   },
+   "reading": {
+    "type": "enum:reading"
+   },
+   "sha256": {
+    "type": "text",
+    "null": true,
+    "note": "提取后文本的散列"
+   },
+   "extraction": {
+    "type": "text",
+    "null": true,
+    "note": "提取方法的名称"
+   },
+   "range": {
+    "type": "enum:range",
+    "null": true
+   }
+  },
+  "excerpt": {
+   "id": {
+    "type": "id"
+   },
+   "text": {
+    "type": "ref:text"
+   },
+   "locator": {
+    "type": "text"
+   },
+   "quote": {
+    "type": "text"
+   },
+   "says": {
+    "type": "text"
+   },
+   "about": {
+    "type": "enum:about"
+   },
+   "certainty": {
+    "type": "enum:certainty"
+   },
+   "ground": {
+    "type": "enum:ground"
+   },
+   "note": {
+    "type": "text",
+    "null": true
+   }
+  },
+  "revision": {
+   "value": {
+    "type": "enum:value"
+   },
+   "rule": {
+    "type": "text"
+   },
+   "why": {
+    "type": "text"
+   }
+  },
+  "existence": {
+   "scope": {
+    "type": "enum:scope_of"
+   },
+   "execution": {
+    "type": "enum:execution"
+   },
+   "decision": {
+    "type": "enum:decision",
+    "null": true
+   },
+   "condition": {
+    "type": "text",
+    "null": true
+   },
+   "evidence": {
+    "type": "any",
+    "note": "事实或补录摘录的编号，由层的检查核对"
+   },
+   "result": {
+    "type": "enum:kept"
+   },
+   "why": {
+    "type": "text"
+   }
+  },
+  "reason": {
+   "reason": {
+    "type": "enum:reason"
+   },
+   "also": {
+    "type": "texts"
+   },
+   "evidence": {
+    "type": "any",
+    "note": "事实或补录摘录的编号，由层的检查核对"
+   },
+   "rule": {
+    "type": "text",
+    "null": true
+   },
+   "why": {
+    "type": "text"
+   }
+  },
+  "term": {
+   "id": {
+    "type": "text"
+   },
+   "term": {
+    "type": "text"
+   },
+   "fact": {
+    "type": "ref:fact"
+   },
+   "definition": {
+    "type": "text"
+   },
+   "why": {
+    "type": "text"
+   }
+  },
+  "assumption": {
+   "id": {
+    "type": "text"
+   },
+   "assumes": {
+    "type": "text"
+   },
+   "support": {
+    "type": "enum:support"
+   },
+   "facts": {
+    "type": "any",
+    "note": "事实或补录摘录的编号，由层的检查核对"
+   },
+   "otherwise": {
+    "type": "text",
+    "null": true
+   }
+  },
+  "sufficiency": {
+   "id": {
+    "type": "text"
+   },
+   "claim": {
+    "type": "enum:claim"
+   },
+   "argument": {
+    "type": "text"
+   },
+   "assumptions": {
+    "type": "recs:assumption"
+   },
+   "witness": {
+    "type": "texts"
+   },
+   "withdrawn": {
+    "type": "any",
+    "null": true
+   },
+   "reviews": {
+    "type": "recs:review"
+   }
+  },
+  "answer": {
+   "item": {
+    "type": "text"
+   },
+   "finding": {
+    "type": "enum:finding"
+   },
+   "why": {
+    "type": "text"
+   }
+  },
+  "condition": {
+   "id": {
+    "type": "text"
+   },
+   "condition": {
+    "type": "text"
+   },
+   "about": {
+    "type": "enum:about"
+   },
+   "changes": {
+    "type": "enum:changes"
+   },
+   "in_original": {
+    "type": "bool"
+   },
+   "evidence": {
+    "type": "any",
+    "note": "事实或补录摘录的编号，由层的检查核对"
+   },
+   "coverage": {
+    "type": "enum:argued"
+   },
+   "argument": {
+    "type": "text",
+    "null": true
+   },
+   "assumptions": {
+    "type": "recs:assumption"
+   },
+   "judged": {
+    "type": "recs:requirement"
+   },
+   "systems": {
+    "type": "any",
+    "note": "由 jd_eval.check_suite 与层的检查核对"
+   }
+  },
+  "requirement": {
+   "item": {
+    "type": "text"
+   },
+   "ok": {
+    "type": "bool"
+   },
+   "why": {
+    "type": "text"
+   }
+  },
+  "coding": {
+   "coder": {
+    "type": "text"
+   },
+   "grade": {
+    "type": "enum:grade",
+    "null": true,
+    "note": "由保管者的运行登记给出；迁移的旧材料为空"
+   },
+   "access": {
+    "type": "enum:access"
+   },
+   "read": {
+    "type": "refs:text"
+   },
+   "labels": {
+    "type": "enum:exposure",
+    "note": "对历史标签与已有结论的接触"
+   },
+   "labels_why": {
+    "type": "text"
+   }
+  },
+  "limit": {
+   "limit": {
+    "type": "text",
+    "note": "contract.json 的 domain_limits 中的代码"
+   },
+   "evidence": {
+    "type": "refs:fact"
+   },
+   "why": {
+    "type": "text"
+   }
+  }
+ }
+}

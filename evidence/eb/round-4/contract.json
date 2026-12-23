@@ -1,0 +1,374 @@
+{
+ "schema": "eb-protocol/3",
+ "date": "2026-12-23",
+ "status": "已冻结（eb-method/1，2026-12-23）。编码规则：确定程度、可靠性、原因、复核责任、条件解释、执行证据、区间。实验设计在 experiment.json，冻结清单在 freeze.json",
+ "certainty": {
+  "DIRECT": {
+   "what": "直接陈述：来源对一个具体的系统、组件或执行这样说",
+   "ground": [
+    "OBSERVED",
+    "DECLARED"
+   ]
+  },
+  "GENERALISED": {
+   "what": "概括：来源对一类组件、多个系统或通常的情形这样说",
+   "ground": [
+    "OBSERVED",
+    "GENERAL"
+   ]
+  },
+  "CONJECTURE": {
+   "what": "推测：来源自己标明没有确认",
+   "ground": [
+    "NONE"
+   ]
+  },
+  "INFERENCE": {
+   "what": "推断：编码者由登记的事实得出，来源没有说",
+   "ground": [
+    "DERIVED"
+   ]
+  },
+  "UNKNOWN": {
+   "what": "未知：来源没有回答的问题",
+   "ground": [
+    "NONE"
+   ]
+  }
+ },
+ "markers": {
+  "CONJECTURE": [
+   "guess",
+   "suspect",
+   "probably",
+   "perhaps",
+   "maybe",
+   "might",
+   "seems?",
+   "appears? to",
+   "presumably"
+  ],
+  "GENERALISED": [
+   "often",
+   "usually",
+   "typically",
+   "almost always",
+   "some servers",
+   "other servers",
+   "servers",
+   "systems",
+   "rarely",
+   "in general"
+  ]
+ },
+ "hand": {
+  "FIRST_HAND": "作者自己测试或分析",
+  "MAINTAINER": "实现的维护方",
+  "SECOND_HAND": "转述别人的结果",
+  "UNCLEAR": "看不出"
+ },
+ "ground": {
+  "OBSERVED": "来源给出了具体的测试对象与看到的结果",
+  "DECLARED": "来源对具体对象断言，没有给出看到的结果",
+  "GENERAL": "只有对一类对象的断言",
+  "DERIVED": "来自推断；可靠性不高于它所依据的事实",
+  "NONE": "没有依据"
+ },
+ "inference": {
+  "COMPUTED": "由列出的系统计算得到，程序可以重做",
+  "DEFINITIONAL": "按来源给出的术语定义得到",
+  "ARGUED": "编码者的论证，要由别人复核"
+ },
+ "reason_groups": {
+  "SOURCE": "原文缺失",
+  "EXCERPT": "摘录缺失",
+  "SEMANTIC": "语义不明确",
+  "CONTRACT": "契约限制",
+  "UNREAD": "未核对原文，还不能归类"
+ },
+ "reasons": {
+  "SRC_SILENT": {
+   "group": "SOURCE",
+   "what": "通读了报告该现象的全部来源，没有这项陈述",
+   "needs": "read"
+  },
+  "SRC_CONJECTURE": {
+   "group": "SOURCE",
+   "what": "来源只作推测",
+   "needs": "read conjecture"
+  },
+  "SRC_HYPOTHETICAL": {
+   "group": "SOURCE",
+   "what": "来源只说会发生或可以发生，没有报告它实际发生的系统或执行",
+   "needs": "read excerpt"
+  },
+  "SRC_INDISTINGUISHABLE": {
+   "group": "SOURCE",
+   "what": "来源明说现有观察不能区分两种情形",
+   "needs": "read fact"
+  },
+  "EXC_STATED": {
+   "group": "EXCERPT",
+   "what": "原文有这项陈述，EVAL 的摘录没有收。只用于只凭摘录编码的旧材料；读原文的编码者应当把它登记为事实",
+   "needs": "excerpt"
+  },
+  "SEM_TERM": {
+   "group": "SEMANTIC",
+   "what": "只有类别名称，没有直接说出目标命题；按定义得到的推断另计",
+   "needs": "fact"
+  },
+  "SEM_DIRECTION": {
+   "group": "SEMANTIC",
+   "what": "只说处理不正确，没有说偏向哪一边",
+   "needs": "fact"
+  },
+  "CON_DOUBLE_USE": {
+   "group": "CONTRACT",
+   "what": "该内容只出现在陈述结论的句子里，同一陈述不能既作前提又作依据",
+   "needs": "fact rule"
+  },
+  "CON_INFERENCE": {
+   "group": "CONTRACT",
+   "what": "结论可由来源的陈述推出，但契约要求来源直接陈述",
+   "needs": "fact rule"
+  },
+  "CON_ABANDONED": {
+   "group": "CONTRACT",
+   "what": "读方中途放弃；放弃的位置不是它认为的报文结束",
+   "needs": "fact rule"
+  },
+  "CON_EXPECTED": {
+   "group": "CONTRACT",
+   "what": "只有预期长度的分歧，没有取走报文",
+   "needs": "fact rule"
+  },
+  "NOT_READ": {
+   "group": "UNREAD",
+   "what": "至少一个来源的原文没有得到，不能断定是原文缺失还是摘录缺失",
+   "needs": "unread"
+  },
+  "SRC_CONFLICT": {
+   "group": "SOURCE",
+   "what": "来源之间，或与结论，相互矛盾",
+   "needs": "fact"
+  },
+  "CON_QUANTIFIER": {
+   "group": "CONTRACT",
+   "what": "陈述的量词不足以支持结论，例如只说一次执行，或否定没有覆盖每次执行",
+   "needs": "fact rule"
+  },
+  "CON_MIXED": {
+   "group": "CONTRACT",
+   "what": "陈述同时含前提与结论，拆不开，又没有别的依据",
+   "needs": "fact rule"
+  }
+ },
+ "support": {
+  "STATED": "前提中对本系统的直接陈述，或只由这样的陈述得出并登记了理由的推断",
+  "GENERAL_ONLY": "只有对一类组件的概括",
+  "NOT_STATED": "没有前提陈述"
+ },
+ "duties": {
+  "SUFFICIENT": {
+   "claim": "每个与 F 相容的系统都给出同一个答案",
+   "items": {
+    "ASSUMPTIONS": "论证用到的每一条假设都已列出，并由对本系统的直接陈述支持",
+    "COVERAGE": "每个与 F 相容的系统都与列出的某个系统有相同答案",
+    "FAITHFUL": "所列每条事实忠实于原文",
+    "NONEMPTY": "至少有一个真正满足全部前提的系统",
+    "INFERENCES": "用来支持假设的每条推断，确由它所列的直接陈述推出；没有用到推断时写明没有",
+    "INDEPENDENT": "每条前提的含义独立于结论，不是结论的改述；与结论说的是同一组件、版本、配置与范围（OQ-11 的同源准入条件）"
+   }
+  },
+  "INSUFFICIENT": {
+   "claim": "有两个与 F 相容的系统给出不同答案",
+   "items": {
+    "PREMISES_1": "第一个系统满足每条前提，按前提的原意而不只按登记的真值",
+    "PREMISES_2": "第二个系统满足每条前提，同上",
+    "DOMAIN_1": "第一个系统的执行在 D1 内，并能由该系统产生",
+    "DOMAIN_2": "第二个系统的执行在 D1 内，并能由该系统产生",
+    "FAITHFUL": "所列每条事实忠实于原文",
+    "DIFFER": "两个系统对目标性质的答案确实不同"
+   }
+  }
+ },
+ "findings": [
+  "HOLDS",
+  "FAILS",
+  "CANNOT_TELL"
+ ],
+ "claim_states": {
+  "JUDGEMENT": "编码者的判断：没有完整有效的复核",
+  "REVIEWED": "至少一份完整有效的独立复核，每项都成立，并且没有复核认为某项不成立",
+  "DISPUTED": "有效的复核中有一项被认为不成立",
+  "WITHDRAWN": "证据或主张已撤回"
+ },
+ "conditions": {
+  "entailments": {
+   "F=>Q": "无条件解释：每个满足 F 的系统都有该答案",
+   "F&C=>Q": "条件解释：每个满足 F 与 C 的系统都有该答案",
+   "F=>C": "条件成立的证据：每个满足 F 的系统都满足 C"
+  },
+  "states": {
+   "YES": "非空，所列的相容系统都有确定并且符合要求的结果",
+   "NO": "有确定的反例",
+   "UNKNOWN": "没有确定的反例，但至少一个必要的判断未知，例如没有列全执行",
+   "EMPTY": "没有满足左侧的系统"
+  },
+  "requirements": {
+   "SEMANTICS": {
+    "what": "独立语义：不提目标结论也能说清 C",
+    "by": "person"
+   },
+   "GROUND": {
+    "what": "独立依据：C 有登记的依据，且不是推测或未知",
+    "by": "program"
+   },
+   "NON_CIRCULAR": {
+    "what": "非循环：C 的依据与结论的依据不相交，C 不是结果，并且有满足 C 而没有该答案的系统",
+    "by": "program and person"
+   },
+   "SATISFIABLE": {
+    "what": "非空：有系统同时满足 F 与 C",
+    "by": "program"
+   },
+   "SCOPE": {
+    "what": "量词透明：写明 C 限制的是系统、执行还是环境，并且只在 C 成立的执行上判断",
+    "by": "program and person"
+   }
+  },
+  "changes": {
+   "SYSTEMS": "限制所谈的系统",
+   "EXECUTIONS": "限制系统的执行",
+   "ENVIRONMENT": "限制两方之外的行为，如时机与客户端输入"
+  },
+  "original": "原主张本身带有该条件时，按原主张的量词与范围编码，不算后来补入的条件解释"
+ },
+ "existence": {
+  "execution": {
+   "OBSERVED": "来源报告了被测试的系统中实际发生的这一情形，并给出看到的结果",
+   "ASSERTED": "来源断言某系统会这样，没有报告它实际发生",
+   "HYPOTHETICAL": "只在来源没有证实的前提下会发生",
+   "CATEGORY": "来源报告了实际执行，但只用类别名称或后果描述，没有说读方取走了什么"
+  },
+  "decision": {
+   "COMPLETED": "读方实际完成了边界决定，取走了报文",
+   "EXPECTED": "只有双方对长度的预期",
+   "ABANDONED": "读方中途放弃",
+   "NOT_TAKEN": "没有取走报文",
+   "UNSTATED": "来源没有说明"
+  },
+  "scope": {
+   "TESTED_SYSTEM": "被测试的一个系统中存在这样的执行",
+   "SINGLE_RUN": "只说一次执行",
+   "NAMED_SYSTEM": "具名的系统，没有说明测试",
+   "CLASS": "对一类系统的概括"
+  },
+  "rule": "系统的存在性主张只有 OBSERVED 才保留肯定结论，两个目标相同；证据不足时单元留在分母中，目标未决。Q-END 另外要求 COMPLETED；Q-CROSS 不登记边界决定，Q-END 未决不使它未决。原编码不改，变更逐项登记在层的 changes"
+ },
+ "interval": {
+  "lower": "有独立结论、且「充分」主张已复核的单元数",
+  "upper": "有独立结论的单元数，减去「不充分」主张已复核的单元数",
+  "events": {
+   "REVIEW": "新的有效复核：下界可升，上界可降",
+   "DISAGREEMENT": "复核或编码出现分歧：下界可降，上界可升",
+   "WITHDRAWAL": "撤回证据或主张：同上，有独立结论的单元数可减",
+   "VERSION": "材料或契约版本变更：摘要不符的复核全部失效，两界按新版本重算"
+  },
+  "joint": "两份编码：下界只数两份都给出同一结论且都已复核为充分的单元；上界数任一份有结论、且并非每份有结论的编码都已复核为不充分的单元"
+ },
+ "causes": {
+  "SPECIFICATION": "协议设计或规范限定不足：各方都遵守规范时仍会出现",
+  "DEVIATION": "实现偏离规范：误解、不完整实现或兼容处理",
+  "BOTH": "两者共同造成",
+  "PROGRAM_DEFECT": "只在内存破坏、数据竞争或其他程序级未定义行为发生时出现；原则上在研究范围之外，单独登记",
+  "UNDETERMINED": "来源不足以确定；单元保留在分母中"
+ },
+ "cause_rule": "判断依据是现象成立所需的条件，不是实现使用的语言或线程（docs/research-goals.md「研究范围」）。原因按来源登记，与候选能否解释无关；确定的原因要有事实依据，没有依据就是 UNDETERMINED，不得据此移出分母",
+ "scope_grounds": {
+  "IN_SCOPE": "属于研究域，原因不明的也在内",
+  "OUTSIDE_D1": "受一条预先登记的研究域限制，写明是哪一条与依据；与原因是否已知无关",
+  "PROGRAM_DEFECT_ONLY": "来源直接陈述它只由程序级缺陷引起"
+ },
+ "domain_limits": {
+  "D1-BOUNDARY": {
+   "what": "差异不在报文边界，而在字段、内容等其他方面",
+   "source": "evidence/jd/round-2/sufficiency.json",
+   "quote": "对有限报文序列的边界解释"
+  },
+  "D1-CONNECTION": {
+   "what": "写方或读方不在同一条 HTTP/1.1 连接上，例如程序内部的接口",
+   "source": "evidence/jd/round-2/sufficiency.json",
+   "quote": "HTTP/1.1 连接上，写出方与读取方"
+  },
+  "D1-EFFECT": {
+   "what": "只涉及缓存、路由或业务后果",
+   "source": "evidence/jd/round-2/sufficiency.json",
+   "quote": "缓存、路由与业务后果"
+  },
+  "D1-MULTIHOP": {
+   "what": "只在完整多跳部署的端到端性质中出现",
+   "source": "evidence/jd/round-2/sufficiency.json",
+   "quote": "完整多跳部署的端到端性质"
+  },
+  "D1-VERSION": {
+   "what": "只涉及 HTTP/2、HTTP/3 自身的协议语义",
+   "source": "evidence/jd/round-2/sufficiency.json",
+   "quote": "HTTP/2、HTTP/3 自身的完整协议语义"
+  }
+ },
+ "scope_rule": "研究域资格（scope.in、ground、limits）与原因（cause）分开登记。原因不明不是移出的理由。D1 登记的第四项「完整实现的内存、并发与调度行为」不能用作 OUTSIDE_D1 的理由：程序缺陷只走 PROGRAM_DEFECT_ONLY，要有原因分类与至少一条直接陈述；正常的并发、流式处理与先后次序在域内。程序只核对结构与证据登记，因果判断由人审查",
+ "settings": {
+  "SINGLE_VERSION": "两方使用同一版本的协议",
+  "CONVERSION": "一方在协议版本之间转换",
+  "COMPOSITION": "三方以上，或连接复用、缓存等组合行为参与其中"
+ },
+ "access": {
+  "ORIGINALS": "可读原文：每条事实取自编码者读过的、已登记散列的文本",
+  "EXCERPTS": "只有摘录：EB-II-A 的条件，只用于迁移的旧材料"
+ },
+ "grades": {
+  "REHEARSAL": "演练：只用合成材料，区间也是合成的",
+  "DEVELOPMENT": "开发性重复编码：复核不计入区间",
+  "INDEPENDENT": "正式独立编码：满足独立性条件时，复核计入正式区间"
+ },
+ "checks": [
+  {
+   "code": "FIELD",
+   "what": "字段、类型与取值恰好符合 evidence-schema.json"
+  },
+  {
+   "code": "PARTY",
+   "what": "参与者的登记不成形"
+  },
+  {
+   "code": "TEXT",
+   "what": "文本没有散列、范围或提取方法；一个来源的位置指向两份文本；摘录来自没有读过的文本"
+  },
+  {
+   "code": "ACCESS",
+   "what": "没有登记谁编码、是否见过历史标签；读原文的编码用了没有读过的文本，或仍称摘录缺失"
+  },
+  {
+   "code": "SCOPE",
+   "what": "域内或域外没有理由，或与原因不符；域外没有引用登记的限制与依据；原因类别没有理由或证据；把原因不明当作排除的理由"
+  },
+  {
+   "code": "GRADE",
+   "what": "实验等级没有登记，或与材料不符；开发性编码自称独立"
+  },
+  {
+   "code": "REVISION",
+   "what": "修订前的结论不是确定的结论，或修订后不是未决"
+  },
+  {
+   "code": "SEAL",
+   "what": "承诺与内容不符"
+  }
+ ],
+ "commitment": {
+  "formula": "SHA-256(\"eb-commit/2\" ‖ 0x00 ‖ 随机数的 32 字节 ‖ canonical(除 lifecycle 以外的全部内容))",
+  "canonical": "JSON，键排序，无空白，不转义非 ASCII 字符，UTF-8"
+ },
+ "inherited": "其余检查沿用 scripts/check-eb.py 与 scripts/eb_protocol.py 的登记，作用在 down() 给出的两份旧格式上"
+}
