@@ -143,6 +143,8 @@ Lemma ext_cases E r : ext_ret E r ->
   (r = 0 /\ E = XMore) \/ (0 < r /\ E = XErr) \/ (exists z, E = XCR z /\ r = - (Zlength z + 1)).
 Proof. destruct E; simpl; intros; eauto. Qed.
 
+Ltac err_at k := split; [reflexivity|]; exists k; split; [try lia|f_equal; f_equal; try lia].
+
 Lemma body_line : semax_body Vprog Gprog f_h1_chunk_size_line h1_chunk_size_line_spec.
 Proof.
   start_function.
@@ -192,7 +194,7 @@ Proof.
       assert (Hge : 2 ^ 52 <= acc * 16 + Z.of_N d)
         by (destruct (Z.lt_ge_cases (acc * 16 + Z.of_N d) (2 ^ 52)); [|lia];
             match goal with Hn : Int64.repr (Z.land _ _) <> Int64.zero |- _ => exfalso; apply Hn; apply mask_land; auto end).
-      rewrite <- W0. rewrite (line_err (W l 0) (tob (Znth 0 l)) (W l (0 + 1))); [reflexivity | apply W_cons; lia | eapply first_hex; eauto; lia | ].
+      rewrite <- W0. rewrite (line_err (W l 0) (tob (Znth 0 l)) (W l (0 + 1))); [err_at (Zlength l - k) | apply W_cons; lia | eapply first_hex; eauto; lia | ].
       rewrite H4, (W_cons l k) by lia. rewrite (hs_step _ _ _ d) by (auto; lia).
       rewrite (proj2 (Z.leb_le _ _) Hge). reflexivity. }
     assert (Hlt : acc * 16 + Z.of_N d < 2 ^ 52)
@@ -210,7 +212,7 @@ Proof.
     match goal with Hq : Int64.eq _ _ = true |- _ => apply Int64.same_if_eq in Hq end.
     assert (k = 0) by (eapply ridx_is_start; eauto; change Int64.max_signed with Ptrofs.max_signed; lia). subst k.
     forward. forward. Exists (-1) (Vlong (Int64.repr (0 - Zlength l))) Vundef. entailer!.
-    rewrite <- W0. rewrite (line_nothex (W l 0) (tob (Znth 0 l)) (W l (0 + 1))); [reflexivity | apply W_cons; lia |].
+    rewrite <- W0. rewrite (line_nothex (W l 0) (tob (Znth 0 l)) (W l (0 + 1))); [err_at (Zlength l) | apply W_cons; lia |].
     unfold is_hex. rewrite H5. reflexivity. }
   assert (Hk : 0 < k).
   { destruct (Z.eq_dec k 0); [subst; exfalso|lia]. rewrite Int64.neg_repr in H6.
@@ -241,7 +243,7 @@ Proof.
       { forward; [entailer!; rewrite ?Int64.signed_repr by rep_lia; neg_ok |].
         rewrite Int64.neg_repr. forward. forward.
         Exists (-1) (Vlong (Int64.repr (- r))) Vundef. entailer!.
-        rewrite Hline, HE. reflexivity. }
+        rewrite Hline, HE. err_at r. }
       { exfalso. rewrite !Int64.signed_repr in * by rep_lia. lia. }
     - pose proof (Zlength_nonneg z).
       forward_if.
@@ -271,7 +273,7 @@ Proof.
   replace (- (Zlength (d :: z') + 1) + 1) with (m - Zlength l) by (subst m; lia).
   load_end. forward_if.
   { forward. forward. Exists (-1) (Vlong (Int64.repr (m - Zlength l))) Vundef. entailer!.
-    rewrite Hline; match goal with HE : xscan (XTop false) (W l k) = _ |- _ => rewrite HE end; rewrite <- Hd. rewrite tob_isnt by (first [assumption | simpl; lia]). reflexivity. }
+    rewrite Hline; match goal with HE : xscan (XTop false) (W l k) = _ |- _ => rewrite HE end; rewrite <- Hd. rewrite tob_isnt by (first [assumption | simpl; lia]). err_at (Zlength l - m). }
   forward. forward. forward. forward.
   Exists 1 (Vlong (Int64.repr (m - Zlength l + 1))) (Vlong (Int64.repr acc)). entailer!.
   assert (Hlf : tob (Znth m l) = HapFV.HapOct.oLF) by (apply tob_is; [assumption|]; simpl; lia).
@@ -281,17 +283,18 @@ Qed.
 
 (** The postcondition in the terms of [model/HapChunk.v]: with [n] octets
     after the line, [h1_parse_chunk_size] returns [Zlength x - n], the
-    line's own length ([SizeRet]). *)
-Theorem line_post_ret x r vr vc : line_post (size_line x) r vr vc ->
+    line's own length ([SizeRet]); on an error it returns the opposite of
+    the number of octets from the one it stopped at. *)
+Theorem line_post_ret x r vr vc : line_post (Zlength x) (size_line x) r vr vc ->
   exists ret n, SizeRet x ret n /\
     (r = 1 -> 0 < ret <= Zlength x /\ vr = Vlong (Int64.repr (ret - Zlength x)) /\ vc = Vlong (Int64.repr (Z.of_N n))) /\
-    (r = 0 <-> ret = 0) /\ (r = -1 <-> ret < 0).
+    (r = 0 <-> ret = 0) /\ (r = -1 <-> ret < 0) /\ (r = -1 -> - Zlength x <= ret < 0 /\ vr = Vlong (Int64.repr ret)).
 Proof.
   unfold line_post, SizeRet. destruct (size_line x) as [m z| |] eqn:E; intros H.
   - destruct H as (-> & -> & ->). pose proof (size_line_len _ _ _ E) as L.
     exists (Zlength x - Zlength z), m. rewrite !Zlength_correct.
-    split; [split; [lia|reflexivity]|]. split; [|split; split; intros; lia].
+    split; [split; [lia|reflexivity]|]. split; [|split; [split; intros; lia|split; [split; intros; lia|intros; lia]]].
     intros _. split; [lia|]. split; [|reflexivity]. do 2 f_equal. lia.
-  - subst r. exists (-1), 0%N. repeat split; intros; try lia.
+  - destruct H as (-> & d & Hd & ->). exists (- d), 0%N. repeat split; intros; try lia.
   - subst r. exists 0, 0%N. repeat split; intros; try lia.
 Qed.

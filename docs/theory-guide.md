@@ -380,6 +380,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 12. [`td-iv-c-v1.md`](td-iv-c-v1.md)：TD-IV-C 报告，可达历史、解释充分性与组件对应。第 0 节是结论，第 1 节是整改，第 4 节是四种可达性，第 6 节是解释比较，第 7 节是组件表示义务，第 8 节是冻结准备。定理在 `theories/TDAlphaReach.v`、`theories/TDAlphaEntry.v`。
 13. [`td-v1.0.md`](td-v1.0.md)：TD-α v1.0 冻结报告。第 2 节是正式数学对象与迁移，第 3 节是证据一致性，第 8 节是变更规则，第 9 节是冻结验收。[`td-final.md`](td-final.md) 是 TD01–TD80 的总结，冻结之后的状态变化见 [`td-updates-v1.md`](td-updates-v1.md)。
 14. [`td-sigma-v1.md`](td-sigma-v1.md)：TD-Σ-I 报告，已有理论作为异构理论族的子理论各自能解释到哪一层。第 0 节是结论，第 3 节是资产清单，第 4、5 节是历史分类与证据层次，第 10 节是交给 TD-Σ-II 的义务。登记在 `evidence/td-sigma/`。
+15. [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)：TD-Σ-II-A 报告，几套已有理论放在一起后多了什么。第 0 节是结论，第 4 节是保守扩展的反例，第 8 节说明 D1 原型为什么归约到 T1，第 10 节是可恢复性矩阵。定理从 `theories/TSFamily.v` 的 `theory` 与 `says_emb` 读起，再读 `theories/TSProto.v` 的 `union_is_t1`。
 
 ### 独立评价基准 EB
 
@@ -405,7 +406,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 9. [`iv-v9.md`](iv-v9.md)：IV-II-C2-B 报告，想知道 nginx 怎样一步步处理一个请求、哪些顺序已证明时读这一份。先读“核心结论”、IV81 的审计表与 IV90 的状态表。代码从 `implementations/nginx/bridge/IVNgxCaller.v`（阶段与转换）读起，再读 `implementations/nginx/bridge/IVNgxCallerRun.v`；`pieces_example` 是分五次读取的完整例子。
 10. [`iv-final.md`](iv-final.md)：nginx 阶段性闭合报告。想判断 nginx 的结论能用到哪里、还依赖什么时，先读这一份：IV-F25 是覆盖矩阵，IV-F23 是剩余前提与可信基，IV-F26 是给候选理论的接口与使用条件。代码从 `implementations/nginx/bridge/IVNgxCaller.v` 的 `outcome_of` 与 `may_cut` 读起，再读 `implementations/nginx/e2e/SemCaller.v` 的 `contracts_refine`。
 11. [`iv-hap-v1.md`](iv-hap-v1.md)：HAProxy 的独立实现语义。想知道 HAProxy 的结论依赖什么、还缺什么时先读 IV100 的覆盖矩阵。代码从 `implementations/haproxy/model/HapState.v` 的 `hapreq` 与 `HStage` 读起，再读 `HapObs.v` 的 `hrun_done` 与 `hrun_result`；与参考模型的关系在 `implementations/haproxy/bridge/IVHapCand.v`。
-12. [`iv-hap-v2.md`](iv-hap-v2.md)：HAProxy 头部解析的 C 证明怎样成为语义中的一个阶段。先读 IV101 的对照表与缺口，再读 `implementations/haproxy/h1/theories/MachStage.v` 的 `mach_ok` 与 `body_head`。IV110 是最新的覆盖矩阵。
+12. [`iv-hap-v2.md`](iv-hap-v2.md)：HAProxy 头部解析的 C 证明怎样成为语义中的一个阶段。先读 IV101 的对照表与缺口，再读 `implementations/haproxy/h1/theories/MachStage.v` 的 `mach_ok` 与 `body_head`。
+13. [`iv-hap-v3.md`](iv-hap-v3.md)：HAProxy 正文处理的 C 证明。先读 IV111 的发现与 IV115 的三种结束，再读 `implementations/haproxy/theories/Verif/BodySpecs.v` 的 `h1_parse_msg_data_spec` 与 `BodyObs.v` 的 `data_run`；一次调用在语义中是什么，见 `model/HapBody.v` 的 `BodyRun`。IV120 是最新的覆盖矩阵。
 <!-- END entry guide-paths -->
 
 

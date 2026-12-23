@@ -1,5 +1,5 @@
---- c/hap_chunk.c	2026-12-14 14:46:38.017202611 +0000
-+++ c/hap_chunk_nogoto.c	2026-12-14 14:46:38.044660932 +0000
+--- c/hap_chunk.c	2026-12-23 02:35:40.775524568 +0000
++++ c/hap_chunk_nogoto.c	2026-12-23 02:38:46.835060882 +0000
 @@ -1,4 +1,5 @@
 -/* Prelude for the verbatim extract of HAProxy v3.5.0 (commit cf7df90c).
 +/* GOTO-FREE COPY of c/hap_chunk.c, made by scripts/mk_nogoto.py.
@@ -7,7 +7,7 @@
   *
   * Everything below this prelude is copied byte for byte by
   * scripts/extract.py.  The prelude stands in for the HAProxy headers that
-@@ -285,7 +286,7 @@
+@@ -366,7 +367,7 @@
  			/* CR, the CRLF is checked by the caller */
  			if (unlikely(bws || equal || quote)) {
  				/* BWS or equal or quote before the end */
@@ -16,7 +16,7 @@
  			}
  			return ridx;
  		}
-@@ -314,7 +315,7 @@
+@@ -395,7 +396,7 @@
  			}
  
  			if (!token) // empty name
@@ -25,7 +25,7 @@
  
  			/* BWS before '=' */
  			bws = 0;
-@@ -364,7 +365,7 @@
+@@ -445,7 +446,7 @@
  
  			/* not a token ? must be a quoted string then */
  			if (end[ridx] != '"')
@@ -34,7 +34,7 @@
  
  			if (!++ridx)
  				return 0;
-@@ -402,28 +403,23 @@
+@@ -483,28 +484,23 @@
  		}
  		else {
  			/* all other characters are unexpected, especially LF alone */
@@ -72,7 +72,7 @@
  	ridx = -avail;
  	chunk = 0;
  
-@@ -435,7 +431,7 @@
+@@ -516,7 +512,7 @@
  		int c;
  
  		if (!ridx)
@@ -81,7 +81,7 @@
  		c = hex2i(end[ridx]);
  		if (c < 0) /* not a hex digit anymore */
  			break;
-@@ -444,53 +440,83 @@
+@@ -525,56 +521,91 @@
  			/* Don't get more than 13 hexa-digit (2^52 - 1) to never fed possibly
  			 * bogus values from languages that use floats for their integers
  			 */
@@ -137,7 +137,9 @@
 +	*pchunk = chunk;
 +	return 1;
 +}
-+
+ 
+- need_more:
+-	if (wraps) {
 +/* Goto-free copy of h1_parse_chunk_size: "restart:" is the head of the loop;
 + * the helper's outcome selects the success path, "error:" or "need_more:".
 + */
@@ -148,9 +150,7 @@
 +	uint64_t chunk;
 +	int wraps;
 +	int st;
- 
-- need_more:
--	if (wraps) {
++
 +	while (1) {
 +		/* <avail> contiguous bytes are present before <end> */
 +		avail = stop - start;
@@ -186,4 +186,126 @@
 -	return ridx - (stop - start - avail);
  }
  
- /* Epilogue (not upstream): the definitions above are static inline and never
+ /* src/h1_htx.c:631-704, verbatim */
++/* Goto-free copy (not upstream) of h1_parse_chunk: the switch on h1m->state,
++ * its fall-through and "goto new_chunk" become a variable <step> that names
++ * the part to run next (2: H1_MSG_DATA, 1: H1_MSG_CHUNK_CRLF, 0: leave the
++ * switch); each "break" that leaves the switch leaves its part.
++ */
+ static size_t h1_parse_chunk(struct h1m *h1m, struct htx **dsthtx,
+ 			     struct buffer *srcbuf, size_t ofs, size_t *max,
+ 			     struct buffer *htxbuf)
+@@ -582,61 +613,65 @@
+ 	uint64_t chksz;
+ 	size_t sz, used, lmax, total = 0;
+ 	int ret = 0;
++	int step;
+ 
+ 	lmax = *max;
+-	switch (h1m->state) {
+-	case H1_MSG_DATA:
+-	  new_chunk:
+-		used = htx_used_space(*dsthtx);
+-		if (b_data(srcbuf) == ofs || lmax <= sizeof(struct htx_blk))
+-			break;
+-
+-		sz =  b_data(srcbuf) - ofs;
+-		if (unlikely(sz > h1m->curr_len))
+-			sz = h1m->curr_len;
+-		sz = h1_copy_msg_data(dsthtx, srcbuf, ofs, sz, lmax, htxbuf, HTX_BLK_DATA);
+-		lmax -= htx_used_space(*dsthtx) - used;
+-		ofs += sz;
+-		total += sz;
+-		h1m->curr_len -= sz;
+-		if (h1m->curr_len)
+-			break;
++	if (h1m->state == H1_MSG_DATA)
++		step = 2;
++	else if (h1m->state == H1_MSG_CHUNK_CRLF)
++		step = 1;
++	else if (h1m->state == H1_MSG_CHUNK_SIZE) {
++		step = 0;
++		ret = h1_parse_chunk_size(srcbuf, ofs, b_data(srcbuf), &chksz);
++		if (ret > 0) {
++			h1m->state = ((!chksz) ? H1_MSG_TRAILERS : H1_MSG_DATA);
++			h1m->curr_len  = chksz;
++			h1m->body_len += chksz;
++			ofs += ret;
++			total += ret;
++
++			if (h1m->curr_len) {
++				h1m->state = H1_MSG_DATA;
++				step = 2;
++			}
++			else
++				h1m->state = H1_MSG_TRAILERS;
++		}
++	}
++	else {
++		/* unexpected */
++		step = 0;
++		ret = -1;
++	}
+ 
+-		h1m->state = H1_MSG_CHUNK_CRLF;
+-		__fallthrough;
++	if (step == 2) {
++		step = 0;
++		used = htx_used_space(*dsthtx);
++		if (!(b_data(srcbuf) == ofs || lmax <= sizeof(struct htx_blk))) {
++			sz =  b_data(srcbuf) - ofs;
++			if (unlikely(sz > h1m->curr_len))
++				sz = h1m->curr_len;
++			sz = h1_copy_msg_data(dsthtx, srcbuf, ofs, sz, lmax, htxbuf, HTX_BLK_DATA);
++			lmax -= htx_used_space(*dsthtx) - used;
++			ofs += sz;
++			total += sz;
++			h1m->curr_len -= sz;
++			if (!h1m->curr_len) {
++				h1m->state = H1_MSG_CHUNK_CRLF;
++				step = 1;
++			}
++		}
++	}
+ 
+-	case H1_MSG_CHUNK_CRLF:
++	if (step == 1) {
+ 		ret = h1_skip_chunk_crlf(srcbuf, ofs, b_data(srcbuf));
+-		if (ret <= 0)
+-			break;
+-		ofs += ret;
+-		total += ret;
+-
+-		/* Don't parse next chunk to try to handle contiguous chunks if possible */
+-		h1m->state = H1_MSG_CHUNK_SIZE;
+-		break;
++		if (ret > 0) {
++			ofs += ret;
++			total += ret;
+ 
+-	case H1_MSG_CHUNK_SIZE:
+-		ret = h1_parse_chunk_size(srcbuf, ofs, b_data(srcbuf), &chksz);
+-		if (ret <= 0)
+-			break;
+-		h1m->state = ((!chksz) ? H1_MSG_TRAILERS : H1_MSG_DATA);
+-		h1m->curr_len  = chksz;
+-		h1m->body_len += chksz;
+-		ofs += ret;
+-		total += ret;
+-
+-		if (h1m->curr_len) {
+-			h1m->state = H1_MSG_DATA;
+-			goto new_chunk;
++			/* Don't parse next chunk to try to handle contiguous chunks if possible */
++			h1m->state = H1_MSG_CHUNK_SIZE;
+ 		}
+-		h1m->state = H1_MSG_TRAILERS;
+-		break;
+-
+-	default:
+-		/* unexpected */
+-		ret = -1;
+-		break;
+ 	}
+ 
+ 	if (ret < 0) {

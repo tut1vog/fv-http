@@ -20,7 +20,7 @@ Require FvHttp.Bytes FvHttp.HapHeaders FvHttp.HapChunked.
 Require HapFV.HapClen FvHapBridge.HapCandFns.
 Import FvHttp.HapChunked FvHapBridge.HapCandFns.
 
-Theorem c_line_ok x r vr vc : line_post (HapFV.HapChunk.size_line x) r vr vc -> r = 1 ->
+Theorem c_line_ok x r vr vc : line_post (Zlength x) (HapFV.HapChunk.size_line x) r vr vc -> r = 1 ->
   exists hs ext z, CLine x hs ext z /\
     vc = Vlong (Int64.repr (Z.of_N (N.of_nat (FvHttp.Bytes.hex_value hs)))) /\
     vr = Vlong (Int64.repr (- Zlength z)).
@@ -31,7 +31,7 @@ Proof.
   exists hs, ext, z. auto.
 Qed.
 
-Theorem c_line_complete x hs ext z r vr vc : CLine x hs ext z -> line_post (HapFV.HapChunk.size_line x) r vr vc ->
+Theorem c_line_complete x hs ext z r vr vc : CLine x hs ext z -> line_post (Zlength x) (HapFV.HapChunk.size_line x) r vr vc ->
   r = 1 /\ vc = Vlong (Int64.repr (Z.of_N (N.of_nat (FvHttp.Bytes.hex_value hs)))) /\
   vr = Vlong (Int64.repr (- Zlength z)).
 Proof. intros Hl H. rewrite size_line_cand, (chunk_line_fwd _ _ _ _ Hl) in H. simpl in H. tauto. Qed.
