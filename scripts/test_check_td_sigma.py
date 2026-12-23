@@ -623,10 +623,36 @@ class Defects(unittest.TestCase):
         self.reg["v03"]["facts"] = [f for f in self.reg["v03"]["facts"] if f["fact"] != "F-RFC"]
         self.assertIn("does not cover every fact of v0.2", self.errors())
 
-    def test_v03_independence_pair_label(self):
+    def test_v03_independence_label_reason(self):
         x = next(x for x in self.reg["v03"]["independence"] if x["kind"] == "定义")
-        x["families"]["EF-PAIR"]["status"] = "PROVED"
-        self.assertIn("the label decides the answer, it is not independent", self.errors())
+        x["families"]["EF-PAIR"]["basis"] = "适用标签决定回答"
+        self.assertIn("a label that decides the answer is not a reason to refute independence", self.errors())
+
+    def test_v03_independence_aspects(self):
+        x = next(x for x in self.reg["v03"]["independence"] if x["kind"] == "参数")
+        del x["families"]["EF-PAIR"]["aspects"]["circular"]
+        self.assertIn("v03 independence 参数 EF-PAIR: the aspects are not", self.errors())
+
+    # TDS-F26: the two mutations of the v0.3 review
+    def test_v03_instance_entry_changed(self):
+        self.oi("OI-1")["entry"] = "ENTRY-SYS"
+        self.assertIn("v03 OI-1: the statement of TSOut.Out.out_skip2 does not go through explain_sys", self.errors())
+
+    def test_v03_instance_input_removed(self):
+        self.oi("OI-1")["input"] = None
+        self.assertIn("v03 OI-1: a concrete instance gives its input", self.errors())
+
+    def test_v03_parametric_with_input(self):
+        self.oi("OI-8")["input"] = {"rocq": "", "wr": [], "rd": []}
+        self.assertIn("v03 OI-8: a parametric instance has no fixed input", self.errors())
+
+    def test_v03_refused_with_record(self):
+        self.oi("OI-6")["v_all"] = "V_NO_ANSWER"
+        self.assertIn("v03 OI-6: a refused input has no record", self.errors())
+
+    def test_v03_combine_recomputed(self):
+        next(x for x in self.reg["v03"]["complexity"] if x["dim"] == "组合")["value"] = 24
+        self.assertIn("v03 complexity 组合: 24 is not the recomputed", self.errors())
 
     def test_v03_review_unconditional(self):
         self.reg["v03"]["assumption_review"][0]["conditional"] = "成立"

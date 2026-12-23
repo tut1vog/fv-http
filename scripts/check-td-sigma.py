@@ -1059,6 +1059,20 @@ def check(reg, template, report, report2="", report3="", report4="", report5="")
         stmt = re.sub(r"\s+", " ", proof_text(OUTV, ref.rsplit(".", 1)[1]).split("Proof.", 1)[0])
         among(who, x.get("entry") or None, list(ens) + [None], "entry")
         inp = x.get("input")
+        # TDS-F26: kind, input, entry and the function the theorem calls
+        among(who, x.get("kind"), ["CONCRETE", "PARAMETRIC"], "instance kind")
+        if x.get("kind") == "CONCRETE" and not (inp and "wr" in inp and "rd" in inp):
+            err(f"{who}: a concrete instance gives its input")
+        if x.get("kind") == "PARAMETRIC" and inp:
+            err(f"{who}: a parametric instance has no fixed input")
+        calls = {"ENTRY-EXEC": "explain_exec", "ENTRY-SYS": "explain_sys"}
+        f_called = calls.get(x.get("entry") or "", "explain")
+        if not re.search(rf"\b{f_called}\b", stmt) or any(re.search(rf"\b{g}\b", stmt) for g in calls.values() if g != f_called):
+            err(f"{who}: the statement of {ref} does not go through {f_called}, the function of entry {x.get('entry') or 'none'}")
+        if x.get("entry") == "ENTRY-EXEC" and x.get("kind") != "CONCRETE":
+            err(f"{who}: the execution entry takes a concrete input")
+        if x.get("refused") and (x.get("entries") or any(x.get(k) for k in ["v_exec", "v_sys", "v_all"])):
+            err(f"{who}: a refused input has no record")
         if inp:
             w, r = inp.get("wr", []), inp.get("rd", [])
             if inp.get("rocq"):
@@ -1144,10 +1158,17 @@ def check(reg, template, report, report2="", report3="", report4="", report5="")
             among(f"v03 independence {x.get('kind')} {fid}", e.get("status"), v3.get("independence_statuses", []), "independence status")
             if not e.get("basis", "").strip():
                 err(f"v03 independence {x.get('kind')} {fid}: no basis")
-    lab = next((y for y in fams.get("EF-PAIR", {}).get("independence", []) if y.get("property") == "适用标签决定回答"), {})
-    dpair = next((x["families"].get("EF-PAIR", {}) for x in v3.get("independence", []) if x.get("kind") == "定义"), {})
-    if lab.get("status") == "HOLDS" and dpair.get("status") in ("PROVED", "CONDITIONAL"):
-        err("v03 independence 定义 EF-PAIR: the label decides the answer, it is not independent")
+    # TDS-F24: a label that decides the answer does not by itself refute independence
+    ASPECTS = ["label_decides", "implementation_model", "same_source", "circular", "prior_contact"]
+    for x in v3.get("independence", []):
+        e = x.get("families", {}).get("EF-PAIR", {})
+        if sorted(e.get("aspects", {})) != sorted(ASPECTS):
+            err(f"v03 independence {x.get('kind')} EF-PAIR: the aspects are not {', '.join(ASPECTS)}")
+        if e.get("status") == "REFUTED" and re.search(r"标签决定回答|label", e.get("basis", "")) and \
+                not re.search(r"不是否定的理由|不推出", e.get("basis", "")):
+            err(f"v03 independence {x.get('kind')} EF-PAIR: a label that decides the answer is not a reason to refute independence")
+        if e.get("status") == "REFUTED" and "同源" in e.get("basis", "") and not e.get("aspects", {}).get("circular", "").strip("—"):
+            err(f"v03 independence {x.get('kind')} EF-PAIR: same source and circularity are kept apart")
     d1def = next((x["families"].get("EF-D1", {}) for x in v3.get("independence", []) if x.get("kind") == "定义"), {})
     if d1def.get("status") in ("PROVED", "CONDITIONAL"):
         for path, name in [(OUTV, "step"), (EVALV, "t1_judge"), (EVALV, "alignedb"), ("theories/JCLocal.v", "t1_cross"), ("theories/JCLocal.v", "t1_end")]:
@@ -1196,7 +1217,10 @@ def check(reg, template, report, report2="", report3="", report4="", report5="")
     # TDS59: C7, recomputed
     def cnt(path, kinds):
         return len(re.findall(rf"^\s*(?:{kinds})\s+\w", read(path), re.M))
-    meas = {"描述": cnt(CAND, "Definition|Fixpoint|Inductive|Record"), "组合": cnt(OUTV, "Definition|Fixpoint|Inductive|Record"),
+    cb = re.search(r"Definition combine\b(.*?)\.\s*$", read(OUTV), re.S | re.M)
+    cb = cb[1] if cb else ""
+    meas = {"描述": cnt(CAND, "Definition|Fixpoint|Inductive|Record"),
+            "组合": len(re.findall(r"\|[^|=]*=>", cb)) + len(re.findall(r"\bif\b", cb)),
             "证明": cnt(EVALV, "Theorem|Lemma|Corollary") + cnt(OUTV, "Theorem|Lemma|Corollary")}
     cx = v3.get("complexity", [])
     if [x.get("dim") for x in cx] != ["描述", "观察", "组合", "域识别", "判定", "证明"]:

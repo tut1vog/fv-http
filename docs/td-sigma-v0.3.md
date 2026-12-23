@@ -15,7 +15,17 @@
 | 任务 | 准备度 | 进展 | 阻碍 |
 |---|---|---|---|
 | ET-VERDICT | NOT_READY | 执行入口接收匿名执行、检查合法性、计算判断与完整记录，判断等于 TSEval 的结果；系统判断分开 | 去标识化执行记录的提交格式与 JDDomain.exec 的对应没有定义；MSD 的判断不计算；C9「评价数据」OPEN：评价材料的独立性由评价方判断；C7 的观察维度没有度量信息损失 |
-| ET-EXPLAIN | NOT_READY | 没有进展：没有冻结的适配程序与参数规则 | 没有适配程序（RQ-23 第 1 项）；EF-PAIR 中适用标签决定回答，五类独立性 REFUTED；F-CL0 的后端偏差是同源事实（G-SAME），回答只是条件结论；IV 的组件语义与 TD-Σ 的事实之间没有对应（MC-1 至 MC-6） |
+| ET-EXPLAIN | NOT_READY | 没有进展：没有冻结的适配程序与参数规则 | 没有适配程序（RQ-23 第 1 项）；EF-PAIR 的参数、研究域与事实来源不支持独立评价，只能作模型内的条件性证明复用；F-CL0 的后端偏差是同源事实（G-SAME），回答只是条件结论；IV 的组件语义与 TD-Σ 的事实之间没有对应（MC-1 至 MC-6） |
+
+## 0. 评审修正（TDS-F22–F26）
+
+| 编号 | 内容 | 依据 |
+|---|---|---|
+| TDS-F22 | 输出记录只覆盖 EF-D1；整族判断保持，MT1、MTDB、MTDA 的回答保持，MSD 的回答不保持 | `TSOut.Out.step_complete`、`TSOut.Out.sd_not_kept` |
+| TDS-F23 | TI-01 一致性只在两者都回答时成立，不是 v_exec = v_sys；系统入口是依赖运行的系统证据入口，原生系统评价 OPEN | `TSOut.Out.exec_without_sys`、`TSOut.Out.exec_sys_consistent` |
+| TDS-F24 | EF-PAIR 的 C9 逐项写出依据：标签决定答案、实现模型依赖、同源、循环与既往接触分开；评价数据对将来的独立材料 OPEN | 无 |
+| TDS-F25 | C7 的组合改为组合算子的分支数，legalb 为 O(m+n+mn)；TDS58 改为适用性审查；LR 的引用同步到 541412b | 无 |
+| TDS-F26 | 检查器绑定实例的种类与输入、入口与定理实际调用的函数、拒绝实例的字段 | 无 |
 
 ## 1. 任务
 
@@ -28,13 +38,21 @@
 | TDS55 | C6 事实登记：每项事实的来源、版本、证据等级与可用的方向 | `docs/jd-c-iii-v1.md` |
 | TDS56 | C9 五类独立性逐族审计，允许 OPEN 与 REFUTED | `docs/jdc-contract-v1.md` |
 | TDS57 | 用公开开发材料复核模型假设的证据支持，只给条件结论 | `docs/kettle-mapping.md`、`docs/pair-nginx-haproxy.md` |
-| TDS58 | 接入 IV 独立构建的组件语义证据，登记缺失的对应 | `docs/iv-final.md` |
+| TDS58 | IV 证据适用性审查：已完成审查，尚未建立任何已证明的候选对应关系 | `docs/iv-final.md` |
 | TDS59 | C7 六维复杂度的初始登记（可重算的度量）与 TI-01 草案 | `TSOut.Out.explain_sys`、`TSOut.Out.exec_sys_consistent` |
 | TDS60 | 重答 TD-Q1–Q3，分别判断 ET-VERDICT 与 ET-EXPLAIN 的预审准备度 | `docs/td-sigma-v0.3.md` |
 
 ## 2. 输出记录（TDS51、TDS53）
 
-`TSOut.Out.explain` 对一个问题与一个评价对象算出记录。判断是计算出来的，不再只是命题。MSD 是唯一不计算的成员：它适用时 MT1 也适用并回答，所以这不改变判断（explain_correct）。v0.2 的 close4_out 证明了 MSD 在 close4 上回答 false；这里记录为 R_PROPOSITIONAL，因为这个回答不是由记录算出的。
+`TSOut.Out.explain` 对一个问题与一个评价对象算出记录。覆盖范围：EF-D1。输出记录只为 EF-D1 计算；EF-PAIR 没有计算的记录，只有 v0.2 的命题结果。判断是计算出来的，不再只是命题。MSD 是唯一不计算的成员：它保留原生数学语义，但不贡献可计算回答，记录不完整保留它的回答能力；它适用时 MT1 也适用并回答，所以整族判断的正确性不受影响（explain_correct）。v0.2 的 close4_out 证明了 MSD 在 close4 上回答 false；这里记录为 R_PROPOSITIONAL，因为这个回答不是由记录算出的。
+
+| 保持的层次 | 状态 | 依据 |
+|---|---|---|
+| 整族判断 | KEPT | `TSOut.Out.explain_correct`、`TSOut.Out.explain_iff` |
+| MT1 的回答 | KEPT | `TSOut.Out.step_said`、`TSOut.Out.step_complete` |
+| MTDB 的回答 | KEPT | `TSOut.Out.step_said`、`TSOut.Out.step_complete` |
+| MSD 的回答 | NOT_KEPT | `TSOut.Out.sd_not_kept` |
+| MTDA 的回答 | KEPT | `TSOut.Out.step_said`、`TSOut.Out.step_complete` |
 
 | 字段 | 内容 |
 |---|---|
@@ -121,13 +139,23 @@
 
 | 类 | EF-D1 | 依据 | EF-PAIR | 依据 |
 |---|---|---|---|---|
-| 定义 | CONDITIONAL | 检查器核对：输出记录的 step、成员判定 t1_judge、t1_cross、t1_end、alignedb 的定义体不提到目标 QCross、QEnd、qcrossb、qendb 或 truth，三个文件中没有案例标识。完整的定义闭包审计（--measure）没有做 | REFUTED | 事实 F-RFC、F-CL0 的类型就含答案的证明，适用标签决定回答（TSEval.Pair.prefix_label_decides） |
+| 定义 | CONDITIONAL | 检查器核对：输出记录的 step、成员判定 t1_judge、t1_cross、t1_end、alignedb 的定义体不提到目标 QCross、QEnd、qcrossb、qendb 或 truth，三个文件中没有案例标识。完整的定义闭包审计（--measure）没有做 | REFUTED | 事实 F-CL0 的类型引用 Pair.ngx_front，即被描述组件 nginx 的实现模型，所以定义含被描述组件的实现模型。F-RFC 只引用 RFC 读法与写出类，不含实现模型。适用标签决定回答（TSEval.Pair.prefix_label_decides）本身不是否定的理由：有独立语义依据的严格充分条件也可以唯一决定答案 |
 | 参数 | NOT_APPLICABLE | 没有非通用参数：输入是执行本身或 TD-α 的证据 | REFUTED | 偏差 cl0_all 取自描述 CL.0 结论的同一材料（C6-CL0-BE，G-SAME） |
-| 研究域 | NOT_APPLICABLE | 共同研究域 D1，不是子域 | REFUTED | 两跳子域与 nginx 模型、CL.0 偏差在设计时已知；v0.2 为得到 HC-05 的见证而选定 F-CL0 |
-| 机制事实 | OPEN | 本轮没有现实组件事实；将来 F-SYS 给出实际系统的证据时适用，证据来源没有登记 | REFUTED | 后端偏差是同源事实（G-SAME），没有通过第 4.3 节的五项审计 |
-| 评价数据 | OPEN | 设计时用到的执行都是 JDDomain 中本项目构造的例子；EB 封存材料从未读取。评价材料是否独立由评价方判断 | REFUTED | 设计者读过 docs/kettle-mapping.md、historical-correspondence.json 与 v0.1 的类别对照，HC-05 的解释是在知道结论后构造的；登记为既往接触，不声称盲评 |
+| 研究域 | NOT_APPLICABLE | 共同研究域 D1，不是子域 | REFUTED | 两跳子域与 nginx 模型、CL.0 偏差在设计时已知；v0.2 为得到 HC-05 的见证而选定 F-CL0，是知道结论后的选择 |
+| 机制事实 | OPEN | 本轮没有现实组件事实；将来 F-SYS 给出实际系统的证据时适用，证据来源没有登记 | REFUTED | 后端偏差是同源事实（G-SAME），没有独立来源；它不是循环依赖，同源事实也不自动等于循环论证，但第 4.3 节的五项审计没有做，所以不能进入 E |
+| 评价数据 | OPEN | 设计时用到的执行都是 JDDomain 中本项目构造的例子；EB 封存材料从未读取。评价材料是否独立由评价方判断 | REFUTED（将来的独立材料：OPEN） | 对已接触的开发材料 REFUTED：设计者读过 docs/kettle-mapping.md、historical-correspondence.json 与 v0.1 的类别对照，HC-05 的解释是在知道结论后构造的；登记为既往接触，不声称盲评。对将来的独立材料 OPEN |
 
-EF-PAIR 五类都是 REFUTED：它是在给定证据时复用已有证明的接口，不能用来说明独立的历史解释能力。
+EF-PAIR 各类的依据分开写：
+
+| 类 | 标签决定答案 | 实现模型依赖 | 同源 | 循环 | 既往接触 |
+|---|---|---|---|---|---|
+| 定义 | HOLDS：标签决定回答，单独不推出不独立 | F-CL0 含 nginx 实现模型 | — | — | — |
+| 参数 | — | — | 是：与 CL.0 结论同源 | 否：参数不直接假定后端读出两条请求，这一点由 BodyDev.cl0_backend_smuggles 证明 | 是 |
+| 研究域 | — | — | — | — | 是：选择时已知被比较实现的行为 |
+| 机制事实 | — | 前端事实依赖 nginx 模型（G-OBS） | 是：后端偏差 | 否 | 是 |
+| 评价数据 | — | — | — | — | 是：已接触材料 |
+
+标签决定答案本身不推出不独立；同源也不自动等于循环论证。EF-PAIR 的问题在参数来源、研究域的选择与事实的取得过程，所以它暂时只用于模型内的条件性证明复用，不具备独立历史解释评价资格。
 
 ## 7. 模型假设复核（TDS57）
 
@@ -140,7 +168,9 @@ EF-PAIR 五类都是 REFUTED：它是在给定证据时复用已有证明的接�
 
 四项假设的状态都没有改变。复核只给出条件结论，不把模型结论推广到实际系统。
 
-## 8. IV 组件语义证据（TDS58）
+## 8. IV 证据适用性审查（TDS58）
+
+已完成 IV 证据适用性审查，尚未建立任何已证明的候选对应关系。
 
 | 来源 | 内容 | 位置 | 版本 |
 |---|---|---|---|
@@ -169,7 +199,7 @@ EF-PAIR 五类都是 REFUTED：它是在给定证据时复用已有证明的接�
 | HC-07 | MTIME | GUARANTEE_ONLY | MODEL_EXPLANATION | `TSCand.time_safe` | `LRSigma.time_refuted` | `LRSigma.time_pair` | `ExpectTiming.expect_skip_smuggles` | 服务器动作：SFinalRead（早答后读完内容）安全，SFinalSkip（早答后跳过内容）不安全 | 在模型中，服务器早答后跳过内容，内容里的请求被读成下一条请求 |
 | HC-10 | MBRW | GUARANTEE_ONLY | MODEL_EXPLANATION | `TSCand.brw_safe` | `LRSigma.brw_refuted` | `LRSigma.brw_pair` | `Browser.csd_smuggles` | 后端偏差的方法集合：[] 安全，[POST]（对 POST 不读内容）不安全 | 在模型中，浏览器发出 no-cors POST，后端不读其内容，内容被读成下一条请求 |
 
-版本：PR #579（claude/lr-sigma-review@6114d72，未合入；本分支已合并该提交）。边界：只在模型内：不表示已有现实实现对应、已解释整个历史类别或已通过独立评价；历史解释等级仍需独立证据。三个成员都不在评价族，输出记录不能回答这三类问题；评价接口与解释能力是否保持（LR-F37 的第三层）没有验证。
+版本：PR #579（claude/lr-sigma-review@541412b，LR-F36–F38 之后的版本；本分支已合并该提交）。边界：只在模型内：不表示已有现实实现对应、已解释整个历史类别或已通过独立评价；历史解释等级仍需独立证据。三个成员都不在评价族，输出记录不能回答这三类问题；评价接口与解释能力是否保持（LR-F37 的第三层）没有验证。
 
 LR 建议的裁决：
 
@@ -190,10 +220,10 @@ LR 建议的裁决：
 |---|---|---|---|
 | 描述 | MEASURED | TSCand.v 中 Definition、Fixpoint、Inductive、Record 的个数（只数本文件，不含依赖） | 21 |
 | 观察 | PARTIAL | EF-D1 每个成员观察的组成 | MT1、MTDB：(wr, marks rd) 两列；MSD：sd_hop；MTDA：五项证据。信息损失没有度量 |
-| 组合 | MEASURED | TSOut.v 中 Definition、Fixpoint、Inductive、Record 的个数（输出记录与两个入口） | 24 |
-| 域识别 | MEASURED | 适用关系与合法性检查的代价 | 适用关系只看两项事实是否给出，常数时间；legalb 对 wr 与 rd 各扫描一次，外加每个读一次 wend，O(|rd|·|wr|) |
+| 组合 | MEASURED | 组合算子 TSOut.Out.combine 的分支数（if 一支加 match 的各支）；输出接口的规模另记在 note | 5（TSOut.v 共有 24 个 Definition、Fixpoint、Inductive、Record，这是输出接口的规模，不是组合算子的复杂度） |
+| 域识别 | MEASURED | 适用关系与合法性检查的代价 | 适用关系只看两项事实是否给出，常数时间；legalb 检查两条链（O(m+n)）并对每个读比较一次 wend（O(n·m)，m、n 是写与读的个数），共 O(m+n+mn)；自然数比较按单位代价 |
 | 判定 | PARTIAL | 每个成员判定的代价 | MT1：t1_cross、t1_end 为 O(|rd|·|wr|)；MTDB：alignedb 为 O(|rd|·|wr|)；MTDA：decideAlpha 在给定证据上常数时间；MSD 不计算。证据的获得不计 |
-| 证明 | MEASURED | TSEval.v 与 TSOut.v 中 Theorem、Lemma、Corollary 的个数 | 62 |
+| 证明 | MEASURED | TSEval.v 与 TSOut.v 中 Theorem、Lemma、Corollary 的个数 | 65 |
 
 计数由检查器在当前文件上重算。
 
@@ -201,16 +231,16 @@ LR 建议的裁决：
 
 | 项 | 状态 | 依据 | 内容 |
 |---|---|---|---|
-| `semantics` | PROVED | `TSOut.Out.explain_sys`、`TSOut.Out.v_sys_only_false` | 输入：系统 (W, R) 的 TD-α v1.0 证据与运行属于该系统的证明（仍需要运行）。输出：V_ANSWER false（不能发生）或 V_NO_ANSWER（未决），不会回答「能发生」 |
+| `semantics` | PARTIAL | `TSOut.Out.explain_sys`、`TSOut.Out.v_sys_only_false` | 这是依赖运行的系统证据入口：输入是一个给定运行 r、系统 (W, R) 的 TD-α v1.0 证据与 r 属于该系统的证明；输出 V_ANSWER false（不能发生）或 V_NO_ANSWER（未决），不会回答「能发生」。不依赖执行对象的原生系统评价入口 OPEN |
 | `target_relation` | PROVED | `TSOut.Out.explain_correct`、`TSOut.Out.sys_answer_all`、`TSEval.D1.d1_answer` | 有依据：系统判断给出「不能发生」时为真。不保证不漏：没有判为 Guaranteed 时未决 |
-| `consistency` | PROVED | `TSOut.Out.exec_sys_consistent`、`TSOut.Out.exec_answer_all` | EF-D1 同时有执行级与系统级接口：两者给出的回答相同，且都等于整族的回答。EF-PAIR 没有执行级接口，它的 CQ-PREFIX 不与 Q-CROSS、Q-END 合并；哪些评价指标因此不适用没有登记（OPEN） |
+| `consistency` | PROVED | `TSOut.Out.exec_sys_consistent`、`TSOut.Out.exec_answer_all`、`TSOut.Out.exec_without_sys` | EF-D1 同时有执行级与系统级接口。两者都给出确定回答时回答相同，且都等于整族的回答（exec_sys_consistent）；没有证明 v_exec = v_sys：执行级可以回答而系统级未决（exec_without_sys）。EF-PAIR 没有执行级接口，它的 CQ-PREFIX 不与 Q-CROSS、Q-END 合并；哪些评价指标因此不适用没有登记（OPEN） |
 
 | 字段 | 内容 | 状态 |
 |---|---|---|
 | C1 | 12 个成员的 Profile 类型（TSCand.P）；描述维度见 C7 | PARTIAL |
 | C2 | 执行入口的匿名执行，系统入口的 TD-α 证据（TSOut）；EF-PAIR 的事实 | PARTIAL |
 | C3 | 成员内 sys_i；跨成员组合不定义 | PARTIAL |
-| C4 | 输出记录的判断等于 TSEval 的结果（TSOut.Out.explain_correct） | PARTIAL |
+| C4 | EF-D1 的输出记录的判断等于 TSEval 的结果（TSOut.Out.explain_correct）；EF-PAIR 没有计算的记录 | PARTIAL |
 | C5 | EF-D1 在 D1 上；EF-PAIR 是子域，研究域独立性 REFUTED | PARTIAL |
 | C6 | 六项事实登记了来源、版本、等级与方向；F-SYS 的等级 OPEN，EF-PAIR 的回答都是条件结论 | PARTIAL |
 | C7 | 六维中四维有可重算的度量，观察与判定部分登记 | PARTIAL |

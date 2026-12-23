@@ -34,7 +34,15 @@
 
     Every [Said] is what the member says ([step_said]).  MSD is the only
     member whose judgement is not computed; it never decides an outcome
-    alone here, because whenever it applies MT1 answers.  No axiom. *)
+    alone here, because whenever it applies MT1 answers.
+
+    Scope (TDS-F22).  The record is computed for EF-D1 only; EF-PAIR has no
+    computed record.  It keeps the verdict of the whole family, and the
+    answer of MT1, MTDB and MTDA ([step_complete]), not that of MSD
+    ([sd_not_kept]).  TDS-F23: [exec_sys_consistent] holds when both kinds
+    answer; one may answer while the other is undecided ([exec_without_sys]).
+    The system entry is an entry for system evidence about a given run, not
+    a native system evaluation.  No axiom. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import TSFamily.
@@ -332,6 +340,36 @@ Module Out.
     v_exec (explain q x) = V_ANSWER b -> v_sys (explain q x) = V_ANSWER b' -> b = b'.
   Proof.
     intros E S. apply exec_answer_all in E. apply sys_answer_all in S. rewrite E in S. injection S as ->. reflexivity.
+  Qed.
+
+  (** ** TDS-F22: what the record keeps of each member
+
+      The record covers EF-D1 only.  It keeps the verdict of the whole
+      family ([explain_correct], [explain_iff]).  It keeps the answer of
+      MT1, MTDB and MTDA ([step_complete]); it does not keep the answer of
+      MSD ([sd_not_kept]): MSD answers Q-CROSS on [o_close4], the record
+      says [R_PROPOSITIONAL]. *)
+  Theorem step_complete q x i b : i <> E_SD -> Says1 obj question (fam i) q x b -> exists w, step q x i = Said b w.
+  Proof.
+    intros D. destruct i; [| |contradiction|]; cbn [Says1 fam says alpha]; unfold step.
+    - unfold t1_obs_of, t1_says. destruct (rec_of x); cbn; [intros ->; eexists; reflexivity|contradiction].
+    - unfold tdb_says. destruct (rec_of x) as [e|]; [|contradiction]. intros (-> & A). rewrite A. eexists; reflexivity.
+    - unfold tda_says. destruct (sys_of x) as [s|]; [|contradiction]. intros (-> & G). rewrite G. eexists; reflexivity.
+  Qed.
+
+  Theorem sd_not_kept : Says1 obj question (fam E_SD) CQC o_close4 false /\ step CQC o_close4 E_SD = Unsaid R_PROPOSITIONAL.
+  Proof. split; [exact (proj2 (proj2 close4_out))|reflexivity]. Qed.
+
+  (** TDS-F23: the execution verdict may answer while the system verdict
+      stays undecided; [exec_sys_consistent] is about the case where both
+      answer, it does not say [v_exec = v_sys]. *)
+  Theorem exec_without_sys (s : SysFact JDDomain.skip2) :
+    TDAlphaEntry.decideAlpha _ _ (fst (projT2 s)) <> TDAlpha.Guaranteed ->
+    v_exec (explain CQC (Obj JDDomain.skip2 (Some (lx _ L_skip2)) (Some s))) = V_ANSWER true /\
+    v_sys (explain CQC (Obj JDDomain.skip2 (Some (lx _ L_skip2)) (Some s))) = V_NO_ANSWER.
+  Proof.
+    intros G. unfold explain, entries_of, step, sys_of. cbn.
+    destruct (TDAlphaEntry.decideAlpha _ _ _); [contradiction|]. split; reflexivity.
   Qed.
 
   (** ** TDS54: complete records on raw inputs *)
