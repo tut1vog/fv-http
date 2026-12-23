@@ -428,6 +428,9 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 3. [`hs-ii-b-v1.md`](hs-ii-b-v1.md)：HS-II-B 报告。第 2 节是 `theories/Grammar.v` 对 RFC ABNF 的逐条审计，第 4、6 节是字节层的规范发送方与接收方义务，第 9 节是剩余义务与可信假设清单。定理从 `theories/HSSpec.v` 的 `SpecSends`、`RfcFramesOn`、`spec_sends_covered`、`spec_end`、`hs_h1v3_no` 读起；第 12 节是交叉评审 HS-F10–F13 的整改。
 4. [`hs-ii-c-v1.md`](hs-ii-c-v1.md)：HS-II-C 报告。第 1 节是边界证明实际使用的前提审计，第 3 节是义务与边界正确性的等价，第 5、6 节回答 HS-O7 与 HS-O8，第 10 节是剩余假设与交付给 TD 的理论知识，第 13 节是交叉评审 HS-F14–F17 的整改。定理从 `theories/HSRecv.v` 的 `SpecFrames`、`frames_end`、`frames_on_iff`、`be_spec_frames`、`hs_h1v4_no` 读起。
 5. [`hs-iii-a-v1.md`](hs-iii-a-v1.md)：HS-III-A 报告。第 1 节是可复用执行语义的盘点，第 2 节是 RFC 关于请求生命周期与连接管理的义务清单，第 3、4 节是执行域与观察映射，第 7 节是可达状态上的边界不变量，第 8 节是条件的三层登记与 `PrefixStable` 的独立性（已证）与必要性（未证），第 11 节是剩余义务与交付给 TD 的理论知识，第 14 节是交叉评审 HS-F18–F22 的整改。定理从 `theories/HSExec.v` 的 `XStep`、`XReader`、`x_boundary`、`xpi`、`hs_h1v5_no` 读起。
+6. [`hs-iii-b-v1.md`](hs-iii-b-v1.md)：HS-III-B 报告。第 1 节是 RFC 完整性与增量处理义务的形式化读法，第 2 节是三类生命周期事件，第 7 节是 `PrefixStable` 的削弱，第 8 节是只凭完整性义务得到边界保证的主结果，第 11 节是条件来源、剩余义务与交付给 TD 的理论知识，第 14 节是交叉评审 HS-F23–F27 的整改。定理从 `theories/HSLife.v` 的 `frames_prefix_unique`、`CommitsComplete`、`y_boundary`、`hs_h1v6_no`、`x_in_h1v6` 读起。
+7. [`hs-iii-c-v1.md`](hs-iii-c-v1.md)：HS-III-C 报告。第 1 节是独立核对的规范义务清单，第 2 节是五件事分别表示的对照表，第 3 节是连接生命周期事件，第 5 节是消费边界与报文边界的对齐，第 7 节是两条义务推出提交义务及 (A) 单独不够的反面见证，第 10 节是条件的三层登记、剩余义务与交付给 TD 的理论知识，第 13 节是交叉评审 HS-F28–F32 的整改。定理从 `theories/HSConn.v` 的 `ClaimsComplete`、`ConsumesClaimOn`、`claims_commits_complete_on`、`z_boundary_on`、`hs_h1v7_on_no` 读起。
+8. [`hs-iii-d-v1.md`](hs-iii-d-v1.md)：HS-III-D 报告，也是 HS-III 的阶段性总结。第 1 节是与逻辑消费有关的规范义务，第 2 节是四个位置，第 3 节是分帧语义对逻辑消费的定义，第 8 节是主结果，第 9 节是 H1-v8 的 NO 与预读见证，第 11 节是已证性质、规范解释与额外假设三张表。定理从 `theories/HSCons.v` 的 `cbuf`、`CStep`、`framing_gives_obligations`、`c_boundary`、`hs_h1v8_no` 读起。
 <!-- END entry guide-paths -->
 
 
