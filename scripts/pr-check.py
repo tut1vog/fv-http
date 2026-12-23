@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Every check of the repository but the VST builds, nginx-e2e and
-`validation`, on the author's machine (docs/ci.md §11).  Run it before a pull
-request is merged into main; work saved on a branch needs only the checks of
-what it changed.
+`validation`, on the author's machine (docs/ci.md §11).  Run it before
+opening or updating a pull request.
 
   python3 scripts/pr-check.py              inside `nix develop`: scripts/build.sh, then every check
   python3 scripts/pr-check.py --full       the same, skipping and reusing nothing
@@ -11,10 +10,10 @@ what it changed.
   python3 scripts/pr-check.py --list
 
 A pass of all groups on a clean tree is recorded as an empty commit whose
-message names the tree (RECORD).  CI refuses a pull request that does not end
-in such a commit, and repeats only the group `static` there;
-scripts/hooks/pre-push asks for the record on a push to main, not on other
-branches.  CI runs every group once a day.
+message names the tree (RECORD).  scripts/hooks/pre-push refuses a branch
+that does not end in such a commit, and CI checks the same on the pull
+request, where it repeats only the group `static`.  CI runs every group once
+a day.
 
 HEAD must contain the current origin/main.  A failing `block` command fails
 the run: the compiler, the axioms, the freezes, the proof audits, the

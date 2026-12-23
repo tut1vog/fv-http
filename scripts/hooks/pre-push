@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# A push to main needs a pass of scripts/pr-check.py on its content, recorded
-# in its last commit.  A push to any other branch does not: work on it is saved
-# as it is, and CI asks for the record on the pull request that merges it into
-# main (docs/ci.md section 11).  This only reads the record.
+# Refuse to push a branch whose content scripts/pr-check.py has not passed.
+# The pass is recorded in the branch's last commit; this only reads it.
 # scripts/build.sh turns the hook on (CONTRIBUTING.md).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -10,13 +8,10 @@ bad=0
 while read -r _ sha ref _; do
   case $ref in refs/heads/*) ;; *) continue ;; esac
   [ -n "${sha//0/}" ] || continue        # a deletion
-  if [ "$ref" = refs/heads/main ]; then
-    python3 scripts/pr-check.py --verify "$sha" || bad=1
-  elif ! python3 scripts/pr-check.py --verify "$sha" > /dev/null; then
-    echo "pre-push: ${ref#refs/heads/} has no record of a full check: fine for a branch, needed before it is merged into main" >&2
-  fi
+  python3 scripts/pr-check.py --verify "$sha" || bad=1
 done
 [ "$bad" = 0 ] || {
   echo "pre-push: commit, merge origin/main, then run:  nix develop --command python3 scripts/pr-check.py" >&2
+  echo "pre-push: to save unfinished work on a branch without a pull request:  git push --no-verify" >&2
   exit 1
 }

@@ -40,9 +40,8 @@ nix develop .#vst --command bash implementations/curl/setup.sh && nix develop .#
 
 ## 提交前
 
-- **研究分支随时推送。** 每条研究线默认提交并推送到自己的长期分支，推送前只跑与改动相关的检查（例如 `make check-td`、`pr-check.py <组>`），不要求完整检查记录，也不因 main 有更新而重跑。只在关键节点合并到 main：阶段闭合或冻结、其他研究线需要这部分成果，或研究负责人要求。
-- **合并到 main 之前做一次完整检查，在本地跑完，不依赖 CI。** 提交改动，合并最新的 main，再运行 `nix develop --command python3 scripts/pr-check.py`。它编译全部证明，检查公理、冻结、审计、登记表与文档；通过后自动加一条空提交作为记录。然后推送、开 PR（[`docs/ci.md`](docs/ci.md) 第 11 节）。
-- 没有通过记录的 PR 在 CI 上会失败，不能合并。仓库自带的 pre-push hook 只拒绝把没有记录的内容直接推送到 main，推送其他分支时只提示；`scripts/build.sh` 与 `pr-check.py` 运行时自动启用它。
+- **能在本地自查的，提交前在本地跑完，不依赖 CI。** 提交改动，合并最新的 main，再运行 `nix develop --command python3 scripts/pr-check.py`。它编译全部证明，检查公理、冻结、审计、登记表与文档；通过后自动加一条空提交作为记录。然后推送、开 PR（[`docs/ci.md`](docs/ci.md) 第 11 节）。
+- 仓库自带的 pre-push hook 会拒绝没有通过记录的分支，`scripts/build.sh` 与 `pr-check.py` 运行时自动启用它。还没做完、只想保存进度时用 `git push --no-verify`；没有记录的 PR 在 CI 上会失败。
 - PR 上的 CI 约 1 分钟，通过就可以合并。VST、`nginx-e2e` 与 `validation` 在合并后的 main 上运行：**改到它们的输入时，合并后要查看那次 main 运行；main 变红时先修好，再合并下一个改到同一处的 PR。**
 - 列为“reported”的项目不让脚本失败，但会让每日运行失败，应在同一个 PR 中修正。
 - 新增文件在 [`docs/structure.md`](docs/structure.md) 中加一行说明。
