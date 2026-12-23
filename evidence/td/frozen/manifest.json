@@ -1,7 +1,7 @@
 {
  "schema": "td-frozen/1",
  "version": "TD-α v1.0",
- "status": "冻结候选：待研究负责人确认与 TD80 的 TD、JDC 验收；PR 554 的内容合并到 main 不代表冻结或验收，冻结提交在确认时登记",
+ "status": "冻结候选，冻结条件见研究负责人 2026-12-23 的验收：数学核心通过；TD-F40、TD-F41 整改与 JDC 复核完成后冻结，以最终合并提交为基线。目前 TD-F40、TD-F41 已整改，JDC 复核（TD80-B）对 PR 554 的 efe3e4fc 给出通过，最终检查（TD80-A）是合并的前提；通过后，PR 556 合入 main 的合并提交即冻结基线，标签 td-alpha-v1.0",
  "contract": "jdc-contract/1.1",
  "report": "docs/td-v1.0.md",
  "entry": [
