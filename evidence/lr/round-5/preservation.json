@@ -1,0 +1,91 @@
+{
+ "structures": [
+  "不交并",
+  "成对观察",
+  "降积（同一对象）",
+  "商"
+ ],
+ "properties": [
+  {
+   "id": "LH-05",
+   "property": "表达能力",
+   "cells": [
+    "保持，每个子理论单射嵌入",
+    "保持，并增加关联",
+    "不变",
+    "只保持列明的答案"
+   ],
+   "premise": "标签相等可判定",
+   "theorems": [
+    "LRHet.emb_inj",
+    "LRHet.tuple_exact",
+    "LRHet.red_same",
+    "LRHet.keeps_split"
+   ]
+  },
+  {
+   "id": "LH-06",
+   "property": "单向可靠性",
+   "cells": [
+    "保持，充要",
+    "保持",
+    "保持",
+    "被保留的判断照旧"
+   ],
+   "premise": "回答同一个问题 Q",
+   "theorems": [
+    "LRHet.union_sound",
+    "LRHet.all_splits",
+    "LRHet.red_same"
+   ]
+  },
+  {
+   "id": "LH-07",
+   "property": "完整等价性",
+   "cells": [
+    "每个对象都有适用且完整的子理论时保持",
+    "对成对的问题完整",
+    "能判断有没有共同对象",
+    "对列明的答案保持"
+   ],
+   "premise": "覆盖；否则有对象得不到回答",
+   "theorems": [
+    "LRHet.union_decides",
+    "LRHet.tuple_exact",
+    "LRHet.red_empty",
+    "LRHet.keeps_split"
+   ]
+  },
+  {
+   "id": "LH-08",
+   "property": "可判定性",
+   "cells": [
+    "另需标签可列出、适用关系可判定",
+    "不能由各自可判定得到",
+    "为空与否不能由各自可判定得到",
+    "给出可计算的公共表示时保持"
+   ],
+   "premise": "见 LI-109、LI-110、LI-127",
+   "theorems": [
+    "LRHet.union_decides",
+    "LRHet.oracle_family",
+    "LRHet.joint_undecidable"
+   ]
+  },
+  {
+   "id": "LH-09",
+   "property": "组合能力（逐步续算）",
+   "cells": [
+    "另需下一步的标签由当前标签与观察决定",
+    "各分量可续算即可",
+    "没有研究",
+    "另需操作与商相容"
+   ],
+   "premise": "操作处处可用；有前提时未决（LI-129）",
+   "theorems": [
+    "LRHet.switch_breaks",
+    "LRHet.common_nerode"
+   ]
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks of the literature review and theoretical positioning (docs/lr-v1.md,
-LR01-LR10, docs/lr-v2.md, LR11-LR20, docs/lr-v3.md, LR21-LR30, and
-docs/lr-v4.md, LR31-LR40) against their registries evidence/lr/round-*/*.json.
+LR01-LR10, docs/lr-v2.md, LR11-LR20, docs/lr-v3.md, LR21-LR30,
+docs/lr-v4.md, LR31-LR40, and docs/lr-v5.md, LR41-LR50) against their registries evidence/lr/round-*/*.json.
 
   - every entry fills its fields, every identifier is used once, and every
     level, novelty and kind of access is a registered value;
@@ -35,6 +35,10 @@ docs/lr-v4.md, LR31-LR40) against their registries evidence/lr/round-*/*.json.
     the matrix gives each object a verdict on each tool; LR31-LR40 and the
     four questions are answered; advice to TD and JD names
     registered relations and the ruling on it;
+  - round 5: every external theory gives its own question and conditions; a
+    REFUTED relation names its witness as well; every structure is judged for
+    every property and every tool for every object; LR41-LR50, the five
+    questions and the final one are answered;
   - the report names every claim, correspondence and reference, and gives
     each correspondence its registered level and each claim its novelty.
 
@@ -651,9 +655,132 @@ def before4():
     return set().union(*(identifiers(r[0]) for r in (load(), load2(), load3())))
 
 
+DIR5, DOC5 = "evidence/lr/round-5", "docs/lr-v5.md"
+NAMES5 = ["bibliography", "theory-objects", "combination", "common-abstraction", "preservation", "applicability", "decisions"]
+TASKS5 = {f"LR{i}" for i in range(41, 51)} | {"Q1", "Q2", "Q3", "Q4", "Q5", "FINAL"}
+FIELDS5 = {
+    "bibliography": FIELDS4["bibliography"] + ["original", "conditions"],
+    "objects": ["id", "object", "symbol", "formal", "meaning", "duty"],
+    "labels": ["id", "source", "example", "use", "verdict_task", "explain_task"],
+    "implications": FIELDS4["implications"],
+    "conditions": ["id", "question", "condition", "theorems", "note"],
+    "stages": ["id", "step", "adds", "keeps", "loses"],
+    "properties": ["id", "property", "cells", "premise", "theorems"],
+    "matrix": FIELDS4["matrix"],
+    "answers": FIELDS4["answers"],
+    "advice": ["id", "to", "item", "proposal", "evidence"],
+}
+
+
+def load5():
+    return {n: json.loads(read(f"{DIR5}/{n}.json")) for n in NAMES5}, read(DOC5)
+
+
+def check5(reg, doc, earlier):
+    """Round 5: every external theory says its own question and conditions,
+    every relation has a theorem or says what is missing, every structure is
+    judged for every property, and the report has each row as registered."""
+    errs = []
+    err = errs.append
+    com, app, dec, pre = reg["combination"], reg["applicability"], reg["decisions"], reg["preservation"]
+    part = {"bibliography": reg["bibliography"]["references"], "objects": reg["theory-objects"]["objects"],
+            "labels": reg["theory-objects"]["labels"], "implications": com["implications"],
+            "conditions": reg["common-abstraction"]["conditions"], "stages": reg["common-abstraction"]["stages"],
+            "properties": pre["properties"], "matrix": app["matrix"], "answers": dec["answers"], "advice": dec["advice"]}
+    for k, xs in part.items():
+        for x in xs:
+            for f in FIELDS5[k]:
+                if x.get(f) in (None, "", [], {}):
+                    err(f"{k} {x.get('id', '?')}: {f} is missing or empty")
+    if errs:
+        return errs
+
+    flat = [x["id"] for xs in part.values() for x in xs]
+    for i in sorted({i for i in flat if flat.count(i) > 1 or i in earlier}):
+        err(f"{i}: used twice")
+    every = set(flat) | earlier | {n["id"] for n in dec["next"]}
+
+    def among(who, xs):
+        for i in xs:
+            if i not in every:
+                err(f"{who}: {i} is not registered")
+
+    named = [(x["id"], x["theorems"]) for k in ("implications", "conditions", "properties") for x in part[k]]
+    named += [("combination: method", com["method"]["theorems"])] + [(r["name"], [r["theorem"]]) for r in com["readings"]]
+    for who, ts in named:
+        for t in ts:
+            if not known(t):
+                err(f"{who}: no such theorem or file: {t}")
+    for b in part["bibliography"]:
+        if b["access"] not in ACCESS or b["kind"] not in KINDS or not b["link"].startswith("https://"):
+            err(f"{b['id']}: unknown access or kind, or no stable link")
+    for b in reg["bibliography"]["reused"]:
+        among("reused", [b["ref"]])
+    for x in reg["bibliography"]["queries"]:
+        among(x["id"], x["kept"])
+    for x in part["implications"]:
+        among(x["id"], x["sources"])
+        s = x["status"]
+        if s not in com["status"]:
+            err(f"{x['id']}: unknown status {s}")
+        if (s in {"PROVED", "REFUTED"}) != bool(x["theorems"]):
+            err(f"{x['id']}: {s} {'names a theorem' if x['theorems'] else 'names no theorem'}")
+        if s == "OPEN" and x["premises"] in NOTHING:
+            err(f"{x['id']}: OPEN does not say what is missing")
+        if s == "REFUTED" and x["witness"] in NOTHING:
+            err(f"{x['id']}: REFUTED without its witness")
+    for x in part["properties"]:
+        if len(x["cells"]) != len(pre["structures"]):
+            err(f"{x['id']}: not one answer for each structure")
+    for x in part["matrix"]:
+        if len(x["verdicts"]) != len(app["tools"]) or not set(x["verdicts"]) <= set(app["verdicts"]):
+            err(f"{x['id']}: not one known verdict for each tool")
+    if missing := TASKS5 - {x["task"] for x in dec["answers"]}:
+        err(f"no answer for {', '.join(sorted(missing))}")
+    for x in part["answers"] + part["advice"]:
+        among(x["id"], x["evidence"])
+    for x in part["advice"]:
+        if x["to"] not in {"TD", "JD"}:
+            err(f"{x['id']}: advice to {x['to']}")
+    judged = [i for x in dec["assessments"] for i in x["items"]]
+    for x in part["implications"]:
+        if judged.count(x["id"]) != (x["status"] in {"PROVED", "REFUTED"}):
+            err(f"{x['id']}: {x['status']}, assessed {judged.count(x['id'])} times")
+    for x in dec["assessments"]:
+        errs.extend(novelty_errors(x["items"][0], x, dec["independent_review"]))
+
+    row = {}
+    for m in re.finditer(r"^\| (L[A-Z]-\d+) \|.*$", doc, re.M):
+        row.setdefault(m[1], m[0])
+    shown = {"implications": ["left", "right", "status", "premises", "witness"], "objects": ["symbol", "duty"],
+             "labels": ["use", "verdict_task", "explain_task"], "conditions": ["condition"], "stages": ["keeps", "loses"],
+             "properties": ["cells", "premise"], "matrix": ["verdicts"], "answers": ["answer"], "advice": ["proposal"],
+             "bibliography": ["original", "conditions", "problem", "transfer", "obstacle"]}
+    for k, xs in part.items():
+        for x in xs:
+            if x["id"] not in row:
+                err(f"{x['id']}: {DOC5} has no row for it")
+                continue
+            for f in shown[k]:
+                v = " | ".join(x[f]) if isinstance(x[f], list) else x[f]
+                if f"| {v} |" not in row[x["id"]]:
+                    err(f"{x['id']}: {DOC5} does not give {v}")
+    for m in re.finditer(r"\bL[A-Z]-\d+\b", doc):
+        if m[0] not in every:
+            err(f"{DOC5}: {m[0]} is not registered")
+    for m in re.finditer(r"`((?:LR|TD|JD|JC)\w+\.\w+)`", doc):
+        if not known(m[1]):
+            err(f"{DOC5}: no such theorem {m[1]}")
+    return sorted(set(errs), key=errs.index)
+
+
+def before5():
+    return before4() | identifiers(load4()[0])
+
+
 def main():
     errs = check(*load()) + check2(*load2(), load()[0]) + check3(*load3(), load()[0], load2()[0]) \
-        + check4(*load4(), before4())
+        + check4(*load4(), before4()) + check5(*load5(), before5())
     for e in errs:
         print("FAIL", e)
     if not errs:
@@ -669,6 +796,9 @@ def main():
         reg, _ = load4()
         print(f"OK {len(reg['correspondence']['implications'])} implications, {len(reg['bibliography']['references'])} references, "
               f"{len(reg['decisions']['advice'])} proposals in round 4")
+        reg, _ = load5()
+        print(f"OK {len(reg['combination']['implications'])} implications, {len(reg['bibliography']['references'])} references, "
+              f"{len(reg['decisions']['advice'])} proposals in round 5")
     return bool(errs)
 
 

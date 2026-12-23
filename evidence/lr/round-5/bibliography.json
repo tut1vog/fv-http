@@ -1,0 +1,334 @@
+{
+ "references": [
+  {
+   "id": "LB-58",
+   "title": "The Reduced Product of Abstract Domains and the Combination of Decision Procedures",
+   "authors": "P. Cousot, R. Cousot, L. Mauborgne",
+   "year": "2011",
+   "venue": "FoSSaCS 2011",
+   "identifier": "doi 10.1007/978-3-642-19805-2_31",
+   "link": "https://cs.nyu.edu/~pmc309/publications.www/CousotCousotMauborgne-FoSSaCS11-LNCS6604.pdf",
+   "direction": "降积；理论组合",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "定义 1–3",
+    "定理 2、4、5",
+    "例 5",
+    "第 2.7、5、6 节"
+   ],
+   "original": "SMT 求解器组合判定过程与静态分析组合抽象域，是不是同一件事",
+   "conditions": "各抽象域抽象同一个具体语义；逻辑一侧还要求签名不相交、有等词，完备性要稳定无穷等附加条件",
+   "problem": "多个理论描述同一个对象时，怎样交换信息",
+   "transfer": "可以：要求同一个具体域，降积就是取交再收紧（LRHet.red_same、red_least）。去掉附加条件后只剩可靠",
+   "obstacle": "逐对收紧不一定达到最小（定理 4）；它收紧的是对同一个对象的描述，不恢复系统中哪些结论同时出现（LRHet.http_correlation）"
+  },
+  {
+   "id": "LB-59",
+   "title": "Decidability and Undecidability Results for Nelson-Oppen and Rewrite-Based Decision Procedures",
+   "authors": "M. P. Bonacina, S. Ghilardi, E. Nicolini, S. Ranise, D. Zucchelli",
+   "year": "2006",
+   "venue": "IJCAR 2006",
+   "identifier": "hdl 2434/23651",
+   "link": "https://scispace.com/pdf/decidability-and-undecidability-results-for-nelson-oppen-and-cb4qajgf6t.pdf",
+   "direction": "理论组合",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT_VIA_SUMMARY",
+   "locations": [
+    "定理 3.1、3.2"
+   ],
+   "original": "两个理论各自可判定，合起来是否仍可判定",
+   "conditions": "定理 3.1（不可判定）：签名不相交；T₁ 可判定，但在无穷模型中的可满足性不可判定；T₂ 协调、可判定、没有有穷模型。定理 3.2（可判定）：两者的签名有穷且不相交，都强 ∃∞ 可判定",
+   "problem": "每个子理论都可判定，联合评价是否也可判定",
+   "transfer": "作为警告可以：即使没有共享符号，也不能由各自可判定推出联合可判定。LRHet.joint_undecidable 在本仓库的框架里给出同样的现象",
+   "obstacle": "对象是一阶理论的可满足性，不是执行上的性质；我们没有把子理论写成一阶理论"
+  },
+  {
+   "id": "LB-60",
+   "title": "Complementation in Abstract Interpretation",
+   "authors": "A. Cortesi, G. Filé, R. Giacobazzi, C. Palamidessi, F. Ranzato",
+   "year": "1997",
+   "venue": "ACM TOPLAS 19(1)（作者稿）",
+   "identifier": "hdl 11577/2960905",
+   "link": "https://research.unipd.it/retrieve/e14fb267-b3d5-3de1-e053-1705fe0ac030/c-ready.pdf",
+   "direction": "域分解",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "定理 3.6",
+    "定义 3.8、4.1",
+    "命题 4.7"
+   ],
+   "original": "已有一个抽象域，去掉其中某个已知部分后，最少还剩什么",
+   "conditions": "具体域满足交连续；分解是对降积而言的，各因子都抽象同一个具体域",
+   "problem": "提取出公共部分之后，各子理论还要保留什么局部信息",
+   "transfer": "思想可以：补就是「公共部分之外的最少信息」。对观察诱导的划分，问题变为找一个局部扩展，使它与公共观察合起来恰好等于原观察",
+   "obstacle": "划分不一定有唯一的最小补：补的唯一性来自全部闭包算子的格，只取划分时没有这一保证"
+  },
+  {
+   "id": "LB-61",
+   "title": "Refining and Compressing Abstract Domains",
+   "authors": "R. Giacobazzi, F. Ranzato",
+   "year": "1997",
+   "venue": "ICALP 1997",
+   "identifier": "hdl 11577/182290",
+   "link": "https://research.unipd.it/bitstream/11577/182290/1/published-paper-springer.pdf",
+   "direction": "域精化；析取完备化",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "定义 3.1、3.2",
+    "命题 3.5",
+    "定理 4.7、4.8"
+   ],
+   "original": "怎样统一描述「加信息」的域变换，以及何时存在最简单的逆",
+   "conditions": "精化是单调、扩张的算子；存在最简单的逆要求提升序上的可逆性",
+   "problem": "公共抽象是否会丢信息，何时能找到更小而等价的表示",
+   "transfer": "思想可以：先精化再压缩，压缩不丢信息的条件写得很清楚。对应 LRHet.keeps_split、stages",
+   "obstacle": "全部在一个固定的具体域之内；没有讨论不同具体域的子理论"
+  },
+  {
+   "id": "LB-62",
+   "title": "Combination of Abstractions in the ASTRÉE Static Analyzer",
+   "authors": "P. Cousot, R. Cousot, J. Feret, L. Mauborgne, A. Miné, D. Monniaux, X. Rival",
+   "year": "2006",
+   "venue": "ASIAN 2006",
+   "identifier": "doi 10.1007/978-3-540-77505-8_23",
+   "link": "https://www.di.ens.fr/~rival/papers/asian06.pdf",
+   "direction": "多域抽象解释",
+   "kind": "ORIGINAL",
+   "access": "FULL_TEXT",
+   "locations": [
+    "第 5.2 节",
+    "第 6 节",
+    "第 7.2 节",
+    "第 8 节前「Restricting Reduction」"
+   ],
+   "original": "几十个抽象域怎样在一个分析器里协作，并且可以逐个增加",
+   "conditions": "所有域共享同一个程序语义；域之间只经公共的通信接口交换约束；拓宽之后的收紧只能沿层次向下",
+   "problem": "能否先有独立的子理论，再逐步加上信息交换",
+   "transfer": "最接近渐进路线的工程先例：域可以逐个加入，先独立运行，再增加收紧",
+   "obstacle": "它们共享同一个具体语义，而 TD-Σ 的子理论不共享；任意收紧会破坏终止，加入信息交换需要另行论证"
+  },
+  {
+   "id": "LB-63",
+   "title": "The Reduced Relative Power Operation on Abstract Domains",
+   "authors": "R. Giacobazzi, F. Ranzato",
+   "year": "1999",
+   "venue": "Theoretical Computer Science",
+   "identifier": "doi 10.1016/S0304-3975(98)00194-7",
+   "link": "https://portal.mardi4nfdi.de/wiki/Publication:1285656",
+   "direction": "降基数幂",
+   "kind": "ORIGINAL",
+   "access": "METADATA_ONLY",
+   "locations": [
+    "题录；内容经 LB-51 第 2.3 节"
+   ],
+   "original": "怎样表示「如果前者是 a，则后者是 b」这样的依赖",
+   "conditions": "指数域要有限，拓宽才能逐点进行（LB-51 第 2.3 节）；一般形式要给定具体对象的组合算子",
+   "problem": "两个子理论的结论怎样保留关联",
+   "transfer": "可以，对观察诱导的抽象就是成对观察的像：LRHet.power_is_tuple",
+   "obstacle": "指数域无限时要另行限制；只读到综述的介绍，没有读到原文"
+  },
+  {
+   "id": "LB-64",
+   "title": "Optimal Domains for Disjunctive Abstract Interpretation",
+   "authors": "R. Giacobazzi, F. Ranzato",
+   "year": "1998",
+   "venue": "Science of Computer Programming 32",
+   "identifier": "doi 10.1016/S0167-6423(97)00034-8",
+   "link": "https://www.research.unipd.it/handle/11577/140664",
+   "direction": "析取完备化",
+   "kind": "ORIGINAL",
+   "access": "METADATA_ONLY",
+   "locations": [
+    "题录与摘要"
+   ],
+   "original": "保留「或」的抽象域代价很大，最少要从哪些元素生成",
+   "conditions": "求析取完备化的最小生成域；多数情形下存在",
+   "problem": "一个对象有多个可能解释时，怎样都保留下来",
+   "transfer": "观察的像本身就是「可能值的集合」，已经是析取的；不需要另做",
+   "obstacle": "只读到摘要；没有核对它的存在条件"
+  },
+  {
+   "id": "LB-65",
+   "title": "Comorphism-Based Grothendieck Logics",
+   "authors": "T. Mossakowski",
+   "year": "2002",
+   "venue": "MFCS 2002",
+   "identifier": "doi 10.1007/3-540-45687-2_49",
+   "link": "https://link.springer.com/chapter/10.1007/3-540-45687-2_49",
+   "direction": "不交并",
+   "kind": "ORIGINAL",
+   "access": "METADATA_ONLY",
+   "locations": [
+    "题录与摘要"
+   ],
+   "original": "多个逻辑怎样组成一个异构规约，并且仍能做证明",
+   "conditions": "给定一张逻辑（institution）与翻译（comorphism）的图；证明演算的完备性要求模型的合并性质",
+   "problem": "独立的子理论怎样组成一族",
+   "transfer": "最接近的成熟理论：带标签的不交并，再加上理论之间的翻译。没有翻译时就是不交并",
+   "obstacle": "我们的子理论没有写成 institution：缺少签名、语句与模型之间的统一满足关系；具体的合并条件没有读到"
+  },
+  {
+   "id": "LB-66",
+   "title": "Introducing H, an Institution-Based Formal Specification and Verification Language",
+   "authors": "R. Diaconescu",
+   "year": "2019",
+   "venue": "arXiv 预印本（综述）",
+   "identifier": "arXiv 1908.09868",
+   "link": "https://arxiv.org/pdf/1908.09868",
+   "direction": "不交并",
+   "kind": "SURVEY",
+   "access": "FULL_TEXT",
+   "locations": [
+    "第 3.1 节"
+   ],
+   "original": "怎样使用多个逻辑而不把它们并成一个逻辑",
+   "conditions": "各逻辑已是 institution，翻译已给出",
+   "problem": "应当先统一，还是允许各理论保留自己的语言",
+   "transfer": "可以作为方法上的先例：「不把所有逻辑的特性并入一个形式体系，而是经逻辑与翻译的图把它们组织起来」",
+   "obstacle": "说明的是组织方式，不说明公共抽象怎样得到"
+  },
+  {
+   "id": "LB-67",
+   "title": "Heterogeneous Theories and the Heterogeneous Tool Set",
+   "authors": "T. Mossakowski",
+   "year": "2005",
+   "venue": "Dagstuhl Seminar Proceedings 04391",
+   "identifier": "doi 10.4230/DagSemProc.04391.7",
+   "link": "https://drops.dagstuhl.de/entities/document/10.4230/DagSemProc.04391.7",
+   "direction": "不交并",
+   "kind": "ORIGINAL",
+   "access": "METADATA_ONLY",
+   "locations": [
+    "题录与摘要"
+   ],
+   "original": "多逻辑理论的工具支持",
+   "conditions": "同 LB-65",
+   "problem": "统一的提交接口能否做成工具",
+   "transfer": "有先例：Hets 对每个逻辑保留自己的证明器",
+   "obstacle": "同 LB-65；只读到摘要"
+  }
+ ],
+ "reused": [
+  {
+   "ref": "LB-51",
+   "problem": "积、降积、降基数幂各自保留什么",
+   "transfer": "已用：第 2.1 至 2.3 节的定义；笛卡尔积「不比逐个分析再取合取得到更多」",
+   "obstacle": "综述只讨论同一个具体域上的积"
+  },
+  {
+   "ref": "LB-06",
+   "problem": "不交并上最粗的可续算观察怎样得到",
+   "transfer": "已用：LRHet.common_nerode 是 LRCorr.nerode_coarsest 在不交并上的实例",
+   "obstacle": "要求操作处处可用；读操作有前提，见 LI-80"
+  },
+  {
+   "ref": "LB-54",
+   "problem": "「没有回答」能否与任何回答合并",
+   "transfer": "同一现象：可合并的关系不传递（LRHet.no_common）",
+   "obstacle": "解决办法不同：我们可以把「没有回答」当作一个值"
+  }
+ ],
+ "queries": [
+  {
+   "id": "LS-49",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "降积",
+   "keywords": "Cousot Mauborgne \"The Reduced Product of Abstract Domains and the Combination of Decision Procedures\" FoSSaCS 2011 pdf",
+   "kept": [
+    "LB-58"
+   ]
+  },
+  {
+   "id": "LS-50",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "降基数幂",
+   "keywords": "Giacobazzi Ranzato \"The reduced relative power operation on abstract domains\" Theoretical Computer Science reduced cardinal power pdf",
+   "kept": [
+    "LB-63",
+    "LB-51"
+   ]
+  },
+  {
+   "id": "LS-51",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "域分解",
+   "keywords": "Cortesi Filé Giacobazzi Palamidessi Ranzato \"Complementation in abstract interpretation\" domain decomposition; \"A unifying view of abstract domain design\" refinement",
+   "kept": [
+    "LB-60",
+    "LB-61"
+   ]
+  },
+  {
+   "id": "LS-52",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "析取完备化",
+   "keywords": "Giacobazzi Ranzato \"Optimal domains for disjunctive abstract interpretation\" disjunctive completion least disjunctive basis pdf",
+   "kept": [
+    "LB-64",
+    "LB-61"
+   ]
+  },
+  {
+   "id": "LS-53",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "理论组合",
+   "keywords": "Bonacina Ghilardi Nicolini Ranise Zucchelli \"Decidability and undecidability results for Nelson-Oppen and rewrite-based decision procedures\" combination of disjoint theories",
+   "kept": [
+    "LB-59"
+   ]
+  },
+  {
+   "id": "LS-54",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "不交并",
+   "keywords": "Grothendieck institution heterogeneous specification Mossakowski Diaconescu disjoint union of logics indexed institution comorphisms Hets arXiv",
+   "kept": [
+    "LB-65",
+    "LB-66",
+    "LB-67"
+   ]
+  },
+  {
+   "id": "LS-55",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "多域抽象解释",
+   "keywords": "Rice \"Algorithm Selection Problem\" OR \"combining abstract domains\" multi-domain abstract interpretation Astrée \"Combination of abstractions in the ASTRÉE static analyzer\" pdf",
+   "kept": [
+    "LB-62"
+   ]
+  },
+  {
+   "id": "LS-56",
+   "date": "2026-12-23",
+   "engine": "WebSearch（通用网页检索）",
+   "mode": "standard",
+   "direction": "理论组合",
+   "keywords": "combining abstract interpreters \"Gulwani\" \"Tiwari\" \"Combining Abstract Interpreters\" logical product disjoint convex stably infinite theories",
+   "kept": [
+    "LB-58"
+   ]
+  }
+ ],
+ "limits": [
+  "LB-58、LB-59 的全文经网页摘要工具读取，定理编号与条件来自摘要，没有逐字核对原文",
+  "LB-63、LB-64、LB-65、LB-67 只读到题录或摘要",
+  "定向检索，没有系统的引用追踪；没有找到「HTTP 异构理论族」的先例，不说明不存在"
+ ]
+}
