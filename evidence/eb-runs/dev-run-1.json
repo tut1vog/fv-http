@@ -25,11 +25,44 @@
    "digest": "e56dfaf8454d47c503db71e8301443641e16f4b884306e92221eba1cda522320",
    "covers": "第一编码者提交的全部内容（eb-bundle/3，16 个条目），lifecycle 除外",
    "status": "SEALED"
+  },
+  {
+   "stage": "SEGMENTATION",
+   "coder": "P-ENB",
+   "grade": "DEVELOPMENT",
+   "labels": "POSSIBLE",
+   "at": "2026-12-23",
+   "scheme": "eb-commit/2",
+   "digest": "e0de24c55cd529705d4709f86f66c6099d1b4e924d1d2192953b67f3f2b78a45",
+   "covers": "第二编码者的切分（eb-segmentation/1）",
+   "status": "SEALED",
+   "checked": "保管者用随机数重算，与公布的摘要一致"
   }
  ],
  "pending": [
-  "第二编码者的切分承诺（EB46 起，另一个隔离的会话）",
   "第二编码者的编码承诺",
-  "双方承诺公布后：公开盐、随机数与两份内容，核对承诺，运行 eb_freeze.py analyse"
+  "双方承诺公布后：公开盐、随机数与内容，核对承诺，运行 eb_freeze.py analyse"
+ ],
+ "deviations": [
+  {
+   "by": "P-ENB",
+   "what": "模型标识在会话中途由 Claude Opus 5.6 变为 Claude Opus 5.5，以后者登记"
+  },
+  {
+   "by": "P-ENB",
+   "what": "切分阅读时，PDF 双栏排版与 grep 定位使第二编码者看到了可读范围之外的片段与标题，其中包括与可读章节同级的「Moving beyond 400 Bad Request」一节（第二编码者当作下级小节读了）。第二编码者登记这些内容没有用于切分；第二阶段的可读范围说明已写明该节不在范围内"
+  },
+  {
+   "by": "P-EB",
+   "what": "第一编码者为确定章节边界，也看到过四处可读范围之外的内容，同样包括「Moving beyond 400 Bad Request」的开头；没有用于编码"
+  },
+  {
+   "by": "CUSTODIAN",
+   "what": "冻结程序 eb_freeze.py package 的第二阶段材料包只按带引文的事实给出位置；一个报告由两个现象共用时，位置只归到其中一个，没有引文的条目也就没有位置。保管者按登记的报告补齐了每个条目的位置（含不能提供的来源，标为不可读），引文不变；冻结程序的泄漏检查通过。这样两名编码者看到的报告位置相同"
+  },
+  {
+   "by": "CUSTODIAN",
+   "what": "隔离靠规则约束，不是技术隔离：第二编码者的会话能访问共享文件夹、仓库与项目聊天，按要求没有使用（见其环境登记）"
+  }
  ]
 }
