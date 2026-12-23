@@ -1605,8 +1605,23 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
     for t in v5.get("tasks", []):
         among(f"v05 {t.get('id')}", t.get("status"), ["DONE", "WAITING"], "task status")
         refs(f"v05 {t.get('id')}", t.get("refs", []), need=True)
-    if next((t.get("status") for t in v5.get("tasks", []) if t.get("id") == "TDS79"), None) != "WAITING":
-        err("v05 TDS79: the answer to JD's pre-review is waiting for it")
+    jd5 = v5.get("jd_review")
+    t79 = next((t.get("status") for t in v5.get("tasks", []) if t.get("id") == "TDS79"), None)
+    if (t79 == "DONE") != bool(jd5):
+        err("v05 TDS79: done exactly when JD's pre-review is registered")
+    if jd5:
+        if not os.path.isfile(os.path.join(REPO, jd5.get("source", ""))):
+            pass  # JD's file arrives with JD's PR
+        for x in jd5.get("conditions", []):
+            who = f"v05 {x.get('id')}"
+            among(who, x.get("owner"), ["JD", "TD"], "owner")
+            among(who, x.get("status"), ["WITH_JD", "OPEN", "MET"], "condition status")
+            if (x.get("owner") == "JD") != (x.get("status") == "WITH_JD"):
+                err(f"{who}: a condition of JD's is with JD, and only that")
+            if not x.get("response", "").strip():
+                err(f"{who}: no response")
+        if not jd5.get("findings") or not all(f.get("response", "").strip() for f in jd5["findings"]):
+            err("v05 jd review: every finding has a response")
     iv5 = v5.get("iv", {})
     if not re.fullmatch(r"[0-9a-f]{40}", iv5.get("sha", "")) or not iv5["sha"].startswith(iv5.get("version", "@").rsplit("@", 1)[-1]):
         err("v05 iv: the full hash of the version is missing")

@@ -86,10 +86,11 @@
   {
    "id": "TDS79",
    "group": "3",
-   "status": "WAITING",
-   "text": "整理并回应 JD/JDC 对 ET-VERDICT-0.4 的预审意见：JD 正在预审 586，意见到达后登记",
+   "status": "DONE",
+   "text": "整理并回应 JD/JDC 对 ET-VERDICT-0.4 的预审意见：有条件准入（AD-02），逐条回应三个条件与四项发现（见 jd_review）",
    "refs": [
-    "evidence/td-sigma/v04.json"
+    "docs/jdc-et-verdict-0.4.md",
+    "evidence/jd/prereview/et-verdict-0.4.json"
    ]
   },
   {
@@ -102,6 +103,55 @@
    ]
   }
  ],
+ "jd_review": {
+  "source": "evidence/jd/prereview/et-verdict-0.4.json",
+  "report": "docs/jdc-et-verdict-0.4.md",
+  "pr": "PR #591",
+  "submission": "TD-SIGMA-ETV-0.4",
+  "decision": "CONDITIONALLY_ADMITTED",
+  "by": "JD/JDC",
+  "conditions": [
+   {
+    "id": "AD-02-1",
+    "text": "581、586 合入 main 后，在合入提交上重跑 RUN-2 并登记散列，结果须相同",
+    "owner": "JD",
+    "response": "由 JD 在合入提交上重跑；TD 不改动 ET-VERDICT 的判定路径（TSOut、TSET、scripts/td-sigma-verdict.py），v0.5 只新增 TSIV 的 Consumes、Accepted、consumes_reads 与 TSIVLink，不在判定路径上",
+    "status": "WITH_JD"
+   },
+   {
+    "id": "AD-02-2",
+    "text": "在非合成材料上作答前，补上 RQ-06 的 system 与 ref",
+    "owner": "TD",
+    "response": "OPEN。非合成材料上 system 要指明组合，ref 要指明它产生这条执行的已检查证据。TSIVLink.ngx_chain、hap_chain 是读方一侧的这种证据；写方边界（S0 未接入）与接受链的存在仍是前提，所以现在不在非合成材料上作答",
+    "status": "OPEN"
+   },
+   {
+    "id": "AD-02-3",
+    "text": "评价数据的独立性由评价方登记（CO-04），封存材料在候选散列固定之后抽取",
+    "owner": "JD",
+    "response": "由评价方登记；TD 不接触封存材料",
+    "status": "WITH_JD"
+   }
+  ],
+  "findings": [
+   {
+    "id": "PF-1",
+    "response": "接受：ET-VERDICT 的符合性由 TSET.exec_verdict 与 explain_correct 确定，运行结果只是实例"
+   },
+   {
+    "id": "PF-2",
+    "response": "接受，作为观察登记，不作为新增证据"
+   },
+   {
+    "id": "PF-3",
+    "response": "接受：ET-VERDICT 的成绩不计入 ET-EXPLAIN，不改变 TD-Σ 的证据等级；v0.5 的同一内核对应也不因准入而升级"
+   },
+   {
+    "id": "PF-4",
+    "response": "接受：拒绝路径只由 td-sigma-exec-record/1 的夹具（ER-5）检查"
+   }
+  ]
+ },
  "iv": {
   "version": "main@58a7011",
   "sha": "58a701173a0a15fccca9f45fbad257ae52a732c6",
@@ -321,7 +371,7 @@
   },
   {
    "id": "TD-Q3",
-   "answer": "ET-VERDICT：等 JD 对 ET-VERDICT-0.4 的预审（TDS79）。ET-EXPLAIN：读方一侧已有实现级条件判断；写方一侧 S0 是 CONDITIONAL 且尚未接入；接受链的存在、发送过程与传输对应仍是前提；四项模型解释仍有表达损失"
+   "answer": "ET-VERDICT：JD/JDC 有条件准入（AD-02），剩下的是 JD 在合入提交上的重跑、非合成材料上的 system 与 ref（TD 的条件，OPEN）和评价方登记的数据独立性。ET-EXPLAIN：读方一侧已有实现级条件判断；写方一侧 S0 是 CONDITIONAL 且尚未接入；接受链的存在、发送过程与传输对应仍是前提；四项模型解释仍有表达损失"
   }
  ],
  "first": {

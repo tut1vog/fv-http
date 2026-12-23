@@ -194,7 +194,7 @@
 - TDS72、TDS73、TDS75（TD-Σ v0.5）：`TSIVLink.chain`，以及它在 nginx 与 HAProxy 读方上的实例 `ngx_chain`、`hap_chain`，与 IV 的接口在同一内核中编译（`scripts/check-td-sigma-iv.sh`），不含公理。
 
 <!-- entry roadmap-done 2009 -->
-| 实际组件的语义对应 TD-Σ v0.5（TDS71–TDS80） | 进行中（草稿 PR）：IV 读方定理在同一内核中进入候选；写方 S0 待接入；TDS79 等 JD 预审 | [`td-sigma-v0.5.md`](td-sigma-v0.5.md) |
+| 实际组件的语义对应 TD-Σ v0.5（TDS71–TDS80） | 进行中（草稿 PR）：IV 读方定理在同一内核中进入候选；写方 S0 待接入；ET-VERDICT-0.4 获 JD/JDC 有条件准入（AD-02） | [`td-sigma-v0.5.md`](td-sigma-v0.5.md) |
 
 <!-- entry limitations-scope 3333 -->
 - **同一内核的对应（TD-Σ v0.5）**：接受链的存在是前提，没有一条读完的具体字节流的实例；写方边界是前提；`scripts/check-td-sigma-iv.sh` 只在本地运行。见 [`td-sigma-v0.5.md`](td-sigma-v0.5.md) 第 7 节。

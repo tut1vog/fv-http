@@ -781,9 +781,13 @@ class Defects(unittest.TestCase):
         self.reg["v05"]["example"]["result"] = "ANSWERED"
         self.assertIn("an answer with premises is conditional", self.errors())
 
-    def test_v05_jd_not_waiting(self):
-        next(t for t in self.reg["v05"]["tasks"] if t["id"] == "TDS79")["status"] = "DONE"
-        self.assertIn("waiting for it", self.errors())
+    def test_v05_jd_condition_claimed(self):
+        next(x for x in self.reg["v05"]["jd_review"]["conditions"] if x["owner"] == "JD")["status"] = "MET"
+        self.assertIn("a condition of JD's is with JD", self.errors())
+
+    def test_v05_jd_without_review(self):
+        del self.reg["v05"]["jd_review"]
+        self.assertIn("done exactly when JD's pre-review is registered", self.errors())
 
 
 if __name__ == "__main__":

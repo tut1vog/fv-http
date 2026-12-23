@@ -8,7 +8,7 @@
 
 - **TD-Q1：本轮产生或实质改善了哪个具体候选理论？** TD-Σ 的 EF-D1 执行入口第一次接上了在同一内核中检查的实现证明：TSIVLink.chain 与它在 nginx、HAProxy 上的实例 ngx_chain、hap_chain。
 - **TD-Q2：本轮对候选的现实解释能力获得了什么新证据？** IV-V-A 的 ngx_consumes、ngx_settled 与 IV-IV 的 ngx_leaves、hap_leaves、hap_settled 不再是文本对应：IV 的证明就是 TSIV 前提的证明。由此，对 nginx 与 HAProxy（QuietReports）的读方，候选能说：读完一条流的接受链是这条流上唯一的完整记录，配上写方边界后执行入口的判断就是 MT1 的回答。
-- **TD-Q3：距离候选能够接受独立评价还剩哪些具体阻碍？** ET-VERDICT：等 JD 对 ET-VERDICT-0.4 的预审（TDS79）。ET-EXPLAIN：读方一侧已有实现级条件判断；写方一侧 S0 是 CONDITIONAL 且尚未接入；接受链的存在、发送过程与传输对应仍是前提；四项模型解释仍有表达损失。
+- **TD-Q3：距离候选能够接受独立评价还剩哪些具体阻碍？** ET-VERDICT：JD/JDC 有条件准入（AD-02），剩下的是 JD 在合入提交上的重跑、非合成材料上的 system 与 ref（TD 的条件，OPEN）和评价方登记的数据独立性。ET-EXPLAIN：读方一侧已有实现级条件判断；写方一侧 S0 是 CONDITIONAL 且尚未接入；接受链的存在、发送过程与传输对应仍是前提；四项模型解释仍有表达损失。
 - **是否具备首项实现级条件解释？** PARTIAL。读方一侧具备：判断在同一内核中从 IV 的实现定理推出。完整的实现级条件解释还要写方边界接入（S0 合入并修正 IV-F53 后），所以尚不具备。
 
 ## 1. 任务
@@ -23,7 +23,7 @@
 | TDS76 | 2 | DONE | 写方边界证据：哪条定理要用、W1 是否够用、保留发送前提后多得什么（见 writer） | `TSIV.reads_legal`、`TSET.exec_verdict` |
 | TDS77 | 2 | DONE | 由具体组件证据产生的候选判断：DX-2，读方一侧机器证明，写方边界与读取存在性为前提；没有具体字节流的完整实例，结果为条件判断 | `TSIVLink.ngx_chain` |
 | TDS78 | 2 | DONE | 四项模型解释在候选接口中的表达损失：缺输入、缺输出还是缺对应证明（见 losses） | `evidence/td-sigma/v04.json` |
-| TDS79 | 3 | WAITING | 整理并回应 JD/JDC 对 ET-VERDICT-0.4 的预审意见：JD 正在预审 586，意见到达后登记 | `evidence/td-sigma/v04.json` |
+| TDS79 | 3 | DONE | 整理并回应 JD/JDC 对 ET-VERDICT-0.4 的预审意见：有条件准入（AD-02），逐条回应三个条件与四项发现（见 jd_review） | `docs/jdc-et-verdict-0.4.md`、`evidence/jd/prereview/et-verdict-0.4.json` |
 | TDS80 | 3 | DONE | 重答 TD-Q1–Q3，判断是否具备首项实现级条件解释 | `docs/td-sigma-v0.5.md` |
 
 ## 2. 同一内核中的 IV 对应（TDS71–TDS73、TDS75）
@@ -94,14 +94,31 @@ RA-7 更正：nginx 的请求组装已有机器证明（Verif_pcr_main.body_pcr�
 | HC-07 | MTIME | INPUT_AND_OUTPUT | MTIME 不在评价族：早答与跳过内容需要时间与跳读（MI-4），D1 没有 |
 | HC-10 | MBRW | INPUT_AND_OUTPUT | MBRW 不在评价族：浏览器一侧不在 D1 中 |
 
-## 7. 局限
+## 7. JD/JDC 对 ET-VERDICT-0.4 的预审（TDS79）
+
+JD/JDC 对提交项 `TD-SIGMA-ETV-0.4` 的判断：**CONDITIONALLY_ADMITTED**（见 [`docs/jdc-et-verdict-0.4.md`](../docs/jdc-et-verdict-0.4.md)，PR #591）。
+
+| 条件 | 内容 | 由谁 | 状态 | TD 的回应 |
+|---|---|---|---|---|
+| AD-02-1 | 581、586 合入 main 后，在合入提交上重跑 RUN-2 并登记散列，结果须相同 | JD | WITH_JD | 由 JD 在合入提交上重跑；TD 不改动 ET-VERDICT 的判定路径（TSOut、TSET、scripts/td-sigma-verdict.py），v0.5 只新增 TSIV 的 Consumes、Accepted、consumes_reads 与 TSIVLink，不在判定路径上 |
+| AD-02-2 | 在非合成材料上作答前，补上 RQ-06 的 system 与 ref | TD | OPEN | OPEN。非合成材料上 system 要指明组合，ref 要指明它产生这条执行的已检查证据。TSIVLink.ngx_chain、hap_chain 是读方一侧的这种证据；写方边界（S0 未接入）与接受链的存在仍是前提，所以现在不在非合成材料上作答 |
+| AD-02-3 | 评价数据的独立性由评价方登记（CO-04），封存材料在候选散列固定之后抽取 | JD | WITH_JD | 由评价方登记；TD 不接触封存材料 |
+
+| 发现 | TD 的回应 |
+|---|---|
+| PF-1 | 接受：ET-VERDICT 的符合性由 TSET.exec_verdict 与 explain_correct 确定，运行结果只是实例 |
+| PF-2 | 接受，作为观察登记，不作为新增证据 |
+| PF-3 | 接受：ET-VERDICT 的成绩不计入 ET-EXPLAIN，不改变 TD-Σ 的证据等级；v0.5 的同一内核对应也不因准入而升级 |
+| PF-4 | 接受：拒绝路径只由 td-sigma-exec-record/1 的夹具（ER-5）检查 |
+
+## 8. 局限
 
 - 接受链的存在是前提：IV 只描述一个请求，没有一条读完的具体字节流的实例。
 - 写方边界是前提；S0 未合入，没有接入 TSIVLink。
 - `scripts/check-td-sigma-iv.sh` 在本地运行，GitHub 的检查没有运行它。
 - 接受与拒绝、等待之间没有结论；HTTP/0.9、跳过字节的读不在范围内。
 
-## 8. 复现
+## 9. 复现
 
 ```sh
 make check-td-sigma
