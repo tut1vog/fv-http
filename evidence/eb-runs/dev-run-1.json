@@ -1,0 +1,35 @@
+{
+ "schema": "eb-dev-run/1",
+ "note": "EB-II-C2 的开发性重复编码（eb-method/1.1）。保管者的运行登记与各编码者的承诺。盐、随机数与编码内容由保管者私下存放，双方承诺都公布之后公开；在此之前本文件只登记摘要",
+ "run": {
+  "schema": "eb-run/1",
+  "method": "eb-method/1.1",
+  "grade": "DEVELOPMENT",
+  "at": "2026-12-23",
+  "sample": "87f3e97bdb1c65293e3f37d8d874c9e69156ed0fef0e25d40acbe5599508d031",
+  "key": "1eab687a6ed17d5a82dc1dd66c5711c8962f90ca3c3f6b73fa6461f5c42656e8"
+ },
+ "registered": {
+  "at": "2026-12-23",
+  "by": "P-EB（兼任保管者）",
+  "note": "在第一份编码开始之前用 eb_freeze.py register 生成；与第一份编码的承诺一起公布，因为当时 eb-method/1.1 所在的 PR 还没有合入。登记只含日期，不能单凭它证明先于编码，这一点如实列出"
+ },
+ "commitments": [
+  {
+   "stage": "FIRST_CODING",
+   "coder": "P-EB",
+   "grade": "DEVELOPMENT",
+   "labels": "EXPOSED",
+   "at": "2026-12-23",
+   "scheme": "eb-commit/2",
+   "digest": "e56dfaf8454d47c503db71e8301443641e16f4b884306e92221eba1cda522320",
+   "covers": "第一编码者提交的全部内容（eb-bundle/3，16 个条目），lifecycle 除外",
+   "status": "SEALED"
+  }
+ ],
+ "pending": [
+  "第二编码者的切分承诺（EB46 起，另一个隔离的会话）",
+  "第二编码者的编码承诺",
+  "双方承诺公布后：公开盐、随机数与两份内容，核对承诺，运行 eb_freeze.py analyse"
+ ]
+}
