@@ -43,6 +43,7 @@
      "H8i",
      "H8k10",
      "H8k11",
+     "H8k12",
      "H8k3",
      "H8k7",
      "H8k9",
@@ -104,6 +105,7 @@
     "H8k1",
     "H8k10",
     "H8k11",
+    "H8k12",
     "H8k2",
     "H8k3",
     "H8k4",
@@ -152,6 +154,7 @@
     "H8k1",
     "H8k10",
     "H8k11",
+    "H8k12",
     "H8k2",
     "H8k3",
     "H8k4",
@@ -496,6 +499,7 @@
      "H8i",
      "H8k10",
      "H8k11",
+     "H8k12",
      "H8k3",
      "H8k7",
      "H8k9",
@@ -634,6 +638,7 @@
     "H8k1",
     "H8k10",
     "H8k11",
+    "H8k12",
     "H8k2",
     "H8k3",
     "H8k4",
@@ -753,6 +758,7 @@
     "H8k1",
     "H8k10",
     "H8k11",
+    "H8k12",
     "H8k2",
     "H8k3",
     "H8k4",
@@ -2306,6 +2312,11 @@
   },
   {
    "from": "H8",
+   "to": "H8k12",
+   "type": "deps"
+  },
+  {
+   "from": "H8",
    "to": "H8l",
    "type": "deps"
   },
@@ -2456,6 +2467,11 @@
   },
   {
    "from": "H8k11",
+   "to": "H8k12",
+   "type": "deps"
+  },
+  {
+   "from": "H8k11",
    "to": "H8l",
    "type": "deps"
   },
@@ -2468,6 +2484,16 @@
    "from": "H8k11",
    "to": "H8k4",
    "type": "premises"
+  },
+  {
+   "from": "H8k12",
+   "to": "H8k10",
+   "type": "deps"
+  },
+  {
+   "from": "H8k12",
+   "to": "H8l",
+   "type": "deps"
   },
   {
    "from": "H8m",
@@ -4250,6 +4276,13 @@
   },
   {
    "id": "H8k11",
+   "impl": "haproxy 3.5.0",
+   "kind": "machine",
+   "scope": "standalone",
+   "status": "proved"
+  },
+  {
+   "id": "H8k12",
    "impl": "haproxy 3.5.0",
    "kind": "machine",
    "scope": "standalone",

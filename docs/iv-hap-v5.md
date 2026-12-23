@@ -214,4 +214,4 @@ IV-F39–IV-F41 是对上一轮的更正，写在 [`iv-hap-v4.md`](iv-hap-v4.md#
 
 全部是部分正确性（H8h3）。
 
-**下一步。** IV-III-FINAL：HAProxy 证据链的统一闭合、剩余前提清单与非空性审计。
+**下一步。** IV-III-FINAL，见 [`iv-hap-final.md`](iv-hap-final.md)。`demux_same` 没有给出的剩余字节，在那里由 `HapFinal.quiet_same` 给出。

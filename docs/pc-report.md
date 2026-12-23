@@ -17,16 +17,16 @@
 
 ### 结论 `H11`：conditional
 
-the C program conforms to the back-end profile（C -> BStep）。依赖的 46 行：
+the C program conforms to the back-end profile（C -> BStep）。依赖的 47 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
-| 机器证明 | 25 | G1 G3 H1 H12m H16 H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8g H8h2 H8i H8k10 H8k11 H8k3 H8k7 H8k9 H8l H8m |
+| 机器证明 | 26 | G1 G3 H1 H12m H16 H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8g H8h2 H8i H8k10 H8k11 H8k12 H8k3 H8k7 H8k9 H8l H8m |
 | 人工审查 | 5 | H5 H6 H7 H8 H8f |
 | 经验检查 | 1 | H9 |
 | 前提 | 7 | H10 H13 H14a H14b H15 H8h3 H8j |
 | open | 8 | H12 H8h1 H8k1 H8k2 H8k4 H8k5 H8k6 H8k8 |
-| 合计 | 46 | |
+| 合计 | 47 | |
 
 **适用条件（前提）：**
 
@@ -79,7 +79,8 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 46 �
 - `H8h2`（closed）：`PCCore.conforms_stop` `PCCore.conforms_diverge`
 - `H8i`（closed）：`PCHapStage.stage_graph` `PCHapStage.sinv_go` `PCHapStage.stage_fin` `PCHapStage.stage_err` `PCHapStage.stage_wait` `PCHapStage.kcall_go` `PCHapStage.hap_req_head` `PCHapStage.lres_step`
 - `H8k10`（closed）：`HapDemuxSem.demux_sem` `HapDemuxSem.point_account` `HapDemuxSem.inc_point` `HapDemuxSem.point_inc` `HapDemuxSem.qat_run` `HapDemuxSem.qat_done` `HapDemuxSem.offs_in` `HapDemuxSem.call_decr` `HapDemuxSem.call_next` `HapDemuxSem.step_ground` `HapDemuxSem.end_cause` `HapDemuxSem.end_final` `HapDemuxSem.demux_done` `HapDemuxSem.demux_quiet` `HapDemuxSem.demux_same`
-- `H8k11`（hap:h1）：`MachDemux.mach_demux` `MachDemux.mach_comes_back` `MachDemux.mach_demux_done` `MachDemux.mach_demux_same` `MachDemux.call_fresh` `MachDemux.run_ok` `MachDemux.run_ok_recvd` `MachDemux.run_refused` `MachDemux.run_limited` `MachDemux.run_cut` `MachDemux.run_no_stream` `MachDemux.run_undone` `MachDemux.room_choice`
+- `H8k11`（hap:h1）：`MachDemux.mach_demux` `MachDemux.mach_comes_back` `MachDemux.mach_demux_done` `MachDemux.mach_demux_same` `MachDemux.call_fresh` `MachDemux.run_ok` `MachDemux.run_ok_recvd` `MachDemux.run_refused` `MachDemux.run_limited` `MachDemux.run_cut` `MachDemux.run_no_stream` `MachDemux.run_undone` `MachDemux.room_choice` `MachFinal.mach_reports` `MachFinal.mach_quiet_exact` `MachFinal.mach_quiet_same` `MachFinal.in_one` `MachFinal.in_pieces` `MachFinal.counted` `MachFinal.no_body` `MachFinal.body_refused` `MachFinal.trailer_refused` `MachFinal.body_limited`
+- `H8k12`（closed）：`HapFinal.reports_buffer` `HapFinal.reports_rest` `HapFinal.quiet_reports` `HapFinal.quiet_exact` `HapFinal.quiet_same`
 - `H8k3`（hap:h1）：`MachStage.mach_ok` `MachStage.mach_total` `MachStage.mach_fun` `MachStage.HW_good` `MachStage.HW_own` `MachStage.TW_own` `MachStage.body_head` `MachObs.mach_result` `MachObs.mach_finished` `MachObs.mach_progress` `MachObs.mach_fit` `MachObs.mach_ready` `MachWit.wit_cfg` `MachWit.mach_head_ex` `MachWit.mach_live` `MachWit.mach_run`
 - `H8k7`（hap:h1）：`MachBuf.HW_table` `MachBuf.fpost_buffer` `MachBuf.fields_read` `MachBuf.body_fields` `MachBuf.head_return`
 - `H8k9`（hap:h1）：`MachInc.mach_inc_ok` `MachInc.mcall_cases` `MachCnt.HW_cnt` `MachCatch.mach_quiet_ok` `MachCatch.mach_catchup` `MachCatch.mach_wait_not_done` `MachCatch.mcall_total` `MachCatch.mcall_fun` `MachCatch.mcall_cnt` `MachIncWit.conn_cfg` `MachIncWit.wit_cnt` `MachIncWit.conn_twice` `MachIncWit.resumed` `MachIncWit.cut_in_line` `MachIncWit.delayed` `MachIncWit.not_prompt` `MachIncWit.rewritten`
@@ -103,7 +104,7 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 46 �
 
 | 层次 | 行 |
 | --- | --- |
-| 模型层（机器证明，对象是通用理论或手写模型） | G1 G3 H1 H2 H3 H8h2 H8i H8k10 H8l H8m |
+| 模型层（机器证明，对象是通用理论或手写模型） | G1 G3 H1 H2 H3 H8h2 H8i H8k10 H8k12 H8l H8m |
 | 实现模型符合性（机器证明，对象是实现侧模型） | H12m H16 H5m H6m H7m |
 | 源码层机器证明（对象是固定版本的源码或其 Clight） | H8a H8b H8c H8d H8e H8g H8k11 H8k3 H8k7 H8k9 |
 | 源码对应（人工审查） | H5 H6 H7 H8 H8f |
@@ -112,7 +113,7 @@ the C program conforms to the back-end profile（C -> BStep）。依赖的 46 �
 | 开放义务 | H12 H8h1 H8k1 H8k2 H8k4 H8k5 H8k6 H8k8 |
 
 机器证明依赖的公理：
-- 无公理（Print Assumptions：Closed under the global context）：G1 G3 H1 H12m H16 H2 H3 H5m H6m H7m H8h2 H8i H8k10 H8l H8m
+- 无公理（Print Assumptions：Closed under the global context）：G1 G3 H1 H12m H16 H2 H3 H5m H6m H7m H8h2 H8i H8k10 H8k12 H8l H8m
 - Clight 语义上的定理（h1 的 Print Assumptions 列表）（implementations/haproxy/scripts/check-assumptions-h1.sh）：H8e H8k11 H8k3 H8k7 H8k9
 - VST 的公理（只允许 VST 的公理列表）（implementations/haproxy/scripts/check-assumptions.sh）：H8a H8b H8c H8d H8g
 
@@ -288,16 +289,16 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 
 ### 结论 `P3`：conditional
 
-依赖的 129 行：
+依赖的 130 行：
 
 | 类别 | 行数 | 行 |
 | --- | --- | --- |
-| 机器证明 | 78 | G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8g H8h2 H8i H8k10 H8k11 H8k3 H8k7 H8k9 H8l H8m N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8d1 N8d2 N8e N8f N8f1 N8f2 N8g N8i N8i1 N8i10 N8i6 N8i7 N8i8 N8i9 N8j N8j1 N8k N8k1 N8l N8m N8o1 N8o2 N8o3 N8o4 N8p N8q N8r N8r1 N8s N8t N8t1 N8t3 N8t4 N8u N8u1 N8y P0 P1 P4 |
+| 机器证明 | 79 | G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8a H8b H8c H8d H8e H8g H8h2 H8i H8k10 H8k11 H8k12 H8k3 H8k7 H8k9 H8l H8m N1 N13m N14 N2 N3 N5m N6m N7m N8 N8a N8b N8c N8d N8d1 N8d2 N8e N8f N8f1 N8f2 N8g N8i N8i1 N8i10 N8i6 N8i7 N8i8 N8i9 N8j N8j1 N8k N8k1 N8l N8m N8o1 N8o2 N8o3 N8o4 N8p N8q N8r N8r1 N8s N8t N8t1 N8t3 N8t4 N8u N8u1 N8y P0 P1 P4 |
 | 人工审查 | 22 | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o5 N8u3 |
 | 经验检查 | 2 | H9 N9 |
 | 前提 | 14 | H10 H14a H14b H15 H8h3 H8j N10 N11 N15 N16 N17 N18 N8d3 N8f3 |
 | open | 13 | H12 H8h1 H8k1 H8k2 H8k4 H8k5 H8k6 H8k8 N13 N8d5 N8n N8t2 N8u2 |
-| 合计 | 129 | |
+| 合计 | 130 | |
 
 **适用条件（前提）：**
 
@@ -381,7 +382,8 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 - `H8h2`（closed）：`PCCore.conforms_stop` `PCCore.conforms_diverge`
 - `H8i`（closed）：`PCHapStage.stage_graph` `PCHapStage.sinv_go` `PCHapStage.stage_fin` `PCHapStage.stage_err` `PCHapStage.stage_wait` `PCHapStage.kcall_go` `PCHapStage.hap_req_head` `PCHapStage.lres_step`
 - `H8k10`（closed）：`HapDemuxSem.demux_sem` `HapDemuxSem.point_account` `HapDemuxSem.inc_point` `HapDemuxSem.point_inc` `HapDemuxSem.qat_run` `HapDemuxSem.qat_done` `HapDemuxSem.offs_in` `HapDemuxSem.call_decr` `HapDemuxSem.call_next` `HapDemuxSem.step_ground` `HapDemuxSem.end_cause` `HapDemuxSem.end_final` `HapDemuxSem.demux_done` `HapDemuxSem.demux_quiet` `HapDemuxSem.demux_same`
-- `H8k11`（hap:h1）：`MachDemux.mach_demux` `MachDemux.mach_comes_back` `MachDemux.mach_demux_done` `MachDemux.mach_demux_same` `MachDemux.call_fresh` `MachDemux.run_ok` `MachDemux.run_ok_recvd` `MachDemux.run_refused` `MachDemux.run_limited` `MachDemux.run_cut` `MachDemux.run_no_stream` `MachDemux.run_undone` `MachDemux.room_choice`
+- `H8k11`（hap:h1）：`MachDemux.mach_demux` `MachDemux.mach_comes_back` `MachDemux.mach_demux_done` `MachDemux.mach_demux_same` `MachDemux.call_fresh` `MachDemux.run_ok` `MachDemux.run_ok_recvd` `MachDemux.run_refused` `MachDemux.run_limited` `MachDemux.run_cut` `MachDemux.run_no_stream` `MachDemux.run_undone` `MachDemux.room_choice` `MachFinal.mach_reports` `MachFinal.mach_quiet_exact` `MachFinal.mach_quiet_same` `MachFinal.in_one` `MachFinal.in_pieces` `MachFinal.counted` `MachFinal.no_body` `MachFinal.body_refused` `MachFinal.trailer_refused` `MachFinal.body_limited`
+- `H8k12`（closed）：`HapFinal.reports_buffer` `HapFinal.reports_rest` `HapFinal.quiet_reports` `HapFinal.quiet_exact` `HapFinal.quiet_same`
 - `H8k3`（hap:h1）：`MachStage.mach_ok` `MachStage.mach_total` `MachStage.mach_fun` `MachStage.HW_good` `MachStage.HW_own` `MachStage.TW_own` `MachStage.body_head` `MachObs.mach_result` `MachObs.mach_finished` `MachObs.mach_progress` `MachObs.mach_fit` `MachObs.mach_ready` `MachWit.wit_cfg` `MachWit.mach_head_ex` `MachWit.mach_live` `MachWit.mach_run`
 - `H8k7`（hap:h1）：`MachBuf.HW_table` `MachBuf.fpost_buffer` `MachBuf.fields_read` `MachBuf.body_fields` `MachBuf.head_return`
 - `H8k9`（hap:h1）：`MachInc.mach_inc_ok` `MachInc.mcall_cases` `MachCnt.HW_cnt` `MachCatch.mach_quiet_ok` `MachCatch.mach_catchup` `MachCatch.mach_wait_not_done` `MachCatch.mcall_total` `MachCatch.mcall_fun` `MachCatch.mcall_cnt` `MachIncWit.conn_cfg` `MachIncWit.wit_cnt` `MachIncWit.conn_twice` `MachIncWit.resumed` `MachIncWit.cut_in_line` `MachIncWit.delayed` `MachIncWit.not_prompt` `MachIncWit.rewritten`
@@ -462,7 +464,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 
 | 层次 | 行 |
 | --- | --- |
-| 模型层（机器证明，对象是通用理论或手写模型） | G1 G2 G3 H1 H2 H3 H8h2 H8i H8k10 H8l H8m N1 N2 N3 N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8r N8s N8t N8t3 N8t4 N8u N8y P0 P1 |
+| 模型层（机器证明，对象是通用理论或手写模型） | G1 G2 G3 H1 H2 H3 H8h2 H8i H8k10 H8k12 H8l H8m N1 N2 N3 N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8r N8s N8t N8t3 N8t4 N8u N8y P0 P1 |
 | 实现模型符合性（机器证明，对象是实现侧模型） | H12g H16g H5m H6m H7m N13m N14 N5m N6m N7m N8p P4 |
 | 源码层机器证明（对象是固定版本的源码或其 Clight） | H8a H8b H8c H8d H8e H8g H8k11 H8k3 H8k7 H8k9 N8a N8b N8c N8d N8d2 N8e N8f N8f2 N8g N8i N8i6 N8i7 N8i8 N8i9 N8j N8k N8k1 N8o1 N8o2 N8o3 N8o4 N8q N8r1 N8t1 N8u1 |
 | 源码对应（人工审查） | H5 H6 H7 H8 H8f N5 N6 N7 N8d4 N8f4 N8f5 N8h N8i3 N8i4 N8i5 N8j2 N8j3 N8k2 N8k3 N8k4 N8o5 N8u3 |
@@ -471,7 +473,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 | 开放义务 | H12 H8h1 H8k1 H8k2 H8k4 H8k5 H8k6 H8k8 N13 N8d5 N8n N8t2 N8u2 |
 
 机器证明依赖的公理：
-- 无公理（Print Assumptions：Closed under the global context）：G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8h2 H8i H8k10 H8l H8m N1 N13m N14 N2 N3 N5m N6m N7m N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8p N8r N8s N8t N8t3 N8t4 N8u N8y P0 P1 P4
+- 无公理（Print Assumptions：Closed under the global context）：G1 G2 G3 H1 H12g H16g H2 H3 H5m H6m H7m H8h2 H8i H8k10 H8k12 H8l H8m N1 N13m N14 N2 N3 N5m N6m N7m N8 N8d1 N8f1 N8i1 N8i10 N8j1 N8l N8m N8p N8r N8s N8t N8t3 N8t4 N8u N8y P0 P1 P4
 - VST 与 CompCert 的公理（tools/check-e2e.py 对照 e2e/axioms.txt）（implementations/nginx/e2e/Audit.v）：N8c N8d N8f N8i N8i6 N8j N8k N8o1 N8o2 N8o3 N8o4 N8q N8r1 N8t1 N8u1
 - Clight 语义上的定理（h1 的 Print Assumptions 列表）（implementations/haproxy/scripts/check-assumptions-h1.sh）：H8e H8k11 H8k3 H8k7 H8k9
 - VST 的公理（只允许 VST 的公理列表）（implementations/haproxy/scripts/check-assumptions.sh）：H8a H8b H8c H8d H8g
@@ -562,7 +564,7 @@ the C program conforms to the front-end profile（C -> NStep）。依赖的 77 �
 
 | 实现 | Rocq 文件 | 行数 | 定理 | 任务 | 源码对应行 | 机器 | 审查 | 经验 | 前提 | open |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| HAProxy 3.5.0 | 4 | 1237 | 61 | 20 | 38 | 25 | 5 | 1 | 7 | 8 |
+| HAProxy 3.5.0 | 4 | 1237 | 61 | 20 | 38 | 26 | 5 | 1 | 7 | 8 |
 | nginx 1.31.10 | 5 | 2210 | 81 | 50 | 40 | 51 | 12 | 1 | 8 | 5 |
 
 ## 复现等级（PC-F28）

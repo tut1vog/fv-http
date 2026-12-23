@@ -102,6 +102,8 @@ IV-III-C1（[`iv-hap-v4.md`](iv-hap-v4.md)）之后：H8k7 由 open 变为 machi
 
 IV-III-C2（[`iv-hap-v5.md`](iv-hap-v5.md)）之后：新增 machine 行 H8k10（调用者的运行就是一个请求的运行）与 H8k11（标签机上的实例与见证）；H8k4 缩小为“C 循环的每一趟都是 `HapDemux.DStep` 允许的一步”，因空间或 stream 而退出是非确定性的过近似；H8g 增加调用者一侧的连接。H8j 说的是候选模型 `IStepH`，没有改变。
 
+IV-III-FINAL（[`iv-hap-final.md`](iv-hap-final.md)）之后：新增 machine 行 H8k12（完整请求的接口），H8k11 增加各种正文与拒绝的见证；没有新增前提。HAProxy 部分到此阶段性闭合。
+
 ## PC97：已有证明与源码清单的链接
 
 | 证据 | 覆盖的源码行 | 证明了什么 | 不证明什么 |

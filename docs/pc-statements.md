@@ -8,7 +8,7 @@
 
 **声明。** 在下列条件下，HAProxy 3.5.0 the C program conforms to the back-end profile（C -> BStep，Profile `PCComp.BStep`）。状态：conditional。
 
-依赖 46 行：机器证明 25，人工审查 5，经验检查 1，显式前提 7，开放义务 8。
+依赖 47 行：机器证明 26，人工审查 5，经验检查 1，显式前提 7，开放义务 8。
 
 | 条件类别 | 行 |
 | --- | --- |
@@ -50,7 +50,7 @@ Profile 3.0 读法（单向，辅助证据）：N14p3（`PCFinal.pcf_ngx_p3`）�
 
 **声明。** 在下列条件下，nginx 1.31.10 与 HAProxy 3.5.0 the two C programs side by side conform to the chain profile（C ‖ C -> chain，Profile `PCChain.JStepL`）。状态：conditional。
 
-依赖 129 行：机器证明 78，人工审查 22，经验检查 2，显式前提 14，开放义务 13。
+依赖 130 行：机器证明 79，人工审查 22，经验检查 2，显式前提 14，开放义务 13。
 
 | 条件类别 | 行 |
 | --- | --- |

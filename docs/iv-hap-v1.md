@@ -145,9 +145,11 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 | `haproxy/model/HapObs.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/h1/theories/MachIncWit.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/h1/theories/MachDemux.v` | 实现观察 | — | — | — | — | — | — |
+| `haproxy/h1/theories/MachFinal.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/model/HapWit.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/model/HapIncObs.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/model/HapDemuxSem.v` | 实现观察 | — | — | — | — | — | — |
+| `haproxy/model/HapFinal.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/model/HapBodyObs.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/theories/Verif/BodyObs.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/theories/Verif/DemuxObs.v` | 实现观察 | — | — | — | — | — | — |

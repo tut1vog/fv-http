@@ -2426,7 +2426,7 @@ check_closed "IV-II-C2-B nginx caller" "$tmp/CheckIVCaller.v" -R _build/default/
 # No FvHttp on the load path.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHapSem.v" <<'V'
-From HapFV Require HapClen HapChunk HapObs HapWit HapBodyObs HapInc HapIncObs HapDemux HapDemuxSem.
+From HapFV Require HapClen HapChunk HapObs HapWit HapBodyObs HapInc HapIncObs HapDemux HapDemuxSem HapFinal.
 Print Assumptions HapClen.clen_scan_shape.
 Print Assumptions HapClen.clen_scan_accepts.
 Print Assumptions HapClen.clen_ret_ok.
@@ -2490,10 +2490,15 @@ Print Assumptions HapDemuxSem.demux_done.
 Print Assumptions HapDemuxSem.demux_quiet.
 Print Assumptions HapDemuxSem.demux_same.
 Print Assumptions HapDemuxSem.quiet_drun.
+Print Assumptions HapFinal.reports_buffer.
+Print Assumptions HapFinal.reports_rest.
+Print Assumptions HapFinal.quiet_reports.
+Print Assumptions HapFinal.quiet_exact.
+Print Assumptions HapFinal.quiet_same.
 V
 check_closed "IV-III-A HAProxy semantics" "$tmp/CheckIVHapSem.v" -R _build/default/implementations/haproxy/model HapFV
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 63 ] \
-  || { echo "error: expected 63 IV-III-A to IV-III-C2 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 68 ] \
+  || { echo "error: expected 68 IV-III-A to IV-III-FINAL theorems in the list" >&2; exit 1; }
 # IV-III-A the candidate adapter of HAProxy: implementations/haproxy/bridge/.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHapCand.v" <<'V'

@@ -86,6 +86,7 @@ cd h1 && make     # 证明 + scripts/check-assumptions-h1.sh
 | 标签机读成阶段（IV-III-B1）：结果只由消费的字节决定；`mach_ok` 满足 `HapState.StagesOk`，`mach_total`、`mach_fun` 说每个缓冲区恰好一个结果；`body_head` 把 C 代码接到阶段结果；运行的定理与见证。见 [`docs/iv-hap-v2.md`](../../docs/iv-hap-v2.md) | `MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` |
 | 等待与恢复（IV-III-C1）：`body_fields` 说返回时 C 内存里的起始行与字段就是阶段的；`mach_inc_ok` 把首次调用、等待、恢复与重新解析接到 `model/HapInc.v` 的增量语义；`mach_catchup` 等说没有改写时与一次调用一致；见证给出延迟的拒绝与不同的字段值。见 [`docs/iv-hap-v4.md`](../../docs/iv-hap-v4.md) | `MachBuf.v`、`MachCnt.v`、`MachInc.v`、`MachCatch.v`、`MachIncWit.v` |
 | 调用者（IV-III-C2）：`model/HapDemux.v` 是 `h1_process_demux` 在自己状态上的语义，`HapDemuxSem.demux_sem` 说它的运行就是一个请求的运行；`MachDemux.v` 把它放在标签机上，并给出完整运行与各种结束的见证；`theories/Verif/DemuxObs.v` 从 C 合同导出正文步。见 [`docs/iv-hap-v5.md`](../../docs/iv-hap-v5.md) | `MachDemux.v` |
+| 接口与闭合（IV-III-FINAL）：`model/HapFinal.v` 只用字节与请求陈述完成的运行；`MachFinal.v` 把它放在标签机上，并给出各种正文、拒绝与限制的见证。使用这部分语义时从 [`docs/iv-hap-final.md`](../../docs/iv-hap-final.md) 开始 | `MachFinal.v` |
 
 `complete_header` 调用的 `h1_parse_xfer_enc_header`、`http_parse_cont_len_header`、`h1_parse_connection_header`、`h1_parse_upgrade_header`、`http_authority_has_forbidden_char` 目前以契约（`HdCBase.v` 的 `te_ok` 等，写进引理的前提，不是公理）出现：每个契约说明被调函数只改写哪些区域、返回值和改写结果由抽象函数 `te_c`/`cl_c`/… 给出。把契约落实到这些函数的实际证明（其中 Content-Length 与已有的 VST 证明 `body_clen` 对应）还没有做。
 

@@ -14,6 +14,7 @@ _model/HapInc.v
 _model/HapIncObs.v
 _model/HapDemux.v
 _model/HapDemuxSem.v
+_model/HapFinal.v
 Clight/hap_h1.v
 theories/Lib.v
 theories/Exec.v
@@ -60,3 +61,4 @@ theories/MachObs.v
 theories/MachWit.v
 theories/MachIncWit.v
 theories/MachDemux.v
+theories/MachFinal.v
