@@ -2560,6 +2560,67 @@
     }
    },
    "level_note": "叠加在 T0 或 T1 上"
+  },
+  {
+   "id": "TD-SIGMA-ETV-0.4",
+   "level": "执行观察层",
+   "contract": "jdc-contract/1.2",
+   "source": "TD-Σ v0.4 的提交包 ET-VERDICT-0.4（docs/td-sigma-v0.4.md 第 7 节，evidence/td-sigma/v04.json 的 package），PR 586 的 c857472e",
+   "fields": {
+    "C1": "只取 TD-Σ 的 EF-D1 执行入口：成员 MT1、MTDB、MSD、MTDA 的 Profile 类型（TSCand.P）；本提交只用 MT1、MTDB 的计算判定，MSD 保留原生语义不贡献计算判断，MTDA 系统入口不在范围内",
+    "C2": "JCLocal.t1_obs：写方报文与读的 (s, m)；由评价方的 export 经 lift 给出，候选不提供读取规则",
+    "C3": "成员内的 sys_i；输出记录由 TSOut.Out.combine 合并各成员的状态；跨成员的组合不定义",
+    "C4": "Q-CROSS、Q-END 本身（JDDomain.QCross、JDDomain.QEnd）；判断等于目标（TSOut.Out.explain_correct，TSET.exec_verdict）",
+    "C5": "DOM-D1 全域；不合法的执行被拒绝（TSOut.Out.explain_exec_refuses）",
+    "C6": "没有非通用参数",
+    "C7": "见 complexity",
+    "C8": "jd_eval 的答案：obs 为 t1_obs 的 JSON，verdict 按 V_ANSWER true→UNSAFE、false→SAFE、其他→UNKNOWN；ref 为 TSOut.Out.explain_correct；不给 system（只用于合成材料）",
+    "C9": "见 independence",
+    "C10": "只覆盖执行入口；export 不保存消费终点，只因 c 越界而不合法的执行不能经 export 表示；MSD 不贡献计算判断；不含 MTDA、EF-PAIR 与历史解释能力"
+   },
+   "complexity": {
+    "描述": "TSCand.v 中 21 项定义（只数本文件）",
+    "观察": "t1_obs：写方报文与读的 (s, m) 两列；信息损失为消费终点（TSET.verdict_pairs）",
+    "组合": "TSOut.Out.combine 的 5 个分支",
+    "域识别": "legalb：O(m+n+mn)，m、n 为写与读的个数，自然数比较按单位代价",
+    "判定": "t1_cross、t1_end、alignedb：O(|rd|·|wr|)",
+    "证明": "TSEval.v、TSOut.v 中 65 项定理；内核层定义闭包 399 个常量（evidence/jd/prereview/et-verdict-0.4.json）"
+   },
+   "independence": {
+    "定义": {
+     "status": "CONDITIONAL",
+     "refs": [
+      "TSET.exec_verdict",
+      "JCLocal.t1_least",
+      "evidence/jd/prereview/et-verdict-0.4.json"
+     ],
+     "condition": "内核层闭包不含目标、参考判定与案例标识；判定是 t1_obs 上的精确判定，等价于目标（AD-02），闭包检查不单独作为依据"
+    },
+    "参数": {
+     "status": "NOT_APPLICABLE",
+     "refs": [
+      "docs/td-sigma-v0.4.md"
+     ]
+    },
+    "研究域": {
+     "status": "NOT_APPLICABLE",
+     "refs": [
+      "JDDomain.Legal"
+     ]
+    },
+    "机制事实": {
+     "status": "NOT_APPLICABLE",
+     "refs": [
+      "docs/jdc-contract-v1.md"
+     ]
+    },
+    "评价数据": {
+     "status": "OPEN",
+     "refs": [
+      "CO-04"
+     ]
+    }
+   }
   }
  ],
  "submission_comparisons": [
@@ -3096,6 +3157,56 @@
    ],
    "practice": "审查联合观察时先分出与目标等价的部分，再按 TI-04 的三点与必要性审查其余部分；定义闭包检查挡不住换名重写，不能单独作为准入依据。这是 TI-04 的执行方式，不修改 jdc-contract/1.1",
    "for_candidates": "候选可以把两个标志当作判定程序（C8 的判断）使用，但其充分性不计为抽象的能力；可计为候选内容的只有剩余部分"
+  },
+  {
+   "id": "AD-02",
+   "request": "TDS63（TD-Σ v0.4 评审第四节）",
+   "object": "TSET.exec_verdict",
+   "source": "PR 586 的 c857472e：docs/td-sigma-v0.4.md 第 7 节，evidence/td-sigma/v04.json 的 package 与 evaluator_input，scripts/td-sigma-verdict.py",
+   "criteria": "jdc-contract/1.2 第 4 节的 ET-VERDICT（RQ-03）、第 5 节的五类独立性、第 9 节的提交；JD-I 评价程序的格式与两道门（RQ-06、RQ-07）",
+   "verdict": "有条件准入 ET-VERDICT（CONDITIONALLY_ADMITTED）。符合性由定理确定，成绩只说明判定符合性，不说明抽象或现实解释能力。条件：合入后的散列上重跑；非合成材料上补 RQ-06 的 system 与 ref；评价数据独立性由评价方登记",
+   "parts": [
+    {
+     "q": "输入：评价方 export 经 lift",
+     "status": "PROVED",
+     "refs": [
+      "TSET.verdict_pairs",
+      "TSET.exec_verdict"
+     ]
+    },
+    {
+     "q": "判断与目标",
+     "status": "PROVED",
+     "refs": [
+      "TSET.exec_verdict",
+      "JCLocal.t1_exact"
+     ]
+    },
+    {
+     "q": "定义闭包",
+     "status": "CONDITIONAL",
+     "condition": "内核层闭包检查通过；按 AD-01 的审查做法不单独作为依据",
+     "refs": [
+      "evidence/jd/prereview/et-verdict-0.4.json"
+     ]
+    },
+    {
+     "q": "非合成材料上的 system 与 ref",
+     "status": "OPEN",
+     "refs": [
+      "CO-04"
+     ]
+    },
+    {
+     "q": "评价数据独立性",
+     "status": "OPEN",
+     "refs": [
+      "CO-04"
+     ]
+    }
+   ],
+   "practice": "ET-VERDICT 的准入看输入是否由评价方给出、判断是否只读观察、观察是否退化；判定精确等于目标不妨碍准入，但这样的成绩不计为抽象能力",
+   "for_candidates": "本提交可以在 ET-VERDICT 中作答；成绩与 ET-EXPLAIN 分开报告（RQ-23 第 6 项）"
   }
  ],
  "evidence_classes": [

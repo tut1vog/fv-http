@@ -384,6 +384,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 16. [`td-sigma-v0.1.md`](td-sigma-v0.1.md)：TD-Σ v0.1 报告，第一个有实际成员的异构候选。第 2 节是 17 项理论的审阅，第 4 节是成员清单，第 5 节是各成员安全谓词的差异，第 7 节是解释能力登记。定理从 `theories/TSCand.v` 的 `P`、`Sys`、`SD` 与 `SDSig_emb` 读起。
 17. [`td-sigma-v0.2.md`](td-sigma-v0.2.md)：TD-Σ v0.2 报告，候选怎样接受一个问题。第 2 节是两个评价族，第 4 节是输出实例，第 5 节是七项 PARTIAL 的重新审查。定理从 `theories/TSEval.v` 的 `D1.app` 与 `D1.d1_answer` 读起。
 18. [`td-sigma-v0.3.md`](td-sigma-v0.3.md)：TD-Σ v0.3 报告，候选怎样算出自己的输出。第 2 节是输出记录，第 4 节是完整实例，第 5、6 节是事实与独立性登记。定理从 `theories/TSOut.v` 的 `Out.explain` 与 `Out.explain_correct` 读起。
+19. [`td-sigma-v0.4.md`](td-sigma-v0.4.md)：TD-Σ v0.4 报告，独立的组件语义能让候选多说什么。第 2 节是 IV 的对应与缺的定理，第 3 节是从独立事实到判断的示例。定理从 `theories/TSIV.v` 的 `reads_legal` 读起。
 
 ### 独立评价基准 EB
 
@@ -422,6 +423,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 ### HTTP 标准安全性 HS
 
 1. [`hs-v1.md`](hs-v1.md)：HS-I 报告。第 0 节是结论，第 4 节是合规执行的定义与四类条件的区分，第 9 节是剩余义务，第 10 节回答每轮的三个问题。定理从 `theories/HSDomain.v` 的 `WriterCompliant`、`ReaderCompliant`、`pi` 读起，再读 `theories/HSMain.v` 的 `HSNo`、`hs_h1_no` 与 `hs_h1_reduction`。
+2. [`hs-ii-a-v1.md`](hs-ii-a-v1.md)：HS-II-A 报告。第 1 节是 RFC 9112 发送方覆盖清单，第 3 节是 `RfcSends` 的四类条件，第 9 节是剩余义务。定理从 `theories/HSSend.v` 的 `RfcSends`、`selfdelim_of_req`、`hs_h1v2_no` 读起。
 <!-- END entry guide-paths -->
 
 

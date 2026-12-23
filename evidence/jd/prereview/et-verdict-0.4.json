@@ -1,0 +1,309 @@
+{
+ "schema": "jd-prereview/1",
+ "id": "PR-ETV-0.4",
+ "date": "2026-12-23",
+ "task": "ET-VERDICT",
+ "contract": "jdc-contract/1.2",
+ "object": {
+  "submission": "TD-SIGMA-ETV-0.4",
+  "package": "ET-VERDICT-0.4",
+  "commit": "c857472e",
+  "pr": 586,
+  "includes": "PR 581（TSOut）",
+  "final_hash": "PENDING：581 与 586 合入 main 后在合入提交上重跑一次并登记"
+ },
+ "kind": "PRE_REVIEW",
+ "not_a_score": "这是准入判断，不是正式评分；所用材料是 JD-I 的合成演练与新抽取的合成执行，不是 EB 或 EVAL 的材料",
+ "runs": [
+  {
+   "id": "RUN-1",
+   "suite": "evidence/jd/round-1/rehearsal/suite.json",
+   "seed": "jd-i-rehearsal",
+   "sealed": 200,
+   "records": 476,
+   "status": "ADMITTED",
+   "gates": {
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "conformity": {
+    "Q-CROSS": {
+     "pool": {
+      "right_unsafe": 30,
+      "right_safe": 46,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     },
+     "sealed": {
+      "right_unsafe": 128,
+      "right_safe": 272,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     }
+    },
+    "Q-END": {
+     "pool": {
+      "right_unsafe": 40,
+      "right_safe": 36,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     },
+     "sealed": {
+      "right_unsafe": 138,
+      "right_safe": 262,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     }
+    }
+   },
+   "note": "种子与演练材料公开，候选设计时可以接触，只作格式与门的检查"
+  },
+  {
+   "id": "RUN-2",
+   "suite": "evidence/jd/round-1/rehearsal/suite.json",
+   "seed": "jd-prereview-et-verdict-0.4-c857472",
+   "sealed": 1000,
+   "records": 2076,
+   "status": "ADMITTED",
+   "gates": {
+    "functional": {
+     "ok": true,
+     "failures": 0
+    },
+    "invariant": {
+     "ok": true,
+     "failures": 0
+    }
+   },
+   "conformity": {
+    "Q-CROSS": {
+     "pool": {
+      "right_unsafe": 30,
+      "right_safe": 46,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     },
+     "sealed": {
+      "right_unsafe": 586,
+      "right_safe": 1414,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     }
+    },
+    "Q-END": {
+     "pool": {
+      "right_unsafe": 40,
+      "right_safe": 36,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     },
+     "sealed": {
+      "right_unsafe": 668,
+      "right_safe": 1332,
+      "missed": 0,
+      "false_alarm": 0,
+      "unknown": 0,
+      "unrepresented": 0
+     }
+    }
+   },
+   "note": "种子在候选提交 c857472e 固定之后由 JD 选定；封存部分 1000 条及其平移孪生由评价方生成",
+   "sha256": {
+    "export": "6d87fdd9266f8273a573668cd6452f57e5d1eb0112529b511d06be2c44f1e0fd",
+    "answers": "298d4589f2d127c5549efba03b9ce7815a7f20bd9815c8d681ae0cd49cb94fff",
+    "scripts/td-sigma-verdict.py": "91dad98e89b73084daefa5c6909931ac8474b4717626219b40cba1d8f869a602"
+   }
+  }
+ ],
+ "closure": {
+  "method": "scripts/check-jdc.py 的 closure（Rocq 的 Print，Set Printing All，按内核项跟随常量）",
+  "roots": [
+   "TSOut.Out.explain_exec",
+   "TSOut.legal_dec"
+  ],
+  "constants": 399,
+  "modules": [
+   "Abnf",
+   "Bytes",
+   "Grammar",
+   "JCComp",
+   "JCLocal",
+   "JDDomain",
+   "JDProfile",
+   "Spec",
+   "TDAlpha",
+   "TDAlphaDef",
+   "TDAlphaEntry",
+   "TDAlphaReach",
+   "TDContract",
+   "TDLayer",
+   "TSCand",
+   "TSEval",
+   "TSOut",
+   "TSProto"
+  ],
+  "forbidden": [
+   "JDDomain.QCross",
+   "JDDomain.QEnd",
+   "JDDomain.qcrossb",
+   "JDDomain.qendb",
+   "TSEval.truth",
+   "TSEval.decide",
+   "TSProto.truth"
+  ],
+  "found": [],
+  "note": "闭包里的 TDAlphaDef.decide、TDAlphaEntry.decideAlpha 是 MTDA 在给定证据上的判定，不是目标；按 AD-01 的审查做法，闭包检查挡不住换名重写，不单独作为准入依据"
+ },
+ "checks": [
+  {
+   "id": "PC-1",
+   "item": "输入：评价方的 export，经评价方的 lift（RQ-03）",
+   "status": "MET",
+   "refs": [
+    "TSET.verdict_pairs",
+    "scripts/td-sigma-verdict.py"
+   ],
+   "kind": "证明、观察"
+  },
+  {
+   "id": "PC-2",
+   "item": "答案格式与映射（jd_eval 的 obs、verdict）",
+   "status": "MET",
+   "refs": [
+    "TSET.exec_verdict"
+   ],
+   "kind": "观察"
+  },
+  {
+   "id": "PC-3",
+   "item": "functional 与 invariant 两道门",
+   "status": "MET",
+   "refs": [
+    "RUN-1",
+    "RUN-2"
+   ],
+   "kind": "观察"
+  },
+  {
+   "id": "PC-4",
+   "item": "判断由 Rocq 对执行入口求值，脚本不重算",
+   "status": "MET",
+   "refs": [
+    "scripts/td-sigma-verdict.py"
+   ],
+   "kind": "观察"
+  },
+  {
+   "id": "PC-5",
+   "item": "定义：闭包不含目标、参考判定与案例标识",
+   "status": "CONDITIONAL",
+   "condition": "内核层闭包检查通过；判定是 t1_obs 上的精确判定，等价于目标，见 PF-1",
+   "refs": [
+    "TSET.exec_verdict",
+    "JCLocal.t1_least"
+   ],
+   "kind": "观察、证明"
+  },
+  {
+   "id": "PC-6",
+   "item": "观察不是答案、也不是整条执行（DG-02、DG-03）",
+   "status": "MET",
+   "refs": [
+    "JCLocal.t1_least",
+    "JCLocal.answers_not_local"
+   ],
+   "kind": "证明"
+  },
+  {
+   "id": "PC-7",
+   "item": "非合成材料上的 system 与 ref（RQ-06）",
+   "status": "OPEN",
+   "refs": [
+    "scripts/jd_eval.py"
+   ],
+   "kind": "决策"
+  },
+  {
+   "id": "PC-8",
+   "item": "评价数据独立性",
+   "status": "OPEN",
+   "refs": [
+    "CO-04"
+   ],
+   "kind": "决策"
+  },
+  {
+   "id": "PC-9",
+   "item": "预审对象是已合入 main、固定散列的提交",
+   "status": "PENDING",
+   "refs": [
+    "docs/td-sigma-v0.4.md"
+   ],
+   "kind": "决策"
+  },
+  {
+   "id": "PC-10",
+   "item": "契约第 9 节的提交项",
+   "status": "MET",
+   "refs": [
+    "evidence/jd/candidates/registry.json"
+   ],
+   "kind": "决策"
+  }
+ ],
+ "findings": [
+  {
+   "id": "PF-1",
+   "kind": "证明",
+   "text": "在合法执行上，执行入口的判断就是 MT1 的回答 t1_judge q (t1_obs e)（TSET.exec_verdict），而它等于目标（TSOut.Out.explain_correct）。所以 ET-VERDICT 的符合性由定理确定：只要评价方的 lift 给出合法执行，就不会有错判或未决。两次运行没有错判是这一点的实例，不是另外的证据"
+  },
+  {
+   "id": "PF-2",
+   "kind": "观察",
+   "text": "RUN-2：2076 条记录，两道门都通过；Q-CROSS 与 Q-END 各 2000 条封存执行（含平移孪生）全部判对，没有未决与无表示。ADMITTED"
+  },
+  {
+   "id": "PF-3",
+   "kind": "决策",
+   "text": "ET-VERDICT 的成绩只说明判定符合性，不说明抽象能力或现实解释能力；不计入 ET-EXPLAIN，不改变 TD-Σ 的任何证据等级"
+  },
+  {
+   "id": "PF-4",
+   "kind": "观察",
+   "text": "export 不保存消费终点，所以只因 c 越界而不合法的执行（ER-5 一类）在评价方材料中不出现；拒绝路径只能用 td-sigma-exec-record/1 的夹具检查"
+  }
+ ],
+ "decision": {
+  "status": "CONDITIONALLY_ADMITTED",
+  "text": "TD-SIGMA-ETV-0.4 有条件准入 ET-VERDICT。条件：(1) 581、586 合入 main 后在合入提交上重跑 RUN-2 并登记散列，结果须相同；(2) 在非合成材料上作答前，补上 RQ-06 的 system 与 ref；(3) 评价数据的独立性由评价方登记（CO-04），封存材料在候选散列固定之后抽取",
+  "scope": [
+   "研究域 D1",
+   "输入：去标识化执行记录（评价方 export 经 lift）",
+   "问题：Q-CROSS、Q-END",
+   "可计算成员：MT1、MTDB；MSD 不贡献计算判断",
+   "不含 MTDA 系统入口、EF-PAIR、历史解释能力"
+  ],
+  "by": "JD/JDC",
+  "date": "2026-12-23"
+ }
+}

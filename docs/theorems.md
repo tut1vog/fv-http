@@ -2796,6 +2796,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSOut.Out.v_exec_no_sys`、`TSOut.Out.v_sys_no_rec`、`TSOut.Out.exec_sys_consistent` | 执行判断与系统判断分开计算，两者都回答时相同；`TSOut.Out.exec_without_sys`：一个回答、另一个未决是可能的 | — |
 | `TSOut.Out.out_skip2` 等九个实例 | 原始输入上的完整记录 | `out_system` 等需要 decideAlpha 的判定 |
 
+## 独立证据 TD-Σ v0.4（TDS66、TDS69）
+
+见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSIV.reads_legal`、`TSIV.reads_explained` | 读方的接受连成合法的 D1 读记录，执行入口接受它 | 每次接受消耗字节；写方首尾相接写完整条流 |
+| `TSIV.reads_bytes` | 第 i 条读 (s, m, c) 是流上从第 s 个字节起的接受，剩下第 c 个字节起的输入 | `Leaves`（没有它时不成立：`TSIV.jump_legal_not_bytes`） |
+| `TSIV.reads_unique` | 同一输入上的两份完整记录相同 | `Settled`（只用到它蕴含的 `Determined`） |
+| `TSIV.reads_scope` | `Reads` 的记录读完整个输入 | — |
+| `TSET.exec_verdict`、`TSET.verdict_pairs` | 合法执行上的判断是 MT1 的回答，只看写方报文和读的 (s, m) | 执行合法 |
+| `TSIV.reads_no_skip` | 这样的记录中每条读都停在消耗的末尾 | — |
+| `TSIV.one_two_messages`、`TSIV.one_one_message` | 同一份读记录，写方边界不同，答案相反 | — |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
@@ -2956,6 +2970,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSMain.hs_h1_boundary`、`HSMain.hs_h1_no`、`HSMain.hs_h1_not_yes` | H1-v1 域上每个合规执行有 `ChainBoundary`，答案为 NO | H1-v1 域 |
 | `HSMain.hs_h1_nonvacuous` | 两跳、每跳两条请求（一条 chunked）的合规执行，读方取出两条且无走私 | 具体实例 |
 | `HSMain.hs_h1_reduction`、`HSMain.qw_selfdelim`、`HSMain.hs_h1_no_gen` | 任意发送方类满足 `SelfDelim` 与非空时为 NO（充分条件，逆命题未证）；H1-v1 写方满足 | `SelfDelim`、非空 |
+
+## HTTP 标准安全性 HS-II-A（HS11–HS20）
+
+见 [`hs-ii-a-v1.md`](hs-ii-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSSend.selfdelim_of_req` | 某个 RFC profile 以正确的剩余字节读回每个写入时，写方类满足 `SelfDelim` | — |
+| `HSSend.xchunks_roundtrip`、`HSSend.rfc_sends_roundtrip` | 按 RFC 文法写出的 chunked 内容与整个 H1-v2 写入被读回，剩余字节恰好是后缀 | `RfcSends` |
+| `HSSend.rfc_sends_allowed`、`HSSend.rfc_sends_accept_unique` | `Allowed` 接受每个 H1-v2 写入；每个接受读出写入的请求并停在写入末尾 | `RfcSends` |
+| `HSSend.xw_ext_strict_rejects` | 严格读法对 `gzip, chunked` 的写入回复 501 | 具体实例 |
+| `HSSend.rfc_sends_selfdelim`、`HSSend.rfc_sends_nonempty`、`HSSend.hs_h1v2_no`、`HSSend.hs_h1v2_not_yes` | H1-v2 域上的 `SelfDelim`、非空与 NO | H1-v2 域 |
+| `HSSend.of_qw_bytes`、`HSSend.of_xw_sends`、`HSSend.of_qw_sends`、`HSSend.h1v1_bytes_in_h1v2` | H1-v1 与 OWS 中间层在 H1-v2 内，字节不变 | — |
+| `HSSend.h1v2_strictly_larger`、`HSSend.h1v2_bytes_strictly_larger` | H1-v2 作为结构化发送方域、也作为字节语言严格更大 | 具体实例 |
+| `HSSend.hs_h1v2c_nonvacuous` | 只用 chunked、含块长 `002`、扩展、last-chunk `00`、带 OWS 的 Host 与 trailer 的两跳合规执行，严格读法取出两条且无走私 | 具体实例 |
+| `HSSend.hs_h1v2x_nonvacuous` | 同上但声明 `gzip, chunked`：分帧层见证，内容不是 gzip 数据 | 具体实例 |
 
 ## 具体实现验证 IV-III-C1（IV121–IV130）
 
