@@ -258,6 +258,7 @@ flowchart TD
 | 字节层接收方义务 ⇄ RFC 读方关系 `Allowed`（HS-II-C） | 已证（合规域）：`HSRecv.frames_end`、`HSRecv.frames_on_iff`、`HSRecv.be_spec_frames`、`HSRecv.hs_h1v4_no` | `theories/HSRecv.v` | 执行步骤（HS-O3）、带状态读方与 π（HS-O5） |
 | 分帧义务 + 流式接受稳定性 → 执行级 SD 1.0 边界（HS-III-A） | 已证（H1-v5 执行域）：`HSExec.x_boundary`、`HSExec.xpi_boundary`、`HSExec.hs_h1v5_no`、`HSExec.xreader_needs_prefix_stable` | `theories/HSExec.v` | 响应方向与 Expect（HS-O3 余项）、带状态读方（HS-O11）、关闭与写入竞争（HS-O12） |
 | RFC 完整性义务 → 执行级 SD 1.0 边界（HS-III-B） | 已证（H1-v6 执行域，接收方可带状态、可非确定）：`HSLife.frames_prefix_unique`、`HSLife.y_boundary`、`HSLife.hs_h1v6_no`、`HSLife.x_in_h1v6` | `theories/HSLife.v` | 完整性义务的条文对应（HS-O10）、响应方向与交付（HS-O3 余项、HS-O12） |
+| 分帧义务 → 逻辑消费边界与执行级 SD 1.0 边界（HS-III-D） | 已证（H1-v8 执行域，含任意预读）：`HSCons.framing_gives_obligations`、`HSCons.c_boundary`、`HSCons.c_consumed_exact`、`HSCons.c_reuse_body_read`、`HSCons.hs_h1v8_no` | `theories/HSCons.v` | 实现的逻辑消费是否由其分帧判定决定（HS-O15）、与物理读指针的对应（HS-O14）、响应方向与关闭竞争（HS-O3 余项、HS-O12 余项） |
 | 请求归属义务 + 逻辑消费义务 → 执行级 SD 1.0 边界（HS-III-C） | 已证（H1-v7 与更宽的 H1-v7On 执行域，含交付延迟与中止）：`HSConn.claims_commits_complete_on`、`HSConn.z_boundary_on`、`HSConn.z_consumed_exact`、`HSConn.hs_h1v7_on_no`、`HSConn.hs_h1v7_no`；反面：`HSConn.claim_without_consume_violates` | `theories/HSConn.v` | 消费义务两个方向的规范依据（HS-O10b、HS-O10c）、逻辑消费与物理读取的对应（HS-O14）、响应方向与关闭竞争（HS-O3 余项、HS-O12 余项） |
 <!-- END entry architecture-relations -->
 
