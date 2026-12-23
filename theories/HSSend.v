@@ -240,7 +240,7 @@ Proof.
   assert (C : GCompliant xw_ok t_v2).
   { intros k _. split.
     - constructor; [exact xw_ows_ok|constructor; [exact (h1v1_in_h1v2 _ w_post_ok)|constructor]].
-    - apply spec_reader_compliant. reflexivity. }
+    - exact (spec_reader_compliant strict eq_refl). }
   split; [exact C|]. split; [vm_compute; reflexivity|exact (hs_h1ows_no _ C)].
 Qed.
 
@@ -492,6 +492,6 @@ Proof.
   assert (C : GCompliant RfcSends t_v2x).
   { intros k _. split.
     - constructor; [exact xw_ext_ok|constructor; [exact (of_qw_sends _ w_get_ok)|constructor]].
-    - apply spec_reader_compliant. reflexivity. }
+    - exact (spec_reader_compliant strict eq_refl). }
   split; [exact C|]. split; [intros k _; vm_compute; reflexivity|exact (hs_h1v2_no _ C)].
 Qed.
