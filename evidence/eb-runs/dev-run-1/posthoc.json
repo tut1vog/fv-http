@@ -1,0 +1,234 @@
+{
+ "status": "POST_HOC",
+ "what": "asked for at the acceptance of EB45; not registered before unblinding; the main denominator stays 16",
+ "tiers": {
+  "FULL": [
+   "ITEM-04",
+   "ITEM-05",
+   "ITEM-06",
+   "ITEM-07",
+   "ITEM-08",
+   "ITEM-12",
+   "ITEM-13",
+   "ITEM-14",
+   "ITEM-15"
+  ],
+  "PART": [
+   "ITEM-01",
+   "ITEM-02",
+   "ITEM-03",
+   "ITEM-16"
+  ],
+  "NONE": [
+   "ITEM-09",
+   "ITEM-10",
+   "ITEM-11"
+  ]
+ },
+ "shared_not_read": {
+  "targets": 32,
+  "first": 20,
+  "second": 28,
+  "both": 20,
+  "either": 28,
+  "only_first": [],
+  "only_second": [
+   "ITEM-02 Q-CROSS",
+   "ITEM-02 Q-END",
+   "ITEM-05 Q-END",
+   "ITEM-07 Q-CROSS",
+   "ITEM-08 Q-CROSS",
+   "ITEM-08 Q-END",
+   "ITEM-13 Q-END",
+   "ITEM-14 Q-CROSS"
+  ],
+  "both_by_tier": {
+   "FULL": 8,
+   "PART": 6,
+   "NONE": 6
+  },
+  "items_with_both_targets_shared": [
+   "ITEM-01",
+   "ITEM-03",
+   "ITEM-04",
+   "ITEM-06",
+   "ITEM-09",
+   "ITEM-10",
+   "ITEM-11",
+   "ITEM-16"
+  ]
+ },
+ "agreement_without_shared_not_read": {
+  "Q-CROSS": {
+   "n": 6,
+   "agree": 6,
+   "ci": [
+    0.541,
+    1.0
+   ],
+   "kappa": 1.0,
+   "table": {
+    "OUT_OF_SCOPE / OUT_OF_SCOPE": 2,
+    "UNDETERMINED / UNDETERMINED": 3,
+    "VIOLATED / VIOLATED": 1
+   }
+  },
+  "Q-END": {
+   "n": 6,
+   "agree": 5,
+   "ci": [
+    0.359,
+    0.996
+   ],
+   "kappa": 0.7,
+   "table": {
+    "OUT_OF_SCOPE / OUT_OF_SCOPE": 2,
+    "UNDETERMINED / UNDETERMINED": 3,
+    "VIOLATED / UNDETERMINED": 1
+   }
+  },
+  "BOTH_TARGETS": {
+   "n": 12,
+   "agree": 11,
+   "ci": [
+    0.615,
+    0.998
+   ],
+   "kappa": 0.857
+  }
+ },
+ "disagreement_by_tier": {
+  "items": {
+   "FULL": 9,
+   "PART": 4,
+   "NONE": 3
+  },
+  "count": {
+   "conclusion": {
+    "FULL": 0,
+    "PART": 1,
+    "NONE": 0
+   },
+   "reason": {
+    "FULL": 6,
+    "PART": 2,
+    "NONE": 0
+   },
+   "cause": {
+    "FULL": 2,
+    "PART": 1,
+    "NONE": 0
+   }
+  },
+  "rows": [
+   {
+    "item": "ITEM-02",
+    "tier": "PART",
+    "group": "MAIN",
+    "what": "conclusion Q-END",
+    "first": "VIOLATED",
+    "second": "UNDETERMINED"
+   },
+   {
+    "item": "ITEM-02",
+    "tier": "PART",
+    "group": "MAIN",
+    "what": "reason Q-CROSS",
+    "first": "CON_DOUBLE_USE",
+    "second": "NOT_READ"
+   },
+   {
+    "item": "ITEM-02",
+    "tier": "PART",
+    "group": "MAIN",
+    "what": "reason Q-END",
+    "first": "CON_DOUBLE_USE",
+    "second": "NOT_READ"
+   },
+   {
+    "item": "ITEM-05",
+    "tier": "FULL",
+    "group": "MAIN",
+    "what": "reason Q-END",
+    "first": "CON_INFERENCE",
+    "second": "NOT_READ"
+   },
+   {
+    "item": "ITEM-07",
+    "tier": "FULL",
+    "group": "MAIN",
+    "what": "reason Q-CROSS",
+    "first": "SEM_TERM",
+    "second": "NOT_READ"
+   },
+   {
+    "item": "ITEM-08",
+    "tier": "FULL",
+    "group": "CONTROL",
+    "what": "cause",
+    "first": "DEVIATION",
+    "second": "UNDETERMINED"
+   },
+   {
+    "item": "ITEM-08",
+    "tier": "FULL",
+    "group": "CONTROL",
+    "what": "reason Q-CROSS",
+    "first": "SEM_TERM",
+    "second": "NOT_READ"
+   },
+   {
+    "item": "ITEM-08",
+    "tier": "FULL",
+    "group": "CONTROL",
+    "what": "reason Q-END",
+    "first": "SEM_DIRECTION",
+    "second": "NOT_READ"
+   },
+   {
+    "item": "ITEM-12",
+    "tier": "FULL",
+    "group": "MAIN",
+    "what": "cause",
+    "first": "UNDETERMINED",
+    "second": "DEVIATION"
+   },
+   {
+    "item": "ITEM-13",
+    "tier": "FULL",
+    "group": "MAIN",
+    "what": "reason Q-END",
+    "first": "CON_ABANDONED",
+    "second": "NOT_READ"
+   },
+   {
+    "item": "ITEM-14",
+    "tier": "FULL",
+    "group": "MAIN",
+    "what": "reason Q-CROSS",
+    "first": "SEM_TERM",
+    "second": "NOT_READ"
+   },
+   {
+    "item": "ITEM-16",
+    "tier": "PART",
+    "group": "MAIN",
+    "what": "cause",
+    "first": "DEVIATION",
+    "second": "UNDETERMINED"
+   }
+  ]
+ },
+ "faithfulness_by_sha": {
+  "first": {
+   "found": 67,
+   "quotations": 67,
+   "not_found": []
+  },
+  "second": {
+   "found": 101,
+   "quotations": 101,
+   "not_found": []
+  }
+ }
+}

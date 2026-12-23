@@ -42,7 +42,7 @@
 
 ## 2. 从 IV 的接受到 D1 读记录（TDS66）
 
-IV 在 `implementations/interfaces/IVBoth.v`（PR #584（未合入），claude/iv-iv-interfaces@38d83f6）中给出两个性质。IVBoth.v 在 IV 自己的环境中构建，不能在本仓库的 theories/ 中加载；这里按相同文本重述：
+IV 在 `implementations/interfaces/IVBoth.v`（PR #584（快照取自分支提交；该 PR 已合入 main，检查器与 main 上的文件逐字比较），claude/iv-iv-interfaces@38d83f6）中给出两个性质。IVBoth.v 在 IV 自己的环境中构建，不能在本仓库的 theories/ 中加载；这里按相同文本重述：
 
 ```coq
 Definition Leaves {A X} (R : list A -> X -> list A -> Prop) : Prop := forall w x rest, R w x rest -> exists p, w = p ++ rest.

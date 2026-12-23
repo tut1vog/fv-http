@@ -297,16 +297,22 @@ def found(quote, text):
     return True
 
 
-def faithful(b, texts):
-    """source -> [quotations found, quotations, those not found]; texts: source -> text or None."""
-    text = {t["id"]: t["source"] for t in b["raw"]["texts"]}
+def faithful(b, texts, migrated=None):
+    """source -> [quotations found, quotations, those not found]; texts: sha-256 -> text.
+    A quotation is looked up in the text of the version its coding cites, by the hash
+    that the coding registers, so that the names a coder gives its sources do not
+    matter (EB-F21); the source in the result is the coding's own name.  Migrated
+    material cites the versions of the excerpts, which were never archived; for it
+    alone, migrated: registered source -> text, the text archived later."""
+    text = {t["id"]: t for t in b["raw"]["texts"]}
     report = {r["id"]: text[r["text"]] for r in b["raw"]["reports"]}
+    get = lambda t: texts.get(t["sha256"]) if t["sha256"] in texts or migrated is None else migrated.get(t["source"])
     out = {}
     for x in b["raw"]["facts"] + b["raw"]["excerpts"]:
-        s = text[x["text"]] if "text" in x else report.get(x["report"])
-        if s and x["quote"] and texts.get(s) is not None:
-            r = out.setdefault(s, [0, 0, []])
-            ok = found(x["quote"], texts[s])
+        t = text[x["text"]] if "text" in x else report.get(x["report"])
+        if t and x["quote"] and get(t) is not None:
+            r = out.setdefault(t["source"], [0, 0, []])
+            ok = found(x["quote"], get(t))
             r[0], r[1] = r[0] + ok, r[1] + 1
             r[2] += [] if ok else [x["id"]]
     return out
@@ -314,7 +320,7 @@ def faithful(b, texts):
 
 def archive(d):
     """The lines of the report on the archive in directory d, and whether all is well."""
-    out, bad, texts = [], False, {}
+    out, bad, texts, named = [], False, {}, {}
     for t in load(DIR + "texts.json")["texts"]:
         if not t["file"]:
             out.append(f"{t['source']}: {t['reading']}, {t['why']}")
@@ -325,10 +331,10 @@ def archive(d):
                 got[k] = h.read()
         same = all(hashlib.sha256(v).hexdigest() == t[k] for k, v in got.items()) and plain(got["raw_sha256"]).encode() == got["sha256"]
         bad |= not same
-        texts[t["source"]] = got["sha256"].decode()
+        texts[t["sha256"]] = named[t["source"]] = got["sha256"].decode()
         out.append(f"{t['source']}: {'as registered' if same else 'NOT the registered text'}")
     for part, f in MIGRATED.items():
-        for s, (k, n, lost) in sorted(faithful(load(f), texts).items()):
+        for s, (k, n, lost) in sorted(faithful(load(f), texts, named).items()):
             bad |= bool(lost)
             out.append(f"{part} {s}: {k} of {n} quotations found" + (": not " + ", ".join(lost) if lost else ""))
     return out, not bad

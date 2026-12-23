@@ -19,8 +19,10 @@ python3 scripts/check-host-copy.py
 python3 scripts/check-iv-layers.py
 MAKE_JOBS=2 implementations/nginx/tools/build-semantics.sh core
 implementations/haproxy/tools/build-semantics.sh core
+# IV159: both can be loaded by one file that loads nothing else.
+scripts/check-iv-clients.sh
 
-if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IV*.v implementations/nginx/bridge/IV*.v implementations/haproxy/model/*.v implementations/haproxy/bridge/*.v; then
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IV*.v implementations/nginx/bridge/IV*.v implementations/haproxy/model/*.v implementations/haproxy/bridge/*.v implementations/interfaces/*.v; then
   echo "error: unfinished proof or axiom in the IV files" >&2
   exit 1
 fi

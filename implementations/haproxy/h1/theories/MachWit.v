@@ -34,12 +34,12 @@ Definition cc_wit : ccs := mkCcs
   (fun v f r fo fx => (f, Z.of_nat (length v), v, fo, fx))
   (fun _ => false).
 
-Definition g_wit : mcfg := MCfg (Int.repr 101) cc_wit Int.zero Int.zero.
+Definition g_wit : mcfg := MCfg (Int.repr 101) cc_wit FL0 Int.zero Int.zero.
 Definition P_wit : mpost := MPost (fun _ _ _ _ => VGo) (fun ts => inl ts).
 
 Theorem wit_cfg : mcfg_ok g_wit.
 Proof.
-  constructor; cbn [m_cc g_wit].
+  constructor; cbn [m_cc m_fl g_wit]; [| | |exact fl_ok0].
   - split; [|split].
     + intros v bl nf r fo fx. cbn [cl_c cc_wit]. destruct (dec v) as [n|]; [destruct (_ && _)|]; split; intros; try lia; try discriminate.
     + intros v f. cbn. lia.

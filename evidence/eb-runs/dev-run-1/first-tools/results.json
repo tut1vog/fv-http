@@ -1,0 +1,384 @@
+{
+ "MAIN": {
+  "items": 12,
+  "N": 10,
+  "N_by_cover": {
+   "PART": 3,
+   "FULL": 4,
+   "NONE": 3
+  },
+  "Q-CROSS": {
+   "D": 1,
+   "D_units": [
+    "EU-06"
+   ],
+   "by_cover": {
+    "PART": 1
+   },
+   "reasons": {
+    "CON_DOUBLE_USE": 1,
+    "NOT_READ": 7,
+    "SEM_TERM": 2
+   },
+   "claims": {
+    "INSUFFICIENT.JUDGEMENT": 1
+   },
+   "negative": 0
+  },
+  "Q-END": {
+   "D": 1,
+   "D_units": [
+    "EU-06"
+   ],
+   "by_cover": {
+    "PART": 1
+   },
+   "reasons": {
+    "CON_ABANDONED": 1,
+    "CON_DOUBLE_USE": 1,
+    "CON_INFERENCE": 1,
+    "NOT_READ": 7
+   },
+   "claims": {
+    "INSUFFICIENT.JUDGEMENT": 1
+   },
+   "negative": 0
+  }
+ },
+ "CONTROL": {
+  "items": 4,
+  "N": 4,
+  "N_by_cover": {
+   "PART": 1,
+   "FULL": 3
+  },
+  "Q-CROSS": {
+   "D": 0,
+   "D_units": [],
+   "by_cover": {},
+   "reasons": {
+    "NOT_READ": 3,
+    "SEM_TERM": 1
+   },
+   "claims": {},
+   "negative": 0
+  },
+  "Q-END": {
+   "D": 0,
+   "D_units": [],
+   "by_cover": {},
+   "reasons": {
+    "NOT_READ": 3,
+    "SEM_DIRECTION": 1
+   },
+   "claims": {},
+   "negative": 0
+  }
+ },
+ "units": [
+  {
+   "unit": "EU-39",
+   "ph": "PH-39",
+   "group": "MAIN",
+   "cover": "PART",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    true,
+    null
+   ],
+   "Q-END": [
+    true,
+    null
+   ]
+  },
+  {
+   "unit": "EU-35",
+   "ph": "PH-35",
+   "group": "MAIN",
+   "cover": "FULL",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-28",
+   "ph": "PH-28",
+   "group": "MAIN",
+   "cover": "NONE",
+   "in": [
+    false,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-43",
+   "ph": "PH-43",
+   "group": "MAIN",
+   "cover": "FULL",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-38",
+   "ph": "PH-38",
+   "group": "MAIN",
+   "cover": "FULL",
+   "in": [
+    false,
+    false
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-08",
+   "ph": "PH-08",
+   "group": "MAIN",
+   "cover": "FULL",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-53",
+   "ph": "PH-53",
+   "group": "MAIN",
+   "cover": "FULL",
+   "in": [
+    false,
+    false
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-37",
+   "ph": "PH-37",
+   "group": "MAIN",
+   "cover": "FULL",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-02",
+   "ph": "PH-02",
+   "group": "MAIN",
+   "cover": "PART",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-41",
+   "ph": "PH-41",
+   "group": "MAIN",
+   "cover": "NONE",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-06",
+   "ph": "PH-06",
+   "group": "MAIN",
+   "cover": "PART",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    true,
+    true
+   ],
+   "Q-END": [
+    true,
+    true
+   ]
+  },
+  {
+   "unit": "EU-19",
+   "ph": "PH-19",
+   "group": "MAIN",
+   "cover": "NONE",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    true,
+    null
+   ],
+   "Q-END": [
+    true,
+    null
+   ]
+  },
+  {
+   "unit": "EU-c49",
+   "ph": "PH-49",
+   "group": "CONTROL",
+   "cover": "PART",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-c50",
+   "ph": "PH-50",
+   "group": "CONTROL",
+   "cover": "FULL",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-c51",
+   "ph": "PH-51",
+   "group": "CONTROL",
+   "cover": "FULL",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  },
+  {
+   "unit": "EU-c52",
+   "ph": "PH-52",
+   "group": "CONTROL",
+   "cover": "FULL",
+   "in": [
+    true,
+    true
+   ],
+   "Q-CROSS": [
+    null,
+    null
+   ],
+   "Q-END": [
+    null,
+    null
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "id": "SUF-06c",
+   "unit": "EU-06",
+   "target": "Q-CROSS",
+   "claim": "INSUFFICIENT",
+   "state": "JUDGEMENT"
+  },
+  {
+   "id": "SUF-06e",
+   "unit": "EU-06",
+   "target": "Q-END",
+   "claim": "INSUFFICIENT",
+   "state": "JUDGEMENT"
+  }
+ ]
+}
