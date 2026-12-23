@@ -73,7 +73,7 @@
    ],
    "status": "PROVED",
    "resolution": {
-    "text": "TDS18：GuarR 与 Sys 推出 Legal、SD 安全与没有 Q-END，Legal 由保证推出；单向，反方向不成立",
+    "text": "TDS18：GuarR 与 Sys 推出 Legal、SD 安全与没有 Q-END，Legal 由保证推出。逆命题（系统的每条执行都满足这些性质推出语言合同保证）未建立，另登记为 SO-19；单独的 SD 安全推不出没有 Q-END",
     "refs": [
      "TSProto.alpha_legal",
      "TSProto.alpha_sd",
@@ -272,6 +272,21 @@
     "SO-02",
     "SO-13",
     "SO-16"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-19",
+   "question": "Σ-RQ3",
+   "phase": "TD-Σ-III",
+   "owner": "TD-Σ",
+   "text": "TD-α 桥接的逆命题：系统 (W, R) 的每条执行都合法、SD 安全且没有 Q-END，是否推出 GuarR(L_α, W, R)。量词在系统的全部执行上，与单条执行上的 sd_verdict_not_end 不同",
+   "refs": [
+    "TSProto.alpha_sd",
+    "JDCarrier.sd_verdict_not_end"
+   ],
+   "depends_on": [
+    "SO-03"
    ],
    "status": "OPEN"
   },

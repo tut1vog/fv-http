@@ -8,8 +8,10 @@
       [dom], an observation [alpha] into its own space [O], and what it
       says, [says q o b] ("on observation [o] the answer to [q] is [b]").
       What a theory says is a relation, not a function: a theory may say
-      nothing ([Answers] fails), and its verdict need not be computable
-      (the SD verdict is a proposition on its carrier).  [Sound]: whatever
+      nothing ([Answers] fails), and its verdict is not required to be a
+      boolean function (the SD verdict is stated as a proposition on its
+      carrier; whether it can be decided from the carrier alone is a
+      separate question).  [Sound]: whatever
       it says on its domain is true.  The carrier P_i of the registry is
       used only through the observation it gives, [alpha].
     - TDS12 [Sig], [emb]: the tagged disjoint union of the observation
@@ -27,7 +29,9 @@
       ([Answer]), and [Conflict].  [sound_answer], [sound_no_conflict]:
       with sound applicable theories an answer is true and there is no
       conflict.  [says_perm]: the outcome depends on the set of theories,
-      not on their order.  [Blind], [blind_same]: applicability computed
+      not on their order.  [conflict_blame]: a conflict means that either
+      a theory is unsound or applicability sends a theory outside its
+      domain ([AppDom] fails); it does not by itself blame a theory.  [Blind], [blind_same]: applicability computed
       from declared facts alone gives the same theories to two objects
       with the same facts, whatever their answers.
     - TDS13, proposition Σ-B.  [Conservative l l']: every answer of [l] is
@@ -39,7 +43,10 @@
       [unsound_breaks]: one unsound theory turns an answer into a
       conflict; [first_breaks]: under "the first applicable theory
       answers" (a selection), a sound extension that answers nothing
-      removes an answer, though every local verdict is unchanged.
+      removes an answer, though every local verdict is unchanged.  The
+      examples show that the general guarantee fails without each
+      condition, not that every extension with an unsound theory, or every
+      other aggregation, fails.
 
     No axiom. *)
 
@@ -111,6 +118,9 @@ Section Family.
     intros A S (Y & N). pose proof (proj2 (sound_answer _ _ _ _ A S Y) eq_refl) as T.
     apply (proj1 (sound_answer _ _ _ _ A S N)) in T. discriminate.
   Qed.
+
+  Corollary conflict_blame l x q : Conflict l x q -> ~ (AppDom /\ AllSound l q).
+  Proof. intros C (A & S). exact (sound_no_conflict l x q A S C). Qed.
 
   Corollary sound_answer_says l x q b : AppDom -> AllSound l q -> Says l x q b -> Answer l x q b.
   Proof.

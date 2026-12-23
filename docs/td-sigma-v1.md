@@ -242,7 +242,7 @@ kettle-mapping 用「有定理」「只有见证」描述十类研究。本轮�
 | TR-14 | PT-PES — TS-SD | DEPENDS | PROVED | PROVED |  | PES 是 TS-P3 与 TS-SD 之间的桥 |
 | TR-15 | TS-P3 — TS-SD | SEPARATED | PROVED | PROVED |  | P3 的观察不足以回答 SD 的问题 |
 | TR-16 | PT-MT — TS-SD | DEPENDS | PROVED | PROVED |  | MT 对 SD 的评价 |
-| TR-17 | TS-TDA — TS-SD | OVERLAP | PROVED | PROVED | SO-03 | 系统保证向执行性质的单向迁移；两个理论在 D1 上回答同一个问题的不同量词形式 |
+| TR-17 | TS-TDA — TS-SD | OVERLAP | PROVED | PROVED |  | 系统保证向执行性质的单向迁移；两个理论在 D1 上回答同一个问题的不同量词形式 |
 | TR-18 | TS-T1 — TS-TDA | OVERLAP | PROVED | PROVED | SO-03 | 执行级与系统级回答同一问题 |
 | TR-19 | TS-T1 — SM-TDCTX | INCLUSION | PROVED | NOT_APPLICABLE |  | 联合观察严格少于 T1（消费终点等于报文终点） |
 | TR-20 | TS-TDB — TS-T1 | INCLUSION | PROVED | NOT_APPLICABLE |  | 关系表严格少于 T1 |
@@ -306,6 +306,7 @@ OBSERVED 是在已有记录中出现过的退化，PREVENTIVE 是 TD-Σ-II 引�
 | SO-15 | Σ-RQ1 | TD-Σ-II | TD-Σ | TS-SD 的分类（EVAL L1）直接使用谓词名，评价独立性为 NO：作为子理论登记时须把 SDControls 的构造对象排除在解释证据之外（X-ENCODED） | — | OPEN |
 | SO-16 | Σ-RQ3 | EXTERNAL | LR | LR-III-B 为异构理论族提供数学工具的适用条件：不交并（组织）、积与降积（同一对象上多项性质的联合与关联）、商（公共抽象）分别承担不同职责；只保存各子理论的最终判断可能丢失联合评价需要的关联信息。TD-Σ-II 选择结构前读入这些结论；LR-III-A 尚未合入，本轮不登记其定理 | SO-11 | TOOLS_DELIVERED |
 | SO-17 | Σ-RQ2 | TD-Σ-II | TD-Σ | 互补覆盖：把理论族扩到子理论的确定回答区域互不包含的地方（D1 之外的 TS-H2、TS-RESP、TS-BROWSER，或 D1 上的部分理论），检验联合回答区域是否严格大于每个子理论；工具为 LR 的逐对象覆盖判定（待合入） | SO-02, SO-13, SO-16 | OPEN |
+| SO-19 | Σ-RQ3 | TD-Σ-III | TD-Σ | TD-α 桥接的逆命题：系统 (W, R) 的每条执行都合法、SD 安全且没有 Q-END，是否推出 GuarR(L_α, W, R)。量词在系统的全部执行上，与单条执行上的 sd_verdict_not_end 不同 | SO-03 | OPEN |
 | SO-18 | Σ-RQ4 | TD-Σ-II | TD-Σ | 在 D1 上加入不能由 T1 的判定回答的任务（机制解释、可续算、组合、位置无关的表示），检验 TS-TDB 与 SM-TDCTX 在判定之外是否提供不可替代的信息；D1 原型在 {Q-CROSS, Q-END, 来源} 上已归约到 T1 | SO-12 | OPEN |
 
 建议 TD-Σ-II 的起点：

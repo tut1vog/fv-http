@@ -60,26 +60,46 @@ def read(p):
         return f.read()
 
 
+KINDS = "Theorem|Lemma|Corollary|Proposition|Definition|Fixpoint|Record|Inductive|Example|Class"
+THMS = "Theorem|Lemma|Corollary|Proposition"
+REF = re.compile(r"([A-Z]\w*)\.(?:([A-Z]\w*)\.)?(\w+)")
+
+
 def is_rocq(r):
-    return re.fullmatch(r"[A-Z]\w*\.\w+", r) is not None and not os.path.exists(os.path.join(REPO, r))
+    return REF.fullmatch(r) is not None and not os.path.exists(os.path.join(REPO, r))
+
+
+def scope(m, sub):
+    """The text of theories/m.v in which a name of m (sub None) or of its
+    submodule sub is declared: the top level without nested modules, or the
+    body of Module sub."""
+    p = f"theories/{m}.v"
+    if not os.path.isfile(os.path.join(REPO, p)):
+        return None
+    t = read(p)
+    if sub is None:
+        return re.sub(r"^\s*Module\s+(?!Type\b)(\w+)\b[^.]*\.\s*$.*?^\s*End\s+\1\s*\.", "", t, flags=re.S | re.M)
+    b = re.search(rf"^\s*Module\s+{re.escape(sub)}\b[^.]*\.\s*$(.*?)^\s*End\s+{re.escape(sub)}\s*\.", t, re.S | re.M)
+    return b.group(1) if b else None
+
+
+def declared(r, kinds):
+    m = REF.fullmatch(r)
+    if not m:
+        return False
+    t = scope(m[1], m[2])
+    return t is not None and re.search(rf"\b({kinds})\s+{re.escape(m[3])}\b", t) is not None
 
 
 def known(r):
-    """A definition Module.name of theories/, or a file of the repository."""
-    if m := re.fullmatch(r"([A-Z]\w*)\.(\w+)", r):
-        p = f"theories/{m[1]}.v"
-        if os.path.isfile(os.path.join(REPO, p)):
-            kinds = "Theorem|Lemma|Corollary|Proposition|Definition|Fixpoint|Record|Inductive|Example|Class"
-            return re.search(rf"\b({kinds})\s+{re.escape(m[2])}\b", read(p)) is not None
+    """A definition Module.name or Module.Sub.name of theories/, or a file of the repository."""
+    if REF.fullmatch(r) and os.path.isfile(os.path.join(REPO, f"theories/{REF.fullmatch(r)[1]}.v")):
+        return declared(r, KINDS)
     return os.path.exists(os.path.join(REPO, r))
 
 
 def is_theorem(r):
-    m = re.fullmatch(r"([A-Z]\w*)\.(\w+)", r)
-    if not m or not os.path.isfile(os.path.join(REPO, f"theories/{m[1]}.v")):
-        return False
-    return re.search(rf"\b(Theorem|Lemma|Corollary|Proposition)\s+{re.escape(m[2])}\b",
-                     read(f"theories/{m[1]}.v")) is not None
+    return declared(r, THMS)
 
 
 def load():
@@ -373,11 +393,11 @@ def check(reg, template, report, report2=""):
 
     # TD-Σ-II-A
     TASKS2 = [f"TDS{i}" for i in range(11, 21)]
-    FIXES = [f"TDS-F{i:02d}" for i in range(1, 6)]
+    FIXES = [f"TDS-F{i:02d}" for i in range(1, 11)]
     if [t.get("id") for t in ia.get("tasks", [])] != TASKS2:
         err("ii-a: the tasks are not TDS11 .. TDS20")
     if [t.get("id") for t in ia.get("review_fixes", [])] != FIXES:
-        err("ii-a: the review fixes are not TDS-F01 .. TDS-F05")
+        err("ii-a: the review fixes are not TDS-F01 .. TDS-F10")
     for t in ia.get("tasks", []) + ia.get("review_fixes", []):
         if t.get("status") != "DONE":
             err(f"ii-a: {t.get('id')} is not DONE")
@@ -400,6 +420,8 @@ def check(reg, template, report, report2=""):
     cells = set()
     for c in ia.get("recoverability", []):
         who = f"ii-a recoverability {c.get('asset')} {c.get('question')}"
+        if (c.get("asset"), c.get("question")) in cells:
+            err(f"{who}: the cell is registered twice")
         among(who, c.get("asset"), TH, "theory")
         among(who, c.get("question"), qs, "prototype question")
         cells.add((c.get("asset"), c.get("question")))
@@ -413,9 +435,25 @@ def check(reg, template, report, report2=""):
         for q in qs:
             if (m.get("asset"), q) not in cells:
                 err(f"ii-a recoverability: {m.get('asset')} {q} is missing")
+    cmp_ids = [c.get("id") for c in ia.get("comparison", [])]
+    if cmp_ids != [f"CMP-{i:02d}" for i in range(1, len(cmp_ids) + 1)] or not cmp_ids:
+        err(f"ii-a: the comparisons are not CMP-01 .. CMP-NN in order: {cmp_ids}")
+    for k in ia.get("comparison_results", []):
+        if k not in [c.get("result") for c in ia.get("comparison", [])]:
+            err(f"ii-a: no comparison has the result {k}")
     for c in ia.get("comparison", []):
         among(f"ii-a {c.get('id')}", c.get("result"), ia.get("comparison_results", []), "comparison result")
         refs(f"ii-a {c.get('id')}", c.get("refs", []), need=True)
+        if not any(is_theorem(x) for x in c.get("refs", [])):
+            err(f"ii-a {c.get('id')}: a comparison needs a Rocq theorem")
+    for b in ia.get("bridge", []):
+        who = f"ii-a {b.get('id')}"
+        among(who, b.get("status"), ia.get("bridge_statuses", []), "bridge status")
+        refs(who, b.get("refs", []))
+        if b.get("status") in ("PROVED", "REFUTED") and not any(is_theorem(x) for x in b.get("refs", [])):
+            err(f"{who}: {b.get('status')} needs a Rocq theorem")
+        if b.get("status") == "OPEN" and b.get("obligation") not in OB:
+            err(f"{who}: OPEN needs a registered obligation")
     for c in ia.get("contributions", []):
         among(f"ii-a {c.get('id')}", c.get("status"), ia.get("contribution_statuses", []), "contribution status")
         refs(f"ii-a {c.get('id')}", c.get("refs", []), need=c.get("status") != "NOT_ACHIEVED")
@@ -436,7 +474,7 @@ def check(reg, template, report, report2=""):
     for n in FILES:
         nodep(reg[n], n)
     for i in TASKS2 + FIXES + [p.get("id") for p in ia.get("propositions", [])] + \
-             [c.get("id") for k in ["comparison", "contributions", "external_tools"] for c in ia.get(k, [])] + \
+             [c.get("id") for k in ["comparison", "contributions", "external_tools", "bridge"] for c in ia.get(k, [])] + \
              [o for o in ia.get("decision", {}).get("next", [])]:
         if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report2):
             err(f"{REPORT2}: does not name {i}")

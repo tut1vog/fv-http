@@ -48,6 +48,54 @@
     "evidence/td-sigma/evidence-levels.json",
     "scripts/check-td-sigma.py"
    ]
+  },
+  {
+   "id": "TDS-F06",
+   "status": "DONE",
+   "text": "保守扩展的表述收窄：反例只说明去掉某一前提后一般保证会失效，不说明每个含不可靠子理论的扩展或每种其他聚合都会失败；冲突归因改为 Conflict ⇒ ¬(AppDom ∧ AllSound)，同时审查可靠性与适用关系",
+   "refs": [
+    "TSFamily.conflict_blame",
+    "TSFamily.sound_conservative"
+   ]
+  },
+  {
+   "id": "TDS-F07",
+   "status": "DONE",
+   "text": "TD-α 逆方向分四项登记（bridge）：两项 PROVED，单独 SD 安全推出无 Q-END 为 REFUTED，完整执行性质推出语言合同保证为 OPEN（SO-19）；TR-17 的旧描述已清理",
+   "refs": [
+    "TSProto.alpha_legal",
+    "TSProto.alpha_sd",
+    "JDCarrier.sd_verdict_not_end"
+   ]
+  },
+  {
+   "id": "TDS-F08",
+   "status": "DONE",
+   "text": "区分三件事：信息严格包含（关系表严格少于 T1）、联合信息无增益（积等于 T1）、指定任务回答等价；登记 TD-β 为相对 T1 严格更粗、对三类问题仍充分的公共抽象实例，不声称最小",
+   "refs": [
+    "TSProto.tb_coarser",
+    "TSProto.product_t1",
+    "TDBeta.table_below_t1"
+   ]
+  },
+  {
+   "id": "TDS-F09",
+   "status": "DONE",
+   "text": "删除由 Prop 推出不可计算的表述：D1 上 SD 的回答可由 cross_sd 与 qcrossb_spec 从合法执行算出；只给一般 SD 载体时的有效判定另行研究",
+   "refs": [
+    "JDCarrier.cross_sd",
+    "JDDomain.qcrossb_spec",
+    "TSProto.sd_qc_complete"
+   ]
+  },
+  {
+   "id": "TDS-F10",
+   "status": "DONE",
+   "text": "检查器：比较项须齐全且各引用定理、编号不重复；矩阵格唯一；引用可写嵌套模块名（模块.子模块.名字），顶层名不接受嵌在子模块里的声明",
+   "refs": [
+    "scripts/check-td-sigma.py",
+    "scripts/test_check_td_sigma.py"
+   ]
   }
  ],
  "tasks": [
@@ -80,9 +128,9 @@
    "refs": [
     "TSFamily.Conservative",
     "TSFamily.sound_conservative",
-    "TSFamily.cons_changes",
-    "TSFamily.unsound_breaks",
-    "TSFamily.first_breaks"
+    "TSFamily.Synthetic.cons_changes",
+    "TSFamily.Synthetic.unsound_breaks",
+    "TSFamily.Synthetic.first_breaks"
    ]
   },
   {
@@ -179,11 +227,11 @@
    "status": "PROVED",
    "refs": [
     "TSFamily.sound_conservative",
-    "TSFamily.cons_changes",
-    "TSFamily.unsound_breaks",
-    "TSFamily.first_breaks"
+    "TSFamily.Synthetic.cons_changes",
+    "TSFamily.Synthetic.unsound_breaks",
+    "TSFamily.Synthetic.first_breaks"
    ],
-   "scope": "全部子理论可靠、矛盾单列时，确定回答在扩展后保持；结论整体不是不变量（无回答可以变为回答）；一个不可靠的子理论把回答变为矛盾；按顺序取第一个适用理论的选择，在可靠扩展下也会失去回答"
+   "scope": "固定公共语义、固定适用关系（AppDom）与当前聚合方式下，扩展后的子理论都可靠时，确定回答保持；结论整体不是不变量（无回答可以变为回答）。反例只说明去掉可靠性、或改用按顺序选择时，一般保证会失效；不说明每个含不可靠子理论的扩展都失败，也不说明其他聚合方式都失败"
   },
   {
    "id": "Σ-C",
@@ -487,13 +535,52 @@
    }
   }
  ],
+ "bridge_statuses": [
+  "PROVED",
+  "REFUTED",
+  "OPEN"
+ ],
+ "bridge": [
+  {
+   "id": "BR-1",
+   "text": "TD-α 保证推出系统的每条执行合法",
+   "status": "PROVED",
+   "refs": [
+    "TSProto.alpha_legal"
+   ]
+  },
+  {
+   "id": "BR-2",
+   "text": "TD-α 保证推出系统的每条执行 SD 安全且没有 Q-END",
+   "status": "PROVED",
+   "refs": [
+    "TSProto.alpha_sd",
+    "TSProto.entry_sd"
+   ]
+  },
+  {
+   "id": "BR-3",
+   "text": "单独的 SD 安全推出没有 Q-END",
+   "status": "REFUTED",
+   "refs": [
+    "JDCarrier.sd_verdict_not_end"
+   ]
+  },
+  {
+   "id": "BR-4",
+   "text": "系统的每条执行都合法、SD 安全且没有 Q-END，推出固定语言合同的保证 GuarR(L_α, W, R)",
+   "status": "OPEN",
+   "refs": [],
+   "obligation": "SO-19"
+  }
+ ],
  "comparison": [
   {
    "id": "CMP-01",
-   "text": "信息：积 (sd_hop, t1_obs, table) 与 t1_obs 区分的执行相同；关系表严格少于 T1",
+   "text": "联合信息：积 (sd_hop, t1_obs, table) 与 t1_obs 区分的执行相同，联合观察相对 T1 没有增加信息",
    "refs": [
     "TSProto.product_t1",
-    "TDBeta.table_below_t1"
+    "TSProto.sd_factor"
    ],
    "result": "NO_INFORMATION_GAIN"
   },
@@ -526,15 +613,25 @@
   },
   {
    "id": "CMP-05",
-   "text": "系统级与执行级：TD-α 的保证推出每条系统执行合法、SD 安全且没有 Q-END；反方向不成立",
+   "text": "系统级与执行级：TD-α 的保证推出每条系统执行合法、SD 安全且没有 Q-END；逆方向按 bridge 分项登记",
    "refs": [
     "TSProto.alpha_sd",
-    "JDCarrier.sd_verdict_not_end"
+    "TSProto.alpha_legal"
    ],
    "result": "ONE_WAY_BRIDGE"
+  },
+  {
+   "id": "CMP-06",
+   "text": "信息严格包含与任务等价：关系表严格少于 T1，却对三类问题仍可靠且完整；TD-β 是相对 T1 严格更粗、对这些任务充分的公共抽象实例（不声称最小）",
+   "refs": [
+    "TSProto.tb_coarser",
+    "TDBeta.table_below_t1"
+   ],
+   "result": "STRICT_COARSER_SUFFICIENT"
   }
  ],
  "comparison_results": [
+  "STRICT_COARSER_SUFFICIENT",
   "NO_INFORMATION_GAIN",
   "NO_ANSWER_GAIN",
   "REPRESENTATION_DIFFERENCE",
@@ -565,10 +662,10 @@
    "id": "CT-3",
    "item": "冲突解释",
    "status": "ACHIEVED",
-   "text": "可靠的子理论之间没有矛盾；矛盾只能来自不可靠的子理论",
+   "text": "矛盾推出「适用关系把理论用到研究域之外，或有子理论不可靠」：Conflict ⇒ ¬(AppDom ∧ AllSound)；须同时审查理论可靠性与适用关系",
    "refs": [
-    "TSFamily.sound_no_conflict",
-    "TSFamily.unsound_breaks"
+    "TSFamily.conflict_blame",
+    "TSFamily.Synthetic.unsound_breaks"
    ]
   },
   {
@@ -578,7 +675,7 @@
    "text": "可靠且矛盾单列时，增加子理论不减少已有的确定回答；按顺序选择时不成立",
    "refs": [
     "TSFamily.sound_conservative",
-    "TSFamily.first_breaks"
+    "TSFamily.Synthetic.first_breaks"
    ]
   },
   {
@@ -610,7 +707,7 @@
  "external_tools": [
   {
    "id": "XT-1",
-   "source": "LRHet（PR #567，尚未合入）",
+   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
    "names": [
     "LRHet.covered_decides",
     "LRHet.parts_complete",
@@ -618,11 +715,11 @@
     "LRHet.ask_more"
    ],
    "use": "部分理论的互补覆盖：每个对象有某个可靠理论回答即可判定，不要求任何子理论完整。D1 原型中 T1 已完整，用不到；扩大理论族到 D1 之外时是主要工具",
-   "status": "NOT_REVIEWED"
+   "status": "REVIEWED"
   },
   {
    "id": "XT-2",
-   "source": "LRHet（PR #567，尚未合入）",
+   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
    "names": [
     "LRHet.http_correlation",
     "LRHet.each_joint_iff",
@@ -630,11 +727,11 @@
     "LRHet.tuple_exact"
    ],
    "use": "系统级的关联：只保存各理论的结论会丢失同一执行上同时成立的信息。原型的结论按执行聚合，保留了执行的身份",
-   "status": "NOT_REVIEWED"
+   "status": "REVIEWED"
   },
   {
    "id": "XT-3",
-   "source": "LRHet（PR #567，尚未合入）",
+   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
    "names": [
     "LRHet.keeps_split",
     "LRHet.lost_forever",
@@ -642,18 +739,18 @@
     "LRHet.keeps_trans"
    ],
    "use": "公共抽象：先列出须保留的问题；丢失的信息不能由后续抽象恢复。保留原始子理论，以后可以回到原始表示重新提取",
-   "status": "NOT_REVIEWED"
+   "status": "REVIEWED"
   },
   {
    "id": "XT-4",
-   "source": "LRHet（PR #567，尚未合入）",
+   "source": "LRHet（PR #567，用户评审通过，尚未合入）",
    "names": [
     "LRHet.EncodesPattern",
     "LRHet.pattern_not_single",
     "LRHet.realizable_iff"
    ],
    "use": "标签审计（单个标签与标签集合两种编码）与共同对象的实现性；标签检查通过不等于证据独立",
-   "status": "NOT_REVIEWED"
+   "status": "REVIEWED"
   }
  ],
  "decision": {

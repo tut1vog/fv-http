@@ -529,16 +529,16 @@
    ],
    "compatibility": {
     "status": "PROVED",
-    "text": "TD-Σ-II-A 的 TSProto.alpha_sd 证明了单向的条件迁移（Legal 由保证推出）。原先登记的问题是：Guaranteed_α(W,R) ∧ Sys(W,R,e) ∧ Legal(e) ⇒ SDsafe(sd_hop e)。TD-α v1.0 的正式保证链是 decideAlpha_sound 与 guarR_sound（可达历史版本），D1 上 ¬Q-CROSS 与 SDsafe 的等价是 cross_sd；TD-α 的系统执行与 JDDomain.Legal 的对应没有核对，桥接定理没有写出。不是等价：两者的输入与输出语义不同",
+    "text": "单向的条件迁移已证明（TD-Σ-II-A）：GuarR(F,W,R) ∧ Sys(W,R,e) ⇒ Legal(e) ∧ SDsafe(sd_hop e) ∧ ¬QEnd(e)（TSProto.alpha_legal、TSProto.alpha_sd），经 decideAlpha_sound、guarR_sound 与 cross_sd。不是等价：两者的输入与输出语义不同；逆命题（完整执行性质推出语言合同保证）为 OPEN（SO-19）",
     "refs": [
      "TSProto.alpha_sd",
+     "TSProto.alpha_legal",
      "TDAlphaEntry.decideAlpha_sound",
      "TDAlphaReach.guarR_sound",
      "JDCarrier.cross_sd"
     ]
    },
-   "note": "系统保证向执行性质的单向迁移；两个理论在 D1 上回答同一个问题的不同量词形式",
-   "obligation": "SO-03"
+   "note": "系统保证向执行性质的单向迁移；两个理论在 D1 上回答同一个问题的不同量词形式"
   },
   {
    "id": "TR-18",

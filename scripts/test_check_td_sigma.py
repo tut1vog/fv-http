@@ -168,6 +168,39 @@ class Defects(unittest.TestCase):
         o["resolution"]["refs"] = ["docs/td-sigma-v1.md"]
         self.assertIn("SO-03: PROVED needs a Rocq theorem in its resolution", self.errors())
 
+    def test_iia_no_comparison(self):
+        self.reg["ii-a"]["comparison"] = []
+        self.assertIn("the comparisons are not CMP-01", self.errors())
+
+    def test_iia_comparison_report_only(self):
+        self.reg["ii-a"]["comparison"][0]["refs"] = ["docs/td-sigma-v1.md"]
+        self.assertIn("CMP-01: a comparison needs a Rocq theorem", self.errors())
+
+    def test_iia_duplicate_cell(self):
+        m = self.reg["ii-a"]["recoverability"]
+        c = copy.deepcopy(m[0])
+        c["by_says"]["status"] = "OPEN"
+        m.append(c)
+        self.assertIn("the cell is registered twice", self.errors())
+
+    def test_iia_bridge_open_needs_obligation(self):
+        b = next(x for x in self.reg["ii-a"]["bridge"] if x["status"] == "OPEN")
+        del b["obligation"]
+        self.assertIn("OPEN needs a registered obligation", self.errors())
+
+    def test_nested_name_needs_module(self):
+        self.reg["ii-a"]["tasks"][2]["refs"].append("TSFamily.cons_changes")
+        self.assertIn("TSFamily.cons_changes: no such theorem", self.errors())
+
+    def test_nested_name_wrong_module(self):
+        self.reg["ii-a"]["tasks"][2]["refs"].append("TSFamily.Other.cons_changes")
+        self.assertIn("TSFamily.Other.cons_changes: no such theorem", self.errors())
+
+    def test_nested_name_known(self):
+        self.assertTrue(ts.is_theorem("TSFamily.Synthetic.first_breaks"))
+        self.assertFalse(ts.is_theorem("TSFamily.first_breaks"))
+        self.assertTrue(ts.is_theorem("TSFamily.sound_conservative"))
+
     def test_obligation_status(self):
         self.reg["obligations"]["obligations"][0]["status"] = "DONE"
         self.assertIn("not a registered obligation status", self.errors())

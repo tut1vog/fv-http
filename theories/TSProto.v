@@ -23,22 +23,30 @@
       [sd_qc_complete] and [sd_silent]: SD answers Q-CROSS and nothing
       else; [union_is_t1] (proposition Σ-C, positive here): the outcome of
       the family on every legal execution and question is T1's answer.
-      The three differ in what they say and how they represent it, not in
-      information: [sd_silent] against [JDCarrier.end_hop] (the carrier
-      expresses Q-END, the verdict does not), and [TDBeta.tab_order] (the
-      table depends on the order of positions alone).
+      The three keep different information: the table keeps strictly
+      less than T1 ([TDBeta.table_below_t1]); what holds is that their
+      product adds nothing to T1, and that on these tasks T1 and the table
+      answer alike.  [tb_coarser]: the table is a strictly coarser
+      observation than T1 that is still sound and complete on all three
+      questions, an instance of a common abstraction for these tasks (no
+      minimality is claimed).  The SD verdict differs from its carrier:
+      [sd_silent] against [JDCarrier.end_hop] (the carrier expresses
+      Q-END, the verdict does not); and [TDBeta.tab_order]: the table
+      depends on the order of positions alone.
     - TDS18, the TD-alpha v1.0 guarantee on executions.  [alpha_legal]:
       every execution of a guaranteed system is legal, so the hypothesis
       [Legal e] of the bridge is derived, not assumed.  [alpha_sd]: the
       guarantee gives the SD verdict and the absence of Q-END on every
       execution of the system; [entry_sd] from [decideAlpha];
-      [alpha_t1]: in T1's terms.  One way only: [JDCarrier.sd_verdict_not_end]
-      gives a legal execution whose SD verdict is safe and which has Q-END.
+      [alpha_t1]: in T1's terms.  [JDCarrier.sd_verdict_not_end] shows only
+      that the SD verdict alone does not give the absence of Q-END.  Whether
+      the full execution properties on every execution of a system give
+      the language contract of TD-alpha is not settled here.
 
     No axiom. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes JDDomain JDCarrier JCLocal JCComp TDContract TDAlphaDef TDAlphaMulti TDAlphaReach TDAlphaEntry TDBeta TSFamily.
+From FvHttp Require Import Bytes JDDomain JDCarrier JCLocal JCComp TDContract TDAlphaDef TDAlphaMulti TDAlphaReach TDAlphaEntry TDBeta PSRealize TSFamily.
 From FvHttp Require SDGeneric SDTrans MTSDCarrier TDAlpha.
 Import ListNotations.
 
@@ -158,6 +166,10 @@ Qed.
 
 Theorem sd_silent q x b : q <> QC -> ~ Says1 lexec question sdT q x b.
 Proof. intros N. destruct q; [congruence|intros []..]. Qed.
+
+Theorem tb_coarser : Finer Legal t1_obs table /\ ~ Finer Legal table t1_obs /\
+  forall q, Sound lexec question truth tbT q /\ Complete lexec question tbT q.
+Proof. destruct table_below_t1 as (F & N). split; [exact F|split; [exact N|]]. intros q. split; [apply tb_sound|apply tb_complete]. Qed.
 
 Definition sd_of (o : list (nat * nat) * list (nat * nat)) : SDTrans.hop nat :=
   SDTrans.Hop (map (fun x => SDGeneric.WM (fst x) (fst x) (SDGeneric.iv (fst x) (snd x))) (fst o))
