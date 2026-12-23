@@ -9,7 +9,7 @@
 | TDS73 | 核对接受记录与原输入字节的连续消费对应 | 未开始 |
 | TDS74 | 写明完整消费、部分消费、拒绝与关闭的适用范围 | 未开始 |
 | TDS75 | 对实际组件的独立语义证据建立候选可接受的证明对象 | 未开始 |
-| TDS76 | 审查写方边界证据来源；MI-3 单独评估，缺失时保持 UNKNOWN | 未开始 |
+| TDS76 | 审查写方边界证据来源；MI-3 单独评估，缺失时保持 UNKNOWN | 初步回答（见下文），待登记与检查 |
 | TDS77 | 一份由具体组件证据产生的候选输入，或写明缺失原因的未决记录 | 未开始 |
 | TDS78 | 四项已有模型解释在候选接口中的表达损失：缺输入、输出还是对应证明 | 未开始 |
 | TDS79 | 整理并回应 JD/JDC 对 ET-VERDICT-0.4 的预审意见 | 等待预审 |
@@ -28,3 +28,19 @@ IV-V-A 的结果（PR #590，分支 claude/iv-mi-consumption，docs/iv-v-a.md，
 - MI-2：`IVSettled.ngx_settled`（形式即 IVBoth.Settled，前提 Calls）；`ngx_settled_models` 对任意配置成立；`accepted_reading`、`reading_fun` 给出流决定的读法。
 - 边界：HTTP/0.9 不在 ngx_accepts 内，是否算接受由 TD 规定；唯一性不说明存在完整读取，接受对拒绝或等待没有结论；HAProxy 的 Settled 仍只覆盖 QuietReports；“下一个请求从剩余字节读起”不是 IV 定理，是 TSIV.Reads 自己的假设；IV 不导入 TSIV、JDDomain。
 - RA-7：nginx 默认配置下 `ngx_http_proxy_create_request` 已有 VST 证明（Verif_pcr_main.body_pcr，模型 SpecProxyRequest.v）；没有证明的是发送到上游连接与连接复用。
+
+## TDS76 初步回答：候选需要什么写方证据（供 S0 决策）
+
+**1. 哪条候选定理需要写方证据？** 三处，都只用写方报文的边界 `wr`：
+
+- `TSIV.reads_legal`、`TSIV.reads_explained` 的前提 `Writes (length w) wr`：写方的报文首尾相接，从 0 开始，正好写完读方读到的整条字节流。
+- `TSET.exec_verdict`：合法执行上的判断是 `t1_judge q (t1_obs e)`，`t1_obs e = (wr e, 读的 (s, m))`。Q-CROSS、Q-END 的答案由 `wr` 与读的 (s, m) 一起决定。
+- `TSIV.one_two_messages` 与 `TSIV.one_one_message` 说明，读记录相同而 `wr` 不同时答案相反，所以缺了 `wr` 判断只能未决（DX-1）。
+
+**2. W1 是否够用？** 对 EF-D1 的 Q-CROSS、Q-END 够用。D1 的执行只有写方区间 [a, b) 与读方的 (s, m, c)；`JDDomain.QCross`、`JDDomain.QEnd` 不看报文内容，也不看声明长度。所以 W2（声明长度与正文一致）和 W3（前端收到的与转发的对应）都不进入这两条定理。W1 需要给出两件事：一次连接上写出的字节序列，以及其中每段报文的边界；而且这条序列就是读方 `Reads` 读的输入 `w`（首尾相接，没有缺漏或插入）。
+
+**3. 保留发送过程的可信前提后，候选能多得出什么？** 设 S0 给出：nginx 的请求组装（`body_pcr`、SpecProxyRequest）产生的报文边界，并在可信前提下把"一次连接上实际写出的字节就是这些报文依次拼接"当作前提（按 MI3-F01，组装完成、发送尝试与实际写出分开登记，失败、重试、部分写入不在前提之内）。再加上 IV-V-A 对读方的 `ngx_consumes`、`ngx_settled`（或 HAProxy 的 `hap_consumes`、QuietReports 下的 `hap_settled`），候选第一次能在一个具体组合上给出**确定的** Q-CROSS、Q-END 判断，而不是 DX-1 那样的未决：给定这条连接的字节与写方边界，读方的完整记录唯一，判断就是 `t1_judge` 的值，并由 `explain_correct` 保证等于目标。这个判断是条件性的：它依赖发送过程的可信前提、读方读完整个输入（`reads_scope`）、"下一个请求从剩余字节读起"这条 TSIV 自己的假设，以及 IV 的可信前提。没有 S0 时，这些结论都要以写方边界为参数，结果保持未决。
+
+S0 不能给出的：连接复用与多条连接、发送失败与重试、上游实际收到的字节（需要 S1）。这些情形下候选仍然未决。
+
+RA-7 更正：nginx 的请求组装已有机器证明（`Verif_pcr_main.body_pcr`，模型 SpecProxyRequest.v，桥接 BridgeProxyRequest.v，带前提）；缺的是发送到上游连接与连接复用。v0.5 的登记将按此改写 RA-7。
