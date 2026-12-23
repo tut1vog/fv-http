@@ -798,7 +798,7 @@
 | `evidence/eb/round-1/` | EB-I 的登记：要求追踪 `requirements.json`、契约 `benchmark-contract.json`、事实层格式 `evidence-schema.json`、角色与独立性 `roles.json`、生命周期 `lifecycle.json`、合成材料与缺陷 `fixtures/` |
 | `scripts/check-eb.py`、`scripts/test_check_eb.py` | EB 的契约与基准版本的检查（`--bundle` 检查一个版本，`--private` 供保管者在仓库之外使用）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
-| `docs/jd-eb-decisions-v1.md` | EB 交给 JD 的待裁决事项（CF-02、CF-03、RV-2、RV-3、RV-5，OQ-10 至 OQ-14）与覆盖率阈值 OQ-01 的等待条件：研究负责人的建议、EB 的证据、可选裁决与影响，未定案 |
+| `docs/jd-eb-decisions-v1.md` | EB 交给 JD 的五项问题（CF-02、CF-03、RV-2、RV-3、RV-5，OQ-10 至 OQ-14）：登记、可选裁决与影响，以及研究负责人 2026-12-23 的裁决（第 0 节：ET-VERDICT 与 ET-EXPLAIN，四类解释证据，同源证据，中途放弃与未取走，条件解释）；覆盖率阈值 OQ-01 的等待条件 |
 | `docs/jd-ii-b-v1.md` | JD-II-B 报告（JD21–JD30）：系统级研究对象、层次、最弱条件、近似方向、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵 |
 | `evidence/jd/round-3/system.json` | JD-II-B 的登记：层次、关系、系统级矩阵、T₀ 映射与剩余义务 RS-01 至 RS-04；`scripts/check-jd.py` 核对 |
 | `evidence/jd/round-2/sufficiency.json` | JD-II-A 的登记：研究域、目标、接口、矩阵（五个取值）与剩余义务 RO-01 至 RO-07；`scripts/check-jd.py` 核对 |
@@ -821,7 +821,8 @@
 | `docs/jd-c-co10-v1.md` | CO-10 报告：不依赖 nginx 解析器的长度字段读方，正常请求类，与 nginx 模型的一致，规模对照，五个问题的更新 |
 | `docs/jd-c-co11-v1.md` | CO-11 报告（已停止）：单独 LF 的三种 RFC 读法作为读方参数，与 nginx 模型的一致，模型内见证 |
 | `docs/jd-c-v-v1.md` | JD-C-V 报告（JDC-F10–F14、JDC41–JDC50）：评审修订，研究域与限制来源，表达限制，准入对象，比较规则，解释接口，试登记，K1–K10 |
-| `docs/jdc-contract-v1.md` | 候选评价契约 `jdc-contract/1.1`（冻结）：新候选最少要给出的十个字段、抽象层次、研究域、复杂度、解释接口（含系统级候选）、独立性及适用条件、比较关系与适用范围、证据变化分类、决策规则、TD 模板对应 |
+| `docs/jdc-contract-v1.md` | 候选评价契约 `jdc-contract/1.2`（现行，2026-12-23 按 OQ-10 至 OQ-14 修订第 4 节；1.1 见 `docs/jdc-contract-v1.1.md`）：新候选最少要给出的十个字段、抽象层次、研究域、复杂度、解释接口（含系统级候选）、独立性及适用条件、比较关系与适用范围、证据变化分类、决策规则、TD 模板对应 |
+| `docs/jdc-contract-v1.1.md` | 候选评价契约 `jdc-contract/1.1` 的原文，历史版本，冻结；按它登记的提交与比较仍标为 1.1 |
 | `docs/jdc-closure-v1.md` | JDC 闭合登记：冻结状态，首次正式比较的入口条件 FE-1 至 FE-4，联合观察的准入判定（TD-F08），CO-06 更新 |
 | `docs/jdc-final-v1.md` | JDC-FINAL 报告（JDC-F15–F20）：契约的最后一轮修订与冻结，CO-06 部分解决，JDC 进入等待候选提交 |
 | `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py`、`scripts/test_check_jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |

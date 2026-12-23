@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Tests of scripts/check-jd.py: the projection of jd_eval's records onto JDDomain (JD-F10, JD-F14)."""
-import importlib.util, os, unittest
+"""Tests of scripts/check-jd.py: the projection of jd_eval's records onto JDDomain (JD-F10, JD-F14),
+and the consistency of the decisions on OQ-10 to OQ-14 (JD-D08)."""
+import copy, importlib.util, os, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_jd", os.path.join(HERE, "check-jd.py"))
@@ -47,6 +48,62 @@ class Projection(unittest.TestCase):
         n, exact, bad = C.projection(C.load(C.D + "rehearsal/suite.json"))
         self.assertEqual((n, bad), (238, []))
         self.assertEqual((exact[True], exact[False], exact[None]), (177, 0, 61))
+
+
+class Decisions(unittest.TestCase):
+    """JD-D08: a decision is the same in JD, in the JDC registry and contract, and in the EB trace."""
+
+    def setUp(self):
+        self.x = [C.load(C.D + "open-questions.json")["questions"], C.load(C.D + "requirements.json")["requirements"],
+                  C.load(C.REG), C.load(C.EBREQ)]
+        self.texts = {}
+
+    def read(self, p):
+        if p in self.texts:
+            return self.texts[p]
+        if not os.path.isfile(C.path(p)):
+            return None
+        with open(C.path(p), encoding="utf-8") as f:
+            return f.read()
+
+    def errors(self, change=None):
+        x = copy.deepcopy(self.x)
+        if change:
+            change(*x)
+        return "\n".join(C.decisions(*x, self.read))
+
+    def test_tree(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_mutations(self):
+        q = lambda o, i: next(x for x in o if x["id"] == i)
+        r = lambda l, i: next(x for x in l["requirements"] if x["id"] == i) if isinstance(l, dict) else next(x for x in l if x["id"] == i)
+        for word, f in (
+                ("only a decided question", lambda o, rq, g, e: q(o, "OQ-12").pop("decision")),
+                ("only a decided question", lambda o, rq, g, e: q(o, "OQ-01").update(decision={"option": "A"})),
+                ("not a requirement", lambda o, rq, g, e: q(o, "OQ-14")["decision"]["rules"].append("RQ-99")),
+                ("refer back", lambda o, rq, g, e: r(rq, "RQ-27")["refs"].remove("OQ-14")),
+                ("not traced by EB", lambda o, rq, g, e: e["requirements"].remove(r(e, "RQ-25"))),
+                ("still pending in the EB trace", lambda o, rq, g, e: r(e, "OQ-13").update(status="PENDING")),
+                ("the conflict is not resolved", lambda o, rq, g, e: r(e, "CF-02")["resolution"].update(state="REFERRED")),
+                ("rule of ET-VERDICT", lambda o, rq, g, e: r(rq, "RQ-03").update(statement="解释集合由评价方派生。")),
+                ("the two tasks", lambda o, rq, g, e: g["explanation_interface"]["tasks"].pop()),
+                ("four evidence classes", lambda o, rq, g, e: g["evidence_classes"][1].pop("subset_of")),
+                ("five conditions", lambda o, rq, g, e: g["conditional_admission"].reverse()),
+                ("G-SAME", lambda o, rq, g, e: next(x for x in g["grades"] if x["id"] == "G-SAME").update(note="同源")),
+                ("its title", lambda o, rq, g, e: g["contract"].update(version="jdc-contract/1.3")),
+                ("kept in the history", lambda o, rq, g, e: g["contract"]["history"].pop()),
+                ("pending in JD", lambda o, rq, g, e: (q(o, "OQ-10").update(status="待裁决"), q(o, "OQ-10").pop("decision")))):
+            with self.subTest(word):
+                self.assertIn(word, self.errors(f))
+
+    def test_record(self):
+        """The decision must be in the record: an empty record is refused."""
+        self.texts[C.DECDOC] = ""
+        self.assertIn("not recorded", self.errors())
+        self.texts[C.DECDOC] = None
+        self.texts["docs/jdc-contract-v1.1.md"] = "# 候选评价契约 jdc-contract/1.2"
+        self.assertIn("not the text of jdc-contract/1.1", self.errors())
 
 
 if __name__ == "__main__":

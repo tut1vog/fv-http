@@ -4,18 +4,20 @@
   {
    "id": "OQ-01",
    "question": "覆盖率阈值取什么？（研究域 D1 与两个主要目标已定）",
-   "why": "阈值须在看到证据上限之后、任何正式评分之前固定。EB-II-A（PR #553 提交 83b0e9c，未合并）显示编码约定对证据上限影响显著：只改变可作前提的事实，两个目标的条件上界由 0 与 0 变为 2 与 2；撤回 EU-19 后 E_certified 都是 0，上下界未经独立复核。研究负责人 2026-12-22 建议保持 OPEN",
+   "why": "阈值须在看到证据上限之后、任何正式评分之前固定。EB-II-A（PR #553 提交 83b0e9c，未合并）显示编码约定对证据上限影响显著：只改变可作前提的事实，两个目标的条件上界由 0 与 0 变为 2 与 2；撤回 EU-19 后 E_certified 都是 0，上下界未经独立复核。研究负责人 2026-12-22 建议、2026-12-23 裁决保持 OPEN；当前没有获得确认的充分机制证据，不能推出任何候选都无法解释这些现象",
    "owner": "研究负责人",
    "stage": "独立编码之后",
    "blocks": "任何覆盖率",
    "refs": [
     "RQ-01",
-    "OQ-11",
-    "OQ-14",
+    "RQ-24",
+    "RQ-27",
+    "OQ-12",
+    "OQ-13",
     "docs/jd-eb-decisions-v1.md"
    ],
    "status": "OPEN",
-   "waits_for": "编码规则稳定（EB30）；证据充分性的独立复核（EB26、EB27）；开发材料的重复编码（EB28、EB29）；先裁决 OQ-11（CF-03）与 OQ-14（RV-5）"
+   "waits_for": "EB24、EB25 的条件解释与事实准入规则；EB26、EB27 的证据充分性独立复核；EB28、EB29 的开发材料重复编码；EB30 的编码契约冻结；OQ-12、OQ-13 的裁决对现有数据的重算。阈值在候选正式评分之前确定"
   },
   {
    "id": "OQ-02",
@@ -117,80 +119,134 @@
    "id": "OQ-10",
    "question": "历史解释中，候选能否读取经审核的机制事实？（CF-02）",
    "why": "RQ-03 只给候选执行记录，JDC 契约第 4 节给组件身份与机制事实；按事实查答案可以强解释一切",
-   "owner": "研究负责人待裁决（EB 交 JD）",
+   "owner": "研究负责人（已裁决）",
    "stage": "历史解释评分之前",
    "blocks": "系统级候选（TD-α）的历史解释评价；JDC 契约第 4 节",
-   "status": "待裁决",
+   "status": "DECIDED",
    "proposal": "研究负责人建议：执行判定与历史解释两个任务分列，后者允许冻结的统一适配程序读取审核过的机制事实，禁止案例身份、结果标签与逐案例规则；两类成绩分开公布",
    "refs": [
     "RQ-03",
     "MTAdmit.oracle_passes",
     "docs/eb-v1.md",
     "docs/jdc-contract-v1.md",
-    "docs/jd-eb-decisions-v1.md"
-   ]
+    "docs/jd-eb-decisions-v1.md",
+    "RQ-23"
+   ],
+   "decision": {
+    "option": "B",
+    "date": "2026-12-23",
+    "text": "分离执行判定（ET-VERDICT）与历史解释（ET-EXPLAIN）。ET-VERDICT 保留 RQ-03；ET-EXPLAIN 允许候选经冻结的统一适配程序获得审核过的机制事实，准入六项见 RQ-23。两类成绩分别报告",
+    "rules": [
+     "RQ-23"
+    ],
+    "record": "docs/jd-eb-decisions-v1.md"
+   }
   },
   {
    "id": "OQ-11",
    "question": "前提与结论能否出自同一来源？（CF-03）",
    "why": "RQ-02 只要求事实不相交，JDC 的 G-SAME 不承认同源陈述作前提；EB-II-A 中有结论的单元，前提与依据都出自同一来源家族（PR #553，未合并）",
-   "owner": "研究负责人待裁决（EB 交 JD）",
+   "owner": "研究负责人（已裁决）",
    "stage": "OQ-01 之前",
    "blocks": "证据上限按哪一个分母；跨来源独立的信用",
-   "status": "待裁决",
+   "status": "DECIDED",
    "proposal": "研究负责人建议：事实独立与来源独立两级并列，同时公布 E 与 E_apart；来源独立暂不作唯一准入条件，同源证据不得获得跨来源独立的信用",
    "refs": [
     "RQ-02",
     "docs/eb-v1.md",
     "docs/jd-c-iii-v1.md",
-    "docs/jd-eb-decisions-v1.md"
-   ]
+    "docs/jd-eb-decisions-v1.md",
+    "RQ-24",
+    "RQ-25"
+   ],
+   "decision": {
+    "option": "C",
+    "date": "2026-12-23",
+    "text": "事实独立（E，EB 记作 E_certified）与来源独立（E_apart）分级，E_apart ⊆ E；同源事实通过事实独立性审计后可进入 E，不计入 E_apart；G-SAME 的绝对排除改为此规则；D、E、E_apart、同源解释数与共同来源家族分布同时公布",
+    "rules": [
+     "RQ-24",
+     "RQ-25"
+    ],
+    "record": "docs/jd-eb-decisions-v1.md"
+   }
   },
   {
    "id": "OQ-12",
    "question": "读方中途放弃一条报文时，Q-END 怎样判？（RV-2）",
    "why": "D1 的读方报文终点是「认为在此结束」，没有「读到此放弃」，放弃会被写成较短的报文并计为 Q-END 违反；与 RO-06 是同一问题",
-   "owner": "研究负责人待裁决（EB 交 JD）",
+   "owner": "研究负责人（已裁决）",
    "stage": "开发材料重复编码之前",
    "blocks": "Q-END 的正例；EU-08 一类单元",
-   "status": "待裁决",
+   "status": "DECIDED",
    "proposal": "研究负责人建议：暂时保留未决，不把中途放弃直接解释为边界决定",
    "refs": [
     "JDDomain.early_close",
     "JDDomain.declared_hidden",
     "docs/jd-ii-a-v1.md",
-    "docs/jd-eb-decisions-v1.md"
-   ]
+    "docs/jd-eb-decisions-v1.md",
+    "RQ-26"
+   ],
+   "decision": {
+    "option": "B",
+    "date": "2026-12-23",
+    "text": "历史材料只说明中途放弃、未说明读方认定的报文终点时，Q-END 记 UNKNOWN；不用最后消费位置替代报文终点；Q-CROSS 按其自身证据判断；EU-08 维持未决；不改 D1，RO-06 的历史编码部分按此处理",
+    "rules": [
+     "RQ-26"
+    ],
+    "record": "docs/jd-eb-decisions-v1.md"
+   }
   },
   {
    "id": "OQ-13",
    "question": "读方没有取走报文时的长度分歧是否在 D1 内？（RV-3）",
    "why": "没有读方三元组的报文不进入任何目标；死锁时来源所说的长度分歧因此不进入 Q-END",
-   "owner": "研究负责人待裁决（EB 交 JD）",
+   "owner": "研究负责人（已裁决）",
    "stage": "开发材料重复编码之前",
    "blocks": "EU-39、EU-06 一类单元在 N 中还是 N 外",
-   "status": "待裁决",
+   "status": "DECIDED",
    "proposal": "研究负责人建议：由 JD 确认 D1 性质的适用范围",
    "refs": [
     "JDDomain.none_read",
     "JDDomain.Legal",
-    "docs/jd-eb-decisions-v1.md"
-   ]
+    "docs/jd-eb-decisions-v1.md",
+    "RQ-26"
+   ],
+   "decision": {
+    "option": "B",
+    "date": "2026-12-23",
+    "text": "保留在评价范围（不移出 D1 分母），区分执行事实与系统主张：完整执行已知且读方未取走报文时两个目标都不成立；只有长度预期时不能作 Q-END 成立的依据；系统存在性主张缺执行证据时目标未决。EU-39、EU-06 由 EB 复核",
+    "rules": [
+     "RQ-26"
+    ],
+    "record": "docs/jd-eb-decisions-v1.md"
+   }
   },
   {
    "id": "OQ-14",
    "question": "条件解释（F ∧ C ⊨ Q）是否计入 JD 的主要成绩？（RV-5）",
    "why": "加入条件把系统限制为子类，单元的量词范围改变；EB-II-A 的 V-CONDITION 使两个目标的条件上界由 0 变 2，E_certified 仍为 0（PR #553，未合并）",
-   "owner": "研究负责人待裁决（EB 交 JD）",
+   "owner": "研究负责人（已裁决）",
    "stage": "OQ-01 之前",
    "blocks": "强解释覆盖率的定义",
-   "status": "待裁决",
+   "status": "DECIDED",
    "proposal": "研究负责人建议：条件解释作为 EB 的研究对象，与无条件解释分列；须检查条件的独立语义、独立证据、是否隐含结论、可满足性与范围；是否计入主要成绩由 JD 决定",
    "refs": [
     "RQ-02",
     "docs/jd-v1.md",
-    "docs/jd-eb-decisions-v1.md"
-   ]
+    "docs/jd-eb-decisions-v1.md",
+    "RQ-24",
+    "RQ-27"
+   ],
+   "decision": {
+    "option": "A",
+    "date": "2026-12-23",
+    "text": "接受条件解释，独立公布（E_cond、E_cond_apart）；不提高原始主张的强解释覆盖率；准入五项与分母规则见 RQ-27",
+    "rules": [
+     "RQ-24",
+     "RQ-27"
+    ],
+    "record": "docs/jd-eb-decisions-v1.md"
+   }
   }
  ]
 }

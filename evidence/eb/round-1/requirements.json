@@ -34,8 +34,8 @@
    "tasks": [
     "EB03"
    ],
-   "note": "原始事实层不含候选；候选仍只收到不带案例的执行记录",
-   "sha": "a22f34b0561c"
+   "note": "原始事实层不含候选；RQ-03 自 2026-12-23 限于执行判定（ET-VERDICT），候选只收到不带案例的执行记录；历史解释（ET-EXPLAIN）按 RQ-23",
+   "sha": "133173b83915"
   },
   {
    "id": "RQ-04",
@@ -191,6 +191,51 @@
    "note": "候选受理，归 JD"
   },
   {
+   "id": "RQ-23",
+   "status": "INHERITED",
+   "tasks": [
+    "EB03"
+   ],
+   "note": "EB 的事实层给 ET-EXPLAIN 提供审核过的机制事实，不含案例标识与标签；适配程序属于候选方",
+   "sha": "9b3ebe5bf801"
+  },
+  {
+   "id": "RQ-24",
+   "status": "INHERITED",
+   "tasks": [
+    "EB09"
+   ],
+   "note": "EB 的统计用 E_certified（即 E）、E_apart、E_cond、E_cond_apart 四个键，与 D、同源解释数、来源家族分布同时公布",
+   "sha": "402a718b4409"
+  },
+  {
+   "id": "RQ-25",
+   "status": "INHERITED",
+   "tasks": [
+    "EB05"
+   ],
+   "note": "同源事实的五项审计在 EB 的事实登记中逐单元记录",
+   "sha": "e2bc1327467b"
+  },
+  {
+   "id": "RQ-26",
+   "status": "INHERITED",
+   "tasks": [
+    "EB02"
+   ],
+   "note": "编码规则按读方边界决定的区别执行；EU-08 维持未决，EU-39、EU-06 在 EB-II-B 复核",
+   "sha": "36ad2c367d06"
+  },
+  {
+   "id": "RQ-27",
+   "status": "INHERITED",
+   "tasks": [
+    "EB09"
+   ],
+   "note": "条件的五项审查 SEMANTICS、GROUND、NON_CIRCULAR、SATISFIABLE、SCOPE 在 EB 中逐条登记",
+   "sha": "a28c509e03ff"
+  },
+  {
    "id": "DR-01",
    "status": "INHERITED",
    "tasks": [
@@ -307,48 +352,48 @@
   },
   {
    "id": "OQ-10",
-   "status": "PENDING",
+   "status": "INHERITED",
    "tasks": [
     "EB03"
    ],
-   "note": "即 CF-02；EB 的事实层同时支持执行判定与历史解释两种接口，交给候选什么待研究负责人裁决（docs/jd-eb-decisions-v1.md 第 1 节）",
+   "note": "已裁决（选项 B）：ET-VERDICT 与 ET-EXPLAIN 分开；EB 的事实层同时支持两者（RQ-23）",
    "sha": "163d5dd94c68"
   },
   {
    "id": "OQ-11",
-   "status": "PENDING",
+   "status": "INHERITED",
    "tasks": [
     "EB05",
     "EB09"
    ],
-   "note": "即 CF-03；EB 同时公布 E 与 E_apart，取舍待研究负责人裁决（docs/jd-eb-decisions-v1.md 第 2 节）",
+   "note": "已裁决（选项 C）：EB 同时公布 E_certified 与 E_apart，并公布同源解释数与来源家族分布（RQ-24、RQ-25）",
    "sha": "e23d5afedf68"
   },
   {
    "id": "OQ-12",
-   "status": "PENDING",
+   "status": "INHERITED",
    "tasks": [
     "EB02"
    ],
-   "note": "即 RV-2；编码约定待研究负责人裁决，与 RO-06 同题（docs/jd-eb-decisions-v1.md 第 3 节）",
+   "note": "已裁决（选项 B）：只说明中途放弃时 Q-END 记 UNKNOWN（RQ-26）",
    "sha": "e67cb4211d8c"
   },
   {
    "id": "OQ-13",
-   "status": "PENDING",
+   "status": "INHERITED",
    "tasks": [
     "EB02"
    ],
-   "note": "即 RV-3；单元在 D1 内外待研究负责人裁决（docs/jd-eb-decisions-v1.md 第 4 节）",
+   "note": "已裁决（选项 B）：留在分母中，区分执行事实与系统主张；EU-39、EU-06 由 EB-II-B 复核（RQ-26）",
    "sha": "5eb58a5e9e62"
   },
   {
    "id": "OQ-14",
-   "status": "PENDING",
+   "status": "INHERITED",
    "tasks": [
     "EB09"
    ],
-   "note": "即 RV-5；条件解释是否计入主要成绩待研究负责人裁决（docs/jd-eb-decisions-v1.md 第 5 节）",
+   "note": "已裁决（选项 A）：条件解释单独公布为 E_cond、E_cond_apart（RQ-24、RQ-27）",
    "sha": "bfdc61441beb"
   },
   {
@@ -594,12 +639,13 @@
    "tasks": [
     "EB03"
    ],
-   "source": "docs/jdc-contract-v1.md",
+   "source": "docs/jdc-contract-v1.1.md",
    "quote": "输入：案例的字节与组件身份，带证据等级的机制事实。",
    "note": "JDC 契约第 4 节的解释接口把案例的字节、组件身份与机制事实列为候选的输入。这与 RQ-03 及 phase-2.md 第 4 节第 6 步不一致：那里候选只收到不带案例、事实与标签的执行记录。若把组件身份与事实交给候选，可以按案例查答案",
    "resolution": {
-    "state": "REFERRED",
-    "proposal": "EB 只保证事实层能同时支持两种接口，交给候选什么由 JD 决定。建议：正式评分沿用 RQ-03；机制事实只交给由候选冻结的、不带案例标识的统一转换程序"
+    "state": "RESOLVED",
+    "proposal": "EB 只保证事实层能同时支持两种接口，交给候选什么由 JD 决定。建议：正式评分沿用 RQ-03；机制事实只交给由候选冻结的、不带案例标识的统一转换程序",
+    "decision": "研究负责人 2026-12-23 裁决 OQ-10 选 B：ET-VERDICT 照 RQ-03，ET-EXPLAIN 按 RQ-23；jdc-contract/1.2 第 4 节"
    }
   },
   {
@@ -613,8 +659,9 @@
    "quote": "与待解释的结论同源，不能作解释的前提",
    "note": "RQ-02 只要求事实不相交，允许前提与结论出自同一来源；JDC 的 G-SAME 不允许同源陈述作前提。历史报告通常在一篇文章里同时写机制与结果，两种读法的上限可能相差很大",
    "resolution": {
-    "state": "REFERRED",
-    "proposal": "EB 同时公布 E（按 RQ-02）与 E_apart（前提与依据的来源家族不相交），不作选择。建议 JD 在 OQ-01 定阈值之前先定用哪一个"
+    "state": "RESOLVED",
+    "proposal": "EB 同时公布 E（按 RQ-02）与 E_apart（前提与依据的来源家族不相交），不作选择。建议 JD 在 OQ-01 定阈值之前先定用哪一个",
+    "decision": "研究负责人 2026-12-23 裁决 OQ-11 选 C：E（事实独立，EB 记作 E_certified）与 E_apart 分级，同源证据按 RQ-25 审计；jdc-contract/1.2 第 4.3 节改写 G-SAME"
    }
   }
  ]
