@@ -284,16 +284,16 @@
 | `TSL2R.sd_contrast` | 同一前端下，RFC 后端满足 SD，这样的 d 不满足 | 同上 |
 
 <!-- entry results-main 1211 -->
-- **TD-L2-II-B：已有局部理论能共享多少（TDL2-21–TDL2-30）。** 不扩大案例集，比较和整理四项机制解释。三种执行函数（be_stream、Stream.stream、ngx_rd）早已是 `CompStream.mstream` 的实例；在它上面，四个见证都可以写成同一个陈述 `TSL2B.Excess`（读方读出的请求多于写方的），有对照的三项同时写成 `Exact`。`TSL2B.excess_refutes` 把这一陈述接到 SD 的形状：在 ReqFwd 的写出与后端上，Excess 推出 `Refine.NoSmuggle` 不成立；由它重新得到 v0.6 的 SD 结论，并给出 L2-4 的 SD 形状反例。写方仍是三种按案例写的模型，也没有实例化规则，所以当前 TD-Σ 还不具备冻结条件。见 [`td-sigma-l2-ii-b.md`](td-sigma-l2-ii-b.md)。
+- **TD-L2-II-B：已有局部理论能共享多少（TDL2-21–TDL2-30）。** 不扩大案例集，比较和整理四项机制解释。三种执行函数（be_stream、Stream.stream、ngx_rd）早已是 `CompStream.mstream` 的实例；在它上面，四个见证都可以写成同一个数量陈述 `TSL2B.Excess`（读出的请求多于参考数量 n），有对照的三项同时写成 `Exact`；n 只在 L2-1、L2-4 由形式化写方得到。`TSL2B.excess_refutes` 把这一陈述接到 SD 的形状：在 ReqFwd 的写出与后端上，Excess 推出 `Refine.NoSmuggle` 不成立；由它重新得到 v0.6 的 SD 结论，并给出 L2-4 的 SD 形状反例。写方仍是三种按案例写的模型，也没有实例化规则，所以当前 TD-Σ 还不具备冻结条件。见 [`td-sigma-l2-ii-b.md`](td-sigma-l2-ii-b.md)。
 
 <!-- entry results-proved 1316 -->
 - TD-L2-II-B：`TSL2B.excess_refutes`（Excess 推出 NoSmuggle 不成立）、`l21_excess`、`l22_excess`、`l23_excess`、`l24_excess`、`l21_sd`、`l24_shape`，不含公理。
 
 <!-- entry roadmap-done 2012 -->
-| 已有局部理论能共享多少 TD-L2-II-B（TDL2-21–TDL2-30） | 进行中（草稿 PR）：观察层的共同陈述与 SD 一步的一般结论已证；冻结条件未满足 | [`td-sigma-l2-ii-b.md`](td-sigma-l2-ii-b.md) |
+| 已有局部理论能共享多少 TD-L2-II-B（TDL2-21–TDL2-30） | 完成，评审整改 TDL2-F10–F13：观察层的共同陈述与 SD 一步的一般结论已证；冻结条件未满足 | [`td-sigma-l2-ii-b.md`](td-sigma-l2-ii-b.md) |
 
 <!-- entry limitations-scope 3337 -->
-- **共同抽象（TD-L2-II-B）**：共同陈述只在观察层，丢掉了关闭标志（be_mr）、停止原因、读调度、写方意图的请求数（由陈述给出，不由写方算出）与响应方向；写方没有共享抽象；rd1 与 mstream 的一致只在实例上证明。见 [`td-sigma-l2-ii-b.md`](td-sigma-l2-ii-b.md) 第 4、6 节。
+- **共同抽象（TD-L2-II-B）**：共同陈述只在观察层，丢掉了关闭标志（be_mr）、停止原因、读调度、谓词层的确切条数、顺序与请求内容，以及参考数量的来源（只有两项由写方得到）与响应方向；写方没有共享抽象；rd1 与 mstream 的一致只在实例上证明。见 [`td-sigma-l2-ii-b.md`](td-sigma-l2-ii-b.md) 第 4、6 节。
 
 <!-- entry theorems-lines 3326 -->
 

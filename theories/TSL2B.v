@@ -14,10 +14,12 @@
       [mstream (ngx_mr ..)] on the instance below ([l24_common]).
 
     This file restates each witness on [mstream], as [Excess mr fuel x n]:
-    the reader takes more than the [n] requests the writer meant, and,
+    the reader takes more than a reference count [n] of requests, and,
     where the report has one, the control on the same bytes or the same
     message takes exactly [n].  Nothing new is assumed; every statement
-    is a fixed instance.  No axioms. *)
+    is a fixed instance.  [n] is a reference count: only where the bytes
+    are [ReqFwd.qstream ws] does [excess_refutes] tie it to the writes,
+    as [length ws] (L2-1, L2-4).  No axioms. *)
 
 From Stdlib Require Import List Arith.
 From Stdlib Require String.

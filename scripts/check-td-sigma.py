@@ -2315,6 +2315,32 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         refs(w, x.get("refs", []))
     if lb and not any(x.get("status") == "LOST" for x in lb.get("information", [])):
         err("l2-ii-b information: nothing lost is registered")
+    # TDL2-F10: a count predicate keeps only how the length compares with n
+    preds = [i for i, x in ABS.items() if any(r in ("TSL2B.Excess", "TSL2B.Exact") for r in x.get("refs", []))]
+    for i in preds:
+        if any(r == "CompStream.mstream" for r in ABS[i].get("refs", [])):
+            err(f"l2-ii-b {i}: the execution result and the count predicate are one abstraction")
+        for x in lb.get("information", []):
+            if x.get("abstraction") == i and x.get("status") == "RETAINED":
+                err(f"l2-ii-b {x.get('id')}: the count predicate {i} retains nothing but how the length compares with n")
+    if lb and not preds:
+        err("l2-ii-b: no abstraction for the count predicate")
+    # TDL2-F11: where n comes from
+    srcs = list(lb.get("count_sources", {}))
+    if lb and sorted(srcs) != ["REFERENCE_COUNT", "WRITER_DERIVED"]:
+        err("l2-ii-b: the sources of n are not a reference count and a writer-derived count")
+    if lb and sorted(x.get("claim") for x in lb.get("counts", [])) != sorted(CLS):
+        err("l2-ii-b counts: not every claim")
+    sdB = {x.get("claim"): x for x in lb.get("sd", [])}
+    for x in lb.get("counts", []):
+        w = f"l2-ii-b counts {x.get('claim')}"
+        among(w, x.get("source"), srcs, "source of n")
+        if not x.get("note", "").strip():
+            err(f"{w}: no note")
+        if x.get("source") == "WRITER_DERIVED":
+            refs(w, x.get("refs", []), need=True)
+            if not sdB.get(x.get("claim"), {}).get("via_excess") or not any("excess_refutes" in " ".join(proof_text(vfile("TSL2B") or "", r.split(".")[-1]).split()) for r in x.get("refs", []) if r.startswith("TSL2B.")):
+                err(f"{w}: derived from the writer, but not through excess_refutes")
     sdA = {y.get("claim"): [z.get("status") for z in y.get("sd", [])] for y in allA}
     if lb and sorted(x.get("claim") for x in lb.get("sd", [])) != sorted(CLS):
         err("l2-ii-b sd: not every claim")
@@ -2328,15 +2354,20 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
             err(f"{w}: through Excess, but no theorem of TSL2B")
     for x in lb.get("evaluation", []):
         among(f"l2-ii-b {x.get('id')}", x.get("value"), lb.get("evaluation_values", []), "evaluation value")
+    if lb and [x.get("id") for x in lb.get("fixes", [])] != [f"TDL2-F{i}" for i in range(10, 14)]:
+        err("l2-ii-b: the review fixes are not TDL2-F10 .. TDL2-F13")
     fz = lb.get("freeze", {})
     if lb:
         among("l2-ii-b freeze", fz.get("answer"), ["YES", "NO"], "answer")
+        fids = [x.get("id") for x in fz.get("criteria", [])]
+        if fids != [f"FZ-{i}" for i in range(1, 6)]:
+            err(f"l2-ii-b freeze: the criteria are not FZ-1 .. FZ-5, each once ({', '.join(map(str, fids)) or 'none'})")
         for x in fz.get("criteria", []):
             among(f"l2-ii-b {x.get('id')}", x.get("status"), ["MET", "PARTIAL", "UNMET"], "criterion status")
             refs(f"l2-ii-b {x.get('id')}", x.get("refs", []), need=x.get("status") == "MET")
-        if (fz.get("answer") == "YES") != all(x.get("status") == "MET" for x in fz.get("criteria", [])):
+        if (fz.get("answer") == "YES") != (fids == [f"FZ-{i}" for i in range(1, 6)] and all(x.get("status") == "MET" for x in fz.get("criteria", []))):
             err("l2-ii-b freeze: ready exactly when every criterion is met")
-        for i in [t.get("id") for t in lb.get("tasks", [])] + list(ABS) + [x.get("id") for x in lb.get("correspondences", []) + lb.get("missing", []) + lb.get("differences", []) + lb.get("information", []) + lb.get("evaluation", []) + fz.get("criteria", [])] + ["TSL2B.excess_refutes"]:
+        for i in [t.get("id") for t in lb.get("tasks", [])] + list(ABS) + [x.get("id") for x in lb.get("fixes", []) + lb.get("correspondences", []) + lb.get("missing", []) + lb.get("differences", []) + lb.get("information", []) + lb.get("evaluation", []) + fz.get("criteria", [])] + ["TSL2B.excess_refutes"]:
             if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report11):
                 err(f"{REPORT11}: does not name {i}")
 

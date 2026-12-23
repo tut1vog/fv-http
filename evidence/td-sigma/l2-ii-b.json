@@ -420,6 +420,16 @@
    "note": "只在 L2-4 的写出上"
   }
  ],
+ "handoff": {
+  "to": "SC",
+  "items": [
+   "SM-1",
+   "SM-2",
+   "SM-3",
+   "SM-4"
+  ],
+  "note": "按 #605 评审第七节，局部语义之间的对应与观察到 SD 的关系由 SC 分支推进，TD 不重复"
+ },
  "missing": [
   {
    "id": "SM-1",
@@ -432,14 +442,33 @@
   {
    "id": "SM-3",
    "text": "Exec.spec 与 NgxReq.ngx_req 在 L2-4 的字节上的关系没有证明（DF-2）"
+  },
+  {
+   "id": "SM-4",
+   "text": "ReqFwd.be_mr (ReqFwd.be_ngx lim) 与 NgxNgx.ngx_mr lim early 的一般对应没有证明：前者丢关闭标志，后者保留它与提前关闭（l24_excess 与 l24_shape 各自计算）"
   }
  ],
  "abstractions": [
   {
-   "id": "AB-1",
-   "name": "消息读方与 Excess/Exact",
+   "id": "AB-1a",
+   "name": "共同执行结果 mstream",
    "refs": [
-    "CompStream.mstream",
+    "CompStream.mreader",
+    "CompStream.mstream"
+   ],
+   "used_by": [
+    "L2-1",
+    "L2-2",
+    "L2-3",
+    "L2-4"
+   ],
+   "status": "SHARED",
+   "note": "三种执行函数都是它的实例（SC-1–SC-5）。返回值是读出的请求视图列表；四项里 L2-1（TSL2B.l21_common）与 L2-4（TSL2B.l24_common）在 mstream 上写出了整个列表，L2-2、L2-3 的列表内容由原来的执行函数陈述（H2Stream 的例子、TSL2X.get_iff_skip）"
+  },
+  {
+   "id": "AB-1b",
+   "name": "数量观察谓词 Excess/Exact",
+   "refs": [
     "TSL2B.Excess",
     "TSL2B.Exact"
    ],
@@ -450,7 +479,7 @@
     "L2-4"
    ],
    "status": "SHARED",
-   "note": "四个见证都写成 Excess mr fuel x n：读方读出的请求多于写方的 n 条；有对照的三项写成 Exact。TD-L2-II-A 时没有，这一轮用已有的对应（SC-1–SC-5）补上"
+   "note": "四个见证都写成 Excess mr fuel x n：mstream 读出的请求多于参考数量 n；有对照的三项另写成 Exact。只判断列表长度与 n 的关系。n 的来源见 counts"
   },
   {
    "id": "AB-2",
@@ -504,68 +533,127 @@
  "information": [
   {
    "id": "IN-1",
-   "abstraction": "AB-1",
-   "info": "读出的请求数与顺序",
+   "abstraction": "AB-1a",
+   "info": "读出的请求的确切条数与顺序",
    "status": "RETAINED"
   },
   {
    "id": "IN-2",
-   "abstraction": "AB-1",
+   "abstraction": "AB-1a",
    "info": "每条请求的方法、目标与内容",
    "status": "RETAINED"
   },
   {
    "id": "IN-3",
-   "abstraction": "AB-1",
+   "abstraction": "AB-1a",
    "info": "字段列表与完整请求",
    "status": "LOST",
    "note": "视图只有三项；SC-3 保留完整请求，但四项的共同陈述没有用它"
   },
   {
    "id": "IN-4",
-   "abstraction": "AB-1",
+   "abstraction": "AB-1a",
    "info": "连接关闭",
    "status": "LOST",
-   "note": "be_mr 置为 false（DF-3）；L2-1、L2-3 的字节上 strict 读第一条请求时不关闭（TSL2B.l21_l23_open），所以这两项没有因此多读",
+   "note": "be_mr 置为 false（DF-3）；L2-1、L2-3 的字节上 strict 读第一条请求时不关闭，所以这两项没有因此多读",
    "refs": [
     "TSL2B.l21_l23_open"
    ]
   },
   {
    "id": "IN-5",
-   "abstraction": "AB-1",
+   "abstraction": "AB-1a",
    "info": "停止的原因（拒绝或等待更多字节）",
    "status": "LOST"
   },
   {
    "id": "IN-6",
-   "abstraction": "AB-1",
+   "abstraction": "AB-1a",
    "info": "读调度（分几次读到）",
    "status": "LOST",
    "note": "L2-4 的 ngx_rd 有，共同陈述只取一次读"
   },
   {
    "id": "IN-7",
-   "abstraction": "AB-1",
-   "info": "写方意图的请求数 n",
+   "abstraction": "AB-1b",
+   "info": "读出的请求的确切条数",
    "status": "LOST",
-   "note": "n 是陈述时给的，不是由写方模型算出；只有在 ReqFwd 的写出上，excess_refutes 用 length ws 把它接上"
+   "note": "只保留与 n 的关系（大于或等于）"
   },
   {
    "id": "IN-8",
-   "abstraction": "AB-1",
+   "abstraction": "AB-1b",
+   "info": "请求的顺序",
+   "status": "LOST"
+  },
+  {
+   "id": "IN-9",
+   "abstraction": "AB-1b",
+   "info": "每条请求的方法、目标与内容",
+   "status": "LOST",
+   "note": "例如 L2-1 第二条是 GET /evil，只在 AB-1a 的层次上（l21_common）"
+  },
+  {
+   "id": "IN-10",
+   "abstraction": "AB-1b",
+   "info": "参考数量 n 的来源",
+   "status": "LOST",
+   "note": "谓词本身不说 n 从哪里来；只有在 ReqFwd 的写出上，excess_refutes 用 length ws 把它接到写方。见 counts"
+  },
+  {
+   "id": "IN-11",
+   "abstraction": "AB-1b",
    "info": "响应方向与缓存",
    "status": "LOST",
    "note": "L2-3 的后果；TD 目前只对请求方向负解释责任"
   },
   {
-   "id": "IN-9",
-   "abstraction": "AB-1",
+   "id": "IN-12",
+   "abstraction": "AB-1b",
    "info": "对系统的量化（所有写出、所有连接）",
    "status": "LOST",
    "note": "每项是固定实例；量化在 NoSmuggle（AB-3）里"
   }
  ],
+ "count_sources": {
+  "REFERENCE_COUNT": "研究者给出的参考数量",
+  "WRITER_DERIVED": "由形式化写方的写出序列得到的数量（length ws）"
+ },
+ "counts": [
+  {
+   "claim": "L2-1",
+   "n": 1,
+   "source": "WRITER_DERIVED",
+   "refs": [
+    "TSL2B.l21_sd"
+   ],
+   "note": "n = length [TSL2.kw]：写出序列由 nginx 转发模型给出"
+  },
+  {
+   "claim": "L2-2",
+   "n": 1,
+   "source": "REFERENCE_COUNT",
+   "refs": [],
+   "note": "固定的一条 HTTP/2 消息，参考数量是人给的；转换器的输出不是 qwrite 序列"
+  },
+  {
+   "claim": "L2-3",
+   "n": 1,
+   "source": "REFERENCE_COUNT",
+   "refs": [],
+   "note": "比较的是两个读方对同一字节的读法；共同观察不含完整的代理转发执行，所以不是写方意图与读方观察的比较"
+  },
+  {
+   "claim": "L2-4",
+   "n": 1,
+   "source": "WRITER_DERIVED",
+   "refs": [
+    "TSL2B.l24_shape"
+   ],
+   "note": "只在只含 uri_write 的写出集合上：n = length [uri_write]"
+  }
+ ],
+ "counts_note": "四项共同成立的是参考数量的比较（REFERENCE_COUNT）；L2-1、L2-4 进一步由形式化写方得到 n（WRITER_DERIVED）",
  "sd": [
   {
    "claim": "L2-1",
@@ -581,7 +669,7 @@
    "status": "OBSERVATION_ONLY",
    "refs": [],
    "via_excess": false,
-   "note": "Excess 成立，但写方是 HTTP/2 转换器，不是 qwrite，excess_refutes 用不上；MH2 成员的 SD 用的是另一模型"
+   "note": "Excess 成立（参考数量），但写方是 HTTP/2 转换器，不是 qwrite，excess_refutes 用不上；MH2 成员的 SD 用的是另一模型"
   },
   {
    "claim": "L2-3",
@@ -597,7 +685,7 @@
     "TSL2B.l24_shape"
    ],
    "via_excess": true,
-   "note": "只含见证写出的类、nginx 后端：成员之外的系统"
+   "note": "只含见证写出的类、nginx 后端：成员之外的系统。l24_shape 用的读方是 ReqFwd.be_ngx（经 be_mr），它单独计算了 Excess 前提，没有复用 l24_excess（用 NgxNgx.ngx_mr）的证明；两种读方表示的一般对应没有证明（SM-4）"
   }
  ],
  "sd_note": "excess_refutes 是这一轮唯一的一般结论：在 ReqFwd 的写出与后端上，Excess 推出 NoSmuggle 不成立。所以观察到 SD 的一步，只要系统是这种形状就是机械的；L2-2 缺的是写方形状，L2-3 缺的是后果本身",
@@ -606,13 +694,13 @@
    "id": "EV-1",
    "aspect": "SIMPLICITY",
    "value": "PARTIAL",
-   "text": "四项都可以用同一个陈述（Excess，有对照时加 Exact）表达；但写方需要三种模型，其中一个是手写的"
+   "text": "四项都可以用同一个数量陈述（Excess，有对照时加 Exact）表达；但写方需要三种模型，其中一个是手写的，参考数量只有两项由写方得到"
   },
   {
    "id": "EV-2",
    "aspect": "REUSE",
    "value": "PARTIAL",
-   "text": "比 TD-L2-II-A 提高：观察层有共同的定理形式，SD 的一步在 ReqFwd 形状上共享；写方与解析没有复用"
+   "text": "比 TD-L2-II-A 提高：观察层有共同的定理形式，SD 的一步在 ReqFwd 形状上共享；写方尚无统一抽象，解析语义部分复用（Exec.spec 用于三项）"
   },
   {
    "id": "EV-3",
@@ -627,6 +715,32 @@
   "NO",
   "LOW",
   "HIGH"
+ ],
+ "fixes": [
+  {
+   "id": "TDL2-F10",
+   "status": "DONE",
+   "text": "区分执行结果与观察谓词的信息保留能力",
+   "where": "abstractions AB-1a、AB-1b；information"
+  },
+  {
+   "id": "TDL2-F11",
+   "status": "DONE",
+   "text": "明确参考数量 n 的证据来源",
+   "where": "count_sources、counts"
+  },
+  {
+   "id": "TDL2-F12",
+   "status": "DONE",
+   "text": "修正 L2-4 证明关系与复用程度的措辞",
+   "where": "sd L2-4、SM-4、EV-2"
+  },
+  {
+   "id": "TDL2-F13",
+   "status": "DONE",
+   "text": "冻结检查拒绝空集合与缺项",
+   "where": "检查器 l2-ii-b freeze 与回归测试"
+  }
  ],
  "freeze": {
   "question": "当前 TD-Σ 是否具备冻结并接受泛化评价的条件",

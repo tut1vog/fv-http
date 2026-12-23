@@ -843,7 +843,7 @@ class Defects(unittest.TestCase):
 
     def test_l2b_shared_not_all(self):
         self.lb()["abstractions"][0]["used_by"].pop()
-        self.assertIn("l2-ii-b AB-1: shared, but not by every claim", self.errors())
+        self.assertIn("l2-ii-b AB-1a: shared, but not by every claim", self.errors())
 
     def test_l2b_sd_mismatch(self):
         self.lb()["sd"][1]["status"] = "SAME_INSTANCE"
@@ -860,6 +860,43 @@ class Defects(unittest.TestCase):
     def test_l2b_report_silent(self):
         self.report11 = self.report11.replace("SM-2", "SM-x")
         self.assertIn("td-sigma-l2-ii-b.md: does not name SM-2", self.errors())
+
+    def test_f10_predicate_retains(self):
+        next(x for x in self.lb()["information"] if x["id"] == "IN-8")["status"] = "RETAINED"
+        self.assertIn("l2-ii-b IN-8: the count predicate AB-1b retains nothing", self.errors())
+
+    def test_f10_merged(self):
+        self.lb()["abstractions"][1]["refs"].append("CompStream.mstream")
+        self.assertIn("l2-ii-b AB-1b: the execution result and the count predicate are one abstraction", self.errors())
+
+    def test_f11_count_missing(self):
+        self.lb()["counts"].pop()
+        self.assertIn("l2-ii-b counts: not every claim", self.errors())
+
+    def test_f11_reference_as_writer(self):
+        x = next(x for x in self.lb()["counts"] if x["claim"] == "L2-2")
+        x["source"], x["refs"] = "WRITER_DERIVED", ["TSL2B.l22_excess"]
+        self.assertIn("l2-ii-b counts L2-2: derived from the writer, but not through excess_refutes", self.errors())
+
+    def test_f13_criterion_removed(self):
+        self.lb()["freeze"]["criteria"].pop(3)
+        self.assertIn("l2-ii-b freeze: the criteria are not FZ-1 .. FZ-5", self.errors())
+
+    def test_f13_empty_yes(self):
+        self.lb()["freeze"]["criteria"] = []
+        self.lb()["freeze"]["answer"] = "YES"
+        self.assertIn("l2-ii-b freeze: ready exactly when every criterion is met", self.errors())
+
+    def test_f13_unmet_removed_yes(self):
+        fz = self.lb()["freeze"]
+        fz["criteria"] = [x for x in fz["criteria"] if x["status"] == "MET"]
+        fz["answer"] = "YES"
+        self.assertIn("l2-ii-b freeze: ready exactly when every criterion is met", self.errors())
+
+    def test_f13_duplicate(self):
+        fz = self.lb()["freeze"]
+        fz["criteria"][1] = dict(fz["criteria"][0])
+        self.assertIn("l2-ii-b freeze: the criteria are not FZ-1 .. FZ-5, each once", self.errors())
 
     # TD-L2-R1
     def r1(self):

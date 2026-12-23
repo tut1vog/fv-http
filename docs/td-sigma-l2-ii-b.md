@@ -4,7 +4,7 @@
 
 登记在 [`evidence/td-sigma/l2-ii-b.json`](../evidence/td-sigma/l2-ii-b.json)，由 `make check-td-sigma` 检查。新定理在 [`theories/TSL2B.v`](../theories/TSL2B.v)，不含公理。
 
-**结论。** 观察层有了共同的定理形式：三种执行函数早已是 `CompStream.mstream` 的实例，四个见证都可以写成同一个陈述 `TSL2B.Excess`（读方读出的请求多于写方的），有对照的三项同时写成 `TSL2B.Exact`。从观察到 SD 的一步也有了一条一般结论 `TSL2B.excess_refutes`：在 ReqFwd 的写出与后端上，Excess 推出 `Refine.NoSmuggle` 不成立。共享到此为止：写方仍是三种按案例写的模型，没有共同的写方抽象，也没有从历史材料实例化 Profile 的规则。
+**结论。** 观察层有了共同的定理形式：三种执行函数早已是 `CompStream.mstream` 的实例，四个见证都可以写成同一个数量陈述 `TSL2B.Excess`（mstream 读出的请求多于参考数量 n），有对照的三项同时写成 `TSL2B.Exact`。这是共同的观察抽象，分两层：执行结果 mstream 保留请求列表，谓词 Excess/Exact 只保留与 n 的关系（第 6 节）。n 在四项里都是参考数量，只有 L2-1、L2-4 进一步由形式化写方得到（第 6a 节）。从观察到 SD 的一步也有了一条一般结论 `TSL2B.excess_refutes`：在 ReqFwd 的写出与后端上，Excess 推出 `Refine.NoSmuggle` 不成立。共享到此为止：写方仍是三种按案例写的模型，没有共同的写方抽象，也没有从历史材料实例化 Profile 的规则。
 
 **是否具备冻结条件（TDL2-30）：NO。** 冻结现在会冻结三个按案例写的写方模型，而且实例化规则不存在；独立评价能检验的只是这四个模型能否套到新案例上，而不是一套 Profile 的泛化能力。
 
@@ -89,12 +89,14 @@
 - **SM-1**：rloop 在一次读、不提前关闭时等于 mstream 的一般陈述没有证明（SC-5 只是实例）。
 - **SM-2**：be_mr 与 spec_view_mr 在没有关闭的请求上一致的一般陈述没有证明（DF-3）。
 - **SM-3**：Exec.spec 与 NgxReq.ngx_req 在 L2-4 的字节上的关系没有证明（DF-2）。
+- **SM-4**：ReqFwd.be_mr (ReqFwd.be_ngx lim) 与 NgxNgx.ngx_mr lim early 的一般对应没有证明：前者丢关闭标志，后者保留它与提前关闭（l24_excess 与 l24_shape 各自计算）。
 
 ## 5. 共同抽象（TDL2-26）
 
 | 编号 | 抽象 | 定义与定理 | 用到的主张 | 状态 | 说明 |
 |---|---|---|---|---|---|
-| AB-1 | 消息读方与 Excess/Exact | `CompStream.mstream`、`TSL2B.Excess`、`TSL2B.Exact` | L2-1、L2-2、L2-3、L2-4 | `SHARED` | 四个见证都写成 Excess mr fuel x n：读方读出的请求多于写方的 n 条；有对照的三项写成 Exact。TD-L2-II-A 时没有，这一轮用已有的对应（SC-1–SC-5）补上 |
+| AB-1a | 共同执行结果 mstream | `CompStream.mreader`、`CompStream.mstream` | L2-1、L2-2、L2-3、L2-4 | `SHARED` | 三种执行函数都是它的实例（SC-1–SC-5）。返回值是读出的请求视图列表；四项里 L2-1（TSL2B.l21_common）与 L2-4（TSL2B.l24_common）在 mstream 上写出了整个列表，L2-2、L2-3 的列表内容由原来的执行函数陈述（H2Stream 的例子、TSL2X.get_iff_skip） |
+| AB-1b | 数量观察谓词 Excess/Exact | `TSL2B.Excess`、`TSL2B.Exact` | L2-1、L2-2、L2-3、L2-4 | `SHARED` | 四个见证都写成 Excess mr fuel x n：mstream 读出的请求多于参考数量 n；有对照的三项另写成 Exact。只判断列表长度与 n 的关系。n 的来源见 counts |
 | AB-2 | 内容偏差 BodyDev | `BodyDev.be_xspec`、`BodyDev.BodyDev` | L2-1、L2-3 | `PARTIAL` |  |
 | AB-3 | 前缀性质 Refine.NoSmuggle | `Refine.NoSmuggle`、`TSL2B.excess_refutes` | L2-1、L2-4 | `PARTIAL` | 只对 ReqFwd 的写出与后端成立；L2-2 的写方不是 qwrite |
 | AB-4 | HTTP/1.1 解析 Exec.spec | `Exec.spec` | L2-1、L2-2、L2-3 | `PARTIAL` |  |
@@ -106,15 +108,29 @@
 
 | 编号 | 抽象 | 信息 | 状态 | 说明 |
 |---|---|---|---|---|
-| IN-1 | AB-1 | 读出的请求数与顺序 | `RETAINED` |  |
-| IN-2 | AB-1 | 每条请求的方法、目标与内容 | `RETAINED` |  |
-| IN-3 | AB-1 | 字段列表与完整请求 | `LOST` | 视图只有三项；SC-3 保留完整请求，但四项的共同陈述没有用它 |
-| IN-4 | AB-1 | 连接关闭 | `LOST` | be_mr 置为 false（DF-3）；L2-1、L2-3 的字节上 strict 读第一条请求时不关闭（TSL2B.l21_l23_open），所以这两项没有因此多读（`TSL2B.l21_l23_open`） |
-| IN-5 | AB-1 | 停止的原因（拒绝或等待更多字节） | `LOST` |  |
-| IN-6 | AB-1 | 读调度（分几次读到） | `LOST` | L2-4 的 ngx_rd 有，共同陈述只取一次读 |
-| IN-7 | AB-1 | 写方意图的请求数 n | `LOST` | n 是陈述时给的，不是由写方模型算出；只有在 ReqFwd 的写出上，excess_refutes 用 length ws 把它接上 |
-| IN-8 | AB-1 | 响应方向与缓存 | `LOST` | L2-3 的后果；TD 目前只对请求方向负解释责任 |
-| IN-9 | AB-1 | 对系统的量化（所有写出、所有连接） | `LOST` | 每项是固定实例；量化在 NoSmuggle（AB-3）里 |
+| IN-1 | AB-1a | 读出的请求的确切条数与顺序 | `RETAINED` |  |
+| IN-2 | AB-1a | 每条请求的方法、目标与内容 | `RETAINED` |  |
+| IN-3 | AB-1a | 字段列表与完整请求 | `LOST` | 视图只有三项；SC-3 保留完整请求，但四项的共同陈述没有用它 |
+| IN-4 | AB-1a | 连接关闭 | `LOST` | be_mr 置为 false（DF-3）；L2-1、L2-3 的字节上 strict 读第一条请求时不关闭，所以这两项没有因此多读（`TSL2B.l21_l23_open`） |
+| IN-5 | AB-1a | 停止的原因（拒绝或等待更多字节） | `LOST` |  |
+| IN-6 | AB-1a | 读调度（分几次读到） | `LOST` | L2-4 的 ngx_rd 有，共同陈述只取一次读 |
+| IN-7 | AB-1b | 读出的请求的确切条数 | `LOST` | 只保留与 n 的关系（大于或等于） |
+| IN-8 | AB-1b | 请求的顺序 | `LOST` |  |
+| IN-9 | AB-1b | 每条请求的方法、目标与内容 | `LOST` | 例如 L2-1 第二条是 GET /evil，只在 AB-1a 的层次上（l21_common） |
+| IN-10 | AB-1b | 参考数量 n 的来源 | `LOST` | 谓词本身不说 n 从哪里来；只有在 ReqFwd 的写出上，excess_refutes 用 length ws 把它接到写方。见 counts |
+| IN-11 | AB-1b | 响应方向与缓存 | `LOST` | L2-3 的后果；TD 目前只对请求方向负解释责任 |
+| IN-12 | AB-1b | 对系统的量化（所有写出、所有连接） | `LOST` | 每项是固定实例；量化在 NoSmuggle（AB-3）里 |
+
+## 6a. 参考数量 n 的来源
+
+来源：`REFERENCE_COUNT`（研究者给出的参考数量）；`WRITER_DERIVED`（由形式化写方的写出序列得到的数量（length ws））。四项共同成立的是参考数量的比较（REFERENCE_COUNT）；L2-1、L2-4 进一步由形式化写方得到 n（WRITER_DERIVED）。
+
+| 主张 | n | 来源 | 依据 | 说明 |
+|---|---|---|---|---|
+| L2-1 | 1 | `WRITER_DERIVED` | `TSL2B.l21_sd` | n = length [TSL2.kw]：写出序列由 nginx 转发模型给出 |
+| L2-2 | 1 | `REFERENCE_COUNT` | — | 固定的一条 HTTP/2 消息，参考数量是人给的；转换器的输出不是 qwrite 序列 |
+| L2-3 | 1 | `REFERENCE_COUNT` | — | 比较的是两个读方对同一字节的读法；共同观察不含完整的代理转发执行，所以不是写方意图与读方观察的比较 |
+| L2-4 | 1 | `WRITER_DERIVED` | `TSL2B.l24_shape` | 只在只含 uri_write 的写出集合上：n = length [uri_write] |
 
 ## 7. 机制解释与 SD 1.0 的对应（TDL2-28）
 
@@ -123,16 +139,18 @@ excess_refutes 是这一轮唯一的一般结论：在 ReqFwd 的写出与后端
 | 主张 | 状态 | 定理 | 经过 Excess | 说明 |
 |---|---|---|---|---|
 | L2-1 | `SAME_INSTANCE` | `TSL2R.skip_sd`、`TSL2B.l21_sd` | 是 |  |
-| L2-2 | `OBSERVATION_ONLY` | — | 否 | Excess 成立，但写方是 HTTP/2 转换器，不是 qwrite，excess_refutes 用不上；MH2 成员的 SD 用的是另一模型 |
+| L2-2 | `OBSERVATION_ONLY` | — | 否 | Excess 成立（参考数量），但写方是 HTTP/2 转换器，不是 qwrite，excess_refutes 用不上；MH2 成员的 SD 用的是另一模型 |
 | L2-3 | `NONE` | — | 否 | 没有对目标的推导；代理一跳的 Excess 是机制 |
-| L2-4 | `SHAPE_ONLY` | `TSL2B.l24_shape` | 是 | 只含见证写出的类、nginx 后端：成员之外的系统 |
+| L2-4 | `SHAPE_ONLY` | `TSL2B.l24_shape` | 是 | 只含见证写出的类、nginx 后端：成员之外的系统。l24_shape 用的读方是 ReqFwd.be_ngx（经 be_mr），它单独计算了 Excess 前提，没有复用 l24_excess（用 NgxNgx.ngx_mr）的证明；两种读方表示的一般对应没有证明（SM-4） |
 
 L2-4 的状态从 `OBSERVATION_ONLY` 改为 `SHAPE_ONLY`（`TSL2B.l24_shape`），l2-ii-a.json 里的登记同步改了。
 
+交给 SC：`SM-1`、`SM-2`、`SM-3`、`SM-4`。按 #605 评审第七节，局部语义之间的对应与观察到 SD 的关系由 SC 分支推进，TD 不重复。
+
 ## 8. 简洁性、复用性与专用程度（TDL2-29）
 
-- **EV-1 SIMPLICITY：`PARTIAL`。** 四项都可以用同一个陈述（Excess，有对照时加 Exact）表达；但写方需要三种模型，其中一个是手写的。
-- **EV-2 REUSE：`PARTIAL`。** 比 TD-L2-II-A 提高：观察层有共同的定理形式，SD 的一步在 ReqFwd 形状上共享；写方与解析没有复用。
+- **EV-1 SIMPLICITY：`PARTIAL`。** 四项都可以用同一个数量陈述（Excess，有对照时加 Exact）表达；但写方需要三种模型，其中一个是手写的，参考数量只有两项由写方得到。
+- **EV-2 REUSE：`PARTIAL`。** 比 TD-L2-II-A 提高：观察层有共同的定理形式，SD 的一步在 ReqFwd 形状上共享；写方尚无统一抽象，解析语义部分复用（Exec.spec 用于三项）。
 - **EV-3 SPECIFICITY：`HIGH`。** BodyDev 是为 HC-05 加入的，H2Stream 是为候选见证写的，NgxNgx.uri_write 是为这一现象写的：写方与偏差仍是按案例造的。
 
 ## 9. 是否具备冻结条件（TDL2-30）
@@ -150,6 +168,15 @@ L2-4 的状态从 `OBSERVATION_ONLY` 改为 `SHAPE_ONLY`（`TSL2B.l24_shape`）�
 冻结现在会冻结三个按案例写的写方模型，而且实例化规则不存在；独立评价能检验的只是这四个模型能否套到新案例上，而不是一套 Profile 的泛化能力。
 
 最小的下一步：写出写方的共同接口（写出字节与写方意图的请求数，ReqFwd.qwrite 是一个候选），把 H2Stream 与 NgxNgx.uri_write 的写出接到它上面，再写出实例化规则与请求方向的边界；这三项满足后再考虑冻结。
+
+## #605 交叉评审的整改（TDL2-F10–F13）
+
+| 编号 | 要求 | 状态 | 登记 |
+|---|---|---|---|
+| TDL2-F10 | 区分执行结果与观察谓词的信息保留能力 | DONE | abstractions AB-1a、AB-1b；information |
+| TDL2-F11 | 明确参考数量 n 的证据来源 | DONE | count_sources、counts |
+| TDL2-F12 | 修正 L2-4 证明关系与复用程度的措辞 | DONE | sd L2-4、SM-4、EV-2 |
+| TDL2-F13 | 冻结检查拒绝空集合与缺项 | DONE | 检查器 l2-ii-b freeze 与回归测试 |
 
 ## 暂缓
 
