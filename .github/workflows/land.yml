@@ -1,0 +1,113 @@
+# The only way main moves, but for a change of the workflows themselves
+# (docs/ci.md §11).  Merges the given pull requests onto the current main,
+# runs every check on that commit, and pushes that same commit to main.
+# Landings run one after another, so main cannot change under one that is
+# being checked: nobody merges main into a branch, or checks again, because
+# another pull request was merged first.
+#
+#   gh api -X POST repos/OWNER/REPO/actions/workflows/land.yml/dispatches \
+#     -f ref=main -f 'inputs[prs]=553 554'
+name: land
+run-name: "land ${{ inputs.prs }}${{ inputs.dry-run && ' (dry run)' || '' }}"
+on:
+  workflow_dispatch:
+    inputs:
+      prs:
+        description: Pull requests to land together, in this order
+        required: true
+      dry-run:
+        description: Check the result, leave main as it is
+        type: boolean
+        default: false
+
+concurrency:
+  group: land
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+      actions: read
+    outputs:
+      sha: ${{ steps.make.outputs.sha }}
+      base: ${{ steps.make.outputs.base }}
+      runs: ${{ steps.make.outputs.runs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main            # as it is now, not when the landing was asked for
+          fetch-depth: 0
+      - id: make
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRS: ${{ inputs.prs }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 scripts/land.py candidate --prs "$PRS" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+
+  checks:
+    needs: candidate
+    uses: ./.github/workflows/checks.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      event: landing
+      ref: ${{ needs.candidate.outputs.sha }}
+      base: ${{ needs.candidate.outputs.base }}
+      cache-runs: ${{ needs.candidate.outputs.runs }}
+
+  # Not a merge: the commit that was checked becomes main, or nothing does.
+  # GitHub then marks the pull requests whose head it contains as merged.
+  land:
+    needs: [candidate, checks]
+    if: ${{ !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    env:
+      SHA: ${{ needs.candidate.outputs.sha }}
+      BASE: ${{ needs.candidate.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.candidate.outputs.sha }}
+          fetch-depth: 0
+      - name: main becomes the commit that was checked
+        run: |
+          git push origin "$SHA:refs/heads/main" || {
+            echo "::error::main moved by hand during the checks: land again"; exit 1; }
+      - name: Start main's own run (VST, e2e/nginx, validation)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml -R "$GITHUB_REPOSITORY" --ref main -f before="$BASE"
+
+  report:
+    needs: [candidate, checks, land]
+    if: ${{ failure() && !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Say on the pull requests that they were not landed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRS: ${{ inputs.prs }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          for n in ${PRS//[#,]/ }; do
+            gh pr comment "$n" -R "$GITHUB_REPOSITORY" --body "Not landed, main is unchanged: $RUN (pull requests: $PRS). If several were landed together, land them one by one to find the one that fails." || true
+          done

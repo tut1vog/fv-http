@@ -25,8 +25,9 @@ conclusions change, never because a research line adds results.
 
 Each research line owns one fragment file, so two branches that update
 different lines touch different files and cannot conflict there.  A pull
-request edits only the fragments; the generated regions are rewritten on
-main, after the merge, by .github/workflows/entry-docs.yml (docs/ci.md).
+request edits only the fragments; the generated regions are rewritten when it is
+landed (scripts/land.py, docs/ci.md), or on main by
+.github/workflows/entry-docs.yml after a merge by hand.
 
 A fragment never states a number the machine computes by hand: it writes a
 placeholder such as {{ar.evidence}}, and `generate` fills in the value
