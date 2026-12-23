@@ -137,6 +137,7 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 可判定（三层） | `MTComput.LogicalDecidable`、`MTComput.ConstructivelyDecidable`、`MTComput.Computable` | 逻辑二选一、Rocq 判定数据、指定计算模型中的程序 |
 | 与已有理论的对应（LR） | `LRCorr.Cl`、`LRCorr.Stable`、`LRCorr.Nerode`、`LRCorr.Code`、`LRCorr.Serves`、`LRCorr.Certain` | 观察诱导的闭包；对操作稳定的关系与右同余；报文语言的唯一可译；对每条流给出正确的首条报文；对全部相容解释都成立的结论 |
 | 服务与解码延迟（LR） | `LRServe.Full`、`LRServe.GoesOn`、`LRServe.Persist`、`LRServe.BDelay`、`LRServe.WDelay` | 每条流都读完；还有报文时不关闭；成功返回不依赖输入在哪里结束；再看 n 个字节或 d 条报文就能确定当前报文 |
+| 抽象解释的应用（LR） | `LRAbs.obs`、`LRAbs.Cont`、`LRAbs.LocalAt`、`LRAbs.apost`、`LRAbs.Runs` | 可续算的最粗观察；任何可用的续接之后答案都相同；一步在给定状态集合上不损失精度；最佳抽象转移；有限控制的系统在积压上界内的执行 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -385,7 +386,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 [`eb-ii-a-v1.md`](eb-ii-a-v1.md)：EB-II-A 报告，历史材料能支持多少结论。第 0 节回答五个验收问题，第 8 节是敏感度，第 9 节是契约修订建议。数据在 `evidence/eb/round-2/`，检查程序是 `scripts/eb_pilot.py`。
 
 [`eb-ii-b-v1.md`](eb-ii-b-v1.md)：EB-II-B 报告，怎样复核「前提充分」与「前提不充分」。第 1 节是两种主张的举证责任，第 5 节是条件解释，第 9 节是进入独立重复编码的准入条件。给编码者的规范是 [`eb-coding-guide.md`](eb-coding-guide.md)。
-15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。再续 [`lr-v3.md`](lr-v3.md) 与这些工作逐条比较，第 5 节讲两种量词结构，第 8 节是 LC-31 允许的表述；定理在 `theories/LRBaseline.v`。
+15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。再续 [`lr-v3.md`](lr-v3.md) 与这些工作逐条比较，第 5 节讲两种量词结构，第 8 节是 LC-31 允许的表述；定理在 `theories/LRBaseline.v`。[`lr-v4.md`](lr-v4.md) 用抽象解释回答 TD 与 JD 的开放问题，第 4、5 节是主要结果，第 8 节是建议；定理在 `theories/LRAbs.v`。
 
 ### 具体实现验证 IV
 
