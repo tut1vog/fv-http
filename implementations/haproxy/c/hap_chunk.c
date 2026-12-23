@@ -18,6 +18,22 @@
  *   scope (single thread).
  * - b_slow_realign_ofs: defined in src/buf.c, not verified here: it is an
  *   assumed function specification (theories/Verif/Specs.v).
+ *
+ * For the body functions of src/h1_htx.c:
+ * - struct h1m: h1.h:132-142, with [state] declared unsigned char: the enum
+ *   is __attribute__((packed)) upstream, which CompCert does not have, and
+ *   its values are 0 to 31, so gcc gives it one byte.  The constants are
+ *   h1.h:34-78 and h1.h:81-92, those used here.
+ * - struct htx: htx-t.h:268-286; the array of blocks at its end is left out
+ *   (no code here reads it, and only pointers to the struct are used).
+ *   HTX_FL_PARSING_ERROR: htx-t.h:179.  enum htx_blk_type: only the two
+ *   values passed on (htx-t.h:204-217).  struct htx_blk: two 32-bit words
+ *   (htx-t.h:221-225); only its size is used, so its bit-fields are one word.
+ * - __fallthrough: compiler.h's fallback, empty.
+ * - htx_used_space, htx_set_eom, buf_room_for_htx_data (htx.h),
+ *   h1_copy_msg_data, h1_parse_full_contig_chunks (src/h1_htx.c): not
+ *   verified here, assumed function specifications
+ *   (theories/Verif/BodySpecs.v).
  */
 #include <stddef.h>
 #include <stdint.h>
@@ -55,6 +71,65 @@ struct buffer {
 
 extern struct buffer trash;
 void b_slow_realign_ofs(struct buffer *b, char *swap, size_t ofs);
+
+#define __fallthrough
+
+#define H1_MSG_CHUNK_SIZE 26
+#define H1_MSG_DATA       27
+#define H1_MSG_CHUNK_CRLF 28
+#define H1_MSG_TRAILERS   29
+#define H1_MSG_DONE       30
+#define H1_MSG_TUNNEL     31
+
+#define H1_MF_CLEN              0x00000001 // content-length present
+#define H1_MF_CHNK              0x00000002 // chunk present (as last encoding), exclusive with c-l
+#define H1_MF_XFER_LEN          0x00000100 // message xfer size can be determined
+
+struct h1m {
+	unsigned char state;        // H1 message state (H1_MSG_*)
+	/* 24 bits available here */
+	uint32_t flags;             // H1 message flags (H1_MF_*)
+	uint64_t curr_len;          // content-length or last chunk length
+	uint64_t body_len;          // total known size of the body length
+	uint32_t next;              // next byte to parse, relative to buffer's head
+	unsigned int err_code;      // the HTTP status code corresponding to the error, if it can be specified (0: unset)
+	int err_pos;                // position in the byte stream of the first error (H1 or H2)
+	int err_state;              // state where the first error was met (H1 or H2)
+};
+
+#define HTX_FL_PARSING_ERROR     0x00000001 /* Set when a parsing error occurred */
+
+enum htx_blk_type { HTX_BLK_DATA = 4, HTX_BLK_RAW_DATA = 7 };
+
+struct htx_blk {
+	uint32_t flags_addr;
+	uint32_t info;
+};
+
+struct htx {
+	uint32_t size;
+	uint32_t data;
+	uint32_t hdrs_data;
+	int32_t tail;
+	int32_t head;
+	int32_t first;
+
+	uint32_t tail_addr;
+	uint32_t head_addr;
+	uint32_t end_addr;
+
+	uint32_t flags;  /* HTX_FL_* */
+};
+
+uint32_t htx_used_space(const struct htx *htx);
+int htx_set_eom(struct htx *htx);
+size_t buf_room_for_htx_data(const struct buffer *buf);
+size_t h1_copy_msg_data(struct htx **dsthtx, struct buffer *srcbuf, size_t ofs,
+			size_t count, size_t max, struct buffer *htxbuf,
+			enum htx_blk_type type);
+size_t h1_parse_full_contig_chunks(struct h1m *h1m, struct htx **dsthtx,
+				   struct buffer *srcbuf, size_t ofs, size_t *max,
+				   struct buffer *htxbuf);
 
 
 /* src/http.c:33-162, verbatim */
@@ -211,6 +286,12 @@ static inline char *b_orig(const struct buffer *b)
 static inline char *b_wrap(const struct buffer *b)
 {
 	return b->area + b->size;
+}
+
+/* include/haproxy/buf.h:98-101, verbatim */
+static inline size_t b_data(const struct buffer *b)
+{
+	return b->data;
 }
 
 /* include/haproxy/buf.h:172-175, verbatim */
@@ -491,6 +572,195 @@ static inline int h1_parse_chunk_size(struct buffer *buf, int start, int stop, u
 	*res = 0; // just to stop gcc's -Wuninitialized warning :-(
 	/* position relative to <stop>: bytes left from the faulty char */
 	return ridx - (stop - start - avail);
+}
+
+/* src/h1_htx.c:631-704, verbatim */
+static size_t h1_parse_chunk(struct h1m *h1m, struct htx **dsthtx,
+			     struct buffer *srcbuf, size_t ofs, size_t *max,
+			     struct buffer *htxbuf)
+{
+	uint64_t chksz;
+	size_t sz, used, lmax, total = 0;
+	int ret = 0;
+
+	lmax = *max;
+	switch (h1m->state) {
+	case H1_MSG_DATA:
+	  new_chunk:
+		used = htx_used_space(*dsthtx);
+		if (b_data(srcbuf) == ofs || lmax <= sizeof(struct htx_blk))
+			break;
+
+		sz =  b_data(srcbuf) - ofs;
+		if (unlikely(sz > h1m->curr_len))
+			sz = h1m->curr_len;
+		sz = h1_copy_msg_data(dsthtx, srcbuf, ofs, sz, lmax, htxbuf, HTX_BLK_DATA);
+		lmax -= htx_used_space(*dsthtx) - used;
+		ofs += sz;
+		total += sz;
+		h1m->curr_len -= sz;
+		if (h1m->curr_len)
+			break;
+
+		h1m->state = H1_MSG_CHUNK_CRLF;
+		__fallthrough;
+
+	case H1_MSG_CHUNK_CRLF:
+		ret = h1_skip_chunk_crlf(srcbuf, ofs, b_data(srcbuf));
+		if (ret <= 0)
+			break;
+		ofs += ret;
+		total += ret;
+
+		/* Don't parse next chunk to try to handle contiguous chunks if possible */
+		h1m->state = H1_MSG_CHUNK_SIZE;
+		break;
+
+	case H1_MSG_CHUNK_SIZE:
+		ret = h1_parse_chunk_size(srcbuf, ofs, b_data(srcbuf), &chksz);
+		if (ret <= 0)
+			break;
+		h1m->state = ((!chksz) ? H1_MSG_TRAILERS : H1_MSG_DATA);
+		h1m->curr_len  = chksz;
+		h1m->body_len += chksz;
+		ofs += ret;
+		total += ret;
+
+		if (h1m->curr_len) {
+			h1m->state = H1_MSG_DATA;
+			goto new_chunk;
+		}
+		h1m->state = H1_MSG_TRAILERS;
+		break;
+
+	default:
+		/* unexpected */
+		ret = -1;
+		break;
+	}
+
+	if (ret < 0) {
+		(*dsthtx)->flags |= HTX_FL_PARSING_ERROR;
+		h1m->err_state = h1m->state;
+		h1m->err_pos = ofs;
+		total = 0;
+	}
+
+	*max = lmax;
+	return total;
+}
+
+/* src/h1_htx.c:894-940, verbatim */
+static size_t h1_parse_msg_chunks(struct h1m *h1m, struct htx **dsthtx,
+			 struct buffer *srcbuf, size_t ofs, size_t max,
+			 struct buffer *htxbuf)
+{
+	size_t ret, total = 0;
+
+	while (ofs < b_data(srcbuf)) {
+		ret = 0;
+
+		/* First parse full contiguous chunks. It is only possible if we
+		 * are waiting for the next chunk size.
+		 */
+		if (h1m->state == H1_MSG_CHUNK_SIZE) {
+			ret = h1_parse_full_contig_chunks(h1m, dsthtx, srcbuf, ofs, &max, htxbuf);
+			/* exit on error */
+			if (!ret && (*dsthtx)->flags & HTX_FL_PARSING_ERROR) {
+				total = 0;
+				break;
+			}
+			/* or let a chance to parse remaining data */
+			total += ret;
+			ofs   += ret;
+			ret = 0;
+		}
+
+		/* If some data remains, try to parse it using the generic
+		 * function handling incomplete chunks and split chunks
+		 * because of a wrapping buffer.
+		 */
+		if (h1m->state < H1_MSG_TRAILERS && ofs < b_data(srcbuf)) {
+			ret = h1_parse_chunk(h1m, dsthtx, srcbuf, ofs, &max, htxbuf);
+			total += ret;
+			ofs   += ret;
+		}
+
+		/* nothing more was parsed or parsing was stopped on incomplete
+		 * chunk, we can exit, handling parsing error if necessary.
+		 */
+		if (!ret || h1m->state != H1_MSG_CHUNK_SIZE) {
+			if ((*dsthtx)->flags & HTX_FL_PARSING_ERROR)
+				total = 0;
+			break;
+		}
+	}
+
+	return total;
+}
+
+/* src/h1_htx.c:947-1008, verbatim */
+size_t h1_parse_msg_data(struct h1m *h1m, struct htx **dsthtx,
+			 struct buffer *srcbuf, size_t ofs, size_t max,
+			 struct buffer *htxbuf)
+{
+	size_t sz, total = 0;
+
+	if (b_data(srcbuf) == ofs)
+		return 0;
+
+	if (h1m->flags & H1_MF_CLEN) {
+		/* content-length: read only h2m->body_len */
+		sz = b_data(srcbuf) - ofs;
+		if (unlikely(sz > h1m->curr_len))
+			sz = h1m->curr_len;
+		sz = h1_copy_msg_data(dsthtx, srcbuf, ofs, sz, max, htxbuf, HTX_BLK_DATA);
+		h1m->curr_len -= sz;
+		total += sz;
+		if (!h1m->curr_len) {
+			h1m->state = H1_MSG_DONE;
+			htx_set_eom(*dsthtx);
+		}
+	}
+	else if (h1m->flags & H1_MF_CHNK) {
+		/* te:chunked : parse chunks */
+		sz = h1_parse_msg_chunks(h1m, dsthtx, srcbuf, ofs, max, htxbuf);
+
+		/* Incomplete chunk-size line. If the input buffer only
+		 * contains it and is full, which is detected by it being full
+		 * and the offset to be zero, it's an error because the line is
+		 * too large to be handled by the parser. Report a parsing
+		 * error rather than retrying forever on the same data.
+		 */
+		if (!sz && !ofs && h1m->state == H1_MSG_CHUNK_SIZE &&
+		    !buf_room_for_htx_data(srcbuf)) {
+			(*dsthtx)->flags |= HTX_FL_PARSING_ERROR;
+			h1m->err_state = h1m->state;
+			h1m->err_pos = ofs;
+			return 0;
+		}
+		total += sz;
+	}
+	else if (h1m->flags & H1_MF_XFER_LEN) {
+		/* XFER_LEN is set but not CLEN nor CHNK, it means there is no
+		 * body. Switch the message in DONE state
+		 */
+		h1m->state = H1_MSG_DONE;
+		htx_set_eom(*dsthtx);
+	}
+	else {
+		/* no content length, read till SHUTW. In TUNNEL state, these
+		 * data are tunneled data. They must not be mixed with HTTP
+		 * data, so a dedicated block type is used for them.
+		 */
+		sz = b_data(srcbuf) - ofs;
+		sz = h1_copy_msg_data(dsthtx, srcbuf, ofs, sz, max, htxbuf,
+				      (h1m->state == H1_MSG_TUNNEL ? HTX_BLK_RAW_DATA : HTX_BLK_DATA));
+		total += sz;
+		h1m->body_len += sz;
+	}
+
+	return total;
 }
 
 /* Epilogue (not upstream): the definitions above are static inline and never

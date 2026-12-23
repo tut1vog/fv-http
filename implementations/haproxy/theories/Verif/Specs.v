@@ -98,13 +98,14 @@ Definition h1_parse_chunk_ext_spec :=
     split out of [h1_parse_chunk_size] (see [scripts/nogoto_chunk_size.c]):
     [end] is one past [avail] contiguous bytes [l].  It returns 1 with the
     size and the index of the byte after the LF, 0 when more data is
-    needed, and -1 on an error. *)
-Definition line_post (x : HapFV.HapChunk.sizeres) (r : Z) (vr vc : val) : Prop :=
+    needed, and -1 on an error with the index [- d] of the byte it stopped
+    at ([n]: the number of bytes). *)
+Definition line_post (n : Z) (x : HapFV.HapChunk.sizeres) (r : Z) (vr vc : val) : Prop :=
   match x with
   | HapFV.HapChunk.SzLine m z =>
       r = 1 /\ vr = Vlong (Int64.repr (- Zlength z)) /\ vc = Vlong (Int64.repr (Z.of_N m))
   | HapFV.HapChunk.SzWait => r = 0
-  | HapFV.HapChunk.SzBad => r = -1
+  | HapFV.HapChunk.SzBad => r = -1 /\ exists d, 0 < d <= n /\ vr = Vlong (Int64.repr (- d))
   end.
 
 Definition h1_chunk_size_line_spec :=
@@ -120,7 +121,7 @@ Definition h1_chunk_size_line_spec :=
          data_at_ shw tlong pr; data_at_ shw tulong pc)
   POST [ tint ]
     EX r : Z, EX vr : val, EX vc : val,
-    PROP (line_post (HapFV.HapChunk.size_line (tobs l)) r vr vc)
+    PROP (line_post (Zlength l) (HapFV.HapChunk.size_line (tobs l)) r vr vc)
     RETURN (Vint (Int.repr r))
     SEP (data_at sh (tarray tschar (Zlength l)) (map Vbyte l) p; classes sht gv;
          data_at shw tlong vr pr; data_at shw tulong vc pc).

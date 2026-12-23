@@ -30,26 +30,29 @@ sh scripts/difftest/run_clen.sh 300000 1                     # Content-Length �
 | `c_line_ok`、`c_line_complete` | `Verif/Bridge.v` | 接上 fv-http 的 `chunk_line_back`/`chunk_line_fwd`：C 代码返回 1 当且仅当输入以规范关系 `CLine` 的一行开头（RFC 9112 chunk-size 与 chunk-ext、CRLF、size 小于 2^52），且报告的 size 与行尾一致 |
 | `same_hex2i` | `Verif/SameAsOriginal.v` | `hex2i` 在原样抽取和去 goto 副本里的 Clight 完全相同 |
 | `body_clen` | `Verif/Verif_clen.v` | `http_parse_cont_len_header`（src/http.c:788-878）计算 `HapClen.clen_call`：对长度至少 1 的值、`not_first` 为 0 或 1、任意 `*body_len`，返回 -1 当且仅当 `clen_call` 拒绝；否则返回 1，`*body_len` 是它的值，`*value` 指向原值里的那个数字串。`not_first = 1` 时总是拒绝（重复的 Content-Length），所以 C 代码返回 0 的分支在这个配置下走不到。`clen_post_ret` 把它写成接口 `ClenRet` |
+| `body_crlf`、`body_parse_chunk_size` | `Verif/Verif_buf.v`、`Verif_size.v` | `h1_skip_chunk_crlf` 与整个 `h1_parse_chunk_size`，在可以回绕的环形缓冲区上（`Ring.v`） |
+| `body_parse_chunk`、`body_parse_msg_chunks`、`body_parse_msg_data` | `Verif/Verif_chunk.v`、`Verif_chunks.v`、`Verif_data.v` | 正文的一次调用是实现语义的有限步 `HapBody.BodyRun`；规范与假设的被调函数在 `BodySpecs.v`。见 [`docs/iv-hap-v3.md`](../../docs/iv-hap-v3.md) |
+| `data_pre`、`data_run`、`data_done`、`ends_*` | `Verif/BodyObs.v` | 上面的合同接到请求的运行；三种结束各一个实例 |
+| `same_buf`、`same_body` | `Verif/SameAsOriginal.v` | 缓冲区函数、`h1_skip_chunk_crlf`、`h1_parse_msg_chunks`、`h1_parse_msg_data` 在两份代码里的 Clight 相同 |
 | `c_ext_cand`、`c_clen_cand` | `Verif/Bridge.v` | 上面两个结果读成 `HapChunked.escan` 与 `HapHeaders.cl_parse` |
 
 `cl_parse` 的循环带燃料，`HapClen` 是按 C 代码读取顺序的结构递归；两者相同是 `HapCandFns.clen_call_cand`。
 
-`scripts/check-assumptions.sh`（`make` 最后一步）检查没有 `Admitted`，且主要定理（对 `model/` 的 7 条，在没有 fv-http 的加载路径上检查；适配的 4 条）只依赖 VST 自身用的公理（排中律、外延性、Dedekind 实数的两条）。
+`scripts/check-assumptions.sh`（`make` 最后一步）检查没有 `Admitted`，且主要定理（对 `model/` 的 24 条，在没有 fv-http 的加载路径上检查；适配的 4 条）只依赖 VST 自身用的公理（排中律、外延性、Dedekind 实数的两条）。
 
 这些都是部分正确性（终止没有证明），针对 x86-64 LP64。
 
 ## 可信基（TCB）
 
-1. **抽取**。`scripts/extract.py` 逐字复制 HAProxy 的函数（`hex2i`、`b_*` 缓冲区函数、`h1_skip_chunk_crlf`、`h1_parse_chunk_ext`、`h1_parse_chunk_size`、`http_char_classes`），先核对 `scripts/upstream.sha256` 里四个源文件的哈希。前置的 `scripts/prelude.h` 把 `likely`/`unlikely` 定义成恒等、`forceinline` 定义成 `inline`、`__builtin_constant_p` 定义成 0，并给出 `struct buffer` 和 `HTTP_IS_*` 宏；这些替换是信任的。`scripts/epilogue.h` 只加函数指针全局量，让 clightgen 保留 static 函数。
-2. **去 goto**。VST 没有 goto 规则。`scripts/mk_nogoto.py` 生成 `c/hap_chunk_nogoto.c`：`h1_parse_chunk_ext` 的 4 个 `goto out` 换成 `return -ridx`（标签后面只有这一句）；`h1_parse_chunk_size` 里 `restart:` 到 `need_more:` 之间的代码移到辅助函数 `h1_chunk_size_line`（`scripts/nogoto_chunk_size.c`），三个出口变成返回 1/0/-1。改动见 `scripts/nogoto.diff`。两份代码的等价性靠差分测试而不是证明：`scripts/difftest` 在 ASan/UBSan 下用随机环形缓冲区（含跨越缓冲区末尾的行）比较原版与副本，种子 1 跑 30 万例、种子 2 跑 10 万例，0 差异；三个人为变异（去掉空名字检查、把 2^52 掩码改成 0xE…、去掉反斜杠转义）分别在第 24、148、214 例被抓到。
+1. **抽取**。`scripts/extract.py` 逐字复制 HAProxy 的函数（`hex2i`、`b_*` 缓冲区函数、`h1_skip_chunk_crlf`、`h1_parse_chunk_ext`、`h1_parse_chunk_size`、`h1_parse_chunk`、`h1_parse_msg_chunks`、`h1_parse_msg_data`、`http_char_classes`），先核对 `scripts/upstream.sha256` 里五个源文件的哈希。前置的 `scripts/prelude.h` 把 `likely`/`unlikely` 定义成恒等、`forceinline` 定义成 `inline`、`__builtin_constant_p` 定义成 0，并给出 `struct buffer`、`struct h1m`、`struct htx` 和 `HTTP_IS_*` 宏（`h1m` 的枚举状态写成 `unsigned char`，`htx` 省去末尾的块数组）；这些替换是信任的。`scripts/epilogue.h` 只加函数指针全局量，让 clightgen 保留 static 函数。
+2. **去 goto**。VST 没有 goto 规则。`scripts/mk_nogoto.py` 生成 `c/hap_chunk_nogoto.c`：`h1_parse_chunk_ext` 的 4 个 `goto out` 换成 `return -ridx`（标签后面只有这一句）；`h1_parse_chunk_size` 里 `restart:` 到 `need_more:` 之间的代码移到辅助函数 `h1_chunk_size_line`（`scripts/nogoto_chunk_size.c`），三个出口变成返回 1/0/-1；`h1_parse_chunk` 的 `switch`、落入与 `goto new_chunk` 换成依次执行的 `if`（`scripts/nogoto_parse_chunk.c`）。改动见 `scripts/nogoto.diff`。两份代码的等价性靠差分测试而不是证明：`scripts/difftest` 在 ASan/UBSan 下用随机环形缓冲区（含跨越缓冲区末尾的行）比较原版与副本，种子 1 跑 30 万例、种子 2 跑 10 万例，0 差异；三个人为变异（去掉空名字检查、把 2^52 掩码改成 0xE…、去掉反斜杠转义）分别在第 24、148、214 例被抓到。`h1_parse_chunk` 从随机状态开始同样比较（返回值、`h1m` 的全部字段、HTX 计数、交付的字节、缓冲区），0 差异；三个人为变异（size 行之后不进入数据、数据之后不进入 CRLF、错误位置加一）分别在第 9、2、1 例被抓到。
 3. **clightgen** 把 C 翻译成 Clight，以及 CompCert 的 C 语义本身。
 4. **规范**。`Verif/Specs.v` 里的函数规范，特别是表的初值 `cls` 取自 clightgen 输出的 `gvar_init`。
 5. **Content-Length 解析的抽取与改写**。`scripts/extract.py clen` 逐字复制 `http_char_classes` 和 `http_parse_cont_len_header` 到 `c/hap_clen.c`，前置 `scripts/prelude_clen.h`：`likely`/`unlikely`、`struct ist`（include/import/ist.h 的两个字段）、`<limits.h>` 的 `ULLONG_MAX`、`HTTP_IS_LWS`，以及把 `http_harden(flag)` 定义成 1。后者对应 fv-http 建模的 "untrusted" 加固配置：函数用到的 `HTTP_HRD_REJ_CL_LEAD_ZERO` 和 `HTTP_HRD_REJ_CL_DUP` 都在 `HTTP_HRD_UNTRUSTED_DEFAULT` 里（模型里 `rej_cl_lead_zero`、`rej_cl_dup` 为真），宏顺带更新的计数器只是统计。`scripts/mk_nogoto_clen.py` 生成 `c/hap_clen_nogoto.c`：7 个 `goto fail` 换成 `return -1`（`fail:` 后面只有这一句），结构体整体赋值 `*value = word` 写成两个字段的赋值（VST 不支持结构体整体赋值），改动见 `scripts/nogoto_clen.diff`。等价性同样靠差分测试：`scripts/difftest/run_clen.sh` 在 ASan/UBSan 下比较两份代码的返回值、`*body_len` 和 `*value`，种子 1 跑 30 万例、种子 2 跑 10 万例，0 差异；三个人为变异（去掉前导零检查、改动 `word.len`、去掉加法溢出检查）分别在第 10、12、25 例被抓到。规范要求值的长度至少为 1：HAProxy 只对非空的 Content-Length 值调用这个函数，空值的情形没有证明。
 
 ## 没有证明的部分
 
-- `h1_parse_chunk_size` 本身（环形缓冲区上的外层循环：跨越末尾时调用 `b_slow_realign_ofs` 重新对齐再重试）。它只是在连续内存上调用已证明的 `h1_chunk_size_line`；对齐函数会改写 `trash` 和缓冲区，需要为它写假设规范。`model/HapChunk.v` 已经证明了需要的模型引理：多给字节不改变已经得出的结论（`size_line_app_ok`、`size_line_app_err`）。
-- `h1_skip_chunk_crlf`（chunk 数据后的 CRLF）和 `b_peek` 等缓冲区函数。
+- 正文函数调用的六个函数，它们的规范是假设的：`h1_parse_full_contig_chunks`、`h1_copy_msg_data`、`htx_used_space`、`htx_set_eom`、`buf_room_for_htx_data`、`b_slow_realign_ofs`（H8k8）。
 - `http_parse_cont_len_header` 在空值（`len = 0`）上的行为，以及终止。
 - 请求行与头部字段的解析（`h1_headers_to_hdr_list`）不在 VST 证明里：它是一个上千行、以 goto 和宏展开的状态机为主体的函数，去 goto 后的形状与原函数差别很大。它在 `h1/` 里直接在 CompCert Clight 的小步语义上证明，不去 goto，见下一节。
 - 读源码时注意到的一处：`h1_skip_chunk_crlf` 出错时用 `ptr - __b_peek(buf, stop)` 计算位置，没有经过环绕，`ptr` 已经绕回缓冲区开头时结果差一个缓冲区大小（而且是越界指针相减）。调用者 `h1_parse_chunk` 不用这个返回值的大小，只看正负，所以不影响解析结果。
