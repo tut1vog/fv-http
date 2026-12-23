@@ -27,6 +27,15 @@
     - that SD_Σ is not constant: one member's profile is safe, another
       member's profile is refuted by an existing witness.
 
+    P_Σ is a space of candidate inputs, not of implementation profiles
+    (TDS-F11).  An element is a component configuration for some members,
+    a set of behaviours for MTDA, a finished legal execution for MT1 and
+    MTDB, a pair of offset tables for MSD.  Having an execution does not
+    give the profile that produced it.  SD_Σ = True likewise states a
+    different proposition for each member (TDS-F12): the register
+    evidence/td-sigma/v01.json says which common question, if any, each
+    one answers.
+
     It proves no minimality, no necessity of heterogeneity, no
     superiority over T1, and no common abstraction.  Composition of
     systems across members is left undefined. *)
@@ -35,7 +44,8 @@ From Stdlib Require Import List.
 From FvHttp Require Import Bytes Spec.
 From FvHttp Require SpRun Ambiguity ReqFwd Refine BodyDev Pair Browser ExpectTiming ConnState
   H2Msg H2Trans Downgrade DowngradeAgree Response RSer PSDefs PSH1 CompStream
-  SDTrans MTSDCarrier JDDomain JDCarrier JCLocal TDBeta TDAlphaDef TDAlphaReach TSProto.
+  SDTrans MTSDCarrier JDDomain JDCarrier JCLocal TDBeta TDAlphaDef TDAlphaMulti TDAlphaReach
+  TDAlpha TDAlphaEntry TSProto.
 Import ListNotations.
 
 (** ** The member index *)
@@ -261,6 +271,17 @@ Qed.
 
 Theorem tda_safe F (p : P MTDA) : TDAlphaReach.GuarR F (fst p) (snd p) -> SD MTDA (sys MTDA p).
 Proof. exact (TDAlphaReach.guarR_sound F (fst p) (snd p)). Qed.
+
+(** The frozen TD-α v1.0 (TDS-F13): the languages are [L_alpha] and the
+    entry is [decideAlpha].  A Guaranteed verdict gives the native
+    [SysSafe]; other verdicts give nothing, and [SysSafe] is not shown to
+    give Guaranteed (SO-19). *)
+Theorem tda_v1_safe (p : P MTDA) (a : TDAlphaEntry.AlphaEvidence (fst p) (snd p)) :
+  TDAlphaEntry.decideAlpha _ _ a = TDAlpha.Guaranteed ->
+  TDAlphaReach.GuarR TDAlphaMulti.L_alpha (fst p) (snd p) /\ SD MTDA (sys MTDA p).
+Proof.
+  intros H. split; [exact (TDAlphaEntry.decideAlpha_guar _ _ a H)|exact (TDAlphaEntry.decideAlpha_sound _ _ a H)].
+Qed.
 
 (** ** TDS34: correspondences between members *)
 

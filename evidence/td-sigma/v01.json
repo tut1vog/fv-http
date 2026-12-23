@@ -227,7 +227,7 @@
     "PROFILE_SUBSPACE"
    ],
    "member": "MT1",
-   "reason": "T1 是 D1 上的最小充分观察；成员 MT1 取 D1 的合法执行为对象，安全谓词为没有 Q-CROSS 与 Q-END"
+   "reason": "T1 是 D1 上对两个目标精确的观察（t1_exact）；在写、读两侧分别观察、且另知写方终点的观察中它最小（t1_least 的 TwoSided 条件，length_matters 说明终点不可省）。成员 MT1 取 D1 的合法执行为对象，安全谓词为没有 Q-CROSS 与 Q-END"
   },
   {
    "theory": "TS-T2",
@@ -251,7 +251,7 @@
     "PROFILE_SUBSPACE"
    ],
    "member": "MBRW",
-   "reason": "浏览器的方法集合、Host 与 UA 是前端参数；系统是允许的 fetch、写出函数与读方"
+   "reason": "Host 与 UA 是前端参数，ms 是后端按方法忽略正文的偏差参数；系统是允许的 fetch、写出函数与读方"
   },
   {
    "theory": "TS-H2",
@@ -297,6 +297,47 @@
   "BRIDGE",
   "DEFINITIONAL"
  ],
+ "layers": {
+  "COMPONENT_PROFILE": "参数化组件及配置",
+  "SYSTEM_PROFILE": "多组件配置",
+  "BEHAVIOR_SET": "执行行为集合",
+  "EXECUTION": "单条执行",
+  "OBSERVATION": "观察对象"
+ },
+ "layer_note": "P_Σ 是异构的候选输入空间，不是实现 Profile 的空间。得到一条执行或一份观察的表示，不等于得到产生它的实现 Profile",
+ "common_targets": [
+  {
+   "id": "CQ-CROSS",
+   "text": "给定的 D1 执行没有 Q-CROSS",
+   "ref": "JDDomain.QCross",
+   "jdc": "ET-VERDICT"
+  },
+  {
+   "id": "CQ-END",
+   "text": "给定的 D1 执行没有 Q-END",
+   "ref": "JDDomain.QEnd",
+   "jdc": "ET-VERDICT"
+  },
+  {
+   "id": "CQ-SYS",
+   "text": "系统的全部 D1 执行都没有 Q-CROSS 与 Q-END",
+   "ref": "TDAlphaDef.SysSafe",
+   "jdc": "系统级判断"
+  },
+  {
+   "id": "CQ-PREFIX",
+   "text": "后端在一条连接上读出的请求是前端转发序列的前缀",
+   "ref": "Refine.NoSmuggle",
+   "jdc": "尚无对应"
+  }
+ ],
+ "directions": {
+  "EQUIVALENT": "SD_i 与目标等价",
+  "SUFFICIENT": "SD_i 推出目标",
+  "NECESSARY": "目标推出 SD_i",
+  "NONE": "尚无对应"
+ },
+ "alignment_note": "各成员的 SD_i 为真时表达不同的命题，不能直接互换为同一种系统级安全结论。direction 是 SD_i 相对目标的方向",
  "members": [
   {
    "id": "MRFC",
@@ -338,9 +379,35 @@
     "偏差读法不在这个子空间（见 MDEV）"
    ],
    "tasks": [
-    "说明 RFC 允许的两种读法在共同接受处为什么不会分出不同边界",
-    "把边界分歧归因到至少一方偏离 RFC"
-   ]
+    "说明两个已形式化的 RFC 读法共同接受同一输入时，为什么请求（至 req_sim）与剩余字节相同",
+    "双方都接受而剩余字节不同时，推出至少一方的读法不是任何已形式化的 RFC Profile"
+   ],
+   "layer": {
+    "profile": "COMPONENT_PROFILE",
+    "parts": [
+     "COMPONENT_PROFILE",
+     "COMPONENT_PROFILE"
+    ],
+    "text": "两个读方配置并排比较，不是相连的系统"
+   },
+   "alignment": {
+    "level": "COMPONENT",
+    "native_property": "双方共同接受同一输入时，请求（至 req_sim）与剩余字节相同",
+    "targets": [
+     {
+      "target": "CQ-CROSS",
+      "direction": "NONE",
+      "assumptions": "没有把该成员的系统对应到 D1 执行的定理",
+      "evidence": "OPEN"
+     },
+     {
+      "target": "CQ-END",
+      "direction": "NONE",
+      "assumptions": "没有把该成员的系统对应到 D1 执行的定理",
+      "evidence": "OPEN"
+     }
+    ]
+   }
   },
   {
    "id": "MPS",
@@ -364,7 +431,7 @@
    "sd": {
     "ref": "TSCand.SD_ps",
     "object": "两个消息读方",
-    "scope": "全部输入前缀上的共同接受",
+    "scope": "全部输入上的共同接受",
     "difference": "与 MRFC 的 Profile 类型相同，系统是消息读方而不是关系；安全谓词是 BoundaryAgree，可以跨协议实例化"
    },
    "embedded": [
@@ -382,7 +449,33 @@
    ],
    "tasks": [
     "用共同接受唯一说明两个读方不会对同一输入给出不同边界"
-   ]
+   ],
+   "layer": {
+    "profile": "COMPONENT_PROFILE",
+    "parts": [
+     "COMPONENT_PROFILE",
+     "COMPONENT_PROFILE"
+    ],
+    "text": "两个读方配置并排比较，不是相连的系统"
+   },
+   "alignment": {
+    "level": "COMPONENT",
+    "native_property": "两个消息读方共同接受时边界一致（BoundaryAgree）",
+    "targets": [
+     {
+      "target": "CQ-CROSS",
+      "direction": "NONE",
+      "assumptions": "没有把该成员的系统对应到 D1 执行的定理",
+      "evidence": "OPEN"
+     },
+     {
+      "target": "CQ-END",
+      "direction": "NONE",
+      "assumptions": "没有把该成员的系统对应到 D1 执行的定理",
+      "evidence": "OPEN"
+     }
+    ]
+   }
   },
   {
    "id": "MPAIR",
@@ -435,7 +528,33 @@
    "tasks": [
     "说明为什么前端只写出后端忠实读取的请求时不会走私",
     "给出写出类与后端之间的充分条件"
-   ]
+   ],
+   "layer": {
+    "profile": "SYSTEM_PROFILE",
+    "parts": [
+     "BEHAVIOR_SET",
+     "COMPONENT_PROFILE"
+    ],
+    "text": "写出类是前端可能写出的集合，不是前端的实现 Profile"
+   },
+   "alignment": {
+    "level": "SYSTEM",
+    "native_property": "NoSmuggle：写出类内的全部写出序列上，后端读出转发序列的前缀",
+    "targets": [
+     {
+      "target": "CQ-PREFIX",
+      "direction": "EQUIVALENT",
+      "assumptions": "无（同一谓词）",
+      "evidence": "TSCand.SD_pair"
+     },
+     {
+      "target": "CQ-SYS",
+      "direction": "NONE",
+      "assumptions": "没有把该成员的系统对应到 D1 执行的定理",
+      "evidence": "OPEN"
+     }
+    ]
+   }
   },
   {
    "id": "MDEV",
@@ -485,14 +604,41 @@
    "tasks": [
     "指出一个具体偏差配置下安全谓词不成立，并给出模型中的见证",
     "说明偏差使后端多读出一条请求"
-   ]
+   ],
+   "layer": {
+    "profile": "SYSTEM_PROFILE",
+    "parts": [
+     "BEHAVIOR_SET",
+     "COMPONENT_PROFILE",
+     "COMPONENT_PROFILE"
+    ],
+    "text": "写出类是前端可能写出的集合，不是前端的实现 Profile"
+   },
+   "alignment": {
+    "level": "SYSTEM",
+    "native_property": "同 MPAIR",
+    "targets": [
+     {
+      "target": "CQ-PREFIX",
+      "direction": "EQUIVALENT",
+      "assumptions": "无（同一谓词）",
+      "evidence": "TSCand.dev_is_pair"
+     },
+     {
+      "target": "CQ-SYS",
+      "direction": "NONE",
+      "assumptions": "没有把该成员的系统对应到 D1 执行的定理",
+      "evidence": "OPEN"
+     }
+    ]
+   }
   },
   {
    "id": "MBRW",
    "theory": "TS-BROWSER",
    "profile": {
     "type": "list bytes × Profile × bytes × list field",
-    "text": "浏览器的方法集合、后端 Profile、Host 值与 UA 字段",
+    "text": "后端忽略声明正文的方法集合 ms、后端 Profile、Host 值与 UA 字段（ms 是后端偏差参数，不是浏览器使用的方法）",
     "refs": [
      "TSCand.P"
     ]
@@ -510,7 +656,7 @@
     "ref": "TSCand.SD_brw",
     "object": "浏览器允许的 fetch 序列、写出函数与后端",
     "scope": "全部允许的 fetch 序列、全部燃料",
-    "difference": "量词在 fetch 上而不是写出上；后端带有按方法的 CL.0 偏差"
+    "difference": "量词在 fetch 上而不是写出上；后端对 ms 中的方法忽略声明的正文"
    },
    "embedded": [
     {
@@ -519,7 +665,7 @@
       "Browser.browser_get_only_safe"
      ],
      "mode": "RESTATED",
-     "text": "方法集合不含 POST 且 Host、UA 合规时安全"
+     "text": "前提：后端偏差的方法集合 ms 不含 POST；br_ok（Host 值与 UA 字段合规）；每个 fetch 满足 fetch_allowed 且模式不是 Cors（即 NoCors 或 Form，可以含 POST）"
     },
     {
      "ref": "TSCand.brw_of_pair",
@@ -533,9 +679,35 @@
     "MBRW 到 MPAIR 只有单向的充分条件"
    ],
    "tasks": [
-    "说明只发 GET 的浏览器为什么不会在带 CL.0 偏差的后端上制造走私",
+    "说明后端只对 POST 之外的方法忽略正文时，允许的非 Cors fetch 为什么不会使后端读出转发之外的请求",
     "把浏览器情形归约到配对定理"
-   ]
+   ],
+   "layer": {
+    "profile": "SYSTEM_PROFILE",
+    "parts": [
+     "COMPONENT_PROFILE",
+     "COMPONENT_PROFILE"
+    ],
+    "text": "前端为 Host 与 UA，后端为 ms 与读法 Profile；允许的 fetch 由模型固定"
+   },
+   "alignment": {
+    "level": "SYSTEM",
+    "native_property": "允许的 fetch 序列写出后，后端读出转发序列的前缀",
+    "targets": [
+     {
+      "target": "CQ-PREFIX",
+      "direction": "NECESSARY",
+      "assumptions": "写出类 F 包含全部允许的 fetch 的写出，后端相同",
+      "evidence": "TSCand.brw_of_pair"
+     },
+     {
+      "target": "CQ-SYS",
+      "direction": "NONE",
+      "assumptions": "没有把该成员的系统对应到 D1 执行的定理",
+      "evidence": "OPEN"
+     }
+    ]
+   }
   },
   {
    "id": "MTIME",
@@ -577,7 +749,33 @@
    ],
    "tasks": [
     "说明 Expect 时机下安全的条件（不跳过最终响应）"
-   ]
+   ],
+   "layer": {
+    "profile": "COMPONENT_PROFILE",
+    "parts": [
+     "COMPONENT_PROFILE",
+     "BEHAVIOR_SET"
+    ],
+    "text": "时机表给出一条连接上逐请求的服务器动作，是一次调度，不是服务器策略"
+   },
+   "alignment": {
+    "level": "SYSTEM",
+    "native_property": "含中止的客户端序列上，后端读出实际发出的请求的前缀",
+    "targets": [
+     {
+      "target": "CQ-PREFIX",
+      "direction": "NONE",
+      "assumptions": "后端随请求序号变化，且中止的请求不计入；与 NoSmuggle 的对应没有写出",
+      "evidence": "OPEN"
+     },
+     {
+      "target": "CQ-SYS",
+      "direction": "NONE",
+      "assumptions": "没有把该成员的系统对应到 D1 执行的定理",
+      "evidence": "OPEN"
+     }
+    ]
+   }
   },
   {
    "id": "MH2",
@@ -619,7 +817,33 @@
    ],
    "tasks": [
     "说明 HTTP/2 降级在什么翻译策略下不会产生边界分歧"
-   ]
+   ],
+   "layer": {
+    "profile": "SYSTEM_PROFILE",
+    "parts": [
+     "COMPONENT_PROFILE",
+     "COMPONENT_PROFILE"
+    ],
+    "text": "翻译方与后端的配置"
+   },
+   "alignment": {
+    "level": "SYSTEM",
+    "native_property": "每条可写出的 HTTP/2 请求翻译后恰好读回一条相似的请求，后续字节不变",
+    "targets": [
+     {
+      "target": "CQ-PREFIX",
+      "direction": "NONE",
+      "assumptions": "只陈述单条请求；没有写出到请求序列的归纳",
+      "evidence": "OPEN"
+     },
+     {
+      "target": "CQ-SYS",
+      "direction": "NONE",
+      "assumptions": "没有把该成员的系统对应到 D1 执行的定理",
+      "evidence": "OPEN"
+     }
+    ]
+   }
   },
   {
    "id": "MRESP",
@@ -660,7 +884,34 @@
    ],
    "tasks": [
     "说明响应拆分在经过序列化闸门的代理后为什么不会发生"
-   ]
+   ],
+   "layer": {
+    "profile": "SYSTEM_PROFILE",
+    "parts": [
+     "COMPONENT_PROFILE",
+     "COMPONENT_PROFILE",
+     "OBSERVATION"
+    ],
+    "text": "含两侧连接是否结束与请求方法，这些是具体情形的事实，不是组件参数"
+   },
+   "alignment": {
+    "level": "SYSTEM",
+    "native_property": "响应转发后读回的状态、原因与正文不变，后续字节不变",
+    "targets": [
+     {
+      "target": "CQ-CROSS",
+      "direction": "NONE",
+      "assumptions": "D1 是请求方向的执行；响应方向没有对应",
+      "evidence": "OPEN"
+     },
+     {
+      "target": "CQ-END",
+      "direction": "NONE",
+      "assumptions": "D1 是请求方向的执行；响应方向没有对应",
+      "evidence": "OPEN"
+     }
+    ]
+   }
   },
   {
    "id": "MSD",
@@ -705,7 +956,32 @@
    "tasks": [
     "用读写消息表说明边界违规",
     "把 D1 上的 Q-CROSS 翻译成 SD 安全"
-   ]
+   ],
+   "layer": {
+    "profile": "OBSERVATION",
+    "parts": [
+     "OBSERVATION"
+    ],
+    "text": "偏移表是一条执行的观察；不能由它得到产生执行的组件 Profile"
+   },
+   "alignment": {
+    "level": "EXECUTION",
+    "native_property": "SDsafe：结构完整且读取互斥",
+    "targets": [
+     {
+      "target": "CQ-CROSS",
+      "direction": "EQUIVALENT",
+      "assumptions": "偏移表来自 D1 的合法执行",
+      "evidence": "TSCand.sd_t1"
+     },
+     {
+      "target": "CQ-END",
+      "direction": "NONE",
+      "assumptions": "已有反例：两条都 SD 安全的合法执行，一条有 Q-END",
+      "evidence": "JDCarrier.sd_verdict_not_end"
+     }
+    ]
+   }
   },
   {
    "id": "MT1",
@@ -752,11 +1028,36 @@
     }
    ],
    "missing": [
-    "T1 的最小充分性（t1_exact）没有作为成员定理重述"
+    "T1 观察的精确性（JCLocal.t1_exact）与有条件的最小性（JCLocal.t1_least：两侧分开观察，并给出写方终点）没有作为成员定理重述"
    ],
    "tasks": [
     "作为 D1 的比较基线（LE-19）"
-   ]
+   ],
+   "layer": {
+    "profile": "EXECUTION",
+    "parts": [
+     "EXECUTION"
+    ],
+    "text": "元素已经是一条合法执行；不能由它得到产生执行的实现 Profile"
+   },
+   "alignment": {
+    "level": "EXECUTION",
+    "native_property": "执行合法，且没有 Q-CROSS 与 Q-END",
+    "targets": [
+     {
+      "target": "CQ-CROSS",
+      "direction": "SUFFICIENT",
+      "assumptions": "无",
+      "evidence": "TSCand.SD_t1"
+     },
+     {
+      "target": "CQ-END",
+      "direction": "SUFFICIENT",
+      "assumptions": "无",
+      "evidence": "TSCand.SD_t1"
+     }
+    ]
+   }
   },
   {
    "id": "MTDB",
@@ -797,7 +1098,32 @@
    ],
    "tasks": [
     "用对齐关系说明一条执行为什么安全"
-   ]
+   ],
+   "layer": {
+    "profile": "EXECUTION",
+    "parts": [
+     "EXECUTION"
+    ],
+    "text": "元素已经是一条合法执行；不能由它得到产生执行的实现 Profile"
+   },
+   "alignment": {
+    "level": "EXECUTION",
+    "native_property": "执行合法，且读出的每条消息都是写出的消息",
+    "targets": [
+     {
+      "target": "CQ-CROSS",
+      "direction": "SUFFICIENT",
+      "assumptions": "无",
+      "evidence": "TDBeta.aligned_safe"
+     },
+     {
+      "target": "CQ-END",
+      "direction": "SUFFICIENT",
+      "assumptions": "无",
+      "evidence": "TDBeta.aligned_safe"
+     }
+    ]
+   }
   },
   {
    "id": "MTDA",
@@ -831,7 +1157,16 @@
       "TDAlphaReach.guarR_sound"
      ],
      "mode": "DIRECT",
-     "text": "有 GuarR 保证即安全"
+     "text": "任意语言族 F 的 GuarR 保证推出原生 SysSafe；比 TD-α v1.0 更一般"
+    },
+    {
+     "ref": "TSCand.tda_v1_safe",
+     "from": [
+      "TDAlphaEntry.decideAlpha_guar",
+      "TDAlphaEntry.decideAlpha_sound"
+     ],
+     "mode": "COMPOSED",
+     "text": "TD-α v1.0 的正式对应：语言固定为 L_alpha，入口为 decideAlpha；判定为 Guaranteed 时推出 SysSafe"
     },
     {
      "ref": "TSCand.tda_t1",
@@ -844,11 +1179,31 @@
     }
    ],
    "missing": [
-    "逆方向（全部执行安全推出语言合同保证）为 OPEN（SO-19）"
+    "SysSafe 成立不说明 decideAlpha 能给出 Guaranteed：判定依赖提交的证据，逆方向为 OPEN（SO-19）"
    ],
    "tasks": [
     "说明一类写方与读方的系统为什么在全部执行上安全"
-   ]
+   ],
+   "layer": {
+    "profile": "BEHAVIOR_SET",
+    "parts": [
+     "BEHAVIOR_SET",
+     "BEHAVIOR_SET"
+    ],
+    "text": "写方行为集合与读方行为族；不是某个实现的 Profile"
+   },
+   "alignment": {
+    "level": "SYSTEM",
+    "native_property": "SysSafe：系统的全部执行没有 Q-CROSS 与 Q-END",
+    "targets": [
+     {
+      "target": "CQ-SYS",
+      "direction": "EQUIVALENT",
+      "assumptions": "无（同一谓词）",
+      "evidence": "TDAlphaDef.SysSafe"
+     }
+    ]
+   }
   }
  ],
  "correspondences": [
@@ -885,7 +1240,7 @@
    "a": "MTDA",
    "b": "MT1",
    "ref": "TSCand.tda_t1",
-   "text": "单向：有保证的语言对的系统执行都是 T1 安全的"
+   "text": "单向：有保证（GuarR，任意 F）的语言对的系统执行都是 T1 安全的"
   }
  ],
  "capability_statuses": {
@@ -903,12 +1258,23 @@
    "PARTIAL",
    "NOT_EXPLAINED"
   ],
-  "evidence": [
+  "historical": [
    "INHERITED"
+  ],
+  "candidate": [
+   "NONE",
+   "LINKED"
   ],
   "independent": [
    "PENDING"
   ]
+ },
+ "basis_kinds": {
+  "GUARANTEE_ONLY": "证明指定条件下的安全保证；条件不成立时推不出不安全，也不解释现象",
+  "MODEL_EXPLANATION": "已有模型结论能够解释指定现象的模型对应",
+  "CONDITIONAL_EXPLANATION": "在额外、明确登记的假设下能够解释",
+  "EVIDENCE_LINKED": "已建立模型结论与公开事实的可核对对应",
+  "NO_EXPLANATION": "尚未形成解释"
  },
  "capability_note": "回溯审计：成员在 TDS31 按理论审阅选定，之后才对历史类别逐项登记。五项分开记录，任何一项不由另一项推出（LV-1）。数学解释只说明模型中的定理或见证与该类现象相关，不说明历史解释成立",
  "capability": [
@@ -934,16 +1300,27 @@
    },
    "explained": {
     "status": "PARTIAL",
+    "basis": [
+     "GUARANTEE_ONLY"
+    ],
+    "target": "",
     "refs": [
      "TSCand.rfc_safe"
     ],
-    "text": "说明 RFC 读法之间不分歧，分歧只能来自偏离；偏离的一侧（SM-IMPL）不是成员"
+    "text": "两个已形式化的 RFC 读法在共同接受同一输入时，请求至 req_sim 相同、剩余字节相同。一方拒绝或等待时、req_sim 忽略的差别上，定理不作断言；偏离的一侧（SM-IMPL）不是成员"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "OPEN",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "OPEN",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -973,16 +1350,27 @@
    },
    "explained": {
     "status": "PARTIAL",
+    "basis": [
+     "GUARANTEE_ONLY"
+    ],
+    "target": "",
     "refs": [
      "TSCand.compose_safe"
     ],
     "text": "给出写出类在后端忠实闭包内的安全条件；具体的行结尾与头部见证没有接入"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "PARTIAL",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "PARTIAL",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -1010,16 +1398,27 @@
    },
    "explained": {
     "status": "PARTIAL",
+    "basis": [
+     "GUARANTEE_ONLY"
+    ],
+    "target": "",
     "refs": [
      "TSCand.resp_safe"
     ],
     "text": "说明经序列化闸门的代理后响应不变；响应队列的见证没有接入"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "PARTIAL",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "PARTIAL",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -1047,16 +1446,27 @@
    },
    "explained": {
     "status": "PARTIAL",
+    "basis": [
+     "GUARANTEE_ONLY"
+    ],
+    "target": "",
     "refs": [
      "TSCand.h2_safe"
     ],
     "text": "说明按数据长度写 Content-Length 的翻译安全；不检查的翻译的见证没有接入"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "PARTIAL",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "PARTIAL",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -1086,16 +1496,27 @@
    },
    "explained": {
     "status": "PARTIAL",
+    "basis": [
+     "MODEL_EXPLANATION"
+    ],
+    "target": "在模型中，正文偏差使后端把一条转发请求读成两条",
     "refs": [
      "TSCand.dev_refuted"
     ],
     "text": "在模型中给出 CL.0 偏差配置下安全谓词不成立的见证；H2.0 没有接入"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "PARTIAL",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "PARTIAL",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -1125,14 +1546,25 @@
    },
    "explained": {
     "status": "NOT_EXPLAINED",
+    "basis": [
+     "NO_EXPLANATION"
+    ],
+    "target": "",
     "refs": [],
     "text": "安全一侧有成员定理；0.CL 与 double desync 的见证没有接入，不能说明现象"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "PARTIAL",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "PARTIAL",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -1160,16 +1592,27 @@
    },
    "explained": {
     "status": "PARTIAL",
+    "basis": [
+     "GUARANTEE_ONLY"
+    ],
+    "target": "",
     "refs": [
      "TSCand.time_safe"
     ],
     "text": "给出不跳过最终响应时的安全条件；中止复用的见证没有接入"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "OPEN",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "OPEN",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -1196,14 +1639,25 @@
    },
    "explained": {
     "status": "NOT_EXPLAINED",
+    "basis": [
+     "NO_EXPLANATION"
+    ],
+    "target": "",
     "refs": [],
     "text": "没有早响应的成员定理"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "OPEN",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "OPEN",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -1231,14 +1685,25 @@
    },
    "explained": {
     "status": "NOT_EXPLAINED",
+    "basis": [
+     "NO_EXPLANATION"
+    ],
+    "target": "",
     "refs": [],
     "text": "首请求校验、路由与 pause 没有成员定理"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "PARTIAL",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "PARTIAL",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -1267,16 +1732,27 @@
    },
    "explained": {
     "status": "PARTIAL",
+    "basis": [
+     "GUARANTEE_ONLY"
+    ],
+    "target": "",
     "refs": [
      "TSCand.brw_safe"
     ],
-    "text": "说明只发 GET 的浏览器安全并归约到配对；客户端侧走私的见证没有接入"
+    "text": "在 brw_safe 的完整前提下（ms 不含 POST、br_ok、允许的非 Cors fetch）给出安全保证；Cors 模式与 ms 含 POST 的情形不覆盖，已有见证没有接入"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "PARTIAL",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "PARTIAL",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -1302,14 +1778,25 @@
    },
    "explained": {
     "status": "NOT_EXPLAINED",
+    "basis": [
+     "NO_EXPLANATION"
+    ],
+    "target": "",
     "refs": [],
     "text": "缓存与 Kettle 十类之外的现象没有成员（SO-10）"
    },
    "evidence": {
-    "status": "INHERITED",
-    "inherited_h3": "PARTIAL",
-    "ref": "evidence/td-sigma/historical-correspondence.json",
-    "text": "沿用历史对应登记的 H3，TD-Σ v0.1 没有新增证据对应，也没有重新评定"
+    "historical": {
+     "status": "INHERITED",
+     "inherited_h3": "PARTIAL",
+     "ref": "evidence/td-sigma/historical-correspondence.json",
+     "text": "该类别此前登记的 H3，照抄，不重新评定；不属于候选"
+    },
+    "candidate": {
+     "status": "NONE",
+     "refs": [],
+     "text": "候选自身没有获得新的现实证据对应"
+    }
    },
    "independent": {
     "status": "PENDING",
@@ -1448,6 +1935,168 @@
    "status": "ADOPTED"
   }
  ],
+ "review_fixes": [
+  {
+   "id": "TDS-F11",
+   "text": "登记每个成员的 Profile 语义层次；声明 P_Σ 是候选输入空间",
+   "refs": [
+    "TSCand.P",
+    "evidence/td-sigma/v01.json"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS-F12",
+   "text": "登记每个成员的原生安全命题与共同评价问题的对应、方向、前提与依据",
+   "refs": [
+    "TSCand.SD",
+    "evidence/td-sigma/v01.json"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS-F13",
+   "text": "收紧四处陈述：T1 最小性的条件、TD-α v1.0 的固定语言与入口（tda_v1_safe）、MRFC 的共同接受前提、MBRW 的完整前提。整改时另发现 v0.1 初稿把 MBRW 的 ms 写成浏览器的方法集合，实际是后端偏差的方法集合，已更正",
+   "refs": [
+    "JCLocal.t1_least",
+    "TSCand.tda_v1_safe",
+    "Browser.browser_get_only_safe"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS-F14",
+   "text": "解释能力登记的错配检查：接入的类别有成员，引用的定理属于这些成员或其对应，完整解释有目标与依据，历史证据与候选证据分开",
+   "refs": [
+    "scripts/check-td-sigma.py",
+    "scripts/test_check_td_sigma.py"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS-F15",
+   "text": "报告开头回答 TD-Q1、TD-Q2、TD-Q3；对照 jdc-contract/1.2 列准入差距，与研究义务分开",
+   "refs": [
+    "docs/td-sigma-v0.1.md",
+    "docs/jdc-contract-v1.md"
+   ],
+   "status": "DONE"
+  }
+ ],
+ "core_questions": [
+  {
+   "id": "TD-Q1",
+   "question": "本轮产生或实质改善了哪个具体候选理论",
+   "answer": "产生了 TD-Σ v0.1：12 个成员的 P_Σ、S_Σ、sys_Σ 与 SD_Σ，含成员定理与五项跨成员对应"
+  },
+  {
+   "id": "TD-Q2",
+   "question": "本轮对候选的现实解释能力获得了什么新证据",
+   "answer": "没有新增现实证据。首次登记了候选与已有形式化成果、历史类别之间的对应：7 类有部分数学内容，其中 6 类只有安全保证（GUARANTEE_ONLY），1 类有模型中的见证"
+  },
+  {
+   "id": "TD-Q3",
+   "question": "距离候选能够接受独立评价还剩哪些具体阻碍",
+   "answer": "给定评价对象时如何确定适用成员、不同成员的回答如何形成输出、解释所需的事实与参数证据、按 JDC 1.2 的提交与适配程序。逐项见 admission_gaps"
+  }
+ ],
+ "admission_gaps": {
+  "contract": "jdc-contract/1.2",
+  "ref": "docs/jdc-contract-v1.md",
+  "statuses": [
+   "READY",
+   "PARTIAL",
+   "OPEN",
+   "NOT_STARTED"
+  ],
+  "note": "只列契约要求的事项。SO-17、SO-20、SO-21、SO-22 等研究义务（互补、信息互补、最小性、跨成员组合）不是准入要求",
+  "items": [
+   {
+    "id": "C1",
+    "item": "组件描述",
+    "status": "PARTIAL",
+    "gap": "成员的 Profile 类型已定义；逐成员的定义闭包没有度量"
+   },
+   {
+    "id": "C2",
+    "item": "观察空间",
+    "status": "PARTIAL",
+    "gap": "D1 三个执行级成员的观察已明确；其余成员的观察由哪一方给出没有登记"
+   },
+   {
+    "id": "C3",
+    "item": "组合方法",
+    "status": "PARTIAL",
+    "gap": "sys_i 已定义；到 D1 执行的对应只有 MSD、MT1、MTDB、MTDA"
+   },
+   {
+    "id": "C4",
+    "item": "安全定义",
+    "status": "PARTIAL",
+    "gap": "SD_Σ 已定义；与 Q-CROSS、Q-END 的对应见成员的 alignment，八个成员尚无对应"
+   },
+   {
+    "id": "C5",
+    "item": "研究域与适用域",
+    "status": "PARTIAL",
+    "gap": "四个成员在 D1 上；其余为域外成员，识别成本与域外统计为 OPEN"
+   },
+   {
+    "id": "C6",
+    "item": "参数",
+    "status": "OPEN",
+    "gap": "没有任何成员的参数登记了取值来源与证据等级"
+   },
+   {
+    "id": "C7",
+    "item": "复杂度",
+    "status": "OPEN",
+    "gap": "六个维度没有度量"
+   },
+   {
+    "id": "C8",
+    "item": "解释接口",
+    "status": "NOT_STARTED",
+    "gap": "没有适用判定与统一的输出；TD-Σ-II-C 的 TDS43、TDS44"
+   },
+   {
+    "id": "C9",
+    "item": "独立性",
+    "status": "OPEN",
+    "gap": "五类没有登记；设计者接触过公开开发材料，须逐项登记"
+   },
+   {
+    "id": "C10",
+    "item": "已知限制",
+    "status": "PARTIAL",
+    "gap": "成员的 missing 与报告第 10 节；反例与域外不一致没有汇总"
+   },
+   {
+    "id": "ET-VERDICT",
+    "item": "执行判定的适用条件",
+    "status": "PARTIAL",
+    "gap": "输入是去标识化的 D1 执行：MT1、MTDB 可以直接接收，MSD 只答 Q-CROSS；没有实现输出接口"
+   },
+   {
+    "id": "ET-EXPLAIN",
+    "item": "历史解释的适配与参数规则",
+    "status": "NOT_STARTED",
+    "gap": "没有统一适配程序，没有冻结的参数选择规则"
+   },
+   {
+    "id": "EVIDENCE",
+    "item": "证据来源与独立性",
+    "status": "OPEN",
+    "gap": "候选没有自己的现实证据对应；机制事实的来源与同源审计没有做"
+   },
+   {
+    "id": "FREEZE",
+    "item": "候选版本冻结",
+    "status": "NOT_STARTED",
+    "gap": "v0.1 不冻结；须先完成 C6、C8 与适配程序，并在接触封存材料之前冻结"
+   }
+  ]
+ },
  "later": [
   "SO-17",
   "SO-20",

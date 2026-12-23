@@ -348,7 +348,7 @@ class Defects(unittest.TestCase):
         self.assertIn("does not cover each historical class exactly once", self.errors())
 
     def test_v01_capability_rescored(self):
-        self.capc("HC-07")["evidence"]["inherited_h3"] = "ESTABLISHED"
+        self.capc("HC-07")["evidence"]["historical"]["inherited_h3"] = "ESTABLISHED"
         self.assertIn("is not the registered H3", self.errors())
 
     def test_v01_capability_independent(self):
@@ -376,8 +376,67 @@ class Defects(unittest.TestCase):
         self.assertIn("does not name MTIME", self.errors())
 
     def test_v01_sealed(self):
-        self.capc("HC-01")["evidence"]["ref"] = "evidence/eb/x.json"
+        self.capc("HC-01")["evidence"]["historical"]["ref"] = "evidence/eb/x.json"
         self.assertIn("must not read", self.errors())
+
+    # TDS-F14: the four mutations of the review, and their kin
+    def test_v01_capability_no_member(self):
+        self.capc("HC-01")["members"] = []
+        self.assertIn("HC-01: no member", self.errors())
+
+    def test_v01_capability_wrong_member(self):
+        self.capc("HC-01")["members"] = ["MRESP"]
+        self.assertIn("HC-01 connected: TSCand.rfc_safe is not a theorem", self.errors())
+
+    def test_v01_capability_wrong_theorem(self):
+        self.capc("HC-01")["connected"]["refs"] = ["TSCand.resp_safe"]
+        self.assertIn("HC-01 connected: TSCand.resp_safe is not a theorem", self.errors())
+
+    def test_v01_capability_wrong_explained(self):
+        self.capc("HC-01")["explained"].update(status="EXPLAINED", refs=["TSCand.resp_safe"])
+        e = self.errors()
+        self.assertIn("HC-01 explained: TSCand.resp_safe is not a theorem", e)
+        self.assertIn("EXPLAINED needs an explanation and linked evidence", e)
+
+    def test_v01_capability_wrong_predicate(self):
+        self.capc("HC-01")["formal"]["refs"] = ["TSCand.SD_resp"]
+        self.assertIn("is not the safety predicate of a member", self.errors())
+
+    def test_v01_explanation_without_target(self):
+        self.capc("HC-05")["explained"]["target"] = ""
+        self.assertIn("an explanation names what it explains", self.errors())
+
+    def test_v01_linked_without_record(self):
+        self.capc("HC-05")["explained"]["basis"].append("EVIDENCE_LINKED")
+        self.assertIn("needs a record of the candidate's own", self.errors())
+
+    def test_v01_basis_missing(self):
+        self.capc("HC-03")["explained"]["basis"] = []
+        self.assertIn("does not fit PARTIAL", self.errors())
+
+    def test_v01_layer_unknown(self):
+        self.mem("MT1")["layer"]["profile"] = "PROFILE"
+        self.assertIn("not a registered semantic layer", self.errors())
+
+    def test_v01_alignment_missing(self):
+        del self.mem("MT1")["alignment"]
+        self.assertIn("MT1 alignment: no target", self.errors())
+
+    def test_v01_alignment_open_direction(self):
+        self.mem("MRFC")["alignment"]["targets"][0]["direction"] = "SUFFICIENT"
+        self.assertIn("SUFFICIENT needs a theorem or definition, not OPEN", self.errors())
+
+    def test_v01_core_question_unanswered(self):
+        self.reg["v01"]["core_questions"][2]["answer"] = " "
+        self.assertIn("each answered", self.errors())
+
+    def test_v01_gap_dropped(self):
+        del self.reg["v01"]["admission_gaps"]["items"][5]
+        self.assertIn("the admission gaps are not", self.errors())
+
+    def test_v01_gap_research_obligation(self):
+        self.reg["v01"]["admission_gaps"]["items"][0]["gap"] = "SO-21"
+        self.assertIn("is not an admission requirement", self.errors())
 
 
 if __name__ == "__main__":

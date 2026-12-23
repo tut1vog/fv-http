@@ -51,16 +51,16 @@
 | `TSProto.alpha_legal`、`TSProto.alpha_sd`、`TSProto.entry_sd`、`TSProto.alpha_t1` | TD-α 保证的系统，每条执行合法、SD 安全且没有 Q-END | GuarR，或 `decideAlpha` 为 Guaranteed |
 
 <!-- entry results-main 1206 -->
-- **TD-Σ v0.1：第一个异构候选理论（TDS31–TDS40）。** 原定的 TDS21–TDS30 已撤回。17 项完整局部理论逐项审阅后，12 项作为 Profile 子空间进入候选：RFC 读法对、共同接受、配对、偏差后端、浏览器前端、Expect 时机、HTTP/2 降级、响应转发、SD 载体、T1、TD-β、TD-α。P_Σ 与 S_Σ 是带标签的不交并，SD_Σ(ι_i s) := SD_i(s)；每个成员保留原理论自己的 Profile 类型、系统类型与安全谓词；有的成员共用同一类型（例如 T1 与 TD-β），冗余保留。每个成员至少有一条成员定理，证明直接调用已有定理；SD_Σ 不是常值，nginx 前端接 CL.0 偏差后端的配置由已有见证否定。成员之间登记了五条已证明的对应（偏差即配对、浏览器归约到配对、SD 与 TD-β 在 D1 上与 T1 一致、TD-α 系统落在 T1 安全集合内）。解释能力登记分形式表示、接入候选、数学解释、证据对应、独立评价五项：11 个历史类别中 7 类有部分数学解释，没有一类达到完整解释。不主张异构性必要、优于 T1 或任何最小性。见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md)。
+- **TD-Σ v0.1：第一个异构候选理论（TDS31–TDS40）。** 原定的 TDS21–TDS30 已撤回。17 项完整局部理论逐项审阅后，12 项作为 Profile 子空间进入候选：RFC 读法对、共同接受、配对、偏差后端、浏览器前端、Expect 时机、HTTP/2 降级、响应转发、SD 载体、T1、TD-β、TD-α。P_Σ 与 S_Σ 是带标签的不交并，SD_Σ(ι_i s) := SD_i(s)；每个成员保留原理论自己的 Profile 类型、系统类型与安全谓词；有的成员共用同一类型（例如 T1 与 TD-β），冗余保留。每个成员至少有一条成员定理，证明直接调用已有定理；SD_Σ 不是常值，nginx 前端接 CL.0 偏差后端的配置由已有见证否定。成员之间登记了五条已证明的对应（偏差即配对、浏览器归约到配对、SD 与 TD-β 在 D1 上与 T1 一致、TD-α 系统落在 T1 安全集合内）。解释能力登记中，11 个历史类别有 7 类带部分数学内容，其中 6 类只有安全保证，1 类有模型中的见证；没有完整解释，没有新增现实证据。各成员的安全谓词表达不同的命题，只有 4 个成员与 Q-CROSS、Q-END 有已证明的对应。不主张异构性必要、优于 T1 或任何最小性。见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md)。
 
 <!-- entry results-proved 1311 -->
 - TDS32–TDS34（TD-Σ v0.1）：异构 Profile 空间与安全谓词的嵌入等式；12 个成员各自的安全定理或反例（由已有定理直接得到）；成员之间的五条对应；SD_Σ 非常值。全部不含公理。
 
 <!-- entry roadmap-done 2008 -->
-| 异构候选 TD-Σ v0.1（TDS31–TDS40） | 完成，待交叉评审：17 项理论的审阅、12 个成员的 P_Σ、S_Σ、SD_Σ、成员定理与对应、成员清单、安全谓词登记、解释能力登记，LE-09 至 LE-17、LE-19 的采用登记；`make check-td-sigma` | [`td-sigma-v0.1.md`](td-sigma-v0.1.md) |
+| 异构候选 TD-Σ v0.1（TDS31–TDS40） | 交叉评审接受（整改 TDS-F11–F15），未冻结：17 项理论的审阅、12 个成员的 P_Σ、S_Σ、SD_Σ、成员定理与对应、成员清单、安全谓词登记、解释能力登记，LE-09 至 LE-17、LE-19 的采用登记；`make check-td-sigma` | [`td-sigma-v0.1.md`](td-sigma-v0.1.md) |
 
 <!-- entry limitations-scope 3332 -->
-- **异构候选（TD-Σ v0.1）**：每个成员只重述了一两条代表定理，多数历史类别的见证没有接入成员；跨成员的系统组合没有定义；适用关系与识别成本沿用 SO-02。解释能力登记是回溯审计，不说明历史解释成立，也不是评价。Σ-D、严格互补、最小观察与跨成员组合留作后续义务（SO-17、SO-20、SO-21、SO-22）。见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md) 第 10 节。
+- **异构候选（TD-Σ v0.1）**：每个成员只重述了一两条代表定理，多数历史类别的见证没有接入成员；跨成员的系统组合没有定义；适用关系与识别成本沿用 SO-02。P_Σ 是候选输入空间，元素可以是配置、行为集合、执行或观察，不是实现 Profile。解释能力登记是回溯审计，不说明历史解释成立，也不是评价。Σ-D、严格互补、最小观察与跨成员组合留作后续义务（SO-17、SO-20、SO-21、SO-22）。见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md) 第 10 节。
 
 <!-- entry architecture-relations 6976 -->
 | 12 项局部理论 → 异构 Profile 空间 P_Σ 与 SD_Σ（TD-Σ v0.1） | 定理：`TSCand.SDSig_emb`、`TSCand.transfer`、`TSCand.sigma_nonuniform`、`TSCand.dev_is_pair`、`TSCand.tdb_t1`、`TSCand.tda_t1` | `theories/TSCand.v`、`evidence/td-sigma/v01.json` | 信息互补（SO-20）、最小观察（SO-21）、跨成员组合（SO-22） |
@@ -80,7 +80,8 @@
 | `TSCand.rfc_safe`、`TSCand.ps_safe` | 两个 RFC 读法在共同接受处边界相同；作为消息读方共同接受唯一 | 全部 Profile 对 |
 | `TSCand.compose_safe`、`TSCand.rfc_backend_safe` | 写出类落在后端忠实闭包内即不走私；合规写出接 RFC 后端安全 | — |
 | `TSCand.dev_is_pair`、`TSCand.dev_refuted` | 偏差后端的系统就是配对系统；nginx 前端接 CL.0 偏差后端时安全谓词不成立 | 已有见证 |
-| `TSCand.brw_safe`、`TSCand.brw_of_pair` | 不发 POST 的浏览器安全；浏览器系统可归约到配对 | Host、UA 合规 |
+| `TSCand.brw_safe`、`TSCand.brw_of_pair` | 浏览器的允许请求序列上，后端读出转发序列的前缀；配对安全推出浏览器系统安全 | 后端只对 POST 之外的方法忽略正文；`br_ok`；允许的非 Cors fetch |
 | `TSCand.time_safe`、`TSCand.h2_safe`、`TSCand.resp_safe`、`TSCand.tda_safe` | Expect 时机、HTTP/2 降级、响应经代理、TD-α 语言对各自的安全定理 | 服务器不跳过最终响应；按数据长度写 Content-Length；序列化闸门；GuarR |
 | `TSCand.sd_t1`、`TSCand.tdb_t1`、`TSCand.tda_t1` | SD 载体、TD-β、TD-α 与 T1 的对应 | D1 的合法执行 |
+| `TSCand.tda_v1_safe` | TD-α v1.0 判定为 Guaranteed 时，得到 L_alpha 上的 GuarR 与原生 SysSafe | `decideAlpha` 的证据 |
 | `TSCand.sigma_nonuniform` | SD_Σ 不是常值 | — |
