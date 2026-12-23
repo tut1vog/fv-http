@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -763,6 +763,51 @@ class Defects(unittest.TestCase):
     def test_v04_short_hash(self):
         self.reg["v04"]["iv_snapshot"]["sha"] = "38d83f6"
         self.assertIn("the full hash of the version is missing", self.errors())
+
+    # TD-Σ v0.5
+    def test_v05_link_unused(self):
+        self.reg["v05"]["links"][0]["iv"].append("IVSettled.reading_fun")
+        self.assertIn("does not use IVSettled.reading_fun", self.errors())
+
+    def test_v05_existence_dropped(self):
+        self.reg["v05"]["scope"] = [x for x in self.reg["v05"]["scope"] if x["status"] != "CONDITION"]
+        self.assertIn("the existence of a chain of acceptances is not kept as a condition", self.errors())
+
+    def test_v05_s0_linked_unmerged(self):
+        self.reg["v05"]["writer"]["s0"]["linked"] = "PROVED"
+        self.assertIn("an unmerged S0 is not linked", self.errors())
+
+    def test_v05_answered_with_premises(self):
+        self.reg["v05"]["example"]["result"] = "ANSWERED"
+        self.assertIn("an answer with premises is conditional", self.errors())
+
+    def test_v05_jd_condition_claimed(self):
+        next(x for x in self.reg["v05"]["jd_review"]["conditions"] if x["owner"] == "JD")["status"] = "MET"
+        self.assertIn("a condition of JD's is with JD", self.errors())
+
+    def test_v05_jd_without_review(self):
+        del self.reg["v05"]["jd_review"]
+        self.assertIn("done exactly when JD's pre-review is registered", self.errors())
+
+    def test_v05_three_questions(self):
+        self.reg["v05"]["core_questions"] = self.reg["v05"]["core_questions"][:3]
+        self.assertIn("TD-Q1 .. TD-Q5", self.errors())
+
+    def test_v05_dx2_counted(self):
+        self.reg["v05"]["example"]["counted"] = True
+        self.assertIn("not counted as an answered instance", self.errors())
+
+    def test_v05_writer_source_accepted(self):
+        self.reg["v05"]["writer"]["obligations"][1]["status"] = "ACCEPTED"
+        self.assertIn("separate obligations", self.errors())
+
+    def test_v05_native_missing(self):
+        self.reg["v05"]["losses"][0]["native_ref"] = "LRSigma.nope"
+        self.assertIn("the member's own explanation and its theorem are missing", self.errors())
+
+    def test_v05_repro_incomplete(self):
+        self.reg["v05"]["reproduce"] = [r for r in self.reg["v05"]["reproduce"] if "TSET" not in r]
+        self.assertIn("not complete", self.errors())
 
 
 if __name__ == "__main__":

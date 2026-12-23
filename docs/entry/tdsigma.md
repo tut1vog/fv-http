@@ -186,3 +186,28 @@
 | `TSET.exec_verdict`、`TSET.verdict_pairs` | 合法执行上的判断是 MT1 的回答，只看写方报文和读的 (s, m) | 执行合法 |
 | `TSIV.reads_no_skip` | 这样的记录中每条读都停在消耗的末尾 | — |
 | `TSIV.one_two_messages`、`TSIV.one_one_message` | 同一份读记录，写方边界不同，答案相反 | — |
+
+<!-- entry results-main 1207 -->
+- **TD-Σ v0.5：实际组件的语义对应（TDS71–TDS80）。** IV 的读方定理第一次在同一个 Rocq 内核中进入候选：`implementations/td-sigma/TSIVLink.v` 同时导入 IV 的接口与 fv-http，`ngx_leaves`、`ngx_consumes`、`ngx_settled`（nginx，前提 Calls）与 `hap_leaves`、`hap_quiet_consumes`、`hap_settled`（HAProxy，QuietReports）直接是 TSIV 前提的证明。`TSIVLink.ngx_chain`、`hap_chain`：读完一条流的接受链是这条流上唯一的完整记录，配上写方边界后执行入口的判断就是 MT1 的回答。接受链的存在与写方边界仍是前提（MI-3 S0 为 CONDITIONAL，尚未接入），所以这是参数化的条件定理，不是已经回答的现实系统实例；没有新增独立历史解释，四项模型解释的等级没有升级，增强的是三项解释前提的证据。见 [`td-sigma-v0.5.md`](td-sigma-v0.5.md)。
+
+<!-- entry results-proved 1312 -->
+- TDS72、TDS73、TDS75（TD-Σ v0.5）：`TSIVLink.chain`，以及它在 nginx 与 HAProxy 读方上的实例 `ngx_chain`、`hap_chain`，与 IV 的接口在同一内核中编译（`scripts/check-td-sigma-iv.sh`），不含公理。
+
+<!-- entry roadmap-done 2009 -->
+| 实际组件的语义对应 TD-Σ v0.5（TDS71–TDS80） | 进行中（草稿 PR）：IV 读方定理在同一内核中进入候选；写方 S0 待接入；ET-VERDICT-0.4 获 JD/JDC 有条件准入（AD-02） | [`td-sigma-v0.5.md`](td-sigma-v0.5.md) |
+
+<!-- entry limitations-scope 3333 -->
+- **同一内核的对应（TD-Σ v0.5）**：接受链的存在是前提，没有一条读完的具体字节流的实例；写方边界是前提；`scripts/check-td-sigma-iv.sh` 只在本地运行。见 [`td-sigma-v0.5.md`](td-sigma-v0.5.md) 第 7 节。
+
+<!-- entry theorems-lines 3322 -->
+
+## 同一内核的 IV 对应 TD-Σ v0.5（TDS72、TDS73）
+
+见 [`td-sigma-v0.5.md`](td-sigma-v0.5.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSIVLink.chain` | 有 Leaves、Consumes、Settled 的读方：接受链与字节对应、唯一，执行入口的判断是 MT1 的回答 | 接受链读到流的末尾；写方边界 |
+| `TSIVLink.ngx_chain` | 同上，nginx 的读方 | Calls；固定配置；IV 的可信前提 |
+| `TSIVLink.hap_chain` | 同上，HAProxy 的读方 | IncOk、QuietOk；QuietReports |
+| `TSIV.consumes_reads` | 有 Consumes 时接受链就是 Reads 记录 | — |

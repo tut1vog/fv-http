@@ -59,6 +59,10 @@ Definition Leaves {A X} (R : list A -> X -> list A -> Prop) : Prop := forall w x
 Definition Settled {A X} (R : list A -> X -> list A -> Prop) : Prop :=
   forall w1 x1 rest1 w2 x2 rest2 z1 z2, R w1 x1 rest1 -> R w2 x2 rest2 -> w1 ++ z1 = w2 ++ z2 -> x1 = x2 /\ rest1 ++ z1 = rest2 ++ z2.
 
+(** TD-Σ v0.5 (TDS72): IV-V-A states [Consumes] in
+    implementations/interfaces/IVConsume.v; restated here with the same text. *)
+Definition Consumes {A X} (R : list A -> X -> list A -> Prop) : Prop := forall w x rest, R w x rest -> length rest < length w.
+
 Section Reader.
   Variables (A X : Type) (R : list A -> X -> list A -> Prop).
 
@@ -126,6 +130,22 @@ Section Reader.
   Theorem reads_bytes w xs rds : Leaves R -> Reads 0 w xs rds ->
     forall i s m c x, nth_error rds i = Some (s, m, c) -> nth_error xs i = Some x -> R (skipn s w) x (skipn c w).
   Proof. intros L H. exact (reads_bytes_from 0 w xs rds w L H eq_refl). Qed.
+
+  (** [Accepted]: the same chain of acceptances, without the side
+      condition that each consumes an octet.  With [Consumes] (IV-V-A) the
+      side condition is a theorem, so a chain of acceptances is a record
+      of [Reads] (TDS72). *)
+  Inductive Accepted : nat -> list A -> list X -> list (nat * nat * nat) -> Prop :=
+  | ADone p : Accepted p [] [] []
+  | AStep p w x rest xs rds :
+      R w x rest -> Accepted (p + (length w - length rest)) rest xs rds ->
+      Accepted p w (x :: xs) ((p, p + (length w - length rest), p + (length w - length rest)) :: rds).
+
+  Theorem consumes_reads p w xs rds : Consumes R -> Accepted p w xs rds -> Reads p w xs rds.
+  Proof.
+    intros K H. induction H as [p|p w x rest xs rds Hr Ha IH]; [constructor|].
+    apply RStep; [exact Hr|exact (K _ _ _ Hr)|exact IH].
+  Qed.
 
   (** The scope of [Reads] (TDS-F28): a record of [Reads] consumes the whole
       input, one read for each request, and its last read ends at the end

@@ -27,13 +27,14 @@ import json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td-sigma"
-FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04"]
+FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04", "v05"]
 REPORT = "docs/td-sigma-v1.md"
 REPORT2 = "docs/td-sigma-ii-a-v1.md"
 REPORT3 = "docs/td-sigma-v0.1.md"
 REPORT4 = "docs/td-sigma-v0.2.md"
 REPORT5 = "docs/td-sigma-v0.3.md"
 REPORT6 = "docs/td-sigma-v0.4.md"
+REPORT7 = "docs/td-sigma-v0.5.md"
 EVALV = "theories/TSEval.v"
 CAND = "theories/TSCand.v"
 TEMPLATE = f"{DIR}/theory-template.md"
@@ -75,12 +76,23 @@ def is_rocq(r):
     return REF.fullmatch(r) is not None and not os.path.exists(os.path.join(REPO, r))
 
 
+VDIRS = ["theories", "implementations/td-sigma", "implementations/interfaces"]
+
+
+def vfile(m):
+    """The file of module m: theories/, then the candidate's links with IV, then IV's interfaces (TD-Σ v0.5)."""
+    for d in VDIRS:
+        if os.path.isfile(os.path.join(REPO, f"{d}/{m}.v")):
+            return f"{d}/{m}.v"
+    return None
+
+
 def scope(m, sub):
     """The text of theories/m.v in which a name of m (sub None) or of its
     submodule sub is declared: the top level without nested modules, or the
     body of Module sub."""
-    p = f"theories/{m}.v"
-    if not os.path.isfile(os.path.join(REPO, p)):
+    p = vfile(m)
+    if p is None:
         return None
     t = read(p)
     if sub is None:
@@ -99,7 +111,7 @@ def declared(r, kinds):
 
 def known(r):
     """A definition Module.name or Module.Sub.name of theories/, or a file of the repository."""
-    if REF.fullmatch(r) and os.path.isfile(os.path.join(REPO, f"theories/{REF.fullmatch(r)[1]}.v")):
+    if REF.fullmatch(r) and vfile(REF.fullmatch(r)[1]):
         return declared(r, KINDS)
     return os.path.exists(os.path.join(REPO, r))
 
@@ -110,7 +122,7 @@ def is_theorem(r):
 
 def load():
     reg = {n: json.loads(read(f"{DIR}/{n}.json")) for n in FILES}
-    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3), read(REPORT4), read(REPORT5), read(REPORT6)
+    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3), read(REPORT4), read(REPORT5), read(REPORT6), read(REPORT7)
 
 
 def constructors(path, name):
@@ -142,7 +154,7 @@ def counts(rows, ph):
             "judged": c(10, "✓"), "conditional": c(11, "✓"), "independent": c(12, "✓")}
 
 
-def check(reg, template, report, report2="", report3="", report4="", report5="", report6=""):
+def check(reg, template, report, report2="", report3="", report4="", report5="", report6="", report7=""):
     errs = []
     err = errs.append
     ch, th, hc, lv, rl, ob, ia, v1, v2 = (reg[n] for n in FILES[:9])
@@ -1585,13 +1597,143 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report6):
             err(f"{REPORT6}: does not name {i}")
 
+    # TD-Σ v0.5
+    v5 = reg.get("v05", {})
+    TASKS7 = [f"TDS{i}" for i in range(71, 81)]
+    if [t.get("id") for t in v5.get("tasks", [])] != TASKS7:
+        err("v05: the tasks are not TDS71 .. TDS80")
+    for t in v5.get("tasks", []):
+        among(f"v05 {t.get('id')}", t.get("status"), ["DONE", "WAITING"], "task status")
+        refs(f"v05 {t.get('id')}", t.get("refs", []), need=True)
+    jd5 = v5.get("jd_review")
+    t79 = next((t.get("status") for t in v5.get("tasks", []) if t.get("id") == "TDS79"), None)
+    if (t79 == "DONE") != bool(jd5):
+        err("v05 TDS79: done exactly when JD's pre-review is registered")
+    if jd5:
+        if not os.path.isfile(os.path.join(REPO, jd5.get("source", ""))):
+            pass  # JD's file arrives with JD's PR
+        for x in jd5.get("conditions", []):
+            who = f"v05 {x.get('id')}"
+            among(who, x.get("owner"), ["JD", "TD"], "owner")
+            among(who, x.get("status"), ["WITH_JD", "OPEN", "MET"], "condition status")
+            if (x.get("owner") == "JD") != (x.get("status") == "WITH_JD"):
+                err(f"{who}: a condition of JD's is with JD, and only that")
+            if not x.get("response", "").strip():
+                err(f"{who}: no response")
+        if not jd5.get("findings") or not all(f.get("response", "").strip() for f in jd5["findings"]):
+            err("v05 jd review: every finding has a response")
+    iv5 = v5.get("iv", {})
+    if not re.fullmatch(r"[0-9a-f]{40}", iv5.get("sha", "")) or not iv5["sha"].startswith(iv5.get("version", "@").rsplit("@", 1)[-1]):
+        err("v05 iv: the full hash of the version is missing")
+    link = iv5.get("link", "")
+    ltext = read(link) if os.path.isfile(os.path.join(REPO, link)) else ""
+    if not ltext:
+        err(f"v05 iv: {link} is missing")
+    for f in iv5.get("files", []):
+        if not os.path.isfile(os.path.join(REPO, f)):
+            err(f"v05 iv: {f} is missing")
+    if not os.path.isfile(os.path.join(REPO, iv5.get("check", ""))):
+        err("v05 iv: the check of the link is missing")
+    if re.search(r"Require[^.]*\b(TSIV|JDDomain|TSOut|TSET)\b", "".join(read(f) for f in iv5.get("files", []) if os.path.isfile(os.path.join(REPO, f)))):
+        err("v05 iv: IV's interfaces load the candidate")
+    if not re.search(r"From IVClients Require[^.]*\bIVBoth\b", ltext) or not re.search(r"From FvHttp Require[^.]*\bTSIV\b", ltext):
+        err(f"v05 iv: {link} does not load both IV's interfaces and the candidate")
+    if iv5.get("levels", {}).get("instantiation", "").startswith("PROVED") and "Axiom" in ltext:
+        err(f"v05 iv: {link} declares an axiom")
+    # the definitions that IV's proofs prove by conversion: same text
+    for k in v5.get("ivdefs", []):
+        mine = re.search(rf"^Definition {k}\b.*?\.\s*$", read(IVV), re.M | re.S)
+        theirs = [re.search(rf"^Definition {k}\b.*?\.\s*$", read(f), re.M | re.S) for f in iv5.get("files", []) if os.path.isfile(os.path.join(REPO, f))]
+        theirs = [t for t in theirs if t]
+        if not mine or len(theirs) != 1 or norm(mine[0]) != norm(theirs[0][0]):
+            err(f"v05 iv: TSIV.{k} is not the text of IV's definition")
+    for x in v5.get("links", []):
+        who = f"v05 {x.get('id')}"
+        if not is_theorem(x.get("td", "")) or not x["td"].startswith("TSIVLink."):
+            err(f"{who}: {x.get('td')} is not a theorem of TSIVLink")
+        for r in x.get("iv", []):
+            if not is_theorem(r):
+                err(f"{who}: {r} is not a theorem of IV's interfaces")
+            elif r.split(".")[1] and not re.search(rf"\b{re.escape(r)}\b", ltext):
+                err(f"{who}: {link} does not use {r}")
+        if not x.get("premises"):
+            err(f"{who}: the premises are missing")
+    for x in v5.get("scope", []):
+        who = f"v05 {x.get('id')}"
+        among(who, x.get("status"), ["COVERED", "CONDITION", "NOT_COVERED"], "scope status")
+        if x.get("ref"):
+            refs(who, [x["ref"]])
+    if not any(x.get("status") == "CONDITION" and "存在" in x.get("case", "") for x in v5.get("scope", [])):
+        err("v05 scope: the existence of a chain of acceptances is not kept as a condition")
+    wr5 = v5.get("writer", {})
+    for x in wr5.get("uses", []):
+        if not is_theorem(x.get("ref", "")):
+            err(f"v05 writer: {x.get('ref')} is not a theorem")
+    if wr5.get("level") != "W1":
+        err("v05 writer: the level needed is W1")
+    s0 = wr5.get("s0", {})
+    if s0.get("status") != "CONDITIONAL" or len(s0.get("premises", [])) < 3:
+        err("v05 writer: S0 is CONDITIONAL, with its three premises")
+    if "未合入" in s0.get("pr", "") and not s0.get("linked", "").startswith("OPEN"):
+        err("v05 writer: an unmerged S0 is not linked")
+    ex5 = v5.get("example", {})
+    kinds5 = [s.get("kind") for s in ex5.get("steps", [])]
+    for k in ["INDEPENDENT_FACT", "KERNEL_LINK", "CANDIDATE_THEOREM", "PREMISE"]:
+        if k not in kinds5:
+            err(f"v05 example: no {k} step")
+    for s in ex5.get("steps", []):
+        refs(f"v05 example {s.get('kind')}", [s.get("ref")], need=True)
+    among("v05 example", ex5.get("result"), ["ANSWERED", "CONDITIONAL_ANSWER", "UNDECIDED"], "example result")
+    if ex5.get("result") == "ANSWERED" and "PREMISE" in kinds5:
+        err("v05 example: an answer with premises is conditional")
+    if sorted(x.get("cls") for x in v5.get("losses", [])) != sorted(x.get("cls") for x in v4.get("model_explanations", [])):
+        err("v05 losses: not the model explanations of v0.4")
+    for x in v5.get("losses", []):
+        among(f"v05 loss {x.get('cls')}", x.get("loss"), ["INPUT", "OUTPUT", "INPUT_AND_OUTPUT", "CORRESPONDENCE"], "loss")
+    # TDS-F32: from v0.5 on, the five core questions of TD-L2
+    if [q.get("id") for q in v5.get("core_questions", [])] != [f"TD-Q{i}" for i in range(1, 6)] or \
+            not all(q.get("question", "").strip() and q.get("answer", "").strip() for q in v5.get("core_questions", [])):
+        err("v05: the core questions are not TD-Q1 .. TD-Q5, each asked and answered")
+    prog = {x.get("item"): x.get("count") for x in v5.get("progress", [])}
+    if prog.get("新增实现语义桥接实例") != len(v5.get("links", [])):
+        err("v05 progress: the bridge instances are not the links")
+    if prog.get("新增完整实现级解释", 0) and v5.get("first", {}).get("answer") != "YES":
+        err("v05 progress: a complete implementation-level explanation that the first answer does not have")
+    for x in v5.get("strengthened", []):
+        refs(f"v05 strengthened {x.get('claim')}", x.get("refs", []), need=True)
+    for x in v5.get("claims", []):
+        among(f"v05 claim {x.get('claim')}", x.get("status"), ["MODEL_EXPLANATION", "PROVED", "CONDITION", "OPEN", "NO_INSTANCE"], "claim status")
+    if [x.get("id") for x in v5.get("review_fixes", [])] != [f"TDS-F{i}" for i in range(32, 37)]:
+        err("v05: the review fixes are not TDS-F32 .. TDS-F36")
+    # TDS-F33: a parametric theorem is not an answered instance
+    if ex5.get("result") == "CONDITIONAL_ANSWER" and (ex5.get("counted") is not False or not ex5.get("result_means")):
+        err("v05 example: a parametric conditional answer is not counted as an answered instance")
+    # TDS-F34: W1's sufficiency apart from its source and the transport
+    obl = {x.get("id"): x.get("status") for x in wr5.get("obligations", [])}
+    if len(obl) < 3 or list(obl.values()).count("ACCEPTED") > 1 or ("未合入" in s0.get("pr", "") and "ACCEPTED" in list(obl.values())[1:]):
+        err("v05 writer: W1's sufficiency, its source and the transport are separate obligations")
+    # TDS-F35: native explanation apart from the interface
+    for x in v5.get("losses", []):
+        if x.get("native") != "MODEL_EXPLANATION" or not is_theorem(x.get("native_ref", "")):
+            err(f"v05 loss {x.get('cls')}: the member's own explanation and its theorem are missing")
+    # TDS-F36
+    rp = v5.get("reproduce", [])
+    if not any("TSET.vo" in r for r in rp) or not any("check-td-sigma-iv" in r for r in rp) or not any("build-semantics" in r for r in rp):
+        err("v05 reproduce: the order in a clean environment is not complete")
+    if not any(x.get("status") == "NOT_ESTABLISHED" and "CI" in x.get("check", "") for x in v5.get("checks", [])):
+        err("v05 checks: the local check of the link is not told apart from CI")
+    among("v05 first", v5.get("first", {}).get("answer"), ["YES", "PARTIAL", "NO"], "answer")
+    for i in TASKS7 + [x.get("id") for x in v5.get("links", [])] + [x.get("id") for x in v5.get("scope", [])] + [ex5.get("id", "")]:
+        if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report7):
+            err(f"{REPORT7}: does not name {i}")
+
     # Σ-P1: case ids only in the historical correspondence
     for n in FILES:
         if n == "historical-correspondence":
             continue
         for m in sorted(set(CASE.findall(json.dumps(reg[n], ensure_ascii=False)))):
             err(f"{n}.json: names the case {m}")
-    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3), (REPORT4, report4), (REPORT5, report5), (REPORT6, report6)]:
+    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3), (REPORT4, report4), (REPORT5, report5), (REPORT6, report6), (REPORT7, report7)]:
         for m in sorted(set(CASE.findall(text))):
             err(f"{name}: names the case {m}")
 
@@ -1650,8 +1792,8 @@ def main():
     global IVBOTH
     if "--ivboth" in sys.argv:
         IVBOTH = sys.argv[sys.argv.index("--ivboth") + 1]
-    reg, template, report, report2, report3, report4, report5, report6 = load()
-    errs = check(reg, template, report, report2, report3, report4, report5, report6)
+    reg, template, report, report2, report3, report4, report5, report6, report7 = load()
+    errs = check(reg, template, report, report2, report3, report4, report5, report6, report7)
     if "--report" in sys.argv:
         print("\n".join(summary(reg)))
     for e in errs:
