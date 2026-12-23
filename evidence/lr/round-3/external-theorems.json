@@ -1,0 +1,161 @@
+{
+ "shapes": {
+  "FIXED_BASELINE": "以一个固定读方或写方接受为前提，结论是其他接收方与它一致",
+  "GATE": "固定检查器只作门，结论是门内的两个读方一致",
+  "ANY_TWO": "直接比较两个读方",
+  "ONE_PARSER": "只谈一个读方或一种语言",
+  "ROUND_TRIP": "写出再读回",
+  "CONFORMANCE": "实现与自己的规约一致"
+ },
+ "read": {
+  "SOURCE": "读了定理陈述的源文本，或本仓库的源码摘录",
+  "README": "只读了项目自述",
+  "SUMMARY": "经摘录工具阅读论文"
+ },
+ "theorems": [
+  {
+   "id": "LT-01",
+   "ref": "LB-41",
+   "name": "theorem_request_unique",
+   "at": "src/unique.rs:1031",
+   "statement": "严格文法 parse_request(b, max) 在 end 处结束且 request_body 判定分帧为 F，则接收方 c 读出 Accept{head: end, framing: F}；否则 c 拒绝，并且原因只能是：b 以 CR 开头（c 跳过的空行较少），或 c 不接受重复的 Content-Length",
+   "quantifiers": "∀ b max c",
+   "premises": "严格文法与分帧规则都接受 b",
+   "conclusion": "报文头终点与分帧方式相同；拒绝的情形被列尽，不会停在「还不够」",
+   "shape": "FIXED_BASELINE",
+   "read": "SOURCE"
+  },
+  {
+   "id": "LT-02",
+   "ref": "LB-41",
+   "name": "theorem_response_unique",
+   "at": "src/unique.rs:1101",
+   "statement": "响应方向的同类陈述，另以请求是否为 HEAD、CONNECT 为参数",
+   "quantifiers": "∀ b max head connect c",
+   "premises": "严格文法与分帧规则都接受 b",
+   "conclusion": "同上；拒绝只剩重复 Content-Length 一种",
+   "shape": "FIXED_BASELINE",
+   "read": "SOURCE"
+  },
+  {
+   "id": "LT-03",
+   "ref": "LB-41",
+   "name": "theorem_chunked_unique",
+   "at": "src/unique_chunked.rs:553",
+   "statement": "严格的分块解码器接受 b，在 k 处结束并解出 out，则每个分块读方 c 都读出 Done{end: k, body: out}",
+   "quantifiers": "∀ b c",
+   "premises": "严格解码器接受 b",
+   "conclusion": "终点与解出的字节相同；没有拒绝的例外",
+   "shape": "FIXED_BASELINE",
+   "read": "SOURCE"
+  },
+  {
+   "id": "LT-04",
+   "ref": "LB-41",
+   "name": "theorem_request_ext、theorem_request_agree",
+   "at": "src/lemmas.rs:186、574",
+   "statement": "严格文法一旦对某个前缀作出判定（完整或无效），追加字节不改变结果",
+   "quantifiers": "∀ b c max",
+   "premises": "前缀已有判定",
+   "conclusion": "结果相同",
+   "shape": "ONE_PARSER",
+   "read": "SOURCE"
+  },
+  {
+   "id": "LT-05",
+   "ref": "LB-44",
+   "name": "Core 的不变式 prefix_ok",
+   "at": "src/conn.rs：first、prefix_ok",
+   "statement": "服务器任何时候交给处理程序的请求，恰好是已收字节流按规约切出的前若干条，首尾相接",
+   "quantifiers": "∀ 字节流、切分方式",
+   "premises": "—",
+   "conclusion": "与自己的规约一致",
+   "shape": "CONFORMANCE",
+   "read": "SOURCE"
+  },
+  {
+   "id": "LT-06",
+   "ref": "LB-31",
+   "name": "no_desync",
+   "at": "Http1/Framing.lean:180",
+   "statement": "frame m ≠ reject → readerCL m = readerTE m",
+   "quantifiers": "∀ m（已解析的抽象报文）",
+   "premises": "检查器 frame 不拒绝",
+   "conclusion": "信任 Content-Length 与信任 Transfer-Encoding 的两种读法给出同样的分帧",
+   "shape": "GATE",
+   "read": "SOURCE"
+  },
+  {
+   "id": "LT-07",
+   "ref": "LB-31",
+   "name": "message_boundary_length、message_boundary_chunked、full_message_boundary_length",
+   "at": "Http1/Message.lean",
+   "statement": "规范写出的报文后接任意字节，读回的恰好是原来的请求行、字段、内容与后续字节",
+   "quantifiers": "∀ 规范报文、后续字节",
+   "premises": "字段规范、不含 CR；分块非空",
+   "conclusion": "往返",
+   "shape": "ROUND_TRIP",
+   "read": "SOURCE"
+  },
+  {
+   "id": "LT-08",
+   "ref": "LB-30",
+   "name": "thm_request_boundary（M2）",
+   "at": "README，M2",
+   "statement": "一条请求的字节若是另一条的前缀，则两者是同一条请求",
+   "quantifiers": "∀ 两条符合其文法的请求",
+   "premises": "都在严格文法中",
+   "conclusion": "语言是前缀码",
+   "shape": "ONE_PARSER",
+   "read": "README"
+  },
+  {
+   "id": "LT-09",
+   "ref": "LB-30",
+   "name": "thm_end_to_end（M3）",
+   "at": "README，M3；core/src/spec/recipient.rs",
+   "statement": "代理转发的请求序列，被每个严格接收方和一个建模的宽松接收方按代理所用的同样边界读出",
+   "quantifiers": "∀ 代理转发的序列；严格接收方，与一个宽松接收方",
+   "premises": "输入是代理自己写出的字节",
+   "conclusion": "整条流的边界相同",
+   "shape": "FIXED_BASELINE",
+   "read": "README"
+  },
+  {
+   "id": "LT-10",
+   "ref": "LB-45",
+   "name": "Theorem 4.6（算法正确）",
+   "at": "§4",
+   "statement": "对两个 P4 自动机与一个初始关系，算法返回真，当且仅当相关的初始配置接受同样的语言",
+   "quantifiers": "∀ 相关的初始配置、数据包",
+   "premises": "两个自动机给定；依赖外部 SMT 求解",
+   "conclusion": "接受的语言相同",
+   "shape": "ANY_TWO",
+   "read": "SUMMARY"
+  },
+  {
+   "id": "LT-11",
+   "ref": "LB-46",
+   "name": "Theorem 1、Theorem 2",
+   "at": "§4.1，图 12",
+   "statement": "写出再读回得到原值；读入再写出得到所读的字节",
+   "quantifiers": "∀ 格式、值、字节",
+   "premises": "一种格式的读方与写方",
+   "conclusion": "往返；写方单射，读方不可延展",
+   "shape": "ROUND_TRIP",
+   "read": "SUMMARY"
+  },
+  {
+   "id": "LT-12",
+   "ref": "LB-19",
+   "name": "定义 2 强前缀性质及其保持",
+   "at": "§3",
+   "statement": "读方在某输入上成功并消费 n 个字节，则任何前 n 个字节相同的输入得到同样的结果",
+   "quantifiers": "∀ 两个输入",
+   "premises": "读方具有该性质",
+   "conclusion": "结果相同",
+   "shape": "ONE_PARSER",
+   "read": "SOURCE"
+  }
+ ]
+}

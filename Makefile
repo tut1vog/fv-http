@@ -1,6 +1,6 @@
 # 仓库根目录的便捷入口；完整的检查列表见 .github/workflows/ci.yml。
 
-.PHONY: check-ev check-eval check-jd check-jdc check-td check-td-measure check-lr check-eb check-ar
+.PHONY: check-ev check-eval check-jd check-jdc check-td check-td-sigma check-td-measure check-lr check-eb check-ar
 
 # EV（独立评价）证据文件的一致性检查与检查脚本的回归测试，见 docs/ev-protocol.md 第 7 节
 check-ev:
@@ -27,18 +27,27 @@ check-td:
 	python3 scripts/check-td.py
 	python3 scripts/test_check_td.py
 
+# TD-Σ（异构理论族）的登记一致性与引用检查，见 docs/td-sigma-v1.md；不读 evidence/eb/
+check-td-sigma:
+	python3 scripts/check-td-sigma.py --report
+	python3 scripts/test_check_td_sigma.py
+
 # EB（独立评价基准）的契约、合成案例与基准版本的检查，见 docs/eb-v1.md
 check-eb:
 	python3 scripts/check-eb.py
 	python3 scripts/test_check_eb.py
 	python3 scripts/eb_pilot.py
 	python3 scripts/test_eb_pilot.py
+	python3 scripts/eb_protocol.py
+	python3 scripts/test_eb_protocol.py
+	python3 scripts/eb_freeze.py
+	python3 scripts/test_eb_freeze.py
 
 # 联合观察与合同的定义闭包（docs/td-ii-a-v1.md 第 9 节、docs/td-ii-b-v1.md 第 8、9 节）；在 nix develop 中运行，先编译 theories
 check-td-measure:
 	python3 scripts/check-td.py --measure
 
-# LR（文献与理论定位审计）的登记检查，见 docs/lr-v1.md、docs/lr-v2.md
+# LR（文献与理论定位审计）的登记检查，见 docs/lr-v1.md、docs/lr-v2.md、docs/lr-v3.md、docs/lr-v4.md、docs/lr-v5.md
 check-lr:
 	python3 scripts/check_lr.py
 	python3 scripts/test_check_lr.py

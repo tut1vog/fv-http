@@ -1,0 +1,317 @@
+{
+ "schema": "eb-protocol-results/1",
+ "parts": {
+  "main": {
+   "certainty": {
+    "DIRECT": 48,
+    "GENERALISED": 19,
+    "CONJECTURE": 4,
+    "INFERENCE": 0,
+    "UNKNOWN": 6
+   },
+   "sources": {
+    "read": 9,
+    "unread": 6,
+    "hands": {
+     "FIRST_HAND": 12,
+     "MAINTAINER": 3
+    }
+   },
+   "Q-CROSS": {
+    "N": 9,
+    "D": 3,
+    "D_round2": 5,
+    "D_term": 0,
+    "lower": 0,
+    "upper": 3,
+    "claims": {
+     "SUFFICIENT.JUDGEMENT": 0,
+     "SUFFICIENT.REVIEWED": 0,
+     "SUFFICIENT.DISPUTED": 0,
+     "SUFFICIENT.WITHDRAWN": 0,
+     "INSUFFICIENT.JUDGEMENT": 3,
+     "INSUFFICIENT.REVIEWED": 0,
+     "INSUFFICIENT.DISPUTED": 0,
+     "INSUFFICIENT.WITHDRAWN": 0
+    },
+    "shared": {
+     "FAM-PORTSWIGGER": 3
+    },
+    "same_source": 3,
+    "conditions": 0,
+    "E_cond": 0,
+    "E_cond_apart": 0,
+    "reasons": {
+     "SOURCE": 2,
+     "EXCERPT": 2,
+     "SEMANTIC": 3,
+     "CONTRACT": 1,
+     "UNREAD": 1
+    }
+   },
+   "Q-END": {
+    "N": 9,
+    "D": 3,
+    "D_round2": 3,
+    "D_term": 1,
+    "lower": 0,
+    "upper": 3,
+    "claims": {
+     "SUFFICIENT.JUDGEMENT": 0,
+     "SUFFICIENT.REVIEWED": 0,
+     "SUFFICIENT.DISPUTED": 0,
+     "SUFFICIENT.WITHDRAWN": 0,
+     "INSUFFICIENT.JUDGEMENT": 3,
+     "INSUFFICIENT.REVIEWED": 0,
+     "INSUFFICIENT.DISPUTED": 0,
+     "INSUFFICIENT.WITHDRAWN": 0
+    },
+    "shared": {
+     "FAM-PORTSWIGGER": 3
+    },
+    "same_source": 3,
+    "conditions": 3,
+    "E_cond": 0,
+    "E_cond_apart": 0,
+    "reasons": {
+     "SOURCE": 2,
+     "EXCERPT": 3,
+     "SEMANTIC": 1,
+     "CONTRACT": 2,
+     "UNREAD": 1
+    }
+   }
+  },
+  "controls": {
+   "certainty": {
+    "DIRECT": 5,
+    "GENERALISED": 7,
+    "CONJECTURE": 0,
+    "INFERENCE": 0,
+    "UNKNOWN": 1
+   },
+   "sources": {
+    "read": 2,
+    "unread": 1,
+    "hands": {
+     "FIRST_HAND": 3
+    }
+   },
+   "Q-CROSS": {
+    "N": 4,
+    "D": 0,
+    "D_round2": 0,
+    "D_term": 0,
+    "lower": 0,
+    "upper": 0,
+    "claims": {
+     "SUFFICIENT.JUDGEMENT": 0,
+     "SUFFICIENT.REVIEWED": 0,
+     "SUFFICIENT.DISPUTED": 0,
+     "SUFFICIENT.WITHDRAWN": 0,
+     "INSUFFICIENT.JUDGEMENT": 0,
+     "INSUFFICIENT.REVIEWED": 0,
+     "INSUFFICIENT.DISPUTED": 0,
+     "INSUFFICIENT.WITHDRAWN": 0
+    },
+    "shared": {},
+    "same_source": 0,
+    "conditions": 0,
+    "E_cond": 0,
+    "E_cond_apart": 0,
+    "reasons": {
+     "SOURCE": 2,
+     "EXCERPT": 0,
+     "SEMANTIC": 1,
+     "CONTRACT": 0,
+     "UNREAD": 1
+    }
+   },
+   "Q-END": {
+    "N": 4,
+    "D": 0,
+    "D_round2": 0,
+    "D_term": 0,
+    "lower": 0,
+    "upper": 0,
+    "claims": {
+     "SUFFICIENT.JUDGEMENT": 0,
+     "SUFFICIENT.REVIEWED": 0,
+     "SUFFICIENT.DISPUTED": 0,
+     "SUFFICIENT.WITHDRAWN": 0,
+     "INSUFFICIENT.JUDGEMENT": 0,
+     "INSUFFICIENT.REVIEWED": 0,
+     "INSUFFICIENT.DISPUTED": 0,
+     "INSUFFICIENT.WITHDRAWN": 0
+    },
+    "shared": {},
+    "same_source": 0,
+    "conditions": 0,
+    "E_cond": 0,
+    "E_cond_apart": 0,
+    "reasons": {
+     "SOURCE": 2,
+     "EXCERPT": 0,
+     "SEMANTIC": 1,
+     "CONTRACT": 0,
+     "UNREAD": 1
+    }
+   }
+  }
+ },
+ "claims": [
+  {
+   "id": "SUF-39c",
+   "unit": "EU-39",
+   "target": "Q-CROSS",
+   "claim": "INSUFFICIENT",
+   "state": "JUDGEMENT",
+   "against": "b9507b97aff956b5a399f2c2e76acd2d3893169663616c72bb92d4bb15f50e43",
+   "facts": [
+    "FCT-032",
+    "FCT-033a",
+    "FCT-033c",
+    "FCT-098a"
+   ]
+  },
+  {
+   "id": "SUF-39e",
+   "unit": "EU-39",
+   "target": "Q-END",
+   "claim": "INSUFFICIENT",
+   "state": "JUDGEMENT",
+   "against": "0387c96975e7c199afddb093239af64cc2ddded4b4de0bfc664beada1768177b",
+   "facts": [
+    "FCT-032",
+    "FCT-033a",
+    "FCT-033b",
+    "FCT-098a"
+   ]
+  },
+  {
+   "id": "SUF-06c",
+   "unit": "EU-06",
+   "target": "Q-CROSS",
+   "claim": "INSUFFICIENT",
+   "state": "JUDGEMENT",
+   "against": "a20c92526e024f1af905b71a05031fbb9a1ac881c3131f023a64e62cfc258bcd",
+   "facts": [
+    "FCT-091",
+    "FCT-092a",
+    "FCT-092b",
+    "FCT-095a"
+   ]
+  },
+  {
+   "id": "SUF-06e",
+   "unit": "EU-06",
+   "target": "Q-END",
+   "claim": "INSUFFICIENT",
+   "state": "JUDGEMENT",
+   "against": "8c3af8dea81223a8621817a485e215e3f57a0092d580cbc20a3ed309e0ab46c5",
+   "facts": [
+    "FCT-091",
+    "FCT-092a",
+    "FCT-092b",
+    "FCT-095b"
+   ]
+  },
+  {
+   "id": "SUF-19c",
+   "unit": "EU-19",
+   "target": "Q-CROSS",
+   "claim": "INSUFFICIENT",
+   "state": "JUDGEMENT",
+   "against": "51f657164999c76775bc931f46f68f121a841179aac1d05c9d9c917fdeb3f4f4",
+   "facts": [
+    "FCT-015a",
+    "FCT-015b",
+    "FCT-017",
+    "FCT-018b"
+   ]
+  },
+  {
+   "id": "SUF-19e",
+   "unit": "EU-19",
+   "target": "Q-END",
+   "claim": "INSUFFICIENT",
+   "state": "JUDGEMENT",
+   "against": "29d48b5644c68cd95e7bf7e57de1d8f84c5b91dd00f5fa679ad7b758a2b3c19b",
+   "facts": [
+    "FCT-015a",
+    "FCT-015b",
+    "FCT-017",
+    "FCT-018a"
+   ]
+  }
+ ],
+ "conditions": [
+  {
+   "id": "CND-39",
+   "unit": "EU-39",
+   "target": "Q-END",
+   "changes": "EXECUTIONS",
+   "in_original": true,
+   "entailments": {
+    "F=>Q": "NO",
+    "F&C=>Q": "YES",
+    "F=>C": "NO"
+   },
+   "fails": [],
+   "E_cond": false,
+   "E_cond_apart": false
+  },
+  {
+   "id": "CND-06",
+   "unit": "EU-06",
+   "target": "Q-END",
+   "changes": "SYSTEMS",
+   "in_original": true,
+   "entailments": {
+    "F=>Q": "NO",
+    "F&C=>Q": "YES",
+    "F=>C": "NO"
+   },
+   "fails": [],
+   "E_cond": false,
+   "E_cond_apart": false
+  },
+  {
+   "id": "CND-19",
+   "unit": "EU-19",
+   "target": "Q-END",
+   "changes": "SYSTEMS",
+   "in_original": false,
+   "entailments": {
+    "F=>Q": "NO",
+    "F&C=>Q": "NO",
+    "F=>C": "NO"
+   },
+   "fails": [],
+   "E_cond": false,
+   "E_cond_apart": false
+  }
+ ],
+ "width": {
+  "9": [
+   0.664,
+   1.0
+  ],
+  "13": [
+   0.753,
+   1.0
+  ],
+  "16": [
+   0.794,
+   1.0
+  ],
+  "29": [
+   0.881,
+   1.0
+  ],
+  "59": [
+   0.939,
+   1.0
+  ]
+ }
+}

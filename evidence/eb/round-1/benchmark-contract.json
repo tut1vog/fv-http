@@ -536,13 +536,13 @@
    {
     "id": "INTERFACE_MISMATCH",
     "what": "当前评价接口不适用于该候选，例如它回答的是另一类问题",
-    "next": "先由 JD 确定评价任务（CF-02），不记作失败",
+    "next": "改用适合它的评价任务（ET-VERDICT 或 ET-EXPLAIN，CF-02 已裁决），不记作失败",
     "theory": null
    }
   ]
  },
  "tasks": {
-  "note": "CF-02 待 JD 裁决。在此之前两类任务分开登记、分开公布成绩，不合成一个数",
+  "note": "CF-02 已裁决（OQ-10，选 B）：两类任务分开登记、分开公布成绩，不合成一个数",
   "items": [
    {
     "id": "ET-VERDICT",

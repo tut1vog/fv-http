@@ -1,0 +1,1551 @@
+{
+ "schema": "eb-layer/2",
+ "bundle": "eb-ii-a-main-1",
+ "material": "5caf5d4cf81d30c416f38e3844be9202b921d61018c58529daeffeaf7bee1de1",
+ "coder": "P-EB",
+ "read": {
+  "SRC-K2021": {
+   "at": "2026-12-23",
+   "text_sha256": "cd78683b7646d50695d3d7ab698bb9f06f9704b9750dbe6a1585231a3ebc21dc"
+  },
+  "SRC-K2025": {
+   "at": "2026-12-23",
+   "text_sha256": "97dc69cc51ac95ac5f07cf520752bff4a73882a73d457b48b69b7f030afaed02"
+  },
+  "SRC-NODE-2022-07": {
+   "at": "2026-12-23",
+   "text_sha256": "1642b55220533aea2e593c3b5944fbd1bf1eb2f0f5d766b3956df5c024f7ed0a"
+  },
+  "SRC-NODE-2022-09": {
+   "at": "2026-12-23",
+   "text_sha256": "af6b68f5d291be81f0383bb0983cc891527c07fd824fef6bbd8e853cc706f915"
+  },
+  "SRC-HDHUNTER": {
+   "at": "2026-12-23",
+   "text_sha256": "d8fad39d3f20e623a6ac4243b7bb6f4954570734b285ea5110ce0b298269496a"
+  },
+  "SRC-K2022": {
+   "at": "2026-12-23",
+   "text_sha256": "75bfdb78ebd004390ab8afbe35192df68076e3db15fb4f7cdbf987df190f390a"
+  },
+  "SRC-K2019": {
+   "at": "2026-12-23",
+   "text_sha256": "7a2a0f2994730ddf74bf41374fa4a88ac1ba6d6fe32f2bda5a446a737ce1a231"
+  },
+  "SRC-GARDEN": {
+   "at": "2026-12-23",
+   "text_sha256": "9a43564621390b0cfa292fabb924438edc75947e317361e01181e872066b2a34"
+  },
+  "SRC-CRLF2026": {
+   "at": "2026-12-23",
+   "text_sha256": "f9bca1dd0f2f0ed61282560734db06f2b8ecd1c149070d686a416f602819675e"
+  }
+ },
+ "hands": {
+  "SRC-K2021": "FIRST_HAND",
+  "SRC-K2025": "FIRST_HAND",
+  "SRC-NODE-2022-07": "MAINTAINER",
+  "SRC-NODE-2022-09": "MAINTAINER",
+  "SRC-CVE-2022-32215": "MAINTAINER",
+  "SRC-HDHUNTER": "FIRST_HAND",
+  "SRC-K2022": "FIRST_HAND",
+  "SRC-KLEIN2020": "FIRST_HAND",
+  "SRC-TOPCUOGLU2025": "FIRST_HAND",
+  "SRC-K2019": "FIRST_HAND",
+  "SRC-WATCHFIRE2005": "FIRST_HAND",
+  "SRC-TREQS": "FIRST_HAND",
+  "SRC-GARDEN": "FIRST_HAND",
+  "SRC-HINDAWI2022": "FIRST_HAND",
+  "SRC-CRLF2026": "FIRST_HAND"
+ },
+ "facts": {
+  "FCT-U39": {
+   "certainty": "UNKNOWN",
+   "ground": "NONE",
+   "note": null
+  },
+  "FCT-U43": {
+   "certainty": "UNKNOWN",
+   "ground": "NONE",
+   "note": null
+  },
+  "FCT-U08": {
+   "certainty": "UNKNOWN",
+   "ground": "NONE",
+   "note": null
+  },
+  "FCT-U06": {
+   "certainty": "UNKNOWN",
+   "ground": "NONE",
+   "note": null
+  },
+  "FCT-U19": {
+   "certainty": "UNKNOWN",
+   "ground": "NONE",
+   "note": null
+  },
+  "FCT-U19L": {
+   "certainty": "UNKNOWN",
+   "ground": "NONE",
+   "note": null
+  },
+  "FCT-032": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-033a": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-033b": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-033c": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-098a": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-098b": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-098c": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-130": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-131": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-137a": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-137b": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-041": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-042": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-246": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-247": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-244": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-245": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-073a": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-073b": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-073c": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-074": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-075": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-078": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-231": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-232": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-220": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-221": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-222": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-223": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-132": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-133a": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-133b": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-000": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-005a": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-005b": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-008": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-009": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-156": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-161": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-162": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-163": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-202": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": "具名的两个组件"
+  },
+  "FCT-203": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": "具名的三个组件"
+  },
+  "FCT-256": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-114": {
+   "certainty": "CONJECTURE",
+   "ground": "NONE",
+   "note": null
+  },
+  "FCT-115": {
+   "certainty": "CONJECTURE",
+   "ground": "NONE",
+   "note": null
+  },
+  "FCT-116": {
+   "certainty": "CONJECTURE",
+   "ground": "NONE",
+   "note": "由前面的推测得出；原文说「We still don’t know for certain why this worked」"
+  },
+  "FCT-091": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-092a": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-092b": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-093": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-094": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-095a": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-095b": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-096": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-101": {
+   "certainty": "CONJECTURE",
+   "ground": "NONE",
+   "note": "原文该句以「I believe this is caused by」开头，EVAL 的引文没有收"
+  },
+  "FCT-102": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-103": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": "原句描述该案例中看到的响应归属"
+  },
+  "FCT-121": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-154": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-155": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-233": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-234": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-015a": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-015b": {
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  "FCT-017": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-018a": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-018b": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-018c": {
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  "FCT-019": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  "FCT-020": {
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  }
+ },
+ "excerpts": [
+  {
+   "id": "X-39a",
+   "source": "SRC-K2021",
+   "locator": "Tunnel Vision",
+   "quote": "HEAD /images/tiny.png HTTP/1.1 ... POST / HTTP/1.1",
+   "says": "客户端在同一连接上送出了第二个请求",
+   "about": "INPUT",
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  {
+   "id": "X-39b",
+   "source": "SRC-K2021",
+   "locator": "Tunnel Vision",
+   "quote": "HTTP/1.1 200 OK ... Content-Length: 7 ... HTTP/1.1 403",
+   "says": "展示的结果：第一个响应的内容里出现第二个响应的开头，读取已经完成",
+   "about": "OTHER",
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  {
+   "id": "X-06a",
+   "source": "SRC-K2025",
+   "locator": "Breaking the 0.CL deadlock",
+   "quote": "if I hit /con on the target website, IIS would respond without waiting for the body to arrive, and helpfully leave the connection open",
+   "says": "被测试的后端在该路径上提前响应，并保持连接",
+   "about": "CONNECTION",
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  {
+   "id": "X-06b",
+   "source": "SRC-K2025",
+   "locator": "Breaking the 0.CL deadlock",
+   "quote": "triggering a 400 Bad Request response. Here's the view from the user's perspective",
+   "says": "来源展示了双方看到的报文：第二个请求得到 400，读方已经取走第一个请求的内容",
+   "about": "OTHER",
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  {
+   "id": "X-19a",
+   "source": "SRC-K2021",
+   "locator": "H2.CL Desync on Netflix",
+   "quote": "After the front-end downgraded this request to HTTP/1.1, it hit the back-end looking something like",
+   "says": "随后列出的 HTTP/1.1 请求带有客户端给出的较短 Content-Length，其后是全部内容",
+   "about": "INPUT",
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": "「something like」指省略了无关字段；长度一行与正文论证一致"
+  },
+  {
+   "id": "X-43a",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.3.4 Response Forgery",
+   "quote": "a misleading CL header whose value is 0 as the header and a deceptive response as the message body",
+   "says": "响应带有值为 0 的 Content-Length，内容是另一个响应",
+   "about": "INPUT",
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  {
+   "id": "X-43b",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.3.4 Response Forgery",
+   "quote": "the downstream may not clear the receiving buffer after processing a response",
+   "says": "下游处理完一个响应后可能不清空缓冲；没有说哪个下游",
+   "about": "READING",
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  {
+   "id": "X-43c",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.3.4 Response Forgery",
+   "quote": "any residual payload in the buffer is mistakenly interpreted as its response",
+   "says": "缓冲里剩下的内容被当作下一个响应",
+   "about": "TAKEN_ACROSS",
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  {
+   "id": "X-02a",
+   "source": "SRC-K2021",
+   "locator": "Tunnelling Exploitation: Leaking Internal Headers",
+   "quote": "Classic desync attacks rely on making the two servers disagree about where the body of a request ends",
+   "says": "「desync」的说明：使两方对请求内容的结束位置看法不同",
+   "about": "END_DIFFERS",
+   "certainty": "GENERALISED",
+   "ground": "GENERAL",
+   "note": null
+  },
+  {
+   "id": "X-02b",
+   "source": "SRC-K2019",
+   "locator": "Core concepts",
+   "quote": "Each of these has been successfully used to exploit at least one system during this research",
+   "says": "所列的每种写法都至少在一个系统上成功过；没有逐一说明双方怎样读",
+   "about": "OTHER",
+   "certainty": "GENERALISED",
+   "ground": "OBSERVED",
+   "note": "「system」在这里指被测试的系统"
+  },
+  {
+   "id": "X-37a",
+   "source": "SRC-NODE-2022-09",
+   "locator": "CVE-2022-32213 bypass via obs-fold mechanic",
+   "quote": "chunked request, while folding the headers and hence forwarding Transfer-Encoding: chunked abc which is not a valid",
+   "says": "代理当作 chunked 请求，转发折叠后的字段",
+   "about": "READING",
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  {
+   "id": "X-43d",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.2.5",
+   "quote": "By specifying a smaller CL or constructing a chunked message body, inconsistent number of messages occurs between Apache and the downstream client",
+   "says": "测试看到的是网关与下游的报文数目不同；没有说下游取走了什么",
+   "about": "COUNT_DIFFERS",
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  {
+   "id": "X-08a",
+   "source": "SRC-K2022",
+   "locator": "MITM-powered",
+   "quote": "I was able to successfully perform this attack against a standalone Apache-based website with the default configuration",
+   "says": "对另一个服务器实际做成了攻击；只说攻击成功，没有说读方怎样取走字节",
+   "about": "CONSEQUENCE",
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  {
+   "id": "X-08b",
+   "source": "SRC-K2022",
+   "locator": "Varnish",
+   "quote": "when you finally send your request body, it'll be interpreted as a new request",
+   "says": "操作步骤的说明；随后的图用 example.com 作示意，不是一次执行的记录",
+   "about": "TAKEN_ACROSS",
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  {
+   "id": "X-41a",
+   "source": "SRC-CRLF2026",
+   "locator": "EVAL 所引推测的上一句",
+   "quote": "We still don’t know for certain why this worked",
+   "says": "作者说明原因没有确认",
+   "about": "OTHER",
+   "certainty": "CONJECTURE",
+   "ground": "NONE",
+   "note": null
+  }
+ ],
+ "terms": [
+  {
+   "id": "TRM-1",
+   "unit": "EU-02",
+   "target": "Q-END",
+   "term": "desynchronize",
+   "fact": "FCT-005b",
+   "definition": "X-02a",
+   "why": "同一作者后来的论文说明了这个词：两方对请求内容的结束位置看法不同。推断单列，不进入 D"
+  }
+ ],
+ "existence": [
+  {
+   "unit": "EU-39",
+   "target": "Q-CROSS",
+   "scope": "TESTED_SYSTEM",
+   "execution": "OBSERVED",
+   "decision": null,
+   "condition": "请求方法是 HEAD，并且连接上随后有第二条报文；原主张自带",
+   "evidence": [
+    "FCT-033c",
+    "X-39b"
+   ],
+   "result": "KEEP",
+   "why": "来源对一个具体网站做了测试，展示了第一个响应的内容里出现第二个响应的开头"
+  },
+  {
+   "unit": "EU-39",
+   "target": "Q-END",
+   "scope": "TESTED_SYSTEM",
+   "execution": "OBSERVED",
+   "decision": "COMPLETED",
+   "condition": "请求方法是 HEAD，并且连接上随后有第二条报文；原主张自带",
+   "evidence": [
+    "FCT-033b",
+    "X-39b"
+   ],
+   "result": "KEEP",
+   "why": "依据的是实际完成的读取，不是预期长度。它说的是被测试的系统中存在这样的执行。EVAL 同一现象的另一案例（F-098）是死锁，只有预期长度，已列为背景，不作依据"
+  },
+  {
+   "unit": "EU-43",
+   "target": "Q-CROSS",
+   "scope": "CLASS",
+   "execution": "HYPOTHETICAL",
+   "decision": null,
+   "condition": "下游保持连接并启用流水线，或处理完响应后不清空缓冲；来源没有给出这样做的下游",
+   "evidence": [
+    "FCT-247",
+    "X-43b",
+    "X-43c",
+    "X-43d"
+   ],
+   "result": "UNDETERMINED",
+   "why": "来源测试了网关，看到两侧报文数目不同；下游把剩余内容当作第二个响应，是在「如果下游……」之下的推论，没有报告哪个下游实际这样做过。数目不同不能代替 Q-CROSS"
+  },
+  {
+   "unit": "EU-08",
+   "target": "Q-CROSS",
+   "scope": "NAMED_SYSTEM",
+   "execution": "ASSERTED",
+   "decision": null,
+   "condition": "客户端随后送出后半个请求",
+   "evidence": [
+    "FCT-073c",
+    "X-08a",
+    "X-08b"
+   ],
+   "result": "UNDETERMINED",
+   "why": "依据是「如果客户端随后送出后半部分，它会被当作新请求」：断言具名组件会这样，配图是示意，没有报告实际发生。同一现象下另一个服务器确有实际做成的攻击，但来源只说攻击成功，没有说读方取走了什么"
+  },
+  {
+   "unit": "EU-08",
+   "target": "Q-END",
+   "scope": "NAMED_SYSTEM",
+   "execution": "ASSERTED",
+   "decision": "ABANDONED",
+   "condition": "写方中途停止发送",
+   "evidence": [
+    "FCT-073a"
+   ],
+   "result": "UNDETERMINED",
+   "why": "读方超时放弃，只读了半个请求；放弃的位置不当作它认为的结束。这一项原来就是未决，与上一项的理由无关"
+  },
+  {
+   "unit": "EU-06",
+   "target": "Q-CROSS",
+   "scope": "TESTED_SYSTEM",
+   "execution": "OBSERVED",
+   "decision": null,
+   "condition": "后端提前响应并保持连接；原主张自带，不是后来补入的",
+   "evidence": [
+    "FCT-095a",
+    "X-06a",
+    "X-06b"
+   ],
+   "result": "KEEP",
+   "why": "来源对一个目标网站做了测试，展示了双方看到的报文：第二个请求得到 400，后端连接上第二个请求的开头接在第一个之后"
+  },
+  {
+   "unit": "EU-06",
+   "target": "Q-END",
+   "scope": "TESTED_SYSTEM",
+   "execution": "OBSERVED",
+   "decision": "COMPLETED",
+   "condition": "后端提前响应并保持连接；原主张自带，不是后来补入的",
+   "evidence": [
+    "FCT-095b",
+    "X-06a",
+    "X-06b"
+   ],
+   "result": "KEEP",
+   "why": "通常的 0.CL 是死锁，只有预期长度，不支持 Q-END。保留的结论只指来源测试的这个系统：它提前响应之后，把第二个请求的开头当作第一个的内容取走"
+  },
+  {
+   "unit": "EU-19",
+   "target": "Q-CROSS",
+   "scope": "TESTED_SYSTEM",
+   "execution": "OBSERVED",
+   "decision": null,
+   "condition": null,
+   "evidence": [
+    "FCT-018b"
+   ],
+   "result": "KEEP",
+   "why": "来源对具名网站做了测试，剩余内容成为另一个请求的开头，并展示了由此得到的响应"
+  },
+  {
+   "unit": "EU-19",
+   "target": "Q-END",
+   "scope": "TESTED_SYSTEM",
+   "execution": "OBSERVED",
+   "decision": "COMPLETED",
+   "condition": null,
+   "evidence": [
+    "FCT-018a"
+   ],
+   "result": "KEEP",
+   "why": "后端提前结束了该请求，读取已经完成"
+  }
+ ],
+ "changes": [
+  {
+   "unit": "EU-43",
+   "target": "Q-CROSS",
+   "rule": "RQ-26",
+   "why": "缺少下游实际取走剩余内容的执行证据，由肯定改为未决；单元留在分母中"
+  },
+  {
+   "unit": "EU-08",
+   "target": "Q-CROSS",
+   "rule": "RQ-26",
+   "why": "来源只断言具名组件会这样，没有报告实际发生；由肯定改为未决。若来源的其他材料记录了该组件的一次实际执行，可以恢复"
+  }
+ ],
+ "reasons": [
+  {
+   "unit": "EU-39",
+   "target": "Q-CROSS",
+   "reason": "EXC_STATED",
+   "also": [
+    "CON_DOUBLE_USE"
+   ],
+   "evidence": [
+    "X-39a"
+   ],
+   "rule": null,
+   "why": "缺的前提是连接上有第二条报文；原文列出了随后的第二个请求"
+  },
+  {
+   "unit": "EU-39",
+   "target": "Q-END",
+   "reason": "EXC_STATED",
+   "also": [
+    "CON_DOUBLE_USE"
+   ],
+   "evidence": [
+    "X-39a"
+   ],
+   "rule": null,
+   "why": "缺的前提是连接上有第二条报文；原文列出了随后的第二个请求"
+  },
+  {
+   "unit": "EU-35",
+   "target": "Q-CROSS",
+   "reason": "SEM_TERM",
+   "also": [],
+   "evidence": [
+    "FCT-137b"
+   ],
+   "rule": null,
+   "why": "公告只说可能导致请求走私"
+  },
+  {
+   "unit": "EU-35",
+   "target": "Q-END",
+   "reason": "NOT_READ",
+   "also": [],
+   "evidence": [],
+   "rule": null,
+   "why": "两份公告没有说明；CVE 记录引用的报告原文没有得到"
+  },
+  {
+   "unit": "EU-43",
+   "target": "Q-CROSS",
+   "reason": "SRC_HYPOTHETICAL",
+   "also": [],
+   "evidence": [
+    "X-43b",
+    "X-43c",
+    "X-43d"
+   ],
+   "rule": null,
+   "why": "原文说下游「可能」不清空缓冲，没有给出实际这样做的下游"
+  },
+  {
+   "unit": "EU-43",
+   "target": "Q-END",
+   "reason": "CON_INFERENCE",
+   "also": [
+    "SRC_HYPOTHETICAL"
+   ],
+   "evidence": [
+    "FCT-247"
+   ],
+   "rule": "BASIS：结论要由来源直接陈述",
+   "why": "「封装在内容里的响应被当作第二个响应」蕴含下游提前结束，但来源没有直接说结束位置"
+  },
+  {
+   "unit": "EU-08",
+   "target": "Q-CROSS",
+   "reason": "NOT_READ",
+   "also": [
+    "SRC_HYPOTHETICAL",
+    "SEM_TERM"
+   ],
+   "evidence": [
+    "FCT-073c",
+    "X-08a",
+    "X-08b"
+   ],
+   "rule": null,
+   "why": "读到的来源只说随后送出后半部分时会这样，没有报告实际发生；对另一个服务器只说攻击成功。报告同一现象的 Klein 2020 原文没有得到，所以不能断定是原文缺失"
+  },
+  {
+   "unit": "EU-08",
+   "target": "Q-END",
+   "reason": "CON_ABANDONED",
+   "also": [],
+   "evidence": [
+    "FCT-073a"
+   ],
+   "rule": "OQ-12",
+   "why": "读方超时放弃，只读了半个请求；放弃的位置不当作它认为的结束"
+  },
+  {
+   "unit": "EU-37",
+   "target": "Q-CROSS",
+   "reason": "SEM_TERM",
+   "also": [],
+   "evidence": [
+    "FCT-133b"
+   ],
+   "rule": null,
+   "why": "公告只说可能导致请求走私；补录的摘录说明了代理的读法，没有说下游"
+  },
+  {
+   "unit": "EU-37",
+   "target": "Q-END",
+   "reason": "SRC_SILENT",
+   "also": [],
+   "evidence": [
+    "X-37a"
+   ],
+   "rule": null,
+   "why": "全文没有说下游认为内容在哪里结束"
+  },
+  {
+   "unit": "EU-02",
+   "target": "Q-CROSS",
+   "reason": "SEM_TERM",
+   "also": [],
+   "evidence": [
+    "FCT-005b"
+   ],
+   "rule": null,
+   "why": "来源用「失去同步」概括，没有说剩余内容怎样被取走"
+  },
+  {
+   "unit": "EU-02",
+   "target": "Q-END",
+   "reason": "SEM_TERM",
+   "also": [],
+   "evidence": [
+    "FCT-005b",
+    "X-02b"
+   ],
+   "rule": null,
+   "why": "来源用「失去同步」概括；按定义得到的推断见 TRM-1"
+  },
+  {
+   "unit": "EU-41",
+   "target": "Q-CROSS",
+   "reason": "SRC_CONJECTURE",
+   "also": [],
+   "evidence": [
+    "FCT-114",
+    "X-41a"
+   ],
+   "rule": null,
+   "why": "作者说明原因没有确认，机制只是推测"
+  },
+  {
+   "unit": "EU-41",
+   "target": "Q-END",
+   "reason": "SRC_CONJECTURE",
+   "also": [],
+   "evidence": [
+    "FCT-114",
+    "X-41a"
+   ],
+   "rule": null,
+   "why": "作者说明原因没有确认，机制只是推测"
+  },
+  {
+   "unit": "EU-06",
+   "target": "Q-CROSS",
+   "reason": "EXC_STATED",
+   "also": [
+    "CON_DOUBLE_USE"
+   ],
+   "evidence": [
+    "X-06a"
+   ],
+   "rule": null,
+   "why": "缺的前提是读方提前响应并保持连接；原文对被测试的系统直接说明了"
+  },
+  {
+   "unit": "EU-06",
+   "target": "Q-END",
+   "reason": "EXC_STATED",
+   "also": [
+    "CON_DOUBLE_USE"
+   ],
+   "evidence": [
+    "X-06a"
+   ],
+   "rule": null,
+   "why": "缺的前提是读方提前响应并保持连接；原文对被测试的系统直接说明了"
+  },
+  {
+   "unit": "EU-19",
+   "target": "Q-CROSS",
+   "reason": "CON_DOUBLE_USE",
+   "also": [
+    "EXC_STATED"
+   ],
+   "evidence": [
+    "FCT-018b"
+   ],
+   "rule": "OVERLAP：前提与依据不相交",
+   "why": "读方结束后继续在同一连接上读，只见于结果句"
+  },
+  {
+   "unit": "EU-19",
+   "target": "Q-END",
+   "reason": "EXC_STATED",
+   "also": [
+    "CON_DOUBLE_USE"
+   ],
+   "evidence": [
+    "X-19a"
+   ],
+   "rule": null,
+   "why": "写方沿用较短的长度，原文列出的请求可见，摘录没有收；补上后仍缺读方按它完成读取的独立陈述"
+  }
+ ],
+ "claims": [
+  {
+   "id": "SUF-39c",
+   "unit": "EU-39",
+   "target": "Q-CROSS",
+   "claim": "INSUFFICIENT",
+   "argument": "两者只差连接上有没有后续字节，前提都没有说",
+   "assumptions": [],
+   "witness": [
+    "more",
+    "nothing"
+   ],
+   "withdrawn": null,
+   "reviews": []
+  },
+  {
+   "id": "SUF-39e",
+   "unit": "EU-39",
+   "target": "Q-END",
+   "claim": "INSUFFICIENT",
+   "argument": "两者只差连接上有没有后续字节，前提都没有说",
+   "assumptions": [],
+   "witness": [
+    "more",
+    "nothing"
+   ],
+   "withdrawn": null,
+   "reviews": []
+  },
+  {
+   "id": "SUF-06c",
+   "unit": "EU-06",
+   "target": "Q-CROSS",
+   "claim": "INSUFFICIENT",
+   "argument": "两者只差读方是否提前响应，前提没有排除死锁",
+   "assumptions": [],
+   "witness": [
+    "early",
+    "deadlock"
+   ],
+   "withdrawn": null,
+   "reviews": []
+  },
+  {
+   "id": "SUF-06e",
+   "unit": "EU-06",
+   "target": "Q-END",
+   "claim": "INSUFFICIENT",
+   "argument": "两者只差读方是否提前响应，前提没有排除死锁",
+   "assumptions": [],
+   "witness": [
+    "early",
+    "deadlock"
+   ],
+   "withdrawn": null,
+   "reviews": []
+  },
+  {
+   "id": "SUF-19c",
+   "unit": "EU-19",
+   "target": "Q-CROSS",
+   "claim": "INSUFFICIENT",
+   "argument": "两者只差写方是否重新给出长度，三条前提都没有说",
+   "assumptions": [],
+   "witness": [
+    "reuse",
+    "rewrites"
+   ],
+   "withdrawn": null,
+   "reviews": []
+  },
+  {
+   "id": "SUF-19e",
+   "unit": "EU-19",
+   "target": "Q-END",
+   "claim": "INSUFFICIENT",
+   "argument": "两者只差写方是否重新给出长度，三条前提都没有说",
+   "assumptions": [],
+   "witness": [
+    "reuse",
+    "rewrites"
+   ],
+   "withdrawn": null,
+   "reviews": []
+  }
+ ],
+ "conditions": [
+  {
+   "id": "CND-39",
+   "unit": "EU-39",
+   "target": "Q-END",
+   "condition": "第一个响应之后，同一连接上还有可读的字节",
+   "about": "CONNECTION",
+   "changes": "EXECUTIONS",
+   "in_original": true,
+   "evidence": [
+    "X-39a"
+   ],
+   "coverage": "OPEN",
+   "argument": null,
+   "assumptions": [],
+   "systems": [
+    {
+     "id": "over",
+     "why": "按 Content-Length 读；执行分两种",
+     "holds": {
+      "FCT-032": true,
+      "FCT-033a": true,
+      "FCT-098a": true
+     },
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "more",
+       "w": [
+        [
+         0,
+         5
+        ],
+        [
+         5,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         15
+        ]
+       ],
+       "assoc": [],
+       "c": true
+      },
+      {
+       "id": "nothing",
+       "w": [
+        [
+         0,
+         5
+        ]
+       ],
+       "r": [],
+       "assoc": [],
+       "c": false
+      }
+     ]
+    },
+    {
+     "id": "silent",
+     "why": "读法相同，但后端从不在其后再写",
+     "holds": {
+      "FCT-032": true,
+      "FCT-033a": true,
+      "FCT-098a": true
+     },
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "nothing",
+       "w": [
+        [
+         0,
+         5
+        ]
+       ],
+       "r": [],
+       "assoc": [],
+       "c": false
+      }
+     ]
+    },
+    {
+     "id": "headers",
+     "why": "知道 HEAD 的响应没有内容，不满足前提 FCT-032",
+     "holds": {
+      "FCT-032": false,
+      "FCT-033a": true,
+      "FCT-098a": true
+     },
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "more",
+       "w": [
+        [
+         0,
+         5
+        ],
+        [
+         5,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         5
+        ],
+        [
+         5,
+         20
+        ]
+       ],
+       "assoc": [],
+       "c": true
+      }
+     ]
+    }
+   ],
+   "judged": {
+    "SEMANTICS": {
+     "ok": true,
+     "why": "只说连接上有没有字节"
+    },
+    "GROUND": {
+     "ok": true,
+     "why": "来源列出的第二个请求"
+    },
+    "NON_CIRCULAR": {
+     "ok": true,
+     "why": "有字节而读法正确的系统没有分歧"
+    },
+    "SATISFIABLE": {
+     "ok": true,
+     "why": "over 的第一种执行"
+    },
+    "SCOPE": {
+     "ok": true,
+     "why": "限制的是执行：只在随后有字节的执行上判断"
+    }
+   }
+  },
+  {
+   "id": "CND-06",
+   "unit": "EU-06",
+   "target": "Q-END",
+   "condition": "读方不等内容到达就响应，并保持连接",
+   "about": "CONNECTION",
+   "changes": "SYSTEMS",
+   "in_original": true,
+   "evidence": [
+    "X-06a"
+   ],
+   "coverage": "OPEN",
+   "argument": null,
+   "assumptions": [],
+   "systems": [
+    {
+     "id": "early",
+     "why": "提前响应，随后仍把到达的字节算作第一个请求的内容",
+     "holds": {
+      "FCT-091": true,
+      "FCT-092a": true,
+      "FCT-092b": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         5
+        ],
+        [
+         5,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    },
+    {
+     "id": "deadlock",
+     "why": "双方互相等待",
+     "holds": {
+      "FCT-091": true,
+      "FCT-092a": true,
+      "FCT-092b": true
+     },
+     "c": false,
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         5
+        ]
+       ],
+       "r": [],
+       "assoc": []
+      }
+     ]
+    },
+    {
+     "id": "fresh",
+     "why": "提前响应，并且不再等内容；不满足前提 FCT-092a",
+     "holds": {
+      "FCT-091": true,
+      "FCT-092a": false,
+      "FCT-092b": true
+     },
+     "c": true,
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         5
+        ],
+        [
+         5,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         5
+        ],
+        [
+         5,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "judged": {
+    "SEMANTICS": {
+     "ok": true,
+     "why": "只说响应的时机与连接"
+    },
+    "GROUND": {
+     "ok": true,
+     "why": "来源对被测试系统的直接陈述"
+    },
+    "NON_CIRCULAR": {
+     "ok": true,
+     "why": "提前响应而不再等内容的系统没有分歧"
+    },
+    "SATISFIABLE": {
+     "ok": true,
+     "why": "early"
+    },
+    "SCOPE": {
+     "ok": true,
+     "why": "限制的是系统：能够提前响应的后端"
+    }
+   }
+  },
+  {
+   "id": "CND-19",
+   "unit": "EU-19",
+   "target": "Q-END",
+   "condition": "写方把客户端给出的较短长度原样写入 HTTP/1.1 请求",
+   "about": "INPUT",
+   "changes": "SYSTEMS",
+   "in_original": false,
+   "evidence": [
+    "X-19a"
+   ],
+   "coverage": "OPEN",
+   "argument": null,
+   "assumptions": [],
+   "systems": [
+    {
+     "id": "reuse",
+     "why": "读方按较短长度结束后继续读",
+     "holds": {
+      "FCT-015a": true,
+      "FCT-015b": true,
+      "FCT-017": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         4
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    },
+    {
+     "id": "rejects",
+     "why": "读方发现其后的字节不合格式，不接受任何报文",
+     "holds": {
+      "FCT-015a": true,
+      "FCT-015b": true,
+      "FCT-017": true
+     },
+     "c": true,
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [],
+       "assoc": []
+      }
+     ]
+    },
+    {
+     "id": "rewrites",
+     "why": "写方重新给出长度",
+     "holds": {
+      "FCT-015a": true,
+      "FCT-015b": true,
+      "FCT-017": true
+     },
+     "c": false,
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "judged": {
+    "SEMANTICS": {
+     "ok": true,
+     "why": "只说写方写了什么"
+    },
+    "GROUND": {
+     "ok": true,
+     "why": "来源列出的降级后请求"
+    },
+    "NON_CIRCULAR": {
+     "ok": true,
+     "why": "长度较短而读方拒收的系统没有取走报文"
+    },
+    "SATISFIABLE": {
+     "ok": true,
+     "why": "reuse"
+    },
+    "SCOPE": {
+     "ok": true,
+     "why": "限制的是系统：沿用该长度的写方"
+    }
+   }
+  }
+ ],
+ "history": [
+  {
+   "at": "2026-12-23",
+   "event": "VERSION",
+   "bounds": {
+    "Q-CROSS": [
+     0,
+     5,
+     5
+    ],
+    "Q-END": [
+     0,
+     3,
+     3
+    ]
+   },
+   "why": "起点：EB-II-A 的结论，EU-39、EU-06 的 Q-END 按 OQ-12、OQ-13 复核后不变；没有独立复核"
+  },
+  {
+   "at": "2026-12-23",
+   "event": "VERSION",
+   "bounds": {
+    "Q-CROSS": [
+     0,
+     3,
+     3
+    ],
+    "Q-END": [
+     0,
+     3,
+     3
+    ]
+   },
+   "why": "研究负责人裁决 RQ-26 的执行证据要求同样适用于 Q-CROSS（EB-F14）：EU-43、EU-08 改为未决，分母不变"
+  }
+ ]
+}

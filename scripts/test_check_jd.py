@@ -106,5 +106,30 @@ class Decisions(unittest.TestCase):
         self.assertIn("not the text of jdc-contract/1.1", self.errors())
 
 
+class LRFeedback(unittest.TestCase):
+    """LR-III-A's advice to JD is registered once, with LR's ruling, on JD's own objects."""
+
+    def errors(self, change=None):
+        sysm, lr = C.load(C.SYS), C.load(C.LRDEC)
+        with open(C.path(C.SYSDOC), encoding="utf-8") as f:
+            text = f.read()
+        if change:
+            change(sysm, lr)
+        bad = []
+        return "\n".join(C.lr_feedback(sysm, lr, text, lambda who, r: bad.append(r) if not r.startswith("LRAbs.") else None) + bad)
+
+    def test_tree(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_mutations(self):
+        e = lambda s, i: next(x for x in s["lr_feedback"]["entries"] if x["id"] == i)
+        for word, f in (("LR addresses", lambda s, l: s["lr_feedback"]["entries"].pop()),
+                        ("LR records", lambda s, l: e(s, "LE-08").update(ruling="ACCEPTED")),
+                        ("not JD's", lambda s, l: e(s, "LE-07")["affects"].append("TO-05")),
+                        ("a scope", lambda s, l: e(s, "LE-06").update(scope=""))):
+            with self.subTest(word):
+                self.assertIn(word, self.errors(f))
+
+
 if __name__ == "__main__":
     unittest.main()

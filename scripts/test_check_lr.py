@@ -167,5 +167,211 @@ class Defects2(unittest.TestCase):
         self.assertIn("no such theorem LRServe.no_such_theorem", self.errors())
 
 
+class Defects3(unittest.TestCase):
+    def setUp(self):
+        reg, self.doc = lr.load3()
+        self.reg, self.first, self.second = copy.deepcopy(reg), lr.load()[0], lr.load2()[0]
+
+    def errors(self):
+        return "\n".join(lr.check3(self.reg, self.doc, self.first, self.second))
+
+    def implication(self, status):
+        return next(x for x in self.reg["implications"]["implications"] if x["status"] == status)
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_statement_missing(self):
+        self.reg["external-theorems"]["theorems"][0]["quantifiers"] = ""
+        self.assertIn("quantifiers is missing or empty", self.errors())
+
+    def test_inclusion_without_theorem(self):
+        self.implication("REFUTED")["theorems"] = []
+        self.assertIn("REFUTED names no theorem", self.errors())
+
+    def test_open_with_theorem(self):
+        self.implication("OPEN")["theorems"] = ["LRBaseline.two_top"]
+        self.assertIn("OPEN names a theorem", self.errors())
+
+    def test_translation_claimed(self):
+        next(x for x in self.reg["implications"]["implications"] if x["id"] == "LI-62")["translation"] = "NOT_APPLICABLE"
+        self.assertIn("correspondence MANUAL with translation NOT_APPLICABLE", self.errors())
+
+    def test_other_project_without_correspondence(self):
+        next(x for x in self.reg["implications"]["implications"] if x["id"] == "LI-64").update(correspondence="NONE", translation="NOT_APPLICABLE")
+        self.assertIn("speaks of another project", self.errors())
+
+    def test_too_few_works(self):
+        t = self.reg["external-theorems"]
+        t["theorems"] = [x for x in t["theorems"] if x["ref"] in lr.VERILITH | {"LB-31"}]
+        self.assertIn("fewer than two works besides verilith", self.errors())
+
+    def test_no_trusted_base(self):
+        b = self.reg["trusted-base"]
+        b["entries"] = [x for x in b["entries"] if x["ref"] != "LB-30"]
+        self.assertIn("LB-30: a theorem is quoted and no trusted base is given", self.errors())
+
+    def test_allowed_wording_differs(self):
+        self.reg["novelty"]["LC-31"]["allowed"] += "首次。"
+        self.assertIn("does not give the allowed wording", self.errors())
+
+    def test_candidate_confirmed_without_review(self):
+        next(x for x in self.reg["novelty"]["assessments"] if x["items"] == ["LC-31"])["review_status"] = "CONFIRMED"
+        self.assertIn("not marked as a candidate", self.errors())
+
+    def test_task_without_answer(self):
+        self.reg["decisions"]["answers"] = [x for x in self.reg["decisions"]["answers"] if x["task"] != "LR25"]
+        self.assertIn("no answer for LR25", self.errors())
+
+    def test_status_differs_from_report(self):
+        x = self.implication("PROVED")
+        x["status"] = "REFUTED"
+        self.assertIn("does not give REFUTED", self.errors())
+
+
+class Defects4(unittest.TestCase):
+    def setUp(self):
+        reg, self.doc = lr.load4()
+        self.reg = copy.deepcopy(reg)
+
+    def errors(self):
+        return "\n".join(lr.check4(self.reg, self.doc, lr.before4()))
+
+    def implication(self, status):
+        return next(x for x in self.reg["correspondence"]["implications"] if x["status"] == status)
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_question_not_answered(self):
+        self.reg["bibliography"]["references"][0]["obstacle"] = ""
+        self.assertIn("LB-47: obstacle is missing or empty", self.errors())
+
+    def test_question_not_answered_for_a_reused_work(self):
+        self.reg["bibliography"]["reused"][0]["transfer"] = ""
+        self.assertIn("LB-03: one of the three questions is not answered", self.errors())
+
+    def test_refuted_without_theorem(self):
+        self.implication("REFUTED")["theorems"] = []
+        self.assertIn("REFUTED names no theorem", self.errors())
+
+    def test_open_without_what_is_missing(self):
+        self.implication("OPEN")["premises"] = "—"
+        self.assertIn("OPEN does not say what is missing", self.errors())
+
+    def test_ruling_differs_from_report(self):
+        self.reg["decisions"]["advice"][7]["ruling"] = "ACCEPTED"
+        self.assertIn("LE-08: docs/lr-v4.md does not give", self.errors())
+
+    def test_unknown_ruling(self):
+        self.reg["decisions"]["advice"][0]["ruling"] = "DONE"
+        self.assertIn("LE-01: unknown ruling DONE", self.errors())
+
+    def test_open_with_theorem(self):
+        self.implication("OPEN")["theorems"] = ["LRAbs.obs_exact"]
+        self.assertIn("OPEN names a theorem", self.errors())
+
+    def test_verdict_missing(self):
+        self.reg["applicability"]["matrix"][3]["verdicts"].pop()
+        self.assertIn("not one known verdict for each tool", self.errors())
+
+    def test_object_not_judged(self):
+        self.reg["applicability"]["matrix"].pop()
+        self.assertIn("TD-α is not judged once", self.errors())
+
+    def test_column_missing(self):
+        self.reg["applicability"]["existence"]["rows"][0]["cells"].pop()
+        self.assertIn("does not answer every column", self.errors())
+
+    def test_task_without_answer(self):
+        d = self.reg["decisions"]
+        d["answers"] = [x for x in d["answers"] if x["task"] != "Q3"]
+        self.assertIn("no answer for Q3", self.errors())
+
+    def test_advice_on_unregistered(self):
+        self.reg["decisions"]["advice"][0]["evidence"] = ["LI-999"]
+        self.assertIn("LE-01: LI-999 is not registered", self.errors())
+
+    def test_identifier_of_an_earlier_round(self):
+        self.implication("PROVED")["id"] = "LI-44"
+        self.assertIn("LI-44: used twice", self.errors())
+
+    def test_status_differs_from_report(self):
+        x = self.implication("PROVED")
+        x["status"] = "REFUTED"
+        self.assertIn("does not give REFUTED", self.errors())
+
+    def test_report_names_missing_theorem(self):
+        self.doc += "\n`LRAbs.no_such_theorem`\n"
+        self.assertIn("no such theorem LRAbs.no_such_theorem", self.errors())
+
+
+class Defects5(unittest.TestCase):
+    def setUp(self):
+        reg, self.doc = lr.load5()
+        self.reg = copy.deepcopy(reg)
+
+    def errors(self):
+        return "\n".join(lr.check5(self.reg, self.doc, lr.before5()))
+
+    def implication(self, status):
+        return next(x for x in self.reg["combination"]["implications"] if x["status"] == status)
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_theory_without_conditions(self):
+        self.reg["bibliography"]["references"][1]["conditions"] = ""
+        self.assertIn("LB-59: conditions is missing or empty", self.errors())
+
+    def test_refuted_without_witness(self):
+        self.implication("REFUTED")["witness"] = "—"
+        self.assertIn("REFUTED without its witness", self.errors())
+
+    def test_proved_without_theorem(self):
+        self.implication("PROVED")["theorems"] = []
+        self.assertIn("PROVED names no theorem", self.errors())
+
+    def test_unknown_theorem(self):
+        self.reg["common-abstraction"]["conditions"][0]["theorems"] = ["LRHet.nothing"]
+        self.assertIn("no such theorem or file: LRHet.nothing", self.errors())
+
+    def test_open_without_what_is_missing(self):
+        self.implication("OPEN")["premises"] = "—"
+        self.assertIn("OPEN does not say what is missing", self.errors())
+
+    def test_structure_not_judged(self):
+        self.reg["preservation"]["properties"][0]["cells"].pop()
+        self.assertIn("not one answer for each structure", self.errors())
+
+    def test_tool_not_judged(self):
+        self.reg["applicability"]["matrix"][0]["verdicts"].pop()
+        self.assertIn("not one known verdict for each tool", self.errors())
+
+    def test_question_not_answered(self):
+        self.reg["decisions"]["answers"].pop()
+        self.assertIn("no answer for FINAL", self.errors())
+
+    def test_reduction_without_its_premise(self):
+        self.implication("REDUCTION_PROVED")["premises"] = "—"
+        self.assertIn("REDUCTION_PROVED does not say what is missing", self.errors())
+
+    def test_ruling_differs_from_report(self):
+        self.reg["decisions"]["advice"][1]["ruling"] = "ACCEPTED"
+        self.assertIn("LE-10: docs/lr-v5.md does not give", self.errors())
+
+    def test_label_rule_differs_from_report(self):
+        self.reg["theory-objects"]["labels"][4]["use"] = "可以"
+        self.assertIn("LX-05: docs/lr-v5.md does not give", self.errors())
+
+    def test_identifier_used_before(self):
+        self.reg["combination"]["implications"][0]["id"] = "LI-75"
+        self.assertIn("LI-75: used twice", self.errors())
+
+    def test_not_assessed(self):
+        self.reg["decisions"]["assessments"][0]["items"].pop()
+        self.assertIn("LI-138: PROVED, assessed 0 times", self.errors())
+
+
 if __name__ == "__main__":
     unittest.main()

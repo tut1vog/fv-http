@@ -1,0 +1,1088 @@
+{
+ "schema": "eb-models/3",
+ "what": "第 3 版格式新增检查的合成缺陷；其余检查的缺陷在 round-1 与 round-3",
+ "models": [
+  {
+   "id": "good",
+   "what": "演练的第一份编码",
+   "edits": [],
+   "expect": []
+  },
+  {
+   "id": "trial",
+   "what": "迁移的试编码",
+   "base": "trial",
+   "edits": [],
+   "expect": []
+  },
+  {
+   "id": "field-status",
+   "what": "仍写旧字段 status",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      0,
+      "status"
+     ],
+     "STATED"
+    ]
+   ],
+   "expect": [
+    "FIELD"
+   ]
+  },
+  {
+   "id": "field-false",
+   "what": "布尔值写成字符串",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      3,
+      "conclusions",
+      "Q-CROSS",
+      "conditions",
+      0,
+      "in_original"
+     ],
+     "false"
+    ]
+   ],
+   "expect": [
+    "FIELD"
+   ]
+  },
+  {
+   "id": "field-party",
+   "what": "参与者不成形",
+   "edits": [
+    [
+     [
+      "parties"
+     ],
+     [
+      1
+     ]
+    ]
+   ],
+   "expect": [
+    "PARTY"
+   ]
+  },
+  {
+   "id": "text-hash",
+   "what": "读过的文本没有散列",
+   "edits": [
+    [
+     [
+      "raw",
+      "texts",
+      0,
+      "sha256"
+     ],
+     null
+    ]
+   ],
+   "expect": [
+    "TEXT"
+   ]
+  },
+  {
+   "id": "text-range",
+   "what": "没有写明可读范围",
+   "edits": [
+    [
+     [
+      "raw",
+      "texts",
+      0,
+      "range"
+     ],
+     null
+    ]
+   ],
+   "expect": [
+    "TEXT"
+   ]
+  },
+  {
+   "id": "text-two",
+   "what": "一个来源的位置指向两份文本",
+   "edits": [
+    [
+     [
+      "raw",
+      "texts",
+      "+"
+     ],
+     {
+      "id": "TXT-3b",
+      "source": "SRC-3",
+      "version": "2",
+      "retrieved": "2026-01-02",
+      "reading": "synthetic",
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "extraction": "synthetic",
+      "range": "FULL"
+     }
+    ],
+    [
+     [
+      "raw",
+      "reports",
+      4,
+      "text"
+     ],
+     "TXT-3b"
+    ]
+   ],
+   "expect": [
+    "ACCESS",
+    "TEXT"
+   ]
+  },
+  {
+   "id": "text-excerpt",
+   "what": "摘录来自没有读过的文本",
+   "edits": [
+    [
+     [
+      "coding",
+      "read"
+     ],
+     [
+      "TXT-1",
+      "TXT-2",
+      "TXT-3",
+      "TXT-4"
+     ]
+    ]
+   ],
+   "expect": [
+    "ACCESS",
+    "TEXT"
+   ]
+  },
+  {
+   "id": "access-unread",
+   "what": "说读原文，却用了没有读过的来源",
+   "edits": [
+    [
+     [
+      "coding",
+      "read"
+     ],
+     [
+      "TXT-1",
+      "TXT-2",
+      "TXT-3",
+      "TXT-5"
+     ]
+    ]
+   ],
+   "expect": [
+    "ACCESS"
+   ]
+  },
+  {
+   "id": "access-excerpt",
+   "what": "读原文的编码者仍说摘录缺失",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-CROSS",
+      "reason",
+      "reason"
+     ],
+     "EXC_STATED"
+    ]
+   ],
+   "expect": [
+    "ACCESS"
+   ]
+  },
+  {
+   "id": "scope-none",
+   "what": "没有登记原因类别",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "scope",
+      "cause"
+     ],
+     null
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-guess",
+   "what": "原因确定而没有证据",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "scope",
+      "evidence"
+     ],
+     []
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-defect",
+   "what": "只因程序缺陷出现，却仍算在域内",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "scope",
+      "cause"
+     ],
+     "PROGRAM_DEFECT"
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-unknown",
+   "what": "原因不明，留在域内：允许",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "scope",
+      "cause"
+     ],
+     "UNDETERMINED"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "scope",
+      "evidence"
+     ],
+     []
+    ]
+   ],
+   "expect": []
+  },
+  {
+   "id": "scope-unknown-out",
+   "what": "仅因原因不明移出域外（研究负责人的复审案例）",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "in"
+     ],
+     false
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "ground"
+     ],
+     "OUTSIDE_D1"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "reason"
+     ],
+     "仅因原因不明排除"
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-unknown-limit",
+   "what": "原因不明，但受一条登记的研究域限制：允许移出",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "in"
+     ],
+     false
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "ground"
+     ],
+     "OUTSIDE_D1"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "limits"
+     ],
+     [
+      {
+       "limit": "D1-BOUNDARY",
+       "evidence": [
+        "FCT-10"
+       ],
+       "why": "合成"
+      }
+     ]
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-CROSS",
+      "reason"
+     ],
+     null
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-END",
+      "reason"
+     ],
+     null
+    ]
+   ],
+   "expect": []
+  },
+  {
+   "id": "scope-no-ground",
+   "what": "没有登记域内或域外的理由",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "ground"
+     ],
+     null
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-other-limit",
+   "what": "域外理由不是登记的限制",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "in"
+     ],
+     false
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "ground"
+     ],
+     "OUTSIDE_D1"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "limits"
+     ],
+     [
+      {
+       "limit": "CANNOT-EXPLAIN",
+       "evidence": [
+        "FCT-10"
+       ],
+       "why": "合成"
+      }
+     ]
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-limit-bare",
+   "what": "引用了限制，却没有陈述说明它适用",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "in"
+     ],
+     false
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "ground"
+     ],
+     "OUTSIDE_D1"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "limits"
+     ],
+     [
+      {
+       "limit": "D1-BOUNDARY",
+       "evidence": [],
+       "why": "合成"
+      }
+     ]
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-limit-inside",
+   "what": "域内单元引用了限制",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "limits"
+     ],
+     [
+      {
+       "limit": "D1-BOUNDARY",
+       "evidence": [
+        "FCT-10"
+       ],
+       "why": "合成"
+      }
+     ]
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-ground-in",
+   "what": "理由是域内，却标为域外",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "in"
+     ],
+     false
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-defect-unknown",
+   "what": "以程序缺陷移出，原因却不明",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "in"
+     ],
+     false
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "ground"
+     ],
+     "PROGRAM_DEFECT_ONLY"
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-defect-stated",
+   "what": "程序缺陷有直接陈述：允许移出",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "in"
+     ],
+     false
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "ground"
+     ],
+     "PROGRAM_DEFECT_ONLY"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "cause"
+     ],
+     "PROGRAM_DEFECT"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "evidence"
+     ],
+     [
+      "FCT-10"
+     ]
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-CROSS",
+      "reason"
+     ],
+     null
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-END",
+      "reason"
+     ],
+     null
+    ]
+   ],
+   "expect": []
+  },
+  {
+   "id": "scope-defect-silent",
+   "what": "程序缺陷只依据一条未知",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "in"
+     ],
+     false
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "ground"
+     ],
+     "PROGRAM_DEFECT_ONLY"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "cause"
+     ],
+     "PROGRAM_DEFECT"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "evidence"
+     ],
+     [
+      "FCT-14"
+     ]
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "scope-defect-guess",
+   "what": "程序缺陷只依据一条推测",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "in"
+     ],
+     false
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "ground"
+     ],
+     "PROGRAM_DEFECT_ONLY"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "cause"
+     ],
+     "PROGRAM_DEFECT"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "scope",
+      "evidence"
+     ],
+     [
+      "FCT-10"
+     ]
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      9,
+      "certainty"
+     ],
+     "CONJECTURE"
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      9,
+      "ground"
+     ],
+     "NONE"
+    ]
+   ],
+   "expect": [
+    "SCOPE"
+   ]
+  },
+  {
+   "id": "grade-none",
+   "what": "读原文的编码没有实验等级",
+   "edits": [
+    [
+     [
+      "coding",
+      "grade"
+     ],
+     null
+    ]
+   ],
+   "expect": [
+    "GRADE"
+   ]
+  },
+  {
+   "id": "grade-synthetic",
+   "what": "合成材料称为正式实验",
+   "edits": [
+    [
+     [
+      "coding",
+      "grade"
+     ],
+     "INDEPENDENT"
+    ]
+   ],
+   "expect": [
+    "GRADE"
+   ]
+  },
+  {
+   "id": "grade-real",
+   "what": "真实材料称为演练",
+   "edits": [
+    [
+     [
+      "synthetic"
+     ],
+     false
+    ],
+    [
+     [
+      "dataset"
+     ],
+     "EB-DEV"
+    ]
+   ],
+   "expect": [
+    "GRADE"
+   ]
+  },
+  {
+   "id": "grade-development",
+   "what": "开发性编码声称独立编码",
+   "edits": [
+    [
+     [
+      "coding",
+      "grade"
+     ],
+     "DEVELOPMENT"
+    ],
+    [
+     [
+      "synthetic"
+     ],
+     false
+    ],
+    [
+     [
+      "dataset"
+     ],
+     "EB-DEV"
+    ]
+   ],
+   "expect": [
+    "GRADE"
+   ]
+  },
+  {
+   "id": "grade-migrated",
+   "what": "迁移的旧材料补填实验等级",
+   "base": "trial",
+   "edits": [
+    [
+     [
+      "coding",
+      "grade"
+     ],
+     "INDEPENDENT"
+    ]
+   ],
+   "expect": [
+    "GRADE"
+   ]
+  },
+  {
+   "id": "revision",
+   "what": "修订之后仍写肯定",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "conclusions",
+      "Q-END",
+      "was"
+     ],
+     {
+      "value": "VIOLATED",
+      "rule": "RQ-26",
+      "why": "合成"
+     }
+    ]
+   ],
+   "expect": [
+    "REVISION"
+   ]
+  },
+  {
+   "id": "seal",
+   "what": "承诺之后内容不变",
+   "edits": [],
+   "seal": [],
+   "expect": []
+  },
+  {
+   "id": "seal-grade",
+   "what": "承诺之后改了一条事实的可靠性：eb-commit/1 查不出，eb-commit/2 查得出",
+   "edits": [],
+   "seal": [
+    [
+     [
+      "raw",
+      "facts",
+      3,
+      "note"
+     ],
+     "交换之后补写"
+    ]
+   ],
+   "expect": [
+    "SEAL"
+   ]
+  },
+  {
+   "id": "false-conflict",
+   "what": "说来源矛盾，却没有相反的陈述",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      2,
+      "conclusions",
+      "Q-END",
+      "reason"
+     ],
+     {
+      "reason": "SRC_CONFLICT",
+      "also": [],
+      "evidence": [
+       "FCT-10"
+      ],
+      "rule": null,
+      "why": "合成"
+     }
+    ]
+   ],
+   "expect": [
+    "BASIS"
+   ]
+  },
+  {
+   "id": "self-review",
+   "what": "编码者复核自己",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "conclusions",
+      "Q-CROSS",
+      "sufficiency",
+      "reviews"
+     ],
+     [
+      {
+       "party": "P-ENA",
+       "at": "2026-01-11",
+       "against": "0000000000000000000000000000000000000000000000000000000000000000",
+       "facts": [],
+       "items": [
+        {
+         "item": "ASSUMPTIONS",
+         "finding": "HOLDS",
+         "why": "合成"
+        },
+        {
+         "item": "COVERAGE",
+         "finding": "HOLDS",
+         "why": "合成"
+        },
+        {
+         "item": "FAITHFUL",
+         "finding": "HOLDS",
+         "why": "合成"
+        },
+        {
+         "item": "NONEMPTY",
+         "finding": "HOLDS",
+         "why": "合成"
+        },
+        {
+         "item": "INFERENCES",
+         "finding": "HOLDS",
+         "why": "合成"
+        },
+        {
+         "item": "INDEPENDENT",
+         "finding": "HOLDS",
+         "why": "合成"
+        }
+       ],
+       "grade": "REHEARSAL"
+      }
+     ]
+    ]
+   ],
+   "expect": [
+    "REVIEWER"
+   ]
+  },
+  {
+   "id": "certainty-inference",
+   "what": "推断没有写明依据",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      3,
+      "certainty"
+     ],
+     "INFERENCE"
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      3,
+      "ground"
+     ],
+     "DERIVED"
+    ]
+   ],
+   "expect": [
+    "INFERENCE"
+   ]
+  },
+  {
+   "id": "old-overlap",
+   "what": "旧格式的检查仍起作用：前提与依据相交",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "premises"
+     ],
+     [
+      "FCT-4",
+      "FCT-5",
+      "FCT-1"
+     ]
+    ]
+   ],
+   "expect": [
+    "ENCODING",
+    "OUTCOME_PREMISE",
+    "OVERLAP"
+   ]
+  },
+  {
+   "id": "old-existence",
+   "what": "旧格式的检查仍起作用：没有执行证据却保留肯定",
+   "edits": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "conclusions",
+      "Q-CROSS",
+      "existence",
+      "execution"
+     ],
+     "ASSERTED"
+    ]
+   ],
+   "expect": [
+    "EXISTENCE"
+   ]
+  }
+ ]
+}

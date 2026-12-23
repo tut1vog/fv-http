@@ -1,0 +1,6694 @@
+{
+ "schema": "eb-models/2",
+ "what": "合成的编码层、有限系统、区间与编码对，只检验规则，不含现实案例",
+ "base": "evidence/eb/round-1/fixtures/valid.json",
+ "layer": {
+  "schema": "eb-layer/2",
+  "bundle": "eb-synthetic-1",
+  "material": "411d00ea4520fbdd45d970aefa06d4a669576cc41608b0288c091c5a38f5b6ed",
+  "coder": "P-ENA",
+  "read": {
+   "SRC-1": {
+    "at": "2026-01-02",
+    "text_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "SRC-2": {
+    "at": "2026-01-02",
+    "text_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "SRC-3": {
+    "at": "2026-01-02",
+    "text_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "SRC-4": {
+    "at": "2026-01-02",
+    "text_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   },
+   "SRC-5": {
+    "at": "2026-01-02",
+    "text_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+   }
+  },
+  "hands": {
+   "SRC-1": "FIRST_HAND",
+   "SRC-2": "FIRST_HAND",
+   "SRC-3": "FIRST_HAND",
+   "SRC-4": "FIRST_HAND",
+   "SRC-5": "FIRST_HAND"
+  },
+  "facts": {
+   "FCT-1": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   "FCT-2": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   "FCT-3": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   "FCT-4": {
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   "FCT-5": {
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   "FCT-6": {
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   "FCT-7": {
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   "FCT-8": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   "FCT-9": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   "FCT-10": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   "FCT-11": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   "FCT-12": {
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   "FCT-13": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   "FCT-14": {
+    "certainty": "UNKNOWN",
+    "ground": "NONE",
+    "note": null
+   },
+   "FCT-15": {
+    "certainty": "DIRECT",
+    "ground": "DECLARED",
+    "note": null
+   },
+   "FCT-16": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   "FCT-17": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   },
+   "FCT-18": {
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   }
+  },
+  "excerpts": [
+   {
+    "id": "XC-1",
+    "source": "SRC-5",
+    "locator": "第 2 节",
+    "quote": "读方在该配置下继续使用连接",
+    "says": "条件成立的例子",
+    "about": "CONNECTION",
+    "certainty": "DIRECT",
+    "ground": "OBSERVED",
+    "note": null
+   }
+  ],
+  "terms": [],
+  "existence": [
+   {
+    "unit": "EU-1",
+    "target": "Q-END",
+    "scope": "TESTED_SYSTEM",
+    "execution": "OBSERVED",
+    "decision": "COMPLETED",
+    "condition": null,
+    "evidence": [
+     "FCT-2"
+    ],
+    "result": "KEEP",
+    "why": "合成"
+   },
+   {
+    "unit": "EU-2",
+    "target": "Q-END",
+    "scope": "TESTED_SYSTEM",
+    "execution": "OBSERVED",
+    "decision": "COMPLETED",
+    "condition": null,
+    "evidence": [
+     "FCT-9"
+    ],
+    "result": "KEEP",
+    "why": "合成"
+   },
+   {
+    "unit": "EU-1",
+    "target": "Q-CROSS",
+    "scope": "TESTED_SYSTEM",
+    "execution": "OBSERVED",
+    "decision": null,
+    "condition": null,
+    "evidence": [
+     "FCT-1"
+    ],
+    "result": "KEEP",
+    "why": "合成"
+   },
+   {
+    "unit": "EU-4",
+    "target": "Q-CROSS",
+    "scope": "TESTED_SYSTEM",
+    "execution": "OBSERVED",
+    "decision": null,
+    "condition": null,
+    "evidence": [
+     "FCT-13"
+    ],
+    "result": "KEEP",
+    "why": "合成"
+   }
+  ],
+  "changes": [],
+  "reasons": [
+   {
+    "unit": "EU-3",
+    "target": "Q-CROSS",
+    "reason": "SRC_SILENT",
+    "also": [],
+    "evidence": [],
+    "rule": null,
+    "why": "合成"
+   },
+   {
+    "unit": "EU-3",
+    "target": "Q-END",
+    "reason": "SRC_SILENT",
+    "also": [],
+    "evidence": [],
+    "rule": null,
+    "why": "合成"
+   },
+   {
+    "unit": "EU-4",
+    "target": "Q-CROSS",
+    "reason": "SRC_SILENT",
+    "also": [],
+    "evidence": [],
+    "rule": null,
+    "why": "合成"
+   },
+   {
+    "unit": "EU-4",
+    "target": "Q-END",
+    "reason": "CON_INFERENCE",
+    "also": [],
+    "evidence": [
+     "FCT-13"
+    ],
+    "rule": "BASIS",
+    "why": "合成"
+   }
+  ],
+  "claims": [
+   {
+    "id": "SUF-1",
+    "unit": "EU-1",
+    "target": "Q-CROSS",
+    "claim": "SUFFICIENT",
+    "argument": "合成",
+    "assumptions": [
+     {
+      "id": "A-1",
+      "assumes": "合成假设",
+      "support": "STATED",
+      "facts": [
+       "FCT-4"
+      ],
+      "otherwise": null
+     },
+     {
+      "id": "A-2",
+      "assumes": "合成假设",
+      "support": "STATED",
+      "facts": [
+       "FCT-5"
+      ],
+      "otherwise": null
+     }
+    ],
+    "witness": [],
+    "withdrawn": null,
+    "reviews": []
+   },
+   {
+    "id": "SUF-2",
+    "unit": "EU-4",
+    "target": "Q-CROSS",
+    "claim": "INSUFFICIENT",
+    "argument": "合成",
+    "assumptions": [],
+    "witness": [
+     "reuse",
+     "close"
+    ],
+    "withdrawn": null,
+    "reviews": []
+   }
+  ],
+  "conditions": [
+   {
+    "id": "CND-1",
+    "unit": "EU-4",
+    "target": "Q-CROSS",
+    "condition": "读方之后继续使用连接",
+    "about": "CONNECTION",
+    "changes": "SYSTEMS",
+    "in_original": false,
+    "evidence": [
+     "XC-1"
+    ],
+    "coverage": "ARGUED",
+    "argument": "合成",
+    "assumptions": [
+     {
+      "id": "B-1",
+      "assumes": "合成假设",
+      "support": "STATED",
+      "facts": [
+       "FCT-12"
+      ],
+      "otherwise": null
+     }
+    ],
+    "judged": {
+     "SEMANTICS": {
+      "ok": true,
+      "why": "合成"
+     },
+     "GROUND": {
+      "ok": true,
+      "why": "合成"
+     },
+     "NON_CIRCULAR": {
+      "ok": true,
+      "why": "合成"
+     },
+     "SATISFIABLE": {
+      "ok": true,
+      "why": "合成"
+     },
+     "SCOPE": {
+      "ok": true,
+      "why": "合成"
+     }
+    },
+    "systems": [
+     {
+      "id": "reuse",
+      "why": "合成",
+      "holds": {
+       "FCT-12": true
+      },
+      "c": true,
+      "runs": [
+       {
+        "id": "r",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          4
+         ],
+         [
+          4,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "assoc": []
+       }
+      ]
+     },
+     {
+      "id": "close",
+      "why": "合成",
+      "holds": {
+       "FCT-12": true
+      },
+      "c": false,
+      "complete": {
+       "basis": "construction"
+      },
+      "runs": [
+       {
+        "id": "r",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          4
+         ]
+        ],
+        "assoc": []
+       }
+      ]
+     },
+     {
+      "id": "plain",
+      "why": "合成",
+      "holds": {
+       "FCT-12": false
+      },
+      "c": true,
+      "complete": {
+       "basis": "construction"
+      },
+      "runs": [
+       {
+        "id": "r",
+        "w": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "r": [
+         [
+          0,
+          10
+         ],
+         [
+          10,
+          20
+         ]
+        ],
+        "assoc": []
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "history": [
+   {
+    "at": "2026-01-10",
+    "event": "VERSION",
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "why": "起点"
+   }
+  ]
+ },
+ "models": [
+  {
+   "id": "base",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "没有复核：两个主张都只是编码者的判断，区间是平凡的",
+   "edits": [],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "both-reviewed",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "充分与不充分各有一份完整的独立复核：区间从两边收窄",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        1,
+        3,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "REVIEWED",
+     "SUF-2": "REVIEWED"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      1,
+      3,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "cannot-tell",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "复核者有一项不能判断：主张仍只是判断",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "CANNOT_TELL",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "CANNOT_TELL",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "disputed",
+   "task": "EB27",
+   "kind": "layer",
+   "what": "两名复核者意见相反：有争议，不进入任何一界",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-EVA",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "FAILS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "DISPUTED",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "dispute-after-review",
+   "task": "EB27",
+   "kind": "layer",
+   "what": "先复核成立，后出现异议：下界退回",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-EVA",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "FAILS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        1,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-13",
+      "event": "DISAGREEMENT",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "DISPUTED",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "withdrawn",
+   "task": "EB27",
+   "kind": "layer",
+   "what": "主张撤回：即使复核过也不再收窄区间",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "claims",
+      1,
+      "withdrawn"
+     ],
+     {
+      "at": "2026-01-13",
+      "why": "合成"
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        3,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-13",
+      "event": "WITHDRAWAL",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "WITHDRAWN"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "stale-claim",
+   "task": "EB27",
+   "kind": "layer",
+   "what": "论证改动后，针对旧版本的复核失效",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "0000000000000000000000000000000000000000000000000000000000000000",
+      "facts": [],
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "stale-fact",
+   "task": "EB27",
+   "kind": "layer",
+   "what": "事实在新版本里更正：与之无关的复核仍有效，有关的失效",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "VERSION",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        1,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "bundle_after": [
+    [
+     [
+      "raw",
+      "facts",
+      11,
+      "statement"
+     ],
+     "读方按规则丙定界，比写方早结束（更正后的转写）"
+    ]
+   ],
+   "rebind": true,
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "REVIEWED",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      1,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "condition-run",
+   "task": "EB25",
+   "kind": "layer",
+   "what": "条件限制执行：只在条件成立的执行上判断，违反只见于其他执行时不算",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "changes"
+     ],
+     "EXECUTIONS"
+    ],
+    [
+     [
+      "conditions",
+      0,
+      "systems"
+     ],
+     [
+      {
+       "id": "mixed",
+       "why": "合成",
+       "holds": {
+        "FCT-12": true
+       },
+       "complete": {
+        "basis": "construction"
+       },
+       "runs": [
+        {
+         "id": "a",
+         "w": [
+          [
+           0,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "r": [
+          [
+           0,
+           4
+          ],
+          [
+           4,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "assoc": [],
+         "c": false
+        },
+        {
+         "id": "b",
+         "w": [
+          [
+           0,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "r": [
+          [
+           0,
+           4
+          ]
+         ],
+         "assoc": [],
+         "c": true
+        }
+       ]
+      },
+      {
+       "id": "reader",
+       "why": "合成",
+       "holds": {
+        "FCT-12": true
+       },
+       "runs": [
+        {
+         "id": "a",
+         "w": [
+          [
+           0,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "r": [
+          [
+           0,
+           4
+          ],
+          [
+           4,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "assoc": [],
+         "c": true
+        }
+       ]
+      }
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "YES",
+       "F&C=>Q": "NO",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": false,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "condition-original",
+   "task": "EB24",
+   "kind": "layer",
+   "what": "原主张自带的条件不算条件解释",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "in_original"
+     ],
+     true
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": false,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "condition-open",
+   "task": "EB24",
+   "kind": "layer",
+   "what": "条件解释没有覆盖论证，不计入",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "coverage"
+     ],
+     "OPEN"
+    ],
+    [
+     [
+      "conditions",
+      0,
+      "argument"
+     ],
+     null
+    ],
+    [
+     [
+      "conditions",
+      0,
+      "assumptions"
+     ],
+     []
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": false,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "condition-same-family",
+   "task": "EB24",
+   "kind": "layer",
+   "what": "条件的证据与结论同源：计入 E_cond，不计入 E_cond_apart",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "evidence"
+     ],
+     [
+      "FCT-7"
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "condition-apart",
+   "task": "EB24",
+   "kind": "layer",
+   "what": "前提、条件与结论来自不同的来源家族：计入 E_cond_apart",
+   "edits": [],
+   "bundle": [
+    [
+     [
+      "raw",
+      "facts",
+      11,
+      "report"
+     ],
+     "RPT-3"
+    ]
+   ],
+   "rebind": true,
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": true
+     }
+    }
+   }
+  },
+  {
+   "id": "fact-inference",
+   "task": "EB21",
+   "kind": "layer",
+   "what": "由直接陈述得出的推断可以作前提，仍标为推断",
+   "edits": [
+    [
+     [
+      "facts",
+      "FCT-5"
+     ],
+     {
+      "certainty": "INFERENCE",
+      "ground": "DERIVED",
+      "note": null
+     }
+    ]
+   ],
+   "bundle": [
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "origin"
+     ],
+     "INFERENCE"
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "derived_from"
+     ],
+     [
+      "FCT-15"
+     ]
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "rule"
+     ],
+     "合成"
+    ]
+   ],
+   "rebind": true,
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "x-version",
+   "task": "EB27",
+   "kind": "layer",
+   "what": "层写给另一个版本",
+   "edits": [
+    [
+     [
+      "material"
+     ],
+     "0000000000000000000000000000000000000000000000000000000000000000"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "LAYER"
+    ]
+   }
+  },
+  {
+   "id": "x-certainty-missing",
+   "task": "EB21",
+   "kind": "layer",
+   "what": "未知的事实标为直接陈述",
+   "edits": [
+    [
+     [
+      "facts",
+      "FCT-14",
+      "certainty"
+     ],
+     "DIRECT"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CERTAINTY",
+     "GROUND"
+    ]
+   }
+  },
+  {
+   "id": "x-certainty-words",
+   "task": "EB21",
+   "kind": "layer",
+   "what": "引文用词是概括，却标为直接陈述，没有说明",
+   "edits": [
+    [
+     [
+      "excerpts",
+      0,
+      "quote"
+     ],
+     "servers often reuse the connection"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CERTAINTY"
+    ]
+   }
+  },
+  {
+   "id": "x-conjecture-premise",
+   "task": "EB21",
+   "kind": "layer",
+   "what": "推测用作前提",
+   "edits": [
+    [
+     [
+      "facts",
+      "FCT-4"
+     ],
+     {
+      "certainty": "CONJECTURE",
+      "ground": "NONE",
+      "note": null
+     }
+    ],
+    [
+     [
+      "claims"
+     ],
+     []
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONJECTURE_USED"
+    ]
+   }
+  },
+  {
+   "id": "x-conjecture-derived",
+   "task": "EB21",
+   "kind": "layer",
+   "what": "由推测推出的内容用作前提",
+   "edits": [
+    [
+     [
+      "facts",
+      "FCT-15"
+     ],
+     {
+      "certainty": "CONJECTURE",
+      "ground": "NONE",
+      "note": null
+     }
+    ],
+    [
+     [
+      "facts",
+      "FCT-5"
+     ],
+     {
+      "certainty": "INFERENCE",
+      "ground": "DERIVED",
+      "note": null
+     }
+    ],
+    [
+     [
+      "claims"
+     ],
+     []
+    ]
+   ],
+   "bundle": [
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "origin"
+     ],
+     "INFERENCE"
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "derived_from"
+     ],
+     [
+      "FCT-15"
+     ]
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "rule"
+     ],
+     "合成"
+    ]
+   ],
+   "rebind": true,
+   "expect": {
+    "codes": [
+     "CONJECTURE_USED"
+    ]
+   }
+  },
+  {
+   "id": "x-ground",
+   "task": "EB22",
+   "kind": "layer",
+   "what": "可靠的来源不能抬高推测的依据",
+   "edits": [
+    [
+     [
+      "facts",
+      "FCT-18"
+     ],
+     {
+      "certainty": "CONJECTURE",
+      "ground": "OBSERVED",
+      "note": null
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "GROUND"
+    ]
+   }
+  },
+  {
+   "id": "x-hand",
+   "task": "EB22",
+   "kind": "layer",
+   "what": "来源没有分级",
+   "edits": [
+    [
+     [
+      "hands"
+     ],
+     {}
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "GROUND"
+    ]
+   }
+  },
+  {
+   "id": "x-reason-silent",
+   "task": "EB23",
+   "kind": "layer",
+   "what": "没有读原文就说原文缺失",
+   "edits": [
+    [
+     [
+      "read"
+     ],
+     {
+      "SRC-5": {
+       "at": "2026-01-02",
+       "text_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "REASON"
+    ]
+   }
+  },
+  {
+   "id": "x-reason-excerpt",
+   "task": "EB23",
+   "kind": "layer",
+   "what": "说摘录缺失，却没有给出原文的位置与引文",
+   "edits": [
+    [
+     [
+      "reasons",
+      0,
+      "reason"
+     ],
+     "EXC_STATED"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "REASON"
+    ]
+   }
+  },
+  {
+   "id": "x-reason-missing",
+   "task": "EB23",
+   "kind": "layer",
+   "what": "一个未决目标没有原因",
+   "edits": [
+    [
+     [
+      "reasons"
+     ],
+     [
+      {
+       "unit": "EU-3",
+       "target": "Q-CROSS",
+       "reason": "SRC_SILENT",
+       "also": [],
+       "evidence": [],
+       "rule": null,
+       "why": "合成"
+      },
+      {
+       "unit": "EU-3",
+       "target": "Q-END",
+       "reason": "SRC_SILENT",
+       "also": [],
+       "evidence": [],
+       "rule": null,
+       "why": "合成"
+      },
+      {
+       "unit": "EU-4",
+       "target": "Q-CROSS",
+       "reason": "SRC_SILENT",
+       "also": [],
+       "evidence": [],
+       "rule": null,
+       "why": "合成"
+      }
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "REASON"
+    ]
+   }
+  },
+  {
+   "id": "x-reason-unread",
+   "task": "EB23",
+   "kind": "layer",
+   "what": "原文都读过，却说没有核对",
+   "edits": [
+    [
+     [
+      "reasons",
+      0,
+      "reason"
+     ],
+     "NOT_READ"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "REASON"
+    ]
+   }
+  },
+  {
+   "id": "review-stands",
+   "task": "EB-F10",
+   "kind": "layer",
+   "what": "复核后材料没有变化：上界收窄",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        3,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "REVIEWED"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      3,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "review-source",
+   "task": "EB-F10",
+   "kind": "layer",
+   "what": "复核后，事实的来源换了版本与文本：复核失效，上界退回",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        3,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "after": [
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-13",
+      "event": "VERSION",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "bundle_after": [
+    [
+     [
+      "raw",
+      "sources",
+      3,
+      "version"
+     ],
+     "2"
+    ],
+    [
+     [
+      "raw",
+      "sources",
+      3,
+      "text_sha256"
+     ],
+     "1111111111111111111111111111111111111111111111111111111111111111"
+    ]
+   ],
+   "rebind": true,
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "review-locator",
+   "task": "EB-F10",
+   "kind": "layer",
+   "what": "复核后，报告的位置更正：复核失效",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        3,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "after": [
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-13",
+      "event": "VERSION",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "bundle_after": [
+    [
+     [
+      "raw",
+      "reports",
+      5,
+      "locator"
+     ],
+     "第 3 节"
+    ]
+   ],
+   "rebind": true,
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "review-reading",
+   "task": "EB-F10",
+   "kind": "layer",
+   "what": "复核后，重新取得的原文不同：复核失效",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        3,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "after": [
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-13",
+      "event": "VERSION",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ],
+    [
+     [
+      "read",
+      "SRC-4",
+      "text_sha256"
+     ],
+     "1111111111111111111111111111111111111111111111111111111111111111"
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "review-certainty",
+   "task": "EB-F10",
+   "kind": "layer",
+   "what": "复核后，事实的可靠性改判：复核失效",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        3,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "after": [
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-13",
+      "event": "VERSION",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ],
+    [
+     [
+      "facts",
+      "FCT-12",
+      "ground"
+     ],
+     "OBSERVED"
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "review-excerpt",
+   "task": "EB-F10",
+   "kind": "layer",
+   "what": "复核后，该目标所用的补录摘录改动：复核失效",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        3,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "after": [
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-13",
+      "event": "VERSION",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ],
+    [
+     [
+      "excerpts",
+      0,
+      "quote"
+     ],
+     "读方在该配置下总是继续使用连接"
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "review-unrelated",
+   "task": "EB-F10",
+   "kind": "layer",
+   "what": "复核后，无关来源换了版本：复核仍有效",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        3,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "bundle_after": [
+    [
+     [
+      "raw",
+      "sources",
+      0,
+      "version"
+     ],
+     "2"
+    ],
+    [
+     [
+      "raw",
+      "sources",
+      1,
+      "version"
+     ],
+     "2"
+    ],
+    [
+     [
+      "raw",
+      "sources",
+      2,
+      "version"
+     ],
+     "2"
+    ]
+   ],
+   "rebind": true,
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "REVIEWED"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      3,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "x-review-source-silent",
+   "task": "EB-F10",
+   "kind": "layer",
+   "what": "来源变化而区间没有重算",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "PREMISES_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        3,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "bundle_after": [
+    [
+     [
+      "raw",
+      "sources",
+      3,
+      "version"
+     ],
+     "2"
+    ]
+   ],
+   "rebind": true,
+   "expect": {
+    "codes": [
+     "INTERVAL"
+    ]
+   }
+  },
+  {
+   "id": "x-existence-expected",
+   "task": "RQ-26",
+   "kind": "layer",
+   "what": "只有预期长度，却保留 Q-END",
+   "edits": [
+    [
+     [
+      "existence",
+      0,
+      "decision"
+     ],
+     "EXPECTED"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "EXISTENCE"
+    ]
+   }
+  },
+  {
+   "id": "x-existence-abandoned",
+   "task": "RQ-26",
+   "kind": "layer",
+   "what": "中途放弃，却保留 Q-END",
+   "edits": [
+    [
+     [
+      "existence",
+      0,
+      "decision"
+     ],
+     "ABANDONED"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "EXISTENCE"
+    ]
+   }
+  },
+  {
+   "id": "x-existence-asserted",
+   "task": "RQ-26",
+   "kind": "layer",
+   "what": "没有执行证据，却保留 Q-CROSS",
+   "edits": [
+    [
+     [
+      "existence",
+      2,
+      "execution"
+     ],
+     "ASSERTED"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "EXISTENCE"
+    ]
+   }
+  },
+  {
+   "id": "x-existence-hypothetical",
+   "task": "RQ-26",
+   "kind": "layer",
+   "what": "只在未证实的前提下发生，却保留 Q-END",
+   "edits": [
+    [
+     [
+      "existence",
+      0,
+      "execution"
+     ],
+     "HYPOTHETICAL"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "EXISTENCE"
+    ]
+   }
+  },
+  {
+   "id": "x-existence-decision",
+   "task": "RQ-26",
+   "kind": "layer",
+   "what": "用 Q-END 的边界决定审计 Q-CROSS",
+   "edits": [
+    [
+     [
+      "existence",
+      2,
+      "decision"
+     ],
+     "ABANDONED"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "EXISTENCE"
+    ]
+   }
+  },
+  {
+   "id": "x-existence-missing",
+   "task": "RQ-26",
+   "kind": "layer",
+   "what": "一个肯定结论没有审计",
+   "edits": [
+    [
+     [
+      "existence"
+     ],
+     [
+      {
+       "unit": "EU-1",
+       "target": "Q-END",
+       "scope": "TESTED_SYSTEM",
+       "execution": "OBSERVED",
+       "decision": "COMPLETED",
+       "condition": null,
+       "evidence": [
+        "FCT-2"
+       ],
+       "result": "KEEP",
+       "why": "合成"
+      },
+      {
+       "unit": "EU-2",
+       "target": "Q-END",
+       "scope": "TESTED_SYSTEM",
+       "execution": "OBSERVED",
+       "decision": "COMPLETED",
+       "condition": null,
+       "evidence": [
+        "FCT-9"
+       ],
+       "result": "KEEP",
+       "why": "合成"
+      },
+      {
+       "unit": "EU-1",
+       "target": "Q-CROSS",
+       "scope": "TESTED_SYSTEM",
+       "execution": "OBSERVED",
+       "decision": null,
+       "condition": null,
+       "evidence": [
+        "FCT-1"
+       ],
+       "result": "KEEP",
+       "why": "合成"
+      }
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "EXISTENCE"
+    ]
+   }
+  },
+  {
+   "id": "x-existence-evidence",
+   "task": "RQ-26",
+   "kind": "layer",
+   "what": "说观察到了，证据里却没有观察",
+   "edits": [
+    [
+     [
+      "existence",
+      0,
+      "evidence"
+     ],
+     [
+      "FCT-4"
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "EXISTENCE"
+    ]
+   }
+  },
+  {
+   "id": "x-existence-silent",
+   "task": "RQ-26",
+   "kind": "layer",
+   "what": "结论改为未决，却没有登记变更",
+   "edits": [
+    [
+     [
+      "existence",
+      3,
+      "execution"
+     ],
+     "ASSERTED"
+    ],
+    [
+     [
+      "existence",
+      3,
+      "result"
+     ],
+     "UNDETERMINED"
+    ],
+    [
+     [
+      "claims"
+     ],
+     [
+      {
+       "id": "SUF-1",
+       "unit": "EU-1",
+       "target": "Q-CROSS",
+       "claim": "SUFFICIENT",
+       "argument": "合成",
+       "assumptions": [
+        {
+         "id": "A-1",
+         "assumes": "合成假设",
+         "support": "STATED",
+         "facts": [
+          "FCT-4"
+         ],
+         "otherwise": null
+        },
+        {
+         "id": "A-2",
+         "assumes": "合成假设",
+         "support": "STATED",
+         "facts": [
+          "FCT-5"
+         ],
+         "otherwise": null
+        }
+       ],
+       "witness": [],
+       "withdrawn": null,
+       "reviews": []
+      }
+     ]
+    ],
+    [
+     [
+      "conditions"
+     ],
+     []
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "EXISTENCE"
+    ]
+   }
+  },
+  {
+   "id": "existence-apart",
+   "task": "RQ-26",
+   "kind": "layer",
+   "what": "Q-END 因缺少执行证据改为未决，同一单元的 Q-CROSS 不受影响",
+   "edits": [
+    [
+     [
+      "existence",
+      0,
+      "execution"
+     ],
+     "ASSERTED"
+    ],
+    [
+     [
+      "existence",
+      0,
+      "result"
+     ],
+     "UNDETERMINED"
+    ],
+    [
+     [
+      "changes"
+     ],
+     [
+      {
+       "unit": "EU-1",
+       "target": "Q-END",
+       "rule": "RQ-26",
+       "why": "合成"
+      }
+     ]
+    ],
+    [
+     [
+      "reasons",
+      "+"
+     ],
+     {
+      "unit": "EU-1",
+      "target": "Q-END",
+      "reason": "SEM_TERM",
+      "also": [],
+      "evidence": [
+       "FCT-2"
+      ],
+      "rule": null,
+      "why": "合成"
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "VERSION",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        2,
+        2
+       ]
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [],
+    "states": {
+     "SUF-1": "JUDGEMENT",
+     "SUF-2": "JUDGEMENT"
+    },
+    "bounds": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      2,
+      2
+     ]
+    },
+    "conditions": {
+     "CND-1": {
+      "entailments": {
+       "F=>Q": "NO",
+       "F&C=>Q": "YES",
+       "F=>C": "NO"
+      },
+      "fails": [],
+      "E_cond": true,
+      "E_cond_apart": false
+     }
+    }
+   }
+  },
+  {
+   "id": "x-term",
+   "task": "RV-4",
+   "kind": "layer",
+   "what": "术语没有另一条陈述作定义",
+   "edits": [
+    [
+     [
+      "terms",
+      "+"
+     ],
+     {
+      "id": "TRM-1",
+      "unit": "EU-3",
+      "target": "Q-END",
+      "term": "数目",
+      "fact": "FCT-10",
+      "definition": "FCT-10",
+      "why": "合成"
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "TERM"
+    ]
+   }
+  },
+  {
+   "id": "x-claim-general",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "假设只有概括支持，不能主张充分",
+   "edits": [
+    [
+     [
+      "facts",
+      "FCT-5"
+     ],
+     {
+      "certainty": "GENERALISED",
+      "ground": "GENERAL",
+      "note": null
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CLAIM"
+    ]
+   }
+  },
+  {
+   "id": "x-claim-unstated",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "必要假设没有前提陈述，不能主张充分",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "assumptions",
+      "+"
+     ],
+     {
+      "id": "A-3",
+      "assumes": "读方不拒收",
+      "support": "NOT_STATED",
+      "facts": [],
+      "otherwise": "拒收"
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CLAIM"
+    ]
+   }
+  },
+  {
+   "id": "x-claim-witness",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "两个系统答案相同，不能主张不充分",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "witness"
+     ],
+     [
+      "reuse",
+      "reuse"
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CLAIM"
+    ]
+   }
+  },
+  {
+   "id": "x-claim-coverage",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "没有覆盖论证，不能主张充分",
+   "edits": [],
+   "bundle": [
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "coverage",
+      "status"
+     ],
+     "OPEN"
+    ]
+   ],
+   "rebind": true,
+   "expect": {
+    "codes": [
+     "CLAIM",
+     "REASON"
+    ]
+   }
+  },
+  {
+   "id": "x-duty",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "复核漏了一项",
+   "edits": [
+    [
+     [
+      "claims",
+      1,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "PREMISES_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_1": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DOMAIN_2": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "DIFFER": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "DUTY"
+    ]
+   }
+  },
+  {
+   "id": "x-duty-facts",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "复核没有逐条核对事实",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": [
+       "FCT-4"
+      ],
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "DUTY"
+    ]
+   }
+  },
+  {
+   "id": "x-reviewer-self",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "编码者复核自己",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-ENA",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "REVIEWER"
+    ]
+   }
+  },
+  {
+   "id": "x-reviewer-context",
+   "task": "EB26",
+   "kind": "layer",
+   "what": "复核者与编码者共享上下文",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ]
+   ],
+   "bundle": [
+    [
+     [
+      "parties",
+      7,
+      "contexts"
+     ],
+     [
+      "ctx-P-ENA"
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "REVIEWER"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-circular",
+   "task": "EB25",
+   "kind": "layer",
+   "what": "条件单独就给出结论：没有满足条件而不违反的系统",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "systems"
+     ],
+     [
+      {
+       "id": "reuse",
+       "why": "合成",
+       "holds": {
+        "FCT-12": true
+       },
+       "c": true,
+       "runs": [
+        {
+         "id": "r",
+         "w": [
+          [
+           0,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "r": [
+          [
+           0,
+           4
+          ],
+          [
+           4,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "assoc": []
+        }
+       ]
+      },
+      {
+       "id": "close",
+       "why": "合成",
+       "holds": {
+        "FCT-12": true
+       },
+       "c": false,
+       "complete": {
+        "basis": "construction"
+       },
+       "runs": [
+        {
+         "id": "r",
+         "w": [
+          [
+           0,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "r": [
+          [
+           0,
+           4
+          ]
+         ],
+         "assoc": []
+        }
+       ]
+      }
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-leak",
+   "task": "EB25",
+   "kind": "layer",
+   "what": "条件的证据就是结论的依据",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "evidence"
+     ],
+     [
+      "FCT-13"
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-quote",
+   "task": "EB25",
+   "kind": "layer",
+   "what": "条件的证据另取自同一句引文",
+   "edits": [
+    [
+     [
+      "excerpts",
+      0,
+      "quote"
+     ],
+     "剩余字节可以成为报文，因为读方继续使用连接"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-empty",
+   "task": "EB25",
+   "kind": "layer",
+   "what": "没有系统同时满足前提与条件",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "systems"
+     ],
+     [
+      {
+       "id": "close",
+       "why": "合成",
+       "holds": {
+        "FCT-12": true
+       },
+       "c": false,
+       "complete": {
+        "basis": "construction"
+       },
+       "runs": [
+        {
+         "id": "r",
+         "w": [
+          [
+           0,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "r": [
+          [
+           0,
+           4
+          ]
+         ],
+         "assoc": []
+        }
+       ]
+      },
+      {
+       "id": "plain",
+       "why": "合成",
+       "holds": {
+        "FCT-12": false
+       },
+       "c": true,
+       "complete": {
+        "basis": "construction"
+       },
+       "runs": [
+        {
+         "id": "r",
+         "w": [
+          [
+           0,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "r": [
+          [
+           0,
+           10
+          ],
+          [
+           10,
+           20
+          ]
+         ],
+         "assoc": []
+        }
+       ]
+      }
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-ground",
+   "task": "EB25",
+   "kind": "layer",
+   "what": "条件没有依据",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "evidence"
+     ],
+     []
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-scope",
+   "task": "EB25",
+   "kind": "layer",
+   "what": "说限制执行，却按系统给出条件",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "changes"
+     ],
+     "EXECUTIONS"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-type-1",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "条件值写成字符串 \"false\"",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "systems",
+      0,
+      "c"
+     ],
+     "false"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "LAYER"
+    ]
+   }
+  },
+  {
+   "id": "x-type-2",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "前提的真值写成字符串",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "systems",
+      0,
+      "holds",
+      "FCT-12"
+     ],
+     "false"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "LAYER"
+    ]
+   }
+  },
+  {
+   "id": "x-type-3",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "准入判断写成字符串",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "judged",
+      "GROUND",
+      "ok"
+     ],
+     "false"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "LAYER"
+    ]
+   }
+  },
+  {
+   "id": "x-type-4",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "「原主张自带」写成字符串",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "in_original"
+     ],
+     "false"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "LAYER"
+    ]
+   }
+  },
+  {
+   "id": "x-type-int",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "准入判断写成 1",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "judged",
+      "GROUND",
+      "ok"
+     ],
+     1
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "LAYER"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-ids",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "两个系统同名",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "systems",
+      1,
+      "id"
+     ],
+     "reuse"
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-basis",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "说执行已列全，却没有有效的依据",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "systems",
+      1,
+      "complete"
+     ],
+     {
+      "basis": "claimed"
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-run-domain",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "执行记录不在 D1 内",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "systems",
+      0,
+      "runs",
+      0,
+      "r"
+     ],
+     [
+      [
+       5,
+       2
+      ]
+     ]
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-coverage",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "说条件解释已覆盖，却没有列出假设",
+   "edits": [
+    [
+     [
+      "conditions",
+      0,
+      "assumptions"
+     ],
+     []
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-condition-coverage-general",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "条件解释的覆盖假设只有概括支持",
+   "edits": [
+    [
+     [
+      "facts",
+      "FCT-12"
+     ],
+     {
+      "certainty": "GENERALISED",
+      "ground": "GENERAL",
+      "note": null
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "CONDITION"
+    ]
+   }
+  },
+  {
+   "id": "x-inference-general",
+   "task": "EB-F13",
+   "kind": "layer",
+   "what": "用概括推出的内容支持覆盖假设",
+   "edits": [
+    [
+     [
+      "facts",
+      "FCT-5"
+     ],
+     {
+      "certainty": "INFERENCE",
+      "ground": "DERIVED",
+      "note": null
+     }
+    ],
+    [
+     [
+      "facts",
+      "FCT-15"
+     ],
+     {
+      "certainty": "GENERALISED",
+      "ground": "GENERAL",
+      "note": null
+     }
+    ]
+   ],
+   "bundle": [
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "origin"
+     ],
+     "INFERENCE"
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "derived_from"
+     ],
+     [
+      "FCT-15"
+     ]
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "rule"
+     ],
+     "合成"
+    ]
+   ],
+   "rebind": true,
+   "expect": {
+    "codes": [
+     "CLAIM"
+    ]
+   }
+  },
+  {
+   "id": "x-interval-event",
+   "task": "EB27",
+   "kind": "layer",
+   "what": "没有新的复核，区间却收窄",
+   "edits": [
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        1,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "INTERVAL"
+    ]
+   }
+  },
+  {
+   "id": "x-interval-silent-widen",
+   "task": "EB27",
+   "kind": "layer",
+   "what": "下界降低，却登记为复核",
+   "edits": [
+    [
+     [
+      "claims",
+      0,
+      "reviews",
+      "+"
+     ],
+     {
+      "party": "P-REV",
+      "at": "2026-01-11",
+      "against": "$NOW",
+      "facts": "$ALL",
+      "items": {
+       "ASSUMPTIONS": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "COVERAGE": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "FAITHFUL": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "NONEMPTY": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INFERENCES": {
+        "finding": "HOLDS",
+        "why": "合成"
+       },
+       "INDEPENDENT": {
+        "finding": "HOLDS",
+        "why": "合成"
+       }
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        1,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ],
+    [
+     [
+      "history",
+      "+"
+     ],
+     {
+      "at": "2026-01-12",
+      "event": "REVIEW",
+      "why": "合成",
+      "bounds": {
+       "Q-CROSS": [
+        0,
+        4,
+        4
+       ],
+       "Q-END": [
+        0,
+        3,
+        3
+       ]
+      }
+     }
+    ]
+   ],
+   "expect": {
+    "codes": [
+     "INTERVAL"
+    ]
+   }
+  },
+  {
+   "id": "ent-conditional",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "条件解释成立，无条件解释与条件成立的证据都不成立",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": false,
+   "systems": [
+    {
+     "id": "a",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         4
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": false,
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "NO",
+    "F&C=>Q": "YES",
+    "F=>C": "NO"
+   }
+  },
+  {
+   "id": "ent-all",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "三者都成立：条件由前提推出时，条件解释就是无条件解释",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": false,
+   "systems": [
+    {
+     "id": "a",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         4
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "YES",
+    "F&C=>Q": "YES",
+    "F=>C": "YES"
+   }
+  },
+  {
+   "id": "ent-implied-not-sufficient",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "条件由前提推出，但仍不决定结论",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": false,
+   "systems": [
+    {
+     "id": "a",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         4
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    },
+    {
+     "id": "d",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "NO",
+    "F&C=>Q": "NO",
+    "F=>C": "YES"
+   }
+  },
+  {
+   "id": "ent-unconditional-only",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "无条件解释成立，条件却不由前提推出：条件是多余的",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": false,
+   "systems": [
+    {
+     "id": "a",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         4
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    },
+    {
+     "id": "e",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": false,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         4
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "YES",
+    "F&C=>Q": "YES",
+    "F=>C": "NO"
+   }
+  },
+  {
+   "id": "ent-empty-condition",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "条件与前提矛盾：条件解释为空，不是成立",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": false,
+   "systems": [
+    {
+     "id": "b",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": false,
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "NO",
+    "F&C=>Q": "EMPTY",
+    "F=>C": "NO"
+   }
+  },
+  {
+   "id": "ent-unknown",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "没有列全执行，也没有看到违反：未知，不是否定",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": false,
+   "systems": [
+    {
+     "id": "open",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "UNKNOWN",
+    "F&C=>Q": "UNKNOWN",
+    "F=>C": "YES"
+   }
+  },
+  {
+   "id": "ent-unknown-negative",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "目标为「否」时，同一系统也是未知",
+   "premises": [
+    "F"
+   ],
+   "want": false,
+   "target": "Q-CROSS",
+   "by_run": false,
+   "systems": [
+    {
+     "id": "open",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "UNKNOWN",
+    "F&C=>Q": "UNKNOWN",
+    "F=>C": "YES"
+   }
+  },
+  {
+   "id": "ent-refuted",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "一个系统未知，另一个确是反例：否定",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": false,
+   "systems": [
+    {
+     "id": "open",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "NO",
+    "F&C=>Q": "NO",
+    "F=>C": "YES"
+   }
+  },
+  {
+   "id": "ent-refuted-negative",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "目标为「否」，看到违反就是反例，不论执行是否列全",
+   "premises": [
+    "F"
+   ],
+   "want": false,
+   "target": "Q-CROSS",
+   "by_run": false,
+   "systems": [
+    {
+     "id": "open",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    },
+    {
+     "id": "v",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         4
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "NO",
+    "F&C=>Q": "NO",
+    "F=>C": "YES"
+   }
+  },
+  {
+   "id": "ent-run-unknown",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "限制执行：条件成立的执行没有列全",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": true,
+   "systems": [
+    {
+     "id": "m",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "runs": [
+      {
+       "id": "a",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         4
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": [],
+       "c": false
+      },
+      {
+       "id": "b",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": [],
+       "c": true
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "YES",
+    "F&C=>Q": "UNKNOWN",
+    "F=>C": "NO"
+   }
+  },
+  {
+   "id": "ent-run-member",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "限制执行：没有列出条件成立的执行，也没有说已列全，不能说为空",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": true,
+   "systems": [
+    {
+     "id": "n",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "runs": [
+      {
+       "id": "a",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": [],
+       "c": false
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "UNKNOWN",
+    "F&C=>Q": "UNKNOWN",
+    "F=>C": "NO"
+   }
+  },
+  {
+   "id": "ent-run-complete",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "限制执行：执行已列全，条件从不成立，为空",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": true,
+   "systems": [
+    {
+     "id": "n",
+     "why": "合成",
+     "holds": {
+      "F": true
+     },
+     "complete": {
+      "basis": "construction"
+     },
+     "runs": [
+      {
+       "id": "a",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": [],
+       "c": false
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "NO",
+    "F&C=>Q": "EMPTY",
+    "F=>C": "NO"
+   }
+  },
+  {
+   "id": "ent-empty",
+   "task": "EB24",
+   "kind": "entailment",
+   "what": "没有相容系统：三者都为空",
+   "premises": [
+    "F"
+   ],
+   "want": true,
+   "target": "Q-CROSS",
+   "by_run": false,
+   "systems": [
+    {
+     "id": "a",
+     "why": "合成",
+     "holds": {
+      "F": false
+     },
+     "c": true,
+     "runs": [
+      {
+       "id": "r",
+       "w": [
+        [
+         0,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "r": [
+        [
+         0,
+         4
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         10,
+         20
+        ]
+       ],
+       "assoc": []
+      }
+     ]
+    }
+   ],
+   "expect": {
+    "F=>Q": "EMPTY",
+    "F&C=>Q": "EMPTY",
+    "F=>C": "EMPTY"
+   }
+  },
+  {
+   "id": "int-narrow",
+   "task": "EB27",
+   "kind": "interval",
+   "what": "复核使区间从两边收窄",
+   "event": "REVIEW",
+   "before": [
+    0,
+    5,
+    5
+   ],
+   "after": [
+    1,
+    3,
+    5
+   ],
+   "expect": true
+  },
+  {
+   "id": "int-review-widens",
+   "task": "EB27",
+   "kind": "interval",
+   "what": "复核不能使区间变宽",
+   "event": "REVIEW",
+   "before": [
+    1,
+    3,
+    5
+   ],
+   "after": [
+    0,
+    3,
+    5
+   ],
+   "expect": false
+  },
+  {
+   "id": "int-disagree",
+   "task": "EB27",
+   "kind": "interval",
+   "what": "分歧使区间变宽",
+   "event": "DISAGREEMENT",
+   "before": [
+    1,
+    3,
+    5
+   ],
+   "after": [
+    0,
+    4,
+    5
+   ],
+   "expect": true
+  },
+  {
+   "id": "int-disagree-narrows",
+   "task": "EB27",
+   "kind": "interval",
+   "what": "分歧不能使区间收窄",
+   "event": "DISAGREEMENT",
+   "before": [
+    0,
+    4,
+    5
+   ],
+   "after": [
+    1,
+    4,
+    5
+   ],
+   "expect": false
+  },
+  {
+   "id": "int-withdraw",
+   "task": "EB27",
+   "kind": "interval",
+   "what": "撤回一个结论：分母与上界同减",
+   "event": "WITHDRAWAL",
+   "before": [
+    1,
+    4,
+    5
+   ],
+   "after": [
+    1,
+    3,
+    4
+   ],
+   "expect": true
+  },
+  {
+   "id": "int-withdraw-upper",
+   "task": "EB27",
+   "kind": "interval",
+   "what": "撤回一个结论，上界不能多减",
+   "event": "WITHDRAWAL",
+   "before": [
+    1,
+    4,
+    5
+   ],
+   "after": [
+    1,
+    2,
+    4
+   ],
+   "expect": false
+  },
+  {
+   "id": "int-order",
+   "task": "EB27",
+   "kind": "interval",
+   "what": "上界不能低于下界",
+   "event": "VERSION",
+   "before": [
+    0,
+    5,
+    5
+   ],
+   "after": [
+    3,
+    2,
+    5
+   ],
+   "expect": false
+  },
+  {
+   "id": "joint-agree",
+   "task": "EB27",
+   "kind": "joint",
+   "what": "两份都复核为充分：进入下界",
+   "rows": [
+    [
+     [
+      true,
+      "SUFFICIENT",
+      "REVIEWED"
+     ],
+     [
+      true,
+      "SUFFICIENT",
+      "REVIEWED"
+     ]
+    ]
+   ],
+   "expect": [
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "joint-one",
+   "task": "EB27",
+   "kind": "joint",
+   "what": "只有一份复核：不进入下界，留在上界",
+   "rows": [
+    [
+     [
+      true,
+      "SUFFICIENT",
+      "REVIEWED"
+     ],
+     [
+      true,
+      "SUFFICIENT",
+      "JUDGEMENT"
+     ]
+    ]
+   ],
+   "expect": [
+    0,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "joint-opposed",
+   "task": "EB27",
+   "kind": "joint",
+   "what": "一份复核为充分，一份复核为不充分：两界都不收窄",
+   "rows": [
+    [
+     [
+      true,
+      "SUFFICIENT",
+      "REVIEWED"
+     ],
+     [
+      true,
+      "INSUFFICIENT",
+      "REVIEWED"
+     ]
+    ]
+   ],
+   "expect": [
+    0,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "joint-insufficient",
+   "task": "EB27",
+   "kind": "joint",
+   "what": "两份都复核为不充分：退出上界",
+   "rows": [
+    [
+     [
+      true,
+      "INSUFFICIENT",
+      "REVIEWED"
+     ],
+     [
+      true,
+      "INSUFFICIENT",
+      "REVIEWED"
+     ]
+    ]
+   ],
+   "expect": [
+    0,
+    0,
+    1,
+    1
+   ]
+  },
+  {
+   "id": "joint-value",
+   "task": "EB27",
+   "kind": "joint",
+   "what": "两份的结论相反：都不进入下界",
+   "rows": [
+    [
+     [
+      true,
+      "SUFFICIENT",
+      "REVIEWED"
+     ],
+     [
+      false,
+      "SUFFICIENT",
+      "REVIEWED"
+     ]
+    ]
+   ],
+   "expect": [
+    0,
+    1,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "joint-undetermined",
+   "task": "EB27",
+   "kind": "joint",
+   "what": "一份未决：只计入「任一份」",
+   "rows": [
+    [
+     [
+      true,
+      "SUFFICIENT",
+      "REVIEWED"
+     ],
+     [
+      null,
+      "NONE",
+      null
+     ]
+    ],
+    [
+     [
+      null,
+      "NONE",
+      null
+     ],
+     [
+      null,
+      "NONE",
+      null
+     ]
+    ]
+   ],
+   "expect": [
+    0,
+    1,
+    0,
+    1
+   ]
+  },
+  {
+   "id": "pack-1",
+   "task": "EB28",
+   "kind": "package",
+   "stage": 1,
+   "what": "切分阶段的材料包",
+   "edits": [],
+   "expect": []
+  },
+  {
+   "id": "pack-2",
+   "task": "EB28",
+   "kind": "package",
+   "stage": 2,
+   "what": "编码阶段的材料包",
+   "edits": [],
+   "expect": []
+  },
+  {
+   "id": "x-pack-control",
+   "task": "EB28",
+   "kind": "package",
+   "stage": 2,
+   "what": "材料包标出对照",
+   "edits": [
+    [
+     [
+      "items",
+      0,
+      "control"
+     ],
+     true
+    ]
+   ],
+   "expect": [
+    "PACKAGE_LEAK"
+   ]
+  },
+  {
+   "id": "x-pack-id",
+   "task": "EB28",
+   "kind": "package",
+   "stage": 2,
+   "what": "材料包带有现象编号",
+   "edits": [
+    [
+     [
+      "items",
+      0,
+      "id"
+     ],
+     "PH-06"
+    ]
+   ],
+   "expect": [
+    "PACKAGE_LEAK"
+   ]
+  },
+  {
+   "id": "x-pack-statement",
+   "task": "EB28",
+   "kind": "package",
+   "stage": 2,
+   "what": "材料包带有 EVAL 的转述",
+   "edits": [
+    [
+     [
+      "items",
+      0,
+      "places",
+      0,
+      "locator"
+     ],
+     "前端看不到 Content-Length，把后续数据当作第二个请求的开头。"
+    ]
+   ],
+   "expect": [
+    "PACKAGE_LEAK"
+   ]
+  },
+  {
+   "id": "x-pack-grouping",
+   "task": "EB28",
+   "kind": "package",
+   "stage": 1,
+   "what": "切分阶段给出了条目的划分",
+   "edits": [
+    [
+     [
+      "items"
+     ],
+     []
+    ]
+   ],
+   "expect": [
+    "PACKAGE_LEAK"
+   ]
+  },
+  {
+   "id": "agree-same",
+   "task": "EB29",
+   "kind": "agreement",
+   "what": "同一份编码与自己比较：每级一致，没有退出",
+   "edits": [],
+   "bundle": [],
+   "expect": {
+    "FACT": {
+     "aligned": 17,
+     "AMBIGUOUS_ALIGNMENT": {
+      "groups": 0,
+      "first": 0,
+      "second": 0,
+      "pairs": 0
+     },
+     "only_first": 0,
+     "only_second": 0,
+     "extraction": 1.0,
+     "certainty": {
+      "n": 17,
+      "agree": 17,
+      "ci": [
+       0.805,
+       1.0
+      ],
+      "kappa": null,
+      "range": [
+       1.0,
+       1.0
+      ]
+     },
+     "about": {
+      "n": 17,
+      "agree": 17,
+      "ci": [
+       0.805,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     },
+     "asserts": {
+      "n": 17,
+      "agree": 17,
+      "ci": [
+       0.805,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "UNIT": {
+     "common": 6,
+     "AMBIGUOUS_ALIGNMENT": {
+      "groups": 0,
+      "first": 0,
+      "second": 0
+     },
+     "only_first": 0,
+     "only_second": 0,
+     "scope": {
+      "n": 6,
+      "agree": 6,
+      "ci": [
+       0.541,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "CONCLUSION": {
+     "Q-CROSS": {
+      "n": 5,
+      "agree": 5,
+      "ci": [
+       0.478,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     },
+     "Q-END": {
+      "n": 5,
+      "agree": 5,
+      "ci": [
+       0.478,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "SUFFICIENCY": {
+     "Q-CROSS": {
+      "n": 4,
+      "agree": 4,
+      "ci": [
+       0.398,
+       1.0
+      ],
+      "kappa": 1.0,
+      "dropped": 1,
+      "range": [
+       1.0,
+       1.0
+      ]
+     },
+     "Q-END": {
+      "n": 3,
+      "agree": 3,
+      "ci": [
+       0.292,
+       1.0
+      ],
+      "kappa": null,
+      "dropped": 2,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "ATTRIBUTION": {
+     "Q-CROSS": {
+      "group": {
+       "n": 2,
+       "agree": 2,
+       "ci": [
+        0.158,
+        1.0
+       ],
+       "kappa": null,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "reason": {
+       "n": 2,
+       "agree": 2,
+       "ci": [
+        0.158,
+        1.0
+       ],
+       "kappa": null,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "dropped": 3
+     },
+     "Q-END": {
+      "group": {
+       "n": 2,
+       "agree": 2,
+       "ci": [
+        0.158,
+        1.0
+       ],
+       "kappa": 1.0,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "reason": {
+       "n": 2,
+       "agree": 2,
+       "ci": [
+        0.158,
+        1.0
+       ],
+       "kappa": 1.0,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "dropped": 3
+     }
+    },
+    "BOUNDS": {
+     "Q-CROSS": [
+      0,
+      4,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "agree-differ",
+   "task": "EB29",
+   "kind": "agreement",
+   "what": "两份各有一条对方没有的事实，一处确定程度、一处结论、一处原因、一处主张不同；下级按上级一致的记录计算",
+   "bundle": [
+    [
+     [
+      "raw",
+      "facts",
+      17,
+      "quote"
+     ],
+     "另一句完全不同的话"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      1,
+      "conclusions",
+      "Q-CROSS"
+     ],
+     {
+      "value": "UNDETERMINED",
+      "why": "NO_STATEMENT",
+      "basis": [],
+      "exhaustive": null,
+      "support": {
+       "sources": 0,
+       "families": 0
+      }
+     }
+    ]
+   ],
+   "edits": [
+    [
+     [
+      "facts",
+      "FCT-10",
+      "certainty"
+     ],
+     "GENERALISED"
+    ],
+    [
+     [
+      "reasons",
+      0,
+      "reason"
+     ],
+     "SEM_TERM"
+    ],
+    [
+     [
+      "reasons",
+      "+"
+     ],
+     {
+      "unit": "EU-2",
+      "target": "Q-CROSS",
+      "reason": "SRC_SILENT",
+      "also": [],
+      "evidence": [],
+      "rule": null,
+      "why": "合成"
+     }
+    ],
+    [
+     [
+      "claims"
+     ],
+     [
+      {
+       "id": "SUF-2",
+       "unit": "EU-4",
+       "target": "Q-CROSS",
+       "claim": "INSUFFICIENT",
+       "argument": "合成",
+       "assumptions": [],
+       "witness": [
+        "reuse",
+        "close"
+       ],
+       "withdrawn": null,
+       "reviews": []
+      }
+     ]
+    ]
+   ],
+   "expect": {
+    "FACT": {
+     "aligned": 16,
+     "AMBIGUOUS_ALIGNMENT": {
+      "groups": 0,
+      "first": 0,
+      "second": 0,
+      "pairs": 0
+     },
+     "only_first": 1,
+     "only_second": 1,
+     "extraction": 0.941,
+     "certainty": {
+      "n": 16,
+      "agree": 15,
+      "ci": [
+       0.698,
+       0.998
+      ],
+      "kappa": 0.0,
+      "range": [
+       0.938,
+       0.938
+      ]
+     },
+     "about": {
+      "n": 16,
+      "agree": 16,
+      "ci": [
+       0.794,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     },
+     "asserts": {
+      "n": 16,
+      "agree": 16,
+      "ci": [
+       0.794,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "UNIT": {
+     "common": 5,
+     "AMBIGUOUS_ALIGNMENT": {
+      "groups": 0,
+      "first": 0,
+      "second": 0
+     },
+     "only_first": 1,
+     "only_second": 1,
+     "scope": {
+      "n": 5,
+      "agree": 5,
+      "ci": [
+       0.478,
+       1.0
+      ],
+      "kappa": null,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "CONCLUSION": {
+     "Q-CROSS": {
+      "n": 5,
+      "agree": 4,
+      "ci": [
+       0.284,
+       0.995
+      ],
+      "kappa": 0.706,
+      "range": [
+       0.8,
+       0.8
+      ]
+     },
+     "Q-END": {
+      "n": 5,
+      "agree": 5,
+      "ci": [
+       0.478,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "SUFFICIENCY": {
+     "Q-CROSS": {
+      "n": 3,
+      "agree": 2,
+      "ci": [
+       0.094,
+       0.992
+      ],
+      "kappa": 0.5,
+      "dropped": 2,
+      "range": [
+       0.667,
+       0.667
+      ]
+     },
+     "Q-END": {
+      "n": 3,
+      "agree": 3,
+      "ci": [
+       0.292,
+       1.0
+      ],
+      "kappa": null,
+      "dropped": 2,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "ATTRIBUTION": {
+     "Q-CROSS": {
+      "group": {
+       "n": 2,
+       "agree": 1,
+       "ci": [
+        0.013,
+        0.987
+       ],
+       "kappa": 0.0,
+       "range": [
+        0.5,
+        0.5
+       ]
+      },
+      "reason": {
+       "n": 2,
+       "agree": 1,
+       "ci": [
+        0.013,
+        0.987
+       ],
+       "kappa": 0.0,
+       "range": [
+        0.5,
+        0.5
+       ]
+      },
+      "dropped": 3
+     },
+     "Q-END": {
+      "group": {
+       "n": 2,
+       "agree": 2,
+       "ci": [
+        0.158,
+        1.0
+       ],
+       "kappa": 1.0,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "reason": {
+       "n": 2,
+       "agree": 2,
+       "ci": [
+        0.158,
+        1.0
+       ],
+       "kappa": 1.0,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "dropped": 3
+     }
+    },
+    "BOUNDS": {
+     "Q-CROSS": [
+      0,
+      4,
+      3,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "agree-ambiguous",
+   "task": "EB-F12",
+   "kind": "agreement",
+   "what": "同一来源的两条事实引文相同而判断不同：不能唯一匹配，单列并给出范围，不进入主要数字",
+   "edits": [],
+   "bundle": [
+    [
+     [
+      "raw",
+      "facts",
+      4,
+      "quote"
+     ],
+     "读方按规则乙定界，比写方早结束"
+    ]
+   ],
+   "both": true,
+   "expect": {
+    "FACT": {
+     "aligned": 15,
+     "AMBIGUOUS_ALIGNMENT": {
+      "groups": 1,
+      "first": 2,
+      "second": 2,
+      "pairs": 2
+     },
+     "only_first": 0,
+     "only_second": 0,
+     "extraction": 1.0,
+     "certainty": {
+      "n": 15,
+      "agree": 15,
+      "ci": [
+       0.782,
+       1.0
+      ],
+      "kappa": null,
+      "range": [
+       1.0,
+       1.0
+      ]
+     },
+     "about": {
+      "n": 15,
+      "agree": 15,
+      "ci": [
+       0.782,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       0.882,
+       1.0
+      ]
+     },
+     "asserts": {
+      "n": 15,
+      "agree": 15,
+      "ci": [
+       0.782,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "UNIT": {
+     "common": 6,
+     "AMBIGUOUS_ALIGNMENT": {
+      "groups": 0,
+      "first": 0,
+      "second": 0
+     },
+     "only_first": 0,
+     "only_second": 0,
+     "scope": {
+      "n": 6,
+      "agree": 6,
+      "ci": [
+       0.541,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "CONCLUSION": {
+     "Q-CROSS": {
+      "n": 5,
+      "agree": 5,
+      "ci": [
+       0.478,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     },
+     "Q-END": {
+      "n": 5,
+      "agree": 5,
+      "ci": [
+       0.478,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "SUFFICIENCY": {
+     "Q-CROSS": {
+      "n": 4,
+      "agree": 4,
+      "ci": [
+       0.398,
+       1.0
+      ],
+      "kappa": 1.0,
+      "dropped": 1,
+      "range": [
+       1.0,
+       1.0
+      ]
+     },
+     "Q-END": {
+      "n": 3,
+      "agree": 3,
+      "ci": [
+       0.292,
+       1.0
+      ],
+      "kappa": null,
+      "dropped": 2,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "ATTRIBUTION": {
+     "Q-CROSS": {
+      "group": {
+       "n": 2,
+       "agree": 2,
+       "ci": [
+        0.158,
+        1.0
+       ],
+       "kappa": null,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "reason": {
+       "n": 2,
+       "agree": 2,
+       "ci": [
+        0.158,
+        1.0
+       ],
+       "kappa": null,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "dropped": 3
+     },
+     "Q-END": {
+      "group": {
+       "n": 2,
+       "agree": 2,
+       "ci": [
+        0.158,
+        1.0
+       ],
+       "kappa": 1.0,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "reason": {
+       "n": 2,
+       "agree": 2,
+       "ci": [
+        0.158,
+        1.0
+       ],
+       "kappa": 1.0,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "dropped": 3
+     }
+    },
+    "BOUNDS": {
+     "Q-CROSS": [
+      0,
+      4,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3,
+      3
+     ]
+    }
+   }
+  }
+ ]
+}
