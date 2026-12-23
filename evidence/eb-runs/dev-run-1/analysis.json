@@ -1,0 +1,568 @@
+{
+ "run": {
+  "grade": "DEVELOPMENT",
+  "method": "eb-method/1.1",
+  "items": {
+   "ALL": 16,
+   "MAIN": 12,
+   "CONTROL": 4
+  }
+ },
+ "coverage": {
+  "ALL": {
+   "FULL": 9,
+   "PART": 4,
+   "NONE": 3
+  },
+  "MAIN": {
+   "FULL": 6,
+   "PART": 3,
+   "NONE": 3
+  },
+  "CONTROL": {
+   "FULL": 3,
+   "PART": 1,
+   "NONE": 0
+  }
+ },
+ "access": {
+  "same_texts": true,
+  "first": {
+   "access": "ORIGINALS",
+   "labels": "EXPOSED"
+  },
+  "second": {
+   "access": "ORIGINALS",
+   "labels": "POSSIBLE"
+  }
+ },
+ "primary": {
+  "Q-CROSS": {
+   "ALL": {
+    "n": 16,
+    "agree": 16,
+    "ci": [
+     0.794,
+     1.0
+    ],
+    "kappa": 1.0,
+    "table": {
+     "OUT_OF_SCOPE / OUT_OF_SCOPE": 2,
+     "UNDETERMINED / UNDETERMINED": 13,
+     "VIOLATED / VIOLATED": 1
+    }
+   },
+   "CONTROL": {
+    "n": 4,
+    "agree": 4,
+    "ci": [
+     0.398,
+     1.0
+    ],
+    "kappa": null,
+    "table": {
+     "UNDETERMINED / UNDETERMINED": 4
+    }
+   },
+   "MAIN": {
+    "n": 12,
+    "agree": 12,
+    "ci": [
+     0.735,
+     1.0
+    ],
+    "kappa": 1.0,
+    "table": {
+     "OUT_OF_SCOPE / OUT_OF_SCOPE": 2,
+     "UNDETERMINED / UNDETERMINED": 9,
+     "VIOLATED / VIOLATED": 1
+    }
+   }
+  },
+  "Q-END": {
+   "ALL": {
+    "n": 16,
+    "agree": 15,
+    "ci": [
+     0.698,
+     0.998
+    ],
+    "kappa": 0.771,
+    "table": {
+     "OUT_OF_SCOPE / OUT_OF_SCOPE": 2,
+     "UNDETERMINED / UNDETERMINED": 13,
+     "VIOLATED / UNDETERMINED": 1
+    }
+   },
+   "CONTROL": {
+    "n": 4,
+    "agree": 4,
+    "ci": [
+     0.398,
+     1.0
+    ],
+    "kappa": null,
+    "table": {
+     "UNDETERMINED / UNDETERMINED": 4
+    }
+   },
+   "MAIN": {
+    "n": 12,
+    "agree": 11,
+    "ci": [
+     0.615,
+     0.998
+    ],
+    "kappa": 0.76,
+    "table": {
+     "OUT_OF_SCOPE / OUT_OF_SCOPE": 2,
+     "UNDETERMINED / UNDETERMINED": 9,
+     "VIOLATED / UNDETERMINED": 1
+    }
+   }
+  }
+ },
+ "cause": {
+  "n": 16,
+  "agree": 13,
+  "ci": [
+   0.544,
+   0.96
+  ],
+  "kappa": 0.586,
+  "table": {
+   "DEVIATION / DEVIATION": 4,
+   "DEVIATION / UNDETERMINED": 2,
+   "UNDETERMINED / DEVIATION": 1,
+   "UNDETERMINED / UNDETERMINED": 9
+  }
+ },
+ "agreement": {
+  "FACT": {
+   "aligned": 62,
+   "AMBIGUOUS_ALIGNMENT": {
+    "groups": 1,
+    "first": 2,
+    "second": 1,
+    "pairs": 1
+   },
+   "only_first": 3,
+   "only_second": 38,
+   "extraction": 0.75,
+   "certainty": {
+    "n": 62,
+    "agree": 58,
+    "ci": [
+     0.843,
+     0.982
+    ],
+    "kappa": 0.847,
+    "range": [
+     0.937,
+     0.937
+    ]
+   },
+   "about": {
+    "n": 62,
+    "agree": 46,
+    "ci": [
+     0.615,
+     0.845
+    ],
+    "kappa": 0.633,
+    "range": [
+     0.73,
+     0.746
+    ]
+   },
+   "asserts": {
+    "n": 62,
+    "agree": 54,
+    "ci": [
+     0.761,
+     0.943
+    ],
+    "kappa": -0.051,
+    "range": [
+     0.873,
+     0.873
+    ]
+   }
+  },
+  "UNIT": {
+   "common": 16,
+   "AMBIGUOUS_ALIGNMENT": {
+    "groups": 0,
+    "first": 0,
+    "second": 0
+   },
+   "only_first": 0,
+   "only_second": 0,
+   "scope": {
+    "n": 16,
+    "agree": 16,
+    "ci": [
+     0.794,
+     1.0
+    ],
+    "kappa": 1.0,
+    "range": [
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "CONCLUSION": {
+   "Q-CROSS": {
+    "n": 14,
+    "agree": 14,
+    "ci": [
+     0.768,
+     1.0
+    ],
+    "kappa": 1.0,
+    "range": [
+     1.0,
+     1.0
+    ]
+   },
+   "Q-END": {
+    "n": 14,
+    "agree": 13,
+    "ci": [
+     0.661,
+     0.998
+    ],
+    "kappa": 0.0,
+    "range": [
+     0.929,
+     0.929
+    ]
+   }
+  },
+  "SUFFICIENCY": {
+   "Q-CROSS": {
+    "n": 1,
+    "agree": 0,
+    "ci": [
+     0.0,
+     0.975
+    ],
+    "kappa": 0.0,
+    "dropped": 13,
+    "range": [
+     0.0,
+     0.0
+    ]
+   },
+   "Q-END": {
+    "n": 0,
+    "agree": 0,
+    "ci": null,
+    "kappa": null,
+    "dropped": 14,
+    "range": null
+   }
+  },
+  "ATTRIBUTION": {
+   "Q-CROSS": {
+    "group": {
+     "n": 14,
+     "agree": 10,
+     "ci": [
+      0.419,
+      0.916
+     ],
+     "kappa": 0.0,
+     "range": [
+      0.714,
+      0.714
+     ]
+    },
+    "reason": {
+     "n": 14,
+     "agree": 10,
+     "ci": [
+      0.419,
+      0.916
+     ],
+     "kappa": 0.0,
+     "range": [
+      0.714,
+      0.714
+     ]
+    },
+    "dropped": 0
+   },
+   "Q-END": {
+    "group": {
+     "n": 14,
+     "agree": 10,
+     "ci": [
+      0.419,
+      0.916
+     ],
+     "kappa": 0.0,
+     "range": [
+      0.714,
+      0.714
+     ]
+    },
+    "reason": {
+     "n": 14,
+     "agree": 10,
+     "ci": [
+      0.419,
+      0.916
+     ],
+     "kappa": 0.0,
+     "range": [
+      0.714,
+      0.714
+     ]
+    },
+    "dropped": 0
+   }
+  }
+ },
+ "domain": {
+  "first": {
+   "MAIN": 10,
+   "CONTROL": 4
+  },
+  "second": {
+   "MAIN": 10,
+   "CONTROL": 4
+  },
+  "changes": {
+   "first": [
+    {
+     "item": "ITEM-09",
+     "denominator": 1,
+     "cause_changed": true,
+     "before": {
+      "in": false,
+      "ground": null,
+      "limits": [],
+      "cause": null
+     },
+     "after": {
+      "in": true,
+      "ground": "IN_SCOPE",
+      "limits": [],
+      "cause": "UNDETERMINED"
+     },
+     "reason": "HTTP/1.1 连接上一跳的报文边界；没有可读的陈述说明 D1 的限制适用",
+     "cause_why": "报告该现象的唯一位置没有读。第二轮依据 EVAL 摘录判为域外（D1-BOUNDARY）；本轮没有可读的陈述说明这条限制适用，按指南不能移出研究域，原因不明"
+    }
+   ],
+   "second": [
+    {
+     "item": "ITEM-09",
+     "denominator": 1,
+     "cause_changed": true,
+     "before": {
+      "in": false,
+      "ground": null,
+      "limits": [],
+      "cause": null
+     },
+     "after": {
+      "in": true,
+      "ground": "IN_SCOPE",
+      "limits": [],
+      "cause": "UNDETERMINED"
+     },
+     "reason": "没有读到任何内容，没有可登记的移出理由；方向与场景是占位，不代表判断",
+     "cause_why": "来源没有读"
+    }
+   ]
+  }
+ },
+ "faithfulness": {
+  "first": {
+   "found": 67,
+   "quotations": 67,
+   "not_found": []
+  },
+  "second": {
+   "found": 0,
+   "quotations": 0,
+   "not_found": []
+  }
+ },
+ "sufficiency": {
+  "formal": {
+   "status": "UNCHANGED",
+   "why": [
+    "a development experiment never moves the interval"
+   ],
+   "interval": {
+    "MAIN": {
+     "Q-CROSS": [
+      0,
+      3,
+      3
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "CONTROL": {
+     "Q-CROSS": [
+      0,
+      0,
+      0
+     ],
+     "Q-END": [
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  },
+  "diagnostic": {
+   "what": "as if every review at hand were valid; not a result",
+   "first": {
+    "Q-CROSS": [
+     0,
+     1,
+     1
+    ],
+    "Q-END": [
+     0,
+     1,
+     1
+    ]
+   },
+   "second": {
+    "Q-CROSS": [
+     0,
+     1,
+     1
+    ],
+    "Q-END": [
+     0,
+     0,
+     0
+    ]
+   },
+   "joint": {
+    "MAIN": {
+     "Q-CROSS": [
+      0,
+      1,
+      1,
+      1
+     ],
+     "Q-END": [
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    "CONTROL": {
+     "Q-CROSS": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "Q-END": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   }
+  }
+ },
+ "missing": {
+  "items": {
+   "first": [],
+   "second": [],
+   "both": []
+  },
+  "not_read": {
+   "first": [
+    "ITEM-01 Q-CROSS",
+    "ITEM-01 Q-END",
+    "ITEM-03 Q-CROSS",
+    "ITEM-03 Q-END",
+    "ITEM-04 Q-CROSS",
+    "ITEM-04 Q-END",
+    "ITEM-05 Q-CROSS",
+    "ITEM-06 Q-CROSS",
+    "ITEM-06 Q-END",
+    "ITEM-07 Q-END",
+    "ITEM-09 Q-CROSS",
+    "ITEM-09 Q-END",
+    "ITEM-10 Q-CROSS",
+    "ITEM-10 Q-END",
+    "ITEM-11 Q-CROSS",
+    "ITEM-11 Q-END",
+    "ITEM-13 Q-CROSS",
+    "ITEM-14 Q-END",
+    "ITEM-16 Q-CROSS",
+    "ITEM-16 Q-END"
+   ],
+   "second": [
+    "ITEM-01 Q-CROSS",
+    "ITEM-01 Q-END",
+    "ITEM-02 Q-CROSS",
+    "ITEM-02 Q-END",
+    "ITEM-03 Q-CROSS",
+    "ITEM-03 Q-END",
+    "ITEM-04 Q-CROSS",
+    "ITEM-04 Q-END",
+    "ITEM-05 Q-CROSS",
+    "ITEM-05 Q-END",
+    "ITEM-06 Q-CROSS",
+    "ITEM-06 Q-END",
+    "ITEM-07 Q-CROSS",
+    "ITEM-07 Q-END",
+    "ITEM-08 Q-CROSS",
+    "ITEM-08 Q-END",
+    "ITEM-09 Q-CROSS",
+    "ITEM-09 Q-END",
+    "ITEM-10 Q-CROSS",
+    "ITEM-10 Q-END",
+    "ITEM-11 Q-CROSS",
+    "ITEM-11 Q-END",
+    "ITEM-13 Q-CROSS",
+    "ITEM-13 Q-END",
+    "ITEM-14 Q-CROSS",
+    "ITEM-14 Q-END",
+    "ITEM-16 Q-CROSS",
+    "ITEM-16 Q-END"
+   ],
+   "both": [
+    "ITEM-01 Q-CROSS",
+    "ITEM-01 Q-END",
+    "ITEM-03 Q-CROSS",
+    "ITEM-03 Q-END",
+    "ITEM-04 Q-CROSS",
+    "ITEM-04 Q-END",
+    "ITEM-05 Q-CROSS",
+    "ITEM-06 Q-CROSS",
+    "ITEM-06 Q-END",
+    "ITEM-07 Q-END",
+    "ITEM-09 Q-CROSS",
+    "ITEM-09 Q-END",
+    "ITEM-10 Q-CROSS",
+    "ITEM-10 Q-END",
+    "ITEM-11 Q-CROSS",
+    "ITEM-11 Q-END",
+    "ITEM-13 Q-CROSS",
+    "ITEM-14 Q-END",
+    "ITEM-16 Q-CROSS",
+    "ITEM-16 Q-END"
+   ]
+  }
+ }
+}
