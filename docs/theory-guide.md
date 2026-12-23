@@ -391,6 +391,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 [`eb-ii-b-v1.md`](eb-ii-b-v1.md)：EB-II-B 报告，怎样复核「前提充分」与「前提不充分」。第 1 节是两种主张的举证责任，第 5 节是条件解释，第 9 节是进入独立重复编码的准入条件。给编码者的规范是 [`eb-coding-guide.md`](eb-coding-guide.md)。
 
 [`eb-ii-c1-v1.md`](eb-ii-c1-v1.md)：EB-II-C1 报告，冻结的方法契约。第 2 节是第三版格式，第 4、5 节是双编码实验与统计分析计划，第 8 节是冻结清单与准入条件的现状，第 10 节是冻结复审后的修正。数据在 `evidence/eb/round-4/`，检查程序是 `scripts/eb_bundle.py` 与 `scripts/eb_freeze.py`。
+
+[`eb-ii-c2-v1.md`](eb-ii-c2-v1.md)：EB-II-C2 报告，按批次补充。第 1、2 节是两名编码者共同使用的可读材料与受影响的条目（EB41，`eb-method/1.1`，已冻结），第 3 节是编码之前的接触。
 15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。再续 [`lr-v3.md`](lr-v3.md) 与这些工作逐条比较，第 5 节讲两种量词结构，第 8 节是 LC-31 允许的表述；定理在 `theories/LRBaseline.v`。[`lr-v4.md`](lr-v4.md) 用抽象解释回答 TD 与 JD 的开放问题，第 4、5 节是主要结果，第 8 节是建议；定理在 `theories/LRAbs.v`。[`lr-v5.md`](lr-v5.md) 讲多个局部理论怎样组织、联合评价与提取公共抽象，第 3 节讲标签何时就是答案，第 9 节区分数学与历史证据；定理在 `theories/LRHet.v`。[`lr-v6.md`](lr-v6.md) 回答多个不完整的理论联合起来多回答了什么，第 2 节讲增益，第 3 节讲冗余，第 7 节比较 D1 上的资产；定理在 `theories/LRComp.v`。
 
 ### 具体实现验证 IV
