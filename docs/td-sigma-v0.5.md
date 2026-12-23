@@ -44,3 +44,18 @@ IV-V-A 的结果（PR #590，分支 claude/iv-mi-consumption，docs/iv-v-a.md，
 S0 不能给出的：连接复用与多条连接、发送失败与重试、上游实际收到的字节（需要 S1）。这些情形下候选仍然未决。
 
 RA-7 更正：nginx 的请求组装已有机器证明（`Verif_pcr_main.body_pcr`，模型 SpecProxyRequest.v，桥接 BridgeProxyRequest.v，带前提）；缺的是发送到上游连接与连接复用。v0.5 的登记将按此改写 RA-7。
+
+## 证据登记更新（IV-V-A 验收后，PR #590 @9ddcad7）
+
+v0.4 的 RA-4（每次接受消耗字节）不再是 UNKNOWN；RA-3（nginx 的 Settled）改为有条件证明。v0.5 的正式登记按下表写，并保留每条的前提。
+
+| 独立证据 | nginx | HAProxy | 前提（适配层保留） |
+|---|---|---|---|
+| `Leaves` | 已证明（`ngx_leaves`） | 有条件（`hap_leaves`，QuietReports） | IV 的可信前提；QuietReports 的全部条件 |
+| `Consumes`（MI-1） | 已证明（`ngx_consumes`，带头部的请求） | 已证明（`hap_consumes`：IncOk、UNDO；`hap_quiet_consumes`：IncOk） | HTTP/0.9（`ngx_line09`）不在 `ngx_accepts` 内，TD 不把它当作接受 |
+| `Settled`（MI-2） | 已证明（`ngx_settled`：Calls；`ngx_settled_models`：RunTable，对任意固定配置） | 已证明，限 QuietReports（`hap_settled`） | 不推出不同配置之间行为相同；只比较两次接受 |
+| 完整多请求运行的存在性 | 未证明 | 未证明 | IV 只描述一个请求；“下一个请求从剩余字节读起”是 `TSIV.Reads` 自己的假设，不是 IV 定理 |
+| 写方边界（MI-3） | 待 TDS76 与用户决定 S0 | 待决定 | 保持 UNKNOWN |
+| 跳过字节的读（MI-4） | 未建立 | 未建立 | 保持 UNSUPPORTED |
+
+`accepted_reading` 给出的是扩展输入上的 `Reading` 关系，不推出扩展输入上存在新的接受运行；TSIV 不这样使用它。
