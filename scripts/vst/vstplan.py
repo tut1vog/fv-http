@@ -316,7 +316,7 @@ def same_inputs_origin(root, fps, max_back=DEFER_MAX_BACK):
 
 
 def github_run_in_flight(commit):
-    """The id of a ci.yml push run on main for commit that has not completed
+    """The id of a ci.yml run on main for commit that has not completed
     (other than this run), or None, also when GitHub cannot be asked."""
     import urllib.request
     repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
@@ -324,7 +324,7 @@ def github_run_in_flight(commit):
     me = os.environ.get("GITHUB_RUN_ID", "")
     if not (repo and token and re.fullmatch(r"[0-9a-f]{40}", commit or "")):
         return None
-    req = urllib.request.Request(f"{api}/repos/{repo}/actions/runs?head_sha={commit}&event=push&branch=main&per_page=50",
+    req = urllib.request.Request(f"{api}/repos/{repo}/actions/runs?head_sha={commit}&branch=main&per_page=50",
                                  headers={"Authorization": f"Bearer {token}",
                                           "Accept": "application/vnd.github+json"})
     try:

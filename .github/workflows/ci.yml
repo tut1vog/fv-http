@@ -1,17 +1,26 @@
-# A pull request gets one job of about a minute: did scripts/pr-check.py pass
-# on this content, and its checks that need no build.  The VST builds,
-# e2e/nginx and `validation` run on main after the merge; everything runs
-# again every day (docs/ci.md §10, §11).
+# Pull requests: `fast` always, every check of scripts/pr-check.py once the
+# pull request is ready for review (checks.yml), nothing in between.  main
+# moves by land.yml, which runs the same checks on the exact commit it then
+# pushes.  The VST builds, e2e/nginx and `validation` run on main after that;
+# everything runs again every day (docs/ci.md §10, §11).
 name: build
 on:
-  # Branches are checked through their pull request; main after each merge.
+  # A branch without a pull request into main runs nothing.
   push:
     branches: [main]
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   # Every check, reusing nothing (docs/ci.md): daily, by hand, at a release.
   schedule:
     - cron: '17 18 * * *'
+  # `before` is set by land.yml only: a push made with GITHUB_TOKEN starts no
+  # workflow, so it asks for the run that push would have had.
   workflow_dispatch:
+    inputs:
+      before:
+        description: Leave empty for a full run (land.yml gives the previous commit of main)
+        default: ''
   release:
     types: [published]
 
@@ -33,8 +42,7 @@ defaults:
     shell: nix develop --command bash -eo pipefail {0}
 
 jobs:
-  # All a pull request runs.  The record is the last commit of its branch, the
-  # second parent of the merge commit checked out here.
+  # Every pull request, drafts too: the group that needs no build.
   fast:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -48,9 +56,6 @@ jobs:
           fetch-depth: 0     # the EVAL anchors read the history
       - name: Checks that need no build
         run: python3 scripts/pr-check.py static --event pull_request --base HEAD^1
-      - name: The author's machine ran scripts/pr-check.py on this content
-        if: ${{ !cancelled() }}
-        run: python3 scripts/pr-check.py --verify "$(git rev-parse HEAD^2)"
 
   # Which VST targets this run builds (scripts/vst/vstplan.py, docs/ci.md).
   # A target is an nginx unit, haproxy/main, haproxy/h1 or curl/main; its
@@ -104,7 +109,7 @@ jobs:
       - name: Plan
         id: plan
         env:
-          EVENT: ${{ github.event_name }}
+          EVENT: ${{ inputs.before && 'push' || github.event_name }}
           REF: ${{ github.ref }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -140,83 +145,30 @@ jobs:
           fetch-depth: 0
       - id: scope
         env:
-          EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ inputs.before && 'push' || github.event_name }}
+          BEFORE: ${{ inputs.before || github.event.before }}
         run: python3 scripts/ci-scope.py --event "$EVENT" --base "$BEFORE" | tee -a "$GITHUB_STEP_SUMMARY"
 
-  # Full runs only, from here to `audit`: the groups of scripts/pr-check.py.
-
-  # Regression tests of the checkers themselves: no toolchain needed.
-  self-tests:
-    if: github.event_name != 'pull_request' && github.event_name != 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0     # test_ar_final.py replays recorded commits
-      - env:
-          EVENT: ${{ github.event_name }}
-        run: python3 scripts/pr-check.py self-tests --event "$EVENT"
-
-  # Build once, run the quick checks, save the cache for the jobs below.
-  build:
-    if: github.event_name != 'pull_request' && github.event_name != 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: cachix/install-nix-action@v31
-      # About 1.5 GB, of the 10 GB GitHub keeps per repository: only full
-      # runs on main save it, once per state of the sources, and prune-caches keeps the newest
-      # two.  A copy per commit and pull request evicted the VST toolchains and
-      # the e2e layers (docs/ci.md §12).
-      - uses: actions/cache/restore@v4
-        id: dune
-        with:
-          path: ~/.cache/dune
-          key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-src-${{ hashFiles('dune-project', 'theories/**', 'implementations/**', 'common/**', 'extraction/**', 'validation/**', 'tests/**', 'examples/**') }}
-          restore-keys: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
-      - name: Build proofs and extraction
-        id: compile
-        run: scripts/build.sh
-      - name: Regression corpus (scripts/pr-check.py)
-        env:
-          EVENT: ${{ github.event_name }}
-        run: python3 scripts/pr-check.py corpus --event "$EVENT"
-      - name: Trim the dune cache
-        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
-        run: dune cache trim --size=2GB
-      # The jobs below take the cache as an artifact of this run, which does
-      # not count towards the cache quota.
-      - name: Pack the dune cache for the jobs below
-        shell: bash
-        run: tar -cf - -C ~/.cache dune | zstd -q -T0 -o "$RUNNER_TEMP/dune-cache.tar.zst"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dune-cache
-          path: ${{ runner.temp }}/dune-cache.tar.zst
-          compression-level: 0
-          retention-days: 1
-          overwrite: true
-      # Saved even when a check above fails, if everything compiled: what was
-      # built is still valid.
-      - uses: actions/cache/save@v4
-        if: >-
-          ${{ !cancelled() && steps.compile.outcome == 'success' && steps.dune.outputs.cache-hit != 'true' &&
-          github.ref == 'refs/heads/main' }}
-        continue-on-error: true
-        with:
-          path: ~/.cache/dune
-          key: ${{ steps.dune.outputs.cache-primary-key }}
+  # Every group of scripts/pr-check.py (checks.yml): on a pull request that is
+  # ready for review, on the result of merging it into the current main, and
+  # in full runs.  A draft gets only `fast`.  Not after a landing: land.yml ran
+  # it on the same commit before main moved there.  A push to main that did
+  # not come from land.yml is checked here, after the fact.
+  checks:
+    if: >-
+      !inputs.before && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    uses: ./.github/workflows/checks.yml
+    permissions:
+      contents: read
+      actions: read
+    with:
+      event: ${{ github.event_name }}
+      base: ${{ github.event_name == 'push' && github.event.before || '' }}
 
   # Keep the newest two of main's large caches (docs/ci.md §12).  The rest
   # would push the toolchains out of the 10 GB quota.
   prune-caches:
-    needs: build
+    needs: checks
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -241,58 +193,23 @@ jobs:
             done
           done
 
-  # The other groups of scripts/pr-check.py, one job each: it lists the
-  # commands (docs/ci.md §10, §11).  All commands of a group run.
-  audit:
-    needs: build
-    if: github.event_name != 'pull_request' && github.event_name != 'push'
-    name: ${{ matrix.group }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      # scripts/closed-lib.sh: `axioms` checks the axioms of every constant at
-      # once; the other scripts only check that their names are among them.
-      CLOSED_BY: check-axioms
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [static, axioms, lines-1, lines-2, vacuous, records]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0     # the EVAL anchors and ar-ci.py read the history
-      - uses: cachix/install-nix-action@v31
-      - uses: ./.github/actions/restore-dune-cache
-      - name: Build (from the cache)
-        run: scripts/build.sh
-      # An entry of a freeze changed in place shows only against an older
-      # commit: three days, in case a daily run did not finish.
-      - name: ${{ matrix.group }}
-        env:
-          GROUP: ${{ matrix.group }}
-          EVENT: ${{ github.event_name }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          base=$(git rev-list -1 --first-parent --before='3 days ago' HEAD)
-          python3 scripts/pr-check.py "$GROUP" --event "$EVENT" --base "$base"
-
   # The executable checks against independent sources and real nginx, when
   # what they compare changed (scripts/ci-scope.py) and every day.
   validation:
-    needs: [scope, build]
-    # `build` is skipped on pushes
+    needs: [scope, checks]
+    # `checks` is skipped after a landing
     if: >-
       !cancelled() && needs.scope.outputs.validation == 'true' &&
-      (needs.build.result == 'success' || needs.build.result == 'skipped')
+      (needs.checks.result == 'success' || needs.checks.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
       - uses: ./.github/actions/restore-dune-cache
-        if: github.event_name != 'pull_request' && github.event_name != 'push'
+        if: ${{ !(github.event_name == 'push' || inputs.before) }}
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.before
         with:
           path: ~/.cache/dune
           key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-push
@@ -348,7 +265,7 @@ jobs:
     # On main, one build of a unit at a time: a newer push waits for the
     # running one and replaces any push still waiting.
     concurrency:
-      group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
+      group: ${{ (github.event_name == 'push' || inputs.before) && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
       cancel-in-progress: false
     strategy:
       fail-fast: false
@@ -377,19 +294,19 @@ jobs:
       # (vst-unit-v1-<slug>-<fingerprint>): a run waiting on the same inputs
       # takes it without waiting for that run's verdict job.
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push' && steps.fp.outputs.fp != ''
+        if: (github.event_name == 'push' || inputs.before) && steps.fp.outputs.fp != ''
         with:
           path: .vst-unit/nginx/${{ matrix.slug }}/${{ steps.fp.outputs.fp }}
           key: vst-unit-v1-${{ matrix.slug }}-${{ steps.fp.outputs.fp }}
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.before
         with:
           path: .vst-ledger/nginx
           key: vst-ledger-v1-nginx-${{ github.run_id }}-late
           restore-keys: vst-ledger-v1-nginx-
       - name: Verified since this run was planned?
         id: late
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.before
         shell: bash
         run: |
           mkdir -p .vst-ledger .vst-unit
@@ -462,7 +379,7 @@ jobs:
     # On main, one build of a unit at a time: a newer push waits for the
     # running one and replaces any push still waiting.
     concurrency:
-      group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
+      group: ${{ (github.event_name == 'push' || inputs.before) && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
       cancel-in-progress: false
     strategy:
       fail-fast: false
@@ -488,19 +405,19 @@ jobs:
       # (vst-unit-v1-<slug>-<fingerprint>): a run waiting on the same inputs
       # takes it without waiting for that run's verdict job.
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push' && steps.fp.outputs.fp != ''
+        if: (github.event_name == 'push' || inputs.before) && steps.fp.outputs.fp != ''
         with:
           path: .vst-unit/e2e/${{ matrix.slug }}/${{ steps.fp.outputs.fp }}
           key: vst-unit-v1-${{ matrix.slug }}-${{ steps.fp.outputs.fp }}
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.before
         with:
           path: .vst-ledger/e2e
           key: vst-ledger-v1-e2e-${{ github.run_id }}-late
           restore-keys: vst-ledger-v1-e2e-
       - name: Verified since this run was planned?
         id: late
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.before
         shell: bash
         run: |
           mkdir -p .vst-ledger .vst-unit
@@ -544,7 +461,7 @@ jobs:
       # cache that trusted runs on main write; scheduled, manual and release
       # runs compile everything.
       - uses: actions/cache/restore@v4
-        if: steps.late.outputs.reused != 'true' && github.event_name == 'push'
+        if: steps.late.outputs.reused != 'true' && (github.event_name == 'push' || inputs.before)
         with:
           path: /tmp/e2e-layers
           key: e2e-layers-v1-${{ runner.os }}-${{ hashFiles('flake.nix', 'flake.lock') }}-${{ github.run_id }}
@@ -552,7 +469,7 @@ jobs:
       - name: Build the units of e2e/units.txt, the fv-http closure and e2e/ in one kernel, then audit
         if: steps.late.outputs.reused != 'true'
         env:
-          E2E_LAYER_CACHE: ${{ github.event_name == 'push' && '/tmp/e2e-layers' || '' }}
+          E2E_LAYER_CACHE: ${{ (github.event_name == 'push' || inputs.before) && '/tmp/e2e-layers' || '' }}
           E2E_LAYER_OUT: /tmp/e2e-layers-new
         run: nix develop --impure .#nginx --command scripts/vst/build-target.sh "${{ matrix.target }}" /tmp/vst-out
       # IV79 (docs/iv-v8.md): nginx's own semantics, built on the units above
@@ -612,7 +529,7 @@ jobs:
     if: needs.vst-plan.outputs.haproxy != '[]'
     name: haproxy-unit (${{ matrix.name }})
     concurrency:
-      group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
+      group: ${{ (github.event_name == 'push' || inputs.before) && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
       cancel-in-progress: false
     strategy:
       fail-fast: false
@@ -638,19 +555,19 @@ jobs:
       # (vst-unit-v1-<slug>-<fingerprint>): a run waiting on the same inputs
       # takes it without waiting for that run's verdict job.
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push' && steps.fp.outputs.fp != ''
+        if: (github.event_name == 'push' || inputs.before) && steps.fp.outputs.fp != ''
         with:
           path: .vst-unit/haproxy/${{ matrix.slug }}/${{ steps.fp.outputs.fp }}
           key: vst-unit-v1-${{ matrix.slug }}-${{ steps.fp.outputs.fp }}
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.before
         with:
           path: .vst-ledger/haproxy
           key: vst-ledger-v1-haproxy-${{ github.run_id }}-late
           restore-keys: vst-ledger-v1-haproxy-
       - name: Verified since this run was planned?
         id: late
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.before
         shell: bash
         run: |
           mkdir -p .vst-ledger .vst-unit
@@ -713,7 +630,7 @@ jobs:
     if: needs.vst-plan.outputs.curl != '[]'
     name: curl-unit (${{ matrix.name }})
     concurrency:
-      group: ${{ github.event_name == 'push' && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
+      group: ${{ (github.event_name == 'push' || inputs.before) && format('vst-main-{0}', matrix.slug) || format('vst-{0}-{1}', github.run_id, matrix.slug) }}
       cancel-in-progress: false
     strategy:
       fail-fast: false
@@ -734,19 +651,19 @@ jobs:
       # (vst-unit-v1-<slug>-<fingerprint>): a run waiting on the same inputs
       # takes it without waiting for that run's verdict job.
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push' && steps.fp.outputs.fp != ''
+        if: (github.event_name == 'push' || inputs.before) && steps.fp.outputs.fp != ''
         with:
           path: .vst-unit/curl/${{ matrix.slug }}/${{ steps.fp.outputs.fp }}
           key: vst-unit-v1-${{ matrix.slug }}-${{ steps.fp.outputs.fp }}
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.before
         with:
           path: .vst-ledger/curl
           key: vst-ledger-v1-curl-${{ github.run_id }}-late
           restore-keys: vst-ledger-v1-curl-
       - name: Verified since this run was planned?
         id: late
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.before
         shell: bash
         run: |
           mkdir -p .vst-ledger .vst-unit
