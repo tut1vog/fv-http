@@ -119,8 +119,14 @@ H3	PCEvidHap.hap_contract_profile	stmt:DomH	premise	H10 H13	DomH: received write
 H8e	*	sec:*	contract	H8j H15 H8k1	the precondition of the function contract (memory layout, the h1m flags of the configuration): read as part of the contract at the call site (H8j) under the configuration (H15); the contracts of the five callees (te_ok, cl_ok, conn_ok, upg_ok, auth_ok) are H8k1
 H8k3	MachStage.body_head	sec:*	contract	H8j H15 H8k1	the preconditions of H8e (memory layout, configuration, the contracts of the five callees) and mcfg_ok
 H8k3	*	sec:OK	premise	H8k1	mcfg_ok: ccs_wf, ccs_len and ccs_bits of the parsers of field values; MachWit.wit_cfg gives an instance
+H8k7	MachBuf.body_fields	sec:*	contract	H8j H15 H8k1	the preconditions of H8e (memory layout, configuration, the contracts of the five callees), mcfg_ok and the alignment of *slp
+H8k7	*	sec:*	contract	H8j H15	the memory layout of H8e
+H8k9	*	sec:OK	premise	H8k1	mcfg_ok: ccs_wf, ccs_len and ccs_bits of the parsers of field values; MachIncWit.conn_cfg gives an instance
+H8k9	*	sec:Fl	premise	H15	m_fl g = FL0: the flags at the first call are those of the configuration (h1m_init_req with NO_PHDR and CLEAN_CONN_HDR)
+H8k9	*	sec:Hc	premise	H8k1	ccs_cnt: the parsers of Content-Length and Upgrade do not read the counters; MachIncWit.wit_cnt gives instances
 H8g	*	sec:*	contract	H8j H8k3 H8k8	the contracts of the body functions: the memory they are called with (H8j), the specifications of the six callees (H8k8), the stages meet StagesOk and HeadFit (MachStage.mach_ok, MachObs.mach_fit for the label machine: H8k3)
 H8l	*	sec:OK	generic	-	the header and trailer stages meet HapState.StagesOk; IVHapCand.cand_ok supplies it for the hand-written models, HapWit.toy_ok for a small stage; MachStage.mach_ok for the label machine of the C program (H8k3)
+H8l	*	sec:QOK	generic	-	QuietOk: a finished call on a run that rewrote nothing is a parse with the flags of a first call; MachCatch.mach_quiet_ok for the label machine (H8k9)
 H8l	*	sec:FIT	generic	-	HeadFit: the header stage leaves numbers that fit the C fields and never both body flags; HapBodyObs.toy_fit for a small stage, MachObs.mach_fit for the label machine of the C program (H8k3)
 H12m	*	stmt:IEnv	concl	-	the theorem proves IEnv closed backwards (EnvBack)
 H16	*	stmt:IEnv	premise	H10 H13	IEnv: received writes qw_ok (H13) and never gave up (H10)

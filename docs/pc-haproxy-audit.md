@@ -98,6 +98,8 @@ IV-III-B1（[`iv-hap-v2.md`](iv-hap-v2.md)）之后：H8k3 由 open 变为 machi
 
 IV-III-B2（[`iv-hap-v3.md`](iv-hap-v3.md)）之后：H8g 由 open 变为 machine；H8k4 缩小到 `h1_process_demux` 的调用与删除，H8k6 仍未完成（公共合同中错误的位置是过近似，IV-F37）；新增 open 行 H8k8（正文函数调用的六个函数）。
 
+IV-III-C1（[`iv-hap-v4.md`](iv-hap-v4.md)）之后：H8k7 由 open 变为 machine（返回时 C 内存中的起始行与字段）；新增 machine 行 H8k9（头部的增量语义）；H8k5 缩小到 C 的恢复路径与有改写的运行，原来要求的“改写是幂等的”不成立；H8k1 写明新的前提 `ccs_cnt`；`next_st` 的阅读从 H8k7 移到 H8k4。
+
 ## PC97：已有证明与源码清单的链接
 
 | 证据 | 覆盖的源码行 | 证明了什么 | 不证明什么 |

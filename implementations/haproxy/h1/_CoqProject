@@ -10,6 +10,8 @@ _model/HapObs.v
 _model/HapWit.v
 _model/HapBody.v
 _model/HapBodyObs.v
+_model/HapInc.v
+_model/HapIncObs.v
 Clight/hap_h1.v
 theories/Lib.v
 theories/Exec.v
@@ -48,5 +50,10 @@ theories/MachExt.v
 theories/MachRun.v
 theories/MachSim.v
 theories/MachStage.v
+theories/MachBuf.v
+theories/MachCnt.v
+theories/MachInc.v
+theories/MachCatch.v
 theories/MachObs.v
 theories/MachWit.v
+theories/MachIncWit.v
