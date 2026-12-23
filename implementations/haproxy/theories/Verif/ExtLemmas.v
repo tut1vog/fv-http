@@ -6,10 +6,10 @@ Require Import FvHap.Verif.Specs.
 Require Import FvHap.Verif.Classes.
 Require Import FvHap.Verif.Lib.
 Require FvHap.Model.Conv.
-Require FvHttp.Bytes FvHttp.HapReqLine FvHttp.HapChunked.
+Require HapFV.HapOct HapFV.HapChunk.
 
 (** The rest of the input from index [j]. *)
-Definition W (l : list byte) (j : Z) : FvHttp.Bytes.bytes := tobs (sublist j (Zlength l) l).
+Definition W (l : list byte) (j : Z) : HapFV.HapOct.octs := tobs (sublist j (Zlength l) l).
 
 Lemma W_cons l j : 0 <= j < Zlength l -> W l j = tob (Znth j l) :: W l (j + 1).
 Proof.
@@ -31,15 +31,15 @@ Proof.
 Qed.
 
 Lemma tob_is (c : byte) (b : Corelib.Init.Byte.byte) :
-  Byte.signed c = Z.of_nat (FvHttp.Bytes.bnat b) -> Z.of_nat (FvHttp.Bytes.bnat b) < 128 -> tob c = b.
+  Byte.signed c = Z.of_nat (HapFV.HapOct.oct_nat b) -> Z.of_nat (HapFV.HapOct.oct_nat b) < 128 -> tob c = b.
 Proof.
-  intros H Hb. apply FvHttp.Bytes.byte_eqb_eq. rewrite tob_eqb. apply Z.eqb_eq.
+  intros H Hb. apply HapFV.HapOct.oct_eqb_eq. rewrite tob_eqb. apply Z.eqb_eq.
   apply signed_ascii; [lia|exact H].
 Qed.
 
 Lemma tob_isnt (c : byte) (b : Corelib.Init.Byte.byte) :
-  Byte.signed c <> Z.of_nat (FvHttp.Bytes.bnat b) -> Z.of_nat (FvHttp.Bytes.bnat b) < 128 ->
-  FvHttp.Bytes.byte_eqb (tob c) b = false.
+  Byte.signed c <> Z.of_nat (HapFV.HapOct.oct_nat b) -> Z.of_nat (HapFV.HapOct.oct_nat b) < 128 ->
+  HapFV.HapOct.oct_eqb (tob c) b = false.
 Proof.
   intros H Hb. rewrite tob_eqb. apply Z.eqb_neq. intro X. apply H. apply signed_ascii; [lia|exact X].
 Qed.
@@ -64,9 +64,9 @@ Proof.
   rewrite Zlength_map, Zlength_cls, zext_byte, Int.signed_repr; pose proof (ub_range c); unfold ub in *; rep_lia.
 Qed.
 
-Definition spht (c : byte) := FvHttp.HapReqLine.hap_spht (tob c).
-Definition tok (c : byte) := FvHttp.HapReqLine.hap_tok (tob c).
-Definition ctl (c : byte) := FvHttp.HapChunked.hap_ctl (tob c).
+Definition spht (c : byte) := HapFV.HapOct.hc_spht (tob c).
+Definition tok (c : byte) := HapFV.HapOct.hc_tok (tob c).
+Definition ctl (c : byte) := HapFV.HapOct.hc_ctl (tob c).
 
 Lemma cls_spht_c c : Int.eq (Int.and (Int.repr (Znth (Byte.unsigned c) cls)) (Int.repr 8)) Int.zero = negb (spht c).
 Proof. apply cls_spht. apply ub_range. Qed.

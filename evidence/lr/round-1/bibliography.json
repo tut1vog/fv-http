@@ -40,14 +40,19 @@
   "year": 2000,
   "venue": "JACM 47(2), 361–416",
   "identifier": "DOI 10.1145/333979.333989",
-  "link": "https://doi.org/10.1145/333979.333989",
+  "link": "https://www.math.unipd.it/~ranzato/papers/jacm00.pdf",
   "direction": "抽象解释",
   "kind": "ORIGINAL",
-  "access": "METADATA_ONLY",
+  "access": "FULL_TEXT",
   "locations": [
-   "完备壳与完备核的存在性：经 LB-04 §2.2.3 与 LB-05 定理 2.1 转引"
+   "定义 3.2（输入域与输出域不同的完备性）",
+   "定理 4.3（连续时的刻画）与反例 4.4",
+   "定理 5.3（相对完备壳与核）",
+   "命题 5.5、例 5.6（只有单调性时核存在，壳可以不存在）",
+   "定理 5.10、引理 5.11（绝对完备壳与核的不动点刻画，至多 ω 步）",
+   "例 5.16（不动点完备壳可以不存在）"
   ],
-  "note": "全文未取得；本轮只使用两篇后续论文中的转述，没有核对原文定理编号"
+  "note": "作者主页上的稿本（55 页），按页面图像阅读第 3 至 5 节；定理编号以该稿本为准，没有与出版版逐页核对"
  },
  {
   "id": "LB-04",
@@ -537,5 +542,39 @@
    "README：经验证的唯一读法检查器与前缀证明"
   ],
   "note": "只读了 README"
+ },
+ {
+  "id": "LB-33",
+  "title": "Completeness in Abstract Interpretation: A Domain Perspective",
+  "authors": "R. Giacobazzi, F. Ranzato",
+  "year": 1997,
+  "venue": "AMAST 1997, LNCS 1349, 231–245",
+  "identifier": "DOI 10.1007/BFb0000474",
+  "link": "https://doi.org/10.1007/BFb0000474",
+  "direction": "抽象解释",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT",
+  "locations": [
+   "定理 4.4 单调函数的完备域对下确界封闭，故完备核（文中称 kernel）存在",
+   "定理 4.7 连续时完全完备域还对上确界封闭，故最小完全完备扩张存在"
+  ],
+  "note": "LB-03 的前身；作者机构库的扫描文字版；书目信息与 DOI 经 Crossref 核对"
+ },
+ {
+  "id": "LB-34",
+  "title": "Incompleteness of States w.r.t. Traces in Model Checking",
+  "authors": "R. Giacobazzi, F. Ranzato",
+  "year": 2005,
+  "venue": "arXiv 稿 v2；期刊版 Information and Computation 204(3), 2006",
+  "identifier": "arXiv cs/0404048",
+  "link": "https://arxiv.org/abs/cs/0404048",
+  "direction": "抽象解释",
+  "kind": "FOLLOW_UP",
+  "access": "FULL_TEXT",
+  "locations": [
+   "定理 2.1 重述 LB-03：连续函数族的完备壳与完备核存在，并由迭代给出",
+   "§2.2.3 仅单调时，完备壳可能不存在，完备核总存在"
+  ],
+  "note": "期刊卷期未另行核对"
  }
 ]

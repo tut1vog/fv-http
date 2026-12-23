@@ -1,0 +1,407 @@
+[
+ {
+  "id": "LK-41",
+  "claims": [
+   "LI-32"
+  ],
+  "sources": [
+   {
+    "ref": "LB-04",
+    "at": "§6.1，引理 6.1；推论 3.3"
+   },
+   {
+    "ref": "LB-34",
+    "at": "定理 3.1"
+   }
+  ],
+  "level": "SEPARATED",
+  "basis": "PROVED_HERE",
+  "relation": "引理 6.1 的壳在任意 Moore 族中取，只要求对交封闭；划分诱导的域还对补封闭。答案为 {0} 时壳不含 {1,2}，划分域含有。LB-34 定理 3.1 给出方向相同的提醒：否定不连续，对它的后向完备壳可以不存在",
+  "domain": "三个元素；答案为常量",
+  "missing": "—",
+  "mechanised": [
+   "LRServe.shell_char",
+   "LRServe.shell_not_part",
+   "LRServe.sat_domain"
+  ]
+ },
+ {
+  "id": "LK-42",
+  "claims": [
+   "LI-33",
+   "LI-34"
+  ],
+  "sources": [
+   {
+    "ref": "LB-04",
+    "at": "推论 3.3（划分域与对补的前向完备）"
+   }
+  ],
+  "level": "CONDITIONAL",
+  "basis": "PROVED_HERE",
+  "relation": "以预序 x ≤ y（x 满足的答案 y 都满足）为中介：壳再对并封闭就是 ≤ 的上集，划分域是由它对称化得到的等价类的饱和集。两者相等当且仅当 ≤ 对称。答案族对否定封闭且各答案双重否定稳定时，≤ 对称",
+  "domain": "任意集合上的任意答案族",
+  "missing": "壳本身（只对交封闭）与划分域相等还要求壳对并封闭；这一条在现有 Profile 上没有检查",
+  "mechanised": [
+   "LRServe.union_shell",
+   "LRServe.agree_iff",
+   "LRServe.shell_agree",
+   "LRServe.compl_agree"
+  ]
+ },
+ {
+  "id": "LK-43",
+  "claims": [
+   "LI-32"
+  ],
+  "sources": [
+   {
+    "ref": "LB-03",
+    "at": "定义 5.8，定理 5.10，引理 5.11"
+   }
+  ],
+  "level": "CONDITIONAL",
+  "basis": "PROVED_HERE",
+  "relation": "定理 5.10：操作连续时，从 ρ 出发反复加入 max{x | f(x) ≤ y} 并取交闭包，最大不动点就是绝对完备壳。取具体域为执行集合的幂集、f 为操作的直像，则 max 就是逆像，迭代结果是答案经全部操作序列取逆像后的交闭包，即 op_shell 的形式",
+  "domain": "操作是全操作；幂集按包含排序",
+  "missing": "直像的后向完备与逆像的前向完备之间的伴随关系只在文献中（LB-34 注 2.3），没有机械化；本仓库直接证明的是前向一侧的最小性",
+  "mechanised": [
+   "LRServe.op_shell"
+  ]
+ },
+ {
+  "id": "LK-44",
+  "claims": [
+   "LI-05"
+  ],
+  "sources": [
+   {
+    "ref": "LB-17",
+    "at": "定义 2"
+   }
+  ],
+  "level": "EXACT",
+  "basis": "PROVED_HERE",
+  "relation": "存在完整服务 M 的合法读方，当且仅当 M 唯一可译。读方知道输入何时结束",
+  "domain": "无空报文；成员关系可判定",
+  "missing": "无",
+  "mechanised": [
+   "LRServe.full_iff_code",
+   "LRServe.reopen_full",
+   "LRServe.hfull_code"
+  ]
+ },
+ {
+  "id": "LK-45",
+  "claims": [
+   "LI-06",
+   "LI-19"
+  ],
+  "sources": [
+   {
+    "ref": "LB-37",
+    "at": "第 486 页：延迟 0 的一类"
+   },
+   {
+    "ref": "LB-39",
+    "at": "章节摘要"
+   }
+  ],
+  "level": "EXACT",
+  "basis": "PROVED_HERE",
+  "relation": "存在完整服务 M 的 Stream 读方，当且仅当 M 是前缀码。把 Stream 放宽为「不用结尾信息」结论不变，所以失去的是结尾信息，不是前瞻长度",
+  "domain": "无空报文；成员关系可判定（只用于构造读方）",
+  "missing": "无",
+  "mechanised": [
+   "LRServe.stream_full_iff_prefix",
+   "LRServe.persist_prefix",
+   "LRServe.wdelay0"
+  ]
+ },
+ {
+  "id": "LK-46",
+  "claims": [
+   "LI-08",
+   "LI-10",
+   "LI-14"
+  ],
+  "sources": [
+   {
+    "ref": "LB-36",
+    "at": "定义（转述）"
+   },
+   {
+    "ref": "LB-37",
+    "at": "第 486–487 页，性质 4，例 3"
+   },
+   {
+    "ref": "LB-38",
+    "at": "第 246–247 页"
+   }
+  ],
+  "level": "INSTANCE",
+  "basis": "SUBSTITUTION",
+  "relation": "WDelay 就是有界解码延迟的定义（x·y·u = x′·z，y 为 d 条报文）；CDelay 就是逐码字的有限延迟。LI-10 是性质 4 的第一个包含，LI-14 与例 3 的作用相同",
+  "domain": "任意字节语言；允许无穷语言",
+  "missing": "例 3 的构造与这里不同，没有机械化原例",
+  "mechanised": [
+   "LRServe.wdelay0",
+   "LRServe.wdelay_cdelay",
+   "LRServe.graded_delay"
+  ]
+ },
+ {
+  "id": "LK-47",
+  "claims": [
+   "LI-09",
+   "LI-13"
+  ],
+  "sources": [
+   {
+    "ref": "LB-39",
+    "at": "章节摘要：按码字与按字母两种计法"
+   }
+  ],
+  "level": "SEPARATED",
+  "basis": "PROVED_HERE",
+  "relation": "文献已区分两种计法。字节有界推出报文有界；反过来，报文可以任意长，一条报文就能解决的歧义可能需要任意多个字节",
+  "domain": "无空报文",
+  "missing": "—",
+  "mechanised": [
+   "LRServe.bdelay_wdelay",
+   "LRServe.longs_no_byte_delay"
+  ]
+ },
+ {
+  "id": "LK-48",
+  "claims": [
+   "LI-12",
+   "LI-15",
+   "LI-16"
+  ],
+  "sources": [
+   {
+    "ref": "LB-38",
+    "at": "第 254 页；定理 3.7"
+   }
+  ],
+  "level": "SEPARATED",
+  "basis": "PROVED_HERE",
+  "relation": "PDelay 只要求每条无穷报文序列自己有界，比逐报文的有限延迟弱，比唯一可译强。文献讨论的相邻概念是无穷乘积意义下的码",
+  "domain": "无穷报文序列，不含不能分解的无穷字节流",
+  "missing": "—",
+  "mechanised": [
+   "LRServe.cdelay_pdelay",
+   "LRServe.staged_delay",
+   "LRServe.pdelay_code",
+   "LRServe.abb_no_delay"
+  ]
+ },
+ {
+  "id": "LK-49",
+  "claims": [
+   "LI-17",
+   "LI-18",
+   "LI-22"
+  ],
+  "sources": [
+   {
+    "ref": "LB-39",
+    "at": "章节摘要"
+   }
+  ],
+  "level": "CONDITIONAL",
+  "basis": "PROVED_HERE",
+  "relation": "经典在线解码器可以有正的延迟：先读后译，流结束时再清空缓冲。Stream 要求成功返回只依据所取的字节，相当于延迟 0。有限语言上，Stream 且完整服务的读方存在，当且仅当 IL 的零前瞻在线解码器存在",
+  "domain": "有限语言，视图取报文本身",
+  "missing": "无穷语言须另有精确的成员表（ILOnline.online_table_char）；带正延迟的在线解码器没有建模，因为它在结尾处的清空动作需要结尾信号",
+  "mechanised": [
+   "LRServe.stream_online",
+   "LRServe.persist_not_stream"
+  ]
+ },
+ {
+  "id": "LK-50",
+  "claims": [
+   "LI-20",
+   "LI-21"
+  ],
+  "sources": [
+   {
+    "ref": "LB-39",
+    "at": "章节摘要：有限前瞻"
+   }
+  ],
+  "level": "EXACT",
+  "basis": "PROVED_HERE",
+  "relation": "对满足首条报文服务的读方，「看声明的报文加 n 个字节」当且仅当语言有字节延迟 n。{a, ab, bb} 上每个这样的读方都需要无界的前瞻或输入的结尾",
+  "domain": "M 的流；较短的输入以整个输入为准",
+  "missing": "无；只对应「有限前瞻」这一说法，书中的正式定义没有读到",
+  "mechanised": [
+   "LRServe.look_iff",
+   "LRServe.abb_no_look"
+  ]
+ },
+ {
+  "id": "LK-51",
+  "claims": [
+   "LI-23",
+   "LI-24"
+  ],
+  "sources": [
+   {
+    "ref": "LB-19",
+    "at": "定义 2"
+   }
+  ],
+  "level": "SEPARATED",
+  "basis": "PROVED_HERE",
+  "relation": "声明的终点、消费的字节数与是否继续是三件事。编码理论中码字边界就是消费边界，没有这个区分。TD-α 的结局函数按声明的终点推进，看不到多取的字节；加上 Tight 才与记录一致",
+  "domain": "单连接，有限流",
+  "missing": "—",
+  "mechanised": [
+   "LRServe.over_read",
+   "LRServe.full_record"
+  ]
+ },
+ {
+  "id": "LK-52",
+  "claims": [
+   "LI-25",
+   "LI-26",
+   "LI-27"
+  ],
+  "sources": [
+   {
+    "ref": "LB-12",
+    "at": "定理 2；组件可接受环境"
+   },
+   {
+    "ref": "LB-13",
+    "at": "定义 4–8"
+   }
+  ],
+  "level": "CONDITIONAL",
+  "basis": "PROVED_HERE",
+  "relation": "合同只在「守约环境能把组件带到的状态」上才是必要的。完整服务时 M* 的每个边界都会走到，所以 HReads 必要；读方可以停止时，未走到的历史造成必要性失败。PR 554 把义务限制在走到的历史上，恢复了必要性",
+  "domain": "Lang M；各状态 Valid、Tight",
+  "missing": "LI-27 的定理在 PR 554 中，尚未合入 main。「限制到可达状态」是合同与不变式方法中的常见做法，没有找到以本形式陈述的定理，不给具体出处",
+  "mechanised": [
+   "LRServe.hfull_reads",
+   "LRServe.hfull_code",
+   "TDAlphaDef.hreads_not_needed"
+  ]
+ },
+ {
+  "id": "LK-53",
+  "claims": [
+   "LI-28"
+  ],
+  "sources": [
+   {
+    "ref": "LB-40",
+    "at": "定义 5，引理 6"
+   },
+   {
+    "ref": "LB-13",
+    "at": "定义 9"
+   }
+  ],
+  "level": "INSTANCE",
+  "basis": "SUBSTITUTION",
+  "relation": "读方合同取假设 A = M*。M ⊆ M′ 时以 M′ 为语言的读方合同假设更宽，支配以 M 为语言的合同，故 ReadsAll M′ 推出 ReadsAll M；写方一侧方向相反",
+  "domain": "读方无状态或带状态",
+  "missing": "保证「认定的终点正确」随输入而定，须取饱和形式才是标准的合同对；没有机械化到 LB-13 的类型",
+  "mechanised": [
+   "TDAlphaDef.guar_mono"
+  ]
+ },
+ {
+  "id": "LK-54",
+  "claims": [
+   "LI-29",
+   "LI-30"
+  ],
+  "sources": [
+   {
+    "ref": "LB-40",
+    "at": "定理 7：析取"
+   }
+  ],
+  "level": "SEPARATED",
+  "basis": "PROVED_HERE",
+  "relation": "GuarF 是「存在一个语言，写方与读方对它都守约」，是若干矩形的并，不是矩形。它对每一对组件取析取，不是合同格里对单个组件的析取",
+  "domain": "语言族 L_α",
+  "missing": "—",
+  "mechanised": [
+   "TDAlphaMulti.guarF_sound",
+   "TDAlphaMulti.guarF_rect",
+   "TDAlphaMulti.alpha_not_rect"
+  ]
+ },
+ {
+  "id": "LK-55",
+  "claims": [
+   "LI-31"
+  ],
+  "sources": [
+   {
+    "ref": "LB-40",
+    "at": "定理 7：合取"
+   },
+   {
+    "ref": "LB-13",
+    "at": "定义 10 的 Coq 形式 glb"
+   }
+  ],
+  "level": "SEPARATED",
+  "basis": "PROVED_HERE",
+  "relation": "两个读方合同的合取，假设是 M₁*∪M₂*；合并语言的合同，假设是 (M₁∪M₂)*，还包含混合的流。前者成立不推出后者。所以同时支持两个语言，不等于支持它们在一条连接上混用",
+  "domain": "反例中 M₁∪M₂ 唯一可译，另有读方能完整服务",
+  "missing": "—。另注：LB-13 正文定义 10 印作假设取交、保证取并，与其 Coq 定义及 LB-40 定理 7 相反，这里以后两者为准",
+  "mechanised": [
+   "LRServe.conj_not_mixed"
+  ]
+ },
+ {
+  "id": "LK-56",
+  "claims": [
+   "LC-31"
+  ],
+  "sources": [
+   {
+    "ref": "LB-41",
+    "at": "theorem_request_unique、theorem_chunked_unique、theorem_request_agree"
+   }
+  ],
+  "level": "ANALOGY",
+  "basis": "NONE",
+  "relation": "结论最接近的先例。它证明：其严格解析器接受的任意字节输入，接收方模型中的每个配置都给出同样的报文头终点与分帧方式，或者拒绝；分块正文的终点与内容同样唯一。req_unique 则比较任意两组 Profile 选择，双方都可以宽松，结论是整个请求等价、剩余字节相同。两者互不包含：前者覆盖若干偏离 RFC 的读法，后者不以严格解析器为基准",
+  "domain": "请求方向，单条报文",
+  "missing": "两个模型之间的翻译；对方的接收方模型标注为受信任；本轮没有运行 Verus",
+  "mechanised": []
+ },
+ {
+  "id": "LK-57",
+  "claims": [
+   "LC-24",
+   "LC-25"
+  ],
+  "sources": [
+   {
+    "ref": "LB-31",
+    "at": "message_boundary_length、message_boundary_chunked（README）"
+   },
+   {
+    "ref": "LB-41",
+    "at": "theorem_request_agree"
+   }
+  ],
+  "level": "ANALOGY",
+  "basis": "NONE",
+  "relation": "lean-http1 的往返定理说：规范写出的报文后接任意字节，读回的恰好是该报文与这些字节。由此可手工推出：规范写出的报文集合是前缀码。rfc_code 覆盖全部宽松文法，范围更大。verilith-http 的 theorem_request_agree 说报文头的解析只取决于已消费的字节，是报文头一级的 Stream",
+  "domain": "规范报文；报文头",
+  "missing": "按 README 与定理陈述判断；「往返推出前缀码」是人工推导，没有机械化",
+  "mechanised": []
+ }
+]

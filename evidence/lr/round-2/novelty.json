@@ -1,0 +1,147 @@
+{
+ "search_scope": "两轮共 34 个定向检索主题，没有系统的引用追踪",
+ "independent_review": "未进行；N3 及以上只是候选",
+ "assessments": [
+  {
+   "items": [
+    "LI-32",
+    "LI-33",
+    "LI-34"
+   ],
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N0",
+   "review_status": "SELF_ASSESSED",
+   "reason": "Moore 族、上集与饱和集都是标准对象；写出一致的充要条件是为了纠正第一轮的混淆",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-01",
+    "LI-02",
+    "LI-03",
+    "LI-04"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "由定义直接分析；价值在于把服务拆成可分别评价的几项",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-05",
+    "LI-06",
+    "LI-07",
+    "LI-08",
+    "LI-19"
+   ],
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "唯一可译与前缀码的经典内容；「没有结尾信息时前瞻无用」是短论证",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-09",
+    "LI-10",
+    "LI-11",
+    "LI-12",
+    "LI-13",
+    "LI-14",
+    "LI-15",
+    "LI-16",
+    "LI-37",
+    "LI-38"
+   ],
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N0",
+   "review_status": "SELF_ASSESSED",
+   "reason": "层次大体已知；PDelay 的表述与三个例子是自行构造的，没有核对是否已有同名概念",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-17",
+    "LI-18",
+    "LI-20",
+    "LI-21",
+    "LI-22"
+   ],
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "把读方接口与解码延迟对上；有限语言直接复用 IL",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-23",
+    "LI-24"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N2",
+   "review_status": "SELF_ASSESSED",
+   "reason": "区分声明边界与消费是领域问题；证明是初等的",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-25",
+    "LI-26",
+    "LI-27"
+   ],
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N2",
+   "review_status": "SELF_ASSESSED",
+   "reason": "可达性恢复必要性是常规现象；完整服务使可达性限制多余，是有用的领域判据",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-28",
+    "LI-29",
+    "LI-30",
+    "LI-31"
+   ],
+   "mathematics": "N1",
+   "mechanisation": "N1",
+   "domain": "N2",
+   "review_status": "SELF_ASSESSED",
+   "reason": "合同格的标准运算；混合流的反例对多方言部署有直接含义",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-35",
+    "LI-36"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N0",
+   "domain": "N0",
+   "review_status": "SELF_ASSESSED",
+   "reason": "逻辑常识",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LC-31"
+   ],
+   "mathematics": "UNASSESSED",
+   "mechanisation": "N2",
+   "domain": "N3",
+   "review_status": "CANDIDATE",
+   "reason": "收窄后的陈述：任意两组 RFC 允许的选择，都接受时给出等价的请求与相同的剩余字节，双方都可以是宽松配置。「一个严格解析器接受的报文，对一族接收方只有一种分帧」已有更早的公开证明（LK-56），不再作为候选的一部分",
+   "condition": "候选；须独立评审，并由熟悉两边模型的人核对 LK-56 的互不包含"
+  }
+ ],
+ "general_mathematics": [],
+ "general_mathematics_note": "本轮没有一般数学创新的主张"
+}

@@ -1,6 +1,6 @@
 # CI：增量的代码层证明
 
-本文说明 CI 中三个实现的 VST 证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`，[`vst-link.md`](vst-link.md)）怎样只构建输入变了的部分，以及为什么没有重新构建的结果在当前提交下仍然成立。其余检查（编译、公理、冻结、审计、登记表与文档）提交前在本地运行，CI 在 PR 上只核对通过记录和几项不需编译的检查，每日、手动与发布运行中全部重做一遍（第 11 节）。
+本文说明 CI 中三个实现的 VST 证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`，[`vst-link.md`](vst-link.md)）怎样只构建输入变了的部分，以及为什么没有重新构建的结果在当前提交下仍然成立。其余检查（编译、公理、冻结、审计、登记表与文档）合并到 main 之前在本地运行，CI 在 PR 上只核对通过记录和几项不需编译的检查，每日、手动与发布运行中全部重做一遍（第 11 节）。
 
 ## 1. 目标与指纹
 
@@ -20,7 +20,7 @@
 - 构建驱动：`scripts/vst/build-target.sh`、`scripts/vst/time.sh`；
 - nginx 单元：该单元在 `units.tsv` 中的全部行；它编译时放入 `theories/`、`c/` 的每个文件（`model`、`shared`、`unit`、`c`、`extract`、`meta` 角色），按实际内容求哈希；`Makefile`、`tools/build-unit.sh`、`tools/audit.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。某个文件的实际 sha256 与 `units.tsv` 记录的不同时，清单多一行 `mismatch`，指纹与任何以前的都不同（构建本身也会拒绝它）；
 - `e2e/nginx`：`implementations/nginx/e2e/` 与 `model/` 中 git 跟踪的全部文件；`e2e/closure.txt` 列出的每个 fv-http 源文件（`theories/`、`bridge/`）；`e2e/units.txt` 的每个单元在 `units.tsv` 中的全部行和它的全部复制文件（同 nginx 单元，含不符时的 `mismatch` 行）；`tools/build-e2e.sh`、`tools/check-e2e.py`、`tools/build-semantics.sh`、`layers.tsv`、`scripts/check-iv-layers.py`、`tools/nginx-src.sh`、`tools/nginx-src.sha256`。其他单元的 `units.tsv` 行不进清单（`build-e2e.sh` 只读这些单元的行），所以只改别的单元不会重建它；改主定理依赖的理论文件、七个单元之一、模型或 `e2e/` 都会；
-- haproxy、curl：实现目录中 git 跟踪的全部文件（`haproxy/main` 不含 `h1/`；`haproxy/h1` 含 `h1/`、`c/`、`scripts/`），以及 `_CoqProject` 或 `Makefile` 从 `theories/` 复制的 fv-http 模型文件。
+- haproxy、curl：实现目录中 git 跟踪的全部文件（`haproxy/main` 不含 `h1/`；`haproxy/h1` 含 `h1/`、`c/`、`model/`、`scripts/`），以及 `_CoqProject` 或 `Makefile` 从 `theories/` 复制的 fv-http 模型文件。
 
 不在清单里的文件改变，不会改变任何目标的构建：nginx 单元只编译 `units.tsv` 列出的文件；haproxy、curl 只复制 `_CoqProject`、`Makefile` 列出的模型文件，`Require` 了未列出的文件时构建会失败。`.github/workflows/ci.yml` 不在清单里，构建命令都在 `build-target.sh` 中，只有一处例外：`e2e-unit` 在它之后运行 `build-semantics.sh program`，失败时把该目标记为失败，不写账本。
 
@@ -86,7 +86,7 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 
 ### 整库公理检查
 
-`scripts/check-axioms.py` 对 `theories/`、`implementations/nginx/model` 与 `implementations/nginx/bridge` 的每一个常量检查公理。以前是对约一万三千条定理逐条 `Print Assumptions`，每条都重新遍历它依赖的全部证明；现在每批模块写成一个提到全部常量的项，只问一次，Rocq 对每个常量只访问一次。
+`scripts/check-axioms.py` 对 `theories/`、`implementations/nginx/model`、`implementations/nginx/bridge` 与 `implementations/haproxy/` 的 `model`、`bridge` 的每一个常量检查公理。以前是对约一万三千条定理逐条 `Print Assumptions`，每条都重新遍历它依赖的全部证明；现在每批模块写成一个提到全部常量的项，只问一次，Rocq 对每个常量只访问一次。
 
 - 常量名取自 Rocq 写在 `.vo` 旁边的 `.glob`，包括定义、归纳类型与嵌套模块中的定理，不靠源码文本猜测；`.glob` 中出现公理声明时直接失败。
 - `theories/` 一批，约 40 秒，内存约 1.1 GB。nginx 桥接按编译闭包的大小分成几批，依次运行，每批约一分钟，内存约 9 GB；全部一次加载会超过 16 GB 的 Runner。
@@ -144,7 +144,7 @@ PES 1.0 的冻结比对与依赖记录比对（`scripts/check-pes-frozen.sh`，�
 | `fast`：`pr-check.py` 的 `static` 组（只读源码与历史，不编译），并核对本地检查的通过记录 | 运行，约 1 分钟 | 不运行 | `static` 组在 `audit` 中运行 |
 | `vst-plan`、VST 目标、`nginx-e2e` 与四个汇总 | 不运行 | 输入没有验证过的目标 | 全部，不复用 |
 | `validation`（独立来源对照、真实 nginx 对照） | 不运行 | 输入改变时 | 运行 |
-| `build`、`self-tests`、`audit`（`pr-check.py` 的各组，每组一台） | 不运行，提交前在本地跑 | 不运行 | 运行，不复用 |
+| `build`、`self-tests`、`audit`（`pr-check.py` 的各组，每组一台） | 不运行，合并前在本地跑 | 不运行 | 运行，不复用 |
 
 - 没有设置分支保护。PR 上的 `fast` 通过就可以合并。
 - **main 变红时先修好，再合并下一个改到同一处的 PR。** VST、`nginx-e2e` 与 `validation` 的错误要到合并之后才看得到。改动这些目标输入的人在合并后查看那次 main 运行的结果，失败就马上修正或撤回。失败的目标不会写入账本，之后每次推送都会重新构建它，main 一直是红的，直到修好。
@@ -154,9 +154,11 @@ PES 1.0 的冻结比对与依赖记录比对（`scripts/check-pes-frozen.sh`，�
 - `nginx-unit` 同时最多 8 台，给其他运行留出 Runner。
 - 同一个 PR 推送新提交时，旧运行整体取消（工作流级 `concurrency`）；main 上同一目标同时只构建一次。后到的运行如果没有改这个目标，推迟给正在构建它的运行，不再排队；改了它的才排队（第 3 节）。
 
-## 11. 提交前在本地检查
+## 11. 合并到 main 之前在本地检查
 
-**能在本地自查的，提交前在本地跑完，不依赖 CI。** PR 都由开发者的机器发起，那里本来就编译过全部证明。一周的统计（2026-12-15 至 12-22）中，543 次 PR 运行有 44 次失败，其中只有 5 次是证明本身的问题（两次出在 VST），其余是名单和证据记录没同步、检查脚本出错、Runner 内存耗尽等。
+**研究分支随时推送，完整检查只在合并到 main 时要求。** 各研究线平时推送到自己的长期分支，只跑与改动相关的检查，不需要通过记录；到关键节点（[`CONTRIBUTING.md`](../CONTRIBUTING.md)）才合并最新的 main，跑一次完整检查，再合并。长期开着的 PR 在此之前显示 `fast` 失败是正常的，它表示还不能合并。
+
+**能在本地自查的，合并前在本地跑完，不依赖 CI。** PR 都由开发者的机器发起，那里本来就编译过全部证明。一周的统计（2026-12-15 至 12-22）中，543 次 PR 运行有 44 次失败，其中只有 5 次是证明本身的问题（两次出在 VST），其余是名单和证据记录没同步、检查脚本出错、Runner 内存耗尽等。
 
 先合并最新的 main，然后：
 
@@ -170,10 +172,9 @@ HEAD 不含最新的 main 时脚本直接停下，因为要检查的是合并后
 
 **通过记录与 hook。** 在没有未提交改动的工作区里全部通过后，脚本加一条空提交，说明里写着 `Pr-Check: tree <内容的哈希> on main <提交>`。之后内容一改，记录就不再对应，要重新检查。
 
-- `scripts/hooks/pre-push` 在推送分支时核对最后一条提交里的记录，没有或对不上就拒绝推送，并提示要运行的命令。它只读记录，不运行检查，所以推送不会变慢。
+- PR 上的 `fast` 用 `pr-check.py --verify` 核对最后一条提交里的记录，没有或对不上就失败，这样的 PR 不能合并。
+- `scripts/hooks/pre-push` 对直接推送到 `main` 的内容做同样的核对，没有记录就拒绝；推送其他分支时只提示，不拒绝。它只读记录，不运行检查，所以推送不会变慢。
 - Git 不会随克隆启用 hook。`scripts/build.sh`（`pr-check.py` 先调用它）在 `core.hooksPath` 没有设置时把它设为 `scripts/hooks`；也可以手动运行 `git config core.hooksPath scripts/hooks`。
-- 没有启用 hook 或用 `--no-verify` 跳过时，PR 上的 `fast` 用同一条命令（`pr-check.py --verify`）核对，仍然失败。
-- 还没做完、只想把分支存到远端时，用 `git push --no-verify`；开 PR 之前要补上检查。
 
 | 失败时 | 检查 |
 | --- | --- |
@@ -184,7 +185,7 @@ HEAD 不含最新的 main 时脚本直接停下，因为要检查的是合并后
 - 每日运行（UTC 18:17）用同一份清单在干净的机器上从头检查一遍，任何一项失败都让它失败。漏跑本地检查，或两个各自通过的 PR 合在一起才出错，最多晚一天发现。冻结条目被就地改写要与旧提交比较才看得出，所以每日运行的 EVAL 检查以三天前的 main 为基准。
 - `scripts/build.sh` 编译全部证明：`theories/` 用全部核；nginx 桥接中加载连接模型 `PCNgxConn` 的十几个文件各要 8 到 10 GB，每 12 GB 内存一个任务；其余桥接文件最多约 5.3 GB，每 6 GB 一个任务。直接 `dune build` 在 16 GB、4 核的机器上从零编译会耗尽内存。
 - 命令逐条运行，单条最多占约 9.5 GB 内存；检查器自测只用 Python，并行运行。
-- `scripts/test_pr_check.py` 核对：冻结与公理检查都会让脚本失败；每日运行包含每一组，PR 只有 `static` 组与通过记录；记录只对应它检查过的内容；hook 拒绝没有记录的分支；跳过与复用的条件。
+- `scripts/test_pr_check.py` 核对：冻结与公理检查都会让脚本失败；每日运行包含每一组，PR 只有 `static` 组与通过记录；记录只对应它检查过的内容；hook 拒绝没有记录的内容推送到 main，不拦其他分支；跳过与复用的条件。
 
 ## 12. 缓存配额
 

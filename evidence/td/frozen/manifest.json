@@ -1,0 +1,214 @@
+{
+ "schema": "td-frozen/1",
+ "version": "TD-α v1.0",
+ "status": "冻结候选：待研究负责人确认与 TD80 的 TD、JDC 验收；PR 554 的内容合并到 main 不代表冻结或验收，冻结提交在确认时登记",
+ "contract": "jdc-contract/1.1",
+ "report": "docs/td-v1.0.md",
+ "entry": [
+  "TDAlphaEntry.AlphaEvidence",
+  "TDAlphaEntry.decideAlpha",
+  "TDAlphaEntry.reportAlpha"
+ ],
+ "guarantee": "TDAlphaReach.GuarR",
+ "writer_contract": "TDAlphaDef.WritesAll",
+ "reader_contract": "TDAlphaReach.ReadsAllR",
+ "scope": "TDAlphaDef.InScope",
+ "family": "TDAlphaMulti.L_alpha",
+ "languages": [
+  "TDAlpha.GenMsg",
+  "TDAlpha.RfcMsg"
+ ],
+ "rules": [
+  {
+   "rule": "联合保证：读方在范围内，且某一个语言同时承载写方合同与读方合同",
+   "refs": [
+    "TDAlphaReach.GuarR",
+    "TDAlphaEntry.decideAlpha_guar"
+   ]
+  },
+  {
+   "rule": "逐语言结果与联合结果同时报告；联合结果为保证当且仅当某一语言为保证",
+   "refs": [
+    "TDAlphaEntry.reportAlpha",
+    "TDAlphaEntry.report_joint_alpha"
+   ]
+  },
+  {
+   "rule": "证据转换：只把确立证据沿 GenMsg ⊆ RfcMsg 推导到未知项（写方向上，读方向下）；域外与未表示的冲突报告为 Conflict",
+   "refs": [
+    "TDAlphaEntry.d_gen_r",
+    "TDAlphaEntry.d_rfc_w",
+    "TDAlphaEntry.derive_only_unknown",
+    "TDAlphaEntry.conflict_reported"
+   ]
+  },
+  {
+   "rule": "证据良构：域外与未表示在两个语言上一致",
+   "refs": [
+    "TDAlphaEntry.WellFormed",
+    "TDAlphaEntry.wf_no_conflict",
+    "TDAlphaEntry.decideAlpha_iff_wf"
+   ]
+  },
+  {
+   "rule": "证据补全：逐项按 TDAlphaDef.Completes；全历史合同的证据按 migrate 迁移",
+   "refs": [
+    "TDAlphaEntry.ACompletes",
+    "TDAlphaEntry.decideAlpha_stable",
+    "TDAlphaEntry.migrate"
+   ]
+  }
+ ],
+ "evidence_states": [
+  "ESTABLISHED",
+  "REFUTED",
+  "UNKNOWN",
+  "OUT_OF_SCOPE",
+  "UNREPRESENTED"
+ ],
+ "outputs": [
+  {
+   "output": "Guaranteed 或 Undecided",
+   "inputs": "五项证据",
+   "refs": [
+    "TDAlphaEntry.decideAlpha"
+   ]
+  },
+  {
+   "output": "原始证据、推导证据及来源、逐语言结果",
+   "inputs": "五项证据",
+   "refs": [
+    "TDAlphaEntry.reportAlpha"
+   ]
+  },
+  {
+   "output": "未确立的事实及其状态",
+   "inputs": "证据",
+   "refs": [
+    "TDAlphaDef.reasons"
+   ]
+  },
+  {
+   "output": "执行结局 Finished、Refused、Closed、Parted",
+   "inputs": "组件描述与写方报文（额外输入）",
+   "refs": [
+    "TDAlphaDef.explain"
+   ]
+  },
+  {
+   "output": "由执行记录可恢复：是否 Parted、是否 Finished、停止位置",
+   "inputs": "执行记录与报文条数",
+   "refs": [
+    "TDAlphaMulti.parted_record",
+    "TDAlphaReach.finished_record",
+    "TDAlphaReach.stop_position"
+   ]
+  }
+ ],
+ "environment": [
+  "EA-1",
+  "EA-2",
+  "EA-3",
+  "EA-4"
+ ],
+ "claims": [
+  "CS-01",
+  "CS-02",
+  "CS-03",
+  "CS-04",
+  "CS-05",
+  "CS-06",
+  "CS-07",
+  "CS-08",
+  "CS-09",
+  "CS-10",
+  "CS-12",
+  "CS-14",
+  "CS-15",
+  "CS-16",
+  "CS-20",
+  "CS-21",
+  "CS-22",
+  "CS-23",
+  "CS-24",
+  "CS-25",
+  "CS-26",
+  "CS-27",
+  "CS-28",
+  "CS-29",
+  "CS-30",
+  "CS-31",
+  "CS-33",
+  "CS-34",
+  "CS-35",
+  "CS-36",
+  "CS-37"
+ ],
+ "open": [
+  "CS-11",
+  "CS-13",
+  "CS-18",
+  "CS-19",
+  "CS-32",
+  "CS-38"
+ ],
+ "obligations": [
+  "IO-01",
+  "IO-02",
+  "IO-03",
+  "IO-04",
+  "IO-05",
+  "IO-06",
+  "IO-07",
+  "IO-08",
+  "IO-09",
+  "IO-10",
+  "IO-11",
+  "IO-12",
+  "IO-13",
+  "IO-14",
+  "IO-15",
+  "IO-16",
+  "IO-17"
+ ],
+ "limitations": [
+  "一写一读、一条连接，按 EA-1 至 EA-4",
+  "只有两个语言，都在已形式化的请求片段上；RFC 转写只核对了十项",
+  "任何有限语言族都不完整（合成读方上证明）",
+  "没有「不安全」一值；合同被否定不推出系统不安全",
+  "解释给不出 Q-CROSS、报文来源与拒绝和关闭的区别（后者只在有组件描述时）",
+  "合同成立性的判定只有弱排中律方向的限制，算法可判定性没有结论",
+  "组件表示义务 17 项没有一项 PROVED；不作任何真实实现安全声明"
+ ],
+ "change_rules": [
+  "新增报文语言",
+  "改变正式读方或写方合同",
+  "改变联合保证规则",
+  "改变解释含义或引入新的额外输入",
+  "放宽适用域",
+  "改变可能影响评价结论的证据转换规则"
+ ],
+ "evidence_updates": "补充既有命题的证明与实现证据，登记为证据更新，候选定义不变",
+ "files": {
+  "theories/TDAlpha.v": "8c840ccd6ed725321dcdb8a23b320cb610497e76d6f727c561b451933f9dea04",
+  "theories/TDAlphaDef.v": "2e899d91e50b02f9e4a5cb2acf6b88fabd33d7b25e6bbe7cb7cdcb0146765074",
+  "theories/TDAlphaMulti.v": "1b694df46fca8eb1c0dc4358393ebb25b1da50f91ebc3d886a4b3c85f0696982",
+  "theories/TDAlphaReach.v": "775a4ed04d6406c25282c3a87752dd57c0acbdc88ac33ea8cfad7377f2523cf5",
+  "theories/TDAlphaEntry.v": "5083826b81cb6a32736964ac266102272ef427e82463c38c7fd26bbecc806c8c",
+  "theories/TDContract.v": "fbb4a9e8184352c54c2decbb285f2077c0e135d18b413be9369bf525589e2528",
+  "theories/TDLayer.v": "c9b4553f0afa0b9febf1279f005c581134642b7cba13b2350a35e5b88ee74346"
+ },
+ "partial": [
+  "CS-17"
+ ],
+ "shared_modules": {
+  "modules": [
+   "Abnf",
+   "Bytes",
+   "Grammar",
+   "JCComp",
+   "Spec"
+  ],
+  "note": "不在本清单中计算散列；它们的变化由各自的基线与冻结检查负责，影响 TD-α 时须重新审查"
+ }
+}

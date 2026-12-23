@@ -17,6 +17,9 @@
   - JD-II-A (docs/jd-ii-a-v1.md): every cell of the sufficiency matrix and
     every interface has one of the five values and points to theorems that
     exist or to registered obligations; every obligation is in the report.
+  - JD-D08: the decisions on OQ-10 to OQ-14 (docs/jd-eb-decisions-v1.md) are
+    the same in JD, in the JDC registry and contract, and in the EB trace
+    (decisions(), tested by scripts/test_check_jd.py).
 """
 import collections, hashlib, json, os, re, subprocess, sys
 
@@ -152,6 +155,81 @@ def projection(suite):
     return len(runs), exact, bad
 
 
+REG, CONTRACT, EBREQ, DECDOC = ("evidence/jd/candidates/registry.json", "docs/jdc-contract-v1.md",
+                                "evidence/eb/round-1/requirements.json", "docs/jd-eb-decisions-v1.md")
+TASKS = {"ET-VERDICT": "RQ-03", "ET-EXPLAIN": "RQ-23"}
+CLASSES = {"E": None, "E_apart": "E", "E_cond": None, "E_cond_apart": "E_cond"}
+CONDITIONS = ["SEMANTICS", "GROUND", "NON_CIRCULAR", "SATISFIABLE", "SCOPE"]
+RESOLVES = {"OQ-10": "CF-02", "OQ-11": "CF-03"}       # the conflicts of EB that a decision settles
+
+
+def decisions(opens, reqs, reg, eb, read):
+    """JD-D08: one decision, the same everywhere. read(p) is the text of a file or None."""
+    out = []
+    rq = {r["id"]: r for r in reqs}
+    ebr = {r["id"]: r for r in eb["requirements"]}
+    doc = read(DECDOC) or ""
+    for q in opens:
+        i, st, d = q["id"], q.get("status"), q.get("decision")
+        if st not in (None, "OPEN", "待裁决", "DECIDED"):
+            out.append(f"{i}: status {st}")
+        if (st == "DECIDED") != bool(d):
+            out.append(f"{i}: a decision, and only a decided question, has one")
+        if st == "待裁决" and ebr.get(i, {}).get("status") not in (None, "PENDING"):
+            out.append(f"{i}: pending in JD, not in the EB trace")
+        if not d:
+            continue
+        if not (d.get("option") and d.get("date") and d.get("text") and d.get("rules")):
+            out.append(f"{i}: the decision needs option, date, text and rules")
+        for r in d.get("rules", []):
+            if r not in rq:
+                out.append(f"{i}: the decision names {r}, which is not a requirement")
+            elif i not in rq[r]["refs"]:
+                out.append(f"{r}: does not refer back to {i}")
+            if r not in ebr:
+                out.append(f"{r}: not traced by EB")
+        if d.get("record") != DECDOC or i not in doc or f"选项 {d.get('option')}" not in doc and f"{d.get('option')}：" not in doc:
+            out.append(f"{i}: not recorded in {DECDOC}")
+        if ebr.get(i, {}).get("status") == "PENDING":
+            out.append(f"{i}: decided in JD, still pending in the EB trace")
+        cf = ebr.get(RESOLVES.get(i), {})
+        if i in RESOLVES and cf.get("resolution", {}).get("state") != "RESOLVED":
+            out.append(f"{RESOLVES[i]}: {i} is decided, the conflict is not resolved in the EB trace")
+    decided = {q["id"] for q in opens if q.get("status") == "DECIDED"}
+    if "OQ-10" in decided:
+        for t, r in TASKS.items():
+            if r not in rq or t not in rq[r]["statement"]:
+                out.append(f"{r}: does not say it is the rule of {t}")
+    c, text = reg["contract"], read(CONTRACT) or ""
+    first = text.split("\n", 1)[0]
+    if c["version"] not in first:
+        out.append(f"{CONTRACT}: its title is not {c['version']}")
+    for h in c.get("history", []):
+        if h.get("doc") and h["version"] not in ((read(h["doc"]) or "").split("\n", 1)[0]):
+            out.append(f"{h['doc']}: not the text of {h['version']}")
+    if c.get("base") and c["base"] not in [h["version"] for h in c.get("history", [])]:
+        out.append(f"contract: the base {c['base']} is not kept in the history")
+    tasks = {t["id"]: t for t in reg["explanation_interface"].get("tasks", [])}
+    if decided >= {"OQ-10"} and {k: t.get("rule") for k, t in tasks.items()} != TASKS:
+        out.append("registry: the two tasks and their rules")
+    cls = {x["id"]: x.get("subset_of") for x in reg.get("evidence_classes", [])}
+    if decided >= {"OQ-11", "OQ-14"} and cls != CLASSES:
+        out.append("registry: the four evidence classes and their inclusions")
+    conds = [x["id"] for x in reg.get("conditional_admission", [])]
+    if "OQ-14" in decided:
+        if conds != CONDITIONS:
+            out.append("registry: the five conditions of a conditional explanation")
+        for k in CONDITIONS:
+            if k not in rq.get("RQ-27", {}).get("statement", "") or k not in text:
+                out.append(f"{k}: not in RQ-27 and the contract")
+    for k in [*TASKS, *CLASSES]:
+        if decided >= {"OQ-10", "OQ-11", "OQ-14"} and k not in text:
+            out.append(f"{CONTRACT}: no {k}")
+    if "OQ-11" in decided and "OQ-11" not in next((g["note"] for g in reg["grades"] if g["id"] == "G-SAME"), ""):
+        out.append("G-SAME: the grade does not carry the decision on OQ-11")
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     errs = []
@@ -214,6 +292,15 @@ def main(argv=None):
     for name in ("rehearsal/suite.json",):
         for e in J.check_suite(load(D + name)):
             err(f"{name}: {e}")
+
+    def read(p):
+        if not os.path.isfile(path(p)):
+            return None
+        with open(path(p), encoding="utf-8") as f:
+            return f.read()
+    derr = decisions(opens, reqs, load(REG), load(EBREQ), read)
+    errs.extend(derr)
+    ndec = sum(q.get("status") == "DECIDED" for q in opens)
 
     nproj, nexact, perr = projection(load(D + "rehearsal/suite.json"))
     errs.extend(perr)
@@ -297,7 +384,7 @@ def main(argv=None):
     for i in ids:
         if i not in text:
             err(f"{i} is in no document")
-    print("\n".join("check-jd: " + e for e in errs) if errs else f"check-jd: {len(ids)} records, {len(counts)} counts, {len(result)} pilot cases, {len(cells)} matrix cells, {len(suff['interfaces'])} interfaces, {len(scells)} system cells, {nproj} records projected (Exact: {nexact[True]} hold, {nexact[False]} fail, {nexact[None]} unsettled): ok")
+    print("\n".join("check-jd: " + e for e in errs) if errs else f"check-jd: {len(ids)} records, {len(counts)} counts, {len(result)} pilot cases, {len(cells)} matrix cells, {len(suff['interfaces'])} interfaces, {len(scells)} system cells, {nproj} records projected (Exact: {nexact[True]} hold, {nexact[False]} fail, {nexact[None]} unsettled), {ndec} decisions: ok")
     return 1 if errs else 0
 
 

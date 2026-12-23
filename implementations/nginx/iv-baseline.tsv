@@ -1,8 +1,11 @@
-# IV-F27: the files of nginx's implementation semantics, for the research lines that use it (docs/iv-final.md).
-# file <TAB> layer <TAB> SHA-256 of the code without comments, spaces normalised.
-# Written by scripts/check-iv-layers.py --baseline VERSION, which also checks it.
+# The files of nginx's implementation semantics, for the research lines that use it (docs/iv-final.md).
+# file <TAB> layer <TAB> SHA-256: of a Rocq file, the code with comments and blanks outside string
+# literals normalised; of a source file, its bytes.
+# Written by scripts/check-iv-layers.py --baseline VERSION or --rehash, which also checks it.
+# algorithm: how the hashes are computed.  version: the implementation semantics.
+# algorithm 2
 # version 1.0
-implementations/nginx/bridge/IVNgxAgent.v	semantics	a1807a3ff134f59d75b1ace492d47157399de0baf676d8a4ab34d7757c62299f
+implementations/nginx/bridge/IVNgxAgent.v	semantics	d02159c03158bc8dfd2acb88b8c0df123d3e59bafd04981a94d6fc7e2046b1af
 implementations/nginx/bridge/IVNgxCaller.v	semantics	015303a890bb5f8d0b6d5df80475f083b4917dffcc232ba358fcfe526ce29dd3
 implementations/nginx/bridge/IVNgxCallerRun.v	observation	6c15ce5316873e8472561cd3fff2222704f720b2c4f8b391b371f0cae35fa5c8
 implementations/nginx/bridge/IVNgxReqState.v	semantics	67ab20e186b7e6c07f196c747d1ed0958ff31ae92651a8ca7a1b7f4c62d83b86
@@ -24,7 +27,7 @@ implementations/nginx/model/SpecBodyCaller.v	model	27d5e1d96e914de37cd367d4b79f7
 implementations/nginx/model/SpecChunked.v	model	3e9e9b398bef464b9e8845194e1aa14127eb68f1d7600b2bc454d8578a141aeb
 implementations/nginx/model/SpecConnType.v	model	492707c4076b876a8744146907b52cc0936719acf5f5aaf7e9771ff20014175a
 implementations/nginx/model/SpecHash.v	model	558d135a13024885ab95a8bb45903beaf6ad5241c2ee3ad8086454a9f5eb24c0
-implementations/nginx/model/SpecHeader.v	model	23973978d3d31277c5ffb848f999ed917a526d0dfe7a6b791b426e1d31e7cbfc
+implementations/nginx/model/SpecHeader.v	model	ff87a4dabf1105fc1ace64dc1e9d11c40cc8276def29408877437c9cc230f9f5
 implementations/nginx/model/SpecHeaderCaller.v	model	41d14d22ff90349b18a1e0ecee4932eaf0d77d2845b8fc51595cd8995840e3bd
 implementations/nginx/model/SpecHeadersIn.v	model	2e4e5fd16e3225c6faa1c1aa55b12966235ac25118ae14d3e6a2eefc6cd7efca
 implementations/nginx/model/SpecHost.v	model	20924d4095e9aa24abf1c02b635573fbd29a40ecc18f1c6195b74966074cb527
@@ -37,6 +40,6 @@ implementations/nginx/model/SpecProcessHost.v	model	7237fe2e21f9c89a6932dc36b5b5
 implementations/nginx/model/SpecProcessLine.v	model	c7bb922b58984a1be7f01ba3213dc60fe8a6681df6b8c9d1a6fd94f966efaff2
 implementations/nginx/model/SpecProcessLineMove.v	model	79caba51a0168d641c6f925e7d592f03cd2d9fc42b2632f7aac5cdfc7fc87ba1
 implementations/nginx/model/SpecProcessLineOk.v	model	e5ae658bf7771d6cdb44d2ea783742f23684f840e54c74422a768deecc3ddec7
-implementations/nginx/model/SpecRequestLine.v	model	698b5f9cd9b0bad4f9ce4ad481bd2e31240dd279c8bb8b37f0e31adb44040bf5
-implementations/nginx/model/SpecRequestLineProps.v	model	b05a3345dff1fbc0e883de01122ac65c6cf4d8a34476613678f95569d87105c6
+implementations/nginx/model/SpecRequestLine.v	model	53023a731577e4fe8b06629eb4235c49e30f0a572d6b951c62ebb8601d65226e
+implementations/nginx/model/SpecRequestLineProps.v	model	00e7223c9fe6c16e2209887813f1d042f00e83c618dc6c77dafda7462da2e7bb
 implementations/nginx/model/SpecTarget.v	model	ef6a3b972deb24504ea40c87f4db062d23eafb792b718b42f80783f46cf50692

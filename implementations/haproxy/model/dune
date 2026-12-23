@@ -1,0 +1,5 @@
+; HAProxy's implementation semantics and observations, with no FvHttp (docs/iv-hap-v1.md).
+; The VST and Clight proofs in ../theories and ../h1 compile these same files with Rocq 9.1.1.
+(rocq.theory
+ (name HapFV)
+ (theories Stdlib))

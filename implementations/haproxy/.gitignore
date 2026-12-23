@@ -1,4 +1,6 @@
 _fvhttp/
+_model/
+_bridge/
 Makefile.coq
 Makefile.coq.conf
 *.vo
@@ -9,3 +11,6 @@ Makefile.coq.conf
 .lia.cache
 .nia.cache
 .Makefile.coq.d
+Makefile.semantics
+Makefile.semantics.conf
+.Makefile.semantics.d

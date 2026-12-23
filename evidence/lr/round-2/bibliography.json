@@ -1,0 +1,158 @@
+[
+ {
+  "id": "LB-35",
+  "title": "Complete Abstract Interpretations made Constructive",
+  "authors": "R. Giacobazzi, F. Ranzato, F. Scozzari",
+  "year": 1998,
+  "venue": "MFCS 1998, LNCS 1450",
+  "identifier": "DOI 10.1007/BFb0055786",
+  "link": "https://www.math.unipd.it/~ranzato/papers/mfcs98.pdf",
+  "direction": "抽象解释",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "定理 4.1、4.2（相对）",
+   "定理 4.4（绝对完备扩张与核的不动点刻画）"
+  ],
+  "note": "LB-03 的会议版，与定理 5.10 对应"
+ },
+ {
+  "id": "LB-36",
+  "title": "Finite Decipherability of Weakly Prefix Codes",
+  "authors": "R. M. Capocelli",
+  "year": 1983,
+  "venue": "Colloquia Mathematica Societatis János Bolyai 42, 175–184",
+  "identifier": "—",
+  "link": "https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/0786-11.pdf",
+  "direction": "编码",
+  "kind": "ORIGINAL",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "有限解码延迟 p 的定义：w·x·u = v·y（w、v ∈ C，x ∈ C^p，u 为任意词，y ∈ C*）推出 w = v"
+  ],
+  "note": "链接是转述该定义并给出出处的数理解析研究所讲究录文章；原文未取得"
+ },
+ {
+  "id": "LB-37",
+  "title": "On infinitary finite length codes",
+  "authors": "L. Staiger",
+  "year": 1986,
+  "venue": "RAIRO Informatique théorique 20(4), 483–494",
+  "identifier": "ITA_1986__20_4_483_0",
+  "link": "https://www.numdam.org/item/ITA_1986__20_4_483_0.pdf",
+  "direction": "编码",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "第 483–484 页：无穷乘积意义下的码",
+   "第 486 页式 (2)、(3)：逐码字的有限延迟，统一的有界延迟，延迟按码字计；延迟 0 的一类就是前缀码",
+   "性质 4（第 487 页）：有界延迟 ⊆ 有限延迟 ⊆ 无穷乘积意义下的码",
+   "例 3（第 489–490 页）：有限而无界的延迟"
+  ],
+  "note": "公式在摘录中损坏，量词按上下文与 LB-38 互相核对"
+ },
+ {
+  "id": "LB-38",
+  "title": "Codes and infinite words",
+  "authors": "J. Devolder, M. Latteux, I. Litovsky, L. Staiger",
+  "year": 1994,
+  "venue": "Acta Cybernetica 11(4), 241–256",
+  "identifier": "actcybern 3432",
+  "link": "https://cyber.bibl.u-szeged.hu/index.php/actcybern/article/view/3432/3417",
+  "direction": "编码",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT_VIA_SUMMARY",
+  "locations": [
+   "第 246–247 页：有限与有界解码延迟；二者在正则情形等价，一般不等价",
+   "定理 3.7：正则码的四个等价条件",
+   "第 254 页：{ab^n c^n d} ∪ {a} ∪ b*c，a 没有有限延迟"
+  ],
+  "note": "本轮三个分离例子与文中例子的作用相同，构造不同"
+ },
+ {
+  "id": "LB-39",
+  "title": "Codes and Automata，第 5 章 Deciphering delay",
+  "authors": "J. Berstel, D. Perrin, C. Reutenauer",
+  "year": 2010,
+  "venue": "Cambridge University Press，199–224",
+  "identifier": "DOI 10.1017/CBO9781139195768",
+  "link": "https://www.cambridge.org/core/books/codes-and-automata/deciphering-delay/00F3E2DB35E16C4643161D9E016573F5",
+  "direction": "编码",
+  "kind": "TEXTBOOK",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "章节摘要：有限解码延迟的码可以用有限前瞻从左到右译出；延迟可按码字（verbal）或按字母（literal）计"
+  ],
+  "note": "只读到出版社的章节摘要"
+ },
+ {
+  "id": "LB-40",
+  "title": "A Generic Model of Contracts for Embedded Systems",
+  "authors": "A. Benveniste, B. Caillaud, R. Passerone",
+  "year": 2007,
+  "venue": "INRIA RR-6214；arXiv 稿",
+  "identifier": "arXiv 0706.1456",
+  "link": "https://arxiv.org/abs/0706.1456",
+  "direction": "合同",
+  "kind": "ORIGINAL",
+  "access": "FULL_TEXT",
+  "locations": [
+   "第 3 节：典范形式",
+   "定义 5（支配），引理 6",
+   "定理 7：合取 (A₁∪A₂, G₁∩G₂)，析取 (A₁∩A₂, G₁∪G₂)，均取典范形式",
+   "定义 8、引理 10：并行组合与合取"
+  ],
+  "note": "直接检索原文"
+ },
+ {
+  "id": "LB-41",
+  "title": "verilith-http 0.1.0",
+  "authors": "verilith（crates.io 软件包）",
+  "year": 2026,
+  "venue": "crates.io，2026-11-27 发布",
+  "identifier": "verilith-http 0.1.0",
+  "link": "https://docs.rs/verilith-http/0.1.0/verilith_http/",
+  "direction": "HTTP 形式化",
+  "kind": "SOFTWARE",
+  "access": "FULL_TEXT",
+  "locations": [
+   "src/unique.rs：theorem_request_unique",
+   "src/unique_chunked.rs：theorem_chunked_unique",
+   "src/lemmas.rs：theorem_request_ext、theorem_request_agree",
+   "src/rfc.rs：接收方模型 Recipient，标注为受信任"
+  ],
+  "note": "读了发布包中的定理陈述与模型，没有运行 Verus，没有核对证明"
+ },
+ {
+  "id": "LB-42",
+  "title": "stdhttp-verify",
+  "authors": "eumemic（GitHub 仓库）",
+  "year": 2026,
+  "venue": "GitHub",
+  "identifier": "github.com/eumemic/stdhttp-verify",
+  "link": "https://github.com/eumemic/stdhttp-verify",
+  "direction": "HTTP 形式化",
+  "kind": "SOFTWARE",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "检索结果中的一句简介：对 Lean 自带 HTTP/1.1 服务器的差分测试与证明"
+  ],
+  "note": "两次抓取都因限流失败，内容未读"
+ },
+ {
+  "id": "LB-43",
+  "title": "zttp PR #289：Prove QUIC varint, packet number, and HTTP/1.1 framing with Dafny",
+  "authors": "Kludex（GitHub 仓库）",
+  "year": 2026,
+  "venue": "GitHub",
+  "identifier": "github.com/Kludex/zttp/pull/289",
+  "link": "https://github.com/Kludex/zttp/pull/289",
+  "direction": "HTTP 形式化",
+  "kind": "SOFTWARE",
+  "access": "METADATA_ONLY",
+  "locations": [
+   "检索结果中的标题"
+  ],
+  "note": "抓取因限流失败，内容未读"
+ }
+]

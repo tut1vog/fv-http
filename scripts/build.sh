@@ -7,7 +7,7 @@
 # Run inside `nix develop`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# the hook that keeps unchecked branches from being pushed (CONTRIBUTING.md)
+# the hook that keeps unchecked content from being pushed to main (CONTRIBUTING.md)
 if [ -z "${CI:-}" ] && [ -z "$(git config core.hooksPath || true)" ]; then git config core.hooksPath scripts/hooks || true; fi
 kb=$(awk '/^MemTotal/ { print $2 }' /proc/meminfo 2>/dev/null || true)
 [ -n "$kb" ] || kb=$(( $(sysctl -n hw.memsize 2>/dev/null || echo 17179869184) / 1024 ))
