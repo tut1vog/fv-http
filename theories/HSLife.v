@@ -19,16 +19,24 @@
       nondeterministic and may keep whatever state it likes.  The stateless
       [ReqFwd.backend] of HS-I to HS-III-A is the special case [fun_reader]
       with [St = unit].
-    - [CommitsComplete] (HS51, HS58): the one obligation.  On a prefix of a
-      stream of complete requests (an [Arrival]), a commit only happens
-      when a complete request has arrived, and it consumes exactly that
-      request.  This is RFC 9110 6.1's notion of a complete message (all
-      the bytes the framing indicates have arrived) read as a condition on
-      commits; it says nothing about stability of accepts under later
-      bytes.
-    - [y_boundary] (HS59): from that obligation alone - no [PrefixStable],
-      no [BoundaryOn], no determinism, no statelessness - every reachable
-      state has consumed exactly the first [k] requests of the sender.  The
+    - [CommitsComplete] (HS51, HS58): the obligation this file uses.  Read
+      it precisely: on a prefix of a stream of complete requests (an
+      [Arrival]), *when a commit happens* the bytes it consumes are exactly
+      one complete request of the domain, and what is left over is kept as
+      the remainder ([u = x ++ rest] with [P x]).  That is more than "a
+      complete request has arrived": it also fixes the remainder.  Its
+      normative content is RFC 9110 6.1's notion of a complete message (all
+      the bytes the framing indicates have arrived) plus the
+      back-to-back reading of a persistent connection; it says nothing
+      about stability of accepts under later bytes, and its derivation from
+      the RFC is open (HS-O10).
+    - [y_boundary] (HS59): from that obligation alone - [PrefixStable],
+      [BoundaryOn], determinism and statelessness are not premises of it -
+      every reachable state has consumed exactly the first [k] requests of
+      the sender.  (This is not a claim that the obligation implies
+      [BoundaryOn]: the two quantify over different inputs and over
+      different recipient shapes; what holds is the restricted form
+      [commits_complete_boundary_on_arrivals].)  The
       premature-accept case is excluded by prefix uniqueness of complete
       requests ([frames_prefix_unique]), which is a fact about the RFC
       framing, not an extra assumption.
@@ -167,6 +175,15 @@ Proof.
     cbn [y_ends] in Hne;
     [exfalso; exact (Hne eq_refl)|exfalso; exact (Hne eq_refl)
     |exists m, t, b; reflexivity|exfalso; exact (Hne eq_refl)].
+Qed.
+
+(** HS54, HS-F26: and a commit adds exactly one read message. *)
+Lemma y_commit_ends ws rd s m t b s' :
+  YStep ws rd s (YCommit m t b) s' ->
+  exists e, y_ends s' = y_ends s ++ [e] /\ length (y_ends s') = S (length (y_ends s)).
+Proof.
+  intros Hstep. inversion Hstep; subst.
+  eexists. split; [reflexivity|]. cbn [y_ends]. rewrite length_app. cbn [length]. lia.
 Qed.
 
 (** ** HS59: the boundary invariant, from [CommitsComplete] alone *)
@@ -471,6 +488,22 @@ Proof.
   intros Hw.
   apply (reader_commits_complete SpecSends (be_spec q) spec_sends_nonempty);
     [exact (proj1 (be_spec_xreader q Hw))|exact (be_spec_rest_stable q)].
+Qed.
+
+(** HS-F24: the converse, restricted.  [CommitsComplete] does *not* imply
+    [HSRecv.BoundaryOn] as stated - the two quantify over different inputs
+    ([BoundaryOn] over every suffix, this one over arrivals only) and over
+    different recipient shapes.  On the inputs both speak about, and for a
+    function recipient, it does give the boundary property. *)
+Lemma commits_complete_boundary_on_arrivals (P : bytes -> Prop) be :
+  (forall x, P x -> SpecFrames x) -> CommitsComplete P (fun_reader be) ->
+  forall x y m t b rest, P x -> Arrival P (x ++ y) ->
+    be (x ++ y) = Some (m, t, b, rest) -> rest = y.
+Proof.
+  intros HPf Hcc x y m t b rest Hx HA He.
+  destruct (Hcc tt (x ++ y) m t b rest tt HA He) as (x' & Hx' & Ex).
+  pose proof (complete_prefix_eq x y x' rest (HPf x Hx) (HPf x' Hx') Ex) as E.
+  subst x'. symmetry. exact (app_inv_head x y rest Ex).
 Qed.
 
 (** A genuinely stateful recipient in the class: it keeps a counter beside
