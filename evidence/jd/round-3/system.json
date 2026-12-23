@@ -570,7 +570,7 @@
  "revision": "2026-12-22：交叉评审 JD-F11–F13。T0-6 改为 OPEN；R3 分成已证存在与双重否定两行，R2 分成显式列表与覆盖两行；R4 限定为任意枚举；近似系统的搜索改为 CONDITIONAL。原文见 PR #530 的 710b016。",
  "status": "JD-II-B 正式阶段性闭合（研究负责人 2026-12-22，JD-F11–F15 通过验收），不展开 JD31–JD40",
  "lr_feedback": {
-  "source": "docs/lr-v4.md、docs/lr-v5.md",
+  "source": "docs/lr-v4.md、docs/lr-v5.md、docs/lr-v6.md",
   "ruled": "研究负责人 2026-12-23（LR-III-A 交叉评审，PR 564）",
   "entries": [
    {
@@ -666,11 +666,72 @@
      "LRHet.each_joint_iff"
     ],
     "affects": []
+   },
+   {
+    "id": "LE-20",
+    "round": "round-6",
+    "ruling": "ACCEPTED",
+    "jd": "联合解释分四层登记并写明停在哪一层：LV-14 各自有解释、LV-15 接口相容、LV-16 有共同对象、LV-17 所有共同解释一致",
+    "scope": "「所有解释一致」必须同时给出一个共同解释，否则真空成立（LRComp.certain_vacuous）；三个以上的理论要给出整体的共同对象，逐对有共同对象推不出全体有（LRComp.pairwise_not_all），成链时逐对接口相容也不够（LRComp.weak_chain），投影一致才够（LRComp.strong_chain）。即使有全局取值，也要另证有合法执行实现它（LRHet.realizable_iff 的前提）。数学层次与证据维度（事实来源、独立性、事实完整度、历史结论可信程度）分开登记，共同对象存在不自动成为历史解释，后者按 RQ-23 至 RQ-27",
+    "refs": [
+     "LRComp.levels",
+     "LRComp.certain_vacuous",
+     "LRComp.pairwise_not_all",
+     "LRComp.weak_chain",
+     "LRComp.strong_chain",
+     "LRHet.realizable_iff",
+     "LRComp.http_interface"
+    ],
+    "affects": []
    }
   ],
   "sources": [
    "evidence/lr/round-4/decisions.json",
-   "evidence/lr/round-5/decisions.json"
+   "evidence/lr/round-5/decisions.json",
+   "evidence/lr/round-6/decisions.json"
   ]
+ },
+ "gain_criterion": {
+  "ruled": "研究负责人 2026-12-23（LR-III-C 交叉评审，PR 572）",
+  "status": "ADOPTED",
+  "statement": "候选比较时，联合理论族对每个成员的严格增益按 LRComp.gain_iff 判定：理论族非空，且对每个成员 i 都有另一个成员 j 与对象 d，d 在 j 的回答范围内而不在 i 的回答范围内。每项严格增益给出这样的见证（LE-15）",
+  "nonempty": "LRComp.Gain 本身要求理论族非空（LR-F30），空族不算有严格增益",
+  "regions": [
+   {
+    "id": "GR-APPLY",
+    "what": "适用范围"
+   },
+   {
+    "id": "GR-ANSWER",
+    "what": "确定回答范围"
+   },
+   {
+    "id": "GR-SAFE",
+    "what": "安全保证范围"
+   },
+   {
+    "id": "GR-QUESTION",
+    "what": "解释问题范围"
+   },
+   {
+    "id": "GR-HISTORY",
+    "what": "历史案例解释范围"
+   }
+  ],
+  "rules": [
+   "五种范围分别计算、分别报告，不合并；没有增加安全判定范围的理论仍可能增加解释范围",
+   "历史案例解释范围的增益只在 ET-EXPLAIN 的证据上计算（RQ-23 至 RQ-27），不由数学回答范围推出",
+   "严格互补不说明不存在一个单独理论达到联合能力（LRComp.d1_one_number），也不说明任何单个抽象都达不到；后者不作为研究目标",
+   "LRComp.prune 给出的是包含意义下不可再删的子族，不一定基数最小、唯一、成本最低或保持解释内容（LRComp.irreducible_not_smallest）"
+  ],
+  "refs": [
+   "LRComp.Gain",
+   "LRComp.gain_iff",
+   "LRComp.prune",
+   "LRComp.irreducible_not_smallest",
+   "LRComp.d1_gain",
+   "LRComp.d1_one_number"
+  ],
+  "contract": "jdc-contract/1.2 不变：五种范围增益是比较报告的内容，不是新的提交字段或比较维度"
  }
 }

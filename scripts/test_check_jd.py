@@ -126,7 +126,9 @@ class LRFeedback(unittest.TestCase):
         for word, f in (("LR addresses", lambda s, l: s["lr_feedback"]["entries"].pop()),
                         ("LR records", lambda s, l: e(s, "LE-08").update(ruling="ACCEPTED")),
                         ("not JD's", lambda s, l: e(s, "LE-07")["affects"].append("TO-05")),
-                        ("a scope", lambda s, l: e(s, "LE-06").update(scope=""))):
+                        ("a scope", lambda s, l: e(s, "LE-06").update(scope="")),
+                        ("the five regions", lambda s, l: s["gain_criterion"]["regions"].pop()),
+                        ("non-empty family", lambda s, l: s["gain_criterion"].pop("nonempty"))):
             with self.subTest(word):
                 self.assertIn(word, self.errors(f))
 

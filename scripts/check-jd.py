@@ -230,7 +230,8 @@ def decisions(opens, reqs, reg, eb, read):
     return out
 
 
-LRDEC = ["evidence/lr/round-4/decisions.json", "evidence/lr/round-5/decisions.json"]
+GAIN_REGIONS = ["GR-APPLY", "GR-ANSWER", "GR-SAFE", "GR-QUESTION", "GR-HISTORY"]
+LRDEC = ["evidence/lr/round-4/decisions.json", "evidence/lr/round-5/decisions.json", "evidence/lr/round-6/decisions.json"]
 
 
 def lr_feedback(sysm, lr, text, ref):
@@ -257,6 +258,17 @@ def lr_feedback(sysm, lr, text, ref):
                 out.append(f"{i}: affects {a}, which is not JD's")
         if i not in text:
             out.append(f"{SYSDOC}: {i} is not in the report")
+    g = sysm.get("gain_criterion")
+    if g:
+        if [x["id"] for x in g["regions"]] != GAIN_REGIONS:
+            out.append("gain_criterion: the five regions")
+        if "LRComp.gain_iff" not in g["refs"] or not g.get("nonempty"):
+            out.append("gain_criterion: LRComp.gain_iff and the non-empty family")
+        for r in g["refs"]:
+            ref("gain_criterion", r)
+        for i in GAIN_REGIONS:
+            if i not in text:
+                out.append(f"{SYSDOC}: {i} is not in the report")
     return out
 
 
