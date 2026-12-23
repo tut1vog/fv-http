@@ -2852,6 +2852,16 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSL2R.skip_sd` | 跳过 v0.6 那一请求内容的任何偏差，使（nginx 前端、该后端、strict）不满足 SD | 偏差 d 跳过 POST /x 的内容 |
 | `TSL2R.sd_contrast` | 同一前端下，RFC 后端满足 SD，这样的 d 不满足 | 同上 |
 
+## 共同陈述 TD-L2-II-B
+
+见 [`td-sigma-l2-ii-b.md`](td-sigma-l2-ii-b.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2B.excess_refutes` | 读方从一组写出读出的请求多于写出的条数，则这一写方类与后端不满足 `Refine.NoSmuggle` | 写出属于该类 |
+| `TSL2B.l21_excess`、`l22_excess`、`l23_excess`、`l24_excess` | 四个见证在 `CompStream.mstream` 上读出两条，对照（有的话）读出一条 | 固定实例 |
+| `TSL2B.l24_shape` | 只含 L2-4 见证写出的类与 nginx 后端不满足 NoSmuggle | 固定写出 |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
@@ -3212,6 +3222,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SpecUpstream.w1_all` | 区间恰好覆盖整条流 | 同上；每次尝试都写完 |
 | `SpecUpstream.ustar_sends` | 从源码读出的发送机器，每条连接都满足 MI3-P1 | 机器与 C 一致靠人工审查 |
 | `SpecUpstream.next_needed`、`SpecUpstream.length_free` | 去掉 MI3-P1 的第三部分，分段不成立；分段不涉及声明长度 | 见证 |
+
+## HTTP 标准安全性 HS-IV-A（HS81–HS90）
+
+见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProto.proto_recv_lenient` | 把全部容错选择都打开（`ws_colon` 除外）的接收方在族内 | — |
+| `HSProto.proto_framing` | 形式化 RFC 接收方族的成员满足 `BoundaryOn` 与 `RestStable` | 族成员资格（含 `ws_colon` 为假） |
+| `HSProto.proto_in_h1v8` | 冻结协议域的每条执行都是 H1-v8 执行 | 域成员资格 |
+| `HSProto.hs_proto_no`、`HSProto.hs_proto_not_yes` | 冻结协议执行域上的 NO，**定义里不含任何安全条件** | 域成员资格 |
+| `HSProto.hs_proto_nonvacuous` | 两跳、每跳两条请求、全部读入后提交两次的执行在域内且无走私 | 具体实例 |
+| `HSProto.be_half_not_boundary` | 每五字节切一刀的分帧函数违反分帧义务 | 具体实例 |
+| `HSProto.cs_half_reach`、`HSProto.proto_model_permits_violation` | 同一执行模型里，违反分帧义务的分帧函数可达一个观察不满足 `HopSI` 的状态：模型本身不预设结论 | 具体实例 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
