@@ -1,0 +1,189 @@
+{
+ "schema": "eb-materials/1",
+ "date": "2026-12-23",
+ "version": "eb-method/1.1",
+ "what": "EB41：第一份与第二份编码共同使用的材料范围。在任何编码开始之前登记；texts.json 登记取得了什么，本文件登记编码时能读什么",
+ "states": {
+  "FULL": {
+   "class": "已完整阅读",
+   "what": "全文读完"
+  },
+  "SECTIONS": {
+   "class": "取得但没有读完",
+   "what": "只读完了列出的章节；章节之外的内容按没有读处理"
+  },
+  "BLOCKED": {
+   "class": "取得但没有读完",
+   "what": "阅读时被本环境的安全检查拦下；不重试，不换方式读取"
+  },
+  "NOT_ATTEMPTED": {
+   "class": "取得但没有读完",
+   "what": "本轮没有尝试阅读"
+  },
+  "NOT_OBTAINED": {
+   "class": "未取得",
+   "what": "没有取得文本"
+  }
+ },
+ "rules": [
+  "只按可读范围编码：事实、引文与位置只能取自 FULL 的文本，或 SECTIONS 列出的章节",
+  "报告该现象的任一位置不在可读范围内时，与之有关的缺失原因写 NOT_READ；不得推断原文没有相应陈述",
+  "SRC_SILENT 只能在报告该现象的全部来源都是 FULL 时作主要原因；只读了相关章节时，主要原因写 NOT_READ，SRC_SILENT 可以列为次要原因",
+  "两名编码者使用同一份可读范围；第二编码者也不读本文件之外的部分",
+  "报告同时公布原始样本覆盖率（登记的 16 个条目）与可读材料覆盖率（下列 coverage）",
+  "以后取得更多可读材料时另立版本分析，本轮结果保留作比较基础"
+ ],
+ "sources": [
+  {
+   "source": "SRC-K2021",
+   "state": "BLOCKED",
+   "sections": [],
+   "why": "取得了文本；阅读时被本环境的安全检查拦下。按研究负责人的裁决不重试，也不换方式读取"
+  },
+  {
+   "source": "SRC-K2025",
+   "state": "SECTIONS",
+   "sections": [
+    "The Expect complexity bomb",
+    "The 0.CL deadlock",
+    "Breaking the 0.CL deadlock",
+    "Converting 0.CL into CL.0 with a double-desync",
+    "0.CL desync via vanilla Expect - T-Mobile"
+   ],
+   "why": "读完了这些章节；「0.CL desync via obfuscated Expect - Gitlab」只读了开头，不算读完"
+  },
+  {
+   "source": "SRC-NODE-2022-07",
+   "state": "SECTIONS",
+   "sections": [
+    "CVE-2022-32215 节"
+   ],
+   "why": "读完了与样本有关的公告条目；同页其他条目与样本无关"
+  },
+  {
+   "source": "SRC-NODE-2022-09",
+   "state": "SECTIONS",
+   "sections": [
+    "improper fix for CVE-2022-32215 节",
+    "CVE-2022-32213 bypass via obs-fold mechanic 节"
+   ],
+   "why": "同上"
+  },
+  {
+   "source": "SRC-CVE-2022-32215",
+   "state": "SECTIONS",
+   "sections": [
+    "containers.cna.descriptions"
+   ],
+   "why": "读了描述、问题类型与参考链接；受影响版本列表没有逐条读"
+  },
+  {
+   "source": "SRC-HDHUNTER",
+   "state": "SECTIONS",
+   "sections": [
+    "5.2.4",
+    "5.2.5",
+    "5.3.2",
+    "5.3.4"
+   ],
+   "why": "读完了这些小节"
+  },
+  {
+   "source": "SRC-K2022",
+   "state": "SECTIONS",
+   "sections": [
+    "Varnish",
+    "Apache",
+    "Server-side",
+    "MITM-powered",
+    "Detecting connection-locked CL.TE",
+    "Detect"
+   ],
+   "why": "读完了报告样本现象的这些章节，其余章节没有读"
+  },
+  {
+   "source": "SRC-KLEIN2020",
+   "state": "FULL",
+   "sections": [],
+   "why": "全文读完"
+  },
+  {
+   "source": "SRC-TOPCUOGLU2025",
+   "state": "SECTIONS",
+   "sections": [
+    "6.3.1"
+   ],
+   "why": "读完了这一小节"
+  },
+  {
+   "source": "SRC-K2019",
+   "state": "NOT_ATTEMPTED",
+   "sections": [],
+   "why": "取得了文本；内容以具体的攻击步骤为主，与被拦下的文本同类，本轮没有尝试阅读"
+  },
+  {
+   "source": "SRC-WATCHFIRE2005",
+   "state": "NOT_ATTEMPTED",
+   "sections": [],
+   "why": "同上"
+  },
+  {
+   "source": "SRC-TREQS",
+   "state": "SECTIONS",
+   "sections": [
+    "5.2.2",
+    "5.2.3",
+    "5.3.1",
+    "5.3.2",
+    "5.3.3"
+   ],
+   "why": "读完了这些小节"
+  },
+  {
+   "source": "SRC-GARDEN",
+   "state": "SECTIONS",
+   "sections": [
+    "6.4"
+   ],
+   "why": "读完了这一小节"
+  },
+  {
+   "source": "SRC-HINDAWI2022",
+   "state": "NOT_OBTAINED",
+   "sections": [],
+   "why": "网站在本环境没有放行，没有取得文本"
+  },
+  {
+   "source": "SRC-CRLF2026",
+   "state": "NOT_ATTEMPTED",
+   "sections": [],
+   "why": "同上"
+  }
+ ],
+ "exposures": [
+  {
+   "party": "P-EB",
+   "at": "2026-12-23",
+   "what": "编码之前，在项目线程中写下对 EU-08 的两点观察：Klein 2020 变体 2 的服务器丢弃剩余内容；Kettle 2022 对 Varnish 只有「会被解释为新请求」的断言，对 Apache 只说攻击成功",
+   "status": "编码前的接触，不是编码结果；第一份编码的 labels 登记为 EXPOSED，并在报告中列出"
+  }
+ ],
+ "coverage": {
+  "PH-39": "PART",
+  "PH-35": "FULL",
+  "PH-28": "NONE",
+  "PH-43": "FULL",
+  "PH-38": "FULL",
+  "PH-08": "FULL",
+  "PH-53": "FULL",
+  "PH-37": "FULL",
+  "PH-02": "PART",
+  "PH-41": "NONE",
+  "PH-06": "PART",
+  "PH-19": "NONE",
+  "PH-49": "PART",
+  "PH-50": "FULL",
+  "PH-51": "FULL",
+  "PH-52": "FULL"
+ }
+}
