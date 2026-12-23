@@ -4,6 +4,16 @@
   "REFUTED": "theories/ 中有反例",
   "OPEN": "未决"
  },
+ "correspondence": {
+  "NONE": "不涉及外部对象",
+  "MANUAL": "外部对象是手工转写",
+  "PARTIAL": "外部对象只转写了一部分，或用简化模型",
+  "OPEN": "没有建立"
+ },
+ "translation": {
+  "NOT_APPLICABLE": "不涉及外部对象",
+  "OPEN": "没有机械化的端到端翻译"
+ },
  "supersedes": [
   {
    "old": "LI-42",
@@ -31,6 +41,8 @@
    "relation": "⟹",
    "right": "固定基准一致",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "基准的每个读数，族内某个读方也读得出（相差 E）；E 传递",
    "theorems": [
     "LRBaseline.two_base"
@@ -43,6 +55,8 @@
    "relation": "⟹",
    "right": "固定基准一致",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "基准本身在族内；对 E 没有要求",
    "theorems": [
     "LRBaseline.two_base_in"
@@ -55,6 +69,8 @@
    "relation": "⟹",
    "right": "任意两方一致",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "两方共同接受的输入，基准都接受；E 对称且传递",
    "theorems": [
     "LRBaseline.base_pair"
@@ -67,6 +83,8 @@
    "relation": "⟹",
    "right": "任意两方一致",
    "status": "REFUTED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "缺覆盖条件",
    "theorems": [
     "LRBaseline.base_not_pair"
@@ -79,6 +97,8 @@
    "relation": "⟹",
    "right": "任意两方一致",
    "status": "REFUTED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "E 对称而不传递",
    "theorems": [
     "LRBaseline.base_not_trans"
@@ -91,6 +111,8 @@
    "relation": "⟹",
    "right": "任意两方一致",
    "status": "REFUTED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "E 传递而不对称",
    "theorems": [
     "LRBaseline.base_not_sym"
@@ -103,6 +125,8 @@
    "relation": "⟹",
    "right": "固定基准一致",
    "status": "REFUTED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "基准不在族内",
    "theorems": [
     "LRBaseline.two_not_base"
@@ -115,6 +139,8 @@
    "relation": "⟺",
    "right": "固定基准一致 ∧ 基准不接受处的两两一致",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "基准在族内且是否接受可判定；E 对称且传递",
    "theorems": [
     "LRBaseline.two_split"
@@ -125,8 +151,10 @@
    "id": "LI-52",
    "left": "任意两方一致",
    "relation": "⟺",
-   "right": "最宽松者无歧义；也等价于以它为基准的一致",
+   "right": "最大者的读数在 E 下唯一；也等价于以它为基准的一致",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "族内有一个读方能读出其他读方的全部读数；对 E 没有要求",
    "theorems": [
     "LRBaseline.two_top"
@@ -137,8 +165,10 @@
    "id": "LI-53",
    "left": "有两方在同一输入上读数不一致",
    "relation": "⟹",
-   "right": "不存在无歧义的共同上界",
+   "right": "不存在读数唯一的共同上界",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "无",
    "theorems": [
     "LRBaseline.conflict_no_top"
@@ -151,6 +181,8 @@
    "relation": "⟹",
    "right": "门内任意两方一致",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "E 对称且传递",
    "theorems": [
     "LRBaseline.base_gate"
@@ -163,6 +195,8 @@
    "relation": "⟹",
    "right": "固定基准一致",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "作门的读方在族内",
    "theorems": [
     "LRBaseline.gate_base"
@@ -175,6 +209,8 @@
    "relation": "⟹",
    "right": "固定基准一致",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "每个读方至多一个读数",
    "theorems": [
     "LRBaseline.verdict_base"
@@ -187,7 +223,9 @@
    "relation": "⟹",
    "right": "基准不接受处的任何一致",
    "status": "REFUTED",
-   "premises": "基准无歧义，且在 x₀ 不接受；E 不是全关系",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
+   "premises": "基准的读数唯一，且在 x₀ 不接受；E 不是全关系",
    "theorems": [
     "LRBaseline.silent"
    ],
@@ -199,6 +237,8 @@
    "relation": "⟹",
    "right": "对其他项目一致",
    "status": "REFUTED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "—",
    "theorems": [
     "LRBaseline.part_not_whole"
@@ -211,6 +251,8 @@
    "relation": "⟹",
    "right": "更弱的一致",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "E 蕴涵 E′",
    "theorems": [
     "LRBaseline.two_weaken"
@@ -221,8 +263,10 @@
    "id": "LI-60",
    "left": "LC-31（req_unique）",
    "relation": "⟺",
-   "right": "lenient 文法无歧义",
+   "right": "lenient 在指定观察 same1 下读数唯一",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "每个 Profile 的推导在 lenient 下也成立（Mono.Req_mono）",
    "theorems": [
     "LRBaseline.req_top"
@@ -235,6 +279,8 @@
    "relation": "⟹",
    "right": "报文头终点、分帧方式、正文、剩余字节都相同",
    "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
    "premises": "无",
    "theorems": [
     "LRBaseline.req_framing"
@@ -247,6 +293,8 @@
    "relation": "⟹",
    "right": "也是 theorem_request_unique 的实例",
    "status": "REFUTED",
+   "correspondence": "MANUAL",
+   "translation": "OPEN",
    "premises": "对方文法的手工转写 vh_head 正确",
    "theorems": [
     "LRBaseline.lf_not_vh"
@@ -259,6 +307,8 @@
    "relation": "⟹",
    "right": "也是 LC-31 的实例",
    "status": "REFUTED",
+   "correspondence": "PARTIAL",
+   "translation": "OPEN",
    "premises": "同上；该输入通过对方的分帧规则是手工核对",
    "theorems": [
     "LRBaseline.vh_not_rfc"
@@ -271,6 +321,8 @@
    "relation": "⟹",
    "right": "任意两方一致",
    "status": "REFUTED",
+   "correspondence": "PARTIAL",
+   "translation": "OPEN",
    "premises": "只取 Content-Length 的「首个算」与「末个算」两种读法，作简化模型；与 rfc.rs 的对应是手工核对",
    "theorems": [
     "LRBaseline.cl_conflict"
@@ -283,6 +335,8 @@
    "relation": "⟹",
    "right": "任意两方一致",
    "status": "OPEN",
+   "correspondence": "OPEN",
+   "translation": "OPEN",
    "premises": "对方没有陈述；本仓库没有机械化其接收方模型",
    "theorems": [],
    "witness": "—"
@@ -293,6 +347,8 @@
    "relation": "⟹",
    "right": "lean-http1 的 no_desync",
    "status": "OPEN",
+   "correspondence": "OPEN",
+   "translation": "OPEN",
    "premises": "no_desync 的输入是已解析的报文，没有字节层的对应",
    "theorems": [],
    "witness": "—"
@@ -303,8 +359,111 @@
    "relation": "⟹",
    "right": "ironhttp 的 thm_request_boundary",
    "status": "OPEN",
+   "correspondence": "OPEN",
+   "translation": "OPEN",
    "premises": "需要对方严格文法包含于 RfcMsg；只读到自述",
    "theorems": [],
+   "witness": "—"
+  },
+  {
+   "id": "LI-68",
+   "left": "固定基准一致",
+   "relation": "⟹",
+   "right": "任意两方一致",
+   "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
+   "premises": "两方共同接受的输入，基准都接受；与同一读数一致的两个读数彼此一致（弱于对称加传递）",
+   "theorems": [
+    "LRBaseline.base_pair_euclid",
+    "LRBaseline.sym_trans_euclid",
+    "LRBaseline.euclid_weaker"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-69",
+   "left": "「与同一读数一致的两个读数彼此一致」",
+   "relation": "⟺",
+   "right": "对任何读方族与覆盖它的基准，固定基准一致都推出任意两方一致",
+   "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
+   "premises": "无",
+   "theorems": [
+    "LRBaseline.euclid_exact"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-70",
+   "left": "固定基准一致与任意两方一致同时成立",
+   "relation": "⟹",
+   "right": "基准接受两方共同接受的输入",
+   "status": "REFUTED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
+   "premises": "—",
+   "theorems": [
+    "LRBaseline.cover_not_needed"
+   ],
+   "witness": "基准从不接受，读方只有一种读数"
+  },
+  {
+   "id": "LI-71",
+   "left": "任意两方一致",
+   "relation": "⟺",
+   "right": "不同的两方一致 ∧ 每一方自身的读数一致",
+   "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
+   "premises": "读方是否相同可判定",
+   "theorems": [
+    "LRBaseline.two_distinct"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-72",
+   "left": "LC-31 限于请求方向的合规子域（ws_colon 关闭）",
+   "relation": "⟺",
+   "right": "lenient_req 在 same1 下读数唯一",
+   "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
+   "premises": "子域内每个 Profile 的推导在 lenient_req 下也成立",
+   "theorems": [
+    "LRBaseline.req_top_rfc"
+   ],
+   "witness": "—"
+  },
+  {
+   "id": "LI-73",
+   "left": "两个读数在 same1 下相同",
+   "relation": "⟹",
+   "right": "请求相等，且关闭标志相同",
+   "status": "REFUTED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
+   "premises": "—",
+   "theorems": [
+    "LRBaseline.same1_not_eq",
+    "LRBaseline.close_free"
+   ],
+   "witness": "同一 Profile 把一处折行读成一个或两个空格；同一输入可以关闭也可以不关闭"
+  },
+  {
+   "id": "LI-74",
+   "left": "请求被接受，且方法不是 CONNECT",
+   "relation": "⟹",
+   "right": "framing_of 给出正文实际的读取方式",
+   "status": "PROVED",
+   "correspondence": "NONE",
+   "translation": "NOT_APPLICABLE",
+   "premises": "无；CONNECT 一律没有正文，该投影不反映这一点",
+   "theorems": [
+    "LRBaseline.framing_faithful"
+   ],
    "witness": "—"
   }
  ]

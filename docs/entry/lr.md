@@ -3,17 +3,17 @@
 <!-- entry results-main 1230 -->
 - **LR-I：文献与理论定位审计（LR01–LR10）。** 对 36 条代表性命题逐条写出与已有理论的数学关系，并把数学、机械化与领域三种新颖性分开评价。抽象一侧基本是经典结果：充分性就是对常量的完备性，也就是数据库的视图决定性与粗糙集的可定义性；没有固定操作时，最粗的充分观察就是答案本身。RFC 报文语言是前缀码；允许拒绝时安全不需要编码条件，服务才需要。JD 的 Strong 是确定答案加「结论已知」与「解释集非空」，不等于解释力。没有一条命题有证据列为一般数学创新；跨全部 RFC 选择的分帧一致仍是领域新颖性的候选。检索是定向的，不支持「没有先例」。见 [`lr-v1.md`](lr-v1.md)。
 - **LR-II-A：编码、合同与服务的理论边界（LR11–LR20，含整改 LR-F01–F10）。** 服务分三项：首条报文服务、还有报文时不关闭、完整序列服务，后者等于前两者之和。能完整服务一个报文语言的读方存在，当且仅当语言唯一可译；流式读方存在，当且仅当它是前缀码；在本模型中，允许有限前瞻不扩大可服务的语言。按声明的终点完整服务的读方，必定满足带状态的合同；要说明执行确实走到每个报文边界，还需要「声明正确且恰好消费」。分别支持两种语言，不等于支持它们在一条连接上混用。一般完备壳与最粗的稳定划分不同，给出反例与一致的充要条件。LC-31（跨选择的分帧一致）的候选陈述收窄：verilith-http 已公开发布结论高度相关的机器证明，两者的包含关系未决。见 [`lr-v2.md`](lr-v2.md)。
-- **LR-II-B：与已有 HTTP 形式化工作的逻辑关系（LR21–LR30）。** Verilith 的定理以一个严格解析器为基准，`Ambiguity.req_unique` 比较任意两组 RFC 选择。两种陈述互相推出的条件已证明，每个条件都有反例说明不能去掉；把一方代入都得不到另一方的全部实例。`req_unique` 等价于「24 个开关全开的文法没有歧义」，所以它的量词结构不是创新。它仍是领域新颖性的候选，但陈述再次收窄，不能单独作为论文的主要创新。见 [`lr-v3.md`](lr-v3.md)。
+- **LR-II-B：与已有 HTTP 形式化工作的逻辑关系（LR21–LR30）。** Verilith 的定理以一个严格解析器为基准，`Ambiguity.req_unique` 比较任意两组 RFC 选择。两种陈述互相推出的充分条件已证明，并说明去掉任一条后规则失效，但具体实例未必需要；在手工转写的范围内，把一方代入都得不到另一方的全部实例。`req_unique` 归约为最大文法在指定观察下的语义唯一性（不是解析树意义下的无歧义），量词结构不是创新；请求方向的合规子域有自己的最大元 `lenient_req`，结论相同。它是论文的基础贡献，不作为主要的原创性支柱。整改 LR-F11–F15 已完成。见 [`lr-v3.md`](lr-v3.md)。
 
 <!-- entry results-proved 1309 -->
 - LR-I 的对应定理（`theories/LRCorr.v`）：充分性与前向、后向完备性等价；稳定的核与逆像的前向完备等价，最粗的稳定充分关系；报文语言的两级编码条件与满足首条报文服务的读方存在性等价，及其严格分离；RFC 语言是前缀码并可被流式读方服务；Profile v1、v3 的 Galois 连接形式。都是经典理论的对应，不主张是新数学。全部不含公理。
 - LR-II-A 的定理（`theories/LRServe.v`）：服务的分层与两个存在性等价在完整服务上的形式；字节、报文、逐报文、逐序列四种解码延迟的蕴涵与严格分离；流式读方与 `ILOnline` 在线解码器在有限语言上的对应；完整服务推出带状态合同，及执行走到每个报文边界的条件；两个语言合同的合取不覆盖混合流；完备壳的显式形式及其与划分域一致的充要条件。都是经典理论的对应或小反例，全部不含公理。
-- LR-II-B 的定理（`theories/LRBaseline.v`）：固定基准一致与任意两方一致的互推条件与反例；有最宽松者时两者等价于它无歧义，`req_unique` 即 `lenient` 无歧义；任意两组选择都接受时，报文头终点与分帧方式也相同；verilith-http 报文头文法（手工转写）与 RFC 文法互不包含的见证。全部不含公理。
+- LR-II-B 的定理（`theories/LRBaseline.v`）：固定基准一致与任意两方一致互推的充分条件与反例；有最大元时两者等价于它在指定观察下读数唯一，`req_unique` 即 `lenient` 的读数唯一，合规子域上同样成立；任意两组选择都接受时，报文头终点与分帧投影也相同，该投影对非 CONNECT 请求说明正文怎样读取；verilith-http 报文头文法（手工转写）与 RFC 文法互不包含的见证。全部不含公理。
 
 <!-- entry roadmap-done 2030 -->
 | 文献与理论定位审计 LR-I（LR01–LR10） | 有条件通过，整改 LR-F01–F06 已完成：命题、文献、对应关系与新颖性的登记，四份清单；`make check-lr` | [`lr-v1.md`](lr-v1.md) |
 | 编码、合同与服务的理论边界 LR-II-A（LR11–LR20） | 有条件通过，整改 LR-F07–F10 已完成：语义、蕴涵、对应、新颖性与决策的登记；下一步是核对 LC-31 与 verilith-http（LN-6）、具体操作族上的完备壳（LN-2）、可达历史合同的标准形式（LN-7） | [`lr-v2.md`](lr-v2.md) |
-| 与已有 HTTP 形式化工作的逻辑关系 LR-II-B（LR21–LR30） | 完成，待交叉评审：外部定理、对应、蕴涵、可信基与 LC-31 的裁决；下一步是核对 Verilith 接收方模型的 RFC 子族（LN-8） | [`lr-v3.md`](lr-v3.md) |
+| 与已有 HTTP 形式化工作的逻辑关系 LR-II-B（LR21–LR30） | 有条件通过，整改 LR-F11–F15 已完成：外部定理、对应、蕴涵、可信基与 LC-31 的裁决；与 Verilith 的比较到此结束，下一步是抽象解释与操作完备性（LN-2，LR-III-A） | [`lr-v3.md`](lr-v3.md) |
 
 <!-- entry limitations-scope 3335 -->
 - **理论定位（LR-I）**：检索是定向的，没有引用追踪，不能支持「没有先例」；若干来源只读了摘录或书目，编码理论的教科书只读到章节摘要；新颖性等级是单人判断，N3 只是候选。完备性对应只针对常量与过滤，不针对组合；Profile v3 的有效子类是否构成抽象域未决。见 [`lr-v1.md`](lr-v1.md) 第 12 节。
@@ -23,7 +23,7 @@
 <!-- entry architecture-relations 6978 -->
 | 本仓库的概念 → 已有理论（LR-I） | 定理：`LRCorr.suff_forward`、`LRCorr.suff_backward`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix`、`LRCorr.strong_iff`；其余对应见登记 | `theories/LRCorr.v`、`evidence/lr/round-1/correspondence.json` | 对继续与组合完备的壳（LN-2） |
 | 读方的服务能力 → 编码条件（LR-II-A） | 定理：`LRServe.full_iff`、`LRServe.full_iff_code`、`LRServe.stream_full_iff_prefix`、`LRServe.persist_prefix`、`LRServe.hfull_reads` | `theories/LRServe.v`、`evidence/lr/round-2/implications.json` | 无穷语言上带正延迟的在线解码器；「还不够」与「拒绝」的区分 |
-| `req_unique` → 已有 HTTP 形式化工作的一致性陈述（LR-II-B） | 定理：`LRBaseline.two_base`、`LRBaseline.base_pair`、`LRBaseline.two_top`、`LRBaseline.req_top`、`LRBaseline.req_framing`；与外部模型的字段对应是手工核对 | `theories/LRBaseline.v`、`evidence/lr/round-3/semantic-mapping.json` | 外部接收方模型的机械化翻译（LN-8）；对有偏差的读方的统一陈述（LN-9） |
+| `req_unique` → 已有 HTTP 形式化工作的一致性陈述（LR-II-B） | 定理：`LRBaseline.two_base`、`LRBaseline.base_pair`、`LRBaseline.two_top`、`LRBaseline.req_top`、`LRBaseline.req_framing`；与外部模型的字段对应是手工核对 | `theories/LRBaseline.v`、`evidence/lr/round-3/semantic-mapping.json` | 外部接收方模型的机械化翻译（LN-8，暂缓）；对有偏差的读方的统一陈述（LN-9，不纳入下一阶段） |
 
 <!-- entry guide-paths 8190 -->
 15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。再续 [`lr-v3.md`](lr-v3.md) 与这些工作逐条比较，第 5 节讲两种量词结构，第 8 节是 LC-31 允许的表述；定理在 `theories/LRBaseline.v`。
@@ -74,10 +74,13 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `LRBaseline.two_base`、`LRBaseline.base_pair` | 任意两方一致推出固定基准一致，反之亦然 | 前者：基准的读数在族内出现，一致关系传递。后者：基准接受两方共同接受的输入，一致关系对称且传递 |
-| `LRBaseline.base_not_pair`、`LRBaseline.base_not_trans`、`LRBaseline.base_not_sym`、`LRBaseline.two_not_base` | 上述条件都不能去掉 | 有限例子 |
+| `LRBaseline.two_base`、`LRBaseline.base_pair` | 任意两方一致推出固定基准一致，反之亦然 | 前者：基准的读数在族内出现，一致关系传递。后者：基准接受两方共同接受的输入，一致关系对称且传递。都是充分条件 |
+| `LRBaseline.base_pair_euclid`、`LRBaseline.euclid_exact`、`LRBaseline.cover_not_needed` | 对称加传递可以换成「与同一读数一致的两个读数彼此一致」，它恰是规则普遍成立的条件；覆盖条件对具体实例不是必要的 | — |
+| `LRBaseline.base_not_pair`、`LRBaseline.base_not_trans`、`LRBaseline.base_not_sym`、`LRBaseline.two_not_base` | 去掉上述任一条件，规则失效 | 有限例子 |
 | `LRBaseline.two_split`、`LRBaseline.silent` | 两种陈述的差额就是基准不接受处的一致；固定基准对那里没有约束 | 前者：基准在族内，是否接受可判定 |
-| `LRBaseline.two_top`、`LRBaseline.conflict_no_top` | 族内有最宽松者时，任意两方一致等价于它无歧义；有冲突时不存在无歧义的上界 | — |
-| `LRBaseline.req_top` | `Ambiguity.req_unique` 等价于 `lenient` 文法无歧义 | 每个开关只增加可推导的输入 |
-| `LRBaseline.req_framing` | 两组选择都接受时，报文头终点、分帧方式、正文与剩余字节都相同 | — |
+| `LRBaseline.two_top`、`LRBaseline.conflict_no_top` | 族内有最大元时，任意两方一致等价于它的读数唯一；有冲突时不存在读数唯一的上界 | — |
+| `LRBaseline.req_top`、`LRBaseline.req_top_rfc` | `Ambiguity.req_unique` 等价于 `lenient` 在 `same1` 下读数唯一；请求方向的合规子域以 `lenient_req` 为最大元，同样成立 | 每个开关只增加可推导的输入；`same1` 不比较连续空格的个数与关闭标志 |
+| `LRBaseline.same1_not_eq`、`LRBaseline.close_free` | 同一输入可以读成不相等的请求；关闭标志总可以取真 | 前者：带折行的请求 |
+| `LRBaseline.req_framing` | 两组选择都接受时，报文头终点、分帧投影 `framing_of`、正文与剩余字节都相同 | 投影由本仓库定义 |
+| `LRBaseline.framing_faithful` | 该投影说明正文实际按分块还是按长度读取 | 方法不是 CONNECT；CONNECT 没有正文 |
 | `LRBaseline.lf_not_vh`、`LRBaseline.vh_not_rfc` | verilith-http 的报文头文法与 RFC 文法互不包含 | 前者的文法是手工转写 |

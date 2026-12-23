@@ -44,9 +44,9 @@
    "id": "LO3-01",
    "theorem": "Ambiguity.req_unique",
    "statement": "∀ p q x r₁ k₁ c₁ r₂ k₂ c₂，Req p x r₁ k₁ c₁ → Req q x r₂ k₂ c₂ → req_sim r₁ r₂ ∧ k₁ = k₂",
-   "quantifiers": "24 个开关的全部两组取值；全部字节串",
+   "quantifiers": "24 个开关的全部两组取值（含请求方向不合规的 ws_colon）；全部字节串",
    "premises": "两组都能推导。前提不含解析器，也不要求 p、q 之一是严格的",
-   "conclusion": "请求在折行空格个数之外相同；剩余字节相同。是否关闭不比较"
+   "conclusion": "请求在字段值中连续空格的个数之外相同（req_sim）；剩余字节相同。是否关闭是被投影掉的观察，不比较"
   },
   {
    "id": "LO3-02",
@@ -54,7 +54,7 @@
    "statement": "两组 Profile 都接受 x，则报文头终点、分帧方式、正文与剩余字节都相同",
    "quantifiers": "同上",
    "premises": "同上",
-   "conclusion": "本轮新增：把结论写成与外部定理可比的形式"
+   "conclusion": "framing_of 是本仓库定义的观察投影；它对非 CONNECT 请求给出实际读取方式（framing_faithful），与外部分帧类型的对应是 CONDITIONAL"
   },
   {
    "id": "LO3-03",
@@ -75,10 +75,18 @@
   {
    "id": "LO3-05",
    "theorem": "LRBaseline.req_top",
-   "statement": "req_unique 当且仅当全部开关打开的文法 lenient 无歧义",
+   "statement": "req_unique 当且仅当 lenient 在 same1 下读数唯一",
    "quantifiers": "全部 Profile",
    "premises": "每个开关只增加可推导的输入（Mono.Req_mono）",
-   "conclusion": "说明「任意两组」的量词可以消去"
+   "conclusion": "lenient 是证明用的最大元，不是合规的请求读方"
+  },
+  {
+   "id": "LO3-06",
+   "theorem": "LRBaseline.req_top_rfc",
+   "statement": "ws_colon 关闭的 Profile 中，任意两组一致当且仅当 lenient_req 在 same1 下读数唯一",
+   "quantifiers": "请求方向的合规子域",
+   "premises": "子域有自己的最大元 lenient_req",
+   "conclusion": "两边都成立；论文表述用这一条"
   }
  ],
  "mapping": [
@@ -125,10 +133,10 @@
   {
    "id": "LM-06",
    "aspect": "分帧方式",
-   "ours": "由字段与正文长度导出",
+   "ours": "观察投影 framing_of，由字段与正文长度导出",
    "theirs": "framing",
    "relation": "CONDITIONAL",
-   "note": "CONNECT 例外：本仓库认为它没有正文，对方按 Content-Length 判定"
+   "note": "非 CONNECT 请求上，投影与本仓库的正文语义相符（framing_faithful）；与对方分帧类型的对应是手工核对。CONNECT 例外：本仓库认为它没有正文，对方按 Content-Length 判定"
   },
   {
    "id": "LM-07",
@@ -272,7 +280,7 @@
    "ours": "ws_colon",
    "theirs": "ws_before_colon",
    "relation": "SAME",
-   "note": "对请求方向，两边都认为违反 RFC"
+   "note": "对请求方向，两边都认为违反 RFC 9112 第 5.1 节；它在 Profile 全空间内，不在请求方向的合规子域内"
   },
   {
    "id": "LM-25",

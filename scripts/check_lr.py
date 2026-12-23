@@ -376,12 +376,13 @@ def check2(reg, doc, first):
 NAMES3 = ["bibliography", "external-theorems", "semantic-mapping", "implications", "trusted-base", "novelty", "decisions"]
 TASKS3 = {f"LR{i}" for i in range(21, 31)}
 VERILITH = {"LB-41", "LB-44"}
+OTHERS3 = re.compile(r"对方|\btheorem_|\bthm_|no_desync")
 FIELDS3 = {
     "bibliography": [f for f in FIELDS["bibliography"]] + ["public_date", "revision"],
     "external-theorems": ["id", "ref", "name", "at", "statement", "quantifiers", "premises", "conclusion", "shape", "read"],
     "ours": ["id", "theorem", "statement", "quantifiers", "premises", "conclusion"],
     "mapping": ["id", "aspect", "ours", "theirs", "relation", "note"],
-    "implications": ["id", "left", "relation", "right", "status", "premises", "witness"],
+    "implications": ["id", "left", "relation", "right", "status", "correspondence", "translation", "premises", "witness"],
     "trusted-base": ["id", "ref", "specification", "trusted_model", "toolchain", "axioms", "outside", "checked_here"],
     "decisions": ["id", "task", "question", "answer", "evidence"],
 }
@@ -442,6 +443,14 @@ def check3(reg, doc, first, second):
     for x in part["implications"]:
         if x["status"] not in reg["implications"]["status"]:
             err(f"{x['id']}: unknown status {x['status']}")
+        for f in ("correspondence", "translation"):
+            if x[f] not in reg["implications"][f]:
+                err(f"{x['id']}: unknown {f} {x[f]}")
+        # What is proved is about definitions of this repository; a statement about another project's is not translated by that.
+        if (x["correspondence"] == "NONE") != (x["translation"] == "NOT_APPLICABLE"):
+            err(f"{x['id']}: correspondence {x['correspondence']} with translation {x['translation']}")
+        if x["correspondence"] == "NONE" and OTHERS3.search(x["left"] + x["right"]):
+            err(f"{x['id']}: speaks of another project and gives no correspondence")
         if (x["status"] == "OPEN") == bool(x["theorems"]):
             err(f"{x['id']}: {x['status']} {'names a theorem' if x['theorems'] else 'names no theorem'}")
         if x["status"] == "OPEN" and x["premises"] in NOTHING:
@@ -475,7 +484,7 @@ def check3(reg, doc, first, second):
     for i in flat:
         if i not in row:
             err(f"{i}: {DOC3} has no row for it")
-    for x, v in [(x, x["status"]) for x in part["implications"]] + [(x, x["shape"]) for x in part["external-theorems"]] \
+    for x, v in [(x, " | ".join([x["status"], x["correspondence"], x["translation"]])) for x in part["implications"]] + [(x, x["shape"]) for x in part["external-theorems"]] \
             + [(x, x["relation"]) for x in part["mapping"]]:
         if x["id"] in row and f"| {v} |" not in row[x["id"]]:
             err(f"{x['id']}: {DOC3} does not give {v}")

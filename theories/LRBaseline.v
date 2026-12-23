@@ -7,15 +7,26 @@
     - [Pair]: any two recipients that accept agree ([Ambiguity.req_unique]).
 
     - LR25.  [two_base], [base_pair]: each follows from the other under
-      stated conditions; the counterexamples show that each is needed.
+      stated sufficient conditions.  A counterexample per condition shows
+      that the rule fails without it, not that every instance needs it:
+      [cover_not_needed].  [euclid_exact]: which relations "agree" carry the
+      rule for every family.
       [two_split]: for a baseline in the family, [Pair] is [Base] plus
       agreement where the baseline does not accept.  [two_top]: where one
       recipient reads all that the others read, [Pair] says only that this
       one is unambiguous.  [silent]: [Base] says nothing off the baseline.
-    - LR23, LR25.  [req_top]: [req_unique] is the unambiguity of the most
-      lenient grammar.
+      Nothing asks that the two recipients differ, so [Pair] includes that
+      each has one reading up to [E] ([two_distinct]).
+    - LR23, LR25.  [req_top]: [req_unique] says that [lenient], the greatest
+      profile, gives one reading per input up to [same1].  This is not
+      unambiguity in the sense of one parse tree: [same1] ignores the number
+      of SP an obs-fold became and the close flag ([same1_not_eq],
+      [close_free]).  [lenient] takes whitespace before a field colon, which
+      a server must reject; [req_top_rfc] is the same statement for the
+      profiles that do not, with [lenient_req] on top.
     - LR26.  [req_framing]: two profiles that accept also agree on the end of
-      the head and on how the body is framed.
+      the head and on the projection [framing_of].  [framing_faithful]: what
+      that projection says of the body, for methods other than CONNECT.
     - LR24.  [vh_head], a transcription of the head grammar of verilith-http
       0.1.0: neither it nor the profiles accept all that the other does
       ([lf_not_vh], [vh_not_rfc]).
@@ -23,7 +34,7 @@
     The definitions of TD-alpha are used as they are. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Grammar Spec Exec Mono SpRun Complete Main Ambiguity.
+From FvHttp Require Import Bytes Abnf Grammar Spec Exec Mono SpRun Complete Main Ambiguity.
 Import ListNotations.
 
 (** ** Two shapes of agreement *)
@@ -46,10 +57,35 @@ Section Shapes.
   Corollary two_base_in c : Pair -> Base (R c).
   Proof. intros P x p u v. apply P. Qed.
 
-  (** From a baseline to any two: it accepts whatever two of them accept. *)
+  (** From a baseline to any two: it accepts whatever two of them accept,
+      and two readings that agree with one of its readings agree.  The two
+      recipients may be the same, so this says that it accepts whatever one
+      of them accepts ([cover_one]). *)
+  Definition Euclid := forall s u v, E s u -> E s v -> E u v.
+
+  Lemma sym_trans_euclid : (forall a b, E a b -> E b a) -> (forall a b c, E a b -> E b c -> E a c) -> Euclid.
+  Proof. intros Y T s u v A B. exact (T _ _ _ (Y _ _ A) B). Qed.
+
+  Theorem base_pair_euclid (S : X -> V -> Prop) : Euclid ->
+    (forall x p q u v, R p x u -> R q x v -> exists s, S x s) -> Base S -> Pair.
+  Proof. intros H I B x p q u v Ru Rv. destruct (I x p q u v Ru Rv) as (s & Ss). exact (H _ _ _ (B x p s u Ss Ru) (B x q s v Ss Rv)). Qed.
+
+  Lemma cover_one (S : X -> V -> Prop) :
+    (forall x p q u v, R p x u -> R q x v -> exists s, S x s) <-> (forall x p u, R p x u -> exists s, S x s).
+  Proof. split; [intros H x p u Ru; exact (H x p p u u Ru Ru)|intros H x p q u v Ru _; exact (H x p u Ru)]. Qed.
+
   Theorem base_pair (S : X -> V -> Prop) : (forall a b, E a b -> E b a) -> (forall a b c, E a b -> E b c -> E a c) ->
     (forall x p q u v, R p x u -> R q x v -> exists s, S x s) -> Base S -> Pair.
-  Proof. intros Y T I B x p q u v Ru Rv. destruct (I x p q u v Ru Rv) as (s & Ss). exact (T _ _ _ (Y _ _ (B x p s u Ss Ru)) (B x q s v Ss Rv)). Qed.
+  Proof. intros Y T. exact (base_pair_euclid S (sym_trans_euclid Y T)). Qed.
+
+  (** Two different recipients, and each with itself. *)
+  Theorem two_distinct : (forall p q : C, p = q \/ p <> q) ->
+    (Pair <-> (forall x p q u v, p <> q -> R p x u -> R q x v -> E u v) /\ forall p, Unamb (R p)).
+  Proof.
+    intros D. split.
+    - intros P. split; [intros x p q u v _; apply P|intros p x u v; apply P].
+    - intros (A & B) x p q u v Ru Rv. destruct (D p q) as [<-|N]; [exact (B p x u v Ru Rv)|exact (A x p q u v N Ru Rv)].
+  Qed.
 
   Theorem base_gate (S : X -> V -> Prop) : (forall a b, E a b -> E b a) -> (forall a b c, E a b -> E b c -> E a c) -> Base S -> Gate S.
   Proof. intros Y T B x s p q u v Ss Ru Rv. exact (T _ _ _ (Y _ _ (B x p s u Ss Ru)) (B x q s v Ss Rv)). Qed.
@@ -107,7 +143,33 @@ Proof.
   - intros P. apply D. exact (P x0 (Some true) (Some false) u v (conj eq_refl eq_refl) (conj eq_refl eq_refl)).
 Qed.
 
-(** *** Each condition is needed *)
+(** The relations for which the rule holds whatever the family and the
+    baseline that covers it. *)
+Theorem euclid_exact {V} (E : V -> V -> Prop) : Euclid E <->
+  forall (C X : Type) (R : C -> X -> V -> Prop) (S : X -> V -> Prop),
+    (forall x p q u v, R p x u -> R q x v -> exists s, S x s) -> Base R E S -> Pair R E.
+Proof.
+  split; [intros H C X R S; exact (base_pair_euclid R E S H)|].
+  intros H s u v A B.
+  apply (H bool unit (fun c _ w => w = if c then u else v) (fun _ w => w = s)) with (x := tt) (p := true) (q := false); eauto.
+  intros x [] a w -> ->; assumption.
+Qed.
+
+(** Weaker than symmetric and transitive: neither holds here. *)
+Theorem euclid_weaker : let E := fun a b : nat => b = 1 in
+  Euclid E /\ ~ (forall a b, E a b -> E b a).
+Proof. cbn zeta. split; [intros s u v _ H; exact H|]. intros H. discriminate (H 0 1 eq_refl). Qed.
+
+(** *** The rule fails without each condition *)
+(** This does not make the conditions necessary: here the baseline accepts
+    nothing, a recipient accepts, and both statements hold. *)
+Theorem cover_not_needed : let R := fun (_ x w : unit) => True in let S := fun x w : unit => False in
+  Base R eq S /\ Pair R eq /\ ~ forall x p q u v, R p x u -> R q x v -> exists s, S x s.
+Proof.
+  cbn zeta. split; [intros x p u v []|]. split; [intros x p q [] [] _ _; reflexivity|].
+  intros H. destruct (H tt tt tt tt tt I I) as (_ & []).
+Qed.
+
 (** The baseline must accept what two recipients accept, even if it is one
     of them and agreement is equality. *)
 Theorem base_not_pair : exists (R : option bool -> unit -> bool -> Prop), Base R eq (R None) /\ ~ Pair R eq.
@@ -154,12 +216,60 @@ Definition Reads1 (p : Profile) (x : bytes) (v : request * bytes) : Prop := exis
 Definition same1 (u v : request * bytes) : Prop := req_sim (fst u) (fst v) /\ snd u = snd v.
 
 (** [req_unique] is [Pair]; as [lenient] reads all that the others read, it
-    says that the most lenient grammar is unambiguous. *)
+    says that [lenient] gives one reading up to [same1].  [lenient] is the
+    greatest profile of the proof, not a server that RFC 9112 allows. *)
 Theorem req_top : (forall p x v, Reads1 p x v -> Reads1 lenient x v) /\ (Pair Reads1 same1 <-> Unamb same1 (Reads1 lenient)) /\ Pair Reads1 same1.
 Proof.
   assert (M : forall p x v, Reads1 p x v -> Reads1 lenient x v) by (intros p x v (c & H); exists c; exact (Req_mono p lenient (profile_le_lenient p) _ _ _ _ H)).
   split; [exact M|]. split; [exact (proj1 (two_top Reads1 same1 lenient M))|].
   intros x p q u v (c & Hu) (d & Hv). exact (req_unique p q x _ _ _ _ _ _ Hu Hv).
+Qed.
+
+(** The profiles for requests, those that do not take whitespace before a
+    field colon (RFC 9112, section 5.1), have a greatest element of their own. *)
+Definition ReqProfile := { p : Profile | ws_colon p = false }.
+Definition top_req : ReqProfile := exist _ lenient_req eq_refl.
+Definition ReadsR (p : ReqProfile) : bytes -> request * bytes -> Prop := Reads1 (proj1_sig p).
+
+Theorem req_top_rfc : (forall p x v, ReadsR p x v -> ReadsR top_req x v) /\ (Pair ReadsR same1 <-> Unamb same1 (Reads1 lenient_req)) /\ Pair ReadsR same1.
+Proof.
+  assert (M : forall p x v, ReadsR p x v -> ReadsR top_req x v).
+  { intros (p & W) x v (c & H). exists c. exact (Req_mono p lenient_req (profile_le_lenient_req p W) _ _ _ _ H). }
+  split; [exact M|]. split; [exact (proj1 (two_top ReadsR same1 top_req M))|].
+  intros x (p & Wp) (q & Wq) u v. exact (proj2 (proj2 req_top) x p q u v).
+Qed.
+
+(** What [same1] leaves out.  The close flag: it may always be set, and the
+    same input is read with and without it. *)
+Theorem close_free : (forall p x r k c, Req p x r k c -> Req p x r k true) /\
+  exists x r, Req strict x r [] true /\ Req strict x r [] false.
+Proof.
+  assert (A : forall p x r k c, Req p x r k c -> Req p x r k true).
+  { intros p x r k c H. inversion H; subst. econstructor; eauto. discriminate. }
+  split; [exact A|].
+  set (x := [x47; x45; x54; x20; x2f; x20; x48; x54; x54; x50; x2f; x31; x2e; x31; CR; LF; x48; x6f; x73; x74; x3a; x20; x61; CR; LF; CR; LF]).
+  destruct (spec strict x) as [r k c| |] eqn:Q; [|vm_compute in Q; discriminate Q..].
+  exists x, r. pose proof (spec_accept _ _ _ _ _ Q) as H. vm_compute in Q. injection Q as _ <- <-. split; [exact (A _ _ _ _ _ H)|exact H].
+Qed.
+
+(** Nor is it equality of requests: one profile reads this input, whose last
+    field is folded, with one SP and with two. *)
+Theorem same1_not_eq : exists p x u v, ws_colon p = false /\ Reads1 p x u /\ Reads1 p x v /\ same1 u v /\ u <> v.
+Proof.
+  set (x := [x47; x45; x54; x20; x2f; x20; x48; x54; x54; x50; x2f; x31; x2e; x31; CR; LF; x48; x6f; x73; x74; x3a; x20; x61; CR; LF; x41; x3a; x62; CR; LF; x20; x63; CR; LF; CR; LF]).
+  set (r := fun n => (mkRequest [x47; x45; x54] [x2f] (1, 1) [([x48; x6f; x73; x74], [x61]); ([x41], [x62] ++ repeat SP (S n) ++ [x63])] [] [], @nil byte)).
+  assert (H : forall n, n <= 1 -> Reads1 lenient_req x (r n)).
+  { intros n L. exists true. apply (R_intro lenient_req x [x47; x45; x54] [x2f] 1 1 _ [] [] [] [] false true); try reflexivity.
+    - apply (H_start _ x [x47; x45; x54; x20; x2f; x20; x48; x54; x54; x50; x2f; x31; x2e; x31] (skipn 16 x)); [reflexivity| |].
+      + apply (RL_strict _ [x47; x45; x54] [x2f] [x48; x54; x54; x50; x2f; x31; x2e; x31]); apply matchb_spec; vm_compute; reflexivity.
+      + apply (F_field _ _ _ _ _ (skipn 25 x) [x48; x6f; x73; x74] [x20; x61] []); [reflexivity|apply matchb_spec; vm_compute; reflexivity|reflexivity|].
+        apply (F_field _ _ _ _ _ (skipn 30 x) [x41] [x62] [([x48; x6f; x73; x74], [x61])]); [reflexivity|apply matchb_spec; vm_compute; reflexivity|vm_compute; reflexivity|].
+        apply (F_obs_fold _ _ _ _ (skipn 34 x) [x41] [x62] x20 [x63] n); [reflexivity..|].
+        apply F_end; [reflexivity|]. destruct n as [|[|n]]; [vm_compute; reflexivity..|lia].
+    - apply B_none; reflexivity.
+    - discriminate. }
+  exists lenient_req, x, (r 0), (r 1). split; [reflexivity|]. split; [apply H; lia|]. split; [apply H; lia|]. split; [|discriminate].
+  destruct (H 0) as (c & A); [lia|]. destruct (H 1) as (d & B); [lia|]. exact (req_unique _ _ _ _ _ _ _ _ _ A B).
 Qed.
 
 (** ** The end of the head and the framing *)
@@ -171,8 +281,10 @@ Proof.
   rewrite E1 in E2. injection E2 as <- <- <-. split; [reflexivity|]. split; [exact (fs_sim_trans _ _ _ S1 (fs_sim_sym _ _ S2))|reflexivity].
 Qed.
 
-(** What verilith-http's [Reading] holds: where the head ends, and the
-    framing: [None] for chunked, [Some n] for a length. *)
+(** After verilith-http's [Reading], which holds where the head ends and the
+    framing: [None] where there is a Transfer-Encoding field, else the
+    length of the body.  A projection defined here; that it means what the
+    other project's framing means is not proved. *)
 Definition framing_of (r : request) : option nat :=
   match field_values s_transfer_encoding (req_fields r) with [] => Some (length (req_body r)) | _ => None end.
 
@@ -190,6 +302,29 @@ Proof.
     assert (F : framing_of r1 = framing_of r2); [|rewrite F; reflexivity].
     unfold framing_of. rewrite Eb. pose proof (field_values_sim s_transfer_encoding _ _ Sf) as V.
     destruct (field_values s_transfer_encoding (req_fields r1)), (field_values s_transfer_encoding (req_fields r2)); (reflexivity || discriminate V).
+Qed.
+
+(** For a method other than CONNECT, [None] is a body read by the chunked
+    grammar and [Some n] one of the [n] bytes that Content-Length gives, or
+    no body and neither field.  For CONNECT there is no body, whatever the
+    two fields are, and the projection does not tell. *)
+Theorem framing_faithful p x r k c : Req p x r k c ->
+  if bytes_eqb (req_method r) s_CONNECT then req_body r = [] else
+  exists rl fs x1, Head p x rl fs x1 /\ fs = req_fields r /\
+  match framing_of r with
+  | None => Chunked p x1 (req_body r) (req_trailers r) k
+  | Some n => x1 = req_body r ++ k /\ length (req_body r) = n /\ req_trailers r = [] /\
+      ((field_values s_content_length fs = [] /\ n = 0) \/
+       (cl_elems (field_values s_content_length fs) <> [] /\ Forall (fun e => decimal_value e = n) (cl_elems (field_values s_content_length fs))))
+  end.
+Proof.
+  intros H. inversion H as [x0 m t maj minor fs x1 body tr x' forced c0 Hh Hm Ht Ho Hc Hb Hl]; subst. unfold framing_of.
+  cbn [req_method req_body req_fields req_trailers]. unfold ReqBody in Hb.
+  destruct (bytes_eqb m s_CONNECT); [apply Hb|]. do 3 eexists. split; [exact Hh|]. split; [reflexivity|].
+  inversion Hb as [? ? ? ? N _ _ _ _ _ _ _ _ Ch|? n ? ? T N _ F _ E L|? T L]; subst.
+  - destruct (field_values s_transfer_encoding fs); [destruct (N eq_refl)|exact Ch].
+  - rewrite T. repeat split. right. split; assumption.
+  - rewrite T. repeat split. left. split; [exact L|reflexivity].
 Qed.
 
 (** ** The head grammar of verilith-http 0.1.0 *)
@@ -249,20 +384,20 @@ Proof.
   exists r, c. pose proof (spec_accept _ _ _ _ _ Q) as H. vm_compute in Q. injection Q as _ <- _. exact H.
 Qed.
 
-(** Lines that end in LF alone: two different profiles accept and [strict]
-    does not, so [req_unique] speaks of it; the grammar of verilith-http
+(** Lines that end in LF alone: two different profiles for requests
+    accept and [strict] does not, so [req_unique] speaks of it; the grammar of verilith-http
     rejects it, so [theorem_request_unique] does not. *)
 Theorem lf_not_vh : let x := small_req [x2f] [LF] in
   (forall max, vh_head max x = VInvalid) /\ (forall v, ~ Reads1 strict x v) /\
-  exists p q u v, p <> q /\ p <> lenient /\ Reads1 p x u /\ Reads1 q x v.
+  exists p q u v, p <> q /\ ws_colon p = false /\ ws_colon q = false /\ Reads1 p x u /\ Reads1 q x v.
 Proof.
   cbn zeta. split; [intros max; reflexivity|]. split.
   - intros [r k] (c & H). apply spec_complete in H as (r' & c' & E & _). vm_compute in E. discriminate E.
   - pose (p := mkProfile true true false false false false false false false false false false false false false false false false false false false false false false).
-    exists p, lenient.
+    exists p, lenient_req.
     destruct (spec p (small_req [x2f] [LF])) as [r k c| |] eqn:Q; [|vm_compute in Q; discriminate Q..].
-    destruct (spec lenient (small_req [x2f] [LF])) as [r' k' c'| |] eqn:Q'; [|vm_compute in Q'; discriminate Q'..].
-    exists (r, k), (r', k'). split; [discriminate|]. split; [discriminate|].
+    destruct (spec lenient_req (small_req [x2f] [LF])) as [r' k' c'| |] eqn:Q'; [|vm_compute in Q'; discriminate Q'..].
+    exists (r, k), (r', k'). split; [discriminate|]. split; [reflexivity|]. split; [reflexivity|].
     split; [exists c; exact (spec_accept _ _ _ _ _ Q)|exists c'; exact (spec_accept _ _ _ _ _ Q')].
 Qed.
 

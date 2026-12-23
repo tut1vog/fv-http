@@ -193,6 +193,14 @@ class Defects3(unittest.TestCase):
         self.implication("OPEN")["theorems"] = ["LRBaseline.two_top"]
         self.assertIn("OPEN names a theorem", self.errors())
 
+    def test_translation_claimed(self):
+        next(x for x in self.reg["implications"]["implications"] if x["id"] == "LI-62")["translation"] = "NOT_APPLICABLE"
+        self.assertIn("correspondence MANUAL with translation NOT_APPLICABLE", self.errors())
+
+    def test_other_project_without_correspondence(self):
+        next(x for x in self.reg["implications"]["implications"] if x["id"] == "LI-64").update(correspondence="NONE", translation="NOT_APPLICABLE")
+        self.assertIn("speaks of another project", self.errors())
+
     def test_too_few_works(self):
         t = self.reg["external-theorems"]
         t["theorems"] = [x for x in t["theorems"] if x["ref"] in lr.VERILITH | {"LB-31"}]

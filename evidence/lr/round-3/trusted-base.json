@@ -3,8 +3,8 @@
   {
    "id": "LU-01",
    "ref": "fv-http",
-   "specification": "RFC 文法与 24 个开关的写法（Grammar.v、Spec.v）",
-   "trusted_model": "req_unique 不用接收方模型：Profile 就是文法的参数，不含偏离",
+   "specification": "RFC 文法与 24 个开关的写法（Grammar.v、Spec.v）；其中 ws_colon 只对响应合规，请求方向取它关闭的子域",
+   "trusted_model": "req_unique 不用接收方模型：Profile 就是文法的参数；请求方向的合规子域内不含偏离",
    "toolchain": "Rocq 内核",
    "axioms": "无（Print Assumptions）",
    "outside": "真实读方是否符合某个 Profile",
