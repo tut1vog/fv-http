@@ -477,7 +477,7 @@ def check(reg, template, report, report2="", report3=""):
     for x in ia.get("external_tools", []):
         among(f"ii-a {x.get('id')}", x.get("status"), ["NOT_REVIEWED", "REVIEWED", "MERGED"], "external tool status")
     among("ii-a decision", ia.get("decision", {}).get("next", []), OB, "obligation")
-    ext = {n for x in ia.get("external_tools", []) for n in x.get("names", [])}
+    ext = {n for x in ia.get("external_tools", []) if x.get("status") != "MERGED" for n in x.get("names", [])}
     def nodep(o, path):
         if isinstance(o, dict):
             for k, v in o.items():
@@ -617,13 +617,20 @@ def check(reg, template, report, report2="", report3=""):
             err(f"{who} evidence: inherited_h3 is not the registered H3 {h3} (no rescoring)")
         if c.get("independent", {}).get("status") != "PENDING" and not EVALS:
             err(f"{who} independent: only PENDING without a registered independent evaluation")
-    if [a.get("id") for a in v1.get("adoptions", [])] != ["LE-15", "LE-16", "LE-17", "LE-19"]:
-        err("v01: the adoptions are not LE-15, LE-16, LE-17, LE-19")
+    ADOPT = [f"LE-{i:02d}" for i in range(9, 18)] + ["LE-19"]
+    if [a.get("id") for a in v1.get("adoptions", [])] != ADOPT:
+        err(f"v01: the adoptions are not {', '.join(ADOPT)}")
     for a in v1.get("adoptions", []):
+        who = f"v01 {a.get('id')}"
         if a.get("status") != "ADOPTED":
-            err(f"v01 {a.get('id')}: not ADOPTED")
-        if a.get("refs"):
-            err(f"v01 {a.get('id')}: an adoption is registered without new proofs or references")
+            err(f"{who}: not ADOPTED")
+        for f in ["object", "text", "source", "use"]:
+            if not a.get(f, "").strip():
+                err(f"{who}: {f} is missing")
+        refs(who, a.get("refs", []))
+        for r in a.get("refs", []):
+            if not r.startswith("LR") or not is_theorem(r):
+                err(f"{who}: {r} is not an existing LR theorem (an adoption brings no new proof)")
     among("v01 later", v1.get("later", []), OB, "obligation")
     for i in TASKS3 + WITHDRAWN[:1] + list(MEM) + [c.get("id") for c in v1.get("correspondences", [])] + \
              cap + [a.get("id") for a in v1.get("adoptions", [])] + v1.get("later", []):

@@ -95,7 +95,7 @@
   },
   {
    "id": "TDS38",
-   "text": "登记采用 LE-15、LE-16、LE-17、LE-19（不另做证明）；Σ-D、严格互补、最小观察与跨成员组合留作后续义务",
+   "text": "登记采用 LE-09 至 LE-14（LR-III-B）与 LE-15、LE-16、LE-17、LE-19（LR-III-C），不另做证明，不作为构造前提；Σ-D、严格互补、最小观察与跨成员组合留作后续义务",
    "refs": [
     "evidence/td-sigma/obligations.json"
    ],
@@ -1321,31 +1321,130 @@
  ],
  "adoptions": [
   {
+   "id": "LE-09",
+   "object": "TD（SO-01、SO-02）",
+   "text": "先固定子理论列表与共同回答的问题，再登记各子理论的适用判定与成本；允许适用判定只覆盖一部分对象，允许子理论各自不完整而合起来互补；声称统一判定时给出逐对象覆盖",
+   "source": "LR-III-B 第 8 节（docs/lr-v5.md，PR #567 已合入），用户裁决 ACCEPTED",
+   "use": "v0.1 的 12 个成员是固定列表；适用判定与逐对象覆盖仍在 SO-02，不作为本轮前提",
+   "refs": [
+    "LRHet.covered_decides",
+    "LRHet.ask_sound",
+    "LRHet.ask_some",
+    "LRHet.ask_order",
+    "LRHet.ask_more",
+    "LRHet.parts_complete",
+    "LRHet.domain_not_answer"
+   ],
+   "status": "ADOPTED"
+  },
+  {
+   "id": "LE-10",
+   "object": "TD（SO-06、SO-15）",
+   "text": "标签审计：每个标签给出满足与不满足 Q 的对象，再检查适用标签集合是否决定答案；标签决定答案不等于评价泄漏，检查通过也不代表历史证据独立",
+   "source": "LR-III-B 第 8 节（docs/lr-v5.md，PR #567 已合入），用户裁决 ACCEPTED_WITH_SCOPE",
+   "use": "成员标签 TSCand.mem 来自理论审阅；标签审计留给 SO-06、SO-15",
+   "refs": [
+    "LRHet.encodes_iff",
+    "LRHet.not_encoded",
+    "LRHet.pattern_iff",
+    "LRHet.pattern_not_single",
+    "LRHet.oracle_family"
+   ],
+   "status": "ADOPTED"
+  },
+  {
+   "id": "LE-11",
+   "object": "TD（SO-12、SO-16）",
+   "text": "组织、联合评价、公共抽象分别用不交并、成对观察与商；只保存各子理论的结论会丢失系统级联合评价所需的关联",
+   "source": "LR-III-B 第 8 节（docs/lr-v5.md，PR #567 已合入），用户裁决 ACCEPTED",
+   "use": "v0.1 只用不交并组织成员；成对观察与商留给 SO-20、SO-21",
+   "refs": [
+    "LRHet.tuple_exact",
+    "LRHet.red_images",
+    "LRHet.http_correlation",
+    "LRHet.power_is_tuple"
+   ],
+   "status": "ADOPTED"
+  },
+  {
+   "id": "LE-12",
+   "object": "TD（TD-Σ-IV）",
+   "text": "提取公共抽象之前先列出仍要回答的问题，包括来源与「不适用」；没有列出的不等于永久放弃，保留原始子理论以后可以重新提取",
+   "source": "LR-III-B 第 8 节（docs/lr-v5.md，PR #567 已合入），用户裁决 ACCEPTED",
+   "use": "v0.1 不提取公共抽象，保留全部原始成员",
+   "refs": [
+    "LRHet.keeps_split",
+    "LRHet.keeps_trans",
+    "LRHet.lost_forever",
+    "LRHet.http_origin_lost",
+    "LRHet.na_common",
+    "LRHet.no_common",
+    "LRHet.stages_coarsest"
+   ],
+   "status": "ADOPTED"
+  },
+  {
+   "id": "LE-13",
+   "object": "JD（ET-VERDICT、ET-EXPLAIN）",
+   "text": "异构候选按适用关系评价：分别报告没有适用理论的对象、没有回答的对象与互相矛盾的回答",
+   "source": "LR-III-B 第 8 节（docs/lr-v5.md，PR #567 已合入），用户裁决 ACCEPTED",
+   "use": "TD-Σ 的候选交给 JD 评价时按这三类分别报告；v0.1 不做评价",
+   "refs": [
+    "LRHet.says_same",
+    "LRHet.sound_compatible",
+    "LRHet.covered_answer_domain",
+    "LRHet.domain_not_answer"
+   ],
+   "status": "ADOPTED"
+  },
+  {
+   "id": "LE-14",
+   "object": "JD（联合解释）",
+   "text": "声称联合解释时给出同一对象上的共同解释：接口取值相同不够，还要给出实现它们的共同对象；不声称联合解释的任务不受此限",
+   "source": "LR-III-B 第 8 节（docs/lr-v5.md，PR #567 已合入），用户裁决 ACCEPTED_WITH_SCOPE",
+   "use": "v0.1 不声称联合解释；解释能力登记逐成员记录",
+   "refs": [
+    "LRHet.glue_iff",
+    "LRHet.realizable_iff",
+    "LRHet.coarse_interface",
+    "LRHet.each_joint_iff"
+   ],
+   "status": "ADOPTED"
+  },
+  {
    "id": "LE-15",
+   "object": "TD-Σ",
    "text": "每项严格增益给出独立见证，并写明对象与问题范围",
-   "source": "LR-III-C 评审（PR #572），用户接受",
+   "source": "LR-III-C 评审（PR #572，尚未合入），用户接受",
    "use": "今后登记成员间的严格增益时，每项附见证；v0.1 不主张严格增益",
+   "refs": [],
    "status": "ADOPTED"
   },
   {
    "id": "LE-16",
+   "object": "TD-Σ",
    "text": "允许可靠但不完全的适用识别，另行报告损失的覆盖范围",
-   "source": "LR-III-C 评审（PR #572），用户接受",
+   "source": "LR-III-C 评审（PR #572，尚未合入），用户接受",
    "use": "成员的适用关系可以只识别一部分对象；未识别的部分单独登记",
+   "refs": [],
    "status": "ADOPTED"
   },
   {
    "id": "LE-17",
+   "object": "TD-Σ",
    "text": "按五种冗余分别检查理论删除",
-   "source": "LR-III-C 评审（PR #572），用户接受",
+   "source": "LR-III-C 评审（PR #572，尚未合入），用户接受",
    "use": "v0.1 保留冗余（MRFC 与 MPS、MT1 与 MTDB）；删除成员前按五种冗余逐项检查",
+   "refs": [],
    "status": "ADOPTED"
   },
   {
    "id": "LE-19",
+   "object": "TD-Σ",
    "text": "T1 加消费终点作为公共核心研究起点，定位为 D1 比较基线",
-   "source": "LR-III-C 评审（PR #572），用户接受",
+   "source": "LR-III-C 评审（PR #572，尚未合入），用户接受",
    "use": "MT1 是 D1 的比较基线；公共核心不在本轮提取",
+   "refs": [],
    "status": "ADOPTED"
   }
  ],

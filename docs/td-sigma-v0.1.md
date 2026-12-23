@@ -23,7 +23,7 @@
 | TDS35 | 候选成员清单：Profile 类型、系统语义、安全谓词、已有证明如何经嵌入迁移、缺失的对应、支持的解释任务 | DONE |
 | TDS36 | 安全谓词登记：每个 SD_i 的对象、量词范围与语义差异；跨类型组合不定义 | DONE |
 | TDS37 | 解释能力登记（回溯审计）：形式表示、接入候选、数学解释、可核查证据对应、待独立评价五项分开；不读 EB 封存材料，不重新评分 | DONE |
-| TDS38 | 登记采用 LE-15、LE-16、LE-17、LE-19（不另做证明）；Σ-D、严格互补、最小观察与跨成员组合留作后续义务 | DONE |
+| TDS38 | 登记采用 LE-09 至 LE-14（LR-III-B）与 LE-15、LE-16、LE-17、LE-19（LR-III-C），不另做证明，不作为构造前提；Σ-D、严格互补、最小观察与跨成员组合留作后续义务 | DONE |
 | TDS39 | 检查器扩展：成员、安全谓词、解释能力登记的字段、引用与状态；缺陷注入测试 | DONE |
 | TDS40 | 研究报告与入口文档 | DONE |
 
@@ -157,14 +157,20 @@ SD_Σ (existT i s) := SD i s                        TSCand.SDSig
 
 ## 8. 采用的 LR 建议（TDS38）
 
-只登记采用，不为它们另做证明，也不作为构造候选的前置条件。
+只登记采用，不为它们另做证明，也不作为构造候选的前置条件。LE-09 至 LE-14 来自 LR-III-B（用户裁决见 `docs/lr-v5.md` 第 8 节，定理在 `theories/LRHet.v`）；LE-15、LE-16、LE-17、LE-19 来自 LR-III-C 的评审（PR #572 尚未合入，不引用其文件）。LE-18 是有条件接受，只有合成实例，不登记。
 
-| 编号 | 内容 | 在 TD-Σ 中的用法 |
-|---|---|---|
-| LE-15 | 每项严格增益给出独立见证，并写明对象与问题范围 | 今后登记成员间的严格增益时，每项附见证；v0.1 不主张严格增益 |
-| LE-16 | 允许可靠但不完全的适用识别，另行报告损失的覆盖范围 | 成员的适用关系可以只识别一部分对象；未识别的部分单独登记 |
-| LE-17 | 按五种冗余分别检查理论删除 | v0.1 保留冗余（MRFC 与 MPS、MT1 与 MTDB）；删除成员前按五种冗余逐项检查 |
-| LE-19 | T1 加消费终点作为公共核心研究起点，定位为 D1 比较基线 | MT1 是 D1 的比较基线；公共核心不在本轮提取 |
+| 编号 | 对象 | 内容 | 在 TD-Σ 中的用法 | 已有定理 |
+|---|---|---|---|---|
+| LE-09 | TD（SO-01、SO-02） | 先固定子理论列表与共同回答的问题，再登记各子理论的适用判定与成本；允许适用判定只覆盖一部分对象，允许子理论各自不完整而合起来互补；声称统一判定时给出逐对象覆盖 | v0.1 的 12 个成员是固定列表；适用判定与逐对象覆盖仍在 SO-02，不作为本轮前提 | `LRHet.covered_decides`、`LRHet.ask_sound`、`LRHet.ask_some`、`LRHet.ask_order`、`LRHet.ask_more`、`LRHet.parts_complete`、`LRHet.domain_not_answer` |
+| LE-10 | TD（SO-06、SO-15） | 标签审计：每个标签给出满足与不满足 Q 的对象，再检查适用标签集合是否决定答案；标签决定答案不等于评价泄漏，检查通过也不代表历史证据独立 | 成员标签 TSCand.mem 来自理论审阅；标签审计留给 SO-06、SO-15 | `LRHet.encodes_iff`、`LRHet.not_encoded`、`LRHet.pattern_iff`、`LRHet.pattern_not_single`、`LRHet.oracle_family` |
+| LE-11 | TD（SO-12、SO-16） | 组织、联合评价、公共抽象分别用不交并、成对观察与商；只保存各子理论的结论会丢失系统级联合评价所需的关联 | v0.1 只用不交并组织成员；成对观察与商留给 SO-20、SO-21 | `LRHet.tuple_exact`、`LRHet.red_images`、`LRHet.http_correlation`、`LRHet.power_is_tuple` |
+| LE-12 | TD（TD-Σ-IV） | 提取公共抽象之前先列出仍要回答的问题，包括来源与「不适用」；没有列出的不等于永久放弃，保留原始子理论以后可以重新提取 | v0.1 不提取公共抽象，保留全部原始成员 | `LRHet.keeps_split`、`LRHet.keeps_trans`、`LRHet.lost_forever`、`LRHet.http_origin_lost`、`LRHet.na_common`、`LRHet.no_common`、`LRHet.stages_coarsest` |
+| LE-13 | JD（ET-VERDICT、ET-EXPLAIN） | 异构候选按适用关系评价：分别报告没有适用理论的对象、没有回答的对象与互相矛盾的回答 | TD-Σ 的候选交给 JD 评价时按这三类分别报告；v0.1 不做评价 | `LRHet.says_same`、`LRHet.sound_compatible`、`LRHet.covered_answer_domain`、`LRHet.domain_not_answer` |
+| LE-14 | JD（联合解释） | 声称联合解释时给出同一对象上的共同解释：接口取值相同不够，还要给出实现它们的共同对象；不声称联合解释的任务不受此限 | v0.1 不声称联合解释；解释能力登记逐成员记录 | `LRHet.glue_iff`、`LRHet.realizable_iff`、`LRHet.coarse_interface`、`LRHet.each_joint_iff` |
+| LE-15 | TD-Σ | 每项严格增益给出独立见证，并写明对象与问题范围 | 今后登记成员间的严格增益时，每项附见证；v0.1 不主张严格增益 | 无 |
+| LE-16 | TD-Σ | 允许可靠但不完全的适用识别，另行报告损失的覆盖范围 | 成员的适用关系可以只识别一部分对象；未识别的部分单独登记 | 无 |
+| LE-17 | TD-Σ | 按五种冗余分别检查理论删除 | v0.1 保留冗余（MRFC 与 MPS、MT1 与 MTDB）；删除成员前按五种冗余逐项检查 | 无 |
+| LE-19 | TD-Σ | T1 加消费终点作为公共核心研究起点，定位为 D1 比较基线 | MT1 是 D1 的比较基线；公共核心不在本轮提取 | 无 |
 
 ## 9. 后续义务
 
