@@ -2833,6 +2833,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSL2Link.cl0_c` | 上述结论在规格 `SpecUpstream.bufs` 为这一输入算出的字节上成立；C 代码写出这些字节靠外部 VST 合同 | 输入对应、NGX_OK、部分正确性；接到读方还要 MI3-P1 与传输 |
 | `TSL2Link.joint_model` | 全部条件在模型中同时成立的一个见证 | 模型层，不是一次 C 执行 |
 
+## 解释方法的复用 TD-L2-II-A
+
+见 [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2X.get_iff_skip` | 带任意内容偏差的一跳，读出无内容的 GET 并留下内容，当且仅当它跳过这一请求的内容 | 固定载荷、strict |
+| `TSL2X.get_rfc_all` | 所有接受这一 GET 载荷的 RFC Profile 都读出内容、不留剩余 | 固定载荷 |
+| `TSL2X.h2_progressive` | 逐步转发的 HTTP/2 前端发现消息不合法时内容已转发，后端读出两条请求；截到声明长度后只读出一条 | 固定消息、lenient |
+
+## 评价方法修订 TD-L2-R1
+
+见 [`td-sigma-l2-r1.md`](td-sigma-l2-r1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2R.skip_sd` | 跳过 v0.6 那一请求内容的任何偏差，使（nginx 前端、该后端、strict）不满足 SD | 偏差 d 跳过 POST /x 的内容 |
+| `TSL2R.sd_contrast` | 同一前端下，RFC 后端满足 SD，这样的 d 不满足 | 同上 |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
@@ -3193,6 +3212,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SpecUpstream.w1_all` | 区间恰好覆盖整条流 | 同上；每次尝试都写完 |
 | `SpecUpstream.ustar_sends` | 从源码读出的发送机器，每条连接都满足 MI3-P1 | 机器与 C 一致靠人工审查 |
 | `SpecUpstream.next_needed`、`SpecUpstream.length_free` | 去掉 MI3-P1 的第三部分，分段不成立；分段不涉及声明长度 | 见证 |
+
+## HTTP 标准安全性 HS-IV-A（HS81–HS90）
+
+见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProto.proto_recv_lenient` | 把全部容错选择都打开（`ws_colon` 除外）的接收方在族内 | — |
+| `HSProto.proto_framing` | 形式化 RFC 接收方族的成员满足 `BoundaryOn` 与 `RestStable` | 族成员资格（含 `ws_colon` 为假） |
+| `HSProto.proto_in_h1v8` | 冻结协议域的每条执行都是 H1-v8 执行 | 域成员资格 |
+| `HSProto.hs_proto_no`、`HSProto.hs_proto_not_yes` | 冻结协议执行域上的 NO，**定义里不含任何安全条件** | 域成员资格 |
+| `HSProto.hs_proto_nonvacuous` | 两跳、每跳两条请求、全部读入后提交两次的执行在域内且无走私 | 具体实例 |
+| `HSProto.be_half_not_boundary` | 每五字节切一刀的分帧函数违反分帧义务 | 具体实例 |
+| `HSProto.cs_half_reach`、`HSProto.proto_model_permits_violation` | 同一执行模型里，违反分帧义务的分帧函数可达一个观察不满足 `HopSI` 的状态：模型本身不预设结论 | 具体实例 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

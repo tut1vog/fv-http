@@ -835,6 +835,96 @@
     "evidence/eval/claims.json",
     "evidence/eval/evidence.json"
    ]
+  },
+  {
+   "id": "L2-HC04",
+   "claim": "L2-2",
+   "cls": "HC-04",
+   "eval_claim": "CL-009",
+   "phenomenon": "PH-19",
+   "register": "evidence/td-sigma/l2-ii-a.json",
+   "facts": [
+    {
+     "id": "FA2-1",
+     "fact": "F-015"
+    },
+    {
+     "id": "FA2-2",
+     "fact": "F-017"
+    },
+    {
+     "id": "FA2-3",
+     "fact": "F-018"
+    },
+    {
+     "id": "FA2-4",
+     "fact": "F-019"
+    },
+    {
+     "id": "FA2-5",
+     "fact": "F-020"
+    }
+   ],
+   "sources": [
+    "evidence/eval/claims.json",
+    "evidence/eval/evidence.json"
+   ]
+  },
+  {
+   "id": "L2-HC06",
+   "claim": "L2-3",
+   "cls": "HC-06",
+   "eval_claim": "CL-102",
+   "phenomenon": "PH-06",
+   "register": "evidence/td-sigma/l2-ii-a.json",
+   "facts": [
+    {
+     "id": "FA3-1a",
+     "fact": "F-154",
+     "segment": "代理"
+    },
+    {
+     "id": "FA3-1b",
+     "fact": "F-154",
+     "segment": "服务器"
+    },
+    {
+     "id": "FA3-2",
+     "fact": "F-155"
+    }
+   ],
+   "sources": [
+    "evidence/eval/claims.json",
+    "evidence/eval/evidence.json"
+   ]
+  },
+  {
+   "id": "L2-HCOUT",
+   "claim": "L2-4",
+   "cls": "HC-OUT",
+   "eval_claim": "CL-070",
+   "phenomenon": "PH-09",
+   "register": "evidence/td-sigma/l2-ii-a.json",
+   "facts": [
+    {
+     "id": "FA4-1",
+     "fact": "F-108"
+    },
+    {
+     "id": "FA4-2a",
+     "fact": "F-109",
+     "segment": "注入"
+    },
+    {
+     "id": "FA4-2b",
+     "fact": "F-109",
+     "segment": "一般"
+    }
+   ],
+   "sources": [
+    "evidence/eval/claims.json",
+    "evidence/eval/evidence.json"
+   ]
   }
  ]
 }

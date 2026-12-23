@@ -431,6 +431,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 6. [`hs-iii-b-v1.md`](hs-iii-b-v1.md)：HS-III-B 报告。第 1 节是 RFC 完整性与增量处理义务的形式化读法，第 2 节是三类生命周期事件，第 7 节是 `PrefixStable` 的削弱，第 8 节是只凭完整性义务得到边界保证的主结果，第 11 节是条件来源、剩余义务与交付给 TD 的理论知识，第 14 节是交叉评审 HS-F23–F27 的整改。定理从 `theories/HSLife.v` 的 `frames_prefix_unique`、`CommitsComplete`、`y_boundary`、`hs_h1v6_no`、`x_in_h1v6` 读起。
 7. [`hs-iii-c-v1.md`](hs-iii-c-v1.md)：HS-III-C 报告。第 1 节是独立核对的规范义务清单，第 2 节是五件事分别表示的对照表，第 3 节是连接生命周期事件，第 5 节是消费边界与报文边界的对齐，第 7 节是两条义务推出提交义务及 (A) 单独不够的反面见证，第 10 节是条件的三层登记、剩余义务与交付给 TD 的理论知识，第 13 节是交叉评审 HS-F28–F32 的整改。定理从 `theories/HSConn.v` 的 `ClaimsComplete`、`ConsumesClaimOn`、`claims_commits_complete_on`、`z_boundary_on`、`hs_h1v7_on_no` 读起。
 8. [`hs-iii-d-v1.md`](hs-iii-d-v1.md)：HS-III-D 报告，也是 HS-III 的阶段性总结。第 1 节是与逻辑消费有关的规范义务，第 2 节是四个位置，第 3 节是分帧语义对逻辑消费的定义，第 8 节是主结果，第 9 节是 H1-v8 的 NO 与预读见证，第 11 节是已证性质、规范解释与额外假设三张表。定理从 `theories/HSCons.v` 的 `cbuf`、`CStep`、`framing_gives_obligations`、`c_boundary`、`hs_h1v8_no` 读起。
+9. [`hs-iv-a-v1.md`](hs-iv-a-v1.md)：HS-IV-A 报告。第 1 节是形式化协议定义的盘点，第 2 节是协议定义／解析算法／执行模型／安全假设的区分，第 3 节是冻结的执行域与量化范围，第 4 节是「定义不隐含结论」的两条证据，第 6–8 节是前提来源审计与剩余覆盖义务，第 9 节是无附加条件的安全定理（第 9.1 节区分「冻结域无附加条件」与「完整协议无附加条件」），第 11 节是三个验收问题与 HS-IV-B 计划，第 12 节是协议域的冻结登记 HS-Proto v1.0。定理从 `theories/HSProto.v` 的 `ProtoRecv`、`ProtoExec`、`proto_framing`、`hs_proto_no` 读起。
 <!-- END entry guide-paths -->
 
 

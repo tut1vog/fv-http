@@ -27,7 +27,7 @@ import json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td-sigma"
-FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04", "v05", "v06"]
+FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04", "v05", "v06", "l2-ii-a", "l2-r1"]
 REPORT = "docs/td-sigma-v1.md"
 REPORT2 = "docs/td-sigma-ii-a-v1.md"
 REPORT3 = "docs/td-sigma-v0.1.md"
@@ -36,6 +36,8 @@ REPORT5 = "docs/td-sigma-v0.3.md"
 REPORT6 = "docs/td-sigma-v0.4.md"
 REPORT7 = "docs/td-sigma-v0.5.md"
 REPORT8 = "docs/td-sigma-v0.6.md"
+REPORT9 = "docs/td-sigma-l2-ii-a.md"
+REPORT10 = "docs/td-sigma-l2-r1.md"
 EVALV = "theories/TSEval.v"
 CAND = "theories/TSCand.v"
 TEMPLATE = f"{DIR}/theory-template.md"
@@ -126,7 +128,7 @@ def is_theorem(r):
 
 def load():
     reg = {n: json.loads(read(f"{DIR}/{n}.json")) for n in FILES}
-    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3), read(REPORT4), read(REPORT5), read(REPORT6), read(REPORT7), read(REPORT8)
+    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3), read(REPORT4), read(REPORT5), read(REPORT6), read(REPORT7), read(REPORT8), read(REPORT9), read(REPORT10)
 
 
 def constructors(path, name):
@@ -144,6 +146,42 @@ def proof_text(path, name):
     return m[1] if m else ""
 
 
+def statement(r):
+    """The statement of theorem Module.name, up to its Proof."""
+    m = REF.fullmatch(r)
+    p = vfile(m[1]) if m else None
+    if p is None:
+        return ""
+    t = re.search(rf"\b(?:{THMS})\s+{re.escape(m[3])}\b(.*?)\bProof\.", read(p), re.S)
+    return t[1] if t else ""
+
+
+def proof_deps(r):
+    """The theorems of other modules that the proof of Module.name uses (TDL2-F09):
+    qualified names, and bare names resolved through the file's imports."""
+    m = REF.fullmatch(r)
+    p = vfile(m[1]) if m else None
+    if p is None:
+        return []
+    t = read(p)
+    body = re.search(rf"\b(?:{THMS})\s+{re.escape(m[3])}\b.*?\bProof\.(.*?)\b(?:Qed|Defined)\.", t, re.S)
+    if not body:
+        return []
+    imps = [x for line in re.findall(r"From FvHttp Require Import ([^.]*)\.", t) for x in line.split()]
+    out = []
+    for q in re.findall(r"\b[A-Z]\w*\.\w+\b", body[1]):
+        if q.split(".")[0] != m[1] and declared(q, THMS + "|Example") and q not in out:
+            out.append(q)
+    for b in re.findall(r"(?<![\w.])([A-Za-z_]\w*)\b(?!\.\w)", body[1]):
+        for i in imps:
+            q = f"{i}.{b}"
+            if declared(q, THMS + "|Example"):
+                if q not in out:
+                    out.append(q)
+                break
+    return sorted(out)
+
+
 def matrix():
     rows = {p: [x.strip() for x in r.split("|")]
             for p, r in re.findall(r"^\| (PH-\d+) \| (.*)\|$", read(EVAL), re.M)}
@@ -158,7 +196,7 @@ def counts(rows, ph):
             "judged": c(10, "✓"), "conditional": c(11, "✓"), "independent": c(12, "✓")}
 
 
-def check(reg, template, report, report2="", report3="", report4="", report5="", report6="", report7="", report8=""):
+def check(reg, template, report, report2="", report3="", report4="", report5="", report6="", report7="", report8="", report9="", report10=""):
     errs = []
     err = errs.append
     ch, th, hc, lv, rl, ob, ia, v1, v2 = (reg[n] for n in FILES[:9])
@@ -1739,117 +1777,127 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         among(f"v06 {g.get('id')}", g.get("status"), ["DONE", "PARTIAL", "OPEN"], "goal status")
         refs(f"v06 {g.get('id')}", g.get("refs", []), need=True)
     LV6 = ["DESCRIPTION", "MODEL_EXPLANATION", "CONDITIONAL_EXPLANATION", "INDEPENDENT_EXPLANATION"]
-    if sorted(v6.get("levels_defined", {})) != sorted(LV6):
-        err("v06: the four explanation levels are not defined")
-    cl6 = v6.get("claim", {})
-    parts6 = [p.get("id") for p in cl6.get("parts", [])]
-    if not parts6 or not cl6.get("text", "").strip() or not cl6.get("source", "").startswith("SRC-"):
-        err("v06 claim: the claim, its source and its parts are missing")
-    tr6 = [t for t in hc.get("l2_traces", []) if t.get("id") == cl6.get("trace")]
-    if len(tr6) != 1:
-        err("v06 claim: its trace is not in the historical correspondence")
-    facts6 = {f.get("id"): f for f in v6.get("facts", [])}
-    if tr6 and sorted(x.get("id") for x in tr6[0].get("facts", [])) != sorted(facts6):
-        err("v06 facts: not the facts of the trace in the historical correspondence")
-    for f in facts6.values():
-        among(f"v06 {f.get('id')}", f.get("use"), ["PREMISE", "TARGET", "CONTEXT"], "fact use")
-        if f.get("use") == "PREMISE" and f.get("same_source") and "inferred_from_outcome" in f and not f.get("inference_note", "").strip():
-            err(f"v06 {f.get('id')}: whether it is inferred from the outcome is not explained")
-        if not isinstance(f.get("same_source"), bool) or not f.get("source", "").startswith("SRC-"):
-            err(f"v06 {f.get('id')}: its source and whether it shares the claim's are missing")
-        elif f["same_source"] != (f["source"] == cl6.get("source")):
-            err(f"v06 {f.get('id')}: same_source does not match the sources")
-    ass6 = {a.get("id"): a for a in v6.get("assumptions", [])}
-    for a in ass6.values():
-        among(f"v06 {a.get('id')}", a.get("status"), ["ACCEPTED_FROM_SOURCE", "MODEL_ONLY", "C_CONTRACT_CONDITIONAL", "SPECIAL_CASE", "CONDITION", "OVER_APPROXIMATES", "MATCHED"], "assumption status")
-        refs(f"v06 {a.get('id')}", a.get("refs", []), need=True)
-        if not a.get("limit", "").strip():
-            err(f"v06 {a.get('id')}: its limit is missing")
-    mcs6 = {m.get("id"): m for m in v6.get("conclusions", [])}
-    for m in mcs6.values():
-        who = f"v06 {m.get('id')}"
-        for r in [m.get("ref", "")] + m.get("also", []):
-            if not is_theorem(r):
-                err(f"{who}: {r} is not a theorem")
-        if m.get("new") is True and not m.get("ref", "").split(".")[0] in ("TSL2", "TSL2Link"):
-            err(f"{who}: a new conclusion is not in TSL2 or TSL2Link")
-    for c in v6.get("correspondence", []):
-        who = f"v06 correspondence {c.get('part')}"
-        among(who, c.get("kind"), ["ACCEPTED_PREMISE", "DERIVED", "DESCRIBED", "NOT_COVERED"], "correspondence kind")
-        if c.get("part") not in parts6:
-            err(f"{who}: not a part of the claim")
-        for x, pool in [("premises", facts6), ("targets", facts6), ("conclusions", mcs6), ("assumptions", ass6)]:
-            for i in c.get(x, []):
-                if i not in pool:
-                    err(f"{who}: {i} is not registered")
-        if c.get("kind") == "DERIVED" and not c.get("conclusions"):
-            err(f"{who}: a derived part without a conclusion")
-        # TDL2-F01: what is to be explained is not a premise of it
-        for i in c.get("premises", []):
-            if i in c.get("targets", []) or facts6.get(i, {}).get("use") == "TARGET":
-                err(f"{who}: {i} is a target used as a premise")
-    if sorted(c.get("part") for c in v6.get("correspondence", [])) != sorted(parts6):
-        err("v06 correspondence: not every part of the claim")
-    # JDC 4.4: each added condition, five items
-    items = v6.get("review_items", [])
-    if items != ["SEMANTICS", "GROUND", "NON_CIRCULAR", "SATISFIABLE", "SCOPE"]:
-        err("v06 conditions: the review items are not the five of JDC 4.4")
-    for c in v6.get("conditions", []):
-        who = f"v06 {c.get('id')}"
-        if c.get("assumption") not in ass6:
-            err(f"{who}: {c.get('assumption')} is not a registered assumption")
-        rv = c.get("review", {})
-        for k, x in rv.items():
-            if x.get("status") == "CHANGED" and k != "SCOPE":
-                err(f"{who} {k}: CHANGED applies only to SCOPE")
-        if sorted(rv) != sorted(items):
-            err(f"{who}: not reviewed on the five items")
-        for k, x in rv.items():
-            among(f"{who} {k}", x.get("status"), ["MET", "PARTIAL", "NOT_MET", "CHANGED"], "review status")
-            if not x.get("note", "").strip():
-                err(f"{who} {k}: no note")
-        if rv.get("GROUND"):
-            among(f"{who} GROUND", rv["GROUND"].get("independence"), ["SAME_SOURCE", "CROSS_SOURCE", "IMPLEMENTATION"], "independence")
-    # TDL2-F02: every assumption reviewed, and the conditions satisfiable together
-    for a in ass6:
-        if not any(c.get("assumption") == a for c in v6.get("conditions", [])):
-            err(f"v06 {a}: no condition reviews it")
+
+    def claim_report(tag, rp, prefixes=("TSL2", "TSL2Link")):
+        """One L2 claim report (TD-Σ v0.6, reused by TD-L2-II-A): claim, facts,
+        assumptions, conclusions, correspondence, conditions, joint
+        satisfiability, level, open parts."""
+        if sorted(rp.get("levels_defined", {})) != sorted(LV6):
+            err(f"{tag}: the four explanation levels are not defined")
+        cl6 = rp.get("claim", {})
+        parts6 = [p.get("id") for p in cl6.get("parts", [])]
+        if not parts6 or not cl6.get("text", "").strip() or not cl6.get("source", "").startswith("SRC-"):
+            err(f"{tag} claim: the claim, its source and its parts are missing")
+        tr6 = [t for t in hc.get("l2_traces", []) if t.get("id") == cl6.get("trace")]
+        if len(tr6) != 1:
+            err(f"{tag} claim: its trace is not in the historical correspondence")
+        facts6 = {f.get("id"): f for f in rp.get("facts", [])}
+        if tr6 and sorted(x.get("id") for x in tr6[0].get("facts", [])) != sorted(facts6):
+            err(f"{tag} facts: not the facts of the trace in the historical correspondence")
+        for f in facts6.values():
+            among(f"{tag} {f.get('id')}", f.get("use"), ["PREMISE", "TARGET", "CONTEXT"], "fact use")
+            if f.get("use") == "PREMISE" and f.get("same_source") and "inferred_from_outcome" in f and not f.get("inference_note", "").strip():
+                err(f"{tag} {f.get('id')}: whether it is inferred from the outcome is not explained")
+            if not isinstance(f.get("same_source"), bool) or not f.get("source", "").startswith("SRC-"):
+                err(f"{tag} {f.get('id')}: its source and whether it shares the claim's are missing")
+            elif f["same_source"] != (f["source"] == cl6.get("source")):
+                err(f"{tag} {f.get('id')}: same_source does not match the sources")
+        ass6 = {a.get("id"): a for a in rp.get("assumptions", [])}
+        for a in ass6.values():
+            among(f"{tag} {a.get('id')}", a.get("status"), ["ACCEPTED_FROM_SOURCE", "MODEL_ONLY", "C_CONTRACT_CONDITIONAL", "SPECIAL_CASE", "CONDITION", "OVER_APPROXIMATES", "MATCHED"], "assumption status")
+            refs(f"{tag} {a.get('id')}", a.get("refs", []), need=True)
+            if not a.get("limit", "").strip():
+                err(f"{tag} {a.get('id')}: its limit is missing")
+        mcs6 = {m.get("id"): m for m in rp.get("conclusions", [])}
+        for m in mcs6.values():
+            who = f"{tag} {m.get('id')}"
+            for r in [m.get("ref", "")] + m.get("also", []):
+                if not is_theorem(r):
+                    err(f"{who}: {r} is not a theorem")
+            if m.get("new") is True and not m.get("ref", "").split(".")[0] in prefixes:
+                err(f"{who}: a new conclusion is not in this round's files")
+        for c in rp.get("correspondence", []):
+            who = f"{tag} correspondence {c.get('part')}"
+            among(who, c.get("kind"), ["ACCEPTED_PREMISE", "DERIVED", "DESCRIBED", "NOT_COVERED"], "correspondence kind")
+            if c.get("part") not in parts6:
+                err(f"{who}: not a part of the claim")
+            for x, pool in [("premises", facts6), ("targets", facts6), ("conclusions", mcs6), ("assumptions", ass6)]:
+                for i in c.get(x, []):
+                    if i not in pool:
+                        err(f"{who}: {i} is not registered")
+            if c.get("kind") == "DERIVED" and not c.get("conclusions"):
+                err(f"{who}: a derived part without a conclusion")
+            # TDL2-F01: what is to be explained is not a premise of it
+            for i in c.get("premises", []):
+                if i in c.get("targets", []) or facts6.get(i, {}).get("use") == "TARGET":
+                    err(f"{who}: {i} is a target used as a premise")
+        if sorted(c.get("part") for c in rp.get("correspondence", [])) != sorted(parts6):
+            err(f"{tag} correspondence: not every part of the claim")
+        # JDC 4.4: each added condition, five items
+        items = rp.get("review_items", [])
+        if items != ["SEMANTICS", "GROUND", "NON_CIRCULAR", "SATISFIABLE", "SCOPE"]:
+            err(f"{tag} conditions: the review items are not the five of JDC 4.4")
+        for c in rp.get("conditions", []):
+            who = f"{tag} {c.get('id')}"
+            if c.get("assumption") not in ass6:
+                err(f"{who}: {c.get('assumption')} is not a registered assumption")
+            rv = c.get("review", {})
+            for k, x in rv.items():
+                if x.get("status") == "CHANGED" and k != "SCOPE":
+                    err(f"{who} {k}: CHANGED applies only to SCOPE")
+            if sorted(rv) != sorted(items):
+                err(f"{who}: not reviewed on the five items")
+            for k, x in rv.items():
+                among(f"{who} {k}", x.get("status"), ["MET", "PARTIAL", "NOT_MET", "CHANGED"], "review status")
+                if not x.get("note", "").strip():
+                    err(f"{who} {k}: no note")
+            if rv.get("GROUND"):
+                among(f"{who} GROUND", rv["GROUND"].get("independence"), ["SAME_SOURCE", "CROSS_SOURCE", "IMPLEMENTATION"], "independence")
+        # TDL2-F02: every assumption reviewed, and the conditions satisfiable together
+        for a in ass6:
+            if not any(c.get("assumption") == a for c in rp.get("conditions", [])):
+                err(f"{tag} {a}: no condition reviews it")
+        jt = rp.get("joint")
+        if jt:
+            among(f"{tag} joint", jt.get("level"), ["MODEL", "C_EXECUTION"], "joint level")
+            if not is_theorem(jt.get("ref", "")):
+                err(f"{tag} joint: {jt.get('ref')} is not a theorem")
+            if sorted(jt.get("conditions", [])) != sorted(c.get("id") for c in rp.get("conditions", [])):
+                err(f"{tag} joint: not all the conditions together")
+            if jt.get("level") == "MODEL" and not jt.get("limit", "").strip():
+                err(f"{tag} joint: a model-level witness without its limit")
+        lv6 = rp.get("level", {})
+        among(f"{tag} level", lv6.get("overall"), LV6, "explanation level")
+        for x in lv6.get("parts", []):
+            among(f"{tag} level {x.get('part')}", x.get("level"), LV6 + ["ACCEPTED_PREMISE", "NOT_COVERED"], "part level")
+        if sorted(x.get("part") for x in lv6.get("parts", [])) != sorted(parts6):
+            err(f"{tag} level: not every part of the claim")
+        conds = rp.get("conditions", [])
+        if lv6.get("overall") == "CONDITIONAL_EXPLANATION" and not conds:
+            err(f"{tag} level: a conditional explanation without its conditions")
+        if lv6.get("overall") == "CONDITIONAL_EXPLANATION" and not jt:
+            err(f"{tag} level: a conditional explanation without joint satisfiability")
+        # the overall level is the highest level of a part that is not a premise
+        ranked = [LV6.index(x.get("level")) for x in lv6.get("parts", []) if x.get("level") in LV6]
+        if lv6.get("overall") in LV6 and (not ranked or LV6.index(lv6["overall"]) != max(ranked)):
+            err(f"{tag} level: the overall level does not match the parts")
+        if lv6.get("overall") == "INDEPENDENT_EXPLANATION" and (conds or any(f.get("same_source") for f in facts6.values())):
+            err(f"{tag} level: an independent explanation with added conditions or same-source facts")
+        if lv6.get("overall") in ("CONDITIONAL_EXPLANATION", "INDEPENDENT_EXPLANATION") and any(
+                x.get("review", {}).get(k, {}).get("status") == "NOT_MET" for x in conds for k in items):
+            err(f"{tag} level: a condition fails one of the five items")
+        if lv6.get("overall") != "INDEPENDENT_EXPLANATION" and not lv6.get("not_independent"):
+            err(f"{tag} level: why the explanation is not independent is missing")
+        for o in rp.get("open", []):
+            if o.get("part") and o["part"] not in parts6:
+                err(f"{tag} {o.get('id')}: not a part of the claim")
+        if not rp.get("open"):
+            err(f"{tag}: the open parts are missing")
+        return cl6, parts6, facts6, ass6, mcs6, conds
+
+    cl6, parts6, facts6, ass6, mcs6, conds = claim_report("v06", v6)
     jt = v6.get("joint")
-    if jt:
-        among("v06 joint", jt.get("level"), ["MODEL", "C_EXECUTION"], "joint level")
-        if not is_theorem(jt.get("ref", "")):
-            err(f"v06 joint: {jt.get('ref')} is not a theorem")
-        if sorted(jt.get("conditions", [])) != sorted(c.get("id") for c in v6.get("conditions", [])):
-            err("v06 joint: not all the conditions together")
-        if jt.get("level") == "MODEL" and not jt.get("limit", "").strip():
-            err("v06 joint: a model-level witness without its limit")
-    lv6 = v6.get("level", {})
-    among("v06 level", lv6.get("overall"), LV6, "explanation level")
-    for x in lv6.get("parts", []):
-        among(f"v06 level {x.get('part')}", x.get("level"), LV6 + ["ACCEPTED_PREMISE"], "part level")
-    if sorted(x.get("part") for x in lv6.get("parts", [])) != sorted(parts6):
-        err("v06 level: not every part of the claim")
-    conds = v6.get("conditions", [])
-    if lv6.get("overall") == "CONDITIONAL_EXPLANATION" and not conds:
-        err("v06 level: a conditional explanation without its conditions")
-    if lv6.get("overall") == "CONDITIONAL_EXPLANATION" and not jt:
-        err("v06 level: a conditional explanation without joint satisfiability")
-    # the overall level is the highest level of a part that is not a premise
-    ranked = [LV6.index(x.get("level")) for x in lv6.get("parts", []) if x.get("level") in LV6]
-    if lv6.get("overall") in LV6 and (not ranked or LV6.index(lv6["overall"]) != max(ranked)):
-        err("v06 level: the overall level does not match the parts")
-    if lv6.get("overall") == "INDEPENDENT_EXPLANATION" and (conds or any(f.get("same_source") for f in facts6.values())):
-        err("v06 level: an independent explanation with added conditions or same-source facts")
-    if lv6.get("overall") in ("CONDITIONAL_EXPLANATION", "INDEPENDENT_EXPLANATION") and any(
-            x.get("review", {}).get(k, {}).get("status") == "NOT_MET" for x in conds for k in items):
-        err("v06 level: a condition fails one of the five items")
-    if lv6.get("overall") != "INDEPENDENT_EXPLANATION" and not lv6.get("not_independent"):
-        err("v06 level: why the explanation is not independent is missing")
-    for o in v6.get("open", []):
-        if o.get("part") and o["part"] not in parts6:
-            err(f"v06 {o.get('id')}: not a part of the claim")
-    if not v6.get("open"):
-        err("v06: the open parts are missing")
+
     # goal B: native conclusions and what the interface loses
     for x in v6.get("native", []):
         who = f"v06 {x.get('id')}"
@@ -1883,13 +1931,318 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
             if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report8):
                 err(f"{REPORT8}: does not name {i}")
 
+    # TD-L2-II-A: the method of the first report on three more claims
+    la = reg.get("l2-ii-a", {})
+    if [t.get("id") for t in la.get("tasks", [])] != [f"TDL2-{i}" for i in range(11, 21)]:
+        err("l2-ii-a: the tasks are not TDL2-11 .. TDL2-20")
+    for t in la.get("tasks", []):
+        among(f"l2-ii-a {t.get('id')}", t.get("status"), ["DONE", "PARTIAL", "OPEN"], "task status")
+    if la.get("review_items") != v6.get("review_items") or la.get("levels_defined") != v6.get("levels_defined"):
+        err("l2-ii-a: not the review items and levels of the first report")
+    names = []
+    lids = {cl6.get("id")}
+    for rp in la.get("reports", []):
+        rid = rp.get("claim", {}).get("id", "?")
+        if rid in lids:
+            err(f"l2-ii-a: {rid} is registered twice")
+        lids.add(rid)
+        c, ps, fs, as_, ms, cs = claim_report(f"l2-ii-a {rid}", dict(rp, levels_defined=la.get("levels_defined", {}), review_items=la.get("review_items", [])), prefixes=("TSL2X",))
+        names += [rid, c.get("source", "")] + list(fs) + list(as_) + list(ms) + [x.get("id") for x in cs] + [o.get("id") for o in rp.get("open", [])]
+    if len(la.get("reports", [])) not in (2, 3):
+        err("l2-ii-a: not two or three reports")
+    if la and sorted(u.get("report") for u in la.get("usage", [])) != sorted(lids):
+        err("l2-ii-a usage: not every report")
+    for u in la.get("usage", []):
+        if not u.get("definitions") or not isinstance(u.get("new_definitions"), list):
+            err(f"l2-ii-a usage {u.get('report')}: the definitions it uses and the new ones are missing")
+    for x in la.get("reuse", []):
+        among(f"l2-ii-a reuse {x.get('component')}", x.get("kind"), ["METHOD", "THEORY", "CASE_SPECIFIC", "MISSING"], "reuse kind")
+        for r in x.get("used_by", []):
+            if r not in lids:
+                err(f"l2-ii-a reuse {x.get('component')}: {r} is not a report")
+    fc = la.get("failure_classes", {})
+    if la and sorted(fc) != ["EXPRESSION", "INTERFACE", "MATERIAL", "UNPROVED"]:
+        err("l2-ii-a: the failure classes are not material, expression, interface and unproved")
+    for x in la.get("failures", []):
+        among(f"l2-ii-a failure {x.get('report')} {x.get('part')}", x.get("cls"), list(fc), "failure class")
+        if x.get("report") not in lids:
+            err(f"l2-ii-a failure: {x.get('report')} is not a report")
+    for rp in la.get("reports", []):
+        rid = rp.get("claim", {}).get("id")
+        for pt in rp.get("level", {}).get("parts", []):
+            if pt.get("level") == "NOT_COVERED" and not any(x.get("report") == rid and x.get("part") == pt.get("part") for x in la.get("failures", [])):
+                err(f"l2-ii-a {rid} {pt.get('part')}: an uncovered part without the class of its failure")
+    for key, n in [("round_questions", "RQ-"), ("core_questions", "TD-Q")]:
+        if [q.get("id") for q in la.get(key, [])] != [f"{n}{i}" for i in range(1, 6)] or \
+                not all(q.get("question", "").strip() and q.get("answer", "").strip() for q in la.get(key, [])):
+            err(f"l2-ii-a: the {key} are not {n}1 .. {n}5, each asked and answered")
+    among("l2-ii-a assessment", la.get("assessment", {}).get("answer"), ["YES", "PARTIAL", "NO"], "answer")
+    if la:
+        for i in [t.get("id") for t in la.get("tasks", [])] + names + [q.get("id") for q in la.get("round_questions", [])]:
+            if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report9):
+                err(f"{REPORT9}: does not name {i}")
+
+    # TD-L2-R1: the four dimensions D, M, E, G and the SD correspondence
+    r1 = reg.get("l2-r1", {})
+    if [t.get("id") for t in r1.get("tasks", [])] != [f"TDL2-R0{i}" for i in range(1, 7)]:
+        err("l2-r1: the tasks are not TDL2-R01 .. TDL2-R06")
+    for t in r1.get("tasks", []):
+        among(f"l2-r1 {t.get('id')}", t.get("status"), ["DONE", "PARTIAL", "OPEN"], "task status")
+    DIMS = {d.get("id"): d for d in r1.get("dimensions", [])}
+    if r1 and sorted(DIMS) != ["D", "E", "G", "M"]:
+        err("l2-r1: the dimensions are not D, M, E and G")
+    MLV = [m.get("id") for m in r1.get("m_levels", [])]
+    if r1 and (MLV != ["M0", "M1", "M2", "M3"] or DIMS.get("M", {}).get("values") != MLV):
+        err("l2-r1: the mechanism levels are not M0 .. M3")
+    EVR = r1.get("evidence_required", {})
+    for m in r1.get("m_levels", []):
+        for q in m.get("requires", []):
+            if q not in EVR:
+                err(f"l2-r1 {m.get('id')}: requires {q}, which is not defined")
+    for lo, hi in zip(r1.get("m_levels", []), r1.get("m_levels", [])[1:]):
+        if not set(lo.get("requires", [])) <= set(hi.get("requires", [])):
+            err(f"l2-r1 {hi.get('id')}: does not require what {lo.get('id')} requires")
+    MREQ = {m.get("id"): set(m.get("requires", [])) for m in r1.get("m_levels", [])}
+    REQS = [x.get("id") for x in r1.get("requirements", [])]
+    if r1 and REQS != ["LOCALITY", "PROPERTY_INDEPENDENCE", "NON_CIRCULAR", "JOINT_SAT", "SCOPE"]:
+        err("l2-r1: not the five requirements")
+    DKS = list(r1.get("dependence_kinds", {}))
+    if r1 and sorted(DKS) != ["CONTRAST", "EQUIVALENCE", "IFF", "IMPOSSIBLE", "NECESSARY", "SUFFICIENT"]:
+        err("l2-r1: the dependence kinds are not necessary, sufficient, iff, equivalence, impossible and contrast")
+    PF = r1.get("proved_forms", {})
+    if r1 and (sorted({k for v in PF.values() for k in v}) != sorted(DKS) or PF.get("B=>Q") != ["SUFFICIENT"]):
+        err("l2-r1: the proved forms do not give every dependence kind, with B=>Q only sufficient")
+    M3C = r1.get("m3_rule", {}).get("counting", [])
+    if r1 and (not set(M3C) <= set(DKS) or "SUFFICIENT" in M3C or "EQUIVALENCE" in M3C or not r1.get("m3_rule", {}).get("rule", "").strip()):
+        err("l2-r1 m3_rule: a sufficient condition or an equivalence alone must not give M3")
+    ABT = list(r1.get("abouts", {}))
+    if r1 and sorted(ABT) != ["MECHANISM", "SAFE_SIDE", "TARGET"]:
+        err("l2-r1: the dependence subjects are not target, mechanism and safe side")
+    TRO, TRS = list(r1.get("target_roles", {})), list(r1.get("target_results", {}))
+    if r1 and (sorted(TRO) != ["BACKGROUND", "MECHANISM", "PRE_REGISTERED", "REGISTERED_UNCOVERED"] or
+               sorted(TRS) != ["DERIVED", "FORMALIZED", "RESTATEMENT", "UNCOVERED"]):
+        err("l2-r1: the target roles and results are not the registered ones")
+    SCS = list(r1.get("scopes", {}))
+    if r1 and sorted(SCS) != ["FIXED_INSTANCE", "GENERAL", "IMPLEMENTATION", "MODEL_FAMILY"]:
+        err("l2-r1: the scopes are not fixed instance, model family, general and implementation")
+    ORG = {o.get("id"): o for o in r1.get("origins", [])}
+    if r1 and sorted(ORG) != ["EXTERNAL_ASSUMPTION", "INFERRED_FROM_OUTCOME", "OBSERVED", "REPORTED"]:
+        err("l2-r1: the origins are not observed, reported, inferred from outcome and external assumption")
+    SDS = list(r1.get("sd_status", {}))
+    if r1 and sorted(SDS) != ["OBSERVATION_ONLY", "SAME_INSTANCE", "SAME_SYSTEM", "SHAPE_ONLY"]:
+        err("l2-r1: the SD statuses are not same instance, same system, shape only and observation only")
+    jr = r1.get("jdc", {})
+    if r1 and (jr.get("changed") is not False or jr.get("rows") != [{"cls": x.get("cls"), "status": x.get("status")} for x in v6.get("jdc", {}).get("rows", [])]):
+        err("l2-r1 jdc: not the unchanged JDC 1.2 table of the first report")
+
+    if r1 and [x.get("id") for x in r1.get("review_fixes", [])] != [f"TDL2-F0{i}" for i in range(5, 10)]:
+        err("l2-r1: the review fixes are not TDL2-F05 .. TDL2-F09")
+    for x in r1.get("review_fixes", []):
+        among(f"l2-r1 {x.get('id')}", x.get("status"), ["DONE", "PARTIAL", "OPEN"], "fix status")
+
+    def assess(tag, a, facts, ass, mcs, lvl, parts=(), pre=None, uncovered=()):
+        """One claim on the four dimensions (TD-L2-R1, with the review fixes TDL2-F05..F09)."""
+        for k in ["D", "E", "G"]:
+            among(f"{tag} {k}", a.get(k, {}).get("value"), DIMS.get(k, {}).get("values", []), f"{k} value")
+        if a.get("G", {}).get("value") != "NOT_TESTED":
+            err(f"{tag} G: generalization is evaluated only after the freeze (TD-L2-III)")
+        if a.get("td_level") != lvl:
+            err(f"{tag}: the TD level is not the one of its report")
+        if lvl == "DESCRIPTION" and a.get("D", {}).get("value") == "FAIL":
+            err(f"{tag}: a described claim cannot fail D")
+        m = a.get("M", {})
+        ml = m.get("level")
+        among(f"{tag} M", ml, MLV, "mechanism level")
+        need = MREQ.get(ml, set())
+        among(f"{tag} M", m.get("scope"), SCS, "scope")
+        if "WITNESS" in need:
+            refs_ = m.get("witness", [])
+            if not refs_:
+                err(f"{tag} M: {ml} needs a model witness")
+            for r in refs_:
+                if r not in mcs:
+                    err(f"{tag} M witness: {r} is not a conclusion of the report")
+        if "DERIVATION" in need:
+            if not m.get("derivation"):
+                err(f"{tag} M: {ml} needs a derivation of the outcome")
+            for r in m.get("derivation", []):
+                if r not in mcs:
+                    err(f"{tag} M derivation: {r} is not a conclusion of the report")
+        if "REQUIREMENTS" in need:
+            rq = {x.get("id"): x for x in m.get("requirements", [])}
+            for q in REQS:
+                if rq.get(q, {}).get("status") != "PASS" or not rq.get(q, {}).get("note", "").strip():
+                    err(f"{tag} M: {ml} needs the requirement {q} to pass, with a note")
+        def dep(w, x, about):
+            among(w, x.get("kind"), DKS, "dependence kind")
+            among(w, x.get("scope"), SCS, "scope")
+            among(w, x.get("about"), about, "dependence subject")
+            if x.get("kind") not in PF.get(x.get("proved"), []):
+                err(f"{w}: a theorem of the form {x.get('proved')} does not give a {x.get('kind')} dependence")
+            c = mcs.get(x.get("ref"))
+            if c is None:
+                err(f"{w}: not a conclusion of the report")
+                return
+            if c.get("kind") == "WITNESS" and x.get("kind") not in ("SUFFICIENT", "CONTRAST"):
+                err(f"{w}: a witness carries no {x.get('kind')} dependence")
+            if not x.get("behaviour", "").strip() or not x.get("outcome", "").strip():
+                err(f"{w}: which component behaviour and which observation it is about is missing")
+            if x.get("kind") == "CONTRAST":
+                oc = x.get("outcomes", [])
+                if not x.get("held") or not x.get("varied", "").strip() or len(oc) < 2 or \
+                        not any(o.get("q") is True for o in oc) or not any(o.get("q") is False for o in oc):
+                    err(f"{w}: a contrast without the conditions it holds, what it varies, and one outcome with and one without the observation")
+            if x.get("scope") == "MODEL_FAMILY":
+                st = statement(c.get("ref", ""))
+                fp = x.get("family_pred", [])
+                if not fp or not x.get("family", "").strip():
+                    err(f"{w}: a model family without its predicates")
+                for q in fp:
+                    if not re.search(rf"(?<![\w.]){re.escape(q)}\b", st):
+                        err(f"{w}: {q} is not in the statement of {c.get('ref')}: the family goes beyond what the theorem quantifies")
+        for x in m.get("dependence", []):
+            dep(f"{tag} M dependence {x.get('ref')}", x, ["TARGET", "MECHANISM"])
+        for x in m.get("safe_side", []):
+            dep(f"{tag} M safe side {x.get('ref')}", x, ["SAFE_SIDE"])
+        if "mechanism_only" in m:
+            err(f"{tag} M: mechanism_only is now a dependence about MECHANISM")
+        tdep = [x for x in m.get("dependence", []) if x.get("about") == "TARGET" and x.get("kind") in M3C]
+        if "DEPENDENCE" in need and not tdep:
+            err(f"{tag} M: {ml} needs a dependence on the target beyond the witness ({', '.join(M3C)}); a witness alone does not give M3")
+        if ml == "M0" and (m.get("witness") or m.get("derivation") or any(x.get("about") == "TARGET" for x in m.get("dependence", []))):
+            err(f"{tag} M: M0 with a witness, derivation or dependence")
+        tg = a.get("targets", [])
+        if [t.get("part") for t in tg] != list(parts):
+            err(f"{tag} targets: not each part of the claim once, in order")
+        for t in tg:
+            w = f"{tag} target {t.get('part')}"
+            among(w, t.get("role"), TRO, "target role")
+            among(w, t.get("result"), TRS, "target result")
+            if (t.get("part") in uncovered) != (t.get("result") == "UNCOVERED"):
+                err(f"{w}: uncovered here and in the report differ")
+        if pre is not None:
+            for role, key in [("PRE_REGISTERED", "targets"), ("REGISTERED_UNCOVERED", "uncovered"), ("BACKGROUND", "background")]:
+                if sorted(t.get("part") for t in tg if t.get("role") == role) != sorted(pre.get(key, [])):
+                    err(f"{tag} targets: the {role} parts are not the ones registered in advance")
+        qs = [t.get("part") for t in tg if t.get("role") in ("PRE_REGISTERED", "REGISTERED_UNCOVERED")]
+        if sorted(a.get("q", [])) != sorted(qs):
+            err(f"{tag} q: the target is not the parts registered in advance as targets")
+        der = [t.get("part") for t in tg if t.get("result") == "DERIVED"]
+        if any(p not in qs for p in der):
+            err(f"{tag} targets: a derived part outside the target")
+        if ml in ("M2", "M3") and not der:
+            err(f"{tag} M: {ml}, but no part of the target is derived")
+        if ml == "M0" and der:
+            err(f"{tag} M: M0, but a part of the target is derived")
+        if tg and (a.get("D", {}).get("value") == "PASS") != (not any(t.get("result") == "UNCOVERED" for t in tg)):
+            err(f"{tag} D: PASS exactly when no part is uncovered")
+        if ml == "M0" and not m.get("note", "").strip():
+            err(f"{tag} M: M0 without saying why")
+        og = {o.get("id"): o for o in a.get("origins", [])}
+        if sorted(og) != sorted(list(facts) + list(ass)):
+            err(f"{tag} origins: not every fact and assumption of the report")
+        for i, o in og.items():
+            among(f"{tag} origin {i}", o.get("origin"), list(ORG), "origin")
+            if ORG.get(o.get("origin"), {}).get("hypothesis") == "REQUIRED" and o.get("hypothesis") is not True:
+                err(f"{tag} origin {i}: {o.get('origin')} is used only as a hypothesis")
+            if i in ass and o.get("origin") != "EXTERNAL_ASSUMPTION":
+                err(f"{tag} origin {i}: an assumption is an external assumption")
+            f = facts.get(i)
+            if f is not None:
+                if f.get("inferred_from_outcome") == "LIKELY" and o.get("origin") != "INFERRED_FROM_OUTCOME":
+                    err(f"{tag} origin {i}: likely inferred from the outcome, but not registered so")
+                if f.get("use") == "PREMISE" and f.get("inferred_from_outcome") in ("POSSIBLE", "UNKNOWN") and o.get("hypothesis") is not True:
+                    err(f"{tag} origin {i}: possibly inferred from the outcome, but not a hypothesis")
+                if f.get("use") == "TARGET" and o.get("hypothesis"):
+                    err(f"{tag} origin {i}: a target is not a hypothesis")
+        weak = [i for i, f in facts.items() if f.get("use") == "PREMISE" and (f.get("same_source") or og.get(i, {}).get("hypothesis"))]
+        if a.get("E", {}).get("value") == "INDEPENDENT" and (weak or ass):
+            err(f"{tag} E: independent, but {', '.join(weak + list(ass))} are hypotheses or from the source of the outcome")
+        if not a.get("E", {}).get("note", "").strip():
+            err(f"{tag} E: no reason")
+        sdr = {x.get("ref"): x for x in a.get("sd", [])}
+        for r in m.get("derivation", []):
+            if r not in sdr:
+                err(f"{tag} sd: the derivation {r} has no SD correspondence")
+        for r, x in sdr.items():
+            w = f"{tag} sd {r}"
+            among(w, x.get("status"), SDS, "SD status")
+            if r not in mcs:
+                err(f"{w}: not a conclusion of the report")
+            if not x.get("note", "").strip():
+                err(f"{w}: no note")
+            refs(w, x.get("refs", []), need=x.get("status") != "OBSERVATION_ONLY")
+            if x.get("status") in ("SAME_INSTANCE", "SAME_SYSTEM") and not any(q.startswith(("TSCand.", "TSL2R.")) for q in x.get("refs", [])):
+                err(f"{w}: {x.get('status')} without a theorem on a TS-Σ member")
+        return ml
+
+    if r1 and [x.get("claim") for x in r1.get("assessments", [])] != [cl6.get("id")]:
+        err("l2-r1: the assessments are not the first report alone")
+    for a in r1.get("assessments", []):
+        assess(f"l2-r1 {a.get('claim')}", a, facts6, ass6, mcs6, v6.get("level", {}).get("overall"), parts6, a.get("preregistered"),
+               [x.get("part") for x in v6.get("level", {}).get("parts", []) if x.get("level") == "NOT_COVERED"])
+        if len(a.get("reservations", [])) < 2 or len(a.get("verdict", [])) < 5:
+            err(f"l2-r1 {a.get('claim')}: the verdict and its two reservations are missing")
+    reps = {rp.get("claim", {}).get("id"): rp for rp in la.get("reports", [])}
+    if la and sorted(x.get("claim") for x in la.get("assessments", [])) != sorted(reps):
+        err("l2-ii-a assessments: not every report, by the method of TD-L2-R1")
+    for a in la.get("assessments", []):
+        rp = reps.get(a.get("claim"), {})
+        assess(f"l2-ii-a assessment {a.get('claim')}", a, {f.get("id"): f for f in rp.get("facts", [])},
+               {x.get("id"): x for x in rp.get("assumptions", [])}, {c.get("id"): c for c in rp.get("conclusions", [])},
+               rp.get("level", {}).get("overall"), [x.get("id") for x in rp.get("claim", {}).get("parts", [])],
+               la.get("preregistered", {}).get(a.get("claim"), {}),
+               [x.get("part") for x in rp.get("level", {}).get("parts", []) if x.get("level") == "NOT_COVERED"])
+    for x in la.get("metrics", []):
+        rp = reps.get(x.get("report"))
+        if rp is None:
+            err(f"l2-ii-a metrics: {x.get('report')} is not a report")
+            continue
+        u = next((y for y in la.get("usage", []) if y.get("report") == x.get("report")), {})
+        th = []
+        for c in rp.get("conclusions", []):
+            for t in [c.get("ref")] + c.get("also", []):
+                if t not in th:
+                    th.append(t)
+        new = [t for t in th if t.startswith("TSL2X.")]
+        got = {"theorems_new": new, "theorems_reused": [t for t in th if t not in new],
+               "proof_deps": sorted({d for t in new for d in proof_deps(t)} - set(th)),
+               "assumptions": len(rp.get("assumptions", [])), "definitions_new": len(u.get("new_definitions", []))}
+        for k, v in got.items():
+            if x.get(k) != v:
+                err(f"l2-ii-a metrics {x.get('report')}: {k} is {x.get(k)}, the report has {v}")
+    if la and sorted(x.get("report") for x in la.get("metrics", [])) != sorted(reps):
+        err("l2-ii-a metrics: not every report")
+    allA = r1.get("assessments", []) + la.get("assessments", [])
+    sm = la.get("summary", {})
+    if la and allA:
+        got = {"claims": len(allA), "described": sum(1 for x in allA if x.get("D", {}).get("value") in ("PASS", "PARTIAL")),
+               "mechanistic": sum(1 for x in allA if x.get("M", {}).get("level") in ("M2", "M3")),
+               "m3": sum(1 for x in allA if x.get("M", {}).get("level") == "M3"),
+               "sd_same_instance": sum(1 for x in allA if any(y.get("status") == "SAME_INSTANCE" for y in x.get("sd", []))),
+               "generalized": sum(1 for x in allA if x.get("G", {}).get("value") != "NOT_TESTED")}
+        for k, v in got.items():
+            if sm.get(k) != v:
+                err(f"l2-ii-a summary: {k} is {sm.get(k)}, the assessments give {v}")
+    if la and not la.get("metrics_unit", "").strip():
+        err("l2-ii-a metrics: the unit of counting is not stated")
+    if la:
+        among("l2-ii-a unified semantics", la.get("unified_semantics", {}).get("answer"), ["YES", "PARTIAL", "NO"], "answer")
+    if r1:
+        for i in [t.get("id") for t in r1.get("tasks", [])] + MLV + REQS + list(ORG) + SDS + ["TSL2R.skip_sd", "TSL2R.sd_contrast"] + [x.get("id") for x in r1.get("review_fixes", [])] + M3C:
+            if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report10):
+                err(f"{REPORT10}: does not name {i}")
+        for a in la.get("assessments", []):
+            if not re.search(rf"{re.escape(a.get('claim', ''))}.*{a.get('M', {}).get('level')}", report9):
+                err(f"{REPORT9}: does not give the mechanism level of {a.get('claim')}")
+
     # Σ-P1: case ids only in the historical correspondence
     for n in FILES:
         if n == "historical-correspondence":
             continue
         for m in sorted(set(CASE.findall(json.dumps(reg[n], ensure_ascii=False)))):
             err(f"{n}.json: names the case {m}")
-    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3), (REPORT4, report4), (REPORT5, report5), (REPORT6, report6), (REPORT7, report7), (REPORT8, report8)]:
+    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3), (REPORT4, report4), (REPORT5, report5), (REPORT6, report6), (REPORT7, report7), (REPORT8, report8), (REPORT9, report9), (REPORT10, report10)]:
         for m in sorted(set(CASE.findall(text))):
             err(f"{name}: names the case {m}")
 
@@ -1948,8 +2301,8 @@ def main():
     global IVBOTH
     if "--ivboth" in sys.argv:
         IVBOTH = sys.argv[sys.argv.index("--ivboth") + 1]
-    reg, template, report, report2, report3, report4, report5, report6, report7, report8 = load()
-    errs = check(reg, template, report, report2, report3, report4, report5, report6, report7, report8)
+    reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9, report10 = load()
+    errs = check(reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9, report10)
     if "--report" in sys.argv:
         print("\n".join(summary(reg)))
     for e in errs:

@@ -219,7 +219,7 @@
 - TD-Σ v0.6：`TSL2.cl0_iff_skip`、`cl0_iff_skip_sp`（后端读出两条请求当且仅当跳过这一请求的内容，含 nginx 实际写的“name: value”形式）、`skip_is_cl0`、`w_cl_valid`、`kw_valid_sp`、`kw_front`，不含公理；`TSL2Link.kin_bytes`、`cl0_c`（规格缓冲区的字节）与 `joint_model`（全部条件的模型层共同见证）在本地同一内核中检查。
 
 <!-- entry roadmap-done 2010 -->
-| 第一份历史解释报告 TD-Σ v0.6（TD-L2-I） | 进行中（草稿 PR）：CL.0 主张的逐项报告，后果部分为条件解释；前提收紧为充要条件；前端字节接到 C 合同 | [`td-sigma-v0.6.md`](td-sigma-v0.6.md) |
+| 第一份历史解释报告 TD-Σ v0.6（TD-L2-I） | 完成，交叉评审有条件通过（整改 TDL2-F01–F04）：CL.0 主张的逐项报告，后果部分为条件解释；前提收紧为充要条件；前端字节接到 C 合同 | [`td-sigma-v0.6.md`](td-sigma-v0.6.md) |
 
 <!-- entry limitations-scope 3334 -->
 - **历史解释报告（TD-Σ v0.6）**：只审查了一项主张；它的事实与主张同源，机制前提是接受的，不是推出的；载荷是一个固定字节串，没有与来源逐字比对；连接上只有一条转发请求；nginx 读方给出的输入是手写模型，发送（MI3-P1）与传输是前提；联合可满足性只在模型层，真实 C 执行的存在性没有建立；`TSL2Link` 只在本地检查。见 [`td-sigma-v0.6.md`](td-sigma-v0.6.md) 第 8 节。
@@ -237,4 +237,49 @@
 | `TSL2.w_cl_valid`、`TSL2.kw_valid_sp` | 客户端请求与转发请求都是一条 strict 请求 | 载荷 |
 | `TSL2Link.cl0_c` | 上述结论在规格 `SpecUpstream.bufs` 为这一输入算出的字节上成立；C 代码写出这些字节靠外部 VST 合同 | 输入对应、NGX_OK、部分正确性；接到读方还要 MI3-P1 与传输 |
 | `TSL2Link.joint_model` | 全部条件在模型中同时成立的一个见证 | 模型层，不是一次 C 执行 |
+
+<!-- entry results-main 1209 -->
+- **TD-L2-II-A：解释方法能否复用（TDL2-11–TDL2-20）。** 按事先固定的选择规则，从 round-6 的公开推导拆分中选出三项证据结构不同的主张：HTTP/2 降级（CL-009）、0.CL（CL-102）、nginx 带变量的 proxy_pass 注入换行（CL-070），沿用第一份报告的结构逐项登记，由同一段检查检查。L2-2、L2-4 的后果是模型内的条件解释，L2-3 只到描述（预先登记的目标就是机制的合取，主张的缓存后果不在模型内）。新增定理只有 L2-3 需要的 GET 实例（`TSL2X.get_iff_skip`、`get_rfc_all`），用的是第一份报告的偏差词汇。按 TD-L2-R1 的方法重新登记后，机制解释分别是 M3（固定实例对照）、M0、M2（按 #600 评审整改 TDL2-F05–F09），E 维度两项不充分、一项部分，三项与 SD 1.0 都只到读方观察。阶段性评价为 PARTIAL：报告方法可以复用，理论只部分复用；共同的是 HTTP/1.1 读方语义，各项的写方都是专门模型，四个见证用三种执行词汇陈述，还没有共同的定理形式。见 [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md)。
+
+<!-- entry results-proved 1314 -->
+- TD-L2-II-A：`TSL2X.get_iff_skip`（一跳读出无内容的 GET，当且仅当它跳过这一请求的内容）、`get_rfc`、`get_rfc_all`、`get_hops_disagree`、`h2_progressive`，不含公理。
+
+<!-- entry roadmap-done 2011 -->
+| 评价方法修订 TD-L2-R1（TDL2-R01–R06） | 完成：D、M、E、G 四个维度，M0–M3 的准入条件，事实来源四类，与 SD 1.0 的对应登记；v0.6 重新登记为 M3（固定实例） | [`td-sigma-l2-r1.md`](td-sigma-l2-r1.md) |
+| 解释方法能否复用 TD-L2-II-A（TDL2-11–TDL2-20） | 完成，待评审：三份报告，按新方法为 M3、M0、M2；阶段性评价 PARTIAL | [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md) |
+
+<!-- entry limitations-scope 3335 -->
+- **解释方法的复用（TD-L2-II-A）**：只有三项主张，按规则选出，但规则本身是一人制定的；各报告的写方是为这些现象写的手写模型；三种执行词汇之间没有证明一致；共同的定理形式缺失。见 [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md) 第 7、8 节。
+
+<!-- entry theorems-lines 3324 -->
+
+## 解释方法的复用 TD-L2-II-A
+
+见 [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2X.get_iff_skip` | 带任意内容偏差的一跳，读出无内容的 GET 并留下内容，当且仅当它跳过这一请求的内容 | 固定载荷、strict |
+| `TSL2X.get_rfc_all` | 所有接受这一 GET 载荷的 RFC Profile 都读出内容、不留剩余 | 固定载荷 |
+| `TSL2X.h2_progressive` | 逐步转发的 HTTP/2 前端发现消息不合法时内容已转发，后端读出两条请求；截到声明长度后只读出一条 | 固定消息、lenient |
+
+<!-- entry results-main 1210 -->
+- **TD-L2-R1：评价方法修订（TDL2-R01–R06）。** 按用户的方法调整，TD-L2 不再用一个等级概括候选理论的全部能力，改为四个互相独立的维度：D（能否描述）、M（能否从组件行为推导，M0–M3）、E（组件行为的证据是否独立）、G（冻结后能否泛化，TD-L2-III 才评价）。M2、M3 要求五项不可放松的要求（组件局部性、性质独立性、非循环性、联合可满足性、范围透明）逐项通过；事实按直接观察、报告陈述、结果反推、外部假设分类，后两类只能作假设；读方观察与 SD 1.0 的对应单独登记。v0.6 重新登记为 D 通过、M3（固定实例）、E 不充分、G 未验证；它与 SD 1.0 的对应现已证明（`TSL2R.skip_sd`）。JDC 1.2 的契约与统计不变。见 [`td-sigma-l2-r1.md`](td-sigma-l2-r1.md)。
+
+<!-- entry results-proved 1315 -->
+- TD-L2-R1：`TSL2R.skip_sd`（任何跳过 v0.6 那一请求内容的后端偏差，都使 nginx 前端的 MDEV 成员系统不满足 SD）、`TSL2R.sd_contrast`，不含公理。
+
+<!-- entry limitations-scope 3336 -->
+- **新评价方法（TD-L2-R1）**：M3 只在固定实例上取得（L2-1、L2-2），依赖关系大多不是充要条件，单独一个见证不计入 M3；E 维度上三项历史机制事实都不独立；G 维度要到 TD-L2-III 冻结后才能评价。与 SD 1.0 的对应只有 v0.6 一项证明了，而且只有一个方向。见 [`td-sigma-l2-r1.md`](td-sigma-l2-r1.md)。
+
+<!-- entry theorems-lines 3325 -->
+
+## 评价方法修订 TD-L2-R1
+
+见 [`td-sigma-l2-r1.md`](td-sigma-l2-r1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2R.skip_sd` | 跳过 v0.6 那一请求内容的任何偏差，使（nginx 前端、该后端、strict）不满足 SD | 偏差 d 跳过 POST /x 的内容 |
+| `TSL2R.sd_contrast` | 同一前端下，RFC 后端满足 SD，这样的 d 不满足 | 同上 |
 
