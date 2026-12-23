@@ -1,0 +1,199 @@
+{
+ "schema": "eb-texts/1",
+ "date": "2026-12-23",
+ "note": "EB38。样本全部来源的文本登记。文本不进入公开仓库（版权），由保管者存档，双方编码者拿到同一份；仓库只登记散列。原始文件与提取后的文本各有散列，提取方法是 scripts/eb_bundle.py 的 plain()，可以重做",
+ "rules": [
+  "位置与引文针对登记的文本，不针对网页的当前内容",
+  "网页改动或重新取得时，另登记一份文本，不覆盖原来的；依据旧文本的复核失效",
+  "一份文本在正式编码开始之后补到时，双方同时得到，并登记日期；已提交的编码不改",
+  "读不到的来源，对它的原因只能是 NOT_READ",
+  "双方可读的文本与范围必须相同；差别只允许出现在暴露登记中"
+ ],
+ "extraction": {
+  "html-1": "去掉脚本、样式与标签，块级元素换行，实体还原，合并空白",
+  "pdftotext 24.02": "poppler pdftotext，默认参数",
+  "json": "原样"
+ },
+ "texts": [
+  {
+   "source": "SRC-K2021",
+   "address": "https://portswigger.net/research/http2",
+   "file": "k2021",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "html-1",
+   "raw_sha256": "5aa38934b39da2b72ac78413c225ffd3ccbb78213c86eaca722f50fea3ea41ea",
+   "sha256": "cd78683b7646d50695d3d7ab698bb9f06f9704b9750dbe6a1585231a3ebc21dc",
+   "why": null
+  },
+  {
+   "source": "SRC-K2025",
+   "address": "https://portswigger.net/research/http1-must-die",
+   "file": "k2025",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "html-1",
+   "raw_sha256": "ca8a44327184f47646f6d3d6d120033a27c52198333291c8e7b9c8c93b019189",
+   "sha256": "97dc69cc51ac95ac5f07cf520752bff4a73882a73d457b48b69b7f030afaed02",
+   "why": null
+  },
+  {
+   "source": "SRC-NODE-2022-07",
+   "address": "https://nodejs.org/en/blog/vulnerability/july-2022-security-releases",
+   "file": "n07",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "html-1",
+   "raw_sha256": "a924b4cb61f5c53d896d2ca17a794c546f675477f5da4cb161236d8a23653fe0",
+   "sha256": "1642b55220533aea2e593c3b5944fbd1bf1eb2f0f5d766b3956df5c024f7ed0a",
+   "why": null
+  },
+  {
+   "source": "SRC-NODE-2022-09",
+   "address": "https://nodejs.org/en/blog/vulnerability/september-2022-security-releases",
+   "file": "n09",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "html-1",
+   "raw_sha256": "73e2c3bfd86cbb3a67da246469af63584ffabf61a011bd3bd70775dabc92b53d",
+   "sha256": "af6b68f5d291be81f0383bb0983cc891527c07fd824fef6bbd8e853cc706f915",
+   "why": null
+  },
+  {
+   "source": "SRC-CVE-2022-32215",
+   "address": "https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/32xxx/CVE-2022-32215.json",
+   "file": "cve",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "json",
+   "raw_sha256": "94ab229d6376856d3e5b4e4f97aad619741334617572cec55ef81d2defae6a3d",
+   "sha256": "94ab229d6376856d3e5b4e4f97aad619741334617572cec55ef81d2defae6a3d",
+   "why": null
+  },
+  {
+   "source": "SRC-HDHUNTER",
+   "address": "https://www.usenix.org/system/files/usenixsecurity25-mu.pdf",
+   "file": "hd",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "pdftotext 24.02",
+   "raw_sha256": "f05d0469ec8498c86d3f916cfcd61eca82fc46bf4958813e975751b723be254b",
+   "sha256": "d8fad39d3f20e623a6ac4243b7bb6f4954570734b285ea5110ce0b298269496a",
+   "why": null
+  },
+  {
+   "source": "SRC-K2022",
+   "address": "https://portswigger.net/research/browser-powered-desync-attacks",
+   "file": "k2022",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "html-1",
+   "raw_sha256": "2a79bddcf33cd0aa9e9a2f3cc285ca41a85cef45b5df97385d892380354a0b7d",
+   "sha256": "75bfdb78ebd004390ab8afbe35192df68076e3db15fb4f7cdbf987df190f390a",
+   "why": null
+  },
+  {
+   "source": "SRC-KLEIN2020",
+   "address": "https://i.blackhat.com/USA-20/Wednesday/us-20-Klein-HTTP-Request-Smuggling-In-2020-New-Variants-New-Defenses-And-New-Challenges-wp.pdf",
+   "file": null,
+   "retrieved": "2026-12-23",
+   "reading": "not_obtained",
+   "range": "NONE",
+   "extraction": null,
+   "raw_sha256": null,
+   "sha256": null,
+   "why": "本环境的网络不允许访问该网站"
+  },
+  {
+   "source": "SRC-TOPCUOGLU2025",
+   "address": "https://arxiv.org/pdf/2510.09952",
+   "file": "top",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "pdftotext 24.02",
+   "raw_sha256": "c47a46b05a36db2be4d49f4b7677a06f63318ffdb70e4102115132bc729a415e",
+   "sha256": "80d8977495fe1c14affc48a06691724d8484580042e2d1224bfe7b520128e01c",
+   "why": null
+  },
+  {
+   "source": "SRC-K2019",
+   "address": "https://portswigger.net/research/http-desync-attacks-request-smuggling-reborn",
+   "file": "k2019",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "html-1",
+   "raw_sha256": "a63c8968f12499ad838beba4ab124f8dc3d37b107ede2e861c6da8459cf6ffb9",
+   "sha256": "7a2a0f2994730ddf74bf41374fa4a88ac1ba6d6fe32f2bda5a446a737ce1a231",
+   "why": null
+  },
+  {
+   "source": "SRC-WATCHFIRE2005",
+   "address": "https://www.cgisecurity.com/lib/HTTP-Request-Smuggling.pdf",
+   "file": null,
+   "retrieved": "2026-12-23",
+   "reading": "not_obtained",
+   "range": "NONE",
+   "extraction": null,
+   "raw_sha256": null,
+   "sha256": null,
+   "why": "本环境的网络不允许访问该网站"
+  },
+  {
+   "source": "SRC-TREQS",
+   "address": "https://swsprec.com/papers/treqs.pdf",
+   "file": null,
+   "retrieved": "2026-12-23",
+   "reading": "not_obtained",
+   "range": "NONE",
+   "extraction": null,
+   "raw_sha256": null,
+   "sha256": null,
+   "why": "本环境的网络不允许访问该网站"
+  },
+  {
+   "source": "SRC-GARDEN",
+   "address": "https://arxiv.org/pdf/2405.17737",
+   "file": "g",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "pdftotext 24.02",
+   "raw_sha256": "52bbdff460e654816b7e8e6fab9382195c46d49652c48a991757e0624f024489",
+   "sha256": "9a43564621390b0cfa292fabb924438edc75947e317361e01181e872066b2a34",
+   "why": null
+  },
+  {
+   "source": "SRC-HINDAWI2022",
+   "address": "https://doi.org/10.1155/2022/3121177",
+   "file": null,
+   "retrieved": "2026-12-23",
+   "reading": "not_obtained",
+   "range": "NONE",
+   "extraction": null,
+   "raw_sha256": null,
+   "sha256": null,
+   "why": "本环境的网络不允许访问该网站"
+  },
+  {
+   "source": "SRC-CRLF2026",
+   "address": "https://portswigger.net/research/crlf-powered-desync-attacks",
+   "file": "crlf",
+   "retrieved": "2026-12-23",
+   "reading": "verified_text",
+   "range": "FULL",
+   "extraction": "html-1",
+   "raw_sha256": "50055917638c750533453cf72b97cccc4dbe947807c9e1bbe3fc0703db05d59d",
+   "sha256": "f9bca1dd0f2f0ed61282560734db06f2b8ecd1c149070d686a416f602819675e",
+   "why": null
+  }
+ ]
+}

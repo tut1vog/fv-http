@@ -1,0 +1,205 @@
+{
+ "schema": "eb-experiment/1",
+ "date": "2026-12-23",
+ "status": "预登记候选。验收前没有开始任何编码；验收后只按 freeze.json 的变更政策修改",
+ "question": "两名编码者按同一份规范、同一份原文编码同一批材料，在哪些地方得到不同的结果，这些不同是由规范造成的，还是由阅读造成的",
+ "sample": {
+  "items": {
+   "PH-39": "MAIN",
+   "PH-35": "MAIN",
+   "PH-28": "MAIN",
+   "PH-43": "MAIN",
+   "PH-38": "MAIN",
+   "PH-08": "MAIN",
+   "PH-53": "MAIN",
+   "PH-37": "MAIN",
+   "PH-02": "MAIN",
+   "PH-41": "MAIN",
+   "PH-06": "MAIN",
+   "PH-19": "MAIN",
+   "PH-49": "CONTROL",
+   "PH-50": "CONTROL",
+   "PH-51": "CONTROL",
+   "PH-52": "CONTROL"
+  },
+  "rule": "evidence/eb/round-2/selection.json 抽出的 12 个现象与 4 个对照，不增不减。读不到原文、改为域外、没有编码的条目都留在样本中",
+  "frozen": true
+ },
+ "grades": {
+  "DEVELOPMENT": {
+   "stage": "EB-II-C2",
+   "what": "检验规范是否稳定",
+   "coders": "可以是同一模型的两个会话。第二会话不能读本仓库、项目聊天与项目文件，只得到材料包、编码指南、证据格式与存档的文本；不让它联网检索",
+   "labels": "第一编码者见过历史标签，登记为 EXPOSED；第二编码者保持盲化，但公开材料可能早于模型的训练截止，登记为 POSSIBLE",
+   "RQ-13": false,
+   "generalisation": false,
+   "narrows_interval": false,
+   "reviews": "可以试用复核清单，但不计入 REVIEWED，不收窄区间",
+   "limits": "同一模型的一致，不能说明两名研究者会一致"
+  },
+  "INDEPENDENT": {
+   "stage": "EB-III",
+   "what": "建立独立的评价证据",
+   "coders": "满足 G-09 至 G-11 与 evidence/eb/round-3/protocol.json 的 separation",
+   "labels": "编码者不得见过历史标签与已有结论；确有接触的条目分列",
+   "RQ-13": "全部要求满足时可以",
+   "generalisation": "另须满足留出要求",
+   "narrows_interval": true,
+   "reviews": "由没有参与编码的人完成",
+   "limits": "仍是开发材料"
+  }
+ },
+ "access": {
+  "rule": "双方得到同一组文本，散列与可读范围相同（texts.json）；不同的只有接触历史，写入各自的 coding.labels，并出现在最终报告的第一部分",
+  "given": [
+   "texts.json 登记的存档文本",
+   "材料包（eb_freeze.py package）",
+   "docs/eb-coding-guide.md",
+   "evidence/eb/round-4/contract.json",
+   "evidence/eb/round-4/evidence-schema.json"
+  ],
+  "withheld": [
+   "第一份编码的全部内容",
+   "EVAL 的转述、标签与取值",
+   "哪些条目是对照",
+   "样本的统计数字与分层",
+   "本项目的报告与讨论"
+  ],
+  "late_text": "开始之后才取得的文本，双方同时得到，登记日期；已提交的编码不改，另作一次分列的分析"
+ },
+ "steps": [
+  {
+   "id": "S1",
+   "what": "冻结：本文件、规范、格式、指南与程序的散列公布（freeze.json）",
+   "by": [
+    "REQUIREMENTS",
+    "CUSTODIAN"
+   ]
+  },
+  {
+   "id": "S2",
+   "what": "第一编码者按原文重做编码，提交承诺；此后不改",
+   "by": [
+    "ENCODER_A"
+   ]
+  },
+  {
+   "id": "S3",
+   "what": "第二编码者只见来源与位置，列出现象，提交承诺（切分）。第一编码者已知条目，不做此步；切分只与既定条目比较，不计一致率",
+   "by": [
+    "ENCODER_B"
+   ]
+  },
+  {
+   "id": "S4",
+   "what": "第二编码者得到统一的条目与摘录，按原文编码。保管者先运行格式检查，只退回格式错误，不评论内容；修正后提交承诺",
+   "by": [
+    "ENCODER_B"
+   ]
+  },
+  {
+   "id": "S5",
+   "what": "双方承诺都公布之后交换内容，核对承诺；运行 eb_freeze.py analyse，公布全部输出",
+   "by": [
+    "CUSTODIAN",
+    "EVALUATOR"
+   ]
+  },
+  {
+   "id": "S6",
+   "what": "逐项登记分歧的种类与双方理由；原来的两份编码不改",
+   "by": [
+    "ENCODER_A",
+    "ENCODER_B",
+    "REVIEWER"
+   ]
+  },
+  {
+   "id": "S7",
+   "what": "按清单复核主张（只有正式实验的复核收窄区间）",
+   "by": [
+    "REVIEWER"
+   ]
+  },
+  {
+   "id": "S8",
+   "what": "报告：接触情况、三个维度各自的结果、缺失、歧义、偏离预登记之处",
+   "by": [
+    "EVALUATOR"
+   ]
+  }
+ ],
+ "analysis": {
+  "program": "scripts/eb_freeze.py analyse；与本文不符时以程序的登记测试为准，并登记为偏离",
+  "dimensions": {
+   "agreement": "不同编码者能否得到一致结果。程序计算",
+   "faithfulness": "编码是否忠实于原文。程序只核对引文逐字存在；转写是否符合原意由复核者逐条判断",
+   "sufficiency": "前提是否足以支持独立结论。只看复核过的主张，给出区间"
+  },
+  "separate": "三者分别公布，不合成；一致率为 100% 也不说明后两项",
+  "primary": {
+   "what": "每个目标上，两份编码的结论是否相同",
+   "unit": "条目；两个目标分开，不当作独立观察",
+   "denominator": "登记的全部条目（16，另列主样本 12 与对照 4）",
+   "values": [
+    "VIOLATED",
+    "ABSENT",
+    "UNDETERMINED",
+    "OUT_OF_SCOPE",
+    "MISSING"
+   ],
+   "figures": "一致个数、一致率、95% 精确区间、Cohen kappa、完整的交叉表",
+   "missing": "一方没有编码的条目记 MISSING，不与任何取值一致，不移出分母"
+  },
+  "secondary": [
+   "域内判断",
+   "原因类别（cause）",
+   "事实级：提取、确定程度、所谈命题、是否否定",
+   "双方结论相同且已判定的条目上，充分性主张",
+   "双方都未决或前提不足的条目上，原因的组别与细类",
+   "引文逐字存在的比例",
+   "两份编码的联合区间"
+  ],
+  "matching": {
+   "units": "条目编号；没有条目编号时才按共有的事实",
+   "facts": "来源与引文，规则见 docs/eb-ii-b-v1.md 第 8 节；最大匹配数用增广路径计算，不用记录数代替"
+  },
+  "ambiguity": "不能唯一匹配的事实不进入主要数字；公布组数、双方条数、实际最大匹配数，以及一致率在全部最大匹配下的范围。匹配超过 5000 种时范围写空值，匹配数照常公布",
+  "missing": {
+   "文本读不到": "原因登记 NOT_READ；条目保留，双方都为 NOT_READ 时结论照常比较，并单列个数",
+   "没有编码": "MISSING，算不一致",
+   "事实没有对应": "计入只有一方提取的条数，降低提取一致率",
+   "kappa 没有定义": "写空值，不写 1"
+  },
+  "interval": "evidence/eb/round-4/contract.json 的 interval；两份编码的联合区间在全部匹配中取最宽",
+  "threshold": "不设通过线。一致率、kappa 与区间宽度都不作为冻结或进入下一阶段的自动条件；由研究负责人依据分歧清单决定",
+  "width": {
+   "4": 0.398,
+   "9": 0.664,
+   "12": 0.735,
+   "16": 0.794
+  },
+  "no_other": "登记之外的分析可以做，但标明是事后的，不与上列结果并列"
+ },
+ "disagreements": {
+  "RULE": "规范没有说清，或两条规定相互矛盾；双方都能指出自己依据的条文",
+  "READING": "同一处原文读法不同",
+  "EXTRACTION": "一方没有提取另一方用到的陈述",
+  "JUDGEMENT": "规范把这一步交给判断，双方理由都符合规范",
+  "SLIP": "一方承认的登记错误"
+ },
+ "amend": {
+  "allowed": [
+   "有 RULE 类分歧，并且双方理由都已登记",
+   "程序的输出与规范的文字不符",
+   "JD 或研究负责人的裁决改变了要求",
+   "来源更正，影响已登记的文本"
+  ],
+  "refused": [
+   "一致率、D 或 E 不够高",
+   "某个候选的解释能力不够",
+   "冻结之后才发现某个条目难以编码"
+  ],
+  "after": "改动登记为新版本与原因；受影响的条目重新编码时，双方都已见过分歧，登记为暴露，结果分列；旧版本的结果保留"
+ }
+}

@@ -1,0 +1,971 @@
+{
+ "schema": "eb-rehearsal/1",
+ "note": "EB39。全部为合成材料。数字只说明各步骤能接上，不说明规范可靠",
+ "spec": {
+  "first": [
+   [
+    [
+     "raw",
+     "units",
+     0,
+     "scope",
+     "cause"
+    ],
+    "SPECIFICATION"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     0,
+     "scope",
+     "evidence"
+    ],
+    [
+     "FCT-4"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     0,
+     "scope",
+     "settings"
+    ],
+    [
+     "SINGLE_VERSION"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     0,
+     "scope",
+     "cause_why"
+    ],
+    "合成"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     1,
+     "scope",
+     "cause"
+    ],
+    "DEVIATION"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     1,
+     "scope",
+     "evidence"
+    ],
+    [
+     "FCT-6"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     1,
+     "scope",
+     "settings"
+    ],
+    [
+     "SINGLE_VERSION"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     1,
+     "scope",
+     "cause_why"
+    ],
+    "合成"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     2,
+     "scope",
+     "cause"
+    ],
+    "UNDETERMINED"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     2,
+     "scope",
+     "evidence"
+    ],
+    []
+   ],
+   [
+    [
+     "raw",
+     "units",
+     2,
+     "scope",
+     "settings"
+    ],
+    [
+     "SINGLE_VERSION"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     2,
+     "scope",
+     "cause_why"
+    ],
+    "合成"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     3,
+     "scope",
+     "cause"
+    ],
+    "DEVIATION"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     3,
+     "scope",
+     "evidence"
+    ],
+    [
+     "FCT-12"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     3,
+     "scope",
+     "settings"
+    ],
+    [
+     "SINGLE_VERSION"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     3,
+     "scope",
+     "cause_why"
+    ],
+    "合成"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     4,
+     "scope",
+     "cause"
+    ],
+    "DEVIATION"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     4,
+     "scope",
+     "evidence"
+    ],
+    [
+     "FCT-15"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     4,
+     "scope",
+     "settings"
+    ],
+    [
+     "SINGLE_VERSION"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     4,
+     "scope",
+     "cause_why"
+    ],
+    "合成"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     5,
+     "scope",
+     "cause"
+    ],
+    "PROGRAM_DEFECT"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     5,
+     "scope",
+     "evidence"
+    ],
+    [
+     "FCT-18"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     5,
+     "scope",
+     "settings"
+    ],
+    [
+     "SINGLE_VERSION"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     5,
+     "scope",
+     "cause_why"
+    ],
+    "合成"
+   ]
+  ],
+  "second": [
+   [
+    [
+     "coding",
+     "coder"
+    ],
+    "P-ENB"
+   ],
+   [
+    [
+     "coding",
+     "labels"
+    ],
+    "POSSIBLE"
+   ],
+   [
+    [
+     "raw",
+     "facts",
+     4,
+     "certainty"
+    ],
+    "GENERALISED"
+   ],
+   [
+    [
+     "raw",
+     "facts",
+     4,
+     "ground"
+    ],
+    "GENERAL"
+   ],
+   [
+    [
+     "raw",
+     "facts",
+     8,
+     "quote"
+    ],
+    "两方对结束位置的看法总是不同"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     0,
+     "conclusions",
+     "Q-CROSS",
+     "sufficiency"
+    ],
+    null
+   ],
+   [
+    [
+     "raw",
+     "units",
+     0,
+     "conclusions",
+     "Q-CROSS",
+     "reason"
+    ],
+    {
+     "reason": "SRC_SILENT",
+     "also": [],
+     "evidence": [],
+     "rule": null,
+     "why": "合成：没有对本系统的直接陈述"
+    }
+   ],
+   [
+    [
+     "raw",
+     "units",
+     0,
+     "conclusions",
+     "Q-END",
+     "reason"
+    ],
+    {
+     "reason": "SRC_SILENT",
+     "also": [],
+     "evidence": [],
+     "rule": null,
+     "why": "合成：没有对本系统的直接陈述"
+    }
+   ],
+   [
+    [
+     "raw",
+     "units",
+     0,
+     "coverage"
+    ],
+    {
+     "status": "OPEN",
+     "why": "合成：一条假设只有概括支持"
+    }
+   ],
+   [
+    [
+     "raw",
+     "units",
+     1,
+     "conclusions",
+     "Q-CROSS",
+     "value"
+    ],
+    "UNDETERMINED"
+   ],
+   [
+    [
+     "raw",
+     "units",
+     1,
+     "conclusions",
+     "Q-CROSS",
+     "basis"
+    ],
+    []
+   ],
+   [
+    [
+     "raw",
+     "units",
+     1,
+     "conclusions",
+     "Q-CROSS",
+     "exhaustive"
+    ],
+    null
+   ],
+   [
+    [
+     "raw",
+     "units",
+     1,
+     "conclusions",
+     "Q-CROSS",
+     "reason"
+    ],
+    {
+     "reason": "CON_QUANTIFIER",
+     "also": [],
+     "evidence": [
+      "FCT-8"
+     ],
+     "rule": "NEGATIVE",
+     "why": "合成"
+    }
+   ],
+   [
+    [
+     "raw",
+     "units",
+     1,
+     "background"
+    ],
+    [
+     "FCT-8"
+    ]
+   ],
+   [
+    [
+     "raw",
+     "units",
+     4,
+     "scope",
+     "in"
+    ],
+    false
+   ],
+   [
+    [
+     "raw",
+     "units",
+     4,
+     "scope",
+     "reason"
+    ],
+    "合成：认为只说一次执行的不在域内"
+   ]
+  ],
+  "late": [
+   [
+    [
+     "raw",
+     "facts",
+     0,
+     "note"
+    ],
+    "交换之后改写"
+   ]
+  ],
+  "controls": [
+   "PHN-5",
+   "PHN-6"
+  ],
+  "left_out": [
+   "PHN-3"
+  ],
+  "changed_source": "SRC-4",
+  "classes": {
+   "ITEM-02 Q-CROSS": "JUDGEMENT",
+   "ITEM-04 Q-CROSS": "RULE",
+   "ITEM-04 Q-END": "RULE",
+   "ITEM-06 Q-CROSS": "EXTRACTION",
+   "ITEM-06 Q-END": "EXTRACTION"
+  }
+ },
+ "result": {
+  "1 material": {
+   "items": 6,
+   "places": 5,
+   "leaks": [
+    [],
+    []
+   ]
+  },
+  "2 coding": {
+   "first": [],
+   "second": []
+  },
+  "3 exchange": {
+   "as committed": [
+    true,
+    true
+   ],
+   "changed afterwards": false
+  },
+  "4 analysis": {
+   "access": {
+    "same_texts": true,
+    "first": {
+     "access": "ORIGINALS",
+     "labels": "ATTESTED_NONE"
+    },
+    "second": {
+     "access": "ORIGINALS",
+     "labels": "POSSIBLE"
+    }
+   },
+   "primary": {
+    "Q-CROSS": {
+     "ALL": {
+      "n": 6,
+      "agree": 3,
+      "ci": [
+       0.118,
+       0.882
+      ],
+      "kappa": 0.379,
+      "table": {
+       "ABSENT / OUT_OF_SCOPE": 1,
+       "ABSENT / UNDETERMINED": 1,
+       "OUT_OF_SCOPE / OUT_OF_SCOPE": 1,
+       "UNDETERMINED / MISSING": 1,
+       "VIOLATED / VIOLATED": 2
+      }
+     },
+     "CONTROL": {
+      "n": 2,
+      "agree": 1,
+      "ci": [
+       0.013,
+       0.987
+      ],
+      "kappa": 0.0,
+      "table": {
+       "ABSENT / OUT_OF_SCOPE": 1,
+       "OUT_OF_SCOPE / OUT_OF_SCOPE": 1
+      }
+     },
+     "MAIN": {
+      "n": 4,
+      "agree": 2,
+      "ci": [
+       0.068,
+       0.932
+      ],
+      "kappa": 0.273,
+      "table": {
+       "ABSENT / UNDETERMINED": 1,
+       "UNDETERMINED / MISSING": 1,
+       "VIOLATED / VIOLATED": 2
+      }
+     }
+    },
+    "Q-END": {
+     "ALL": {
+      "n": 6,
+      "agree": 4,
+      "ci": [
+       0.223,
+       0.957
+      ],
+      "kappa": 0.571,
+      "table": {
+       "ABSENT / OUT_OF_SCOPE": 1,
+       "OUT_OF_SCOPE / OUT_OF_SCOPE": 1,
+       "UNDETERMINED / MISSING": 1,
+       "UNDETERMINED / UNDETERMINED": 1,
+       "VIOLATED / VIOLATED": 2
+      }
+     },
+     "CONTROL": {
+      "n": 2,
+      "agree": 1,
+      "ci": [
+       0.013,
+       0.987
+      ],
+      "kappa": 0.0,
+      "table": {
+       "ABSENT / OUT_OF_SCOPE": 1,
+       "OUT_OF_SCOPE / OUT_OF_SCOPE": 1
+      }
+     },
+     "MAIN": {
+      "n": 4,
+      "agree": 3,
+      "ci": [
+       0.194,
+       0.994
+      ],
+      "kappa": 0.6,
+      "table": {
+       "UNDETERMINED / MISSING": 1,
+       "UNDETERMINED / UNDETERMINED": 1,
+       "VIOLATED / VIOLATED": 2
+      }
+     }
+    }
+   },
+   "cause": {
+    "n": 6,
+    "agree": 5,
+    "ci": [
+     0.359,
+     0.996
+    ],
+    "kappa": 0.76,
+    "table": {
+     "DEVIATION / DEVIATION": 3,
+     "PROGRAM_DEFECT / PROGRAM_DEFECT": 1,
+     "SPECIFICATION / SPECIFICATION": 1,
+     "UNDETERMINED / MISSING": 1
+    }
+   },
+   "agreement": {
+    "FACT": {
+     "aligned": 16,
+     "AMBIGUOUS_ALIGNMENT": {
+      "groups": 0,
+      "first": 0,
+      "second": 0,
+      "pairs": 0
+     },
+     "only_first": 1,
+     "only_second": 1,
+     "extraction": 0.941,
+     "certainty": {
+      "n": 16,
+      "agree": 15,
+      "ci": [
+       0.698,
+       0.998
+      ],
+      "kappa": 0.0,
+      "range": [
+       0.938,
+       0.938
+      ]
+     },
+     "about": {
+      "n": 16,
+      "agree": 16,
+      "ci": [
+       0.794,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     },
+     "asserts": {
+      "n": 16,
+      "agree": 16,
+      "ci": [
+       0.794,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "UNIT": {
+     "common": 5,
+     "AMBIGUOUS_ALIGNMENT": {
+      "groups": 0,
+      "first": 0,
+      "second": 0
+     },
+     "only_first": 1,
+     "only_second": 0,
+     "scope": {
+      "n": 5,
+      "agree": 4,
+      "ci": [
+       0.284,
+       0.995
+      ],
+      "kappa": 0.545,
+      "range": [
+       0.8,
+       0.8
+      ]
+     }
+    },
+    "CONCLUSION": {
+     "Q-CROSS": {
+      "n": 3,
+      "agree": 2,
+      "ci": [
+       0.094,
+       0.992
+      ],
+      "kappa": 0.4,
+      "range": [
+       0.667,
+       0.667
+      ]
+     },
+     "Q-END": {
+      "n": 3,
+      "agree": 3,
+      "ci": [
+       0.292,
+       1.0
+      ],
+      "kappa": 1.0,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "SUFFICIENCY": {
+     "Q-CROSS": {
+      "n": 2,
+      "agree": 1,
+      "ci": [
+       0.013,
+       0.987
+      ],
+      "kappa": 0.333,
+      "dropped": 1,
+      "range": [
+       0.5,
+       0.5
+      ]
+     },
+     "Q-END": {
+      "n": 2,
+      "agree": 2,
+      "ci": [
+       0.158,
+       1.0
+      ],
+      "kappa": null,
+      "dropped": 1,
+      "range": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "ATTRIBUTION": {
+     "Q-CROSS": {
+      "group": {
+       "n": 1,
+       "agree": 1,
+       "ci": [
+        0.025,
+        1.0
+       ],
+       "kappa": null,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "reason": {
+       "n": 1,
+       "agree": 1,
+       "ci": [
+        0.025,
+        1.0
+       ],
+       "kappa": null,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "dropped": 2
+     },
+     "Q-END": {
+      "group": {
+       "n": 1,
+       "agree": 1,
+       "ci": [
+        0.025,
+        1.0
+       ],
+       "kappa": null,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "reason": {
+       "n": 1,
+       "agree": 1,
+       "ci": [
+        0.025,
+        1.0
+       ],
+       "kappa": null,
+       "range": [
+        1.0,
+        1.0
+       ]
+      },
+      "dropped": 2
+     }
+    },
+    "BOUNDS": {
+     "Q-CROSS": [
+      0,
+      4,
+      2,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      2,
+      3
+     ]
+    }
+   },
+   "faithfulness": {
+    "first": {
+     "found": 18,
+     "quotations": 18,
+     "not_found": []
+    },
+    "second": {
+     "found": 17,
+     "quotations": 18,
+     "not_found": [
+      "FCT-B9"
+     ]
+    }
+   },
+   "sufficiency": {
+    "first": {
+     "Q-CROSS": [
+      0,
+      4,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      3
+     ]
+    },
+    "second": {
+     "Q-CROSS": [
+      0,
+      2,
+      2
+     ],
+     "Q-END": [
+      0,
+      2,
+      2
+     ]
+    },
+    "joint": {
+     "Q-CROSS": [
+      0,
+      4,
+      2,
+      4
+     ],
+     "Q-END": [
+      0,
+      3,
+      2,
+      3
+     ]
+    }
+   },
+   "missing": {
+    "items": {
+     "first": [],
+     "second": [
+      "ITEM-06"
+     ]
+    },
+    "not_read": {
+     "first": [],
+     "second": []
+    }
+   }
+  },
+  "5 review": {
+   "first": {
+    "Q-CROSS": [
+     1,
+     3,
+     4
+    ],
+    "Q-END": [
+     0,
+     3,
+     3
+    ]
+   },
+   "second": {
+    "Q-CROSS": [
+     0,
+     1,
+     2
+    ],
+    "Q-END": [
+     0,
+     2,
+     2
+    ]
+   },
+   "joint": {
+    "Q-CROSS": [
+     0,
+     3,
+     2,
+     4
+    ],
+    "Q-END": [
+     0,
+     3,
+     2,
+     3
+    ]
+   }
+  },
+  "6 a source changes": {
+   "without recounting": [
+    "INTERVAL"
+   ],
+   "recounted": {
+    "Q-CROSS": [
+     1,
+     4,
+     4
+    ],
+    "Q-END": [
+     0,
+     3,
+     3
+    ]
+   }
+  },
+  "7 adjudication": {
+   "disagreements": [
+    "ITEM-02 Q-CROSS",
+    "ITEM-04 Q-CROSS",
+    "ITEM-04 Q-END",
+    "ITEM-06 Q-CROSS",
+    "ITEM-06 Q-END"
+   ],
+   "classified": {
+    "ITEM-02 Q-CROSS": "JUDGEMENT",
+    "ITEM-04 Q-CROSS": "RULE",
+    "ITEM-04 Q-END": "RULE",
+    "ITEM-06 Q-CROSS": "EXTRACTION",
+    "ITEM-06 Q-END": "EXTRACTION"
+   },
+   "originals_unchanged": [
+    true,
+    true
+   ]
+  }
+ }
+}

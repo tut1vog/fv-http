@@ -115,7 +115,7 @@ class Material(unittest.TestCase):
 
     def test_the_guide_has_every_value_a_coder_needs(self):
         text = E.read_guide()
-        for v in list(P["certainty"]) + list(P["reasons"]):
+        for v in list(P["certainty"]) + [r for r in P["reasons"] if r != "EXC_STATED"]:          # that one is for coders who had excerpts only
             self.assertIn(f"`{v}`", text)
 
 
