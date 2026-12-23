@@ -7,7 +7,18 @@
     the theorems of [HapObs] on finished runs hold of them (MachObs.v).
     [mach_total], [mach_fun]: they give one result on
     every buffer.  [body_head]: under the premises of [body_ok] the C code
-    from that label reaches the exit that this result describes.
+    from that label reaches an exit that a machine result [f] describes,
+    and the stage's result is the projection of [f].
+
+    There are two steps between the C function and the stage's result:
+      C code --(1)--> [f : fres] --(2)--> [proj_head P X f = Some r].
+    (1) is what the C proof gives ([FPOST ... f]).  (2) is a definition.
+    Its [P] stands for the checks after the parser (H8f), which can turn a
+    finished parse into an error or drop the body, and its [X] for the
+    buffer at the return (H8k7); neither is tied to the C code here.  So
+    the state, the flags and the length of [r] are the C function's under
+    [VGo] only, and the position of an error is the C function's
+    [h1m->err_pos] when [f] is an [FErr], and [P]'s after [VErr].
 
     No reference parser, profile or connection model is loaded, and
     [cand_stages] (bridge/) is not used.
@@ -590,9 +601,9 @@ Hypothesis Hbm : Mem.valid_block m0 bm.
 Hypothesis Hbs : match slp with None => True | Some (b, _) => Mem.valid_block m0 b end.
 
 (** From [http_msg_rqbefore] the C code returns through an exit that
-    [FPOST] describes, and the result [r] of the header stage is that
-    exit's: the return value and [h1m] as written are those of [f], and
-    [r] is read from [f].  No bound on the number of transitions is left,
+    [FPOST ... f] describes: the return value and [h1m] as written are
+    those of [f].  [r] is the projection of [f]; [FPOST] says nothing of
+    [P], of [X], or of [r] where it differs from [f].  No bound on the number of transitions is left,
     so this includes that the code reaches the exit. *)
 Theorem body_head k le m :
   call_cont k = kc ->

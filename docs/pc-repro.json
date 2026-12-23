@@ -2,7 +2,7 @@
  "data": {
   "docs/pc-compositions.json": "30d6fd93cc12549f8c35b000207c45b6d0d08144aafcc855e8380bf5dec98e56",
   "docs/pc-cross-build.tsv": "21f9299524b263e8767855735aa5e010835318ebc06bc01bd2752f5c5d549bfe",
-  "docs/pc-evidence.tsv": "5aa16506f3a5ad270390abb900bc5ac8946466ff9fc765c3e1646f97d942e456",
+  "docs/pc-evidence.tsv": "e19233b2461c632380b397a94bebfec0029b2197fa4542b5ae75176b6ba1366c",
   "docs/pc-layers.tsv": "c7a34e6bc5e96b2bea214330f1957abce65fe0f1ffda29ed4d15ced9d1924d19",
   "docs/pc-premises.tsv": "1d7aaa0cb72f409d0c8459af084e68685ea75d01bd7eb7732fe3b2a4be598025",
   "implementations/haproxy/pc-source/fingerprints.tsv": "c9d38971876da042dc1e43c22aac3e6c55a35ecbbd4911beaf3356ecd757dbca",
@@ -46,8 +46,8 @@
  },
  "outputs": {
   "docs/pc-evidence-graph.json": "771bd3ccf89801353ee8940373afabc3ac2ad6d7744c491c245f516a7005e385",
-  "docs/pc-report.md": "d590348fa2e1231557b3196eaee319c513d2d3e2ce69119d0a19ce9e4ab46bd7",
-  "docs/pc-statements.md": "b93b80c93a84efdcc8e557f97eb9f889c7718d26c4aba89cf0649a289eeba006"
+  "docs/pc-report.md": "d4d39cd679a19abe813fac338ebfc67ee9229e2a1f8011f7afc60047df735e46",
+  "docs/pc-statements.md": "3d6b3b5c2bf5c5368b5de3cb6ad7b2386fa874e721accd7827794942020afdca"
  },
  "rocq": {
   "implementations/haproxy/bridge/HapCandFns.v": "7f3ca28e6773776930e2607eb1faac0ad5ed956691313285750afc961ce2fd13",
@@ -55,8 +55,8 @@
   "implementations/haproxy/h1/theories/H1Main.v": "8e1700befbeaee3c0495683fcaecfb5256abf9096474a633c41a3ecd9bacc860",
   "implementations/haproxy/h1/theories/H1Run.v": "5f50139db0efaae8497ddf0b7bbc1b9abdd56e2bffb5a3512921db3594584ba3",
   "implementations/haproxy/h1/theories/MachObs.v": "7737455f106d11d64c49aedb4b3cfc952baa4c9acc74da04c9abe47b178c97b7",
-  "implementations/haproxy/h1/theories/MachStage.v": "e6042c57a5d2221239337279964aca03538f72528edb6ce7045d9c73a559c231",
-  "implementations/haproxy/h1/theories/MachWit.v": "4e428ed1e8288cad92974a762c24e4aa1845d4a6cc51779113eed5c21b57a77c",
+  "implementations/haproxy/h1/theories/MachStage.v": "d505e144ef31f505c5b6fcc9757d2b21c0a9b7cac3e7d63b9d7bc4a16b5e87ec",
+  "implementations/haproxy/h1/theories/MachWit.v": "9933c6226d3e9a0273e95f596c77129b2d145eba234c0559841aeb2135a7753b",
   "implementations/haproxy/model/HapChunk.v": "94289f3237932bb684ad3b0ac73150a3b3bbaad0f185c92740c25bcf16a9977f",
   "implementations/haproxy/model/HapClen.v": "0929a46524a1bdb44d8f63eabe4250008f06d4299fae769428b56ee9933fc12f",
   "implementations/haproxy/model/HapObs.v": "ac23b8a586036f3cfd3f9eddb1b3979606e3514dc13ae48530e67b1aa62dbe64",
