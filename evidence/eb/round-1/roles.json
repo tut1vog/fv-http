@@ -1,6 +1,6 @@
 {
  "schema": "eb-roles/1",
- "note": "EB07。角色、材料访问与独立性声明。claims 的 separate 列出必须由不同的人或 agent 承担的角色对；apart 为 true 时，双方还不能有共同的上下文（contexts）。project 是本项目 2026-12-22 的实际情况：contexts 写的是能够访问，不是确实访问过；PRJ-X、PRJ-Y 是假想的线程，用来说明在项目内新开线程能得到什么。",
+ "note": "EB07。角色、材料访问与独立性声明。claims 的 separate 列出必须由不同的人或 agent 承担的角色对；apart 为 true 时，双方还不能有共同的上下文（contexts）。project 是本项目 2026-12-22 的实际情况：contexts 写的是能够访问，不是确实访问过；PRJ-X、PRJ-Y 是假想的线程，用来说明在项目内新开线程能得到什么。 每项声明的条件分三层（EB-F05）：必需条件、评价政策、环境证据。assessment 按现行政策判断，不是一般结论。",
  "roles": [
   {
    "id": "REQUIREMENTS",
@@ -468,14 +468,14 @@
    {
     "claim": "IND-RESEARCH",
     "status": "FAILS",
-    "why": "同一模型的两次运行会犯相同的错误，一致率只说明可重复",
-    "needs": "两名编码者都是人；一人一机只能报告为人机双编码"
+    "why": "项目内只有同一模型的多次运行，没有数据说明它们的错误相互独立；一致率目前只说明可重复",
+    "needs": "按现行政策，两名编码者都是人；政策的修订条件见 conditions。一人一机报告为人机双编码"
    },
    {
     "claim": "IND-CUSTODY",
     "status": "FAILS",
     "why": "仓库公开；项目文件、项目聊天、线程的容器、已授权的本地目录、线程可以附加的仓库与已连接的网盘，都在设计者线程可达范围之内",
-    "needs": "由人在项目之外保管明文与随机数；项目内只放散列承诺"
+    "needs": "按现行政策，由人在项目之外保管明文与随机数；项目内只放散列承诺"
    },
    {
     "claim": "IND-UNSEEN",
@@ -496,5 +496,162 @@
     "needs": "泛化结论另需至少一名不参与理论设计的外部审阅者（phase-2.md 第 6 节）"
    }
   ]
- }
+ },
+ "layers": {
+  "NECESSARY": "逻辑或数学上必需：不满足时该声明为假，换什么做法都一样",
+  "POLICY": "JD 与 EB 选定的评价政策：为了可信与可操作而加严；有依据，可以修订",
+  "EVIDENCE": "当前项目环境能提供的独立性证据：随环境变化，见 project"
+ },
+ "conditions": [
+  {
+   "claim": "IND-RAW",
+   "layer": "NECESSARY",
+   "statement": "事实层的内容不依赖任何候选：换掉候选，事实层不变"
+  },
+  {
+   "claim": "IND-RAW",
+   "layer": "POLICY",
+   "statement": "格式封闭，并拒绝候选名称",
+   "basis": "可以由程序检查",
+   "revise_when": "有更好的检查办法，或需要新字段"
+  },
+  {
+   "claim": "IND-REQUIRE",
+   "layer": "NECESSARY",
+   "statement": "材料与标签不由要求的制定者按期望的结果选定"
+  },
+  {
+   "claim": "IND-REQUIRE",
+   "layer": "POLICY",
+   "statement": "制定者不担任整理者或编码者",
+   "basis": "docs/phase-2.md 第 5 节；角色分开比证明没有影响容易核对",
+   "revise_when": "JD 接受别的证据，例如预先登记的机械选材规则"
+  },
+  {
+   "claim": "IND-SELECT",
+   "layer": "NECESSARY",
+   "statement": "来源的取舍不随候选的能力改变"
+  },
+  {
+   "claim": "IND-SELECT",
+   "layer": "POLICY",
+   "statement": "整理者与设计者是不同的人或 agent，并且没有共同上下文",
+   "basis": "取舍是否受影响通常无法事后检验，只能限制接触",
+   "revise_when": "选材规则完全机械、预先登记，且规则本身没有受候选影响"
+  },
+  {
+   "claim": "IND-DESIGN",
+   "layer": "NECESSARY",
+   "statement": "编码不随候选改变"
+  },
+  {
+   "claim": "IND-DESIGN",
+   "layer": "POLICY",
+   "statement": "编码者没有接触候选的设计",
+   "basis": "RQ-13 前半",
+   "revise_when": "能证明编码由固定程序从来源得出，与编码者所知无关"
+  },
+  {
+   "claim": "IND-ENCODE",
+   "layer": "NECESSARY",
+   "statement": "每份编码在提交之前与另一份没有信息流"
+  },
+  {
+   "claim": "IND-ENCODE",
+   "layer": "POLICY",
+   "statement": "双方没有共同上下文，各自先交散列",
+   "basis": "信息流只能靠隔离来排除",
+   "revise_when": "有可审计的记录证明没有交换"
+  },
+  {
+   "claim": "IND-RESEARCH",
+   "layer": "NECESSARY",
+   "statement": "两份编码的错误在给定材料后近似独立，否则一致率不能解释成正确率"
+  },
+  {
+   "claim": "IND-RESEARCH",
+   "layer": "POLICY",
+   "statement": "两名编码者都是人",
+   "basis": "RQ-13 的「两名独立研究者」与 OQ-04；目前没有数据说明 agent 之间或 agent 与人之间的错误相关有多大。这不是说 AI 编码不可能独立",
+   "revise_when": "有测得的错误相关性（例如用已知答案的材料校准不同来历的模型），并由 JD 修订 RQ-13"
+  },
+  {
+   "claim": "IND-CUSTODY",
+   "layer": "NECESSARY",
+   "statement": "候选冻结之前，留出内容没有流向设计者"
+  },
+  {
+   "claim": "IND-CUSTODY",
+   "layer": "POLICY",
+   "statement": "由人在项目之外保管明文与随机数",
+   "basis": "当前环境中没有对设计者线程隔离、又能长期保存的存放处",
+   "revise_when": "环境提供可审计的访问控制"
+  },
+  {
+   "claim": "IND-UNSEEN",
+   "layer": "NECESSARY",
+   "statement": "候选的设计没有用到留出材料的信息"
+  },
+  {
+   "claim": "IND-UNSEEN",
+   "layer": "POLICY",
+   "statement": "每个来源对每个设计者都要有未接触的正面依据，可能接触一律不算",
+   "basis": "语言模型是否见过某篇公开文献无法直接检验",
+   "revise_when": "有可信的训练截止与检索记录，或有检测记忆的可靠方法"
+  },
+  {
+   "claim": "IND-PROGRAM",
+   "layer": "NECESSARY",
+   "statement": "结果是材料与候选答案的函数，任何人可以重算"
+  },
+  {
+   "claim": "IND-PROGRAM",
+   "layer": "POLICY",
+   "statement": "评价执行者与设计者分开",
+   "basis": "避免只公布有利的一次运行",
+   "revise_when": "结果由公开的自动流程产生"
+  },
+  {
+   "claim": "IND-REVIEW",
+   "layer": "NECESSARY",
+   "statement": "评审意见不由被评审的一方决定"
+  },
+  {
+   "claim": "IND-REVIEW",
+   "layer": "POLICY",
+   "statement": "评审者不担任其他角色；泛化结论另需外部审阅者",
+   "basis": "docs/phase-2.md 第 6 节",
+   "revise_when": "研究负责人修订第 6 节"
+  },
+  {
+   "claim": "IND-SELECT",
+   "layer": "EVIDENCE",
+   "statement": "项目内各线程能读到候选文档与项目聊天"
+  },
+  {
+   "claim": "IND-DESIGN",
+   "layer": "EVIDENCE",
+   "statement": "同上"
+  },
+  {
+   "claim": "IND-ENCODE",
+   "layer": "EVIDENCE",
+   "statement": "项目内两个线程共享聊天、文件与仓库"
+  },
+  {
+   "claim": "IND-RESEARCH",
+   "layer": "EVIDENCE",
+   "statement": "项目内只有同一模型的多次运行，没有错误相关性的数据"
+  },
+  {
+   "claim": "IND-CUSTODY",
+   "layer": "EVIDENCE",
+   "statement": "仓库公开，项目文件与线程环境互相可达"
+  },
+  {
+   "claim": "IND-UNSEEN",
+   "layer": "EVIDENCE",
+   "statement": "公开研究可能早于模型训练截止；设计线程能联网检索"
+  }
+ ]
 }

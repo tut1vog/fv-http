@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks of the literature review and theoretical positioning (docs/lr-v1.md,
-LR01-LR10) against its registries evidence/lr/round-1/*.json.
+LR01-LR10, and docs/lr-v2.md, LR11-LR20) against their registries
+evidence/lr/round-1/*.json and evidence/lr/round-2/*.json.
 
   - every entry fills its fields, every identifier is used once, and every
     level, novelty and kind of access is a registered value;
@@ -11,8 +12,17 @@ LR01-LR10) against its registries evidence/lr/round-1/*.json.
   - EXACT, COROLLARY and SEPARATED name a theorem of this repository;
     CONDITIONAL, ANALOGY and OPEN say what is missing; an EXACT record whose
     sources were all read only as metadata says so;
-  - N3 and N4 state their condition, and stay candidates without a review;
+  - every correspondence says what it rests on; only an ELEMENTARY one has no
+    source, and ANALOGY and OPEN rest on nothing;
+  - N3 and N4 state their condition and are CANDIDATE until a review confirms
+    them, in the registry and in the report;
   - the acceptance counts of LR-I hold;
+  - round 2: a PROVED, REFUTED or CHARACTERISED implication names a theorem and
+    the others none; each implication is in one class and has one assessment;
+    every task of LR-F01-F10 and LR11-LR20 has an answer with its evidence;
+  - whether a relation holds, where its proof is, its class and its novelty
+    are separate; a refuted relation, one proved outside main and an open
+    one are never shown among those that hold;
   - the report names every claim, correspondence and reference, and gives
     each correspondence its registered level and each claim its novelty.
 
@@ -23,19 +33,22 @@ import json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR, DOC = "evidence/lr/round-1", "docs/lr-v1.md"
+DIR2, DOC2 = "evidence/lr/round-2", "docs/lr-v2.md"
 NAMES = ["scope", "claims", "bibliography", "search-log", "correspondence", "novelty"]
 LEVELS = {"EXACT", "INSTANCE", "COROLLARY", "CONDITIONAL", "ANALOGY", "SEPARATED", "OPEN"}
 NOVELTY = {"N0", "N1", "N2", "N3", "N4", "UNASSESSED"}
 ACCESS = {"FULL_TEXT", "FULL_TEXT_VIA_SUMMARY", "METADATA_ONLY"}
+BASIS = {"SUBSTITUTION", "PROVED_HERE", "SOURCE_THEOREM", "ELEMENTARY", "NONE"}
+REVIEW = {"SELF_ASSESSED", "CANDIDATE", "CONFIRMED"}
 KINDS = {"ORIGINAL", "FOLLOW_UP", "SURVEY", "TEXTBOOK", "SOFTWARE"}
 MATURITY = {"FROZEN", "IN_STUDY", "CANDIDATE", "GENERIC"}
 FIELDS = {
     "claims": ["id", "theorems", "statement", "quantifiers", "assumptions", "axioms", "http_structure",
                "generic_meaning", "only_set_theory", "maturity", "object"],
     "bibliography": ["id", "title", "authors", "year", "venue", "identifier", "link", "direction", "kind", "access", "locations"],
-    "correspondence": ["id", "claims", "sources", "level", "relation", "direction", "domain", "missing"],
+    "correspondence": ["id", "claims", "level", "basis", "relation", "direction", "domain", "missing"],
 }
-ASSESSMENT = ["claim", "mathematics", "mechanisation", "domain", "reason", "condition"]
+ASSESSMENT = ["claim", "mathematics", "mechanisation", "domain", "review_status", "reason", "condition"]
 NOTHING = {"无", "—", ""}
 
 
@@ -57,6 +70,41 @@ def known(r):
         kinds = "Theorem|Lemma|Corollary|Definition|Fixpoint|Record|Inductive"
         return os.path.isfile(os.path.join(REPO, p)) and re.search(rf"\b({kinds})\s+{m[2]}\b", read(p)) is not None
     return os.path.exists(os.path.join(REPO, r))
+
+
+def link_errors(k, access):
+    """What one correspondence says of itself."""
+    who, lv, basis = k["id"], k["level"], k["basis"]
+    if lv not in LEVELS:
+        yield f"{who}: unknown level {lv}"
+    if basis not in BASIS:
+        yield f"{who}: unknown basis {basis}"
+    if (lv in {"ANALOGY", "OPEN"}) != (basis == "NONE"):
+        yield f"{who}: {lv} does not go with the basis {basis}"
+    if not k["sources"] and basis != "ELEMENTARY":
+        yield f"{who}: no source, and not marked as elementary"
+    if any(not s.get("at") for s in k["sources"]):
+        yield f"{who}: a source has no location"
+    if lv in {"EXACT", "COROLLARY", "SEPARATED"} and not k["mechanised"]:
+        yield f"{who}: {lv} names no theorem"
+    if lv in {"CONDITIONAL", "ANALOGY", "OPEN"} and k["missing"] in NOTHING:
+        yield f"{who}: {lv} does not say what is missing"
+    if lv == "EXACT" and k["missing"] in NOTHING and all(access.get(s["ref"]) == "METADATA_ONLY" for s in k["sources"]):
+        yield f"{who}: EXACT rests on sources read only as metadata and does not say so"
+
+
+def novelty_errors(who, x, review):
+    """What one assessment says of itself."""
+    vals = {x["mathematics"], x["mechanisation"], x["domain"]}
+    if not vals <= NOVELTY or x["review_status"] not in REVIEW:
+        yield f"{who}: unknown novelty or review status"
+    if {"N3", "N4"} & vals:
+        if x["condition"] in NOTHING:
+            yield f"{who}: N3 or N4 without its condition"
+        if x["review_status"] != "CANDIDATE" and review.startswith("未进行"):
+            yield f"{who}: N3 or N4 without a review is not marked as a candidate"
+    elif x["review_status"] == "CANDIDATE":
+        yield f"{who}: a candidate without N3 or N4"
 
 
 def check(reg, doc):
@@ -118,20 +166,11 @@ def check(reg, doc):
         among(q["id"], q["kept"], "bibliography")
 
     for k in reg["correspondence"]:
-        who, lv = k["id"], k["level"]
+        who = k["id"]
         among(who, k["claims"], "claims")
         among(who, [s["ref"] for s in k["sources"]], "bibliography")
         refs(who, k["mechanised"])
-        if any(not s.get("at") for s in k["sources"]):
-            err(f"{who}: a source has no location")
-        if lv not in LEVELS:
-            err(f"{who}: unknown level {lv}")
-        if lv in {"EXACT", "COROLLARY", "SEPARATED"} and not k["mechanised"]:
-            err(f"{who}: {lv} names no theorem")
-        if lv in {"CONDITIONAL", "ANALOGY", "OPEN"} and k["missing"] in NOTHING:
-            err(f"{who}: {lv} does not say what is missing")
-        if lv == "EXACT" and k["missing"] in NOTHING and all(access.get(s["ref"]) == "METADATA_ONLY" for s in k["sources"]):
-            err(f"{who}: EXACT rests on sources read only as metadata and does not say so")
+        errs.extend(link_errors(k, access))
 
     nov = reg["novelty"]
     assessed = [x["claim"] for x in nov["assessments"]]
@@ -149,14 +188,7 @@ def check(reg, doc):
         if c not in listed:
             err(f"{c}: in none of the four lists")
     for x in nov["assessments"]:
-        vals = [x["mathematics"], x["mechanisation"], x["domain"]]
-        if not set(vals) <= NOVELTY:
-            err(f"{x['claim']}: unknown novelty")
-        if {"N3", "N4"} & set(vals):
-            if x["condition"] in NOTHING or not nov["search_scope"]:
-                err(f"{x['claim']}: N3 or N4 without its condition or a search scope")
-            if nov["independent_review"].startswith("未进行") and "候选" not in x["condition"]:
-                err(f"{x['claim']}: N3 or N4 without a review is not marked as a candidate")
+        errs.extend(novelty_errors(x["claim"], x, nov["independent_review"]))
         if x["mathematics"] in {"N3", "N4"} and x["claim"] not in nov["lists"]["general_mathematics"]:
             err(f"{x['claim']}: a mathematical novelty is not in the list of general mathematics")
 
@@ -178,22 +210,173 @@ def check(reg, doc):
         if k["id"] in row and f"| {k['level']} |" not in row[k["id"]]:
             err(f"{k['id']}: {DOC} does not give its level {k['level']}")
     for x in nov["assessments"]:
-        if x["claim"] in row and f"| {x['mathematics']} | {x['mechanisation']} | {x['domain']} |" not in row[x["claim"]]:
+        shown = [v + "（候选）" if v in {"N3", "N4"} and x["review_status"] == "CANDIDATE" else v
+                 for v in (x["mathematics"], x["mechanisation"], x["domain"])]
+        if x["claim"] in row and f"| {' | '.join(shown)} |" not in row[x["claim"]]:
             err(f"{x['claim']}: {DOC} does not give its novelty")
+    later = {k["id"] for k in json.loads(read(f"{DIR2}/correspondence.json"))}
     for m in re.finditer(r"\bL[CKBSNO]-\d+\b", doc):
-        if m[0] not in flat:
+        if m[0] not in flat and m[0] not in later:
             err(f"{DOC}: {m[0]} is not registered")
     return sorted(set(errs), key=errs.index)
 
 
+NAMES2 = ["bibliography", "search-log", "semantics", "correspondence", "implications", "novelty", "decisions"]
+PROVEN = {"PROVED", "REFUTED", "CHARACTERISED"}
+STATUS2 = PROVEN | {"UNMERGED", "LITERATURE", "OPEN"}
+# Whether the relation holds and where its proof is, for each status; the
+# order is that of the columns of the report.
+AXES = {"PROVED": ("YES", "MAIN"), "REFUTED": ("NO", "MAIN"), "CHARACTERISED": ("CONDITION", "MAIN"),
+        "LITERATURE": ("YES", "LITERATURE"), "UNMERGED": ("YES", "UNMERGED"), "OPEN": ("OPEN", "NONE")}
+TASKS = {f"LR-F{i:02d}" for i in range(1, 11)} | {f"LR{i}" for i in range(11, 20)}
+FIELDS2 = {
+    "bibliography": FIELDS["bibliography"],
+    "semantics": ["id", "name", "definition", "quantifiers", "end_of_input", "consumption", "close", "theorems", "status"],
+    "correspondence": [f for f in FIELDS["correspondence"] if f != "direction"],
+    "implications": ["id", "left", "relation", "right", "status", "holds", "proof", "premises", "witness", "classical"],
+}
+
+
+def load2():
+    return {n: json.loads(read(f"{DIR2}/{n}.json")) for n in NAMES2}, read(DOC2)
+
+
+def check2(reg, doc, first):
+    """Round 2; [first] holds the registries of round 1, whose entries it cites."""
+    errs = []
+    err = errs.append
+    part = {"bibliography": reg["bibliography"], "correspondence": reg["correspondence"],
+            "semantics": reg["semantics"]["definitions"], "implications": reg["implications"]["implications"]}
+    for k, xs in part.items():
+        for x in xs:
+            for f in FIELDS2[k]:
+                if x.get(f) in (None, "", [], {}):
+                    err(f"{k} {x.get('id', '?')}: {f} is missing or empty")
+    if errs:
+        return errs
+
+    ids = {k: [x["id"] for x in xs] for k, xs in part.items()}
+    ids["decisions"] = [x["id"] for x in reg["decisions"]["answers"]]
+    ids["queries"] = [x["id"] for x in reg["search-log"]["queries"]]
+    old = {k: {x["id"] for x in first[k]} for k in ("claims", "bibliography", "correspondence")}
+    old["queries"] = {x["id"] for x in first["search-log"]["queries"]}
+    flat = [i for v in ids.values() for i in v]
+    earlier = set().union(*old.values())
+    for i in sorted({i for i in flat if flat.count(i) > 1 or i in earlier}):
+        err(f"{i}: used twice")
+    every = set(flat) | earlier
+
+    def refs(who, rs):
+        for r in rs:
+            if not known(r):
+                err(f"{who}: no such theorem or file: {r}")
+
+    def among(who, xs, kinds):
+        ok = set().union(*(set(ids.get(k, ())) | old.get(k, set()) for k in kinds))
+        for x in xs:
+            if x not in ok:
+                err(f"{who}: {x} is not registered in {' or '.join(kinds)}")
+
+    for x in part["semantics"]:
+        refs(x["id"], x["theorems"])
+        if x["status"] not in reg["semantics"]["status"]:
+            err(f"{x['id']}: unknown status {x['status']}")
+    for x in part["implications"]:
+        refs(x["id"], x["theorems"])
+        if x["status"] not in STATUS2:
+            err(f"{x['id']}: unknown status {x['status']}")
+        elif (x["holds"], x["proof"]) != AXES[x["status"]]:
+            err(f"{x['id']}: {x['holds']} and {x['proof']} do not fit {x['status']}")
+        if (x["status"] in PROVEN) != bool(x["theorems"]):
+            err(f"{x['id']}: {x['status']} {'names no theorem' if x['status'] in PROVEN else 'names a theorem of main'}")
+    access = {b["id"]: b["access"] for b in first["bibliography"] + reg["bibliography"]}
+    for b in reg["bibliography"]:
+        if b["access"] not in ACCESS or b["kind"] not in KINDS:
+            err(f"{b['id']}: unknown access or kind")
+        if not b["link"].startswith("https://"):
+            err(f"{b['id']}: no stable link")
+    for q in reg["search-log"]["queries"]:
+        among(q["id"], q["kept"], ["bibliography"])
+    for k in part["correspondence"]:
+        among(k["id"], k["claims"], ["claims", "implications"])
+        among(k["id"], [s["ref"] for s in k["sources"]], ["bibliography"])
+        refs(k["id"], k["mechanised"])
+        errs.extend(link_errors(k, access))
+
+    dec, nov = reg["decisions"], reg["novelty"]
+    if missing := TASKS - {x["task"] for x in dec["answers"]}:
+        err(f"no answer for {', '.join(sorted(missing))}")
+    for x in dec["answers"]:
+        if not x["evidence"] or not x["answer"]:
+            err(f"{x['id']}: no answer or no evidence")
+        for i in x["evidence"]:
+            if i not in every:
+                err(f"{x['id']}: {i} is not registered")
+    for x in dec["needs_domain_proof"]:
+        refs("decisions", x["theorems"])
+    sorts = {"classical", "adaptation", "separation", "external", "open"}
+    if set(dec["classes"]) != sorts:
+        err("decisions: the classes are not those of LR20 and LR-F10")
+    classed = [i for c in dec["classes"].values() for i in c["items"]]
+    judged = [i for x in nov["assessments"] for i in x["items"]]
+    among("decisions", classed, ["implications"])
+    among("novelty", judged, ["claims", "implications"])
+    for i in ids["implications"]:
+        if classed.count(i) != 1:
+            err(f"{i}: in {classed.count(i)} classes")
+        if judged.count(i) != 1:
+            err(f"{i}: assessed {judged.count(i)} times")
+    status = {x["id"]: x["status"] for x in part["implications"]}
+    for name, c in dec["classes"].items():
+        for i in c["items"]:
+            s = status.get(i)
+            if (s == "UNMERGED") != (name == "external") or (s == "OPEN") != (name == "open") \
+                    or (name == "separation" and s != "REFUTED") or (name == "adaptation" and s == "REFUTED"):
+                err(f"{i}: {s} does not belong in the class {name}")
+        cells = ["、".join(i for i in c["items"] if status.get(i) == s) or "—" for s in AXES]
+        if f"| {c['name']} | {' | '.join(cells)} |" not in doc:
+            err(f"{name}: {DOC2} does not list its relations by status")
+    for x in nov["assessments"]:
+        errs.extend(novelty_errors(x["items"][0], x, nov["independent_review"]))
+        waiting = [i for i in x["items"] if status.get(i) in {"UNMERGED", "OPEN"}]
+        if waiting and (len(waiting) < len(x["items"]) or x["review_status"] != "SELF_ASSESSED"):
+            err(f"{'、'.join(waiting)}: not in main or open, assessed with relations that are proved")
+        if x["mathematics"] in {"N3", "N4"} and not nov["general_mathematics"]:
+            err(f"{x['items'][0]}: a mathematical novelty is not in the list of general mathematics")
+
+    # The report: rows "| id | ... |".
+    row = {m[1]: m[0] for m in re.finditer(r"^\| (L[A-Z]-\d+) \|.*$", doc, re.M)}
+    for i in flat:
+        if i not in row and i not in ids["queries"]:
+            err(f"{i}: {DOC2} has no row for it")
+    for x, v in [(k, k["level"]) for k in part["correspondence"]] + [(x, x["status"]) for x in part["implications"]]:
+        if x["id"] in row and f"| {v} |" not in row[x["id"]]:
+            err(f"{x['id']}: {DOC2} does not give {v}")
+    for x in nov["assessments"]:
+        cells = " | ".join([x["mathematics"], x["mechanisation"], x["domain"], x["review_status"]])
+        if f"| {'、'.join(x['items'])} | {cells} |" not in doc:
+            err(f"{x['items'][0]}: {DOC2} does not give its novelty and review status")
+    every |= {n["id"] for n in dec["next"]} | {n["id"] for n in first["novelty"]["next"]} | {x["task"] for x in dec["answers"]}
+    for m in re.finditer(r"\bL[A-Z]-\d+\b", doc):
+        if m[0] not in every:
+            err(f"{DOC2}: {m[0]} is not registered")
+    for m in re.finditer(r"`([A-Z]\w*\.\w+)`", doc):
+        if m[1].split(".")[0] in {"LRServe", "LRCorr"} and not known(m[1]):
+            err(f"{DOC2}: no such theorem {m[1]}")
+    return sorted(set(errs), key=errs.index)
+
+
 def main():
-    errs = check(*load())
+    errs = check(*load()) + check2(*load2(), load()[0])
     for e in errs:
         print("FAIL", e)
     if not errs:
         reg, _ = load()
         n = {k: len(reg[k]) for k in FIELDS}
         print(f"OK {n['claims']} claims, {n['correspondence']} correspondences, {n['bibliography']} references")
+        reg, _ = load2()
+        print(f"OK {len(reg['implications']['implications'])} implications, {len(reg['correspondence'])} correspondences, "
+              f"{len(reg['bibliography'])} references in round 2")
     return bool(errs)
 
 

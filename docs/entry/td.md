@@ -184,7 +184,7 @@
 | `TDBeta.no_compose_chain` | 关系表在同一串字节的三种切分上也不能复合 | — |
 
 <!-- entry results-main 1203 -->
-- **TD-IV-B：固定语言族上的 TD-α（TD-F21–F27、TD51–TD60）。** 参数是事先固定的两个语言 {GenMsg, RfcMsg}；统一保证要求读方在范围内且某一个语言同时承载写方与读方合同，它是可靠的。联合判定为保证当且仅当某个语言的逐语言判定为保证，证据补全不撤回。被保证的组合是每个语言一个矩形的并，两个语言都不多余，并集不是矩形；任何有限语言族都覆盖不了合成读方上的全部安全组合。共同语言的存在、已有证据与有效判定三者分开：对任意写方集合判定存在与否等价于弱排中律。系统非空、执行存在、读取完成分层，正常服务未建模。没有登记候选，没有真实组件的证明。见 [`td-iv-b-v1.md`](td-iv-b-v1.md)。
+- **TD-IV-B：固定语言族上的 TD-α（TD-F21–F27、TD51–TD60）。** 参数是事先固定的两个语言 {GenMsg, RfcMsg}；统一保证要求读方在范围内且某一个语言同时承载写方与读方合同，它是可靠的。联合判定为保证当且仅当某个语言的逐语言判定为保证，证据补全不撤回。被保证的组合是每个语言一个矩形的并，两个语言都不多余，并集不是矩形；任何有限语言族都覆盖不了合成读方上的全部安全组合。共同语言的存在、已有证据与有效判定三者分开：若能对任意写方集合判定存在与否，则推出弱排中律（只证明这一方向）。系统非空、执行存在、读取完成分层，正常服务未建模。没有登记候选，没有真实组件的证明。见 [`td-iv-b-v1.md`](td-iv-b-v1.md)。
 
 <!-- entry results-proved 1308 -->
 - TD51–TD59（TD-IV-B）：固定语言族上统一保证的可靠性；语言包含下的证据转换；联合判定与逐语言判定等价、补全稳定；矩形之并、单调性、冗余语言的删除、有限族的不完整；共同语言存在性的判定等价于弱排中律；非空与读取完成的分层；解释接口来源的一致性。全部不含公理。
@@ -219,3 +219,71 @@
 | `TDAlphaMulti.guarF_dec_wlem` | 对任意写方集合判定共同语言存在，推出弱排中律 | — |
 | `TDAlphaMulti.sys_inhabited`、`TDAlphaMulti.refuser_degenerate`、`TDAlphaMulti.nondeg_example` | 非空等价于有执行；保证且有执行不推出读取完成 | — |
 | `TDAlphaMulti.iface_consistent`、`TDAlphaMulti.parted_record`、`TDAlphaMulti.same_record` | 合同层与执行记录不冲突；Parted 恰是 Q-END；拒绝与关闭不能从执行区分 | 后两条：Valid、Tight |
+
+<!-- entry results-main 1204 -->
+- **TD-IV-C：可达历史、解释充分性与组件对应（TD-F28–F33、TD61–TD70）。** TD-α 有了固定语言族的专用判定入口：五项证据按语言命名，自动沿 GenMsg ⊆ RfcMsg 推导缺少的确立证据，同时报告原始证据、推导证据、逐语言与联合结果。可达历史合同只在读方自己可达的位置上提要求，对有状态读方恰好等价于与语言内全部写方组合都安全；写方级与执行级的可达性分别等于系统安全与一条执行的安全，不再自动获得跨写方的复用保证。Finished 与是否 Parted 可由执行记录恢复，拒绝与关闭只恢复位置；T₁ 与 TD-β 同样分不出拒绝与关闭。有状态读方的条件归责成立。对照 nginx 的独立语义，15 项组件表示义务没有一项已证明。没有登记候选，没有冻结。见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。
+
+<!-- entry results-proved 1309 -->
+- TD61–TD67（TD-IV-C）与 TD-F30–F33：固定语言族的判定入口及其可靠性、恰当性与补全稳定性；可达历史合同的精确性与严格性；四种可达性；四种结局从执行记录的可恢复性；有状态读方的条件归责；T₁ 与 TD-β 分不出拒绝与关闭；不拒绝不分歧的层次。全部不含公理。
+
+<!-- entry roadmap-done 2006 -->
+| TD-IV-C（TD-F28–F33、TD61–TD70） | 完成，待冻结前交叉评审：固定语言族判定入口，可达历史合同，四种可达性，解释可恢复性与条件归责，解释比较矩阵，组件表示义务 15 项；`make check-td`、`make check-td-measure` | [`td-iv-c-v1.md`](td-iv-c-v1.md) |
+
+<!-- entry limitations-scope 3330 -->
+- **TD-α 的可达历史与组件对应（TD-IV-C）**：可达历史合同要求读方每个状态 Valid、Tight；第一处分歧对 T₁、TD-β 是否可恢复没有定理；对 nginx 独立语义的 15 项组件表示义务没有一项已证明，读方函数、Tight、多请求与写方都没有表示。见 [`td-iv-c-v1.md`](td-iv-c-v1.md) 第 7、10 节。
+
+<!-- entry architecture-relations 6974 -->
+| 可达历史 → 精确的读方合同；证据 → 固定语言族判定入口；执行记录 → 结局（TD-IV-C） | 定理：`TDAlphaReach.reach_exact`、`TDAlphaReach.reach_writer`、`TDAlphaEntry.decideAlpha_guar`、`TDAlphaReach.finished_record` | `theories/TDAlphaReach.v`、`theories/TDAlphaEntry.v`、`evidence/td/alpha.json` | 真实组件的表示（IO-01 至 IO-15） |
+
+<!-- entry guide-paths 8162 -->
+12. [`td-iv-c-v1.md`](td-iv-c-v1.md)：TD-IV-C 报告，可达历史、解释充分性与组件对应。第 0 节是结论，第 1 节是整改，第 4 节是四种可达性，第 6 节是解释比较，第 7 节是组件表示义务，第 8 节是冻结准备。定理在 `theories/TDAlphaReach.v`、`theories/TDAlphaEntry.v`。
+
+<!-- entry theorems-lines 3319 -->
+
+## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
+
+见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDAlphaEntry.decideAlpha_guar`、`TDAlphaEntry.decideAlpha_iff` | 固定语言族入口的保证推出统一保证；保证恰是三种合法证据组合 | — |
+| `TDAlphaEntry.decideAlpha_stable`、`TDAlphaEntry.decideAlpha_final`、`TDAlphaEntry.one_refuted` | 严格补全下不撤回；公共范围终局时永远未决；单个语言被否定不终结入口 | — |
+| `TDAlphaReach.reach_exact`、`TDAlphaReach.reach_on_exact` | 可达历史合同恰是与语言内（或任意集合内）全部写方都安全 | Lang（或 WOk）；每个状态 Valid、Tight |
+| `TDAlphaReach.reach_strict`、`TDAlphaReach.reach_stateless` | 严格弱于全历史合同；无状态时等于 Reads | — |
+| `TDAlphaReach.reach_env_reuse`、`TDAlphaReach.reach_env_strict`、`TDAlphaReach.reach_writer`、`TDAlphaReach.reach_exec` | 语言级复用到环境；环境级可更宽；写方级等于系统安全；执行级等于一条执行的安全 | — |
+| `TDAlphaReach.finished_record`、`TDAlphaReach.stop_position` | Finished 由执行记录与条数恢复；拒绝与关闭只恢复位置 | WOk、Valid、Tight |
+| `TDAlphaReach.blame_reader_reach`、`TDAlphaReach.blame_writer_reach` | 一方合同确立时分歧否定另一方合同 | 有状态读方 |
+| `TDAlphaReach.t1_same` | T₁ 的观察与关系表分不出拒绝与关闭 | — |
+
+<!-- entry results-main 1205 -->
+- **TD-V：TD-α v1.0 冻结，基线为标签 `td-alpha-v1.0`（TD-F34–F39、TD71–TD80）。** 正式读方合同改为可达历史合同，全历史合同的证据合法迁移；可靠性、单调性、联合保证、判定入口、补全稳定性、语言权衡、并集不是矩形、不完整与弱排中律限制都在新合同上重新证明。证据转换只填入未知项，域外与未表示的不一致报告为冲突；良构证据下保证恰是三种合法组合。不拒绝不分歧与完整读取分开。冻结清单固定入口、语言、规则、输出与所需输入、主张与实现义务（17 项，没有一项已证明），冻结文件的代码散列由检查固定。冻结只表示定义稳定，不表示成功。见 [`td-v1.0.md`](td-v1.0.md)、[`td-final.md`](td-final.md)。
+
+<!-- entry results-proved 1310 -->
+- TD71–TD75（TD-V）：可达历史版本的统一保证及其可靠性、证据迁移、语言单调性与 TD-IV-B 结论的迁移；证据良构与冲突报告；良构证据下判定条件恰是三种合法组合；不拒绝不分歧不推出完整读取。全部不含公理。
+
+<!-- entry roadmap-done 2007 -->
+| TD-V（TD-F34–F39、TD71–TD80） | 数学核心已验收，冻结基线为标签 `td-alpha-v1.0`：TD-α v1.0 的正式合同、入口、证据一致性、冻结清单与变更规则；`make check-td`、`make check-td-measure` | [`td-v1.0.md`](td-v1.0.md) |
+
+<!-- entry limitations-scope 3331 -->
+- **TD-α v1.0（TD-V）**：冻结的是数学候选，不是实现保证；17 项组件表示义务没有一项已证明；Parted 完整元组的恢复是 OPEN；两个正式语言上可达历史版本的覆盖是否严格更大没有证明。见 [`td-v1.0.md`](td-v1.0.md) 第 4、6、10 节。
+
+<!-- entry architecture-relations 6975 -->
+| 冻结清单 → TD-α v1.0 的定义与检查（TD-V） | 定理：`TDAlphaReach.guarR_sound`、`TDAlphaEntry.decideAlpha_iff_wf`、`TDAlphaEntry.wf_no_conflict` | `evidence/td/frozen/manifest.json`、`theories/TDAlphaEntry.v`、`theories/TDAlphaReach.v` | JDC 复核；真实组件证据 |
+
+<!-- entry guide-paths 8163 -->
+13. [`td-v1.0.md`](td-v1.0.md)：TD-α v1.0 冻结报告。第 2 节是正式数学对象与迁移，第 3 节是证据一致性，第 8 节是变更规则，第 9 节是冻结验收。[`td-final.md`](td-final.md) 是 TD01–TD80 的总结。
+
+<!-- entry theorems-lines 3320 -->
+
+## TD-α v1.0 TD-V（TD71–TD80）
+
+见 [`td-v1.0.md`](td-v1.0.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TDAlphaReach.guarR_sound`、`TDAlphaReach.readsAll_R`、`TDAlphaReach.guarF_R` | v1.0 的保证可靠；全历史合同的证据可用 | 读方在范围内 |
+| `TDAlphaReach.readsR_mono`、`TDAlphaReach.guarR_mono`、`TDAlphaReach.guarR_redundant` | 可达历史合同随语言向下单调；保证随语言族单调；被覆盖的语言可删 | — |
+| `TDAlphaReach.alpha_irredundant_R`、`TDAlphaReach.alpha_not_rect_R`、`TDAlphaReach.alpha_incomplete_R`、`TDAlphaReach.guarR_dec_wlem` | TD-IV-B 的权衡、并集、不完整与弱排中律限制在 v1.0 上成立 | — |
+| `TDAlphaEntry.decideAlpha_iff_wf`、`TDAlphaEntry.wf_no_conflict`、`TDAlphaEntry.derive_only_unknown` | 良构证据下保证恰是三种组合；推导只填入未知项 | — |
+| `TDAlphaEntry.consistent_iff`、`TDAlphaEntry.submit_eligible`、`TDAlphaEntry.submit_ineligible`、`TDAlphaEntry.conflict_writers`、`TDAlphaEntry.conflict_readers` | 一致性检查通过当且仅当良构；正式评价入口 `submitAlpha` 对非良构登记一律报告冲突项并保留原始证据与内部结果，不作为评价结果；两个方向都有例子（TD-F40） | — |
+| `TDAlphaReach.through_not_complete` | 不拒绝不分歧不推出完整读取 | — |

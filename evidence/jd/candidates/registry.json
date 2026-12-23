@@ -1224,7 +1224,7 @@
    "exact": false,
    "upper": false,
    "lower": false,
-   "note": "与待解释的结论同源，不能作解释的前提"
+   "note": "1.1：与待解释的结论同源，不能作解释的前提。1.2（OQ-11，RQ-25）：通过事实独立性审计后可作原始主张解释 E 的前提，不因同源获得独立实现保证，不计入 E_apart；作参数证据时不支持精确表示、上界与下界，不变"
   },
   {
    "id": "G-ASSUME",
@@ -2140,7 +2140,7 @@
   }
  ],
  "contract": {
-  "version": "jdc-contract/1.1",
+  "version": "jdc-contract/1.2",
   "doc": "docs/jdc-contract-v1.md",
   "fields": [
    {
@@ -2196,8 +2196,41 @@
     "need": "已证明的反例与不可表示结果"
    }
   ],
-  "base": "jdc-contract/1",
-  "status": "冻结（JDC-FINAL）：此后只在第 8 节的情形下修订，修订登记为新版本"
+  "base": "jdc-contract/1.1",
+  "status": "现行版本 1.2（JD-D07，2026-12-23，按 OQ-10 至 OQ-14 的裁决）：只改 C6 的说明与第 4 节的解释接口，字段、复杂度维度、独立性、比较关系与证据变化分类不变；此后只在第 9 节的情形下修订，修订登记为新版本",
+  "history": [
+   {
+    "version": "jdc-contract/1",
+    "stage": "JD-C-V"
+   },
+   {
+    "version": "jdc-contract/1.1",
+    "stage": "JDC-FINAL",
+    "doc": "docs/jdc-contract-v1.1.md",
+    "status": "历史版本，冻结；按它登记的提交与比较仍标为 1.1"
+   }
+  ],
+  "revision": {
+   "kind": "CONTRACT_REVISION",
+   "from": "jdc-contract/1.1",
+   "date": "2026-12-23",
+   "decisions": [
+    "OQ-10",
+    "OQ-11",
+    "OQ-12",
+    "OQ-13",
+    "OQ-14"
+   ],
+   "record": "docs/jd-eb-decisions-v1.md",
+   "unchanged": [
+    "fields",
+    "complexity_dims",
+    "independence_kinds",
+    "relations",
+    "scopes",
+    "revision_kinds"
+   ]
+  }
  },
  "complexity_dims": [
   "描述",
@@ -2208,20 +2241,53 @@
   "证明"
  ],
  "explanation_interface": {
-  "input": [
-   "案例的字节与组件身份",
-   "带证据等级的机制事实"
-  ],
   "output": [
    "判断：能发生、不能发生或未决",
    "用到的事实及其证据等级",
    "适用域",
-   "与独立结论比对的项目"
+   "与独立结论比对的项目",
+   "解释的证据类别；用到附加条件时列出条件及其五项审查"
   ],
   "not_required": [
    "SD 谓词",
    "Profile 对象",
    "T0、T1、T2 的类型"
+  ],
+  "tasks": [
+   {
+    "id": "ET-VERDICT",
+    "object": "已确定的执行",
+    "input": [
+     "去标识化执行记录"
+    ],
+    "mechanism_facts": false,
+    "rule": "RQ-03"
+   },
+   {
+    "id": "ET-EXPLAIN",
+    "object": "历史现象或系统主张",
+    "input": [
+     "经审核的机制事实，经冻结的统一适配程序"
+    ],
+    "mechanism_facts": true,
+    "rule": "RQ-23",
+    "admission": [
+     "适配程序及其参数选择规则在接触封存评价材料之前冻结",
+     "不输入案例标识、预期结果、评价标签与逐案例专属规则",
+     "组件身份只用于绑定事先登记的组件语义，不作答案索引",
+     "输入事实有可追溯的证据来源",
+     "对未知事实可以返回未决",
+     "两类成绩分别报告，不合并为综合覆盖率"
+    ]
+   }
+  ],
+  "input_1_1": [
+   "案例的字节与组件身份",
+   "带证据等级的机制事实"
+  ],
+  "input": [
+   "ET-VERDICT：去标识化执行记录",
+   "ET-EXPLAIN：经冻结的统一适配程序给出的审核过的机制事实"
   ]
  },
  "independence_kinds": [
@@ -2999,6 +3065,57 @@
    ],
    "practice": "审查联合观察时先分出与目标等价的部分，再按 TI-04 的三点与必要性审查其余部分；定义闭包检查挡不住换名重写，不能单独作为准入依据。这是 TI-04 的执行方式，不修改 jdc-contract/1.1",
    "for_candidates": "候选可以把两个标志当作判定程序（C8 的判断）使用，但其充分性不计为抽象的能力；可计为候选内容的只有剩余部分"
+  }
+ ],
+ "evidence_classes": [
+  {
+   "id": "E",
+   "claim": "原始主张",
+   "independence": "事实独立",
+   "eb_name": "E_certified",
+   "main": true
+  },
+  {
+   "id": "E_apart",
+   "claim": "原始主张",
+   "independence": "事实独立且来源家族独立",
+   "subset_of": "E",
+   "main": true
+  },
+  {
+   "id": "E_cond",
+   "claim": "附加条件",
+   "independence": "事实独立",
+   "main": false
+  },
+  {
+   "id": "E_cond_apart",
+   "claim": "附加条件",
+   "independence": "事实独立且来源家族独立",
+   "subset_of": "E_cond",
+   "main": false
+  }
+ ],
+ "conditional_admission": [
+  {
+   "id": "SEMANTICS",
+   "what": "独立语义：可在目标结论之外定义"
+  },
+  {
+   "id": "GROUND",
+   "what": "独立依据：有可审核的事实或规范依据"
+  },
+  {
+   "id": "NON_CIRCULAR",
+   "what": "非循环：不直接假定待证结论"
+  },
+  {
+   "id": "SATISFIABLE",
+   "what": "非空：F ∧ C 可满足"
+  },
+  {
+   "id": "SCOPE",
+   "what": "量词透明：写明是否改变原主张适用的系统、执行集合或环境"
   }
  ]
 }

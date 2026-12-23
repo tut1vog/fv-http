@@ -111,9 +111,47 @@ class Defects(unittest.TestCase):
         del self.reg["concepts"][0]["independence"]["机制事实"]["obligation"]
         self.assertIn("OPEN without its remaining obligation", self.errors())
 
+    def test_iv_status(self):
+        self.reg["iv_obligations"][0]["status"] = "PROVED"
+        self.assertIn("an obligation is PROVED without a remainder", self.errors())
+
+    def test_reach_levels(self):
+        self.reg["reach_levels"].pop()
+        self.assertIn("four of TD64", self.errors())
+
+    def test_manifest_hash(self):
+        f = next(iter(self.reg["manifest"]["files"]))
+        self.reg["manifest"]["files"][f] = "0" * 64
+        self.assertIn("changed since the freeze", self.errors())
+
+    def test_manifest_claim(self):
+        self.reg["manifest"]["claims"].append("CS-11")
+        self.assertIn("CS-11 is listed as PROVED", self.errors())
+
+    def test_code_hash_raw_bytes(self):
+        """TD-F41: whitespace inside a string, or in a comment, changes the hash."""
+        import tempfile
+        src = td.read("theories/TDAlpha.v")
+        self.assertIn('"Host: a"', src)
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "theories"))
+            for new in (src.replace('"Host: a"', '"Host:a"', 1), src.replace("(*", "(* ", 1), src + "\n"):
+                with open(os.path.join(d, "theories/TDAlpha.v"), "w") as f:
+                    f.write(new)
+                self.assertNotEqual(td.code_hash("theories/TDAlpha.v", d), td.code_hash("theories/TDAlpha.v"))
+
+    def test_manifest_missing_file(self):
+        """TD-F41: a frozen file that is missing fails the check."""
+        real = td.code_hash
+        td.code_hash = lambda p, root=None: None if p.endswith("TDLayer.v") else real(p, root)
+        try:
+            self.assertIn("the frozen file theories/TDLayer.v is missing", self.errors())
+        finally:
+            td.code_hash = real
+
     def test_fix_mapping(self):
         self.reg["fix_mapping"] = [x for x in self.reg["fix_mapping"] if "R1-F06" not in x["jdc"]]
-        self.assertIn("TD-F21 to TD-F27", self.errors())
+        self.assertIn("TD-F21 to TD-F41", self.errors())
 
 
 class Measurement(unittest.TestCase):

@@ -1,0 +1,484 @@
+{
+ "schema": "eb-mapping/1",
+ "date": "2026-12-22",
+ "task": "EB11",
+ "classes": {
+  "INHERIT": "可继承：取值照用",
+  "RECODE": "需重编码：能提供输入，取值要重新判断",
+  "NOT_CONVERTIBLE": "不可转换：EB 没有对应，或对应会引入 EVAL 的结论"
+ },
+ "rows": [
+  {
+   "eval": "source.id",
+   "eb": "source.id",
+   "class": "INHERIT",
+   "note": "照用"
+  },
+  {
+   "eval": "source.title",
+   "eb": "source.title",
+   "class": "INHERIT",
+   "note": "照用"
+  },
+  {
+   "eval": "source.authors",
+   "eb": "source.dependencies",
+   "class": "RECODE",
+   "note": "用来判断作者重合；EB 不存作者名单"
+  },
+  {
+   "eval": "source.publisher",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "EB 没有此字段；可并入 origin"
+  },
+  {
+   "eval": "source.kind",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "EB 不区分文献种类"
+  },
+  {
+   "eval": "source.url",
+   "eb": "source.origin",
+   "class": "INHERIT",
+   "note": "照用"
+  },
+  {
+   "eval": "source.published",
+   "eb": "source.published",
+   "class": "INHERIT",
+   "note": "EVAL 有只到年、月的日期；格式第 2 版改用 pdate 之后可以照用"
+  },
+  {
+   "eval": "source.retrieved",
+   "eb": "source.retrieved",
+   "class": "INHERIT",
+   "note": "照用"
+  },
+  {
+   "eval": "source.retrieval",
+   "eb": "source.reading",
+   "class": "RECODE",
+   "note": "html_text、pdf_text 记 verified_text；tool_summary、repo_extract 记 summary_only（后者没有散列，保守处理）；not_obtained 照用"
+  },
+  {
+   "eval": "source.retrieval_note",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "EB 没有此字段"
+  },
+  {
+   "eval": "source.text_sha256",
+   "eb": "source.text_sha256",
+   "class": "INHERIT",
+   "note": "照用，并写入 version"
+  },
+  {
+   "eval": "source.tier",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "可靠性分级在 EB 中没有对应字段，而契约要求按可靠性分层公布"
+  },
+  {
+   "eval": "source.routes",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "检索路径属于 EVAL 的方法记录"
+  },
+  {
+   "eval": "source.family",
+   "eb": "source.family",
+   "class": "RECODE",
+   "note": "按依赖关系重新归族，不按机构或论文归族"
+  },
+  {
+   "eval": "source.prior_use",
+   "eb": "source.exposures",
+   "class": "RECODE",
+   "note": "有先前使用的记 EXPOSED；没有的也至少是 POSSIBLE"
+  },
+  {
+   "eval": "source.sections",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "逐节处置属于 EVAL 的方法记录"
+  },
+  {
+   "eval": "source.note",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "EB 没有此字段"
+  },
+  {
+   "eval": "fact.id",
+   "eb": "fact.id",
+   "class": "RECODE",
+   "note": "编号可追溯：F-033 拆成 FCT-033a、b、c"
+  },
+  {
+   "eval": "fact.source",
+   "eb": "report.source",
+   "class": "RECODE",
+   "note": "经报告引用来源"
+  },
+  {
+   "eval": "fact.locator",
+   "eb": "fact.locator",
+   "class": "INHERIT",
+   "note": "同时按（来源，定位）归并成报告"
+  },
+  {
+   "eval": "fact.quote",
+   "eb": "fact.quote",
+   "class": "INHERIT",
+   "note": "逐字照用，拆分时取子串；不改写"
+  },
+  {
+   "eval": "fact.statement",
+   "eb": "fact.statement",
+   "class": "RECODE",
+   "note": "按引文重写；转述超出引文的部分不带入"
+  },
+  {
+   "eval": "fact.role",
+   "eb": "fact.about",
+   "class": "RECODE",
+   "note": "mechanism、outcome、context 三类太粗，而且 outcome 常含机制、mechanism 常含结果"
+  },
+  {
+   "eval": "slot.trigger",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "槽位状态是对完整程度的概括，不是事实；只用于分层"
+  },
+  {
+   "eval": "slot.topology",
+   "eb": "phenomenon.key",
+   "class": "RECODE",
+   "note": "连接段进入去重键"
+  },
+  {
+   "eval": "slot.readings",
+   "eb": "unit.premises",
+   "class": "RECODE",
+   "note": "逐条判断能否作前提"
+  },
+  {
+   "eval": "slot.outcome",
+   "eb": "unit.conclusions",
+   "class": "RECODE",
+   "note": "只取直接陈述目标命题的"
+  },
+  {
+   "eval": "slot.connection",
+   "eb": "phenomenon.key",
+   "class": "RECODE",
+   "note": "连接的后续使用进入去重键"
+  },
+  {
+   "eval": "slot.consequence",
+   "eb": "unit.background",
+   "class": "RECODE",
+   "note": "列入背景"
+  },
+  {
+   "eval": "slot.phenomenon",
+   "eb": "unit.phenomenon",
+   "class": "INHERIT",
+   "note": "一一对应"
+  },
+  {
+   "eval": "claim.id",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "本轮不建 EB 主张：结论直接引用事实"
+  },
+  {
+   "eval": "claim.source",
+   "eb": "report.source",
+   "class": "RECODE",
+   "note": "同事实"
+  },
+  {
+   "eval": "claim.section",
+   "eb": "report.locator",
+   "class": "RECODE",
+   "note": "同事实"
+  },
+  {
+   "eval": "claim.kind",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "EB 没有此字段"
+  },
+  {
+   "eval": "claim.quantifier",
+   "eb": "fact.quantifier",
+   "class": "RECODE",
+   "note": "131 条现象主张都是 exists，只能给出 SOME_RUN；ALL_RUNS 与 THIS_RUN 要从引文重新判断"
+  },
+  {
+   "eval": "claim.statement",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "是 EVAL 的归纳，不是来源的陈述"
+  },
+  {
+   "eval": "claim.facts",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "只用于确定事实池"
+  },
+  {
+   "eval": "claim.phenomenon",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "只用于确定事实池"
+  },
+  {
+   "eval": "phenomenon.id",
+   "eb": "phenomenon.dev_overlap",
+   "class": "RECODE",
+   "note": "登记为开发材料的重合"
+  },
+  {
+   "eval": "phenomenon.title",
+   "eb": "phenomenon.title",
+   "class": "INHERIT",
+   "note": "照用"
+  },
+  {
+   "eval": "phenomenon.key.direction",
+   "eb": "phenomenon.key",
+   "class": "INHERIT",
+   "note": "照用"
+  },
+  {
+   "eval": "phenomenon.key.legs",
+   "eb": "phenomenon.key",
+   "class": "INHERIT",
+   "note": "照用"
+  },
+  {
+   "eval": "phenomenon.key.upstream_reading",
+   "eb": "phenomenon.key",
+   "class": "RECODE",
+   "note": "改成写方、读方；响应方向上下游对调"
+  },
+  {
+   "eval": "phenomenon.key.downstream_reading",
+   "eb": "phenomenon.key",
+   "class": "RECODE",
+   "note": "同上"
+  },
+  {
+   "eval": "phenomenon.key.result",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "EB 的去重键不含结果（EVD-01）"
+  },
+  {
+   "eval": "phenomenon.description",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "是 EVAL 的归纳"
+  },
+  {
+   "eval": "phenomenon.scope",
+   "eb": "unit.scope",
+   "class": "RECODE",
+   "note": "EVAL 的研究域比 D1 宽，要重新判断"
+  },
+  {
+   "eval": "phenomenon.scope_note",
+   "eb": "unit.scope",
+   "class": "RECODE",
+   "note": "参考其理由，按 D1 重写"
+  },
+  {
+   "eval": "phenomenon.control",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "EVAL 的对照是「表象相同」，不是 EB 的否定结论；另立版本"
+  },
+  {
+   "eval": "phenomenon.external.boundary",
+   "eb": "unit.conclusions",
+   "class": "RECODE",
+   "note": "最接近 Q-END；只作事后比较，不继承"
+  },
+  {
+   "eval": "phenomenon.external.cardinality",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "数目不同既不是 Q-CROSS 也不是 Q-END（W-1）"
+  },
+  {
+   "eval": "phenomenon.external.association",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "不在两个目标之内；相关事实列入背景"
+  },
+  {
+   "eval": "phenomenon.external.connection",
+   "eb": "phenomenon.key",
+   "class": "RECODE",
+   "note": "只作事后比较"
+  },
+  {
+   "eval": "phenomenon.external.consequence",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "不在两个目标之内"
+  },
+  {
+   "eval": "phenomenon.claims",
+   "eb": null,
+   "class": "NOT_CONVERTIBLE",
+   "note": "只用于确定事实池"
+  }
+ ],
+ "no_source": [
+  {
+   "eb": "family.id",
+   "note": "按 EB 规则编号"
+  },
+  {
+   "eb": "family.basis",
+   "note": "归族理由"
+  },
+  {
+   "eb": "source.version",
+   "note": "取散列；没有散列时写取得日期"
+  },
+  {
+   "eb": "report.id",
+   "note": "归并时编号"
+  },
+  {
+   "eb": "report.about",
+   "note": "现象名称"
+  },
+  {
+   "eb": "system.id",
+   "note": "从引文中具名的组件编号"
+  },
+  {
+   "eb": "system.as_stated",
+   "note": "照原文"
+  },
+  {
+   "eb": "system.reports",
+   "note": "从事实算出"
+  },
+  {
+   "eb": "execution.id",
+   "note": "EVAL 没有单次执行的记录；本轮没有执行级单元"
+  },
+  {
+   "eb": "execution.system",
+   "note": "同上"
+  },
+  {
+   "eb": "execution.report",
+   "note": "同上"
+  },
+  {
+   "eb": "execution.what",
+   "note": "同上"
+  },
+  {
+   "eb": "fact.report",
+   "note": "从来源与定位算出"
+  },
+  {
+   "eb": "fact.status",
+   "note": "EVAL 的事实都是 STATED；未知要新登记"
+  },
+  {
+   "eb": "fact.origin",
+   "note": "本轮只用 SOURCE"
+  },
+  {
+   "eb": "fact.asserts",
+   "note": "重新判断"
+  },
+  {
+   "eb": "fact.system",
+   "note": "重新判断"
+  },
+  {
+   "eb": "fact.execution",
+   "note": "本轮为空"
+  },
+  {
+   "eb": "fact.derived_from",
+   "note": "本轮为空"
+  },
+  {
+   "eb": "fact.rule",
+   "note": "本轮为空"
+  },
+  {
+   "eb": "fact.restates",
+   "note": "重新判断"
+  },
+  {
+   "eb": "fact.mixed",
+   "note": "本轮都能拆分，没有使用"
+  },
+  {
+   "eb": "phenomenon.id",
+   "note": "编号"
+  },
+  {
+   "eb": "phenomenon.reports",
+   "note": "从事实算出"
+  },
+  {
+   "eb": "unit.id",
+   "note": "编号"
+  },
+  {
+   "eb": "unit.level",
+   "note": "重新判断；本轮全部为系统级"
+  },
+  {
+   "eb": "unit.execution",
+   "note": "本轮为空"
+  },
+  {
+   "eb": "unit.unknown",
+   "note": "新登记"
+  },
+  {
+   "eb": "unit.encoding",
+   "note": "新编码：EVAL 没有相容系统"
+  },
+  {
+   "eb": "unit.coverage",
+   "note": "新登记"
+  },
+  {
+   "eb": "claim.id",
+   "note": "本轮不建"
+  },
+  {
+   "eb": "claim.report",
+   "note": "本轮不建"
+  },
+  {
+   "eb": "claim.quantifier",
+   "note": "本轮不建"
+  },
+  {
+   "eb": "claim.statement",
+   "note": "本轮不建"
+  },
+  {
+   "eb": "claim.facts",
+   "note": "本轮不建"
+  }
+ ]
+}

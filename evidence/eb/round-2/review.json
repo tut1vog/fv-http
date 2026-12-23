@@ -1,0 +1,603 @@
+{
+ "schema": "eb-trial-review/1",
+ "date": "2026-12-22",
+ "status": "开发性试编码。由唯一的编码者判断，没有第二份编码，不满足 RQ-13",
+ "causes": {
+  "LITERATURE": {
+   "group": "文献",
+   "what": "所收来源没有陈述，或只作推测"
+  },
+  "EXTRACTION": {
+   "group": "编码方法",
+   "what": "EVAL 摘录的引文没有，来源可能有；本轮规则不回源"
+  },
+  "CONVENTION": {
+   "group": "编码方法",
+   "what": "试编码的拆分约定没有取用"
+  },
+  "CONTRACT": {
+   "group": "契约",
+   "what": "EB 的证据标准或 D1 的记录格式不接受、不能表示"
+  }
+ },
+ "not_certified": [
+  {
+   "unit": "EU-39",
+   "target": "Q-CROSS",
+   "cause": "CONVENTION",
+   "why": "第二个响应的存在只出现在陈述结果的那一句里；按「结果句中的内容不作前提」的约定没有取用"
+  },
+  {
+   "unit": "EU-39",
+   "target": "Q-END",
+   "cause": "CONVENTION",
+   "why": "同上"
+  },
+  {
+   "unit": "EU-35",
+   "target": "Q-CROSS",
+   "cause": "LITERATURE",
+   "why": "公告只描述单个解析器的缺陷，没有写方与读方的读法"
+  },
+  {
+   "unit": "EU-35",
+   "target": "Q-END",
+   "cause": "LITERATURE",
+   "why": "同上"
+  },
+  {
+   "unit": "EU-43",
+   "target": "Q-CROSS",
+   "cause": "EXTRACTION",
+   "why": "下一跳的定界方式不在 EVAL 的引文里；原文可能说明，本轮不回源"
+  },
+  {
+   "unit": "EU-43",
+   "target": "Q-END",
+   "cause": "CONTRACT",
+   "why": "响应「封装在内容里」蕴含提前结束，但这是编码者的推断，契约要求来源直接陈述"
+  },
+  {
+   "unit": "EU-08",
+   "target": "Q-CROSS",
+   "cause": "CONTRACT",
+   "why": "「剩余内容怎样被读」正是结果本身，来源把机制写成结果；契约不许同一陈述两用"
+  },
+  {
+   "unit": "EU-08",
+   "target": "Q-END",
+   "cause": "CONTRACT",
+   "why": "读方因超时放弃，它认为的报文长度可能与写方相同；D1 的执行记录不能区分「认为在此结束」与「读到此放弃」"
+  },
+  {
+   "unit": "EU-37",
+   "target": "Q-CROSS",
+   "cause": "LITERATURE",
+   "why": "公告没有说明下游怎样读取"
+  },
+  {
+   "unit": "EU-37",
+   "target": "Q-END",
+   "cause": "LITERATURE",
+   "why": "同上"
+  },
+  {
+   "unit": "EU-02",
+   "target": "Q-CROSS",
+   "cause": "EXTRACTION",
+   "why": "引文只摘到读法与「失步」一词；原文的例子应有直接陈述"
+  },
+  {
+   "unit": "EU-02",
+   "target": "Q-END",
+   "cause": "CONTRACT",
+   "why": "来源用「desynchronize」概括，契约不接受只有类别名称的陈述"
+  },
+  {
+   "unit": "EU-41",
+   "target": "Q-CROSS",
+   "cause": "LITERATURE",
+   "why": "来源对机制只作推测"
+  },
+  {
+   "unit": "EU-41",
+   "target": "Q-END",
+   "cause": "LITERATURE",
+   "why": "同上"
+  },
+  {
+   "unit": "EU-06",
+   "target": "Q-CROSS",
+   "cause": "CONVENTION",
+   "why": "后端提前响应是利用条件，不是对系统的陈述；没有取作前提。来源也说通常的结果是死锁"
+  },
+  {
+   "unit": "EU-06",
+   "target": "Q-END",
+   "cause": "CONVENTION",
+   "why": "同上"
+  },
+  {
+   "unit": "EU-19",
+   "target": "Q-CROSS",
+   "cause": "EXTRACTION",
+   "why": "前端写出的请求由什么定界、读方之后是否继续使用连接，引文都没有独立说明；原文可能另有说明"
+  },
+  {
+   "unit": "EU-19",
+   "target": "Q-END",
+   "cause": "EXTRACTION",
+   "why": "引文没有说明前端写出的请求由什么定界；「长度不正确」只见于结果句。原文可能另有说明"
+  },
+  {
+   "unit": "EU-49",
+   "target": "Q-CROSS",
+   "cause": "LITERATURE",
+   "why": "来源说的正是单凭现象无法区分"
+  },
+  {
+   "unit": "EU-49",
+   "target": "Q-END",
+   "cause": "LITERATURE",
+   "why": "同上"
+  },
+  {
+   "unit": "EU-50",
+   "target": "Q-CROSS",
+   "cause": "LITERATURE",
+   "why": "只说有些安全的服务器会提前响应，没有说明边界"
+  },
+  {
+   "unit": "EU-50",
+   "target": "Q-END",
+   "cause": "LITERATURE",
+   "why": "同上"
+  },
+  {
+   "unit": "EU-51",
+   "target": "Q-CROSS",
+   "cause": "CONTRACT",
+   "why": "「不可利用」「阻止走私」说的是后果或类别，契约不接受为 Q-CROSS 的否定；即使接受，读方偏向哪边也没有说明"
+  },
+  {
+   "unit": "EU-51",
+   "target": "Q-END",
+   "cause": "LITERATURE",
+   "why": "没有说明结束位置"
+  },
+  {
+   "unit": "EU-52",
+   "target": "Q-CROSS",
+   "cause": "LITERATURE",
+   "why": "只说变体没有保留，没有说明后端怎样读取"
+  },
+  {
+   "unit": "EU-52",
+   "target": "Q-END",
+   "cause": "LITERATURE",
+   "why": "同上"
+  }
+ ],
+ "conventions": [
+  "只有类别名称（失步、请求走私、0.CL）的陈述不算对目标命题的陈述",
+  "陈述结果的句子中，顺带提到的情形不取作前提",
+  "利用条件（「需要一个……的前端」）是条件，不是对系统的陈述，列入背景",
+  "引文没有说到的内容，即使 EVAL 的转述写了，也不登记",
+  "来源标明为推测的陈述列入背景，about 记 OTHER；格式目前没有表示推测的字段",
+  "读方认为的结束位置只在它取走报文时才进入 Q-END"
+ ],
+ "assumptions": {
+  "unit": "EU-19",
+  "claim": "每个与前提相容的系统 s 都有 Q-END(s)",
+  "levels": {
+   "STATED": "前提对本系统直接陈述",
+   "GENERAL_ONLY": "来源只对一类组件作了概括",
+   "NOT_STATED": "没有前提陈述"
+  },
+  "items": [
+   {
+    "id": "AS-1",
+    "assumes": "前端按 HTTP/2 帧长度确定内容",
+    "support": "GENERAL_ONLY",
+    "facts": [
+     "FCT-015a"
+    ],
+    "otherwise": "来源说「几乎总是」；本系统的前端可能是例外"
+   },
+   {
+    "id": "AS-2",
+    "assumes": "前端不核对 content-length，不因不一致而拒绝",
+    "support": "STATED",
+    "facts": [
+     "FCT-017"
+    ],
+    "otherwise": null
+   },
+   {
+    "id": "AS-3",
+    "assumes": "客户端可以给出比实际内容短的 content-length",
+    "support": "NOT_STATED",
+    "facts": [],
+    "otherwise": "只有结果句提到「长度不正确」（FCT-018c），没有取作前提"
+   },
+   {
+    "id": "AS-4",
+    "assumes": "前端把这个长度写进 HTTP/1 请求，不重新计算，也不改用 chunked",
+    "support": "NOT_STATED",
+    "facts": [],
+    "otherwise": "不核对而重新给出长度的前端也满足 FCT-017；即反例系统 rewrites"
+   },
+   {
+    "id": "AS-5",
+    "assumes": "后端按这个长度定界",
+    "support": "GENERAL_ONLY",
+    "facts": [
+     "FCT-015b"
+    ],
+    "otherwise": "来源说后端只能用 CL 或 TE，没有说本系统用哪一个"
+   },
+   {
+    "id": "AS-6",
+    "assumes": "后端按较短的长度取走一条完整报文，不报错",
+    "support": "NOT_STATED",
+    "facts": [],
+    "otherwise": "后端可能因格式不合而拒绝"
+   }
+  ],
+  "verdict": "六条中只有一条由前提对本系统直接陈述，所以原先的「必然能够提前结束」不成立；撤回 E_certified，覆盖降为 OPEN。独立复核：未进行"
+ },
+ "variants": [
+  {
+   "id": "V-TERM",
+   "allows": [
+    "fact added",
+    "unit.conclusions"
+   ],
+   "adds": [
+    "FCT-005t",
+    "FCT-133t",
+    "FCT-137t"
+   ],
+   "units": [
+    "EU-02",
+    "EU-35",
+    "EU-37"
+   ],
+   "what": "把「失步」「请求走私」等类别名称当作对目标命题的陈述",
+   "task": "EB18",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      "+"
+     ],
+     {
+      "id": "FCT-005t",
+      "report": "RPT-18",
+      "status": "STATED",
+      "origin": "SOURCE",
+      "about": "END_DIFFERS",
+      "asserts": true,
+      "quantifier": "SOME_RUN",
+      "system": null,
+      "execution": null,
+      "statement": "按类别名称的通行含义解释：整个系统失去同步（只有类别名称）",
+      "quote": "we can desynchronize the whole system.",
+      "locator": "Core concepts",
+      "derived_from": [],
+      "rule": null,
+      "restates": [],
+      "mixed": false
+     }
+    ],
+    [
+     [
+      "raw",
+      "units",
+      8,
+      "conclusions",
+      "Q-END"
+     ],
+     {
+      "value": "VIOLATED",
+      "why": null,
+      "basis": [
+       "FCT-005t"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     }
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      "+"
+     ],
+     {
+      "id": "FCT-137t",
+      "report": "RPT-5",
+      "status": "STATED",
+      "origin": "SOURCE",
+      "about": "TAKEN_ACROSS",
+      "asserts": true,
+      "quantifier": "SOME_RUN",
+      "system": "SYS-llhttp",
+      "execution": null,
+      "statement": "按类别名称的通行含义解释：可能导致请求走私（只有类别名称）",
+      "quote": "This can lead to HTTP Request Smuggling (HRS).",
+      "locator": "containers.cna.descriptions",
+      "derived_from": [],
+      "rule": null,
+      "restates": [],
+      "mixed": false
+     }
+    ],
+    [
+     [
+      "raw",
+      "units",
+      1,
+      "conclusions",
+      "Q-CROSS"
+     ],
+     {
+      "value": "VIOLATED",
+      "why": null,
+      "basis": [
+       "FCT-137t"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     }
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      "+"
+     ],
+     {
+      "id": "FCT-133t",
+      "report": "RPT-17",
+      "status": "STATED",
+      "origin": "SOURCE",
+      "about": "TAKEN_ACROSS",
+      "asserts": true,
+      "quantifier": "SOME_RUN",
+      "system": "SYS-node-proxy",
+      "execution": null,
+      "statement": "按类别名称的通行含义解释：可能导致请求走私（只有类别名称）",
+      "quote": "this can lead to HTTP request smuggling",
+      "locator": "CVE-2022-32213 bypass via obs-fold mechanic 节",
+      "derived_from": [],
+      "rule": null,
+      "restates": [],
+      "mixed": false
+     }
+    ],
+    [
+     [
+      "raw",
+      "units",
+      7,
+      "conclusions",
+      "Q-CROSS"
+     ],
+     {
+      "value": "VIOLATED",
+      "why": null,
+      "basis": [
+       "FCT-133t"
+      ],
+      "exhaustive": null,
+      "support": {
+       "sources": 1,
+       "families": 1
+      }
+     }
+    ]
+   ]
+  },
+  {
+   "id": "V-CONDITION",
+   "allows": [
+    "fact added",
+    "unit.premises",
+    "unit.unknown",
+    "unit.encoding"
+   ],
+   "adds": [
+    "FCT-033p",
+    "FCT-094p"
+   ],
+   "units": [
+    "EU-06",
+    "EU-39"
+   ],
+   "what": "把结果句或利用条件中的前置情形（第二个响应存在、后端提前响应）当作前提",
+   "task": "EB15、EB17",
+   "edits": [
+    [
+     [
+      "raw",
+      "facts",
+      "+"
+     ],
+     {
+      "id": "FCT-033p",
+      "report": "RPT-1",
+      "status": "STATED",
+      "origin": "SOURCE",
+      "about": "CONNECTION",
+      "asserts": true,
+      "quantifier": "SOME_RUN",
+      "system": null,
+      "execution": null,
+      "statement": "同一连接上有第二个响应",
+      "quote": "the response to the second, smuggled request",
+      "locator": "Tunnel Vision",
+      "derived_from": [],
+      "rule": null,
+      "restates": [],
+      "mixed": false
+     }
+    ],
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "premises",
+      "+"
+     ],
+     "FCT-033p"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "unknown"
+     ],
+     []
+    ],
+    [
+     [
+      "raw",
+      "units",
+      0,
+      "encoding"
+     ],
+     [
+      {
+       "id": "more",
+       "why": "后续响应已在连接上，读方按长度取到其中",
+       "holds": {
+        "FCT-032": true,
+        "FCT-033a": true,
+        "FCT-098a": true,
+        "FCT-033p": true
+       },
+       "runs": [
+        {
+         "id": "run-1",
+         "w": [
+          [
+           0,
+           5
+          ],
+          [
+           5,
+           20
+          ]
+         ],
+         "r": [
+          [
+           0,
+           15
+          ]
+         ],
+         "assoc": []
+        }
+       ]
+      }
+     ]
+    ],
+    [
+     [
+      "raw",
+      "facts",
+      "+"
+     ],
+     {
+      "id": "FCT-094p",
+      "report": "RPT-27",
+      "status": "STATED",
+      "origin": "SOURCE",
+      "about": "CONNECTION",
+      "asserts": true,
+      "quantifier": "SOME_RUN",
+      "system": null,
+      "execution": null,
+      "statement": "后端不等内容到达就响应",
+      "quote": "a way to make the back-end server respond to a request without waiting for the body to arrive",
+      "locator": "Breaking the 0.CL deadlock",
+      "derived_from": [],
+      "rule": null,
+      "restates": [],
+      "mixed": false
+     }
+    ],
+    [
+     [
+      "raw",
+      "units",
+      10,
+      "premises",
+      "+"
+     ],
+     "FCT-094p"
+    ],
+    [
+     [
+      "raw",
+      "units",
+      10,
+      "unknown"
+     ],
+     []
+    ],
+    [
+     [
+      "raw",
+      "units",
+      10,
+      "encoding"
+     ],
+     [
+      {
+       "id": "early",
+       "why": "读方提前响应，写方接着写第二个请求，其开头被算作第一个的内容",
+       "holds": {
+        "FCT-091": true,
+        "FCT-092a": true,
+        "FCT-092b": true,
+        "FCT-094p": true
+       },
+       "runs": [
+        {
+         "id": "run-1",
+         "w": [
+          [
+           0,
+           5
+          ],
+          [
+           5,
+           20
+          ]
+         ],
+         "r": [
+          [
+           0,
+           10
+          ]
+         ],
+         "assoc": []
+        }
+       ]
+      }
+     ]
+    ]
+   ]
+  }
+ ]
+}

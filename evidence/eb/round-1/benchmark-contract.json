@@ -1,8 +1,8 @@
 {
  "schema": "eb-contract/1",
- "version": "eb-contract/1",
+ "version": "eb-contract/2",
  "date": "2026-12-22",
- "note": "EB-I 的评价基准契约（docs/eb-v1.md）。不含任何候选的类型、谓词或判定；两个目标取自 docs/phase-2.md 第 6 节，由 scripts/jd_eval.py 的 q_cross、q_end 定义。",
+ "note": "EB-I 的评价基准契约（docs/eb-v1.md）。不含任何候选的类型、谓词或判定；两个目标取自 docs/phase-2.md 第 6 节，由 scripts/jd_eval.py 的 q_cross、q_end 定义。第 2 版按 EB-I 交叉评审修订（EB-F01–F05，2026-12-22）。",
  "datasets": [
   {
    "id": "EB-DEV",
@@ -192,16 +192,24 @@
  "statistics": {
   "N": "域内评价单元数；两个目标共用研究域 D1，所以相同",
   "D": "对目标 q 有确定独立结论（肯定或否定）的域内单元数，分列 D_violated、D_absent",
-  "E": "D 中已定案的单元数：与前提相容的每个系统都支持该结论（jd_eval 的 SETTLED）",
-  "E_apart": "E 中前提的来源家族与结论依据的来源家族不相交的单元数",
-  "S": "候选 T 达到强解释的单元数，由 jd_eval 计算",
-  "inequality": "S_q(T) ≤ E_q ≤ D_q ≤ N_q，E_apart_q ≤ E_q",
+  "D_cross": "D 中依据来自两个以上来源家族的单元数",
+  "E_semantic": "D 中前提事实在理论上足以决定该结论的单元数。它是关于世界的陈述，程序算不出来，只能给出界",
+  "E_certified": "D 中当前编码已确认的单元数：jd_eval 判为 SETTLED，并且论证了相容系统已列全",
+  "E_semantic_max_conditional": "D 减去 INSUFFICIENT_FACTS。条件上界：只有接受编码者对反例系统相容性的论证时才成立",
+  "E_semantic_max_reviewed": "D 减去反例相容性已由编码者以外的人复核的 INSUFFICIENT_FACTS 单元。没有复核时等于 D",
+  "E_semantic_min_reviewed": "E_certified 中充分性论证已由编码者以外的人复核的单元数。没有复核时为 0",
+  "E_bounds": "可以无保留公布的区间是 E_semantic_min_reviewed ≤ E_semantic ≤ E_semantic_max_reviewed，前提是复核正确。E_certified 与 E_semantic_max_conditional 是编码者自己论证之下的值，两者相等不表示区间已经确定",
+  "E_apart": "E_certified 中前提的来源家族与结论依据的来源家族不相交的单元数",
+  "S": "候选 T 达到强解释的单元数，由 jd_eval 计算，只在 E_certified 的单元上计；没有确认的单元按未定案交给 JD",
+  "inequality": "S_q(T) ≤ E_certified_q ≤ D_q ≤ N_q，E_apart_q ≤ E_certified_q",
   "zero": "分母为 0 时比率没有定义，写 undefined，不写 0 % 或 100 %",
   "publish": [
    "S/N（全体域内覆盖率）",
-   "S/E（已定案覆盖率）",
-   "D/N 与 E/N（两级证据上限）",
-   "E_apart/N",
+   "S/E_certified（已确认单元上的覆盖率）",
+   "D/N 与 E_certified/N（两级证据上限）",
+   "E_semantic 的条件上界与已复核上下界；没有复核时写明「未评审」",
+   "N − D 与 D − E_certified 的原因分布",
+   "E_apart/N 与 D_cross/N",
    "D_violated 与 D_absent",
    "恒答违反与恒答安全的成绩",
    "按来源家族、可靠性分层"
@@ -211,21 +219,21 @@
  "attribution": [
   {
    "gap": "N − D",
-   "cause": "文献没有给出独立结论",
-   "candidate": false,
-   "next": "补结论来源；改候选没有用"
+   "cause": "没有登记到独立结论：所收文献没有直接陈述，或陈述不够格；不等于文献中不存在",
+   "next": "按 open 的原因补来源、重读或改标准",
+   "see": "open"
   },
   {
-   "gap": "D − E",
-   "cause": "有结论，但前提事实不足以决定它，或材料有缺陷",
-   "candidate": false,
-   "next": "补机制事实；改候选没有用"
+   "gap": "D − E_certified",
+   "cause": "当前编码没有确认前提决定结论；原因分五类，只有 INSUFFICIENT_FACTS 说明事实不足",
+   "next": "按类别处理",
+   "see": "D-E"
   },
   {
-   "gap": "E − S",
-   "cause": "事实已经决定结论，候选没有强解释：没有表示、没有判定或判错",
-   "candidate": true,
-   "next": "按 JD 的主状态与 DR-02 至 DR-04 处理"
+   "gap": "E_certified − S",
+   "cause": "已确认的单元上候选没有达到强解释；不等于理论没有表达能力",
+   "next": "先按五类归因，再决定是否改理论",
+   "see": "E-S"
   }
  ],
  "checks": [
@@ -260,6 +268,11 @@
    "what": "有依赖关系的来源在同一家族"
   },
   {
+   "code": "EXPOSURE",
+   "task": "EB04、EB07",
+   "what": "每个来源对每个参与者至多一条暴露记录；万一重复，按最坏的一条算，与次序无关"
+  },
+  {
    "code": "SUPPORT",
    "task": "EB04",
    "what": "登记的来源数与家族数等于从依据算出的值"
@@ -267,7 +280,7 @@
   {
    "code": "FACT",
    "task": "EB05",
-   "what": "已陈述的事实有真假、出处与量词；列为未知的确实未知"
+   "what": "已陈述的事实有真假、出处与量词；关于一次执行的写明是哪一次；列为未知的确实未知"
   },
   {
    "code": "NO_QUOTE",
@@ -292,7 +305,7 @@
   {
    "code": "UNKNOWN_RESOLVED",
    "task": "EB05",
-   "what": "编码对每个未知事实同时保留成立与不成立的系统"
+   "what": "在满足全部前提的系统（与 jd_eval 的 admitted 相同）中，每个未知事实仍同时保留成立与不成立；没有这样的系统时单元不计为已确认"
   },
   {
    "code": "OVERLAP",
@@ -307,12 +320,17 @@
   {
    "code": "OMITTED",
    "task": "EB05",
-   "what": "现象的报告中直接谈到目标命题的事实都有去处"
+   "what": "现象的报告中直接谈到目标命题的事实，都列在该目标的依据或背景里；列进另一个目标的依据不算"
+  },
+  {
+   "code": "LEVEL",
+   "task": "EB06",
+   "what": "执行级单元写明是哪一次执行，系统级单元不写"
   },
   {
    "code": "BASIS",
    "task": "EB06",
-   "what": "确定的结论有直接陈述目标命题的来源事实；未决写明原因"
+   "what": "确定的结论有直接陈述目标命题的来源事实，依据不混入别的命题；未决写明原因，称来源矛盾时确有矛盾"
   },
   {
    "code": "NEGATIVE",
@@ -322,12 +340,17 @@
   {
    "code": "CONFLICT",
    "task": "EB06",
-   "what": "来源相互矛盾时结论为未决"
+   "what": "与单元有关的全部事实中，同一命题、作用范围相交而真假相反的陈述使结论未决；与它列在哪里无关"
   },
   {
    "code": "ENCODING",
    "task": "EB02",
-   "what": "相容系统是合格的 JD 材料；执行级单元只有一条执行"
+   "what": "相容系统是合格的 JD 材料，并写明列全的程度；执行级单元只有一条执行"
+  },
+  {
+   "code": "REVIEW",
+   "task": "EB17",
+   "what": "对充分性的复核来自整理者与编码者以外的已登记参与者，每人每目标一条"
   },
   {
    "code": "COUNTING",
@@ -337,7 +360,7 @@
   {
    "code": "STATISTICS",
    "task": "EB09",
-   "what": "登记的 N、D、E 等于从材料算出的值"
+   "what": "登记的 N、D、E 与缺口分解等于从材料算出的值"
   },
   {
    "code": "PARTY",
@@ -355,6 +378,11 @@
    "what": "状态按规定转移，日期不倒退；候选先冻结后评价"
   },
   {
+   "code": "USES",
+   "task": "EB08",
+   "what": "评价过的版本恰有登记的评价轮次，版本、日期、候选与生命周期一致；没有评价过的没有"
+  },
+  {
    "code": "SEALED_PUBLIC",
    "task": "EB08",
    "what": "公开仓库中没有尚未解封的留出内容"
@@ -362,12 +390,12 @@
   {
    "code": "COMMITMENT",
    "task": "EB08",
-   "what": "封存有承诺，解封内容与承诺一致"
+   "what": "封存有承诺，解封内容与承诺一致；同一版本在各文件中的内容与承诺没有矛盾，解封的版本曾经公布承诺"
   },
   {
    "code": "REUSED",
    "task": "EB08",
-   "what": "留出版本只用于一轮评价"
+   "what": "留出版本只用于一轮评价；同一轮的全部候选写在一条记录里，第二条记录就是重复使用"
   },
   {
    "code": "LEAKED",
@@ -435,6 +463,99 @@
    "id": "HR-10",
    "task": "EB08",
    "what": "仓库之外有没有泄漏；选材是否偏向某类结论"
+  },
+  {
+   "id": "HR-11",
+   "task": "EB17",
+   "what": "coverage 的论证是否成立；反例系统是否确实与全部前提相容"
+  },
+  {
+   "id": "HR-12",
+   "task": "EB08",
+   "what": "承诺文件是否确实在评价之前公开（看提交历史，不看文件里写的日期）；是否有没登记的评价轮次"
   }
- ]
+ ],
+ "gaps": {
+  "D-E": [
+   {
+    "id": "MISSING_ENCODING",
+    "what": "尚未完成编码。对前提是否充分什么也没有说明",
+    "shown_by": "encoding 为空",
+    "next": "完成编码"
+   },
+   {
+    "id": "INSUFFICIENT_FACTS",
+    "what": "前提事实确实不足：有两个都与前提相容的系统，结论相反",
+    "shown_by": "UNSETTLED",
+    "next": "补机制事实"
+   },
+   {
+    "id": "INCOMPLETE_COVERAGE",
+    "what": "缺少相容系统，或缺少执行已列全的依据",
+    "shown_by": "RUNS_INCOMPLETE，或 coverage 为 OPEN 而未见反例",
+    "next": "补系统、补列全依据"
+   },
+   {
+    "id": "INCONSISTENT_EVIDENCE",
+    "what": "证据或编码相互矛盾：没有系统满足全部前提，或全部相容系统都与独立结论相反",
+    "shown_by": "NO_UNIT、BENCHMARK_DEFECT，且 coverage 为 ARGUED",
+    "next": "复核事实、结论与编码"
+   },
+   {
+    "id": "UNRESOLVED",
+    "what": "暂时不能归因：编码本身有争议",
+    "shown_by": "coverage 为 DISPUTED",
+    "next": "第二份编码或人工裁决"
+   }
+  ],
+  "E-S": [
+   {
+    "id": "NOT_EXPRESSIBLE",
+    "what": "有证明表明候选的对象不能表示该单元",
+    "next": "候选的结构限制，理论问题",
+    "theory": true
+   },
+   {
+    "id": "MISSING_ADAPTER",
+    "what": "没有把事实或执行记录转成候选对象的转换程序",
+    "next": "补适配；此前不能判断表达能力",
+    "theory": null
+   },
+   {
+    "id": "MISSING_PROOF",
+    "what": "有表示，缺少适用条件或结论的证明",
+    "next": "补证明；此前不能判断",
+    "theory": null
+   },
+   {
+    "id": "WRONG_VERDICT",
+    "what": "有表示也有判定，判定与独立结论不符，或只答不知道",
+    "next": "候选的判定有误或不完整",
+    "theory": true
+   },
+   {
+    "id": "INTERFACE_MISMATCH",
+    "what": "当前评价接口不适用于该候选，例如它回答的是另一类问题",
+    "next": "先由 JD 确定评价任务（CF-02），不记作失败",
+    "theory": null
+   }
+  ]
+ },
+ "tasks": {
+  "note": "CF-02 待 JD 裁决。在此之前两类任务分开登记、分开公布成绩，不合成一个数",
+  "items": [
+   {
+    "id": "ET-VERDICT",
+    "name": "执行判定",
+    "input": "去掉案例标识的执行记录",
+    "tests": "候选对执行的判定是否与目标一致"
+   },
+   {
+    "id": "ET-EXPLAIN",
+    "name": "历史解释",
+    "input": "独立审核过的机制事实，经统一、冻结的转换程序交给候选；不给案例身份、结果标签，不许逐案例的规则",
+    "tests": "理论能否从真实前提建立解释"
+   }
+  ]
+ }
 }

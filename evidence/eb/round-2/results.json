@@ -1,0 +1,661 @@
+{
+ "schema": "eb-trial-results/1",
+ "sample": [
+  {
+   "phenomenon": "PH-39",
+   "stratum": "S-DEP"
+  },
+  {
+   "phenomenon": "PH-35",
+   "stratum": "S-DEP"
+  },
+  {
+   "phenomenon": "PH-28",
+   "stratum": "S-LEVEL-HOP"
+  },
+  {
+   "phenomenon": "PH-43",
+   "stratum": "S-LEVEL-RESPONSE"
+  },
+  {
+   "phenomenon": "PH-38",
+   "stratum": "S-LEVEL-SINGLE"
+  },
+  {
+   "phenomenon": "PH-08",
+   "stratum": "S-QUANT"
+  },
+  {
+   "phenomenon": "PH-53",
+   "stratum": "S-UNDET"
+  },
+  {
+   "phenomenon": "PH-37",
+   "stratum": "S-UNDET"
+  },
+  {
+   "phenomenon": "PH-02",
+   "stratum": "S-PART"
+  },
+  {
+   "phenomenon": "PH-41",
+   "stratum": "S-PART"
+  },
+  {
+   "phenomenon": "PH-06",
+   "stratum": "S-RICH"
+  },
+  {
+   "phenomenon": "PH-19",
+   "stratum": "S-RICH"
+  },
+  {
+   "phenomenon": "PH-49",
+   "stratum": "CONTROL"
+  },
+  {
+   "phenomenon": "PH-50",
+   "stratum": "CONTROL"
+  },
+  {
+   "phenomenon": "PH-51",
+   "stratum": "CONTROL"
+  },
+  {
+   "phenomenon": "PH-52",
+   "stratum": "CONTROL"
+  }
+ ],
+ "counts": {
+  "main": {
+   "units": 12,
+   "out_of_domain": 3,
+   "Q-CROSS": {
+    "N": 9,
+    "D_violated": 5,
+    "D_absent": 0,
+    "D": 5,
+    "D_cross": 0,
+    "E_certified": 0,
+    "E_apart": 0,
+    "E_semantic_max_conditional": 0,
+    "E_semantic_max_reviewed": 5,
+    "E_semantic_min_reviewed": 0,
+    "open": {
+     "NO_STATEMENT": 4,
+     "CONFLICTING": 0,
+     "QUANTIFIER": 0,
+     "MIXED": 0,
+     "UNREADABLE": 0
+    },
+    "gap": {
+     "MISSING_ENCODING": 0,
+     "INSUFFICIENT_FACTS": 5,
+     "INCOMPLETE_COVERAGE": 0,
+     "INCONSISTENT_EVIDENCE": 0,
+     "UNRESOLVED": 0
+    },
+    "families": 2
+   },
+   "Q-END": {
+    "N": 9,
+    "D_violated": 3,
+    "D_absent": 0,
+    "D": 3,
+    "D_cross": 0,
+    "E_certified": 0,
+    "E_apart": 0,
+    "E_semantic_max_conditional": 0,
+    "E_semantic_max_reviewed": 3,
+    "E_semantic_min_reviewed": 0,
+    "open": {
+     "NO_STATEMENT": 6,
+     "CONFLICTING": 0,
+     "QUANTIFIER": 0,
+     "MIXED": 0,
+     "UNREADABLE": 0
+    },
+    "gap": {
+     "MISSING_ENCODING": 0,
+     "INSUFFICIENT_FACTS": 3,
+     "INCOMPLETE_COVERAGE": 0,
+     "INCONSISTENT_EVIDENCE": 0,
+     "UNRESOLVED": 0
+    },
+    "families": 1
+   }
+  },
+  "controls": {
+   "units": 4,
+   "out_of_domain": 0,
+   "Q-CROSS": {
+    "N": 4,
+    "D_violated": 0,
+    "D_absent": 0,
+    "D": 0,
+    "D_cross": 0,
+    "E_certified": 0,
+    "E_apart": 0,
+    "E_semantic_max_conditional": 0,
+    "E_semantic_max_reviewed": 0,
+    "E_semantic_min_reviewed": 0,
+    "open": {
+     "NO_STATEMENT": 4,
+     "CONFLICTING": 0,
+     "QUANTIFIER": 0,
+     "MIXED": 0,
+     "UNREADABLE": 0
+    },
+    "gap": {
+     "MISSING_ENCODING": 0,
+     "INSUFFICIENT_FACTS": 0,
+     "INCOMPLETE_COVERAGE": 0,
+     "INCONSISTENT_EVIDENCE": 0,
+     "UNRESOLVED": 0
+    },
+    "families": 0
+   },
+   "Q-END": {
+    "N": 4,
+    "D_violated": 0,
+    "D_absent": 0,
+    "D": 0,
+    "D_cross": 0,
+    "E_certified": 0,
+    "E_apart": 0,
+    "E_semantic_max_conditional": 0,
+    "E_semantic_max_reviewed": 0,
+    "E_semantic_min_reviewed": 0,
+    "open": {
+     "NO_STATEMENT": 4,
+     "CONFLICTING": 0,
+     "QUANTIFIER": 0,
+     "MIXED": 0,
+     "UNREADABLE": 0
+    },
+    "gap": {
+     "MISSING_ENCODING": 0,
+     "INSUFFICIENT_FACTS": 0,
+     "INCOMPLETE_COVERAGE": 0,
+     "INCONSISTENT_EVIDENCE": 0,
+     "UNRESOLVED": 0
+    },
+    "families": 0
+   }
+  }
+ },
+ "units": [
+  {
+   "unit": "EU-39",
+   "phenomenon": "PH-39",
+   "stratum": "S-DEP",
+   "in_domain": true,
+   "facts": {
+    "premises": 3,
+    "background": 2,
+    "unknown": 1
+   },
+   "eval_boundary": "yes",
+   "targets": {
+    "Q-CROSS": {
+     "value": "VIOLATED",
+     "short_of": "INSUFFICIENT_FACTS"
+    },
+    "Q-END": {
+     "value": "VIOLATED",
+     "short_of": "INSUFFICIENT_FACTS"
+    }
+   },
+   "one_sentence": [
+    "F-033"
+   ],
+   "mechanism_of_other_families": 0
+  },
+  {
+   "unit": "EU-35",
+   "phenomenon": "PH-35",
+   "stratum": "S-DEP",
+   "in_domain": true,
+   "facts": {
+    "premises": 3,
+    "background": 1,
+    "unknown": 0
+   },
+   "eval_boundary": "undetermined",
+   "targets": {
+    "Q-CROSS": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    },
+    "Q-END": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  },
+  {
+   "unit": "EU-28",
+   "phenomenon": "PH-28",
+   "stratum": "S-LEVEL-HOP",
+   "in_domain": false,
+   "facts": {
+    "premises": 1,
+    "background": 1,
+    "unknown": 0
+   },
+   "eval_boundary": "undetermined",
+   "targets": {
+    "Q-CROSS": {
+     "value": "OUT_OF_DOMAIN",
+     "short_of": null
+    },
+    "Q-END": {
+     "value": "OUT_OF_DOMAIN",
+     "short_of": null
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  },
+  {
+   "unit": "EU-43",
+   "phenomenon": "PH-43",
+   "stratum": "S-LEVEL-RESPONSE",
+   "in_domain": true,
+   "facts": {
+    "premises": 1,
+    "background": 0,
+    "unknown": 1
+   },
+   "eval_boundary": "undetermined",
+   "targets": {
+    "Q-CROSS": {
+     "value": "VIOLATED",
+     "short_of": "INSUFFICIENT_FACTS"
+    },
+    "Q-END": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": 0
+  },
+  {
+   "unit": "EU-38",
+   "phenomenon": "PH-38",
+   "stratum": "S-LEVEL-SINGLE",
+   "in_domain": false,
+   "facts": {
+    "premises": 1,
+    "background": 1,
+    "unknown": 0
+   },
+   "eval_boundary": "undetermined",
+   "targets": {
+    "Q-CROSS": {
+     "value": "OUT_OF_DOMAIN",
+     "short_of": null
+    },
+    "Q-END": {
+     "value": "OUT_OF_DOMAIN",
+     "short_of": null
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  },
+  {
+   "unit": "EU-08",
+   "phenomenon": "PH-08",
+   "stratum": "S-QUANT",
+   "in_domain": true,
+   "facts": {
+    "premises": 2,
+    "background": 5,
+    "unknown": 1
+   },
+   "eval_boundary": "yes",
+   "targets": {
+    "Q-CROSS": {
+     "value": "VIOLATED",
+     "short_of": "INSUFFICIENT_FACTS"
+    },
+    "Q-END": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    }
+   },
+   "one_sentence": [
+    "F-073"
+   ],
+   "mechanism_of_other_families": 2
+  },
+  {
+   "unit": "EU-53",
+   "phenomenon": "PH-53",
+   "stratum": "S-UNDET",
+   "in_domain": false,
+   "facts": {
+    "premises": 3,
+    "background": 1,
+    "unknown": 0
+   },
+   "eval_boundary": "undetermined",
+   "targets": {
+    "Q-CROSS": {
+     "value": "OUT_OF_DOMAIN",
+     "short_of": null
+    },
+    "Q-END": {
+     "value": "OUT_OF_DOMAIN",
+     "short_of": null
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  },
+  {
+   "unit": "EU-37",
+   "phenomenon": "PH-37",
+   "stratum": "S-UNDET",
+   "in_domain": true,
+   "facts": {
+    "premises": 2,
+    "background": 1,
+    "unknown": 0
+   },
+   "eval_boundary": "undetermined",
+   "targets": {
+    "Q-CROSS": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    },
+    "Q-END": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  },
+  {
+   "unit": "EU-02",
+   "phenomenon": "PH-02",
+   "stratum": "S-PART",
+   "in_domain": true,
+   "facts": {
+    "premises": 3,
+    "background": 9,
+    "unknown": 0
+   },
+   "eval_boundary": "yes",
+   "targets": {
+    "Q-CROSS": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    },
+    "Q-END": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  },
+  {
+   "unit": "EU-41",
+   "phenomenon": "PH-41",
+   "stratum": "S-PART",
+   "in_domain": true,
+   "facts": {
+    "premises": 0,
+    "background": 3,
+    "unknown": 0
+   },
+   "eval_boundary": "yes",
+   "targets": {
+    "Q-CROSS": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    },
+    "Q-END": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  },
+  {
+   "unit": "EU-06",
+   "phenomenon": "PH-06",
+   "stratum": "S-RICH",
+   "in_domain": true,
+   "facts": {
+    "premises": 3,
+    "background": 11,
+    "unknown": 1
+   },
+   "eval_boundary": "yes",
+   "targets": {
+    "Q-CROSS": {
+     "value": "VIOLATED",
+     "short_of": "INSUFFICIENT_FACTS"
+    },
+    "Q-END": {
+     "value": "VIOLATED",
+     "short_of": "INSUFFICIENT_FACTS"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": 3
+  },
+  {
+   "unit": "EU-19",
+   "phenomenon": "PH-19",
+   "stratum": "S-RICH",
+   "in_domain": true,
+   "facts": {
+    "premises": 3,
+    "background": 3,
+    "unknown": 2
+   },
+   "eval_boundary": "yes",
+   "targets": {
+    "Q-CROSS": {
+     "value": "VIOLATED",
+     "short_of": "INSUFFICIENT_FACTS"
+    },
+    "Q-END": {
+     "value": "VIOLATED",
+     "short_of": "INSUFFICIENT_FACTS"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": 0
+  },
+  {
+   "unit": "EU-49",
+   "phenomenon": "PH-49",
+   "stratum": "CONTROL",
+   "in_domain": true,
+   "facts": {
+    "premises": 0,
+    "background": 3,
+    "unknown": 0
+   },
+   "eval_boundary": "undetermined",
+   "targets": {
+    "Q-CROSS": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    },
+    "Q-END": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  },
+  {
+   "unit": "EU-50",
+   "phenomenon": "PH-50",
+   "stratum": "CONTROL",
+   "in_domain": true,
+   "facts": {
+    "premises": 1,
+    "background": 0,
+    "unknown": 0
+   },
+   "eval_boundary": "undetermined",
+   "targets": {
+    "Q-CROSS": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    },
+    "Q-END": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  },
+  {
+   "unit": "EU-51",
+   "phenomenon": "PH-51",
+   "stratum": "CONTROL",
+   "in_domain": true,
+   "facts": {
+    "premises": 2,
+    "background": 4,
+    "unknown": 1
+   },
+   "eval_boundary": "undetermined",
+   "targets": {
+    "Q-CROSS": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    },
+    "Q-END": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  },
+  {
+   "unit": "EU-52",
+   "phenomenon": "PH-52",
+   "stratum": "CONTROL",
+   "in_domain": true,
+   "facts": {
+    "premises": 2,
+    "background": 0,
+    "unknown": 0
+   },
+   "eval_boundary": "undetermined",
+   "targets": {
+    "Q-CROSS": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    },
+    "Q-END": {
+     "value": "UNDETERMINED",
+     "short_of": "NO_STATEMENT"
+    }
+   },
+   "one_sentence": [],
+   "mechanism_of_other_families": null
+  }
+ ],
+ "causes": {
+  "main": {
+   "Q-CROSS": {
+    "LITERATURE": 3,
+    "EXTRACTION": 3,
+    "CONVENTION": 2,
+    "CONTRACT": 1
+   },
+   "Q-END": {
+    "LITERATURE": 3,
+    "EXTRACTION": 1,
+    "CONVENTION": 2,
+    "CONTRACT": 3
+   }
+  },
+  "controls": {
+   "Q-CROSS": {
+    "LITERATURE": 3,
+    "EXTRACTION": 0,
+    "CONVENTION": 0,
+    "CONTRACT": 1
+   },
+   "Q-END": {
+    "LITERATURE": 4,
+    "EXTRACTION": 0,
+    "CONVENTION": 0,
+    "CONTRACT": 0
+   }
+  }
+ },
+ "premises_apart": {
+  "Q-CROSS": 0,
+  "Q-END": 0
+ },
+ "variants": {
+  "V-TERM": {
+   "errors": [],
+   "Q-CROSS": {
+    "N": 9,
+    "D": 7,
+    "E_certified": 0,
+    "E_semantic_max_conditional": 2,
+    "E_apart": 0,
+    "D_cross": 0
+   },
+   "Q-END": {
+    "N": 9,
+    "D": 4,
+    "E_certified": 0,
+    "E_semantic_max_conditional": 1,
+    "E_apart": 0,
+    "D_cross": 0
+   }
+  },
+  "V-CONDITION": {
+   "errors": [],
+   "Q-CROSS": {
+    "N": 9,
+    "D": 5,
+    "E_certified": 0,
+    "E_semantic_max_conditional": 2,
+    "E_apart": 0,
+    "D_cross": 0
+   },
+   "Q-END": {
+    "N": 9,
+    "D": 3,
+    "E_certified": 0,
+    "E_semantic_max_conditional": 2,
+    "E_apart": 0,
+    "D_cross": 0
+   }
+  }
+ },
+ "sources": {
+  "sources": 15,
+  "families_eval": 8,
+  "families_eb": 7
+ },
+ "mapping": {
+  "INHERIT": 12,
+  "RECODE": 23,
+  "NOT_CONVERTIBLE": 20
+ }
+}

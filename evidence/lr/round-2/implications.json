@@ -1,0 +1,662 @@
+{
+ "holds": {
+  "YES": "关系成立",
+  "NO": "关系被否定",
+  "CONDITION": "只在给出的充要条件下成立",
+  "OPEN": "未决"
+ },
+ "proof": {
+  "MAIN": "本仓库 theories/ 中",
+  "UNMERGED": "在尚未合入 main 的 PR 中",
+  "LITERATURE": "只在文献中",
+  "NONE": "没有"
+ },
+ "status": {
+  "PROVED": "theories/ 中有定理",
+  "REFUTED": "theories/ 中有反例",
+  "CHARACTERISED": "给出了成立的充要条件",
+  "UNMERGED": "定理在尚未合入 main 的 PR 中",
+  "LITERATURE": "只有文献依据",
+  "OPEN": "未决"
+ },
+ "implications": [
+  {
+   "id": "LI-01",
+   "left": "完整序列服务",
+   "relation": "⟺",
+   "right": "首条报文服务 ∧ 持续",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRServe.full_iff"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-02",
+   "left": "首条报文服务",
+   "relation": "⟹",
+   "right": "完整序列服务",
+   "status": "REFUTED",
+   "premises": "M 非空",
+   "theorems": [
+    "LRServe.first_not_full"
+   ],
+   "witness": "任一满足首条服务的读方，改为取一条就关闭；流 x·x 的结局是 Closed 1",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-03",
+   "left": "持续",
+   "relation": "⟹",
+   "right": "首条报文服务",
+   "status": "REFUTED",
+   "premises": "M 非空",
+   "theorems": [
+    "LRServe.goes_not_first"
+   ],
+   "witness": "拒绝一切的读方",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-04",
+   "left": "存在满足首条报文服务的读方",
+   "relation": "⟹",
+   "right": "存在满足完整序列服务的读方",
+   "status": "PROVED",
+   "premises": "Valid；构造给出 Tight",
+   "theorems": [
+    "LRServe.reopen_full"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-05",
+   "left": "存在 Valid、Tight 且完整服务 M 的读方",
+   "relation": "⟺",
+   "right": "M 唯一可译",
+   "status": "PROVED",
+   "premises": "Lang M；成员关系有布尔判定（只用于由右向左）",
+   "theorems": [
+    "LRServe.full_iff_code"
+   ],
+   "witness": "—",
+   "classical": "LK-26 的加强",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-06",
+   "left": "存在 Stream 且完整服务 M 的读方",
+   "relation": "⟺",
+   "right": "M 是前缀码",
+   "status": "PROVED",
+   "premises": "同上",
+   "theorems": [
+    "LRServe.stream_full_iff_prefix"
+   ],
+   "witness": "—",
+   "classical": "LK-27 的加强",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-07",
+   "left": "存在带状态且完整服务 M 的读方",
+   "relation": "⟹",
+   "right": "M 唯一可译",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRServe.hfull_code"
+   ],
+   "witness": "—",
+   "classical": "状态不扩大可服务的语言",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-08",
+   "left": "前缀码",
+   "relation": "⟺",
+   "right": "报文延迟 0",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRServe.wdelay0"
+   ],
+   "witness": "—",
+   "classical": "LB-37：延迟 0 的一类就是前缀码",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-09",
+   "left": "字节延迟 n",
+   "relation": "⟹",
+   "right": "报文延迟 n",
+   "status": "PROVED",
+   "premises": "Lang M",
+   "theorems": [
+    "LRServe.bdelay_wdelay"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-10",
+   "left": "报文延迟 d",
+   "relation": "⟹",
+   "right": "逐报文的有限延迟",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRServe.wdelay_cdelay"
+   ],
+   "witness": "—",
+   "classical": "LB-37 性质 4 的第一个包含",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-11",
+   "left": "逐报文的有限延迟",
+   "relation": "⟹",
+   "right": "逐序列的有限延迟",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRServe.cdelay_pdelay"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-12",
+   "left": "逐序列的有限延迟",
+   "relation": "⟹",
+   "right": "唯一可译",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRServe.pdelay_code"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-13",
+   "left": "报文延迟 1",
+   "relation": "⟹",
+   "right": "某个字节延迟",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRServe.longs_word_delay",
+    "LRServe.longs_no_byte_delay"
+   ],
+   "witness": "{a} ∪ {bⁿ1} ∪ {a bⁿ CR}",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-14",
+   "left": "逐报文的有限延迟",
+   "relation": "⟹",
+   "right": "统一的报文延迟",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRServe.graded_delay"
+   ],
+   "witness": "{b} ∪ {1ⁿ⁺¹ LF} ∪ {1ⁿ⁺¹ LF bⁿ CR}",
+   "classical": "LB-37 例 3 的作用相同",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-15",
+   "left": "逐序列的有限延迟",
+   "relation": "⟹",
+   "right": "逐报文的有限延迟",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRServe.staged_delay"
+   ],
+   "witness": "{a, b} ∪ {1ⁿ⁺¹ LF} ∪ {a 1ⁿ⁺¹ LF bⁿ CR}",
+   "classical": "LB-38 第 254 页的例子作用相近",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-16",
+   "left": "唯一可译",
+   "relation": "⟹",
+   "right": "逐序列的有限延迟",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRServe.abb_code",
+    "LRServe.abb_no_delay"
+   ],
+   "witness": "{a, ab, bb}",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-17",
+   "left": "Stream",
+   "relation": "⟹",
+   "right": "不用结尾信息",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRServe.stream_persist"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-18",
+   "left": "不用结尾信息",
+   "relation": "⟹",
+   "right": "Stream",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRServe.persist_not_stream"
+   ],
+   "witness": "等到第二个字节才报出第一个字节的读方",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-19",
+   "left": "不用结尾信息 ∧ 首条报文服务",
+   "relation": "⟹",
+   "right": "M 是前缀码",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRServe.persist_prefix"
+   ],
+   "witness": "—",
+   "classical": "在本模型中，有限前瞻不扩大可服务的语言",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-20",
+   "left": "声明的终点由前瞻 n 字节决定",
+   "relation": "⟺",
+   "right": "M 有字节延迟 n",
+   "status": "PROVED",
+   "premises": "读方满足首条报文服务",
+   "theorems": [
+    "LRServe.look_iff"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-21",
+   "left": "首条报文服务 {a, ab, bb}",
+   "relation": "⟹",
+   "right": "前瞻有界",
+   "status": "REFUTED",
+   "premises": "任意读方、任意 n",
+   "theorems": [
+    "LRServe.abb_no_look"
+   ],
+   "witness": "{a, ab, bb}",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-22",
+   "left": "存在 Stream 且完整服务的读方",
+   "relation": "⟺",
+   "right": "存在 IL 的在线解码器",
+   "status": "PROVED",
+   "premises": "M 有限，无空报文；视图取报文本身",
+   "theorems": [
+    "LRServe.stream_online"
+   ],
+   "witness": "—",
+   "classical": "复用 ILOnline.finite_online_char",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-23",
+   "left": "结局为 Finished",
+   "relation": "⟹",
+   "right": "记录正确",
+   "status": "REFUTED",
+   "premises": "读方 Valid 而不 Tight",
+   "theorems": [
+    "LRServe.over_read"
+   ],
+   "witness": "声明都对，但读第一条时多取一个字节并继续",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-24",
+   "left": "完整序列服务",
+   "relation": "⟹",
+   "right": "记录恰好是写出的全部报文",
+   "status": "PROVED",
+   "premises": "Lang M、Valid、Tight",
+   "theorems": [
+    "LRServe.full_record"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-25",
+   "left": "带状态的完整服务（按声明的终点）",
+   "relation": "⟹",
+   "right": "HReads",
+   "status": "PROVED",
+   "premises": "无；是声明语义上的结论，不说明实际执行到过哪些位置",
+   "theorems": [
+    "LRServe.hfull_reads"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-26",
+   "left": "对 M 的全部写方安全",
+   "relation": "⟹",
+   "right": "HReads",
+   "status": "REFUTED",
+   "premises": "读方可以停止",
+   "theorems": [
+    "TDAlphaDef.hreads_not_needed"
+   ],
+   "witness": "读一条就关闭的 once",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-27",
+   "left": "可达历史上的合同",
+   "relation": "⟺",
+   "right": "对 M 的全部写方安全",
+   "status": "UNMERGED",
+   "premises": "Lang M；各状态 Valid、Tight",
+   "theorems": [],
+   "witness": "—",
+   "classical": "PR 554 的 TDAlphaReach.reach_exact，尚未合入 main",
+   "holds": "YES",
+   "proof": "UNMERGED"
+  },
+  {
+   "id": "LI-28",
+   "left": "M ⊆ M′",
+   "relation": "⟹",
+   "right": "写方合同放宽、读方合同收紧",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "TDAlphaDef.guar_mono"
+   ],
+   "witness": "—",
+   "classical": "合同细化的两侧单调性",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-29",
+   "left": "语言族中某一个语言的合同成立",
+   "relation": "⟹",
+   "right": "系统安全",
+   "status": "PROVED",
+   "premises": "InScope",
+   "theorems": [
+    "TDAlphaMulti.guarF_sound"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-30",
+   "left": "写方满足一个语言、读方满足另一个",
+   "relation": "⟹",
+   "right": "系统安全",
+   "status": "REFUTED",
+   "premises": "两个语言取自 L_α",
+   "theorems": [
+    "TDAlphaMulti.alpha_not_rect"
+   ],
+   "witness": "RFC 写方与只读严格文法的读方",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-31",
+   "left": "分别满足 M₁、M₂ 的完整服务",
+   "relation": "⟹",
+   "right": "满足 M₁∪M₂ 的安全合同",
+   "status": "REFUTED",
+   "premises": "M₁、M₂ 不相交，M₁∪M₂ 唯一可译",
+   "theorems": [
+    "LRServe.conj_not_mixed"
+   ],
+   "witness": "M₁={a}，M₂={ab, bb}",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-32",
+   "left": "一般抽象域的完备壳",
+   "relation": "=",
+   "right": "答案诱导的划分域",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRServe.shell_not_part"
+   ],
+   "witness": "三个元素，答案为 {0} 与 ∅",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-33",
+   "left": "答案的交并闭包",
+   "relation": "=",
+   "right": "答案诱导的划分域",
+   "status": "CHARACTERISED",
+   "premises": "当且仅当答案的蕴涵预序对称",
+   "theorems": [
+    "LRServe.agree_iff"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "CONDITION",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-34",
+   "left": "答案的交闭包（完备壳）",
+   "relation": "=",
+   "right": "答案诱导的划分域",
+   "status": "CHARACTERISED",
+   "premises": "当且仅当壳对并封闭且预序对称",
+   "theorems": [
+    "LRServe.shell_agree"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "CONDITION",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-35",
+   "left": "∃a,¬Q(a)",
+   "relation": "⟹",
+   "right": "¬∀a,Q(a)",
+   "status": "PROVED",
+   "premises": "无",
+   "theorems": [
+    "LRServe.neg_dir"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-36",
+   "left": "¬∀a,Q(a)",
+   "relation": "⟹",
+   "right": "∃a,¬Q(a)",
+   "status": "PROVED",
+   "premises": "Q 可判定，论域有限",
+   "theorems": [
+    "LRServe.neg_finite"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-37",
+   "left": "M 正则：有限延迟",
+   "relation": "⟺",
+   "right": "有界延迟",
+   "status": "LITERATURE",
+   "premises": "M 正则",
+   "theorems": [],
+   "witness": "—",
+   "classical": "LB-38 定理 3.7；本仓库未机械化",
+   "holds": "YES",
+   "proof": "LITERATURE"
+  },
+  {
+   "id": "LI-38",
+   "left": "逐序列的有限延迟",
+   "relation": "与",
+   "right": "无穷乘积意义下的码",
+   "status": "OPEN",
+   "premises": "—",
+   "theorems": [],
+   "witness": "—",
+   "classical": "由定义可推出前者蕴涵后者；逆向与文献中的等价条件未核对，未机械化",
+   "holds": "OPEN",
+   "proof": "NONE"
+  },
+  {
+   "id": "LI-39",
+   "left": "声明的终点由前瞻 n 字节决定",
+   "relation": "⟹",
+   "right": "消费量与关闭也由前瞻 n 字节决定",
+   "status": "REFUTED",
+   "premises": "Valid、Tight、首条报文服务",
+   "theorems": [
+    "LRServe.look_end_only"
+   ],
+   "witness": "声明总是 1，消费量与关闭随输入总长的奇偶变化",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-40",
+   "left": "带状态的完整服务",
+   "relation": "⟹",
+   "right": "实际执行从每个报文边界开始一次读取",
+   "status": "PROVED",
+   "premises": "Lang M；各状态 Valid、Tight",
+   "theorems": [
+    "LRServe.hfull_record",
+    "LRServe.hfull_reached"
+   ],
+   "witness": "—",
+   "classical": "—",
+   "holds": "YES",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-41",
+   "left": "带状态的完整服务",
+   "relation": "⟹",
+   "right": "实际执行到过每个报文边界",
+   "status": "REFUTED",
+   "premises": "各状态 Valid，没有 Tight",
+   "theorems": [
+    "LRServe.hfull_not_reached"
+   ],
+   "witness": "报文都是一个字节，声明 1、消费 2：第二条的起点从未到达",
+   "classical": "—",
+   "holds": "NO",
+   "proof": "MAIN"
+  },
+  {
+   "id": "LI-42",
+   "left": "固定基准一致性（LB-41 的 theorem_request_unique）",
+   "relation": "⟹",
+   "right": "任意两组选择的一致性（LC-31）",
+   "status": "OPEN",
+   "premises": "没有共同的语义域、配置映射、输入范围与输出性质的翻译",
+   "theorems": [],
+   "witness": "—",
+   "classical": "—",
+   "holds": "OPEN",
+   "proof": "NONE"
+  },
+  {
+   "id": "LI-43",
+   "left": "任意两组选择的一致性（LC-31）",
+   "relation": "⟹",
+   "right": "固定基准一致性（LB-41 的 theorem_request_unique）",
+   "status": "OPEN",
+   "premises": "同上",
+   "theorems": [],
+   "witness": "—",
+   "classical": "—",
+   "holds": "OPEN",
+   "proof": "NONE"
+  }
+ ]
+}

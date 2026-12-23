@@ -1,0 +1,288 @@
+{
+ "status": {
+  "TD_EXISTING": "main 中已有的定义，本轮不改",
+  "LR_ONLY": "只在 LR 的独立模块中",
+  "TD_UNMERGED": "在 PR 554 中，尚未合入 main；theorems 所列是它的基础定义"
+ },
+ "convention": "全部流都是有限的；量词中的 M 要求 Lang M（没有空报文）时另行写明",
+ "definitions": [
+  {
+   "id": "LD-01",
+   "name": "报文语言 M",
+   "definition": "字节串的集合；Lang M 要求其中没有空串",
+   "quantifiers": "∀x∈M, x≠ε",
+   "end_of_input": "不涉及",
+   "consumption": "不涉及",
+   "close": "不涉及",
+   "theorems": [
+    "TDContract.Lang"
+   ],
+   "status": "TD_EXISTING"
+  },
+  {
+   "id": "LD-02",
+   "name": "报文流 M*",
+   "definition": "M 中有限多条报文首尾相接；空流也算一条流，由零条报文组成",
+   "quantifiers": "有限序列；不含无穷流",
+   "end_of_input": "流的末尾就是输入的末尾",
+   "consumption": "不涉及",
+   "close": "不涉及",
+   "theorems": [
+    "TDContract.Writes"
+   ],
+   "status": "TD_EXISTING"
+  },
+  {
+   "id": "LD-03",
+   "name": "读方",
+   "definition": "对剩余的全部输入 s 返回 None，或三元组 (m,c,k)：声明的终点、消费的字节数、是否关闭。Valid 要求 0<m≤c≤|s|",
+   "quantifiers": "∀s",
+   "end_of_input": "读方的参数就是剩余的全部输入，所以默认能看到输入何时结束",
+   "consumption": "c 可以超过 m",
+   "close": "k=true 表示取完就停",
+   "theorems": [
+    "JCComp.Valid"
+   ],
+   "status": "TD_EXISTING"
+  },
+  {
+   "id": "LD-04",
+   "name": "整条消费（Tight）",
+   "definition": "继续时恰好取到声明的终点",
+   "quantifiers": "∀s, k=false → c=m",
+   "end_of_input": "不涉及",
+   "consumption": "继续时 c=m",
+   "close": "关闭时 c 不受限",
+   "theorems": [
+    "TDLayer.Tight"
+   ],
+   "status": "TD_EXISTING"
+  },
+  {
+   "id": "LD-05",
+   "name": "结局",
+   "definition": "explain：读完 Finished、拒绝 Refused、提前关闭 Closed、分歧 Parted",
+   "quantifiers": "对一条写出的序列",
+   "end_of_input": "不涉及",
+   "consumption": "只看 m 与 k，不看 c",
+   "close": "k=true 且还有报文时为 Closed",
+   "theorems": [
+    "TDAlphaDef.explain"
+   ],
+   "status": "TD_EXISTING"
+  },
+  {
+   "id": "LD-06",
+   "name": "安全合同",
+   "definition": "读方在 M 的每条流上拒绝，或认定的终点就是第一条的终点",
+   "quantifiers": "∀x∈M ∀ts∈M*",
+   "end_of_input": "可用",
+   "consumption": "不限制",
+   "close": "不限制",
+   "theorems": [
+    "TDContract.Reads"
+   ],
+   "status": "TD_EXISTING"
+  },
+  {
+   "id": "LD-07",
+   "name": "首条报文服务",
+   "definition": "对 M 的每条非空流都不拒绝，且第一条的终点正确；这就是第一轮的 Serves",
+   "quantifiers": "∀x∈M ∀ts∈M* ∃c k",
+   "end_of_input": "可用",
+   "consumption": "不限制",
+   "close": "不限制：可以收下第一条就关闭",
+   "theorems": [
+    "LRCorr.Serves"
+   ],
+   "status": "LR_ONLY"
+  },
+  {
+   "id": "LD-08",
+   "name": "持续",
+   "definition": "还有报文时不关闭",
+   "quantifiers": "∀x∈M ∀ts∈M*∖{ε}",
+   "end_of_input": "可用",
+   "consumption": "不限制",
+   "close": "还有报文时 k=false",
+   "theorems": [
+    "LRServe.GoesOn"
+   ],
+   "status": "LR_ONLY"
+  },
+  {
+   "id": "LD-09",
+   "name": "完整序列服务",
+   "definition": "M 的每条流都以 Finished 结束；空流平凡成立",
+   "quantifiers": "∀w∈M*",
+   "end_of_input": "可用",
+   "consumption": "由 explain 决定，须另加 Tight 才与记录一致",
+   "close": "最后一条之后可以关闭",
+   "theorems": [
+    "LRServe.Full"
+   ],
+   "status": "LR_ONLY"
+  },
+  {
+   "id": "LD-10",
+   "name": "流式（Stream）",
+   "definition": "成功返回只取决于消费的 c 个字节：任何以这 c 个字节开头的输入都得到同样的结果。返回 None 时没有约束",
+   "quantifiers": "∀s∀s′，只约束成功返回",
+   "end_of_input": "成功返回时不能用",
+   "consumption": "c 个字节就是全部依据；继续时 c=m",
+   "close": "关闭时 c 可以超过 m",
+   "theorems": [
+    "TDContext.Stream"
+   ],
+   "status": "TD_EXISTING"
+  },
+  {
+   "id": "LD-11",
+   "name": "不用结尾信息（Persist）",
+   "definition": "在 s 上成功返回的结果，在 s 的每个延长上不变。允许任意有限的前瞻",
+   "quantifiers": "∀s∀t",
+   "end_of_input": "不能用",
+   "consumption": "可以先看后不取",
+   "close": "不限制",
+   "theorems": [
+    "LRServe.Persist"
+   ],
+   "status": "LR_ONLY"
+  },
+  {
+   "id": "LD-12",
+   "name": "前瞻 n 字节（LookOn）",
+   "definition": "在 M 的流上，声明的报文加其后 n 个字节就决定**声明的报文终点** m；输入更短时以整个输入为准。对消费量 c 与关闭 k 没有要求",
+   "quantifiers": "对 M 的两条流",
+   "end_of_input": "较短的输入可以用到结尾",
+   "consumption": "不限制，可以随更远的字节改变",
+   "close": "不限制，可以随更远的字节改变",
+   "theorems": [
+    "LRServe.LookOn"
+   ],
+   "status": "LR_ONLY"
+  },
+  {
+   "id": "LD-13",
+   "name": "唯一可译（Code）",
+   "definition": "两条流相等则第一条报文相等；无空词时等价于逐条相等",
+   "quantifiers": "后缀取自 M*",
+   "end_of_input": "有限流，隐含用到结尾",
+   "consumption": "不涉及",
+   "close": "不涉及",
+   "theorems": [
+    "LRCorr.Code",
+    "LRCorr.code_factorisation"
+   ],
+   "status": "LR_ONLY"
+  },
+  {
+   "id": "LD-14",
+   "name": "前缀码",
+   "definition": "M 中没有一条是另一条的真前缀",
+   "quantifiers": "后缀为任意字节",
+   "end_of_input": "不用",
+   "consumption": "不涉及",
+   "close": "不涉及",
+   "theorems": [
+    "ILCode.BPrefixFree",
+    "LRCorr.first_prefix_free"
+   ],
+   "status": "TD_EXISTING"
+  },
+  {
+   "id": "LD-15",
+   "name": "字节延迟 n（BDelay）",
+   "definition": "x 之后至少有 n 个字节时，前 |x|+n 个字节决定 x",
+   "quantifiers": "统一的 n；长度按字节",
+   "end_of_input": "只在其后不足 n 字节时用到",
+   "consumption": "不涉及",
+   "close": "不涉及",
+   "theorems": [
+    "LRServe.BDelay"
+   ],
+   "status": "LR_ONLY"
+  },
+  {
+   "id": "LD-16",
+   "name": "报文延迟 d（WDelay）",
+   "definition": "x 之后再有 d 条报文就决定 x，其后可以是任意字节",
+   "quantifiers": "统一的 d；长度按报文",
+   "end_of_input": "同上，按报文计",
+   "consumption": "不涉及",
+   "close": "不涉及",
+   "theorems": [
+    "LRServe.WDelay"
+   ],
+   "status": "LR_ONLY"
+  },
+  {
+   "id": "LD-17",
+   "name": "逐报文的有限延迟（CDelay）",
+   "definition": "每条报文 x 有自己的 d",
+   "quantifiers": "∀x∃d",
+   "end_of_input": "同上",
+   "consumption": "不涉及",
+   "close": "不涉及",
+   "theorems": [
+    "LRServe.CDelay"
+   ],
+   "status": "LR_ONLY"
+  },
+  {
+   "id": "LD-18",
+   "name": "逐序列的有限延迟（PDelay）",
+   "definition": "每条无穷报文序列各有一个 d",
+   "quantifiers": "∀x∀y₀y₁…∃d",
+   "end_of_input": "同上",
+   "consumption": "不涉及",
+   "close": "不涉及",
+   "theorems": [
+    "LRServe.PDelay"
+   ],
+   "status": "LR_ONLY"
+  },
+  {
+   "id": "LD-19",
+   "name": "带状态的读方",
+   "definition": "结果取决于已消费的字节与剩余输入。HReads 对由 M 组成的任意历史提出要求；HFull 是带状态的完整服务",
+   "quantifiers": "∀hs∈M* ∀x∀ts",
+   "end_of_input": "可用",
+   "consumption": "同读方",
+   "close": "同读方",
+   "theorems": [
+    "TDAlphaDef.hdesc",
+    "TDAlphaDef.HReads",
+    "LRServe.HFull"
+   ],
+   "status": "TD_EXISTING"
+  },
+  {
+   "id": "LD-20",
+   "name": "可达历史",
+   "definition": "读方在输入 s 上实际走到的位置；义务只在这些位置提出（Visits、HReadsR）",
+   "quantifiers": "∀hs∈M* 且该位置被走到",
+   "end_of_input": "可用",
+   "consumption": "按 c 前进",
+   "close": "关闭后不再前进",
+   "theorems": [
+    "TDAlphaDef.hdesc"
+   ],
+   "status": "TD_UNMERGED"
+  },
+  {
+   "id": "LD-21",
+   "name": "在线解码器",
+   "definition": "逐字节的状态机，每步继续、提交或拒绝；OnlineRealizes 要求码字读完的那一刻提交，零前瞻",
+   "quantifiers": "∀w∈L 及其每个真前缀",
+   "end_of_input": "不用",
+   "consumption": "提交时恰好用完码字",
+   "close": "没有关闭",
+   "theorems": [
+    "ILOnline.odec",
+    "ILOnline.OnlineRealizes"
+   ],
+   "status": "TD_EXISTING"
+  }
+ ]
+}

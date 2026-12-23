@@ -1,9 +1,20 @@
 # implementations/haproxy：HAProxy chunked 与 Content-Length 解析 C 代码的 VST 证明
 
-`theories/HapChunked.v` 里的 HAProxy chunked 模型和 `theories/HapHeaders.v` 里的 Content-Length 模型（`cl_parse`）是按 C 代码手写的；这里用 VST 证明 HAProxy v3.5.0（commit cf7df90c）的 C 代码确实实现了这个模型，把"手写模型忠实于 C"这一假设换成机器检查的定理。工具链：Rocq 9.1.1、VST 2.17、CompCert 3.18 的 clightgen（根目录 `flake.nix` 的 `.#haproxy`，CompCert 是非自由软件，需要 `NIXPKGS_ALLOW_UNFREE=1 nix develop --impure .#haproxy`）。
+这里用 VST 证明 HAProxy v3.5.0（commit cf7df90c）的几个 C 解析函数实现了 `model/` 里的函数。`model/` 是 HAProxy 自己的实现语义，不加载 fv-http（[`docs/iv-hap-v1.md`](../../docs/iv-hap-v1.md)）；`theories/HapChunked.v` 的 chunked 模型和 `theories/HapHeaders.v` 的 `cl_parse` 与它相同，是 `bridge/HapCandFns.v` 与 `Verif/Bridge.v` 里的定理。
+
+| 目录 | 内容 |
+|---|---|
+| `model/` | 实现语义与观察：字节类、两个证明接口、请求状态、阶段调用（dune 库 `HapFV`） |
+| `theories/` | C 函数对 `model/` 的 VST 证明；只有 `Verif/Bridge.v` 加载 fv-http |
+| `h1/` | `h1_headers_to_hdr_list` 的 Clight 执行证明，以及标签机读成 `model/` 的头部与 trailer 阶段；除 `model/` 外不加载本仓库的其他文件 |
+| `bridge/` | 候选适配：`model/` 与手写模型的关系（dune 库 `FvHapBridge`） |
+| `layers.tsv`、`iv-baseline.tsv` | 每个文件的层；实现语义的版本基线 |
+
+工具链：Rocq 9.1.1、VST 2.17、CompCert 3.18 的 clightgen（根目录 `flake.nix` 的 `.#haproxy`，CompCert 是非自由软件，需要 `NIXPKGS_ALLOW_UNFREE=1 nix develop --impure .#haproxy`）。
 
 ```
-NIXPKGS_ALLOW_UNFREE=1 nix develop --impure .#haproxy --command make -C implementations/haproxy   # 证明 + 公理检查
+tools/build-semantics.sh core                                # model/ 单独编译与审计（默认 nix 环境）
+NIXPKGS_ALLOW_UNFREE=1 nix develop --impure .#haproxy --command make -C implementations/haproxy   # 证明 + 公理检查；`make semantics` 只做不含 fv-http 的部分
 sh scripts/difftest/run.sh 300000 1                          # 去 goto 副本的差分测试
 sh scripts/difftest/run_clen.sh 300000 1                     # Content-Length 副本的差分测试
 ```
@@ -12,17 +23,18 @@ sh scripts/difftest/run_clen.sh 300000 1                     # Content-Length �
 
 | 定理 | 文件 | 内容 |
 |---|---|---|
-| `cls_spht`、`cls_tok`、`cls_ctl` | `Verif/Classes.v` | C 的 `http_char_classes` 表（src/http.c）在全部 256 个字节上的 SPHT/TOKEN/CTL 位，与模型的 `hap_spht`、`hap_tok`、`hap_ctl` 相同 |
-| `body_hex2i` | `Verif/Verif_hex2i.v` | `hex2i` 返回模型 `hexval` 的值，非十六进制字符返回 -1 |
-| `body_ext` | `Verif/Verif_ext.v` | `h1_parse_chunk_ext(end, ridx)` 精化 `escan (ETop false)`：遇到合法结尾的 CR 返回 CR 的位置，扩展不合法返回正数，数据不够返回 0 |
-| `body_line` | `Verif/Verif_line.v` | `h1_parse_chunk_size` 的 size 行部分（十六进制、2^52 上限、空 size、扩展、CRLF）精化 `chunk_line`：返回 1 时给出的 size 和行尾位置与模型相同，0 对应 `LnMore`，-1 对应 `LnErr` |
+| `cls_spht`、`cls_tok`、`cls_ctl` | `Verif/Classes.v` | C 的 `http_char_classes` 表（src/http.c）在全部 256 个字节上的 SPHT/TOKEN/CTL 位，与 `HapOct` 的 `hc_spht`、`hc_tok`、`hc_ctl` 相同 |
+| `body_hex2i` | `Verif/Verif_hex2i.v` | `hex2i` 返回 `HapOct.hc_hexv` 的值，非十六进制字符返回 -1 |
+| `body_ext` | `Verif/Verif_ext.v` | `h1_parse_chunk_ext(end, ridx)` 计算 `HapChunk.xscan (XTop false)`：遇到合法结尾的 CR 返回 CR 的位置，扩展不合法返回正数，数据不够返回 0 |
+| `body_line` | `Verif/Verif_line.v` | `h1_parse_chunk_size` 的 size 行部分（十六进制、2^52 上限、空 size、扩展、CRLF）计算 `HapChunk.size_line`：返回 1 时给出的 size 和行尾位置与模型相同，0 对应 `SzWait`，-1 对应 `SzBad`。`line_post_ret` 把它写成接口 `SizeRet` |
 | `c_line_ok`、`c_line_complete` | `Verif/Bridge.v` | 接上 fv-http 的 `chunk_line_back`/`chunk_line_fwd`：C 代码返回 1 当且仅当输入以规范关系 `CLine` 的一行开头（RFC 9112 chunk-size 与 chunk-ext、CRLF、size 小于 2^52），且报告的 size 与行尾一致 |
 | `same_hex2i` | `Verif/SameAsOriginal.v` | `hex2i` 在原样抽取和去 goto 副本里的 Clight 完全相同 |
-| `body_clen` | `Verif/Verif_clen.v` | `http_parse_cont_len_header`（src/http.c:788-878）精化 `HapHeaders.cl_parse`：对长度至少 1 的值、`not_first` 为 0 或 1、任意 `*body_len`，返回 -1 当且仅当 `cl_parse` 拒绝；否则返回 1，`*body_len` 是 `cl_parse` 的值，`*value` 指向原值里 `cl_parse` 给出的那个数字串。`not_first = 1` 时 `cl_parse` 总是拒绝（重复的 Content-Length 在 `rej_cl_dup` 下一律拒绝，`Model/Clen.v` 的 `cl_parse_some`），所以 C 代码返回 0 的分支在这个配置下走不到 |
+| `body_clen` | `Verif/Verif_clen.v` | `http_parse_cont_len_header`（src/http.c:788-878）计算 `HapClen.clen_call`：对长度至少 1 的值、`not_first` 为 0 或 1、任意 `*body_len`，返回 -1 当且仅当 `clen_call` 拒绝；否则返回 1，`*body_len` 是它的值，`*value` 指向原值里的那个数字串。`not_first = 1` 时总是拒绝（重复的 Content-Length），所以 C 代码返回 0 的分支在这个配置下走不到。`clen_post_ret` 把它写成接口 `ClenRet` |
+| `c_ext_cand`、`c_clen_cand` | `Verif/Bridge.v` | 上面两个结果读成 `HapChunked.escan` 与 `HapHeaders.cl_parse` |
 
-`theories/Model/Clen.v` 把 `cl_parse` 里带燃料的 `cl_loop`/`cl_digits` 换成按 C 代码读取顺序的结构递归版本（`dig`、`loop0`）并证明两者相同，C 证明用的是这个版本。
+`cl_parse` 的循环带燃料，`HapClen` 是按 C 代码读取顺序的结构递归；两者相同是 `HapCandFns.clen_call_cand`。
 
-`scripts/check-assumptions.sh`（`make` 最后一步）检查没有 `Admitted`，且这些定理（共 7 条）只依赖 VST 自身用的公理（排中律、外延性、Dedekind 实数的两条）。
+`scripts/check-assumptions.sh`（`make` 最后一步）检查没有 `Admitted`，且主要定理（对 `model/` 的 7 条，在没有 fv-http 的加载路径上检查；适配的 4 条）只依赖 VST 自身用的公理（排中律、外延性、Dedekind 实数的两条）。
 
 这些都是部分正确性（终止没有证明），针对 x86-64 LP64。
 
@@ -36,7 +48,7 @@ sh scripts/difftest/run_clen.sh 300000 1                     # Content-Length �
 
 ## 没有证明的部分
 
-- `h1_parse_chunk_size` 本身（环形缓冲区上的外层循环：跨越末尾时调用 `b_slow_realign_ofs` 重新对齐再重试）。它只是在连续内存上调用已证明的 `h1_chunk_size_line`；对齐函数会改写 `trash` 和缓冲区，需要为它写假设规范。`theories/Model/Prefix.v` 已经证明了需要的模型引理：数据不够时多给字节不改变已经得出的结论（`chunk_line_app_ok`、`chunk_line_app_err`）。
+- `h1_parse_chunk_size` 本身（环形缓冲区上的外层循环：跨越末尾时调用 `b_slow_realign_ofs` 重新对齐再重试）。它只是在连续内存上调用已证明的 `h1_chunk_size_line`；对齐函数会改写 `trash` 和缓冲区，需要为它写假设规范。`model/HapChunk.v` 已经证明了需要的模型引理：多给字节不改变已经得出的结论（`size_line_app_ok`、`size_line_app_err`）。
 - `h1_skip_chunk_crlf`（chunk 数据后的 CRLF）和 `b_peek` 等缓冲区函数。
 - `http_parse_cont_len_header` 在空值（`len = 0`）上的行为，以及终止。
 - 请求行与头部字段的解析（`h1_headers_to_hdr_list`）不在 VST 证明里：它是一个上千行、以 goto 和宏展开的状态机为主体的函数，去 goto 后的形状与原函数差别很大。它在 `h1/` 里直接在 CompCert Clight 的小步语义上证明，不去 goto，见下一节。
@@ -68,6 +80,7 @@ cd h1 && make     # 证明 + scripts/check-assumptions-h1.sh
 | 出口处的局部变量：`locs bf R` 说明区域列表 `R` 里有 33 个局部变量（`__res__26`、`complete_header` 块、`last_lf` 块的）各自完整的 Freeable 区域；`last_lf` 的两个出口关系 `RELX`/`RELD` 现在保留调用者的帧 `Rk` 并带上 `locs`，`frees_in` 按任意顺序释放这些块并保留其余所有区域 | `Locs.v`、`LastBase.v`、`LastLf.v` |
 | 四个出口的收尾：`epi_ood`、`epi_invalid`、`epi_full`（从对应标签）与 `epi_done`（`switch` 之后）：`slp` 非空时把 `sl` 拷到 `*slp`，写回 `h1m->state`/`h1m->next`（出错时还有 `err_state`/`err_pos`），返回 0、-1、-2 或 `h1m->next`，并释放全部 40 个局部变量；返回后调用者拿到写过的 `h1m`、拷过的 `*slp` 和所有非局部区域（`EPOST`） | `Epi.v` |
 | 函数体：`body_ok`：从任一请求行标签出发，请求行、头部段、`http_msg_last_lf` 之后一直走到 `return`，返回状态满足 `FPOST (WRES …)`：`WRES` 是三台机器组合的结果（出错出口的返回值、状态、`ptr` 位置，或正常结束时的头部表），`FPOST` 把它对应到返回值与调用者内存。为此给各出口补了 `ptr` 在缓冲区内的事实（`INV2`、`HINV` 的出口情形，`lstep_pi`），`ccs_wf` 多了一条：Content-Length 解析出错时给出的位置在值内 | `H1Main.v`、`H1Run.v`、`HdRunM.v` |
+| 标签机读成阶段（IV-III-B1）：结果只由消费的字节决定；`mach_ok` 满足 `HapState.StagesOk`，`mach_total`、`mach_fun` 说每个缓冲区恰好一个结果；`body_head` 把 C 代码接到阶段结果；运行的定理与见证。见 [`docs/iv-hap-v2.md`](../../docs/iv-hap-v2.md) | `MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` |
 
 `complete_header` 调用的 `h1_parse_xfer_enc_header`、`http_parse_cont_len_header`、`h1_parse_connection_header`、`h1_parse_upgrade_header`、`http_authority_has_forbidden_char` 目前以契约（`HdCBase.v` 的 `te_ok` 等，写进引理的前提，不是公理）出现：每个契约说明被调函数只改写哪些区域、返回值和改写结果由抽象函数 `te_c`/`cl_c`/… 给出。把契约落实到这些函数的实际证明（其中 Content-Length 与已有的 VST 证明 `body_clen` 对应）还没有做。
 
