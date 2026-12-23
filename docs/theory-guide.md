@@ -383,6 +383,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 15. [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)：TD-Σ-II-A 报告，几套已有理论放在一起后多了什么。第 0 节是结论，第 4 节是保守扩展的反例，第 8 节说明 D1 原型为什么归约到 T1，第 10 节是可恢复性矩阵。定理从 `theories/TSFamily.v` 的 `theory` 与 `says_emb` 读起，再读 `theories/TSProto.v` 的 `union_is_t1`。
 16. [`td-sigma-v0.1.md`](td-sigma-v0.1.md)：TD-Σ v0.1 报告，第一个有实际成员的异构候选。第 2 节是 17 项理论的审阅，第 4 节是成员清单，第 5 节是各成员安全谓词的差异，第 7 节是解释能力登记。定理从 `theories/TSCand.v` 的 `P`、`Sys`、`SD` 与 `SDSig_emb` 读起。
 17. [`td-sigma-v0.2.md`](td-sigma-v0.2.md)：TD-Σ v0.2 报告，候选怎样接受一个问题。第 2 节是两个评价族，第 4 节是输出实例，第 5 节是七项 PARTIAL 的重新审查。定理从 `theories/TSEval.v` 的 `D1.app` 与 `D1.d1_answer` 读起。
+18. [`td-sigma-v0.3.md`](td-sigma-v0.3.md)：TD-Σ v0.3 报告，候选怎样算出自己的输出。第 2 节是输出记录，第 4 节是完整实例，第 5、6 节是事实与独立性登记。定理从 `theories/TSOut.v` 的 `Out.explain` 与 `Out.explain_correct` 读起。
+19. [`td-sigma-v0.4.md`](td-sigma-v0.4.md)：TD-Σ v0.4 报告，独立的组件语义能让候选多说什么。第 2 节是 IV 的对应与缺的定理，第 3 节是从独立事实到判断的示例。定理从 `theories/TSIV.v` 的 `reads_legal` 读起。
 
 ### 独立评价基准 EB
 
@@ -416,10 +418,18 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 15. [`iv-hap-v5.md`](iv-hap-v5.md)：HAProxy 的调用者怎样把各阶段组成一个请求。先读 IV131 的发现与 IV138 的五种结束，再读 `implementations/haproxy/model/HapDemux.v` 的 `DStep` 与 `HapDemuxSem.v` 的 `RSem`、`demux_sem`；完整的运行见 `h1/theories/MachDemux.v` 的 `run_ok`。
 16. [`iv-hap-final.md`](iv-hap-final.md)：HAProxy 部分的总结，只想使用结论时从这里开始。IV142 是证明链，IV144 是剩余前提，IV149 说明怎样引用。对应的文件是 `implementations/haproxy/model/HapFinal.v`。
 17. [`iv-iv.md`](iv-iv.md)：在自己的研究中使用 nginx 或 HAProxy 的实现语义时，先读 IV157 与 IV158，再看例子 `implementations/interfaces/IVBoth.v`。
+18. [`iv-v-a.md`](iv-v-a.md)：需要“每次接受都消费输入”或“同一条流只有一个接受结果”时，从 IV165 与 IV170 的引用清单开始。
+19. [`iv-v-b.md`](iv-v-b.md)：需要“nginx 写给上游的字节怎样分段”时，先看三个时点与 IV172 的前提，再看 IV180 的引用清单。
 
 ### HTTP 标准安全性 HS
 
 1. [`hs-v1.md`](hs-v1.md)：HS-I 报告。第 0 节是结论，第 4 节是合规执行的定义与四类条件的区分，第 9 节是剩余义务，第 10 节回答每轮的三个问题。定理从 `theories/HSDomain.v` 的 `WriterCompliant`、`ReaderCompliant`、`pi` 读起，再读 `theories/HSMain.v` 的 `HSNo`、`hs_h1_no` 与 `hs_h1_reduction`。
+2. [`hs-ii-a-v1.md`](hs-ii-a-v1.md)：HS-II-A 报告。第 1 节是 RFC 9112 发送方覆盖清单，第 3 节是 `RfcSends` 的四类条件，第 9 节是剩余义务。定理从 `theories/HSSend.v` 的 `RfcSends`、`selfdelim_of_req`、`hs_h1v2_no` 读起。
+3. [`hs-ii-b-v1.md`](hs-ii-b-v1.md)：HS-II-B 报告。第 2 节是 `theories/Grammar.v` 对 RFC ABNF 的逐条审计，第 4、6 节是字节层的规范发送方与接收方义务，第 9 节是剩余义务与可信假设清单。定理从 `theories/HSSpec.v` 的 `SpecSends`、`RfcFramesOn`、`spec_sends_covered`、`spec_end`、`hs_h1v3_no` 读起；第 12 节是交叉评审 HS-F10–F13 的整改。
+4. [`hs-ii-c-v1.md`](hs-ii-c-v1.md)：HS-II-C 报告。第 1 节是边界证明实际使用的前提审计，第 3 节是义务与边界正确性的等价，第 5、6 节回答 HS-O7 与 HS-O8，第 10 节是剩余假设与交付给 TD 的理论知识，第 13 节是交叉评审 HS-F14–F17 的整改。定理从 `theories/HSRecv.v` 的 `SpecFrames`、`frames_end`、`frames_on_iff`、`be_spec_frames`、`hs_h1v4_no` 读起。
+5. [`hs-iii-a-v1.md`](hs-iii-a-v1.md)：HS-III-A 报告。第 1 节是可复用执行语义的盘点，第 2 节是 RFC 关于请求生命周期与连接管理的义务清单，第 3、4 节是执行域与观察映射，第 7 节是可达状态上的边界不变量，第 8 节是条件的三层登记与 `PrefixStable` 的独立性（已证）与必要性（未证），第 11 节是剩余义务与交付给 TD 的理论知识，第 14 节是交叉评审 HS-F18–F22 的整改。定理从 `theories/HSExec.v` 的 `XStep`、`XReader`、`x_boundary`、`xpi`、`hs_h1v5_no` 读起。
+6. [`hs-iii-b-v1.md`](hs-iii-b-v1.md)：HS-III-B 报告。第 1 节是 RFC 完整性与增量处理义务的形式化读法，第 2 节是三类生命周期事件，第 7 节是 `PrefixStable` 的削弱，第 8 节是只凭完整性义务得到边界保证的主结果，第 11 节是条件来源、剩余义务与交付给 TD 的理论知识，第 14 节是交叉评审 HS-F23–F27 的整改。定理从 `theories/HSLife.v` 的 `frames_prefix_unique`、`CommitsComplete`、`y_boundary`、`hs_h1v6_no`、`x_in_h1v6` 读起。
+7. [`hs-iii-c-v1.md`](hs-iii-c-v1.md)：HS-III-C 报告。第 1 节是独立核对的规范义务清单，第 2 节是五件事分别表示的对照表，第 3 节是连接生命周期事件，第 5 节是消费边界与报文边界的对齐，第 7 节是两条义务推出提交义务及 (A) 单独不够的反面见证，第 10 节是条件的三层登记、剩余义务与交付给 TD 的理论知识，第 13 节是交叉评审 HS-F28–F32 的整改。定理从 `theories/HSConn.v` 的 `ClaimsComplete`、`ConsumesClaimOn`、`claims_commits_complete_on`、`z_boundary_on`、`hs_h1v7_on_no` 读起。
 <!-- END entry guide-paths -->
 
 

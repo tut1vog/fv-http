@@ -676,13 +676,17 @@
 | `docs/iv-hap-v5.md` | IV-III-C2 报告：调用者 `h1_process_demux` 的语义、阶段之间的交接、五种结束、到请求的精化、见证、更新后的覆盖矩阵 |
 | `docs/iv-hap-final.md` | IV-III-FINAL 报告：HAProxy 的适用范围、证明链、C 合同接口、剩余可信前提、非空性、对外接口与版本基线 |
 | `docs/iv-iv.md` | IV-IV 报告：nginx 与 HAProxy 实现语义的接口对照、同时引用的例子、能力矩阵与重新打开的条件 |
+| `docs/iv-v-a.md` | IV-V-A 报告：接受的请求严格消费输入（两个实现），nginx 接受的结果与字节到达方式无关；给使用者的引用清单与剩余限制 |
+| `docs/iv-v-b.md` | IV-V-B 报告：nginx 写方语义 S0，组装、发送尝试与实际写出的区分，连接前提 MI3-P1，证据分级与引用清单 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
+| `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
 | `implementations/nginx/pc-source/keepalive-writes.tsv`、`scripts/check-keepalive-writes.py` | IV11：连接保持相关字段的全部直接赋值，与源码双向比较 |
 | `implementations/nginx/model/SpecHeadersIn.v` | IV22、IV23、IV26：nginx 头部处理函数表、单次调用与查表的程序关系、`Lines`、`dispatch_static` |
 | `implementations/nginx/bridge/IVNgxHand.v`、`implementations/nginx/bridge/IVNgxHandPES.v` | IV24–IV30：单次调用、分派与列表组合的对应定理，`HandP`、`hand_contract`、`local_contracts_h`；`nh_pes_h` |
 | `implementations/nginx/e2e/HandLink.v` | IV24、IV25、IV28、IV29：一体化内核中三个处理函数的合同（读法在 `SemHand.v`）与连接模型合并，得到 `hand_contract_c` 与连接级证据 |
 | `implementations/nginx/model/SpecTarget.v` | IV32–IV34：请求行解析函数的指针标出的原始 target（`TargetP`），与输入历史、分隔符、调用方缓冲区的关系 |
+| `implementations/nginx/model/SpecUpstream.v` | IV171–IV177：nginx 写给上游的字节，组装 `Assembles`、连接前提 `Sends`、分段 `w1`、发送机器 `UStep`；与 C 合同的连接在 `Verif_pcr_writer.v`；见 `docs/iv-v-b.md` |
 | `implementations/nginx/bridge/IVNgxTarget.v`、`implementations/nginx/bridge/IVNgxTargetConn.v`、`implementations/nginx/bridge/IVNgxTargetPES.v` | IV33、IV35–IV40：`target_contract`、URI 与 target 的关系、`local_contracts_t`；连接级证据；`nh_pes_t` |
 | `implementations/nginx/model/SpecHostCheck.v` | IV42：请求行 Host 检查的程序侧关系 `HostP`，被调函数的合同 `HostCheck`，指针的位置 `host_seg` |
 | `implementations/nginx/model/SpecProcessHost.v`、`implementations/nginx/proofs/ngx_http_process_host-proof/`、`implementations/nginx/clight/ngx_http_process_host-proof/` | IV45、IV46：`ngx_http_process_host` 的六种结局、VST 合同与证明、C 副本 |
@@ -823,11 +827,11 @@
 | `evidence/eb/round-2/` | EB-II-A 的登记：先于编码提交的选材规则 `selection.json`、字段映射 `mapping.json`、试编码 `trial-main.json` 与 `trial-controls.json`、约定与原因判断 `review.json`、结果 `results.json` |
 | `scripts/eb_pilot.py`、`scripts/test_eb_pilot.py` | EB-II-A 的抽样、检查与统计（`--write` 重写结果）及其测试（`make check-eb`） |
 | `docs/eb-ii-b-v1.md`、`docs/eb-coding-guide.md` | EB-II-B 报告（EB21–EB30）：充分与不充分两种主张的复核责任，确定程度，未决原因，条件解释，区间，双编码设计与冻结前审查；可单独交给独立编码者的编码指南 |
-| `evidence/eb/round-3/` | EB-II-B 的登记：复核规范 `protocol.json`、合成模型 `models.json`、覆盖在试编码之上的附加层 `layer-main.json` 与 `layer-controls.json`、结果 `results.json` |
+| `evidence/eb/round-3/` | EB-II-B 的登记：复核规范 `protocol.json`、合成模型 `models.json`、覆盖在试编码之上的附加层 `layer-main.json` 与 `layer-controls.json`、结果 `results.json`；生成这些文件的脚本在 `evidence/eb-runs/round-3-generators/`（揭盲后原样公开） |
 | `docs/eb-ii-c1-v1.md` | EB-II-C1 报告（EB31–EB40）：第三版证据格式，双编码实验预登记，统计分析计划，原文登记，全流程演练，方法契约冻结候选 |
 | `docs/eb-ii-c2-v1.md` | EB-II-C2 报告（EB41 起，按批次补充）：两名编码者共同使用的可读材料，受影响的条目，编码前的接触，`eb-method/1.1`，第一份编码与 EB-II-B 的比较，第二份编码、揭盲与稳定性统计，EB-F20–F24 与 EB-II-FINAL |
 | `evidence/eb/round-4/` | EB-II-C1 的登记：编码规则 `contract.json`、第三版格式 `evidence-schema.json`、迁移的试编码 `trial-main.json` 与 `trial-controls.json`、实验与分析计划 `experiment.json`、来源文本 `texts.json`、要求对照 `conformance.json`、合成缺陷 `models.json`、演练 `rehearsal.json`、冻结清单 `freeze.json` |
-| `evidence/eb-runs/` | EB-II-C2 的开发性重复编码：保管者的运行登记与各编码者的承诺 `dev-run-1.json`；揭盲后公开的盐、随机数、两份编码、切分、工作记录与格式检查在 `dev-run-1/`，登记分析 `analysis.json`，事后分析 `posthoc.py` 与 `posthoc.json`，EB-F21 修正后的重算 `analysis-eb-f21.json`，逐项分歧与争议 `disagreements.json` |
+| `evidence/eb-runs/` | EB-II-C2 的开发性重复编码：保管者的运行登记与各编码者的承诺 `dev-run-1.json`；揭盲后公开的盐、随机数、两份编码、切分、工作记录与格式检查在 `dev-run-1/`，登记分析 `analysis.json`，事后分析 `posthoc.py` 与 `posthoc.json`，EB-F21 修正后的重算 `analysis-eb-f21.json`，逐项分歧与争议 `disagreements.json`；第一编码者的工作脚本 `dev-run-1/first-tools/`（揭盲后公开） |
 | `scripts/eb_bundle.py`、`scripts/eb_freeze.py`、`scripts/test_eb_freeze.py` | 第三版格式的检查、与旧版的转换、文本核对；登记的分析、演练与冻结清单的检查（`--write` 重写演练结果与散列），及其测试（`make check-eb`） |
 | `scripts/eb_protocol.py`、`scripts/test_eb_protocol.py` | EB-II-B 的检查与统计（`--write` 重写结果，`package` 导出盲化材料包，`mapping` 供保管者使用，`agreement` 比较两份编码）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
@@ -872,6 +876,7 @@
 | `docs/jdc-contract-v1.md` | 候选评价契约 `jdc-contract/1.2`（现行，2026-12-23 按 OQ-10 至 OQ-14 修订第 4 节；1.1 见 `docs/jdc-contract-v1.1.md`）：新候选最少要给出的十个字段、抽象层次、研究域、复杂度、解释接口（含系统级候选）、独立性及适用条件、比较关系与适用范围、证据变化分类、决策规则、TD 模板对应 |
 | `docs/jdc-contract-v1.1.md` | 候选评价契约 `jdc-contract/1.1` 的原文，历史版本，冻结；按它登记的提交与比较仍标为 1.1 |
 | `docs/jdc-closure-v1.md` | JDC 闭合登记：冻结状态，首次正式比较的入口条件 FE-1 至 FE-4，联合观察的准入判定（TD-F08），CO-06 更新 |
+| `docs/jdc-et-verdict-0.4.md` | ET-VERDICT 预审（AD-02）：TD-Σ 的 EF-D1 执行判定子候选 ET-VERDICT-0.4 有条件准入；两次合成运行、内核层定义闭包与五类独立性；数据在 `evidence/jd/prereview/` |
 | `docs/jdc-final-v1.md` | JDC-FINAL 报告（JDC-F15–F20）：契约的最后一轮修订与冻结，CO-06 部分解决，JDC 进入等待候选提交 |
 | `evidence/jd/candidates/registry.json`、`scripts/check-jdc.py`、`scripts/test_check_jdc.py` | 候选适配层的登记：各候选的适配字段、目标与七项性质的状态、两两比较、退化情形、义务；核对脚本，`--measure` 重新测量定义规模；`make check-jdc` |
 | `docs/jd-v1.md`、`docs/entry/jd.md` | JD-I 报告（JD01–JD10）：解释对象、事实与结论、解释层次、解释集合的量词与非空性、不足原因的四个轴、独立标准、基准有效性、决策准则、19 项要求、验收问题的回答；入口文档片段 |
