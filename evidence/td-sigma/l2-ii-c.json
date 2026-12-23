@@ -1,0 +1,720 @@
+{
+ "schema": "td-sigma-l2-ii-c/1",
+ "note": "TD-L2-II-C（TDL2-31–TDL2-40）：当前候选理论能否形成可重复使用、可审查、能够冻结的解释方法。不扩大历史案例集，不接触封存材料，不要求统一底层执行语义、完整实现精化或全部 SD 对应，不引入新的复杂度框架，不启动 L3；局部语义之间的对应交给 SC",
+ "tasks": [
+  {
+   "id": "TDL2-31",
+   "status": "DONE",
+   "text": "完成 F10–F13",
+   "where": "#605（328c7e3）"
+  },
+  {
+   "id": "TDL2-32",
+   "status": "DONE",
+   "text": "正式明确请求方向的解释责任边界",
+   "where": "boundary、scope"
+  },
+  {
+   "id": "TDL2-33",
+   "status": "DONE",
+   "text": "整理现有写方模型的输入、输出、参数和语义差异",
+   "where": "writers"
+  },
+  {
+   "id": "TDL2-34",
+   "status": "DONE",
+   "text": "评估现有写方抽象的复用程度与表达限制",
+   "where": "writer_abstraction"
+  },
+  {
+   "id": "TDL2-35",
+   "status": "DONE",
+   "text": "区分参考观察与有形式化依据的写方观察",
+   "where": "observations"
+  },
+  {
+   "id": "TDL2-36",
+   "status": "DONE",
+   "text": "制定历史事实到 Profile 的实例化证据规则",
+   "where": "rules"
+  },
+  {
+   "id": "TDL2-37",
+   "status": "DONE",
+   "text": "明确哪些调整属于参数实例化，哪些属于模型修改",
+   "where": "adjustment_classes、adjustments"
+  },
+  {
+   "id": "TDL2-38",
+   "status": "DONE",
+   "text": "使用四项已有登记回顾性检查规则的一致性",
+   "where": "retrospective"
+  },
+  {
+   "id": "TDL2-39",
+   "status": "DONE",
+   "text": "评价候选理论的自由度、专用假设和可重复性",
+   "where": "freedom、evaluation"
+  },
+  {
+   "id": "TDL2-40",
+   "status": "DONE",
+   "text": "再次判断是否具备冻结条件，向 SC 汇总未解决的语义对应问题",
+   "where": "freeze、handoff"
+  }
+ ],
+ "boundary": {
+  "rule": "TD 的解释责任限于请求方向：一项主张的部分在范围内，当且仅当它是关于一条连接上请求方向字节的陈述，即读方从这些字节读出的请求（条数、顺序、方法、目标、内容，CompStream.mstream 的层次），或这些字节本身是否构成合规请求",
+  "out": {
+   "RESPONSE": "响应方向、响应与请求的对应、缓存",
+   "MULTI_CLIENT": "多个客户端共享后端连接、后果归属到其他用户",
+   "GENERAL_FORM": "对任意攻击者输入的一般形式（可以在范围内陈述，但不在固定实例的责任内）",
+   "DEPLOYMENT": "真实部署与实现"
+  },
+  "in_note": "GENERAL_FORM 在范围内可表达，只是当前没有证明；其他三类在 TD 当前的执行语义之外"
+ },
+ "scope": [
+  {
+   "claim": "L2-1",
+   "parts": {
+    "P1": "IN",
+    "P2": "IN",
+    "P3": "IN",
+    "P4": "IN"
+   }
+  },
+  {
+   "claim": "L2-2",
+   "parts": {
+    "P1": "IN",
+    "P2": "IN",
+    "P3": "IN",
+    "P4": "MULTI_CLIENT"
+   }
+  },
+  {
+   "claim": "L2-3",
+   "parts": {
+    "P1": "IN",
+    "P2": "IN",
+    "P3": "IN",
+    "P4": "RESPONSE"
+   }
+  },
+  {
+   "claim": "L2-4",
+   "parts": {
+    "P1": "IN",
+    "P2": "IN",
+    "P3": "GENERAL_FORM"
+   }
+  }
+ ],
+ "writers": [
+  {
+   "id": "WR-1",
+   "ref": "Pair.ngx_fwd",
+   "claims": [
+    "L2-1"
+   ],
+   "input": "客户端请求经 NgxReq.ngx_req 读出的方法、目标、字段与内容",
+   "params": [
+    "hostv",
+    "buffering",
+    "part",
+    "chunked"
+   ],
+   "output": "QWRITE",
+   "semantics": "nginx 转发的组装，有 C 合同（CX-1）",
+   "origin": "MODEL"
+  },
+  {
+   "id": "WR-2",
+   "ref": "H2Stream.front_progressive",
+   "claims": [
+    "L2-2"
+   ],
+   "input": "HTTP/2 消息的字段、数据与尾部字段",
+   "params": [
+    "H2Msg.mprofile",
+    "cap",
+    "H2Trans.tprofile"
+   ],
+   "output": "BYTES",
+   "semantics": "逐步转发的降级转换器，另给出事后发现的不合法标志",
+   "origin": "MODEL"
+  },
+  {
+   "id": "WR-3",
+   "ref": "NgxNgx.uri_write",
+   "claims": [
+    "L2-4"
+   ],
+   "input": "无（固定写出），目标由 NgxUri.ngx_norm 解码得到",
+   "params": [],
+   "output": "QWRITE",
+   "semantics": "带变量的 proxy_pass 把解码后的路径放进请求行",
+   "origin": "HANDWRITTEN"
+  },
+  {
+   "id": "WR-4",
+   "ref": null,
+   "claims": [
+    "L2-3"
+   ],
+   "input": "—",
+   "params": [],
+   "output": "NONE",
+   "semantics": "没有写方模型：两跳读同一段客户端字节（C3-SAME），代理的转发没有建模",
+   "origin": "ABSENT"
+  }
+ ],
+ "writer_outputs": {
+  "QWRITE": "ReqFwd.qwrite（有 qw_bytes 与 qw_view）",
+  "BYTES": "字节串",
+  "NONE": "没有写方"
+ },
+ "writer_origins": {
+  "MODEL": "有参数的写方模型",
+  "HANDWRITTEN": "为一个现象手写的写出",
+  "ABSENT": "没有写方模型"
+ },
+ "writer_abstraction": {
+  "candidate": "ReqFwd.qwrite",
+  "covers": [
+   "L2-1",
+   "L2-4"
+  ],
+  "not_covered": {
+   "L2-2": "转换器输出字节串，没有 qw_view：写方意图的视图不在输出里，参考数量只能由人给出",
+   "L2-3": "没有写方"
+  },
+  "limits": [
+   {
+    "id": "WL-1",
+    "text": "qwrite 的视图只有方法、目标与内容；写方的配置（变量、缓冲、分块）不在视图里，只能由写方模型的参数表达"
+   },
+   {
+    "id": "WL-2",
+    "text": "H2Stream 的“事后发现”标志与 cap 是写方的行为，qwrite 没有对应的位置"
+   },
+   {
+    "id": "WL-3",
+    "text": "L2-4 的写出是手写的：qwrite 能承载它，但没有一个由配置算出写出的函数"
+   },
+   {
+    "id": "WL-4",
+    "text": "前端自己的读方（客户端请求如何被读成写方的输入）只在 L2-1 建模"
+   }
+  ],
+  "reuse": "PARTIAL",
+  "note": "qwrite 是现有最接近共同写方抽象的定义，覆盖 4 项中的 2 项；把 H2Stream 的输出接到它上面是 SC 与 TD 之间的接口问题（HO-5），本轮不做"
+ },
+ "observation_kinds": {
+  "REFERENCE": "读方观察与人给出的参考数量比较",
+  "WRITER_GROUNDED": "读方的输入是形式化写方的写出（ReqFwd.qstream ws），参考数量是 length ws"
+ },
+ "observations": [
+  {
+   "claim": "L2-1",
+   "kind": "WRITER_GROUNDED",
+   "refs": [
+    "TSL2B.l21_sd",
+    "TSL2B.l21_excess"
+   ],
+   "writer": "WR-1"
+  },
+  {
+   "claim": "L2-2",
+   "kind": "REFERENCE",
+   "refs": [
+    "TSL2B.l22_excess"
+   ],
+   "writer": "WR-2"
+  },
+  {
+   "claim": "L2-3",
+   "kind": "REFERENCE",
+   "refs": [
+    "TSL2B.l23_excess"
+   ],
+   "writer": "WR-4"
+  },
+  {
+   "claim": "L2-4",
+   "kind": "WRITER_GROUNDED",
+   "refs": [
+    "TSL2B.l24_shape",
+    "TSL2B.l24_excess"
+   ],
+   "writer": "WR-3",
+   "note": "写方是手写的（WR-3）：有形式化依据，但依据本身是为这一现象写的"
+  }
+ ],
+ "rules": [
+  {
+   "id": "IR-1",
+   "element": "WRITER",
+   "text": "写方模型按事实中点名的组件从已登记的写方中选取；事实没有点名组件时只能用一般模型，并在 E 维度登记",
+   "evidence": "点名组件的事实（OBSERVED 或 REPORTED）"
+  },
+  {
+   "id": "IR-2",
+   "element": "DEVIATION",
+   "text": "读方偏差必须由一条机制事实给出；事实是结果反推或可能由结果推断时，偏差登记为假设",
+   "evidence": "机制事实及其来源分类"
+  },
+  {
+   "id": "IR-3",
+   "element": "PROFILE",
+   "text": "读方 Profile 默认 strict；选 lenient 或其他 Profile 必须有事实或已有定理说明不影响结论",
+   "evidence": "事实，或 Profile 无关的定理"
+  },
+  {
+   "id": "IR-4",
+   "element": "INPUT",
+   "text": "载荷由研究者选取，必须登记为 INPUT 条件，并且不比事实写的更具体地编码结果",
+   "evidence": "条件登记"
+  },
+  {
+   "id": "IR-5",
+   "element": "COUNT",
+   "text": "参考数量优先由写方的写出得到（WRITER_GROUNDED）；否则登记为 REFERENCE 并说明理由",
+   "evidence": "observations"
+  },
+  {
+   "id": "IR-6",
+   "element": "ENVIRONMENT",
+   "text": "环境默认一条连接、一次读；偏离默认要有事实",
+   "evidence": "条件登记"
+  },
+  {
+   "id": "IR-7",
+   "element": "TIMING",
+   "text": "看到推导结果之后，只能在登记过的参数族内改变取值（例如对任意偏差 d 量化，或登记过的对照）；其他改变是模型修改",
+   "evidence": "adjustments"
+  }
+ ],
+ "adjustment_classes": {
+  "PARAMETER": "在已有定义内取值（偏差、cap、Profile、载荷、限值）",
+  "MODEL_CHANGE": "新增或修改组件定义（新的写方、偏差家族、手写写出）",
+  "INTERFACE": "新增陈述方式，不改变组件（例如 Excess）"
+ },
+ "adjustments": [
+  {
+   "id": "AD-1",
+   "claims": [
+    "L2-1",
+    "L2-3"
+   ],
+   "what": "BodyDev（内容偏差家族）",
+   "cls": "MODEL_CHANGE",
+   "when": "BEFORE_L2",
+   "note": "为 HC-05 加入，早于 TD-L2"
+  },
+  {
+   "id": "AD-2",
+   "claims": [
+    "L2-2"
+   ],
+   "what": "H2Stream.front_progressive",
+   "cls": "MODEL_CHANGE",
+   "when": "BEFORE_L2",
+   "note": "为候选见证写的"
+  },
+  {
+   "id": "AD-3",
+   "claims": [
+    "L2-4"
+   ],
+   "what": "NgxNgx.uri_write",
+   "cls": "MODEL_CHANGE",
+   "when": "BEFORE_L2",
+   "note": "为这一现象手写"
+  },
+  {
+   "id": "AD-4",
+   "claims": [
+    "L2-1"
+   ],
+   "what": "TSL2.kw",
+   "cls": "PARAMETER",
+   "when": "IN_L2",
+   "note": "由已有定义算出的写出"
+  },
+  {
+   "id": "AD-5",
+   "claims": [
+    "L2-3"
+   ],
+   "what": "TSL2X.w_get_cl",
+   "cls": "PARAMETER",
+   "when": "IN_L2",
+   "note": "载荷，方法换成 GET"
+  },
+  {
+   "id": "AD-6",
+   "claims": [
+    "L2-2"
+   ],
+   "what": "cap = true 的对照",
+   "cls": "PARAMETER",
+   "when": "IN_L2",
+   "note": "已有参数的另一取值"
+  },
+  {
+   "id": "AD-7",
+   "claims": [
+    "L2-1",
+    "L2-2",
+    "L2-3",
+    "L2-4"
+   ],
+   "what": "TSL2B.Excess、Exact",
+   "cls": "INTERFACE",
+   "when": "IN_L2",
+   "note": "只改变陈述方式"
+  },
+  {
+   "id": "AD-8",
+   "claims": [
+    "L2-1"
+   ],
+   "what": "TSL2R.skip_sd 中对任意偏差 d 量化",
+   "cls": "PARAMETER",
+   "when": "IN_L2",
+   "note": "参数族上的量化，不是看到结果后选值"
+  }
+ ],
+ "adjustment_when": {
+  "BEFORE_L2": "早于 TD-L2，已在材料中",
+  "IN_L2": "TD-L2 中加入"
+ },
+ "retrospective_values": [
+  "PASS",
+  "PARTIAL",
+  "FAIL",
+  "NA"
+ ],
+ "retrospective": [
+  {
+   "claim": "L2-1",
+   "results": {
+    "IR-1": {
+     "value": "FAIL",
+     "decided": "RESEARCHER",
+     "note": "事实没有写前端是谁，nginx 是选出来的（v0.6 的 not_independent 已登记）"
+    },
+    "IR-2": {
+     "value": "PASS",
+     "decided": "FACT",
+     "note": "FA-1b，结果反推，登记为假设"
+    },
+    "IR-3": {
+     "value": "PASS",
+     "decided": "DEFAULT",
+     "note": "strict；MC-3 对所有 RFC Profile 成立"
+    },
+    "IR-4": {
+     "value": "PASS",
+     "decided": "RESEARCHER",
+     "note": "C-PAYLOAD"
+    },
+    "IR-5": {
+     "value": "PASS",
+     "decided": "FACT",
+     "note": "WRITER_GROUNDED"
+    },
+    "IR-6": {
+     "value": "PASS",
+     "decided": "DEFAULT",
+     "note": "C-CONN"
+    },
+    "IR-7": {
+     "value": "PASS",
+     "decided": "CONSTRAINT",
+     "note": "d 量化（AD-8）"
+    }
+   }
+  },
+  {
+   "claim": "L2-2",
+   "results": {
+    "IR-1": {
+     "value": "PARTIAL",
+     "decided": "RESEARCHER",
+     "note": "组件在 FA2-5 中点名，但用的是一般转换器"
+    },
+    "IR-2": {
+     "value": "NA",
+     "decided": "NA",
+     "note": "后端没有偏差"
+    },
+    "IR-3": {
+     "value": "PARTIAL",
+     "decided": "RESEARCHER",
+     "note": "选了 lenient，没有说明 strict 下结论是否相同"
+    },
+    "IR-4": {
+     "value": "PASS",
+     "decided": "RESEARCHER",
+     "note": "C2-PAYLOAD"
+    },
+    "IR-5": {
+     "value": "PASS",
+     "decided": "RESEARCHER",
+     "note": "REFERENCE，理由已登记"
+    },
+    "IR-6": {
+     "value": "PASS",
+     "decided": "DEFAULT",
+     "note": "C2-CONN"
+    },
+    "IR-7": {
+     "value": "PASS",
+     "decided": "CONSTRAINT",
+     "note": "cap 是已有参数（AD-6）"
+    }
+   }
+  },
+  {
+   "claim": "L2-3",
+   "results": {
+    "IR-1": {
+     "value": "NA",
+     "decided": "NA",
+     "note": "没有写方"
+    },
+    "IR-2": {
+     "value": "PASS",
+     "decided": "FACT",
+     "note": "FA3-1a，登记为假设"
+    },
+    "IR-3": {
+     "value": "PASS",
+     "decided": "DEFAULT",
+     "note": "strict"
+    },
+    "IR-4": {
+     "value": "PASS",
+     "decided": "RESEARCHER",
+     "note": "C3-PAYLOAD"
+    },
+    "IR-5": {
+     "value": "PASS",
+     "decided": "RESEARCHER",
+     "note": "REFERENCE，理由已登记"
+    },
+    "IR-6": {
+     "value": "PASS",
+     "decided": "DEFAULT",
+     "note": "C3-SAME"
+    },
+    "IR-7": {
+     "value": "PASS",
+     "decided": "CONSTRAINT",
+     "note": "载荷是参数（AD-5）"
+    }
+   }
+  },
+  {
+   "claim": "L2-4",
+   "results": {
+    "IR-1": {
+     "value": "PARTIAL",
+     "decided": "RESEARCHER",
+     "note": "组件点名（nginx），但写出是手写的（AD-3）"
+    },
+    "IR-2": {
+     "value": "NA",
+     "decided": "NA",
+     "note": "上游没有偏差"
+    },
+    "IR-3": {
+     "value": "NA",
+     "decided": "NA",
+     "note": "上游用 nginx 自己的解析，不是 Profile"
+    },
+    "IR-4": {
+     "value": "PASS",
+     "decided": "RESEARCHER",
+     "note": "C4-PAYLOAD"
+    },
+    "IR-5": {
+     "value": "PASS",
+     "decided": "FACT",
+     "note": "WRITER_GROUNDED，只在单元素写出集合上"
+    },
+    "IR-6": {
+     "value": "PASS",
+     "decided": "DEFAULT",
+     "note": "rd1 一次读"
+    },
+    "IR-7": {
+     "value": "PASS",
+     "decided": "CONSTRAINT",
+     "note": "没有看到结果后的改变"
+    }
+   }
+  }
+ ],
+ "retrospective_note": "规则可以一致地用在四项上：没有一项需要为规则修改登记。不一致集中在写方（IR-1：一项 FAIL、两项 PARTIAL）与 Profile 的选择（IR-3：一项 PARTIAL）。三项 MODEL_CHANGE 都早于 TD-L2，冻结时它们要么进入冻结的定义，要么被一个共同写方取代",
+ "decided_by": {
+  "FACT": "由事实、已有定理或写方的写出确定",
+  "DEFAULT": "取规则的默认值",
+  "RESEARCHER": "由研究者选择",
+  "CONSTRAINT": "规则是约束，不是选择点",
+  "NA": "不适用"
+ },
+ "freedom_note": "choices 是 IR-1–IR-6 中适用的选择点（IR-7 是约束）；by_fact、by_default、by_researcher 按 retrospective 的 decided 计；assumptions 是该报告的 AS 条数。这是计数，不是新的复杂度框架",
+ "evaluation": [
+  {
+   "id": "EVC-1",
+   "aspect": "FREEDOM",
+   "value": "HIGH",
+   "text": "四项合计 20 个选择点：10 个由研究者决定，4 个由事实或写方得到，6 个取规则默认"
+  },
+  {
+   "id": "EVC-2",
+   "aspect": "SPECIFIC_ASSUMPTIONS",
+   "value": "PARTIAL",
+   "text": "每项 4–5 条 AS，都登记了条件审查；没有一项因规则而需要新增假设"
+  },
+  {
+   "id": "EVC-3",
+   "aspect": "REPEATABILITY",
+   "value": "PARTIAL",
+   "text": "按 IR-1–IR-7，偏差、Profile 默认值、环境与数量来源可以重复得到；写方选择与载荷不能：另一位研究者可以合理地选不同的写方或载荷"
+  }
+ ],
+ "freeze": {
+  "question": "当前 TD-Σ 是否具备冻结并接受泛化评价的条件",
+  "answer": "NO",
+  "criteria": [
+   {
+    "id": "FZ-1",
+    "text": "观察层有共同的定理形式",
+    "status": "MET",
+    "refs": [
+     "TSL2B.l21_excess",
+     "TSL2B.l22_excess",
+     "TSL2B.l23_excess",
+     "TSL2B.l24_excess"
+    ]
+   },
+   {
+    "id": "FZ-2",
+    "text": "从观察到 SD 的一步有共同的结论",
+    "status": "PARTIAL",
+    "refs": [
+     "TSL2B.excess_refutes"
+    ],
+    "note": "交给 SC，按评审不作为 TD 的绝对阻塞项"
+   },
+   {
+    "id": "FZ-3",
+    "text": "写方有共享的抽象",
+    "status": "PARTIAL",
+    "refs": [
+     "ReqFwd.qwrite"
+    ],
+    "note": "qwrite 覆盖 2/4；H2Stream 的输出与 L2-3 的缺失没有覆盖"
+   },
+   {
+    "id": "FZ-4",
+    "text": "从历史材料实例化 Profile 的规则已写出并一致",
+    "status": "PARTIAL",
+    "refs": [],
+    "note": "IR-1–IR-7 已写出，回顾检查一致适用，但写方选择（IR-1）不能由事实确定"
+   },
+   {
+    "id": "FZ-5",
+    "text": "解释责任的边界已明确（请求方向）",
+    "status": "MET",
+    "refs": [],
+    "note": "boundary 与 scope；检查器核对每一部分"
+   }
+  ],
+  "blocking": [
+   "FZ-3",
+   "FZ-4"
+  ],
+  "why": "实例化规则已写出，但写方仍由研究者选择：冻结后另一位研究者用同一规则可能选出不同的写方与载荷，泛化评价测到的会是研究者的选择，不是理论",
+  "next": "冻结之前需要：写方选择规则能由事实确定（一份写方目录，每个写方写明适用的组件与配置），以及 H2Stream 的输出接到 qwrite（交给 SC，HO-5）"
+ },
+ "handoff": [
+  {
+   "id": "HO-1",
+   "from": "SM-1",
+   "text": "rloop 在一次读、不提前关闭时等于 mstream 的一般陈述"
+  },
+  {
+   "id": "HO-2",
+   "from": "SM-2",
+   "text": "be_mr 与 spec_view_mr 在不关闭的请求上一致"
+  },
+  {
+   "id": "HO-3",
+   "from": "SM-3",
+   "text": "Exec.spec 与 NgxReq.ngx_req 的关系"
+  },
+  {
+   "id": "HO-4",
+   "from": "SM-4",
+   "text": "be_mr (be_ngx lim) 与 ngx_mr lim early 的一般对应"
+  },
+  {
+   "id": "HO-5",
+   "from": "WL-2",
+   "text": "H2Stream 的输出与 ReqFwd.qwrite 之间的对应，使 L2-2 的参考数量可以由写方得到"
+  },
+  {
+   "id": "HO-6",
+   "from": "FZ-2",
+   "text": "Excess 到 SD 的一步推广到 ReqFwd 形状之外的成员（MH2 等）"
+  }
+ ],
+ "deferred": [
+  "TD-L2-III",
+  "扩大历史案例集",
+  "统一底层执行语义",
+  "完整实现精化",
+  "全部模型的 SD 对应",
+  "新的复杂度评价框架",
+  "L3"
+ ],
+ "freedom": [
+  {
+   "claim": "L2-1",
+   "choices": 6,
+   "by_fact": 2,
+   "by_default": 2,
+   "by_researcher": 2,
+   "assumptions": 5
+  },
+  {
+   "claim": "L2-2",
+   "choices": 5,
+   "by_fact": 0,
+   "by_default": 1,
+   "by_researcher": 4,
+   "assumptions": 4
+  },
+  {
+   "claim": "L2-3",
+   "choices": 5,
+   "by_fact": 1,
+   "by_default": 2,
+   "by_researcher": 2,
+   "assumptions": 4
+  },
+  {
+   "claim": "L2-4",
+   "choices": 4,
+   "by_fact": 1,
+   "by_default": 1,
+   "by_researcher": 2,
+   "assumptions": 5
+  }
+ ]
+}
