@@ -194,6 +194,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 输出记录与评价准备 TD-Σ v0.3（TDS51–TDS60） | 进行中（草稿 PR）：输出记录与两个入口、完整实例、C6、C7、C9 登记、IV 对应、HC-04、HC-07、HC-10 的模型解释；ET-VERDICT、ET-EXPLAIN 都 NOT_READY | [`td-sigma-v0.3.md`](td-sigma-v0.3.md) |
 | 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 进行中（草稿 PR）：IV 的 Leaves、Settled 接入 D1 记录（接口 CONDITIONAL，端到端 OPEN），示例结果未决；ET-VERDICT 提交包交 JD/JDC 预审；MI-1、MI-2 由 IV-V-A 研究 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
 | 具体实现验证 IV-III-C2（IV-F39–IV-F41、IV131–IV140） | 完成：调用者 `h1_process_demux` 有了独立的语义（缓冲区、偏移、删除、拥塞、对端关闭），任意有限运行都与一个请求结果一致（H8k10；完整内容只对完成的请求）；正文调用从 C 合同导出；调用最多五步返回；五种结束分开，资源退出是非确定性的过近似；标签机上有完整运行与其余各种结束的见证（H8k11）；H8k4 缩小为“C 循环的每一趟就是调用者的一步”；HAProxy 实现语义版本 0.5。下一步 IV-III-FINAL（闭合） | [`iv-hap-v5.md`](iv-hap-v5.md) |
+| 实际组件的语义对应 TD-Σ v0.5（TDS71–TDS80） | 进行中（草稿 PR）：IV 读方定理在同一内核中进入候选；写方 S0 待接入；ET-VERDICT-0.4 获 JD/JDC 有条件准入（AD-02） | [`td-sigma-v0.5.md`](td-sigma-v0.5.md) |
 | 具体实现验证 IV-III-FINAL（IV-F42–IV-F47、IV141–IV150） | 完成：HAProxy 阶段性闭合。资源退出命名并登记为过近似，正文合同的连接条件按来源分开；证明链、C 合同接口与剩余前提各汇总成一张表；解析完成的请求的接口 `Reports`、`QuietReports`、`Returned`，含原始字节与剩余输入的保证；每种正文、每种结束各有见证；HAProxy 实现语义版本 1.0。下一步 IV-IV | [`iv-hap-final.md`](iv-hap-final.md) |
 | 具体实现验证 IV-IV（IV-F48–IV-F50、IV151–IV160） | 完成：跨实现接口审计。输入与剩余字节、结束方式、增量解析、分段无关性、C 证明与可信前提逐项对照；同时引用两份语义的例子与检查；能力矩阵。IV 阶段性冻结：不启动 IV-V，由具体候选的需求按列出的条件重新打开 | [`iv-iv.md`](iv-iv.md) |
 | 独立评价基准 EB-I（EB01–EB10） | 交叉评审有条件通过，已按 EB-F01–F05 修订：既有要求的追踪，统计单元，候选无关的事实层格式，证据标准，角色与独立性，封存与生命周期，两级证据上限，检查程序与合成缺陷；`make check-eb` | [`eb-v1.md`](eb-v1.md) |
@@ -201,7 +202,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 独立评价基准 EB-II-B（EB21–EB30） | 交叉评审通过：两种主张的复核责任，确定程度与可靠性，未决原因，条件解释，区间规则，双编码设计与编码指南，一致性计算，冻结前审查 | [`eb-ii-b-v1.md`](eb-ii-b-v1.md) |
 | 独立评价基准 EB-II-C1（EB31–EB40） | 完成，已冻结（`eb-method/1`）：第三版证据格式与历史兼容，双编码实验预登记，统计分析计划，原文登记，合成材料演练，冻结清单 | [`eb-ii-c1-v1.md`](eb-ii-c1-v1.md) |
 | 独立评价基准 EB-II-C2（EB41–EB50） | 开发实验通过：可读材料范围（`eb-method/1.1`），第一份编码按原文重做，第二编码者隔离编码，承诺与揭盲，登记分析与三项事后分析，逐项分歧与争议登记；修正后的候选 `eb-method/1.2` | [`eb-ii-c2-v1.md`](eb-ii-c2-v1.md) |
-| 具体实现验证 IV-V-A（IV161–IV170） | 完成：按 TD-Σ 的需要重新打开两项。接受的请求严格消费输入（nginx、HAProxy）；nginx 接受的结果由字节流唯一决定，N8u2 缩小为拒绝的结果、HTTP/0.9 与结果的存在。请求写出（MI-3）、跳过字节的读取语义（MI-4）与同一连接上的多个请求都没有启动。IV 重新冻结 | [`iv-v-a.md`](iv-v-a.md) |
+| 具体实现验证 IV-V-A（IV161–IV170） | 完成：按 TD-Σ 的需要重新打开两项。接受的请求严格消费输入（nginx、HAProxy）；nginx 接受的结果由字节流唯一决定，N8u2 缩小为拒绝的结果、HTTP/0.9 与结果的存在。请求写出（MI-3）、跳过字节的读取语义（MI-4）与同一连接上的多个请求不在这一轮 | [`iv-v-a.md`](iv-v-a.md) |
 | 文献与理论定位审计 LR-I（LR01–LR10） | 有条件通过，整改 LR-F01–F06 已完成：命题、文献、对应关系与新颖性的登记，四份清单；`make check-lr` | [`lr-v1.md`](lr-v1.md) |
 | 编码、合同与服务的理论边界 LR-II-A（LR11–LR20） | 有条件通过，整改 LR-F07–F10 已完成：语义、蕴涵、对应、新颖性与决策的登记；下一步是核对 LC-31 与 verilith-http（LN-6）、具体操作族上的完备壳（LN-2）、可达历史合同的标准形式（LN-7） | [`lr-v2.md`](lr-v2.md) |
 | 与已有 HTTP 形式化工作的逻辑关系 LR-II-B（LR21–LR30） | 有条件通过，整改 LR-F11–F15 已完成：外部定理、对应、蕴涵、可信基与 LC-31 的裁决；与 Verilith 的比较到此结束，下一步是抽象解释与操作完备性（LN-2，LR-III-A） | [`lr-v3.md`](lr-v3.md) |
@@ -211,7 +212,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 保持解释能力的抽象 LR-IV-A（LR61–LR70） | 有条件通过，整改 LR-F32–F35 已完成：解释对象、保持的层次、Weak 与 Strong 的条件、事实依据、词汇压缩、解释冗余、八步检查与给 TD、JD、EB 的六条建议；通用元理论到此暂停，不开 LR-IV-B；下一步是对具体的 TD-Σ 候选做一次应用性评审（LN-18） | [`lr-v7.md`](lr-v7.md) |
 | LR-IV-A 的应用：TD-Σ v0.1 | 有条件通过，整改 LR-F36–F38 已完成：逐个成员的复用、必要区分与抽象，给 TD 的四条建议已裁决。LR 阶段性闭合，等 TD-Σ 下一版候选再按需启动（LN-18） | [`lr-v8.md`](lr-v8.md) |
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
+| 具体实现验证 IV-V-B（IV171–IV180、IV-F53、IV-F54，MI-3 S0） | 完成，状态 `CONDITIONAL`：nginx 写方的独立语义与 C 合同的连接，W1 以发送过程的前提为条件；机器证明、人工审查与可信前提分开。发送过程的 C 证明（S1）、声明长度（W2）、内容对应（W3）与 HAProxy 写方没有启动 | [`iv-v-b.md`](iv-v-b.md) |
 | HTTP 标准安全性 HS-II-A（HS11–HS20） | RFC 9112 发送方覆盖清单（含规范强度与“超集”项）、H1-v1 写方的覆盖审计、`RfcSends`、H1-v1 与 H1-v2 的对应、`Allowed` 在扩展域上的接受与唯一性、π 的忠实性、H1-v2 上的 `SelfDelim` 与 NO、剩余义务 HS-O1–HS-O6；交叉评审有条件通过，HS-F05–F09 已整改 | [`hs-ii-a-v1.md`](hs-ii-a-v1.md) |
+| HTTP 标准安全性 HS-II-B（HS21–HS30） | RFC 9110/9112 分帧条款清单（发送方与接收方两侧）、`theories/Grammar.v` 对 RFC ABNF 的逐条审计与四类区分、字节层规范发送方 `SpecSends`、覆盖定理、接收方分帧义务 `RfcReads` 与 `RfcFramesOn`、头部与报文结束位置的边界正确性、H1-v3 上的 NO 与非空性、新增义务 HS-O7–HS-O8；`scripts/check-hs.sh` | [`hs-ii-b-v1.md`](hs-ii-b-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

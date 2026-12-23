@@ -677,6 +677,7 @@
 | `docs/iv-hap-final.md` | IV-III-FINAL 报告：HAProxy 的适用范围、证明链、C 合同接口、剩余可信前提、非空性、对外接口与版本基线 |
 | `docs/iv-iv.md` | IV-IV 报告：nginx 与 HAProxy 实现语义的接口对照、同时引用的例子、能力矩阵与重新打开的条件 |
 | `docs/iv-v-a.md` | IV-V-A 报告：接受的请求严格消费输入（两个实现），nginx 接受的结果与字节到达方式无关；给使用者的引用清单与剩余限制 |
+| `docs/iv-v-b.md` | IV-V-B 报告：nginx 写方语义 S0，组装、发送尝试与实际写出的区分，连接前提 MI3-P1，证据分级与引用清单 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
@@ -685,6 +686,7 @@
 | `implementations/nginx/bridge/IVNgxHand.v`、`implementations/nginx/bridge/IVNgxHandPES.v` | IV24–IV30：单次调用、分派与列表组合的对应定理，`HandP`、`hand_contract`、`local_contracts_h`；`nh_pes_h` |
 | `implementations/nginx/e2e/HandLink.v` | IV24、IV25、IV28、IV29：一体化内核中三个处理函数的合同（读法在 `SemHand.v`）与连接模型合并，得到 `hand_contract_c` 与连接级证据 |
 | `implementations/nginx/model/SpecTarget.v` | IV32–IV34：请求行解析函数的指针标出的原始 target（`TargetP`），与输入历史、分隔符、调用方缓冲区的关系 |
+| `implementations/nginx/model/SpecUpstream.v` | IV171–IV177：nginx 写给上游的字节，组装 `Assembles`、连接前提 `Sends`、分段 `w1`、发送机器 `UStep`；与 C 合同的连接在 `Verif_pcr_writer.v`；见 `docs/iv-v-b.md` |
 | `implementations/nginx/bridge/IVNgxTarget.v`、`implementations/nginx/bridge/IVNgxTargetConn.v`、`implementations/nginx/bridge/IVNgxTargetPES.v` | IV33、IV35–IV40：`target_contract`、URI 与 target 的关系、`local_contracts_t`；连接级证据；`nh_pes_t` |
 | `implementations/nginx/model/SpecHostCheck.v` | IV42：请求行 Host 检查的程序侧关系 `HostP`，被调函数的合同 `HostCheck`，指针的位置 `host_seg` |
 | `implementations/nginx/model/SpecProcessHost.v`、`implementations/nginx/proofs/ngx_http_process_host-proof/`、`implementations/nginx/clight/ngx_http_process_host-proof/` | IV45、IV46：`ngx_http_process_host` 的六种结局、VST 合同与证明、C 副本 |

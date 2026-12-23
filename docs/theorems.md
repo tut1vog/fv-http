@@ -2810,6 +2810,17 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSIV.reads_no_skip` | 这样的记录中每条读都停在消耗的末尾 | — |
 | `TSIV.one_two_messages`、`TSIV.one_one_message` | 同一份读记录，写方边界不同，答案相反 | — |
 
+## 同一内核的 IV 对应 TD-Σ v0.5（TDS72、TDS73）
+
+见 [`td-sigma-v0.5.md`](td-sigma-v0.5.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSIVLink.chain` | 有 Leaves、Consumes、Settled 的读方：接受链与字节对应、唯一，执行入口的判断是 MT1 的回答 | 接受链读到流的末尾；写方边界 |
+| `TSIVLink.ngx_chain` | 同上，nginx 的读方 | Calls；固定配置；IV 的可信前提 |
+| `TSIVLink.hap_chain` | 同上，HAProxy 的读方 | IncOk、QuietOk；QuietReports |
+| `TSIV.consumes_reads` | 有 Consumes 时接受链就是 Reads 记录 | — |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
@@ -2987,6 +2998,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSSend.hs_h1v2c_nonvacuous` | 只用 chunked、含块长 `002`、扩展、last-chunk `00`、带 OWS 的 Host 与 trailer 的两跳合规执行，严格读法取出两条且无走私 | 具体实例 |
 | `HSSend.hs_h1v2x_nonvacuous` | 同上但声明 `gzip, chunked`：分帧层见证，内容不是 gzip 数据 | 具体实例 |
 
+## HTTP 标准安全性 HS-II-B（HS21–HS30）
+
+见 [`hs-ii-b-v1.md`](hs-ii-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSSpec.field_line_split`、`HSSpec.lines_fields` | 字段行在首个冒号处切开，得到的字段对满足 `xfield_ok`，重新序列化就是原行 | 行匹配 `field_line` |
+| `HSSpec.hdline_inj`、`HSSpec.hdlines_inj` | 不含 LF、以 CRLF 结束的行终点唯一；到第一个空行为止的各行唯一确定 | 各行非空且不含 LF |
+| `HSSpec.size_ext_split`、`HSSpec.cbody_unique` | 块长行的切分唯一；chunked 正文的内容、trailer 与终点唯一 | `CBody` |
+| `HSSpec.spec_sends_covered` | 每个规范发送方报文都是 H1-v2（`RfcSends`）的写入，字节相同 | `SpecSends` |
+| `HSSpec.rfc_reads_frames` | 强义务 `RfcReads` 蕴含只在给定输入集上要求、且不绑定正文表示的弱义务 `RfcFramesOn` | `RfcReads` |
+| `HSSpec.spec_end_framed`、`HSSpec.spec_end` | 满足 RFC 分帧义务的接收方在规范报文后接任意字节时，每次接受都在报文末尾停下 | `SpecSends`、`RfcFramesOn` |
+| `HSSpec.hs_reduction_reader` | 写入非空、接收方空输入不取请求且在写入末尾停下时，该域上为 NO（不经过 `Allowed`） | 三条前提 |
+| `HSSpec.hs_h1v3_no`、`hs_h1v3_not_yes` | H1-v3 域（规范发送方 × 义务接收方）上的 NO | H1-v3 域 |
+| `HSSpec.hs_h1v3_nonvacuous` | 两跳、每跳两条 GET 的合规执行，接收方取出两条且无走私 | 具体实例 |
+
 ## 具体实现验证 IV-III-C1（IV121–IV130）
 
 见 [`iv-hap-v4.md`](iv-hap-v4.md)。这些文件不加载 fv-http 的参考解析器、手写模型与候选。不修改任何冻结定义。
@@ -3048,6 +3075,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `IVSettled.accepted_reading`、`IVSettled.reading_fun` | 每个接受的请求就是它的字节流的读法 `Reading`，读法至多一个 | 单次调用的合同 `Calls`；延长后的流仍由字节组成 |
 | `IVSettled.ngx_settled` | 相容输入上的两次接受，观察与正文相同，停在同一个字节 | `Calls` |
 | `IVSettled.ngx_settled_models` | 函数模型上，对每个固定的配置成立 | 头部处理函数的表 `RunTable` |
+
+## 具体实现验证 IV-V-B（IV171–IV180）
+
+见 [`iv-v-b.md`](iv-v-b.md)。`SpecUpstream` 在 `implementations/nginx/model/`，不加载 fv-http；`Verif_pcr_writer` 在 `ngx_http_proxy_create_request-proof` 单元中。不修改 IV 1.0 的定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Verif_pcr_writer.body_pcr_writer` | 函数返回 `NGX_OK` 时，`u->request_bufs` 处的缓冲区链是组装好的请求：头部，后接请求体的各个缓冲区 | `body_pcr` 的前提；调用者拥有请求体的字节，每个在 [0,255] 内，数据从 `start` 开始 |
+| `Verif_pcr_writer.req_chain_bytes`、`Verif_pcr_writer.bytes_at_exact` | 链中每个数都在 [0,255] 内；范围内的列表由内存表示唯一确定 | 头部的范围由 `body_pcr` 的前提推出，请求体的是合同前提 |
+| `Verif_pcr_writer.reinit_data` | 重试时把 `pos` 设回 `start`，得到原来的缓冲区 | 数据从 `start` 开始 |
+| `SpecUpstream.w1`、`SpecUpstream.w1_bounds` | 连接上的字节是完整请求首尾相接，每段非空，最后至多一个没有写完；写成区间 | `Sends`（MI3-P1）；组装结果来自成功的组装 |
+| `SpecUpstream.w1_all` | 区间恰好覆盖整条流 | 同上；每次尝试都写完 |
+| `SpecUpstream.ustar_sends` | 从源码读出的发送机器，每条连接都满足 MI3-P1 | 机器与 C 一致靠人工审查 |
+| `SpecUpstream.next_needed`、`SpecUpstream.length_free` | 去掉 MI3-P1 的第三部分，分段不成立；分段不涉及声明长度 | 见证 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
