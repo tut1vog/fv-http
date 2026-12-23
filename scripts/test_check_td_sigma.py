@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10, REPORT11 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10, self.report11 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10, REPORT11
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10, self.report11))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -812,6 +812,54 @@ class Defects(unittest.TestCase):
     def test_l2a_report_silent(self):
         self.report9 = self.report9.replace("C3-SAME", "C3-x")
         self.assertIn("td-sigma-l2-ii-a.md: does not name C3-SAME", self.errors())
+
+    # TD-L2-II-B
+    def lb(self):
+        return self.reg["l2-ii-b"]
+
+    def test_l2b_tasks(self):
+        self.lb()["tasks"].pop()
+        self.assertIn("l2-ii-b: the tasks are not TDL2-21 .. TDL2-30", self.errors())
+
+    def test_l2b_condition_unclassified(self):
+        self.lb()["elements"][0]["conditions"].pop("C-CONN")
+        self.assertIn("l2-ii-b elements L2-1: not each condition of the report once", self.errors())
+
+    def test_l2b_condition_as_observation(self):
+        self.lb()["elements"][1]["conditions"]["C2-CONN"] = "OBSERVATION"
+        self.assertIn("l2-ii-b elements L2-2 C2-CONN: an observation is computed, not a condition", self.errors())
+
+    def test_l2b_observation_not_theorem(self):
+        self.lb()["elements"][2]["observation"] = ["TSL2B.Excess"]
+        self.assertIn("l2-ii-b elements L2-3: the observation TSL2B.Excess is not a theorem", self.errors())
+
+    def test_l2b_execution_without_correspondence(self):
+        self.lb()["correspondences"] = [x for x in self.lb()["correspondences"] if x["from"] != "NgxNgx.rd1"]
+        self.assertIn("l2-ii-b correspondences: the execution NgxNgx.rd1 has no registered correspondence", self.errors())
+
+    def test_l2b_correspondence_not_theorem(self):
+        self.lb()["correspondences"][0]["ref"] = "ReqFwd.be_mr"
+        self.assertIn("l2-ii-b SC-1: ReqFwd.be_mr is not a theorem", self.errors())
+
+    def test_l2b_shared_not_all(self):
+        self.lb()["abstractions"][0]["used_by"].pop()
+        self.assertIn("l2-ii-b AB-1: shared, but not by every claim", self.errors())
+
+    def test_l2b_sd_mismatch(self):
+        self.lb()["sd"][1]["status"] = "SAME_INSTANCE"
+        self.assertIn("l2-ii-b sd L2-2: SAME_INSTANCE is not the SD status of its assessment", self.errors())
+
+    def test_l2b_freeze_too_early(self):
+        self.lb()["freeze"]["answer"] = "YES"
+        self.assertIn("l2-ii-b freeze: ready exactly when every criterion is met", self.errors())
+
+    def test_l2b_met_without_refs(self):
+        self.lb()["freeze"]["criteria"][0]["refs"] = []
+        self.assertIn("l2-ii-b FZ-1: no references", self.errors())
+
+    def test_l2b_report_silent(self):
+        self.report11 = self.report11.replace("SM-2", "SM-x")
+        self.assertIn("td-sigma-l2-ii-b.md: does not name SM-2", self.errors())
 
     # TD-L2-R1
     def r1(self):

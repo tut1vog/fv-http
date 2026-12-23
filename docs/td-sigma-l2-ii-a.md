@@ -387,7 +387,7 @@ PARTIAL。解释方法可以复用：同一报告结构、同一检查、同一�
 - E：`PARTIAL`。解码一步有源码依据，与来源无关；写方与解码是读源码的手写模型，没有 C 证明
 - G：`NOT_TESTED`
 - 来源：FA4-1 `REPORTED`；FA4-2a `OBSERVED`；FA4-2b `REPORTED`；5 项 AS 都是 `EXTERNAL_ASSUMPTION`
-- 与 SD 1.0：MC4-1 `OBSERVATION_ONLY`（`NgxNgx.pair_ngx_ngx_x`）。ngx_front_x 这一类写方满足与 SD 同形的前缀性质（pair_ngx_ngx_x，安全的一侧）；带变量的见证用 rd1 陈述，没有写成 SD 形式的反例，nginx 对 nginx 也不是 TS-Σ 成员
+- 与 SD 1.0：MC4-1 `SHAPE_ONLY`（`TSL2B.l24_shape`、`TSL2B.excess_refutes`、`NgxNgx.pair_ngx_ngx_x`）。TD-L2-II-B 补上了 SD 形状的反例：见证的这一条写出由 nginx 后端（be_ngx）读出两条请求，所以只含这一写出的类不满足 Refine.NoSmuggle（TSL2B.l24_shape）。这是成员之外的系统，类也只有一个写出；ngx_front_x 一类写方满足同形的前缀性质（pair_ngx_ngx_x，安全的一侧）。nginx 对 nginx 不是 TS-Σ 成员，所以不是 SD 结论
 - 整改：TDL2-F06：MC4-2 原描述为对所有不带变量的 nginx 配置成立，并登记带变量为必要条件，超出 pair_ngx_ngx_x 的量化范围（ngx_front_x）；改为安全一侧结论，M3 降为 M2
 
 ### 复用的度量

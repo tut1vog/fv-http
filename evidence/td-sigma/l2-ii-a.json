@@ -1977,11 +1977,13 @@
    "sd": [
     {
      "ref": "MC4-1",
-     "status": "OBSERVATION_ONLY",
+     "status": "SHAPE_ONLY",
      "refs": [
+      "TSL2B.l24_shape",
+      "TSL2B.excess_refutes",
       "NgxNgx.pair_ngx_ngx_x"
      ],
-     "note": "ngx_front_x 这一类写方满足与 SD 同形的前缀性质（pair_ngx_ngx_x，安全的一侧）；带变量的见证用 rd1 陈述，没有写成 SD 形式的反例，nginx 对 nginx 也不是 TS-Σ 成员"
+     "note": "TD-L2-II-B 补上了 SD 形状的反例：见证的这一条写出由 nginx 后端（be_ngx）读出两条请求，所以只含这一写出的类不满足 Refine.NoSmuggle（TSL2B.l24_shape）。这是成员之外的系统，类也只有一个写出；ngx_front_x 一类写方满足同形的前缀性质（pair_ngx_ngx_x，安全的一侧）。nginx 对 nginx 不是 TS-Σ 成员，所以不是 SD 结论"
     }
    ],
    "fixes": [

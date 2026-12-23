@@ -22,7 +22,7 @@
 From Stdlib Require Import List Arith.
 From Stdlib Require String.
 From FvHttp Require Import Bytes Spec.
-From FvHttp Require CompStream CompInst Refine ReqFwd BodyDev Pair Kettle NgxReq NgxNgx H2Msg H2Trans H2Stream TSL2 TSL2X.
+From FvHttp Require Exec CompStream CompInst Refine ReqFwd BodyDev Pair Kettle NgxReq NgxNgx H2Msg H2Trans H2Stream TSL2 TSL2X.
 Import ListNotations.
 Import String.StringSyntax.
 Open Scope string_scope.
@@ -108,3 +108,21 @@ Proof.
   apply (excess_refutes _ _ 3 [TSL2.kw]); [exact (Forall_cons _ (proj1 TSL2.kw_front) (Forall_nil _))|].
   exact (proj1 l21_excess).
 Qed.
+
+(** L2-4 in the same shape: the one write of the witness, read by nginx's
+    back end ([ReqFwd.be_ngx]), already refutes [NoSmuggle] for the class
+    that holds only this write.  This is the SD shape on a system outside
+    the TS-Σ members, not SD of a member. *)
+Theorem l24_shape : ~ Refine.NoSmuggle (fun w => w = NgxNgx.uri_write) (ReqFwd.be_ngx NgxNgx.lim0).
+Proof.
+  apply (excess_refutes _ _ 4 [NgxNgx.uri_write]); [repeat constructor|].
+  unfold Excess. vm_compute. auto.
+Qed.
+
+(** [ReqFwd.be_mr] drops the close flag.  On the bytes of L2-1 and L2-3
+    the strict parser does not close after the first request, so the
+    common statement loses nothing there. *)
+Theorem l21_l23_open :
+  match Exec.spec strict x_l21 with OAccept _ _ c => c | _ => true end = false /\
+  match Exec.spec strict TSL2X.w_get_cl with OAccept _ _ c => c | _ => true end = false.
+Proof. split; vm_compute; reflexivity. Qed.

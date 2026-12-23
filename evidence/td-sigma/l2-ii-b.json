@@ -1,0 +1,686 @@
+{
+ "schema": "td-sigma-l2-ii-b/1",
+ "note": "TD-L2-II-B（TDL2-21–TDL2-30）：整理与比较已有的四项机制解释，判断已有局部理论能共享多少。不扩大历史案例集，不进入 TD-L2-III，不预设统一执行语言，不读封存材料，不改 EVAL 材料与 JDC 1.2",
+ "tasks": [
+  {
+   "id": "TDL2-21",
+   "status": "DONE",
+   "text": "完成 F05–F09",
+   "where": "#600（b24f0ac、a73a03d）"
+  },
+  {
+   "id": "TDL2-22",
+   "status": "DONE",
+   "text": "汇总四项主张实际使用的 Profile 定义与语义",
+   "where": "profiles"
+  },
+  {
+   "id": "TDL2-23",
+   "status": "DONE",
+   "text": "区分组件行为、环境条件、案例输入和观察结果",
+   "where": "elements"
+  },
+  {
+   "id": "TDL2-24",
+   "status": "DONE",
+   "text": "区分底层模型差异与解释接口差异",
+   "where": "interfaces、differences"
+  },
+  {
+   "id": "TDL2-25",
+   "status": "DONE",
+   "text": "比较三种执行语义之间已有的语义对应关系",
+   "where": "correspondences"
+  },
+  {
+   "id": "TDL2-26",
+   "status": "DONE",
+   "text": "审查四项解释中已有的共同抽象",
+   "where": "abstractions；TSL2B"
+  },
+  {
+   "id": "TDL2-27",
+   "status": "DONE",
+   "text": "登记共同抽象保留和损失的数学信息",
+   "where": "information"
+  },
+  {
+   "id": "TDL2-28",
+   "status": "DONE",
+   "text": "审查机制解释与 SD 1.0 的现有对应程度",
+   "where": "sd；TSL2B.excess_refutes、l21_sd、l24_shape"
+  },
+  {
+   "id": "TDL2-29",
+   "status": "DONE",
+   "text": "重新评价候选理论的简洁性、复用性及专用程度",
+   "where": "evaluation"
+  },
+  {
+   "id": "TDL2-30",
+   "status": "DONE",
+   "text": "决定当前 TD-Σ 是否具备冻结并接受泛化评价的条件",
+   "where": "freeze"
+  }
+ ],
+ "kinds": {
+  "PROFILE": "读方的 HTTP/1.1 Profile",
+  "PARSER": "单条请求的解析语义",
+  "DEVIATION": "读方对 RFC 的偏差",
+  "WRITER": "写方（前端）模型",
+  "READER": "读方（后端）模型",
+  "EXECUTION": "连接上的执行函数",
+  "PROPERTY": "安全性质"
+ },
+ "profiles": [
+  {
+   "ref": "Spec.strict",
+   "kind": "PROFILE",
+   "used_by": [
+    "L2-1",
+    "L2-3"
+   ]
+  },
+  {
+   "ref": "Spec.lenient",
+   "kind": "PROFILE",
+   "used_by": [
+    "L2-2"
+   ]
+  },
+  {
+   "ref": "Exec.spec",
+   "kind": "PARSER",
+   "used_by": [
+    "L2-1",
+    "L2-2",
+    "L2-3"
+   ],
+   "note": "L2-4 的上游用 nginx 自己的解析 NgxReq.ngx_req"
+  },
+  {
+   "ref": "NgxReq.ngx_req",
+   "kind": "PARSER",
+   "used_by": [
+    "L2-1",
+    "L2-4"
+   ],
+   "note": "L2-1 里是前端读客户端请求，L2-4 里还是上游读方"
+  },
+  {
+   "ref": "BodyDev.be_xspec",
+   "kind": "DEVIATION",
+   "used_by": [
+    "L2-1",
+    "L2-3"
+   ],
+   "note": "带内容偏差的读方；偏差由 BodyDev.bd_skip 给出"
+  },
+  {
+   "ref": "ReqFwd.be_spec",
+   "kind": "READER",
+   "used_by": [
+    "L2-1",
+    "L2-3"
+   ]
+  },
+  {
+   "ref": "ReqFwd.be_ngx",
+   "kind": "READER",
+   "used_by": [
+    "L2-4"
+   ]
+  },
+  {
+   "ref": "Pair.ngx_fwd",
+   "kind": "WRITER",
+   "used_by": [
+    "L2-1"
+   ],
+   "note": "nginx 的转发模型，有 C 合同（v0.6 的 CX-1）"
+  },
+  {
+   "ref": "H2Stream.front_progressive",
+   "kind": "WRITER",
+   "used_by": [
+    "L2-2"
+   ],
+   "note": "一般的逐步转发转换器，参数是 H2Msg.p_loose 与 H2Trans.t_base"
+  },
+  {
+   "ref": "NgxUri.ngx_norm",
+   "kind": "WRITER",
+   "used_by": [
+    "L2-4"
+   ],
+   "note": "路径解码"
+  },
+  {
+   "ref": "NgxNgx.uri_write",
+   "kind": "WRITER",
+   "used_by": [
+    "L2-4"
+   ],
+   "note": "把解码结果放进请求行的写出，手写"
+  },
+  {
+   "ref": "ReqFwd.be_stream",
+   "kind": "EXECUTION",
+   "used_by": [
+    "L2-1",
+    "L2-3"
+   ]
+  },
+  {
+   "ref": "Stream.stream",
+   "kind": "EXECUTION",
+   "used_by": [
+    "L2-2"
+   ]
+  },
+  {
+   "ref": "NgxNgx.rd1",
+   "kind": "EXECUTION",
+   "used_by": [
+    "L2-4"
+   ],
+   "note": "NgxNgx.ngx_rd 的一次读"
+  },
+  {
+   "ref": "CompStream.mstream",
+   "kind": "EXECUTION",
+   "used_by": [
+    "L2-1",
+    "L2-2",
+    "L2-3",
+    "L2-4"
+   ],
+   "note": "TD-L2-II-B 起四项都在它上面陈述（TSL2B）"
+  },
+  {
+   "ref": "Refine.NoSmuggle",
+   "kind": "PROPERTY",
+   "used_by": [
+    "L2-1",
+    "L2-4"
+   ],
+   "note": "MPAIR、MDEV 成员的 SD；L2-4 只用到形状"
+  },
+  {
+   "ref": "TSCand.SD",
+   "kind": "PROPERTY",
+   "used_by": [
+    "L2-1"
+   ]
+  }
+ ],
+ "element_classes": {
+  "COMPONENT": "组件行为（Profile 应表达的局部行为）",
+  "ENVIRONMENT": "环境与执行条件",
+  "INPUT": "案例输入",
+  "OBSERVATION": "观察结果（由执行算出，不作条件）"
+ },
+ "elements": [
+  {
+   "claim": "L2-1",
+   "conditions": {
+    "C-BACK": "COMPONENT",
+    "C-FRONT": "COMPONENT",
+    "C-INPUT": "ENVIRONMENT",
+    "C-PAYLOAD": "INPUT",
+    "C-CONN": "ENVIRONMENT"
+   },
+   "observation": [
+    "TSL2B.l21_common",
+    "TSL2B.l21_excess"
+   ]
+  },
+  {
+   "claim": "L2-2",
+   "conditions": {
+    "C2-FRONT": "COMPONENT",
+    "C2-BACK": "COMPONENT",
+    "C2-PAYLOAD": "INPUT",
+    "C2-CONN": "ENVIRONMENT"
+   },
+   "observation": [
+    "TSL2B.l22_excess"
+   ]
+  },
+  {
+   "claim": "L2-3",
+   "conditions": {
+    "C3-PROXY": "COMPONENT",
+    "C3-SERVER": "COMPONENT",
+    "C3-PAYLOAD": "INPUT",
+    "C3-SAME": "ENVIRONMENT"
+   },
+   "observation": [
+    "TSL2B.l23_excess"
+   ],
+   "note": "观察是代理一跳读出两条，属于机制；主张的后果（响应与缓存）不在任何一类里"
+  },
+  {
+   "claim": "L2-4",
+   "conditions": {
+    "C4-READ": "COMPONENT",
+    "C4-NORM": "COMPONENT",
+    "C4-WRITE": "COMPONENT",
+    "C4-BACK": "COMPONENT",
+    "C4-PAYLOAD": "INPUT"
+   },
+   "observation": [
+    "TSL2B.l24_common",
+    "TSL2B.l24_excess"
+   ],
+   "note": "C4-READ 是前端读客户端请求的组件行为；连接条件没有单列，是 rd1 一次读的固定设置"
+  }
+ ],
+ "elements_note": "条件按 v06 与 l2-ii-a 的条件逐条分类。四项共同的结构是：写方组件、读方组件（或读方偏差）、固定载荷、单条连接；观察都由执行算出，没有一项写成条件",
+ "interfaces": [
+  {
+   "claim": "L2-1",
+   "model": "nginx 转发模型 Pair.ngx_fwd；带偏差 cl0_all 的 strict 读方",
+   "reader": "ReqFwd.be_mr",
+   "view": "(方法, 目标, 内容)",
+   "close": "DROPPED",
+   "schedule": "ONE_STRING",
+   "control": "RFC 后端（BodyDev.rfc_bdev）"
+  },
+  {
+   "claim": "L2-2",
+   "model": "HTTP/2 逐步转发转换器 H2Stream.front_progressive；lenient 读方",
+   "reader": "CompInst.spec_view_mr",
+   "view": "(方法, 目标, 内容)",
+   "close": "KEPT",
+   "schedule": "ONE_STRING",
+   "control": "同一消息、cap = true"
+  },
+  {
+   "claim": "L2-3",
+   "model": "带偏差 cl0_methods [GET] 的 strict 读方；strict 服务器",
+   "reader": "ReqFwd.be_mr",
+   "view": "(方法, 目标, 内容)",
+   "close": "DROPPED",
+   "schedule": "ONE_STRING",
+   "control": "strict 服务器（be_spec）"
+  },
+  {
+   "claim": "L2-4",
+   "model": "nginx 路径解码与手写写出；默认配置的 nginx 上游",
+   "reader": "NgxNgx.ngx_mr",
+   "view": "(方法, 目标, 内容)",
+   "close": "KEPT",
+   "schedule": "ONE_READ",
+   "control": null
+  }
+ ],
+ "interface_values": {
+  "close": [
+   "KEPT",
+   "DROPPED"
+  ],
+  "schedule": [
+   "ONE_STRING",
+   "ONE_READ",
+   "READS"
+  ]
+ },
+ "differences": [
+  {
+   "id": "DF-1",
+   "kind": "MODEL",
+   "text": "写方各不相同：nginx 转发模型、HTTP/2 转换器、手写的解码写出。没有共享的写方抽象",
+   "claims": [
+    "L2-1",
+    "L2-2",
+    "L2-3",
+    "L2-4"
+   ]
+  },
+  {
+   "id": "DF-2",
+   "kind": "MODEL",
+   "text": "解析不同：L2-1–L2-3 用 Exec.spec，L2-4 的上游用 NgxReq.ngx_req",
+   "claims": [
+    "L2-1",
+    "L2-2",
+    "L2-3",
+    "L2-4"
+   ]
+  },
+  {
+   "id": "DF-3",
+   "kind": "INTERFACE",
+   "text": "be_mr 把关闭标志一律置为 false，spec_view_mr 与 ngx_mr 保留它：同一字节上 be_stream 可能比 Stream.stream 多读",
+   "claims": [
+    "L2-1",
+    "L2-2",
+    "L2-3",
+    "L2-4"
+   ]
+  },
+  {
+   "id": "DF-4",
+   "kind": "INTERFACE",
+   "text": "L2-4 原来用 ngx_rd 的读调度（rloop），其余用整串；在 rd1 的一次读上两者一致只在实例上证明（TSL2B.l24_common）",
+   "claims": [
+    "L2-4"
+   ]
+  },
+  {
+   "id": "DF-5",
+   "kind": "INTERFACE",
+   "text": "原来的四个见证分别用 be_stream、Stream.stream、rd1 陈述；在 mstream 上可以统一（TSL2B），这是陈述方式的差异，不是模型差异",
+   "claims": [
+    "L2-1",
+    "L2-2",
+    "L2-3",
+    "L2-4"
+   ]
+  }
+ ],
+ "correspondences": [
+  {
+   "id": "SC-1",
+   "from": "ReqFwd.be_stream",
+   "to": "CompStream.mstream",
+   "ref": "ReqFwd.be_stream_mstream",
+   "scope": "GENERAL"
+  },
+  {
+   "id": "SC-2",
+   "from": "Stream.stream_fuel",
+   "to": "CompStream.mstream",
+   "ref": "CompInst.spec_view_mstream",
+   "scope": "GENERAL",
+   "note": "只看 (方法, 目标, 内容)"
+  },
+  {
+   "id": "SC-3",
+   "from": "Stream.stream",
+   "to": "CompStream.mstream",
+   "ref": "CompInst.stream_is_mstream",
+   "scope": "GENERAL",
+   "note": "完整请求"
+  },
+  {
+   "id": "SC-4",
+   "from": "NgxNgx.ngx_rd",
+   "to": "CompSched.rloop",
+   "ref": "NgxNgx.ngx_rd_rloop",
+   "scope": "GENERAL"
+  },
+  {
+   "id": "SC-5",
+   "from": "NgxNgx.rd1",
+   "to": "CompStream.mstream",
+   "ref": "TSL2B.l24_common",
+   "scope": "FIXED_INSTANCE",
+   "note": "只在 L2-4 的写出上"
+  }
+ ],
+ "missing": [
+  {
+   "id": "SM-1",
+   "text": "rloop 在一次读、不提前关闭时等于 mstream 的一般陈述没有证明（SC-5 只是实例）"
+  },
+  {
+   "id": "SM-2",
+   "text": "be_mr 与 spec_view_mr 在没有关闭的请求上一致的一般陈述没有证明（DF-3）"
+  },
+  {
+   "id": "SM-3",
+   "text": "Exec.spec 与 NgxReq.ngx_req 在 L2-4 的字节上的关系没有证明（DF-2）"
+  }
+ ],
+ "abstractions": [
+  {
+   "id": "AB-1",
+   "name": "消息读方与 Excess/Exact",
+   "refs": [
+    "CompStream.mstream",
+    "TSL2B.Excess",
+    "TSL2B.Exact"
+   ],
+   "used_by": [
+    "L2-1",
+    "L2-2",
+    "L2-3",
+    "L2-4"
+   ],
+   "status": "SHARED",
+   "note": "四个见证都写成 Excess mr fuel x n：读方读出的请求多于写方的 n 条；有对照的三项写成 Exact。TD-L2-II-A 时没有，这一轮用已有的对应（SC-1–SC-5）补上"
+  },
+  {
+   "id": "AB-2",
+   "name": "内容偏差 BodyDev",
+   "refs": [
+    "BodyDev.be_xspec",
+    "BodyDev.BodyDev"
+   ],
+   "used_by": [
+    "L2-1",
+    "L2-3"
+   ],
+   "status": "PARTIAL"
+  },
+  {
+   "id": "AB-3",
+   "name": "前缀性质 Refine.NoSmuggle",
+   "refs": [
+    "Refine.NoSmuggle",
+    "TSL2B.excess_refutes"
+   ],
+   "used_by": [
+    "L2-1",
+    "L2-4"
+   ],
+   "status": "PARTIAL",
+   "note": "只对 ReqFwd 的写出与后端成立；L2-2 的写方不是 qwrite"
+  },
+  {
+   "id": "AB-4",
+   "name": "HTTP/1.1 解析 Exec.spec",
+   "refs": [
+    "Exec.spec"
+   ],
+   "used_by": [
+    "L2-1",
+    "L2-2",
+    "L2-3"
+   ],
+   "status": "PARTIAL"
+  },
+  {
+   "id": "AB-5",
+   "name": "写方抽象",
+   "refs": [],
+   "used_by": [],
+   "status": "MISSING",
+   "note": "三种写方没有共同的定义；冻结时这是主要的缺口"
+  }
+ ],
+ "information": [
+  {
+   "id": "IN-1",
+   "abstraction": "AB-1",
+   "info": "读出的请求数与顺序",
+   "status": "RETAINED"
+  },
+  {
+   "id": "IN-2",
+   "abstraction": "AB-1",
+   "info": "每条请求的方法、目标与内容",
+   "status": "RETAINED"
+  },
+  {
+   "id": "IN-3",
+   "abstraction": "AB-1",
+   "info": "字段列表与完整请求",
+   "status": "LOST",
+   "note": "视图只有三项；SC-3 保留完整请求，但四项的共同陈述没有用它"
+  },
+  {
+   "id": "IN-4",
+   "abstraction": "AB-1",
+   "info": "连接关闭",
+   "status": "LOST",
+   "note": "be_mr 置为 false（DF-3）；L2-1、L2-3 的字节上 strict 读第一条请求时不关闭（TSL2B.l21_l23_open），所以这两项没有因此多读",
+   "refs": [
+    "TSL2B.l21_l23_open"
+   ]
+  },
+  {
+   "id": "IN-5",
+   "abstraction": "AB-1",
+   "info": "停止的原因（拒绝或等待更多字节）",
+   "status": "LOST"
+  },
+  {
+   "id": "IN-6",
+   "abstraction": "AB-1",
+   "info": "读调度（分几次读到）",
+   "status": "LOST",
+   "note": "L2-4 的 ngx_rd 有，共同陈述只取一次读"
+  },
+  {
+   "id": "IN-7",
+   "abstraction": "AB-1",
+   "info": "写方意图的请求数 n",
+   "status": "LOST",
+   "note": "n 是陈述时给的，不是由写方模型算出；只有在 ReqFwd 的写出上，excess_refutes 用 length ws 把它接上"
+  },
+  {
+   "id": "IN-8",
+   "abstraction": "AB-1",
+   "info": "响应方向与缓存",
+   "status": "LOST",
+   "note": "L2-3 的后果；TD 目前只对请求方向负解释责任"
+  },
+  {
+   "id": "IN-9",
+   "abstraction": "AB-1",
+   "info": "对系统的量化（所有写出、所有连接）",
+   "status": "LOST",
+   "note": "每项是固定实例；量化在 NoSmuggle（AB-3）里"
+  }
+ ],
+ "sd": [
+  {
+   "claim": "L2-1",
+   "status": "SAME_INSTANCE",
+   "refs": [
+    "TSL2R.skip_sd",
+    "TSL2B.l21_sd"
+   ],
+   "via_excess": true
+  },
+  {
+   "claim": "L2-2",
+   "status": "OBSERVATION_ONLY",
+   "refs": [],
+   "via_excess": false,
+   "note": "Excess 成立，但写方是 HTTP/2 转换器，不是 qwrite，excess_refutes 用不上；MH2 成员的 SD 用的是另一模型"
+  },
+  {
+   "claim": "L2-3",
+   "status": "NONE",
+   "refs": [],
+   "via_excess": false,
+   "note": "没有对目标的推导；代理一跳的 Excess 是机制"
+  },
+  {
+   "claim": "L2-4",
+   "status": "SHAPE_ONLY",
+   "refs": [
+    "TSL2B.l24_shape"
+   ],
+   "via_excess": true,
+   "note": "只含见证写出的类、nginx 后端：成员之外的系统"
+  }
+ ],
+ "sd_note": "excess_refutes 是这一轮唯一的一般结论：在 ReqFwd 的写出与后端上，Excess 推出 NoSmuggle 不成立。所以观察到 SD 的一步，只要系统是这种形状就是机械的；L2-2 缺的是写方形状，L2-3 缺的是后果本身",
+ "evaluation": [
+  {
+   "id": "EV-1",
+   "aspect": "SIMPLICITY",
+   "value": "PARTIAL",
+   "text": "四项都可以用同一个陈述（Excess，有对照时加 Exact）表达；但写方需要三种模型，其中一个是手写的"
+  },
+  {
+   "id": "EV-2",
+   "aspect": "REUSE",
+   "value": "PARTIAL",
+   "text": "比 TD-L2-II-A 提高：观察层有共同的定理形式，SD 的一步在 ReqFwd 形状上共享；写方与解析没有复用"
+  },
+  {
+   "id": "EV-3",
+   "aspect": "SPECIFICITY",
+   "value": "HIGH",
+   "text": "BodyDev 是为 HC-05 加入的，H2Stream 是为候选见证写的，NgxNgx.uri_write 是为这一现象写的：写方与偏差仍是按案例造的"
+  }
+ ],
+ "evaluation_values": [
+  "YES",
+  "PARTIAL",
+  "NO",
+  "LOW",
+  "HIGH"
+ ],
+ "freeze": {
+  "question": "当前 TD-Σ 是否具备冻结并接受泛化评价的条件",
+  "answer": "NO",
+  "criteria": [
+   {
+    "id": "FZ-1",
+    "text": "观察层有共同的定理形式",
+    "status": "MET",
+    "refs": [
+     "TSL2B.l21_excess",
+     "TSL2B.l22_excess",
+     "TSL2B.l23_excess",
+     "TSL2B.l24_excess"
+    ]
+   },
+   {
+    "id": "FZ-2",
+    "text": "从观察到 SD 的一步有共同的结论",
+    "status": "PARTIAL",
+    "refs": [
+     "TSL2B.excess_refutes"
+    ],
+    "note": "只在 ReqFwd 的写出与后端上"
+   },
+   {
+    "id": "FZ-3",
+    "text": "写方有共享的抽象，冻结的是定义而不是三个案例模型",
+    "status": "UNMET",
+    "refs": []
+   },
+   {
+    "id": "FZ-4",
+    "text": "从历史材料实例化 Profile 的参数规则已写出",
+    "status": "UNMET",
+    "refs": [],
+    "note": "怎样从报告选写方、偏差、载荷，目前是每项手工决定"
+   },
+   {
+    "id": "FZ-5",
+    "text": "解释责任的边界已明确（请求方向）",
+    "status": "PARTIAL",
+    "refs": [],
+    "note": "IN-8 登记了边界，但还没有作为冻结规则写出"
+   }
+  ],
+  "why": "冻结现在会冻结三个按案例写的写方模型，而且实例化规则不存在；独立评价能检验的只是这四个模型能否套到新案例上，而不是一套 Profile 的泛化能力",
+  "next": "最小的下一步：写出写方的共同接口（写出字节与写方意图的请求数，ReqFwd.qwrite 是一个候选），把 H2Stream 与 NgxNgx.uri_write 的写出接到它上面，再写出实例化规则与请求方向的边界；这三项满足后再考虑冻结"
+ },
+ "deferred": [
+  "TD-L2-III",
+  "扩大历史案例集",
+  "统一执行语言",
+  "大规模元理论",
+  "响应与缓存语义"
+ ]
+}
