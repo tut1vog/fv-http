@@ -34,8 +34,8 @@
    "id": "RQ-03",
    "task": "JD05",
    "kind": "PROOF",
-   "statement": "解释集合由评价方的事实语义派生，候选不提供读取规则。否则按事实查答案的候选可以解释一切。",
-   "test": "候选只收到不带事实与标签的执行记录",
+   "statement": "执行判定任务（ET-VERDICT）中，解释集合由评价方的事实语义派生，候选不提供读取规则。否则按事实查答案的候选可以解释一切。历史解释任务（ET-EXPLAIN）另按 RQ-23。",
+   "test": "ET-VERDICT 中候选只收到不带事实与标签的执行记录",
    "procedure": "MET",
    "material": "PARTIAL",
    "owner": "EVAL",
@@ -304,7 +304,89 @@
     "scripts/jd_eval.py",
     "scripts/test_jd_eval.py"
    ]
+  },
+  {
+   "id": "RQ-23",
+   "task": "JD-D02（OQ-10）",
+   "kind": "DESIGN",
+   "statement": "历史解释任务（ET-EXPLAIN）中，候选经冻结的统一适配程序获得审核过的机制事实。准入：适配程序及其参数选择规则在接触封存评价材料之前冻结；不输入案例标识、预期结果、评价标签与逐案例专属规则；组件身份只用于绑定事先登记的组件语义，不作答案索引；输入事实有可追溯的证据来源；对未知事实可以返回未决；ET-VERDICT 与 ET-EXPLAIN 的成绩分别报告，不合并为综合覆盖率。已公开并用于设计的开发案例登记既往接触，不追溯声称盲评。没有执行级能力的系统级候选在 ET-VERDICT 登记为不适用，并列出因此不能支持的指标。",
+   "test": "适配程序的冻结散列早于封存材料的启封；闭包审计不含案例标识与标签；两类成绩分列",
+   "procedure": "UNMET",
+   "material": "UNMET",
+   "owner": "JD",
+   "refs": [
+    "OQ-10",
+    "RQ-03",
+    "MTAdmit.oracle_passes",
+    "docs/jdc-contract-v1.md",
+    "docs/jd-eb-decisions-v1.md"
+   ]
+  },
+  {
+   "id": "RQ-24",
+   "task": "JD-D03（OQ-11、OQ-14）",
+   "kind": "DESIGN",
+   "statement": "解释证据分四类登记并同时公布：原始主张解释的 E（事实独立；EB 记作 E_certified）与 E_apart（另要求来源家族独立），附加条件解释的 E_cond 与 E_cond_apart。E_apart ⊆ E，E_cond_apart ⊆ E_cond。E 与 E_apart 保留主评价地位；条件解释不提高原始主张的强解释覆盖率。同时公布 D、同源解释数与共同来源家族的分布，不得只选表现较好的一项。",
+   "test": "四个键都出现在每份统计中；包含关系逐单元核对",
+   "procedure": "UNMET",
+   "material": "UNMET",
+   "owner": "JD、EB",
+   "refs": [
+    "OQ-11",
+    "OQ-14",
+    "docs/jdc-contract-v1.md",
+    "docs/jd-eb-decisions-v1.md"
+   ]
+  },
+  {
+   "id": "RQ-25",
+   "task": "JD-D04（OQ-11）",
+   "kind": "DESIGN",
+   "statement": "同源事实进入 E 须通过事实独立性审计：机制事实与结论依据没有事实依赖重叠；机制事实有独立于目标结论的语义；不是结论的重新表述；组件、版本、配置与系统范围相符；标注同源情况与审核状态。通过审计的同源证据不因同源而获得独立实现保证，不计入 E_apart（G-SAME 的适用范围，jdc-contract/1.2）。",
+   "test": "同源单元逐项登记五项审计；E_apart 中没有同源单元",
+   "procedure": "UNMET",
+   "material": "UNMET",
+   "owner": "JD、EB",
+   "refs": [
+    "OQ-11",
+    "RQ-02",
+    "docs/jdc-contract-v1.md",
+    "docs/jd-eb-decisions-v1.md"
+   ]
+  },
+  {
+   "id": "RQ-26",
+   "task": "JD-D05（OQ-12、OQ-13）",
+   "kind": "DESIGN",
+   "statement": "历史编码区分读方的边界决定与其他事实。只有读方认定报文已经结束才能确定报文终点 m；处理一部分后停止、提前关闭连接或来源没有说明时，不能确定 m：Q-END 记 UNKNOWN，不以最后消费位置替代 m，不从停止推断一致或分歧，Q-CROSS 按自身证据判断。读方没有取走报文时：完整执行已知则两个目标都不成立（JDDomain.none_read）；只有双方对长度的预期，不能作 Q-END 成立的依据；系统的存在性主张缺执行证据时，单元留在分母中、目标未决。单条执行不满足 Q-END，不能否定系统中存在满足它的其他执行。D1 的定义不变。",
+   "test": "EB 的编码规则与未决原因；EU-08、EU-39、EU-06 的复核",
+   "procedure": "PARTIAL",
+   "material": "PARTIAL",
+   "owner": "JD、EB",
+   "refs": [
+    "OQ-12",
+    "OQ-13",
+    "JDDomain.none_read",
+    "JDDomain.declared_hidden",
+    "docs/jd-eb-decisions-v1.md"
+   ]
+  },
+  {
+   "id": "RQ-27",
+   "task": "JD-D06（OQ-14）",
+   "kind": "DESIGN",
+   "statement": "条件解释 F ∧ C ⊨ Q 与无条件解释 F ⊨ Q 分列，前者不升级为后者。条件 C 的准入五项：SEMANTICS（可在目标结论之外定义）、GROUND（有可审核的事实或规范依据）、NON_CIRCULAR（不直接假定待证结论）、SATISFIABLE（F ∧ C 可满足）、SCOPE（写明是否改变原主张适用的系统、执行集合或环境）。原始主张本身含条件时，保留原始量词与范围，计入原始主张解释；为补足证据而新增的条件计入 E_cond 或 E_cond_apart。条件解释的分母与原始主张相同，单独报告。",
+   "test": "每个条件单元逐项登记五项；条件单元不进入 E 与 E_apart",
+   "procedure": "UNMET",
+   "material": "UNMET",
+   "owner": "JD、EB",
+   "refs": [
+    "OQ-14",
+    "RQ-24",
+    "docs/jdc-contract-v1.md",
+    "docs/jd-eb-decisions-v1.md"
+   ]
   }
  ],
- "revision": "2026-12-22：交叉评审 JD-F01–F05。RQ-04、RQ-05、RQ-10 改写，RQ-20 至 RQ-22 新增；原文见 git 历史（9451ea8）。"
+ "revision": "2026-12-22：交叉评审 JD-F01–F05。RQ-04、RQ-05、RQ-10 改写，RQ-20 至 RQ-22 新增；原文见 git 历史（9451ea8）。 2026-12-23：研究负责人裁决 OQ-10 至 OQ-14（PR 555）。RQ-03 限于 ET-VERDICT，RQ-23 至 RQ-27 新增；原文见 git 历史（2acbf4d）。"
 }
