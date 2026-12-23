@@ -435,6 +435,10 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 11. [`hs-iv-c1-v1.md`](hs-iv-c1-v1.md)：HS-IV-C1 报告。第 1 节是响应事件与请求身份，第 2 节是临时响应、最终响应与处理完成的区分及条款依据，第 3 节是事件顺序不变量与「答复先于提交」的见证，第 4 节是 §9.3 两支义务与 HS-F34 的对照表（含「已解决一半」说法的撤回），第 5 节是观察映射，第 6、7 节是与 HS-IV-B 的双向对应、观察集合相等与不变量迁移，第 9 节是三个二值结论、规范依据表与剩余义务，第 13 节是 HS-F46–F50 的整改表。定理从 `theories/HSResp.v` 的 `LStep`、`l_resp_ord`、`l_committed_consumed`、`hs_resp_no` 读起。
 12. [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md)：HS-IV-C2 报告。第 1 节是头部完成阶段与 HS-O17 的关闭，第 4 节是「放弃正文」这个动作，第 5 节是 §9.3 作为协议条件以及「这是不是把安全条件塞进域定义」的回答，第 9 节是第四个二值结论（带 §9.3 为 NO、不带为 YES）与走私见证的逐步说明，第 10 节是规范依据与剩余义务。定理从 `theories/HSKeep.v` 的 `KStep`、`k_boundary`、`hs_keep_no`、`hs_keep_yes` 读起。
 10. [`hs-iv-b-v1.md`](hs-iv-b-v1.md)：HS-IV-B 报告。第 1 节是 `Spec.Req`、`Allowed`、`Exec.spec`、`ReqFwd.be_spec` 的准确关系，第 2 节是 soundness 与 completeness 的量化范围与前提，第 3 节是「关系允许的」与「函数选择的」的逐维对照，第 4 节是以协议关系为准入条件的执行语义，第 5 节是「定义没有预设结论」的三条证据，第 6、7 节是与冻结域的对应与关系域上的安全定理，第 8 节是第二个二值结论、HS-O16 的处理与 HS-IV-C 计划。定理从 `theories/HSRel.v` 的 `RelRfc`、`ProtoRel`、`rel_rfc_iff`、`rel_rfc_unique`、`hs_rel_no` 读起。
+
+### 语义对应 SC
+
+1. [`sc-i-v1.md`](sc-i-v1.md)：SC-I 报告。第 0 节是结论，第 1 节是结果矩阵，第 2 节是共同的观察映射，第 3–6 节逐项对应 L2-1 到 L2-4，第 8 节是观察语义保持审查，第 9 节是 HS 复用，第 10 节是原因归属，第 12 节是路线裁决与三个研究问题的回答。定理从 `theories/SCPair.v` 的 `SD10`、`core_both`、`sdpair_sd10_incomparable` 读起，再读 `theories/SCHS.v` 的 `sc07_cover`、`sc07_nogo` 与 `theories/SCL2.v` 的 `sc01_iff`、`sc07_attribution`。
 <!-- END entry guide-paths -->
 
 

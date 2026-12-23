@@ -3291,6 +3291,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSKeep.ks_bad_not_strict` | 同一个状态在 §9.3 之下不可达 | §9.3 |
 | `HSKeep.hs_keep_93_necessary` | 第四个二值结论：带 §9.3 为 NO，不带为 YES | 上面两条 |
 | `HSKeep.hs_keep_no_expect` | 安全结论不依赖 Expect 等待条件（满足它的子域上照旧成立） | 同 `hs_keep_no` |
+
+## 语义对应 SC-I（SC01–SC10）
+
+见 [`sc-i-v1.md`](sc-i-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SCPair.core_both`、`SCPair.core_both_sys` | 在写方类 `W` 上忠实的后端同时满足 `TSCand.SD_pair` 与 SD 1.0 | `faithful_on W be` |
+| `SCPair.sdpair_not_sd10`、`SCPair.sd10_not_pair`、`SCPair.sdpair_sd10_incomparable` | 一般 PAIR 系统空间上 `SD_pair` 与 SD 1.0（经 `HSDomain.pi`）互不蕴含 | 具体反例；MPAIR、MDEV 可构造子域未审 |
+| `SCL2.sc01_iff`、`SCL2.sc01_both` | L2-1 见证上 SD 1.0 边界违例当且仅当偏差跳过 POST /x 的内容（违例与行为属性的等价）；跳过时两谓词同时失败 | 固定输入、任意偏差 |
+| `SCL2.sc01_family`、`SCL2.sc01_rfc_family`、`SCL2.sc04_safe_family` | 安全侧的 SD 1.0 族结论 | 写方类上的忠实性 |
+| `SCL2.sc02_violation`、`SCL2.sc02_capped_safe`、`SCL2.sc03_proxy_violation`、`SCL2.sc03_server_safe`、`SCL2.sc04_violation`、`SCL2.sc04_violation_ngx` | L2-2、L2-3、L2-4 的 SD 1.0 实例结论 | 固定实例 |
+| `SCHS.spec_suffix` | RFC 接收方留下的剩余字节是输入的后缀 | `spec q x = OAccept r rest c` |
+| `SCHS.sc07_cover`、`SCHS.sc07_transfer`、`SCHS.sc07_transfer_pi` | 写方是 `SpecSends`、后端在 `ProtoRecv` 的局部执行被一跳 `ProtoExec` 执行精确覆盖，由 `hs_proto_no` 得 SD 1.0 安全 | 协议合规子域 |
+| `SCHS.sc07_nogo`、`SCHS.sc07_writer_or_reader`、`SCL2.sc07_attribution` | 违例观察不被当前 `ProtoExec` 中任何执行产生；四个见证的归因 | 只到当前冻结域 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

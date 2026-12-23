@@ -52,6 +52,8 @@ flowchart TD
     PF -->|复用：Safe、Violation、LEM、DNE| MT
     HS["HTTP 标准安全性 HS<br/>H_RFC、π、HSYes/HSNo"] -->|已证：hs_h1v2_no（H1-v2 域）、hs_h1_reduction| H
     A -->|复用：Allowed、req_unique、qser_roundtrip| HS
+    SC["语义对应 SC<br/>SD_pair ⇄ SD 1.0、HS 复用"] -->|已证：sdpair_sd10_incomparable、core_both、sc01_iff| H
+    HS -->|复用：hs_proto_no（sc07_cover、sc07_transfer）| SC
 <!-- END entry architecture-graph -->
 ```
 
@@ -265,6 +267,8 @@ flowchart TD
 | 形式化协议关系 `Spec.Req` → 执行级 SD 1.0 边界，无附加安全条件（HS-IV-B） | 已证（关系域 `RelExec`，接收方可非确定、可每次换 profile）：`HSRel.rel_of_iff`、`HSRel.rel_rfc_iff`、`HSRel.rel_rfc_unique`、`HSRel.rel_rfc_boundary`、`HSRel.hs_rel_no`、`HSRel.hs_rel_nonvacuous`；与冻结域的对应：`HSRel.proto_exec_in_rel`、`HSRel.rel_in_proto`、`HSRel.robs_rexec_of`；反面：`HSRel.rel_model_permits_violation` | `theories/HSRel.v` | 生命周期覆盖（HS-O3、HS-O12 余项）、`Spec.Profile` 是否穷尽 RFC 容错许可（HS-O9 收窄后）、字段值与 close 标志的对应（HS-O16a） |
 | 分帧义务 → 逻辑消费边界与执行级 SD 1.0 边界（HS-III-D） | 已证（H1-v8 执行域，含任意预读）：`HSCons.framing_gives_obligations`、`HSCons.c_boundary`、`HSCons.c_consumed_exact`、`HSCons.c_reuse_body_read`、`HSCons.hs_h1v8_no` | `theories/HSCons.v` | 实现的逻辑消费是否由其分帧判定决定（HS-O15）、与物理读指针的对应（HS-O14）、响应方向与关闭竞争（HS-O3 余项、HS-O12 余项） |
 | 请求归属义务 + 逻辑消费义务 → 执行级 SD 1.0 边界（HS-III-C） | 已证（H1-v7 与更宽的 H1-v7On 执行域，含交付延迟与中止）：`HSConn.claims_commits_complete_on`、`HSConn.z_boundary_on`、`HSConn.z_consumed_exact`、`HSConn.hs_h1v7_on_no`、`HSConn.hs_h1v7_no`；反面：`HSConn.claim_without_consume_violates` | `theories/HSConn.v` | 消费义务两个方向的规范依据（HS-O10b、HS-O10c）、逻辑消费与物理读取的对应（HS-O14）、响应方向与关闭竞争（HS-O3 余项、HS-O12 余项） |
+| TD-Σ 成员谓词 `SD_pair` ⇄ SD 1.0（SC-I） | 已证：一般 PAIR 系统空间上互不蕴含（`SCPair.sdpair_sd10_incomparable`），共同充分核心（`SCPair.core_both`）；L2-1 实例上边界违例与跳过行为双向（`SCL2.sc01_iff`） | `theories/SCPair.v`、`theories/SCL2.v` | MPAIR、MDEV 可构造子域上的关系（SC-O2） |
+| 局部 PAIR 执行 → HS 冻结协议执行（SC-I） | 已证（协议合规子域）：`SCHS.sc07_cover`、`SCHS.sc07_transfer_pi`；违例观察不在当前 `ProtoExec` 中：`SCHS.sc07_nogo` | `theories/SCHS.v` | TD 写方类与 `SpecSends` 的包含（SC-O1）、关系型接收方（SC-O4） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
