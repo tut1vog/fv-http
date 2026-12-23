@@ -120,3 +120,69 @@
 | `TSEval.D1.system_out` | 没有执行记录时，TD-α v1.0 的 Guaranteed 判定回答两个目标都不发生 | decideAlpha 为 Guaranteed |
 | `TSEval.Pair.rfc_pair_out`、`TSEval.Pair.cl0_pair_out` | 两跳问题的两个方向：RFC 后端不可能，cl0_all 偏差后端可能 | — |
 
+
+<!-- entry results-main 1206 -->
+- **TD-Σ v0.3：输出记录与评价准备（TDS51–TDS60）。** 候选现在在 EF-D1 上计算自己的输出：对一个问题与一个评价对象，`TSOut.Out.explain` 给出每个成员是否适用、说了什么、依据哪条定理，或为什么未决，以及执行级、系统级与整族三个判断。执行入口只收匿名执行并检查合法性，系统入口只收 TD-α 证据（仍需要运行），两类判断分开，两者都回答时不会相反（执行级可以回答而系统级未决）。计算出的判断就是 v0.2 中的结果，冲突不可达；九个完整实例由 `vm_compute` 在原始输入上算出，检查器在输入上重算目标。按 LE-27 复用 LR 的三项模型见证（PR #579），HC-04、HC-07、HC-10 由只有安全保证升为模型解释，只在模型内。C6 登记六项事实的来源、版本、等级与方向，EF-PAIR 的回答都是条件结论；C9 审计中 EF-PAIR 因参数同源、研究域在已知结论后选定、事实取得过程而不具备独立评价资格（标签决定答案本身不作否定理由）；IV 证据适用性审查完成，没有一条已证明的对应。ET-VERDICT 与 ET-EXPLAIN 分别判为 NOT_READY，不进入正式预审。见 [`td-sigma-v0.3.md`](td-sigma-v0.3.md)。
+
+<!-- entry results-proved 1311 -->
+- TDS51–TDS54（TD-Σ v0.3）：可计算的输出记录、两个入口与它们的分开，判断与 TSEval 结果的等价，无冲突，九个完整实例。全部不含公理。
+
+<!-- entry roadmap-done 2008 -->
+| 输出记录与评价准备 TD-Σ v0.3（TDS51–TDS60） | 进行中（草稿 PR）：输出记录与两个入口、完整实例、C6、C7、C9 登记、IV 对应、HC-04、HC-07、HC-10 的模型解释；ET-VERDICT、ET-EXPLAIN 都 NOT_READY | [`td-sigma-v0.3.md`](td-sigma-v0.3.md) |
+
+<!-- entry limitations-scope 3332 -->
+- **输出记录（TD-Σ v0.3）**：只覆盖 EF-D1；MSD 的判断不计算，记录不保留它的回答；系统入口是依赖运行的系统证据入口，原生系统评价没有；EF-PAIR 不具备独立评价资格，后端偏差是同源事实；IV 的组件语义与 TD-Σ 的事实之间没有已证的对应；HC-04、HC-07、HC-10 的模型解释依赖未合入的 PR #579，三个成员没有评价接口。见 [`td-sigma-v0.3.md`](td-sigma-v0.3.md) 第 11 节。
+
+<!-- entry architecture-relations 6976 -->
+| 匿名执行或 TD-α 证据 → TD-Σ 的输出记录（TD-Σ v0.3） | 定理：`TSOut.Out.explain_correct`、`TSOut.Out.explain_iff`、`TSOut.Out.exec_sys_consistent`、`TSOut.Out.explain_exec_refuses` | `theories/TSOut.v`、`evidence/td-sigma/v03.json` | 去标识化记录到 `JDDomain.exec` 的对应；MSD 的判定 |
+
+<!-- entry guide-paths 8164 -->
+18. [`td-sigma-v0.3.md`](td-sigma-v0.3.md)：TD-Σ v0.3 报告，候选怎样算出自己的输出。第 2 节是输出记录，第 4 节是完整实例，第 5、6 节是事实与独立性登记。定理从 `theories/TSOut.v` 的 `Out.explain` 与 `Out.explain_correct` 读起。
+
+<!-- entry theorems-lines 3321 -->
+
+## 输出记录 TD-Σ v0.3（TDS51–TDS54）
+
+见 [`td-sigma-v0.3.md`](td-sigma-v0.3.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSOut.legalb_spec`、`TSOut.Out.explain_exec_refuses` | 合法性可判定；执行入口恰好拒绝不合法的输入 | — |
+| `TSOut.Out.step_said`、`TSOut.Out.step_complete`、`TSOut.Out.sd_not_kept` | 记录中的每一个回答都是成员真正说的话；MT1、MTDB、MTDA 的回答都进入记录，MSD 的不进入 | — |
+| `TSOut.Out.explain_correct`、`TSOut.Out.explain_iff` | 计算出的判断就是 TSEval.D1 的结果；从不是冲突 | — |
+| `TSOut.Out.v_exec_no_sys`、`TSOut.Out.v_sys_no_rec`、`TSOut.Out.exec_sys_consistent` | 执行判断与系统判断分开计算，两者都回答时相同；`TSOut.Out.exec_without_sys`：一个回答、另一个未决是可能的 | — |
+| `TSOut.Out.out_skip2` 等九个实例 | 原始输入上的完整记录 | `out_system` 等需要 decideAlpha 的判定 |
+
+<!-- entry results-main 1206 -->
+- **TD-Σ v0.4：实际候选能力与独立证据对应（TDS61–TDS70）。** 第一次接上已证明的独立组件语义：IV 的 `Leaves`（接受之后剩下的是输入的末尾）与 `Settled`（接受与到达方式无关）逐字重述在 `TSIV` 中。读方接受连成的 D1 读记录合法、执行入口接受它，这一点不用 IV（`TSIV.reads_legal`）；满足 `Leaves` 时记录中的读就是流上的接受（`TSIV.reads_bytes`）；满足 `Settled` 时同一输入上的完整记录只有一份（`TSIV.reads_unique`，不保证存在）。HAProxy 两条都有（QuietReports 的运行），nginx 只有 `Leaves`（N8u2）。接口对应是 CONDITIONAL（参数化证明加文本对应），端到端的实现对应是 OPEN。对实际组件，Q-CROSS、Q-END 的答案取决于写方报文边界，它没有独立来源，所以从独立事实到候选判断的示例结果是未决；缺的 IV 定理登记为 MI-1 至 MI-4。四项模型解释中只有 HC-05 能经候选接口表达。ET-VERDICT 的提交包（EF-D1 匿名执行判定子候选）已整理，评价方的记录经评价方自己的投影进入执行入口，补上的消费终点不改变判断（`TSET.verdict_pairs`），交 JD/JDC 预审。见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md)。
+
+<!-- entry results-proved 1311 -->
+- TDS66、TDS69（TD-Σ v0.4）：接受连成的 D1 读记录合法并被执行入口接受；满足 `Leaves` 时与流的字节对应（没有它时不成立）；满足 `Settled` 时完整记录唯一；`Reads` 只覆盖读完整个输入的执行；两个由写方边界决定答案的例子。TDS-F30：评价方记录上的判断只看读的 (s, m)。全部不含公理。
+
+<!-- entry roadmap-done 2008 -->
+| 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 进行中（草稿 PR）：IV 的 Leaves、Settled 接入 D1 记录（接口 CONDITIONAL，端到端 OPEN），示例结果未决；ET-VERDICT 提交包交 JD/JDC 预审；MI-1、MI-2 由 IV-V-A 研究 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
+
+<!-- entry limitations-scope 3332 -->
+- **独立证据（TD-Σ v0.4）**：IVBoth.v 不在本仓库的构建中，`Leaves`、`Settled` 是逐字重述；没有机械化代入；写方边界没有来源，对实际组件的判断未决；`Reads` 只覆盖读完整个输入的执行，记录的存在性没有证明；接受连成的记录不能表示跳过字节的读；nginx 的记录不唯一（N8u2）；定义闭包审计是文本上的。见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md) 第 8 节。
+
+<!-- entry architecture-relations 6976 -->
+| IV 的接受（Leaves、Settled）→ D1 读记录 → TD-Σ 的执行入口（TD-Σ v0.4） | 定理：`TSIV.reads_legal`、`TSIV.reads_bytes`、`TSIV.reads_unique`、`TSIV.reads_explained` | `theories/TSIV.v`、`evidence/td-sigma/v04.json` | 每次接受消耗字节（MI-1）；nginx 的分段无关性（MI-2，N8u2）；写方边界（MI-3） |
+
+<!-- entry guide-paths 8164 -->
+19. [`td-sigma-v0.4.md`](td-sigma-v0.4.md)：TD-Σ v0.4 报告，独立的组件语义能让候选多说什么。第 2 节是 IV 的对应与缺的定理，第 3 节是从独立事实到判断的示例。定理从 `theories/TSIV.v` 的 `reads_legal` 读起。
+
+<!-- entry theorems-lines 3321 -->
+
+## 独立证据 TD-Σ v0.4（TDS66、TDS69）
+
+见 [`td-sigma-v0.4.md`](td-sigma-v0.4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSIV.reads_legal`、`TSIV.reads_explained` | 读方的接受连成合法的 D1 读记录，执行入口接受它 | 每次接受消耗字节；写方首尾相接写完整条流 |
+| `TSIV.reads_bytes` | 第 i 条读 (s, m, c) 是流上从第 s 个字节起的接受，剩下第 c 个字节起的输入 | `Leaves`（没有它时不成立：`TSIV.jump_legal_not_bytes`） |
+| `TSIV.reads_unique` | 同一输入上的两份完整记录相同 | `Settled`（只用到它蕴含的 `Determined`） |
+| `TSIV.reads_scope` | `Reads` 的记录读完整个输入 | — |
+| `TSET.exec_verdict`、`TSET.verdict_pairs` | 合法执行上的判断是 MT1 的回答，只看写方报文和读的 (s, m) | 执行合法 |
+| `TSIV.reads_no_skip` | 这样的记录中每条读都停在消耗的末尾 | — |
+| `TSIV.one_two_messages`、`TSIV.one_one_message` | 同一份读记录，写方边界不同，答案相反 | — |

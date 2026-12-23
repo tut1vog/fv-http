@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """Tests of scripts/check-td-sigma.py: each defect put into the registries is reported."""
-import copy, importlib.util, os, unittest
+import copy, importlib.util, json, os, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -577,6 +577,192 @@ class Defects(unittest.TestCase):
     def test_v02_fix_missing(self):
         self.reg["v02"]["review_fixes"].pop()
         self.assertIn("TDS-F16 .. TDS-F21", self.errors())
+
+    # TD-Σ v0.3
+    def oi(self, i):
+        return next(x for x in self.reg["v03"]["instances"] if x["id"] == i)
+
+    def test_v03_instance_wrong_verdict(self):
+        self.oi("OI-1")["v_all"] = "V_ANSWER false"
+        e = self.errors()
+        self.assertIn("v03 OI-1: v_all is V_ANSWER false, the target recomputed on the input gives V_ANSWER true", e)
+        self.assertIn("v03 OI-1: v_all is not the verdict of its entries", e)
+
+    def test_v03_instance_input_changed(self):
+        self.oi("OI-4")["input"]["rd"][0][2] = 11
+        e = self.errors()
+        self.assertIn("v03 OI-4: the input is not JDDomain.agree", e)
+        self.assertIn("v03 OI-4: the input is not a legal execution of D1", e)
+
+    def test_v03_instance_entry_not_in_statement(self):
+        self.oi("OI-4")["entries"][1] = {"who": "E_TDB", "applies": True, "said": None, "basis": None, "reason": "R_SILENT"}
+        e = self.errors()
+        self.assertIn("v03 OI-4: the entry of E_TDB is not the one recomputed on the input", e)
+        self.assertIn("does not have En E_TDB true (Unsaid R_SILENT)", e)
+
+    def test_v03_instance_refused_legal(self):
+        self.oi("OI-6")["input"]["rd"] = [[0, 10, 10]]
+        self.assertIn("v03 OI-6: the input is legal, it is not refused", self.errors())
+
+    def test_v03_instance_conflict(self):
+        x = self.oi("OI-8")
+        x["entries"][0] = {"who": "E_T1", "applies": True, "said": True, "basis": "B_T1_EXACT", "reason": None}
+        x["v_all"] = "V_CONFLICT"
+        self.assertIn("v03 OI-8: a conflict is unreachable", self.errors())
+
+    def test_v03_basis_not_constructor(self):
+        self.reg["v03"]["record"]["bases"].pop()
+        self.assertIn("the bases are not the constructors", self.errors())
+
+    def test_v03_fact_unconditional(self):
+        f = next(f for f in self.reg["v03"]["facts"] if f["id"] == "C6-CL0-BE")
+        f["conclusion"] = "UNCONDITIONAL"
+        self.assertIn("G-SAME does not support LOWER", self.errors())
+
+    def test_v03_fact_uncovered(self):
+        self.reg["v03"]["facts"] = [f for f in self.reg["v03"]["facts"] if f["fact"] != "F-RFC"]
+        self.assertIn("does not cover every fact of v0.2", self.errors())
+
+    def test_v03_independence_label_reason(self):
+        x = next(x for x in self.reg["v03"]["independence"] if x["kind"] == "定义")
+        x["families"]["EF-PAIR"]["basis"] = "适用标签决定回答"
+        self.assertIn("a label that decides the answer is not a reason to refute independence", self.errors())
+
+    def test_v03_independence_aspects(self):
+        x = next(x for x in self.reg["v03"]["independence"] if x["kind"] == "参数")
+        del x["families"]["EF-PAIR"]["aspects"]["circular"]
+        self.assertIn("v03 independence 参数 EF-PAIR: the aspects are not", self.errors())
+
+    # TDS-F26: the two mutations of the v0.3 review
+    def test_v03_instance_entry_changed(self):
+        self.oi("OI-1")["entry"] = "ENTRY-SYS"
+        self.assertIn("v03 OI-1: the statement of TSOut.Out.out_skip2 does not go through explain_sys", self.errors())
+
+    def test_v03_instance_input_removed(self):
+        self.oi("OI-1")["input"] = None
+        self.assertIn("v03 OI-1: a concrete instance gives its input", self.errors())
+
+    def test_v03_parametric_with_input(self):
+        self.oi("OI-8")["input"] = {"rocq": "", "wr": [], "rd": []}
+        self.assertIn("v03 OI-8: a parametric instance has no fixed input", self.errors())
+
+    def test_v03_refused_with_record(self):
+        self.oi("OI-6")["v_all"] = "V_NO_ANSWER"
+        self.assertIn("v03 OI-6: a refused input has no record", self.errors())
+
+    def test_v03_combine_recomputed(self):
+        next(x for x in self.reg["v03"]["complexity"] if x["dim"] == "组合")["value"] = 24
+        self.assertIn("v03 complexity 组合: 24 is not the recomputed", self.errors())
+
+    def test_v03_review_unconditional(self):
+        self.reg["v03"]["assumption_review"][0]["conditional"] = "成立"
+        self.assertIn("AR-1: only a conditional conclusion", self.errors())
+
+    def test_v03_unmerged_without_commit(self):
+        next(x for x in self.reg["v03"]["iv_sources"] if x["id"] == "IV-HAP-C2")["version"] = "PR #578"
+        self.assertIn("IV-HAP-C2: unmerged material is cited with its branch and commit", self.errors())
+
+    def test_v03_missing_proved(self):
+        self.reg["v03"]["missing"][0]["status"] = "PROVED"
+        self.assertIn("MC-1: no correspondence is proved", self.errors())
+
+    def test_v03_complexity_recomputed(self):
+        next(x for x in self.reg["v03"]["complexity"] if x["dim"] == "证明")["value"] = 1
+        self.assertIn("is not the recomputed", self.errors())
+
+    def test_v03_readiness_merged(self):
+        self.reg["v03"]["readiness"] = self.reg["v03"]["readiness"][:1]
+        self.assertIn("ET-VERDICT and ET-EXPLAIN separately", self.errors())
+
+    def test_v03_pre_review(self):
+        self.reg["v03"]["decision"]["pre_review"] = "READY"
+        self.assertIn("does not enter the formal pre-review", self.errors())
+
+    def test_v03_reevaluation_wrong_pair(self):
+        next(x for x in self.reg["v03"]["reevaluation"] if x["id"] == "HC-07")["pair"] = "LRSigma.h2_pair"
+        self.assertIn("LRSigma.h2_pair does not join TSCand.time_safe", self.errors())
+
+    def test_v03_reevaluation_boundary(self):
+        del next(x for x in self.reg["v03"]["reevaluation"] if x["id"] == "HC-10")["boundary"]
+        self.assertIn("HC-10: a model explanation states its boundary", self.errors())
+
+    def test_v03_report_missing(self):
+        self.report5 = self.report5.replace("MC-6", "MC6")
+        self.assertIn("does not name MC-6", self.errors())
+
+    # TD-Σ v0.4
+    def test_v04_snapshot_differs(self):
+        self.reg["v04"]["iv_snapshot"]["Leaves"] = "Definition Leaves := True."
+        self.assertIn("TSIV.Leaves is not the text of", self.errors())
+
+    def test_v04_output_wrong(self):
+        next(x for x in self.reg["v04"]["record_outputs"] if x["record"] == "ER-7" and x["asked"] == "CQC")["v_all"] = "V_ANSWER false"
+        self.assertIn("v04 output ER-7 CQC: V_ANSWER false is not what the target gives", self.errors())
+
+    def test_v04_output_other_record(self):
+        next(x for x in self.reg["v04"]["record_outputs"] if x["record"] == "ER-6" and x["asked"] == "CQC")["record"] = "ER-7"
+        self.assertIn("is not about this record", self.errors())
+
+    def test_v04_closure_forbidden(self):
+        self.reg["v04"]["closure"]["forbidden"].append("JCLocal.t1_cross")
+        self.assertIn("the execution path reaches JCLocal.t1_cross", self.errors())
+
+    def test_v04_closure_proved(self):
+        self.reg["v04"]["closure"]["status"] = "PROVED"
+        self.assertIn("at most CONDITIONAL", self.errors())
+
+    def test_v04_interface_none_in_family(self):
+        next(x for x in self.reg["v04"]["model_explanations"] if x["cls"] == "HC-05")["interface"] = "NONE"
+        self.assertIn("v04 model explanation HC-05: a member has an interface exactly when", self.errors())
+
+    def test_v04_unique_without_settled(self):
+        next(x for x in self.reg["v04"]["iv_correspondence"] if x["id"] == "IVC-2")["td"].append("TSIV.reads_unique")
+        self.assertIn("v04 IVC-2: uniqueness needs Settled", self.errors())
+
+    def test_v04_example_answered(self):
+        self.reg["v04"]["example"]["result"] = "ANSWERED"
+        self.assertIn("an answer with a missing fact", self.errors())
+
+    def test_v04_plan_merged(self):
+        self.reg["v04"]["plan"] = self.reg["v04"]["plan"][:1]
+        self.assertIn("ET-VERDICT and ET-EXPLAIN separately", self.errors())
+
+    def test_v04_bool_is_not_a_number(self):
+        # TDS-F30: JSON true is an int in Python, not a natural number
+        src = json.loads(open(os.path.join(ts.REPO, "evidence/td-sigma/et-verdict/records.json")).read())
+        src["records"][0]["wr"][0][0] = True
+        old = ts.read
+        ts.read = lambda p: json.dumps(src) if p.endswith("records.json") else old(p)
+        try:
+            self.assertIn("v04 record ER-1: wr is a list of pairs", self.errors())
+        finally:
+            ts.read = old
+
+    def test_v04_unknown_question(self):
+        self.reg["v04"]["record_outputs"][0]["asked"] = "CQX"
+        self.assertIn("the question is CQC or CQE", self.errors())
+
+    def test_v04_bytes_without_leaves(self):
+        x = next(x for x in self.reg["v04"]["iv_correspondence"] if x["id"] == "IVC-2")
+        x["iv"] = []
+        x["td"] = ["TSIV.reads_bytes"]
+        self.assertIn("v04 IVC-2: the octets need Leaves from IV", self.errors())
+
+    def test_v04_instantiation_claimed(self):
+        self.reg["v04"]["iv_correspondence"][0]["levels"]["instantiation"] = "PROVED"
+        self.assertIn("the instantiation is not mechanized here", self.errors())
+
+    def test_v04_scope_unestablished_with_proof(self):
+        next(x for x in self.reg["v04"]["scope"] if x["id"] == "SC-4")["ref"] = "TSIV.reads_unique"
+        self.assertIn("v04 SC-4: what is not established cites no theorem", self.errors())
+
+    def test_v04_mapping_changed(self):
+        self.reg["v04"]["evaluator_input"]["mapping"][2]["answer"] = "SAFE"
+        self.assertIn("the mapping of verdicts to answers", self.errors())
+
+    def test_v04_short_hash(self):
+        self.reg["v04"]["iv_snapshot"]["sha"] = "38d83f6"
+        self.assertIn("the full hash of the version is missing", self.errors())
 
 
 if __name__ == "__main__":

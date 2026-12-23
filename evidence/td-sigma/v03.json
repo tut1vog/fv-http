@@ -1,0 +1,1445 @@
+{
+ "schema": "td-sigma-v03/1",
+ "note": "TD-Σ v0.3（TD-Σ-II-D，TDS51–TDS60）：在 v0.2 的两个评价族上实现输出记录、执行与系统入口，并登记 C6、C7、C9 与 IV 证据的对应。不进入正式 JDC 预审，不冻结，不做独立评价；不新增成员；不接触 EB 封存材料，不重新评分",
+ "tasks": [
+  {
+   "id": "TDS51",
+   "text": "统一的候选输出记录：每个成员是否适用、说了什么、依据什么或为什么未决；适用成员、贡献成员与判断",
+   "refs": [
+    "TSOut.Out.explain",
+    "TSOut.Out.entry",
+    "TSOut.Out.status",
+    "TSOut.Out.reason",
+    "TSOut.Out.basis"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS52",
+   "text": "EF-D1 的真实输入输出接口：执行入口只收匿名执行并检查合法性，系统入口只收系统证据；两类判断分开",
+   "refs": [
+    "TSOut.Out.explain_exec",
+    "TSOut.Out.explain_sys",
+    "TSOut.legal_dec",
+    "TSOut.Out.explain_exec_refuses",
+    "TSOut.Out.v_exec_no_sys",
+    "TSOut.Out.v_sys_no_rec",
+    "TSOut.Out.exec_sys_consistent"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS53",
+   "text": "四种结果接入输出记录：计算出的判断就是 TSEval 中的结果，冲突不可达",
+   "refs": [
+    "TSOut.Out.explain_correct",
+    "TSOut.Out.explain_iff",
+    "TSOut.Out.explain_no_conflict",
+    "TSEval.D1.d1_no_conflict"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS54",
+   "text": "可独立检查的完整输出实例：原始输入、完整记录，检查器在输入上重新计算目标",
+   "refs": [
+    "TSOut.Out.out_skip2",
+    "TSOut.Out.out_agree",
+    "TSOut.Out.out_illegal",
+    "TSOut.Out.out_system"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS55",
+   "text": "C6 事实登记：每项事实的来源、版本、证据等级与可用的方向",
+   "refs": [
+    "docs/jd-c-iii-v1.md"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS56",
+   "text": "C9 五类独立性逐族审计，允许 OPEN 与 REFUTED",
+   "refs": [
+    "docs/jdc-contract-v1.md"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS57",
+   "text": "用公开开发材料复核模型假设的证据支持，只给条件结论",
+   "refs": [
+    "docs/kettle-mapping.md",
+    "docs/pair-nginx-haproxy.md"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS58",
+   "text": "IV 证据适用性审查：已完成审查，尚未建立任何已证明的候选对应关系",
+   "refs": [
+    "docs/iv-final.md"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS59",
+   "text": "C7 六维复杂度的初始登记（可重算的度量）与 TI-01 草案",
+   "refs": [
+    "TSOut.Out.explain_sys",
+    "TSOut.Out.exec_sys_consistent"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS60",
+   "text": "重答 TD-Q1–Q3，分别判断 ET-VERDICT 与 ET-EXPLAIN 的预审准备度",
+   "refs": [
+    "docs/td-sigma-v0.3.md"
+   ],
+   "status": "DONE"
+  }
+ ],
+ "review_fixes": [
+  {
+   "id": "TDS-F22",
+   "text": "输出记录只覆盖 EF-D1；整族判断保持，MT1、MTDB、MTDA 的回答保持，MSD 的回答不保持",
+   "refs": [
+    "TSOut.Out.step_complete",
+    "TSOut.Out.sd_not_kept"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS-F23",
+   "text": "TI-01 一致性只在两者都回答时成立，不是 v_exec = v_sys；系统入口是依赖运行的系统证据入口，原生系统评价 OPEN",
+   "refs": [
+    "TSOut.Out.exec_without_sys",
+    "TSOut.Out.exec_sys_consistent"
+   ],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS-F24",
+   "text": "EF-PAIR 的 C9 逐项写出依据：标签决定答案、实现模型依赖、同源、循环与既往接触分开；评价数据对将来的独立材料 OPEN",
+   "refs": [],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS-F25",
+   "text": "C7 的组合改为组合算子的分支数，legalb 为 O(m+n+mn)；TDS58 改为适用性审查；LR 的引用同步到 541412b",
+   "refs": [],
+   "status": "DONE"
+  },
+  {
+   "id": "TDS-F26",
+   "text": "检查器绑定实例的种类与输入、入口与定理实际调用的函数、拒绝实例的字段",
+   "refs": [],
+   "status": "DONE"
+  }
+ ],
+ "record": {
+  "module": "TSOut.Out",
+  "function": "TSOut.Out.explain",
+  "coverage": "EF-D1",
+  "coverage_note": "输出记录只为 EF-D1 计算；EF-PAIR 没有计算的记录，只有 v0.2 的命题结果",
+  "keeps": [
+   {
+    "level": "整族判断",
+    "status": "KEPT",
+    "refs": [
+     "TSOut.Out.explain_correct",
+     "TSOut.Out.explain_iff"
+    ]
+   },
+   {
+    "level": "MT1 的回答",
+    "status": "KEPT",
+    "refs": [
+     "TSOut.Out.step_said",
+     "TSOut.Out.step_complete"
+    ]
+   },
+   {
+    "level": "MTDB 的回答",
+    "status": "KEPT",
+    "refs": [
+     "TSOut.Out.step_said",
+     "TSOut.Out.step_complete"
+    ]
+   },
+   {
+    "level": "MSD 的回答",
+    "status": "NOT_KEPT",
+    "refs": [
+     "TSOut.Out.sd_not_kept"
+    ]
+   },
+   {
+    "level": "MTDA 的回答",
+    "status": "KEPT",
+    "refs": [
+     "TSOut.Out.step_said",
+     "TSOut.Out.step_complete"
+    ]
+   }
+  ],
+  "fields": [
+   {
+    "id": "asked",
+    "text": "问题"
+   },
+   {
+    "id": "entries",
+    "text": "每个成员一行：成员、是否适用、状态（回答及其依据，或未决的原因）"
+   },
+   {
+    "id": "applicable",
+    "text": "适用的成员"
+   },
+   {
+    "id": "contributing",
+    "text": "给出回答的成员与回答"
+   },
+   {
+    "id": "v_exec",
+    "text": "只由执行级成员（MT1、MTDB、MSD）得到的判断"
+   },
+   {
+    "id": "v_sys",
+    "text": "只由系统级成员（MTDA）得到的判断"
+   },
+   {
+    "id": "v_all",
+    "text": "整个评价族的判断"
+   }
+  ],
+  "bases": [
+   {
+    "id": "B_T1_EXACT",
+    "member": "MT1",
+    "ref": "JCLocal.t1_exact",
+    "text": "T1 观察上的判定与目标等价"
+   },
+   {
+    "id": "B_TDB_ALIGNED",
+    "member": "MTDB",
+    "ref": "TDBeta.aligned_safe",
+    "text": "对齐的执行两个目标都不发生"
+   },
+   {
+    "id": "B_TDA_GUARANTEED",
+    "member": "MTDA",
+    "ref": "TDAlphaEntry.decideAlpha_sound",
+    "text": "TD-α v1.0 判为 Guaranteed 时两个目标都不发生"
+   }
+  ],
+  "reasons": [
+   {
+    "id": "R_NO_FACT",
+    "text": "成员需要的事实没有给出，所以不适用"
+   },
+   {
+    "id": "R_SILENT",
+    "text": "成员适用，它的信息不决定答案（MTDB 不对齐；MTDA 没有判为 Guaranteed）"
+   },
+   {
+    "id": "R_PROPOSITIONAL",
+    "text": "成员的判断是命题，记录不计算它（MSD 对 Q-CROSS）"
+   },
+   {
+    "id": "R_OUTSIDE",
+    "text": "问题不是这个成员回答的（MSD 对 Q-END）"
+   }
+  ],
+  "verdicts": [
+   {
+    "id": "V_NOT_APPLICABLE",
+    "outcome": "NOT_APPLICABLE"
+   },
+   {
+    "id": "V_NO_ANSWER",
+    "outcome": "NO_ANSWER"
+   },
+   {
+    "id": "V_ANSWER",
+    "outcome": "ANSWER"
+   },
+   {
+    "id": "V_CONFLICT",
+    "outcome": "CONFLICT"
+   }
+  ],
+  "correct": "TSOut.Out.explain_correct",
+  "converse": "TSOut.Out.explain_iff",
+  "no_conflict": "TSOut.Out.explain_no_conflict",
+  "said": "TSOut.Out.step_said",
+  "note": "判断是计算出来的，不再只是命题。MSD 是唯一不计算的成员：它保留原生数学语义，但不贡献可计算回答，记录不完整保留它的回答能力；它适用时 MT1 也适用并回答，所以整族判断的正确性不受影响（explain_correct）。v0.2 的 close4_out 证明了 MSD 在 close4 上回答 false；这里记录为 R_PROPOSITIONAL，因为这个回答不是由记录算出的"
+ },
+ "entries": [
+  {
+   "id": "ENTRY-EXEC",
+   "kind": "EXEC",
+   "ref": "TSOut.Out.explain_exec",
+   "input": "匿名执行 (wr, rd)：两列数字，没有组件身份、案例标识或结果标签",
+   "check": "TSOut.legal_dec（由 TSOut.legalb_spec 判定 JDDomain.Legal）",
+   "refuses": "TSOut.Out.explain_exec_refuses",
+   "isolation": [
+    "TSOut.Out.exec_entry_no_sys",
+    "TSOut.Out.v_exec_no_sys"
+   ],
+   "note": "执行入口不接收系统事实，系统判断恒为 V_NOT_APPLICABLE"
+  },
+  {
+   "id": "ENTRY-SYS",
+   "kind": "SYS",
+   "ref": "TSOut.Out.explain_sys",
+   "input": "系统 (W, R) 的 TD-α v1.0 证据，以及运行属于该系统的证明",
+   "check": "由类型保证：SysFact r",
+   "refuses": "",
+   "isolation": [
+    "TSOut.Out.sys_entry_no_exec",
+    "TSOut.Out.v_sys_no_rec",
+    "TSOut.Out.v_sys_only_false"
+   ],
+   "note": "系统入口仍需要运行 r：它不需要执行记录证书，但不是不依赖执行对象的评价。只会回答「不能发生」或未决"
+  }
+ ],
+ "instances": [
+  {
+   "id": "OI-1",
+   "ref": "TSOut.Out.out_skip2",
+   "entry": "ENTRY-EXEC",
+   "kind": "CONCRETE",
+   "input": {
+    "rocq": "JDDomain.skip2",
+    "wr": [
+     [
+      0,
+      10
+     ],
+     [
+      10,
+      20
+     ]
+    ],
+    "rd": [
+     [
+      0,
+      10,
+      12
+     ],
+     [
+      12,
+      20,
+      20
+     ]
+    ]
+   },
+   "asked": "CQC",
+   "entries": [
+    {
+     "who": "E_T1",
+     "applies": true,
+     "said": true,
+     "basis": "B_T1_EXACT",
+     "reason": null
+    },
+    {
+     "who": "E_TDB",
+     "applies": true,
+     "said": null,
+     "basis": null,
+     "reason": "R_SILENT"
+    },
+    {
+     "who": "E_SD",
+     "applies": true,
+     "said": null,
+     "basis": null,
+     "reason": "R_PROPOSITIONAL"
+    },
+    {
+     "who": "E_TDA",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_SYS"
+    }
+   ],
+   "v_exec": "V_ANSWER true",
+   "v_sys": "V_NOT_APPLICABLE",
+   "v_all": "V_ANSWER true"
+  },
+  {
+   "id": "OI-2",
+   "ref": "TSOut.Out.out_skip2_end",
+   "entry": "ENTRY-EXEC",
+   "kind": "CONCRETE",
+   "input": {
+    "rocq": "JDDomain.skip2",
+    "wr": [
+     [
+      0,
+      10
+     ],
+     [
+      10,
+      20
+     ]
+    ],
+    "rd": [
+     [
+      0,
+      10,
+      12
+     ],
+     [
+      12,
+      20,
+      20
+     ]
+    ]
+   },
+   "asked": "CQE",
+   "entries": [
+    {
+     "who": "E_T1",
+     "applies": true,
+     "said": false,
+     "basis": "B_T1_EXACT",
+     "reason": null
+    },
+    {
+     "who": "E_TDB",
+     "applies": true,
+     "said": null,
+     "basis": null,
+     "reason": "R_SILENT"
+    },
+    {
+     "who": "E_SD",
+     "applies": true,
+     "said": null,
+     "basis": null,
+     "reason": "R_OUTSIDE"
+    },
+    {
+     "who": "E_TDA",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_SYS"
+    }
+   ],
+   "v_exec": "V_ANSWER false",
+   "v_sys": "V_NOT_APPLICABLE",
+   "v_all": "V_ANSWER false"
+  },
+  {
+   "id": "OI-3",
+   "ref": "TSOut.Out.out_close4_end",
+   "entry": "ENTRY-EXEC",
+   "kind": "CONCRETE",
+   "input": {
+    "rocq": "JDDomain.close4",
+    "wr": [
+     [
+      0,
+      10
+     ],
+     [
+      10,
+      20
+     ]
+    ],
+    "rd": [
+     [
+      0,
+      4,
+      4
+     ]
+    ]
+   },
+   "asked": "CQE",
+   "entries": [
+    {
+     "who": "E_T1",
+     "applies": true,
+     "said": true,
+     "basis": "B_T1_EXACT",
+     "reason": null
+    },
+    {
+     "who": "E_TDB",
+     "applies": true,
+     "said": null,
+     "basis": null,
+     "reason": "R_SILENT"
+    },
+    {
+     "who": "E_SD",
+     "applies": true,
+     "said": null,
+     "basis": null,
+     "reason": "R_OUTSIDE"
+    },
+    {
+     "who": "E_TDA",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_SYS"
+    }
+   ],
+   "v_exec": "V_ANSWER true",
+   "v_sys": "V_NOT_APPLICABLE",
+   "v_all": "V_ANSWER true"
+  },
+  {
+   "id": "OI-4",
+   "ref": "TSOut.Out.out_agree",
+   "entry": "ENTRY-EXEC",
+   "kind": "CONCRETE",
+   "input": {
+    "rocq": "JDDomain.agree",
+    "wr": [
+     [
+      0,
+      10
+     ],
+     [
+      10,
+      20
+     ]
+    ],
+    "rd": [
+     [
+      0,
+      10,
+      10
+     ],
+     [
+      10,
+      20,
+      20
+     ]
+    ]
+   },
+   "asked": "CQC",
+   "entries": [
+    {
+     "who": "E_T1",
+     "applies": true,
+     "said": false,
+     "basis": "B_T1_EXACT",
+     "reason": null
+    },
+    {
+     "who": "E_TDB",
+     "applies": true,
+     "said": false,
+     "basis": "B_TDB_ALIGNED",
+     "reason": null
+    },
+    {
+     "who": "E_SD",
+     "applies": true,
+     "said": null,
+     "basis": null,
+     "reason": "R_PROPOSITIONAL"
+    },
+    {
+     "who": "E_TDA",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_SYS"
+    }
+   ],
+   "v_exec": "V_ANSWER false",
+   "v_sys": "V_NOT_APPLICABLE",
+   "v_all": "V_ANSWER false"
+  },
+  {
+   "id": "OI-5",
+   "ref": "TSOut.Out.out_split4",
+   "entry": "ENTRY-EXEC",
+   "kind": "CONCRETE",
+   "input": {
+    "rocq": "JDDomain.split4",
+    "wr": [
+     [
+      0,
+      10
+     ],
+     [
+      10,
+      20
+     ]
+    ],
+    "rd": [
+     [
+      0,
+      4,
+      4
+     ],
+     [
+      4,
+      10,
+      10
+     ],
+     [
+      10,
+      20,
+      20
+     ]
+    ]
+   },
+   "asked": "CQE",
+   "entries": [
+    {
+     "who": "E_T1",
+     "applies": true,
+     "said": true,
+     "basis": "B_T1_EXACT",
+     "reason": null
+    },
+    {
+     "who": "E_TDB",
+     "applies": true,
+     "said": null,
+     "basis": null,
+     "reason": "R_SILENT"
+    },
+    {
+     "who": "E_SD",
+     "applies": true,
+     "said": null,
+     "basis": null,
+     "reason": "R_OUTSIDE"
+    },
+    {
+     "who": "E_TDA",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_SYS"
+    }
+   ],
+   "v_exec": "V_ANSWER true",
+   "v_sys": "V_NOT_APPLICABLE",
+   "v_all": "V_ANSWER true"
+  },
+  {
+   "id": "OI-6",
+   "ref": "TSOut.Out.out_illegal",
+   "entry": "ENTRY-EXEC",
+   "kind": "CONCRETE",
+   "input": {
+    "rocq": "",
+    "wr": [
+     [
+      0,
+      10
+     ]
+    ],
+    "rd": [
+     [
+      0,
+      10,
+      12
+     ]
+    ]
+   },
+   "asked": "CQC",
+   "refused": true,
+   "entries": [],
+   "v_exec": "",
+   "v_sys": "",
+   "v_all": ""
+  },
+  {
+   "id": "OI-7",
+   "ref": "TSOut.Out.out_bare",
+   "entry": "",
+   "kind": "PARAMETRIC",
+   "input": null,
+   "asked": "任意",
+   "entries": [
+    {
+     "who": "E_T1",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_REC"
+    },
+    {
+     "who": "E_TDB",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_REC"
+    },
+    {
+     "who": "E_SD",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_REC"
+    },
+    {
+     "who": "E_TDA",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_SYS"
+    }
+   ],
+   "v_exec": "V_NOT_APPLICABLE",
+   "v_sys": "V_NOT_APPLICABLE",
+   "v_all": "V_NOT_APPLICABLE"
+  },
+  {
+   "id": "OI-8",
+   "ref": "TSOut.Out.out_system",
+   "entry": "ENTRY-SYS",
+   "kind": "PARAMETRIC",
+   "input": null,
+   "asked": "任意",
+   "premise": "decideAlpha 判为 Guaranteed",
+   "entries": [
+    {
+     "who": "E_T1",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_REC"
+    },
+    {
+     "who": "E_TDB",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_REC"
+    },
+    {
+     "who": "E_SD",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_REC"
+    },
+    {
+     "who": "E_TDA",
+     "applies": true,
+     "said": false,
+     "basis": "B_TDA_GUARANTEED",
+     "reason": null
+    }
+   ],
+   "v_exec": "V_NOT_APPLICABLE",
+   "v_sys": "V_ANSWER false",
+   "v_all": "V_ANSWER false"
+  },
+  {
+   "id": "OI-9",
+   "ref": "TSOut.Out.out_system_undecided",
+   "entry": "ENTRY-SYS",
+   "kind": "PARAMETRIC",
+   "input": null,
+   "asked": "任意",
+   "premise": "decideAlpha 没有判为 Guaranteed",
+   "entries": [
+    {
+     "who": "E_T1",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_REC"
+    },
+    {
+     "who": "E_TDB",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_REC"
+    },
+    {
+     "who": "E_SD",
+     "applies": false,
+     "said": null,
+     "basis": null,
+     "reason": "R_NO_FACT F_REC"
+    },
+    {
+     "who": "E_TDA",
+     "applies": true,
+     "said": null,
+     "basis": null,
+     "reason": "R_SILENT"
+    }
+   ],
+   "v_exec": "V_NOT_APPLICABLE",
+   "v_sys": "V_NO_ANSWER",
+   "v_all": "V_NO_ANSWER"
+  }
+ ],
+ "grades": [
+  {
+   "id": "G-SPEC",
+   "exact": "NO",
+   "upper": "CONDITIONAL",
+   "lower": "NO",
+   "text": "规范依据；上界另需实现符合规范"
+  },
+  {
+   "id": "G-IMPL",
+   "exact": "CONDITIONAL",
+   "upper": "CONDITIONAL",
+   "lower": "CONDITIONAL",
+   "text": "实现符合性证明，在已证明的层次上"
+  },
+  {
+   "id": "G-OBS",
+   "exact": "NO",
+   "upper": "NO",
+   "lower": "YES",
+   "text": "独立观察"
+  },
+  {
+   "id": "G-SAME",
+   "exact": "NO",
+   "upper": "NO",
+   "lower": "NO",
+   "text": "与待解释结论同源"
+  },
+  {
+   "id": "G-ASSUME",
+   "exact": "NO",
+   "upper": "NO",
+   "lower": "NO",
+   "text": "假设；依赖它的判定只能是条件结论"
+  },
+  {
+   "id": "OBJECT",
+   "exact": "YES",
+   "upper": "YES",
+   "lower": "YES",
+   "text": "评价对象本身（ET-VERDICT 的执行），不是机制事实"
+  }
+ ],
+ "directions": [
+  "EXACT",
+  "UPPER",
+  "LOWER"
+ ],
+ "facts": [
+  {
+   "id": "C6-REC",
+   "fact": "F-REC",
+   "family": "EF-D1",
+   "source": "提交方给出的匿名执行（ET-VERDICT 的输入），经 TSOut.legal_dec 检查",
+   "version": "JDDomain（D1，冻结）",
+   "grade": "OBJECT",
+   "direction": "EXACT",
+   "used_for": "MT1、MTDB 的两个方向的回答",
+   "conclusion": "UNCONDITIONAL",
+   "note": "记录就是被判定的执行，不是关于组件的事实；来源独立性见 C9 的「评价数据」"
+  },
+  {
+   "id": "C6-SYS-W",
+   "fact": "F-SYS",
+   "family": "EF-D1",
+   "source": "AlphaEvidence 的 WritesAll 项（gen_w、rfc_w），由提交方给出",
+   "version": "TD-α v1.0（tag td-alpha-v1.0）",
+   "grade": "OPEN",
+   "direction": "UPPER",
+   "used_for": "MTDA 回答「不能发生」需要写方行为的上界",
+   "conclusion": "CONDITIONAL",
+   "note": "证据项是证明，数学上精确；它是对规范（G-SPEC，只给条件上界）还是对实现（G-IMPL）给出的，没有登记。本轮没有任何实际系统的证据"
+  },
+  {
+   "id": "C6-SYS-R",
+   "fact": "F-SYS",
+   "family": "EF-D1",
+   "source": "AlphaEvidence 的 ReadsAllR 项（gen_r、rfc_r）与 InScope 项",
+   "version": "TD-α v1.0（tag td-alpha-v1.0）",
+   "grade": "OPEN",
+   "direction": "UPPER",
+   "used_for": "同上，读方的上界",
+   "conclusion": "CONDITIONAL",
+   "note": "同上"
+  },
+  {
+   "id": "C6-RFC",
+   "fact": "F-RFC",
+   "family": "EF-PAIR",
+   "source": "后端是 RFC 读法 be_spec q，前端写出类在 qw_ok 内",
+   "version": "Spec、ReqFwd（RFC 9112 的形式化）",
+   "grade": "G-SPEC",
+   "direction": "UPPER",
+   "used_for": "MPAIR 回答「不能读出前缀之外的内容」需要后端读法的上界",
+   "conclusion": "CONDITIONAL",
+   "note": "G-SPEC 给上界只在实现符合规范时成立，所以回答是条件结论：另需后端实现符合 RFC 读法"
+  },
+  {
+   "id": "C6-CL0-BE",
+   "fact": "F-CL0",
+   "family": "EF-PAIR",
+   "source": "后端偏差 cl0_all，取自 docs/kettle-mapping.md 对 CL.0 的公开描述",
+   "version": "docs/kettle-mapping.md（本仓库）",
+   "grade": "G-SAME",
+   "direction": "LOWER",
+   "used_for": "MDEV 回答「可能」需要后端确实这样读（下界）",
+   "conclusion": "CONDITIONAL",
+   "note": "这一偏差与要解释的 CL.0 结论来自同一份描述，G-SAME 不能作下界；它也比描述宽（AS-1）。回答只是条件结论"
+  },
+  {
+   "id": "C6-CL0-FE",
+   "fact": "F-CL0",
+   "family": "EF-PAIR",
+   "source": "前端至少写出 nginx 模型的写出（ngx_front ⊆ front），模型由读源码写成并经差分测试核对",
+   "version": "nginx 1.31.10 proxy 模块（docs/pair-nginx-haproxy.md）",
+   "grade": "G-OBS",
+   "direction": "LOWER",
+   "used_for": "MDEV 需要前端至少写出这条请求（下界）",
+   "conclusion": "CONDITIONAL",
+   "note": "差分测试是有限次观察，可以作下界；模型本身没有实现符合性证明（IV 的 nginx 语义只覆盖接收请求，不覆盖 proxy 模块的写出，见 TDS58 的 MC-1）"
+  }
+ ],
+ "independence_statuses": [
+  "PROVED",
+  "CONDITIONAL",
+  "REFUTED",
+  "OPEN",
+  "NOT_APPLICABLE"
+ ],
+ "independence": [
+  {
+   "kind": "定义",
+   "families": {
+    "EF-D1": {
+     "status": "CONDITIONAL",
+     "basis": "检查器核对：输出记录的 step、成员判定 t1_judge、t1_cross、t1_end、alignedb 的定义体不提到目标 QCross、QEnd、qcrossb、qendb 或 truth，三个文件中没有案例标识。完整的定义闭包审计（--measure）没有做"
+    },
+    "EF-PAIR": {
+     "status": "REFUTED",
+     "basis": "事实 F-CL0 的类型引用 Pair.ngx_front，即被描述组件 nginx 的实现模型，所以定义含被描述组件的实现模型。F-RFC 只引用 RFC 读法与写出类，不含实现模型。适用标签决定回答（TSEval.Pair.prefix_label_decides）本身不是否定的理由：有独立语义依据的严格充分条件也可以唯一决定答案",
+     "aspects": {
+      "label_decides": "HOLDS：标签决定回答，单独不推出不独立",
+      "implementation_model": "F-CL0 含 nginx 实现模型",
+      "same_source": "—",
+      "circular": "—",
+      "prior_contact": "—"
+     }
+    }
+   }
+  },
+  {
+   "kind": "参数",
+   "families": {
+    "EF-D1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "没有非通用参数：输入是执行本身或 TD-α 的证据"
+    },
+    "EF-PAIR": {
+     "status": "REFUTED",
+     "basis": "偏差 cl0_all 取自描述 CL.0 结论的同一材料（C6-CL0-BE，G-SAME）",
+     "aspects": {
+      "label_decides": "—",
+      "implementation_model": "—",
+      "same_source": "是：与 CL.0 结论同源",
+      "circular": "否：参数不直接假定后端读出两条请求，这一点由 BodyDev.cl0_backend_smuggles 证明",
+      "prior_contact": "是"
+     }
+    }
+   }
+  },
+  {
+   "kind": "研究域",
+   "families": {
+    "EF-D1": {
+     "status": "NOT_APPLICABLE",
+     "basis": "共同研究域 D1，不是子域"
+    },
+    "EF-PAIR": {
+     "status": "REFUTED",
+     "basis": "两跳子域与 nginx 模型、CL.0 偏差在设计时已知；v0.2 为得到 HC-05 的见证而选定 F-CL0，是知道结论后的选择",
+     "aspects": {
+      "label_decides": "—",
+      "implementation_model": "—",
+      "same_source": "—",
+      "circular": "—",
+      "prior_contact": "是：选择时已知被比较实现的行为"
+     }
+    }
+   }
+  },
+  {
+   "kind": "机制事实",
+   "families": {
+    "EF-D1": {
+     "status": "OPEN",
+     "basis": "本轮没有现实组件事实；将来 F-SYS 给出实际系统的证据时适用，证据来源没有登记"
+    },
+    "EF-PAIR": {
+     "status": "REFUTED",
+     "basis": "后端偏差是同源事实（G-SAME），没有独立来源；它不是循环依赖，同源事实也不自动等于循环论证，但第 4.3 节的五项审计没有做，所以不能进入 E",
+     "aspects": {
+      "label_decides": "—",
+      "implementation_model": "前端事实依赖 nginx 模型（G-OBS）",
+      "same_source": "是：后端偏差",
+      "circular": "否",
+      "prior_contact": "是"
+     }
+    }
+   }
+  },
+  {
+   "kind": "评价数据",
+   "families": {
+    "EF-D1": {
+     "status": "OPEN",
+     "basis": "设计时用到的执行都是 JDDomain 中本项目构造的例子；EB 封存材料从未读取。评价材料是否独立由评价方判断"
+    },
+    "EF-PAIR": {
+     "status": "REFUTED",
+     "basis": "对已接触的开发材料 REFUTED：设计者读过 docs/kettle-mapping.md、historical-correspondence.json 与 v0.1 的类别对照，HC-05 的解释是在知道结论后构造的；登记为既往接触，不声称盲评。对将来的独立材料 OPEN",
+     "future": "OPEN",
+     "aspects": {
+      "label_decides": "—",
+      "implementation_model": "—",
+      "same_source": "—",
+      "circular": "—",
+      "prior_contact": "是：已接触材料"
+     }
+    }
+   }
+  }
+ ],
+ "assumption_review": [
+  {
+   "id": "AR-1",
+   "assumption": "AS-1",
+   "before": "OVER_APPROXIMATES",
+   "after": "OVER_APPROXIMATES",
+   "material": "docs/kettle-mapping.md 第 123 行",
+   "support": "材料说 CL.0 多发于错误响应、重定向、静态文件，或对 GET/HEAD/OPTIONS 不读内容；这支持「存在某些请求后端不读内容」，不支持「全部请求都不读」",
+   "conditional": "若后端在载荷的方法与路径上不读内容，则 HC-05 的见证在模型中成立；cl0_methods、cl0_paths 可以表达这一条件，但 F-CL0 还不接受它们",
+   "narrowed": false
+  },
+  {
+   "id": "AR-2",
+   "assumption": "AS-2",
+   "before": "MODEL_ONLY",
+   "after": "MODEL_ONLY",
+   "material": "docs/pair-nginx-haproxy.md 第 50 行",
+   "support": "模型只取默认配置（proxy_http_version 1.1、proxy_pass_request_headers on 等），缓存与 proxy_method 没有建模",
+   "conditional": "若 nginx 1.31.10 以默认配置转发，且 proxy 模块的写出包含模型的写出，则前端假设成立；没有实现符合性证明",
+   "narrowed": false
+  },
+  {
+   "id": "AR-3",
+   "assumption": "AS-3",
+   "before": "MATCHED",
+   "after": "MATCHED",
+   "material": "docs/kettle-mapping.md 第 96 行（Kettle.cl0_needs_a_deviation）",
+   "support": "载荷形状与公开描述一致，并由 Kettle.cl0_needs_a_deviation 说明在 RFC 读法下唯一",
+   "conditional": "若载荷是这一形状，则 RFC 读法唯一，偏差是必要的；只对这一个载荷，对一般载荷没有结论",
+   "narrowed": false
+  },
+  {
+   "id": "AR-4",
+   "assumption": "AS-4",
+   "before": "MODEL_ONLY",
+   "after": "MODEL_ONLY",
+   "material": "docs/pair-nginx-haproxy.md",
+   "support": "材料没有讨论连接复用、超时与多跳对这一见证的影响",
+   "conditional": "若一条连接、后端以 strict Profile 读，则见证成立；其他情形 OPEN",
+   "narrowed": false
+  }
+ ],
+ "iv_sources": [
+  {
+   "id": "IV-NGX",
+   "name": "nginx 实现语义 1.0（接收请求：请求行与头部，调用者 CStep 到 WRun）",
+   "where": "main：docs/iv-final.md（IV-F26 接口，IV-F27 版本基线）",
+   "merged": true,
+   "version": "nginx 实现语义 1.0",
+   "refs": [
+    "docs/iv-final.md"
+   ]
+  },
+  {
+   "id": "IV-HAP-C1",
+   "name": "HAProxy 3.5.0 增量头部解析的语义（IV121–IV130）",
+   "where": "草稿 PR #571（未合入）",
+   "merged": false,
+   "version": "claude/iv-iii-c1-incremental-headers@c78aba9",
+   "refs": []
+  },
+  {
+   "id": "IV-HAP-C2",
+   "name": "HAProxy 3.5.0 h1_process_demux 的调用者与请求语义 RequestSem（IV131–IV140，HapDemuxSem.demux_sem）",
+   "where": "草稿 PR #578（未合入，基于 #571）",
+   "merged": false,
+   "version": "claude/iv-iii-c2-demux@7dd7cb8",
+   "refs": []
+  }
+ ],
+ "missing": [
+  {
+   "id": "MC-1",
+   "td": "EF-PAIR 的前端 Pair.ngx_front（nginx proxy 模块的写出）",
+   "iv": "IV-NGX",
+   "status": "MISSING",
+   "gap": "IV 的 nginx 语义只覆盖接收请求，不覆盖 proxy 模块的写出；没有从 IV 的运行到 ReqFwd 写出类的对应",
+   "would_give": "C6-CL0-FE 从 G-OBS 变为条件性 G-IMPL",
+   "conditions": "IV-F26 的五项使用条件，尤其 JRun、WRun 是过近似、结果不唯一（N8u2）"
+  },
+  {
+   "id": "MC-2",
+   "td": "EF-PAIR 后端 be_spec q（F-RFC）",
+   "iv": "IV-NGX",
+   "status": "MISSING",
+   "gap": "没有定理说 nginx 作为后端接受的请求按 Spec.Req 读出；WRun 只到头部循环结束为止",
+   "would_give": "C6-RFC 对 nginx 后端由 G-SPEC 变为条件性 G-IMPL",
+   "conditions": "同上；正文与关闭判定之后的顺序靠阅读"
+  },
+  {
+   "id": "MC-3",
+   "td": "EF-PAIR 后端 be_spec q（F-RFC）",
+   "iv": "IV-HAP-C2",
+   "status": "MISSING",
+   "gap": "RequestSem 是 HAProxy 自己的请求语义，没有到 Spec.Req 或 Exec 读法的精化；PR 未合入",
+   "would_give": "HAProxy 作为后端时 C6-RFC 的条件性 G-IMPL",
+   "conditions": "H8k1、H8k2、H8k4、H8k5、H8k8 等可信前提；只在 PR 合入后可以引用为已有成果"
+  },
+  {
+   "id": "MC-4",
+   "td": "EF-PAIR 后端偏差 be_xspec cl0_all（F-CL0）",
+   "iv": "IV-NGX、IV-HAP-C2",
+   "status": "NO_SOURCE",
+   "gap": "IV 没有构建任何忽略 Content-Length 的后端；这一事实在 IV 中没有对应物",
+   "would_give": "—",
+   "conditions": "—"
+  },
+  {
+   "id": "MC-5",
+   "td": "EF-D1 的执行 JDDomain.exec（F-REC 的来源）",
+   "iv": "IV-NGX、IV-HAP-C2",
+   "status": "MISSING",
+   "gap": "IV 的运行给出结果与剩余字节，没有映射到 D1 执行的读边界 rd；所以 ET-VERDICT 的输入还不能从实现语义得到",
+   "would_give": "执行记录可由组件语义导出，C6-REC 的来源可追溯到实现",
+   "conditions": "IV-F26：不能由 CallerRun 得出每条流都有结果"
+  },
+  {
+   "id": "MC-6",
+   "td": "EF-D1 的系统证据 AlphaEvidence（F-SYS）",
+   "iv": "IV-NGX、IV-HAP-C2",
+   "status": "MISSING",
+   "gap": "没有从 IV 的语义导出 TD-α 的 WritesAll 或 ReadsAllR 项",
+   "would_give": "C6-SYS-W、C6-SYS-R 的条件性 G-IMPL",
+   "conditions": "TD-α v1.0 冻结，不改它的契约"
+  }
+ ],
+ "reevaluation": [
+  {
+   "id": "HC-04",
+   "member": "MH2",
+   "before": "GUARANTEE_ONLY",
+   "after": "MODEL_EXPLANATION",
+   "safe": "TSCand.h2_safe",
+   "refuted": "LRSigma.h2_refuted",
+   "pair": "LRSigma.h2_pair",
+   "source": "H2Trans.ex_cl_verbatim_smuggles",
+   "differs": "翻译方式：t_base（按数据长度写 Content-Length）安全，t_verbatim（照抄收到的 content-length）不安全",
+   "target": "在模型中，照抄 content-length 的 HTTP/2 到 HTTP/1 翻译让后端读出第二条请求",
+   "version": "PR #579（claude/lr-sigma-review@541412b，LR-F36–F38 之后的版本；本分支已合并该提交）",
+   "interface": "NONE",
+   "boundary": "只在模型内：不表示已有现实实现对应、已解释整个历史类别或已通过独立评价；历史解释等级仍需独立证据",
+   "interface_note": "MH2 不在任何评价族，输出记录不能回答这一类问题；评价接口与解释能力是否保持是 LR-F37 的第三层，没有验证"
+  },
+  {
+   "id": "HC-07",
+   "member": "MTIME",
+   "before": "GUARANTEE_ONLY",
+   "after": "MODEL_EXPLANATION",
+   "safe": "TSCand.time_safe",
+   "refuted": "LRSigma.time_refuted",
+   "pair": "LRSigma.time_pair",
+   "source": "ExpectTiming.expect_skip_smuggles",
+   "differs": "服务器动作：SFinalRead（早答后读完内容）安全，SFinalSkip（早答后跳过内容）不安全",
+   "target": "在模型中，服务器早答后跳过内容，内容里的请求被读成下一条请求",
+   "version": "PR #579（claude/lr-sigma-review@541412b，LR-F36–F38 之后的版本；本分支已合并该提交）",
+   "interface": "NONE",
+   "boundary": "只在模型内：不表示已有现实实现对应、已解释整个历史类别或已通过独立评价；历史解释等级仍需独立证据",
+   "interface_note": "MTIME 不在任何评价族，输出记录不能回答这一类问题；评价接口与解释能力是否保持是 LR-F37 的第三层，没有验证"
+  },
+  {
+   "id": "HC-10",
+   "member": "MBRW",
+   "before": "GUARANTEE_ONLY",
+   "after": "MODEL_EXPLANATION",
+   "safe": "TSCand.brw_safe",
+   "refuted": "LRSigma.brw_refuted",
+   "pair": "LRSigma.brw_pair",
+   "source": "Browser.csd_smuggles",
+   "differs": "后端偏差的方法集合：[] 安全，[POST]（对 POST 不读内容）不安全",
+   "target": "在模型中，浏览器发出 no-cors POST，后端不读其内容，内容被读成下一条请求",
+   "version": "PR #579（claude/lr-sigma-review@541412b，LR-F36–F38 之后的版本；本分支已合并该提交）",
+   "interface": "NONE",
+   "boundary": "只在模型内：不表示已有现实实现对应、已解释整个历史类别或已通过独立评价；历史解释等级仍需独立证据",
+   "interface_note": "MBRW 不在任何评价族，输出记录不能回答这一类问题；评价接口与解释能力是否保持是 LR-F37 的第三层，没有验证"
+  }
+ ],
+ "adoptions": [
+  {
+   "id": "LE-21",
+   "status": "ADOPTED",
+   "text": "八步检查用于实际发生的压缩，不作为构建候选的前置条件",
+   "source": "LR-IV-A（docs/lr-v7.md）"
+  },
+  {
+   "id": "LE-22",
+   "status": "ADOPTED",
+   "text": "允许未来事实所需信息保留在局部扩展",
+   "source": "同上"
+  },
+  {
+   "id": "LE-23",
+   "status": "ADOPTED",
+   "text": "删除理论时须保持判断（LR-F33）",
+   "source": "同上，修订后采纳"
+  },
+  {
+   "id": "LE-24",
+   "status": "ADOPTED",
+   "text": "Strong 提升必须排除竞争解释被误删",
+   "source": "同上"
+  },
+  {
+   "id": "LE-27",
+   "status": "ADOPTED",
+   "text": "复用三项模型见证，重新评估 HC-04、HC-07、HC-10 的模型解释等级；本轮已做（reevaluation）",
+   "source": "LR-IV-A 的应用（PR #579），用户采纳并要求优先执行"
+  },
+  {
+   "id": "LE-28",
+   "status": "ADOPTED_REVISED",
+   "text": "四组区分（MBRW 的方法集合、MTIME 的服务器动作、MH2 的翻译方式、MDEV 的偏差）不能被完全遗忘；保留在公共核心、派生属性还是局部扩展由 TD 决定",
+   "source": "同上，修订后采纳（LR-F36）"
+  },
+  {
+   "id": "LE-29",
+   "status": "ADOPTED",
+   "text": "恒真判断不能作为解释信息等价的依据",
+   "source": "同上"
+  },
+  {
+   "id": "LE-30",
+   "status": "PARTIAL",
+   "text": "接受 MPAIR 与 MDEV 的语义对应；不删除成员，等待评价接口保持检查（LR-F37）",
+   "source": "同上，部分采纳"
+  }
+ ],
+ "complexity": [
+  {
+   "dim": "描述",
+   "status": "MEASURED",
+   "method": "TSCand.v 中 Definition、Fixpoint、Inductive、Record 的个数（只数本文件，不含依赖）",
+   "value": 21
+  },
+  {
+   "dim": "观察",
+   "status": "PARTIAL",
+   "method": "EF-D1 每个成员观察的组成",
+   "value": "MT1、MTDB：(wr, marks rd) 两列；MSD：sd_hop；MTDA：五项证据。信息损失没有度量"
+  },
+  {
+   "dim": "组合",
+   "status": "MEASURED",
+   "method": "组合算子 TSOut.Out.combine 的分支数（if 一支加 match 的各支）；输出接口的规模另记在 note",
+   "value": 5,
+   "note": "TSOut.v 共有 24 个 Definition、Fixpoint、Inductive、Record，这是输出接口的规模，不是组合算子的复杂度"
+  },
+  {
+   "dim": "域识别",
+   "status": "MEASURED",
+   "method": "适用关系与合法性检查的代价",
+   "value": "适用关系只看两项事实是否给出，常数时间；legalb 检查两条链（O(m+n)）并对每个读比较一次 wend（O(n·m)，m、n 是写与读的个数），共 O(m+n+mn)；自然数比较按单位代价"
+  },
+  {
+   "dim": "判定",
+   "status": "PARTIAL",
+   "method": "每个成员判定的代价",
+   "value": "MT1：t1_cross、t1_end 为 O(|rd|·|wr|)；MTDB：alignedb 为 O(|rd|·|wr|)；MTDA：decideAlpha 在给定证据上常数时间；MSD 不计算。证据的获得不计"
+  },
+  {
+   "dim": "证明",
+   "status": "MEASURED",
+   "method": "TSEval.v 与 TSOut.v 中 Theorem、Lemma、Corollary 的个数",
+   "value": 65
+  }
+ ],
+ "outputs": [
+  {
+   "jdc": "判断",
+   "status": "IMPLEMENTED",
+   "ref": "TSOut.Out.explain",
+   "text": "v_all，以及分开的 v_exec、v_sys"
+  },
+  {
+   "jdc": "用到的事实及其证据等级",
+   "status": "PARTIAL",
+   "ref": "TSOut.Out.explain",
+   "text": "记录给出每个成员用到哪项事实（R_NO_FACT 指出缺哪项）；证据等级在 C6 登记，记录本身不带等级"
+  },
+  {
+   "jdc": "适用域",
+   "status": "IMPLEMENTED",
+   "ref": "TSOut.Out.explain",
+   "text": "applicable 与每行的 applies"
+  },
+  {
+   "jdc": "与独立结论比对的项目",
+   "status": "DESCRIBED",
+   "ref": "",
+   "text": "没有实现"
+  },
+  {
+   "jdc": "解释的证据类别",
+   "status": "DESCRIBED",
+   "ref": "",
+   "text": "没有实现；EF-PAIR 的回答按 C6 都是条件结论"
+  }
+ ],
+ "submission": {
+  "id": "TD-SIGMA-0.3-DRAFT",
+  "contract": "jdc-contract/1.2",
+  "status": "DRAFT",
+  "level": "系统层",
+  "system": {
+   "semantics": {
+    "status": "PARTIAL",
+    "refs": [
+     "TSOut.Out.explain_sys",
+     "TSOut.Out.v_sys_only_false"
+    ],
+    "text": "这是依赖运行的系统证据入口：输入是一个给定运行 r、系统 (W, R) 的 TD-α v1.0 证据与 r 属于该系统的证明；输出 V_ANSWER false（不能发生）或 V_NO_ANSWER（未决），不会回答「能发生」。不依赖执行对象的原生系统评价入口 OPEN"
+   },
+   "target_relation": {
+    "status": "PROVED",
+    "refs": [
+     "TSOut.Out.explain_correct",
+     "TSOut.Out.sys_answer_all",
+     "TSEval.D1.d1_answer"
+    ],
+    "text": "有依据：系统判断给出「不能发生」时为真。不保证不漏：没有判为 Guaranteed 时未决"
+   },
+   "consistency": {
+    "status": "PROVED",
+    "refs": [
+     "TSOut.Out.exec_sys_consistent",
+     "TSOut.Out.exec_answer_all",
+     "TSOut.Out.exec_without_sys"
+    ],
+    "text": "EF-D1 同时有执行级与系统级接口。两者都给出确定回答时回答相同，且都等于整族的回答（exec_sys_consistent）；没有证明 v_exec = v_sys：执行级可以回答而系统级未决（exec_without_sys）。EF-PAIR 没有执行级接口，它的 CQ-PREFIX 不与 Q-CROSS、Q-END 合并；哪些评价指标因此不适用没有登记（OPEN）"
+   }
+  },
+  "fields": {
+   "C1": {
+    "value": "12 个成员的 Profile 类型（TSCand.P）；描述维度见 C7",
+    "note": "PARTIAL"
+   },
+   "C2": {
+    "value": "执行入口的匿名执行，系统入口的 TD-α 证据（TSOut）；EF-PAIR 的事实",
+    "note": "PARTIAL"
+   },
+   "C3": {
+    "value": "成员内 sys_i；跨成员组合不定义",
+    "note": "PARTIAL"
+   },
+   "C4": {
+    "value": "EF-D1 的输出记录的判断等于 TSEval 的结果（TSOut.Out.explain_correct）；EF-PAIR 没有计算的记录",
+    "note": "PARTIAL"
+   },
+   "C5": {
+    "value": "EF-D1 在 D1 上；EF-PAIR 是子域，研究域独立性 REFUTED",
+    "note": "PARTIAL"
+   },
+   "C6": {
+    "value": "六项事实登记了来源、版本、等级与方向；F-SYS 的等级 OPEN，EF-PAIR 的回答都是条件结论",
+    "note": "PARTIAL"
+   },
+   "C7": {
+    "value": "六维中四维有可重算的度量，观察与判定部分登记",
+    "note": "PARTIAL"
+   },
+   "C8": {
+    "value": "输出记录已实现（TSOut.Out.explain），五项输出中判断、用到的事实、适用域可以由记录读出；与独立结论比对的项目、解释的证据类别没有实现",
+    "note": "PARTIAL"
+   },
+   "C9": {
+    "value": "五类逐族审计：EF-D1 一类 CONDITIONAL、两类 NOT_APPLICABLE、两类 OPEN；EF-PAIR 五类 REFUTED",
+    "note": "PARTIAL"
+   },
+   "C10": {
+    "value": "反例：TSCand.dev_refuted、JDCarrier.sd_verdict_not_end、TSEval.D1.d1_facts_not_decide；限制见本报告",
+    "note": "PARTIAL"
+   }
+  }
+ },
+ "readiness": [
+  {
+   "task": "ET-VERDICT",
+   "status": "NOT_READY",
+   "progress": "执行入口接收匿名执行、检查合法性、计算判断与完整记录，判断等于 TSEval 的结果；系统判断分开",
+   "blockers": [
+    "去标识化执行记录的提交格式与 JDDomain.exec 的对应没有定义",
+    "MSD 的判断不计算",
+    "C9「评价数据」OPEN：评价材料的独立性由评价方判断",
+    "C7 的观察维度没有度量信息损失"
+   ]
+  },
+  {
+   "task": "ET-EXPLAIN",
+   "status": "NOT_READY",
+   "progress": "没有进展：没有冻结的适配程序与参数规则",
+   "blockers": [
+    "没有适配程序（RQ-23 第 1 项）",
+    "EF-PAIR 的参数、研究域与事实来源不支持独立评价，只能作模型内的条件性证明复用",
+    "F-CL0 的后端偏差是同源事实（G-SAME），回答只是条件结论",
+    "IV 的组件语义与 TD-Σ 的事实之间没有对应（MC-1 至 MC-6）"
+   ]
+  }
+ ],
+ "core_questions": [
+  {
+   "id": "TD-Q1",
+   "answer": "改善了 TD-Σ v0.2：候选现在计算自己的输出（TSOut），给出每个成员的状态、依据或未决原因，并有执行与系统两个分开的入口；计算出的判断就是 v0.2 中的结果"
+  },
+  {
+   "id": "TD-Q2",
+   "answer": "没有新增现实解释能力。按 LE-27 复用 LR 的三项模型见证，HC-04、HC-07、HC-10 从 GUARANTEE_ONLY 升为 MODEL_EXPLANATION，只在模型内；这三个成员不在评价族，输出记录不能回答。复核模型假设只给出条件结论，四项假设的状态不变；IV 的组件语义与 TD-Σ 的事实之间没有一条已证的对应；EF-PAIR 的独立性审计结果是 REFUTED"
+  },
+  {
+   "id": "TD-Q3",
+   "answer": "ET-VERDICT 与 ET-EXPLAIN 分开看。ET-VERDICT 的阻碍是记录格式的对应、MSD 不计算、评价数据的独立性与观察维度的度量；ET-EXPLAIN 的阻碍是没有适配程序、EF-PAIR 的独立性被否定，以及 IV 证据没有接上"
+  }
+ ],
+ "decision": {
+  "pre_review": "NOT_READY",
+  "reason": "两项任务都 NOT_READY；本轮不进入正式 JDC 预审，不冻结，不做独立评价",
+  "next": [
+   "为 MBRW、MTIME、MH2 写出到共同问题的对应，使三项模型解释进入评价族（检查评价接口是否保持，LR-F37）",
+   "定义去标识化执行记录到 JDDomain.exec 的对应（ET-VERDICT）",
+   "为 MSD 写出在 SD 载体上的判定，或从评价族中去掉它",
+   "F-CL0 改为接受 cl0_methods、cl0_paths，收窄 AS-1",
+   "在 IV 成果合入后证明 MC-2 或 MC-5 之一",
+   "EF-PAIR 的事实改为不含答案的组件描述，再做独立性审计"
+  ]
+ }
+}
