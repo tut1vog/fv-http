@@ -3162,6 +3162,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `IVSettled.ngx_settled` | 相容输入上的两次接受，观察与正文相同，停在同一个字节 | `Calls` |
 | `IVSettled.ngx_settled_models` | 函数模型上，对每个固定的配置成立 | 头部处理函数的表 `RunTable` |
 
+## HTTP 标准安全性 HS-III-D（HS71–HS80）
+
+见 [`hs-iii-d-v1.md`](hs-iii-d-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSCons.c_ord` | 已逻辑消费 ≤ 已物理读取 ≤ 已交付 ≤ 已写出 ≤ 流长度 | 可达，接收方无义务 |
+| `HSCons.framing_gives_obligations` | 提交与消费由分帧函数给出的接收方满足 HS-III-C 的归属义务与消费义务 | `BoundaryOn`、`RestStable`、报文非空 |
+| `HSCons.c_to_z`、`HSCons.c_boundary` | H1-v8 的每条可达执行是 H1-v7 的执行；可达状态已提交的边界恰好是发送方累积边界的前 k 项 | 发送方报文完整分帧且非空，`BoundaryOn`、`RestStable` |
+| `HSCons.c_consumed_exact`、`HSCons.cbuf_prefix`、`HSCons.cbuf_in_remaining` | 已逻辑消费的字节恰好是前 k 条完整请求的拼接，完整计划流中尚未消费的部分恰好是其余请求；当前缓冲区是它的一个前缀 | 同上 |
+| `HSCons.c_commit_at_ends`、`HSCons.c_reuse_body_read` | 每次提交落在报文边界上；提交第 k+1 条前已把前 k 条（含正文）消费完且没有越界（关于提交的陈述，模型无响应事件与复用决策） | 同上 |
+| `HSCons.c_closed_stuck` | 关闭之后任何一步都不再增加读方报文 | — |
+| `HSCons.cpi_reads`、`HSCons.cpi_boundary` | 读方报文条数恒等于提交次数；可达状态的观察满足 `HopSI` 与 `Exclusive` | 同上 |
+| `HSCons.hs_cons_reduction`、`HSCons.hs_h1v8_no`、`HSCons.hs_h1v8_not_yes` | H1-v8 域上的 NO | 域成员资格 |
+| `HSCons.be_spec_h1v8` | 形式化接收方族满足 H1-v8 的两条分帧条件 | `ws_colon` 为假 |
+| `HSCons.c_ahead_safe` | 缓冲区里完整躺着第二条请求、只提交了一条的可达状态，观察安全且读方报文恰好一条 | 具体实例 |
+| `HSCons.hs_h1v8_nonvacuous` | 写完、交付完、全部读入、提交两次的执行在 H1-v8 内，每跳取出两条且无走私 | 具体实例 |
+
 ## 具体实现验证 IV-V-B（IV171–IV180）
 
 见 [`iv-v-b.md`](iv-v-b.md)。`SpecUpstream` 在 `implementations/nginx/model/`，不加载 fv-http；`Verif_pcr_writer` 在 `ngx_http_proxy_create_request-proof` 单元中。不修改 IV 1.0 的定义。
