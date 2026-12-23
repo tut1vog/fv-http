@@ -27,7 +27,7 @@ import json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td-sigma"
-FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04", "v05", "v06", "l2-ii-a", "l2-r1"]
+FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04", "v05", "v06", "l2-ii-a", "l2-r1", "l2-ii-b"]
 REPORT = "docs/td-sigma-v1.md"
 REPORT2 = "docs/td-sigma-ii-a-v1.md"
 REPORT3 = "docs/td-sigma-v0.1.md"
@@ -38,6 +38,7 @@ REPORT7 = "docs/td-sigma-v0.5.md"
 REPORT8 = "docs/td-sigma-v0.6.md"
 REPORT9 = "docs/td-sigma-l2-ii-a.md"
 REPORT10 = "docs/td-sigma-l2-r1.md"
+REPORT11 = "docs/td-sigma-l2-ii-b.md"
 EVALV = "theories/TSEval.v"
 CAND = "theories/TSCand.v"
 TEMPLATE = f"{DIR}/theory-template.md"
@@ -128,7 +129,7 @@ def is_theorem(r):
 
 def load():
     reg = {n: json.loads(read(f"{DIR}/{n}.json")) for n in FILES}
-    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3), read(REPORT4), read(REPORT5), read(REPORT6), read(REPORT7), read(REPORT8), read(REPORT9), read(REPORT10)
+    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3), read(REPORT4), read(REPORT5), read(REPORT6), read(REPORT7), read(REPORT8), read(REPORT9), read(REPORT10), read(REPORT11)
 
 
 def constructors(path, name):
@@ -196,7 +197,7 @@ def counts(rows, ph):
             "judged": c(10, "✓"), "conditional": c(11, "✓"), "independent": c(12, "✓")}
 
 
-def check(reg, template, report, report2="", report3="", report4="", report5="", report6="", report7="", report8="", report9="", report10=""):
+def check(reg, template, report, report2="", report3="", report4="", report5="", report6="", report7="", report8="", report9="", report10="", report11=""):
     errs = []
     err = errs.append
     ch, th, hc, lv, rl, ob, ia, v1, v2 = (reg[n] for n in FILES[:9])
@@ -2236,13 +2237,147 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
             if not re.search(rf"{re.escape(a.get('claim', ''))}.*{a.get('M', {}).get('level')}", report9):
                 err(f"{REPORT9}: does not give the mechanism level of {a.get('claim')}")
 
+    # TD-L2-II-B: how much the four local theories share
+    lb = reg.get("l2-ii-b", {})
+    CLS = [x.get("claim") for x in allA]
+    if lb and [t.get("id") for t in lb.get("tasks", [])] != [f"TDL2-{i}" for i in range(21, 31)]:
+        err("l2-ii-b: the tasks are not TDL2-21 .. TDL2-30")
+    for t in lb.get("tasks", []):
+        among(f"l2-ii-b {t.get('id')}", t.get("status"), ["DONE", "PARTIAL", "OPEN"], "task status")
+    for x in lb.get("profiles", []):
+        w = f"l2-ii-b profile {x.get('ref')}"
+        among(w, x.get("kind"), list(lb.get("kinds", {})), "kind")
+        refs(w, [x.get("ref")], need=True)
+        among(w, x.get("used_by", []), CLS, "claim")
+    for k in lb.get("kinds", {}) if lb else []:
+        if not any(x.get("kind") == k for x in lb.get("profiles", [])):
+            err(f"l2-ii-b profiles: no definition of kind {k}")
+    conds = {cl6.get("id"): [c.get("id") for c in v6.get("conditions", [])]}
+    for rp in la.get("reports", []):
+        conds[rp.get("claim", {}).get("id")] = [c.get("id") for c in rp.get("conditions", [])]
+    ecl = list(lb.get("element_classes", {}))
+    if lb and sorted(ecl) != ["COMPONENT", "ENVIRONMENT", "INPUT", "OBSERVATION"]:
+        err("l2-ii-b: the element classes are not component, environment, input and observation")
+    if lb and sorted(x.get("claim") for x in lb.get("elements", [])) != sorted(CLS):
+        err("l2-ii-b elements: not every claim")
+    for x in lb.get("elements", []):
+        w = f"l2-ii-b elements {x.get('claim')}"
+        cs = x.get("conditions", {})
+        if sorted(cs) != sorted(conds.get(x.get("claim"), [])):
+            err(f"{w}: not each condition of the report once")
+        for c, k in cs.items():
+            among(f"{w} {c}", k, ecl, "element class")
+            if k == "OBSERVATION":
+                err(f"{w} {c}: an observation is computed, not a condition")
+        if not any(k == "COMPONENT" for k in cs.values()):
+            err(f"{w}: no component behaviour")
+        refs(w, x.get("observation", []), need=True)
+        for r in x.get("observation", []):
+            if not is_theorem(r):
+                err(f"{w}: the observation {r} is not a theorem")
+    iv = lb.get("interface_values", {})
+    if lb and sorted(x.get("claim") for x in lb.get("interfaces", [])) != sorted(CLS):
+        err("l2-ii-b interfaces: not every claim")
+    for x in lb.get("interfaces", []):
+        w = f"l2-ii-b interface {x.get('claim')}"
+        refs(w, [x.get("reader")], need=True)
+        among(w, x.get("close"), iv.get("close", []), "close value")
+        among(w, x.get("schedule"), iv.get("schedule", []), "schedule value")
+        a = next((y for y in allA if y.get("claim") == x.get("claim")), {})
+        if x.get("control") is None and a.get("M", {}).get("level") == "M3":
+            err(f"{w}: an M3 claim without a control")
+    for x in lb.get("differences", []):
+        among(f"l2-ii-b {x.get('id')}", x.get("kind"), ["MODEL", "INTERFACE"], "difference kind")
+        among(f"l2-ii-b {x.get('id')}", x.get("claims", []), CLS, "claim")
+    for x in lb.get("correspondences", []):
+        w = f"l2-ii-b {x.get('id')}"
+        among(w, x.get("scope"), ["GENERAL", "FIXED_INSTANCE"], "scope")
+        refs(w, [x.get("from"), x.get("to"), x.get("ref")], need=True)
+        if not is_theorem(x.get("ref", "")):
+            err(f"{w}: {x.get('ref')} is not a theorem")
+    execs = [x.get("ref") for x in lb.get("profiles", []) if x.get("kind") == "EXECUTION" and x.get("ref") != "CompStream.mstream"]
+    for e in execs:
+        if lb and not any(c.get("from") == e for c in lb.get("correspondences", [])):
+            err(f"l2-ii-b correspondences: the execution {e} has no registered correspondence")
+    ABS = {x.get("id"): x for x in lb.get("abstractions", [])}
+    for i, x in ABS.items():
+        w = f"l2-ii-b {i}"
+        among(w, x.get("status"), ["SHARED", "PARTIAL", "MISSING"], "abstraction status")
+        refs(w, x.get("refs", []), need=x.get("status") != "MISSING")
+        among(w, x.get("used_by", []), CLS, "claim")
+        if x.get("status") == "SHARED" and sorted(x.get("used_by", [])) != sorted(CLS):
+            err(f"{w}: shared, but not by every claim")
+    for x in lb.get("information", []):
+        w = f"l2-ii-b {x.get('id')}"
+        among(w, x.get("status"), ["RETAINED", "LOST"], "information status")
+        if x.get("abstraction") not in ABS:
+            err(f"{w}: {x.get('abstraction')} is not an abstraction")
+        refs(w, x.get("refs", []))
+    if lb and not any(x.get("status") == "LOST" for x in lb.get("information", [])):
+        err("l2-ii-b information: nothing lost is registered")
+    # TDL2-F10: a count predicate keeps only how the length compares with n
+    preds = [i for i, x in ABS.items() if any(r in ("TSL2B.Excess", "TSL2B.Exact") for r in x.get("refs", []))]
+    for i in preds:
+        if any(r == "CompStream.mstream" for r in ABS[i].get("refs", [])):
+            err(f"l2-ii-b {i}: the execution result and the count predicate are one abstraction")
+        for x in lb.get("information", []):
+            if x.get("abstraction") == i and x.get("status") == "RETAINED":
+                err(f"l2-ii-b {x.get('id')}: the count predicate {i} retains nothing but how the length compares with n")
+    if lb and not preds:
+        err("l2-ii-b: no abstraction for the count predicate")
+    # TDL2-F11: where n comes from
+    srcs = list(lb.get("count_sources", {}))
+    if lb and sorted(srcs) != ["REFERENCE_COUNT", "WRITER_DERIVED"]:
+        err("l2-ii-b: the sources of n are not a reference count and a writer-derived count")
+    if lb and sorted(x.get("claim") for x in lb.get("counts", [])) != sorted(CLS):
+        err("l2-ii-b counts: not every claim")
+    sdB = {x.get("claim"): x for x in lb.get("sd", [])}
+    for x in lb.get("counts", []):
+        w = f"l2-ii-b counts {x.get('claim')}"
+        among(w, x.get("source"), srcs, "source of n")
+        if not x.get("note", "").strip():
+            err(f"{w}: no note")
+        if x.get("source") == "WRITER_DERIVED":
+            refs(w, x.get("refs", []), need=True)
+            if not sdB.get(x.get("claim"), {}).get("via_excess") or not any("excess_refutes" in " ".join(proof_text(vfile("TSL2B") or "", r.split(".")[-1]).split()) for r in x.get("refs", []) if r.startswith("TSL2B.")):
+                err(f"{w}: derived from the writer, but not through excess_refutes")
+    sdA = {y.get("claim"): [z.get("status") for z in y.get("sd", [])] for y in allA}
+    if lb and sorted(x.get("claim") for x in lb.get("sd", [])) != sorted(CLS):
+        err("l2-ii-b sd: not every claim")
+    for x in lb.get("sd", []):
+        w = f"l2-ii-b sd {x.get('claim')}"
+        st = sdA.get(x.get("claim"), [])
+        if (x.get("status") == "NONE" and st) or (x.get("status") != "NONE" and x.get("status") not in st):
+            err(f"{w}: {x.get('status')} is not the SD status of its assessment {st}")
+        refs(w, x.get("refs", []), need=x.get("status") in ("SAME_INSTANCE", "SAME_SYSTEM", "SHAPE_ONLY"))
+        if x.get("via_excess") and not any(r.startswith("TSL2B.") for r in x.get("refs", [])):
+            err(f"{w}: through Excess, but no theorem of TSL2B")
+    for x in lb.get("evaluation", []):
+        among(f"l2-ii-b {x.get('id')}", x.get("value"), lb.get("evaluation_values", []), "evaluation value")
+    if lb and [x.get("id") for x in lb.get("fixes", [])] != [f"TDL2-F{i}" for i in range(10, 14)]:
+        err("l2-ii-b: the review fixes are not TDL2-F10 .. TDL2-F13")
+    fz = lb.get("freeze", {})
+    if lb:
+        among("l2-ii-b freeze", fz.get("answer"), ["YES", "NO"], "answer")
+        fids = [x.get("id") for x in fz.get("criteria", [])]
+        if fids != [f"FZ-{i}" for i in range(1, 6)]:
+            err(f"l2-ii-b freeze: the criteria are not FZ-1 .. FZ-5, each once ({', '.join(map(str, fids)) or 'none'})")
+        for x in fz.get("criteria", []):
+            among(f"l2-ii-b {x.get('id')}", x.get("status"), ["MET", "PARTIAL", "UNMET"], "criterion status")
+            refs(f"l2-ii-b {x.get('id')}", x.get("refs", []), need=x.get("status") == "MET")
+        if (fz.get("answer") == "YES") != (fids == [f"FZ-{i}" for i in range(1, 6)] and all(x.get("status") == "MET" for x in fz.get("criteria", []))):
+            err("l2-ii-b freeze: ready exactly when every criterion is met")
+        for i in [t.get("id") for t in lb.get("tasks", [])] + list(ABS) + [x.get("id") for x in lb.get("fixes", []) + lb.get("correspondences", []) + lb.get("missing", []) + lb.get("differences", []) + lb.get("information", []) + lb.get("evaluation", []) + fz.get("criteria", [])] + ["TSL2B.excess_refutes"]:
+            if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report11):
+                err(f"{REPORT11}: does not name {i}")
+
     # Σ-P1: case ids only in the historical correspondence
     for n in FILES:
         if n == "historical-correspondence":
             continue
         for m in sorted(set(CASE.findall(json.dumps(reg[n], ensure_ascii=False)))):
             err(f"{n}.json: names the case {m}")
-    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3), (REPORT4, report4), (REPORT5, report5), (REPORT6, report6), (REPORT7, report7), (REPORT8, report8), (REPORT9, report9), (REPORT10, report10)]:
+    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3), (REPORT4, report4), (REPORT5, report5), (REPORT6, report6), (REPORT7, report7), (REPORT8, report8), (REPORT9, report9), (REPORT10, report10), (REPORT11, report11)]:
         for m in sorted(set(CASE.findall(text))):
             err(f"{name}: names the case {m}")
 
@@ -2301,8 +2436,8 @@ def main():
     global IVBOTH
     if "--ivboth" in sys.argv:
         IVBOTH = sys.argv[sys.argv.index("--ivboth") + 1]
-    reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9, report10 = load()
-    errs = check(reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9, report10)
+    reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9, report10, report11 = load()
+    errs = check(reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9, report10, report11)
     if "--report" in sys.argv:
         print("\n".join(summary(reg)))
     for e in errs:
