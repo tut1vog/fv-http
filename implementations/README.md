@@ -16,6 +16,8 @@
 | 来源 | 上游版本、源码哈希、移植记录 | `units.tsv`、`NOTICE`、`docs/nginx-port.md` | `scripts/upstream*.sha256` | `c/curl.c` 文件头 |
 | 工具链 | 根目录 `flake.nix` | `.#nginx`：Rocq 9.1.1、VST 2.17、CompCert 3.18（arm64-macosx） | `.#haproxy`：Rocq 9.1.1、VST 2.17、CompCert 3.18（x86_64-linux） | `.#vst` + `setup.sh`：Rocq 9.2、VST 2.17、CompCert 3.18 |
 
+`interfaces/` 不是实现：它放同时使用几份实现语义的例子（[`docs/iv-iv.md`](../docs/iv-iv.md)），由 `scripts/check-iv-clients.sh` 编译。
+
 HAProxy 与 curl 的目录在这次整理中只是整体搬动（原 `haproxy-c/`、`vst/`），内部结构未改，所以子目录名与 nginx 不同；上表给出对应关系。
 
 ## 构建隔离

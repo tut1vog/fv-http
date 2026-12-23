@@ -230,15 +230,16 @@ def decisions(opens, reqs, reg, eb, read):
     return out
 
 
-LRDEC = "evidence/lr/round-4/decisions.json"
+GAIN_REGIONS = ["GR-APPLY", "GR-ANSWER", "GR-SAFE", "GR-QUESTION", "GR-HISTORY"]
+LRDEC = ["evidence/lr/round-4/decisions.json", "evidence/lr/round-5/decisions.json", "evidence/lr/round-6/decisions.json", "evidence/lr/round-7/decisions.json"]
 
 
 def lr_feedback(sysm, lr, text, ref):
-    """LR-III-A's advice to JD (docs/lr-v4.md section 8) as JD registers it: every item
+    """LR's advice to JD (section 8 of docs/lr-v4.md, lr-v5.md, ...) as JD registers it: every item
     addressed to JD, once, with the ruling LR records, theorems that exist, JD's own
     objects, and a mention in the report."""
     out = []
-    mine = {x["id"]: x for x in lr["advice"] if x["to"] == "JD"}
+    mine = {x["id"]: x for r in lr for x in r["advice"] if x["to"] == "JD"}
     got = sysm.get("lr_feedback", {}).get("entries", [])
     ids = [x["id"] for x in got]
     if sorted(ids) != sorted(mine):
@@ -257,6 +258,17 @@ def lr_feedback(sysm, lr, text, ref):
                 out.append(f"{i}: affects {a}, which is not JD's")
         if i not in text:
             out.append(f"{SYSDOC}: {i} is not in the report")
+    g = sysm.get("gain_criterion")
+    if g:
+        if [x["id"] for x in g["regions"]] != GAIN_REGIONS:
+            out.append("gain_criterion: the five regions")
+        if "LRComp.gain_iff" not in g["refs"] or not g.get("nonempty"):
+            out.append("gain_criterion: LRComp.gain_iff and the non-empty family")
+        for r in g["refs"]:
+            ref("gain_criterion", r)
+        for i in GAIN_REGIONS:
+            if i not in text:
+                out.append(f"{SYSDOC}: {i} is not in the report")
     return out
 
 
@@ -387,7 +399,7 @@ def main(argv=None):
         for r in o["refs"]:
             ref(o["id"], r)
     stext = open(path(SYSDOC), encoding="utf-8").read()
-    errs.extend(lr_feedback(sysm, load(LRDEC), stext, ref))
+    errs.extend(lr_feedback(sysm, [load(r) for r in LRDEC], stext, ref))
     for i in sobl + [r["id"] for r in sysm["matrix"]["rows"]] + [t["id"] for t in sysm["t0"]]:
         if i not in stext:
             err(f"{SYSDOC}: {i} is not in the report")

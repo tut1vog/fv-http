@@ -19,7 +19,7 @@ judge() { # what, output
 if [ "${1:-}" = semantics ]; then
 OUT=$(rocq top -q -Q _model HapFV -Q theories FvHap -w -notation-overridden <<'V' 2>&1
 Require FvHap.Verif.Verif_hex2i FvHap.Verif.Verif_ext FvHap.Verif.Verif_line FvHap.Verif.SameAsOriginal FvHap.Verif.Verif_clen.
-Require HapFV.HapBody HapFV.HapBodyObs FvHap.Verif.Verif_buf FvHap.Verif.Verif_size FvHap.Verif.Verif_chunk FvHap.Verif.Verif_chunks FvHap.Verif.Verif_data FvHap.Verif.BodyObs.
+Require HapFV.HapBody HapFV.HapBodyObs FvHap.Verif.Verif_buf FvHap.Verif.Verif_size FvHap.Verif.Verif_chunk FvHap.Verif.Verif_chunks FvHap.Verif.Verif_data FvHap.Verif.BodyObs FvHap.Verif.DemuxObs.
 Print Assumptions FvHap.Verif.Verif_hex2i.body_hex2i.
 Print Assumptions FvHap.Verif.Verif_ext.body_ext.
 Print Assumptions FvHap.Verif.Verif_line.body_line.
@@ -44,9 +44,12 @@ Print Assumptions FvHap.Verif.BodyObs.data_done.
 Print Assumptions FvHap.Verif.BodyObs.ends_ok.
 Print Assumptions FvHap.Verif.BodyObs.ends_err.
 Print Assumptions FvHap.Verif.BodyObs.ends_limit.
+Print Assumptions FvHap.Verif.DemuxObs.demux_body_pre.
+Print Assumptions FvHap.Verif.DemuxObs.body_call.
+Print Assumptions FvHap.Verif.DemuxObs.demux_body_step.
 V
 )
-judge "the C code against model/, without fv-http: 24 theorems" "$OUT"; exit 0
+judge "the C code against model/, without fv-http: 27 theorems" "$OUT"; exit 0
 fi
 OUT=$(rocq top -q -Q _model HapFV -Q _fvhttp FvHttp -Q _bridge FvHapBridge -Q theories FvHap -w -notation-overridden <<'V' 2>&1
 Require FvHap.Verif.Bridge.

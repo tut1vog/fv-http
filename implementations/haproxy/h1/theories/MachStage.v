@@ -15,8 +15,8 @@
     (1) is what the C proof gives ([FPOST ... f]).  (2) is a definition.
     Its [P] stands for the checks after the parser (H8f), which can turn a
     finished parse into an error or drop the body, and its [X] for the
-    buffer at the return (H8k7); neither is tied to the C code here.  So
-    the state, the flags and the length of [r] are the C function's under
+    buffer at the return: that the C memory holds it is [MachBuf.body_fields]
+    (H8k7).  [P] is not tied to the C code.  So the state, the flags and the length of [r] are the C function's under
     [VGo] only, and the position of an error is the C function's
     [h1m->err_pos] when [f] is an [FErr], and [P]'s after [VErr].
 
@@ -32,14 +32,11 @@
       (H8f);
     What is read, not proved:
     - [next_st]: that [H1_MSG_DATA] with [H1_MF_CLEN] is a counted body
-      and without it the end of the message (H8f);
+      and without it the end of the message (H8k4);
     - that a call on an empty buffer waits, that a call starts from
-      [RqBefore] at offset 0 with these flags, and what a call does that
-      resumes after a wait (H8k2, H8k5);
-    - the trailer section's ending [tlast] and its flags (H8k2);
-    - the octets of the fields: [body_ok] gives the table of pointers but
-      hides what the buffer holds at the end, which is [WBUF] here
-      (H8k3). *)
+      [RqBefore] at offset 0 with these flags (H8k2);
+    - the trailer section's ending [tlast] and its flags (H8k2).
+    A call that resumes after a wait is MachInc.v (H8k5). *)
 From Stdlib Require Import List ZArith NArith Lia Bool.
 From Stdlib Require Strings.Byte.
 From compcert Require Import Coqlib Integers Values Memory AST Globalenvs Events Smallstep Maps Ctypes Cop Clight Clightdefs Separation.
@@ -56,6 +53,15 @@ Definition b2o (b : byte) : Init.Byte.byte :=
   match Strings.Byte.of_N (Z.to_N (Byte.unsigned b)) with Some o => o | None => Init.Byte.x00 end.
 Lemma b2o_o2b b : b2o (o2b b) = b.
 Proof. destruct b; vm_compute; reflexivity. Qed.
+Lemma o2b_b2o b : o2b (b2o b) = b.
+Proof.
+  unfold o2b, b2o. pose proof (Byte.unsigned_range b) as R. change Byte.modulus with 256 in R.
+  destruct (Strings.Byte.of_N (Z.to_N (Byte.unsigned b))) as [o|] eqn:E.
+  - apply Strings.Byte.to_of_N in E. rewrite E, Z2N.id by lia. apply Byte.repr_unsigned.
+  - apply Strings.Byte.of_N_None_iff in E. lia.
+Qed.
+Lemma o2b_b2o_map l : map o2b (map b2o l) = l.
+Proof. rewrite map_map, <- (map_id l) at 1. rewrite map_map. rewrite <- (map_id l) at 2. apply map_ext. exact o2b_b2o. Qed.
 
 (** ** The flags at the start of a call *)
 
@@ -66,31 +72,47 @@ Definition TFL0 : int := Int.repr 3072.
 (** [HTTP_HRD_UNTRUSTED_DEFAULT] *)
 Definition RULES : int := Int.repr 65074.
 
-Definition rq0 (fo fx : int) : rq := mkRq 0 0 0 0 0 (mkSl 0 0 0 0 0 0 None) FL0 fo fx.
+(** [H1_MF_RESTART_MASK]: what a parse that starts over keeps of
+    [h1m->flags].  Besides the bits that no parser writes these are
+    [H1_MF_CONN_CLO] and [H1_MF_CONN_KAL] ([CARRY]).  [fl_ok]: flags with
+    which a parse of a request can start, the first time or again. *)
+Definition RMASK : int := Int.repr 31852.
+Definition CARRY : int := Int.repr 96.
+Definition fl_ok (f : int) : Prop := Int.and f RMASK = f /\ keep 31756 f FL0.
+Lemma fl_ok0 : fl_ok FL0.
+Proof. split; reflexivity. Qed.
+Lemma fl_iand f k : fl_ok f -> Int.and (Int.repr 31756) (Int.repr k) = Int.repr k -> iand f k = iand FL0 k.
+Proof. intros [_ H]. exact (keep_iand _ _ _ _ H). Qed.
+Lemma fl_iand0 f k : fl_ok f -> Int.and RMASK (Int.repr k) = Int.zero -> iand f k = false.
+Proof. intros [H _] E. unfold iand. rewrite <- H, Int.and_assoc, E, Int.and_zero. reflexivity. Qed.
+(** The flags after [restart]. *)
+Lemma fl_restart f f0 : fl_ok f0 -> keep 31756 f f0 -> fl_ok (Int.and f RMASK).
+Proof.
+  intros [_ H0] H. split; [rewrite Int.and_assoc, Int.and_idem; reflexivity|].
+  unfold keep in *. rewrite Int.and_assoc. change (Int.and RMASK (Int.repr 31756)) with (Int.repr 31756). congruence.
+Qed.
+
+Definition rq0 (fl fo fx : int) : rq := mkRq 0 0 0 0 0 (mkSl 0 0 0 0 0 0 None) fl fo fx.
 Definition ts0 (fo fx : int) : hs := mkHs 0 0 0 0 0 0 16 TFL0 fo fx (-1) [] Int64.zero Int64.zero.
 
-(** The number of header slots, the parsers of field values, and the
-    counters of [http_hdng_chk] at the start of a call. *)
-Record mcfg := MCfg { m_hnum : int; m_cc : ccs; m_fo : int; m_fx : int }.
-Record mcfg_ok (g : mcfg) : Prop := { mo_wf : ccs_wf (m_cc g); mo_len : ccs_len (m_cc g); mo_bits : ccs_bits (m_cc g) }.
+(** The number of header slots, the parsers of field values, and, at the
+    start of a parse, [h1m->flags] ([FL0] the first time) and the counters
+    of [http_hdng_chk]. *)
+Record mcfg := MCfg { m_hnum : int; m_cc : ccs; m_fl : int; m_fo : int; m_fx : int }.
+Record mcfg_ok (g : mcfg) : Prop := { mo_wf : ccs_wf (m_cc g); mo_len : ccs_len (m_cc g); mo_bits : ccs_bits (m_cc g); mo_fl : fl_ok (m_fl g) }.
 
 Section RUNS.
 Variable g : mcfg.
 Local Notation hnum := (m_hnum g).
 Local Notation cc := (m_cc g).
 Local Notation Z0' := Int64.zero.
-Local Notation S0 := (rq0 (m_fo g) (m_fx g)).
+Local Notation S0 := (rq0 (m_fl g) (m_fo g) (m_fx g)).
 Local Notation T0 := (ts0 (m_fo g) (m_fx g)).
 
 (** The run of a header call, and what the buffer holds after it (the
     values of Connection and Upgrade are rewritten in place). *)
 Definition HW (x : list byte) (n1 n2 : nat) : fres := WRES x hnum Int.zero Z0' Z0' RULES cc n1 n2 RqBefore S0.
-Definition WBUF (x : list byte) (n1 n2 : nat) : list byte :=
-  let (L1, s1) := mrun x hnum RULES n1 RqBefore S0 in
-  match L1 with
-  | HdrFirst => snd (hrun hnum Int.zero RULES (sk s1) cc n2 HdrFirst' x (hs_of Z0' Z0' s1))
-  | _ => x
-  end.
+Definition WBUF (x : list byte) (n1 n2 : nat) : list byte := WX x hnum Int.zero Z0' Z0' RULES cc n1 n2 RqBefore S0.
 
 Definition nosl : sls := mkSl 0 0 0 0 0 0 None.
 Definition TW (x : list byte) (n : nat) : fres :=
@@ -104,6 +126,7 @@ Hypothesis OK : mcfg_ok g.
 Local Notation Hwf := (mo_wf g OK).
 Local Notation Hlen := (mo_len g OK).
 Local Notation Hbits := (mo_bits g OK).
+Local Notation Hfl := (mo_fl g OK).
 
 Lemma inv0 x : 0 < nb x -> INV x RqBefore S0 /\ INV2 x RqBefore S0.
 Proof. intros H. unfold INV, INV2, WF, rq0. cbn. repeat split; lia. Qed.
@@ -122,13 +145,13 @@ Proof.
 Qed.
 
 (** *** Flags on the request line *)
-Lemma rstep_bits x L s : keep 3599 (flags (snd (rstep x hnum RULES L s))) (flags s).
+Lemma rstep_bits x L s : keep 32367 (flags (snd (rstep x hnum RULES L s))) (flags s).
 Proof.
-  assert (O : keep 3599 (Int.or (flags s) (Int.repr 16)) (flags s)) by (apply keep_or; reflexivity).
+  assert (O : keep 32367 (Int.or (flags s) (Int.repr 16)) (flags s)) by (apply keep_or; reflexivity).
   destruct L; cbv [rstep rqline_eol rquri2 eat]; cbv zeta; cases_if;
     cbn [fst snd flags set_pi set_st set_sol set_flags set_hd set_sl]; first [exact O|reflexivity].
 Qed.
-Lemma mrun_bits x n L s : keep 3599 (flags (snd (mrun x hnum RULES n L s))) (flags s).
+Lemma mrun_bits x n L s : keep 32367 (flags (snd (mrun x hnum RULES n L s))) (flags s).
 Proof.
   revert L s. induction n as [|n IH]; intros L s; cbn [mrun]; [reflexivity|]. destruct (term L); [reflexivity|].
   pose proof (rstep_bits x L s) as B. destruct (rstep x hnum RULES L s) as [L' s']. exact (keep_trans _ _ _ _ (IH L' s') B).
@@ -138,8 +161,8 @@ Lemma hsof_finv x n : let s1 := snd (mrun x hnum RULES n RqBefore S0) in
   finv (hs_of Z0' Z0' s1) /\ iand (flags s1) 8 = false /\ iand (flags s1) 2052 = false.
 Proof.
   cbv zeta. pose proof (mrun_bits x n RqBefore S0) as B. cbn [rq0 flags] in B. set (f := flags _) in *.
-  split; [|split; [exact (keep_iand _ 8 _ _ B eq_refl)|exact (keep_iand _ 2052 _ _ B eq_refl)]].
-  unfold finv, te_link, hs_of. cbn [hflags hcl hbl]. fold f. rewrite (keep_iand _ 2 _ _ B eq_refl). split; [intros K; discriminate K|auto].
+  split; [|split; [rewrite (keep_iand _ 8 _ _ B eq_refl); exact (fl_iand _ 8 Hfl eq_refl)|rewrite (keep_iand _ 2052 _ _ B eq_refl); exact (fl_iand _ 2052 Hfl eq_refl)]].
+  unfold finv, te_link, hs_of. cbn [hflags hcl hbl]. fold f. rewrite (keep_iand _ 2 _ _ B eq_refl), (fl_iand0 _ 2 Hfl eq_refl). split; [intros K; discriminate K|auto].
 Qed.
 
 (** *** A finished run *)
@@ -202,7 +225,7 @@ Lemma HW_own c a n1 n2 st fl cl bl k tbl l : 0 < nb c ->
   HW (c ++ a) n1 n2 = FDone st (nb c) fl cl bl k tbl l ->
   exists Xc, length Xc = length c /\ forall b, HW (c ++ b) n1 n2 = FDone st (nb c) fl cl bl k tbl l /\ WBUF (c ++ b) n1 n2 = Xc ++ b.
 Proof.
-  intros Hc. unfold HW, WRES, WBUF. destruct (inv0 c Hc) as [I1 I2].
+  intros Hc. unfold HW, WRES, WBUF, WX. destruct (inv0 c Hc) as [I1 I2].
   assert (Hp : forall (s1 : rq) s2 X st0 s3 tbl0, pi s1 <= hpi s2 -> lstep cc RULES hnum (sl s1) X s2 = LDone st0 s3 tbl0 -> hpi s3 = nb c ->
             pi s1 < nb c /\ hpi s2 < nb c).
   { intros s1 s2 X st0 s3 tbl0 M E P. destruct (lstep_done _ _ _ _ _ _ _ _ _ E) as ((D & _) & _). cbn [hpi hset_pi] in D. lia. }
@@ -268,7 +291,7 @@ Qed.
 (** The rewriting keeps the length of the buffer. *)
 Lemma WBUF_len x n1 n2 : 0 < nb x -> length (WBUF x n1 n2) = length x.
 Proof.
-  intros Hx. unfold WBUF. destruct (inv0 x Hx) as [I1 I2]. pose proof (mrun_inv x hnum RULES n1 _ _ I1 I2) as J. cbv zeta in J.
+  intros Hx. unfold WBUF, WX. destruct (inv0 x Hx) as [I1 I2]. pose proof (mrun_inv x hnum RULES n1 _ _ I1 I2) as J. cbv zeta in J.
   destruct (mrun x hnum RULES n1 RqBefore S0) as [L1 s1]. cbn [fst snd] in J. destruct L1; try reflexivity.
   exact (proj2 (hrun_keep hnum Int.zero RULES (sk s1) cc Hwf Hlen n2 _ _ _ (hsof_inv x s1 J))).
 Qed.
@@ -282,7 +305,7 @@ Proof.
   intros Hn Hm. pose proof (HW_term _ _ _ Hn) as Tn. pose proof (HW_term _ _ _ Hm) as Tm.
   assert (E : mrun x hnum RULES n1 RqBefore S0 = mrun x hnum RULES m1 RqBefore S0).
   { rewrite <- (mrun_more hnum RULES x n1 m1 _ _ Tn), <- (mrun_more hnum RULES x m1 n1 _ _ Tm). f_equal. lia. }
-  unfold HW, WRES, WBUF in *. rewrite E in *. destruct (mrun x hnum RULES m1 RqBefore S0) as [L1 s1]. destruct L1; auto.
+  unfold HW, WRES, WBUF, WX in *. rewrite E in *. destruct (mrun x hnum RULES m1 RqBefore S0) as [L1 s1]. destruct L1; auto.
   assert (St : forall n, match hrun hnum Int.zero RULES (sk s1) cc n HdrFirst' x (hs_of Z0' Z0' s1) with
      | (LastLf', s', X') => lres_f (sl s1) (sk s1) (lstep cc RULES hnum (sl s1) X' s') | r => hres_f (sl s1) r end <> FNone ->
      hstop (fst (fst (hrun hnum Int.zero RULES (sk s1) cc n HdrFirst' x (hs_of Z0' Z0' s1)))) = true).
@@ -342,7 +365,7 @@ Qed.
 Lemma HW_total x : 0 < nb x -> exists n1 n2, HW x n1 n2 <> FNone.
 Proof.
   intros Hx. destruct (inv0 x Hx) as [I1 I2].
-  destruct (mrun_total x (S (Z.to_nat (10 * (nb x - 0) + 9))) RqBefore S0 I1 ltac:(discriminate) eq_refl ltac:(cbn [rq0 pi rrank]; lia)) as (n1 & T & N).
+  destruct (mrun_total x (S (Z.to_nat (10 * (nb x - 0) + 9))) RqBefore S0 I1 ltac:(discriminate) (fl_iand _ 1024 Hfl eq_refl) ltac:(cbn [rq0 pi rrank]; lia)) as (n1 & T & N).
   pose proof (mrun_inv x hnum RULES n1 _ _ I1 I2) as J. pose proof (hsof_finv x n1) as F. cbv zeta in F, J.
   exists n1. unfold HW, WRES. destruct (mrun x hnum RULES n1 RqBefore S0) as [L1 s1]. cbn [fst snd] in *. destruct F as (F & F8 & F20).
   destruct L1; try discriminate T; try congruence; try (exists O; discriminate).
@@ -609,16 +632,16 @@ Hypothesis Hbs : match slp with None => True | Some (b, _) => Mem.valid_block m0
 Theorem body_head k le m :
   call_cont k = kc ->
   RqBase.REL bf m0 fpw (RQO bf hb ho ht0 c yc (slpR slp csl ++ Rc)) bb so x pbuf (Vptr hb (Ptrofs.repr ho)) (vslp_of slp) hnum bm om
-    Int.zero h_next h_ec h_es Int64.zero Int64.zero RULES (rq0 (m_fo g) (m_fx g)) le m ->
-  exists f X r, proj_head P X f = Some r /\ mach_head g P ox r /\ length X = length ox /\
+    Int.zero h_next h_ec h_es Int64.zero Int64.zero RULES (rq0 (m_fl g) (m_fo g) (m_fx g)) le m ->
+  exists f X r, (exists n1 n2, f = HW g x n1 n2 /\ X = WBUF g x n1 n2) /\ proj_head P X f = Some r /\ mach_head g P ox r /\ length X = length ox /\
     reaches (State fmain (Sgoto (lbl_id RqBefore)) k (env_of bf) le m)
-      (FPOST kc bf m0 fpw bb so slp Rc bm om h_ec h_es hb ho f).
+      (FPOST kc bf m0 fpw bb so pbuf slp Rc bm om h_ec h_es hb ho X f).
 Proof.
   intros Hk HR.
   assert (Hx : 0 < nb x) by (rewrite nb_map; destruct ox; [congruence|cbn [length]; lia]).
   destruct (HW_total g OK x Hx) as (n1 & n2 & N). destruct (inv0 g x Hx) as [I1 I2].
   destruct (proj_head P (WBUF g x n1 n2) (HW g x n1 n2)) as [r|] eqn:E; [|destruct (HW g x n1 n2); [discriminate E|discriminate E|congruence]].
-  exists (HW g x n1 n2), (WBUF g x n1 n2), r. split; [exact E|]. split; [apply mach_head_ne; [exact Hx0|]; exists n1, n2; exact E|].
+  exists (HW g x n1 n2), (WBUF g x n1 n2), r. split; [exists n1, n2; auto|]. split; [exact E|]. split; [apply mach_head_ne; [exact Hx0|]; exists n1, n2; exact E|].
   split; [rewrite (WBUF_len g OK x n1 n2 Hx), length_map; reflexivity|].
   eapply (body_ok kc bf m0 fpw bb so x pbuf slp csl Rc hnum bm om Int.zero h_next h_ec h_es Int64.zero Int64.zero RULES hb ho ht0 (m_cc g) c yc);
     first [eassumption | exact (mo_wf g OK) | reflexivity | (destruct ox; [congruence|cbn; lia])].

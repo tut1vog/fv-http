@@ -46,7 +46,7 @@ Local Notation atl := (HdBase.atl kc bf).
 Local Notation TLH := (HdBase.TLH bb so x vslp hnum bm om hb ho sk).
 Local Notation RPH := (HdBase.RPH bf bb so x pbuf bm om h_state h_next h_ec h_es hb ho rules sl0).
 Local Notation WFH := (HdBase.WFH x hnum sk).
-Local Notation POSTL := (POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho sk sl0 Ry).
+Local Notation POSTL := (POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho sk sl0 Ry (mb pbuf bb so (map Byte x))).
 
 Lemma tbl_term (l : list hdrent) np :
   tbl_c bb so sk (map EBuf l ++ [ETerm np]) =
@@ -95,13 +95,13 @@ Lemma tail_lf st k0 s tbl le m R ht :
                mb Writable bm om (cmv (HdBase.h1cH h_state h_next h_ec h_es (hflags s) (hcl s) (hbl s))) ::
                mb Writable hb ho (cmv (tbl_c bb so sk tbl) ++ ht) ::
                mb Writable b_hdng 0 (cmv (hdng_c rules (hfound s) (hfixed s))) :: R ++ Ry) m ->
-  locs bf R ->
+  locs bf R -> In (mb pbuf bb so (map Byte x)) R ->
   reaches (State fmain lf_tail (Kseq st k0) e le m) (POSTL k0 (ltail rules s tbl)).
 Proof.
-  intros Hk0 H4 HL Hm Hloc.
+  intros Hk0 H4 HL Hm Hloc Hbf.
   eapply reaches_trans.
-  - eapply (tail_ok kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho rules sk sl0 Ry Hkc Hom Hfp_h1m Hfp_hdng);
-      [cbn [call_cont]; exact Hk0 | exact H4 | exact HL | exact Hm | exact Hloc].
+  - eapply (tail_ok kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho rules sk sl0 Ry (mb pbuf bb so (map Byte x)) Hkc Hom Hfp_h1m Hfp_hdng);
+      [cbn [call_cont]; exact Hk0 | exact H4 | exact HL | exact Hm | exact Hloc | exact Hbf].
   - intros S' HS. destruct (ltail rules s tbl) as [L s' | | st' s' tb]; cbn [POSTL] in HS |- *.
     + apply reaches_now. exact HS.
     + apply reaches_now. exact I.
@@ -311,7 +311,7 @@ Ltac relx_tac :=
   try (lazymatch goal with |- exists _ _, minv _ _ (_ :: mb ?p ?bm ?om ?X :: _) _ /\ _ => lazymatch R with context [mb p bm om ?Y] => change X with Y end end);
   lazymatch goal with |- exists F, minv _ _ (?a :: ?b :: F ++ ?Rk) _ /\ _ =>
     let F := rm_all constr:([a; b]) R in let F0 := strip_tl F Rk in
-    exists F0; split; [eapply minv_perm; [|exact Hm]; cbn [app]; perm_solve | locs_tac] end end end.
+    exists F0; split; [eapply minv_perm; [|exact Hm]; cbn [app]; perm_solve | split; [locs_tac | keep_tac]] end end end.
 
 Ltac reld_tac :=
   lazymatch goal with |- _ ?mm => lazymatch goal with Hm : minv _ _ _ mm |- _ => try unfold HdBase.h1cH in Hm end end;
@@ -323,7 +323,7 @@ Ltac reld_tac :=
   lazymatch goal with |- exists F ht, minv _ _ (?a :: ?b :: mb ?p ?hb ?ho (cmv ?tb ++ _) :: F ++ ?Rk) _ /\ _ =>
     lazymatch R with context [mb p hb ho (cmv tb ++ ?ht)] =>
     let F := rm_all constr:([a; b; mb p hb ho (cmv tb ++ ht)]) R in let F0 := strip_tl F Rk in
-    exists F0, ht; split; [eapply minv_perm; [|exact Hm]; cbn [app]; perm_solve | locs_tac] end end end end.
+    exists F0, ht; split; [eapply minv_perm; [|exact Hm]; cbn [app]; perm_solve | split; [locs_tac | keep_tac]] end end end end.
 
 
 (** ** Evaluating the model at an exit *)
@@ -418,22 +418,22 @@ Ltac tail_close :=
   try hdr_merge;
   lazymatch goal with |- reaches (State ?f ?st ?k ?e ?le ?m) ?P => change (reaches (State f st (lf_k kc) e le m) P) end;
   lazymatch goal with Hk : call_cont (lf_k kc) = kc |- _ =>
-  eapply (tail_ok kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho rules sk sl0 Ry Hkc Hom Hfp_h1m Hfp_hdng);
+  eapply (tail_ok kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho rules sk sl0 Ry (mb pbuf bb so (map Byte x)) Hkc Hom Hfp_h1m Hfp_hdng);
   [ exact Hk
   | hs_simpl2; apply and2052; assumption
   | unfold TLX; hs_simpl2; lazymatch goal with HL : temps ?le _ |- temps ?le _ => solve_temps HL end
-  | tail_minv | locs_tac ] end end.
+  | tail_minv | locs_tac | keep_tac ] end end.
 
 Ltac tail_closek :=
   lazymatch goal with |- reaches (State _ (Ssequence (Sset _state (Econst_int (Int.repr 27) _)) _) _ _ _ _) _ =>
   lazymatch goal with |- reaches ?S _ => let SS := fresh "SS" in set (SS := S); lf_norm; subst SS end;
   try hdr_merge;
   lazymatch goal with Hk : call_cont _ = kc |- _ =>
-  eapply (tail_ok kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho rules sk sl0 Ry Hkc Hom Hfp_h1m Hfp_hdng);
+  eapply (tail_ok kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho rules sk sl0 Ry (mb pbuf bb so (map Byte x)) Hkc Hom Hfp_h1m Hfp_hdng);
   [ exact Hk
   | hs_simpl2; apply and2052; assumption
   | unfold TLX; hs_simpl2; lazymatch goal with HL : temps ?le _ |- temps ?le _ => solve_temps HL end
-  | tail_minv | locs_tac ] end end.
+  | tail_minv | locs_tac | keep_tac ] end end.
 
 Ltac lcall ::=
   lazymatch goal with |- reaches (State _ (Scall _ (Evar ?fid _) _) _ _ _ _) _ =>

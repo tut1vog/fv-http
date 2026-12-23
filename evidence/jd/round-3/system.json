@@ -570,7 +570,7 @@
  "revision": "2026-12-22：交叉评审 JD-F11–F13。T0-6 改为 OPEN；R3 分成已证存在与双重否定两行，R2 分成显式列表与覆盖两行；R4 限定为任意枚举；近似系统的搜索改为 CONDITIONAL。原文见 PR #530 的 710b016。",
  "status": "JD-II-B 正式阶段性闭合（研究负责人 2026-12-22，JD-F11–F15 通过验收），不展开 JD31–JD40",
  "lr_feedback": {
-  "source": "docs/lr-v4.md",
+  "source": "docs/lr-v4.md、docs/lr-v5.md、docs/lr-v6.md、docs/lr-v7.md",
   "ruled": "研究负责人 2026-12-23（LR-III-A 交叉评审，PR 564）",
   "entries": [
    {
@@ -587,7 +587,8 @@
      "LRAbs.runs_all",
      "LRAbs.bound_hides"
     ],
-    "affects": []
+    "affects": [],
+    "round": "round-4"
    },
    {
     "id": "LE-06",
@@ -600,7 +601,8 @@
      "LRAbs.local_propeq",
      "LRAbs.grounded_not_local"
     ],
-    "affects": []
+    "affects": [],
+    "round": "round-4"
    },
    {
     "id": "LE-07",
@@ -616,7 +618,8 @@
     ],
     "affects": [
      "RS-01"
-    ]
+    ],
+    "round": "round-4"
    },
    {
     "id": "LE-08",
@@ -631,8 +634,134 @@
     "affects": [
      "T0-6",
      "RS-05"
-    ]
+    ],
+    "round": "round-4"
+   },
+   {
+    "id": "LE-13",
+    "round": "round-5",
+    "ruling": "ACCEPTED",
+    "jd": "异构候选（不交并加适用关系）在 ET-VERDICT 与 ET-EXPLAIN 中都按适用关系评价：分别报告没有适用子理论的对象、有适用子理论但没有回答的对象、互相矛盾的回答",
+    "scope": "两个可靠的子理论同时适用时不会一是一否（LRHet.sound_compatible），所以矛盾回答说明有子理论不可靠；每个对象都有适用子理论推不出都有确定回答（LRHet.domain_not_answer），三类分开报告。依次询问在标签可列出、适用关系可判定、子理论可靠且每个对象至少有一个给出确定回答时可判定（LRHet.covered_decides），不要求任何子理论完整。另：LE-10（TD）的标签审计通过，只说明标签不编码答案，不代表历史证据独立（RQ-23、RQ-25 另行审查）",
+    "refs": [
+     "LRHet.sound_compatible",
+     "LRHet.ask_sound",
+     "LRHet.covered_decides",
+     "LRHet.domain_not_answer",
+     "LRHet.pattern_iff"
+    ],
+    "affects": []
+   },
+   {
+    "id": "LE-14",
+    "round": "round-5",
+    "ruling": "ACCEPTED_WITH_SCOPE",
+    "jd": "候选声称联合解释时，要给出同一个对象上的共同解释：接口取值相同不够，还要给出实现它们的共同对象",
+    "scope": "只用于声称联合解释的任务，不声称联合解释的任务不受此限。各子理论各有解释推不出共同解释（LRHet.glue_not_each）；LRHet.glue_iff 只到接口相容，接口相容推不出有共同对象（LRHet.coarse_interface）；有共同对象的充要条件是 LRHet.realizable_iff。共同对象存在只是数学条件，历史解释是否成立另需 ET-EXPLAIN 的证据（RQ-23 至 RQ-27）",
+    "refs": [
+     "LRHet.glue_not_each",
+     "LRHet.glue_iff",
+     "LRHet.coarse_interface",
+     "LRHet.realizable_iff",
+     "LRHet.each_joint_iff"
+    ],
+    "affects": []
+   },
+   {
+    "id": "LE-20",
+    "round": "round-6",
+    "ruling": "ACCEPTED",
+    "jd": "联合解释分四层登记并写明停在哪一层：LV-14 各自有解释、LV-15 接口相容、LV-16 有共同对象、LV-17 所有共同解释一致",
+    "scope": "「所有解释一致」必须同时给出一个共同解释，否则真空成立（LRComp.certain_vacuous）；三个以上的理论要给出整体的共同对象，逐对有共同对象推不出全体有（LRComp.pairwise_not_all），成链时逐对接口相容也不够（LRComp.weak_chain），投影一致才够（LRComp.strong_chain）。即使有全局取值，也要另证有合法执行实现它（LRHet.realizable_iff 的前提）。数学层次与证据维度（事实来源、独立性、事实完整度、历史结论可信程度）分开登记，共同对象存在不自动成为历史解释，后者按 RQ-23 至 RQ-27",
+    "refs": [
+     "LRComp.levels",
+     "LRComp.certain_vacuous",
+     "LRComp.pairwise_not_all",
+     "LRComp.weak_chain",
+     "LRComp.strong_chain",
+     "LRHet.realizable_iff",
+     "LRComp.http_interface"
+    ],
+    "affects": []
+   },
+   {
+    "id": "LE-24",
+    "round": "round-7",
+    "ruling": "ACCEPTED",
+    "jd": "ET-EXPLAIN 中，候选经过压缩后 Strong 增加不直接计为解释能力提高：先排除竞争解释被误删，再说明有没有新增没有具体对象的解释",
+    "scope": "每个保留下来的解释判断都不变，推不出 Strong 不变：删去竞争解释可以制造虚假的 Strong（LRExpl.fake_strong），也可以失去 Strong（LRExpl.lost_strong）；删去一个理论而案例、机制、假设范围不变，也推不出整族 Strong 不变（LRExpl.drop_fake_strong）。精确取像的充要条件只在判断取为抽象判断的回拉（V = V′∘f）时成立（LRExpl.some_exact、LRExpl.every_exact）",
+    "refs": [
+     "LRExpl.fake_strong",
+     "LRExpl.lost_strong",
+     "LRExpl.drop_fake_strong",
+     "LRExpl.some_exact",
+     "LRExpl.every_exact"
+    ],
+    "affects": []
+   },
+   {
+    "id": "LE-25",
+    "round": "round-7",
+    "ruling": "ACCEPTED_IN_PART",
+    "jd": "ET-VERDICT 与 ET-EXPLAIN 的报告把判断、Weak、Strong、机制、事实依据、报文来源分项列出，只要求适用于该任务的维度",
+    "scope": "判断保持推不出机制或报文来源保持（LRExpl.levels_free、LRExpl.http_joint_source），判断保持也推不出事实依据保持（LRExpl.verdict_not_why），所以不能由判断保持推出其余各项。事实依据（evidence provenance）与报文来源（message origin）是两个概念，二者的对应没有建立（LI-205 OPEN）。部分采纳：只是报告方式，jdc-contract/1.2 不改",
+    "refs": [
+     "LRExpl.levels_free",
+     "LRExpl.http_joint_source",
+     "LRExpl.verdict_not_why",
+     "LRExpl.why_iff"
+    ],
+    "affects": []
    }
+  ],
+  "sources": [
+   "evidence/lr/round-4/decisions.json",
+   "evidence/lr/round-5/decisions.json",
+   "evidence/lr/round-6/decisions.json",
+   "evidence/lr/round-7/decisions.json"
   ]
+ },
+ "gain_criterion": {
+  "ruled": "研究负责人 2026-12-23（LR-III-C 交叉评审，PR 572）",
+  "status": "ADOPTED",
+  "statement": "候选比较时，联合理论族对每个成员的严格增益按 LRComp.gain_iff 判定：理论族非空，且对每个成员 i 都有另一个成员 j 与对象 d，d 在 j 的回答范围内而不在 i 的回答范围内。每项严格增益给出这样的见证（LE-15）",
+  "nonempty": "LRComp.Gain 本身要求理论族非空（LR-F30），空族不算有严格增益",
+  "regions": [
+   {
+    "id": "GR-APPLY",
+    "what": "适用范围"
+   },
+   {
+    "id": "GR-ANSWER",
+    "what": "确定回答范围"
+   },
+   {
+    "id": "GR-SAFE",
+    "what": "安全保证范围"
+   },
+   {
+    "id": "GR-QUESTION",
+    "what": "解释问题范围"
+   },
+   {
+    "id": "GR-HISTORY",
+    "what": "历史案例解释范围"
+   }
+  ],
+  "rules": [
+   "五种范围分别计算、分别报告，不合并；没有增加安全判定范围的理论仍可能增加解释范围",
+   "历史案例解释范围的增益只在 ET-EXPLAIN 的证据上计算（RQ-23 至 RQ-27），不由数学回答范围推出",
+   "严格互补不说明不存在一个单独理论达到联合能力（LRComp.d1_one_number），也不说明任何单个抽象都达不到；后者不作为研究目标",
+   "LRComp.prune 给出的是包含意义下不可再删的子族，不一定基数最小、唯一、成本最低或保持解释内容（LRComp.irreducible_not_smallest）"
+  ],
+  "refs": [
+   "LRComp.Gain",
+   "LRComp.gain_iff",
+   "LRComp.prune",
+   "LRComp.irreducible_not_smallest",
+   "LRComp.d1_gain",
+   "LRComp.d1_one_number"
+  ],
+  "contract": "jdc-contract/1.2 不变：五种范围增益是比较报告的内容，不是新的提交字段或比较维度"
  }
 }

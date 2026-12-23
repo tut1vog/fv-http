@@ -1,0 +1,350 @@
+{
+ "schema": "eb-segmentation/1",
+ "coder": "P-ENB",
+ "phenomena": [
+  {
+   "id": "S-01",
+   "what": "请求头 Transfer-Encoding/Content-Length 的值首尾加字符（如逗号）时，Akamai 忽略请求体，Tomcat、HAProxy、ATS 解析并转发；ATS→Akamai 组合可走私但要求走私内容为分块格式",
+   "places": [
+    {
+     "text": "TEXT-01",
+     "locator": "5.2.2"
+    },
+    {
+     "text": "TEXT-01",
+     "locator": "5.3.2"
+    }
+   ]
+  },
+  {
+   "id": "S-02",
+   "what": "头部行终止 CRLF 后插入空格或制表符（折行形式）时，ATS 忽略请求体，NGINX、Cloudflare、CloudFront 不忽略；该类在任何组合中都没有走私成功",
+   "places": [
+    {
+     "text": "TEXT-01",
+     "locator": "5.2.2"
+    },
+    {
+     "text": "TEXT-01",
+     "locator": "5.3.2"
+    }
+   ]
+  },
+  {
+   "id": "S-03",
+   "what": "Apache 收到 Expect: 100-continue 的请求时忽略请求体，与其他服务器不同；Apache 随后关闭连接，没有走私成功",
+   "places": [
+    {
+     "text": "TEXT-01",
+     "locator": "5.2.2"
+    },
+    {
+     "text": "TEXT-01",
+     "locator": "5.3.2"
+    }
+   ]
+  },
+  {
+   "id": "S-04",
+   "what": "Transfer-Encoding: identity 时 Squid、ATS 忽略请求体，Tomcat、Akamai、Cloudflare、CloudFront 解析并转发；没有走私成功",
+   "places": [
+    {
+     "text": "TEXT-01",
+     "locator": "5.2.2"
+    },
+    {
+     "text": "TEXT-01",
+     "locator": "5.3.2"
+    }
+   ]
+  },
+  {
+   "id": "S-05",
+   "what": "Tomcat 不支持 HTTP/1.0 的分块编码；同时有 TE 与 CL 时其他服务器取 TE，Tomcat 取 CL",
+   "places": [
+    {
+     "text": "TEXT-01",
+     "locator": "5.2.2"
+    }
+   ]
+  },
+  {
+   "id": "S-06",
+   "what": "两个 Transfer-Encoding 头（先 identity 后 chunked）时，Cloudflare、CloudFront 按 CL 定界，Tomcat、HAProxy、Akamai 按 TE 定界；没有走私成功",
+   "places": [
+    {
+     "text": "TEXT-01",
+     "locator": "5.2.2"
+    },
+    {
+     "text": "TEXT-01",
+     "locator": "5.3.2"
+    }
+   ]
+  },
+  {
+   "id": "S-07",
+   "what": "请求行方法与版本的组合或变形（如 HTTP/0.9 的 OPTIONS 带 CL）使服务器对是否读取请求体判断不同；Squid→Akamai 的组合要求走私内容为分块格式",
+   "places": [
+    {
+     "text": "TEXT-01",
+     "locator": "5.2.2"
+    },
+    {
+     "text": "TEXT-01",
+     "locator": "5.3.1"
+    }
+   ]
+  },
+  {
+   "id": "S-08",
+   "what": "Varnish 收到带体的 GET 时忽略请求体，但不把它留在连接中（清理连接），从而阻止走私",
+   "places": [
+    {
+     "text": "TEXT-01",
+     "locator": "5.3.1"
+    }
+   ]
+  },
+  {
+   "id": "S-09",
+   "what": "分块体有格式错误（块长与数据不符、块长行/扩展行/数据行终止被改、末块被改）时，Akamai 改按 Content-Length 定界，其他服务器继续按分块；Akamai 作入口时除 Akamai→ATS 外都走私成功，ATS 读掉末块之后的部分而不留在连接中",
+   "places": [
+    {
+     "text": "TEXT-01",
+     "locator": "5.2.3"
+    },
+    {
+     "text": "TEXT-01",
+     "locator": "5.3.3"
+    }
+   ]
+  },
+  {
+   "id": "S-10",
+   "what": "Squid 忽略畸形头名「Content-Length Kuku」并按体长 0 转发，Abyss 把它当作 Content-Length，等待 30 秒后响应，再把下一条请求的前若干字节当作请求体读掉（0.CL 加超时）",
+   "places": [
+    {
+     "text": "TEXT-02",
+     "locator": "Variant 2"
+    }
+   ]
+  },
+  {
+   "id": "S-11",
+   "what": "Squid 忽略并原样转发以 CR 开头的「[CR]Content-Length」头，按体长 0 定界；Abyss 承认该头，30 秒后响应并丢弃下一条请求的前 33 字节",
+   "places": [
+    {
+     "text": "TEXT-02",
+     "locator": "Variant 5"
+    }
+   ]
+  },
+  {
+   "id": "S-12",
+   "what": "Node.js 的 llhttp 解析器不能正确处理多行 Transfer-Encoding 头（CVE-2022-32215），首次修复不完整，v16.16.0 与 18.7.0 仍受影响",
+   "places": [
+    {
+     "text": "TEXT-03",
+     "locator": "CVE-2022-32215 节"
+    },
+    {
+     "text": "TEXT-08",
+     "locator": "containers.cna.descriptions"
+    },
+    {
+     "text": "TEXT-10",
+     "locator": "improper fix for CVE-2022-32215 节"
+    }
+   ]
+  },
+  {
+   "id": "S-13",
+   "what": "Node.js HTTP 模块作代理时支持 obs-fold，把折行的 Transfer-Encoding 解析为分块，同时折叠头部并向下游转发无效的「Transfer-Encoding: chunked abc」（CVE-2022-32213 修复的绕过）",
+   "places": [
+    {
+     "text": "TEXT-10",
+     "locator": "CVE-2022-32213 bypass via obs-fold mechanic 节"
+    }
+   ]
+  },
+  {
+   "id": "S-14",
+   "what": "Transfer-Encoding 值为「,chunked」（空列表元素）时，Gunicorn、Mongoose、Passenger 视为非 chunked，Azure CDN、nghttpx 视为 chunked 但不去掉前导逗号原样转发",
+   "places": [
+    {
+     "text": "TEXT-04",
+     "locator": "6.4"
+    }
+   ]
+  },
+  {
+   "id": "S-15",
+   "what": "同时有 TE 与 CL 的请求，uWSGI 默认不支持分块，按 CL 读取请求体",
+   "places": [
+    {
+     "text": "TEXT-05",
+     "locator": "5.2.4"
+    }
+   ]
+  },
+  {
+   "id": "S-16",
+   "what": "Gunicorn、Eventlet 按分块读取请求体，同时把 CL 值经 CONTENT_LENGTH 交给 WSGI 应用；Gunicorn 接受大写的「Chunked」，Flask 在 TE 不恰为 chunked 时取 CONTENT_LENGTH 却解析整个输入（服务器与应用接口上的长度不一致）",
+   "places": [
+    {
+     "text": "TEXT-05",
+     "locator": "5.2.4"
+    },
+    {
+     "text": "TEXT-05",
+     "locator": "5.3.2"
+    }
+   ]
+  },
+  {
+   "id": "S-17",
+   "what": "同时有 TE 与 CL 的 HTTP 响应，H2O 与 Twisted 改按 CL 处理（与处理请求时不一致），Twisted 还把 TE 与 CL 都转发给下游客户端，造成报文数目不一致",
+   "places": [
+    {
+     "text": "TEXT-05",
+     "locator": "5.2.5"
+    }
+   ]
+  },
+  {
+   "id": "S-18",
+   "what": "Apache 的 mod_proxy CGI 模块（FastCGI、SCGI、uWSGI、AJP）处理 CGI 响应时不看 CL 与 TE，把两个头与整个体都转发给下游，下游按较小的 CL 或分块体定界，使响应数目不一致并可伪造响应",
+   "places": [
+    {
+     "text": "TEXT-05",
+     "locator": "5.2.5"
+    },
+    {
+     "text": "TEXT-05",
+     "locator": "5.3.4"
+    }
+   ]
+  },
+  {
+   "id": "S-19",
+   "what": "缓存服务器（Varnish）与源站框架对请求路径解析不同（/account.php/image.png 与 /account.php），造成网络缓存欺骗",
+   "places": [
+    {
+     "text": "TEXT-06",
+     "locator": "6.3.1"
+    }
+   ]
+  },
+  {
+   "id": "S-20",
+   "what": "连接锁定的 CL.TE/TE.CL：用提前读取区分走私与管线化；Barracuda WAF 后的 IIS 对「Transfer-Encoding : chunked」存在 TE.CL 不一致",
+   "places": [
+    {
+     "text": "TEXT-07",
+     "locator": "Detecting connection-locked CL.TE"
+    }
+   ]
+  },
+  {
+   "id": "S-21",
+   "what": "服务器对某些端点（静态文件、服务器级重定向、出错请求）的 POST 忽略 Content-Length 并保持连接，可由浏览器跨域触发的 CL.0（客户端失步向量）",
+   "places": [
+    {
+     "text": "TEXT-07",
+     "locator": "Detect"
+    }
+   ]
+  },
+  {
+   "id": "S-22",
+   "what": "Citrix Web VPN 对某端点的每个请求发出两条 HTTP 响应",
+   "places": [
+    {
+     "text": "TEXT-07",
+     "locator": "Detect"
+    }
+   ]
+  },
+  {
+   "id": "S-23",
+   "what": "Varnish 处理命中 synth() 规则的不完整请求时，15 秒无数据即超时并响应，却保持连接可复用，只读了一半请求；后续的另一半被当作新请求（暂停式失步），在会流式转发的前端（ALB）后可利用",
+   "places": [
+    {
+     "text": "TEXT-07",
+     "locator": "Varnish"
+    },
+    {
+     "text": "TEXT-07",
+     "locator": "Server-side"
+    }
+   ]
+  },
+  {
+   "id": "S-24",
+   "what": "Apache 在服务器自行生成响应的端点（如服务器级重定向）上同样会在暂停超时后响应并保持连接，剩余请求体被当作新请求；在 ALB 后可利用，也可借盲 MITM 延迟 TCP 包从浏览器触发",
+   "places": [
+    {
+     "text": "TEXT-07",
+     "locator": "Apache"
+    },
+    {
+     "text": "TEXT-07",
+     "locator": "Server-side"
+    },
+    {
+     "text": "TEXT-07",
+     "locator": "MITM-powered"
+    }
+   ]
+  },
+  {
+   "id": "S-25",
+   "what": "前端看不到（折行的）Content-Length 而后端看到，形成 0.CL；通常双方互相等待而死锁，借提前响应的后端端点（IIS 的 /con 等）后端不等请求体就响应并保持连接，把下一条请求的开头当作请求体，并可转为 CL.0 的双重失步",
+   "places": [
+    {
+     "text": "TEXT-09",
+     "locator": "The 0.CL deadlock"
+    },
+    {
+     "text": "TEXT-09",
+     "locator": "Breaking the 0.CL deadlock"
+    },
+    {
+     "text": "TEXT-09",
+     "locator": "Converting 0.CL into CL.0 with a double-desync"
+    }
+   ]
+  },
+  {
+   "id": "S-26",
+   "what": "带 Expect 的 HEAD 请求使服务器忘记 HEAD 响应没有体，试图从后端套接字多读数据，造成上游死锁",
+   "places": [
+    {
+     "text": "TEXT-09",
+     "locator": "The Expect complexity bomb"
+    }
+   ]
+  },
+  {
+   "id": "S-27",
+   "what": "多个服务器对 Expect: 100-continue 的响应泄露内存片段（如密钥）",
+   "places": [
+    {
+     "text": "TEXT-09",
+     "locator": "The Expect complexity bomb"
+    }
+   ]
+  },
+  {
+   "id": "S-28",
+   "what": "发送合法的 Expect: 100-continue 头在许多服务器上造成 0.CL：作者认为前端正确转发头部，但收到后端非 100 的回复后忘了仍要从客户端接收请求体（T-Mobile 案例）",
+   "places": [
+    {
+     "text": "TEXT-09",
+     "locator": "0.CL desync via vanilla Expect - T-Mobile"
+    }
+   ]
+  }
+ ]
+}
