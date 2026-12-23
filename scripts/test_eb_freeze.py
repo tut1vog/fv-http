@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of scripts/eb_bundle.py and scripts/eb_freeze.py: format 3 loses no check of the
 earlier formats, and the registered analysis cannot be moved by what is left out."""
-import copy, json, os, random, subprocess, sys, tempfile, unittest
+import copy, hashlib, json, os, random, subprocess, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eb_freeze as F
@@ -136,6 +136,23 @@ class Texts(unittest.TestCase):
         for q, want in [("the reader keeps the rest", True), ("The reader … ends the message early", True), ("ends the message … the reader", False), ("the reader drops the rest", False)]:
             self.assertEqual(B.found(q, text), want, q)
 
+    def test_quotations_are_found_by_the_hash_not_the_name_of_the_source(self):
+        """EB-F21: a coder who names its sources itself loses no quotation."""
+        b, texts = F.synthetic()
+        by = {hashlib.sha256(v.encode()).hexdigest(): v for v in texts.values()}
+        count = lambda x: sorted((k, n) for k, n, _ in B.faithful(x, by).values())
+        before = count(b)
+        self.assertTrue(before and all(k == n for k, n in before))
+        renamed = copy.deepcopy(b)
+        for t in renamed["raw"]["texts"]:
+            t["source"] = "SRC-OWN-" + t["source"][4:]
+        for s in renamed["raw"]["sources"]:
+            s["id"] = "SRC-OWN-" + s["id"][4:]
+        self.assertEqual(count(renamed), before)
+        wrong = copy.deepcopy(b)
+        wrong["raw"]["texts"][0]["sha256"] = "0" * 64                                        # a version that is not archived is not looked up
+        self.assertLess(sum(n for _, n in count(wrong)), sum(n for _, n in before))
+
     def test_plain_text_of_a_page(self):
         self.assertEqual(B.plain(b"<html><script>x()</script><p>a &amp; b</p>\r\n\r\n<div>c</div></html>").strip(), "a & b\nc")
 
@@ -154,8 +171,11 @@ def pair(grade="REHEARSAL"):
         p["item"] = number[stands[p["id"]]]
         p["dev_overlap"] = [] if grade == "REHEARSAL" else [stands[p["id"]]]
     a["coding"]["grade"] = grade
-    if grade != "REHEARSAL":
+    if grade != "REHEARSAL":                             # a registered version that can be read whole stands for every text
         a.update(synthetic=False, dataset="EB-DEV", claims_asserted=[])
+        klein = next(t for t in F.load(F.DIR + "texts.json")["texts"] if t["source"] == "SRC-KLEIN2020")
+        for t in a["raw"]["texts"]:
+            t.update(sha256=klein["sha256"], range="FULL")
     b = eb.edited(a, spec["second"])
     b["coding"]["labels"] = "ATTESTED_NONE"
     return restarted(a), restarted(b)
@@ -268,6 +288,64 @@ class Command(unittest.TestCase):
         self.assertEqual((got["status"], got["interval"]), ("UNCHANGED", F.on_record()))
         self.assertTrue({"G-09 is OPEN", "G-10 is OPEN", "G-11 is OPEN"} <= set(got["why"]))
 
+    def test_the_readable_range_is_that_of_the_materials(self):
+        """eb-method/1.1: a coding reads what materials.json says, no more and no less."""
+        a, b = pair("DEVELOPMENT")
+        texts = {t["source"]: t for t in F.load(F.DIR + "texts.json")["texts"]}
+        got = self.run_on(a, b, "DEVELOPMENT")
+        self.assertEqual({g: sum(v.values()) for g, v in got["coverage"].items()}, {"ALL": 16, "MAIN": 12, "CONTROL": 4})
+        self.assertEqual(got["coverage"]["MAIN"], {"FULL": 6, "PART": 3, "NONE": 3})
+        for source, range_, why in (("SRC-K2021", "FULL", "materials.json says BLOCKED"), ("SRC-K2022", "FULL", "materials.json says SECTIONS"), ("SRC-KLEIN2020", "PART", "materials.json says FULL")):
+            x = eb.edited(a, [[["raw", "texts", 0, "sha256"], texts[source]["sha256"]], [["raw", "texts", 0, "range"], range_]])
+            self.assertIn(why, " ".join(F.ranges(x)))
+            self.refused(why, restarted(x), b, "DEVELOPMENT")
+        x = eb.edited(a, [[["raw", "texts", 0, "sha256"], texts["SRC-K2022"]["sha256"]], [["raw", "texts", 0, "range"], "PART"]])
+        cited = [f for f in x["raw"]["facts"] if f["report"] and next(r for r in x["raw"]["reports"] if r["id"] == f["report"])["text"] == x["raw"]["texts"][0]["id"]]
+        self.assertTrue(cited)
+        self.assertEqual(sorted(e.split(":")[0] for e in F.ranges(x)), sorted(f["id"] for f in cited))   # the synthetic places are no section of it
+        section = F.materials()["SRC-K2022"]["sections"][0]
+        for r in x["raw"]["reports"]:
+            r["locator"] = section
+        for f in x["raw"]["facts"]:
+            f["locator"] = f["locator"] and section
+        self.assertEqual(F.ranges(x), [])
+
+    def test_an_unregistered_version_is_refused(self):
+        """EB-F19: a text that texts.json does not register is not material, whatever its range."""
+        a, b = pair("DEVELOPMENT")
+        x = eb.edited(a, [[["raw", "texts", 0, "sha256"], "0" * 64]])
+        self.assertIn("not a version registered", " ".join(F.ranges(x)))
+        self.refused("not a version registered", restarted(x), b, "DEVELOPMENT")
+        self.assertEqual(F.ranges(pair()[0]), [])                                         # the rehearsal keeps its synthetic texts
+        x = eb.edited(a, [[["raw", "texts", 0, "sha256"], None], [["raw", "texts", 0, "source"], "SRC-HINDAWI2022"], [["raw", "texts", 0, "range"], "NONE"], [["coding", "read"], [t for t in a["coding"]["read"] if t != a["raw"]["texts"][0]["id"]]]])
+        self.assertEqual([e for e in F.ranges(x) if e.startswith(a["raw"]["texts"][0]["id"] + ":")], [])  # a source that was not obtained has no version, and is read nowhere
+        self.assertTrue(F.ranges(x))                                                       # but nothing may be cited from it
+
+    def test_a_place_outside_the_sections_is_refused(self):
+        """EB-F19: a fact or an excerpt cites only the sections that materials.json lists."""
+        a, b = pair("DEVELOPMENT")
+        texts = {t["source"]: t for t in F.load(F.DIR + "texts.json")["texts"]}
+        section = F.materials()["SRC-K2022"]["sections"][0]
+        x = copy.deepcopy(a)
+        for t in x["raw"]["texts"]:
+            t.update(sha256=texts["SRC-K2022"]["sha256"], range="PART")
+        for r in x["raw"]["reports"]:
+            r["locator"] = section
+        for f in x["raw"]["facts"]:
+            f["locator"] = f["locator"] and section
+        for e in x["raw"]["excerpts"]:
+            e["locator"] = section
+        self.assertEqual(F.ranges(x), [])
+        f = next(i for i, f in enumerate(x["raw"]["facts"]) if f["report"] and f["locator"])
+        y = eb.edited(x, [[["raw", "facts", f, "locator"], "Gitlab"]])
+        self.assertEqual(F.ranges(y), [f"{y['raw']['facts'][f]['id']}: cites Gitlab of {next(r['text'] for r in y['raw']['reports'] if r['id'] == y['raw']['facts'][f]['report'])}, which is not in the range of materials.json"])
+        if x["raw"]["excerpts"]:
+            y = eb.edited(x, [[["raw", "excerpts", 0, "locator"], "Gitlab"]])
+            self.assertIn(x["raw"]["excerpts"][0]["id"] + ": cites Gitlab", " ".join(F.ranges(y)))
+        r = next(r for r in x["raw"]["reports"] if any(f["report"] == r["id"] for f in x["raw"]["facts"]))
+        r["locator"] = "Gitlab"                                                           # a report out of range may stand, but nothing is taken from it
+        self.assertTrue(F.ranges(x))
+
     def test_the_domain_is_compared_with_the_record(self):
         a, b = pair("DEVELOPMENT")
         got = self.run_on(a, b, "DEVELOPMENT")["domain"]
@@ -310,8 +388,10 @@ class Analysis(unittest.TestCase):
     def test_the_two_coders_need_the_same_texts(self):
         a, b = pair()
         self.assertTrue(self.run_on(a, b)["access"]["same_texts"])
-        b["raw"]["texts"][0]["range"] = "PART"
-        self.assertFalse(self.run_on(a, b)["access"]["same_texts"])
+        b["raw"]["texts"][4]["range"] = "PART"
+        self.assertIn("did not read the same material", " ".join(F.refuse(F.register("REHEARSAL", SALT, "2026-01-01"), SALT, (a, b))))
+        with self.assertRaises(ValueError):                                               # EB-F19: no comparison at all, not a comparison marked unequal
+            self.run_on(a, b)
 
     def test_only_an_independent_review_moves_the_formal_interval(self):
         """With every condition of the freeze met, which the present file does not say."""

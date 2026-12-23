@@ -8,6 +8,13 @@
   "TD-Σ-V",
   "EXTERNAL"
  ],
+ "statuses": [
+  "OPEN",
+  "PARTIAL",
+  "PROVED",
+  "TOOLS_DELIVERED"
+ ],
+ "status_note": "状态在 TD-Σ-II-A、TD-Σ v0.1 与 v0.2 更新：resolution 写明由什么关闭或推进；TOOLS_DELIVERED 指外部理论工具已交付，具体实例化仍开放",
  "obligations": [
   {
    "id": "SO-01",
@@ -19,7 +26,17 @@
     "evidence/td-sigma/theory-template.md"
    ],
    "depends_on": [],
-   "status": "OPEN"
+   "status": "PARTIAL",
+   "resolution": {
+    "text": "TD-Σ-II-A 把局部理论接口写成 Rocq 记录，判定可以不适用或不回答（TDS11）。TD-Σ v0.1 为 12 项成员写出各自的 Profile 类型、系统类型与安全谓词（TSCand.P、TSCand.Sys、TSCand.SD），字段不统一；TS-P3、TS-IL、TS-IP、TS-ES、TS-T2 登记为模块，尚未成为成员",
+    "refs": [
+     "TSFamily.theory",
+     "TSProto.fam",
+     "TSCand.P",
+     "TSCand.Sys",
+     "TSCand.SD"
+    ]
+   }
   },
   {
    "id": "SO-02",
@@ -33,7 +50,16 @@
    "depends_on": [
     "SO-01"
    ],
-   "status": "OPEN"
+   "status": "PARTIAL",
+   "resolution": {
+    "text": "原型的适用关系可判定且不看答案（每条合法执行都适用）。TD-Σ v0.2 为 6 个成员给出只看事实是否给出的适用关系（TSEval.D1.d1_blind、TSEval.Pair.prefix_blind）；其余 6 个成员的适用关系与识别事实的成本仍待登记",
+    "refs": [
+     "TSProto.app",
+     "TSFamily.blind_same",
+     "TSEval.D1.d1_blind",
+     "TSEval.Pair.prefix_blind"
+    ]
+   }
   },
   {
    "id": "SO-03",
@@ -50,7 +76,16 @@
    "depends_on": [
     "SO-01"
    ],
-   "status": "OPEN"
+   "status": "PROVED",
+   "resolution": {
+    "text": "TDS18：GuarR 与 Sys 推出 Legal、SD 安全与没有 Q-END，Legal 由保证推出。逆命题（系统的每条执行都满足这些性质推出语言合同保证）未建立，另登记为 SO-19；单独的 SD 安全推不出没有 Q-END",
+    "refs": [
+     "TSProto.alpha_legal",
+     "TSProto.alpha_sd",
+     "TSProto.entry_sd",
+     "JDCarrier.sd_verdict_not_end"
+    ]
+   }
   },
   {
    "id": "SO-04",
@@ -153,7 +188,13 @@
     "evidence/td-sigma/charter.json"
    ],
    "depends_on": [],
-   "status": "OPEN"
+   "status": "PARTIAL",
+   "resolution": {
+    "text": "原型逐项登记了六项贡献：统一接口、结论比较、冲突解释、增加子理论的成本已达到，证明复用部分达到，解释能力增益在 D1 原型上没有达到",
+    "refs": [
+     "evidence/td-sigma/ii-a.json"
+    ]
+   }
   },
   {
    "id": "SO-12",
@@ -180,7 +221,15 @@
     "docs/jdc-contract-v1.md"
    ],
    "depends_on": [],
-   "status": "OPEN"
+   "status": "PARTIAL",
+   "resolution": {
+    "text": "TD-Σ v0.1 把 TS-H2、TS-RESP、TS-BROWSER 作为 D1 之外的成员收入 P_Σ（MH2、MRESP、MBRW），各用自己的系统类型与安全谓词，不计入 D1 的结论；识别成本与域外统计仍未登记",
+    "refs": [
+     "TSCand.h2_safe",
+     "TSCand.resp_safe",
+     "TSCand.brw_safe"
+    ]
+   }
   },
   {
    "id": "SO-14",
@@ -193,7 +242,13 @@
     "docs/td-iii-a-v1.md"
    ],
    "depends_on": [],
-   "status": "OPEN"
+   "status": "PARTIAL",
+   "resolution": {
+    "text": "TD-Σ v0.1 把 TD-β 作为成员 MTDB 收入，安全谓词是对齐关系；在合法执行上与 T1 的安全执行相同（TSCand.tdb_t1）。它作为解释任务子理论的价值仍未判断（SO-18）",
+    "refs": [
+     "TSCand.tdb_t1"
+    ]
+   }
   },
   {
    "id": "SO-15",
@@ -216,6 +271,100 @@
    "refs": [],
    "depends_on": [
     "SO-11"
+   ],
+   "status": "TOOLS_DELIVERED",
+   "resolution": {
+    "text": "LR-III-B 交付了不交并、成对观察、商与互补覆盖的工具（LRHet，PR #567，尚未合入）；用户裁决为理论工具已交付，具体实例化仍开放",
+    "refs": []
+   }
+  },
+  {
+   "id": "SO-17",
+   "question": "Σ-RQ2",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "互补覆盖：把理论族扩到子理论的确定回答区域互不包含的地方（D1 之外的 TS-H2、TS-RESP、TS-BROWSER，或 D1 上的部分理论），检验联合回答区域是否严格大于每个子理论；工具为 LR 的逐对象覆盖判定（待合入）",
+   "refs": [
+    "evidence/td-sigma/ii-a.json"
+   ],
+   "depends_on": [
+    "SO-02",
+    "SO-13",
+    "SO-16"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-19",
+   "question": "Σ-RQ3",
+   "phase": "TD-Σ-III",
+   "owner": "TD-Σ",
+   "text": "TD-α 桥接的逆命题：系统 (W, R) 的每条执行都合法、SD 安全且没有 Q-END，是否推出 GuarR(L_α, W, R)。量词在系统的全部执行上，与单条执行上的 sd_verdict_not_end 不同",
+   "refs": [
+    "TSProto.alpha_sd",
+    "JDCarrier.sd_verdict_not_end"
+   ],
+   "depends_on": [
+    "SO-03"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-18",
+   "question": "Σ-RQ4",
+   "phase": "TD-Σ-II",
+   "owner": "TD-Σ",
+   "text": "在 D1 上加入不能由 T1 的判定回答的任务（机制解释、可续算、组合、位置无关的表示），检验 TS-TDB 与 SM-TDCTX 在判定之外是否提供不可替代的信息；D1 原型在 {Q-CROSS, Q-END, 来源} 上已归约到 T1",
+   "refs": [
+    "TSProto.union_is_t1",
+    "TDBeta.tab_order",
+    "TDJoint.joint_ext"
+   ],
+   "depends_on": [
+    "SO-12"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-20",
+   "question": "Σ-RQ4",
+   "phase": "TD-Σ-III",
+   "owner": "TD-Σ",
+   "text": "Σ-D 信息互补：在 TD-Σ v0.1 的成员之间，判断是否存在某个问题，其答案需要两个成员的信息联合才能确定、而任何一个成员单独不能确定；先固定问题族与「信息」的定义，不预设结论",
+   "refs": [
+    "evidence/td-sigma/v01.json"
+   ],
+   "depends_on": [
+    "SO-17"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-21",
+   "question": "Σ-RQ4",
+   "phase": "TD-Σ-III",
+   "owner": "TD-Σ",
+   "text": "最小观察：对 TD-Σ v0.1 的成员或其子族，研究给定问题族的最粗充分观察是否存在、是否唯一；v0.1 不主张任何最小性",
+   "refs": [
+    "evidence/td-sigma/v01.json"
+   ],
+   "depends_on": [
+    "SO-20"
+   ],
+   "status": "OPEN"
+  },
+  {
+   "id": "SO-22",
+   "question": "Σ-RQ3",
+   "phase": "TD-Σ-III",
+   "owner": "TD-Σ",
+   "text": "跨成员组合：TD-Σ v0.1 只定义同一成员内的系统与安全谓词，跨类型组合（例如浏览器前端接配对后端、HTTP/2 翻译接 RFC 后端）未定义；已有的对应只有 TSCand.dev_is_pair、TSCand.brw_of_pair、TSCand.sd_t1、TSCand.tdb_t1、TSCand.tda_t1。逐项决定是否需要组合以及组合的语义",
+   "refs": [
+    "TSCand.brw_of_pair",
+    "TSCand.dev_is_pair"
+   ],
+   "depends_on": [
+    "SO-01"
    ],
    "status": "OPEN"
   }

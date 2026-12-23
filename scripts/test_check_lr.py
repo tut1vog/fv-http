@@ -373,5 +373,142 @@ class Defects5(unittest.TestCase):
         self.assertIn("LI-138: PROVED, assessed 0 times", self.errors())
 
 
+class Defects6(unittest.TestCase):
+    def setUp(self):
+        reg, self.doc = lr.load6()
+        self.reg = copy.deepcopy(reg)
+
+    def errors(self):
+        return "\n".join(lr.check6(self.reg, self.doc, lr.before6()))
+
+    def implication(self, status):
+        return next(x for n in lr.PARTS6 for x in self.reg[n]["implications"] if x["status"] == status)
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_refuted_without_witness(self):
+        self.implication("REFUTED")["witness"] = "—"
+        self.assertIn("REFUTED without its witness", self.errors())
+
+    def test_proved_without_theorem(self):
+        self.implication("PROVED")["theorems"] = []
+        self.assertIn("PROVED names no theorem", self.errors())
+
+    def test_open_without_what_is_missing(self):
+        self.implication("PROVED").update(status="OPEN", premises="—", theorems=[])
+        self.assertIn("OPEN does not say what is missing", self.errors())
+
+    def test_unknown_theorem(self):
+        self.reg["redundancy"]["kinds"][0]["theorems"] = ["LRComp.nothing"]
+        self.assertIn("LQ-01: no such theorem or file: LRComp.nothing", self.errors())
+
+    def test_level_without_what_it_takes(self):
+        self.reg["joint-explanation"]["levels"][0]["upgrade"] = ""
+        self.assertIn("LV-14: upgrade is missing or empty", self.errors())
+
+    def test_step_without_its_loss(self):
+        del self.reg["preservation"]["steps"][4]["lost"]
+        self.assertIn("LJ-10: lost is missing or empty", self.errors())
+
+    def test_gain_differs_from_report(self):
+        self.reg["applicability"]["assets"][0]["gain"] = "有"
+        self.assertIn("LW-01: docs/lr-v6.md does not give", self.errors())
+
+    def test_question_not_answered(self):
+        self.reg["decisions"]["answers"].pop()
+        self.assertIn("no answer for FINAL", self.errors())
+
+    def test_unknown_evidence(self):
+        self.reg["decisions"]["advice"][0]["evidence"] = ["LI-999"]
+        self.assertIn("LE-15: LI-999 is not registered", self.errors())
+
+    def test_unknown_ruling(self):
+        self.reg["decisions"]["advice"][0]["ruling"] = "FINE"
+        self.assertIn("LE-15: unknown ruling FINE", self.errors())
+
+    def test_not_assessed(self):
+        self.reg["decisions"]["assessments"][0]["items"].pop()
+        self.assertIn("LI-178: PROVED, assessed 0 times", self.errors())
+
+    def test_identifier_used_before(self):
+        self.reg["complementarity"]["implications"][0]["id"] = "LI-106"
+        self.assertIn("LI-106: used twice", self.errors())
+
+
+class Defects7(unittest.TestCase):
+    def setUp(self):
+        reg, self.doc = lr.load7()
+        self.reg = copy.deepcopy(reg)
+
+    def errors(self):
+        return "\n".join(lr.check7(self.reg, self.doc, lr.before7()))
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_check_without_what_goes_wrong(self):
+        self.reg["preservation"]["checks"][2]["failure"] = ""
+        self.assertIn("LQ-08: failure is missing or empty", self.errors())
+
+    def test_unknown_theorem_in_a_level(self):
+        self.reg["preservation"]["levels"][0]["theorems"] = ["LRExpl.nothing"]
+        self.assertIn("LV-18: no such theorem or file: LRExpl.nothing", self.errors())
+
+    def test_observation_differs_from_report(self):
+        self.reg["applicability"]["observations"][2]["source"] = "保持"
+        self.reg["applicability"]["observations"][2]["late"] = "都可以"
+        self.assertIn("LW-09: docs/lr-v7.md does not give 都可以", self.errors())
+
+    def test_refuted_without_witness(self):
+        x = next(x for x in self.reg["preservation"]["implications"] if x["status"] == "REFUTED")
+        x["witness"] = "—"
+        self.assertIn(f"{x['id']}: REFUTED without its witness", self.errors())
+
+    def test_advice_to_nobody(self):
+        self.reg["decisions"]["advice"][0]["to"] = "XX"
+        self.assertIn("LE-21: advice to XX", self.errors())
+
+    def test_question_not_answered(self):
+        self.reg["decisions"]["answers"].pop()
+        self.assertIn("no answer for FINAL", self.errors())
+
+    def test_identifier_used_before(self):
+        self.reg["explanation"]["implications"][0]["id"] = "LI-139"
+        self.assertIn("LI-139: used twice", self.errors())
+
+
+class Defects8(unittest.TestCase):
+    def setUp(self):
+        reg, self.doc = lr.load8()
+        self.reg = copy.deepcopy(reg)
+
+    def errors(self):
+        return "\n".join(lr.check8(self.reg, self.doc, lr.before8()))
+
+    def test_clean(self):
+        self.assertEqual(self.errors(), "")
+
+    def test_member_without_distinction(self):
+        self.reg["sigma"]["members"][4]["distinction"] = ""
+        self.assertIn("LZ-05: distinction is missing or empty", self.errors())
+
+    def test_member_differs_from_report(self):
+        self.reg["sigma"]["members"][6]["abstraction"] = "可以进入公共核心"
+        self.assertIn("LZ-07: docs/lr-v8.md does not give 可以进入公共核心", self.errors())
+
+    def test_unknown_theorem(self):
+        self.reg["sigma"]["members"][0]["theorems"] = ["LRSigma.nothing"]
+        self.assertIn("LZ-01: no such theorem or file: LRSigma.nothing", self.errors())
+
+    def test_advice_to_eb(self):
+        self.reg["decisions"]["advice"][0]["to"] = "EB"
+        self.assertIn("LE-27: advice to EB", self.errors())
+
+    def test_question_not_answered(self):
+        self.reg["decisions"]["answers"] = self.reg["decisions"]["answers"][1:]
+        self.assertIn("no answer for RQ1", self.errors())
+
+
 if __name__ == "__main__":
     unittest.main()

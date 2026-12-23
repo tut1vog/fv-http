@@ -781,9 +781,177 @@ def before5():
     return before4() | identifiers(load4()[0])
 
 
+DIR6, DOC6 = "evidence/lr/round-6", "docs/lr-v6.md"
+PARTS6 = ["partial-theories", "complementarity", "redundancy", "joint-explanation", "preservation", "applicability"]
+NAMES6 = ["bibliography", *PARTS6, "decisions"]
+TASKS6 = {f"LR{i}" for i in range(51, 61)} | {"FINAL"}
+FIELDS6 = {
+    "bibliography": FIELDS5["bibliography"],
+    "implications": FIELDS5["implications"],
+    "states": ["id", "state", "definition", "report", "obligation"],
+    "ranges": ["id", "name", "formula", "use"],
+    "kinds": ["id", "kind", "criterion", "example", "removable", "theorems"],
+    "levels": ["id", "level", "formula", "upgrade", "theorems"],
+    "steps": ["id", "step", "kept", "gained", "lost", "recover", "history", "theorems"],
+    "assets": ["id", "asset", "quantifier", "object", "answers", "applies", "gain", "missing", "theorems"],
+    "answers": FIELDS5["answers"],
+    "advice": FIELDS5["advice"],
+}
+
+
+def load6():
+    return {n: json.loads(read(f"{DIR6}/{n}.json")) for n in NAMES6}, read(DOC6)
+
+
+LISTS6 = {"states": "partial-theories", "ranges": "partial-theories", "kinds": "redundancy", "levels": "joint-explanation",
+          "steps": "preservation", "assets": "applicability"}
+
+
+def check6(reg, doc, earlier):
+    return check_parts(reg, doc, earlier, DOC6, PARTS6, LISTS6, FIELDS6, TASKS6, {"TD", "JD"})
+
+
+def check_parts(reg, doc, earlier, name, files, lists, fields, tasks, readers):
+    """Rounds 6 and later: every relation has a theorem or says what is
+    missing, every row of [lists] is judged in full, and the report has each
+    row as registered."""
+    errs = []
+    err = errs.append
+    dec = reg["decisions"]
+    part = {"bibliography": reg["bibliography"]["references"], "implications": [x for n in files for x in reg[n]["implications"]],
+            **{k: reg[n][k] for k, n in lists.items()}, "answers": dec["answers"], "advice": dec["advice"]}
+    for k, xs in part.items():
+        for x in xs:
+            for f in fields[k]:
+                if x.get(f) in (None, "", [], {}) and not (k == "implications" and f in {"theorems", "sources"}):
+                    err(f"{k} {x.get('id', '?')}: {f} is missing or empty")
+    if errs:
+        return errs
+
+    flat = [x["id"] for xs in part.values() for x in xs]
+    for i in sorted({i for i in flat if flat.count(i) > 1 or i in earlier}):
+        err(f"{i}: used twice")
+    every = set(flat) | earlier | {n["id"] for n in dec["next"]} | {x["id"] for x in reg["bibliography"]["queries"]}
+    every |= {x["id"] for x in dec["closed"] if x.get("question")}  # asked and answered in this round
+    cited = [(x["id"], x["sources"]) for x in part["implications"]] + [(x["id"], x["evidence"]) for x in part["answers"] + part["advice"]]
+    cited += [("reused", [b["ref"]]) for b in reg["bibliography"]["reused"]] + [(x["id"], x["kept"]) for x in reg["bibliography"]["queries"]]
+    cited += [("closed", [x["id"]]) for x in dec["closed"]]
+    for who, xs in cited:
+        for i in xs:
+            if i not in every:
+                err(f"{who}: {i} is not registered")
+    for x in [x for k in part for x in part[k]]:
+        for t in x.get("theorems", []):
+            if not known(t):
+                err(f"{x['id']}: no such theorem or file: {t}")
+    for b in part["bibliography"]:
+        if b["access"] not in ACCESS or b["kind"] not in KINDS or not b["link"].startswith("https://"):
+            err(f"{b['id']}: unknown access or kind, or no stable link")
+    judged = [i for x in dec["assessments"] for i in x["items"]]
+    for x in part["implications"]:
+        s = x["status"]
+        if s not in {"PROVED", "REFUTED", "OPEN"}:
+            err(f"{x['id']}: unknown status {s}")
+        if (s != "OPEN") != bool(x["theorems"]):
+            err(f"{x['id']}: {s} {'names a theorem' if x['theorems'] else 'names no theorem'}")
+        if s == "OPEN" and x["premises"] in NOTHING:
+            err(f"{x['id']}: OPEN does not say what is missing")
+        if s == "REFUTED" and x["witness"] in NOTHING:
+            err(f"{x['id']}: REFUTED without its witness")
+        if judged.count(x["id"]) != (s != "OPEN"):
+            err(f"{x['id']}: {s}, assessed {judged.count(x['id'])} times")
+    if missing := tasks - {x["task"] for x in dec["answers"]}:
+        err(f"no answer for {', '.join(sorted(missing))}")
+    for x in part["advice"]:
+        if x["to"] not in readers:
+            err(f"{x['id']}: advice to {x['to']}")
+        if x["ruling"] not in dec["rulings"]:
+            err(f"{x['id']}: unknown ruling {x['ruling']}")
+    for x in dec["assessments"]:
+        errs.extend(novelty_errors(x["items"][0], x, dec["independent_review"]))
+
+    row = {}
+    for m in re.finditer(r"^\| (L[A-Z]-\d+) \|.*$", doc, re.M):
+        row.setdefault(m[1], m[0])
+    hidden = {"id", "title", "authors", "year", "venue", "identifier", "link", "direction", "kind", "access", "locations"}
+    for k, xs in part.items():
+        for x in xs:
+            if x["id"] not in row:
+                err(f"{x['id']}: {name} has no row for it")
+                continue
+            for f in fields[k]:
+                if (k == "bibliography" and f in hidden) or not isinstance(x[f], str):
+                    continue
+                v = dec["rulings"].get(x[f], x[f]) if f == "ruling" else x[f]
+                if f"| {v.replace('|', chr(92) + '|')} |" not in row[x["id"]]:
+                    err(f"{x['id']}: {name} does not give {v}")
+    for m in re.finditer(r"\bL[A-Z]-\d+\b", doc):
+        if m[0] not in every:
+            err(f"{name}: {m[0]} is not registered")
+    for m in re.finditer(r"`((?:LR|TD|JD|JC)\w+\.\w+)`", doc):
+        if not known(m[1]):
+            err(f"{name}: no such theorem {m[1]}")
+    return sorted(set(errs), key=errs.index)
+
+
+def before6():
+    return before5() | identifiers(load5()[0])
+
+
+DIR7, DOC7 = "evidence/lr/round-7", "docs/lr-v7.md"
+PARTS7 = ["explanation", "provenance", "preservation", "redundancy", "applicability"]
+NAMES7 = ["bibliography", *PARTS7, "decisions"]
+TASKS7 = {f"LR{i}" for i in range(61, 71)} | {"Q1", "Q2", "Q3", "Q4", "Q5", "FINAL"}
+LISTS7 = {"objects": "explanation", "levels": "preservation", "checks": "preservation", "observations": "applicability"}
+FIELDS7 = {
+    **{k: FIELDS6[k] for k in ("bibliography", "implications", "answers", "advice")},
+    "objects": ["id", "object", "formal", "meaning", "distinct"],
+    "levels": ["id", "level", "question", "condition", "theorems"],
+    "checks": ["id", "step", "check", "failure", "theorems"],
+    "observations": ["id", "observation", "verdict", "explains", "source", "late", "note", "theorems"],
+}
+
+
+def load7():
+    return {n: json.loads(read(f"{DIR7}/{n}.json")) for n in NAMES7}, read(DOC7)
+
+
+def check7(reg, doc, earlier):
+    return check_parts(reg, doc, earlier, DOC7, PARTS7, LISTS7, FIELDS7, TASKS7, {"TD", "JD", "EB"})
+
+
+def before7():
+    return before6() | identifiers(load6()[0])
+
+
+DIR8, DOC8 = "evidence/lr/round-8", "docs/lr-v8.md"
+PARTS8 = ["sigma"]
+NAMES8 = ["bibliography", *PARTS8, "decisions"]
+TASKS8 = {"RQ1", "RQ2", "RQ3", "FINAL"}
+LISTS8 = {"members": "sigma"}
+FIELDS8 = {
+    **{k: FIELDS6[k] for k in ("bibliography", "implications", "answers", "advice")},
+    "members": ["id", "member", "reuse", "distinction", "abstraction", "theorems"],
+}
+
+
+def load8():
+    return {n: json.loads(read(f"{DIR8}/{n}.json")) for n in NAMES8}, read(DOC8)
+
+
+def check8(reg, doc, earlier):
+    """The application of round 7 to the members of TD-Sigma v0.1."""
+    return check_parts(reg, doc, earlier, DOC8, PARTS8, LISTS8, FIELDS8, TASKS8, {"TD"})
+
+
+def before8():
+    return before7() | identifiers(load7()[0])
+
+
 def main():
     errs = check(*load()) + check2(*load2(), load()[0]) + check3(*load3(), load()[0], load2()[0]) \
-        + check4(*load4(), before4()) + check5(*load5(), before5())
+        + check4(*load4(), before4()) + check5(*load5(), before5()) \
+        + check6(*load6(), before6()) + check7(*load7(), before7()) + check8(*load8(), before8())
     for e in errs:
         print("FAIL", e)
     if not errs:
@@ -802,6 +970,15 @@ def main():
         reg, _ = load5()
         print(f"OK {len(reg['combination']['implications'])} implications, {len(reg['bibliography']['references'])} references, "
               f"{len(reg['decisions']['advice'])} proposals in round 5")
+        reg, _ = load6()
+        print(f"OK {sum(len(reg[n]['implications']) for n in PARTS6)} implications, {len(reg['bibliography']['references'])} references, "
+              f"{len(reg['decisions']['advice'])} proposals in round 6")
+        reg, _ = load7()
+        print(f"OK {sum(len(reg[n]['implications']) for n in PARTS7)} implications, {len(reg['bibliography']['references'])} references, "
+              f"{len(reg['decisions']['advice'])} proposals in round 7")
+        reg, _ = load8()
+        print(f"OK {len(reg['sigma']['implications'])} implications, {len(reg['sigma']['members'])} members, "
+              f"{len(reg['decisions']['advice'])} proposals in round 8")
     return bool(errs)
 
 

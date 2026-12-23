@@ -1,0 +1,279 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "未建立，没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-212",
+   "left": "MBRW 的后端对 POST 忽略正文（ms = [POST]），浏览器为 `Browser.csd_smuggles` 的页面",
+   "relation": "⟹",
+   "right": "SD 不成立",
+   "status": "PROVED",
+   "premises": "Host 与 UA 取 `Browser.host_a`、`Browser.ua0`，读法 strict",
+   "theorems": [
+    "LRSigma.brw_refuted"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-213",
+   "left": "MTIME 的服务器在每个位置提前回答并跳过正文（SFinalSkip）",
+   "relation": "⟹",
+   "right": "SD 不成立",
+   "status": "PROVED",
+   "premises": "客户端动作为 `ExpectTiming.expect_skip_smuggles` 的那一条",
+   "theorems": [
+    "LRSigma.time_refuted"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-214",
+   "left": "MH2 的翻译照抄收到的 Content-Length（`H2Trans.t_verbatim`）",
+   "relation": "⟹",
+   "right": "SD 不成立",
+   "status": "PROVED",
+   "premises": "消息为没有 Content-Length、正文是一条请求的 POST；后端 lenient",
+   "theorems": [
+    "LRSigma.h2_refuted"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-215",
+   "left": "MPAIR 的系统 (F, q)",
+   "relation": "⟺",
+   "right": "MDEV 在 RFC 偏差处的系统 (F, rfc_bdev, q)，SD 相同",
+   "status": "PROVED",
+   "premises": "只说 Profile 嵌入与安全谓词保持，不涉及评价接口",
+   "theorems": [
+    "LRSigma.mpair_is_mdev",
+    "LRSigma.xspec_rfc"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-216",
+   "left": "遗忘 MBRW 的 ms、MTIME 的时机表、MDEV 的偏差，或 MH2 只差 tp_body 的两个 Profile 被视为相同",
+   "relation": "⟹",
+   "right": "SD 仍是抽象的函数",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRSigma.brw_ms_needed",
+    "LRSigma.time_sa_needed",
+    "LRSigma.dev_d_needed",
+    "LRSigma.h2_body_needed",
+    "LRSigma.forgets_loses"
+   ],
+   "witness": "每个成员都有一对只差这一个参数的 Profile，一个安全、一个不安全（`LRSigma.brw_pair`、`LRSigma.time_pair`、`LRSigma.dev_pair`、`LRSigma.h2_pair`）",
+   "sources": []
+  },
+  {
+   "id": "LI-217",
+   "left": "MRFC、MPS、MRESP 的任何抽象",
+   "relation": "⟹",
+   "right": "保持 SD",
+   "status": "PROVED",
+   "premises": "SD 在这三个成员的全部 Profile 上为真",
+   "theorems": [
+    "LRSigma.constant_members"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-218",
+   "left": "MSD 的每个 Profile",
+   "relation": "⟹",
+   "right": "是某条合法执行的 T1 观察",
+   "status": "REFUTED",
+   "premises": "只说明沿 T1 观察合并不能覆盖 MSD 当前的全部 Profile；不说明这些 Profile 对解释或评价有用",
+   "theorems": [
+    "LRSigma.sd_outside"
+   ],
+   "witness": "写方表为 [(0, 0)]：合法执行的写方消息非空",
+   "sources": []
+  },
+  {
+   "id": "LI-219",
+   "left": "MTIME 的量词范围",
+   "relation": "⟹",
+   "right": "包含 `ExpectTiming.expect_abort_reuse_desyncs` 的中止后复用",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "ExpectTiming.c_ok",
+    "ExpectTiming.expect_abort_reuse_desyncs"
+   ],
+   "witness": "`c_ok` 对 CAbortReuse 为假，这条见证不在 SD_time 的前提之内",
+   "sources": []
+  },
+  {
+   "id": "LI-220",
+   "left": "TD-Σ 的局部理论",
+   "relation": "⟹",
+   "right": "有统一的机制与假设登记，可以按 LQ-12 比较",
+   "status": "OPEN",
+   "premises": "成员只登记了判断；机制与假设没有登记，只能比较判断（LI-204 保持 OPEN）",
+   "theorems": [],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-221",
+   "left": "Profile 空间可嵌入，且安全谓词保持",
+   "relation": "⟹",
+   "right": "评价接口的回答与解释能力保持",
+   "status": "OPEN",
+   "premises": "TD-Σ v0.2 的评价接口中 MPAIR 与 MDEV 的适用事实与回答不同；没有验证，暂不删除成员",
+   "theorems": [],
+   "witness": "—",
+   "sources": []
+  }
+ ],
+ "members": [
+  {
+   "id": "LZ-01",
+   "member": "MRFC",
+   "reuse": "成员定理已复用 `Ambiguity.req_unique`；它只给出安全一侧，对应 `LRComp.one_way` 中合同的一侧",
+   "distinction": "没有：SD 在全部 Profile 上为真",
+   "abstraction": "任何抽象都保持判断；判断不提供区分",
+   "theorems": [
+    "LRSigma.constant_members",
+    "LRComp.one_way"
+   ]
+  },
+  {
+   "id": "LZ-02",
+   "member": "MPS",
+   "reuse": "同 MRFC",
+   "distinction": "没有：SD 在全部 Profile 上为真",
+   "abstraction": "与 MRFC 合并时判断不变，命题不同（TDS-F12），这是判断保持不足的实例",
+   "theorems": [
+    "LRSigma.constant_members"
+   ]
+  },
+  {
+   "id": "LZ-03",
+   "member": "MPAIR",
+   "reuse": "就是 MDEV 在 RFC 偏差处的子空间",
+   "distinction": "—",
+   "abstraction": "Profile 空间可以嵌入 MDEV，安全谓词保持；评价接口不同（v0.2 中 MPAIR 对 F-RFC 给否定回答，MDEV 对 F-CL0 给肯定回答），评价接口的保持没有验证，暂不建议删除",
+   "theorems": [
+    "LRSigma.mpair_is_mdev"
+   ]
+  },
+  {
+   "id": "LZ-04",
+   "member": "MDEV",
+   "reuse": "`TSCand.dev_refuted` 已接入 `BodyDev.cl0_backend_smuggles`",
+   "distinction": "偏差 d：同一前端与读法，RFC 偏差安全，cl0_all 不安全",
+   "abstraction": "d 所作的区分不能被完全遗忘；保留参数、派生属性还是局部扩展，由 TD 决定",
+   "theorems": [
+    "LRSigma.dev_pair",
+    "LRSigma.dev_d_needed"
+   ]
+  },
+  {
+   "id": "LZ-05",
+   "member": "MBRW",
+   "reuse": "`Browser.csd_smuggles` 的页面在 ms = [POST] 时落在成员内，SD 不成立；原见证用按路径的偏差，不在 cl0_methods 的空间",
+   "distinction": "后端的方法表 ms：空表安全，[POST] 不安全",
+   "abstraction": "ms 所作的区分不能被完全遗忘；到 MPAIR 的对应只有单向（`TSCand.brw_of_pair`）",
+   "theorems": [
+    "LRSigma.brw_refuted",
+    "LRSigma.brw_pair",
+    "LRSigma.brw_ms_needed"
+   ]
+  },
+  {
+   "id": "LZ-06",
+   "member": "MTIME",
+   "reuse": "`ExpectTiming.expect_skip_smuggles` 落在成员内，SD 不成立；中止后复用的见证不在量词范围内（LI-219）",
+   "distinction": "时机表 sa：SFinalRead 安全，SFinalSkip 不安全",
+   "abstraction": "sa 所作的区分不能被完全遗忘",
+   "theorems": [
+    "LRSigma.time_refuted",
+    "LRSigma.time_pair",
+    "LRSigma.time_sa_needed"
+   ]
+  },
+  {
+   "id": "LZ-07",
+   "member": "MH2",
+   "reuse": "`H2Trans.ex_cl_verbatim_smuggles` 落在成员内，SD 不成立：SD_h2 的前提 h1_ok 只看由数据算出 Content-Length 的 h1_req，不看 tp_body",
+   "distinction": "tp_body：t_base 与 t_verbatim 只差这一项，前者安全，后者不安全",
+   "abstraction": "tp_body 所作的区分不能被完全遗忘",
+   "theorems": [
+    "LRSigma.h2_refuted",
+    "LRSigma.h2_pair",
+    "LRSigma.h2_body_needed"
+   ]
+  },
+  {
+   "id": "LZ-08",
+   "member": "MRESP",
+   "reuse": "成员定理已复用 `RSer.no_response_splitting_through_proxy`；没有检查已有的响应方向见证是否在成员内",
+   "distinction": "没有：SD 在全部 Profile 上为真",
+   "abstraction": "任何抽象都保持判断",
+   "theorems": [
+    "LRSigma.constant_members"
+   ]
+  },
+  {
+   "id": "LZ-09",
+   "member": "MSD",
+   "reuse": "在合法执行上，SD 跳是 T1 观察的函数（`TSProto.sd_factor`）",
+   "distinction": "MSD 有不来自任何合法执行的 Profile；只回答 Q-CROSS（`JDCarrier.sd_verdict_not_end`）",
+   "abstraction": "要完整保留 MSD 当前的 Profile 空间、沿 T1 观察合并时，MT1 不能覆盖全部 MSD Profile；限于合法执行可达的观察时可能可以合并，没有判断。MSD 也不能替代 MT1",
+   "theorems": [
+    "LRSigma.sd_outside",
+    "JDCarrier.sd_verdict_not_end",
+    "TSProto.sd_factor"
+   ]
+  },
+  {
+   "id": "LZ-10",
+   "member": "MT1",
+   "reuse": "D1 的比较基线（LE-19）；`LRComp.d1_questions`",
+   "distinction": "—",
+   "abstraction": "公共核心若只取 `joint`，丢失报文来源（`LRExpl.http_joint_source`），要由局部扩展承担",
+   "theorems": [
+    "LRComp.d1_questions",
+    "LRExpl.http_joint_source"
+   ]
+  },
+  {
+   "id": "LZ-11",
+   "member": "MTDB",
+   "reuse": "与 MT1 的 SD 等价（`TSCand.tdb_t1`）；关系表决定报文来源（`LRComp.http_redundancy`）",
+   "distinction": "—",
+   "abstraction": "完整的安全谓词等价，删去 MTDB 对判断满足 `LRExpl.drop_safe` 的条件；评价接口的实际回答能力与机制（对齐与标记）没有比较，暂不建议删除",
+   "theorems": [
+    "TSCand.tdb_t1",
+    "LRExpl.drop_safe",
+    "LRComp.http_redundancy"
+   ]
+  },
+  {
+   "id": "LZ-12",
+   "member": "MTDA",
+   "reuse": "`TSCand.tda_t1` 即 `LRComp.guar_exec`；保证只给出安全一侧（`LRComp.one_way`）",
+   "distinction": "—",
+   "abstraction": "逆方向仍为 SO-19；执行反例可补另一侧（`LRComp.contract_probe`）",
+   "theorems": [
+    "LRComp.guar_exec",
+    "LRComp.one_way",
+    "LRComp.contract_probe"
+   ]
+  }
+ ],
+ "scope": "TD-Σ v0.1，PR 574 整改 TDS-F11 至 TDS-F15 之后的版本（TSCand）；只读，不修改它的文件与登记"
+}

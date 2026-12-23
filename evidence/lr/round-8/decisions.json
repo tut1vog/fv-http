@@ -1,0 +1,174 @@
+{
+ "rulings": {
+  "ACCEPTED_PRIORITY": "采纳，优先执行",
+  "ACCEPTED_REVISED": "修订后采纳，已按 LR-F36 改写",
+  "ACCEPTED": "采纳",
+  "ACCEPTED_IN_PART": "部分采纳"
+ },
+ "answers": [
+  {
+   "id": "LG-88",
+   "task": "RQ1",
+   "question": "哪些已经构造出来的局部理论可以复用已有研究成果？",
+   "answer": "MBRW、MTIME、MH2 各有一条已有的模型见证落在成员自己的 Profile 空间内，紧挨着成员的安全定理；MPAIR 可以复用 MDEV；MTDA 与 MT1 的对应就是 `LRComp.guar_exec`",
+   "evidence": [
+    "LI-212",
+    "LI-213",
+    "LI-214",
+    "LI-215",
+    "LZ-05",
+    "LZ-06",
+    "LZ-07",
+    "LZ-12"
+   ]
+  },
+  {
+   "id": "LG-89",
+   "task": "RQ2",
+   "question": "哪些公共抽象提取能够保留候选已有的解释能力？",
+   "answer": "分三层：Profile 空间可嵌入、安全谓词保持、评价接口及解释能力保持。MPAIR 到 MDEV、MTDB 到 MT1 只验证了前两层，暂不建议删除成员。沿 T1 观察合并不能覆盖全部 MSD Profile。MRFC、MPS、MRESP 的判断恒真，任何抽象都「保持判断」，不能据此说保持解释",
+   "evidence": [
+    "LI-215",
+    "LI-217",
+    "LI-218",
+    "LZ-03",
+    "LZ-11",
+    "LZ-09"
+   ]
+  },
+  {
+   "id": "LG-90",
+   "task": "RQ3",
+   "question": "哪些理论区分可以通过实际候选证明是必要的？",
+   "answer": "四组区分不能被完全遗忘：MBRW 的 ms、MTIME 的时机表、MH2 的 tp_body、MDEV 的偏差各自区分了一个安全与一个不安全的 Profile。公共核心可以保留参数、提取能区分它们的派生属性，或交给局部扩展；定理不排除任何一种。这不说明异构本身必要",
+   "evidence": [
+    "LI-216",
+    "LZ-04",
+    "LZ-05",
+    "LZ-06",
+    "LZ-07"
+   ]
+  },
+  {
+   "id": "LG-91",
+   "task": "FINAL",
+   "question": "LR 的工具对这个候选有什么用？",
+   "answer": "三处已有见证可以直接接入，四组区分不能被完全遗忘，三个成员的判断不提供区分。成员合并只验证到安全谓词，评价接口没有验证。机制与假设没有登记",
+   "evidence": [
+    "LI-212",
+    "LI-216",
+    "LI-217",
+    "LI-220"
+   ]
+  }
+ ],
+ "advice": [
+  {
+   "id": "LE-27",
+   "to": "TD",
+   "item": "TDS45",
+   "proposal": "复查 HC-04、HC-07、HC-10 的依据类型时，可以引用 `LRSigma.h2_refuted`、`LRSigma.time_refuted`、`LRSigma.brw_refuted`：它们在成员自己的 Profile 空间内，与成员的安全定理只差一个参数。TD 下一版重新评估这三类的模型解释等级；历史解释等级仍需独立证据",
+   "ruling": "ACCEPTED_PRIORITY",
+   "evidence": [
+    "LI-212",
+    "LI-213",
+    "LI-214"
+   ]
+  },
+  {
+   "id": "LE-28",
+   "to": "TD",
+   "item": "SO-21、TD-Σ-IV",
+   "proposal": "提取公共抽象或研究最小观察时，保留 ms、时机表、tp_body、偏差所作的区分；放在公共核心还是局部，由 TD 决定",
+   "ruling": "ACCEPTED_REVISED",
+   "evidence": [
+    "LI-216"
+   ]
+  },
+  {
+   "id": "LE-29",
+   "to": "TD",
+   "item": "SO-20",
+   "proposal": "MRFC、MPS、MRESP 的 SD 恒真：比较或合并它们时，不把判断相同计为信息相同或解释保持",
+   "ruling": "ACCEPTED",
+   "evidence": [
+    "LI-217"
+   ]
+  },
+  {
+   "id": "LE-30",
+   "to": "TD",
+   "item": "SO-12、SO-14",
+   "proposal": "接受语义对应：MPAIR 的 Profile 嵌入 MDEV 且安全谓词保持，MTDB 与 MT1 的安全谓词等价。目前不删除成员，等待评价接口的保持检查",
+   "ruling": "ACCEPTED_IN_PART",
+   "evidence": [
+    "LI-215",
+    "LZ-11"
+   ]
+  }
+ ],
+ "boundary": [
+  {
+   "claim": "见证落在成员的 Profile 空间内",
+   "side": "数学",
+   "need": "本轮的定理"
+  },
+  {
+   "claim": "见证对应的历史现象确实以这种方式发生",
+   "side": "独立历史证据",
+   "need": "EB；本轮没有读取"
+  }
+ ],
+ "assessments": [
+  {
+   "items": [
+    "LI-212",
+    "LI-213",
+    "LI-214",
+    "LI-215",
+    "LI-217"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "把已有见证与成员定义对上，计算由 vm_compute 完成",
+   "condition": "无"
+  },
+  {
+   "items": [
+    "LI-216",
+    "LI-218",
+    "LI-219"
+   ],
+   "mathematics": "N0",
+   "mechanisation": "N1",
+   "domain": "N1",
+   "review_status": "SELF_ASSESSED",
+   "reason": "反例都来自已有见证或成员定义本身",
+   "condition": "无"
+  }
+ ],
+ "independent_review": "未进行。N0–N4 为自评",
+ "next": [
+  {
+   "id": "LN-18",
+   "priority": 1,
+   "question": "TD-Σ 的局部理论登记机制与假设之后，能否按 LQ-12 比较；合并成员时评价接口是否保持（LI-204、LI-220、LI-221，等 TD 有下一版候选再处理）",
+   "refuted_by": "某个成员的机制或假设无法与其他成员比较"
+  },
+  {
+   "id": "LN-19",
+   "priority": 2,
+   "question": "假设限定在一个事先登记的语言中时，Weak 与溯因解释相差什么？（暂停，不继续研究）",
+   "refuted_by": "Weak 成立而登记的假设都不能解释的案例"
+  }
+ ],
+ "closed": [],
+ "untouched": [
+  "TD-Σ 的文件、登记与候选定义",
+  "JD 标准、JDC 契约与冻结基线",
+  "EVAL 数据与 EB 的封存材料",
+  "没有真实软件的测试或复现"
+ ]
+}

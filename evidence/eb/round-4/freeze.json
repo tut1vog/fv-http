@@ -1,43 +1,62 @@
 {
  "schema": "eb-freeze/1",
- "version": "eb-method/1",
+ "version": "eb-method/1.2",
  "date": "2026-12-23",
- "status": "FROZEN",
- "frozen_at": "2026-12-23",
+ "status": "CANDIDATE",
+ "frozen_at": null,
  "acceptance": {
-  "at": "2026-12-23",
-  "by": "研究负责人",
-  "baseline": "4d76786（eb-method/1-rc2）",
-  "decision": "批准冻结 eb-method/1，EB-II-C1 闭合，启动 EB-II-C2；EB-F15 至 EB-F18 全部通过",
-  "checked": "80 项单元测试与清单中 27 个文件的散列独立复核一致；经命令行作了变异测试；没有重新核验外部原文"
+  "eb-method/1": {
+   "at": "2026-12-23",
+   "by": "研究负责人",
+   "baseline": "4d76786（eb-method/1-rc2）",
+   "decision": "批准冻结 eb-method/1，EB-II-C1 闭合，启动 EB-II-C2；EB-F15 至 EB-F18 全部通过",
+   "checked": "80 项单元测试与清单中 27 个文件的散列独立复核一致；经命令行作了变异测试；没有重新核验外部原文"
+  },
+  "eb-method/1.1": {
+   "at": "2026-12-23",
+   "by": "研究负责人",
+   "baseline": "fbb18e2（EB41，PR 570）",
+   "decision": "批准材料范围与 eb-method/1.1 的变更原则；EB-F19 修复并通过测试后冻结，直接启动 EB42 至 EB45",
+   "checked": "独立复算 16 个条目的可读覆盖，与提交一致；审查了源码与冻结清单；未复跑测试",
+   "unblinding": {
+    "at": "2026-12-23",
+    "by": "研究负责人",
+    "baseline": "ca5deea（PR 585）",
+    "decision": "开发性重复编码实验通过，EB-II-C2 可以闭合；暂不启动 EB-III；要求 EB-F20 至 EB-F24",
+    "checked": "独立重算四项承诺与 7 项统计，与报告一致；未复跑完整冻结分析，未重新核验外部原文"
+   }
+  }
  },
- "what": "冻结的方法契约（EB40）。改动只按 policy 进行",
+ "what": "eb-method/1.2（候选）：在 eb-method/1.1 上只改 NOT_READ 作为主要原因的条件（EB-F20）与引文核对的对应方式（EB-F21）。eb-method/1.1 的冻结清单原样保留在 evidence/eb/round-4/freeze-1.1.json；EB-II-C2 的两份编码按 1.1 报告",
  "versions": {
   "contract": "eb-protocol/3",
   "format": "eb-bundle/3（eb-evidence-schema/3）",
   "commitment": "eb-commit/2",
   "experiment": "eb-experiment/1",
   "texts": "eb-texts/1",
-  "guide": "docs/eb-coding-guide.md 版本 3",
+  "guide": "docs/eb-coding-guide.md 版本 3.2",
   "history": [
    "eb-bundle/2 与 eb-protocol/1（EB-II-A）",
    "eb-layer/2 与 eb-protocol/2（EB-II-B）",
    "eb-method/1-rc1（提交 21c4a2e，未冻结，没有据此做过编码）",
-   "eb-method/1-rc2（提交 4d76786，验收基线）"
+   "eb-method/1-rc2（提交 4d76786，验收基线）",
+   "eb-method/1（提交 343c083，2026-12-23 冻结；清单原样保留在 evidence/eb/round-4/freeze-1.json，sha256 d2b052388176290babecc6e91f19ca7bf46afe6b2047dc98de813e7f15640a45）",
+   "eb-method/1.1（提交 ca5deea，2026-12-23 冻结；EB-II-C2 的两份编码据此完成；清单原样保留在 evidence/eb/round-4/freeze-1.1.json，sha256 47d86649888510edd16dc54025af261b028aee19b214e53f0f203259c87f5627）"
   ],
-  "run": "eb-run/1"
+  "run": "eb-run/1",
+  "materials": "eb-materials/1"
  },
  "files": {
-  "evidence/eb/round-4/contract.json": "3cdd3cecfc52c0159fab5cbd5e862817333b6c56d4f448a82b286db0a5c708ff",
+  "evidence/eb/round-4/contract.json": "7d81e1b444e35e83fabf69c3a2deb042d046447f8bb7de6911ad4cc5ec031827",
   "evidence/eb/round-4/evidence-schema.json": "4a2de10aad53b9773d52d236d72cd22e8a69b06f92874bd31fdc7681361f7202",
-  "evidence/eb/round-4/experiment.json": "704b3949c4c9157cda0459c4306b7e32299955673e201dca0fcb336704e544d9",
+  "evidence/eb/round-4/experiment.json": "bfd4dc72515153b814536d31893f3186ee3338889807824a121daee3ea18c197",
   "evidence/eb/round-4/texts.json": "b9647ee350a4b64c9e9b8a6273093a5526f540d9653ee42a3ca023a9f767ab38",
   "evidence/eb/round-4/conformance.json": "4b0f03f7629e8f1c7260990b1e3c744958b995c8a5c2b791bafc6cb1c1972200",
-  "evidence/eb/round-4/models.json": "be29af76355a24f65cd5ae4ca3cb18a0dcd8b8bf81eb8fe810114e5d2e3b0044",
-  "evidence/eb/round-4/rehearsal.json": "045045e296262e89cbbe7d3602df9bf6c29ddafe1f479be395ab82651f087bfa",
+  "evidence/eb/round-4/models.json": "ebeabcfe76031f0bece49a86b293addb267572fc50ff30c702f605e45669e0f8",
+  "evidence/eb/round-4/rehearsal.json": "dc98e63ed7da58b43fc18c56fd10481ede34d09cf0d70b07ad6a11e9b46fe06b",
   "evidence/eb/round-4/trial-main.json": "567835fa5baccf98a7b2decf02f7d0ed80185f97200659e1e25aa758346fd132",
   "evidence/eb/round-4/trial-controls.json": "cbd1f787003cc0862cb18c1707521464a5bba137c92a6396fda477a7b9d00693",
-  "docs/eb-coding-guide.md": "28698efb711f69443c7b3c0b64524ff480994f81644cb75ed8e423cc110e4ca3",
+  "docs/eb-coding-guide.md": "1e313013954eff8c52fad985869af6326016b1d2dea92b6873fdfbecfc1336ca",
   "evidence/eb/round-1/benchmark-contract.json": "b03edd65482aca35cdc92ace01360ecf074915666bba826b14996df3d60a251b",
   "evidence/eb/round-1/evidence-schema.json": "407f991cff1e664145b8fff2289b195a94aaed392b118d2dad439f5862a0e963",
   "evidence/eb/round-1/roles.json": "350181a0ec57af90846f166322a2bb77db38797dabe32966c044cb1f987b47bd",
@@ -52,9 +71,10 @@
   "evidence/eb/round-3/models.json": "5e8bd957ff585d718017cd625dae9d1e0b601b8d23f0e8d470e97a7944b85c7d",
   "evidence/eb/round-3/results.json": "c8583825f56762b4ad9295d8b20231055b13fc5c48b9f21813320649ff314aa1",
   "scripts/check-eb.py": "6d1a94d1fedf1ad62d2fdac2707c78c6b57d11bfedb181f6d5476974728693f3",
-  "scripts/eb_protocol.py": "e2757548ddcd57bbeea6b4264b4f106d2a2e6dfa9766c695cbf5e8e235179abb",
-  "scripts/eb_bundle.py": "16aede9fc3c696a5d7be602f25687787e75c41fa0d72ef8414d890cc2fa81e46",
-  "scripts/eb_freeze.py": "1e37699330fa49768fbe2aba179e2cd2de4b36d29619d945a7b69e82fc7b5ea6"
+  "scripts/eb_protocol.py": "696f3612f789d789ee233e4910e30f258123d08034cc35d336e3f5e383c607ed",
+  "scripts/eb_bundle.py": "38301ece39a5da779776b00dec19affe86ac5e9ef04c15a2123fa29780d3c356",
+  "scripts/eb_freeze.py": "caa2f38e8072f163ba1e02ad8bb868bc4b0ad192323a832223503854185fce15",
+  "evidence/eb/round-4/materials.json": "3aa8625ba5ee1eef5fc768ba8ea6fef73686ac920543cc8d0e604234e7707ac6"
  },
  "not_pinned": "scripts/jd_eval.py 与 evidence/jd 由 JD 维护，不登记散列：它们的行为由重算 EB-II-A、EB-II-B 与演练的结果来核对，要求原文由 conformance.json 的 sha 核对",
  "policy": {
@@ -86,6 +106,52 @@
     "版本与状态改为冻结；G-07、G-12 改为满足；各文件的状态说明随之改写"
    ],
    "effect": "检查、统计与规则不变；演练结果只有方法版本名不同"
+  },
+  {
+   "version": "eb-method/1.1",
+   "at": "2026-12-23",
+   "kind": "RULE",
+   "why": "研究负责人的裁决：部分原文在本环境不能读完，缩小可读材料范围，不绕过安全检查",
+   "changes": [
+    "新增 materials.json：15 个来源的阅读状态、可读的章节、受影响的条目与编码前的接触",
+    "只读了一部分的来源，需要通读的原因（SRC_SILENT 等）不能作主要原因，主要原因写 NOT_READ",
+    "正式分析拒绝可读范围与 materials.json 不符的编码，并公布可读材料覆盖率",
+    "编码指南第 4、6 节随之改写",
+    "EB-F19：正式材料拒绝 texts.json 没有登记的文本版本（没有取得的来源没有版本，可以列出，但不能读，也不能引用）；事实与摘录引用的位置必须在 materials.json 的可读范围内；双方读到的材料不同时拒绝比较，演练也一样；演练的合成文本不登记，仍然可用"
+   ],
+   "effect": "EB-II-A、EB-II-B 的结果与演练不变；没有任何编码受影响，因为编码还没有开始"
+  },
+  {
+   "version": "eb-method/1.1",
+   "at": "2026-12-23",
+   "kind": "CLERICAL",
+   "why": "研究负责人快速验收通过，EB-F19 已修",
+   "changes": [
+    "状态改为冻结；各文件的状态说明随之改写"
+   ],
+   "effect": "检查、统计与规则不变"
+  },
+  {
+   "version": "eb-method/1.2",
+   "at": "2026-12-23",
+   "kind": "PROGRAM",
+   "why": "EB-F21：程序的输出与规范的文字不符（experiment.json 的 amend 第 2 项）。引文核对按登记的来源编号查找存档文本，编码者自己给来源命名时一条也查不到",
+   "changes": [
+    "eb_bundle.faithful 按编码登记的文本散列查找存档文本；迁移材料引用的是摘录的版本，没有存档，只对它按登记的来源编号查找后来存档的文本",
+    "新增回归测试：来源改名不影响引文计数，没有存档的版本不查"
+   ],
+   "effect": "迁移材料的引文核对与演练不变；EB-II-C2 的登记分析只有第二份编码的引文计数由 0/0 变为 101/101，其余逐字节相同（evidence/eb-runs/dev-run-1/analysis-eb-f21.json）"
+  },
+  {
+   "version": "eb-method/1.2",
+   "at": "2026-12-23",
+   "kind": "RULE",
+   "why": "EB-F20：EB-II-C2 的 8 项缺失原因分歧同向，研究负责人裁决为 RULE 类分歧，双方理由都已登记（experiment.json 的 amend 第 1、3 项）",
+   "changes": [
+    "编码指南第 6 节：有来源没读完本身不决定主要原因；判断依赖的材料没读到、要确认全文没有某项陈述而没有通读、不能确定读不到的内容是否有关时写 NOT_READ；已读材料明确含有语义歧义时写 SEM_*，受契约定义限制时写 CON_*；读不到的内容与判断无关时不自动写 NOT_READ，并在理由中写明为什么无关",
+    "contract.json 中 NOT_READ 的说明与 materials.json 的规则随之改写"
+   ],
+   "effect": "检查与统计不变。已揭盲的两份编码不改，按 eb-method/1.1 报告；以后按 1.2 编码时，双方都已见过这次分歧，登记为暴露"
   }
  ],
  "gates": [
@@ -134,8 +200,8 @@
   {
    "id": "G-08",
    "for": "CODING",
-   "state": "OPEN",
-   "note": "冻结之后重做"
+   "state": "MET",
+   "note": "开发性实验阶段通过：第一份编码在 eb-method/1.1 下完成，研究负责人 2026-12-23 验收（EB45）"
   },
   {
    "id": "G-09",

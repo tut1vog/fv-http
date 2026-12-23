@@ -110,13 +110,13 @@ class LRFeedback(unittest.TestCase):
     """LR-III-A's advice to JD is registered once, with LR's ruling, on JD's own objects."""
 
     def errors(self, change=None):
-        sysm, lr = C.load(C.SYS), C.load(C.LRDEC)
+        sysm, lr = C.load(C.SYS), [C.load(r) for r in C.LRDEC]
         with open(C.path(C.SYSDOC), encoding="utf-8") as f:
             text = f.read()
         if change:
             change(sysm, lr)
         bad = []
-        return "\n".join(C.lr_feedback(sysm, lr, text, lambda who, r: bad.append(r) if not r.startswith("LRAbs.") else None) + bad)
+        return "\n".join(C.lr_feedback(sysm, lr, text, lambda who, r: bad.append(r) if not r.startswith(("LRAbs.", "LRHet.", "LRComp.", "LRExpl.")) else None) + bad)
 
     def test_tree(self):
         self.assertEqual(self.errors(), "")
@@ -126,7 +126,9 @@ class LRFeedback(unittest.TestCase):
         for word, f in (("LR addresses", lambda s, l: s["lr_feedback"]["entries"].pop()),
                         ("LR records", lambda s, l: e(s, "LE-08").update(ruling="ACCEPTED")),
                         ("not JD's", lambda s, l: e(s, "LE-07")["affects"].append("TO-05")),
-                        ("a scope", lambda s, l: e(s, "LE-06").update(scope=""))):
+                        ("a scope", lambda s, l: e(s, "LE-06").update(scope="")),
+                        ("the five regions", lambda s, l: s["gain_criterion"]["regions"].pop()),
+                        ("non-empty family", lambda s, l: s["gain_criterion"].pop("nonempty"))):
             with self.subTest(word):
                 self.assertIn(word, self.errors(f))
 

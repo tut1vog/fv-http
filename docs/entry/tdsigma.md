@@ -11,3 +11,112 @@
 
 <!-- entry guide-paths 8164 -->
 14. [`td-sigma-v1.md`](td-sigma-v1.md)：TD-Σ-I 报告，已有理论作为异构理论族的子理论各自能解释到哪一层。第 0 节是结论，第 3 节是资产清单，第 4、5 节是历史分类与证据层次，第 10 节是交给 TD-Σ-II 的义务。登记在 `evidence/td-sigma/`。
+
+<!-- entry results-main 1206 -->
+- **TD-Σ-II-A：异构理论族的第一个原型（TDS11–TDS20）。** 局部理论有了最低的数学接口：研究域、观察和它所说的话。所说的话是关系，可以不回答，也不要求可计算。带标签的不交并按标签调用原有判定，不增也不减。所有子理论可靠、矛盾单独登记时，增加子理论不会减少已有的确定回答；三个合成反例说明，结论整体并不保持，可靠性不能去掉，「取第一个适用的理论」这种选择方式也会丢掉回答。SM-D1、TS-SD、TS-T1、TS-TDB 组成的原型中，三者一致，在 Q-CROSS、Q-END 与来源上的回答都等于 T1 的回答，三者的积也只区分 T1 区分的执行：联合观察相对 T1 没有增加信息。关系表严格少于 T1 却对这三类问题仍然充分，是一个严格更粗的公共抽象实例。TD-α v1.0 的保证推出系统的每条执行都合法、SD 安全且没有 Q-END；逆命题没有建立。见 [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)。
+
+<!-- entry results-proved 1311 -->
+- TDS11–TDS18（TD-Σ-II-A）：局部理论接口、带标签不交并的嵌入与语义保持、可靠时的保守扩展及三个合成反例、四种结果的适用关系；D1 原型的可靠性、一致性、积与 T1 等价、理论族回答等于 T1；TD-α 正式保证到合法性、SD 安全与无 Q-END 的单向桥接。全部不含公理。
+
+<!-- entry roadmap-done 2008 -->
+| 异构理论族原型 TD-Σ-II-A（TDS11–TDS20） | 完成，交叉评审通过（整改 TDS-F06–F10）：局部理论接口、不交并、保守扩展、D1 原型、TD-α 到执行层的桥接、可恢复性矩阵与贡献登记；`make check-td-sigma` | [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md) |
+
+<!-- entry limitations-scope 3332 -->
+- **异构理论族原型（TD-Σ-II-A）**：只有 D1、三类问题和三个子理论；在这里理论族归约到 T1，不推出在其他研究域或任务上成立。理论族的结果在命题层面陈述，没有统一的判定算法。TD-α 桥接的逆命题没有建立。SD 载体能否决定来源没有证明。没有历史解释能力的评价。见 [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md) 第 13 节。
+
+<!-- entry architecture-relations 6976 -->
+| 局部理论接口 → 带标签不交并；D1 原型 → T1；TD-α 保证 → D1 执行（TD-Σ-II-A） | 定理：`TSFamily.says_emb`、`TSFamily.sound_conservative`、`TSProto.union_is_t1`、`TSProto.product_t1`、`TSProto.alpha_sd` | `theories/TSFamily.v`、`theories/TSProto.v`、`evidence/td-sigma/ii-a.json` | 互补覆盖（SO-17）；T1 回答不了的任务（SO-18） |
+
+<!-- entry guide-paths 8164 -->
+15. [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)：TD-Σ-II-A 报告，几套已有理论放在一起后多了什么。第 0 节是结论，第 4 节是保守扩展的反例，第 8 节说明 D1 原型为什么归约到 T1，第 10 节是可恢复性矩阵。定理从 `theories/TSFamily.v` 的 `theory` 与 `says_emb` 读起，再读 `theories/TSProto.v` 的 `union_is_t1`。
+
+<!-- entry theorems-lines 3321 -->
+
+## 异构理论族原型 TD-Σ-II-A（TDS11–TDS20）
+
+见 [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSFamily.emb_label`、`TSFamily.emb_apart`、`TSFamily.emb_inj` | 标签区分理论；嵌入是单射 | 单射要求标签相等可判定 |
+| `TSFamily.says_emb`、`TSFamily.sound_emb` | 不交并在嵌入的观察上所说的就是原理论所说的；局部可靠性保留（Σ-A） | — |
+| `TSFamily.sound_no_conflict`、`TSFamily.sound_answer`、`TSFamily.says_perm`、`TSFamily.blind_same` | 适用的理论都可靠时回答为真且没有矛盾；结果与顺序无关；由声明事实计算的适用关系看不到答案 | 适用推出在研究域内 |
+| `TSFamily.sound_conservative` | 增加子理论不减少已有的确定回答（Σ-B 的正面部分） | 扩展后的子理论都可靠 |
+| `TSFamily.conflict_blame` | 矛盾推出适用关系越出研究域或有子理论不可靠 | — |
+| `TSFamily.Synthetic.cons_changes`、`TSFamily.Synthetic.unsound_breaks`、`TSFamily.Synthetic.first_breaks` | 结论整体不保持；去掉可靠性或改用按顺序选择时，一般保证会失效 | 合成例子 |
+| `TSProto.fam_sound`、`TSProto.fam_no_conflict`、`TSProto.fam_agree` | SD、T1、关系表在三类问题上可靠、不矛盾、回答一致 | D1 的合法执行 |
+| `TSProto.sd_factor`、`TSProto.product_t1`、`TSProto.union_is_t1` | SD 载体与关系表是 T1 观察的函数；三者的积与 T1 区分相同；理论族的回答等于 T1 的（Σ-C） | D1 的合法执行；Q-CROSS、Q-END、来源 |
+| `TSProto.tb_coarser` | 关系表严格少于 T1，对三类问题仍可靠且完整 | D1 的合法执行 |
+| `TSProto.sd_qc_complete`、`TSProto.sd_silent` | SD 只回答 Q-CROSS | D1 的合法执行 |
+| `TSProto.alpha_legal`、`TSProto.alpha_sd`、`TSProto.entry_sd`、`TSProto.alpha_t1` | TD-α 保证的系统，每条执行合法、SD 安全且没有 Q-END | GuarR，或 `decideAlpha` 为 Guaranteed |
+
+<!-- entry results-main 1206 -->
+- **TD-Σ v0.1：第一个异构候选理论（TDS31–TDS40）。** 原定的 TDS21–TDS30 已撤回。17 项完整局部理论逐项审阅后，12 项作为 Profile 子空间进入候选：RFC 读法对、共同接受、配对、偏差后端、浏览器前端、Expect 时机、HTTP/2 降级、响应转发、SD 载体、T1、TD-β、TD-α。P_Σ 与 S_Σ 是带标签的不交并，SD_Σ(ι_i s) := SD_i(s)；每个成员保留原理论自己的 Profile 类型、系统类型与安全谓词；有的成员共用同一类型（例如 T1 与 TD-β），冗余保留。每个成员至少有一条成员定理，证明直接调用已有定理；SD_Σ 不是常值，nginx 前端接 CL.0 偏差后端的配置由已有见证否定。成员之间登记了五条已证明的对应（偏差即配对、浏览器归约到配对、SD 与 TD-β 在 D1 上与 T1 一致、TD-α 系统落在 T1 安全集合内）。解释能力登记中，11 个历史类别有 7 类带部分数学内容，其中 6 类只有安全保证，1 类有模型中的见证；没有完整解释，没有新增现实证据。各成员的安全谓词表达不同的命题，只有 4 个成员与 Q-CROSS、Q-END 有已证明的对应。不主张异构性必要、优于 T1 或任何最小性。见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md)。
+
+<!-- entry results-proved 1311 -->
+- TDS32–TDS34（TD-Σ v0.1）：异构 Profile 空间与安全谓词的嵌入等式；12 个成员各自的安全定理或反例（由已有定理直接得到）；成员之间的五条对应；SD_Σ 非常值。全部不含公理。
+
+<!-- entry roadmap-done 2008 -->
+| 异构候选 TD-Σ v0.1（TDS31–TDS40） | 交叉评审接受（整改 TDS-F11–F15），未冻结：17 项理论的审阅、12 个成员的 P_Σ、S_Σ、SD_Σ、成员定理与对应、成员清单、安全谓词登记、解释能力登记，LE-09 至 LE-17、LE-19 的采用登记；`make check-td-sigma` | [`td-sigma-v0.1.md`](td-sigma-v0.1.md) |
+
+<!-- entry limitations-scope 3332 -->
+- **异构候选（TD-Σ v0.1）**：每个成员只重述了一两条代表定理，多数历史类别的见证没有接入成员；跨成员的系统组合没有定义；适用关系与识别成本沿用 SO-02。P_Σ 是候选输入空间，元素可以是配置、行为集合、执行或观察，不是实现 Profile。解释能力登记是回溯审计，不说明历史解释成立，也不是评价。Σ-D、严格互补、最小观察与跨成员组合留作后续义务（SO-17、SO-20、SO-21、SO-22）。见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md) 第 10 节。
+
+<!-- entry architecture-relations 6976 -->
+| 12 项局部理论 → 异构 Profile 空间 P_Σ 与 SD_Σ（TD-Σ v0.1） | 定理：`TSCand.SDSig_emb`、`TSCand.transfer`、`TSCand.sigma_nonuniform`、`TSCand.dev_is_pair`、`TSCand.tdb_t1`、`TSCand.tda_t1` | `theories/TSCand.v`、`evidence/td-sigma/v01.json` | 信息互补（SO-20）、最小观察（SO-21）、跨成员组合（SO-22） |
+
+<!-- entry guide-paths 8164 -->
+16. [`td-sigma-v0.1.md`](td-sigma-v0.1.md)：TD-Σ v0.1 报告，第一个有实际成员的异构候选。第 2 节是 17 项理论的审阅，第 4 节是成员清单，第 5 节是各成员安全谓词的差异，第 7 节是解释能力登记。定理从 `theories/TSCand.v` 的 `P`、`Sys`、`SD` 与 `SDSig_emb` 读起。
+
+<!-- entry theorems-lines 3321 -->
+
+## 异构候选 TD-Σ v0.1（TDS31–TDS40）
+
+见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSCand.SDSig_emb`、`TSCand.sysSig_emb`、`TSCand.transfer` | SD_Σ 在 ι_i 上就是 SD_i；成员的安全定理原样迁移到 P_Σ | — |
+| `TSCand.rfc_safe`、`TSCand.ps_safe` | 两个 RFC 读法在共同接受处边界相同；作为消息读方共同接受唯一 | 全部 Profile 对 |
+| `TSCand.compose_safe`、`TSCand.rfc_backend_safe` | 写出类落在后端忠实闭包内即不走私；合规写出接 RFC 后端安全 | — |
+| `TSCand.dev_is_pair`、`TSCand.dev_refuted` | 偏差后端的系统就是配对系统；nginx 前端接 CL.0 偏差后端时安全谓词不成立 | 已有见证 |
+| `TSCand.brw_safe`、`TSCand.brw_of_pair` | 浏览器的允许请求序列上，后端读出转发序列的前缀；配对安全推出浏览器系统安全 | 后端只对 POST 之外的方法忽略正文；`br_ok`；允许的非 Cors fetch |
+| `TSCand.time_safe`、`TSCand.h2_safe`、`TSCand.resp_safe`、`TSCand.tda_safe` | Expect 时机、HTTP/2 降级、响应经代理、TD-α 语言对各自的安全定理 | 服务器不跳过最终响应；按数据长度写 Content-Length；序列化闸门；GuarR |
+| `TSCand.sd_t1`、`TSCand.tdb_t1`、`TSCand.tda_t1` | SD 载体、TD-β、TD-α 与 T1 的对应 | D1 的合法执行 |
+| `TSCand.tda_v1_safe` | TD-α v1.0 判定为 Guaranteed 时，得到 L_alpha 上的 GuarR 与原生 SysSafe | `decideAlpha` 的证据 |
+| `TSCand.sigma_nonuniform` | SD_Σ 不是常值 | — |
+
+<!-- entry results-main 1206 -->
+- **TD-Σ v0.2：候选接受问题（TDS41–TDS50）。** 评价对象带声明的事实（值加证明），候选据此说明哪些成员适用、各自说什么，输出不适用、未决、确定回答或冲突四种结果之一。两个评价族：D1 执行上的 Q-CROSS、Q-END（MT1、MTDB、MSD、MTDA），两跳系统上后端是否可能读出转发前缀之外的内容（MPAIR、MDEV）。适用关系只看事实是否给出，回答已证明为真，冲突被排除；八个实例覆盖确定回答的两个方向、证据不足的未决与不适用，检查器从给出的事实算出适用成员来核对实例。四种结果是命题，输出记录只有描述；EF-PAIR 中适用成员的标签就决定回答，事实独立性仍 OPEN，它的结果不能说明独立的历史解释能力。重新审查后，v0.1 的七项 PARTIAL 中六项只有安全保证，只有 CL.0（HC-05）是模型解释，并有依据链与四项模型假设的对照。按 JDC 1.2 写了提交草案（含 TI-01 的 system 字段），C6、C7、C9 与 ET-EXPLAIN 适配程序仍缺，暂不进入预审。见 [`td-sigma-v0.2.md`](td-sigma-v0.2.md)。
+
+<!-- entry results-proved 1311 -->
+- TDS43、TDS44、TDS48（TD-Σ v0.2）：两个评价族上事实驱动的适用关系、回答的可靠性与无冲突、八个输出实例。全部不含公理。MT1 经自身的观察 `JCLocal.t1_obs` 与判定回答，由 `JCLocal.t1_exact` 对应目标（`TSEval.D1.t1_reference`）；`TSEval.Pair.prefix_label_decides` 说明 EF-PAIR 中适用标签决定回答。
+
+<!-- entry roadmap-done 2008 -->
+| 评价接口 TD-Σ v0.2（TDS41–TDS50） | 完成，待交叉评审：两个评价族、四种输出、七项 PARTIAL 的重新审查、解释依据链与假设对照、JDC 1.2 提交草案；预审 NOT_READY | [`td-sigma-v0.2.md`](td-sigma-v0.2.md) |
+
+<!-- entry limitations-scope 3332 -->
+- **评价接口（TD-Σ v0.2）**：只有 6 个成员进入评价族；事实由提交方给出，证据等级与独立性没有登记，EF-PAIR 中标签决定回答；MSD 的判断是命题而非可执行判定，MTDA 只在给定契约证据时可计算；四种结果是命题，输出记录没有实现；唯一的模型解释（HC-05）依赖一个过宽的后端假设与只在模型内成立的前端。见 [`td-sigma-v0.2.md`](td-sigma-v0.2.md) 第 10 节。
+
+<!-- entry architecture-relations 6976 -->
+| 带事实的评价对象 → TD-Σ 候选的四种输出（TD-Σ v0.2） | 定理：`TSEval.D1.d1_blind`、`TSEval.D1.d1_answer`、`TSEval.D1.d1_no_conflict`、`TSEval.Pair.prefix_answer` | `theories/TSEval.v`、`evidence/td-sigma/v02.json` | 事实的证据等级（JDC C6）；其余六个成员进入评价族 |
+
+<!-- entry guide-paths 8164 -->
+17. [`td-sigma-v0.2.md`](td-sigma-v0.2.md)：TD-Σ v0.2 报告，候选怎样接受一个问题。第 2 节是两个评价族，第 4 节是输出实例，第 5 节是七项 PARTIAL 的重新审查。定理从 `theories/TSEval.v` 的 `D1.app` 与 `D1.d1_answer` 读起。
+
+<!-- entry theorems-lines 3321 -->
+
+## 评价接口 TD-Σ v0.2（TDS41–TDS50）
+
+见 [`td-sigma-v0.2.md`](td-sigma-v0.2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSEval.D1.d1_blind`、`TSEval.Pair.prefix_blind` | 哪些成员适用只由哪些事实给出决定 | — |
+| `TSEval.D1.d1_sound`、`TSEval.D1.d1_answer`、`TSEval.D1.d1_no_conflict` | D1 评价族的四个成员可靠；回答为真；没有冲突 | 事实是值加证明 |
+| `TSEval.Pair.prefix_sound`、`TSEval.Pair.prefix_answer`、`TSEval.Pair.prefix_no_conflict` | 两跳评价族的两个成员可靠；回答为真；没有冲突 | 同上 |
+| `TSEval.D1.skip2_out`、`TSEval.D1.close4_out`、`TSEval.D1.bare_out` | 记录上的确定回答；没有事实时不适用 | JDDomain 的示例执行 |
+| `TSEval.D1.close4_sd_undecided`、`TSEval.D1.system_undecided` | 成员适用而沉默：证据不足时未决 | 只有 MSD；或 TD-α 未判为 Guaranteed |
+| `TSEval.D1.system_out` | 没有执行记录时，TD-α v1.0 的 Guaranteed 判定回答两个目标都不发生 | decideAlpha 为 Guaranteed |
+| `TSEval.Pair.rfc_pair_out`、`TSEval.Pair.cl0_pair_out` | 两跳问题的两个方向：RFC 后端不可能，cl0_all 偏差后端可能 | — |
+
