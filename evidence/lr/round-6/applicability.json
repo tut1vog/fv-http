@@ -20,7 +20,7 @@
   },
   {
    "id": "LI-165",
-   "left": "T1 与 `joint` 联合，问四个问题：两个目标、来源、继续读取后的两个目标",
+   "left": "T1 与 `joint` 联合，问四个问题：两个目标、来源、对双方都合法的续读之后的两个目标",
    "relation": "⟹",
    "right": "能回答的问题严格多于各自，并且四个都能回答",
    "status": "PROVED",
@@ -76,10 +76,66 @@
    "id": "LI-169",
    "left": "TD-α 对一个系统给出保证",
    "relation": "⟹",
-   "right": "该系统的每条合法执行都避开两个目标",
-   "status": "OPEN",
-   "premises": "TD-α 的系统执行与 `JDDomain.Legal` 的对应没有核对，桥接由 TD-Σ 负责（SO-03）",
-   "theorems": [],
+   "right": "该系统的每条执行都合法，并且避开两个目标",
+   "status": "PROVED",
+   "premises": "保证取 v1.0 的 `GuarR`。合法性由 TD-Σ 在 PR 573 独立证明（TSProto 的 alpha_legal），那里还推出 SD 安全；SO-03 由 TD-Σ 收口",
+   "theorems": [
+    "LRComp.guar_exec",
+    "TDAlphaReach.guarR_sound"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-175",
+   "left": "只要求观察能回答四个问题",
+   "relation": "⟹",
+   "right": "最粗的观察存在",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.no_coarsest_four"
+   ],
+   "witness": "空执行可以分别与「一条长度为 2 的报文」和「两条长度为 1 的报文」合并，这两者却不能合并",
+   "sources": []
+  },
+  {
+   "id": "LI-176",
+   "left": "观察还要能判断哪些读取合法，并在读取之后更新",
+   "relation": "⟹",
+   "right": "最粗的关系存在",
+   "status": "PROVED",
+   "premises": "D1 的合法执行，只考虑读取；当前要回答的是两个目标与来源",
+   "theorems": [
+    "LRComp.coarsest_enabled",
+    "LRComp.partial_coarsest"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-177",
+   "left": "观察能回答四个问题",
+   "relation": "⟹",
+   "right": "观察能判断哪些读取合法",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.later_not_enables"
+   ],
+   "witness": "把「一条长度为 2 的报文、尚未读取」与空执行合并的观察",
+   "sources": []
+  },
+  {
+   "id": "LI-178",
+   "left": "T1、关系表、`joint`、T1 加消费终点",
+   "relation": "⟹",
+   "right": "前两者既不能判断读取是否合法，也不能更新；后两者都能",
+   "status": "PROVED",
+   "premises": "D1 的合法执行，一次合法读取",
+   "theorems": [
+    "LRComp.three_abilities"
+   ],
    "witness": "—",
    "sources": []
   }
@@ -108,8 +164,9 @@
    "answers": "只回答「有保证」，否则没有回答",
    "applies": "证据齐备时",
    "gain": "有：对所有执行的保证，执行级理论单独给不出",
-   "missing": "与 `Legal` 的桥接（LI-169）",
+   "missing": "没有；执行合法与安全已推出（LI-169）",
    "theorems": [
+    "LRComp.guar_exec",
     "TDAlphaReach.guarR_sound"
    ]
   },
@@ -133,10 +190,10 @@
    "asset": "TS-T1",
    "quantifier": "单条执行、组件",
    "object": "D1 的合法执行",
-   "answers": "两个目标与来源，不能续算",
+   "answers": "两个目标与来源；续读之后的目标、读取是否合法、更新都不能",
    "applies": "D1 上处处适用",
    "gain": "对 `joint` 有：来源",
-   "missing": "补上消费终点即可续算（LI-167）",
+   "missing": "补上消费终点后三项都有（LI-167、LI-178）",
    "theorems": [
     "JCLocal.t1_exact",
     "TDJoint.t1_not_ext",
@@ -172,5 +229,5 @@
    ]
   }
  ],
- "extra": "`joint` 来自语义模块 SM-TDCTX，不在六项之内；它是 D1 上唯一带来新问题（续算）的观察，因此一并比较"
+ "extra": "`joint` 来自语义模块 SM-TDCTX，不在六项之内；在本轮比较的原始观察（T1、关系表、`joint`）中，只有它支持续读，因此一并比较；仓库中还有 `LRAbs.obs` 等其他可续算的观察"
 }

@@ -76,9 +76,9 @@
    "id": "LI-152",
    "left": "任何有限的理论族",
    "relation": "⟹",
-   "right": "有一个回答范围相同、没有冗余的子族",
+   "right": "有一个回答范围相同、按包含关系不可再删的子族",
    "status": "PROVED",
-   "premises": "冗余可判定；子族不唯一",
+   "premises": "冗余可判定。不主张它唯一、个数最少、成本最低或保留解释内容",
    "theorems": [
     "LRComp.prune"
    ],
@@ -98,6 +98,19 @@
     "LRComp.http_redundancy"
    ],
    "witness": "关系表与 `joint` 都能回答 Q-CROSS 与 Q-END；只有关系表能回答来源，只有 `joint` 能支持继续读取",
+   "sources": []
+  },
+  {
+   "id": "LI-171",
+   "left": "按包含关系不可再删的子族",
+   "relation": "⟹",
+   "right": "个数最少",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.irreducible_not_smallest"
+   ],
+   "witness": "三个理论各覆盖一个对象，另一个理论覆盖全部三个",
    "sources": []
   }
  ],
@@ -149,13 +162,14 @@
   {
    "id": "LQ-05",
    "kind": "组合能力冗余",
-   "criterion": "继续运行之后的问题，其余理论也能回答",
-   "example": "`joint` 不是：去掉它，T1 与关系表都不能续算",
+   "criterion": "续读之后的问题、读取是否合法、观察怎样更新，三项都由其余理论承担",
+   "example": "`joint` 不是：去掉它，T1 与关系表三项都没有",
    "removable": "不能删 `joint`，除非给 T1 补上消费终点",
    "theorems": [
     "LRComp.http_redundancy",
     "LRComp.d1_gain",
-    "LRComp.d1_one_number"
+    "LRComp.d1_one_number",
+    "LRComp.three_abilities"
    ]
   }
  ]

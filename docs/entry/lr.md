@@ -6,7 +6,7 @@
 - **LR-II-B：与已有 HTTP 形式化工作的逻辑关系（LR21–LR30）。** Verilith 的定理以一个严格解析器为基准，`Ambiguity.req_unique` 比较任意两组 RFC 选择。两种陈述互相推出的充分条件已证明，并说明去掉任一条后规则失效，但具体实例未必需要；在手工转写的范围内，把一方代入都得不到另一方的全部实例。`req_unique` 归约为最大文法在指定观察下的语义唯一性（不是解析树意义下的无歧义），量词结构不是创新；请求方向的合规子域有自己的最大元 `lenient_req`，结论相同。它是论文的基础贡献，不作为主要的原创性支柱。整改 LR-F11–F15 已完成。见 [`lr-v3.md`](lr-v3.md)。
 - **LR-III-A：抽象解释与性质保持的抽象（LR31–LR40）。** 用已有理论回答 TD、JD 的开放问题。可续算的最粗观察有了显式形式（`LRAbs.obs`，两个目标合起来，读写续接，给出剩余字节数）：它在 `joint` 上加一条合并规则，出现错误终点且越界已成定局之后只保留剩余字节数。它是否存在取决于操作族，四种情形分别登记。它不产生假告警；沿运行逐步检查是证明没有假告警的充分方法，不是必要条件。控制有限、系统自身积压有上界时，联合命题的前三项（表达、可靠与完备、可判定）在本模型上同时成立；无界时的判定性、第四项（历史解释）与真实组件的对应未决。在现有合同形式与读方全集下，RFC 语言合同的写方不能再放宽。整改 LR-F16–F20 已完成。见 [`lr-v4.md`](lr-v4.md)。
 - **LR-III-B：异构理论族与公共抽象（LR41–LR50）。** 为 TD-Σ 提供数学工具，不设计候选。不交并保留原始子理论的局部结论，回答范围取并；各子理论都不完整，合起来仍可以完整。依次询问适用的子理论总是可靠，与顺序无关，每个对象都有回答且适用关系可判定时可判定。对任何问题都能造出标签就是答案的理论族，单个标签与标签集合要分别检查。各自有解释不推出有共同的解释，接口值相同也不推出，降积补不上这一差别，要保留成对观察。公共抽象可以分步提取，每步保留后面仍需要的答案；最后一步取最粗的商时，与直接提取一样粗。整改 LR-F21–F26 已完成。TD-Σ 登记的局部理论是否满足这些前提未决。
-- **LR-III-C：互补性与语义整合（LR51–LR60）。** 回答「联合起来比最好的单个理论多回答了什么」。联合有严格增益，当且仅当没有一个理论包含全部回答。D1 上单条执行是否避开两个目标，T1 已经全部回答，没有增益；再问来源与继续读取之后的结果，T1 与 `joint` 联合比各自多答一个问题，而给 T1 补上消费终点就能单独做到。对所有写方的安全，合同只能说「是」，执行只能说「否」，两者联合严格多于各自，但仍不完整。判断相同不等于可以删去，五种冗余分别检查。联合解释分层，三个理论每两个有共同对象，不推出三个有。带操作的公共抽象可以分步提取；操作有前提时，要把可用的操作计入观察。见 [`lr-v6.md`](lr-v6.md)。
+- **LR-III-C：互补性与语义整合（LR51–LR60）。** 回答「联合起来比最好的单个理论多回答了什么」。联合有严格增益，当且仅当没有一个理论包含全部回答。D1 上单条执行是否避开两个目标，T1 已经全部回答，没有增益；再问来源与合法续读之后的结果，T1 与 `joint` 联合比各自多答一个问题，而给 T1 补上消费终点就能单独做到。只要求回答这四个问题时，最粗的观察不存在；再要求判断读取是否合法并随之更新，就存在。对所有写方的安全，合同只能说「是」，执行只能说「否」，在一个合成实例上两者联合严格多于各自，但仍不完整。TD-α 的保证推出系统的每条执行合法并避开两个目标。判断相同不等于可以删去，五种冗余分别检查。联合解释分层，三个理论每两个有共同对象，不推出三个有，公共部分无环时也不行，除非投影集合相等；共同对象存在不等于历史解释成立。带操作的公共抽象可以分步提取；操作有前提时，要把可用的操作计入观察。整改 LR-F27–F31 已完成。见 [`lr-v6.md`](lr-v6.md)。
 
 <!-- entry results-proved 1309 -->
 - LR-I 的对应定理（`theories/LRCorr.v`）：充分性与前向、后向完备性等价；稳定的核与逆像的前向完备等价，最粗的稳定充分关系；报文语言的两级编码条件与满足首条报文服务的读方存在性等价，及其严格分离；RFC 语言是前缀码并可被流式读方服务；Profile v1、v3 的 Galois 连接形式。都是经典理论的对应，不主张是新数学。全部不含公理。
@@ -22,7 +22,7 @@
 | 与已有 HTTP 形式化工作的逻辑关系 LR-II-B（LR21–LR30） | 有条件通过，整改 LR-F11–F15 已完成：外部定理、对应、蕴涵、可信基与 LC-31 的裁决；与 Verilith 的比较到此结束，下一步是抽象解释与操作完备性（LN-2，LR-III-A） | [`lr-v3.md`](lr-v3.md) |
 | 抽象解释与性质保持的抽象 LR-III-A（LR31–LR40） | 有条件通过，整改 LR-F16–F20 已完成：词汇、对象类型、完备性、对应、适用性矩阵与给 TD、JD 的八条建议；下一步是异构理论族与公共抽象（LR-III-B） | [`lr-v4.md`](lr-v4.md) |
 | 异构理论族与公共抽象 LR-III-B（LR41–LR50） | 有条件通过，整改 LR-F21–F26 已完成：研究对象、组合、公共抽象、性质保持、适用性与给 TD、JD 的六条建议；下一步是互补性与语义整合（LR-III-C，LN-13） | [`lr-v5.md`](lr-v5.md) |
-| 互补性与语义整合 LR-III-C（LR51–LR60） | 完成，待交叉评审：统一语义、互补与增益、五种冗余、联合解释、渐进抽象、D1 资产的适用性与给 TD、JD 的六条建议；下一步是系统级配对的剩余范围（LN-15，依赖 SO-03）、转发链上的续算（LN-11） | [`lr-v6.md`](lr-v6.md) |
+| 互补性与语义整合 LR-III-C（LR51–LR60） | 有条件通过，整改 LR-F27–F31 已完成：统一语义、互补与增益、五种冗余、联合解释、渐进抽象、D1 资产的适用性与给 TD、JD 的六条建议；下一步是解释能力的保持（LR-IV-A，LN-17） | [`lr-v6.md`](lr-v6.md) |
 
 <!-- entry limitations-scope 3335 -->
 - **理论定位（LR-I）**：检索是定向的，没有引用追踪，不能支持「没有先例」；若干来源只读了摘录或书目，编码理论的教科书只读到章节摘要；新颖性等级是单人判断，N3 只是候选。完备性对应只针对常量与过滤，不针对组合；Profile v3 的有效子类是否构成抽象域未决。见 [`lr-v1.md`](lr-v1.md) 第 12 节。
@@ -30,7 +30,7 @@
 - **与外部工作的比较（LR-II-B）**：两边配置的对应是手工核对，不构成翻译；verilith-http 只转写了报文头文法，没有运行外部证明；三个公开仓库没有读到，ironhttp 只读到自述。`req_unique` 不覆盖有偏差的接收方。见 [`lr-v3.md`](lr-v3.md) 第 13 节。
 - **抽象解释（LR-III-A）**：具体域只有长度与位置，只有一条连接，不含转发链、关闭与拒绝。可判定的结论要求控制有限、系统自身积压有界、事件按长度给出；从真实组件得到这样的系统没有证明（LI-98）。积压无界时的判定性未决（LI-84）。最粗观察是执行级的结果，不等于最小的 Profile。见 [`lr-v4.md`](lr-v4.md) 第 13 节。
 - **异构理论族（LR-III-B）**：定理在抽象层，只有关联与来源两处在 HTTP 执行上实例化；TD-Σ 登记的局部理论没有逐项套用（LI-128）；操作有前提时，不交并上的最粗观察未决（LI-129）；外部文献有六篇没有直接读到全文。见 [`lr-v5.md`](lr-v5.md) 第 13 节。
-- **互补性（LR-III-C）**：D1 的比较只涉及四个问题，不含拒绝、关闭、时机与转发；合同与执行的配对只在合成读方上给出实例，没有在 TD-α 的 `L_alpha` 上套用；TD-α 的保证与 D1 执行级结论之间的桥接未证（LI-169）；观察能决定答案，不说明它是好的解释。见 [`lr-v6.md`](lr-v6.md) 第 13 节。
+- **互补性（LR-III-C）**：D1 的比较只涉及四个问题，不含拒绝、关闭、时机与转发；合同与执行的配对只在合成读方上给出实例，没有在 TD-α 的 `L_alpha` 上套用；严格增益不说明没有单个理论能做到同样的事；链状结构的全局相容只证明了三个理论的情形，一般的无环条件引用文献；观察能决定答案，不说明它是好的解释。见 [`lr-v6.md`](lr-v6.md) 第 13 节。
 
 <!-- entry architecture-relations 6978 -->
 | 本仓库的概念 → 已有理论（LR-I） | 定理：`LRCorr.suff_forward`、`LRCorr.suff_backward`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix`、`LRCorr.strong_iff`；其余对应见登记 | `theories/LRCorr.v`、`evidence/lr/round-1/correspondence.json` | 对继续与组合完备的壳（LN-2） |
@@ -38,7 +38,7 @@
 | `req_unique` → 已有 HTTP 形式化工作的一致性陈述（LR-II-B） | 定理：`LRBaseline.two_base`、`LRBaseline.base_pair`、`LRBaseline.two_top`、`LRBaseline.req_top`、`LRBaseline.req_framing`；与外部模型的字段对应是手工核对 | `theories/LRBaseline.v`、`evidence/lr/round-3/semantic-mapping.json` | 外部接收方模型的机械化翻译（LN-8，暂缓）；对有偏差的读方的统一陈述（LN-9，不纳入下一阶段） |
 | 执行 → 可续算的最粗观察；抽象系统 → 系统答案（LR-III-A） | 定理：`LRAbs.obs_exact`、`LRAbs.normv_step`、`LRAbs.obs_no_alarm`、`LRAbs.sd_decides_all`、`LRAbs.writes_maximal` | `theories/LRAbs.v`、`evidence/lr/round-4/correspondence.json` | 字节级组件到长度事件系统的抽取（LN-10）；转发链（LN-11） |
 | 多个局部理论 → 不交并、成对观察与公共抽象（LR-III-B） | 定理：`LRHet.union_sound`、`LRHet.covered_decides`、`LRHet.each_joint_iff`、`LRHet.keeps_split`、`LRHet.http_correlation` | `theories/LRHet.v`、`evidence/lr/round-5/combination.json` | 各局部理论的适用判定（SO-02） |
-| 多个不完整的局部理论 → 联合的回答范围、冗余与共同对象（LR-III-C） | 定理：`LRComp.gain_iff`、`LRComp.redundant_iff`、`LRComp.d1_gain`、`LRComp.d1_one_number`、`LRComp.contract_probe`、`LRComp.http_interface`、`LRComp.partial_coarsest` | `theories/LRComp.v`、`evidence/lr/round-6/applicability.json` | TD-α 的保证到 D1 执行的桥接（SO-03）；系统级配对的剩余范围（LN-15） |
+| 多个不完整的局部理论 → 联合的回答范围、冗余与共同对象（LR-III-C） | 定理：`LRComp.gain_iff`、`LRComp.redundant_iff`、`LRComp.d1_gain`、`LRComp.d1_one_number`、`LRComp.guar_exec`、`LRComp.contract_probe`、`LRComp.http_interface`、`LRComp.partial_coarsest` | `theories/LRComp.v`、`evidence/lr/round-6/applicability.json` | 系统级配对的剩余范围（LN-15）；解释能力的保持（LN-17） |
 
 <!-- entry guide-paths 8190 -->
 15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。再续 [`lr-v3.md`](lr-v3.md) 与这些工作逐条比较，第 5 节讲两种量词结构，第 8 节是 LC-31 允许的表述；定理在 `theories/LRBaseline.v`。[`lr-v4.md`](lr-v4.md) 用抽象解释回答 TD 与 JD 的开放问题，第 4、5 节是主要结果，第 8 节是建议；定理在 `theories/LRAbs.v`。[`lr-v5.md`](lr-v5.md) 讲多个局部理论怎样组织、联合评价与提取公共抽象，第 3 节讲标签何时就是答案，第 9 节区分数学与历史证据；定理在 `theories/LRHet.v`。[`lr-v6.md`](lr-v6.md) 回答多个不完整的理论联合起来多回答了什么，第 2 节讲增益，第 3 节讲冗余，第 7 节比较 D1 上的资产；定理在 `theories/LRComp.v`。
@@ -156,16 +156,20 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `LRComp.status_spec`、`LRComp.recognised` | 每个对象处于不适用、没有回答、是、否之一；适用关系可以换成只找出部分适用对象的判定 | 各理论可靠；第一条要适用关系可判定 |
-| `LRComp.gain_iff`、`LRComp.top_no_gain`、`LRComp.gain_or_top` | 联合严格多于每个理论，当且仅当每个理论都有别人回答而它没有回答的对象；有一个理论包含全部时没有增益；两者可判定 | 最后一条：对象可以列完，范围可判定 |
+| `LRComp.status_iff`、`LRComp.recognised` | 每个对象恰好处于不适用、没有回答、是、否之一；适用关系可以换成只找出部分适用对象的判定 | 各理论可靠；第一条要适用关系可判定 |
+| `LRComp.gain_iff`、`LRComp.top_no_gain`、`LRComp.gain_or_top` | 联合严格多于每个理论，当且仅当每个理论都有别人回答而它没有回答的对象；有一个理论包含全部时没有增益；两者可判定 | 理论族非空；最后一条：对象可以列完，范围可判定 |
 | `LRComp.sides_complete`、`LRComp.sides_alone` | 一个只说「是」、一个只说「否」的理论何时联合完整；两种对象都存在时各自不完整 | 两者可靠 |
 | `LRComp.contract_says`、`LRComp.run_says`、`LRComp.contract_probe` | 「对语言中的每个写方都安全」：合同与执行各说一边，联合有严格增益而不完整 | 读方 `Valid`、`Tight`；增益在三个合成读方上给出 |
-| `LRComp.redundant_iff`、`LRComp.remove_ask`、`LRComp.prune` | 可以删去当且仅当范围被其余覆盖；删去后回答逐个不变；总有范围相同而无冗余的子族 | 第二条：各理论可靠；第三条：冗余可判定 |
-| `LRComp.redundant_not_dominated`、`LRComp.not_both` | 冗余不等于被某一个支配；两个各自冗余不能同时删 | 具体例子 |
+| `LRComp.redundant_iff`、`LRComp.remove_ask`、`LRComp.prune` | 可以删去当且仅当范围被其余覆盖；删去后回答逐个不变；总有范围相同而不可再删的子族 | 第二条：各理论可靠；第三条：冗余可判定 |
+| `LRComp.redundant_not_dominated`、`LRComp.not_both`、`LRComp.irreducible_not_smallest` | 冗余不等于被某一个支配；两个各自冗余不能同时删；不可再删的子族不一定个数最少 | 具体例子 |
 | `LRComp.levels`、`LRComp.pairwise_not_all`、`LRComp.certain_vacuous` | 共同对象推出接口相容，再推出各自存在；两两有共同对象不推出全体有；没有共同解释时「一致」自动成立 | — |
+| `LRComp.weak_chain`、`LRComp.strong_chain` | 三个理论成链时，每两个有一对相容取值仍不够；相邻两个的投影集合相等时，任何局部解释都能扩展 | 三个理论的链 |
 | `LRComp.http_interface`、`LRComp.http_coarse` | 写方记录与读方记录在总长度上一致时来自同一条合法执行；接口什么都不说时不成立 | D1 的合法记录 |
 | `LRComp.switch_iff` | 带标签的观察可以续算，当且仅当下一个标签与新观察都由它决定 | 操作处处可用，每个对象选定一个标签 |
 | `LRComp.nerode_stages`、`LRComp.partial_coarsest` | 有操作时分步提取与直接提取相同；部分操作下，把可用的操作计入观察时最粗的可续算关系存在 | 第一条：第一步与操作相容，问题在其结果上有定义 |
 | `LRComp.d1_no_gain` | 含有 T1 的理论族，对两个目标没有判断增益 | 单条执行 |
-| `LRComp.d1_questions`、`LRComp.d1_gain` | T1 与关系表回答两个目标与来源，`joint` 回答两个目标与继续读取之后的两个目标；T1 与 `joint` 联合严格多于各自，关系表冗余 | D1 的合法执行 |
+| `LRComp.d1_questions`、`LRComp.d1_gain` | T1 与关系表回答两个目标与来源，`joint` 回答两个目标与合法续读之后的两个目标；T1 与 `joint` 联合严格多于各自，关系表冗余 | D1 的合法执行 |
 | `LRComp.d1_one_number`、`LRComp.d1_not_coarsest` | T1 加消费终点单独回答四个问题；它不是最粗的，「来源加 `joint`」更粗 | D1 的合法执行 |
+| `LRComp.three_abilities`、`LRComp.later_not_enables` | `joint` 与 T1 加消费终点能判断读取是否合法并随之更新，T1 与关系表都不能；能回答续读之后的问题，不推出能判断读取是否合法 | D1 的合法执行 |
+| `LRComp.no_coarsest_four`、`LRComp.coarsest_enabled` | 只要求回答四个问题时没有最粗的观察；把合法的读取计入观察后，最粗的关系存在 | D1 的合法执行，只考虑读取 |
+| `LRComp.guar_exec` | TD-α 的保证推出系统的每条执行合法，且没有 Q-CROSS 与 Q-END | v1.0 的 `GuarR` |

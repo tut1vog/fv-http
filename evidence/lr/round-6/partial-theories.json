@@ -13,7 +13,8 @@
    "status": "PROVED",
    "premises": "各理论可靠；适用关系可判定。这时不会出现第五种状态「互相矛盾」",
    "theorems": [
-    "LRComp.status_spec"
+    "LRComp.status_spec",
+    "LRComp.status_iff"
    ],
    "witness": "—",
    "sources": []

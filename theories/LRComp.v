@@ -4,23 +4,26 @@
     has something to say: where it answers ([LRHet.Answers]), where it says
     yes, where it says no.  No candidate is proposed.
 
-    - LR51.  [status], [status_spec]: outside, silent, yes and no are four
+    - LR51.  [status], [status_spec], [status_iff]: outside, silent, yes and no are four
       different states of a family at an object; sound parts have no fifth,
       a conflict.
     - LR52, LR53.  [gain_iff]: the union says strictly more than every part
-      exactly when for every part some other says something that it does not.
+      exactly when there is a part and for every part some other says something that it does not.
       [top_no_gain], [gain_or_top]: there is no gain when one part has it
       all, and on a finite domain one of the two holds and it is decided.
     - LR54.  [redundant_iff]: a part can go exactly when the others cover it.
       [dominated_redundant], [redundant_not_dominated]: no single one need.
       [not_both]: two parts can each go and not both.  [prune]: some part of
-      the list has it all with nothing redundant.  [remove_ask]: the answers
+      the list has it all with nothing redundant, not always the smallest
+      ([irreducible_not_smallest]).  [remove_ask]: the answers
       stay the same.  [http_redundancy]: the relation table and the joint
       observation both answer both targets; only one keeps where the bytes
       come from, only the other can be continued.
     - LR55, LR56.  [levels], [pairwise_not_all]: separate, compatible and
       realised explanations; for three theories, a common object for every
-      two is not one for all.  [certain_vacuous].  [http_interface],
+      two is not one for all, nor in a chain ([weak_chain]) unless what is
+      shared takes the same values on both sides ([strong_chain]).
+      [certain_vacuous].  [http_interface],
       [http_coarse]: writer and reader of one legal execution: the total
       length written is interface enough, nothing is not.
     - LR57.  [recognised]: a test that finds only some of the objects where a
@@ -35,11 +38,16 @@
       bytes come from, the targets after more reads) T1 with the joint
       observation says more than each, and the relation table adds nothing.
       [d1_one_number]: T1 with where consumption ended keeps all four alone;
-      it is not the least that does ([d1_not_coarsest]).  [contract_probe]: for "safe with every
+      it is not the least that does ([d1_not_coarsest]), and none is
+      ([no_coarsest_four]) unless which reads are legal is told as well
+      ([coarsest_enabled]).  [three_abilities]: which observations tell that
+      and can be updated.  [guar_exec]: what TD-alpha guarantees, on each
+      execution.  [contract_probe]: for "safe with every
       writer of the language" a contract only says yes and a run only says
-      no; each is sound, neither is complete, and together they say more. *)
+      no; each is sound, and in one synthetic instance neither is complete and
+      together they say more. *)
 From Stdlib Require Import List Arith Lia Bool.
-From FvHttp Require Import Bytes PSRealize JDDomain JDLift JCLocal JCComp TDContext TDLayer TDContract TDJoint TDBeta LRCorr LRAbs LRHet.
+From FvHttp Require Import Bytes PSRealize JDDomain JDLift JCLocal JCComp TDContext TDLayer TDContract TDJoint TDBeta TDAlphaDef TDAlphaReach LRCorr LRAbs LRHet.
 Import ListNotations.
 
 (** ** LR51 *)
@@ -67,6 +75,17 @@ Section Status.
     - intros (i & J & A). rewrite <- not_true_iff_false in E. apply E, existsb_exists. exists i. split; [exact J|]. destruct (app_dec d i); [reflexivity|contradiction].
   Qed.
 
+  Theorem status_iff js d : (forall i, In i js -> Sound D I O App al Q V i) ->
+    (status js d = Outside <-> ~ CoveredDomain D I App js d) /\
+    (status js d = Silent <-> CoveredDomain D I App js d /\ ~ CoveredAnswer D I O App al V js d) /\
+    (status js d = Says_yes <-> Q d /\ CoveredAnswer D I O App al V js d) /\
+    (status js d = Says_no <-> ~ Q d /\ CoveredAnswer D I O App al V js d).
+  Proof.
+    intros S. pose proof (status_spec js d S) as H.
+    assert (C : CoveredAnswer D I O App al V js d -> CoveredDomain D I App js d) by (intros (i & J & A & _); exists i; auto).
+    destruct (status js d); cbn in H; repeat split; intros; try discriminate; try reflexivity; tauto.
+  Qed.
+
   (** LR57.  A test that says yes only where the part applies. *)
   Theorem recognised (App' : D -> I -> Prop) i : (forall d, App' d i -> App d i) -> Sound D I O App al Q V i -> Sound D I O App' al Q V i.
   Proof. intros L S d A. exact (S d (L d A)). Qed.
@@ -78,39 +97,40 @@ Section Regions.
   Definition total_region (js : list I) (d : D) : Prop := exists i, In i js /\ A i d.
   Definition within_region (X Y : D -> Prop) : Prop := forall d, X d -> Y d.
   Definition strictly (X Y : D -> Prop) : Prop := within_region X Y /\ exists d, Y d /\ ~ X d.
-  Definition Gain (js : list I) : Prop := forall i, In i js -> strictly (A i) (total_region js).
+  (** Of at least one part: of none, the second half holds of itself. *)
+  Definition Gain (js : list I) : Prop := js <> [] /\ forall i, In i js -> strictly (A i) (total_region js).
 
   Lemma part_within js i : In i js -> within_region (A i) (total_region js).
   Proof. intros J d H. exists i. auto. Qed.
-  Theorem gain_iff js : Gain js <-> forall i, In i js -> exists j d, In j js /\ A j d /\ ~ A i d.
+  Theorem gain_iff js : Gain js <-> js <> [] /\ forall i, In i js -> exists j d, In j js /\ A j d /\ ~ A i d.
   Proof.
-    split; intros H i J.
+    split; intros (Ne & H); (split; [exact Ne|]); intros i J.
     - destruct (H i J) as (_ & d & (j & Jj & B) & N). exists j, d. auto.
     - destruct (H i J) as (j & d & Jj & B & N). split; [exact (part_within js i J)|]. exists d. split; [exists j; auto|exact N].
   Qed.
   Corollary gain_two i j : Gain [i; j] <-> (exists d, A j d /\ ~ A i d) /\ (exists d, A i d /\ ~ A j d).
   Proof.
     rewrite gain_iff. split.
-    - intros H. split; [destruct (H i) as (k & d & K & B & N)|destruct (H j) as (k & d & K & B & N)]; cbn in *; auto;
+    - intros (_ & H). split; [destruct (H i) as (k & d & K & B & N)|destruct (H j) as (k & d & K & B & N)]; cbn in *; auto;
         exists d; destruct K as [<-|[<-|[]]]; auto; contradiction.
-    - intros ((d & B & N) & (d' & B' & N')) k [<-|[<-|[]]]; [exists j, d|exists i, d']; cbn; auto.
+    - intros ((d & B & N) & (d' & B' & N')). split; [discriminate|]. intros k [<-|[<-|[]]]; [exists j, d|exists i, d']; cbn; auto.
   Qed.
   Theorem top_no_gain js i : In i js -> within_region (total_region js) (A i) -> ~ Gain js.
-  Proof. intros J T G. destruct (G i J) as (_ & d & B & N). exact (N (T d B)). Qed.
+  Proof. intros J T (_ & G). destruct (G i J) as (_ & d & B & N). exact (N (T d B)). Qed.
 
   Hypothesis (A_dec : forall i d, {A i d} + {~ A i d}).
   Lemma total_dec js d : {total_region js d} + {~ total_region js d}.
   Proof.
     destruct (Exists_dec (fun i => A i d) js (fun i => A_dec i d)) as [E|N]; rewrite Exists_exists in *; [left; exact E|right; exact N].
   Qed.
-  Theorem gain_or_top (ds : list D) js : (forall d, In d ds) -> {exists i, In i js /\ within_region (total_region js) (A i)} + {Gain js}.
+  Theorem gain_or_top (ds : list D) js : js <> [] -> (forall d, In d ds) -> {exists i, In i js /\ within_region (total_region js) (A i)} + {Gain js}.
   Proof.
-    intros F. set (P := fun i => Forall (fun d => total_region js d -> A i d) ds).
+    intros Ne F. set (P := fun i => Forall (fun d => total_region js d -> A i d) ds).
     assert (Pd : forall i, {P i} + {~ P i}).
     { intros i. apply Forall_dec. intros d. destruct (A_dec i d) as [Y|N]; [left; auto|]. destruct (total_dec js d) as [Y|N']; [right; auto|left; contradiction]. }
     destruct (Exists_dec P js Pd) as [E|N].
     - left. apply Exists_exists in E as (i & J & H). exists i. split; [exact J|]. intros d. exact (proj1 (Forall_forall _ _) H d (F d)).
-    - right. intros i J. split; [exact (part_within js i J)|]. assert (NP : ~ P i) by (intros H; apply N, Exists_exists; exists i; auto).
+    - right. split; [exact Ne|]. intros i J. split; [exact (part_within js i J)|]. assert (NP : ~ P i) by (intros H; apply N, Exists_exists; exists i; auto).
       apply neg_Forall_Exists_neg in NP; [|intros d; destruct (A_dec i d) as [Y|N1]; [left; auto|]; destruct (total_dec js d) as [Y|N2]; [right; auto|left; contradiction]].
       apply Exists_exists in NP as (d & _ & H). exists d. destruct (total_dec js d) as [T|T]; [|destruct H; contradiction]. split; [exact T|]. intros Y. apply H. auto.
   Qed.
@@ -130,7 +150,8 @@ Section Regions.
   Theorem dominated_redundant i j js : In j js -> j <> i -> within_region (A i) (A j) -> Redundant i js.
   Proof. intros J N L d B. exists j. split; [apply in_remove_iff; auto|exact (L d B)]. Qed.
 
-  (** Take redundant parts away, one at a time. *)
+  (** Take redundant parts away, one at a time.  What is left cannot lose a
+      part; it need not be the smallest ([irreducible_not_smallest]). *)
   Theorem prune : (forall i js, {Redundant i js} + {~ Redundant i js}) -> forall js, exists ks, incl ks js /\
     (forall d, total_region js d <-> total_region ks d) /\ forall i, In i ks -> ~ Redundant i ks.
   Proof.
@@ -163,6 +184,20 @@ Proof.
   - intros d _. exists true. cbn. auto.
   - exists true. cbn. auto.
   - intros (i & [] & _).
+Qed.
+
+(** Three parts that each cover one object, and one that covers all. *)
+Theorem irreducible_not_smallest : let A := fun (i d : nat) => d < 3 /\ (i = 3 \/ i = d) in
+  (forall d, total_region nat nat A [3; 0; 1; 2] d <-> total_region nat nat A [0; 1; 2] d) /\
+  (forall i, In i [0; 1; 2] -> ~ Redundant nat nat A Nat.eq_dec i [0; 1; 2]) /\
+  (forall d, total_region nat nat A [3; 0; 1; 2] d <-> total_region nat nat A [3] d).
+Proof.
+  cbn zeta. split; [|split].
+  - intros d. split; [|intros (i & J & B); exists i; split; [right; exact J|exact B]].
+    intros (_ & _ & L & _). exists d. split; [cbn; lia|]. split; [exact L|right; reflexivity].
+  - intros i J R. destruct (R i) as (j & K & _ & [E|E]); [cbn in J; split; [lia|right; reflexivity]| |];
+      apply in_remove_iff in K as (K & N); [cbn in K; lia|congruence].
+  - intros d. split; [intros (_ & _ & L & _); exists 3; cbn; auto|intros (i & J & B); exists i; split; [cbn in *; tauto|exact B]].
 Qed.
 
 (** The answers of the family do not change. *)
@@ -208,6 +243,28 @@ Proof.
   exists (fun i d => d < 3 /\ d <> i). split.
   - intros i j Hi Hj. destruct (Nat.eq_dec 0 i), (Nat.eq_dec 0 j), (Nat.eq_dec 1 i), (Nat.eq_dec 1 j); try (exists 0; lia); try (exists 1; lia); exists 2; lia.
   - intros (d & H). destruct (H 0 ltac:(lia)) as (L & _). destruct (H d L) as (_ & N). exact (N eq_refl).
+Qed.
+(** Three descriptions in a chain: the first and the second share [b], the
+    second and the third share [c], the ends share nothing.  A pair of values
+    that agree for each two is not enough. *)
+Theorem weak_chain : exists (R1 : unit -> bool -> Prop) (R2 : bool -> bool -> Prop) (R3 : bool -> unit -> Prop),
+  (exists a b c, R1 a b /\ R2 b c) /\ (exists b c d, R2 b c /\ R3 c d) /\ (exists a b c d, R1 a b /\ R3 c d) /\
+  ~ exists a b c d, R1 a b /\ R2 b c /\ R3 c d.
+Proof.
+  exists (fun _ b => b = false), (fun b c => b = c), (fun c _ => c = true).
+  split; [exists tt, false, false; auto|]. split; [exists true, true, tt; auto|]. split; [exists tt, false, true, tt; auto|].
+  intros (a & b & c & d & E1 & E2 & E3). congruence.
+Qed.
+(** With the same values on what is shared, it is: every part of the middle
+    one extends to all three. *)
+Theorem strong_chain (A B C D : Type) (R1 : A -> B -> Prop) (R2 : B -> C -> Prop) (R3 : C -> D -> Prop) :
+  (forall b, (exists a, R1 a b) <-> exists c, R2 b c) -> (forall c, (exists b, R2 b c) <-> exists d, R3 c d) ->
+  (forall a b, R1 a b -> exists c d, R2 b c /\ R3 c d) /\ (forall b c, R2 b c -> exists a d, R1 a b /\ R3 c d) /\ (forall c d, R3 c d -> exists a b, R1 a b /\ R2 b c).
+Proof.
+  intros H K. split; [|split].
+  - intros a b r. destruct (proj1 (H b) (ex_intro _ a r)) as (c & s). destruct (proj1 (K c) (ex_intro _ b s)) as (d & t). eauto.
+  - intros b c s. destruct (proj2 (H b) (ex_intro _ c s)) as (a & r). destruct (proj1 (K c) (ex_intro _ b s)) as (d & t). eauto.
+  - intros c d t. destruct (proj2 (K c) (ex_intro _ d t)) as (b & s). destruct (proj2 (H b) (ex_intro _ c s)) as (a & r). eauto.
 Qed.
 (** "All common explanations agree" is empty without one. *)
 Theorem certain_vacuous {D : Type} (P Q : D -> Prop) : (forall d, P d -> Q d) /\ (forall d, P d -> ~ Q d) <-> ~ exists d, P d.
@@ -350,12 +407,13 @@ Proof.
   - intros R. destruct (R KLater (proj2 (J KLater) ltac:(discriminate))) as (i & [<-|[<-|[]]] & K); [exact (proj1 (T _) K eq_refl)|exact (proj1 (B _) K eq_refl)].
   - intros (i & [<-|[]] & K). exact (proj1 (J _) K eq_refl).
 Qed.
+Definition with_end (e : exec) : (list (nat * nat) * list (nat * nat)) * nat := (t1_obs e, rend (rd e)).
 (** One number more, and one observation does what the family does. *)
-Theorem d1_one_number k : settles (fun e => (t1_obs e, rend (rd e))) k.
+Theorem d1_one_number k : settles with_end k.
 Proof.
   destruct d1_questions as (T & _ & J).
-  assert (F : Finer Legal (fun e => (t1_obs e, rend (rd e))) t1_obs) by (intros e e' _ _ E; injection E; intros; unfold t1_obs; congruence).
-  assert (G : Finer Legal (fun e => (t1_obs e, rend (rd e))) joint).
+  assert (F : Finer Legal with_end t1_obs) by (intros e e' _ _ E; injection E; intros; unfold t1_obs; congruence).
+  assert (G : Finer Legal with_end joint).
   { intros e e' L L' E. apply (joint_of e e' L L'); [exact (f_equal fst E)|exact (f_equal snd E)]. }
   destruct k; [apply (settles_finer _ _ F KCross), T|apply (settles_finer _ _ F KEnd), T|apply (settles_finer _ _ F KOrigin), T|apply (settles_finer _ _ G KLater), J]; discriminate.
 Qed.
@@ -363,7 +421,7 @@ Qed.
 (** It is not the least that does: where the bytes come from, with the joint
     observation, does too and tells fewer executions apart. *)
 Theorem d1_not_coarsest : (forall k, settles (fun e => (origin e, joint e)) k) /\
-  Finer Legal (fun e => (t1_obs e, rend (rd e))) (fun e => (origin e, joint e)) /\ ~ Finer Legal (fun e => (origin e, joint e)) (fun e => (t1_obs e, rend (rd e))).
+  Finer Legal with_end (fun e => (origin e, joint e)) /\ ~ Finer Legal (fun e => (origin e, joint e)) with_end.
 Proof.
   destruct d1_questions as (_ & _ & J).
   assert (F : Finer Legal (fun e => (origin e, joint e)) joint) by (intros e e' _ _ E; exact (f_equal snd E)).
@@ -371,6 +429,83 @@ Proof.
   - intros [| | |]; [apply (settles_finer _ _ F KCross), J|apply (settles_finer _ _ F KEnd), J|intros e e' _ _ E; exact (f_equal fst E)|apply (settles_finer _ _ F KLater), J]; discriminate.
   - intros e e' L L' E. f_equal; [exact (d1_one_number KOrigin e e' L L' E)|apply (joint_of e e' L L'); [exact (f_equal fst E)|exact (f_equal snd E)]].
   - intros G. assert (L : Legal (Ex [(0, 1)] [(0, 1, 1)])) by legal. assert (L' : Legal (Ex [(0, 2)] [(0, 2, 2)])) by legal. discriminate (G _ _ L L' eq_refl).
+Qed.
+
+(** Three different things that "it can be continued" may say: the targets
+    after reads legal for both ([KLater]), which reads are legal, and the
+    next value of the observation. *)
+Definition Enables {O : Type} (o : exec -> O) : Prop := forall e e' x, Legal e -> Legal e' -> o e = o e' -> (Legal (ext e x) <-> Legal (ext e' x)).
+Definition Updates {O : Type} (o : exec -> O) : Prop := forall e e' x, Legal e -> Legal e' -> Legal (ext e x) -> Legal (ext e' x) -> o e = o e' -> o (ext e x) = o (ext e' x).
+Lemma ext_legal e x : Legal e -> (Legal (ext e x) <-> okr (total (snd (joint e))) [x]).
+Proof. intros L. exact (exts_ok [x] e L). Qed.
+Lemma enables_finer {O O' : Type} (o : exec -> O) (o' : exec -> O') : Finer Legal o o' -> Enables o' -> Enables o.
+Proof. intros F S e e' x L L' E. exact (S e e' x L L' (F e e' L L' E)). Qed.
+Lemma joint_enables : Enables joint.
+Proof. intros e e' x L L' E. rewrite (ext_legal e x L), (ext_legal e' x L'), E. reflexivity. Qed.
+Lemma rend_ext e x : rend (rd (ext e x)) = rend (rd e) + snd x.
+Proof. destruct x as (m, c). unfold rend, ext. cbn [rd fst snd]. rewrite map_app. cbn [map snd]. apply last_last. Qed.
+Theorem three_abilities :
+  (~ Enables t1_obs /\ ~ Updates t1_obs) /\ (~ Enables table /\ ~ Updates table) /\ (Enables joint /\ Updates joint) /\ (Enables with_end /\ Updates with_end).
+Proof.
+  split; [|split; [|split]].
+  - destruct t1_not_ext as (A & B & C & A' & B' & _). split; intros H.
+    + assert (N : ~ Legal (ext ed (3, 3))) by (rewrite (ext_legal ed (3, 3) B); vm_compute; intuition lia).
+      apply N, (H ec ed (3, 3) A B C). apply (ext_legal ec (3, 3) A). vm_compute. intuition lia.
+    + pose proof (H ec ed (2, 2) A B A' B' C) as E. vm_compute in E. discriminate E.
+  - destruct table_not_ext as (A & B & C & A' & B' & P & P'). split; intros H.
+    + assert (N : ~ Legal (ext ex1 (3, 3))) by (rewrite (ext_legal ex1 (3, 3) A); vm_compute; intuition lia).
+      apply N, (H ex1 ex2 (3, 3) A B C). apply (ext_legal ex2 (3, 3) B). vm_compute. intuition lia.
+    + apply P. rewrite <- table_end, (H ex1 ex2 (2, 2) A B A' B' C), table_end. exact P'.
+  - split; [exact joint_enables|]. intros e e' x _ _ _ _ E. rewrite !joint_ext, E. reflexivity.
+  - split.
+    + apply (enables_finer _ joint); [|exact joint_enables]. intros e e' L L' E. apply (joint_of e e' L L'); [exact (f_equal fst E)|exact (f_equal snd E)].
+    + intros e e' x _ _ _ _ E. unfold with_end in *. injection E as Ew Em Er. rewrite !rend_ext, Er. f_equal.
+      destruct x as (m, c). unfold t1_obs, ext, marks. cbn [wr rd fst snd]. rewrite !map_app. unfold marks in Em. rewrite Ew, Em, Er. reflexivity.
+Qed.
+
+(** LN-16.  The first of the three alone has no coarsest observation, also
+    with the origin to be told. *)
+Lemma merge_settles e : rd e = [] -> forall k, settles (merge e) k.
+Proof.
+  intros R. assert (Z : ~ QCross (Ex [] []) /\ ~ QEnd (Ex [] [])) by (apply none_read; reflexivity). pose proof (none_read e R) as N.
+  assert (C : ExtSuff (merge e) QCross) by (apply merge_suff; [exact R|apply N|apply Z]).
+  assert (E : ExtSuff (merge e) QEnd) by (apply merge_suff; [exact R|apply N|apply Z]).
+  intros [| | |]; [intros x y L L' H; exact (C x y [] L L' L L' H)|intros x y L L' H; exact (E x y [] L L' L L' H)| |split; assumption].
+  assert (O : forall x, origin (merge e x) = origin x).
+  { intros x. unfold merge. destruct (exec_dec x e) as [->|_]; [|reflexivity]. unfold origin. rewrite R. reflexivity. }
+  intros x y _ _ H. rewrite <- (O x), <- (O y), H. reflexivity.
+Qed.
+Theorem no_coarsest_four : ~ exists (O : Type) (o : exec -> O), (forall k, settles o k) /\
+  forall o' : exec -> exec, (forall k, settles o' k) -> Finer Legal o' o.
+Proof.
+  intros [O [o (S & H)]]. apply (no_coarsest_gen QCross O o (proj1 (S KLater))); [rewrite <- !qcrossb_spec; intros X; discriminate (proj2 X eq_refl)|].
+  intros e R. apply H, merge_settles, R.
+Qed.
+(** The first does not give the second. *)
+Theorem later_not_enables : (forall k, settles (merge e_two) k) /\ ~ Enables (merge e_two).
+Proof.
+  split; [apply merge_settles; reflexivity|]. intros H. assert (Lt : Legal e_two) by legal. assert (Lz : Legal (Ex [] [])) by legal.
+  assert (N : ~ Legal (ext (Ex [] []) (1, 1))) by (rewrite (ext_legal _ (1, 1) Lz); vm_compute; intuition lia).
+  apply N, (H e_two (Ex [] []) (1, 1) Lt Lz (merge_same _)). apply (ext_legal _ (1, 1) Lt). vm_compute. intuition lia.
+Qed.
+(** With which reads are legal to be told as well, there is one. *)
+Definition can_read (e : lexec) (x : nat * nat) : {Legal (ext (proj1_sig e) x)} + {~ Legal (ext (proj1_sig e) x)}.
+Proof.
+  destruct e as (e, L), x as (m, c). cbn [proj1_sig]. set (t := total (snd (joint e))).
+  destruct (lt_dec 0 m) as [A|A], (le_dec m c) as [B|B], (le_dec c t) as [C|C]; [left; apply (ext_legal e (m, c) L); cbn; auto|right..];
+    intros H; apply (ext_legal e (m, c) L) in H; cbn in H; tauto.
+Defined.
+Definition read_op (x : nat * nat) (e : lexec) : option lexec := match can_read e x with Specif.left L => Some (exist _ _ L) | Specif.right _ => None end.
+Definition now (e : lexec) : (bool * bool) * list (list bool) := (fst (joint (proj1_sig e)), origin (proj1_sig e)).
+Theorem coarsest_enabled : let R := Alike lexec (nat * nat) _ read_op now in
+  Equiv R /\ Tells lexec (nat * nat) _ read_op now R /\ forall R', Tells lexec (nat * nat) _ read_op now R' -> forall x y, R' x y -> R x y.
+Proof. exact (partial_coarsest lexec (nat * nat) _ read_op now). Qed.
+
+(** What the guarantee of TD-alpha gives on every execution of its system. *)
+Theorem guar_exec F W R : GuarR F W R -> forall e, Sys W R e -> Legal e /\ ~ QCross e /\ ~ QEnd e.
+Proof.
+  intros G e Y. split; [|exact (guarR_sound F W R G e Y)]. destruct G as (S & M & _ & L & Hw & _), Y as (w & hr & Ww & Rh & ->).
+  exact (sys_legal w _ (writes_ok M w L (Hw w Ww)) (proj1 (fix_scope hr (concat w) (S hr Rh)))).
 Qed.
 
 (** One reader and every writer of [M]. *)

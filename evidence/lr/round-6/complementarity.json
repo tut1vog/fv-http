@@ -11,7 +11,7 @@
    "relation": "⟺",
    "right": "对每个理论，都有另一个理论回答了它没有回答的某个对象",
    "status": "PROVED",
-   "premises": "范围可以是「有回答」「回答为是」或「回答为否」，分别应用",
+   "premises": "理论族非空。范围可以是「有回答」「回答为是」或「回答为否」，分别应用",
    "theorems": [
     "LRComp.gain_iff",
     "LRComp.gain_two"
@@ -40,7 +40,7 @@
    "relation": "⟹",
    "right": "或者有一个理论包含全部回答，或者有严格增益，并且可以判定是哪一种",
    "status": "PROVED",
-   "premises": "对象有限；范围可判定",
+   "premises": "理论族非空；对象有限；范围可判定",
    "theorems": [
     "LRComp.gain_or_top"
    ],
@@ -81,14 +81,13 @@
    "id": "LI-145",
    "left": "「读方对语言中的每个写方都安全」：合同只回答「是」，运行只回答「否」",
    "relation": "⟹",
-   "right": "两者可靠，联合严格多于各自",
+   "right": "两者都可靠，并且各自只有一个方向的回答",
    "status": "PROVED",
-   "premises": "合同一侧要求读方满足合同；运行一侧要求所列写方属于该语言。严格增益在三个读方的例子上给出",
+   "premises": "合同一侧要求读方满足合同；运行一侧要求所列写方属于该语言。这是一般结论，不含增益；增益的实例见 LI-170",
    "theorems": [
     "LRComp.contract_says",
     "LRComp.run_says",
-    "LRComp.one_way",
-    "LRComp.contract_probe"
+    "LRComp.one_way"
    ],
    "witness": "—",
    "sources": [
@@ -107,10 +106,23 @@
    ],
    "witness": "拒绝一切的读方：它安全，但合同没有登记它，所列的运行也没有发现问题",
    "sources": []
+  },
+  {
+   "id": "LI-170",
+   "left": "合同与运行，在一个语言与三个合成读方上",
+   "relation": "⟹",
+   "right": "联合有严格增益",
+   "status": "PROVED",
+   "premises": "只对这一实例成立。不推出冻结的 TD-α 与某个执行理论必然互补，也不推出不同量词必然带来增益",
+   "theorems": [
+    "LRComp.contract_probe"
+   ],
+   "witness": "—",
+   "sources": []
   }
  ],
  "procedure": [
-  "固定一批对象与同一个问题，写出每个理论的回答范围",
+  "固定一个非空的理论族、一批对象与同一个问题，写出每个理论的回答范围",
   "找一个包含全部其他范围的理论；有，则没有增益，联合只剩组织价值",
   "没有，则对每个理论给出一个它没有回答、别的理论回答了的对象，作为增益的见证",
   "列出仍没有任何理论回答的对象，联合是否完整由它决定"

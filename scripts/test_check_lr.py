@@ -396,7 +396,7 @@ class Defects6(unittest.TestCase):
         self.assertIn("PROVED names no theorem", self.errors())
 
     def test_open_without_what_is_missing(self):
-        self.implication("OPEN")["premises"] = "—"
+        self.implication("PROVED").update(status="OPEN", premises="—", theorems=[])
         self.assertIn("OPEN does not say what is missing", self.errors())
 
     def test_unknown_theorem(self):
@@ -429,7 +429,7 @@ class Defects6(unittest.TestCase):
 
     def test_not_assessed(self):
         self.reg["decisions"]["assessments"][0]["items"].pop()
-        self.assertIn("LI-167: PROVED, assessed 0 times", self.errors())
+        self.assertIn("LI-178: PROVED, assessed 0 times", self.errors())
 
     def test_identifier_used_before(self):
         self.reg["complementarity"]["implications"][0]["id"] = "LI-106"

@@ -73,6 +73,49 @@
    ],
    "witness": "写方写出一个字节，读方消费两个字节",
    "sources": []
+  },
+  {
+   "id": "LI-172",
+   "left": "三个理论成链（公共部分无环），每两个都有一对取值相容的解释",
+   "relation": "⟹",
+   "right": "有一组取值同时符合三者",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.weak_chain"
+   ],
+   "witness": "第一对依赖中间理论的一个取值，第二对依赖它的另一个取值",
+   "sources": [
+    "LB-71"
+   ]
+  },
+  {
+   "id": "LI-173",
+   "left": "三个理论成链，相邻两个在公共部分上的投影集合相等",
+   "relation": "⟹",
+   "right": "任何一个局部解释都能扩展成符合三者的一组取值",
+   "status": "PROVED",
+   "premises": "投影集合相等，强于「存在一对相容取值」；这里只证明三个理论的链，一般的无环情形引用文献",
+   "theorems": [
+    "LRComp.strong_chain"
+   ],
+   "witness": "—",
+   "sources": [
+    "LB-71"
+   ]
+  },
+  {
+   "id": "LI-174",
+   "left": "有一组取值同时符合各局部描述（数据库意义的全局关系）",
+   "relation": "⟹",
+   "right": "有一条合法执行实现它",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRComp.http_coarse"
+   ],
+   "witness": "写方写一个字节、读方消费两个字节：没有共享属性，组合存在，合法执行不存在。需要的前提见 LI-138",
+   "sources": []
   }
  ],
  "levels": [
@@ -100,7 +143,7 @@
    "id": "LV-16",
    "level": "有共同对象",
    "formula": "∃d, P₁ (p₁ d) ∧ P₂ (p₂ d)",
-   "upgrade": "升到历史解释：该对象与历史记录对应。属于证据，不由定理给出",
+   "upgrade": "升到下一层：所有共同对象给出同一结论。它不是历史解释，见证据维度",
    "theorems": [
     "LRComp.levels"
    ]
@@ -113,6 +156,24 @@
    "theorems": [
     "LRComp.certain_vacuous"
    ]
+  }
+ ],
+ "evidence_dimensions": [
+  {
+   "name": "事实来源",
+   "question": "每条事实出自哪里"
+  },
+  {
+   "name": "独立性",
+   "question": "事实是否独立于待解释的结论"
+  },
+  {
+   "name": "事实完整度",
+   "question": "哪些相关事实缺失"
+  },
+  {
+   "name": "历史结论可信程度",
+   "question": "已知结论本身有多可靠"
   }
  ]
 }

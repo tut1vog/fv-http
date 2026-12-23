@@ -826,6 +826,7 @@ def check6(reg, doc, earlier):
     for i in sorted({i for i in flat if flat.count(i) > 1 or i in earlier}):
         err(f"{i}: used twice")
     every = set(flat) | earlier | {n["id"] for n in dec["next"]} | {x["id"] for x in reg["bibliography"]["queries"]}
+    every |= {x["id"] for x in dec["closed"] if x.get("question")}  # asked and answered in this round
     cited = [(x["id"], x["sources"]) for x in part["implications"]] + [(x["id"], x["evidence"]) for x in part["answers"] + part["advice"]]
     cited += [("reused", [b["ref"]]) for b in reg["bibliography"]["reused"]] + [(x["id"], x["kept"]) for x in reg["bibliography"]["queries"]]
     cited += [("closed", [x["id"]]) for x in dec["closed"]]
