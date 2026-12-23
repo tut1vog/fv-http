@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -763,6 +763,27 @@ class Defects(unittest.TestCase):
     def test_v04_short_hash(self):
         self.reg["v04"]["iv_snapshot"]["sha"] = "38d83f6"
         self.assertIn("the full hash of the version is missing", self.errors())
+
+    # TD-Σ v0.5
+    def test_v05_link_unused(self):
+        self.reg["v05"]["links"][0]["iv"].append("IVSettled.reading_fun")
+        self.assertIn("does not use IVSettled.reading_fun", self.errors())
+
+    def test_v05_existence_dropped(self):
+        self.reg["v05"]["scope"] = [x for x in self.reg["v05"]["scope"] if x["status"] != "CONDITION"]
+        self.assertIn("the existence of a chain of acceptances is not kept as a condition", self.errors())
+
+    def test_v05_s0_linked_unmerged(self):
+        self.reg["v05"]["writer"]["s0"]["linked"] = "PROVED"
+        self.assertIn("an unmerged S0 is not linked", self.errors())
+
+    def test_v05_answered_with_premises(self):
+        self.reg["v05"]["example"]["result"] = "ANSWERED"
+        self.assertIn("an answer with premises is conditional", self.errors())
+
+    def test_v05_jd_not_waiting(self):
+        next(t for t in self.reg["v05"]["tasks"] if t["id"] == "TDS79")["status"] = "DONE"
+        self.assertIn("waiting for it", self.errors())
 
 
 if __name__ == "__main__":
