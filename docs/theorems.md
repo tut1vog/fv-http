@@ -2679,6 +2679,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TDAlphaEntry.consistent_iff`、`TDAlphaEntry.submit_eligible`、`TDAlphaEntry.submit_ineligible`、`TDAlphaEntry.conflict_writers`、`TDAlphaEntry.conflict_readers` | 一致性检查通过当且仅当良构；正式评价入口 `submitAlpha` 对非良构登记一律报告冲突项并保留原始证据与内部结果，不作为评价结果；两个方向都有例子（TD-F40） | — |
 | `TDAlphaReach.through_not_complete` | 不拒绝不分歧不推出完整读取 | — |
 
+## 异构理论族原型 TD-Σ-II-A（TDS11–TDS20）
+
+见 [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSFamily.emb_label`、`TSFamily.emb_apart`、`TSFamily.emb_inj` | 标签区分理论；嵌入是单射 | 单射要求标签相等可判定 |
+| `TSFamily.says_emb`、`TSFamily.sound_emb` | 不交并在嵌入的观察上所说的就是原理论所说的；局部可靠性保留（Σ-A） | — |
+| `TSFamily.sound_no_conflict`、`TSFamily.sound_answer`、`TSFamily.says_perm`、`TSFamily.blind_same` | 适用的理论都可靠时回答为真且没有矛盾；结果与顺序无关；由声明事实计算的适用关系看不到答案 | 适用推出在研究域内 |
+| `TSFamily.sound_conservative` | 增加子理论不减少已有的确定回答（Σ-B 的正面部分） | 扩展后的子理论都可靠 |
+| `TSFamily.conflict_blame` | 矛盾推出适用关系越出研究域或有子理论不可靠 | — |
+| `TSFamily.Synthetic.cons_changes`、`TSFamily.Synthetic.unsound_breaks`、`TSFamily.Synthetic.first_breaks` | 结论整体不保持；去掉可靠性或改用按顺序选择时，一般保证会失效 | 合成例子 |
+| `TSProto.fam_sound`、`TSProto.fam_no_conflict`、`TSProto.fam_agree` | SD、T1、关系表在三类问题上可靠、不矛盾、回答一致 | D1 的合法执行 |
+| `TSProto.sd_factor`、`TSProto.product_t1`、`TSProto.union_is_t1` | SD 载体与关系表是 T1 观察的函数；三者的积与 T1 区分相同；理论族的回答等于 T1 的（Σ-C） | D1 的合法执行；Q-CROSS、Q-END、来源 |
+| `TSProto.tb_coarser` | 关系表严格少于 T1，对三类问题仍可靠且完整 | D1 的合法执行 |
+| `TSProto.sd_qc_complete`、`TSProto.sd_silent` | SD 只回答 Q-CROSS | D1 的合法执行 |
+| `TSProto.alpha_legal`、`TSProto.alpha_sd`、`TSProto.entry_sd`、`TSProto.alpha_t1` | TD-α 保证的系统，每条执行合法、SD 安全且没有 Q-END | GuarR，或 `decideAlpha` 为 Guaranteed |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
@@ -2810,6 +2828,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `MachWit.wit_cfg`、`MachWit.mach_run` | 前提可以同时成立；分三段到达的带 trailer 的 chunked 请求有结束的运行 | 语义实例的见证：字段值解析与后处理都是为见证写的，不是 C 函数 |
 | `HapObs.hstage_progress`、`HapObs.hstage_kind` | 没有结束也没有出错时有下一次调用；等待、出错、继续三者互斥 | `StageTotal`；`StageFun` |
 | `HapWit.mute_ok`、`HapWit.mute_empty` | 从不给出结果的阶段也满足 `StagesOk`，所以覆盖性要单独证明 | — |
+
+## 具体实现验证 IV-III-B2（IV111–IV120）
+
+见 [`iv-hap-v3.md`](iv-hap-v3.md)。这些文件不加载 fv-http 的参考解析器、手写模型与候选。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Verif_data.body_parse_msg_data` | `h1_parse_msg_data` 的一次调用是 `HStage` 的有限步；写回的状态与剩余长度是这几步的，`body_len` 是累计长度模 2^64。成功时返回的字节数与交付的正文也是这几步的；错误时返回 0，真实交付不作承诺；缓冲区上限时返回 0，正文不变 | 六个被调函数的规范（H8k8）；请求的定长或 chunked 正文；部分正确性 |
+| `Verif_chunks.body_parse_msg_chunks`、`Verif_chunk.body_parse_chunk` | 多个 chunk、单个 chunk 的同样结论 | 同上 |
+| `Verif_size.body_parse_chunk_size`、`Verif_buf.body_crlf` | 在可以回绕的缓冲区上，size 行与 CRLF 的返回值满足 `SizeRet`、`CrlfRet` | 前者：`b_slow_realign_ofs` 的规范 |
+| `HapBodyObs.run_ready`、`HapBodyObs.run_fits`、`BodyObs.data_pre` | 正文合同对请求的要求由此前的运行推出 | `StagesOk`、`HeadFit` |
+| `BodyObs.data_run`、`BodyObs.data_done` | 调用之后仍是同一请求的运行，字节账目与不变式保持，错误是最终的；读完时交付的内容就是正文 | 同上 |
+| `MachObs.mach_fit`、`MachObs.mach_ready` | 头部标签机不会同时留下定长与 chunked 标志，数值放得进 C 的字段 | `mcfg_ok`（H8k1） |
+| `BodyObs.ends_ok`、`BodyObs.ends_err`、`BodyObs.ends_limit` | 三种结束各有实例 | 语义实例，头部阶段是为见证写的 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

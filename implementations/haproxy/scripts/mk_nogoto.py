@@ -7,6 +7,8 @@
    a helper, h1_chunk_size_line, that returns 1 / 0 / -1 where the original
    falls into the success path / jumps to need_more / jumps to error; the
    caller loops for "goto restart".
+3. h1_parse_chunk (src/h1_htx.c): the switch with its fall-through and
+   "goto new_chunk" becomes a sequence of ifs (scripts/nogoto_parse_chunk.c).
 The result is checked against the original by scripts/difftest (TCB).
 """
 import sys
@@ -23,6 +25,10 @@ size_old = s[b:]
 size_old = size_old[:size_old.index('\n}\n') + 3]
 helper = open('scripts/nogoto_chunk_size.c').read()
 t = s[:a] + ext2 + s[b:].replace(size_old, helper)
+i = t.index('static size_t h1_parse_chunk(struct h1m')
+j = t.index('\n}\n', i) + 3
+assert t[i:j].count('goto new_chunk;') == 1
+t = t[:i] + open('scripts/nogoto_parse_chunk.c').read() + t[j:]
 t = t.replace('/* Prelude for the verbatim extract',
               '/* GOTO-FREE COPY of c/hap_chunk.c, made by scripts/mk_nogoto.py.\n * Prelude for the verbatim extract', 1)
 open('c/hap_chunk_nogoto.c', 'w').write(t)

@@ -9,6 +9,7 @@ model/HapOct.v	semantics	octets and byte classes
 model/HapClen.v	semantics	IV96 http_parse_cont_len_header: function, call interface, facts
 model/HapChunk.v	semantics	IV97 the chunk-size line and the CRLF after the data: functions, call interfaces, facts
 model/HapState.v	semantics	IV95 the state of one request, the stage calls, runs
+model/HapBody.v	semantics	IV115 a call of the body functions: a finite run of the stages with its account; how it stops
 theories/Model/Conv.v	semantics	C octets to the octets of model/
 theories/Model/ExtFlow.v	semantics	the extension scanner along the C control flow
 theories/Verif/Specs.v	semantics	VST specifications of hex2i, h1_parse_chunk_ext, h1_chunk_size_line
@@ -19,8 +20,17 @@ theories/Verif/Tac.v	semantics	tactics of the VST proofs
 theories/Verif/Verif_hex2i.v	semantics	VST proof of hex2i
 theories/Verif/Verif_ext.v	semantics	VST proof of h1_parse_chunk_ext
 theories/Verif/Verif_line.v	semantics	VST proof of the size line; its postcondition as SizeRet
-theories/Verif/SameAsOriginal.v	semantics	hex2i: same Clight in the original and the goto-free copy
+theories/Verif/SameAsOriginal.v	semantics	functions with the same Clight in the original and the goto-free copy
 theories/Verif/Verif_clen.v	semantics	VST proof of http_parse_cont_len_header; its postcondition as ClenRet
+theories/Verif/Ring.v	semantics	IV112 the ring buffer as the list of its octets
+theories/Verif/BufSpecs.v	semantics	VST specifications of the buffer functions and of the size and CRLF functions on the ring buffer
+theories/Verif/Verif_buf.v	semantics	IV113 VST proofs of the buffer functions and of h1_skip_chunk_crlf
+theories/Verif/Verif_size.v	semantics	IV114 VST proof of h1_parse_chunk_size's outer loop
+theories/Verif/BodySpecs.v	semantics	IV115-IV118 struct h1m, the HTX message, the specifications of the body functions and of their callees
+theories/Verif/BodyLib.v	semantics	helpers of the body functions' proofs
+theories/Verif/Verif_chunk.v	semantics	IV118 VST proof of h1_parse_chunk
+theories/Verif/Verif_chunks.v	semantics	IV118 VST proof of h1_parse_msg_chunks
+theories/Verif/Verif_data.v	semantics	IV116, IV117 VST proof of h1_parse_msg_data
 h1/Clight/hap_h1.v	semantics	Clight of h1_headers_to_hdr_list
 h1/theories/Callee.v	semantics	Small callees: [islower], [http_harden_fn]
 h1/theories/DW.v	semantics	Pieces of the Clight body of [http_msg_complete_header], copied from Clight/hap_h1.v
@@ -71,6 +81,8 @@ h1/theories/MachObs.v	observation	The theorems of HapObs on runs, for the label 
 h1/theories/MachWit.v	observation	The premises of MachStage hold together: finished runs on HTTP text
 model/HapObs.v	observation	IV98 accounting, a finished request, the same result for every segmentation, errors
 model/HapWit.v	observation	IV98 runs on a small header stage: the premises hold together
+model/HapBodyObs.v	observation	IV119 a body call after the run before it: account, invariant, what its contract asks
+theories/Verif/BodyObs.v	observation	IV119, IV120 the C contract of h1_parse_msg_data on the runs of a request; one instance of each end
 bridge/HapCandFns.v	adapter	the functions of model/ are those of HapChunked and HapHeaders
 bridge/IVHapCand.v	adapter	a finished run is an acceptance of hap_req
 theories/Verif/Bridge.v	adapter	the C facts read on HapChunked and HapHeaders

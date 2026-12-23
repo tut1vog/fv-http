@@ -159,17 +159,20 @@ Definition ldone (s : hs) (r : lres) : Prop :=
   match r with
   | LDone st s' _ => hpi s' = hpi s /\ hcl s' = hcl s /\ hbl s' = hbl s /\
       (hflags s' = hflags s \/ hflags s' = Int.or (hflags s) (Int.repr 32)) /\
-      ((st = 26 /\ iand (hflags s) 512 = true /\ iand (hflags s) 1 = false /\ iand (hflags s') 2 = true) \/
+      ((st = 26 /\ iand (hflags s) 512 = true /\ iand (hflags s') 1 = false /\ iand (hflags s') 2 = true) \/
        (st = 27 /\ iand (hflags s) 512 = false /\ hflags s' = hflags s))
   | _ => True
   end.
+
+Lemma iand_or32_1 f : iand (Int.or f (Int.repr 32)) 1 = iand f 1.
+Proof. unfold iand. rewrite Int.and_commut, Int.and_or_distrib, (Int.and_commut _ f). change (Int.and (Int.repr 1) (Int.repr 32)) with Int.zero. rewrite Int.or_zero. reflexivity. Qed.
 
 Lemma ltail_done s tbl : ldone s (ltail rules s tbl).
 Proof.
   unfold ltail, hharden. cbv zeta. destruct (iand (hflags s) 512) eqn:E5; [|cbn; auto 10].
   destruct (iand (hflags s) 1) eqn:E1.
   - destruct (harden _ _ _ _) as [[fo fx] r]. destruct (negb _); exact I.
-  - destruct (iand (hflags s) 16); (match goal with |- context [if iand ?f 2 then _ else _] => destruct (iand f 2) eqn:E2 end); try exact I; cbn; auto 12.
+  - destruct (iand (hflags s) 16); (match goal with |- context [if iand ?f 2 then _ else _] => destruct (iand f 2) eqn:E2 end); try exact I; cbn; rewrite ?iand_or32_1; auto 12.
 Qed.
 
 Lemma ladd_done x sch aa al s ret tbl : ldone s (ladd rules hnum x sch aa al s ret tbl).

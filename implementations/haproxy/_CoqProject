@@ -9,6 +9,8 @@ _model/HapChunk.v
 _model/HapState.v
 _model/HapObs.v
 _model/HapWit.v
+_model/HapBody.v
+_model/HapBodyObs.v
 theories/Clight/hap_chunk.v
 theories/Clight/hap_chunk_nogoto.v
 theories/Clight/hap_clen_nogoto.v
@@ -24,6 +26,16 @@ theories/Verif/Verif_ext.v
 theories/Verif/Verif_line.v
 theories/Verif/SameAsOriginal.v
 theories/Verif/Verif_clen.v
+theories/Verif/Ring.v
+theories/Verif/BufSpecs.v
+theories/Verif/Verif_buf.v
+theories/Verif/Verif_size.v
+theories/Verif/BodySpecs.v
+theories/Verif/BodyLib.v
+theories/Verif/Verif_chunk.v
+theories/Verif/Verif_chunks.v
+theories/Verif/Verif_data.v
+theories/Verif/BodyObs.v
 _fvhttp/Bytes.v
 _fvhttp/Abnf.v
 _fvhttp/Grammar.v
