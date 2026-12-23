@@ -772,11 +772,28 @@
   "4 analysis": {
    "run": {
     "grade": "REHEARSAL",
-    "method": "eb-method/1",
+    "method": "eb-method/1.1",
     "items": {
      "ALL": 16,
      "MAIN": 12,
      "CONTROL": 4
+    }
+   },
+   "coverage": {
+    "ALL": {
+     "FULL": 16,
+     "PART": 0,
+     "NONE": 0
+    },
+    "MAIN": {
+     "FULL": 12,
+     "PART": 0,
+     "NONE": 0
+    },
+    "CONTROL": {
+     "FULL": 4,
+     "PART": 0,
+     "NONE": 0
     }
    },
    "access": {
