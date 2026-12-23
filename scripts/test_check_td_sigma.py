@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -765,6 +765,78 @@ class Defects(unittest.TestCase):
         self.assertIn("the full hash of the version is missing", self.errors())
 
     # TD-Σ v0.5
+    # TD-Σ v0.6
+    def v6(self):
+        return self.reg["v06"]
+
+    def test_v06_case_id(self):
+        self.v6()["facts"][0]["statement"] = "F-058"
+        self.assertIn("v06.json: names the case F-058", self.errors())
+
+    def test_v06_case_id_report(self):
+        self.report8 = self.report8 + "\nPH-05\n"
+        self.assertIn("td-sigma-v0.6.md: names the case PH-05", self.errors())
+
+    def test_v06_trace_missing(self):
+        self.reg["historical-correspondence"]["l2_traces"] = []
+        self.assertIn("v06 claim: its trace is not in the historical correspondence", self.errors())
+
+    def test_v06_fact_not_traced(self):
+        self.v6()["facts"].append(dict(self.v6()["facts"][0], id="FA-99"))
+        self.assertIn("v06 facts: not the facts of the trace", self.errors())
+
+    def test_v06_same_source_wrong(self):
+        self.v6()["facts"][3]["same_source"] = True
+        self.assertIn("v06 FA-4: same_source does not match the sources", self.errors())
+
+    def test_v06_conclusion_not_theorem(self):
+        self.v6()["conclusions"][0]["ref"] = "TSL2.no_such"
+        self.assertIn("v06 MC-1: TSL2.no_such is not a theorem", self.errors())
+
+    def test_v06_condition_four_items(self):
+        del self.v6()["conditions"][0]["review"]["SCOPE"]
+        self.assertIn("v06 C-BACK: not reviewed on the five items", self.errors())
+
+    def test_v06_condition_fails(self):
+        self.v6()["conditions"][1]["review"]["NON_CIRCULAR"]["status"] = "NOT_MET"
+        self.assertIn("v06 level: a condition fails one of the five items", self.errors())
+
+    def test_v06_independent_claimed(self):
+        self.v6()["level"]["overall"] = "INDEPENDENT_EXPLANATION"
+        self.assertIn("v06 level: an independent explanation with added conditions or same-source facts", self.errors())
+
+    def test_v06_why_not_independent(self):
+        self.v6()["level"]["not_independent"] = []
+        self.assertIn("v06 level: why the explanation is not independent is missing", self.errors())
+
+    def test_v06_part_uncovered(self):
+        self.v6()["correspondence"].pop()
+        self.assertIn("v06 correspondence: not every part of the claim", self.errors())
+
+    def test_v06_derived_without_conclusion(self):
+        self.v6()["correspondence"][2]["conclusions"] = []
+        self.assertIn("v06 correspondence P3: a derived part without a conclusion", self.errors())
+
+    def test_v06_loss_unjudged(self):
+        del self.v6()["native"][0]["interface_only"]
+        self.assertIn("v06 NC-1: whether the loss is the interface's alone is not said", self.errors())
+
+    def test_v06_connection_without_target(self):
+        self.v6()["connections"][0]["strengthens"] = "nothing"
+        self.assertIn("v06 CX-1: nothing is not a registered assumption or conclusion", self.errors())
+
+    def test_v06_connection_no_change(self):
+        self.v6()["connections"][0]["after"] = self.v6()["connections"][0]["before"]
+        self.assertIn("v06 CX-1: which conclusion it strengthens", self.errors())
+
+    def test_v06_core_questions(self):
+        self.v6()["core_questions"].pop()
+        self.assertIn("v06: the core questions are not TD-Q1 .. TD-Q5", self.errors())
+
+    def test_v06_report_silent(self):
+        self.report8 = self.report8.replace("OP-3", "OP-x")
+        self.assertIn("td-sigma-v0.6.md: does not name OP-3", self.errors())
+
     def test_v05_link_unused(self):
         self.reg["v05"]["links"][0]["iv"].append("IVSettled.reading_fun")
         self.assertIn("does not use IVSettled.reading_fun", self.errors())
