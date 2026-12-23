@@ -3236,6 +3236,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSProto.hs_proto_nonvacuous` | 两跳、每跳两条请求、全部读入后提交两次的执行在域内且无走私 | 具体实例 |
 | `HSProto.be_half_not_boundary` | 每五字节切一刀的分帧函数违反分帧义务 | 具体实例 |
 | `HSProto.cs_half_reach`、`HSProto.proto_model_permits_violation` | 同一执行模型里，违反分帧义务的分帧函数可达一个观察不满足 `HopSI` 的状态：模型本身不预设结论 | 具体实例 |
+
+## HTTP 标准安全性 HS-IV-B（HS91–HS100）
+
+见 [`hs-iv-b-v1.md`](hs-iv-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSRel.rel_of_sound`、`HSRel.rel_of_complete`、`HSRel.rel_of_iff` | 一个 profile 的解析函数与它的规范关系在（提交的方法、边界）上逐点等价 | 无前提（`Main.spec_accept`、`Main.spec_complete`） |
+| `HSRel.rel_rfc_iff` | `ws_colon` 为假的 profile 族的许可之并，等于最宽那个 profile 的解析函数 | 无前提（`Mono.Req_mono`） |
+| `HSRel.rel_rfc_unique` | 任意两个 profile 的两次接受，方法相同、剩余字节相同 | 无前提（`Ambiguity.req_unique`，证明里不出现解析函数） |
+| `HSRel.rel_rfc_boundary`、`HSRel.rel_rfc_empty` | 合规写入后接任意字节时，关系的接受都停在报文末尾；空输入不接受 | 发送方合规 |
+| `HSRel.rel_ord` | 对**任意**关系，可达状态的四个位置有序 | 无（模型自带） |
+| `HSRel.rreach_creach_iff`、`HSRel.robs_rexec_of` | 函数驱动的接收方在关系语义与 H1-v8 语义下可达状态相同，观察逐跳相等 | 无 |
+| `HSRel.proto_rel_functional` | 准入之后的关系在「方法 + 剩余字节」上是偏函数 | `ProtoRel` |
+| `HSRel.proto_in_rel`、`HSRel.rel_in_proto`、`HSRel.proto_exec_in_rel`、`HSRel.rel_exec_in_proto`、`HSRel.proto_rel_same_obs` | 关系域与 HS-IV-A 冻结域在执行级互相嵌入，观察集合相等（链长与各跳 SD 观察） | 域成员资格（含 `ws_colon` 为假） |
+| `HSRel.hs_rel_no`、`HSRel.hs_rel_not_yes` | 关系域上的 NO，**准入条件里只有「每次提交都是协议关系允许的解析」** | 域成员资格 |
+| `HSRel.hs_rel_nonvacuous` | 两跳、每跳两条请求、接收方就是整条关系的执行在域内且无走私 | 具体实例 |
+| `HSRel.rel_excludes_be_half`、`HSRel.rel_model_permits_violation` | 每五字节切一刀的接收方装得进同一套语义并到达不安全观察，但不满足准入条件 | 具体实例 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
