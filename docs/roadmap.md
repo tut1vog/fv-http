@@ -187,7 +187,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | TD-V（TD-F34–F39、TD71–TD80） | 数学核心已验收，冻结基线为提交 `ac06b61`：TD-α v1.0 的正式合同、入口、证据一致性、冻结清单与变更规则；`make check-td`、`make check-td-measure` | [`td-v1.0.md`](td-v1.0.md) |
 | TD 冻结后的登记更新（TU-01 至 TU-06） | 完成：按 LR-III-A 的裁决，TO-05 在限定范围内关闭，CS-38 已证明；TD-α v1.0 与冻结清单不变 | [`td-updates-v1.md`](td-updates-v1.md) |
 | 异构理论族 TD-Σ-I（TDS01–TDS10） | 交叉评审有条件通过，TDS-F01–F05 已整改：设计章程、最低描述规范、资产清单、五层证据、标签独立性、研究域与关系、退化风险，16 项交给 TD-Σ-II 的义务；`make check-td-sigma` | [`td-sigma-v1.md`](td-sigma-v1.md) |
-| 异构理论族原型 TD-Σ-II-A（TDS11–TDS20） | 完成，待交叉评审：局部理论接口、不交并、保守扩展、D1 原型、TD-α 到执行层的桥接、可恢复性矩阵与贡献登记；`make check-td-sigma` | [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md) |
+| 异构理论族原型 TD-Σ-II-A（TDS11–TDS20） | 完成，交叉评审通过（整改 TDS-F06–F10）：局部理论接口、不交并、保守扩展、D1 原型、TD-α 到执行层的桥接、可恢复性矩阵与贡献登记；`make check-td-sigma` | [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md) |
+| 异构候选 TD-Σ v0.1（TDS31–TDS40） | 交叉评审接受（整改 TDS-F11–F15），未冻结：17 项理论的审阅、12 个成员的 P_Σ、S_Σ、SD_Σ、成员定理与对应、成员清单、安全谓词登记、解释能力登记，LE-09 至 LE-17、LE-19 的采用登记；`make check-td-sigma` | [`td-sigma-v0.1.md`](td-sigma-v0.1.md) |
 | 独立评价基准 EB-I（EB01–EB10） | 交叉评审有条件通过，已按 EB-F01–F05 修订：既有要求的追踪，统计单元，候选无关的事实层格式，证据标准，角色与独立性，封存与生命周期，两级证据上限，检查程序与合成缺陷；`make check-eb` | [`eb-v1.md`](eb-v1.md) |
 | 独立评价基准 EB-II-A（EB11–EB20） | 交叉评审通过：字段映射，预先登记的选材，开发性试编码，证据充分性、未定案原因与来源独立性的统计，七条契约修订建议 | [`eb-ii-a-v1.md`](eb-ii-a-v1.md) |
 | 独立评价基准 EB-II-B（EB21–EB30） | 交叉评审通过：两种主张的复核责任，确定程度与可靠性，未决原因，条件解释，区间规则，双编码设计与编码指南，一致性计算，冻结前审查 | [`eb-ii-b-v1.md`](eb-ii-b-v1.md) |
