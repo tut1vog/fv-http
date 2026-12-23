@@ -192,6 +192,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 异构候选 TD-Σ v0.1（TDS31–TDS40） | 交叉评审接受（整改 TDS-F11–F15），未冻结：17 项理论的审阅、12 个成员的 P_Σ、S_Σ、SD_Σ、成员定理与对应、成员清单、安全谓词登记、解释能力登记，LE-09 至 LE-17、LE-19 的采用登记；`make check-td-sigma` | [`td-sigma-v0.1.md`](td-sigma-v0.1.md) |
 | 评价接口 TD-Σ v0.2（TDS41–TDS50） | 完成，待交叉评审：两个评价族、四种输出、七项 PARTIAL 的重新审查、解释依据链与假设对照、JDC 1.2 提交草案；预审 NOT_READY | [`td-sigma-v0.2.md`](td-sigma-v0.2.md) |
 | 输出记录与评价准备 TD-Σ v0.3（TDS51–TDS60） | 进行中（草稿 PR）：输出记录与两个入口、完整实例、C6、C7、C9 登记、IV 对应、HC-04、HC-07、HC-10 的模型解释；ET-VERDICT、ET-EXPLAIN 都 NOT_READY | [`td-sigma-v0.3.md`](td-sigma-v0.3.md) |
+| 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 进行中（草稿 PR）：IV 的 Leaves、Settled 接入 D1 记录（接口 CONDITIONAL，端到端 OPEN），示例结果未决；ET-VERDICT 提交包交 JD/JDC 预审；MI-1、MI-2 由 IV-V-A 研究 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
 | 具体实现验证 IV-III-C2（IV-F39–IV-F41、IV131–IV140） | 完成：调用者 `h1_process_demux` 有了独立的语义（缓冲区、偏移、删除、拥塞、对端关闭），任意有限运行都与一个请求结果一致（H8k10；完整内容只对完成的请求）；正文调用从 C 合同导出；调用最多五步返回；五种结束分开，资源退出是非确定性的过近似；标签机上有完整运行与其余各种结束的见证（H8k11）；H8k4 缩小为“C 循环的每一趟就是调用者的一步”；HAProxy 实现语义版本 0.5。下一步 IV-III-FINAL（闭合） | [`iv-hap-v5.md`](iv-hap-v5.md) |
 | 具体实现验证 IV-III-FINAL（IV-F42–IV-F47、IV141–IV150） | 完成：HAProxy 阶段性闭合。资源退出命名并登记为过近似，正文合同的连接条件按来源分开；证明链、C 合同接口与剩余前提各汇总成一张表；解析完成的请求的接口 `Reports`、`QuietReports`、`Returned`，含原始字节与剩余输入的保证；每种正文、每种结束各有见证；HAProxy 实现语义版本 1.0。下一步 IV-IV | [`iv-hap-final.md`](iv-hap-final.md) |
 | 具体实现验证 IV-IV（IV-F48–IV-F50、IV151–IV160） | 完成：跨实现接口审计。输入与剩余字节、结束方式、增量解析、分段无关性、C 证明与可信前提逐项对照；同时引用两份语义的例子与检查；能力矩阵。IV 阶段性冻结：不启动 IV-V，由具体候选的需求按列出的条件重新打开 | [`iv-iv.md`](iv-iv.md) |
@@ -210,6 +211,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 保持解释能力的抽象 LR-IV-A（LR61–LR70） | 有条件通过，整改 LR-F32–F35 已完成：解释对象、保持的层次、Weak 与 Strong 的条件、事实依据、词汇压缩、解释冗余、八步检查与给 TD、JD、EB 的六条建议；通用元理论到此暂停，不开 LR-IV-B；下一步是对具体的 TD-Σ 候选做一次应用性评审（LN-18） | [`lr-v7.md`](lr-v7.md) |
 | LR-IV-A 的应用：TD-Σ v0.1 | 有条件通过，整改 LR-F36–F38 已完成：逐个成员的复用、必要区分与抽象，给 TD 的四条建议已裁决。LR 阶段性闭合，等 TD-Σ 下一版候选再按需启动（LN-18） | [`lr-v8.md`](lr-v8.md) |
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
+| HTTP 标准安全性 HS-II-A（HS11–HS20） | RFC 9112 发送方覆盖清单（含规范强度与“超集”项）、H1-v1 写方的覆盖审计、`RfcSends`、H1-v1 与 H1-v2 的对应、`Allowed` 在扩展域上的接受与唯一性、π 的忠实性、H1-v2 上的 `SelfDelim` 与 NO、剩余义务 HS-O1–HS-O6；交叉评审有条件通过，HS-F05–F09 已整改 | [`hs-ii-a-v1.md`](hs-ii-a-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
