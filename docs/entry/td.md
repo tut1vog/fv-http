@@ -284,5 +284,6 @@
 | `TDAlphaReach.guarR_sound`、`TDAlphaReach.readsAll_R`、`TDAlphaReach.guarF_R` | v1.0 的保证可靠；全历史合同的证据可用 | 读方在范围内 |
 | `TDAlphaReach.readsR_mono`、`TDAlphaReach.guarR_mono`、`TDAlphaReach.guarR_redundant` | 可达历史合同随语言向下单调；保证随语言族单调；被覆盖的语言可删 | — |
 | `TDAlphaReach.alpha_irredundant_R`、`TDAlphaReach.alpha_not_rect_R`、`TDAlphaReach.alpha_incomplete_R`、`TDAlphaReach.guarR_dec_wlem` | TD-IV-B 的权衡、并集、不完整与弱排中律限制在 v1.0 上成立 | — |
-| `TDAlphaEntry.decideAlpha_iff_wf`、`TDAlphaEntry.wf_no_conflict`、`TDAlphaEntry.derive_only_unknown`、`TDAlphaEntry.conflict_reported` | 良构证据下保证恰是三种组合；推导只填入未知项；冲突被报告 | — |
+| `TDAlphaEntry.decideAlpha_iff_wf`、`TDAlphaEntry.wf_no_conflict`、`TDAlphaEntry.derive_only_unknown` | 良构证据下保证恰是三种组合；推导只填入未知项 | — |
+| `TDAlphaEntry.consistent_iff`、`TDAlphaEntry.submit_eligible`、`TDAlphaEntry.submit_ineligible`、`TDAlphaEntry.conflict_writers`、`TDAlphaEntry.conflict_readers` | 一致性检查通过当且仅当良构；正式评价入口 `submitAlpha` 对非良构登记一律报告冲突项并保留原始证据与内部结果，不作为评价结果；两个方向都有例子（TD-F40） | — |
 | `TDAlphaReach.through_not_complete` | 不拒绝不分歧不推出完整读取 | — |

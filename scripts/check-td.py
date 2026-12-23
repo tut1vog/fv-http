@@ -79,7 +79,7 @@ FIELDS = {
     "evidence_states": ["state", "meaning", "final", "completion", "refs"],
     "explanations": ["output", "meaning", "refs"],
     "rfc_correspondence": ["item", "rfc", "rocq", "rfcmsg", "genmsg", "refs"],
-    "claims_status": ["id", "claim", "proof_status", "evidence_level", "direction", "refs"],
+    "claims_status": ["id", "claim", "proof_status", "evidence_level", "direction", "refs", "version"],
     "fix_mapping": ["td", "jdc", "content", "status", "where"],
     "reach_levels": ["level", "object", "equivalent_to", "reuse", "refs"],
     "explanation_matrix": ["question", "td_alpha", "t1", "td_beta", "refs"],
@@ -128,20 +128,13 @@ def known(r):
     return os.path.exists(os.path.join(REPO, r))
 
 
-def code_hash(path):
-    """The SHA-256 of a Rocq file without comments and whitespace."""
+def code_hash(path, root=None):
+    """The SHA-256 of the raw bytes of a file (TD-F41): any change, whitespace
+    inside a string included, changes it; None for a missing file."""
     import hashlib
-    s, out, depth, i = read(path), [], 0, 0
-    while i < len(s):
-        if s.startswith("(*", i):
-            depth, i = depth + 1, i + 2
-        elif depth and s.startswith("*)", i):
-            depth, i = depth - 1, i + 2
-        else:
-            if not depth and not s[i].isspace():
-                out.append(s[i])
-            i += 1
-    return hashlib.sha256("".join(out).encode()).hexdigest()
+    from pathlib import Path
+    p = Path(root or REPO, path)
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
 
 
 def frozen(reg, err):
@@ -168,7 +161,9 @@ def frozen(reg, err):
     if sorted(m["files"]) != sorted(f"theories/{x}.v" for x in FROZEN):
         err("manifest: the frozen files are not " + ", ".join(FROZEN))
     for f, h in m["files"].items():
-        if os.path.isfile(os.path.join(REPO, f)) and code_hash(f) != h:
+        if (c := code_hash(f)) is None:
+            err(f"manifest: the frozen file {f} is missing")
+        elif c != h:
             err(f"manifest: {f} changed since the freeze; a change of the candidate is a new version (docs/td-v1.0.md)")
 
 
@@ -305,14 +300,18 @@ def check(reg, template, docs):
                 err(f"{who}: the text names {m}.{n}, which is not in theories/")
     for x in [x for k in ("guarantee_levels", "evidence_states", "explanations", "rfc_correspondence") for x in reg[k]]:
         refs(label(x), x["refs"])
+    versions = {"v1.0", "两个版本共用"}
+    for x in reg["claims_status"]:
+        if x["version"] not in versions and not x["version"].startswith("全历史合同"):
+            err(f"{x['id']}: the version is not v1.0, shared or the full-history contract")
     for x in reg["claims_status"]:
         refs(x["id"], x["refs"])
         if x["proof_status"] not in PROOF or x["evidence_level"] not in EVIDENCE or x["direction"] not in DIRECTION:
             err(f"{x['id']}: a claim has a registered proof status, evidence level and direction")
         if x["proof_status"] != "OPEN" and not any(NAME.fullmatch(r) for r in x["refs"]):
             err(f"{x['id']}: only a claim with its theorems is PROVED or PARTIAL")
-    if sorted(x["td"] for x in reg["fix_mapping"]) != [f"TD-F{n}" for n in range(21, 40)]:
-        err("the fixes of TD-IV-B to TD-V are not TD-F21 to TD-F39")
+    if sorted(x["td"] for x in reg["fix_mapping"]) != [f"TD-F{n}" for n in range(21, 42)]:
+        err("the fixes of TD-IV-B to TD-V are not TD-F21 to TD-F41")
     for x in reg["fix_mapping"]:
         if x["status"] not in {"DONE", "PARTIAL", "DEFERRED"} or not all(re.fullmatch(r"R1-F0[1-8]", j) for j in x["jdc"]):
             err(f"{x['td']}: a fix is DONE, PARTIAL or DEFERRED and maps to R1-F01 to R1-F08")
