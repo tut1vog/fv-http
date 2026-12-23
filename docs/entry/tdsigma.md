@@ -120,3 +120,35 @@
 | `TSEval.D1.system_out` | 没有执行记录时，TD-α v1.0 的 Guaranteed 判定回答两个目标都不发生 | decideAlpha 为 Guaranteed |
 | `TSEval.Pair.rfc_pair_out`、`TSEval.Pair.cl0_pair_out` | 两跳问题的两个方向：RFC 后端不可能，cl0_all 偏差后端可能 | — |
 
+
+<!-- entry results-main 1206 -->
+- **TD-Σ v0.3：输出记录与评价准备（TDS51–TDS60）。** 候选现在计算自己的输出：对一个问题与一个评价对象，`TSOut.Out.explain` 给出每个成员是否适用、说了什么、依据哪条定理，或为什么未决，以及执行级、系统级与整族三个判断。执行入口只收匿名执行并检查合法性，系统入口只收 TD-α 证据（仍需要运行），两类判断分开且不会相反。计算出的判断就是 v0.2 中的结果，冲突不可达；九个完整实例由 `vm_compute` 在原始输入上算出，检查器在输入上重算目标。按 LE-27 复用 LR 的三项模型见证（PR #579），HC-04、HC-07、HC-10 由只有安全保证升为模型解释，只在模型内。C6 登记六项事实的来源、版本、等级与方向，EF-PAIR 的回答都是条件结论；C9 审计中 EF-PAIR 五类都是 REFUTED；IV 的组件语义与 TD-Σ 的事实之间登记了六处缺失的对应。ET-VERDICT 与 ET-EXPLAIN 分别判为 NOT_READY，不进入正式预审。见 [`td-sigma-v0.3.md`](td-sigma-v0.3.md)。
+
+<!-- entry results-proved 1311 -->
+- TDS51–TDS54（TD-Σ v0.3）：可计算的输出记录、两个入口与它们的分开，判断与 TSEval 结果的等价，无冲突，九个完整实例。全部不含公理。
+
+<!-- entry roadmap-done 2008 -->
+| 输出记录与评价准备 TD-Σ v0.3（TDS51–TDS60） | 进行中（草稿 PR）：输出记录与两个入口、完整实例、C6、C7、C9 登记、IV 对应、HC-04、HC-07、HC-10 的模型解释；ET-VERDICT、ET-EXPLAIN 都 NOT_READY | [`td-sigma-v0.3.md`](td-sigma-v0.3.md) |
+
+<!-- entry limitations-scope 3332 -->
+- **输出记录（TD-Σ v0.3）**：MSD 的判断不计算；系统入口仍需要运行；EF-PAIR 的五类独立性都被否定，后端偏差是同源事实；IV 的组件语义与 TD-Σ 的事实之间没有已证的对应；HC-04、HC-07、HC-10 的模型解释依赖未合入的 PR #579，三个成员没有评价接口。见 [`td-sigma-v0.3.md`](td-sigma-v0.3.md) 第 11 节。
+
+<!-- entry architecture-relations 6976 -->
+| 匿名执行或 TD-α 证据 → TD-Σ 的输出记录（TD-Σ v0.3） | 定理：`TSOut.Out.explain_correct`、`TSOut.Out.explain_iff`、`TSOut.Out.exec_sys_consistent`、`TSOut.Out.explain_exec_refuses` | `theories/TSOut.v`、`evidence/td-sigma/v03.json` | 去标识化记录到 `JDDomain.exec` 的对应；MSD 的判定 |
+
+<!-- entry guide-paths 8164 -->
+18. [`td-sigma-v0.3.md`](td-sigma-v0.3.md)：TD-Σ v0.3 报告，候选怎样算出自己的输出。第 2 节是输出记录，第 4 节是完整实例，第 5、6 节是事实与独立性登记。定理从 `theories/TSOut.v` 的 `Out.explain` 与 `Out.explain_correct` 读起。
+
+<!-- entry theorems-lines 3321 -->
+
+## 输出记录 TD-Σ v0.3（TDS51–TDS54）
+
+见 [`td-sigma-v0.3.md`](td-sigma-v0.3.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSOut.legalb_spec`、`TSOut.Out.explain_exec_refuses` | 合法性可判定；执行入口恰好拒绝不合法的输入 | — |
+| `TSOut.Out.step_said` | 记录中的每一个回答都是成员真正说的话 | — |
+| `TSOut.Out.explain_correct`、`TSOut.Out.explain_iff` | 计算出的判断就是 TSEval.D1 的结果；从不是冲突 | — |
+| `TSOut.Out.v_exec_no_sys`、`TSOut.Out.v_sys_no_rec`、`TSOut.Out.exec_sys_consistent` | 执行判断与系统判断分开计算，同时回答时相同 | — |
+| `TSOut.Out.out_skip2` 等九个实例 | 原始输入上的完整记录 | `out_system` 等需要 decideAlpha 的判定 |

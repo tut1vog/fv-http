@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -577,6 +577,92 @@ class Defects(unittest.TestCase):
     def test_v02_fix_missing(self):
         self.reg["v02"]["review_fixes"].pop()
         self.assertIn("TDS-F16 .. TDS-F21", self.errors())
+
+    # TD-Σ v0.3
+    def oi(self, i):
+        return next(x for x in self.reg["v03"]["instances"] if x["id"] == i)
+
+    def test_v03_instance_wrong_verdict(self):
+        self.oi("OI-1")["v_all"] = "V_ANSWER false"
+        e = self.errors()
+        self.assertIn("v03 OI-1: v_all is V_ANSWER false, the target recomputed on the input gives V_ANSWER true", e)
+        self.assertIn("v03 OI-1: v_all is not the verdict of its entries", e)
+
+    def test_v03_instance_input_changed(self):
+        self.oi("OI-4")["input"]["rd"][0][2] = 11
+        e = self.errors()
+        self.assertIn("v03 OI-4: the input is not JDDomain.agree", e)
+        self.assertIn("v03 OI-4: the input is not a legal execution of D1", e)
+
+    def test_v03_instance_entry_not_in_statement(self):
+        self.oi("OI-4")["entries"][1] = {"who": "E_TDB", "applies": True, "said": None, "basis": None, "reason": "R_SILENT"}
+        e = self.errors()
+        self.assertIn("v03 OI-4: the entry of E_TDB is not the one recomputed on the input", e)
+        self.assertIn("does not have En E_TDB true (Unsaid R_SILENT)", e)
+
+    def test_v03_instance_refused_legal(self):
+        self.oi("OI-6")["input"]["rd"] = [[0, 10, 10]]
+        self.assertIn("v03 OI-6: the input is legal, it is not refused", self.errors())
+
+    def test_v03_instance_conflict(self):
+        x = self.oi("OI-8")
+        x["entries"][0] = {"who": "E_T1", "applies": True, "said": True, "basis": "B_T1_EXACT", "reason": None}
+        x["v_all"] = "V_CONFLICT"
+        self.assertIn("v03 OI-8: a conflict is unreachable", self.errors())
+
+    def test_v03_basis_not_constructor(self):
+        self.reg["v03"]["record"]["bases"].pop()
+        self.assertIn("the bases are not the constructors", self.errors())
+
+    def test_v03_fact_unconditional(self):
+        f = next(f for f in self.reg["v03"]["facts"] if f["id"] == "C6-CL0-BE")
+        f["conclusion"] = "UNCONDITIONAL"
+        self.assertIn("G-SAME does not support LOWER", self.errors())
+
+    def test_v03_fact_uncovered(self):
+        self.reg["v03"]["facts"] = [f for f in self.reg["v03"]["facts"] if f["fact"] != "F-RFC"]
+        self.assertIn("does not cover every fact of v0.2", self.errors())
+
+    def test_v03_independence_pair_label(self):
+        x = next(x for x in self.reg["v03"]["independence"] if x["kind"] == "定义")
+        x["families"]["EF-PAIR"]["status"] = "PROVED"
+        self.assertIn("the label decides the answer, it is not independent", self.errors())
+
+    def test_v03_review_unconditional(self):
+        self.reg["v03"]["assumption_review"][0]["conditional"] = "成立"
+        self.assertIn("AR-1: only a conditional conclusion", self.errors())
+
+    def test_v03_unmerged_without_commit(self):
+        next(x for x in self.reg["v03"]["iv_sources"] if x["id"] == "IV-HAP-C2")["version"] = "PR #578"
+        self.assertIn("IV-HAP-C2: unmerged material is cited with its branch and commit", self.errors())
+
+    def test_v03_missing_proved(self):
+        self.reg["v03"]["missing"][0]["status"] = "PROVED"
+        self.assertIn("MC-1: no correspondence is proved", self.errors())
+
+    def test_v03_complexity_recomputed(self):
+        next(x for x in self.reg["v03"]["complexity"] if x["dim"] == "证明")["value"] = 1
+        self.assertIn("is not the recomputed", self.errors())
+
+    def test_v03_readiness_merged(self):
+        self.reg["v03"]["readiness"] = self.reg["v03"]["readiness"][:1]
+        self.assertIn("ET-VERDICT and ET-EXPLAIN separately", self.errors())
+
+    def test_v03_pre_review(self):
+        self.reg["v03"]["decision"]["pre_review"] = "READY"
+        self.assertIn("does not enter the formal pre-review", self.errors())
+
+    def test_v03_reevaluation_wrong_pair(self):
+        next(x for x in self.reg["v03"]["reevaluation"] if x["id"] == "HC-07")["pair"] = "LRSigma.h2_pair"
+        self.assertIn("LRSigma.h2_pair does not join TSCand.time_safe", self.errors())
+
+    def test_v03_reevaluation_boundary(self):
+        del next(x for x in self.reg["v03"]["reevaluation"] if x["id"] == "HC-10")["boundary"]
+        self.assertIn("HC-10: a model explanation states its boundary", self.errors())
+
+    def test_v03_report_missing(self):
+        self.report5 = self.report5.replace("MC-6", "MC6")
+        self.assertIn("does not name MC-6", self.errors())
 
 
 if __name__ == "__main__":
