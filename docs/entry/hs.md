@@ -24,6 +24,9 @@
 <!-- entry results-main 1247 -->
 - **HTTP 标准安全性 HS-III-D（HS71–HS80）。** HS-III-C 的两条义务不再是独立的安全假设。本轮把**物理读取**与**逻辑消费**分开建模（状态里有已写出、已交付、已物理读入缓冲区、已逻辑消费四个位置，序关系 `HSCons.c_ord` 不需要接收方的任何义务），并把提交定义成「提交分帧函数在待处理输入上报出的那条请求，消费的字节恰好是分帧判定归于它的字节」。于是归属义务由报文非空性、HS-II 的分帧义务 `HSRecv.BoundaryOn` 与 HS-III-A 的 `HSLife.RestStable` 三者一起推出（`RestStable` 不可省略）、消费义务按构造成立（`HSCons.framing_gives_obligations`），H1-v8 域上接收方一侧的条件只剩这两条分帧条件，没有单独的消费假设（`HSCons.c_boundary`、`HSCons.hs_h1v8_no`、`HSCons.hs_h1v8_not_yes`，形式化接收方族满足它们：`HSCons.be_spec_h1v8`）。这不等于「从 RFC 推出了消费义务」：本轮证明的是，一旦把逻辑消费定义成「移除分帧判定出的那条请求」，该义务就是这个定义的内容，其来源落在 RFC 9112 §6 的分帧规则而不是 §9 的连接管理；标准是否要求实现这样做、以及实现的消费行为是否与其分帧判定一致仍然开放（HS-O15）。H1-v8 的接收方是函数式分帧器，没有非确定性、任意内部状态与独立的增量处理事件，所以它**不包含** H1-v6、H1-v7，而是另一组条件下的安全保证。预读是允许且无害的：`HSCons.c_ahead_safe` 给出一条可达执行，缓冲区里完整躺着第二条请求而只提交了一条，观察仍然安全。完整计划流中尚未逻辑消费的部分与剩余请求逐条对应（`HSCons.c_consumed_exact`；当前缓冲区只是它的一个前缀：`HSCons.cbuf_prefix`、`HSCons.cbuf_in_remaining`），每次提交都落在报文边界上，所以「提交下一条请求之前，先前提交过的请求都已完整逻辑消费且不越界」在本模型里是结论而非假设（`HSCons.c_commit_at_ends`、`HSCons.c_reuse_body_read`）——但模型没有响应发送事件与连接复用决策，所以这不是 RFC 9112 §9.3 完整生命周期义务的定理化；关闭之后不再产生读方观察（`HSCons.c_closed_stuck`）。响应方向与响应内容、Expect 与提前响应、升级与 CONNECT、关闭与写入竞争、不可靠或乱序交付仍未建模。见 [`hs-iii-d-v1.md`](hs-iii-d-v1.md)。
 
+<!-- entry results-main 1248 -->
+- **HTTP 标准安全性 HS-IV-A（HS81–HS90）。** 先回答前置问题：不引用待证性质，形式化协议本身是什么。冻结的协议执行域 `HSProto.ProtoExec` 只说三件事——发送方每条报文是字节层规范发送方 `HSSpec.SpecSends`、接收方是形式化 RFC 接收方族的成员 `HSProto.ProtoRecv`（某个 `Spec.Profile` 经 `ReqFwd.be_spec` 得到的分帧函数，容错开关自由，只要求禁止字段名与冒号间空白的那个开关关闭）、执行是 H1-v8 的执行——定义里不出现 `HopSI`、`StructIntegrity`、`Exclusive`、`ChainSmuggling` 中的任何一个。在这个域上，H1-v8 的两条接收方前提都是定理（`HSProto.proto_framing`：`BoundaryOn` 来自 HS-II-C 的 `be_spec_frames` 与 `frames_on_iff`，`RestStable` 来自 HS-III-A 的 `be_spec_prefix_stable`），于是**无附加安全条件**的安全定理成立（`HSProto.proto_in_h1v8`、`HSProto.hs_proto_no`、`HSProto.hs_proto_not_yes`），域非空（`HSProto.hs_proto_nonvacuous`）。执行模型没有把结论预设进去：同一模型里换一个不属于该族、每五字节切一刀的分帧函数，就能到达观察不满足结构完整性的可达状态（`HSProto.proto_model_permits_violation`、`HSProto.be_half_not_boundary`）。这不是原始命题的答案：`ProtoExec` 还不含响应方向、Expect 与提前响应、升级与 CONNECT、关闭与写入竞争，接收方族的覆盖性（HS-O9）与分帧驱动消费语义的覆盖性（HS-O15）也未证明——但剩下的全部是**覆盖义务与形式化忠实性义务，没有一条是安全条件**。见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md)。
+
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
 
@@ -47,6 +50,9 @@
 
 <!-- entry results-proved 1407 -->
 - HS72–HS79（HS-III-D）：写出、交付、物理读取、逻辑消费四个位置及其序关系；分帧判定定义的逻辑消费；由分帧义务推出 HS-III-C 的归属与消费义务；待处理输入与剩余请求的逐条对应；提交落在报文边界上与「复用前读完正文」的模型内结论；关闭后不再产生读方观察；H1-v8 上的 NO、非空性与预读见证。全部不含公理。
+
+<!-- entry results-proved 1408 -->
+- HS83–HS89（HS-IV-A）：不含安全条件的冻结协议执行域；形式化 RFC 接收方族的成员资格推出 H1-v8 的两条分帧前提；该域上无附加安全条件的 NO 与非空性；执行模型不预设结论的反面见证（违反分帧义务的分帧函数可达不安全观察）。全部不含公理。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -72,8 +78,11 @@
 <!-- entry roadmap-done 2047 -->
 | HTTP 标准安全性 HS-III-D（HS71–HS80） | 与逻辑消费有关的规范义务核对、物理读取与逻辑消费的分离、分帧语义对逻辑消费的定义、报文边界与剩余输入的对应、逻辑消费位置与 SD 观察位置的关系、持久连接义务适用阶段与中止／关闭、由分帧义务直接推出消费边界保证、H1-v8 上的 NO 与预读见证、HS-III 阶段性总结（已证性质／规范解释／额外假设三张表，HS-O10a–c 收窄、新增 HS-O15）；`scripts/check-hs.sh` | [`hs-iii-d-v1.md`](hs-iii-d-v1.md) |
 
+<!-- entry roadmap-done 2048 -->
+| HTTP 标准安全性 HS-IV-A（HS81–HS90） | 形式化协议定义的盘点、协议定义／解析算法／执行模型／安全假设的区分、不含安全条件的冻结协议执行域与量化范围、协议定义不隐含待证性质的两条证据、观察映射、H1-v8 全部前提的来源审计、可由协议语义推出的前提、剩余覆盖义务清单、该域上无附加条件的安全定理与非空性、下一阶段 HS-IV-B／C 计划；`scripts/check-hs.sh` | [`hs-iv-a-v1.md`](hs-iv-a-v1.md) |
+
 <!-- entry limitations-scope 3430 -->
-- **HTTP 标准安全性（HS-I 到 HS-III-D）**：NO 在 H1-v2、H1-v3、H1-v4 这三个报文流域与 H1-v5、H1-v6、H1-v7、H1-v8 这四个动态执行域上成立。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）。报文流域的接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`，链级安全性由它充分地推出），`Spec.Profile` 描述的接收方族里每个成员都满足它（`HSRecv.be_spec_frames`，`ws_colon` 为假）。执行域把写入切碎、读写交错、增量处理、交付延迟、中止与连接关闭纳入模型：H1-v5 用的是分帧义务加 `HSExec.PrefixStable`（后者不是前者的推论，`HSExec.xreader_needs_prefix_stable`，必要性未证）；H1-v6 把它换成以完整报文消费为内容的一条义务——在一条由完整请求组成的流的任何已到达前缀上，每次提交所消费的字节恰好构成一条完整规范请求并保留其后的剩余字节（`HSLife.CommitsComplete`）——接收方可以带任意内部状态、可以非确定，H1-v5 连同观察嵌入其中（`HSLife.x_in_h1v6`）；H1-v7 再把这条义务拆成归属义务 (A)（`HSConn.ClaimsComplete`）与消费义务 (B)（`HSConn.ConsumesClaimOn`，全局形式 `HSConn.ConsumesClaim` 是其特例），两条合起来推出 H1-v6 的义务（`HSConn.claims_commits_complete_on`），(A) 单独不足以建立安全性（`HSConn.claim_without_consume_violates`），并且把发送与交付区分开（结论不依赖交付时机，限可靠、有序、前缀交付模型）；H1-v8 再把物理读取与逻辑消费分开，接收方可以任意预读并缓存多条请求（`HSCons.c_ord`、`HSCons.c_ahead_safe`），而且 (A) 与 (B) 在这里是定理而不是假设——接收方一侧的条件只剩 HS-II 的分帧义务 `BoundaryOn` 与 HS-III-A 的 `RestStable`（H1-v8 的接收方是函数式分帧器，因此并不包含 H1-v6、H1-v7 的关系型接收方）（`HSCons.framing_gives_obligations`、`HSCons.hs_h1v8_no`），形式化接收方族满足它们（`HSCons.be_spec_h1v8`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、归属义务与 RFC 9110 §6.1 的对应（HS-O10a，在 H1-v8 里已归并到分帧义务的条款审计）、消费义务的规范依据（HS-O10b、HS-O10c，在 H1-v8 里不再需要，因为逻辑消费由分帧判定给出）、真实接收方的逻辑消费确实由它自己的分帧判定决定（HS-O15，可在实现侧审计）、模型的逻辑消费位置对应实现的逻辑消费而不是它的读指针（HS-O14，预读无害已证）、容错开关的 RFC 许可（HS-O13，未逐条审计）、模型的提交点对应真实接收方把请求交给应用层的点（HS-O5c 余项）、π 的约定忠实（非平凡性已闭合 HS-O5a，写方观察时机仍开放 HS-O5b，中间状态判定有两侧见证 HS-O5d）。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；执行模型是一跳一条连接、单发送方、报文序列事先固定，不含响应方向与响应内容、Expect、提前响应、中途停止后复用、协议升级与重开，也不含关闭与写入的竞争（HS-O12 余项）；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。见 [`hs-iii-c-v1.md`](hs-iii-c-v1.md) 第 10 节。
+- **HTTP 标准安全性（HS-I 到 HS-IV-A）**：NO 在 H1-v2、H1-v3、H1-v4 这三个报文流域与 H1-v5、H1-v6、H1-v7、H1-v8 这四个动态执行域上成立，并且在**不含任何安全条件**的冻结协议执行域 `HSProto.ProtoExec`（发送方规范、接收方属于形式化 RFC 接收方族、H1-v8 执行语义）上也成立（`HSProto.hs_proto_no`）。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）。报文流域的接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`，链级安全性由它充分地推出），`Spec.Profile` 描述的接收方族里每个成员都满足它（`HSRecv.be_spec_frames`，`ws_colon` 为假）。执行域把写入切碎、读写交错、增量处理、交付延迟、中止与连接关闭纳入模型：H1-v5 用的是分帧义务加 `HSExec.PrefixStable`（后者不是前者的推论，`HSExec.xreader_needs_prefix_stable`，必要性未证）；H1-v6 把它换成以完整报文消费为内容的一条义务——在一条由完整请求组成的流的任何已到达前缀上，每次提交所消费的字节恰好构成一条完整规范请求并保留其后的剩余字节（`HSLife.CommitsComplete`）——接收方可以带任意内部状态、可以非确定，H1-v5 连同观察嵌入其中（`HSLife.x_in_h1v6`）；H1-v7 再把这条义务拆成归属义务 (A)（`HSConn.ClaimsComplete`）与消费义务 (B)（`HSConn.ConsumesClaimOn`，全局形式 `HSConn.ConsumesClaim` 是其特例），两条合起来推出 H1-v6 的义务（`HSConn.claims_commits_complete_on`），(A) 单独不足以建立安全性（`HSConn.claim_without_consume_violates`），并且把发送与交付区分开（结论不依赖交付时机，限可靠、有序、前缀交付模型）；H1-v8 再把物理读取与逻辑消费分开，接收方可以任意预读并缓存多条请求（`HSCons.c_ord`、`HSCons.c_ahead_safe`），而且 (A) 与 (B) 在这里是定理而不是假设——接收方一侧的条件只剩 HS-II 的分帧义务 `BoundaryOn` 与 HS-III-A 的 `RestStable`（H1-v8 的接收方是函数式分帧器，因此并不包含 H1-v6、H1-v7 的关系型接收方）（`HSCons.framing_gives_obligations`、`HSCons.hs_h1v8_no`），形式化接收方族满足它们（`HSCons.be_spec_h1v8`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、归属义务与 RFC 9110 §6.1 的对应（HS-O10a，在 H1-v8 里已归并到分帧义务的条款审计）、消费义务的规范依据（HS-O10b、HS-O10c，在 H1-v8 里不再需要，因为逻辑消费由分帧判定给出）、真实接收方的逻辑消费确实由它自己的分帧判定决定（HS-O15，可在实现侧审计）、模型的逻辑消费位置对应实现的逻辑消费而不是它的读指针（HS-O14，预读无害已证）、容错开关的 RFC 许可（HS-O13，未逐条审计）、模型的提交点对应真实接收方把请求交给应用层的点（HS-O5c 余项）、π 的约定忠实（非平凡性已闭合 HS-O5a，写方观察时机仍开放 HS-O5b，中间状态判定有两侧见证 HS-O5d）。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；执行模型是一跳一条连接、单发送方、报文序列事先固定，不含响应方向与响应内容、Expect、提前响应、中途停止后复用、协议升级与重开，也不含关闭与写入的竞争（HS-O12 余项）；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。原始命题（形式化协议允许的**全部**执行都无走私）仍未回答，所缺的是覆盖义务——接收方族的覆盖性（HS-O9）、分帧驱动消费语义的覆盖性（HS-O15）、响应方向与生命周期（HS-O3、HS-O12 余项）——而不是安全条件。见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md) 第 8、11 节。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -81,6 +90,7 @@
 | 字节层接收方义务 ⇄ RFC 读方关系 `Allowed`（HS-II-C） | 已证（合规域）：`HSRecv.frames_end`、`HSRecv.frames_on_iff`、`HSRecv.be_spec_frames`、`HSRecv.hs_h1v4_no` | `theories/HSRecv.v` | 执行步骤（HS-O3）、带状态读方与 π（HS-O5） |
 | 分帧义务 + 流式接受稳定性 → 执行级 SD 1.0 边界（HS-III-A） | 已证（H1-v5 执行域）：`HSExec.x_boundary`、`HSExec.xpi_boundary`、`HSExec.hs_h1v5_no`、`HSExec.xreader_needs_prefix_stable` | `theories/HSExec.v` | 响应方向与 Expect（HS-O3 余项）、带状态读方（HS-O11）、关闭与写入竞争（HS-O12） |
 | RFC 完整性义务 → 执行级 SD 1.0 边界（HS-III-B） | 已证（H1-v6 执行域，接收方可带状态、可非确定）：`HSLife.frames_prefix_unique`、`HSLife.y_boundary`、`HSLife.hs_h1v6_no`、`HSLife.x_in_h1v6` | `theories/HSLife.v` | 完整性义务的条文对应（HS-O10）、响应方向与交付（HS-O3 余项、HS-O12） |
+| 形式化 RFC 接收方族 → 执行级 SD 1.0 边界，无附加安全条件（HS-IV-A） | 已证（冻结协议域 `ProtoExec`）：`HSProto.proto_framing`、`HSProto.proto_in_h1v8`、`HSProto.hs_proto_no`、`HSProto.hs_proto_nonvacuous`；反面：`HSProto.proto_model_permits_violation` | `theories/HSProto.v` | 接收方族的覆盖性（HS-O9）、消费语义的覆盖性（HS-O15）、生命周期覆盖（HS-O3、HS-O12 余项） |
 | 分帧义务 → 逻辑消费边界与执行级 SD 1.0 边界（HS-III-D） | 已证（H1-v8 执行域，含任意预读）：`HSCons.framing_gives_obligations`、`HSCons.c_boundary`、`HSCons.c_consumed_exact`、`HSCons.c_reuse_body_read`、`HSCons.hs_h1v8_no` | `theories/HSCons.v` | 实现的逻辑消费是否由其分帧判定决定（HS-O15）、与物理读指针的对应（HS-O14）、响应方向与关闭竞争（HS-O3 余项、HS-O12 余项） |
 | 请求归属义务 + 逻辑消费义务 → 执行级 SD 1.0 边界（HS-III-C） | 已证（H1-v7 与更宽的 H1-v7On 执行域，含交付延迟与中止）：`HSConn.claims_commits_complete_on`、`HSConn.z_boundary_on`、`HSConn.z_consumed_exact`、`HSConn.hs_h1v7_on_no`、`HSConn.hs_h1v7_no`；反面：`HSConn.claim_without_consume_violates` | `theories/HSConn.v` | 消费义务两个方向的规范依据（HS-O10b、HS-O10c）、逻辑消费与物理读取的对应（HS-O14）、响应方向与关闭竞争（HS-O3 余项、HS-O12 余项） |
 
@@ -102,6 +112,7 @@
 6. [`hs-iii-b-v1.md`](hs-iii-b-v1.md)：HS-III-B 报告。第 1 节是 RFC 完整性与增量处理义务的形式化读法，第 2 节是三类生命周期事件，第 7 节是 `PrefixStable` 的削弱，第 8 节是只凭完整性义务得到边界保证的主结果，第 11 节是条件来源、剩余义务与交付给 TD 的理论知识，第 14 节是交叉评审 HS-F23–F27 的整改。定理从 `theories/HSLife.v` 的 `frames_prefix_unique`、`CommitsComplete`、`y_boundary`、`hs_h1v6_no`、`x_in_h1v6` 读起。
 7. [`hs-iii-c-v1.md`](hs-iii-c-v1.md)：HS-III-C 报告。第 1 节是独立核对的规范义务清单，第 2 节是五件事分别表示的对照表，第 3 节是连接生命周期事件，第 5 节是消费边界与报文边界的对齐，第 7 节是两条义务推出提交义务及 (A) 单独不够的反面见证，第 10 节是条件的三层登记、剩余义务与交付给 TD 的理论知识，第 13 节是交叉评审 HS-F28–F32 的整改。定理从 `theories/HSConn.v` 的 `ClaimsComplete`、`ConsumesClaimOn`、`claims_commits_complete_on`、`z_boundary_on`、`hs_h1v7_on_no` 读起。
 8. [`hs-iii-d-v1.md`](hs-iii-d-v1.md)：HS-III-D 报告，也是 HS-III 的阶段性总结。第 1 节是与逻辑消费有关的规范义务，第 2 节是四个位置，第 3 节是分帧语义对逻辑消费的定义，第 8 节是主结果，第 9 节是 H1-v8 的 NO 与预读见证，第 11 节是已证性质、规范解释与额外假设三张表。定理从 `theories/HSCons.v` 的 `cbuf`、`CStep`、`framing_gives_obligations`、`c_boundary`、`hs_h1v8_no` 读起。
+9. [`hs-iv-a-v1.md`](hs-iv-a-v1.md)：HS-IV-A 报告。第 1 节是形式化协议定义的盘点，第 2 节是协议定义／解析算法／执行模型／安全假设的区分，第 3 节是冻结的执行域与量化范围，第 4 节是「定义不隐含结论」的两条证据，第 6–8 节是前提来源审计与剩余覆盖义务，第 9 节是无附加条件的安全定理，第 11 节是三个验收问题与下一阶段计划。定理从 `theories/HSProto.v` 的 `ProtoRecv`、`ProtoExec`、`proto_framing`、`hs_proto_no` 读起。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -251,3 +262,19 @@
 | `HSCons.be_spec_h1v8` | 形式化接收方族满足 H1-v8 的两条分帧条件 | `ws_colon` 为假 |
 | `HSCons.c_ahead_safe` | 缓冲区里完整躺着第二条请求、只提交了一条的可达状态，观察安全且读方报文恰好一条 | 具体实例 |
 | `HSCons.hs_h1v8_nonvacuous` | 写完、交付完、全部读入、提交两次的执行在 H1-v8 内，每跳取出两条且无走私 | 具体实例 |
+
+<!-- entry theorems-lines 3570 -->
+
+## HTTP 标准安全性 HS-IV-A（HS81–HS90）
+
+见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProto.proto_recv_lenient` | 把全部容错选择都打开（`ws_colon` 除外）的接收方在族内 | — |
+| `HSProto.proto_framing` | 形式化 RFC 接收方族的成员满足 `BoundaryOn` 与 `RestStable` | 族成员资格（含 `ws_colon` 为假） |
+| `HSProto.proto_in_h1v8` | 冻结协议域的每条执行都是 H1-v8 执行 | 域成员资格 |
+| `HSProto.hs_proto_no`、`HSProto.hs_proto_not_yes` | 冻结协议执行域上的 NO，**定义里不含任何安全条件** | 域成员资格 |
+| `HSProto.hs_proto_nonvacuous` | 两跳、每跳两条请求、全部读入后提交两次的执行在域内且无走私 | 具体实例 |
+| `HSProto.be_half_not_boundary` | 每五字节切一刀的分帧函数违反分帧义务 | 具体实例 |
+| `HSProto.cs_half_reach`、`HSProto.proto_model_permits_violation` | 同一执行模型里，违反分帧义务的分帧函数可达一个观察不满足 `HopSI` 的状态：模型本身不预设结论 | 具体实例 |
