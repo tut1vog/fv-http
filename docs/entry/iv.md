@@ -89,7 +89,7 @@
 | 具体实现验证 IV-III-FINAL（IV-F42–IV-F47、IV141–IV150） | 完成：HAProxy 阶段性闭合。资源退出命名并登记为过近似，正文合同的连接条件按来源分开；证明链、C 合同接口与剩余前提各汇总成一张表；解析完成的请求的接口 `Reports`、`QuietReports`、`Returned`，含原始字节与剩余输入的保证；每种正文、每种结束各有见证；HAProxy 实现语义版本 1.0。下一步 IV-IV | [`iv-hap-final.md`](iv-hap-final.md) |
 
 <!-- entry roadmap-done 2020 -->
-| 具体实现验证 IV-IV（IV151–IV160） | 完成：跨实现接口审计。输入与剩余字节、结束方式、增量解析、分段无关性、C 证明与可信前提逐项对照；同时引用两份语义的例子与检查；能力矩阵。建议 IV 暂时冻结，按列出的条件重新打开 | [`iv-iv.md`](iv-iv.md) |
+| 具体实现验证 IV-IV（IV-F48–IV-F50、IV151–IV160） | 完成：跨实现接口审计。输入与剩余字节、结束方式、增量解析、分段无关性、C 证明与可信前提逐项对照；同时引用两份语义的例子与检查；能力矩阵。IV 阶段性冻结：不启动 IV-V，由具体候选的需求按列出的条件重新打开 | [`iv-iv.md`](iv-iv.md) |
 
 <!-- entry roadmap-coverage 2580 -->
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：接口审计已完成；C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5，按需要重新打开；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md)、[`iv-iv.md`](iv-iv.md) |

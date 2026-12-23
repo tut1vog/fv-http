@@ -18,7 +18,7 @@
     is not empty ([ngx_leaves_used]).  HAProxy: [hap_leaves] and
     [hap_settled], if no octet was rewritten; if some may have been, a
     request leaves the end of the input under the condition in
-    [hap_leaves_past].  That nginx's results are [Settled] is not proved
+    [hap_leaves_past], which keeps the history it depends on.  That nginx's results are [Settled] is not proved
     (N8u2 of docs/pc-evidence.tsv), so there is no such theorem here.
 
     No axiom. *)
@@ -76,17 +76,21 @@ Qed.
 Theorem hap_settled : Settled (QuietReports K Kq C cap).
 Proof. intros w1 r1 s1 w2 r2 s2 z1 z2. exact (quiet_same K Kok Kq C cap OK QOK w1 r1 s1 w2 r2 s2 z1 z2). Qed.
 
-(** Calls that rewrote: the history of the header section is kept, and
-    with it the position [m] that the condition speaks of. *)
-Theorem hap_leaves_past w r rest : Reports K C rk cap w r rest -> exists h0 b sv m, HPoint K C rk h0 b sv m /\
-  (length rest + m <= length w -> exists p, w = p ++ rest).
+(** Calls that rewrote.  The history is that of this input and this
+    request: [h0] of [w] had been received when the header section
+    finished, [b] was then in the buffer, by the receptions, waiting calls
+    and undone sections of the [HPoint], which determine [m]; and [r] was
+    read off that buffer and what came after.  If the message does not end
+    before [m], what it leaves is the end of [w]. *)
+Theorem hap_leaves_past w r rest : Reports K C rk cap w r rest -> exists k h0 b sv m more c wb,
+  Kok k /\ w = h0 ++ more /\ HPoint K C rk h0 b sv m /\ b ++ more = c ++ wb ++ rest /\ Reads (whole K C k) c wb r /\
+  (m <= length (c ++ wb) -> w = firstn (length (c ++ wb)) w ++ rest).
 Proof.
-  intros H. destruct (reports_history K Kok C rk cap OK UNDO _ _ _ H) as (k & h0 & b & sv & m & more & c & wb & _ & -> & P & E & _).
-  exists h0, b, sv, m. split; [exact P|]. destruct (point_account K Kok C rk OK UNDO _ _ _ _ P) as (_ & L & Lm & S). intros B.
-  assert (Le : length (c ++ wb) + length rest = length (h0 ++ more)).
-  { rewrite <- length_app, <- app_assoc, <- E, !length_app, L. reflexivity. }
+  intros H. destruct (reports_history K Kok C rk cap OK UNDO _ _ _ H) as (k & h0 & b & sv & m & more & c & wb & Hk & -> & P & E & Rd).
+  exists k, h0, b, sv, m, more, c, wb. do 5 (split; [assumption || reflexivity|]). intros B.
+  destruct (point_account K Kok C rk OK UNDO _ _ _ _ P) as (_ & L & _ & S).
   assert (S' : skipn m (h0 ++ more) = skipn m (b ++ more)) by (rewrite !skipn_app, S, L; reflexivity).
-  exists (firstn (length (c ++ wb)) (h0 ++ more)). rewrite <- (firstn_skipn (length (c ++ wb)) (h0 ++ more)) at 1. f_equal.
+  rewrite <- (firstn_skipn (length (c ++ wb)) (h0 ++ more)) at 1. f_equal.
   replace (length (c ++ wb)) with (length (c ++ wb) - m + m) by lia.
   rewrite <- skipn_skipn, S', skipn_skipn. replace (length (c ++ wb) - m + m) with (length (c ++ wb)) by lia.
   rewrite E, app_assoc, skipn_app, skipn_all, Nat.sub_diag. reflexivity.
