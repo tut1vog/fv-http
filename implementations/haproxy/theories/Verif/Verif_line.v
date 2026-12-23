@@ -1,46 +1,47 @@
 (** [h1_chunk_size_line] (the size-line parser of [h1_parse_chunk_size],
-    split out without goto) refines the model [HapChunked.chunk_line]. *)
+    split out without goto) refines the model [HapChunk.size_line]. *)
 Require Import VST.floyd.proofauto.
 Require Import FvHap.Clight.hap_chunk_nogoto.
 Require Import FvHap.Verif.Specs FvHap.Verif.Classes FvHap.Verif.Lib FvHap.Verif.ExtLemmas FvHap.Verif.Tac.
-Require FvHttp.HapChunked FvHap.Model.ExtFlow.
-Import FvHttp.HapChunked.
+Require HapFV.HapChunk FvHap.Model.ExtFlow.
+Import HapFV.HapChunk.
 Definition Gprog : funspecs := ltac:(with_library prog [hex2i_spec; h1_parse_chunk_ext_spec; h1_chunk_size_line_spec]).
 
-Lemma hexval_hexdig c d : hexval c = Some d -> FvHttp.Grammar.is_hexdig c = true.
-Proof. unfold hexval. destruct (FvHttp.Grammar.is_hexdig c); congruence. Qed.
+Definition is_hex (c : Corelib.Init.Byte.byte) : bool := match HapFV.HapOct.hc_hexv c with Some _ => true | None => false end.
+
+Lemma hexval_hexdig c d : HapFV.HapOct.hc_hexv c = Some d -> is_hex c = true.
+Proof. unfold is_hex. intros ->. reflexivity. Qed.
 
 Lemma W0 l : W l 0 = tobs l.
 Proof. unfold W. rewrite sublist_same by lia. reflexivity. Qed.
 
-Lemma line_more x c r : x = c :: r -> FvHttp.Grammar.is_hexdig c = true -> hsize 0 x = SzMore -> chunk_line x = LnMore.
-Proof. intros -> Hc Hs. simpl chunk_line. rewrite Hc. simpl in Hs |- *. rewrite Hs. reflexivity. Qed.
-Lemma line_err x c r : x = c :: r -> FvHttp.Grammar.is_hexdig c = true -> hsize 0 x = SzErr -> chunk_line x = LnErr.
-Proof. intros -> Hc Hs. simpl chunk_line. rewrite Hc. simpl in Hs |- *. rewrite Hs. reflexivity. Qed.
-Lemma line_nothex x c r : x = c :: r -> FvHttp.Grammar.is_hexdig c = false -> chunk_line x = LnErr.
-Proof. intros -> Hc. simpl. rewrite Hc. reflexivity. Qed.
-Lemma line_ok x c r n y : x = c :: r -> FvHttp.Grammar.is_hexdig c = true -> hsize 0 x = SzOk n y ->
-  chunk_line x = match escan (ETop false) y with
-                 | ExMore => LnMore | ExErr => LnErr
-                 | ExCR z => match z with [] => LnMore | d :: z' => if FvHttp.Bytes.byte_eqb d FvHttp.Bytes.LF then LnOk n z' else LnErr end
+Lemma line_more x c r : x = c :: r -> is_hex c = true -> digs 0 x = DgMore -> size_line x = SzWait.
+Proof. unfold is_hex, size_line. intros -> Hc Hs. destruct (HapFV.HapOct.hc_hexv c); [|discriminate]. rewrite Hs. reflexivity. Qed.
+Lemma line_err x c r : x = c :: r -> is_hex c = true -> digs 0 x = DgErr -> size_line x = SzBad.
+Proof. unfold is_hex, size_line. intros -> Hc Hs. destruct (HapFV.HapOct.hc_hexv c); [|discriminate]. rewrite Hs. reflexivity. Qed.
+Lemma line_nothex x c r : x = c :: r -> is_hex c = false -> size_line x = SzBad.
+Proof. unfold is_hex, size_line. intros -> Hc. destruct (HapFV.HapOct.hc_hexv c); [discriminate|reflexivity]. Qed.
+Lemma line_ok x c r n y : x = c :: r -> is_hex c = true -> digs 0 x = DgOk n y ->
+  size_line x = match xscan (XTop false) y with
+                 | XMore => SzWait | XErr => SzBad
+                 | XCR z => match z with [] => SzWait | d :: z' => if HapFV.HapOct.oct_eqb d HapFV.HapOct.oLF then SzLine n z' else SzBad end
                  end.
-Proof. intros -> Hc Hs. simpl chunk_line. rewrite Hc. simpl in Hs |- *. rewrite Hs. reflexivity. Qed.
+Proof. unfold is_hex, size_line. intros -> Hc Hs. destruct (HapFV.HapOct.hc_hexv c); [|discriminate]. rewrite Hs. reflexivity. Qed.
 
 Lemma i64_zero a : Int64.min_signed <= a <= Int64.max_signed -> Int64.repr a = Int64.zero -> a = 0.
 Proof. intros Ha E. assert (Int64.signed (Int64.repr a) = 0) by (rewrite E; reflexivity). rewrite Int64.signed_repr in H by lia. exact H. Qed.
 Lemma i64_nonzero a : Int64.repr a <> Int64.zero -> a <> 0.
 Proof. intros E ->. apply E. reflexivity. Qed.
 
-Lemma hexval_lt16 b d : hexval b = Some d -> (d < 16)%N.
-Proof. unfold hexval. destruct (FvHttp.Grammar.is_hexdig b) eqn:E; [|discriminate]. intros H; injection H as <-.
-  revert E. destruct b; vm_compute; first [discriminate | reflexivity]. Qed.
+Lemma hexval_lt16 b d : HapFV.HapOct.hc_hexv b = Some d -> (d < 16)%N.
+Proof. apply HapFV.HapOct.hc_hexv_lt. Qed.
 
 Lemma hex2i_cases (c : byte) :
-  (hex2i_res (ub c) = -1 /\ hexval (tob c) = None) \/
-  (exists d, hexval (tob c) = Some d /\ hex2i_res (ub c) = Z.of_N d /\ (d < 16)%N).
+  (hex2i_res (ub c) = -1 /\ HapFV.HapOct.hc_hexv (tob c) = None) \/
+  (exists d, HapFV.HapOct.hc_hexv (tob c) = Some d /\ hex2i_res (ub c) = Z.of_N d /\ (d < 16)%N).
 Proof.
   unfold hex2i_res. change (FvHap.Model.Conv.zb (ub c)) with (tob c).
-  destruct (hexval (tob c)) as [d|] eqn:E; [right; exists d; repeat split; auto; eapply hexval_lt16; eauto | left; auto].
+  destruct (HapFV.HapOct.hc_hexv (tob c)) as [d|] eqn:E; [right; exists d; repeat split; auto; eapply hexval_lt16; eauto | left; auto].
 Qed.
 
 Lemma shl4 acc d : 0 <= acc < 2 ^ 52 -> 0 <= d < 16 ->
@@ -87,31 +88,31 @@ Lemma mask_land x : 0 <= x < 2 ^ 56 ->
   (Int64.repr (Z.land x 67553994410557440) = Int64.zero <-> x < 2 ^ 52).
 Proof. intros Hx. rewrite <- (mask_and x Hx). unfold Int64.and. rewrite !Int64.unsigned_repr by rep_lia. reflexivity. Qed.
 
-Lemma first_hex l k d : 0 <= k < Zlength l -> (0 < k -> FvHttp.Grammar.is_hexdig (tob (Znth 0 l)) = true) ->
-  hexval (tob (Znth k l)) = Some d -> FvHttp.Grammar.is_hexdig (tob (Znth 0 l)) = true.
+Lemma first_hex l k d : 0 <= k < Zlength l -> (0 < k -> is_hex (tob (Znth 0 l)) = true) ->
+  HapFV.HapOct.hc_hexv (tob (Znth k l)) = Some d -> is_hex (tob (Znth 0 l)) = true.
 Proof. intros Hk H3 Hd. destruct (Z.eq_dec k 0); [subst; eapply hexval_hexdig; eauto | apply H3; lia]. Qed.
 
-Lemma hs_step acc c r d : hexval c = Some d -> 0 <= acc ->
-  hsize (Z.to_N acc) (c :: r) =
-  if 2 ^ 52 <=? acc * 16 + Z.of_N d then SzErr else hsize (Z.to_N (acc * 16 + Z.of_N d)) r.
+Lemma hs_step acc c r d : HapFV.HapOct.hc_hexv c = Some d -> 0 <= acc ->
+  digs (Z.to_N acc) (c :: r) =
+  if 2 ^ 52 <=? acc * 16 + Z.of_N d then DgErr else digs (Z.to_N (acc * 16 + Z.of_N d)) r.
 Proof.
-  intros H Ha. simpl. rewrite H. unfold chunk_max.
+  intros H Ha. simpl. rewrite H. unfold size_max.
   replace (Z.to_N acc * 16 + d)%N with (Z.to_N (acc * 16 + Z.of_N d)) by lia.
   change (Z.pow_pos 2 52) with 4503599627370496. change (2 ^ 52)%N with 4503599627370496%N.
   destruct (Z.leb_spec 4503599627370496 (acc * 16 + Z.of_N d)); destruct (N.leb_spec 4503599627370496 (Z.to_N (acc * 16 + Z.of_N d))); auto; lia.
 Qed.
 
 
-Lemma escan_split st x z : escan st x = ExCR z -> exists u, x = u ++ FvHttp.Bytes.CR :: z.
+Lemma escan_split st x z : xscan st x = XCR z -> exists u, x = u ++ HapFV.HapOct.oCR :: z.
 Proof.
   revert st. induction x as [|b x IH]; intros st H; simpl in H; [discriminate|].
-  destruct (FvHttp.Bytes.byte_eqb b FvHttp.Bytes.CR) eqn:E.
-  - destruct (eacc st); [|discriminate]. injection H as <-. apply FvHttp.Bytes.byte_eqb_eq in E. subst.
+  destruct (HapFV.HapOct.oct_eqb b HapFV.HapOct.oCR) eqn:E.
+  - destruct (xacc st); [|discriminate]. injection H as <-. apply HapFV.HapOct.oct_eqb_eq in E. subst.
     exists []. reflexivity.
-  - destruct (estep st b) as [st'|]; [|discriminate]. destruct (IH st' H) as [u ->]. exists (b :: u). reflexivity.
+  - destruct (xsstep st b) as [st'|]; [|discriminate]. destruct (IH st' H) as [u ->]. exists (b :: u). reflexivity.
 Qed.
 
-Lemma W_suffix l k u z : 0 <= k <= Zlength l -> W l k = u ++ FvHttp.Bytes.CR :: z ->
+Lemma W_suffix l k u z : 0 <= k <= Zlength l -> W l k = u ++ HapFV.HapOct.oCR :: z ->
   W l (Zlength l - Zlength z) = z /\ Zlength z < Zlength l - k.
 Proof.
   intros Hk E.
@@ -121,7 +122,7 @@ Proof.
   pose proof (Zlength_nonneg u). pose proof (Zlength_nonneg z). split; [|lia].
   assert (S : sublist (Zlength u + 1) (Zlength l - k) (W l k) = z).
   { rewrite E. rewrite sublist_app2 by lia. replace (Zlength u + 1 - Zlength u) with 1 by lia.
-    replace (Zlength l - k - Zlength u) with (Zlength (FvHttp.Bytes.CR :: z)) by (rewrite Zlength_cons; lia).
+    replace (Zlength l - k - Zlength u) with (Zlength (HapFV.HapOct.oCR :: z)) by (rewrite Zlength_cons; lia).
     rewrite sublist_1_cons, sublist_same by (rewrite ?Zlength_cons; lia). reflexivity. }
   transitivity (sublist (Zlength u + 1) (Zlength l - k) (W l k)); [|exact S].
   unfold W, tobs. rewrite sublist_map. f_equal.
@@ -135,11 +136,11 @@ Proof.
   apply (f_equal Int64.signed) in E. rewrite !Int64.signed_repr in E by rep_lia. lia.
 Qed.
 
-Lemma hs_nothex acc c r : hexval c = None -> hsize acc (c :: r) = SzOk acc (c :: r).
+Lemma hs_nothex acc c r : HapFV.HapOct.hc_hexv c = None -> digs acc (c :: r) = DgOk acc (c :: r).
 Proof. intros H. simpl. rewrite H. reflexivity. Qed.
 
 Lemma ext_cases E r : ext_ret E r ->
-  (r = 0 /\ E = ExMore) \/ (0 < r /\ E = ExErr) \/ (exists z, E = ExCR z /\ r = - (Zlength z + 1)).
+  (r = 0 /\ E = XMore) \/ (0 < r /\ E = XErr) \/ (exists z, E = XCR z /\ r = - (Zlength z + 1)).
 Proof. destruct E; simpl; intros; eauto. Qed.
 
 Lemma body_line : semax_body Vprog Gprog f_h1_chunk_size_line h1_chunk_size_line_spec.
@@ -149,8 +150,8 @@ Proof.
   forward.
   forward_loop (EX k : Z, EX acc : Z,
     PROP (0 <= k <= Zlength l; 0 <= acc < 2 ^ 52; k = 0 -> acc = 0;
-          0 < k -> FvHttp.Grammar.is_hexdig (tob (Znth 0 l)) = true;
-          hsize 0 (W l 0) = hsize (Z.to_N acc) (W l k))
+          0 < k -> is_hex (tob (Znth 0 l)) = true;
+          digs 0 (W l 0) = digs (Z.to_N acc) (W l k))
     LOCAL (temp _ridx (Vlong (Int64.repr (k - Zlength l))); temp _chunk (Vlong (Int64.repr acc));
            gvars gv; temp _end (offset_val (Zlength l) p); temp _avail (Vlong (Int64.repr (Zlength l)));
            temp _pridx pr; temp _pchunk pc)
@@ -158,9 +159,9 @@ Proof.
          data_at_ shw tlong pr; data_at_ shw tulong pc))
   break: (EX k : Z, EX acc : Z,
     PROP (0 <= k < Zlength l; 0 <= acc < 2 ^ 52; k = 0 -> acc = 0;
-          0 < k -> FvHttp.Grammar.is_hexdig (tob (Znth 0 l)) = true;
-          hsize 0 (W l 0) = hsize (Z.to_N acc) (W l k);
-          hexval (tob (Znth k l)) = None)
+          0 < k -> is_hex (tob (Znth 0 l)) = true;
+          digs 0 (W l 0) = digs (Z.to_N acc) (W l k);
+          HapFV.HapOct.hc_hexv (tob (Znth k l)) = None)
     LOCAL (temp _ridx (Vlong (Int64.repr (k - Zlength l))); temp _chunk (Vlong (Int64.repr acc));
            gvars gv; temp _end (offset_val (Zlength l) p); temp _avail (Vlong (Int64.repr (Zlength l)));
            temp _pridx pr; temp _pchunk pc)
@@ -210,20 +211,20 @@ Proof.
     assert (k = 0) by (eapply ridx_is_start; eauto; change Int64.max_signed with Ptrofs.max_signed; lia). subst k.
     forward. forward. Exists (-1) (Vlong (Int64.repr (0 - Zlength l))) Vundef. entailer!.
     rewrite <- W0. rewrite (line_nothex (W l 0) (tob (Znth 0 l)) (W l (0 + 1))); [reflexivity | apply W_cons; lia |].
-    unfold hexval in H5. destruct (FvHttp.Grammar.is_hexdig (tob (Znth 0 l))); [discriminate | reflexivity]. }
+    unfold is_hex. rewrite H5. reflexivity. }
   assert (Hk : 0 < k).
   { destruct (Z.eq_dec k 0); [subst; exfalso|lia]. rewrite Int64.neg_repr in H6.
     replace (0 - Zlength l) with (- Zlength l) in H6 by lia. apply H6; reflexivity. }
-  assert (HS : hsize 0 (W l 0) = SzOk (Z.to_N acc) (W l k)) by (rewrite H4, (W_cons l k) by lia; rewrite hs_nothex by auto; rewrite <- W_cons by lia; reflexivity).
-  assert (Hx : FvHttp.Grammar.is_hexdig (tob (Znth 0 l)) = true) by auto.
+  assert (HS : digs 0 (W l 0) = DgOk (Z.to_N acc) (W l k)) by (rewrite H4, (W_cons l k) by lia; rewrite hs_nothex by auto; rewrite <- W_cons by lia; reflexivity).
+  assert (Hx : is_hex (tob (Znth 0 l)) = true) by auto.
   clear H4 H6.
-  assert (Hline : chunk_line (tobs l) = match escan (ETop false) (W l k) with
-               | ExMore => LnMore | ExErr => LnErr
-               | ExCR z => match z with [] => LnMore | d :: z' => if FvHttp.Bytes.byte_eqb d FvHttp.Bytes.LF then LnOk (Z.to_N acc) z' else LnErr end
+  assert (Hline : size_line (tobs l) = match xscan (XTop false) (W l k) with
+               | XMore => SzWait | XErr => SzBad
+               | XCR z => match z with [] => SzWait | d :: z' => if HapFV.HapOct.oct_eqb d HapFV.HapOct.oLF then SzLine (Z.to_N acc) z' else SzBad end
                end) by (rewrite <- W0; eapply line_ok; [apply (W_cons l 0); lia | exact Hx | exact HS]).
   load_end.
-  forward_if (EX z : FvHttp.Bytes.bytes,
-    PROP (escan (ETop false) (W l k) = ExCR z; W l (Zlength l - Zlength z) = z; Zlength z < Zlength l - k)
+  forward_if (EX z : HapFV.HapOct.octs,
+    PROP (xscan (XTop false) (W l k) = XCR z; W l (Zlength l - Zlength z) = z; Zlength z < Zlength l - k)
     LOCAL (temp _ridx (Vlong (Int64.repr (- (Zlength z + 1)))); temp _chunk (Vlong (Int64.repr acc)); gvars gv;
            temp _end (offset_val (Zlength l) p); temp _avail (Vlong (Int64.repr (Zlength l)));
            temp _pridx pr; temp _pchunk pc)
@@ -252,7 +253,7 @@ Proof.
       destruct (W_suffix l k u z) as [Wz Lz]; [lia | exact Hu |].
       Exists z. entailer!. }
   { forward. Exists (W l (k + 1)).
-    assert (Hc : tob (Znth k l) = FvHttp.Bytes.CR) by (apply tob_is; [assumption|]; simpl; lia).
+    assert (Hc : tob (Znth k l) = HapFV.HapOct.oCR) by (apply tob_is; [assumption|]; simpl; lia).
     entailer!. rewrite Zlength_W by lia. split; [|split; [f_equal; lia | split; [lia | f_equal; f_equal; lia]]].
     rewrite (W_cons l k) by lia. rewrite Hc. reflexivity. }
   Intros z. pose proof (Zlength_nonneg z).
@@ -261,7 +262,7 @@ Proof.
   { forward. Exists 0 Vundef Vundef. entailer!.
     match goal with Hz : Int64.repr _ = Int64.zero |- _ => apply i64_zero in Hz; [|rep_lia] end.
     destruct z; [|rewrite Zlength_cons in *; pose proof (Zlength_nonneg z); lia].
-    rewrite Hline; match goal with HE : escan (ETop false) (W l k) = _ |- _ => rewrite HE end. reflexivity. }
+    rewrite Hline; match goal with HE : xscan (XTop false) (W l k) = _ |- _ => rewrite HE end. reflexivity. }
   match goal with Hz : Int64.repr _ <> Int64.zero |- _ => apply i64_nonzero in Hz end.
   destruct z as [|d z']; [rewrite Zlength_nil in *; lia|].
   set (m := Zlength l - Zlength (d :: z')) in *.
@@ -270,10 +271,27 @@ Proof.
   replace (- (Zlength (d :: z') + 1) + 1) with (m - Zlength l) by (subst m; lia).
   load_end. forward_if.
   { forward. forward. Exists (-1) (Vlong (Int64.repr (m - Zlength l))) Vundef. entailer!.
-    rewrite Hline; match goal with HE : escan (ETop false) (W l k) = _ |- _ => rewrite HE end; rewrite <- Hd. rewrite tob_isnt by (first [assumption | simpl; lia]). reflexivity. }
+    rewrite Hline; match goal with HE : xscan (XTop false) (W l k) = _ |- _ => rewrite HE end; rewrite <- Hd. rewrite tob_isnt by (first [assumption | simpl; lia]). reflexivity. }
   forward. forward. forward. forward.
   Exists 1 (Vlong (Int64.repr (m - Zlength l + 1))) (Vlong (Int64.repr acc)). entailer!.
-  assert (Hlf : tob (Znth m l) = FvHttp.Bytes.LF) by (apply tob_is; [assumption|]; simpl; lia).
-  rewrite Hline; match goal with HE : escan (ETop false) (W l k) = _ |- _ => rewrite HE end; rewrite <- Hd, Hlf. simpl. rewrite Z2N.id by lia.
+  assert (Hlf : tob (Znth m l) = HapFV.HapOct.oLF) by (apply tob_is; [assumption|]; simpl; lia).
+  rewrite Hline; match goal with HE : xscan (XTop false) (W l k) = _ |- _ => rewrite HE end; rewrite <- Hd, Hlf. simpl. rewrite Z2N.id by lia.
   split; [reflexivity|]. split; [|reflexivity]. f_equal. f_equal. subst m. rewrite Zlength_cons in *. lia.
+Qed.
+
+(** The postcondition in the terms of [model/HapChunk.v]: with [n] octets
+    after the line, [h1_parse_chunk_size] returns [Zlength x - n], the
+    line's own length ([SizeRet]). *)
+Theorem line_post_ret x r vr vc : line_post (size_line x) r vr vc ->
+  exists ret n, SizeRet x ret n /\
+    (r = 1 -> 0 < ret <= Zlength x /\ vr = Vlong (Int64.repr (ret - Zlength x)) /\ vc = Vlong (Int64.repr (Z.of_N n))) /\
+    (r = 0 <-> ret = 0) /\ (r = -1 <-> ret < 0).
+Proof.
+  unfold line_post, SizeRet. destruct (size_line x) as [m z| |] eqn:E; intros H.
+  - destruct H as (-> & -> & ->). pose proof (size_line_len _ _ _ E) as L.
+    exists (Zlength x - Zlength z), m. rewrite !Zlength_correct.
+    split; [split; [lia|reflexivity]|]. split; [|split; split; intros; lia].
+    intros _. split; [lia|]. split; [|reflexivity]. do 2 f_equal. lia.
+  - subst r. exists (-1), 0%N. repeat split; intros; try lia.
+  - subst r. exists 0, 0%N. repeat split; intros; try lia.
 Qed.

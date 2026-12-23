@@ -4,7 +4,7 @@
 here: the checks survive the removal of every candidate, malformed input is
 refused and not a crash, the commitment binds, and a registry that is altered
 is reported."""
-import copy, glob, importlib.util, json, os, shutil, subprocess, sys, tempfile, unittest
+import copy, glob, importlib.util, itertools, json, os, shutil, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_eb", os.path.join(HERE, "check-eb.py"))
@@ -57,7 +57,7 @@ class Bundles(unittest.TestCase):
                     b = v
                 with self.subTest(path=p, value=v):
                     errs, _ = eb.check_any(self.K, b)
-                    self.assertTrue(errs or p[-1:] in {("commitment",), ("candidate_frozen_at",), ("text_sha256",), ("locator",), ("note",), ("encoding",), ("rule",)}
+                    self.assertTrue(errs or p[-1:] in {("commitment",), ("candidate_frozen_at",), ("text_sha256",), ("locator",), ("note",), ("encoding",), ("rule",), ("system",)}
                                     or "encoding" in p or "parties" in p, (p, v))
 
     def test_commitment(self):
@@ -69,19 +69,75 @@ class Bundles(unittest.TestCase):
         self.assertEqual(len({a, eb.commit("v", self.b["raw"], m), eb.commit("w", self.b["raw"], n), eb.commit("v", other, n)}), 4)
 
     def test_counts(self):
-        """The chain E_apart <= E <= D <= N, and the two targets have the same N."""
+        """The chain E_apart <= E_certified <= D <= N; the gaps add up; the two targets have the same N."""
         s = self.b["statistics"]
         for q in eb.TARGETS:
-            self.assertTrue(s[q]["E_apart"] <= s[q]["E"] <= s[q]["D"] == s[q]["D_violated"] + s[q]["D_absent"] <= s[q]["N"])
-            self.assertGreater(s[q]["D"] and s[q]["E"], 0)
+            self.assertTrue(s[q]["E_apart"] <= s[q]["E_certified"] <= s[q]["E_semantic_max_conditional"] <= s[q]["D"] == s[q]["D_violated"] + s[q]["D_absent"] <= s[q]["N"])
+            self.assertGreater(s[q]["D"] and s[q]["E_certified"], 0)
+            self.assertEqual(sum(s[q]["gap"].values()), s[q]["D"] - s[q]["E_certified"])
+            self.assertEqual(sum(s[q]["open"].values()), s[q]["N"] - s[q]["D"])
         self.assertEqual(s["Q-END"]["N"], s["Q-CROSS"]["N"])
-        self.assertLess(s["Q-CROSS"]["E"], s["Q-CROSS"]["D"])         # EU-4: a conclusion the premises do not settle
+        self.assertLess(s["Q-CROSS"]["E_certified"], s["Q-CROSS"]["D"])         # EU-4: a conclusion the premises do not settle
         self.assertEqual(eb.ratio(0, 0), "undefined")
+
+    def case(self, name):
+        spec = eb.load(eb.DIR + "fixtures/cases.json")
+        c = next(c for c in spec["cases"] if c["id"] == name)
+        return eb.edited(self.b, [e for s in c.get("with", []) for e in spec["shared"][s]] + c["edits"])
+
+    def test_gap(self):
+        """EB-F04: what is missing from an encoding is not reported as missing from the facts."""
+        for name, why, bound in [("gap-missing", "MISSING_ENCODING", 0), ("gap-open", "INCOMPLETE_COVERAGE", 0), ("gap-disputed", "UNRESOLVED", 0),
+                                 ("gap-inconsistent", "INCONSISTENT_EVIDENCE", 0), ("gap-runs", "INCOMPLETE_COVERAGE", 0)]:
+            with self.subTest(name):
+                errs, n = eb.check_any(self.K, self.case(name))
+                old, new = self.b["statistics"]["Q-CROSS"], n["Q-CROSS"]
+                self.assertEqual(errs, [])
+                self.assertEqual((new["gap"][why], new["E_certified"]), (1, old["E_certified"] - 1))
+                self.assertEqual((new["N"], new["D"], new["E_semantic_max_conditional"]), (old["N"], old["D"], old["E_semantic_max_conditional"] - bound))
+
+    def test_reviewed_bounds(self):
+        """EB-F09: without a review the interval is [0, D]; a review moves only its own unit."""
+        old, new = self.b["statistics"]["Q-CROSS"], eb.check_any(self.K, self.case("reviewed"))[1]["Q-CROSS"]
+        self.assertEqual((old["E_semantic_min_reviewed"], old["E_semantic_max_reviewed"]), (0, old["D"]))
+        self.assertEqual((new["E_semantic_min_reviewed"], new["E_semantic_max_reviewed"]), (1, old["D"] - 1))
+
+    def test_exposure_order(self):
+        """EB-F01: every order of every pair and triple of records gives the same answer, and the worst one."""
+        for n in (1, 2, 3):
+            for xs in itertools.combinations_with_replacement(eb.SEEN, n):
+                got = set()
+                for ys in itertools.permutations(xs):
+                    b = self.case("ok-opened")
+                    b["raw"]["sources"][2]["exposures"] = [{"party": "P-DES", "status": y, "basis": "合成"} for y in ys]
+                    ids = eb.raw_layer(self.K["schema"], b["raw"], lambda *a: None)
+                    got.add(tuple(eb.exposed(ids, b["assignments"])))
+                with self.subTest(xs):
+                    self.assertEqual(len(got), 1)
+                    self.assertEqual(bool(got.pop()), set(xs) != {"ATTESTED_NONE"})
+
+    def test_conflict_wherever_listed(self):
+        """EB-F03: the list in which a contrary statement stands does not matter."""
+        for where in (["background"], ["conclusions", "Q-CROSS", "basis"], ["conclusions", "Q-END", "basis"], ["premises"], None):
+            b = copy.deepcopy(self.b)
+            b["raw"]["facts"].append(dict(b["raw"]["facts"][0], id="FCT-20", asserts=False, quantifier="ALL_RUNS"))
+            x = b["raw"]["units"][0]
+            for k in where or []:
+                x = x[k]
+            if where:
+                x.append("FCT-20")
+            with self.subTest(where):
+                self.assertIn("CONFLICT", self.codes(b))
+
+    def test_standing(self):
+        self.assertIn("synthetic rehearsal", eb.standing(self.case("ok-opened")))
+        self.assertIn("claims generalisation", eb.standing(dict(self.case("ok-opened"), synthetic=False)))
+        self.assertIn("no claim", eb.standing(dict(self.b, synthetic=False)))
 
     def test_empty(self):
         for k in self.b["raw"]:
             self.b["raw"][k] = []
-        zero = dict.fromkeys(self.b["statistics"]["Q-END"], 0)
+        zero = {k: dict.fromkeys(v, 0) if isinstance(v, dict) else 0 for k, v in self.b["statistics"]["Q-END"].items()}
         self.b["statistics"] = {"units": 0, "out_of_domain": 0, "Q-CROSS": zero, "Q-END": dict(zero)}
         self.assertEqual(self.codes(), set())
 
@@ -122,6 +178,9 @@ class Contract(unittest.TestCase):
 
     def test_check_without_defect(self):
         self.assertIn("no defect for REUSED", self.errors("cases.json", lambda x: x.update(cases=[c for c in x["cases"] if "REUSED" not in c["expect"]])))
+
+    def test_policy_without_basis(self):
+        self.assertIn("a policy names its basis", self.errors("roles.json", lambda x: next(c for c in x["conditions"] if c["layer"] == "POLICY").pop("revise_when")))
 
     def test_witness(self):
         self.assertIn("W-2 does not show", self.errors("benchmark-contract.json", lambda x: x["witnesses"][1]["shows"].update({"Q-CROSS": True})))

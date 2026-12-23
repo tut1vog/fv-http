@@ -198,7 +198,7 @@ def inputs(target, root=REPO):
         files += fvhttp_models(root, "implementations/haproxy/_CoqProject", r"(?m)^_fvhttp/(\w+)\.v")
     elif target == "haproxy/h1":
         files += tracked(root, "implementations/haproxy/h1", "implementations/haproxy/c",
-                         "implementations/haproxy/scripts")
+                         "implementations/haproxy/model", "implementations/haproxy/scripts")
         files += fvhttp_models(root, "implementations/haproxy/h1/_CoqProject", r"(?m)^_fvhttp/(\w+)\.v")
     elif target == "curl/main":
         files += tracked(root, "implementations/curl")

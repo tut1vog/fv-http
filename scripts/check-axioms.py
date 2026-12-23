@@ -20,7 +20,8 @@ instance and inductive type of every .v file, nested modules included,
 section variables excluded.  An axiom declared in a .glob fails at once.
 
 Batches: theories/ is one batch (about 1 GB of memory), the pure models of
-implementations/nginx/model another.  The modules of
+implementations/nginx/model another, and so are the two libraries of
+implementations/haproxy (Stdlib only, and its bridge).  The modules of
 implementations/nginx/bridge are grouped so that the proofs one process
 loads stay under BATCH_MB of .vo (about 9 GB of memory), and run one after
 another beside the one of theories/: loading them all at once needs more than
@@ -34,15 +35,17 @@ a 16 GB runner has.  A module whose own closure is larger is a batch alone.
                     fail (slow; run by hand to find the results affected)
   --list            print the constants and the batches
 
-Needs `dune build theories implementations/nginx/bridge`; run inside
+Needs `dune build theories implementations/nginx/bridge implementations/haproxy/bridge`; run inside
 `nix develop`.
 """
 import argparse, concurrent.futures, os, re, resource, subprocess, sys, tempfile, threading, time
 
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 LIBS = [("theories", "FvHttp"), ("implementations/nginx/model", "NginxFV"),
-        ("common/compcert", "compcert.lib"), ("implementations/nginx/bridge", "FvNgxBridge")]
-ROOTS = ("theories", "implementations/nginx/model", "implementations/nginx/bridge")
+        ("common/compcert", "compcert.lib"), ("implementations/nginx/bridge", "FvNgxBridge"),
+        ("implementations/haproxy/model", "HapFV"), ("implementations/haproxy/bridge", "FvHapBridge")]
+ROOTS = ("theories", "implementations/nginx/model", "implementations/nginx/bridge",
+         "implementations/haproxy/model", "implementations/haproxy/bridge")
 BATCH_MB = 580
 CHUNK = 200                     # constants per intermediate definition
 TERMS = {"prf", "def", "inst", "ind", "rec"}
@@ -100,7 +103,7 @@ def closures(deps):
 
 
 def batches(root, limit_mb=BATCH_MB):
-    """[(dir, lib, modules)]: theories/, the nginx models, then the bridge in groups."""
+    """[(dir, lib, modules)]: theories/, the models of nginx and HAProxy, HAProxy's bridge, and nginx's in groups."""
     libs = [(d, l) for d, l in LIBS if os.path.isdir(os.path.join(root, d))]
     out = []
     mods = {}

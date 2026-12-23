@@ -135,7 +135,8 @@ HTTP 请求走私发生在两个组件对同一串字节切出不同的请求边
 | 有效表示与判定（MT） | `MTEffPres.EPres`、`MTEffPres.BoolDec`、`MTEffPres.CodeDec`、`MTEffPres.Translation` | 合法性与解码是函数，覆盖只在 `Prop`；布尔过程是数据；`Prop` 中的析取不是算法 |
 | 有限性（MT） | `MTFinite.Listed`、`MTFinite.BoundedLength`、`MTFinite.ExactListing`、`MTFinite.reach_dec` | 数学有限、列表数据、精确列表、统一上界是不同的东西；状态不变量可判定需要后继函数与状态列表 |
 | 可判定（三层） | `MTComput.LogicalDecidable`、`MTComput.ConstructivelyDecidable`、`MTComput.Computable` | 逻辑二选一、Rocq 判定数据、指定计算模型中的程序 |
-| 与已有理论的对应（LR） | `LRCorr.Cl`、`LRCorr.Stable`、`LRCorr.Nerode`、`LRCorr.Code`、`LRCorr.Serves`、`LRCorr.Certain` | 观察诱导的闭包；对操作稳定的关系与右同余；报文语言的唯一可译；满足合同且不拒绝；对全部相容解释都成立的结论 |
+| 与已有理论的对应（LR） | `LRCorr.Cl`、`LRCorr.Stable`、`LRCorr.Nerode`、`LRCorr.Code`、`LRCorr.Serves`、`LRCorr.Certain` | 观察诱导的闭包；对操作稳定的关系与右同余；报文语言的唯一可译；对每条流给出正确的首条报文；对全部相容解释都成立的结论 |
+| 服务与解码延迟（LR） | `LRServe.Full`、`LRServe.GoesOn`、`LRServe.Persist`、`LRServe.BDelay`、`LRServe.WDelay` | 每条流都读完；还有报文时不关闭；成功返回不依赖输入在哪里结束；再看 n 个字节或 d 条报文就能确定当前报文 |
 <!-- END entry guide-concepts -->
 
 ## 3. 阅读路径
@@ -374,11 +375,15 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 9. [`td-iii-a-v1.md`](td-iii-a-v1.md)：TD-III-A 报告，两个内部概念及其去留。第 0 节是结论，第 3 节是报文语言合同，第 5 节是关系观察，第 6 节是设计审查。定理在 `theories/TDAlpha.v` 与 `theories/TDBeta.v`。
 10. [`td-iv-a-v1.md`](td-iv-a-v1.md)：TD-IV-A 报告，TD-α 的数学定义草案。第 0 节是结论，第 3 节是保证的四个层次，第 5 节是证据与判定，第 6 节是解释输出。定理在 `theories/TDAlphaDef.v`。
 11. [`td-iv-b-v1.md`](td-iv-b-v1.md)：TD-IV-B 报告，固定语言族上的 TD-α。第 0 节是结论，第 1 节是整改对应，第 4 节是矩形之并与有限族的边界，第 6 节是命题 C。定理在 `theories/TDAlphaMulti.v`。
+12. [`td-iv-c-v1.md`](td-iv-c-v1.md)：TD-IV-C 报告，可达历史、解释充分性与组件对应。第 0 节是结论，第 1 节是整改，第 4 节是四种可达性，第 6 节是解释比较，第 7 节是组件表示义务，第 8 节是冻结准备。定理在 `theories/TDAlphaReach.v`、`theories/TDAlphaEntry.v`。
+13. [`td-v1.0.md`](td-v1.0.md)：TD-α v1.0 冻结报告。第 2 节是正式数学对象与迁移，第 3 节是证据一致性，第 8 节是变更规则，第 9 节是冻结验收。[`td-final.md`](td-final.md) 是 TD01–TD80 的总结。
 
 ### 独立评价基准 EB
 
 [`eb-v1.md`](eb-v1.md)：EB-I 报告。第 0 节是结论，第 6 节是正反例的证据标准，第 7 节说明本项目内哪些独立性声明成立，第 9 节说明怎样区分「候选失败」与「文献不够」。数据格式与合成案例在 `evidence/eb/round-1/`，检查程序是 `scripts/check-eb.py`。
-15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。
+
+[`eb-ii-a-v1.md`](eb-ii-a-v1.md)：EB-II-A 报告，历史材料能支持多少结论。第 0 节回答五个验收问题，第 8 节是敏感度，第 9 节是契约修订建议。数据在 `evidence/eb/round-2/`，检查程序是 `scripts/eb_pilot.py`。
+15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。
 
 ### 具体实现验证 IV
 
@@ -392,6 +397,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 8. [`iv-v8.md`](iv-v8.md)：IV-II-C2-A 报告，只想使用 nginx 的实现语义、不接触任何候选理论时从这里开始。先读“核心问题”与“接口、覆盖与可信前提”。代码从 `implementations/nginx/bridge/IVNgxReqState.v`（状态、配置、联合运行）读起，再读 `implementations/nginx/bridge/IVNgxSemRun.v` 与 `implementations/nginx/bridge/IVNgxSemObs.v`；`wire_example` 是一个从字节流开始的完整例子。
 9. [`iv-v9.md`](iv-v9.md)：IV-II-C2-B 报告，想知道 nginx 怎样一步步处理一个请求、哪些顺序已证明时读这一份。先读“核心结论”、IV81 的审计表与 IV90 的状态表。代码从 `implementations/nginx/bridge/IVNgxCaller.v`（阶段与转换）读起，再读 `implementations/nginx/bridge/IVNgxCallerRun.v`；`pieces_example` 是分五次读取的完整例子。
 10. [`iv-final.md`](iv-final.md)：nginx 阶段性闭合报告。想判断 nginx 的结论能用到哪里、还依赖什么时，先读这一份：IV-F25 是覆盖矩阵，IV-F23 是剩余前提与可信基，IV-F26 是给候选理论的接口与使用条件。代码从 `implementations/nginx/bridge/IVNgxCaller.v` 的 `outcome_of` 与 `may_cut` 读起，再读 `implementations/nginx/e2e/SemCaller.v` 的 `contracts_refine`。
+11. [`iv-hap-v1.md`](iv-hap-v1.md)：HAProxy 的独立实现语义。想知道 HAProxy 的结论依赖什么、还缺什么时先读 IV100 的覆盖矩阵。代码从 `implementations/haproxy/model/HapState.v` 的 `hapreq` 与 `HStage` 读起，再读 `HapObs.v` 的 `hrun_done` 与 `hrun_result`；与参考模型的关系在 `implementations/haproxy/bridge/IVHapCand.v`。
+12. [`iv-hap-v2.md`](iv-hap-v2.md)：HAProxy 头部解析的 C 证明怎样成为语义中的一个阶段。先读 IV101 的对照表与缺口，再读 `implementations/haproxy/h1/theories/MachStage.v` 的 `mach_ok` 与 `body_head`。IV110 是最新的覆盖矩阵。
 <!-- END entry guide-paths -->
 
 

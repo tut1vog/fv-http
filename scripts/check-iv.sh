@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# IV (implementation verification) line, docs/iv-v1.md to docs/iv-v8.md: every Theorem, Lemma
-# and Corollary in theories/IV*.v and implementations/nginx/bridge/IV*.v is
+# IV (implementation verification) line, docs/iv-v1.md to docs/iv-v8.md and docs/iv-hap-v1.md: every
+# Theorem, Lemma and Corollary in theories/IV*.v, implementations/nginx/bridge/IV*.v,
+# implementations/haproxy/model/ and implementations/haproxy/bridge/ is
 # closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -14,11 +15,12 @@ python3 scripts/check-headers-in-table.py
 python3 scripts/check-cross-build.py
 # IV45, IV55, IV56: the C copies of three header handlers.
 python3 scripts/check-host-copy.py
-# IV-F14, IV79: the implementation layers load no candidate, and build without one.
+# IV-F14, IV79, IV93, IV99: the implementation layers of nginx and HAProxy load no candidate, and build without one.
 python3 scripts/check-iv-layers.py
 MAKE_JOBS=2 implementations/nginx/tools/build-semantics.sh core
+implementations/haproxy/tools/build-semantics.sh core
 
-if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IV*.v implementations/nginx/bridge/IV*.v; then
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' theories/IV*.v implementations/nginx/bridge/IV*.v implementations/haproxy/model/*.v implementations/haproxy/bridge/*.v; then
   echo "error: unfinished proof or axiom in the IV files" >&2
   exit 1
 fi
@@ -33,14 +35,17 @@ prints_of() {
 }
 mods() { local f; for f in "$@"; do basename "${f%.v}"; done | tr '\n' ' '; }
 
-dune build $(for f in theories/IV*.v implementations/nginx/bridge/IV*.v; do echo "./${f%.v}.vo"; done)
+dune build $(for f in theories/IV*.v implementations/nginx/bridge/IV*.v implementations/haproxy/bridge/*.v; do echo "./${f%.v}.vo"; done)
 tmp=$(mktemp -d)
 { echo "From FvHttp Require $(mods theories/IV*.v)."; prints_of theories/IV*.v; } > "$tmp/CheckIV.v"
 { echo "From FvNgxBridge Require $(mods implementations/nginx/bridge/IV*.v)."; prints_of implementations/nginx/bridge/IV*.v; } > "$tmp/CheckIVBridge.v"
+{ echo "From FvHapBridge Require $(mods implementations/haproxy/bridge/*.v)."; prints_of implementations/haproxy/bridge/*.v; } > "$tmp/CheckIVHap.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIV.v"); nb=$(grep -c '^Print Assumptions' "$tmp/CheckIVBridge.v")
 [ "$n" -ge 15 ] && [ "$nb" -ge 40 ] || { echo "error: only $n + $nb IV results found" >&2; exit 1; }
 check_closed "implementation verification" "$tmp/CheckIV.v" -R _build/default/theories FvHttp
 # The bridge loads both staged connection models (as PCFinal does): checked alone.
 CHECK_ALONE=1 check_closed "implementation verification bridge" "$tmp/CheckIVBridge.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge
+check_closed "implementation verification, HAProxy adapter" "$tmp/CheckIVHap.v" -R _build/default/theories FvHttp \
+  -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge
 finish_checks

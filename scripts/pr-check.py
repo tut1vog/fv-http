@@ -48,7 +48,8 @@ GROUPS = {
         ("block", "python3 scripts/impl-deps.py"),                       # refinement lemmas on the path of the implementation theorems
         ("block", "python3 scripts/check-impl-closure.py"),              # closure map and pinned scope (docs/impl-closure.md)
         ("block", "python3 implementations/nginx/tools/check-e2e.py --closure"),   # e2e/closure.txt, and syntax Rocq 9.1 lacks (docs/vst-link.md)
-        ("block", "python3 scripts/check-iv-layers.py"),                 # nginx's semantics loads no candidate (docs/iv-v8.md)
+        ("block", "python3 scripts/check-iv-layers.py"),                 # the semantics of nginx and HAProxy load no candidate (docs/iv-v8.md, docs/iv-hap-v1.md)
+        ("block", "python3 scripts/test_check_iv_layers.py"),
         ("block", "python3 scripts/test_pr_check.py"),
         ("block", "python3 scripts/test_ci_scope.py"),
         ("block", "python3 scripts/test_land.py"),
@@ -99,6 +100,8 @@ GROUPS = {
         ("report", "python3 scripts/test_check_lr.py"),
         ("report", "python3 scripts/check-eb.py"),                       # docs/eb-v1.md
         ("report", "python3 scripts/test_check_eb.py"),
+        ("report", "python3 scripts/eb_pilot.py"),                       # docs/eb-ii-a-v1.md
+        ("report", "python3 scripts/test_eb_pilot.py"),
         ("report", "python3 scripts/test_jd_eval.py"),
         ("report", "python3 scripts/test_check_jd.py"),             # the projection of the records (JD-F14)
         ("report", "bash scripts/pc-accept.sh"),                         # docs/pc-method.md PC130

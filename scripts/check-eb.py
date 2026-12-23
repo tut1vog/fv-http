@@ -3,7 +3,8 @@
 
   check-eb.py                     the contract of round 1, its fixtures and every
                                   bundle under evidence/eb
-  check-eb.py --bundle F          one bundle; prints its counts
+  check-eb.py --bundle F [G ...]  these files as one set (a version and its published
+                                  commitment, say); prints the counts of each bundle
   check-eb.py --bundle F --private
                                   the same for the custodian, away from the public
                                   repository: sealed content is not an error
@@ -30,6 +31,8 @@ DIR, DOC = "evidence/eb/round-1/", "docs/eb-v1.md"
 MARK = re.compile(r"<!-- eb:([\w.-]+) -->(.*?)<!-- /eb -->")
 TARGETS = {"Q-CROSS": "TAKEN_ACROSS", "Q-END": "END_DIFFERS"}     # the proposition a conclusion must rest on
 OUTCOMES = set(TARGETS.values()) | {"COUNT_DIFFERS", "ASSOCIATION", "CONSEQUENCE", "NOT_OBSERVED"}   # never premises
+GAPS = ("MISSING_ENCODING", "INSUFFICIENT_FACTS", "INCOMPLETE_COVERAGE", "INCONSISTENT_EVIDENCE", "UNRESOLVED")   # D - E
+SEEN = ("EXPOSED", "POSSIBLE", "ATTESTED_NONE")                   # the worst first
 PUBLIC = {"OPENED", "DEVELOPMENT", "INVALIDATED"}                 # states in which held-out content may be public
 # Names of the present candidates and of the modules of theories/.  The closed
 # format is the real barrier; this finds candidate terms inside free text.
@@ -65,6 +68,11 @@ def is_date(x):
         return isinstance(x, str) and len(x) == 10 and bool(datetime.date.fromisoformat(x))
     except ValueError:
         return False
+
+
+def is_partial_date(x):
+    """YYYY, YYYY-MM or YYYY-MM-DD: publications are often dated no better."""
+    return isinstance(x, str) and re.fullmatch(r"\d{4}(-\d\d(-\d\d)?)?", x) is not None and is_date(x + "-01-01"[len(x) - 10 or 6:])
 
 
 # ---- the format ------------------------------------------------------------
@@ -107,7 +115,8 @@ def fields(schema, kind, x, where, ids, say):
             if not isinstance(v, str) or v not in schema["enums"][arg]:
                 say("FIELD", f"{at}: {v} is not a value of {arg}")
         elif t in ("text", "id") and not (isinstance(v, str) and v.strip()) or t == "bool" and not isinstance(v, bool) \
-                or t == "int" and not J.is_int(v) or t == "date" and not is_date(v):
+                or t == "int" and not J.is_int(v) or t == "date" and not is_date(v) \
+                or t == "pdate" and not is_partial_date(v):
             say("FIELD", f"{at}: not of type {t}")
 
 
@@ -162,6 +171,9 @@ def check_sources(ids, say):
         for d in s["dependencies"]:
             if ids["source"][d["on"]]["family"] != s["family"]:
                 say("FAMILY", f"{s['id']} depends on {d['on']}, but is in another family")
+        for p, n in collections.Counter(e["party"] for e in s["exposures"]).items():
+            if n > 1:
+                say("EXPOSURE", f"{s['id']}: {n} exposure records of {p}; one source and party, one record")
 
 
 def check_facts(ids, say):
@@ -173,6 +185,10 @@ def check_facts(ids, say):
             continue
         if f["asserts"] is None or f["report"] is None or f["quantifier"] is None:
             say("FACT", f"{i}: stated without asserts, report or quantifier")
+        if (f["quantifier"] == "THIS_RUN") != (f["execution"] is not None):
+            say("FACT", f"{i}: a statement on one execution, and only such a one, names it")
+        elif f["execution"] and f["system"] not in (None, ids["execution"][f["execution"]]["system"]):
+            say("FACT", f"{i}: its execution is of another system")
         if f["origin"] == "SOURCE" and not (f["quote"] and f["locator"]):
             say("NO_QUOTE", f"{i}: a statement of the source without quotation and place")
         if (f["origin"] == "INFERENCE") != bool(f["derived_from"] and f["rule"]) or f["origin"] == "SOURCE" and f["derived_from"]:
@@ -181,8 +197,44 @@ def check_facts(ids, say):
             say("UNKNOWN_USED", f"{i}: inferred from something unknown")
 
 
-def check_conclusion(ids, u, q, c, say):
-    facts, who = ids["fact"], f"{u['id']} {q}"
+def relevant(ids, u):
+    """Every fact that bears on the unit, wherever it is listed: premises,
+    background, the bases of both targets, what its reports say on a target,
+    what these were inferred from or restate, and what was inferred from them
+    about a target."""
+    facts, here = ids["fact"], set(ids["phenomenon"][u["phenomenon"]]["reports"])
+    out = closure(facts, u["premises"] + u["background"] + [f for c in u["conclusions"].values() for f in c["basis"]]
+                  + [f["id"] for f in facts.values() if f["report"] in here and f["about"] in TARGETS.values()])
+    while more := [f["id"] for f in facts.values() if f["id"] not in out and f["about"] in TARGETS.values() and set(f["derived_from"]) & out]:
+        out |= closure(facts, more)
+    return out
+
+
+def system_of(ids, f):
+    return f["system"] or (ids["execution"][f["execution"]]["system"] if f["execution"] else None)
+
+
+def same_system(a, b):
+    """A statement that names no system may be about any."""
+    return a is None or b is None or a == b
+
+
+def clash(ids, f, g):
+    """The two statements cannot both be true: one proposition, opposite
+    answers, and scopes that meet.  "Some run does" and "some run does not", or
+    two different executions, are compatible."""
+    return f["about"] == g["about"] and f["asserts"] != g["asserts"] and same_system(system_of(ids, f), system_of(ids, g)) and \
+        ("ALL_RUNS" in (f["quantifier"], g["quantifier"]) or f["quantifier"] == g["quantifier"] == "THIS_RUN" and f["execution"] == g["execution"])
+
+
+def bears(ids, u, f):
+    """The statement says something on the execution that the unit is about."""
+    return f["quantifier"] == "ALL_RUNS" and same_system(system_of(ids, f), ids["execution"][u["execution"]]["system"]) \
+        or f["quantifier"] == "THIS_RUN" and f["execution"] == u["execution"]
+
+
+def check_conclusion(ids, u, q, c, rel, say):
+    facts, who, one = ids["fact"], f"{u['id']} {q}", u["level"] == "EXECUTION"
     basis = [facts[f] for f in c["basis"]]
     src, fam = families(ids, c["basis"])
     if (c["support"]["sources"], c["support"]["families"]) != (len(src), len(fam)):
@@ -190,26 +242,32 @@ def check_conclusion(ids, u, q, c, say):
     if any(f["status"] == "UNKNOWN" for f in basis):
         say("UNKNOWN_USED", f"{who}: an unknown fact as basis")
         return
+    said = [f for i in sorted(rel) if (f := facts[i])["about"] == TARGETS[q] and f["status"] == "STATED" and (not one or bears(ids, u, f))]
+    pairs = [(f["id"], g["id"]) for i, f in enumerate(said) for g in said[i + 1:] if clash(ids, f, g)]
     if c["value"] == "UNDETERMINED":
         if not c["why"]:
             say("BASIS", f"{who}: undetermined without a reason")
+        elif c["why"] == "CONFLICTING" and not pairs:
+            say("BASIS", f"{who}: undetermined for a conflict that no two statements have")
         return
     if c["why"]:
         say("BASIS", f"{who}: decided, with a reason for being undetermined")
     want = c["value"] == "VIOLATED"
     # only a statement on the target's own proposition decides it: not equal
     # numbers, not a failed search, not the other target, not a consequence
-    on = [f for f in basis if f["about"] == TARGETS[q] and f["asserts"] == want]
+    if off := [f["id"] for f in basis if f["about"] != TARGETS[q]]:
+        say("BASIS", f"{who}: the basis states something else: " + ", ".join(off))
+    on = [f for f in basis if f["about"] == TARGETS[q] and f["asserts"] == want and (not one or bears(ids, u, f))]
     if not on:
-        say("BASIS", f"{who}: no fact of the basis states {TARGETS[q]} = {want}")
+        say("BASIS", f"{who}: no fact of the basis states {TARGETS[q]} = {want}" + " of this execution" * one)
     elif not any(f["origin"] == "SOURCE" for f in on):
         say("BASIS", f"{who}: rests on the encoder's inference only")
-    if u["level"] == "SYSTEM" and not want and (c["exhaustive"] in (None, "BARE_ASSERTION") or on and not any(f["quantifier"] == "ALL_RUNS" for f in on)):
+    if not one and not want and (c["exhaustive"] in (None, "BARE_ASSERTION") or on and not any(f["quantifier"] == "ALL_RUNS" for f in on)):
         say("NEGATIVE", f"{who}: a negative conclusion on a system needs a statement on every run, and its ground")
-    against = lambda f: f["about"] == TARGETS[q] and f["status"] == "STATED" and f["asserts"] != want and \
-        (u["level"] == "EXECUTION" or not want or f["quantifier"] == "ALL_RUNS")
-    if any(against(facts[f]) for k in (c["basis"], u["background"]) for f in k):
-        say("CONFLICT", f"{who}: a source states the contrary; the conclusion is undetermined")
+    # one violation anywhere refutes "never", also one of another system of the phenomenon
+    against = [f["id"] for f in said if f["asserts"] != want] if one or not want else []
+    if pairs or against:
+        say("CONFLICT", f"{who}: the sources contradict each other or the conclusion ({', '.join(sorted({i for p in pairs for i in p} | set(against)))}); it is undetermined")
 
 
 def check_unit(ids, u, say):
@@ -226,12 +284,15 @@ def check_unit(ids, u, say):
         if facts[f]["status"] != "UNKNOWN":
             say("FACT", f"{i}: {f} is stated, but listed as unknown")
     here = set(ids["phenomenon"][u["phenomenon"]]["reports"])
-    lost = [f["id"] for f in facts.values() if f["report"] in here and f["status"] == "STATED" and f["about"] in TARGETS.values()
-            and f["id"] not in used | set(u["background"]) | pre]
+    listed = lambda f: f["id"] in pre | set(u["background"]) | {b for q, c in u["conclusions"].items() if TARGETS[q] == f["about"] for b in c["basis"]}
+    lost = [f["id"] for f in facts.values() if f["report"] in here and f["status"] == "STATED" and f["about"] in TARGETS.values() and not listed(f)]
     if lost:
         say("OMITTED", f"{i}: its reports also state " + ", ".join(lost))
+    if (u["level"] == "EXECUTION") != (u["execution"] is not None):
+        return say("LEVEL", f"{i}: a unit on one execution, and only such a one, names it")
+    rel = relevant(ids, u)
     for q, c in u["conclusions"].items():
-        check_conclusion(ids, u, q, c, say)
+        check_conclusion(ids, u, q, c, rel, say)
 
 
 def case(u):
@@ -246,6 +307,10 @@ def check_encoding(ids, say):
     """The compatible systems are a well-formed JD suite and leave open what the sources leave open."""
     ok = True
     for u in ids["unit"].values():
+        if (u["encoding"] is None) != (u["coverage"] is None):
+            say("ENCODING", f"{u['id']}: an encoding, and only an encoding, says how far it covers the compatible systems")
+            ok = False
+            continue
         if u["encoding"] is None:
             continue
         try:
@@ -259,9 +324,13 @@ def check_encoding(ids, say):
             continue
         if u["level"] == "EXECUTION" and any(len(s["runs"]) != 1 for s in u["encoding"]):
             say("ENCODING", f"{u['id']}: about one execution, with a system of several")
+        # the systems that the evaluation looks at: one that breaks a premise keeps
+        # nothing open.  With none left there is no answer to keep either; then
+        # gap() never certifies the unit
+        fit = J.admitted(case(u))
         for f in u["unknown"]:
-            if not all(any(s["holds"].get(f) is v for s in u["encoding"]) for v in (True, False)):
-                say("UNKNOWN_RESOLVED", f"{u['id']}: {f} is unknown, but the encoding does not keep both answers")
+            if fit and not all(any(s["holds"].get(f) is v for s in fit) for v in (True, False)):
+                say("UNKNOWN_RESOLVED", f"{u['id']}: {f} is unknown, but the systems that satisfy every premise do not keep both answers")
     return ok
 
 
@@ -278,18 +347,57 @@ def check_counting(ids, say):
             say("COUNTING", f"{', '.join(ps)}: the same key, so the same phenomenon")
 
 
-def count(ids):
-    """What the material can support, whatever the candidate (EB09)."""
+def gap(u, q):
+    """Why a decided conclusion is not certified by the encoding, or None (EB17).
+    It says what the encoding shows, not what the facts imply: without an
+    encoding nothing is known about that."""
+    if u["encoding"] is None:
+        return "MISSING_ENCODING"
+    ev, cover = J.evidence(case(u))[q], u["coverage"]["status"]
+    if cover == "DISPUTED":
+        return "UNRESOLVED"
+    if ev == "UNSETTLED":                    # a compatible system of either kind: more systems do not help
+        return "INSUFFICIENT_FACTS"
+    if ev == "RUNS_INCOMPLETE" or cover == "OPEN":
+        return "INCOMPLETE_COVERAGE"
+    return None if ev == "SETTLED" else "INCONSISTENT_EVIDENCE"
+
+
+def reviewed(u, q, finding):
+    """Somebody other than the encoders found so, and nobody found otherwise."""
+    return {r["finding"] for r in (u["coverage"] or {"reviews": []})["reviews"] if r["target"] == q} == {finding}
+
+
+def check_reviews(ids, b, say):
+    own = {p for r in ("ENCODER_A", "ENCODER_B", "CURATOR") for p in b["assignments"].get(r, [])}
+    known = {p["id"] for p in b["parties"]}
+    for u in ids["unit"].values():
+        rs = u["coverage"]["reviews"] if u["coverage"] else []
+        for r in rs:
+            if r["party"] not in known or r["party"] in own:
+                say("REVIEW", f"{u['id']}: {r['party']} is unknown, or reviews its own work")
+        if len({(r["party"], r["target"]) for r in rs}) != len(rs):
+            say("REVIEW", f"{u['id']}: one party, two findings on one target")
+
+
+def count(ids, schema):
+    """What the material can support, whatever the candidate (EB09, EB17-EB19)."""
     us = [u for u in ids["unit"].values() if u["scope"]["in"]]
     out = {"units": len(ids["unit"]), "out_of_domain": len(ids["unit"]) - len(us)}
     for q in TARGETS:
         val = lambda v: [u for u in us if u["conclusions"][q]["value"] == v]
         dec = val("VIOLATED") + val("ABSENT")
-        settled = [u for u in dec if u["encoding"] is not None and J.evidence(case(u))[q] == "SETTLED"]
-        apart = [u for u in settled if not families(ids, closure(ids["fact"], u["premises"]))[1] & families(ids, u["conclusions"][q]["basis"])[1]]
+        fam = lambda u: families(ids, u["conclusions"][q]["basis"])[1]
+        gaps = collections.Counter(gap(u, q) for u in dec)
+        whys = collections.Counter(u["conclusions"][q]["why"] for u in val("UNDETERMINED"))
+        apart = [u for u in dec if gap(u, q) is None and not families(ids, closure(ids["fact"], u["premises"]))[1] & fam(u)]
         out[q] = {"N": len(us), "D_violated": len(val("VIOLATED")), "D_absent": len(val("ABSENT")), "D": len(dec),
-                  "E": len(settled), "E_apart": len(apart),
-                  "families": len({f for u in dec for f in families(ids, u["conclusions"][q]["basis"])[1]})}
+                  "D_cross": sum(len(fam(u)) > 1 for u in dec), "E_certified": gaps[None], "E_apart": len(apart),
+                  "E_semantic_max_conditional": len(dec) - gaps["INSUFFICIENT_FACTS"],
+                  "E_semantic_max_reviewed": len(dec) - sum(gap(u, q) == "INSUFFICIENT_FACTS" and reviewed(u, q, "INSUFFICIENT") for u in dec),
+                  "E_semantic_min_reviewed": sum(gap(u, q) is None and reviewed(u, q, "SUFFICIENT") for u in dec),
+                  "open": {w: whys[w] for w in schema["enums"]["undetermined_why"]}, "gap": {g: gaps[g] for g in GAPS},
+                  "families": len({f for u in dec for f in fam(u)})}
     return out
 
 
@@ -347,7 +455,9 @@ def exposed(ids, assigned):
         fs = u["premises"] + u["background"] + [f for c in u["conclusions"].values() for f in c["basis"]]
         seen |= families(ids, fs)[0] | {ids["report"][r]["source"] for r in ph["reports"]}
     for s in sorted(seen):
-        ex = {e["party"]: e["status"] for e in ids["source"][s]["exposures"]}
+        ex = {}
+        for e in ids["source"][s]["exposures"]:                # whatever the order, the worst record stands
+            ex[e["party"]] = min(e["status"], ex.get(e["party"], SEEN[-1]), key=SEEN.index)
         out += [f"{s}: exposure of the designer {p} is {ex.get(p, 'not recorded')}" for p in assigned.get("DESIGNER", []) if ex.get(p) != "ATTESTED_NONE"]
     return out or ([] if assigned.get("DESIGNER") else ["nobody is DESIGNER"])
 
@@ -359,7 +469,8 @@ def check_life(life, b, ids, known, why, say):
     if not isinstance(L, dict) or set(L) != shape or not isinstance(L["history"], list) or not L["history"] \
             or not all(isinstance(h, dict) and isinstance(h.get("state"), str) and h["state"] in states and is_date(h.get("at")) for h in L["history"]) \
             or not all(isinstance(L[k], list) and all(isinstance(x, dict) and is_date(x.get("at")) for x in L[k]) for k in ("uses", "leaks")) \
-            or not all(isinstance(u.get("round"), str) for u in L["uses"]):
+            or not all(set(u) == {"round", "at", "version", "candidates"} and isinstance(u["round"], str) and u["round"] and isinstance(u["version"], str)
+                       and texts(u["candidates"]) and u["candidates"] and len(set(u["candidates"])) == len(u["candidates"]) for u in L["uses"]):
         return say("LIFECYCLE", "lifecycle: malformed, or an unknown state")
     h = L["history"]
     if h[0]["state"] != "COLLECTED" or any((x["state"], y["state"]) not in steps or x["at"] > y["at"] for x, y in zip(h, h[1:])):
@@ -382,8 +493,19 @@ def check_life(life, b, ids, known, why, say):
             say("COMMITMENT", "the commitment was published after the evaluation")
     if "EVALUATED" in at and not (is_date(L["candidate_frozen_at"]) and L["candidate_frozen_at"] <= at["EVALUATED"]):
         say("LIFECYCLE", "evaluated before the candidates were frozen")
-    if len({u["round"] for u in L["uses"]}) > 1:
-        say("REUSED", "used in several rounds: after the first it is development material")
+    # one use is one round, with every candidate of it; a second use, whatever
+    # it is called and even of the same candidates, is a second look
+    if ("EVALUATED" in at) != bool(L["uses"]):
+        say("USES", "evaluated without a registered round, or a round without evaluation")
+    for u in L["uses"]:
+        if u["version"] != b["version"]:
+            say("USES", f"round {u['round']} is of another version, {u['version']}")
+        if u["at"] < at.get("EVALUATED", u["at"]):
+            say("USES", f"round {u['round']} is before the evaluation")
+    if L["uses"] and "EVALUATED" in at and L["uses"][0]["at"] != at["EVALUATED"]:
+        say("USES", "the first round is not at the date of the evaluation")
+    if len(L["uses"]) > 1:
+        say("REUSED", "used more than once: after the first round it is development material")
     if not b["generalisation"]:
         return
     if L["leaks"]:
@@ -409,10 +531,10 @@ def check_bundle(K, b, private=False):
     """([(code, what)], counts or None)."""
     errs = []
     say = lambda code, what: errs.append((code, what))
-    if not isinstance(b, dict) or set(b) != TOP or b["schema"] != "eb-bundle/1" or not isinstance(b["dataset"], str) or b["dataset"] not in {d["id"] for d in K["contract"]["datasets"]} \
+    if not isinstance(b, dict) or set(b) != TOP or b["schema"] != "eb-bundle/2" or not isinstance(b["dataset"], str) or b["dataset"] not in {d["id"] for d in K["contract"]["datasets"]} \
             or not isinstance(b["version"], str) or not all(isinstance(b[k], bool) for k in ("synthetic", "generalisation")) \
             or not isinstance(b["claims_asserted"], list) or not all(isinstance(c, str) for c in b["claims_asserted"]):
-        return [("FIELD", "bundle: not exactly the fields of eb-bundle/1, or an unknown data set")], None
+        return [("FIELD", "bundle: not exactly the fields of eb-bundle/2, or an unknown data set")], None
     if m := CANDIDATE.search(json.dumps(b["raw"], ensure_ascii=False)):
         say("CANDIDATE", f"the raw layer names a candidate: {m[0]}")
     ids = raw_layer(K["schema"], b["raw"], say)
@@ -423,8 +545,9 @@ def check_bundle(K, b, private=False):
     check_facts(ids, say)
     for u in ids["unit"].values():
         check_unit(ids, u, say)
+    check_reviews(ids, b, say)
     check_counting(ids, say)
-    n = count(ids) if check_encoding(ids, say) else None
+    n = count(ids, K["schema"]) if check_encoding(ids, say) else None
     if n is not None and b["statistics"] != n:
         say("STATISTICS", "the registered counts are not those of the material")
     if (b["dataset"] == "EB-SYNTHETIC") and not b["synthetic"]:
@@ -449,6 +572,42 @@ def check_stub(b):
 
 def check_any(K, b, private=False):
     return (check_stub(b), None) if isinstance(b, dict) and b.get("schema") == "eb-sealed/1" else check_bundle(K, b, private)
+
+
+def check_set(K, files, private=False):
+    """[(name, code, what)]: each file, and what the files say of one version.
+    files: name -> content.  A commitment proves nothing unless it was public
+    before the content, so an opened version needs its stub, unchanged."""
+    out = [(n, code, what) for n, b in files.items() for code, what in check_any(K, b, private)[0]]
+    vers = collections.defaultdict(lambda: ([], []))
+    for n, b in files.items():
+        if isinstance(b, dict) and isinstance(b.get("version"), str):
+            vers[b["version"]][b.get("schema") == "eb-sealed/1"].append(n)
+    for v, (bundles, stubs) in vers.items():
+        for ns in (bundles, stubs):
+            for n in ns[1:]:
+                if canonical(files[n]) != canonical(files[ns[0]]):
+                    out.append((n, "COMMITMENT", f"another content or commitment of {v} than {ns[0]}"))
+        for n in bundles:
+            b = files[n]
+            k = b["lifecycle"].get("commitment") if isinstance(b.get("lifecycle"), dict) else None
+            if b.get("dataset") != "EB-HOLDOUT" or not isinstance(k, dict):
+                if stubs:
+                    out.append((n, "COMMITMENT", f"{v} was published as sealed, but this content has no commitment"))
+            elif not stubs:
+                out.append((n, "COMMITMENT", f"no published commitment of {v}"))
+            elif any((files[s].get("manifest"), files[s].get("published_at"), files[s].get("synthetic")) != (k.get("manifest"), k.get("published_at"), b.get("synthetic")) for s in stubs):
+                out.append((n, "COMMITMENT", f"not the commitment published for {v}"))
+    return out
+
+
+def standing(b):
+    """What a bundle without errors is good for."""
+    if b["synthetic"]:
+        return "synthetic rehearsal: it exercises the procedure and claims nothing about real material"
+    if b["generalisation"]:
+        return "claims generalisation: the program found nothing against it; the review items of the contract are for people"
+    return "development material: no claim of generalisation"
 
 
 # ---- the fixtures ----------------------------------------------------------
@@ -477,7 +636,14 @@ def fixtures(K):
     shared = spec["shared"]
     for c in spec["cases"]:
         b = edited(base[c["base"]], [e for s in c.get("with", []) for e in shared[s]] + c["edits"])
-        yield c, sorted({code for code, _ in check_any(K, b, c.get("private", False))[0]})
+        if "files" in c:                                 # published next to it: each a base with edits
+            more = {f"{i}": edited(base[f["base"]], [e for s in f.get("with", []) for e in shared[s]] + f["edits"]) for i, f in enumerate(c["files"])}
+            for f in more.values():
+                if f.get("manifest") == "$COMMIT":
+                    f["manifest"] = b["lifecycle"]["commitment"]["manifest"]
+            yield c, sorted({code for _, code, _ in check_set(K, {"": b, **more}, c.get("private", False))})
+        else:
+            yield c, sorted({code for code, _ in check_any(K, b, c.get("private", False))[0]})
 
 
 # ---- the contract ----------------------------------------------------------
@@ -540,6 +706,12 @@ def check_contract(K):
     rid, claims = {r["id"] for r in roles["roles"]}, {c["id"] for c in roles["claims"]}
     if any(set(row["access"]) != rid for row in roles["access"]) or any(not set(p) <= rid for c in roles["claims"] for p in c["separate"]):
         say("roles: the access matrix or a claim does not fit the roles")
+    layers = {k: [c for c in roles["conditions"] if c["layer"] == k] for k in roles["layers"]}
+    if {c["claim"] for c in layers["NECESSARY"]} != claims or any(c["claim"] not in claims or c["layer"] not in roles["layers"] for c in roles["conditions"]) \
+            or not all(c.get("basis") and c.get("revise_when") for c in layers["POLICY"]):
+        say("roles: every claim has a necessary condition; a policy names its basis and when to revise it")
+    if tuple(g["id"] for g in C["gaps"]["D-E"]) != GAPS:
+        say("contract: the causes of D - E are not those of the program")
     P = roles["project"]
     why = supported(roles, {p["id"]: p for p in P["parties"]}, P["assignments"])
     if {a["claim"] for a in P["assessment"]} != claims:
@@ -549,7 +721,7 @@ def check_contract(K):
             say(f"roles: {a['claim']} is {a['status']}, but {why.get(a['claim'])}")
     codes = [c["code"] for c in C["checks"]]
     with open(os.path.abspath(__file__), encoding="utf-8") as f:
-        used = set(re.findall(r'(?:say\(|\[\()"([A-Z_]+)"', f.read()))
+        used = set(re.findall(r'(?:say\(|\[\(|\(n, )"([A-Z_]+)"', f.read()))
     if len(codes) != len(set(codes)) or set(codes) != used:
         say("contract: the registered checks are not those of the program: " + ", ".join(sorted(set(codes) ^ used)))
     hit = set()
@@ -569,7 +741,8 @@ def check_contract(K):
     with open(path(DOC), encoding="utf-8") as f:
         text = f.read()
     names = [r["id"] for r in rows if r["status"] != "NOT_APPLICABLE"] + [d["id"] for d in C["datasets"]] + codes + [h["id"] for h in C["review"]] \
-        + sorted(claims) + [s["id"] for s in life["states"]] + [w["id"] for w in C["witnesses"]] + [f"EB{k:02}" for k in range(1, 11)]
+        + sorted(claims) + [s["id"] for s in life["states"]] + [w["id"] for w in C["witnesses"]] + [f"EB{k:02}" for k in range(1, 11)] \
+        + [g["id"] for gs in C["gaps"].values() for g in gs]
     for i in names:
         if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", text):
             say(f"{DOC}: does not name {i}")
@@ -579,7 +752,8 @@ def check_contract(K):
     num = {"req": len(rows), "checks": len(codes), "review": len(C["review"]), "cases": len(load(DIR + "fixtures/cases.json")["cases"]),
            **{f"req.{k}": st[k] for k in load(DIR + "requirements.json")["statuses"]},
            **{f"dev.{k}": aud[k] for k in ("D", "known.boundary", "known.manifest", "boundary.no", "controls")},
-           **{f"fix.{q}.{k}": v for q in TARGETS for k, v in base[q].items()}}
+           **{f"fix.{q}.{k}": v for q in TARGETS for k, v in base[q].items()},
+           **{f"fix.{q}.{g}": v for q in TARGETS for g, v in base[q]["gap"].items()}}
     for k, v in MARK.findall(text):
         if str(num.get(k)) != v:
             say(f"{DOC}: {k} is {num.get(k)}, not {v}")
@@ -588,31 +762,45 @@ def check_contract(K):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bundle")
+    ap.add_argument("--bundle", nargs="+")
     ap.add_argument("--private", action="store_true")
     a = ap.parse_args(argv)
     K = contract()
     if a.bundle:
         try:
-            errs, n = check_any(K, J.load(a.bundle), a.private)
+            files = {f: J.load(f) for f in a.bundle}
         except (ValueError, OSError) as e:
-            errs, n = [("FIELD", str(e))], None
-        for code, what in errs:
-            print(f"{code}: {what}")
-        if n and not errs:
+            print(f"FIELD: {e}")
+            return 1
+        if len(files) > 1:
+            errs = check_set(K, files, a.private)
+        else:                                            # alone: whether the commitment was published is not checked
+            errs = [(f, *e) for f, b in files.items() for e in check_any(K, b, a.private)[0]]
+        for f, code, what in errs:
+            print(f"{code}: " + f"{f}: " * (len(files) > 1) + what)
+        for f, b in files.items():
+            if errs or b["schema"] == "eb-sealed/1":
+                continue
+            n = check_any(K, b, a.private)[1]
+            print(f"{b['version']}: {standing(b)}")
+            if b["dataset"] == "EB-HOLDOUT" and len(files) == 1:
+                print("the published commitment was not given, so it was not compared")
             for q in TARGETS:
                 c = n[q]
-                print(f"{q}: conclusions {ratio(c['D'], c['N'])}, settled {ratio(c['E'], c['N'])}, with premises of other families {ratio(c['E_apart'], c['N'])}")
+                print(f"{q}: conclusions {ratio(c['D'], c['N'])}, certified {ratio(c['E_certified'], c['N'])}, with premises of other families {ratio(c['E_apart'], c['N'])}")
         return int(bool(errs))
     errs = check_contract(K)
     skip = {path(DIR + f) for f in ("requirements.json", "roles.json", "benchmark-contract.json", "evidence-schema.json", "lifecycle.json", "fixtures/cases.json")}
-    files = [f for f in sorted(glob.glob(path("evidence/eb/**/*"), recursive=True)) if os.path.isfile(f) and f not in skip]
-    for f in files:
-        name = os.path.relpath(f, REPO)
-        try:
-            errs += [f"{name}: {c}: {w}" for c, w in check_any(K, J.load(f))[0]]
-        except (ValueError, OSError) as e:
-            errs.append(f"{name}: neither a bundle nor registered: {e}")
+    skip |= {path(f"evidence/eb/round-2/{f}.json") for f in ("selection", "mapping", "review", "results")}      # scripts/eb_pilot.py
+    files = {}
+    for f in sorted(glob.glob(path("evidence/eb/**/*"), recursive=True)):
+        if os.path.isfile(f) and f not in skip:
+            name = os.path.relpath(f, REPO)
+            try:
+                files[name] = J.load(f)
+            except (ValueError, OSError) as e:
+                errs.append(f"{name}: neither a bundle nor registered: {e}")
+    errs += [f"{n}: {c}: {w}" for n, c, w in check_set(K, files)]
     for e in errs:
         print("ERROR", e)
     if not errs:
