@@ -14,10 +14,10 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Parameter|Conjecture)\b' theories/HS*
   exit 1
 fi
 
-# Direct imports: the RFC layer, the RFC writer and the frozen SD carrier only.
-bad=$(grep -hE '^From FvHttp Require' theories/HS*.v | tr ' .' '\n\n' |
-  grep -E '^(P3|ProfileV|Profile[A-Z]|TD|PC|Ngx|Hap|Pingora|Curl|Envoy|Go[A-Z]|Apache|Tomcat|Llhttp|Node)' || true)
-[ -z "$bad" ] || { echo "error: HS files import $bad" >&2; exit 1; }
+# Direct imports, whole sentences (they span lines): the RFC layer, the RFC
+# writer and the frozen SD carrier only.  HS-F04.
+python3 scripts/hs-imports.py --self-test
+python3 scripts/hs-imports.py
 
 dune build $(for f in theories/HS*.v; do echo "./${f%.v}.vo"; done)
 tmp=$(mktemp -d)

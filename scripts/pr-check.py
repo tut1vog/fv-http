@@ -53,6 +53,7 @@ GROUPS = {
         ("block", "python3 scripts/test_pr_check.py"),
         ("block", "python3 scripts/test_ci_scope.py"),
         ("block", "python3 scripts/test_land.py"),
+        ("block", "python3 scripts/hs-imports.py --self-test"),           # docs/hs-v1.md (HS-F04)
     ],
     # regression corpus (extracted parser)
     "corpus": [("block", "dune test --force")],

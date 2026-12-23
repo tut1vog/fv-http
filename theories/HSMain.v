@@ -19,10 +19,13 @@
     - [hs_h1_nonvacuous]: the domain contains a two-hop execution where
       each recipient takes two requests, one framed by its (absent)
       content length and one chunked.
-    - [hs_h1_reduction]: the answer for any larger class of sender
-      outputs reduces to one RFC-level lemma, [SelfDelim]: every
-      RFC-permitted accept of a write followed by more compliant writes
-      ends at the end of the write.  [qw_selfdelim] proves it for the
+    - [hs_h1_reduction]: for any larger class of sender outputs, one
+      RFC-level lemma, [SelfDelim], is a sufficient condition for the
+      answer NO: every RFC-permitted accept of a write followed by any
+      bytes ends at the end of the write.  Only this direction is proved;
+      [SelfDelim] quantifies over every suffix, [HSNo] only over the
+      executions of the domain, so a failure of [SelfDelim] does not by
+      itself give [HSYes] (HS-F01).  [qw_selfdelim] proves it for the
       H1-v1 writer; for the full RFC 9112 sender relation it is open
       obligation HS-O1 ([docs/hs-v1.md]). *)
 
