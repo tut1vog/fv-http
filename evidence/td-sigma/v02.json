@@ -28,7 +28,7 @@
     "TSEval.D1.app",
     "TSEval.D1.d1_blind",
     "TSEval.Pair.app",
-    "TSEval.Pair.pair_blind"
+    "TSEval.Pair.prefix_blind"
    ],
    "status": "DONE"
   },
@@ -40,8 +40,8 @@
     "TSFamily.NoAnswer",
     "TSEval.D1.d1_answer",
     "TSEval.D1.d1_no_conflict",
-    "TSEval.Pair.pair_answer",
-    "TSEval.Pair.pair_no_conflict"
+    "TSEval.Pair.prefix_answer",
+    "TSEval.Pair.prefix_no_conflict"
    ],
    "status": "DONE"
   },
@@ -115,9 +115,9 @@
   },
   {
    "id": "TDS-F17",
-   "text": "登记 EF-PAIR 的适用标签决定回答（pair_label_decides），并以 d1_facts_not_decide 对照 EF-D1；分开事实依赖与事实独立性，C9 保持 OPEN",
+   "text": "登记 EF-PAIR 的适用标签决定回答（prefix_label_decides），并以 d1_facts_not_decide 对照 EF-D1；分开事实依赖与事实独立性，C9 保持 OPEN",
    "refs": [
-    "TSEval.Pair.pair_label_decides",
+    "TSEval.Pair.prefix_label_decides",
     "TSEval.D1.d1_facts_not_decide"
    ]
   },
@@ -126,7 +126,7 @@
    "text": "四种结果标为命题语义，CONFLICT 登记为不可达及其证明；输出记录标为 DESCRIBED，C8 保持 PARTIAL；实例分为具体、子族与参数化",
    "refs": [
     "TSEval.D1.d1_no_conflict",
-    "TSEval.Pair.pair_no_conflict"
+    "TSEval.Pair.prefix_no_conflict"
    ]
   },
   {
@@ -323,18 +323,18 @@
     {
      "property": "适用关系由声明事实计算",
      "status": "PROVED",
-     "ref": "TSEval.Pair.pair_blind"
+     "ref": "TSEval.Pair.prefix_blind"
     },
     {
      "property": "事实满足声明的数学条件",
      "status": "PROVED",
-     "ref": "TSEval.Pair.pair_sound",
+     "ref": "TSEval.Pair.prefix_sound",
      "note": "事实带证明"
     },
     {
      "property": "适用标签决定回答",
      "status": "HOLDS",
-     "ref": "TSEval.Pair.pair_label_decides",
+     "ref": "TSEval.Pair.prefix_label_decides",
      "note": "回答为 true 当且仅当 MDEV 适用：事实的存在本身决定答案"
     },
     {
@@ -352,10 +352,10 @@
    ],
    "independence_note": "在独立性审计完成之前，EF-PAIR 只是给定证据时复用已有数学证明的接口，其结果不能用来说明候选有独立的历史解释能力",
    "app": "TSEval.Pair.app",
-   "blind": "TSEval.Pair.pair_blind",
-   "sound": "TSEval.Pair.pair_sound",
-   "answer": "TSEval.Pair.pair_answer",
-   "no_conflict": "TSEval.Pair.pair_no_conflict"
+   "blind": "TSEval.Pair.prefix_blind",
+   "sound": "TSEval.Pair.prefix_sound",
+   "answer": "TSEval.Pair.prefix_answer",
+   "no_conflict": "TSEval.Pair.prefix_no_conflict"
   }
  ],
  "members": [
@@ -472,7 +472,7 @@
    "reachable": false,
    "refs": [
     "TSEval.D1.d1_no_conflict",
-    "TSEval.Pair.pair_no_conflict"
+    "TSEval.Pair.prefix_no_conflict"
    ]
   }
  ],
@@ -931,7 +931,7 @@
    },
    "评价数据": {
     "status": "OPEN",
-    "basis": "设计者接触过 docs/kettle-mapping.md 等公开开发材料，须逐项登记为既往接触；EF-PAIR 中适用标签决定回答（TSEval.Pair.pair_label_decides），事实来源的独立性未审"
+    "basis": "设计者接触过 docs/kettle-mapping.md 等公开开发材料，须逐项登记为既往接触；EF-PAIR 中适用标签决定回答（TSEval.Pair.prefix_label_decides），事实来源的独立性未审"
    }
   }
  },
