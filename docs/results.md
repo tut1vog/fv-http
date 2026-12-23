@@ -219,6 +219,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HS13–HS19（HS-II-A）：按 RFC 9112 文法定义的请求发送方关系 `RfcSends`；它的写入被一个 RFC profile 读回、被 `Allowed` 接受且所有接受停在写入末尾；`SelfDelim` 与 H1-v2 域上的 NO；H1-v1 嵌入 H1-v2。全部不含公理。
 - IV151–IV160（IV-IV）：nginx 与 HAProxy 两份实现语义的接口审计。两者可以在同一个文件中引用，不加载参考解析器、Profile 或 SD，并由检查脚本保证（`IVBoth.ngx_leaves`、`IVBoth.hap_leaves`、`IVBoth.hap_settled`）。直接可比的是被接受的请求与剩余字节；结束方式、改写与分段无关性的条件不同，逐项列出。没有设计统一的抽象，也没有比较两者的接受集合。
 - IV161–IV170（IV-V-A）：两个实现接受的请求都严格消费输入（`IVConsume.ngx_consumes`、`IVConsume.hap_consumes`，后者含改写与撤销）。nginx 接受的带头部的请求与字节的到达方式无关：同一条流的两次接受，观察、正文与剩余字节都相同（`IVSettled.ngx_settled`）；对每个固定的配置成立，前提是单次调用的合同，函数模型上只剩处理函数表的条件（`IVSettled.ngx_settled_models`）。不涉及拒绝的结果，也不保证每个输入都有结果。
+- IV171–IV180（IV-V-B）：nginx 请求写方的独立语义，只到分段。`ngx_http_proxy_create_request` 返回成功时，`u->request_bufs` 处的缓冲区链就是组装好的请求（`Verif_pcr_writer.body_pcr_writer`）；如果发送过程满足写明的前提 MI3-P1，一条上游连接上的字节就是各个请求首尾相接，最后至多一个没有写完（`SpecUpstream.w1`、`SpecUpstream.w1_bounds`）。组装、发送尝试与实际写出分开陈述。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
