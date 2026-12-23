@@ -58,4 +58,4 @@ v0.4 的 RA-4（每次接受消耗字节）不再是 UNKNOWN；RA-3（nginx 的 
 | 写方边界（MI-3） | 待 TDS76 与用户决定 S0 | 待决定 | 保持 UNKNOWN |
 | 跳过字节的读（MI-4） | 未建立 | 未建立 | 保持 UNSUPPORTED |
 
-`accepted_reading` 给出的是扩展输入上的 `Reading` 关系，不推出扩展输入上存在新的接受运行；TSIV 不这样使用它。
+`accepted_reading` 需要 Calls，且延长后的输入仍由字节组成；它给出的是延长后输入上的 `Reading` 关系，不推出那里存在新的接受运行，TSIV 不这样使用它。`ngx_settled` 的两次接受用同一个固定配置。
