@@ -149,6 +149,22 @@ class Defects(unittest.TestCase):
         finally:
             td.code_hash = real
 
+    def update(self, i):
+        return next(x for x in self.reg["updates"] if x["id"] == i)
+
+    def test_update_frozen_claim(self):
+        """An update after the freeze leaves the claim as it was frozen."""
+        next(x for x in self.reg["claims_status"] if x["id"] == "CS-38")["proof_status"] = "PROVED"
+        self.assertIn("TU-02: CS-38 keeps its state at the freeze", self.errors())
+
+    def test_update_obligation(self):
+        self.update("TU-01")["after"] = "OPEN"
+        self.assertIn("TU-01: TO-05 is registered as DONE, not OPEN", self.errors())
+
+    def test_update_theorem(self):
+        self.update("TU-02")["refs"] = ["docs/lr-v4.md"]
+        self.assertIn("TU-02: a settled update has its theorem", self.errors())
+
     def test_fix_mapping(self):
         self.reg["fix_mapping"] = [x for x in self.reg["fix_mapping"] if "R1-F06" not in x["jdc"]]
         self.assertIn("TD-F21 to TD-F41", self.errors())

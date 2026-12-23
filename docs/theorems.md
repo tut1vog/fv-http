@@ -2610,6 +2610,55 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LRAbs.writes_maximal`、`LRAbs.rfc_maximal`、`LRAbs.one_byte_free` | 与语言的全部合同读方都安全的写方，恰好只写该语言的报文 | 语言无空报文、唯一可译、成员关系可判定；写方无空报文；读方遍历全部无状态的 Valid、Tight 合同读方；写出总长不是 1 字节 |
 | `LRAbs.parted_tuple` | Parted 结局的元组就是记录中的第一处分歧 | 无空报文；读方 Valid、Tight |
 
+### LR-III-B：异构理论族与公共抽象（LR41–LR50）
+
+见 [`lr-v5.md`](lr-v5.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRHet.emb_inj`、`LRHet.union_universal` | 子理论单射嵌入带标签的不交并；各自的解释唯一地合成 | 单射：标签相等可判定 |
+| `LRHet.union_sound`、`LRHet.sound_compatible` | 不交并可靠当且仅当各子理论可靠；可靠的理论不互相矛盾 | 回答同一个问题 |
+| `LRHet.ask_sound`、`LRHet.ask_some`、`LRHet.covered_decides` | 依次询问可靠；有回答当且仅当某个适用的理论有回答；每个对象都有回答时可判定 | 适用关系可判定，标签已列出，各理论可靠 |
+| `LRHet.ask_order`、`LRHet.ask_more` | 结果与询问顺序无关；加入可靠的理论不改变已有回答 | 同上 |
+| `LRHet.parts_complete`、`LRHet.domain_not_answer` | 各理论都不完整，合起来可以完整；有理论适用不等于有回答 | 具体例子 |
+| `LRHet.oracle_family`、`LRHet.encodes_iff`、`LRHet.not_encoded` | 任何问题都有标签即答案的理论族；只看单个标签就能回答当且仅当各理论的回答是常数 | 第二条：各理论可靠、完整 |
+| `LRHet.pattern_iff`、`LRHet.pattern_not_single` | 适用标签的集合决定答案，当且仅当标签集合相同的对象答案相同；单个标签都不决定时它仍可能决定 | — |
+| `LRHet.switch_breaks` | 各理论可续算不推出整体可续算 | 具体例子 |
+| `LRHet.keeps_split`、`LRHet.lost_forever`、`LRHet.keeps_trans` | 公共表示保留答案，当且仅当在各理论之内与之间都保留；丢失的不能由它恢复；保留可以传递 | 第一条：标签相等可判定 |
+| `LRHet.stage_finer`、`LRHet.stages_coarsest` | 分步提取可以比直接提取细；两者一样粗，当且仅当最后一步在留下的表示上最粗 | 不考虑操作 |
+| `LRHet.common_nerode`、`LRHet.no_common`、`LRHet.na_common` | 不交并上最粗的可续算公共抽象存在；把「没有回答」视为与一切相容时可能不存在，作为独立的值则存在 | 第一条：操作处处可用 |
+| `LRHet.each_joint_iff`、`LRHet.all_splits` | 各自的解释总能合成共同解释，当且仅当系统是矩形的；「所有执行都满足」可以分开证明 | — |
+| `LRHet.tuple_exact`、`LRHet.power_is_tuple` | 成对观察的像恰好回答全部同时出现的问题；它与「给定一侧，另一侧可能的值」互相决定 | 信息层面，不含降基数幂的序与运算 |
+| `LRHet.red_same`、`LRHet.red_least`、`LRHet.red_empty`、`LRHet.red_images` | 降积保持含义、最小，为空当且仅当没有共同对象；系统的两个像不能再收紧 | 同一个具体域 |
+| `LRHet.http_correlation`、`LRHet.http_origin_lost` | 两组合法执行的降积相同，只有一组有同时违反两个目标的执行；经 `joint` 得到的任何表示都不保留来源 | — |
+| `LRHet.glue_iff`、`LRHet.glue_free`、`LRHet.glue_not_each` | 两个具体域有公共接口时，相容的一对描述存在，当且仅当两侧在接口上取同一个值 | 不说有共同对象 |
+| `LRHet.realizable_iff`、`LRHet.coarse_interface` | 相容的描述都有共同对象，当且仅当接口值相同的局部对象都来自同一个对象；接口太粗时不成立 | 共同对象的域独立给出 |
+| `LRHet.joint_search`、`LRHet.joint_not_computable` | 各自的解释总存在、逐个可检查，共同解释仍可等价于无界搜索；后者不可计算时前者也不可计算 | 第二条：计算模型取 `MTComput.Model`，搜索的不可计算性是前提 |
+
+### LR-III-C：互补性与语义整合（LR51–LR60）
+
+见 [`lr-v6.md`](lr-v6.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRComp.status_iff`、`LRComp.recognised` | 每个对象恰好处于不适用、没有回答、是、否之一；适用关系可以换成只找出部分适用对象的判定 | 各理论可靠；第一条要适用关系可判定 |
+| `LRComp.gain_iff`、`LRComp.top_no_gain`、`LRComp.gain_or_top` | 联合严格多于每个理论，当且仅当每个理论都有别人回答而它没有回答的对象；有一个理论包含全部时没有增益；两者可判定 | 理论族非空；最后一条：对象可以列完，范围可判定 |
+| `LRComp.sides_complete`、`LRComp.sides_alone` | 一个只说「是」、一个只说「否」的理论何时联合完整；两种对象都存在时各自不完整 | 两者可靠 |
+| `LRComp.contract_says`、`LRComp.run_says`、`LRComp.contract_probe` | 「对语言中的每个写方都安全」：合同与执行各说一边，联合有严格增益而不完整 | 读方 `Valid`、`Tight`；增益在三个合成读方上给出 |
+| `LRComp.redundant_iff`、`LRComp.remove_ask`、`LRComp.prune` | 可以删去当且仅当范围被其余覆盖；删去后回答逐个不变；总有范围相同而不可再删的子族 | 第二条：各理论可靠；第三条：冗余可判定 |
+| `LRComp.redundant_not_dominated`、`LRComp.not_both`、`LRComp.irreducible_not_smallest` | 冗余不等于被某一个支配；两个各自冗余不能同时删；不可再删的子族不一定个数最少 | 具体例子 |
+| `LRComp.levels`、`LRComp.pairwise_not_all`、`LRComp.certain_vacuous` | 共同对象推出接口相容，再推出各自存在；两两有共同对象不推出全体有；没有共同解释时「一致」自动成立 | — |
+| `LRComp.weak_chain`、`LRComp.strong_chain` | 三个理论成链时，每两个有一对相容取值仍不够；相邻两个的投影集合相等时，任何局部解释都能扩展 | 三个理论的链 |
+| `LRComp.http_interface`、`LRComp.http_coarse` | 写方记录与读方记录在总长度上一致时来自同一条合法执行；接口什么都不说时不成立 | D1 的合法记录 |
+| `LRComp.switch_iff` | 带标签的观察可以续算，当且仅当下一个标签与新观察都由它决定 | 操作处处可用，每个对象选定一个标签 |
+| `LRComp.nerode_stages`、`LRComp.partial_coarsest` | 有操作时分步提取与直接提取相同；部分操作下，把可用的操作计入观察时最粗的可续算关系存在 | 第一条：第一步与操作相容，问题在其结果上有定义 |
+| `LRComp.d1_no_gain` | 含有 T1 的理论族，对两个目标没有判断增益 | 单条执行 |
+| `LRComp.d1_questions`、`LRComp.d1_gain` | T1 与关系表回答两个目标与来源，`joint` 回答两个目标与合法续读之后的两个目标；T1 与 `joint` 联合严格多于各自，关系表冗余 | D1 的合法执行 |
+| `LRComp.d1_one_number`、`LRComp.d1_not_coarsest` | T1 加消费终点单独回答四个问题；它不是最粗的，「来源加 `joint`」更粗 | D1 的合法执行 |
+| `LRComp.three_abilities`、`LRComp.later_not_enables` | `joint` 与 T1 加消费终点能判断读取是否合法并随之更新，T1 与关系表都不能；能回答续读之后的问题，不推出能判断读取是否合法 | D1 的合法执行 |
+| `LRComp.no_coarsest_four`、`LRComp.coarsest_enabled` | 只要求回答四个问题时没有最粗的观察；把合法的读取计入观察后，最粗的关系存在 | D1 的合法执行，只考虑读取 |
+| `LRComp.guar_exec` | TD-α 的保证推出系统的每条执行合法，且没有 Q-CROSS 与 Q-END | v1.0 的 `GuarR` |
+
 ## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
 
 见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。
@@ -2653,6 +2702,40 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TDAlphaEntry.decideAlpha_iff_wf`、`TDAlphaEntry.wf_no_conflict`、`TDAlphaEntry.derive_only_unknown` | 良构证据下保证恰是三种组合；推导只填入未知项 | — |
 | `TDAlphaEntry.consistent_iff`、`TDAlphaEntry.submit_eligible`、`TDAlphaEntry.submit_ineligible`、`TDAlphaEntry.conflict_writers`、`TDAlphaEntry.conflict_readers` | 一致性检查通过当且仅当良构；正式评价入口 `submitAlpha` 对非良构登记一律报告冲突项并保留原始证据与内部结果，不作为评价结果；两个方向都有例子（TD-F40） | — |
 | `TDAlphaReach.through_not_complete` | 不拒绝不分歧不推出完整读取 | — |
+
+## 异构理论族原型 TD-Σ-II-A（TDS11–TDS20）
+
+见 [`td-sigma-ii-a-v1.md`](td-sigma-ii-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSFamily.emb_label`、`TSFamily.emb_apart`、`TSFamily.emb_inj` | 标签区分理论；嵌入是单射 | 单射要求标签相等可判定 |
+| `TSFamily.says_emb`、`TSFamily.sound_emb` | 不交并在嵌入的观察上所说的就是原理论所说的；局部可靠性保留（Σ-A） | — |
+| `TSFamily.sound_no_conflict`、`TSFamily.sound_answer`、`TSFamily.says_perm`、`TSFamily.blind_same` | 适用的理论都可靠时回答为真且没有矛盾；结果与顺序无关；由声明事实计算的适用关系看不到答案 | 适用推出在研究域内 |
+| `TSFamily.sound_conservative` | 增加子理论不减少已有的确定回答（Σ-B 的正面部分） | 扩展后的子理论都可靠 |
+| `TSFamily.conflict_blame` | 矛盾推出适用关系越出研究域或有子理论不可靠 | — |
+| `TSFamily.Synthetic.cons_changes`、`TSFamily.Synthetic.unsound_breaks`、`TSFamily.Synthetic.first_breaks` | 结论整体不保持；去掉可靠性或改用按顺序选择时，一般保证会失效 | 合成例子 |
+| `TSProto.fam_sound`、`TSProto.fam_no_conflict`、`TSProto.fam_agree` | SD、T1、关系表在三类问题上可靠、不矛盾、回答一致 | D1 的合法执行 |
+| `TSProto.sd_factor`、`TSProto.product_t1`、`TSProto.union_is_t1` | SD 载体与关系表是 T1 观察的函数；三者的积与 T1 区分相同；理论族的回答等于 T1 的（Σ-C） | D1 的合法执行；Q-CROSS、Q-END、来源 |
+| `TSProto.tb_coarser` | 关系表严格少于 T1，对三类问题仍可靠且完整 | D1 的合法执行 |
+| `TSProto.sd_qc_complete`、`TSProto.sd_silent` | SD 只回答 Q-CROSS | D1 的合法执行 |
+| `TSProto.alpha_legal`、`TSProto.alpha_sd`、`TSProto.entry_sd`、`TSProto.alpha_t1` | TD-α 保证的系统，每条执行合法、SD 安全且没有 Q-END | GuarR，或 `decideAlpha` 为 Guaranteed |
+
+## 异构候选 TD-Σ v0.1（TDS31–TDS40）
+
+见 [`td-sigma-v0.1.md`](td-sigma-v0.1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSCand.SDSig_emb`、`TSCand.sysSig_emb`、`TSCand.transfer` | SD_Σ 在 ι_i 上就是 SD_i；成员的安全定理原样迁移到 P_Σ | — |
+| `TSCand.rfc_safe`、`TSCand.ps_safe` | 两个 RFC 读法在共同接受处边界相同；作为消息读方共同接受唯一 | 全部 Profile 对 |
+| `TSCand.compose_safe`、`TSCand.rfc_backend_safe` | 写出类落在后端忠实闭包内即不走私；合规写出接 RFC 后端安全 | — |
+| `TSCand.dev_is_pair`、`TSCand.dev_refuted` | 偏差后端的系统就是配对系统；nginx 前端接 CL.0 偏差后端时安全谓词不成立 | 已有见证 |
+| `TSCand.brw_safe`、`TSCand.brw_of_pair` | 浏览器的允许请求序列上，后端读出转发序列的前缀；配对安全推出浏览器系统安全 | 后端只对 POST 之外的方法忽略正文；`br_ok`；允许的非 Cors fetch |
+| `TSCand.time_safe`、`TSCand.h2_safe`、`TSCand.resp_safe`、`TSCand.tda_safe` | Expect 时机、HTTP/2 降级、响应经代理、TD-α 语言对各自的安全定理 | 服务器不跳过最终响应；按数据长度写 Content-Length；序列化闸门；GuarR |
+| `TSCand.sd_t1`、`TSCand.tdb_t1`、`TSCand.tda_t1` | SD 载体、TD-β、TD-α 与 T1 的对应 | D1 的合法执行 |
+| `TSCand.tda_v1_safe` | TD-α v1.0 判定为 Guaranteed 时，得到 L_alpha 上的 GuarR 与原生 SysSafe | `decideAlpha` 的证据 |
+| `TSCand.sigma_nonuniform` | SD_Σ 不是常值 | — |
 
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
@@ -2785,6 +2868,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `MachWit.wit_cfg`、`MachWit.mach_run` | 前提可以同时成立；分三段到达的带 trailer 的 chunked 请求有结束的运行 | 语义实例的见证：字段值解析与后处理都是为见证写的，不是 C 函数 |
 | `HapObs.hstage_progress`、`HapObs.hstage_kind` | 没有结束也没有出错时有下一次调用；等待、出错、继续三者互斥 | `StageTotal`；`StageFun` |
 | `HapWit.mute_ok`、`HapWit.mute_empty` | 从不给出结果的阶段也满足 `StagesOk`，所以覆盖性要单独证明 | — |
+
+## 具体实现验证 IV-III-B2（IV111–IV120）
+
+见 [`iv-hap-v3.md`](iv-hap-v3.md)。这些文件不加载 fv-http 的参考解析器、手写模型与候选。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Verif_data.body_parse_msg_data` | `h1_parse_msg_data` 的一次调用是 `HStage` 的有限步；写回的状态与剩余长度是这几步的，`body_len` 是累计长度模 2^64。成功时返回的字节数与交付的正文也是这几步的；错误时返回 0，真实交付不作承诺；缓冲区上限时返回 0，正文不变 | 六个被调函数的规范（H8k8）；请求的定长或 chunked 正文；部分正确性 |
+| `Verif_chunks.body_parse_msg_chunks`、`Verif_chunk.body_parse_chunk` | 多个 chunk、单个 chunk 的同样结论 | 同上 |
+| `Verif_size.body_parse_chunk_size`、`Verif_buf.body_crlf` | 在可以回绕的缓冲区上，size 行与 CRLF 的返回值满足 `SizeRet`、`CrlfRet` | 前者：`b_slow_realign_ofs` 的规范 |
+| `HapBodyObs.run_ready`、`HapBodyObs.run_fits`、`BodyObs.data_pre` | 正文合同对请求的要求由此前的运行推出 | `StagesOk`、`HeadFit` |
+| `BodyObs.data_run`、`BodyObs.data_done` | 调用之后仍是同一请求的运行，字节账目与不变式保持，错误是最终的；读完时交付的内容就是正文 | 同上 |
+| `MachObs.mach_fit`、`MachObs.mach_ready` | 头部标签机不会同时留下定长与 chunked 标志，数值放得进 C 的字段 | `mcfg_ok`（H8k1） |
+| `BodyObs.ends_ok`、`BodyObs.ends_err`、`BodyObs.ends_limit` | 三种结束各有实例 | 语义实例，头部阶段是为见证写的 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

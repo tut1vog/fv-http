@@ -1,0 +1,106 @@
+{
+ "schema": "td-updates/1",
+ "note": "TD-α v1.0 冻结之后的登记更新（docs/td-updates-v1.md）。冻结清单与 evidence/td/alpha.json 的 claims_status 保持冻结时的状态，这里登记之后的变化；当前状态以本表的 after 为准。before 是更新前的状态，after 是更新后的状态，NONE 表示原来没有登记。来源 source 是 docs/lr-v4.md 第 8 节的建议编号，ruling 是研究负责人 2026-12-23 的裁决。",
+ "updates": [
+  {
+   "id": "TU-01",
+   "source": "LE-01",
+   "ruling": "ACCEPTED_WITH_SCOPE",
+   "target": "TO-05",
+   "before": "PARTIAL",
+   "after": "DONE",
+   "text": "可续算的最粗观察是 LRAbs.obs：joint 加一条合并规则",
+   "scope": "D1 上的合法执行；Q-CROSS 与 Q-END 合起来；续接包括读与写；观察要能给出剩余字节数（lr-v4.md 第 4 节的空间 C）。「最小」指信息序下最粗，不指存储或计算量最小",
+   "remaining": "不是最小的 Profile。只比较双方都可用的续读时，最粗的观察不存在（LRAbs.no_coarsest）；只要求一个目标时的规范形没有计算；组件 Profile 的独立建立、跨组件转发的组合与历史机制的解释都没有解决",
+   "refs": [
+    "LRAbs.obs_exact",
+    "LRAbs.obs_coarsest",
+    "LRAbs.joint_not_coarsest",
+    "docs/lr-v4.md"
+   ]
+  },
+  {
+   "id": "TU-02",
+   "source": "LE-02",
+   "ruling": "ACCEPTED",
+   "target": "CS-38",
+   "before": "OPEN",
+   "after": "PROVED",
+   "text": "Parted 的完整元组（第几条、写方长度、读方认定长度）可由执行记录恢复",
+   "scope": "写方没有空报文（WOk），读方 Valid 且 Tight；定理陈述的是无状态读方，带状态读方先由 TDAlphaDef.fix_input 化归",
+   "remaining": "拒绝与关闭的区别、Q-CROSS 与报文来源仍不能由这个元组得到；v1.0 的定义、入口与输出不变",
+   "refs": [
+    "LRAbs.parted_tuple",
+    "TDAlphaDef.fix_input",
+    "docs/lr-v4.md"
+   ]
+  },
+  {
+   "id": "TU-03",
+   "source": "LE-03",
+   "ruling": "ACCEPTED_WITH_SCOPE",
+   "target": "TD-α 的覆盖",
+   "before": "NONE",
+   "after": "PROVED",
+   "text": "RFC 语言合同的写方条件不能再放宽：与全部合同读方都安全的写方，恰是只写 RFC 报文的写方",
+   "scope": "现有合同形式（一个报文集合）；读方遍历全部 Valid、Tight 且满足 Reads RfcMsg 的无状态读方；两个目标；写方 WOk，写出的总长不是 1 字节。一般语言 M 另需 Lang M、Code M 与可判定的成员关系",
+   "remaining": "不排除其他合同形式：带状态条件的合同、相关约束、异构合同族。固定较小的读方集合时，写方条件可能更宽",
+   "refs": [
+    "LRAbs.rfc_maximal",
+    "LRAbs.writes_maximal",
+    "LRAbs.one_byte_free",
+    "docs/lr-v4.md"
+   ]
+  },
+  {
+   "id": "TU-04",
+   "source": "LE-04",
+   "ruling": "ACCEPTED",
+   "target": "TD-α 的定位",
+   "before": "NONE",
+   "after": "POSITION",
+   "text": "TD-α 定位为单向保证：给出保证则系统安全，未决不表示不安全；不要求为它证明完备",
+   "scope": "依据是可靠性本身不需要完备性。TD-α 的可靠性另由 TDAlphaEntry.decideAlpha_sound 证明，不依赖这一条",
+   "remaining": "单向定位不增加覆盖，已登记的不完备性照旧",
+   "refs": [
+    "LRAbs.sound_enough",
+    "TDAlphaEntry.decideAlpha_sound",
+    "docs/lr-v4.md"
+   ]
+  },
+  {
+   "id": "TU-05",
+   "source": "LE-07",
+   "ruling": "ACCEPTED_AS_SUFFICIENT",
+   "target": "TD 候选的 Grounded（RS-01 由 JD 登记）",
+   "before": "NONE",
+   "after": "METHOD",
+   "text": "逐步检查局部完备，是证明没有假告警的一种充分方法",
+   "scope": "目标由观察决定；沿系统的全部运行逐步检查",
+   "remaining": "逆命题不成立：检查失败不能推出存在假告警。它不是 TD 候选的必要条件，也不是准入条件。TD-α 没有「不安全」一值，不用这一方法",
+   "refs": [
+    "LRAbs.local_propeq",
+    "LRAbs.alarm_blame",
+    "LRAbs.grounded_not_local",
+    "docs/lr-v4.md"
+   ]
+  },
+  {
+   "id": "TU-06",
+   "source": "LE-08",
+   "ruling": "REJECTED_AND_WITHDRAWN",
+   "target": "积压没有上界时两个目标的判定性（T0-6、RS-05 由 JD 登记）",
+   "before": "NONE",
+   "after": "OPEN",
+   "text": "积压上界是目前已证明的充分条件；没有上界时 Q-CROSS、Q-END 的判定性未决",
+   "scope": "已证明的部分：控制有限、事件按长度给出、只看积压不超过 b 的执行；用到系统本身时，还须证明系统的积压从不超过 b",
+   "remaining": "没有算法，也没有不可判定的证明；状态无限不等于不可判定。LR 原来「无界时不要寻找统一算法」的建议已撤回，TD 不以它限制候选。这与合同成立性的判定（CS-11）是两个问题",
+   "refs": [
+    "LRAbs.bounded_decides",
+    "LRAbs.sd_decides_all",
+    "LRAbs.obs_many",
+    "docs/lr-v4.md"
+   ]
+  }
+ ]
+}

@@ -27,8 +27,11 @@ import json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td-sigma"
-FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations"]
+FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01"]
 REPORT = "docs/td-sigma-v1.md"
+REPORT2 = "docs/td-sigma-ii-a-v1.md"
+REPORT3 = "docs/td-sigma-v0.1.md"
+CAND = "theories/TSCand.v"
 TEMPLATE = f"{DIR}/theory-template.md"
 EVAL = "docs/eval-final.md"
 BENCH = "evidence/eval/benchmark.json"
@@ -59,31 +62,66 @@ def read(p):
         return f.read()
 
 
+KINDS = "Theorem|Lemma|Corollary|Proposition|Definition|Fixpoint|Record|Inductive|Example|Class"
+THMS = "Theorem|Lemma|Corollary|Proposition"
+REF = re.compile(r"([A-Z]\w*)\.(?:([A-Z]\w*)\.)?(\w+)")
+
+
 def is_rocq(r):
-    return re.fullmatch(r"[A-Z]\w*\.\w+", r) is not None and not os.path.exists(os.path.join(REPO, r))
+    return REF.fullmatch(r) is not None and not os.path.exists(os.path.join(REPO, r))
+
+
+def scope(m, sub):
+    """The text of theories/m.v in which a name of m (sub None) or of its
+    submodule sub is declared: the top level without nested modules, or the
+    body of Module sub."""
+    p = f"theories/{m}.v"
+    if not os.path.isfile(os.path.join(REPO, p)):
+        return None
+    t = read(p)
+    if sub is None:
+        return re.sub(r"^\s*Module\s+(?!Type\b)(\w+)\b[^.]*\.\s*$.*?^\s*End\s+\1\s*\.", "", t, flags=re.S | re.M)
+    b = re.search(rf"^\s*Module\s+{re.escape(sub)}\b[^.]*\.\s*$(.*?)^\s*End\s+{re.escape(sub)}\s*\.", t, re.S | re.M)
+    return b.group(1) if b else None
+
+
+def declared(r, kinds):
+    m = REF.fullmatch(r)
+    if not m:
+        return False
+    t = scope(m[1], m[2])
+    return t is not None and re.search(rf"\b({kinds})\s+{re.escape(m[3])}\b", t) is not None
 
 
 def known(r):
-    """A definition Module.name of theories/, or a file of the repository."""
-    if m := re.fullmatch(r"([A-Z]\w*)\.(\w+)", r):
-        p = f"theories/{m[1]}.v"
-        if os.path.isfile(os.path.join(REPO, p)):
-            kinds = "Theorem|Lemma|Corollary|Proposition|Definition|Fixpoint|Record|Inductive|Example|Class"
-            return re.search(rf"\b({kinds})\s+{re.escape(m[2])}\b", read(p)) is not None
+    """A definition Module.name or Module.Sub.name of theories/, or a file of the repository."""
+    if REF.fullmatch(r) and os.path.isfile(os.path.join(REPO, f"theories/{REF.fullmatch(r)[1]}.v")):
+        return declared(r, KINDS)
     return os.path.exists(os.path.join(REPO, r))
 
 
 def is_theorem(r):
-    m = re.fullmatch(r"([A-Z]\w*)\.(\w+)", r)
-    if not m or not os.path.isfile(os.path.join(REPO, f"theories/{m[1]}.v")):
-        return False
-    return re.search(rf"\b(Theorem|Lemma|Corollary|Proposition)\s+{re.escape(m[2])}\b",
-                     read(f"theories/{m[1]}.v")) is not None
+    return declared(r, THMS)
 
 
 def load():
     reg = {n: json.loads(read(f"{DIR}/{n}.json")) for n in FILES}
-    return reg, read(TEMPLATE), read(REPORT)
+    return reg, read(TEMPLATE), read(REPORT), read(REPORT2), read(REPORT3)
+
+
+def constructors(path, name):
+    """The constructors of Inductive name in path."""
+    m = re.search(rf"\bInductive {name}\s*:=(.*?)\.\s", read(path), re.S)
+    if not m:
+        return []
+    body = re.sub(r"\(\*.*?\*\)", "", m[1], flags=re.S)
+    return re.findall(r"\|\s*(\w+)", body)
+
+
+def proof_text(path, name):
+    """The statement and proof of a theorem of path, up to its Qed."""
+    m = re.search(rf"\b(?:{THMS})\s+{re.escape(name)}\b(.*?)\bQed\.", read(path), re.S)
+    return m[1] if m else ""
 
 
 def matrix():
@@ -100,10 +138,10 @@ def counts(rows, ph):
             "judged": c(10, "✓"), "conditional": c(11, "✓"), "independent": c(12, "✓")}
 
 
-def check(reg, template, report):
+def check(reg, template, report, report2="", report3=""):
     errs = []
     err = errs.append
-    ch, th, hc, lv, rl, ob = (reg[n] for n in FILES)
+    ch, th, hc, lv, rl, ob, ia, v1 = (reg[n] for n in FILES)
     md = ch.get("minimum_description", {})
     classes = [c["id"] if isinstance(c, dict) else c for c in md.get("classes", [])]
     quants = md.get("quantifiers", [])
@@ -319,6 +357,16 @@ def check(reg, template, report):
         if who in o.get("depends_on", []):
             err(f"{who}: depends on itself")
         refs(who, o.get("refs", []))
+        st = o.get("status")
+        among(who, st, ob.get("statuses", ["OPEN"]), "obligation status")
+        res = o.get("resolution")
+        if st != "OPEN":
+            if not isinstance(res, dict) or not res.get("text"):
+                err(f"{who}: {st} needs a resolution")
+            else:
+                refs(f"{who} resolution", res.get("refs", []))
+                if st == "PROVED" and not any(is_theorem(x) for x in res.get("refs", [])):
+                    err(f"{who}: PROVED needs a Rocq theorem in its resolution")
 
     # historical correspondence
     rows, main = matrix()
@@ -360,13 +408,319 @@ def check(reg, template, report):
     for s in hc.get("sources", []):
         refs("historical-correspondence sources", [s])
 
+    # TD-Σ-II-A
+    TASKS2 = [f"TDS{i}" for i in range(11, 21)]
+    FIXES = [f"TDS-F{i:02d}" for i in range(1, 11)]
+    if [t.get("id") for t in ia.get("tasks", [])] != TASKS2:
+        err("ii-a: the tasks are not TDS11 .. TDS20")
+    if [t.get("id") for t in ia.get("review_fixes", [])] != FIXES:
+        err("ii-a: the review fixes are not TDS-F01 .. TDS-F10")
+    for t in ia.get("tasks", []) + ia.get("review_fixes", []):
+        if t.get("status") != "DONE":
+            err(f"ii-a: {t.get('id')} is not DONE")
+        refs(f"ii-a {t.get('id')}", t.get("refs", []), need=True)
+    for p in ia.get("propositions", []):
+        who = f"ii-a {p.get('id')}"
+        among(who, p.get("status"), ["PROVED", "OPEN", "REFUTED"], "proposition status")
+        refs(who, p.get("refs", []))
+        if p.get("status") == "PROVED" and not any(is_theorem(x) for x in p.get("refs", [])):
+            err(f"{who}: PROVED needs a Rocq theorem")
+    if sorted(p.get("id") for p in ia.get("propositions", [])) != ["Σ-A", "Σ-B", "Σ-C"]:
+        err("ii-a: the propositions are not Σ-A, Σ-B, Σ-C")
+    pr = ia.get("prototype", {})
+    among("ii-a prototype", [pr.get("carrier", {}).get("asset")] + [m.get("asset") for m in pr.get("members", [])]
+          + [m.get("asset") for m in pr.get("external", [])], TH, "theory")
+    for m in [pr.get("carrier", {}), pr.get("applicable", {})] + pr.get("members", []) + pr.get("questions", []):
+        refs("ii-a prototype", [m.get("ref")] if m.get("ref") else [], need=True)
+    qs = [q.get("id") for q in pr.get("questions", [])]
+    rs = ia.get("recoverability_statuses", [])
+    cells = set()
+    for c in ia.get("recoverability", []):
+        who = f"ii-a recoverability {c.get('asset')} {c.get('question')}"
+        if (c.get("asset"), c.get("question")) in cells:
+            err(f"{who}: the cell is registered twice")
+        among(who, c.get("asset"), TH, "theory")
+        among(who, c.get("question"), qs, "prototype question")
+        cells.add((c.get("asset"), c.get("question")))
+        for k in ["by_says", "by_observation"]:
+            e = c.get(k, {})
+            among(f"{who} {k}", e.get("status"), rs, "recoverability status")
+            refs(f"{who} {k}", e.get("refs", []))
+            if e.get("status") in ("ANSWERS", "EXPRESSIBLE", "NOT_RECOVERABLE") and not any(is_theorem(x) for x in e.get("refs", [])):
+                err(f"{who} {k}: {e.get('status')} needs a Rocq theorem")
+    for m in pr.get("members", []):
+        for q in qs:
+            if (m.get("asset"), q) not in cells:
+                err(f"ii-a recoverability: {m.get('asset')} {q} is missing")
+    cmp_ids = [c.get("id") for c in ia.get("comparison", [])]
+    if cmp_ids != [f"CMP-{i:02d}" for i in range(1, len(cmp_ids) + 1)] or not cmp_ids:
+        err(f"ii-a: the comparisons are not CMP-01 .. CMP-NN in order: {cmp_ids}")
+    for k in ia.get("comparison_results", []):
+        if k not in [c.get("result") for c in ia.get("comparison", [])]:
+            err(f"ii-a: no comparison has the result {k}")
+    for c in ia.get("comparison", []):
+        among(f"ii-a {c.get('id')}", c.get("result"), ia.get("comparison_results", []), "comparison result")
+        refs(f"ii-a {c.get('id')}", c.get("refs", []), need=True)
+        if not any(is_theorem(x) for x in c.get("refs", [])):
+            err(f"ii-a {c.get('id')}: a comparison needs a Rocq theorem")
+    for b in ia.get("bridge", []):
+        who = f"ii-a {b.get('id')}"
+        among(who, b.get("status"), ia.get("bridge_statuses", []), "bridge status")
+        refs(who, b.get("refs", []))
+        if b.get("status") in ("PROVED", "REFUTED") and not any(is_theorem(x) for x in b.get("refs", [])):
+            err(f"{who}: {b.get('status')} needs a Rocq theorem")
+        if b.get("status") == "OPEN" and b.get("obligation") not in OB:
+            err(f"{who}: OPEN needs a registered obligation")
+    for c in ia.get("contributions", []):
+        among(f"ii-a {c.get('id')}", c.get("status"), ia.get("contribution_statuses", []), "contribution status")
+        refs(f"ii-a {c.get('id')}", c.get("refs", []), need=c.get("status") != "NOT_ACHIEVED")
+    for x in ia.get("external_tools", []):
+        among(f"ii-a {x.get('id')}", x.get("status"), ["NOT_REVIEWED", "REVIEWED", "MERGED"], "external tool status")
+    among("ii-a decision", ia.get("decision", {}).get("next", []), OB, "obligation")
+    ext = {n for x in ia.get("external_tools", []) if x.get("status") != "MERGED" for n in x.get("names", [])}
+    def nodep(o, path):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k != "external_tools":
+                    nodep(v, f"{path}.{k}")
+        elif isinstance(o, list):
+            for v in o:
+                nodep(v, path)
+        elif isinstance(o, str) and o in ext:
+            err(f"{path}: {o} is an unmerged external tool; name it only in external_tools")
+    for n in FILES:
+        nodep(reg[n], n)
+    for i in TASKS2 + FIXES + [p.get("id") for p in ia.get("propositions", [])] + \
+             [c.get("id") for k in ["comparison", "contributions", "external_tools", "bridge"] for c in ia.get(k, [])] + \
+             [o for o in ia.get("decision", {}).get("next", [])]:
+        if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report2):
+            err(f"{REPORT2}: does not name {i}")
+
+    # TD-Σ v0.1
+    TASKS3 = [f"TDS{i}" for i in range(31, 41)]
+    WITHDRAWN = [f"TDS{i}" for i in range(21, 31)]
+    if [t.get("id") for t in v1.get("tasks", [])] != TASKS3:
+        err("v01: the tasks are not TDS31 .. TDS40")
+    for t in v1.get("tasks", []):
+        if t.get("status") != "DONE":
+            err(f"v01: {t.get('id')} is not DONE")
+        refs(f"v01 {t.get('id')}", t.get("refs", []), need=True)
+    if v1.get("withdrawn", {}).get("ids") != WITHDRAWN:
+        err("v01: the withdrawn tasks are not TDS21 .. TDS30")
+    for t in ia.get("tasks", []) + v1.get("tasks", []):
+        if t.get("id") in WITHDRAWN:
+            err(f"v01: {t.get('id')} is withdrawn and cannot be a task")
+    full = [x["theory_id"] for x in theories if x.get("asset_class") == "FULL_THEORY"]
+    roles = v1.get("roles", [])
+    mems = v1.get("members", [])
+    MEM = {}
+    for m in mems:
+        if m.get("id") in MEM:
+            err(f"v01 member {m.get('id')}: registered twice")
+        MEM[m.get("id")] = m
+    ctors = constructors(CAND, "mem")
+    if sorted(MEM) != sorted(ctors) or not ctors:
+        err(f"v01: the members {sorted(MEM)} are not the constructors of TSCand.mem {sorted(ctors)}")
+    rv = [r.get("theory") for r in v1.get("review", [])]
+    if sorted(rv) != sorted(full) or len(set(rv)) != len(rv):
+        err("v01: the review does not cover each full local theory exactly once")
+    for r in v1.get("review", []):
+        who = f"v01 review {r.get('theory')}"
+        if not r.get("roles"):
+            err(f"{who}: no role")
+        among(who, r.get("roles", []), roles, "role")
+        if not r.get("reason", "").strip():
+            err(f"{who}: no reason")
+        k = r.get("member")
+        if k is not None:
+            if k not in MEM:
+                err(f"{who}: {k} is not a member")
+            elif MEM[k].get("theory") != r.get("theory"):
+                err(f"{who}: the member {k} belongs to {MEM[k].get('theory')}")
+            if "PROFILE_SUBSPACE" not in r.get("roles", []):
+                err(f"{who}: a member needs the role PROFILE_SUBSPACE")
+    reviewed = {r.get("member") for r in v1.get("review", [])}
+    for k in MEM:
+        if k not in reviewed:
+            err(f"v01 member {k}: no review names it")
+    cd = v1.get("candidate", {})
+    for k in ["index", "profile", "system", "interface", "safety", "union_profile", "union_system", "union_safety"]:
+        if not cd.get(k) or not known(cd[k]):
+            err(f"v01 candidate {k}: {cd.get(k)}: no such definition")
+    for r in cd.get("embedding", []) + [cd.get("nonuniform", "")]:
+        if not is_theorem(r):
+            err(f"v01 candidate: {r} is not a Rocq theorem")
+    if cd.get("composition") != "UNDEFINED":
+        err("v01 candidate: composition across members must stay UNDEFINED")
+    modes = v1.get("embed_modes", [])
+    for k, m in MEM.items():
+        who = f"v01 member {k}"
+        among(who, m.get("theory"), full, "full local theory")
+        for f in ["profile", "system"]:
+            e = m.get(f, {})
+            if not e.get("type", "").strip() or not e.get("text", "").strip():
+                err(f"{who} {f}: needs type and text")
+            refs(f"{who} {f}", e.get("refs", []), need=True)
+        sd = m.get("sd", {})
+        refs(f"{who} sd", [sd.get("ref")] if sd.get("ref") else [], need=True)
+        for f in ["object", "scope", "difference"]:
+            if not sd.get(f, "").strip():
+                err(f"{who} sd: {f} is missing")
+        if not m.get("embedded"):
+            err(f"{who}: no embedded result")
+        for e in m.get("embedded", []):
+            r = e.get("ref", "")
+            if not r.startswith("TSCand.") or not is_theorem(r):
+                err(f"{who}: {r} is not a theorem of TSCand")
+                continue
+            among(f"{who} {r}", e.get("mode"), modes, "embedding mode")
+            refs(f"{who} {r}", e.get("from", []), need=e.get("mode") in ("DIRECT", "RESTATED", "COMPOSED", "WITNESS"))
+            body = proof_text(CAND, r.split(".", 1)[1])
+            for x in e.get("from", []):
+                if x not in body:
+                    err(f"{who} {r}: the proof does not use {x}")
+        # TDS-F11: the semantic layer of the elements
+        la = m.get("layer", {})
+        among(f"{who} layer", [la.get("profile")] + la.get("parts", []), list(v1.get("layers", {})), "semantic layer")
+        if not la.get("parts") or not la.get("text", "").strip():
+            err(f"{who} layer: needs parts and text")
+        # TDS-F12: the common questions SD_i answers
+        al = m.get("alignment", {})
+        among(f"{who} alignment", al.get("level"), ["COMPONENT", "EXECUTION", "SYSTEM"], "level")
+        if not al.get("native_property", "").strip():
+            err(f"{who} alignment: native_property is missing")
+        if not al.get("targets"):
+            err(f"{who} alignment: no target")
+        for g in al.get("targets", []):
+            w = f"{who} alignment {g.get('target')}"
+            among(w, g.get("target"), [t.get("id") for t in v1.get("common_targets", [])], "common question")
+            among(w, g.get("direction"), list(v1.get("directions", {})), "direction")
+            if not g.get("assumptions", "").strip():
+                err(f"{w}: assumptions is missing")
+            if g.get("evidence") == "OPEN":
+                if g.get("direction") != "NONE":
+                    err(f"{w}: {g.get('direction')} needs a theorem or definition, not OPEN")
+            else:
+                refs(w, [g["evidence"]] if g.get("evidence") else [], need=True)
+        for f in ["missing", "tasks"]:
+            if not m.get(f) or not all(isinstance(x, str) and x.strip() for x in m[f]):
+                err(f"{who}: {f} is empty")
+    for c in v1.get("correspondences", []):
+        who = f"v01 {c.get('id')}"
+        among(who, [c.get("a"), c.get("b")], list(MEM), "member")
+        if not is_theorem(c.get("ref", "")) or not c.get("ref", "").startswith("TSCand."):
+            err(f"{who}: {c.get('ref')} is not a theorem of TSCand")
+    cs = v1.get("capability_statuses", {})
+    HCS = {c["id"]: c for c in hcs if "id" in c}
+    cap = [c.get("id") for c in v1.get("capability", [])]
+    if sorted(cap) != sorted(HCS) or len(set(cap)) != len(cap):
+        err("v01: the capability register does not cover each historical class exactly once")
+    for c in v1.get("capability", []):
+        who = f"v01 capability {c.get('id')}"
+        among(who, c.get("members", []), list(MEM), "member")
+        ev = c.get("evidence", {})
+        for d, e in [(d, c.get(d)) for d in ["formal", "connected", "explained", "independent"]] + \
+                    [(d, ev.get(d)) for d in ["historical", "candidate"]]:
+            if not isinstance(e, dict):
+                err(f"{who}: {d} is missing")
+                continue
+            among(f"{who} {d}", e.get("status"), cs.get(d, []), f"{d} status")
+            refs(f"{who} {d}", e.get("refs", []) + ([e["ref"]] if e.get("ref") else []))
+        f, n, x = c.get("formal", {}), c.get("connected", {}), c.get("explained", {})
+        if f.get("status") in ("REPRESENTED", "PARTIAL") and not any(r.startswith("TSCand.") for r in f.get("refs", [])):
+            err(f"{who} formal: {f.get('status')} needs a definition of TSCand")
+        # TDS-F14: what is cited belongs to the members named here
+        own = [k for k in c.get("members", []) if k in MEM]
+        thms = {e.get("ref") for k in own for e in MEM[k].get("embedded", [])} | \
+               {x2.get("ref") for x2 in v1.get("correspondences", []) if x2.get("a") in own}
+        sds = {MEM[k].get("sd", {}).get("ref") for k in own}
+        if not own:
+            err(f"{who}: no member")
+        for r in f.get("refs", []):
+            if r not in sds:
+                err(f"{who} formal: {r} is not the safety predicate of a member named here")
+        for d, e in [("connected", n), ("explained", x)]:
+            for r in e.get("refs", []):
+                if r not in thms:
+                    err(f"{who} {d}: {r} is not a theorem or correspondence of a member named here")
+        for e, ok in [(n, ("CONNECTED",)), (x, ("EXPLAINED", "PARTIAL"))]:
+            if e.get("status") in ok and not any(r.startswith("TSCand.") and is_theorem(r) for r in e.get("refs", [])):
+                err(f"{who}: {e.get('status')} needs a theorem of TSCand")
+        if x.get("status") in ("EXPLAINED", "PARTIAL") and n.get("status") != "CONNECTED":
+            err(f"{who}: explained without being connected to the candidate")
+        if n.get("status") == "CONNECTED" and f.get("status") == "NOT_REPRESENTED":
+            err(f"{who}: connected without a formal representation")
+        bs = x.get("basis", [])
+        among(f"{who} basis", bs, list(v1.get("basis_kinds", {})), "basis kind")
+        explains = {"MODEL_EXPLANATION", "CONDITIONAL_EXPLANATION"} & set(bs)
+        if not bs or len(set(bs)) != len(bs) or ("NO_EXPLANATION" in bs) != (x.get("status") == "NOT_EXPLAINED") or \
+           ("NO_EXPLANATION" in bs and len(bs) > 1):
+            err(f"{who}: the basis {bs} does not fit {x.get('status')}")
+        if explains and not x.get("target", "").strip():
+            err(f"{who}: an explanation names what it explains")
+        cand = ev.get("candidate", {})
+        if ("EVIDENCE_LINKED" in bs or cand.get("status") == "LINKED") and not (
+                "EVIDENCE_LINKED" in bs and cand.get("status") == "LINKED" and
+                any(not is_rocq(r) for r in cand.get("refs", []))):
+            err(f"{who}: linked evidence needs a record of the candidate's own")
+        if x.get("status") == "EXPLAINED" and not (explains and "EVIDENCE_LINKED" in bs):
+            err(f"{who}: EXPLAINED needs an explanation and linked evidence, not a guarantee alone")
+        h3 = HCS.get(c.get("id"), {}).get("levels", {}).get("H3", {}).get("status")
+        if ev.get("historical", {}).get("inherited_h3") != h3:
+            err(f"{who} evidence: inherited_h3 is not the registered H3 {h3} (no rescoring)")
+        if c.get("independent", {}).get("status") != "PENDING" and not EVALS:
+            err(f"{who} independent: only PENDING without a registered independent evaluation")
+    ADOPT = [f"LE-{i:02d}" for i in range(9, 18)] + ["LE-19"]
+    if [a.get("id") for a in v1.get("adoptions", [])] != ADOPT:
+        err(f"v01: the adoptions are not {', '.join(ADOPT)}")
+    for a in v1.get("adoptions", []):
+        who = f"v01 {a.get('id')}"
+        if a.get("status") != "ADOPTED":
+            err(f"{who}: not ADOPTED")
+        for f in ["object", "text", "source", "use"]:
+            if not a.get(f, "").strip():
+                err(f"{who}: {f} is missing")
+        refs(who, a.get("refs", []))
+        for r in a.get("refs", []):
+            if not r.startswith("LR") or not is_theorem(r):
+                err(f"{who}: {r} is not an existing LR theorem (an adoption brings no new proof)")
+    among("v01 later", v1.get("later", []), OB, "obligation")
+    # TDS-F15
+    FIX3 = [f"TDS-F{i}" for i in range(11, 16)]
+    if [t.get("id") for t in v1.get("review_fixes", [])] != FIX3:
+        err("v01: the review fixes are not TDS-F11 .. TDS-F15")
+    for t in v1.get("review_fixes", []):
+        if t.get("status") != "DONE":
+            err(f"v01: {t.get('id')} is not DONE")
+        refs(f"v01 {t.get('id')}", t.get("refs", []), need=True)
+    cq = v1.get("core_questions", [])
+    if [q.get("id") for q in cq] != ["TD-Q1", "TD-Q2", "TD-Q3"] or not all(q.get("answer", "").strip() for q in cq):
+        err("v01: the core questions are not TD-Q1 .. TD-Q3, each answered")
+    ag = v1.get("admission_gaps", {})
+    want = [f"C{i}" for i in range(1, 11)] + ["ET-VERDICT", "ET-EXPLAIN", "EVIDENCE", "FREEZE"]
+    if [g.get("id") for g in ag.get("items", [])] != want:
+        err(f"v01: the admission gaps are not {', '.join(want)}")
+    for g in ag.get("items", []):
+        among(f"v01 gap {g.get('id')}", g.get("status"), ag.get("statuses", []), "gap status")
+        if g.get("status") != "READY" and not g.get("gap", "").strip():
+            err(f"v01 gap {g.get('id')}: no gap is stated")
+        if re.search(r"\bSO-\d+", g.get("gap", "")):
+            err(f"v01 gap {g.get('id')}: a research obligation is not an admission requirement")
+    for i in FIX3 + [q.get("id") for q in cq] + want + [t.get("id") for t in v1.get("common_targets", [])]:
+        if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report3):
+            err(f"{REPORT3}: does not name {i}")
+    for i in TASKS3 + WITHDRAWN[:1] + list(MEM) + [c.get("id") for c in v1.get("correspondences", [])] + \
+             cap + [a.get("id") for a in v1.get("adoptions", [])] + v1.get("later", []):
+        if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report3):
+            err(f"{REPORT3}: does not name {i}")
+
     # Σ-P1: case ids only in the historical correspondence
     for n in FILES:
         if n == "historical-correspondence":
             continue
         for m in sorted(set(CASE.findall(json.dumps(reg[n], ensure_ascii=False)))):
             err(f"{n}.json: names the case {m}")
-    for name, text in [(REPORT, report), (TEMPLATE, template)]:
+    for name, text in [(REPORT, report), (TEMPLATE, template), (REPORT2, report2), (REPORT3, report3)]:
         for m in sorted(set(CASE.findall(text))):
             err(f"{name}: names the case {m}")
 
@@ -414,8 +768,8 @@ def summary(reg):
 
 
 def main():
-    reg, template, report = load()
-    errs = check(reg, template, report)
+    reg, template, report, report2, report3 = load()
+    errs = check(reg, template, report, report2, report3)
     if "--report" in sys.argv:
         print("\n".join(summary(reg)))
     for e in errs:

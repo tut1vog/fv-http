@@ -15,6 +15,7 @@ PIN = {
     "include/haproxy/buf.h":    None,
     "include/haproxy/intops.h": None,
     "src/http.c":               None,
+    "src/h1_htx.c":             None,
 }
 PINS_FILE = os.path.join(os.path.dirname(__file__), "upstream.sha256")
 
@@ -24,6 +25,7 @@ DEFS = [
     ("include/haproxy/intops.h", "static inline int hex2i(int c)"),
     ("include/haproxy/buf.h", "static inline char *b_orig(const struct buffer *b)"),
     ("include/haproxy/buf.h", "static inline char *b_wrap(const struct buffer *b)"),
+    ("include/haproxy/buf.h", "static inline size_t b_data(const struct buffer *b)"),
     ("include/haproxy/buf.h", "static inline size_t __b_peek_ofs(const struct buffer *b, size_t ofs)"),
     ("include/haproxy/buf.h", "static inline char *__b_peek(const struct buffer *b, size_t ofs)"),
     ("include/haproxy/buf.h", "static inline size_t b_peek_ofs(const struct buffer *b, size_t ofs)"),
@@ -31,6 +33,9 @@ DEFS = [
     ("include/haproxy/h1.h", "static inline int h1_skip_chunk_crlf(const struct buffer *buf, int start, int stop)"),
     ("include/haproxy/h1.h", "static forceinline ssize_t h1_parse_chunk_ext(const char *end, ssize_t ridx)"),
     ("include/haproxy/h1.h", "static inline int h1_parse_chunk_size(struct buffer *buf, int start, int stop, uint64_t *res)"),
+    ("src/h1_htx.c", "static size_t h1_parse_chunk(struct h1m *h1m, struct htx **dsthtx,"),
+    ("src/h1_htx.c", "static size_t h1_parse_msg_chunks(struct h1m *h1m, struct htx **dsthtx,"),
+    ("src/h1_htx.c", "size_t h1_parse_msg_data(struct h1m *h1m, struct htx **dsthtx,"),
 ]
 
 # Mode "clen": the Content-Length parser and the table it reads.

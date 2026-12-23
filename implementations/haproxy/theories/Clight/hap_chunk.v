@@ -80,34 +80,66 @@ Definition ___compcert_va_int64 : ident := $"__compcert_va_int64".
 Definition _area : ident := $"area".
 Definition _avail : ident := $"avail".
 Definition _b : ident := $"b".
+Definition _b_data : ident := $"b_data".
 Definition _b_orig : ident := $"b_orig".
 Definition _b_peek : ident := $"b_peek".
 Definition _b_peek_ofs : ident := $"b_peek_ofs".
 Definition _b_slow_realign_ofs : ident := $"b_slow_realign_ofs".
 Definition _b_wrap : ident := $"b_wrap".
 Definition _backslash : ident := $"backslash".
+Definition _body_len : ident := $"body_len".
 Definition _buf : ident := $"buf".
+Definition _buf_room_for_htx_data : ident := $"buf_room_for_htx_data".
 Definition _buffer : ident := $"buffer".
 Definition _bws : ident := $"bws".
 Definition _bytes : ident := $"bytes".
 Definition _c : ident := $"c".
+Definition _chksz : ident := $"chksz".
 Definition _chunk : ident := $"chunk".
+Definition _curr_len : ident := $"curr_len".
 Definition _data : ident := $"data".
+Definition _dsthtx : ident := $"dsthtx".
 Definition _end : ident := $"end".
+Definition _end_addr : ident := $"end_addr".
 Definition _equal : ident := $"equal".
+Definition _err_code : ident := $"err_code".
+Definition _err_pos : ident := $"err_pos".
+Definition _err_state : ident := $"err_state".
 Definition _error : ident := $"error".
 Definition _ext : ident := $"ext".
+Definition _first : ident := $"first".
+Definition _flags : ident := $"flags".
+Definition _flags_addr : ident := $"flags_addr".
+Definition _h1_copy_msg_data : ident := $"h1_copy_msg_data".
+Definition _h1_parse_chunk : ident := $"h1_parse_chunk".
 Definition _h1_parse_chunk_ext : ident := $"h1_parse_chunk_ext".
 Definition _h1_parse_chunk_size : ident := $"h1_parse_chunk_size".
+Definition _h1_parse_full_contig_chunks : ident := $"h1_parse_full_contig_chunks".
+Definition _h1_parse_msg_chunks : ident := $"h1_parse_msg_chunks".
+Definition _h1_parse_msg_data : ident := $"h1_parse_msg_data".
 Definition _h1_skip_chunk_crlf : ident := $"h1_skip_chunk_crlf".
+Definition _h1m : ident := $"h1m".
+Definition _h1m__1 : ident := $"h1m__1".
 Definition _hap_keep_parse_chunk_ext : ident := $"hap_keep_parse_chunk_ext".
 Definition _hap_keep_parse_chunk_size : ident := $"hap_keep_parse_chunk_size".
 Definition _hap_keep_skip_chunk_crlf : ident := $"hap_keep_skip_chunk_crlf".
+Definition _hdrs_data : ident := $"hdrs_data".
 Definition _head : ident := $"head".
+Definition _head_addr : ident := $"head_addr".
 Definition _hex2i : ident := $"hex2i".
 Definition _http_char_classes : ident := $"http_char_classes".
+Definition _htx : ident := $"htx".
+Definition _htx_blk : ident := $"htx_blk".
+Definition _htx_set_eom : ident := $"htx_set_eom".
+Definition _htx_used_space : ident := $"htx_used_space".
+Definition _htxbuf : ident := $"htxbuf".
+Definition _info : ident := $"info".
+Definition _lmax : ident := $"lmax".
 Definition _main : ident := $"main".
+Definition _max : ident := $"max".
 Definition _need_more : ident := $"need_more".
+Definition _new_chunk : ident := $"new_chunk".
+Definition _next : ident := $"next".
 Definition _ofs : ident := $"ofs".
 Definition _out : ident := $"out".
 Definition _ptr : ident := $"ptr".
@@ -117,10 +149,17 @@ Definition _restart : ident := $"restart".
 Definition _ret : ident := $"ret".
 Definition _ridx : ident := $"ridx".
 Definition _size : ident := $"size".
+Definition _srcbuf : ident := $"srcbuf".
 Definition _start : ident := $"start".
+Definition _state : ident := $"state".
 Definition _stop : ident := $"stop".
+Definition _sz : ident := $"sz".
+Definition _tail : ident := $"tail".
+Definition _tail_addr : ident := $"tail_addr".
 Definition _token : ident := $"token".
+Definition _total : ident := $"total".
 Definition _trash : ident := $"trash".
+Definition _used : ident := $"used".
 Definition _wraps : ident := $"wraps".
 Definition _t'1 : ident := 128%positive.
 Definition _t'10 : ident := 137%positive.
@@ -330,6 +369,21 @@ Definition f_b_wrap := {|
           (Tstruct _buffer noattr)) _size tulong))
     (Sreturn (Some (Ebinop Oadd (Etempvar _t'1 (tptr tschar))
                      (Etempvar _t'2 tulong) (tptr tschar))))))
+|}.
+
+Definition f_b_data := {|
+  fn_return := tulong;
+  fn_callconv := cc_default;
+  fn_params := ((_b, (tptr (Tstruct _buffer noattr))) :: nil);
+  fn_vars := nil;
+  fn_temps := ((_t'1, tulong) :: nil);
+  fn_body :=
+(Ssequence
+  (Sset _t'1
+    (Efield
+      (Ederef (Etempvar _b (tptr (Tstruct _buffer noattr)))
+        (Tstruct _buffer noattr)) _data tulong))
+  (Sreturn (Some (Etempvar _t'1 tulong))))
 |}.
 
 Definition f___b_peek_ofs := {|
@@ -1391,6 +1445,899 @@ Definition f_h1_parse_chunk_size := {|
                                                      tlong) tlong))))))))))))))))))))
 |}.
 
+Definition f_h1_parse_chunk := {|
+  fn_return := tulong;
+  fn_callconv := cc_default;
+  fn_params := ((_h1m__1, (tptr (Tstruct _h1m noattr))) ::
+                (_dsthtx, (tptr (tptr (Tstruct _htx noattr)))) ::
+                (_srcbuf, (tptr (Tstruct _buffer noattr))) ::
+                (_ofs, tulong) :: (_max, (tptr tulong)) ::
+                (_htxbuf, (tptr (Tstruct _buffer noattr))) :: nil);
+  fn_vars := ((_chksz, tulong) :: nil);
+  fn_temps := ((_sz, tulong) :: (_used, tulong) :: (_lmax, tulong) ::
+               (_total, tulong) :: (_ret, tint) :: (_t'11, tint) ::
+               (_t'10, tint) :: (_t'9, tulong) :: (_t'8, tint) ::
+               (_t'7, tulong) :: (_t'6, tuint) :: (_t'5, tulong) ::
+               (_t'4, tulong) :: (_t'3, tint) :: (_t'2, tulong) ::
+               (_t'1, tuint) :: (_t'26, (tptr (Tstruct _htx noattr))) ::
+               (_t'25, tulong) :: (_t'24, (tptr (Tstruct _htx noattr))) ::
+               (_t'23, tulong) :: (_t'22, tulong) :: (_t'21, tulong) ::
+               (_t'20, tulong) :: (_t'19, tulong) :: (_t'18, tulong) ::
+               (_t'17, tulong) :: (_t'16, tuchar) :: (_t'15, tuint) ::
+               (_t'14, (tptr (Tstruct _htx noattr))) ::
+               (_t'13, (tptr (Tstruct _htx noattr))) :: (_t'12, tuchar) ::
+               nil);
+  fn_body :=
+(Ssequence
+  (Sset _total (Ecast (Econst_int (Int.repr 0) tint) tulong))
+  (Ssequence
+    (Sset _ret (Econst_int (Int.repr 0) tint))
+    (Ssequence
+      (Sset _lmax (Ederef (Etempvar _max (tptr tulong)) tulong))
+      (Ssequence
+        (Ssequence
+          (Sset _t'16
+            (Efield
+              (Ederef (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                (Tstruct _h1m noattr)) _state tuchar))
+          (Sswitch (Etempvar _t'16 tuchar)
+            (LScons (Some 27)
+              (Ssequence
+                (Slabel _new_chunk Sskip)
+                (Ssequence
+                  (Ssequence
+                    (Ssequence
+                      (Sset _t'26
+                        (Ederef
+                          (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr))))
+                          (tptr (Tstruct _htx noattr))))
+                      (Scall (Some _t'1)
+                        (Evar _htx_used_space (Tfunction
+                                                ((tptr (Tstruct _htx noattr)) ::
+                                                 nil) tuint cc_default))
+                        ((Etempvar _t'26 (tptr (Tstruct _htx noattr))) ::
+                         nil)))
+                    (Sset _used (Ecast (Etempvar _t'1 tuint) tulong)))
+                  (Ssequence
+                    (Ssequence
+                      (Ssequence
+                        (Scall (Some _t'2)
+                          (Evar _b_data (Tfunction
+                                          ((tptr (Tstruct _buffer noattr)) ::
+                                           nil) tulong cc_default))
+                          ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                           nil))
+                        (Sifthenelse (Ebinop Oeq (Etempvar _t'2 tulong)
+                                       (Etempvar _ofs tulong) tint)
+                          (Sset _t'3 (Econst_int (Int.repr 1) tint))
+                          (Sset _t'3
+                            (Ecast
+                              (Ebinop Ole (Etempvar _lmax tulong)
+                                (Esizeof (Tstruct _htx_blk noattr) tulong)
+                                tint) tbool))))
+                      (Sifthenelse (Etempvar _t'3 tint) Sbreak Sskip))
+                    (Ssequence
+                      (Ssequence
+                        (Scall (Some _t'4)
+                          (Evar _b_data (Tfunction
+                                          ((tptr (Tstruct _buffer noattr)) ::
+                                           nil) tulong cc_default))
+                          ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                           nil))
+                        (Sset _sz
+                          (Ebinop Osub (Etempvar _t'4 tulong)
+                            (Etempvar _ofs tulong) tulong)))
+                      (Ssequence
+                        (Ssequence
+                          (Sset _t'25
+                            (Efield
+                              (Ederef
+                                (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                (Tstruct _h1m noattr)) _curr_len tulong))
+                          (Sifthenelse (Ebinop Ogt (Etempvar _sz tulong)
+                                         (Etempvar _t'25 tulong) tint)
+                            (Sset _sz
+                              (Efield
+                                (Ederef
+                                  (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                  (Tstruct _h1m noattr)) _curr_len tulong))
+                            Sskip))
+                        (Ssequence
+                          (Ssequence
+                            (Scall (Some _t'5)
+                              (Evar _h1_copy_msg_data (Tfunction
+                                                        ((tptr (tptr (Tstruct _htx noattr))) ::
+                                                         (tptr (Tstruct _buffer noattr)) ::
+                                                         tulong :: tulong ::
+                                                         tulong ::
+                                                         (tptr (Tstruct _buffer noattr)) ::
+                                                         tint :: nil) tulong
+                                                        cc_default))
+                              ((Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr)))) ::
+                               (Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                               (Etempvar _ofs tulong) ::
+                               (Etempvar _sz tulong) ::
+                               (Etempvar _lmax tulong) ::
+                               (Etempvar _htxbuf (tptr (Tstruct _buffer noattr))) ::
+                               (Econst_int (Int.repr 4) tint) :: nil))
+                            (Sset _sz (Etempvar _t'5 tulong)))
+                          (Ssequence
+                            (Ssequence
+                              (Ssequence
+                                (Sset _t'24
+                                  (Ederef
+                                    (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr))))
+                                    (tptr (Tstruct _htx noattr))))
+                                (Scall (Some _t'6)
+                                  (Evar _htx_used_space (Tfunction
+                                                          ((tptr (Tstruct _htx noattr)) ::
+                                                           nil) tuint
+                                                          cc_default))
+                                  ((Etempvar _t'24 (tptr (Tstruct _htx noattr))) ::
+                                   nil)))
+                              (Sset _lmax
+                                (Ebinop Osub (Etempvar _lmax tulong)
+                                  (Ebinop Osub (Etempvar _t'6 tuint)
+                                    (Etempvar _used tulong) tulong) tulong)))
+                            (Ssequence
+                              (Sset _ofs
+                                (Ebinop Oadd (Etempvar _ofs tulong)
+                                  (Etempvar _sz tulong) tulong))
+                              (Ssequence
+                                (Sset _total
+                                  (Ebinop Oadd (Etempvar _total tulong)
+                                    (Etempvar _sz tulong) tulong))
+                                (Ssequence
+                                  (Ssequence
+                                    (Sset _t'23
+                                      (Efield
+                                        (Ederef
+                                          (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                          (Tstruct _h1m noattr)) _curr_len
+                                        tulong))
+                                    (Sassign
+                                      (Efield
+                                        (Ederef
+                                          (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                          (Tstruct _h1m noattr)) _curr_len
+                                        tulong)
+                                      (Ebinop Osub (Etempvar _t'23 tulong)
+                                        (Etempvar _sz tulong) tulong)))
+                                  (Ssequence
+                                    (Ssequence
+                                      (Sset _t'22
+                                        (Efield
+                                          (Ederef
+                                            (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                            (Tstruct _h1m noattr)) _curr_len
+                                          tulong))
+                                      (Sifthenelse (Etempvar _t'22 tulong)
+                                        Sbreak
+                                        Sskip))
+                                    (Sassign
+                                      (Efield
+                                        (Ederef
+                                          (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                          (Tstruct _h1m noattr)) _state
+                                        tuchar)
+                                      (Econst_int (Int.repr 28) tint)))))))))))))
+              (LScons (Some 28)
+                (Ssequence
+                  (Ssequence
+                    (Ssequence
+                      (Scall (Some _t'7)
+                        (Evar _b_data (Tfunction
+                                        ((tptr (Tstruct _buffer noattr)) ::
+                                         nil) tulong cc_default))
+                        ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                         nil))
+                      (Scall (Some _t'8)
+                        (Evar _h1_skip_chunk_crlf (Tfunction
+                                                    ((tptr (Tstruct _buffer noattr)) ::
+                                                     tint :: tint :: nil)
+                                                    tint cc_default))
+                        ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                         (Etempvar _ofs tulong) :: (Etempvar _t'7 tulong) ::
+                         nil)))
+                    (Sset _ret (Etempvar _t'8 tint)))
+                  (Ssequence
+                    (Sifthenelse (Ebinop Ole (Etempvar _ret tint)
+                                   (Econst_int (Int.repr 0) tint) tint)
+                      Sbreak
+                      Sskip)
+                    (Ssequence
+                      (Sset _ofs
+                        (Ebinop Oadd (Etempvar _ofs tulong)
+                          (Etempvar _ret tint) tulong))
+                      (Ssequence
+                        (Sset _total
+                          (Ebinop Oadd (Etempvar _total tulong)
+                            (Etempvar _ret tint) tulong))
+                        (Ssequence
+                          (Sassign
+                            (Efield
+                              (Ederef
+                                (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                (Tstruct _h1m noattr)) _state tuchar)
+                            (Econst_int (Int.repr 26) tint))
+                          Sbreak)))))
+                (LScons (Some 26)
+                  (Ssequence
+                    (Ssequence
+                      (Ssequence
+                        (Scall (Some _t'9)
+                          (Evar _b_data (Tfunction
+                                          ((tptr (Tstruct _buffer noattr)) ::
+                                           nil) tulong cc_default))
+                          ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                           nil))
+                        (Scall (Some _t'10)
+                          (Evar _h1_parse_chunk_size (Tfunction
+                                                       ((tptr (Tstruct _buffer noattr)) ::
+                                                        tint :: tint ::
+                                                        (tptr tulong) :: nil)
+                                                       tint cc_default))
+                          ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                           (Etempvar _ofs tulong) ::
+                           (Etempvar _t'9 tulong) ::
+                           (Eaddrof (Evar _chksz tulong) (tptr tulong)) ::
+                           nil)))
+                      (Sset _ret (Etempvar _t'10 tint)))
+                    (Ssequence
+                      (Sifthenelse (Ebinop Ole (Etempvar _ret tint)
+                                     (Econst_int (Int.repr 0) tint) tint)
+                        Sbreak
+                        Sskip)
+                      (Ssequence
+                        (Ssequence
+                          (Ssequence
+                            (Sset _t'21 (Evar _chksz tulong))
+                            (Sifthenelse (Eunop Onotbool
+                                           (Etempvar _t'21 tulong) tint)
+                              (Sset _t'11
+                                (Ecast (Econst_int (Int.repr 29) tint) tint))
+                              (Sset _t'11
+                                (Ecast (Econst_int (Int.repr 27) tint) tint))))
+                          (Sassign
+                            (Efield
+                              (Ederef
+                                (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                (Tstruct _h1m noattr)) _state tuchar)
+                            (Etempvar _t'11 tint)))
+                        (Ssequence
+                          (Ssequence
+                            (Sset _t'20 (Evar _chksz tulong))
+                            (Sassign
+                              (Efield
+                                (Ederef
+                                  (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                  (Tstruct _h1m noattr)) _curr_len tulong)
+                              (Etempvar _t'20 tulong)))
+                          (Ssequence
+                            (Ssequence
+                              (Sset _t'18
+                                (Efield
+                                  (Ederef
+                                    (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                    (Tstruct _h1m noattr)) _body_len tulong))
+                              (Ssequence
+                                (Sset _t'19 (Evar _chksz tulong))
+                                (Sassign
+                                  (Efield
+                                    (Ederef
+                                      (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                      (Tstruct _h1m noattr)) _body_len
+                                    tulong)
+                                  (Ebinop Oadd (Etempvar _t'18 tulong)
+                                    (Etempvar _t'19 tulong) tulong))))
+                            (Ssequence
+                              (Sset _ofs
+                                (Ebinop Oadd (Etempvar _ofs tulong)
+                                  (Etempvar _ret tint) tulong))
+                              (Ssequence
+                                (Sset _total
+                                  (Ebinop Oadd (Etempvar _total tulong)
+                                    (Etempvar _ret tint) tulong))
+                                (Ssequence
+                                  (Ssequence
+                                    (Sset _t'17
+                                      (Efield
+                                        (Ederef
+                                          (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                          (Tstruct _h1m noattr)) _curr_len
+                                        tulong))
+                                    (Sifthenelse (Etempvar _t'17 tulong)
+                                      (Ssequence
+                                        (Sassign
+                                          (Efield
+                                            (Ederef
+                                              (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                              (Tstruct _h1m noattr)) _state
+                                            tuchar)
+                                          (Econst_int (Int.repr 27) tint))
+                                        (Sgoto _new_chunk))
+                                      Sskip))
+                                  (Ssequence
+                                    (Sassign
+                                      (Efield
+                                        (Ederef
+                                          (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                          (Tstruct _h1m noattr)) _state
+                                        tuchar)
+                                      (Econst_int (Int.repr 29) tint))
+                                    Sbreak)))))))))
+                  (LScons None
+                    (Ssequence
+                      (Sset _ret
+                        (Eunop Oneg (Econst_int (Int.repr 1) tint) tint))
+                      Sbreak)
+                    LSnil))))))
+        (Ssequence
+          (Sifthenelse (Ebinop Olt (Etempvar _ret tint)
+                         (Econst_int (Int.repr 0) tint) tint)
+            (Ssequence
+              (Ssequence
+                (Sset _t'13
+                  (Ederef
+                    (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr))))
+                    (tptr (Tstruct _htx noattr))))
+                (Ssequence
+                  (Sset _t'14
+                    (Ederef
+                      (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr))))
+                      (tptr (Tstruct _htx noattr))))
+                  (Ssequence
+                    (Sset _t'15
+                      (Efield
+                        (Ederef (Etempvar _t'14 (tptr (Tstruct _htx noattr)))
+                          (Tstruct _htx noattr)) _flags tuint))
+                    (Sassign
+                      (Efield
+                        (Ederef (Etempvar _t'13 (tptr (Tstruct _htx noattr)))
+                          (Tstruct _htx noattr)) _flags tuint)
+                      (Ebinop Oor (Etempvar _t'15 tuint)
+                        (Econst_int (Int.repr 1) tint) tuint)))))
+              (Ssequence
+                (Ssequence
+                  (Sset _t'12
+                    (Efield
+                      (Ederef (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                        (Tstruct _h1m noattr)) _state tuchar))
+                  (Sassign
+                    (Efield
+                      (Ederef (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                        (Tstruct _h1m noattr)) _err_state tint)
+                    (Etempvar _t'12 tuchar)))
+                (Ssequence
+                  (Sassign
+                    (Efield
+                      (Ederef (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                        (Tstruct _h1m noattr)) _err_pos tint)
+                    (Etempvar _ofs tulong))
+                  (Sset _total (Ecast (Econst_int (Int.repr 0) tint) tulong)))))
+            Sskip)
+          (Ssequence
+            (Sassign (Ederef (Etempvar _max (tptr tulong)) tulong)
+              (Etempvar _lmax tulong))
+            (Sreturn (Some (Etempvar _total tulong)))))))))
+|}.
+
+Definition f_h1_parse_msg_chunks := {|
+  fn_return := tulong;
+  fn_callconv := cc_default;
+  fn_params := ((_h1m__1, (tptr (Tstruct _h1m noattr))) ::
+                (_dsthtx, (tptr (tptr (Tstruct _htx noattr)))) ::
+                (_srcbuf, (tptr (Tstruct _buffer noattr))) ::
+                (_ofs, tulong) :: (_max, tulong) ::
+                (_htxbuf, (tptr (Tstruct _buffer noattr))) :: nil);
+  fn_vars := ((_max, tulong) :: nil);
+  fn_temps := ((_ret, tulong) :: (_total, tulong) :: (_t'7, tint) ::
+               (_t'6, tulong) :: (_t'5, tint) :: (_t'4, tulong) ::
+               (_t'3, tint) :: (_t'2, tulong) :: (_t'1, tulong) ::
+               (_t'14, tuint) :: (_t'13, (tptr (Tstruct _htx noattr))) ::
+               (_t'12, tuchar) :: (_t'11, tuchar) :: (_t'10, tuchar) ::
+               (_t'9, tuint) :: (_t'8, (tptr (Tstruct _htx noattr))) :: nil);
+  fn_body :=
+(Ssequence
+  (Sassign (Evar _max tulong) (Etempvar _max tulong))
+  (Ssequence
+    (Sset _total (Ecast (Econst_int (Int.repr 0) tint) tulong))
+    (Ssequence
+      (Sloop
+        (Ssequence
+          (Ssequence
+            (Scall (Some _t'1)
+              (Evar _b_data (Tfunction
+                              ((tptr (Tstruct _buffer noattr)) :: nil) tulong
+                              cc_default))
+              ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) :: nil))
+            (Sifthenelse (Ebinop Olt (Etempvar _ofs tulong)
+                           (Etempvar _t'1 tulong) tint)
+              Sskip
+              Sbreak))
+          (Ssequence
+            (Sset _ret (Ecast (Econst_int (Int.repr 0) tint) tulong))
+            (Ssequence
+              (Ssequence
+                (Sset _t'12
+                  (Efield
+                    (Ederef (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                      (Tstruct _h1m noattr)) _state tuchar))
+                (Sifthenelse (Ebinop Oeq (Etempvar _t'12 tuchar)
+                               (Econst_int (Int.repr 26) tint) tint)
+                  (Ssequence
+                    (Ssequence
+                      (Scall (Some _t'2)
+                        (Evar _h1_parse_full_contig_chunks (Tfunction
+                                                             ((tptr (Tstruct _h1m noattr)) ::
+                                                              (tptr (tptr (Tstruct _htx noattr))) ::
+                                                              (tptr (Tstruct _buffer noattr)) ::
+                                                              tulong ::
+                                                              (tptr tulong) ::
+                                                              (tptr (Tstruct _buffer noattr)) ::
+                                                              nil) tulong
+                                                             cc_default))
+                        ((Etempvar _h1m__1 (tptr (Tstruct _h1m noattr))) ::
+                         (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr)))) ::
+                         (Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                         (Etempvar _ofs tulong) ::
+                         (Eaddrof (Evar _max tulong) (tptr tulong)) ::
+                         (Etempvar _htxbuf (tptr (Tstruct _buffer noattr))) ::
+                         nil))
+                      (Sset _ret (Etempvar _t'2 tulong)))
+                    (Ssequence
+                      (Ssequence
+                        (Sifthenelse (Eunop Onotbool (Etempvar _ret tulong)
+                                       tint)
+                          (Ssequence
+                            (Sset _t'13
+                              (Ederef
+                                (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr))))
+                                (tptr (Tstruct _htx noattr))))
+                            (Ssequence
+                              (Sset _t'14
+                                (Efield
+                                  (Ederef
+                                    (Etempvar _t'13 (tptr (Tstruct _htx noattr)))
+                                    (Tstruct _htx noattr)) _flags tuint))
+                              (Sset _t'3
+                                (Ecast
+                                  (Ebinop Oand (Etempvar _t'14 tuint)
+                                    (Econst_int (Int.repr 1) tint) tuint)
+                                  tbool))))
+                          (Sset _t'3 (Econst_int (Int.repr 0) tint)))
+                        (Sifthenelse (Etempvar _t'3 tint)
+                          (Ssequence
+                            (Sset _total
+                              (Ecast (Econst_int (Int.repr 0) tint) tulong))
+                            Sbreak)
+                          Sskip))
+                      (Ssequence
+                        (Sset _total
+                          (Ebinop Oadd (Etempvar _total tulong)
+                            (Etempvar _ret tulong) tulong))
+                        (Ssequence
+                          (Sset _ofs
+                            (Ebinop Oadd (Etempvar _ofs tulong)
+                              (Etempvar _ret tulong) tulong))
+                          (Sset _ret
+                            (Ecast (Econst_int (Int.repr 0) tint) tulong))))))
+                  Sskip))
+              (Ssequence
+                (Ssequence
+                  (Ssequence
+                    (Sset _t'11
+                      (Efield
+                        (Ederef
+                          (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                          (Tstruct _h1m noattr)) _state tuchar))
+                    (Sifthenelse (Ebinop Olt (Etempvar _t'11 tuchar)
+                                   (Econst_int (Int.repr 29) tint) tint)
+                      (Ssequence
+                        (Scall (Some _t'6)
+                          (Evar _b_data (Tfunction
+                                          ((tptr (Tstruct _buffer noattr)) ::
+                                           nil) tulong cc_default))
+                          ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                           nil))
+                        (Sset _t'5
+                          (Ecast
+                            (Ebinop Olt (Etempvar _ofs tulong)
+                              (Etempvar _t'6 tulong) tint) tbool)))
+                      (Sset _t'5 (Econst_int (Int.repr 0) tint))))
+                  (Sifthenelse (Etempvar _t'5 tint)
+                    (Ssequence
+                      (Ssequence
+                        (Scall (Some _t'4)
+                          (Evar _h1_parse_chunk (Tfunction
+                                                  ((tptr (Tstruct _h1m noattr)) ::
+                                                   (tptr (tptr (Tstruct _htx noattr))) ::
+                                                   (tptr (Tstruct _buffer noattr)) ::
+                                                   tulong :: (tptr tulong) ::
+                                                   (tptr (Tstruct _buffer noattr)) ::
+                                                   nil) tulong cc_default))
+                          ((Etempvar _h1m__1 (tptr (Tstruct _h1m noattr))) ::
+                           (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr)))) ::
+                           (Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                           (Etempvar _ofs tulong) ::
+                           (Eaddrof (Evar _max tulong) (tptr tulong)) ::
+                           (Etempvar _htxbuf (tptr (Tstruct _buffer noattr))) ::
+                           nil))
+                        (Sset _ret (Etempvar _t'4 tulong)))
+                      (Ssequence
+                        (Sset _total
+                          (Ebinop Oadd (Etempvar _total tulong)
+                            (Etempvar _ret tulong) tulong))
+                        (Sset _ofs
+                          (Ebinop Oadd (Etempvar _ofs tulong)
+                            (Etempvar _ret tulong) tulong))))
+                    Sskip))
+                (Ssequence
+                  (Sifthenelse (Eunop Onotbool (Etempvar _ret tulong) tint)
+                    (Sset _t'7 (Econst_int (Int.repr 1) tint))
+                    (Ssequence
+                      (Sset _t'10
+                        (Efield
+                          (Ederef
+                            (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                            (Tstruct _h1m noattr)) _state tuchar))
+                      (Sset _t'7
+                        (Ecast
+                          (Ebinop One (Etempvar _t'10 tuchar)
+                            (Econst_int (Int.repr 26) tint) tint) tbool))))
+                  (Sifthenelse (Etempvar _t'7 tint)
+                    (Ssequence
+                      (Ssequence
+                        (Sset _t'8
+                          (Ederef
+                            (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr))))
+                            (tptr (Tstruct _htx noattr))))
+                        (Ssequence
+                          (Sset _t'9
+                            (Efield
+                              (Ederef
+                                (Etempvar _t'8 (tptr (Tstruct _htx noattr)))
+                                (Tstruct _htx noattr)) _flags tuint))
+                          (Sifthenelse (Ebinop Oand (Etempvar _t'9 tuint)
+                                         (Econst_int (Int.repr 1) tint)
+                                         tuint)
+                            (Sset _total
+                              (Ecast (Econst_int (Int.repr 0) tint) tulong))
+                            Sskip)))
+                      Sbreak)
+                    Sskip))))))
+        Sskip)
+      (Sreturn (Some (Etempvar _total tulong))))))
+|}.
+
+Definition f_h1_parse_msg_data := {|
+  fn_return := tulong;
+  fn_callconv := cc_default;
+  fn_params := ((_h1m__1, (tptr (Tstruct _h1m noattr))) ::
+                (_dsthtx, (tptr (tptr (Tstruct _htx noattr)))) ::
+                (_srcbuf, (tptr (Tstruct _buffer noattr))) ::
+                (_ofs, tulong) :: (_max, tulong) ::
+                (_htxbuf, (tptr (Tstruct _buffer noattr))) :: nil);
+  fn_vars := nil;
+  fn_temps := ((_sz, tulong) :: (_total, tulong) :: (_t'11, tulong) ::
+               (_t'10, tint) :: (_t'9, tulong) :: (_t'8, tulong) ::
+               (_t'7, tint) :: (_t'6, tint) :: (_t'5, tint) ::
+               (_t'4, tulong) :: (_t'3, tulong) :: (_t'2, tulong) ::
+               (_t'1, tulong) :: (_t'26, tulong) :: (_t'25, tulong) ::
+               (_t'24, (tptr (Tstruct _htx noattr))) :: (_t'23, tulong) ::
+               (_t'22, tuchar) :: (_t'21, tuint) ::
+               (_t'20, (tptr (Tstruct _htx noattr))) ::
+               (_t'19, (tptr (Tstruct _htx noattr))) :: (_t'18, tuchar) ::
+               (_t'17, (tptr (Tstruct _htx noattr))) :: (_t'16, tuchar) ::
+               (_t'15, tulong) :: (_t'14, tuint) :: (_t'13, tuint) ::
+               (_t'12, tuint) :: nil);
+  fn_body :=
+(Ssequence
+  (Sset _total (Ecast (Econst_int (Int.repr 0) tint) tulong))
+  (Ssequence
+    (Ssequence
+      (Scall (Some _t'1)
+        (Evar _b_data (Tfunction ((tptr (Tstruct _buffer noattr)) :: nil)
+                        tulong cc_default))
+        ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) :: nil))
+      (Sifthenelse (Ebinop Oeq (Etempvar _t'1 tulong) (Etempvar _ofs tulong)
+                     tint)
+        (Sreturn (Some (Econst_int (Int.repr 0) tint)))
+        Sskip))
+    (Ssequence
+      (Ssequence
+        (Sset _t'12
+          (Efield
+            (Ederef (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+              (Tstruct _h1m noattr)) _flags tuint))
+        (Sifthenelse (Ebinop Oand (Etempvar _t'12 tuint)
+                       (Econst_int (Int.repr 1) tint) tuint)
+          (Ssequence
+            (Ssequence
+              (Scall (Some _t'2)
+                (Evar _b_data (Tfunction
+                                ((tptr (Tstruct _buffer noattr)) :: nil)
+                                tulong cc_default))
+                ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) :: nil))
+              (Sset _sz
+                (Ebinop Osub (Etempvar _t'2 tulong) (Etempvar _ofs tulong)
+                  tulong)))
+            (Ssequence
+              (Ssequence
+                (Sset _t'26
+                  (Efield
+                    (Ederef (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                      (Tstruct _h1m noattr)) _curr_len tulong))
+                (Sifthenelse (Ebinop Ogt (Etempvar _sz tulong)
+                               (Etempvar _t'26 tulong) tint)
+                  (Sset _sz
+                    (Efield
+                      (Ederef (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                        (Tstruct _h1m noattr)) _curr_len tulong))
+                  Sskip))
+              (Ssequence
+                (Ssequence
+                  (Scall (Some _t'3)
+                    (Evar _h1_copy_msg_data (Tfunction
+                                              ((tptr (tptr (Tstruct _htx noattr))) ::
+                                               (tptr (Tstruct _buffer noattr)) ::
+                                               tulong :: tulong :: tulong ::
+                                               (tptr (Tstruct _buffer noattr)) ::
+                                               tint :: nil) tulong
+                                              cc_default))
+                    ((Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr)))) ::
+                     (Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                     (Etempvar _ofs tulong) :: (Etempvar _sz tulong) ::
+                     (Etempvar _max tulong) ::
+                     (Etempvar _htxbuf (tptr (Tstruct _buffer noattr))) ::
+                     (Econst_int (Int.repr 4) tint) :: nil))
+                  (Sset _sz (Etempvar _t'3 tulong)))
+                (Ssequence
+                  (Ssequence
+                    (Sset _t'25
+                      (Efield
+                        (Ederef
+                          (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                          (Tstruct _h1m noattr)) _curr_len tulong))
+                    (Sassign
+                      (Efield
+                        (Ederef
+                          (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                          (Tstruct _h1m noattr)) _curr_len tulong)
+                      (Ebinop Osub (Etempvar _t'25 tulong)
+                        (Etempvar _sz tulong) tulong)))
+                  (Ssequence
+                    (Sset _total
+                      (Ebinop Oadd (Etempvar _total tulong)
+                        (Etempvar _sz tulong) tulong))
+                    (Ssequence
+                      (Sset _t'23
+                        (Efield
+                          (Ederef
+                            (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                            (Tstruct _h1m noattr)) _curr_len tulong))
+                      (Sifthenelse (Eunop Onotbool (Etempvar _t'23 tulong)
+                                     tint)
+                        (Ssequence
+                          (Sassign
+                            (Efield
+                              (Ederef
+                                (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                (Tstruct _h1m noattr)) _state tuchar)
+                            (Econst_int (Int.repr 30) tint))
+                          (Ssequence
+                            (Sset _t'24
+                              (Ederef
+                                (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr))))
+                                (tptr (Tstruct _htx noattr))))
+                            (Scall None
+                              (Evar _htx_set_eom (Tfunction
+                                                   ((tptr (Tstruct _htx noattr)) ::
+                                                    nil) tint cc_default))
+                              ((Etempvar _t'24 (tptr (Tstruct _htx noattr))) ::
+                               nil))))
+                        Sskip)))))))
+          (Ssequence
+            (Sset _t'13
+              (Efield
+                (Ederef (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                  (Tstruct _h1m noattr)) _flags tuint))
+            (Sifthenelse (Ebinop Oand (Etempvar _t'13 tuint)
+                           (Econst_int (Int.repr 2) tint) tuint)
+              (Ssequence
+                (Ssequence
+                  (Scall (Some _t'4)
+                    (Evar _h1_parse_msg_chunks (Tfunction
+                                                 ((tptr (Tstruct _h1m noattr)) ::
+                                                  (tptr (tptr (Tstruct _htx noattr))) ::
+                                                  (tptr (Tstruct _buffer noattr)) ::
+                                                  tulong :: tulong ::
+                                                  (tptr (Tstruct _buffer noattr)) ::
+                                                  nil) tulong cc_default))
+                    ((Etempvar _h1m__1 (tptr (Tstruct _h1m noattr))) ::
+                     (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr)))) ::
+                     (Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                     (Etempvar _ofs tulong) :: (Etempvar _max tulong) ::
+                     (Etempvar _htxbuf (tptr (Tstruct _buffer noattr))) ::
+                     nil))
+                  (Sset _sz (Etempvar _t'4 tulong)))
+                (Ssequence
+                  (Ssequence
+                    (Ssequence
+                      (Ssequence
+                        (Sifthenelse (Eunop Onotbool (Etempvar _sz tulong)
+                                       tint)
+                          (Sset _t'5
+                            (Ecast
+                              (Eunop Onotbool (Etempvar _ofs tulong) tint)
+                              tbool))
+                          (Sset _t'5 (Econst_int (Int.repr 0) tint)))
+                        (Sifthenelse (Etempvar _t'5 tint)
+                          (Ssequence
+                            (Sset _t'22
+                              (Efield
+                                (Ederef
+                                  (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                  (Tstruct _h1m noattr)) _state tuchar))
+                            (Sset _t'6
+                              (Ecast
+                                (Ebinop Oeq (Etempvar _t'22 tuchar)
+                                  (Econst_int (Int.repr 26) tint) tint)
+                                tbool)))
+                          (Sset _t'6 (Econst_int (Int.repr 0) tint))))
+                      (Sifthenelse (Etempvar _t'6 tint)
+                        (Ssequence
+                          (Scall (Some _t'8)
+                            (Evar _buf_room_for_htx_data (Tfunction
+                                                           ((tptr (Tstruct _buffer noattr)) ::
+                                                            nil) tulong
+                                                           cc_default))
+                            ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                             nil))
+                          (Sset _t'7
+                            (Ecast
+                              (Eunop Onotbool (Etempvar _t'8 tulong) tint)
+                              tbool)))
+                        (Sset _t'7 (Econst_int (Int.repr 0) tint))))
+                    (Sifthenelse (Etempvar _t'7 tint)
+                      (Ssequence
+                        (Ssequence
+                          (Sset _t'19
+                            (Ederef
+                              (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr))))
+                              (tptr (Tstruct _htx noattr))))
+                          (Ssequence
+                            (Sset _t'20
+                              (Ederef
+                                (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr))))
+                                (tptr (Tstruct _htx noattr))))
+                            (Ssequence
+                              (Sset _t'21
+                                (Efield
+                                  (Ederef
+                                    (Etempvar _t'20 (tptr (Tstruct _htx noattr)))
+                                    (Tstruct _htx noattr)) _flags tuint))
+                              (Sassign
+                                (Efield
+                                  (Ederef
+                                    (Etempvar _t'19 (tptr (Tstruct _htx noattr)))
+                                    (Tstruct _htx noattr)) _flags tuint)
+                                (Ebinop Oor (Etempvar _t'21 tuint)
+                                  (Econst_int (Int.repr 1) tint) tuint)))))
+                        (Ssequence
+                          (Ssequence
+                            (Sset _t'18
+                              (Efield
+                                (Ederef
+                                  (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                  (Tstruct _h1m noattr)) _state tuchar))
+                            (Sassign
+                              (Efield
+                                (Ederef
+                                  (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                  (Tstruct _h1m noattr)) _err_state tint)
+                              (Etempvar _t'18 tuchar)))
+                          (Ssequence
+                            (Sassign
+                              (Efield
+                                (Ederef
+                                  (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                  (Tstruct _h1m noattr)) _err_pos tint)
+                              (Etempvar _ofs tulong))
+                            (Sreturn (Some (Econst_int (Int.repr 0) tint))))))
+                      Sskip))
+                  (Sset _total
+                    (Ebinop Oadd (Etempvar _total tulong)
+                      (Etempvar _sz tulong) tulong))))
+              (Ssequence
+                (Sset _t'14
+                  (Efield
+                    (Ederef (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                      (Tstruct _h1m noattr)) _flags tuint))
+                (Sifthenelse (Ebinop Oand (Etempvar _t'14 tuint)
+                               (Econst_int (Int.repr 256) tint) tuint)
+                  (Ssequence
+                    (Sassign
+                      (Efield
+                        (Ederef
+                          (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                          (Tstruct _h1m noattr)) _state tuchar)
+                      (Econst_int (Int.repr 30) tint))
+                    (Ssequence
+                      (Sset _t'17
+                        (Ederef
+                          (Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr))))
+                          (tptr (Tstruct _htx noattr))))
+                      (Scall None
+                        (Evar _htx_set_eom (Tfunction
+                                             ((tptr (Tstruct _htx noattr)) ::
+                                              nil) tint cc_default))
+                        ((Etempvar _t'17 (tptr (Tstruct _htx noattr))) ::
+                         nil))))
+                  (Ssequence
+                    (Ssequence
+                      (Scall (Some _t'9)
+                        (Evar _b_data (Tfunction
+                                        ((tptr (Tstruct _buffer noattr)) ::
+                                         nil) tulong cc_default))
+                        ((Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                         nil))
+                      (Sset _sz
+                        (Ebinop Osub (Etempvar _t'9 tulong)
+                          (Etempvar _ofs tulong) tulong)))
+                    (Ssequence
+                      (Ssequence
+                        (Ssequence
+                          (Ssequence
+                            (Sset _t'16
+                              (Efield
+                                (Ederef
+                                  (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                  (Tstruct _h1m noattr)) _state tuchar))
+                            (Sifthenelse (Ebinop Oeq (Etempvar _t'16 tuchar)
+                                           (Econst_int (Int.repr 31) tint)
+                                           tint)
+                              (Sset _t'10
+                                (Ecast (Econst_int (Int.repr 7) tint) tint))
+                              (Sset _t'10
+                                (Ecast (Econst_int (Int.repr 4) tint) tint))))
+                          (Scall (Some _t'11)
+                            (Evar _h1_copy_msg_data (Tfunction
+                                                      ((tptr (tptr (Tstruct _htx noattr))) ::
+                                                       (tptr (Tstruct _buffer noattr)) ::
+                                                       tulong :: tulong ::
+                                                       tulong ::
+                                                       (tptr (Tstruct _buffer noattr)) ::
+                                                       tint :: nil) tulong
+                                                      cc_default))
+                            ((Etempvar _dsthtx (tptr (tptr (Tstruct _htx noattr)))) ::
+                             (Etempvar _srcbuf (tptr (Tstruct _buffer noattr))) ::
+                             (Etempvar _ofs tulong) ::
+                             (Etempvar _sz tulong) ::
+                             (Etempvar _max tulong) ::
+                             (Etempvar _htxbuf (tptr (Tstruct _buffer noattr))) ::
+                             (Etempvar _t'10 tint) :: nil)))
+                        (Sset _sz (Etempvar _t'11 tulong)))
+                      (Ssequence
+                        (Sset _total
+                          (Ebinop Oadd (Etempvar _total tulong)
+                            (Etempvar _sz tulong) tulong))
+                        (Ssequence
+                          (Sset _t'15
+                            (Efield
+                              (Ederef
+                                (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                (Tstruct _h1m noattr)) _body_len tulong))
+                          (Sassign
+                            (Efield
+                              (Ederef
+                                (Etempvar _h1m__1 (tptr (Tstruct _h1m noattr)))
+                                (Tstruct _h1m noattr)) _body_len tulong)
+                            (Ebinop Oadd (Etempvar _t'15 tulong)
+                              (Etempvar _sz tulong) tulong))))))))))))
+      (Sreturn (Some (Etempvar _total tulong))))))
+|}.
+
 Definition v_hap_keep_parse_chunk_size := {|
   gvar_info := (tptr (Tfunction
                        ((tptr (Tstruct _buffer noattr)) :: tint :: tint ::
@@ -1421,6 +2368,22 @@ Definition composites : list composite_definition :=
 (Composite _buffer Struct
    (Member_plain _size tulong :: Member_plain _area (tptr tschar) ::
     Member_plain _data tulong :: Member_plain _head tulong :: nil)
+   noattr ::
+ Composite _h1m Struct
+   (Member_plain _state tuchar :: Member_plain _flags tuint ::
+    Member_plain _curr_len tulong :: Member_plain _body_len tulong ::
+    Member_plain _next tuint :: Member_plain _err_code tuint ::
+    Member_plain _err_pos tint :: Member_plain _err_state tint :: nil)
+   noattr ::
+ Composite _htx_blk Struct
+   (Member_plain _flags_addr tuint :: Member_plain _info tuint :: nil)
+   noattr ::
+ Composite _htx Struct
+   (Member_plain _size tuint :: Member_plain _data tuint ::
+    Member_plain _hdrs_data tuint :: Member_plain _tail tint ::
+    Member_plain _head tint :: Member_plain _first tint ::
+    Member_plain _tail_addr tuint :: Member_plain _head_addr tuint ::
+    Member_plain _end_addr tuint :: Member_plain _flags tuint :: nil)
    noattr :: nil).
 
 Definition global_definitions : list (ident * globdef fundef type) :=
@@ -1686,9 +2649,39 @@ Definition global_definitions : list (ident * globdef fundef type) :=
                    (mksignature (AST.Xptr :: AST.Xptr :: AST.Xlong :: nil)
                      AST.Xvoid cc_default))
      ((tptr (Tstruct _buffer noattr)) :: (tptr tschar) :: tulong :: nil)
-     tvoid cc_default)) :: (_http_char_classes, Gvar v_http_char_classes) ::
+     tvoid cc_default)) ::
+ (_htx_used_space,
+   Gfun(External (EF_external "htx_used_space"
+                   (mksignature (AST.Xptr :: nil) AST.Xint cc_default))
+     ((tptr (Tstruct _htx noattr)) :: nil) tuint cc_default)) ::
+ (_htx_set_eom,
+   Gfun(External (EF_external "htx_set_eom"
+                   (mksignature (AST.Xptr :: nil) AST.Xint cc_default))
+     ((tptr (Tstruct _htx noattr)) :: nil) tint cc_default)) ::
+ (_buf_room_for_htx_data,
+   Gfun(External (EF_external "buf_room_for_htx_data"
+                   (mksignature (AST.Xptr :: nil) AST.Xlong cc_default))
+     ((tptr (Tstruct _buffer noattr)) :: nil) tulong cc_default)) ::
+ (_h1_copy_msg_data,
+   Gfun(External (EF_external "h1_copy_msg_data"
+                   (mksignature
+                     (AST.Xptr :: AST.Xptr :: AST.Xlong :: AST.Xlong ::
+                      AST.Xlong :: AST.Xptr :: AST.Xint :: nil) AST.Xlong
+                     cc_default))
+     ((tptr (tptr (Tstruct _htx noattr))) ::
+      (tptr (Tstruct _buffer noattr)) :: tulong :: tulong :: tulong ::
+      (tptr (Tstruct _buffer noattr)) :: tint :: nil) tulong cc_default)) ::
+ (_h1_parse_full_contig_chunks,
+   Gfun(External (EF_external "h1_parse_full_contig_chunks"
+                   (mksignature
+                     (AST.Xptr :: AST.Xptr :: AST.Xptr :: AST.Xlong ::
+                      AST.Xptr :: AST.Xptr :: nil) AST.Xlong cc_default))
+     ((tptr (Tstruct _h1m noattr)) :: (tptr (tptr (Tstruct _htx noattr))) ::
+      (tptr (Tstruct _buffer noattr)) :: tulong :: (tptr tulong) ::
+      (tptr (Tstruct _buffer noattr)) :: nil) tulong cc_default)) ::
+ (_http_char_classes, Gvar v_http_char_classes) ::
  (_hex2i, Gfun(Internal f_hex2i)) :: (_b_orig, Gfun(Internal f_b_orig)) ::
- (_b_wrap, Gfun(Internal f_b_wrap)) ::
+ (_b_wrap, Gfun(Internal f_b_wrap)) :: (_b_data, Gfun(Internal f_b_data)) ::
  (___b_peek_ofs, Gfun(Internal f___b_peek_ofs)) ::
  (___b_peek, Gfun(Internal f___b_peek)) ::
  (_b_peek_ofs, Gfun(Internal f_b_peek_ofs)) ::
@@ -1696,31 +2689,37 @@ Definition global_definitions : list (ident * globdef fundef type) :=
  (_h1_skip_chunk_crlf, Gfun(Internal f_h1_skip_chunk_crlf)) ::
  (_h1_parse_chunk_ext, Gfun(Internal f_h1_parse_chunk_ext)) ::
  (_h1_parse_chunk_size, Gfun(Internal f_h1_parse_chunk_size)) ::
+ (_h1_parse_chunk, Gfun(Internal f_h1_parse_chunk)) ::
+ (_h1_parse_msg_chunks, Gfun(Internal f_h1_parse_msg_chunks)) ::
+ (_h1_parse_msg_data, Gfun(Internal f_h1_parse_msg_data)) ::
  (_hap_keep_parse_chunk_size, Gvar v_hap_keep_parse_chunk_size) ::
  (_hap_keep_skip_chunk_crlf, Gvar v_hap_keep_skip_chunk_crlf) ::
  (_hap_keep_parse_chunk_ext, Gvar v_hap_keep_parse_chunk_ext) :: nil).
 
 Definition public_idents : list ident :=
 (_hap_keep_parse_chunk_ext :: _hap_keep_skip_chunk_crlf ::
- _hap_keep_parse_chunk_size :: _http_char_classes :: _b_slow_realign_ofs ::
- _trash :: ___builtin_debug :: ___builtin_write32_reversed ::
- ___builtin_write16_reversed :: ___builtin_read32_reversed ::
- ___builtin_read16_reversed :: ___builtin_fnmsub :: ___builtin_fnmadd ::
- ___builtin_fmsub :: ___builtin_fmadd :: ___builtin_fmin ::
- ___builtin_fmax :: ___builtin_expect :: ___builtin_unreachable ::
- ___builtin_va_end :: ___builtin_va_copy :: ___builtin_va_arg ::
- ___builtin_va_start :: ___builtin_membar :: ___builtin_annot_intval ::
- ___builtin_annot :: ___builtin_sel :: ___builtin_memcpy_aligned ::
- ___builtin_sqrt :: ___builtin_fsqrt :: ___builtin_fabsf ::
- ___builtin_fabs :: ___builtin_ctzll :: ___builtin_ctzl :: ___builtin_ctz ::
- ___builtin_clzll :: ___builtin_clzl :: ___builtin_clz ::
- ___builtin_bswap16 :: ___builtin_bswap32 :: ___builtin_bswap ::
- ___builtin_bswap64 :: ___builtin_ais_annot :: ___compcert_i64_umulh ::
- ___compcert_i64_smulh :: ___compcert_i64_sar :: ___compcert_i64_shr ::
- ___compcert_i64_shl :: ___compcert_i64_umod :: ___compcert_i64_smod ::
- ___compcert_i64_udiv :: ___compcert_i64_sdiv :: ___compcert_i64_utof ::
- ___compcert_i64_stof :: ___compcert_i64_utod :: ___compcert_i64_stod ::
- ___compcert_i64_dtou :: ___compcert_i64_dtos :: ___compcert_va_composite ::
+ _hap_keep_parse_chunk_size :: _h1_parse_msg_data :: _http_char_classes ::
+ _h1_parse_full_contig_chunks :: _h1_copy_msg_data ::
+ _buf_room_for_htx_data :: _htx_set_eom :: _htx_used_space ::
+ _b_slow_realign_ofs :: _trash :: ___builtin_debug ::
+ ___builtin_write32_reversed :: ___builtin_write16_reversed ::
+ ___builtin_read32_reversed :: ___builtin_read16_reversed ::
+ ___builtin_fnmsub :: ___builtin_fnmadd :: ___builtin_fmsub ::
+ ___builtin_fmadd :: ___builtin_fmin :: ___builtin_fmax ::
+ ___builtin_expect :: ___builtin_unreachable :: ___builtin_va_end ::
+ ___builtin_va_copy :: ___builtin_va_arg :: ___builtin_va_start ::
+ ___builtin_membar :: ___builtin_annot_intval :: ___builtin_annot ::
+ ___builtin_sel :: ___builtin_memcpy_aligned :: ___builtin_sqrt ::
+ ___builtin_fsqrt :: ___builtin_fabsf :: ___builtin_fabs ::
+ ___builtin_ctzll :: ___builtin_ctzl :: ___builtin_ctz :: ___builtin_clzll ::
+ ___builtin_clzl :: ___builtin_clz :: ___builtin_bswap16 ::
+ ___builtin_bswap32 :: ___builtin_bswap :: ___builtin_bswap64 ::
+ ___builtin_ais_annot :: ___compcert_i64_umulh :: ___compcert_i64_smulh ::
+ ___compcert_i64_sar :: ___compcert_i64_shr :: ___compcert_i64_shl ::
+ ___compcert_i64_umod :: ___compcert_i64_smod :: ___compcert_i64_udiv ::
+ ___compcert_i64_sdiv :: ___compcert_i64_utof :: ___compcert_i64_stof ::
+ ___compcert_i64_utod :: ___compcert_i64_stod :: ___compcert_i64_dtou ::
+ ___compcert_i64_dtos :: ___compcert_va_composite ::
  ___compcert_va_float64 :: ___compcert_va_int64 :: ___compcert_va_int32 ::
  nil).
 
