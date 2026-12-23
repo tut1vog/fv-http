@@ -6,7 +6,12 @@
     Upgrade change nothing, no authority is refused.  With them the header
     and trailer stages of the label machine finish on real HTTP text
     ([mach_live]), refuse, and wait, and a chunked request that arrives in
-    pieces has a finished run ([mach_run]). *)
+    pieces has a finished run ([mach_run]).
+
+    [P_wit] accepts every header section and keeps the trailers as they
+    are.  So these are witnesses for an instance of the semantics: they
+    show that the premises are not empty, not that this instance is
+    HAProxy's own (the parsers are H8k1, the checks H8f). *)
 From Stdlib Require Import List ZArith NArith Lia Bool.
 From compcert Require Import Coqlib Integers.
 From FvH1 Require Import Ist Callee Mach MachH MachC HdRunM MachExt MachSim MachStage.

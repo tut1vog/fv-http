@@ -20,7 +20,8 @@
       than the buffer holds (the room in the HTX buffer decides), so the
       size of a piece is not determined here ([SData]).
     - An error records a position.  For the header and trailer stages it is
-      the one their call gives.  For the size line and the CRLF it is read
+      the one the stage gives: the parser's own for a parse error, that of
+      the checks after the parser for a refusal by them (H8f).  For the size line and the CRLF it is read
       from the negative return value, and [SizeRet] and [CrlfRet] only say
       that this value is negative: the position there is an
       over-approximation, any that the return value can encode (H8k6).
