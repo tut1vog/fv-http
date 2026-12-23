@@ -570,7 +570,7 @@
  "revision": "2026-12-22：交叉评审 JD-F11–F13。T0-6 改为 OPEN；R3 分成已证存在与双重否定两行，R2 分成显式列表与覆盖两行；R4 限定为任意枚举；近似系统的搜索改为 CONDITIONAL。原文见 PR #530 的 710b016。",
  "status": "JD-II-B 正式阶段性闭合（研究负责人 2026-12-22，JD-F11–F15 通过验收），不展开 JD31–JD40",
  "lr_feedback": {
-  "source": "docs/lr-v4.md",
+  "source": "docs/lr-v4.md、docs/lr-v5.md",
   "ruled": "研究负责人 2026-12-23（LR-III-A 交叉评审，PR 564）",
   "entries": [
    {
@@ -587,7 +587,8 @@
      "LRAbs.runs_all",
      "LRAbs.bound_hides"
     ],
-    "affects": []
+    "affects": [],
+    "round": "round-4"
    },
    {
     "id": "LE-06",
@@ -600,7 +601,8 @@
      "LRAbs.local_propeq",
      "LRAbs.grounded_not_local"
     ],
-    "affects": []
+    "affects": [],
+    "round": "round-4"
    },
    {
     "id": "LE-07",
@@ -616,7 +618,8 @@
     ],
     "affects": [
      "RS-01"
-    ]
+    ],
+    "round": "round-4"
    },
    {
     "id": "LE-08",
@@ -631,8 +634,43 @@
     "affects": [
      "T0-6",
      "RS-05"
-    ]
+    ],
+    "round": "round-4"
+   },
+   {
+    "id": "LE-13",
+    "round": "round-5",
+    "ruling": "ACCEPTED",
+    "jd": "异构候选（不交并加适用关系）在 ET-VERDICT 与 ET-EXPLAIN 中都按适用关系评价：分别报告没有适用子理论的对象、有适用子理论但没有回答的对象、互相矛盾的回答",
+    "scope": "两个可靠的子理论同时适用时不会一是一否（LRHet.sound_compatible），所以矛盾回答说明有子理论不可靠；每个对象都有适用子理论推不出都有确定回答（LRHet.domain_not_answer），三类分开报告。依次询问在标签可列出、适用关系可判定、子理论可靠且每个对象至少有一个给出确定回答时可判定（LRHet.covered_decides），不要求任何子理论完整。另：LE-10（TD）的标签审计通过，只说明标签不编码答案，不代表历史证据独立（RQ-23、RQ-25 另行审查）",
+    "refs": [
+     "LRHet.sound_compatible",
+     "LRHet.ask_sound",
+     "LRHet.covered_decides",
+     "LRHet.domain_not_answer",
+     "LRHet.pattern_iff"
+    ],
+    "affects": []
+   },
+   {
+    "id": "LE-14",
+    "round": "round-5",
+    "ruling": "ACCEPTED_WITH_SCOPE",
+    "jd": "候选声称联合解释时，要给出同一个对象上的共同解释：接口取值相同不够，还要给出实现它们的共同对象",
+    "scope": "只用于声称联合解释的任务，不声称联合解释的任务不受此限。各子理论各有解释推不出共同解释（LRHet.glue_not_each）；LRHet.glue_iff 只到接口相容，接口相容推不出有共同对象（LRHet.coarse_interface）；有共同对象的充要条件是 LRHet.realizable_iff。共同对象存在只是数学条件，历史解释是否成立另需 ET-EXPLAIN 的证据（RQ-23 至 RQ-27）",
+    "refs": [
+     "LRHet.glue_not_each",
+     "LRHet.glue_iff",
+     "LRHet.coarse_interface",
+     "LRHet.realizable_iff",
+     "LRHet.each_joint_iff"
+    ],
+    "affects": []
    }
+  ],
+  "sources": [
+   "evidence/lr/round-4/decisions.json",
+   "evidence/lr/round-5/decisions.json"
   ]
  }
 }
