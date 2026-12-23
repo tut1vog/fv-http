@@ -570,7 +570,7 @@
  "revision": "2026-12-22：交叉评审 JD-F11–F13。T0-6 改为 OPEN；R3 分成已证存在与双重否定两行，R2 分成显式列表与覆盖两行；R4 限定为任意枚举；近似系统的搜索改为 CONDITIONAL。原文见 PR #530 的 710b016。",
  "status": "JD-II-B 正式阶段性闭合（研究负责人 2026-12-22，JD-F11–F15 通过验收），不展开 JD31–JD40",
  "lr_feedback": {
-  "source": "docs/lr-v4.md、docs/lr-v5.md、docs/lr-v6.md",
+  "source": "docs/lr-v4.md、docs/lr-v5.md、docs/lr-v6.md、docs/lr-v7.md",
   "ruled": "研究负责人 2026-12-23（LR-III-A 交叉评审，PR 564）",
   "entries": [
    {
@@ -683,12 +683,42 @@
      "LRComp.http_interface"
     ],
     "affects": []
+   },
+   {
+    "id": "LE-24",
+    "round": "round-7",
+    "ruling": "ACCEPTED",
+    "jd": "ET-EXPLAIN 中，候选经过压缩后 Strong 增加不直接计为解释能力提高：先排除竞争解释被误删，再说明有没有新增没有具体对象的解释",
+    "scope": "每个保留下来的解释判断都不变，推不出 Strong 不变：删去竞争解释可以制造虚假的 Strong（LRExpl.fake_strong），也可以失去 Strong（LRExpl.lost_strong）；删去一个理论而案例、机制、假设范围不变，也推不出整族 Strong 不变（LRExpl.drop_fake_strong）。精确取像的充要条件只在判断取为抽象判断的回拉（V = V′∘f）时成立（LRExpl.some_exact、LRExpl.every_exact）",
+    "refs": [
+     "LRExpl.fake_strong",
+     "LRExpl.lost_strong",
+     "LRExpl.drop_fake_strong",
+     "LRExpl.some_exact",
+     "LRExpl.every_exact"
+    ],
+    "affects": []
+   },
+   {
+    "id": "LE-25",
+    "round": "round-7",
+    "ruling": "ACCEPTED_IN_PART",
+    "jd": "ET-VERDICT 与 ET-EXPLAIN 的报告把判断、Weak、Strong、机制、事实依据、报文来源分项列出，只要求适用于该任务的维度",
+    "scope": "判断保持推不出机制或报文来源保持（LRExpl.levels_free、LRExpl.http_joint_source），判断保持也推不出事实依据保持（LRExpl.verdict_not_why），所以不能由判断保持推出其余各项。事实依据（evidence provenance）与报文来源（message origin）是两个概念，二者的对应没有建立（LI-205 OPEN）。部分采纳：只是报告方式，jdc-contract/1.2 不改",
+    "refs": [
+     "LRExpl.levels_free",
+     "LRExpl.http_joint_source",
+     "LRExpl.verdict_not_why",
+     "LRExpl.why_iff"
+    ],
+    "affects": []
    }
   ],
   "sources": [
    "evidence/lr/round-4/decisions.json",
    "evidence/lr/round-5/decisions.json",
-   "evidence/lr/round-6/decisions.json"
+   "evidence/lr/round-6/decisions.json",
+   "evidence/lr/round-7/decisions.json"
   ]
  },
  "gain_criterion": {

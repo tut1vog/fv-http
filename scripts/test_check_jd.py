@@ -116,7 +116,7 @@ class LRFeedback(unittest.TestCase):
         if change:
             change(sysm, lr)
         bad = []
-        return "\n".join(C.lr_feedback(sysm, lr, text, lambda who, r: bad.append(r) if not r.startswith(("LRAbs.", "LRHet.", "LRComp.")) else None) + bad)
+        return "\n".join(C.lr_feedback(sysm, lr, text, lambda who, r: bad.append(r) if not r.startswith(("LRAbs.", "LRHet.", "LRComp.", "LRExpl.")) else None) + bad)
 
     def test_tree(self):
         self.assertEqual(self.errors(), "")

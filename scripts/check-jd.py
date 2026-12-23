@@ -231,7 +231,7 @@ def decisions(opens, reqs, reg, eb, read):
 
 
 GAIN_REGIONS = ["GR-APPLY", "GR-ANSWER", "GR-SAFE", "GR-QUESTION", "GR-HISTORY"]
-LRDEC = ["evidence/lr/round-4/decisions.json", "evidence/lr/round-5/decisions.json", "evidence/lr/round-6/decisions.json"]
+LRDEC = ["evidence/lr/round-4/decisions.json", "evidence/lr/round-5/decisions.json", "evidence/lr/round-6/decisions.json", "evidence/lr/round-7/decisions.json"]
 
 
 def lr_feedback(sysm, lr, text, ref):
