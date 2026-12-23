@@ -66,6 +66,7 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 | `haproxy/model/HapClen.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/model/HapChunk.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/model/HapState.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/model/HapBody.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/theories/Model/Conv.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/theories/Model/ExtFlow.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/theories/Verif/Specs.v` | 实现语义 | — | — | — | — | — | — |
@@ -78,6 +79,15 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 | `haproxy/theories/Verif/Verif_line.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/theories/Verif/SameAsOriginal.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/theories/Verif/Verif_clen.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/theories/Verif/Ring.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/theories/Verif/BufSpecs.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/theories/Verif/Verif_buf.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/theories/Verif/Verif_size.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/theories/Verif/BodySpecs.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/theories/Verif/BodyLib.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/theories/Verif/Verif_chunk.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/theories/Verif/Verif_chunks.v` | 实现语义 | — | — | — | — | — | — |
+| `haproxy/theories/Verif/Verif_data.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/h1/Clight/hap_h1.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/h1/theories/Callee.v` | 实现语义 | — | — | — | — | — | — |
 | `haproxy/h1/theories/DW.v` | 实现语义 | — | — | — | — | — | — |
@@ -128,6 +138,8 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 | `haproxy/h1/theories/MachWit.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/model/HapObs.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/model/HapWit.v` | 实现观察 | — | — | — | — | — | — |
+| `haproxy/model/HapBodyObs.v` | 实现观察 | — | — | — | — | — | — |
+| `haproxy/theories/Verif/BodyObs.v` | 实现观察 | — | — | — | — | — | — |
 | `haproxy/bridge/HapCandFns.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
 | `haproxy/bridge/IVHapCand.v` | 候选适配 | 用到 | 用到 | 用到 | — | — | — |
 | `haproxy/theories/Verif/Bridge.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
@@ -253,7 +265,7 @@ HAProxy 先把头部交给流，再读正文，所以正文出错的请求已经
 <a id="iv100"></a>
 ## IV100：覆盖矩阵
 
-> 下面是 IV-III-A 结束时的状态。第 1 项（H8k3）已由 IV-III-B1 完成，更新后的矩阵见 [`iv-hap-v2.md`](iv-hap-v2.md#iv110)。
+> 下面是 IV-III-A 结束时的状态。第 1 项（H8k3）已由 IV-III-B1 完成，更新后的矩阵见 [`iv-hap-v3.md`](iv-hap-v3.md#iv120)。
 
 “C 证明”是函数体的证明；“接口”是语义中的陈述；“连接”是接口与 `HStage` 的一步对应。
 

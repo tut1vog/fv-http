@@ -148,7 +148,7 @@ Qed.
 Definition fgood (N : Z) (f : fres) : Prop :=
   match f with
   | FDone st p fl cl bl _ _ _ => 0 < p <= N /\ cl = bl /\
-      ((st = 26 /\ iand fl 2 = true /\ cl = Z0') \/ (st = 27 /\ iand fl 2 = false /\ (iand fl 1 = false -> cl = Z0')))
+      ((st = 26 /\ iand fl 2 = true /\ iand fl 1 = false /\ cl = Z0') \/ (st = 27 /\ iand fl 2 = false /\ (iand fl 1 = false -> cl = Z0')))
   | _ => True
   end.
 
@@ -160,7 +160,8 @@ Proof.
   assert (Hlt : hpi s1 < nb X).
   { destruct (Z.lt_ge_cases (hpi s1) (nb X)) as [G|G]; [exact G|]. rewrite nth_overflow in Hb by (unfold nb in G; lia). discriminate Hb. }
   split; [lia|]. split; [congruence|]. destruct D5 as [(-> & E5 & E1 & E2)|(-> & E5 & Ef)].
-  - left. rewrite D2. auto.
+  - left. rewrite D2. split; [reflexivity|]. split; [exact E2|]. split; [exact E1|]. apply I2.
+    assert (Q : iand (hflags s') 1 = iand (hflags s1) 1) by (destruct D4 as [->| ->]; [reflexivity|apply iand_or_ne; reflexivity]). congruence.
   - right. rewrite Ef, D2. split; [reflexivity|]. split; [|exact I2].
     destruct (iand (hflags s1) 2) eqn:E; [|reflexivity]. rewrite (I1 E) in E5. discriminate.
 Qed.
@@ -466,7 +467,7 @@ Proof.
   cbn [fgood] in G. destruct G as (Gp & _ & Gs). injection E as E. do 8 eexists. split; [reflexivity|].
   destruct (p_head P _ _ _ _); [| |discriminate]; injection E as <- <- <- <- _ _; (split; [reflexivity|]); (split; [exact Gp|]).
   - unfold next_st. rewrite !(hflag_iand f F_CLEN) by reflexivity.
-    destruct Gs as [(-> & G2 & ->)|(-> & G2 & G1)].
+    destruct Gs as [(-> & G2 & _ & ->)|(-> & G2 & G1)].
     + cbn [Z.eqb Pos.eqb]. cbn [head_next]. rewrite hflag_iand by reflexivity. auto.
     + change (27 =? 26) with false. cbn iota. destruct (iand f (Z.of_N F_CLEN)) eqn:E1; cbn [head_next]; rewrite ?hflag_iand by reflexivity; auto.
       split; [exact G2|]. rewrite (G1 E1). reflexivity.
