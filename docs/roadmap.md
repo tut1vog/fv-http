@@ -184,11 +184,17 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-III-B1（IV-F29–IV-F32、IV101–IV110） | 完成：`h1_headers_to_hdr_list` 的标签机满足 `StagesOk`，每个缓冲区恰好有一个结果，并与 C 代码的定理连接（H8k3 由未完成变为机器证明）；部分正确性、关系非空、输入覆盖、结果唯一写成四个独立性质；审计新登记 H8k5（等待之后的续读）、H8k6（正文错误的准确位置）、H8k7（返回时缓冲区里的字段内容）；HAProxy 实现语义版本 0.2。下一步 IV-III-B2（正文阶段的 C 合同），然后 IV-III-C（调用者与请求状态）、IV-III-FINAL（闭合） | [`iv-hap-v2.md`](iv-hap-v2.md) |
 | TD-IV-C（TD-F28–F33、TD61–TD70） | 完成，待冻结前交叉评审：固定语言族判定入口，可达历史合同，四种可达性，解释可恢复性与条件归责，解释比较矩阵，组件表示义务 15 项；`make check-td`、`make check-td-measure` | [`td-iv-c-v1.md`](td-iv-c-v1.md) |
 | TD-V（TD-F34–F39、TD71–TD80） | 数学核心已验收，冻结基线为提交 `ac06b61`：TD-α v1.0 的正式合同、入口、证据一致性、冻结清单与变更规则；`make check-td`、`make check-td-measure` | [`td-v1.0.md`](td-v1.0.md) |
+| TD 冻结后的登记更新（TU-01 至 TU-06） | 完成：按 LR-III-A 的裁决，TO-05 在限定范围内关闭，CS-38 已证明；TD-α v1.0 与冻结清单不变 | [`td-updates-v1.md`](td-updates-v1.md) |
+| 异构理论族 TD-Σ-I（TDS01–TDS10） | 交叉评审有条件通过，TDS-F01–F05 已整改：设计章程、最低描述规范、资产清单、五层证据、标签独立性、研究域与关系、退化风险，16 项交给 TD-Σ-II 的义务；`make check-td-sigma` | [`td-sigma-v1.md`](td-sigma-v1.md) |
 | 独立评价基准 EB-I（EB01–EB10） | 交叉评审有条件通过，已按 EB-F01–F05 修订：既有要求的追踪，统计单元，候选无关的事实层格式，证据标准，角色与独立性，封存与生命周期，两级证据上限，检查程序与合成缺陷；`make check-eb` | [`eb-v1.md`](eb-v1.md) |
-| 独立评价基准 EB-II-A（EB11–EB20） | 完成，待交叉评审：字段映射，预先登记的选材，开发性试编码，证据充分性、未定案原因与来源独立性的统计，七条契约修订建议 | [`eb-ii-a-v1.md`](eb-ii-a-v1.md) |
+| 独立评价基准 EB-II-A（EB11–EB20） | 交叉评审通过：字段映射，预先登记的选材，开发性试编码，证据充分性、未定案原因与来源独立性的统计，七条契约修订建议 | [`eb-ii-a-v1.md`](eb-ii-a-v1.md) |
+| 独立评价基准 EB-II-B（EB21–EB30） | 交叉评审通过：两种主张的复核责任，确定程度与可靠性，未决原因，条件解释，区间规则，双编码设计与编码指南，一致性计算，冻结前审查 | [`eb-ii-b-v1.md`](eb-ii-b-v1.md) |
+| 独立评价基准 EB-II-C1（EB31–EB40） | 完成，已冻结（`eb-method/1`）：第三版证据格式与历史兼容，双编码实验预登记，统计分析计划，原文登记，合成材料演练，冻结清单 | [`eb-ii-c1-v1.md`](eb-ii-c1-v1.md) |
 | 文献与理论定位审计 LR-I（LR01–LR10） | 有条件通过，整改 LR-F01–F06 已完成：命题、文献、对应关系与新颖性的登记，四份清单；`make check-lr` | [`lr-v1.md`](lr-v1.md) |
 | 编码、合同与服务的理论边界 LR-II-A（LR11–LR20） | 有条件通过，整改 LR-F07–F10 已完成：语义、蕴涵、对应、新颖性与决策的登记；下一步是核对 LC-31 与 verilith-http（LN-6）、具体操作族上的完备壳（LN-2）、可达历史合同的标准形式（LN-7） | [`lr-v2.md`](lr-v2.md) |
 | 与已有 HTTP 形式化工作的逻辑关系 LR-II-B（LR21–LR30） | 有条件通过，整改 LR-F11–F15 已完成：外部定理、对应、蕴涵、可信基与 LC-31 的裁决；与 Verilith 的比较到此结束，下一步是抽象解释与操作完备性（LN-2，LR-III-A） | [`lr-v3.md`](lr-v3.md) |
+| 抽象解释与性质保持的抽象 LR-III-A（LR31–LR40） | 有条件通过，整改 LR-F16–F20 已完成：词汇、对象类型、完备性、对应、适用性矩阵与给 TD、JD 的八条建议；下一步是异构理论族与公共抽象（LR-III-B） | [`lr-v4.md`](lr-v4.md) |
+| 异构理论族与公共抽象 LR-III-B（LR41–LR50） | 有条件通过，整改 LR-F21–F26 已完成：研究对象、组合、公共抽象、性质保持、适用性与给 TD、JD 的六条建议；下一步是互补性与语义整合（LR-III-C，LN-13）、转发链上的续算（LN-11） | [`lr-v5.md`](lr-v5.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -263,7 +269,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 理论解释能力评价第二阶段 | 第一阶段已闭合，T0 的评价数据不再改动。第二阶段比较候选 Ti = (Pi, SDi) 时，候选无关层采用 JD-I 的 RQ-01 至 RQ-19；EVAL 材料须先补：两名独立编码者（RQ-13）、每个目标问题正例与反例各不少于 10 个且来自至少 3 个家族（RQ-09）、候选冻结前封存的留出案例（RQ-12），以及固定字节是否取自来源例子的逐字比对 | [`eval-final.md`](eval-final.md) 第 8 节 |
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8g、H8h1、H8j、H8k1、H8k2、H8k4–H8k7、H12；IV-IV：C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md) |
 | 第二阶段 JD-III 至 JD-VI | 研究域 D1 与两个并列的主要目标已定，覆盖率阈值保持开放；JD-II-A、JD-II-B 已完成（JD-II-B 阶段性闭合），JD-C 比较独立候选；JD-III 审查 SD 1.0 的外部有效性；第一阶段 EVAL 已闭合，候选评价由 JD 管理，评价分执行判定（ET-VERDICT）与历史解释（ET-EXPLAIN）两种任务，解释证据分 E、E_apart、E_cond、E_cond_apart 四类（2026-12-23 裁决，契约 `jdc-contract/1.2`，见 [`jd-eb-decisions-v1.md`](jd-eb-decisions-v1.md)），46 个现象只作开发集与历史比较集，独立编码（RQ-09、RQ-12、RQ-13 的缺口）尚未开展；JD-IV 等独立编码，JD-V 按登记的规则决定，JD-VI 在封存材料上验证 | [`phase-2.md`](phase-2.md) 第 3、5、6 节 |
-| 独立评价基准 EB-II-B 至 EB-FINAL | 编码规范定稿与第二份编码、历史材料审计、独立编码、证据充分性与偏差、封存与集成、独立验收。开始收集留出材料之前，需要研究负责人批准，按现行政策定下项目之外的整理者、编码者与保管者，并由 JD 决定候选能否看到机制事实（CF-02）、前提与结论能否同源（CF-03） | [`eb-v1.md`](eb-v1.md) 第 1、7 节 |
+| 独立评价基准 EB-III 至 EB-FINAL | 验收并冻结方法契约、第一份编码按原文重做、开发性重复编码、正式独立编码与复核、历史材料审计、独立编码、证据充分性与偏差、封存与集成、独立验收。开始收集留出材料之前，需要研究负责人批准，按现行政策定下项目之外的整理者、编码者、复核者与保管者；准入条件见 EB-II-C1 第 8 节 | [`eb-v1.md`](eb-v1.md) 第 1、7 节，[`eb-ii-c1-v1.md`](eb-ii-c1-v1.md) 第 8 节 |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标

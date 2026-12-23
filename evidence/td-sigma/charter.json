@@ -1,0 +1,379 @@
+{
+ "schema": "td-sigma-charter/1",
+ "note": "TDS01 研究章程、TDS02 局部理论的最低描述规范、TDS09 非循环性与退化风险。研究负责人 2026-12-23 立项。",
+ "line": "TD-Σ",
+ "relation_to_td": "TD 的第二条独立候选设计路线；不修改 TD-α v1.0 的冻结清单，TD01–TD80 已闭合，本线编号 TDS01 起",
+ "base_principle": "先允许理论具有异构性，再研究哪些异构性可以被严格消除。统一性应当由数学证明获得，而不应由研究者提前规定。",
+ "goal": "给定一组具有独立语义、适用域和证明依据的局部理论，能否构造一个保持其已有解释能力的异构理论族，并证明哪些理论结构可以共享、归约或消除",
+ "research_questions": [
+  {
+   "id": "Σ-RQ1",
+   "order": 1,
+   "text": "已有局部理论分别能够解释什么？"
+  },
+  {
+   "id": "Σ-RQ2",
+   "order": 2,
+   "text": "这些局部理论能否在统一接口下共同存在？"
+  },
+  {
+   "id": "Σ-RQ3",
+   "order": 3,
+   "text": "异构理论族能够继承哪些局部性质？"
+  },
+  {
+   "id": "Σ-RQ4",
+   "order": 4,
+   "text": "哪些异构性可以在保持指定性质与证据的情况下消除？"
+  }
+ ],
+ "question_order_rule": "按 Σ-RQ1 至 Σ-RQ4 的顺序研究；Σ-RQ1 回答之前不大量设计统一数学结构",
+ "principles": [
+  {
+   "id": "Σ-P1",
+   "name": "语义标签与历史分类分离",
+   "text": "历史类别只作回顾性分类与研究材料。子理论的标签必须有独立的数学或协议依据：删去历史研究者姓名、案例编号与评价答案后仍能定义和解释",
+   "check": "theories.json 的 independence.label；登记中除 historical-correspondence.json 外不出现案例标识"
+  },
+  {
+   "id": "Σ-P2",
+   "name": "不交并本身不获得额外科学信用",
+   "text": "自然嵌入与局部结果保持有基础价值；统一接口、结论比较、冲突解释、增加子理论的成本与新的证明复用须单独检验，只有组织价值时如实登记",
+   "check": "SO-11"
+  },
+  {
+   "id": "Σ-P3",
+   "name": "不同任务可以保留不同公共抽象",
+   "text": "P_guarantee、P_verdict、P_explanation 的信息需求与成本不同，不要求最终归约为同一空间；与 jdc-contract/1.2 的 ET-VERDICT、ET-EXPLAIN 一致",
+   "check": "SO-12"
+  }
+ ],
+ "local_theory_record": {
+  "form": "T_i = (D_i, P_i, O_i, α_i, Q_i, E_i)",
+  "fields": [
+   {
+    "symbol": "D_i",
+    "registry": "domain",
+    "meaning": "适用研究域"
+   },
+   {
+    "symbol": "P_i",
+    "registry": "carrier",
+    "meaning": "抽象表示空间"
+   },
+   {
+    "symbol": "O_i",
+    "registry": "observation",
+    "meaning": "观察空间"
+   },
+   {
+    "symbol": "α_i",
+    "registry": "semantic_basis",
+    "meaning": "具体语义与抽象对象之间的对应"
+   },
+   {
+    "symbol": "Q_i",
+    "registry": "properties",
+    "meaning": "可以讨论的性质"
+   },
+   {
+    "symbol": "E_i",
+    "registry": "evidence_status",
+    "meaning": "解释接口及证据要求"
+   }
+  ],
+  "heterogeneous_spaces": "P_Σ = ⊎_i P_i，O_Σ = ⊎_i O_i；允许 D_i ∩ D_j ≠ ∅，使用适用关系 Applicable ⊆ D × I，初期不使用 Select : D → I",
+  "not_applicable": "字段可以不适用，须写明理由"
+ },
+ "scope": {
+  "in": [
+   "审计 fv-http 已有的公开形式化成果与既有评价记录",
+   "登记局部理论、证据层次、理论关系与待证义务",
+   "检查登记的一致性与引用完整性"
+  ],
+  "out": [
+   "新的漏洞发现、复现或未知研究空间定位",
+   "读取 EB 封存材料",
+   "修改 kettle-mapping.md、EV/EVAL 历史数据、JDC 契约与 TD-α 冻结文件",
+   "提出正式候选",
+   "新增 Rocq 定理（第一轮不要求）"
+  ]
+ },
+ "independence": [
+  "登记的理论资产不按历史案例逐个构造；案例标识只出现在 historical-correspondence.json",
+  "现象到 Kettle 类的归入是本轮的人工判断，不进入任何理论的定义",
+  "证据层次由已有记录确定，本轮不新做评价，也不给出评分"
+ ],
+ "exit_conditions": [
+  {
+   "id": "EX-1",
+   "text": "审计表明可复用的完整局部理论少于两个，或它们的研究域两两不相交且没有共同问题：异构理论族退化为互不相关的列表，TD-Σ 停在 TD-Σ-I 并登记结论"
+  },
+  {
+   "id": "EX-2",
+   "text": "TD-Σ-II 只得到自然嵌入与局部保持，且 SO-11 的五项贡献都不能达到：登记为只有组织价值，不继续投入统一结构"
+  },
+  {
+   "id": "EX-3",
+   "text": "某项异构性被证明不能在保持指定性质与证据的情况下消除：作为研究结论保留，不视为失败"
+  },
+  {
+   "id": "EX-4",
+   "text": "研究负责人决定暂停或合并到其他研究线"
+  }
+ ],
+ "phases": [
+  {
+   "id": "TD-Σ-I",
+   "focus": "理论资产与证据审计",
+   "risk": "把形式化描述误认为现实解释",
+   "status": "THIS_ROUND"
+  },
+  {
+   "id": "TD-Σ-II",
+   "focus": "不交并、自然嵌入、保守扩展",
+   "risk": "只有包装，没有语义价值",
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "TD-Σ-III",
+   "focus": "性质继承、适用关系、结论一致性",
+   "risk": "错误地从局部推广到整体",
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "TD-Σ-IV",
+   "focus": "公共抽象提取与语义保持",
+   "risk": "简化过程中损失解释信息",
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "TD-Σ-V",
+   "focus": "候选冻结与独立提交",
+   "risk": "候选设计与评价发生循环",
+   "status": "NOT_STARTED"
+  }
+ ],
+ "phase_rule": "TD-Σ-I 结束之前不决定后四个阶段的定理清单；审计结果决定 TD-Σ-II 的数学结构",
+ "tasks": [
+  {
+   "id": "TDS01",
+   "name": "研究章程",
+   "where": "charter.json；docs/td-sigma-v1.md 第 1 节",
+   "status": "DONE"
+  },
+  {
+   "id": "TDS02",
+   "name": "局部理论的最低描述规范",
+   "where": "charter.json 的 minimum_description；theory-template.md",
+   "status": "DONE"
+  },
+  {
+   "id": "TDS03",
+   "name": "已有形式化资产清单",
+   "where": "theories.json",
+   "status": "DONE"
+  },
+  {
+   "id": "TDS04",
+   "name": "历史分类与形式化资产对应审计",
+   "where": "historical-correspondence.json",
+   "status": "DONE"
+  },
+  {
+   "id": "TDS05",
+   "name": "解释证据分级",
+   "where": "evidence-levels.json；theories.json 的 evidence_status",
+   "status": "DONE"
+  },
+  {
+   "id": "TDS06",
+   "name": "语义标签独立性",
+   "where": "theories.json 的 independence",
+   "status": "DONE"
+  },
+  {
+   "id": "TDS07",
+   "name": "研究域与性质对照",
+   "where": "relations.json 的 domains；theories.json 的 domain、properties、quantifiers、assumptions",
+   "status": "DONE"
+  },
+  {
+   "id": "TDS08",
+   "name": "理论之间的关系",
+   "where": "relations.json 的 relations",
+   "status": "DONE"
+  },
+  {
+   "id": "TDS09",
+   "name": "非循环性与退化审查",
+   "where": "charter.json 的 degeneracy",
+   "status": "DONE"
+  },
+  {
+   "id": "TDS10",
+   "name": "综合研究报告",
+   "where": "docs/td-sigma-v1.md；obligations.json",
+   "status": "DONE"
+  }
+ ],
+ "minimum_description": {
+  "required_fields": [
+   "theory_id",
+   "name",
+   "asset_class",
+   "semantic_basis",
+   "domain",
+   "carrier",
+   "observation",
+   "properties",
+   "quantifiers",
+   "assumptions",
+   "theorems",
+   "evidence_status",
+   "evidence_grade",
+   "independence",
+   "relations",
+   "limitations",
+   "open_obligations"
+  ],
+  "classes": [
+   {
+    "id": "FULL_THEORY",
+    "name": "完整局部理论",
+    "criterion": "有独立语义、可以讨论的性质与明确的推理依据（至少一条一般性定理或必要条件定理），研究域登记在 domains 中"
+   },
+   {
+    "id": "SEMANTIC_MODULE",
+    "name": "局部语义模块",
+    "criterion": "定义了语义对象，可以作为未来理论的组成部分，但没有自己的性质族或解释接口"
+   },
+   {
+    "id": "PROOF_TOOL",
+    "name": "证明工具",
+    "criterion": "提供协议无关的一般定理，本身不直接解释现象；H1、H3、H5 为 NOT_APPLICABLE"
+   },
+   {
+    "id": "EVIDENCE_MATERIAL",
+    "name": "证据材料",
+    "criterion": "提供实现或历史对应依据，不定义数学对象"
+   }
+  ],
+  "not_a_theory": "一个 Rocq 模块不自动成为一个理论；同一语义依据下的多个模块合为一项资产，只为证明便利而存在的模块不登记",
+  "quantifiers": [
+   "EXECUTION",
+   "COMPONENT",
+   "PAIR",
+   "CHAIN",
+   "SYSTEM",
+   "FIXED_INSTANCE"
+  ]
+ },
+ "degeneracy": [
+  {
+   "id": "DG-01",
+   "risk": "答案编码",
+   "text": "按公开类别写出的配置把结束位置与判定直接写入对象，表示由构造得到",
+   "observed": "EVAL：对象由构造给出 8 个（X-ENCODED）",
+   "refs": [
+    "evidence/eval/round-5/joint.json"
+   ],
+   "mitigation": "构造对象不计入 H3；SO-15",
+   "status": "OBSERVED"
+  },
+  {
+   "id": "DG-02",
+   "risk": "标签依赖",
+   "text": "为某个历史类别加入的定义（偏差词汇、时机排程、浏览器模型）被当作独立的语义标签",
+   "observed": "EVAL round-5：6 条推导定理使用为同一来源加入的定义",
+   "refs": [
+    "evidence/eval/round-5/theorems.json"
+   ],
+   "mitigation": "independence.label 记 PARTIAL；SO-06",
+   "status": "OBSERVED"
+  },
+  {
+   "id": "DG-03",
+   "risk": "证据泄漏",
+   "text": "同源事实（G-SAME）作为解释前提，又作为待解释结论的依据",
+   "observed": "EVAL：推导前提中确认依赖来源的 9 条，确认独立的 0 条",
+   "refs": [
+    "docs/eval-final.md"
+   ],
+   "mitigation": "H4 只认覆盖目标实例的独立依据；jdc-contract/1.2 第 4.3 节",
+   "status": "OBSERVED"
+  },
+  {
+   "id": "DG-04",
+   "risk": "以适用关系选答案",
+   "text": "若 Applicable 或 Select 按案例的已知答案选择子理论，理论族就成了答案索引",
+   "observed": "尚未出现：本轮不定义 Applicable",
+   "refs": [
+    "docs/jdc-contract-v1.md"
+   ],
+   "mitigation": "Applicable 必须由研究域的定义给出，在接触评价材料前冻结（RQ-23 第 1、2 条）；SO-02",
+   "status": "PREVENTIVE"
+  },
+  {
+   "id": "DG-05",
+   "risk": "不交并的空洞信用",
+   "text": "把已有理论包装成不交并，嵌入与保持平凡成立，却记作统一的贡献",
+   "observed": "尚未出现",
+   "refs": [
+    "evidence/td-sigma/obligations.json"
+   ],
+   "mitigation": "Σ-P2；SO-11",
+   "status": "PREVENTIVE"
+  },
+  {
+   "id": "DG-06",
+   "risk": "空真",
+   "text": "W 或 R 为空时 TD-α 的保证空真成立；有限族的不完整只在合成读方上证明",
+   "observed": "TD-α 的清单已登记",
+   "refs": [
+    "evidence/td/frozen/manifest.json"
+   ],
+   "mitigation": "子理论登记 submission_requirements 一类的非退化条件",
+   "status": "OBSERVED"
+  },
+  {
+   "id": "DG-07",
+   "risk": "固定实例升格为一般结论",
+   "text": "固定模型见证被读作一般性解释",
+   "observed": "EVAL：主分母的条件推导全部是固定实例；kettle-mapping 中攻击几乎都只有见证",
+   "refs": [
+    "docs/eval-final.md",
+    "docs/kettle-mapping.md"
+   ],
+   "mitigation": "result_kinds 区分 FIXED_WITNESS 与 GENERAL_SAFETY",
+   "status": "OBSERVED"
+  },
+  {
+   "id": "DG-08",
+   "risk": "谓词名的字面含义",
+   "text": "把谓词名的自然语言含义当作已证性质（Hidden 被读成输出中不可见）",
+   "observed": "EV-F09",
+   "refs": [
+    "docs/ev-v6.md"
+   ],
+   "mitigation": "登记的性质只写定理陈述能支持的内容",
+   "status": "OBSERVED"
+  },
+  {
+   "id": "DG-09",
+   "risk": "覆盖的含义漂移",
+   "text": "kettle-mapping 的「十类都有覆盖」被读作历史解释能力",
+   "observed": "本轮审计：三档对应 H2 与结果类型，不对应 H3–H5；十类之外还有 7 个主分母现象",
+   "refs": [
+    "evidence/td-sigma/historical-correspondence.json"
+   ],
+   "mitigation": "legacy_reading；按五层重新登记",
+   "status": "OBSERVED"
+  }
+ ],
+ "degeneracy_statuses": [
+  "OBSERVED",
+  "PREVENTIVE",
+  "RESOLVED"
+ ]
+}

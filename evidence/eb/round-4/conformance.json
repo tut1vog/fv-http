@@ -1,0 +1,373 @@
+{
+ "schema": "eb-conformance/1",
+ "date": "2026-12-23",
+ "note": "EB31 与 EB35。audit：第 2 版格式与附加层的重复、冲突与缺口，以及第 3 版的处理。requirements：JD 现行要求与 OQ-10 至 OQ-14 的裁决在本契约中由什么满足；sha 是对照时原文的散列",
+ "audit": [
+  {
+   "id": "A-01",
+   "where": "事实的 status、origin 与层的 certainty",
+   "problem": "重复，可能互相矛盾",
+   "resolution": "只留 certainty；其余由它推出"
+  },
+  {
+   "id": "A-02",
+   "where": "来源的 text_sha256 与层的 read",
+   "problem": "冲突：同一来源有两个散列，位置针对哪一个没有写",
+   "resolution": "来源与文本分开；报告与摘录指明文本；一个来源的位置只能指向一份"
+  },
+  {
+   "id": "A-03",
+   "where": "结论的 value 与层的 existence、changes",
+   "problem": "冲突：原文件写肯定，现行结论是未决",
+   "resolution": "value 是现行结论，was 保留旧值与改动的规则"
+  },
+  {
+   "id": "A-04",
+   "where": "结论的 why 与层的 reasons",
+   "problem": "重复且粗细不同；而「来源矛盾」「量词不足」「拆不开」在层里没有对应",
+   "resolution": "只留 reason；补 SRC_CONFLICT、CON_QUANTIFIER、CON_MIXED"
+  },
+  {
+   "id": "A-05",
+   "where": "coverage.reviews 与层的 claims.reviews",
+   "problem": "冲突：前者只要一个「同意」，后者要逐项回答",
+   "resolution": "只留逐项复核；旧统计中的 reviewed 两项停用，由区间代替"
+  },
+  {
+   "id": "A-06",
+   "where": "raw.claims 与层的 claims",
+   "problem": "同名不同义；前者在历史材料中从未使用",
+   "resolution": "去掉前者；后者改名 sufficiency，放在所属结论之下"
+  },
+  {
+   "id": "A-07",
+   "where": "support 与 statistics",
+   "problem": "重复：可由其他字段算出",
+   "resolution": "不登记，由程序计算"
+  },
+  {
+   "id": "A-08",
+   "where": "eb-commit/1 只覆盖 raw",
+   "problem": "缺口：确定程度、主张与原因可以在交换之后改动而不被发现",
+   "resolution": "eb-commit/2 覆盖除生命周期以外的全部内容"
+  },
+  {
+   "id": "A-09",
+   "where": "层的 bundle、material",
+   "problem": "两份文件互相指认，容易错配",
+   "resolution": "合为一份文件，不再需要"
+  },
+  {
+   "id": "A-10",
+   "where": "EXC_STATED",
+   "problem": "只在凭摘录编码时有意义",
+   "resolution": "读原文的编码不得使用；旧材料保留"
+  },
+  {
+   "id": "A-11",
+   "where": "没有登记接触标签与可读条件的位置",
+   "problem": "缺口：双方经历不同，无处可写",
+   "resolution": "新增 coding"
+  },
+  {
+   "id": "A-12",
+   "where": "没有登记原因是规范、实现还是程序缺陷",
+   "problem": "缺口：研究范围已在 main 上明确",
+   "resolution": "新增 scope.cause、settings 与证据；原因不明时不移出分母"
+  }
+ ],
+ "statuses": {
+  "ENFORCED": "程序检查",
+  "PROCEDURE": "由实验步骤或报告规定满足，程序查不到",
+  "LATER": "归后续阶段",
+  "NOT_APPLICABLE": "对候选的要求"
+ },
+ "requirements": [
+  {
+   "id": "OQ-01",
+   "status": "LATER",
+   "how": "保持 OPEN。阈值不由 EB 设定",
+   "checks": [],
+   "sha": "c3f3ac32dcab"
+  },
+  {
+   "id": "OQ-10",
+   "status": "PROCEDURE",
+   "how": "EB 只提供 ET-EXPLAIN 所需的机制事实，不提供答案",
+   "checks": [],
+   "sha": "163d5dd94c68"
+  },
+  {
+   "id": "OQ-11",
+   "status": "ENFORCED",
+   "how": "同源证据可以进入 E，不进入 E_apart；来源家族必须登记",
+   "checks": [
+    "FAMILY",
+    "SUPPORT"
+   ],
+   "sha": "e23d5afedf68"
+  },
+  {
+   "id": "OQ-12",
+   "status": "ENFORCED",
+   "how": "中途放弃不确定终点，Q-END 未决",
+   "checks": [
+    "EXISTENCE"
+   ],
+   "sha": "e67cb4211d8c"
+  },
+  {
+   "id": "OQ-13",
+   "status": "ENFORCED",
+   "how": "只有预期长度不支持 Q-END；缺执行证据时留在分母中",
+   "checks": [
+    "EXISTENCE"
+   ],
+   "sha": "5eb58a5e9e62"
+  },
+  {
+   "id": "OQ-14",
+   "status": "ENFORCED",
+   "how": "条件解释与无条件解释分列",
+   "checks": [
+    "CONDITION"
+   ],
+   "sha": "bfdc61441beb"
+  },
+  {
+   "id": "RQ-01",
+   "status": "ENFORCED",
+   "how": "目标与样本在编码前固定，分析的条目只取自登记；域外要有登记的理由，域外与没有编码的条目留在登记样本中",
+   "checks": [
+    "SCOPE",
+    "COUNTING"
+   ],
+   "sha": "ac0cd22f85ac"
+  },
+  {
+   "id": "RQ-02",
+   "status": "ENFORCED",
+   "how": "前提与依据不相交，含推断来源与同义复述",
+   "checks": [
+    "OVERLAP",
+    "OUTCOME_PREMISE"
+   ],
+   "sha": "dbb6e334a676"
+  },
+  {
+   "id": "RQ-03",
+   "status": "ENFORCED",
+   "how": "原始事实层不含候选；解释集合由 encoding 给出",
+   "checks": [
+    "CANDIDATE"
+   ],
+   "sha": "133173b83915"
+  },
+  {
+   "id": "RQ-04",
+   "status": "ENFORCED",
+   "how": "单元写明系统级或执行级；否定要有列全的依据",
+   "checks": [
+    "LEVEL",
+    "NEGATIVE",
+    "ENCODING"
+   ],
+   "sha": "82d76f31c94e"
+  },
+  {
+   "id": "RQ-05",
+   "status": "NOT_APPLICABLE",
+   "how": "对候选的要求，由 JD 的程序执行",
+   "checks": [],
+   "sha": "6adacda1cf38"
+  },
+  {
+   "id": "RQ-06",
+   "status": "NOT_APPLICABLE",
+   "how": "对候选的要求，由 JD 的程序执行",
+   "checks": [],
+   "sha": "466389c37315"
+  },
+  {
+   "id": "RQ-07",
+   "status": "NOT_APPLICABLE",
+   "how": "对候选的要求，由 JD 的程序执行",
+   "checks": [],
+   "sha": "3dc7615d9349"
+  },
+  {
+   "id": "RQ-08",
+   "status": "NOT_APPLICABLE",
+   "how": "对候选的要求，由 JD 的程序执行",
+   "checks": [],
+   "sha": "924d9089f434"
+  },
+  {
+   "id": "RQ-09",
+   "status": "LATER",
+   "how": "样本没有否定结论；两种结论都有的材料归 EB-III 与留出集",
+   "checks": [],
+   "sha": "835286071990"
+  },
+  {
+   "id": "RQ-10",
+   "status": "NOT_APPLICABLE",
+   "how": "对候选的要求，由 JD 的程序执行",
+   "checks": [],
+   "sha": "a50417873bd0"
+  },
+  {
+   "id": "RQ-11",
+   "status": "PROCEDURE",
+   "how": "三个维度与两个目标分别公布，不合成（experiment.json 的 analysis.separate）",
+   "checks": [],
+   "sha": "5314d2ad263d"
+  },
+  {
+   "id": "RQ-12",
+   "status": "LATER",
+   "how": "留出材料不在本轮；格式 3 的承诺覆盖全部内容，可用于封存",
+   "checks": [],
+   "sha": "0dc7b1e961f9"
+  },
+  {
+   "id": "RQ-13",
+   "status": "PROCEDURE",
+   "how": "实验等级由保管者登记，并写进编码与复核；演练与开发性的编码不满足 RQ-13，其复核不进入正式区间；正式实验的条件由程序核对登记，真实性由人核对",
+   "checks": [],
+   "sha": "5be21174f8a4"
+  },
+  {
+   "id": "RQ-14",
+   "status": "NOT_APPLICABLE",
+   "how": "候选评价时执行",
+   "checks": [],
+   "sha": "cf07a4bf8c06"
+  },
+  {
+   "id": "RQ-15",
+   "status": "PROCEDURE",
+   "how": "报告只就登记的样本下结论",
+   "checks": [],
+   "sha": "417f292577c4"
+  },
+  {
+   "id": "RQ-16",
+   "status": "PROCEDURE",
+   "how": "D、E 与区间在任何候选评分之前公布",
+   "checks": [],
+   "sha": "6e3cd2d575fb"
+  },
+  {
+   "id": "RQ-17",
+   "status": "NOT_APPLICABLE",
+   "how": "对候选的要求，由 JD 的程序执行",
+   "checks": [],
+   "sha": "e8b26d0cb76e"
+  },
+  {
+   "id": "RQ-18",
+   "status": "PROCEDURE",
+   "how": "目标由 JD 给定，格式与规范不引用 SD",
+   "checks": [],
+   "sha": "6ea329d3bdd8"
+  },
+  {
+   "id": "RQ-19",
+   "status": "NOT_APPLICABLE",
+   "how": "对候选的要求，由 JD 的程序执行",
+   "checks": [],
+   "sha": "a96980389409"
+  },
+  {
+   "id": "RQ-20",
+   "status": "NOT_APPLICABLE",
+   "how": "对候选的要求，由 JD 的程序执行",
+   "checks": [],
+   "sha": "164567e5e4e3"
+  },
+  {
+   "id": "RQ-21",
+   "status": "ENFORCED",
+   "how": "字段、类型、编号与引用统一校验",
+   "checks": [
+    "FIELD",
+    "ID",
+    "REF",
+    "LAYER"
+   ],
+   "sha": "dc207acfe29a"
+  },
+  {
+   "id": "RQ-22",
+   "status": "NOT_APPLICABLE",
+   "how": "对候选的要求，由 JD 的程序执行",
+   "checks": [],
+   "sha": "b73db39aa85e"
+  },
+  {
+   "id": "RQ-23",
+   "status": "ENFORCED",
+   "how": "事实层有来源、文本散列与引文，不含标签；适配程序属于候选方",
+   "checks": [
+    "NO_QUOTE",
+    "TEXT",
+    "CANDIDATE"
+   ],
+   "sha": "9b3ebe5bf801"
+  },
+  {
+   "id": "RQ-24",
+   "status": "PROCEDURE",
+   "how": "E、E_apart、E_cond、E_cond_apart、D、同源数与来源家族分布由旧格式的统计给出，键名不变",
+   "checks": [],
+   "sha": "402a718b4409"
+  },
+  {
+   "id": "RQ-25",
+   "status": "ENFORCED",
+   "how": "没有事实重叠由程序查；语义独立、不是改述、范围相符是复核清单的 INDEPENDENT 一项",
+   "checks": [
+    "OVERLAP",
+    "DUTY"
+   ],
+   "sha": "e2bc1327467b"
+  },
+  {
+   "id": "RQ-26",
+   "status": "ENFORCED",
+   "how": "肯定的系统存在性结论逐目标审计执行证据；终点只认完成的边界决定",
+   "checks": [
+    "EXISTENCE",
+    "REVISION"
+   ],
+   "sha": "36ad2c367d06"
+  },
+  {
+   "id": "RQ-27",
+   "status": "ENFORCED",
+   "how": "条件五项逐项登记；条件解释不进入 E；原主张自带的条件另标",
+   "checks": [
+    "CONDITION"
+   ],
+   "sha": "a28c509e03ff"
+  }
+ ],
+ "clauses": [
+  {
+   "source": "docs/jdc-contract-v1.md",
+   "quote": "案例身份、结果标签",
+   "how": "事实层不含标签；条目编号由随机盐排序"
+  },
+  {
+   "source": "docs/research-goals.md",
+   "quote": "判断依据是现象成立所需的条件",
+   "how": "scope.cause 按此登记，与 scope.ground 分开；PROGRAM_DEFECT 须有直接陈述"
+  },
+  {
+   "source": "docs/research-goals.md",
+   "quote": "缺少独立结论的案例留在分母中",
+   "how": "未决、域外与缺失都留在登记样本中"
+  }
+ ]
+}

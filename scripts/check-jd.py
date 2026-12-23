@@ -230,6 +230,36 @@ def decisions(opens, reqs, reg, eb, read):
     return out
 
 
+LRDEC = "evidence/lr/round-4/decisions.json"
+
+
+def lr_feedback(sysm, lr, text, ref):
+    """LR-III-A's advice to JD (docs/lr-v4.md section 8) as JD registers it: every item
+    addressed to JD, once, with the ruling LR records, theorems that exist, JD's own
+    objects, and a mention in the report."""
+    out = []
+    mine = {x["id"]: x for x in lr["advice"] if x["to"] == "JD"}
+    got = sysm.get("lr_feedback", {}).get("entries", [])
+    ids = [x["id"] for x in got]
+    if sorted(ids) != sorted(mine):
+        out.append(f"lr_feedback: the items are {sorted(ids)}, LR addresses {sorted(mine)} to JD")
+    own = {o["id"] for o in sysm["obligations"]} | {t["id"] for t in sysm["t0"]}
+    for x in got:
+        i = x["id"]
+        if i in mine and x.get("ruling") != mine[i]["ruling"]:
+            out.append(f"{i}: ruling {x.get('ruling')}, LR records {mine[i]['ruling']}")
+        if not x.get("scope") or not x.get("refs"):
+            out.append(f"{i}: a scope and theorems")
+        for r in x.get("refs", []):
+            ref(i, r)
+        for a in x.get("affects", []):
+            if a not in own:
+                out.append(f"{i}: affects {a}, which is not JD's")
+        if i not in text:
+            out.append(f"{SYSDOC}: {i} is not in the report")
+    return out
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     errs = []
@@ -357,6 +387,7 @@ def main(argv=None):
         for r in o["refs"]:
             ref(o["id"], r)
     stext = open(path(SYSDOC), encoding="utf-8").read()
+    errs.extend(lr_feedback(sysm, load(LRDEC), stext, ref))
     for i in sobl + [r["id"] for r in sysm["matrix"]["rows"]] + [t["id"] for t in sysm["t0"]]:
         if i not in stext:
             err(f"{SYSDOC}: {i} is not in the report")

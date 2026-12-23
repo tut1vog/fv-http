@@ -2587,6 +2587,54 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LRBaseline.framing_faithful` | 该投影说明正文实际按分块还是按长度读取 | 方法不是 CONNECT；CONNECT 没有正文 |
 | `LRBaseline.lf_not_vh`、`LRBaseline.vh_not_rfc` | verilith-http 的报文头文法与 RFC 文法互不包含 | 前者的文法是手工转写 |
 
+### LR-III-A：抽象解释（LR31–LR40）
+
+见 [`lr-v4.md`](lr-v4.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRAbs.obs_exact`、`LRAbs.obs_coarsest`、`LRAbs.normv_step` | `obs` 相同，当且仅当剩余字节数相同且任何可用的读写续接之后两个目标的答案都相同；其他能续算并给出剩余字节数的观察都不比它粗；它可以自己更新 | 合法执行 |
+| `LRAbs.normr_exact` | 只允许续读时的最粗观察 | 合法状态 |
+| `LRAbs.joint_not_coarsest`、`LRAbs.joint_coarsest` | `joint` 不是最粗的；没有错误终点时是 | 后者：非 Q-END |
+| `LRAbs.no_coarsest`、`LRAbs.no_coarsest_end`、`LRAbs.no_coarsest_both` | 只比较两边都可用的续读，最粗的可续算观察不存在 | 分别对 Q-CROSS、Q-END、两者 |
+| `LRAbs.obsc_exact`、`LRAbs.obsc_coarsest`、`LRAbs.obsc_not_enabled` | 比较两边都可用的读写续接，最粗的观察存在；它不能判断读是否可用 | 两个目标合起来 |
+| `LRAbs.obs_many`、`LRAbs.states_all` | 剩余 k+1 字节时至少有 2^k 个值；有上界时可以列出 | — |
+| `LRAbs.bounded_decides`、`LRAbs.bounded_targets` | 判定积压不超过上界的执行中有没有满足目标的 | 控制状态已列出，事件按长度给出 |
+| `LRAbs.runs_all`、`LRAbs.fits_decides`、`LRAbs.bound_hides` | 系统自身有界时，上述执行就是全部执行；是否有界可以判定；不核对这一点，不安全的系统可以被判为安全 | 同上 |
+| `LRAbs.sd_adequate`、`LRAbs.sd_decides_all`、`LRAbs.sd_decides_safe`、`LRAbs.sd_decides_unsafe` | 联合命题的表达、可靠与完备、可判定三项同时成立；安全与不安全的系统各一例 | 同上，且系统自身有界；不涉及历史解释与真实组件 |
+| `LRAbs.local_iff`、`LRAbs.chain_exact`、`LRAbs.local_propeq`、`LRAbs.alarm_blame` | 一步对所有合法状态集合精确的充要条件；沿运行局部完备推出系统答案相同；有假告警就不可能每步都局部完备 | 操作在合法域内封闭 |
+| `LRAbs.obs_no_alarm`、`LRAbs.control_no_alarm`、`LRAbs.answers_alarm`、`LRAbs.sound_enough` | 用 `obs`，对全部可用的读写与对固定的系统都没有假告警；只记两个答案则有；「没有违反」只需可靠 | 起点合法 |
+| `LRAbs.grounded_not_local` | 答案正确不推出每一步局部完备 | 具体例子 |
+| `LRAbs.dom_both`、`LRAbs.dom_strict` | 单向的违反序严格粗于等价关系 | — |
+| `LRAbs.targets_apart`、`LRAbs.both_not_from_each` | 单条执行上两个目标可以分开；系统层面「同一条执行同时违反」不能由各自答案得到 | — |
+| `LRAbs.writes_maximal`、`LRAbs.rfc_maximal`、`LRAbs.one_byte_free` | 与语言的全部合同读方都安全的写方，恰好只写该语言的报文 | 语言无空报文、唯一可译、成员关系可判定；写方无空报文；读方遍历全部无状态的 Valid、Tight 合同读方；写出总长不是 1 字节 |
+| `LRAbs.parted_tuple` | Parted 结局的元组就是记录中的第一处分歧 | 无空报文；读方 Valid、Tight |
+
+### LR-III-B：异构理论族与公共抽象（LR41–LR50）
+
+见 [`lr-v5.md`](lr-v5.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRHet.emb_inj`、`LRHet.union_universal` | 子理论单射嵌入带标签的不交并；各自的解释唯一地合成 | 单射：标签相等可判定 |
+| `LRHet.union_sound`、`LRHet.sound_compatible` | 不交并可靠当且仅当各子理论可靠；可靠的理论不互相矛盾 | 回答同一个问题 |
+| `LRHet.ask_sound`、`LRHet.ask_some`、`LRHet.covered_decides` | 依次询问可靠；有回答当且仅当某个适用的理论有回答；每个对象都有回答时可判定 | 适用关系可判定，标签已列出，各理论可靠 |
+| `LRHet.ask_order`、`LRHet.ask_more` | 结果与询问顺序无关；加入可靠的理论不改变已有回答 | 同上 |
+| `LRHet.parts_complete`、`LRHet.domain_not_answer` | 各理论都不完整，合起来可以完整；有理论适用不等于有回答 | 具体例子 |
+| `LRHet.oracle_family`、`LRHet.encodes_iff`、`LRHet.not_encoded` | 任何问题都有标签即答案的理论族；只看单个标签就能回答当且仅当各理论的回答是常数 | 第二条：各理论可靠、完整 |
+| `LRHet.pattern_iff`、`LRHet.pattern_not_single` | 适用标签的集合决定答案，当且仅当标签集合相同的对象答案相同；单个标签都不决定时它仍可能决定 | — |
+| `LRHet.switch_breaks` | 各理论可续算不推出整体可续算 | 具体例子 |
+| `LRHet.keeps_split`、`LRHet.lost_forever`、`LRHet.keeps_trans` | 公共表示保留答案，当且仅当在各理论之内与之间都保留；丢失的不能由它恢复；保留可以传递 | 第一条：标签相等可判定 |
+| `LRHet.stage_finer`、`LRHet.stages_coarsest` | 分步提取可以比直接提取细；两者一样粗，当且仅当最后一步在留下的表示上最粗 | 不考虑操作 |
+| `LRHet.common_nerode`、`LRHet.no_common`、`LRHet.na_common` | 不交并上最粗的可续算公共抽象存在；把「没有回答」视为与一切相容时可能不存在，作为独立的值则存在 | 第一条：操作处处可用 |
+| `LRHet.each_joint_iff`、`LRHet.all_splits` | 各自的解释总能合成共同解释，当且仅当系统是矩形的；「所有执行都满足」可以分开证明 | — |
+| `LRHet.tuple_exact`、`LRHet.power_is_tuple` | 成对观察的像恰好回答全部同时出现的问题；它与「给定一侧，另一侧可能的值」互相决定 | 信息层面，不含降基数幂的序与运算 |
+| `LRHet.red_same`、`LRHet.red_least`、`LRHet.red_empty`、`LRHet.red_images` | 降积保持含义、最小，为空当且仅当没有共同对象；系统的两个像不能再收紧 | 同一个具体域 |
+| `LRHet.http_correlation`、`LRHet.http_origin_lost` | 两组合法执行的降积相同，只有一组有同时违反两个目标的执行；经 `joint` 得到的任何表示都不保留来源 | — |
+| `LRHet.glue_iff`、`LRHet.glue_free`、`LRHet.glue_not_each` | 两个具体域有公共接口时，相容的一对描述存在，当且仅当两侧在接口上取同一个值 | 不说有共同对象 |
+| `LRHet.realizable_iff`、`LRHet.coarse_interface` | 相容的描述都有共同对象，当且仅当接口值相同的局部对象都来自同一个对象；接口太粗时不成立 | 共同对象的域独立给出 |
+| `LRHet.joint_search`、`LRHet.joint_not_computable` | 各自的解释总存在、逐个可检查，共同解释仍可等价于无界搜索；后者不可计算时前者也不可计算 | 第二条：计算模型取 `MTComput.Model`，搜索的不可计算性是前提 |
+
 ## 可达历史与解释充分性 TD-IV-C（TD61–TD70）
 
 见 [`td-iv-c-v1.md`](td-iv-c-v1.md)。
