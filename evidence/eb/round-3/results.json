@@ -19,41 +19,40 @@
    },
    "Q-CROSS": {
     "N": 9,
-    "D": 5,
-    "D_observed": 3,
+    "D": 3,
+    "D_round2": 5,
     "D_term": 0,
     "lower": 0,
-    "upper": 5,
+    "upper": 3,
     "claims": {
      "SUFFICIENT.JUDGEMENT": 0,
      "SUFFICIENT.REVIEWED": 0,
      "SUFFICIENT.DISPUTED": 0,
      "SUFFICIENT.WITHDRAWN": 0,
-     "INSUFFICIENT.JUDGEMENT": 5,
+     "INSUFFICIENT.JUDGEMENT": 3,
      "INSUFFICIENT.REVIEWED": 0,
      "INSUFFICIENT.DISPUTED": 0,
      "INSUFFICIENT.WITHDRAWN": 0
     },
     "shared": {
-     "FAM-MU": 1,
-     "FAM-PORTSWIGGER": 4
+     "FAM-PORTSWIGGER": 3
     },
-    "same_source": 5,
-    "conditions": 2,
+    "same_source": 3,
+    "conditions": 0,
     "E_cond": 0,
     "E_cond_apart": 0,
     "reasons": {
      "SOURCE": 2,
      "EXCERPT": 2,
      "SEMANTIC": 3,
-     "CONTRACT": 2,
-     "UNREAD": 0
+     "CONTRACT": 1,
+     "UNREAD": 1
     }
    },
    "Q-END": {
     "N": 9,
     "D": 3,
-    "D_observed": 3,
+    "D_round2": 3,
     "D_term": 1,
     "lower": 0,
     "upper": 3,
@@ -101,7 +100,7 @@
    "Q-CROSS": {
     "N": 4,
     "D": 0,
-    "D_observed": 0,
+    "D_round2": 0,
     "D_term": 0,
     "lower": 0,
     "upper": 0,
@@ -131,7 +130,7 @@
    "Q-END": {
     "N": 4,
     "D": 0,
-    "D_observed": 0,
+    "D_round2": 0,
     "D_term": 0,
     "lower": 0,
     "upper": 0,
@@ -167,7 +166,7 @@
    "target": "Q-CROSS",
    "claim": "INSUFFICIENT",
    "state": "JUDGEMENT",
-   "against": "1af63c98b6f47fe3d6557df2974af3936bb0953a1532c6becd13fd5d735c10b3",
+   "against": "b9507b97aff956b5a399f2c2e76acd2d3893169663616c72bb92d4bb15f50e43",
    "facts": [
     "FCT-032",
     "FCT-033a",
@@ -181,7 +180,7 @@
    "target": "Q-END",
    "claim": "INSUFFICIENT",
    "state": "JUDGEMENT",
-   "against": "709ad4882cd201e5bd5708289da11b6b0808514d07d7dbc13a290f63bb6723e4",
+   "against": "0387c96975e7c199afddb093239af64cc2ddded4b4de0bfc664beada1768177b",
    "facts": [
     "FCT-032",
     "FCT-033a",
@@ -190,37 +189,12 @@
    ]
   },
   {
-   "id": "SUF-43c",
-   "unit": "EU-43",
-   "target": "Q-CROSS",
-   "claim": "INSUFFICIENT",
-   "state": "JUDGEMENT",
-   "against": "0c4afb6e74d382f0dd64889c941749e4107aea46424781d5c52a5a5613f661d2",
-   "facts": [
-    "FCT-246",
-    "FCT-247"
-   ]
-  },
-  {
-   "id": "SUF-08c",
-   "unit": "EU-08",
-   "target": "Q-CROSS",
-   "claim": "INSUFFICIENT",
-   "state": "JUDGEMENT",
-   "against": "98f264847db136dc7c9e42761c1dfa7f246fc7e5ead40b0fa844cf8edda06a7c",
-   "facts": [
-    "FCT-073a",
-    "FCT-073b",
-    "FCT-073c"
-   ]
-  },
-  {
    "id": "SUF-06c",
    "unit": "EU-06",
    "target": "Q-CROSS",
    "claim": "INSUFFICIENT",
    "state": "JUDGEMENT",
-   "against": "dbcacbc3e5b2e3b21f2009fa0b2c968173d1385b9da6e70ae00094a6d04e76de",
+   "against": "a20c92526e024f1af905b71a05031fbb9a1ac881c3131f023a64e62cfc258bcd",
    "facts": [
     "FCT-091",
     "FCT-092a",
@@ -234,7 +208,7 @@
    "target": "Q-END",
    "claim": "INSUFFICIENT",
    "state": "JUDGEMENT",
-   "against": "e8ae6c559acbe808e8cdb47a51588713a53b77e756b2324a239e8c9affe2d67c",
+   "against": "8c3af8dea81223a8621817a485e215e3f57a0092d580cbc20a3ed309e0ab46c5",
    "facts": [
     "FCT-091",
     "FCT-092a",
@@ -248,7 +222,7 @@
    "target": "Q-CROSS",
    "claim": "INSUFFICIENT",
    "state": "JUDGEMENT",
-   "against": "6f3a4a0622adfda7ae058373f594a3fd8d0df79f2a282fc266ac39662d75c660",
+   "against": "51f657164999c76775bc931f46f68f121a841179aac1d05c9d9c917fdeb3f4f4",
    "facts": [
     "FCT-015a",
     "FCT-015b",
@@ -262,7 +236,7 @@
    "target": "Q-END",
    "claim": "INSUFFICIENT",
    "state": "JUDGEMENT",
-   "against": "0a4aa909a67929a5700d2a5bbd195d292ae4df572617cb60939d2935aa6e68cf",
+   "against": "29d48b5644c68cd95e7bf7e57de1d8f84c5b91dd00f5fa679ad7b758a2b3c19b",
    "facts": [
     "FCT-015a",
     "FCT-015b",
@@ -272,40 +246,6 @@
   }
  ],
  "conditions": [
-  {
-   "id": "CND-43",
-   "unit": "EU-43",
-   "target": "Q-CROSS",
-   "changes": "SYSTEMS",
-   "in_original": false,
-   "entailments": {
-    "F=>Q": "NO",
-    "F&C=>Q": "YES",
-    "F=>C": "NO"
-   },
-   "fails": [
-    "GROUND"
-   ],
-   "E_cond": false,
-   "E_cond_apart": false
-  },
-  {
-   "id": "CND-08",
-   "unit": "EU-08",
-   "target": "Q-CROSS",
-   "changes": "SYSTEMS",
-   "in_original": false,
-   "entailments": {
-    "F=>Q": "NO",
-    "F&C=>Q": "YES",
-    "F=>C": "NO"
-   },
-   "fails": [
-    "NON_CIRCULAR"
-   ],
-   "E_cond": false,
-   "E_cond_apart": false
-  },
   {
    "id": "CND-39",
    "unit": "EU-39",

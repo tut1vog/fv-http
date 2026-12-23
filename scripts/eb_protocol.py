@@ -9,7 +9,7 @@
   eb_protocol.py mapping SALT          item -> phenomenon, for the custodian only
   eb_protocol.py agreement A LA B LB   agreement of two codings, each a bundle and its layer
 
-The rules are evidence/eb/round-3/protocol.json.  A layer (eb-layer/1) is laid
+The rules are evidence/eb/round-3/protocol.json.  A layer (eb-layer/2) is laid
 over a bundle of evidence/eb and leaves it unchanged: it says how certain each
 fact is, why a target stays open, what is claimed about sufficiency and who
 reviewed it.  Nothing here reads a candidate theory.
@@ -18,7 +18,7 @@ F stands for the premises of a unit, C for an added condition, Q for the
 conclusion on a target.  A system is compatible with F if every premise holds
 on it; the encoding lists some of them.
 """
-import collections, copy, difflib, hashlib, json, math, os, re, sys
+import collections, copy, difflib, fractions, hashlib, itertools, json, math, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
@@ -28,9 +28,49 @@ import jd_eval as J
 eb = pilot.checker()
 load = pilot.load
 DIR, DOC, GUIDE = "evidence/eb/round-3/", "docs/eb-ii-b-v1.md", "docs/eb-coding-guide.md"
+ABOUT = set(eb.contract()["schema"]["enums"]["about"])
 PARTS = {"main": "evidence/eb/round-2/trial-main.json", "controls": "evidence/eb/round-2/trial-controls.json"}
-LAYER = {"schema", "bundle", "material", "coder", "read", "hands", "facts", "excerpts", "terms", "boundary", "reasons", "claims", "conditions", "history"}
+TEXT, MAYBE = str, (str, type(None))
+ASSUMPTION = {"id": TEXT, "assumes": TEXT, "support": TEXT, "facts": [TEXT], "otherwise": MAYBE}
+GRADE = {"certainty": TEXT, "ground": TEXT, "note": MAYBE}
+RUN = {"id": TEXT, "w": list, "r": list, "assoc": list, "c?": bool}
+FINDING = {"finding": TEXT, "why": TEXT}
+LAYER = {                        # a list holds records of its one element, "*" stands for any name, "?" marks an optional field
+    "schema": TEXT, "bundle": TEXT, "material": TEXT, "coder": TEXT, "read": {"*": {"at": TEXT, "text_sha256": TEXT}}, "hands": {"*": TEXT}, "facts": {"*": GRADE},
+    "excerpts": [{"id": TEXT, "source": TEXT, "locator": TEXT, "quote": TEXT, "says": TEXT, "about": TEXT, **GRADE}],
+    "terms": [{"id": TEXT, "unit": TEXT, "target": TEXT, "term": TEXT, "fact": TEXT, "definition": TEXT, "why": TEXT}],
+    "existence": [{"unit": TEXT, "target": TEXT, "scope": TEXT, "execution": TEXT, "decision": MAYBE, "condition": MAYBE, "evidence": [TEXT], "result": TEXT, "why": TEXT}],
+    "changes": [{"unit": TEXT, "target": TEXT, "rule": TEXT, "why": TEXT}],
+    "reasons": [{"unit": TEXT, "target": TEXT, "reason": TEXT, "also": [TEXT], "evidence": [TEXT], "rule": MAYBE, "why": TEXT}],
+    "claims": [{"id": TEXT, "unit": TEXT, "target": TEXT, "claim": TEXT, "argument": TEXT, "assumptions": [ASSUMPTION], "witness": [TEXT], "withdrawn": ({"at": TEXT, "why": TEXT}, type(None)),
+                "reviews": [{"party": TEXT, "at": TEXT, "against": TEXT, "facts": [TEXT], "items": {"*": FINDING}}]}],
+    "conditions": [{"id": TEXT, "unit": TEXT, "target": TEXT, "condition": TEXT, "about": TEXT, "changes": TEXT, "in_original": bool, "evidence": [TEXT], "coverage": TEXT, "argument": MAYBE,
+                    "assumptions": [ASSUMPTION], "judged": {"*": {"ok": bool, "why": TEXT}},
+                    "systems": [{"id": TEXT, "why": TEXT, "holds": {"*": bool}, "c?": bool, "complete?": dict, "runs": [RUN]}]}],
+    "history": [{"at": TEXT, "event": TEXT, "bounds": {"*": [int]}, "why": TEXT}]}
 WANT = {"VIOLATED": True, "ABSENT": False}
+
+
+def shape(x, spec, at="layer"):
+    """Where x is not of the form of spec.  No value is taken for another type: "false" is not False, True is not 1."""
+    if isinstance(spec, tuple):
+        return [] if any(not shape(x, t, at) for t in spec) else [f"{at}: of the wrong type"]
+    if isinstance(spec, type):
+        return [] if type(x) is spec and x != "" else [f"{at}: not a {spec.__name__}, or empty"]
+    if isinstance(spec, list):
+        return [e for i, y in enumerate(x) for e in shape(y, spec[0], f"{at}[{i}]")] if isinstance(x, list) else [f"{at}: not a list"]
+    if not isinstance(x, dict):
+        return [f"{at}: not a record"]
+    if "*" in spec:
+        return [e for k, y in x.items() for e in shape(y, spec["*"], f"{at}.{k}")]
+    must, may = {k for k in spec if k[-1] != "?"}, {k[:-1] for k in spec if k[-1] == "?"}
+    if not must <= set(x) <= must | may:
+        return [f"{at}: not exactly the fields " + ", ".join(sorted(must))]
+    return [e for k, y in x.items() for e in shape(y, spec.get(k, spec.get(k + "?")), f"{at}.{k}")]
+
+
+PROTOCOL = load(DIR + "protocol.json")
+RULES = ("schema", "certainty", "hand", "ground", "inference", "support", "duties", "findings", "existence")          # what a reviewer is asked to apply
 
 
 def digest(x):
@@ -66,17 +106,22 @@ class Coding:
         return self.ids["source"][s]["family"]
 
     def concluded(self, u, q):
-        """The answer of the independent conclusion after OQ-12 and OQ-13, or None."""
+        """The answer of the independent conclusion after RQ-26, or None."""
         v = WANT.get(u["conclusions"][q]["value"]) if u["scope"]["in"] else None
-        if v and q == "Q-END" and any(b["unit"] == u["id"] and b["result"] != "KEEP" for b in self.l["boundary"]):
-            return None
-        return v
+        return None if v and any((b["unit"], b["target"]) == (u["id"], q) and b["result"] != "KEEP" for b in self.l["existence"]) else v
+
+    def direct(self, i, pre):
+        """A direct statement among pre, or an inference all of whose grounds are.
+        Whether the inference is right is for the reviewer (duty INFERENCES)."""
+        if i in self.excerpts:
+            return i in pre and self.certainty(i) == "DIRECT"
+        return i in pre and (self.certainty(i) == "DIRECT" or self.certainty(i) == "INFERENCE" and all(self.direct(g, pre) for g in self.facts[i]["derived_from"]))
 
     def fits(self, u):
         return {s["id"]: s for s in J.admitted(eb.case(u))} if u["encoding"] else {}
 
 
-# ---- the layer against its bundle (EB21-EB23, OQ-12, OQ-13, RV-4) ----------
+# ---- the layer against its bundle (EB21-EB23, RQ-26, RV-4) ----------
 
 def well_formed(P, c, say):
     """The layer has exactly its fields and speaks of this bundle; later checks rely on it."""
@@ -89,27 +134,24 @@ def well_formed(P, c, say):
     if set(l["facts"]) - set(c.facts) or set(l["read"]) - set(c.ids["source"]) or set(l["hands"]) - set(c.ids["source"]):
         bad("a fact or source that the bundle does not have")
     known, targets = set(c.facts) | set(c.excerpts), set(eb.TARGETS)
-    shape = {"excerpts": {"id", "source", "locator", "quote", "says", "about", "certainty", "ground", "note"}, "terms": {"id", "unit", "target", "term", "fact", "definition", "why"},
-             "boundary": {"unit", "decision", "scope", "condition", "evidence", "result", "why"}, "reasons": {"unit", "target", "reason", "also", "evidence", "rule", "why"},
-             "claims": {"id", "unit", "target", "claim", "argument", "assumptions", "witness", "withdrawn", "reviews"},
-             "conditions": {"id", "unit", "target", "condition", "about", "changes", "in_original", "evidence", "coverage", "systems", "judged"}, "history": {"at", "event", "bounds", "why"}}
-    for name, keys in shape.items():
+    for name in ("excerpts", "terms", "existence", "changes", "reasons", "claims", "conditions"):
         for x in l[name]:
-            if set(x) != keys:
-                bad(f"{name}: not exactly the fields {', '.join(sorted(keys))}")
-            elif x.get("unit", next(iter(c.units))) not in c.units or x.get("target", "Q-END") not in targets \
-                    or not set(x["evidence"] if "evidence" in x else []) <= known:
+            if x.get("unit", next(iter(c.units))) not in c.units or x.get("target", "Q-END") not in targets or not set(x.get("evidence", [])) <= known:
                 bad(f"{name}: an unknown unit, target or piece of evidence")
-        for ids in [[x["id"] for x in l[name]]] if "id" in shape[name] else []:
-            if len(set(ids)) != len(ids) or name == "excerpts" and set(ids) & set(c.facts):
-                bad(f"{name}: an identifier used twice")
+            if "about" in x and x["about"] not in ABOUT:
+                bad(f"{name}: {x['about']} is no kind of statement")
+        ids = [x["id"] for x in l[name] if "id" in x]
+        if len(set(ids)) != len(ids) or name == "excerpts" and set(ids) & set(c.facts):
+            bad(f"{name}: an identifier used twice")
+    if any(x["source"] not in c.ids["source"] for x in l["excerpts"]):
+        bad("excerpts: an unknown source")
     if errs:
         for e in errs:
             say("LAYER", e)
         return False
     for x in c.excerpts.values():
-        if x["source"] not in l["read"] or not x["quote"] or not x["locator"]:
-            say("LAYER", f"{x['id']}: an excerpt comes from a text that was read, with quotation and place")
+        if x["source"] not in l["read"]:
+            say("LAYER", f"{x['id']}: an excerpt comes from a text that was read")
     return True
 
 
@@ -117,7 +159,7 @@ def check_certainty(P, c, say):
     marks = {k: re.compile(r"\b(?:" + "|".join(v) + r")\b", re.I) for k, v in P["markers"].items()}
     for i, f in c.facts.items():
         x = c.l["facts"].get(i)
-        if not x or set(x) != {"certainty", "ground", "note"} or x["certainty"] not in P["certainty"]:
+        if not x or x["certainty"] not in P["certainty"]:
             return say("CERTAINTY", f"{i}: no certainty")          # nothing below can be read
         if (x["certainty"] == "UNKNOWN") != (f["status"] == "UNKNOWN") or f["status"] == "STATED" and (x["certainty"] == "INFERENCE") != (f["origin"] == "INFERENCE"):
             say("CERTAINTY", f"{i}: {x['certainty']} does not fit its status and origin")
@@ -165,20 +207,30 @@ def check_reasons(P, c, say):
             say("REASON", f"{who}: {r['reason']} needs " + ", ".join(need))
 
 
-def check_boundary(P, c, say):
-    """OQ-12, OQ-13: a statement on ends counts if the reader did decide where a message ends."""
-    n = collections.Counter(b["unit"] for b in c.l["boundary"])
-    want = {i for i, u in c.units.items() if u["scope"]["in"] and u["conclusions"]["Q-END"]["value"] == "VIOLATED"}
-    if want - set(n) or set(n.values()) - {1}:
-        say("BOUNDARY", "no boundary decision registered, or two, for " + ", ".join(sorted(want - set(n) | {k for k, v in n.items() if v > 1})))
-    for b in c.l["boundary"]:
-        if b["decision"] not in P["boundary"]["decision"] or b["scope"] not in P["boundary"]["scope"] or not b["evidence"] \
-                or (b["result"] == "KEEP") != (b["decision"] == "COMPLETED") or b["result"] not in ("KEEP", "UNDETERMINED"):
-            say("BOUNDARY", f"{b['unit']}: {b['decision']} does not lead to {b['result']}, or nothing supports it")
-        elif b["result"] == "KEEP" and b["unit"] not in want:
-            say("BOUNDARY", f"{b['unit']}: there is no positive conclusion to keep")
-        elif any(c.certainty(e) in ("CONJECTURE", "UNKNOWN") for e in b["evidence"]):
-            say("BOUNDARY", f"{b['unit']}: a conjecture is no report of a completed decision")
+def check_existence(P, c, say):
+    """RQ-26: that something can happen in a system is concluded only from a report
+    that it did, for either target.  Q-END needs besides that the reader decided
+    where the message ends; that this is missing says nothing on Q-CROSS."""
+    E = P["existence"]
+    n = collections.Counter((b["unit"], b["target"]) for b in c.l["existence"])
+    said = {(i, q) for i, u in c.units.items() for q in eb.TARGETS if u["scope"]["in"] and u["conclusions"][q]["value"] == "VIOLATED"}
+    if said - set(n) or set(n.values()) - {1}:
+        say("EXISTENCE", "not one audit for " + ", ".join(" ".join(k) for k in sorted(said - set(n) | {k for k, v in n.items() if v > 1})))
+    for b in c.l["existence"]:
+        who, end = f"{b['unit']} {b['target']}", b["target"] == "Q-END"
+        if b["execution"] not in E["execution"] or b["scope"] not in E["scope"] or (b["decision"] in E["decision"]) != end or not end and b["decision"] is not None or not b["evidence"]:
+            say("EXISTENCE", f"{who}: an unknown value, no evidence, or a decision on ends where none is asked")
+            continue
+        if b["result"] != ("KEEP" if b["execution"] == "OBSERVED" and (not end or b["decision"] == "COMPLETED") else "UNDETERMINED"):
+            say("EXISTENCE", f"{who}: {b['execution']} {b['decision'] or ''} does not lead to {b['result']}")
+        if b["result"] == "KEEP" and (b["unit"], b["target"]) not in said:
+            say("EXISTENCE", f"{who}: there is no positive conclusion to keep")
+        if b["result"] == "KEEP" and (not any(c.ground(e) == "OBSERVED" for e in b["evidence"]) or any(c.certainty(e) in ("CONJECTURE", "UNKNOWN") for e in b["evidence"])):
+            say("EXISTENCE", f"{who}: nothing in the evidence reports an observation, or part of it is a conjecture")
+    gone = {(i, q) for i, q in said if c.concluded(c.units[i], q) is None}
+    told = [(x["unit"], x["target"]) for x in c.l["changes"]]
+    if set(told) != gone or len(told) != len(gone):
+        say("EXISTENCE", "the registered changes are not those of the audit: " + ", ".join(" ".join(k) for k in sorted(set(told) ^ gone)))
 
 
 def check_terms(P, c, say):
@@ -196,12 +248,30 @@ def check_terms(P, c, say):
 # ---- claims of sufficiency and their review (EB26) -------------------------
 
 def against(c, x):
-    """What a review of the claim is a review of: change any of it, and the review is void (EB27)."""
-    u = copy.deepcopy(c.units[x["unit"]])
+    """What a review of the claim is a review of (EB27): the unit, its facts with
+    what they rest on, their sources as they were read, the excerpts used on this
+    target, and the rules of the review.  Change any of it, and the review is void;
+    a change elsewhere in the material leaves it standing."""
+    u, q, l = copy.deepcopy(c.units[x["unit"]]), x["target"], c.l
     if u["coverage"]:
         u["coverage"].pop("reviews")
-    fs = sorted(c.closure(u["premises"] + u["background"] + u["unknown"] + u["conclusions"][x["target"]]["basis"]))
-    return digest({"unit": u, "facts": [c.facts[f] for f in fs], "certainty": {f: c.l["facts"][f] for f in fs},
+    here = lambda y: (y["unit"], y["target"]) == (x["unit"], q)
+    cited = {e for name in ("existence", "reasons", "conditions") for y in l[name] if here(y) for e in y["evidence"]} | {e for t in l["terms"] if here(t) for e in (t["fact"], t["definition"])} \
+        | {e for a in x["assumptions"] for e in a["facts"]}
+    fs = sorted(c.closure([*u["premises"], *u["background"], *u["unknown"], *u["conclusions"][q]["basis"], *cited]))
+    xs = sorted(cited & set(c.excerpts))
+    reports = sorted({c.facts[f]["report"] for f in fs if c.facts[f]["report"]} | set(c.ids["phenomenon"][u["phenomenon"]]["reports"]))
+    sources, todo = set(), [c.ids["report"][i]["source"] for i in reports] + [c.excerpts[e]["source"] for e in xs]
+    while todo:
+        if (s := todo.pop()) not in sources:
+            sources.add(s)
+            todo += [d["on"] for d in c.ids["source"][s]["dependencies"]]
+    pick = lambda kind, key: [c.ids[kind][i] for i in sorted({c.facts[f][key] for f in fs if c.facts[f][key]})]
+    return digest({"rules": {k: PROTOCOL[k] for k in RULES}, "unit": u, "phenomenon": c.ids["phenomenon"][u["phenomenon"]],
+                   "facts": [[c.facts[f], l["facts"][f]] for f in fs], "excerpts": [c.excerpts[e] for e in xs],
+                   "systems": pick("system", "system"), "executions": pick("execution", "execution"), "reports": [c.ids["report"][i] for i in reports],
+                   "sources": [[{k: v for k, v in c.ids["source"][s].items() if k != "exposures"}, l["read"].get(s), l["hands"].get(s)] for s in sorted(sources)],
+                   "audit": [y for y in l["existence"] if here(y)], "terms": [t for t in l["terms"] if here(t)],
                    "claim": {k: v for k, v in x.items() if k not in ("reviews", "withdrawn")}})
 
 
@@ -209,6 +279,16 @@ def to_check(c, x):
     """The facts whose faithfulness the reviewer answers for."""
     u = c.units[x["unit"]]
     return sorted(c.closure(u["premises"] + u["conclusions"][x["target"]]["basis"]))
+
+
+def assumptions(P, c, x, pre, code, say):
+    """Every assumption of a coverage argument is stated for this very system; a
+    generalisation about a class of components leaves the exception open."""
+    for a in x["assumptions"]:
+        if a["support"] not in P["support"] or not set(a["facts"]) <= set(c.facts) | set(c.excerpts) or bool(a["facts"]) != (a["support"] != "NOT_STATED"):
+            say(code, f"{x['id']} {a['id']}: support and facts do not fit")
+        elif a["support"] != "STATED" or not all(c.direct(f, pre) for f in a["facts"]):
+            say(code, f"{x['id']} {a['id']}: neither a direct statement among the premises nor an inference from such statements only")
 
 
 def check_claims(P, c, say):
@@ -226,7 +306,7 @@ def check_claims(P, c, say):
             say("CLAIM", f"{who}: no independent conclusion that the premises could be sufficient for")
         truth = {i: J.truth(s, J.QUESTIONS[q]) for i, s in fit.items()}
         if x["claim"] == "INSUFFICIENT":
-            if not isinstance(x["witness"], list) or len(set(x["witness"])) != 2 or {truth.get(i) for i in x["witness"]} != {True, False} or x["assumptions"]:
+            if len(set(x["witness"])) != 2 or {truth.get(i) for i in x["witness"]} != {True, False} or x["assumptions"]:
                 say("CLAIM", f"{who}: needs two listed systems that satisfy every premise and answer differently")
         else:
             if x["witness"] or not fit or set(truth.values()) != {want}:
@@ -235,22 +315,15 @@ def check_claims(P, c, say):
                 say("CLAIM", f"{who}: the encoding does not argue that it covers the compatible systems")
             if not x["assumptions"]:
                 say("CLAIM", f"{who}: no assumption is listed; also “none beyond the premises” is one")
-        pre = c.closure(u["premises"])
-        for a in x["assumptions"]:
-            ok = set(a) == {"id", "assumes", "support", "facts", "otherwise"} and a["support"] in P["support"] and set(a["facts"]) <= set(c.facts)
-            if not ok or bool(a["facts"]) != (a["support"] != "NOT_STATED"):
-                say("CLAIM", f"{who} {a.get('id')}: support and facts do not fit")
-            elif a["support"] != "STATED" or not set(a["facts"]) <= pre or not all(c.certainty(f) in ("DIRECT", "INFERENCE") for f in a["facts"]):
-                # a generalisation about a class of components leaves the exception open
-                say("CLAIM", f"{who} {a['id']}: not a direct statement among the premises, so the premises do not cover it")
+        assumptions(P, c, x, c.closure(u["premises"]), "CLAIM", say)
         for r in x["reviews"]:
-            if set(r) != {"party", "at", "against", "facts", "items"} or set(r["items"]) != set(P["duties"][x["claim"]]["items"]) \
-                    or not all(isinstance(v, dict) and set(v) == {"finding", "why"} and v["finding"] in P["findings"] and v["why"] for v in r["items"].values()) \
+            if set(r["items"]) != set(P["duties"][x["claim"]]["items"]) \
+                    or not all(v["finding"] in P["findings"] for v in r["items"].values()) \
                     or r["against"] == against(c, x) and sorted(r["facts"]) != to_check(c, x):
-                say("DUTY", f"{who}: the review of {r.get('party')} does not answer every item, or not for every fact")
+                say("DUTY", f"{who}: the review of {r['party']} does not answer every item, or not for every fact")
             elif r["party"] not in ps or any(r["party"] == p or ps[r["party"]] & ps[p] for p in own):
                 say("REVIEWER", f"{who}: {r['party']} is unknown, or not apart from the encoders and the curator")
-        if len({r.get("party") for r in x["reviews"]}) != len(x["reviews"]):
+        if len({r["party"] for r in x["reviews"]}) != len(x["reviews"]):
             say("REVIEWER", f"{who}: one party, two reviews")
 
 
@@ -265,23 +338,38 @@ def state(c, x):
 # ---- conditional explanations (EB24, EB25) ---------------------------------
 
 def restricted(s, by_run):
-    """The system on the executions where C holds, or None if C never holds."""
+    """(member, system): whether the system satisfies C, and the system on the
+    executions where C holds.  Member is None if no listed execution satisfies C
+    and the list is not said to be complete."""
     if not by_run:
-        return s if s["c"] else None
+        return s["c"], s
     runs = [r for r in s["runs"] if r["c"]]
-    return {**s, "runs": runs} if runs else None
+    return True if runs else False if s.get("complete") else None, {**s, "runs": runs}
+
+
+def implied(xs):
+    """The state of "every member has the property", xs being [(member, property)],
+    each True, False or None if not known.  Only a certain member that certainly
+    lacks the property refutes; what is not known can only leave it open."""
+    xs = [(m, p) for m, p in xs if m is not False]
+    return "EMPTY" if not xs else "NO" if (True, False) in xs else "YES" if set(xs) == {(True, True)} else "UNKNOWN"
 
 
 def entailments(premises, want, systems, q, by_run):
-    """The three questions, each by itself, over the systems listed: YES, NO, or
-    EMPTY if nothing satisfies the left-hand side.  YES says nothing on systems
-    that are not listed; that needs a coverage argument for each question."""
-    t = lambda s: J.truth(s, J.QUESTIONS[q])
-    F = [s for s in systems if all(s["holds"][p] for p in premises)]
-    FC = [r for s in F if (r := restricted(s, by_run))]
-    say = lambda xs, ok: "EMPTY" if not xs else "YES" if all(map(ok, xs)) else "NO"
-    return {"F=>Q": say(F, lambda s: t(s) is want), "F&C=>Q": say(FC, lambda s: t(s) is want),
-            "F=>C": say(F, lambda s: all(r["c"] for r in s["runs"]) if by_run else s["c"])}
+    """The three questions, each by itself, over the systems listed.  An answer
+    says nothing on systems that are not listed; that needs a coverage argument
+    for each question."""
+    F = [s for s in systems if all(s["holds"][p] is True for p in premises)]
+
+    def right(s):
+        t = J.truth(s, J.QUESTIONS[q])
+        return None if t is None else t is want
+
+    def always(s):
+        cs = [r["c"] for r in s["runs"]] if by_run else [s["c"]]
+        return False if False in cs else True if not by_run or s.get("complete") else None
+    return {"F=>Q": implied([(True, right(s)) for s in F]), "F&C=>Q": implied([(m, right(r)) for m, r in (restricted(s, by_run) for s in F)]),
+            "F=>C": implied([(True, always(s)) for s in F])}
 
 
 def failures(c, x):
@@ -293,12 +381,13 @@ def failures(c, x):
     basis = c.closure(u["conclusions"][q]["basis"])
     quoted = lambda i: (c.excerpts[i] if i in c.excerpts else c.facts[i])["quote"] or ""
     leaks = [e for e in x["evidence"] if c.closure([e]) & basis or any(quoted(b) and quoted(b) in quoted(e) for b in basis)]
+    met = [(s, r) for s in x["systems"] for m, r in [restricted(s, by_run)] if m]
     if leaks or x["about"] in eb.OUTCOMES:
         out["NON_CIRCULAR"] = "its evidence is that of the conclusion, or it states an outcome"
-    elif not any(J.truth(r, J.QUESTIONS[q]) is (not want) for s in x["systems"] if (r := restricted(s, by_run))):
-        out["NON_CIRCULAR"] = "no system satisfies C without the conclusion: C alone gives the result"
-    if entailments(u["premises"], want, x["systems"], q, by_run)["F&C=>Q"] == "EMPTY":
-        out["SATISFIABLE"] = "no system satisfies F and C"
+    elif not any(J.truth(r, J.QUESTIONS[q]) is (not want) for _, r in met):
+        out["NON_CIRCULAR"] = "no system is known to satisfy C without the conclusion: C alone may give the result"
+    if not any(all(s["holds"][p] for p in u["premises"]) for s, _ in met):
+        out["SATISFIABLE"] = "no system is known to satisfy F and C"
     return out
 
 
@@ -307,25 +396,27 @@ def check_conditions(P, c, say):
     for x in c.l["conditions"]:
         u, who, by_run = c.units[x["unit"]], x["id"], x["changes"] != "SYSTEMS"
         runs = [r for s in x["systems"] for r in s["runs"]]
-        if x["changes"] not in P["conditions"]["changes"] or not x["systems"] or not all(set(s["holds"]) == set(u["premises"]) for s in x["systems"]) \
+        if x["changes"] not in P["conditions"]["changes"] or not all(set(s["holds"]) == set(u["premises"]) for s in x["systems"]) \
                 or any(("c" in s) == by_run or not s["runs"] for s in x["systems"]) or any(("c" in r) != by_run for r in runs) or c.concluded(u, x["target"]) is None:
             say("CONDITION", f"{who}: C is a property of {'executions' if by_run else 'systems'}, given for each, on a unit with a conclusion")
             continue
-        if bad := [w for r in runs for w in J.check_run(r)]:
-            say("CONDITION", f"{who}: outside D1: " + "; ".join(bad))
+        # identifiers, executions in D1, and a valid basis wherever a list of executions is called complete
+        if bad := J.check_suite({"kind": "eb", "cases": [{"id": who, "scope": True, "premises": u["premises"], "labels": {}, "units": x["systems"]}]}):
+            say("CONDITION", "; ".join(bad))
             continue
-        if set(x["judged"]) != set(R) or not all(set(v) == {"ok", "why"} and v["why"] for v in x["judged"].values()):
+        if set(x["judged"]) != set(R):
             say("CONDITION", f"{who}: not every requirement is answered")
             continue
         for k, w in failures(c, x).items():
             if x["judged"][k]["ok"]:
                 say("CONDITION", f"{who}: {k} is claimed, but {w}")
-        if x["coverage"] not in ("ARGUED", "OPEN"):
-            say("CONDITION", f"{who}: coverage is ARGUED or OPEN")
+        if x["coverage"] not in ("ARGUED", "OPEN") or (x["coverage"] == "ARGUED") != bool(x["argument"] and x["assumptions"]):
+            say("CONDITION", f"{who}: coverage is OPEN, or ARGUED with the argument and its assumptions")
+        assumptions(P, c, x, c.closure(u["premises"]) | c.closure(x["evidence"]) | set(x["evidence"]), "CONDITION", say)
 
 
 def conditional(c, x):
-    """What a conditional explanation is worth.  It never enters E."""
+    """What a conditional explanation is worth to its encoder.  It never enters E."""
     u, by_run = c.units[x["unit"]], x["changes"] != "SYSTEMS"
     ent = entailments(u["premises"], c.concluded(u, x["target"]), x["systems"], x["target"], by_run)
     fails = sorted(k for k, v in x["judged"].items() if not v["ok"])
@@ -359,7 +450,7 @@ def legal(before, after, event):
 
 def check_history(P, c, say):
     h, now = c.l["history"], bounds(c)
-    if not h or any(x["event"] not in P["interval"]["events"] or not eb.is_date(x["at"]) or set(x["bounds"]) != set(eb.TARGETS) for x in h):
+    if not h or any(len(b) != 3 for x in h for b in x["bounds"].values()) or any(x["event"] not in P["interval"]["events"] or not eb.is_date(x["at"]) or set(x["bounds"]) != set(eb.TARGETS) for x in h):
         return say("INTERVAL", "no history, or a malformed step")
     if h[-1]["bounds"] != now:
         say("INTERVAL", f"the last step is not what the reviews give: {now}")
@@ -378,17 +469,25 @@ def joint(rows):
             sum(not all(has(r, "INSUFFICIENT") for r in p if r[0] is not None) for p in either), len(both), len(either)]
 
 
+def checked(P, b, l):
+    """(the coding or None, [(code, what)]): the form first, since the rest relies on it."""
+    if bad := shape(l, LAYER):
+        return None, [("LAYER", w) for w in bad]
+    c = Coding(b, l)
+    return c, check_layer(P, c)
+
+
 def check_layer(P, c):
     errs = []
     say = lambda code, what: errs.append((code, what))
-    if not isinstance(c.l, dict) or set(c.l) != LAYER or c.l["schema"] != "eb-layer/1":
-        return [("LAYER", "not exactly the fields of eb-layer/1")]
+    if c.l["schema"] != "eb-layer/2":
+        return [("LAYER", "not of the form eb-layer/2")]
     if not well_formed(P, c, say):
         return errs
     check_certainty(P, c, say)
     if errs:
         return errs
-    for f in (check_boundary, check_reasons, check_terms, check_claims, check_conditions):
+    for f in (check_existence, check_reasons, check_terms, check_claims, check_conditions):
         f(P, c, say)
     if not errs:
         check_history(P, c, say)
@@ -497,52 +596,99 @@ def view(c):
     return {"facts": facts, "units": units}
 
 
-def one_to_one(cand):
-    """The best candidates first, none used twice.  cand: [(cost ..., i, j)]."""
-    used, out = (set(), set()), []
-    for *_, i, j in sorted(cand):
-        if i not in used[0] and j not in used[1]:
-            used[0].add(i), used[1].add(j)
-            out.append((i, j))
-    return out
+def tiers(cand):
+    """One rule for facts and for units, registered in protocol.json (agreement.alignment).
+    cand: {(i, j): similarity}.  The most similar pairs first; among pairs of equal
+    similarity one is taken only if neither side has another choice.  Otherwise the
+    whole connected group is ambiguous and leaves the matching together.  Neither
+    the order of the records nor which coding is the first plays a part.
+    [(i, j)], [(the first side's, the second side's, their pairs)]"""
+    pairs, groups, gone = [], [], (set(), set())
+    for w in sorted(set(cand.values()), reverse=True):
+        edges = {(i, j) for (i, j), v in cand.items() if v == w and i not in gone[0] and j not in gone[1]}
+        while edges:
+            part = {edges.pop()}
+            while more := {e for e in edges if any(e[0] == f[0] or e[1] == f[1] for f in part)}:
+                part |= more
+                edges -= more
+            left, right = {i for i, _ in part}, {j for _, j in part}
+            gone[0].update(left), gone[1].update(right)
+            if len(part) == 1:
+                pairs += part
+            else:
+                groups.append((left, right, part))
+    return pairs, groups
+
+
+LIMIT = 5000                     # matchings of one comparison that are looked at; beyond, only the trivial range is given
+
+
+def matchings(group):
+    """Every largest matching of an ambiguous group, or None if there are too many."""
+    left, right, part = group
+    if math.perm(max(len(left), len(right)), min(len(left), len(right))) > LIMIT:
+        return None
+    flip = len(left) > len(right)
+    small, large = sorted(right if flip else left), sorted(left if flip else right)
+    out = []
+    for size in range(len(small), 0, -1):                # fewer pairs only if the group is not complete
+        for some in itertools.combinations(small, size):
+            for other in itertools.permutations(large, size):
+                m = [(b, a) if flip else (a, b) for a, b in zip(some, other)]
+                if set(m) <= part:
+                    out.append(m)
+                    if len(out) > LIMIT:
+                        return None
+        if out:
+            return out
+
+
+def rate(k, n):
+    return round(k / n, 3) if n else None
 
 
 def align(a, b):
-    """Pairs of facts from one source: at least half of the shorter quotation is shared."""
-    cand = []
+    """Facts of one source that share at least half of the shorter quotation.  Only
+    source and quotation count: what the coders are compared on must not decide
+    whom they are compared with."""
+    cand = {}
     for i, x in enumerate(a):
         for j, y in enumerate(b):
             if x["at"] == y["at"]:
                 m = difflib.SequenceMatcher(None, x["quote"], y["quote"], False).find_longest_match(0, len(x["quote"]), 0, len(y["quote"])).size
-                if 2 * m >= min(len(x["quote"]), len(y["quote"])):
-                    cand.append((-m / max(len(x["quote"]), len(y["quote"])), x["about"] != y["about"], i, j))
-    return [(a[i], b[j]) for i, j in one_to_one(cand)]
+                if m and 2 * m >= min(len(x["quote"]), len(y["quote"])):
+                    cand[i, j] = fractions.Fraction(m, max(len(x["quote"]), len(y["quote"])))
+    return tiers(cand)
 
 
-def align_units(a, b, pairs):
-    """Pairs of units that share aligned facts, those with the larger common part first.
-    Two coders cut the material into units by themselves, and one section of a
-    source may report several phenomena, so neither names nor places identify them."""
-    twin, cand = {x["id"]: y["id"] for x, y in pairs}, []
+def align_units(a, b, fa, fb, facts):
+    """Units by the facts they use, not by a name or place: coders cut the material
+    by themselves, and one section of a source may report several phenomena.  Facts
+    of one ambiguous group count as interchangeable."""
+    pairs, groups = facts
+    names = ({}, {})
+    for n, (left, right) in enumerate([({i}, {j}) for i, j in pairs] + [g[:2] for g in groups]):
+        names[0].update({fa[i]["id"]: n for i in left}), names[1].update({fb[j]["id"]: n for j in right})
+    bag = lambda u, k: collections.Counter(names[k][f] for f in u["facts"] if f in names[k])
+    cand = {}
     for i, x in enumerate(a):
         for j, y in enumerate(b):
-            if k := len({twin.get(f) for f in x["facts"]} & y["facts"]):
-                cand.append((-k / max(len(x["facts"]), len(y["facts"])), i, j))
-    return [(a[i], b[j]) for i, j in one_to_one(cand)]
+            if k := (bag(x, 0) & bag(y, 1)).total():
+                cand[i, j] = fractions.Fraction(k, max(len(x["facts"]), len(y["facts"])))
+    return tiers(cand)
 
 
-def agreement(P, a, b):
-    """The five levels, each on what the level above left in common."""
-    pairs = align(a["facts"], b["facts"])
-    m, na, nb = len(pairs), len(a["facts"]), len(b["facts"])
-    out = {"FACT": {"aligned": m, "only_first": na - m, "only_second": nb - m, "extraction": round(2 * m / (na + nb), 3) if na + nb else None,
-                    **{k: compare([(x[k], y[k]) for x, y in pairs]) for k in ("certainty", "about", "asserts")}}}
-    common = align_units(a["units"], b["units"], pairs)
-    out["UNIT"] = {"common": len(common), "only_first": len(a["units"]) - len(common), "only_second": len(b["units"]) - len(common), "scope": compare([(x["scope"], y["scope"]) for x, y in common])}
+def ambiguous(groups):
+    return {"groups": len(groups), "first": sum(len(g[0]) for g in groups), "second": sum(len(g[1]) for g in groups)}
+
+
+def below(P, a, b, pairs):
+    """The levels that rest on one alignment of the units."""
+    common = [(a[i], b[j]) for i, j in pairs]
+    out = {"UNIT": {"scope": compare([(x["scope"], y["scope"]) for x, y in common])}, "CONCLUSION": {}, "SUFFICIENCY": {}, "ATTRIBUTION": {}, "BOUNDS": {}}
     inside = [(x, y) for x, y in common if x["scope"] and y["scope"]]
     group = lambda r: P["reasons"][r]["group"]
-    for name in ("CONCLUSION", "SUFFICIENCY", "ATTRIBUTION", "BOUNDS"):
-        out[name] = {}
+    row, none = lambda z, q: (z["value"][q], *z["claim"][q]), (None, "NONE", None)
     for q in eb.TARGETS:
         out["CONCLUSION"][q] = compare([(x["value"][q], y["value"][q]) for x, y in inside])
         same = [(x, y) for x, y in inside if x["value"][q] is not None and x["value"][q] == y["value"][q]]
@@ -550,9 +696,44 @@ def agreement(P, a, b):
         why = [(x["reason"][q], y["reason"][q]) for x, y in inside if x["reason"][q] and y["reason"][q]]
         out["ATTRIBUTION"][q] = {"group": compare([(group(x), group(y)) for x, y in why]), "reason": compare(why), "dropped": len(inside) - len(why)}
         # here nothing is dropped: a unit that only one coder has, or has in scope, counts for that coder
-        row, none = lambda z: (z["value"][q], *z["claim"][q]), (None, "NONE", None)
-        alone = [(row(x), none) for x in a["units"] if x["id"] not in {y["id"] for y, _ in common}] + [(none, row(x)) for x in b["units"] if x["id"] not in {y["id"] for _, y in common}]
-        out["BOUNDS"][q] = joint([(row(x), row(y)) for x, y in common] + alone)
+        alone = [(row(x, q), none) for i, x in enumerate(a) if i not in {i for i, _ in pairs}] + [(none, row(y, q)) for j, y in enumerate(b) if j not in {j for _, j in pairs}]
+        out["BOUNDS"][q] = joint([(row(x, q), row(y, q)) for x, y in common] + alone)
+    return out
+
+
+def agreement(P, a, b):
+    """The five levels, each on what the level above left in common.  Figures are of
+    the records that have one possible partner; "range" is the least and greatest
+    rate of agreement over every matching of the ambiguous ones, None if there are
+    too many to look at."""
+    facts = align(a["facts"], b["facts"])
+    pairs, groups = facts
+    choice = [matchings(g) for g in groups]
+    m, k, na, nb = len(pairs), sum(min(len(g[0]), len(g[1])) if c is None else len(c[0]) for g, c in zip(groups, choice)), len(a["facts"]), len(b["facts"])
+    level = {"aligned": m, "AMBIGUOUS_ALIGNMENT": {**ambiguous(groups), "pairs": k}, "only_first": na - m - ambiguous(groups)["first"], "only_second": nb - m - ambiguous(groups)["second"],
+             "extraction": rate(2 * (m + k), na + nb)}
+    for f in ("certainty", "about", "asserts"):
+        res = compare([(a["facts"][i][f], b["facts"][j][f]) for i, j in pairs])
+        ks = [[sum(a["facts"][i][f] == b["facts"][j][f] for i, j in x) for x in c] if c else None for c in choice]
+        level[f] = {**res, "range": None if None in ks else [rate(res["agree"] + sum(map(g, ks)), m + k) for g in (min, max)]}
+    out = {"FACT": level}
+    pairs, groups = align_units(a["units"], b["units"], a["facts"], b["facts"], facts)
+    choice = [matchings(g) for g in groups]
+    many = None in choice or math.prod(map(len, choice)) > LIMIT
+    worlds = [] if many else [below(P, a["units"], b["units"], pairs + sum(c, [])) for c in itertools.product(*choice)]
+
+    def spread(x, ys):
+        """x with the range of every rate over the alignments ys."""
+        if "agree" in x:
+            rates = [rate(y["agree"], y["n"]) for y in ys]
+            seen = [r for r in rates if r is not None]
+            return {**x, "range": None if many or not seen else [min(seen), max(seen)]}
+        return {k: spread(v, [y[k] for y in ys]) if isinstance(v, dict) else v for k, v in x.items()}
+    out.update(spread(below(P, a["units"], b["units"], pairs), worlds))
+    n = ambiguous(groups)
+    out["UNIT"] = {"common": len(pairs), "AMBIGUOUS_ALIGNMENT": n, "only_first": len(a["units"]) - len(pairs) - n["first"], "only_second": len(b["units"]) - len(pairs) - n["second"], **out["UNIT"]}
+    if worlds:                                           # the bounds must hold whichever alignment is the right one; if there are too many, all stay unmatched
+        out["BOUNDS"] = {q: [f(w["BOUNDS"][q][i] for w in worlds) for i, f in enumerate((min, max, min, max))] for q in eb.TARGETS}
     return out
 
 
@@ -564,14 +745,17 @@ def model(P, m, base):
         b, l = eb.edited(base[0], m.get("bundle", [])), eb.edited(base[1], m["edits"])
         if m.get("rebind"):                              # the coder looked at the new version; the reviews are as they were
             l["material"] = digest(b["raw"])
-        c = Coding(b, l)
-        for x in l["claims"] if isinstance(l.get("claims"), list) else []:
-            for r in x.get("reviews", []):
-                if r.get("against") == "$NOW":
-                    r["against"] = against(c, x)
-                if r.get("facts") == "$ALL":
-                    r["facts"] = to_check(c, x)
-        errs = check_layer(P, c)
+        for x in l["claims"]:
+            for r in x["reviews"]:
+                if r["against"] == "$NOW":
+                    r["against"] = against(Coding(b, l), x)
+                if r["facts"] == "$ALL":
+                    r["facts"] = to_check(Coding(b, l), x)
+        l = eb.edited(l, m.get("after", []))             # what changed once the reviews were there
+        b = eb.edited(b, m.get("bundle_after", []))
+        if m.get("rebind"):
+            l["material"] = digest(b["raw"])
+        c, errs = checked(P, b, l)
         out = {"codes": sorted({e for e, _ in errs})}
         if not errs:
             out.update(states={x["id"]: state(c, x) for x in l["claims"]}, bounds=bounds(c),
@@ -586,7 +770,7 @@ def model(P, m, base):
     if m["kind"] == "package":
         return sorted({e for e, _ in leaks(eb.edited(package(b"synthetic", m["stage"]), m["edits"]), withheld())})
     if m["kind"] == "agreement":
-        a = Coding(*base)
+        a = Coding(eb.edited(base[0], m["bundle"]) if m.get("both") else base[0], base[1])
         l = eb.edited(base[1], m["edits"])
         b = eb.edited(base[0], m["bundle"])
         l["material"] = digest(b["raw"])
@@ -627,7 +811,7 @@ def report(P, cs):
             why = collections.Counter(P["reasons"][x["reason"]]["group"] for x in c.l["reasons"] if x["target"] == q)
             cond = [conditional(c, x) for x in c.l["conditions"] if x["target"] == q]
             st = collections.Counter((x["claim"], state(c, x)) for x in c.l["claims"] if x["target"] == q)
-            r[q] = {"N": len(us), "D": len(D), "D_observed": sum(any(c.ground(f) == "OBSERVED" for f in u["conclusions"][q]["basis"]) for u in D),
+            r[q] = {"N": len(us), "D": len(D), "D_round2": sum(u["conclusions"][q]["value"] in WANT for u in us),
                     "D_term": sum(t["target"] == q for t in c.l["terms"]), "lower": b[q][0], "upper": b[q][1],
                     "claims": {f"{k}.{s}": st[k, s] for k in P["duties"] for s in P["claim_states"]},
                     "shared": dict(sorted(collections.Counter(f for u in D for f in shared(c, u, q)).items())), "same_source": sum(bool(shared(c, u, q)) for u in D),
@@ -657,7 +841,7 @@ def read_guide():
 
 
 def run_checks():
-    errs, P = [], load(DIR + "protocol.json")
+    errs, P = [], PROTOCOL
     say = errs.append
     codes = {c["code"] for c in P["checks"]}
     with open(os.path.abspath(__file__), encoding="utf-8") as f:
@@ -675,7 +859,7 @@ def run_checks():
         say("models: no defect for " + ", ".join(sorted(codes - hit)))
     cs = codings()
     for part, c in cs.items():
-        for code, what in check_layer(P, c):
+        for code, what in [("LAYER", w) for w in shape(c.l, LAYER)] or check_layer(P, c):
             say(f"layer-{part}: {code}: {what}")
     if errs:
         return errs, None, P, ms
@@ -723,9 +907,15 @@ def main(argv):
         print(json.dumps(p, ensure_ascii=False, indent=1))
         return 0
     if argv[:1] == ["agreement"] and len(argv) == 5:
-        P, cs = load(DIR + "protocol.json"), [Coding(J.load(argv[i]), J.load(argv[i + 1])) for i in (1, 3)]
-        errs = [f"{c.b.get('version')}: {e}: {w}" for c in cs for e, w in eb.check_any(eb.contract(), c.b)[0] + check_layer(P, c)]
-        print("\n".join(errs) if errs else json.dumps(agreement(P, *map(view, cs)), ensure_ascii=False, indent=1))
+        cs, errs = [], []
+        for i in (1, 3):
+            b, l = J.load(argv[i]), J.load(argv[i + 1])
+            errs += [f"{argv[i]}: {e}: {w}" for e, w in eb.check_any(eb.contract(), b)[0]]
+            if not errs:
+                c, bad = checked(PROTOCOL, b, l)
+                cs.append(c)
+                errs += [f"{argv[i + 1]}: {e}: {w}" for e, w in bad]
+        print("\n".join(errs) if errs else json.dumps(agreement(PROTOCOL, *map(view, cs)), ensure_ascii=False, indent=1))
         return int(bool(errs))
     if argv not in ([], ["--write"]):
         sys.exit(__doc__)

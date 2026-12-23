@@ -1,5 +1,5 @@
 {
- "schema": "eb-layer/1",
+ "schema": "eb-layer/2",
  "bundle": "eb-ii-a-controls-1",
  "material": "f96f61b8695ef18ef709537cc11fee28ed36345b22c5344a679d87d41a007d7c",
  "coder": "P-EB",
@@ -87,7 +87,8 @@
  },
  "excerpts": [],
  "terms": [],
- "boundary": [],
+ "existence": [],
+ "changes": [],
  "reasons": [
   {
    "unit": "EU-49",
@@ -195,7 +196,7 @@
      0
     ]
    },
-   "why": "按 OQ-12、OQ-13 重算后的起点；还没有任何独立复核"
+   "why": "起点：EB-II-A 的结论，EU-39、EU-06 的 Q-END 按 OQ-12、OQ-13 复核后不变；没有独立复核"
   }
  ]
 }

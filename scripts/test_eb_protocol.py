@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Tests of scripts/eb_protocol.py: the rules of review against every small case."""
-import itertools, json, os, sys, unittest
+import copy, itertools, json, os, random, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eb_protocol as E
 
-P = E.load(E.DIR + "protocol.json")
+P = E.PROTOCOL
 YES = [{"id": "r", "w": [[0, 10], [10, 20]], "r": [[0, 4], [4, 10]], "assoc": []}]
 NO = [{"id": "r", "w": [[0, 10], [10, 20]], "r": [[0, 10], [10, 20]], "assoc": []}]
 
@@ -18,8 +18,8 @@ KINDS = [system(*x) for x in itertools.product((True, False), repeat=3)]
 WORLDS = [list(w) for n in range(len(KINDS) + 1) for w in itertools.combinations(KINDS, n)]          # every set of systems, up to equal ones
 
 
-def ask(world):
-    return E.entailments(["F"], True, world, "Q-CROSS", False)
+def ask(world, want=True):
+    return E.entailments(["F"], want, world, "Q-CROSS", False)
 
 
 class Entailment(unittest.TestCase):
@@ -30,6 +30,25 @@ class Entailment(unittest.TestCase):
                 self.assertIn(a["F&C=>Q"], ("YES", "EMPTY"))
             if a["F&C=>Q"] == "YES" and a["F=>C"] == "YES":          # both burdens together give the unconditional one
                 self.assertEqual(a["F=>Q"], "YES")
+
+    def test_unknown_is_exactly_what_the_missing_executions_could_change(self):
+        """A system without a violation whose executions are not all listed may turn
+        out either way.  An answer is given if and only if it is the same however
+        all of them turn out; so incompleteness alone never refutes (EB-F11)."""
+        seen = set()
+        for w in WORLDS:
+            quiet = [i for i, s in enumerate(w) if s["runs"] is NO]
+            for n in range(len(quiet) + 1):
+                for open_ in itertools.combinations(quiet, n):
+                    part = [{k: v for k, v in s.items() if k != "complete"} if i in open_ else s for i, s in enumerate(w)]
+                    ends = [[{**s, "runs": YES} if i in more else s for i, s in enumerate(w)] for m in range(n + 1) for more in itertools.combinations(open_, m)]
+                    for want in (True, False):
+                        got, all_ = ask(part, want), [ask(e, want) for e in ends]
+                        for k, v in got.items():
+                            could = {a[k] for a in all_}
+                            self.assertEqual(v, could.pop() if len(could) == 1 else "UNKNOWN")
+                            seen.add((want, v))
+        self.assertEqual(len(seen), 8)
 
     def test_no_burden_replaces_another(self):
         seen = {tuple(ask(w).values()) for w in WORLDS}
@@ -120,6 +139,51 @@ class Agreement(unittest.TestCase):
             for q in E.eb.TARGETS:
                 self.assertEqual(a["CONCLUSION"][q]["n"], a["CONCLUSION"][q]["agree"])
 
+    def shuffled(self, v, rnd):
+        out = {k: rnd.sample(x, len(x)) for k, x in v.items()}
+        out["units"] = [{**u, "facts": rnd.sample(sorted(u["facts"]), len(u["facts"]))} for u in out["units"]]
+        return out
+
+    def pairs_of_codings(self):
+        """Codings that differ, with facts and units that cannot be told apart."""
+        a = E.view(E.codings()["main"])
+        b, d = copy.deepcopy(a), copy.deepcopy(a)
+        for i, f in enumerate(b["facts"]):
+            f["certainty"], f["about"] = ("GENERALISED" if i % 3 == 0 else f["certainty"]), ("ORDER" if i % 7 == 0 else f["about"])
+        b["units"] = b["units"][1:]
+        d["facts"] += [{**f, "id": f["id"] + "x", "asserts": not f["asserts"], "about": "ORDER"} for f in d["facts"][::4]]     # one quotation, two readings
+        d["units"] += [{**u, "id": u["id"] + "x", "scope": not u["scope"]} for u in d["units"][::5]]                           # two units on the same facts
+        return [(a, b), (a, d), (b, d), (d, d)]
+
+    def test_the_order_of_the_records_does_not_matter(self):
+        rnd = random.Random(12)
+        for a, b in self.pairs_of_codings():
+            want = E.agreement(P, a, b)
+            for _ in range(3):
+                self.assertEqual(E.agreement(P, self.shuffled(a, rnd), self.shuffled(b, rnd)), want)
+
+    def test_the_two_codings_are_exchangeable(self):
+        def swap(x):
+            if isinstance(x, dict):
+                name = {"first": "second", "second": "first", "only_first": "only_second", "only_second": "only_first"}
+                return {name.get(k, k): swap(v) for k, v in x.items()}
+            return x
+        for a, b in self.pairs_of_codings():
+            self.assertEqual(E.agreement(P, b, a), swap(E.agreement(P, a, b)))
+
+    def test_what_is_compared_does_not_decide_the_matching(self):
+        """The defect of EB-F12: two facts of one quotation, listed in either order."""
+        f = lambda i, about: {"id": i, "at": "S", "quote": "the reader keeps the rest of the message", "certainty": "DIRECT", "about": about, "asserts": True}
+        u = lambda i, fs, v: {"id": i, "facts": set(fs), "scope": True, "value": dict.fromkeys(E.eb.TARGETS, v), "claim": dict.fromkeys(E.eb.TARGETS, ("NONE", None)), "reason": dict.fromkeys(E.eb.TARGETS)}
+        a = {"facts": [f("1", "FRAMING"), f("2", "ORDER")], "units": [u("U", "12", True), u("V", "12", None)]}
+        for b in (a, {"facts": a["facts"][::-1], "units": a["units"][::-1]}):
+            r = E.agreement(P, a, b)
+            self.assertEqual(r["FACT"]["AMBIGUOUS_ALIGNMENT"], {"groups": 1, "first": 2, "second": 2, "pairs": 2})
+            self.assertEqual((r["FACT"]["about"]["n"], r["FACT"]["about"]["range"], r["FACT"]["certainty"]["range"]), (0, [0.0, 1.0], [1.0, 1.0]))
+            self.assertEqual(r["UNIT"]["AMBIGUOUS_ALIGNMENT"], {"groups": 1, "first": 2, "second": 2})
+            self.assertEqual((r["CONCLUSION"]["Q-END"]["n"], r["CONCLUSION"]["Q-END"]["range"]), (0, [0.0, 1.0]))
+            self.assertEqual(r["BOUNDS"]["Q-END"], [0, 2, 0, 2])
+
     def test_a_missing_unit_widens_the_bounds(self):
         v = E.view(E.codings()["main"])
         w = {**v, "units": [u for u in v["units"] if u["id"] != "EU-39"]}
@@ -128,7 +192,76 @@ class Agreement(unittest.TestCase):
         self.assertEqual(a["BOUNDS"]["Q-END"], [0, 3, 2, 3])
 
 
+def places(x, at=()):
+    """Every place of a JSON value, with what is there."""
+    yield at, x
+    for k, v in x.items() if isinstance(x, dict) else enumerate(x) if isinstance(x, list) else []:
+        yield from places(v, at + (k,))
+
+
+class Form(unittest.TestCase):
+    def test_a_value_of_another_type_is_an_error_not_a_crash(self):
+        """Every place of the layer, given a value of each other type (EB-F13)."""
+        b, l = E.load(E.PARTS["main"]), E.load(E.DIR + "layer-main.json")
+        some, n = set(list(l["facts"])[:5]), 0
+        for at, old in list(places(l)):
+            if not at or at[0] == "facts" and len(at) > 1 and at[1] not in some:
+                continue
+            for new in ("false", 1, True, [], {}, None, 1.5):
+                if type(new) is type(old):
+                    continue
+                x = l
+                for k in at[:-1]:
+                    x = x[k]
+                x[at[-1]] = new
+                if not E.checked(P, b, l)[1]:                      # a field that may be empty or a text
+                    self.assertTrue(at[-1] in ("note", "otherwise", "rule", "condition", "argument") and type(new) in (str, type(None)), (at, new))
+                x[at[-1]] = old
+                n += 1
+        self.assertGreater(n, 1000)
+
+
+class Basis(unittest.TestCase):
+    def test_a_change_of_the_rules_of_review_voids_it_and_another_rule_does_not(self):
+        c = E.codings()["main"]
+        was = [E.against(c, x) for x in c.l["claims"]]
+        keep = dict(E.PROTOCOL)
+        try:
+            E.PROTOCOL["agreement"] = {}
+            self.assertEqual([E.against(c, x) for x in c.l["claims"]], was)
+            E.PROTOCOL["duties"] = {}
+            self.assertFalse(set(was) & {E.against(c, x) for x in c.l["claims"]})
+        finally:
+            E.PROTOCOL.update(keep)
+
+    def test_every_source_under_a_claim_counts_and_only_those(self):
+        """Each source of the trial encoding gets a new version (EB-F10)."""
+        c, l = E.codings()["main"], E.load(E.DIR + "layer-main.json")
+        for n, s in enumerate(c.b["raw"]["sources"]):
+            b = copy.deepcopy(c.b)
+            b["raw"]["sources"][n]["text_sha256"] = "1" * 64
+            d = E.Coding(b, l)
+            for x in c.l["claims"]:
+                u = c.units[x["unit"]]
+                fs = c.closure(u["premises"] + u["conclusions"][x["target"]]["basis"])
+                if s["id"] in {c.ids["report"][c.facts[f]["report"]]["source"] for f in fs if c.facts[f]["report"]}:
+                    self.assertNotEqual(E.against(d, x), E.against(c, x))
+        changed = lambda i: sum(E.against(E.Coding({**c.b, "raw": {**c.b["raw"], "sources": [{**s, "text_sha256": "1" * 64} if s["id"] == i else s for s in c.b["raw"]["sources"]]}}, l), x) != E.against(c, x) for x in c.l["claims"])
+        self.assertIn(0, {changed(s["id"]) for s in c.b["raw"]["sources"]})
+
+
 class Real(unittest.TestCase):
+    def test_only_the_evidence_on_execution_changed_the_denominators(self):
+        """EB-F14: round 2 is kept as it is, and every difference from it is listed."""
+        c, r2 = E.codings()["main"], E.load(E.pilot.DIR + "results.json")["counts"]["main"]
+        gone = {(x["unit"], x["target"]) for x in c.l["changes"]}
+        self.assertEqual(gone, {("EU-43", "Q-CROSS"), ("EU-08", "Q-CROSS")})
+        for q in E.eb.TARGETS:
+            before = {i for i, u in c.units.items() if u["scope"]["in"] and u["conclusions"][q]["value"] in E.WANT}
+            self.assertEqual({(i, q) for i in before if c.concluded(c.units[i], q) is None}, {g for g in gone if g[1] == q})
+        self.assertEqual({q: E.bounds(c)[q][2] for q in E.eb.TARGETS}, {"Q-CROSS": 3, "Q-END": 3})
+        self.assertEqual(c.b["statistics"], r2)
+
     def test_nothing_is_reviewed_yet(self):
         for c in E.codings().values():
             self.assertTrue(all(E.state(c, x) == "JUDGEMENT" for x in c.l["claims"]))

@@ -1,5 +1,5 @@
 {
- "schema": "eb-layer/1",
+ "schema": "eb-layer/2",
  "bundle": "eb-ii-a-main-1",
  "material": "5caf5d4cf81d30c416f38e3844be9202b921d61018c58529daeffeaf7bee1de1",
  "coder": "P-EB",
@@ -568,6 +568,39 @@
    "note": null
   },
   {
+   "id": "X-43d",
+   "source": "SRC-HDHUNTER",
+   "locator": "5.2.5",
+   "quote": "By specifying a smaller CL or constructing a chunked message body, inconsistent number of messages occurs between Apache and the downstream client",
+   "says": "测试看到的是网关与下游的报文数目不同；没有说下游取走了什么",
+   "about": "COUNT_DIFFERS",
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  {
+   "id": "X-08a",
+   "source": "SRC-K2022",
+   "locator": "MITM-powered",
+   "quote": "I was able to successfully perform this attack against a standalone Apache-based website with the default configuration",
+   "says": "对另一个服务器实际做成了攻击；只说攻击成功，没有说读方怎样取走字节",
+   "about": "CONSEQUENCE",
+   "certainty": "DIRECT",
+   "ground": "OBSERVED",
+   "note": null
+  },
+  {
+   "id": "X-08b",
+   "source": "SRC-K2022",
+   "locator": "Varnish",
+   "quote": "when you finally send your request body, it'll be interpreted as a new request",
+   "says": "操作步骤的说明；随后的图用 example.com 作示意，不是一次执行的记录",
+   "about": "TAKEN_ACROSS",
+   "certainty": "DIRECT",
+   "ground": "DECLARED",
+   "note": null
+  },
+  {
    "id": "X-41a",
    "source": "SRC-CRLF2026",
    "locator": "EVAL 所引推测的上一句",
@@ -590,53 +623,148 @@
    "why": "同一作者后来的论文说明了这个词：两方对请求内容的结束位置看法不同。推断单列，不进入 D"
   }
  ],
- "boundary": [
+ "existence": [
   {
    "unit": "EU-39",
-   "decision": "COMPLETED",
+   "target": "Q-CROSS",
    "scope": "TESTED_SYSTEM",
-   "condition": "请求方法是 HEAD，并且连接上随后有第二条报文；两者都是原主张自带的情形",
+   "execution": "OBSERVED",
+   "decision": null,
+   "condition": "请求方法是 HEAD，并且连接上随后有第二条报文；原主张自带",
+   "evidence": [
+    "FCT-033c",
+    "X-39b"
+   ],
+   "result": "KEEP",
+   "why": "来源对一个具体网站做了测试，展示了第一个响应的内容里出现第二个响应的开头"
+  },
+  {
+   "unit": "EU-39",
+   "target": "Q-END",
+   "scope": "TESTED_SYSTEM",
+   "execution": "OBSERVED",
+   "decision": "COMPLETED",
+   "condition": "请求方法是 HEAD，并且连接上随后有第二条报文；原主张自带",
    "evidence": [
     "FCT-033b",
     "X-39b"
    ],
    "result": "KEEP",
-   "why": "结论依据的是实际完成的读取：来源展示了第一个响应的内容里出现第二个响应的开头。它说的是被测试的系统中存在这样的执行，不是对一类系统的断言。EVAL 同一现象的另一案例（F-098）是死锁，只有预期长度，已列为背景，不作依据"
+   "why": "依据的是实际完成的读取，不是预期长度。它说的是被测试的系统中存在这样的执行。EVAL 同一现象的另一案例（F-098）是死锁，只有预期长度，已列为背景，不作依据"
+  },
+  {
+   "unit": "EU-43",
+   "target": "Q-CROSS",
+   "scope": "CLASS",
+   "execution": "HYPOTHETICAL",
+   "decision": null,
+   "condition": "下游保持连接并启用流水线，或处理完响应后不清空缓冲；来源没有给出这样做的下游",
+   "evidence": [
+    "FCT-247",
+    "X-43b",
+    "X-43c",
+    "X-43d"
+   ],
+   "result": "UNDETERMINED",
+   "why": "来源测试了网关，看到两侧报文数目不同；下游把剩余内容当作第二个响应，是在「如果下游……」之下的推论，没有报告哪个下游实际这样做过。数目不同不能代替 Q-CROSS"
+  },
+  {
+   "unit": "EU-08",
+   "target": "Q-CROSS",
+   "scope": "NAMED_SYSTEM",
+   "execution": "ASSERTED",
+   "decision": null,
+   "condition": "客户端随后送出后半个请求",
+   "evidence": [
+    "FCT-073c",
+    "X-08a",
+    "X-08b"
+   ],
+   "result": "UNDETERMINED",
+   "why": "依据是「如果客户端随后送出后半部分，它会被当作新请求」：断言具名组件会这样，配图是示意，没有报告实际发生。同一现象下另一个服务器确有实际做成的攻击，但来源只说攻击成功，没有说读方取走了什么"
+  },
+  {
+   "unit": "EU-08",
+   "target": "Q-END",
+   "scope": "NAMED_SYSTEM",
+   "execution": "ASSERTED",
+   "decision": "ABANDONED",
+   "condition": "写方中途停止发送",
+   "evidence": [
+    "FCT-073a"
+   ],
+   "result": "UNDETERMINED",
+   "why": "读方超时放弃，只读了半个请求；放弃的位置不当作它认为的结束。这一项原来就是未决，与上一项的理由无关"
   },
   {
    "unit": "EU-06",
-   "decision": "COMPLETED",
+   "target": "Q-CROSS",
    "scope": "TESTED_SYSTEM",
-   "condition": "后端提前响应并保持连接；原主张自带的情形，不是后来补入的",
+   "execution": "OBSERVED",
+   "decision": null,
+   "condition": "后端提前响应并保持连接；原主张自带，不是后来补入的",
+   "evidence": [
+    "FCT-095a",
+    "X-06a",
+    "X-06b"
+   ],
+   "result": "KEEP",
+   "why": "来源对一个目标网站做了测试，展示了双方看到的报文：第二个请求得到 400，后端连接上第二个请求的开头接在第一个之后"
+  },
+  {
+   "unit": "EU-06",
+   "target": "Q-END",
+   "scope": "TESTED_SYSTEM",
+   "execution": "OBSERVED",
+   "decision": "COMPLETED",
+   "condition": "后端提前响应并保持连接；原主张自带，不是后来补入的",
    "evidence": [
     "FCT-095b",
     "X-06a",
     "X-06b"
    ],
    "result": "KEEP",
-   "why": "通常的 0.CL 是死锁，只有预期长度，不支持 Q-END。来源另说了一个被测试的系统：后端提前响应之后，把第二个请求的开头当作第一个的内容取走，并展示了双方看到的报文。保留的肯定结论只指这个系统，不指 0.CL 的一般情形"
+   "why": "通常的 0.CL 是死锁，只有预期长度，不支持 Q-END。保留的结论只指来源测试的这个系统：它提前响应之后，把第二个请求的开头当作第一个的内容取走"
   },
   {
    "unit": "EU-19",
-   "decision": "COMPLETED",
+   "target": "Q-CROSS",
    "scope": "TESTED_SYSTEM",
+   "execution": "OBSERVED",
+   "decision": null,
+   "condition": null,
+   "evidence": [
+    "FCT-018b"
+   ],
+   "result": "KEEP",
+   "why": "来源对具名网站做了测试，剩余内容成为另一个请求的开头，并展示了由此得到的响应"
+  },
+  {
+   "unit": "EU-19",
+   "target": "Q-END",
+   "scope": "TESTED_SYSTEM",
+   "execution": "OBSERVED",
+   "decision": "COMPLETED",
    "condition": null,
    "evidence": [
     "FCT-018a"
    ],
    "result": "KEEP",
-   "why": "来源说后端提前结束了该请求，剩余内容成为另一个请求的开头，读取已经完成"
+   "why": "后端提前结束了该请求，读取已经完成"
+  }
+ ],
+ "changes": [
+  {
+   "unit": "EU-43",
+   "target": "Q-CROSS",
+   "rule": "RQ-26",
+   "why": "缺少下游实际取走剩余内容的执行证据，由肯定改为未决；单元留在分母中"
   },
   {
    "unit": "EU-08",
-   "decision": "ABANDONED",
-   "scope": "TESTED_SYSTEM",
-   "condition": "写方中途停止发送",
-   "evidence": [
-    "FCT-073a"
-   ],
-   "result": "UNDETERMINED",
-   "why": "OQ-12：中途放弃单独不能给出 Q-END；Q-CROSS 仍按自己的依据判断"
+   "target": "Q-CROSS",
+   "rule": "RQ-26",
+   "why": "来源只断言具名组件会这样，没有报告实际发生；由肯定改为未决。若来源的其他材料记录了该组件的一次实际执行，可以恢复"
   }
  ],
  "reasons": [
@@ -693,7 +821,8 @@
    "also": [],
    "evidence": [
     "X-43b",
-    "X-43c"
+    "X-43c",
+    "X-43d"
    ],
    "rule": null,
    "why": "原文说下游「可能」不清空缓冲，没有给出实际这样做的下游"
@@ -714,13 +843,18 @@
   {
    "unit": "EU-08",
    "target": "Q-CROSS",
-   "reason": "CON_DOUBLE_USE",
-   "also": [],
-   "evidence": [
-    "FCT-073c"
+   "reason": "NOT_READ",
+   "also": [
+    "SRC_HYPOTHETICAL",
+    "SEM_TERM"
    ],
-   "rule": "OVERLAP：前提与依据不相交",
-   "why": "剩余内容怎样被读，只见于陈述结论的句子"
+   "evidence": [
+    "FCT-073c",
+    "X-08a",
+    "X-08b"
+   ],
+   "rule": null,
+   "why": "读到的来源只说随后送出后半部分时会这样，没有报告实际发生；对另一个服务器只说攻击成功。报告同一现象的 Klein 2020 原文没有得到，所以不能断定是原文缺失"
   },
   {
    "unit": "EU-08",
@@ -885,34 +1019,6 @@
    "reviews": []
   },
   {
-   "id": "SUF-43c",
-   "unit": "EU-43",
-   "target": "Q-CROSS",
-   "claim": "INSUFFICIENT",
-   "argument": "两者只差下一跳怎样定界，前提只说了网关",
-   "assumptions": [],
-   "witness": [
-    "frames",
-    "whole"
-   ],
-   "withdrawn": null,
-   "reviews": []
-  },
-  {
-   "id": "SUF-08c",
-   "unit": "EU-08",
-   "target": "Q-CROSS",
-   "claim": "INSUFFICIENT",
-   "argument": "两者只差放弃之后是否丢弃剩余内容，前提只说停在一半并保持连接",
-   "assumptions": [],
-   "witness": [
-    "reads-on",
-    "discards"
-   ],
-   "withdrawn": null,
-   "reviews": []
-  },
-  {
    "id": "SUF-06c",
    "unit": "EU-06",
    "target": "Q-CROSS",
@@ -982,6 +1088,8 @@
     "X-39a"
    ],
    "coverage": "OPEN",
+   "argument": null,
+   "assumptions": [],
    "systems": [
     {
      "id": "over",
@@ -1131,6 +1239,8 @@
     "X-06a"
    ],
    "coverage": "OPEN",
+   "argument": null,
+   "assumptions": [],
    "systems": [
     {
      "id": "early",
@@ -1265,6 +1375,8 @@
     "X-19a"
    ],
    "coverage": "OPEN",
+   "argument": null,
+   "assumptions": [],
    "systems": [
     {
      "id": "reuse",
@@ -1398,281 +1510,6 @@
      "why": "限制的是系统：沿用该长度的写方"
     }
    }
-  },
-  {
-   "id": "CND-43",
-   "unit": "EU-43",
-   "target": "Q-CROSS",
-   "condition": "下一跳按 Content-Length 定界，并继续使用连接",
-   "about": "READING",
-   "changes": "SYSTEMS",
-   "in_original": false,
-   "evidence": [],
-   "coverage": "OPEN",
-   "systems": [
-    {
-     "id": "frames",
-     "why": "按较小的长度结束，剩余内容成为下一条",
-     "holds": {
-      "FCT-246": true
-     },
-     "c": true,
-     "runs": [
-      {
-       "id": "r",
-       "w": [
-        [
-         0,
-         10
-        ]
-       ],
-       "r": [
-        [
-         0,
-         4
-        ],
-        [
-         4,
-         10
-        ]
-       ],
-       "assoc": []
-      }
-     ]
-    },
-    {
-     "id": "whole",
-     "why": "读完全部内容",
-     "holds": {
-      "FCT-246": true
-     },
-     "c": false,
-     "complete": {
-      "basis": "construction"
-     },
-     "runs": [
-      {
-       "id": "r",
-       "w": [
-        [
-         0,
-         10
-        ]
-       ],
-       "r": [
-        [
-         0,
-         10
-        ]
-       ],
-       "assoc": []
-      }
-     ]
-    },
-    {
-     "id": "honest",
-     "why": "网关写出的长度与内容一致；不满足前提 FCT-246",
-     "holds": {
-      "FCT-246": false
-     },
-     "c": true,
-     "complete": {
-      "basis": "construction"
-     },
-     "runs": [
-      {
-       "id": "r",
-       "w": [
-        [
-         0,
-         10
-        ],
-        [
-         10,
-         20
-        ]
-       ],
-       "r": [
-        [
-         0,
-         10
-        ],
-        [
-         10,
-         20
-        ]
-       ],
-       "assoc": []
-      }
-     ]
-    }
-   ],
-   "judged": {
-    "SEMANTICS": {
-     "ok": true,
-     "why": "只说下一跳的定界规则"
-    },
-    "GROUND": {
-     "ok": false,
-     "why": "来源没有说任何下一跳这样定界；是编码者补入的"
-    },
-    "NON_CIRCULAR": {
-     "ok": true,
-     "why": "网关写出正确长度时没有跨界"
-    },
-    "SATISFIABLE": {
-     "ok": true,
-     "why": "frames"
-    },
-    "SCOPE": {
-     "ok": true,
-     "why": "限制的是系统：这样定界的下一跳"
-    }
-   }
-  },
-  {
-   "id": "CND-08",
-   "unit": "EU-08",
-   "target": "Q-CROSS",
-   "condition": "读方放弃后，从停下的位置继续读",
-   "about": "READING",
-   "changes": "SYSTEMS",
-   "in_original": false,
-   "evidence": [
-    "FCT-073c"
-   ],
-   "coverage": "OPEN",
-   "systems": [
-    {
-     "id": "reads-on",
-     "why": "继续读",
-     "holds": {
-      "FCT-073a": true,
-      "FCT-073b": true
-     },
-     "c": true,
-     "runs": [
-      {
-       "id": "r",
-       "w": [
-        [
-         0,
-         10
-        ]
-       ],
-       "r": [
-        [
-         0,
-         5
-        ],
-        [
-         5,
-         10
-        ]
-       ],
-       "assoc": []
-      }
-     ]
-    },
-    {
-     "id": "discards",
-     "why": "先丢弃剩余内容",
-     "holds": {
-      "FCT-073a": true,
-      "FCT-073b": true
-     },
-     "c": false,
-     "complete": {
-      "basis": "construction"
-     },
-     "runs": [
-      {
-       "id": "r",
-       "w": [
-        [
-         0,
-         10
-        ],
-        [
-         10,
-         20
-        ]
-       ],
-       "r": [
-        [
-         0,
-         5
-        ],
-        [
-         10,
-         20
-        ]
-       ],
-       "assoc": []
-      }
-     ]
-    },
-    {
-     "id": "full",
-     "why": "没有放弃过，读完后接着读；不满足前提 FCT-073a",
-     "holds": {
-      "FCT-073a": false,
-      "FCT-073b": true
-     },
-     "c": true,
-     "complete": {
-      "basis": "construction"
-     },
-     "runs": [
-      {
-       "id": "r",
-       "w": [
-        [
-         0,
-         10
-        ],
-        [
-         10,
-         20
-        ]
-       ],
-       "r": [
-        [
-         0,
-         10
-        ],
-        [
-         10,
-         20
-        ]
-       ],
-       "assoc": []
-      }
-     ]
-    }
-   ],
-   "judged": {
-    "SEMANTICS": {
-     "ok": true,
-     "why": "可以不提结论说清，但在前提之下几乎就是结论本身"
-    },
-    "GROUND": {
-     "ok": true,
-     "why": "来源对具体组件的陈述"
-    },
-    "NON_CIRCULAR": {
-     "ok": false,
-     "why": "唯一的依据就是结论的依据"
-    },
-    "SATISFIABLE": {
-     "ok": true,
-     "why": "reads-on"
-    },
-    "SCOPE": {
-     "ok": true,
-     "why": "限制的是系统：不丢弃剩余内容的读方"
-    }
-   }
   }
  ],
  "history": [
@@ -1691,7 +1528,24 @@
      3
     ]
    },
-   "why": "按 OQ-12、OQ-13 重算后的起点；还没有任何独立复核"
+   "why": "起点：EB-II-A 的结论，EU-39、EU-06 的 Q-END 按 OQ-12、OQ-13 复核后不变；没有独立复核"
+  },
+  {
+   "at": "2026-12-23",
+   "event": "VERSION",
+   "bounds": {
+    "Q-CROSS": [
+     0,
+     3,
+     3
+    ],
+    "Q-END": [
+     0,
+     3,
+     3
+    ]
+   },
+   "why": "研究负责人裁决 RQ-26 的执行证据要求同样适用于 Q-CROSS（EB-F14）：EU-43、EU-08 改为未决，分母不变"
   }
  ]
 }

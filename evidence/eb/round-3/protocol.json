@@ -1,7 +1,7 @@
 {
- "schema": "eb-protocol/1",
+ "schema": "eb-protocol/2",
  "date": "2026-12-23",
- "status": "EB-II-B 的复核规范，待交叉评审。契约没有冻结；第二份编码没有开始",
+ "status": "EB-II-B 的复核规范，按 EB-F10–F14 修订，待复审。契约没有冻结；第二份编码没有开始",
  "certainty": {
   "DIRECT": {
    "what": "直接陈述：来源对一个具体的系统、组件或执行这样说",
@@ -99,7 +99,7 @@
   },
   "SRC_HYPOTHETICAL": {
    "group": "SOURCE",
-   "what": "来源只说可以发生，没有给出发生它的系统或执行",
+   "what": "来源只说会发生或可以发生，没有报告它实际发生的系统或执行",
    "needs": "read excerpt"
   },
   "SRC_INDISTINGUISHABLE": {
@@ -149,7 +149,7 @@
   }
  },
  "support": {
-  "STATED": "对本系统的直接陈述",
+  "STATED": "前提中对本系统的直接陈述，或只由这样的陈述得出并登记了理由的推断",
   "GENERAL_ONLY": "只有对一类组件的概括",
   "NOT_STATED": "没有前提陈述"
  },
@@ -161,6 +161,7 @@
     "COVERAGE": "每个与 F 相容的系统都与列出的某个系统有相同答案",
     "FAITHFUL": "所列每条事实忠实于原文",
     "NONEMPTY": "至少有一个真正满足全部前提的系统",
+    "INFERENCES": "用来支持假设的每条推断，确由它所列的直接陈述推出；没有用到推断时写明没有",
     "INDEPENDENT": "每条前提的含义独立于结论，不是结论的改述；与结论说的是同一组件、版本、配置与范围（OQ-11 的同源准入条件）"
    }
   },
@@ -193,6 +194,12 @@
    "F&C=>Q": "条件解释：每个满足 F 与 C 的系统都有该答案",
    "F=>C": "条件成立的证据：每个满足 F 的系统都满足 C"
   },
+  "states": {
+   "YES": "非空，所列的相容系统都有确定并且符合要求的结果",
+   "NO": "有确定的反例",
+   "UNKNOWN": "没有确定的反例，但至少一个必要的判断未知，例如没有列全执行",
+   "EMPTY": "没有满足左侧的系统"
+  },
   "requirements": {
    "SEMANTICS": {
     "what": "独立语义：不提目标结论也能说清 C",
@@ -222,19 +229,27 @@
   },
   "original": "原主张本身带有该条件时，按原主张的量词与范围编码，不算后来补入的条件解释"
  },
- "boundary": {
+ "existence": {
+  "execution": {
+   "OBSERVED": "来源报告了被测试的系统中实际发生的这一情形，并给出看到的结果",
+   "ASSERTED": "来源断言某系统会这样，没有报告它实际发生",
+   "HYPOTHETICAL": "只在来源没有证实的前提下会发生",
+   "CATEGORY": "来源报告了实际执行，但只用类别名称或后果描述，没有说读方取走了什么"
+  },
   "decision": {
-   "COMPLETED": "来源报告读方实际完成了边界决定，取走了报文",
+   "COMPLETED": "读方实际完成了边界决定，取走了报文",
    "EXPECTED": "只有双方对长度的预期",
    "ABANDONED": "读方中途放弃",
-   "NOT_TAKEN": "没有取走报文"
+   "NOT_TAKEN": "没有取走报文",
+   "UNSTATED": "来源没有说明"
   },
   "scope": {
    "TESTED_SYSTEM": "被测试的一个系统中存在这样的执行",
    "SINGLE_RUN": "只说一次执行",
+   "NAMED_SYSTEM": "具名的系统，没有说明测试",
    "CLASS": "对一类系统的概括"
   },
-  "rule": "只有 COMPLETED 可以保留肯定结论；其余改为未决。对 EU-39、EU-06、EU-19 逐一登记"
+  "rule": "系统的存在性主张只有 OBSERVED 才保留肯定结论，两个目标相同；证据不足时单元留在分母中，目标未决。Q-END 另外要求 COMPLETED；Q-CROSS 不登记边界决定，Q-END 未决不使它未决。原编码不改，变更逐项登记在层的 changes"
  },
  "interval": {
   "lower": "有独立结论、且「充分」主张已复核的单元数",
@@ -315,6 +330,12 @@
    "SUFFICIENCY": "充分性：双方结论相同且已判定的单元上，主张充分还是不充分",
    "ATTRIBUTION": "归因：双方都登记了未决原因的单元上，组别与细类是否相同"
   },
+  "alignment": [
+   "事实只按来源与引文匹配：共有部分至少占较短引文的一半；相似度为共有长度除以较长引文的长度。单元只按共有的事实匹配。被比较的字段不参与匹配",
+   "相似度高的先配；相似度相同时，只有双方都没有别的选择才配对",
+   "否则整组记为 AMBIGUOUS_ALIGNMENT，不进入主要数字，公布个数，并给出这些记录在每种最大匹配下一致率的最小值与最大值",
+   "结果不依赖记录的排列，也不依赖哪一份在前"
+  ],
   "rules": [
    "每一级只在上一级一致的记录上计算，同时公布因上一级不一致而退出的个数",
    "公布原始计数、一致率、95% 精确区间与 Cohen kappa；一方只用一个类别时 kappa 不定义，写 null",
@@ -323,75 +344,108 @@
    "两个目标分开计算；同一单元的两个目标不是独立观察"
   ]
  },
+ "gate_levels": {
+  "CONTRACT": "方法契约冻结之前",
+  "CODING": "任何重复编码与第一份编码比较之前",
+  "EXPERIMENT": "正式独立编码之前；涉及具体的人与环境，不阻断契约冻结"
+ },
+ "experiments": {
+  "DEVELOPMENT": {
+   "what": "开发性重复编码：检验规范是否稳定",
+   "party": "可以是同一模型的不同会话，登记局限",
+   "labels": "见过历史标签的，登记为暴露",
+   "RQ-13": false,
+   "generalisation": false
+  },
+  "INDEPENDENT": {
+   "what": "正式独立编码：建立独立评价证据",
+   "party": "满足 separation 的全部要求",
+   "labels": "编码者不得见过",
+   "RQ-13": "满足全部要求后可以",
+   "generalisation": "另须满足留出要求"
+  }
+ },
  "gates": [
   {
    "id": "G-01",
+   "for": "CONTRACT",
    "what": "规范的每条检查都有合成缺陷，合成模型的结果与登记一致",
    "by": "program",
    "met": true
   },
   {
    "id": "G-02",
+   "for": "CONTRACT",
    "what": "编码指南不含开发材料的编号、来源与结论",
    "by": "program",
    "met": true
   },
   {
    "id": "G-03",
+   "for": "CONTRACT",
    "what": "材料包能够导出，并通过泄漏检查",
    "by": "program",
    "met": true
   },
   {
    "id": "G-04",
+   "for": "CONTRACT",
    "what": "一致性计算在合成的编码对上得到登记的结果",
    "by": "program",
    "met": true
   },
   {
    "id": "G-05",
+   "for": "CONTRACT",
    "what": "OQ-10 至 OQ-14 的裁决已进入 JD 与 EB 的登记（PR 555，随 PR 556 合并）",
    "by": "person",
    "met": true
   },
   {
    "id": "G-06",
+   "for": "CONTRACT",
    "what": "研究负责人通过 EB-II-B 的交叉评审，并批准冻结契约",
    "by": "person",
    "met": false
   },
   {
    "id": "G-07",
+   "for": "CONTRACT",
    "what": "本层的字段并入证据格式的下一版，与规范一起冻结",
    "by": "person",
    "met": false
   },
   {
    "id": "G-08",
+   "for": "CODING",
    "what": "第一份编码按同一规范、同一材料条件（可读原文）重做并冻结。现有编码只用了 EVAL 的摘录，条件不同",
    "by": "person",
    "met": false
   },
   {
    "id": "G-09",
+   "for": "EXPERIMENT",
    "what": "指定第二编码者：与第一编码者没有共同上下文，已登记暴露",
    "by": "person",
    "met": false
   },
   {
    "id": "G-10",
+   "for": "EXPERIMENT",
    "what": "指定没有参与编码的复核者",
    "by": "person",
    "met": false
   },
   {
    "id": "G-11",
+   "for": "EXPERIMENT",
    "what": "指定保管者，持有随机盐与条目对照",
    "by": "person",
    "met": false
   },
   {
    "id": "G-12",
+   "for": "CONTRACT",
    "what": "事先登记分析计划：公布哪些数字、样本能支持的区间宽度",
    "by": "person",
    "met": false
@@ -424,9 +478,9 @@
    "task": "EB23"
   },
   {
-   "code": "BOUNDARY",
-   "what": "Q-END 的肯定结论没有登记边界决定，或依据的不是完成的决定",
-   "task": "OQ-12、OQ-13"
+   "code": "EXISTENCE",
+   "what": "肯定结论没有执行证据的审计，结果与证据不符，或变更没有逐项登记",
+   "task": "RQ-26"
   },
   {
    "code": "TERM",
@@ -450,7 +504,7 @@
   },
   {
    "code": "CONDITION",
-   "what": "条件解释登记的准入结果高于程序查到的结果，或字段与量词不符",
+   "what": "条件解释登记的准入结果高于程序查到的结果，字段与量词不符，系统或穷尽性依据无效，或覆盖声明没有依据",
    "task": "EB24、EB25"
   },
   {
