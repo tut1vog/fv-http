@@ -75,7 +75,7 @@ FA 编号到 EVAL 事实编号的对应只登记在 historical-correspondence.js
 | 编号 | v0.2 | 之前 | 现在 | 状态 | 依据 | 限制 |
 |---|---|---|---|---|---|---|
 | AS6-1 | AS-1 | OVER_APPROXIMATES：后端忽略全部请求的 Content-Length（cl0_all） | 后端忽略这一个方法与目标上的 Content-Length：bd_skip d POST /x = true，d 任意 | `ACCEPTED_FROM_SOURCE` | `TSL2.cl0_iff_skip`、`TSL2.cl0_iff_skip_sp` | MC-1 是充要条件，所以这正是结论需要的前提，不再过宽；但它是从同源事实 FA-1 接受的，不是推出的。BodyDev 的偏差词汇是为这一类加入的（G-SAME、来源特化） |
-| AS6-2 | AS-2 | MODEL_ONLY：前端是 nginx 1.31.10 请求方向的手写模型（Pair.ngx_front） | C 代码为这一输入组装的字节，就是手写模型转发请求的字节（字段行多一个 SP） | `C_CONTRACT_CONDITIONAL` | `TSL2Link.kin_bytes`、`BridgeProxyRequest.create_request_bridge`、`Verif_pcr_writer.body_pcr_writer` | 前提：AS6-5 的输入对应、调用返回 NGX_OK、VST 合同是部分正确性、默认配置。不说明历史上的前端是 nginx：FA-1 没有写前端是谁，nginx 是为存在性主张选的实例 |
+| AS6-2 | AS-2 | MODEL_ONLY：前端是 nginx 1.31.10 请求方向的手写模型（Pair.ngx_front） | C 代码为这一输入组装的字节，就是手写模型转发请求的字节（字段行多一个 SP） | `C_CONTRACT_CONDITIONAL` | `TSL2Link.kin_bytes`、`BridgeProxyRequest.create_request_bridge`、`Verif_pcr_writer.body_pcr_writer` | 前提：AS6-5 的输入对应、调用返回 NGX_OK、VST 合同是部分正确性、默认配置、请求体的每个数在 [0,255] 内。IV-V-B（S0）在 main 上，状态 CONDITIONAL。不说明历史上的前端是 nginx：FA-1 没有写前端是谁，nginx 是为存在性主张选的实例 |
 | AS6-3 | AS-3 | MATCHED：载荷是 Kettle 的 CL.0 形状 | 内容恰好是一条完整请求（w_prefix），只有这一个载荷 | `SPECIAL_CASE` | `Kettle.prefix_is_a_request`、`evidence/eval/round-6/checks.json` | 下调：EVAL round-6 记录推导的固定字节没有与来源逐字比对（not_checked）；FA-1 说内容是下一个请求方法的开头，模型的内容是一整条请求，是它的特例 |
 | AS6-4 | AS-4 | MODEL_ONLY：一条连接，后端用 strict 读 | 一条连接只转发这一条请求，后端用 strict 读；接到 C 字节时还要 MI3-P1（发送）与传输保持字节与顺序 | `CONDITION` | `SpecUpstream.w1`、`SpecUpstream.ustar_sends` | 连接复用、超时、多跳与其他客户端的后续请求都不在内；MI3-P1 是可信前提，没有 C 证明（S1 未启动） |
 | AS6-5 | 新 | — | nginx 的读方把客户端的请求读成 ngx_req 给出的请求行与字段，并按 c_hdr 存放字段 | `MODEL_ONLY` | `NgxReq.ngx_req`、`TSL2Link.kin` | ngx_req 是手写读方模型（差分测试核对）。IV 的读方定理说的是消耗了哪些字节，不说存放了哪些字段行，所以这里没有接入 |
@@ -179,7 +179,7 @@ SCOPE 记为 CHANGED 的四项都缩小了主张适用的系统或执行；主�
 
 | 编号 | 线 | 强化 | 结论 | 之前 | 之后 | 依据 | 前提 |
 |---|---|---|---|---|---|---|---|
-| CX-1 | IV | AS6-2 | MC-1（经 MC-8）：P1 前端字节 | `MODEL_ONLY` | `C_CONTRACT_CONDITIONAL` | `BridgeProxyRequest.create_request_bridge`、`Verif_pcr_writer.body_pcr_writer`、`TSL2Link.kin_bytes`、`TSL2Link.cl0_c` | AS6-5 的输入对应（C-INPUT）；调用返回 NGX_OK，合同是部分正确性；默认配置，proxy_pass http://backend，请求体全部在内存；接到读方还要 MI3-P1 与传输（C-CONN） |
+| CX-1 | IV | AS6-2 | MC-1（经 MC-8）：P1 前端字节 | `MODEL_ONLY` | `C_CONTRACT_CONDITIONAL` | `BridgeProxyRequest.create_request_bridge`、`Verif_pcr_writer.body_pcr_writer`、`TSL2Link.kin_bytes`、`TSL2Link.cl0_c` | AS6-5 的输入对应（C-INPUT）；调用返回 NGX_OK，合同是部分正确性；默认配置，proxy_pass http://backend，请求体全部在内存；body_pcr_writer 的前提：调用方拥有请求体缓冲区的数据，数据从 start 开始，请求体的每个数在 [0,255] 内（req_chain_bytes、bytes_at_exact）；支持 MI3-P1 的源码侧假设（request_body_sent 标志、缓冲区不被改写）与 MI3-P1 的对应没有机器证明；接到读方还要 MI3-P1 与传输（C-CONN） |
 
 CX-1：create_request_bridge 已在 main 上，对一般请求成立；body_pcr_writer（IV-V-B，S0）给出请求体缓冲区的字节。TSL2Link 只在规格层把两者落到这一项主张的输入上，并接到 MC-1。两层依据：
 
