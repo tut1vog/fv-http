@@ -2,7 +2,7 @@
  "status": {
   "PROVED": "本仓库已证明",
   "REFUTED": "本仓库有反例",
-  "OPEN": "没有判断"
+  "OPEN": "未建立，没有判断"
  },
  "implications": [
   {
@@ -49,6 +49,17 @@
    ],
    "witness": "—",
    "sources": []
+  },
+  {
+   "id": "LI-205",
+   "left": "抽象保持报文来源",
+   "relation": "⟹",
+   "right": "抽象前后结论的事实依据相同（或反过来）",
+   "status": "OPEN",
+   "premises": "未建立。报文来源是单条执行的性质（取走的字节属于哪条写出的报文），事实依据是理论的性质（哪些事实支持结论）；本轮没有任何定理联系两者",
+   "theorems": [],
+   "witness": "—",
+   "sources": []
   }
  ],
  "objects": [
@@ -82,17 +93,24 @@
   },
   {
    "id": "LY-31",
-   "object": "来源",
+   "object": "事实依据（evidence provenance）",
    "formal": "支持结论的极小事实集合",
-   "meaning": "结论依赖哪些事实",
-   "distinct": "与机制不同：来源说依据，机制说怎样发生"
+   "meaning": "哪些事实共同支持一个结论",
+   "distinct": "它属于理论，不是单个解释的性质；与报文来源是两个概念"
   },
   {
    "id": "LY-32",
    "object": "证明",
    "formal": "从事实到结论的推导",
    "meaning": "推导本身，含事实用了几次、怎样合用",
-   "distinct": "来源相同，推导可以不同"
+   "distinct": "事实依据相同，推导可以不同"
+  },
+  {
+   "id": "LY-33",
+   "object": "报文来源（message origin）",
+   "formal": "`origin e`",
+   "meaning": "读取的数据属于哪些写出的报文",
+   "distinct": "它是单条执行的性质；与事实依据的关系未建立（LI-205）"
   }
  ]
 }

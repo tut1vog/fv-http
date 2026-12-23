@@ -2,7 +2,7 @@
  "status": {
   "PROVED": "本仓库已证明",
   "REFUTED": "本仓库有反例",
-  "OPEN": "没有判断"
+  "OPEN": "未建立，没有判断"
  },
  "implications": [
   {
@@ -22,18 +22,18 @@
    "id": "LI-202",
    "left": "D1 上，`joint` 保留两个目标的 Weak、Strong",
    "relation": "⟹",
-   "right": "保留来源",
+   "right": "保留报文来源",
    "status": "REFUTED",
    "premises": "—",
    "theorems": [
     "LRExpl.http_joint_source"
    ],
-   "witness": "两条合法执行，`joint` 相同，来源不同",
+   "witness": "两条合法执行，`joint` 相同，报文来源不同",
    "sources": []
   },
   {
    "id": "LI-203",
-   "left": "关于来源的事实，在取 `joint` 之后",
+   "left": "关于报文来源的事实，在取 `joint` 之后",
    "relation": "⟹",
    "right": "仍可以表达",
    "status": "REFUTED",
@@ -41,7 +41,7 @@
    "theorems": [
     "LRExpl.http_late_fact"
    ],
-   "witness": "没有 `joint` 上的条件等价于「来源等于给定的值」",
+   "witness": "没有 `joint` 上的条件等价于「报文来源等于给定的值」",
    "sources": []
   },
   {
@@ -56,7 +56,7 @@
    "sources": []
   }
  ],
- "scope": "D1 的合法执行；解释取为合法执行，机制问题以来源（取走的字节属于哪条写出的报文）为例",
+ "scope": "D1 的合法执行；解释取为合法执行，另以报文来源（取走的字节属于哪条写出的报文）作为判断之外的问题。事实依据没有在 D1 上实例化",
  "observations": [
   {
    "id": "LW-07",
@@ -64,7 +64,7 @@
    "verdict": "两个目标都保持",
    "explains": "保持，取像时",
    "source": "保持",
-   "late": "来源类事实可以在之后加入",
+   "late": "报文来源类事实可以在之后加入",
    "note": "续读之后的目标不保持，见 lr-v6",
    "theorems": [
     "LRComp.d1_questions",
@@ -77,7 +77,7 @@
    "verdict": "两个目标都保持",
    "explains": "保持，取像时",
    "source": "保持",
-   "late": "来源类事实可以在之后加入",
+   "late": "报文来源类事实可以在之后加入",
    "note": "续读之后的目标不保持",
    "theorems": [
     "LRComp.d1_questions",
@@ -91,7 +91,7 @@
    "explains": "保持，取像时",
    "source": "不保持",
    "late": "不可以",
-   "note": "只作判断与续读之用；解释要另带来源",
+   "note": "只作判断与续读之用；解释要另带报文来源",
    "theorems": [
     "LRExpl.http_joint_explains",
     "LRExpl.http_joint_source",
@@ -100,12 +100,12 @@
   },
   {
    "id": "LW-10",
-   "observation": "来源加 `joint`",
+   "observation": "报文来源加 `joint`",
    "verdict": "两个目标都保持",
    "explains": "保持，取像时",
    "source": "保持",
-   "late": "来源类事实可以在之后加入",
-   "note": "「公共核心加局部扩展」的例子：`joint` 是核心，来源是扩展",
+   "late": "报文来源类事实可以在之后加入",
+   "note": "「公共核心加局部扩展」的例子：`joint` 是核心，报文来源是扩展",
    "theorems": [
     "LRComp.d1_not_coarsest",
     "LRExpl.core_with_local"

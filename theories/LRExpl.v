@@ -12,16 +12,24 @@
     - LR62.  [some_down], [some_up], [every_down], [every_up]: which half of
       "the explanations of the abstract theory are the images of those of
       the concrete one" each direction needs.  [same_explanations]: with both
-      halves Weak and Strong agree.  [some_exact], [every_exact]: for all
-      verdicts at once, that is also needed.  [fake_strong], [lost_strong]:
-      dropping explanations can make Strong true, adding them false.
-    - LR62, Q3.  [levels_free]: verdict, mechanism and source are lost and
-      kept independently, unless one determines the other
-      ([LRHet.keeps_trans]).
-    - LR64.  [min_inside], [why_iff]: two theories have the same minimal sets
+      halves Weak and Strong agree.  [some_exact], [every_exact]: let the
+      concrete verdict be the abstract one read back along [f]; then for all
+      abstract verdicts at once both halves are also needed.
+      [one_verdict_inexact]: for one given verdict they are not.
+      [fake_strong], [lost_strong]: dropping explanations can make Strong
+      true, adding them false.
+    - LR62, Q3.  [levels_free]: verdict, mechanism and a third question about
+      an explanation are lost and kept independently, unless one determines
+      the other ([LRHet.keeps_trans]).
+    - LR64, evidence provenance: which facts support a conclusion.  It
+      belongs to a theory, not to one explanation, and nothing here relates
+      it to the origin of a message (LR69).  [min_inside], [why_iff]: two theories have the same minimal sets
       of facts exactly when they agree on every set of facts;
       [verdict_not_why]: on the facts at hand is not enough.
-      [why_not_how]: the same sets, another number of derivations.
+      [why_not_how]: the same sets, another number of derivations.  They need
+      verdicts that more facts do not undo: [weak_not_mono], [strong_not_mono],
+      [strong_mono]: Weak is not so, Strong only while the facts are
+      consistent.
     - LR66, LR67.  [forget_exact], [forget_unique]: dropping hidden vocabulary
       keeps exactly what is said without it.  [forget_fact], [forget_late]:
       facts in the vocabulary that is kept can still be added afterwards,
@@ -31,12 +39,16 @@
     - LR65, LR68.  [drop_iff]: a theory of a family can go exactly when each
       of its explanations has another with the same kind and no more
       assumptions.  [same_cases_more_assumed]: the same cases and verdicts are
-      not enough.  [no_rival]: Strong is an explanation without a rival.
+      not enough.  [drop_iff] says nothing of verdicts: [drop_fake_strong]:
+      such a theory can be the one rival, and Strong becomes true.
+      [drop_safe], [drop_by_mech]: Weak and Strong stay when the other
+      explanation has the same verdict, or when mechanism determines it.
+      [no_rival]: Strong is an explanation without a rival.
     - LR66, Q5.  [compress]: the check for a common theory of a family.
       [core_with_local]: when a core with local parts answers a question.
     - LR69.  [http_joint_explains], [http_joint_source]: the joint observation
-      keeps Weak and Strong for both targets under any facts, and not where
-      the bytes come from; [http_late_fact]: a fact about that cannot be used
+      keeps Weak and Strong for both targets under any facts, and not the
+      message origin, the message whose bytes a read takes; [http_late_fact]: a fact about that cannot be used
       after it. *)
 From Stdlib Require Import List Arith Lia Bool.
 From FvHttp Require Import PSRealize JDDomain JDLift TDJoint TDBeta LRAbs LRHet LRComp.
@@ -98,7 +110,8 @@ Section Abstraction.
     intros S K N. split; split; [apply some_down|apply some_up|apply every_down|]; auto. intros H. apply (every_up V V' S K); [|exact H].
     destruct H as ((b & e) & _). destruct (N b e) as (a & e' & _). exists a. exact e'.
   Qed.
-  (** For all verdicts at once, both halves are needed. *)
+  (** The concrete verdict is fixed here as [fun a => V' (f a)].  For all
+      [V'] at once, both halves are needed. *)
   Theorem some_exact : (forall V' : B -> Prop, Some_ E (fun a => V' (f a)) <-> Some_ E' V') <-> All_kept /\ None_new.
   Proof.
     split.
@@ -119,6 +132,14 @@ Section Abstraction.
   Qed.
 End Abstraction.
 
+(** For one verdict given in advance they are not: here an explanation is
+    added, and Weak and Strong agree. *)
+Theorem one_verdict_inexact : exists (E E' : bool -> Prop) (V : bool -> Prop), ~ None_new bool bool (fun a => a) E E' /\ (Some_ E V <-> Some_ E' V) /\ (Every_ E V <-> Every_ E' V).
+Proof.
+  exists (fun b => b = true), (fun _ => True), (fun _ => True). split; [intros N; destruct (N false Logic.I) as (a & -> & H); discriminate H|].
+  split; split; intros _; [exists true| exists true|split; [exists true|]|split; [exists true|]]; auto.
+Qed.
+
 (** The verdict of every explanation is kept.  Dropping a rival makes Strong
     true; one that nothing concrete has makes it false. *)
 Theorem fake_strong : exists (E E' : bool -> Prop) (V : bool -> Prop), None_new bool bool (fun a => a) E E' /\ ~ Every_ E V /\ Every_ E' V.
@@ -132,7 +153,7 @@ Proof.
   intros (_ & H). discriminate (H false Logic.I).
 Qed.
 
-(** ** Q3: verdict, mechanism, source *)
+(** ** Q3: verdict, mechanism, a third question *)
 Theorem levels_free : let A := (bool * bool * bool)%type in let v := fun a : A => fst (fst a) in let m := fun a : A => snd (fst a) in let s := fun a : A => snd a in
   (exists f : A -> bool * bool, ~ Keeps f v /\ Keeps f m /\ Keeps f s) /\ (exists f : A -> bool * bool, Keeps f v /\ ~ Keeps f m /\ Keeps f s) /\
   (exists f : A -> bool * bool, Keeps f v /\ Keeps f m /\ ~ Keeps f s).
@@ -153,7 +174,7 @@ Proof.
   split; intros H a a'; [intros E N E'; apply N, H; congruence|]. intros E. injection E as E E'. destruct (dec (q a) (q a')) as [Y|N]; [exact Y|destruct (H a a' E N E')].
 Qed.
 
-(** ** LR64: the facts that a conclusion rests on *)
+(** ** LR64: evidence provenance, the facts that a conclusion rests on *)
 Section Why.
   Variables (F : Type) (F_dec : forall x y : F, {x = y} + {x <> y}).
   Definition Mono (D : list F -> bool) : Prop := forall S T, incl S T -> D S = true -> D T = true.
@@ -188,6 +209,27 @@ Qed.
 Definition derives (ds : list (list nat)) (S : list nat) : bool := existsb (fun d => forallb (fun x => existsb (Nat.eqb x) S) d) ds.
 Theorem why_not_how : exists ds ds' : list (list nat), (forall S, derives ds S = derives ds' S) /\ length ds <> length ds'.
 Proof. exists [[0]], [[0]; [0]]. split; [|discriminate]. intros S. unfold derives. cbn [existsb]. destruct (forallb _ [0]); reflexivity. Qed.
+
+(** Explanations are what all facts of a list allow. *)
+Section Added.
+  Variables (F A : Type) (holds : F -> A -> Prop).
+  Definition allowed (S : list F) (a : A) : Prop := forall x, In x S -> holds x a.
+  Theorem strong_mono V S T : incl S T -> (exists a, allowed T a) -> Every_ (allowed S) V -> Every_ (allowed T) V.
+  Proof. intros I X (_ & H). split; [exact X|]. intros a K. apply H. intros x J. exact (K x (I x J)). Qed.
+End Added.
+Theorem weak_not_mono : exists (holds V : bool -> bool -> Prop) S T, incl S T /\ (exists a, allowed bool bool holds T a) /\
+  Some_ (allowed bool bool holds S) (V true) /\ ~ Some_ (allowed bool bool holds T) (V true).
+Proof.
+  exists (fun x a => a = x), (fun x a => a = x), [], [false]. split; [intros x []|]. split; [exists false; intros x [<-|[]]; reflexivity|].
+  split; [exists true; split; [intros x []|reflexivity]|]. intros (a & K & E). specialize (K false (or_introl eq_refl)). congruence.
+Qed.
+Theorem strong_not_mono : exists (holds V : bool -> bool -> Prop) S T, incl S T /\
+  Every_ (allowed bool bool holds S) (V true) /\ ~ Every_ (allowed bool bool holds T) (V true).
+Proof.
+  exists (fun x a => a = x), (fun x a => a = x), [true], [true; false]. split; [intros x [<-|[]]; left; reflexivity|]. split.
+  - split; [exists true; intros x [<-|[]]; reflexivity|]. intros a K. exact (K true (or_introl eq_refl)).
+  - intros ((a & K) & _). assert (a = true) by (apply K; left; reflexivity). assert (a = false) by (apply K; right; left; reflexivity). congruence.
+Qed.
 
 (** ** LR66, LR67: vocabulary that is dropped *)
 Section Forget.
@@ -249,6 +291,31 @@ Section Family.
     - intros H ((c, m), S) (x & G & E & L). cbn in *. destruct (H c x G) as (j & y & J & N & G' & E' & L').
       exists j. split; [apply in_remove_iff; auto|]. exists y. cbn. split; [exact G'|]. split; [congruence|]. intros a Ia. exact (L a (L' a Ia)).
   Qed.
+  (** What a list of theories tells about a case. *)
+  Variable V : Case -> X -> Prop.
+  Definition told (js : list I) (c : Case) (x : X) : Prop := exists j, In j js /\ gives j c x.
+  Definition same_told (i : I) (js : list I) : Prop := forall c,
+    (Some_ (told js c) (V c) <-> Some_ (told (remove I_dec i js) c) (V c)) /\ (Every_ (told js c) (V c) <-> Every_ (told (remove I_dec i js) c) (V c)).
+  Theorem drop_safe i js : (forall c x, gives i c x -> exists j y, In j js /\ j <> i /\ gives j c y /\ (V c x <-> V c y)) -> same_told i js.
+  Proof.
+    intros H c. assert (D : forall x, told (remove I_dec i js) c x -> told js c x).
+    { intros x (j & J & G). exists j. split; [exact (proj1 (proj1 (in_remove_iff _ I_dec i j js) J))|exact G]. }
+    assert (U : forall x, told js c x -> exists y, told (remove I_dec i js) c y /\ (V c x <-> V c y)).
+    { intros x (j & J & G). destruct (I_dec j i) as [->|N].
+      - destruct (H c x G) as (k & y & Jk & N & G' & S). exists y. split; [exists k; split; [apply in_remove_iff; auto|exact G']|exact S].
+      - exists x. split; [exists j; split; [apply in_remove_iff; auto|exact G]|reflexivity]. }
+    split; split.
+    - intros (x & T & v). destruct (U x T) as (y & T' & S). exists y. split; [exact T'|apply S; exact v].
+    - intros (x & T & v). exists x. auto.
+    - intros ((x & T) & A). split; [destruct (U x T) as (y & T' & _); exists y; exact T'|auto].
+    - intros ((x & T) & A). split; [exists x; auto|]. intros z Tz. destruct (U z Tz) as (y & T' & S). apply S, A, T'.
+  Qed.
+  Theorem drop_by_mech i js : In i js -> (forall c x y, told js c x -> told js c y -> mech x = mech y -> (V c x <-> V c y)) ->
+    Redundant (Case * Mech * list Asm) I can_explain I_dec i js -> same_told i js.
+  Proof.
+    intros Ii M R. apply drop_safe. intros c x G. destruct (proj1 (drop_iff i js) R c x G) as (j & y & J & N & G' & E & _).
+    exists j, y. split; [exact J|]. split; [exact N|]. split; [exact G'|]. apply M; [exists i; auto|exists j; auto|congruence].
+  Qed.
 End Family.
 (** Two theories explain the same case by the same mechanism; one assumes
     more, and only that one can go. *)
@@ -259,6 +326,19 @@ Proof.
   cbn zeta. split.
   - apply drop_iff. intros c x ->. exists false, false. split; [cbn; auto|]. split; [discriminate|]. split; [reflexivity|]. split; [reflexivity|]. intros a [].
   - intros R. destruct (proj1 (drop_iff _ _ _ _ _ _ _ _ _ _ _) R tt false eq_refl) as (j & y & _ & N & E & _ & L). subst y. destruct j; [|congruence]. destruct (L tt). left. reflexivity.
+Qed.
+
+(** One case, one mechanism, no assumptions, opposite verdicts: [true] can go
+    by [drop_iff], and Strong becomes true. *)
+Theorem drop_fake_strong : let gives := fun (i : bool) (_ : unit) (x : bool) => x = i in let V := fun x : bool => x = false in
+  Redundant _ bool (can_explain bool unit bool unit unit gives (fun _ => tt) (fun _ => [])) bool_dec true [true; false] /\
+  let before := told bool unit bool gives [true; false] tt in let after := told bool unit bool gives (remove bool_dec true [true; false]) tt in
+  Some_ before V /\ ~ Every_ before V /\ Some_ after V /\ Every_ after V.
+Proof.
+  cbn zeta. split; [apply drop_iff; intros c x ->; exists false, false; repeat split; [cbn; auto|discriminate|intros a []]|].
+  split; [exists false; split; [exists false; cbn; auto|reflexivity]|]. split; [intros (_ & H); discriminate (H true); exists true; cbn; auto|].
+  assert (N : told bool unit bool (fun i _ x => x = i) (remove bool_dec true [true; false]) tt false) by (exists false; cbn; auto).
+  split; [exists false; auto|]. split; [exists false; exact N|]. intros a (j & [<-|[]] & ->). reflexivity.
 Qed.
 
 (** ** Q5: one theory for a family *)

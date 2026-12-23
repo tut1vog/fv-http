@@ -2,7 +2,7 @@
  "status": {
   "PROVED": "本仓库已证明",
   "REFUTED": "本仓库有反例",
-  "OPEN": "没有判断"
+  "OPEN": "未建立，没有判断"
  },
  "implications": [
   {
@@ -62,6 +62,33 @@
    "sources": [
     "LB-76"
    ]
+  },
+  {
+   "id": "LI-210",
+   "left": "一组事实使结论 Weak",
+   "relation": "⟹",
+   "right": "再加入与它相容的事实，结论仍 Weak",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.weak_not_mono"
+   ],
+   "witness": "新事实排除了给出该结论的解释",
+   "sources": []
+  },
+  {
+   "id": "LI-211",
+   "left": "一组事实使结论 Strong",
+   "relation": "⟹",
+   "right": "加入事实后，只要仍有解释，结论仍 Strong",
+   "status": "PROVED",
+   "premises": "加入后的事实相容；不相容时不成立（LRExpl.strong_not_mono）",
+   "theorems": [
+    "LRExpl.strong_mono",
+    "LRExpl.strong_not_mono"
+   ],
+   "witness": "—",
+   "sources": []
   }
  ],
  "notions": [
@@ -85,7 +112,9 @@
   }
  ],
  "limits": [
-  "结论要随事实增加而保持。「所有解释都一致」满足这一条，只要解释仍存在；「存在某个解释」不满足，事实增加可能排除它",
+  "结论要随事实增加而保持。Weak 通常不满足：新事实可能排除给出结论的解释（`LRExpl.weak_not_mono`）",
+  "Strong 只在加入后仍有解释时满足（`LRExpl.strong_mono`、`LRExpl.strong_not_mono`）；使用前要先保证事实相容",
+  "极小依据取决于具体理论及其推导关系，换一个理论就可能不同（`LRExpl.verdict_not_why`）。它应由候选评价阶段计算，不写入独立事实的登记",
   "极小依据集合说明逻辑上的依赖，不说明这些事实彼此独立，也不说明它们真实"
  ]
 }
