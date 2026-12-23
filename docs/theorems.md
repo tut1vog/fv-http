@@ -3212,6 +3212,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SpecUpstream.w1_all` | 区间恰好覆盖整条流 | 同上；每次尝试都写完 |
 | `SpecUpstream.ustar_sends` | 从源码读出的发送机器，每条连接都满足 MI3-P1 | 机器与 C 一致靠人工审查 |
 | `SpecUpstream.next_needed`、`SpecUpstream.length_free` | 去掉 MI3-P1 的第三部分，分段不成立；分段不涉及声明长度 | 见证 |
+
+## HTTP 标准安全性 HS-IV-A（HS81–HS90）
+
+见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSProto.proto_recv_lenient` | 把全部容错选择都打开（`ws_colon` 除外）的接收方在族内 | — |
+| `HSProto.proto_framing` | 形式化 RFC 接收方族的成员满足 `BoundaryOn` 与 `RestStable` | 族成员资格（含 `ws_colon` 为假） |
+| `HSProto.proto_in_h1v8` | 冻结协议域的每条执行都是 H1-v8 执行 | 域成员资格 |
+| `HSProto.hs_proto_no`、`HSProto.hs_proto_not_yes` | 冻结协议执行域上的 NO，**定义里不含任何安全条件** | 域成员资格 |
+| `HSProto.hs_proto_nonvacuous` | 两跳、每跳两条请求、全部读入后提交两次的执行在域内且无走私 | 具体实例 |
+| `HSProto.be_half_not_boundary` | 每五字节切一刀的分帧函数违反分帧义务 | 具体实例 |
+| `HSProto.cs_half_reach`、`HSProto.proto_model_permits_violation` | 同一执行模型里，违反分帧义务的分帧函数可达一个观察不满足 `HopSI` 的状态：模型本身不预设结论 | 具体实例 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
