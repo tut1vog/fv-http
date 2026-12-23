@@ -206,7 +206,7 @@
     "BridgeProxyRequest.create_request_bridge",
     "Verif_pcr_writer.body_pcr_writer"
    ],
-   "limit": "前提：AS6-5 的输入对应、调用返回 NGX_OK、VST 合同是部分正确性、默认配置。不说明历史上的前端是 nginx：FA-1 没有写前端是谁，nginx 是为存在性主张选的实例"
+   "limit": "前提：AS6-5 的输入对应、调用返回 NGX_OK、VST 合同是部分正确性、默认配置、请求体的每个数在 [0,255] 内。IV-V-B（S0）在 main 上，状态 CONDITIONAL。不说明历史上的前端是 nginx：FA-1 没有写前端是谁，nginx 是为存在性主张选的实例"
   },
   {
    "id": "AS6-3",
@@ -788,6 +788,8 @@
     "AS6-5 的输入对应（C-INPUT）",
     "调用返回 NGX_OK，合同是部分正确性",
     "默认配置，proxy_pass http://backend，请求体全部在内存",
+    "body_pcr_writer 的前提：调用方拥有请求体缓冲区的数据，数据从 start 开始，请求体的每个数在 [0,255] 内（req_chain_bytes、bytes_at_exact）",
+    "支持 MI3-P1 的源码侧假设（request_body_sent 标志、缓冲区不被改写）与 MI3-P1 的对应没有机器证明",
     "接到读方还要 MI3-P1 与传输（C-CONN）"
    ],
    "layers": [
