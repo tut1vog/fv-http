@@ -194,6 +194,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 输出记录与评价准备 TD-Σ v0.3（TDS51–TDS60） | 进行中（草稿 PR）：输出记录与两个入口、完整实例、C6、C7、C9 登记、IV 对应、HC-04、HC-07、HC-10 的模型解释；ET-VERDICT、ET-EXPLAIN 都 NOT_READY | [`td-sigma-v0.3.md`](td-sigma-v0.3.md) |
 | 实际候选能力与独立证据 TD-Σ v0.4（TDS61–TDS70） | 进行中（草稿 PR）：IV 的 Leaves、Settled 接入 D1 记录（接口 CONDITIONAL，端到端 OPEN），示例结果未决；ET-VERDICT 提交包交 JD/JDC 预审；MI-1、MI-2 由 IV-V-A 研究 | [`td-sigma-v0.4.md`](td-sigma-v0.4.md) |
 | 具体实现验证 IV-III-C2（IV-F39–IV-F41、IV131–IV140） | 完成：调用者 `h1_process_demux` 有了独立的语义（缓冲区、偏移、删除、拥塞、对端关闭），任意有限运行都与一个请求结果一致（H8k10；完整内容只对完成的请求）；正文调用从 C 合同导出；调用最多五步返回；五种结束分开，资源退出是非确定性的过近似；标签机上有完整运行与其余各种结束的见证（H8k11）；H8k4 缩小为“C 循环的每一趟就是调用者的一步”；HAProxy 实现语义版本 0.5。下一步 IV-III-FINAL（闭合） | [`iv-hap-v5.md`](iv-hap-v5.md) |
+| 实际组件的语义对应 TD-Σ v0.5（TDS71–TDS80） | 进行中（草稿 PR）：IV 读方定理在同一内核中进入候选；写方 S0 待接入；ET-VERDICT-0.4 获 JD/JDC 有条件准入（AD-02） | [`td-sigma-v0.5.md`](td-sigma-v0.5.md) |
 | 具体实现验证 IV-III-FINAL（IV-F42–IV-F47、IV141–IV150） | 完成：HAProxy 阶段性闭合。资源退出命名并登记为过近似，正文合同的连接条件按来源分开；证明链、C 合同接口与剩余前提各汇总成一张表；解析完成的请求的接口 `Reports`、`QuietReports`、`Returned`，含原始字节与剩余输入的保证；每种正文、每种结束各有见证；HAProxy 实现语义版本 1.0。下一步 IV-IV | [`iv-hap-final.md`](iv-hap-final.md) |
 | 具体实现验证 IV-IV（IV-F48–IV-F50、IV151–IV160） | 完成：跨实现接口审计。输入与剩余字节、结束方式、增量解析、分段无关性、C 证明与可信前提逐项对照；同时引用两份语义的例子与检查；能力矩阵。IV 阶段性冻结：不启动 IV-V，由具体候选的需求按列出的条件重新打开 | [`iv-iv.md`](iv-iv.md) |
 | 独立评价基准 EB-I（EB01–EB10） | 交叉评审有条件通过，已按 EB-F01–F05 修订：既有要求的追踪，统计单元，候选无关的事实层格式，证据标准，角色与独立性，封存与生命周期，两级证据上限，检查程序与合成缺陷；`make check-eb` | [`eb-v1.md`](eb-v1.md) |
@@ -213,6 +214,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
 | 具体实现验证 IV-V-B（IV171–IV180、IV-F53、IV-F54，MI-3 S0） | 完成，状态 `CONDITIONAL`：nginx 写方的独立语义与 C 合同的连接，W1 以发送过程的前提为条件；机器证明、人工审查与可信前提分开。发送过程的 C 证明（S1）、声明长度（W2）、内容对应（W3）与 HAProxy 写方没有启动 | [`iv-v-b.md`](iv-v-b.md) |
 | HTTP 标准安全性 HS-II-A（HS11–HS20） | RFC 9112 发送方覆盖清单（含规范强度与“超集”项）、H1-v1 写方的覆盖审计、`RfcSends`、H1-v1 与 H1-v2 的对应、`Allowed` 在扩展域上的接受与唯一性、π 的忠实性、H1-v2 上的 `SelfDelim` 与 NO、剩余义务 HS-O1–HS-O6；交叉评审有条件通过，HS-F05–F09 已整改 | [`hs-ii-a-v1.md`](hs-ii-a-v1.md) |
+| HTTP 标准安全性 HS-II-B（HS21–HS30） | RFC 9110/9112 分帧条款清单（发送方与接收方两侧）、`theories/Grammar.v` 对 RFC ABNF 的逐条审计与四类区分、字节层规范发送方 `SpecSends`、覆盖定理、接收方分帧义务 `RfcReads` 与 `RfcFramesOn`、头部与报文结束位置的边界正确性、H1-v3 上的 NO 与非空性、新增义务 HS-O7–HS-O8；`scripts/check-hs.sh` | [`hs-ii-b-v1.md`](hs-ii-b-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

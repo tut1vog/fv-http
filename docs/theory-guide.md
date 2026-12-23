@@ -425,6 +425,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 1. [`hs-v1.md`](hs-v1.md)：HS-I 报告。第 0 节是结论，第 4 节是合规执行的定义与四类条件的区分，第 9 节是剩余义务，第 10 节回答每轮的三个问题。定理从 `theories/HSDomain.v` 的 `WriterCompliant`、`ReaderCompliant`、`pi` 读起，再读 `theories/HSMain.v` 的 `HSNo`、`hs_h1_no` 与 `hs_h1_reduction`。
 2. [`hs-ii-a-v1.md`](hs-ii-a-v1.md)：HS-II-A 报告。第 1 节是 RFC 9112 发送方覆盖清单，第 3 节是 `RfcSends` 的四类条件，第 9 节是剩余义务。定理从 `theories/HSSend.v` 的 `RfcSends`、`selfdelim_of_req`、`hs_h1v2_no` 读起。
+3. [`hs-ii-b-v1.md`](hs-ii-b-v1.md)：HS-II-B 报告。第 2 节是 `theories/Grammar.v` 对 RFC ABNF 的逐条审计，第 4、6 节是字节层的规范发送方与接收方义务，第 9 节是剩余义务与可信假设清单。定理从 `theories/HSSpec.v` 的 `SpecSends`、`RfcFramesOn`、`spec_sends_covered`、`spec_end`、`hs_h1v3_no` 读起；第 12 节是交叉评审 HS-F10–F13 的整改。
 <!-- END entry guide-paths -->
 
 
