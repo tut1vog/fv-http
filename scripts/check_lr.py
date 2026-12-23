@@ -19,7 +19,10 @@ evidence/lr/round-1/*.json and evidence/lr/round-2/*.json.
   - the acceptance counts of LR-I hold;
   - round 2: a PROVED, REFUTED or CHARACTERISED implication names a theorem and
     the others none; each implication is in one class and has one assessment;
-    every task of LR-F01-F06 and LR11-LR20 has an answer with its evidence;
+    every task of LR-F01-F10 and LR11-LR20 has an answer with its evidence;
+  - whether a relation holds, where its proof is, its class and its novelty
+    are separate; a refuted relation, one proved outside main and an open
+    one are never shown among those that hold;
   - the report names every claim, correspondence and reference, and gives
     each correspondence its registered level and each claim its novelty.
 
@@ -221,12 +224,16 @@ def check(reg, doc):
 NAMES2 = ["bibliography", "search-log", "semantics", "correspondence", "implications", "novelty", "decisions"]
 PROVEN = {"PROVED", "REFUTED", "CHARACTERISED"}
 STATUS2 = PROVEN | {"UNMERGED", "LITERATURE", "OPEN"}
-TASKS = {f"LR-F0{i}" for i in range(1, 7)} | {f"LR{i}" for i in range(11, 20)}
+# Whether the relation holds and where its proof is, for each status; the
+# order is that of the columns of the report.
+AXES = {"PROVED": ("YES", "MAIN"), "REFUTED": ("NO", "MAIN"), "CHARACTERISED": ("CONDITION", "MAIN"),
+        "LITERATURE": ("YES", "LITERATURE"), "UNMERGED": ("YES", "UNMERGED"), "OPEN": ("OPEN", "NONE")}
+TASKS = {f"LR-F{i:02d}" for i in range(1, 11)} | {f"LR{i}" for i in range(11, 20)}
 FIELDS2 = {
     "bibliography": FIELDS["bibliography"],
     "semantics": ["id", "name", "definition", "quantifiers", "end_of_input", "consumption", "close", "theorems", "status"],
     "correspondence": [f for f in FIELDS["correspondence"] if f != "direction"],
-    "implications": ["id", "left", "relation", "right", "status", "premises", "witness", "classical"],
+    "implications": ["id", "left", "relation", "right", "status", "holds", "proof", "premises", "witness", "classical"],
 }
 
 
@@ -278,6 +285,8 @@ def check2(reg, doc, first):
         refs(x["id"], x["theorems"])
         if x["status"] not in STATUS2:
             err(f"{x['id']}: unknown status {x['status']}")
+        elif (x["holds"], x["proof"]) != AXES[x["status"]]:
+            err(f"{x['id']}: {x['holds']} and {x['proof']} do not fit {x['status']}")
         if (x["status"] in PROVEN) != bool(x["theorems"]):
             err(f"{x['id']}: {x['status']} {'names no theorem' if x['status'] in PROVEN else 'names a theorem of main'}")
     access = {b["id"]: b["access"] for b in first["bibliography"] + reg["bibliography"]}
@@ -305,9 +314,9 @@ def check2(reg, doc, first):
                 err(f"{x['id']}: {i} is not registered")
     for x in dec["needs_domain_proof"]:
         refs("decisions", x["theorems"])
-    sorts = {"classical", "adaptation", "separation", "open"}
+    sorts = {"classical", "adaptation", "separation", "external", "open"}
     if set(dec["classes"]) != sorts:
-        err("decisions: the classes are not those of LR20")
+        err("decisions: the classes are not those of LR20 and LR-F10")
     classed = [i for c in dec["classes"].values() for i in c["items"]]
     judged = [i for x in nov["assessments"] for i in x["items"]]
     among("decisions", classed, ["implications"])
@@ -317,8 +326,21 @@ def check2(reg, doc, first):
             err(f"{i}: in {classed.count(i)} classes")
         if judged.count(i) != 1:
             err(f"{i}: assessed {judged.count(i)} times")
+    status = {x["id"]: x["status"] for x in part["implications"]}
+    for name, c in dec["classes"].items():
+        for i in c["items"]:
+            s = status.get(i)
+            if (s == "UNMERGED") != (name == "external") or (s == "OPEN") != (name == "open") \
+                    or (name == "separation" and s != "REFUTED") or (name == "adaptation" and s == "REFUTED"):
+                err(f"{i}: {s} does not belong in the class {name}")
+        cells = ["、".join(i for i in c["items"] if status.get(i) == s) or "—" for s in AXES]
+        if f"| {c['name']} | {' | '.join(cells)} |" not in doc:
+            err(f"{name}: {DOC2} does not list its relations by status")
     for x in nov["assessments"]:
         errs.extend(novelty_errors(x["items"][0], x, nov["independent_review"]))
+        waiting = [i for i in x["items"] if status.get(i) in {"UNMERGED", "OPEN"}]
+        if waiting and (len(waiting) < len(x["items"]) or x["review_status"] != "SELF_ASSESSED"):
+            err(f"{'、'.join(waiting)}: not in main or open, assessed with relations that are proved")
         if x["mathematics"] in {"N3", "N4"} and not nov["general_mathematics"]:
             err(f"{x['items'][0]}: a mathematical novelty is not in the list of general mathematics")
 

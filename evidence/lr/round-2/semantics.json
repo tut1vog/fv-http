@@ -152,11 +152,11 @@
   {
    "id": "LD-12",
    "name": "前瞻 n 字节（LookOn）",
-   "definition": "在 M 的流上，声明的报文加其后 n 个字节就决定答案；输入更短时以整个输入为准",
+   "definition": "在 M 的流上，声明的报文加其后 n 个字节就决定**声明的报文终点** m；输入更短时以整个输入为准。对消费量 c 与关闭 k 没有要求",
    "quantifiers": "对 M 的两条流",
    "end_of_input": "较短的输入可以用到结尾",
-   "consumption": "不限制",
-   "close": "不限制",
+   "consumption": "不限制，可以随更远的字节改变",
+   "close": "不限制，可以随更远的字节改变",
    "theorems": [
     "LRServe.LookOn"
    ],

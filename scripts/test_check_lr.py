@@ -135,6 +135,25 @@ class Defects2(unittest.TestCase):
         self.reg["decisions"]["answers"] = [x for x in self.reg["decisions"]["answers"] if x["task"] != "LR14"]
         self.assertIn("no answer for LR14", self.errors())
 
+    def test_unmerged_among_proved(self):
+        c = self.reg["decisions"]["classes"]
+        c["adaptation"]["items"] += c["external"]["items"]
+        c["external"]["items"] = []
+        self.assertIn("UNMERGED does not belong in the class adaptation", self.errors())
+
+    def test_refuted_shown_as_holding(self):
+        self.implication("REFUTED")["holds"] = "YES"
+        self.assertIn("YES and MAIN do not fit REFUTED", self.errors())
+
+    def test_class_row_differs_from_status(self):
+        self.doc = self.doc.replace("| 外部分支依赖 | — |", "| 外部分支依赖 | LI-27 |")
+        self.assertIn("external: docs/lr-v2.md does not list its relations by status", self.errors())
+
+    def test_unmerged_assessed_with_proved(self):
+        a = self.reg["novelty"]["assessments"]
+        next(x for x in a if x["items"] == ["LI-27"])["items"].append("LI-26")
+        self.assertIn("LI-27: not in main or open, assessed with", self.errors())
+
     def test_unclassified(self):
         self.reg["decisions"]["classes"]["open"]["items"] = []
         self.assertIn("in 0 classes", self.errors())
