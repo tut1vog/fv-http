@@ -62,6 +62,7 @@ Print Assumptions FvH1.MachBuf.HW_table.
 Print Assumptions FvH1.MachBuf.fpost_buffer.
 Print Assumptions FvH1.MachBuf.fields_read.
 Print Assumptions FvH1.MachBuf.body_fields.
+Print Assumptions FvH1.MachBuf.head_return.
 Print Assumptions FvH1.MachCnt.HW_cnt.
 Print Assumptions FvH1.MachInc.mcall_cases.
 Print Assumptions FvH1.MachInc.mach_inc_ok.
@@ -86,4 +87,4 @@ BAD=$(printf '%s\n' "$OUT" | grep -E '^[A-Za-z_][A-Za-z0-9_.]* :' | grep -vE "^(
 if [ -n "$BAD" ] || printf '%s\n' "$OUT" | grep -q Error; then
   printf '%s\n' "$OUT" >&2; echo "check-assumptions-h1: unexpected axioms" >&2; exit 1
 fi
-echo "check-assumptions-h1: OK (70 lemmas, CompCert parameters and classical axioms only)"
+echo "check-assumptions-h1: OK (71 lemmas, CompCert parameters and classical axioms only)"

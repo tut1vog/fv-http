@@ -2467,6 +2467,7 @@ Print Assumptions HapBodyObs.full_no_wait.
 Print Assumptions HapInc.inc_account.
 Print Assumptions HapIncObs.inc_run.
 Print Assumptions HapIncObs.inc_done.
+Print Assumptions HapIncObs.inc_done_history.
 Print Assumptions HapInc.inc_rest.
 Print Assumptions HapInc.quiet_run.
 Print Assumptions HapInc.quiet_done.
@@ -2475,8 +2476,8 @@ Print Assumptions HapIncObs.quiet_result.
 Print Assumptions HapInc.wait_not_done.
 V
 check_closed "IV-III-A HAProxy semantics" "$tmp/CheckIVHapSem.v" -R _build/default/implementations/haproxy/model HapFV
-[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 46 ] \
-  || { echo "error: expected 46 IV-III-A to IV-III-C1 theorems in the list" >&2; exit 1; }
+[ "$(grep -c '^Print Assumptions' "$tmp/CheckIVHapSem.v")" -eq 47 ] \
+  || { echo "error: expected 47 IV-III-A to IV-III-C1 theorems in the list" >&2; exit 1; }
 # IV-III-A the candidate adapter of HAProxy: implementations/haproxy/bridge/.
 tmp=$(mktemp -d)
 cat > "$tmp/CheckIVHapCand.v" <<'V'

@@ -377,7 +377,8 @@ Qed.
 
 (** What the C memory holds after a header section [HrDone n _ _ _ ln fs]:
     in the header table entry [i] is the [i]-th field and an entry of two
-    empty strings ends it; in [sl], if there is one, the start line. *)
+    empty strings ends it; in [sl], if there is one, the start line.
+    Without one ([slp = None]) nothing is said of the start line. *)
 Definition head_mem (m : mem) (ln : hline) (fs : list hfield) : Prop :=
   (forall i nm vl, nth_error fs i = Some (nm, vl) -> exists np vp,
      name_at m hb (ho + 32 * Z.of_nat i) bb so np nm /\ ist_at m hb (ho + 32 * Z.of_nat i + 16) bb (so + vp) vl) /\
@@ -437,3 +438,76 @@ Proof.
   destruct (p_head P _ _ _ _) in Hr; injection Hr as <-; [| |exact I]; (split; [rewrite Z2Nat.id by lia; reflexivity|exact C]).
 Qed.
 End READ.
+
+(** ** IV-F39: the two theorems put together
+
+    What the C code gives at the return of a first call on a request, from
+    [http_msg_rqbefore] and under the premises of [MachStage.body_head].
+    What is said depends on the exit and on the caller:
+    - every return: the buffer holds [X];
+    - [HrDone]: the return value is the consumed length and [hdr[]] is the
+      table of the fields; an entry whose name is the constant "host" is
+      [NmHost], of which the pointer and the length are said, not that the
+      constant's block holds these octets;
+    - [HrDone], and the caller gave a start line ([slp = Some _], which
+      h1_parse_msg_hdrs does for a request): its three parts.  With
+      [slp = None], [head_mem] says nothing of the start line. *)
+Section EXPORT.
+Variables (g : mcfg) (P : mpost).
+Hypothesis OK : mcfg_ok g.
+Variables (kc : cont) (bf : ident -> block) (m0 : mem) (fpw : block -> Z -> Prop).
+Variables (bb : block) (so : Z) (ox : HapFV.HapOct.octs) (pbuf : permission).
+Variables (slp : option (block * Z)) (csl : list cell) (Rc : list massert).
+Variables (bm : block) (om : Z) (h_next h_ec h_es : int) .
+Variables (hb : block) (ho : Z) (ht0 : list memval).
+Variables (c : lx) (yc : ly).
+Hypothesis Hlx : lxok c.
+Hypothesis Hly : lyok yc.
+Local Notation x := (map o2b ox).
+Local Notation hnum := (m_hnum g).
+Hypothesis Hht0 : Z.of_nat (length ht0) = 32 * Int.unsigned hnum.
+Hypothesis Hkc : is_call_cont kc.
+Hypothesis Hbuf : 0 <= so /\ so + nb x < Ptrofs.modulus.
+Hypothesis Hom : 0 <= om /\ om + 40 < Ptrofs.modulus /\ (8 | om).
+Hypothesis Hfp_h1m : forall o, om <= o < om + 40 -> fpw bm o.
+Hypothesis Hfp_hdng : forall o, 0 <= o < 12 -> fpw b_hdng o.
+Hypothesis Hfp_buf : forall o, so <= o < so + nb x -> fpw bb o.
+Hypothesis Hfp_hdr : forall o, ho <= o < ho + 32 * Int.unsigned hnum -> fpw hb o.
+Hypothesis Hhb : Mem.valid_block m0 hb.
+Hypothesis Hho : (8 | ho).
+Hypothesis Hhob : 0 <= ho /\ ho + 32 * Int.unsigned hnum < Ptrofs.modulus.
+Hypothesis Hhn : Int.unsigned hnum <= Int.max_signed.
+Hypothesis Hxlen : nb x <= Int.max_signed.
+Hypothesis Hx0 : ox <> [].
+Hypothesis Hpbuf : perm_order pbuf Writable.
+Hypothesis Hte : te_ok (m_cc g).
+Hypothesis Hcl : cl_ok (m_cc g).
+Hypothesis Hconn : conn_ok (m_cc g).
+Hypothesis Hupg : upg_ok (m_cc g).
+Hypothesis Hauth : auth_ok (m_cc g).
+Hypothesis Hslp : match slp with
+                  | None => True
+                  | Some (b, o) => 0 <= o /\ o + 56 < Ptrofs.modulus /\ (8 | o) /\ (forall o', o <= o' < o + 56 -> fpw b o') /\
+                                   length (cmv csl) = 56%nat
+                  end.
+Hypothesis Hfr : forall id ty, In (id, ty) (fn_vars fmain) -> ~ Mem.valid_block m0 (bf id).
+Hypothesis Hnd : NoDup (map blk3 (blocks_of_env ge (env_of bf))).
+Hypothesis Hlu : forall id n, In (id, n) LOCSU -> lin bf Rc id n.
+Hypothesis Hbm : Mem.valid_block m0 bm.
+Hypothesis Hbs : match slp with None => True | Some (b, _) => Mem.valid_block m0 b end.
+Hypothesis Hbb : Mem.valid_block m0 bb.
+
+Theorem head_return k le m :
+  call_cont k = kc ->
+  RqBase.REL bf m0 fpw (RQO bf hb ho ht0 c yc (slpR slp csl ++ Rc)) bb so x pbuf (Vptr hb (Ptrofs.repr ho)) (vslp_of slp) hnum bm om
+    Int.zero h_next h_ec h_es Int64.zero Int64.zero RULES (rq0 (m_fl g) (m_fo g) (m_fx g)) le m ->
+  exists r X, mach_head g P ox r /\ length X = length ox /\
+    reaches (State fmain (Sgoto (lbl_id RqBefore)) k (env_of bf) le m)
+      (fun S => exists v m', S = Returnstate v kc m' /\ Mem.loadbytes m' bb so (nb X) = Some (map Byte X) /\
+        match r with HrDone n _ _ _ ln fs => v = Vint (Int.repr (Z.of_nat n)) /\ head_mem bb so slp hb ho m' ln fs | _ => True end).
+Proof.
+  intros Hk HR. apply (body_fields kc bf m0 fpw bb so pbuf slp Rc bm om h_ec h_es hb ho Hbb Hhb Hho Hfr g P ox _ OK Hx0).
+  - destruct slp as [[b o]|]; [|exact I]. exact (proj1 (proj2 (proj2 Hslp))).
+  - eapply (body_head g P OK kc bf m0 fpw bb so ox pbuf slp csl Rc bm om h_next h_ec h_es hb ho ht0 c yc); eassumption.
+Qed.
+End EXPORT.

@@ -152,7 +152,7 @@
 | nginx 两个循环的 VST 合同 → `WRun`，合成一条定理（IV-II-FINAL） | 已证（条件性；到头部循环结束为止） | `SemCaller.contracts_refine`、`SemCaller.line_sure`、`SemCaller.loop_order`、`SemCaller.handled_lines` | 前提为两个合同的连接 `HRel`、处理函数的回答 `Handled`、散列表内容与配置，见 [`iv-final.md`](iv-final.md#iv-f22) |
 
 <!-- entry architecture-relations 7050 -->
-| HAProxy 的 C 函数 → 实现语义 → 手写模型 `hap_req`（IV-III-A） | 部分已证：四个 C 函数到接口；阶段运行到 `hap_req`（头部与 trailer 取手写模型）；头部的 C 证明到阶段，含内存中的字段（IV-III-B1、C1，有条件）；头部的续读到运行，从标签机开始（IV-III-C1）；正文的 C 证明到运行（IV-III-B2，有条件）；调用循环靠阅读 | `Verif_line.line_post_ret`、`Verif_clen.clen_post_ret`、`HapObs.hrun_result`、`MachStage.body_head`、`MachStage.mach_ok`、`MachBuf.body_fields`、`MachInc.mach_inc_ok`、`HapIncObs.inc_run`、`Verif_data.body_parse_msg_data`、`BodyObs.data_run`、`IVHapCand.run_hap_req` | 第一段在 Rocq 9.1.1 中，只有 VST 的公理；缺口见 [`iv-hap-v4.md`](iv-hap-v4.md#iv130) |
+| HAProxy 的 C 函数 → 实现语义 → 手写模型 `hap_req`（IV-III-A） | 部分已证：四个 C 函数到接口；阶段运行到 `hap_req`（头部与 trailer 取手写模型）；头部的 C 证明到阶段，含内存中的字段（IV-III-B1、C1，有条件）；头部的续读到运行，从标签机开始（IV-III-C1）；正文的 C 证明到运行（IV-III-B2，有条件）；调用循环靠阅读 | `Verif_line.line_post_ret`、`Verif_clen.clen_post_ret`、`HapObs.hrun_result`、`MachStage.body_head`、`MachStage.mach_ok`、`MachBuf.head_return`、`MachInc.mach_inc_ok`、`HapIncObs.inc_run`、`Verif_data.body_parse_msg_data`、`BodyObs.data_run`、`IVHapCand.run_hap_req` | 第一段在 Rocq 9.1.1 中，只有 VST 的公理；缺口见 [`iv-hap-v4.md`](iv-hap-v4.md#iv130) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -432,12 +432,12 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `MachBuf.body_fields`、`MachBuf.fields_read` | 首次头部调用返回时，C 的缓冲区就是标签机的缓冲区；完成时，顺着 C 的指针读到的起始行与字段就是阶段结果的 | H8e 的前提；`mcfg_ok`；请求的首次调用 |
-| `HapInc.inc_account`、`HapIncObs.inc_run`、`HapIncObs.inc_done` | 头部分多次调用读完的请求，是 `HapRun` 从完成时的缓冲区开始的一次运行；缓冲区与输入一样长，从保存的位置起相同 | `IncOk` |
+| `MachBuf.head_return`、`MachBuf.body_fields` | 首次头部调用返回时，C 的缓冲区就是标签机的缓冲区；完成时，顺着 C 的指针读到的字段就是阶段结果的，调用者提供了起始行结构时起始行也是 | H8e 的前提；`mcfg_ok`；请求的首次调用；等待与错误时只有缓冲区内容 |
+| `HapInc.inc_account`、`HapIncObs.inc_run`、`HapIncObs.inc_done_history` | 头部分多次调用读完的请求，是 `HapRun` 从完成时的缓冲区开始的一次运行；缓冲区与输入一样长，从保存的位置起相同 | `IncOk` |
 | `MachInc.mach_inc_ok` | 标签机的首次调用、等待、恢复与重新解析满足 `IncOk`；完成的调用是对当前缓冲区的完整解析 | `mcfg_ok`；C 的恢复路径就是 `mcall`（H8k5） |
 | `MachCatch.mach_quiet_ok`、`MachCatch.mach_catchup`、`MachCatch.mach_wait_not_done` | 等待前没有改写时，恢复调用完成当且仅当一次调用完成，结果相同 | 同上；`Quiet` |
 | `HapIncObs.quiet_result` | 这样的两个结束的请求，结果与到达方式无关 | `IncOk`、`QuietOk`；`Quiet` |
-| `MachCatch.mcall_total`、`MachCatch.mcall_fun` | 每次调用恰好有一个结果 | `mcfg_ok`。不是 C 函数终止 |
+| `MachCatch.mcall_total`、`MachCatch.mcall_fun` | 每次调用恰好有一个结果 | `mcfg_ok`；状态与缓冲区满足 `minvar`。不是 C 函数终止 |
 | `MachCnt.HW_cnt`、`MachCatch.mcall_cnt` | 结果不依赖所有请求共用的加固计数器 | `mcfg_ok`、`ccs_cnt`（H8k1） |
 | `MachIncWit.delayed`、`MachIncWit.not_prompt` | 一次调用拒绝时，恢复调用可以仍在等待 | 语义实例的见证 |
 | `MachIncWit.conn_twice`、`MachIncWit.rewritten` | Connection 的改写不是幂等的；分段到达时交付的字段值可以与一次到达时不同 | 见证；Connection 解析是手工转写 |

@@ -16,7 +16,10 @@
     of the machine ([at_step]) unless the machine does not finish on [x]
     at all ([NoDone]).
 
-    [mcall_total] and [mcall_fun]: a call gives a result, and only one.
+    [mcall_total] and [mcall_fun]: from a state and a buffer that meet
+    [minvar], which holds between the calls of every run, a call gives a
+    result, and only one.  This is about the relation [mcall], not about
+    the C function, and says nothing of whether a request ever finishes.
     [mcall_cnt] (IV128): the same calls whatever the counters of
     [http_hdng_chk] hold. *)
 From Stdlib Require Import List ZArith NArith Lia Bool.

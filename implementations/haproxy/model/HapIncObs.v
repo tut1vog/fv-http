@@ -83,6 +83,33 @@ Proof.
   exists k, b, c, w, st, len, l'. split; [exact Hk|]. split; [exact L|]. split; [exact H1|]. split; [exact H2|]. split; [exact H4|exact H5].
 Qed.
 
+(** IV-F40: the same with what ties that buffer to the input.  [h0] is what
+    had been received when the section finished and [b] what the buffer
+    held then: [IncRun] says how the calls led from one to the other, and
+    [s] is what the last of them saved.  From the saved position on the two
+    are equal, so the rest of the request is made of octets as received,
+    when the section ends at or after that position; before it only the
+    lengths are known to agree. *)
+Theorem inc_done_history h evs q : IncReq C h evs q -> q_state q = MDone -> exists k h0 b s c w st len l,
+  Kok k /\ h = h0 ++ h_recvd evs /\ IncRun C (IPoint h0 b s) /\ is_inv K C s b /\
+  length b = length h0 /\ skipn (sv_next K s) b = skipn (sv_next K s) h0 /\
+  (sv_next K s <= length c -> skipn (length c) h = w ++ q_buf q) /\
+  HHead (whole C k) c st (q_flags q) len l (q_hdrs q) /\ q_line q = Some l /\
+  b ++ h_recvd evs = c ++ w ++ q_buf q /\ HBody (whole C k) (q_flags q) len st w (q_data q) (q_tlrs q).
+Proof.
+  intros R D. destruct (inc_run _ _ _ R) as (k & b & s & n & l0 & hs & Hk & Hp & Hr & L).
+  destruct (hrun_done _ (ic_whole _ _ _ OK k Hk) _ _ _ Hr D) as (c & w & st & len & l & H1 & H2 & H3 & H4 & H5).
+  change (h_recvd (EvHead (firstn n b) l0 hs :: evs)) with (h_recvd evs) in H4.
+  assert (Eh : h = firstn (length b) h ++ h_recvd evs).
+  { destruct R as [h0 b1 s1 n1 st1 fl1 len1 l1 hs1 b1' k1 R1 _ _ ->]. rewrite length_app in L.
+    replace (length b) with (length h0) by lia. rewrite firstn_app, firstn_all, Nat.sub_diag, firstn_O, app_nil_r. reflexivity. }
+  set (h0 := firstn (length b) h) in *. destruct (inc_account K Kok C OK _ Hp) as (I & Lb & _ & Es). cbn [ip_sv ip_buf ip_hist] in *.
+  exists k, h0, b, s, c, w, st, len, l. do 6 (split; [assumption|]). split; [|auto].
+  intros Hn. assert (Ec : skipn (length c) (b ++ h_recvd evs) = w ++ q_buf q) by (rewrite H4, skipn_app, skipn_all, Nat.sub_diag; reflexivity).
+  rewrite <- Ec, Eh, !skipn_app, Lb. f_equal.
+  replace (length c) with ((length c - sv_next K s) + sv_next K s) by lia. rewrite <- !skipn_skipn, Es. reflexivity.
+Qed.
+
 (** ** Runs in which nothing was rewritten *)
 Variable Kq : K -> Prop.
 Hypothesis QOK : QuietOk K Kok C Kq.
