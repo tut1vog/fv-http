@@ -797,6 +797,13 @@ def check(reg, template, report, report2="", report3="", report4=""):
                 err(f"{who}: {r} is not a theorem")
             elif r.startswith("TSCand.") and r not in thms:
                 err(f"{who}: {r} is not a theorem of a member of the class")
+        if x.get("after") == "GUARANTEE_ONLY":
+            if not x.get("premises"):
+                err(f"{who}: the contrapositive keeps all premises, none is listed")
+            elif not all(p in x.get("localisation", "") for p in x["premises"]):
+                err(f"{who}: the localisation drops a premise")
+        if x.get("after") == "MODEL_EXPLANATION" and not x.get("boundary", "").strip():
+            err(f"{who}: a model explanation states its boundary")
         if x.get("after") == "MODEL_EXPLANATION" and x.get("id") not in traced:
             err(f"{who}: a model explanation needs a trace")
         if x.get("after") == "GUARANTEE_ONLY" and x.get("localisation") and "OPEN" not in x.get("conditions", "") \
@@ -823,15 +830,84 @@ def check(reg, template, report, report2="", report3="", report4=""):
         refs(who, [a.get("source")] if a.get("source") else [], need=True)
         if not a.get("limit", "").strip():
             err(f"{who}: the limit is missing")
+        if a.get("status") == "OVER_APPROXIMATES" and "推广" not in a.get("limit", ""):
+            err(f"{who}: an over-approximation says that its conclusions do not transfer")
     seen = set()
+    word = {"ANSWER": "Answer", "NO_ANSWER": "NoAnswer", "NOT_APPLICABLE": "NotApplicable"}
     for x in v2.get("instances", []):
         who = f"v02 {x.get('id')}"
-        if not x.get("ref", "").startswith("TSEval.") or not is_theorem(x.get("ref", "")):
-            err(f"{who}: {x.get('ref')} is not a theorem of TSEval")
-        among(who, x.get("outcome"), oc, "outcome")
+        f = fams.get(x.get("family"))
         among(who, x.get("family"), list(fams), "evaluation family")
-        among(who, x.get("applicable", []), [m.get("member") for m in fams.get(x.get("family"), {}).get("members", [])], "member of the family")
+        among(who, x.get("kind"), list(v2.get("instance_kinds", {})), "instance kind")
+        among(who, x.get("outcome"), oc, "outcome")
+        if f is None:
+            continue
+        mod = f.get("module", "")
+        ref = x.get("ref", "")
+        if not ref.startswith(mod + ".") or not is_theorem(ref):
+            err(f"{who}: {ref} is not a theorem of {mod}, the module of {x.get('family')}")
+        fm = f.get("members", [])
+        among(who, x.get("facts", []), [y.get("id") for y in f.get("facts", [])], "fact of the family")
+        used = x.get("members_used") or []
+        if x.get("kind") == "SUBFAMILY":
+            if not used:
+                err(f"{who}: a subfamily instance names the members it uses")
+            among(who, used, [m.get("member") for m in fm], "member of the family")
+        elif used:
+            err(f"{who}: only a SUBFAMILY instance restricts the members")
+        pool = [m for m in fm if not used or m.get("member") in used]
+        want = sorted(m.get("member") for m in pool if set(m.get("facts", [])) <= set(x.get("facts", [])))
+        if sorted(x.get("applicable", [])) != want:
+            err(f"{who}: the applicable members {x.get('applicable')} are not those the facts give: {want}")
+        if (x.get("outcome") == "NOT_APPLICABLE") != (not x.get("applicable")):
+            err(f"{who}: NOT_APPLICABLE exactly when no member applies")
+        if x.get("outcome") == "CONFLICT":
+            err(f"{who}: CONFLICT is unreachable, there is no instance of it")
+        stmt = proof_text(EVALV, ref.rsplit(".", 1)[-1]).split("Proof.", 1)[0]
+        if x.get("outcome") in word and not re.search(rf"\b{word[x['outcome']]}\b", stmt):
+            err(f"{who}: the statement of {ref} is not about {x.get('outcome')}")
+        evs = [m.get("eval") for m in pool]
+        scope = "[" + "; ".join(evs) + "]" if used else "all"
+        if x.get("outcome") in word and not re.search(rf"(?<![\w\[]){re.escape(scope)}(?![\w\]])", stmt):
+            err(f"{who}: the statement of {ref} does not range over {scope}")
         seen.add(x.get("outcome"))
+    for o in v2.get("outcomes", []):
+        if o.get("id") == "CONFLICT":
+            if o.get("reachable") is not False:
+                err("v02 outcome CONFLICT: it is excluded, so not reachable")
+            if sorted(o.get("refs", [])) != sorted(f.get("no_conflict") for f in fams.values()):
+                err("v02 outcome CONFLICT: the refs are not the no-conflict theorems of the families")
+        elif o.get("reachable") is not True:
+            err(f"v02 outcome {o.get('id')}: not marked reachable")
+        refs(f"v02 outcome {o.get('id')}", o.get("refs", []), need=True)
+    if not v2.get("outcome_note", "").strip() or "命题" not in v2.get("outcome_note", ""):
+        err("v02: the outcomes are not said to be propositions")
+    for x in v2.get("output_fields", []):
+        among(f"v02 output {x.get('id')}", x.get("status"), v2.get("output_statuses", []), "output status")
+    if any(x.get("status") != "IMPLEMENTED" for x in v2.get("output_fields", [])) and \
+            v2.get("submission", {}).get("fields", {}).get("C8", {}).get("note") not in ("PARTIAL", "OPEN"):
+        err("v02 submission C8: an output field is only described, C8 stays PARTIAL")
+    PROPS = ["适用关系由声明事实计算", "事实满足声明的数学条件", "适用标签决定回答", "事实来源独立于预期答案", "适配程序不存在答案泄漏"]
+    for f in fams.values():
+        who = f"v02 {f.get('id')} independence"
+        ind = f.get("independence", [])
+        if [y.get("property") for y in ind] != PROPS:
+            err(f"{who}: the properties are not {', '.join(PROPS)}")
+        for y in ind:
+            among(who, y.get("status"), ["PROVED", "HOLDS", "DOES_NOT_HOLD", "OPEN"], "property status")
+            if y.get("status") != "OPEN" and not (y.get("ref") and is_theorem(y["ref"]) and y["ref"].startswith(f.get("module", "") + ".")):
+                err(f"{who} {y.get('property')}: a settled property needs a theorem of {f.get('module')}")
+        lab = next((y for y in ind if y.get("property") == PROPS[2]), {})
+        if lab.get("status") == "HOLDS" and not f.get("independence_note", "").strip():
+            err(f"{who}: the label decides the answer, the limit of the family is not stated")
+        if any(y.get("status") == "OPEN" for y in ind) and \
+                v2.get("submission", {}).get("fields", {}).get("C9", {}).get("note") != "OPEN":
+            err("v02 submission C9: an independence property is OPEN, C9 stays OPEN")
+    fx = [x.get("id") for x in v2.get("review_fixes", [])]
+    if fx != [f"TDS-F{i}" for i in range(16, 22)]:
+        err("v02: the review fixes are not TDS-F16 .. TDS-F21")
+    for x in v2.get("review_fixes", []):
+        refs(f"v02 {x.get('id')}", x.get("refs", []))
     for o in ["NOT_APPLICABLE", "NO_ANSWER", "ANSWER"]:
         if o not in seen:
             err(f"v02: no instance shows {o}")
@@ -843,6 +919,12 @@ def check(reg, template, report, report2="", report3="", report4=""):
             err(f"v02 submission {k}: empty")
         if f.get("note") == "NOT_APPLICABLE" and k not in ("C1", "C3"):
             err(f"v02 submission {k}: only C1 and C3 may be NOT_APPLICABLE")
+    if list(sub.get("system", {})) != ["semantics", "target_relation", "consistency"]:
+        err("v02 submission: the system field is not semantics, target_relation, consistency (TI-01)")
+    for k, e in sub.get("system", {}).items():
+        among(f"v02 submission system {k}", e.get("status"), ["PROVED", "PARTIAL", "OPEN"], "system status")
+        if not e.get("text", "").strip():
+            err(f"v02 submission system {k}: empty")
     if sorted(sub.get("complexity", {})) != sorted(["描述", "观察", "组合", "域识别", "判定", "证明"]):
         err("v02 submission: the complexity is not the six dimensions")
     if sorted(sub.get("independence", {})) != sorted(["定义", "参数", "研究域", "机制事实", "评价数据"]):
@@ -871,7 +953,7 @@ def check(reg, template, report, report2="", report3="", report4=""):
             err(f"v02 {a.get('id')}: an adoption brings no new proof")
     for i in TASKS4 + list(fams) + [x.get("id") for x in rv.get("items", [])] + [t.get("id") for t in v2.get("traces", [])] + \
              [a.get("id") for a in v2.get("assumptions", [])] + [x.get("id") for x in v2.get("instances", [])] + \
-             [a.get("id") for a in v2.get("adoptions", [])] + ["TD-Q1", "TD-Q2", "TD-Q3"] + oc:
+             [a.get("id") for a in v2.get("adoptions", [])] + ["TD-Q1", "TD-Q2", "TD-Q3"] + oc + fx:
         if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report4):
             err(f"{REPORT4}: does not name {i}")
 

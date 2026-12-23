@@ -483,7 +483,7 @@ class Defects(unittest.TestCase):
 
     def test_v02_instance_not_eval(self):
         self.reg["v02"]["instances"][0]["ref"] = "TSCand.rfc_safe"
-        self.assertIn("is not a theorem of TSEval", self.errors())
+        self.assertIn("is not a theorem of TSEval.D1", self.errors())
 
     def test_v02_no_undecided_instance(self):
         self.reg["v02"]["instances"] = [x for x in self.reg["v02"]["instances"] if x["outcome"] != "NO_ANSWER"]
@@ -508,6 +508,75 @@ class Defects(unittest.TestCase):
     def test_v02_report_missing(self):
         self.report4 = self.report4.replace("IN-6", "IN6")
         self.assertIn("does not name IN-6", self.errors())
+
+    def inst(self, i):
+        return next(x for x in self.reg["v02"]["instances"] if x["id"] == i)
+
+    # TDS-F21: the three mutations of the v0.2 review
+    def test_v02_instance_applicable_emptied(self):
+        self.inst("IN-1")["applicable"] = []
+        e = self.errors()
+        self.assertIn("v02 IN-1: the applicable members [] are not those the facts give", e)
+        self.assertIn("v02 IN-1: NOT_APPLICABLE exactly when no member applies", e)
+
+    def test_v02_instance_conflict(self):
+        self.inst("IN-1")["outcome"] = "CONFLICT"
+        e = self.errors()
+        self.assertIn("v02 IN-1: CONFLICT is unreachable", e)
+
+    def test_v02_instance_foreign_theorem(self):
+        self.inst("IN-1")["ref"] = "TSEval.Pair.cl0_pair_out"
+        self.assertIn("v02 IN-1: TSEval.Pair.cl0_pair_out is not a theorem of TSEval.D1", self.errors())
+
+    def test_v02_instance_wrong_outcome_word(self):
+        self.inst("IN-6")["outcome"] = "ANSWER"
+        self.assertIn("v02 IN-6: the statement of TSEval.D1.system_undecided is not about ANSWER", self.errors())
+
+    def test_v02_instance_fact_unknown(self):
+        self.inst("IN-7")["facts"] = ["F-REC"]
+        self.assertIn("v02 IN-7", self.errors())
+
+    def test_v02_subfamily_scope(self):
+        self.inst("IN-3")["members_used"] = ["MT1"]
+        self.assertIn("v02 IN-3: the applicable members", self.errors())
+
+    def test_v02_conflict_reachable(self):
+        next(o for o in self.reg["v02"]["outcomes"] if o["id"] == "CONFLICT")["reachable"] = True
+        self.assertIn("CONFLICT: it is excluded", self.errors())
+
+    def test_v02_output_implemented_needs_c8(self):
+        self.reg["v02"]["submission"]["fields"]["C8"]["note"] = "READY"
+        self.assertIn("C8 stays PARTIAL", self.errors())
+
+    def test_v02_label_decides_needs_note(self):
+        del self.v2fam("EF-PAIR")["independence_note"]
+        self.assertIn("the label decides the answer", self.errors())
+
+    def test_v02_independence_c9(self):
+        self.reg["v02"]["submission"]["fields"]["C9"]["note"] = "PARTIAL"
+        self.assertIn("C9 stays OPEN", self.errors())
+
+    def test_v02_system_field(self):
+        del self.reg["v02"]["submission"]["system"]["consistency"]
+        self.assertIn("(TI-01)", self.errors())
+
+    def test_v02_localisation_drops_premise(self):
+        x = next(x for x in self.reg["v02"]["rereview"]["items"] if x["id"] == "HC-02")
+        x["localisation"] = "若观察到不安全，则前端写出类不在 W 中"
+        self.assertIn("HC-02: the localisation drops a premise", self.errors())
+
+    def test_v02_over_approx_transfer(self):
+        a = next(a for a in self.reg["v02"]["assumptions"] if a["status"] == "OVER_APPROXIMATES")
+        a["limit"] = "比公开描述宽"
+        self.assertIn("conclusions do not transfer", self.errors())
+
+    def test_v02_model_explanation_boundary(self):
+        del next(x for x in self.reg["v02"]["rereview"]["items"] if x["id"] == "HC-05")["boundary"]
+        self.assertIn("HC-05: a model explanation states its boundary", self.errors())
+
+    def test_v02_fix_missing(self):
+        self.reg["v02"]["review_fixes"].pop()
+        self.assertIn("TDS-F16 .. TDS-F21", self.errors())
 
 
 if __name__ == "__main__":

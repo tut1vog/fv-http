@@ -97,8 +97,23 @@ Module D1.
   Definition decide (q : question) : JDDomain.exec -> bool :=
     match q with CQC => JDDomain.qcrossb | CQE => JDDomain.qendb end.
 
-  Definition t1_says (q : question) (o : option TSProto.lexec) (b : bool) : Prop :=
-    match o with Some e => b = decide q (TSProto.ex e) | None => False end.
+  (** TDS-F16: MT1 answers through its own observation, [t1_obs], and
+      its own verdicts, [t1_cross] and [t1_end]; [t1_exact] ties them to
+      the targets.  [decide] is kept only as a reference to check against
+      ([t1_reference]). *)
+  Definition t1_judge (q : question) : list (nat * nat) * list (nat * nat) -> bool :=
+    match q with CQC => JCLocal.t1_cross | CQE => JCLocal.t1_end end.
+  Definition t1_obs_of (x : obj) : option (list (nat * nat) * list (nat * nat)) :=
+    option_map (fun e => JCLocal.t1_obs (TSProto.ex e)) (rec_of x).
+  Definition t1_says (q : question) (o : option (list (nat * nat) * list (nat * nat))) (b : bool) : Prop :=
+    match o with Some t => b = t1_judge q t | None => False end.
+
+  Theorem t1_reference q e : t1_judge q (JCLocal.t1_obs e) = decide q e.
+  Proof.
+    destruct (JCLocal.t1_exact e) as (C & E). apply Bool.eq_true_iff_eq. destruct q; cbn.
+    - rewrite C, JDDomain.qcrossb_spec. reflexivity.
+    - rewrite E, JDDomain.qendb_spec. reflexivity.
+  Qed.
   Definition tdb_says (q : question) (o : option TSProto.lexec) (b : bool) : Prop :=
     match o with
     | Some e => b = false /\ alignedb (JDDomain.wr (TSProto.ex e)) (JCLocal.marks (JDDomain.rd (TSProto.ex e))) = true
@@ -114,7 +129,7 @@ Module D1.
 
   Definition fam (i : emem) : theory obj question :=
     match i with
-    | E_T1 => Th (fun _ => True) _ rec_of t1_says
+    | E_T1 => Th (fun _ => True) _ t1_obs_of t1_says
     | E_TDB => Th (fun _ => True) _ rec_of tdb_says
     | E_SD => Th (fun _ => True) _ rec_of sd_says
     | E_TDA => Th (fun _ => True) _ sys_of tda_says
@@ -141,12 +156,13 @@ Module D1.
   Theorem d1_sound i q : Sound obj question truth (fam i) q.
   Proof.
     intros x _. unfold truth. destruct i; cbn [fam Says1 says alpha].
-    - destruct (rec_of x) as [e|] eqn:R; [|split; intros []]. cbn. rewrite <- (rec_run x e R).
-      destruct q; cbn; split; intros H.
-      + apply JDDomain.qcrossb_spec. rewrite H. reflexivity.
-      + rewrite <- JDDomain.qcrossb_spec, <- H. discriminate.
-      + apply JDDomain.qendb_spec. rewrite H. reflexivity.
-      + rewrite <- JDDomain.qendb_spec, <- H. discriminate.
+    - unfold t1_obs_of. destruct (rec_of x) as [e|] eqn:R; cbn [option_map]; [|split; intros []]. rewrite <- (rec_run x e R).
+      destruct (JCLocal.t1_exact (TSProto.ex e)) as (C & E).
+      destruct q; cbn [t1_says t1_judge]; split; intros H.
+      + apply C. rewrite H. reflexivity.
+      + intros Q. apply C in Q. rewrite Q in H. discriminate H.
+      + apply E. rewrite H. reflexivity.
+      + intros Q. apply E in Q. rewrite Q in H. discriminate H.
     - destruct (rec_of x) as [e|] eqn:R; [|split; intros []]. cbn. rewrite <- (rec_run x e R).
       split; [intros (D & _); discriminate D|intros (_ & A)]. apply alignedb_spec in A.
       apply (TDBeta.aligned_safe _ (proj2_sig e)) in A. destruct q; cbn; tauto.
@@ -241,6 +257,15 @@ Module D1.
     split; intros (i & _ & A & H); destruct i; try discriminate A; cbn in H; destruct H as (_ & H'); exact (G H').
   Qed.
 
+  (** TDS-F17: on D1 the facts do not decide the answer: two objects
+      with the same facts (a record, no system) get opposite answers. *)
+  Theorem d1_facts_not_decide :
+    exists x y, facts x = facts y /\
+      Answer obj question emem fam app all x CQC true /\ Answer obj question emem fam app all y CQC false.
+  Proof.
+    exists o_skip2, o_close4. split; [reflexivity|]. split; [exact (proj1 skip2_out)|exact (proj1 close4_out)].
+  Qed.
+
 End D1.
 
 (** ** The family on two-hop systems *)
@@ -291,6 +316,19 @@ Module Pair.
 
   Theorem pair_no_conflict x : ~ Conflict obj unit pmem fam app all x tt.
   Proof. exact (sound_no_conflict _ _ truth _ fam app all x tt app_dom (fun i _ => pair_sound i tt)). Qed.
+
+  (** TDS-F17: on two-hop systems the applicable member's tag decides
+      the answer: whatever is answered is true exactly when MDEV applies.
+      The facts carry the proof of the answer; [pair_blind] does not show
+      that they were obtained independently of it. *)
+  Theorem pair_label_decides x b :
+    Answer obj unit pmem fam app all x tt b -> (b = true <-> app P_DEV x = true).
+  Proof.
+    intros ((i & I & A & H) & N). destruct i; cbn in H; destruct H as (O & ->).
+    - split; [discriminate|]. intros D. exfalso. apply N. exists P_DEV.
+      split; [right; left; reflexivity|]. split; [exact D|]. cbn in D |- *. split; [exact D|reflexivity].
+    - split; [intros _; exact A|reflexivity].
+  Qed.
 
   Definition o_rfc (q : Profile) : obj := Obj ReqFwd.qw_ok (ReqFwd.be_spec q) (Some (existT _ q (eq_refl, fun w H => H))) None.
   Definition o_cl0 : obj := Obj Pair.ngx_front (BodyDev.be_xspec BodyDev.cl0_all strict) None (Some (eq_refl, fun w H => H)).

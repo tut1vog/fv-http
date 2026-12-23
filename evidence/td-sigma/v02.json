@@ -103,6 +103,50 @@
    "status": "DONE"
   }
  ],
+ "review_fixes": [
+  {
+   "id": "TDS-F16",
+   "text": "MT1 经自身观察 t1_obs 与判定 t1_cross、t1_end 回答，由 t1_exact 对应目标；JDDomain 的判定只作参考（t1_reference）",
+   "refs": [
+    "TSEval.D1.t1_judge",
+    "TSEval.D1.t1_reference",
+    "JCLocal.t1_exact"
+   ]
+  },
+  {
+   "id": "TDS-F17",
+   "text": "登记 EF-PAIR 的适用标签决定回答（pair_label_decides），并以 d1_facts_not_decide 对照 EF-D1；分开事实依赖与事实独立性，C9 保持 OPEN",
+   "refs": [
+    "TSEval.Pair.pair_label_decides",
+    "TSEval.D1.d1_facts_not_decide"
+   ]
+  },
+  {
+   "id": "TDS-F18",
+   "text": "四种结果标为命题语义，CONFLICT 登记为不可达及其证明；输出记录标为 DESCRIBED，C8 保持 PARTIAL；实例分为具体、子族与参数化",
+   "refs": [
+    "TSEval.D1.d1_no_conflict",
+    "TSEval.Pair.pair_no_conflict"
+   ]
+  },
+  {
+   "id": "TDS-F19",
+   "text": "提交草案补 JDC 1.2 §4.1 TI-01 的 system：semantics、target_relation、consistency；EF-D1 与 EF-PAIR 不合并",
+   "refs": []
+  },
+  {
+   "id": "TDS-F20",
+   "text": "逆否方向写全全部前提；OVER_APPROXIMATES 的迁移边界；HC-05 的证据边界；MTDA 的可计算性分为证据上的判定与证据的获得；系统入口仍含 run",
+   "refs": [
+    "TDAlphaEntry.decideAlpha"
+   ]
+  },
+  {
+   "id": "TDS-F21",
+   "text": "检查器把实例绑定到评价族、给出的事实、由事实算出的适用成员、结果与本族定理",
+   "refs": []
+  }
+ ],
  "families": [
   {
    "id": "EF-D1",
@@ -145,7 +189,7 @@
       "CQC",
       "CQE"
      ],
-     "how": "在记录上计算 qcrossb、qendb",
+     "how": "在记录的 T1 观察 t1_obs 上计算 t1_cross、t1_end，由 t1_exact 与目标对应；JDDomain 的 qcrossb、qendb 只作参考判定（t1_reference）",
      "silent": "不会沉默"
     },
     {
@@ -183,8 +227,39 @@
       "CQC",
       "CQE"
      ],
-     "how": "decideAlpha 判为 Guaranteed 时回答两个目标都不发生",
-     "silent": "其他判定时沉默；不需要执行记录"
+     "how": "decideAlpha 判为 Guaranteed 时回答两个目标都不发生。decideAlpha 是给定证据上的判定函数；证据本身（WritesAll、ReadsAllR、InScope）怎样获得是另一回事",
+     "silent": "其他判定时沉默；不需要额外的执行记录证书，但对象仍含运行 run"
+    }
+   ],
+   "independence": [
+    {
+     "property": "适用关系由声明事实计算",
+     "status": "PROVED",
+     "ref": "TSEval.D1.d1_blind"
+    },
+    {
+     "property": "事实满足声明的数学条件",
+     "status": "PROVED",
+     "ref": "TSEval.D1.d1_sound",
+     "note": "事实带证明"
+    },
+    {
+     "property": "适用标签决定回答",
+     "status": "DOES_NOT_HOLD",
+     "ref": "TSEval.D1.d1_facts_not_decide",
+     "note": "对 F-REC 的成员不成立：同样的事实得到相反回答。MTDA 只会回答「不能发生」，对它单独而言标签决定回答方向"
+    },
+    {
+     "property": "事实来源独立于预期答案",
+     "status": "OPEN",
+     "ref": "",
+     "note": "F-REC 由提交方给出；去标识化与来源审计没有做"
+    },
+    {
+     "property": "适配程序不存在答案泄漏",
+     "status": "OPEN",
+     "ref": "",
+     "note": "没有适配程序"
     }
    ],
    "app": "TSEval.D1.app",
@@ -244,6 +319,38 @@
      "silent": "无 F-CL0 时不适用"
     }
    ],
+   "independence": [
+    {
+     "property": "适用关系由声明事实计算",
+     "status": "PROVED",
+     "ref": "TSEval.Pair.pair_blind"
+    },
+    {
+     "property": "事实满足声明的数学条件",
+     "status": "PROVED",
+     "ref": "TSEval.Pair.pair_sound",
+     "note": "事实带证明"
+    },
+    {
+     "property": "适用标签决定回答",
+     "status": "HOLDS",
+     "ref": "TSEval.Pair.pair_label_decides",
+     "note": "回答为 true 当且仅当 MDEV 适用：事实的存在本身决定答案"
+    },
+    {
+     "property": "事实来源独立于预期答案",
+     "status": "OPEN",
+     "ref": "",
+     "note": "F-RFC、F-CL0 各自携带答案的证明；它们怎样获得、怎样选择没有登记"
+    },
+    {
+     "property": "适配程序不存在答案泄漏",
+     "status": "OPEN",
+     "ref": "",
+     "note": "没有适配程序"
+    }
+   ],
+   "independence_note": "在独立性审计完成之前，EF-PAIR 只是给定证据时复用已有数学证明的接口，其结果不能用来说明候选有独立的历史解释能力",
    "app": "TSEval.Pair.app",
    "blind": "TSEval.Pair.pair_blind",
    "sound": "TSEval.Pair.pair_sound",
@@ -325,59 +432,91 @@
    "outside": ""
   }
  ],
+ "outcome_note": "四种结果是命题（TSFamily 中 Answer 等的定义），定理证明某个对象处于哪一种；TSEval 还没有返回完整解释记录的函数，统一的输出记录在 TD-Σ v0.3（TDS51）",
  "outcomes": [
   {
    "id": "NOT_APPLICABLE",
    "ref": "TSFamily.NotApplicable",
    "jdc": "未决",
-   "text": "没有成员适用：给出的事实不足以让任何成员工作"
+   "text": "没有成员适用：给出的事实不足以让任何成员工作",
+   "reachable": true,
+   "refs": [
+    "TSEval.D1.bare_out"
+   ]
   },
   {
    "id": "NO_ANSWER",
    "ref": "TSFamily.NoAnswer",
    "jdc": "未决",
-   "text": "有成员适用，但都沉默"
+   "text": "有成员适用，但都沉默",
+   "reachable": true,
+   "refs": [
+    "TSEval.D1.system_undecided"
+   ]
   },
   {
    "id": "ANSWER",
    "ref": "TSFamily.Answer",
    "jdc": "能发生（true）或不能发生（false）",
-   "text": "至少一个适用成员回答，没有相反回答"
+   "text": "至少一个适用成员回答，没有相反回答",
+   "reachable": true,
+   "refs": [
+    "TSEval.D1.skip2_out"
+   ]
   },
   {
    "id": "CONFLICT",
    "ref": "TSFamily.Conflict",
    "jdc": "不输出判断",
-   "text": "适用成员回答相反；在两个评价族上由 d1_no_conflict、pair_no_conflict 排除"
+   "text": "适用成员回答相反",
+   "reachable": false,
+   "refs": [
+    "TSEval.D1.d1_no_conflict",
+    "TSEval.Pair.pair_no_conflict"
+   ]
   }
+ ],
+ "output_statuses": [
+  "IMPLEMENTED",
+  "DESCRIBED"
  ],
  "output_fields": [
   {
    "id": "O-1",
+   "status": "DESCRIBED",
    "jdc": "判断",
    "text": "四种结果之一；回答时附回答的成员"
   },
   {
    "id": "O-2",
+   "status": "DESCRIBED",
    "jdc": "用到的事实及其证据等级",
    "text": "F-REC、F-SYS、F-RFC、F-CL0 中给出的那些；证据等级由提交方登记，v0.2 尚未登记（C6）"
   },
   {
    "id": "O-3",
+   "status": "DESCRIBED",
    "jdc": "适用域",
    "text": "评价族的对象范围：EF-D1 为 D1，EF-PAIR 为两跳系统"
   },
   {
    "id": "O-4",
+   "status": "DESCRIBED",
    "jdc": "与独立结论比对的项目",
    "text": "NOT_STARTED：没有独立结论可比"
   },
   {
    "id": "O-5",
+   "status": "DESCRIBED",
    "jdc": "解释的证据类别",
    "text": "v0.2 的回答都是模型内的数学结论，不属于 E 或 E_cond；没有附加条件"
   }
  ],
+ "instance_kinds": {
+  "CONCRETE": "具体对象上的实例",
+  "SUBFAMILY": "只用评价族中一部分成员（members_used）的实例；适用成员是其中按事实算出的成员",
+  "PARAMETRIC": "对满足前提的一类对象成立的参数化结论"
+ },
  "rereview": {
   "kinds": [
    "MODEL_EXPLANATION",
@@ -388,50 +527,70 @@
   "items": [
    {
     "id": "HC-01",
+    "premises": [
+     "系统是 MRFC 的实例：两个读方都按 Spec.Req 读",
+     "观察到的不安全与该成员的 SD_i 是同一性质"
+    ],
     "before": "PARTIAL",
     "after": "GUARANTEE_ONLY",
     "refs": [
      "TSCand.rfc_safe"
     ],
     "reason": "rfc_safe 只说明两个已形式化的 RFC 读法共同接受时一致；TE/CL 混淆的读法分歧本身没有成员见证",
-    "localisation": "若两跳共同接受而边界不同，则至少一方不是已形式化的 RFC 读法",
+    "localisation": "若观察到不安全，则以下前提至少一条不成立：系统是 MRFC 的实例：两个读方都按 Spec.Req 读；观察到的不安全与该成员的 SD_i 是同一性质。不能由此确定是哪一条，只能用来检查模型假设是否一致",
     "conditions": "OPEN（JDC 4.4 五项未审）"
    },
    {
     "id": "HC-02",
+    "premises": [
+     "系统是 MPAIR 的实例 (F, be)",
+     "前端写出类 F 包含于 W",
+     "W 在后端 be 的忠实闭包内（Refine.gamma W be）",
+     "观察到的不安全与该成员的 SD_i 是同一性质"
+    ],
     "before": "PARTIAL",
     "after": "GUARANTEE_ONLY",
     "refs": [
      "TSCand.compose_safe"
     ],
     "reason": "compose_safe 给出写出类在忠实闭包内的安全条件；H-V、V-H 的见证（TwoHop）不是成员定理",
-    "localisation": "若后端读出转发之外的内容，则有写出不在后端的忠实闭包内",
+    "localisation": "若观察到不安全，则以下前提至少一条不成立：系统是 MPAIR 的实例 (F, be)；前端写出类 F 包含于 W；W 在后端 be 的忠实闭包内（Refine.gamma W be）；观察到的不安全与该成员的 SD_i 是同一性质。不能由此确定是哪一条，只能用来检查模型假设是否一致",
     "conditions": "OPEN（JDC 4.4 五项未审）"
    },
    {
     "id": "HC-03",
+    "premises": [
+     "系统是 MRESP 的实例，其 Profile 含序列化闸门的证明",
+     "观察到的不安全与该成员的 SD_i 是同一性质"
+    ],
     "before": "PARTIAL",
     "after": "GUARANTEE_ONLY",
     "refs": [
      "TSCand.resp_safe"
     ],
     "reason": "resp_safe 只说明经序列化闸门的代理不拆分响应；队列投毒的见证没有接入",
-    "localisation": "若下游读出不同的响应，则序列化闸门不成立",
+    "localisation": "若观察到不安全，则以下前提至少一条不成立：系统是 MRESP 的实例，其 Profile 含序列化闸门的证明；观察到的不安全与该成员的 SD_i 是同一性质。不能由此确定是哪一条，只能用来检查模型假设是否一致",
     "conditions": "OPEN（JDC 4.4 五项未审）"
    },
    {
     "id": "HC-04",
+    "premises": [
+     "系统是 MH2 的实例 (t, b)",
+     "翻译按数据长度写 Content-Length（tp_body t = BfClFromData）",
+     "观察到的不安全与该成员的 SD_i 是同一性质"
+    ],
     "before": "PARTIAL",
     "after": "GUARANTEE_ONLY",
     "refs": [
      "TSCand.h2_safe"
     ],
     "reason": "h2_safe 只说明按数据长度写 Content-Length 的翻译安全；降级向量的见证没有接入",
-    "localisation": "若翻译后读回的请求不同，则翻译没有按数据长度写 Content-Length",
+    "localisation": "若观察到不安全，则以下前提至少一条不成立：系统是 MH2 的实例 (t, b)；翻译按数据长度写 Content-Length（tp_body t = BfClFromData）；观察到的不安全与该成员的 SD_i 是同一性质。不能由此确定是哪一条，只能用来检查模型假设是否一致",
     "conditions": "OPEN（JDC 4.4 五项未审）"
    },
    {
     "id": "HC-05",
+    "premises": [],
     "before": "PARTIAL",
     "after": "MODEL_EXPLANATION",
     "refs": [
@@ -440,28 +599,40 @@
     ],
     "reason": "见证在模型中给出：nginx 模型前端接 cl0_all 偏差后端，后端把一条转发请求读成两条；机制与 CL.0 相同。只覆盖 CL.0，H2.0 没有接入",
     "localisation": "",
-    "conditions": "见 TDS47 的假设对照"
+    "conditions": "见 TDS47 的假设对照",
+    "boundary": "只在模型内：不表示已有现实实现对应、已解释整个历史类别、已通过独立评价，或候选有一般的同类现象解释能力"
    },
    {
     "id": "HC-07",
+    "premises": [
+     "系统是 MTIME 的实例 (q, sa)",
+     "服务器从不跳过最终响应（sa j ≠ SFinalSkip）",
+     "观察到的不安全与该成员的 SD_i 是同一性质"
+    ],
     "before": "PARTIAL",
     "after": "GUARANTEE_ONLY",
     "refs": [
      "TSCand.time_safe"
     ],
     "reason": "time_safe 只说明服务器不跳过最终响应时安全；中止复用与跳过内容的见证没有接入",
-    "localisation": "若读出错位，则某次服务器动作是跳过内容",
+    "localisation": "若观察到不安全，则以下前提至少一条不成立：系统是 MTIME 的实例 (q, sa)；服务器从不跳过最终响应（sa j ≠ SFinalSkip）；观察到的不安全与该成员的 SD_i 是同一性质。不能由此确定是哪一条，只能用来检查模型假设是否一致",
     "conditions": "OPEN（JDC 4.4 五项未审）"
    },
    {
     "id": "HC-10",
+    "premises": [
+     "系统是 MBRW 的实例 (ms, q, hostv, ua)",
+     "ms 不含 POST",
+     "br_ok hostv ua",
+     "观察到的不安全与该成员的 SD_i 是同一性质"
+    ],
     "before": "PARTIAL",
     "after": "GUARANTEE_ONLY",
     "refs": [
      "TSCand.brw_safe"
     ],
     "reason": "brw_safe 只在 ms 不含 POST 等前提下给出安全保证；客户端侧走私的见证没有接入",
-    "localisation": "若浏览器连接上读出错位，则后端对 POST 也忽略正文，或 fetch 越出允许范围",
+    "localisation": "若观察到不安全，则以下前提至少一条不成立：系统是 MBRW 的实例 (ms, q, hostv, ua)；ms 不含 POST；br_ok hostv ua；观察到的不安全与该成员的 SD_i 是同一性质。不能由此确定是哪一条，只能用来检查模型假设是否一致",
     "conditions": "OPEN（JDC 4.4 五项未审）"
    }
   ]
@@ -518,7 +689,7 @@
    "assumption": "后端忽略全部请求的 Content-Length（cl0_all）",
    "source": "docs/kettle-mapping.md",
    "status": "OVER_APPROXIMATES",
-   "limit": "公开描述中的 CL.0 多只在部分端点或方法上忽略正文；BodyDev 另有 cl0_methods、cl0_paths，v0.2 的事实 F-CL0 只接受 cl0_all"
+   "limit": "公开描述中的 CL.0 多只在部分端点或方法上忽略正文；BodyDev 另有 cl0_methods、cl0_paths，v0.2 的事实 F-CL0 只接受 cl0_all。OVER_APPROXIMATES 只表示模型比公开描述宽：没有形式化的行为包含关系，性质迁移的方向也没有建立，模型结论不能推广到实际系统"
   },
   {
    "id": "AS-2",
@@ -548,6 +719,10 @@
  "instances": [
   {
    "id": "IN-1",
+   "kind": "CONCRETE",
+   "facts": [
+    "F-REC"
+   ],
    "family": "EF-D1",
    "ref": "TSEval.D1.skip2_out",
    "object": "D1 执行 skip2 的记录（两条报文之间丢了两个字节），无系统事实",
@@ -561,6 +736,10 @@
   },
   {
    "id": "IN-2",
+   "kind": "CONCRETE",
+   "facts": [
+    "F-REC"
+   ],
    "family": "EF-D1",
    "ref": "TSEval.D1.close4_out",
    "object": "D1 执行 close4 的记录（读四个字节后关闭）",
@@ -574,10 +753,17 @@
   },
   {
    "id": "IN-3",
+   "kind": "SUBFAMILY",
+   "facts": [
+    "F-REC"
+   ],
    "family": "EF-D1",
    "ref": "TSEval.D1.close4_sd_undecided",
    "object": "同 IN-2，只用 MSD",
    "applicable": [
+    "MSD"
+   ],
+   "members_used": [
     "MSD"
    ],
    "outcome": "NO_ANSWER",
@@ -585,6 +771,8 @@
   },
   {
    "id": "IN-4",
+   "kind": "PARAMETRIC",
+   "facts": [],
    "family": "EF-D1",
    "ref": "TSEval.D1.bare_out",
    "object": "任意运行，不给事实",
@@ -594,6 +782,10 @@
   },
   {
    "id": "IN-5",
+   "kind": "PARAMETRIC",
+   "facts": [
+    "F-SYS"
+   ],
    "family": "EF-D1",
    "ref": "TSEval.D1.system_out",
    "object": "没有执行记录，只有系统事实，decideAlpha 判为 Guaranteed",
@@ -605,6 +797,10 @@
   },
   {
    "id": "IN-6",
+   "kind": "PARAMETRIC",
+   "facts": [
+    "F-SYS"
+   ],
    "family": "EF-D1",
    "ref": "TSEval.D1.system_undecided",
    "object": "同 IN-5，但 decideAlpha 没有判为 Guaranteed",
@@ -616,6 +812,10 @@
   },
   {
    "id": "IN-7",
+   "kind": "PARAMETRIC",
+   "facts": [
+    "F-RFC"
+   ],
    "family": "EF-PAIR",
    "ref": "TSEval.Pair.rfc_pair_out",
    "object": "合规写出类接 RFC 后端",
@@ -627,6 +827,10 @@
   },
   {
    "id": "IN-8",
+   "kind": "CONCRETE",
+   "facts": [
+    "F-CL0"
+   ],
    "family": "EF-PAIR",
    "ref": "TSEval.Pair.cl0_pair_out",
    "object": "nginx 模型前端接 cl0_all 后端",
@@ -674,11 +878,11 @@
     "note": "OPEN"
    },
    "C8": {
-    "value": "四种结果与五项输出（TSEval，output_fields）；ET-EXPLAIN 的适配程序没有",
+    "value": "四种结果是命题（TSEval）；五项输出只有描述，没有实现（output_fields 的 status 都是 DESCRIBED）；ET-EXPLAIN 的适配程序没有",
     "note": "PARTIAL"
    },
    "C9": {
-    "value": "OPEN：五类独立性没有逐项审计",
+    "value": "OPEN：五类独立性没有逐项审计；EF-PAIR 中适用标签决定回答，见 families 的 independence",
     "note": "OPEN"
    },
    "C10": {
@@ -686,12 +890,26 @@
     "note": "PARTIAL"
    }
   },
+  "system": {
+   "semantics": {
+    "status": "PARTIAL",
+    "text": "EF-D1 的系统级入口：输入是语言对 (W, R)、TD-α v1.0 的证据，以及运行属于该系统的证明（F-SYS）；对 Q-CROSS、Q-END 输出「不能发生」或未决。D1.obj 仍含运行 run，这一入口的意思是不需要执行记录证书，不是不依赖执行对象；完全脱离执行对象的系统评价入口 OPEN"
+   },
+   "target_relation": {
+    "status": "PARTIAL",
+    "text": "有依据：给出的「不能发生」都为真（TSEval.D1.d1_answer）。不保证不漏：没有判为 Guaranteed 时未决。EF-PAIR 的 CQ-PREFIX 与 Q-CROSS、Q-END 不是同一个问题，两族分开评价，不合并成一种系统判断"
+   },
+   "consistency": {
+    "status": "PARTIAL",
+    "text": "同一对象同时给出执行记录与系统事实时，执行级成员与 MTDA 不会给出相反回答（TSEval.D1.d1_no_conflict）；EF-PAIR 没有执行级接口，执行级与系统级判断在它上面的一致性 OPEN"
+   }
+  },
   "complexity": {
    "描述": "OPEN",
    "观察": "OPEN",
    "组合": "OPEN",
    "域识别": "适用关系只看事实是否给出（TSEval.D1.d1_blind）；识别事实本身的成本 OPEN",
-   "判定": "EF-D1 中 MT1、MTDB 可计算，MSD 与 MTDA 的判断是命题；OPEN",
+   "判定": "EF-D1 中 MT1、MTDB 可计算，MSD 的判断是命题；MTDA 用 TDAlphaEntry.decideAlpha，在给定证据时可计算，证据的获得是另一回事；OPEN",
    "证明": "OPEN"
   },
   "independence": {
@@ -713,7 +931,7 @@
    },
    "评价数据": {
     "status": "OPEN",
-    "basis": "设计者接触过 docs/kettle-mapping.md 等公开开发材料，须逐项登记为既往接触"
+    "basis": "设计者接触过 docs/kettle-mapping.md 等公开开发材料，须逐项登记为既往接触；EF-PAIR 中适用标签决定回答（TSEval.Pair.pair_label_decides），事实来源的独立性未审"
    }
   }
  },
@@ -728,7 +946,7 @@
    "id": "C8",
    "before": "NOT_STARTED",
    "after": "PARTIAL",
-   "text": "四种结果、事实驱动的适用关系与输出实例已有；ET-EXPLAIN 适配程序没有"
+   "text": "四种结果（命题）、事实驱动的适用关系与输出实例已有；输出记录只有描述；ET-EXPLAIN 适配程序没有"
   },
   {
    "id": "ET-VERDICT",
@@ -760,7 +978,7 @@
   },
   {
    "id": "TD-Q3",
-   "answer": "不进入预审。阻碍是：事实与参数的证据等级（C6）、独立性审计（C9）、复杂度度量（C7）、ET-EXPLAIN 的适配程序与参数规则，以及六个成员还不在任何评价族"
+   "answer": "不进入预审。阻碍是：TI-01 的 system 字段只部分填写，EF-PAIR 的事实独立性 OPEN，输出记录没有实现，事实与参数的证据等级（C6）、独立性审计（C9）、复杂度度量（C7）、ET-EXPLAIN 的适配程序与参数规则，以及六个成员还不在任何评价族"
   }
  ],
  "decision": {
