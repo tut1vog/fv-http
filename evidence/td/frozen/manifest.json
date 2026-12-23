@@ -79,7 +79,7 @@
  ],
  "outputs": [
   {
-   "output": "Eligible（评价报告）或 Ineligible（冲突项、原始证据、内部报告）；报告含五项证据各自的状态与证据等级（两个轴，等级由提交者逐项登记）、适用域 RD-2、与独立结论比对的项目（TDAlphaMulti.from_contract：保证对应两个目标都为否，未决对应未知）",
+   "output": "Eligible（评价报告）或 Ineligible（冲突项、原始证据、内部报告）；报告含五项证据各自的状态与证据来源等级（两个轴；等级取值 G-SPEC、G-IMPL、G-OBS、G-SAME、G-ASSUME（jdc-contract/1.1 的 C6），由提交者逐项登记）、适用域 RD-2、与独立结论比对的项目（TDAlphaMulti.from_contract：保证对应两个目标都为否，未决对应未知）",
    "inputs": "五项证据",
    "refs": [
     "TDAlphaEntry.submitAlpha",
@@ -242,6 +242,7 @@
  "claim_versions": {
   "全历史合同（v1.0 前身）": [
    "CS-01",
+   "CS-02",
    "CS-03",
    "CS-04",
    "CS-05",
@@ -256,7 +257,6 @@
    "CS-22"
   ],
   "两个版本共用": [
-   "CS-02",
    "CS-15",
    "CS-20",
    "CS-23"
@@ -267,6 +267,6 @@
   "组件表示：写方与读方如何表示为组件描述（IO-01 至 IO-17）",
   "存在执行：W 与 R 都非空（TDAlphaMulti.sys_inhabited）",
   "存在完成读取：至少一个执行读完写方的报文（TDAlphaMulti.NonDeg）",
-  "行为覆盖：W 覆盖被比较实现的哪些写方行为"
+  "行为覆盖（GL-3）：写方集合 W 覆盖被比较写方的全部行为，读方族 R 覆盖被比较读方的全部行为与配置"
  ]
 }
