@@ -43,6 +43,9 @@
 <!-- entry results-proved 1420 -->
 - IV161–IV170（IV-V-A）：两个实现接受的请求都严格消费输入（`IVConsume.ngx_consumes`、`IVConsume.hap_consumes`，后者含改写与撤销）。nginx 接受的带头部的请求与字节的到达方式无关：同一条流的两次接受，观察、正文与剩余字节都相同（`IVSettled.ngx_settled`）；对每个固定的配置成立，前提是单次调用的合同，函数模型上只剩处理函数表的条件（`IVSettled.ngx_settled_models`）。不涉及拒绝的结果，也不保证每个输入都有结果。
 
+<!-- entry results-proved 1430 -->
+- IV171–IV180（IV-V-B）：nginx 请求写方的独立语义，只到分段。`ngx_http_proxy_create_request` 返回成功时，`u->request_bufs` 处的缓冲区链就是组装好的请求（`Verif_pcr_writer.body_pcr_writer`）；如果发送过程满足写明的前提 MI3-P1，一条上游连接上的字节就是各个请求首尾相接，最后至多一个没有写完（`SpecUpstream.w1`、`SpecUpstream.w1_bounds`）。组装、发送尝试与实际写出分开陈述。
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -95,7 +98,10 @@
 | 具体实现验证 IV-IV（IV-F48–IV-F50、IV151–IV160） | 完成：跨实现接口审计。输入与剩余字节、结束方式、增量解析、分段无关性、C 证明与可信前提逐项对照；同时引用两份语义的例子与检查；能力矩阵。IV 阶段性冻结：不启动 IV-V，由具体候选的需求按列出的条件重新打开 | [`iv-iv.md`](iv-iv.md) |
 
 <!-- entry roadmap-done 2030 -->
-| 具体实现验证 IV-V-A（IV161–IV170） | 完成：按 TD-Σ 的需要重新打开两项。接受的请求严格消费输入（nginx、HAProxy）；nginx 接受的结果由字节流唯一决定，N8u2 缩小为拒绝的结果、HTTP/0.9 与结果的存在。请求写出（MI-3）、跳过字节的读取语义（MI-4）与同一连接上的多个请求都没有启动。IV 重新冻结 | [`iv-v-a.md`](iv-v-a.md) |
+| 具体实现验证 IV-V-A（IV161–IV170） | 完成：按 TD-Σ 的需要重新打开两项。接受的请求严格消费输入（nginx、HAProxy）；nginx 接受的结果由字节流唯一决定，N8u2 缩小为拒绝的结果、HTTP/0.9 与结果的存在。请求写出（MI-3）、跳过字节的读取语义（MI-4）与同一连接上的多个请求不在这一轮 | [`iv-v-a.md`](iv-v-a.md) |
+
+<!-- entry roadmap-done 2040 -->
+| 具体实现验证 IV-V-B（IV171–IV180，MI-3 S0） | 完成：nginx 写方的独立语义与 C 合同的连接，W1 以发送过程的前提为条件；机器证明、人工审查与可信前提分开。发送过程的 C 证明（S1）、声明长度（W2）、内容对应（W3）与 HAProxy 写方没有启动 | [`iv-v-b.md`](iv-v-b.md) |
 
 <!-- entry roadmap-coverage 2580 -->
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：接口审计已完成；C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5，按需要重新打开；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md)、[`iv-iv.md`](iv-iv.md) |
@@ -153,6 +159,9 @@
 
 <!-- entry limitations-scope 3470 -->
 | 具体实现验证 IV-V-A | 只比较两次接受：一次接受、另一次拒绝或等待时没有结论；HTTP/0.9 的结果不带剩余字节，不在接口之内。结论关于实现语义，落到 C 程序仍以 N8h、H8k1、H8k4 等为条件。严格消费只说一个请求；下一个请求从剩余字节读起，两份语义都没有作为连接上的定理给出 | [`iv-v-a.md`](iv-v-a.md) |
+
+<!-- entry limitations-scope 3480 -->
+| 具体实现验证 IV-V-B | 组装成功不等于已经发送：连接上的分段以前提 MI3-P1 为条件，没有 C 证明。末尾可以有没写完的请求；同一个请求可以完整出现在两条连接上。声明长度与请求体是否一致不在结论之内（`SpecUpstream.length_free`）。只覆盖默认配置，请求体全部在内存，且数据从缓冲区的 `start` 开始 | [`iv-v-b.md`](iv-v-b.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -245,6 +254,9 @@
 
 <!-- entry guide-paths 8380 -->
 18. [`iv-v-a.md`](iv-v-a.md)：需要“每次接受都消费输入”或“同一条流只有一个接受结果”时，从 IV165 与 IV170 的引用清单开始。
+
+<!-- entry guide-paths 8390 -->
+19. [`iv-v-b.md`](iv-v-b.md)：需要“nginx 写给上游的字节怎样分段”时，先看三个时点与 IV172 的前提，再看 IV180 的引用清单。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -538,3 +550,19 @@
 | `IVSettled.accepted_reading`、`IVSettled.reading_fun` | 每个接受的请求就是它的字节流的读法 `Reading`，读法至多一个 | 单次调用的合同 `Calls`；延长后的流仍由字节组成 |
 | `IVSettled.ngx_settled` | 相容输入上的两次接受，观察与正文相同，停在同一个字节 | `Calls` |
 | `IVSettled.ngx_settled_models` | 函数模型上，对每个固定的配置成立 | 头部处理函数的表 `RunTable` |
+
+<!-- entry theorems-lines 3560 -->
+
+## 具体实现验证 IV-V-B（IV171–IV180）
+
+见 [`iv-v-b.md`](iv-v-b.md)。`SpecUpstream` 在 `implementations/nginx/model/`，不加载 fv-http；`Verif_pcr_writer` 在 `ngx_http_proxy_create_request-proof` 单元中。不修改 IV 1.0 的定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Verif_pcr_writer.body_pcr_writer` | 函数返回 `NGX_OK` 时，`u->request_bufs` 处的缓冲区链是组装好的请求：头部，后接请求体的各个缓冲区 | `body_pcr` 的前提；调用者拥有请求体的字节，数据从 `start` 开始 |
+| `Verif_pcr_writer.reinit_data` | 重试时把 `pos` 设回 `start`，得到原来的缓冲区 | 数据从 `start` 开始 |
+| `SpecUpstream.w1`、`SpecUpstream.w1_bounds` | 连接上的字节是完整请求首尾相接，每段非空，最后至多一个没有写完；写成区间 | `Sends`（MI3-P1）；组装结果来自成功的组装 |
+| `SpecUpstream.w1_all` | 区间恰好覆盖整条流 | 同上；每次尝试都写完 |
+| `SpecUpstream.ustar_sends` | 从源码读出的发送机器，每条连接都满足 MI3-P1 | 机器与 C 一致靠人工审查 |
+| `SpecUpstream.next_needed`、`SpecUpstream.length_free` | 去掉 MI3-P1 的第三部分，分段不成立；分段不涉及声明长度 | 见证 |
+
