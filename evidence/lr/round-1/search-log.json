@@ -44,7 +44,9 @@
    "keywords": "Giacobazzi Ranzato Scozzari complete shell core abstract interpretation",
    "kept": [
     "LB-03",
-    "LB-05"
+    "LB-05",
+    "LB-33",
+    "LB-34"
    ]
   },
   {
@@ -321,8 +323,8 @@
  "not_obtained": [
   {
    "what": "LB-03 全文",
-   "tried": "作者主页、出版社页面与通用检索",
-   "effect": "完备壳的存在条件用 LB-04、LB-05 的转述；CONDITIONAL 条目不引用原文编号"
+   "tried": "作者主页、机构库、出版社页面与通用检索",
+   "effect": "完备壳与完备核的存在条件用前身论文 LB-33 与 LB-34、LB-05、LB-04 的转述；不引用原文编号"
   },
   {
    "what": "LB-07、LB-14、LB-15、LB-27、LB-28 全文",

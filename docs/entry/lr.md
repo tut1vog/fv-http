@@ -1,25 +1,31 @@
 <!-- 文献与理论定位审计 LR（第二阶段）：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
 <!-- entry results-main 1230 -->
-- **LR-I：文献与理论定位审计（LR01–LR10）。** 对 36 条代表性命题逐条写出与已有理论的数学关系，并把数学、机械化与领域三种新颖性分开评价。抽象一侧基本是经典结果：充分性就是对常量的完备性，也就是数据库的视图决定性与粗糙集的可定义性；没有固定操作时，最粗的充分观察就是答案本身。RFC 报文语言是前缀码；允许拒绝时安全不需要编码条件，不拒绝的服务才需要：可以看全部输入时恰好是唯一可译，只看所取字节时恰好是前缀码。JD 的 Strong 是确定答案加「结论已知」与「解释集非空」，不等于解释力。没有一条命题有证据列为一般数学创新；跨全部 RFC 选择的分帧一致仍是领域新颖性的候选。检索是定向的，不支持「没有先例」。见 [`lr-v1.md`](lr-v1.md)。
+- **LR-I：文献与理论定位审计（LR01–LR10）。** 对 36 条代表性命题逐条写出与已有理论的数学关系，并把数学、机械化与领域三种新颖性分开评价。抽象一侧基本是经典结果：充分性就是对常量的完备性，也就是数据库的视图决定性与粗糙集的可定义性；没有固定操作时，最粗的充分观察就是答案本身。RFC 报文语言是前缀码；允许拒绝时安全不需要编码条件，服务才需要。JD 的 Strong 是确定答案加「结论已知」与「解释集非空」，不等于解释力。没有一条命题有证据列为一般数学创新；跨全部 RFC 选择的分帧一致仍是领域新颖性的候选。检索是定向的，不支持「没有先例」。见 [`lr-v1.md`](lr-v1.md)。
+- **LR-II-A：编码、合同与服务的理论边界（LR11–LR20，含整改 LR-F01–F06）。** 服务分三项：首条报文服务、还有报文时不关闭、完整序列服务，后者等于前两者之和。能完整服务一个报文语言的读方存在，当且仅当语言唯一可译；流式读方存在，当且仅当它是前缀码，并且失去的是「输入何时结束」，不是前瞻长度。能完整服务的读方，必定满足带状态的合同。分别支持两种语言，不等于支持它们在一条连接上混用。一般完备壳与最粗的稳定划分不同，给出反例与一致的充要条件。LC-31（跨选择的分帧一致）的候选陈述收窄：verilith-http 更早发布了结论高度重叠的机器证明。见 [`lr-v2.md`](lr-v2.md)。
 
 <!-- entry results-proved 1309 -->
-- LR-I 的对应定理（`theories/LRCorr.v`）：充分性与前向、后向完备性等价；稳定的核与逆像的前向完备等价，最粗的稳定充分关系；报文语言的两级编码条件与不拒绝的读方存在性等价，及其严格分离；RFC 语言是前缀码并可被流式读方完整服务；Profile v1、v3 的 Galois 连接形式。都是经典理论的对应，不主张是新数学。全部不含公理。
+- LR-I 的对应定理（`theories/LRCorr.v`）：充分性与前向、后向完备性等价；稳定的核与逆像的前向完备等价，最粗的稳定充分关系；报文语言的两级编码条件与满足首条报文服务的读方存在性等价，及其严格分离；RFC 语言是前缀码并可被流式读方服务；Profile v1、v3 的 Galois 连接形式。都是经典理论的对应，不主张是新数学。全部不含公理。
+- LR-II-A 的定理（`theories/LRServe.v`）：服务的分层与两个存在性等价在完整服务上的形式；字节、报文、逐报文、逐序列四种解码延迟的蕴涵与严格分离；流式读方与 `ILOnline` 在线解码器在有限语言上的对应；完整服务推出带状态合同；两个语言合同的合取不覆盖混合流；完备壳的显式形式及其与划分域一致的充要条件。都是经典理论的对应或小反例，全部不含公理。
 
 <!-- entry roadmap-done 2030 -->
-| 文献与理论定位审计 LR-I（LR01–LR10） | 完成，待交叉评审：命题、文献、对应关系与新颖性的登记，四份清单，下一阶段的问题与建议停止的工作；`make check-lr` | [`lr-v1.md`](lr-v1.md) |
+| 文献与理论定位审计 LR-I（LR01–LR10） | 有条件通过，整改 LR-F01–F06 已完成：命题、文献、对应关系与新颖性的登记，四份清单；`make check-lr` | [`lr-v1.md`](lr-v1.md) |
+| 编码、合同与服务的理论边界 LR-II-A（LR11–LR20） | 完成，待交叉评审：语义、蕴涵、对应、新颖性与决策的登记；下一步是核对 LC-31 与 verilith-http（LN-6）、可达历史合同的标准形式（LN-7）、具体操作族上的完备壳（LN-2） | [`lr-v2.md`](lr-v2.md) |
 
 <!-- entry limitations-scope 3335 -->
-- **理论定位（LR-I）**：检索是定向的，没有引用追踪，不能支持「没有先例」；若干来源只读了摘录或书目，Giacobazzi–Ranzato–Scozzari 2000 的全文没有取得；新颖性等级是单人判断，N3 只是候选。完备性对应只针对常量与过滤，不针对组合；Profile v3 的有效子类是否构成抽象域未决。见 [`lr-v1.md`](lr-v1.md) 第 12 节。
+- **理论定位（LR-I）**：检索是定向的，没有引用追踪，不能支持「没有先例」；若干来源只读了摘录或书目，编码理论的教科书只读到章节摘要；新颖性等级是单人判断，N3 只是候选。完备性对应只针对常量与过滤，不针对组合；Profile v3 的有效子类是否构成抽象域未决。见 [`lr-v1.md`](lr-v1.md) 第 12 节。
+- **服务与延迟（LR-II-A）**：流都是有限的，只有一条连接；读方返回 None 时，「拒绝」与「还不够」没有区分；存在性定理说的是数学上的读方，不表示任何实现满足。由连续性得到的完备壳只是存在，没有给出有限性或可计算性。见 [`lr-v2.md`](lr-v2.md) 第 14 节。
 
 <!-- entry architecture-relations 6978 -->
-| 本仓库的概念 → 已有理论（LR-I） | 定理：`LRCorr.suff_forward`、`LRCorr.suff_backward`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix`、`LRCorr.strong_iff`；其余对应见登记 | `theories/LRCorr.v`、`evidence/lr/round-1/correspondence.json` | 部分消费与拒绝下的编码条件（LN-1）；对继续与组合完备的最粗观察（LN-2） |
+| 本仓库的概念 → 已有理论（LR-I） | 定理：`LRCorr.suff_forward`、`LRCorr.suff_backward`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix`、`LRCorr.strong_iff`；其余对应见登记 | `theories/LRCorr.v`、`evidence/lr/round-1/correspondence.json` | 对继续与组合完备的壳（LN-2） |
+| 读方的服务能力 → 编码条件（LR-II-A） | 定理：`LRServe.full_iff`、`LRServe.full_iff_code`、`LRServe.stream_full_iff_prefix`、`LRServe.persist_prefix`、`LRServe.hfull_reads` | `theories/LRServe.v`、`evidence/lr/round-2/implications.json` | 无穷语言上带正延迟的在线解码器；「还不够」与「拒绝」的区分 |
 
 <!-- entry guide-paths 8190 -->
-15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。
+15. [`lr-v1.md`](lr-v1.md)：LR-I 报告，本项目的结论与已有理论的关系。第 0 节是结论，第 3 至 8 节按理论逐项对照，第 9 节是新颖性清单与下一阶段。定理在 `theories/LRCorr.v`。续篇 [`lr-v2.md`](lr-v2.md) 讲服务、解码延迟与合同的边界，第 0 节是结论，第 4 至 7 节逐项说明，第 8 节是既有的 HTTP 形式化工作；定理在 `theories/LRServe.v`。
 
 <!-- entry guide-concepts 6011 -->
-| 与已有理论的对应（LR） | `LRCorr.Cl`、`LRCorr.Stable`、`LRCorr.Nerode`、`LRCorr.Code`、`LRCorr.Serves`、`LRCorr.Certain` | 观察诱导的闭包；对操作稳定的关系与右同余；报文语言的唯一可译；满足合同且不拒绝；对全部相容解释都成立的结论 |
+| 与已有理论的对应（LR） | `LRCorr.Cl`、`LRCorr.Stable`、`LRCorr.Nerode`、`LRCorr.Code`、`LRCorr.Serves`、`LRCorr.Certain` | 观察诱导的闭包；对操作稳定的关系与右同余；报文语言的唯一可译；对每条流给出正确的首条报文；对全部相容解释都成立的结论 |
+| 服务与解码延迟（LR） | `LRServe.Full`、`LRServe.GoesOn`、`LRServe.Persist`、`LRServe.BDelay`、`LRServe.WDelay` | 每条流都读完；还有报文时不关闭；成功返回不依赖输入在哪里结束；再看 n 个字节或 d 条报文就能确定当前报文 |
 
 <!-- entry theorems-lines 3319 -->
 
@@ -32,8 +38,25 @@
 | `LRCorr.suff_forward`、`LRCorr.suff_backward` | 观察充分，当且仅当诱导的闭包对该性质前向完备；也当且仅当对「与该性质取交」后向完备 | 第二条：集合取在可达域内 |
 | `LRCorr.stable_forward`、`LRCorr.nerode_coarsest`、`LRCorr.suff_not_stable` | 核对操作稳定，当且仅当对各逆像前向完备；最粗的稳定充分关系是任意操作序列后答案相同；充分不推出稳定 | 前两条：操作在可达域内封闭 |
 | `LRCorr.first_prefix_free`、`LRCorr.rfc_prefix_free` | `TDAlpha.rfc_code` 的形式等价于无前缀冲突；RFC 报文语言满足它 | 后缀任意 |
-| `LRCorr.silent_reads`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix` | 允许拒绝时合同对语言没有要求；存在不拒绝的读方当且仅当唯一可译；存在不拒绝的 Stream 读方当且仅当前缀码 | 后两条：无空报文，成员关系有布尔判定 |
-| `LRCorr.code_no_stream`、`LRCorr.rfc_served` | 两级严格不同；RFC 语言有不拒绝的 Stream 读方 | 第一条：两条报文的例子 |
+| `LRCorr.silent_reads`、`LRCorr.serves_iff_code`、`LRCorr.stream_iff_prefix` | 允许拒绝时合同对语言没有要求；存在满足首条报文服务的读方当且仅当唯一可译；其中的 Stream 读方存在当且仅当前缀码 | 后两条：无空报文，成员关系有布尔判定 |
+| `LRCorr.code_no_stream`、`LRCorr.rfc_served` | 两级严格不同；RFC 语言有满足首条报文服务的 Stream 读方 | 第一条：两条报文的例子 |
 | `LRCorr.writes_adjoint`、`LRCorr.covered_set` | 合同只看到写方用到的报文集合；存在覆盖合同，当且仅当读方与这些报文的任意序列都安全 | 第二条：无状态读方，Valid、Tight |
 | `LRCorr.strong_iff`、`LRCorr.weak_iff`、`LRCorr.empty_certain`、`LRCorr.certain_consistent` | Strong、Weak 是确定答案与可能答案加附加条件；解释集为空时正反结论都确定，非空时不会 | — |
 | `LRCorr.v1_moore`、`LRCorr.v3_galois`、`LRCorr.v3_gen` | v1 的接受语言在有限交下封闭；v3 的全部状态机与迹集合构成 Galois 连接，闭包是补全前缀 | v3：全部状态机，按迹包含排序 |
+
+### LR-II-A：服务、延迟、合同与完备壳（LR11–LR20）
+
+见 [`lr-v2.md`](lr-v2.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `LRServe.full_iff`、`LRServe.first_not_full`、`LRServe.goes_not_first` | 完整服务等于首条服务加「还有报文时不关闭」；任一单独都不够 | 反例：语言非空 |
+| `LRServe.full_iff_code`、`LRServe.stream_full_iff_prefix`、`LRServe.hfull_code` | 完整服务的读方存在当且仅当唯一可译；其中的 Stream 读方存在当且仅当前缀码；状态不扩大可服务的语言 | 前两条：无空报文，成员关系有布尔判定 |
+| `LRServe.persist_prefix`、`LRServe.look_iff`、`LRServe.abb_no_look` | 不用结尾信息的服务要求前缀码；所需前瞻就是语言的字节延迟；有的唯一可译语言没有有界前瞻 | 读方满足首条报文服务 |
+| `LRServe.bdelay_wdelay`、`LRServe.wdelay_cdelay`、`LRServe.cdelay_pdelay`、`LRServe.pdelay_code` | 四种有限延迟依次变弱，都强于唯一可译 | 第一条：无空报文 |
+| `LRServe.longs_no_byte_delay`、`LRServe.graded_delay`、`LRServe.staged_delay`、`LRServe.abb_no_delay` | 上述蕴涵都不能反过来 | 具体语言 |
+| `LRServe.stream_online` | 有限语言上，流式的完整服务与 `ILOnline` 的在线解码器同时存在 | 无空报文 |
+| `LRServe.over_read`、`LRServe.full_record` | 结局 Finished 不保证记录正确；加上 Tight 就恰好是写出的报文 | 第二条：Valid、Tight，无空报文 |
+| `LRServe.hfull_reads` | 完整服务的带状态读方必定满足 `TDAlphaDef.HReads` | — |
+| `LRServe.conj_not_mixed` | 分别完整服务两种语言，在混合流上仍可能读错 | 具体语言；合并后仍唯一可译 |
+| `LRServe.shell_char`、`LRServe.shell_not_part`、`LRServe.agree_iff`、`LRServe.shell_agree`、`LRServe.op_shell` | 完备壳的显式形式；它可以严格小于划分域；一致的充要条件；带操作时的形式 | 最后一条：全操作 |

@@ -123,5 +123,17 @@
   "EVAL 数据与封存材料未读取、未修改",
   "TD 设计、JD 标准与冻结基线未修改",
   "没有提出新的 Profile 或 SD"
- ]
+ ],
+ "basis": {
+  "SUBSTITUTION": "代入原文的定义得到",
+  "PROVED_HERE": "本仓库独立证明了两个定义等价、推出或分离；不表示原文有同一定理",
+  "SOURCE_THEOREM": "结论是原文某条具体定理的直接实例",
+  "ELEMENTARY": "初等集合论，不归于某篇文献",
+  "NONE": "没有推导"
+ },
+ "review_status": {
+  "SELF_ASSESSED": "实施者自评，未经独立评审",
+  "CANDIDATE": "候选：等级写在这里只供评审，不得在汇总中当作已确认",
+  "CONFIRMED": "独立评审确认"
+ }
 }
