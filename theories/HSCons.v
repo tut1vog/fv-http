@@ -31,11 +31,20 @@
     - [c_commit_at_ends], [c_reuse_body_read] (HS76, HS77): every commit
       lands exactly on a message end, so by the time a recipient commits
       the (k+1)-st request it has logically consumed the first k requests
-      in full, bodies included.  That is RFC 9112 9.3's "read the complete
-      body" read as a property of this model, for recipients that keep
-      consuming; the model still has no response event, so the other
-      branch of 9.3 (close after responding) is only [CAbort], an abstract
-      stop (HS-O12, unchanged).
+      in full, bodies included.  Scope (HS-F34): that is a statement about
+      *commits* in this model, which has no response event, no
+      connection-reuse decision and no "done with this request" decision.
+      RFC 9112 9.3's obligation is about responses and the connection's
+      lifecycle, so it is *not* established as a theorem here; only the
+      commit-side reading of it is.
+    - Scope of the model (HS-F33): H1-v8 widens the *physical* execution
+      (delivery, reading, read-ahead) but narrows the recipient: it is a
+      framing function [be : backend], not HS-III-B's and HS-III-C's
+      relational recipient with arbitrary internal state and
+      non-determinism, and it has no separate processing event.  So H1-v8
+      does not subsume H1-v6 or H1-v7; it is another set of conditions
+      under which the same safety conclusion holds.  Unifying the two is
+      not attempted here.
     - [c_ahead_safe] (HS72, HS-O14): read-ahead is harmless.  A reachable
       state whose buffer holds a whole second request, with one commit
       made, has a safe observation.  What the boundary results constrain is
@@ -183,6 +192,24 @@ Proof.
   intros HPf HPne Hws Hbd Hrs s HR.
   destruct (c_boundary ws be P HPf HPne Hws Hbd Hrs s HR) as (_ & Ep & _).
   rewrite Ep. split; [apply xs_take_firstn|apply xs_skip_firstn].
+Qed.
+
+(** HS-F35: the pending buffer is a *prefix* of the not-yet-consumed part
+    of the planned stream, not all of it: the bytes beyond [c_read] have
+    not been read, and those beyond [c_sent] have not even been written. *)
+Lemma cbuf_prefix ws s :
+  cbuf ws s = firstn (c_read s - c_pos s) (skipn (c_pos s) (xs ws)).
+Proof. unfold cbuf. apply skipn_firstn_comm. Qed.
+
+Corollary cbuf_in_remaining ws be (P : bytes -> Prop) :
+  (forall u, P u -> SpecFrames u) -> (forall u, P u -> 0 < length u) ->
+  Forall P ws -> BoundaryOn P be -> RestStable be ->
+  forall s, CReach ws be s ->
+    cbuf ws s = firstn (c_read s - c_pos s) (xs (skipn (length (c_ends s)) ws)).
+Proof.
+  intros HPf HPne Hws Hbd Hrs s HR.
+  destruct (c_consumed_exact ws be P HPf HPne Hws Hbd Hrs s HR) as (_ & Es).
+  rewrite cbuf_prefix, Es. reflexivity.
 Qed.
 
 (** ** HS76, HS77: every commit lands on a message end, and a recipient
