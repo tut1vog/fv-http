@@ -1902,36 +1902,46 @@
    "id": "LE-15",
    "object": "TD-Σ",
    "text": "每项严格增益给出独立见证，并写明对象与问题范围",
-   "source": "LR-III-C 评审（PR #572，尚未合入），用户接受",
-   "use": "今后登记成员间的严格增益时，每项附见证；v0.1 不主张严格增益",
-   "refs": [],
+   "source": "LR-III-C 评审（PR #572，已合入），用户接受",
+   "use": "今后登记成员间的严格增益时，每项附见证（Gain 要求理论族非空）；v0.1 不主张严格增益",
+   "refs": [
+    "LRComp.gain_iff"
+   ],
    "status": "ADOPTED"
   },
   {
    "id": "LE-16",
    "object": "TD-Σ",
    "text": "允许可靠但不完全的适用识别，另行报告损失的覆盖范围",
-   "source": "LR-III-C 评审（PR #572，尚未合入），用户接受",
+   "source": "LR-III-C 评审（PR #572，已合入），用户接受",
    "use": "成员的适用关系可以只识别一部分对象；未识别的部分单独登记",
-   "refs": [],
+   "refs": [
+    "LRComp.recognised"
+   ],
    "status": "ADOPTED"
   },
   {
    "id": "LE-17",
    "object": "TD-Σ",
    "text": "按五种冗余分别检查理论删除",
-   "source": "LR-III-C 评审（PR #572，尚未合入），用户接受",
+   "source": "LR-III-C 评审（PR #572，已合入），用户接受",
    "use": "v0.1 保留冗余（MRFC 与 MPS、MT1 与 MTDB）；删除成员前按五种冗余逐项检查",
-   "refs": [],
+   "refs": [
+    "LRComp.redundant_iff",
+    "LRComp.http_redundancy"
+   ],
    "status": "ADOPTED"
   },
   {
    "id": "LE-19",
    "object": "TD-Σ",
    "text": "T1 加消费终点作为公共核心研究起点，定位为 D1 比较基线",
-   "source": "LR-III-C 评审（PR #572，尚未合入），用户接受",
+   "source": "LR-III-C 评审（PR #572，已合入），用户接受",
    "use": "MT1 是 D1 的比较基线；公共核心不在本轮提取",
-   "refs": [],
+   "refs": [
+    "LRComp.d1_questions",
+    "LRComp.d1_not_coarsest"
+   ],
    "status": "ADOPTED"
   }
  ],

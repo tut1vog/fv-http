@@ -258,7 +258,7 @@ P_Σ 是异构的候选输入空间，不是实现 Profile 的空间。得到一
 
 ## 8. 采用的 LR 建议（TDS38）
 
-只登记采用，不为它们另做证明，也不作为构造候选的前置条件。LE-09 至 LE-14 来自 LR-III-B（用户裁决见 `docs/lr-v5.md` 第 8 节，定理在 `theories/LRHet.v`）；LE-15、LE-16、LE-17、LE-19 来自 LR-III-C 的评审（PR #572 尚未合入，不引用其文件）。LE-18 是有条件接受，只有合成实例，不登记。
+只登记采用，不为它们另做证明，也不作为构造候选的前置条件。LE-09 至 LE-14 来自 LR-III-B（用户裁决见 `docs/lr-v5.md` 第 8 节，定理在 `theories/LRHet.v`）；LE-15、LE-16、LE-17、LE-19 来自 LR-III-C 的评审（PR #572 已合入，定理在 `theories/LRComp.v`）。LE-18（`contract_probe`、`guar_exec`）是有条件接受，只有合成实例，不登记。
 
 | 编号 | 对象 | 内容 | 在 TD-Σ 中的用法 | 已有定理 |
 |---|---|---|---|---|
@@ -268,10 +268,10 @@ P_Σ 是异构的候选输入空间，不是实现 Profile 的空间。得到一
 | LE-12 | TD（TD-Σ-IV） | 提取公共抽象之前先列出仍要回答的问题，包括来源与「不适用」；没有列出的不等于永久放弃，保留原始子理论以后可以重新提取 | v0.1 不提取公共抽象，保留全部原始成员 | `LRHet.keeps_split`、`LRHet.keeps_trans`、`LRHet.lost_forever`、`LRHet.http_origin_lost`、`LRHet.na_common`、`LRHet.no_common`、`LRHet.stages_coarsest` |
 | LE-13 | JD（ET-VERDICT、ET-EXPLAIN） | 异构候选按适用关系评价：分别报告没有适用理论的对象、没有回答的对象与互相矛盾的回答 | TD-Σ 的候选交给 JD 评价时按这三类分别报告；v0.1 不做评价 | `LRHet.says_same`、`LRHet.sound_compatible`、`LRHet.covered_answer_domain`、`LRHet.domain_not_answer` |
 | LE-14 | JD（联合解释） | 声称联合解释时给出同一对象上的共同解释：接口取值相同不够，还要给出实现它们的共同对象；不声称联合解释的任务不受此限 | v0.1 不声称联合解释；解释能力登记逐成员记录 | `LRHet.glue_iff`、`LRHet.realizable_iff`、`LRHet.coarse_interface`、`LRHet.each_joint_iff` |
-| LE-15 | TD-Σ | 每项严格增益给出独立见证，并写明对象与问题范围 | 今后登记成员间的严格增益时，每项附见证；v0.1 不主张严格增益 | 无 |
-| LE-16 | TD-Σ | 允许可靠但不完全的适用识别，另行报告损失的覆盖范围 | 成员的适用关系可以只识别一部分对象；未识别的部分单独登记 | 无 |
-| LE-17 | TD-Σ | 按五种冗余分别检查理论删除 | v0.1 保留冗余（MRFC 与 MPS、MT1 与 MTDB）；删除成员前按五种冗余逐项检查 | 无 |
-| LE-19 | TD-Σ | T1 加消费终点作为公共核心研究起点，定位为 D1 比较基线 | MT1 是 D1 的比较基线；公共核心不在本轮提取 | 无 |
+| LE-15 | TD-Σ | 每项严格增益给出独立见证，并写明对象与问题范围 | 今后登记成员间的严格增益时，每项附见证（Gain 要求理论族非空）；v0.1 不主张严格增益 | `LRComp.gain_iff` |
+| LE-16 | TD-Σ | 允许可靠但不完全的适用识别，另行报告损失的覆盖范围 | 成员的适用关系可以只识别一部分对象；未识别的部分单独登记 | `LRComp.recognised` |
+| LE-17 | TD-Σ | 按五种冗余分别检查理论删除 | v0.1 保留冗余（MRFC 与 MPS、MT1 与 MTDB）；删除成员前按五种冗余逐项检查 | `LRComp.redundant_iff`、`LRComp.http_redundancy` |
+| LE-19 | TD-Σ | T1 加消费终点作为公共核心研究起点，定位为 D1 比较基线 | MT1 是 D1 的比较基线；公共核心不在本轮提取 | `LRComp.d1_questions`、`LRComp.d1_not_coarsest` |
 
 ## 9. 后续义务
 
