@@ -12,13 +12,16 @@
       [h2_pair], [dev_pair]).
     - Necessary distinctions.  [forgets_loses]: an abstraction of a
       member's profiles that identifies two such profiles does not keep
-      the verdict.  So the back end's method list of MBRW, the server
-      timing of MTIME, the body framing of MH2 and the deviation of MDEV
-      cannot go into a common core.
+      the verdict.  So the distinctions made by the back end's method list
+      of MBRW, the server timing of MTIME, the body framing of MH2 and the
+      deviation of MDEV cannot be forgotten entirely.  Whether the common
+      core keeps the parameter, a property derived from it, or leaves it to
+      a local part is not decided here.
     - Abstractions that keep the verdict.  [mpair_is_mdev]: MPAIR is MDEV at
-      the RFC deviation, with the same SD, so every MPAIR explanation is
-      kept with its verdict.  [sd_outside]: MSD has profiles that come
-      from no legal execution, so MSD cannot be replaced by MT1.
+      the RFC deviation, with the same SD: the profiles embed and the safety
+      predicate is kept.  Nothing here is said of the evaluation interface.  [sd_outside]: MSD has profiles that come
+      from no legal execution, so merging along the T1 observation does not
+      cover every MSD profile.
     - Verdicts that do not say much.  [constant_members]: SD is true on
       every profile of MRFC, MPS and MRESP, so any abstraction keeps their
       verdicts while their propositions differ.
