@@ -9,6 +9,8 @@ model/HapOct.v	semantics	octets and byte classes
 model/HapClen.v	semantics	IV96 http_parse_cont_len_header: function, call interface, facts
 model/HapChunk.v	semantics	IV97 the chunk-size line and the CRLF after the data: functions, call interfaces, facts
 model/HapState.v	semantics	IV95 the state of one request, the stage calls, runs
+model/HapInc.v	semantics	IV122, IV123 the header section read in several calls: what is saved, the buffer, the input, runs
+model/HapDemux.v	semantics	IV132 to IV138 the caller h1_process_demux in HAProxy's own state: buffer, offset, stage calls, ends
 model/HapBody.v	semantics	IV115 a call of the body functions: a finite run of the stages with its account; how it stops
 theories/Model/Conv.v	semantics	C octets to the octets of model/
 theories/Model/ExtFlow.v	semantics	the extension scanner along the C control flow
@@ -77,12 +79,23 @@ h1/theories/MachExt.v	semantics	The label machine's transitions read the consume
 h1/theories/MachRun.v	semantics	The checks at http_msg_last_lf and the trailer ending: what they read and leave
 h1/theories/MachSim.v	semantics	Whole runs of the header machine: prefix, flags, enough transitions
 h1/theories/MachStage.v	semantics	The label machine as the header and trailer stages; StagesOk; the C code from http_msg_rqbefore
+h1/theories/MachBuf.v	semantics	The C memory at the return holds the start line and the fields of the stage
+h1/theories/MachCnt.v	semantics	A parse does not depend on the counters of http_hdng_chk
+h1/theories/MachInc.v	semantics	A header call that resumes, on the label machine: the silent scan and the parse after restart
+h1/theories/MachCatch.v	semantics	When nothing was rewritten, a resumed call finishes when one call would
 h1/theories/MachObs.v	observation	The theorems of HapObs on runs, for the label machine's stages
 h1/theories/MachWit.v	observation	The premises of MachStage hold together: finished runs on HTTP text
 model/HapObs.v	observation	IV98 accounting, a finished request, the same result for every segmentation, errors
+h1/theories/MachIncWit.v	observation	IV130 runs of the incremental stage, and two properties that do not hold
+h1/theories/MachDemux.v	observation	IV134, IV140 the caller on the label machine; a complete run and one of each other end
+h1/theories/MachFinal.v	observation	IV145, IV149 the interface on the label machine, and runs that reach each body kind and refusal
 model/HapWit.v	observation	IV98 runs on a small header stage: the premises hold together
+model/HapIncObs.v	observation	IV129 a request read in several header calls is a run of HapState; when the result does not depend on the pieces
+model/HapDemuxSem.v	observation	IV133 to IV139 the runs of the caller are runs of one request; a call returns; why it ended
+model/HapFinal.v	observation	IV146, IV147, IV149 the interface: what a complete request says of the octets received, and two arrivals compared
 model/HapBodyObs.v	observation	IV119 a body call after the run before it: account, invariant, what its contract asks
 theories/Verif/BodyObs.v	observation	IV119, IV120 the C contract of h1_parse_msg_data on the runs of a request; one instance of each end
+theories/Verif/DemuxObs.v	observation	IV136 the body calls of the caller from the C contract of h1_parse_msg_data
 bridge/HapCandFns.v	adapter	the functions of model/ are those of HapChunked and HapHeaders
 bridge/IVHapCand.v	adapter	a finished run is an acceptance of hap_req
 theories/Verif/Bridge.v	adapter	the C facts read on HapChunked and HapHeaders

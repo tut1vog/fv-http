@@ -1,0 +1,169 @@
+{
+ "schema": "eb-dev-run/1",
+ "note": "EB-II-C2 的开发性重复编码（eb-method/1.1）。保管者的运行登记与各编码者的承诺。双方承诺公布之后，盐、随机数与编码内容已在 dev-run-1/ 中公开，三项承诺都已按随机数重算核对",
+ "run": {
+  "schema": "eb-run/1",
+  "method": "eb-method/1.1",
+  "grade": "DEVELOPMENT",
+  "at": "2026-12-23",
+  "sample": "87f3e97bdb1c65293e3f37d8d874c9e69156ed0fef0e25d40acbe5599508d031",
+  "key": "1eab687a6ed17d5a82dc1dd66c5711c8962f90ca3c3f6b73fa6461f5c42656e8"
+ },
+ "registered": {
+  "at": "2026-12-23",
+  "by": "P-EB（兼任保管者）",
+  "note": "在第一份编码开始之前用 eb_freeze.py register 生成；与第一份编码的承诺一起公布，因为当时 eb-method/1.1 所在的 PR 还没有合入。登记只含日期，不能单凭它证明先于编码，这一点如实列出"
+ },
+ "commitments": [
+  {
+   "stage": "FIRST_CODING",
+   "coder": "P-EB",
+   "grade": "DEVELOPMENT",
+   "labels": "EXPOSED",
+   "at": "2026-12-23",
+   "scheme": "eb-commit/2",
+   "digest": "e56dfaf8454d47c503db71e8301443641e16f4b884306e92221eba1cda522320",
+   "covers": "第一编码者提交的全部内容（eb-bundle/3，16 个条目），lifecycle 除外",
+   "status": "OPENED",
+   "checked": "揭盲时用公开的随机数重算，与公布的摘要一致",
+   "published": {
+    "where": "fv-http 提交 d2325216（PR 576，2026-12-23 创建），提交时间 2026-12-23T05:02:34Z",
+    "kind": "仓库历史；提交时间由提交者填写，GitHub 另有推送记录",
+    "before_opening": true
+   }
+  },
+  {
+   "stage": "SEGMENTATION",
+   "coder": "P-ENB",
+   "grade": "DEVELOPMENT",
+   "labels": "POSSIBLE",
+   "at": "2026-12-23",
+   "scheme": "eb-commit/2",
+   "digest": "e0de24c55cd529705d4709f86f66c6099d1b4e924d1d2192953b67f3f2b78a45",
+   "covers": "第二编码者的切分（eb-segmentation/1）",
+   "status": "OPENED",
+   "checked": "揭盲时用公开的随机数重算，与公布的摘要一致",
+   "published": {
+    "where": "项目线程「独立编码 HTTP 材料(第二编码者)」中第二编码者的消息，服务器时间 2026-12-23T06:17:09Z；仓库中首见于提交 364e1530（2026-12-23T06:18:33Z）",
+    "kind": "项目内部的消息记录，带服务器时间，不是公开的时间戳服务",
+    "before_opening": true
+   }
+  },
+  {
+   "stage": "SECOND_CODING",
+   "coder": "P-ENB",
+   "grade": "DEVELOPMENT",
+   "labels": "POSSIBLE",
+   "at": "2026-12-23",
+   "scheme": "eb-commit/2",
+   "digest": "1650f5c02baa7d08ff3c23d29e2f93bf2cfd4443198abfbffd12c30ebaedb437",
+   "covers": "第二编码者提交的全部内容（eb-bundle/3，16 个条目），lifecycle 除外；终稿与草稿 5 逐字节相同",
+   "status": "OPENED",
+   "checked": "保管者先用 commit.py 与 eb_freeze.py commit 重算，与公布的摘要一致；揭盲时再次核对",
+   "published": {
+    "where": "项目线程「独立编码 HTTP 材料(第二编码者)」中第二编码者的消息，服务器时间 2026-12-23T06:35:20Z；仓库中与揭盲内容同在提交 6ccc0078（2026-12-23T06:40:25Z）",
+    "kind": "项目内部的消息记录，带服务器时间，不是公开的时间戳服务",
+    "before_opening": true
+   }
+  }
+ ],
+ "pending": [
+  "研究负责人验收 EB-II-FINAL"
+ ],
+ "deviations": [
+  {
+   "by": "P-ENB",
+   "what": "模型标识在会话中途由 Claude Opus 5.6 变为 Claude Opus 5.5，以后者登记"
+  },
+  {
+   "by": "P-ENB",
+   "what": "切分阅读时，PDF 双栏排版与 grep 定位使第二编码者看到了可读范围之外的片段与标题，其中包括与可读章节同级的「Moving beyond 400 Bad Request」一节（第二编码者当作下级小节读了）。第二编码者登记这些内容没有用于切分；第二阶段的可读范围说明已写明该节不在范围内"
+  },
+  {
+   "by": "P-EB",
+   "what": "第一编码者为确定章节边界，也看到过四处可读范围之外的内容，同样包括「Moving beyond 400 Bad Request」的开头；没有用于编码"
+  },
+  {
+   "by": "CUSTODIAN",
+   "what": "冻结程序 eb_freeze.py package 的第二阶段材料包只按带引文的事实给出位置；一个报告由两个现象共用时，位置只归到其中一个，没有引文的条目也就没有位置。保管者按登记的报告补齐了每个条目的位置（含不能提供的来源，标为不可读），引文不变；冻结程序的泄漏检查通过。这样两名编码者看到的报告位置相同"
+  },
+  {
+   "by": "CUSTODIAN",
+   "what": "隔离靠规则约束，不是技术隔离：第二编码者的会话能访问共享文件夹、仓库与项目聊天，按要求没有使用（见其环境登记）"
+  },
+  {
+   "by": "CUSTODIAN",
+   "what": "第二份编码经过四轮格式检查才定稿（feedback-1 至 feedback-4，原文在 dev-run-1/format-checks/，各轮草稿在 format-checks/drafts/）。每轮只转述 eb_bundle.check、eb_freeze.ranges 与 refuse 报出的问题，以及按当前内容算出的 history；没有反馈编码内容。第 1 轮：published 与 family 空缺，来源 SRC-14 的名称与已登记来源冲突；第 2 轮：lifecycle 路径不全、EU-05 与 EU-13 有 OMITTED、PHN-09–11 的键相同；第 3 轮：REASON"
+  },
+  {
+   "by": "CUSTODIAN",
+   "what": "保管者在 feedback-3 中误读了检查结果：REASON 报的是「原因登记与应有的不一致」，其中 EU-02 的 Q-CROSS 是缺少，EU-12、EU-15 的四个目标是多出来的（两个单元在研究域之外），反馈却把五个目标都说成缺少。第二编码者照此在草稿 4 中给这四个目标补了原因，保管者在 feedback-4 中更正，草稿 5 改回 null。因此多了一轮修改；这一轮没有改变任何结论值，history 也不变"
+  },
+  {
+   "by": "CUSTODIAN",
+   "what": "格式反馈间接改动了内容的位置：为消除第 2 轮的 OMITTED，第二编码者把 EU-05、EU-13 的四条只以条件句陈述的事实列入 background，不作结论依据；结论值不变（见 notes-second.md）"
+  },
+  {
+   "by": "CUSTODIAN",
+   "what": "第二编码者自己给来源与文本命名（SRC-01…、TXT-01…），而冻结程序的引文核对 faithful 按登记的来源编号找存档文本，所以登记分析中第二份编码的引文计数为 0/0，这是程序的局限，不是没有引文。事后按文本的 sha-256 重新匹配：第一份 67/67，第二份 101/101 都在存档文本中找到（posthoc.json 的 faithfulness_by_sha）。冻结程序本身没有改。EB-F21 已在 eb-method/1.2 中修正，修正后的重算见 dev-run-1/analysis-eb-f21.json"
+  }
+ ],
+ "opened": {
+  "at": "2026-12-23",
+  "by": "CUSTODIAN",
+  "after": "两份编码承诺都已公布",
+  "files": {
+   "salt": "dev-run-1/salt",
+   "first": [
+    "dev-run-1/first.json",
+    "dev-run-1/nonce-first"
+   ],
+   "segmentation": [
+    "dev-run-1/segmentation.json",
+    "dev-run-1/nonce-segmentation"
+   ],
+   "second": [
+    "dev-run-1/second.json",
+    "dev-run-1/nonce-second"
+   ],
+   "notes": [
+    "dev-run-1/notes-first.md",
+    "dev-run-1/notes-second.md"
+   ],
+   "format_checks": "dev-run-1/format-checks/"
+  },
+  "analysis": {
+   "registered": "dev-run-1/analysis.json",
+   "command": "python3 scripts/eb_freeze.py analyse evidence/eb-runs/dev-run-1/run.json evidence/eb-runs/dev-run-1/salt evidence/eb-runs/dev-run-1/first.json evidence/eb-runs/dev-run-1/second.json TEXTS_DIR",
+   "post_hoc": "dev-run-1/posthoc.json（dev-run-1/posthoc.py 生成；事后分析，没有事先登记）",
+   "program_corrected": "dev-run-1/analysis-eb-f21.json（同一登记与材料，用修正了 EB-F21 的程序在 eb-method/1.1 下重算；只有第二份编码的引文计数不同）"
+  },
+  "disagreements": "dev-run-1/disagreements.json（EB-F22：逐项分歧分类与 ITEM-02 的争议登记）"
+ },
+ "order": {
+  "what": "各步骤的先后，按能找到的记录（EB-F23）",
+  "steps": [
+   [
+    "2026-12-23T05:02:34Z",
+    "第一份编码的承诺与运行登记一起公布（提交 d2325216）"
+   ],
+   [
+    "2026-12-23T06:17:09Z",
+    "第二编码者公布切分承诺（项目线程）"
+   ],
+   [
+    "2026-12-23T06:35:20Z",
+    "第二编码者公布编码承诺（项目线程）"
+   ],
+   [
+    "2026-12-23T06:40:25Z",
+    "揭盲：盐、随机数与两份编码进入仓库（提交 6ccc0078）"
+   ]
+  ],
+  "limits": [
+   "第二份编码的承诺在仓库里与揭盲内容出现在同一个提交中，揭盲提交的父版本只有前两项承诺；它先于揭盲公布，只能由项目线程的服务器时间证明，这是项目内部的记录，不能由外部独立核验",
+   "运行登记与第一份编码的承诺同时公布，不能证明登记先于编码（EB45 已接受的偏离）",
+   "正式实验应当在编码之前把运行登记与每项承诺各自推送到仓库，或交给公开的时间戳服务"
+  ]
+ }
+}

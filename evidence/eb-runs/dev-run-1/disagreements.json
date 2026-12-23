@@ -1,0 +1,179 @@
+{
+ "schema": "eb-disagreements/1",
+ "run": "dev-run-1",
+ "method": "eb-method/1.1",
+ "at": "2026-12-23",
+ "by": "研究负责人（裁决），保管者（登记）",
+ "classes": "evidence/eb/round-4/experiment.json 的 disagreements",
+ "summary": {
+  "conclusion": {
+   "DISPUTED": 1
+  },
+  "cause": {
+   "JUDGEMENT": 3
+  },
+  "reason": {
+   "RULE": 8
+  }
+ },
+ "rows": [
+  {
+   "item": "ITEM-02",
+   "group": "MAIN",
+   "tier": "PART",
+   "what": "conclusion Q-END",
+   "first": "VIOLATED",
+   "second": "UNDETERMINED",
+   "class": null,
+   "status": "DISPUTED",
+   "counted": "不计入双方共同确定的结论",
+   "ruling": "不按多数或研究负责人的偏好裁定；两份原始编码都保留。留给独立复核者按 RQ-26 检查来源陈述与目标命题的对应",
+   "positions": {
+    "first": "判为违反，前提不足（CON_DOUBLE_USE）：写方随后在同一连接上送出请求只见于结果句",
+    "second": "未决（主要原因 NOT_READ，次要 CON_INFERENCE、SRC_HYPOTHETICAL、SRC_CONJECTURE）：结束位置不同可以推出，但没有直接陈述"
+   }
+  },
+  {
+   "item": "ITEM-02",
+   "group": "MAIN",
+   "tier": "PART",
+   "what": "reason Q-CROSS",
+   "first": "CON_DOUBLE_USE",
+   "second": "NOT_READ",
+   "class": "RULE",
+   "status": "RESOLVED_BY_RULE",
+   "ruling": "八项同向：第一编码者按具体缺失的内容选原因，第二编码者只要相关来源没有读完就以 NOT_READ 为主要原因。指南 3.1 第 6 节允许两种读法；eb-method/1.2 按研究负责人的裁决改写（EB-F20）。已揭盲的编码不改"
+  },
+  {
+   "item": "ITEM-02",
+   "group": "MAIN",
+   "tier": "PART",
+   "what": "reason Q-END",
+   "first": "CON_DOUBLE_USE",
+   "second": "NOT_READ",
+   "class": "RULE",
+   "status": "RESOLVED_BY_RULE",
+   "ruling": "八项同向：第一编码者按具体缺失的内容选原因，第二编码者只要相关来源没有读完就以 NOT_READ 为主要原因。指南 3.1 第 6 节允许两种读法；eb-method/1.2 按研究负责人的裁决改写（EB-F20）。已揭盲的编码不改"
+  },
+  {
+   "item": "ITEM-05",
+   "group": "MAIN",
+   "tier": "FULL",
+   "what": "reason Q-END",
+   "first": "CON_INFERENCE",
+   "second": "NOT_READ",
+   "class": "RULE",
+   "status": "RESOLVED_BY_RULE",
+   "ruling": "八项同向：第一编码者按具体缺失的内容选原因，第二编码者只要相关来源没有读完就以 NOT_READ 为主要原因。指南 3.1 第 6 节允许两种读法；eb-method/1.2 按研究负责人的裁决改写（EB-F20）。已揭盲的编码不改"
+  },
+  {
+   "item": "ITEM-07",
+   "group": "MAIN",
+   "tier": "FULL",
+   "what": "reason Q-CROSS",
+   "first": "SEM_TERM",
+   "second": "NOT_READ",
+   "class": "RULE",
+   "status": "RESOLVED_BY_RULE",
+   "ruling": "八项同向：第一编码者按具体缺失的内容选原因，第二编码者只要相关来源没有读完就以 NOT_READ 为主要原因。指南 3.1 第 6 节允许两种读法；eb-method/1.2 按研究负责人的裁决改写（EB-F20）。已揭盲的编码不改"
+  },
+  {
+   "item": "ITEM-08",
+   "group": "CONTROL",
+   "tier": "FULL",
+   "what": "cause",
+   "first": "DEVIATION",
+   "second": "UNDETERMINED",
+   "class": "JUDGEMENT",
+   "status": "RETAINED",
+   "ruling": "没有正面证据确认属于协议设计或实现偏离时，允许保持原因不明；不能只凭历史现象的名称推断原因。两名编码者的研究域判断一致，没有改变分母"
+  },
+  {
+   "item": "ITEM-08",
+   "group": "CONTROL",
+   "tier": "FULL",
+   "what": "reason Q-CROSS",
+   "first": "SEM_TERM",
+   "second": "NOT_READ",
+   "class": "RULE",
+   "status": "RESOLVED_BY_RULE",
+   "ruling": "八项同向：第一编码者按具体缺失的内容选原因，第二编码者只要相关来源没有读完就以 NOT_READ 为主要原因。指南 3.1 第 6 节允许两种读法；eb-method/1.2 按研究负责人的裁决改写（EB-F20）。已揭盲的编码不改"
+  },
+  {
+   "item": "ITEM-08",
+   "group": "CONTROL",
+   "tier": "FULL",
+   "what": "reason Q-END",
+   "first": "SEM_DIRECTION",
+   "second": "NOT_READ",
+   "class": "RULE",
+   "status": "RESOLVED_BY_RULE",
+   "ruling": "八项同向：第一编码者按具体缺失的内容选原因，第二编码者只要相关来源没有读完就以 NOT_READ 为主要原因。指南 3.1 第 6 节允许两种读法；eb-method/1.2 按研究负责人的裁决改写（EB-F20）。已揭盲的编码不改"
+  },
+  {
+   "item": "ITEM-12",
+   "group": "MAIN",
+   "tier": "FULL",
+   "what": "cause",
+   "first": "UNDETERMINED",
+   "second": "DEVIATION",
+   "class": "JUDGEMENT",
+   "status": "RETAINED",
+   "ruling": "没有正面证据确认属于协议设计或实现偏离时，允许保持原因不明；不能只凭历史现象的名称推断原因。两名编码者的研究域判断一致，没有改变分母"
+  },
+  {
+   "item": "ITEM-13",
+   "group": "MAIN",
+   "tier": "FULL",
+   "what": "reason Q-END",
+   "first": "CON_ABANDONED",
+   "second": "NOT_READ",
+   "class": "RULE",
+   "status": "RESOLVED_BY_RULE",
+   "ruling": "八项同向：第一编码者按具体缺失的内容选原因，第二编码者只要相关来源没有读完就以 NOT_READ 为主要原因。指南 3.1 第 6 节允许两种读法；eb-method/1.2 按研究负责人的裁决改写（EB-F20）。已揭盲的编码不改"
+  },
+  {
+   "item": "ITEM-14",
+   "group": "MAIN",
+   "tier": "FULL",
+   "what": "reason Q-CROSS",
+   "first": "SEM_TERM",
+   "second": "NOT_READ",
+   "class": "RULE",
+   "status": "RESOLVED_BY_RULE",
+   "ruling": "八项同向：第一编码者按具体缺失的内容选原因，第二编码者只要相关来源没有读完就以 NOT_READ 为主要原因。指南 3.1 第 6 节允许两种读法；eb-method/1.2 按研究负责人的裁决改写（EB-F20）。已揭盲的编码不改"
+  },
+  {
+   "item": "ITEM-16",
+   "group": "MAIN",
+   "tier": "PART",
+   "what": "cause",
+   "first": "DEVIATION",
+   "second": "UNDETERMINED",
+   "class": "JUDGEMENT",
+   "status": "RETAINED",
+   "ruling": "没有正面证据确认属于协议设计或实现偏离时，允许保持原因不明；不能只凭历史现象的名称推断原因。两名编码者的研究域判断一致，没有改变分母"
+  }
+ ],
+ "disputes": [
+  {
+   "id": "DSP-01",
+   "item": "ITEM-02",
+   "target": "Q-END",
+   "first_unit": "EU-06",
+   "second_unit": "EU-02",
+   "status": "DISPUTED",
+   "opened": "2026-12-23",
+   "next": "独立复核者按 RQ-26 检查；复核者不得是两名编码者之一"
+  }
+ ],
+ "facts": {
+  "class": "EXTRACTION",
+  "aligned": 62,
+  "only_first": 3,
+  "only_second": 38,
+  "ambiguous_groups": 1,
+  "extraction": 0.75,
+  "note": "事实层的差异按整体登记，没有逐条分类；结论层没有因此出现分歧，但候选理论得到的机制前提可能随编码者而变"
+ }
+}

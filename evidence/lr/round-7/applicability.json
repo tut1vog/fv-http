@@ -1,0 +1,115 @@
+{
+ "status": {
+  "PROVED": "本仓库已证明",
+  "REFUTED": "本仓库有反例",
+  "OPEN": "未建立，没有判断"
+ },
+ "implications": [
+  {
+   "id": "LI-201",
+   "left": "D1 上，事实允许的合法执行经 `joint` 取像",
+   "relation": "⟹",
+   "right": "对两个目标的 Weak、Strong 都不变",
+   "status": "PROVED",
+   "premises": "抽象层的解释取为具体解释的像；直接在抽象层解读事实时，要另查有没有新增解释",
+   "theorems": [
+    "LRExpl.http_joint_explains"
+   ],
+   "witness": "—",
+   "sources": []
+  },
+  {
+   "id": "LI-202",
+   "left": "D1 上，`joint` 保留两个目标的 Weak、Strong",
+   "relation": "⟹",
+   "right": "保留报文来源",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.http_joint_source"
+   ],
+   "witness": "两条合法执行，`joint` 相同，报文来源不同",
+   "sources": []
+  },
+  {
+   "id": "LI-203",
+   "left": "关于报文来源的事实，在取 `joint` 之后",
+   "relation": "⟹",
+   "right": "仍可以表达",
+   "status": "REFUTED",
+   "premises": "—",
+   "theorems": [
+    "LRExpl.http_late_fact"
+   ],
+   "witness": "没有 `joint` 上的条件等价于「报文来源等于给定的值」",
+   "sources": []
+  },
+  {
+   "id": "LI-204",
+   "left": "TD-Σ 登记的局部理论",
+   "relation": "⟹",
+   "right": "可以写成「案例、解释、机制、假设」的形式并逐项检查",
+   "status": "OPEN",
+   "premises": "各理论的假设与机制没有按统一形式登记；历史案例的事实由 EB 提供，本轮没有读取",
+   "theorems": [],
+   "witness": "—",
+   "sources": []
+  }
+ ],
+ "scope": "D1 的合法执行；解释取为合法执行，另以报文来源（取走的字节属于哪条写出的报文）作为判断之外的问题。事实依据没有在 D1 上实例化",
+ "observations": [
+  {
+   "id": "LW-07",
+   "observation": "T1",
+   "verdict": "两个目标都保持",
+   "explains": "保持，取像时",
+   "source": "保持",
+   "late": "报文来源类事实可以在之后加入",
+   "note": "续读之后的目标不保持，见 lr-v6",
+   "theorems": [
+    "LRComp.d1_questions",
+    "LRExpl.same_explanations"
+   ]
+  },
+  {
+   "id": "LW-08",
+   "observation": "关系表",
+   "verdict": "两个目标都保持",
+   "explains": "保持，取像时",
+   "source": "保持",
+   "late": "报文来源类事实可以在之后加入",
+   "note": "续读之后的目标不保持",
+   "theorems": [
+    "LRComp.d1_questions",
+    "LRExpl.same_explanations"
+   ]
+  },
+  {
+   "id": "LW-09",
+   "observation": "`joint`",
+   "verdict": "两个目标都保持",
+   "explains": "保持，取像时",
+   "source": "不保持",
+   "late": "不可以",
+   "note": "只作判断与续读之用；解释要另带报文来源",
+   "theorems": [
+    "LRExpl.http_joint_explains",
+    "LRExpl.http_joint_source",
+    "LRExpl.http_late_fact"
+   ]
+  },
+  {
+   "id": "LW-10",
+   "observation": "报文来源加 `joint`",
+   "verdict": "两个目标都保持",
+   "explains": "保持，取像时",
+   "source": "保持",
+   "late": "报文来源类事实可以在之后加入",
+   "note": "「公共核心加局部扩展」的例子：`joint` 是核心，报文来源是扩展",
+   "theorems": [
+    "LRComp.d1_not_coarsest",
+    "LRExpl.core_with_local"
+   ]
+  }
+ ]
+}

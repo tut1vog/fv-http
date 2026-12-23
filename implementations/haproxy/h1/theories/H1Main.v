@@ -64,6 +64,16 @@ Definition WRES (x : list byte) (hnum : int) (h_state : int) (h_cl h_bl : int64)
   | _ => rq_res h_cl h_bl L1 s1
   end.
 
+(** What the buffer holds after the run: the values of Connection and
+    Upgrade are rewritten in place. *)
+Definition WX (x : list byte) (hnum : int) (h_state : int) (h_cl h_bl : int64) (rules : int) (cc : ccs)
+    (n1 n2 : nat) (L : lbl) (s : rq) : list byte :=
+  let (L1, s1) := mrun x hnum rules n1 L s in
+  match L1 with
+  | HdrFirst => snd (hrun hnum h_state rules (sk s1) cc n2 HdrFirst' x (hs_of h_cl h_bl s1))
+  | _ => x
+  end.
+
 Lemma slc_len bb so l : length (cmv (RqBase.slc bb so l)) = 56%nat.
 Proof. unfold RqBase.slc, ist_v, methc. rewrite cmv_length. destruct (meth l); reflexivity. Qed.
 
@@ -140,14 +150,15 @@ Proof.
   repeat (destruct H as [<- | H]; [eapply Hfr; cbn; repeat (first [left; reflexivity | right]) |]). destruct H.
 Qed.
 
-Definition FPOST (r : fres) (S : state) : Prop :=
+(** [X] is what the buffer holds at the return. *)
+Definition FPOST (X : list byte) (r : fres) (S : state) : Prop :=
   match r with
   | FNone => True
   | FErr rv st p fl cl bl err l =>
-      exists R, EPOST rv (h1x (Int.repr st) fl cl bl (Int.repr p) h_ec (if err then Int.repr p else Int.repr (-2))
+      exists R, In (mb pbuf bb so (map Byte X)) R /\ EPOST rv (h1x (Int.repr st) fl cl bl (Int.repr p) h_ec (if err then Int.repr p else Int.repr (-2))
                             (if err then Int.repr st else h_es)) (RqBase.slc bb so l) R S
   | FDone st p fl cl bl sk tbl l =>
-      exists R ht, EPOST (Int.repr p) (h1x (Int.repr st) fl cl bl (Int.repr p) h_ec (Int.repr (-2)) h_es) (RqBase.slc bb so l)
+      exists R ht, In (mb pbuf bb so (map Byte X)) R /\ EPOST (Int.repr p) (h1x (Int.repr st) fl cl bl (Int.repr p) h_ec (Int.repr (-2)) h_es) (RqBase.slc bb so l)
                          (mb Writable hb ho (cmv (tbl_c bb so sk tbl) ++ ht) :: R) S
   end.
 
@@ -156,7 +167,9 @@ Ltac in_any := intros ?a ?Ha; repeat (first [rewrite in_app_iff | progress cbn [
 Ltac epi_call lem :=
   eapply reaches_mono;
   [ eapply (lem kc bf m0 fpw bb so bm om slp csl Rc Hkc Hom Hfp_h1m Hslp Hfr Hnd Hlu Hbm Hbs)
-  | let S' := fresh "S'" in let HP := fresh "HP" in intros S' HP; eexists; exact HP ].
+  | let S' := fresh "S'" in let HP := fresh "HP" in intros S' HP; eexists; split; [|exact HP] ].
+
+Ltac in_buf := first [assumption | lazymatch goal with |- In _ ?R => unfold R; keep_tac end].
 
 Ltac mk_atl :=
   lazymatch goal with Hk : call_cont ?k = ?kc |- atl _ _ ?l (State _ _ ?k _ _ _) _ _ =>
@@ -169,7 +182,7 @@ Ltac mk_atl :=
 Lemma exit_rq L s S :
   (L = Ood \/ L = Invalid \/ L = Full) -> INV2 x L s ->
   RqBase.POST kc bf m0 fpw RQO bb so x pbuf vhdr vslp hnum bm om h_state h_next h_ec h_es h_cl h_bl rules (L, s) S ->
-  reaches S (FPOST (rq_res h_cl h_bl L s)).
+  reaches S (FPOST x (rq_res h_cl h_bl L s)).
 Proof.
   intros HL HI HP. pose proof Hbuf as [Hb1 Hb2]. unfold nb in *.
   assert (HP' : exists k' le' m', S = State fmain (Sgoto (lbl_id L)) k' e le' m' /\ call_cont k' = kc /\
@@ -195,9 +208,9 @@ Proof.
       [left; exact Ha | right; apply in_or_app; right; exact Ha]. }
   assert (HT' : temps le' (TLE bb so bm om slp (sk s) (pi s) (st s))) by (unfold TLE; unfold TL in HT; solve_temps HT).
   destruct HL as [-> | [-> | ->]]; cbn [rq_res FPOST].
-  - epi_call epi_ood; [mk_atl | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia..].
-  - epi_call epi_invalid; [mk_atl | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia..].
-  - epi_call epi_full; [mk_atl | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia..].
+  - epi_call epi_ood; [mk_atl | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia.. | in_buf].
+  - epi_call epi_invalid; [mk_atl | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia.. | in_buf].
+  - epi_call epi_full; [mk_atl | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia.. | in_buf].
 Qed.
 
 (** ** The exits of the header section *)
@@ -206,7 +219,7 @@ Lemma exit_hd L s X S le m sk1 sl1 c' :
   atl kc bf (hlbl_id L) S le m ->
   HdBase.RELH bf m0 fpw (EXT bf c' ++ g2_regions ++ Rx) bb so X pbuf vslp hnum bm om h_state h_next h_ec h_es hb ho rules
     sk1 sl1 s le m ->
-  reaches S (FPOST (hres_f sl1 (L, s, X))).
+  reaches S (FPOST X (hres_f sl1 (L, s, X))).
 Proof.
   intros HL Hn Hpi Hsk Hlx' Hat (HT & c26 & ht & Hm & Hc26 & Hht). pose proof Hbuf as [Hb1 Hb2]. unfold nb in *.
   set (R := [mb Freeable (bf __res__26) 0 (cmv c26); mb pbuf bb so (map Byte X);
@@ -227,37 +240,37 @@ Proof.
       [left; exact Ha | right; apply in_or_app; right; exact Ha]. }
   assert (HT' : temps le (TLE bb so bm om slp sk1 (hpi s) (hst s))) by (unfold TLE; unfold TLH in HT; solve_temps HT).
   destruct HL as [-> | [-> | ->]]; cbn [hres_f FPOST].
-  - epi_call epi_ood; [exact Hat | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia..].
-  - epi_call epi_invalid; [exact Hat | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia..].
-  - epi_call epi_full; [exact Hat | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia..].
+  - epi_call epi_ood; [exact Hat | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia.. | in_buf].
+  - epi_call epi_invalid; [exact Hat | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia.. | in_buf].
+  - epi_call epi_full; [exact Hat | exact HT' | exact Hm2 | exact Hloc | apply slc_len | lia.. | in_buf].
 Qed.
 
 (** ** The exits of [http_msg_last_lf] *)
-Lemma exit_lf r S sk1 sl1 :
+Lemma exit_lf X r S sk1 sl1 :
   0 <= sk1 <= nb x ->
   match r with LOut _ s' | LDone _ s' _ => 0 <= hpi s' <= nb x | LUnsup => True end ->
-  LastBase.POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho sk1 sl1 Ry (lf_k kc) r S ->
-  reaches S (FPOST (lres_f sl1 sk1 r)).
+  LastBase.POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho sk1 sl1 Ry (mb pbuf bb so (map Byte X)) (lf_k kc) r S ->
+  reaches S (FPOST X (lres_f sl1 sk1 r)).
 Proof.
   intros Hsk Hpi HP. pose proof Hbuf as [Hb1 Hb2]. unfold nb in *.
   destruct r as [L s' | | st s' tbl]; cbn [LastBase.POSTL] in HP.
-  - destruct HP as (le' & m' & Hat & HT & R & Hm & Hloc).
+  - destruct HP as (le' & m' & Hat & HT & R & Hm & Hloc & Hbf).
     destruct L; cbn [lres_f FPOST]; try (apply reaches_now; exact I).
-    + epi_call epi_ood; [exact Hat | exact HT | exact Hm | exact Hloc | apply slc_len | lia..].
-    + epi_call epi_invalid; [exact Hat | exact HT | exact Hm | exact Hloc | apply slc_len | lia..].
-    + epi_call epi_full; [exact Hat | exact HT | exact Hm | exact Hloc | apply slc_len | lia..].
+    + epi_call epi_ood; [exact Hat | exact HT | exact Hm | exact Hloc | apply slc_len | lia.. | in_buf].
+    + epi_call epi_invalid; [exact Hat | exact HT | exact Hm | exact Hloc | apply slc_len | lia.. | in_buf].
+    + epi_call epi_full; [exact Hat | exact HT | exact Hm | exact Hloc | apply slc_len | lia.. | in_buf].
   - apply reaches_now; exact I.
-  - destruct HP as (le' & m' & -> & HT & R & ht & Hm & Hloc). cbn [lres_f FPOST].
+  - destruct HP as (le' & m' & -> & HT & R & ht & Hm & Hloc & Hbf). cbn [lres_f FPOST].
     eapply reaches_mono;
       [ eapply (epi_done kc bf m0 fpw bb so bm om slp csl Rc Hkc Hom Hfp_h1m Hslp Hfr Hnd Hlu Hbm Hbs)
-      | intros S' HP; do 2 eexists; exact HP ];
+      | intros S' HP; exists R, ht; split; [exact Hbf | exact HP] ];
       [exact HT | exact Hm | apply locs_cons, Hloc | apply slc_len | cbn [hpi hset_st] in *; lia..].
 Qed.
 
 (** ** The whole body *)
 Theorem body_ok n1 n2 L s k le m :
   call_cont k = kc -> INV x L s -> INV2 x L s -> RELQ s le m ->
-  reaches (State fmain (Sgoto (lbl_id L)) k e le m) (FPOST (WRES x hnum h_state h_cl h_bl rules cc n1 n2 L s)).
+  reaches (State fmain (Sgoto (lbl_id L)) k e le m) (FPOST (WX x hnum h_state h_cl h_bl rules cc n1 n2 L s) (WRES x hnum h_state h_cl h_bl rules cc n1 n2 L s)).
 Proof.
   intros Hk HI H2 HR. pose proof Hbuf as [Hb1 Hb2].
   pose proof (mrun_inv x hnum rules n1 L s HI H2) as H2'. cbv zeta in H2'.
@@ -265,7 +278,7 @@ Proof.
     [ eapply (rq_hdrs_ok kc bf m0 fpw bb so x pbuf vslp hnum bm om h_state h_next h_ec h_es h_cl h_bl rules hb ho ht0 cc c yc Ry)
         with (n1 := n1) (n2 := n2);
       first [eassumption | exact Hfr_sl | exact Hfr_26 | exact Hfr_x | exact Hfr_y] |].
-  intros S HP. unfold WPOST in HP. unfold WRES.
+  intros S HP. unfold WPOST in HP. unfold WRES, WX.
   destruct (mrun x hnum rules n1 L s) as [L1 s1]. cbn [fst snd] in H2'.
   destruct L1; try (cbn [rq_res FPOST]; apply reaches_now; exact I).
   - (* [http_msg_hdr_first] *)

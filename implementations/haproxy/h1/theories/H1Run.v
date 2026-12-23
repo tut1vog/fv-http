@@ -178,7 +178,7 @@ Definition WPOST (n1 n2 : nat) (L : lbl) (s : rq) : state -> Prop :=
       HPOST kc bf m0 fpw bb so x pbuf vslp hnum bm om h_state h_next h_ec h_es hb ho rules (sk s1) (sl s1) cc Rx Ry
         (hrun hnum h_state rules (sk s1) cc n2 HdrFirst' x (hs_of s1))
   | LastLf =>
-      POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho (sk s1) (sl s1) Ry (lf_k kc)
+      POSTL kc bf m0 fpw bb so vslp bm om h_state h_next h_ec h_es hb ho (sk s1) (sl s1) Ry (mb pbuf bb so (map Byte x)) (lf_k kc)
         (lstep cc rules hnum (sl s1) x (hs_of s1))
   | _ => RqBase.POST kc bf m0 fpw RQO bb so x pbuf vhdr vslp hnum bm om h_state h_next h_ec h_es h_cl h_bl rules (L1, s1)
   end.

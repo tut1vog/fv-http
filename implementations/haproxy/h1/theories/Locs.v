@@ -101,6 +101,16 @@ Ltac locs_tac :=
       repeat (destruct Hi as [Hi | Hi]; [injection Hi as <- <-; solve [lin_tac] |]);
       lazymatch type of Hi with False => destruct Hi end ].
 
+(** A region of the list, or of an unknown part of it by hypothesis. *)
+Ltac keep_tac :=
+  cbn [app];
+  lazymatch goal with
+  | |- In ?a (?a :: _) => left; reflexivity
+  | |- In ?a (_ :: _) => right; keep_tac
+  | |- In ?a (?l1 ++ _) => apply in_or_app; lazymatch l1 with context [a] => left; keep_tac | _ => right; keep_tac end
+  | |- _ => assumption
+  end.
+
 (** ** Freeing *)
 
 Lemma In_rm_nth {A} (l : list A) i x a : nth_error l i = Some x -> In a l -> a <> x -> In a (rm_nth i l).
