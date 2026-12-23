@@ -181,7 +181,7 @@
    "extraction": null,
    "raw_sha256": null,
    "sha256": null,
-   "why": "没有取得：本环境的网络没有放行该网站，也没有查到放行范围内的副本"
+   "why": "没有取得：该网站不在本环境网络放行的范围内"
   },
   {
    "source": "SRC-CRLF2026",
