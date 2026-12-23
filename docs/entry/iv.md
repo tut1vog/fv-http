@@ -113,7 +113,7 @@
 | 具体实现验证 IV-III-B1 | 标签机满足 `StagesOk` 的定理以三条关于字段值解析函数的性质为前提，它们从 C 代码读出，没有证明（H8k1）。只覆盖全新的头部调用，不覆盖等待之后的续读；第一次读取时就地改写的 Connection、Upgrade 值也在这一缺口中（H8k5）。返回时缓冲区里的字段内容（H8k7）、trailer 的结尾（H8k2）、头部之后的检查（H8f）靠阅读。正文出错的位置见 IV-III-B2（H8k6）。`mach_total` 说的是标签机有结果，不是 C 函数终止 | [`iv-hap-v2.md`](iv-hap-v2.md) |
 
 <!-- entry limitations-scope 3420 -->
-| 具体实现验证 IV-III-B2 | 正文合同以六个被调函数的规范为前提（H8k8），其中连续 chunk 的快路径 `h1_parse_full_contig_chunks` 与 HTX 的写入没有证明。HTX 消息只以它携带的正文出现，不描述它的结构。一个没有结束的 size 行占满缓冲区时 C 报错，语义只是等待；出错的调用已经交付什么，不作承诺；出错位置在快路径上仍是过近似（H8k6）。只覆盖请求的定长与 chunked 正文。`h1_parse_chunk` 去 goto 的改写靠差分测试。头部标签机的结论与正文合同在两次构建中检查。调用者怎样推进偏移、删除字节，靠阅读（H8j、H8k4） | [`iv-hap-v3.md`](iv-hap-v3.md) |
+| 具体实现验证 IV-III-B2 | 正文合同以六个被调函数的规范为前提（H8k8），其中连续 chunk 的快路径 `h1_parse_full_contig_chunks` 与 HTX 的写入没有证明。HTX 消息只以它携带的正文出现，不描述它的结构。一个没有结束的 size 行占满缓冲区时 C 报错，语义只是等待；出错的调用返回 0，HTX 里已经有什么不作承诺，事件中的正文只是模型的记账；出错的位置在公共合同中仍是过近似，不论哪条路径（H8k6）；`body_len` 只证到等于累计长度模 2^64。只覆盖请求的定长与 chunked 正文。`h1_parse_chunk` 去 goto 的改写靠差分测试。头部标签机的结论与正文合同在两次构建中检查。调用者怎样推进偏移、删除字节，靠阅读（H8j、H8k4） | [`iv-hap-v3.md`](iv-hap-v3.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -407,7 +407,7 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `Verif_data.body_parse_msg_data` | `h1_parse_msg_data` 的一次调用是 `HStage` 的有限步；写回的状态与长度、返回的字节数、交付的正文都是这几步的；结束方式为成功、错误或缓冲区上限 | 六个被调函数的规范（H8k8）；请求的定长或 chunked 正文；部分正确性 |
+| `Verif_data.body_parse_msg_data` | `h1_parse_msg_data` 的一次调用是 `HStage` 的有限步；写回的状态与剩余长度是这几步的，`body_len` 是累计长度模 2^64。成功时返回的字节数与交付的正文也是这几步的；错误时返回 0，真实交付不作承诺；缓冲区上限时返回 0，正文不变 | 六个被调函数的规范（H8k8）；请求的定长或 chunked 正文；部分正确性 |
 | `Verif_chunks.body_parse_msg_chunks`、`Verif_chunk.body_parse_chunk` | 多个 chunk、单个 chunk 的同样结论 | 同上 |
 | `Verif_size.body_parse_chunk_size`、`Verif_buf.body_crlf` | 在可以回绕的缓冲区上，size 行与 CRLF 的返回值满足 `SizeRet`、`CrlfRet` | 前者：`b_slow_realign_ofs` 的规范 |
 | `HapBodyObs.run_ready`、`HapBodyObs.run_fits`、`BodyObs.data_pre` | 正文合同对请求的要求由此前的运行推出 | `StagesOk`、`HeadFit` |
