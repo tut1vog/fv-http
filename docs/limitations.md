@@ -235,7 +235,9 @@
 - **HTTP 协议形式化（HF-II-B）**：往返仍用 Content-Length 定界，因此往返中没有 trailer；trailer 与 chunked 的组合归 HF-III。HTTP/2 与 HTTP/3 只比较所传送的各部分，没有覆盖编码。长度限制只规定状态码范围。客户端丢弃字段时所依据的响应含义由契约约束，没有证明它与完整的响应含义一致。多行合并只对通用列表无条件成立，有专用文法的字段须另行证明。版本、trailer 与字段中 URI 的规则是对单条消息的要求，没有并入往返关系。表示字段的文法见 HF-II-C，其余字段归以后的 HF-II 阶段。解释决定列为 HF-Q29 到 HF-Q36。见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
 - **HTTP 协议形式化（HF-II-C）**：内容编码的算法、媒体类型与字符集的登记表都是外部参数。强标签的结论以源服务器遵守 `TagsMarked` 为前提，这一点无法从协议中检查。表示的往返定理只覆盖直接往返。multipart 只覆盖 byteranges 类型，各部分字段中的 MIME 注释没有覆盖。发送类型、编码与验证器的规则没有并入 `Exchange`。内容协商见 HF-II-E。解释决定列为 HF-Q37 到 HF-Q41。见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
 - **HTTP 协议形式化（HF-II-D）**：认证算法、凭据的真伪、各方案对参数的要求都是外部契约。From 的 mailbox 文法是参数。User-Agent 与 Server 是否含有广告或过细的信息由发送方判断。`HeadAct` 只规定读完 header 之后可以做什么，100 与正文的先后、等待多久、提前回答后是否关闭连接归 HF-III。认证的往返定理覆盖直接连接与一个代理；代理自己的 407 只写成一步，没有接入完整往返。`RequestContext` 与 `ResponseContext` 尚未并入往返关系。TE 的唯一读法以传输编码没有名为 `q` 的参数为前提。解释决定列为 HF-Q42 到 HF-Q45。见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
-- **HTTP 协议形式化（HF-II-E）**：服务器有哪些表示、考虑哪些字段、怎样排序，都是应用的选择；语言范围的过滤方案是参数，给出基本过滤，查找另有完整的关系，没有扩展过滤。协商的往返只覆盖直接连接的 GET 与 HEAD。清单的格式是外部事实。Vary 只说明选择的依据；已有的 `Cache.vary_match` 是保守匹配，RFC 9111 §4.1 的完整匹配与缓存的存储、复用、验证归 HF-IV；有意不列入 Vary 的字段，缓存无从得知。`Refuses415` 没有并入 `Exchange`。实现语义接受而 HF 读不出的一类输入登记为覆盖差异 HF-R1，待复核。解释决定列为 HF-Q46 到 HF-Q52。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
+- **HTTP 协议形式化（HF-II-E）**：服务器有哪些表示、考虑哪些字段、怎样排序，都是应用的选择；语言范围的过滤方案是参数，给出基本过滤，查找另有完整的关系，没有扩展过滤。协商的往返只覆盖直接连接的 GET 与 HEAD。清单的格式是外部事实。Vary 只说明选择的依据；已有的 `Cache.vary_match` 是保守匹配，RFC 9111 §4.1 的完整匹配与缓存的存储、复用、验证归 HF-IV；有意不列入 Vary 的字段，缓存无从得知。`Refuses415` 没有并入 `Exchange`。实现语义接受而 HF 读不出的一类输入登记为覆盖差异 HF-R1，已在 HF-III-A 复核：HF 的定义一致，不需要修改。解释决定列为 HF-Q46 到 HF-Q52。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
+
+- **HTTP 协议形式化（HF-III-A）**：`Trip` 是一次交换，输入是已到达的字节。增量读取与流式交付归 HF-III-B，多次交换归 HF-III-C、HF-III-D，提前响应与 100 (Continue) 的时序归 HF-III-E，代理归 HF-III-F。以关闭定界的正文被截断而连接正常关闭时，客户端无法察觉，这是协议本身的限制。`Spec.Allowed` 与 `RAllowed` 在少数情形比 RFC 宽松，没有改动，由 `ServerSays` 与 `ClientSays` 补上，两者不等价。字节执行可以实现，不等于完整协议交换可以实现，后者是 `Compliant`。解释决定列为 HF-Q53 到 HF-Q56。见 [`hf-iii-a-v1.md`](hf-iii-a-v1.md)。
 <!-- END entry limitations-scope -->
 
 ## 6. 文档

@@ -3658,7 +3658,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFAccept.type_weight_same` | 等同的媒体类型权重相同 | 无 |
 | `HFAccept.identity_excluded`、`HFAccept.empty_wants_none` | 不编码的表示何时不可接受；空的 Accept-Encoding 只接受不编码的表示 | 见各定理 |
 | `HFNegotiate.choose_ok`、`HFNegotiate.choose_best` | 参考算法满足协商关系；它选出排序最高的合用表示 | 语言匹配方案合法（`RangesOk`）；后者见定理 |
-| `HFNegotiate.by_406`、`HFNegotiate.by_suits` | 按服务器的裁决，406 当且仅当没有表示合用；有表示合用时，发送的也合用 | 选择满足 `NegotiatesBy` |
+| `HFNegotiate.by_406`、`HFNegotiate.by_suits` | 在固定的权重裁决下，选择 `NoneFits` 合法，当且仅当没有合用的可用表示；有表示合用时，发送的也合用 | 选择满足 `NegotiatesBy` |
 | `HFNegotiate.not_406`、`HFNegotiate.suits_if_possible` | 有表示按每种读法都合用时，不能回答 406，发送的表示至少按一种读法合用 | 选择满足 `Negotiates` |
 | `HFNegotiate.conflict_open` | 同一类型有零与非零两种权重时，发送与 406 都允许，但不能出自同一个裁决 | 具体见证 |
 | `HFLookup.look_ok`、`HFLookup.looks_one`、`HFLookup.lookup_sent` | Lookup 的参考算法正确；除大小写外结果唯一；合用者中优先发送找到的语言 | 最后一条见定理 |
@@ -3674,6 +3674,35 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFNegotiated.reactive_trip` | 从清单中取一项，得到对应的表示 | 清单属实（`ListTrue`） |
 | `HFNegotiated.tells_apart`、`HFNegotiated.retry_accepted` | 客户端能得知 415 的实际原因是否为编码；按 Accept-Encoding 改用编码后不会再因此被拒绝 | 响应满足 `Refuses415` |
 | `HFNegotiated.ex_trips`、`HFNegotiated.ex_refused`、`HFNegotiated.ex_short_vary` | 两次成功的协商与一次 406；漏掉语言的 Vary 会造成错误的复用 | 具体见证 |
+
+
+## HTTP 协议形式化 HF-III-A（HF91–HF100）
+
+见 [`hf-iii-a-v1.md`](hf-iii-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFOctets.req_octets`、`HFOctets.rsp_octets`、`HFOctets.rsp_octets_or_close` | 消息占用输入的一个前缀，后面的字节不影响读取；以关闭定界的响应占用全部输入 | 无 |
+| `HFOctets.req_one_cut`、`HFOctets.req_not_early`、`HFOctets.rsp_not_early` | 所有合法读法切在同一位置；真前缀不是完整消息 | 见各定理 |
+| `HFOctets.req_kind_reads`、`HFOctets.rsp_kind_reads` | 已有的读取关系恰好按 §6.3 的次序决定正文长度 | 见各定理 |
+| `HFServerRead.server_reads`、`HFServerRead.server_agree`、`HFServerRead.server_keeps` | 服务器读出的请求与占用的字节；不同服务器读法一致；更多输入到达后读法不变 | 判断满足 `ServerSays` |
+| `HFServerRead.strict_settled`、`HFServerRead.no_wait` | 严格文法下完整的请求不能等待，也不能当作不完整 | 见各定理 |
+| `HFServerRead.no_limit_400`、`HFServerRead.limit_met` | 没有触及长度上限时，必须回答 400 的请求只能得到 400；413、414、431 必须以触及上限为条件 | 上限由服务器配置 |
+| `HFServerRead.server_allowed`、`HFClientRead.client_allowed` | 补充 RFC 义务后的读取关系蕴含已有的 `Allowed` 与 `RAllowed` | 单方向；前者限连接打开，后者不含异常结束 |
+| `HFClientRead.end_keeps_error` | 已确定的错误，不因连接结束而变成不完整的响应 | chunked 解码失败除外，§8 定为不完整 |
+| `HFServerRead.only_400`、`HFServerRead.faulty_closes`、`HFServerRead.suspect_closes` | 必须回答 400 的情形；长度无法确定时必须关闭；CL 与 TE 同时出现时，处理后必须关闭 | 第一条的例外是在看到错误之前已触及长度上限 |
+| `HFServerRead.server_says_ok`、`HFServerRead.server_exists` | 参考读取算法在任何输入上的判断都合法 | SHOULD 级；接收策略不接受冒号前的空白，并跳过开头的空行 |
+| `HFClientRead.client_reads`、`HFClientRead.client_agree`、`HFClientRead.client_allowed` | 客户端读出的响应与占用的字节；读法一致；与已有的 `RAllowed` 一致 | 判断满足 `ClientSays` |
+| `HFClientRead.client_faulty`、`HFClientRead.incomplete_stops`、`HFClientRead.byclose_lost` | 长度不合法时读不出响应并须关闭；不完整之后不再读取；异常结束的正文不能当作完整 | 见各定理 |
+| `HFAssoc.owner_spec`、`HFAssoc.no_owner` | 响应属于第一个没有最终响应的请求；没有未完成的请求时，字节都不是响应 | 读取满足 `Answers` |
+| `HFDuplex.trip_request`、`HFDuplex.trip_cut_request` | 请求完整到达时，服务器读出的就是客户端发送的；被截断时读不出请求 | 一次交换 `Trip` |
+| `HFDuplex.trip_source`、`HFDuplex.completed_source` | 接受、拒绝、等待、不回答就关闭四种情形下，客户端读出的响应都是服务器为本次请求所写的；交换完成时恰好是全部 | 见 `SentAs` |
+| `HFDuplex.trip_response`、`HFDuplex.cut_by_close` | 客户端读出的是所写响应的前若干条；以关闭定界的正文被截断而连接正常关闭时，无法察觉 | 前者不含后者的情形 |
+| `HFDuplex.trip_reuse`、`HFDuplex.trip_must_close`、`HFDuplex.trip_permission` | 两端都继续时，各自从对方下一条消息的开头读起；任何一方说过 `close` 时，两端都不继续；两端对是否允许复用的判断相同 | 交换已完成；以客户端实际读到的响应陈述 |
+| `HFAssoc.close_is_last` | 读到带 `close` 的响应后不再读取，中间响应也一样 | — |
+| `HFDuplex.trip_exists`、`HFDuplex.trip_full`、`HFDuplex.trip_completes` | 不论到达了多少，都有字节层面合法的执行；请求完整到达时有完整的交换；完整到达并被接受时，任何合法的响应序列都能送达 | 前两条为 SHOULD 级，见证是错误响应，不说明 RFC 9110 允许这样回答 |
+| `HFDuplex.direct_compliant`、`HFDuplex.compliant_sees` | HF-I-D 的直接往返是完整的合规交换；客户端读到的就是应用给出的回答 | 中间响应不带 `close`；其余见定理 |
+| `HFDuplexEx.hf_r1` | Host 为 `a%zz` 的请求只能被拒绝，回答 400；看到错误之前已触及长度上限时例外 | 具体字节 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

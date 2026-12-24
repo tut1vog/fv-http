@@ -211,6 +211,13 @@
 | `theories/HFVary.v` | HF88：字段何时一致 `field_eq`，选择的依据 `Basis`、`SelectedBy`，匹配 `Matches`，Vary 的义务 `VarySent`，交给缓存的结论 `vary_reuse` |
 | `theories/HFNegotiate.v` | HF81、HF89：偏好 `wishes`、合用 `MayFit` 与 `MustFit`、一次协商的裁决 `judge`、协商关系 `Negotiates` 与参考算法 `choose` |
 | `theories/HFNegotiated.v` | HF81、HF89、HF90：协商服务器 `negotiated` 与入口 `NegExchange`、往返 `negotiated_trip`、`trip_exists`，响应式协商 `reactive_trip`，415 `Refuses415` |
+| `theories/HFOctets.v` | HF91、HF93、HF95、HF97、HF98：一条消息占用的字节 `ReqOctets`、`RspOctets`、`ByClose`，分帧决策 `req_kind`、`rsp_kind`（[`hf-iii-a-v1.md`](hf-iii-a-v1.md)） |
+| `theories/HFWaits.v` | HF95、HF96：chunked 正文何时不必再等 `ChunksOver` |
+| `theories/HFServerRead.v` | HF92–HF94、HF96、HF97：连接方向的状态 `ending`，服务器的判断 `ServerSays` 与之后的连接 `ServerThen`，400 的义务 `Only400` |
+| `theories/HFClientRead.v` | HF92–HF94、HF96、HF98：客户端的判断 `ClientSays`、之后的连接 `ClientThen`、报告 `ClientTells` |
+| `theories/HFAssoc.v` | HF99：响应与请求的关联 `Answers`、`owner_spec`，无主的数据 `Unowned` |
+| `theories/HFDuplex.v` | HF96、HF100：双向单次交换 `Trip`，响应的任意严格写法 `Wrote`，响应来源 `trip_source`，连接复用 `trip_reuse`、`trip_must_close`，存在性 `trip_exists`、`trip_full`、`trip_completes`，合规交换 `Compliant` 与 `direct_compliant` |
+| `theories/HFDuplexEx.v` | HF91–HF100、HF-R1：具体字节上的回归用例 |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |
