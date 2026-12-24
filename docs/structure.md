@@ -477,6 +477,7 @@
 | `theories/HITarget.v` | `hnf` 的目标语义替换接口 `tsem`，对任意目标语义成立的两跳定理，临时实现的覆盖范围；见 `docs/sd-ii-c-v1.md` 第 1 节 |
 | `theories/H1Joint.v` | HTTP/1.1 请求响应联合执行：事件的字节区间、请求与响应的来源、由事件推出的实际归属与客户端队列的归属，字节级的请求与响应 R1，R7 的组成部分及其反例，第一版联合安全性质 `H1Integrity` 及其在合规执行域上的等价定理；见 `docs/sd-ii-d-v1.md` |
 | `theories/H1Exact.v` | SDII-F17：`H1Joint.R1Exact` 与 SD 1.0（`HopSI ∧ Exclusive`）在区间上的比较：前者蕴含后者，逆向不成立；相继读取上等价于 SD 1.0 加上最后一次读取完整，复用 `SCChar.aligned_iff`；见 `docs/sd-ii-d-v1.md` 第 3 节 |
+| `theories/SSOrigin.v` | SD-II-E：从后端处理职责定义的独立来源保证（`OriginSafe`、`UniqueSafe`、`IsoSafe`），SD 1.0 三种违反读法各自不违反它们的见证，读取器条件 `ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反的可靠性定理，以及 `R1Exact` 过强的见证；见 `docs/sd-ii-e-v1.md` |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
 | `theories/SDCore.v` | 任意有限链上的走私 `ChainSmuggling` 与 `ChainBoundary`、与 K3 和组合定理的关系、链级完整性加生命周期 `ChainIntegrityFull` 及两者互不蕴含的反例；见 `docs/smuggling-core-v1.md` |

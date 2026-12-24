@@ -12,6 +12,9 @@
 <!-- entry results-main 1276 -->
 - **HTTP 语义完整性 SD-II-D（SD231–SD240）：HTTP/1.1 请求响应联合安全性质。** 一条连接上请求与响应的联合执行 `H1Joint.jexec` 记录各事件在两条字节流中的区间；实际归属由事件推出（响应的写出 → 产生它的读取 → 那次读取的请求），客户端归属由它的待响应队列算出。请求与响应方向的字节级 R1 都已证明（`H1Joint.req_spans`、`H1Joint.resp_spans`）：读出的区间恰好是前 $k$ 个写出的区间。R7 由 R1req、R1resp、后端按读取次序回答、前端识别最终响应推出（`H1Joint.r7_of_parts`），每一项都可单独不成立（`j_swapped`、`j_interim_as_final`、`j_extra_read`、`j_after_switch`）。第一版联合安全性质 `H1Joint.H1Integrity`（可接纳的策略、R1req、R1resp、$R3^+_{\mathrm{live}}$、R6、R7）：在合规执行域的每次运行上，传输层的条款都成立（`H1Joint.h1_transport`），`H1Integrity` 成立当且仅当前端的检查在它自己的视图上作出并覆盖它转发的每个请求（`H1Joint.h1_integrity`），否则不成立（`H1Joint.h1_integrity_fails`）。中间响应与协议切换只在事件层。都是候选，不是冻结定义。见 [`sd-ii-d-v1.md`](sd-ii-d-v1.md)。
 
+<!-- entry results-main 1278 -->
+- **HTTP 语义完整性 SD-II-E（SD241–SD250）：SD 1.0 违反的独立安全意义。** 从后端的处理职责定义独立的请求来源保证 `SSOrigin.IsoSafe`（按序、原样处理发出的请求，只用处理的与发出的请求内容陈述）。对任意后端，SD 1.0 违反的三种读法（`Hidden`、`Overread`、`DupRead`）各有一个不违反该保证的执行（`SSOrigin.hidden_safe`、`SSOrigin.overread_safe`、`SSOrigin.dupread_safe`）；在只约束读取器的条件 `ConsHonest` 下，SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`），条件不能去掉（`SSOrigin.cons_needed`）；`R1Exact` 比该保证所需更强（`SSOrigin.early_stop`）。见 [`sd-ii-e-v1.md`](sd-ii-e-v1.md)。
+
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
 
@@ -24,8 +27,11 @@
 <!-- entry roadmap-done 2076 -->
 | HTTP 语义完整性 SD-II-D（SD231–SD240） | 首轮评审有条件通过，SDII-F17–F22 已整改（R1Exact 与 SD 1.0 的关系、R6 的量化范围、存在性见证、协议与策略拆分），保留为联合安全性质候选：HTTP/1.1 联合事件类型，请求与响应的来源关系，字节级的响应 R1，客户端队列与归属，中间响应、关闭与协议切换（事件层），由事件推出归属的 R7，固定策略的 $R3^+_{\mathrm{live}}$ 与 R6，`H1Integrity` 的定义与在合规执行域上的等价定理；`make check-sd-ii-d` | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) |
 
+<!-- entry roadmap-done 2078 -->
+| HTTP 语义完整性 SD-II-E（SD241–SD250） | 首轮完成，待交叉评审：SD 1.0 已有可靠性结论的审查，独立来源保证 `OriginSafe`、`UniqueSafe`、`IsoSafe`，三种违反读法的无条件反例与 `ConsHonest` 下的可靠性定理，观察对判定的影响，`R1Exact` 过强的见证，正常行为对照，SD 1.0 的裁决建议（限制并拆分，待评审） | `theories/SSOrigin.v`、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)、`evidence/sd-ii-e/` |
+
 <!-- entry roadmap-coverage 2595 -->
-| HTTP 语义完整性 SD-II-E 至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
+| HTTP 语义完整性 SD-II-F 至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
 
 <!-- entry limitations-scope 3550 -->
 - **HTTP 语义完整性（SD-II-A）**：覆盖状态是一人作出的研究判断，没有第二人复核；14 个 `GAP` 中 12 个是 `CANDIDATE`：安全违反已确认，但没有建立 SD 1.0 成立而违反发生的逐案例执行；PH-11 的确认是由已有定理拼成的论证，PH-42 的确认限于抽象执行层；PH-02、PH-22 中 SD 1.0 所需的提交没有确立；事实都取自 EVAL 已有的提取，没有读原文。每个 `CONDITIONAL` 都相对一个显式的观察约定（C-MAP）。引用的 SC-II、SC-III、HS-IV-C3-B 定理尚未合入。见 [`sd-ii-a-v1.md`](sd-ii-a-v1.md) 第 11 节。
@@ -39,11 +45,14 @@
 <!-- entry limitations-scope 3556 -->
 - **HTTP 语义完整性（SD-II-D）**：`H1Integrity` 的肯定结论是条件性的：在所列组件要求下，传输层的条款成立，前端的检查纪律（`R3int` 与 R6）是剩余条件；只有一条连接、两方、HTTP/1.1；字节模型中的响应都是最终响应，中间响应、协议切换与隧道只在事件层；后端按读取次序应答是执行域的一部分；HS 的 `ProtoExec` 与 HF 的请求语义没有接入；反例都是小的抽象执行，没有证明任何实现满足 `H1Integrity`。见 [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 9、10 节。 R6 对 `Q` 的每一种检查无条件量化，只适用于全局强制检查的策略；`R1Exact` 比 SD 1.0 多要求最后一次读取完整（`H1Exact.exact_iff`）；归属证明是按序服务器模型下的，`jexec` 没有跨序列的统一时序。
 
+<!-- entry limitations-scope 3558 -->
+- **HTTP 语义完整性（SD-II-E）**：独立保证只看请求内容与次序，内容相同的请求无法区分；`ConsHonest` 是充分条件，没有证明它最弱，也没有证明任何实现满足它（只证明了 `faithful_on` 推出它）；只在一跳、一条连接的 PAIR 执行与 `pi` 观察上；见证的后端是抽象函数；SD 1.0 的裁决是建议，未经评审。
+
 <!-- entry theorems-lines 3620 -->
 
-## HTTP 语义完整性 SD-II（SD-II-B 至 SD-II-D）
+## HTTP 语义完整性 SD-II（SD-II-B 至 SD-II-E）
 
-见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md)、[`sd-ii-c-v1.md`](sd-ii-c-v1.md)、[`sd-ii-d-v1.md`](sd-ii-d-v1.md)。都是候选规约上的结论，不是冻结定义。
+见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md)、[`sd-ii-c-v1.md`](sd-ii-c-v1.md)、[`sd-ii-d-v1.md`](sd-ii-d-v1.md)、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)。都是候选规约上的结论，不是冻结定义。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -60,12 +69,18 @@
 | `H1Joint.h1_transport`、`H1Joint.h1_integrity`、`H1Joint.h1_integrity_fails` | 合规执行域的每次运行上传输层条款成立；`H1Integrity` 当且仅当 `R3int` 与 R6 | `qw_ok_ctl`、RFC 解析配置、`answers_f`、`rfaithful`；一条 HTTP/1.1 连接 |
 | `H1Exact.r1exact_sd10`、`H1Exact.sd10_early`、`H1Exact.exact_iff` | `R1Exact` 蕴含 SD 1.0，逆向不成立；相继读取上 `R1Exact` 等价于 SD 1.0 加上最后一次读取完整 | 非空写出；`exact_iff` 要求写出递增、相继读取终点不减 |
 | `H1Joint.h1_exists_fail`、`H1Joint.sel_control`、`H1Joint.h1_split` | 域中一个前端不检查的成员使 `H1Integrity` 不成立；只执行适用检查的前端也不满足当前 R6；`H1Integrity` 拆成 `TransportIntegrity` 与 `PolicyIntegrity` | 具体运行 `u0`（一个 GET、RFC 后端、204 回答） |
+| `SSOrigin.hidden_safe`、`SSOrigin.overread_safe`、`SSOrigin.dupread_safe` | SD 1.0 违反的三种读法各自出现在一个按序原样处理发出请求（`IsoSafe`）的执行上 | 抽象后端，两个相同的 GET |
+| `SSOrigin.cons_sound`、`SSOrigin.cons_violation`、`SSOrigin.cons_needed` | 读取器满足 `ConsHonest` 时，`IsoSafe` 推出 SD 1.0 与最后一次读取完整，SD 1.0 违反就是 `IsoSafe` 违反；三个见证的后端都不满足该条件 | `ConsHonest W be`、写出属于 `W`；PAIR 执行与 `pi` |
+| `SSOrigin.early_stop` | `IsoSafe` 与 SD 1.0 成立而 `R1Exact` 不成立 | 抽象后端，一个 GET |
 
 <!-- entry architecture-relations 7150 -->
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 
 <!-- entry architecture-relations 7152 -->
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
+
+<!-- entry architecture-relations 7154 -->
+| SD 1.0 违反 → 独立来源保证（SD-II-E） | 条件性：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 更弱的读取器条件、实现满足 `ConsHonest` 的证明、R3/R6/R7 的可靠性（SD-II-F） |
 
 <!-- entry guide-paths 8600 -->
 
@@ -77,3 +92,4 @@
 2. [`sd-ii-b-v1.md`](sd-ii-b-v1.md)：SD-II-B 报告。第 1 节是规范依据，第 3 节是 R3 的规约，第 4 节是与 `RequestIntegrity` 的差异，第 5 节是 R7，第 6 节是逐单元适用性。
 3. [`sd-ii-c-v1.md`](sd-ii-c-v1.md)：SD-II-C 报告。第 1 节是固定的语义策略，第 2 节是解析出的请求上的 R3，第 3 节是改写与重新检查，第 4 节是响应方向，第 5 节是重新评价。
 4. [`sd-ii-d-v1.md`](sd-ii-d-v1.md)：SD-II-D 报告。第 0 节回答联合安全性质的问题，第 1 节是联合事件类型，第 3 节是字节级 R1，第 6 节是 R7 及其反例，第 8 节是 `H1Integrity` 与执行域，第 9 节是证明与未满足的条件。定理从 `theories/H1Joint.v` 的 `r7_of_parts` 读起，再读 `h1_transport`、`h1_integrity`。 第 11 节是 SDII-F17–F22 的整改记录；R1Exact 与 SD 1.0 的比较在 `theories/H1Exact.v`。
+5. [`sd-ii-e-v1.md`](sd-ii-e-v1.md)：SD-II-E 报告。第 0 节回答“SD 1.0 违反能让人确信什么”，第 2 节是独立保证，第 3 节是三种读法与 `ConsHonest` 下的可靠性定理，第 5 节是命题 C，第 7 节是裁决建议。定理从 `theories/SSOrigin.v` 的 `cons_sound` 读起，再读三个见证。

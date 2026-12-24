@@ -1,0 +1,25 @@
+{
+ "schema": "sd-ii-e-soundness/1",
+ "round": "SD-II-E",
+ "date": "2026-12-24",
+ "note": "SD241–SD250：SD 1.0 违反的独立安全意义。一人判断，没有第二人复核；见证的后端是字节上的抽象函数，没有在任何实现或真实环境中复现。",
+ "violation": "SCPair.SD10",
+ "observation": "HSDomain.pi",
+ "guarantees": [
+  {"id": "OriginSafe", "definition": "SSOrigin.OriginSafe"},
+  {"id": "UniqueSafe", "definition": "SSOrigin.UniqueSafe"},
+  {"id": "IsoSafe", "definition": "SSOrigin.IsoSafe", "theorems": ["SSOrigin.iso_pairx", "SSOrigin.iso_origin", "SSOrigin.iso_unique"]}
+ ],
+ "condition": {"id": "ConsHonest", "definition": "SSOrigin.ConsHonest", "theorems": ["SSOrigin.faithful_cons", "SSOrigin.cons_needed"]},
+ "readings": [
+  {"reading": "DAExternal.Hidden", "task": "SD243", "unconditional": "REFUTED", "witness": "SSOrigin.hidden_safe", "conditional": "HOLDS", "theorems": ["SSOrigin.cons_violation"]},
+  {"reading": "DAExternal.Overread", "task": "SD244", "unconditional": "REFUTED", "witness": "SSOrigin.overread_safe", "conditional": "HOLDS", "theorems": ["SSOrigin.cons_violation"]},
+  {"reading": "DAExternal.DupRead", "task": "SD245", "unconditional": "REFUTED", "witness": "SSOrigin.dupread_safe", "conditional": "HOLDS", "theorems": ["SSOrigin.cons_violation"]}
+ ],
+ "propositions": [
+  {"id": "A", "statement": "¬SD10 ⇒ ¬IsoSafe", "status": "CONDITIONAL", "condition": "ConsHonest", "theorems": ["SSOrigin.cons_sound", "SSOrigin.cons_violation", "SSOrigin.hidden_safe", "SSOrigin.overread_safe", "SSOrigin.dupread_safe"]},
+  {"id": "B", "statement": "FaithfulObservation ∧ ¬SD10(Obs e) ⇒ ¬IsoSafe", "status": "CONDITIONAL", "condition": "ConsHonest", "theorems": ["SSOrigin.overread_safe", "HSObs.keep_yes_observation_artifact"]},
+  {"id": "C", "statement": "∃e, IsoSafe ∧ SD10 ∧ ¬R1Exact", "status": "HOLDS", "theorems": ["SSOrigin.early_stop", "SSOrigin.cons_r1exact", "H1Exact.pi_r1exact"]}
+ ],
+ "ruling": {"proposal": "RESTRICT_SPLIT", "status": "PROPOSED", "note": "SD 1.0 保留为边界正确性性质；作为安全证据时附读取器的 ConsHonest；Exclusive 单独列出；R1Exact 不进入安全定义"}
+}
