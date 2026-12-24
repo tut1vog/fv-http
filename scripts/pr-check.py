@@ -110,6 +110,8 @@ GROUPS = {
         ("report", "python3 scripts/test_check_td_sigma.py", "tds_tests"),
         ("report", "python3 scripts/check_lr.py"),                       # docs/lr-v1.md
         ("report", "python3 scripts/test_check_lr.py", "lr_tests"),
+        ("report", "python3 scripts/check-sd-ii.py"),                    # docs/sd-ii-a-v1.md
+        ("report", "python3 scripts/test_check_sd_ii.py"),
         ("report", "python3 scripts/check-eb.py"),                       # docs/eb-v1.md
         ("report", "python3 scripts/test_check_eb.py", "jd_tests"),
         ("report", "python3 scripts/eb_pilot.py"),                       # docs/eb-ii-a-v1.md

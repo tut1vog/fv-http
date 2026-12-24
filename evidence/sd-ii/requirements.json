@@ -1,0 +1,864 @@
+{
+ "schema": "sd-ii-requirements/1",
+ "round": "SD-II-A",
+ "date": "2026-12-24",
+ "note": "SD206–SD208：从逐案例审查（coverage.json）归纳的安全要求、已有性质的登记与正常行为的自由度。安全要求只由 facts.confirmed 中来源直接陈述的违反事实与规范条文支持，不由任何候选 SD 的判定反推；每个维度的 cases 必须与 coverage.json 中各单元的 requirements 一致（scripts/check-sd-ii.py）。",
+ "requirement_statuses": {
+  "RETAINED": "保留",
+  "CANDIDATE": "保留为候选，依据不足以定为必需",
+  "MERGED": "并入 into 所列的要求",
+  "PARTLY_MERGED": "只有 merged_part 并入 into；open 所列的部分仍开放",
+  "PROVISIONAL_CAUSE": "暂列原因维度；它是否需要独立的安全义务仍开放（open）"
+ },
+ "requirements": [
+  {
+   "id": "R1",
+   "name": "消息边界完整性（含单跳字节来源）",
+   "status": "RETAINED",
+   "statement": "接收方提交的每条报文（请求或响应）都对应发送方本意发出的一条报文：起点相同、不越过其末尾；不同的提交不对应同一条报文。",
+   "directions": [
+    "request",
+    "response"
+   ],
+   "basis": {
+    "normative": [
+     "RFC 9112 §11.2（F-RFC-06）",
+     "RFC 9112 §9.3（F-RFC-01）"
+    ],
+    "definitional_fact": "F-000",
+    "note": "历史材料中 boundary 维为 yes 的请求方向现象全部落在这里；来源自己的失步定义（F-000：两方对每条报文在哪里结束达成一致）就是这一要求"
+   },
+   "absorbs": [
+    "R2"
+   ],
+   "cases": [
+    "PH-01",
+    "PH-02",
+    "PH-03",
+    "PH-04",
+    "PH-05",
+    "PH-06",
+    "PH-07",
+    "PH-08",
+    "PH-09",
+    "PH-18",
+    "PH-19",
+    "PH-20",
+    "PH-21",
+    "PH-22",
+    "PH-23",
+    "PH-32",
+    "PH-33",
+    "PH-34",
+    "PH-35",
+    "PH-36",
+    "PH-37",
+    "PH-38",
+    "PH-39",
+    "PH-40",
+    "PH-41",
+    "PH-43",
+    "PH-44",
+    "PH-46"
+   ],
+   "sd10": "SD 1.0 是这一要求在请求方向上的定义（¬HopSI 对应 Q-CROSS，¬Exclusive 是身份唯一性扩展）。响应方向没有冻结实例"
+  },
+  {
+   "id": "R2",
+   "name": "消息来源完整性",
+   "status": "PARTLY_MERGED",
+   "into": [
+    "R1"
+   ],
+   "merged_part": "单跳字节来源：一跳上每条读方报文的字节来自唯一的一条写方报文",
+   "open": "OQ-2",
+   "why": "历史材料中数目维为 yes 的请求方向现象（PH-01、03、04、05、07、08、09、22、23、33）都同时 boundary 维为 yes；唯一不同时成立的是响应方向的 PH-43，而 EB-II-B 已把它的 Q-CROSS 改为未决。数学上数量由边界推出（SCChar.three_dims），SD 1.0 就是按字节归属的单射来源（SCChar.sd10_srcby）。所以单跳的字节来源并入 R1。端到端来源（经过转发、重试、转换后，每条提交来自哪一条原始提交，是否只提交一次）不由单跳边界推出，仍然开放：端到端的重复提交（代理重试，EV 的 CTL-DA78-8 与 ES 的 LogicalAMO）没有历史案例，登记为开放问题 OQ-2",
+   "refs": [
+    "SCChar.three_dims",
+    "SCChar.sd10_srcby",
+    "SCCore.ri_srcby"
+   ],
+   "cases": []
+  },
+  {
+   "id": "R3",
+   "name": "消息语义完整性（端到端）",
+   "status": "RETAINED",
+   "statement": "接收方据以作出安全决定的语义（方法、请求目标及其组成、字段表、头部与内容的分界、内容）与原始发送方提交的报文在声明的规范化策略下一致；经过协议转换时以原始提交为参照，不以上一跳为参照。",
+   "aspects": {
+    "R3-T": "请求目标：主机（Host、:authority、绝对形式）、路径与查询的分隔、规范化、路径参数",
+    "R3-F": "字段表：字段名与字段边界、续行、伪字段、转换时的字段映射",
+    "R3-B": "头部与内容的分界、内容及其格式"
+   },
+   "directions": [
+    "request",
+    "response"
+   ],
+   "basis": {
+    "normative": [
+     "RFC 9110 §5.5（字段值不得含 CR、LF）",
+     "RFC 9112 §3.2.2（绝对形式与 Host）",
+     "RFC 9112 §5.2（obs-fold，F-RFC-03）",
+     "RFC 9113 第 8 节（HTTP 语义在 HTTP/2 中的表达）"
+    ],
+    "note": "独立依据是 GAP 单元中来源直接陈述的后果：缓存投毒（F-213、F-216、F-193、F-188、F-223）、访问控制绕过（F-206、F-043）、认证绕过与 IP 伪造（F-090）、内部字段被改写或回显（F-045、F-036）、过滤器漏检（F-252）"
+   },
+   "absorbs": [
+    "R4"
+   ],
+   "cases": [
+    "PH-10",
+    "PH-13",
+    "PH-14",
+    "PH-15",
+    "PH-16",
+    "PH-17",
+    "PH-24",
+    "PH-25",
+    "PH-26",
+    "PH-27",
+    "PH-28",
+    "PH-29",
+    "PH-30",
+    "PH-31",
+    "PH-38",
+    "PH-46",
+    "PH-53",
+    "PH-54"
+   ],
+   "boundary_cases": [
+    "PH-17",
+    "PH-27",
+    "PH-38",
+    "PH-53"
+   ],
+   "sd10": "SD 1.0 不观察这一维度（A-CARRIER）。已有的定义中，RequestIntegrity 的 CommitSemIntegrity 子句在给定策略后表达它（见 properties）",
+   "scope_ruling": "OQ-3"
+  },
+  {
+   "id": "R4",
+   "name": "协议转换完整性",
+   "status": "MERGED",
+   "into": [
+    "R3",
+    "R1"
+   ],
+   "why": "PH-19–31 的每个转换现象，要么在转换后的 HTTP/1.1 一跳上是 R1 违反（PH-19–23），要么相对原始提交是 R3 违反（PH-24–31）；没有一个现象需要「转换」作为独立的违反种类。需要保留的是参照点：R3 以原始提交为准（端到端），这与 RequestIntegrity 以原始提交 c0 为参照、SDTrans.E2EOrigin 沿源映射回到原始提交的设计一致。所以转换作为 R3、R1 的语义保持义务处理",
+   "refs": [
+    "SDAudit.RequestIntegrity",
+    "SDTrans.E2EOrigin"
+   ],
+   "cases": []
+  },
+  {
+   "id": "R5",
+   "name": "消息生命周期完整性",
+   "status": "PROVISIONAL_CAUSE",
+   "open": "OQ-5",
+   "role": "CAUSE",
+   "why": "PH-06、08、18、33、40 中的生命周期事件（超时后响应而保留连接、缓存命中时跳过读取、提前响应、把中间响应当作最终响应）在已登记的材料中都是原因，记录到的危害经由 R1 或 R7 实现。反过来，正常行为 PH-50、PH-51 与 RFC 9112 §9.3（F-RFC-01）要求生命周期的自由度：可以先响应，可以关闭并丢弃剩余字节。生命周期与完整性在数学上互不蕴含（SDCore.ci3_not_life、life_not_ci3），这说明它是另一个维度，但不构成安全依据。送达完整性（SDGeneric.Complete，SC-O13、HS-O22）没有历史案例，登记为开放问题 OQ-1。历史材料没有证明生命周期必须是独立的要求，也没有证明其他性质能完全保证它，所以只是暂列原因维度，保留它成为安全义务的可能（OQ-5）",
+   "refs": [
+    "SDCore.ci3_not_life",
+    "SDCore.life_not_ci3",
+    "SDGeneric.Complete"
+   ],
+   "cases": [
+    "PH-08",
+    "PH-18",
+    "PH-33"
+   ]
+  },
+  {
+   "id": "R6",
+   "name": "请求上下文独立性",
+   "status": "CANDIDATE",
+   "strength": "SINGLE_SOURCE",
+   "statement": "中间节点对一条请求作出的安全决定（校验、路由）只依据这条请求自己的语义，不沿用同一连接上其他请求的语义。",
+   "directions": [
+    "request"
+   ],
+   "basis": {
+    "normative": [],
+    "note": "PH-11 的 F-049（先发允许的请求，再在同一连接上访问内部站点）。PH-12 形态相同但后果未确认。只有一个来源家族（PortSwigger），规范中没有直接条文；保留它是因为它不能归入 R3：两方对每条请求的解析可以完全一致，违反在于决定依据了哪一条请求。TwoHop.first_request_validation_bypass 给出了边界一致而违反发生的执行"
+   },
+   "cases": [
+    "PH-11",
+    "PH-12"
+   ],
+   "sd10": "SD 1.0 不观察（A-CARRIER）；RequestIntegrity 也不表达，因为它比较的是读方视图与原始提交，不比较中间节点的决定依据"
+  },
+  {
+   "id": "R7",
+   "name": "响应归属完整性",
+   "status": "RETAINED",
+   "statement": "同一连接上第 i 个最终响应属于第 i 个请求，并交给发出该请求的客户端；中间响应不当作最终响应。",
+   "directions": [
+    "response"
+   ],
+   "basis": {
+    "normative": [
+     "RFC 9112 §9.3.2（流水线请求的响应按收到请求的顺序发送）",
+     "RFC 9110 §15.2（1xx 中间响应）"
+    ],
+    "note": "PH-42（F-249）在边界都可以一致时违反归属，是独立依据；PH-09、23、39、40 的归属违反是边界违反的后果"
+   },
+   "cases": [
+    "PH-09",
+    "PH-23",
+    "PH-39",
+    "PH-40",
+    "PH-41",
+    "PH-42",
+    "PH-43",
+    "PH-44"
+   ],
+   "sd10": "请求方向的 SD 1.0 不表达；已有的响应配对性质 RPairs.rpair_gen 在组合模型中给出第 i 个响应与第 i 个请求的对应"
+  }
+ ],
+ "open": [
+  {
+   "id": "OQ-1",
+   "question": "送达完整性（每条写方报文都被读方取出，SDGeneric.Complete）是否构成安全要求",
+   "status": "NO_HISTORICAL_BASIS",
+   "note": "SC-III 证明 SD 1.0 在 π 上只允许最后一次读取提前结束（SCChar.sd10_aligned）。历史材料中已登记的对应现象是合法关闭 PH-51，但提前结束不都是合法关闭，合法与否要有独立依据；没有一个现象报告这一差别造成了安全后果。所以「边界完整」与「完整读取」的数学区别本轮不升级为安全要求"
+  },
+  {
+   "id": "OQ-2",
+   "question": "端到端来源：每条最终提交来自哪一条原始提交，同一逻辑请求是否会被提交两次；是否构成安全要求",
+   "status": "NO_HISTORICAL_BASIS",
+   "note": "EV 的 CTL-DA78-8 是构造的情形，不是历史案例"
+  },
+  {
+   "id": "OQ-4",
+   "question": "已读取、已解析但未提交的内容（OL-2）是否须有归属要求：要么属于某条提交，要么随连接终止一起丢弃",
+   "status": "HISTORICAL_BASIS_UNCLEAR",
+   "note": "PH-08、PH-18、PH-33 的危害经由随后的提交实现。PH-22 可能是反例：后续请求被当作内容而从未处理，来源没有确认前一条请求已提交。合法关闭 PH-51 在观察上与未提交相同，但合法性要有独立依据；与 OQ-1 一起交给 SD-II-B",
+   "cases": [
+    "PH-22"
+   ]
+  },
+  {
+   "id": "OQ-3",
+   "question": "R3 是否延伸到内容的媒体类型解析与服务器到应用的接口",
+   "status": "RULED",
+   "cases": [
+    "PH-17",
+    "PH-27",
+    "PH-38",
+    "PH-53"
+   ],
+   "ruling": {
+    "by": "研究负责人，PR #620 交叉评审（2026-12-24）",
+    "decision": "四个案例全部留在研究范围内，但限定 fv-http 承担的语义责任",
+    "boundary": {
+     "PH-17": "HTTP 声明的内容类型及安全相关的内容解释契约",
+     "PH-27": "HTTP 请求目标及 scheme 的语义保持",
+     "PH-38": "HTTP 服务器向应用交付的内容与声明的消息语义",
+     "PH-53": "HTTP 请求目标解释与缓存资源身份的一致性"
+    },
+    "principle": "当 HTTP 组件依据某种消息语义作出安全相关决定时，该决定所依赖的语义必须与后续组件实际使用的语义相容",
+    "limits": "不要求 HF 形式化全部媒体类型、应用框架和业务逻辑；应用侧的解释函数及其契约可以作为明确的外部参数或假设"
+   }
+  },
+  {
+   "id": "OQ-5",
+   "question": "生命周期（R5）是否需要独立的安全义务，还是可以由其他性质完全保证",
+   "status": "OPEN",
+   "note": "两个方向都没有证明。PH-22 的黑洞（后续请求从未被处理）是需要重看的材料"
+  }
+ ],
+ "properties": [
+  {
+   "id": "P-HOPSI",
+   "refs": [
+    "SDTrans.HopSI",
+    "SDGeneric.StructIntegrity"
+   ],
+   "guarantees": [
+    "R1"
+   ],
+   "domain": "任意载体上的一跳",
+   "not_guaranteed": [
+    "唯一性",
+    "R3",
+    "R6",
+    "R7"
+   ],
+   "cases": [],
+   "note": "¬HopSI 与 Q-CROSS 等价（DAExternal.core_readings）；有外部文献的条件对应（O2.1）"
+  },
+  {
+   "id": "P-EXCL",
+   "refs": [
+    "SDGeneric.Exclusive"
+   ],
+   "guarantees": [
+    "R1"
+   ],
+   "domain": "任意载体上的一跳",
+   "not_guaranteed": [
+    "来源存在性",
+    "R3"
+   ],
+   "cases": [],
+   "note": "身份唯一性扩展（DupRead），没有外部文献支持；历史材料中没有只违反它的现象"
+  },
+  {
+   "id": "P-SD10",
+   "refs": [
+    "SDAudit.BoundaryViolation",
+    "SDCore.ChainSmuggling",
+    "SDConsolidate.h1_msg_boundary"
+   ],
+   "guarantees": [
+    "R1"
+   ],
+   "domain": "请求方向；H1、H2、H3 跳与有限链",
+   "not_guaranteed": [
+    "R3（SDConsolidate.corruption_strict）",
+    "R6",
+    "R7",
+    "响应方向",
+    "送达完整性（A-CLOSE）"
+   ],
+   "cases": [
+    "PH-01",
+    "PH-02",
+    "PH-03",
+    "PH-04",
+    "PH-05",
+    "PH-06",
+    "PH-07",
+    "PH-08",
+    "PH-09",
+    "PH-18",
+    "PH-19",
+    "PH-20",
+    "PH-21",
+    "PH-22",
+    "PH-23",
+    "PH-32",
+    "PH-33",
+    "PH-34",
+    "PH-35",
+    "PH-36",
+    "PH-37",
+    "PH-38",
+    "PH-39",
+    "PH-40",
+    "PH-41",
+    "PH-43",
+    "PH-44",
+    "PH-46"
+   ],
+   "note": "冻结基线"
+  },
+  {
+   "id": "P-RI",
+   "refs": [
+    "SDAudit.RequestIntegrity",
+    "SDConsolidate.ri_general",
+    "SCInt.ri_pair_iff",
+    "SCCore.ri_srcby",
+    "SCCore.sdh2_ri"
+   ],
+   "guarantees": [
+    "R1",
+    "R3"
+   ],
+   "domain": "请求方向、有写方参考报文的成员：PAIR 上等于 SD 1.0 ∧ SD_pair（ri_pair_iff），MH2 上由成员的 SD 推出（sdh2_ri）；MBRW、MTIME 未做，MRFC、MPS、MRESP 不适用",
+   "not_guaranteed": [
+    "R6",
+    "R7",
+    "响应方向",
+    "送达完整性"
+   ],
+   "cases": [
+    "PH-10",
+    "PH-13",
+    "PH-14",
+    "PH-15",
+    "PH-16",
+    "PH-17",
+    "PH-24",
+    "PH-25",
+    "PH-26",
+    "PH-27",
+    "PH-28",
+    "PH-29",
+    "PH-30",
+    "PH-31",
+    "PH-38",
+    "PH-46",
+    "PH-53",
+    "PH-54"
+   ],
+   "note": "R3 的覆盖取决于内容观察与策略：PAIR 实例的内容是 qw_view（方法、目标、正文，不含头字段），所以 PH-10、13、30 一类字段现象不在 PAIR 实例内；MH2 实例的策略是整条请求的 req_sim，含头字段"
+  },
+  {
+   "id": "P-SDPAIR",
+   "refs": [
+    "TSCand.SD_pair"
+   ],
+   "guarantees": [
+    "R3"
+   ],
+   "domain": "PAIR 系统（MPAIR、MDEV）",
+   "not_guaranteed": [
+    "一般 PAIR 空间上的 R1（SCPair.sdpair_not_sd10）",
+    "头字段",
+    "R6",
+    "R7"
+   ],
+   "cases": [],
+   "note": "读方视图是转发视图的前缀；合规 MDEV 上严格强于 SD 1.0（SCDev.mdev_reverse_fails）"
+  },
+  {
+   "id": "P-NOEXCESS",
+   "refs": [
+    "SCCount.NoExcess",
+    "SCCount.common_necessary",
+    "SCRead.mexcess_bv"
+   ],
+   "guarantees": [
+    "R1"
+   ],
+   "domain": "有写方参考数的成员",
+   "not_guaranteed": [
+    "来源、边界、内容"
+   ],
+   "cases": [],
+   "note": "只是共同必要结论，用于快速否定，不用于保证"
+  },
+  {
+   "id": "P-SRCBY",
+   "refs": [
+    "SCChar.SrcBy",
+    "SCChar.srcby_count",
+    "SCChar.sd10_srcby"
+   ],
+   "guarantees": [
+    "R1"
+   ],
+   "domain": "一次执行",
+   "not_guaranteed": [
+    "视图级来源不推出顺序（srcby_not_order）"
+   ],
+   "cases": [],
+   "note": "NoExcess、SD 1.0、视图来源是同一族的三个成员"
+  },
+  {
+   "id": "P-CSI",
+   "refs": [
+    "SDSemPolicy.CommitSemIntegrity",
+    "SDAudit.integrity_si"
+   ],
+   "guarantees": [
+    "R3"
+   ],
+   "domain": "链（原始 hop、最终 hop、源映射、策略）",
+   "not_guaranteed": [
+    "数量（SCCore.csi_not_count）"
+   ],
+   "cases": [
+    "PH-10",
+    "PH-13",
+    "PH-14",
+    "PH-15",
+    "PH-16",
+    "PH-17",
+    "PH-24",
+    "PH-25",
+    "PH-26",
+    "PH-27",
+    "PH-28",
+    "PH-29",
+    "PH-30",
+    "PH-31",
+    "PH-38",
+    "PH-46",
+    "PH-53",
+    "PH-54"
+   ],
+   "note": "推出 HopSI，不是纯内容性质；要与唯一性条款一起用"
+  },
+  {
+   "id": "P-CIFULL",
+   "refs": [
+    "SDCore.ChainIntegrityFull",
+    "SDChainInt.ChainIntegrity3",
+    "SDCore.ChainLife3"
+   ],
+   "guarantees": [
+    "R1",
+    "R3",
+    "R5"
+   ],
+   "domain": "三跳链",
+   "not_guaranteed": [
+    "R6",
+    "R7"
+   ],
+   "cases": [],
+   "note": "生命周期要另加 ChainLife3（ci3_not_life）"
+  },
+  {
+   "id": "P-QEND",
+   "refs": [
+    "JDDomain.QEnd",
+    "TSCand.SD_t1"
+   ],
+   "guarantees": [
+    "R1"
+   ],
+   "domain": "研究域 D1（一条 HTTP/1.1 连接，请求方向）",
+   "not_guaranteed": [
+    "R3",
+    "R6",
+    "R7"
+   ],
+   "cases": [],
+   "note": "Q-END 把合法的提前响应并关闭判为不同（JDCarrier.sd_verdict_not_end）；它衡量解释差异，不能无条件当作安全要求（见 F-CLOSE）"
+  },
+  {
+   "id": "P-TDSIGMA",
+   "refs": [
+    "TSCand.SD_rfc",
+    "TSCand.SD_ps",
+    "TSCand.SD_brw",
+    "TSCand.SD_time",
+    "TSCand.SD_h2",
+    "TSCand.SD_tdb"
+   ],
+   "guarantees": [
+    "R1"
+   ],
+   "domain": "各成员自己的系统形状",
+   "not_guaranteed": [
+    "R3（SD_pair 之外）",
+    "R6",
+    "R7"
+   ],
+   "cases": [],
+   "note": "TD-Σ 成员的局部安全谓词；保证都在边界一侧，前提见各成员的安全定理（rfc_safe、brw_safe、time_safe、h2_safe）"
+  },
+  {
+   "id": "P-RESP",
+   "refs": [
+    "TSCand.SD_resp",
+    "TSCand.resp_safe",
+    "RSer.no_response_splitting_through_proxy"
+   ],
+   "guarantees": [
+    "R1"
+   ],
+   "domain": "响应方向，经序列化闸门的代理",
+   "not_guaranteed": [
+    "R7（队列投毒的见证没有接入）"
+   ],
+   "cases": [
+    "PH-39",
+    "PH-40",
+    "PH-43",
+    "PH-44",
+    "PH-46"
+   ],
+   "note": "LRSigma.constant_members：MRESP 的安全谓词在全部 Profile 上成立，不区分历史现象"
+  },
+  {
+   "id": "P-RPAIR",
+   "refs": [
+    "RPairs.rpair_gen"
+   ],
+   "guarantees": [
+    "R7"
+   ],
+   "domain": "请求方向的配对定理成立的组合",
+   "not_guaranteed": [
+    "请求方向不成立时的归属"
+   ],
+   "cases": [
+    "PH-09",
+    "PH-23",
+    "PH-39",
+    "PH-40",
+    "PH-41",
+    "PH-42",
+    "PH-43",
+    "PH-44"
+   ],
+   "note": ""
+  },
+  {
+   "id": "P-KEY",
+   "refs": [
+    "CacheKey.KeySound",
+    "CacheKey.key_sound_origin"
+   ],
+   "guarantees": [
+    "R3"
+   ],
+   "domain": "一个缓存与源站；源站按所读的目标、Host 与字段回答",
+   "not_guaranteed": [
+    "其他组件的目标解释"
+   ],
+   "cases": [
+    "PH-13",
+    "PH-14",
+    "PH-16",
+    "PH-31",
+    "PH-53"
+   ],
+   "note": "缓存键可靠就是 R3-T 在缓存上的形式；nginx、HAProxy 的键有见证（ngx_key_host_poison、ngx_uri_key_poison）"
+  },
+  {
+   "id": "P-FIELDS",
+   "refs": [
+    "TwoHop.two_hop_no_hv",
+    "TwoHop.pair_hosts"
+   ],
+   "guarantees": [
+    "R3"
+   ],
+   "domain": "HTTP/1.1 两跳，前端重新序列化",
+   "not_guaranteed": [
+    "HTTP/2 降级",
+    "不重新序列化的前端"
+   ],
+   "cases": [
+    "PH-10",
+    "PH-13",
+    "PH-30"
+   ],
+   "note": "字段表与 Host 的逐条对应：R3-F、R3-T 在两跳上的形式"
+  },
+  {
+   "id": "P-ROUTE",
+   "refs": [
+    "DowngradeAgree.route_agree_h2",
+    "DowngradeAgree.trans_agree_h2"
+   ],
+   "guarantees": [
+    "R3"
+   ],
+   "domain": "按 RFC 翻译的 HTTP/2 降级",
+   "not_guaranteed": [
+    "不合规的翻译器"
+   ],
+   "cases": [
+    "PH-29",
+    "PH-25",
+    "PH-26"
+   ],
+   "note": "转换时路由一致：R3 以原始提交为参照的一个实例"
+  },
+  {
+   "id": "P-ES",
+   "refs": [
+    "ESFinal.es_final"
+   ],
+   "guarantees": [
+    "R5"
+   ],
+   "domain": "异步转发、连接池、重试的执行语义，在合同记录下",
+   "not_guaranteed": [
+    "R3",
+    "R6"
+   ],
+   "cases": [],
+   "note": "每个流至多一次最终交付；与 OQ-2 有关"
+  }
+ ],
+ "controls": [
+  {
+   "id": "F-PIPE",
+   "name": "合法流水线",
+   "units": [
+    "PH-49"
+   ],
+   "sources": {
+    "supported": [
+     "F-031",
+     "F-RFC-07（RFC 9112 §9.3.2）",
+     "EV CTL-02"
+    ],
+    "proposed": []
+   },
+   "freedom": "同一连接上不等响应就发送多条请求；多个响应连在一起",
+   "must_not_forbid": {
+    "R1": "边界要求按报文比较，不按到达时机",
+    "R7": "要求按顺序，不要求一问一答"
+   }
+  },
+  {
+   "id": "F-EARLY",
+   "name": "提前响应",
+   "units": [
+    "PH-50"
+   ],
+   "sources": {
+    "supported": [
+     "F-068",
+     "F-RFC-01（RFC 9112 §9.3）"
+    ],
+    "proposed": []
+   },
+   "freedom": "服务器在内容到达前作出响应，只要随后读完内容或关闭连接",
+   "must_not_forbid": {
+    "R1": "SD 1.0 不看响应时机",
+    "R5": "生命周期性质不得把「先响应」本身当作违反（R5 目前暂列原因维度，见 OQ-5）"
+   }
+  },
+  {
+   "id": "F-CLOSE",
+   "name": "合法关闭连接",
+   "units": [
+    "PH-51"
+   ],
+   "sources": {
+    "supported": [
+     "F-069",
+     "F-166",
+     "F-167",
+     "F-RFC-01",
+     "F-RFC-08（RFC 9112 §9.6）",
+     "EV CTL-01、CTL-03"
+    ],
+    "proposed": []
+   },
+   "freedom": "出错或响应后关闭连接，丢弃剩余字节；不处理 close 之后的流水线请求",
+   "must_not_forbid": {
+    "R1": "SD 1.0 允许最后一次读取提前结束（A-CLOSE），这一自由度必须保留",
+    "Q-END": "Q-END 会把它判为不同，所以不能直接作为安全要求",
+    "OQ-1": "送达完整性若成为要求，必须对关闭作例外"
+   }
+  },
+  {
+   "id": "F-NORM",
+   "name": "合法规范化与改写",
+   "units": [
+    "PH-52"
+   ],
+   "sources": {
+    "supported": [
+     "F-RFC-03（RFC 9112 §5.2 obs-fold）",
+     "F-RFC-02（RFC 9112 §2.2 单独 LF）",
+     "EV CTL-04、CTL-05"
+    ],
+    "proposed": []
+   },
+   "freedom": "入口用自己的字段或重新编码的内容替换有歧义的写法后转发；把 obs-fold 换成 SP",
+   "must_not_forbid": {
+    "R3": "必须按声明的规范化策略比较（Preserve 或 req_sim 一类），不能要求逐字节相同；SDConsolidate.norm_not_sem 说明规范化保持与字段语义保持互不蕴含，策略要写明取哪一种"
+   }
+  },
+  {
+   "id": "F-CONV",
+   "name": "合法协议转换",
+   "units": [],
+   "sources": {
+    "supported": [
+     "RFC 9113 第 8 节"
+    ],
+    "proposed": [
+     "按 DATA 长度重写 Content-Length、去掉连接专用字段、合并 Cookie 字段之类的翻译不违反 R3"
+    ]
+   },
+   "freedom": "HTTP/2 到 HTTP/1.1 的翻译改变字节表示",
+   "must_not_forbid": {
+    "R3": "以原始提交的语义为参照，不以字节为参照"
+   }
+  },
+  {
+   "id": "F-INTERIM",
+   "name": "合法的中间响应与最终响应",
+   "units": [],
+   "sources": {
+    "supported": [
+     "RFC 9110 §15.2"
+    ],
+    "proposed": [
+     "一个请求先得到一个或多个 1xx，再得到一个最终响应，不违反 R7"
+    ]
+   },
+   "freedom": "一个请求对应多个响应头部块",
+   "must_not_forbid": {
+    "R7": "归属按最终响应计数"
+   }
+  },
+  {
+   "id": "F-REJECT",
+   "name": "合法的请求拒绝与处理终止",
+   "units": [],
+   "sources": {
+    "supported": [
+     "F-RFC-04（RFC 9112 §6.1）",
+     "F-RFC-05（RFC 9112 §6.3）",
+     "EV CTL-06、CTL-07"
+    ],
+    "proposed": [
+     "接收方拒绝请求时没有读出的请求，不违反 R1、R3"
+    ]
+   },
+   "freedom": "回 400 并关闭连接；只按 Transfer-Encoding 处理并关闭",
+   "must_not_forbid": {
+    "R1": "拒绝不产生读方报文",
+    "R3": "被拒绝的请求不需要语义一致"
+   }
+  }
+ ],
+ "observation_limits": [
+  {
+   "id": "OL-1",
+   "from": "HS-IV-C2-R（#613，已合入）",
+   "refs": [
+    "HSObs.keep_yes_observation_artifact",
+    "HSObs.opi_bad_sound",
+    "HSObs.skip_unclaimed"
+   ],
+   "fact": "按上一条提交的终点重建下一条提交的起点（kpi）时，同一个执行被判为 ¬HopSI；用执行自己给出的足迹（opi）观察，它满足 HopSI 与 Exclusive。放弃的字节被消费，却不归入任何读方报文",
+   "kind": "FALSE_VIOLATION",
+   "consequence": "SD 1.0 的判定依赖观察映射。本轮所有 CONDITIONAL 都带 C-MAP；把观察约定写成判定的一部分，而不是把重建出来的起点当作事实。消费、归属与完整是三件事",
+   "cases": [
+    "PH-01",
+    "PH-02",
+    "PH-03",
+    "PH-04",
+    "PH-05",
+    "PH-06",
+    "PH-07",
+    "PH-08",
+    "PH-09",
+    "PH-18",
+    "PH-19",
+    "PH-20",
+    "PH-21",
+    "PH-22",
+    "PH-23",
+    "PH-32",
+    "PH-33"
+   ],
+   "legal_termination": "放弃本身可以是合法的处理终止（F-REJECT、F-CLOSE），所以不能把「有字节未归属」直接当作违反"
+  },
+  {
+   "id": "OL-2",
+   "from": "HS-IV-C3-B（#619，未合入）",
+   "refs": [
+    "HSObl.hs_abnormal_end"
+   ],
+   "fact": "一个规范执行读取了 66 个字节并解析出头部，却没有提交，读方观察为空（hr = []）；它满足 SD 1.0 的无走私性质，但这不保证已读取内容的完整归属",
+   "kind": "UNOBSERVED_READ",
+   "consequence": "只在提交上取读方报文的观察看不到「已读取、已解析、未提交」的请求。PH-08、PH-33 中超时时已读的半个请求，PH-18 中命中时已读的头部，都处在这个位置：本轮能识别它们，是因为剩余字节随后作为新请求提交（C-HIDDEN），不是因为观察到了未提交的部分。PH-22 中前一条请求是否提交没有确认，可能正落在这一局限中",
+   "cases": [
+    "PH-06",
+    "PH-08",
+    "PH-18",
+    "PH-22",
+    "PH-33",
+    "PH-50",
+    "PH-51"
+   ],
+   "legal_termination": "没有提交、没有违反 SD 1.0、合法终止是三个命题（coverage.json 的 commit_propositions）。异常关闭可以完全合法（PH-51、F-CLOSE、F-REJECT），新定义要区分合法终止与应当保证的语义一致性，不能要求每条已读请求都被处理"
+  }
+ ]
+}
