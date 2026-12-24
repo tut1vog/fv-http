@@ -23,7 +23,7 @@ It never reads evidence/eb/: a reference into that directory is an error.
 
 With --report it prints a summary of the registries.
 """
-import json, os, re, sys
+import functools, json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td-sigma"
@@ -73,6 +73,41 @@ def read(p):
         return f.read()
 
 
+# The tests call check() hundreds of times on the same sources.  What is
+# derived from a text is kept per text, never per file name: a file that
+# changes, or a test that replaces read(), is seen.
+cached = functools.lru_cache(maxsize=None)
+
+
+@cached
+def without_comments(t):
+    return re.sub(r"\(\*.*?\*\)", "", t, flags=re.S)
+
+
+@cached
+def top_level(t):
+    """t without its nested modules."""
+    return re.sub(r"^\s*Module\s+(?!Type\b)(\w+)\b[^.]*\.\s*$.*?^\s*End\s+\1\s*\.", "", t, flags=re.S | re.M)
+
+
+@cached
+def declares(t, kinds, name):
+    return re.search(rf"\b({kinds})\s+{re.escape(name)}\b", t) is not None
+
+
+@cached
+def imports_of(t):
+    first = [x.split(".")[0] for x in re.findall(r"^\s*Import\s+([A-Z][\w.]*)\s*\.", t, re.M)]
+    rest = [y for x in re.findall(r"From FvHttp Require (?:Import |Export )?([^.]*)\.", t) for y in x.split()]
+    return tuple(first + rest)
+
+
+@cached
+def body_of(t, name):
+    b = re.search(rf"^\s*(?:Definition|Fixpoint|Inductive|Record|Let)\s+{re.escape(name)}\b(.*?)\.\s*$", t, re.M | re.S)
+    return b[1] if b else None
+
+
 KINDS = "Theorem|Lemma|Corollary|Proposition|Definition|Fixpoint|Record|Inductive|Example|Class"
 THMS = "Theorem|Lemma|Corollary|Proposition"
 REF = re.compile(r"([A-Z]\w*)\.(?:([A-Z]\w*)\.)?(\w+)")
@@ -105,7 +140,7 @@ def scope(m, sub):
         return None
     t = read(p)
     if sub is None:
-        return re.sub(r"^\s*Module\s+(?!Type\b)(\w+)\b[^.]*\.\s*$.*?^\s*End\s+\1\s*\.", "", t, flags=re.S | re.M)
+        return top_level(t)
     b = re.search(rf"^\s*Module\s+{re.escape(sub)}\b[^.]*\.\s*$(.*?)^\s*End\s+{re.escape(sub)}\s*\.", t, re.S | re.M)
     return b.group(1) if b else None
 
@@ -115,7 +150,7 @@ def declared(r, kinds):
     if not m:
         return False
     t = scope(m[1], m[2])
-    return t is not None and re.search(rf"\b({kinds})\s+{re.escape(m[3])}\b", t) is not None
+    return t is not None and declares(t, kinds, m[3])
 
 
 def known(r):
@@ -1511,21 +1546,15 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
     def ctxt(m):
         if m not in ctext:
             p = f"theories/{m}.v"
-            ctext[m] = re.sub(r"\(\*.*?\*\)", "", read(p), flags=re.S) if os.path.isfile(os.path.join(REPO, p)) else None
+            ctext[m] = without_comments(read(p)) if os.path.isfile(os.path.join(REPO, p)) else None
         return ctext[m]
 
     def cimports(m):
-        t = ctxt(m) or ""
-        first = [x.split(".")[0] for x in re.findall(r"^\s*Import\s+([A-Z][\w.]*)\s*\.", t, re.M)]
-        rest = [y for x in re.findall(r"From FvHttp Require (?:Import |Export )?([^.]*)\.", t) for y in x.split()]
-        return first + rest
+        return list(imports_of(ctxt(m) or ""))
 
     def cbody(m, n):
         t = ctxt(m)
-        if t is None:
-            return None
-        b = re.search(rf"^\s*(?:Definition|Fixpoint|Inductive|Record|Let)\s+{re.escape(n)}\b(.*?)\.\s*$", t, re.M | re.S)
-        return b[1] if b else None
+        return None if t is None else body_of(t, n)
 
     seenc, todo = set(), [tuple(r.split(".")[0::len(r.split(".")) - 1]) for r in cl.get("roots", [])]
     while todo:

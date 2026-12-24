@@ -15,12 +15,16 @@ On GitHub every failing command fails the run.  Here a failing `report` command
 command (the compiler, the axioms, the freezes, the proof audits, the checkers'
 own tests) fails the run.
 
-Two kinds of command do not always run here (--full and GitHub run them):
+Two kinds of command do not always run here (--full runs them):
   - the checkers' own tests, when no file they test changed since origin/main
     (scripts/ci-scope.py);
   - the audits in AUDIT, when none of their inputs (scripts/audit-cache.py)
     changed since origin/main, or when this machine already passed them for
     the same inputs (ledger in $XDG_CACHE_HOME/fv-http).
+On GitHub the same tests, and the audits in INCREMENTAL, are left out when
+their inputs are those of --verified, a commit of main that passed every check
+(scripts/verified-base.py).  Without one, and in the manual and release
+runs, everything runs.
 
 One command at a time, the largest taking about 9.5 GB; the checkers' own
 tests, which are small, side by side.
@@ -31,8 +35,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # (level, command[, when]).  when: "base" = compares with main, so not in a
 # full run; "branch" = also not on a landing, whose commit has the generated
-# text; "ar_tests", "vst_tests" = locally only if that scope of
-# scripts/ci-scope.py changed.
+# text; "*_tests" = only if that scope of scripts/ci-scope.py changed (a
+# command without a scope always runs).
 FULL_EVENTS = ("schedule", "workflow_dispatch", "release")
 GROUPS = {
     # reads the sources and the history only: under a minute, no build, so CI
@@ -53,6 +57,7 @@ GROUPS = {
         ("block", "python3 scripts/test_pr_check.py"),
         ("block", "python3 scripts/test_ci_scope.py"),
         ("block", "python3 scripts/test_land.py"),
+        ("block", "python3 scripts/test_verified_base.py"),
         ("block", "python3 scripts/hs-imports.py --self-test"),           # docs/hs-v1.md (HS-F04)
     ],
     # regression corpus (extracted parser)
@@ -90,19 +95,19 @@ GROUPS = {
     "records": [
         ("report", "python3 scripts/check-readme-theorems.py"),          # statements quoted in the documents
         ("report", "python3 scripts/check-ev.py"),                       # docs/ev-protocol.md
-        ("report", "python3 scripts/test_check_ev.py"),
+        ("report", "python3 scripts/test_check_ev.py", "ev_tests"),
         ("report", "python3 scripts/check-jd.py"),                       # docs/jd-v1.md
         ("report", "python3 scripts/jd_c1.py"),                          # docs/jd-c1-eval-v1.md
-        ("report", "python3 scripts/test_jd_c1.py"),
+        ("report", "python3 scripts/test_jd_c1.py", "jd_tests"),
         ("report", "python3 scripts/check-jdc.py"),                      # docs/jd-c-v1.md
-        ("report", "python3 scripts/test_check_jdc.py"),                 # docs/jdc-final-v1.md (JDC-F17)
+        ("report", "python3 scripts/test_check_jdc.py", "jd_tests"),                 # docs/jdc-final-v1.md (JDC-F17)
         ("report", "python3 scripts/check-td.py"),                       # docs/td-v1.md
-        ("report", "python3 scripts/test_check_td.py"),
+        ("report", "python3 scripts/test_check_td.py", "td_tests"),
         ("report", "python3 scripts/check-td.py --measure"),             # docs/td-ii-a-v1.md, TJ-1
         ("report", "python3 scripts/check-td-sigma.py"),                 # docs/td-sigma-v1.md
-        ("report", "python3 scripts/test_check_td_sigma.py"),
+        ("report", "python3 scripts/test_check_td_sigma.py", "tds_tests"),
         ("report", "python3 scripts/check_lr.py"),                       # docs/lr-v1.md
-        ("report", "python3 scripts/test_check_lr.py"),
+        ("report", "python3 scripts/test_check_lr.py", "lr_tests"),
         ("report", "python3 scripts/check-sd-ii.py"),                    # docs/sd-ii-a-v1.md
         ("report", "python3 scripts/test_check_sd_ii.py"),
         ("report", "python3 scripts/check-sd-ii-b.py"),                  # docs/sd-ii-b-v1.md
@@ -116,15 +121,15 @@ GROUPS = {
         ("report", "python3 scripts/check-sd-ii-f.py"),                  # docs/sd-ii-f-v1.md
         ("report", "python3 scripts/test_check_sd_ii_f.py"),
         ("report", "python3 scripts/check-eb.py"),                       # docs/eb-v1.md
-        ("report", "python3 scripts/test_check_eb.py"),
+        ("report", "python3 scripts/test_check_eb.py", "jd_tests"),
         ("report", "python3 scripts/eb_pilot.py"),                       # docs/eb-ii-a-v1.md
-        ("report", "python3 scripts/test_eb_pilot.py"),
+        ("report", "python3 scripts/test_eb_pilot.py", "jd_tests"),
         ("report", "python3 scripts/eb_protocol.py"),                    # docs/eb-ii-b-v1.md
-        ("report", "python3 scripts/test_eb_protocol.py"),
+        ("report", "python3 scripts/test_eb_protocol.py", "jd_tests"),
         ("report", "python3 scripts/eb_freeze.py"),                      # docs/eb-ii-c1-v1.md
-        ("report", "python3 scripts/test_eb_freeze.py"),
-        ("report", "python3 scripts/test_jd_eval.py"),
-        ("report", "python3 scripts/test_check_jd.py"),             # the projection of the records (JD-F14)
+        ("report", "python3 scripts/test_eb_freeze.py", "jd_tests"),
+        ("report", "python3 scripts/test_jd_eval.py", "jd_tests"),
+        ("report", "python3 scripts/test_check_jd.py", "jd_tests"),             # the projection of the records (JD-F14)
         ("report", "bash scripts/pc-accept.sh"),                         # docs/pc-method.md PC130
         ("report", "python3 scripts/ar-check.py"),                       # docs/asset-registry.md, ar-ii.md, ar-iii.md, ar-iv.md
         ("report", "python3 scripts/ar-graph.py check"),
@@ -136,8 +141,10 @@ GROUPS = {
         ("report", "python3 scripts/ar-ci.py check"),                    # CI evidence against the GitHub API
         ("report", "python3 scripts/impl-deps-term.py"),                 # docs/assurance-closure.md
         ("report", "python3 scripts/ev-term-deps.py --check"),           # docs/ev-v5.md (EV-F08)
-        ("report", "python3 scripts/ar-collect.py --check"),             # Check, Print Assumptions, rocqchk
     ],
+    # the registry's statements asked from Rocq again: Check, Print
+    # Assumptions, rocqchk (about 8 minutes, most of it one rocqchk)
+    "collect": [("report", "python3 scripts/ar-collect.py --check")],
 }
 
 # Around the groups that read the generated text of the documents: it is made
@@ -155,6 +162,7 @@ PARALLEL = {"self-tests"}
 # AUDIT_LEDGER itself; the rest of that script always runs.
 AUDIT = {"python3 scripts/check-vacuous.py": "vacuous", "python3 scripts/ar-collect.py --check": "ar",
          "scripts/pes-audit.sh": "pes"}
+INCREMENTAL = {"ar"}            # those left out on GitHub too, when --verified has the same inputs
 
 
 def load(name, file):
@@ -214,12 +222,12 @@ def plan(group, event, scope=None):
         w = when[0] if when else None
         if w in ("base", "branch") and event in FULL_EVENTS or w == "branch" and event == "landing":
             continue
-        skip = w in ("ar_tests", "vst_tests") and not event and scope is not None and not scope[w]
+        skip = scope is not None and not scope.get(w, True)
         out.append((level, cmd, "nothing it tests changed" if skip else None))
     return out
 
 
-def run(groups, event, base, env=None, root=REPO, call=None, full=False):
+def run(groups, event, base, env=None, root=REPO, call=None, full=False, verified=""):
     """Runs every command, whatever fails.  Returns (blocking failures, reported failures)."""
     env = dict(os.environ if env is None else env)
     if {"axioms", "lines-1", "lines-2"} <= set(groups):
@@ -229,8 +237,10 @@ def run(groups, event, base, env=None, root=REPO, call=None, full=False):
                            **({"stdout": subprocess.PIPE, "stderr": subprocess.STDOUT} if quiet else {}))
         return (p.returncode, p.stdout) if quiet else p.returncode
     local = not event and not full
-    changed = changed_files(root, base) if local else None
-    scope = load("ci_scope", "ci-scope.py").scope("pull_request", None if changed is None else sorted(changed), root) if local else None
+    since = base if local else verified if event and event not in FULL_EVENTS and not full else ""
+    changed = changed_files(root, since) if since else None
+    scope = load("ci_scope", "ci-scope.py").scope("pull_request", None if changed is None else sorted(changed), root) if since else None
+    same = "no input changed since " + ("origin/main" if local else since[:12])
     bad, rep = [], []
 
     def done(level, shown, rc, t):
@@ -255,11 +265,13 @@ def run(groups, event, base, env=None, root=REPO, call=None, full=False):
                     if name == "pes":
                         e = dict(env, AUDIT_SKIP="pes")
                     else:
-                        skip = "no input changed since origin/main"
+                        skip = same
                 else:
                     e = {**env, **ledger_env(root)}
                     if name != "pes":
                         cmd = f"python3 scripts/audit-cache.py run {name} --ledger {shlex.quote(e['AUDIT_LEDGER'])} --mode reuse --record -- {cmd}"
+            elif name in INCREMENTAL and since and unchanged(name, changed, root):
+                skip = same
             if skip:
                 print(f"== [{g}] {shown}: skipped, {skip}", flush=True)
                 continue
@@ -302,6 +314,7 @@ def main(argv=None):
     ap.add_argument("--full", action="store_true", help="skip and reuse nothing")
     ap.add_argument("--event", default="", help="the GitHub event (CI)")
     ap.add_argument("--base", default="", help="the base commit (default: where HEAD left origin/main)")
+    ap.add_argument("--verified", default="", help="a commit that passed every check (CI: scripts/verified-base.py)")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args(argv)
     if a.list:
@@ -323,7 +336,7 @@ def main(argv=None):
     groups = a.groups or list(GROUPS)
     head = (git(REPO, "rev-parse", "--short=12", "HEAD") or "").strip()
     dirty = "" if a.event or not (git(REPO, "status", "--porcelain") or "").strip() else " with uncommitted changes"
-    bad, rep = run(groups, a.event, base or "origin/main", full=a.full)
+    bad, rep = run(groups, a.event, base or "origin/main", full=a.full, verified=a.verified)
     lines = [f"- FAILED: `{c}`" for c in bad] + [f"- reported, fails on GitHub: `{c}`" for c in rep]
     if not bad:
         lines.append(f"pr-check: {'all' if not a.groups else ' '.join(groups)} passed at {head}{dirty} (main {base[:12]})")

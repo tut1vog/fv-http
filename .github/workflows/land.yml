@@ -61,6 +61,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      statuses: read
     with:
       event: landing
       ref: ${{ needs.candidate.outputs.sha }}
@@ -77,6 +78,7 @@ jobs:
     permissions:
       contents: write
       actions: write
+      statuses: write
     env:
       SHA: ${{ needs.candidate.outputs.sha }}
       BASE: ${{ needs.candidate.outputs.base }}
@@ -89,6 +91,11 @@ jobs:
         run: |
           git push origin "$SHA:refs/heads/main" || {
             echo "::error::main moved by hand during the checks: land again"; exit 1; }
+      - name: Mark it as checked (scripts/verified-base.py)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state=success -f context=checks -f target_url="$RUN" --silent
       - name: Start main's own run (VST, e2e/nginx, validation)
         env:
           GH_TOKEN: ${{ github.token }}

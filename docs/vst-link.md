@@ -21,7 +21,7 @@
 
 ## 2. 构建（VL00）
 
-`implementations/nginx/tools/build-e2e.sh`。在 CI 中它是增量计划的一个目标 `e2e/nginx`（[`ci.md`](ci.md)）：输入指纹覆盖它读到的每个文件，只有输入变了才在 `e2e-unit` 中重建，否则复用 main 上可信运行对同一组输入的结果；汇总任务 `nginx-e2e` 核对结果与公理并写入账本；每日定时运行从头构建。
+`implementations/nginx/tools/build-e2e.sh`。在 CI 中它是增量计划的一个目标 `e2e/nginx`（[`ci.md`](ci.md)）：输入指纹覆盖它读到的每个文件，只有输入变了才在 `e2e-unit` 中重建，否则复用 main 上可信运行对同一组输入的结果；汇总任务 `nginx-e2e` 核对结果与公理并写入账本；手动全量运行从头构建。
 
 1. 按 `implementations/nginx/e2e/closure.txt` 复制主定理一侧的源文件（`theories/` 的 168 个、`bridge/` 的 14 个）与全部 `model/` 文件。唯一的改动是把 Rocq 9.2 起才有的关键字 `Abbreviation` 写回 9.1 的 `Notation`（同一个缩写语法）。复制后的文件哈希写入 `_build/e2e/staged.sha256`。`check-e2e.py --closure`（`build` 任务）核对 `closure.txt` 恰是 `e2e/*.v` 传递需要的文件。
 2. 每个单元按 `units.tsv` 复制，与 `build-unit.sh` 相同的文件、相同的 sha256 核对、相同的 clightgen（`create_request` 单元用 x86_64-linux 的 clightgen），只是不带 `model/` 文件，并挂在各自的逻辑前缀 `NginxFV.<Tag>` 下（`e2e/units.txt`）。这样各单元可以同时加载：同名文件（每个单元都有自己的 `VerifLib`、`Verif_header` 等）是不同的库，而所有单元看到的是同一个 `NginxFV.Spec*`。
