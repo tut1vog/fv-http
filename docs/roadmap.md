@@ -269,7 +269,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HF-II-C（HF61–HF70） | RFC 9110 §8：表示、媒体类型、字符集、内容编码、语言、位置、长度、验证器、multipart、逐条追溯 | [`hf-ii-c-v1.md`](hf-ii-c-v1.md) |
 | HTTP 协议形式化 HF-II-D（HF71–HF80） | RFC 9110 §10、§11：Expect、From、Referer、User-Agent、TE、Allow、Location、Retry-After、Server、认证文法与各角色的认证义务、逐条追溯 | [`hf-ii-d-v1.md`](hf-ii-d-v1.md) |
 | HTTP 协议形式化 HF-II-E（HF81–HF90） | RFC 9110 §12：主动与响应式协商、权重、四个偏好字段、Vary、协商后的各种响应、完整往返、逐条追溯 | [`hf-ii-e-v1.md`](hf-ii-e-v1.md) |
-| HTTP 协议形式化 HF-III-A（HF91–HF100） | RFC 9112 的消息分帧、错误处理、不完整消息、响应关联与双向单次交换。后续：HF-III-B（增量读取与流式传输） | [`hf-iii-a-v1.md`](hf-iii-a-v1.md) |
+| HTTP 协议形式化 HF-III-A（HF91–HF100） | RFC 9112 的消息分帧、错误处理、不完整消息、响应关联与双向单次交换 | [`hf-iii-a-v1.md`](hf-iii-a-v1.md) |
+| HTTP 协议形式化 HF-III-B（HF101–HF110） | RFC 9112 §6–§8：增量解码、部分到达的消息、分批交付、分批发送、分帧方式的选择。后续：HF-III-C（持久连接与连接的生命周期） | [`hf-iii-b-v1.md`](hf-iii-b-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

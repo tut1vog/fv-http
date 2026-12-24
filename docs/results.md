@@ -150,6 +150,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **HTTP 协议形式化 HF-II-E（HF81–HF90）。** 内容协商（RFC 9110 §12）。服务器怎样选择表示是关系 `HFNegotiate.Negotiates`，允许忽略字段、回答 406 或把选择交给客户端；参考算法在 SHOULD 级满足它（`HFNegotiate.choose_ok`）。四个偏好字段的每份合法文字恰有一种读法（`HFAccept.accept_read`、`HFAccept.prefs_read`）。RFC 对权重留有余地时，服务器在一次协商中使用同一个裁决，按固定的裁决，选择「没有合用的表示」合法，当且仅当没有合用的可用表示（`HFNegotiate.by_406`；服务器仍可忽略偏好，不必回答 406）。在直接往返中，服务器认为合用的表示，客户端按收到的字段判断也可以合用（`HFNegotiated.negotiated_trip`）；这样的往返总是存在（`HFNegotiated.trip_exists`，前提见报告）。Vary 说明选择的依据：请求与存储的响应在所列字段上一致时，服务器作出同样的选择（`HFVary.vary_reuse`、`HFNegotiated.negotiated_reuse`），供后续的缓存阶段直接引用。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
 
 - **HTTP 协议形式化 HF-III-A（HF91–HF100）。** HTTP/1.1 的消息分帧与一次交换的双向字节执行（RFC 9112），是里程碑 HF-M1-H1 的第一阶段。一条消息恰好占用输入的一个前缀，不同接收方在同一位置切开（`HFOctets.req_octets`、`HFServerRead.server_agree`、`HFClientRead.client_agree`）；接收方何时可以接受、拒绝或等待，出错后连接怎样处理，由 `HFServerRead.ServerSays` 与 `HFClientRead.ClientSays` 等关系规定。响应属于第一个还没有最终响应的请求（`HFAssoc.owner_spec`）。连接在任意字节处中断时，客户端读出的总是服务器为这个请求所写响应的前若干条；服务器等待或不回答就关闭时，客户端读不出响应（`HFDuplex.trip_source`）。以关闭定界的正文被截断时无法察觉（`HFDuplex.cut_by_close`）。字节层面合法的执行总是存在（`HFDuplex.trip_exists`）；HF-I-D 的直接往返在列明的条件下是完整的合规交换（`HFDuplex.direct_compliant`）。见 [`hf-iii-a-v1.md`](hf-iii-a-v1.md)。
+
+- **HTTP 协议形式化 HF-III-B（HF101–HF110）。** 增量读取与流式传输（RFC 9112 §6–§8）。头部收齐并通过检查之后，接收方可以交付已到达的正文；不论字节怎样切分、之后到达什么，交付的总是最终正文的开头（`HFGiven.req_course`、`HFGiven.rsp_course`）。发送方可以在不知道长度时分批发送，每一步都能继续写成完整的合法消息（`HFSend.rsp_sent_can_end`）；提前停止时，以 chunked 或 Content-Length 分帧的消息不会被当作完整（`HFSend.rsp_sent_stopped`）。在一次交换中，任一方交付的数据都属于对方发送的同一条消息（`HFFlow.flow_request`、`HFFlow.flow_response`）。逐批判断的参考算法与拿到全部输入后的一次性读取总是给出同样的结果（`HFIncr.feed_once`、`HFIncr.client_feed_once`）；任意合法的服务器读出请求时也是如此，提前拒绝时有两个明确的条件（`HFIncr.serving_once`）。见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -320,6 +322,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HF81–HF90（HF-II-E）：权重、Accept、Accept-Charset、Accept-Encoding、Accept-Language 的读写与有效权重；协商关系与参考算法；RFC 4647 的 Lookup；Vary 的生成与选择依据；200、206、300、304、406 与协商的组合；从偏好到所得表示的直接往返；响应式协商；415 与 Accept-Encoding。全部不含公理。
 
 - HF91–HF100（HF-III-A）：请求与响应占用的字节；分帧决策与读取关系一致；服务器与客户端的接受、拒绝、等待与不完整，以及之后的连接；400 与关闭的义务；响应与请求的关联；双向单次交换的存在性，与 HF-I-D 直接往返的联系；HF-R1 的复核。全部不含公理。
+
+- HF101–HF110（HF-III-B）：chunked、Content-Length 与关闭定界的正文部分到达时可以交付的数据，及其最大值；分批到达与分批交付；分批发送、结束与提前停止；发送方选择分帧方式的规则；与双向交换 `Trip` 的组合。全部不含公理。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

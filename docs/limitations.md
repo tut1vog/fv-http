@@ -240,6 +240,8 @@
 - **HTTP 协议形式化（HF-II-E）**：服务器有哪些表示、考虑哪些字段、怎样排序，都是应用的选择；语言范围的过滤方案是参数，给出基本过滤，查找另有完整的关系，没有扩展过滤。协商的往返只覆盖直接连接的 GET 与 HEAD。清单的格式是外部事实。Vary 只说明选择的依据；已有的 `Cache.vary_match` 是保守匹配，RFC 9111 §4.1 的完整匹配与缓存的存储、复用、验证归 HF-IV；有意不列入 Vary 的字段，缓存无从得知。`Refuses415` 没有并入 `Exchange`。实现语义接受而 HF 读不出的一类输入登记为覆盖差异 HF-R1，已在 HF-III-A 复核：HF 的定义一致，不需要修改。解释决定列为 HF-Q46 到 HF-Q52。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
 
 - **HTTP 协议形式化（HF-III-A）**：`Trip` 是一次交换，输入是已到达的字节。增量读取与流式交付归 HF-III-B，多次交换归 HF-III-C、HF-III-D，提前响应与 100 (Continue) 的时序归 HF-III-E，代理归 HF-III-F。以关闭定界的正文被截断而连接正常关闭时，客户端无法察觉，这是协议本身的限制。`Spec.Allowed` 与 `RAllowed` 在少数情形比 RFC 宽松，没有改动，由 `ServerSays` 与 `ClientSays` 补上，两者不等价。字节执行可以实现，不等于完整协议交换可以实现，后者是 `Compliant`。解释决定列为 HF-Q53 到 HF-Q56。见 [`hf-iii-a-v1.md`](hf-iii-a-v1.md)。
+
+- **HTTP 协议形式化（HF-III-B）**：没有描述缓冲区、超时与两个方向上字节的先后；提前响应归 HF-III-E，中间组件的流式转发归 HF-III-F。已交付的数据可能属于一条最终被拒绝或不完整的消息，应用必须能够放弃。chunked 以外的传输编码没有增量解码。增量与一次性读取的等价限于一条消息。解释决定列为 HF-Q57、HF-Q58。见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md)。
 <!-- END entry limitations-scope -->
 
 ## 6. 文档
