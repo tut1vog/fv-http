@@ -129,10 +129,10 @@
  ],
  "uncovered": [
   "合法改写不在联合执行域内",
-  "OriginEv、OriginEvD 未桥接（SD-II-K）",
+  "OriginEv、OriginEvD 未桥接（暂缓）",
   "有实际关闭行为的非空 SH1 运行",
   "多跳、多来源、乱序回答、HTTP/2",
-  "HF #649 的双向执行关系（SD-II-K）"
+  "HF #649 的双向执行关系（暂缓）"
  ],
  "reusable_lemmas": [
   {
@@ -174,5 +174,6 @@
   "four_without_bind": "不再作为完整联合安全候选",
   "sh1_h1": "HS 正式可复用结果，连同完整前提与适用域",
   "freeze": "暂不冻结为 SD 2.0"
- }
+ },
+ "next_stage": "SD-II-K：历史安全语义对应（SD306–SD315）"
 }
