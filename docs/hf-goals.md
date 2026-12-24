@@ -61,7 +61,7 @@ HF-M1-H1 由 HF-III 完成：
 | HF-III-A | HF91–HF100 | 消息与双向执行基础（[`hf-iii-a-v1.md`](hf-iii-a-v1.md)） |
 | HF-III-B | HF101–HF110 | 增量读取与流式传输（[`hf-iii-b-v1.md`](hf-iii-b-v1.md)） |
 | HF-III-C | HF111–HF120 | 持久连接与连接的生命周期（[`hf-iii-c-v1.md`](hf-iii-c-v1.md)） |
-| HF-III-D | HF121–HF130 | 多个请求与响应的关联 |
+| HF-III-D | HF121–HF130 | 多个请求与响应的关联（[`hf-iii-d-v1.md`](hf-iii-d-v1.md)） |
 | HF-III-E | HF131–HF140 | Expect 与提前响应 |
 | HF-III-F | HF141–HF150 | 代理执行与合法改写 |
 | HF-III-G | HF151–HF160 | CONNECT、Upgrade 与隧道 |

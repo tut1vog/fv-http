@@ -1,0 +1,124 @@
+# HTTP 协议形式化 HF-III-D（HF121–HF130）：多个请求与响应的关联
+
+HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。本阶段属于里程碑 HF-M1-H1，接在 [`hf-iii-c-v1.md`](hf-iii-c-v1.md) 之后，对应 RFC 9112 §9.3.1、§9.3.2 与 §9.2：一条连接上有多个请求时，每条响应属于哪个请求，客户端与服务器在流水线中各自可以做什么。
+
+新增三个 Rocq 文件，共 65 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2025 -->共 2025 条，全部不含公理。
+
+| 文件 | 任务 | 内容 |
+| --- | --- | --- |
+| `theories/HFMulti.v` | HF121–HF124 | 两端组成的连接上，客户端读出的第 i 组响应就是服务器为第 i 个请求写出的那一组 |
+| `theories/HFPipe.v` | HF125–HF128 | 流水线：服务器的并行处理，客户端的发送节奏，连接失败后的重试 |
+| `theories/HFMultiEx.v` | HF121–HF128 | 具体字节上的回归用例与模型内见证 |
+
+HF129 是对 HF-III-B、HF-III-C 评审意见的同步（见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md) §6.1 与 [`hf-iii-c-v1.md`](hf-iii-c-v1.md) §0.1），HF130 是本报告与入口文档。
+
+## 0. 结论
+
+1. **响应按位置关联，并且两端一致。** 在一次连接运行中，客户端读出的每条响应 `(i, r')`，都对应服务器为第 i 项写出的某条响应 `r`，二者在 HF-III-A 的意义上相同（`SentAs`：状态码、原因短语、字段、正文开头一致）。对已经得到最终响应的每个请求，客户端读出的那一组恰好是服务器为它写出的整组，按次序逐条对应，包括其中的 1xx（`conn_responses`）。
+2. **定理有两个前提，都写在陈述里。**
+   - `Steady`：服务器回答的项数不超过客户端已经开始发送的请求数。它排除了一种情形：客户端还没有发送请求时，服务器对空闲连接写出 408 之类的响应。这种响应不属于任何请求，客户端的读法见第 4 节。
+   - `Framings`：服务器拒绝的每一项，其响应按照客户端那个请求的方法是否为 HEAD 来分帧。服务器读到请求行时总是如此（`HFDuplex.refused_method`）；只有在请求行还没有读完就拒绝时，服务器不知道方法，这个前提才可能不成立。见第 3 节与 HF-Q62。
+3. **证明的方法是两端共同的不变式。** 每一步之后，客户端尚未读取的字节恰好是服务器为当前请求写出的剩余响应，接着是之后各请求的完整响应（`MInv`、`Ahead`、`Later`）。服务器的每一步（`server_step`）与客户端的每一步（`client_step`）都保持它；客户端永远不会拒绝服务器写出的响应（`no_refuse`、`no_refuse_close`）。
+4. **服务器可以并行处理，但只限于安全方法。** 处理次序是应用一侧的事件序列 `Schedule`；第 j 个请求在更早的第 i 个处理完之前开始，只有两者的方法都安全时才允许（`MayProcess`）。一次只处理一个、按次序处理总是允许的（`serial_may`）；全是安全方法时任何次序都允许（`safe_may`）；不安全的方法总是单独处理（`unsafe_alone`）。响应在线上的次序与处理次序无关，总是请求到达的次序（`HFServerConn.server_replies`）。
+5. **客户端的发送节奏。** 为重试失败连接上未回答的请求而新开的连接上，第二个请求要等第一个的最终响应（MUST NOT，`retried_second`）；在 SHOULD 级，用户代理在一个方法不幂等的请求得到最终响应之前不继续发送，除非它能发现并恢复部分失败（`no_pipe_after_unsafe`）。不使用流水线总是满足这些规则（`serial_pace`），满足规则的运行仍是 HF-III-C 的客户端运行（`prun_krun`），所以 HF-III-C 与本阶段的全部结论适用。
+6. **重试。** 连接在收到全部响应之前关闭时，未回答的请求恰好是仍在等待的请求（`HFClientConn.client_waits`）。客户端只重试这些请求中允许自动重试的（RFC 9110 §9.2.2，`HFClient.MayRetry`），在 SHOULD 级重试其中每一个（`RetryPlan`）；方法为 POST 的请求只有在客户端知道其语义幂等或它从未被应用时才能重试（`retry_post`）。
+
+关系对 RFC 文字的忠实性不是定理，依据是第 6 节的追溯与评审。
+
+## 1. 盘点
+
+| 内容 | 已有定义 | 本阶段的处理 |
+| --- | --- | --- |
+| 两端组成的连接 | `HFConn.JStep`、`JRun` | 直接使用；`Steady` 是附加了前提的运行 |
+| 服务器写出的响应 | `HFServerConn.s_said`、`server_replies`、`HFDuplex.Wrote` | 直接使用 |
+| 客户端读出的响应 | `HFClientConn.c_got`、`c_owner` | 直接使用；`got_of i` 取出属于第 i 个请求的那些 |
+| 单条响应的读取 | `HFDuplex.front_read`、`cut_read` | 直接使用，组合成 `read_case` |
+| 请求方向的对应 | `HFConn.conn_requests`、`conn_split` | 直接使用，`group_client` 由它得到 |
+| 请求次序的单向保证 | `HFAssoc.owner_spec` | 不变；本阶段给出两端的逐条对应 |
+| 安全、幂等 | `HFMethod.classify`、`c_safe`、`c_idempotent` | 直接使用 |
+| 自动重试 | `HFClient.MayRetry` | 直接使用 |
+| 安全方法的应用语义 | `HFTurn.turn_safe` | 作为并行处理规则的依据；处理次序本身不改变协议字节，没有在这里组合 |
+| 并行处理、发送节奏 | RFC 层没有 | 新增 `MayProcess`、`Pace`、`PStep`、`RetryPlan` |
+
+## 2. 三个问题
+
+### 2.1 合法性：满足规约的生成结果是否符合对应的文法和语义？
+
+- 服务器写出的响应被客户端读出时，读到的就是写出的那一条，不会被拒绝（`no_refuse`），也不会错位（`conn_responses`）。
+- 满足节奏规则的客户端写出的字节仍是若干条严格文法的请求依次相接（`prun_krun` 与 `HFClientConn.client_texts`）。
+
+### 2.2 充分性：RFC 允许的重要行为是否都能在规约中表达？
+
+| RFC 允许的行为 | 规约中的位置 |
+| --- | --- |
+| 不等响应就发送下一个请求 | `K_start`；`conn_responses` 对任意交错成立 |
+| 一个请求有多条 1xx 响应 | `got_of i` 是一组响应；`conn_responses` 逐条对应 |
+| 服务器先读完多个请求再依次回答 | `W_take` 与 `W_answer` 独立；`server_step` 处理两者 |
+| 安全方法的请求并行或乱序处理 | `MayProcess`、`safe_may`、回归 `gets_any_order` |
+| 能够恢复部分失败的用户代理在不幂等的请求之后继续发送 | `Pace` 的 `recovers`、回归 `post_recovers` |
+| 不重试，或者只重试一部分（MUST 级） | `RetryPlan` 在 SHOULD 级才要求全部 |
+
+### 2.3 可组合性：本轮义务与已有协议定义能否同时满足？
+
+- 规则都由「不使用流水线」满足：`serial_may`、`serial_pace`。
+- 节奏规则只限制 `K_start` 的时机，满足它的运行是 `KRun`（`prun_krun`），因此 HF-III-C 的关闭义务、等待中的请求与本阶段的响应对应同时成立。
+- 并行处理只涉及应用一侧的事件，服务器写出的字节不变，所以与 `server_replies` 的响应次序不冲突。
+
+## 3. 模型内见证：按错误方法分帧的拒绝（HF-Q62）
+
+服务器在读完请求行之前拒绝时，不知道请求的方法，按 HF-III-A 的 `AnswersFor` 把响应分帧为既不是 HEAD 也不是 CONNECT 的请求。回归 `blind_head` 给出具体字节：一条 414 响应带 `Content-Length: 38`，正文恰好是一条完整的 200 响应。
+
+| 读法 | 结果 |
+| --- | --- |
+| 按 GET 读（服务器的分帧） | 一条 414，正文 38 字节，没有剩余（`blind_get`） |
+| 按 HEAD 读（客户端发送的方法） | 一条没有正文的 414，剩下的 38 字节是一条完整的 200 响应，按下一个请求的方法读出（`blind_head`） |
+| 414 带 `close` 时按 HEAD 读 | 客户端关闭连接，剩余字节不再读取（`blind_close_stops`） |
+
+也就是说，客户端会把服务器拒绝时附带的正文当作下一个请求的响应。这需要三个条件同时成立：客户端在流水线中发送了 HEAD；服务器在读到 HEAD 之前就拒绝；拒绝的响应带正文、并且没有写 `close`。第三个条件只在 MUST 级允许：服务器拒绝时不知道请求的结束位置，必须停止（HF-III-C 的 `E_adrift`），而 §9.6 要求它在 SHOULD 级把 `close` 写在最后一条响应中（`HFDuplex.Told`）。这是一个供安全专家参考的线索：响应方向的错位出现在服务器不满足这条 SHOULD 的实现中。HF 没有在真实软件上验证它。
+
+## 4. 已知限制
+
+- `Steady` 排除了空闲连接上的 408。客户端此时没有等待中的请求，按 §9.2 这些字节不能作为响应（`HFClientConn.unasked_not_read`）；但如果客户端在 408 到达之后、读取它之前开始发送请求，按位置关联会把 408 算作新请求的响应。RFC 没有给出客户端区分两者的手段；本阶段没有证明这种情形下的结论，列为 HF-Q63。
+- `Framings` 是前提，不是定理，原因见第 3 节。
+- 并行处理只描述次序约束；安全方法并行处理得到与串行相同的结果，依据是 `HFTurn.turn_safe` 的「只有副作用」，没有证明两个交错的处理等价于某个串行次序。
+- 重试的条件 `MayRetry` 与「连接在服务器最后一条完整响应中没有明确关闭」（`ServerClosed`）是分开给出的；新连接是否为重试而开（`retried`）是外部事实。
+- 中间组件的流水线（条目 108、109）归 HF-III-F。
+
+## 5. 对 HS 与 IV 的作用
+
+- HS 证明「客户端看到的响应属于它发送的那个请求」时，可以直接引用 `conn_responses`，并且需要说明两个前提在所研究的部署中成立。
+- `blind_head` 说明 `Framings` 不成立时的后果，是响应方向错位的模型内见证。
+- IV 可以把实现的拒绝路径与 `AnswersFor` 对照：读完请求行之前就拒绝、带正文、不写 `close` 的实现落在第 3 节的情形里。
+
+## 6. 逐条追溯
+
+条目号是 [`rfc-requirements.md`](rfc-requirements.md) 中 RFC 9112 的编号。
+
+| 条目 | 状态 | Rocq 定义 | 归属 |
+| --- | --- | --- | --- |
+| 94 | 覆盖：两端逐条对应 | `conn_responses` | HF-III-C 的单向保证见 `client_waits` |
+| 104 | 覆盖：安全方法才能并行；响应按请求次序 | `MayProcess`、`unsafe_alone`、`HFServerConn.server_replies` | 处理本身属于应用 |
+| 105 | 覆盖（SHOULD） | `RetryPlan` | 能否自动重试由 RFC 9110 §9.2.2 决定 |
+| 106 | 覆盖（MUST NOT） | `Pace`、`retried_second` | 连接是否为重试而开是外部事实 |
+| 107 | 覆盖（SHOULD NOT） | `Pace`、`no_pipe_after_unsafe` | 能否恢复部分失败是外部事实 |
+| 108、109 | 未覆盖 | — | HF-III-F |
+
+RFC 9112 的勘误在 HF-III-A 核对过，本阶段没有重新核对。
+
+## 7. 解释决定
+
+| 编号 | 问题 | 决定 |
+| --- | --- | --- |
+| HF-Q62 | 服务器在读到方法之前拒绝，响应按什么方法分帧 | 按 HF-III-A 的 `AnswersFor`，不变。RFC 9110 §9.3.2 要求对 HEAD 不发送正文，但服务器此时无法知道方法。第 3 节说明了后果；本阶段建议，在 SHOULD 级要求这种拒绝不带正文或写 `close`，后者已由 `Told` 覆盖。是否把「不带正文」也列为义务，请评审决定 |
+| HF-Q63 | 空闲连接上的 408 与之后发送的请求 | 不计入 `conn_responses`（`Steady`）。客户端无法从字节上区分；建议把它作为客户端的外部风险写入限制，不收窄 RFC 允许的服务器行为 |
+| HF-Q64 | §9.3.2 的「in parallel」是否包括乱序但不重叠的处理 | 包括。规则针对的是第 j 个请求在第 i 个处理完之前开始，重叠与乱序都属于这种情形（`MayProcess`） |
+| HF-Q65 | 「MUST NOT pipeline immediately after connection establishment」到什么时候为止 | 到第一个请求得到最终响应为止。理由是 RFC 给出的原因：第一个剩余请求的错误响应可能再次丢失；第一个最终响应到达后，这个原因不再存在 |
+
+## 8. 影响说明
+
+| 项目 | 内容 |
+| --- | --- |
+| 定义变化 | 没有修改已有定义，只新增文件 |
+| 依赖影响 | HS、SD-II 与 IV 引用的模块都没有变化 |
+| 适用范围 | 不变 |
+| 回归结果 | HF 的全部文件重新编译，`scripts/check-hf.sh` 通过 |

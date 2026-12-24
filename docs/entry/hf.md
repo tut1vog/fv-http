@@ -42,6 +42,10 @@
 
 - **HTTP 协议形式化 HF-III-C（HF111–HF120）。** 持久连接与连接的生命周期（RFC 9112 §9）。一条字节流读作一串消息，任意两个合法的服务器对相同位置上的请求与边界没有分歧，即使其中一个拒绝了请求（`HFSeq.sequence_agree`）；服务器接受的第 i 个请求就是客户端发送的第 i 个（`HFConn.conn_requests`）。任何一端说过 `close` 之后，两端都不再处理或发送新的请求（`HFServerConn.request_halts`、`HFServerConn.close_said_closes`、`HFClientConn.client_shut`）。响应按请求的次序写出，但不要求先回答再读取（`HFServerConn.server_replies`）。见 [`hf-iii-c-v1.md`](hf-iii-c-v1.md)。
 
+<!-- entry results-main 1420 -->
+
+- **HTTP 协议形式化 HF-III-D（HF121–HF130）。** 多个请求与响应的关联（RFC 9112 §9.3.1、§9.3.2）。在两端组成的连接上，客户端读出的第 i 组响应就是服务器为第 i 个请求写出的那一组，逐条对应，包括 1xx（`HFMulti.conn_responses`）；前提是服务器不在客户端发送请求之前写出响应，并且拒绝时按客户端请求的方法分帧。服务器只对安全方法并行处理（`HFPipe.MayProcess`）；客户端的流水线节奏与重试规则（`HFPipe.Pace`、`HFPipe.RetryPlan`）。模型内见证：服务器在读到 HEAD 之前拒绝、响应带正文且不写 `close` 时，客户端把正文读作下一个请求的响应（`HFMultiEx.blind_head`）。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
+
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 
@@ -81,6 +85,10 @@
 
 - HF111–HF120（HF-III-C）：§9.3 的持久判断；一串消息的读取，出错后继续或停止；服务器与客户端各自的连接状态与关闭义务；两端组成的连接；HF-III-A 的一次交换是其中的运行。全部不含公理。
 
+<!-- entry results-proved 1620 -->
+
+- HF121–HF130（HF-III-D）：两端逐条的响应关联；安全方法的并行处理；流水线的发送节奏与重试。全部不含公理。
+
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 
@@ -115,7 +123,10 @@
 | HTTP 协议形式化 HF-III-B（HF101–HF110） | RFC 9112 §6–§8：增量解码、部分到达的消息、分批交付、分批发送、分帧方式的选择 | [`hf-iii-b-v1.md`](hf-iii-b-v1.md) |
 
 <!-- entry roadmap-done 2210 -->
-| HTTP 协议形式化 HF-III-C（HF111–HF120） | RFC 9112 §9：持久判断、一串消息的读取、两端的连接状态、关闭义务。后续：HF-III-D（多请求与响应关联） | [`hf-iii-c-v1.md`](hf-iii-c-v1.md) |
+| HTTP 协议形式化 HF-III-C（HF111–HF120） | RFC 9112 §9：持久判断、一串消息的读取、两端的连接状态、关闭义务 | [`hf-iii-c-v1.md`](hf-iii-c-v1.md) |
+
+<!-- entry roadmap-done 2220 -->
+| HTTP 协议形式化 HF-III-D（HF121–HF130） | RFC 9112 §9.3.1、§9.3.2：响应的逐条关联、并行处理、流水线节奏、重试。后续：HF-III-E（Expect 与提前响应） | [`hf-iii-d-v1.md`](hf-iii-d-v1.md) |
 
 <!-- entry theorems-lines 3700 -->
 
@@ -425,6 +436,23 @@
 | `HFServerConn.acts_run`、`HFClientConn.answers_run`、`HFConn.trip_conn` | HF-III-A 的一次交换是连接的一种运行 | 交换之后没有其他消息的字节 |
 | `HFSeq.sequence_split`、`HFSeq.sequence_texts`、`HFConn.conn_split` | 连接上的第 i 次读取是剩余字节上的单次读取，剩余字节从客户端前 i 个请求之后开始，之前的读取结果保留 | 无 |
 
+<!-- entry theorems-lines 3820 -->
+
+
+## HTTP 协议形式化 HF-III-D（HF121–HF130）
+
+见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFMulti.conn_responses` | 客户端读出的每条响应都是服务器为同一位置的请求写出的；已得到最终响应的请求，读出的一组就是写出的整组 | `Steady`、`Framings` |
+| `HFMulti.server_step`、`HFMulti.client_step` | 两端的每一步都保持未读字节与已写响应的对应 | 同上 |
+| `HFPipe.serial_may`、`HFPipe.safe_may`、`HFPipe.unsafe_alone` | 串行处理总是允许；安全方法可以任意次序；不安全的方法单独处理 | 无 |
+| `HFPipe.serial_pace`、`HFPipe.retried_second`、`HFPipe.no_pipe_after_unsafe` | 不用流水线总是允许；重试的新连接上第二个请求等第一个的最终响应；SHOULD 级不在不幂等的请求之后继续发送 | 后两项：是否为重试、能否恢复是外部事实 |
+| `HFPipe.prun_krun` | 满足节奏规则的运行是 HF-III-C 的客户端运行 | 无 |
+| `HFPipe.retry_post` | 重试计划中的 POST 要求客户端知道其语义幂等或它从未被应用 | SHOULD 级 |
+| `HFMultiEx.blind_head`、`HFMultiEx.blind_close_stops` | 按错误方法分帧的拒绝使后续响应错位；带 `close` 时不会 | 具体字节 |
+
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
@@ -462,7 +490,11 @@
 
 <!-- entry limitations-scope 3710 -->
 
-- **HTTP 协议形式化（HF-III-C）**：多次交换中，客户端读出的响应与服务器写出的响应逐条对应还没有证明，归 HF-III-D。连接的结束方式是自由的，不描述 TCP 重置造成的丢失；超时等运行策略不在内。流水线的重试与发送限制归 HF-III-D。解释决定列为 HF-Q59 到 HF-Q61。见 [`hf-iii-c-v1.md`](hf-iii-c-v1.md)。
+- **HTTP 协议形式化（HF-III-C）**：连接的结束方式是自由的，不描述 TCP 重置造成的丢失；超时等运行策略不在内。响应方向的逐条对应与流水线规则已由 HF-III-D 补上。解释决定列为 HF-Q59 到 HF-Q61。见 [`hf-iii-c-v1.md`](hf-iii-c-v1.md)。
+
+<!-- entry limitations-scope 3720 -->
+
+- **HTTP 协议形式化（HF-III-D）**：响应关联的定理要求服务器不在客户端发送请求之前写出响应（空闲连接上的 408 不计入，HF-Q63），并且拒绝时按客户端请求的方法分帧（HF-Q62）；并行处理只描述次序约束，没有证明交错处理等价于某个串行次序；中间组件的流水线归 HF-III-F。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]
@@ -493,7 +525,10 @@
 | HF 增量读取与分批发送 → HF 双向字节执行（HF-III-B） | 已证：部分到达时交付的数据属于最终读出的消息（`HFGiven.req_part_final`、`HFGiven.rsp_part_final`）；在交换中成立（`HFFlow.flow_request`、`HFFlow.flow_response`）；中途中断的发送包含在已有的交换中（`HFFlow.sent_in_trip`）；增量读取与一次性读取对应（`HFIncr.serving_once`） | `theories/HFDecode.v`、`theories/HFGiven.v`、`theories/HFSend.v`、`theories/HFFlow.v`、`theories/HFIncr.v` | 提前响应（HF-III-E）与中间组件的流式转发（HF-III-F） |
 
 <!-- entry architecture-relations 7270 -->
-| HF 连接 → HF 双向字节执行（HF-III-C） | 已证：一次交换是连接的运行（`HFConn.trip_conn`）；请求方向逐条对应（`HFConn.conn_requests`）；逐条应用参考算法是合法的读法（`HFSeq.sequence_exists`） | `theories/HFPersist.v`、`theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFClientConn.v`、`theories/HFConn.v` | 响应方向的逐条对应（HF-III-D） |
+| HF 连接 → HF 双向字节执行（HF-III-C） | 已证：一次交换是连接的运行（`HFConn.trip_conn`）；请求方向逐条对应（`HFConn.conn_requests`）；逐条应用参考算法是合法的读法（`HFSeq.sequence_exists`） | `theories/HFPersist.v`、`theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFClientConn.v`、`theories/HFConn.v` | 响应方向见下一行 |
+
+<!-- entry architecture-relations 7280 -->
+| HF 多请求 → HF 连接（HF-III-D） | 已证：响应方向逐条对应（`HFMulti.conn_responses`）；满足流水线规则的运行是连接的运行（`HFPipe.prun_krun`） | `theories/HFMulti.v`、`theories/HFPipe.v` | 空闲连接上的 408；在读到方法之前的拒绝 |
 
 <!-- entry guide-paths 8600 -->
 
@@ -517,3 +552,4 @@
 10. [`hf-iii-a-v1.md`](hf-iii-a-v1.md)：HF-III-A 报告，第 0 节回答六个问题，第 10 节是 HS 的恢复条件。先读 `theories/HFOctets.v` 的 `ReqOctets` 与 `RspOctets`，再读 `theories/HFServerRead.v` 的 `ServerSays` 与 `ServerThen`，然后读 `theories/HFClientRead.v` 的 `ClientSays` 与 `theories/HFAssoc.v` 的 `Answers`，最后读 `theories/HFDuplex.v` 的 `Trip` 与 `Compliant`。
 11. [`hf-iii-b-v1.md`](hf-iii-b-v1.md)：HF-III-B 报告，第 0 节回答五个问题。先读 `theories/HFDecode.v` 的 `Decodes`，再读 `theories/HFGiven.v` 的 `Gives`、`ReqPart` 与 `Course`，然后读 `theories/HFIncr.v` 的 `feed` 与 `Serving`，最后读 `theories/HFSend.v` 与 `theories/HFFlow.v`。
 12. [`hf-iii-c-v1.md`](hf-iii-c-v1.md)：HF-III-C 报告。先读 `theories/HFPersist.v` 的 `Persists`，再读 `theories/HFSeq.v` 的 `Sequence`，然后读 `theories/HFServerConn.v` 的 `SStep` 与 `theories/HFClientConn.v` 的 `KStep`，最后读 `theories/HFConn.v` 的 `conn_requests`。
+13. [`hf-iii-d-v1.md`](hf-iii-d-v1.md)：HF-III-D 报告。先读 `theories/HFMulti.v` 的 `MInv` 与 `conn_responses`，再读 `theories/HFPipe.v`，第 3 节是模型内见证。

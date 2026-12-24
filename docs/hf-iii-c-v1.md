@@ -2,7 +2,7 @@
 
 HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。本阶段属于里程碑 HF-M1-H1，接在 [`hf-iii-b-v1.md`](hf-iii-b-v1.md) 之后，对应 RFC 9112 §9：一条连接上可以依次传送多条消息，两端各自在什么时候可以继续、什么时候必须停止并关闭。
 
-新增六个 Rocq 文件，共 100 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 1960 -->共 1960 条，全部不含公理。
+新增六个 Rocq 文件，共 100 条结论。HF 全部文件（本阶段结束时）共 1960 条，全部不含公理。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
