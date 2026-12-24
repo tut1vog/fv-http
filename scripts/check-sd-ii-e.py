@@ -22,7 +22,7 @@ RULINGS = {"KEEP", "RESTRICT", "SPLIT", "MODIFY", "RESTRICT_SPLIT"}
 
 def body(text, name):
     """The text of the Definition [name], up to its closing period."""
-    m = re.search(r"^Definition " + re.escape(name) + r"\b(.*?)\.\s*$", text, re.M | re.S)
+    m = re.search(r"^\s*Definition " + re.escape(name) + r"\b(.*?)\.\s*$", text, re.M | re.S)
     return m.group(1) if m else None
 
 

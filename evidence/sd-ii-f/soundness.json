@@ -1,0 +1,243 @@
+{
+ "schema": "sd-ii-f-soundness/1",
+ "round": "SD-II-F",
+ "date": "2026-12-24",
+ "note": "SD251–SD260：事件来源与有效授权。第一轮评审（2527aed）有条件通过，SD260 已裁决；本版为 SDII-F30–F34 整改与 SD256 的 HS 部分。见证的后端是抽象函数，没有在任何实现或真实环境中复现。",
+ "guarantees": [
+  {
+   "id": "OriginEv",
+   "definition": "SFOrigin.OriginEv",
+   "level": "event",
+   "helpers": [
+    "SFOrigin.srcs",
+    "SFOrigin.ovl"
+   ]
+  },
+  {
+   "id": "ConsumptionOrigin",
+   "definition": "SFOrigin.ConsumptionOrigin",
+   "level": "consumption",
+   "helpers": [
+    "SFOrigin.srcs",
+    "SFOrigin.ovl"
+   ]
+  },
+  {
+   "id": "OriginEvD",
+   "definition": "SFOrigin.OriginEvD",
+   "level": "event",
+   "helpers": [
+    "SFOrigin.srcs",
+    "SFOrigin.ovl"
+   ],
+   "note": "SDII-F30/F31：允许末次读取额外消费的候选，不是丢弃事件；直接写入了起点条件"
+  },
+  {
+   "id": "AuthSafe",
+   "definition": "SFAuth.AuthSafe",
+   "level": "event",
+   "helpers": []
+  },
+  {
+   "id": "ProcOrigin",
+   "definition": "SFDiscard.ProcOrigin",
+   "level": "processing",
+   "helpers": [
+    "SFDiscard.SpanOrigin",
+    "SFDiscard.ssrc",
+    "SFDiscard.ospans"
+   ]
+  }
+ ],
+ "propositions": [
+  {
+   "id": "D",
+   "statement": "IsoSafe ⇒ OriginEv",
+   "status": "REFUTED",
+   "theorems": [
+    "SFOrigin.content_not_origin",
+    "SFOrigin.hidden_not_origin",
+    "SFOrigin.dupread_not_origin"
+   ],
+   "conditional": {
+    "condition": "SSOrigin.ConsHonest",
+    "theorems": [
+     "SFOrigin.cons_origin"
+    ]
+   }
+  },
+  {
+   "id": "E",
+   "statement": "¬Gated ⇒ ¬AuthSafe",
+   "status": "REFUTED",
+   "theorems": [
+    "SFAuth.auth_not_gated"
+   ],
+   "conditional": {
+    "condition": "HISem.R3dec_strict",
+    "theorems": [
+     "SFAuth.gated_auth"
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "statement": "OriginEv ⇒ SD10pos",
+   "status": "HOLDS",
+   "theorems": [
+    "SFOrigin.origin_sd10",
+    "SFOrigin.sd10_violation_origin"
+   ]
+  },
+  {
+   "id": "D10c",
+   "statement": "SD10pos ⇒ OriginEv",
+   "status": "REFUTED",
+   "theorems": [
+    "SFOrigin.sd10_not_origin"
+   ]
+  },
+  {
+   "id": "DD",
+   "statement": "OriginEv ⇒ OriginEvD（一般）；be_close 满足、be_hid 与 be_dup 不满足 OriginEvD（见证）",
+   "status": "HOLDS",
+   "theorems": [
+    "SFOrigin.origin_d",
+    "SFOrigin.close_origin_d",
+    "SFOrigin.hidden_not_d",
+    "SFOrigin.dupread_not_d"
+   ]
+  },
+  {
+   "id": "DD-gen",
+   "statement": "∀e, Hidden(e) ∨ DupRead(e) ⇒ ¬OriginEvD(e)",
+   "status": "OPEN",
+   "theorems": []
+  },
+  {
+   "id": "CO",
+   "statement": "ConsumptionOrigin ⇔ SD10pos ∧ NonEmpty；OriginEv ⇒ ConsumptionOrigin",
+   "status": "HOLDS",
+   "theorems": [
+    "SFOrigin.consumption_iff",
+    "SFOrigin.consumption_sd10",
+    "SFOrigin.sd10_violation_consumption",
+    "SFOrigin.origin_consumption",
+    "SFOrigin.sd10_empty_read",
+    "SFOrigin.consumption_not_origin"
+   ]
+  },
+  {
+   "id": "HS-A",
+   "statement": "HS 可达执行：交付 = 读取 + 未读，读取 = 消费 + 缓冲，消费 = 提交 + 放弃，提交区间有序不交；只有 KS_abandon 计入放弃；关闭保持全部计数",
+   "status": "HOLDS",
+   "theorems": [
+    "SFDiscard.o_account",
+    "SFDiscard.skip_by_abandon",
+    "SFDiscard.close_consumes_nothing",
+    "SFDiscard.o_decompose",
+    "SFDiscard.close_keeps"
+   ]
+  },
+  {
+   "id": "HS-B",
+   "statement": "o_bad：kpi 的 SD 1.0 与消费来源不成立，opi 的 SD 1.0 与 ProcOrigin 成立，放弃的字节未被处理",
+   "status": "HOLDS",
+   "theorems": [
+    "SFDiscard.o_bad_compare"
+   ]
+  },
+  {
+   "id": "HS-P",
+   "statement": "ProcOrigin ⇒ HopSI(opi)",
+   "status": "OPEN",
+   "theorems": []
+  },
+  {
+   "id": "HS-C1",
+   "statement": "终止与非终止的放弃：被放弃的字节此后不进入任何提交区间；先放弃再关闭可达",
+   "status": "HOLDS",
+   "theorems": [
+    "SFDiscard.abandoned_stays",
+    "SFDiscard.terminal_abandon",
+    "SFDiscard.closed_no_commit"
+   ],
+   "note": "提交来源保证（SDII-F36、F37）"
+  },
+  {
+   "id": "E-ctl",
+   "statement": "非平凡守卫：AuthSafe ∧ R3int ∧ TransportIntegrity ∧ ¬∀q Gated ∧ ¬H1Integrity",
+   "status": "HOLDS",
+   "theorems": [
+    "SFAuth.auth_control"
+   ]
+  },
+  {
+   "id": "HS-C2",
+   "statement": "被放弃的字节不参与提前响应与应用层决定（完整处理来源）",
+   "status": "OPEN",
+   "theorems": [],
+   "note": "HS 不记录回答依据的字节；保留为局限"
+  }
+ ],
+ "tasks": {
+  "SD251": "DONE",
+  "SD252": "DONE",
+  "SD253": "DONE",
+  "SD254": "DONE",
+  "SD255": "DONE",
+  "SD256": "DONE",
+  "SD257": "DONE",
+  "SD258": "DONE",
+  "SD259": "DONE",
+  "SD260": "DONE"
+ },
+ "normal_controls": [
+  {
+   "theorem": "SFOrigin.close_not_origin",
+   "behavior": "回答后关闭并丢弃剩余字节",
+   "verdict": "OriginEv 过强：消费不是处理"
+  },
+  {
+   "theorem": "SFOrigin.close_origin_d",
+   "behavior": "回答后关闭并丢弃剩余字节",
+   "verdict": "OriginEvD 接受；SD 1.0 仍判违反"
+  },
+  {
+   "theorem": "SFAuth.auth_not_gated",
+   "behavior": "只执行策略要求的检查",
+   "verdict": "R6（Gated）过强"
+  },
+  {
+   "theorem": "SFAuth.auth_control",
+   "behavior": "只对 GET 做路径授权检查",
+   "verdict": "AuthSafe 成立，全局 Gated 过强"
+  },
+  {
+   "theorem": "SFDiscard.o_bad_compare",
+   "behavior": "回答后放弃在途请求的字节，再处理下一个请求",
+   "verdict": "kpi 判 SD 1.0 违反；处理来源成立"
+  },
+  {
+   "theorem": "SFDiscard.terminal_abandon",
+   "behavior": "回答后放弃在途请求的字节并关闭",
+   "verdict": "被放弃的字节不进入任何提交区间"
+  }
+ ],
+ "ruling": {
+  "by": "y1lin",
+  "version": "2527aed",
+  "SD260": "批准性质拆分与分层定位；OriginEvD 重点发展、暂不冻结；Gated 仅为全局强制检查的特例；关闭豁免只批准研究方向",
+  "fixes": [
+   "SDII-F30",
+   "SDII-F31",
+   "SDII-F32",
+   "SDII-F33",
+   "SDII-F34",
+   "SDII-F35",
+   "SDII-F36",
+   "SDII-F37"
+  ],
+  "R6": "Gated 仅适用于全局强制检查策略；GatedSel、AuthSafe 为候选；H1Integrity 保留为历史模型（3ae67f3 复核）"
+ }
+}
