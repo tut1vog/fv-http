@@ -167,7 +167,7 @@ HAProxy 会改写 Connection 与 Upgrade，重写 Content-Length，并丢弃名�
 - nginx 内部的 URI 规范化、虚拟服务器选择与资源路由；
 - trailer 的内容；nginx 丢弃的字段；HAProxy 改写的字段；
 - 同一连接上的第二个请求、响应、转发出去的请求；
-- 处理事件、连接保持与关闭：属于 IV-VI-B。
+- 处理事件、连接保持与关闭：见 [`iv-vi-b.md`](iv-vi-b.md)。
 
 ### 独立性
 
@@ -193,4 +193,4 @@ HS、SD-II 引用时应写明方向与 `Calls`。不能据此得出“nginx 只�
 
 ## 下一步
 
-IV-VI-B（IV191–IV200）比较处理事件与连接生命周期。IV-O190-1 另立专项，暂缓。
+IV-VI-A 已闭合（PR 643）。处理事件与连接生命周期见 IV-VI-B（[`iv-vi-b.md`](iv-vi-b.md)）。IV-O190-1 另立专项，暂缓。

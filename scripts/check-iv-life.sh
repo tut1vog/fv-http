@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# IV-VI-B (docs/iv-vi-b.md): the life of one request in the two callers,
+# implementations/lifecycle/ (IVLife):
+# - nothing else loads it: no implementation semantics, no theory;
+# - NgxLife and HapLife, which say what the callers record, load no HTTP theory
+#   (FvHttp) and no comparison (IVHF): the events are not shaped by a definition
+#   of security.  Only LifeHS, the map to HS, and LifeWit, its witnesses, do;
+# - no file defines a step relation of its own for a caller: the events are
+#   those of IVNgxCaller and HapDemux;
+# - it loads no SD-II file other than SFOrigin and SFDiscard, and no PES, TD
+#   or Profile theory;
+# - every result is closed under the global context (no Admitted, no axioms).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+. scripts/closed-lib.sh
+dir=implementations/lifecycle
+
+if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjecture)\b' $dir/*.v; then
+  echo "error: unfinished proof or axiom in $dir" >&2
+  exit 1
+fi
+if grep -rnwE 'IVLife' --include='*.v' --include=dune theories implementations common | grep -v "^$dir/"; then
+  echo "error: a file outside $dir loads IVLife" >&2
+  exit 1
+fi
+python3 - <<'PY'
+import glob, re, sys
+bad = []
+# the inductive relations of this layer, by file; [Del] counts the deletions along a run of HapDemux
+inductive = {"HapLife.v": ["Del"]}
+for f in sorted(glob.glob("implementations/lifecycle/*.v")):
+    s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
+    while True:                                     # comments, innermost first
+        t = re.sub(r"\(\*(?:(?!\(\*|\*\)).)*\*\)", "", s, flags=re.S)
+        if t == s: break
+        s = t
+    for lib, mods in re.findall(r"\bFrom\s+(\w+)\s+Require\b(?: Import| Export)?([^.]*)\.", s):
+        if base in ("NgxLife.v", "HapLife.v") and lib in ("FvHttp", "IVHF"):
+            bad.append(f"{f}: loads {lib}")
+        bad += [f"{f}: loads {w}" for w in mods.split()
+                if lib == "FvHttp" and re.match(r"(SD|SF|PES|ES|TD|TS|LR|Profile|Pair|PC[A-Z])", w) and w not in ("SDCorrespondence", "SFOrigin", "SFDiscard")]
+    got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
+    if got != inductive.get(base, []):
+        bad.append(f"{f}: inductive definitions {got}, expected {inductive.get(base, [])}")
+if bad:
+    sys.exit("error:\n" + "\n".join(bad))
+PY
+
+dune build $(for f in $dir/*.v; do echo "./${f%.v}.vo"; done)
+tmp=$(mktemp -d)
+{
+  echo "From IVLife Require $(for f in $dir/*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
+  for f in $dir/*.v; do
+    m=$(basename "${f%.v}")
+    awk -v m="$m" '/^Module [A-Za-z]+\.$/ {sub(/\.$/, "", $2); q = $2 "."} /^End (NgxW|HapW)\./ {q = ""}
+      match($0, /^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+/) {split(substr($0, RSTART, RLENGTH), a, " "); print "Print Assumptions " m "." q a[2] "."}' "$f"
+  done
+} > "$tmp/CheckIVLife.v"
+n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
+[ "$n" -ge 40 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
+  -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
+  -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
+  -R _build/default/implementations/conformance IVHF -R _build/default/$dir IVLife
+
+finish_checks
