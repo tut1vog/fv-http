@@ -31,7 +31,7 @@ class T(unittest.TestCase):
     def test_pass(self): self.assertEqual(C.check(self.d), [])
     def test_declared(self): self.bad("is not declared", lambda x: x["propositions"][0]["theorems"].append("SFOrigin.nothing"))
     def test_status(self): self.bad("proposition E: status", lambda x: x["propositions"][1].update(status="MAYBE"))
-    def test_no_theorem(self): self.bad("proposition D10: no theorem", lambda x: x["propositions"][2].update(status="HOLDS"))
+    def test_no_theorem(self): self.bad("proposition D10: no theorem", lambda x: x["propositions"][2].update(theorems=[]))
     def test_task(self): self.bad("SD256: status", lambda x: x["tasks"].update(SD256="SOON"))
 
     def test_renamed(self):

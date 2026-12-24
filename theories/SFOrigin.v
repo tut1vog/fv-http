@@ -120,3 +120,141 @@ Proof.
   split; [exact (proj1 (proj2 overread_safe))|]. split; [|exact S].
   intros [H _]. destruct (H 0) as (i & E & _); [vm_compute; lia|]. rewrite S in E. discriminate E.
 Qed.
+
+(** ** SD254: event origin gives SD 1.0
+
+    [origin_sd10]: [OriginEv => SD10pos], with no premise on the back end.
+    A read with a single source has bytes, so reads are not empty; a
+    non-empty read consumes bytes the writes produced ([rends_bound]); a
+    read with a single source lies inside that write ([within]); reads
+    follow each other, so with distinct sources read [j] has source [j]
+    and every read but the last ends where its write ends
+    ([origin_aligned]), which is [SCChar.Aligned].  Each SD 1.0 violation
+    is therefore an origin violation ([sd10_violation_origin]).  The
+    converse fails for the content clause alone ([sd10_not_origin]). *)
+
+Definition srcs_l (cs es : list nat) (j : nat) : list nat :=
+  filter (fun i => ovl (prev cs i) (nth i cs 0) (prev es j) (nth j es 0)) (seq 0 (length cs)).
+
+Lemma srcs_srcs_l ws be fuel j : srcs ws be fuel j = srcs_l (cums 0 ws) (pi_ends ws be fuel) j.
+Proof. reflexivity. Qed.
+
+Lemma cover cs x : forall n, n < length cs -> x < nth n cs 0 -> exists i, i <= n /\ prev cs i <= x /\ x < nth i cs 0.
+Proof.
+  induction n as [|n IH]; intros L X; [exists 0; cbn [prev]; split; [lia|split; [lia|exact X]]|].
+  destruct (Nat.lt_ge_cases x (nth n cs 0)) as [Y|Y].
+  - destruct (IH ltac:(lia) Y) as (i & Li & A & B). exists i. split; [lia|split; assumption].
+  - exists (S n). cbn [prev]. split; [lia|split; assumption].
+Qed.
+
+Lemma srcs_l_one cs es j i : srcs_l cs es j = [i] ->
+  i < length cs /\ ovl (prev cs i) (nth i cs 0) (prev es j) (nth j es 0) = true /\
+  forall i', i' < length cs -> ovl (prev cs i') (nth i' cs 0) (prev es j) (nth j es 0) = true -> i' = i.
+Proof.
+  unfold srcs_l. intros E. assert (Ii : In i [i]) by (left; reflexivity). rewrite <- E in Ii.
+  apply filter_In in Ii as [Ii O]. apply in_seq in Ii. split; [lia|split; [exact O|]].
+  intros i' L O'. assert (I' : In i' (filter (fun i => ovl (prev cs i) (nth i cs 0) (prev es j) (nth j es 0)) (seq 0 (length cs))))
+    by (apply filter_In; split; [apply in_seq; lia|exact O']).
+  rewrite E in I'. destruct I' as [->|[]]; reflexivity.
+Qed.
+
+Lemma within cs es j i : srcs_l cs es j = [i] -> nth j es 0 <= prev cs (length cs) ->
+  i < length cs /\ prev cs i <= prev es j /\ prev es j < nth j es 0 /\ nth j es 0 <= nth i cs 0.
+Proof.
+  intros E B. destruct (srcs_l_one cs es j i E) as (L & O & U). unfold ovl in O. apply Nat.ltb_lt in O.
+  set (a := prev es j) in *. set (b := nth j es 0) in *.
+  assert (T : prev cs (length cs) = nth (length cs - 1) cs 0) by (destruct (length cs) as [|n] eqn:N; [lia|cbn [prev]; f_equal; lia]).
+  assert (Ab : a < b) by lia.
+  destruct (cover cs a (length cs - 1) ltac:(lia) ltac:(lia)) as (i1 & L1 & A1 & B1).
+  assert (I1 : i1 = i) by (apply U; [lia|unfold ovl; apply Nat.ltb_lt; lia]).
+  destruct (cover cs (b - 1) (length cs - 1) ltac:(lia) ltac:(lia)) as (i2 & L2 & A2 & B2).
+  assert (I2 : i2 = i) by (apply U; [lia|unfold ovl; apply Nat.ltb_lt; lia]).
+  subst i1 i2. split; [exact L|split; [exact A1|split; [exact Ab|lia]]].
+Qed.
+
+Lemma origin_aligned cs es : Incr cs ->
+  (forall j, j < length es -> nth j es 0 <= prev cs (length cs)) ->
+  (forall j, j < length es -> exists i, srcs_l cs es j = [i]) ->
+  (forall j k i, j < length es -> k < length es -> srcs_l cs es j = [i] -> srcs_l cs es k = [i] -> j = k) ->
+  Aligned cs es.
+Proof.
+  intros I B Sg U.
+  assert (P : forall j, j < length es -> srcs_l cs es j = [j]).
+  { induction j as [|m IH]; intros Lj; destruct (Sg _ Lj) as (i & Ei);
+      destruct (within cs es _ i Ei (B _ Lj)) as (Li & A & Ab & Bi).
+    - cbn [prev] in A. assert (i = 0) by (apply (prev_inj cs I); [exact Li|lia|cbn [prev]; lia]). subst i. exact Ei.
+    - specialize (IH ltac:(lia)). destruct (within cs es m m IH (B m ltac:(lia))) as (Lm & Am & Abm & Bm).
+      cbn [prev] in A, Ab. assert (N : i <> m) by (intros ->; pose proof (U (S m) m m Lj ltac:(lia) Ei IH); lia).
+      destruct (Nat.lt_trichotomy i (S m)) as [Lt|[->|Gt]]; [|exact Ei|].
+      + pose proof (nth_le_prev cs I i m ltac:(lia) Lm). lia.
+      + pose proof (prev_lt cs I (S m) i Gt Li) as Q. cbn [prev] in Q. lia. }
+  split; [|split].
+  - destruct (length es) as [|n] eqn:N; [lia|]. destruct (within cs es n n (P n ltac:(lia)) (B n ltac:(lia))) as (L & _). lia.
+  - intros j Lj. destruct (within cs es j j (P j ltac:(lia)) (B j ltac:(lia))) as (_ & _ & _ & Bj).
+    destruct (within cs es (S j) (S j) (P _ Lj) (B _ Lj)) as (_ & A & _). cbn [prev] in A. lia.
+  - intros j Lj. destruct (within cs es j j (P j Lj) (B j Lj)) as (_ & _ & _ & Bj). exact Bj.
+Qed.
+
+(** What a reader consumes, as long as each read consumes a byte, stays in the bytes it was given. *)
+Definition prevo (off : nat) (l : list nat) (k : nat) : nat := match k with 0 => off | S k => nth k l 0 end.
+
+Lemma rends_bound be : forall fuel off x j, j < length (rends be fuel off x) ->
+  (forall k, k <= j -> prevo off (rends be fuel off x) k < nth k (rends be fuel off x) 0) ->
+  nth j (rends be fuel off x) 0 <= off + length x.
+Proof.
+  induction fuel as [|f IH]; intros off x j L P; cbn [rends] in *; [cbn in L; lia|].
+  destruct (be x) as [[[[a b] c] r]|]; [|cbn in L; lia].
+  pose proof (P 0 ltac:(lia)) as P0. cbn [prevo nth] in P0.
+  destruct j as [|j]; cbn [nth]; [lia|]. cbn [length] in L.
+  pose proof (IH (off + (length x - length r)) r j ltac:(lia)) as H.
+  assert (H' : nth j (rends be f (off + (length x - length r)) r) 0 <= off + (length x - length r) + length r).
+  { apply H. intros k Lk. pose proof (P (S k) ltac:(lia)) as Pk. cbn [prevo nth] in Pk.
+    destruct k as [|k]; cbn [prevo]; exact Pk. }
+  lia.
+Qed.
+
+Lemma prev_cons x t : prev (x :: t) (length (x :: t)) = match t with [] => x | _ => prev t (length t) end.
+Proof. destruct t; reflexivity. Qed.
+
+Lemma cums_last ws : forall off, ws <> [] -> prev (cums off ws) (length (cums off ws)) = off + length (qstream ws).
+Proof.
+  induction ws as [|w ws IH]; intros off N; [contradiction|].
+  cbn [cums]. rewrite prev_cons. destruct ws as [|w' ws'].
+  - cbn. rewrite app_nil_r. reflexivity.
+  - specialize (IH (off + length (qw_bytes w)) ltac:(discriminate)). cbn [cums] in IH |- *. rewrite IH.
+    unfold qstream. cbn [flat_map]. rewrite !length_app. lia.
+Qed.
+
+Theorem origin_sd10 ws be fuel : OriginEv ws be fuel -> SD10pos ws be fuel.
+Proof.
+  intros [Sx U]. apply sd10_aligned. set (es := pi_ends ws be fuel). set (cs := cums 0 ws).
+  assert (S' : forall j, j < length es -> exists i, srcs_l cs es j = [i]) by (intros j Lj; destruct (Sx j Lj) as (i & E & _); exists i; exact E).
+  assert (Pos : forall j, j < length es -> prev es j < nth j es 0).
+  { intros j Lj. destruct (S' j Lj) as (i & E). destruct (srcs_l_one cs es j i E) as (_ & O & _).
+    unfold ovl in O. apply Nat.ltb_lt in O. lia. }
+  apply origin_aligned; [apply cums_incr| |exact S'|exact U].
+  intros j Lj. pose proof (rends_bound be fuel 0 (qstream ws) j Lj) as R. fold (pi_ends ws be fuel) in R. fold es in R.
+  assert (Q : prev cs (length cs) = length (qstream ws)).
+  { subst cs. destruct ws as [|w ws']; [|apply cums_last; discriminate]. exfalso.
+    destruct (S' j Lj) as (i & Ei). unfold srcs_l in Ei. cbn in Ei. discriminate Ei. }
+  rewrite Q. apply R. intros k Lk. destruct k; cbn [prevo]; [apply (Pos 0); lia|apply (Pos (S k)); lia].
+Qed.
+
+Corollary sd10_violation_origin ws be fuel : ~ SD10 ws be fuel -> ~ OriginEv ws be fuel.
+Proof. intros N O. apply N, sd10_of_pos, origin_sd10, O. Qed.
+
+(** The converse fails: a reader that takes each write exactly (SD 1.0)
+    and reports an empty method and target has no origin for what it
+    processes. *)
+Definition be_blank : backend := fun x => if length x =? 26 then Some ([], [], [], []) else None.
+
+Theorem sd10_not_origin : SD10pos [w_get] be_blank 1 /\ ~ OriginEv [w_get] be_blank 1 /\ srcs [w_get] be_blank 1 0 = [0].
+Proof.
+  assert (S0 : srcs [w_get] be_blank 1 0 = [0]) by (vm_compute; reflexivity).
+  split; [|split; [|exact S0]].
+  - apply sd10_aligned. assert (E : pi_ends [w_get] be_blank 1 = [26]) by (vm_compute; reflexivity).
+    assert (Ec : cums 0 [w_get] = [26]) by (vm_compute; reflexivity). rewrite E, Ec.
+    split; [cbn; lia|]. split; [intros j L; cbn in L; lia|intros j L; cbn in L; destruct j as [|j]; [cbn; lia|lia]].
+  - intros [H _]. destruct (H 0) as (i & E & C); [vm_compute; lia|]. rewrite S0 in E. injection E as <-.
+    vm_compute in C. discriminate C.
+Qed.

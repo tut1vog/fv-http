@@ -16,7 +16,7 @@
 - **HTTP 语义完整性 SD-II-E（SD241–SD250）：SD 1.0 违反的独立安全意义。** 在内容观察层面定义独立保证 `SSOrigin.IsoSafe`（后端读出的请求观察序列是发出序列的前缀；不含请求身份与来源事件）。对任意后端，SD 1.0 违反的三种读法（`Hidden`、`Overread`、`DupRead`）各有一个不违反该保证的执行（`SSOrigin.hidden_safe`、`SSOrigin.overread_safe`、`SSOrigin.dupread_safe`）；在只约束读取器的条件 `ConsHonest` 下，SD 1.0 违反单向推出 `IsoSafe` 违反（`SSOrigin.cons_violation`），该条件有违反 SD 1.0 的非平凡实例（`SSOrigin.cons_nontrivial`）；`R1Exact` 不是该保证的必要条件（`SSOrigin.early_stop`）。SD250 已裁决：保留 SD 1.0 冻结定义，限制其安全解释，拆分组成性质。见 [`sd-ii-e-v1.md`](sd-ii-e-v1.md)。
 
 <!-- entry results-main 1280 -->
-- **HTTP 语义完整性 SD-II-F（SD251–SD260，首轮草稿）：请求来源与处理授权。** 以字节的产生与消费定义读取的事件来源 `SFOrigin.OriginEv`：内容一致推不出来源一致（`SFOrigin.content_not_origin`），`ConsHonest` 下可以（`SFOrigin.cons_origin`）；回答后关闭被判为来源混合，说明需要丢弃事件（`SFOrigin.close_not_origin`）。有效授权保证 `SFAuth.AuthSafe` 成立而 R6 不成立的运行（`SFAuth.auth_not_gated`）：当前 R6 会把满足授权要求的行为判为违反。见 [`sd-ii-f-v1.md`](sd-ii-f-v1.md)。
+- **HTTP 语义完整性 SD-II-F（SD251–SD260，首轮草稿）：请求来源与处理授权。** 以字节的产生与消费定义读取的事件来源 `SFOrigin.OriginEv`：内容一致推不出来源一致（`SFOrigin.content_not_origin`），`ConsHonest` 下可以（`SFOrigin.cons_origin`）；事件来源推出 SD 1.0，对任意后端成立（`SFOrigin.origin_sd10`），所以每个 SD 1.0 违反都是事件来源违反，反方向不成立（`SFOrigin.sd10_not_origin`）；回答后关闭被判为来源混合，说明需要丢弃事件（`SFOrigin.close_not_origin`）。有效授权保证 `SFAuth.AuthSafe` 成立而 R6 不成立的运行（`SFAuth.auth_not_gated`）：当前 R6 会把满足授权要求的行为判为违反。见 [`sd-ii-f-v1.md`](sd-ii-f-v1.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -34,7 +34,7 @@
 | HTTP 语义完整性 SD-II-E（SD241–SD250） | 评审有条件通过，SD250（限制并拆分 SD 1.0）已批准，SDII-F25–F29 已整改：SD 1.0 已有可靠性结论的审查，独立来源保证 `OriginSafe`、`UniqueSafe`、`IsoSafe`，三种违反读法的无条件反例与 `ConsHonest` 下的可靠性定理，观察对判定的影响，`R1Exact` 过强的见证，正常行为对照，SD 1.0 的裁决（限制并拆分，已批准） | `theories/SSOrigin.v`、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)、`evidence/sd-ii-e/` |
 
 <!-- entry roadmap-done 2080 -->
-| HTTP 语义完整性 SD-II-F（SD251–SD260） | 首轮草稿：事件来源 `OriginEv`、命题 D 的反例与条件性结论、消费与处理的区分、有效授权 `AuthSafe`、命题 E 的反例；SD256（观察映射）与 SD260（定位裁决）未完成 | `theories/SFOrigin.v`、`theories/SFAuth.v`、[`sd-ii-f-v1.md`](sd-ii-f-v1.md)、`evidence/sd-ii-f/` |
+| HTTP 语义完整性 SD-II-F（SD251–SD260） | 首轮草稿：事件来源 `OriginEv`、命题 D 的反例与条件性结论、`OriginEv` ⇒ SD 1.0、消费与处理的区分、有效授权 `AuthSafe`、命题 E 的反例；SD256（观察映射）与 SD260（定位裁决）未完成 | `theories/SFOrigin.v`、`theories/SFAuth.v`、[`sd-ii-f-v1.md`](sd-ii-f-v1.md)、`evidence/sd-ii-f/` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -95,7 +95,7 @@
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
 
 <!-- entry architecture-relations 7156 -->
-| 内容保证 → 事件来源、R6 → 有效授权（SD-II-F） | 两个方向都不成立（`SFOrigin.content_not_origin`、`SFAuth.auth_not_gated`），各有条件性的正面结论（`SFOrigin.cons_origin`、`SFAuth.gated_auth`） | `theories/SFOrigin.v`、`theories/SFAuth.v`、`evidence/sd-ii-f/` | 丢弃事件、`OriginEv` ⇒ SD 1.0、HS 观察映射的影响 |
+| 内容保证 → 事件来源、R6 → 有效授权（SD-II-F） | 两个方向都不成立（`SFOrigin.content_not_origin`、`SFAuth.auth_not_gated`），各有条件性的正面结论（`SFOrigin.cons_origin`、`SFAuth.gated_auth`）；事件来源无条件推出 SD 1.0（`SFOrigin.origin_sd10`） | `theories/SFOrigin.v`、`theories/SFAuth.v`、`evidence/sd-ii-f/` | 丢弃事件、HS 观察映射的影响 |
 
 <!-- entry guide-paths 8600 -->
 
