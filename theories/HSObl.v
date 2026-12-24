@@ -425,14 +425,19 @@ Proof.
   - exact (n_head_read ws R s HR (length (n_ends s)) rl fs h Hj).
 Qed.
 
-(** ** HS146: RFC 9112 9.3, stated on the consumption cursor
+(** ** HS146 (partial): a cursor property, not a formalisation of 9.3
 
-    "A server that is sending a response ... MUST read the entire request
-    message body or close the connection."  What that forbids, in a model
-    with a consumption cursor, is leaving a gap: bytes that were consumed
-    without belonging to any committed request.  The statement below is
-    about a cursor and a list of commit ends, nothing else - no step
-    relation, no safety predicate, no domain. *)
+    RFC 9112 9.3 requires a server to read the entire request content or
+    close the connection after sending the response, and it also requires a
+    client to read the whole response content before reusing the
+    connection.  Those are obligations spanning several events, and a cursor
+    equation in a single state cannot express them (HS-F69): [NoGapConsume]
+    mentions no response event, no request content, no close and no reuse.
+    So keep it for what it is - a model-internal property of the consumption
+    cursor, useful because the domains relate to it in different ways - and
+    read none of what follows as "9.3 formalised".  The clause's formal
+    semantics are HF's to provide; HS will consume them and prove safety
+    against them. *)
 Definition NoGapConsume (ends : list nat) (pos : nat) : Prop :=
   pos = prev ends (length ends).
 
@@ -468,13 +473,16 @@ Qed.
 
 (** ** HS147: the correspondence, sufficiency and necessity kept apart
 
-    HS-IV-C2 put the duty into the *step* relation as a guard on commits
-    ([strict = true]).  The cross-review's objection was that this
-    identifies a modelling device with a protocol clause.  Here is the
-    sharper statement, which does not need the guard at all: in the
-    unguarded domain, a reachable state that satisfies the duty of HS146 is
-    safe.  The guard restricts steps; the duty constrains states; the duty
-    alone is enough. *)
+    HS-IV-C2 put a guard on commits into the *step* relation
+    ([strict = true]).  What is proved here is weaker than "the guard can be
+    replaced" (HS-F67): a *stronger state restriction* - no byte was ever
+    abandoned - is enough to inherit the guarded domain's safety theorem,
+    because such a state is reachable in the guarded domain too.  The
+    guarded domain itself allows abandoning bytes (it only forbids
+    committing afterwards), so [OblExec] is a strict subdomain
+    ([noskip_strictly_stronger] below): the two are not equal, their
+    observation sets have not been compared, and [k_skip = 0] has not been
+    shown to be an RFC requirement. *)
 Lemma kstep_skip_mono strict ws R s e s' :
   KStep strict ws R s e s' -> k_skip s <= k_skip s'.
 Proof.
@@ -523,8 +531,9 @@ Proof.
   intros HP Hws HR HV H0. exact (HV (keep_noskip_safe ws R s HP Hws HR H0)).
 Qed.
 
-(** And at the level of whole executions: replace the step guard by the
-    duty on every state, and the target theorem still holds. *)
+(** At the level of whole executions: with the state restriction on every
+    state, the guarded domain's theorem is inherited.  This is an inclusion
+    result, not an equivalence. *)
 Definition OblExec (t : kexec) : Prop :=
   KeepExec false t /\ forall k, k <= ke_n t -> k_skip (ke_st t k) = 0.
 
@@ -549,18 +558,24 @@ Proof.
   exact (kreach_relax (ke_ws t_keep k) (ke_R t_keep k) (ke_st t_keep k) HR).
 Qed.
 
-(** The cursor-level reading of the duty is *not* enough, and that is
-    machine-checked: the HS-IV-C2 witness satisfies it.  Having abandoned
-    the bytes of the first request and then committed the second, its cursor
+(** The cursor-level property does not imply safety *under the H1
+    observation*: the HS-IV-C2 witness satisfies it.  Having abandoned the
+    bytes of the first request and then committed the second, its cursor
     sits exactly at the last commit end again, so no gap is visible at the
     cursor - yet bytes were abandoned, and the H1 observation of that state
-    fails [HopSI].  The duty therefore has to be stated on *coverage* - every
-    commit starts where the previous one ended, [HSObs.Contiguous] - and not
-    on the cursor.  The witness does break the coverage form
-    ([HSObs.keep_yes_observation_artifact] includes [~ Contiguous o_bad]);
-    whether the coverage form is sufficient in the unguarded domain, under
-    the faithful observation, is HS-O21 and stays open. *)
-Theorem no_gap_not_sufficient :
+    fails [HopSI].
+
+    Read the scope of this carefully (HS-F66).  HS-IV-C2-R proved that the
+    same execution *does* satisfy the carrier conditions under the faithful
+    observation [HSObs.opi], so this theorem says nothing about safety under
+    a faithful observation, and nothing about RFC 9112 9.3: it is about
+    [NoGapConsume] and [kpi], two model-internal objects.  What stays open:
+    whether [NoGapConsume] implies safety under the faithful observation
+    (HS-O21), whether the clause's current reading suffices at all, and what
+    the clause's correct formal shape is - [HSObs.Contiguous] is a
+    *candidate*, not an established equivalent (HS-O18, and 9.3's formal
+    semantics are HF's to provide). *)
+Theorem no_gap_not_sufficient_h1 :
   KReach false ws1 RelRfc ks_bad /\
   NoGapConsume (k_ends ks_bad) (k_pos ks_bad) /\
   k_skip ks_bad <> 0 /\
@@ -651,4 +666,80 @@ Proof.
     intros k _. cbn [ne_ws t_wait nwc_ws].
     constructor; [exact (proj2 (proj2 msg_exp_c_meets_expect_obligation))|constructor].
   - split; [exact Hne|]. split; [reflexivity|vm_compute; reflexivity].
+Qed.
+
+(** ** HS-F67: the state restriction is strictly stronger than the guard
+
+    The guarded domain allows a receiver to abandon bytes; what it forbids
+    is committing afterwards.  So a state with [k_skip <> 0] can be reachable
+    under the guard, and [OblExec] excludes it.  Here is such a state: the
+    HS-IV-C2 witness's own prefix, up to and including the abandon, before
+    the commit that the guard would block. *)
+Definition ks_part : kst := KS kL kL kL kg [] true 1 [] 1 kg.
+
+Lemma ks_part_strict_reach : KReach true ws1 RelRfc ks_part.
+Proof.
+  pose proof kg_pos as Lg.
+  assert (R1 : KReach true ws1 RelRfc (KS kL 0 0 0 [] true 0 [] 0 0)).
+  { eapply RNext; [apply RInit; reflexivity|].
+    assert (E : KS kL 0 0 0 [] true 0 [] 0 0
+                = KS (0 + kL) 0 0 0 [] true 0 [] 0 0) by (f_equal; lia).
+    rewrite E.
+    exact (KS_write true ws1 RelRfc (KS 0 0 0 0 [] true 0 [] 0 0) kL eq_refl
+             ltac:(cbn; unfold kL; lia)). }
+  assert (R2 : KReach true ws1 RelRfc (KS kL kL 0 0 [] true 0 [] 0 0)).
+  { eapply RNext; [exact R1|].
+    assert (E : KS kL kL 0 0 [] true 0 [] 0 0
+                = KS kL (0 + kL) 0 0 [] true 0 [] 0 0) by (f_equal; lia).
+    rewrite E.
+    exact (KS_deliver true ws1 RelRfc (KS kL 0 0 0 [] true 0 [] 0 0) kL eq_refl
+             ltac:(cbn; lia)). }
+  assert (R3 : KReach true ws1 RelRfc (KS kL kL kL 0 [] true 0 [] 0 0)).
+  { eapply RNext; [exact R2|].
+    assert (E : KS kL kL kL 0 [] true 0 [] 0 0
+                = KS kL kL (0 + kL) 0 [] true 0 [] 0 0) by (f_equal; lia).
+    rewrite E.
+    exact (KS_read true ws1 RelRfc (KS kL kL 0 0 [] true 0 [] 0 0) kL eq_refl
+             ltac:(cbn; lia)). }
+  assert (R4 : KReach true ws1 RelRfc (KS kL kL kL 0 [] true 1 [] 0 0)).
+  { eapply RNext; [exact R3|].
+    exact (KS_head true ws1 RelRfc (KS kL kL kL 0 [] true 0 [] 0 0) eq_refl eq_refl
+             ltac:(cbn; lia)). }
+  assert (R5 : KReach true ws1 RelRfc (KS kL kL kL 0 [] true 1 [] 1 0)).
+  { eapply RNext; [exact R4|].
+    exact (KS_final true ws1 RelRfc (KS kL kL kL 0 [] true 1 [] 0 0) 0 eq_refl eq_refl
+             ltac:(cbn; lia)). }
+  eapply RNext; [exact R5|].
+  assert (E : ks_part = KS kL kL kL (0 + kg) [] true 1 [] 1 (0 + kg))
+    by (unfold ks_part; f_equal; lia).
+  rewrite E.
+  exact (KS_abandon true ws1 RelRfc (KS kL kL kL 0 [] true 1 [] 1 0) kg eq_refl
+           eq_refl Lg ltac:(cbn; unfold kL; lia)).
+Qed.
+
+Theorem noskip_strictly_stronger :
+  KReach true ws1 RelRfc ks_part /\ k_skip ks_part <> 0 /\
+  (forall t, OblExec t -> KeepExec true t).
+Proof.
+  split; [exact ks_part_strict_reach|].
+  split; [cbn [k_skip ks_part]; exact (Nat.neq_sym _ _ (Nat.lt_neq 0 kg kg_pos))|].
+  exact obl_keeps_strict.
+Qed.
+
+(** ** HS-F68: [ExpectsContinue] recognises only the bare value
+
+    RFC 9110 10.1.1's Expect field is a list of expectations, and
+    [ExpectsContinue] compares the whole field value with [100-continue].  A
+    conforming client may send the expectation inside a list; this field
+    list is one such case, and the predicate does not see it.  So
+    [ExpectSendOk] covers *part* of the sender-side obligation, not all of
+    it (HS-O19).  The list semantics belong with the protocol formalisation
+    (HF), not here. *)
+Definition fs_exp_list : list field :=
+  [(s_Host, [x61]); (s_expect_sent, s_100_continue ++ [x2c; x20; x66; x6f; x6f])].
+
+Theorem expects_continue_list_gap : ~ ExpectsContinue fs_exp_list.
+Proof.
+  intros (v & Hin & Hl). vm_compute in Hin.
+  destruct Hin as [<-|[]]. vm_compute in Hl. discriminate.
 Qed.
