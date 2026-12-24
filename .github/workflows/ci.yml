@@ -2,18 +2,17 @@
 # pull request is ready for review (checks.yml), nothing in between.  main
 # moves by land.yml, which runs the same checks on the exact commit it then
 # pushes.  The VST builds, e2e/nginx and `validation` run on main after that;
-# everything runs again every day (docs/ci.md §10, §11).
+# a run started by hand repeats everything (docs/ci.md §10, §11).
 name: build
 on:
-  # A branch without a pull request into main runs nothing.
+  # A branch without a pull request runs nothing.
   push:
     branches: [main]
+  # Into any branch: a pull request stacked on another one is checked at
+  # once, not only when its base becomes main (docs/ci.md §11).
   pull_request:
-    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
-  # Every check, reusing nothing (docs/ci.md): daily, by hand, at a release.
-  schedule:
-    - cron: '17 18 * * *'
+  # Every check, reusing nothing (docs/ci.md): by hand, at a release.
   # `before` is set by land.yml only: a push made with GITHUB_TOKEN starts no
   # workflow, so it asks for the run that push would have had.
   workflow_dispatch:
@@ -129,7 +128,7 @@ jobs:
           include-hidden-files: true
 
   # Whether `validation` has to run (scripts/ci-scope.py, docs/ci.md §10): on
-  # main when its inputs changed, and every day.
+  # main when its inputs changed, and in full runs.
   scope:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -161,9 +160,28 @@ jobs:
     permissions:
       contents: read
       actions: read
+      statuses: read
     with:
       event: ${{ github.event_name }}
       base: ${{ github.event_name == 'push' && github.event.before || '' }}
+
+  # A commit of main that passed here is one that later runs may build on
+  # (scripts/verified-base.py); land.yml marks its own.
+  mark:
+    needs: checks
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context=checks -f target_url="$RUN" --silent
 
   # Keep the newest two of main's large caches (docs/ci.md §12).  The rest
   # would push the toolchains out of the 10 GB quota.
@@ -194,7 +212,7 @@ jobs:
           done
 
   # The executable checks against independent sources and real nginx, when
-  # what they compare changed (scripts/ci-scope.py) and every day.
+  # what they compare changed (scripts/ci-scope.py) and in full runs.
   validation:
     needs: [scope, checks]
     # `checks` is skipped after a landing
@@ -371,7 +389,7 @@ jobs:
   # linking theorems, in one Rocq 9.1.1 kernel.  One target (e2e/nginx) of
   # the incremental plan: built only when one of its inputs changed (every
   # file of e2e/, e2e/closure.txt, model/, the seven units' staged files, the
-  # toolchain and the scripts), and in full on the daily schedule.
+  # toolchain and the scripts), and in a full run.
   e2e-unit:
     needs: vst-plan
     if: needs.vst-plan.outputs.e2e != '[]'
@@ -458,7 +476,7 @@ jobs:
       # by the sha256 of their staged sources and those of the layers below
       # (tools/build-e2e.sh, docs/ci.md §3): a change to e2e/*.v or to one
       # unit recompiles only what depends on it.  Pushes to main read the
-      # cache that trusted runs on main write; scheduled, manual and release
+      # cache that trusted runs on main write; manual and release
       # runs compile everything.
       - uses: actions/cache/restore@v4
         if: steps.late.outputs.reused != 'true' && (github.event_name == 'push' || inputs.before)

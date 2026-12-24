@@ -169,9 +169,22 @@ Qed.
 
 (** ** Conditional requests answered by a cache (§4.3.2) *)
 
-Definition stored_rep (c : cache_cfg) (st : stored) : rep :=
+(** Last-Modified is a strong validator for a cache when its Date is at
+    least a second later and both come from the same clock
+    ([same_clock], which the stored response cannot show; RFC 9110
+    §8.8.2.2).  Without a Last-Modified nothing is. *)
+Definition cache_lm_strong (c : cache_cfg) (same_clock : bool) (st : stored) : bool :=
+  match stored_lm c st, cache_date_field c s_date (s_resp st) with
+  | Some lm, Some d => same_clock && (lm + 1 <=? d)
+  | _, _ => false
+  end.
+
+(** Date stands in for a missing Last-Modified in If-Modified-Since only
+    (§4.3.2); it never satisfies If-Range ([cache_if_range_no_lm]). *)
+Definition stored_rep (c : cache_cfg) (same_clock : bool) (st : stored) : rep :=
   mkRep true (stored_etag st)
-        (match stored_lm c st with Some t => Some t | None => Some (date_value c st) end).
+        (match stored_lm c st with Some t => Some t | None => Some (date_value c st) end)
+        (cache_lm_strong c same_clock st).
 
 (** The cache also evaluates If-Range when it answers a Range request
     from a stored response (RFC 9110 §13.1.5, §14.2): [cache_range]. *)
@@ -181,11 +194,11 @@ Definition cache_conds (c : cache_cfg) (q : list field) : conds :=
 Inductive canswer := AStored | ANotModified.
 
 Definition cache_eval (c : cache_cfg) (m : bytes) (q : list field) (st : stored) : canswer :=
-  match eval_pre m (stored_rep c st) (cache_conds c q) with PNotModified => ANotModified | _ => AStored end.
+  match eval_pre m (stored_rep c false st) (cache_conds c q) with PNotModified => ANotModified | _ => AStored end.
 
 (** Whether the cache answers the Range of a GET with a part. *)
-Definition cache_range (c : cache_cfg) (m : bytes) (q : list field) (st : stored) : bool :=
-  match eval_pre m (stored_rep c st) (cache_conds c q) with PProceed b => b | _ => false end.
+Definition cache_range (c : cache_cfg) (same_clock : bool) (m : bytes) (q : list field) (st : stored) : bool :=
+  match eval_pre m (stored_rep c same_clock st) (cache_conds c q) with PProceed b => b | _ => false end.
 
 Theorem cache_only_inm_ims c q :
   c_im (cache_conds c q) = None /\ c_ius (cache_conds c q) = None.
@@ -193,18 +206,21 @@ Proof. split; reflexivity. Qed.
 
 (** An If-Range the stored response does not satisfy makes the cache send
     the whole representation. *)
-Theorem cache_if_range_false c q st v :
+Theorem cache_if_range_false c sc q st v :
   c_inm (cache_conds c q) = None -> c_ims (cache_conds c q) = None ->
-  c_ir (cache_conds c q) = Some (Some v) -> if_range_true (stored_rep c st) v = false ->
-  cache_range c s_GET q st = false.
+  c_ir (cache_conds c q) = Some (Some v) -> if_range_true (stored_rep c sc st) v = false ->
+  cache_range c sc s_GET q st = false.
 Proof.
   intros H1 H2 H3 H4. unfold cache_range, eval_pre, step34, ius_step, ims_step, step5.
   cbn [c_im c_ius]. rewrite H1, H2. cbn [cache_conds c_range].
   destruct (bytes_eqb s_GET s_GET && _); [rewrite H3, H4|]; reflexivity.
 Qed.
 
-Theorem cache_date_for_missing_lm c st :
-  stored_lm c st = None -> r_lm (stored_rep c st) = Some (date_value c st).
+Theorem cache_if_range_no_lm c sc st d : stored_lm c st = None -> if_range_true (stored_rep c sc st) (inr d) = false.
+Proof. intros H. apply ir_weak_date_false. cbn. unfold cache_lm_strong. rewrite H. reflexivity. Qed.
+
+Theorem cache_date_for_missing_lm c sc st :
+  stored_lm c st = None -> r_lm (stored_rep c sc st) = Some (date_value c st).
 Proof. intros H. unfold stored_rep. simpl. rewrite H. reflexivity. Qed.
 
 (** ** Forwarding an If-None-Match (§4.3.2) *)

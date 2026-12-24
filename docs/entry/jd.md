@@ -89,3 +89,9 @@
 | `JDLift.finite_not_decidable`、`JDLift.listed_iff_lem` | 在列表存在性只有双重否定的系统上统一判定任一目标，蕴含排中律 | Q-CROSS 或 Q-END |
 | `JDLift.covered_dec`、`JDLift.can_search` | 覆盖列表上可判定；枚举上肯定答案可搜索 | 成员与目标可判定 |
 | `JDProfile.exact_excludes`、`JDProfile.exact_sd_cross`、`JDProfile.exact_sd_not_end` | `Exact` 排除合法执行；其子域上 SD 对 Q-CROSS 端到端正确，对 Q-END 不正确 | Profile v3 连接观察 |
+
+<!-- entry roadmap-coverage 2592 -->
+| TD-Σ-L2-C1 的第一轮独立评价（TDL2-54 至 TDL2-58） | 已预登记：从 183 个 CWE-444 漏洞（OSV，不含仓库中出现过的）中抽 40 个，盐是 C1 冻结的合并提交；分开公布 I/N、M/I、M/N，UNDERDETERMINED 留在分母中；TD 与 JD/EB 各自实例化，先交换散列。抽样等 C1 正式冻结，还没有结果。材料独立于 C1 的设计，人员不独立，不是 EB-III | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) |
+
+<!-- entry guide-paths 8151 -->
+5. [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md)：TD-Σ-L2-C1 的第一轮独立评价。第 2 节是评价单位与分母，第 5 节说明这一轮能说明什么。

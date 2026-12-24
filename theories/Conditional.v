@@ -368,7 +368,10 @@ Qed.
 
 (** ** The selected representation *)
 
-Record rep := mkRep { r_exists : bool; r_etag : option etag; r_lm : option nat }.
+(** [r_lm]: the date the date conditions are compared with, normally
+    Last-Modified; [r_lm_strong]: it is a Last-Modified that is a strong
+    validator (§8.8.2.2), which only If-Range asks for (§13.1.5). *)
+Record rep := mkRep { r_exists : bool; r_etag : option etag; r_lm : option nat; r_lm_strong : bool }.
 
 (** ** Parsed preconditions.  [None]: the field is absent or invalid and
     so ignored.  A date field must have exactly one member. *)
@@ -395,12 +398,11 @@ Definition match_any (cmp : etag -> etag -> bool) (r : rep) (l : option (list et
   end.
 
 (** §13.1.5: If-Range is true when the entity-tag matches strongly, or the
-    date equals Last-Modified exactly (and the date is a strong validator,
-    approximated by exact equality). *)
+    date is a strong validator and equals Last-Modified exactly. *)
 Definition if_range_true (r : rep) (v : etag + nat) : bool :=
   match v with
   | inl e => match r_etag r with Some e' => strong_cmp e e' | None => false end
-  | inr d => match r_lm r with Some lm => lm =? d | None => false end
+  | inr d => match r_lm r with Some lm => r_lm_strong r && (lm =? d) | None => false end
   end.
 
 (** RFC 9110 §13.2.2, steps 1 to 6. *)
@@ -532,13 +534,19 @@ Definition s_if_unmodified_since : bytes :=
 Definition s_if_range : bytes := bytes_of [105;102;45;114;97;110;103;101].
 Definition s_range : bytes := bytes_of [114;97;110;103;101].
 
-Definition tags_field (nm : bytes) (fs : list field) : option (option (list etag)) :=
-  match field_values nm fs with [] => None | vs => etag_list vs end.
-
 (** An If-Match that is present but not a valid list matches no current
     representation (§13.1.1): it is read as the empty list, not as absent. *)
 Definition im_field (fs : list field) : option (option (list etag)) :=
   match field_values s_if_match fs with
+  | [] => None
+  | vs => match etag_list vs with None => Some (Some []) | x => x end
+  end.
+
+(** An If-None-Match that is present but not a valid list matches nothing,
+    so the condition is true (§13.1.2), and the field is still present, so
+    If-Modified-Since is ignored (§13.1.3). *)
+Definition inm_field (fs : list field) : option (option (list etag)) :=
+  match field_values s_if_none_match fs with
   | [] => None
   | vs => match etag_list vs with None => Some (Some []) | x => x end
   end.
@@ -563,7 +571,7 @@ Definition if_range_field (now_year : nat) (fs : list field) : option (option (e
 
 Definition parse_conds (now_year : nat) (fs : list field) : conds :=
   mkConds (im_field fs) (date_field now_year s_if_unmodified_since fs)
-          (tags_field s_if_none_match fs) (date_field now_year s_if_modified_since fs)
+          (inm_field fs) (date_field now_year s_if_modified_since fs)
           (if_range_field now_year fs) (negb (is_nil_list (field_values s_range fs))).
 
 Definition s_TRACE_c : bytes := [x54; x52; x41; x43; x45].
@@ -572,13 +580,17 @@ Definition s_CONNECT_c : bytes := [x43; x4f; x4e; x4e; x45; x43; x54].
 
 (** §13.2.1: preconditions are evaluated only by an origin server or a
     cache ([evaluates]), only when the response without them would be 2xx
-    or 412 ([base_ok]), and never for CONNECT, OPTIONS or TRACE. *)
+    or 412 ([base_ok]), and never for CONNECT, OPTIONS or TRACE.  Where they
+    are not evaluated Range is not applied either: the method is not GET,
+    or the response is not a 200 (§14.2), or another server decides.  A
+    base response that is a 2xx other than 200 is told apart where the
+    response is made ([AuditFixes.range_answer]). *)
 Definition precondition (evaluates base_ok : bool) (now_year : nat) (m : bytes) (fs : list field)
   (r : rep) : pre :=
   if evaluates && base_ok &&
      negb (bytes_eqb m s_CONNECT_c || bytes_eqb m s_OPTIONS_c || bytes_eqb m s_TRACE_c)
   then eval_pre m r (parse_conds now_year fs)
-  else PProceed (bytes_eqb m s_GET && negb (is_nil_list (field_values s_range fs))).
+  else PProceed false.
 
 Theorem preconditions_not_for_connect evaluates base_ok now m fs r :
   bytes_eqb m s_CONNECT_c = true \/ bytes_eqb m s_OPTIONS_c = true \/ bytes_eqb m s_TRACE_c = true ->
@@ -600,6 +612,25 @@ Proof.
   destruct (field_values s_if_match fs) as [|v vs]; [congruence|]. rewrite He.
   cbn. destruct (r_etag r); reflexivity.
 Qed.
+
+(** §13.1.3: an If-None-Match on the request, valid or not, has
+    If-Modified-Since ignored. *)
+Theorem ims_ignored_with_inm_field now m fs r d :
+  field_values s_if_none_match fs <> [] ->
+  eval_pre m r (parse_conds now fs) = eval_pre m r (with_ims (parse_conds now fs) d).
+Proof.
+  intros H. apply ims_ignored_with_inm. unfold parse_conds, inm_field. cbn [c_inm].
+  destruct (field_values s_if_none_match fs) as [|v vs]; [congruence|]. destruct (etag_list (v :: vs)); discriminate.
+Qed.
+
+(** §13.1.5: a date that is not a strong validator never satisfies If-Range. *)
+Theorem ir_weak_date_false r d : r_lm_strong r = false -> if_range_true r (inr d) = false.
+Proof. intros H. cbn. rewrite H. destruct (r_lm r); reflexivity. Qed.
+
+(** §13.2.1, §14.2: a response that is not 2xx or 412 is not turned into a
+    partial one. *)
+Theorem no_range_without_base evaluates now m fs r : precondition evaluates false now m fs r = PProceed false.
+Proof. unfold precondition. rewrite andb_false_r. reflexivity. Qed.
 
 (** §13.1.5: an If-Range that is not valid never lets the range through. *)
 Theorem ir_invalid_full r c :

@@ -6,16 +6,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("check_td_sigma", os.path.join(HERE, "check-td-sigma.py"))
 ts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ts)
-REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10, REPORT11, REPORT12 = ts.load()
+REG, TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10, REPORT11, REPORT12, REPORT13 = ts.load()
 
 
 class Defects(unittest.TestCase):
     def setUp(self):
         self.reg = copy.deepcopy(REG)
-        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10, self.report11, self.report12 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10, REPORT11, REPORT12
+        self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10, self.report11, self.report12, self.report13 = TEMPLATE, REPORT, REPORT2, REPORT3, REPORT4, REPORT5, REPORT6, REPORT7, REPORT8, REPORT9, REPORT10, REPORT11, REPORT12, REPORT13
 
     def errors(self):
-        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10, self.report11, self.report12))
+        return "\n".join(ts.check(self.reg, self.template, self.report, self.report2, self.report3, self.report4, self.report5, self.report6, self.report7, self.report8, self.report9, self.report10, self.report11, self.report12, self.report13))
 
     def theory(self, i):
         return next(x for x in self.reg["theories"]["theories"] if x["theory_id"] == i)
@@ -823,11 +823,11 @@ class Defects(unittest.TestCase):
 
     def test_l2c_scope_out_but_covered(self):
         self.lc()["scope"][0]["parts"]["P3"] = "RESPONSE"
-        self.assertIn("l2-ii-c scope L2-1 P3: outside the request direction, but the assessment covers it", self.errors())
+        self.assertIn("l2-ii-c scope L2-1 P3: outside the request direction, but TD claims to explain it", self.errors())
 
     def test_l2c_scope_in_uncovered(self):
         self.lc()["scope"][2]["parts"]["P4"] = "IN"
-        self.assertIn("l2-ii-c scope L2-3 P4: inside the request direction, but uncovered without a reason", self.errors())
+        self.assertIn("l2-ii-c scope L2-3 P4: inside the request direction and uncovered, without a registered reason", self.errors())
 
     def test_l2c_writer_coverage(self):
         self.lc()["writer_abstraction"]["covers"].append("L2-2")
@@ -852,15 +852,217 @@ class Defects(unittest.TestCase):
     def test_l2c_freeze_empty(self):
         self.lc()["freeze"]["criteria"] = []
         self.lc()["freeze"]["answer"] = "YES"
-        self.assertIn("l2-ii-c freeze: ready exactly when every criterion is met", self.errors())
+        self.assertIn("l2-ii-c freeze: ready exactly when no required criterion is unmet", self.errors())
 
     def test_l2c_blocking(self):
         self.lc()["freeze"]["blocking"] = ["FZ-1"]
-        self.assertIn("l2-ii-c freeze: the blocking criteria are not among the unmet ones", self.errors())
+        self.assertIn("l2-ii-c freeze: the blocking criteria are ['FZ-1'], the roles and statuses give ['FZ-3', 'FZ-4']", self.errors())
+
+    # F14: where a choice comes from
+    def test_f14_hypothesis_not_independent(self):
+        self.lc()["freedom"][0]["independent"] = 4
+        self.assertIn("l2-ii-c freedom L2-1: independent is 4, the retrospective and the report give 3", self.errors())
+
+    def test_f14_hypothesis_as_fact(self):
+        self.lc()["retrospective"][0]["results"]["IR-2"]["decided"] = "FACT"
+        self.assertIn("l2-ii-c freedom L2-1: by_fact is 0, the retrospective and the report give 1", self.errors())
+
+    def test_f14_unknown_source(self):
+        self.lc()["retrospective"][0]["results"]["IR-2"]["decided"] = "GUESS"
+        self.assertIn("l2-ii-c retrospective L2-1 IR-2: GUESS is not a registered decided by", self.errors())
+
+    # F15: scope apart from the result
+    def test_f15_in_uncovered_with_reason(self):
+        x = self.lc()["scope"][2]
+        x["parts"]["P4"], x["reasons"]["P4"] = "IN", "响应方向的一部分登记为范围内"
+        self.assertNotIn("l2-ii-c scope L2-3", self.errors())
+
+    def test_f15_in_partial_without_reason(self):
+        del self.lc()["scope"][2]["reasons"]["P3"]
+        self.assertIn("l2-ii-c scope L2-3 P3: inside the request direction and partial, without a registered reason", self.errors())
+
+    def test_f15_reason_on_explained(self):
+        self.lc()["scope"][0]["reasons"] = {"P1": "x"}
+        self.assertIn("l2-ii-c scope L2-1 P1: a reason for a part that is outside the scope or explained", self.errors())
+
+    # F16: roles of the freeze criteria
+    def test_f16_unmet_dropped_from_blocking(self):
+        self.lc()["freeze"]["blocking"] = ["FZ-3"]
+        self.assertIn("l2-ii-c freeze: the blocking criteria are ['FZ-3'], the roles and statuses give ['FZ-3', 'FZ-4']", self.errors())
+
+    def test_f16_only_advisory_partial_yes(self):
+        fz = self.lc()["freeze"]
+        for x in fz["criteria"]:
+            if x["id"] != "FZ-2":
+                x["status"] = "MET"
+                x["refs"] = x["refs"] or (["TSL2B.l21_excess"] if x["id"] != "FZ-5" else [])
+        fz["blocking"], fz["answer"] = [], "YES"
+        self.assertNotIn("l2-ii-c freeze", self.errors())
+        self.assertNotIn("l2-ii-c FZ-", self.errors())
+
+    def test_f16_required_partial_yes(self):
+        fz = self.lc()["freeze"]
+        fz["blocking"], fz["answer"] = [], "YES"
+        self.assertIn("l2-ii-c freeze: ready exactly when no required criterion is unmet", self.errors())
+
+    def test_f16_no_role(self):
+        del self.lc()["freeze"]["criteria"][1]["role"]
+        self.assertIn("l2-ii-c FZ-2: None is not a registered criterion role", self.errors())
+
+    def test_f16_duplicate(self):
+        fz = self.lc()["freeze"]
+        fz["criteria"][1] = dict(fz["criteria"][0])
+        self.assertIn("l2-ii-c freeze: the criteria are not FZ-1 .. FZ-5, each once", self.errors())
+
+    def test_f16_missing(self):
+        self.lc()["freeze"]["criteria"].pop(3)
+        self.assertIn("l2-ii-c freeze: the criteria are not FZ-1 .. FZ-5, each once", self.errors())
+
+    # F17: the two phases of IR-7
+    def ir7(self):
+        return next(r for r in self.lc()["rules"] if r["id"] == "IR-7")["phases"]
+
+    def test_f17_model_change_frozen(self):
+        self.ir7()["MODEL_DEFINITION"]["FROZEN"] = "ALLOWED_REGISTERED"
+        self.assertIn("l2-ii-c IR-7 MODEL_DEFINITION: allowed in the frozen evaluation phase", self.errors())
+
+    def test_f17_rechoice_counted(self):
+        self.ir7()["POST_RESULT_RECHOICE"]["FROZEN"] = "ALLOWED"
+        self.assertIn("l2-ii-c IR-7: a choice after the result counts in the frozen evaluation phase", self.errors())
+
+    def test_f17_action_missing(self):
+        del self.ir7()["DEFAULT_RULE"]
+        self.assertIn("l2-ii-c IR-7: not each action once in the phases", self.errors())
 
     def test_l2c_handoff(self):
         self.lc()["handoff"] = [h for h in self.lc()["handoff"] if h["from"] != "SM-2"]
         self.assertIn("l2-ii-c handoff: not every missing correspondence of TD-L2-II-B goes to SC", self.errors())
+
+    # TD-L2-II-D
+    def ld(self):
+        return self.reg["l2-ii-d"]
+
+    def rc(self, claim):
+        return next(x for x in self.ld()["recheck"] if x["claim"] == claim)
+
+    def test_l2d_tasks(self):
+        self.ld()["tasks"].pop()
+        self.assertIn("l2-ii-d: the tasks are not TDL2-41 .. TDL2-50", self.errors())
+
+    def test_l2d_catalog_no_domain(self):
+        self.ld()["catalog"][0]["domain"] = ""
+        self.assertIn("l2-ii-d CM-W1: no domain", self.errors())
+
+    def test_l2d_handwritten_as_candidate(self):
+        x = next(x for x in self.ld()["catalog"] if x["id"] == "CM-W3")
+        x["status"], x["evidence"] = "CANDIDATE", "MODEL"
+        self.assertIn("l2-ii-d CM-W3: HANDWRITTEN in TD-L2-II-C, CANDIDATE here", self.errors())
+
+    def test_l2d_writer_missing(self):
+        self.ld()["catalog"] = [x for x in self.ld()["catalog"] if x["id"] != "CM-W2"]
+        self.assertIn("l2-ii-d catalog: the writer H2Stream.front_progressive (WR-2) is not listed", self.errors())
+
+    def test_l2d_witness_with_params(self):
+        x = next(x for x in self.ld()["catalog"] if x["id"] == "CM-W3")
+        x["params"] = ["PA-W1a"]
+        self.assertIn("l2-ii-d CM-W3: a fixed witness with parameters", self.errors())
+
+    def test_l2d_param_no_default(self):
+        x = next(x for x in self.ld()["parameters"] if x["id"] == "PA-R1")
+        x["default"] = None
+        self.assertIn("l2-ii-d PA-R1: no default, but not fixed by evidence (IR-2) or by the count rule (IR-5)", self.errors())
+
+    def test_l2d_forced_instantiation(self):
+        self.rc("L2-1")["outcome"], self.rc("L2-1")["missing"] = "INSTANTIATED", []
+        self.assertIn("l2-ii-d recheck L2-1: UNDERDETERMINED exactly when an element is open, here ['IR-1', 'IR-5']", self.errors())
+
+    def test_l2d_underdetermined_silent(self):
+        self.rc("L2-4")["missing"] = []
+        self.assertIn("l2-ii-d recheck L2-4: UNDERDETERMINED without the missing evidence", self.errors())
+
+    def test_l2d_witness_writer(self):
+        self.rc("L2-4")["writer"] = "CM-W3"
+        self.rc("L2-4")["elements"]["IR-1"]["decided"] = "FACT"
+        self.assertIn("l2-ii-d recheck L2-4: the writer CM-W3 is not a candidate writer of the catalog", self.errors())
+
+    def test_l2d_no_writer_limit(self):
+        self.rc("L2-3")["sd_limit"] = None
+        self.assertIn("l2-ii-d recheck L2-3: no writer, but the SD rating is not limited to OBSERVATION_ONLY", self.errors())
+
+    def test_l2d_frozen_count(self):
+        self.ld()["freedom"][1]["frozen"]["by_researcher"] = 2
+        self.assertIn("l2-ii-d freedom L2-2: frozen by_researcher is 2, the recheck gives 1", self.errors())
+
+    def test_l2d_development_rewritten(self):
+        self.ld()["freedom"][0]["development"]["by_researcher"] = 0
+        self.assertIn("l2-ii-d freedom L2-1: development by_researcher is 0, TD-L2-II-C gives 2", self.errors())
+
+    def test_l2d_spec_components(self):
+        self.ld()["spec"]["components"].append("CM-W3")
+        self.assertIn("l2-ii-d spec: the components are not the candidate definitions", self.errors())
+
+    def test_l2d_freeze_blocking(self):
+        self.ld()["freeze"]["criteria"][3]["status"] = "PARTIAL"
+        self.assertIn("l2-ii-d freeze: the blocking criteria are [], the roles and statuses give ['FZ-4']", self.errors())
+
+    def test_l2d_blocking_issue(self):
+        self.ld()["open_issues"][0]["blocking"] = True
+        self.assertIn("l2-ii-d freeze: YES with a blocking open issue", self.errors())
+
+    def test_l2d_handoff(self):
+        self.ld()["handoff"]["SC"].pop()
+        self.assertIn("l2-ii-d handoff: not every handoff of TD-L2-II-C goes to SC", self.errors())
+
+    def test_l2d_principle_missing(self):
+        self.ld()["principles"] = [x for x in self.ld()["principles"] if x["case"] != "CONFLICT"]
+        self.assertIn("l2-ii-d principles: no principle for CONFLICT", self.errors())
+
+    # F18: PR-4 decided by the basis kind and the space
+    def par(self, i):
+        return next(x for x in self.ld()["parameters"] if x["id"] == i)
+
+    def test_f18_case_by_judgement(self):
+        self.par("PA-R3a")["pr4"] = "PC-1"
+        self.assertIn("l2-ii-d PA-R3a: PR-4 case PC-1, the basis kind and the space give PC-4", self.errors())
+
+    def test_f18_theorem_without_ref(self):
+        del self.par("PA-W1b")["theorem"]
+        self.assertIn("l2-ii-d PA-W1b: no references", self.errors())
+
+    def test_f18_cases_missing(self):
+        self.ld()["pr4_cases"].pop()
+        self.assertIn("l2-ii-d pr4_cases: not PC-1 .. PC-5", self.errors())
+
+    def test_f18_comparison(self):
+        self.ld()["comparison"]["applies_to"] = ["PR-4"]
+        self.assertIn("l2-ii-d comparison: not the observation that PR-2 .. PR-4 compare", self.errors())
+
+    # F20: the freeze manifest
+    def mf(self):
+        return self.reg["c1/manifest"]
+
+    def test_f20_clean(self):
+        self.assertNotIn("c1 manifest", self.errors())
+
+    def test_f20_candidate_changed(self):
+        self.par("PA-R1")["default"] = "Spec.lenient"
+        self.assertIn("c1 manifest: l2-ii-d/parameters changed since the freeze; a change of the candidate is a new version (C2), see migration", self.errors())
+
+    def test_f20_frozen_without_commit(self):
+        self.mf()["status"] = "FROZEN"
+        self.assertIn("c1 manifest: frozen without the full commit of its baseline", self.errors())
+
+    def test_f20_component_missing(self):
+        del self.mf()["components"]["CM-R3"]
+        self.assertIn("c1 manifest: the components are not", self.errors())
+
+    def test_f20_development_set(self):
+        self.mf()["development_set"]["sources"].pop()
+        self.assertIn("c1 manifest: the development sources are not", self.errors())
+
+    def test_l2d_report_silent(self):
+        self.report13 = self.report13.replace("PR-6", "PR-x")
+        self.assertIn("td-sigma-l2-ii-d.md: does not name PR-6", self.errors())
 
     # TD-L2-II-B
     def lb(self):

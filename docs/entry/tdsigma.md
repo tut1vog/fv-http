@@ -308,7 +308,7 @@
 | `TSL2B.l24_shape` | 只含 L2-4 见证写出的类与 nginx 后端不满足 NoSmuggle | 固定写出 |
 
 <!-- entry results-main 1212 -->
-- **TD-L2-II-C：能否冻结的解释方法（TDL2-31–TDL2-40）。** 请求方向的解释责任边界写成规则：在范围内的是读方从一条连接上请求方向字节读出的请求，或这些字节是否合规；响应与缓存、多客户端、一般形式与部署在范围之外。四项主张的每一部分都按它分类，并与评价的覆盖一致。写出历史事实到 Profile 的实例化规则 IR-1–IR-7，并区分参数实例化与模型修改，在四项已有登记上回顾检查：规则可以一致使用，但 20 个选择点中 10 个仍由研究者决定，集中在写方与载荷。`ReqFwd.qwrite` 作为写方抽象覆盖 2/4。冻结结论仍为 NO（阻塞项：写方抽象、写方选择规则）；语义对应的六个问题交给 SC。见 [`td-sigma-l2-ii-c.md`](td-sigma-l2-ii-c.md)。
+- **TD-L2-II-C：能否冻结的解释方法（TDL2-31–TDL2-40）。** 请求方向的解释责任边界写成规则：在范围内的是读方从一条连接上请求方向字节读出的请求，或这些字节是否合规；响应与缓存、多客户端与部署在范围之外。四项主张的每一部分都按它分类；范围只由规则决定，与推导结果分开（TD-L2-II-D 的 F15）。写出历史事实到 Profile 的实例化规则 IR-1–IR-7，并区分参数实例化与模型修改，在四项已有登记上回顾检查：规则可以一致使用，但 20 个选择点中 10 个仍由研究者决定，集中在写方与载荷（TD-L2-II-D 的 F14 按直接事实、假设、推出、默认、研究者重新分类）。`ReqFwd.qwrite` 作为写方抽象覆盖 2/4。冻结结论仍为 NO（阻塞项：写方抽象、写方选择规则）；语义对应的六个问题交给 SC。见 [`td-sigma-l2-ii-c.md`](td-sigma-l2-ii-c.md)。
 
 <!-- entry roadmap-done 2013 -->
 | 能否冻结的解释方法 TD-L2-II-C（TDL2-31–TDL2-40） | 完成：责任边界、实例化规则与回顾检查；冻结条件仍不满足 | [`td-sigma-l2-ii-c.md`](td-sigma-l2-ii-c.md) |
@@ -316,3 +316,27 @@
 <!-- entry limitations-scope 3338 -->
 - **实例化规则（TD-L2-II-C）**：IR-1–IR-7 是回顾性地在四项已有登记上检查的，没有在新案例上用过；写方选择（IR-1）与载荷（IR-4）不能由事实确定；规则本身由一人写出。见 [`td-sigma-l2-ii-c.md`](td-sigma-l2-ii-c.md) 第 5–8 节。
 
+<!-- entry results-main 1213 -->
+- **TD-L2-II-D：TD-Σ L2 候选冻结说明（TDL2-41–TDL2-50）。** 按评审完成 F14–F17：选择的来源分为直接事实、来源的机制假设、推出、默认与研究者；范围与解释结果分开；冻结条件分 REQUIRED 与 ADVISORY，阻塞集合由检查器算出；IR-7 分开发阶段与冻结评价阶段。把已有定义整理成候选组件目录（写明适用域、输入输出、证据等级与参数空间），区分候选定义与历史案例的固定见证，写出材料不足、证据冲突与多模型适用时的原则，允许 UNDERDETERMINED。按冻结规则重新检查四项：L2-2、L2-3 可以实例化，L2-1、L2-4 是 UNDERDETERMINED；研究者的选择从 10 个降到 4 个（都是预登记的载荷）。PR-4 改为由参数的依据类别与空间是否有限决定的五种情况（F18），比较的是预登记的观察命题；新定理 `TSL2D.l22_profiles`、`l22_tprofiles` 给出 L2-2 的完整 Profile 对照，`l22_close` 表明在 L2-2 的一个固定配置上连接字段是转折点（默认值登记为 IR-6 的建模默认）。交叉评审批准把有限候选 TD-Σ-L2-C1 冻结；冻结清单登记候选定义与登记部分的散列、开发集与版本迁移规则（F20），基线是本 PR 的合并提交。之后由 JD/EB 做泛化评价。见 [`td-sigma-l2-ii-d.md`](td-sigma-l2-ii-d.md)。
+
+<!-- entry results-proved 1317 -->
+- TD-L2-II-D：`TSL2D.l22_profiles`、`l22_tprofiles`（L2-2 的两项观察在全部 Profile 组合下成立，连接字段不加 close）、`l22_close`、`ngx_fwd_part_unused`，不含公理。
+
+<!-- entry roadmap-done 2014 -->
+| TD-Σ L2 候选冻结说明 TD-L2-II-D（TDL2-41–TDL2-50） | 完成：候选目录、参数空间、判断原则、两阶段权限与冻结清单；交叉评审批准冻结 TD-Σ-L2-C1 | [`td-sigma-l2-ii-d.md`](td-sigma-l2-ii-d.md) |
+
+<!-- entry limitations-scope 3339 -->
+- **候选 TD-Σ-L2-C1（TD-L2-II-D）**：写方目录只有一个具体组件模型（nginx）与一个一般模型（HTTP/2 转换器），未点名的 HTTP/1.1 前端与由配置算出的 nginx 写出都得到 UNDERDETERMINED；证据等级多为 MODEL；三项偏差都来自来源中的机制假设；载荷仍由研究者选取，只靠预登记约束；Excess 到 SD 的一步只对 qwrite 写方成立。PR-4 下 nginx 读方的限值没有依据，用到它的实例都是 UNDERDETERMINED。还没有泛化评价。见 [`td-sigma-l2-ii-d.md`](td-sigma-l2-ii-d.md) 第 8–9 节。
+
+<!-- entry theorems-lines 3327 -->
+
+## 候选冻结说明 TD-L2-II-D
+
+见 [`td-sigma-l2-ii-d.md`](td-sigma-l2-ii-d.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2D.l22_profiles` | 在固定输入及两种消息 Profile 与两种读方 Profile 的四种组合下，Excess 与 Exact 两项观察均保持成立 | 固定消息 |
+| `TSL2D.l22_tprofiles` | 同一消息上，连接字段不加 `Connection: close` 的全部转换 Profile 下两项观察都成立 | 固定消息 |
+| `TSL2D.l22_close` | 一个固定配置（`p_strict`、`strict`、连接字段改为 close 的 `t_base`）上 Excess 不成立 | 固定消息、固定配置 |
+| `TSL2D.ngx_fwd_part_unused` | 缓冲开启时 nginx 写方不用 part 参数 | 无 |

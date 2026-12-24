@@ -2862,6 +2862,17 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSL2B.l21_excess`、`l22_excess`、`l23_excess`、`l24_excess` | 四个见证在 `CompStream.mstream` 上读出两条，对照（有的话）读出一条 | 固定实例 |
 | `TSL2B.l24_shape` | 只含 L2-4 见证写出的类与 nginx 后端不满足 NoSmuggle | 固定写出 |
 
+## 候选冻结说明 TD-L2-II-D
+
+见 [`td-sigma-l2-ii-d.md`](td-sigma-l2-ii-d.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2D.l22_profiles` | 在固定输入及两种消息 Profile 与两种读方 Profile 的四种组合下，Excess 与 Exact 两项观察均保持成立 | 固定消息 |
+| `TSL2D.l22_tprofiles` | 同一消息上，连接字段不加 `Connection: close` 的全部转换 Profile 下两项观察都成立 | 固定消息 |
+| `TSL2D.l22_close` | 一个固定配置（`p_strict`、`strict`、连接字段改为 close 的 `t_base`）上 Excess 不成立 | 固定消息、固定配置 |
+| `TSL2D.ngx_fwd_part_unused` | 缓冲开启时 nginx 写方不用 part 参数 | 无 |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
@@ -3307,6 +3318,45 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SCHS.sc07_cover`、`SCHS.sc07_transfer`、`SCHS.sc07_transfer_pi` | 写方是 `SpecSends`、后端在 `ProtoRecv` 的局部执行被一跳 `ProtoExec` 执行精确覆盖，由 `hs_proto_no` 得 SD 1.0 安全 | 协议合规子域 |
 | `SCHS.sc07_nogo`、`SCHS.sc07_writer_or_reader`、`SCL2.sc07_attribution` | 违例观察不被当前 `ProtoExec` 中任何执行产生；四个见证的归因 | 只到当前冻结域 |
 
+## 语义对应 SC-II（SC11–SC20）
+
+见 [`sc-ii-v1.md`](sc-ii-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SCCount.excess_bv`、`SCCount.count_bound` | 读方报文多于写方报文的一跳有边界违例 | 任意 `hop nat` |
+| `SCCount.excess_hobs`、`SCCount.excess_pi` | `TSL2B.Excess`（参考数为写入条数）推出 SD 1.0 违例 | 任意读方、任意写方切分 |
+| `SCCount.rends_mstream_length` | π 的读方终点与 #605 的读方流条数相同 | — |
+| `SCCount.common_necessary`、`SCCount.noexcess_not_or` | `SD_pair` 与 SD 1.0 都推出 `NoExcess`（读方请求数量不超过写入数量）；它不是两者的析取 | 不保证来源完整性 |
+| `SCSub.tight_pair_sd10` | 视图紧致时 `SD_pair` 推出 SD 1.0 | `ViewTight F be` |
+| `SCSub.mpair_both`、`SCSub.mdev_pair_sd10` | 合规写方上 MPAIR 两者恒成立；MDEV 上 `SD_pair` 推出 SD 1.0 | `F ⊆ qw_ok_ctl` |
+| `SCSub.mpair_sd10_not_pair`、`SCSub.mdev_sd10_not_pair` | 可构造子域上 SD 1.0 不推出 `SD_pair` | 写方声明的视图与字节不符 |
+| `SCSub.spec_not_tight` | `be_spec` 在不合规写方上不紧致 | 具体写入 |
+| `SCSub.pim_be_mr`、`SCSub.eclose_pair_sd10m`、`SCSub.close_aware_safe` | 经 `be_mr` 嵌入的读方上关闭感知观察等于 π；`be_eclose` 族上 `SD_pair` 推出其下的 SD 1.0；SC-I 的反例在其下无违例 | `F ⊆ qw_ok_ctl`；一般关闭型读方的忠实性未证 |
+| `SCSub.stream_same_ends_differ`、`SCSub.ends_same_stream_differ` | 同一输入上完整视图流相同而终点不同、终点相同而视图流不同 | 具体输入 |
+
+## 语义对应 SC-III（SC21–SC30）
+
+见 [`sc-iii-v1.md`](sc-iii-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SCChar.sd10_aligned`、`SCChar.sd10_iff_pos` | SD 1.0 在 π 上等价于读方终点逐条等于写方终点、最后一次可提前结束；否定形式与正面形式等价 | 任意写入、后端、读取次数 |
+| `SCChar.srcby_count`、`SCChar.noexcess_srcby`、`SCChar.sd10_srcby`、`SCChar.pairx_srcview` | `NoExcess`、SD 1.0、`SD_pair` 与单射来源的关系 | — |
+| `SCChar.noexcess_not_srcview`、`SCChar.three_dims` | 数量与边界都不推出内容来源；三个维度的八种组合 | 见证均为已有 |
+| `SCChar.exact_sd10_iff`、`SCChar.sd10_full`、`SCChar.exact_hop_not_sd10` | 读出条数恰好相等时的 SD 1.0；读到末尾时终点全部相等；条数相等不推出 SD 1.0 | 最后一条只到 hop 级 |
+| `SCDev.sp_sd10sys`、`SCDev.mdev_reverse_fails` | 合规写方的 MDEV 上 SD 1.0 不推出 `SD_pair` | 系统级，具体系统 |
+| `SCDev.sd10_content`、`SCDev.covers_needed`、`SCDev.endview_needed` | SD 1.0 推出 `SD_pair` 的两个补充条件及其必要性 | `BeSuf be` |
+| `SCDev.mdev_pair_iff` | `SD_pair` 等价于读取覆盖写入，也等价于终点是写方终点的前缀 | `F ⊆ qw_ok_ctl`，任意偏差与 profile |
+| `SCRead.mobs_er_safe`、`SCRead.mobs_zr_safe`、`SCRead.mobs_noclose` | 关闭感知观察不增加违例；不关闭时与忽略关闭相同 | 写方报文非空；第二条要求读方不接受空输入 |
+| `SCRead.ho2_same`、`SCRead.ho4_same`、`SCRead.same_eq` | `spec_view_mr` 与 `be_spec`、`ngx_mr` 与 `be_ngx` 取出相同的请求，不关闭时流相等 | — |
+| `SCRead.mexcess_bv`、`SCRead.four_not_noexcessm` | 任意读方上多读即 SD 1.0 违例；四项 TD-L2 主张否定各自的计数界 | 后者的写方类只含一条连接 |
+| `SCRead.sdh2_sd10`、`SCRead.sdh2_noexcess` | MH2 的 SD 推出 SD 1.0 与计数界 | 写方报文为 `h1_ok` 请求的翻译 |
+| `SCInt.ri_pair_iff`、`SCInt.ri_sys`、`SCInt.csi_content` | `RequestIntegrity` 等于 SD 1.0 与 `SD_pair` 的合取；给定 SD 1.0 时 `CommitSemIntegrity` 是内容条款 | PAIR 执行，视图相等为策略 |
+| `SCCore.ri_srcby`、`SCCore.ri_count_origin`、`SCCore.csi_not_count` | `RequestIntegrity` 推出满足策略的单射来源与计数界；`CommitSemIntegrity` 单独不给计数界 | 任意链；后者为 SD 已有见证 |
+| `SCCore.rim_iff`、`SCCore.sdh2_ri` | 任意读方上 `RequestIntegrity` 的分解；MH2 的 SD 推出它 | 写方报文非空；`h1_ok` 请求，策略 `req_sim` |
+| `SCInt.mdev_pair_ri`、`SCInt.mpair_ri` | 合规 MDEV 上 `SD_pair` 等价于 `RequestIntegrity`；合规 MPAIR 上恒成立 | `F ⊆ qw_ok_ctl` |
+
 ## HTTP 标准安全性 HS-IV-C2-R（HS121–HS130）
 
 见 [`hs-iv-c2-r-v1.md`](hs-iv-c2-r-v1.md)。
@@ -3324,6 +3374,50 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSObs.opi_bad_sound`、`HSObs.keep_yes_observation_artifact` | 同一个见证状态：H1 观察下 `~ HopSI`，忠实观察下 `HopSI` 且 `Exclusive`，且它不满足 `Contiguous`——否定结果登记为 `MODEL_OBSERVATION_VIOLATION` | 具体实例 |
 | `HSObs.skip_unclaimed` | 被放弃的字节不被忠实观察里的任何读方报文认领：它们被消费，但不被归属 | 具体实例 |
 | `HSObs.k_head_one_byte`、`HSObs.k_head_one_byte_buf` | 一个字节到达就能让头部阶段标记落下，所以标记不蕴涵头部解析完成（HS-O17b 未证、HS-O17c OPEN） | `0 < length (xs ws)` |
+
+## HTTP 协议形式化 HF-I-A（HF01–HF10）
+
+见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFProcessing.recommended_allowed` | 遵守 SHOULD 的行为都是 MUST 级允许的行为 | 无 |
+| `HFProcessing.allowed_lax` | 对缓存求值义务的严格读法包含于宽松读法 | 无 |
+| `HFProcessing.exec_recommended`、`HFProcessing.exec_sound` | 参考算法的结果在两级规范关系之内 | 良构上下文；基础响应至多一个 Content-Type |
+| `HFProcessing.processing_nonempty` | 总有一种允许的行为 | 良构上下文；每个可能的基础响应至多一个 Content-Type |
+| `HFProcessing.allowed_not_unique`、`HFProcessing.recommended_not_unique` | 两级关系都不是函数 | 具体见证 |
+| `HFConditional.prec_should_iff`、`HFConditional.hf_eval_verdict` | SHOULD 级裁决唯一，由 `eval_pre` 在 `hf_conds` 上算出 | 无 |
+| `HFConditional.prec_must_char`、`HFConditional.prec_lax_char` | MUST 级与宽松读法各自多出的裁决的完整刻画 | 无 |
+| `HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound` | `Conditional` 与 `CacheMore` 的入口与规范关系一致 | 源服务器；缓存上下文 |
+| `HFProcessing.range_answer_allowed` | `AuditFixes.range_answer` 的结果是 MUST 级允许的 | 已准入，且条件裁决已给出 |
+| `HFProcessing.allowed_304`、`HFProcessing.allowed_412`、`HFProcessing.allowed_206`、`HFProcessing.allowed_416`、`HFProcessing.allowed_already` | 各响应的必要条件 | 无 |
+| `HFProcessing.allowed_304_length` | 304 上的 Content-Length 等于所选表示的长度 | 良构上下文；基础响应是 200 |
+| `HFProcessing.cache_forward_tags` | 缓存转发的 If-None-Match 中，每个标签来自客户端或同一目标的已存 200 | 良构上下文 |
+| `HFProcessing.im_false_not_performed`、`HFProcessing.inm_false_only_304` | If-Match 为假时不执行方法；If-None-Match 为假的 GET、HEAD 只能得到 304 | 源服务器、已准入 |
+| `HFProcessing.relay_never_evaluates`、`HFProcessing.early_answer_wins` | 中间代理不使用条件字段；重定向与早期错误优先于条件 | 相应角色 |
+| `HFRegress.hf_d1`、`HFRegress.hf_d2`、`HFRegress.hf_d3`、`HFRegress.hf_d4` | 旧读法离开规范关系的四处，以及修正后的入口在同一请求上正确 | 具体见证 |
+
+## HTTP 协议形式化 HF-I-B（HF11–HF20）
+
+见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFMethod.standard_safe`、`HFMethod.standard_idempotent` | 分类表中的方法在任何应用上安全、幂等 | 无 |
+| `HFMethod.unsafe_exact`、`HFMethod.not_idempotent_exact` | 表外的方法在一个应用上不安全、不幂等 | 具体应用 |
+| `HFMethod.idempotent_repeat` | 重复任意次与一次的效果相同 | 方法幂等 |
+| `HFMethod.safe_effect` | 安全方法的回答不改变资源；副作用不受约束 | 无 |
+| `HFMethod.get_200`、`HFMethod.head_like_get`、`HFMethod.put_success`、`HFMethod.delete_success`、`HFMethod.connect_success`、`HFMethod.post_exceptions` | 各方法的响应与资源状态的关系 | 见各定理 |
+| `HFMethod.not_applied_same`、`HFMethod.error_may_leave_traces` | 定义上表明请求未执行的错误码保持资源不变；其他 4xx 可能留下部分变化 | 状态码在 `not_applied` 中；具体见证 |
+| `HFMethod.success_done`、`HFMethod.done_as_asked`、`HFMethod.done_idempotent`、`HFMethod.unstable_put` | 成功的 PUT、DELETE 实际做了什么，与所要求的变化何时一致、何时实际幂等 | 见各定理 |
+| `HFExchange.exchange_framed`、`HFExchange.exchange_required` | 所有最终响应正确分帧，并带有状态码要求的字段 | 无 |
+| `HFMethod.effect_nonempty` | 总有遵守全部 SHOULD 的回答 | `AppOk` |
+| `HFStatus.interpret_class`、`HFStatus.interpret_interim` | 接收方不认识的状态码不改变类别与临时性 | 后者要求认识 101 |
+| `HFStatus.follow_keeps_method`、`HFStatus.follow_changes_post`、`HFStatus.follow_safe` | 重定向时方法的变化 | 见各定理 |
+| `HFStatus.server_ok_replies` | `Server.server_ok` 的响应序列满足 HF 的要求 | 无 |
+| `HFExchange.method_ctx_wf` | 由方法语义构造的上下文良构 | `AppOk`、`PreOk` |
+| `HFExchange.processing_realized`、`HFExchange.exchange_nonempty` | HF-I-A 允许的结果都能实现；总有回答 | 副作用关系是全的；后者还要求 `AppOk`、`PreOk` |
+| `HFExchange.if_match_protects`、`HFExchange.if_none_match_protects` | 条件不成立时方法不改变资源 | 请求已准入；后者见定理 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

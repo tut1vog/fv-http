@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("pr_check", os.path.join(HERE, "pr-check.py"))
 P = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(P)
-REPORT = {"records"}                    # the groups with report commands only
+REPORT = {"records", "collect"}                    # the groups with report commands only
 EVENTS = ("", "pull_request", "push", "landing") + P.FULL_EVENTS
 
 
@@ -93,6 +93,32 @@ class Tests(unittest.TestCase):
         finally:
             P.unchanged = old
 
+    def test_on_github_only_against_a_verified_commit(self):
+        """Without one, and in a full run, nothing is left out; with one, only the tests and INCREMENTAL."""
+        def cmds(event, changed, verified=""):
+            return set(run(list(P.GROUPS), event, changed=changed, verified=verified)[2])
+        audits = {c for c, n in P.AUDIT.items() if n in P.INCREMENTAL}
+        old = P.unchanged
+        try:
+            for same in (True, False):
+                P.unchanged = lambda *a: same
+                for ev in ("pull_request", "push", "landing"):
+                    every = cmds(ev, {"docs/a.md"})                     # no verified commit
+                    left = every - cmds(ev, {"docs/a.md"}, "GOOD")
+                    self.assertEqual({c for c in left if "/test_" not in c}, audits if same else set())
+                    self.assertTrue([c for c in left if "/test_check_td_sigma" in c])
+                    self.assertFalse(every - cmds(ev, {"scripts/pr-check.py"}, "GOOD") - audits)
+                    if not same:
+                        self.assertEqual(every, cmds(ev, None, "GOOD"))  # unknown changes
+                for ev in P.FULL_EVENTS:
+                    self.assertEqual(cmds(ev, {"docs/a.md"}), cmds(ev, {"docs/a.md"}, "GOOD"))
+        finally:
+            P.unchanged = old
+
+    def test_a_scope_that_does_not_exist(self):
+        names = set(P.load("ci_scope", "ci-scope.py").NAMES) | {"base", "branch"}
+        self.assertLessEqual({w for cs in P.GROUPS.values() for c in cs for w in c[2:]}, names)
+
     def test_audit_names(self):
         ac = P.load("audit_cache", "audit-cache.py")
         for cmd, name in P.AUDIT.items():
@@ -166,9 +192,12 @@ class Tests(unittest.TestCase):
             self.assertIsNone(re.search(r"^    (if|continue-on-error):", body, re.M), name)
             self.assertIn("ref: ${{ inputs.ref }}", body)
             m = re.search(r"^        group: \[(.*)\]", body, re.M)
-            groups += m.group(1).split(", ") if m else re.findall(r"scripts/pr-check\.py ([a-z0-9-]+) ", body)
+            groups += m.group(1).replace(",", " ").split() if m else re.findall(r"scripts/pr-check\.py ([a-z0-9-]+) ", body)
         self.assertEqual(sorted(groups), sorted(P.GROUPS))
 
+        with open(os.path.join(P.REPO, ".github/workflows/ci.yml")) as f:
+            on = re.search(r"^  pull_request:\n((?:    .*\n)+)", f.read(), re.M).group(1)
+        self.assertNotIn("branches", on)            # a pull request stacked on another one is checked too
         ci = jobs("ci.yml")
         self.assertEqual(re.findall(r"scripts/pr-check\.py (\S+)", ci["fast"]), ["static"])
         self.assertIn("uses: ./.github/workflows/checks.yml", ci["checks"])
