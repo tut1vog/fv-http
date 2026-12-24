@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
 """HS152: what the HS line's theorems depend on, and what they do not.
 
-Computes the import closure of theories/HS*.v inside the FvHttp project and
-reports it.  The only thing it refuses is a dependency on a module that is
-not in the baseline commit yet, which is decided by looking at that commit,
-not by the module's name (HS-F72): HS may consume another line's
-definitions as soon as they land, and nothing about a name says whether
-they have.
+Reports the import closure of theories/HS*.v inside the FvHttp project and
+how it differs from a baseline commit.  This is a *report*, not a
+guarantee that every dependency has landed (HS-F72-R1): a module that the
+working tree has and the baseline does not is listed as new in this
+branch, because that is what a branch under review looks like, and nothing
+here can tell such a module from one another line is still carrying.  What
+it does rule out is a name the project has nowhere.
 
-  * --baseline REV (default origin/main, skipped when the revision is not
-    available): every module in the closure must exist in REV's
-    theories/.  A module of this branch's own is in the diff under review,
-    so it is listed as new, not refused.
+Decisions are made by looking at the baseline commit, never at a module's
+name (HS-F72): HS may consume another line's definitions as soon as they
+land, and a name says nothing about whether they have.
+
+  * --baseline REV (default origin/main): each module of the closure is
+    checked against REV's theories/.  When REV is unavailable the
+    comparison is reported as NOT CHECKED and nothing is refused.
   * --changed A,B,...: report which of these modules the closure hits, so
     a report can name the ones another line has touched under HS.
 
 Usage:
     python3 scripts/hs-deps.py [--baseline origin/main] [--changed Client,...] [--list]
 
-Exit status 1 when a module in the closure is missing from the baseline
-and is not a file of this working tree.
+Exit status 1 when a module in the closure is in neither the baseline nor
+the working tree.
 """
 
 import argparse
@@ -58,7 +62,7 @@ def baseline_modules(rev):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--baseline", default="origin/main",
-                    help="commit the closure is compared against")
+                    help="commit the closure is reported against")
     ap.add_argument("--changed", default="",
                     help="comma-separated modules another line has changed")
     ap.add_argument("--list", action="store_true", help="print the closure")
@@ -91,7 +95,7 @@ def main():
 
     base = baseline_modules(args.baseline)
     if base is None:
-        print("hs-deps: baseline %s unavailable, closure not compared"
+        print("hs-deps: baseline %s unavailable: closure NOT CHECKED against it"
               % args.baseline)
     else:
         missing = sorted(m for m in outside if m not in base)
@@ -102,7 +106,7 @@ def main():
                   % (args.baseline, ", ".join(gone)), file=sys.stderr)
             return 1
         if own:
-            print("hs-deps: new in this branch, not yet in %s: %s"
+            print("hs-deps: in this working tree but not in %s, so under review here or still with another line: %s"
                   % (args.baseline, ", ".join(own)))
         else:
             print("hs-deps: every module of the closure is in %s" % args.baseline)
