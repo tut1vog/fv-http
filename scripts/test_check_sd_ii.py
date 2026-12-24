@@ -181,7 +181,9 @@ class T(unittest.TestCase):
         self.expect("is not declared")
 
     def test_unregistered_pending_module(self):
-        self.edit("evidence/sd-ii/coverage.json", lambda x: x["pending"].pop("#619"))
+        # A theorem of a module that neither exists nor is registered under pending.
+        # It does not rely on any pending entry, which goes stale once that PR lands.
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-01")["sd10"]["basis"].append({"kind": "THM", "ref": "NoSuchModule.thing", "note": ""}))
         self.expect("not registered under pending")
 
     def test_control_status(self):
