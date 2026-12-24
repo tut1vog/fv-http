@@ -503,6 +503,7 @@
 | `theories/H1Exact.v` | SDII-F17：`H1Joint.R1Exact` 与 SD 1.0（`HopSI ∧ Exclusive`）在区间上的比较：前者蕴含后者，逆向不成立；相继读取上等价于 SD 1.0 加上最后一次读取完整，复用 `SCChar.aligned_iff`；见 `docs/sd-ii-d-v1.md` 第 3 节 |
 | `theories/SSOrigin.v` | SD-II-E：从后端处理职责定义的独立来源保证（`OriginSafe`、`UniqueSafe`、`IsoSafe`），SD 1.0 三种违反读法各自不违反它们的见证，读取器条件 `ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反的可靠性定理，以及 `R1Exact` 过强的见证；见 `docs/sd-ii-e-v1.md` |
 | `theories/SFOrigin.v` | SD-II-F：由字节的产生与消费定义的事件来源 `srcs` 与来源保证 `OriginEv`；内容一致推不出来源一致的见证，`ConsHonest` 下的正面结论，回答后关闭被判为来源混合的正常对照；见 `docs/sd-ii-f-v1.md` |
+| `theories/SFDiscard.v` | SD-II-F（SD256）：HS 执行上的消费、处理与放弃字节（`o_account`）、处理来源 `ProcOrigin`、HS-IV-C2 见证的两种观察比较；见 `docs/sd-ii-f-v1.md` |
 | `theories/SFAuth.v` | SD-II-F：有效授权保证 `AuthSafe`（策略对后端执行的请求的要求，由祖先上的检查满足）；`Gated` 推出它的条件，以及满足它而违反 R6 的运行；见 `docs/sd-ii-f-v1.md` |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |

@@ -68,3 +68,48 @@ Proof.
     intros v (_ & _ & _ & F). discriminate F.
   - apply (h1_integrity_fails g d rn u0 chk true 0 u0_exec u0_reads). intros v (_ & _ & _ & F). discriminate F.
 Qed.
+
+(** ** SDII-F34: a guard that reads the request
+
+    Check [false] is a path authorization: its guard holds when the
+    normalised path is the one of [w_get] ("/"), and it reads the path only
+    ([HPath]).  The policy requires it of GET requests and of nothing else;
+    check [true] is required of nothing.  [auth_control]: the guard accepts
+    [w_get]'s view and rejects a view that differs from it in the path
+    only; the policy requires the check of a GET and not of a POST; the
+    guard reads the path ([HISem.Reads]); on SD-II-D's [u0], with a front
+    end that makes the required check only, [AuthSafe], [R3int] and
+    [TransportIntegrity] hold, the global R6 fails, and so does
+    [H1Integrity]. *)
+Definition v_pub : fview := wview HSDomain.w_get.
+Definition v_adm : fview := ([x47; x45; x54], [x2f; x61], [], []).
+Definition v_post : fview := ([x50; x4f; x53; x54], [x2f], [], []).
+
+Definition ga (q : bool) (_ : nat) (v : fview) : Prop := if q then True else hnf HPath v = hnf HPath v_pub.
+Definition da (q : bool) (_ : nat) (x : ha) : Prop := if q then False else x = HPath.
+Definition Ra (q : bool) (v : fview) : Prop := q = false /\ hnf HMethod v = [[x47; x45; x54]].
+
+Theorem auth_control (rn : bool -> nat -> Prop) :
+  let chk := chk_of u0 (fun _ q => negb q) in
+  (ga false 0 v_pub /\ ~ ga false 0 v_adm) /\ (Ra false v_pub /\ ~ Ra false v_post) /\
+  HISem.Reads hnf (ga false 0) (da false 0) /\
+  AuthSafe ga da rn Ra u0 chk /\ HISem.R3int (P1 ga da rn) (hxe u0 chk) /\ TransportIntegrity u0 /\
+  ~ (forall q, HISem.Gated (P1 ga da rn) (hxe u0 chk) q 0) /\ ~ H1Integrity ga da rn u0 chk.
+Proof.
+  intros chk. split; [|split; [|split; [|split; [|split; [|split; [|split]]]]]].
+  - split; [reflexivity|]. vm_compute. discriminate.
+  - split; [split; reflexivity|]. intros [_ M]. vm_compute in M. discriminate M.
+  - intros a b E G. cbn [ga] in *. rewrite <- (E HPath eq_refl). exact G.
+  - intros i q L Rq. destruct Rq as [-> _]. exists 0, i, (nth i (map wview (h_ws u0)) fv0).
+    split; [apply anc_read, L|]. split; [lia|]. pose proof (back_le u0 (proj1 u0_exec)) as Lb. split.
+    + split; [reflexivity|split; [lia|split; reflexivity]].
+    + cbn [ga]. assert (i = 0) by (pose proof L as L'; revert L'; vm_compute; lia). subst i. vm_compute. reflexivity.
+  - intros k i v q (-> & Li & -> & F). destruct q; [discriminate F|]. split; [|split].
+    + cbn [P1 hpol HISem.p_guard ga]. cbn in Li. assert (i = 0) by lia. subst i. reflexivity.
+    + intros a b E G. cbn [P1 hpol HISem.p_guard HISem.p_dom HISem.p_nf ga da] in *. rewrite <- (E HPath eq_refl). exact G.
+    + intros x _. reflexivity.
+  - exact (transport_integrity u0 u0_exec).
+  - intros G. apply (ungated_read ga da rn u0 chk true 0 u0_reads); [|exact (G true)].
+    intros v (_ & _ & _ & F). discriminate F.
+  - apply (h1_integrity_fails ga da rn u0 chk true 0 u0_exec u0_reads). intros v (_ & _ & _ & F). discriminate F.
+Qed.

@@ -1,4 +1,4 @@
-(** * SD251-SD256 (file SFOrigin): origin by event, not by content
+(** * SD251-SD255 (file SFOrigin): origin by event, not by content
 
     SD-II-F (docs/sd-ii-f-v1.md).  SD-II-E's guarantees look at the
     content of what the back end reads ([SSOrigin.IsoSafe]); two requests
@@ -26,10 +26,18 @@
     the second request's bytes while processing only the first, so its
     read has two sources.  The PAIR model records consumption only; it has
     no event for "discarded" as opposed to "processed", so [OriginEv] on
-    it treats a normal close as a mixed origin.  [OriginEvD] (SD256, at the
-    end of the file) adds the discard at close.
+    it treats a normal close as a mixed origin.  [OriginEvD] (end of the
+    file) is a candidate that lets the last read consume more; it is not a
+    discard event (SDII-F30).  Processing and discarding are on HS's events,
+    in [SFDiscard].
 
     SD254: [origin_sd10]: [OriginEv => SD10pos] for every back end.
+    SDII-F33: the content clause is not used; [ConsumptionOrigin] (one
+    source per read, distinct sources) is SD 1.0 with no empty read
+    ([consumption_iff]).  The consumption spans are rebuilt from the
+    lengths a reader reports ([rends]); for an abstract reader whose rest
+    is any byte string they are a length observation, and reading them as
+    the bytes really consumed needs the rest to be a suffix of the input.
 
     No new axioms. *)
 From Stdlib Require Import List Arith Lia.
@@ -227,10 +235,20 @@ Proof.
     unfold qstream. cbn [flat_map]. rewrite !length_app. lia.
 Qed.
 
-Theorem origin_sd10 ws be fuel : OriginEv ws be fuel -> SD10pos ws be fuel.
+(** SDII-F33: the proof uses two of [OriginEv]'s clauses only: one source
+    per read, and distinct sources.  [ConsumptionOrigin] is those two. *)
+Definition ConsumptionOrigin ws be fuel : Prop :=
+  (forall j, j < length (pi_ends ws be fuel) -> exists i, srcs ws be fuel j = [i]) /\
+  (forall j k i, j < length (pi_ends ws be fuel) -> k < length (pi_ends ws be fuel) ->
+     srcs ws be fuel j = [i] -> srcs ws be fuel k = [i] -> j = k).
+
+Lemma origin_consumption ws be fuel : OriginEv ws be fuel -> ConsumptionOrigin ws be fuel.
+Proof. intros [Sx U]. split; [|exact U]. intros j Lj. destruct (Sx j Lj) as (i & E & _). exists i. exact E. Qed.
+
+Theorem consumption_sd10 ws be fuel : ConsumptionOrigin ws be fuel -> SD10pos ws be fuel.
 Proof.
   intros [Sx U]. apply sd10_aligned. set (es := pi_ends ws be fuel). set (cs := cums 0 ws).
-  assert (S' : forall j, j < length es -> exists i, srcs_l cs es j = [i]) by (intros j Lj; destruct (Sx j Lj) as (i & E & _); exists i; exact E).
+  assert (S' : forall j, j < length es -> exists i, srcs_l cs es j = [i]) by exact Sx.
   assert (Pos : forall j, j < length es -> prev es j < nth j es 0).
   { intros j Lj. destruct (S' j Lj) as (i & E). destruct (srcs_l_one cs es j i E) as (_ & O & _).
     unfold ovl in O. apply Nat.ltb_lt in O. lia. }
@@ -242,8 +260,59 @@ Proof.
   rewrite Q. apply R. intros k Lk. destruct k; cbn [prevo]; [apply (Pos 0); lia|apply (Pos (S k)); lia].
 Qed.
 
+Corollary sd10_violation_consumption ws be fuel : ~ SD10 ws be fuel -> ~ ConsumptionOrigin ws be fuel.
+Proof. intros N O. apply N, sd10_of_pos, consumption_sd10, O. Qed.
+
+Theorem origin_sd10 ws be fuel : OriginEv ws be fuel -> SD10pos ws be fuel.
+Proof. intros O. apply consumption_sd10, origin_consumption, O. Qed.
+
 Corollary sd10_violation_origin ws be fuel : ~ SD10 ws be fuel -> ~ OriginEv ws be fuel.
 Proof. intros N O. apply N, sd10_of_pos, origin_sd10, O. Qed.
+
+(** What SD 1.0 is, on [pi]: [ConsumptionOrigin] is SD 1.0 with no empty read. *)
+Definition NonEmpty ws be fuel : Prop :=
+  forall j, j < length (pi_ends ws be fuel) -> prev (pi_ends ws be fuel) j < nth j (pi_ends ws be fuel) 0.
+
+Lemma srcs_inside cs j b : Incr cs -> j < length cs -> prev cs j < b -> b <= nth j cs 0 ->
+  filter (fun i => ovl (prev cs i) (nth i cs 0) (prev cs j) b) (seq 0 (length cs)) = [j].
+Proof.
+  intros I L A B. rewrite (filter_ext_in _ (fun i => i =? j)).
+  - rewrite filter_eq_seq. destruct (Nat.ltb_spec j (length cs)); [reflexivity|lia].
+  - intros i Hi. apply in_seq in Hi. unfold ovl. pose proof (I i ltac:(lia)).
+    destruct (Nat.lt_trichotomy i j) as [Lt|[->|Gt]].
+    + pose proof (nth_le_prev cs I i j Lt L). destruct (Nat.eqb_spec i j); [lia|]. apply Nat.ltb_ge. lia.
+    + rewrite Nat.eqb_refl. apply Nat.ltb_lt. lia.
+    + pose proof (nth_le_prev cs I j i Gt ltac:(lia)). destruct (Nat.eqb_spec i j); [lia|]. apply Nat.ltb_ge. lia.
+Qed.
+
+Theorem consumption_iff ws be fuel : ConsumptionOrigin ws be fuel <-> SD10pos ws be fuel /\ NonEmpty ws be fuel.
+Proof.
+  split.
+  - intros C. split; [exact (consumption_sd10 ws be fuel C)|]. intros j Lj. destruct (proj1 C j Lj) as (i & E).
+    rewrite srcs_srcs_l in E. destruct (srcs_l_one _ _ j i E) as (_ & O & _). unfold ovl in O. apply Nat.ltb_lt in O. lia.
+  - intros [S N]. apply sd10_aligned in S as (La & Aa & Ba). pose proof (cums_incr ws 0) as I.
+    assert (St : forall j, j < length (pi_ends ws be fuel) -> prev (pi_ends ws be fuel) j = prev (cums 0 ws) j).
+    { intros [|m] Lm; [reflexivity|]. cbn [prev]. apply Aa. exact Lm. }
+    assert (Sj : forall j, j < length (pi_ends ws be fuel) -> srcs ws be fuel j = [j]).
+    { intros j Lj. unfold srcs. rewrite (St j Lj). pose proof (N j Lj) as Nj. rewrite (St j Lj) in Nj.
+      apply srcs_inside; [exact I|lia|exact Nj|exact (Ba j Lj)]. }
+    split.
+    + intros j Lj. exists j. exact (Sj j Lj).
+    + intros j k i Lj Lk A B. rewrite (Sj j Lj) in A. rewrite (Sj k Lk) in B. congruence.
+Qed.
+
+(** An empty last read: SD 1.0 holds, [ConsumptionOrigin] does not. *)
+Definition be_stay : backend := fun x => if length x =? 26 then Some ([], [], [], x) else None.
+
+Theorem sd10_empty_read : SD10pos [w_get] be_stay 1 /\ ~ ConsumptionOrigin [w_get] be_stay 1.
+Proof.
+  assert (E : pi_ends [w_get] be_stay 1 = [0]) by (vm_compute; reflexivity).
+  split.
+  - apply sd10_aligned. assert (Ec : cums 0 [w_get] = [26]) by (vm_compute; reflexivity). rewrite E, Ec.
+    split; [cbn; lia|]. split; [intros j L; cbn in L; lia|intros j L; cbn in L; destruct j as [|j]; [cbn; lia|lia]].
+  - intros [H _]. destruct (H 0) as (i & Ei); [rewrite E; cbn; lia|].
+    assert (S0 : srcs [w_get] be_stay 1 0 = []) by (vm_compute; reflexivity). rewrite S0 in Ei. discriminate Ei.
+Qed.
 
 (** The converse fails: a reader that takes each write exactly (SD 1.0)
     and reports an empty method and target has no origin for what it
@@ -261,23 +330,31 @@ Proof.
     vm_compute in C. discriminate C.
 Qed.
 
-(** ** SD256: a discard event at close
+(** The content clause is not implied: [be_blank] has the consumption
+    origin and reports content no write had. *)
+Theorem consumption_not_origin : ConsumptionOrigin [w_get] be_blank 1 /\ ~ OriginEv [w_get] be_blank 1.
+Proof.
+  destruct sd10_not_origin as (S & N & _). split; [|exact N]. apply consumption_iff. split; [exact S|].
+  intros j Lj. assert (E : pi_ends [w_get] be_blank 1 = [26]) by (vm_compute; reflexivity).
+  rewrite E in Lj |- *. cbn in Lj. destruct j as [|j]; [cbn; lia|lia].
+Qed.
 
-    [close_not_origin] shows that [OriginEv] counts the bytes a reader
-    consumes and drops on close as a source.  [OriginEvD] adds the one
-    discard the HTTP/1.1 exchange has: the last read may consume, after the
-    request it processes, bytes of later writes, which are then dropped
-    with the connection.  Read [j] processes write [i]: it starts where
-    write [i] starts and reports write [i]'s content; any other write it
-    consumed bytes of comes after [i], and only on the last read.  Reads
-    start at distinct places.
+(** ** A candidate that lets the last read consume more ([OriginEvD])
 
-    [origin_d]: [OriginEv => OriginEvD].  [close_origin_d]: SC's
-    [be_close] meets [OriginEvD] (and violates SD 1.0,
-    [SCPair.sdpair_not_sd10]).  [hidden_not_d], [dupread_not_d]: the two
-    other SD-II-E executions still fail it.  So with a discard at close
-    the origin standard no longer implies SD 1.0, and the only SD 1.0
-    violation among the three that it accepts is the close. *)
+    SDII-F30: this is *not* a discard event.  The PAIR model has no close,
+    no drop, no record of which bytes were processed, and no difference
+    between a reader that stopped and fuel that ran out: the last read of
+    [pi] is where the computation stops, not a close.  [OriginEvD] lets
+    the last observed read consume bytes of later writes, nothing more.
+    SDII-F31: it also states start agreement ([prev cs i = prev es j]) and
+    distinct starts outright, which are close to SD 1.0's own anchors; so
+    that [Hidden] and [DupRead] witnesses fail it ([hidden_not_d],
+    [dupread_not_d], two executions, not a general theorem) comes partly
+    from the definition.  The discard-aware standard is stated on HS's
+    events instead, in [SFDiscard.ProcOrigin].
+
+    [origin_d]: [OriginEv => OriginEvD].  [close_origin_d]: SC's [be_close]
+    meets it and violates SD 1.0 ([SCPair.sdpair_not_sd10]). *)
 Definition OriginEvD ws be fuel : Prop :=
   (forall j, j < length (pi_ends ws be fuel) ->
      exists i, i < length ws /\ prev (cums 0 ws) i = prev (pi_ends ws be fuel) j /\
