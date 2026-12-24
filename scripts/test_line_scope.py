@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of scripts/line_scope.py: on a small repository, and on this one."""
-import importlib.util, os, tempfile, unittest
+import importlib.util, os, re, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("line_scope", os.path.join(HERE, "line_scope.py"))
@@ -54,6 +54,7 @@ class Here(unittest.TestCase):
             "scripts/check-sd.sh": ["theories/SDMsg.v", "theories/Bytes.v", "scripts/sd-freeze.py", "scripts/closed-lib.sh",
                                     "docs/smuggling-core-v1.md", "docs/smuggling-signature-audit.md"],
             "scripts/check-mt.sh": ["theories/MTToy.v", "scripts/mt-indep.py", "docs/mt-v1.md"],
+            "scripts/check-inv.sh": ["theories/INVCore.v", "theories/ESWitness.v", "docs/inv-final.md"],
             "scripts/check-es.sh": ["theories/ESFinal.v", "docs/es-v1-freeze.txt", "docs/es-final.md"],
             "scripts/check-il.sh": ["theories/ILCompute.v", "theories/SDMsg.v", "docs/il-v1-freeze.txt"],
             "scripts/check-ps.sh": ["theories/PSH1.v", "docs/ps-v1.md"],
@@ -63,6 +64,21 @@ class Here(unittest.TestCase):
             for f in files:
                 self.assertTrue(os.path.exists(os.path.join(L.REPO, f)), f)
                 self.assertTrue(L.affected(L.REPO, script, {f}), (script, f))
+
+    def test_no_script_picks_from_every_theory(self):
+        """A pattern theories/*.v is not followed, so a script in LINES that lists every
+        theory and then picks some would read files nobody sees.  Use ES*.v, or review it here."""
+        spec = importlib.util.spec_from_file_location("pr_check", os.path.join(HERE, "pr-check.py"))
+        P = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(P)
+        reviewed = {
+            "scripts/check-axioms.py",      # --covers: names the scripts list, whose modules they Require
+            "scripts/mt-indep.py",          # the names of the modules only, to tell them from the standard library's
+            "scripts/check-iv-layers.py",   # names of modules to paths; it reads what its own files Require
+        }
+        every = re.compile(r"""theories["']?\)?\s*/?\s*(?:\.r?glob\(["']|["']?/)(?:\*\*/)?\*\.v|os\.listdir\([^)]*theories|os\.listdir\(p\)""")
+        found = {s for x in P.LINES for s in L.scripts(L.REPO, x) if every.search(L.code(L.REPO, s))}
+        self.assertEqual(found, reviewed)
 
     def test_other_lines(self):
         for f in ("docs/td-v1.md", "evidence/td-sigma/v06.json", "theories/HFMethod.v"):
