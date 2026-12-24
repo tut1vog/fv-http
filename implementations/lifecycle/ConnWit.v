@@ -21,11 +21,11 @@ From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser HSExec HSRel HSKe
 From FvHttp Require SFDiscard.
 From FvNgxBridge Require IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From IVHF Require NgxHF NgxHFWitness HapHF HapHFWitness.
-From IVLife Require NgxLife HapLife LifeHS NgxReuse HapReuse ConnHS LifeWit.
+From IVLife Require NgxLife HapLife LifeHS NgxReuse NgxEntry HapReuse ConnHS LifeWit.
 Import ListNotations.
 
 Module NgxC.
-Import String IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun NgxLife NgxReuse.
+Import String IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun NgxLife NgxReuse NgxEntry.
 Local Open Scope Z_scope.
 Local Abbreviation b := String.list_byte_of_string (only parsing).
 Local Abbreviation Run := (CallerRun Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep).
@@ -91,6 +91,69 @@ Proof.
   exists s1, s2, (part 0 65), (part 56 (PL.blen stream)), (PL.blen stream - 59). split; [exact T|]. split; [reflexivity|]. split; [vm_compute; reflexivity|]. split; [reflexivity|].
   destruct (ConnHS.ngx_two _ _ _ _ _ _ false q1 q2 [b "GET"] s1 s2 _ _ _ _ _ _ NgxHFWitness.calls O1 O2 Sh T eq_refl eq_refl) as (_ & _ & _ & _ & R1 & R2 & Sp & Pr).
   split; [exact (proj1 (SFDiscard.ostar_ext _ _ _ _ _ R1 R2))|]. split; [exact Sp|exact Pr].
+Qed.
+
+(** IV218: the GET where it stands in the first request's buffer, behind
+    the 56 octets of the POST: [b->pos] is 56 and the octets before it
+    stay.  The line ends at offset 56 + 17; every pointer of the request is
+    56 more than in [second_run].  [stale]: a server name's length left
+    over from somewhere, which nothing reads. *)
+Definition stale : Q.req := Q.with_srv fresh0 7.
+Lemma inside_run : exists q ls tr, Star (start_in (part 0 56) (part 56 65) stale) (St (PEnd (EAcc (part 0 (PL.blen stream)) (PL.blen stream - 3) [])) q ls tr) /\
+  RL.s_rs (Q.rq_p q) = RL.PAt 56 /\ PL.blen (Q.rq_line q) = PL.blen stream.
+Proof.
+  do 3 eexists. split; [|split].
+  - eapply CS1; [apply SLine; apply CL.LAgain; vm_compute; reflexivity|].
+    norm; eapply CS1; [apply SLine; apply (CL.LRead _ (part 65 (PL.blen stream)))|].
+    norm; eapply CS1; [eapply SLineOk; vm_compute; reflexivity|].
+    norm; eapply CS1; [host_ok|].
+    norm; eapply CS1; [store|].
+    norm; eapply CS1; [eapply SEmpty; vm_compute; reflexivity|].
+    norm; eapply CS1; [apply g_prh_step; [split; vm_compute; reflexivity|vm_compute; reflexivity]|].
+    norm; eapply CS1; [eapply SClose; reflexivity|]. norm. apply CS0.
+  - vm_compute. reflexivity.
+  - vm_compute. reflexivity.
+Qed.
+
+(** The same request when the buffer was full after the 9 octets: nginx
+    moves the line to a new buffer, and the offset is gone. *)
+Lemma moved_run : exists q ls tr, Star (start_in (part 0 56) (part 56 65) stale) (St (PEnd (EAcc (part 0 (PL.blen stream)) (PL.blen stream - 3) [])) q ls tr) /\
+  RL.s_rs (Q.rq_p q) = RL.PAt 0 /\ PL.blen (Q.rq_line q) = PL.blen stream - 56.
+Proof.
+  do 3 eexists. split; [|split].
+  - eapply CS1; [apply SLine; apply CL.LAgain; vm_compute; reflexivity|].
+    norm; eapply CS1; [apply SLine; apply (CL.LMove _ 56); [vm_compute; reflexivity|vm_compute; discriminate|vm_compute; reflexivity]|].
+    norm; eapply CS1; [apply SLine; apply (CL.LRead _ (part 65 (PL.blen stream)))|].
+    norm; eapply CS1; [eapply SLineOk; vm_compute; reflexivity|].
+    norm; eapply CS1; [host_ok|].
+    norm; eapply CS1; [store|].
+    norm; eapply CS1; [eapply SEmpty; vm_compute; reflexivity|].
+    norm; eapply CS1; [apply g_prh_step; [split; vm_compute; reflexivity|vm_compute; reflexivity]|].
+    norm; eapply CS1; [eapply SClose; reflexivity|]. norm. apply CS0.
+  - vm_compute. reflexivity.
+  - vm_compute. reflexivity.
+Qed.
+
+(** Both requests, the second inside the first one's buffer; it is not a
+    case of [Reuse]. *)
+Theorem two_inside : exists s1 s' s2 W1 W2 p2, TwoIn Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep (part 0 56) stream s1 s2 /\
+  ReuseIn (part 0 56) s1 s' /\ ~ Reuse s1 s' /\ c_ph s1 = PEnd (EAcc W1 56 (RL.str "hi"%string)) /\ c_ph s2 = PEnd (EAcc W2 p2 []) /\
+  exists r2, Agrees (part 0 56 ++ skipn 56 stream) s2 (RsAcc r2 [] (ReqLineStep.zs (b "GET"))) /\ NgxHF.Corresponds q2 (NgxHF.ngx_reads r2 []).
+Proof.
+  destruct first_run as (a1 & l1 & t1 & St1 & Kp). destruct inside_run as (a2 & l2 & t2 & St2 & _).
+  match type of St1 with CStar _ _ _ _ _ _ _ ?s => set (s1 := s) in * end. match type of St2 with CStar _ _ _ _ _ _ _ ?s => set (s2 := s) in * end.
+  assert (Sk : skipn (Z.to_nat 56) (part 0 65) = part 56 65) by (vm_compute; reflexivity).
+  assert (Re : ReuseIn (part 0 56) s1 (start_in (part 0 56) (part 56 65) stale)).
+  { exists (part 0 65), 56, (RL.str "hi"%string), stale. split; [reflexivity|]. split; [exact Kp|]. split; [exact fresh0_ok|]. rewrite Sk. reflexivity. }
+  assert (T : TwoIn Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep (part 0 56) stream s1 s2).
+  { exists (part 0 65), fresh0, (start_in (part 0 56) (part 56 65) stale). do 3 eexists. exists (part 65 (PL.blen stream)), [].
+    split; [exact fresh0_ok|]. split; [exact St1|]. split; [reflexivity|]. split; [exact Re|]. split; [exact St2|]. split; vm_compute; reflexivity. }
+  do 6 eexists. split; [exact T|]. split; [exact Re|]. split.
+  { intros (W & pos & out & q0 & _ & _ & _ & E). apply (f_equal (fun s => match c_ph s with PLine c => CL.c_pos c | _ => 0 end)) in E. vm_compute in E. discriminate E. }
+  split; [reflexivity|]. split; [reflexivity|].
+  destruct (ConnHS.ngx_two_in _ _ _ _ _ _ false q1 q2 [b "GET"] _ s1 s2 _ _ _ _ _ _ NgxHFWitness.calls ltac:(vm_compute; reflexivity) ltac:(vm_compute; reflexivity) ltac:(unfold NgxHF.Short; vm_compute; discriminate) T eq_refl eq_refl) as (_ & _ & _ & (r2 & A & Co) & _).
+  exists r2. split; [|exact Co]. replace (skipn 56 stream) with (ReqLineStep.zs (xs [ser q2; b "GET"])) by (vm_compute; reflexivity).
+  replace (ReqLineStep.zs (b "GET")) with (ReqLineStep.zs (xs [b "GET"])) by reflexivity. exact A.
 Qed.
 
 Theorem kept_unfinished : exists s, Run stream s /\ Q.rq_keep (c_rq s) <> 0 /\ (exists W, c_ph s = PEnd (EEarly W CutAfter)) /\ forall s', ~ Reuse s s'.
