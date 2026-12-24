@@ -3453,6 +3453,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSObs.skip_unclaimed` | 被放弃的字节不被忠实观察里的任何读方报文认领：它们被消费，但不被归属 | 具体实例 |
 | `HSObs.k_head_one_byte`、`HSObs.k_head_one_byte_buf` | 一个字节到达就能让头部阶段标记落下，所以标记不蕴涵头部解析完成（HS-O17b 未证、HS-O17c OPEN） | `0 < length (xs ws)` |
 
+## HTTP 标准安全性 HS-IV-D（HS156–HS164）
+
+见 [`hs-iv-d-v1.md`](hs-iv-d-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSOct.SendsOctets`、`HSOct.OctetSender`、`HSOct.sends_octets_req_octets` | 发送方按字节刻画：`u` 非空，且在每条流 `u ++ z` 上严格读方取走同一条请求、剩下恰好 `z`。`OctetSender` 直接用协议线的 `HFOctets.ReqOctets` 写成，`sends_octets_req_octets` 给出 HS 写法与它的等价 | 定义；等价按定义展开即得 |
+| `HSOct.hs_octet_no`、`HSOct.hs_octet_not_yes` | 发送方为 `OctetSender`、接收方为 `ReaderCompliant` 的域上没有链式走私 | `HSMain.hs_h1_reduction`；自定界来自 `Ambiguity.req_unique` |
+| `HSOct.xw_octets`、`HSOct.xw_octet_sender` | HS 的严格写方类（OWS 层 `HSSend.xw_ok`）的每个写都拼出它自己的请求，落在 `OctetSender` 里 | `HSSend.xw_roundtrip` |
+| `HSOct.octet_sender_get`、`HSOct.hs_octet_nonvacuous` | 域非空；两条消息、严格读方的一条执行里读方消息恰为 2，且没有链式走私 | 具体见证 |
+| `HSOct.h1v2_not_octets` | `xw_ext` 是 H1-v2 的写，但它的字节拼不出请求（严格读方 501 拒绝）：H1-v2 不在新类之内 | `HSSend.xw_ext_strict_rejects`、`Main.spec_complete` |
+| `HSOct.octets_not_h1v2` | `GET / HTTP/1.0` 拼得出请求，却不是任何 H1-v2 写的字节：新类也不在 H1-v2 之内 | `HSSend.rfc_sends_roundtrip`、`Ambiguity.req_unique` |
+| `HSOct.hs_octet_boundary` | NO 背后的两条载体性质（`HopSI` 与 `Exclusive`）单独成立 | 同 `hs_octet_no` |
+| `HSOct.octet_one_cut` | 该类前缀自由：同一条流上它的两条消息不会在不同位置结束 | `Ambiguity.req_unique` |
+| `HSOct.octet_sender_sends` | 用 HS 的写法说同一个类 | 同上 |
+| `HSOct.octets_not_spec_sends` | `GET / HTTP/1.0` 在字节类里而不在 `HSSpec.SpecSends` 里：字节类不包含在规范发送方域里 | `HSSpec.spec_sends_covered` ＋ `HSOct.octets_not_h1v2` |
+
 ## HTTP 语义完整性 SD-II（SD-II-B 至 SD-II-F）
 
 见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md)、[`sd-ii-c-v1.md`](sd-ii-c-v1.md)、[`sd-ii-d-v1.md`](sd-ii-d-v1.md)、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)、[`sd-ii-f-v1.md`](sd-ii-f-v1.md)。都是候选规约上的结论，不是冻结定义。
