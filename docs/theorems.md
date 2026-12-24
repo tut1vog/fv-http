@@ -3375,9 +3375,9 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSObs.skip_unclaimed` | 被放弃的字节不被忠实观察里的任何读方报文认领：它们被消费，但不被归属 | 具体实例 |
 | `HSObs.k_head_one_byte`、`HSObs.k_head_one_byte_buf` | 一个字节到达就能让头部阶段标记落下，所以标记不蕴涵头部解析完成（HS-O17b 未证、HS-O17c OPEN） | `0 < length (xs ws)` |
 
-## HTTP 语义完整性 SD-II（SD-II-B 至 SD-II-E）
+## HTTP 语义完整性 SD-II（SD-II-B 至 SD-II-F）
 
-见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md)、[`sd-ii-c-v1.md`](sd-ii-c-v1.md)、[`sd-ii-d-v1.md`](sd-ii-d-v1.md)、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)。都是候选规约上的结论，不是冻结定义。
+见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md)、[`sd-ii-c-v1.md`](sd-ii-c-v1.md)、[`sd-ii-d-v1.md`](sd-ii-d-v1.md)、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)、[`sd-ii-f-v1.md`](sd-ii-f-v1.md)。都是候选规约上的结论，不是冻结定义。
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
@@ -3398,6 +3398,8 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SSOrigin.cons_sound`、`SSOrigin.cons_violation`、`SSOrigin.cons_needed` | 读取器满足 `ConsHonest` 时，`IsoSafe` 推出 SD 1.0 与最后一次读取完整，因此 SD 1.0 违反单向推出 `IsoSafe` 违反；三个见证的后端都不满足该条件（不说明条件必要） | `ConsHonest W be`、写出属于 `W`；PAIR 执行与 `pi` |
 | `SSOrigin.early_stop` | `IsoSafe` 与 SD 1.0 成立而 `R1Exact` 不成立 | 抽象后端，一个 GET；未证明是 RFC 合法执行 |
 | `SSOrigin.cons_nontrivial` | 一个不忠实的读取器在 `qw_ok` 上满足 `ConsHonest`，并在两个合规 GET 上违反 SD 1.0 | 抽象后端：RFC 分帧后多读一字节 |
+| `SFOrigin.content_not_origin`、`SFOrigin.cons_origin`、`SFOrigin.close_not_origin` | 内容一致推不出事件来源一致；`ConsHonest` 下可以；回答后关闭的读取有两个来源 | 来源由字节的产生与消费定义；PAIR 执行与 `pi` |
+| `SFAuth.auth_not_gated`、`SFAuth.gated_auth` | 满足有效授权 `AuthSafe` 而违反 R6 的运行；`R3dec_strict` 下 R6 推出 `AuthSafe` | SD-II-D 的运行 `u0`；策略守卫为真 |
 
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
