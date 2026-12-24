@@ -743,3 +743,23 @@ Proof.
   intros (v & Hin & Hl). vm_compute in Hin.
   destruct Hin as [<-|[]]. vm_compute in Hl. discriminate.
 Qed.
+
+(** ** HS-F71: the strict inclusion at the level of whole executions
+
+    [noskip_strictly_stronger] exhibits a *state* that separates the two
+    restrictions.  Since [KeepExec] is pointwise, that state is itself an
+    execution of the guarded domain which [OblExec] rejects, so the
+    inclusion [OblExec] c [KeepExec true] is strict at the level of
+    executions too. *)
+Definition t_part : kexec := KE 0 (fun _ => ws1) (fun _ => RelRfc) (fun _ => ks_part).
+
+Theorem keep_strict_not_obl : KeepExec true t_part /\ ~ OblExec t_part.
+Proof.
+  split.
+  - intros k _. cbn [ke_ws ke_R ke_st t_part].
+    split; [exact ws1_sends|].
+    split; [intros x m rest H; exact H|exact ks_part_strict_reach].
+  - intros (_ & Hz). pose proof (Hz 0 (Nat.le_refl 0)) as H.
+    cbn [ke_st t_part k_skip ks_part] in H.
+    exact (Nat.lt_neq 0 kg kg_pos (eq_sym H)).
+Qed.

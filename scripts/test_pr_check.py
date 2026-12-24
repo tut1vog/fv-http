@@ -33,7 +33,7 @@ class Tests(unittest.TestCase):
                 for ev in EVENTS:
                     if when == ["base"] and ev in P.FULL_EVENTS:
                         continue
-                    bad, rep, seen, _ = run([g], ev, [cmd.replace("{base}", "BASE")])
+                    bad, rep, seen, _ = run([g], ev, [cmd.replace("{base}", "BASE").replace("{since}", "")])
                     self.assertTrue(bad if level == "block" or ev else rep, (cmd, ev))
                     around = len(P.plan(P.BEFORE, ev)) + len(P.plan(P.AFTER, ev)) if g in P.GENERATED else 0
                     self.assertEqual(len(seen), len(P.plan(g, ev)) + around)
@@ -94,26 +94,33 @@ class Tests(unittest.TestCase):
             P.unchanged = old
 
     def test_on_github_only_against_a_verified_commit(self):
-        """Without one, and in a full run, nothing is left out; with one, only the tests and INCREMENTAL."""
+        """Without one, and in a full run, nothing is left out; with one, only tests, audits and LINES."""
         def cmds(event, changed, verified=""):
-            return set(run(list(P.GROUPS), event, changed=changed, verified=verified)[2])
-        audits = {c for c, n in P.AUDIT.items() if n in P.INCREMENTAL}
+            return {re.sub(" --since GOOD| #skip-pes", "", c) for c in run(list(P.GROUPS), event, changed=changed, verified=verified)[2]}
+        audits = set(P.AUDIT) - {"scripts/pes-audit.sh"}
         old = P.unchanged
         try:
             for same in (True, False):
                 P.unchanged = lambda *a: same
                 for ev in ("pull_request", "push", "landing"):
-                    every = cmds(ev, {"docs/a.md"})                     # no verified commit
-                    left = every - cmds(ev, {"docs/a.md"}, "GOOD")
-                    self.assertEqual({c for c in left if "/test_" not in c}, audits if same else set())
+                    every = cmds(ev, {"docs/td-v1.md"})                     # no verified commit
+                    left = every - cmds(ev, {"docs/td-v1.md"}, "GOOD")
+                    self.assertEqual({c for c in left if "/test_" not in c}, P.LINES | (audits if same else set()))
                     self.assertTrue([c for c in left if "/test_check_td_sigma" in c])
                     self.assertFalse(every - cmds(ev, {"scripts/pr-check.py"}, "GOOD") - audits)
+                    self.assertFalse((every - cmds(ev, {"flake.lock"}, "GOOD")) & P.LINES)
+                    self.assertIn("python3 scripts/check-axioms.py --since GOOD",
+                                  run(["axioms"], ev, changed={"docs/td-v1.md"}, verified="GOOD")[2])
                     if not same:
                         self.assertEqual(every, cmds(ev, None, "GOOD"))  # unknown changes
                 for ev in P.FULL_EVENTS:
-                    self.assertEqual(cmds(ev, {"docs/a.md"}), cmds(ev, {"docs/a.md"}, "GOOD"))
+                    self.assertEqual(cmds(ev, {"docs/td-v1.md"}), cmds(ev, {"docs/td-v1.md"}, "GOOD"))
         finally:
             P.unchanged = old
+
+    def test_lines_exist(self):
+        self.assertLessEqual(P.LINES, {c[1] for g in ("lines-1", "lines-2") for c in P.GROUPS[g]})
+        self.assertNotIn("scripts/check-legacy.sh", P.LINES)            # reads every theory
 
     def test_a_scope_that_does_not_exist(self):
         names = set(P.load("ci_scope", "ci-scope.py").NAMES) | {"base", "branch"}

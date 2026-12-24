@@ -31,6 +31,9 @@ def copy_repo(dst):
             os.makedirs(os.path.join(dst, "scripts/vst"), exist_ok=True)
             shutil.copy2(os.path.join(HERE, f), os.path.join(dst, "scripts/vst", f))
     git(dst, "init", "-q")
+    # no background maintenance: its lock files vanish while a test copies the repository
+    git(dst, "config", "maintenance.auto", "false")
+    git(dst, "config", "gc.auto", "0")
     git(dst, "add", "-A")
     git(dst, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
 

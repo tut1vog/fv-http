@@ -33,6 +33,11 @@ a 16 GB runner has.  A module whose own closure is larger is a batch alone.
                     it in CI, where this script does the axiom check itself.
   --each            one Print Assumptions per constant, for the batches that
                     fail (slow; run by hand to find the results affected)
+  --since REV       only the modules that changed since REV, a commit where
+                    this check passed, and the modules that rest on them: a
+                    constant of the others is the one checked there.
+                    Everything when the toolchain, this script or a dune file
+                    changed, or when the changes cannot be determined
   --list            print the constants and the batches
 
 Needs `dune build theories implementations/nginx/bridge implementations/haproxy/bridge`; run inside
@@ -191,22 +196,64 @@ def covers(consts, files):
     return bad
 
 
+def rest_on(root, changed):
+    """The modules that a change of these files can affect; None for all of them."""
+    mods, hit, twice = {}, set(), set()
+    for d, _ in LIBS:
+        if os.path.isdir(os.path.join(root, d)):
+            for m in sources(root, d):
+                if m in mods:
+                    twice.add(m)        # in two libraries: requires() reads only one, so it always counts as changed
+                mods.setdefault(m, d)
+    dirs = {d for d, _ in LIBS}
+    for f in changed:
+        d, b = os.path.split(f)
+        if not os.path.exists(os.path.join(root, f)) or d in dirs and not b.endswith(".v") and not b.endswith(".md") \
+                or b in ("flake.nix", "flake.lock", "dune", "dune-project", "check-axioms.py"):
+            return None
+        if d in dirs and b.endswith(".v"):
+            hit.add(b[:-2])
+    if not hit:
+        return set()
+    hit |= twice
+    clo = closures(requires(root, mods))
+    return {m for m in mods if clo[m] & hit}
+
+
+def changed_since(root, rev):
+    def git(*a):
+        p = subprocess.run(["git", "-C", root, *a], capture_output=True, text=True)
+        return p.stdout if p.returncode == 0 else None
+    a, b = git("diff", "--name-only", "--no-renames", "-z", rev), git("ls-files", "--others", "--exclude-standard", "-z")
+    return None if a is None or b is None else {f for f in (a + b).split("\0") if f}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=REPO)
     ap.add_argument("--covers", nargs="+", metavar="FILE")
     ap.add_argument("--each", action="store_true")
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--since", metavar="REV", default="")
     ap.add_argument("--only", metavar="MODULE", help="only the batch holding MODULE")
     a = ap.parse_args(argv)
     todo, consts, axioms = [], [], []
+    only = None
+    if a.since:
+        changed = changed_since(a.root, a.since)
+        only = None if changed is None else rest_on(a.root, changed)
+        print("check-axioms: everything" if only is None else f"check-axioms: {len(only)} modules changed or rest on a change since {a.since[:12]}")
     for d, lib, ms in batches(a.root):
         names = []
         for m in ms:
             n, ax = constants(a.root, d, lib, m)
             names += n; axioms += ax
         consts += names
-        todo.append((lib, ms, names))
+        if only is not None:
+            ms = [m for m in ms if m in only]
+            names = [n for m in ms for n in constants(a.root, d, lib, m)[0]]
+        if ms:
+            todo.append((lib, ms, names))
     if axioms:
         print("error: axioms declared: " + " ".join(axioms), file=sys.stderr)
         return 1
