@@ -34,6 +34,10 @@
 
 - **HTTP 协议形式化 HF-III-A（HF91–HF100）。** HTTP/1.1 的消息分帧与一次交换的双向字节执行（RFC 9112），是里程碑 HF-M1-H1 的第一阶段。一条消息恰好占用输入的一个前缀，不同接收方在同一位置切开（`HFOctets.req_octets`、`HFServerRead.server_agree`、`HFClientRead.client_agree`）；接收方何时可以接受、拒绝或等待，出错后连接怎样处理，由 `HFServerRead.ServerSays` 与 `HFClientRead.ClientSays` 等关系规定。响应属于第一个还没有最终响应的请求（`HFAssoc.owner_spec`）。连接在任意字节处中断时，客户端读出的总是服务器所写响应的前若干条，唯一的例外是以关闭定界而被截断的正文（`HFDuplex.trip_response`、`HFDuplex.cut_by_close`）；合法的执行总是存在（`HFDuplex.trip_exists`）。见 [`hf-iii-a-v1.md`](hf-iii-a-v1.md)。
 
+<!-- entry results-main 1400 -->
+
+- **HTTP 协议形式化 HF-III-B（HF101–HF110）。** 增量读取与流式传输（RFC 9112 §6–§8）。头部收齐并通过检查之后，接收方可以交付已到达的正文；不论字节怎样切分、之后到达什么，交付的总是最终正文的开头（`HFGiven.req_course`、`HFGiven.rsp_course`）。发送方可以在不知道长度时分批发送，每一步都能继续写成完整的合法消息（`HFSend.rsp_sent_can_end`）；提前停止时，以 chunked 或 Content-Length 分帧的消息不会被当作完整（`HFSend.rsp_sent_stopped`）。在一次交换中，任一方交付的数据都属于对方发送的同一条消息（`HFFlow.flow_request`、`HFFlow.flow_response`）。见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md)。
+
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 
@@ -65,6 +69,10 @@
 
 - HF91–HF100（HF-III-A）：请求与响应占用的字节；分帧决策与读取关系一致；服务器与客户端的接受、拒绝、等待与不完整，以及之后的连接；400 与关闭的义务；响应与请求的关联；双向单次交换的存在性，与 HF-I-D 直接往返的联系；HF-R1 的复核。全部不含公理。
 
+<!-- entry results-proved 1600 -->
+
+- HF101–HF110（HF-III-B）：chunked、Content-Length 与关闭定界的正文部分到达时可以交付的数据，及其最大值；分批到达与分批交付；分批发送、结束与提前停止；发送方选择分帧方式的规则；与双向交换 `Trip` 的组合。全部不含公理。
+
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 
@@ -93,7 +101,10 @@
 | HTTP 协议形式化 HF-II-E（HF81–HF90） | RFC 9110 §12：主动与响应式协商、权重、四个偏好字段、Vary、协商后的各种响应、完整往返、逐条追溯 | [`hf-ii-e-v1.md`](hf-ii-e-v1.md) |
 
 <!-- entry roadmap-done 2190 -->
-| HTTP 协议形式化 HF-III-A（HF91–HF100） | RFC 9112 的消息分帧、错误处理、不完整消息、响应关联与双向单次交换。后续：HF-III-B（增量读取与流式传输） | [`hf-iii-a-v1.md`](hf-iii-a-v1.md) |
+| HTTP 协议形式化 HF-III-A（HF91–HF100） | RFC 9112 的消息分帧、错误处理、不完整消息、响应关联与双向单次交换 | [`hf-iii-a-v1.md`](hf-iii-a-v1.md) |
+
+<!-- entry roadmap-done 2200 -->
+| HTTP 协议形式化 HF-III-B（HF101–HF110） | RFC 9112 §6–§8：增量解码、部分到达的消息、分批交付、分批发送、分帧方式的选择。后续：HF-III-C（持久连接与连接的生命周期） | [`hf-iii-b-v1.md`](hf-iii-b-v1.md) |
 
 <!-- entry theorems-lines 3700 -->
 
@@ -348,6 +359,26 @@
 | `HFDuplex.direct_trip` | HF-I-D 的直接往返都是这样的交换 | 见定理 |
 | `HFDuplexEx.hf_r1` | Host 为 `a%zz` 的请求只能被拒绝，回答 400 或长度上限的状态码 | 具体字节 |
 
+<!-- entry theorems-lines 3800 -->
+
+
+## HTTP 协议形式化 HF-III-B（HF101–HF110）
+
+见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFDecode.decodes_final`、`HFDecode.decoded_iff` | 部分到达的 chunked 正文解出的数据是最终数据的开头；可以解出的恰好是某个最大值的全部开头 | 无 |
+| `HFGiven.req_part_final`、`HFGiven.rsp_part_final` | 头部与已交付的数据属于最终读出的消息 | 最终读法是任意合法读法 |
+| `HFGiven.req_part_head`、`HFGiven.req_part_not_400` | 头部通过检查后即可开始交付；交付之后不会再因头部必须回答 400 | 无 |
+| `HFGiven.req_course`、`HFGiven.rsp_course`、`HFGiven.course_free` | 结果与到达、交付的切分无关；每种交付方式都可以实现 | 无 |
+| `HFSend.req_sent_ends`、`HFSend.rsp_sent_ends` | 分批写出并结束的，就是严格文法下的完整消息 | 无 |
+| `HFSend.req_sent_can_end`、`HFSend.rsp_sent_can_end` | 发送的每一步都能继续写成完整消息 | 无 |
+| `HFSend.req_sent_stopped`、`HFSend.rsp_sent_stopped`、`HFSend.rsp_sent_incomplete` | 提前停止时，没有接收方读出完整消息 | 以 chunked 分帧，或以 Content-Length 分帧而数据不足 |
+| `HFFlow.flow_bound`、`HFFlow.flow_all` | 接收方得不到尚未写出的数据；写出的数据全部到达后都可以交付 | 无 |
+| `HFFlow.flow_request`、`HFFlow.flow_response` | 一次交换中，任一方交付的数据是对方同一条消息的正文开头 | 一次交换 `Trip`；后者要求请求完整到达 |
+| `HFFlow.sent_in_trip` | 写到一半的最终响应是某个完整响应的开头 | 101 只在请求提出升级时发送 |
+
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
@@ -379,6 +410,10 @@
 
 - **HTTP 协议形式化（HF-III-A）**：`Trip` 是一次交换，输入是已到达的字节。增量读取与流式交付归 HF-III-B，多次交换归 HF-III-C、HF-III-D，提前响应与 100 (Continue) 的时序归 HF-III-E，代理归 HF-III-F。以关闭定界的正文被截断而连接正常关闭时，客户端无法察觉，这是协议本身的限制。`Spec.Allowed` 与 `RAllowed` 在少数情形比 RFC 宽松，没有改动，由 `ServerSays` 与 `ClientSays` 补上。解释决定列为 HF-Q53 到 HF-Q56。见 [`hf-iii-a-v1.md`](hf-iii-a-v1.md)。
 
+<!-- entry limitations-scope 3700 -->
+
+- **HTTP 协议形式化（HF-III-B）**：没有描述缓冲区、超时与两个方向上字节的先后；提前响应归 HF-III-E，中间组件的流式转发归 HF-III-F。已交付的数据可能属于一条最终被拒绝或不完整的消息，应用必须能够放弃。chunked 以外的传输编码没有增量解码。解释决定列为 HF-Q57、HF-Q58。见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md)。
+
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]
 
@@ -404,6 +439,9 @@
 <!-- entry architecture-relations 7250 -->
 | HF 双向字节执行 → 读取定义与 HF 往返（HF-III-A） | 已证：已有读取关系的分帧与消费位置（`HFOctets.req_octets`、`HFOctets.rsp_octets`）；参考算法满足接收方的关系（`HFServerRead.server_says_ok`、`HFClientRead.client_says_ok`）；HF-I-D 的直接往返是双向交换的情形（`HFDuplex.direct_trip`） | `theories/HFOctets.v`、`theories/HFWaits.v`、`theories/HFServerRead.v`、`theories/HFClientRead.v`、`theories/HFAssoc.v`、`theories/HFDuplex.v` | 增量读取、持久连接、提前响应与代理（HF-III-B 至 HF-III-G）；HS 对这些定义的引用 |
 
+<!-- entry architecture-relations 7260 -->
+| HF 增量读取与分批发送 → HF 双向字节执行（HF-III-B） | 已证：部分到达时交付的数据属于最终读出的消息（`HFGiven.req_part_final`、`HFGiven.rsp_part_final`）；在交换中成立（`HFFlow.flow_request`、`HFFlow.flow_response`）；中途中断的发送包含在已有的交换中（`HFFlow.sent_in_trip`） | `theories/HFDecode.v`、`theories/HFGiven.v`、`theories/HFSend.v`、`theories/HFFlow.v` | 提前响应（HF-III-E）与中间组件的流式转发（HF-III-F） |
+
 <!-- entry guide-paths 8600 -->
 
 ### HTTP 协议形式化 HF
@@ -424,3 +462,4 @@
 8. [`hf-ii-d-v1.md`](hf-ii-d-v1.md)：HF-II-D 报告，第 2 节回答合法性、充分性与可组合性三问。先读 `theories/HFAuth.v` 的 `Group` 与 `Challenges`，再读 `theories/HFAccess.v` 的 `guard`、`Challenged`、`AuthExchange` 与 `Answered`，然后读 `theories/HFRequestFields.v` 的 `RequestContext`，最后读 `theories/HFResponseFields.v` 的 `ResponseContext`。
 9. [`hf-ii-e-v1.md`](hf-ii-e-v1.md)：HF-II-E 报告，第 4 节说明与缓存的交接。先读 `theories/HFAccept.v` 的 `Rated` 与 `AcceptField`，再读 `theories/HFNegotiate.v` 的 `judge` 与 `Negotiates`，然后读 `theories/HFVary.v` 的 `SelectedBy`，最后读 `theories/HFNegotiated.v` 的 `negotiated`、`NegExchange` 与 `negotiated_trip`。
 10. [`hf-iii-a-v1.md`](hf-iii-a-v1.md)：HF-III-A 报告，第 0 节回答六个问题，第 10 节是 HS 的恢复条件。先读 `theories/HFOctets.v` 的 `ReqOctets` 与 `RspOctets`，再读 `theories/HFServerRead.v` 的 `ServerSays` 与 `ServerThen`，然后读 `theories/HFClientRead.v` 的 `ClientSays` 与 `theories/HFAssoc.v` 的 `Answers`，最后读 `theories/HFDuplex.v` 的 `Trip`。
+11. [`hf-iii-b-v1.md`](hf-iii-b-v1.md)：HF-III-B 报告。先读 `theories/HFDecode.v` 的 `Decodes`，再读 `theories/HFGiven.v` 的 `Gives`、`ReqPart` 与 `Course`，然后读 `theories/HFSend.v` 的 `Puts` 与 `Ends`，最后读 `theories/HFFlow.v`。

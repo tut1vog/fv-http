@@ -59,7 +59,7 @@ HF-M1-H1 由 HF-III 完成：
 | 阶段 | 任务 | 内容 |
 | --- | --- | --- |
 | HF-III-A | HF91–HF100 | 消息与双向执行基础（[`hf-iii-a-v1.md`](hf-iii-a-v1.md)） |
-| HF-III-B | HF101–HF110 | 增量读取与流式传输 |
+| HF-III-B | HF101–HF110 | 增量读取与流式传输（[`hf-iii-b-v1.md`](hf-iii-b-v1.md)） |
 | HF-III-C | HF111–HF120 | 持久连接与连接的生命周期 |
 | HF-III-D | HF121–HF130 | 多个请求与响应的关联 |
 | HF-III-E | HF131–HF140 | Expect 与提前响应 |
