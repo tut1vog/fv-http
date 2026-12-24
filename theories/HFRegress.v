@@ -25,7 +25,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser Conditional Range Cache CacheMore Origin AuditFixes
-  HFContext HFConditional HFProcessing Proxy ClientReq HFVia HFProxy.
+  HFContext HFConditional HFProcessing Proxy ClientReq HFVia HFProxy HFVia HFSyntax HFMedia.
 Import ListNotations.
 
 (** ** The old readings *)
@@ -122,9 +122,8 @@ Proof.
   cbv zeta. split; [vm_compute; reflexivity|]. split; [|split; [vm_compute; reflexivity|eexists; vm_compute; reflexivity]].
   intros lv H. apply allowed_206 in H as (_ & _ & _ & _ & _ & _ & l & parts & multi & base & _ & G).
   destruct G as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & G). destruct multi.
-  - destruct G as (_ & bnd & ct & C & _ & B & _). change (field_values s_content_type (rfields old_partial)) with [s_multipart] in C.
-    apply (f_equal (fun l => length (hd [] l))) in C. cbn [hd] in C. rewrite length_app in C.
-    destruct bnd; [discriminate B|]. cbn [length] in C. lia.
+  - destruct G as (_ & v & m & bnd & ts & C & M & (_ & _ & P) & (BO & _) & _). change (field_values s_content_type (rfields old_partial)) with [s_multipart] in C. injection C as <-.
+    apply media_read in M. vm_compute in M. injection M as <-. vm_compute in P. injection P as <-. destruct BO as [L _]. cbn in L. lia.
   - destruct G as (a & z & _ & _ & C & _). change (field_values s_content_range (rfields old_partial)) with (@nil bytes) in C.
     destruct C as [C|[_ C]]; discriminate C.
 Qed.
@@ -210,3 +209,36 @@ Proof.
   { intros lv w' O F. apply (od_must _ _ _ _ F ltac:(discriminate) ltac:(lia)). exact (O s_date ltac:(discriminate)). }
   split; [apply stamped_writes; reflexivity|]. split; [exact D|]. split; [intros O; exact (N _ _ O D)|exact (N Must)].
 Qed.
+
+(** ** HF-D12: a multipart body in another layout of the grammar (§14.6,
+    RFC 2046 §5.1.1): a quoted boundary, a preamble, padding, part fields
+    in another order and spelling, an epilogue.  Only [s_multipart] with a
+    plain boundary and one fixed layout was a 206 with several parts. *)
+Section D12.
+Definition d12_type : bytes := s_multipart ++ [x22; x61; x20; x62; x22].                       (* boundary="a b" *)
+Definition d12_part (p : nat * nat) (v : bytes) : bytes := crlf ++ map (fun b => if byte_eqb b x43 then x63 else b) s_Content_Range ++ [x3a; HTAB] ++ content_range (CRSat (fst p) (snd p) 3) ++ [SP] ++ crlf ++ crlf ++ v.
+Definition d12_bnd : bytes := [x61; x20; x62].
+Definition d12_body : bytes := [x68; x69] ++ delimiter d12_bnd ++ [SP] ++ d12_part (0, 0) [x61] ++ delimiter d12_bnd ++ d12_part (2, 2) [x63] ++ delimiter d12_bnd ++ [x2d; x2d] ++ crlf ++ [x7a].
+Theorem hf_d12 : let r := mkResp 206 [(s_Content_Type, d12_type)] d12_body in
+  Holds206 r [(0, [x61]); (2, [x63])] /\ (forall l, Holds206 r l -> l = [(0, [x61]); (2, [x63])]) /\ (forall bnd, forallb bchar bnd = true -> d12_type <> s_multipart ++ bnd).
+Proof.
+  cbv zeta. assert (H : Holds206 (mkResp 206 [(s_Content_Type, d12_type)] d12_body) [(0, [x61]); (2, [x63])]).
+  { split; [reflexivity|]. right. split; [reflexivity|].
+    exists d12_type, (mkMedia (firstn 9 s_multipart) (firstn 10 (skipn 10 s_multipart)) [(s_boundary, d12_bnd)]), d12_bnd, [d12_part (0, 0) [x61]; d12_part (2, 2) [x63]],
+      [mkPart [(map (fun b => if byte_eqb b x43 then x63 else b) s_Content_Range, content_range (CRSat 0 0 3))] [x61]; mkPart [(map (fun b => if byte_eqb b x43 then x63 else b) s_Content_Range, content_range (CRSat 2 2 3))] [x63]].
+    split; [reflexivity|]. split.
+    { split; [apply matchb_spec; vm_compute; reflexivity|]. split; [apply matchb_spec; vm_compute; reflexivity|]. exists (skipn 20 d12_type). split; [|vm_compute; reflexivity].
+      assert (P : Param s_boundary d12_bnd (s_boundary ++ [x3d; x22; x61; x20; x62; x22])).
+      { split; [apply matchb_spec; vm_compute; reflexivity|]. exists [x22; x61; x20; x62; x22]. split; [right; exists d12_bnd; split; [|reflexivity]|reflexivity]. repeat (apply Q_char; [apply matchb_spec; vm_compute; reflexivity|]). constructor. }
+      exists [s_boundary ++ [x3d; x22; x61; x20; x62; x22]]. split; [constructor; [exact P|constructor]|].
+      replace (skipn 20 d12_type) with ([] ++ SEMI :: [SP] ++ (s_boundary ++ [x3d; x22; x61; x20; x62; x22]) ++ []) by (vm_compute; reflexivity).
+      apply T_elem; [constructor|repeat constructor|eauto|constructor]. }
+    split; [repeat split; vm_compute; reflexivity|]. split.
+    { split; [apply boundaryb_iff; vm_compute; reflexivity|]. split; [discriminate|]. exists (crlf ++ [x68; x69]). eexists. split; [reflexivity|]. split; [vm_compute; reflexivity|].
+      apply E_part with (p := [SP]); [split; [repeat constructor|discriminate]|eexists; reflexivity|]. apply E_part with (p := []); [split; [constructor|discriminate]|eexists; reflexivity|].
+      apply E_close with (p := []) (e := crlf ++ [x7a]); [split; [constructor|discriminate]|right; eexists; reflexivity]. }
+    split; [repeat constructor; vm_compute; reflexivity|]. split; [|vm_compute; reflexivity].
+    repeat constructor; try (vm_compute; reflexivity); (eexists; split; [constructor; [|constructor]; exists [HTAB], [SP]; split; [repeat constructor|split; [repeat constructor|reflexivity]]|vm_compute; reflexivity]). }
+  split; [exact H|]. split; [intros l K; exact (holds_one _ _ _ K H)|]. intros bnd K E. unfold d12_type in E. apply app_inv_head in E. subst bnd. vm_compute in K. discriminate K.
+Qed.
+End D12.
