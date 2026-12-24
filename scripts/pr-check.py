@@ -60,6 +60,7 @@ GROUPS = {
         ("block", "python3 scripts/test_land.py"),
         ("block", "python3 scripts/test_verified_base.py"),
         ("block", "python3 scripts/test_line_scope.py"),
+        ("block", "python3 scripts/test_ar_collect.py"),
         ("block", "python3 scripts/hs-imports.py --self-test"),           # docs/hs-v1.md (HS-F04)
     ],
     # regression corpus (extracted parser)
@@ -145,7 +146,7 @@ GROUPS = {
         ("report", "python3 scripts/ev-term-deps.py --check"),           # docs/ev-v5.md (EV-F08)
     ],
     # the registry's statements asked from Rocq again: Check, Print
-    # Assumptions, rocqchk (about 8 minutes, most of it one rocqchk)
+    # Assumptions, rocqchk (in parts, side by side)
     "collect": [("report", "python3 scripts/ar-collect.py --check")],
 }
 
