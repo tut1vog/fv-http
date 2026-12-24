@@ -173,35 +173,53 @@ Example four_same : forallb (fun w => media_is std_ci w (mkMedia (B "text") (B "
   media_is std_ci (B "a/b;boundary=X") (mkMedia (B "a") (B "b") [(B "boundary", B "x")]) = false.
 Proof. repeat split; vm_compute; reflexivity. Qed.
 
+(** Two values of Content-Type, of two messages, that say the same. *)
+Definition SameType (ci : bytes -> bool) (a b : list bytes) : Prop :=
+  a = b \/ exists v w m k, a = [v] /\ b = [w] /\ MediaText m v /\ MediaText k w /\ SameMedia ci m k.
+
 (** ** Content-Type (§8.3)
 
-    [known]: the type of what is enclosed, if the sender knows it. *)
+    [known]: the type of what is enclosed, if the sender knows it; it may
+    write it in any of the ways that say the same.  [has]: the message has
+    content.  Content of length 0 is content (§6.4): the SHOULD holds for
+    it as well. *)
 Definition s_ctype : bytes := B "content-type".
-Definition CtypeSent (lv : level) (known : option media) (fs : list field) (body : bytes) : Prop :=
+Definition CtypeSent (lv : level) (ci : bytes -> bool) (known : option media) (has : Prop) (fs : list field) : Prop :=
   match field_values s_ctype fs with
-  | [] => lv = Should -> body = [] \/ known = None
-  | [v] => exists m, MediaText m v /\ forall k, known = Some k -> m = k     (* and what it says is so *)
+  | [] => lv = Should -> has -> known = None
+  | [v] => exists m, MediaText m v /\ forall k, known = Some k -> SameMedia ci m k   (* and what it says is so *)
   | _ => False                                                           (* one value only, [std_single] *)
   end.
-Theorem ctype_sent known fs body : field_values s_ctype fs = [] -> (forall m, known = Some m -> media_ok m) ->
-  CtypeSent Should known (match known with Some m => (B "Content-Type", media_text m) :: fs | None => fs end) body.
+Definition ctype_field (known : option media) : list field := match known with Some m => [(B "Content-Type", media_text m)] | None => [] end.
+Theorem ctype_sent ci known has fs : field_values s_ctype fs = [] -> (forall m, known = Some m -> media_ok m) ->
+  CtypeSent Should ci known has (ctype_field known ++ fs).
 Proof.
-  intros N K. unfold CtypeSent. destruct known as [m|]; [|rewrite N; auto].
-  change (field_values s_ctype ((B "Content-Type", media_text m) :: fs)) with (media_text m :: field_values s_ctype fs). rewrite N.
-  exists m. split; [exact (media_written m (K m eq_refl))|]. intros k E. congruence.
+  intros N K. unfold CtypeSent. destruct known as [m|]; [|cbn [ctype_field List.app]; rewrite N; auto].
+  change (field_values s_ctype (ctype_field (Some m) ++ fs)) with (media_text m :: field_values s_ctype fs). rewrite N.
+  exists m. split; [exact (media_written m (K m eq_refl))|]. intros k E. injection E as <-. apply same_media_refl.
 Qed.
+(** No content and content of length 0 are not the same: only without
+    content may a sender that knows the type leave it out. *)
+Theorem empty_is_content ci m fs : field_values s_ctype fs = [] -> ~ CtypeSent Should ci (Some m) True fs /\ CtypeSent Should ci (Some m) False fs.
+Proof. intros N. unfold CtypeSent. rewrite N. split; [intros H; discriminate (H eq_refl I)|intros _ []]. Qed.
 (** The recipient has it from the field; without one it MAY assume octets
     or look at the data ([Looks]).  A field that is there twice, or no
-    media type, tells it nothing the RFC defines (HF-Q37). *)
+    media type, tells it nothing the RFC defines (HF-Q37).  This is the
+    recipient that takes the field at its word; §8.3 knows others, that
+    override it, and does not forbid them (HF-Q38). *)
 Definition octet_stream : media := mkMedia (B "application") (B "octet-stream") [].
 Inductive TypeTaken (Looks : bytes -> media -> Prop) (fs : list field) (data : bytes) : media -> Prop :=
 | TT_field v m : field_values s_ctype fs = [v] -> MediaText m v -> TypeTaken Looks fs data m
 | TT_default : field_values s_ctype fs = [] -> TypeTaken Looks fs data octet_stream
 | TT_looks m : field_values s_ctype fs = [] -> Looks data m -> TypeTaken Looks fs data m.
 (** What the sender said is what the recipient takes, whatever it would
-    have guessed. *)
-Theorem type_agreed Looks lv m fs body data k : CtypeSent lv (Some m) fs body -> field_values s_ctype fs <> [] -> TypeTaken Looks fs data k -> k = m.
+    have guessed; to the letter, if the sender wrote [media_text]. *)
+Theorem type_agreed Looks lv ci m has fs data k : CtypeSent lv ci (Some m) has fs -> field_values s_ctype fs <> [] -> TypeTaken Looks fs data k -> SameMedia ci k m.
 Proof.
-  unfold CtypeSent. intros C N T. destruct (field_values s_ctype fs) as [|v [|]] eqn:E; [congruence| |destruct C]. destruct C as (m' & M & H). specialize (H m eq_refl). subst m'.
-  inversion T as [w m' F M'|F|m' F]; rewrite E in F; try discriminate F. injection F as <-. exact (media_one _ _ _ M' M).
+  unfold CtypeSent. intros C N T. destruct (field_values s_ctype fs) as [|v [|]] eqn:E; [congruence| |destruct C]. destruct C as (m' & M & H). specialize (H m eq_refl).
+  inversion T as [w k' F M'|F|k' F]; rewrite E in F; try discriminate F. injection F as <-. rewrite (media_one _ _ _ M' M). exact H.
+Qed.
+Theorem type_exact Looks m fs data k : media_ok m -> field_values s_ctype fs = [media_text m] -> TypeTaken Looks fs data k -> k = m.
+Proof.
+  intros O E T. inversion T as [w k' F M'|F|k' F]; rewrite E in F; try discriminate F. injection F as <-. exact (media_one _ _ _ M' (media_written m O)).
 Qed.

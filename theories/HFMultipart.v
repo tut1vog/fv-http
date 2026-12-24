@@ -13,11 +13,13 @@
     - [multi_printed]: what [Origin.multipart_body] writes is one of the
       layouts.
 
-    A folded line in a part header, which MIME has and HTTP deprecates, is
-    not among them. *)
+    A field of a part may be folded: the part header is MIME's, not a field
+    section of HTTP/1.1, so its lines are unfolded by RFC 822 §3.1.1
+    ([Unfolds]) and not as obs-fold (RFC 9112 §5.2).  Comments, which MIME
+    has in some fields, are not read. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec SenderRules Response H1Ser RSer Conditional Range Cache Origin AuditFixes HFContext HFStatus HFMethod HFUri HFResource HFVia HFSyntax HFMedia.
+From FvHttp Require Import Bytes Abnf Grammar Spec SenderRules Response H1Ser RSer Conditional Range Cache Origin AuditFixes Client206 HFContext HFStatus HFMethod HFUri HFResource HFVia HFSyntax HFMedia.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 
@@ -144,14 +146,76 @@ Proof. intros (BO & N & u & w & E & O & C). split; [exact BO|]. split; [exact N|
 
 (** ** A part
 
-    Its fields, one on a line, then an empty line, then the data. *)
-Definition Line (f : field) (w : bytes) : Prop := exists o1 o2, Blank o1 /\ Blank o2 /\ w = fst f ++ COLON :: o1 ++ snd f ++ o2 ++ crlf.
-Definition PartText (fs : list field) (d t : bytes) : Prop := exists ls, Forall2 Line fs ls /\ t = crlf ++ concat ls ++ crlf ++ d.
-Definition LineOk (f : field) : Prop := ~ In COLON (fst f) /\ ~ In CR (fst f) /\ ~ In CR (snd f) /\ trim (snd f) = snd f.
+    Its fields, then an empty line, then the data.
+
+    RFC 822 §3.1.1: where a field has white space, a CRLF may stand before
+    it; "unfolding is accomplished by regarding CRLF immediately followed
+    by a LWSP-char as equivalent to the LWSP-char".  The white space stays,
+    where a recipient of obs-fold puts one or more SP for the whole. *)
+Inductive Unfolds : bytes -> bytes -> Prop :=
+| U_nil : Unfolds [] []
+| U_char b r v : b <> CR -> Unfolds r v -> Unfolds (b :: r) (b :: v)
+| U_fold b r v : is_sp_htab b = true -> Unfolds (b :: r) (b :: v) -> Unfolds (CR :: LF :: b :: r) (b :: v).
+Fixpoint unfold_text (w : bytes) : option bytes :=
+  match w with
+  | [] => Some []
+  | b :: r =>
+      if byte_eqb b CR
+      then match r with c :: ((d :: _) as r') => if byte_eqb c LF && is_sp_htab d then unfold_text r' else None | _ => None end
+      else option_map (cons b) (unfold_text r)
+  end.
+Lemma eqb_refl_b b : byte_eqb b b = true.
+Proof. apply byte_eqb_eq. reflexivity. Qed.
+Lemma eqb_no b c : b <> c -> byte_eqb b c = false.
+Proof. intros N. apply not_true_iff_false. intros E. apply byte_eqb_eq in E. exact (N E). Qed.
+Theorem unfold_iff w v : unfold_text w = Some v <-> Unfolds w v.
+Proof.
+  split.
+  - revert v. assert (G : forall n w, length w < n -> forall v, unfold_text w = Some v -> Unfolds w v); [|intros v; exact (G _ w (Nat.lt_succ_diag_r _) v)].
+    induction n as [|n IH]; intros u L v H; [lia|]. destruct u as [|b r]; [injection H as <-; constructor|]. cbn [unfold_text] in H. destruct (byte_eqb b CR) eqn:E.
+    + apply byte_eqb_eq in E. subst b. destruct r as [|c [|d r]]; try discriminate H. destruct (byte_eqb c LF && is_sp_htab d) eqn:F; [|discriminate H].
+      apply andb_true_iff in F as [F1 F2]. apply byte_eqb_eq in F1. subst c. assert (X : Unfolds (d :: r) v) by (apply IH; [cbn in L |- *; lia|exact H]).
+      inversion X as [|? ? v' N X'|]; subst; [apply U_fold; assumption|vm_compute in F2; discriminate F2].
+    + destruct (unfold_text r) as [v'|] eqn:F; [|discriminate H]. injection H as <-. apply U_char; [intros ->; rewrite eqb_refl_b in E; discriminate E|]. apply IH; [cbn in L; lia|exact F].
+  - induction 1 as [|b r v N _ IH|b r v Z U IH]; [reflexivity| |].
+    + cbn [unfold_text]. rewrite (eqb_no _ _ N), IH. reflexivity.
+    + change (unfold_text (CR :: LF :: b :: r)) with (if is_sp_htab b then unfold_text (b :: r) else None). rewrite Z. exact IH.
+Qed.
+(** So unfolding has one result. *)
+Theorem unfold_one w v v' : Unfolds w v -> Unfolds w v' -> v = v'.
+Proof. intros H H'. apply unfold_iff in H, H'. congruence. Qed.
+Lemma unfolds_plain w : ~ In CR w -> Unfolds w w.
+Proof. induction w as [|b w IH]; intros N; [constructor|]. apply U_char; [intros ->; apply N; left; reflexivity|apply IH; intros I; apply N; right; exact I]. Qed.
+(** Where a folded text ends: at the first CRLF that no white space
+    follows. *)
+Definition Opens (x : bytes) : Prop := match x with b :: _ => is_sp_htab b = false | [] => True end.
+Lemma folded_split a v a' v' x x' : Unfolds a v -> Unfolds a' v' -> Opens x -> Opens x' -> a ++ crlf ++ x = a' ++ crlf ++ x' -> a = a' /\ x = x'.
+Proof.
+  intros U. revert a' v'. induction U as [|b r v N _ IH|b r v Z _ IH]; intros a' v' U' O O' E.
+  - destruct U' as [|b' r' v' N' _|b' r' v' Z' _]; cbn [List.app crlf] in E.
+    + injection E as E. auto.
+    + injection E as E _. destruct (N' (eq_sym E)).
+    + injection E as E. subst x. cbn [Opens] in O. congruence.
+  - destruct U' as [|b' r' v' N' U'|b' r' v' Z' _]; cbn [List.app crlf] in E.
+    + injection E as E _. destruct (N E).
+    + injection E as -> E. destruct (IH _ _ U' O O' E) as [-> ->]. auto.
+    + injection E as E _. destruct (N E).
+  - destruct U' as [|b' r' v' N' _|b' r' v' Z' U']; cbn [List.app crlf] in E.
+    + injection E as E. subst x'. cbn [Opens] in O'. congruence.
+    + injection E as E _. destruct (N' (eq_sym E)).
+    + injection E as -> E. destruct (IH (b' :: r') _ U' O O') as [X ->]; [cbn [List.app]; f_equal; exact E|]. rewrite X. auto.
+Qed.
+
+(** A field with its text: name, colon, the value with white space round
+    it, folded or not. *)
+Definition FieldText (f : field) (w : bytes) : Prop := exists raw v, Unfolds raw v /\ trim v = snd f /\ w = fst f ++ COLON :: raw ++ crlf.
+Definition PartText (fs : list field) (d t : bytes) : Prop := exists ls, Forall2 FieldText fs ls /\ t = crlf ++ concat ls ++ crlf ++ d.
+Definition LineOk (f : field) : Prop := ~ In COLON (fst f) /\ ~ In CR (fst f) /\ ~ In SP (fst f) /\ ~ In HTAB (fst f) /\ ~ In CR (snd f) /\ trim (snd f) = snd f.
 Lemma field_line_ok f : field_ok f = true -> LineOk f.
 Proof.
   unfold field_ok. rewrite !andb_true_iff. intros [[N V] T]. apply matchb_spec in N, V. apply bytes_eqb_eq in T.
-  repeat split; [exact (no_char COLON field_name (fst f) ltac:(vm_compute; reflexivity) N)|exact (no_char CR field_name (fst f) ltac:(vm_compute; reflexivity) N)|exact (no_char CR field_line_rest (snd f) ltac:(vm_compute; reflexivity) V)|exact T].
+  repeat split; [exact (no_char COLON field_name (fst f) ltac:(vm_compute; reflexivity) N)|exact (no_char CR field_name (fst f) ltac:(vm_compute; reflexivity) N)|
+    exact (no_char SP field_name (fst f) ltac:(vm_compute; reflexivity) N)|exact (no_char HTAB field_name (fst f) ltac:(vm_compute; reflexivity) N)|exact (no_char CR field_line_rest (snd f) ltac:(vm_compute; reflexivity) V)|exact T].
 Qed.
 Lemma blank_no_cr o : Blank o -> ~ In CR o.
 Proof. unfold Blank. rewrite Forall_forall. intros H I. discriminate (H _ I). Qed.
@@ -168,25 +232,40 @@ Proof.
       apply (f_equal (@length byte)) in T. unfold rtrim in T. rewrite length_rev in T. pose proof (Q (rev (ltrim v))) as Q1. rewrite length_rev in Q1. pose proof (Q v). cbn in T. lia. }
     unfold trim in T. cbn [ltrim List.app] in T |- *. rewrite H in T |- *. change (b :: v ++ o2) with ((b :: v) ++ o2). unfold rtrim in T |- *. rewrite rev_app_distr, L by (apply Forall_rev; exact B2). exact T.
 Qed.
+(** One line, as HTTP has it: white space, the value, white space. *)
+Lemma line_text f o1 o2 : ~ In CR (snd f) -> trim (snd f) = snd f -> Blank o1 -> Blank o2 -> FieldText f (fst f ++ COLON :: o1 ++ snd f ++ o2 ++ crlf).
+Proof.
+  intros N T B1 B2. exists (o1 ++ snd f ++ o2), (o1 ++ snd f ++ o2). split; [|split; [apply trim_around; assumption|rewrite <- !app_assoc; reflexivity]].
+  apply unfolds_plain. intros I. apply in_app_iff in I as [I|I]; [exact (blank_no_cr _ B1 I)|]. apply in_app_iff in I as [I|I]; [exact (N I)|exact (blank_no_cr _ B2 I)].
+Qed.
+(** A line folded before the white space [b]. *)
+Lemma folded_text n u b w v : ~ In CR u -> ~ In CR w -> is_sp_htab b = true -> trim (u ++ b :: w) = v -> FieldText (n, v) (n ++ COLON :: u ++ crlf ++ b :: w ++ crlf).
+Proof.
+  intros N1 N2 Z T. exists (u ++ crlf ++ b :: w), (u ++ b :: w). split; [|split; [exact T|cbn [fst]; rewrite <- !app_assoc; reflexivity]].
+  clear T. induction u as [|c u IH]; [|apply U_char; [intros ->; apply N1; left; reflexivity|apply IH; intros I; apply N1; right; exact I]].
+  apply U_fold; [exact Z|]. apply U_char; [intros ->; vm_compute in Z; discriminate Z|exact (unfolds_plain w N2)].
+Qed.
+Lemma name_opens n x : ~ In SP n -> ~ In HTAB n -> Opens (n ++ COLON :: x).
+Proof. intros N1 N2. destruct n as [|b n]; [reflexivity|]. cbn [List.app Opens]. destruct b; try reflexivity; [destruct N2|destruct N1]; left; reflexivity. Qed.
 Theorem part_one fs fs' d d' t : Forall LineOk fs -> Forall LineOk fs' -> PartText fs d t -> PartText fs' d' t -> fs = fs' /\ d = d'.
 Proof.
-  intros K K' (ls & F & ->) (ls' & F' & E). apply app_inv_head in E. revert fs' ls' K' F' E. induction F as [|f l fs ls (o1 & o2 & B1 & B2 & ->) _ IH]; intros fs' ls' K' F' E.
-  - destruct F' as [|f' l' fs' ls' (o1' & o2' & _ & _ & ->) _]; cbn [concat List.app] in E.
+  intros K K' (ls & F & ->) (ls' & F' & E). apply app_inv_head in E.
+  assert (OP : forall fs ls x, Forall LineOk fs -> Forall2 FieldText fs ls -> Opens (concat ls ++ crlf ++ x)).
+  { intros gs ms x G H. destruct H as [|g m gs ms (raw & v & _ & _ & ->) _]; [reflexivity|]. inversion G as [|? ? (_ & _ & G3 & G4 & _) _]; subst. cbn [concat]. rewrite <- !app_assoc. exact (name_opens _ _ G3 G4). }
+  revert fs' ls' K' F' E. induction F as [|f l fs ls (raw & v & U & T & ->) F IH]; intros fs' ls' K' F' E.
+  - destruct F' as [|f' l' fs' ls' (raw' & v' & _ & _ & ->) _]; cbn [concat List.app] in E.
     + injection E as E. auto.
     + exfalso. inversion K' as [|? ? (_ & N & _) _]; subst. rewrite <- !app_assoc in E. destruct (fst f') as [|c n]; [discriminate E|]. injection E as E _. apply N. left. symmetry. exact E.
-  - inversion K as [|? ? (K1 & K2 & K3 & K4) K5]; subst. destruct F' as [|f' l' fs' ls' (o1' & o2' & B1' & B2' & ->) F']; cbn [concat] in E.
+  - inversion K as [|? ? (K1 & K2 & _) K5]; subst. destruct F' as [|f' l' fs' ls' (raw' & v' & U' & T' & ->) F']; cbn [concat] in E.
     + exfalso. rewrite <- !app_assoc in E. destruct (fst f) as [|c n]; [discriminate E|]. injection E as E _. apply K2. left. exact E.
-    + inversion K' as [|? ? (N1 & N2 & N3 & N4) N5]; subst. rewrite <- !app_assoc in E. cbn [List.app] in E. apply (first_sep COLON _ _ _ _ K1 N1) in E as [E1 E].
-      assert (R : forall o1 v o2 x, (o1 ++ v ++ o2 ++ crlf) ++ x = (o1 ++ v ++ o2) ++ CR :: LF :: x) by (intros; rewrite <- !app_assoc; reflexivity). rewrite !R in E.
-      assert (Q : forall o1 v o2, Blank o1 -> ~ In CR v -> Blank o2 -> ~ In CR (o1 ++ v ++ o2)).
-      { intros a v z A V Z I. apply in_app_iff in I as [I|I]; [exact (blank_no_cr _ A I)|]. apply in_app_iff in I as [I|I]; [exact (V I)|exact (blank_no_cr _ Z I)]. }
-      apply first_sep in E as [E2 E]; [|apply Q; assumption|apply Q; assumption]. injection E as E.
-      apply (f_equal trim) in E2. rewrite !trim_around in E2 by assumption. destruct (IH K5 fs' ls' N5 F' E) as [-> ->]. split; [|reflexivity]. destruct f, f'. cbn [fst snd] in *. congruence.
+    + inversion K' as [|? ? (N1 & _) N5]; subst. rewrite <- !app_assoc in E. cbn [List.app] in E. apply (first_sep COLON _ _ _ _ K1 N1) in E as [E1 E].
+      rewrite <- !app_assoc in E. apply (folded_split _ _ _ _ _ _ U U' (OP _ _ _ K5 F) (OP _ _ _ N5 F')) in E as [-> E]. rewrite (unfold_one _ _ _ U U') in T.
+      destruct (IH K5 fs' ls' N5 F' E) as [-> ->]. split; [|reflexivity]. destruct f, f'. cbn [fst snd] in *. congruence.
 Qed.
-Lemma part_printed fs d : PartText fs d (part_text fs d).
+Lemma part_printed fs d : Forall LineOk fs -> PartText fs d (part_text fs d).
 Proof.
-  exists (map (fun f => fst f ++ [x3a; SP] ++ snd f ++ crlf) fs). split.
-  - induction fs as [|f fs IH]; [constructor|]. constructor; [|exact IH]. exists [SP], []. split; [repeat constructor|]. split; [constructor|reflexivity].
+  intros K. exists (map (fun f => fst f ++ [x3a; SP] ++ snd f ++ crlf) fs). split.
+  - induction K as [|f fs (_ & _ & _ & _ & K1 & K2) _ IH]; [constructor|]. constructor; [|exact IH]. exact (line_text f [SP] [] K1 K2 ltac:(repeat constructor) ltac:(constructor)).
   - unfold part_text, render_fields. rewrite flat_map_concat_map. reflexivity.
 Qed.
 
@@ -267,20 +346,99 @@ Proof.
   - apply bytes_unit_ok. allvis.
 Qed.
 
+(** ** Content-Range (§14.4)
+
+      Content-Range = range-unit SP ( range-resp / unsatisfied-range )
+
+    The positions are 1*DIGIT, so a number has many texts;
+    [Range.content_range] writes one of them, [parse_content_range] reads
+    them all. *)
+Definition Digits (n : nat) (d : bytes) : Prop := d <> [] /\ Forall (fun c => matches DIGIT [c]) d /\ decimal_value d = n.
+Definition RangeText (c : crange) (v : bytes) : Prop := exists u w, lower u = s_bytes /\ v = u ++ SP :: w /\
+  match c with
+  | CRSat a z len => exists x y t, Digits a x /\ Digits z y /\ Digits len t /\ w = x ++ x2d :: y ++ x2f :: t
+  | CRSatU a z => exists x y, Digits a x /\ Digits z y /\ w = x ++ x2d :: y ++ [x2f; x2a]
+  | CRUnsat len => exists t, Digits len t /\ w = x2a :: x2f :: t
+  end.
+Lemma digits_dec n : Digits n (dec n).
+Proof. destruct (dec_digits n) as (F & N & V). split; [exact N|]. split; assumption. Qed.
+Theorem range_printed c : RangeText c (content_range c).
+Proof.
+  destruct c as [a z len|len|a z]; exists s_bytes; eexists; (split; [reflexivity|]); (split; [reflexivity|]);
+    [exists (dec a), (dec z), (dec len)|exists (dec len)|exists (dec a), (dec z)]; repeat (split; [apply digits_dec|]); reflexivity.
+Qed.
+Lemma digits_stop n d b r : Digits n d -> dig b = None -> read_pos (d ++ b :: r) = Some (n, b :: r).
+Proof. intros (N & F & V) Z. unfold read_pos. rewrite read_digits_stop by assumption. destruct d as [|c d]; [congruence|]. rewrite V. reflexivity. Qed.
+Lemma digits_end n d : Digits n d -> read_pos d = Some (n, []).
+Proof. intros (N & F & V). unfold read_pos. rewrite read_digits_end by assumption. destruct d as [|c d]; [congruence|]. rewrite V. reflexivity. Qed.
+Lemma digits_head n d r : Digits n d -> exists b k, d ++ r = b :: k /\ byte_eqb b x2a = false.
+Proof.
+  intros (N & F & _). destruct F as [|b k M _]; [congruence|]. exists b, (k ++ r). split; [reflexivity|]. apply eqb_no. intros ->. apply matchb_spec in M. vm_compute in M. discriminate M.
+Qed.
+Lemma read_pos_inv w n r : read_pos w = Some (n, r) -> exists d, Digits n d /\ w = d ++ r.
+Proof.
+  unfold read_pos. intros H. assert (G : forall w d r, read_digits w = (d, r) -> Forall (fun c => matches DIGIT [c]) d /\ w = d ++ r).
+  { induction w0 as [|b w0 IH]; intros d r0 E; cbn [read_digits] in E; [injection E as <- <-; auto|]. destruct (dig b) eqn:D; [|injection E as <- <-; auto].
+    destruct (read_digits w0) as [d' r'] eqn:R. injection E as <- <-. destruct (IH _ _ eq_refl) as [F ->]. split; [|reflexivity]. constructor; [|exact F].
+    apply matchb_spec. destruct b; vm_compute in D; first [discriminate D|vm_compute; reflexivity]. }
+  destruct (read_digits w) as [d r'] eqn:R. destruct (G _ _ _ R) as [F ->]. destruct d as [|c d]; [discriminate H|]. injection H as <- <-. exists (c :: d). split; [|reflexivity]. split; [discriminate|]. auto.
+Qed.
+Theorem range_text_iff c v : parse_content_range v = Some c <-> RangeText c v /\ crange_valid c.
+Proof.
+  split.
+  - intros H. split; [|exact (parse_content_range_valid v c H)]. unfold parse_content_range in H. destruct (bytes_eqb _ _) eqn:E; [|discriminate H]. apply bytes_eqb_eq in E.
+    assert (X : exists u, firstn 6 v = u ++ [SP] /\ lower u = s_bytes).
+    { destruct (firstn 6 v) as [|b1 [|b2 [|b3 [|b4 [|b5 [|b6 [|b7 l]]]]]]]; try discriminate E. exists [b1; b2; b3; b4; b5]. cbn [lower map] in E. injection E as E1 E2 E3 E4 E5 E6.
+      split; [|cbn [lower map]; rewrite E1, E2, E3, E4, E5; reflexivity]. replace b6 with SP; [reflexivity|]. clear -E6. destruct b6; vm_compute in E6; first [discriminate E6|reflexivity]. }
+    destruct X as (u & X & U). exists u, (skipn 6 v). split; [exact U|]. split; [rewrite <- (firstn_skipn 6 v) at 1; rewrite X, <- app_assoc; reflexivity|].
+    revert H. generalize (skipn 6 v). clear. intros w H. unfold parse_cr_body in H. destruct w as [|b r0]; [discriminate H|]. destruct (byte_eqb b x2a) eqn:B.
+    + apply byte_eqb_eq in B. subst b. destruct r0 as [|x r']; [discriminate H|]. destruct (byte_eqb x x2f) eqn:X; [|discriminate H]. apply byte_eqb_eq in X. subst x.
+      destruct (read_pos r') as [[len [|]]|] eqn:R; try discriminate H. injection H as <-. apply read_pos_inv in R as (t & D & ->). exists t. rewrite app_nil_r. auto.
+    + destruct (read_pos (b :: r0)) as [[a [|x r1]]|] eqn:R; try discriminate H. apply read_pos_inv in R as (d & D & ->). destruct (byte_eqb x x2d) eqn:X; [|discriminate H]. apply byte_eqb_eq in X. subst x.
+      destruct (read_pos r1) as [[z [|y r2]]|] eqn:R; try discriminate H. apply read_pos_inv in R as (d2 & D2 & ->). destruct (byte_eqb y x2f && (a <=? z)) eqn:Y; [|discriminate H].
+      apply andb_true_iff in Y as [Y _]. apply byte_eqb_eq in Y. subst y.
+      assert (K : match r2 with [s] => if byte_eqb s x2a then Some (CRSatU a z) else None | _ => None end = Some c -> exists x y, Digits a x /\ Digits z y /\ d ++ x2d :: d2 ++ x2f :: r2 = x ++ x2d :: y ++ [x2f; x2a] /\ c = CRSatU a z).
+      { intros K. destruct r2 as [|s [|]]; try discriminate K. destruct (byte_eqb s x2a) eqn:Z; [|discriminate K]. apply byte_eqb_eq in Z. subst s. injection K as <-. exists d, d2. auto. }
+      destruct (read_pos r2) as [[len [|w ws]]|] eqn:R.
+      * destruct (z <? len); [|discriminate H]. injection H as <-. apply read_pos_inv in R as (t & D3 & ->). rewrite app_nil_r. exists d, d2, t. auto.
+      * destruct (K H) as (x & y & K1 & K2 & K3 & ->). exists x, y. auto.
+      * destruct (K H) as (x & y & K1 & K2 & K3 & ->). exists x, y. auto.
+  - intros [(u & w & U & -> & T) V]. unfold parse_content_range.
+    assert (L : length u = 5) by (apply (f_equal (@length byte)) in U; unfold lower in U; rewrite length_map in U; exact U).
+    destruct u as [|b1 [|b2 [|b3 [|b4 [|b5 [|]]]]]]; try discriminate L. cbn [List.app firstn skipn]. replace (lower [b1; b2; b3; b4; b5; SP]) with (s_bytes ++ [SP]) by (rewrite <- U; reflexivity).
+    rewrite (proj2 (bytes_eqb_eq _ _) eq_refl). clear U L. destruct c as [a z len|len|a z].
+    + destruct T as (x & y & t & X & Y & Z & ->). destruct (digits_head a x (x2d :: y ++ x2f :: t) X) as (b & k & E & N). unfold parse_cr_body. rewrite E, N, <- E.
+      rewrite (digits_stop a x x2d _ X eq_refl), eqb_refl_b, (digits_stop z y x2f _ Y eq_refl), eqb_refl_b, (digits_end len t Z).
+      destruct V as [V1 V2]. rewrite (proj2 (Nat.leb_le _ _) V1), (proj2 (Nat.ltb_lt _ _) V2). reflexivity.
+    + destruct T as (t & Z & ->). unfold parse_cr_body. rewrite !eqb_refl_b, (digits_end len t Z). reflexivity.
+    + destruct T as (x & y & X & Y & ->). destruct (digits_head a x (x2d :: y ++ [x2f; x2a]) X) as (b & k & E & N). unfold parse_cr_body. rewrite E, N, <- E.
+      rewrite (digits_stop a x x2d _ X eq_refl), eqb_refl_b, (digits_stop z y x2f _ Y eq_refl), eqb_refl_b. cbn [crange_valid] in V. rewrite (proj2 (Nat.leb_le _ _) V). reflexivity.
+Qed.
+Example range_digits : RangeText (CRSat 0 9 100) (B "bytes 0-9/100") /\ RangeText (CRSat 0 9 100) (B "Bytes 00-09/0100") /\ parse_content_range (B "bytes 0 - 9/100") = None.
+Proof. split; [|split; [|vm_compute; reflexivity]]; apply range_text_iff; vm_compute; reflexivity. Qed.
+(** The field of a part that holds [p] of [len] octets: with the complete
+    length, a SHOULD if it is known. *)
+Definition RangeField (lv : level) (len : nat) (p : nat * nat) (vs : list bytes) : Prop :=
+  exists v, vs = [v] /\ (RangeText (CRSat (fst p) (snd p) len) v \/ (lv <> Should /\ RangeText (CRSatU (fst p) (snd p)) v)).
+Lemma range_field_obeys a b len p vs : obeys a b -> RangeField a len p vs -> RangeField b len p vs.
+Proof. intros O (v & E & R). exists v. split; [exact E|]. destruct (obeys_facts a b O) as (_ & _ & F). destruct R as [R|[N R]]; [left; exact R|right; split; [intros X; exact (N (F X))|exact R]]. Qed.
+Lemma range_field_read lv len p fs : fst p <= snd p < len -> RangeField lv len p (field_values s_content_range fs) ->
+  exists c, client_part fs = Some c /\ (c = CRSat (fst p) (snd p) len \/ c = CRSatU (fst p) (snd p)).
+Proof.
+  intros H (v & E & R). unfold client_part. rewrite E. destruct R as [R|[_ R]]; eexists; (split; [apply range_text_iff; split; [exact R|cbn; lia]|auto]).
+Qed.
+
 (** ** What a server writes (§15.3.7.2)
 
-    The part for the range [p] of [data]: its range, with the complete
-    length if it is known, and, a SHOULD, the type [ct] a 200 would have;
-    other fields as it likes. *)
+    The part for the range [p] of [data]: its range, and, a SHOULD, the
+    type [ct] a 200 would have, in any text that says the same; other
+    fields as it likes. *)
 Definition PartFor (lv : level) (ct : list bytes) (data : bytes) (p : nat * nat) (t : bytes) : Prop :=
   exists fs, PartText fs (partial_body data p) t /\ Forall (fun f => field_ok f = true) fs /\
-    (field_values s_content_range fs = [content_range (CRSat (fst p) (snd p) (length data))] \/
-     (lv <> Should /\ field_values s_content_range fs = [content_range (CRSatU (fst p) (snd p))])) /\
-    (lv = Should -> field_values s_content_type fs = ct).
+    RangeField lv (length data) p (field_values s_content_range fs) /\
+    (lv = Should -> SameType std_ci (field_values s_content_type fs) ct).
 Theorem part_for_obeys a b ct data p t : obeys a b -> PartFor a ct data p t -> PartFor b ct data p t.
-Proof. intros O (fs & A & C & D & E). exists fs. destruct (obeys_facts a b O) as (_ & _ & F). split; [exact A|]. split; [exact C|]. split; [|intros X; exact (E (F X))].
-  destruct D as [D|[N D]]; [left; exact D|right; split; [intros X; exact (N (F X))|exact D]].
-Qed.
+Proof. intros O (fs & A & C & D & E). exists fs. destruct (obeys_facts a b O) as (_ & _ & F). split; [exact A|]. split; [exact C|]. split; [exact (range_field_obeys a b _ _ _ O D)|intros X; exact (E (F X))]. Qed.
 Definition boundary_ok (bnd : bytes) (ct : option bytes) (data : bytes) (parts : list (nat * nat)) : bool :=
   forallb bchar bnd && (1 <=? length bnd) && (length bnd <=? 70) &&
   forallb (fun p => negb (occurs (delimiter bnd) (part_text (part_fields ct (length data) p) (partial_body data p)))) parts &&
@@ -308,8 +466,9 @@ Lemma parts_printed lv ct data parts : (forall t, ct = Some t -> field_ok (s_Con
   Forall (fun p => fst p <= snd p < length data) parts ->
   Forall2 (PartFor lv (match ct with Some t => [t] | None => [] end) data) parts (map (fun p => part_text (part_fields ct (length data) p) (partial_body data p)) parts).
 Proof.
-  intros T. induction 1 as [|p l B1 _ IH]; [constructor|]. constructor; [|exact IH]. exists (part_fields ct (length data) p). split; [apply part_printed|]. split; [|split].
-  - apply Forall_app. split; [destruct ct as [t|]; repeat constructor; exact (T t eq_refl)|]. repeat constructor. apply content_range_ok. left. eauto.
-  - left. unfold part_fields. destruct ct; reflexivity.
-  - intros _. unfold part_fields. destruct ct; reflexivity.
+  intros T. induction 1 as [|p l B1 _ IH]; [constructor|]. constructor; [|exact IH]. assert (OK : Forall (fun f => field_ok f = true) (part_fields ct (length data) p)).
+  { apply Forall_app. split; [destruct ct as [t|]; repeat constructor; exact (T t eq_refl)|]. repeat constructor. apply content_range_ok. left. eauto. }
+  exists (part_fields ct (length data) p). split; [apply part_printed; eapply Forall_impl; [exact field_line_ok|exact OK]|]. split; [exact OK|split].
+  - exists (content_range (CRSat (fst p) (snd p) (length data))). split; [unfold part_fields; destruct ct; reflexivity|left; apply range_printed].
+  - intros _. left. unfold part_fields. destruct ct; reflexivity.
 Qed.

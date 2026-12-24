@@ -11,7 +11,7 @@
     - [length_says]: what a Content-Length is the length of. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Cache CacheMore Origin Server SenderRules HFContext HFStatus HFMethod HFClient HFUri HFResource HFVia HFSyntax HFOrigin HFProxy HFField HFMedia.
+From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Cache CacheMore Origin Server SenderRules HFContext HFStatus HFMethod HFClient HFUri HFResource HFVia HFSyntax HFOrigin HFProxy HFField HFMedia HFMultipart HFProcessing HFTurn HFReceive.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 
@@ -141,7 +141,8 @@ Definition loc_ok (v : bytes) : bool := matchb uri_reference v && match u_frag (
 Definition located (t : uref) (fs : list field) : option uref :=
   match field_values s_cloc fs with [v] => if loc_ok v then Some (HFUri.resolve t (parse_ref v)) else None | _ => None end.
 (** What a recipient may take the content of a 2xx for: a representation
-    of [ContentFor]'s resource, at the time of the response.  [owner]: the
+    of [ContentFor]'s resource, at the time of the response; of a 206, a
+    part of one ([Carries]).  [owner]: the
     two resources have the same owner, which HTTP cannot tell. *)
 Inductive ContentFor (owner : uref -> uref -> Prop) (m : bytes) (t : uref) (r : resp) : uref -> Prop :=
 | CF_get : m = s_GET -> status r = 200 -> ContentFor owner m t r t
@@ -156,18 +157,49 @@ Proof. split; vm_compute; reflexivity. Qed.
 
 Section Location.
 Context {St : Type} (A : app St).
+(** What the content of an answer has to do with the representation data
+    [d] it is about: a 206 holds pieces of it, each in its place, single or
+    multipart; an answer without content (to HEAD, 204, 205) none of it;
+    any other all of it. *)
+Definition InData (d : bytes) (p : nat * bytes) : Prop := true_piece d (mkPiece (fst p) (snd p)) /\ fst p + length (snd p) <= length d.
+Definition HasContent (m : bytes) (st : nat) : Prop := bodiless m st = false /\ st <> 205.
+Definition Carries (m : bytes) (r : resp) (d : bytes) : Prop :=
+  HasContent m (status r) ->
+  (status r <> 206 -> rbody r = d) /\
+  (status r = 206 -> exists l, l <> [] /\ Holds206 r l /\ Forall (InData d) l).
 (** What the server says with it: a GET on that URI would now be answered
-    with this content. *)
+    from the representation this content is, or is a part of. *)
 Definition LocationTrue (s1 : St) (q : request) (r : resp) : Prop :=
-  forall v u, values s_cloc r = [v] -> is_2xx (status r) = true -> req_method q <> s_HEAD_c -> a_resolve A (a_target A q) v = Some u ->
-    exists p, a_cur A s1 u = Some p /\ p_data p = rbody r.
-(** So the client need not ask: as long as the resource stays as it is, a
-    GET brings the same. *)
-Theorem location_saves_get lv s1 s2 s3 q r v u g b : LocationTrue s1 q r -> values s_cloc r = [v] -> is_2xx (status r) = true -> req_method q <> s_HEAD_c ->
+  forall v u, values s_cloc r = [v] -> is_2xx (status r) = true -> a_resolve A (a_target A q) v = Some u ->
+    exists p, a_cur A s1 u = Some p /\ Carries (req_method q) r (p_data p).
+(** So the client need not ask, when it has the whole: as long as the
+    resource stays as it is, a GET brings the same. *)
+Theorem location_saves_get lv s1 s2 s3 q r v u g b : LocationTrue s1 q r -> values s_cloc r = [v] -> is_2xx (status r) = true -> HasContent (req_method q) (status r) -> status r <> 206 ->
   a_resolve A (a_target A q) v = Some u -> a_cur A s2 u = a_cur A s1 u ->
   req_method g = s_GET -> a_target A g = u -> Effect A lv s2 g s3 b -> status b = 200 -> rbody b = rbody r.
 Proof.
-  intros T V Z M R K G U E S. destruct (T v u V Z M R) as (p & P & D). destruct (get_200 A lv s2 g s3 b G E S) as (p' & P' & D' & _). rewrite U, K, P in P'. injection P' as <-. congruence.
+  intros T V Z M N R K G U E S. destruct (T v u V Z R) as (p & P & D). destruct (get_200 A lv s2 g s3 b G E S) as (p' & P' & D' & _). rewrite U, K, P in P'. injection P' as <-.
+  rewrite (proj1 (D M) N). exact D'.
+Qed.
+(** From a 206 it has, of what a GET would bring, the pieces that came. *)
+Theorem location_part lv s1 s2 s3 q r v u g b l : LocationTrue s1 q r -> values s_cloc r = [v] -> HasContent (req_method q) (status r) -> Holds206 r l ->
+  a_resolve A (a_target A q) v = Some u -> a_cur A s2 u = a_cur A s1 u ->
+  req_method g = s_GET -> a_target A g = u -> Effect A lv s2 g s3 b -> status b = 200 -> l <> [] /\ Forall (InData (rbody b)) l.
+Proof.
+  intros T V M H R K G U E S. assert (X : status r = 206) by apply H. destruct (T v u V ltac:(rewrite X; reflexivity) R) as (p & P & D). destruct (get_200 A lv s2 g s3 b G E S) as (p' & P' & D' & _). rewrite U, K, P in P'. injection P' as <-.
+  destruct (proj2 (D M) X) as (l' & N & H' & F). rewrite (holds_one _ _ _ H H'), D'. auto.
+Qed.
+(** §15.3.7: a 206 has the Content-Location a 200 would have.  If that one
+    is true, so is this: the two duties agree. *)
+Theorem location_partial lv x q l base parts multi r s1 : Gen206 lv x q l base parts multi r -> status base = 200 -> HasContent (req_method q) 200 -> rbody base = x_data x ->
+  LocationTrue s1 q base -> LocationTrue s1 q r.
+Proof.
+  intros G S0 H0 B T v u V _ R. pose proof G as (ST & NE & P & _ & _ & K & _).
+  assert (V' : values s_cloc base = [v]) by (rewrite <- V; symmetry; apply K; vm_compute; tauto).
+  destruct (T v u V' ltac:(rewrite S0; reflexivity) R) as (p & C & D). exists p. split; [exact C|]. unfold Carries in D. rewrite S0 in D. destruct (D H0) as [D1 _]. rewrite <- D1, B by lia. intros _. split; [congruence|]. intros _.
+  exists (map (fun p => (fst p, partial_body (x_data x) p)) parts). split; [destruct parts; [congruence|discriminate]|]. split; [exact (gen206_read _ _ _ _ _ _ _ _ G)|].
+  apply Forall_forall. intros y I. apply in_map_iff in I as ([a z] & <- & I). rewrite Forall_forall in P. assert (W : a <= z < length (x_data x)) by (apply (P _ I)).
+  destruct (partial_body_exact _ a z W) as [L _]. unfold InData, true_piece. cbn [fst snd CacheMore.p_first CacheMore.p_data]. rewrite L. split; [reflexivity|lia].
 Qed.
 
 (** In a request it says where the client has the content from.  It is

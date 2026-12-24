@@ -169,15 +169,14 @@ Definition Gen206 (lv : level) (x : ctx) (q : request) (l : list rspec) (base : 
       MultiBody true bnd ts (rbody r) /\ Apart bnd ts /\ Forall2 (PartFor lv (field_values s_content_type (rfields base)) (x_data x)) parts ts
   else
     exists a z, parts = [(a, z)] /\ rbody r = partial_body (x_data x) (a, z) /\
-      (field_values s_content_range (rfields r) = [content_range (CRSat a z len)] \/
-       (lv <> Should /\ field_values s_content_range (rfields r) = [content_range (CRSatU a z)])) /\
-      (~ present s_if_range q -> field_values s_content_type (rfields r) = field_values s_content_type (rfields base)) /\
+      RangeField lv len (a, z) (field_values s_content_range (rfields r)) /\
+      (~ present s_if_range q -> SameType std_ci (field_values s_content_type (rfields r)) (field_values s_content_type (rfields base))) /\
       (lv = Should -> present s_if_range q -> field_values s_content_type (rfields r) = []).
 
 Definition Gen416 (lv : level) (x : ctx) (R : reading) (r : resp) : Prop :=
   status r = 416 /\
   (lv = Should -> forall l, R = RdBytes l ->
-     field_values s_content_range (rfields r) = [content_range (CRUnsat (length (x_data x)))]).
+     exists v, field_values s_content_range (rfields r) = [v] /\ RangeText (CRUnsat (length (x_data x))) v).
 
 (** ** Forwarding (§13.2.1, §14.2, RFC 9111 §4.3.2)
 
@@ -297,7 +296,7 @@ Proof.
   - destruct H11 as (A & v & m & bnd & ts & C1 & C2 & C3 & C4 & C5 & C6). split; [exact A|]. exists v, m, bnd, ts. repeat (split; [assumption|]).
     clear -O C6. induction C6 as [|p t parts ts P _ IH]; constructor; [exact (part_for_obeys a b _ _ p t O P)|exact IH].
   - destruct H11 as (p & z & A & B & C & D & E). exists p, z.
-    repeat (split; [assumption|]). split; [tauto|]. split; [exact D|auto].
+    repeat (split; [assumption|]). split; [exact (range_field_obeys a b _ _ _ O C)|]. split; [exact D|auto].
 Qed.
 
 Theorem processing_obeys a b x q o : obeys a b -> Processing a x q o -> Processing b x q o.
@@ -529,10 +528,10 @@ Proof.
         [(s_Content_Range, content_range (CRSat a z (length (x_data x))))]) = match ct with Some t => [t] | None => [] end).
     { rewrite !Cache.field_values_app, base_206_stripped, ctype_line by reflexivity.
       rewrite field_values_one_other by reflexivity. rewrite app_nil_r. reflexivity. }
-    split; [left|split].
+    split; [eexists; split; [|left; apply range_printed]|split].
     + cbn [fst snd]. rewrite !Cache.field_values_app, base_206_stripped by reflexivity.
       rewrite (one_field_same s_Content_Range) by reflexivity. destruct ct; reflexivity.
-    + intros H. refine (eq_trans CT _). rewrite (Hc1 (or_introl H)). unfold ctype_of.
+    + intros H. left. refine (eq_trans CT _). rewrite (Hc1 (or_introl H)). unfold ctype_of.
       destruct (field_values s_content_type (rfields b)) as [|t0 [|]]; [reflexivity|reflexivity|cbn in Hct; lia].
     + intros L H. refine (eq_trans CT _). rewrite (Hc2 L H eq_refl). reflexivity.
   - cbn [length Nat.eqb negb]. cbn [resp_206_parts] in E. injection E as <- <-. split.
@@ -601,7 +600,7 @@ Proof.
 Qed.
 
 Lemma unsat_416 lv x R b : Gen416 lv x R (mkResp 416 (unsat_fields (length (x_data x))) b).
-Proof. split; [reflexivity|]. intros _ l _. cbn [rfields unsat_fields]. apply one_field_same. reflexivity. Qed.
+Proof. split; [reflexivity|]. intros _ l _. exists (content_range (CRUnsat (length (x_data x)))). split; [apply one_field_same; reflexivity|apply range_printed]. Qed.
 
 Lemma dec_cl_ok fs b : field_values s_content_length fs = [dec (length b)] -> cl_ok fs b = true.
 Proof.

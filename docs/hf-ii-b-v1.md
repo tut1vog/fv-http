@@ -203,7 +203,7 @@ trailer 的规则：
 | 有专用文法的字段证明 `CombineOk`；扩展字段是否面向所有接收方 | HF-II-C 至 F |
 | 客户端判断的 `same` 与完整响应含义一致 | HF-II、HF-IV |
 | 统一的角色合规入口：服务器、客户端与代理各自须同时满足的全部规则 | HF 最终验收前 |
-| multipart 的其他合法写法（条目 335） | 已在 [HF-II-C](hf-ii-c-v1.md) 关闭 |
+| multipart 的其他合法写法（条目 335） | 见 [HF-II-C](hf-ii-c-v1.md) |
 | Via 身份保持与其他防循环机制（条目 84，HF-Q20） | HF-II |
 | 多请求、连接复用、流水线、流式响应、chunked、426、Upgrade 与 CONNECT 隧道 | HF-III |
 | 缓存代理与部分缓存响应 | HF-IV |

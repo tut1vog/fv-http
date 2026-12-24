@@ -22,7 +22,7 @@
 - **HTTP 协议形式化 HF-II-B（HF51–HF60）。** 字段系统与通用消息语义（RFC 9110 §5、§6）。列表、quoted-string 与参数按含义与文字的关系定义，读取算法对文法允许的每种写法都正确（`HFSyntax.recv_iff`、`HFSyntax.params_read`）；合并多行字段保持通用列表的读取结果（`HFField.combine_elems`）。抽象消息不依赖协议版本，一个请求的三种写法是同一条消息（`HFMessage.one_message`）；发送方写出的消息在每一跳都逐字节读回（`HFExact.direct_exact`、`HFExact.relay_exact`）。按标准字段定义，trailer 不能改变 header，已作出的决定因此不变（`HFTrailer.choices_stand`）。源服务器生成的 Date 与字段重复规则接入直接往返与经一个代理的往返（`HFGenerate.generated_direct`、`HFGenerate.generated_relay`）。过程中修正旧定义的三处偏差。见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
 
 <!-- entry results-main 1360 -->
-- **HTTP 协议形式化 HF-II-C（HF61–HF70）。** 表示语义（RFC 9110 §8）。媒体类型的每种合法写法都读出同一含义（`HFMedia.media_read`）；按列出的次序逆向解码得到原来的数据（`HFRepr.representation_data`）。源服务器遵守强弱标签的规则时，两次 GET 的强标签相同则内容相同（`HFValidator.strong_same`）；Last-Modified 在 RFC 给出的条件下也是强验证器（`HFValidator.lm_strong_same`）。multipart/byteranges 的各种合法布局都被接受，并且只有一种读法（`HFReceive.holds_one`）。直接往返中，客户端解码后得到原来的数据，类型、语言与验证器不变（`HFValidator.rep_arrives`）。过程中修正旧定义的一处偏差。见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
+- **HTTP 协议形式化 HF-II-C（HF61–HF70）。** 表示语义（RFC 9110 §8）。媒体类型的每种合法写法都读出同一含义（`HFMedia.media_read`）；按列出的次序逆向解码得到原来的数据（`HFRepr.representation_data`）。源服务器遵守强弱标签的规则时，两次 GET 的强标签相同则内容相同（`HFValidator.strong_same`）；Last-Modified 在 RFC 给出的条件下也是强验证器（`HFValidator.lm_strong_same`）。multipart/byteranges 的各种合法布局都被接受，并且只有一种读法（`HFReceive.holds_one`）。直接往返中，客户端解码后得到原来的数据，类型、语言与验证器不变（`HFValidator.rep_arrives`）。过程中修正旧定义的两处偏差。见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -215,15 +215,20 @@
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `HFMedia.media_read`、`HFMedia.media_iff` | 媒体类型的合法写法读出所写的含义；文法与含义的关系一致 | 无 |
-| `HFMedia.type_agreed` | 接收方采用的类型就是发送方所说的 | 发送方给出了 Content-Type 且属实 |
+| `HFMedia.type_agreed` | 接收方采用的类型与发送方所说的含义相同 | 发送方给出了 Content-Type 且属实 |
 | `HFRepr.representation_data` | 解码得到编码前的数据 | 编码不丢失信息；字段按应用次序列出编码 |
-| `HFRepr.location_saves_get`、`HFRepr.put_not_reverse` | 指向资源的内容就是 GET 会得到的内容；PUT 不改变其他资源 | 前者要求 Content-Location 属实且资源没有再变；后者要求成功且不是 202 |
+| `HFRepr.location_saves_get`、`HFRepr.put_not_reverse` | 指向资源的内容就是 GET 会得到的内容；PUT 不改变其他资源 | 前者要求 Content-Location 属实、响应带有完整表示且资源没有再变；后者要求成功且不是 202 |
 | `HFValidator.strong_same`、`HFValidator.parts_same` | 强标签相同则数据相同；不同时间取得的部分属于同一表示 | 源服务器遵守 `TagsMarked` |
 | `HFValidator.lm_strong_same`、`HFValidator.same_second` | Last-Modified 相同则数据相同；一秒内修改两次时不成立 | 前者要求 `LmStrong` |
-| `HFMultipart.multi_read`、`HFMultipart.part_one`、`HFReceive.holds_one` | multipart/byteranges 正文只有一种读法 | 分隔行不出现在任何部分里；各部分的字段合法且没有折行 |
+| `HFRepr.location_partial` | 200 的 Content-Location 属实，对应的 206 也属实 | 200 带有完整表示 |
+| `HFValidator.lm_not_after_date` | 任何人读出的 Last-Modified 不晚于 Date | 消息符合 `OriginDate` 与 `LastModSent` |
+| `HFMultipart.range_text_iff` | Content-Range 的解析恰好读出全部合法文字 | 无 |
+| `HFMultipart.multi_read`、`HFMultipart.part_one`、`HFReceive.holds_one` | multipart/byteranges 正文只有一种读法，折行也在内 | 分隔行不出现在任何部分里；各部分展开后的字段合法 |
+| `HFReceive.legal_read` | 每份合法的 multipart 206 都有读法 | 各部分的 Content-Range 合法，长度相符 |
 | `HFReceive.gen206_only` | 客户端读出的部分就是服务器发送的部分 | 响应符合 `Gen206` |
 | `HFValidator.describe_ok`、`HFValidator.rep_arrives` | 遵守全部 SHOULD 的描述存在；直接往返后数据、类型、语言与验证器不变 | 编码不丢失信息；HTTP/1.1，Content-Length 定界 |
-| `HFRegress.hf_d12` | 旧定义排除的 multipart 布局与修正后的读法 | 具体见证 |
+| `HFValidator.describe_sendable` | 参考算法写出的字段都符合字段文法 | 描述本身合法（`AboutOk`） |
+| `HFRegress.hf_d12`、`HFRegress.hf_d13` | 旧定义排除的 multipart 布局、折行与数字写法，以及修正后的读法 | 具体见证 |
 
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
@@ -244,7 +249,7 @@
 - **HTTP 协议形式化（HF-II-B）**：往返仍用 Content-Length 定界，因此往返中没有 trailer；trailer 与 chunked 的组合归 HF-III。HTTP/2 与 HTTP/3 只比较所传送的各部分，没有覆盖编码。长度限制只规定状态码范围。客户端丢弃字段时所依据的响应含义由契约约束，没有证明它与完整的响应含义一致。多行合并只对通用列表无条件成立，有专用文法的字段须另行证明。版本、trailer 与字段中 URI 的规则是对单条消息的要求，没有并入往返关系。表示字段的文法见 HF-II-C，其余字段归以后的 HF-II 阶段。解释决定列为 HF-Q29 到 HF-Q36。见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
 
 <!-- entry limitations-scope 3660 -->
-- **HTTP 协议形式化（HF-II-C）**：内容编码的算法、媒体类型与字符集的登记表都是外部参数。强标签的结论以源服务器遵守 `TagsMarked` 为前提，这一点无法从协议中检查。表示的往返定理只覆盖直接往返。multipart 各部分的字段不接受折行，只覆盖 byteranges 类型。发送类型、编码与验证器的规则没有并入 `Exchange`。内容协商尚未处理。解释决定列为 HF-Q37 到 HF-Q41。见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
+- **HTTP 协议形式化（HF-II-C）**：内容编码的算法、媒体类型与字符集的登记表都是外部参数。强标签的结论以源服务器遵守 `TagsMarked` 为前提，这一点无法从协议中检查。表示的往返定理只覆盖直接往返。multipart 只覆盖 byteranges 类型，各部分字段中的 MIME 注释没有覆盖。发送类型、编码与验证器的规则没有并入 `Exchange`。内容协商尚未处理。解释决定列为 HF-Q37 到 HF-Q41。见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§9、§13–§15）"]

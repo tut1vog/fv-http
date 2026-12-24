@@ -329,6 +329,20 @@ Proof.
     rewrite (multi_one _ _ _ _ _ _ MB MB' A A') in F. rewrite (parts_one _ _ _ F F') in E. rewrite <- E' in E. clear -E. revert l' E. induction l as [|x l IH]; intros [|y l'] E; try discriminate E; [reflexivity|]. injection E as -> E. rewrite (IH _ E). reflexivity.
 Qed.
 
+(** And every legal one has a reading: a part whose Content-Range, in any
+    text, says a range of the length of its data. *)
+Definition LegalPart (t : bytes) : Prop := exists fs d v c a z, PartText fs d t /\ Forall (fun f => field_ok f = true) fs /\
+  field_values s_content_range fs = [v] /\ RangeText c v /\ crange_valid c /\ ((exists len, c = CRSat a z len) \/ c = CRSatU a z) /\ length d = S z - a.
+Theorem legal_read r v m bnd ts : status r = 206 -> values s_content_range r = [] -> values s_content_type r = [v] -> MediaText m v -> ByteRanges m bnd ->
+  MultiBody false bnd ts (rbody r) -> Apart bnd ts -> Forall LegalPart ts -> exists l, Holds206 r l /\ length l = length ts.
+Proof.
+  intros S N V M R MB A F. assert (G : exists ps l, Forall2 PartOf ps ts /\ map Some l = map (fun b => placed (b_fields b) (b_data b)) ps /\ length l = length ts).
+  { clear -F. induction F as [|t ts (fs & d & v & c & a & z & P & K & E & T & CV & C & L) _ (ps & l & F & G & H)]; [exists [], []; split; [constructor|split; reflexivity]|].
+    exists (mkPart fs d :: ps), ((a, d) :: l). split; [constructor; [split; assumption|exact F]|]. split; [|cbn [length]; rewrite H; reflexivity]. cbn [map b_fields b_data]. rewrite G. f_equal. unfold placed, client_part. rewrite E, (proj2 (range_text_iff c v) (conj T CV)).
+    assert (W : a <= z) by (destruct C as [[len ->]| ->]; cbn in CV; lia). apply Nat.leb_le in W. destruct C as [[len ->]| ->]; rewrite W, L, Nat.eqb_refl; reflexivity. }
+  destruct G as (ps & l & G1 & G2 & G3). exists l. split; [|exact G3]. split; [exact S|]. right. split; [exact N|]. exists v, m, bnd, ts, ps. repeat (split; [assumption|]). exact G2.
+Qed.
+
 (** Positions [a..z] the client still has to ask for. *)
 Definition Missing (l : list (nat * bytes)) (a z i : nat) : Prop :=
   a <= i <= z /\ forall p, In p l -> ~ (fst p <= i < fst p + length (snd p)).
@@ -342,8 +356,14 @@ Proof.
   reflexivity.
 Qed.
 
+Lemma field_placed lv fs d a z : a <= z < length d -> RangeField lv (length d) (a, z) (field_values s_content_range fs) -> placed fs (partial_body d (a, z)) = Some (a, partial_body d (a, z)).
+Proof.
+  intros H R. destruct (range_field_read lv (length d) (a, z) fs H R) as (c & E & C). cbn [fst snd] in C. unfold placed. rewrite E. destruct (partial_body_exact d a z H) as [L _].
+  destruct C as [-> | ->]; rewrite L, Nat.eqb_refl; (replace (a <=? z) with true by (symmetry; apply Nat.leb_le; lia)); reflexivity.
+Qed.
+
 (** What a server sends as 206 is read back as the parts it chose, single
-    or multipart. *)
+    or multipart, whatever texts it uses. *)
 Theorem gen206_read lv x q l base parts multi r : Gen206 lv x q l base parts multi r ->
   Holds206 r (map (fun p => (fst p, partial_body (x_data x) p)) parts).
 Proof.
@@ -353,16 +373,10 @@ Proof.
   - right. destruct M as (CR & v & m & bnd & ts & CT & MT & BR & MB & AP & F). split; [exact CR|].
     assert (G : exists ps, Forall2 PartOf ps ts /\ map Some (map (fun p => (fst p, partial_body (x_data x) p)) parts) = map (fun b => placed (b_fields b) (b_data b)) ps).
     { clear -B F. induction F as [|[a z] t parts ts (fs & P & K & R & _) _ IH]; [exists []; split; [constructor|reflexivity]|]. inversion B as [|? ? H B']; subst. destruct (IH B') as (ps & F & E).
-      exists (mkPart fs (partial_body (x_data x) (a, z)) :: ps). split; [constructor; [split; assumption|exact F]|]. cbn [map b_fields b_data fst]. rewrite E. f_equal.
-      cbn [fst snd] in *. unfold placed, client_part. destruct (partial_body_exact _ a z H) as [L _].
-      destruct R as [R|[_ R]]; rewrite R; [rewrite content_range_roundtrip by exact H|rewrite (content_range_roundtrip (CRSatU a z)) by (cbn; lia)];
-        rewrite L, Nat.eqb_refl; (replace (a <=? z) with true by (symmetry; apply Nat.leb_le; lia)); reflexivity. }
+      exists (mkPart fs (partial_body (x_data x) (a, z)) :: ps). split; [constructor; [split; assumption|exact F]|]. cbn [map b_fields b_data fst]. rewrite E, (field_placed lv fs _ a z H R). reflexivity. }
     destruct G as (ps & G1 & G2). exists v, m, bnd, ts, ps. split; [exact CT|]. split; [exact MT|]. split; [exact BR|]. split; [exact (sent_received _ _ _ MB)|]. auto.
-  - left. destruct M as (a & z & -> & BD & CR & _). inversion B as [|? ? H _]; subst. cbn [fst snd] in H.
-    exists (a, partial_body (x_data x) (a, z)). split; [|reflexivity]. rewrite BD. unfold placed, client_part.
-    destruct (partial_body_exact _ a z H) as [E _]. destruct CR as [CR|[_ CR]]; rewrite CR.
-    + rewrite content_range_roundtrip by exact H. rewrite E, Nat.eqb_refl. replace (a <=? z) with true by (symmetry; apply Nat.leb_le; lia). reflexivity.
-    + rewrite (content_range_roundtrip (CRSatU a z)) by (cbn; lia). rewrite E, Nat.eqb_refl. replace (a <=? z) with true by (symmetry; apply Nat.leb_le; lia). reflexivity.
+  - left. destruct M as (a & z & -> & BD & CR & _). inversion B as [|? ? H _]; subst.
+    exists (a, partial_body (x_data x) (a, z)). split; [|reflexivity]. rewrite BD. exact (field_placed lv _ _ a z H CR).
 Qed.
 
 Corollary gen206_only lv x q l base parts multi r got : Gen206 lv x q l base parts multi r -> Holds206 r got -> got = map (fun p => (fst p, partial_body (x_data x) p)) parts.
