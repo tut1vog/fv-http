@@ -22,7 +22,7 @@ spec.loader.exec_module(hs)
 ALLOWED = set("""
 Abnf Bytes Grammar Spec Viable Exec Facts Mono Prefix Early Wait Dead Sound Complete Main SpRun
 H1Ser RSer Response Proxy
-Conditional Range Cache CacheMore Origin AuditFixes
+Conditional Range Cache CacheMore Origin AuditFixes Server
 """.split())
 
 
