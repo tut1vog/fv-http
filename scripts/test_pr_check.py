@@ -168,6 +168,52 @@ class Tests(unittest.TestCase):
             self.assertEqual(P.changed_files(root, "HEAD~1"), {"a", "b", "c", "new"})
             self.assertIsNone(P.changed_files(root, "nosuch"))
 
+    def test_known_commands(self):
+        """A change of GROUPS alone is told from every other change of the script."""
+        base = 'import os\nGROUPS = {"a": [("block", "one"), ("block", "two", "ar_tests")]}\nLINES = {"one"}\n'
+        with tempfile.TemporaryDirectory() as root:
+            def git(*a):
+                subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+            def now(text):
+                with open(os.path.join(root, P.ME), "w") as f:
+                    f.write(text)
+                return P.known_commands(root, "HEAD")
+            os.makedirs(os.path.join(root, "scripts"))
+            git("init", "-q")
+            now(base)
+            git("add", "."); git("commit", "-qm", "0")
+            old = {("block", "one"), ("block", "two", "ar_tests")}
+            self.assertEqual(now(base), old)
+            self.assertEqual(now(base.replace('"a": [', '"a": [("report", "new"),  # why\n')), old)
+            for text in (base.replace('LINES = {"one"}', "LINES = set()"), base + "GROUPS = {}\n", base.replace("GROUPS", "GROUP"), "(", base + "x = 1\n",
+                         base.replace('"one")', '"on" + str(1))')):
+                self.assertIsNone(now(text), text)
+            now(base)
+            self.assertIsNone(P.known_commands(root, "nosuch"))
+            with open(os.path.join(P.REPO, P.ME), encoding="utf-8") as f:
+                here = f.read()
+            now(here)
+            git("commit", "-qam", "this script")
+            self.assertEqual(now(here.replace("GROUPS = {", "GROUPS = {  # x")), {tuple(c) for cs in P.GROUPS.values() for c in cs})
+
+    def test_a_new_command_runs_and_wakes_no_other(self):
+        new = {"python3 scripts/test_check_td_sigma.py", "scripts/check-sd.sh", "python3 scripts/check-vacuous.py"}
+        old_known, old_unchanged = P.known_commands, P.unchanged
+        P.unchanged = lambda *a: True
+        try:
+            def cmds(known, changed):
+                P.known_commands = lambda *a: known
+                return set(run(list(P.GROUPS), "landing", changed=changed, verified="GOOD")[2])
+            every = {tuple(c) for cs in P.GROUPS.values() for c in cs}
+            quiet = cmds(None, {"docs/td-v1.md"})
+            self.assertFalse(new & quiet)
+            both = {"docs/td-v1.md", P.ME}
+            self.assertEqual(cmds(every, both), quiet)
+            self.assertEqual(cmds({c for c in every if c[1] not in new}, both), quiet | new)
+            self.assertGreater(len(cmds(None, both)), len(quiet) + 10)      # any other change of the script: every test
+        finally:
+            P.known_commands, P.unchanged = old_known, old_unchanged
+
     def test_side_by_side(self):
         """The real runner: every result is reported, the output of a failure is shown."""
         old = P.GROUPS["self-tests"]
