@@ -1,0 +1,218 @@
+{
+ "schema": "sd-ii-c-reeval/1",
+ "round": "SD-II-C",
+ "date": "2026-12-24",
+ "note": "SD230：用固定的 HTTP 语义策略（HIHttp）与响应方向的实例（HIRespHttp）重新评价 SD-II-B 中依赖语义参数或改用了新模型的单元。仍是定义层面的判断：VIOLATED 表示来源的违反事实加上已固定的参数推出违反，不是复现。一人判断，没有第二人复核。",
+ "parameters": {
+  "P-NF-T": "部分固定：authority 小写、路径按 RFC 3986 规范化、查询原样；默认端口与 scheme 没有处理",
+  "P-NF-F": "固定：SDSemPolicy.fnorm",
+  "P-NF-B": "固定：内容原样，字段与内容分开",
+  "P-STEP": "固定：只有有规范依据的步骤（NT-03、NF-04–06、NF-11）或写明的部署策略",
+  "P-INTERP": "仍是外部参数（OQ-3）"
+ },
+ "units": [
+  {
+   "id": "PH-10",
+   "before": "CONDITIONAL",
+   "after": "VIOLATED",
+   "clause": "R3sem",
+   "resolved": [
+    "P-NF-F",
+    "P-STEP"
+   ],
+   "remaining": [],
+   "theorems": [
+    "HIHttp.hnf",
+    "HIHttp.drop_framed"
+   ],
+   "why": "后端的字段表多出前端没有的字段，HField 的规范形式不同；能增删字段的步骤只有 NF-04–06、NF-11 授权的几种，不含这一差异"
+  },
+  {
+   "id": "PH-13",
+   "before": "CONDITIONAL",
+   "after": "VIOLATED",
+   "clause": "R3int",
+   "resolved": [
+    "P-NF-T",
+    "P-STEP"
+   ],
+   "remaining": [],
+   "theorems": [
+    "HIHttp.auth_of",
+    "HIHttp.twohop_r3sem"
+   ],
+   "why": "固定策略下，有两个 Host 字段的请求没有 authority（NT-04）。缓存按第一个 Host 定键，这一决定读的不是策略的任何方面，R3int 不成立；RFC 后端会拒绝这一请求"
+  },
+  {
+   "id": "PH-14",
+   "before": "CONDITIONAL",
+   "after": "VIOLATED",
+   "clause": "R3sem",
+   "resolved": [
+    "P-NF-T",
+    "P-STEP"
+   ],
+   "remaining": [],
+   "theorems": [
+    "HIHttp.pct_q_differs"
+   ],
+   "why": "%3F 与 ? 规范化后不同（pct_q_differs），源站的路径与缓存的路径不同；代理不得修改路径（NT-01），没有授权的步骤"
+  },
+  {
+   "id": "PH-15",
+   "before": "CONDITIONAL",
+   "after": "VIOLATED",
+   "clause": "R3sem",
+   "resolved": [
+    "P-NF-T",
+    "P-STEP"
+   ],
+   "remaining": [],
+   "theorems": [
+    "HIHttp.pnorm"
+   ],
+   "why": "去掉 @ 不是 RFC 3986 的规范化，pnorm 不等同两个路径；代理不得修改路径（NT-01）"
+  },
+  {
+   "id": "PH-16",
+   "before": "CONDITIONAL",
+   "after": "VIOLATED",
+   "clause": "R3sem",
+   "resolved": [
+    "P-NF-T",
+    "P-STEP"
+   ],
+   "remaining": [],
+   "theorems": [
+    "HIHttp.pnorm"
+   ],
+   "why": "缓存与后端的路径规范化后不同；没有授权的步骤"
+  },
+  {
+   "id": "PH-17",
+   "before": "CONDITIONAL",
+   "after": "CONDITIONAL",
+   "clause": "R3sem",
+   "resolved": [
+    "P-STEP"
+   ],
+   "remaining": [
+    "P-INTERP"
+   ],
+   "theorems": [],
+   "why": "内容的解释由媒体类型决定，仍是外部参数（OQ-3）"
+  },
+  {
+   "id": "PH-24",
+   "before": "CONDITIONAL",
+   "after": "VIOLATED",
+   "clause": "R3sem",
+   "resolved": [
+    "P-NF-F",
+    "P-NF-B",
+    "P-STEP"
+   ],
+   "remaining": [],
+   "theorems": [
+    "HIHttp.hnf"
+   ],
+   "why": "前端视图中的字段在后端视图中成为内容：HField 与 HContent 同时不同"
+  },
+  {
+   "id": "PH-29",
+   "before": "CONDITIONAL",
+   "after": "VIOLATED",
+   "clause": "R3sem",
+   "resolved": [
+    "P-NF-T",
+    "P-STEP"
+   ],
+   "remaining": [],
+   "theorems": [
+    "HIHttp.hnf"
+   ],
+   "why": "前端的目标是 :path，后端读到的目标是注入的路径，HPath 不同；把未校验的伪字段拼进请求行不能声明为合法步骤（NF-10）"
+  },
+  {
+   "id": "PH-30",
+   "before": "CONDITIONAL",
+   "after": "VIOLATED",
+   "clause": "R3sem",
+   "resolved": [
+    "P-NF-F",
+    "P-STEP"
+   ],
+   "remaining": [],
+   "theorems": [
+    "HIHttp.hnf"
+   ],
+   "why": "前端的独立字段在后端成为另一字段的一部分，两个字段名的 HField 都不同"
+  },
+  {
+   "id": "PH-53",
+   "before": "CONDITIONAL",
+   "after": "CONDITIONAL",
+   "clause": "R3sem",
+   "resolved": [
+    "P-NF-T"
+   ],
+   "remaining": [
+    "P-INTERP"
+   ],
+   "theorems": [],
+   "why": "路径的规范形式相同，差异在应用把末段解释为路径参数，仍是外部参数（OQ-3）"
+  },
+  {
+   "id": "PH-42",
+   "before": "VIOLATED",
+   "after": "VIOLATED",
+   "clause": "Right",
+   "resolved": [],
+   "remaining": [],
+   "theorems": [
+    "HIRespHttp.resp_swapped",
+    "HIRespHttp.resp_r1_r7"
+   ],
+   "why": "在 HTTP/1.1 响应模型上：响应一跳的 R1 成立，响应不按次序时 R7 不成立。仍是模型执行，不是实现复现"
+  },
+  {
+   "id": "PH-11",
+   "before": "VIOLATED",
+   "after": "VIOLATED",
+   "clause": "Gated",
+   "resolved": [],
+   "remaining": [],
+   "theorems": [
+    "TwoHop.first_request_validation_bypass",
+    "HISem.r3_not_gated"
+   ],
+   "why": "已有字节级执行：只校验第一条请求，第二条的 Host 到达后端"
+  },
+  {
+   "id": "PH-49",
+   "before": "HOLDS",
+   "after": "HOLDS",
+   "clause": null,
+   "resolved": [],
+   "remaining": [],
+   "theorems": [
+    "HIRespHttp.resp_in_order"
+   ],
+   "why": "服务器按次序回答时，R1 与 R7 在 HTTP/1.1 响应模型上都成立"
+  },
+  {
+   "id": "PH-52",
+   "before": "HOLDS",
+   "after": "HOLDS",
+   "clause": null,
+   "resolved": [],
+   "remaining": [],
+   "theorems": [
+    "HIHttp.recheck_safe",
+    "HIHttp.host_framed",
+    "HIHttp.drop_framed"
+   ],
+   "why": "删除逐跳字段、按目标改写 Host 是守住授权的步骤；改写路径后重新检查满足有效版"
+  }
+ ]
+}

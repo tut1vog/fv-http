@@ -1,6 +1,6 @@
 # 仓库根目录的便捷入口；完整的检查列表见 .github/workflows/ci.yml。
 
-.PHONY: check-sd-ii check-sd-ii-b check-ev check-eval check-jd check-jdc check-td check-td-sigma check-td-measure check-lr check-eb check-ar
+.PHONY: check-sd-ii check-sd-ii-b check-sd-ii-c check-ev check-eval check-jd check-jdc check-td check-td-sigma check-td-measure check-lr check-eb check-ar
 
 # EV（独立评价）证据文件的一致性检查与检查脚本的回归测试，见 docs/ev-protocol.md 第 7 节
 check-ev:
@@ -77,3 +77,8 @@ check-sd-ii:
 check-sd-ii-b:
 	python3 scripts/check-sd-ii-b.py
 	python3 scripts/test_check_sd_ii_b.py
+
+# SD-II-C（R3 与 R7 作用于 HTTP 消息）的重新评价登记检查与回归测试，见 docs/sd-ii-c-v1.md
+check-sd-ii-c:
+	python3 scripts/check-sd-ii-c.py
+	python3 scripts/test_check_sd_ii_c.py
