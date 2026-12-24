@@ -100,22 +100,22 @@
   {
    "id": "RD-2",
    "on": "PR-5",
-   "text": "Q 只涉及一个组件怎样读客户端字节，或两跳读同一段字节而没有转发时，写方为 NOT_APPLICABLE"
+   "text": "Q 只涉及一个组件怎样读客户端字节，或两跳读同一段字节而没有转发时，写方为 NOT_APPLICABLE。按 PR-5，这类单位的 SD 评级上限是 OBSERVATION_ONLY，n 取 IR-5 的默认值（一条客户端请求一条）"
   },
   {
    "id": "RD-3",
    "on": "IR-2、PA-R1、PA-R2",
-   "text": "事实所述的读方偏差可以由目录表达，当且仅当某个读方候选在允许的参数取值下，对登记的载荷正好给出事实所述的读法。PA-R1 取 lenient 只在事实说的是该 Profile 允许的那种放宽时可用。目录的取值都给不出这种读法时，IR-2 为 OPEN，不用读法不同的模型代替"
+   "text": "事实所述的读方偏差可以由目录表达，当且仅当某个读方候选在允许的参数取值下，对登记的载荷正好给出事实所述的读法。PA-R1 取 lenient 只在事实说的是该 Profile 允许的那种放宽时可用。目录的取值都给不出这种读法时，IR-2 为 OPEN，不用读法不同的模型代替。CM-R2 的偏差 d 只是方法与目标上的谓词，只把 Content-Length 当作 0；按其他字段或其他长度取值的偏差目录表达不了，IR-2 为 OPEN，缺失类别 COMPONENT，主要原因 CATALOGUE（不记 MECHANISM：MECHANISM 只用于材料没有给出机制事实或假设）。事实没有给出偏差时不取 RFC 默认值：PA-R2 没有默认值、空间无限，按 PC-4 为 UNDERDETERMINED（UNRESOLVED_PARAMETER）"
   },
   {
    "id": "RD-4",
    "on": "适用域",
-   "text": "具体产品的模型（CM-W1、CM-R3、CM-N1）只用于公告点名该产品的单位；一般模型（CM-W2）按 PR-1 使用。CM-R1、CM-R2 是读方的一般模型"
+   "text": "具体产品的模型（CM-W1、CM-R3、CM-N1）只用于公告点名该产品的单位；一般模型（CM-W2）按 PR-1 使用。CM-R1、CM-R2 是读方的一般模型。CM-W1 只用于 nginx 作为前端做 proxy_pass 的转发；CM-R3 只用于 nginx 作为上游读请求，材料没有给出 lim 时按 PC-4（PA-R3a）为 UNDERDETERMINED（UNRESOLVED_PARAMETER）"
   },
   {
    "id": "RD-5",
    "on": "missing_kinds",
-   "text": "点名了组件、也说明了机制，而目录没有相应模型时，C1 的缺失类别没有正好对应的一项；登记为最接近的 COMPONENT，并在 primary_cause 写 CATALOGUE，单独计数"
+   "text": "点名了组件、也说明了机制，而目录没有相应模型时，C1 的缺失类别没有正好对应的一项；登记为最接近的 COMPONENT，并在 primary_cause 写 CATALOGUE，单独计数。与 NO_CANDIDATE 区分：只有固定见证、没有候选定义时才记 NO_CANDIDATE（PR-6）"
   }
  ],
  "procedure": [
@@ -212,5 +212,6 @@
   "软件生态之外的产品（多数商用代理与 CDN 不在 OSV 的这些生态中）",
   "真实实现存在或不存在漏洞",
   "C1 优于或劣于其他候选"
- ]
+ ],
+ "readings_review": "2026-12-24 抽样之前，TD 线审阅 RD-1 至 RD-5：RD-1、RD-2、RD-4 与 C1 原意一致；按其意见补充 RD-2 的 SD 上限与 n，RD-3 的 BodyDev 表达范围、PA-R2 的 PC-4 与缺失类别，RD-4 的 CM-W1、CM-R3 适用域与 PA-R3a，RD-5 与 NO_CANDIDATE 的区分。都是读法，不改 C1"
 }

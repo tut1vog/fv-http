@@ -51,6 +51,8 @@
 - **RD-3。** 读方偏差可以由目录表达，当且仅当某个读方候选在允许的参数下，对登记的载荷正好给出事实所述的读法。目录表达不了时 IR-2 为 OPEN，不用读法不同的模型代替。
 - **RD-5。** 「点名了组件、说明了机制，但目录没有相应模型」在 C1 的七种缺失类别中没有正好对应的一项。本轮登记为最接近的 `COMPONENT`，并在主要原因中写 `CATALOGUE`。
 
+抽样之前 TD 审阅了这五条（登记在 `readings_review`）：RD-1、RD-2、RD-4 与原意一致；补充了 CM-R2 的偏差只能把 Content-Length 当作 0、事实没有给出偏差时按 PC-4 为 UNDERDETERMINED、CM-W1 与 CM-R3 的适用域与 lim（PA-R3a），以及 CATALOGUE 与 `MECHANISM`、`NO_CANDIDATE` 的区分。
+
 ## 4. 无法确定与未覆盖的原因（TDL2-58）
 
 除 C1 的缺失类别外，每个 UNDERDETERMINED 的单位登记一个主要原因：`MATERIAL`（公告没有说）、`CATALOGUE`（公告说了，目录没有）、`PARAMETER`（参数定不下来或影响结论）、`CONFLICT`、`DISPUTED`。取 IR-1 至 IR-6 中第一个 OPEN 的要素；既缺事实又缺候选时记 `MATERIAL`，不把材料的缺口算成理论的失败。
