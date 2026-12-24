@@ -5,7 +5,7 @@
 
 
 <!-- entry results-main 1261 -->
-- **语义对应 SC-II（SC11–SC20）。** SC-I 的互不蕴含是在一般 PAIR 系统空间上证明的；在 TD-Σ 成员实际可构造的系统上，只剩内容那一半。写方限于 `qw_ok_ctl` 时，MPAIR 上 `SD_pair` 与 SD 1.0 都恒成立（`SCSub.mpair_both`），MDEV 上对每个偏差 `SD_pair` 推出 SD 1.0（`SCSub.mdev_pair_sd10`，桥接条件是「报告写方视图的读取恰好结束在写方末尾」，`SCSub.tight_pair_sd10`）；SD 1.0 成立而 `SD_pair` 不成立的系统在两个子域上都存在（`SCSub.mpair_sd10_not_pair`、`SCSub.mdev_sd10_not_pair`，写方声明的视图与字节不符），合规写方上只到固定连接（`SCSub.sp_sd10_123`）。SC-I 中「`SD_pair` 成立而 SD 1.0 不成立」的反例来自 π 把关闭记成消费的约定：关闭感知的读方终点 `SCSub.mends` 对不关闭的读方与 π 相同（`SCSub.pim_be_mr`），在其下每个提前应答并关闭的读方上 `SD_pair` 推出 SD 1.0（`SCSub.eclose_pair_sd10m`）。SD 1.0 一般地推出计数界：读方报文多于写方报文就是边界违例（`SCCount.excess_bv`），所以 #605 的 `Excess` 以写入条数为参考数时推出 SD 1.0 违例（`SCCount.excess_hobs`）。两个谓词有一个共同必要、有独立含义的性质——请求数量完整性 `SCCount.NoExcess`（`SCCount.common_necessary`），它不是两者的析取（`SCCount.noexcess_not_or`）。路线判断倾向 C，暂不最终选定。142 条结果全部不含公理。见 [`sc-ii-v1.md`](sc-ii-v1.md)。
+- **语义对应 SC-II（SC11–SC20）。** SC-I 的互不蕴含是在一般 PAIR 系统空间上证明的；在 TD-Σ 成员实际可构造、写方合规的系统上，正向蕴含已证，逆向在系统级未定。写方限于 `qw_ok_ctl` 时，MPAIR 上 `SD_pair` 与 SD 1.0 都恒成立（`SCSub.mpair_both`），MDEV 上对每个偏差 `SD_pair` 推出 SD 1.0（`SCSub.mdev_pair_sd10`，桥接条件是「报告写方视图的读取恰好结束在写方末尾」，`SCSub.tight_pair_sd10`）；SD 1.0 成立而 `SD_pair` 不成立的系统在两个子域上都存在（`SCSub.mpair_sd10_not_pair`、`SCSub.mdev_sd10_not_pair`，写方声明的视图与字节不符），合规写方上只有固定连接上的分离现象（`SCSub.sp_sd10_123`），系统级关系未定。SC-I 中「`SD_pair` 成立而 SD 1.0 不成立」的反例受观察映射影响：π 把关闭记成消费；关闭感知的读方终点 `SCSub.mends` 在经 `be_mr` 嵌入的读方上与 π 相同（`SCSub.pim_be_mr`），在 `Expect.be_eclose` 族与合规写方上 `SD_pair` 推出其下的 SD 1.0（`SCSub.eclose_pair_sd10m`），在该反例上两种观察判定不同（`SCSub.close_aware_safe`）；对一般关闭型读方的忠实性待外部语义验证。SD 1.0 一般地推出计数界：读方报文多于写方报文就是边界违例（`SCCount.excess_bv`），所以 #605 的 `Excess` 以写入条数为参考数时推出 SD 1.0 违例（`SCCount.excess_hobs`；读方仍是 `be_mr`，HO-6 为 PARTIAL）。两个谓词有一个共同必要的性质 `SCCount.NoExcess`（`SCCount.common_necessary`）：读方提交的请求数量不超过写方发送的请求数量，是逐条来源完整性的必要条件，单独使用时不保证来源完整性；它不是两者的析取（`SCCount.noexcess_not_or`）。路线判断倾向 C，暂不最终选定。145 条结果全部不含公理。见 [`sc-ii-v1.md`](sc-ii-v1.md)。
 
 <!-- entry results-proved 1440 -->
 - SC01–SC07（SC-I）：TD-Σ 的 `SD_pair` 与 SD 1.0 互不蕴含及其共同充分核心；四项 TD-L2 主张在 SD 1.0 上的实例结论（L2-1 双向，L2-2 截断对照，L2-3 两跳对照，L2-4 两种后端）与安全侧的族结论；RFC 接收方剩余字节的后缀性质；局部执行到 HS 冻结协议执行的覆盖构造、`hs_proto_no` 的迁移、违例观察的不可覆盖性与写方或读方归因；`kw` 与 L2-3 客户端请求是 `SpecSends`。全部不含公理。
@@ -19,7 +19,7 @@
 
 
 <!-- entry roadmap-done 2061 -->
-| 语义对应 SC-II（SC11–SC20） | MPAIR、MDEV 可构造子域上 `SD_pair` 与 SD 1.0 的关系（合规写方上只剩内容方向的差异）、#605 读方抽象与 π 的对应、`Excess` 到 SD 1.0 违例（HO-6 的 SD 1.0 一侧）、关闭感知观察与 π 的忠实度、请求数量完整性作为共同必要性质、路线重评（倾向 C） | [`sc-ii-v1.md`](sc-ii-v1.md) |
+| 语义对应 SC-II（SC11–SC20） | MPAIR、MDEV 可构造子域上 `SD_pair` 与 SD 1.0 的关系（合规写方上正向已证、逆向系统级未定）、#605 读方抽象与 π 的对应、`Excess` 到 SD 1.0 违例（HO-6 PARTIAL）、关闭感知观察与 π 的忠实度（分层登记）、请求数量上界作为共同必要性质、路线重评（倾向 C） | [`sc-ii-v1.md`](sc-ii-v1.md) |
 
 <!-- entry theorems-lines 3600 -->
 
@@ -50,19 +50,20 @@
 | `SCCount.excess_bv`、`SCCount.count_bound` | 读方报文多于写方报文的一跳有边界违例 | 任意 `hop nat` |
 | `SCCount.excess_hobs`、`SCCount.excess_pi` | `TSL2B.Excess`（参考数为写入条数）推出 SD 1.0 违例 | 任意读方、任意写方切分 |
 | `SCCount.rends_mstream_length` | π 的读方终点与 #605 的读方流条数相同 | — |
-| `SCCount.common_necessary`、`SCCount.noexcess_not_or` | `SD_pair` 与 SD 1.0 都推出请求数量完整性 `NoExcess`；它不是两者的析取 | — |
+| `SCCount.common_necessary`、`SCCount.noexcess_not_or` | `SD_pair` 与 SD 1.0 都推出 `NoExcess`（读方请求数量不超过写入数量）；它不是两者的析取 | 不保证来源完整性 |
 | `SCSub.tight_pair_sd10` | 视图紧致时 `SD_pair` 推出 SD 1.0 | `ViewTight F be` |
 | `SCSub.mpair_both`、`SCSub.mdev_pair_sd10` | 合规写方上 MPAIR 两者恒成立；MDEV 上 `SD_pair` 推出 SD 1.0 | `F ⊆ qw_ok_ctl` |
 | `SCSub.mpair_sd10_not_pair`、`SCSub.mdev_sd10_not_pair` | 可构造子域上 SD 1.0 不推出 `SD_pair` | 写方声明的视图与字节不符 |
 | `SCSub.spec_not_tight` | `be_spec` 在不合规写方上不紧致 | 具体写入 |
-| `SCSub.pim_be_mr`、`SCSub.eclose_pair_sd10m`、`SCSub.close_aware_safe` | 关闭感知观察对不关闭读方等于 π；在提前应答并关闭的读方上 `SD_pair` 推出 SD 1.0；SC-I 的反例在其下无违例 | `F ⊆ qw_ok_ctl` |
+| `SCSub.pim_be_mr`、`SCSub.eclose_pair_sd10m`、`SCSub.close_aware_safe` | 经 `be_mr` 嵌入的读方上关闭感知观察等于 π；`be_eclose` 族上 `SD_pair` 推出其下的 SD 1.0；SC-I 的反例在其下无违例 | `F ⊆ qw_ok_ctl`；一般关闭型读方的忠实性未证 |
+| `SCSub.stream_same_ends_differ`、`SCSub.ends_same_stream_differ` | 同一输入上完整视图流相同而终点不同、终点相同而视图流不同 | 具体输入 |
 
 <!-- entry limitations-scope 3500 -->
 - **语义对应（SC-I）**：只处理 TD-L2 的四项主张与 HS-IV-A 的冻结协议域。SD 1.0 上的结论对 L2-1 是固定输入上任意偏差的双向结论，对其余三项是固定实例；族结论只在安全侧（由写方类上的忠实性推出）。观察映射是 HS-I 的 `HSDomain.pi`：写方报文取组件本意发送的那条报文，读方报文按后端留下的剩余字节计算消费；它不含内容（方法、目标、正文），并把关闭时丢弃的字节算作消费（SC-O6）。HS 的迁移只到协议合规子域；TD 写方类是否落在 `SpecSends` 内未证（SC-O1），MPAIR、MDEV 可构造子域上 `SD_pair` 与 SD 1.0 的关系未证（SC-O2），读方统一已由 TD #605 的 `CompStream.mstream` 给出，但 `mstream` 条数与 `rends` 边界观察的一般对应未证（SC-O3b）。违例执行只证明了不在当前 `ProtoExec` 中，不说明它在完整协议或 RFC 之外。L2-3 的响应后果能否由 SD 1.0 表达未定（SC-O5）。见 [`sc-i-v1.md`](sc-i-v1.md) 第 13 节。
 
 
 <!-- entry limitations-scope 3501 -->
-- **语义对应（SC-II）**：可构造子域上的结论分写方范围：合规写方（`qw_ok_ctl`）上两个方向都有定理（MDEV 上 SD 1.0 不推出 `SD_pair` 只到 1–3 条写入的固定连接，SC-O8）；写方不限时 `SD_pair` 是否推出 SD 1.0 未定（桥接条件失败、反例未构造，SC-O7）。关闭感知观察 `SCSub.pim` 是对照映射，不替换 π。`NoExcess` 只覆盖请求条数，不覆盖越界、合并与内容。HO-1 到 HO-5 未做。见 [`sc-ii-v1.md`](sc-ii-v1.md) 第 13 节。
+- **语义对应（SC-II）**：可构造子域上的结论分写方范围：合规写方（`qw_ok_ctl`）上正向蕴含已证，MDEV 上逆向只有 1–3 条写入、4 次读取的固定连接上的分离现象，系统级未定（SC-O8）；写方不限时 `SD_pair` 是否推出 SD 1.0 未定（桥接条件失败、反例未构造，SC-O7）。关闭感知观察 `SCSub.pim` 是对照映射，不替换 π。`NoExcess` 只覆盖请求条数，不保证来源完整性，不覆盖越界、合并与内容；L2-1 有系统级 `¬NoExcess`，L2-2、L2-4 的读方不是 `be_mr`，L2-3 只有执行级结论。HO-6 为 PARTIAL，HO-1 到 HO-5 未做。见 [`sc-ii-v1.md`](sc-ii-v1.md) 第 13 节。
 
 <!-- entry architecture-graph 2600 -->
     SC["语义对应 SC<br/>SD_pair ⇄ SD 1.0、HS 复用"] -->|已证：sdpair_sd10_incomparable、core_both、sc01_iff、mdev_pair_sd10、common_necessary| H

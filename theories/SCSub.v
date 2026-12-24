@@ -430,3 +430,21 @@ Proof.
   cbn in Lk. destruct k as [|[|k]]; [vm_compute in E; discriminate E| |lia].
   vm_compute in E. discriminate E.
 Qed.
+
+(** ** SC12 (SC-F10): what each projection drops, on one input each
+
+    Same complete view stream, different ends: on a request followed by
+    one byte, the RFC back end leaves the byte, the answer-and-close back
+    end drops it.  Same ends, different view stream: the relabelling back
+    end of SC-I frames as the RFC back end and reports another method. *)
+Definition x_tail : bytes := qw_bytes w_get ++ [x5a].
+
+Theorem stream_same_ends_differ :
+  be_stream be_close 3 x_tail = be_stream (be_spec strict) 3 x_tail /\
+  rends be_close 3 0 x_tail = [27] /\ rends (be_spec strict) 3 0 x_tail = [26].
+Proof. vm_compute. repeat split. Qed.
+
+Theorem ends_same_stream_differ :
+  rends be_relabel 3 0 (qstream [w_get]) = rends (be_spec strict) 3 0 (qstream [w_get]) /\
+  be_stream be_relabel 3 (qstream [w_get]) <> be_stream (be_spec strict) 3 (qstream [w_get]).
+Proof. split; [vm_compute; reflexivity|vm_compute; discriminate]. Qed.

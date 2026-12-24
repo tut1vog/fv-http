@@ -38,8 +38,11 @@
 From Stdlib Require Import List ListDec Bool Arith Lia.
 From FvHttp Require Import Bytes Spec ReqFwd ReqFwdDev
   SDCorrespondence SDSyntax SDGeneric SDTrans SDGenericH1 SDAudit SDCore HSDomain HSExec SCHS SCPair.
-From FvHttp Require CompStream Refine TSCand TSL2 TSL2B BodyDev Pair.
+From FvHttp Require CompStream Refine TSCand TSL2 TSL2X TSL2B BodyDev Pair.
+From Stdlib Require String.
 Import ListNotations.
+Import String.StringSyntax.
+Local Open Scope string_scope.
 
 (** ** SC12: the stream and the ends have the same length *)
 
@@ -129,6 +132,18 @@ Qed.
     computation of the ends. *)
 Corollary l21_excess_sd10 : BoundaryViolation (pi [TSL2.kw] (BodyDev.be_xspec BodyDev.cl0_all strict) 3).
 Proof. apply excess_pi. exact (proj1 TSL2B.l21_excess). Qed.
+
+(** L2-3 at the level of one execution: the writer is the client's one
+    request (a byte string, not a [qwrite]), the reader [be_mr] of the
+    proxy's reading; #605's [l23_excess] gives the SD 1.0 violation.
+    This is not a system-level statement: [NoExcess] below is stated for
+    [qwrite] classes. *)
+Corollary l23_excess_sd10 :
+  BoundaryViolation (hobs [TSL2X.w_get_cl] (BodyDev.be_xspec (BodyDev.cl0_methods [Pair.s2b "GET"]) strict) 3).
+Proof.
+  apply excess_hobs. replace (xs [TSL2X.w_get_cl]) with TSL2X.w_get_cl by reflexivity.
+  exact (proj1 TSL2B.l23_excess).
+Qed.
 
 (** ** SC19: a common necessary property *)
 
