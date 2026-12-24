@@ -2,7 +2,7 @@
 
 HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。本阶段属于里程碑 HF-M1-H1，接在 [`hf-iii-b-v1.md`](hf-iii-b-v1.md) 之后，对应 RFC 9112 §9：一条连接上可以依次传送多条消息，两端各自在什么时候可以继续、什么时候必须停止并关闭。
 
-新增六个 Rocq 文件，共 95 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 1936 -->共 1936 条，全部不含公理。
+新增六个 Rocq 文件，共 100 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 1960 -->共 1960 条，全部不含公理。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -27,7 +27,21 @@ HF120 是本报告与入口文档。
 8. **没有请求等待时到达的数据不会成为以后的响应**（`unasked_not_read`、回归 `unasked`）。
 9. **不支持持久连接的一端，每条连接只有一次交换**（`no_persist_one`、`no_persist_client`）。
 
+10. **连接上的连续执行就是单次执行一个接一个。** 服务器对输入做的第 i 件事，是对剩余字节的一次单独读取：接受时就是只看这些字节的 `ServerSays`，拒绝时是在当时到达的字节上允许的拒绝；剩余字节恰好从客户端前 i 个请求的结尾开始；前 i 项按原样保留（`sequence_split`、`sequence_texts`、`conn_split`）。
+
 关系对 RFC 文字的忠实性不是定理，依据是第 6 节的追溯与评审。
+
+## 0.1 评审提出的五个问题
+
+| 问题 | 回答 | 位置 |
+| --- | --- | --- |
+| 连接在什么条件下允许继续处理下一条消息？ | 接受一个请求之后，读取没有要求关闭（`c = false`）并且连接按 §9.3 持久（`MayGoOn`、`Persists`）；拒绝之后，被拒绝消息的结束位置已知（`Passed`）。收到或发出 `close`、或者因其他原因停止后不再处理（`server_shut`、`request_halts`、`close_said_closes`）。客户端只在双方都没有说过 `close`、也没有响应结束连接时发送下一个请求（`client_shut`） | `Sequence`、`Ends`、`K_start` |
+| 上一次读取的剩余字节怎样成为下一次读取的输入？ | 读取的剩余部分就是下一次读取的全部输入，不多不少（`Q_take`、`Q_pass` 的 `r`）；到达更多字节不改变已读的项（`sequence_more`）；客户端一侧，每条响应都从上一条结束之处读起（`K_final`、`K_skip`、`ki_suffix`） | `Sequence`、`sequence_split` |
+| 消息读取完成、应用接收和最终提交分别何时发生？ | 读取完成是 `W_take` 在记录中加上 `Took q`；应用接收正文可以更早，按 HF-III-B 的 `Serving`（`SV_give`），这一步在连接层没有单独建模，但每次读取都是单条消息的读取（`conn_split`），所以 HF-III-B 的结论逐条适用；最终提交属于应用（HF-Q57 的第四个概念），协议上可见的是 `W_answer` 写出它的响应 | `W_take`、`W_answer`、`HFIncr.Serving` |
+| 未完整处理的消息在连接继续使用前需要满足什么条件？ | 被拒绝的消息必须读过（排空）：结束位置已知时进入 `Passing`，等它完整到达后再读下一条（`E_waits`、`Q_pass`）；结束位置未知时必须停止（`E_adrift`、`Halted`）。客户端拒绝的响应同样要读过（`RPassed`、`K_skip`），否则关闭 | `Passing`、`E_waits`、`K_skip` |
+| 多次连续执行能否分解成已有的单次执行，并保持读取结果？ | 能。第 i 项是剩余字节上的单次读取，剩余字节从客户端前 i 个请求之后开始，前 i 项本身是一个在那里结束的序列（`sequence_split`、`sequence_texts`、`conn_split`）；反方向，单次读取接在序列之后仍是序列（`sequence_step`），一次交换 `Trip` 是连接的一种运行（`trip_conn`）。响应方向的逐组对应在 HF-III-D | `conn_split`、`trip_conn` |
+
+终止原因（HF-III-B 的 HF-F65）与这里的步骤这样对应：`HPeer`、`HFault` 是对方或传输一侧的结束，是 `W_end`、`K_end` 带 `ending_of h`；`HAbandon`、`HTimeout` 是本端主动停止，是 `W_shut`、`K_close`，超时时还可以先写出 408。
 
 ## 1. 盘点
 

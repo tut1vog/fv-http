@@ -74,6 +74,22 @@ Proof.
   rewrite <- (offers_sim _ _ X), <- (proj1 X) in W. exists w, h, x. exact W.
 Qed.
 
+(** ** A run of the connection is single exchanges, one after another
+
+    The [i]-th thing the server did with its input is one reading of what
+    was left there ([HFSeq.ReadAt]: a request, as [ServerSays] of those
+    octets alone, or a refusal), and what was left is what follows the
+    client's first [i] requests exactly; the entries before it are kept as
+    they were read.  The responses are associated in the same way
+    (HF-III-D). *)
+Theorem conn_split c d k s i a : JRun c d jfresh (k, s) -> nth_error (s_log s) i = Some a ->
+  exists u y, s_all s = u ++ y /\ Texts (firstn i (c_sent k)) u /\
+    Sequence (k_proxy d) (k_lim d) (k_lv d) (s_all s) (firstn i (s_log s)) Reading y /\ ReadAt (k_lim d) (k_lv d) y a.
+Proof.
+  intros R N. destruct (conn_ends _ _ _ _ R) as (R1 & R2 & (b & B) & _).
+  exact (sequence_texts _ _ _ _ _ _ _ _ _ (b ++ c_left k) _ _ (server_log _ _ R2) (client_texts _ _ R1) ltac:(rewrite B, <- app_assoc; reflexivity) N).
+Qed.
+
 (** ** "close" in a request (§9.6) *)
 Theorem conn_request_close c d k s i q' : JRun c d jfresh (k, s) -> nth_error (s_log s) i = Some (Took q') -> says_close (req_fields q') = true ->
   S i = length (c_sent k) /\ c_mode k <> MSend /\ S i = length (s_log s) /\ s_mode s = Halted /\

@@ -391,13 +391,16 @@
 | `HFSend.req_sent_ends`、`HFSend.rsp_sent_ends` | 分批写出并结束的，就是严格文法下的完整消息 | 无 |
 | `HFSend.req_sent_can_end`、`HFSend.rsp_sent_can_end` | 发送的每一步都能继续写成完整消息 | 无 |
 | `HFSend.req_sent_stopped`、`HFSend.rsp_sent_stopped`、`HFSend.rsp_sent_incomplete` | 提前停止时，没有接收方读出完整消息 | 以 chunked 分帧，或以 Content-Length 分帧而数据不足 |
+| `HFSend.rsp_cut_told`、`HFSend.rsp_cut_recorded` | 响应没有写完而连接结束时，收到过字节的客户端记为不完整，没收到的没有响应 | 同上；连接已结束 |
+| `HFSend.req_stream_can_end`、`HFSend.rsp_stream_can_end` | 遵守分帧义务的流式发送方总能结束为满足同样义务的完整消息 | 无 |
 | `HFFlow.flow_bound`、`HFFlow.flow_all` | 接收方得不到尚未写出的数据；写出的数据全部到达后都可以交付 | 无 |
 | `HFFlow.flow_request`、`HFFlow.flow_response` | 一次交换中，任一方交付的数据是对方同一条消息的正文开头 | 一次交换 `Trip` |
 | `HFIncr.feed_once`、`HFIncr.client_feed_once` | 逐批判断的参考算法与一次性读取给出同样的结果，剩余字节也相同 | 无：任意切分，任意结束方式 |
-| `HFIncr.serving_once`、`HFIncr.once_serving` | 任意合法的增量服务器与一次性读取互相对应 | 接受时无条件；拒绝时，不是过早的超时，也没有错过必须回答 400 的错误 |
+| `HFIncr.serving_once`、`HFIncr.once_serving` | 任意合法的增量服务器与一次性读取互相对应 | 一次性到增量：判断不是等待。增量到一次性：接受时无条件；拒绝 408 时连接已结束且全部输入不含完整请求，必须回答 400 时回答的是 400 或长度上限 |
 | `HFIncr.serving_given`、`HFIncr.serving_used` | 已交付的是正文的开头；消费的恰好是整条消息 | 请求已读出 |
-| `HFIncr.after_head`、`HFIncr.past_resume`、`HFIncr.count_resume` | 已处理的字节可以丢弃，保留的状态足够继续读取 | 足够，不是最小 |
-| `HFFlow.sent_in_trip` | 写到一半的最终响应是某个完整响应的开头 | 101 只在请求提出升级时发送 |
+| `HFIncr.after_head`、`HFIncr.past_resume`、`HFIncr.count_resume` | 已处理的字节可以丢弃，保留的状态足够继续读取 | 足够，不是最小；`after_head` 只分解成功的读取 |
+| `HFIncr.judged_408`、`HFIncr.peer_fault_read`、`HFIncr.fault_abandon_read` | 只有超时可以回答 408；对方关闭、故障与放弃读到的相同，区别在谁停止 | 超时是外部事件 |
+| `HFFlow.sent_in_trip` | 写到一半的最终响应是某个完整响应的开头 | 101 只在请求提出升级时发送；构造的是 `Wrote`，完整的 `Trip` 还要其余前提 |
 
 <!-- entry theorems-lines 3810 -->
 
@@ -420,6 +423,7 @@
 | `HFClientConn.close_sent_last`、`HFClientConn.close_sent_closes`、`HFClientConn.close_got_shut` | 客户端发送或收到 `close` 之后的义务 | 协议切换除外 |
 | `HFClientConn.unasked_not_read` | 没有请求等待时到达的数据不会留给之后的请求 | 无 |
 | `HFServerConn.acts_run`、`HFClientConn.answers_run`、`HFConn.trip_conn` | HF-III-A 的一次交换是连接的一种运行 | 交换之后没有其他消息的字节 |
+| `HFSeq.sequence_split`、`HFSeq.sequence_texts`、`HFConn.conn_split` | 连接上的第 i 次读取是剩余字节上的单次读取，剩余字节从客户端前 i 个请求之后开始，之前的读取结果保留 | 无 |
 
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。

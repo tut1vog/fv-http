@@ -330,3 +330,59 @@ Proof.
   - intros [E Lb]. destruct (app_le_prefix u b z r E ltac:(lia)) as (b' & ->). exists b'. rewrite <- app_assoc in E. apply app_inv_head in E. rewrite length_app in Lb. split; [reflexivity|]. split; [exact E|lia].
   - intros (b' & -> & -> & Lb). split; [apply app_assoc|rewrite length_app; lia].
 Qed.
+
+(** ** Why the connection ended (HF-F65)
+
+    [ending] is what a reader can see: still open, closed by the peer in
+    the way the transport provides ([EFin]), or otherwise over ([ELost]).
+    [ELost] stands for three causes that a reader cannot tell apart by the
+    octets: a fault of the connection, the reader giving up of its own
+    accord, and the reader having waited as long as it is prepared to
+    (RFC 9110 §15.5.9).  [halt] names the cause.  That the time has run
+    out is an external event: it is a premise, and no clock is modelled.
+
+    What the cause decides beyond the verdict: who stops ([by_self]), and
+    whether the reader itself has given up the octets that might still
+    come ([gives_up]).  [HFServerConn] and [HFClientConn] take the ending
+    as a step of the peer ([W_end], [K_end]) or close of their own accord
+    ([W_shut], [K_close]) in HF-III-C. *)
+Inductive halt := HOpen | HPeer | HFault | HAbandon | HTimeout.
+Definition ending_of (h : halt) : ending := match h with HOpen => EOpen | HPeer => EFin | _ => ELost end.
+Definition by_self (h : halt) : bool := match h with HAbandon | HTimeout => true | _ => false end.
+Definition gives_up (h : halt) : bool := match h with HOpen | HPeer | HFault => false | _ => true end.
+
+(** The server's verdict for a cause.  A timeout may be told while the
+    transport is still open (a 408 before closing); and 408 is only for a
+    timeout. *)
+Definition Judged (lim : limits) (lv : level) (h : halt) (x : bytes) (v : sverdict) : Prop :=
+  (ServerSays lim lv (ending_of h) x v \/ (h = HTimeout /\ ServerSays lim lv EOpen x v)) /\ (v = SRefuse (Some 408) -> h = HTimeout).
+
+Theorem judged_408 lim lv h x : Judged lim lv h x (SRefuse (Some 408)) -> h = HTimeout.
+Proof. intros [_ T]. exact (T eq_refl). Qed.
+Theorem judged_says lim lv h x v : Judged lim lv h x v -> exists e, ServerSays lim lv e x v.
+Proof. intros [[S|[_ S]] _]; eexists; exact S. Qed.
+Theorem says_judged lim lv h x v : ServerSays lim lv (ending_of h) x v -> v <> SRefuse (Some 408) -> Judged lim lv h x v.
+Proof. intros S N. split; [left; exact S|intros E; contradiction]. Qed.
+Theorem timeout_judged lim lv e x v : e <> EFin -> ServerSays lim lv e x v -> Judged lim lv HTimeout x v.
+Proof. intros N S. split; [|intros _; reflexivity]. destruct e; [right; auto|contradiction|left; exact S]. Qed.
+
+(** A fault and giving up read the same; they differ in who stopped. *)
+Theorem fault_abandon_read lim lv x v : Judged lim lv HFault x v <-> Judged lim lv HAbandon x v.
+Proof. split; intros [[S|[E _]] T]; try discriminate E; (split; [left; exact S|intros X; discriminate (T X)]). Qed.
+Theorem fault_abandon_differ : ending_of HFault = ending_of HAbandon /\ by_self HFault <> by_self HAbandon.
+Proof. split; [reflexivity|discriminate]. Qed.
+
+(** The server reads the same whether the peer closed or the connection
+    failed: it asks only whether more can come.  The client does not: a
+    response delimited by the close is complete only on [EFin]
+    ([HFClientRead.byclose_lost]). *)
+Lemma says_lost lim lv x v : ServerSays lim lv EFin x v <-> ServerSays lim lv ELost x v.
+Proof.
+  split; intros H; destruct H as [q r c R|st F|E _|a E N A O|E B]; try discriminate E;
+    [apply SS_read; exact R|apply SS_refuse; exact F|apply SS_incomplete; [discriminate|exact N|exact A|exact O]|apply SS_end; [discriminate|exact B]
+    |apply SS_read; exact R|apply SS_refuse; exact F|apply SS_incomplete; [discriminate|exact N|exact A|exact O]|apply SS_end; [discriminate|exact B]].
+Qed.
+Theorem peer_fault_read lim lv x v : Judged lim lv HPeer x v <-> Judged lim lv HFault x v.
+Proof.
+  split; intros [[S|[E _]] T]; try discriminate E; (split; [left; apply says_lost; exact S|intros X; discriminate (T X)]).
+Qed.
