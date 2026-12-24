@@ -834,6 +834,7 @@
 | `scripts/land.py`、`scripts/test_land.py` | 合入 main 的候选提交：依次合并各 PR 并生成入口文档，由 `.github/workflows/land.yml` 检查后推成 main（[`ci.md`](ci.md) 第 11 节） |
 | `scripts/check-base.sh` | `.github/workflows/checks.yml` 的各项检查与哪个提交比较 |
 | `scripts/verified-base.py`、`scripts/test_verified_base.py` | 增量检查的基准：main 上最近一个通过全部检查的提交（[`ci.md`](ci.md) 第 8 节） |
+| `scripts/test_ar_collect.py` | 证据重采集分片内核复查的合并规则：漏查的库、失败的分片、公理归属 |
 | `scripts/line_scope.py`、`scripts/test_line_scope.py` | 增量检查：一次改动能否影响某条研究线的脚本，从脚本文本读出它的输入（[`ci.md`](ci.md) 第 8 节） |
 | `scripts/pr-check.py`、`scripts/test_pr_check.py` | 全部检查，按组：GitHub 在 PR 上、合入前和手动全量运行中跑，也可在本地跑（[`ci.md`](ci.md) 第 11 节） |
 | `evidence/ev/` | EV 的数据：来源 `sources.json`、事实基准 `facts.json`、对照 `controls.json`、被评价主张 `claims.json`、评价结果 `results.json`（按轮次，含四维独立性）、冻结哈希 `freeze.json`；EV-II 增加事实 `facts-2.json`、被引用定理范围 `theorems.json`、修复保证 `remediation.json`；EV-III 增加外部知识基准 `facts-3.json` 与贡献登记 `contributions.json`；EV-IV 增加先例源码事实 `facts-4.json` 与实现保证 `implementation.json`；EV-V 增加工程组事实 `facts-5.json`、对照 `comparison.json`、实现保证 v5 记录 `implementation-2.json` 与证明项依赖 `term-deps.json`；EV-VI 增加陈述核对 `statements-6.json`、分维对照 `comparison-2.json`，以及最终评价 `final-6.json`（范围、复核、否定分类、效度、可复现、对外主张、闭合） |
