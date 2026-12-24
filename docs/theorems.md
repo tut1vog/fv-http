@@ -3510,6 +3510,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SFOrigin.content_not_origin`、`SFOrigin.cons_origin`、`SFOrigin.close_not_origin` | 内容一致推不出事件来源一致；`ConsHonest` 下可以；回答后关闭的读取有两个来源 | 来源由字节的产生与消费定义；PAIR 执行与 `pi` |
 | `SFAuth.auth_not_gated`、`SFAuth.gated_auth` | 满足有效授权 `AuthSafe` 而违反 R6 的运行；`R3dec_strict` 下 R6 推出 `AuthSafe` | SD-II-D 的运行 `u0`；策略守卫为真 |
 
+## HTTP 标准安全性 HS-IV-E（HS165–HS170）
+
+见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSTrip.TripSent`、`HSTrip.trip_sent_octets`、`HSTrip.octets_trip_sent`、`HSTrip.trip_sent_iff` | 一次 `HFDuplex.Trip` 里客户端发出的字节正好是 `HSOct.OctetSender` 那个类 | 一个方向是 `Trip` 的 `t_sent`，另一个是 `HFDuplex.trip_full` |
+| `HSTrip.server_says_allowed` | 形式化服务端取走的每条请求都是 HS 接收方条件允许的一次接受 | `HFServerRead.server_reads`、`Catalogue.every_profile_rfc`、`Ambiguity.allowed_accept_iff` |
+| `HSTrip.ServerBacked`、`HSTrip.server_backed_compliant` | 每个答复都有一次 `ServerSays` 读作后盾的接收方满足 `HSDomain.ReaderCompliant`（反方向未证） | 上一条逐点套用 |
+| `HSTrip.one_hop`、`HSTrip.trip_cut_exact` | 服务端拿到整条请求并取走它时，消费掉的字节数恰好等于客户端发出的字节数 | `HFDuplex.trip_request` |
+| `HSTrip.trip_boundary` | 由这次交换造出的 SD 1.0 载体满足 `HopSI` 与 `Exclusive`，没有链式走私 | 上一条 ＋ `SDCore.boundary_no_smuggling` |
+| `HSTrip.trip_no_read` | 只拿到一部分报文的服务端取不走任何请求，载体里没有接收方报文 | `HFDuplex.trip_cut_request` |
+| `HSTrip.HFCompliant`、`HSTrip.hs_hf_no`、`HSTrip.hs_hf_not_yes` | 前提里只出现协议线关系的 NO 定理：每条写入是一次 `Trip` 的客户端一侧，接收方由 `ServerSays` 支撑 | 组合方式仍是 `HSMain.gexec` |
+| `HSTrip.spec_server_backed`、`HSTrip.hs_hf_nonvacuous` | 域非空：RFC 读方 `be_spec lenient_req` 被 `ServerSays` 支撑；两条报文的执行里读方消息恰为 2 且无走私 | `Main.spec_accept` ＋ `HFServerRead.ServerSays` 的读构造子 |
+
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
 见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。

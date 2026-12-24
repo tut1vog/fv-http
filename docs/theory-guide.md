@@ -447,6 +447,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 15. [`hs-iv-c3-b-v1.md`](hs-iv-c3-b-v1.md)：HS-IV-C3-B 报告。第 0 节是四问答复，第 1 节是 Expect 的发送方**部分**义务与它没覆盖的三处，第 2 节是符合规范的生命周期与「等待不是要求」，第 5 节是报文内部的四个位置，**第 6 节是那条光标性质，以及它的结论为什么只到 H1 观察**，第 7 节是「更强的状态限制继承安全定理」与五行登记表，第 8 节是异常终止与观察盲区，第 10 节是覆盖表，第 13 节把「域的约束有多少来自协议」分成四层。定理从 `theories/HSObl.v` 的 `ExpectSendOk`、`NoGapConsume`、`no_gap_not_sufficient_h1`、`keep_noskip_safe`、`noskip_strictly_stronger`、`hs_obl_no`、`hs_norm_expect_no` 读起。
 10. [`hs-iv-b-v1.md`](hs-iv-b-v1.md)：HS-IV-B 报告。第 1 节是 `Spec.Req`、`Allowed`、`Exec.spec`、`ReqFwd.be_spec` 的准确关系，第 2 节是 soundness 与 completeness 的量化范围与前提，第 3 节是「关系允许的」与「函数选择的」的逐维对照，第 4 节是以协议关系为准入条件的执行语义，第 5 节是「定义没有预设结论」的三条证据，第 6、7 节是与冻结域的对应与关系域上的安全定理，第 8 节是第二个二值结论、HS-O16 的处理与 HS-IV-C 计划。定理从 `theories/HSRel.v` 的 `RelRfc`、`ProtoRel`、`rel_rfc_iff`、`rel_rfc_unique`、`hs_rel_no` 读起。
 17. [`hs-iv-d-v1.md`](hs-iv-d-v1.md)：HS-IV-D 报告。第 0 节是四问答复，**第 1 节是本轮的九条结果与两点不要读成更强结论的说明**，第 2 节是 HF-III-A 实际交付物的核对（含 Expect 只有 417 一处），第 3 节是 HS-D1 到 HS-D6 的逐条更新，第 4 节是 SD-II 两条引理的适用范围，第 5 节写明本轮没有做的事。定理从 `theories/HSOct.v` 的 `OctetSender`、`hs_octet_no`、`xw_octets`、`octets_not_h1v2`、`octet_one_cut` 读起。
+18. [`hs-iv-e-v1.md`](hs-iv-e-v1.md)：HS-IV-E 报告。第 0 节是四问答复，第 1 节是本轮八条结果的来源对照，**第 2 节写明前提里出现的是什么、不是什么（组合方式仍是 HS 的）**，第 3 节是 HS-D 登记的更新（D6d 已接入），第 4 节写明本轮没有做的事，第 5 节是 HS-O30–O33。定理从 `theories/HSTrip.v` 的 `TripSent`、`server_says_allowed`、`trip_cut_exact`、`trip_boundary`、`hs_hf_no` 读起。
 
 ### 语义对应 SC
 
