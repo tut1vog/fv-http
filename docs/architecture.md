@@ -314,6 +314,7 @@ flowchart TD
 | HF 内容协商 → HF 处理、表示与往返（HF-II-E） | 已证：由任意抽象应用构造出协商的应用（`HFNegotiated.not_negotiated`、`HFNegotiated.serve_exists`）；所得表示在客户端看来也可以合用（`HFNegotiated.negotiated_trip`）；`Cache.vary_match` 是 Vary 匹配的保守情形（`HFVary.match_conservative`、`HFVary.vary_reuse`） | `theories/HFAccept.v`、`theories/HFLookup.v`、`theories/HFVary.v`、`theories/HFNegotiate.v`、`theories/HFNegotiated.v` | 缓存的存储与复用（HF-IV） |
 | HF 双向字节执行 → 读取定义与 HF 往返（HF-III-A） | 已证：已有读取关系的分帧与消费位置（`HFOctets.req_octets`、`HFOctets.rsp_octets`）；参考算法满足接收方的关系（`HFServerRead.server_says_ok`、`HFClientRead.client_says_ok`）；HF-I-D 的直接往返是合规的双向交换（`HFDuplex.direct_compliant`） | `theories/HFOctets.v`、`theories/HFWaits.v`、`theories/HFServerRead.v`、`theories/HFClientRead.v`、`theories/HFAssoc.v`、`theories/HFDuplex.v` | 增量读取、持久连接、提前响应与代理（HF-III-B 至 HF-III-G）；HS 对这些定义的引用 |
 | HF 增量读取与分批发送 → HF 双向字节执行（HF-III-B） | 已证：部分到达时交付的数据属于最终读出的消息（`HFGiven.req_part_final`、`HFGiven.rsp_part_final`）；在交换中成立（`HFFlow.flow_request`、`HFFlow.flow_response`）；中途中断的发送包含在已有的交换中（`HFFlow.sent_in_trip`）；增量读取与一次性读取对应（`HFIncr.serving_once`） | `theories/HFDecode.v`、`theories/HFGiven.v`、`theories/HFSend.v`、`theories/HFFlow.v`、`theories/HFIncr.v` | 提前响应（HF-III-E）与中间组件的流式转发（HF-III-F） |
+| HF 连接 → HF 双向字节执行（HF-III-C） | 已证：一次交换是连接的运行（`HFConn.trip_conn`）；请求方向逐条对应（`HFConn.conn_requests`）；逐条应用参考算法是合法的读法（`HFSeq.sequence_exists`） | `theories/HFPersist.v`、`theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFClientConn.v`、`theories/HFConn.v` | 响应方向的逐条对应（HF-III-D） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

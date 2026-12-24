@@ -3787,6 +3787,32 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFIncr.after_head`、`HFIncr.past_resume`、`HFIncr.count_resume` | 已处理的字节可以丢弃，保留的状态足够继续读取 | 足够，不是最小；`after_head` 只分解成功的读取 |
 | `HFIncr.judged_408`、`HFIncr.peer_fault_read`、`HFIncr.fault_abandon_read` | 只有超时可以回答 408；对方关闭、故障与放弃读到的相同，区别在谁停止 | 超时是外部事件 |
 | `HFFlow.sent_in_trip` | 写到一半的最终响应是某个完整响应的开头 | 101 只在请求提出升级时发送；构造的是 `Wrote`，完整的 `Trip` 还要其余前提 |
+
+
+## HTTP 协议形式化 HF-III-C（HF111–HF120）
+
+见 [`hf-iii-c-v1.md`](hf-iii-c-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFPersist.persists_iff`、`HFPersist.persists_origin`、`HFPersist.proxy_10_closes` | `Spec.persistent` 是 §9.3 中非代理接收方的情形；代理不与 HTTP/1.0 客户端保持连接 | 无 |
+| `HFSeq.sequence_agree` | 任意两个合法的服务器读同一段字节，相同位置上的请求相同 | 无 |
+| `HFSeq.sequence_sent`、`HFConn.conn_requests` | 服务器的第 i 项对应客户端发送的第 i 个请求 | 客户端按严格文法发送 |
+| `HFSeq.sequence_more`、`HFSeq.sequence_last` | 之后的字节不改变已读出的消息；结束连接的请求是最后一项 | 无 |
+| `HFServerConn.server_replies`、`HFServerConn.server_reply` | 写出的响应按请求的次序依次相接，每组属于相应的请求 | 无 |
+| `HFServerConn.server_shut`、`HFServerConn.request_halts` | 停止之后不再接受或拒绝请求；`close` 等使服务器停止 | 无 |
+| `HFServerConn.due_closes`、`HFServerConn.close_said_closes` | 对结束连接的请求给出最终响应之后，或写出带 `close` 的响应之后，只能写完并关闭 | 协议切换除外 |
+| `HFServerConn.server_goes_on`、`HFServerConn.server_reads_on` | 服务器总能继续 | 见证是错误响应 |
+| `HFClientConn.client_waits`、`HFClientConn.client_owner` | 等待中的恰好是没有最终响应的请求；每条响应属于已发送的请求 | 无 |
+| `HFClientConn.close_sent_last`、`HFClientConn.close_sent_closes`、`HFClientConn.close_got_shut` | 客户端发送或收到 `close` 之后的义务 | 协议切换除外 |
+| `HFClientConn.unasked_not_read` | 没有请求等待时到达的数据不会留给之后的请求 | 无 |
+| `HFServerConn.acts_run`、`HFClientConn.answers_run`、`HFConn.trip_conn` | HF-III-A 的一次交换是连接的一种运行 | 交换之后没有其他消息的字节 |
+| `HFSeq.sequence_split`、`HFSeq.sequence_texts`、`HFConn.conn_split` | 连接上的第 i 次读取是剩余字节上的单次读取，剩余字节从客户端前 i 个请求之后开始，之前的读取结果保留 | 无 |
+| `HFSeq.proxy_10_reads`、`HFSeq.proxy_10_first` | 代理收到 HTTP/1.0 请求后，不论接受、拒绝还是排空，都不再读下一个 | 无 |
+| `HFClientConn.ended_no_start`、`HFServerConn.ended_input` | 输入结束后客户端不再发起新请求，服务器的输入不再变化 | 无 |
+| `HFServerConn.log_judged`、`HFServerConn.never_late_408` | 记录中的 408 都有超时依据 | 配置给出超时前提 `k_late` |
+| `HFClientConn.unasked_dropped` | 没有请求等待时到达的数据，在发起下一个请求之前已经丢弃 | 无 |
+| `HFSeq.sequence_boundary`、`HFSeq.sequence_agree_at`、`HFServerConn.log_refused_at` | 两个读取者读过相同项数后停在同一位置；实际运行中的拒绝保留当时的输入、连接状态与方法 | 无 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
