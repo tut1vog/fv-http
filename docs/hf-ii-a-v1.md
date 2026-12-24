@@ -118,7 +118,7 @@ HF50 把这些接到 HF-I 的往返。`forward_sends` 是关键引理：代理�
 | 80、81 | 覆盖 | `RouteOk`、`served_secured`、`other_origin_refused` | — |
 | 82 | 未覆盖：发送正文期间收到响应 | — | HF-III（时机） |
 | 83、85–87、89–93、95、97、98、101、103 | HF-I-D 已覆盖；本轮证明其中的共同义务也适用于网关 | `Inter`、`FwdReq` | — |
-| 84 | 有条件覆盖，条件见 HF-Q20 | `LoopOk` | 其他防循环机制是外部契约 |
+| 84 | 有条件覆盖，条件见 HF-Q20 | `LoopOk` | HF-II（其他防循环机制，作为外部契约） |
 | 88 | 部分：转发时只写自己的选项 | `HopOk` | HF-II-B（字段定义） |
 | 94 | 覆盖 | `GwReq`、`GwResp`、`gateway_unsigned` | — |
 | 96 | 覆盖 | `ViaPort` | — |
@@ -139,6 +139,26 @@ HF50 把这些接到 HF-I 的往返。`forward_sends` 是关键引理：代理�
 - 网关向内使用其他协议的情形没有建模，只覆盖 HTTP 到 HTTP。
 - `hide_ok` 针对 Via 的成员列表，没有并入参考代理 `relay_req`；后者原样保留收到的 Via。
 - 名称解析、证书验证、FQDN 的判断是否正确，不在定理之内。
+
+### HF-I 闭合时保留的边界
+
+HF-I 已于 HF-I-D 复核后闭合。以下问题不在 HF-I 之内，继续登记在后续阶段。
+
+| 问题 | 归属 | 本轮之后 |
+| --- | --- | --- |
+| `AppWire` 排除合法的空 Allow | HF-II-B | 未处理 |
+| multipart 的其他合法写法（RFC 9110 条目 335） | HF-II-C | 未处理 |
+| Via 身份保持与其他防循环机制（条目 84） | HF-II | 未处理：仍是 HF-Q20 的条件 |
+| `Episode` 与实际网络往返序列的组合 | HF-III | — |
+| 多请求、连接复用、流水线与中断 | HF-III | — |
+| 426、Upgrade、CONNECT 隧道 | HF-III | 隧道只有字节原样通过这一条（`Tunnel`） |
+| 流式响应、chunked、trailer | HF-III | trailer 字段的语义归 HF-II-B |
+| 缓存代理与部分缓存响应 | HF-IV | — |
+
+两条定理的适用范围：
+
+- `HFAgent.episode_shown` 只保证最终错误带有正文时，该正文会显示；它没有证明此前暂缓显示的错误最终都会展示。
+- `HFTrip.checked_relay_nonempty` 是存在性定理，要求代理能够转发该请求；它没有证明协议允许的所有响应都能经过代理送达。
 
 ## 7. 独立性
 
