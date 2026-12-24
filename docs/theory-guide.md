@@ -451,8 +451,13 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 ### HTTP 语义完整性 SD-II
 
+先读 [`hf-goals.md`](hf-goals.md)：最终目标与验收标准。
+
 1. [`hf-i-a-v1.md`](hf-i-a-v1.md)：HF-I-A 报告。第 0 节是结论，第 2 节说明上下文每个字段的来源，第 3 节列出对 RFC 的解释决定，第 6 节是旧定义的偏差与修正，第 7 节是逐条追溯。定义从 `theories/HFContext.v` 的 `ctx` 读起，再读 `theories/HFConditional.v` 的 `Prec` 与 `theories/HFProcessing.v` 的 `Processing`，最后读 `exec` 与 `exec_recommended`。
 2. [`hf-i-b-v1.md`](hf-i-b-v1.md)：HF-I-B 报告。先读 `theories/HFMethod.v` 的 `app`、`Asked` 与 `Answers`，再读 `theories/HFStatus.v` 的 `Holds` 与 `ErrorOk`，最后读 `theories/HFExchange.v` 的 `Exchange`。
+3. [`hf-i-c-v1.md`](hf-i-c-v1.md)：HF-I-C 报告。先读 `theories/HFClient.v` 的 `ClientReq` 与 `MayRetry`，再读 `theories/HFMethod.v` 的 `rules` 与 `PutAsks`，最后读 `theories/HFTurn.v` 的 `Turn`。
+4. [`hf-i-d-v1.md`](hf-i-d-v1.md)：HF-I-D 报告，第 7 节是 HF-I 的逐项归属。先读 `theories/HFProxy.v` 的 `FwdReq` 与 `FwdResp`，再读 `theories/HFReceive.v` 的 `Direct` 与 `theories/HFRelay.v` 的 `Relay`，最后读 `theories/HFAgent.v` 的 `Redirects` 与 `Recovers`。
+5. [`hf-ii-a-v1.md`](hf-ii-a-v1.md)：HF-II-A 报告。先读 `theories/HFOrigin.v` 的 `ident_of` 与 `Equivalent`，再读 `theories/HFTargetUri.v` 的 `target_of` 与 `Sends`，然后读 `theories/HFAuthority.v` 的 `Authoritative` 与 `RouteOk`，最后读 `theories/HFRouted.v`。
 
 1. [`sd-ii-a-v1.md`](sd-ii-a-v1.md)：SD-II-A 报告。第 0 节回答六个问题，第 2 节是 54 个单元的总表，第 4 节是 SD 1.0 的覆盖、缺口的证据等级与定义层面的覆盖，第 5 节是已有性质，第 6 节是正常行为的自由度，第 7 节是安全要求的维度，第 8 节是观察局限。逐单元的登记在 `evidence/sd-ii/coverage.json`。
 2. [`sd-ii-b-v1.md`](sd-ii-b-v1.md)：SD-II-B 报告。第 1 节是规范依据，第 3 节是 R3 的规约，第 4 节是与 `RequestIntegrity` 的差异，第 5 节是 R7，第 6 节是逐单元适用性。

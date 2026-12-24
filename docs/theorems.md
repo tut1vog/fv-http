@@ -3407,13 +3407,13 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | --- | --- | --- |
 | `HFProcessing.recommended_allowed` | 遵守 SHOULD 的行为都是 MUST 级允许的行为 | 无 |
 | `HFProcessing.allowed_lax` | 对缓存求值义务的严格读法包含于宽松读法 | 无 |
-| `HFProcessing.exec_recommended`、`HFProcessing.exec_sound` | 参考算法的结果在两级规范关系之内 | 良构上下文；基础响应至多一个 Content-Type |
+| `HFProcessing.exec_recommended`、`HFProcessing.exec_sound` | 参考算法的结果在两级规范关系之内 | 良构上下文；基础响应至多一个 Content-Type；前者还要求边界串合用 |
 | `HFProcessing.processing_nonempty` | 总有一种允许的行为 | 良构上下文；每个可能的基础响应至多一个 Content-Type |
 | `HFProcessing.allowed_not_unique`、`HFProcessing.recommended_not_unique` | 两级关系都不是函数 | 具体见证 |
 | `HFConditional.prec_should_iff`、`HFConditional.hf_eval_verdict` | SHOULD 级裁决唯一，由 `eval_pre` 在 `hf_conds` 上算出 | 无 |
 | `HFConditional.prec_must_char`、`HFConditional.prec_lax_char` | MUST 级与宽松读法各自多出的裁决的完整刻画 | 无 |
 | `HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound` | `Conditional` 与 `CacheMore` 的入口与规范关系一致 | 源服务器；缓存上下文 |
-| `HFProcessing.range_answer_allowed` | `AuditFixes.range_answer` 的结果是 MUST 级允许的 | 已准入，且条件裁决已给出 |
+| `HFProcessing.range_answer_allowed` | `AuditFixes.range_answer` 的结果是 MUST 级允许的 | 已准入，条件裁决已给出，边界串合用 |
 | `HFProcessing.allowed_304`、`HFProcessing.allowed_412`、`HFProcessing.allowed_206`、`HFProcessing.allowed_416`、`HFProcessing.allowed_already` | 各响应的必要条件 | 无 |
 | `HFProcessing.allowed_304_length` | 304 上的 Content-Length 等于所选表示的长度 | 良构上下文；基础响应是 200 |
 | `HFProcessing.cache_forward_tags` | 缓存转发的 If-None-Match 中，每个标签来自客户端或同一目标的已存 200 | 良构上下文 |
@@ -3442,6 +3442,67 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFExchange.method_ctx_wf` | 由方法语义构造的上下文良构 | `AppOk`、`PreOk` |
 | `HFExchange.processing_realized`、`HFExchange.exchange_nonempty` | HF-I-A 允许的结果都能实现；总有回答 | 副作用关系是全的；后者还要求 `AppOk`、`PreOk` |
 | `HFExchange.if_match_protects`、`HFExchange.if_none_match_protects` | 条件不成立时方法不改变资源 | 请求已准入；后者见定理 |
+
+## HTTP 协议形式化 HF-I-C（HF21–HF30）
+
+见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFClient.retry_as_asked` | 任意次丢失的尝试之后再执行一次，所要求的变化与只执行一次相同 | 标准的幂等方法；每次丢失的尝试或者没有执行，或者完整执行 |
+| `HFClient.retry_post_proxy`、`HFClient.retry_post_client`、`HFClient.no_retry_of_retry` | 代理与客户端各自能否自动重试 | 后两条是 SHOULD 级 |
+| `HFClient.retry_post_doubles` | 重试的 POST 可能执行两次 | 具体见证 |
+| `HFClient.client_no_content`、`HFTarget.content_no_meaning` | GET、HEAD、DELETE 的正文：不经中间方发送；不影响成功的回答 | 见各定理 |
+| `HFTarget.partial_put_success`、`HFTarget.moved_keeps_put` | 部分 PUT 的成功完成了所要求的替换；跟随 PUT 的重定向会重复 PUT | 应用契约 `PartialPut`；适当的重定向 |
+| `HFTarget.put_fits`、`HFTarget.put_moved_redirects`、`HFTarget.partial_put_unsupported` | PUT 成功时表示符合约束；改到别处时重定向；不支持部分 PUT 时答 400 | 见各定理 |
+| `HFTarget.trace_hides` | TRACE 的回答不透露敏感字段 | SHOULD 级 |
+| `HFTurn.turn_nonempty` | 客户端可以发送的请求都能完成往返 | `AppOk`、`PreOk`、副作用关系是全的 |
+| `HFTurn.retried_turn` | DELETE 或稳定的 PUT 重试后资源不再变化 | 副作用不改变资源；见报告第 5 节 |
+
+## HTTP 协议形式化 HF-I-D（HF31–HF40）
+
+见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFCheck.pre_from_ok`、`HFCheck.checked_turn` | 由检查得出的状态满足 `PreOk`；往返的非空性不再需要它 | `AppOk` |
+| `HFProxy.relay_req_ok`、`HFProxy.relay_resp_ok` | 参考代理遵守全部 SHOULD | 代理的名字是 token；后者还要求没有正文的响应确实没有正文 |
+| `HFProxy.no_second_pass`、`HFProxy.hops_bounded` | 不把转发过的请求再发给自己；带 Max-Forwards 的 TRACE、OPTIONS 转发次数有界 | 见各定理 |
+| `HFProxy.interim_all_forwarded` | 1xx 全部转发 | 客户端用 HTTP/1.1；代理没有自己要求 100 |
+| `HFReceive.direct_sees`、`HFRelay.relay_sees` | 客户端看到源服务器所选的最终响应 | 后者见定理中对代理的条件 |
+| `HFProxy.fwd_sources`、`HFProxy.named_is_own` | 转发后的每个字段都有来源；被 Connection 点名的字段再次出现时是代理自己的 | 请求方向；响应方向见 `HFProxy.named_is_own_resp` |
+| `HFRelay.relay_complete` | 源服务器的每个适当回答都能经代理送达客户端 | 请求可转发；回答可写成 HTTP/1.1，且不是 426；见报告第 5 节 |
+| `HFTrip.checked_direct_nonempty`、`HFTrip.checked_relay_nonempty` | 接入前置检查的两种往返都存在 | `AppOk`、`AppWire`、副作用关系是全的；后者还要求代理能转发 |
+| `HFAgent.episode_shown`、`HFAgent.episode_417` | 恢复最终失败时用户看到错误说明；417 之后去掉期待重发 | SHOULD 级 |
+| `HFUri.parse_print`、`HFUri.remove_dots_idem`、`HFUri.redirect_fragment` | URI 的解析与写出互逆；去点段幂等；重定向继承片段 | 良构的 URI；以 `/` 开头的路径 |
+| `HFAgent.redirect_req_ok`、`HFAgent.visited_intervenes`、`HFAgent.limit_intervenes` | 参考用户代理遵守全部 SHOULD；两种策略都会中止循环 | 无 |
+| `HFAgent.recovers_same_ask`、`HFAgent.recovers_not_applied` | 恢复时方法、目标与正文不变；相应错误码的第一次请求没有执行 | 后者见定理 |
+| `HFPartial.multi_unique`、`HFPartial.combined_whole` | multipart 正文只有一种分法；合并出完整长度时就是原表示 | 边界串不出现在任何部分里；各部分来自同一表示 |
+
+## HTTP 协议形式化 HF-II-A（HF41–HF50）
+
+见 [`hf-ii-a-v1.md`](hf-ii-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFResource.authority_iff`、`HFResource.http_uri_ok_iff` | 合法的 authority 与 http(s) URI 的判定 | 无 |
+| `HFOrigin.origin_layers`、`HFOrigin.origin_lit_same` | 模型的 origin 等于先规范化 host 再按 §4.3.1 比较；不规范化的组件只会少认同源 | 合法的 http(s) URI |
+| `HFOrigin.equivalent_iff`、`HFOrigin.equivalent_same_origin` | 等价的 URI 可以在哪些地方不同；等价则同源 | 前者要求合法的 http(s) URI |
+| `HFTargetUri.target_kept` | 对方还原出的目标就是客户端所指的 URI | 不是 CONNECT；直接发给源服务器时连接的 scheme 与 URI 相同 |
+| `HFRouted.direct_target`、`HFRouted.chain_target` | 直接发送与经过任意多个代理时目标不变 | 同上；代理不补全主机名；除最后一个外，每个代理都把这个目标转给另一个代理 |
+| `HFRouted.relay_resource` | 源服务器操作的资源由客户端的 URI 决定 | 应用按 URI 的标识查找资源（`Names`）；一个代理 |
+| `HFAuthority.https_needs_certificate`、`HFAuthority.https_not_by_address` | 没有有效证书就不是 https 的权威；HTTP/1.1 下与地址无关 | 后者不考虑替代服务 |
+| `HFAuthority.route_ok`、`HFAuthority.served_secured`、`HFAuthority.other_origin_refused` | 服务器对目标的决定；https 只在合适的连接上回答；配置之外的 origin 用 421 拒绝 | 见各定理 |
+| `HFAddress.writes_dec6`、`HFAuthority.ip_id_same` | IPv6 地址的每种写法解码为相同的十六个字节，给出同一 IP-ID | 合法的 IPv6 地址 |
+| `HFRouted.answer_on_channel` | 在同一条通道上：服务器读到的是客户端为该 URI 发出的请求，还原出的目标就是这个 URI，处理或拒绝与路由决定一致；客户端读到的正是服务器写出的字节，其中的最终回答是权威的 | 直接往返；自动化客户端启用检查，没有另外接受的证书；连接告诉服务器的 scheme 与 URI 的相同 |
+| `HFRouted.decided_on_channel`、`HFRouted.dropped_unanswered` | 拒绝时响应的状态码就是所决定的；断开时客户端读不到任何响应 | 直接往返 |
+| `HFRouted.authoritative_trip` | 权威的 https 通道上，服务器接受请求 | 直接往返；权威的 https 连接；服务器了解自己的证书并为该 origin 配置 |
+| `HFRole.gateway_as_proxy`、`HFRole.gateway_unsigned` | 网关与代理义务的关系 | 前者要求用户代理也可以发送该请求 |
+| `HFRole.completed_rest`、`HFRole.full_name_kept` | 补全主机名不改路径与查询；完全限定的名称不变 | 无 |
+| `HFRole.named_reduces`、`HFRole.named_target` | 没有补全时归结为原有的目标保持；补全时只有主机末尾多出域名 | 见各定理 |
+| `HFRole.named_resource` | 补全后应用仍操作客户端所指的资源 | 假设应用把两个名称当作同一资源（`SameByName`） |
+| `HFVia.via_reads`、`HFVia.via_elems_member` | 合法的 Via 成员不论空白与注释都读出同样的内容，注释内的逗号不拆分列表 | 无 |
+| `HFRole.hide_ok` | 把内部主机换成假名是允许的编辑，且满足 SHOULD | 假名是合法的 received-by，也不是内部主机名 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

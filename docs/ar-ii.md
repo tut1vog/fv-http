@@ -104,7 +104,7 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 | 登记条目 | 31 |
 | 登记条目所在的模块（不同的 .v 文件） | 31 |
 | rocqchk 直接检查的模块 | 30 |
-| rocqchk 连同依赖检查的模块 | 1330 |
+| rocqchk 连同依赖检查的模块 | 1331 |
 | 登记条目的证明依赖所及模块（Print All Dependencies） | 353 |
 | 有本地机器证据的条目 | 30 |
 | 没有本地机器证据的条目（not_run） | 1 |
@@ -115,7 +115,7 @@ AR-I 的 `ci-run` 引用只核对 URL 形状，同一条引用既能支持 PASSE
 | 陈述展开后没有到达任何语义锚点的条目 | 10 |
 | 假设节点（全部 ASSUMED） | 14 |
 | 有独立证据的假设 | 7 |
-| 节点（按种类） | ARTIFACT 15, ASSET 31, ASSUMPTION 14, CONSTANT 1992, EVIDENCE 35, PREMISE 61 |
+| 节点（按种类） | ARTIFACT 16, ASSET 31, ASSUMPTION 14, CONSTANT 1992, EVIDENCE 35, PREMISE 61 |
 | 边（按类型） | ASSUMES_CORRESPONDENCE 23, DEFINED_USING 9858, HAS_CONDITION 15, MODELS 10, PROOF_DEPENDS_ON 990, REFINES 3, REQUIRES_PREMISE 46, SCOPE_LIMITED_BY 4, STATEMENT_DEPENDS_ON 352, SUPPORTED_BY 105, VALID_FOR_VERSION 34 |
 
 | 资产 | 依赖 | 证据新鲜度 | 公理 | 显式前提 | 未证明假设（自身 + 经陈述） | 有独立证据 | UNKNOWN 项 |
