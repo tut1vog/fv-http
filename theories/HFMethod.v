@@ -1133,15 +1133,17 @@ Definition no_rules (St : Type) : rules St :=
   mkRules (fun _ _ _ => True) (fun _ => true) (fun _ => false) (fun _ => false) (fun _ _ => None) (fun _ _ => []) (fun _ => false)
     read_message_http.
 
-Definition toy_with (put : toy_state -> request -> repr -> Prop) : app toy_state := mkApp _ KOrigin true (fun s u => fst s u) (fun q => req_target q)
+(** [tg]: how it finds the resource a request is for. *)
+Definition toy_at (tg : request -> bytes) (put : toy_state -> request -> repr -> Prop) : app toy_state := mkApp _ KOrigin true (fun s u => fst s u) tg
   (fun _ => true) (fun _ _ => standard_methods)
   (fun q => mkRepr (req_body q) []) put
-  (fun s q s1 created => s1 = put_at (req_target q) (Some (mkRepr (x61 :: data_at s (req_target q)) [])) s /\ created = [])
-  (fun s q s1 => s1 = put_at (req_target q) (Some (mkRepr (x61 :: data_at s (req_target q)) [])) s) (fun _ _ _ => False)
+  (fun s q s1 created => s1 = put_at (tg q) (Some (mkRepr (x61 :: data_at s (tg q)) [])) s /\ created = [])
+  (fun s q s1 => s1 = put_at (tg q) (Some (mkRepr (x61 :: data_at s (tg q)) [])) s) (fun _ _ _ => False)
   (fun _ s s1 => s1 = (fst s, S (snd s)))
   (fun _ q c => c = SConflict \/ (c = SBadRequest /\ ser_ok (drop_sensitive (fun _ => false) q) = false))
   (fun _ _ => false) (fun _ _ => false) (message_http (fun _ => false))
   (fun _ v => Some v) (no_rules _) (fun _ => false).
+Definition toy_with := toy_at (fun q => req_target q).
 Definition toy : app toy_state := toy_with (fun _ q p => p = mkRepr (req_body q) []).
 
 Definition toy_q (m : bytes) : request := mkRequest m [x2f] (1, 1) [] [] [].
@@ -1177,25 +1179,27 @@ Proof.
   split; [intros _ X; destruct (X I)|]. intros M _ _ X. cbn in M. subst m. vm_compute in X. discriminate X.
 Qed.
 
-Lemma toy_ok : AppOk toy.
+Lemma toy_at_ok tg : AppOk (toy_at tg (fun _ q p => p = mkRepr (req_body q) [])).
 Proof.
   constructor.
   - intros _. split; reflexivity.
-  - intros s q. left. eexists. exists (put_at (req_target q) (Some (mkRepr (req_body q) [])) s). split; [reflexivity|].
+  - intros s q. left. eexists. exists (put_at (tg q) (Some (mkRepr (req_body q) [])) s). split; [reflexivity|].
     split; [|split; [exact I|reflexivity]].
     split; cbn; [replace (bytes_eqb _ _) with true by (symmetry; apply bytes_eqb_eq; reflexivity); reflexivity|].
-    intros u N. destruct (bytes_eqb u (req_target q)) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
+    intros u N. destruct (bytes_eqb u (tg q)) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
   - discriminate.
   - reflexivity.
   - intros s q. destruct (ser_ok (drop_sensitive (fun _ => false) q)) eqn:E; [left|right; right; auto].
     apply message_http_reflects; [reflexivity|reflexivity|exact E].
-  - intros s q. exists (put_at (req_target q) None s).
+  - intros s q. exists (put_at (tg q) None s).
     split; cbn; [replace (bytes_eqb _ _) with true by (symmetry; apply bytes_eqb_eq; reflexivity); reflexivity|].
-    intros u N. destruct (bytes_eqb u (req_target q)) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
-  - intros s q. exists [], (put_at (req_target q) (Some (mkRepr (x61 :: data_at s (req_target q)) [])) s).
+    intros u N. destruct (bytes_eqb u (tg q)) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
+  - intros s q. exists [], (put_at (tg q) (Some (mkRepr (x61 :: data_at s (tg q)) [])) s).
     split; [split; reflexivity|]. congruence.
   - intros s u m Hm. cbn in Hm. repeat (destruct Hm as [<-|Hm]; [vm_compute; reflexivity|]). destruct Hm.
 Qed.
+Lemma toy_ok : AppOk toy.
+Proof. exact (toy_at_ok _). Qed.
 
 (** A safe request may be logged: the server's state changes, no resource
     does. *)

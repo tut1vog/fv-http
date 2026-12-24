@@ -2,7 +2,7 @@
 
 HF-I-D 补上往返的后半程和中间一跳：代理可以怎样转发，客户端收到响应后可以怎样做。它同时收尾 HF-I：前三轮留给本轮的条目全部处理，第 7 节给出每一条的归属。
 
-新增八个 Rocq 文件，共 222 条结论。HF 全部文件<!-- hf-count: HFAgent HFCheck HFClient HFConditional HFContext HFExchange HFMethod HFPartial HFProcessing HFProxy HFReceive HFRegress HFRelay HFStatus HFTarget HFTrip HFTurn HFUri = 512 -->共 512 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
+新增八个 Rocq 文件，共 222 条结论。当时 HF 全部文件共 512 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -212,7 +212,7 @@ Accept-Ranges 不是 `RangeAsk` 与 `Learns` 的参数：收没收到它，客�
 
 | 条目 | 状态 | Rocq 定义 | 归属 |
 | --- | --- | --- | --- |
-| 84 | 有条件覆盖（HF-Q20）：代理能认出自己的名字与全部别名（`px_self`）；Via 中的身份保持可识别；途中没有步骤抹去这些记录 | `LoopOk`、`no_second_pass` | 其他机制：HF-II，作为外部契约 |
+| 84 | 有条件覆盖（HF-Q20）：代理能认出自己的名字与全部别名（`px_self`）；Via 中的身份保持可识别；途中没有步骤抹去这些记录 | `LoopOk`、`no_second_pass` | 其他机制是外部契约，见 [`hf-ii-a-v1.md`](hf-ii-a-v1.md) |
 | 85–87 | 覆盖 | `HopOk` | — |
 | 88 | 部分：转发时只写代理自己的选项；哪些字段面向所有接收方由字段定义决定 | `HopOk` | HF-II（字段定义） |
 | 89–92 | 覆盖 | `MfOk`、`max_forwards_zero` | — |

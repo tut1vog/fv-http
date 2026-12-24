@@ -16,7 +16,7 @@
     recipient discard them). *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Response H1Ser RSer Proxy LastHop Conditional Range Cache Origin Server
+From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Response H1Ser RSer Proxy LastHop Conditional Range Cache Origin Server ClientReq
   HFContext HFConditional HFProcessing HFStatus HFMethod.
 Import ListNotations.
 
@@ -29,6 +29,7 @@ Record proxy := mkPx {
   px_blocks : bytes -> bool;     (* fields it is configured to block or transform, §5.1 *)
   px_own : bytes -> bool;        (* connection options of its own *)
   px_gen : bytes -> list bytes;  (* the control fields it makes for its own next hop: their values *)
+  px_org : bytes -> bytes -> bool;   (* Via members of one organization, their hosts replaced by pseudonyms *)
   px_transforms : bool;          (* it is a transforming proxy, §7.7 *)
   px_clock : option (nat * civil)   (* its year, for two-digit years, and the time of receipt *)
 }.
@@ -82,22 +83,28 @@ Definition HopAuth (px : proxy) (fs fs' : list field) (n : bytes) : Prop :=
 Definition via_proto (e : bytes) : bytes := match split_first SP e with Some (p, _) => p | None => e end.
 
 (** A proxy may edit a member (drop a comment, hide a host behind a
-    pseudonym) and combine neighbours with the same protocol. *)
-Inductive ViaEdit : list bytes -> list bytes -> Prop :=
-| VE_same l : ViaEdit l l
-| VE_edit a b l1 l2 l' : via_proto b = via_proto a -> ViaEdit (l1 ++ b :: l2) l' -> ViaEdit (l1 ++ a :: l2) l'
-| VE_combine a b c l1 l2 l' : via_proto a = via_proto b -> via_proto c = via_proto a ->
-    ViaEdit (l1 ++ c :: l2) l' -> ViaEdit (l1 ++ a :: b :: l2) l'.
+    pseudonym) and combine neighbours with the same protocol; it SHOULD
+    NOT unless they are of one organization and under pseudonyms. *)
+Inductive ViaEdit (lv : level) (org : bytes -> bytes -> bool) : list bytes -> list bytes -> Prop :=
+| VE_same l : ViaEdit lv org l l
+| VE_edit a b l1 l2 l' : via_proto b = via_proto a -> ViaEdit lv org (l1 ++ b :: l2) l' -> ViaEdit lv org (l1 ++ a :: l2) l'
+| VE_combine a b c l1 l2 l' : via_proto a = via_proto b -> via_proto c = via_proto a -> (lv = Should -> org a b = true) ->
+    ViaEdit lv org (l1 ++ c :: l2) l' -> ViaEdit lv org (l1 ++ a :: b :: l2) l'.
 
-Definition ViaOk (v : nat * nat) (px : proxy) (fs fs' : list field) : Prop :=
-  exists old, ViaEdit (if mem s_via_n (conn_options fs) then [] else list_elems (field_values s_via_n fs)) old /\
+Definition ViaOk (lv : level) (v : nat * nat) (px : proxy) (fs fs' : list field) : Prop :=
+  exists old, ViaEdit lv (px_org px) (if mem s_via_n (conn_options fs) then [] else list_elems (field_values s_via_n fs)) old /\
     exists own, list_elems (field_values s_via_n fs') = old ++ [own] /\
       (own = via_value v (px_name px) \/ exists comment, own = via_value v (px_name px) ++ SP :: comment).
 
+Lemma via_edit_obeys a b org l l' : obeys a b -> ViaEdit a org l l' -> ViaEdit b org l l'.
+Proof. intros O. destruct (obeys_facts a b O) as (_ & _ & F). induction 1; [apply VE_same|eapply VE_edit; eauto|eapply VE_combine; eauto]. Qed.
+Lemma via_ok_obeys a b v px fs fs' : obeys a b -> ViaOk a v px fs fs' -> ViaOk b v px fs fs'.
+Proof. intros O (old & E & H). exists old. split; [exact (via_edit_obeys a b _ _ _ O E)|exact H]. Qed.
+
 (** Whatever is edited, each protocol that was recorded stays visible. *)
-Theorem via_protocols l l' : ViaEdit l l' -> forall e, In e l -> exists e', In e' l' /\ via_proto e' = via_proto e.
+Theorem via_protocols lv org l l' : ViaEdit lv org l l' -> forall e, In e l -> exists e', In e' l' /\ via_proto e' = via_proto e.
 Proof.
-  induction 1 as [l|a b l1 l2 l' P _ IH|a b c l1 l2 l' P1 P2 _ IH]; intros e I; [eauto|..];
+  induction 1 as [l|a b l1 l2 l' P _ IH|a b c l1 l2 l' P1 P2 _ _ IH]; intros e I; [eauto|..];
     apply in_app_or in I as [I|I]; try (apply IH; apply in_or_app; left; exact I); destruct I as [<-|I].
   - rewrite <- P. apply IH. apply in_or_app. right. left. reflexivity.
   - apply IH. apply in_or_app. right. right. exact I.
@@ -128,20 +135,26 @@ Definition via_by (px : proxy) (e : bytes) : bool :=
   | None => false
   end.
 Definition seen_by (px : proxy) (fs : list field) : bool := existsb (via_by px) (list_elems (field_values s_via_n fs)).
-Definition authority_of (q : request) : bytes := match effective_authority q with Some a => a | None => [] end.
+Definition authority_of (q : request) : bytes :=
+  match uri_authority (req_target q) with Some a => a | None => match effective_authority q with Some a => a | None => [] end end.
+(** An origin server is asked over HTTP for http and https resources; a
+    target of another scheme goes to another proxy. *)
+Definition next_scheme (px : proxy) (t : bytes) : bool :=
+  match uri_authority t, target_authority t with Some _, None => px_next px t | _, _ => true end.
 Definition LoopOk (px : proxy) (q : request) : Prop := px_self px (authority_of q) = true -> seen_by px (req_fields q) = false.
 
 Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
   fq_coding : te_plain (req_fields q) = true;   (* another coding is answered with 501, RFC 9112 §6.1 *)
   fq_loop : LoopOk px q;
+  fq_scheme : next_scheme px (req_target q) = true;
   fq_method : req_method q' = req_method q;
   fq_target : req_target q' = next_target px q;
   fq_version : req_version q' = (1, 1);         (* its own, §2.5 *)
-  (* RFC 9112 §3.2.2 *)
-  fq_host : forall a, target_authority (req_target q) = Some a -> field_values s_host (req_fields q') = [a];
-  fq_host_kept : target_authority (req_target q) = None -> ~ In s_host (conn_options (req_fields q)) ->
+  (* RFC 9112 §3.2.2: the host of the target, whatever its scheme, without userinfo *)
+  fq_host : forall a, uri_authority (req_target q) = Some a -> field_values s_host (req_fields q') = [a];
+  fq_host_kept : uri_authority (req_target q) = None -> ~ In s_host (conn_options (req_fields q)) ->
     field_values s_host (req_fields q') = field_values s_host (req_fields q);
-  fq_host_gone : target_authority (req_target q) = None -> In s_host (conn_options (req_fields q)) ->
+  fq_host_gone : uri_authority (req_target q) = None -> In s_host (conn_options (req_fields q)) ->
     field_values s_host (req_fields q') = [];   (* no valid request; it is not sent *)
   fq_hop : HopOk lv px remade_req (req_fields q) (req_fields q');
   fq_proxy_auth : HopAuth px (req_fields q) (req_fields q') s_proxy_authorization;
@@ -152,14 +165,14 @@ Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
   (* §11.6.2: whatever it is configured to block *)
   fq_auth : ~ In s_authorization (conn_options (req_fields q)) ->
     field_values s_authorization (req_fields q') = field_values s_authorization (req_fields q);
-  fq_via : ViaOk (req_version q) px (req_fields q) (req_fields q');
+  fq_via : ViaOk lv (req_version q) px (req_fields q) (req_fields q');
   fq_max : MfOk px q q';
   fq_body : px_transforms px = false -> req_body q' = req_body q
 }.
 
 Theorem fwd_req_obeys a b px q q' : obeys a b -> FwdReq a px q q' -> FwdReq b px q q'.
 Proof.
-  intros O []. destruct (obeys_facts a b O) as (_ & F2 & _). constructor; auto; try (destruct (obeys_facts a b O) as (_ & _ & F); auto; fail).
+  intros O []. destruct (obeys_facts a b O) as (_ & F2 & _). constructor; auto; try (eapply via_ok_obeys; eassumption); try (destruct (obeys_facts a b O) as (_ & _ & F); auto; fail).
   match goal with X : HopOk _ _ _ _ _ |- _ => destruct X as (H1 & H2 & H3) end. split; [exact H1|]. split; [exact H2|]. intros n I. destruct (H3 n I) as [X|[X|[X Y]]]; auto.
 Qed.
 
@@ -292,7 +305,7 @@ Record FwdResp (lv : level) (px : proxy) (m : bytes) (r r' : response) : Prop :=
   fr_untouched : forall n, In n untouched -> ~ In n (conn_options (rsp_fields r)) ->
     field_values n (rsp_fields r') = field_values n (rsp_fields r);
   fr_proxy_auth : forall n, In n [s_proxy_auth; s_proxy_auth_info] -> HopAuth px (rsp_fields r) (rsp_fields r') n;
-  fr_via : ViaOk (rsp_version r) px (rsp_fields r) (rsp_fields r');
+  fr_via : ViaOk lv (rsp_version r) px (rsp_fields r) (rsp_fields r');
   (* §6.6.1: with a clock, a Date is added where there is none; an invalid one may be replaced *)
   fr_date : ~ In s_date (conn_options (rsp_fields r)) ->
     match px_clock px with Some (y, _) => date_field y s_date (rsp_fields r) <> None | None => True end ->
@@ -346,7 +359,7 @@ Inductive FwdAll (lv : level) (px : proxy) (minor : nat) (asked : bool) (m : byt
 
 Theorem fwd_resp_obeys a b px m r r' : obeys a b -> FwdResp a px m r r' -> FwdResp b px m r r'.
 Proof.
-  intros O []. destruct (obeys_facts a b O) as (_ & F2 & _). constructor; auto; try (destruct (obeys_facts a b O) as (_ & _ & F); auto; fail).
+  intros O []. destruct (obeys_facts a b O) as (_ & F2 & _). constructor; auto; try (eapply via_ok_obeys; eassumption); try (destruct (obeys_facts a b O) as (_ & _ & F); auto; fail).
   match goal with X : HopOk _ _ _ _ _ |- _ => destruct X as (H1 & H2 & H3) end. split; [exact H1|]. split; [exact H2|]. intros n I. destruct (H3 n I) as [X|[X|[X Y]]]; auto.
 Qed.
 Theorem fwd_all_obeys a b px minor k m rs rs' : obeys a b -> FwdAll a px minor k m rs rs' -> FwdAll b px minor k m rs rs'.
@@ -422,11 +435,24 @@ Definition mf_cap (px : proxy) (q : request) : option (request * list field) :=
     end
   else Some (q, []).
 
+(** The Host it writes (HF-D7). *)
+Definition host_set (q : request) : request :=
+  match uri_authority (req_target q) with
+  | Some a => mkRequest (req_method q) (req_target q) (req_version q) ((s_Host, a) :: Proxy.drop_named s_host (req_fields q)) (req_body q) (req_trailers q)
+  | None => q
+  end.
+Lemma host_set_host q a : uri_authority (req_target q) = Some a -> field_values s_host (req_fields (host_set q)) = [a].
+Proof.
+  intros E. unfold host_set. rewrite E. cbn [req_fields].
+  change ((s_Host, a) :: Proxy.drop_named s_host (req_fields q)) with ([(s_Host, a)] ++ Proxy.drop_named s_host (req_fields q)).
+  rewrite field_values_app, Proxy.field_values_drop. reflexivity.
+Qed.
+
 Definition relay_req (px : proxy) (q : request) : option request :=
-  if te_plain (req_fields q) && negb (px_self px (authority_of q) && seen_by px (req_fields q)) then
+  if te_plain (req_fields q) && negb (px_self px (authority_of q) && seen_by px (req_fields q)) && next_scheme px (req_target q) then
     match mf_cap px q with
     | Some (q1, new) =>
-        let f := fwd (px_name px) (host_rewrite q1) in
+        let f := fwd (px_name px) (host_set q1) in
         let q' := mkRequest (req_method f) (next_target px q) (1, 1) (req_fields f ++ new) (req_body f) [] in
         if ser_ok q' then Some q' else None
     | None => None
@@ -470,12 +496,12 @@ Proof.
   rewrite (eqb_neq _ n (not_eq_sym N)). split; reflexivity.
 Qed.
 
-Lemma host_rewrite_rest q : req_method (host_rewrite q) = req_method q /\ req_version (host_rewrite q) = req_version q /\
-  req_body (host_rewrite q) = req_body q.
-Proof. unfold host_rewrite. destruct (target_authority (req_target q)); auto. Qed.
-Lemma host_rewrite_other q n : n <> s_host -> field_values n (req_fields (host_rewrite q)) = field_values n (req_fields q).
+Lemma host_set_rest q : req_method (host_set q) = req_method q /\ req_version (host_set q) = req_version q /\
+  req_body (host_set q) = req_body q.
+Proof. unfold host_set. destruct (uri_authority (req_target q)); auto. Qed.
+Lemma host_set_other q n : n <> s_host -> field_values n (req_fields (host_set q)) = field_values n (req_fields q).
 Proof.
-  intros N. unfold host_rewrite. destruct (target_authority (req_target q)); [|reflexivity]. cbn [req_fields].
+  intros N. unfold host_set. destruct (uri_authority (req_target q)); [|reflexivity]. cbn [req_fields].
   change ((s_Host, b) :: Proxy.drop_named s_host (req_fields q)) with ([(s_Host, b)] ++ Proxy.drop_named s_host (req_fields q)).
   rewrite field_values_app, fv_drop_other, fv_one by exact N. change (lower s_Host) with s_host.
   rewrite (eqb_neq _ n (not_eq_sym N)). reflexivity.
@@ -548,31 +574,33 @@ Qed.
 Theorem relay_req_ok px q q' : NameOk px -> relay_req px q = Some q' -> FwdReq Should px q q'.
 Proof.
   intros NK. unfold relay_req. destruct (te_plain (req_fields q)) eqn:TE; [|discriminate]. cbn [andb].
-  destruct (px_self px (authority_of q) && seen_by px (req_fields q)) eqn:LO; [discriminate|]. cbn [negb].
+  destruct (px_self px (authority_of q) && seen_by px (req_fields q)) eqn:LO; [discriminate|]. cbn [negb andb].
+  destruct (next_scheme px (req_target q)) eqn:NS; [|discriminate].
   destruct (mf_cap px q) as [[q1 new]|] eqn:MC; [|discriminate]. cbv zeta.
   destruct (ser_ok _) eqn:SO; [|discriminate]. intros H. injection H as <-.
   apply ser_ok_host_one in SO. cbn [req_fields fwd] in SO.
-  destruct (mf_cap_spec _ _ _ _ MC) as ((M1 & T1 & V1 & B1) & MO). destruct (host_rewrite_rest q1) as (M2 & V2 & B2).
-  assert (OP : conn_options (req_fields (host_rewrite q1)) = conn_options (req_fields q)).
-  { apply conn_options_same. rewrite host_rewrite_other by discriminate. apply MO. discriminate. }
-  assert (FV : forall n, n <> s_host -> n <> s_max_forwards -> field_values n (req_fields (host_rewrite q1)) = field_values n (req_fields q)).
-  { intros n A B. rewrite host_rewrite_other by exact A. apply MO. exact B. }
-  assert (NC : field_values s_connection (fwd_fields (px_name px) (host_rewrite q1)) = []).
+  destruct (mf_cap_spec _ _ _ _ MC) as ((M1 & T1 & V1 & B1) & MO). destruct (host_set_rest q1) as (M2 & V2 & B2).
+  assert (OP : conn_options (req_fields (host_set q1)) = conn_options (req_fields q)).
+  { apply conn_options_same. rewrite host_set_other by discriminate. apply MO. discriminate. }
+  assert (FV : forall n, n <> s_host -> n <> s_max_forwards -> field_values n (req_fields (host_set q1)) = field_values n (req_fields q)).
+  { intros n A B. rewrite host_set_other by exact A. apply MO. exact B. }
+  assert (NC : field_values s_connection (fwd_fields (px_name px) (host_set q1)) = []).
   { rewrite fwd_values. rewrite (proj2 (hop_spec _ s_connection)) by (left; left; reflexivity).
     change (bytes_eqb s_via_n s_connection) with false. change (bytes_eqb s_content_length s_connection) with false.
     destruct (is_nil _); reflexivity. }
   assert (GONE : forall n, hop (conn_options (req_fields q)) n = true -> n <> s_via_n -> n <> s_content_length ->
-             field_values n (fwd_fields (px_name px) (host_rewrite q1)) = []).
+             field_values n (fwd_fields (px_name px) (host_set q1)) = []).
   { intros n A B C. rewrite fwd_values, OP, A, (eqb_neq s_via_n n (not_eq_sym B)), (eqb_neq s_content_length n (not_eq_sym C)).
     destruct (is_nil _); reflexivity. }
   constructor; cbn [req_method req_target req_version req_fields req_body fwd].
   - exact TE.
   - intros S. rewrite S in LO. exact LO.
+  - exact NS.
   - congruence.
   - reflexivity.
   - reflexivity.
   - intros a E. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, fwd_values, OP. change (bytes_eqb s_via_n s_host) with false.
-    change (bytes_eqb s_content_length s_host) with false. rewrite <- T1 in E. rewrite (host_rewrite_host q1 a E).
+    change (bytes_eqb s_content_length s_host) with false. rewrite <- T1 in E. rewrite (host_set_host q1 a E).
     destruct (hop (conn_options (req_fields q)) s_host) eqn:HH; [|destruct (is_nil _); reflexivity].
     exfalso. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, (GONE s_host HH) in SO by discriminate. discriminate SO.
   - intros E NI. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, fwd_values, OP. change (bytes_eqb s_via_n s_host) with false.
@@ -580,7 +608,7 @@ Proof.
     replace (hop (conn_options (req_fields q)) s_host) with false.
     2: { symmetry. apply not_true_iff_false. rewrite hop_spec. intros [I|I]; [|exact (NI I)]. cbn in I.
          repeat (destruct I as [I|I]; [discriminate I|]). exact I. }
-    unfold host_rewrite. rewrite T1, E, (proj1 (MO s_host ltac:(discriminate))).
+    unfold host_set. rewrite T1, E, (proj1 (MO s_host ltac:(discriminate))).
     destruct (is_nil _); apply app_nil_r.
   - intros _ I. exfalso. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, (GONE s_host) in SO;
       [discriminate SO|apply hop_spec; right; exact I|discriminate|discriminate].
@@ -621,9 +649,9 @@ Proof.
       { apply not_true_iff_false. rewrite hop_spec. intros [I|I]; [|apply mem_In in I; congruence]. cbn in I.
         repeat (destruct I as [I|I]; [discriminate I|]). exact I. }
       rewrite HV. reflexivity.
-  - assert (MV : field_values s_max_forwards (fwd_fields (px_name px) (host_rewrite q1)) =
+  - assert (MV : field_values s_max_forwards (fwd_fields (px_name px) (host_set q1)) =
                  if hop (conn_options (req_fields q)) s_max_forwards then [] else field_values s_max_forwards (req_fields q1)).
-    { rewrite fwd_values, OP, (host_rewrite_other q1) by discriminate. change (bytes_eqb s_via_n s_max_forwards) with false.
+    { rewrite fwd_values, OP, (host_set_other q1) by discriminate. change (bytes_eqb s_via_n s_max_forwards) with false.
       change (bytes_eqb s_content_length s_max_forwards) with false. destruct (is_nil _); apply app_nil_r. }
     unfold mf_cap in MC. split; cbn [req_fields].
     + intros E. unfold mf_value in MC. rewrite E in MC.
@@ -801,7 +829,7 @@ Qed.
     or for itself when it is already in Via, it does not forward. *)
 Definition s_x_hop : bytes := [x78; x2d; x68; x6f; x70].
 Definition s_x_end : bytes := [x78; x2d; x65; x6e; x64].
-Definition ex_px (self : bool) : proxy := mkPx [x70] (fun _ => false) (fun _ => self) 255 (fun _ => false) (fun _ => false) (fun _ => []) false None.
+Definition ex_px (self : bool) : proxy := mkPx [x70] (fun _ => false) (fun _ => self) 255 (fun _ => false) (fun _ => false) (fun _ => []) (fun _ _ => false) false None.
 Definition ex_target_abs : bytes := [x68; x74; x74; x70; x3a; x2f; x2f; x68; x2f; x61].
 Definition ex_fwd (mf : bytes) (via : list field) : request :=
   mkRequest s_TRACE_c ex_target_abs (1, 1)
