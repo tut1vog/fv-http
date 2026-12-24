@@ -2,9 +2,9 @@
 
 HS 从 HS-IV-C3-C 之后进入等待：协议语义（HF）与安全定义（SD-II）都在动，HS 不再自行给缺失的语义写替代读法。本轮按「有限恢复、范围只做单次交换」的指示做一件事——**把协议线描述一次客户端写入的那种方式，当作 HS 的发送方类，并在它上面证明 HS 的目标性质**——另外核对 HF-III-A（PR #649）实际交付了什么，逐条更新 HS-D1 到 HS-D6。
 
-本轮**没有**扩展执行模型（仍是 HS 自己的 `HSMain.gexec`），**没有**导入任何尚未合入 main 的文件，**没有**触碰多请求、持久连接、Expect 时序与代理。
+本轮**没有**扩展执行模型（仍是 HS 自己的 `HSMain.gexec`），**没有**触碰多请求、持久连接、Expect 时序与代理。评审期间 #649 合入了 main（合并提交 `56d564c7`），于是本轮直接导入 `HFOctets`，发送方类用协议线自己的定义写成，不再留两份同文本的定义。
 
-Rocq 改动：新增 `theories/HSOct.v`（14 条结果）。HS 十八个文件<!-- hs-count: HSBridge HSConn HSCons HSDomain HSExec HSHead HSKeep HSLife HSMain HSObl HSObs HSOct HSProto HSRecv HSRel HSResp HSSend HSSpec = 538 -->共有 538 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改。
+Rocq 改动：新增 `theories/HSOct.v`（16 条结果）。HS 十八个文件<!-- hs-count: HSBridge HSConn HSCons HSDomain HSExec HSHead HSKeep HSLife HSMain HSObl HSObs HSOct HSProto HSRecv HSRel HSResp HSSend HSSpec = 540 -->共有 540 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改。
 
 ## 0. 四问答复
 
@@ -15,20 +15,20 @@ Rocq 改动：新增 `theories/HSOct.v`（14 条结果）。HS 十八个文件<!
 缺的仍然不是 HS 能自己补的条件。本轮把 HS-D1 到 HS-D6 按 #649 的实际交付物重新登记（第 3 节）：发送侧的字节描述**已经可用**，连接生命周期（多请求、复用、Expect 时序、代理）**仍然没有**。
 
 **问三：是否已经形式化证明？**
-是。`scripts/check-hs.sh` 逐条检查 538 条结果都闭合在全局上下文中（无公理、无 `Admitted`），并核对 HS 导入闭包里的 230 个模块都在 `origin/main`。
+是。`scripts/check-hs.sh` 逐条检查 540 条结果都闭合在全局上下文中（无公理、无 `Admitted`），并核对 HS 导入闭包里的 231 个模块都在 `origin/main`。
 
 **问四：原始命题是否已经回答？**
 没有。`∀τ∈𝓔_HTTP, ¬ChainSmuggling(π(τ))` 仍然只在已写出的域上成立。本轮正式 RFC 语义覆盖的范围增长很小：发送方一侧的**刻画方式**换成了协议线的那一种，接收方一侧与执行模型都没有变。
 
 ## 1. 本轮的正式结果
 
-新文件 `theories/HSOct.v`。核心定义照抄 HF-III-A 的 `HFOctets.ReqOctets` 的文本（**不是**导入——#649 写这份报告时还没有合入 main）：
+新文件 `theories/HSOct.v`。核心定义就是 HF-III-A 的 `HFOctets.ReqOctets`（#649 已合入 main，本文件直接导入）；`SendsOctets` 是同一句话在 HS 这边的写法，`sends_octets_req_octets` 把两者等同起来，所以不存在两份会各自漂移的定义：
 
 ```coq
 Definition SendsOctets (p : Profile) (u : bytes) (q : request) (close : bool) : Prop :=
   u <> [] /\ forall z, Req p (u ++ z) q z close.
 
-Definition OctetSender (u : bytes) : Prop := exists q c, SendsOctets strict u q c.
+Definition OctetSender (u : bytes) : Prop := exists q c, ReqOctets strict u q c.
 ```
 
 | 编号 | 名字 | 陈述 | 依据 |
@@ -40,6 +40,7 @@ Definition OctetSender (u : bytes) : Prop := exists q c, SendsOctets strict u q 
 | HS160 | `octets_not_h1v2` | `u10`（`GET / HTTP/1.0`，无字段）在 `OctetSender` 里，但不是任何 H1-v2 写的字节 | `HSSend.rfc_sends_roundtrip` ＋ `Ambiguity.req_unique`（版本分量 `(1,1) ≠ (1,0)`） |
 | HS161 | `hs_octet_boundary` | 把 NO 背后的两条载体性质（`HopSI` 与 `Exclusive`）单独陈述出来 | `HSMain.gpi_boundary` |
 | HS162 | `octet_one_cut` | 该类是前缀自由的：同一条流上它的两条消息不会在不同位置结束 | `Ambiguity.req_unique` ＋ `app_inv_tail` |
+| HS163 | `sends_octets_req_octets`、`octet_sender_sends` | `SendsOctets` 与 `HFOctets.ReqOctets` 是同一句话 | 两边文本相同，按定义展开即得 |
 
 两点要讲清楚，免得被读成更强的结论：
 
@@ -48,7 +49,7 @@ Definition OctetSender (u : bytes) : Prop := exists q c, SendsOctets strict u q 
 
 ## 2. HF-III-A（#649）实际交付了什么
 
-核对的是分支 `origin/claude/hf-iii-a`（提交 `325e79d`），对照 main 的文件清单，新增七个文件：`HFOctets.v`、`HFServerRead.v`、`HFClientRead.v`、`HFAssoc.v`、`HFDuplex.v`、`HFDuplexEx.v`、`HFWaits.v`。HS 这边用得上的入口（都已逐个在源码里看过，不是只看报告）：
+核对的是 #649（提交 `325e79d`，已合入 main，合并提交 `56d564c7`），对照合入前 main 的文件清单，新增七个文件：`HFOctets.v`、`HFServerRead.v`、`HFClientRead.v`、`HFAssoc.v`、`HFDuplex.v`、`HFDuplexEx.v`、`HFWaits.v`。HS 这边用得上的入口（都已逐个在源码里看过，不是只看报告）：
 
 | 名字 | 文件 | HS 的用法 |
 | --- | --- | --- |
@@ -95,7 +96,7 @@ HS-D6 只在**一个方向**上成立，这点必须写明：HS 的写方类 ⊆
 - **HS-O23**：`OctetSender` 与 `HSSpec.SpecSends` 的关系两个方向都没有结论。`SpecSends` 的读回用的是 `p_tc`（比 `strict` 宽），所以连包含方向都不能照搬。
 - **HS-O24**：`hs_octet_no` 的接收方条件仍是 `ReaderCompliant`（每次接受都是一次 `Allowed` 接受），不是 HF 的 `ServerSays`。两者没有比较过。
 - **HS-O25**：`octet_one_cut` 是「同一条流上」的前缀自由，它不蕴含连接层的任何东西；多次交换之间的边界仍然没有定义。
-- **HS-O26**：`SendsOctets` 与 `HFOctets.ReqOctets` 目前是两份同文本的定义。#649 合入 main 后应当补一条等价引理，并把 HSOct 改成直接导入，否则两边会各自漂移。
+- ~~**HS-O26**：`SendsOctets` 与 `HFOctets.ReqOctets` 是两份同文本的定义。~~ **已关闭**：#649 合入 main 后本文件直接导入 `HFOctets`，`OctetSender` 用 `ReqOctets` 写成，`sends_octets_req_octets`（HS163）给出两种写法的等价。
 
 ## 7. 复现
 
@@ -104,7 +105,7 @@ nix develop --command bash -c 'dune build theories/HSOct.vo'
 nix develop --command bash -c 'scripts/check-hs.sh'
 ```
 
-`check-hs.sh` 会检查：HS 十八个文件无 `Admitted`、无公理声明，导入白名单，导入闭包与 `origin/main` 的差异，538 条结果逐条 `Print Assumptions`，以及 SD 1.0／HS-Proto v1.0 冻结文本未改。
+`check-hs.sh` 会检查：HS 十八个文件无 `Admitted`、无公理声明，导入白名单，导入闭包与 `origin/main` 的差异，540 条结果逐条 `Print Assumptions`，以及 SD 1.0／HS-Proto v1.0 冻结文本未改。
 
 ## 8. 关于 RFC 条文
 

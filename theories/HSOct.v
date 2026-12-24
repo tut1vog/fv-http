@@ -10,11 +10,12 @@
     file takes that description as an HS sender class and proves the HS
     target on it.
 
-    - [SendsOctets] repeats, word for word, the text of [HFOctets.ReqOctets]
-      (PR #649, not in main when this file was written).  The two are to be
-      identified by one lemma once that work is in main; until then nothing
-      here depends on any HF file (HS-F72: no dependency on work in flight).
-    - [OctetSender u]: [u] spells some request to the strict reader.
+    - [SendsOctets] repeats, word for word, the text of [HFOctets.ReqOctets],
+      which is now in main (#649); [sends_octets_req_octets] (HS163)
+      identifies the two, and [OctetSender] is written with the protocol
+      line's own definition, so there is no second copy to drift.
+    - [OctetSender u]: [u] spells some request to the strict reader, said
+      with [HFOctets.ReqOctets] itself.
     - [hs_octet_no] (HS156): NO on the domain whose senders are
       [OctetSender] and whose recipients are [HSDomain.ReaderCompliant].
       The proof is [HSMain.hs_h1_reduction]; what it needs,
@@ -51,13 +52,24 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main Ambiguity H1Ser FwdSer ReqFwd
-  SDCorrespondence SDSyntax SDGeneric SDTrans SDGenericH1 SDAudit SDConsolidate SDCore HSDomain HSMain HSSend HSSpec.
+  SDCorrespondence SDSyntax SDGeneric SDTrans SDGenericH1 SDAudit SDConsolidate SDCore HFOctets HSDomain HSMain HSSend HSSpec.
 Import ListNotations.
 
 Definition SendsOctets (p : Profile) (u : bytes) (q : request) (close : bool) : Prop :=
   u <> [] /\ forall z, Req p (u ++ z) q z close.
 
-Definition OctetSender (u : bytes) : Prop := exists q c, SendsOctets strict u q c.
+Definition OctetSender (u : bytes) : Prop := exists q c, ReqOctets strict u q c.
+
+(** HS163: the two texts are the same statement, so nothing below depends on
+    which one is read. *)
+Theorem sends_octets_req_octets p u q c : SendsOctets p u q c <-> ReqOctets p u q c.
+Proof. unfold SendsOctets, ReqOctets, Spells. split; exact (fun H => H). Qed.
+
+Corollary octet_sender_sends u : OctetSender u <-> exists q c, SendsOctets strict u q c.
+Proof.
+  split; intros (q & c & H); exists q, c;
+    [apply sends_octets_req_octets|apply sends_octets_req_octets]; exact H.
+Qed.
 
 Lemma octet_sender_selfdelim : SelfDelim bytes (fun x : bytes => x) OctetSender.
 Proof.
