@@ -3234,6 +3234,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SpecUpstream.ustar_sends` | 从源码读出的发送机器，每条连接都满足 MI3-P1 | 机器与 C 一致靠人工审查 |
 | `SpecUpstream.next_needed`、`SpecUpstream.length_free` | 去掉 MI3-P1 的第三部分，分段不成立；分段不涉及声明长度 | 见证 |
 
+## 具体实现验证 IV-VI-A（IV181–IV190）
+
+见 [`iv-vi-a.md`](iv-vi-a.md)。文件在 `implementations/conformance/`，实现语义与 HF 都不加载它。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxHF.enc_dec` | 接受的请求的每一部分，C 的整数与 HF 的字节互相转换没有损失 | 单次调用的合同 `Calls`；输入短于约 2^63 字节 |
+| `NgxHF.request_same`、`NgxHF.control_same`、`NgxHF.fields_same`、`NgxHF.body_same` | HF 读出 `q` 且 nginx 接受时，方法、target、版本、正文、保留的字段经空白规范化后（名、值、次序）与 `q` 相同，剩余字节相同 | 同上；HF 的 Profile 在 `Reader` 中 |
+| `NgxHF.message_same` | RFC 9110 §6 的抽象消息对应：控制数据（目标 URI 由 HF 的 `target_of` 重建）、版本、正文、保留的字段名上的值 | 同上 |
+| `NgxHF.plain_same`、`NgxHF.first_same` | 是同一个 HF 请求，在每个服务器环境中是同一个消息 | 同上；没有 trailer，字段名只含字母、数字与连字符；后者限于第一个子域与 `strict` |
+| `NgxHF.client_means` | 客户端为一个 URI 发出的请求，nginx 得到的消息就是客户端的意思 | `Calls`；`Sends`、`ser_ok` |
+| `HapHF.hap_same`、`HapHF.hap_message`、`HapHF.hap_plain_same`、`HapHF.hap_client_means` | HAProxy 的对应结论，字段限于它不改写的 | `HeadRead`（没有对 C 代码证明）；`IncOk`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding，恰好一个 Host |
+| `NgxHFWitness.get_witness`、`NgxHFWitness.post_witness`、`HapHFWitness.get_witness`、`HapHFWitness.post_witness` | 前提同时成立的具体请求 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
+| `NgxHFWitness.drops_name`、`NgxHFWitness.keeps_tab`、`NgxHFWitness.accepts_more` | 字段名的限制与去掉空白都不能省；有 nginx 接受而 `Req` 读不出的输入 | 见证 |
+
 ## HTTP 标准安全性 HS-IV-A（HS81–HS90）
 
 见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md)。
