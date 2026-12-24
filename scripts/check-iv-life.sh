@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# IV-VI-B (docs/iv-vi-b.md): the life of one request in the two callers,
-# implementations/lifecycle/ (IVLife):
+# IV-VI-B, IV-VI-C (docs/iv-vi-b.md, docs/iv-vi-c.md): the life of one request in
+# the two callers, and two requests on one connection, implementations/lifecycle/
+# (IVLife):
 # - nothing else loads it: no implementation semantics, no theory;
-# - NgxLife and HapLife, which say what the callers record, load no HTTP theory
+# - NgxLife, HapLife, NgxReuse and HapReuse, which say what the callers record and
+#   what a contract of the reuse would have to give, load no HTTP theory
 #   (FvHttp) and no comparison (IVHF): the events are not shaped by a definition
-#   of security.  Only LifeHS, the map to HS, and LifeWit, its witnesses, do;
+#   of security.  Only LifeHS and ConnHS, the maps to HS, and the witnesses
+#   LifeWit and ConnWit do;
 # - no file defines a step relation of its own for a caller: the events are
 #   those of IVNgxCaller and HapDemux;
 # - it loads no SD-II file other than SFOrigin and SFDiscard, and no PES, TD
@@ -35,7 +38,7 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
         if t == s: break
         s = t
     for lib, mods in re.findall(r"\bFrom\s+(\w+)\s+Require\b(?: Import| Export)?([^.]*)\.", s):
-        if base in ("NgxLife.v", "HapLife.v") and lib in ("FvHttp", "IVHF"):
+        if base in ("NgxLife.v", "HapLife.v", "NgxReuse.v", "HapReuse.v") and lib in ("FvHttp", "IVHF"):
             bad.append(f"{f}: loads {lib}")
         bad += [f"{f}: loads {w}" for w in mods.split()
                 if lib == "FvHttp" and re.match(r"(SD|SF|PES|ES|TD|TS|LR|Profile|Pair|PC[A-Z])", w) and w not in ("SDCorrespondence", "SFOrigin", "SFDiscard")]
@@ -52,12 +55,12 @@ tmp=$(mktemp -d)
   echo "From IVLife Require $(for f in $dir/*.v; do basename "${f%.v}"; done | tr '\n' ' ')."
   for f in $dir/*.v; do
     m=$(basename "${f%.v}")
-    awk -v m="$m" '/^Module [A-Za-z]+\.$/ {sub(/\.$/, "", $2); q = $2 "."} /^End (NgxW|HapW)\./ {q = ""}
+    awk -v m="$m" '/^Module [A-Za-z]+\.$/ {sub(/\.$/, "", $2); q = $2 "."} /^End (NgxW|HapW|NgxC|HapC)\./ {q = ""}
       match($0, /^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+/) {split(substr($0, RSTART, RLENGTH), a, " "); print "Print Assumptions " m "." q a[2] "."}' "$f"
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 40 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 75 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
