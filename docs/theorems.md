@@ -3335,6 +3335,28 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SCSub.pim_be_mr`、`SCSub.eclose_pair_sd10m`、`SCSub.close_aware_safe` | 经 `be_mr` 嵌入的读方上关闭感知观察等于 π；`be_eclose` 族上 `SD_pair` 推出其下的 SD 1.0；SC-I 的反例在其下无违例 | `F ⊆ qw_ok_ctl`；一般关闭型读方的忠实性未证 |
 | `SCSub.stream_same_ends_differ`、`SCSub.ends_same_stream_differ` | 同一输入上完整视图流相同而终点不同、终点相同而视图流不同 | 具体输入 |
 
+## 语义对应 SC-III（SC21–SC30）
+
+见 [`sc-iii-v1.md`](sc-iii-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SCChar.sd10_aligned`、`SCChar.sd10_iff_pos` | SD 1.0 在 π 上等价于读方终点逐条等于写方终点、最后一次可提前结束；否定形式与正面形式等价 | 任意写入、后端、读取次数 |
+| `SCChar.srcby_count`、`SCChar.noexcess_srcby`、`SCChar.sd10_srcby`、`SCChar.pairx_srcview` | `NoExcess`、SD 1.0、`SD_pair` 与单射来源的关系 | — |
+| `SCChar.noexcess_not_srcview`、`SCChar.three_dims` | 数量与边界都不推出内容来源；三个维度的八种组合 | 见证均为已有 |
+| `SCChar.exact_sd10_iff`、`SCChar.sd10_full`、`SCChar.exact_hop_not_sd10` | 读出条数恰好相等时的 SD 1.0；读到末尾时终点全部相等；条数相等不推出 SD 1.0 | 最后一条只到 hop 级 |
+| `SCDev.sp_sd10sys`、`SCDev.mdev_reverse_fails` | 合规写方的 MDEV 上 SD 1.0 不推出 `SD_pair` | 系统级，具体系统 |
+| `SCDev.sd10_content`、`SCDev.covers_needed`、`SCDev.endview_needed` | SD 1.0 推出 `SD_pair` 的两个补充条件及其必要性 | `BeSuf be` |
+| `SCDev.mdev_pair_iff` | `SD_pair` 等价于读取覆盖写入，也等价于终点是写方终点的前缀 | `F ⊆ qw_ok_ctl`，任意偏差与 profile |
+| `SCRead.mobs_er_safe`、`SCRead.mobs_zr_safe`、`SCRead.mobs_noclose` | 关闭感知观察不增加违例；不关闭时与忽略关闭相同 | 写方报文非空；第二条要求读方不接受空输入 |
+| `SCRead.ho2_same`、`SCRead.ho4_same`、`SCRead.same_eq` | `spec_view_mr` 与 `be_spec`、`ngx_mr` 与 `be_ngx` 取出相同的请求，不关闭时流相等 | — |
+| `SCRead.mexcess_bv`、`SCRead.four_not_noexcessm` | 任意读方上多读即 SD 1.0 违例；四项 TD-L2 主张否定各自的计数界 | 后者的写方类只含一条连接 |
+| `SCRead.sdh2_sd10`、`SCRead.sdh2_noexcess` | MH2 的 SD 推出 SD 1.0 与计数界 | 写方报文为 `h1_ok` 请求的翻译 |
+| `SCInt.ri_pair_iff`、`SCInt.ri_sys`、`SCInt.csi_content` | `RequestIntegrity` 等于 SD 1.0 与 `SD_pair` 的合取；给定 SD 1.0 时 `CommitSemIntegrity` 是内容条款 | PAIR 执行，视图相等为策略 |
+| `SCCore.ri_srcby`、`SCCore.ri_count_origin`、`SCCore.csi_not_count` | `RequestIntegrity` 推出满足策略的单射来源与计数界；`CommitSemIntegrity` 单独不给计数界 | 任意链；后者为 SD 已有见证 |
+| `SCCore.rim_iff`、`SCCore.sdh2_ri` | 任意读方上 `RequestIntegrity` 的分解；MH2 的 SD 推出它 | 写方报文非空；`h1_ok` 请求，策略 `req_sim` |
+| `SCInt.mdev_pair_ri`、`SCInt.mpair_ri` | 合规 MDEV 上 `SD_pair` 等价于 `RequestIntegrity`；合规 MPAIR 上恒成立 | `F ⊆ qw_ok_ctl` |
+
 ## HTTP 标准安全性 HS-IV-C2-R（HS121–HS130）
 
 见 [`hs-iv-c2-r-v1.md`](hs-iv-c2-r-v1.md)。

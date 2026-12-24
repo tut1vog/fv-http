@@ -236,7 +236,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 
 | HTTP 标准安全性 HS-IV-C2-R（HS121–HS130） | 第四个二值结论的独立审计：两域差异的精确化、§9.3 对应审计（HS-O18 重新打开、定理改名）、术语与类型一致性、H1 观察映射忠实性的充分条件与严格域的满足性、正面结论在忠实观察下的重证、见证在忠实足迹下结构完好（否定侧登记为 `MODEL_OBSERVATION_VIOLATION`）、头部标记与完整头部的区分（HS-O17 拆为 a／b／c）、两侧可信假设分别登记、新增 HS-O21 | `theories/HSObs.v`（29 条）、[`hs-iv-c2-r-v1.md`](hs-iv-c2-r-v1.md) |
 | 语义对应 SC-I（SC01–SC10） | 四项 TD-L2 主张与 SD 1.0、HS-IV-A 冻结域的逐项对应：局部谓词与 SD 1.0 的关系（互不蕴含、共同充分核心）、实例与族结论、观察语义保持审查、HS 执行覆盖与性质迁移、违例的不可覆盖与归因、原因归属、复用审计、对四条路线的阶段性裁决（证据不足，暂不选择）；`scripts/check-sc.sh` | [`sc-i-v1.md`](sc-i-v1.md) |
-| 语义对应 SC-II（SC11–SC20） | MPAIR、MDEV 可构造子域上 `SD_pair` 与 SD 1.0 的关系（合规写方上正向已证、逆向系统级未定）、#605 读方抽象与 π 的对应、`Excess` 到 SD 1.0 违例（HO-6 PARTIAL）、关闭感知观察与 π 的忠实度（分层登记）、请求数量上界作为共同必要性质、路线重评（倾向 C） | [`sc-ii-v1.md`](sc-ii-v1.md) |
+| 语义对应 SC-II（SC11–SC20） | MPAIR、MDEV 可构造子域上 `SD_pair` 与 SD 1.0 的关系（合规写方上正向已证）、#605 读方抽象与 π 的对应、`Excess` 到 SD 1.0 违例、关闭感知观察与 π 的忠实度（分层登记）、请求数量上界作为共同必要性质、路线重评（倾向 C） | [`sc-ii-v1.md`](sc-ii-v1.md) |
+| 语义对应 SC-III（SC21–SC30） | 性质关系矩阵（执行级与系统级）、`NoExcess` 与来源完整性、三个维度的独立性、`Exact` 与 SD 1.0、合规 MDEV 逆向不成立、内容完整性的补充条件、关闭感知观察的保守性、HO-2/HO-4/HO-6 对齐、`RequestIntegrity` 的内容职责、路线裁决（正式采用 C，SC 支线阶段性闭合） | [`sc-iii-v1.md`](sc-iii-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
