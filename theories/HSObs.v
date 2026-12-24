@@ -23,11 +23,13 @@
       action than "stop reading the content".
     - HS124, HS125: the H1 observation of SD 1.0 reconstructs the reader's
       footprints from the *cumulative* commit ends: reader message [j] is
-      taken to span [[ms ends j, nth j ends 0)].  Each commit starting where
-      the previous one ended is a *sufficient* condition for that to be
-      faithful ([ofoot], [Contiguous], [opi_kpi_of_contiguous]); the converse
-      is not proved here, only witnessed (HS-F57), and the general question
-      goes to the SC line.  In the guarded domain the condition holds
+      taken to span [[ms ends j, nth j ends 0)].  The two observations have
+      the same *representation* exactly when each commit starts where the
+      previous one ended ([ofoot], [Contiguous], [contiguous_iff]; the
+      forward direction is [opi_kpi_of_contiguous], the converse came from
+      the SC line's cross-review).  Equality of the safety *verdicts* is
+      weaker: [Contiguous] is sufficient for it and nothing here says when
+      it holds otherwise.  In the guarded domain the condition holds
       ([o_contiguous_strict]), so every HS result up to HS-IV-C2's positive
       side is unaffected.  An abandoned byte breaks it.  The records
       themselves are well formed in every domain ([o_starts_length]: one
@@ -225,11 +227,12 @@ Qed.
     [HSKeep.kpi] takes reader message [j] to span [[ms ends j, nth j ends
     0)] - it reconstructs the start from the previous end.  It agrees with
     the execution's own footprint whenever each commit began where the
-    previous one ended.  Only that direction is proved: [Contiguous] is a
-    *sufficient* condition for the two observations to coincide.  Whether
-    it is also necessary in general is open (HS-F57, left to the SC line);
-    what is shown below is one execution where it fails and the two
-    observations differ. *)
+    previous one ended, and (with the converse below, contributed by the SC
+    line) only then.  Equality of the two *verdicts* is weaker, and is not
+    characterised here.  Note also that where the condition fails the two
+    observations do not differ in a fixed direction: [opi] is not uniformly
+    the more permissive one, since an abandoned stretch inside one written
+    message puts [opi]'s anchor inside that message. *)
 Definition Contiguous (o : ost) : Prop :=
   forall j, j < length (k_ends (o_k o)) -> nth j (o_starts o) 0 = ms (k_ends (o_k o)) j.
 
@@ -240,6 +243,26 @@ Proof.
   f_equal. apply map_ext_in. intros j Hj. apply in_seq in Hj.
   rewrite (C j ltac:(lia)). reflexivity.
 Qed.
+
+(** The converse, from the SC line's cross-review of HS-F51: if the two
+    observations agree then every commit did begin where the previous one
+    ended.  So for *equality of the two observation representations*
+    [Contiguous] is necessary as well as sufficient.  (Equality of the two
+    safety *verdicts* is a weaker statement: [Contiguous] is sufficient for
+    it, and nothing here characterises when it holds otherwise.) *)
+Lemma contiguous_of_opi_kpi ws o : opi ws o = kpi ws (o_k o) -> Contiguous o.
+Proof.
+  intros E j Lj. apply (f_equal hr) in E.
+  unfold opi, kpi, cpi, zpi, z_of_c, c_of_k, ofoot, h1_r in E.
+  cbn [hr z_sent z_ends c_sent c_ends k_sent k_ends] in E.
+  apply (f_equal (fun l => nth_error l j)) in E.
+  rewrite !nth_error_map, nth_error_seq in E.
+  destruct (Nat.ltb j (length (k_ends (o_k o)))) eqn:L; [|apply Nat.ltb_ge in L; lia].
+  cbn in E. injection E as A _. exact A.
+Qed.
+
+Theorem contiguous_iff ws o : Contiguous o <-> opi ws o = kpi ws (o_k o).
+Proof. split; [apply opi_kpi_of_contiguous|apply contiguous_of_opi_kpi]. Qed.
 
 (** HS-F60: the records are well formed in *every* domain - one start per
     commit end.  This follows from the shape of [OStep] alone: no protocol
