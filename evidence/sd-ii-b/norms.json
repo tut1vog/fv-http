@@ -1,0 +1,362 @@
+{
+ "schema": "sd-ii-b-norms/1",
+ "round": "SD-II-B",
+ "date": "2026-12-24",
+ "note": "SD211–SD216、SD219：R3 与 R7 的规范依据。引文逐字取自 rfc-editor.org 的文本版，空白归一后由 scripts/check-sd-ii-b.py --rfc DIR 核对（原文不入库）。选取条文与用途是研究判断。",
+ "roles": {
+  "PRESERVE": "必须保持",
+  "PERMIT": "容许的等价或自由度，进入 nf 或不作限制",
+  "AUTHORITY": "谁有权（或必须）改变，进入 granted 与 edit",
+  "INVALID": "没有合法的共同解释：拒绝或按规定替换",
+  "DECISION": "依赖这一语义的安全决定"
+ },
+ "norms": [
+  {
+   "id": "NT-01",
+   "rfc": 9110,
+   "section": "7.7",
+   "role": "PRESERVE",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "A proxy MUST NOT modify the \"absolute-path\" and \"query\" parts of the received target URI when forwarding it to the next inbound server except as required by that forwarding protocol.",
+   "use": "路径与查询必须保持；例外只有转发协议的要求"
+  },
+  {
+   "id": "NT-02",
+   "rfc": 9110,
+   "section": "7.7",
+   "role": "PRESERVE",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "A proxy MUST NOT change the host name if the target URI contains a fully qualified domain name.",
+   "use": "主机名必须保持"
+  },
+  {
+   "id": "NT-03",
+   "rfc": 9112,
+   "section": "3.2.2",
+   "role": "AUTHORITY",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "A proxy that forwards such a request MUST generate a new Host field value based on the received request-target rather than forward the received Host field value.",
+   "use": "绝对形式时 Host 以请求目标为准，代理有权且必须改写"
+  },
+  {
+   "id": "NT-04",
+   "rfc": 9112,
+   "section": "3.2",
+   "role": "INVALID",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "A server MUST respond with a 400 (Bad Request) status code to any HTTP/1.1 request message that lacks a Host header field and to any request message that contains more than one Host header field line or a Host header field with an invalid field value.",
+   "use": "重复 Host 没有合法的共同解释"
+  },
+  {
+   "id": "NT-05",
+   "rfc": 9113,
+   "section": "8.3.1",
+   "role": "AUTHORITY",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "The recipient of an HTTP/2 request MUST NOT use the Host header field to determine the target URI if \":authority\" is present.",
+   "use": ":authority 优先"
+  },
+  {
+   "id": "NT-06",
+   "rfc": 9113,
+   "section": "8.3.1",
+   "role": "AUTHORITY",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "MUST use the value from the \":authority\" pseudo-header field as the value of the Host field, unless the intermediary also changes the request target.",
+   "use": "降级时 Host 的来源"
+  },
+  {
+   "id": "NT-07",
+   "rfc": 9110,
+   "section": "4.2.3",
+   "role": "PERMIT",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "Two HTTP URIs that are equivalent after normalization (using any method) can be assumed to identify the same resource, and any HTTP component MAY perform normalization.",
+   "use": "nf 对目标可以采用的等价"
+  },
+  {
+   "id": "NT-08",
+   "rfc": 3986,
+   "section": "2.2",
+   "role": "PRESERVE",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "URIs that differ in the replacement of a reserved character with its corresponding percent-encoded octet are not equivalent.",
+   "use": "nf 不得等同编码的保留字符（%3F 与 ?）"
+  },
+  {
+   "id": "NT-09",
+   "rfc": 9111,
+   "section": "4",
+   "role": "DECISION",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "the presented target URI (Section 7.1 of [HTTP]) and that of the stored response match, and",
+   "use": "缓存复用是依赖目标 URI 的决定"
+  },
+  {
+   "id": "NT-10",
+   "rfc": 9112,
+   "section": "3.2",
+   "role": "INVALID",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "A recipient SHOULD NOT attempt to autocorrect and then process the request without a redirect, since the invalid request-line might be deliberately crafted to bypass security filters along the request chain.",
+   "use": "不得自行修正无效的请求行"
+  },
+  {
+   "id": "NF-01",
+   "rfc": 9110,
+   "section": "5.3",
+   "role": "PRESERVE",
+   "aspects": [
+    "R3-F"
+   ],
+   "quote": "a proxy MUST NOT change the order of these field line values when forwarding a message.",
+   "use": "同名字段值的次序是语义"
+  },
+  {
+   "id": "NF-02",
+   "rfc": 9110,
+   "section": "5.3",
+   "role": "PERMIT",
+   "aspects": [
+    "R3-F"
+   ],
+   "quote": "The order in which field lines with differing field names are received in a section is not significant.",
+   "use": "nf 逐字段名观察，不观察异名次序"
+  },
+  {
+   "id": "NF-03",
+   "rfc": 9110,
+   "section": "5.5",
+   "role": "PERMIT",
+   "aspects": [
+    "R3-F"
+   ],
+   "quote": "A field value does not include leading or trailing whitespace.",
+   "use": "nf 去掉首尾空白"
+  },
+  {
+   "id": "NF-04",
+   "rfc": 9110,
+   "section": "5.5",
+   "role": "INVALID",
+   "aspects": [
+    "R3-F"
+   ],
+   "quote": "a recipient of CR, LF, or NUL within a field value MUST either reject the message or replace each of those characters with SP before further processing or forwarding of that message.",
+   "use": "替换是必须的改写，否则拒绝"
+  },
+  {
+   "id": "NF-05",
+   "rfc": 9110,
+   "section": "7.6.1",
+   "role": "AUTHORITY",
+   "aspects": [
+    "R3-F"
+   ],
+   "quote": "remove any header or trailer field(s) from the message with the same name as the connection-option, and then remove the Connection header field itself",
+   "use": "中间节点有权且必须删除逐跳字段"
+  },
+  {
+   "id": "NF-06",
+   "rfc": 9112,
+   "section": "5.2",
+   "role": "AUTHORITY",
+   "aspects": [
+    "R3-F"
+   ],
+   "quote": "replace each received obs-fold with one or more SP octets prior to interpreting the field value or forwarding the message downstream.",
+   "use": "续行的合法改写"
+  },
+  {
+   "id": "NF-07",
+   "rfc": 9113,
+   "section": "8.2.1",
+   "role": "INVALID",
+   "aspects": [
+    "R3-F"
+   ],
+   "quote": "field names MUST NOT include a colon (ASCII COLON, 0x3a).",
+   "use": "含冒号的字段名是畸形的"
+  },
+  {
+   "id": "NF-08",
+   "rfc": 9113,
+   "section": "8.1.1",
+   "role": "INVALID",
+   "aspects": [
+    "R3-T",
+    "R3-F",
+    "R3-B"
+   ],
+   "quote": "MUST NOT forward a malformed request or response.",
+   "use": "畸形的 HTTP/2 报文不得转发"
+  },
+  {
+   "id": "NF-09",
+   "rfc": 9113,
+   "section": "10.3",
+   "role": "PRESERVE",
+   "aspects": [
+    "R3-T",
+    "R3-F"
+   ],
+   "quote": "An intermediary that translates an HTTP/2 request or response MUST validate fields according to the rules in Section 8.2 before translating a message to another HTTP version.",
+   "use": "转换前校验"
+  },
+  {
+   "id": "NF-10",
+   "rfc": 9113,
+   "section": "10.3",
+   "role": "PRESERVE",
+   "aspects": [
+    "R3-T"
+   ],
+   "quote": "Simple concatenation is not secure unless the input values are fully validated.",
+   "use": "伪字段拼接（PH-27、PH-29）"
+  },
+  {
+   "id": "NF-11",
+   "rfc": 9113,
+   "section": "8.2.3",
+   "role": "AUTHORITY",
+   "aspects": [
+    "R3-F"
+   ],
+   "quote": "these MUST be concatenated into a single octet string using the two-octet delimiter of 0x3b, 0x20 (the ASCII string \"; \") before being passed into a non-HTTP/2 context",
+   "use": "Cookie 的合法转换"
+  },
+  {
+   "id": "NB-01",
+   "rfc": 9110,
+   "section": "6.4",
+   "role": "PRESERVE",
+   "aspects": [
+    "R3-B"
+   ],
+   "quote": "This abstract definition of content reflects the data after it has been extracted from the message framing.",
+   "use": "内容是去掉分帧后的数据；改变传输编码不改变内容"
+  },
+  {
+   "id": "NB-02",
+   "rfc": 9110,
+   "section": "7.7",
+   "role": "AUTHORITY",
+   "aspects": [
+    "R3-T",
+    "R3-F",
+    "R3-B"
+   ],
+   "quote": "An HTTP-to-HTTP proxy is called a \"transforming proxy\" if it is designed or configured to modify messages in a semantically meaningful way",
+   "use": "改变语义要由设计或配置声明"
+  },
+  {
+   "id": "NB-03",
+   "rfc": 9110,
+   "section": "8.3",
+   "role": "DECISION",
+   "aspects": [
+    "R3-B"
+   ],
+   "quote": "The indicated media type defines both the data format and how that data is intended to be processed by a recipient",
+   "use": "内容的解释由声明的媒体类型决定"
+  },
+  {
+   "id": "NB-04",
+   "rfc": 9112,
+   "section": "2.2",
+   "role": "INVALID",
+   "aspects": [
+    "R3-F",
+    "R3-B"
+   ],
+   "quote": "A recipient of such a bare CR MUST consider that element to be invalid or replace each bare CR with SP before processing the element or forwarding the message.",
+   "use": "单独 CR 不得作为行分隔"
+  },
+  {
+   "id": "NB-05",
+   "rfc": 9113,
+   "section": "8.1.1",
+   "role": "PRESERVE",
+   "aspects": [
+    "R3-B"
+   ],
+   "quote": "if the value of a content-length header field does not equal the sum of the DATA frame payload lengths that form the content",
+   "use": "声明长度与内容一致"
+  },
+  {
+   "id": "N7-01",
+   "rfc": 9112,
+   "section": "9.2",
+   "role": "PRESERVE",
+   "aspects": [
+    "R7"
+   ],
+   "quote": "MUST associate each received response message on that connection to the first outstanding request that has not yet received a final (non- 1xx) response.",
+   "use": "assoc 的定义"
+  },
+  {
+   "id": "N7-02",
+   "rfc": 9112,
+   "section": "9.3.2",
+   "role": "PRESERVE",
+   "aspects": [
+    "R7"
+   ],
+   "quote": "it MUST send the corresponding responses in the same order that the requests were received.",
+   "use": "Emits 的次序"
+  },
+  {
+   "id": "N7-03",
+   "rfc": 9112,
+   "section": "9.2",
+   "role": "PERMIT",
+   "aspects": [
+    "R7"
+   ],
+   "quote": "More than one response message per request only occurs when one or more informational responses (1xx; see Section 15.2 of [HTTP]) precede a final response to the same request.",
+   "use": "中间响应的自由度"
+  },
+  {
+   "id": "N7-04",
+   "rfc": 9112,
+   "section": "9.2",
+   "role": "INVALID",
+   "aspects": [
+    "R7"
+   ],
+   "quote": "the client MUST NOT consider that data to be a valid response;",
+   "use": "没有未完成请求时收到的数据"
+  },
+  {
+   "id": "N7-05",
+   "rfc": 9110,
+   "section": "15.2",
+   "role": "PRESERVE",
+   "aspects": [
+    "R7"
+   ],
+   "quote": "A client MUST be able to parse one or more 1xx responses received prior to a final response, even if the client does not expect one.",
+   "use": "客户端必须识别 1xx（PH-40）"
+  }
+ ]
+}

@@ -457,6 +457,8 @@
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
+| `theories/SDR3.v` | R3 消息语义完整性的候选规约：声明的步骤、视图对应、决定的保持，与 `RequestIntegrity`、`Preserve` 的关系；见 `docs/sd-ii-b-v1.md` |
+| `theories/SDR7.v` | R7 响应归属完整性的候选规约（HTTP/1.1 连接）与等价刻画；见 `docs/sd-ii-b-v1.md` |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
 | `theories/SDCore.v` | 任意有限链上的走私 `ChainSmuggling` 与 `ChainBoundary`、与 K3 和组合定理的关系、链级完整性加生命周期 `ChainIntegrityFull` 及两者互不蕴含的反例；见 `docs/smuggling-core-v1.md` |
@@ -834,6 +836,9 @@
 | `evidence/eb-runs/` | EB-II-C2 的开发性重复编码：保管者的运行登记与各编码者的承诺 `dev-run-1.json`；揭盲后公开的盐、随机数、两份编码、切分、工作记录与格式检查在 `dev-run-1/`，登记分析 `analysis.json`，事后分析 `posthoc.py` 与 `posthoc.json`，EB-F21 修正后的重算 `analysis-eb-f21.json`，逐项分歧与争议 `disagreements.json`；第一编码者的工作脚本 `dev-run-1/first-tools/`（揭盲后公开） |
 | `evidence/sd-ii/` | SD-II-A 的登记：逐单元的安全要求、SD 1.0 覆盖状态与未覆盖原因 `coverage.json`，安全要求、已有性质、正常行为的自由度与观察局限 `requirements.json`，跨分支依赖 `dependencies.json`（`docs/sd-ii-a-v1.md`） |
 | `scripts/check-sd-ii.py`、`scripts/test_check_sd_ii.py` | SD-II-A 登记的检查（与冻结的 EVAL 基准逐字核对、引用存在、G3 的独立论证、报告的汇总块与总表）及其测试（`make check-sd-ii`） |
+| `docs/sd-ii-b-v1.md` | SD-II-B 报告（SD211–SD220）：R3 与 R7 的规范依据、候选规约、与 `RequestIntegrity` 的差异、逐单元适用性 |
+| `evidence/sd-ii-b/` | SD-II-B 的登记：规范条文 `norms.json`、逐单元适用性 `applicability.json` |
+| `scripts/check-sd-ii-b.py`、`scripts/test_check_sd_ii_b.py` | SD-II-B 登记的检查（`--rfc DIR` 逐字核对引文）及其测试（`make check-sd-ii-b`） |
 | `scripts/eb_bundle.py`、`scripts/eb_freeze.py`、`scripts/test_eb_freeze.py` | 第三版格式的检查、与旧版的转换、文本核对；登记的分析、演练与冻结清单的检查（`--write` 重写演练结果与散列），及其测试（`make check-eb`） |
 | `scripts/eb_protocol.py`、`scripts/test_eb_protocol.py` | EB-II-B 的检查与统计（`--write` 重写结果，`package` 导出盲化材料包，`mapping` 供保管者使用，`agreement` 比较两份编码）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
