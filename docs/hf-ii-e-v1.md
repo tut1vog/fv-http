@@ -4,7 +4,7 @@ HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-E 覆�
 
 协商建立在 HF-I 的抽象应用与 HF-II-C 的表示定义之上，没有另立一套响应语义。服务器怎样选择是一个关系，不是一种算法。
 
-新增五个 Rocq 文件，共 192 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAuth HFAuthority HFCheck HFClient HFConditional HFContext HFExact HFExchange HFField HFGenerate HFLookup HFMedia HFMessage HFMethod HFMultipart HFNegotiate HFNegotiated HFOrigin HFPartial HFPercent HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia = 1528 -->共 1528 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
+新增五个 Rocq 文件，共 192 条结论。HF 全部文件（本阶段结束时）共 1528 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -104,7 +104,7 @@ HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-E 覆�
 
 服务器协商时先选定一个裁决 `judge`：它给出的权重须是允许的读法之一，并且只取决于表示在该维度上的内容。`Negotiates` 要求整次协商使用同一个裁决。由此：
 
-- 按这个裁决，406 当且仅当没有表示合用（`by_406`）；有表示合用时，发送的表示也合用（`by_suits`）。
+- 在固定的权重裁决下，选择「没有合用的表示」合法，当且仅当没有合用的可用表示（`by_406`）。这不表示服务器必须回答 406：它仍可以忽略相应的偏好；有表示合用时，发送的表示也合用（`by_suits`）。
 - 不论采用哪个裁决，有表示按每种读法都合用时，不能回答 406，发送的表示至少按一种读法合用（`not_406`、`suits_if_possible`）。
 - 上面的例子中，发送与 406 都是允许的，但没有一个裁决同时允许两者（`conflict_open`）。
 
@@ -186,7 +186,7 @@ HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-E 覆�
 
 | 编号 | 来源 | 差异 | 状态 |
 | --- | --- | --- | --- |
-| HF-R1 | IV-VI-A（IV-F57），`NgxHFWitness.accepts_more` | Host 的值是 `a%zz` 的请求，nginx 的实现语义接受，`Spec.Req` 对任何接收策略都读不出 | 待复核：RFC 9110 §7.2 的 Host 取 uri-host 的文法，RFC 9112 §3.2 规定了值不合法时服务器的义务；需要确认 `Req` 与 HF 的错误处理在此处是否一致。真实 C 程序的行为不在 HF 的结论之内 |
+| HF-R1 | IV-VI-A（IV-F57），`NgxHFWitness.accepts_more` | Host 的值是 `a%zz` 的请求，nginx 的实现语义接受，`Spec.Req` 对任何接收策略都读不出 | 已复核（HF-III-A）：`Req` 与错误处理一致，这样的请求只能回答 400，见 [`hf-iii-a-v1.md`](hf-iii-a-v1.md) 第 6 节 |
 
 ### 已知限制
 
@@ -206,7 +206,6 @@ HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-E 覆�
 | 缓存依据 Vary 的存储、选择与验证 | HF-IV |
 | 100、正文与早期响应的时序，chunked 与 trailer 的组合 | HF-III |
 | 代理自己的 407 接入完整往返 | HF 最终组合前 |
-| 语义复核清单 HF-R1 | HF-III（RFC 9112 的读取义务） |
 | 统一的角色合规入口，引用 `AuthExchange` 与 `NegExchange` | HF 最终验收前 |
 
 ## 8. PR #645 评审整改
@@ -219,7 +218,7 @@ HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-E 覆�
 | HF-F54 | `refusal`、`Grounds`，`Refuses415` 以实际原因为参数；`tells_apart` 对应实际原因；回归 `both_refused` |
 | HF-F55 | `AskBy`、`AskReq`、`ask_control`、`may_ask`；`ask_request` 与 `trip_exists` 使用新入口；见证 `ex_control` |
 
-此外，按评审建议，HF 的追溯今后同时记录适用的已验证勘误，RFC 9110 的全部勘误在 HF98 核查。
+复审通过，HF-Q46 至 HF-Q52 全部裁决完成。此外，按评审建议，HF 的追溯今后同时记录适用的已验证勘误；RFC 9110 的全部勘误在 HF-M2 核查。
 
 ## 9. 独立性
 
