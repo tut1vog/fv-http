@@ -65,7 +65,7 @@ GROUPS = {
     ],
     # research lines, with their freezes
     "lines-1": [("block", f"scripts/check-{x}.sh") for x in ("sd", "da", "es", "pf", "p3", "mt")],
-    "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "check-hs", "pes-audit", "check-iv")] + [
+    "lines-2": [("block", f"scripts/{x}.sh") for x in ("check-inv", "check-il", "check-ip", "check-ps", "check-hs", "check-hf", "pes-audit", "check-iv")] + [
         ("block", "scripts/check-legacy.sh"),                            # docs/legacy-proof-audit.md
         ("block", "scripts/check-e2e.sh"),                         # docs/assurance-e2e.md
         ("block", "python3 scripts/check-indep.py"),               # docs/impl-evidence.md (BK04, BP09)
@@ -92,6 +92,8 @@ GROUPS = {
         ("report", "python3 scripts/check-ev.py"),                       # docs/ev-protocol.md
         ("report", "python3 scripts/test_check_ev.py"),
         ("report", "python3 scripts/check-jd.py"),                       # docs/jd-v1.md
+        ("report", "python3 scripts/jd_c1.py"),                          # docs/jd-c1-eval-v1.md
+        ("report", "python3 scripts/test_jd_c1.py"),
         ("report", "python3 scripts/check-jdc.py"),                      # docs/jd-c-v1.md
         ("report", "python3 scripts/test_check_jdc.py"),                 # docs/jdc-final-v1.md (JDC-F17)
         ("report", "python3 scripts/check-td.py"),                       # docs/td-v1.md

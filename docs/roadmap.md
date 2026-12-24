@@ -201,6 +201,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 解释方法能否复用 TD-L2-II-A（TDL2-11–TDL2-20） | 完成，待评审：三份报告，按新方法为 M3、M0、M2；阶段性评价 PARTIAL | [`td-sigma-l2-ii-a.md`](td-sigma-l2-ii-a.md) |
 | 已有局部理论能共享多少 TD-L2-II-B（TDL2-21–TDL2-30） | 完成，评审整改 TDL2-F10–F13：观察层的共同陈述与 SD 一步的一般结论已证；冻结条件未满足 | [`td-sigma-l2-ii-b.md`](td-sigma-l2-ii-b.md) |
 | 能否冻结的解释方法 TD-L2-II-C（TDL2-31–TDL2-40） | 完成：责任边界、实例化规则与回顾检查；冻结条件仍不满足 | [`td-sigma-l2-ii-c.md`](td-sigma-l2-ii-c.md) |
+| TD-Σ L2 候选冻结说明 TD-L2-II-D（TDL2-41–TDL2-50） | 完成：候选目录、参数空间、判断原则、两阶段权限与冻结清单；交叉评审批准冻结 TD-Σ-L2-C1 | [`td-sigma-l2-ii-d.md`](td-sigma-l2-ii-d.md) |
 | 具体实现验证 IV-IV（IV-F48–IV-F50、IV151–IV160） | 完成：跨实现接口审计。输入与剩余字节、结束方式、增量解析、分段无关性、C 证明与可信前提逐项对照；同时引用两份语义的例子与检查；能力矩阵。IV 阶段性冻结：不启动 IV-V，由具体候选的需求按列出的条件重新打开 | [`iv-iv.md`](iv-iv.md) |
 | 独立评价基准 EB-I（EB01–EB10） | 交叉评审有条件通过，已按 EB-F01–F05 修订：既有要求的追踪，统计单元，候选无关的事实层格式，证据标准，角色与独立性，封存与生命周期，两级证据上限，检查程序与合成缺陷；`make check-eb` | [`eb-v1.md`](eb-v1.md) |
 | 独立评价基准 EB-II-A（EB11–EB20） | 交叉评审通过：字段映射，预先登记的选材，开发性试编码，证据充分性、未定案原因与来源独立性的统计，七条契约修订建议 | [`eb-ii-a-v1.md`](eb-ii-a-v1.md) |
@@ -235,6 +236,9 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 
 | HTTP 标准安全性 HS-IV-C2-R（HS121–HS130） | 第四个二值结论的独立审计：两域差异的精确化、§9.3 对应审计（HS-O18 重新打开、定理改名）、术语与类型一致性、H1 观察映射忠实性的充分条件与严格域的满足性、正面结论在忠实观察下的重证、见证在忠实足迹下结构完好（否定侧登记为 `MODEL_OBSERVATION_VIOLATION`）、头部标记与完整头部的区分（HS-O17 拆为 a／b／c）、两侧可信假设分别登记、新增 HS-O21 | `theories/HSObs.v`（29 条）、[`hs-iv-c2-r-v1.md`](hs-iv-c2-r-v1.md) |
 | 语义对应 SC-I（SC01–SC10） | 四项 TD-L2 主张与 SD 1.0、HS-IV-A 冻结域的逐项对应：局部谓词与 SD 1.0 的关系（互不蕴含、共同充分核心）、实例与族结论、观察语义保持审查、HS 执行覆盖与性质迁移、违例的不可覆盖与归因、原因归属、复用审计、对四条路线的阶段性裁决（证据不足，暂不选择）；`scripts/check-sc.sh` | [`sc-i-v1.md`](sc-i-v1.md) |
+| 语义对应 SC-II（SC11–SC20） | MPAIR、MDEV 可构造子域上 `SD_pair` 与 SD 1.0 的关系（合规写方上正向已证）、#605 读方抽象与 π 的对应、`Excess` 到 SD 1.0 违例、关闭感知观察与 π 的忠实度（分层登记）、请求数量上界作为共同必要性质、路线重评（倾向 C） | [`sc-ii-v1.md`](sc-ii-v1.md) |
+| 语义对应 SC-III（SC21–SC30） | 性质关系矩阵（执行级与系统级）、`NoExcess` 与来源完整性、三个维度的独立性、`Exact` 与 SD 1.0、合规 MDEV 逆向不成立、内容完整性的补充条件、关闭感知观察的保守性、HO-2/HO-4/HO-6 对齐、`RequestIntegrity` 的内容职责、路线裁决（正式采用 C，SC 支线阶段性闭合） | [`sc-iii-v1.md`](sc-iii-v1.md) |
+| HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计与冻结） | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度
@@ -310,6 +314,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：接口审计已完成；C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5，按需要重新打开；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md)、[`iv-iv.md`](iv-iv.md) |
 | 第二阶段 JD-III 至 JD-VI | 研究域 D1 与两个并列的主要目标已定，覆盖率阈值保持开放；JD-II-A、JD-II-B 已完成（JD-II-B 阶段性闭合），JD-C 比较独立候选；JD-III 审查 SD 1.0 的外部有效性；第一阶段 EVAL 已闭合，候选评价由 JD 管理，评价分执行判定（ET-VERDICT）与历史解释（ET-EXPLAIN）两种任务，解释证据分 E、E_apart、E_cond、E_cond_apart 四类（2026-12-23 裁决，契约 `jdc-contract/1.2`，见 [`jd-eb-decisions-v1.md`](jd-eb-decisions-v1.md)），46 个现象只作开发集与历史比较集，独立编码（RQ-09、RQ-12、RQ-13 的缺口）尚未开展；JD-IV 等独立编码，JD-V 按登记的规则决定，JD-VI 在封存材料上验证 | [`phase-2.md`](phase-2.md) 第 3、5、6 节 |
 | 独立评价基准 EB-III 至 EB-FINAL（暂缓） | 正式独立编码与复核、历史材料审计、独立编码、证据充分性与偏差、封存与集成、独立验收。开始收集留出材料之前，需要研究负责人批准，按现行政策定下项目之外的整理者、编码者、复核者与保管者；准入条件见 EB-II-C1 第 8 节。G-09 至 G-11 落实之前暂缓；DSP-01 等待独立复核 | [`eb-v1.md`](eb-v1.md) 第 1、7 节，[`eb-ii-c1-v1.md`](eb-ii-c1-v1.md) 第 8 节，[`eb-ii-c2-v1.md`](eb-ii-c2-v1.md) 第 9 节 |
+| TD-Σ-L2-C1 的第一轮独立评价（TDL2-54 至 TDL2-58） | 已预登记：从 183 个 CWE-444 漏洞（OSV，不含仓库中出现过的）中抽 40 个，盐是 C1 冻结的合并提交；分开公布 I/N、M/I、M/N，UNDERDETERMINED 留在分母中；TD 与 JD/EB 各自实例化，先交换散列。抽样等 C1 正式冻结，还没有结果。材料独立于 C1 的设计，人员不独立，不是 EB-III | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) |
 <!-- END entry roadmap-coverage -->
 
 ## 4. 非目标

@@ -52,8 +52,9 @@ flowchart TD
     PF -->|复用：Safe、Violation、LEM、DNE| MT
     HS["HTTP 标准安全性 HS<br/>H_RFC、π、HSYes/HSNo"] -->|已证：hs_h1v2_no（H1-v2 域）、hs_h1_reduction| H
     A -->|复用：Allowed、req_unique、qser_roundtrip| HS
-    SC["语义对应 SC<br/>SD_pair ⇄ SD 1.0、HS 复用"] -->|已证：sdpair_sd10_incomparable、core_both、sc01_iff| H
+    SC["语义对应 SC<br/>SD_pair ⇄ SD 1.0、HS 复用"] -->|已证：sdpair_sd10_incomparable、core_both、sc01_iff、mdev_pair_sd10、common_necessary| H
     HS -->|复用：hs_proto_no（sc07_cover、sc07_transfer）| SC
+    HF["HTTP 协议形式化 HF<br/>AllowedProcessing（RFC 9110 §13–§15）"]
 <!-- END entry architecture-graph -->
 ```
 
@@ -270,6 +271,11 @@ flowchart TD
 | 请求归属义务 + 逻辑消费义务 → 执行级 SD 1.0 边界（HS-III-C） | 已证（H1-v7 与更宽的 H1-v7On 执行域，含交付延迟与中止）：`HSConn.claims_commits_complete_on`、`HSConn.z_boundary_on`、`HSConn.z_consumed_exact`、`HSConn.hs_h1v7_on_no`、`HSConn.hs_h1v7_no`；反面：`HSConn.claim_without_consume_violates` | `theories/HSConn.v` | 消费义务两个方向的规范依据（HS-O10b、HS-O10c）、逻辑消费与物理读取的对应（HS-O14）、响应方向与关闭竞争（HS-O3 余项、HS-O12 余项） |
 | TD-Σ 成员谓词 `SD_pair` ⇄ SD 1.0（SC-I） | 已证：一般 PAIR 系统空间上互不蕴含（`SCPair.sdpair_sd10_incomparable`），共同充分核心（`SCPair.core_both`）；L2-1 实例上边界违例与跳过行为双向（`SCL2.sc01_iff`） | `theories/SCPair.v`、`theories/SCL2.v` | MPAIR、MDEV 可构造子域上的关系（SC-O2） |
 | 局部 PAIR 执行 → HS 冻结协议执行（SC-I） | 已证（协议合规子域）：`SCHS.sc07_cover`、`SCHS.sc07_transfer_pi`；违例观察不在当前 `ProtoExec` 中：`SCHS.sc07_nogo` | `theories/SCHS.v` | TD 写方类与 `SpecSends` 的包含（SC-O1）、关系型接收方（SC-O4） |
+| `SD_pair` ⇄ SD 1.0 在 MPAIR、MDEV 可构造子域上（SC-II） | 已证：合规写方上 MPAIR 重合、MDEV 上 `SD_pair ⇒ SD 1.0`（`SCSub.mpair_both`、`SCSub.mdev_pair_sd10`）；SD 1.0 ⇏ `SD_pair`（`SCSub.mpair_sd10_not_pair`、`SCSub.mdev_sd10_not_pair`）；共同必要性质 `SCCount.NoExcess` | `theories/SCSub.v`、`theories/SCCount.v` | 写方不限时的一个方向（SC-O7） |
+| #605 的 `Excess` → SD 1.0（SC-II） | 已证：`SCCount.excess_hobs`、`SCCount.excess_pi` | `theories/SCCount.v` | 读方推广见 SC-III |
+| `SD_pair`、SD 1.0、`NoExcess` 与 `RequestIntegrity`（SC-III） | 已证：PAIR 上 `RequestIntegrity` 等于前两者的合取（`SCInt.ri_sys`）；`NoExcess` 是来源族的最弱成员（`SCChar.noexcess_srcby`）；合规 MDEV 上 SD 1.0 ⇏ `SD_pair`（`SCDev.mdev_reverse_fails`） | `theories/SCChar.v`、`theories/SCDev.v`、`theories/SCInt.v`、`theories/SCCore.v` | MBRW、MTIME 上的 `RequestIntegrity`（SC-O10） |
+| TD 消息读方 ⇄ `ReqFwd.backend`；MH2 的 SD → SD 1.0（SC-III） | 已证：`SCRead.ho2_same`、`SCRead.ho4_same`、`SCRead.mexcess_bv`、`SCRead.sdh2_sd10` | `theories/SCRead.v` | HO-1、HO-3、HO-5；MT1、MTDB、MTDA（SC-O11） |
+| RFC 层的条件、范围、生成函数 ⇄ HF 规范关系（HF-I-A） | 已证：参考算法可靠（`HFProcessing.exec_sound`）；条件裁决双向对应（`HFConditional.prec_should_iff`）；`Conditional`、`CacheMore` 的入口一致（`HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound`） | `theories/HFConditional.v`、`theories/HFProcessing.v` | 方法语义与其余状态码；存储的 206（HF-IV） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
