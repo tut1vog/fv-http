@@ -448,6 +448,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 ### HTTP 协议形式化 HF
 
 1. [`hf-i-a-v1.md`](hf-i-a-v1.md)：HF-I-A 报告。第 0 节是结论，第 2 节说明上下文每个字段的来源，第 3 节列出对 RFC 的解释决定，第 6 节是旧定义的偏差与修正，第 7 节是逐条追溯。定义从 `theories/HFContext.v` 的 `ctx` 读起，再读 `theories/HFConditional.v` 的 `Prec` 与 `theories/HFProcessing.v` 的 `Processing`，最后读 `exec` 与 `exec_recommended`。
+2. [`hf-i-b-v1.md`](hf-i-b-v1.md)：HF-I-B 报告。先读 `theories/HFMethod.v` 的 `app`、`Asked` 与 `Answers`，再读 `theories/HFStatus.v` 的 `Holds` 与 `ErrorOk`，最后读 `theories/HFExchange.v` 的 `Exchange`。
 <!-- END entry guide-paths -->
 
 
