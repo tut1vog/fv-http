@@ -2862,6 +2862,17 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `TSL2B.l21_excess`、`l22_excess`、`l23_excess`、`l24_excess` | 四个见证在 `CompStream.mstream` 上读出两条，对照（有的话）读出一条 | 固定实例 |
 | `TSL2B.l24_shape` | 只含 L2-4 见证写出的类与 nginx 后端不满足 NoSmuggle | 固定写出 |
 
+## 候选冻结说明 TD-L2-II-D
+
+见 [`td-sigma-l2-ii-d.md`](td-sigma-l2-ii-d.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `TSL2D.l22_profiles` | 在固定输入及两种消息 Profile 与两种读方 Profile 的四种组合下，Excess 与 Exact 两项观察均保持成立 | 固定消息 |
+| `TSL2D.l22_tprofiles` | 同一消息上，连接字段不加 `Connection: close` 的全部转换 Profile 下两项观察都成立 | 固定消息 |
+| `TSL2D.l22_close` | 一个固定配置（`p_strict`、`strict`、连接字段改为 close 的 `t_base`）上 Excess 不成立 | 固定消息、固定配置 |
+| `TSL2D.ngx_fwd_part_unused` | 缓冲开启时 nginx 写方不用 part 参数 | 无 |
+
 ## 具体实现验证 IV-II-B2（IV31–IV40）
 
 见 [`iv-v4.md`](iv-v4.md)。不修改任何冻结定义。
