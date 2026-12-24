@@ -1,6 +1,6 @@
 # 仓库根目录的便捷入口；完整的检查列表见 .github/workflows/ci.yml。
 
-.PHONY: check-sd-ii check-sd-ii-b check-sd-ii-c check-sd-ii-d check-sd-ii-e check-sd-ii-f check-sd-ii-g check-sd-ii-h check-sd-ii-i check-sd-ii-j check-sd-ii-k check-ev check-eval check-jd check-jdc check-td check-td-sigma check-td-measure check-lr check-eb check-ar
+.PHONY: check-sd-ii check-sd-ii-b check-sd-ii-c check-sd-ii-d check-sd-ii-e check-sd-ii-f check-sd-ii-g check-sd-ii-h check-sd-ii-i check-sd-ii-j check-sd-ii-k check-sd-ii-l check-ev check-eval check-jd check-jdc check-td check-td-sigma check-td-measure check-lr check-eb check-ar
 
 # EV（独立评价）证据文件的一致性检查与检查脚本的回归测试，见 docs/ev-protocol.md 第 7 节
 check-ev:
@@ -124,3 +124,8 @@ check-sd-ii-j:
 check-sd-ii-k:
 	python3 scripts/check-sd-ii-k.py
 	python3 scripts/test_check_sd_ii_k.py
+
+# SD-II-L（历史安全事实与 DCore 的严格对应）的登记检查与回归测试，见 docs/sd-ii-l-v1.md
+check-sd-ii-l:
+	python3 scripts/check-sd-ii-l.py
+	python3 scripts/test_check_sd_ii_l.py
