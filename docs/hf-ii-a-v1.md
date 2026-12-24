@@ -1,8 +1,8 @@
 # HTTP 协议形式化 HF-II-A（HF41–HF50）：资源、URI 与目标确定
 
-HF-II-A 覆盖 RFC 9110 §4 与 §7 的其余内容：一个 URI 标识什么，一个请求针对哪个资源，谁有权为它回答，请求经过哪些中间组件到达那里。
+HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-A 覆盖 RFC 9110 §4 与 §7 的其余内容：一个 URI 标识什么，一个请求针对哪个资源，谁有权为它回答，请求经过哪些中间组件到达那里。
 
-新增九个 Rocq 文件，共 275 条结论；`HFRegress` 增加两条。HF 全部文件<!-- hf-count: HFAddress HFAgent HFAuthority HFCheck HFClient HFConditional HFContext HFExchange HFMethod HFOrigin HFPartial HFPercent HFProcessing HFProxy HFReceive HFRegress HFRelay HFResource HFRole HFRouted HFStatus HFTarget HFTargetUri HFTrip HFTurn HFUri HFVia = 791 -->共 791 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
+新增九个 Rocq 文件，共 285 条结论；`HFRegress` 增加两条。HF 全部文件<!-- hf-count: HFAddress HFAgent HFAuthority HFCheck HFClient HFConditional HFContext HFExchange HFMethod HFOrigin HFPartial HFPercent HFProcessing HFProxy HFReceive HFRegress HFRelay HFResource HFRole HFRouted HFStatus HFTarget HFTargetUri HFTrip HFTurn HFUri HFVia = 801 -->共 801 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -14,14 +14,14 @@ HF-II-A 覆盖 RFC 9110 §4 与 §7 的其余内容：一个 URI 标识什么，
 | `theories/HFVia.v` | HF49 | Via 的文法、读取与列表拆分 |
 | `theories/HFAuthority.v` | HF47 | 权威性、证书检查、拒绝错投的请求 |
 | `theories/HFRole.v` | HF48、HF49 | 代理、网关、隧道、拦截代理；下一跳、主机名补全及其影响、Via 的端口与隐藏 |
-| `theories/HFRouted.v` | HF50 | 从客户端的 URI 到源服务器操作的资源；通道与实际往返 |
+| `theories/HFRouted.v` | HF50 | 从客户端的 URI 到源服务器操作的资源；通道上的完整往返、拒绝与断开 |
 
 ## 0. 结论
 
 1. **客户端所指的 URI 就是源服务器还原出的 URI。** 直接发送（`direct_target`）、经过任意多个不补全主机名的代理（`chain_target`）都成立，相差只在规范化允许的范围内。代理补全主机名时，只有主机部分变长（`named_target`、`added_rest`）。应用若按 URI 标识的内容查找资源，两条路线到达同一个资源（`direct_resource`、`relay_resource`）。
 2. **等价有完整刻画。** `equivalent_iff` 说明两个等价的 http(s) URI 只能在哪些地方不同：scheme 与 host 的大小写、缺省端口的写法、空路径、百分号编码与点段。
 3. **权威性的依据写成外部事实。** 名称解析、证书验证、替代服务都是抽象接口，不实现 DNS 或 TLS。控制地址或路径足以成为 http 的权威，对 https 则没有用处（`http_is_the_listener`、`https_needs_certificate`）。
-4. **权威的回答来自实际使用的通道。** 请求、响应与两端的规则都落在同一条通道上，客户端只要检查证书，读到的最终回答就是权威的（`answer_on_channel`）。
+4. **从 URI 到权威的回答是一条不断的链。** 客户端所指的 URI、它发出的请求、所用的通道、服务器还原出的目标与决定、写回的字节、客户端读到的响应，在同一个定理里相连（`answer_on_channel`）。
 5. **源服务器拒绝错投的请求。** https 资源只在用该 origin 的证书保护的连接上回答，来自可信网关的除外（`served_secured`）；端口是目标的一部分，配置之外的 origin 用 421 拒绝（`other_origin_refused`）。
 6. **修正两处旧偏差**（第 5 节）：代理改写 Host 时只认 http 与 https，并保留 userinfo（HF-D7）；Via 按普通列表拆分，只认单个空格（HF-D8）。
 
@@ -94,12 +94,29 @@ origin 有两层定义。§4.3.1 只要求 host 转为小写、端口去掉前�
 
 HF50 把这些接到 HF-I 的往返。`forward_sends` 是关键引理：代理转发出的请求，正是一个想访问同一目标的客户端会发给下一跳的请求，所以对代理个数归纳即可。
 
-`TripOn` 把往返放到通道上：网络按标识给出各条通道及其两个方向的字节，请求与响应就是其中一条通道上的字节，客户端发送前的 `MaySend` 与服务器读取后的 `RouteOk` 问的也是这一条。由此得到：
+`TripOn` 把往返放到通道上：网络按标识给出各条通道及其两个方向的字节，一次往返只用其中一条。它由两部分组成：
 
-- 两端各自读出对方在这条通道上写的全部内容（`read_on_channel`）；
-- 客户端检查证书、没有另外接受别的证书时，它使用的通道就是权威的（`used_is_authority`），读到的最终回答也是权威的（`answer_on_channel`）。权威性是结论，不再是前提；
-- 服务器处理的正是客户端所指的 URI，且适合这条通道（`served_on_channel`）；
-- 反过来，在权威的 https 通道上，了解自己证书并为该 origin 配置的服务器会接受请求（`authoritative_trip`）。
+- `AskedOn`：客户端为 URI `u` 生成请求（`Sends`），发送前遵守 `MaySend`；请求就是通道上行的字节，服务器从这些字节读出请求，再作路由决定 `RouteOk`。
+- 回答：服务器按决定行事（`Answered`），把响应写成通道下行的字节，客户端从这些字节读出响应。
+
+路由决定与后续行为的对应：
+
+| 决定 | 后续行为 |
+| --- | --- |
+| `VServe u i` | 进入请求处理 `Exchange`；应用按标识查找资源时，操作的就是 `u` 的资源（`served_on_channel`） |
+| `VReject st` | 最终响应的状态码就是 `st`，遵守错误响应的义务，资源不变，只可能有副作用（`Refused`） |
+| `VDrop` | 没有完整往返。连接中止另写成 `DropOn`，客户端从中读不出任何响应（`dropped_unanswered`） |
+
+由此得到：
+
+- 两端各自读出对方在这条通道上写的全部内容，读取的输入就是通道记录的字节（`read_on_channel`）；
+- 每个决定之后发生的就是它所说的（`decided_on_channel`）；
+- 服务器还原出的目标就是客户端所指的 URI（`target_on_channel`）；
+- 客户端检查证书、没有另外接受别的证书时，它使用的通道就是权威的（`used_is_authority`）。权威性是结论，不是前提；
+- 以上合成 `answer_on_channel`：同一条通道上，请求针对 `u`，服务器按 `u` 处理或拒绝，客户端读到的最终响应与服务器所选的状态码、正文一致，并且是关于 `u` 的权威回答；
+- 反过来，在权威的 https 通道上，了解自己证书并为该 origin 配置的服务器会接受请求（`authoritative_trip`）；以 400、403、421 拒绝时也有完整的往返（`refused_trip`）。
+
+`answer_on_channel` 有一个前提：连接告诉服务器的 scheme 与 URI 的相同（`SchemeOf`）。服务器只按通道是否受保护判断 scheme 时，它可以推出（`scheme_by_channel`）。
 
 这里只有协议层的字节与通道标识，没有 TLS 握手或记录层。前提可以满足：`toy_reached` 给出经过代理到达资源 `/` 的完整往返。
 
@@ -127,10 +144,18 @@ HF50 把这些接到 HF-I 的往返。`forward_sends` 是关键引理：代理�
 | HF-F28 | `HFAddress` 给出 IPv4、IPv6 文字到字节的关系与判定；`Verified`、`Authoritative` 改用字节形式的 IP-ID；证书验证仍是外部契约 |
 | HF-F29 | `origin_lit` 直接按 §4.3.1；`origin_layers` 说明规范化是其上的预处理 |
 | HF-F30 | `HFVia`；`ViaOk`、`ViaPort`、`PortalOk`、`hide_ok` 改用它，并登记 HF-D8 |
-| HF-F31 | `TripOn` 及第 4 节的结论 |
+| HF-F31 | `TripOn` 及第 4 节的结论；复核后追加的 R1–R3 见下 |
 | HF-F32 | `automated`、`AutoOk`、`set_check` |
 | HF-F33 | 见下 |
 | HF-F34 | 第 6 节的追溯表、HF-D7 的适用范围 |
+
+**HF-F31-R1 至 R3。** 复核指出原来的 `TripOn` 有三处没有连上：
+
+| 编号 | 问题 | 处理 |
+| --- | --- | --- |
+| R1 | 通道记录的响应与客户端读取的响应各有一个见证，字节不一定相同 | 客户端直接读 `ln_down`（`on_seen`）；`Writes` 仍是关系，不要求写法唯一 |
+| R2 | 路由决定与实际结果没有联系，`VDrop` 也可以有完整响应 | `Answered`、`DropOn`、`decided_on_channel` |
+| R3 | 往返没有要求请求是为所述 URI 发出的 | `Sends` 成为 `AskedOn` 的一部分，`answer_on_channel` 连接全部环节 |
 
 **HF-F33，补全与目标保持。** `direct_target`、`chain_target`、`relay_target` 与 `relay_resource` 只讨论 `FwdReq`，即不补全主机名的转发。`chain_target` 的 `Leads` 只对这一个请求目标要求：除最后一个外，每个代理把它交给另一个代理。对会补全的代理：
 
@@ -148,7 +173,7 @@ HF50 把这些接到 HF-I 的往返。`forward_sends` 是关键引理：代理�
 | --- | --- | --- | --- |
 | 10 | 部分：数学定义对长度没有上限；§4.1 建议收发双方至少支持 8000 字节的 URI，这是对实现的要求，另行登记 | `HttpUri` | HF-II-B（HF56） |
 | 11–14 | 覆盖 | `HttpUri`、`no_host_refused` | — |
-| 15 | 覆盖：请求实际所在的通道必须受保护；「受保护」是外部事实 | `MaySend`、`never_in_clear`、`TripOn` | — |
+| 15 | 覆盖：请求实际所在的通道必须受保护；「受保护」是外部事实 | `MaySend`、`never_in_clear`、`AskedOn`、`answer_on_channel` | — |
 | 16 | 覆盖：规范化到哪一步是模型的选择（HF-Q23） | `Equivalent`、`equivalent_iff`、`origin_layers` | — |
 | 17 | 有条件覆盖：同一资源是应用假设 `Names`，不由 URI 等价推出 | `Names`、`direct_resource` | 应用的选择 |
 | 18 | 部分：请求目标与 Host 已覆盖；生成字段值中的 URI 未覆盖 | `Sends`、`host_port` | HF-II-B（Referer 等字段） |
@@ -165,7 +190,7 @@ HF50 把这些接到 HF-I 的往返。`forward_sends` 是关键引理：代理�
 | --- | --- | --- | --- |
 | 77 | 覆盖 | `form_ok` | — |
 | 78、79 | 覆盖 Host 的内容；Host 作为首个字段沿用已有结果 | `Sends`、`SenderRules.host_first_first` | — |
-| 80、81 | 覆盖；对端是可信网关是 `ASSUMPTION`（`sv_trusted`） | `RouteOk`、`served_secured`、`other_origin_refused` | — |
+| 80、81 | 覆盖：拒绝的状态码就是实际响应的状态码；对端是可信网关是 `ASSUMPTION`（`sv_trusted`） | `RouteOk`、`served_secured`、`other_origin_refused`、`decided_on_channel` | — |
 | 82 | 未覆盖：发送正文期间收到响应 | — | HF-III（时机） |
 | 83、85–87、89–93、95、97、98、101、103 | HF-I-D 已覆盖；本轮证明其中的共同义务也适用于网关 | `Inter`、`FwdReq` | — |
 | 84 | 有条件覆盖：Via 身份保持与其他防循环机制仍是外部假设（HF-Q20） | `LoopOk` | HF-II（其他防循环机制，作为外部契约） |

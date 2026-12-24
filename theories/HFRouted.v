@@ -223,32 +223,116 @@ Definition Opened (W : world Addr Cert) (ch : channel Addr Cert) (o : origin) : 
   | Https => ch_host ch = o_host o \/ (ch_shared ch = true /\ At W o (ch_addr ch)) \/ w_alternative W o (ch_addr ch) (ch_port ch)
   end.
 
-Record TripOn {Id : Type} (net : Id -> link) (k : Id) (W : world Addr Cert) (sv : server (Addr := Addr) (Cert := Cert)) (ag : HFAuthority.agent) (st : step)
-  (lv : level) (c : client) (p : Profile) (rp : RProfile) (s : St) (u : uref) (o : origin) (q q' : request) (v : verdict) (ls : list response) (s' : St) (r : resp)
-  (seen : list response) : Prop := mkTripOn {
+(** What follows a decision about the target (HF-F31-R2).  A request
+    taken is processed; one that is refused gets an answer with that very
+    status, for the reason the server found, and nothing is applied; after
+    [VDrop] there is no answer, so no case. *)
+Definition refusal_facts (st : nat) (s : St) (q : request) : facts :=
+  let f := facts_of A s q in
+  mkFacts (f_kind f) (f_implemented f) (f_allow f) (fun c => f_sit f c \/ c = situation_of st) (f_temporary f) (f_preferred f).
+Definition Refused (lv : level) (st : nat) (s : St) (q : request) (r : resp) : Prop :=
+  status r = st /\ ErrorOk lv (refusal_facts st s q) q r /\ Framed (req_method q) r.
+Inductive Answered (lv : level) (s : St) (q : request) : verdict -> St -> resp -> Prop :=
+| AN_serve u i s' r : Exchange A L lv s q s' r -> Answered lv s q (VServe u i) s' r
+| AN_reject st s' r : Refused lv st s q r -> a_side A q s s' -> Answered lv s q (VReject st) s' r.
+
+(** The reader of a request, and of the answers to one, over exactly
+    these octets. *)
+Definition ServerReads (p : Profile) (up : bytes) (q' : request) : Prop := exists d, spec p up = OAccept q' [] d.
+Definition ClientReads (rp : RProfile) (q : request) (down : bytes) (seen : list response) : Prop :=
+  forall eof, exists e, Response.Exchange rp eof (offers_upgrade q) (req_method q) down seen [] e.
+
+(** Everything about the request up to the decision of the server. *)
+Record AskedOn {Id : Type} (net : Id -> link) (k : Id) (W : world Addr Cert) (sv : server (Addr := Addr) (Cert := Cert)) (ag : HFAuthority.agent) (st : step)
+  (lv : level) (c : client) (p : Profile) (w : bool) (u : uref) (o : origin) (q q' : request) (v : verdict) : Prop := mkAskedOn {
   on_origin : origin_of u = Some o;
   on_agent : AgentOk ag;
   on_opened : Opened W (ln_channel (net k)) o;
   on_may : MaySend lv W ag st (ln_channel (net k)) o;                (* the client, before it sends *)
+  on_client : ClientReq lv c q;
+  on_sends : Sends ToOrigin w u q;                                   (* the request is for the URI [u] *)
   on_up : ln_up (net k) = ser q;
-  on_route : RouteOk lv sv (ln_channel (net k)) q' v;                (* the server, having read *)
-  on_down : exists w, Writes r w /\ ln_down (net k) = concat (map rser (ls ++ [w]));
-  on_trip : DirectVia A L lv c p rp s q q' ls s' r seen
+  on_read : ServerReads p (ln_up (net k)) q';
+  on_route : RouteOk lv sv (ln_channel (net k)) q' v                 (* the server, having read *)
 }.
+(** The whole trip.  There is one stream of octets back, [ln_down]: what
+    the server wrote is what the client reads (HF-F31-R1). *)
+Record TripOn {Id : Type} (net : Id -> link) (k : Id) (W : world Addr Cert) (sv : server (Addr := Addr) (Cert := Cert)) (ag : HFAuthority.agent) (st : step)
+  (lv : level) (c : client) (p : Profile) (rp : RProfile) (s : St) (w : bool) (u : uref) (o : origin) (q q' : request) (v : verdict) (ls : list response) (s' : St) (r : resp)
+  (seen : list response) : Prop := mkTripOn {
+  on_asked : AskedOn net k W sv ag st lv c p w u o q q' v;
+  on_answer : Answered lv s q' v s' r;
+  on_down : exists wr, Writes r wr /\ server_ok q' (ls ++ [wr]) = true /\ ln_down (net k) = concat (map rser (ls ++ [wr]));
+  on_seen : ClientReads rp q (ln_down (net k)) seen
+}.
+(** The other end of the matter: the connection is closed without a word. *)
+Record DropOn {Id : Type} (net : Id -> link) (k : Id) (W : world Addr Cert) (sv : server (Addr := Addr) (Cert := Cert)) (ag : HFAuthority.agent) (st : step)
+  (lv : level) (c : client) (p : Profile) (w : bool) (u : uref) (o : origin) (q q' : request) : Prop := mkDropOn {
+  dr_asked : AskedOn net k W sv ag st lv c p w u o q q' VDrop;
+  dr_down : ln_down (net k) = []
+}.
+
+Lemma server_reads_sim p q q' : ser_ok q = true -> ServerReads p (ser q) q' -> Reads p q q' /\ req_sim q q'.
+Proof.
+  intros O (d & R). split; [intros y; exists d; exact (spec_prefix_accept p (ser q) y q' [] d R)|].
+  destruct (ser_all_profiles p q [] O) as (q2 & c & E & S). rewrite app_nil_r in E. assert (q2 = q') as -> by congruence. exact S.
+Qed.
+
+Lemma client_reads_unique rp rp' q down s1 s2 : ClientReads rp q down s1 -> ClientReads rp' q down s2 -> Forall2 rsp_sim s1 s2.
+Proof. intros H K. destruct (H true) as (e & E). destruct (K true) as (e' & E'). exact (proj1 (exchange_unique _ _ _ _ _ _ _ _ _ _ _ _ E E')). Qed.
+Lemma client_reads_sim rp q q' ws seen : req_sim q q' -> server_ok q' ws = true -> ClientReads rp q (concat (map rser ws)) seen -> Forall2 rsp_sim ws seen.
+Proof.
+  intros S K V. destruct (server_seen rp q q' ws S K) as (seen' & V' & F). refine (sims_trans _ _ _ F (client_reads_unique rp rp q _ _ _ _ V)).
+  intros eof. destruct (V' eof []) as (e & Y). rewrite app_nil_r in Y. eauto.
+Qed.
 
 Section OnChannel.
 Context {Id : Type} (net : Id -> link) (k : Id) (W : world Addr Cert) (sv : server (Addr := Addr) (Cert := Cert)).
 Local Abbreviation ch := (ln_channel (net k)).
 
 (** Each end reads the octets of this channel, all of them. *)
-Theorem read_on_channel ag st lv c p rp s u o q q' v ls s' r seen : TripOn net k W sv ag st lv c p rp s u o q q' v ls s' r seen ->
-  (exists d, spec p (ln_up (net k)) = OAccept q' [] d) /\
-  (forall eof, exists w e, Writes r w /\ Response.Exchange rp eof (offers_upgrade q) (req_method q) (concat (map rser (ls ++ [w]))) seen [] e) /\
-  exists w, Writes r w /\ ln_down (net k) = concat (map rser (ls ++ [w])).
+Theorem read_on_channel ag st lv c p rp s w u o q q' v ls s' r seen : TripOn net k W sv ag st lv c p rp s w u o q q' v ls s' r seen ->
+  ServerReads p (ln_up (net k)) q' /\ req_sim q q' /\ ClientReads rp q (ln_down (net k)) seen.
 Proof.
-  intros [_ _ _ _ U _ D [w _ R _ _ Wr _ Se]]. split; [|split; [|exact D]].
-  - specialize (R []). rewrite app_nil_r, <- U in R. exact R.
-  - intros eof. destruct (Se eof []) as (e & E). rewrite app_nil_r in E. exists w, e. auto.
+  intros [[_ _ _ _ C _ U R _] _ _ S]. split; [exact R|]. split; [|exact S]. rewrite U in R. exact (proj2 (server_reads_sim _ _ _ (client_ok_ser _ (proj1 C)) R)).
+Qed.
+
+(** A decision is followed by what it says. *)
+Theorem decided_on_channel ag st lv c p rp s w u o q q' v ls s' r seen : TripOn net k W sv ag st lv c p rp s w u o q q' v ls s' r seen ->
+  match v with
+  | VServe _ _ => Exchange A L lv s q' s' r
+  | VReject x => status r = x /\ 400 <= x < 600 /\ a_side A q' s s'
+  | VDrop => False end.
+Proof. intros [_ X _ _]. inversion X as [? ? ? ? E|? ? ? (E & (B & _) & _) D]; subst; auto. Qed.
+
+(** The final response is the one the server decided on. *)
+Lemma final_on_channel ag st lv c p rp s w u o q q' v ls s' r seen : TripOn net k W sv ag st lv c p rp s w u o q q' v ls s' r seen ->
+  200 <= status r < 600 /\ Framed (req_method q') r /\
+  exists wr f, Writes r wr /\ ln_down (net k) = concat (map rser (ls ++ [wr])) /\ Forall2 rsp_sim (ls ++ [wr]) seen /\ final_of seen = Some f /\ rsp_sim wr f.
+Proof.
+  intros T. pose proof (read_on_channel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (_ & S & CR). destruct T as [_ X (wr & Wr & SO & D) _]. split; [|split].
+  - inversion X as [? ? ? ? E|? ? ? (E & (B & _) & _) _]; subst; [exact (exchange_final _ _ _ _ _ _ _ E)|lia].
+  - inversion X as [? ? ? ? E|? ? ? (E & _ & F) _]; subst; [exact (exchange_framed _ _ _ _ _ _ _ E)|exact F].
+  - exists wr. rewrite D in CR. pose proof (client_reads_sim _ _ _ _ _ S SO CR) as V. destruct (sims_last _ _ _ V) as (l & f & -> & F & _). exists f.
+    split; [exact Wr|]. split; [exact D|]. split; [exact V|]. split; [apply last_app|exact F].
+Qed.
+(** A trip whose request is served is one of [HFReceive]: the client
+    there reads the same octets. *)
+Theorem trip_direct ag st lv c p rp s w u o q q' x i ls s' r seen : TripOn net k W sv ag st lv c p rp s w u o q q' (VServe x i) ls s' r seen ->
+  exists seen0, DirectVia A L lv c p rp s q q' ls s' r seen0 /\ Forall2 rsp_sim seen0 seen.
+Proof.
+  intros T. pose proof (read_on_channel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (R & S & CR). destruct T as [[_ _ _ _ C _ U _ _] X (wr & Wr & SO & D) _].
+  inversion X as [? ? ? ? E|]; subst. rewrite U in R. rewrite D in CR. destruct (server_seen rp q q' _ S SO) as (seen0 & V & F). exists seen0. split.
+  - exact (D_trip A L lv c p rp s q q' ls s' r seen0 wr C (proj1 (server_reads_sim _ _ _ (client_ok_ser _ (proj1 C)) R)) S E Wr SO V).
+  - refine (client_reads_unique rp rp _ _ _ _ _ CR). intros eof. destruct (V eof []) as (e & Y). rewrite app_nil_r in Y. eauto.
+Qed.
+(** Dropped: there is nothing the client could take for a response, and no
+    trip of the other kind on this channel. *)
+Theorem dropped_unanswered ag st lv c p w u o q q' : DropOn net k W sv ag st lv c p w u o q q' -> forall rp seen, ~ ClientReads rp q (ln_down (net k)) seen.
+Proof.
+  intros [_ D] rp seen H. rewrite D in H. destruct (H true) as (e & E). assert (N : forall r x c0, ~ Resp rp true (req_method q) [] r x c0).
+  { intros r x c0 Y. inversion Y; subst. match goal with Z : RHead _ [] _ _ _ _ _ |- _ => inversion Z; subst end. match goal with Z : pline _ _ [] = LOk _ _ |- _ => cbn in Z; discriminate Z end. }
+  inversion E; subst; eapply N; eassumption.
 Qed.
 
 (** For an https origin a client that checks, and was not configured to
@@ -263,25 +347,68 @@ Qed.
 Theorem opened_http o : o_scheme o = Http -> (Opened W ch o <-> Authoritative W ch o).
 Proof. unfold Opened, Authoritative. intros ->. tauto. Qed.
 
-(** The final answer the client reads on that channel is an authoritative
-    one, whether the resource is http or https. *)
-Theorem answer_on_channel au st c p rp s u o q q' v ls s' r seen : TripOn net k W sv (Automated au) st Should c p rp s u o q q' v ls s' r seen ->
-  au_check au = true -> (forall x, ~ w_pinned W x o) ->
-  exists f, final_of seen = Some f /\ rsp_status f = status r /\ AuthoritativeAnswer W ch u (rsp_status f).
+(** *** From the URI to the answer (HF-F31-R3)
+
+    The server makes of the request it read the very target the client
+    means; so what it takes is that resource, and what it refuses is a
+    request for it. *)
+Theorem target_on_channel ag st lv c p w u o q q' v : AskedOn net k W sv ag st lv c p w u o q q' v -> SchemeOf (sv_inbound sv ch) u ->
+  exists t, target_of (sv_inbound sv ch) q' = Some t /\ SameTarget (req_method q) (meant w (req_method q) u) t /\ HttpUri false t /\
+    match v with VServe t' i => t' = t /\ ident_of u = Some i /\ i_origin i = o /\ fit sv ch o = true /\ sv_serves sv o = true | _ => True end.
 Proof.
-  intros [Or _ Op M _ _ _ D] K P. destruct (direct_sees A L Should c p rp s q s' r seen (ex_intro _ q' (ex_intro _ ls D))) as (_ & f & _ & F & X & _).
-  exists f. split; [exact F|]. split; [exact X|]. split.
-  - exists o. split; [exact Or|]. destruct (o_scheme o) eqn:H; [apply opened_http; assumption|exact (used_is_authority au st o K H P Op M)].
-  - rewrite X. destruct D as [? _ _ _ XX _ _ _]. pose proof (exchange_final A L _ _ _ _ _ XX) as [Z _]. unfold interim. rewrite (proj2 (Nat.ltb_ge _ _) Z), andb_false_r. reflexivity.
+  intros [O _ _ _ C S U R Ro] Sc. rewrite U in R. destruct (server_reads_sim _ _ _ (client_ok_ser _ (proj1 C)) R) as [_ Q].
+  destruct (direct_target _ w u q q' S Q Sc) as (t & T & E & V). exists t. split; [exact T|]. split; [exact E|]. split; [exact V|].
+  destruct Ro as [t' i T' I _ F Sv| | |]; auto. assert (t' = t) as -> by congruence. destruct (se_uri _ _ _ _ S) as (ui & H). destruct (http_ident ui u H) as (i0 & I0).
+  destruct (same_ident _ _ _ _ _ I0 E) as [J _]. assert (i0 = i) as -> by congruence. pose proof (ident_origin u i I0) as X. assert (i_origin i = o) as Y by congruence. rewrite <- Y. auto.
+Qed.
+
+(** All of it at once.  A client that checks certificates, and was not
+    configured to accept another, sends a request for the URI [u] and
+    reads an answer: then on the one channel [ch]
+    - the server read what the client sent there, a request for [u];
+    - it took it for that resource, or refused it with the status of the
+      final response;
+    - the client read what the server wrote there, and the final response
+      in it is an authoritative answer about [u]. *)
+Theorem answer_on_channel au st c p rp s w u o q q' v ls s' r seen : TripOn net k W sv (Automated au) st Should c p rp s w u o q q' v ls s' r seen ->
+  SchemeOf (sv_inbound sv ch) u -> au_check au = true -> (forall x, ~ w_pinned W x o) ->
+  (ln_up (net k) = ser q /\ Sends ToOrigin w u q /\ ServerReads p (ln_up (net k)) q') /\
+  (exists t, target_of (sv_inbound sv ch) q' = Some t /\ SameTarget (req_method q) (meant w (req_method q) u) t /\
+    ((exists i, v = VServe t i /\ ident_of u = Some i /\ Exchange A L Should s q' s' r) \/ (v = VReject (status r) /\ a_side A q' s s'))) /\
+  ClientReads rp q (ln_down (net k)) seen /\
+  exists wr f, Writes r wr /\ ln_down (net k) = concat (map rser (ls ++ [wr])) /\ final_of seen = Some f /\ rsp_sim wr f /\
+    rsp_status f = status r /\ rsp_body f = rbody r /\ AuthoritativeAnswer W ch u (rsp_status f).
+Proof.
+  intros T Sc K P. pose proof (read_on_channel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (_ & _ & CR). pose proof (decided_on_channel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as DC.
+  pose proof (final_on_channel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (FI & _ & wr & f & Wr & D & _ & F & SF). destruct T as [As _ _ _].
+  destruct (target_on_channel _ _ _ _ _ _ _ _ _ _ _ As Sc) as (t & T & E & _ & V). destruct As as [Or _ Op M _ S U R _].
+  split; [auto|]. split; [|split; [exact CR|]].
+  - exists t. split; [exact T|]. split; [exact E|]. destruct v as [t' i|x|]; [left|right|destruct DC].
+    + destruct V as (-> & I & _). exists i. auto.
+    + destruct DC as (<- & _ & DC). auto.
+  - exists wr, f. destruct Wr as (Y1 & Y2 & Y3 & Y4). pose proof SF as (_ & Z1 & _ & _ & Z2 & _). assert (SE : rsp_status f = status r) by congruence.
+    split; [exact (conj Y1 (conj Y2 (conj Y3 Y4)))|]. split; [exact D|]. split; [exact F|]. split; [exact SF|]. split; [exact SE|]. split; [congruence|]. split.
+    + exists o. split; [exact Or|]. destruct (o_scheme o) eqn:H; [apply opened_http; assumption|exact (used_is_authority au st o K H P Op M)].
+    + rewrite SE. unfold interim. rewrite (proj2 (Nat.ltb_ge _ _) (proj1 FI)), andb_false_r. reflexivity.
+Qed.
+(** The scheme the server assumes is the client's, on an https channel
+    whose other end is an authority, or in the clear. *)
+Lemma scheme_by_channel u i : ByChannel sv ch -> ident_of u = Some i -> Authoritative W ch (i_origin i) -> (o_scheme (i_origin i) = Http -> ch_cert ch = None) -> SchemeOf (sv_inbound sv ch) u.
+Proof.
+  intros B I Au H t T. rewrite (ident_scheme u i t I T), B. unfold Authoritative in Au. destruct (o_scheme (i_origin i)); [rewrite (H eq_refl); reflexivity|].
+  destruct Au as [(x & CK & _) _]. rewrite CK. reflexivity.
 Qed.
 
 (** What the server took the request for is what the client asked for, and
-    on this channel. *)
-Theorem served_on_channel ag st lv c p rp s u o q q' v i ls s' r seen w i0 : TripOn net k W sv ag st lv c p rp s u o q q' (VServe v i) ls s' r seen ->
-  Sends ToOrigin w u q -> SchemeOf (sv_inbound sv ch) u -> ident_of u = Some i0 -> i = i0 /\ fit sv ch (i_origin i0) = true /\ sv_serves sv (i_origin i0) = true.
+    on this channel; and the application, going by the identity, acts on
+    the resource of [u]. *)
+Theorem served_on_channel ag st lv c p rp s u o q q' v i ls s' r seen w i0 : TripOn net k W sv ag st lv c p rp s w u o q q' (VServe v i) ls s' r seen ->
+  SchemeOf (sv_inbound sv ch) u -> ident_of u = Some i0 -> i = i0 /\ fit sv ch (i_origin i0) = true /\ sv_serves sv (i_origin i0) = true /\
+    forall nm, Names (sv_inbound sv ch) nm -> a_target A q' = nm (w && server_wide (req_method q) u) i0.
 Proof.
-  intros [_ _ _ _ _ R _ D] S C I. destruct D as [? _ _ Q _ _ _ _]. destruct (direct_target _ w u q q' S Q C) as (v' & T & E & _). destruct (same_ident _ _ _ _ _ I E) as [J _].
-  inversion R; subst. assert (v' = v) by congruence. subst v'. assert (i = i0) as -> by congruence. auto.
+  intros T C I. destruct (target_on_channel _ _ _ _ _ _ _ _ _ _ _ (on_asked _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) C) as (t & Tt & E & _ & _ & I' & O & F & Sv).
+  assert (i = i0) as -> by congruence. rewrite O. split; [reflexivity|]. split; [exact F|]. split; [exact Sv|]. intros nm N.
+  destruct (same_ident _ _ _ _ _ I E) as [J Wd]. pose proof (read_on_channel _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (_ & Q & _). rewrite (N _ _ _ Tt J), <- (proj1 Q), Wd. reflexivity.
 Qed.
 End OnChannel.
 
@@ -289,23 +416,57 @@ End OnChannel.
     that knows its certificates and serves the origin does take the
     request; so with the exchange of any such trip there is one on that
     channel, and it is served. *)
+Definition carries (ch : channel Addr Cert) (q : request) (ws : list response) : link := mkLink ch (ser q) (concat (map rser ws)).
 Theorem authoritative_trip {Id : Type} (k : Id) (W : world Addr Cert) sv ch ag lv c p rp s q q' ls s' r seen w u i :
   DirectVia A L lv c p rp s q q' ls s' r seen -> Sends ToOrigin w u q -> ident_of u = Some i -> o_scheme (i_origin i) = Https ->
   Authoritative W ch (i_origin i) -> AgentOk ag -> ByChannel sv ch -> (forall k d, w_valid W k d -> sv_covers sv k d = true) -> sv_serves sv (i_origin i) = true ->
-  exists net v st, ln_channel (net k) = ch /\ TripOn net k W sv ag st lv c p rp s u (i_origin i) q q' (VServe v i) ls s' r seen.
+  exists net v st, ln_channel (net k) = ch /\ TripOn net k W sv ag st lv c p rp s w u (i_origin i) q q' (VServe v i) ls s' r seen.
 Proof.
   intros D S I H Au Ag B K V. pose proof Au as Au'. unfold Authoritative in Au. rewrite H in Au. destruct Au as [Ve Op]. pose proof Ve as (x & CK & VV).
   assert (C : SchemeOf (sv_inbound sv ch) u) by (intros t T; rewrite (ident_scheme u i t I T), H, B, CK; reflexivity).
   pose proof D as [wr CR RD R X Wr SO Se]. destruct (direct_target _ w u q q' S R C) as (v & T & E & Vu). destruct (same_ident _ _ _ _ _ I E) as [J _].
-  exists (fun _ => mkLink ch (ser q) (concat (map rser (ls ++ [wr])))), v, (cert_step ag true). split; [reflexivity|]. constructor; cbn [ln_channel ln_up ln_down].
+  exists (fun _ => carries ch q (ls ++ [wr])), v, (cert_step ag true). split; [reflexivity|]. constructor; [constructor|..]; cbn [carries ln_channel ln_up ln_down].
   - exact (ident_origin u i I).
   - exact Ag.
   - unfold Opened. rewrite H. exact Op.
   - intros _. split; [congruence|]. split; [apply (cert_step_ok lv ag (Acceptable W ch (i_origin i)) true); intros _; exists x; split; [exact CK|left; exact VV]|reflexivity].
+  - exact CR.
+  - exact S.
   - reflexivity.
+  - destruct (RD []) as (d & RR). rewrite app_nil_r in RR. exists d. exact RR.
   - apply RO_serve; [exact T|exact J|split; [exact (http_uri_weaken v Vu)|auto]|exact (ends_agree W sv ch _ Ve K)|exact V].
+  - apply AN_serve. exact X.
   - exists wr. auto.
-  - exact D.
+  - intros eof. destruct (Se eof []) as (e & Y). rewrite app_nil_r in Y. exists e. exact Y.
+Qed.
+
+(** And a request that is refused is answered: whatever the status a
+    server may refuse it with, if no field is required with it, there is
+    a trip that ends so. *)
+Definition refusal (m : bytes) (st : nat) : resp := mkResp st [] (if bodiless m st then [] else note).
+Theorem refused_trip {Id : Type} (net0 : link) (k : Id) (W : world Addr Cert) sv ag stp lv c p rp s w u o q q' st s' :
+  let net := fun _ : Id => carries (ln_channel net0) q [write (req_method q') (refusal (req_method q') st)] in
+  AskedOn net k W sv ag stp lv c p w u o q q' (VReject st) -> In st [400; 403; 421] -> a_kind A <> KProxy -> a_side A q' s s' ->
+  exists seen, TripOn net k W sv ag stp lv c p rp s w u o q q' (VReject st) [] s' (refusal (req_method q') st) seen.
+Proof.
+  intros net As I KP Sd. set (r := refusal (req_method q') st) in *.
+  assert (RG : 400 <= st < 500) by (cbn in I; lia).
+  assert (NT : tunnel (req_method q') st = false) by (unfold tunnel; replace (st <? 300) with false by (symmetry; apply Nat.ltb_ge; lia); replace (st =? 101) with false by (symmetry; apply Nat.eqb_neq; lia); rewrite andb_false_r; reflexivity).
+  assert (EF : ErrorFields lv (refusal_facts st s q') r) by (cbn in I; repeat (destruct I as [<-|I]; [apply plain_fields; [reflexivity|discriminate]|]); destruct I).
+  assert (Fr : Framed (req_method q') r).
+  { apply framed_bare; [reflexivity|reflexivity|]. cbn [r refusal status rbody]. intros [B|B]; [rewrite B; reflexivity|lia]. }
+  assert (EO : ErrorOk lv (refusal_facts st s q') q' r).
+  { split; [cbn; lia|]. split; [|split; [exact EF|]].
+    - change (status r) with st. cbn in I. repeat (destruct I as [<-|I]; [cbn; first [right; reflexivity|split; [right; reflexivity|exact KP]]|]). destruct I.
+    - intros _ NH. cbn [r refusal rbody]. replace (bodiless (req_method q') st) with false; [discriminate|]. symmetry. unfold bodiless. rewrite NT. unfold no_body.
+      replace (bytes_eqb (req_method q') s_HEAD) with false by (symmetry; apply not_true_iff_false; intros E; apply bytes_eqb_eq in E; exact (NH E)).
+      cbn in I. repeat (destruct I as [<-|I]; [reflexivity|]). destruct I. }
+  assert (OK : server_ok q' ([] ++ [write (req_method q') r]) = true).
+  { apply single_ok; [|cbn; lia]. apply write_one_ok; [exact Fr|cbn; lia|exact (proj1 EF)|]. constructor; try reflexivity; left; reflexivity. }
+  pose proof As as [_ _ _ _ C _ U R _]. rewrite U in R. destruct (server_reads_sim _ _ _ (client_ok_ser _ (proj1 C)) R) as [_ Q].
+  destruct (server_seen rp q q' _ Q OK) as (seen & V & _). exists seen. constructor; [exact As|constructor; [split; [reflexivity|split; [exact EO|exact Fr]]|exact Sd]| |].
+  - exists (write (req_method q') r). split; [apply write_writes|]. split; [exact OK|reflexivity].
+  - intros eof. destruct (V eof []) as (e & Y). rewrite app_nil_r in Y. exists e. exact Y.
 Qed.
 End Trip.
 
