@@ -99,7 +99,7 @@
 - **语义对应（SC-II）**：可构造子域上的结论分写方范围：合规写方（`qw_ok_ctl`）上正向蕴含已证，MDEV 上逆向的系统级结论见 SC-III；写方不限时 `SD_pair` 是否推出 SD 1.0 未定（桥接条件失败、反例未构造，SC-O7）。关闭感知观察 `SCSub.pim` 是对照映射，不替换 π。`NoExcess` 只覆盖请求条数，不保证来源完整性，不覆盖越界、合并与内容；L2-1 有系统级 `¬NoExcess`，其余三项只在 SC-III 推广后的 `NoExcessM` 上、对只含那一条连接的类成立。见 [`sc-ii-v1.md`](sc-ii-v1.md) 第 13 节。
 
 <!-- entry limitations-scope 3502 -->
-- **语义对应（SC-III）**：合规 MDEV 上逆向不成立由一个具体系统给出，不是对每个写方类与偏差的结论；写方不限时 `SD_pair` 是否推出 SD 1.0 仍未定（SC-O7，暂缓）。`Exact` 不推出 SD 1.0 只在 hop 级有见证。关闭感知观察只证明了单侧保守，且只表达「完整读取之后关闭」，对真实关闭行为的忠实性未验证（SC-O6）。`RequestIntegrity` 只在 PAIR（策略为方法、目标、正文相等，不含头字段）与 MH2（`req_sim`）上实例化，MBRW、MTIME 未做（SC-O10）。L2-4 的计数结论固定了 nginx 读方限值，该参数在 TD 中登记为 OPEN。计数性质不适用于没有写方参考数的成员（MRFC、MPS、MRESP），MT1、MTDB、MTDA 未审查（SC-O11）；HO-1、HO-3、HO-5 未做。见 [`sc-iii-v1.md`](sc-iii-v1.md) 第 11 节。
+- **语义对应（SC-III）**：合规 MDEV 上逆向不成立由一个具体系统给出，不是对每个写方类与偏差的结论；写方不限时 `SD_pair` 是否推出 SD 1.0 仍未定（SC-O7，暂缓）。`Exact` 不推出 SD 1.0 只在 hop 级有见证。关闭感知观察只证明了单侧保守，且只表达「完整读取之后关闭」，对真实关闭行为的忠实性未验证（SC-O6）。`RequestIntegrity` 只在 PAIR（策略为方法、目标、正文相等，不含头字段）与 MH2（`req_sim`）上实例化，MBRW、MTIME 未做（SC-O10）。L2-4 的计数结论固定了 nginx 读方限值，该参数在 TD 中登记为 OPEN。这些性质都不排除写方报文未被读取或被整条丢弃（送达完整性，SC-O13）。计数性质不适用于没有写方参考数的成员（MRFC、MPS、MRESP），MT1、MTDB、MTDA 未审查（SC-O11）；HO-1、HO-3、HO-5 未做。见 [`sc-iii-v1.md`](sc-iii-v1.md) 第 11 节。
 
 <!-- entry architecture-graph 2600 -->
     SC["语义对应 SC<br/>SD_pair ⇄ SD 1.0、HS 复用"] -->|已证：sdpair_sd10_incomparable、core_both、sc01_iff、mdev_pair_sd10、common_necessary| H
