@@ -421,6 +421,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 17. [`iv-iv.md`](iv-iv.md)：在自己的研究中使用 nginx 或 HAProxy 的实现语义时，先读 IV157 与 IV158，再看例子 `implementations/interfaces/IVBoth.v`。
 18. [`iv-v-a.md`](iv-v-a.md)：需要“每次接受都消费输入”或“同一条流只有一个接受结果”时，从 IV165 与 IV170 的引用清单开始。
 19. [`iv-v-b.md`](iv-v-b.md)：需要“nginx 写给上游的字节怎样分段”时，先看三个时点与 IV172 的前提，再看 IV180 的引用清单。
+20. [`iv-vi-a.md`](iv-vi-a.md)：需要“nginx 读到的就是 HTTP 规定的那个请求”时，先看开头的义务表与 IV188 的方向，再看引用清单。对应的文件是 `implementations/conformance/NgxHF.v`。
 
 ### HTTP 标准安全性 HS
 
@@ -459,6 +460,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 4. [`hf-i-d-v1.md`](hf-i-d-v1.md)：HF-I-D 报告，第 7 节是 HF-I 的逐项归属。先读 `theories/HFProxy.v` 的 `FwdReq` 与 `FwdResp`，再读 `theories/HFReceive.v` 的 `Direct` 与 `theories/HFRelay.v` 的 `Relay`，最后读 `theories/HFAgent.v` 的 `Redirects` 与 `Recovers`。
 5. [`hf-ii-a-v1.md`](hf-ii-a-v1.md)：HF-II-A 报告。先读 `theories/HFOrigin.v` 的 `ident_of` 与 `Equivalent`，再读 `theories/HFTargetUri.v` 的 `target_of` 与 `Sends`，然后读 `theories/HFAuthority.v` 的 `Authoritative` 与 `RouteOk`，最后读 `theories/HFRouted.v`。
 6. [`hf-ii-b-v1.md`](hf-ii-b-v1.md)：HF-II-B 报告。先读 `theories/HFField.v` 的 `std`、`Takes` 与 `Combines`，再读 `theories/HFMessage.v` 的 `message` 与 `Means`，然后读 `theories/HFTrailer.v` 的 `TrailerGen` 与 `TrailerUse`，最后读 `theories/HFGenerate.v` 的 `generated_relay`。
+7. [`hf-ii-c-v1.md`](hf-ii-c-v1.md)：HF-II-C 报告。先读 `theories/HFMedia.v` 的 `MediaText` 与 `SameMedia`，再读 `theories/HFRepr.v` 的 `Applied` 与 `ContentFor`，然后读 `theories/HFMultipart.v` 的 `MultiBody` 与 `PartText`，最后读 `theories/HFValidator.v` 的 `TagsMarked` 与 `rep_arrives`。
+8. [`hf-ii-d-v1.md`](hf-ii-d-v1.md)：HF-II-D 报告，第 2 节回答合法性、充分性与可组合性三问。先读 `theories/HFAuth.v` 的 `Group` 与 `Challenges`，再读 `theories/HFAccess.v` 的 `guard`、`Challenged`、`AuthExchange` 与 `Answered`，然后读 `theories/HFRequestFields.v` 的 `RequestContext`，最后读 `theories/HFResponseFields.v` 的 `ResponseContext`。
 
 1. [`sd-ii-a-v1.md`](sd-ii-a-v1.md)：SD-II-A 报告。第 0 节回答六个问题，第 2 节是 54 个单元的总表，第 4 节是 SD 1.0 的覆盖、缺口的证据等级与定义层面的覆盖，第 5 节是已有性质，第 6 节是正常行为的自由度，第 7 节是安全要求的维度，第 8 节是观察局限。逐单元的登记在 `evidence/sd-ii/coverage.json`。
 2. [`sd-ii-b-v1.md`](sd-ii-b-v1.md)：SD-II-B 报告。第 1 节是规范依据，第 3 节是 R3 的规约，第 4 节是与 `RequestIntegrity` 的差异，第 5 节是 R7，第 6 节是逐单元适用性。
@@ -467,6 +470,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 5. [`sd-ii-e-v1.md`](sd-ii-e-v1.md)：SD-II-E 报告。第 0 节回答“SD 1.0 违反能让人确信什么”，第 2 节是内容层面的独立保证，第 3 节是三种读法与 `ConsHonest` 下的条件性结论，第 5 节是命题 C，第 7 节是 SD250 裁决与 SD 1.0 的使用规则。定理从 `theories/SSOrigin.v` 的 `cons_sound` 读起，再读三个见证。
 6. [`sd-ii-f-v1.md`](sd-ii-f-v1.md)：SD-II-F 报告。第 0 节是命题 D 与 E 的回答，第 1 节是事件来源，第 3 节是消费与处理，第 4 节是有效授权。定理从 `theories/SFOrigin.v` 的 `hidden_not_origin`、`cons_origin` 读起，再读 `theories/SFAuth.v` 的 `auth_not_gated`。
 7. [`sd-ii-g-v1.md`](sd-ii-g-v1.md)：SD-II-G 报告（第二轮整改稿）。第 6 节是 SD275 的裁决，第 0 节是结论，第 1 节是 `DecPreserve` 与 `AuthOK`，第 3 节是情形 A/B/C 的对照，第 5 节是 HTTP 见证的可达性。定理从 `theories/SGSem.v` 的 `http_pct_kept`、`pinned_auth_violation`、`live_backed` 读起。
+8. [`sd-ii-h-v1.md`](sd-ii-h-v1.md)：SD-II-H 报告（首轮整改稿）。第 6 节是 SD285 的裁决，第 0 节是结论，第 3 节是已有见证在三种授权关系下的对照表。定理从 `theories/SHAuth.v` 的 `backed_three`、`live_deleg`、`renews_coarser` 读起。
 <!-- END entry guide-paths -->
 
 

@@ -54,7 +54,7 @@ flowchart TD
     A -->|复用：Allowed、req_unique、qser_roundtrip| HS
     SC["语义对应 SC<br/>SD_pair ⇄ SD 1.0、HS 复用"] -->|已证：sdpair_sd10_incomparable、core_both、sc01_iff、mdev_pair_sd10、common_necessary| H
     HS -->|复用：hs_proto_no（sc07_cover、sc07_transfer）| SC
-    HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§7、§9、§13–§15）"]
+    HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§11、§13–§15）"]
 <!-- END entry architecture-graph -->
 ```
 
@@ -256,6 +256,7 @@ flowchart TD
 | nginx 的请求行与头部循环的 VST 合同 → 调用者 `CStep` → 从字节流开始的运行 `WRun`（IV-II-C2-B） | 前一步已证（只含这两个循环，处理函数的回答是前提）；后一步已证（完整运行，条件性） | `SemCaller.line_steps`、`SemCaller.head_steps`；`IVNgxCallerRun.caller_refines`、`SemCaller.caller_refines_c` | 头部循环之后的顺序靠阅读，见 [`iv-v9.md`](iv-v9.md) |
 | nginx 两个循环的 VST 合同 → `WRun`，合成一条定理（IV-II-FINAL） | 已证（条件性；到头部循环结束为止） | `SemCaller.contracts_refine`、`SemCaller.line_sure`、`SemCaller.loop_order`、`SemCaller.handled_lines` | 前提为两个合同的连接 `HRel`、处理函数的回答 `Handled`、散列表内容与配置，见 [`iv-final.md`](iv-final.md#iv-f22) |
 | HAProxy 的 C 函数 → 实现语义 → 手写模型 `hap_req`（IV-III-A） | 部分已证：四个 C 函数到接口；阶段运行到 `hap_req`（头部与 trailer 取手写模型）；头部的 C 证明到阶段，含内存中的字段（IV-III-B1、C1，有条件）；头部的续读到运行，从标签机开始（IV-III-C1）；正文的 C 证明到运行（IV-III-B2，有条件）；调用者到请求（IV-III-C2，从 `DStep` 开始；C 循环就是 `DStep` 靠阅读） | `Verif_line.line_post_ret`、`Verif_clen.clen_post_ret`、`HapObs.hrun_result`、`MachStage.body_head`、`MachStage.mach_ok`、`MachBuf.head_return`、`MachInc.mach_inc_ok`、`HapIncObs.inc_run`、`Verif_data.body_parse_msg_data`、`BodyObs.data_run`、`DemuxObs.demux_body_step`、`HapDemuxSem.demux_sem`、`HapFinal.reports_buffer`、`IVHapCand.run_hap_req` | 第一段在 Rocq 9.1.1 中，只有 VST 的公理；缺口见 [`iv-hap-final.md`](iv-hap-final.md#iv144) |
+| nginx 与 HAProxy 的实现语义 → HF 的请求与抽象消息（IV-VI-A） | nginx 已证（以单次调用的合同为条件）；HAProxy 有条件，头部阶段的读法是前提。都只到单个请求，只有一个方向 | `NgxHF.request_same`、`NgxHF.message_same`、`HapHF.hap_same`、`HapHF.hap_message` | 单独的一层，两边都不加载它，见 [`iv-vi-a.md`](iv-vi-a.md) |
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
 | RFC 文法（字节层规范发送方与接收方义务）→ SD 1.0 边界（HS-II-B） | 已证（H1-v3 域）：`HSSpec.spec_sends_covered`、`HSSpec.spec_end_framed`、`HSSpec.spec_end`、`HSSpec.hs_reduction_reader`、`HSSpec.hs_h1v3_no` | `theories/HSSpec.v` | 文法与 RFC ABNF 的对应（HS-O6） |
 | 字节层接收方义务 ⇄ RFC 读方关系 `Allowed`（HS-II-C） | 已证（合规域）：`HSRecv.frames_end`、`HSRecv.frames_on_iff`、`HSRecv.be_spec_frames`、`HSRecv.hs_h1v4_no` | `theories/HSRecv.v` | 执行步骤（HS-O3）、带状态读方与 π（HS-O5） |
@@ -288,12 +289,15 @@ flowchart TD
 | 内容保证 → 事件来源、R6 → 有效授权（SD-II-F） | 两个方向都不成立（`SFOrigin.content_not_origin`、`SFAuth.auth_not_gated`），各有条件性的正面结论（`SFOrigin.cons_origin`、`SFAuth.gated_auth`）；事件来源无条件推出 SD 1.0（`SFOrigin.origin_sd10`） | `theories/SFOrigin.v`、`theories/SFAuth.v`、`evidence/sd-ii-f/` | 完整处理来源（提前响应与应用层使用的字节）、R3 的违反可靠性（SD-II-G） |
 | SD 1.0 ↔ 字节消费来源（SD-II-F） | 已证，双向：`ConsumptionOrigin`（单一来源、来源单射）当且仅当 SD 1.0 且没有空读取（`SFOrigin.consumption_iff`），任意后端；所以非空读取下 SD 1.0 恰好刻画相继读取的消费来源的单一性与排他性 | `theories/SFOrigin.v`、`evidence/sd-ii-f/` | 消费区间由读取器报告的长度重建；与真实字节的对应需要剩余部分是输入后缀 |
 | R3 语义条款违反 → 检查输入保持 → 授权保证（SD-II-G） | 两步都不成立：`R3sem` 违反而 `DecPreserve` 成立（`SGSem.sem_not_needed`）；`DecPreserve` 违反而 `AuthOK` 成立（`SGSem.http_pct_kept`）。¬`R3dec_live` 在抽象执行上也不推出 ¬`AuthOK`（`SGSem.backed_nontrivial`，联合执行上开放）。条件性成立：`R3int`、固定身份守卫、守卫接受全部被授权对象、存在检查记录、对象是有效的被处理对象且有相应授权义务、差异在依赖集合内时，`DecPreserve` 违反推出 `AuthOK` 违反（`SGSem.pinned_auth_violation`）；`R3dec_live` 配合覆盖与守卫可靠推出 `AuthOK`（`SGSem.live_backed`、`SGSem.backed_auth`） | `theories/SGSem.v`、`evidence/sd-ii-g/` | 哪些 HTTP 对象需要身份保持、哪个组件的授权使最终处理合法、HTTP 可达性 |
+| 决定失效 → 授权失效，按授权关系（SD-II-H） | 独立授权下不成立（`SHAuth.backed_three`）；累积授权下限制完备时成立（`SHAuth.lost_cum_violation`）；委托授权下在没有委托时成立（`SHAuth.lost_del_violation`）；`R3dec_live` 推出按重新检查读的委托授权（`SHAuth.live_deleg`），`p_renews` 比逐对委托粗（`SHAuth.renews_coarser`） | `theories/SHAuth.v`、`evidence/sd-ii-h/` | 有语义改写的联合运行、委托授权的语义可靠性、资源身份与响应归属 |
 | RFC 层的条件、范围、生成函数 ⇄ HF 规范关系（HF-I-A） | 已证：参考算法可靠（`HFProcessing.exec_sound`）；条件裁决双向对应（`HFConditional.prec_should_iff`）；`Conditional`、`CacheMore` 的入口一致（`HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound`） | `theories/HFConditional.v`、`theories/HFProcessing.v` | 存储的 206（HF-IV） |
 | HF 方法与状态码语义 → HF 规范关系（HF-I-B） | 已证：由方法语义构造的上下文良构（`HFExchange.method_ctx_wf`）；允许的结果都能实现（`HFExchange.processing_realized`） | `theories/HFStatus.v`、`theories/HFMethod.v`、`theories/HFExchange.v` | 缓存与代理的状态变化 |
 | HF 请求生成 → HF 规范关系（HF-I-C） | 已证：可以发送的请求都能被读懂并得到允许的回答（`HFTurn.turn_nonempty`）；幂等请求的重试与执行一次相同（`HFClient.retry_as_asked`） | `theories/HFClient.v`、`theories/HFTarget.v`、`theories/HFTurn.v` | 经代理转发的往返见下一行 |
 | HF 转发与接收 → HF 规范关系（HF-I-D） | 已证：直接往返与经一个代理的往返都把源服务器的回答送到客户端（`HFReceive.direct_sees`、`HFRelay.relay_sees`）；转发保留条件字段（`HFProxy.fwd_keeps_conditions`） | `theories/HFProxy.v`、`theories/HFReceive.v`、`theories/HFRelay.v`、`theories/HFTrip.v` | 连接复用与流式传输（HF-III） |
 | HF 目标确定 ⇄ `Spec` 的 authority，→ HF 往返（HF-II-A） | 已证：与 `Spec.effective_authority` 一致（`HFTargetUri.effective_agrees`）；目标在直接往返与代理链上不变（`HFRouted.direct_target`、`HFRouted.chain_target`） | `theories/HFResource.v`、`theories/HFOrigin.v`、`theories/HFTargetUri.v`、`theories/HFRouted.v` | http(s) 以外的 scheme：`Spec` 退回 Host，见 HF-D7 |
 | HF 字段与消息语义 → HF 往返（HF-II-B） | 已证：HTTP/1.1 读取器符合字段值的规范关系（`HFField.line_takes`）；请求的含义在读取与转发后保持（`HFMessage.sent_reads`、`HFMessage.forward_means`）；Date 与重复规则接入完整往返（`HFGenerate.generated_relay`） | `theories/HFSyntax.v`、`theories/HFField.v`、`theories/HFMessage.v`、`theories/HFExact.v`、`theories/HFVersion.v`、`theories/HFTrailer.v`、`theories/HFGenerate.v` | trailer 与 chunked 的组合（HF-III） |
+| HF 表示语义 → HF 处理与往返（HF-II-C） | 已证：206 的生成与读取使用同一个 multipart 关系（`HFReceive.gen206_read`、`HFReceive.gen206_only`）；合并部分响应的前提由强标签的规则推出（`HFValidator.parts_same`）；表示在直接往返中保持（`HFValidator.rep_arrives`） | `theories/HFMedia.v`、`theories/HFMultipart.v`、`theories/HFRepr.v`、`theories/HFValidator.v` | 内容协商（HF-II） |
+| HF 上下文字段与认证 → HF 处理与往返（HF-II-D） | 已证：任何抽象应用可以加上认证检查并保持已有的回答（`HFAccess.guard_open`），并由 `AuthExchange` 强制拒绝（`HFAccess.auth_refused`）；凭据经直接往返与一个代理送达（`HFAccess.auth_direct`、`HFAccess.auth_relay`）；重定向时凭据不沿用（`HFAccess.redirect_creds`） | `theories/HFAuth.v`、`theories/HFAccess.v`、`theories/HFRequestFields.v`、`theories/HFResponseFields.v` | Expect 的时序（HF-III） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

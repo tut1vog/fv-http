@@ -15,7 +15,8 @@
 
 From Stdlib Require Import List Bool Arith Lia Sorted.
 From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Cache CacheMore Origin AuditFixes
-  HFContext HFStatus HFConditional.
+  HFContext HFStatus HFConditional HFMedia.
+From FvHttp Require Export HFMultipart.
 Import ListNotations.
 
 (** ** Reading the Range field (HF06, §14.1, §14.2) *)
@@ -131,24 +132,6 @@ Definition Gen304 (lv : level) (x : ctx) (q : request) (base r : resp) : Prop :=
 Definition ctype_of (b : resp) : option bytes :=
   match field_values s_content_type (rfields b) with [t] => Some t | _ => None end.
 
-(** §15.3.7.2, §14.6, RFC 2046 §5.1.1: the boundary is 1 to 70 characters
-    from a small set (here those that need no quotes), and the delimiter
-    line it makes occurs in no part, header fields included. *)
-Definition bchars : bytes := bytes_of (seq 48 10 ++ seq 65 26 ++ seq 97 26 ++ [39;43;45;46;95]).
-Definition bchar (b : byte) : bool := existsb (byte_eqb b) bchars.
-Fixpoint starts (w u : bytes) : bool :=
-  match w, u with
-  | [], _ => true
-  | a :: w', b :: u' => byte_eqb a b && starts w' u'
-  | _, [] => false
-  end.
-Fixpoint occurs (w u : bytes) : bool := starts w u || match u with [] => false | _ :: u' => occurs w u' end.
-Definition delimiter (bnd : bytes) : bytes := crlf ++ [x2d; x2d] ++ bnd.
-Definition part_text (fs : list field) (d : bytes) : bytes := crlf ++ render_fields fs ++ crlf ++ d.
-Definition boundary_ok (bnd : bytes) (ct : option bytes) (data : bytes) (parts : list (nat * nat)) : bool :=
-  forallb bchar bnd && (1 <=? length bnd) && (length bnd <=? 70) &&
-  forallb (fun p => negb (occurs (delimiter bnd) (part_text (part_fields ct (length data) p) (partial_body data p)))) parts.
-
 (** Whether there is one can be decided: there are finitely many.  This is
     for the proofs only; nobody searches 70 octets this way. *)
 Fixpoint words (n : nat) : list bytes :=
@@ -164,7 +147,7 @@ Proof.
   destruct (existsb (fun b => boundary_ok b ct data parts) (flat_map words (seq 0 71))) eqn:E.
   - left. apply existsb_exists in E as (b & _ & E). exists b. exact E.
   - right. intros b. apply not_true_iff_false. intros K. apply not_true_iff_false in E. apply E. apply existsb_exists. exists b.
-    split; [|exact K]. unfold boundary_ok in K. rewrite !andb_true_iff in K. destruct K as [[[K1 _] K3] _]. apply Nat.leb_le in K3.
+    split; [|exact K]. unfold boundary_ok in K. rewrite !andb_true_iff in K. destruct K as [[[[K1 _] K3] _] _]. apply Nat.leb_le in K3.
     apply in_flat_map. exists (length b). split; [apply in_seq; split; [apply Nat.le_0_l|apply Nat.lt_succ_r; exact K3]|exact (words_all b K1)].
 Qed.
 
@@ -182,19 +165,18 @@ Definition Gen206 (lv : level) (x : ctx) (q : request) (l : list rspec) (base : 
    field_values s_content_length (rfields r) = [dec (length (rbody r))]) /\
   if multi then
     field_values s_content_range (rfields r) = [] /\
-    exists bnd ct, field_values s_content_type (rfields r) = [s_multipart ++ bnd] /\
-      rbody r = multipart_body bnd ct (x_data x) parts /\ boundary_ok bnd ct (x_data x) parts = true /\ (lv = Should -> ct = ctype_of base)
+    exists v m bnd ts, field_values s_content_type (rfields r) = [v] /\ MediaText m v /\ ByteRanges m bnd /\
+      MultiBody true bnd ts (rbody r) /\ Apart bnd ts /\ Forall2 (PartFor lv (field_values s_content_type (rfields base)) (x_data x)) parts ts
   else
     exists a z, parts = [(a, z)] /\ rbody r = partial_body (x_data x) (a, z) /\
-      (field_values s_content_range (rfields r) = [content_range (CRSat a z len)] \/
-       (lv <> Should /\ field_values s_content_range (rfields r) = [content_range (CRSatU a z)])) /\
-      (~ present s_if_range q -> field_values s_content_type (rfields r) = field_values s_content_type (rfields base)) /\
+      RangeField lv len (a, z) (field_values s_content_range (rfields r)) /\
+      (~ present s_if_range q -> SameType std_ci (field_values s_content_type (rfields r)) (field_values s_content_type (rfields base))) /\
       (lv = Should -> present s_if_range q -> field_values s_content_type (rfields r) = []).
 
 Definition Gen416 (lv : level) (x : ctx) (R : reading) (r : resp) : Prop :=
   status r = 416 /\
   (lv = Should -> forall l, R = RdBytes l ->
-     field_values s_content_range (rfields r) = [content_range (CRUnsat (length (x_data x)))]).
+     exists v, field_values s_content_range (rfields r) = [v] /\ RangeText (CRUnsat (length (x_data x))) v).
 
 (** ** Forwarding (§13.2.1, §14.2, RFC 9111 §4.3.2)
 
@@ -311,9 +293,10 @@ Proof.
   intros O. destruct (obeys_facts a b O) as (_ & F2 & F). unfold Gen206.
   intros (H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11).
   repeat (split; [solve [assumption|auto]|]). destruct multi.
-  - destruct H11 as (A & bnd & ct & B & C & BO & D). split; [exact A|]. exists bnd, ct. auto 7.
+  - destruct H11 as (A & v & m & bnd & ts & C1 & C2 & C3 & C4 & C5 & C6). split; [exact A|]. exists v, m, bnd, ts. repeat (split; [assumption|]).
+    clear -O C6. induction C6 as [|p t parts ts P _ IH]; constructor; [exact (part_for_obeys a b _ _ p t O P)|exact IH].
   - destruct H11 as (p & z & A & B & C & D & E). exists p, z.
-    repeat (split; [assumption|]). split; [tauto|]. split; [exact D|auto].
+    repeat (split; [assumption|]). split; [exact (range_field_obeys a b _ _ _ O C)|]. split; [exact D|auto].
 Qed.
 
 Theorem processing_obeys a b x q o : obeys a b -> Processing a x q o -> Processing b x q o.
@@ -537,7 +520,7 @@ Proof.
   { destruct (satisfiable len l) as [|r [|r' rs]]; [congruence| |]; cbn [resp_206_parts] in E; injection E as <- <-;
       rewrite !Cache.field_values_app, base_206_stripped by reflexivity; [destruct ct|]; reflexivity. }
   split; [left; exact CL|].
-  destruct (satisfiable len l) as [|[a z] [|r' rs]]; [congruence| |].
+  destruct (satisfiable len l) as [|[a z] [|r' rs]] eqn:SAT; [congruence| |].
   - cbn [length Nat.eqb negb]. exists a, z. cbn [resp_206_parts] in E. injection E as <- <-.
     split; [reflexivity|]. split; [reflexivity|].
     assert (CT : field_values s_content_type (base_206 ir (rfields b) ++
@@ -545,17 +528,21 @@ Proof.
         [(s_Content_Range, content_range (CRSat a z (length (x_data x))))]) = match ct with Some t => [t] | None => [] end).
     { rewrite !Cache.field_values_app, base_206_stripped, ctype_line by reflexivity.
       rewrite field_values_one_other by reflexivity. rewrite app_nil_r. reflexivity. }
-    split; [left|split].
+    split; [eexists; split; [|left; apply range_printed]|split].
     + cbn [fst snd]. rewrite !Cache.field_values_app, base_206_stripped by reflexivity.
       rewrite (one_field_same s_Content_Range) by reflexivity. destruct ct; reflexivity.
-    + intros H. refine (eq_trans CT _). rewrite (Hc1 (or_introl H)). unfold ctype_of.
+    + intros H. left. refine (eq_trans CT _). rewrite (Hc1 (or_introl H)). unfold ctype_of.
       destruct (field_values s_content_type (rfields b)) as [|t0 [|]]; [reflexivity|reflexivity|cbn in Hct; lia].
     + intros L H. refine (eq_trans CT _). rewrite (Hc2 L H eq_refl). reflexivity.
   - cbn [length Nat.eqb negb]. cbn [resp_206_parts] in E. injection E as <- <-. split.
     + rewrite Cache.field_values_app, base_206_stripped by reflexivity. reflexivity.
-    + exists bnd, ct. split; [|split; [reflexivity|split; [apply HB; cbn; lia|]]].
-      * rewrite Cache.field_values_app, base_206_stripped by reflexivity. apply one_field_same. reflexivity.
-      * intros _. apply Hc1. right. cbn. lia.
+    + set (ps := (a, z) :: r' :: rs) in *. assert (N1 : length ps <> 1) by (unfold ps; cbn; lia). specialize (HB N1).
+      assert (N0 : ps <> []) by (unfold ps; discriminate). destruct (boundary_facts _ _ _ _ HB) as (PB & _ & NB & _ & TK). destruct (multi_printed bnd ct (x_data x) ps HB N0) as [MB AP].
+      destruct (multipart_type bnd NB PB) as [MT BR]. exists (s_multipart ++ bnd), (multi_media bnd), bnd, (map (fun p => part_text (part_fields ct len p) (partial_body (x_data x) p)) ps).
+      split; [rewrite Cache.field_values_app, base_206_stripped by reflexivity; apply one_field_same; reflexivity|]. split; [exact MT|]. split; [exact BR|]. split; [exact MB|]. split; [exact AP|].
+      assert (CV : field_values s_content_type (rfields b) = match ct with Some t0 => [t0] | None => [] end).
+      { rewrite (Hc1 (or_intror N1)). unfold ctype_of. destruct (field_values s_content_type (rfields b)) as [|t0 [|]]; [reflexivity|reflexivity|cbn in Hct; lia]. }
+      rewrite CV. apply parts_printed; [exact TK|]. pose proof (satisfiable_parts (x_gap x) len l) as SP1. rewrite SAT in SP1. eapply Forall_impl; [|exact SP1]. intros p H. apply H.
 Qed.
 
 (** ** A reference algorithm (HF09) *)
@@ -613,7 +600,7 @@ Proof.
 Qed.
 
 Lemma unsat_416 lv x R b : Gen416 lv x R (mkResp 416 (unsat_fields (length (x_data x))) b).
-Proof. split; [reflexivity|]. intros _ l _. cbn [rfields unsat_fields]. apply one_field_same. reflexivity. Qed.
+Proof. split; [reflexivity|]. intros _ l _. exists (content_range (CRUnsat (length (x_data x)))). split; [apply one_field_same; reflexivity|apply range_printed]. Qed.
 
 Lemma dec_cl_ok fs b : field_values s_content_length fs = [dec (length b)] -> cl_ok fs b = true.
 Proof.

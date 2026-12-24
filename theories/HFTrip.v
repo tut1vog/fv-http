@@ -29,62 +29,6 @@ Qed.
 Lemma wire_options r : Wire r -> conn_options (rfields r) = [].
 Proof. intros (_ & _ & W & _). unfold conn_options. rewrite W by (cbn; auto 6). reflexivity. Qed.
 
-(** Two words with a space between are a field value. *)
-Lemma two_words u c d v : Forall (fun b => visible b = true) (u ++ [c]) -> Forall (fun b => visible b = true) (d :: v) ->
-  matchb field_line_rest (u ++ c :: SP :: d :: v) = true /\ trim (u ++ c :: SP :: d :: v) = u ++ c :: SP :: d :: v.
-Proof.
-  intros U V. apply Forall_app in U as [U C]. inversion C as [|? ? C' _]; subst. clear C. inversion V as [|? ? D V']; subst.
-  assert (VC : forall b, visible b = true -> matches field_vchar [b]) by (intros b X; apply andb_true_iff in X as [X _]; apply matchb_spec; exact X).
-  assert (NS : forall b, visible b = true -> is_sp_htab b = false) by (intros b X; apply andb_true_iff in X as [_ X]; apply negb_true_iff in X; exact X).
-  assert (ST : forall w t, Forall (fun b => visible b = true) w -> matches (RStar field_content) t -> matches (RStar field_content) (w ++ t)).
-  { intros w t W T. induction W as [|b w X _ IH]; [exact T|]. change ((b :: w) ++ t) with ([b] ++ (w ++ t)). apply MStarCons; [|exact IH].
-    rewrite <- (app_nil_r [b]). apply MSeq; [exact (VC b X)|]. apply MAltR. constructor. }
-  split.
-  - apply matchb_spec. set (w := u ++ c :: SP :: d :: v). change w with ([] ++ w). apply MSeq; [apply MStarNil|]. rewrite <- (app_nil_r w).
-    apply MSeq; [|apply MStarNil]. unfold w. apply ST; [exact U|]. change (c :: SP :: d :: v) with ([c; SP; d] ++ v). apply MStarCons.
-    + change [c; SP; d] with ([c] ++ ([SP] ++ [d])). apply MSeq; [exact (VC c C')|]. apply MAltL. apply MSeq; [|exact (VC d D)].
-      apply matchb_spec. reflexivity.
-    + rewrite <- (app_nil_r v). apply ST; [exact V'|apply MStarNil].
-  - assert (LT : forall b w, visible b = true -> ltrim (b :: w) = b :: w) by (intros b w X; cbn [ltrim]; rewrite (NS b X); reflexivity).
-    unfold trim, rtrim. replace (ltrim (u ++ c :: SP :: d :: v)) with (u ++ c :: SP :: d :: v).
-    2:{ symmetry. destruct U as [|b u X _]; apply LT; assumption. }
-    replace (ltrim (rev (u ++ c :: SP :: d :: v))) with (rev (u ++ c :: SP :: d :: v)); [apply rev_involutive|]. symmetry.
-    assert (LV : exists w e, d :: v = w ++ [e] /\ visible e = true).
-    { destruct (exists_last (l := d :: v) ltac:(discriminate)) as (w & e & E). exists w, e. split; [exact E|]. rewrite E in V. apply Forall_app in V as [_ V].
-      inversion V; assumption. }
-    destruct LV as (w & e & E & X). rewrite E. change (u ++ c :: SP :: w ++ [e]) with (u ++ (c :: SP :: w) ++ [e]). rewrite app_assoc, rev_app_distr. apply LT. exact X.
-Qed.
-
-Lemma dec_visible n : Forall (fun b => visible b = true) (dec n).
-Proof. exact (alpha_ok_sound visible content_length (dec n) ltac:(vm_compute; reflexivity) (proj1 (dec_ok n))). Qed.
-Lemma bchar_visible b : bchar b = true -> visible b = true.
-Proof. destruct b; vm_compute; intros H; first [reflexivity|discriminate H]. Qed.
-
-Ltac allvis := repeat match goal with
-  | |- Forall _ (dec _) => apply dec_visible
-  | |- Forall _ (_ ++ _) => apply Forall_app; split
-  | |- Forall _ (_ :: _) => apply Forall_cons; [reflexivity|]
-  | |- Forall _ [] => apply Forall_nil
-  end.
-Definition s_byte : bytes := removelast s_bytes.
-Lemma bytes_unit_ok d v : Forall (fun b => visible b = true) (d :: v) ->
-  matchb field_line_rest (s_bytes ++ SP :: d :: v) = true /\ trim (s_bytes ++ SP :: d :: v) = s_bytes ++ SP :: d :: v.
-Proof. intros V. change (s_bytes ++ SP :: d :: v) with (s_byte ++ x73 :: SP :: d :: v). apply two_words; [repeat (apply Forall_cons; [reflexivity|]); apply Forall_nil|exact V]. Qed.
-Lemma field_ok_value n v : matchb field_name n = true -> matchb field_line_rest v = true /\ trim v = v -> field_ok (n, v) = true.
-Proof. intros N [X Y]. unfold field_ok. cbn [fst snd]. rewrite N, X, Y. cbn [andb]. apply bytes_eqb_eq. reflexivity. Qed.
-
-Lemma dec_cons n : exists d v, dec n = d :: v.
-Proof.
-  destruct (dec n) as [|d v] eqn:E; [|eauto]. exfalso. pose proof (proj1 (dec_ok n)) as M. rewrite E in M. apply matchb_spec in M. discriminate M.
-Qed.
-Lemma content_range_ok c : (exists a z len, c = CRSat a z len) \/ (exists len, c = CRUnsat len) -> field_ok (s_Content_Range, content_range c) = true.
-Proof.
-  intros H. apply field_ok_value; [vm_compute; reflexivity|]. destruct H as [(a & z & len & ->)|(len & ->)]; cbn [content_range].
-  - destruct (dec_cons a) as (d & v & E). pose proof (dec_visible a) as V. rewrite E in *. cbn [List.app]. apply bytes_unit_ok.
-    change (d :: v ++ x2d :: dec z ++ x2f :: dec len) with ((d :: v) ++ x2d :: dec z ++ x2f :: dec len). apply Forall_app. split; [exact V|]. allvis.
-  - apply bytes_unit_ok. allvis.
-Qed.
-
 (** The type of a multipart answer, with its boundary. *)
 Lemma multipart_ok bnd : forallb bchar bnd = true -> field_ok (s_Content_Type, s_multipart ++ bnd) = true.
 Proof.
@@ -147,7 +91,7 @@ Proof.
     assert (U : Wire (unsat_resp x)) by (apply wire_content_range; [apply content_range_ok; right; eauto|discriminate]).
     destruct (x_bytes x); [|exists (unsat_resp x); auto]. destruct (range_decision _ _ _ _ _) as [|rs|]; [exists b; auto| |exists (unsat_resp x); auto].
     destruct (_ || boundary_ok _ _ _ _) eqn:B; [|exists b; auto]. eexists. split; [reflexivity|]. apply wire_206; [exact W|].
-    apply orb_true_iff in B as [B|B]; [rewrite B; reflexivity|]. unfold boundary_ok in B. rewrite !andb_true_iff in B. destruct B as [[[B _] _] _]. rewrite B. apply orb_true_r.
+    apply orb_true_iff in B as [B|B]; [rewrite B; reflexivity|]. unfold boundary_ok in B. rewrite !andb_true_iff in B. destruct B as [[[[B _] _] _] _]. rewrite B. apply orb_true_r.
   - eexists. split; [reflexivity|]. apply wire_status with (st := status b) (b := []); [|discriminate].
     apply wire_filter with (b := rbody b). destruct b; exact W.
   - eexists. split; [reflexivity|]. apply wire_none. discriminate.

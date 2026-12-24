@@ -1,0 +1,235 @@
+(** * IV184, IV189: one request that HAProxy completed, as an HF request
+
+    The same layer as [NgxHF], for HAProxy's semantics
+    ([HapFV.HapFinal]: runs of the demultiplexer, the request parsed, the
+    octets left).  The octets are those of HF, so there is no encoding.
+
+    - [hap_request] (IV184): the map: the start line, fields, data and
+      trailers as HAProxy stores them; the version's octets are split at
+      the dot;
+    - [hap_same]: HF reads [q], HAProxy completes a request: the same
+      method, target, version and content, the same Host, and the same
+      values of every field that HAProxy does not rewrite;
+    - [hap_message] (IV189): the abstract message;
+    - [hap_plain_same]: where HAProxy rewrites no field, the same HF
+      request; [hap_client_means]: and so the client's message.
+
+    One premise is not proved for HAProxy's code, and every theorem here
+    names it: [HeadRead], a header call that finishes reads the section as
+    [PCHapStage.head_dec] says (H8e, H8f in docs/pc-evidence.tsv).  The
+    trailer stage is not part of it: a request without Transfer-Encoding
+    never gets there ([head_kind]).  No axiom. *)
+From Stdlib Require Import List Bool Arith Lia NArith ZArith.
+From FvHttp Require Import Bytes Abnf Grammar Spec Deviation HapReqLine HapHeaders HapChunked HapReq FwdSer PCHapStage HapFull H1Ser SenderRules HFTargetUri HFRouted HFMessage.
+From HapFV Require HapOct HapChunk HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
+From FvHapBridge Require Import HapCandFns IVHapCand.
+Import HapOct HapChunk HapState HapObs HapInc HapDemux HapDemuxSem HapFinal ListNotations.
+
+(** ** The map (IV184) *)
+
+Definition hap_request (r : hreq) : request :=
+  let l := r_line r in mkRequest (hl_m l) (hl_u l) (version_of (hl_v l)) (r_hdrs r) (r_data r) (r_tlrs r).
+
+(** ** The premise *)
+
+(** The body stage that a finished section leads to.  Nothing is said of
+    the flags: the code sets more of them than the reference has. *)
+Definition kind_ok (k : bk) (st : hmst) (len : N) : Prop :=
+  match k with BNone => st = MDone | BLen m => st = MData /\ len = N.of_nat m | BChunk => st = MSize end.
+Definition HeadRead (T : hstages) : Prop := forall x n st fl len l hs, st_head T x (HrDone n st fl len l hs) ->
+  exists t k z, head_dec x = HdDone t k z /\ n = length x - length z /\ kind_ok k st len /\ l = HLine (mm t) (mu t) (mv t) /\ hs = mfs t.
+
+(** The candidate's stages meet it. *)
+Lemma cand_reads : HeadRead cand_stages.
+Proof.
+  intros x n st fl len l hs H. cbn in H. unfold cand_head in H. destruct (head_dec x) as [t k z| |] eqn:E; try contradiction.
+  destruct H as (Hn & Hk & Hl & Hf). exists t, k, z. repeat (split; [first [reflexivity|assumption]|]). split; [|auto].
+  destruct k; cbn in *; destruct Hk as (-> & _ & ->); auto.
+Qed.
+
+(** In terms of the octets that the section takes. *)
+Lemma head_at T c x st fl len l hs : HeadRead T -> st_head T (c ++ x) (HrDone (length c) st fl len l hs) ->
+  exists t k, (forall y, head_dec (c ++ y) = HdDone t k y) /\ kind_ok k st len /\ l = HLine (mm t) (mu t) (mv t) /\ hs = mfs t.
+Proof.
+  intros R H. destruct (R _ _ _ _ _ _ _ H) as (t & k & z & E & Hn & Hk & Hl & Hf). destruct (cand_head_own _ _ _ _ E) as (c' & _ & Ex & Y).
+  exists t, k. split; [|auto]. assert (Lc : length c' = length c) by (rewrite Hn, Ex, length_app; lia).
+  assert (c' = c) as <-; [|exact Y]. apply (f_equal (firstn (length c))) in Ex. rewrite firstn_app_l in Ex. rewrite <- Lc, firstn_app_l in Ex. congruence.
+Qed.
+
+(** ** The header section and HF's reading *)
+
+(** The body that [head_dec] announces is chunked only with a
+    Transfer-Encoding. *)
+Lemma head_kind p x t z q y c : head_dec x = HdDone t BChunk z -> Req p x q y c -> field_values s_transfer_encoding (req_fields q) <> [].
+Proof.
+  unfold head_dec. destruct (hap_reqline x) as [[[m u] v] x1| |] eqn:E1; try discriminate.
+  destruct (hap_headers false ix0 x1) as [s fs0 x2| |] eqn:E2; try discriminate.
+  destruct (uri_check _ _ _); [|discriminate]. destruct (_ && _); [discriminate|]. destruct (_ && _); [discriminate|].
+  destruct (negb _); [discriminate|]. destruct (negb _); [discriminate|]. destruct (is_connect _); [discriminate|].
+  destruct (ix_te s) eqn:Te; [|destruct (ix_clen s); discriminate]. intros _ HR.
+  apply hap_reqline_refines in E1. destruct (hap_fields_back false _ x1 ix0 [] s fs0 x2 E2) as (fsH & out & HX & Hi & _).
+  inversion HR as [x0 mq tq maj minor fsq x1q body trq x' forced close Hhead _ _ _ _ _ _]; subst.
+  destruct (hap_rl_agree p x m u v x1 _ fsq x1q E1 Hhead) as (_ & _ & _ & HF).
+  destruct (hap_det p false x1 fsH x2 HX None true fsq x1q HF) as (o & Ho & -> & _). rewrite flush_none in Ho. injection Ho as <-.
+  pose proof (index_all_te false _ ix0 s out Hi) as Ete. rewrite Te in Ete. intros N. cbn [app req_fields] in N, Ete. rewrite N in Ete. discriminate Ete.
+Qed.
+
+(** A finished section and body, without the chunked coding, is an
+    acceptance of the reference; used in proofs only. *)
+Lemma reads_model T p c wb r rest q y cl : HeadRead T -> Reads T c wb r -> Req p (c ++ wb ++ rest) q y cl ->
+  field_values s_transfer_encoding (req_fields q) = [] ->
+  r_tlrs r = [] /\ exists cl', hap_req (c ++ wb ++ rest) = RAccept (hl_m (r_line r)) (hl_u (r_line r)) (hl_v (r_line r)) (r_hdrs r) (r_data r) [] rest cl'.
+Proof.
+  intros HR (st & len & (x & Hh) & B) RQ NT. destruct (head_at _ _ _ _ _ _ _ _ HR Hh) as (t & k & K & Hk & El & Ef).
+  assert (NC : k <> BChunk) by (intros ->; exact (head_kind _ _ _ _ _ _ _ (K _) RQ NT)).
+  rewrite hap_req_head, K, Ef, El. cbn [hl_m hl_u hl_v]. inversion B as [Es E1 E2 E3|d Es Ed E1 E2 E3|w d g t' x' ts Es _ _ _ E1 E2 E3]; subst;
+    destruct k as [|n|]; cbn in Hk; try congruence; try (destruct Hk; congruence).
+  - split; [reflexivity|]. eexists. reflexivity.
+  - destruct Hk as [_ Hk]. assert (Em : n = length (r_data r)) by lia. subst n. split; [reflexivity|]. exists (mc t). cbn [body_whole]. unfold lres.
+    replace (_ <? _) with false by (symmetry; apply Nat.ltb_ge; rewrite length_app; lia).
+    rewrite firstn_app_l, skipn_app, skipn_all, Nat.sub_diag. reflexivity.
+Qed.
+
+(** ** Sections that HAProxy keeps as they are *)
+
+(** Names without "_"; no Connection, Upgrade or Transfer-Encoding;
+    Content-Length in the grammar of RFC 9110 §8.6, one number. *)
+Definition hap_plain (f : field) : bool :=
+  let n := lower (fst f) in
+  negb (has_us n) && negb (bytes_eqb n s_connection) && negb (bytes_eqb n HapHeaders.s_upgrade) && negb (bytes_eqb n s_transfer_encoding) &&
+  (negb (bytes_eqb n s_content_length) || (negb (is_nil (snd f)) && forallb is_dig (snd f))).
+
+Lemma cl_digits_word f : forall first cl w x cl' w' r, forallb is_dig x = true -> cl_digits f first cl w x = Some (cl', w', r) -> r = [] /\ w' = rev w ++ x.
+Proof.
+  induction f as [|f IH]; intros first cl w x cl' w' r D H; cbn [cl_digits] in H; [discriminate|]. destruct x as [|b x].
+  - destruct first; [discriminate|]. injection H as _ <- <-. rewrite app_nil_r. auto.
+  - cbn [forallb] in D. apply andb_true_iff in D as [Db D]. rewrite Db in H.
+    destruct ((cl =? 0)%N && negb first && rej_cl_lead_zero); [discriminate|]. destruct (_ <? cl)%N; [discriminate|]. destruct (_ <? _)%N; [discriminate|].
+    destruct (IH _ _ _ _ _ _ _ D H) as [-> ->]. split; [reflexivity|]. cbn [rev]. rewrite <- app_assoc. reflexivity.
+Qed.
+
+Lemma dig_nolws b : is_dig b = true -> hap_lws b = false. Proof. destruct b; vm_compute; congruence. Qed.
+
+Lemma cl_parse_word v cl w : v <> [] -> forallb is_dig v = true -> cl_parse None v = Some (cl, w, true) -> w = v.
+Proof.
+  intros N D. unfold cl_parse. destruct v as [|b v]; [contradiction|]. cbn [cl_loop]. pose proof D as D'. cbn [forallb] in D'. apply andb_true_iff in D' as [Db _].
+  rewrite (dig_nolws b Db). destruct (cl_digits _ _ _ _ _) as [[[c0 w0] r]|] eqn:E; [|discriminate]. destruct (cl_digits_word _ _ _ _ _ _ _ _ D E) as [-> ->].
+  cbn. intros H. injection H as _ <-. reflexivity.
+Qed.
+
+Lemma cl_parse_first v cl w b : cl_parse None v = Some (cl, w, b) -> b = true.
+Proof. unfold cl_parse. destruct (cl_loop _ _ _) as [[? ?]|]; [|discriminate]. intros H. injection H as _ _ <-. reflexivity. Qed.
+
+(** With at most one Host and one Content-Length, nothing changes. *)
+Lemma index_all_same fs : forallb hap_plain fs = true -> forall s0 s out, ix_resp s0 = false ->
+  (length (field_values s_host fs) <= 1 /\ (field_values s_host fs <> [] -> ix_host s0 = None)) ->
+  (length (field_values s_content_length fs) <= 1 /\ (field_values s_content_length fs <> [] -> ix_clen s0 = None)) ->
+  index_all false s0 fs = Some (s, out) -> out = fs.
+Proof.
+  induction fs as [|[n v] fs IH]; intros P s0 s out R (H1 & H2) (L1 & L2) H; cbn [index_all] in H; [injection H as _ <-; reflexivity|].
+  cbn [forallb] in P. apply andb_true_iff in P as [Pf P]. unfold hap_plain in Pf. cbn [fst snd] in Pf. rewrite !andb_true_iff in Pf. destruct Pf as [[[[Pu Pc] Pg] Pt] Pl].
+  apply negb_true_iff in Pu, Pc, Pg, Pt. rewrite has_us_lower in Pu.
+  destruct (index false s0 (n, v)) as [[s1 o]|] eqn:Ei; [|discriminate]. destruct (index_all false s1 fs) as [[s2 out']|] eqn:Ea; [|discriminate]. injection H as _ <-.
+  unfold field_values in H1, H2, L1, L2. cbn [filter fst] in H1, H2, L1, L2.
+  unfold index in Ei. rewrite Pu, !ieq_lower, Pt in Ei. destruct (bytes_eqb (lower n) s_content_length) eqn:El.
+  - assert (Nh : bytes_eqb (lower n) s_host = false) by (apply bytes_eqb_eq in El; rewrite El; reflexivity). rewrite Nh in H1, H2.
+    cbn [negb orb] in Pl. apply andb_true_iff in Pl as [Pn Pd]. rewrite (L2 ltac:(discriminate)) in Ei.
+    destruct (cl_parse None v) as [[[cl w] b]|] eqn:Ep; [|discriminate]. pose proof (cl_parse_first _ _ _ _ Ep) as ->.
+    assert (w = v) as -> by (apply (cl_parse_word v cl w); [destruct v; [discriminate Pn|discriminate]|exact Pd|exact Ep]).
+    injection Ei as <- <-. cbn [app]. f_equal. cbn [map length] in L1. refine (IH P (set_clen s0 cl) _ _ R (conj H1 H2) _ Ea).
+    fold (field_values s_content_length fs) in L1. destruct (field_values s_content_length fs); [|cbn in L1; lia]. split; [cbn; lia|congruence].
+  - rewrite Pc, Pg, R in Ei. cbn [negb andb] in Ei. destruct (bytes_eqb (lower n) s_host) eqn:Eh.
+    + rewrite (H2 ltac:(discriminate)) in Ei. destruct (auth_forbidden v); [discriminate|]. injection Ei as <- <-. cbn [app]. f_equal.
+      cbn [map length] in H1. refine (IH P (set_host s0 v) _ _ R _ (conj L1 L2) Ea).
+      fold (field_values s_host fs) in H1. destruct (field_values s_host fs); [|cbn in H1; lia]. split; [cbn; lia|congruence].
+    + injection Ei as <- <-. cbn [app]. f_equal. exact (IH P s0 _ _ R (conj H1 H2) (conj L1 L2) Ea).
+Qed.
+
+(** ** One request (IV189) *)
+
+(** What the request that HF reads and the one that HAProxy holds share.
+    Of the other names HAProxy rewrites Connection and Upgrade, writes
+    Content-Length anew, and drops a name with "_". *)
+Record HapCorresponds (q a : request) : Prop := mkHapCorr {
+  hc_method : req_method a = req_method q;
+  hc_target : req_target a = req_target q;
+  hc_version : req_version a = req_version q;
+  hc_body : req_body a = req_body q;
+  hc_host : forall h, field_values s_host (req_fields q) = [h] -> field_values s_host (req_fields a) = [h];
+  hc_fields : forall n, keep_hap n = true -> field_values n (req_fields a) = field_values n (req_fields q);
+  hc_trailers : req_trailers a = []
+}.
+
+Section Hap.
+  Variables (K : Type) (Kok Kq : K -> Prop) (C : istages K) (cap : nat).
+  Hypotheses (OK : IncOk K Kok C) (QOK : QuietOk K Kok C Kq).
+  Hypothesis HR : HeadRead (whole0 K C).
+
+  (** Some run of the demultiplexer that received [w], in any pieces,
+      completed [r] and left [rest]; no waiting call rewrote the buffer
+      and no finished section was undone. *)
+  Definition Completes (w : bytes) (r : hreq) (rest : bytes) : Prop := QuietReports K Kq C cap w r rest.
+
+  Lemma completes_model p w r rest q y c : Completes w r rest -> Req p w q y c -> field_values s_transfer_encoding (req_fields q) = [] ->
+    r_tlrs r = [] /\ exists cl, hap_req w = RAccept (hl_m (r_line r)) (hl_u (r_line r)) (hl_v (r_line r)) (r_hdrs r) (r_data r) [] rest cl.
+  Proof.
+    intros A H NT. destruct (quiet_exact K Kok Kq C cap OK QOK w r rest A) as (c0 & wb & -> & Rd). exact (reads_model _ _ _ _ _ _ _ _ _ HR Rd H NT).
+  Qed.
+
+  Theorem hap_same p w r rest q y c : Completes w r rest -> Req p w q y c -> field_values s_transfer_encoding (req_fields q) = [] ->
+    (exists h, field_values s_host (req_fields q) = [h]) -> HapCorresponds q (hap_request r) /\ rest = y.
+  Proof.
+    intros A H NT (h & Hh). destruct (completes_model _ _ _ _ _ _ _ A H NT) as (T & cl & M).
+    destruct (hap_req_agree _ _ _ _ _ _ _ _ _ _ _ _ _ M H) as (H1 & H2 & H3 & H4).
+    destruct (hap_req_agree_full _ _ _ _ _ _ _ _ _ _ _ _ _ M H) as (H5 & s & out & addh & Hi & Hu & Hf).
+    destruct (index_all_host1 _ h Hh ix0 s out eq_refl eq_refl Hi) as [Hs Ho]. rewrite Hs in Hu. rewrite (uri_check_host _ _ _ _ Hu), app_nil_r in Hf.
+    split; [|congruence]. unfold hap_request. constructor; cbn [req_method req_target req_version req_fields req_body req_trailers]; [congruence..| | |exact T].
+    - intros h' Hh'. rewrite Hf, Ho. congruence.
+    - intros n Kn. rewrite Hf. exact (fv_index_all false n Kn _ ix0 s out Hi).
+  Qed.
+
+  (** The abstract message: control data, content, and the values of the
+      names above. *)
+  Theorem hap_message p w r rest q y c cx mq : Completes w r rest -> Req p w q y c -> field_values s_transfer_encoding (req_fields q) = [] ->
+    (exists h, field_values s_host (req_fields q) = [h]) -> request_msg cx q = Some mq ->
+    exists ma, request_msg cx (hap_request r) = Some ma /\ rest = y /\ ms_control ma = ms_control mq /\ ms_version ma = ms_version mq /\ ms_content ma = ms_content mq /\
+      (forall n, keep_hap n = true \/ n = s_host -> field_values n (ms_headers ma) = field_values n (ms_headers mq)) /\ ms_trailers ma = [].
+  Proof.
+    intros A H NT Hh M. destruct (hap_same p w r rest q y c A H NT Hh) as [[E1 E2 E3 E4 E5 E6 E7] ->]. destruct Hh as (h & Hh).
+    unfold request_msg in *. assert (T : target_of cx (hap_request r) = target_of cx q) by (unfold target_of, host_field; rewrite E1, E2, (E5 h Hh), Hh; reflexivity).
+    rewrite T. destruct (target_of cx q) as [u|]; [|discriminate M]. injection M as <-. eexists. split; [reflexivity|]. split; [reflexivity|].
+    cbn [ms_control ms_version ms_headers ms_content ms_trailers]. rewrite E1. repeat (split; [first [reflexivity|assumption]|]). split; [|exact E7].
+    intros n [Kn| ->]; [exact (E6 n Kn)|rewrite Hh; exact (E5 h Hh)].
+  Qed.
+
+  (** Where HAProxy rewrites nothing: one HF request, so one message for
+      every server context. *)
+  Theorem hap_plain_same p w r rest q y c : Completes w r rest -> Req p w q y c -> forallb hap_plain (req_fields q) = true -> req_trailers q = [] ->
+    (exists h, field_values s_host (req_fields q) = [h]) -> length (field_values s_content_length (req_fields q)) <= 1 ->
+    hap_request r = q /\ (forall cx, request_msg cx (hap_request r) = request_msg cx q) /\ rest = y.
+  Proof.
+    intros A H Pl Tr (h & Hh) L1.
+    assert (NT : field_values s_transfer_encoding (req_fields q) = []).
+    { unfold field_values. clear -Pl. induction (req_fields q) as [|f fs IH]; [reflexivity|]. cbn [forallb filter] in *. apply andb_true_iff in Pl as [P Pl].
+      unfold hap_plain in P. rewrite !andb_true_iff in P. destruct P as [[_ P] _]. apply negb_true_iff in P. rewrite P. exact (IH Pl). }
+    destruct (hap_same p w r rest q y c A H NT (ex_intro _ h Hh)) as [[E1 E2 E3 E4 _ _ E7] ->]. destruct (completes_model _ _ _ _ _ _ _ A H NT) as (_ & cl & M).
+    destruct (hap_req_agree_full _ _ _ _ _ _ _ _ _ _ _ _ _ M H) as (_ & s & out & addh & Hi & Hu & Hf).
+    destruct (index_all_host1 _ h Hh ix0 s out eq_refl eq_refl Hi) as [Hs _]. rewrite Hs in Hu. rewrite (uri_check_host _ _ _ _ Hu), app_nil_r in Hf.
+    assert (E : req_fields (hap_request r) = req_fields q).
+    { cbn [hap_request req_fields]. rewrite Hf. apply (index_all_same _ Pl ix0 s out eq_refl); [rewrite Hh; split; [cbn; lia|reflexivity]|split; [exact L1|reflexivity]|exact Hi]. }
+    assert (X : hap_request r = q) by (destruct q, (hap_request r); cbn in *; congruence). rewrite X. auto.
+  Qed.
+
+  (** What a client means by the octets it sent. *)
+  Theorem hap_client_means w u q cx y r rest : Sends ToOrigin w u q -> ser_ok q = true -> SchemeOf cx u -> forallb hap_plain (req_fields q) = true ->
+    Completes (ser q ++ y) r rest ->
+    hap_request r = q /\ rest = y /\ exists a, request_msg cx (hap_request r) = Some a /\ Means (meant_msg w u q) a.
+  Proof.
+    intros S O Sc Pl A. pose proof O as O'. unfold ser_ok in O'. rewrite !andb_true_iff in O'. destruct O' as [[[[[_ Hh] _] Tr] Cl] _].
+    apply host_one in Hh. assert (T : req_trailers q = []) by (destruct (req_trailers q); [reflexivity|discriminate Tr]).
+    assert (L : length (field_values s_content_length (req_fields q)) <= 1).
+    { unfold cl_ok in Cl. destruct (field_values s_content_length (req_fields q)) as [|v1 [|v2 vs]]; [cbn; lia|cbn; lia|discriminate Cl]. }
+    destruct (hap_plain_same strict _ r rest q y _ A (ser_roundtrip q y O) Pl T Hh L) as (E & _ & R).
+    split; [exact E|]. split; [exact R|]. rewrite E. exact (read_means _ _ _ _ _ S (fun _ => Sc)).
+  Qed.
+End Hap.
