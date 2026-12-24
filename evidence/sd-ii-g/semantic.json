@@ -1,0 +1,274 @@
+{
+ "schema": "sd-ii-g-semantic/1",
+ "round": "SD-II-G",
+ "date": "2026-12-24",
+ "note": "SD261–SD265 首轮与 SD266–SD275 第二轮（含 SDII-F38–F43 整改）：R3 语义条款的违反、检查输入保持与基于最终处理对象的授权保证之间的关系。一人判断，没有第二人复核；见证是两个组件、一个消息的视图见证，未证明 HTTP 可达。",
+ "guarantees": [
+  {
+   "id": "DecPreserve",
+   "definition": "SGSem.DecPreserve",
+   "level": "decision",
+   "helpers": []
+  },
+  {
+   "id": "AuthOK",
+   "definition": "SGSem.AuthOK",
+   "level": "authorization",
+   "helpers": []
+  }
+ ],
+ "propositions": [
+  {
+   "id": "G",
+   "statement": "¬R3sem ⇒ ¬DecPreserve（只回答已建模检查的输入保持，不回答 ¬R3sem ⇒ ¬S_semantic）",
+   "status": "REFUTED",
+   "theorems": [
+    "SGSem.sem_not_needed"
+   ]
+  },
+  {
+   "id": "Grel",
+   "statement": "检查读取的方面上的分歧（被依赖、未被重新检查）⇒ ¬DecPreserve：定义的直接推论，不建立独立的安全后果",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.relevant_violation",
+    "SGSem.target_differs"
+   ]
+  },
+  {
+   "id": "Gpos",
+   "statement": "Authorized ∧ R3sem ∧ R3int ∧ 检查到后代之间的步骤 Untouched ⇒ DecPreserve（F42 收紧）",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.sem_dec_preserve",
+    "SGSem.sem_dec_preserve_live"
+   ]
+  },
+  {
+   "id": "Glive",
+   "statement": "R3int ∧ DecPreserve ⇒ R3dec_live",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.dec_preserve_live"
+   ]
+  },
+  {
+   "id": "Ghttp",
+   "statement": "HTTP 视图上：未检查字段的分歧不违反 DecPreserve；路径规范形式的分歧违反；字节不同而各方面相同时 R3sem 与 DecPreserve 都成立",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.http_field_only",
+    "SGSem.http_pct_path",
+    "SGSem.http_bytes_only"
+   ]
+  },
+  {
+   "id": "Dkept",
+   "statement": "∃e. ¬DecPreserve ∧ R3int ∧ R3dec_strict ∧ AuthOK（检查输入不同而结果相同，情形 B）",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.http_pct_kept",
+    "SGSem.rewrite_kept"
+   ]
+  },
+  {
+   "id": "Ddom",
+   "statement": "同一守卫、同一执行，不同的充分依赖集合给出不同的 DecPreserve 判定；R3int 排除漏报（不充分），不排除冗余",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.dom_redundant",
+    "SGSem.reads_mono",
+    "SGSem.reads_underreport"
+   ]
+  },
+  {
+   "id": "Hdec",
+   "statement": "¬DecPreserve ⇒ ¬AuthOK",
+   "status": "REFUTED",
+   "theorems": [
+    "SGSem.http_pct_kept",
+    "SGSem.rewrite_kept"
+   ],
+   "conditional": {
+    "condition": "SGSem.Pinned",
+    "premises": [
+     "R3int",
+     "Pinned",
+     "∀w. Allow q w ⇒ p_guard q k w（与 GuardSound 方向相反）",
+     "chk k i v q",
+     "Live m j",
+     "used m j",
+     "Need q m j",
+     "x ∈ p_dom q k",
+     "nf_x(view m j) ≠ nf_x(v)"
+    ],
+    "note": "Pinned 单独不是违反判定可靠性的充分条件",
+    "theorems": [
+     "SGSem.pinned_auth_violation",
+     "SGSem.http_pct_pinned"
+    ]
+   }
+  },
+  {
+   "id": "Hpin",
+   "statement": "R3int ∧ Pinned ⇒ (DecPreserve ⇔ R3dec_live)",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.dec_preserve_live",
+    "SGSem.pinned_live_dec"
+   ]
+  },
+  {
+   "id": "Hauth",
+   "statement": "R3dec_live ∧ Covered ⇒ Backed；GuardSound ∧ Backed ⇒ AuthOK",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.live_backed",
+    "SGSem.backed_auth"
+   ]
+  },
+  {
+   "id": "Hcase",
+   "statement": "检查输入与结果都改变时（情形 C），DecPreserve、R3dec_strict、R3dec_live、AuthOK 都不成立",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.http_pct_admin",
+    "SGSem.target_differs"
+   ]
+  },
+  {
+   "id": "Hsafe",
+   "statement": "联合运行上：R3dec_live ∧ 前端覆盖所需检查 ∧ 后端不检查 ⇒ SFAuth.AuthSafe",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.live_authsafe"
+   ]
+  },
+  {
+   "id": "Hback",
+   "statement": "Backed ⇏ R3dec_live（抽象与 HTTP 视图执行；含有实际授权义务的对照）",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.backed_not_live",
+    "SGSem.backed_nontrivial"
+   ]
+  },
+  {
+   "id": "Hsafe_rev",
+   "statement": "联合运行上：SFAuth.AuthSafe ⇏ R3dec_live",
+   "status": "OPEN",
+   "theorems": []
+  },
+  {
+   "id": "Hlive",
+   "statement": "AuthOK、Covered、Backed 只约束有效对象（Live）；越界视图不影响 AuthOK",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.authok_ext",
+    "SGSem.oob_ignored"
+   ]
+  },
+  {
+   "id": "Hlive_abs",
+   "statement": "抽象执行上 ¬R3dec_live ⇒ ¬AuthOK",
+   "status": "REFUTED",
+   "theorems": [
+    "SGSem.backed_nontrivial"
+   ]
+  },
+  {
+   "id": "Hlive_view",
+   "statement": "HTTP 视图见证上存在有效授权但旧决定失效（Covered ∧ Backed ∧ GuardSound ∧ AuthOK ∧ R3int ∧ ¬R3dec_live）",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.backed_nontrivial"
+   ]
+  },
+  {
+   "id": "Hlive_joint",
+   "statement": "HTTP/1.1 联合执行上 ¬R3dec_live ∧ AuthOK ∧ Covered ∧ GuardSound",
+   "status": "OPEN",
+   "theorems": []
+  },
+  {
+   "id": "Hlive_impl",
+   "statement": "真实实现上的对应关系（本项目不在实现上复现）",
+   "status": "OPEN",
+   "theorems": []
+  }
+ ],
+ "tasks": {
+  "SD261": "DONE",
+  "SD262": "DONE",
+  "SD263": "DONE",
+  "SD264": "DONE",
+  "SD265": "DONE",
+  "SD266": "DONE",
+  "SD267": "DONE",
+  "SD268": "DONE",
+  "SD269": "DONE",
+  "SD270": "DONE",
+  "SD271": "DONE",
+  "SD272": "DONE",
+  "SD273": "DONE",
+  "SD274": "PARTIAL",
+  "SD275": "DONE"
+ },
+ "normal_controls": [
+  {
+   "theorem": "SGSem.sem_not_needed",
+   "behavior": "第二个组件看到的字段值与声明的步骤不同，检查只读目标",
+   "verdict": "R3sem 违反，DecPreserve 成立"
+  },
+  {
+   "theorem": "SGSem.http_bytes_only",
+   "behavior": "两个组件看到 /%7Ea 与 /~a",
+   "verdict": "字节不同，语义相同：R3sem 与 DecPreserve 都成立"
+  },
+  {
+   "theorem": "SGSem.http_pct_kept",
+   "behavior": "前端 /a%3Fb、后端 /a?b，授权是路径不为 /admin",
+   "verdict": "DecPreserve 违反，R3dec_strict、R3dec_live、AuthOK 成立"
+  },
+  {
+   "theorem": "SGSem.rewrite_kept",
+   "behavior": "被授予 HPath 的网关把 /app/x 改写为 /x，后端不再检查",
+   "verdict": "Authorized、R3sem 成立，DecPreserve 违反，R3dec_strict 与 AuthOK 成立"
+  },
+  {
+   "theorem": "SGSem.backed_nontrivial",
+   "behavior": "前端检查路径为 /a%3Fb，后端在自己的视图 /a?b 上检查路径不为 /admin，没有组件可以重新授权",
+   "verdict": "Covered、Backed、GuardSound、AuthOK 成立，R3dec_live 违反"
+  }
+ ],
+ "ruling_sd275": {
+  "R3sem": "全面语义转换正确性；暂不批准为通用必要条件",
+  "R3int": "检查依据一致性；保留候选",
+  "R3dec_strict": "不允许替代的决定有效性；特定策略",
+  "R3dec_live": "历史安全决定或其合法替代关系的保持；暂不批准为最终对象授权安全的通用必要条件，不删除（ab21a4d 补充裁决）",
+  "DecPreserve": "检查输入保持；仅特定义务",
+  "Pinned": "固定身份守卫条件；策略条件",
+  "Covered": "适用检查覆盖；保留候选",
+  "Backed": "最终对象具有有效检查依据",
+  "GuardSound": "守卫与独立授权策略之间的可靠性",
+  "AuthOK": "最终对象授权保证候选"
+ },
+ "history_sd274": [
+  {
+   "unit": "PH-13",
+   "status": "UNDETERMINED"
+  },
+  {
+   "unit": "PH-15",
+   "status": "UNDETERMINED"
+  },
+  {
+   "unit": "PH-16",
+   "status": "UNDETERMINED"
+  },
+  {
+   "unit": "PH-24",
+   "status": "UNDETERMINED"
+  }
+ ]
+}
