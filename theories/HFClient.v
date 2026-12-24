@@ -156,9 +156,15 @@ Record knowledge := mkKnow {
   k_unapplied : bool     (* the original request was never applied *)
 }.
 
-(** [again]: the attempt that failed was itself an automatic retry.  A
-    proxy has no exemption for what it might know: it retries idempotent
-    methods only, a MUST. *)
+(** [again]: the attempt that failed was itself an automatic retry.
+
+    RFC 9110 speaks of idempotent *methods* to clients and of
+    "non-idempotent requests" to proxies.  A request with a non-idempotent
+    method may have idempotent semantics ([k_idempotent]), and the text
+    does not say whether a proxy that knows this may retry it.  The rule
+    here is the conservative reading, by method: it leaves out the proxy
+    that retries such a POST ([proxy_reading]); RFC 9110 does not clearly
+    forbid it. *)
 Definition MayRetry (lv : level) (reg : bytes -> option props) (ro : role) (k : knowledge) (again : bool) (q : request) : Prop :=
   (ro = RProxy -> c_idempotent (classify reg (req_method q)) = true) /\
   (lv = Should -> c_idempotent (classify reg (req_method q)) = true \/ k_idempotent k = true \/ k_unapplied k = true) /\
@@ -166,6 +172,15 @@ Definition MayRetry (lv : level) (reg : bytes -> option props) (ro : role) (k : 
 
 Theorem retry_obeys a b reg ro k g q : obeys a b -> MayRetry a reg ro k g q -> MayRetry b reg ro k g q.
 Proof. intros O. destruct (obeys_facts a b O) as (_ & _ & F). unfold MayRetry. tauto. Qed.
+
+(** The two readings differ on nothing else. *)
+Definition proxy_by_request (reg : bytes -> option props) (k : knowledge) (q : request) : Prop :=
+  c_idempotent (classify reg (req_method q)) = true \/ k_idempotent k = true.
+Theorem proxy_reading lv reg k g q : MayRetry lv reg RProxy k g q -> proxy_by_request reg k q.
+Proof. intros (H & _). left. exact (H eq_refl). Qed.
+Theorem proxy_reading_gap reg k q : k_idempotent k = true -> c_idempotent (classify reg (req_method q)) = false ->
+  proxy_by_request reg k q /\ forall lv g, ~ MayRetry lv reg RProxy k g q.
+Proof. intros K M. split; [right; exact K|]. intros lv g (H & _). rewrite (H eq_refl) in M. discriminate M. Qed.
 
 (** An idempotent method: anyone, once. *)
 Theorem retry_idempotent lv reg ro k q : c_idempotent (classify reg (req_method q)) = true -> MayRetry lv reg ro k false q.
@@ -206,7 +221,8 @@ Proof.
 Qed.
 
 (** What an attempt whose response was lost did to the resources: nothing
-    or all that was asked. *)
+    or all that was asked.  An attempt broken off half way is neither;
+    for that see [retry_after_partial]. *)
 Definition Lost (q : request) (s s1 : St) : Prop := Same A s s1 \/ Asked A s q s1.
 Inductive Tries (q : request) : St -> St -> Prop :=
 | T_none s : Tries q s s
@@ -235,7 +251,9 @@ Proof.
 Qed.
 
 (** §9.2.2: however many attempts were lost, carried out or not, the last
-    one leaves the resources as if it had been the only one. *)
+    one leaves the resources as if it had been the only one.  This is
+    about what is asked ([Asked]); for what an application does, see
+    [HFTurn.retried_turn]. *)
 Theorem retry_as_asked q s s1 s2 : c_idempotent (standard_props (req_method q)) = true ->
   Tries q s s1 -> Asked A s1 q s2 -> Asked A s q s2.
 Proof.

@@ -16,7 +16,7 @@
     also grow inside a step.  HEAD is defined from GET ([HeadOf]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Cache CacheMore Origin Server
+From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Exec Response H1Ser RSer Conditional Range Cache CacheMore Origin Server
   HFContext HFStatus.
 Import ListNotations.
 
@@ -63,12 +63,14 @@ Record rules (St : Type) := mkRules {
   r_consistent : St -> bytes -> repr -> Prop;  (* the constraints of a target hold of a representation, §9.3.4 *)
   r_known : bytes -> bool;                     (* fields recognized in a PUT, §9.3.4 *)
   r_partial_put : bytes -> bool;               (* the target supports partial PUT, §14.5 *)
+  r_extends : bytes -> bool;                   (* by agreement, also one that appends or goes past the end *)
   r_moved : St -> request -> option bytes;     (* a PUT to be applied to this other resource instead, §9.3.4 *)
   r_options : St -> bytes -> list field;       (* fields, besides Allow, that show optional features, §9.3.7 *)
-  r_sensitive : bytes -> bool                  (* fields left out of a TRACE response, §9.3.8 *)
+  r_sensitive : bytes -> bool;                 (* fields left out of a TRACE response, §9.3.8 *)
+  r_read_image : bytes -> option request       (* the format of a TRACE response, as its reader decodes it *)
 }.
 Arguments r_consistent {St}. Arguments r_known {St}. Arguments r_partial_put {St}. Arguments r_moved {St}.
-Arguments r_options {St}. Arguments r_sensitive {St}. Arguments mkRules {St}.
+Arguments r_options {St}. Arguments r_sensitive {St}. Arguments r_extends {St}. Arguments r_read_image {St}. Arguments mkRules {St}.
 
 Record app (St : Type) := mkApp {
   a_kind : server_kind;
@@ -141,23 +143,52 @@ Proof.
   rewrite length_app, F, L. replace (S z - (a + (S z - a))) with 0 by lia. reflexivity.
 Qed.
 
-(** §14.5: the state a partial PUT asks for, when its Content-Range can
-    be applied to the current representation and fits the content. *)
-Definition put_range (q : request) : option (nat * nat) :=
+(** §14.5: a partial PUT and the current representation, of [len] octets.
+    RFC 9110 speaks of replacing a part, which is a range inside it; what
+    a range at or past the end asks for is up to the agreement between
+    client and server ([r_extends]), and a range that begins past the end
+    would leave a gap, so it asks for nothing here. *)
+Inductive place := PInside | PAppend | PExtend | PBeyond.
+Definition place_of (a z len : nat) : place :=
+  if z <? len then PInside else if a =? len then PAppend else if a <? len then PExtend else PBeyond.
+
+(** The range, and the complete length it declares unless that is "*". *)
+Definition put_range (q : request) : option (nat * nat * option nat) :=
   match field_values s_content_range (req_fields q) with
   | [v] => match parse_content_range v with
-           | Some (CRSat a z _) | Some (CRSatU a z) => Some (a, z)
+           | Some (CRSat a z l) => Some (a, z, Some l)
+           | Some (CRSatU a z) => Some (a, z, None)
            | _ => None
            end
   | _ => None
   end.
+Definition place_ok (extends : bool) (p : place) : bool :=
+  match p with PInside => true | PAppend | PExtend => extends | PBeyond => false end.
+
+(** A declared length is that of the representation the part belongs to:
+    the one the PUT asks for, which inside the current one has its length. *)
+Definition length_ok (z len : nat) (l : option nat) : bool :=
+  match l with Some l => l =? Nat.max len (S z) | None => true end.
+
 Definition patched (s : St) (q : request) : option repr :=
   match a_cur A s (a_target A q), put_range q with
-  | Some c, Some (a, z) =>
-      if (a <=? z) && (a <=? length (p_data c)) && (length (req_body q) =? S z - a)
+  | Some c, Some (a, z, l) =>
+      let len := length (p_data c) in
+      if (a <=? z) && place_ok (r_extends (a_rules A) (a_target A q)) (place_of a z len) && length_ok z len l &&
+         (length (req_body q) =? S z - a)
       then Some (mkRepr (splice a z (req_body q) (p_data c)) (p_fields c)) else None
   | _, _ => None
   end.
+
+Lemma place_start e a z len : a <= z -> place_ok e (place_of a z len) = true -> a <= len.
+Proof.
+  unfold place_of. intros O. destruct (Nat.ltb_spec z len); [lia|]. destruct (Nat.eqb_spec a len); [lia|].
+  destruct (Nat.ltb_spec a len); [lia|discriminate].
+Qed.
+
+Lemma splice_length a z b d : a <= length d -> length b = S z - a -> a <= z -> length (splice a z b d) = Nat.max (length d) (S z).
+Proof. intros H L O. unfold splice. rewrite !length_app, length_firstn, length_skipn, L. lia. Qed.
+
 Definition put_kind (q : request) : cr_req :=
   request_content_range (r_partial_put (a_rules A) (a_target A q)) (req_method q) (req_fields q).
 
@@ -171,10 +202,11 @@ Lemma put_asks_again s s1 q p p1 : PutAsks s q p -> a_cur A s1 (a_target A q) = 
 Proof.
   unfold PutAsks. destruct (put_kind q); [congruence| |congruence].
   unfold patched. intros H C. rewrite C. destruct (a_cur A s (a_target A q)) as [c|]; [|discriminate].
-  destruct (put_range q) as [[a z]|]; [|discriminate].
-  destruct ((a <=? z) && (a <=? length (p_data c)) && (length (req_body q) =? S z - a)) eqn:E; [|discriminate].
-  rewrite !andb_true_iff in E. destruct E as [[E1 E2] E3]. apply Nat.leb_le in E1, E2. apply Nat.eqb_eq in E3.
-  injection H as <-. cbn [p_data p_fields]. destruct (_ && _ && _); [|discriminate].
+  destruct (put_range q) as [[[a z] l]|]; [|discriminate]. cbv zeta in *.
+  destruct (_ && _) eqn:E in H; [|discriminate].
+  rewrite !andb_true_iff in E. destruct E as [[[E1 E2] _] E3]. apply Nat.leb_le in E1. apply Nat.eqb_eq in E3.
+  apply (place_start _ _ _ _ E1) in E2.
+  injection H as <-. cbn [p_data p_fields]. destruct (_ && _); [|discriminate].
   rewrite splice_twice by assumption. congruence.
 Qed.
 
@@ -305,13 +337,18 @@ Definition PutFits (s1 : St) (q : request) (p : repr) : Prop :=
 Definition ShowsOptions (l : list field) (r : resp) : Prop :=
   forall n, field_values n l <> [] -> values n r = field_values n l.
 
-(** §9.3.8: the request without the fields a server will not reflect, and
-    an image that does not depend on them. *)
+(** §9.3.8: the request without the fields a server will not reflect. *)
 Definition drop_sensitive (sens : bytes -> bool) (q : request) : request :=
   mkRequest (req_method q) (req_target q) (req_version q)
     (filter (fun f => negb (sens (lower (fst f)))) (req_fields q)) (req_body q)
     (filter (fun f => negb (sens (lower (fst f)))) (req_trailers q)).
-Definition ReflectOk (q : request) : Prop := a_reflect A q = a_reflect A (drop_sensitive (r_sensitive (a_rules A)) q).
+
+(** The image does not depend on those fields, and whoever knows its
+    format reads the rest of the request from it.  "message/http" is one
+    format ([message_http]). *)
+Definition ReflectOk (q : request) : Prop :=
+  a_reflect A q = a_reflect A (drop_sensitive (r_sensitive (a_rules A)) q) /\
+  exists q', r_read_image (a_rules A) (a_reflect A q) = Some q' /\ req_sim (drop_sensitive (r_sensitive (a_rules A)) q) q'.
 
 (** One rule for each way of answering a method other than HEAD.  A
     conditional or partial answer (206, 304, 412, 416) is added by
@@ -365,11 +402,14 @@ Definition RefusalCode (s : St) (q : request) (r : resp) : Prop :=
   (* §14.5 *)
   (req_method q = s_PUT_h -> Served s q -> r_moved (a_rules A) s q = None -> put_kind q = CR400 -> status r = 400).
 
-(** §9.3.4: a PUT the server wants applied to another resource gets a
-    redirect to it. *)
+(** §9.3.4: a PUT the server wants applied to another resource gets an
+    appropriate redirect: one that a client follows by repeating the PUT.
+    303 asks for a retrieval instead, 300 offers a choice, and a code the
+    client may not know is read as 300 ([moved_keeps_put]). *)
+Definition put_redirects : list nat := [301; 302; 307; 308].
 Definition MovedOk (s : St) (q : request) (r : resp) : Prop :=
   forall u, req_method q = s_PUT_h -> Served s q -> r_moved (a_rules A) s q = Some u ->
-    300 <= status r < 400 /\ forall v, values s_location r = [v] -> a_resolve A (a_target A q) v = Some u.
+    In (status r) put_redirects /\ forall v, values s_location r = [v] -> a_resolve A (a_target A q) v = Some u.
 
 (** Ended early: a redirect or an error, for a reason that does not
     involve the method, and nothing was done. *)
@@ -730,7 +770,8 @@ Record AppOk : Prop := mkAppOk {
              exists v, a_resolve A (a_target A q) v = Some u /\ matchb uri_reference v = true;
   ok_options : forall s u n, In n [s_allow; s_content_type; s_content_length; s_transfer_encoding] ->
              field_values n (r_options (a_rules A) s u) = [];
-  ok_reflect : forall q, ReflectOk q;
+  (* a request it can reflect, or a reason to refuse it *)
+  ok_reflect : forall s q, ReflectOk q \/ a_sit A s q SBadRequest;
   ok_delete : forall s q, exists s1, SetAt (a_target A q) None s s1;
   ok_act : forall s q, exists created s1, a_act A s q s1 created /\
              (created <> [] -> exists u v, In u created /\ a_resolve A (a_target A q) v = Some u /\ matchb uri_reference v = true);
@@ -811,7 +852,7 @@ Proof.
       split; [ct|]. split; [|split; [apply framed_bare; reflexivity|split; [apply ok_server; exact K|exists Dispatched; split]]].
       - apply A_redirect; [apply same_refl|]. assert (O : OneLocation (mkResp 307 [(s_location, v)] [])) by (exists v; auto).
         split; [cbn; lia|]. repeat (split; [discriminate|]). split; [right; exact O|]. split; [auto|]. split; [auto|discriminate].
-      - intros w _ _ W2. split; [cbn; lia|]. intros v0 V0. change [v] with [v] in V0. unfold values in V0. cbn in V0.
+      - intros w _ _ W2. split; [cbn; auto|]. intros v0 V0. change [v] with [v] in V0. unfold values in V0. cbn in V0.
         injection V0 as <-. congruence.
       - intros _. apply R0. congruence. }
     assert (Mv : forall r, MovedOk s q r) by (intros r u _ _ X; congruence).
@@ -872,8 +913,12 @@ Proof.
     - apply framed_bare; [rewrite OF, allow_values, ON by (cbn; auto); reflexivity|
         rewrite OF, allow_values, ON by (cbn; auto 6); reflexivity|reflexivity]. }
   destruct (is_m s_TRACE_c q) eqn:MT; [apply is_m_eq in MT|].
-  { exists s, (mkResp 200 [] (a_reflect A q)). split; [ct|]. split; [|split; [|srv]].
-    - pose proof (ok_reflect K q). apply A_trace; auto using same_refl. split; [reflexivity|cbn; intuition discriminate].
+  { destruct (ok_reflect K s q) as [RO|Z].
+    2:{ exists s, (mkResp 400 [] note). split; [ct|]. split; [|split; [apply Bare; lia|srv]].
+        apply answers_err; [|discriminate]. split; [cbn; lia|].
+        split; [left; exact Z|]. split; [|intros _ _; discriminate]. apply plain_fields; [reflexivity|discriminate]. }
+    exists s, (mkResp 200 [] (a_reflect A q)). split; [ct|]. split; [|split; [|srv]].
+    - apply A_trace; auto using same_refl. split; [reflexivity|cbn; intuition discriminate].
     - apply framed_bare; [reflexivity|reflexivity|]. rewrite MT. intros [B|B]; discriminate B. }
   destruct (is_m s_CONNECT_c q) eqn:MC; [apply is_m_eq in MC|].
   { destruct (port_ok (req_target q)) eqn:PO.
@@ -920,7 +965,7 @@ Proof.
 Qed.
 End Method.
 
-Arguments Asked {St}. Arguments Safe {St}. Arguments Idempotent {St}. Arguments Same {St}. Arguments SetAt {St}.
+Arguments ReflectOk {St}. Arguments Asked {St}. Arguments Safe {St}. Arguments Idempotent {St}. Arguments Same {St}. Arguments SetAt {St}.
 Arguments Effect {St}. Arguments Done {St}. Arguments StageOk {St}. Arguments MethodSem {St}. Arguments Served {St}. Arguments AppOk {St}. Arguments facts_of {St}.
 
 (** ** The table is exact
@@ -934,8 +979,30 @@ Definition data_at (s : toy_state) (t : bytes) : bytes := match fst s t with Som
 Definition put_at (t : bytes) (v : option repr) (s : toy_state) : toy_state :=
   (fun u => if bytes_eqb u t then v else fst s u, snd s).
 
+Lemma filter_twice {T} (f : T -> bool) l : filter f (filter f l) = filter f l.
+Proof.
+  induction l as [|x l IH]; [reflexivity|]. cbn. destruct (f x) eqn:E; [|exact IH]. cbn. rewrite E, IH. reflexivity.
+Qed.
+
+(** The image in the format "message/http": the request as [H1Ser.ser]
+    writes it; and its reader, a strict recipient. *)
+Definition message_http (sens : bytes -> bool) (q : request) : bytes := ser (drop_sensitive sens q).
+Definition read_message_http (b : bytes) : option request :=
+  match spec strict b with OAccept q [] _ => Some q | _ => None end.
+
+Theorem message_http_reflects {St} (A : app St) q :
+  (forall k, a_reflect A k = message_http (r_sensitive (a_rules A)) k) -> r_read_image (a_rules A) = read_message_http ->
+  ser_ok (drop_sensitive (r_sensitive (a_rules A)) q) = true -> ReflectOk A q.
+Proof.
+  intros H R O. unfold ReflectOk. rewrite !H, R. split.
+  - unfold message_http, drop_sensitive. cbn. rewrite !filter_twice. reflexivity.
+  - destruct (ser_all_profiles strict _ [] O) as (q' & c & E & S). rewrite app_nil_r in E. exists q'.
+    split; [|exact S]. unfold read_message_http, message_http. rewrite E. reflexivity.
+Qed.
+
 Definition no_rules (St : Type) : rules St :=
-  mkRules (fun _ _ _ => True) (fun _ => true) (fun _ => false) (fun _ _ => None) (fun _ _ => []) (fun _ => false).
+  mkRules (fun _ _ _ => True) (fun _ => true) (fun _ => false) (fun _ => false) (fun _ _ => None) (fun _ _ => []) (fun _ => false)
+    read_message_http.
 
 Definition toy_with (put : toy_state -> request -> repr -> Prop) : app toy_state := mkApp _ KOrigin true (fun s u => fst s u) (fun q => req_target q)
   (fun _ => true) (fun _ _ => standard_methods)
@@ -943,7 +1010,8 @@ Definition toy_with (put : toy_state -> request -> repr -> Prop) : app toy_state
   (fun s q s1 created => s1 = put_at (req_target q) (Some (mkRepr (x61 :: data_at s (req_target q)) [])) s /\ created = [])
   (fun s q s1 => s1 = put_at (req_target q) (Some (mkRepr (x61 :: data_at s (req_target q)) [])) s) (fun _ _ _ => False)
   (fun _ s s1 => s1 = (fst s, S (snd s)))
-  (fun _ _ c => c = SConflict) (fun _ _ => false) (fun _ _ => false) (fun q => req_target q)
+  (fun _ q c => c = SConflict \/ (c = SBadRequest /\ ser_ok (drop_sensitive (fun _ => false) q) = false))
+  (fun _ _ => false) (fun _ _ => false) (message_http (fun _ => false))
   (fun _ v => Some v) (no_rules _) (fun _ => false).
 Definition toy : app toy_state := toy_with (fun _ q p => p = mkRepr (req_body q) []).
 
@@ -990,7 +1058,8 @@ Proof.
     intros u N. destruct (bytes_eqb u (req_target q)) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
   - discriminate.
   - reflexivity.
-  - reflexivity.
+  - intros s q. destruct (ser_ok (drop_sensitive (fun _ => false) q)) eqn:E; [left|right; right; auto].
+    apply message_http_reflects; [reflexivity|reflexivity|exact E].
   - intros s q. exists (put_at (req_target q) None s).
     split; cbn; [replace (bytes_eqb _ _) with true by (symmetry; apply bytes_eqb_eq; reflexivity); reflexivity|].
     intros u N. destruct (bytes_eqb u (req_target q)) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
@@ -1039,7 +1108,7 @@ Proof.
   split; [|split; [apply framed_bare; [reflexivity|reflexivity|intros [B|B]; discriminate B]|
            split; [apply (ok_server _ toy_ok)|apply toy_dispatched; cbn; auto 10]]].
   apply A_error with (pr := InProgress); [|discriminate|reflexivity| |intros _; split; [split; [reflexivity|cbn; auto 10]|reflexivity]|discriminate].
-  - split; [cbn; lia|]. split; [left; reflexivity|]. split; [|intros _ _; discriminate].
+  - split; [cbn; lia|]. split; [left; left; reflexivity|]. split; [|intros _ _; discriminate].
     apply plain_fields; [reflexivity|discriminate].
   - cbn. intros I. repeat (destruct I as [I|I]; [discriminate I|]). destruct I.
 Qed.

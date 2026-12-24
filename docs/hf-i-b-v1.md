@@ -2,7 +2,7 @@
 
 HF-I-B 处理 RFC 9110 §9（请求方法）与 §15（状态码），并把它们接到 [HF-I-A](hf-i-a-v1.md) 的规范关系上。HF-I-A 中的 `x_pre`、`x_base` 原来是自由参数，现在由方法语义约束。
 
-Rocq 文件是新增的 `theories/HFStatus.v`、`theories/HFMethod.v`、`theories/HFExchange.v`，共 96 条结论（含 HF-I-C 对 `HFMethod.v` 的扩展），全部闭合、不含公理（`scripts/check-hf.sh`）。RFC 原文来源与 HF-I-A 相同。
+Rocq 文件是新增的 `theories/HFStatus.v`、`theories/HFMethod.v`、`theories/HFExchange.v`，共 100 条结论（含 HF-I-C 对 `HFMethod.v` 的扩展），全部闭合、不含公理（`scripts/check-hf.sh`）。RFC 原文来源与 HF-I-A 相同。
 
 ## 0. 结论
 
@@ -109,6 +109,8 @@ Rocq 文件是新增的 `theories/HFStatus.v`、`theories/HFMethod.v`、`theorie
 | 其他 5xx | 可能未开始、部分完成或已完成 | 规则 `A_error` |
 
 安全方法在任何状态码下都不改变资源（`safe_effect`）。
+
+`not_applied_same` 依赖模型对执行阶段的解释：RFC 对这些状态码说的是拒绝处理请求，没有规定底层应用事务的原子性。
 
 字段义务：401、407 至少一个 challenge；405 的 Allow 恰好列出当前支持的方法；426 有 Upgrade；临时的 413 SHOULD 有 Retry-After；除 HEAD 外 SHOULD 有说明正文。402、418 与未定义的状态码只表达其类别（`unknown_error_situation`）。
 
