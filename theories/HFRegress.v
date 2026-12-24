@@ -1,4 +1,4 @@
-(** * HF-I-A, the corrected definitions (HF-D1 to HF-D8)
+(** * HF-I-A, the corrected definitions (HF-D1 to HF-D11)
 
     HF-I-A found four places where [Conditional] and [CacheMore] left
     RFC 9110.  HF-F02 corrected them there.  This file keeps, for each,
@@ -18,7 +18,10 @@
     ([CacheMore.validation_if_range_strong], D6).  HF-II-A found one: the
     Host a proxy writes for a target of another scheme than http and
     https ([HFProxy.host_set], D7); and corrected how HF-I-D read Via
-    ([HFVia], D8). *)
+    ([HFVia], D8).  HF-II-B found three: a blank Allow
+    ([H1Ser.no_empty_elems], D9), trailer fields a proxy made up
+    ([HFProxy.TrailersOk], D10), and the Date a server adds when it
+    writes ([HFReceive.Writes], D11). *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser Conditional Range Cache CacheMore Origin AuditFixes
@@ -166,4 +169,44 @@ Proof.
   cbv zeta. split; [|split; [vm_compute; reflexivity|split; [vm_compute; discriminate|repeat split; vm_compute; reflexivity]]].
   apply (VM_comment _ _ [HTAB; SP] [SP]); try (apply matchb_spec; vm_compute; reflexivity).
   exists [x78; COMMA; x79]. split; [|reflexivity]. repeat (apply In_text; [apply matchb_spec; vm_compute; reflexivity|]). constructor.
+Qed.
+
+From FvHttp Require Import LastHop RSer Response Server HFStatus HFMethod HFExchange HFClient HFTurn HFCheck HFReceive HFGenerate.
+
+(** ** HF-D9: a list may have no element at all (RFC 9110 §5.6.1.1), so
+    one blank Allow is legal (§10.2.1: the resource allows no method).
+    [H1Ser.no_empty_elems] took the blank line for an empty element. *)
+Definition s_allow : bytes := [x61; x6c; x6c; x6f; x77].
+Definition old_no_empty_elems (fs : list field) : bool :=
+  forallb (fun f => negb (existsb (bytes_eqb (lower (fst f))) sl_list_names) || full_line (snd f)) fs.
+Theorem hf_d9 :
+  let blank := (s_allow, []) in let get := (s_allow, s_GET) in
+  old_no_empty_elems [blank] = false /\ no_empty_elems [blank] = true /\
+  (* beside another line it would be an empty element of the combined value *)
+  no_empty_elems [get; blank] = false /\ no_empty_elems [(s_allow, s_GET ++ [COMMA])] = false /\
+  (* 1#element *)
+  no_empty_elems [(sl_accept_ranges, [])] = false /\
+  one_ok (mkRequest s_GET [x2f] (1, 1) [(s_Host, [x61])] [] []) (write s_GET (mkResp 405 [blank] note)) = true.
+Proof. cbv zeta. repeat split; vm_compute; reflexivity. Qed.
+
+(** ** HF-D10: a proxy does not make up trailer fields (RFC 9110 §7.6.1,
+    §7.7).  Before, [FwdReq] and [FwdResp] did not mention the section,
+    so any field could appear in it. *)
+Definition with_trailer (f : field) (r : response) : response :=
+  mkResponse (rsp_version r) (rsp_status r) (rsp_reason r) (rsp_fields r) (rsp_body r) [f].
+Theorem hf_d10 lv px m r r' v : px_blocks px s_etag = false -> rsp_trailers r = [] -> ~ FwdResp lv px m r (with_trailer (s_etag, v) r').
+Proof. intros B T F. destruct (fr_trailers _ _ _ _ _ F s_etag B) as [E|[E _]]; [|rewrite T in E]; discriminate E. Qed.
+
+(** ** HF-D11: the server that writes the answer may add the Date
+    (RFC 9110 §6.6.1).  Before, [Writes] kept every field but
+    Content-Length as the application left it. *)
+Definition old_Writes (r : resp) (w : response) : Prop :=
+  forall n, n <> s_content_length -> field_values n (rsp_fields w) = field_values n (rfields r).
+Theorem hf_d11 a b : ClockOk (Clock a b) -> let r := mkResp 404 [] note in let k := Clock a b in let w := write_stamped k s_GET r in
+  Writes r w /\ OriginDate Should k 404 (rsp_fields w) /\ ~ old_Writes r w /\ forall w', old_Writes r w' -> ~ OriginDate Must k 404 (rsp_fields w').
+Proof.
+  intros K r k w. assert (D : OriginDate Should k 404 (rsp_fields w)) by exact (stamp_ok k 404 (rsp_fields (write s_GET r)) K eq_refl).
+  assert (N : forall lv w', old_Writes r w' -> ~ OriginDate lv k 404 (rsp_fields w')).
+  { intros lv w' O F. apply (od_must _ _ _ _ F ltac:(discriminate) ltac:(lia)). exact (O s_date ltac:(discriminate)). }
+  split; [apply stamped_writes; reflexivity|]. split; [exact D|]. split; [intros O; exact (N _ _ O D)|exact (N Must)].
 Qed.

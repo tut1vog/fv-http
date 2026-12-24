@@ -91,7 +91,8 @@ Qed.
 Lemma err_wire s u st : AppWire A s -> st <> 426 -> Wire (err_resp st (a_allow A s u)).
 Proof.
   intros W N. unfold err_resp, err_more. replace (st =? 426) with false by (symmetry; apply Nat.eqb_neq; exact N).
-  apply wire_app with (b1 := note) (b2 := note); [exact (wire_allow A s u st note W N)|]. split; [reflexivity|]. split; [reflexivity|]. split; [|exact N].
+  apply wire_app with (b1 := note) (b2 := note);
+    [apply apart_right; intros n I; cbn in I; repeat (destruct I as [<-|I]; [reflexivity|]); destruct I|exact (wire_allow A s u st note W N)|]. split; [reflexivity|]. split; [reflexivity|]. split; [|exact N].
   intros n I. cbn in I. repeat (destruct I as [<-|I]; [reflexivity|]). destruct I.
 Qed.
 

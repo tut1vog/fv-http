@@ -2,7 +2,7 @@
  "schema": "ar-trust-base/1",
  "note": "由 scripts/ar-graph.py write 生成，不要手改。每条资产的八个问题的机器答案（docs/ar-ii.md 第 4 节）。",
  "as_of": "88e553a",
- "machine_evidence_git_head": "b78a364",
+ "machine_evidence_git_head": "4529fe6",
  "assets": {
   "AR-HTTP-0001": {
    "id": "AR-HTTP-0001",
@@ -223,7 +223,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -477,7 +477,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -578,7 +578,7 @@
     "text": "Theorem no_smuggling_through_proxy p q x r rest c ps y : Req p x r rest c -> ser_ok (fwd ps r) = true -> exists f' c', spec q (ser (fwd ps r) ++ y) = OAccept f' y c' /\\ req_method f' = req_method r /\\ req_target f' = req_target r /\\ req_body f' = req_body r",
     "printed": "forall (p q : Spec.Profile) (x : Bytes.bytes) (r : Spec.request) (rest : Bytes.bytes) (c : bool) (ps : Bytes.bytes) (y : list Byte.byte), Spec.Req p x r rest c -> H1Ser.ser_ok (H1Ser.fwd ps r) = true -> exists (f' : Spec.request) (c' : bool), Exec.spec q (H1Ser.ser (H1Ser.fwd ps r) ++ y)%list = Spec.OAccept f' y c' /\\ Spec.req_method f' = Spec.req_method r /\\ Spec.req_target f' = Spec.req_target r /\\ Spec.req_body f' = Spec.req_body r",
     "file": "theories/H1Ser.v",
-    "line": 355,
+    "line": 362,
     "as_of": "88e553a",
     "statement_sha256": "27ef0b001fb4033fe70096fc135c66d8e2fe8da9e5e9a210acb47672eb18a7bc"
    },
@@ -631,7 +631,7 @@
     "transitive_count": 2430,
     "transitive_modules": 84,
     "statement_closure_repository": 308,
-    "inputs_fingerprint": "80e1f97fc388b3b60c439ac345da8101e5b1469365857643131c0d20dbfa1340"
+    "inputs_fingerprint": "8a807b580e4a812851d3cf8d23bcd16def2eb68c47caab5e114120bd72adf4ae"
    },
    "axioms": {
     "status": "CLOSED",
@@ -761,7 +761,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -977,7 +977,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1083,7 +1083,7 @@
     "transitive_count": 3142,
     "transitive_modules": 120,
     "statement_closure_repository": 370,
-    "inputs_fingerprint": "dc78ecb0fd9c17289f49ea5f35b64730bf3b18664936da7a01acd38e68d6936d"
+    "inputs_fingerprint": "b0380ec62b28ae126c1a228f66b6b0d16a2ca15049b1376c0300ebb5e7697e3f"
    },
    "axioms": {
     "status": "CLOSED",
@@ -1191,7 +1191,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1349,7 +1349,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1524,7 +1524,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1662,7 +1662,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -1893,7 +1893,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2034,7 +2034,7 @@
     "transitive_count": 492,
     "transitive_modules": 37,
     "statement_closure_repository": 308,
-    "inputs_fingerprint": "93d87326b124c1757ccb9534cfe21429853ea30240f02a78a76ad01ea7c7e5cf"
+    "inputs_fingerprint": "99d23a2107ac14fe181a6985aad15c33e52a04d84b00c50349dbb90ef2cf8320"
    },
    "axioms": {
     "status": "CLOSED",
@@ -2151,7 +2151,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2386,7 +2386,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2582,7 +2582,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2709,7 +2709,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2836,7 +2836,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -2971,7 +2971,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3048,7 +3048,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3132,7 +3132,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3192,7 +3192,7 @@
     "transitive_count": 60,
     "transitive_modules": 12,
     "statement_closure_repository": 41,
-    "inputs_fingerprint": "983997f86ddc31c74d125cda0bfed5f24a9eba83be1808c5d11eff613e41dfe0"
+    "inputs_fingerprint": "2c8670ab891a3be1d4a9e319d507394eaa27e4ef516fd88d6957289d135f14db"
    },
    "axioms": {
     "status": "CLOSED",
@@ -3233,7 +3233,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3333,7 +3333,7 @@
     "transitive_count": 2072,
     "transitive_modules": 95,
     "statement_closure_repository": 155,
-    "inputs_fingerprint": "370e73bad792f36231b1087c10ac2e278effa3fa5c6e75a4529a741eb802ff6e"
+    "inputs_fingerprint": "642d3c4d0ba580a4024631a9419d98734eb050b3b6ea4f704231f31c1b85d875"
    },
    "axioms": {
     "status": "CLOSED",
@@ -3427,7 +3427,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3533,7 +3533,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3651,7 +3651,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3757,7 +3757,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -3915,7 +3915,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4015,7 +4015,7 @@
     "transitive_count": 2603,
     "transitive_modules": 94,
     "statement_closure_repository": 312,
-    "inputs_fingerprint": "ffbef178ec01bab01b2879b381a3c07f76c3cf91ffcb5f6298e75c10819df10e"
+    "inputs_fingerprint": "464688cf2782856f98ca8526de53ae7a06083491977326a4ab683d7b3be9ef3c"
    },
    "axioms": {
     "status": "CLOSED",
@@ -4201,7 +4201,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4363,7 +4363,7 @@
     "transitive_count": 2481,
     "transitive_modules": 90,
     "statement_closure_repository": 333,
-    "inputs_fingerprint": "8b436213be33960b320169f3972744d30b712130418d63888db9be2c983028b1"
+    "inputs_fingerprint": "f381c9c5752e774e12323b408e2e6e450b19bd5e8fa3f25e4b6421b5293c5811"
    },
    "axioms": {
     "status": "CLOSED",
@@ -4506,7 +4506,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -4621,7 +4621,7 @@
     "transitive_count": 2698,
     "transitive_modules": 105,
     "statement_closure_repository": 307,
-    "inputs_fingerprint": "b86cb12476bd000c7b6d5b1982573dcc695e8c11b3aaca6bd7ce338358d73a89"
+    "inputs_fingerprint": "460d0cd416d03c33bd305996ecf36cfcc0bcf4f03b816faf2423f2457f940cd8"
    },
    "axioms": {
     "status": "CLOSED",
@@ -4782,7 +4782,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -5036,7 +5036,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -5444,7 +5444,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -5628,7 +5628,7 @@
     "transitive_count": 6755,
     "transitive_modules": 251,
     "statement_closure_repository": 1086,
-    "inputs_fingerprint": "7d02bf81319a141fc9e0af254f2f76d65303703f04376549f135ce86283a2d20"
+    "inputs_fingerprint": "c6a107dbad873f423dcc5aa71da1fa6b1cfcfb8f0b1143ffa0bbda559d388748"
    },
    "axioms": {
     "status": "CLOSED",
@@ -6010,7 +6010,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }
@@ -6449,7 +6449,7 @@
     "transitive_count": 2542,
     "transitive_modules": 92,
     "statement_closure_repository": 328,
-    "inputs_fingerprint": "128a11f79b0725087075ca997e0efe15a0344c2f05fdb604051073dd112fd4fc"
+    "inputs_fingerprint": "98689ee23f1f6e34019eaaba393233e33bb5a6b21c7f858fbd9b23e0450b4a83"
    },
    "axioms": {
     "status": "CLOSED",
@@ -6645,7 +6645,7 @@
      {
       "evidence": "E:AR-LOCAL",
       "rocq": "The Rocq Prover, version 9.3.0",
-      "git_head": "b78a364",
+      "git_head": "4529fe6",
       "freshness": "FRESH",
       "citable_now": true
      }

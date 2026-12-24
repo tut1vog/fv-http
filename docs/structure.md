@@ -191,6 +191,13 @@
 | `theories/HFAuthority.v` | HF47：外部事实 `world`、`Authoritative`、证书处理 `CertStep`、服务器的决定 `RouteOk` 与 `route` |
 | `theories/HFRole.v` | HF48、HF49：共同义务 `Inter`、网关 `GwReq`、隧道 `Tunnel`、下一跳 `NextHop`、主机名补全 `FwdNamed` 与代理链 `NamedHops`、Via 的端口与隐藏 |
 | `theories/HFRouted.v` | HF50：目标经任意多个代理保持不变 `chain_target`，到达同一资源 `relay_resource`，通道上的往返 `TripOn` 与权威的回答 `answer_on_channel` |
+| `theories/HFSyntax.v` | HF54：quoted-string、列表 `Send`/`Recv`、参数 `Params`、可选与坏空白的含义与读法（[`hf-ii-b-v1.md`](hf-ii-b-v1.md)） |
+| `theories/HFField.v` | HF51–HF53、HF55、HF56：字段定义 `std`、`Takes`、多行组合 `Combines`、未知字段 `Ignores`、限制 `ServerLimit`、客户端取舍的契约 `DropContract`、`CleanRefs`、`OptScope` |
+| `theories/HFExact.v` | HF57：消息逐字节读回 `read_exact`、`sees_exact`，直接与经代理的往返 `direct_exact`、`relay_exact` |
+| `theories/HFMessage.v` | HF57：抽象消息 `message`、含义相同 `Means`、三种写法 `one_message`、完整性 `complete` |
+| `theories/HFVersion.v` | HF57：版本的选择 `ClientVersion`、`ServerVersion` 与未知次版本的读法 `ReadAs` |
+| `theories/HFTrailer.v` | HF58：trailer 的生成 `TrailerGen` 与使用 `TrailerUse` |
+| `theories/HFGenerate.v` | HF59、HF60：Date 的义务 `OriginDate`、完整往返 `generated_direct` 与 `generated_relay` |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |

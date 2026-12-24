@@ -84,27 +84,43 @@ Qed.
     a client that would rather have a 412, is a request like others. *)
 Definition with_field (f : field) (q : request) : request :=
   mkRequest (req_method q) (req_target q) (req_version q) (req_fields q ++ [f]) (req_body q) (req_trailers q).
-Theorem may_prefer_412 lv c q n v : In n [s_if_match; s_if_unmodified_since] -> field_ok (n, v) = true -> no_empty_elems [(n, v)] = true ->
-  req_method q = s_GET -> ClientReq lv c q -> ClientReq lv c (with_field (n, v) q).
+(** The names the rules for a client's request read; a field of another
+    name can be added to any request (TRACE and OPTIONS have rules of
+    their own, §9.3.7, §9.3.8). *)
+Definition client_reads : list bytes :=
+  [s_host; s_content_length; s_connection; s_transfer_encoding; s_te_n; s_upgrade; s_expect; s_cache_control; s_if_range; s_range; s_etag; Proxy.s_max_forwards; s_content_type].
+Theorem with_field_ok lv c q n v : ~ In (lower n) client_reads -> field_ok (n, v) = true -> no_empty_elems [(n, v)] = true ->
+  field_values (lower n) (req_fields q) = [] -> req_method q <> s_TRACE_c -> req_method q <> s_OPTIONS_c -> ClientReq lv c q -> ClientReq lv c (with_field (n, v) q).
 Proof.
-  intros I F E M (K & C & _ & _ & X). unfold with_field.
-  assert (V : forall k, k <> n -> field_values k (req_fields q ++ [(n, v)]) = field_values k (req_fields q)).
+  intros I F E Z M M' (K & C & _ & _ & X). unfold with_field.
+  assert (V : forall k, k <> lower n -> field_values k (req_fields q ++ [(n, v)]) = field_values k (req_fields q)).
   { intros k N. rewrite H1Ser.field_values_app. replace (field_values k [(n, v)]) with (@nil bytes); [apply app_nil_r|].
     unfold field_values. cbn [filter fst]. replace (bytes_eqb (lower n) k) with false; [reflexivity|].
-    symmetry. apply not_true_iff_false. intros B. apply bytes_eqb_eq in B. subst k. apply N. destruct I as [<-|[<-|[]]]; reflexivity. }
-  assert (N : forall k, existsb (bytes_eqb k) [s_if_match; s_if_unmodified_since] = false -> k <> n).
-  { intros k B ->. cbn [existsb] in B. destruct I as [<-|[<-|[]]]; rewrite eqb_refl_b in B; [|rewrite orb_true_r in B]; discriminate B. }
+    symmetry. apply not_true_iff_false. intros B. apply bytes_eqb_eq in B. congruence. }
+  assert (N : forall k, existsb (bytes_eqb k) client_reads = true -> k <> lower n).
+  { intros k B ->. apply I. apply existsb_exists in B as (x & J & B). apply bytes_eqb_eq in B. rewrite B. exact J. }
+  assert (E2 : no_empty_elems (req_fields q ++ [(n, v)]) = no_empty_elems (req_fields q)).
+  { apply eq_true_iff_eq. unfold no_empty_elems in *. rewrite !forallb_forall in *. split; intros H k J; specialize (H k J); specialize (E k J); rewrite H1Ser.field_values_app in *.
+    - destruct (list_eq_dec Byte.byte_eq_dec k (lower n)) as [->|D]; [rewrite Z; reflexivity|]. specialize (V k D). rewrite H1Ser.field_values_app in V. rewrite V in H. exact H.
+    - destruct (list_eq_dec Byte.byte_eq_dec k (lower n)) as [->|D]; [rewrite Z; exact E|]. specialize (V k D). rewrite H1Ser.field_values_app in V. rewrite V. exact H. }
   split; [|split; [|split; [|split]]].
-  - unfold client_ok, ser_ok, host_ok, cl_ok, conn_options, elems_lower, sender_lists_ok, no_empty_elems, cc_delta_ok, if_range_ok in *.
-    cbn [req_method req_target req_version req_fields req_body req_trailers] in K |- *. rewrite !forallb_app.
+  - unfold client_ok, ser_ok, host_ok, cl_ok, conn_options, elems_lower, sender_lists_ok, cc_delta_ok, if_range_ok in *.
+    cbn [req_method req_target req_version req_fields req_body req_trailers] in K |- *. rewrite !forallb_app. unfold field in *. rewrite E2.
     rewrite !V by (apply N; reflexivity).
     assert (E1 : forallb field_ok [(n, v)] = true) by (cbn [forallb]; rewrite F; reflexivity).
-    repeat match goal with |- context [@forallb ?A ?f (@cons ?B (n, v) ?t)] => replace (@forallb A f (@cons B (n, v) t)) with true by (symmetry; first [exact E1|exact E]) end.
+    repeat match goal with |- context [@forallb ?A ?f (@cons ?B (n, v) ?t)] => replace (@forallb A f (@cons B (n, v) t)) with true by (symmetry; exact E1) end.
     rewrite !andb_true_r. exact K.
   - unfold ContentOk in *. cbn [req_method req_target req_body]. exact C.
-  - unfold TraceOk. cbn [req_method]. rewrite M. discriminate.
-  - unfold OptionsOk. cbn [req_method]. rewrite M. discriminate.
+  - unfold TraceOk. cbn [req_method]. intros T. contradiction.
+  - unfold OptionsOk. cbn [req_method]. intros T. contradiction.
   - unfold MaxForwardsOk in *. cbn [req_fields]. rewrite V by (apply N; reflexivity). exact X.
+Qed.
+Theorem may_prefer_412 lv c q n v : In n [s_if_match; s_if_unmodified_since] -> field_ok (n, v) = true -> no_empty_elems [(n, v)] = true ->
+  field_values n (req_fields q) = [] -> req_method q = s_GET -> ClientReq lv c q -> ClientReq lv c (with_field (n, v) q).
+Proof.
+  intros I F E Z M. assert (L : lower n = n) by (destruct I as [<-|[<-|[]]]; reflexivity).
+  apply with_field_ok; try assumption; [|rewrite L; exact Z|rewrite M; discriminate..]. rewrite L. intros J.
+  destruct I as [<-|[<-|[]]]; cbn in J; repeat (destruct J as [J|J]; [discriminate J|]); exact J.
 Qed.
 
 (** ** Asking for ranges (§14.2, §15.3.7.2) *)
