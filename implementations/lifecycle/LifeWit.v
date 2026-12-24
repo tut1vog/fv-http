@@ -91,7 +91,7 @@ Proof.
   assert (O : ser_ok q_post = true) by (vm_compute; reflexivity). assert (Sh : NgxHF.Short (xs writes)) by (unfold NgxHF.Short; vm_compute; discriminate).
   split; [exact O|]. split; [exact Sh|]. destruct handed_not_read as (_ & _ & _ & _ & _ & (s & _ & R & E) & _). exists s. unfold stream in R.
   destruct (LifeHS.ngx_client _ _ _ _ _ _ false q_post [b "GET"] s _ _ _ NgxHFWitness.calls O Sh R E) as (_ & Re & Sp & _ & Pr).
-  split; [exact R|]. split; [exact E|]. split; [unfold LifeHS.ngx_hs; rewrite E; reflexivity|]. split; [exact Re|]. split; [|exact Pr].
+  split; [exact R|]. split; [exact E|]. split; [unfold LifeHS.ngx_hs, LifeHS.ngx_hs_at; rewrite E; reflexivity|]. split; [exact Re|]. split; [|exact Pr].
   rewrite Sp. vm_compute. reflexivity.
 Qed.
 End NgxW.
