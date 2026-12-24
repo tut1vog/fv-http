@@ -1,0 +1,188 @@
+(** * HS165-HS170 (file HSTrip): the HS target with the protocol line's own exchange as the premise
+
+    [HSOct] borrowed the protocol line's *description* of one client write.
+    This file puts the protocol line's *execution relation* in the premises:
+    [HFDuplex.Trip] (one exchange: the client's octets, the server's reads
+    and writes, the client's reads) and [HFServerRead.ServerSays] (what a
+    server may take from a stream).  The conclusion stays HS's: no SD 1.0
+    chain smuggling.
+
+    - [TripSent], [trip_sent_octets], [octets_trip_sent] (HS165): the bytes
+      a client sends in a [Trip] are exactly the octet senders of [HSOct].
+      One direction is the record's own [t_sent] field; the other is
+      [HFDuplex.trip_full], which builds a whole exchange around any such
+      octets.  So the sender condition can be read off a formal exchange,
+      and it loses nothing.
+    - [server_says_allowed], [ServerBacked], [server_backed_compliant]
+      (HS166): every request a formal server takes is an accept that HS's
+      recipient condition allows ([HSDomain.ReaderCompliant]).  The read is
+      a [lenient_req] read ([HFServerRead.server_reads]), and that profile
+      is an RFC profile with no whitespace before the colon, which is what
+      [Ambiguity.allowed_accept_iff] asks for.  The converse is not proved:
+      [ReaderCompliant] says nothing about limits, level or the answer, so
+      it admits recipients no [ServerSays] describes.
+    - [one_hop], [trip_cut_exact], [trip_boundary] (HS167, HS168): on one
+      exchange whose server has the whole request and takes it, the octets
+      it consumed are exactly the octets the client sent
+      ([HFDuplex.trip_request]), so the SD 1.0 carrier built from that
+      exchange has [HopSI] and [Exclusive], hence no chain smuggling.
+      [trip_no_read] is the other case: a server that has only part of the
+      message takes no request, so the carrier has no recipient message at
+      all.
+    - [HFCompliant], [hs_hf_no] (HS169): the HS theorem whose premises name
+      only protocol-line relations — each write is the client side of a
+      [Trip], each recipient answer is backed by a [ServerSays] read.
+    - [hs_hf_nonvacuous] (HS170): a two-message witness of that domain.
+
+    What is still HS's own, and must not be read as the protocol line's:
+    the *composition*.  [Trip] governs one exchange; the list of writes, the
+    recipient as a function of the stream, and the observation [gobs] are
+    [HSMain.gexec]'s.  Several exchanges answered on one connection,
+    persistent-connection lifetime, which response belongs to which request,
+    Expect timing and proxies are not covered here. *)
+
+From Stdlib Require Import List Bool Arith Lia.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main Catalogue Ambiguity Prefix Response HFContext H1Ser FwdSer ReqFwd
+  SDCorrespondence SDSyntax SDGeneric SDTrans SDGenericH1 SDAudit SDConsolidate SDCore HFOctets HFServerRead HFDuplex HSDomain HSMain HSSend HSSpec HSOct.
+Import ListNotations.
+
+(** ** HS165: the client side of a formal exchange *)
+
+Definition TripSent (u : bytes) : Prop :=
+  exists lim lv ro q y es xq got ws w d sn z ec xs seen left,
+    Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left.
+
+Theorem trip_sent_octets u : TripSent u -> OctetSender u.
+Proof.
+  intros (lim & lv & ro & q & y & es & xq & got & ws & w & d & sn & z & ec & xs & seen & left & T).
+  destruct T as [(c & H) _ _ _ _ _]. exists q, c. exact H.
+Qed.
+
+Theorem octets_trip_sent u : OctetSender u -> TripSent u.
+Proof.
+  intros (q & c & H).
+  destruct (trip_full no_limits RoleUA q u [] c EOpen EOpen H)
+    as (got & ws & w & sn & left & T & _).
+  exists no_limits, Should, RoleUA, q, [], EOpen, (u ++ []), got, ws, w, false, sn, [], EOpen, w,
+         (map (pair 0) ws), left. exact T.
+Qed.
+
+Corollary trip_sent_iff u : TripSent u <-> OctetSender u.
+Proof. split; [apply trip_sent_octets|apply octets_trip_sent]. Qed.
+
+(** ** HS166: a formal server's reads are accepts HS allows *)
+
+Theorem server_says_allowed lim lv e x q r c :
+  ServerSays lim lv e x (SRead q r c) -> Allowed x (OAccept q r c).
+Proof.
+  intros H. destruct (server_reads lim lv e x q r c H) as (u & -> & _ & HR).
+  apply allowed_accept_iff. exists lenient_req.
+  split; [apply every_profile_rfc|split; [vm_compute; reflexivity|exact (HR r)]].
+Qed.
+
+Definition ServerBacked (lim : limits) (lv : level) (e : ending) (be : backend) : Prop :=
+  be [] = None /\
+  forall x m t b r, be x = Some (m, t, b, r) ->
+    exists q c, ServerSays lim lv e x (SRead q r c) /\
+                req_method q = m /\ req_target q = t /\ req_body q = b.
+
+Theorem server_backed_compliant lim lv e be : ServerBacked lim lv e be -> ReaderCompliant be.
+Proof.
+  intros [H0 HS]. split; [exact H0|].
+  intros x m t b r He. destruct (HS x m t b r He) as (q & c & HR & Hm & Ht & Hb).
+  exists q, c. split; [exact (server_says_allowed lim lv e x q r c HR)|auto].
+Qed.
+
+(** ** HS167, HS168: the boundary of one exchange *)
+
+Definition one_hop (n m : nat) : hop nat := Hop [WM 0 0 (iv 0 n)] [RM 0 (iv 0 m)].
+
+Lemma one_hop_si n m : m <= n -> HopSI (one_hop n m).
+Proof.
+  intros L a Hin. cbn in Hin. destruct Hin as [<-|[]].
+  exists (WM 0 0 (iv 0 n)). split; [left; reflexivity|].
+  split; [reflexivity|]. cbn. unfold iv. intros x [H1 H2]. split; [exact H1|lia].
+Qed.
+
+Lemma one_hop_excl n m : Exclusive (hr (one_hop n m)).
+Proof.
+  intros j k a b Ha Hb _. cbn in Ha, Hb.
+  destruct j as [|j]; destruct k as [|k]; cbn in Ha, Hb; try reflexivity;
+    try (destruct j; discriminate); try (destruct k; discriminate).
+Qed.
+
+Theorem trip_cut_exact lim lv ro q u y es xq got ws w d sn z ec xs seen left b q' r c :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left -> xq = u ++ b ->
+  ServerSays lim lv es xq (SRead q' r c) ->
+  length xq - length r = length u /\ req_sim q q'.
+Proof.
+  intros T E H. destruct (trip_request lim lv ro q u y es xq got ws w d sn z ec xs seen left b q' r c T E H) as [-> X].
+  split; [|exact X]. rewrite E, length_app. lia.
+Qed.
+
+Theorem trip_boundary lim lv ro q u y es xq got ws w d sn z ec xs seen left b q' r c :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left -> xq = u ++ b ->
+  ServerSays lim lv es xq (SRead q' r c) ->
+  HopSI (one_hop (length u) (length xq - length r)) /\
+  Exclusive (hr (one_hop (length u) (length xq - length r))) /\
+  ~ ChainSmuggling (fun _ => one_hop (length u) (length xq - length r)) 0.
+Proof.
+  intros T E H. destruct (trip_cut_exact lim lv ro q u y es xq got ws w d sn z ec xs seen left b q' r c T E H) as [Ec _].
+  rewrite Ec. split; [apply one_hop_si; lia|]. split; [apply one_hop_excl|].
+  apply boundary_no_smuggling. intros k Lk. split; [apply one_hop_si; lia|apply one_hop_excl].
+Qed.
+
+Theorem trip_no_read lim lv ro q u y es xq got ws w d sn z ec xs seen left b :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left -> u = xq ++ b -> b <> [] ->
+  got = None /\ forall q' r c, ~ ServerSays lim lv es xq (SRead q' r c).
+Proof. intros T E N. exact (trip_cut_request lim lv ro q u y es xq got ws w d sn z ec xs seen left b T E N). Qed.
+
+(** ** HS169: the HS theorem with protocol-line premises *)
+
+Definition HFCompliant (t : gexec bytes) : Prop :=
+  forall k, k <= gx_n t -> Forall TripSent (gx_ws t k) /\
+            exists lim lv e, ServerBacked lim lv e (gx_be t k).
+
+Lemma hf_compliant_gcompliant t : HFCompliant t -> GCompliant OctetSender t.
+Proof.
+  intros C k Lk. destruct (C k Lk) as [Hw (lim & lv & e & Hb)]. split.
+  - apply (Forall_impl _ trip_sent_octets Hw).
+  - exact (server_backed_compliant lim lv e _ Hb).
+Qed.
+
+Theorem hs_hf_no : HSNo HFCompliant gx_n (gobs (fun x : bytes => x)).
+Proof. intros t C. exact (hs_octet_no t (hf_compliant_gcompliant t C)). Qed.
+
+Corollary hs_hf_not_yes : ~ HSYes HFCompliant gx_n (gobs (fun x : bytes => x)).
+Proof. apply hs_no_iff. exact hs_hf_no. Qed.
+
+(** ** HS170: the domain is not empty
+
+    The recipient is the strict-grammar-free RFC reader [be_spec lenient_req],
+    which is what [ServerSays]' read case is written with: an accept of that
+    back end is a [lenient_req] read ([Main.spec_accept]), so it is backed by
+    a [ServerSays] read at any limits, level and ending. *)
+
+Theorem spec_server_backed lim lv e : ServerBacked lim lv e (be_spec lenient_req).
+Proof.
+  split; [vm_compute; reflexivity|].
+  intros x m t b r He. unfold be_spec in He.
+  destruct (spec lenient_req x) as [q rest c| |] eqn:Es; [|discriminate He|discriminate He].
+  injection He as <- <- <- <-. exists q, c.
+  split; [apply SS_read; exact (spec_accept lenient_req x q rest c Es)|auto].
+Qed.
+
+Definition t_hf : gexec bytes := GX 1 (fun _ => [msg_get; msg_get]) (fun _ => be_spec lenient_req) (fun _ => 3).
+
+Theorem hs_hf_nonvacuous :
+  HFCompliant t_hf /\
+  (forall k, k <= 1 -> length (hr (gobs (fun x : bytes => x) t_hf k)) = 2) /\
+  ~ ChainSmuggling (gobs (fun x : bytes => x) t_hf) 1.
+Proof.
+  assert (C : HFCompliant t_hf).
+  { intros k _. split.
+    - assert (S1 : TripSent msg_get) by (apply octets_trip_sent; exact octet_sender_get).
+      constructor; [exact S1|constructor; [exact S1|constructor]].
+    - exists no_limits, Should, EOpen. apply spec_server_backed. }
+  split; [exact C|]. split; [intros k _; vm_compute; reflexivity|exact (hs_hf_no _ C)].
+Qed.
