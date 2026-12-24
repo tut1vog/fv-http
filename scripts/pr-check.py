@@ -116,6 +116,8 @@ GROUPS = {
         ("report", "python3 scripts/test_check_sd_ii_b.py"),
         ("report", "python3 scripts/check-sd-ii-c.py"),                  # docs/sd-ii-c-v1.md
         ("report", "python3 scripts/test_check_sd_ii_c.py"),
+        ("report", "python3 scripts/check-sd-ii-d.py"),                  # docs/sd-ii-d-v1.md
+        ("report", "python3 scripts/test_check_sd_ii_d.py"),
         ("report", "python3 scripts/check-eb.py"),                       # docs/eb-v1.md
         ("report", "python3 scripts/test_check_eb.py", "jd_tests"),
         ("report", "python3 scripts/eb_pilot.py"),                       # docs/eb-ii-a-v1.md
