@@ -162,9 +162,28 @@ jobs:
     permissions:
       contents: read
       actions: read
+      statuses: read
     with:
       event: ${{ github.event_name }}
       base: ${{ github.event_name == 'push' && github.event.before || '' }}
+
+  # A commit of main that passed here is one that later runs may build on
+  # (scripts/verified-base.py); land.yml marks its own.
+  mark:
+    needs: checks
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context=checks -f target_url="$RUN" --silent
 
   # Keep the newest two of main's large caches (docs/ci.md §12).  The rest
   # would push the toolchains out of the 10 GB quota.

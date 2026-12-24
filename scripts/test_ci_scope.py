@@ -29,8 +29,11 @@ class Scope(unittest.TestCase):
         for f, want in [("docs/mt-v1.md", set()), ("theories/MTToy.v", set()),
                         ("registry/graph/semantic.json", {"ar_tests"}), ("scripts/ar-check.py", {"ar_tests"}),
                         ("scripts/vst/vstplan.py", {"vst_tests"}), ("validation/xcheck/README.md", {"validation"}),
+                        ("evidence/td-sigma/v06.json", {"tds_tests"}), ("scripts/jd_eval.py", {"jd_tests"}),
+                        ("evidence/lr/x.json", {"lr_tests", "jd_tests"}),
                         ("flake.lock", {"vst_tests", "validation"}),
-                        (".github/workflows/ci.yml", {"ar_tests", "vst_tests", "validation"})]:
+                        (".github/workflows/ci.yml", set(S.NAMES)),
+                        ("scripts/pr-check.py", set(S.NAMES) - {"validation"})]:
             self.assertEqual(on("pull_request", [f]), want, f)
 
     def test_extracted_closure(self):

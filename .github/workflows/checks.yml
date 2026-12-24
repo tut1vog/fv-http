@@ -25,6 +25,7 @@ on:
 permissions:
   contents: read
   actions: read
+  statuses: read           # scripts/verified-base.py
 
 env:
   # dune's shared cache, keyed by flake.lock: a run rebuilds only what a
@@ -51,9 +52,11 @@ jobs:
       - env:
           EVENT: ${{ inputs.event }}
           BASE: ${{ inputs.base }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           base=$(scripts/check-base.sh "$EVENT" "$BASE")
-          python3 scripts/pr-check.py self-tests --event "$EVENT" --base "$base"
+          verified=$(python3 scripts/verified-base.py "$EVENT")
+          python3 scripts/pr-check.py self-tests --event "$EVENT" --base "$base" --verified "$verified"
 
   # Build once, run the quick checks, save the cache for the jobs below.
   build:
@@ -161,4 +164,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           base=$(scripts/check-base.sh "$EVENT" "$BASE")
-          python3 scripts/pr-check.py $GROUP --event "$EVENT" --base "$base"
+          verified=$(python3 scripts/verified-base.py "$EVENT")
+          python3 scripts/pr-check.py $GROUP --event "$EVENT" --base "$base" --verified "$verified"
