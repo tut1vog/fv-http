@@ -275,7 +275,7 @@ $$\exists E,\quad F_h(E)\land B(E)\land V_h(E).$$
 | `HopSI` | R1：读方报文有写方归属（与 Q-CROSS 对应） | 任意载体的一跳 | 唯一性、R3、R6、R7 |
 | `Exclusive` | R1：读方起点互异 | 同上 | 历史材料中没有只违反它的现象 |
 | SD 1.0 | R1（请求方向） | H1、H2、H3 跳与有限链 | R3（`corruption_strict`）、R6、R7、响应方向、送达完整性 |
-| `RequestIntegrity` | R1 + 单射来源 + R3（按策略） | 请求方向、有写方参考报文：PAIR 上等于 SD 1.0 ∧ `SD_pair`（`SCInt.pair_ri_iff`），MH2 单向（`SCCore.sdh2_ri`） | R6、R7、响应方向；R3 的覆盖取决于内容观察与策略 |
+| `RequestIntegrity` | R1 + 单射来源 + R3（按策略） | 请求方向、有写方参考报文：PAIR 上等于 SD 1.0 ∧ `SD_pair`（`SCInt.ri_pair_iff`），MH2 单向（`SCCore.sdh2_ri`） | R6、R7、响应方向；R3 的覆盖取决于内容观察与策略 |
 | `SD_pair` | R3（方法、目标、正文的前缀） | PAIR | 一般空间上的 R1、头字段 |
 | `NoExcess`、`SrcBy` | R1 的计数影子 | 有写方参考数的成员 | 只用于否定 |
 | `CommitSemIntegrity` | R3（按策略） | 链 | 数量（`SCCore.csi_not_count`）；要与唯一性条款一起用 |
