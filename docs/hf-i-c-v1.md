@@ -2,7 +2,7 @@
 
 HF-I-C 补上请求一侧。[HF-I-A](hf-i-a-v1.md) 与 [HF-I-B](hf-i-b-v1.md) 说明服务器可以怎样回答；本轮说明客户端可以发什么、何时可以再发一次，并把 PUT、OPTIONS、TRACE 中原来由应用概括的义务写进协议定义。
 
-Rocq 文件是新增的 `theories/HFTarget.v`、`theories/HFClient.v`、`theories/HFTurn.v`，共 51 条结论；`theories/HFMethod.v` 相应扩展。HF 全部文件<!-- hf-count: HFClient HFConditional HFContext HFExchange HFMethod HFProcessing HFRegress HFStatus HFTarget HFTurn = 270 -->共 270 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
+Rocq 文件是新增的 `theories/HFTarget.v`、`theories/HFClient.v`、`theories/HFTurn.v`，共 51 条结论；`theories/HFMethod.v` 相应扩展。本轮结束时 HF 共 270 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
 
 ## 0. 结论
 
@@ -142,7 +142,7 @@ HF-I-B 的 `AppOk` 要求每个 PUT 都能执行，这对有约束的目标过�
 | 164 | 9.2.2 | 覆盖 | `History`、`no_retry_of_retry` | — |
 | 165、171、185 | 9.3.1、9.3.2、9.3.5 | 覆盖 | `ContentOk`、`client_no_content` | — |
 | 166、172、186 | 9.3.1、9.3.2、9.3.5 | 覆盖，含 HEAD | `ContentFree`、`content_no_meaning` | — |
-| 178、179 | 9.3.4 | 部分：错误说明是否充分只检查有正文 | `PutFits`、`put_fits`、`put_misfit_refused` | HF-I-D（错误正文） |
+| 178、179 | 9.3.4 | 覆盖（错误说明见 HF-I-D） | `PutFits`、`put_fits`、`put_misfit_refused`、`Tells` | — |
 | 180 | 9.3.4 | 覆盖 | `PutFits` | — |
 | 182 | 9.3.4 | 覆盖：PUT 不能表达由服务器挑选 URI | `put_only_target` | — |
 | 183 | 9.3.4 | 覆盖 | `MovedOk`、`put_moved_redirects`、`moved_keeps_put` | — |
@@ -160,9 +160,9 @@ HF-I-B 的 `AppOk` 要求每个 PUT 都能执行，这对有约束的目标过�
 ### 已知限制
 
 - 每次往返之间没有其他用户代理的请求；并发修改不在重试定理之内。
-- `Turn` 只覆盖直接连接：请求经过代理转发后的往返没有合并，代理只出现在重试规则与 `Proxy.v` 中。归 HF-I-D。
+- `Turn` 只覆盖直接连接：请求经过代理转发后的往返不在其中，见 HF-I-D 的 `HFRelay.Relay`。
 - 请求按 `H1Ser.ser` 写出，用 Content-Length 定界；chunked 请求与 HTTP/2、HTTP/3 的写法归相应的 RFC 轮次。
-- 执行方法之前的检查仍由环境参数 `l_pre` 给出，归 HF-I-D。
+- 执行方法之前的检查由环境参数 `l_pre` 给出；HF-I-D 把它写成关系 `HFCheck.PreFrom`。
 
 ## 7. 独立性
 

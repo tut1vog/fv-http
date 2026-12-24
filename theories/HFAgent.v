@@ -228,6 +228,32 @@ Definition exp_reads (r : resp) : option explanation :=
 Theorem explains_nonempty lv b q st fs : Explains exp_reads lv b q (mkResp st fs (exp_body b)).
 Proof. intros _ _ _. destruct b; reflexivity. Qed.
 
+(** Five codes have more to say.  The server knows it; [reads] is again
+    how the content is understood.  §9.3.3: what became of the request and
+    where the new resources are; §15.5.7, §15.5.10, §15.6.6 likewise. *)
+Inductive told :=
+| T_created (uris : list bytes)                      (* 201 *)
+| T_choices (reps : list (bytes * bytes))            (* 406: characteristics and identifier of each *)
+| T_conflict (source : bytes)                        (* 409 *)
+| T_unsuitable (why : bytes)                         (* 409, 415 to PUT, §9.3.4 *)
+| T_versions (why : bytes) (vs : list (nat * nat)).  (* 505 *)
+Definition Owes (q : request) (st : nat) (t : told) : Prop :=
+  match t with
+  | T_created us => st = 201 /\ req_method q = s_POST_h /\ us <> []
+  | T_choices _ => st = 406
+  | T_conflict _ => st = 409
+  | T_unsuitable _ => (st = 409 \/ st = 415) /\ req_method q = s_PUT_h
+  | T_versions _ _ => st = 505
+  end.
+Definition Tells (reads : resp -> list told) (lv : level) (truth : list told) (q : request) (r : resp) : Prop :=
+  lv = Should -> req_method q <> s_HEAD_c -> forall t, In t truth -> Owes q (status r) t -> In t (reads r).
+
+(** An empty content tells nothing, so where something is owed there is
+    content; which format says it is the application's choice. *)
+Theorem tells_content reads truth q r t : (forall x, reads x <> [] -> rbody x <> []) -> Tells reads Should truth q r ->
+  req_method q <> s_HEAD_c -> In t truth -> Owes q (status r) t -> rbody r <> [].
+Proof. intros F T M I O. apply F. intros E. pose proof (T eq_refl M t I O) as X. rewrite E in X. destruct X. Qed.
+
 (** *** What a client may send again *)
 
 (** The facts it knows about its attempts. *)

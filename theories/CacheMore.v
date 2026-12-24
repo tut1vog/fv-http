@@ -113,7 +113,11 @@ Proof. intros H. rewrite <- (firstn_skipn n l). apply in_or_app. left. exact H. 
 
 (** For a subrange request the entity tag goes in If-Range only if it is
     strong (RFC 9110 §13.1.5: "A client MUST NOT generate an If-Range
-    header field containing an entity tag that is marked as weak"). *)
+    header field containing an entity tag that is marked as weak").  A
+    date goes there only if there is no entity tag, weak ones included,
+    and the date is a strong validator (§13.1.5); the stored response does
+    not show the latter, and sending it is optional (RFC 9111 §4.3.1), so
+    it is not sent. *)
 Definition strong_tag (v : bytes) : bool :=
   match read_etag v with Some (e, []) => negb (weak e) | _ => false end.
 
@@ -122,9 +126,7 @@ Definition validation_fields (subrange : bool) (st : stored) : list field :=
                         else field_values s_etag (s_resp st)) in
   let lm := firstn 1 (field_values s_last_modified (s_resp st)) in
   map (fun v => ((if subrange then s_if_range else s_if_none_match), v)) tags ++
-  (if subrange
-   then (if is_nil_list tags then map (fun v => (s_if_range, v)) lm else [])
-   else map (fun v => (s_if_modified_since, v)) lm).
+  (if subrange then [] else map (fun v => (s_if_modified_since, v)) lm).
 
 Lemma field_values_map_same n k vs :
   field_values n (map (fun v => (k, v)) vs) = if bytes_eqb (lower k) n then vs else [].
@@ -155,16 +157,11 @@ Qed.
 (** No weak entity tag is sent in If-Range. *)
 Theorem validation_if_range_strong st v :
   In v (field_values s_if_range (validation_fields true st)) ->
-  strong_tag v = true \/ In v (field_values s_last_modified (s_resp st)).
+  strong_tag v = true.
 Proof.
   unfold validation_fields. rewrite field_values_app, !field_values_map_same.
   replace (bytes_eqb (lower s_if_range) s_if_range) with true by (vm_compute; reflexivity).
-  intros H. apply in_app_or in H as [H|H].
-  - left. apply firstn_In_sub in H. apply filter_In in H. tauto.
-  - right. destruct (is_nil_list _); [|destruct H].
-    rewrite field_values_map_same in H.
-    replace (bytes_eqb (lower s_if_range) s_if_range) with true in H by (vm_compute; reflexivity).
-    exact (firstn_In_sub _ _ _ H).
+  cbn [field_values filter map]. rewrite app_nil_r. intros H. apply firstn_In_sub, filter_In in H. tauto.
 Qed.
 
 (** ** Conditional requests answered by a cache (§4.3.2) *)

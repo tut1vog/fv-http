@@ -167,13 +167,20 @@
 | `theories/HFContext.v` | HF02：请求处理上下文 `ctx`（角色、所选表示、基础响应、Range 支持等）、良构条件 `wf`、方法分类 `selects`，以及源服务器与缓存两种推出的上下文 `origin_ctx`、`cache_ctx`（[`hf-i-a-v1.md`](hf-i-a-v1.md)） |
 | `theories/HFConditional.v` | HF03–HF05：准入 `Admit`、各条件的命题、§13.2.2 的关系 `Prec`；与 `Conditional.eval_pre` 的双向对应 `prec_should_iff`、`prec_must_char`、`prec_lax_char`；各公开入口与关系一致 `eval_pre_sound`、`cache_entries_sound` |
 | `theories/HFProcessing.v` | HF06–HF09：Range 读法 `Reading`、响应内容 `Gen206`/`Gen304`/`Gen416`、规范关系 `Processing`（SHOULD、MUST 与宽松读法）、参考算法 `exec` 及其可靠性、各响应的适用条件 |
-| `theories/HFRegress.v` | HF-F02：旧定义四处偏差的旧读法、见证，以及修正后的入口在同一请求上正确 `hf_d1`–`hf_d4`；旧读法只作历史与回归用 |
+| `theories/HFRegress.v` | HF-F02：旧定义六处偏差的旧读法、见证，以及修正后的入口在同一请求上正确 `hf_d1`–`hf_d6`；旧读法只作历史与回归用 |
 | `theories/HFStatus.v` | HF16–HF19：状态码的类与未知状态码的解释 `interpret`、分帧约束 `Framed`、临时响应 `InterimOk`、连接模式 `mode_after`、重定向 `RedirectOk`/`Follows`、错误状态的适用情形 `Holds` 与义务 `ErrorOk`（[`hf-i-b-v1.md`](hf-i-b-v1.md)） |
 | `theories/HFMethod.v` | HF12–HF15：抽象应用 `app`、请求所要求的变化 `Asked`、`Safe` 与 `Idempotent`、各方法的回答 `Answers`、含副作用的方法语义 `MethodSem`、非空性 `effect_nonempty` |
 | `theories/HFExchange.v` | HF20：由方法语义构造 HF-I-A 的上下文 `method_ctx`，合并后的关系 `Exchange`，条件保护状态 `if_match_protects` |
 | `theories/HFTarget.v` | HF22、HF26–HF29：源服务器一侧的正文无含义、PUT 的约束与重定向、部分 PUT、OPTIONS、TRACE（[`hf-i-c-v1.md`](hf-i-c-v1.md)） |
 | `theories/HFClient.v` | HF21–HF25：客户端可以发送的请求 `ClientReq`、安全方法与触发者 `MayPerform`、资源所有者的义务 `OwnerOk`、自动重试 `MayRetry`/`History` 与 `retry_as_asked` |
 | `theories/HFTurn.v` | HF30：请求生成、读取与 `Exchange` 合并成一次往返 `Turn`，`turn_nonempty`、`retried_turn` |
+| `theories/HFCheck.v` | HF31：执行方法之前的检查 `Check`、`PreFrom`，`pre_from_ok`、`checked_turn`（[`hf-i-d-v1.md`](hf-i-d-v1.md)） |
+| `theories/HFProxy.v` | HF32–HF34：代理转发请求 `FwdReq`、响应 `FwdResp`/`FwdAll`，参考算法 `relay_req`、`relay_resp` |
+| `theories/HFReceive.v` | HF35：服务器写出 `Writes`、客户端读取 `Sees`、直接往返 `Direct`；206 的读取 `Holds206` |
+| `theories/HFUri.v` | HF36：URI-reference 的解析 `parse_ref`、`resolve` 与重定向目标 `redirect_to` |
+| `theories/HFAgent.v` | HF37、HF38：自动重定向 `Redirects`、循环 `Intervenes`、错误说明 `Explains`/`Tells`、允许的恢复 `Recovers` |
+| `theories/HFRelay.v` | HF39：经一个代理的完整往返 `Relay`，`relay_sees`、`relay_nonempty` |
+| `theories/HFPartial.v` | HF35、HF40：客户端的验证器与范围请求 `RangeAsk`、multipart 的唯一分法 `multi_unique`、部分响应的合并 `Combined` |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |
