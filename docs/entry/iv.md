@@ -46,6 +46,9 @@
 <!-- entry results-proved 1430 -->
 - IV171–IV180（IV-V-B）：nginx 请求写方的独立语义，只到分段。`ngx_http_proxy_create_request` 返回成功时，`u->request_bufs` 处的缓冲区链就是组装好的请求（`Verif_pcr_writer.body_pcr_writer`）；如果发送过程满足写明的前提 MI3-P1，一条上游连接上的字节就是各个请求首尾相接，最后至多一个没有写完（`SpecUpstream.w1`、`SpecUpstream.w1_bounds`）。组装、发送尝试与实际写出分开陈述。
 
+<!-- entry results-proved 1435 -->
+- IV181–IV190（IV-VI-A）：nginx 与 HTTP 形式语义之间第一条消息符合性定理。同一串字节，HF 从中读出请求、nginx 也接受时，nginx 保存的方法、target、版本、正文与保留的字段与 HF 的一致（字段值先去掉两端空白），并停在 HF 规定的下一个消息的起点（`NgxHF.request_same`、`NgxHF.message_same`）；HTTP/1.1 的 GET 与 POST 子域内两者是同一个 HF 请求（`NgxHF.first_same`）。前提是单次调用的合同，有具体见证（`NgxHFWitness.get_witness`、`NgxHFWitness.post_witness`）。HAProxy 有条件定理（`HapHF.hap_same`），头部解析与参考模型一致仍是前提。不涉及“nginx 接受的 HF 都读得出”，该方向有反例（`NgxHFWitness.accepts_more`），它是两者的覆盖差异，不等于不符合协议。
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -102,6 +105,9 @@
 
 <!-- entry roadmap-done 2040 -->
 | 具体实现验证 IV-V-B（IV171–IV180、IV-F53、IV-F54，MI-3 S0） | 完成，状态 `CONDITIONAL`：nginx 写方的独立语义与 C 合同的连接，W1 以发送过程的前提为条件；机器证明、人工审查与可信前提分开。发送过程的 C 证明（S1）、声明长度（W2）、内容对应（W3）与 HAProxy 写方没有启动 | [`iv-v-b.md`](iv-v-b.md) |
+
+<!-- entry roadmap-done 2045 -->
+| 具体实现验证 IV-VI-A（IV181–IV190） | 完成：单请求消息符合 HF。nginx 的定理以单次调用的合同为条件；HAProxy 的另以头部阶段的读法 `HeadRead` 为条件；映射、见证、反例与独立性检查。标签机满足 `HeadRead` 是开放义务 IV-O190-1，暂缓 | [`iv-vi-a.md`](iv-vi-a.md) |
 
 <!-- entry roadmap-coverage 2580 -->
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：接口审计已完成；C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5，按需要重新打开；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md)、[`iv-iv.md`](iv-iv.md) |
@@ -163,6 +169,9 @@
 <!-- entry limitations-scope 3480 -->
 | 具体实现验证 IV-V-B | 组装成功不等于已经发送：连接上的分段以前提 MI3-P1 为条件，没有 C 证明。末尾可以有没写完的请求；同一个请求可以完整出现在两条连接上。声明长度与请求体是否一致不在结论之内（`SpecUpstream.length_free`）。只覆盖默认配置，请求体全部在内存，且数据从缓冲区的 `start` 开始 | [`iv-v-b.md`](iv-v-b.md) |
 
+<!-- entry limitations-scope 3485 -->
+| 具体实现验证 IV-VI-A | 方向是“HF 读出且实现接受，则两者对应”。不保证合法请求都被接受，也不保证接受的 HF 都读得出（`NgxHFWitness.accepts_more`；这不等于 RFC 不许可）。目标 URI 是用 HF 的函数从保存的内容重建的，不涉及 nginx 内部的规范化与路由。只说连接上的第一个请求，不涉及响应、转发、处理事件与连接保持。nginx 丢弃名字含其他字符的字段与 trailer。HAProxy 的定理以 `HeadRead` 为前提，没有对标签机或 C 代码证明（IV-O190-1），见证用的是参考头部阶段，且不含 chunked 与改写过的运行。落到 C 程序仍以 IV-II、IV-III 的连接前提为条件 | [`iv-vi-a.md`](iv-vi-a.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
@@ -195,6 +204,9 @@
 
 <!-- entry architecture-relations 7050 -->
 | HAProxy 的 C 函数 → 实现语义 → 手写模型 `hap_req`（IV-III-A） | 部分已证：四个 C 函数到接口；阶段运行到 `hap_req`（头部与 trailer 取手写模型）；头部的 C 证明到阶段，含内存中的字段（IV-III-B1、C1，有条件）；头部的续读到运行，从标签机开始（IV-III-C1）；正文的 C 证明到运行（IV-III-B2，有条件）；调用者到请求（IV-III-C2，从 `DStep` 开始；C 循环就是 `DStep` 靠阅读） | `Verif_line.line_post_ret`、`Verif_clen.clen_post_ret`、`HapObs.hrun_result`、`MachStage.body_head`、`MachStage.mach_ok`、`MachBuf.head_return`、`MachInc.mach_inc_ok`、`HapIncObs.inc_run`、`Verif_data.body_parse_msg_data`、`BodyObs.data_run`、`DemuxObs.demux_body_step`、`HapDemuxSem.demux_sem`、`HapFinal.reports_buffer`、`IVHapCand.run_hap_req` | 第一段在 Rocq 9.1.1 中，只有 VST 的公理；缺口见 [`iv-hap-final.md`](iv-hap-final.md#iv144) |
+
+<!-- entry architecture-relations 7055 -->
+| nginx 与 HAProxy 的实现语义 → HF 的请求与抽象消息（IV-VI-A） | nginx 已证（以单次调用的合同为条件）；HAProxy 有条件，头部阶段的读法是前提。都只到单个请求，只有一个方向 | `NgxHF.request_same`、`NgxHF.message_same`、`HapHF.hap_same`、`HapHF.hap_message` | 单独的一层，两边都不加载它，见 [`iv-vi-a.md`](iv-vi-a.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -257,6 +269,9 @@
 
 <!-- entry guide-paths 8390 -->
 19. [`iv-v-b.md`](iv-v-b.md)：需要“nginx 写给上游的字节怎样分段”时，先看三个时点与 IV172 的前提，再看 IV180 的引用清单。
+
+<!-- entry guide-paths 8395 -->
+20. [`iv-vi-a.md`](iv-vi-a.md)：需要“nginx 读到的就是 HTTP 规定的那个请求”时，先看开头的义务表与 IV188 的方向，再看引用清单。对应的文件是 `implementations/conformance/NgxHF.v`。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -567,3 +582,19 @@
 | `SpecUpstream.ustar_sends` | 从源码读出的发送机器，每条连接都满足 MI3-P1 | 机器与 C 一致靠人工审查 |
 | `SpecUpstream.next_needed`、`SpecUpstream.length_free` | 去掉 MI3-P1 的第三部分，分段不成立；分段不涉及声明长度 | 见证 |
 
+<!-- entry theorems-lines 3565 -->
+
+## 具体实现验证 IV-VI-A（IV181–IV190）
+
+见 [`iv-vi-a.md`](iv-vi-a.md)。文件在 `implementations/conformance/`，实现语义与 HF 都不加载它。不修改任何冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxHF.enc_dec` | 接受的请求的每一部分，C 的整数与 HF 的字节互相转换没有损失 | 单次调用的合同 `Calls`；输入短于约 2^63 字节 |
+| `NgxHF.request_same`、`NgxHF.control_same`、`NgxHF.fields_same`、`NgxHF.body_same` | HF 读出 `q` 且 nginx 接受时，方法、target、版本、正文、保留的字段经空白规范化后（名、值、次序）与 `q` 相同，剩余字节相同 | 同上；HF 的 Profile 在 `Reader` 中 |
+| `NgxHF.message_same` | RFC 9110 §6 的抽象消息对应：控制数据（目标 URI 由 HF 的 `target_of` 重建）、版本、正文、保留的字段名上的值 | 同上 |
+| `NgxHF.plain_same`、`NgxHF.first_same` | 是同一个 HF 请求，在每个服务器环境中是同一个消息 | 同上；没有 trailer，字段名只含字母、数字与连字符；后者限于第一个子域与 `strict` |
+| `NgxHF.client_means` | 客户端为一个 URI 发出的请求，nginx 得到的消息就是客户端的意思 | `Calls`；`Sends`、`ser_ok` |
+| `HapHF.hap_same`、`HapHF.hap_message`、`HapHF.hap_plain_same`、`HapHF.hap_client_means` | HAProxy 的对应结论，字段限于它不改写的 | `HeadRead`（没有对 C 代码证明）；`IncOk`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding，恰好一个 Host |
+| `NgxHFWitness.get_witness`、`NgxHFWitness.post_witness`、`HapHFWitness.get_witness`、`HapHFWitness.post_witness` | 前提同时成立的具体请求 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
+| `NgxHFWitness.drops_name`、`NgxHFWitness.keeps_tab`、`NgxHFWitness.accepts_more` | 字段名的限制与去掉空白都不能省；有 nginx 接受而 `Req` 读不出的输入 | 见证 |
