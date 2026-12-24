@@ -68,7 +68,7 @@ IV-VI-B 只谈连接上的首个请求，`ProcOrigin` 中区分不同提交的�
 | 决定之后 `r->keepalive` 没有被清零，否则不复用 | 见 `keepalive-writes.tsv` | 赋值表与审查（N8k3） |
 | `b->pos` 到 `b->last` 的字节原样成为下一个请求的缓冲区，包括使用大缓冲区时 | `ngx_http_set_keepalive` | 人工审查（S36） |
 | 新请求的字段是初值，解析状态清零 | `ngx_http_create_request`、`ngx_http_alloc_request` | 人工审查（S05、N8i4） |
-| 流水线中的请求从缓冲区的偏移 `p0 > 0` 开始，而语义从 0 开始；两者一致 | `ngx_http_process_request_line` | VST 不变式允许 `p0 > 0`，但没有接到调用者（[`impl-closure.md`](impl-closure.md) 的“流水线中的后续请求”） |
+| 流水线中的请求从缓冲区的偏移 `p0 > 0` 开始，而语义从 0 开始；两者一致 | `ngx_http_process_request_line` | VST 不变式允许 `p0 > 0`，但没有接到调用者（[`impl-closure.md`](impl-closure.md) 的“流水线中的后续请求”）。IV-VI-D1 已证明两者一致 |
 | 缓冲区没有剩余时，下一次读取得到流中接下来的字节 | `ngx_http_keepalive_handler` | 人工审查（S37） |
 
 <a id="iv205"></a>
@@ -217,4 +217,4 @@ HAProxy 的保持决定要与 `Spec.persistent` 比较，还需要 `h1_set_cli_c
 
 ## 下一步
 
-建议先补 IV-O204-1：nginx 一侧需要的函数最少，VST 不变式已允许缓冲区偏移不为 0。评审后已决定优先 IV-O204-1（IV-VI-D1）。
+建议先补 IV-O204-1：nginx 一侧需要的函数最少，VST 不变式已允许缓冲区偏移不为 0。评审后已决定优先 IV-O204-1，见 IV-VI-D1（[`iv-vi-d1.md`](iv-vi-d1.md)），它已去掉 `Reuse` 的两项要求。

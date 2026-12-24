@@ -30,7 +30,7 @@ From HapFV Require HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From IVHF Require NgxHF HapHF.
 From IVLife Require NgxLife HapLife HapReuse.
-From IVLife Require Import LifeHS NgxReuse.
+From IVLife Require Import LifeHS NgxReuse NgxEntry.
 Import ListNotations.
 
 (** ** Commits that are the client's writes, one each *)
@@ -126,6 +126,34 @@ Section Ngx.
       apply (ngx_star_at Q.conf_default V Call Disp PCall KR strictd ws RelRfc); [unfold ws; rewrite xs_cons, length_app; lia|exact St2| |exists z2; rewrite E2; unfold ws; rewrite xs_cons, skipn_app, skipn_all, Nat.sub_diag; exact Ez2|exact Ad2].
       destruct Re as (? & ? & ? & q' & _ & _ & F' & ->). exact (at_start _ _ _ _ _ _ _ q' F').
     - unfold h, ngx_hs_at. rewrite E2, L2. destruct (two_sources (ser q1) (ser q2) later (length W2) ltac:(lia) P2) as (S1 & S2 & _). exact (conj S1 S2).
+  Qed.
+
+  (** IV219: the same with the second request begun inside the buffer,
+      behind any octets [K] ([NgxEntry.ReuseIn]).  [s2] is the program's
+      state; [s2'] is it without [K], and HS sees that one.  [r2] is what
+      the program's own state shows. *)
+  Theorem ngx_two_in on V Call Disp PCall KR strictd q1 q2 later K s1 s2 W1 p1 o1 W2 p2 o2 :
+    Calls on V Call Disp PCall ST.TargetP KR -> ser_ok q1 = true -> ser_ok q2 = true ->
+    let ws := ser q1 :: ser q2 :: later in NgxHF.Short (xs ws) ->
+    TwoIn Q.conf_default V Call Disp PCall KR K (enc (xs ws)) s1 s2 -> c_ph s1 = PEnd (EAcc W1 p1 o1) -> c_ph s2 = PEnd (EAcc W2 p2 o2) ->
+    Z.to_nat p1 = length (ser q1) /\ Z.to_nat p2 = (length K + length (ser q2))%nat /\
+    (exists r1, Agrees (enc (xs ws)) s1 (RsAcc r1 o1 (enc (xs (ser q2 :: later)))) /\ NgxHF.Corresponds q1 (NgxHF.ngx_reads r1 o1)) /\
+    (exists r2, Agrees (K ++ enc (xs (ser q2 :: later))) s2 (RsAcc r2 o2 (enc (xs later))) /\ NgxHF.Corresponds q2 (NgxHF.ngx_reads r2 o2)) /\
+    exists s2', srel K s2 s2' /\ let h := ngx_hs_at (length (ser q1)) [length (ser q1)] [0%nat] s2' in
+      OReach strictd ws RelRfc (ngx_hs s1) /\ ND.OStar strictd ws RelRfc (ngx_hs s1) h /\
+      ND.ospans h = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))]%nat /\ ND.ProcOrigin ws h.
+  Proof.
+    intros CS O1 O2 ws Sh T0 E1 E2. destruct (two_in _ _ _ _ _ _ _ _ _ _ _ _ _ T0 E2) as (s2' & T & R).
+    pose proof (sr_ph _ _ _ R) as P. rewrite E2 in P. destruct (c_ph s2') as [| | | | | | |e] eqn:E2'; try contradiction P. cbn [prel] in P.
+    destruct e as [| | | | | | |W2' p2' o2'|]; try discriminate P. injection P as EW Ep Eo. subst o2'.
+    destruct (ngx_two _ _ _ _ _ _ strictd _ _ _ _ _ _ _ _ _ _ _ CS O1 O2 Sh T E1 E2') as (L1 & L2 & A1 & (r2 & A2 & Co2) & X1 & X2 & X3 & X4).
+    destruct (two_runs _ _ _ _ _ _ _ _ _ _ _ _ T E1) as (_ & R2 & _).
+    assert (Er : skipn (Z.to_nat p1) (enc (xs ws)) = enc (xs (ser q2 :: later))).
+    { rewrite L1. unfold ReqLineStep.zs. rewrite skipn_map. f_equal. unfold ws. rewrite xs_cons, skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
+    rewrite Er in R2. destruct (NgxLife.accept_parts _ _ _ _ _ _ _ _ _ _ _ R2 E2') as (_ & _ & _ & _ & _ & _ & _ & Pp & _).
+    split; [exact L1|]. split; [subst p2; unfold PL.blen; lia|]. split; [exact A1|]. split; [|exists s2'; auto].
+    exists r2. split; [|exact Co2]. refine (shows_same K _ _ _ _ _ _ _ _ _ _ R2 R _ A2).
+    apply Forall_forall. intros x I. apply in_map_iff in I as (b & <- & _). destruct b; vm_compute; split; congruence.
   Qed.
 End Ngx.
 

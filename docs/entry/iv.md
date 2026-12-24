@@ -55,6 +55,9 @@
 <!-- entry results-proved 1437 -->
 - IV201–IV210（IV-VI-C）：同一连接上的两个请求，有条件。如果实现复用连接时，后一个状态是全新的请求加上前一个请求剩下的字节（`NgxReuse.Reuse`、`HapReuse.HReuse`，**没有对真实程序证明**），并且客户端按请求划分逻辑写入、两个请求都被接受，那么两个请求都保持客户端写出的内容与消费位置，两个解析完成事件分别对应两次不同的逻辑写入，`ProcOrigin` 成立且不是空真（`ConnHS.ngx_two`、`ConnHS.hap_two`）。有两个请求的具体运行。响应、次序与应用的处理没有陈述
 
+<!-- entry results-proved 1438 -->
+- IV211–IV220（IV-VI-D1）：nginx 的后续请求从缓冲区中间开始时，每一步都对应从开头开始的单请求运行，结束时显示的请求相同（`NgxEntry.entry_refines`、`NgxEntry.shows_same`）。此前这只有人工审查。复用条件因此去掉两项要求，两个请求的定理在较弱的条件下成立（`ConnHS.ngx_two_in`）。nginx 复用时到达这个状态**仍然没有证明**
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -120,6 +123,9 @@
 
 <!-- entry roadmap-done 2047 -->
 | 具体实现验证 IV-VI-C（IV201–IV210） | 完成：连接复用的审计，两个请求的条件性定理与见证。复用本身没有合同，缺失内容按函数列出，登记为开放义务 IV-O204-1（nginx）、IV-O205-1（HAProxy）；`Spec.persistent` 已有的范围与向 HF 提出的增量需求另列 | [`iv-vi-c.md`](iv-vi-c.md) |
+
+<!-- entry roadmap-done 2048 -->
+| 具体实现验证 IV-VI-D1（IV211–IV220） | 完成：缩小 IV-O204-1。非零缓冲区偏移与 `headers_in.server` 的初值不再是前提；其余五个字段的初值、缓冲区交接与保持连接的路径仍缺合同，成本估计见报告 | [`iv-vi-d1.md`](iv-vi-d1.md) |
 
 <!-- entry roadmap-coverage 2580 -->
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：接口审计已完成；C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5，按需要重新打开；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md)、[`iv-iv.md`](iv-iv.md) |
@@ -190,6 +196,9 @@
 <!-- entry limitations-scope 3487 -->
 | 具体实现验证 IV-VI-C | 不是关于真实连接执行两个请求的结论。`Reuse`、`HReuse` 是对复用合同的要求，nginx 与 HAProxy 是否满足没有证明（IV-O204-1、IV-O205-1）。只说第一个请求正常完成的两个相继请求；不涉及响应、响应次序、何时必须关闭、出错之后的字节、超时与请求数上限。nginx 决定保持连接只是必要条件，HAProxy 的这个决定不在语义内。HAProxy 的结论另需 `HeadRead`，并限于没有改写、没有 Transfer-Encoding 的运行 | [`iv-vi-c.md`](iv-vi-c.md) |
 
+<!-- entry limitations-scope 3488 -->
+| 具体实现验证 IV-VI-D1 | 只谈后续请求的入口之后。`ReuseIn` 仍是没有证明的条件：剩余字节原样交接、五个字段与解析状态是初值、连接确实保持（IV-O204-1）。与 VST 结论按陈述对接，不在同一个内核里组合；端到端的 `SemCaller.line_steps` 仍只从偏移 0 陈述 | [`iv-vi-d1.md`](iv-vi-d1.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
@@ -231,6 +240,9 @@
 
 <!-- entry architecture-relations 7057 -->
 | 两个相继的单请求运行 → HS 的两次提交与 `ProcOrigin`（IV-VI-C） | 有条件：两个运行之间的状态关系是没有证明的前提。nginx 是逐步对应，HAProxy 是状态级对应 | `NgxReuse.two_runs`、`HapReuse.next_input`、`ConnHS.ngx_two`、`ConnHS.hap_two` | 与 IV-VI-B 同一层，见 [`iv-vi-c.md`](iv-vi-c.md) |
+
+<!-- entry architecture-relations 7058 -->
+| 缓冲区中间开始的请求 → 单请求的调用者运行（IV-VI-D1） | 逐步对应，无公理；起点 `start_in` 由 nginx 到达是没有证明的前提 | `NgxEntry.sim_step`、`NgxEntry.entry_refines`、`NgxEntry.entry_line` | 与 IV-VI-B 同一层，见 [`iv-vi-d1.md`](iv-vi-d1.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -302,6 +314,9 @@
 
 <!-- entry guide-paths 8397 -->
 22. [`iv-vi-c.md`](iv-vi-c.md)：需要“同一连接上第二个请求从哪里开始”时，先看 IV204、IV205 的缺失合同，再看引用清单中每条的前提。对应的文件是 `implementations/lifecycle/NgxReuse.v`、`HapReuse.v` 与 `ConnHS.v`。
+
+<!-- entry guide-paths 8398 -->
+23. [`iv-vi-d1.md`](iv-vi-d1.md)：需要“流水线中的后续请求从缓冲区哪里开始”时，看 IV211 的两种初始状态与 IV220 的剩余合同。对应的文件是 `implementations/lifecycle/NgxEntry.v`。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -668,3 +683,19 @@
 | `ConnHS.ngx_two` | 两个请求的内容、消费位置、两次提交与 `ProcOrigin` | `Reuse`、`Calls`；`ser_ok`；输入短于约 2^63 字节 |
 | `ConnHS.hap_two`、`ConnHS.hap_two_stream` | HAProxy 的对应结论；后者由总输入推出第二次输入的内容 | `HReuse`、`HeadRead`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding；两个请求都完整收到 |
 | `ConnWit.two_requests`、`ConnWit.kept_unfinished` | 前提同时成立的两个请求；决定保持但没有下一个请求的运行 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
+
+<!-- entry theorems-lines 3568 -->
+
+## 具体实现验证 IV-VI-D1（IV211–IV220）
+
+见 [`iv-vi-d1.md`](iv-vi-d1.md)。文件在 `implementations/lifecycle/`。不修改任何冻结定义，不添加步骤。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxEntry.sim_step`、`NgxEntry.entry_refines` | 从 `b->pos` 处开始的请求，逐步对应从缓冲区开头开始的请求 | 新请求的字段是初值 |
+| `NgxEntry.srel_got` | 已读的字节只差前面的 `K` | 无 |
+| `NgxEntry.shows_same`、`NgxEntry.entry_shows` | 结束时显示的结果相同 | 流由 0 到 255 的字节组成 |
+| `NgxEntry.entry_line` | C 合同给出的请求行循环是这样的运行；结果码、版本与停止的字节相同 | `run_headers_stream` 形式的步骤 |
+| `NgxEntry.srv_unread` | `headers_in.server` 的初值不影响运行 | 无 |
+| `NgxEntry.two_in`、`ConnHS.ngx_two_in` | 两个请求的结论，复用条件较弱 | `ReuseIn`（没有证明）；后者另需 `Calls`、`ser_ok`、`Short` |
+| `ConnWit.two_inside` | 满足 `ReuseIn` 而不满足 `Reuse` 的两个请求 | 模型内的见证 |
