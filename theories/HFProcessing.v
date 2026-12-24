@@ -131,6 +131,43 @@ Definition Gen304 (lv : level) (x : ctx) (q : request) (base r : resp) : Prop :=
 Definition ctype_of (b : resp) : option bytes :=
   match field_values s_content_type (rfields b) with [t] => Some t | _ => None end.
 
+(** §15.3.7.2, §14.6, RFC 2046 §5.1.1: the boundary is 1 to 70 characters
+    from a small set (here those that need no quotes), and the delimiter
+    line it makes occurs in no part, header fields included. *)
+Definition bchars : bytes := bytes_of (seq 48 10 ++ seq 65 26 ++ seq 97 26 ++ [39;43;45;46;95]).
+Definition bchar (b : byte) : bool := existsb (byte_eqb b) bchars.
+Fixpoint starts (w u : bytes) : bool :=
+  match w, u with
+  | [], _ => true
+  | a :: w', b :: u' => byte_eqb a b && starts w' u'
+  | _, [] => false
+  end.
+Fixpoint occurs (w u : bytes) : bool := starts w u || match u with [] => false | _ :: u' => occurs w u' end.
+Definition delimiter (bnd : bytes) : bytes := crlf ++ [x2d; x2d] ++ bnd.
+Definition part_text (fs : list field) (d : bytes) : bytes := crlf ++ render_fields fs ++ crlf ++ d.
+Definition boundary_ok (bnd : bytes) (ct : option bytes) (data : bytes) (parts : list (nat * nat)) : bool :=
+  forallb bchar bnd && (1 <=? length bnd) && (length bnd <=? 70) &&
+  forallb (fun p => negb (occurs (delimiter bnd) (part_text (part_fields ct (length data) p) (partial_body data p)))) parts.
+
+(** Whether there is one can be decided: there are finitely many.  This is
+    for the proofs only; nobody searches 70 octets this way. *)
+Fixpoint words (n : nat) : list bytes :=
+  match n with 0 => [[]] | S n' => flat_map (fun w => map (fun b => b :: w) bchars) (words n') end.
+Lemma words_all w : forallb bchar w = true -> In w (words (length w)).
+Proof.
+  induction w as [|b w IH]; [left; reflexivity|]. cbn [forallb]. intros H. apply andb_true_iff in H as [H1 H2].
+  cbn [length words]. apply in_flat_map. exists w. split; [exact (IH H2)|]. apply in_map_iff. exists b. split; [reflexivity|].
+  unfold bchar in H1. apply existsb_exists in H1 as (c & I & E). apply byte_eqb_eq in E. subst. exact I.
+Qed.
+Lemma boundary_dec ct data parts : (exists bnd, boundary_ok bnd ct data parts = true) \/ (forall bnd, boundary_ok bnd ct data parts = false).
+Proof.
+  destruct (existsb (fun b => boundary_ok b ct data parts) (flat_map words (seq 0 71))) eqn:E.
+  - left. apply existsb_exists in E as (b & _ & E). exists b. exact E.
+  - right. intros b. apply not_true_iff_false. intros K. apply not_true_iff_false in E. apply E. apply existsb_exists. exists b.
+    split; [|exact K]. unfold boundary_ok in K. rewrite !andb_true_iff in K. destruct K as [[[K1 _] K3] _]. apply Nat.leb_le in K3.
+    apply in_flat_map. exists (length b). split; [apply in_seq; split; [apply Nat.le_0_l|apply Nat.lt_succ_r; exact K3]|exact (words_all b K1)].
+Qed.
+
 Definition Gen206 (lv : level) (x : ctx) (q : request) (l : list rspec) (base : resp)
   (parts : list (nat * nat)) (multi : bool) (r : resp) : Prop :=
   let len := length (x_data x) in
@@ -146,7 +183,7 @@ Definition Gen206 (lv : level) (x : ctx) (q : request) (l : list rspec) (base : 
   if multi then
     field_values s_content_range (rfields r) = [] /\
     exists bnd ct, field_values s_content_type (rfields r) = [s_multipart ++ bnd] /\
-      rbody r = multipart_body bnd ct (x_data x) parts /\ (lv = Should -> ct = ctype_of base)
+      rbody r = multipart_body bnd ct (x_data x) parts /\ boundary_ok bnd ct (x_data x) parts = true /\ (lv = Should -> ct = ctype_of base)
   else
     exists a z, parts = [(a, z)] /\ rbody r = partial_body (x_data x) (a, z) /\
       (field_values s_content_range (rfields r) = [content_range (CRSat a z len)] \/
@@ -220,8 +257,11 @@ Definition RangeGate (x : ctx) (b : bool) (base : resp) : Prop :=
 (** When the SHOULDs do not ask for 206 or 416. *)
 Definition MayIgnore (x : ctx) (q : request) (b : bool) (base : resp) : Prop :=
   ~ RangeGate x b base \/ x_data x = [] \/
-  exists R, Reading x q R /\
-    (R = RdInvalid \/ R = RdUnknown \/ exists l, R = RdBytes l /\ excessive x l = true).
+  (exists R, Reading x q R /\
+    (R = RdInvalid \/ R = RdUnknown \/ exists l, R = RdBytes l /\ excessive x l = true)) \/
+  (* no boundary can separate the parts, which takes more data than there is *)
+  exists l, Reading x q (RdBytes l) /\ length (satisfiable (length (x_data x)) l) <> 1 /\
+    forall bnd, boundary_ok bnd (ctype_of base) (x_data x) (satisfiable (length (x_data x)) l) = false.
 
 (** The three ways the Range field is refused are kept apart:
     - 416, which §14.2 and §15.5.17 name: this definition;
@@ -271,7 +311,7 @@ Proof.
   intros O. destruct (obeys_facts a b O) as (_ & F2 & F). unfold Gen206.
   intros (H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11).
   repeat (split; [solve [assumption|auto]|]). destruct multi.
-  - destruct H11 as (A & bnd & ct & B & C & D). split; [exact A|]. exists bnd, ct. auto.
+  - destruct H11 as (A & bnd & ct & B & C & BO & D). split; [exact A|]. exists bnd, ct. auto 7.
   - destruct H11 as (p & z & A & B & C & D & E). exists p, z.
     repeat (split; [assumption|]). split; [tauto|]. split; [exact D|auto].
 Qed.
@@ -471,10 +511,11 @@ Lemma resp_206_ok lv x q l b ir ct bnd fs body :
   (lv = Should -> present s_if_range q -> ir = true) ->
   (~ present s_if_range q \/ length (satisfiable len l) <> 1 -> ct = ctype_of b) ->
   (lv = Should -> present s_if_range q -> length (satisfiable len l) = 1 -> ct = None) ->
+  (length (satisfiable len l) <> 1 -> boundary_ok bnd ct (x_data x) (satisfiable len l) = true) ->
   resp_206_parts ir (rfields b) ct bnd (x_data x) (satisfiable len l) = (fs, body) ->
   Gen206 lv x q l b (satisfiable len l) (negb (length (satisfiable len l) =? 1)) (mkResp 206 fs body).
 Proof.
-  intros len Hne Hct Hir Hsh Hc1 Hc2 E.
+  intros len Hne Hct Hir Hsh Hc1 Hc2 HB E.
   assert (Hfs : exists t, fs = base_206 ir (rfields b) ++ t /\ Forall (fun f => stripped (lower (fst f)) = true) t).
   { destruct (satisfiable len l) as [|r [|r' rs]]; [congruence| |]; cbn [resp_206_parts] in E; injection E as <- <-;
       (eexists; split; [reflexivity|]); [destruct ct|]; repeat constructor. }
@@ -512,7 +553,7 @@ Proof.
     + intros L H. refine (eq_trans CT _). rewrite (Hc2 L H eq_refl). reflexivity.
   - cbn [length Nat.eqb negb]. cbn [resp_206_parts] in E. injection E as <- <-. split.
     + rewrite Cache.field_values_app, base_206_stripped by reflexivity. reflexivity.
-    + exists bnd, ct. split; [|split; [reflexivity|]].
+    + exists bnd, ct. split; [|split; [reflexivity|split; [apply HB; cbn; lia|]]].
       * rewrite Cache.field_values_app, base_206_stripped by reflexivity. apply one_field_same. reflexivity.
       * intros _. apply Hc1. right. cbn. lia.
 Qed.
@@ -537,7 +578,8 @@ Definition exec_range (x : ctx) (q : request) (bnd : bytes) (h : bool) (b : resp
                if x_bytes x then
                  match range_decision true h (req_method q) [v] (length (x_data x)) with
                  | RFull => OPerform b
-                 | RPartial rs => OPartial (resp206 x q bnd b rs)
+                 | RPartial rs =>
+                     if (length rs =? 1) || boundary_ok bnd (ctype_of b) (x_data x) rs then OPartial (resp206 x q bnd b rs) else OPerform b
                  | RUnsatisfiable => OUnsat (unsat_resp x)
                  end
                else OUnsat (unsat_resp x)
@@ -547,8 +589,13 @@ Definition exec_range (x : ctx) (q : request) (bnd : bytes) (h : bool) (b : resp
        | _ => OPerform b
        end.
 
+(** [bnd] separates the parts [l] asks for, if anything does. *)
+Definition Chosen (x : ctx) (q : request) (bnd : bytes) (b : resp) : Prop :=
+  forall l, Reading x q (RdBytes l) -> let ps := satisfiable (length (x_data x)) l in
+    length ps <> 1 -> boundary_ok bnd (ctype_of b) (x_data x) ps = true \/ forall bnd', boundary_ok bnd' (ctype_of b) (x_data x) ps = false.
+
 (** [b] is the answer the server would give to the bare request, [bnd] a
-    multipart boundary. *)
+    multipart boundary; if that is of no use the Range is ignored. *)
 Definition exec (x : ctx) (q : request) (bnd : bytes) (b : resp) : outcome :=
   if evaluator x then
     if admitb x q then
@@ -589,10 +636,10 @@ Proof. intros -> L H1 H2. exact (err_framed (mkRequest s_GET [] (1, 1) [] [] [])
 Lemma note_explained lv q st fs : Explained lv q (mkResp st fs note).
 Proof. intros _ _. discriminate. Qed.
 
-Lemma exec_range_sound x q bnd h b : wf x q -> Admit x q -> Prec Should x q S1 (VGo h) -> x_base x b -> one_ctype b ->
-  RecommendedProcessing x q (exec_range x q bnd h b).
+Lemma exec_range_sound lv x q bnd h b : wf x q -> Admit x q -> Prec lv x q S1 (VGo h) -> x_base x b -> one_ctype b ->
+  (lv = Should -> Chosen x q bnd b) -> Processing lv x q (exec_range x q bnd h b).
 Proof.
-  intros W A P B C. unfold exec_range.
+  intros W A P B C CH. unfold exec_range.
   destruct (negb (h && (status b =? 200) && x_range x)) eqn:G; cbn [orb].
   { eapply AP_perform; eauto. intros _. left. intros (-> & S & R). rewrite S, R in G. discriminate. }
   apply negb_false_iff, andb_true_iff in G as [G G3]. apply andb_true_iff in G as [G1 G2]. subst h.
@@ -603,7 +650,7 @@ Proof.
   assert (Gate : RangeGate x true b) by (repeat split; assumption).
   destruct (go_open _ _ _ _ P eq_refl) as (M & Pr & _).
   destruct (field_values s_range (req_fields q)) as [|v [|w vs]] eqn:V; [elim (Pr V)| |].
-  2: { eapply AP_perform; eauto. intros _. right. right. exists RdInvalid. unfold Reading. rewrite V. auto. }
+  2: { eapply AP_perform; eauto. intros _. right. right. left. exists RdInvalid. unfold Reading. rewrite V. auto. }
   assert (Rd : Reading x q (read1 x v)) by (unfold Reading; rewrite V; reflexivity).
   destruct (read1 x v) as [l| | |] eqn:R1.
   - pose proof (reading_valid _ _ _ R1) as Pv. destruct (parse_ranges_valid _ _ Pv) as [_ Vl].
@@ -616,22 +663,26 @@ Proof.
     + eapply AP_416; eauto using unsat_416, note_explained;
         [|apply note_framed; [exact M|lia|reflexivity|reflexivity]].
       right. exists l. split; [reflexivity|]. right. left. apply satisfiable_nil; assumption.
-    + rewrite <- S. unfold resp206.
+    + rewrite <- S. destruct (_ || _) eqn:BO.
+      2:{ apply orb_false_iff in BO as [BO1 BO2]. apply Nat.eqb_neq in BO1. eapply AP_perform; eauto. intros E. right. right. right.
+          exists l. split; [exact Rd|]. split; [exact BO1|]. destruct (CH E l Rd BO1) as [X|X]; [congruence|exact X]. }
+      unfold resp206.
       destruct (resp_206_parts (presentb s_if_range q) (rfields b)
         (if presentb s_if_range q && (length (satisfiable (length (x_data x)) l) =? 1) then None else ctype_of b)
         bnd (x_data x) (satisfiable (length (x_data x)) l)) as [fs body] eqn:E.
-      assert (G206 : Gen206 Should x q l b (satisfiable (length (x_data x)) l)
+      assert (G206 : Gen206 lv x q l b (satisfiable (length (x_data x)) l)
         (negb (length (satisfiable (length (x_data x)) l) =? 1)) (mkResp 206 fs body)); [|eapply AP_206; eauto using gen206_framed].
-      eapply resp_206_ok; [rewrite S; discriminate|exact C| | | | |exact E].
+      eapply resp_206_ok; [rewrite S; discriminate|exact C| | | | | |exact E].
       * apply presentb_spec.
       * intros _. apply presentb_spec.
       * intros [H|H]; [apply presentb_false in H; rewrite H; reflexivity|].
         apply Nat.eqb_neq in H. rewrite H, andb_false_r. reflexivity.
       * intros _ H1 H2. apply presentb_spec in H1. rewrite H1, H2. reflexivity.
+      * intros H. apply Nat.eqb_neq in H. rewrite H in *. rewrite andb_false_r. exact BO.
   - eapply AP_416; eauto using note_explained; [left; reflexivity|split; [reflexivity|discriminate]|].
     apply note_framed; [exact M|lia|reflexivity|reflexivity].
-  - eapply AP_perform; eauto. intros _. right. right. exists RdInvalid. auto.
-  - eapply AP_perform; eauto. intros _. right. right. exists RdUnknown. auto.
+  - eapply AP_perform; eauto. intros _. right. right. left. exists RdInvalid. auto.
+  - eapply AP_perform; eauto. intros _. right. right. left. exists RdUnknown. auto.
 Qed.
 
 Lemma fwd_keeps_refl x q : FwdKeeps x q q.
@@ -646,36 +697,52 @@ Proof.
   - unfold bodiless, no_body. cbn [orb]. rewrite !orb_true_r. discriminate.
 Qed.
 
-(** The algorithm obeys the MUSTs and the SHOULDs. *)
-Theorem exec_recommended x q bnd b : wf x q -> (evaluator x = true -> x_base x b) -> one_ctype b ->
-  RecommendedProcessing x q (exec x q bnd b).
+(** The algorithm obeys the MUSTs with any boundary, and the SHOULDs with
+    a good one. *)
+Lemma exec_level lv x q bnd b : wf x q -> (evaluator x = true -> x_base x b) -> one_ctype b -> (lv = Should -> Chosen x q bnd b) ->
+  Processing lv x q (exec x q bnd b).
 Proof.
-  intros W B C. unfold exec. destruct (evaluator x) eqn:Ev.
+  intros W B C CH. unfold exec. destruct (evaluator x) eqn:Ev.
   2: { unfold evaluator in Ev. destruct (x_role x) eqn:R; try discriminate.
        - apply AP_cache_forward; [auto|apply fwd_cache_refl].
        - apply AP_forward; [exact R|apply fwd_keeps_refl]. }
   specialize (B eq_refl). destruct (admitb x q) eqn:A.
   2: { apply AP_plain; [|exact B]. rewrite <- admitb_spec, A. discriminate. }
   apply admitb_spec in A. pose proof (hf_eval_verdict x q) as H.
-  assert (P : Prec Should x q S1 (v1 x q)) by (apply prec_should_iff; reflexivity).
+  assert (P : Prec lv x q S1 (v1 x q)) by (apply (prec_obeys Should lv); [destruct lv; exact I|apply prec_should_iff; reflexivity]).
   destruct (hf_eval x q) as [h| |], (v1 x q) as [h'| |e]; try contradiction.
   - cbn in H. subst h'. apply exec_range_sound; assumption.
-  - eapply AP_304; eauto using gen_304_ok. exact (framed_304 Should x q b _ (gen_304_ok Should x q b)).
+  - pose proof (gen_304_ok Should x q b) as G. eapply AP_304; eauto; [apply (gen304_obeys Should lv); [destruct lv; exact I|exact G]|exact (framed_304 Should x q b _ G)].
   - eapply AP_412; eauto using err_explained. apply err_framed; [lia|reflexivity|reflexivity].
 Qed.
 
+Theorem exec_recommended x q bnd b : wf x q -> (evaluator x = true -> x_base x b) -> one_ctype b -> Chosen x q bnd b ->
+  RecommendedProcessing x q (exec x q bnd b).
+Proof. intros. apply exec_level; auto. Qed.
+
 Theorem exec_sound x q bnd b : wf x q -> (evaluator x = true -> x_base x b) -> one_ctype b ->
   AllowedProcessing x q (exec x q bnd b).
-Proof. intros. apply recommended_allowed, exec_recommended; assumption. Qed.
+Proof. intros. apply exec_level; auto. discriminate. Qed.
+
+Lemma chosen_exists x q b : exists bnd, Chosen x q bnd b.
+Proof.
+  set (R0 := read1 x (join_lines (field_values s_range (req_fields q)))).
+  assert (H : forall l, Reading x q (RdBytes l) -> RdBytes l = R0).
+  { intros l. unfold Reading, R0. destruct (field_values s_range (req_fields q)) as [|v [|w vs]]; [intros []|auto|].
+    intros [X|X]; [discriminate X|exact X]. }
+  destruct R0 as [l0| | |]; [|exists []; intros l R; discriminate (H l R)..].
+  destruct (boundary_dec (ctype_of b) (x_data x) (satisfiable (length (x_data x)) l0)) as [[bnd K]|K]; [exists bnd|exists []];
+    intros l R; pose proof (H l R) as E; injection E as ->; intros ps _; [left; exact K|right; exact K].
+Qed.
 
 (** Some behaviour is always allowed, and one that obeys the SHOULDs. *)
 Theorem processing_nonempty x q : wf x q -> (forall r, x_base x r -> one_ctype r) ->
   exists o, RecommendedProcessing x q o /\ AllowedProcessing x q o.
 Proof.
   intros W C. destruct (evaluator x) eqn:E.
-  - destruct (wf_base _ _ W E) as [b B]. exists (exec x q [] b).
+  - destruct (wf_base _ _ W E) as [b B]. destruct (chosen_exists x q b) as [bnd K]. exists (exec x q bnd b).
     split; [apply exec_recommended|apply exec_sound]; auto.
-  - exists (exec x q [] (mkResp 200 [] [])).
+  - destruct (chosen_exists x q (mkResp 200 [] [])) as [bnd K]. exists (exec x q bnd (mkResp 200 [] [])).
     assert (one_ctype (mkResp 200 [] [])) by (unfold one_ctype; cbn; lia).
     split; [apply exec_recommended|apply exec_sound]; auto; congruence.
 Qed.
@@ -688,13 +755,15 @@ Qed.
     with If-Range, which only a SHOULD NOT is against. *)
 Theorem range_answer_allowed x q h b bnd s fs body : wf x q -> Admit x q -> Prec Must x q S1 (VGo h) ->
   x_base x b -> one_ctype b ->
+  (forall l, Reading x q (RdBytes l) -> length (satisfiable (length (x_data x)) l) <> 1 ->
+     boundary_ok bnd (ctype_of b) (x_data x) (satisfiable (length (x_data x)) l) = true) ->
   range_answer (status b) (x_range x && x_bytes x) h (req_method q) (field_values s_range (req_fields q))
     (rfields b) (ctype_of b) bnd (x_data x) = (s, fs, body) ->
   (s = status b /\ fs = rfields b /\ body = x_data x /\ AllowedProcessing x q (OPerform b)) \/
   (s = 206 /\ AllowedProcessing x q (OPartial (mkResp s fs body))) \/
   (s = 416 /\ AllowedProcessing x q (OUnsat (mkResp s fs body))).
 Proof.
-  intros W A P B C. unfold range_answer.
+  intros W A P B C BO. unfold range_answer.
   assert (PF : AllowedProcessing x q (OPerform b)) by (eapply AP_perform; eauto; discriminate).
   destruct (range_decision _ _ _ _ _) as [|rs|] eqn:R.
   - intros E. injection E as <- <- <-. left. auto.
@@ -718,7 +787,7 @@ Proof.
       (negb (length (satisfiable (length (x_data x)) l) =? 1)) (mkResp 206 f' b'));
       [|eapply AP_206 with (b := true); eauto using gen206_framed; [subst h; exact P|repeat split; auto|];
         unfold Reading; rewrite V; unfold read1; rewrite Pv; reflexivity].
-    eapply (resp_206_ok Must x q l b false (ctype_of b) bnd); [exact K|exact C|discriminate|discriminate|reflexivity|discriminate|exact E].
+    eapply (resp_206_ok Must x q l b false (ctype_of b) bnd); [exact K|exact C|discriminate|discriminate|reflexivity|discriminate|apply BO; unfold Reading; rewrite V; unfold read1; rewrite Pv; reflexivity|exact E].
   - intros E. injection E as <- <- <-. right. right. split; [reflexivity|].
     unfold range_decision in R.
     destruct (x_range x && x_bytes x && (status b =? 200) && h && bytes_eqb (req_method q) s_GET) eqn:G; [|discriminate]. cbn [negb] in R.

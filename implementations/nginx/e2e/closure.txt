@@ -56,6 +56,7 @@ theories/ChainRun.v
 theories/ChainSecure.v
 theories/ChainTrace.v
 theories/Client.v
+theories/ClientReq.v
 theories/CloseExec.v
 theories/ClosePolicy.v
 theories/CompAgree.v

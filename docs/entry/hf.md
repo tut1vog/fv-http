@@ -1,10 +1,22 @@
 <!-- HTTP 协议形式化 HF：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
+<!-- entry results-main 1295 -->
+- **HTTP 协议形式化 HF 的最终目标。** 开发者无需查阅原始 HTTP RFC，仅依据形式化规约及明确声明的外部依赖，即可独立实现合规的客户端、服务器及代理。规范追溯、语义完整性与实现充分性（HF-L1 至 HF-L3）都是最终验收要求，可执行规约（HF-L4）可选；目前尚未达到。见 [`hf-goals.md`](hf-goals.md)。
+
 <!-- entry results-main 1300 -->
 - **HTTP 协议形式化 HF-I-A（HF01–HF10）。** HF 把 HTTP 核心协议的规范性语义写成 Rocq 定义，独立于请求走私研究。第一轮把 RFC 9110 的条件请求、范围请求与 200、206、304、412、416 的生成规则合成一个规范关系 `HFProcessing.Processing`，分 MUST 与 SHOULD 两级（另有对缓存义务的宽松读法），保留 RFC 允许的多种行为。由已有定义组合成的参考算法在两级上都可靠（`HFProcessing.exec_recommended`、`HFProcessing.exec_sound`）；上下文良构、基础响应至多一个 Content-Type 时关系非空，且关系不是函数。`Conditional.eval_pre` 的裁决与独立写出的 §13.2.2 双向对应。过程中发现旧定义有四处与 RFC 不符，已在原模块修正。规范关系对 RFC 文字的忠实性由逐条追溯和评审支持，不是定理。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
 <!-- entry results-main 1310 -->
 - **HTTP 协议形式化 HF-I-B（HF11–HF20）。** 请求方法（RFC 9110 §9）与状态码（§15）的规范语义。应用的状态是抽象的，方法语义是关系 `HFMethod.MethodSem`；请求所要求的变化与副作用分开，Safe 与 Idempotent 只约束前者。每个标准错误状态有适用情形与响应义务。两部分接入 HF-I-A 后，不带条件的响应不再是自由参数，合并后的关系 `HFExchange.Exchange` 同时给出响应与资源状态；If-Match 不成立时资源不变（`HFExchange.if_match_protects`）；任何路径给出的最终响应都满足分帧约束（`HFExchange.exchange_framed`）。4xx 本身不表示资源不变，只有定义上表明请求未被执行的状态码才有这一结论。见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
+
+<!-- entry results-main 1320 -->
+- **HTTP 协议形式化 HF-I-C（HF21–HF30）。** 请求一侧：客户端可以发送的请求 `HFClient.ClientReq`，客户端与代理各自的自动重试规则，以及 PUT、OPTIONS、TRACE 的其余义务。在所要求的变化这一层，幂等请求的丢失尝试不论没有执行还是完整执行，再执行一次都与只执行一次相同（`HFClient.retry_as_asked`）。请求生成、读取与回答合并为一次往返 `HFTurn.Turn`，客户端可以发送的请求都有遵守全部 SHOULD 的回答（`HFTurn.turn_nonempty`，前提见报告）。见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
+
+<!-- entry results-main 1330 -->
+- **HTTP 协议形式化 HF-I-D（HF31–HF40）。** 中间代理与客户端的响应处理，HF-I 至此收尾。代理转发是关系 `HFProxy.FwdReq` 与 `HFProxy.FwdResp`；客户端经一个代理与源服务器完成往返时，看到的就是源服务器所选的最终响应（`HFRelay.relay_sees`），存在可转发的请求和适当的源服务器回答时，这次往返可以完成（`HFRelay.relay_complete`）。执行方法之前的检查写成关系，针对源服务器实际收到的请求，并接入完整往返；适当回答的存在性由应用数据的合法性推出（`HFTrip.checked_direct_nonempty`、`HFTrip.checked_relay_nonempty`，其余前提见报告）。另有 URI-reference 的解析、自动重定向与循环、错误响应的恢复、范围请求与部分响应的合并。过程中修正旧定义的两处偏差。见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
+
+<!-- entry results-main 1340 -->
+- **HTTP 协议形式化 HF-II-A（HF41–HF50）。** 资源、URI 与目标确定（RFC 9110 §4、§7）。http 与 https URI 的合法性、规范化、等价与 origin 有统一定义，两个 URI 何时等价有完整刻画（`HFOrigin.equivalent_iff`）。客户端所指的 URI 就是源服务器还原出的 URI，直接发送或经过任意多个不补全主机名的代理都成立（`HFRouted.direct_target`、`HFRouted.chain_target`）。谁有权回答写成关系 `HFAuthority.Authoritative`，名称解析与证书验证是外部事实；客户端检查证书时，它在实际使用的通道上读到的回答就是权威的（`HFRouted.answer_on_channel`）。另有网关、隧道与拦截代理的区别、下一跳的选择和主机名补全。过程中修正旧定义的两处偏差。见 [`hf-ii-a-v1.md`](hf-ii-a-v1.md)。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -12,11 +24,29 @@
 <!-- entry results-proved 1510 -->
 - HF11–HF20（HF-I-B）：方法分类表的准确性；各方法成功响应的必要条件；HEAD 与 GET 的对应；状态码的类、分帧、重定向与错误义务；方法语义与 HF-I-A 关系的合并及其非空性（前提见报告第 6 节）。全部不含公理。
 
+<!-- entry results-proved 1520 -->
+- HF21–HF30（HF-I-C）：客户端请求关系及其非空性；GET、DELETE 的成功与正文无关；PUT 的约束、部分 PUT 与重定向；OPTIONS、TRACE；重试规则与重试的无害性；双向往返。全部不含公理。
+
+<!-- entry results-proved 1530 -->
+- HF31–HF40（HF-I-D）：执行方法之前的检查；代理转发请求与响应的参考算法可靠；URI 解析与 RFC 3986 的全部例子；直接往返与经一个代理的往返，及其非空性；重定向循环的检测；部分响应的合并得到原表示。全部不含公理。
+
+<!-- entry results-proved 1540 -->
+- HF41–HF50（HF-II-A）：URI 与 authority 的解析、规范化的幂等、等价的刻画；目标还原与 `Spec.effective_authority` 的一致性；https 的权威性离不开证书；错投请求的拒绝；目标在代理链上保持不变，补全主机名时只有主机变长；往返与通道的对应。全部不含公理。
+
 <!-- entry roadmap-done 2100 -->
-| HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计与冻结） | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
+| HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 
 <!-- entry roadmap-done 2110 -->
 | HTTP 协议形式化 HF-I-B（HF11–HF20） | RFC 9110 §9 与 §15：方法分类、各方法的状态变化与回答、状态码的适用情形与义务、重定向、模式切换接口、与 HF-I-A 的合并、逐条追溯 | [`hf-i-b-v1.md`](hf-i-b-v1.md) |
+
+<!-- entry roadmap-done 2120 -->
+| HTTP 协议形式化 HF-I-C（HF21–HF30） | RFC 9110 §9 的请求一侧：请求生成、正文限制、安全方法、自动重试、PUT 约束与部分 PUT、OPTIONS、TRACE、双向合并、逐条追溯 | [`hf-i-c-v1.md`](hf-i-c-v1.md) |
+
+<!-- entry roadmap-done 2130 -->
+| HTTP 协议形式化 HF-I-D（HF31–HF40） | 请求处理前置检查、代理转发、Max-Forwards、客户端接收、URI 解析、自动重定向、错误响应、单代理完整往返、HF-I 的逐项归属 | [`hf-i-d-v1.md`](hf-i-d-v1.md) |
+
+<!-- entry roadmap-done 2140 -->
+| HTTP 协议形式化 HF-II-A（HF41–HF50） | RFC 9110 §4、§7：URI、规范化、origin、目标确定、权威性、中间组件角色、消息路由、逐条追溯。后续：HF-II-B（字段、trailer 与消息结构） | [`hf-ii-a-v1.md`](hf-ii-a-v1.md) |
 
 <!-- entry theorems-lines 3700 -->
 
@@ -28,13 +58,13 @@
 | --- | --- | --- |
 | `HFProcessing.recommended_allowed` | 遵守 SHOULD 的行为都是 MUST 级允许的行为 | 无 |
 | `HFProcessing.allowed_lax` | 对缓存求值义务的严格读法包含于宽松读法 | 无 |
-| `HFProcessing.exec_recommended`、`HFProcessing.exec_sound` | 参考算法的结果在两级规范关系之内 | 良构上下文；基础响应至多一个 Content-Type |
+| `HFProcessing.exec_recommended`、`HFProcessing.exec_sound` | 参考算法的结果在两级规范关系之内 | 良构上下文；基础响应至多一个 Content-Type；前者还要求边界串合用 |
 | `HFProcessing.processing_nonempty` | 总有一种允许的行为 | 良构上下文；每个可能的基础响应至多一个 Content-Type |
 | `HFProcessing.allowed_not_unique`、`HFProcessing.recommended_not_unique` | 两级关系都不是函数 | 具体见证 |
 | `HFConditional.prec_should_iff`、`HFConditional.hf_eval_verdict` | SHOULD 级裁决唯一，由 `eval_pre` 在 `hf_conds` 上算出 | 无 |
 | `HFConditional.prec_must_char`、`HFConditional.prec_lax_char` | MUST 级与宽松读法各自多出的裁决的完整刻画 | 无 |
 | `HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound` | `Conditional` 与 `CacheMore` 的入口与规范关系一致 | 源服务器；缓存上下文 |
-| `HFProcessing.range_answer_allowed` | `AuditFixes.range_answer` 的结果是 MUST 级允许的 | 已准入，且条件裁决已给出 |
+| `HFProcessing.range_answer_allowed` | `AuditFixes.range_answer` 的结果是 MUST 级允许的 | 已准入，条件裁决已给出，边界串合用 |
 | `HFProcessing.allowed_304`、`HFProcessing.allowed_412`、`HFProcessing.allowed_206`、`HFProcessing.allowed_416`、`HFProcessing.allowed_already` | 各响应的必要条件 | 无 |
 | `HFProcessing.allowed_304_length` | 304 上的 Content-Length 等于所选表示的长度 | 良构上下文；基础响应是 200 |
 | `HFProcessing.cache_forward_tags` | 缓存转发的 If-None-Match 中，每个标签来自客户端或同一目标的已存 200 | 良构上下文 |
@@ -66,11 +96,87 @@
 | `HFExchange.processing_realized`、`HFExchange.exchange_nonempty` | HF-I-A 允许的结果都能实现；总有回答 | 副作用关系是全的；后者还要求 `AppOk`、`PreOk` |
 | `HFExchange.if_match_protects`、`HFExchange.if_none_match_protects` | 条件不成立时方法不改变资源 | 请求已准入；后者见定理 |
 
+<!-- entry theorems-lines 3720 -->
+
+## HTTP 协议形式化 HF-I-C（HF21–HF30）
+
+见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFClient.retry_as_asked` | 任意次丢失的尝试之后再执行一次，所要求的变化与只执行一次相同 | 标准的幂等方法；每次丢失的尝试或者没有执行，或者完整执行 |
+| `HFClient.retry_post_proxy`、`HFClient.retry_post_client`、`HFClient.no_retry_of_retry` | 代理与客户端各自能否自动重试 | 后两条是 SHOULD 级 |
+| `HFClient.retry_post_doubles` | 重试的 POST 可能执行两次 | 具体见证 |
+| `HFClient.client_no_content`、`HFTarget.content_no_meaning` | GET、HEAD、DELETE 的正文：不经中间方发送；不影响成功的回答 | 见各定理 |
+| `HFTarget.partial_put_success`、`HFTarget.moved_keeps_put` | 部分 PUT 的成功完成了所要求的替换；跟随 PUT 的重定向会重复 PUT | 应用契约 `PartialPut`；适当的重定向 |
+| `HFTarget.put_fits`、`HFTarget.put_moved_redirects`、`HFTarget.partial_put_unsupported` | PUT 成功时表示符合约束；改到别处时重定向；不支持部分 PUT 时答 400 | 见各定理 |
+| `HFTarget.trace_hides` | TRACE 的回答不透露敏感字段 | SHOULD 级 |
+| `HFTurn.turn_nonempty` | 客户端可以发送的请求都能完成往返 | `AppOk`、`PreOk`、副作用关系是全的 |
+| `HFTurn.retried_turn` | DELETE 或稳定的 PUT 重试后资源不再变化 | 副作用不改变资源；见报告第 5 节 |
+
+<!-- entry theorems-lines 3730 -->
+
+## HTTP 协议形式化 HF-I-D（HF31–HF40）
+
+见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFCheck.pre_from_ok`、`HFCheck.checked_turn` | 由检查得出的状态满足 `PreOk`；往返的非空性不再需要它 | `AppOk` |
+| `HFProxy.relay_req_ok`、`HFProxy.relay_resp_ok` | 参考代理遵守全部 SHOULD | 代理的名字是 token；后者还要求没有正文的响应确实没有正文 |
+| `HFProxy.no_second_pass`、`HFProxy.hops_bounded` | 不把转发过的请求再发给自己；带 Max-Forwards 的 TRACE、OPTIONS 转发次数有界 | 见各定理 |
+| `HFProxy.interim_all_forwarded` | 1xx 全部转发 | 客户端用 HTTP/1.1；代理没有自己要求 100 |
+| `HFReceive.direct_sees`、`HFRelay.relay_sees` | 客户端看到源服务器所选的最终响应 | 后者见定理中对代理的条件 |
+| `HFProxy.fwd_sources`、`HFProxy.named_is_own` | 转发后的每个字段都有来源；被 Connection 点名的字段再次出现时是代理自己的 | 请求方向；响应方向见 `HFProxy.named_is_own_resp` |
+| `HFRelay.relay_complete` | 源服务器的每个适当回答都能经代理送达客户端 | 请求可转发；回答可写成 HTTP/1.1，且不是 426；见报告第 5 节 |
+| `HFTrip.checked_direct_nonempty`、`HFTrip.checked_relay_nonempty` | 接入前置检查的两种往返都存在 | `AppOk`、`AppWire`、副作用关系是全的；后者还要求代理能转发 |
+| `HFAgent.episode_shown`、`HFAgent.episode_417` | 恢复最终失败时用户看到错误说明；417 之后去掉期待重发 | SHOULD 级 |
+| `HFUri.parse_print`、`HFUri.remove_dots_idem`、`HFUri.redirect_fragment` | URI 的解析与写出互逆；去点段幂等；重定向继承片段 | 良构的 URI；以 `/` 开头的路径 |
+| `HFAgent.redirect_req_ok`、`HFAgent.visited_intervenes`、`HFAgent.limit_intervenes` | 参考用户代理遵守全部 SHOULD；两种策略都会中止循环 | 无 |
+| `HFAgent.recovers_same_ask`、`HFAgent.recovers_not_applied` | 恢复时方法、目标与正文不变；相应错误码的第一次请求没有执行 | 后者见定理 |
+| `HFPartial.multi_unique`、`HFPartial.combined_whole` | multipart 正文只有一种分法；合并出完整长度时就是原表示 | 边界串不出现在任何部分里；各部分来自同一表示 |
+
+<!-- entry theorems-lines 3740 -->
+
+## HTTP 协议形式化 HF-II-A（HF41–HF50）
+
+见 [`hf-ii-a-v1.md`](hf-ii-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFResource.authority_iff`、`HFResource.http_uri_ok_iff` | 合法的 authority 与 http(s) URI 的判定 | 无 |
+| `HFOrigin.origin_layers`、`HFOrigin.origin_lit_same` | 模型的 origin 等于先规范化 host 再按 §4.3.1 比较；不规范化的组件只会少认同源 | 合法的 http(s) URI |
+| `HFOrigin.equivalent_iff`、`HFOrigin.equivalent_same_origin` | 等价的 URI 可以在哪些地方不同；等价则同源 | 前者要求合法的 http(s) URI |
+| `HFTargetUri.target_kept` | 对方还原出的目标就是客户端所指的 URI | 不是 CONNECT；直接发给源服务器时连接的 scheme 与 URI 相同 |
+| `HFRouted.direct_target`、`HFRouted.chain_target` | 直接发送与经过任意多个代理时目标不变 | 同上；代理不补全主机名；除最后一个外，每个代理都把这个目标转给另一个代理 |
+| `HFRouted.relay_resource` | 源服务器操作的资源由客户端的 URI 决定 | 应用按 URI 的标识查找资源（`Names`）；一个代理 |
+| `HFAuthority.https_needs_certificate`、`HFAuthority.https_not_by_address` | 没有有效证书就不是 https 的权威；HTTP/1.1 下与地址无关 | 后者不考虑替代服务 |
+| `HFAuthority.route_ok`、`HFAuthority.served_secured`、`HFAuthority.other_origin_refused` | 服务器对目标的决定；https 只在合适的连接上回答；配置之外的 origin 用 421 拒绝 | 见各定理 |
+| `HFAddress.writes_dec6`、`HFAuthority.ip_id_same` | IPv6 地址的每种写法解码为相同的十六个字节，给出同一 IP-ID | 合法的 IPv6 地址 |
+| `HFRouted.answer_on_channel` | 在同一条通道上：服务器读到的是客户端为该 URI 发出的请求，还原出的目标就是这个 URI，处理或拒绝与路由决定一致；客户端读到的正是服务器写出的字节，其中的最终回答是权威的 | 直接往返；自动化客户端启用检查，没有另外接受的证书；连接告诉服务器的 scheme 与 URI 的相同 |
+| `HFRouted.decided_on_channel`、`HFRouted.dropped_unanswered` | 拒绝时响应的状态码就是所决定的；断开时客户端读不到任何响应 | 直接往返 |
+| `HFRouted.authoritative_trip` | 权威的 https 通道上，服务器接受请求 | 直接往返；权威的 https 连接；服务器了解自己的证书并为该 origin 配置 |
+| `HFRole.gateway_as_proxy`、`HFRole.gateway_unsigned` | 网关与代理义务的关系 | 前者要求用户代理也可以发送该请求 |
+| `HFRole.completed_rest`、`HFRole.full_name_kept` | 补全主机名不改路径与查询；完全限定的名称不变 | 无 |
+| `HFRole.named_reduces`、`HFRole.named_target` | 没有补全时归结为原有的目标保持；补全时只有主机末尾多出域名 | 见各定理 |
+| `HFRole.named_resource` | 补全后应用仍操作客户端所指的资源 | 假设应用把两个名称当作同一资源（`SameByName`） |
+| `HFVia.via_reads`、`HFVia.via_elems_member` | 合法的 Via 成员不论空白与注释都读出同样的内容，注释内的逗号不拆分列表 | 无 |
+| `HFRole.hide_ok` | 把内部主机换成假名是允许的编辑，且满足 SHOULD | 假名是合法的 received-by，也不是内部主机名 |
+
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文只取一种规范写法；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
 <!-- entry limitations-scope 3610 -->
-- **HTTP 协议形式化（HF-I-B）**：只构造源服务器的上下文，缓存与代理的状态变化未建模。部分 PUT、Expect 的时机、代理转发 1xx、客户端的重试策略未覆盖；响应正文只检查是否存在。是否拒绝请求的多数理由由应用给出。解释决定列为 HF-Q8 到 HF-Q12。见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
+- **HTTP 协议形式化（HF-I-B）**：只构造源服务器的上下文，缓存与代理的状态变化未建模。Expect 的时机、代理转发 1xx 未覆盖；响应正文只检查是否存在。是否拒绝请求的多数理由由应用给出。解释决定列为 HF-Q8 到 HF-Q12。见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
+
+<!-- entry limitations-scope 3620 -->
+- **HTTP 协议形式化（HF-I-C）**：往返只覆盖客户端与服务器直接连接、用 Content-Length 定界的 HTTP/1.1 请求。重试定理不考虑其他用户代理的并发修改。请求是否确实没有执行、服务器是否声明过支持正文、哪些字段敏感，都是外部事实。解释决定列为 HF-Q13 到 HF-Q16。见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
+
+<!-- entry limitations-scope 3630 -->
+- **HTTP 协议形式化（HF-I-D）**：一次一个请求、至多一个代理、HTTP/1.1 且用 Content-Length 定界。连接复用、流水线、流式正文、Expect 的时机归 HF-III，带缓存的代理归 HF-IV。代理不转发 trailer 与 Upgrade。错误说明与选项清单的格式、用户是否同意、下一跳是不是代理，都是外部事实。解释决定列为 HF-Q17 到 HF-Q22。见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
+
+<!-- entry limitations-scope 3640 -->
+- **HTTP 协议形式化（HF-II-A）**：名称解析、证书验证、可信网关、完全限定名称的判断都是外部事实，不实现 DNS 或 TLS。Alt-Svc 与 ORIGIN frame 只有接口。多个代理的结论只针对请求方向的目标，完整往返仍是一个代理；通道与往返的对应只覆盖直接往返。代理补全主机名后是否仍是同一资源是外部条件。IPvFuture 没有解码。旧模块 `Proxy` 的 `host_rewrite` 只对 http(s) 且不带 userinfo 的目标符合 RFC 9112 §3.2.2，依赖它的旧定理（如 `Proxy.proxy_host_agrees`）在此范围之外不代表 RFC 代理的行为（HF-D7）。网关只覆盖 HTTP 到 HTTP。解释决定列为 HF-Q23 到 HF-Q28。见 [`hf-ii-a-v1.md`](hf-ii-a-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §9、§13–§15）"]
@@ -78,12 +184,22 @@
 <!-- entry architecture-relations 7200 -->
 | RFC 层的条件、范围、生成函数 ⇄ HF 规范关系（HF-I-A） | 已证：参考算法可靠（`HFProcessing.exec_sound`）；条件裁决双向对应（`HFConditional.prec_should_iff`）；`Conditional`、`CacheMore` 的入口一致（`HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound`） | `theories/HFConditional.v`、`theories/HFProcessing.v` | 存储的 206（HF-IV） |
 | HF 方法与状态码语义 → HF 规范关系（HF-I-B） | 已证：由方法语义构造的上下文良构（`HFExchange.method_ctx_wf`）；允许的结果都能实现（`HFExchange.processing_realized`） | `theories/HFStatus.v`、`theories/HFMethod.v`、`theories/HFExchange.v` | 缓存与代理的状态变化 |
+| HF 请求生成 → HF 规范关系（HF-I-C） | 已证：可以发送的请求都能被读懂并得到允许的回答（`HFTurn.turn_nonempty`）；幂等请求的重试与执行一次相同（`HFClient.retry_as_asked`） | `theories/HFClient.v`、`theories/HFTarget.v`、`theories/HFTurn.v` | 经代理转发的往返见下一行 |
+| HF 转发与接收 → HF 规范关系（HF-I-D） | 已证：直接往返与经一个代理的往返都把源服务器的回答送到客户端（`HFReceive.direct_sees`、`HFRelay.relay_sees`）；转发保留条件字段（`HFProxy.fwd_keeps_conditions`） | `theories/HFProxy.v`、`theories/HFReceive.v`、`theories/HFRelay.v`、`theories/HFTrip.v` | 连接复用与流式传输（HF-III） |
+| HF 目标确定 ⇄ `Spec` 的 authority，→ HF 往返（HF-II-A） | 已证：与 `Spec.effective_authority` 一致（`HFTargetUri.effective_agrees`）；目标在直接往返与代理链上不变（`HFRouted.direct_target`、`HFRouted.chain_target`） | `theories/HFResource.v`、`theories/HFOrigin.v`、`theories/HFTargetUri.v`、`theories/HFRouted.v` | http(s) 以外的 scheme：`Spec` 退回 Host，见 HF-D7 |
 
 <!-- entry guide-paths 8600 -->
 
 ### HTTP 协议形式化 HF
 
+<!-- entry guide-paths 8605 -->
+
+先读 [`hf-goals.md`](hf-goals.md)：最终目标与验收标准。
+
 <!-- entry guide-paths 8610 -->
 
 1. [`hf-i-a-v1.md`](hf-i-a-v1.md)：HF-I-A 报告。第 0 节是结论，第 2 节说明上下文每个字段的来源，第 3 节列出对 RFC 的解释决定，第 6 节是旧定义的偏差与修正，第 7 节是逐条追溯。定义从 `theories/HFContext.v` 的 `ctx` 读起，再读 `theories/HFConditional.v` 的 `Prec` 与 `theories/HFProcessing.v` 的 `Processing`，最后读 `exec` 与 `exec_recommended`。
 2. [`hf-i-b-v1.md`](hf-i-b-v1.md)：HF-I-B 报告。先读 `theories/HFMethod.v` 的 `app`、`Asked` 与 `Answers`，再读 `theories/HFStatus.v` 的 `Holds` 与 `ErrorOk`，最后读 `theories/HFExchange.v` 的 `Exchange`。
+3. [`hf-i-c-v1.md`](hf-i-c-v1.md)：HF-I-C 报告。先读 `theories/HFClient.v` 的 `ClientReq` 与 `MayRetry`，再读 `theories/HFMethod.v` 的 `rules` 与 `PutAsks`，最后读 `theories/HFTurn.v` 的 `Turn`。
+4. [`hf-i-d-v1.md`](hf-i-d-v1.md)：HF-I-D 报告，第 7 节是 HF-I 的逐项归属。先读 `theories/HFProxy.v` 的 `FwdReq` 与 `FwdResp`，再读 `theories/HFReceive.v` 的 `Direct` 与 `theories/HFRelay.v` 的 `Relay`，最后读 `theories/HFAgent.v` 的 `Redirects` 与 `Recovers`。
+5. [`hf-ii-a-v1.md`](hf-ii-a-v1.md)：HF-II-A 报告。先读 `theories/HFOrigin.v` 的 `ident_of` 与 `Equivalent`，再读 `theories/HFTargetUri.v` 的 `target_of` 与 `Sends`，然后读 `theories/HFAuthority.v` 的 `Authoritative` 与 `RouteOk`，最后读 `theories/HFRouted.v`。

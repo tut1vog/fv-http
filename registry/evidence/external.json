@@ -1878,7 +1878,7 @@
     "path": "registry/evidence/ar-local.json",
     "pointer": "/git_head"
    },
-   "fingerprint": "4c17fa70cd077820b13cfa6478d3fbeed811270f9a9e05eefd52886446645113",
+   "fingerprint": "f6798e26a015bd6e34a167cf7a71f392abde5f6aeeda4105cd631e9f876dc451",
    "origin": "ORIG-FVHTTP",
    "sources": [],
    "machine": {

@@ -88,7 +88,7 @@ Theorem method_ctx_wf lv s q : AppOk A -> PreOk lv s q -> wf (method_ctx lv s q)
 Proof.
   intros K P. constructor; cbn.
   - intros _. destruct (is_2xx (l_pre L) || (l_pre L =? 412)) eqn:E.
-    + destruct (effect_nonempty A s (bare q) K) as (s1 & r & CT & H). exists r. split; [|split].
+    + destruct (effect_nonempty A s (bare q) K) as (s1 & r & CT & _ & H). exists r. split; [|split].
       * exists s1. apply (effect_obeys A Should); [destruct lv; exact I|exact H].
       * unfold one_ctype. unfold values in CT. rewrite CT. cbn. lia.
       * congruence.
