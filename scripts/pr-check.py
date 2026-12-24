@@ -124,8 +124,10 @@ GROUPS = {
         ("report", "python3 scripts/ar-ci.py check"),                    # CI evidence against the GitHub API
         ("report", "python3 scripts/impl-deps-term.py"),                 # docs/assurance-closure.md
         ("report", "python3 scripts/ev-term-deps.py --check"),           # docs/ev-v5.md (EV-F08)
-        ("report", "python3 scripts/ar-collect.py --check"),             # Check, Print Assumptions, rocqchk
     ],
+    # the registry's statements asked from Rocq again: Check, Print
+    # Assumptions, rocqchk (about 8 minutes, most of it one rocqchk)
+    "collect": [("report", "python3 scripts/ar-collect.py --check")],
 }
 
 # Around the groups that read the generated text of the documents: it is made

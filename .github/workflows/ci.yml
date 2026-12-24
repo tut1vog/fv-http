@@ -5,11 +5,12 @@
 # everything runs again every day (docs/ci.md §10, §11).
 name: build
 on:
-  # A branch without a pull request into main runs nothing.
+  # A branch without a pull request runs nothing.
   push:
     branches: [main]
+  # Into any branch: a pull request stacked on another one is checked at
+  # once, not only when its base becomes main (docs/ci.md §11).
   pull_request:
-    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
   # Every check, reusing nothing (docs/ci.md): daily, by hand, at a release.
   schedule:
