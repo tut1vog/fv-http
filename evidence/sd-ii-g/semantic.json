@@ -1,0 +1,19 @@
+{
+ "schema": "sd-ii-g-semantic/1",
+ "round": "SD-II-G",
+ "date": "2026-12-24",
+ "note": "SD261–SD264 首轮草稿：R3 语义条款的违反是否意味着安全违反。一人判断，没有第二人复核；见证是两个组件、一个消息的抽象执行。",
+ "guarantees": [
+  {"id": "DecPreserve", "definition": "SGSem.DecPreserve", "level": "decision", "helpers": []}
+ ],
+ "propositions": [
+  {"id": "G", "statement": "¬R3sem ⇒ ¬DecPreserve", "status": "REFUTED", "theorems": ["SGSem.sem_not_needed"]},
+  {"id": "Grel", "statement": "检查读取的方面上的分歧（被依赖、未被重新检查）⇒ ¬DecPreserve", "status": "HOLDS", "theorems": ["SGSem.relevant_violation", "SGSem.target_differs"]},
+  {"id": "Gpos", "statement": "Authorized ∧ R3sem ∧ R3int ∧ 检查之后没有步骤被授予检查读取的方面 ⇒ DecPreserve", "status": "HOLDS", "theorems": ["SGSem.sem_dec_preserve"]},
+  {"id": "Glive", "statement": "R3int ∧ DecPreserve ⇒ R3dec_live", "status": "HOLDS", "theorems": ["SGSem.dec_preserve_live"]}
+ ],
+ "tasks": {"SD261": "DONE", "SD262": "DONE", "SD263": "DONE", "SD264": "DONE"},
+ "normal_controls": [
+  {"theorem": "SGSem.sem_not_needed", "behavior": "第二个组件看到的字段值与声明的步骤不同，检查只读目标", "verdict": "R3sem 违反，DecPreserve 成立"}
+ ]
+}
