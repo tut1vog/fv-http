@@ -121,6 +121,68 @@ Inductive Exchange (lv : level) (s : St) (q : request) : St -> resp -> Prop :=
 | E_reject s' r : Processing lv (method_ctx lv s q) q OReject -> RejectOk lv s q r ->
     a_side A q s s' -> Exchange lv s q s' r.
 
+(** ** Every final answer is framed (§6.4.1, §8.6)
+
+    Whatever the route, performed, stopped by a condition, partial, or
+    rejected, the content and Content-Length of the answer are those the
+    status and the method of the request itself permit. *)
+Theorem exchange_framed : forall lv s q s' r, Exchange lv s q s' r -> Framed (req_method q) r.
+Proof.
+  intros lv s q s' r H. inversion H; subst.
+  - match goal with X : MethodSem _ _ _ _ _ _ |- _ => destruct X as (s1 & E & _) end.
+    exact (effect_framed _ _ _ _ _ _ E).
+  - match goal with X : _ \/ _ |- _ => destruct X as [->|[->| ->]] end;
+      match goal with X : Processing _ _ _ _ |- _ => inversion X; subst; assumption end.
+  - match goal with X : _ \/ _ |- _ => destruct X as [->| ->] end;
+      match goal with X : Processing _ _ _ _ |- _ => inversion X; subst; assumption end.
+  - match goal with X : RejectOk _ _ _ _ |- _ => apply X end.
+Qed.
+
+(** In particular no content after HEAD, or with 204, 205 and 304,
+    whichever route led there: a HEAD stopped by If-Match gets a 412
+    without its explanation. *)
+Corollary exchange_no_content lv s q s' r : Exchange lv s q s' r ->
+  req_method q = s_HEAD_c \/ In (status r) [204; 205; 304] -> rbody r = [].
+Proof.
+  intros H D. apply (fr_empty _ _ (exchange_framed _ _ _ _ _ H)). destruct D as [M|I].
+  - left. rewrite M. unfold bodiless, no_body. cbn. rewrite ?orb_true_r. reflexivity.
+  - cbn in I. destruct I as [E|[E|[E|[]]]]; rewrite <- E; [left|right; reflexivity|left];
+      unfold bodiless, no_body; cbn; rewrite ?orb_true_r; reflexivity.
+Qed.
+
+(** What the status codes ask to be sent is there, on every route. *)
+Theorem exchange_required lv s q s' r : Exchange lv s q s' r -> Required r.
+Proof.
+  assert (P : forall t, existsb (fun p => fst p =? status t) required_table = false -> Required t).
+  { intros t E n I. exfalso. rewrite <- not_true_iff_false in E. apply E. apply existsb_exists.
+    exists (status t, n). split; [exact I|apply Nat.eqb_refl]. }
+  intros H. inversion H; subst.
+  - match goal with X : MethodSem _ _ _ _ _ _ |- _ => destruct X as (s1 & E & _) end.
+    exact (effect_required _ _ _ _ _ _ E).
+  - match goal with X : _ \/ _ |- _ => destruct X as [->|[->| ->]] end;
+      match goal with X : Processing _ _ _ _ |- _ => inversion X; subst end.
+    + match goal with X : Gen304 _ _ _ _ _ |- _ => destruct X as (E & _) end. apply P. rewrite E. reflexivity.
+    + apply P. match goal with X : status r = 412 |- _ => rewrite X end. reflexivity.
+    + match goal with X : is_2xx _ = true |- _ => apply not_2xx in X end.
+      intros n I. unfold required_table in I. cbn [In] in I.
+      repeat (destruct I as [I|I]; [apply (f_equal fst) in I; cbn [fst] in I; lia|]). destruct I.
+  - match goal with X : _ \/ _ |- _ => destruct X as [->| ->] end;
+      match goal with X : Processing _ _ _ _ |- _ => inversion X; subst end.
+    + match goal with X : Gen206 _ _ _ _ _ _ _ _ |- _ => destruct X as (E & _) end. apply P. rewrite E. reflexivity.
+    + match goal with X : Gen416 _ _ _ _ |- _ => destruct X as (E & _) end. apply P. rewrite E. reflexivity.
+  - match goal with X : RejectOk _ _ _ _ |- _ => destruct X as ((_ & _ & (X' & _) & _) & _); exact X' end.
+Qed.
+
+(** A code that says the request was not applied leaves side effects
+    only, on every route ([not_applied]). *)
+Theorem exchange_not_applied lv s q s' r : Exchange lv s q s' r -> In (status r) not_applied ->
+  exists s1 k, Same A s s1 /\ a_side A k s1 s'.
+Proof.
+  intros H I. inversion H; subst; try (exists s, q; split; [apply same_refl|assumption]).
+  match goal with X : MethodSem _ _ _ _ _ _ |- _ => destruct X as (s1 & E & S1) end.
+  exists s1, (bare q). split; [exact (not_applied_same _ _ _ _ _ _ E I)|exact S1].
+Qed.
+
 (** Whatever HF-I-A allows can be carried out. *)
 Theorem processing_realized lv s q o : (forall k a, exists b, a_side A k a b) ->
   Processing lv (method_ctx lv s q) q o -> exists s' r, Exchange lv s q s' r /\
@@ -139,7 +201,7 @@ Proof.
     destruct (reject_only_invalid _ _ _ H) as (_ & (M & _) & _).
     split; [|split; [reflexivity|split; [discriminate|]]].
     + split; [cbn; lia|]. split; [right; reflexivity|]. split; [|intros _ _; discriminate].
-      unfold ErrorFields. cbn [status]. repeat split; intros; discriminate.
+      apply plain_fields; [reflexivity|discriminate].
     + apply framed_bare; [reflexivity|reflexivity|]. rewrite M. intros [B|B]; discriminate B.
   - exfalso. inversion H; subst; [discriminate|]. match goal with X : _ \/ _ |- _ => destruct X; discriminate end.
 Qed.

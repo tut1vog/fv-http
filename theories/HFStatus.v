@@ -110,6 +110,40 @@ Record Framed (m : bytes) (r : resp) : Prop := mkFramed {
 
 Definition to_resp (r : response) : resp := mkResp (rsp_status r) (rsp_fields r) (rsp_body r).
 
+(** An error comes with an explanation, except to HEAD (§15.5, §15.6;
+    SHOULD).  What it says is for its reader; [note] stands for any. *)
+Definition note : bytes := [x21].
+Definition Explained (lv : level) (q : request) (r : resp) : Prop :=
+  lv = Should -> req_method q <> s_HEAD_c -> rbody r <> [].
+
+Lemma framed_bare m r : values s_content_length r = [] -> values s_transfer_encoding r = [] ->
+  (bodiless m (status r) = true \/ status r = 205 -> rbody r = []) -> Framed m r.
+Proof. intros H1 H2 H3. constructor; auto. Qed.
+
+Lemma bodiless_error m st : m <> s_HEAD_c -> 400 <= st -> bodiless m st = false.
+Proof.
+  intros M L. unfold bodiless, tunnel, no_body.
+  replace (bytes_eqb m s_HEAD) with false by (symmetry; apply not_true_iff_false; intros X; apply bytes_eqb_eq in X; exact (M X)).
+  destruct (Nat.ltb_spec st 300); [lia|]. destruct (Nat.ltb_spec st 200); [lia|].
+  destruct (Nat.eqb_spec st 101); [lia|]. destruct (Nat.eqb_spec st 204); [lia|]. destruct (Nat.eqb_spec st 304); [lia|].
+  rewrite !andb_false_r. reflexivity.
+Qed.
+
+(** An error response a server can always write: [note] unless HEAD. *)
+Definition err_body (q : request) : bytes := if bytes_eqb (req_method q) s_HEAD_c then [] else note.
+Lemma err_framed q st fs : 400 <= st -> field_values s_content_length fs = [] -> field_values s_transfer_encoding fs = [] ->
+  Framed (req_method q) (mkResp st fs (err_body q)).
+Proof.
+  intros L H1 H2. apply framed_bare; [exact H1|exact H2|]. cbn [status rbody]. unfold err_body.
+  destruct (bytes_eqb (req_method q) s_HEAD_c) eqn:M; [reflexivity|]. intros [B|B]; [|lia].
+  rewrite bodiless_error in B; [discriminate| |exact L]. intros X. apply bytes_eqb_eq in X. congruence.
+Qed.
+Lemma err_explained lv q st fs : Explained lv q (mkResp st fs (err_body q)).
+Proof.
+  intros _ N. cbn. unfold err_body. destruct (bytes_eqb (req_method q) s_HEAD_c) eqn:M; [|discriminate].
+  apply bytes_eqb_eq in M. congruence.
+Qed.
+
 (** ** Interim responses (HF17, §15.2, §7.8) *)
 
 Definition InterimOk (q : request) (r : resp) : Prop :=
@@ -289,8 +323,28 @@ Definition Holds (f : facts) (q : request) (c : situation) : Prop :=
 Definition s_location : bytes := bytes_of [108;111;99;97;116;105;111;110].
 Definition s_retry_after : bytes := bytes_of [114;101;116;114;121;45;97;102;116;101;114].
 
+(** URI-reference = URI / relative-ref (RFC 3986 §4.1, §4.2), from the
+    rules of [Grammar]. *)
+Definition segment_nz_nc : rule := RPlus (RAlts [unreserved; pct_encoded; sub_delims; RChar x40]).
+Definition relative_part : rule :=
+  RAlts [RSeq (RStr [x2f; x2f]) (RSeq authority path_abempty); path_absolute; RSeq segment_nz_nc path_abempty; REps].
+Definition opt_query : rule := ROpt (RSeq (RChar x3f) query).
+Definition opt_fragment : rule := ROpt (RSeq (RChar x23) query).   (* fragment has the characters of query *)
+Definition uri_reference : rule :=
+  RAlt (RSeq absolute_URI opt_fragment) (RSeq relative_part (RSeq opt_query opt_fragment)).
+
+(** "/a?b", "//h/x", "../b#f", "http://h/a#f" and the empty reference
+    are URI-references; "/a b", "1:b", "/%zz" and "/a#b#c" are not. *)
+Example uri_reference_examples :
+  forallb (matchb uri_reference)
+    [[x2f; x61; x3f; x62]; [x2f; x2f; x68; x2f; x78]; [x2e; x2e; x2f; x62; x23; x66];
+     [x68; x74; x74; x70; x3a; x2f; x2f; x68; x2f; x61; x23; x66]; []] = true /\
+  existsb (matchb uri_reference)
+    [[x2f; x61; x20; x62]; [x31; x3a; x62]; [x2f; x25; x7a; x7a]; [x2f; x61; x23; x62; x23; x63]] = false.
+Proof. split; vm_compute; reflexivity. Qed.
+
 (** Location is a single URI-reference (§10.2.2). *)
-Definition OneLocation (r : resp) : Prop := exists v, values s_location r = [v].
+Definition OneLocation (r : resp) : Prop := exists v, values s_location r = [v] /\ matchb uri_reference v = true.
 Definition LocationOk (r : resp) : Prop := values s_location r = [] \/ OneLocation r.
 
 (** 304 belongs to [HFProcessing]; 305 is deprecated and 306 unused.  303
@@ -358,8 +412,16 @@ Qed.
 
 Definition nonempty_list (n : bytes) (r : resp) : Prop := list_elems (values n r) <> [].
 
-(** The fields a code obliges the server to send. *)
+(** The fields a status code cannot do without.  A new row is at once
+    asked of every error response, and kept in the response to HEAD
+    ([HFMethod.HeadOf]). *)
+Definition required_table : list (nat * bytes) :=
+  [(101, s_upgrade); (303, s_location); (401, s_www_auth); (405, s_allow); (407, s_proxy_auth); (426, s_upgrade)].
+Definition Required (r : resp) : Prop := forall n, In (status r, n) required_table -> values n r <> [].
+
+(** The fields a code obliges the server to send, and what is in them. *)
 Definition ErrorFields (lv : level) (f : facts) (r : resp) : Prop :=
+  Required r /\
   (status r = 401 -> nonempty_list s_www_auth r) /\
   (status r = 405 -> values s_allow r <> [] /\ forall m, In m (list_elems (values s_allow r)) <-> In m (f_allow f)) /\
   (status r = 407 -> nonempty_list s_proxy_auth r) /\
@@ -370,10 +432,10 @@ Definition ErrorFields (lv : level) (f : facts) (r : resp) : Prop :=
     there is an explanation unless the request was HEAD. *)
 Definition ErrorOk (lv : level) (f : facts) (q : request) (r : resp) : Prop :=
   400 <= status r < 600 /\ Holds f q (situation_of (status r)) /\ ErrorFields lv f r /\
-  (lv = Should -> req_method q <> s_HEAD_c -> rbody r <> []).
+  Explained lv q r.
 
 Theorem error_obeys a b f q r : obeys a b -> ErrorOk a f q r -> ErrorOk b f q r.
-Proof. intros O. destruct (obeys_facts a b O) as (_ & _ & F). unfold ErrorOk, ErrorFields. tauto. Qed.
+Proof. intros O. destruct (obeys_facts a b O) as (_ & _ & F). unfold ErrorOk, ErrorFields, Explained. tauto. Qed.
 Theorem redirect_obeys a b f m r : obeys a b -> RedirectOk a f m r -> RedirectOk b f m r.
 Proof. intros O. destruct (obeys_facts a b O) as (_ & _ & F). unfold RedirectOk. tauto. Qed.
 
@@ -381,7 +443,7 @@ Proof. intros O. destruct (obeys_facts a b O) as (_ & _ & F). unfold RedirectOk.
     or the right methods in it. *)
 Theorem error_required lv f q r : ErrorOk lv f q r -> required_fields (status r) (rfields r) = true.
 Proof.
-  intros (_ & _ & (A & B & C & _) & _). unfold required_fields, nonempty_list, values in *.
+  intros (_ & _ & (_ & A & B & C & _) & _). unfold required_fields, nonempty_list, values in *.
   assert (P : forall n, list_elems (field_values n (rfields r)) <> [] -> negb (is_nil_list (field_values n (rfields r))) = true).
   { intros n H. destruct (field_values n (rfields r)); [exfalso; apply H; reflexivity|reflexivity]. }
   destruct (Nat.eqb_spec (status r) 405) as [E|_].
@@ -389,6 +451,28 @@ Proof.
   - destruct (Nat.eqb_spec (status r) 401) as [E|_].
     + rewrite E. cbn. rewrite (P _ (A E)). reflexivity.
     + destruct (Nat.eqb_spec (status r) 407) as [E|_]; [cbn; exact (P _ (C E))|reflexivity].
+Qed.
+
+Lemma redirect_required lv f m r : RedirectOk lv f m r -> Required r.
+Proof.
+  intros ((L1 & L2) & _ & _ & _ & _ & L & _) n H. unfold required_table in H. cbn [In] in H.
+  repeat (destruct H as [H|H]; [pose proof (f_equal fst H) as E1; pose proof (f_equal snd H) as E2;
+    cbn [fst snd] in E1, E2; try lia; clear H; subst n|]); [|destruct H].
+  destruct (L (eq_sym E1)) as (v & V & _). rewrite V. discriminate.
+Qed.
+
+Lemma plain_fields lv f r : existsb (fun p => fst p =? status r) required_table = false -> status r <> 413 ->
+  ErrorFields lv f r.
+Proof.
+  intros E N.
+  assert (Q : forall k n, In (k, n) required_table -> status r <> k).
+  { intros k n I X. rewrite <- not_true_iff_false in E. apply E. apply existsb_exists. exists (k, n).
+    split; [exact I|]. apply Nat.eqb_eq. symmetry. exact X. }
+  split; [intros n I; destruct (Q _ _ I eq_refl)|].
+  split; [intros X; destruct (Q 401 s_www_auth ltac:(cbn; auto 8) X)|].
+  split; [intros X; destruct (Q 405 s_allow ltac:(cbn; auto 8) X)|].
+  split; [intros X; destruct (Q 407 s_proxy_auth ltac:(cbn; auto 8) X)|].
+  split; [intros X; destruct (Q 426 s_upgrade ltac:(cbn; auto 8) X)|]. intros _ X. contradiction.
 Qed.
 
 (** An unknown error code is judged as its x00. *)

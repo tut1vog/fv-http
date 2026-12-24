@@ -4,7 +4,7 @@
 - **HTTP 协议形式化 HF-I-A（HF01–HF10）。** HF 把 HTTP 核心协议的规范性语义写成 Rocq 定义，独立于请求走私研究。第一轮把 RFC 9110 的条件请求、范围请求与 200、206、304、412、416 的生成规则合成一个规范关系 `HFProcessing.Processing`，分 MUST 与 SHOULD 两级（另有对缓存义务的宽松读法），保留 RFC 允许的多种行为。由已有定义组合成的参考算法在两级上都可靠（`HFProcessing.exec_recommended`、`HFProcessing.exec_sound`）；上下文良构、基础响应至多一个 Content-Type 时关系非空，且关系不是函数。`Conditional.eval_pre` 的裁决与独立写出的 §13.2.2 双向对应。过程中发现旧定义有四处与 RFC 不符，已在原模块修正。规范关系对 RFC 文字的忠实性由逐条追溯和评审支持，不是定理。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
 <!-- entry results-main 1310 -->
-- **HTTP 协议形式化 HF-I-B（HF11–HF20）。** 请求方法（RFC 9110 §9）与状态码（§15）的规范语义。应用的状态是抽象的，方法语义是关系 `HFMethod.MethodSem`；请求所要求的变化与副作用分开，Safe 与 Idempotent 只约束前者。每个标准错误状态有适用情形与响应义务。两部分接入 HF-I-A 后，不带条件的响应不再是自由参数，合并后的关系 `HFExchange.Exchange` 同时给出响应与资源状态；If-Match 不成立时资源不变（`HFExchange.if_match_protects`）。见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
+- **HTTP 协议形式化 HF-I-B（HF11–HF20）。** 请求方法（RFC 9110 §9）与状态码（§15）的规范语义。应用的状态是抽象的，方法语义是关系 `HFMethod.MethodSem`；请求所要求的变化与副作用分开，Safe 与 Idempotent 只约束前者。每个标准错误状态有适用情形与响应义务。两部分接入 HF-I-A 后，不带条件的响应不再是自由参数，合并后的关系 `HFExchange.Exchange` 同时给出响应与资源状态；If-Match 不成立时资源不变（`HFExchange.if_match_protects`）；任何路径给出的最终响应都满足分帧约束（`HFExchange.exchange_framed`）。4xx 本身不表示资源不变，只有定义上表明请求未被执行的状态码才有这一结论。见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -55,6 +55,9 @@
 | `HFMethod.idempotent_repeat` | 重复任意次与一次的效果相同 | 方法幂等 |
 | `HFMethod.safe_effect` | 安全方法的回答不改变资源；副作用不受约束 | 无 |
 | `HFMethod.get_200`、`HFMethod.head_like_get`、`HFMethod.put_success`、`HFMethod.delete_success`、`HFMethod.connect_success`、`HFMethod.post_exceptions` | 各方法的响应与资源状态的关系 | 见各定理 |
+| `HFMethod.not_applied_same`、`HFMethod.error_may_leave_traces` | 定义上表明请求未执行的错误码保持资源不变；其他 4xx 可能留下部分变化 | 状态码在 `not_applied` 中；具体见证 |
+| `HFMethod.success_done`、`HFMethod.done_as_asked`、`HFMethod.done_idempotent`、`HFMethod.unstable_put` | 成功的 PUT、DELETE 实际做了什么，与所要求的变化何时一致、何时实际幂等 | 见各定理 |
+| `HFExchange.exchange_framed`、`HFExchange.exchange_required` | 所有最终响应正确分帧，并带有状态码要求的字段 | 无 |
 | `HFMethod.effect_nonempty` | 总有遵守全部 SHOULD 的回答 | `AppOk` |
 | `HFStatus.interpret_class`、`HFStatus.interpret_interim` | 接收方不认识的状态码不改变类别与临时性 | 后者要求认识 101 |
 | `HFStatus.follow_keeps_method`、`HFStatus.follow_changes_post`、`HFStatus.follow_safe` | 重定向时方法的变化 | 见各定理 |

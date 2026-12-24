@@ -59,6 +59,7 @@ Record repr := mkRepr { p_data : bytes; p_fields : list field }.
 
 Record app (St : Type) := mkApp {
   a_kind : server_kind;
+  a_general : bool;                            (* a general-purpose server, §9.1 *)
   a_cur : St -> bytes -> option repr;          (* the selected representation of each resource *)
   a_target : request -> bytes;                 (* the target resource, §7.1 *)
   a_implemented : bytes -> bool;
@@ -67,6 +68,8 @@ Record app (St : Type) := mkApp {
   a_put : St -> request -> repr -> Prop;       (* what may be stored for it, perhaps transformed *)
   a_act : St -> request -> St -> list bytes -> Prop;
                                                (* POST and extension methods: new state, resources created *)
+  a_partial : St -> request -> St -> Prop;     (* where an action begun but not completed may leave things *)
+  a_early : St -> request -> nat -> Prop;      (* it may end with this status before the method is looked at *)
   a_side : request -> St -> St -> Prop;        (* side effects nobody asked for *)
   a_sit : St -> request -> situation -> Prop;  (* reasons to refuse, §15.5, §15.6 *)
   a_temporary : St -> request -> bool;
@@ -75,7 +78,7 @@ Record app (St : Type) := mkApp {
   a_resolve : bytes -> bytes -> option bytes;  (* a Location relative to a target *)
   a_late : bytes -> bool                       (* fields only known once the content is generated, §9.3.2 *)
 }.
-Arguments a_kind {St}. Arguments a_cur {St}. Arguments a_target {St}. Arguments a_implemented {St}.
+Arguments a_kind {St}. Arguments a_general {St}. Arguments a_partial {St}. Arguments a_early {St}. Arguments a_cur {St}. Arguments a_target {St}. Arguments a_implemented {St}.
 Arguments a_allow {St}. Arguments a_defined {St}. Arguments a_put {St}. Arguments a_act {St}. Arguments a_side {St}.
 Arguments a_sit {St}. Arguments a_temporary {St}. Arguments a_preferred {St}. Arguments a_reflect {St}.
 Arguments a_resolve {St}. Arguments a_late {St}.
@@ -188,7 +191,7 @@ Definition PlainOk (r : resp) : Prop := is_2xx (status r) = true /\ ~ In (status
 Definition CreatedBy (t : bytes) (created : list bytes) (r : resp) : Prop :=
   match values s_location r with
   | [] => In t created
-  | [v] => exists u, a_resolve A t v = Some u /\ In u created
+  | [v] => matchb uri_reference v = true /\ exists u, a_resolve A t v = Some u /\ In u created
   | _ => False
   end.
 
@@ -197,6 +200,33 @@ Definition AllowIs (l : list bytes) (r : resp) : Prop :=
   values s_allow r <> [] /\ forall m, In m (list_elems (values s_allow r)) <-> In m l.
 
 Definition asterisk : bytes := [x2a].
+
+(** ** How far the server has gone
+
+    A request may be answered before the method is looked at, or after it
+    was dispatched to the resource; and a dispatched action may not have
+    begun, be under way, or be complete. *)
+Inductive stage := BeforeDispatch | Dispatched.
+Inductive progress := NotStarted | InProgress | Completed.
+
+(** The action carried out, as this application carries it out; compare
+    [Asked]. *)
+Definition Done (s : St) (q : request) (s1 : St) : Prop :=
+  if is_safe (req_method q) then Same s s1
+  else if is_m s_PUT_h q then exists p, a_put A s q p /\ SetAt (a_target A q) (Some p) s s1
+  else if is_m s_DELETE_h q then SetAt (a_target A q) None s s1
+  else exists created, a_act A s q s1 created.
+
+Definition Reached (pr : progress) (s : St) (q : request) (s1 : St) : Prop :=
+  match pr with NotStarted => Same s s1 | InProgress => a_partial A s q s1 | Completed => Done s q s1 end.
+
+(** Error codes whose definition says that the request was not applied or
+    that the server refuses to act on it: 401 "has not been applied", 403,
+    407, 411, 413, 414, 415, 416, 426 (refusals), 405 and 501 (not
+    supported), 505 (version refused), and 412, after which §13.1 forbids
+    performing the method.  The other codes say nothing of the kind; what
+    they leave behind is the application's. *)
+Definition not_applied : list nat := [401; 403; 405; 407; 411; 412; 413; 414; 415; 416; 426; 501; 505].
 
 (** One rule for each way of answering a method other than HEAD.  A
     conditional or partial answer (206, 304, 412, 416) is added by
@@ -217,8 +247,9 @@ Inductive Answers (lv : level) (s : St) (q : request) : St -> resp -> Prop :=
     Answers lv s q s1 r
 | A_delete s1 r : req_method q = s_DELETE_h -> Served s q -> SetAt (a_target A q) None s s1 -> PlainOk r ->
     (lv = Should -> status r = 200 \/ status r = 204) -> Answers lv s q s1 r
-| A_accepted s1 r : is_safe (req_method q) = false -> req_method q <> s_CONNECT_c -> Served s q -> Same s s1 ->
-    status r = 202 -> Answers lv s q s1 r
+| A_accepted pr s1 r : is_safe (req_method q) = false -> req_method q <> s_CONNECT_c -> Served s q ->
+    (* accepted, not completed; whether it has begun, §15.3.3 does not say *)
+    pr <> Completed -> Reached pr s q s1 -> status r = 202 -> Answers lv s q s1 r
 | A_act created s1 r : req_method q = s_POST_h \/ is_standard_method (req_method q) = false -> Served s q ->
     a_act A s q s1 created ->
     PlainOk r \/ (status r = 201 /\ created <> [] /\ CreatedBy (a_target A q) created r) ->
@@ -233,22 +264,37 @@ Inductive Answers (lv : level) (s : St) (q : request) : St -> resp -> Prop :=
 | A_connect s1 r : req_method q = s_CONNECT_c -> Served s q -> Same s s1 ->
     port_ok (req_target q) = true -> is_2xx (status r) = true -> Answers lv s q s1 r
 | A_redirect s1 r : Same s s1 -> RedirectOk lv (facts_of s q) (req_method q) r -> Answers lv s q s1 r
-| A_error s1 r : ErrorOk lv (facts_of s q) q r -> (status r = 416 -> req_method q = s_GET) ->
-    (* a 4xx: not applied; a 5xx: the server failed, perhaps half-way *)
-    Same s s1 \/ (500 <= status r /\ is_safe (req_method q) = false) -> Answers lv s q s1 r.
+| A_error pr s1 r : ErrorOk lv (facts_of s q) q r -> (status r = 416 -> req_method q = s_GET) ->
+    Reached pr s q s1 -> (In (status r) not_applied -> pr = NotStarted) ->
+    (pr <> NotStarted -> Served s q /\ is_safe (req_method q) = false) ->
+    (* a 4xx "cannot be fulfilled"; a server may fail after the action is complete *)
+    (is_4xx (status r) = true -> pr <> Completed) -> Answers lv s q s1 r.
 
 (** §9.1: an unknown method SHOULD get 501, a known one the target does
-    not support 405. *)
+    not support 405.  This is about a request that was dispatched. *)
 Definition RefusalCode (s : St) (q : request) (r : resp) : Prop :=
   (a_implemented A (req_method q) = false -> status r = 501) /\
   (a_implemented A (req_method q) = true -> ~ Allowed (facts_of s q) q -> status r = 405).
 
+(** Ended early: a redirect or an error, for a reason that does not
+    involve the method, and nothing was done. *)
+Definition StageOk (d : stage) (lv : level) (s : St) (q : request) (s1 : St) (r : resp) : Prop :=
+  match d with
+  | BeforeDispatch => a_early A s q (status r) /\ 300 <= status r /\ status r <> 405 /\ status r <> 501 /\ Same s s1
+  | Dispatched => lv = Should -> RefusalCode s q r
+  end.
+
+(** §9.1: a general-purpose server implements GET and HEAD; a special one
+    need not. *)
+Definition ServerOk : Prop :=
+  a_general A = true -> a_implemented A s_GET = true /\ a_implemented A s_HEAD_c = true.
+
 Definition Core (lv : level) (s : St) (q : request) (s1 : St) (r : resp) : Prop :=
-  Answers lv s q s1 r /\ Framed (req_method q) r /\ (lv = Should -> RefusalCode s q r).
+  Answers lv s q s1 r /\ Framed (req_method q) r /\ ServerOk /\ exists d, StageOk d lv s q s1 r.
 
 (** §9.3.2, §8.6: the response to HEAD, from the one GET would get.  The
     fields a status code obliges the server to send stay. *)
-Definition code_fields : list bytes := [s_www_auth; s_proxy_auth; s_allow; s_upgrade; s_location].
+Definition code_fields : list bytes := map snd required_table.
 Definition HeadOf (lv : level) (g r : resp) : Prop :=
   status r = status g /\ Framed s_HEAD_c r /\
   (values s_content_length r = [] \/ cl_ok (rfields r) (rbody g) = true) /\
@@ -292,9 +338,11 @@ Theorem effect_obeys a b s q s1 r : obeys a b -> Effect a s q s1 r -> Effect b s
 Proof.
   intros O. destruct (obeys_facts a b O) as (_ & _ & F). unfold Effect, Core, HeadOf.
   destruct (is_m s_HEAD_c q).
-  - intros (g & (H1 & H2 & H3) & K1 & K2 & K3 & K4 & K5). exists g.
-    apply (answers_obeys _ _ _ _ _ _ O) in H1. auto 12.
-  - intros (H1 & H2 & H3). apply (answers_obeys _ _ _ _ _ _ O) in H1. auto.
+  - intros (g & (H1 & H2 & H3 & d & H4) & K1 & K2 & K3 & K4 & K5). exists g.
+    apply (answers_obeys _ _ _ _ _ _ O) in H1. split; [|auto 12]. repeat (split; [assumption|]).
+    exists d. destruct d; cbn in *; auto.
+  - intros (H1 & H2 & H3 & d & H4). apply (answers_obeys _ _ _ _ _ _ O) in H1. repeat (split; [assumption|]).
+    exists d. destruct d; cbn in *; auto.
 Qed.
 
 Theorem effect_framed lv s q s1 r : Effect lv s q s1 r -> Framed (req_method q) r.
@@ -309,13 +357,14 @@ Qed.
 Lemma answers_safe lv s q s1 r : is_safe (req_method q) = true -> Answers lv s q s1 r -> Same s s1.
 Proof.
   intros Z H. inversion H; subst; try assumption;
-    try (match goal with E : req_method q = _ |- _ => rewrite E in Z; discriminate Z end).
+    try (match goal with E : req_method q = _ |- _ => rewrite E in Z; discriminate Z end); try congruence.
   - match goal with X : _ \/ is_standard_method _ = false |- _ => destruct X as [E|E] end; [rewrite E in Z; discriminate|].
     exfalso. revert E Z. unfold is_standard_method, is_safe, unsafe, get_or_head, mem, standard_methods. cbn [existsb].
     destruct (bytes_eqb (req_method q) s_GET), (bytes_eqb (req_method q) s_HEAD_c),
       (bytes_eqb (req_method q) s_OPTIONS_c), (bytes_eqb (req_method q) s_TRACE_c);
       rewrite ?orb_true_r; intros E Z; first [discriminate E|discriminate Z].
-  - match goal with X : _ \/ _ /\ is_safe _ = false |- _ => destruct X as [X|[_ X]]; [exact X|congruence] end.
+  - destruct pr; [assumption| |];
+      match goal with X : _ <> NotStarted -> _ |- _ => destruct (X ltac:(discriminate)) as [_ X']; congruence end.
 Qed.
 
 Theorem safe_effect lv s q s1 r : is_safe (req_method q) = true -> Effect lv s q s1 r -> Same s s1.
@@ -414,17 +463,6 @@ Proof.
   inversion H; subst; try meth; try no2; try congruence; assumption.
 Qed.
 
-(** Where the server stores what it was sent, a success is what was
-    asked. *)
-Theorem success_as_asked lv s q s1 r : req_method q = s_PUT_h \/ req_method q = s_DELETE_h ->
-  (forall p, a_put A s q p -> p = a_defined A q) ->
-  Effect lv s q s1 r -> is_2xx (status r) = true -> status r <> 202 -> Asked s q s1.
-Proof.
-  intros [M|M] D H Z N; unfold Asked, is_m; rewrite M; cbn [is_safe].
-  - destruct (put_success _ _ _ _ _ M H Z N) as (_ & p & P & X & _). rewrite <- (D p P). exact X.
-  - exact (delete_success _ _ _ _ _ M H Z N).
-Qed.
-
 (** §9.3.3: POST never gets 206, 304 or 416. *)
 Theorem post_exceptions lv s q s1 r : req_method q = s_POST_h -> Effect lv s q s1 r ->
   status r <> 206 /\ status r <> 304 /\ status r <> 416.
@@ -461,25 +499,139 @@ Proof.
 Qed.
 
 (** §9.1: a method that is not implemented or not allowed never
-    succeeds; with the SHOULDs the code is fixed. *)
+    succeeds; with the SHOULDs the code is fixed, unless the server
+    stopped before it looked at the method. *)
 Theorem refused lv s q s1 r : req_method q <> s_HEAD_c -> Effect lv s q s1 r -> ~ Served s q ->
   is_2xx (status r) = false /\
-  (lv = Should -> status r = 501 \/ status r = 405).
+  (lv = Should -> status r = 501 \/ status r = 405 \/ a_early A s q (status r)).
 Proof.
-  intros M H N. apply effect_core in H; [|exact M]. destruct H as (H & _ & C). split.
+  intros M H N. apply effect_core in H; [|exact M]. destruct H as (H & _ & _ & d & C). split.
   - destruct (is_2xx (status r)) eqn:Z; [exfalso|reflexivity]. inversion H; subst; try contradiction; no2.
-  - intros L. destruct (C L) as [C1 C2]. destruct (a_implemented A (req_method q)) eqn:I; [right|left; auto].
+  - intros L. destruct d; [right; right; apply C|]. destruct (C L) as [C1 C2].
+    destruct (a_implemented A (req_method q)) eqn:I; [right; left|left; auto].
     apply C2; [reflexivity|]. intros X. apply N. split; [exact I|exact X].
+Qed.
+
+(** §9.1: a general-purpose server never answers that it does not know GET
+    or HEAD. *)
+Theorem general_knows_get lv s q s1 r : a_general A = true -> Effect lv s q s1 r ->
+  a_implemented A s_GET = true /\ a_implemented A s_HEAD_c = true.
+Proof.
+  intros G. unfold Effect, Core. destruct (is_m s_HEAD_c q).
+  - intros (g & (_ & _ & X & _) & _). exact (X G).
+  - intros (_ & _ & X & _). exact (X G).
+Qed.
+
+(** ** When the resources are known to be as they were (§15.5, §13.1)
+
+    By what the code says, or because the server stopped early.  There is
+    no such theorem for 4xx in general: [error_may_leave_traces]. *)
+Theorem not_applied_same lv s q s1 r : Effect lv s q s1 r -> In (status r) not_applied -> Same s s1.
+Proof.
+  intros H I. destruct (is_safe (req_method q)) eqn:Z; [exact (safe_effect _ _ _ _ _ Z H)|].
+  apply effect_core in H; [|intros X; rewrite X in Z; discriminate]. destruct H as (H & _).
+  assert (E : 400 <= status r) by (cbn in I; repeat (destruct I as [<-|I]; [lia|]); destruct I).
+  inversion H; subst; try assumption;
+    try (match goal with X : PlainOk _ |- _ => destruct X as [X' _]; apply not_2xx in X'; lia end);
+    try (match goal with X : is_2xx _ = true |- _ => apply not_2xx in X; lia end);
+    try (exfalso; repeat match goal with X : status r = _ \/ _ |- _ => destruct X | X : status r = _ /\ _ |- _ => destruct X end; lia).
+  - exfalso. match goal with X : match ?c with _ => _ end |- _ => destruct c; [destruct X|]; lia end.
+  - exfalso. match goal with X : PlainOk _ \/ _ |- _ => destruct X as [[X' _]|(X' & _)]; [apply not_2xx in X'|]; lia end.
+  - match goal with X : In _ not_applied -> pr = _ |- _ => rewrite (X I) in * end. assumption.
+Qed.
+
+(** §15.3.3: 202 says accepted and not completed, no more. *)
+Theorem accepted_not_completed lv s q s1 r : Effect lv s q s1 r -> status r = 202 ->
+  exists pr, pr <> Completed /\ Reached pr s q s1.
+Proof.
+  intros H E. unfold Effect in H. destruct (is_m s_HEAD_c q) eqn:M.
+  - destruct H as (g & (H & _) & S & _). apply is_m_eq in M. exists NotStarted. split; [discriminate|].
+    exact (answers_safe lv s (as_get q) s1 g eq_refl H).
+  - destruct H as (H & _). assert (Z : is_2xx (status r) = true) by (rewrite E; reflexivity).
+    inversion H; subst; try no2; try (exists NotStarted; split; [discriminate|assumption]); eauto;
+      exfalso;
+      repeat match goal with
+      | X : PlainOk _ |- _ => destruct X as [_ X']; apply X'; rewrite E; cbn; auto 6
+      | X : PlainOk _ \/ _ |- _ => destruct X
+      | X : status r = _ /\ _ |- _ => destruct X
+      | X : match ?c with _ => _ end |- _ => destruct c
+      | X : status r = _ \/ _ |- _ => destruct X
+      end; congruence.
+Qed.
+
+(** ** What is asked and what is done (§9.2.2, §9.3.4)
+
+    [Asked] is the client's intent; [Done] is what this application does.
+    They meet as far as the application stores what it was sent. *)
+Theorem success_done lv s q s1 r : req_method q = s_PUT_h \/ req_method q = s_DELETE_h ->
+  Effect lv s q s1 r -> is_2xx (status r) = true -> status r <> 202 -> Done s q s1.
+Proof.
+  intros [M|M] H Z N; unfold Done, is_m; rewrite M; cbn [is_safe].
+  - destruct (put_success _ _ _ _ _ M H Z N) as (_ & p & P & X & _). exists p. auto.
+  - exact (delete_success _ _ _ _ _ M H Z N).
+Qed.
+
+(** Stored as sent: exactly what was asked. *)
+Theorem done_as_asked s q s1 : (forall p, a_put A s q p -> p = a_defined A q) -> Done s q s1 -> Asked s q s1.
+Proof.
+  intros D. unfold Done, Asked. destruct (is_safe _); [auto|]. destruct (is_m s_PUT_h q); [|auto].
+  intros (p & P & X). rewrite <- (D p P). exact X.
+Qed.
+
+(** Stored transformed (§9.3.4 allows it): what was asked, up to the
+    transformation, on the same resource and no other. *)
+Theorem done_up_to (R : repr -> repr -> Prop) s q s1 : req_method q = s_PUT_h ->
+  (forall p, a_put A s q p -> R (a_defined A q) p) -> Done s q s1 ->
+  exists p, R (a_defined A q) p /\ SetAt (a_target A q) (Some p) s s1.
+Proof. intros M D. unfold Done, is_m. rewrite M. cbn. intros (p & P & X). eauto. Qed.
+
+(** A transformation that gives the same result when the same content is
+    stored again. *)
+Definition Stable (q : request) : Prop := forall s s1 p p1,
+  a_put A s q p -> SetAt (a_target A q) (Some p) s s1 -> a_put A s1 q p1 -> p1 = p.
+
+(** Then PUT is idempotent in fact, not only in intent.  DELETE always is.
+    Without it only the intent is: [unstable_put]. *)
+Theorem done_idempotent s q s1 s2 : req_method q = s_PUT_h /\ Stable q \/ req_method q = s_DELETE_h ->
+  Done s q s1 -> Done s1 q s2 -> Same s1 s2.
+Proof.
+  unfold Done, is_m. intros [[M T]|M]; rewrite M; cbn.
+  - intros (p & P & X) (p1 & P1 & X1). rewrite (T _ _ _ _ P X P1) in X1. exact (set_at_twice _ _ _ _ _ X X1).
+  - apply set_at_twice.
+Qed.
+
+(** §9.3.2, §15.5: what a code obliges the server to send is there in the
+    response to HEAD too. *)
+Theorem effect_required lv s q s1 r : Effect lv s q s1 r -> Required r.
+Proof.
+  assert (C : forall k t, Core lv s k s1 t -> Required t).
+  { intros k t (H & _). pose proof (answers_final _ _ _ _ _ H) as F.
+    assert (P : is_2xx (status t) = true -> Required t).
+    { intros X n I. apply not_2xx in X. unfold required_table in I. cbn [In] in I.
+      repeat (destruct I as [I|I]; [apply (f_equal fst) in I; cbn [fst] in I; lia|]). destruct I. }
+    inversion H; subst; try (match goal with X : RedirectOk _ _ _ _ |- _ => exact (redirect_required _ _ _ _ X) end);
+      try (match goal with X : ErrorOk _ _ _ _ |- _ => apply X end); apply P;
+      repeat match goal with
+      | X : PlainOk _ |- _ => exact (proj1 X)
+      | X : PlainOk _ \/ _ |- _ => destruct X
+      | X : _ /\ _ |- _ => destruct X
+      | X : match ?c with _ => _ end |- _ => destruct c
+      | X : status _ = _ \/ _ |- _ => destruct X
+      end; try assumption; match goal with X : status _ = _ |- _ => rewrite X; reflexivity end. }
+  unfold Effect. destruct (is_m s_HEAD_c q); [|apply C].
+  intros (g & G & E & _ & _ & K & _) n I. pose proof (C _ _ G n) as X. rewrite E in I.
+  rewrite K; [exact (X I)|]. apply in_map_iff. exists (status g, n). auto.
 Qed.
 
 (** ** There is always an answer *)
 
 (** What the application has to be able to do. *)
 Record AppOk : Prop := mkAppOk {
+  ok_server : ServerOk;
   ok_put : forall s q, exists p s1, a_put A s q p /\ SetAt (a_target A q) (Some p) s s1;
   ok_delete : forall s q, exists s1, SetAt (a_target A q) None s s1;
   ok_act : forall s q, exists created s1, a_act A s q s1 created /\
-             (created <> [] -> exists u v, In u created /\ a_resolve A (a_target A q) v = Some u);
+             (created <> [] -> exists u v, In u created /\ a_resolve A (a_target A q) v = Some u /\ matchb uri_reference v = true);
   ok_allow : forall s u m, In m (a_allow A s u) -> list_elems [m] = [m]
 }.
 
@@ -508,21 +660,12 @@ Proof.
   split; [discriminate|]. rewrite allow_elems; [tauto|]. apply (ok_allow K).
 Qed.
 
-Lemma framed_bare m r : values s_content_length r = [] -> values s_transfer_encoding r = [] ->
-  (bodiless m (status r) = true \/ status r = 205 -> rbody r = []) -> Framed m r.
-Proof. intros H1 H2 H3. constructor; auto. Qed.
-
-Lemma bodiless_error m st : m <> s_HEAD_c -> 400 <= st -> bodiless m st = false.
+Lemma answers_err lv s q r : ErrorOk lv (facts_of s q) q r -> status r <> 416 -> Answers lv s q s r.
 Proof.
-  intros M L. unfold bodiless, tunnel, no_body.
-  replace (bytes_eqb m s_HEAD) with false by (symmetry; apply not_true_iff_false; intros X; apply bytes_eqb_eq in X; exact (M X)).
-  destruct (Nat.ltb_spec st 300); [lia|]. destruct (Nat.ltb_spec st 200); [lia|].
-  destruct (Nat.eqb_spec st 101); [lia|]. destruct (Nat.eqb_spec st 204); [lia|]. destruct (Nat.eqb_spec st 304); [lia|].
-  rewrite !andb_false_r. reflexivity.
+  intros E N. apply A_error with (pr := NotStarted); try assumption; try congruence; try discriminate.
 Qed.
 
-Definition note : bytes := [x21].
-
+Ltac srv := split; [apply ok_server; assumption|exists Dispatched; intros _; auto].
 Ltac ct := first [reflexivity|rewrite allow_values; reflexivity|match goal with F : forall n, _ -> _ -> field_values n _ = [] |- _ => apply F; reflexivity end].
 
 Lemma core_nonempty s q : AppOk -> req_method q <> s_HEAD_c -> exists s1 r, values s_content_type r = [] /\ Core Should s q s1 r.
@@ -533,18 +676,21 @@ Proof.
     rewrite bodiless_error in B; [discriminate|exact M|lia]. }
   destruct (a_implemented A (req_method q)) eqn:I.
   2:{ exists s, (mkResp 501 [] note). split; [ct|]. split; [|split; [apply Bare; lia|]].
-      - apply A_error; [|discriminate|left; apply same_refl]. split; [cbn; lia|]. split; [left; exact I|].
-        split; [|intros _ _; discriminate]. unfold ErrorFields. cbn [status]. repeat split; intros; discriminate.
-      - intros _. split; [reflexivity|]. congruence. }
+      - apply answers_err; [|discriminate]. split; [cbn; lia|]. split; [left; exact I|].
+        split; [|intros _ _; discriminate]. apply plain_fields; [reflexivity|discriminate].
+      - srv. split; [reflexivity|]. congruence. }
   destruct (mem (req_method q) (a_allow A s (a_target A q))) eqn:W.
   2:{ assert (N : ~ Allowed (facts_of s q) q) by (intros X; unfold Allowed in X; cbn [facts_of f_allow] in X; apply mem_In in X; congruence).
       exists s, (allow_resp 405 (a_allow A s (a_target A q)) note). split; [ct|]. split; [|split].
-      - apply A_error; [|discriminate|left; apply same_refl]. split; [cbn; lia|]. split; [split; [exact I|exact N]|].
-        split; [|intros _ _; discriminate]. unfold ErrorFields. cbn [status allow_resp].
-        split; [discriminate|]. split; [intros _; apply allow_is; exact K|]. repeat split; intros; discriminate.
+      - apply answers_err; [|discriminate]. split; [cbn; lia|]. split; [split; [exact I|exact N]|].
+        split; [|intros _ _; discriminate]. assert (V : AllowIs (a_allow A s (a_target A q)) (allow_resp 405 (a_allow A s (a_target A q)) note)) by (apply allow_is; exact K).
+        split; [|split; [discriminate|split; [intros _; exact V|repeat split; intros; discriminate]]].
+        intros n In1. unfold required_table in In1. cbn [In] in In1.
+        repeat (destruct In1 as [In1|In1]; [pose proof (f_equal fst In1) as E1; pose proof (f_equal snd In1) as E2;
+          cbn [fst snd status allow_resp] in E1, E2; try discriminate E1; subst n; exact (proj1 V)|]). destruct In1.
       - apply framed_bare; [rewrite allow_values; reflexivity|rewrite allow_values; reflexivity|].
         cbn [status allow_resp]. intros [B|B]; [|discriminate]. rewrite bodiless_error in B; [discriminate|exact M|lia].
-      - intros _. split; [congruence|reflexivity]. }
+      - srv. split; [congruence|reflexivity]. }
   assert (V : Served s q) by (split; [exact I|apply mem_In; exact W]).
   assert (R : forall r, RefusalCode s q r) by (intros r; split; [congruence|intros _ X; destruct (X (proj2 V))]).
   destruct (is_m s_GET q) eqn:MG; [apply is_m_eq in MG|].
@@ -561,52 +707,50 @@ Proof.
       { clear FV. intros n N1 N2. unfold field_values. induction (p_fields p) as [|f l IH]; [reflexivity|]. cbn [filter].
         destruct (keep f) eqn:Kf; [|exact IH]. cbn [filter]. unfold keep in Kf. apply orb_true_iff in Kf.
         destruct Kf as [E|E]; apply bytes_eqb_eq in E; rewrite E; [rewrite N1|rewrite N2]; exact IH. }
-      exists s, (mkResp 200 (filter keep (p_fields p)) (p_data p)). split; [ct|]. split; [|split; [|auto]].
+      exists s, (mkResp 200 (filter keep (p_fields p)) (p_data p)). split; [ct|]. split; [|split; [|srv]].
       + eapply A_get; eauto using same_refl. intros n Hn. right. exact (FV n Hn).
       + apply framed_bare; [apply FN; reflexivity|apply FN; reflexivity|]. rewrite MG. intros [B|B]; discriminate B.
-    - exists s, (mkResp 404 [] note). split; [ct|]. split; [|split; [apply Bare; lia|auto]].
-      apply A_error; [|discriminate|left; apply same_refl]. split; [cbn; lia|].
-      split; [left; right; left; auto|]. split; [|intros _ _; discriminate]. unfold ErrorFields. cbn [status].
-      repeat split; intros; discriminate. }
+    - exists s, (mkResp 404 [] note). split; [ct|]. split; [|split; [apply Bare; lia|srv]].
+      apply answers_err; [|discriminate]. split; [cbn; lia|].
+      split; [left; right; left; auto|]. split; [|intros _ _; discriminate]. apply plain_fields; [reflexivity|discriminate]. }
   destruct (is_m s_PUT_h q) eqn:MP; [apply is_m_eq in MP|].
   { destruct (ok_put K s q) as (p & s1 & P & X).
     exists s1, (mkResp (match a_cur A s (a_target A q) with None => 201 | Some _ => 204 end) [] []).
-    split; [ct|]. split; [|split; [apply framed_bare; reflexivity|auto]].
+    split; [ct|]. split; [|split; [apply framed_bare; reflexivity|srv]].
     eapply A_put; eauto; [destruct (a_cur A s (a_target A q)); cbn; auto|left; reflexivity|].
     intros n _ N. destruct (N eq_refl). }
   destruct (is_m s_DELETE_h q) eqn:MD; [apply is_m_eq in MD|].
   { destruct (ok_delete K s q) as (s1 & X). exists s1, (mkResp 204 [] []).
-    split; [ct|]. split; [|split; [apply framed_bare; reflexivity|auto]]. apply A_delete; auto.
+    split; [ct|]. split; [|split; [apply framed_bare; reflexivity|srv]]. apply A_delete; auto.
     split; [reflexivity|]. cbn. intuition discriminate. }
   destruct (is_m s_OPTIONS_c q) eqn:MO; [apply is_m_eq in MO|].
-  { exists s, (allow_resp 200 (a_allow A s (a_target A q)) []). split; [ct|]. split; [|split; [|auto]].
+  { exists s, (allow_resp 200 (a_allow A s (a_target A q)) []). split; [ct|]. split; [|split; [|srv]].
     - apply A_options; auto using same_refl; [split; [reflexivity|cbn; intuition discriminate]|].
       intros _ _. apply allow_is. exact K.
     - apply framed_bare; [rewrite allow_values; reflexivity|rewrite allow_values; reflexivity|reflexivity]. }
   destruct (is_m s_TRACE_c q) eqn:MT; [apply is_m_eq in MT|].
-  { exists s, (mkResp 200 [] (a_reflect A q)). split; [ct|]. split; [|split; [|auto]].
+  { exists s, (mkResp 200 [] (a_reflect A q)). split; [ct|]. split; [|split; [|srv]].
     - apply A_trace; auto using same_refl. split; [reflexivity|cbn; intuition discriminate].
     - apply framed_bare; [reflexivity|reflexivity|]. rewrite MT. intros [B|B]; discriminate B. }
   destruct (is_m s_CONNECT_c q) eqn:MC; [apply is_m_eq in MC|].
   { destruct (port_ok (req_target q)) eqn:PO.
-    - exists s, (mkResp 200 [] []). split; [ct|]. split; [|split; [apply framed_bare; reflexivity|auto]].
+    - exists s, (mkResp 200 [] []). split; [ct|]. split; [|split; [apply framed_bare; reflexivity|srv]].
       apply A_connect; auto using same_refl.
-    - exists s, (mkResp 400 [] note). split; [ct|]. split; [|split; [apply Bare; lia|auto]].
-      apply A_error; [|discriminate|left; apply same_refl]. split; [cbn; lia|].
-      split; [right; right; auto|]. split; [|intros _ _; discriminate]. unfold ErrorFields. cbn [status].
-      repeat split; intros; discriminate. }
+    - exists s, (mkResp 400 [] note). split; [ct|]. split; [|split; [apply Bare; lia|srv]].
+      apply answers_err; [|discriminate]. split; [cbn; lia|].
+      split; [right; right; auto|]. split; [|intros _ _; discriminate]. apply plain_fields; [reflexivity|discriminate]. }
   assert (MA : req_method q = s_POST_h \/ is_standard_method (req_method q) = false).
   { destruct (is_m s_POST_h q) eqn:MS; [left; apply is_m_eq; exact MS|right]. unfold is_m in *.
     unfold is_standard_method, mem, standard_methods. cbn [existsb]. rewrite MG, MP, MD, MO, MT, MC, MS.
     destruct (bytes_eqb (req_method q) s_HEAD_c) eqn:H; [apply bytes_eqb_eq in H; congruence|reflexivity]. }
   destruct (ok_act K s q) as (cr & s1 & X & Y). destruct cr as [|c cr].
-  - exists s1, (mkResp 204 [] []). split; [ct|]. split; [|split; [apply framed_bare; reflexivity|auto]].
+  - exists s1, (mkResp 204 [] []). split; [ct|]. split; [|split; [apply framed_bare; reflexivity|srv]].
     eapply A_act; eauto; [left; split; [reflexivity|cbn; intuition discriminate]|congruence].
-  - destruct Y as (u & v & U1 & U2); [discriminate|]. exists s1, (mkResp 201 [(s_location, v)] []).
-    split; [ct|]. split; [|split; [apply framed_bare; reflexivity|auto]]. eapply A_act; eauto.
+  - destruct Y as (u & v & U1 & U2 & U3); [discriminate|]. exists s1, (mkResp 201 [(s_location, v)] []).
+    split; [ct|]. split; [|split; [apply framed_bare; reflexivity|srv]]. eapply A_act; eauto.
     + right. split; [reflexivity|]. split; [discriminate|]. unfold CreatedBy. change (values s_location _) with [v].
-      exists u. auto.
-    + intros _ _ _. split; [reflexivity|]. exists v. reflexivity.
+      split; [exact U3|]. exists u. auto.
+    + intros _ _ _. split; [reflexivity|]. exists v. auto.
 Qed.
 
 (** Every request has an answer that obeys every SHOULD. *)
@@ -634,7 +778,7 @@ Qed.
 End Method.
 
 Arguments Asked {St}. Arguments Safe {St}. Arguments Idempotent {St}. Arguments Same {St}. Arguments SetAt {St}.
-Arguments Effect {St}. Arguments MethodSem {St}. Arguments Served {St}. Arguments AppOk {St}. Arguments facts_of {St}.
+Arguments Effect {St}. Arguments Done {St}. Arguments StageOk {St}. Arguments MethodSem {St}. Arguments Served {St}. Arguments AppOk {St}. Arguments facts_of {St}.
 
 (** ** The table is exact
 
@@ -647,13 +791,15 @@ Definition data_at (s : toy_state) (t : bytes) : bytes := match fst s t with Som
 Definition put_at (t : bytes) (v : option repr) (s : toy_state) : toy_state :=
   (fun u => if bytes_eqb u t then v else fst s u, snd s).
 
-Definition toy : app toy_state := mkApp _ KOrigin (fun s u => fst s u) (fun q => req_target q)
+Definition toy_with (put : toy_state -> request -> repr -> Prop) : app toy_state := mkApp _ KOrigin true (fun s u => fst s u) (fun q => req_target q)
   (fun _ => true) (fun _ _ => standard_methods)
-  (fun q => mkRepr (req_body q) []) (fun _ q p => p = mkRepr (req_body q) [])
+  (fun q => mkRepr (req_body q) []) put
   (fun s q s1 created => s1 = put_at (req_target q) (Some (mkRepr (x61 :: data_at s (req_target q)) [])) s /\ created = [])
+  (fun s q s1 => s1 = put_at (req_target q) (Some (mkRepr (x61 :: data_at s (req_target q)) [])) s) (fun _ _ _ => False)
   (fun _ s s1 => s1 = (fst s, S (snd s)))
-  (fun _ _ _ => False) (fun _ _ => false) (fun _ _ => false) (fun q => req_target q)
+  (fun _ _ c => c = SConflict) (fun _ _ => false) (fun _ _ => false) (fun q => req_target q)
   (fun _ v => Some v) (fun _ => false).
+Definition toy : app toy_state := toy_with (fun _ q p => p = mkRepr (req_body q) []).
 
 Definition toy_q (m : bytes) : request := mkRequest m [x2f] (1, 1) [] [] [].
 Definition toy_s : toy_state := (fun u => if bytes_eqb u [x2f] then Some (mkRepr [x62] []) else None, 0).
@@ -685,6 +831,7 @@ Qed.
 Lemma toy_ok : AppOk toy.
 Proof.
   constructor.
+  - intros _. split; reflexivity.
   - intros s q. eexists. exists (put_at (req_target q) (Some (mkRepr (req_body q) [])) s). split; [reflexivity|].
     split; cbn; [replace (bytes_eqb _ _) with true by (symmetry; apply bytes_eqb_eq; reflexivity); reflexivity|].
     intros u N. destruct (bytes_eqb u (req_target q)) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
@@ -716,10 +863,56 @@ Proof.
   - split; [|split; [apply framed_bare; reflexivity|]].
     + apply A_delete; [reflexivity|split; [reflexivity|cbn; auto 10]| |split; [reflexivity|cbn; intuition discriminate]|auto].
       split; [reflexivity|]. intros u N. cbn. destruct (bytes_eqb u [x2f]) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
-    + intros _. split; [discriminate|]. intros _ X. exfalso. apply X. cbn. auto 10.
+    + split; [apply (ok_server _ toy_ok)|]. exists Dispatched. intros _. split; [discriminate|].
+      intros _ X. exfalso. apply X. cbn. auto 10.
   - split; [|split; [apply framed_bare; [reflexivity|reflexivity|intros [B|B]; discriminate B]|]].
-    + apply A_error; [|discriminate|left; apply same_refl]. split; [cbn; lia|].
+    + apply answers_err; [|discriminate]. split; [cbn; lia|].
       split; [left; right; left; split; reflexivity|]. split; [|intros _ _; discriminate].
-      unfold ErrorFields. cbn [status]. repeat split; intros; discriminate.
-    + intros _. split; [discriminate|]. intros _ X. exfalso. apply X. cbn. auto 10.
+      apply plain_fields; [reflexivity|discriminate].
+    + split; [apply (ok_server _ toy_ok)|]. exists Dispatched. intros _. split; [discriminate|].
+      intros _ X. exfalso. apply X. cbn. auto 10.
+Qed.
+
+Definition begun : toy_state := put_at [x2f] (Some (mkRepr [x61; x62] [])) toy_s.
+
+Lemma toy_dispatched lv s q s1 r : In (req_method q) standard_methods -> exists d, StageOk toy d lv s q s1 r.
+Proof. intros I. exists Dispatched. intros _. split; [discriminate|]. intros _ X. destruct (X I). Qed.
+
+(** A 4xx does not say that nothing happened: here a POST ends in a
+    conflict after it has begun to append. *)
+Theorem error_may_leave_traces : exists s1 r,
+  Effect toy Should toy_s (toy_q s_POST_h) s1 r /\ status r = 409 /\ ~ Same toy toy_s s1.
+Proof.
+  exists begun, (mkResp 409 [] note).
+  split; [|split; [reflexivity|intros H; pose proof (H [x2f]) as X; discriminate X]].
+  split; [|split; [apply framed_bare; [reflexivity|reflexivity|intros [B|B]; discriminate B]|
+           split; [apply (ok_server _ toy_ok)|apply toy_dispatched; cbn; auto 10]]].
+  apply A_error with (pr := InProgress); [|discriminate|reflexivity| |intros _; split; [split; [reflexivity|cbn; auto 10]|reflexivity]|discriminate].
+  - split; [cbn; lia|]. split; [left; reflexivity|]. split; [|intros _ _; discriminate].
+    apply plain_fields; [reflexivity|discriminate].
+  - cbn. intros I. repeat (destruct I as [I|I]; [discriminate I|]). destruct I.
+Qed.
+
+(** Nor does 202 say that nothing has happened yet. *)
+Theorem accepted_may_have_begun : exists s1 r,
+  Effect toy Should toy_s (toy_q s_POST_h) s1 r /\ status r = 202 /\ ~ Same toy toy_s s1.
+Proof.
+  exists begun, (mkResp 202 [] []).
+  split; [|split; [reflexivity|intros H; pose proof (H [x2f]) as X; discriminate X]].
+  split; [|split; [apply framed_bare; reflexivity|split; [apply (ok_server _ toy_ok)|apply toy_dispatched; cbn; auto 10]]].
+  apply A_accepted with (pr := InProgress); [reflexivity|discriminate|split; [reflexivity|cbn; auto 10]|discriminate|reflexivity|reflexivity].
+Qed.
+
+(** An application that stores each PUT with one more octet than what is
+    there: what PUT asks for is idempotent, what it does is not. *)
+Definition growing : app toy_state := toy_with (fun s q p => p = mkRepr (x61 :: data_at s (req_target q)) []).
+
+Theorem unstable_put : Idempotent growing s_PUT_h /\
+  exists s1 s2, Done growing toy_s (toy_q s_PUT_h) s1 /\ Done growing s1 (toy_q s_PUT_h) s2 /\ ~ Same growing s1 s2.
+Proof.
+  split; [apply standard_idempotent; reflexivity|].
+  assert (P : forall s, Done growing s (toy_q s_PUT_h) (put_at [x2f] (Some (mkRepr (x61 :: data_at s [x2f]) [])) s)).
+  { intros s. eexists. split; [reflexivity|]. split; [reflexivity|]. intros u N. cbn.
+    destruct (bytes_eqb u [x2f]) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity]. }
+  eexists. eexists. split; [apply P|]. split; [apply P|]. intros H. pose proof (H [x2f]) as X. discriminate X.
 Qed.

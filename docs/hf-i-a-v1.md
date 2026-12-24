@@ -2,7 +2,7 @@
 
 HF（HTTP Formalization）把 HTTP 核心协议的规范性语义写成 Rocq 定义，回答一个问题：协议允许什么行为。HF 不研究安全性，也不依赖任何安全结论。本轮处理 RFC 9110 §13（条件请求）、§14（范围请求）与 §15 中 200、206、304、412、416 的相关部分，把仓库中已有的条件、范围、生成规则合成一个规范关系。
 
-Rocq 文件是新增的 `theories/HFContext.v`、`theories/HFConditional.v`、`theories/HFProcessing.v`、`theories/HFRegress.v`，共 114 条定理、引理、推论与例子，全部闭合、不含公理（`scripts/check-hf.sh` 对每条逐一 `Print Assumptions`）。
+Rocq 文件是新增的 `theories/HFContext.v`、`theories/HFConditional.v`、`theories/HFProcessing.v`、`theories/HFRegress.v`，共 119 条定理、引理、推论与例子，全部闭合、不含公理（`scripts/check-hf.sh` 对每条逐一 `Print Assumptions`）。
 
 评审结论是有条件通过，整改项 HF-F01 到 HF-F06 已在本版完成，对照见第 9 节。其中 HF-F02 直接修正了 `Conditional.v`、`CacheMore.v` 和 `AuditFixes.v` 中的旧定义，仓库里只保留一套协议定义。
 
@@ -160,44 +160,44 @@ If-Match 为假时，源服务器在任何情况下都不执行方法（`im_fals
 
 ## 7. HF10：RFC 追溯
 
-编号是 [`rfc-requirements.md`](rfc-requirements.md) 中 RFC 9110 的条目号。「覆盖」指该义务由规范关系或其前提直接表达。
+编号是 [`rfc-requirements.md`](rfc-requirements.md) 中 RFC 9110 的条目号。「覆盖」指该义务由规范关系或其前提直接表达。「部分」与「未覆盖」的条目都是待完成的工作，最后一列写明由哪一轮负责；七份核心 RFC 的每一条规范要求都得到明确处理之前，HF 不算完成。
 
-| 条目 | § | 状态 | Rocq 定义 |
-| --- | --- | --- | --- |
-| 258–261 | 13.1.1 | 覆盖 | `StrongEq`、`IM_true`、`P1_true`、`P1_false`、`im_false_not_performed` |
-| 262 | 13.1.1 | 覆盖（原为范围外） | `AP_already`、`allowed_already` |
-| 263、283 | 13.1.1、13.1.4 | 未覆盖：客户端的选择 | — |
-| 264、284 | 13.1.1、13.1.4 | 覆盖 | `P1_skip`、`P2_skip` |
-| 265、267、268 | 13.1.2 | 覆盖 | `WeakEq`、`INM_false`、`P3_*`、`inm_false_only_304` |
-| 266 | 13.1.2 | 未覆盖：客户端生成（已有 `CacheMore.validation_fields`） | — |
-| 269–271 | 13.1.3 | 覆盖 | `P3_skip`、`IMS_applies`、`DateIs`、`prec_304_inm` |
-| 272、278 | 13.1.3、13.1.4 | 部分：时间是同一数轴上的数，时钟偏差没有建模 | `r_lm`、`x_year` |
-| 273、274 | 13.1.3 | 覆盖，两级分开 | `P4_false`、`P4_perform` |
-| 275–277、279–281 | 13.1.4 | 覆盖 | `P1_skip`、`IUS_applies`、`P2_*` |
-| 282 | 13.1.4 | 覆盖（原为范围外） | `AP_already` |
-| 285、288、289 | 13.1.5 | 未覆盖：客户端生成（已有 `Origin.client_if_range`，289 仍待做） | — |
-| 286、287、290–292 | 13.1.5 | 覆盖 | `RangeOpen`、`IR_true`、`RangeGate`、`MayIgnore` |
-| 293 | 13.2.1 | 部分：「通过正常检查之后」由 `x_pre` 概括，检查本身没有建模 | `Admit`、`pre_ok` |
-| 294–297 | 13.2.1、13.2.2 | 覆盖 | `pre_ok`、`FwdKeeps`、`no_rep_method`、`Prec` |
-| 298、300–302 | 14、14.2 | 覆盖 | `x_range`、`AP_perform`、`RangeOpen`、`unknown_unit_ignored` |
-| 299 | 14.1.2 | 覆盖（沿用 `Range.v`，数字无上限） | `Range.read_pos` |
-| 303 | 14.2 | 覆盖（原为有意近似） | `FwdKeeps` |
-| 304 | 14.2 | 覆盖（原为有意近似）；无效范围被拒绝时的状态码未指定 | `excessive`、`AP_reject`、`Refusable` |
-| 305、307 | 14.2 | 未覆盖：客户端生成 | — |
-| 306、308、309 | 14.2 | 覆盖 | `MayIgnore`、`AP_206`、`AP_416` |
-| 310–313 | 14.3 | 未覆盖：Accept-Ranges 没有接入（已有 `Origin.accept_ranges`） | — |
-| 314、315、318 | 14.4 | 未覆盖：接收方重组（已有 `Origin.recombine_ok`） | — |
-| 316、320 | 14.4、14.5 | 未覆盖：属于执行方法之前的检查（已有 `Origin.request_content_range`） | — |
-| 317 | 14.4 | 部分：完整长度未知的形式只在 MUST 级、单部分响应中允许 | `Gen206` |
-| 319、388 | 14.4、15.5.17 | 覆盖 | `Gen416` |
-| 331–334、336–338 | 15.3.7 | 覆盖 | `Gen206`、`resp_206_ok` |
-| 335 | 15.3.7.2 | 部分：multipart 正文取 `multipart_body` 的规范写法；其他合法排版、边界串不得出现在数据中的要求没有表达 | `Gen206` |
-| 339、341 | 15.3.7.2 | 覆盖（原为有意近似） | `PartOK`、`Gen206` |
-| 340、343 | 15.3.7.2 | 覆盖 | `Gen206`、`OrderOK` |
-| 330、342、344–348 | 15.3.7 | 未覆盖：客户端读取与合并（346–348 已有 `Client206.v`） | — |
-| §8.6 中关于 304 的 Content-Length | 8.6 | 覆盖 | `Length304`、`allowed_304_length` |
-| 362、363 | 15.4.5 | 覆盖 | `Gen304`、`gen_304_ok` |
-| 364 | 15.4.5 | 未覆盖：代理转发 304 | — |
+| 条目 | § | 状态 | Rocq 定义 | 归属 |
+| --- | --- | --- | --- | --- |
+| 258–261 | 13.1.1 | 覆盖 | `StrongEq`、`IM_true`、`P1_true`、`P1_false`、`im_false_not_performed` | — |
+| 262 | 13.1.1 | 覆盖（原为范围外） | `AP_already`、`allowed_already` | — |
+| 263、283 | 13.1.1、13.1.4 | 未覆盖：客户端的选择 | — | HF-I-D |
+| 264、284 | 13.1.1、13.1.4 | 覆盖 | `P1_skip`、`P2_skip` | — |
+| 265、267、268 | 13.1.2 | 覆盖 | `WeakEq`、`INM_false`、`P3_*`、`inm_false_only_304` | — |
+| 266 | 13.1.2 | 未覆盖：客户端生成（已有 `CacheMore.validation_fields`） | — | HF-I-D |
+| 269–271 | 13.1.3 | 覆盖 | `P3_skip`、`IMS_applies`、`DateIs`、`prec_304_inm` | — |
+| 272、278 | 13.1.3、13.1.4 | 部分：时间是同一数轴上的数，时钟偏差没有建模 | `r_lm`、`x_year` | HF-IV（时钟偏差与缓存新鲜度一起处理） |
+| 273、274 | 13.1.3 | 覆盖，两级分开 | `P4_false`、`P4_perform` | — |
+| 275–277、279–281 | 13.1.4 | 覆盖 | `P1_skip`、`IUS_applies`、`P2_*` | — |
+| 282 | 13.1.4 | 覆盖（原为范围外） | `AP_already` | — |
+| 285、288、289 | 13.1.5 | 未覆盖：客户端生成（已有 `Origin.client_if_range`，289 仍待做） | — | HF-I-D |
+| 286、287、290–292 | 13.1.5 | 覆盖 | `RangeOpen`、`IR_true`、`RangeGate`、`MayIgnore` | — |
+| 293 | 13.2.1 | 部分：「通过正常检查之后」由 `x_pre` 概括，检查本身没有建模 | `Admit`、`pre_ok` | HF-I-D（执行方法之前的检查） |
+| 294–297 | 13.2.1、13.2.2 | 覆盖 | `pre_ok`、`FwdKeeps`、`no_rep_method`、`Prec` | — |
+| 298、300–302 | 14、14.2 | 覆盖 | `x_range`、`AP_perform`、`RangeOpen`、`unknown_unit_ignored` | — |
+| 299 | 14.1.2 | 覆盖（沿用 `Range.v`，数字无上限） | `Range.read_pos` | — |
+| 303 | 14.2 | 覆盖（原为有意近似） | `FwdKeeps` | — |
+| 304 | 14.2 | 覆盖（原为有意近似）；无效范围被拒绝时的状态码未指定 | `excessive`、`AP_reject`、`Refusable` | — |
+| 305、307 | 14.2 | 未覆盖：客户端生成 | — | HF-I-D |
+| 306、308、309 | 14.2 | 覆盖 | `MayIgnore`、`AP_206`、`AP_416` | — |
+| 310–313 | 14.3 | 未覆盖：Accept-Ranges 没有接入（已有 `Origin.accept_ranges`） | — | HF-I-D |
+| 314、315、318 | 14.4 | 未覆盖：接收方重组（已有 `Origin.recombine_ok`） | — | HF-I-D |
+| 316、320 | 14.4、14.5 | 未覆盖：属于执行方法之前的检查（已有 `Origin.request_content_range`） | — | HF-I-C（部分 PUT，HF26） |
+| 317 | 14.4 | 部分：完整长度未知的形式只在 MUST 级、单部分响应中允许 | `Gen206` | HF-I-D |
+| 319、388 | 14.4、15.5.17 | 覆盖 | `Gen416` | — |
+| 331–334、336–338 | 15.3.7 | 覆盖 | `Gen206`、`resp_206_ok` | — |
+| 335 | 15.3.7.2 | 部分：multipart 正文取 `multipart_body` 的规范写法；其他合法排版、边界串不得出现在数据中的要求没有表达 | `Gen206` | HF-I-D |
+| 339、341 | 15.3.7.2 | 覆盖（原为有意近似） | `PartOK`、`Gen206` | — |
+| 340、343 | 15.3.7.2 | 覆盖 | `Gen206`、`OrderOK` | — |
+| 330、342、344–348 | 15.3.7 | 未覆盖：客户端读取与合并（346–348 已有 `Client206.v`） | — | HF-I-D |
+| §8.6 中关于 304 的 Content-Length | 8.6 | 覆盖 | `Length304`、`allowed_304_length` | — |
+| 362、363 | 15.4.5 | 覆盖 | `Gen304`、`gen_304_ok` | — |
+| 364 | 15.4.5 | 未覆盖：代理转发 304 | — | HF-I-D（代理转发） |
 
 `rfc-requirements.md` 是 S0 基线，由脚本生成，本轮没有改动它的状态栏。
 
