@@ -53,7 +53,7 @@
     ([fbe_spans_stream]: the view-level execution [HIHttp.hx] is the same
     reading).  [h1_integrity]: on every run, [H1Integrity] holds exactly
     when the front end's checks are made on its own view ([R3int]) and
-    cover every request it forwards ([Gated]); [ungated_read]: a front end
+    cover every request of the front end the back end reads ([Gated], [anc_front]: not the requests it writes and the back end does not read); [ungated_read]: a front end
     that leaves one request the back end reads unchecked fails it.
 
     SDII-F18-F22.  The R6 clause asks every check of [Q] of every request:
@@ -536,7 +536,31 @@ Section Integrity.
   (** SDII-F19: checks made by the front end itself, from a decision on its
       own view of each request it writes, not an arbitrary record. *)
   Definition chk_of (u : h1run) (fe : fview -> Q -> bool) : nat -> nat -> fview -> Q -> Prop :=
-    fun k i v q => k = 0 /\ v = nth i (map wview (h_ws u)) fv0 /\ fe v q = true.
+    fun k i v q => k = 0 /\ i < length (h_ws u) /\ v = nth i (map wview (h_ws u)) fv0 /\ fe v q = true.
+
+  (** SDII-F23: a check record of [chk_of] is about a request the front end
+      wrote, on its view of that request. *)
+  Lemma chk_of_valid u fe k i v q : chk_of u fe k i v q ->
+    k = 0 /\ i < length (h_ws u) /\ v = wview (nth i (h_ws u) (HSDomain.w_get)) /\ fe v q = true.
+  Proof.
+    intros (-> & L & -> & F). split; [reflexivity|]. split; [exact L|]. split; [|exact F].
+    rewrite (nth_indep _ fv0 (wview HSDomain.w_get)) by (rewrite length_map; exact L). apply map_nth.
+  Qed.
+
+  (** The obligations of [Gated] at the front end are on the requests the
+      back end reads (SDII-F24): an [anc] from request [i] of the front end
+      to a later component reaches the back end's read [i]. *)
+  Lemma anc_front u chk i m j : HISem.anc P1 (hxe u chk) 0 i m j -> (m = 0 /\ j = i) \/ (m = 1 /\ j = i /\ i < length (back (h_q u) (h_fuel u) (h_ws u))).
+  Proof.
+    induction 1 as [|m j j' H IH L Lj Sj]; [left; auto|]. cbn in L, Lj, Sj. subst j'.
+    destruct IH as [[-> ->]|[-> _]]; [|lia]. right. auto.
+  Qed.
+
+  Lemma back_le u : Forall qw_ok_ctl (h_ws u) -> length (back (h_q u) (h_fuel u) (h_ws u)) <= length (h_ws u).
+  Proof.
+    intros Hws. destruct (req_spans qw_ok_ctl fs_sim (fbe_spec (h_q u)) (h_fuel u) (h_ws u) 0 (ffaithful_spec _) Hws) as (k & _ & _ & Gr).
+    fold (sreads u) in Gr. rewrite <- same_reading. pose proof (Forall2_length Gr) as E. rewrite length_firstn in E. rewrite E. lia.
+  Qed.
 End Integrity.
 
 (** The domain is not empty of readers: every RFC response profile is one. *)
@@ -574,7 +598,7 @@ Theorem h1_exists_fail {Q} (g : Q -> nat -> fview -> Prop) d rn (q : Q) :
   exists u fe, H1Exec u /\ ~ H1Integrity g d rn u (chk_of u fe).
 Proof.
   exists u0, (fun _ _ => false). split; [exact u0_exec|].
-  apply (h1_integrity_fails g d rn u0 _ q 0 u0_exec u0_reads). intros v (_ & _ & F). discriminate F.
+  apply (h1_integrity_fails g d rn u0 _ q 0 u0_exec u0_reads). intros v (_ & _ & _ & F). discriminate F.
 Qed.
 
 (** SDII-F18, normal control: two checks, check [false] applies to every
@@ -586,6 +610,9 @@ Theorem sel_control g d rn :
   GatedSel g d rn A u0 (chk_of u0 fe) /\ ~ H1Integrity g d rn u0 (chk_of u0 fe).
 Proof.
   intros A fe. split.
-  - intros q i m j L H Aq. unfold A in Aq. subst q. exists (nth i (map wview (h_ws u0)) fv0). split; [reflexivity|split; reflexivity].
-  - apply (h1_integrity_fails g d rn u0 _ true 0 u0_exec u0_reads). intros v (_ & _ & F). discriminate F.
+  - intros q i m j L H Aq. unfold A in Aq. subst q. exists (nth i (map wview (h_ws u0)) fv0).
+    destruct (anc_front g d rn _ _ _ _ _ H) as [[-> _]|(_ & _ & Li)]; [lia|].
+    pose proof (back_le u0 (proj1 u0_exec)) as Lb.
+    split; [reflexivity|split; [lia|split; reflexivity]].
+  - apply (h1_integrity_fails g d rn u0 _ true 0 u0_exec u0_reads). intros v (_ & _ & _ & F). discriminate F.
 Qed.

@@ -16,7 +16,7 @@ $$\forall E\in\mathrm{H1Exec}(P),\quad \mathrm{H1Integrity}(P,E)\ ?$$
 回答是**有条件的肯定，并给出给定检查缺失时的条件性否定**（`H1Joint.h1_integrity`、`H1Joint.h1_integrity_fails`），以及域中的一个具体失败成员（`H1Joint.h1_exists_fail`，SDII-F19）：
 
 1. 在合规执行域 `H1Exec`（第 8 节）的每一次运行上，传输层的条款都成立：策略可接纳、请求方向字节级 R1、响应方向字节级 R1、R7（`H1Joint.h1_transport`）。R7 中的实际归属由事件推出：响应来自哪个写出、为哪次读取而产生、那次读取来自哪个请求；客户端的归属由它的待响应队列算出。
-2. 其余两项是前端检查的纪律，不是传输能保证的：检查在前端自己的视图上作出（`R3int`），并覆盖它转发的每个请求（R6，`Gated`）。在同一次运行上，`H1Integrity` 成立**当且仅当**这两项成立（`h1_integrity`）。
+2. 其余两项是前端检查的纪律，不是传输能保证的：检查在前端自己的视图上作出（`R3int`），并覆盖**后端读到的**每个前端请求（R6，`Gated`；SDII-F24：前端写出而后端没有读到的请求不产生义务）。在同一次运行上，`H1Integrity` 成立**当且仅当**这两项成立（`h1_integrity`）。
 3. 所以全称命题一般不成立：后端读到的请求中只要有一个前端没有检查记录，`H1Integrity` 就不成立（`h1_integrity_fails`，条件性否定：检查缺失是前提）。`h1_exists_fail` 给出存在性：一个具体的合规运行 `u0`（一个 GET，RFC 后端，204 回答，RFC 客户端），前端的检查由它自己对写出视图的判定产生（`chk_of`），什么都不检查，于是 `H1Integrity` 不成立。这只说明域中有这样的成员，不说明这种缺失具有独立的安全意义（SD-II-E）。这里没有把待证性质放进执行域：`H1Exec` 只约束各组件的协议行为，R1、R7 都是推出的，R3int 与 R6 是由等价式给出的剩余条件。
 4. 四个反例说明 R7 的每个组成部分都不可省，各自对应历史现象（第 6 节）。
 5. 联合性质分成协议保证与策略保证（SDII-F22，第 8 节）：`TransportIntegrity` 在每次运行上成立（`transport_integrity`），剩下的 `PolicyIntegrity` 是前端是否执行它自己的检查策略。后者不成立不是 HTTP 的语义失步。
@@ -117,7 +117,7 @@ $$R7_j(x)\iff\forall r<|x_{cr}|,\ \exists i,\ \mathrm{actual}(x,r)=\mathrm{Some}
 策略 `P1 = HIHttp.hpol hid g d rn`：前端的写出到后端的读取是 `Wire` 一跳，恒等步骤，不授予任何方面，所以可接纳（`wire_admissible`）。检查记录 `chk` 是执行的事实，不由模型构造。
 
 - $R3^+_{\mathrm{live}}$（`HISem.R3plus_live`）：由 `HIHttp.twohop_r3plus` 与 `HISem.strict_live` 得到，前提是 `R3int`。
-- R6：`HISem.Gated P1 e q 0`，前端转发的每个请求都有一条检查记录。`ungated_read`：后端读到的某个请求在前端没有检查记录时，R6 不成立。PH-11 的字节级执行（`TwoHop.first_request_validation_bypass`）就是这种情形。
+- R6：`HISem.Gated P1 e q 0`，**后端读到的**每个前端请求都有一条检查记录。`Gated` 只对在后续组件有后代（`anc`）的请求产生义务；在 `hx` 中就是后端读到的请求（`anc_front`）。由于读取可以只读写出序列的前缀，这与“前端写出的每个请求都经过检查”不同；后者是否需要保护留给独立安全标准的研究（SDII-F24）。`ungated_read`：后端读到的某个请求在前端没有检查记录时，R6 不成立。PH-11 的字节级执行（`TwoHop.first_request_validation_bypass`）就是这种情形。
 
 **R6 的量化范围（SDII-F18）。** `H1Integrity` 中的 R6 是 `forall q, Gated P1 e q 0`：每个请求都必须通过 `Q` 中的**每一种**检查。本轮的定理只适用于 `Q` 中的检查全部是全局强制检查的策略。选择性义务用 `GatedSel A` 表达：只要求适用的检查（`A q i`：检查 $q$ 适用于前端的第 $i$ 个请求），所有检查都适用时与原 R6 相同（`gated_sel_all`）。正常对照 `sel_control`：两种检查，`false` 适用于每个请求，`true` 不适用于任何请求；前端恰好执行适用的检查，`GatedSel` 成立而 `H1Integrity` 不成立。当前 R6 是否过强、实际要保证的是否只是存在有效的授权依据，留给 SD-II-E。
 
@@ -168,7 +168,7 @@ $$\mathrm{TransportIntegrity}(E)=R1_{\mathrm{req}}\land R1_{\mathrm{resp}}\land 
 - **U5 目标语义**：`hnf` 的目标部分仍是临时实现（D-HF-01）；`R3canon`、`CanonInterp` 是 SD-II-C 提出的未批准候选，没有放进 `H1Integrity`。
 - **U6 范围**：一条连接、两方、HTTP/1.1；R6 只在前端；没有中间代理、多路复用与 HTTP/2。
 - **U7 生命周期**：关闭由前缀与队列表达（`j_close`），超时与时间没有表达；本域中没有发现需要独立 R5 的情形。
-- **U9 R6 的量化**：R6 对 `Q` 的每一种检查无条件量化，只适用于全局强制检查的策略（SDII-F18）；`GatedSel` 未进入 `H1Integrity`。
+- **U9 R6 的量化**：R6 对 `Q` 的每一种检查无条件量化，只适用于全局强制检查的策略（SDII-F18）；只对后端读到的前端请求产生义务（SDII-F24，`anc_front`）；`GatedSel` 未进入 `H1Integrity`。
 - **U8 复用**：HS 的 `ProtoExec` 与 HF 的请求语义没有接入；`qw_ok_ctl` 与 `SpecSends` 的关系没有在本轮使用。
 
 ## 10. 局限与下一步
@@ -177,7 +177,7 @@ $$\mathrm{TransportIntegrity}(E)=R1_{\mathrm{req}}\land R1_{\mathrm{resp}}\land 
 - `H1Exec` 的后端应用 `serve` 是任意函数，只要求回答所读的方法与 `rw_ok`；后端在读取与应答之间的其他行为不在模型内。
 - 下一步：把中间响应接入字节模型；把 HS 的 `ProtoExec` 与 `H1Exec` 对应起来；把 `hnf` 的目标部分换成 HF 的定义；评审是否把 `R3canon` 纳入 `H1Integrity`；用联合事件模型重新评价 R7 类的历史单元（PH-39、PH-40、PH-43）。HTTP/2 降级扩展按评审裁决暂缓。
 
-## 11. SDII-F17–F22 整改记录
+## 11. SDII-F17–F24 整改记录
 
 | 整改项 | 处理 | 依据 |
 | --- | --- | --- |
@@ -186,6 +186,10 @@ $$\mathrm{TransportIntegrity}(E)=R1_{\mathrm{req}}\land R1_{\mathrm{resp}}\land 
 | F19 否定的表述 | “严格的否定”收紧为条件性否定；补存在性见证 `h1_exists_fail`（检查由前端自己的判定产生），并修正初版 `answers_f` 使 `H1Exec` 为空的错误 | 第 0、9 节 |
 | F20 按序构造 | 区分一般记录 `jexec`、按序应答的 `h1run` 与尚未建立的调度模型 | 第 6 节 |
 | F21 事件时序 | SD236、SD237 限定为序列模型；跨序列时序与协议切换事件未表达 | 第 5 节 |
+| F23 检查记录的索引 | `chk_of` 加上 `i < length (h_ws u)`；`chk_of_valid`：检查记录对应一个有效的写出；重证 `h1_exists_fail`、`sel_control`（后者用 `anc_front`、`back_le`） | 第 7 节 |
+| F24 R6 的量化范围 | 文档与入口摘要改为“后端读到的每个前端请求” | 第 0、7 节 |
 | F22 拆分 | `TransportIntegrity`、`PolicyIntegrity`、`h1_split`、`transport_integrity` | 第 8 节 |
 
-评审结论保持：`H1Integrity` 是联合安全性质的候选，不冻结为 SD 2.0。三处可能过强或过弱的候选（`R1Exact`、R6、`R3plus_live`）交给 SD-II-E。
+评审结论保持：`H1Integrity` 是联合安全性质的候选，不冻结为 SD 2.0，也不作为首页的核心安全结论。`Gated` 保留为全局强制检查策略的特例，`GatedSel` 是后续优先候选。
+
+**有效性检查。** 初版 `H1Exec` 为空（第 0 节）。此后 SD-II 的协议级全称安全定理同时给出一个有实际消息处理的非空见证；本轮是 `u0_exec`、`u0_reads`。三处可能过强或过弱的候选（`R1Exact`、R6、`R3plus_live`）交给 SD-II-E。
