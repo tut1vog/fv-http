@@ -1,0 +1,725 @@
+(** * HF-I-B, request methods (HF12-HF15, RFC 9110 §9)
+
+    The application decides what its resources do; the protocol says what
+    a method asks for and which answers agree with what happened.  [app]
+    is the application over an abstract state; three relations are kept
+    apart:
+
+    - [Asked s q s1]: the change the request asks for.  Safe and
+      Idempotent (§9.2) are properties of this relation only;
+    - [Effect lv s q s1 r]: the server applies the method, reaches [s1]
+      and answers [r];
+    - [MethodSem lv s q s' r]: [Effect] followed by side effects the
+      client did not ask for (a log, a counter, a revision history).
+
+    States are compared by what the resources show ([Same]), so a log may
+    also grow inside a step.  HEAD is defined from GET ([HeadOf]). *)
+
+From Stdlib Require Import List Bool Arith Lia.
+From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Cache CacheMore Origin Server
+  HFContext HFStatus.
+Import ListNotations.
+
+(** ** Classification (HF12, §9.2) *)
+
+Record props := mkProps { c_safe : bool; c_idempotent : bool; c_cacheable : bool }.
+
+Definition standard_methods : list bytes :=
+  [s_GET; s_HEAD_c; s_POST_h; s_PUT_h; s_DELETE_h; s_CONNECT_c; s_OPTIONS_c; s_TRACE_c].
+Definition is_standard_method (m : bytes) : bool := mem m standard_methods.
+
+Definition is_safe (m : bytes) : bool := negb (unsafe m).
+
+(** §9.2.3: caching semantics are defined for GET, HEAD and POST. *)
+Definition standard_props (m : bytes) : props :=
+  mkProps (is_safe m) (is_safe m || bytes_eqb m s_PUT_h || bytes_eqb m s_DELETE_h)
+          (get_or_head m || bytes_eqb m s_POST_h).
+
+(** An extension method is what its definition says (§16.1); nothing may
+    be assumed of a method that is not known. *)
+Definition classify (reg : bytes -> option props) (m : bytes) : props :=
+  if is_standard_method m then standard_props m
+  else match reg m with Some p => p | None => mkProps false false false end.
+
+Theorem standard_table :
+  map standard_props standard_methods =
+  [mkProps true true true; mkProps true true true; mkProps false false true; mkProps false true false;
+   mkProps false true false; mkProps false false false; mkProps true true false; mkProps true true false].
+Proof. vm_compute. reflexivity. Qed.
+
+(** The cache of [Cache] stores for GET and HEAD only, which is allowed. *)
+Theorem stored_method_cacheable c m st q fs : may_store c m st q fs = true -> c_cacheable (standard_props m) = true.
+Proof. intros H. apply store_only_get_head in H. cbn. rewrite H. reflexivity. Qed.
+
+(** ** Applications *)
+
+(** A representation: its data, and metadata as fields, validators
+    included. *)
+Record repr := mkRepr { p_data : bytes; p_fields : list field }.
+
+Record app (St : Type) := mkApp {
+  a_kind : server_kind;
+  a_cur : St -> bytes -> option repr;          (* the selected representation of each resource *)
+  a_target : request -> bytes;                 (* the target resource, §7.1 *)
+  a_implemented : bytes -> bool;
+  a_allow : St -> bytes -> list bytes;         (* methods the resource supports now, §10.2.1 *)
+  a_defined : request -> repr;                 (* the state the content of a PUT defines *)
+  a_put : St -> request -> repr -> Prop;       (* what may be stored for it, perhaps transformed *)
+  a_act : St -> request -> St -> list bytes -> Prop;
+                                               (* POST and extension methods: new state, resources created *)
+  a_side : request -> St -> St -> Prop;        (* side effects nobody asked for *)
+  a_sit : St -> request -> situation -> Prop;  (* reasons to refuse, §15.5, §15.6 *)
+  a_temporary : St -> request -> bool;
+  a_preferred : St -> request -> bool;
+  a_reflect : request -> bytes;                (* the TRACE image of a request, sensitive fields left out *)
+  a_resolve : bytes -> bytes -> option bytes;  (* a Location relative to a target *)
+  a_late : bytes -> bool                       (* fields only known once the content is generated, §9.3.2 *)
+}.
+Arguments a_kind {St}. Arguments a_cur {St}. Arguments a_target {St}. Arguments a_implemented {St}.
+Arguments a_allow {St}. Arguments a_defined {St}. Arguments a_put {St}. Arguments a_act {St}. Arguments a_side {St}.
+Arguments a_sit {St}. Arguments a_temporary {St}. Arguments a_preferred {St}. Arguments a_reflect {St}.
+Arguments a_resolve {St}. Arguments a_late {St}.
+
+(** HEAD is GET without the content. *)
+Definition as_get (q : request) : request :=
+  mkRequest s_GET (req_target q) (req_version q) (req_fields q) (req_body q) (req_trailers q).
+
+Definition is_m (m : bytes) (q : request) : bool := bytes_eqb (req_method q) m.
+
+Lemma is_m_eq m q : is_m m q = true <-> req_method q = m.
+Proof. unfold is_m. apply bytes_eqb_eq. Qed.
+
+Section Method.
+Context {St : Type} (A : app St).
+
+Definition Same (s s1 : St) : Prop := forall u, a_cur A s1 u = a_cur A s u.
+
+(** Only the resource [t] changes, to [v]. *)
+Definition SetAt (t : bytes) (v : option repr) (s s1 : St) : Prop :=
+  a_cur A s1 t = v /\ forall u, u <> t -> a_cur A s1 u = a_cur A s u.
+
+Lemma same_refl s : Same s s.
+Proof. intros u. reflexivity. Qed.
+Lemma same_trans a b c : Same a b -> Same b c -> Same a c.
+Proof. intros H K u. rewrite (K u). apply H. Qed.
+Lemma set_at_twice t v s a b : SetAt t v s a -> SetAt t v a b -> Same a b.
+Proof.
+  intros [H1 _] [H2 K2] u. destruct (bytes_eqb u t) eqn:E.
+  - apply bytes_eqb_eq in E. subst. congruence.
+  - apply K2. intros ->. assert (bytes_eqb t t = true) by (apply bytes_eqb_eq; reflexivity). congruence.
+Qed.
+
+(** ** What a method asks for *)
+
+Definition Asked (s : St) (q : request) (s1 : St) : Prop :=
+  if is_safe (req_method q) then Same s s1
+  else if is_m s_PUT_h q then SetAt (a_target A q) (Some (a_defined A q)) s s1
+  else if is_m s_DELETE_h q then SetAt (a_target A q) None s s1
+  else exists created, a_act A s q s1 created.
+
+(** §9.2.1, §9.2.2.  Neither mentions the response or the side effects. *)
+Definition Safe (m : bytes) : Prop := forall s q s1, req_method q = m -> Asked s q s1 -> Same s s1.
+Definition Idempotent (m : bytes) : Prop :=
+  forall s q s1 s2, req_method q = m -> Asked s q s1 -> Asked s1 q s2 -> Same s1 s2.
+
+Theorem safe_idempotent m : Safe m -> Idempotent m.
+Proof. intros H s q s1 s2 M _ K. exact (H _ _ _ M K). Qed.
+
+Theorem standard_safe m : is_safe m = true -> Safe m.
+Proof. intros H s q s1 M K. unfold Asked in K. rewrite M, H in K. exact K. Qed.
+
+Theorem standard_idempotent m : c_idempotent (standard_props m) = true -> Idempotent m.
+Proof.
+  cbn [standard_props c_idempotent]. intros H s q s1 s2 M K1 K2. unfold Asked, is_m in K1, K2. rewrite M in K1, K2.
+  destruct (is_safe m); [exact K2|]. cbn [orb] in H.
+  destruct (bytes_eqb m s_PUT_h); [exact (set_at_twice _ _ _ _ _ K1 K2)|]. cbn [orb] in H. rewrite H in K1, K2.
+  exact (set_at_twice _ _ _ _ _ K1 K2).
+Qed.
+
+(** What a registration promises of an extension method. *)
+Definition RegOk (reg : bytes -> option props) : Prop :=
+  forall m p, is_standard_method m = false -> reg m = Some p ->
+    (c_safe p = true -> Safe m) /\ (c_idempotent p = true -> Idempotent m).
+
+Theorem classify_sound reg m : RegOk reg ->
+  (c_safe (classify reg m) = true -> Safe m) /\ (c_idempotent (classify reg m) = true -> Idempotent m).
+Proof.
+  intros R. unfold classify. destruct (is_standard_method m) eqn:M.
+  - split; [apply standard_safe|apply standard_idempotent].
+  - destruct (reg m) as [p|] eqn:E; [exact (R m p M E)|]. split; discriminate.
+Qed.
+
+(** [n] more identical requests. *)
+Inductive Again (q : request) : nat -> St -> St -> Prop :=
+| Ag_0 s : Again q 0 s s
+| Ag_S n s s1 s2 : Asked s q s1 -> Again q n s1 s2 -> Again q (S n) s s2.
+
+(** §9.2.2: the effect of several is the effect of one. *)
+Theorem idempotent_repeat q : Idempotent (req_method q) ->
+  forall n s s1 s2, Asked s q s1 -> Again q n s1 s2 -> Same s1 s2.
+Proof.
+  intros I. induction n as [|n IH]; intros s s1 s2 H R; inversion R; subst; [apply same_refl|].
+  match goal with X : Asked s1 q _, Y : Again q n _ _ |- _ =>
+    exact (same_trans _ _ _ (I _ _ _ _ eq_refl H X) (IH _ _ _ X Y)) end.
+Qed.
+
+(** ** What the server answers (HF13-HF15) *)
+
+Definition facts_of (s : St) (q : request) : facts :=
+  mkFacts (a_kind A) (a_implemented A (req_method q)) (a_allow A s (a_target A q))
+    (fun c => a_sit A s q c \/
+       (c = SNoRepresentation /\ a_cur A s (a_target A q) = None) \/
+       (c = SBadRequest /\ req_method q = s_CONNECT_c /\ port_ok (req_target q) = false))
+    (a_temporary A s q) (a_preferred A s q).
+
+Definition Served (s : St) (q : request) : Prop :=
+  f_implemented (facts_of s q) = true /\ Allowed (facts_of s q) q.
+
+(** ETag and Last-Modified: of the representation, or left out. *)
+Definition validator_names : list bytes := [s_etag; s_last_modified].
+Definition ValidatorsOf (p : repr) (r : resp) : Prop :=
+  forall n, In n validator_names -> values n r = [] \/ values n r = field_values n (p_fields p).
+
+(** A 2xx that says no more than that the method succeeded: 201, 202,
+    203 and 206 say more. *)
+Definition PlainOk (r : resp) : Prop := is_2xx (status r) = true /\ ~ In (status r) [201; 202; 203; 206].
+
+(** §15.3.2: 201 names what was created, by Location or as the target. *)
+Definition CreatedBy (t : bytes) (created : list bytes) (r : resp) : Prop :=
+  match values s_location r with
+  | [] => In t created
+  | [v] => exists u, a_resolve A t v = Some u /\ In u created
+  | _ => False
+  end.
+
+(** §10.2.1, §9.3.7. *)
+Definition AllowIs (l : list bytes) (r : resp) : Prop :=
+  values s_allow r <> [] /\ forall m, In m (list_elems (values s_allow r)) <-> In m l.
+
+Definition asterisk : bytes := [x2a].
+
+(** One rule for each way of answering a method other than HEAD.  A
+    conditional or partial answer (206, 304, 412, 416) is added by
+    [HFProcessing]. *)
+Inductive Answers (lv : level) (s : St) (q : request) : St -> resp -> Prop :=
+| A_get p s1 r : req_method q = s_GET -> Served s q -> a_cur A s (a_target A q) = Some p -> Same s s1 ->
+    status r = 200 \/ (status r = 204 /\ p_data p = []) -> rbody r = p_data p -> ValidatorsOf p r ->
+    (lv = Should -> forall n, In n validator_names -> values n r = field_values n (p_fields p)) ->
+    Answers lv s q s1 r
+| A_get_transformed p s1 r : req_method q = s_GET -> Served s q -> a_cur A s (a_target A q) = Some p -> Same s s1 ->
+    a_kind A = KProxy -> status r = 203 -> Answers lv s q s1 r
+| A_put p s1 r : req_method q = s_PUT_h -> Served s q -> a_put A s q p -> SetAt (a_target A q) (Some p) s s1 ->
+    match a_cur A s (a_target A q) with None => status r = 201 | Some _ => status r = 200 \/ status r = 204 end ->
+    LocationOk r ->
+    (* §9.3.4: a validator tells the client that its data was stored as it is *)
+    (forall n, In n validator_names -> values n r <> [] ->
+       p_data p = req_body q /\ values n r = field_values n (p_fields p)) ->
+    Answers lv s q s1 r
+| A_delete s1 r : req_method q = s_DELETE_h -> Served s q -> SetAt (a_target A q) None s s1 -> PlainOk r ->
+    (lv = Should -> status r = 200 \/ status r = 204) -> Answers lv s q s1 r
+| A_accepted s1 r : is_safe (req_method q) = false -> req_method q <> s_CONNECT_c -> Served s q -> Same s s1 ->
+    status r = 202 -> Answers lv s q s1 r
+| A_act created s1 r : req_method q = s_POST_h \/ is_standard_method (req_method q) = false -> Served s q ->
+    a_act A s q s1 created ->
+    PlainOk r \/ (status r = 201 /\ created <> [] /\ CreatedBy (a_target A q) created r) ->
+    (lv = Should -> req_method q = s_POST_h -> created <> [] -> status r = 201 /\ OneLocation r) ->
+    Answers lv s q s1 r
+| A_see_other created s1 r : req_method q = s_POST_h -> Served s q -> a_act A s q s1 created ->
+    status r = 303 -> RedirectOk lv (facts_of s q) (req_method q) r -> Answers lv s q s1 r
+| A_options s1 r : req_method q = s_OPTIONS_c -> Served s q -> Same s s1 -> PlainOk r ->
+    (lv = Should -> req_target q <> asterisk -> AllowIs (a_allow A s (a_target A q)) r) -> Answers lv s q s1 r
+| A_trace s1 r : req_method q = s_TRACE_c -> Served s q -> Same s s1 -> PlainOk r ->
+    (lv = Should -> status r = 200 /\ rbody r = a_reflect A q) -> Answers lv s q s1 r
+| A_connect s1 r : req_method q = s_CONNECT_c -> Served s q -> Same s s1 ->
+    port_ok (req_target q) = true -> is_2xx (status r) = true -> Answers lv s q s1 r
+| A_redirect s1 r : Same s s1 -> RedirectOk lv (facts_of s q) (req_method q) r -> Answers lv s q s1 r
+| A_error s1 r : ErrorOk lv (facts_of s q) q r -> (status r = 416 -> req_method q = s_GET) ->
+    (* a 4xx: not applied; a 5xx: the server failed, perhaps half-way *)
+    Same s s1 \/ (500 <= status r /\ is_safe (req_method q) = false) -> Answers lv s q s1 r.
+
+(** §9.1: an unknown method SHOULD get 501, a known one the target does
+    not support 405. *)
+Definition RefusalCode (s : St) (q : request) (r : resp) : Prop :=
+  (a_implemented A (req_method q) = false -> status r = 501) /\
+  (a_implemented A (req_method q) = true -> ~ Allowed (facts_of s q) q -> status r = 405).
+
+Definition Core (lv : level) (s : St) (q : request) (s1 : St) (r : resp) : Prop :=
+  Answers lv s q s1 r /\ Framed (req_method q) r /\ (lv = Should -> RefusalCode s q r).
+
+(** §9.3.2, §8.6: the response to HEAD, from the one GET would get.  The
+    fields a status code obliges the server to send stay. *)
+Definition code_fields : list bytes := [s_www_auth; s_proxy_auth; s_allow; s_upgrade; s_location].
+Definition HeadOf (lv : level) (g r : resp) : Prop :=
+  status r = status g /\ Framed s_HEAD_c r /\
+  (values s_content_length r = [] \/ cl_ok (rfields r) (rbody g) = true) /\
+  (forall n, In n code_fields -> values n r = values n g) /\
+  (lv = Should -> forall n, n <> s_content_length -> n <> s_transfer_encoding ->
+     values n r = values n g \/ (a_late A n = true /\ values n r = [])).
+
+Definition Effect (lv : level) (s : St) (q : request) (s1 : St) (r : resp) : Prop :=
+  if is_m s_HEAD_c q then exists g, Core lv s (as_get q) s1 g /\ HeadOf lv g r else Core lv s q s1 r.
+
+Definition MethodSem (lv : level) (s : St) (q : request) (s' : St) (r : resp) : Prop :=
+  exists s1, Effect lv s q s1 r /\ a_side A q s1 s'.
+
+(** ** Consequences *)
+
+Ltac meth := match goal with
+  | H : req_method ?q = _, K : req_method ?q = _ |- _ => rewrite H in K; discriminate K
+  | H : req_method ?q = _, K : is_safe (req_method ?q) = false |- _ => rewrite H in K; discriminate K
+  | H : req_method ?q = _, K : _ \/ is_standard_method (req_method ?q) = false |- _ =>
+      rewrite H in K; destruct K; discriminate
+  end.
+
+Lemma answers_obeys a b s q s1 r : obeys a b -> Answers a s q s1 r -> Answers b s q s1 r.
+Proof.
+  intros O H. destruct (obeys_facts a b O) as (_ & _ & F). inversion H; subst.
+  - eapply A_get; eauto.
+  - eapply A_get_transformed; eauto.
+  - eapply A_put; eauto.
+  - eapply A_delete; eauto.
+  - eapply A_accepted; eauto.
+  - eapply A_act; eauto.
+  - eapply A_see_other; eauto using redirect_obeys.
+  - eapply A_options; eauto.
+  - eapply A_trace; eauto.
+  - eapply A_connect; eauto.
+  - eapply A_redirect; eauto using redirect_obeys.
+  - eapply A_error; eauto using error_obeys.
+Qed.
+
+Theorem effect_obeys a b s q s1 r : obeys a b -> Effect a s q s1 r -> Effect b s q s1 r.
+Proof.
+  intros O. destruct (obeys_facts a b O) as (_ & _ & F). unfold Effect, Core, HeadOf.
+  destruct (is_m s_HEAD_c q).
+  - intros (g & (H1 & H2 & H3) & K1 & K2 & K3 & K4 & K5). exists g.
+    apply (answers_obeys _ _ _ _ _ _ O) in H1. auto 12.
+  - intros (H1 & H2 & H3). apply (answers_obeys _ _ _ _ _ _ O) in H1. auto.
+Qed.
+
+Theorem effect_framed lv s q s1 r : Effect lv s q s1 r -> Framed (req_method q) r.
+Proof.
+  unfold Effect, Core, HeadOf. destruct (is_m s_HEAD_c q) eqn:M.
+  - apply is_m_eq in M. rewrite M. intros (g & _ & _ & F & _). exact F.
+  - tauto.
+Qed.
+
+(** A safe method, whatever the answer, changes no resource by itself;
+    [a_side] is not constrained. *)
+Lemma answers_safe lv s q s1 r : is_safe (req_method q) = true -> Answers lv s q s1 r -> Same s s1.
+Proof.
+  intros Z H. inversion H; subst; try assumption;
+    try (match goal with E : req_method q = _ |- _ => rewrite E in Z; discriminate Z end).
+  - match goal with X : _ \/ is_standard_method _ = false |- _ => destruct X as [E|E] end; [rewrite E in Z; discriminate|].
+    exfalso. revert E Z. unfold is_standard_method, is_safe, unsafe, get_or_head, mem, standard_methods. cbn [existsb].
+    destruct (bytes_eqb (req_method q) s_GET), (bytes_eqb (req_method q) s_HEAD_c),
+      (bytes_eqb (req_method q) s_OPTIONS_c), (bytes_eqb (req_method q) s_TRACE_c);
+      rewrite ?orb_true_r; intros E Z; first [discriminate E|discriminate Z].
+  - match goal with X : _ \/ _ /\ is_safe _ = false |- _ => destruct X as [X|[_ X]]; [exact X|congruence] end.
+Qed.
+
+Theorem safe_effect lv s q s1 r : is_safe (req_method q) = true -> Effect lv s q s1 r -> Same s s1.
+Proof.
+  intros Z. unfold Effect, Core. destruct (is_m s_HEAD_c q).
+  - intros (g & (H & _) & _). exact (answers_safe lv s (as_get q) s1 g eq_refl H).
+  - intros (H & _). exact (answers_safe _ _ _ _ _ Z H).
+Qed.
+
+Lemma effect_core lv s q s1 r : req_method q <> s_HEAD_c -> Effect lv s q s1 r -> Core lv s q s1 r.
+Proof. intros N. unfold Effect. destruct (is_m s_HEAD_c q) eqn:M; [apply is_m_eq in M; congruence|auto]. Qed.
+
+Lemma not_2xx r : is_2xx (status r) = true -> 200 <= status r < 300.
+Proof. unfold is_2xx. intros H. apply andb_true_iff in H as [H K]. apply Nat.leb_le in H. apply Nat.ltb_lt in K. lia. Qed.
+
+Lemma redirect_not_2xx lv f m r : RedirectOk lv f m r -> is_2xx (status r) = true -> False.
+Proof. intros (H & _) K. apply not_2xx in K. lia. Qed.
+Lemma error_not_2xx lv f q r : ErrorOk lv f q r -> is_2xx (status r) = true -> False.
+Proof. intros (H & _) K. apply not_2xx in K. lia. Qed.
+
+Ltac no2 := match goal with
+  | X : RedirectOk _ _ _ _, Y : is_2xx _ = true |- _ => destruct (redirect_not_2xx _ _ _ _ X Y)
+  | X : ErrorOk _ _ _ _, Y : is_2xx _ = true |- _ => destruct (error_not_2xx _ _ _ _ X Y)
+  end.
+
+(** The answers are final responses: [HFStatus.Replies] puts the interim
+    ones before them. *)
+Lemma answers_final lv s q s1 r : Answers lv s q s1 r -> 200 <= status r < 600.
+Proof.
+  intros H. inversion H; subst;
+    repeat match goal with
+    | X : RedirectOk _ _ _ _ |- _ => destruct X as (? & _)
+    | X : ErrorOk _ _ _ _ |- _ => destruct X as (? & _)
+    | X : PlainOk _ |- _ => destruct X as [? _]
+    | X : is_2xx _ = true |- _ => apply not_2xx in X
+    | X : _ /\ _ |- _ => destruct X
+    | X : status r = _ \/ _ |- _ => destruct X
+    | X : PlainOk _ \/ _ |- _ => destruct X
+    | X : match ?c with _ => _ end |- _ => destruct c
+    end; lia.
+Qed.
+
+Theorem effect_final lv s q s1 r : Effect lv s q s1 r -> 200 <= status r < 600 /\ Replies q [r].
+Proof.
+  intros H. assert (F : 200 <= status r < 600).
+  { unfold Effect, Core, HeadOf in H. destruct (is_m s_HEAD_c q).
+    - destruct H as (g & (H & _) & E & _). rewrite E. exact (answers_final _ _ _ _ _ H).
+    - destruct H as (H & _). exact (answers_final _ _ _ _ _ H). }
+  split; [exact F|]. apply R_final; [exact F|]. exact (effect_framed _ _ _ _ _ H).
+Qed.
+
+(** §9.3.1: a 200 to GET is the current representation. *)
+Theorem get_200 lv s q s1 r : req_method q = s_GET -> Effect lv s q s1 r -> status r = 200 ->
+  exists p, a_cur A s (a_target A q) = Some p /\ rbody r = p_data p /\ ValidatorsOf p r.
+Proof.
+  intros M H E. apply effect_core in H; [|rewrite M; discriminate]. destruct H as (H & _).
+  assert (Z : is_2xx (status r) = true) by (rewrite E; reflexivity).
+  inversion H; subst; try meth; try no2; try congruence. eauto.
+Qed.
+
+(** §9.3.2, §8.6. *)
+Theorem head_like_get lv s q s1 r : req_method q = s_HEAD_c -> Effect lv s q s1 r ->
+  rbody r = [] /\ exists g, Effect lv s (as_get q) s1 g /\ status r = status g /\
+    (values s_content_length r = [] \/ cl_ok (rfields r) (rbody g) = true).
+Proof.
+  intros M. unfold Effect at 1. rewrite (proj2 (is_m_eq _ _) M). intros (g & G & E & F & L & _). split.
+  - apply (fr_empty _ _ F). left. unfold bodiless, no_body. change (bytes_eqb s_HEAD_c s_HEAD) with true.
+    cbn [orb]. apply orb_true_r.
+  - exists g. auto.
+Qed.
+
+(** §9.3.4: 201 exactly when the target had no representation; and after
+    any success but 202 the target has one that may stand for the
+    content. *)
+Theorem put_success lv s q s1 r : req_method q = s_PUT_h -> Effect lv s q s1 r ->
+  is_2xx (status r) = true -> status r <> 202 ->
+  (status r = 201 <-> a_cur A s (a_target A q) = None) /\
+  exists p, a_put A s q p /\ SetAt (a_target A q) (Some p) s s1 /\
+    (values s_etag r <> [] \/ values s_last_modified r <> [] -> p_data p = req_body q).
+Proof.
+  intros M H Z N. apply effect_core in H; [|rewrite M; discriminate]. destruct H as (H & _).
+  inversion H; subst; try meth; try no2; try congruence.
+  split.
+  - destruct (a_cur A s (a_target A q)); [|tauto]. split; [|discriminate].
+    match goal with X : _ \/ _ |- _ => destruct X; congruence end.
+  - exists p. split; [assumption|]. split; [assumption|].
+    match goal with X : forall n, In n validator_names -> _ |- _ => intros [V|V]; [apply (X s_etag)|apply (X s_last_modified)] end;
+      cbn; auto.
+Qed.
+
+(** §9.3.5: after a success other than 202 the target is gone. *)
+Theorem delete_success lv s q s1 r : req_method q = s_DELETE_h -> Effect lv s q s1 r ->
+  is_2xx (status r) = true -> status r <> 202 -> SetAt (a_target A q) None s s1.
+Proof.
+  intros M H Z N. apply effect_core in H; [|rewrite M; discriminate]. destruct H as (H & _).
+  inversion H; subst; try meth; try no2; try congruence; assumption.
+Qed.
+
+(** Where the server stores what it was sent, a success is what was
+    asked. *)
+Theorem success_as_asked lv s q s1 r : req_method q = s_PUT_h \/ req_method q = s_DELETE_h ->
+  (forall p, a_put A s q p -> p = a_defined A q) ->
+  Effect lv s q s1 r -> is_2xx (status r) = true -> status r <> 202 -> Asked s q s1.
+Proof.
+  intros [M|M] D H Z N; unfold Asked, is_m; rewrite M; cbn [is_safe].
+  - destruct (put_success _ _ _ _ _ M H Z N) as (_ & p & P & X & _). rewrite <- (D p P). exact X.
+  - exact (delete_success _ _ _ _ _ M H Z N).
+Qed.
+
+(** §9.3.3: POST never gets 206, 304 or 416. *)
+Theorem post_exceptions lv s q s1 r : req_method q = s_POST_h -> Effect lv s q s1 r ->
+  status r <> 206 /\ status r <> 304 /\ status r <> 416.
+Proof.
+  intros M H. apply effect_core in H; [|rewrite M; discriminate]. destruct H as (H & _).
+  inversion H; subst; try meth.
+  - repeat split; congruence.
+  - match goal with X : PlainOk r \/ _ |- _ => destruct X as [[P1 P2]|(P1 & _)] end.
+    + apply not_2xx in P1. repeat split; try lia. intros E. apply P2. rewrite E. cbn. auto.
+    + repeat split; congruence.
+  - repeat split; congruence.
+  - match goal with X : RedirectOk _ _ _ _ |- _ => destruct X as (P1 & P2 & _) end. repeat split; lia.
+  - match goal with X : ErrorOk _ _ _ _ |- _ => destruct X as (P1 & _) end. repeat split; try lia.
+    intros E. match goal with X : status r = 416 -> _ |- _ => pose proof (X E) as P2 end. rewrite M in P2. discriminate.
+Qed.
+
+(** §9.3.6: a success is a tunnel, without content or framing fields; and
+    a CONNECT to an invalid port never succeeds. *)
+Theorem connect_success lv s q s1 r : req_method q = s_CONNECT_c -> Effect lv s q s1 r -> is_2xx (status r) = true ->
+  mode_after (req_method q) r = MTunnel /\ rbody r = [] /\
+  values s_content_length r = [] /\ values s_transfer_encoding r = [] /\ port_ok (req_target q) = true.
+Proof.
+  intros M H Z. pose proof (effect_framed _ _ _ _ _ H) as F.
+  apply effect_core in H; [|rewrite M; discriminate]. destruct H as (H & _).
+  assert (T : tunnel (req_method q) (status r) = true).
+  { unfold tunnel. rewrite M. change (bytes_eqb s_CONNECT_c s_CONNECT) with true. unfold is_2xx in Z. cbn [andb].
+    rewrite Z. reflexivity. }
+  split.
+  { unfold mode_after. rewrite T. destruct (Nat.eqb_spec (status r) 101) as [E|_]; [|reflexivity].
+    rewrite E in Z. discriminate. }
+  split. { apply (fr_empty _ _ F). left. unfold bodiless. rewrite T. reflexivity. }
+  destruct (fr_no_length _ _ F) as [L1 L2]. { unfold no_cl. rewrite T. reflexivity. }
+  split; [exact L1|]. split; [exact L2|]. inversion H; subst; try meth; try no2; try congruence.
+Qed.
+
+(** §9.1: a method that is not implemented or not allowed never
+    succeeds; with the SHOULDs the code is fixed. *)
+Theorem refused lv s q s1 r : req_method q <> s_HEAD_c -> Effect lv s q s1 r -> ~ Served s q ->
+  is_2xx (status r) = false /\
+  (lv = Should -> status r = 501 \/ status r = 405).
+Proof.
+  intros M H N. apply effect_core in H; [|exact M]. destruct H as (H & _ & C). split.
+  - destruct (is_2xx (status r)) eqn:Z; [exfalso|reflexivity]. inversion H; subst; try contradiction; no2.
+  - intros L. destruct (C L) as [C1 C2]. destruct (a_implemented A (req_method q)) eqn:I; [right|left; auto].
+    apply C2; [reflexivity|]. intros X. apply N. split; [exact I|exact X].
+Qed.
+
+(** ** There is always an answer *)
+
+(** What the application has to be able to do. *)
+Record AppOk : Prop := mkAppOk {
+  ok_put : forall s q, exists p s1, a_put A s q p /\ SetAt (a_target A q) (Some p) s s1;
+  ok_delete : forall s q, exists s1, SetAt (a_target A q) None s s1;
+  ok_act : forall s q, exists created s1, a_act A s q s1 created /\
+             (created <> [] -> exists u v, In u created /\ a_resolve A (a_target A q) v = Some u);
+  ok_allow : forall s u m, In m (a_allow A s u) -> list_elems [m] = [m]
+}.
+
+Lemma list_elems_app a b : list_elems (a ++ b) = list_elems a ++ list_elems b.
+Proof. unfold list_elems. rewrite flat_map_app, map_app, filter_app. reflexivity. Qed.
+
+Lemma allow_elems l : (forall m, In m l -> list_elems [m] = [m]) -> list_elems ([] :: l) = l.
+Proof.
+  intros H. change ([] :: l) with ([[]] ++ l). rewrite list_elems_app. change (list_elems [[]]) with (@nil bytes).
+  change ([] ++ list_elems l = l). simpl List.app. induction l as [|m l IH]; [reflexivity|]. change (m :: l) with ([m] ++ l). rewrite list_elems_app.
+  rewrite (H m (or_introl eq_refl)), IH; [reflexivity|]. intros k K. apply H. right. exact K.
+Qed.
+
+Definition allow_resp (st : nat) (l : list bytes) (b : bytes) : resp := mkResp st (map (pair s_allow) ([] :: l)) b.
+
+Lemma allow_values n st l b : values n (allow_resp st l b) = if bytes_eqb s_allow n then [] :: l else [].
+Proof.
+  unfold values, allow_resp. cbn [rfields]. generalize (@nil byte :: l). intros k. unfold field_values.
+  induction k as [|x k IH]; [destruct (bytes_eqb s_allow n); reflexivity|]. cbn [map filter fst].
+  change (lower s_allow) with s_allow. destruct (bytes_eqb s_allow n); cbn; rewrite IH; reflexivity.
+Qed.
+
+Lemma allow_is s u st b : AppOk -> AllowIs (a_allow A s u) (allow_resp st (a_allow A s u) b).
+Proof.
+  intros K. unfold AllowIs. rewrite allow_values. change (bytes_eqb s_allow s_allow) with true. cbv iota.
+  split; [discriminate|]. rewrite allow_elems; [tauto|]. apply (ok_allow K).
+Qed.
+
+Lemma framed_bare m r : values s_content_length r = [] -> values s_transfer_encoding r = [] ->
+  (bodiless m (status r) = true \/ status r = 205 -> rbody r = []) -> Framed m r.
+Proof. intros H1 H2 H3. constructor; auto. Qed.
+
+Lemma bodiless_error m st : m <> s_HEAD_c -> 400 <= st -> bodiless m st = false.
+Proof.
+  intros M L. unfold bodiless, tunnel, no_body.
+  replace (bytes_eqb m s_HEAD) with false by (symmetry; apply not_true_iff_false; intros X; apply bytes_eqb_eq in X; exact (M X)).
+  destruct (Nat.ltb_spec st 300); [lia|]. destruct (Nat.ltb_spec st 200); [lia|].
+  destruct (Nat.eqb_spec st 101); [lia|]. destruct (Nat.eqb_spec st 204); [lia|]. destruct (Nat.eqb_spec st 304); [lia|].
+  rewrite !andb_false_r. reflexivity.
+Qed.
+
+Definition note : bytes := [x21].
+
+Ltac ct := first [reflexivity|rewrite allow_values; reflexivity|match goal with F : forall n, _ -> _ -> field_values n _ = [] |- _ => apply F; reflexivity end].
+
+Lemma core_nonempty s q : AppOk -> req_method q <> s_HEAD_c -> exists s1 r, values s_content_type r = [] /\ Core Should s q s1 r.
+Proof.
+  intros K M.
+  assert (Bare : forall st, 400 <= st < 600 -> Framed (req_method q) (mkResp st [] note)).
+  { intros st L. apply framed_bare; [reflexivity|reflexivity|]. cbn [status]. intros [B|B]; [|lia].
+    rewrite bodiless_error in B; [discriminate|exact M|lia]. }
+  destruct (a_implemented A (req_method q)) eqn:I.
+  2:{ exists s, (mkResp 501 [] note). split; [ct|]. split; [|split; [apply Bare; lia|]].
+      - apply A_error; [|discriminate|left; apply same_refl]. split; [cbn; lia|]. split; [left; exact I|].
+        split; [|intros _ _; discriminate]. unfold ErrorFields. cbn [status]. repeat split; intros; discriminate.
+      - intros _. split; [reflexivity|]. congruence. }
+  destruct (mem (req_method q) (a_allow A s (a_target A q))) eqn:W.
+  2:{ assert (N : ~ Allowed (facts_of s q) q) by (intros X; unfold Allowed in X; cbn [facts_of f_allow] in X; apply mem_In in X; congruence).
+      exists s, (allow_resp 405 (a_allow A s (a_target A q)) note). split; [ct|]. split; [|split].
+      - apply A_error; [|discriminate|left; apply same_refl]. split; [cbn; lia|]. split; [split; [exact I|exact N]|].
+        split; [|intros _ _; discriminate]. unfold ErrorFields. cbn [status allow_resp].
+        split; [discriminate|]. split; [intros _; apply allow_is; exact K|]. repeat split; intros; discriminate.
+      - apply framed_bare; [rewrite allow_values; reflexivity|rewrite allow_values; reflexivity|].
+        cbn [status allow_resp]. intros [B|B]; [|discriminate]. rewrite bodiless_error in B; [discriminate|exact M|lia].
+      - intros _. split; [congruence|reflexivity]. }
+  assert (V : Served s q) by (split; [exact I|apply mem_In; exact W]).
+  assert (R : forall r, RefusalCode s q r) by (intros r; split; [congruence|intros _ X; destruct (X (proj2 V))]).
+  destruct (is_m s_GET q) eqn:MG; [apply is_m_eq in MG|].
+  { destruct (a_cur A s (a_target A q)) as [p|] eqn:C.
+    - set (keep := fun f : field => bytes_eqb (lower (fst f)) s_etag || bytes_eqb (lower (fst f)) s_last_modified).
+      assert (FV : forall n, In n validator_names -> field_values n (filter keep (p_fields p)) = field_values n (p_fields p)).
+      { intros n Hn. unfold field_values. induction (p_fields p) as [|f l IH]; [reflexivity|]. cbn [filter].
+        destruct (keep f) eqn:Kf; cbn [filter].
+        - destruct (bytes_eqb (lower (fst f)) n); cbn [map]; rewrite IH; reflexivity.
+        - rewrite IH. destruct (bytes_eqb (lower (fst f)) n) eqn:En; [|reflexivity]. apply bytes_eqb_eq in En.
+          unfold keep in Kf. rewrite En in Kf. destruct Hn as [<-|[<-|[]]]; discriminate Kf. }
+      assert (FN : forall n, bytes_eqb s_etag n = false -> bytes_eqb s_last_modified n = false ->
+                     field_values n (filter keep (p_fields p)) = []).
+      { clear FV. intros n N1 N2. unfold field_values. induction (p_fields p) as [|f l IH]; [reflexivity|]. cbn [filter].
+        destruct (keep f) eqn:Kf; [|exact IH]. cbn [filter]. unfold keep in Kf. apply orb_true_iff in Kf.
+        destruct Kf as [E|E]; apply bytes_eqb_eq in E; rewrite E; [rewrite N1|rewrite N2]; exact IH. }
+      exists s, (mkResp 200 (filter keep (p_fields p)) (p_data p)). split; [ct|]. split; [|split; [|auto]].
+      + eapply A_get; eauto using same_refl. intros n Hn. right. exact (FV n Hn).
+      + apply framed_bare; [apply FN; reflexivity|apply FN; reflexivity|]. rewrite MG. intros [B|B]; discriminate B.
+    - exists s, (mkResp 404 [] note). split; [ct|]. split; [|split; [apply Bare; lia|auto]].
+      apply A_error; [|discriminate|left; apply same_refl]. split; [cbn; lia|].
+      split; [left; right; left; auto|]. split; [|intros _ _; discriminate]. unfold ErrorFields. cbn [status].
+      repeat split; intros; discriminate. }
+  destruct (is_m s_PUT_h q) eqn:MP; [apply is_m_eq in MP|].
+  { destruct (ok_put K s q) as (p & s1 & P & X).
+    exists s1, (mkResp (match a_cur A s (a_target A q) with None => 201 | Some _ => 204 end) [] []).
+    split; [ct|]. split; [|split; [apply framed_bare; reflexivity|auto]].
+    eapply A_put; eauto; [destruct (a_cur A s (a_target A q)); cbn; auto|left; reflexivity|].
+    intros n _ N. destruct (N eq_refl). }
+  destruct (is_m s_DELETE_h q) eqn:MD; [apply is_m_eq in MD|].
+  { destruct (ok_delete K s q) as (s1 & X). exists s1, (mkResp 204 [] []).
+    split; [ct|]. split; [|split; [apply framed_bare; reflexivity|auto]]. apply A_delete; auto.
+    split; [reflexivity|]. cbn. intuition discriminate. }
+  destruct (is_m s_OPTIONS_c q) eqn:MO; [apply is_m_eq in MO|].
+  { exists s, (allow_resp 200 (a_allow A s (a_target A q)) []). split; [ct|]. split; [|split; [|auto]].
+    - apply A_options; auto using same_refl; [split; [reflexivity|cbn; intuition discriminate]|].
+      intros _ _. apply allow_is. exact K.
+    - apply framed_bare; [rewrite allow_values; reflexivity|rewrite allow_values; reflexivity|reflexivity]. }
+  destruct (is_m s_TRACE_c q) eqn:MT; [apply is_m_eq in MT|].
+  { exists s, (mkResp 200 [] (a_reflect A q)). split; [ct|]. split; [|split; [|auto]].
+    - apply A_trace; auto using same_refl. split; [reflexivity|cbn; intuition discriminate].
+    - apply framed_bare; [reflexivity|reflexivity|]. rewrite MT. intros [B|B]; discriminate B. }
+  destruct (is_m s_CONNECT_c q) eqn:MC; [apply is_m_eq in MC|].
+  { destruct (port_ok (req_target q)) eqn:PO.
+    - exists s, (mkResp 200 [] []). split; [ct|]. split; [|split; [apply framed_bare; reflexivity|auto]].
+      apply A_connect; auto using same_refl.
+    - exists s, (mkResp 400 [] note). split; [ct|]. split; [|split; [apply Bare; lia|auto]].
+      apply A_error; [|discriminate|left; apply same_refl]. split; [cbn; lia|].
+      split; [right; right; auto|]. split; [|intros _ _; discriminate]. unfold ErrorFields. cbn [status].
+      repeat split; intros; discriminate. }
+  assert (MA : req_method q = s_POST_h \/ is_standard_method (req_method q) = false).
+  { destruct (is_m s_POST_h q) eqn:MS; [left; apply is_m_eq; exact MS|right]. unfold is_m in *.
+    unfold is_standard_method, mem, standard_methods. cbn [existsb]. rewrite MG, MP, MD, MO, MT, MC, MS.
+    destruct (bytes_eqb (req_method q) s_HEAD_c) eqn:H; [apply bytes_eqb_eq in H; congruence|reflexivity]. }
+  destruct (ok_act K s q) as (cr & s1 & X & Y). destruct cr as [|c cr].
+  - exists s1, (mkResp 204 [] []). split; [ct|]. split; [|split; [apply framed_bare; reflexivity|auto]].
+    eapply A_act; eauto; [left; split; [reflexivity|cbn; intuition discriminate]|congruence].
+  - destruct Y as (u & v & U1 & U2); [discriminate|]. exists s1, (mkResp 201 [(s_location, v)] []).
+    split; [ct|]. split; [|split; [apply framed_bare; reflexivity|auto]]. eapply A_act; eauto.
+    + right. split; [reflexivity|]. split; [discriminate|]. unfold CreatedBy. change (values s_location _) with [v].
+      exists u. auto.
+    + intros _ _ _. split; [reflexivity|]. exists v. reflexivity.
+Qed.
+
+(** Every request has an answer that obeys every SHOULD. *)
+Theorem effect_nonempty s q : AppOk -> exists s1 r, values s_content_type r = [] /\ Effect Should s q s1 r.
+Proof.
+  intros K. unfold Effect. destruct (is_m s_HEAD_c q) eqn:M.
+  - destruct (core_nonempty s (as_get q) K) as (s1 & g & CT & G); [discriminate|]. exists s1.
+    assert (F : exists fs, forall n, field_values n fs = if bytes_eqb n s_content_length || bytes_eqb n s_transfer_encoding then [] else values n g).
+    { exists (filter (fun f => negb (bytes_eqb (lower (fst f)) s_content_length || bytes_eqb (lower (fst f)) s_transfer_encoding)) (rfields g)).
+      intros n. unfold values, field_values. induction (rfields g) as [|f l IH]; [destruct (_ || _); reflexivity|].
+      cbn [filter]. destruct (bytes_eqb (lower (fst f)) n) eqn:E.
+      - apply bytes_eqb_eq in E. rewrite E. destruct (_ || _); cbn [negb]; [exact IH|]. cbn [filter]. rewrite E.
+        replace (bytes_eqb n n) with true by (symmetry; apply bytes_eqb_eq; reflexivity). cbn [map]. rewrite IH. reflexivity.
+      - destruct (bytes_eqb (lower (fst f)) s_content_length || _); cbn [negb]; [exact IH|]. cbn [filter]. rewrite E. exact IH. }
+    destruct F as (fs & F). exists (mkResp (status g) fs []).
+    split; [unfold values; cbn [rfields]; rewrite F; exact CT|]. exists g. split; [exact G|].
+    split; [reflexivity|]. split; [apply framed_bare; [apply F|apply F|reflexivity]|]. split; [left; apply F|].
+    split.
+    + intros n Hn. unfold values at 1. cbn [rfields]. rewrite F. cbn in Hn. repeat (destruct Hn as [<-|Hn]; [reflexivity|]). destruct Hn.
+    + intros _ n Hn Ht. unfold values at 1 3. cbn [rfields]. rewrite F.
+      destruct (bytes_eqb n s_content_length) eqn:E; [apply bytes_eqb_eq in E; congruence|]. cbn [orb].
+      destruct (bytes_eqb n s_transfer_encoding) eqn:E2; [apply bytes_eqb_eq in E2; congruence|left; reflexivity].
+  - apply core_nonempty; [exact K|]. intros X. apply is_m_eq in X. congruence.
+Qed.
+End Method.
+
+Arguments Asked {St}. Arguments Safe {St}. Arguments Idempotent {St}. Arguments Same {St}. Arguments SetAt {St}.
+Arguments Effect {St}. Arguments MethodSem {St}. Arguments Served {St}. Arguments AppOk {St}. Arguments facts_of {St}.
+
+(** ** The table is exact
+
+    An application on which every method not listed as safe changes a
+    resource when asked, and every method not listed as idempotent
+    changes it again when repeated: a POST appends one octet.  Each
+    request is also logged. *)
+Definition toy_state : Type := (bytes -> option repr) * nat.
+Definition data_at (s : toy_state) (t : bytes) : bytes := match fst s t with Some p => p_data p | None => [] end.
+Definition put_at (t : bytes) (v : option repr) (s : toy_state) : toy_state :=
+  (fun u => if bytes_eqb u t then v else fst s u, snd s).
+
+Definition toy : app toy_state := mkApp _ KOrigin (fun s u => fst s u) (fun q => req_target q)
+  (fun _ => true) (fun _ _ => standard_methods)
+  (fun q => mkRepr (req_body q) []) (fun _ q p => p = mkRepr (req_body q) [])
+  (fun s q s1 created => s1 = put_at (req_target q) (Some (mkRepr (x61 :: data_at s (req_target q)) [])) s /\ created = [])
+  (fun _ s s1 => s1 = (fst s, S (snd s)))
+  (fun _ _ _ => False) (fun _ _ => false) (fun _ _ => false) (fun q => req_target q)
+  (fun _ v => Some v) (fun _ => false).
+
+Definition toy_q (m : bytes) : request := mkRequest m [x2f] (1, 1) [] [] [].
+Definition toy_s : toy_state := (fun u => if bytes_eqb u [x2f] then Some (mkRepr [x62] []) else None, 0).
+
+Lemma toy_act s m : is_safe m = false -> bytes_eqb m s_PUT_h = false -> bytes_eqb m s_DELETE_h = false ->
+  Asked toy s (toy_q m) (put_at [x2f] (Some (mkRepr (x61 :: data_at s [x2f]) [])) s).
+Proof. intros H1 H2 H3. unfold Asked, is_m. cbn [toy_q req_method]. rewrite H1, H2, H3. exists []. split; reflexivity. Qed.
+
+Theorem unsafe_exact m : is_safe m = false -> ~ Safe toy m.
+Proof.
+  intros U H. destruct (bytes_eqb m s_PUT_h) eqn:P; [|destruct (bytes_eqb m s_DELETE_h) eqn:D].
+  - apply bytes_eqb_eq in P. subst m.
+    assert (K : Asked toy toy_s (toy_q s_PUT_h) (put_at [x2f] (Some (mkRepr [] [])) toy_s)).
+    { split; [reflexivity|]. intros u N. cbn. destruct (bytes_eqb u [x2f]) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity]. }
+    pose proof (H toy_s (toy_q _) _ eq_refl K [x2f]) as X. discriminate X.
+  - apply bytes_eqb_eq in D. subst m.
+    assert (K : Asked toy toy_s (toy_q s_DELETE_h) (put_at [x2f] None toy_s)).
+    { split; [reflexivity|]. intros u N. cbn. destruct (bytes_eqb u [x2f]) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity]. }
+    pose proof (H toy_s (toy_q _) _ eq_refl K [x2f]) as X. discriminate X.
+  - pose proof (H toy_s (toy_q m) _ eq_refl (toy_act toy_s m U P D) [x2f]) as X. discriminate X.
+Qed.
+
+Theorem not_idempotent_exact m : c_idempotent (standard_props m) = false -> ~ Idempotent toy m.
+Proof.
+  cbn [standard_props c_idempotent]. intros H I. apply orb_false_iff in H as [H D]. apply orb_false_iff in H as [U P].
+  pose proof (I toy_s (toy_q m) _ _ eq_refl (toy_act toy_s m U P D) (toy_act _ m U P D) [x2f]) as X. discriminate X.
+Qed.
+
+Lemma toy_ok : AppOk toy.
+Proof.
+  constructor.
+  - intros s q. eexists. exists (put_at (req_target q) (Some (mkRepr (req_body q) [])) s). split; [reflexivity|].
+    split; cbn; [replace (bytes_eqb _ _) with true by (symmetry; apply bytes_eqb_eq; reflexivity); reflexivity|].
+    intros u N. destruct (bytes_eqb u (req_target q)) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
+  - intros s q. exists (put_at (req_target q) None s).
+    split; cbn; [replace (bytes_eqb _ _) with true by (symmetry; apply bytes_eqb_eq; reflexivity); reflexivity|].
+    intros u N. destruct (bytes_eqb u (req_target q)) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
+  - intros s q. exists [], (put_at (req_target q) (Some (mkRepr (x61 :: data_at s (req_target q)) [])) s).
+    split; [split; reflexivity|]. congruence.
+  - intros s u m Hm. cbn in Hm. repeat (destruct Hm as [<-|Hm]; [vm_compute; reflexivity|]). destruct Hm.
+Qed.
+
+(** A safe request may be logged: the server's state changes, no resource
+    does. *)
+Theorem safe_may_log : exists s' r, MethodSem toy Should toy_s (toy_q s_GET) s' r /\ s' <> toy_s /\ Same toy toy_s s'.
+Proof.
+  destruct (effect_nonempty toy toy_s (toy_q s_GET) toy_ok) as (s1 & r & _ & E).
+  exists (fst s1, S (snd s1)), r. split; [exists s1; split; [exact E|reflexivity]|]. split; [discriminate|].
+  exact (safe_effect toy Should toy_s (toy_q s_GET) s1 r eq_refl E).
+Qed.
+
+(** Repeating a DELETE has the same effect, but the answer may differ:
+    204, then 404. *)
+Theorem idempotent_answers_differ : exists s1 s2 r1 r2,
+  Effect toy Should toy_s (toy_q s_DELETE_h) s1 r1 /\ Effect toy Should s1 (toy_q s_DELETE_h) s2 r2 /\
+  Same toy s1 s2 /\ status r1 = 204 /\ status r2 = 404.
+Proof.
+  exists (put_at [x2f] None toy_s), (put_at [x2f] None toy_s), (mkResp 204 [] []), (mkResp 404 [] note).
+  split; [|split; [|split; [apply same_refl|split; reflexivity]]].
+  - split; [|split; [apply framed_bare; reflexivity|]].
+    + apply A_delete; [reflexivity|split; [reflexivity|cbn; auto 10]| |split; [reflexivity|cbn; intuition discriminate]|auto].
+      split; [reflexivity|]. intros u N. cbn. destruct (bytes_eqb u [x2f]) eqn:E; [apply bytes_eqb_eq in E; destruct (N E)|reflexivity].
+    + intros _. split; [discriminate|]. intros _ X. exfalso. apply X. cbn. auto 10.
+  - split; [|split; [apply framed_bare; [reflexivity|reflexivity|intros [B|B]; discriminate B]|]].
+    + apply A_error; [|discriminate|left; apply same_refl]. split; [cbn; lia|].
+      split; [left; right; left; split; reflexivity|]. split; [|intros _ _; discriminate].
+      unfold ErrorFields. cbn [status]. repeat split; intros; discriminate.
+    + intros _. split; [discriminate|]. intros _ X. exfalso. apply X. cbn. auto 10.
+Qed.

@@ -2,7 +2,7 @@
 
 HF（HTTP Formalization）把 HTTP 核心协议的规范性语义写成 Rocq 定义，回答一个问题：协议允许什么行为。HF 不研究安全性，也不依赖任何安全结论。本轮处理 RFC 9110 §13（条件请求）、§14（范围请求）与 §15 中 200、206、304、412、416 的相关部分，把仓库中已有的条件、范围、生成规则合成一个规范关系。
 
-Rocq 文件是新增的 `theories/HFContext.v`、`theories/HFConditional.v`、`theories/HFProcessing.v`、`theories/HFRegress.v`<!-- hf-count: HFConditional HFContext HFProcessing HFRegress = 114 -->，共 114 条定理、引理、推论与例子，全部闭合、不含公理（`scripts/check-hf.sh` 对每条逐一 `Print Assumptions`）。
+Rocq 文件是新增的 `theories/HFContext.v`、`theories/HFConditional.v`、`theories/HFProcessing.v`、`theories/HFRegress.v`，共 114 条定理、引理、推论与例子，全部闭合、不含公理（`scripts/check-hf.sh` 对每条逐一 `Print Assumptions`）。
 
 评审结论是有条件通过，整改项 HF-F01 到 HF-F06 已在本版完成，对照见第 9 节。其中 HF-F02 直接修正了 `Conditional.v`、`CacheMore.v` 和 `AuditFixes.v` 中的旧定义，仓库里只保留一套协议定义。
 
@@ -226,4 +226,4 @@ HF 的定义不使用 `HopSI`、`StructIntegrity`、`ChainSmuggling`、SD 1.0、
 | HF-F05 | `FwdCache` 新增标签要有来源条件 | 第 4 节「缓存转发时加入的验证器」 |
 | HF-F06 | 区分三类结论，写明非空性的前提 | 第 0 节 |
 
-下一轮 HF-I-B（HF11–HF20）处理请求方法（§9）与响应状态码（§15），使 `x_pre`、`x_base` 受协议约束，并细化 `OReject`。
+下一轮 [HF-I-B](hf-i-b-v1.md)（HF11–HF20）处理请求方法（§9）与响应状态码（§15），使 `x_pre`、`x_base` 受协议约束，并细化 `OReject`。
