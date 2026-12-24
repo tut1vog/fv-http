@@ -3295,9 +3295,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxEntry.srel_got` | 已读的字节只差前面的 `K` | 无 |
 | `NgxEntry.shows_same`、`NgxEntry.entry_shows` | 结束时显示的结果相同 | 流由 0 到 255 的字节组成 |
 | `NgxEntry.entry_line` | C 合同给出的请求行循环是这样的运行；结果码、版本与停止的字节相同 | `run_headers_stream` 形式的步骤 |
-| `NgxEntry.srv_unread` | `headers_in.server` 的初值不影响运行 | 无 |
+| `NgxEntry.srv_unread` | 调用者语义中，换一个 `headers_in.server` 的初值仍有对应的运行；不涉及 C 程序实际读哪些内存 | 无 |
 | `NgxEntry.two_in`、`ConnHS.ngx_two_in` | 两个请求的结论，复用条件较弱 | `ReuseIn`（没有证明）；后者另需 `Calls`、`ser_ok`、`Short` |
 | `ConnWit.two_inside` | 满足 `ReuseIn` 而不满足 `Reuse` 的两个请求 | 模型内的见证 |
+
+## 具体实现验证 IV-VI-D2（IV221–IV230）
+
+见 [`iv-vi-d2.md`](iv-vi-d2.md)。C 证明在 `implementations/nginx/proofs/ngx_http_create_request-proof/`，接回两个请求的部分在 `implementations/lifecycle/NgxInit.v`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `CreateRun.create_request_init`、`CreateRun.init_model` | `ngx_http_create_request` 返回 `NULL`，或返回一个字段为 `SpecRequestInit.new_request` 的请求 | `InitRun.Unit`、`ReqMem.Alloc`、`CreateRun.Entry`；固定的版本、配置与 ABI；调用已返回 |
+| `InitWit.wit_run`、`InitWit.init_run_exact` | 确有一次执行返回请求；在这个程序上记录恰好是 `new_request` | 模型分配器 |
+| `ClightExec.run_returns` | 解释器算出的执行是 CompCert 语义中的执行 | 没有循环与内存中的局部变量 |
+| `Verif_process_line_new.line_inv_new` | 新请求在任意偏移满足请求行循环的不变式 | `LineInit`；缓冲区、连接与事件的条件 |
+| `NgxInit.init_fresh`、`NgxInit.reuse_init` | 初始字段满足 `Fresh`；由此得到 `ReuseIn` | `InitRep`、`IR_model`；剩余字节的交接、正常完成与保持连接仍是前提 |
+| `NgxInit.two_init`、`ConnHS.ngx_two_init` | 两个请求的结论，字段来自 C 函数 | 同上；后者另需 `Calls`、`ser_ok`、`Short` |
 
 ## HTTP 标准安全性 HS-IV-A（HS81–HS90）
 
