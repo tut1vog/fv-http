@@ -675,8 +675,8 @@ let () =
   let both = st ["ETag", "\"v1\""; "Last-Modified", lmd] in
   check "validate-full" (vf false both) ("if-none-match:\"v1\";if-modified-since:" ^ lmd);
   check "validate-subrange" (vf true both) "if-range:\"v1\"";
-  check "validate-subrange-lm" (vf true (st ["Last-Modified", lmd])) ("if-range:" ^ lmd);
-  check "validate-subrange-weak" (vf true (st ["ETag", "W/\"v1\""; "Last-Modified", lmd])) ("if-range:" ^ lmd);
+  check "validate-subrange-lm" (vf true (st ["Last-Modified", lmd])) "";
+  check "validate-subrange-weak" (vf true (st ["ETag", "W/\"v1\""; "Last-Modified", lmd])) "";
   check "select-skips-206" (sel [{ newer with s_status = z 206 }]) "none";
   let a304 c e = match after_304 c e with AStored -> "200" | ANotModified -> "304" in
   let ev = Some { weak = false; opaque = explode "v1" } in

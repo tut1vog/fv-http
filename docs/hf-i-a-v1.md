@@ -134,13 +134,13 @@ If-Match 为假时，源服务器在任何情况下都不执行方法（`im_fals
 
 | 性质 | 定理 | 范围 |
 | --- | --- | --- |
-| 可靠性（SHOULD 级、MUST 级） | `exec_recommended`、`exec_sound` | 上下文良构；所给的基础响应至多一个 Content-Type |
+| 可靠性（SHOULD 级、MUST 级） | `exec_recommended`、`exec_sound` | 上下文良构；所给的基础响应至多一个 Content-Type；SHOULD 级还要求边界串合用（`Chosen`，HF-I-D 增加） |
 | 非空性 | `processing_nonempty` | 上下文良构；`x_base` 中每个响应至多一个 Content-Type |
 | 三级包含 | `processing_obeys`、`recommended_allowed`、`allowed_lax` | 无 |
 | 条件裁决的双向对应 | `prec_should_iff`、`prec_iff`、`prec_must_char`、`prec_lax_char` | 无 |
 | `Conditional` 入口的可靠性 | `eval_pre_sound`、`precondition_admission` | 源服务器 |
 | `CacheMore` 入口的可靠性 | `cache_entries_sound` | 可命中的缓存上下文 `cache_ctx` |
-| `range_answer` 的可靠性 | `range_answer_allowed` | MUST 级；已准入，且条件裁决已给出 |
+| `range_answer` 的可靠性 | `range_answer_allowed` | MUST 级；已准入，条件裁决已给出，边界串合用 |
 | 非唯一性 | `allowed_not_unique`、`recommended_not_unique` | 见证 |
 
 **`exec` 的完备性。** 条件裁决层与 `eval_pre` 双向对应。整个关系上 `exec` 有意不完备，它从不选择：在变更已完成时答 2xx、合并范围、只发部分范围、拒绝无效或过多的范围、丢弃 Range 后转发、忽略可满足的 Range。
@@ -156,6 +156,8 @@ If-Match 为假时，源服务器在任何情况下都不执行方法（`im_fals
 | HF-D3 | 缓存缺 Last-Modified 时，把 Date 也用于 If-Range；RFC 9111 §4.3.2 只对 If-Modified-Since 允许 | `stored_rep` 的强度由 `cache_lm_strong` 推出，缺 Last-Modified 时为假；`cache_range` 增加「同一时钟」参数 | `CacheMore.cache_if_range_no_lm` | `hf_d3` |
 | HF-D4 | `base_ok = false` 时 `precondition` 仍返回「应用 Range」，单独使用会对 404 等响应应用 Range | 不求值时返回「不应用」；`range_answer` 增加基础状态参数，只在 200 上应用 | `Conditional.no_range_without_base`、`AuditFixes.range_only_on_200` | `hf_d4` |
 
+HF-I-D 又发现两处偏差 HF-D5、HF-D6，见 [`hf-i-d-v1.md`](hf-i-d-v1.md) 第 6 节。
+
 `AuditFixes` 中关于 416 的两条定理相应增加了前提「基础状态不是 416」。抽取程序的回归用例（`tests/run.ml`）增加了这四种输入。
 
 ## 7. HF10：RFC 追溯
@@ -166,38 +168,38 @@ If-Match 为假时，源服务器在任何情况下都不执行方法（`im_fals
 | --- | --- | --- | --- | --- |
 | 258–261 | 13.1.1 | 覆盖 | `StrongEq`、`IM_true`、`P1_true`、`P1_false`、`im_false_not_performed` | — |
 | 262 | 13.1.1 | 覆盖（原为范围外） | `AP_already`、`allowed_already` | — |
-| 263、283 | 13.1.1、13.1.4 | 未覆盖：客户端的选择 | — | HF-I-D |
+| 263、283 | 13.1.1、13.1.4 | 覆盖（HF-I-D） | `may_prefer_412` | — |
 | 264、284 | 13.1.1、13.1.4 | 覆盖 | `P1_skip`、`P2_skip` | — |
 | 265、267、268 | 13.1.2 | 覆盖 | `WeakEq`、`INM_false`、`P3_*`、`inm_false_only_304` | — |
-| 266 | 13.1.2 | 未覆盖：客户端生成（已有 `CacheMore.validation_fields`） | — | HF-I-D |
+| 266 | 13.1.2 | 覆盖（HF-I-D） | `Revalidates` | — |
 | 269–271 | 13.1.3 | 覆盖 | `P3_skip`、`IMS_applies`、`DateIs`、`prec_304_inm` | — |
 | 272、278 | 13.1.3、13.1.4 | 部分：时间是同一数轴上的数，时钟偏差没有建模 | `r_lm`、`x_year` | HF-IV（时钟偏差与缓存新鲜度一起处理） |
 | 273、274 | 13.1.3 | 覆盖，两级分开 | `P4_false`、`P4_perform` | — |
 | 275–277、279–281 | 13.1.4 | 覆盖 | `P1_skip`、`IUS_applies`、`P2_*` | — |
 | 282 | 13.1.4 | 覆盖（原为范围外） | `AP_already` | — |
-| 285、288、289 | 13.1.5 | 未覆盖：客户端生成（已有 `Origin.client_if_range`，289 仍待做） | — | HF-I-D |
+| 285、288、289 | 13.1.5 | 覆盖（HF-I-D） | `IfRangeOk` | — |
 | 286、287、290–292 | 13.1.5 | 覆盖 | `RangeOpen`、`IR_true`、`RangeGate`、`MayIgnore` | — |
-| 293 | 13.2.1 | 部分：「通过正常检查之后」由 `x_pre` 概括，检查本身没有建模 | `Admit`、`pre_ok` | HF-I-D（执行方法之前的检查） |
+| 293 | 13.2.1 | 覆盖（HF-I-D） | `Admit`、`pre_ok`、`Check`、`PreFrom` | — |
 | 294–297 | 13.2.1、13.2.2 | 覆盖 | `pre_ok`、`FwdKeeps`、`no_rep_method`、`Prec` | — |
 | 298、300–302 | 14、14.2 | 覆盖 | `x_range`、`AP_perform`、`RangeOpen`、`unknown_unit_ignored` | — |
 | 299 | 14.1.2 | 覆盖（沿用 `Range.v`，数字无上限） | `Range.read_pos` | — |
 | 303 | 14.2 | 覆盖（原为有意近似） | `FwdKeeps` | — |
 | 304 | 14.2 | 覆盖（原为有意近似）；无效范围被拒绝时的状态码未指定 | `excessive`、`AP_reject`、`Refusable` | — |
-| 305、307 | 14.2 | 未覆盖：客户端生成 | — | HF-I-D |
+| 305、307 | 14.2 | 覆盖（HF-I-D） | `RangeAsk` | — |
 | 306、308、309 | 14.2 | 覆盖 | `MayIgnore`、`AP_206`、`AP_416` | — |
-| 310–313 | 14.3 | 未覆盖：Accept-Ranges 没有接入（已有 `Origin.accept_ranges`） | — | HF-I-D |
-| 314、315、318 | 14.4 | 未覆盖：接收方重组（已有 `Origin.recombine_ok`） | — | HF-I-D |
+| 310–313 | 14.3 | 覆盖（HF-I-D），313 除外 | `RangeAsk`、`Learns`、`Origin.accept_ranges` | HF-III（313：trailer） |
+| 314、315、318 | 14.4 | 覆盖（HF-I-D） | `placed`、`Kept`、`fr_fields` | — |
 | 316、320 | 14.4、14.5 | 覆盖（HF-I-C） | `put_kind`、`partial_put_unsupported` | — |
-| 317 | 14.4 | 部分：完整长度未知的形式只在 MUST 级、单部分响应中允许 | `Gen206` | HF-I-D |
+| 317 | 14.4 | 覆盖（HF-I-D）：完整长度已知时 SHOULD 写明 | `Gen206` | HF-III（长度未知的流式响应） |
 | 319、388 | 14.4、15.5.17 | 覆盖 | `Gen416` | — |
 | 331–334、336–338 | 15.3.7 | 覆盖 | `Gen206`、`resp_206_ok` | — |
-| 335 | 15.3.7.2 | 部分：multipart 正文取 `multipart_body` 的规范写法；其他合法排版、边界串不得出现在数据中的要求没有表达 | `Gen206` | HF-I-D |
+| 335 | 15.3.7.2 | 部分：边界串的要求已补上（HF-I-D）；multipart 正文仍只取一种规范写法 | `Gen206`、`boundary_ok` | HF-II |
 | 339、341 | 15.3.7.2 | 覆盖（原为有意近似） | `PartOK`、`Gen206` | — |
 | 340、343 | 15.3.7.2 | 覆盖 | `Gen206`、`OrderOK` | — |
-| 330、342、344–348 | 15.3.7 | 未覆盖：客户端读取与合并（346–348 已有 `Client206.v`） | — | HF-I-D |
+| 330、342、344–348 | 15.3.7 | 覆盖（HF-I-D） | `Holds206`、`RangeAsk`、`Combined` | — |
 | §8.6 中关于 304 的 Content-Length | 8.6 | 覆盖 | `Length304`、`allowed_304_length` | — |
 | 362、363 | 15.4.5 | 覆盖 | `Gen304`、`gen_304_ok` | — |
-| 364 | 15.4.5 | 未覆盖：代理转发 304 | — | HF-I-D（代理转发） |
+| 364 | 15.4.5 | 覆盖（HF-I-D）：不带缓存的代理 | `FwdResp` | HF-IV（带缓存的代理） |
 
 `rfc-requirements.md` 是 S0 基线，由脚本生成，本轮没有改动它的状态栏。
 
