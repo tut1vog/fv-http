@@ -424,6 +424,11 @@
 | `HFClientConn.unasked_not_read` | 没有请求等待时到达的数据不会留给之后的请求 | 无 |
 | `HFServerConn.acts_run`、`HFClientConn.answers_run`、`HFConn.trip_conn` | HF-III-A 的一次交换是连接的一种运行 | 交换之后没有其他消息的字节 |
 | `HFSeq.sequence_split`、`HFSeq.sequence_texts`、`HFConn.conn_split` | 连接上的第 i 次读取是剩余字节上的单次读取，剩余字节从客户端前 i 个请求之后开始，之前的读取结果保留 | 无 |
+| `HFSeq.proxy_10_reads`、`HFSeq.proxy_10_first` | 代理收到 HTTP/1.0 请求后，不论接受、拒绝还是排空，都不再读下一个 | 无 |
+| `HFClientConn.ended_no_start`、`HFServerConn.ended_input` | 输入结束后客户端不再发起新请求，服务器的输入不再变化 | 无 |
+| `HFServerConn.log_judged`、`HFServerConn.never_late_408` | 记录中的 408 都有超时依据 | 配置给出超时前提 `k_late` |
+| `HFClientConn.unasked_dropped` | 没有请求等待时到达的数据，在发起下一个请求之前已经丢弃 | 无 |
+| `HFSeq.sequence_boundary`、`HFSeq.sequence_agree_at`、`HFServerConn.log_refused_at` | 两个读取者读过相同项数后停在同一位置；实际运行中的拒绝保留当时的输入、连接状态与方法 | 无 |
 
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。

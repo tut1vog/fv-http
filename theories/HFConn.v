@@ -117,16 +117,16 @@ Qed.
     nor of their responses, is a run: whatever part arrives and however
     each end sees the connection. *)
 Theorem trip_conn lim lv ro q u es xq got ws w d sn ec xs seen left : Trip lim lv ro q u [] es xq got ws w d sn [] ec xs seen left ->
-  exists k s, JRun (mkCcfg ro true lv) (mkScfg false true lim lv) jfresh (k, s) /\ c_sent k = [q] /\ c_out k = u /\ s_all s = xq /\ s_end s = es /\
+  exists k s, JRun (mkCcfg ro true lv) (mkScfg false true lim lv (fun _ => True)) jfresh (k, s) /\ c_sent k = [q] /\ c_out k = u /\ s_all s = xq /\ s_end s = es /\
     concat (s_said s) = ws /\ s_out s = w /\ Stands sn s /\ c_all k = xs /\ c_got k = seen /\ c_wait k = fst left /\
     match snd left with CNext x' => c_in k = x' /\ (c_mode k = MClosed <-> Completed left /\ says_close (req_fields q) = true) | CStop => c_mode k = MClosed | CSwitched x' => c_in k = x' /\ c_mode k = MSwitched | CAdrift => False end.
 Proof.
-  intros [(c0 & U) (b1 & Up) A (b2 & Dn) _ An]. rewrite app_nil_r in Up, Dn. set (c := mkCcfg ro true lv). set (dd := mkScfg false true lim lv).
+  intros [(c0 & U) (b1 & Up) A (b2 & Dn) _ An]. rewrite app_nil_r in Up, Dn. set (c := mkCcfg ro true lv). set (dd := mkScfg false true lim lv (fun _ => True)).
   set (m := if says_close (req_fields q) then MQuiet else MSend).
   assert (Rm : m = MSend \/ m = MQuiet) by (unfold m; destruct (says_close (req_fields q)); auto).
   pose (k1 := mkCconn [] [] EOpen [q] [q] [] u [] m).
   assert (R1 : KRun c cfresh k1).
-  { eapply KR_step; [eapply KR_step; [apply KR_here|exact (K_start c cfresh q u c0 eq_refl eq_refl U ltac:(discriminate) ltac:(reflexivity))]|].
+  { eapply KR_step; [eapply KR_step; [apply KR_here|exact (K_start c cfresh q u c0 eq_refl eq_refl eq_refl U ltac:(discriminate) ltac:(reflexivity))]|].
     refine (K_write c (mkCconn [] [] EOpen [q] [q] [] [] u m) u [] Rm _). symmetry. apply app_nil_r. }
   destruct (acts_run _ _ _ _ _ _ _ _ _ A) as (s & R2 & E1 & E2 & E3 & E4 & E5 & E6).
   pose (k2 := mkCconn xs xs ec [q] [q] [] u [] m).

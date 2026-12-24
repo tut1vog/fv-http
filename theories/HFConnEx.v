@@ -44,6 +44,21 @@ Proof.
 Qed.
 
 (** After "close" the next request is not taken, whatever it is (§9.6). *)
+(** The same holds when the proxy refuses the HTTP/1.0 request, at once or
+    after draining it (HF-F66): reading on goes by the proxy's rule for
+    that request, so no step leaves it reading. *)
+Lemma old_head : exists fs x1, Head lenient_req old_two (B "GET", B "/", (1, 0)) fs x1.
+Proof. exact (req_head _ _ _ _ old_reads). Qed.
+Example proxy_refuses_one lim lv st a l m z : Sequence true lim lv old_two (Refused st a :: l) m z -> l = [].
+Proof. destruct old_head as (fs & x1 & H). exact (proxy_10_first _ _ _ _ _ _ _ _ _ _ _ H). Qed.
+Example proxy_stops_reading lim lv mo a m r : Reads1 true lim lv mo old_two a m r -> m <> Reading.
+Proof. destruct old_head as (fs & x1 & H). exact (proxy_10_reads _ _ _ _ _ _ _ _ _ _ _ H). Qed.
+Example proxy_drain_stops lim lv r : ~ Reads1 true lim lv Passing old_two None Reading r.
+Proof. intros R. exact (proxy_stops_reading _ _ _ _ _ _ R eq_refl). Qed.
+(** An origin server that drained the same request reads the next. *)
+Example origin_drains_on lim lv : Reads1 false lim lv Passing old_two None Reading (get_ 1 []).
+Proof. apply R1_passed, passed_passed_by, (req_passed _ _ _ old_reads). Qed.
+
 Definition closing_two : bytes := get_ 1 [B "Connection: close"] ++ get_ 1 [].
 Example after_close px lim lv q l m z : Sequence px lim lv closing_two (Took q :: l) m z -> l = [] /\ m = Halted.
 Proof.
@@ -60,13 +75,13 @@ Proof.
   exists (B "GET"). apply (Q_pass _ _ _ _ _ _ (get_ 1 [])).
   - exists (bad_host ++ get_ 1 []), [], EOpen. split; [symmetry; apply app_nil_r|]. pose proof (server_says_ok no_limits lenient_req EOpen (bad_host ++ get_ 1 []) eq_refl eq_refl) as H.
     replace (server_says lenient_req EOpen (bad_host ++ get_ 1 [])) with (SRefuse (Some 400)) in H by (vm_compute; reflexivity). exact H.
-  - pose proof (bad_host_goes_on (get_ 1 [])) as T. inversion T; assumption.
+  - apply passed_passed_by. pose proof (bad_host_goes_on (get_ 1 [])) as T. inversion T; assumption.
   - assert (R : Req lenient_req (get_ 1 []) (got_ 1 []) [] false) by (apply req_by; vm_compute; reflexivity).
     apply (Q_take _ _ _ _ _ _ _ _ _ _ R); [split; [reflexivity|exact (kept_req _ _ _ R)]|apply Q_here].
 Qed.
 
 (** ** The server need not answer before it reads on (§9.3.2) *)
-Definition origin_ : scfg := mkScfg false true no_limits Should.
+Definition origin_ : scfg := mkScfg false true no_limits Should (fun _ => False).
 Example two_before_answer : exists s, SRun origin_ sfresh s /\ s_log s = [Took (got_ 1 []); Took (got_ 1 [])] /\ s_done s = 0 /\ s_out s = [] /\ s_write s = WOpen /\ s_mode s = Reading.
 Proof.
   assert (R : forall y, Req lenient_req (get_ 1 [] ++ y) (got_ 1 []) y false).
@@ -91,7 +106,7 @@ Example unasked ro s : c_in s = ok3 -> c_wait s = [] -> forall s', KStep (mkCcfg
   c_got s' = c_got s /\ c_sent s' = c_sent s /\ (c_mode s' = MClosed \/ exists y, c_in s' = ok3 ++ y).
 Proof.
   intros Ei Ew s' H. assert (K : forall y, blank (ok3 ++ y) = false) by (intros y; reflexivity).
-  destruct H as [y ? ?|e ? ?|q u cl ? ? ? ? J|v u ? ?|q os r x' k ? Ew' ? ?|q os r x' k ? Ew' ? ?|q os st x' ? Ew' ? ?|n ? ? U N|?|]; cbn [c_got c_sent c_mode c_in]; try congruence.
+  destruct H as [y ? ?|e ? ?|q u cl ? ? ? ? ? J|v u ? ?|q os r x' k ? Ew' ? ?|q os r x' k ? Ew' ? ?|q os st x' ? Ew' ? ?|n ? ? U N|?|]; cbn [c_got c_sent c_mode c_in]; try congruence.
   - rewrite Ei. eauto.
   - rewrite Ei. split; [reflexivity|]. split; [reflexivity|]. right. exists []. symmetry. apply app_nil_r.
   - rewrite (J Ew) in Ei. discriminate Ei.
@@ -117,10 +132,10 @@ Proof.
   destruct H as (r & x' & k & H & F & ->).
   pose (s1 := mkCconn [] [] EOpen [q] [q] [] u [] MSend). pose (s2 := mkCconn [] [] EOpen [q; q] [q; q] [] (u ++ u) [] MSend).
   assert (R1 : KRun c cfresh s1).
-  { eapply KR_step; [eapply KR_step; [apply KR_here|exact (K_start c cfresh q u false eq_refl eq_refl V ltac:(discriminate) ltac:(reflexivity))]|].
+  { eapply KR_step; [eapply KR_step; [apply KR_here|exact (K_start c cfresh q u false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(reflexivity))]|].
     refine (K_write c (mkCconn [] [] EOpen [q] [q] [] [] u MSend) u [] (or_introl eq_refl) _). symmetry. apply app_nil_r. }
   assert (R2 : KRun c cfresh s2).
-  { eapply KR_step; [eapply KR_step; [exact R1|exact (K_start c s1 q u false eq_refl eq_refl V ltac:(discriminate) ltac:(discriminate))]|].
+  { eapply KR_step; [eapply KR_step; [exact R1|exact (K_start c s1 q u false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(discriminate))]|].
     refine (K_write c (mkCconn [] [] EOpen [q; q] [q; q] [] u u MSend) u [] (or_introl eq_refl) _). symmetry. apply app_nil_r. }
   assert (R3 : KRun c cfresh (mkCconn last_ok last_ok EOpen [q; q] [q; q] [] (u ++ u) [] MSend)) by (eapply KR_step; [exact R2|exact (K_arrive c s2 last_ok eq_refl ltac:(discriminate))]).
   eexists. split; [eapply KR_step; [exact R3|exact (K_final c (mkCconn last_ok last_ok EOpen [q; q] [q; q] [] (u ++ u) [] MSend) q [q] r x' CClose (or_introl eq_refl) eq_refl H F)]|].

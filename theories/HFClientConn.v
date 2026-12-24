@@ -52,7 +52,7 @@ Inductive KStep (c : ccfg) (s : cconn) : cconn -> Prop :=
     KStep c s (mkCconn (c_all s ++ y) (c_in s ++ y) EOpen (c_sent s) (c_wait s) (c_got s) (c_out s) (c_left s) (c_mode s))
 | K_end e : c_end s = EOpen -> e <> EOpen ->
     KStep c s (mkCconn (c_all s) (c_in s) e (c_sent s) (c_wait s) (c_got s) (c_out s) (c_left s) (c_mode s))
-| K_start q u cl : c_mode s = MSend -> c_left s = [] -> ReqOctets strict u q cl -> SaysAlways (c_persist c) (req_fields q) ->
+| K_start q u cl : c_mode s = MSend -> c_left s = [] -> c_end s = EOpen -> ReqOctets strict u q cl -> SaysAlways (c_persist c) (req_fields q) ->
     (c_wait s = [] -> c_in s = []) ->
     KStep c s (mkCconn (c_all s) (c_in s) (c_end s) (c_sent s ++ [q]) (c_wait s ++ [q]) (c_got s) (c_out s) u (if says_close (req_fields q) then MQuiet else MSend))
 | K_write v u : reads s -> c_left s = v ++ u ->
@@ -135,7 +135,7 @@ Qed.
 Lemma kstep_inv c s s' : KInv c s -> KStep c s s' -> KInv c s'.
 Proof.
   intros I H. pose proof I as [T (done & W) (u0 & X) O F C V D].
-  destruct H as [y E G|e E Ne|q u cl M L U Sa J|v u Rd L|q os r x' k Rd Ew H Ff|q os r x' k Rd Ew H Ff|q os st x' Rd Ew H Sk|n Rd Ew U N|M|].
+  destruct H as [y E G|e E Ne|q u cl M L Ee U Sa J|v u Rd L|q os r x' k Rd Ew H Ff|q os r x' k Rd Ew H Ff|q os st x' Rd Ew H Sk|n Rd Ew U N|M|].
   - constructor; cbn; auto; [eauto|]. exists u0. rewrite X, app_assoc. reflexivity.
   - constructor; cbn; auto; eauto.
   - pose proof (owner_at _ _ W) as Eo. rewrite L, app_nil_r in T.
@@ -215,7 +215,7 @@ Qed.
 Theorem client_shut c s s' : c_mode s <> MSend -> KRun c s s' -> c_sent s' = c_sent s /\ c_mode s' <> MSend.
 Proof.
   intros M. induction 1 as [|s1 s2 _ [E M1] H]; [auto|].
-  destruct H as [y ? ?|e ? ?|q u cl M2 ? ? ? ?|v u ? ?|q os r x' k ? ? ? ?|q os r x' k ? ? ? ?|q os st x' ? ? ? ?|n ? ? ? ?|M2|]; cbn [c_sent c_mode]; try (split; [exact E|exact M1]).
+  destruct H as [y ? ?|e ? ?|q u cl M2 ? ? ? ? ?|v u ? ?|q os r x' k ? ? ? ?|q os r x' k ? ? ? ?|q os st x' ? ? ? ?|n ? ? ? ?|M2|]; cbn [c_sent c_mode]; try (split; [exact E|exact M1]).
   - contradiction.
   - destruct (says_close (rsp_fields r)); split; auto; discriminate.
   - unfold after_final. destruct k; [destruct (says_close (req_fields q))|..]; split; auto; discriminate.
@@ -239,7 +239,7 @@ Proof. intros R. exact (ki_told _ _ (krun_inv _ _ _ (cfresh_inv c) R) i r). Qed.
 Theorem closed_ends c s s' : c_mode s = MClosed -> KRun c s s' -> c_got s' = c_got s /\ c_out s' = c_out s /\ c_sent s' = c_sent s /\ c_in s' = c_in s /\ c_mode s' = MClosed.
 Proof.
   intros M. induction 1 as [|s1 s2 _ (E1 & E2 & E3 & E4 & M1) H]; [auto|]. unfold reads in H.
-  destruct H as [y ? ?|e ? ?|q u cl ? ? ? ? ?|v u [?|?] ?|q os r x' k [?|?] ? ? ?|q os r x' k [?|?] ? ? ?|q os st x' [?|?] ? ? ?|n [?|?] ? ? ?|?|]; try congruence; cbn; auto 6.
+  destruct H as [y ? ?|e ? ?|q u cl ? ? ? ? ? ?|v u [?|?] ?|q os r x' k [?|?] ? ? ?|q os r x' k [?|?] ? ? ?|q os st x' [?|?] ? ? ?|n [?|?] ? ? ?|?|]; try congruence; cbn; auto 6.
 Qed.
 
 (** §9.3: without support for persistence, one request. *)
@@ -248,7 +248,7 @@ Proof.
   intros P R. assert (G : c_sent s = [] \/ (length (c_sent s) = 1 /\ c_mode s <> MSend)); [|destruct G as [->|[-> _]]; cbn; lia].
   induction R as [|s1 s2 R IH H]; [left; reflexivity|].
   assert (K : c_sent s1 = [] \/ c_mode s1 <> MSend) by tauto. destruct K as [K|K].
-  - destruct H as [y ? ?|e ? ?|q u cl ? ? ? Sa ?|v u ? ?|q os r x' k ? ? ? ?|q os r x' k ? ? ? ?|q os st x' ? ? ? ?|n ? ? ? ?|?|]; cbn [c_sent c_mode]; auto.
+  - destruct H as [y ? ?|e ? ?|q u cl ? ? ? ? Sa ?|v u ? ?|q os r x' k ? ? ? ?|q os r x' k ? ? ? ?|q os st x' ? ? ? ?|n ? ? ? ?|?|]; cbn [c_sent c_mode]; auto.
     + right. rewrite K, (Sa P). split; [reflexivity|discriminate].
     + destruct (interim_up (offers_upgrade q) st); auto.
   - destruct (client_shut c s1 s2 K (KR_step _ _ _ _ (KR_here _ _) H)) as [E M]. rewrite E. destruct IH as [IH|[IH _]]; auto.
@@ -259,7 +259,7 @@ Qed.
     unused. *)
 Theorem unasked_not_read c s s' : KStep c s s' -> length (c_sent s') <> length (c_sent s) -> c_wait s = [] -> c_in s' = [].
 Proof.
-  intros H N W. destruct H as [y ? ?|e ? ?|q u cl ? ? ? ? J|v u ? ?|q os r x' k ? ? ? ?|q os r x' k ? ? ? ?|q os st x' ? ? ? ?|n ? ? ? ?|?|]; cbn [c_sent] in N; try (destruct (N eq_refl)).
+  intros H N W. destruct H as [y ? ?|e ? ?|q u cl ? ? ? ? ? J|v u ? ?|q os r x' k ? ? ? ?|q os r x' k ? ? ? ?|q os st x' ? ? ? ?|n ? ? ? ?|?|]; cbn [c_sent] in N; try (destruct (N eq_refl)).
   - exact (J W).
   - destruct (interim_up (offers_upgrade q) st); destruct (N eq_refl).
 Qed.
@@ -291,4 +291,67 @@ Proof.
       cbn [c_sent c_got c_mode c_all c_out c_end] in *. exists s'. split; [exact (krun_trans _ _ _ _ (KR_step _ _ _ _ (KR_here _ _) S1) R)|]. split; [exact E1|]. split; [exact E2|]. split; [rewrite E3, <- app_assoc; reflexivity|split; [exact Eq|exact E4]].
   - pose proof (K_final c s q os r x1 ck Rd Ew H Ff) as S1. eexists. split; [exact (KR_step _ _ _ _ (KR_here _ _) S1)|]. cbn. do 3 (split; [reflexivity|]). split; [auto|]. destruct ck; [contradiction|..]; inversion T; subst; try reflexivity; auto;
       match goal with X : _ = _ \/ _ |- _ => destruct X as [X|[X|X]]; discriminate X end.
+Qed.
+
+(** ** After the end of the input (HF-F67)
+
+    Once the client knows that nothing more will come ([c_end] is not
+    [EOpen]), it may still read what is already in ([K_interim],
+    [K_final], [K_skip], [K_extra]) and finish writing what it began
+    ([K_write]), but it starts no new request: a response to it could not
+    come. *)
+Lemma kstep_ended c k k' : KStep c k k' -> c_end k <> EOpen -> c_end k' = c_end k /\ c_sent k' = c_sent k.
+Proof.
+  destruct 1 as [y E0 _|e E0 _|q u cl _ _ Ee _ _ _| | | |q os st x' _ _ _ _| | |]; intros N; cbn; try (split; reflexivity); try contradiction.
+  destruct (interim_up _ _); cbn; auto.
+Qed.
+Theorem ended_no_start c k k' : KRun c k k' -> c_end k <> EOpen -> c_end k' = c_end k /\ c_sent k' = c_sent k.
+Proof.
+  induction 1 as [|k1 k2 _ IH H]; intros N; [auto|]. destruct (IH N) as [E1 S1]. rewrite <- E1 in N. destruct (kstep_ended _ _ _ H N) as [E2 S2].
+  split; congruence.
+Qed.
+
+(** ** What came while no request waited stays unread (§9.2, HF-F69)
+
+    Each step either appends to what is in, or uses up a beginning of it. *)
+Lemma kstep_in c k k' : KStep c k k' ->
+  (exists y, c_all k' = c_all k ++ y /\ c_in k' = c_in k ++ y) \/ (c_all k' = c_all k /\ exists w, c_in k = w ++ c_in k').
+Proof.
+  destruct 1 as [y _ _|e _ _|q u cl _ _ _ _ _ _|v u _ _|q os r x' k0 Rd Ew H Ff|q os r x' k0 Rd Ew H Ff|q os st x' Rd Ew H Sk|n _ _ _ _|_|]; cbn [c_all c_in];
+    try (right; split; [reflexivity|exists []; reflexivity]).
+  - left. exists y. auto.
+  - right. split; [reflexivity|]. destruct (client_reads _ _ _ _ _ _ _ H) as [(v & E & _)|(_ & _ & -> & _)]; [exists v; exact E|exists (c_in k); symmetry; apply app_nil_r].
+  - right. split; [reflexivity|]. destruct (client_reads _ _ _ _ _ _ _ H) as [(v & E & _)|(_ & _ & -> & _)]; [exists v; exact E|exists (c_in k); symmetry; apply app_nil_r].
+  - assert (Sx : exists w, c_in k = w ++ x').
+    { destruct Sk as (minor & rs & fs & x1 & b & tr & Hh & B & _). destruct (rhead_cut _ _ _ _ _ _ _ Hh) as (v & E & _). remember CKeep as ck eqn:Ek.
+      destruct B as [? _|? _ _|? _ _ _ _|? _ _ _ _ _|? ? ? ? f _ _ _ Bd]; try discriminate Ek; [exists v; exact E|].
+      destruct (body_cut _ _ _ _ _ _ _ _ Bd) as (w & -> & _). exists (v ++ w). rewrite E, <- app_assoc. reflexivity. }
+    destruct (interim_up (offers_upgrade q) st); cbn [c_all c_in]; right; auto.
+  - right. split; [reflexivity|]. exists (c_in k). symmetry. apply app_nil_r.
+Qed.
+
+(** Once a request is started after a moment when none waited, what is in
+    has all come after that moment: the octets that no request owned then
+    are not read as a response to it, nor to any later one.  This holds
+    however the octets come, whether they were blank lines or were
+    dropped, and whether the connection then closed. *)
+Theorem unasked_dropped c k k' : KRun c k k' -> c_wait k = [] -> length (c_sent k) < length (c_sent k') ->
+  exists v v0, c_all k' = c_all k ++ v /\ v = v0 ++ c_in k'.
+Proof.
+  intros R W. assert (G : exists v, c_all k' = c_all k ++ v /\ ((c_sent k' = c_sent k /\ c_wait k' = []) \/ exists v0, v = v0 ++ c_in k')).
+  { induction R as [|k1 k2 _ IH H]; [exists []; split; [symmetry; apply app_nil_r|left; auto]|].
+    destruct IH as (v & A1 & D). destruct D as [(S1 & W1)|(v0 & V0)].
+    - pose proof H as H0. destruct H as [y _ _|e _ _|q u cl _ _ _ _ _ J|v1 u _ _|q os r x' k0 _ Ew _ _|q os r x' k0 _ Ew _ _|q os st x' _ Ew _ _|n _ _ _ _|_|];
+        cbn [c_all c_in c_sent c_wait]; try (rewrite W1 in Ew; discriminate Ew).
+      + exists (v ++ y). split; [rewrite A1, app_assoc; reflexivity|left; auto].
+      + exists v. auto.
+      + exists v. split; [exact A1|right]. exists v. rewrite (J W1), app_nil_r. reflexivity.
+      + exists v. auto.
+      + exists v. auto.
+      + exists v. auto.
+      + exists v. auto.
+    - destruct (kstep_in _ _ _ H) as [(y & A2 & I2)|(A2 & w & I2)].
+      + exists (v ++ y). split; [rewrite A2, A1, app_assoc; reflexivity|right]. exists v0. rewrite I2, V0, app_assoc. reflexivity.
+      + exists v. split; [rewrite A2; exact A1|right]. exists (v0 ++ w). rewrite V0, I2, app_assoc. reflexivity. }
+  intros L. destruct G as (v & A & [(S & _)|(v0 & V0)]); [rewrite S in L; lia|]. exists v, v0. auto.
 Qed.
