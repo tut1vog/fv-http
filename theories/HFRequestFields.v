@@ -16,7 +16,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Response H1Ser RSer Conditional Range Cache Origin Server Proxy ClientReq SenderRules
-  HFContext HFConditional HFProcessing HFStatus HFMethod HFUri HFResource HFOrigin HFProxy HFAgent
+  HFContext HFConditional HFProcessing HFStatus HFMethod HFUri HFResource HFOrigin HFTargetUri HFProxy HFAgent
   HFVia HFSyntax HFField HFTrailer HFMedia HFValidator HFAuth HFAccess.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
@@ -53,8 +53,9 @@ Proof.
 Qed.
 
 (** What only a recipient has to put up with, empty members, no sender
-    writes (§5.6.1). *)
-Definition SentLines (E : bytes -> Prop) (vs : list bytes) : Prop := Forall (fun w => exists ws, Send COMMA E ws w) vs.
+    writes (§5.6.1): not in a line, and not by a blank line among
+    others. *)
+Definition SentLines (E : bytes -> Prop) (vs : list bytes) : Prop := Forall (fun w => exists ws, Send COMMA E ws w) vs /\ NoGaps vs.
 
 (** ** Expect (HF71, §10.1.1)
 
@@ -297,13 +298,23 @@ Qed.
     written. *)
 Theorem referer_clean lv u sec al t vs w : RefererOk lv (From u sec al) t vs -> In w vs -> u_frag (parse_ref w) = None /\ (forall a, u_auth (parse_ref w) = Some a -> a_user (parse_auth a) = None) /\ SameOrigin (resolve t (parse_ref w)) u.
 Proof. intros [[->|(x & -> & R)] _ _] I; [destruct I|]. destruct I as [<-|[]]. destruct R as (_ & F & A & S & _). auto. Qed.
-(** An intermediary SHOULD leave it alone where it names the scheme and
-    host of the target: there it protects against forged requests. *)
-Definition RefererKept (lv : level) (t : uref) (q q' : request) : Prop :=
-  lv = Should -> forall w s, field_values s_referer (req_fields q) = [w] -> u_sch (parse_ref w) = Some s -> SameOrigin (parse_ref w) t -> field_values s_referer (req_fields q') = [w].
-Theorem referer_forwarded lv px t q q' : FwdReq lv px q q' -> px_blocks px s_referer = false -> ~ In s_referer (conn_options (req_fields q)) -> RefererKept lv t q q'.
+(** The scheme and the host, whatever the port. *)
+Definition SameSchemeHost (u v : uref) : Prop := exists a b, origin_of u = Some a /\ origin_of v = Some b /\ o_scheme a = o_scheme b /\ o_host a = o_host b.
+Theorem same_origin_weaker u v : SameOrigin u v -> SameSchemeHost u v.
+Proof. intros (o & U & V). exists o, o. auto. Qed.
+Theorem other_port : let u := parse_ref (B "http://h.example:8080/") in let v := parse_ref (B "http://H.example/") in SameSchemeHost u v /\ ~ SameOrigin u v.
 Proof.
-  intros F N C _ w s V _ _. rewrite <- V. apply (fq_fields _ _ _ _ F). split; [exact C|]. split; [|split; [|exact N]]; intros I; cbn in I; repeat (destruct I as [I|I]; [discriminate I|]); exact I.
+  cbv zeta. split; [eexists; eexists; split; [vm_compute; reflexivity|]; split; [vm_compute; reflexivity|]; split; reflexivity|].
+  intros S. apply same_origin_iff in S. vm_compute in S. discriminate S.
+Qed.
+(** An intermediary SHOULD leave it alone where it shares the scheme and
+    host of the target URI, which it finds in the request; a relative
+    reference always does.  There it protects against forged requests. *)
+Definition RefererKept (lv : level) (cx : inbound) (q q' : request) : Prop :=
+  lv = Should -> forall t w, target_of cx q = Some t -> field_values s_referer (req_fields q) = [w] -> SameSchemeHost (resolve t (parse_ref w)) t -> field_values s_referer (req_fields q') = [w].
+Theorem referer_forwarded lv px cx q q' : FwdReq lv px q q' -> px_blocks px s_referer = false -> ~ In s_referer (conn_options (req_fields q)) -> RefererKept lv cx q q'.
+Proof.
+  intros F N C _ t w _ V _. rewrite <- V. apply (fq_fields _ _ _ _ F). split; [exact C|]. split; [|split; [|exact N]]; intros I; cbn in I; repeat (destruct I as [I|I]; [discriminate I|]); exact I.
 Qed.
 Example referer_examples : let u := parse_ref (B "https://me:pw@h.example/a/b?q#f") in
   referer_made (From u true true) (parse_ref (B "https://other/")) = [B "https://h.example/a/b?q"] /\ referer_made (From u true false) (parse_ref (B "https://other/")) = [] /\
@@ -407,8 +418,12 @@ Definition UserAgentOk (lv : level) (silent : bool) (ad need : part -> Prop) (q 
       t-codings = "trailers" / ( transfer-coding [ weight ] )
       weight = OWS ";" OWS "q=" qvalue
 
-    [tc_weight]: in thousandths; none stands for 1.  A parameter named "q"
-    would be read as a weight, so no transfer coding has one. *)
+    [tc_weight]: in thousandths; none stands for 1.  Nothing here forbids
+    a parameter named "q": RFC 9112 §7.3 only says that no transfer coding
+    SHOULD be registered with one, because of the weight.  So a text may
+    have two readings ([q_ambiguous]); it has one if the codings in it
+    have no such parameter ([NoQ], [tcoding_read]), as those of a registry
+    that follows that rule ([registered_no_q]). *)
 Record tcoding := mkTc { tc_name : bytes; tc_params : list (bytes * bytes); tc_weight : option nat }.
 Definition digits3 : rule := RSeq (ROpt DIGIT) (RSeq (ROpt DIGIT) (ROpt DIGIT)).
 Definition qvalue : rule :=
@@ -420,10 +435,12 @@ Definition read_q (v : bytes) : nat :=
   | [] => 0 end.
 Definition is_q (n : bytes) : bool := bytes_eqb (lower n) (B "q").
 Inductive TCoding : tcoding -> bytes -> Prop :=
-| TC_plain n ps qs u : matches token n -> Forall2 (fun nv p => BadParam (fst nv) (snd nv) p /\ is_q (fst nv) = false) ps qs -> More SEMI (fun p => exists n v, BadParam n v p) qs u ->
+| TC_plain n ps qs u : matches token n -> Forall2 (fun nv p => BadParam (fst nv) (snd nv) p) ps qs -> More SEMI (fun p => exists n v, BadParam n v p) qs u ->
     TCoding (mkTc n ps None) (n ++ u)
-| TC_weight n ps qs k v u : matches token n -> Forall2 (fun nv p => BadParam (fst nv) (snd nv) p /\ is_q (fst nv) = false) ps qs -> is_q k = true -> matches qvalue v ->
+| TC_weight n ps qs k v u : matches token n -> Forall2 (fun nv p => BadParam (fst nv) (snd nv) p) ps qs -> is_q k = true -> matches qvalue v ->
     More SEMI (fun p => exists n v, BadParam n v p) (qs ++ [k ++ EQ :: v]) u -> TCoding (mkTc n ps (Some (read_q v))) (n ++ u).
+Definition NoQ (t : tcoding) : Prop := Forall (fun nv => is_q (fst nv) = false) (tc_params t).
+(** The reader takes a last parameter "q" for the weight. *)
 Definition split_weight (l : list (bytes * bytes)) : list (bytes * bytes) * option nat :=
   match rev l with nv :: r => if is_q (fst nv) then (rev r, Some (read_q (snd nv))) else (l, None) | [] => (l, None) end.
 Definition read_tcoding (w : bytes) : tcoding :=
@@ -437,20 +454,35 @@ Proof.
   intros K V. apply param_bad. split; [|exists v; split; [left; split; [exact (qvalue_token v V)|reflexivity]|reflexivity]].
   apply bytes_eqb_eq in K. destruct k as [|c [|d k]]; try discriminate K. apply matchb_spec. injection K as K. destruct c; vm_compute in K; first [discriminate K|vm_compute; reflexivity].
 Qed.
-Theorem tcoding_read t w : TCoding t w -> read_tcoding w = t.
+Theorem tcoding_read t w : TCoding t w -> NoQ t -> read_tcoding w = t.
 Proof.
   assert (R : forall n qs u, matches token n -> More SEMI (fun p => exists n v, BadParam n v p) qs u -> pieces (qsplit SEMI false false (n ++ u)) = n :: qs).
   { intros n qs u N M. apply (recv_reads SEMI (fun p => matches token p \/ exists n v, BadParam n v p)); [intros p [T|(a & b & H)]; [exact (proj2 (solid_token p T))|exact (param_solid_semi a b p H)]|reflexivity|reflexivity|].
     apply R_first; [left; exact N|]. eapply tail_mono; [|exact (more_tail _ _ _ _ M)]. auto. }
-  assert (G : forall ps qs, Forall2 (fun nv p => BadParam (fst nv) (snd nv) p /\ is_q (fst nv) = false) ps qs -> map read_bad_param qs = ps /\ forallb (fun nv => negb (is_q (fst nv))) ps = true).
-  { induction 1 as [|[a b] p ps qs [H Q] _ [IH1 IH2]]; [auto|]. cbn [map forallb]. rewrite (proj1 (bad_white_space _ _ _ H)), IH1, IH2, Q. auto. }
-  intros [n ps qs u N F M|n ps qs k v u N F K V M]; unfold read_tcoding; rewrite (R _ _ _ N M); destruct (G ps qs F) as [G1 G2].
+  assert (G : forall ps qs, Forall2 (fun nv p => BadParam (fst nv) (snd nv) p) ps qs -> map read_bad_param qs = ps).
+  { induction 1 as [|[a b] p ps qs H _ IH]; [reflexivity|]. cbn [map]. rewrite (proj1 (bad_white_space _ _ _ H)), IH. reflexivity. }
+  intros [n ps qs u N F M|n ps qs k v u N F K V M] Q; unfold read_tcoding, NoQ in *; cbn [tc_params] in Q; rewrite (R _ _ _ N M); pose proof (G ps qs F) as G1.
   - rewrite G1. unfold split_weight. destruct (rev ps) as [|nv r] eqn:E; [reflexivity|]. assert (I : In nv ps) by (apply in_rev; rewrite E; left; reflexivity).
-    rewrite forallb_forall in G2. specialize (G2 nv I). apply negb_true_iff in G2. rewrite G2. reflexivity.
+    rewrite Forall_forall in Q. rewrite (Q nv I). reflexivity.
   - rewrite map_app, G1. cbn [map]. rewrite (proj1 (bad_white_space _ _ _ (weight_param k v K V))). unfold split_weight. rewrite rev_app_distr. cbn [rev List.app fst snd]. rewrite K, rev_involutive. reflexivity.
 Qed.
-Corollary tcoding_one t t' w : TCoding t w -> TCoding t' w -> t = t'.
-Proof. intros A C. apply tcoding_read in A, C. congruence. Qed.
+Corollary tcoding_one t t' w : TCoding t w -> TCoding t' w -> NoQ t -> NoQ t' -> t = t'.
+Proof. intros A C N N'. apply tcoding_read in A, C; congruence. Qed.
+(** [reg c n]: the coding named [c] is registered with a parameter named
+    [n].  What the codings are is an external contract. *)
+Definition RegistryOk (lv : level) (reg : bytes -> bytes -> Prop) : Prop := lv = Should -> forall c n, reg c n -> is_q n = false.
+Definition Registered (reg : bytes -> bytes -> Prop) (t : tcoding) : Prop := Forall (fun nv => reg (lower (tc_name t)) (fst nv)) (tc_params t).
+Theorem registered_no_q reg t : RegistryOk Should reg -> Registered reg t -> NoQ t.
+Proof. intros O R. eapply Forall_impl; [|exact R]. intros nv H. exact (O eq_refl _ _ H). Qed.
+(** Without that, "x;q=1" is a coding with a parameter, or one with a
+    weight. *)
+Theorem q_ambiguous : let w := B "x;q=1" in TCoding (mkTc (B "x") [(B "q", B "1")] None) w /\ TCoding (mkTc (B "x") [] (Some 1000)) w /\ read_tcoding w = mkTc (B "x") [] (Some 1000).
+Proof.
+  cbv zeta. assert (N : matches token (B "x")) by (apply matchb_spec; vm_compute; reflexivity). assert (V : matches qvalue (B "1")) by (apply matchb_spec; vm_compute; reflexivity).
+  assert (P : BadParam (B "q") (B "1") (B "q=1")) by exact (weight_param (B "q") (B "1") eq_refl V).
+  assert (M : More SEMI (fun p => exists n v, BadParam n v p) [B "q=1"] (B ";q=1")) by (apply (M_elem SEMI _ [] [] (B "q=1") [] []); [constructor|constructor|exists (B "q"), (B "1"); exact P|constructor]).
+  split; [exact (TC_plain (B "x") [(B "q", B "1")] [B "q=1"] (B ";q=1") N ltac:(constructor; [exact P|constructor]) M)|]. split; [exact (TC_weight (B "x") [] [] (B "q") (B "1") (B ";q=1") N (Forall2_nil _) eq_refl V M)|vm_compute; reflexivity].
+Qed.
 Theorem weight_bound v : matches qvalue v -> read_q v <= 1000.
 Proof.
   intros M. apply alt_inv in M as [M|M]; apply seq_inv in M as (a & r & -> & A & M); apply char_is in A; subst a; [|cbn; lia]. cbn [List.app read_q]. change (byte_eqb x30 x31) with false. cbv iota.
@@ -472,10 +504,14 @@ Definition TeField (ts : list tcoding) (vs : list bytes) : Prop :=
 Definition TeStrict (w : bytes) : Prop := TeMember w /\ exists n qs u, matches token n /\ More SEMI (fun p => exists a b, Param a b p) qs u /\ w = n ++ u.
 Definition TeSent (ts : list tcoding) (vs : list bytes) : Prop := TeField ts vs /\ SentLines TeStrict vs.
 Definition read_te (vs : list bytes) : list tcoding := map read_tcoding (list_elems vs).
-Theorem te_read ts vs : TeField ts vs -> read_te vs = ts.
+Lemma te_elems ts vs : TeField ts vs -> Forall2 TCoding ts (list_elems vs).
 Proof.
-  intros (ls & <- & F). unfold read_te. induction F as [|l w ls vs (ws & G & R) _ IH]; [reflexivity|]. change (w :: vs) with ([w] ++ vs). rewrite HFField.elems_app, map_app, IH. cbn [concat]. f_equal.
-  rewrite (proj2 (proj2 (respaced _ ws w (fun x H => tcoding_solid x (proj1 H) (proj2 H)) R))). clear R. induction G as [|t x l ws [H _] _ IG]; [reflexivity|]. cbn [map]. rewrite (tcoding_read t x H), IG. reflexivity.
+  intros (ls & <- & F). induction F as [|l w ls vs (ws & G & R) _ IH]; [constructor|]. change (w :: vs) with ([w] ++ vs). rewrite HFField.elems_app. cbn [concat]. apply Forall2_app; [|exact IH].
+  rewrite (proj2 (proj2 (respaced _ ws w (fun x H => tcoding_solid x (proj1 H) (proj2 H)) R))). clear R. induction G as [|t x l ws [H _] _ IG]; constructor; assumption.
+Qed.
+Theorem te_read ts vs : TeField ts vs -> Forall NoQ ts -> read_te vs = ts.
+Proof.
+  intros H N. apply te_elems in H. unfold read_te. induction H as [|t w ts ws T _ IH]; [reflexivity|]. inversion N as [|? ? N1 N2]; subst. cbn [map]. rewrite (tcoding_read t w T N1), (IH N2). reflexivity.
 Qed.
 (** What the client declares: that trailer fields will be kept, and which
     transfer codings it can take.  "chunked" needs no saying; weight 0 is
@@ -483,6 +519,9 @@ Qed.
 Definition says_trailers (t : tcoding) : bool := bytes_eqb (lower (tc_name t)) s_trailers && is_nil_list (tc_params t) && match tc_weight t with None => true | Some _ => false end.
 Definition te_takes (ts : list tcoding) (c : bytes) : Prop :=
   lower c = s_chunked \/ exists t, In t ts /\ says_trailers t = false /\ lower (tc_name t) = lower c /\ tc_weight t <> Some 0.
+(** "q=0": not acceptable (RFC 9110 §12.4.2). *)
+Theorem te_refused ts c : (forall t, In t ts -> says_trailers t = false -> lower (tc_name t) = lower c -> tc_weight t = Some 0) -> lower c <> s_chunked -> ~ te_takes ts c.
+Proof. intros Z N [C|(t & I & S & E & W)]; [exact (N C)|exact (W (Z t I S E))]. Qed.
 Lemma trailers_text t w : TCoding t w -> bytes_eqb (lower w) s_trailers = says_trailers t.
 Proof.
   assert (S1 : forall u, ~ In SEMI u \/ bytes_eqb (lower u) s_trailers = false).
@@ -494,13 +533,9 @@ Proof.
 Qed.
 Theorem te_wants ts q : TeField ts (field_values s_te_n (req_fields q)) -> (wants_trailers (req_fields q) = true <-> exists t, In t ts /\ says_trailers t = true).
 Proof.
-  intros H. pose proof (te_read ts _ H) as R. unfold wants_trailers, elems_lower. rewrite mem_In.
-  assert (L : Forall (fun w => exists t, TCoding t w) (list_elems (field_values s_te_n (req_fields q)))).
-  { destruct H as (ls & _ & F). clear R. induction F as [|l w ls vs (ws & G & X) _ IH]; [constructor|]. change (w :: vs) with ([w] ++ vs). rewrite HFField.elems_app, (proj2 (proj2 (respaced _ ws w (fun x H => tcoding_solid x (proj1 H) (proj2 H)) X))).
-    apply Forall_app. split; [|exact IH]. clear X. induction G as [|t x l ws [P _] _ IG]; constructor; eauto. }
-  unfold read_te in R. revert ts H R L. generalize (list_elems (field_values s_te_n (req_fields q))). intros ws ts _ R L. subst ts. rewrite in_map_iff. split.
-  - intros (w & E & I). rewrite Forall_forall in L. destruct (L w I) as (t & X). exists t. split; [apply in_map_iff; exists w; split; [exact (tcoding_read t w X)|exact I]|]. rewrite <- (trailers_text t w X). apply bytes_eqb_eq. exact E.
-  - intros (t & I & C). apply in_map_iff in I as (w & E & I). exists w. split; [|exact I]. rewrite Forall_forall in L. destruct (L w I) as (t' & X). rewrite (tcoding_read t' w X) in E. subst t'. apply bytes_eqb_eq. rewrite (trailers_text t w X). exact C.
+  intros H. apply te_elems in H. unfold wants_trailers, elems_lower. rewrite mem_In. induction H as [|t w ts ws T _ IH]; [split; [intros []|intros (t & [] & _)]|]. cbn [map]. pose proof (trailers_text t w T) as X. split.
+  - intros [E|I]; [exists t; split; [left; reflexivity|]; rewrite <- X, E; reflexivity|]. apply IH in I as (t' & I & S). exists t'. split; [right; exact I|exact S].
+  - intros (t' & [<-|I] & S); [left; rewrite S in X; apply bytes_eqb_eq; exact X|right; apply IH; exists t'; auto].
 Qed.
 (** Sent, it is named in Connection, so nobody forwards it unaware
     ([HFTrailer.own_te] is the proxy's side); "chunked" is not in it. *)
@@ -519,12 +554,21 @@ Proof. split; vm_compute; reflexivity. Qed.
     [u]. *)
 Record about_client := mkAboutClient {
   ac_mailbox : bytes -> Prop; ac_sender : sender;
-  ac_source : source; ac_target : uref;
+  ac_source : source;
+  ac_dest : dest; ac_wide : bool; ac_target : uref;   (* where the request goes, and the URI it is for *)
+  ac_conn : inbound;                                   (* what the connection says of the scheme *)
   ac_silent : bool; ac_ad : part -> Prop; ac_need : part -> Prop;
   ac_waiting : waiting
 }.
+(** The URI [u] speaks of is the one in the request: [HFTargetUri.Sends].
+    Straight to the origin server, the scheme is that of the connection;
+    a CONNECT has no URI but the one made of the connection. *)
+Definition TargetSaid (u : about_client) (q : request) : Prop :=
+  if bytes_eqb (req_method q) s_CONNECT then target_of (ac_conn u) q = Some (ac_target u)
+  else Sends (ac_dest u) (ac_wide u) (ac_target u) q /\ (ac_dest u = ToOrigin -> forall s, u_sch (ac_target u) = Some s -> scheme_of s = Some (in_scheme (ac_conn u))).
 Record RequestContext (lv : level) (c : HFClient.client) (u : about_client) (q : request) : Prop := mkRequestContext {
   rc_client : HFClient.ClientReq lv c q;
+  rc_target : TargetSaid u q;
   rc_expect : exists es, ExpectSent es (field_values s_expect (req_fields q));
   rc_wait : WaitOk lv q (ac_waiting u);
   rc_from : FromOk (ac_mailbox u) lv (ac_sender u) q;
@@ -533,6 +577,20 @@ Record RequestContext (lv : level) (c : HFClient.client) (u : about_client) (q :
   rc_agent : UserAgentOk lv (ac_silent u) (ac_ad u) (ac_need u) q;
   rc_auth : forall pl, pl = at_origin \/ pl = at_proxy -> field_values (pl_gives pl) (req_fields q) = [] \/ exists k w, field_values (pl_gives pl) (req_fields q) = [w] /\ Creds true k w
 }.
+Lemma https_same u v : Equivalent u v -> is_https u = is_https v.
+Proof.
+  intros (i & U & V). unfold ident_of, origin_of, is_https in *. destruct (u_sch u) as [s|], (u_auth u) as [x|]; try discriminate U. destruct (u_sch v) as [t|], (u_auth v) as [y|]; try discriminate V.
+  destruct (scheme_of s) as [a|], (scheme_of t) as [b|]; try discriminate. assert (H : a = b) by congruence. rewrite H. reflexivity.
+Qed.
+(** [secure_stays] for the target in the request itself: whoever reads a
+    Referer of a page that was read securely finds an https target. *)
+Theorem context_secure lv c u q r a : RequestContext lv c u q -> ac_source u = From r true a -> field_values s_referer (req_fields q) <> [] ->
+  exists v, target_of (ac_conn u) q = Some v /\ is_https v = true.
+Proof.
+  intros X E N. pose proof (rc_referer _ _ _ _ X) as R. rewrite E in R. pose proof (secure_stays _ _ _ _ _ R N) as H. pose proof (rc_target _ _ _ _ X) as T. unfold TargetSaid in T.
+  destruct (bytes_eqb (req_method q) s_CONNECT); [exists (ac_target u); auto|]. destruct T as [S C]. destruct (target_kept _ _ _ _ (ac_conn u) S C) as (v & V & [Q _] & _). exists v. split; [exact V|].
+  rewrite <- (https_same _ _ Q). unfold meant. destruct (ac_wide u && server_wide (req_method q) (ac_target u)); exact H.
+Qed.
 (** An upload that expects 100-continue, says who sends it and with what,
     names the page it comes from, declares what it can take, and carries
     credentials: every rule at once. *)
@@ -540,16 +598,18 @@ Definition context_q : request := mkRequest (B "POST") (B "/a") (1, 1)
   [(B "Host", B "h.example"); (B "Expect", B "100-Continue"); (B "From", B "a@b.example"); (B "Referer", B "https://h.example/p?q"); (B "User-Agent", B "x/1.0 (y)");
    (B "TE", B "trailers, gzip;q=0.5"); (B "Connection", B "TE"); (B "Content-Length", B "2"); (B "Authorization", chal_text [key_c])] (B "hi") [].
 Definition context_u (Mailbox : bytes -> Prop) : about_client :=
-  mkAboutClient Mailbox (mkSender true (Some (B "a@b.example"))) (From (parse_ref (B "https://me:pw@h.example/p?q#f")) true false) (parse_ref (B "https://h.example/a"))
-    false (fun _ => False) (fun _ => True) (mkWaiting true false).
+  mkAboutClient Mailbox (mkSender true (Some (B "a@b.example"))) (From (parse_ref (B "https://me:pw@h.example/p?q#f")) true false) ToOrigin false (parse_ref (B "https://h.example/a"))
+    (mkIn None true None) false (fun _ => False) (fun _ => True) (mkWaiting true false).
 Theorem context_request (Mailbox : bytes -> Prop) : Mailbox (B "a@b.example") ->
   RequestContext Should door_c (context_u Mailbox) context_q /\ expects context_q = true /\ wants_trailers (req_fields context_q) = true /\ gd_judge door context_q = Accepted.
 Proof.
   intros M. split; [|split; [vm_compute; reflexivity|split; vm_compute; reflexivity]]. constructor.
   - split; [vm_compute; reflexivity|]. split; [intros _ I; exfalso; repeat (destruct I as [I|I]; [discriminate I|]); exact I|]. split; [discriminate|]. split; [discriminate|]. left. reflexivity.
+  - split; [|intros _ s E; injection E as <-; vm_compute; reflexivity]. constructor; [exists false; apply http_uri_ok_iff; vm_compute; reflexivity| |discriminate].
+    exists (B "https"), (B "h.example"). repeat split; vm_compute; reflexivity.
   - assert (E : Expectation (mkExpect (B "100-Continue") None []) (B "100-Continue")) by (split; [apply matchb_spec; vm_compute; reflexivity|split; [reflexivity|split; reflexivity]]).
     pose proof (S_some COMMA (fun w => exists e, Expectation e w) (B "100-Continue") [] [] (ex_intro _ (mkExpect (B "100-Continue") None []) E) (M_nil _ _)) as R. rewrite app_nil_r in R.
-    exists [mkExpect (B "100-Continue") None []]. split; [exists [[mkExpect (B "100-Continue") None []]]; split; [reflexivity|]|]; (constructor; [|constructor]); exists [B "100-Continue"]; [|exact R].
+    exists [mkExpect (B "100-Continue") None []]. split; [exists [[mkExpect (B "100-Continue") None []]]; split; [reflexivity|]|split; [|left; eexists; reflexivity]]; (constructor; [|constructor]); exists [B "100-Continue"]; [|exact R].
     split; [constructor; [exact E|constructor]|exact (send_recv _ _ _ _ R)].
   - split; [intros _; vm_compute; reflexivity|reflexivity].
   - split; [right; exists (B "a@b.example"); split; [reflexivity|exact M]|]. split; [discriminate|]. intros _ _ w E. injection E as <-. reflexivity.
@@ -567,7 +627,7 @@ Proof.
     { split; [split; [exists t2; exact T2|reflexivity]|]. exists (B "gzip"), [B "q=0.5"], (B ";q=0.5"). split; [exact N2|]. split; [|reflexivity]. apply (M_elem SEMI _ [] [] (B "q=0.5") [] []); [constructor|constructor|exists (B "q"), (B "0.5"); exact P|constructor]. }
     assert (L : forall E : bytes -> Prop, E (B "trailers") -> E (B "gzip;q=0.5") -> Send COMMA E [B "trailers"; B "gzip;q=0.5"] (B "trailers, gzip;q=0.5")).
     { intros E X Y. apply (S_some COMMA E (B "trailers") [B "gzip;q=0.5"] (B ", gzip;q=0.5") X). apply (M_elem COMMA E [] [SP] (B "gzip;q=0.5") [] []); [constructor|repeat constructor|exact Y|constructor]. }
-    exists [t1; t2]. split; [exists [[t1; t2]]; split; [reflexivity|]|]; (constructor; [|constructor]); exists [B "trailers"; B "gzip;q=0.5"]; [|exact (L _ E1 E2)].
+    exists [t1; t2]. split; [exists [[t1; t2]]; split; [reflexivity|]|split; [|left; eexists; reflexivity]]; (constructor; [|constructor]); exists [B "trailers"; B "gzip;q=0.5"]; [|exact (L _ E1 E2)].
     split; [constructor; [split; [exact T1|reflexivity]|constructor; [split; [exact T2|reflexivity]|constructor]]|exact (send_recv _ _ _ _ (L TeMember (proj1 E1) (proj1 E2)))].
   - split; [|intros _ _ X; vm_compute in X; discriminate X]. right. exists (B "x/1.0 (y)"), [Product (B "x") (Some (B "1.0")); Note (B "(y)")]. split; [reflexivity|]. split; [|split; [repeat constructor; intros []|intros _; repeat constructor]].
     assert (C : Comment (B "(y)")) by (exists [x79]; split; [apply (In_text x79 []); [apply matchb_spec; reflexivity|constructor]|reflexivity]).

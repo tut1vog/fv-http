@@ -203,7 +203,7 @@
 | `theories/HFRepr.v` | HF61、HF65–HF68：内容编码 `Applied`/`decode`、语言 `Audience`、Content-Location、Content-Length 的含义 |
 | `theories/HFValidator.v` | HF61、HF69：强弱标签 `TagsMarked`、Last-Modified `LmStrong`、整个表示的往返 `rep_arrives` |
 | `theories/HFAuth.v` | HF76、HF79：challenge、credentials 与 auth-param 的文字和唯一读法，`Challenges`、`Creds`、`AuthInfo`，含义相同 `SameChal`（[`hf-ii-d-v1.md`](hf-ii-d-v1.md)） |
-| `theories/HFAccess.v` | HF77–HF80：受保护的应用 `guarded` 与 `Challenged`，客户端的回应 `Answered`，凭据的去向 `SentAuth`，代理 `ProxyStep`，两轮往返 `auth_direct`、`auth_relay` |
+| `theories/HFAccess.v` | HF77–HF80：受保护的应用 `guarded`、`Challenged` 与认证入口 `AuthExchange`，客户端的回应 `Answered`，凭据的去向 `SentAuth`，代理 `ProxyStep`，两轮往返 `auth_direct`、`auth_relay` |
 | `theories/HFRequestFields.v` | HF71–HF73：Expect 与 100-continue `HeadAct`、From、Referer `RefererOk`、User-Agent、TE，一个请求上的全部义务 `RequestContext` |
 | `theories/HFResponseFields.v` | HF74、HF75：Allow `AllowTrue`、Location、Retry-After、Server，一个响应上的全部义务 `ResponseContext` |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |

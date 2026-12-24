@@ -182,12 +182,12 @@ Proof.
     intros pl [->| ->]; exists [mkChal tok (IParams [])]; cbn [at_origin at_proxy pl_asks]; rewrite err_values, E by tauto; exact C.
   - right. unfold AllowIs. rewrite err_values, E by tauto. change (bytes_eqb s_allow s_allow) with true. cbv iota. change (if bytes_eqb s_www_auth s_allow || bytes_eqb s_proxy_auth s_allow then [tok] else if bytes_eqb s_retry_after s_allow then [a_minute] else []) with (@nil bytes). rewrite app_nil_r.
     destruct al as [|m al].
-    + split; [split; [discriminate|cbn; tauto]|]. exists []. split; [exists [[]]; split; [reflexivity|constructor; [apply R_none; constructor|constructor]]|constructor; [exists []; constructor|constructor]].
+    + split; [split; [discriminate|cbn; tauto]|]. exists []. split; [exists [[]]; split; [reflexivity|constructor; [apply R_none; constructor|constructor]]|split; [constructor; [exists []; constructor|constructor]|left; eexists; reflexivity]].
     + cbn [allow_lines]. assert (S1 : Forall (fun x => Send COMMA (matches token) [x] x) (m :: al)).
       { eapply Forall_impl; [|exact F]. intros x X. pose proof (S_some COMMA (matches token) x [] [] X (M_nil _ _)) as R. rewrite app_nil_r in R. exact R. }
       assert (A : AllowField (m :: al) (m :: al)).
       { exists (map (fun x => [x]) (m :: al)). split; [clear; induction (m :: al) as [|x l IH]; [reflexivity|]; cbn [map concat]; rewrite IH; reflexivity|]. clear E F. induction S1 as [|x l X _ IH]; [constructor|]. cbn [map]. constructor; [exact (send_recv _ _ _ _ X)|exact IH]. }
-      split; [split; [discriminate|rewrite (allow_read _ _ A); tauto]|]. exists (m :: al). split; [exact A|]. unfold SentLines. eapply Forall_impl; [|exact S1]. intros x X. exists [x]. exact X.
+      split; [split; [discriminate|rewrite (allow_read _ _ A); tauto]|]. exists (m :: al). split; [exact A|]. split; [eapply Forall_impl; [|exact S1]; intros x X; exists [x]; exact X|]. right. eapply Forall_impl; [|exact F]. intros x X ->. apply matchb_spec in X. discriminate X.
   - left. rewrite err_values, E by tauto. reflexivity.
   - right. exists (After 60), a_minute. rewrite err_values, E by tauto. split; [reflexivity|]. apply (RA_delay true y a_minute). apply matchb_spec. reflexivity.
   - left. rewrite err_values, E by tauto. reflexivity.

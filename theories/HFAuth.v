@@ -200,39 +200,83 @@ Proof.
   - constructor; [left; exact M|]. apply Forall_app. split; [exact (params_elements snd ps qs F)|exact IH].
   - constructor; [right; right; right; exists s, sp, n, v, q; auto|]. apply Forall_app. split; [exact (params_elements snd ps qs F)|exact IH].
 Qed.
-(** One line, sent or received; and the field with all its lines. *)
-Definition LineOf (snd : bool) (l : list chal) (w : bytes) : Prop :=
-  exists es, Group snd l es /\ (if snd then Send COMMA Element es w else Recv COMMA Element es w).
+(** *** One line, and the field
+
+    [LineOf]: a line that is a list of challenges by itself.  The value of
+    a field is its lines together (§5.2), and only this value has to be a
+    list of challenges: the parameters of a challenge may go on in the
+    next line.  So a line of a field, [Members], is some elements, and
+    [Challenges] looks at all of them. *)
+Definition Members (snd : bool) (es : list bytes) (w : bytes) : Prop := if snd then Send COMMA Element es w else Recv COMMA Element es w.
+Definition LineOf (snd : bool) (l : list chal) (w : bytes) : Prop := exists es, Group snd l es /\ Members snd es w.
 (** §11.2: a sender gives each parameter name only once per challenge,
     without regard to case.  The rule speaks of challenges, not of
     credentials (HF-Q44). *)
 Definition OnceEach (l : list (bytes * bytes)) : Prop := NoDup (map (fun nv => lower (fst nv)) l).
 Definition Distinct (c : chal) : Prop := match ch_info c with I68 _ => True | IParams l => OnceEach l end.
-Definition Challenges (snd : bool) (l : list chal) (vs : list bytes) : Prop := exists ls, l = concat ls /\ Forall2 (LineOf snd) ls vs /\ (snd = true -> Forall Distinct l).
+(** Two lines, one of them blank, would make an empty member. *)
+Definition NoGaps (vs : list bytes) : Prop := (exists v, vs = [v]) \/ Forall (fun v => v <> []) vs.
+Definition Challenges (snd : bool) (l : list chal) (vs : list bytes) : Prop :=
+  exists ess, Group snd l (concat ess) /\ Forall2 (Members snd) ess vs /\ (snd = true -> Forall Distinct l /\ NoGaps vs).
 Definition read_challenges (vs : list bytes) : list chal := Datatypes.snd (read_group (list_elems vs)).
+Lemma members_received snd es w : Members snd es w -> Members false es w.
+Proof. destruct snd; [apply send_recv|auto]. Qed.
 Lemma line_elems snd l w : LineOf snd l w -> exists es, Group snd l es /\ list_elems [w] = es.
+Proof. intros (es & G & M). exists es. split; [exact G|]. apply (respaced Element es w solid_element (members_received snd es w M)). Qed.
+Lemma members_elems snd ess vs : Forall2 (Members snd) ess vs -> list_elems vs = concat ess.
 Proof.
-  intros (es & G & R). exists es. split; [exact G|]. assert (R' : Recv COMMA Element es w) by (destruct snd; [apply send_recv; exact R|exact R]).
-  apply (respaced Element es w solid_element R').
+  induction 1 as [|es w ess vs M _ IH]; [reflexivity|]. change (w :: vs) with ([w] ++ vs). rewrite HFField.elems_app, IH. cbn [concat]. f_equal.
+  apply (respaced Element es w solid_element (members_received snd es w M)).
 Qed.
 Theorem challenges_read snd l vs : Challenges snd l vs -> read_challenges vs = l.
-Proof.
-  intros (ls & -> & F & _). unfold read_challenges. assert (G : Group snd (concat ls) (list_elems vs)).
-  { induction F as [|l w ls vs L _ IH]; [constructor|]. destruct (line_elems snd l w L) as (es & G & E). change (w :: vs) with ([w] ++ vs). rewrite HFField.elems_app, E. cbn [concat]. exact (group_app snd l (concat ls) es _ G IH). }
-  rewrite (group_reads snd _ _ G). reflexivity.
-Qed.
+Proof. intros (ess & G & M & _). unfold read_challenges. rewrite (members_elems snd ess vs M), (group_reads snd l _ G). reflexivity. Qed.
 Corollary challenges_one snd snd' l l' vs : Challenges snd l vs -> Challenges snd' l' vs -> l = l'.
 Proof. intros H H'. apply challenges_read in H, H'. congruence. Qed.
 Theorem challenges_received l vs : Challenges true l vs -> Challenges false l vs.
-Proof. intros (ls & -> & F & _). exists ls. split; [reflexivity|]. split; [|discriminate]. induction F as [|l w ls vs (es & G & R) _ IH]; constructor; [exists es; split; [exact (group_received l es G)|exact (send_recv _ _ _ _ R)]|exact IH]. Qed.
+Proof.
+  intros (ess & G & M & _). exists ess. split; [exact (group_received l _ G)|]. split; [|discriminate]. clear G. induction M as [|es w ess vs H _ IH]; constructor; [exact (members_received true es w H)|exact IH].
+Qed.
+Lemma no_challenges snd : Challenges snd [] [].
+Proof. exists []. split; [constructor|]. split; [constructor|]. intros _. split; [constructor|right; constructor]. Qed.
+(** Lines that are lists by themselves are the usual case. *)
+Theorem challenges_lines snd ls vs : Forall2 (LineOf snd) ls vs -> (snd = true -> Forall Distinct (concat ls) /\ NoGaps vs) -> Challenges snd (concat ls) vs.
+Proof.
+  intros F D. assert (H : exists ess, Group snd (concat ls) (concat ess) /\ Forall2 (Members snd) ess vs).
+  { clear D. induction F as [|l w ls vs (es & G & M) _ (ess & G' & M')]; [exists []; split; constructor|]. exists (es :: ess). split; [exact (group_app snd l _ es _ G G')|constructor; assumption]. }
+  destruct H as (ess & G & M). exists ess. auto.
+Qed.
+(** What a recipient accepts depends on the members alone, not on where
+    the lines end. *)
+Theorem challenges_iff l vs : Forall (fun v => trim v = v) vs -> (Challenges false l vs <-> Group false l (list_elems vs)).
+Proof.
+  intros T. split; [intros (ess & G & M & _); rewrite (members_elems false ess vs M); exact G|]. intros G.
+  assert (H : Forall Element (list_elems vs) -> exists ess, concat ess = list_elems vs /\ Forall2 (Members false) ess vs).
+  { clear G. induction T as [|v vs Tv _ IH]; [exists []; split; constructor|]. change (v :: vs) with ([v] ++ vs). rewrite HFField.elems_app. intros F. apply Forall_app in F as [F1 F2]. destruct (IH F2) as (ess & E & M).
+    exists (list_elems [v] :: ess). split; [cbn [concat]; rewrite E; reflexivity|]. constructor; [|exact M]. apply (recv_iff COMMA Element solid_element eq_refl eq_refl _ v Tv). split; [|exact F1].
+    unfold list_elems. cbn [flat_map]. rewrite app_nil_r, qsplit_comma. reflexivity. }
+  destruct (H (group_elements false l _ G)) as (ess & E & M). exists ess. rewrite E. split; [exact G|split; [exact M|discriminate]].
+Qed.
+(** So combining lines, or taking them apart at a comma, keeps a legal
+    field legal, with the same meaning. *)
+Theorem challenges_combined l l1 a b l2 : HFField.Closed a -> trim (a ++ [COMMA; SP] ++ b) = a ++ [COMMA; SP] ++ b -> Forall (fun v => trim v = v) (l1 ++ a :: b :: l2) ->
+  (Challenges false l (l1 ++ (a ++ [COMMA; SP] ++ b) :: l2) <-> Challenges false l (l1 ++ a :: b :: l2)).
+Proof.
+  intros C T F. rewrite (challenges_iff l _ F). apply Forall_app in F as [F1 F2]. inversion F2 as [|? ? _ F3]; subst. inversion F3 as [|? ? _ F4]; subst.
+  rewrite challenges_iff by (apply Forall_app; split; [exact F1|constructor; [exact T|exact F4]]). change ((a ++ [COMMA; SP] ++ b) :: l2) with ([a ++ [COMMA; SP] ++ b] ++ l2). change (a :: b :: l2) with ([a; b] ++ l2).
+  rewrite !HFField.elems_app, (HFField.elems_join a b C). reflexivity.
+Qed.
 
 (** *** The grammar as it is written
 
     [ChalText]: the rule at the head of this file, with a list inside; in
     a list of challenges the two kinds of comma mix, and §11.6.1 calls
     the ambiguity harmless.  Every such text is a [LineOf], so it has a
-    reading, and that is the only one.  (The other way round, [LineOf]
-    also takes "a, x=1" as "a , x=1", which the rule allows: HF-Q42.) *)
+    reading, and that is the only one ([nested_read]), and a field whose
+    lines together are such a text is accepted ([field_received]).
+
+    [LineOf false] and [Challenges false] accept more: "a, x=1", where the
+    rule wants a space after the scheme.  That is a policy of recipients,
+    not the grammar of the RFC ([strict_less], HF-Q42). *)
 Inductive ChalText : chal -> bytes -> Prop :=
 | CT_bare s : matches token s -> ChalText (mkChal s (IParams [])) s
 | CT_68 s sp t : matches token s -> Spaces sp -> matches token68 t -> ChalText (mkChal s (I68 t)) (s ++ sp ++ t)
@@ -295,9 +339,24 @@ Proof.
       exists (e1 ++ es). split; [rewrite C2; rewrite <- P; exact (P2 [] (Forall_nil _))|exact (group_app false [c] l' e1 es G1 G)]. }
   destruct E as (es & P & G). exists es. split; [exact G|]. apply (recv_iff COMMA Element solid_element eq_refl eq_refl es w T). split; [exact P|exact (group_elements false l es G)].
 Qed.
+Lemma line_field l w : LineOf false l w -> Challenges false l [w].
+Proof. intros L. rewrite <- (app_nil_r l). apply (challenges_lines false [l] [w]); [constructor; [exact L|constructor]|discriminate]. Qed.
 Corollary nested_read l w : Nested l w -> trim w = w -> read_challenges [w] = l.
-Proof. intros N T. apply (challenges_read false). exists [l]. split; [cbn; rewrite app_nil_r; reflexivity|split; [constructor; [exact (nested_line l w N T)|constructor]|discriminate]]. Qed.
-
+Proof. intros N T. exact (challenges_read false l [w] (line_field l w (nested_line l w N T))). Qed.
+Lemma join_elems vs : Forall HFField.Closed vs -> list_elems [join_list vs] = list_elems vs.
+Proof.
+  induction 1 as [|a l A _ IH]; [reflexivity|]. destruct l as [|b l]; [reflexivity|]. change (join_list (a :: b :: l)) with (a ++ [COMMA; SP] ++ join_list (b :: l)).
+  rewrite (HFField.elems_join _ _ A). change (a :: b :: l) with ([a] ++ (b :: l)). change [a; join_list (b :: l)] with ([a] ++ [join_list (b :: l)]). rewrite !HFField.elems_app, IH. reflexivity.
+Qed.
+(** The rule applied to the field value, the lines together. *)
+Definition StrictField (l : list chal) (vs : list bytes) : Prop := Nested l (join_list vs).
+Theorem field_received l vs : StrictField l vs -> trim (join_list vs) = join_list vs -> Forall HFField.Closed vs -> Forall (fun v => trim v = v) vs ->
+  Challenges false l vs /\ read_challenges vs = l.
+Proof.
+  intros N T C F. assert (H : Challenges false l vs).
+  { apply (challenges_iff l vs F). rewrite <- (join_elems vs C). apply (challenges_iff l [join_list vs]); [constructor; [exact T|constructor]|exact (line_field l _ (nested_line l _ N T))]. }
+  split; [exact H|exact (challenges_read false l vs H)].
+Qed.
 (** Credentials: one value, one scheme (§11.4). *)
 Definition Creds (snd : bool) (c : chal) (w : bytes) : Prop := LineOf snd [c] w.
 Definition read_creds (vs : list bytes) : option chal :=
@@ -312,11 +371,23 @@ Proof. intros H H'. apply creds_read in H, H'. congruence. Qed.
 Definition AuthInfo (snd : bool) (l : list (bytes * bytes)) (w : bytes) : Prop :=
   exists qs, Forall2 (AuthParam snd) l qs /\ (if snd then Send COMMA Element qs w else Recv COMMA Element qs w).
 Definition read_info (vs : list bytes) : list (bytes * bytes) := map read_bad_param (list_elems vs).
-Theorem info_read snd l w : AuthInfo snd l w -> read_info [w] = l.
+Lemma info_elems snd l w : AuthInfo snd l w -> exists qs, Forall2 (AuthParam snd) l qs /\ list_elems [w] = qs.
 Proof.
-  intros (qs & F & R). assert (R' : Recv COMMA Element qs w) by (destruct snd; [apply send_recv; exact R|exact R]). unfold read_info. rewrite (proj2 (proj2 (respaced Element qs w solid_element R'))).
-  clear R R'. induction F as [|[n v] q l qs [H _] _ IH]; [reflexivity|]. cbn [map]. rewrite (proj1 (bad_white_space n v q H)), IH. reflexivity.
+  intros (qs & F & R). exists qs. split; [exact F|]. assert (R' : Recv COMMA Element qs w) by (destruct snd; [apply send_recv; exact R|exact R]). apply (respaced Element qs w solid_element R').
 Qed.
+(** The lines of one section are one list (§5.2). *)
+Definition InfoLines (snd : bool) (l : list (bytes * bytes)) (vs : list bytes) : Prop :=
+  exists ls, concat ls = l /\ Forall2 (AuthInfo snd) ls vs /\ (snd = true -> NoGaps vs).
+Theorem info_lines_read snd l vs : InfoLines snd l vs -> read_info vs = l.
+Proof.
+  intros (ls & <- & F & _). unfold read_info. induction F as [|l w ls vs I _ IH]; [reflexivity|]. change (w :: vs) with ([w] ++ vs). rewrite HFField.elems_app, map_app, IH. cbn [concat]. f_equal.
+  destruct (info_elems snd l w I) as (qs & G & E). rewrite E. clear -G. induction G as [|[n v] q l qs [H _] _ IG]; [reflexivity|]. cbn [map]. rewrite (proj1 (bad_white_space _ _ _ H)), IG. reflexivity.
+Qed.
+Corollary info_read snd l w : AuthInfo snd l w -> read_info [w] = l.
+Proof. intros I. apply (info_lines_read snd). exists [l]. split; [cbn; apply app_nil_r|]. split; [constructor; [exact I|constructor]|intros _; left; eexists; reflexivity]. Qed.
+(** Read in one line or in several, it is the same. *)
+Theorem info_combined vs : Forall HFField.Closed vs -> read_info [join_list vs] = read_info vs.
+Proof. intros C. unfold read_info. rewrite (join_elems vs C). reflexivity. Qed.
 
 (** ** Writing *)
 Definition param_ok (nv : bytes * bytes) : Prop := matches token (fst nv) /\ Quotable (snd nv).
@@ -354,12 +425,66 @@ Theorem challenges_written l : Forall chal_ok l -> LineOf true l (chal_text l) /
 Proof.
   intros F. pose proof (chals_written l F) as G. assert (L : LineOf true l (chal_text l)) by (exists (flat_map chal_elems l); split; [exact G|apply join_sends; exact (group_elements true l _ G)]).
   assert (C : Challenges true l [chal_text l]).
-  { exists [l]. split; [cbn; rewrite app_nil_r; reflexivity|]. split; [constructor; [exact L|constructor]|]. intros _. clear G L. induction F as [|[s i] l [_ H] _ IH]; constructor; [|exact IH]. destruct i as [t|ps]; [exact I|exact (proj2 H)]. }
+  { rewrite <- (app_nil_r l) at 1. apply (challenges_lines true [l] [chal_text l]); [constructor; [exact L|constructor]|]. intros _. split; [|left; eexists; reflexivity]. cbn [concat]. rewrite app_nil_r. clear G L. induction F as [|[s i] l [_ H] _ IH]; constructor; [|exact IH]. destruct i as [t|ps]; [exact I|exact (proj2 H)]. }
   split; [exact L|]. split; [exact C|exact (challenges_read true l _ C)].
 Qed.
+(** The parameters of the first challenge go on in the second line, which
+    is no list of challenges by itself. *)
+Definition over_lines : list bytes := [B "Example realm=""docs"""; B "version=1"].
+Definition over_chal : list chal := [mkChal (B "Example") (IParams [(B "realm", B "docs"); (B "version", B "1")])].
+Theorem parameters_go_on : StrictField over_chal over_lines /\ Challenges true over_chal over_lines /\ Challenges false over_chal over_lines /\
+  read_challenges over_lines = over_chal /\ read_challenges [join_list over_lines] = over_chal /\ forall snd l, ~ LineOf snd l (B "version=1").
+Proof.
+  assert (N : matches token (B "Example")) by (apply matchb_spec; vm_compute; reflexivity).
+  assert (QT : forall v, forallb (fun b => matchb pair_char [b]) v = true -> Quotable v) by (intros v H; apply Forall_forall; intros b I; rewrite forallb_forall in H; apply matchb_spec; exact (H b I)).
+  assert (P1 : AuthParam true (B "realm", B "docs") (B "realm=""docs""")) by (apply (param_written (B "realm", B "docs")); split; [apply matchb_spec; vm_compute; reflexivity|apply QT; vm_compute; reflexivity]).
+  assert (P2 : AuthParam true (B "version", B "1") (B "version=1")) by (apply (param_written (B "version", B "1")); split; [apply matchb_spec; vm_compute; reflexivity|apply QT; vm_compute; reflexivity]).
+  assert (S1 : Spaces [SP]) by (split; [discriminate|repeat constructor]).
+  assert (G : Group true over_chal ((B "Example" ++ [SP] ++ B "realm=""docs""") :: [B "version=1"] ++ [])) by (apply G_params; [exact N|exact S1|exact P1|constructor; [exact P2|constructor]|constructor]).
+  assert (C : Challenges true over_chal over_lines).
+  { exists [[B "Example realm=""docs"""]; [B "version=1"]]. split; [exact G|]. pose proof (group_elements true _ _ G) as F. inversion F as [|? ? F1 F2]; subst. inversion F2 as [|? ? F3 _]; subst. split.
+    - constructor; [pose proof (S_some COMMA Element _ [] [] F1 (M_nil _ _)) as R; rewrite app_nil_r in R; exact R|]. constructor; [pose proof (S_some COMMA Element _ [] [] F3 (M_nil _ _)) as R; rewrite app_nil_r in R; exact R|constructor].
+    - intros _. split; [|right; repeat constructor; discriminate]. constructor; [|constructor]. cbn. constructor; [intros [H|[]]; discriminate H|]. constructor; [intros []|constructor]. }
+  split.
+  { exists [B "Example realm=""docs"", version=1"]. split; [constructor; [|constructor]|].
+    - refine (CT_params (B "Example") [SP] _ [B "realm=""docs"""; B "version=1"] (B "realm=""docs"", version=1") N S1 _ _); [constructor; [exact (auth_received _ _ P1)|constructor; [exact (auth_received _ _ P2)|constructor]]|].
+      apply (R_first COMMA _ (B "realm=""docs""") [B "version=1"] (B ", version=1")); [exists (B "realm", B "docs"); exact (auth_received _ _ P1)|].
+      apply (T_elem COMMA _ [] [SP] (B "version=1") [] []); [constructor|repeat constructor|exists (B "version", B "1"); exact (auth_received _ _ P2)|constructor].
+    - pose proof (R_first COMMA (fun x => exists c, ChalText c x) (B "Example realm=""docs"", version=1") [] []) as R. rewrite app_nil_r in R. apply R; [|constructor]. eexists.
+      refine (CT_params (B "Example") [SP] _ [B "realm=""docs"""; B "version=1"] (B "realm=""docs"", version=1") N S1 (Forall2_cons _ _ (auth_received _ _ P1) (Forall2_cons _ _ (auth_received _ _ P2) (Forall2_nil _))) _).
+      apply (R_first COMMA _ (B "realm=""docs""") [B "version=1"] (B ", version=1")); [exists (B "realm", B "docs"); exact (auth_received _ _ P1)|].
+      apply (T_elem COMMA _ [] [SP] (B "version=1") [] []); [constructor|repeat constructor|exists (B "version", B "1"); exact (auth_received _ _ P2)|constructor]. }
+  split; [exact C|]. split; [exact (challenges_received _ _ C)|]. split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|].
+  intros snd l (es & H & M). assert (E : list_elems [B "version=1"] = es) by (apply (respaced Element es _ solid_element (members_received snd es _ M))).
+  assert (E' : es = [B "version=1"]) by (rewrite <- E; vm_compute; reflexivity). subst es. apply group_reads in H. vm_compute in H. discriminate H.
+Qed.
+Lemma tail_head (E : bytes -> Prop) l w : Tail COMMA E l w -> w = [] \/ exists b r, w = b :: r /\ (is_sp_htab b = true \/ b = COMMA).
+Proof.
+  assert (H : forall o u, Blank o -> exists b r, o ++ COMMA :: u = b :: r /\ (is_sp_htab b = true \/ b = COMMA)) by (intros o u [|b r Y _]; [exists COMMA, u; auto|exists b, (r ++ COMMA :: u); auto]).
+  intros [|o1 o2 k v B1 _ _|o1 o2 e k v B1 _ _ _]; [left; reflexivity|right; apply H; exact B1|right; apply H; exact B1].
+Qed.
+(** The two grammars differ: here is a line that recipients of this
+    development accept, and the RFC's rule does not give. *)
+Definition loose_line : bytes := B "Basic, realm=""x""".
+Theorem strict_less : LineOf false [mkChal (B "Basic") (IParams [(s_realm, B "x")])] loose_line /\ forall l, ~ Nested l loose_line.
+Proof.
+  split.
+  - assert (N : matches token (B "Basic")) by (apply matchb_spec; vm_compute; reflexivity).
+    assert (P : AuthParam false (s_realm, B "x") (B "realm=""x""")).
+    { apply auth_received, (param_written (s_realm, B "x")). split; [apply matchb_spec; vm_compute; reflexivity|constructor; [apply matchb_spec; vm_compute; reflexivity|constructor]]. }
+    pose proof (G_bare false (B "Basic") [(s_realm, B "x")] [B "realm=""x"""] [] [] N (Forall2_cons _ _ P (Forall2_nil _)) ltac:(discriminate) (G_nil _)) as G. eexists. split; [exact G|].
+    pose proof (group_elements false _ _ G) as F. inversion F as [|? ? F1 F2]; subst. inversion F2 as [|? ? F3 _]; subst.
+    apply (R_first COMMA Element (B "Basic") _ (B ", realm=""x""") F1). apply (T_elem COMMA Element [] [SP] (B "realm=""x""") [] []); [constructor|repeat constructor|exact F3|constructor].
+  - intros l N. pose proof (nested_read l loose_line N ltac:(vm_compute; reflexivity)) as R. assert (R' : l = [mkChal (B "Basic") (IParams [(s_realm, B "x")])]) by (rewrite <- R; vm_compute; reflexivity). clear R. subst l.
+    destruct N as (xs & F & R). inversion F as [|c x ? ? X F']; subst. inversion F'; subst. inversion X as [|s sp t|s sp ps qs w M P FP RP]; subst.
+    remember loose_line as z eqn:Z. inversion R as [k w0 T|e k w0 H T]; subst.
+    + destruct (tail_head _ _ _ T) as [Y|(b & r & Y & Z)]; [discriminate Y|]. injection Y as <- _. destruct Z as [Z|Z]; discriminate Z.
+    + destruct (spaces_blank sp P) as [_ (r & ->)]. discriminate.
+Qed.
+
 (** A name given twice is read, but no server may send it. *)
 Theorem twice_not_sent s l vs : read_challenges vs = [mkChal s (IParams l)] -> ~ OnceEach l -> forall k, ~ Challenges true k vs.
-Proof. intros R N k C. pose proof (challenges_read true k vs C) as E. rewrite R in E. subst k. destruct C as (_ & _ & _ & D). specialize (D eq_refl). inversion D; subst. exact (N H1). Qed.
+Proof. intros R N k C. pose proof (challenges_read true k vs C) as E. rewrite R in E. subst k. destruct C as (_ & _ & _ & D). destruct (D eq_refl) as [D' _]. clear D. rename D' into D. inversion D; subst. exact (N H1). Qed.
 Corollary creds_written c : chal_ok c -> Creds true c (chal_text [c]) /\ read_creds [chal_text [c]] = Some c.
 Proof. intros K. destruct (challenges_written [c] (Forall_cons _ K (Forall_nil _))) as [L _]. split; [exact L|exact (creds_read true c _ L)]. Qed.
 

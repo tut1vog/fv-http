@@ -126,7 +126,7 @@ Proof.
   - apply E_method; [|exists s; split; [exact X|exact SD]]. apply AP_plain; [intros (_ & P & _); unfold pre_ok in P; cbn in P; congruence|].
     split; [exists s; exact X|]. split; [|reflexivity]. unfold one_ctype. pose proof (refusal_values st l (req_method q) s_content_type) as Y. unfold values in Y. rewrite Y, andb_false_r. cbn. lia.
   - assert (O : forall v w, v = w -> v = Inadequate -> Lacks w -> False) by (intros v w -> -> [Y|[Y|[Y|[]]]]; discriminate Y). constructor; cbn [at_origin pl_asks pl_code]; rewrite ?refusal_values.
-    + destruct V as [[-> V]|[-> V]]; [exists l; split; [|intros _; exact FT]|exists []; split; [exists []; split; [reflexivity|split; [constructor|intros _; constructor]]|discriminate]].
+    + destruct V as [[-> V]|[-> V]]; [exists l; split; [|intros _; exact FT]|exists []; split; [apply no_challenges|discriminate]].
       change ((401 =? 401) && bytes_eqb s_www_auth s_www_auth) with true. exact (proj1 (proj2 (challenges_written l F))).
     + cbn [status refusal]. intros ->. destruct V as [[_ V]|[V _]]; [exact V|discriminate V].
     + cbn [status refusal]. intros _ Y. destruct V as [[-> _]|[_ V]]; [reflexivity|destruct (O _ _ eq_refl V Y)].
@@ -185,6 +185,51 @@ Proof.
   - eapply E_range; eassumption.
   - eapply E_reject; [exact P'| |exact D]. split; [|exact H]. destruct R as (R1 & R2 & R3 & R4). split; [exact R1|]. split; [|split; [exact R3|exact R4]].
     revert R2. unfold Holds. destruct (situation_of (status t)); cbn; tauto.
+Qed.
+
+(** *** The entry for a server that enforces its guard
+
+    [guarded] only adds answers: 401 and 403 become possible, and all that
+    was possible still is ([guard_open]).  So [Exchange (guarded g)] does
+    not say that a request without credentials is refused
+    ([guard_not_enforced]).  A server that keeps §11.4 is one whose
+    exchanges are also [Challenged]: this is the relation to use for it. *)
+Definition AuthExchange (g : guard) (L : local) (lv : level) (s : St) (q : request) (s' : St) (r : resp) : Prop :=
+  Exchange (guarded g) L lv s q s' r /\ Challenged lv at_origin g q r.
+(** Every answer to a request that lacks credentials is the challenge, and
+    the method was not applied: what changed is a side effect. *)
+Theorem auth_refused g L s q s' r : AuthExchange g L Should s q s' r -> Lacks (gd_judge g q) ->
+  status r = 401 /\ (exists c, In c (read_challenges (values s_www_auth r)) /\ gd_fits g q c) /\ exists s1 q0, Same A s s1 /\ a_side A q0 s1 s'.
+Proof.
+  intros [X C] V. pose proof (cd_asks _ _ _ _ _ C eq_refl V) as E. split; [exact E|]. split; [exact (challenge_applies _ _ _ _ _ C E)|].
+  assert (I : In (status r) not_applied) by (rewrite E; left; reflexivity). exact (exchange_not_applied (guarded g) L Should s q s' r X I).
+Qed.
+Theorem auth_forbidden g L s q s' r : AuthExchange g L Should s q s' r -> gd_judge g q = Inadequate -> status r = 403 \/ status r = 404.
+Proof. intros [_ C] V. exact (cd_refuses _ _ _ _ _ C eq_refl V). Qed.
+(** Others are answered as before; the application does not answer 401 by
+    itself, and what it says in WWW-Authenticate, if anything, is legal. *)
+Theorem auth_passes g L lv s q s' r : gd_judge g q = Open \/ gd_judge g q = Accepted -> Exchange A L lv s q s' r -> status r <> 401 -> (exists l, Challenges true l (values s_www_auth r)) ->
+  AuthExchange g L lv s q s' r.
+Proof.
+  intros V X N (l & C). split; [exact (guard_open g lv L s q s' r X)|]. assert (NL : ~ Lacks (gd_judge g q)) by (intros K; destruct V as [V|V]; rewrite V in K; cbn in K; repeat (destruct K as [K|K]; [discriminate K|]); exact K).
+  constructor; cbn [at_origin pl_code pl_asks].
+  - exists l. split; [exact C|]. intros E. destruct (N E).
+  - intros E. destruct (N E).
+  - intros _ K. destruct (NL K).
+  - intros _ K. destruct V as [V|V]; rewrite V in K; discriminate K.
+Qed.
+(** What the refusals need of a guard: its judgement does not hang on the
+    fields a server drops before it looks at the method, and for every
+    request there is a legal challenge that applies. *)
+Record GuardOk (g : guard) : Prop := mkGuardOk {
+  go_stable : forall q, gd_judge g (checked (bare q)) = gd_judge g q;
+  go_asks : forall q, Lacks (gd_judge g q) -> exists l c, Forall chal_ok l /\ In c l /\ gd_fits g q c
+}.
+Theorem auth_exists g L s q : AppOk A -> GuardOk g -> (forall k a, exists b, a_side A k a b) -> Lacks (gd_judge g q) ->
+  exists s' r, AuthExchange g (with_pre 401 L) Should s q s' r.
+Proof.
+  intros K [J G] T V. destruct (G q V) as (l & c & F & I & FT). destruct (T (bare q) s) as (s' & SD). exists s', (refusal 401 l (req_method q)).
+  apply (guard_answers g L s s' q 401 l K); [intros ->; exact I|exact F|exists c; auto|exact SD|exact (J q)|left; auto].
 Qed.
 End Guarded.
 
@@ -406,7 +451,7 @@ Theorem proxy_step_exists px g q l q1 : (exists c, In c l /\ gd_fits g q c) -> F
 Proof.
   intros FT F NK R.
   assert (V : forall st, values s_proxy_auth (proxy_refusal st l) = if st =? 407 then [chal_text l] else []) by (intros st; unfold values, proxy_refusal; cbn [rfields]; destruct (st =? 407); reflexivity).
-  assert (NO : exists l0, Challenges true l0 []) by (exists [], []; split; [reflexivity|split; [constructor|intros _; constructor]]).
+  assert (NO : exists l0, Challenges true l0 []) by (exists []; apply no_challenges).
   destruct (gd_judge g q) eqn:E.
   1, 6: destruct (consumed_ok Should px q q1 (relay_req_ok px q q1 NK R)) as [C Z]; exists (inl (consumed q1)); apply PS_forward; [exact C|auto|left; exact Z].
   4:{ exists (inr (proxy_refusal 403 l)). apply PS_refuse; [exact E|discriminate|]. constructor; cbn [at_proxy pl_asks pl_code]; rewrite ?V, ?E.
@@ -427,17 +472,60 @@ Proof. induction 1 as [|px l q q1 q2 _ [K _] _ IH]; [reflexivity|]. rewrite IH, 
 
 (** ** After the credentials were accepted (HF79, §11.6.3, §11.7.3) *)
 
+(** What stands in one section, all lines together; [None]: nothing. *)
+Definition InSection (l : option (list (bytes * bytes))) (vs : list bytes) : Prop := match l with None => vs = [] | Some l => vs <> [] /\ InfoLines true l vs end.
+Definition read_section (vs : list bytes) : option (list (bytes * bytes)) := match vs with [] => None | _ => Some (read_info vs) end.
+Lemma section_read l vs : InSection l vs -> read_section vs = l.
+Proof. destruct l as [l|]; [intros [N I]|intros ->; reflexivity]. destruct vs as [|v vs]; [congruence|]. cbn [read_section]. rewrite (info_lines_read true l _ I). reflexivity. Qed.
 (** [ps]: what the scheme of the request's credentials says of the
-    parameters; [tr]: that it explicitly allows them as a trailer. *)
-Record InfoOk (pl : place) (ps : bytes -> list (bytes * bytes) -> Prop) (tr : bytes -> bool) (q : request) (r : resp) (trailers : list field) : Prop := mkInfoOk {
-  io_field : forall w, In w (values (pl_info pl) r ++ field_values (pl_info pl) trailers) ->
-    exists k l, read_creds (field_values (pl_gives pl) (req_fields q)) = Some k /\ AuthInfo true l w /\ ps (scheme k) l;
+    parameters in the header section and of those in the trailer section.
+    They come separately: whether a scheme looks at both together is its
+    own affair ([each_alone]: it does not).  [tr]: it explicitly allows
+    them as a trailer. *)
+Definition meaning : Type := bytes -> option (list (bytes * bytes)) -> option (list (bytes * bytes)) -> Prop.
+Definition each_alone (p : bytes -> list (bytes * bytes) -> Prop) : meaning := fun s h t => (forall l, h = Some l -> p s l) /\ (forall l, t = Some l -> p s l).
+Record InfoOk (pl : place) (ps : meaning) (tr : bytes -> bool) (q : request) (r : resp) (trailers : list field) : Prop := mkInfoOk {
+  io_field : exists h t, InSection h (values (pl_info pl) r) /\ InSection t (field_values (pl_info pl) trailers) /\
+    (h <> None \/ t <> None -> exists k, read_creds (field_values (pl_gives pl) (req_fields q)) = Some k /\ ps (scheme k) h t);
   io_trailer : field_values (pl_info pl) trailers <> [] -> exists k, read_creds (field_values (pl_gives pl) (req_fields q)) = Some k /\ tr (scheme k) = true
 }.
-(** The client reads the parameters, and by the scheme it used. *)
-Theorem info_meant pl ps tr q r ts w k : InfoOk pl ps tr q r ts -> read_creds (field_values (pl_gives pl) (req_fields q)) = Some k -> In w (values (pl_info pl) r ++ field_values (pl_info pl) ts) ->
-  ps (scheme k) (read_info [w]).
-Proof. intros [H _] K I. destruct (H w I) as (k' & l & K' & A & P). rewrite K in K'. injection K' as <-. rewrite (info_read true l w A). exact P. Qed.
+(** The client reads the parameters of all lines, and by the scheme it
+    used. *)
+Theorem info_meant pl ps tr q r ts k : InfoOk pl ps tr q r ts -> read_creds (field_values (pl_gives pl) (req_fields q)) = Some k ->
+  values (pl_info pl) r <> [] \/ field_values (pl_info pl) ts <> [] -> ps (scheme k) (read_section (values (pl_info pl) r)) (read_section (field_values (pl_info pl) ts)).
+Proof.
+  intros [(h & t & H & T & M) _] K N. rewrite (section_read h _ H), (section_read t _ T). destruct M as (k' & K' & P).
+  - destruct N as [N|N]; [left; intros ->; exact (N H)|right; intros ->; exact (N T)].
+  - rewrite K in K'. injection K' as <-. exact P.
+Qed.
+(** A scheme that wants "a" and "b" together: two lines have them, and
+    neither line does alone; and one that wants only one of the two is not
+    content with two lines that each have one. *)
+Definition has (n : bytes) (l : list (bytes * bytes)) : Prop := param_of n l <> None.
+Definition both : bytes -> list (bytes * bytes) -> Prop := fun _ l => has (B "a") l /\ has (B "b") l.
+Definition single : bytes -> list (bytes * bytes) -> Prop := fun _ l => ~ (has (B "a") l /\ has (B "b") l).
+Theorem info_over_lines pl tr q k : pl = at_origin \/ pl = at_proxy -> read_creds (field_values (pl_gives pl) (req_fields q)) = Some k ->
+  let la := [(B "a", B "1")] in let lb := [(B "b", B "2")] in let r := mkResp 200 [(pl_info pl, B "a=1"); (pl_info pl, B "b=2")] [] in
+  AuthInfo true la (B "a=1") /\ AuthInfo true lb (B "b=2") /\ InfoOk pl (each_alone both) tr q r [] /\ (forall s, ~ both s la /\ ~ both s lb) /\
+  ~ InfoOk pl (each_alone single) tr q r [] /\ forall s, single s la /\ single s lb.
+Proof.
+  intros P K la lb r.
+  assert (W : forall n v, matches token n -> forallb (fun b => matchb pair_char [b]) v = true -> AuthInfo true [(n, v)] (param_text (n, v))).
+  { intros n v N V. assert (O : param_ok (n, v)) by (split; [exact N|apply Forall_forall; intros b I; rewrite forallb_forall in V; apply matchb_spec; exact (V b I)]).
+    pose proof (param_written _ O) as A. exists [param_text (n, v)]. split; [constructor; [exact A|constructor]|].
+    assert (E : Element (param_text (n, v))) by (right; right; left; exists n, v; exact (proj1 A)). pose proof (S_some COMMA Element _ [] [] E (M_nil _ _)) as R. rewrite app_nil_r in R. exact R. }
+  assert (A : AuthInfo true la (B "a=1")) by (apply (W (B "a") (B "1")); [apply matchb_spec; vm_compute; reflexivity|vm_compute; reflexivity]).
+  assert (C : AuthInfo true lb (B "b=2")) by (apply (W (B "b") (B "2")); [apply matchb_spec; vm_compute; reflexivity|vm_compute; reflexivity]).
+  assert (V : values (pl_info pl) r = [B "a=1"; B "b=2"]) by (destruct P as [->| ->]; reflexivity).
+  assert (S1 : InSection (Some (la ++ lb)) (values (pl_info pl) r)).
+  { rewrite V. split; [discriminate|]. exists [la; lb]. split; [reflexivity|]. split; [constructor; [exact A|constructor; [exact C|constructor]]|]. intros _. right. repeat constructor; discriminate. }
+  assert (N : forall (x : bytes * bytes), Some (snd x) <> None) by (intros x H; discriminate H).
+  split; [exact A|]. split; [exact C|]. split.
+  { split; [|intros H; destruct (H eq_refl)]. exists (Some (la ++ lb)), None. split; [exact S1|]. split; [reflexivity|]. intros _. exists k. split; [exact K|]. split; [|discriminate]. intros l E. injection E as <-. split; vm_compute; discriminate. }
+  split; [intros s; split; intros [H1 H2]; [apply H2|apply H1]; vm_compute; reflexivity|]. split.
+  - intros I. pose proof (info_meant _ _ _ _ _ _ k I K) as M. rewrite V in M. destruct (M ltac:(left; discriminate)) as [M' _]. specialize (M' _ eq_refl). apply M'. split; vm_compute; discriminate.
+  - intros s. split; intros [H1 H2]; [apply H2|apply H1]; vm_compute; reflexivity.
+Qed.
 (** The rule for the trailer section is that of [HFField.std]: the
     fields are allowed there if the scheme says so. *)
 Theorem info_trailer pl ps tr q r ts k : pl = at_origin \/ pl = at_proxy -> InfoOk pl ps tr q r ts -> read_creds (field_values (pl_gives pl) (req_fields q)) = Some k ->
@@ -576,6 +664,18 @@ Definition door_q : request := mkRequest s_GET [x2f] (1, 1) [(s_Host, [x68])] []
 Definition door_c : client := mkClient true (fun _ _ => false) (fun _ => false).
 Lemma door_q_ok : ClientReq Should door_c door_q.
 Proof. split; [vm_compute; reflexivity|]. split; [intros _ _ X; destruct (X eq_refl)|]. split; [discriminate|]. split; [discriminate|]. left. reflexivity. Qed.
+Theorem door_guard : GuardOk door.
+Proof. constructor; [intros q; unfold checked; replace (field_values s_authorization (req_fields q)) with (field_values s_authorization (req_fields (bare q))) by (apply bare_keeps; intros I; cbn in I; repeat (destruct I as [I|I]; [discriminate I|]); exact I); destruct (is_m s_HEAD_c (bare q)); cbn [door gd_judge as_get req_fields]; rewrite ?bare_keeps by (intros I; cbn in I; repeat (destruct I as [I|I]; [discriminate I|]); exact I); reflexivity|intros q V; exists [ask_c], ask_c; split; [constructor; [exact ask_ok|constructor]|split; [left; reflexivity|reflexivity]]]. Qed.
+(** Without [Challenged], the guarded application may let a request in. *)
+Theorem guard_not_enforced L : exists s' r, Exchange (guarded toy door) (with_pre 200 L) Should toy_s door_q s' r /\ Lacks (gd_judge door door_q) /\ status r <> 401 /\ ~ AuthExchange toy door (with_pre 200 L) Should toy_s door_q s' r.
+Proof.
+  assert (V : Lacks (gd_judge door door_q)) by (left; reflexivity).
+  destruct (exchange_nonempty toy (with_pre 200 L) toy_s door_q toy_ok ltac:(intros H; discriminate H) toy_side) as (s' & r & X).
+  assert (N : status r <> 401).
+  { intros E. set (o := mkGuard (fun _ => Open) (fun _ _ => True)). pose proof (only_unauthenticated toy o (with_pre 200 L) Should toy_s door_q s' r ltac:(intros s0 q0 [H|[H _]]; discriminate H) eq_refl (guard_open toy o _ _ _ _ _ _ X) E) as K.
+    cbn in K. repeat (destruct K as [K|K]; [discriminate K|]). exact K. }
+  exists s', r. split; [exact (guard_open toy door _ _ _ _ _ _ X)|]. split; [exact V|]. split; [exact N|]. intros A. exact (N (proj1 (auth_refused toy door _ _ _ _ _ A V))).
+Qed.
 Theorem door_opens L p rp p' rp' : exists s1 r seen f q' n ls s3 r' seen',
   DirectVia (guarded toy door) (with_pre 401 L) Should door_c p rp toy_s door_q door_q [] s1 r seen /\ Final seen f /\ Challenged Should at_origin door door_q r /\
   Answered Should at_origin keys f door_q q' ask_c key_c /\
