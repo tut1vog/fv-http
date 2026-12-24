@@ -1,10 +1,10 @@
-# HTTP 标准安全性 HS-IV-D（HS156–HS162）：把单次交换的客户端字节接进发送方位置
+# HTTP 标准安全性 HS-IV-D（HS156–HS164）：把单次交换的客户端字节接进发送方位置
 
 HS 从 HS-IV-C3-C 之后进入等待：协议语义（HF）与安全定义（SD-II）都在动，HS 不再自行给缺失的语义写替代读法。本轮按「有限恢复、范围只做单次交换」的指示做一件事——**把协议线描述一次客户端写入的那种方式，当作 HS 的发送方类，并在它上面证明 HS 的目标性质**——另外核对 HF-III-A（PR #649）实际交付了什么，逐条更新 HS-D1 到 HS-D6。
 
 本轮**没有**扩展执行模型（仍是 HS 自己的 `HSMain.gexec`），**没有**触碰多请求、持久连接、Expect 时序与代理。评审期间 #649 合入了 main（合并提交 `56d564c7`），于是本轮直接导入 `HFOctets`，发送方类用协议线自己的定义写成，不再留两份同文本的定义。
 
-Rocq 改动：新增 `theories/HSOct.v`（16 条结果）。HS 十八个文件<!-- hs-count: HSBridge HSConn HSCons HSDomain HSExec HSHead HSKeep HSLife HSMain HSObl HSObs HSOct HSProto HSRecv HSRel HSResp HSSend HSSpec = 540 -->共有 540 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改。
+Rocq 改动：新增 `theories/HSOct.v`（17 条结果）。HS 十八个文件<!-- hs-count: HSBridge HSConn HSCons HSDomain HSExec HSHead HSKeep HSLife HSMain HSObl HSObs HSOct HSProto HSRecv HSRel HSResp HSSend HSSpec = 541 -->共有 541 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改。
 
 ## 0. 四问答复
 
@@ -15,7 +15,7 @@ Rocq 改动：新增 `theories/HSOct.v`（16 条结果）。HS 十八个文件<!
 缺的仍然不是 HS 能自己补的条件。本轮把 HS-D1 到 HS-D6 按 #649 的实际交付物重新登记（第 3 节）：发送侧的字节描述**已经可用**，连接生命周期（多请求、复用、Expect 时序、代理）**仍然没有**。
 
 **问三：是否已经形式化证明？**
-是。`scripts/check-hs.sh` 逐条检查 540 条结果都闭合在全局上下文中（无公理、无 `Admitted`），并核对 HS 导入闭包里的 231 个模块都在 `origin/main`。
+是。`scripts/check-hs.sh` 逐条检查 541 条结果都闭合在全局上下文中（无公理、无 `Admitted`），并核对 HS 导入闭包里的 231 个模块都在 `origin/main`。
 
 **问四：原始命题是否已经回答？**
 没有。`∀τ∈𝓔_HTTP, ¬ChainSmuggling(π(τ))` 仍然只在已写出的域上成立。本轮正式 RFC 语义覆盖的范围增长很小：发送方一侧的**刻画方式**换成了协议线的那一种，接收方一侧与执行模型都没有变。
@@ -41,8 +41,11 @@ Definition OctetSender (u : bytes) : Prop := exists q c, ReqOctets strict u q c.
 | HS161 | `hs_octet_boundary` | 把 NO 背后的两条载体性质（`HopSI` 与 `Exclusive`）单独陈述出来 | `HSMain.gpi_boundary` |
 | HS162 | `octet_one_cut` | 该类是前缀自由的：同一条流上它的两条消息不会在不同位置结束 | `Ambiguity.req_unique` ＋ `app_inv_tail` |
 | HS163 | `sends_octets_req_octets`、`octet_sender_sends` | `SendsOctets` 与 `HFOctets.ReqOctets` 是同一句话 | 两边文本相同，按定义展开即得 |
+| HS164 | `octets_not_spec_sends` | `u10` 在 `OctetSender` 里而不在 `HSSpec.SpecSends` 里：字节类**不**包含在规范发送方域里（HS-F76） | `HSSpec.spec_sends_covered` ＋ `octets_not_h1v2`，不需要语法反演 |
 
-两点要讲清楚，免得被读成更强的结论：
+量化范围先说清楚（HS-F77）。被接过来的 `OctetSender` 是关于**一次**请求写入的条件：那串字节，在任意后缀下。`GCompliant` 再要求 `Forall OctetSender (gx_ws t k)`，所以目标定理覆盖的是**由这类写入组成的任意有限列表**（非空见证 `t_oct` 用的就是两条报文），量化范围并不比 HS 旧的那些域窄。没有覆盖的是**连接**那一层：一条连接上多次交换的应答、持久连接的生命周期、哪条响应属于哪条请求。三句话的分工是：HF 接入的层次是单次请求写入的字节语义；HS 的安全定理覆盖这类写入组成的有限列表；HF 的多次交换、持久连接生命周期与响应归属尚未接入。
+
+另外两点，免得被读成更强的结论：
 
 - **这不是「HF 的客户端都不会走私」。** 被接过来的只有发送方一侧的刻画方式。执行模型仍是 HS 的 `gexec`（一串写、一个后端、一个 fuel），接收方条件仍是 `ReaderCompliant`。HF 的 `Trip`、`Answers`、`Compliant` 没有出现在证明里。
 - **HS159 与 HS160 合起来说明两个发送方类不可比**，所以 H1-v2 上的 NO 定理对 `OctetSender` 不成立、反之亦然。这不是坏消息，但也不是进展：它只是说明这两个域各自需要自己的 NO 定理，而两条都已经有了。`OctetSender` 比 H1-v2 多出 HTTP/1.0 一类消息，少掉严格读方拒绝的编码扩展一类消息。
@@ -70,9 +73,18 @@ Definition OctetSender (u : bytes) : Prop := exists q c, ReqOctets strict u q c.
 | HS-D3 | §9.3 的正式语义（读完内容或关闭、复用前读完响应） | 仍然没有可引用的定义。`HFDuplex.trip_reuse` 只讲一次交换之后能否复用，不是连接生命周期的义务 | 评审说「部分具备」，核对后 HS 这边仍登记为**不可引用**：HS 需要的是跨多次交换的条件，#649 给的是单次交换的 |
 | HS-D4 | 响应决策的规范语义 | 方法、状态码、条件已在 main；`HFAssoc.Answers` 给出请求与响应的关联 | 有可复用基础，HS 本轮未用（HS 的响应事件仍是抽象的） |
 | HS-D5 | 带响应字节的执行语义 | 单次交换具备（`HFDuplex.Trip` 两个方向都是字节），完整连接没有 | 从「没有」改为「单次交换具备、未接入」。`npi` 的响应盲区（`HSBridge.npi_response_blind`）仍在 |
-| HS-D6 | 请求方向写方类的对应 | **发送侧已建立**：`HSOct.xw_octets` 把 HS 的严格写方类放进 `OctetSender`，`HSOct.octet_one_cut` 给出前缀自由 | 从「未建立」改为「发送侧已建立，接收侧未建立」 |
+| HS-D6 | 请求方向写方类的对应 | **部分建立**，按 HS-F75 拆成四条分别登记（下表） | 不整体关闭 |
 
-HS-D6 只在**一个方向**上成立，这点必须写明：HS 的写方类 ⊆ `OctetSender`，**反过来不成立也没有证**——从一次严格读回反推出 HS 的结构化发送方描述（`SpecSends`）需要一个语法反演引理，HS 目前没有，本轮也没有做。所以不能说「HF 的客户端写入都落在 HS 的发送方域里」。
+HS-F75：本轮实际证明的对应与原先登记的对象不是同一个发送方类（原先写的是 `SpecSends` ⇄ SD-II 的 `qw_ok_ctl`），所以拆开登记：
+
+| 编号 | 对应关系 | 状态 |
+| --- | --- | --- |
+| HS-D6a | `HSSend.xw_ok` ⇒ `OctetSender`（`HSOct.xw_octets`，配合 `HSOct.octet_one_cut` 的前缀自由） | **已证** |
+| HS-D6b | `OctetSender` 与 `HSSpec.SpecSends` | **部分可判定**：`OctetSender ⊄ SpecSends` 已证（`HSOct.octets_not_spec_sends`），反方向 OPEN（需要语法反演，HS-O26） |
+| HS-D6c | SD-II 的 `ReqFwdDev.qw_ok_ctl` 与 HF 的发送方类 | **OPEN**。`H1Joint.H1Exec` 要的正是 `Forall qw_ok_ctl (h_ws u)`，而 HS 的 `xw_ok` 用的是 OWS 层的字段条件与 trim 后的分帧条件，两者没有对应 |
+| HS-D6d | HF 实际执行里的客户端写入与 HS 的发送方类 | **尚未正式接入**：`HFDuplex.Trip` 的 `t_sent` 字段已经是 `ReqOctets strict u q c`，可以直接提取，但本轮没有从任何执行记录里提取过 |
+
+所以不能说「HF 的客户端写入都落在 HS 的发送方域里」，也不能说原 HS-D6 已经关闭。
 
 ## 4. SD-II 的 `h1_live` 与 `hx_wf` 盘点
 
@@ -81,22 +93,26 @@ HS-D6 只在**一个方向**上成立，这点必须写明：HS 的写方类 ⊆
 - `SIChk.hx_wf : H1Joint.H1Exec u -> SrcWF (H1Joint.hxe u chk)`
 - `SHAuth.h1_live : H1Joint.H1Exec u -> R3int … -> R3dec_live …`
 
-它们是 SD-II **自己那个 H1 联合执行模型**的性质。HS 要用，先得把 `HSMain.gexec` 的执行映射进 `H1Joint.H1Exec`，那个映射不存在，本轮也没有建。所以本轮**没有引用**这两条，只做登记。SD-II-J 的 `sh1_h1` 同样只用于规划：按协调者的说明，正式引用要等 #652 完成 SDII-F60–F64 并合入 main。
+它们是 SD-II **自己那个 H1 联合执行模型**的性质。HS 要用，先得把 `HSMain.gexec` 的执行映射进 `H1Joint.H1Exec`，那个映射不存在，本轮也没有建。所以本轮**没有引用**这两条，只做登记。
+
+SD-II-J（#652）已经合入 main（`e45698db`），`SJJoint.sh1_h1` 现在**可以正式引用**，引用时要连同它的适用域一起写：两个组件、一跳、步骤为恒等（`P1 g d rn`，`g`、`d`、`rn` 任意）；后端用 RFC 配置读取并按读取次序逐个回答；视图执行为 `hxe u chk`，`chk` 任意，每个读取都记为 used；一条连接，没有改写、多跳、乱序回答，也不涉及 HTTP/2。它同样以 `H1Joint.H1Exec` 为前提，所以对 HS 的门槛还是 `qw_ok_ctl`（HS-D6c）。本轮没有引用它。
 
 ## 5. 本轮没有做的事
 
 - 没有把 HF 的 `Trip`／`Compliant` 当作 HS 的执行模型，也没有从它们推出 HS 的观察；
-- 没有做 `Req strict` 到 `SpecSends` 的语法反演；
+- 没有做 `Req strict` 到 `SpecSends` 的语法反演（`SpecSends ⊆ OctetSender` 因此仍 OPEN，HS-O26；反向不需要它，见 HS164）；
 - 没有碰多请求、流水线、持久连接、Expect 时序、代理；
 - 没有改动任何冻结定义，没有新建辅助模型；
 - 没有启动 HS163 以后的工作。
 
 ## 6. 未解决问题登记
 
-- **HS-O23**：`OctetSender` 与 `HSSpec.SpecSends` 的关系两个方向都没有结论。`SpecSends` 的读回用的是 `p_tc`（比 `strict` 宽），所以连包含方向都不能照搬。
-- **HS-O24**：`hs_octet_no` 的接收方条件仍是 `ReaderCompliant`（每次接受都是一次 `Allowed` 接受），不是 HF 的 `ServerSays`。两者没有比较过。
-- **HS-O25**：`octet_one_cut` 是「同一条流上」的前缀自由，它不蕴含连接层的任何东西；多次交换之间的边界仍然没有定义。
-- ~~**HS-O26**：`SendsOctets` 与 `HFOctets.ReqOctets` 是两份同文本的定义。~~ **已关闭**：#649 合入 main 后本文件直接导入 `HFOctets`，`OctetSender` 用 `ReqOctets` 写成，`sends_octets_req_octets`（HS163）给出两种写法的等价。
+编号接着上一轮的 HS-O22 往下排（HS-F78：HS-O23–HS-O25 在之前的轮次里已经有确定含义，不再重复使用）。
+
+- **HS-O26**：`SpecSends ⊆ OctetSender` 没有结论。反向已经有了（`HSOct.octets_not_spec_sends`，HS164）；这一向要么做 `Req strict` 到结构化描述的语法反演，要么另找路径——`SpecSends` 的读回用的是 `p_tc`（比 `strict` 宽），所以不能照搬既有的读回定理。
+- **HS-O27**：`hs_octet_no` 的接收方条件仍是 `ReaderCompliant`（每次接受都是一次 `Allowed` 接受），不是 HF 的 `HFServerRead.ServerSays`。两者没有比较过。
+- **HS-O28**：`octet_one_cut` 是「同一条流上」的前缀自由，它不蕴含连接层的任何东西；多次交换之间的边界仍然没有定义。
+- ~~**HS-O29**：`SendsOctets` 与 `HFOctets.ReqOctets` 是两份同文本的定义。~~ **已关闭**：#649 合入 main 后本文件直接导入 `HFOctets`，`OctetSender` 用 `ReqOctets` 写成，`sends_octets_req_octets`（HS163）给出两种写法的等价。
 
 ## 7. 复现
 
@@ -105,7 +121,7 @@ nix develop --command bash -c 'dune build theories/HSOct.vo'
 nix develop --command bash -c 'scripts/check-hs.sh'
 ```
 
-`check-hs.sh` 会检查：HS 十八个文件无 `Admitted`、无公理声明，导入白名单，导入闭包与 `origin/main` 的差异，540 条结果逐条 `Print Assumptions`，以及 SD 1.0／HS-Proto v1.0 冻结文本未改。
+`check-hs.sh` 会检查：HS 十八个文件无 `Admitted`、无公理声明，导入白名单，导入闭包与 `origin/main` 的差异，541 条结果逐条 `Print Assumptions`，以及 SD 1.0／HS-Proto v1.0 冻结文本未改。
 
 ## 8. 关于 RFC 条文
 

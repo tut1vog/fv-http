@@ -1,4 +1,4 @@
-(** * HS156-HS162 (file HSOct): the sender class described by octets
+(** * HS156-HS164 (file HSOct): the sender class described by octets
 
     Up to here every HS sender class is a class of writes: a record
     ([ReqFwd.qwrite], [HSSend.xwrite]) with a serialiser, or the byte
@@ -42,12 +42,24 @@
       results in.
     - [octet_one_cut] (HS162): the class is prefix-free, which is the
       octet-level form of "one exchange ends in one place".
+    - [octets_not_spec_sends] (HS164): one side of the comparison with
+      [HSSpec.SpecSends] needs no syntactic inversion: [spec_sends_covered]
+      sends every [SpecSends] message to an H1-v2 write, and [u10] is the
+      bytes of none, so the octet class is not inside [SpecSends].  The
+      other direction is still open.
 
-    What this file does *not* do: it says nothing about several messages on
-    one connection, about persistent connections, about Expect timing or
-    about proxies, and it does not derive [OctetSender] from any protocol
-    execution relation.  The execution model is still HS's own
-    [HSMain.gexec]; only the sender class is borrowed. *)
+    What is quantified over what (HS-F77).  The class [OctetSender] is a
+    statement about *one* request write: those octets, under any suffix.
+    [GCompliant] then asks [Forall OctetSender (gx_ws t k)], so the NO
+    theorem covers every finite list of such writes, and the witness
+    [t_oct] uses two messages: the quantification is not narrower than the
+    older HS domains'.  What is not covered is the *connection*: several
+    exchanges answered on one connection, persistent-connection lifetime,
+    and which response belongs to which request.  The execution model is
+    still HS's own [HSMain.gexec]; only the description of one write is
+    borrowed, and [OctetSender] is not derived from any protocol execution
+    relation here.  This file also says nothing about Expect timing or
+    proxies. *)
 
 
 From Stdlib Require Import List Bool Arith Lia.
@@ -185,4 +197,18 @@ Proof.
   pose proof (H z) as H1. pose proof (H' z') as H2. rewrite <- E in H2.
   destruct (req_unique strict strict _ _ _ _ _ _ _ H1 H2) as [_ Ez].
   subst z'. split; [exact (app_inv_tail _ _ _ E)|reflexivity].
+Qed.
+
+(** ** One side of the comparison with the specification sender (HS164)
+
+    [HSSpec.spec_sends_covered] says every [SpecSends] message is the bytes
+    of an H1-v2 write, and [octets_not_h1v2] gives an octet-sender message
+    that is the bytes of none.  So one direction of the comparison needs no
+    syntactic inversion at all; the other direction stays open. *)
+
+Theorem octets_not_spec_sends : OctetSender u10 /\ ~ SpecSends u10.
+Proof.
+  split; [exact (proj1 octets_not_h1v2)|].
+  intros HS. destruct (spec_sends_covered u10 HS) as (w & Hw & E).
+  exact (proj2 octets_not_h1v2 w Hw E).
 Qed.
