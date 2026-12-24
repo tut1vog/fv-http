@@ -1,0 +1,121 @@
+{
+ "schema": "sd-ii-e-soundness/1",
+ "round": "SD-II-E",
+ "date": "2026-12-24",
+ "note": "SD241–SD250：SD 1.0 违反的独立安全意义。一人判断，没有第二人复核；见证的后端是字节上的抽象函数，没有在任何实现或真实环境中复现。SDII-F25：三项保证都在内容观察层面（Refine.obs），不是事件来源保证。",
+ "violation": "SCPair.SD10",
+ "observation": "HSDomain.pi",
+ "guarantees": [
+  {
+   "id": "OriginSafe",
+   "definition": "SSOrigin.OriginSafe",
+   "level": "content"
+  },
+  {
+   "id": "UniqueSafe",
+   "definition": "SSOrigin.UniqueSafe",
+   "level": "content"
+  },
+  {
+   "id": "IsoSafe",
+   "definition": "SSOrigin.IsoSafe",
+   "theorems": [
+    "SSOrigin.iso_pairx",
+    "SSOrigin.iso_origin",
+    "SSOrigin.iso_unique"
+   ],
+   "level": "content"
+  }
+ ],
+ "condition": {
+  "id": "ConsHonest",
+  "definition": "SSOrigin.ConsHonest",
+  "theorems": [
+   "SSOrigin.faithful_cons",
+   "SSOrigin.cons_needed",
+   "SSOrigin.greedy_cons",
+   "SSOrigin.greedy_not_faithful",
+   "SSOrigin.cons_nontrivial"
+  ],
+  "necessary": false,
+  "nontrivial": "SSOrigin.cons_nontrivial"
+ },
+ "readings": [
+  {
+   "reading": "DAExternal.Hidden",
+   "task": "SD243",
+   "unconditional": "REFUTED",
+   "witness": "SSOrigin.hidden_safe",
+   "conditional": "HOLDS",
+   "theorems": [
+    "SSOrigin.cons_violation"
+   ]
+  },
+  {
+   "reading": "DAExternal.Overread",
+   "task": "SD244",
+   "unconditional": "REFUTED",
+   "witness": "SSOrigin.overread_safe",
+   "conditional": "HOLDS",
+   "theorems": [
+    "SSOrigin.cons_violation"
+   ]
+  },
+  {
+   "reading": "DAExternal.DupRead",
+   "task": "SD245",
+   "unconditional": "REFUTED",
+   "witness": "SSOrigin.dupread_safe",
+   "conditional": "HOLDS",
+   "theorems": [
+    "SSOrigin.cons_violation"
+   ]
+  }
+ ],
+ "propositions": [
+  {
+   "id": "A",
+   "statement": "ConsHonest ∧ Forall W ws ∧ ¬SD10 ⇒ ¬IsoSafe（单向）",
+   "status": "CONDITIONAL",
+   "condition": "ConsHonest",
+   "theorems": [
+    "SSOrigin.cons_sound",
+    "SSOrigin.cons_violation",
+    "SSOrigin.hidden_safe",
+    "SSOrigin.overread_safe",
+    "SSOrigin.dupread_safe",
+    "SSOrigin.cons_nontrivial"
+   ]
+  },
+  {
+   "id": "B",
+   "statement": "FaithfulObservation ∧ ¬SD10(Obs e) ⇒ ¬IsoSafe",
+   "status": "OPEN",
+   "theorems": [
+    "SSOrigin.overread_safe",
+    "HSObs.keep_yes_observation_artifact"
+   ],
+   "note": "两个结果分别说明消费与处理的差别、观察映射的影响，没有在同一执行域建立对应（SDII-F27）"
+  },
+  {
+   "id": "C",
+   "statement": "∃e, IsoSafe ∧ SD10 ∧ ¬R1Exact",
+   "status": "HOLDS",
+   "theorems": [
+    "SSOrigin.early_stop",
+    "SSOrigin.cons_r1exact",
+    "H1Exact.pi_r1exact"
+   ]
+  }
+ ],
+ "ruling": {
+  "proposal": "RESTRICT_SPLIT",
+  "status": "ACCEPTED",
+  "note": "SD250 已批准：保留 SD 1.0 冻结定义，限制其安全解释，拆分组成性质；R1Exact 降为协议正确性候选；ConsHonest 为充分条件候选；IsoSafe 为内容完整性候选"
+ },
+ "next": {
+  "round": "SD-II-F",
+  "origin": "基于处理事件身份的来源保证（命题 D）",
+  "authorization": "有效授权保证与 Gated、GatedSel 的比较（命题 E）"
+ }
+}
