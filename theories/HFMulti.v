@@ -534,3 +534,101 @@ Proof.
   destruct (req_one_cut _ _ _ _ _ _ _ _ _ Rq' Rs) as [Er _].
   exists u, ui, y, r, cl, c'. do 4 (split; [assumption|]). rewrite <- Er in Ex. rewrite (app_assoc ui r) in Ex. apply app_inv_tail in Ex. exact Ex.
 Qed.
+
+(** ** Where each group is in what the server wrote (HF-F71, HF-F72)
+
+    [s_left] is what is still to be written of the last group decided on:
+    what is out is the texts of the groups before it, and then a beginning
+    of its text. *)
+Definition Out (s : sconn) : Prop :=
+  s_left s = [] \/ exists n sd v x a ws h, s_done s = S n /\ s_said s = sd ++ [ws] /\ Replies (firstn n (s_log s)) sd v CKeep /\
+    nth_error (s_log s) n = Some a /\ Replied a ws (x ++ s_left s) h /\ s_out s = v ++ x.
+Lemma firstn_snoc_le {A : Type} n (l : list A) a : n <= length l -> firstn n (l ++ [a]) = firstn n l.
+Proof. intros L. rewrite firstn_app. replace (n - length l) with 0 by lia. rewrite app_nil_r. reflexivity. Qed.
+Lemma out_step c s s' : SInv c s -> Out s -> SStep c s s' -> Out s'.
+Proof.
+  intros I O H. pose proof (si_done _ _ I) as D. destruct (si_said _ _ I) as (k & P & K).
+  destruct H as [y E G|e E Ne|a m z b Ow R En|m z Ow R|a ws w k0 cl Ow L N Rp T Cc Cd To Sa|a ws w Ow L N Ls Rp Sw|v u L Ow|G|G];
+    unfold Out in *; cbn [s_all s_in s_end s_log s_mode s_due s_done s_said s_out s_left s_write]; try exact O.
+  - destruct O as [O|(n & sd & v & x & a0 & ws & h & Dn & Sd & Rr & Na & Ra & So)]; [left; exact O|right].
+    exists n, sd, v, x, a0, ws, h. split; [exact Dn|]. split; [exact Sd|]. rewrite firstn_snoc_le by lia. split; [exact Rr|].
+    split; [rewrite nth_error_app1 by (apply nth_error_Some; congruence); exact Na|]. split; [exact Ra|exact So].
+  - right. rewrite L, app_nil_r in P. rewrite (K Ow) in P. exists (s_done s), (s_said s), (s_out s), [], a, ws, k0. split; [reflexivity|split; [reflexivity|split; [exact P|split; [exact N|split; [exact Rp|symmetry; apply app_nil_r]]]]].
+  - right. rewrite L, app_nil_r in P. rewrite (K Ow) in P. exists (s_done s), (s_said s), (s_out s), [], a, ws, CTunnel. split; [reflexivity|split; [reflexivity|split; [exact P|split; [exact N|split; [exact Rp|symmetry; apply app_nil_r]]]]].
+  - destruct O as [O|(n & sd & v0 & x & a0 & ws & h & Dn & Sd & Rr & Na & Ra & So)].
+    + rewrite O in L. symmetry in L. apply app_eq_nil in L as [-> ->]. left. reflexivity.
+    + right. exists n, sd, v0, (x ++ v), a0, ws, h. split; [exact Dn|]. split; [exact Sd|]. split; [exact Rr|]. split; [exact Na|].
+      rewrite L in Ra. rewrite <- app_assoc. split; [exact Ra|]. rewrite So, app_assoc. reflexivity.
+Qed.
+Lemma run_out c s : SRun c sfresh s -> SInv c s /\ Out s.
+Proof.
+  induction 1 as [|s1 s2 _ [I O] H]; [split; [apply fresh_inv|left; reflexivity]|]. split; [exact (step_inv _ _ _ I H)|exact (out_step _ _ _ I O H)].
+Qed.
+
+Lemma replies_split l rs v k i : Replies l rs v k -> i < length rs ->
+  exists v0 w v1 a ws h, v = v0 ++ w ++ v1 /\ Replies (firstn i l) (firstn i rs) v0 CKeep /\ nth_error l i = Some a /\ nth_error rs i = Some ws /\ Replied a ws w h.
+Proof.
+  induction 1 as [|l rs v a ws w k R IH Rp]; intros L; [cbn in L; lia|]. pose proof (replies_length _ _ _ _ R) as Lr. rewrite length_app in L. cbn in L.
+  destruct (Nat.lt_ge_cases i (length rs)) as [Li|Li].
+  - destruct (IH Li) as (v0 & w0 & v1 & a0 & ws0 & h & E & R0 & Na & Nw & Rp0). exists v0, w0, (v1 ++ w), a0, ws0, h.
+    split; [rewrite E, !app_assoc; reflexivity|]. rewrite !firstn_snoc_le by lia. split; [exact R0|].
+    split; [rewrite nth_error_app1 by lia; exact Na|]. split; [rewrite nth_error_app1 by lia; exact Nw|exact Rp0].
+  - assert (Ei : i = length rs) by lia. subst i. exists v, w, [], a, ws, k. split; [rewrite app_nil_r; reflexivity|].
+    rewrite !firstn_snoc_le by lia. rewrite Lr at 1. rewrite !firstn_all. split; [exact R|].
+    split; [rewrite nth_error_app2, Lr, Nat.sub_diag by lia; reflexivity|]. split; [rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity|exact Rp].
+Qed.
+
+(** A written group is in what is out, right after the groups before it:
+    the octets the server actually wrote for the [i]-th entry. *)
+Theorem written_out c s i : SRun c sfresh s -> Written s i ->
+  exists v0 w t a ws h, s_out s = v0 ++ w ++ t /\ Replies (firstn i (s_log s)) (firstn i (s_said s)) v0 CKeep /\
+    nth_error (s_log s) i = Some a /\ nth_error (s_said s) i = Some ws /\ Replied a ws w h.
+Proof.
+  intros R W. destruct (run_out _ _ R) as [I O]. pose proof (said_done _ _ R) as Ls. destruct (si_said _ _ I) as (k & P & _).
+  pose proof (si_done _ _ I) as D.
+  destruct O as [O|(n & sd & v & x & a & ws & h & Dn & Sd & Rr & Na & Ra & So)].
+  - rewrite O, app_nil_r in P. assert (L : i < length (s_said s)) by (rewrite Ls; destruct W as [W|[W _]]; lia).
+    destruct (replies_split _ _ _ _ _ P L) as (v0 & w & v1 & a & ws & h & E & R0 & Na & Nw & Rp).
+    rewrite firstn_firstn, Nat.min_l in R0 by (destruct W as [W|[W _]]; lia). rewrite nth_error_firstn in Na. destruct (Nat.ltb_spec i (s_done s)); [|discriminate Na].
+    exists v0, w, v1, a, ws, h. auto.
+  - assert (Lsd : length sd = n) by (rewrite Sd, length_app in Ls; cbn in Ls; lia).
+    destruct W as [W|[W L]].
+    + assert (Li : i < length sd) by lia. destruct (replies_split _ _ _ _ _ Rr Li) as (v0 & w & v1 & a0 & ws0 & h0 & E & R0 & Na0 & Nw & Rp).
+      rewrite firstn_firstn, Nat.min_l in R0 by lia. rewrite nth_error_firstn in Na0. destruct (Nat.ltb_spec i n); [|discriminate Na0].
+      exists v0, w, (v1 ++ x), a0, ws0, h0. split; [rewrite So, E, <- !app_assoc; reflexivity|]. rewrite Sd, firstn_snoc_le by lia.
+      split; [exact R0|]. split; [exact Na0|]. split; [rewrite nth_error_app1 by lia; exact Nw|exact Rp].
+    + assert (Ei : i = n) by lia. subst i. rewrite L, app_nil_r in Ra. exists v, x, [], a, ws, h. split; [rewrite So, app_nil_r; reflexivity|].
+      rewrite Sd, firstn_snoc_le by lia. rewrite <- Lsd at 2. rewrite firstn_all. split; [exact Rr|]. split; [exact Na|].
+      split; [rewrite nth_error_app2, Lsd, Nat.sub_diag by lia; reflexivity|exact Ra].
+Qed.
+(** The last group decided on, while some of it is still to write: what
+    is out of it is a beginning of its text, right after the groups before
+    it, and the rest is [s_left].  So [Begun] is about the octets out. *)
+Theorem last_out c s n : SRun c sfresh s -> s_done s = S n -> s_left s <> [] ->
+  exists v0 x a ws h, s_out s = v0 ++ x /\ Replies (firstn n (s_log s)) (firstn n (s_said s)) v0 CKeep /\
+    nth_error (s_log s) n = Some a /\ nth_error (s_said s) n = Some ws /\ Replied a ws (x ++ s_left s) h.
+Proof.
+  intros R Dn Nl. destruct (run_out _ _ R) as [I O]. pose proof (said_done _ _ R) as Ls.
+  destruct O as [O|(n' & sd & v & x & a & ws & h & Dn' & Sd & Rr & Na & Ra & So)]; [contradiction|].
+  rewrite Dn in Dn'. injection Dn' as <-. assert (Lsd : length sd = n) by (rewrite Sd, length_app in Ls; cbn in Ls; lia).
+  exists v, x, a, ws, h. split; [exact So|]. rewrite Sd, firstn_snoc_le by lia. rewrite <- Lsd at 2. rewrite firstn_all.
+  split; [exact Rr|]. split; [exact Na|]. split; [rewrite nth_error_app2, Lsd, Nat.sub_diag by lia; reflexivity|exact Ra].
+Qed.
+
+(** ** The client's place moves on only past a recorded response (HF-F72)
+
+    [c_owner] moves past a request also when the client refuses what came
+    for it ([K_skip]).  Under [Steady] and [Framings] that does not happen
+    to a completed request: it has a response recorded for it, as many as
+    the server wrote. *)
+Lemma wrote_nonempty m up ws w d k : Wrote m up ws w d k -> ws <> [].
+Proof. destruct 1; discriminate. Qed.
+Lemma replied_nonempty a ws w h : Replied a ws w h -> ws <> [].
+Proof. destruct a as [q|st m]; [intros (d & W); exact (wrote_nonempty _ _ _ _ _ _ W)|intros (r & d & -> & _); discriminate]. Qed.
+Theorem received_recorded c d k s i : Steady c d (k, s) -> Framings k s -> i < c_owner k -> exists r, In (i, r) (c_got k).
+Proof.
+  intros Sy F L. destruct (proj2 (conn_responses _ _ _ _ Sy F) i L) as (ws & W & F2).
+  destruct (server_reply _ _ _ _ (proj1 (proj2 (conn_ends _ _ _ _ (steady_run _ _ _ Sy)))) W) as (a & w & h & _ & Rp & _).
+  destruct (got_of i (c_got k)) as [|r rs] eqn:G; [inversion F2; subst; destruct (replied_nonempty _ _ _ _ Rp eq_refl)|].
+  exists r. apply in_got_of. rewrite G. left. reflexivity.
+Qed.

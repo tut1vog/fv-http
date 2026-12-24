@@ -450,7 +450,9 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `HFMulti.conn_responses` | 客户端读出的每条响应都是服务器为同一位置的请求写出的；已得到最终响应的请求，读出的一组就是写出的整组 | `Steady`、`Framings` |
+| `HFMulti.conn_responses` | 客户端读出的每条响应都是服务器为同一位置的请求写出的；已得到最终响应的请求，读出的一组与写出的一组逐项满足 `SentAs` | `Steady`、`Framings` |
+| `HFMulti.written_out`、`HFMulti.last_out` | 每个已写完的组在服务器实际输出中的位置；正在写的组已写出的是其文本的开头 | 无 |
+| `HFPipe.RetryPlan`、`HFPipe.retry_once`、`HFPipe.serial_resend` | 重试按原连接中的请求位置，保留内容相同的请求；自动重试过的不再重试；逐个等待的新连接满足流水线规则 | SHOULD 级 |
 | `HFMulti.conn_exchange`、`HFMulti.conn_request_text` | 每个完成的交换在两个方向上分解：服务器的读取正好取走客户端为它写出的文本，写出的组就是客户端读出的组 | `Steady`、`Framings` |
 | `HFMulti.completed_kept` | 之后的任何步骤（关闭、输入结束、协议切换）都不改变已完成的交换 | 无 |
 | `HFMulti.received_decided`、`HFMulti.received_written`、`HFMulti.decided_unwritten` | 响应的已决定、已写出与已收到分开：`s_done` 计的是选定的组，不是完成的交换 | `Steady`、`Framings`；写出要求客户端仍在读取 |
@@ -502,7 +504,7 @@
 
 <!-- entry limitations-scope 3720 -->
 
-- **HTTP 协议形式化（HF-III-D）**：响应关联的定理要求服务器不在客户端发送请求之前写出响应（空闲连接上的 408 不计入，HF-Q63），并且拒绝时按客户端请求的方法分帧（HF-Q62）；并行处理只描述次序约束，没有证明交错处理等价于某个串行次序；中间组件的流水线归 HF-III-F。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
+- **HTTP 协议形式化（HF-III-D）**：响应关联的定理要求每一步服务器选定的响应组数不超过客户端登记的请求数（空闲连接上的 408 不计入，HF-Q63），并且拒绝时按客户端请求的方法分帧（HF-Q62）；并行处理只描述次序约束，没有证明交错处理等价于某个串行次序；中间组件的流水线归 HF-III-F。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]

@@ -2,7 +2,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main Prefix Response RRole H1Ser RSer Server HFContext HFUri HFOctets HFServerRead HFClientRead HFAssoc
-  HFDuplex HFDuplexEx HFMethod HFClient HFSeq HFClientConn HFMulti HFPipe.
+  HFDuplex HFDuplexEx HFMethod HFClient HFPersist HFSeq HFServerConn HFClientConn HFConn HFMulti HFPipe.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 
@@ -58,3 +58,122 @@ Example retried_waits : ~ Pace Lax no_ext true true (waiting [q_get]).
 Proof. intros [P _]. specialize (P eq_refl eq_refl). discriminate P. Qed.
 Example post_recovers : Pace Should no_ext false true (waiting [q_post]).
 Proof. split; [discriminate|intros _ X; discriminate X]. Qed.
+
+(** ** Two exchanges, both completed (HF-F76)
+
+    From a fresh connection: the client pipelines two GETs, the server
+    reads both, decides on and writes a 200 for each, and the client reads
+    both.  The run is [Steady] and [Framings] holds, so [conn_exchange]
+    applies to both places. *)
+Definition origin2 : scfg := mkScfg false true no_limits Should (fun _ => False).
+Definition cl2 : ccfg := mkCcfg RoleUA true Should.
+Definition gq : request := q_of (B "GET").
+Definition gu : bytes := ser gq.
+Definition two_k : cconn := mkCconn (ok3 ++ ok3) [] EOpen [gq; gq] [] [(0, ok3_r); (1, ok3_r)] (gu ++ gu) [] MSend.
+Definition two_s : sconn := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] (ok3 ++ ok3) [] WOpen.
+Example two_done : Steady cl2 origin2 (two_k, two_s) /\ Framings two_k two_s /\ c_owner two_k = 2.
+Proof.
+  assert (V : ReqOctets strict gu gq false) by (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
+  assert (Rq : forall z, Req lenient_req (gu ++ z) gq z false) by (intros z; exact (proj2 (octets_strict lenient_req _ _ _ V) z)).
+  assert (G : MayGoOn false gq false) by (split; [reflexivity|exact (kept_req _ _ _ (Rq []))]).
+  assert (U : RspOctets rstrict (B "GET") ok3 ok3_r CKeep).
+  { pose proof (resp_exec_sound rstrict false 200 (B "GET") ok3 ok3_r [] CKeep ltac:(vm_compute; reflexivity)) as R.
+    destruct (proj1 (rsp_octets _ _ _ _ _ _) R) as (u & E & W). rewrite app_nil_r in E. subst u. exact W. }
+  assert (Wr : Replied (Took gq) [ok3_r] ok3 CKeep) by (exists false; apply W_final; [exact U|reflexivity|discriminate]).
+  assert (Cs : forall z, ClientSays RoleUA EOpen (B "GET") (ok3 ++ z) (CRead ok3_r z CKeep)).
+  { intros z. apply CS_read. exact (Resp_mono _ rlenient (rprofile_le_lenient _) _ _ _ _ _ _ (proj2 (U false) z)). }
+  set (k0 := cfresh). set (s0 := sfresh).
+  set (k1 := mkCconn [] [] EOpen [gq] [gq] [] [] gu MSend). set (k2 := mkCconn [] [] EOpen [gq] [gq] [] gu [] MSend).
+  set (k3 := mkCconn [] [] EOpen [gq; gq] [gq; gq] [] gu gu MSend). set (k4 := mkCconn [] [] EOpen [gq; gq] [gq; gq] [] (gu ++ gu) [] MSend).
+  set (s1 := mkSconn (gu ++ gu) (gu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen).
+  set (s2 := mkSconn (gu ++ gu) gu EOpen [Took gq] Reading false 0 [] [] [] WOpen).
+  set (s3 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 0 [] [] [] WOpen).
+  set (s4 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] [] ok3 WOpen).
+  set (s5 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] ok3 [] WOpen).
+  set (s6 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] ok3 ok3 WOpen).
+  set (k5 := mkCconn (ok3 ++ ok3) (ok3 ++ ok3) EOpen [gq; gq] [gq; gq] [] (gu ++ gu) [] MSend).
+  set (k6 := mkCconn (ok3 ++ ok3) ok3 EOpen [gq; gq] [gq] [(0, ok3_r)] (gu ++ gu) [] MSend).
+  assert (Cl : forall a b, Begins a (a ++ b)) by (intros a b; exists b; reflexivity).
+  assert (C0 : forall a, Begins [] a) by (intros a; exists a; reflexivity).
+  assert (Cr : forall a, Begins a a) by (intros a; exists []; symmetry; apply app_nil_r).
+  assert (Y1 : Steady cl2 origin2 (k1, s0)).
+  { refine (SY_step _ _ _ _ (SY_here _ _) (J_client cl2 origin2 k0 k1 s0 (K_start cl2 cfresh gq gu false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(reflexivity)) (C0 _)) _). cbn. lia. }
+  assert (Y2 : Steady cl2 origin2 (k2, s0)).
+  { refine (SY_step _ _ _ _ Y1 (J_client cl2 origin2 k1 k2 s0 (K_write cl2 k1 gu [] (or_introl eq_refl) (eq_sym (app_nil_r _))) (C0 _)) _). cbn. lia. }
+  assert (Y3 : Steady cl2 origin2 (k3, s0)).
+  { refine (SY_step _ _ _ _ Y2 (J_client cl2 origin2 k2 k3 s0 (K_start cl2 k2 gq gu false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(discriminate)) (C0 _)) _). cbn. lia. }
+  assert (Y4 : Steady cl2 origin2 (k4, s0)).
+  { refine (SY_step _ _ _ _ Y3 (J_client cl2 origin2 k3 k4 s0 (K_write cl2 k3 gu [] (or_introl eq_refl) (eq_sym (app_nil_r _))) (C0 _)) _). cbn. lia. }
+  assert (Y5 : Steady cl2 origin2 (k4, s1)).
+  { refine (SY_step _ _ _ _ Y4 (J_server cl2 origin2 k4 s0 s1 (W_arrive origin2 sfresh (gu ++ gu) eq_refl ltac:(discriminate)) (Cr _)) _). cbn. lia. }
+  assert (Y6 : Steady cl2 origin2 (k4, s2)).
+  { refine (SY_step _ _ _ _ Y5 (J_server cl2 origin2 k4 s1 s2 (W_take origin2 s1 (Took gq) Reading gu false eq_refl (R1_take _ _ _ _ _ _ _ _ (Rq gu) (or_intror (conj eq_refl G))) _) (Cr _)) _); [|cbn; lia].
+    apply E_took; [intros N; destruct (N (proj2 G))|discriminate]. }
+  assert (Y7 : Steady cl2 origin2 (k4, s3)).
+  { pose proof (Rq []) as R0. rewrite app_nil_r in R0.
+    refine (SY_step _ _ _ _ Y6 (J_server cl2 origin2 k4 s2 s3 (W_take origin2 s2 (Took gq) Reading [] false eq_refl (R1_take _ _ _ _ _ _ _ _ R0 (or_intror (conj eq_refl G))) _) (Cr _)) _); [|cbn; lia].
+    apply E_took; [intros N; destruct (N (proj2 G))|discriminate]. }
+  assert (Y8 : Steady cl2 origin2 (k4, s4)).
+  { refine (SY_step _ _ _ _ Y7 (J_server cl2 origin2 k4 s3 s4 (W_answer origin2 s3 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate)) (Cr _)) _); [|cbn; lia].
+    intros _ E. discriminate E. }
+  assert (Y9 : Steady cl2 origin2 (k4, s5)).
+  { refine (SY_step _ _ _ _ Y8 (J_server cl2 origin2 k4 s4 s5 (W_write origin2 s4 ok3 [] (eq_sym (app_nil_r _)) (or_introl eq_refl)) (Cr _)) _). cbn. lia. }
+  assert (Y10 : Steady cl2 origin2 (k4, s6)).
+  { refine (SY_step _ _ _ _ Y9 (J_server cl2 origin2 k4 s5 s6 (W_answer origin2 s5 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate)) (Cr _)) _); [|cbn; lia].
+    intros _ E. discriminate E. }
+  assert (Y11 : Steady cl2 origin2 (k4, two_s)).
+  { refine (SY_step _ _ _ _ Y10 (J_server cl2 origin2 k4 s6 two_s (W_write origin2 s6 ok3 [] (eq_sym (app_nil_r _)) (or_introl eq_refl)) (Cr _)) _). cbn. lia. }
+  assert (Y12 : Steady cl2 origin2 (k5, two_s)).
+  { refine (SY_step _ _ _ _ Y11 (J_client cl2 origin2 k4 k5 two_s (K_arrive cl2 k4 (ok3 ++ ok3) eq_refl ltac:(discriminate)) (Cr _)) _). cbn. lia. }
+  assert (Y13 : Steady cl2 origin2 (k6, two_s)).
+  { refine (SY_step _ _ _ _ Y12 (J_client cl2 origin2 k5 k6 two_s (K_final cl2 k5 gq [gq] ok3_r ok3 CKeep (or_introl eq_refl) eq_refl (Cs ok3) eq_refl) (Cr _)) _). cbn. lia. }
+  split; [|split; [|reflexivity]].
+  - pose proof (Cs []) as C1. rewrite app_nil_r in C1.
+    refine (SY_step _ _ _ _ Y13 (J_client cl2 origin2 k6 two_k two_s (K_final cl2 k6 gq [] ok3_r [] CKeep (or_introl eq_refl) eq_refl C1 eq_refl) (Cr _)) _). cbn. lia.
+  - intros [|[|[|i]]] st a q N; cbv [two_s s_log nth_error] in N; discriminate N.
+Qed.
+(** Both exchanges, in both directions. *)
+Corollary two_exchanges : forall i, i < 2 -> exists q a ws w h u y, nth_error (c_sent two_k) i = Some q /\ nth_error (s_log two_s) i = Some a /\
+  nth_error (s_said two_s) i = Some ws /\ s_all two_s = u ++ y /\ Texts (firstn i (c_sent two_k)) u /\
+  Sequence (k_proxy origin2) (k_lim origin2) (k_lv origin2) (s_all two_s) (firstn i (s_log two_s)) Reading y /\
+  ReadAt (k_lim origin2) (k_lv origin2) y a /\ (forall q', a = Took q' -> req_sim q q') /\ Replied a ws w h /\ Forall2 SentAs ws (got_of i (c_got two_k)).
+Proof. intros i L. destruct two_done as (Sy & F & O). apply (conn_exchange _ _ _ _ _ Sy F). rewrite O. exact L. Qed.
+
+(** Closing afterwards keeps both exchanges as they were ([completed_kept]). *)
+Example two_closed : exists k', KStep cl2 two_k k' /\ c_mode k' = MClosed /\ forall i, i < 2 -> got_of i (c_got k') = got_of i (c_got two_k).
+Proof.
+  eexists. split; [apply K_close|]. split; [reflexivity|]. intros i L. destruct two_done as (Sy & _ & O).
+  assert (R : JRun cl2 origin2 (two_k, two_s) (_, two_s)) by (eapply JR_step; [apply JR_here|apply J_client; [apply K_close|exists []; symmetry; apply app_nil_r]]).
+  destruct (completed_kept _ _ _ _ R) as (_ & _ & _ & _ & K). apply (K i). cbn [fst]. rewrite O. exact L.
+Qed.
+
+(** ** Retrying by place (HF-F73, HF-F74)
+
+    Two GETs with the same content wait.  They are two places: a plan
+    retries each once, and one that names only the second, or the first
+    twice, is no plan at the SHOULD level. *)
+Definition kn0 : nat -> knowledge := fun _ => mkKnow false false.
+Definition first_time : nat -> bool := fun _ => false.
+Lemma get_may : MayRetry Should no_ext HFClient.RClient (mkKnow false false) false q_get.
+Proof. split; [intros E; discriminate E|split; [intros _; left; reflexivity|intros _; reflexivity]]. Qed.
+Example both_retried : RetryPlan Should no_ext kn0 first_time (waiting [q_get; q_get]) [0; 1].
+Proof.
+  split; [repeat constructor; cbn; intuition discriminate|split].
+  - intros j I. destruct I as [<-|[<-|[]]]; (split; [unfold c_owner; cbn; lia|]); exists q_get; (split; [reflexivity|exact get_may]).
+  - intros _ [|[|j]] q _ N _; [left; reflexivity|right; left; reflexivity|destruct j; discriminate N].
+Qed.
+Example one_missed : ~ RetryPlan Should no_ext kn0 first_time (waiting [q_get; q_get]) [1].
+Proof.
+  intros (_ & _ & P). specialize (P I 0 q_get ltac:(unfold c_owner; cbn; lia) eq_refl). destruct (P get_may) as [E|[]]. discriminate E.
+Qed.
+Example twice_same : ~ RetryPlan Should no_ext kn0 first_time (waiting [q_get; q_get]) [0; 0].
+Proof. intros (N & _). inversion N as [|? ? I _]. apply I. left. reflexivity. Qed.
+(** A request that was itself an automatic retry, and failed again, is
+    not retried at the SHOULD level: the plan without it is complete. *)
+Example retry_failed : RetryPlan Should no_ext kn0 (fun _ => true) (waiting [q_get]) [] /\
+  forall next, RetryPlan Should no_ext kn0 (fun _ => true) (waiting [q_get]) next -> next = [].
+Proof.
+  split.
+  - split; [constructor|split; [intros j []|]]. intros _ j q _ _ (_ & _ & A). discriminate (A eq_refl).
+  - intros [|j next] P; [reflexivity|]. pose proof (retry_once _ _ _ _ _ _ P (or_introl eq_refl)) as A. discriminate A.
+Qed.

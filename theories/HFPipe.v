@@ -145,19 +145,62 @@ Proof. intros V [_ P] L Iq. rewrite V in P. refine (proj2 (P L) _ eq_refl q Iq).
     response read said so; otherwise it failed. *)
 Definition ServerClosed (k : cconn) : Prop := exists l i r, c_got k = l ++ [(i, r)] /\ says_close (rsp_fields r) = true.
 
-(** [next]: the requests that the client sends again on a new connection.
-    It retries only what may be retried automatically ([HFClient.MayRetry]),
-    only what was left unanswered, and, at the SHOULD level, each of those
-    that may be retried. *)
-Definition RetryPlan (lv : level) (reg : bytes -> option props) (kn : request -> knowledge) (k : cconn) (next : list request) : Prop :=
-  (forall q, In q next -> In q (c_wait k) /\ MayRetry lv reg HFClient.RClient (kn q) false q) /\
-  (obeys lv Should -> forall q, In q (c_wait k) -> MayRetry lv reg HFClient.RClient (kn q) false q -> In q next).
+(** The connection failed: it closed without the server saying so. *)
+Definition Failed (k : cconn) : Prop := c_mode k = MClosed /\ ~ ServerClosed k.
+Lemma failed_closed_differ k : Failed k -> ~ ServerClosed k.
+Proof. intros [_ N]. exact N. Qed.
 
-(** Retrying nothing is always permitted below SHOULD; retrying exactly
-    the unanswered requests that may be retried is always permitted. *)
-Theorem retry_none reg kn k : RetryPlan Lax reg kn k [].
-Proof. split; [intros q []|intros []]. Qed.
+(** [next]: the places, in the old connection, of the requests that the
+    client sends again on a new one (HF-F73).  A place names one request
+    sent, so two requests with the same content are two places, and each
+    retry comes from exactly one of them ([NoDup]).  It retries only what
+    was left unanswered (the places from [c_owner] on), only what may be
+    retried automatically ([HFClient.MayRetry]), with the history of each
+    request: [again j] says that the request at [j] was itself an
+    automatic retry (HF-F74, RFC 9110 §9.2.2); at the SHOULD level it
+    retries each of those that may be retried.  RFC 9112 §9.3.1 does not
+    fix the order of the retries; the plan leaves it free. *)
+Definition RetryPlan (lv : level) (reg : bytes -> option props) (kn : nat -> knowledge) (again : nat -> bool) (k : cconn) (next : list nat) : Prop :=
+  NoDup next /\
+  (forall j, In j next -> c_owner k <= j /\ exists q, nth_error (c_sent k) j = Some q /\ MayRetry lv reg HFClient.RClient (kn j) (again j) q) /\
+  (obeys lv Should -> forall j q, c_owner k <= j -> nth_error (c_sent k) j = Some q -> MayRetry lv reg HFClient.RClient (kn j) (again j) q -> In j next).
+
+(** The requests of a plan, one for each place, in its order. *)
+Definition RetryOf (k : cconn) (next : list nat) (qs : list request) : Prop := Forall2 (fun j q => nth_error (c_sent k) j = Some q) next qs.
+
+(** Each place is one that waits: unanswered. *)
+Lemma retry_waits c lv reg kn again k next j : KRun c cfresh k -> RetryPlan lv reg kn again k next -> In j next ->
+  exists q, nth_error (c_sent k) j = Some q /\ nth_error (c_wait k) (j - c_owner k) = Some q.
+Proof.
+  intros R [_ [P _]] I. destruct (P j I) as (L & q & Q & _). exists q. split; [exact Q|].
+  destruct (client_waits _ _ R) as [W _]. rewrite W, nth_error_skipn. replace (c_owner k + (j - c_owner k)) with j by lia. exact Q.
+Qed.
+
+(** Retrying nothing is always permitted below SHOULD. *)
+Theorem retry_none reg kn again k : RetryPlan Lax reg kn again k [].
+Proof. split; [constructor|split; [intros j []|intros []]]. Qed.
 (** A POST is retried only by a client that knows its semantics are
     idempotent or that it was never applied. *)
-Theorem retry_post reg kn k next q : RetryPlan Should reg kn k next -> In q next -> req_method q = s_POST_h -> k_idempotent (kn q) = true \/ k_unapplied (kn q) = true.
-Proof. intros [P _] I M. destruct (P q I) as [_ R]. exact (proj1 (retry_post_client reg (kn q) q M) R). Qed.
+Theorem retry_post reg kn again k next j q : RetryPlan Should reg kn again k next -> In j next -> nth_error (c_sent k) j = Some q -> req_method q = s_POST_h ->
+  k_idempotent (kn j) = true \/ k_unapplied (kn j) = true.
+Proof.
+  intros [_ [P _]] I Q M. destruct (P j I) as (_ & q' & Q' & R). rewrite Q in Q'. injection Q' as <-. rewrite (proj2 (proj2 R) eq_refl) in R. exact (proj1 (retry_post_client reg (kn j) q M) R).
+Qed.
+(** A request that was itself an automatic retry is not retried again at
+    the SHOULD level (RFC 9110 §9.2.2). *)
+Theorem retry_once reg kn again k next j : RetryPlan Should reg kn again k next -> In j next -> again j = false.
+Proof. intros [_ [P _]] I. destruct (P j I) as (_ & q & _ & _ & _ & A). exact (A eq_refl). Qed.
+
+(** ** The new connection (HF-F74)
+
+    The requests the client starts on the connection opened for the retry
+    are, in order, a beginning of the plan's.  A client that waits for
+    each final response before it starts the next keeps [Pace] on it, so
+    its run is a [PRun] with [retried = true]. *)
+Definition Resends (k : cconn) (next : list nat) (k2 : cconn) : Prop := exists qs t, RetryOf k next qs /\ qs = c_sent k2 ++ t.
+Theorem serial_resend c reg b k2 k2' : KStep c k2 k2' -> (length (c_sent k2) < length (c_sent k2') -> c_wait k2 = []) -> PStep c reg true b k2 k2'.
+Proof. intros H W. split; [exact H|]. intros L. apply serial_pace. exact (W L). Qed.
+(** On the new connection the first retried request is answered before
+    the second is started. *)
+Corollary resend_second c reg b k next k2 k2' : Resends k next k2 -> PStep c reg true b k2 k2' -> length (c_sent k2) = 1 -> length (c_sent k2') = 2 -> c_wait k2 = [].
+Proof. intros _. exact (retried_second c reg b k2 k2'). Qed.
