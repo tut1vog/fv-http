@@ -25,3 +25,4 @@ M20	ngx_http_handler (keep-alive decision)	ngx_http_handler-proof	KaRun.ka_run_m
 M21	ngx_http_process_host	ngx_http_process_host-proof	Verif_process_host.body_ngx_http_process_host	SpecProcessHost.v	IVNgxHost.handler_refines	NgxReq.handle (Host)	off
 M22	ngx_http_process_user_agent	ngx_http_process_connection-proof	Verif_ua.body_ngx_http_process_user_agent	-	IVNgxHand.other_same	BridgeConn.c_handle (names not followed)	off
 M23	ngx_http_process_proxy_connection	ngx_http_process_unique_header_line-proof	Verif_proxy.body_ngx_http_process_proxy_connection	-	IVNgxHand.other_same	BridgeConn.c_handle (names not followed)	off
+M24	ngx_http_create_request, ngx_http_alloc_request (fields of a new request)	ngx_http_create_request-proof	CreateRun.init_model	SpecRequestInit.v	-	NgxInit.InitRep (IVNgxCaller.Fresh)	manual

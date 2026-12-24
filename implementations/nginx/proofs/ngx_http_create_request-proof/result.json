@@ -1,0 +1,129 @@
+{
+  "id": "nginx/ngx_http_create_request-proof",
+  "type": "contract",
+  "kind": null,
+  "title": "ngx_http_create_request returns NULL or a request whose fields read SpecRequestInit.new_request: the lengths, the connection type, chunked, the keep-alive fields and the parser state",
+  "subject": "nginx:src/http/ngx_http_request.c:ngx_http_create_request",
+  "tags": [
+    "component:http-request",
+    "input:client"
+  ],
+  "proves": [],
+  "refutes": [],
+  "uses": [],
+  "weakens": [],
+  "targets": [
+    {
+      "version": "1.31.10",
+      "source_sha256": "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
+    }
+  ],
+  "statements": [
+    {
+      "file": "theories/InitRun.v",
+      "name": "InitRun.alloc_runs",
+      "text": "Theorem alloc_runs m0 c K : is_call_cont K -> ready _ _ _ _ A m0 -> Post ge K (PA m0) (Callstate (Internal f_ngx_http_alloc_request) [c] K m0)."
+    },
+    {
+      "file": "theories/CreateRun.v",
+      "name": "CreateRun.create_request_init",
+      "text": "Theorem create_request_init ge create palloc pcalloc destroy (A : Alloc ge create palloc pcalloc) m c lg cx v m' : Unit ge create palloc pcalloc destroy -> Entry (ready _ _ _ _ A) (own _ _ _ _ A) m c lg cx -> returns ge (Internal f_ngx_http_create_request) [c] m v m' -> v = Vnullptr \\/ exists b o, v = Vptr b o /\\ ReqInit ge m' b o SI.new_request."
+    },
+    {
+      "file": "theories/CreateRun.v",
+      "name": "CreateRun.init_model",
+      "text": "Theorem init_model ge i : InitRun ge i -> i = SI.new_request."
+    },
+    {
+      "file": "theories/ClightExec.v",
+      "name": "ClightExec.run_returns",
+      "text": "Theorem run_returns n f args a m v a' : Rep m a -> run n f args a = Some (v, a') -> exists m', Rep m' a' /\\ returns ge (Internal f) args m v m'."
+    },
+    {
+      "file": "theories/InitWit.v",
+      "name": "InitWit.slot_alloc",
+      "text": "Definition slot_alloc : Alloc wge fd_create fd_palloc fd_pcalloc."
+    },
+    {
+      "file": "theories/InitWit.v",
+      "name": "InitWit.wit_entry",
+      "text": "Theorem wit_entry m : Genv.init_mem wprog = Some m -> Entry w_ready w_own m conn the_log the_lctx."
+    },
+    {
+      "file": "theories/InitWit.v",
+      "name": "InitWit.wit_run",
+      "text": "Theorem wit_run : exists m b o m', Genv.init_mem wprog = Some m /\\ returns wge (Internal f_ngx_http_create_request) [conn] m (Vptr b o) m'."
+    },
+    {
+      "file": "theories/InitWit.v",
+      "name": "InitWit.init_run_exact",
+      "text": "Theorem init_run_exact i : InitRun wge i <-> i = SI.new_request."
+    }
+  ],
+  "assumptions": [
+    "CompCert Clight semantics and clightgen (arm64-macosx)",
+    "clight/ngx_http_create_request-proof/extract.sh cuts ngx_http_create_request, ngx_http_alloc_request, ngx_list_init, the macros and the whole structs verbatim from nginx 1.31.10, in the default configuration: without NGX_HTTP_REALIP, NGX_HTTP_DAV, NGX_HTTP_SSL and NGX_STAT_STUB code",
+    "ReqMem.Alloc, the contract of ngx_create_pool, ngx_palloc and ngx_pcalloc: a new region apart from the caller's, aligned on 8, in the address space, and all zero for ngx_pcalloc. It is a premise, not a proof about src/core/ngx_palloc.c",
+    "CreateRun.Entry: the connection, its log and the log's context are three separate regions of the caller",
+    "partial correctness: the theorems are about the calls that return; InitWit shows one, with a model allocator"
+  ],
+  "tool": "rocq+compcert",
+  "check": "scripts/check.sh",
+  "tests": [],
+  "tool_version": "rocq 9.1.1, CompCert 3.18 (clightgen, arm64-macosx)",
+  "platform": [
+    "os:macos",
+    "arch:aarch64",
+    "abi:lp64"
+  ],
+  "artifacts": [
+    {
+      "path": "theories/ClightDet.v",
+      "role": "proof",
+      "sha256": "9beeff58ec067ba27456bf487c6352498f65396c0855fcd7edd72a4bb64bfc57"
+    },
+    {
+      "path": "theories/RunTo.v",
+      "role": "proof",
+      "sha256": "4f0281652e5a5b3292726ff0b0372ff3799660bed35ff961c98cfa6f8b83d35b"
+    },
+    {
+      "path": "theories/ReqMem.v",
+      "role": "proof",
+      "sha256": "2537be9378e89d7cb3c4ef033597a5e4dfbcfb7afe6486e023e52f95132d6fe6"
+    },
+    {
+      "path": "theories/InitRun.v",
+      "role": "proof",
+      "sha256": "2c70e3c2c0263b58945b6f04fafc9d8e00745609812530f5acd5d0d595935662"
+    },
+    {
+      "path": "theories/CreateRun.v",
+      "role": "proof",
+      "sha256": "f062cca293f9667f5dc9fb857ee7dedebff8b47c313a979a8d6ea34e89c9896e"
+    },
+    {
+      "path": "theories/ClightExec.v",
+      "role": "proof",
+      "sha256": "88223e8bd9e9ee29ee0da2dcdd3412e284b30bf86c9c67f10c8f3ba5f2e26f2d"
+    },
+    {
+      "path": "theories/InitWit.v",
+      "role": "proof",
+      "sha256": "b36e6157312a8acbcebe47bd312e22c94e5ffd782d0ea4a654ebdec29d10e1b5"
+    },
+    {
+      "path": "theories/SpecRequestInit.v",
+      "role": "model",
+      "sha256": "3a54004c7a70df01176a557a6c4960a75e065bc7d1a60f4001121b607967ff72"
+    },
+    {
+      "path": "scripts/extract.sh",
+      "role": "config",
+      "sha256": "4bd1b1de003e682a20a447eacda059b779d4a170b0dad0e839532911dd5dd253"
+    }
+  ],
+  "revision": 1,
+  "written_at": "2026-12-24T18:00:00+00:00",
+  "body": "# ngx_http_create_request: what a new request starts with\n\nIV-VI-D2 (docs/iv-vi-d2.md), written in fv-http. The proof is about CompCert's Clight small-step semantics (function_entry2), not a VST contract: chunked, connection_type, keepalive and the URI flags are bitfields. `RunTo` gives rules for the runs of a function to its return, `ReqMem` the allocator contract, which names no field, `InitRun.alloc_runs` follows ngx_http_alloc_request, and `CreateRun.create_request_init` concludes for every call that returns. `ClightExec` is an interpreter proved sound for Clight; with it `InitWit` runs the function on a model allocator, so `InitRun wge i <-> i = new_request`."
+}

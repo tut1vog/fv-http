@@ -762,7 +762,10 @@
 | `docs/iv-vi-b.md` | IV-VI-B 报告：请求处理与连接生命周期，事件审计、字节归属、MI-4 的表达范围、与 `SFDiscard` 的条件性对应、见证与引用清单 |
 | `docs/iv-vi-c.md` | IV-VI-C 报告：同一连接上的两个请求，复用条件与缺失的合同、内容与来源的条件性定理、见证与引用清单 |
 | `docs/iv-vi-d1.md` | IV-VI-D1 报告：nginx 后续请求的入口，非零缓冲区偏移的精化、字段审计、剩余合同与成本 |
-| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV220：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`LifeHS`、`ConnHS` 映射到 HS 与 `SFDiscard`，`LifeWit`、`ConnWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
+| `docs/iv-vi-d2.md` | IV-VI-D2 报告：nginx 请求初始化的 C 证明，分配合同、字段的赋值路径、接回 `ReuseIn`、IV-O204-1 的剩余部分 |
+| `implementations/nginx/model/SpecRequestInit.v`、`implementations/nginx/proofs/ngx_http_create_request-proof/`、`implementations/nginx/clight/ngx_http_create_request-proof/` | IV221–IV227：新请求的初始字段、`ngx_http_create_request` 的 Clight 证明与见证、源码切取脚本。`RunTo.v`（执行到返回的规则）、`ReqMem.v`（区域与分配合同）、`ClightExec.v`（可靠的 Clight 解释器）可用于其他函数 |
+| `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228：由新请求的记录得到请求行循环的不变式 |
+| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV229：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`LifeHS`、`ConnHS` 映射到 HS 与 `SFDiscard`，`LifeWit`、`ConnWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |

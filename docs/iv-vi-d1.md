@@ -14,7 +14,7 @@ IV-VI-C 用条件 `NgxReuse.Reuse` 描述 nginx 怎样从一个请求走到下�
 
 1. **消除了哪些尚未证明的假设？** 两项，都在 `Reuse` 中：
    - “从 `b->pos` 开始与从缓冲区开头开始没有可观察的区别”。此前依靠人工审查，现在是定理（`NgxEntry.entry_refines`、`NgxEntry.shows_same`）；
-   - “新请求的 `headers_in.server` 长度为 0”。现在证明没有步骤在写它之前读它（`NgxEntry.srv_unread`）。
+   - “新请求的 `headers_in.server` 长度为 0”。现在证明：在调用者语义中，把它的初值换成任何值，都有对应的运行（`NgxEntry.srv_unread`，确切的含义见 [IV212](#iv212)）。
 2. **哪些新定理可以直接引用？** 见 [引用清单](#cite)。
 3. **到真实程序还剩哪些可信前提？** 见 [IV220](#iv220)。
 
@@ -37,7 +37,7 @@ IV-VI-C 用条件 `NgxReuse.Reuse` 描述 nginx 怎样从一个请求走到下�
 
 | 字段 | 要求的值 | 谁先读它 | 现有依据 |
 | --- | --- | --- | --- |
-| `headers_in.server` 的长度 | 0 | Host 检查先写它，之后才读 | **不再需要**（`srv_unread`） |
+| `headers_in.server` 的长度 | 0 | 调用者语义中，Host 检查写它之前没有步骤依赖它 | **不再需要**（`srv_unread`） |
 | 请求行的指针、`http_version`、方法 | 没有要求 | 请求行解析成功时一起写入 | `Fresh` 本来就不约束 |
 | 头部字段与 `connection_type` | 空 | 头部处理函数（重复检查）、保持连接的决定 | 人工审查：请求结构体清零 |
 | `content_length_n` | -1 | 头部整理、正文 | 人工审查：`ngx_http_alloc_request` 赋值 |
@@ -46,7 +46,9 @@ IV-VI-C 用条件 `NgxReuse.Reuse` 描述 nginx 怎样从一个请求走到下�
 | `r->keepalive` | 0 | 保持连接的决定，请求提前结束时 | 人工审查：清零 |
 | 解析状态、解析指针与标志 | 初值 | 请求行解析 | 从字段条件到不变式是 VST 证明（`line_inv_init`）；字段条件本身是人工审查 |
 
-其余五个字段的值确实会被读到，不能用同样的办法去掉。它们需要 `ngx_http_create_request` 与 `ngx_http_alloc_request` 的合同，两者都没有 VST 证明。
+**`srv_unread` 说什么。** 对从 `start_in` 出发的每个运行，把 `headers_in.server` 的初值改为任意 `n`，调用者语义中存在一个对应的运行。两者的状态在 Host 检查之前可能仍然相差这个字段（`but_srv` 明确保留了这一差别），在 Host 检查之后相等。所以“没有步骤在写它之前读它”只指 `CStep` 的步骤所能观察到的内容。它**不**证明真实的 C 程序没有读过这块内存；那需要函数体的证明。
+
+其余五个字段的值确实会被读到，不能用同样的办法去掉。它们需要 `ngx_http_create_request` 与 `ngx_http_alloc_request` 的合同，本轮两者都没有。IV-VI-D2 已经给出（[`iv-vi-d2.md`](iv-vi-d2.md)）。
 
 <a id="iv213"></a>
 ## IV213–IV214：非零起点的请求行
@@ -92,7 +94,7 @@ IV-VI-C 用条件 `NgxReuse.Reuse` 描述 nginx 怎样从一个请求走到下�
 | `ConnWit.moved_run` | 同样的起点，缓冲区满，请求行被搬到新缓冲区，指针从 0 开始 |
 | `ConnWit.two_inside` | 两个请求连在一起，满足 `ReuseIn` 而**不满足** `Reuse`；第二个请求的内容与 HF 一致 |
 
-见证中 `headers_in.server` 的初值取 7，说明它确实不需要为 0。都是模型内的运行。
+见证中 `headers_in.server` 的初值取 7。`two_inside` 同时改变了缓冲区偏移与这个初值，所以它见证的是整体的减弱：`ReuseIn` 比 `Reuse` 弱。两个因素各自的结论由一般定理给出，分别是 `entry_refines` 与 `srv_unread`，不由这个见证给出。都是模型内的运行。
 
 <a id="iv219"></a>
 ## IV219：接回 `Reuse`
@@ -108,6 +110,16 @@ IV-VI-C 用条件 `NgxReuse.Reuse` 描述 nginx 怎样从一个请求走到下�
 | 其余五个字段与解析状态是初值 | 需要 | 需要 |
 
 `NgxEntry.reuse_is_in`：满足 `Reuse` 就满足 `ReuseIn`。`NgxEntry.two_in` 从 `ReuseIn` 得到 IV-VI-C 的两个请求；`ConnHS.ngx_two_in` 是 `ConnHS.ngx_two` 在新条件下的形式，结论中的内容直接从程序自己的状态读出。两次提交与 `ProcOrigin` 陈述在去掉 `K` 的对应状态上，因为 `K` 不属于第二个请求读到的流。
+
+<a id="offsets"></a>
+**两种偏移坐标。** `ngx_two_in` 的结论里有两种位置，不能混用：
+
+| 坐标 | 原点 | 第二个请求的结束位置 |
+| --- | --- | --- |
+| 模型输入（程序状态中的 `p₂`） | 第二个请求所在缓冲区的开头，前面有 `K` | `|K| + |ser(q₂)|` |
+| 连接字节流（HS 的提交区间） | 连接上的第一个字节 | `|ser(q₁)| + |ser(q₂)|` |
+
+换算：连接位置 = 模型位置 − `|K|` + 该请求在连接中的起点。第二个请求的起点是 `|ser(q₁)|`，第一个请求的 `K` 为空、起点是 0，所以第一个请求的两种位置相等。`K` 是任意的，不一定是第一个请求的字节；只有 `|K| = |ser(q₁)|` 时，第二个请求的两个数才碰巧相同。定理中 `ngx_hs_at` 的第一个参数就是这个起点，它作用在去掉 `K` 的状态 `s2'` 上。以后组合更多请求时，每个请求都要先各自换算到连接坐标。
 
 表述与 IV-F63 相同：在客户端按请求划分逻辑写入、实现满足 `ReuseIn` 且两个请求均被接受的条件下，两个解析完成事件分别对应两次不同的逻辑写入，并满足 `ProcOrigin`。
 
@@ -139,11 +151,11 @@ IV-O204-1 剩余的内容：
 | 缓冲区中间开始的请求对应一个普通的单请求运行 | `NgxEntry.entry_refines` | `Fresh`；起点是 `start_in` |
 | 结束时显示的结果相同 | `NgxEntry.entry_shows` | 同上；流由 0 到 255 的字节组成 |
 | 请求行循环，从 C 合同给出的起点 | `NgxEntry.entry_line` | `run_headers_stream` 形式的步骤 |
-| 初始的 `headers_in.server` 无关 | `NgxEntry.srv_unread` | 无 |
+| 调用者语义的运行与初始的 `headers_in.server` 无关 | `NgxEntry.srv_unread` | 无 |
 | 两个请求，较弱的复用条件 | `NgxEntry.two_in`、`ConnHS.ngx_two_in` | `ReuseIn`（没有证明）；后者另需 `Calls`、`ser_ok`、`Short` |
 
 引用时必须写明 `ReuseIn` 没有证明。
 
 ## 下一步
 
-建议先做初始化：`ngx_http_alloc_request` 与 `ngx_http_create_request` 中五个字段的合同。它成本最低，能把五个字段从人工审查变为机器证明。之后是 `ngx_http_set_keepalive` 的缓冲区交接。
+（初始化一项已在 IV-VI-D2 完成，见 [`iv-vi-d2.md`](iv-vi-d2.md)。）建议先做初始化：`ngx_http_alloc_request` 与 `ngx_http_create_request` 中五个字段的合同。它成本最低，能把五个字段从人工审查变为机器证明。之后是 `ngx_http_set_keepalive` 的缓冲区交接。

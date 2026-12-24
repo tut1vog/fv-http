@@ -483,11 +483,14 @@ Section Entry.
     split; [exact Rn|]. split; [exact R|]. intros res A. exact (shows_same w t t' res Rn R B A).
   Qed.
 
-  (** ** [headers_in.server] of a new request is not read (IV212)
+  (** ** The initial [headers_in.server] does not matter to the callers' semantics (IV212)
 
-      [Q.Fresh] asks for six fields.  The length of the server name is
-      written by the Host check before anything reads it, so a request is
-      as good with any value there. *)
+      [Q.Fresh] asks for six fields.  Whatever the length of the server
+      name is at the start, the semantics has a corresponding run; until
+      the Host check, which writes the field, the two states may differ in
+      it ([but_srv]), and after it they are equal.  This is about the
+      steps of [CStep].  It does not say which memory the C program
+      reads. *)
   Definition before_host (p : phase) : bool :=
     match p with PLine _ | PHost _ _ | PEnd (ELine _ _) | PEnd (EHost _) | PEnd (EEarly _ _) => true | _ => false end.
   Definition but_srv (n : Z) (s s' : cst) : Prop :=

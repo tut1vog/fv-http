@@ -225,6 +225,16 @@
       "file": "theories/SatReqLine.v",
       "name": "SatReqLine.glob_wit_reqline",
       "text": "Lemma glob_wit_reqline (gv : globals) : @semax D.CompSpecs NullExtension.Espec (func_tycontext C.f_ngx_http_process_request_line Vlinked nil nil) ((PROPx [] (LOCALx [gvars gv] (SEPx [])) * liftx (globvars2pred gv linked_vars) * emp)%logic) Sskip (normal_ret_assert (PROP () LOCAL () SEP (fold_right_sepcon (D.GLOB gv); @cstring D.CompSpecs Ers V.msg_closed (gv RC._ngx_rrh_fmt_closed); TT)))."
+    },
+    {
+      "file": "theories/Verif_process_line_new.v",
+      "name": "Verif_process_line_new.fresh_fields",
+      "text": "Lemma fresh_fields P b : LineInit SI.new_request P -> P = pf_rep P b (vl 0) (p_ver P) fresh."
+    },
+    {
+      "file": "theories/Verif_process_line_new.v",
+      "name": "Verif_process_line_new.line_inv_new",
+      "text": "Theorem line_inv_new S s p0 : LineInit SI.new_request (x_P S) -> pre_buffer S -> 0 < x_cap S -> Zlength s = q_last (x_q S) -> sublist 0 (Zlength s) (q_cts (x_q S)) = map Vubyte s -> q_pos (x_q S) = p0 -> flag (q_err (x_q S)) -> flag (q_rdy (x_q S)) -> flag (q_ts (x_q S)) -> (exists sl sd, l_srv (x_L S) = (vl sl, sd)) -> line_inv S s p0 PNull fresh (x_P S)."
     }
   ],
   "assumptions": [
