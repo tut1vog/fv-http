@@ -10,21 +10,21 @@ SC-III 接着 SC-II（`docs/sc-ii-v1.md`，#612）。核心问题是：`NoExcess
 
 ## 0. 结论
 
-**对核心问题的直接回答。** `NoExcess` 只是多个安全性质共享的一个必要结论，不足以承担公共安全核心的职责。现有 SD 1.0 的关联定义可以提供更充分的核心：`SDAudit.RequestIntegrity`，即边界（SD 1.0）、来源唯一与 `CommitSemIntegrity` 的合取。它同时给出数量、来源、边界和内容（`SCCore.ri_srcby`、`ri_count_origin`），在 PAIR 上等于 SD 1.0 与 `SD_pair` 的合取，在 MH2 上由成员自己的 SD 推出（`SCCore.sdh2_ri`）。它的适用范围是请求方向、有写方参考报文的成员；MRFC、MPS、MRESP 不在其中。
+**对核心问题的直接回答。** `NoExcess` 只是多个安全性质共享的一个必要结论，不足以承担公共安全核心的职责。现有 SD 1.0 的关联定义可以提供更充分的公共安全目标：`SDAudit.RequestIntegrity`，即边界（SD 1.0）、来源唯一与 `CommitSemIntegrity` 的合取。它同时给出数量、来源、边界和内容（`SCCore.ri_srcby`、`ri_count_origin`），在 PAIR 上等于 SD 1.0 与 `SD_pair` 的合取，在 MH2 上由成员自己的 SD 推出（`SCCore.sdh2_ri`）。它的适用范围是请求方向、有写方参考报文的成员；MRFC、MPS、MRESP 不在其中。
 
 1. **`NoExcess` 是公共的必要性质，单独不够作公共安全核心。** 它恰好是「来源分配」这一族性质中最弱的一个：读方报文到写方报文的单射存在，当且仅当条数不超（`SCChar.srcby_count`）。在同一个单射上要求字节归属，就得到 SD 1.0（`sd10_srcby`）；要求视图相等，得到的性质被 P 推出（`pairx_srcview`）。所以 P 与 S 都推出 N 不是巧合，任何按这种方式定义的性质都推出 N（`srcby_bound`）。反过来 N 加上 S 仍不保证来源的视图正确（`noexcess_not_srcview`）。
 
-2. **还需要的是边界与内容两项，SD 一侧已有的定义恰好等于它们的合取。** 在一次 PAIR 执行上，SD 的 `SDAudit.RequestIntegrity`（取写入为原始提交、视图为内容、相等为策略）成立，当且仅当 SD 1.0 与 P 的执行形式同时成立（`SCInt.pair_ri_iff`；系统形式 `ri_sys`）。MH2 上以整条请求的 `req_sim` 为策略，同样成立。所以在这两处补足内容不需要新的 SD 版本。
+2. **还需要的是边界与内容两项，SD 一侧已有的定义恰好等于它们的合取。** 在一次 PAIR 执行上，SD 的 `SDAudit.RequestIntegrity`（取写入为原始提交、视图为内容、相等为策略）成立，当且仅当 SD 1.0 与 P 的执行形式同时成立（`SCInt.pair_ri_iff`；系统形式 `ri_sys`）。MH2 上只有单向：成员自己的 SD 推出以整条请求的 `req_sim` 为策略的 `RequestIntegrity`（`sdh2_ri`）。所以在这两处补足内容不需要新的 SD 版本。它是增强的公共安全目标，不是各成员已经满足的共同保证：一般 PAIR 空间上 `SD_pair` 与 SD 1.0 都不能单独推出它（`pair_not_ri`、`sd10_not_ri`）。
 
 3. **合规 MDEV 上的逆向蕴含不成立，已在系统级证明。** SC-II 的 `sp_sd10_123` 只到 1–3 条写入、4 次读取；同一个系统在任意长度的连接、任意读取次数上都满足 SD 1.0（`SCDev.sp_sd10sys`），而 P 失败（`SCSub.sp_not_pair`）。因此该子域上 P 严格强于 S（`mdev_reverse_fails`）。SC-O8 关闭。
 
 4. **两者的差别可以精确指出。** 对任意后端，SD 1.0 在 π 上成立，当且仅当读方终点逐条等于写方终点，只允许最后一次读取提前结束（`SCChar.sd10_aligned`）。在合规 MDEV 上，P 等价于「读方终点就是写方终点的前缀」（`SCDev.mdev_pair_iff`）。差的就是最后一次读取是否完整。
 
-5. **关闭感知观察是单侧保守的。** 对任意读方，它不会比「同样分帧但从不关闭」的观察多出违例，也不会比 π 的关闭约定多出违例（`SCRead.mobs_er_safe`、`mobs_zr_safe`）；没有关闭时与前者相等（`mobs_noclose`）。它消去的违例是否真的无害，仍要靠外部语义验证。
+5. **关闭感知观察是单侧保守的。** 在每条写方报文非空的前提下，它不会比「同样分帧但从不关闭」的观察多出违例（`SCRead.mobs_er_safe`）；若读方还不接受空输入，它也不会比 π 的关闭约定多出违例（`mobs_zr_safe`）。没有关闭时与前者相等（`mobs_noclose`，无需这两个前提）。它消去的违例是否真的无害，仍要靠外部语义验证。
 
-6. **HO-2、HO-4 的一般形式已证，HO-6 的读方限制已去掉。** 计数界对任意消息读方、任意写方报文列表成立（`mexcess_bv`）；四项 TD-L2 主张各用自己的读方就能否定推广后的 `NoExcessM`（`four_not_noexcessm`）；MH2 自己的 SD 推出 SD 1.0 与计数界（`sdh2_sd10`、`sdh2_noexcess`）。
+6. **HO-2、HO-4 的一般形式已证，HO-6 在限定范围内完成。** 计数界对任意消息读方、任意写方报文列表成立（`mexcess_bv`）；四项 TD-L2 主张各用自己的读方就能否定推广后的 `NoExcessM`（`four_not_noexcessm`）；MH2 自己的 SD 推出 SD 1.0 与计数界（`sdh2_sd10`、`sdh2_noexcess`）。
 
-7. **SC30：建议以路线 C 为主、用路线 D 的族结构组织它，仍不冻结。** 见 §10。
+7. **SC30：正式采用路线 C。** 保留 SD 1.0，不启动 SD 2.0，不替换 π；SC 支线阶段性闭合。见 §10。
 
 ## 1. 结果矩阵
 
@@ -36,10 +36,10 @@ SC-III 接着 SC-II（`docs/sc-ii-v1.md`，#612）。核心问题是：`NoExcess
 | SC24 | `Exact` 与 SD 1.0 互不推出（前者只到 hop 级）；两者同时成立时的刻画；读到末尾时推出 `Exact` | 已证 | `sd10_aligned`、`exact_sd10_iff`、`sd10_full`、`exact_hop_not_sd10`、`exact_sd10_not_ends` |
 | SC25 | 合规 MDEV 上 SD 1.0 不推出 `SD_pair`（系统级） | 已证，SC-O8 关闭 | `sp_sd10sys`、`mdev_reverse_fails` |
 | SC26 | SD 1.0 + 读取覆盖写入 + 终点正确则视图正确 ⇒ `SD_pair`；后两个条件都不能去掉 | 已证，SC-O9 关闭 | `sd10_content`、`covers_needed`、`endview_needed`、`mdev_pair_iff` |
-| SC27 | 关闭感知观察对任意读方单侧保守；适用条件已列出 | 已证（保守性）；忠实性待外部验证 | `mends_er`、`mends_zr`、`mobs_er_safe`、`mobs_zr_safe`、`mobs_noclose`、`mobs_zr_strict` |
+| SC27 | 关闭感知观察单侧保守（写方报文非空；对 π 约定还要求读方不接受空输入） | 已证（保守性）；忠实性待外部验证 | `mends_er`、`mends_zr`、`mobs_er_safe`、`mobs_zr_safe`、`mobs_noclose`、`mobs_zr_strict` |
 | SC28 | HO-2、HO-4 一般形式；HO-6 对任意读方；TS-Σ 成员的实例化条件 | 已证，未覆盖的成员已列出 | `ho2_same`、`ho4_same`、`same_prefix`、`same_eq`、`mexcess_bv`、`sdh2_sd10`、`four_not_noexcessm` |
 | SC29 | 给定 SD 1.0 时 `CommitSemIntegrity` 就是内容条款；它自身包含 `HopSI`，不是纯内容性质；单独不给数量；`RequestIntegrity` 给出四项 | 已证（一般定理，PAIR 与 MH2 实例） | `ri_srcby`、`ri_count_origin`、`csi_not_count`、`rim_iff`、`sdh2_ri`、`pair_ri_iff`、`csi_content`、`ri_sys`、`pair_not_ri`、`sd10_not_ri`、`mdev_pair_ri`、`mpair_ri` |
-| SC30 | 以 C 为主、以 D 的族结构组织；B 不单独成立；不冻结 | 判断 | §10 |
+| SC30 | 正式采用路线 C；SC 支线阶段性闭合 | 已裁决 | §10 |
 
 ## 2. SC21：冻结的性质关系矩阵
 
@@ -178,7 +178,7 @@ PAIR 执行上 `Exact` 不推出 SD 1.0 的具体执行没有给出，因为那�
 | 没有读取关闭时，与 `er mr` 相同 | `mobs_noclose` | 该执行上 `NoClose` |
 | 第二行之逆（`zr mr`）不成立 | `mobs_zr_strict` | SC-I 的两条 GET |
 
-**保守性是单侧的**：换用关闭感知观察只会减少违例，不会增加。因此用它证明的安全结论弱于用 π 证明的结论；用它报告的违例，在 π 约定下也是违例。
+**保守性是单侧的**：在上表的前提下，换用关闭感知观察只会减少违例，不会增加。因此用它证明的安全结论弱于用 π 证明的结论；用它报告的违例，在 π 约定下也是违例。
 
 **适用域。** 要使 `pim` 有意义，读方的表示必须满足：
 
@@ -230,7 +230,7 @@ PAIR 执行上 `Exact` 不推出 SD 1.0 的具体执行没有给出，因为那�
 | MRESP | 否：响应方向的单条报文 | 不适用 |
 | MT1、MTDB、MTDA | 本轮未审查 | 未定 |
 
-**登记状态。** HO-2、HO-4：DONE（上述一般形式）。HO-6：`mreader` 读方与 MH2 已完成；MT1、MTDB、MTDA 未审查，建议登记为「DONE（请求方向、有写方参考数的成员）」，由评审确认。HO-1、HO-3、HO-5 没有做。
+**登记状态。** HO-2、HO-4：DONE（上述一般形式）。HO-6：`mreader` 读方与 MH2 已完成；按评审裁决登记为限定范围内完成（请求方向、有写方参考数的成员）；MT1、MTDB、MTDA 未审查，不再要求 SC 补齐。HO-1、HO-3、HO-5 没有做。
 
 ## 10. SC29、SC30
 
@@ -256,8 +256,21 @@ PAIR 执行上 `Exact` 不推出 SD 1.0 的具体执行没有给出，因为那�
 | 数量 | `NoExcess` / `NoExcessM` | 边界或内容中的任一项 | 各成员共享的必要结论；用于否定，不用于保证 |
 | 边界 | SD 1.0 | — | 每条请求从写方报文起点开始且不越界 |
 | 内容 | `PairX`，或给定 SD 1.0 时的 `CommitSemIntegrity` | — | 请求的方法、目标、正文 |
-| 边界 + 来源 + 内容 | `RequestIntegrity` | PAIR 上是上两层的合取；MH2 上由成员的 SD 推出 | 更充分的公共核心候选（请求方向、有写方参考报文的成员） |
-| 生命周期 | `pim` | — | 观察映射，不是安全性质；单侧保守 |
+| 边界 + 来源 + 内容 | `RequestIntegrity` | PAIR 上是上两层的合取；MH2 上由成员的 SD 推出 | 增强的公共安全目标（请求方向、有写方参考报文的成员） |
+| 生命周期 | `pim` | — | 关闭感知观察映射的候选，不是安全性质；单侧保守（前提见 §8） |
+| 送达 | `Complete` | — | 独立的送达完整性要求；上面各层都不推出它 |
+
+**共同必要性质与公共安全目标的区别。** `NoExcess` 是多种安全性质共享的必要结论，由 §9 列出的成员性质推出。`RequestIntegrity` 是更强的目标：成员要另行证明，不能默认成立。
+
+| 成员 | `RequestIntegrity` 的状态 |
+| --- | --- |
+| PAIR（MPAIR、MDEV 的系统形状） | 已证等价于 SD 1.0 ∧ `SD_pair`（`ri_sys`） |
+| 合规 MPAIR | 恒成立（`mpair_ri`） |
+| 合规 MDEV | 与成员自己的 SD 等价（`mdev_pair_ri`） |
+| MH2 | 单向：成员自己的 SD 推出它（`sdh2_ri`） |
+| MBRW、MTIME | 未做 |
+| MSD、MT1、MTDB、MTDA | 未审查 |
+| MRFC、MPS、MRESP | 没有写方参考报文，本文的实例化不适用 |
 
 **不覆盖的方向：送达完整性。** 上面所有性质都只约束读方已经取出的请求，不要求每条写方报文都被取出（`SDGeneric.Complete`）。读方提前停止，或关闭后丢弃一整条报文，都不违反 `NoExcess`、SD 1.0、`SD_pair` 或 `RequestIntegrity`；`pim` 下尤其如此，因为被丢弃的字节不归入任何读方报文。HS 在 #613、#617 中把同一问题登记为 HS-O22。
 
@@ -267,26 +280,38 @@ PAIR 执行上 `Exact` 不推出 SD 1.0 的具体执行没有给出，因为那�
 
 | 路线 | 本轮新增证据 | 判断 |
 | --- | --- | --- |
-| B：异构 Profile，共享统一 SD | `RequestIntegrity` 在 PAIR 上是 S ∧ P，在 MH2 上由其 SD 推出，可作请求方向的统一目标；但 MRFC、MPS、MRESP 没有写方参考数，合规 MDEV 上 S 严格弱于 P | 不能覆盖全部成员；在请求方向的成员内证据增强 |
-| C：公共核心加专用性质 | 计数性质推广到任意读方，覆盖 MPAIR、MDEV、MH2、MBRW、MTIME、MSD；它不充分已有明确见证 | **建议的主路线**，核心候选是 `RequestIntegrity`，策略由成员声明；`NoExcess` 是其必要结论，用于快速否定 |
-| D：相互关联的性质族 | `SrcBy` 给出族的统一形式，三个成员的强弱关系已证 | 作为 C 的组织方式，与 C 不冲突 |
+| A：统一 Profile 与统一 SD | 本轮没有支持它的证据 | 不采用 |
+| B：异构 Profile，共享统一 SD | `RequestIntegrity` 在 PAIR 上是 S ∧ P，在 MH2 上由其 SD 推出，可作请求方向的统一目标；但 MRFC、MPS、MRESP 没有写方参考数，合规 MDEV 上 S 严格弱于 P | 不能覆盖全部成员；保留为边界安全层面的方案 |
+| C：公共核心加专用性质 | 计数性质推广到任意读方，覆盖 MPAIR、MDEV、MH2、MBRW、MTIME、MSD；它不充分已有明确见证 | **正式采用**。边界安全由 SD 1.0 定义，增强的公共安全目标是 `RequestIntegrity`，策略由成员声明；`NoExcess` 是其必要结论，用于快速否定 |
+| D：相互关联的性质族 | `SrcBy` 给出族的统一形式，三个成员的强弱关系已证 | 作为 C 的组织方式，不单独推进 |
 
-**建议不冻结，不启动 SD 2.0。** 冻结前至少还需要：SC-O7（不合规写方的一格）有结论或正式排除在范围外；`RequestIntegrity` 在其余请求方向成员（MBRW、MTIME）上的审查（SC-O10）；`pim` 的外部语义验证（SC-O6）。最终选择由评审决定。
+**正式裁决（研究负责人，2026-12-24 评审）。**
 
-## 11. 剩余义务
+- **正式采用路线 C**：异构 Profile、公共安全核心、专用安全性质。冻结的是项目架构方向；`RequestIntegrity` 的跨成员适用范围仍以已有证明为准。
+- 路线 A 不采用。路线 B 保留为边界安全层面的方案。路线 D 允许作为组织方式，不单独推进。
+- 保留 SD 1.0，作为请求边界安全定义；不启动 SD 2.0。
+- 不替换默认观察映射 π；`pim` 保留为关闭感知观察映射的候选。
+- HS 的研究目标不变：对形式化 HTTP 的每个执行证明 `¬ChainSmuggling`。`RequestIntegrity`、内容完整性与送达完整性都不是 HS 得出请求走私结论的前置条件。
+- SC 支线阶段性闭合，不下达 SC-IV。未完成义务保留记录，不自动生成下一轮研究任务；HF 或 HS 在具体条款上遇到无法表达的观察或无法复用的性质时，再按需使用 SC 的成果。
 
-| 编号 | 义务 | 状态 |
+## 11. 剩余义务与处置
+
+处置按评审裁决登记。以下义务都不阻塞 SC 闭合。
+
+| 编号 | 义务 | 处置 |
 | --- | --- | --- |
-| SC-O6 | `pim` 对真实关闭行为的忠实性 | 模型内保守性已证（§8），外部验证未做 |
-| SC-O7 | 写方不限时，MPAIR、MDEV 上 P ⇒ S | 暂缓 |
+| SC-O1 | TD 写方类与 `SpecSends` 的包含关系 | 按实际协议形式化的需要处理 |
+| SC-O3b | 读方锚点与 `mstream` 的更细对应 | **关闭**（`sd10_aligned`、`same_ends`，请求方向） |
+| SC-O4 | 关系型接收方 | 暂缓 |
+| SC-O5 | L2-3 的响应后果 | 留给响应方向的协议形式化 |
+| SC-O6 | `pim` 对真实关闭行为的忠实性（模型内保守性见 §8） | 留给生命周期语义与实现对应 |
+| SC-O7 | 写方不限时，MPAIR、MDEV 上 P ⇒ S | 暂缓，不研究不受限写方空间 |
 | SC-O8 | `sp_sd10_123` 的系统级版本 | **关闭**（`sp_sd10sys`） |
-| SC-O9 | SD 1.0 加什么条件推出 `SD_pair` | **关闭**（`sd10_content`）；一般情形下 SD 1.0 本身能否由另两个条件代替未研究 |
-| SC-O3b | 读方锚点与 `mstream` 的更细对应 | 由 `sd10_aligned`、`same_ends` 完成到请求方向；**关闭** |
-| SC-O10 | 新增：`RequestIntegrity` 在 PAIR 之外的实例化 | MH2 已证（`sdh2_ri`）；MBRW、MTIME 未做 |
-| SC-O13 | 新增：送达完整性（`Complete`）与公共核心的关系，与 HS-O22 对应 | 未做 |
-| SC-O12 | 新增：#611 合入后，把 `l22_tprofiles` 接到 `mexcess_bv`，登记为一条推论 | 等 #611 |
-| SC-O11 | 新增：MT1、MTDB、MTDA 是否有计数性质的实例化 | 未审查 |
-| SC-O1、O4、O5 | 继续暂缓 | — |
+| SC-O9 | SD 1.0 加什么条件推出 `SD_pair` | **关闭**（`sd10_content`）；一般情形下 SD 1.0 能否由另两个条件代替未研究，不再列为义务 |
+| SC-O10 | `RequestIntegrity` 在 PAIR 之外的实例化：MH2 已证（`sdh2_ri`），MBRW、MTIME 未做 | 暂缓 |
+| SC-O11 | MT1、MTDB、MTDA 是否有计数性质的实例化 | 暂缓 |
+| SC-O12 | 把 #611 的 `l22_tprofiles` 接到 `mexcess_bv` | #611 合入后按需维护 |
+| SC-O13 | 送达完整性（`Complete`），与 HS-O22 对应 | 交由 HS、HF 在协议语义范围内处理 |
 
 ## 12. 本轮没有做的事
 
@@ -302,3 +327,11 @@ scripts/check-sc.sh
 sc-count: 244 results in SCChar SCCore SCCount SCDev SCHS SCInt SCL2 SCPair SCRead SCSub
 ok: 244 semantic-correspondence theorems closed under the global context
 ```
+
+## 14. 评审整改（SC-F11–F13）
+
+| 整改项 | 改动 |
+| --- | --- |
+| SC-F11 | 摘要与结果矩阵补上关闭感知保守性的前提：写方报文非空；对 π 约定还要求读方不接受空输入（§0、§1、§8） |
+| SC-F12 | 区分共同必要性质 `NoExcess` 与增强的公共安全目标 `RequestIntegrity`，按成员登记证明范围；HO-6 登记为限定范围内完成（§0、§9、§10、入口文档、README） |
+| SC-F13 | SC30 改为正式裁决：采用路线 C，保留 SD 1.0，不启动 SD 2.0，不替换 π，SC 支线阶段性闭合；剩余义务按裁决登记（§10、§11） |
