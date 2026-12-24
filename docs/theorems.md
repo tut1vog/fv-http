@@ -3503,6 +3503,29 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFRole.named_resource` | 补全后应用仍操作客户端所指的资源 | 假设应用把两个名称当作同一资源（`SameByName`） |
 | `HFVia.via_reads`、`HFVia.via_elems_member` | 合法的 Via 成员不论空白与注释都读出同样的内容，注释内的逗号不拆分列表 | 无 |
 | `HFRole.hide_ok` | 把内部主机换成假名是允许的编辑，且满足 SHOULD | 假名是合法的 received-by，也不是内部主机名 |
+
+## HTTP 协议形式化 HF-II-B（HF51–HF60）
+
+见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFSyntax.recv_iff`、`HFSyntax.respaced` | 列表的合法写法都读出同样的成员；改写成规范空白后成员不变 | 成员两端没有空白，逗号只在引号内；前者还要求字段值两端没有空白 |
+| `HFSyntax.quoted_reads`、`HFSyntax.params_read`、`HFSyntax.bad_white_space` | quoted-string、参数读出所写的含义；坏空白不影响含义 | 写法合法 |
+| `HFField.combine_elems`、`HFField.combine_reads` | 合并多行后，列表成员及其顺序不变；字段自己的读法结果也不变 | 前一行的引号已闭合；不是 Set-Cookie；后者要求读法满足 `CombineOk` |
+| `HFExact.direct_exact`、`HFExact.relay_exact` | 直接往返与经一个代理的往返中，每一跳读出的消息与写出的逐字节相同 | 往返关系 `DirectVia`、`RelayVia` 成立（HTTP/1.1，Content-Length 定界） |
+| `HFField.line_takes` | HTTP/1.1 读取器对字段值的处理符合规范关系 | 无 |
+| `HFField.unknown_req_forwarded`、`HFField.unknown_resp_forwarded` | 代理原样转发不认识的字段 | Connection 没有点名，配置没有屏蔽 |
+| `HFField.drops_same`、`HFField.protected_kept` | 客户端丢弃或截断过大的字段后，响应含义不变；受保护的标准字段不能丢弃或截断 | 客户端的判断满足 `DropContract` |
+| `HFMessage.sent_reads`、`HFMessage.one_message` | 请求的含义在读取后不变；三种写法是同一条消息 | 不是 CONNECT；连接的 scheme 与 URI 相同；后者还要求方法、字段、正文与 trailer 相同 |
+| `HFMessage.forward_means` | 转发保持方法、目标与面向所有接收方的字段 | 代理不补全主机名，下一跳是源服务器；正文相同还要求代理不作变换 |
+| `HFMessage.close_delimited`、`HFMessage.length_incomplete` | 以关闭连接为界的响应何时完整；不足 Content-Length 的响应不完整 | 响应可以有正文；没有 Transfer-Encoding |
+| `HFVersion.client_version`、`HFVersion.server_version`、`HFVersion.later_minor` | HF 的消息使用的版本符合规则；次版本 1 及以上的处理相同 | 双方支持的版本中 1.1 最高 |
+| `HFTrailer.std_not_merged`、`HFTrailer.choices_stand` | 处理 trailer 之后 header 与依据它作出的决定不变 | 标准字段定义 |
+| `HFTrailer.std_permitted`、`HFTrailer.trailer_gen_ok` | 哪些标准字段可以放进 trailer；预告后的 trailer 遵守全部 SHOULD | 后者要求分帧能承载 trailer，名称合法且定义允许 |
+| `HFGenerate.stamp_ok`、`HFGenerate.relay_dated` | 源服务器生成的 Date 遵守全部 SHOULD；经过有时钟的代理总有 Date | 前者要求应用没有给出 Date |
+| `HFGenerate.generated_direct`、`HFGenerate.generated_relay` | 遵守 Date 与重复规则的完整往返存在 | `AppOk`、`AppWire`、副作用关系是全的；后者还要求代理能转发 |
+| `HFRegress.hf_d9`、`HFRegress.hf_d10`、`HFRegress.hf_d11` | 旧定义的三处偏差与修正后的行为 | 具体见证 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

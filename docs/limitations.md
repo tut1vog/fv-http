@@ -224,6 +224,7 @@
 - **HTTP 协议形式化（HF-I-C）**：往返只覆盖客户端与服务器直接连接、用 Content-Length 定界的 HTTP/1.1 请求。重试定理不考虑其他用户代理的并发修改。请求是否确实没有执行、服务器是否声明过支持正文、哪些字段敏感，都是外部事实。解释决定列为 HF-Q13 到 HF-Q16。见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
 - **HTTP 协议形式化（HF-I-D）**：一次一个请求、至多一个代理、HTTP/1.1 且用 Content-Length 定界。连接复用、流水线、流式正文、Expect 的时机归 HF-III，带缓存的代理归 HF-IV。代理不转发 trailer 与 Upgrade。错误说明与选项清单的格式、用户是否同意、下一跳是不是代理，都是外部事实。解释决定列为 HF-Q17 到 HF-Q22。见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
 - **HTTP 协议形式化（HF-II-A）**：名称解析、证书验证、可信网关、完全限定名称的判断都是外部事实，不实现 DNS 或 TLS。Alt-Svc 与 ORIGIN frame 只有接口。多个代理的结论只针对请求方向的目标，完整往返仍是一个代理；通道与往返的对应只覆盖直接往返。代理补全主机名后是否仍是同一资源是外部条件。IPvFuture 没有解码。旧模块 `Proxy` 的 `host_rewrite` 只对 http(s) 且不带 userinfo 的目标符合 RFC 9112 §3.2.2，依赖它的旧定理（如 `Proxy.proxy_host_agrees`）在此范围之外不代表 RFC 代理的行为（HF-D7）。网关只覆盖 HTTP 到 HTTP。解释决定列为 HF-Q23 到 HF-Q28。见 [`hf-ii-a-v1.md`](hf-ii-a-v1.md)。
+- **HTTP 协议形式化（HF-II-B）**：往返仍用 Content-Length 定界，因此往返中没有 trailer；trailer 与 chunked 的组合归 HF-III。HTTP/2 与 HTTP/3 只比较所传送的各部分，没有覆盖编码。长度限制只规定状态码范围。客户端丢弃字段时所依据的响应含义由契约约束，没有证明它与完整的响应含义一致。多行合并只对通用列表无条件成立，有专用文法的字段须另行证明。版本、trailer 与字段中 URI 的规则是对单条消息的要求，没有并入往返关系。各字段自己的值文法归 HF-II-C 以后。解释决定列为 HF-Q29 到 HF-Q36。见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
 <!-- END entry limitations-scope -->
 
 ## 6. 文档
