@@ -13,10 +13,30 @@
   "COVERED": "已有忠实表示及充分依据，SD 1.0 能识别该违反",
   "CONDITIONAL": "在 conditions 列出的附加条件下可以识别",
   "PARTIAL": "能识别部分违反事实",
-  "GAP": "已有充分依据表明发生目标违反时 SD 1.0 仍可成立",
+  "GAP": "目标违反已由来源确认，且有理由认为 SD 1.0 不保证被违反的性质；「SD 1.0 成立而违反发生」是否已逐案例确认，见 gap.grade",
   "UNDETERMINED": "现有材料不足以裁决",
   "OUT_OF_SCOPE": "经独立范围审查排除",
   "CONTROL": "正常行为对照"
+ },
+ "gap_grades": {
+  "CONFIRMED": "已有与该历史现象相容的执行或严格论证，确认 SD 1.0 成立且目标违反发生：同时给出 F_h(E)、B(E)、V_h(E)",
+  "CANDIDATE": "已确认安全违反，也有理由认为 SD 1.0 无法保证该性质，但尚未建立逐案例的相容性"
+ },
+ "definition_levels": {
+  "ENTAILED": "把来源的违反事实（含提交证据）当作给定，在 conditions 的观察约定下推出 SD 违例",
+  "PARTIAL": "只有一部分违反事实推出 SD 违例",
+  "REFUTED": "推不出：已确认存在违反发生而 SD 1.0 成立的执行（GAP / CONFIRMED）",
+  "OPEN": "没有推导，也没有反例"
+ },
+ "commit_evidence": {
+  "STATED": "来源直接说剩余字节被当作新请求处理（Hidden），或读方交付的报文超出了写方报文（Overread）",
+  "INFERRED": "来源没有直接说提交，由它报告的后果推断",
+  "NOT_ESTABLISHED": "来源的事实不足以确认所需的提交"
+ },
+ "commit_propositions": {
+  "N-OBS": "没有观察到请求提交：只说明读方报文不在观察中，不说明没有读取、解析或处理",
+  "N-SD": "已有提交没有违反 SD 1.0：SD 1.0 只对观察中的读方报文下结论，没有提交时它对那一部分空洞地成立",
+  "N-END": "连接满足合法终止要求：需要独立的依据（RFC 9112 §9.3、§9.6，见 D-HF-07），不能由 N-OBS 或 N-SD 推出（反例形态：HSObl.hs_abnormal_end，#619）"
  },
  "causes": {
   "G1": "HTTP 形式化语义不足",
@@ -65,7 +85,8 @@
  },
  "conditions": {
   "C-MAP": "观察映射按 HSDomain.pi 的约定：写方报文取上游本意发出的报文，读方报文取下游在同一连接上的提交",
-  "C-COMMIT": "下游确实把剩余字节作为请求提交（没有关闭或丢弃连接）；来源须陈述这一点，否则 SD 1.0 成立，且这正是合法关闭（PH-51）",
+  "C-HIDDEN": "读方提交了一条起点不属于任何写方报文的新请求（Hidden）。证据等级见 commit",
+  "C-OVERREAD": "读方提交了一条报文，它的足迹超出对应写方报文的末尾（Overread）。把后续字节当作内容还不够：要确认的是前一条报文本身已经提交。证据等级见 commit",
   "C-ANCHOR": "写方报文起点互异（WellAnchored），DAExternal.core_readings 的前提；在 π 上由构造成立",
   "C-TIME": "写方报文取完整的请求，不取超时时已到达的部分",
   "C-BROWSER": "这一跳是浏览器到服务器的连接，写方是浏览器",
@@ -88,7 +109,7 @@
     "SDConsolidate.norm_not_sem"
    ],
    "kind": "DEFINITIONAL",
-   "note": "由定义直接得到，本轮没有另写定理；sd10_not_pair（be_relabel）与 corruption_strict 是这类执行在模型中的已有见证，EV 的 DA78 解释性判断（CTL-DA78-5、CTL-DA78-10）与此一致"
+   "note": "由定义直接得到，本轮没有另写定理；sd10_not_pair（be_relabel）与 corruption_strict 是这类执行在模型中的已有见证，EV 的 DA78 解释性判断（CTL-DA78-5、CTL-DA78-10）与此一致。它说明 SD 1.0 不能保证边界之外的性质，不说明某个历史现象发生时边界一致：后者要逐案例建立（gap.grade）"
   },
   "A-EARLY": {
    "claim": "「下游先结束该请求，剩余字节成为下一条请求的开头」在载体上是一条起点不是任何写方报文起点的读方报文（Hidden），于是 ¬HopSI，即 BoundaryViolation",
@@ -98,7 +119,7 @@
     "SDControls.p_clte"
    ],
    "kind": "DEFINITIONAL",
-   "note": "core_readings 以排中律为假设、要求 WellAnchored；在 π 上归属可判定（SC-III 的 sd10_iff_pos，#616）"
+   "note": "core_readings 以排中律为假设、要求 WellAnchored；在 π 上归属可判定（SC-III 的 sd10_iff_pos，#616）；前提是这条新请求已经提交（C-HIDDEN）"
   },
   "A-LATE": {
    "claim": "「下游较晚结束，把后续请求的开头当作本请求的内容」在载体上是一条足迹越过写方报文末尾的读方报文（Overread），于是 ¬HopSI",
@@ -107,7 +128,7 @@
     "SDControls.p_0cl"
    ],
    "kind": "DEFINITIONAL",
-   "note": ""
+   "note": "前提是这条越界的报文已经提交（C-OVERREAD）；读方只在等待或只把后续字节当作内容时，载体中没有这条读方报文"
   },
   "A-SPLIT": {
    "claim": "上游本意发出的一条请求被下游读成两条完整请求时，第二条读方报文的起点落在写方报文内部（Hidden），SD 1.0 报违例；若写方报文按字节流切分为两条，SD 1.0 不报违例，结论取决于观察映射",
@@ -137,7 +158,7 @@
     "SDControls.ctl_n_close"
    ],
    "kind": "THEOREM",
-   "note": "sd10_aligned 在 #616"
+   "note": "sd10_aligned 在 #616；这里只说 SD 1.0 容许提前结束，不说明某次提前结束是合法关闭（commit_propositions 的 N-SD 与 N-END）"
   },
   "A-OBS": {
    "claim": "SD 1.0 的判定是观察映射给出的一跳上的判定；同一个执行换一个观察映射可以得到相反的判定，而只在提交上取读方报文的观察不包含已读取未提交的字节。所以本文件每个 CONDITIONAL 与 GAP 都是相对 C-MAP 的观察约定给出的",
@@ -223,6 +244,16 @@
      "F-164",
      "F-219"
     ],
+    "violating": [
+     "F-007",
+     "F-219"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-007",
+      "F-219"
+     ]
+    },
     "violation": "后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头",
     "significance": "被隐藏的请求绕过前端的检查，或拼到其他用户请求的开头",
     "unknown": "多数案例没有给出完整的字节与后端实际取走的内容；EB-II 中这些单元的结论尚未得到充分性复核"
@@ -232,11 +263,21 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-MAP",
-     "C-COMMIT",
-     "C-ANCHOR"
+     "C-ANCHOR",
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "INFERRED",
+     "facts": [
+      "F-007",
+      "F-219"
+     ],
+     "note": "攻击者的内容出现在下一条请求的开头，并称可走私请求；没有逐字节给出被提交的请求"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -353,6 +394,16 @@
      "F-000",
      "F-005"
     ],
+    "violating": [
+     "F-000",
+     "F-005"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-000",
+      "F-005"
+     ]
+    },
     "violation": "后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头",
     "significance": "被隐藏的请求绕过前端的检查，或拼到其他用户请求的开头",
     "unknown": "多数案例没有给出完整的字节与后端实际取走的内容；EB-II 中这些单元的结论尚未得到充分性复核"
@@ -362,11 +413,20 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "OPEN",
     "conditions": [
      "C-MAP",
-     "C-COMMIT",
-     "C-ANCHOR"
+     "C-ANCHOR",
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "NOT_ESTABLISHED",
+     "facts": [
+      "F-005"
+     ],
+     "note": "来源只说整个系统失去同步，没有说后端提交了哪条请求"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -466,6 +526,16 @@
      "F-002",
      "F-149"
     ],
+    "violating": [
+     "F-002",
+     "F-149"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-002",
+      "F-149"
+     ]
+    },
     "violation": "后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头",
     "significance": "被隐藏的请求绕过前端的检查，或拼到其他用户请求的开头",
     "unknown": "多数案例没有给出完整的字节与后端实际取走的内容；EB-II 中这些单元的结论尚未得到充分性复核"
@@ -475,11 +545,20 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-MAP",
-     "C-COMMIT",
-     "C-ANCHOR"
+     "C-ANCHOR",
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "STATED",
+     "facts": [
+      "F-149"
+     ],
+     "note": "IIS/5.0 把这部分当作新请求"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -565,6 +644,16 @@
      "F-241",
      "F-242"
     ],
+    "violating": [
+     "F-241",
+     "F-242"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-241",
+      "F-242"
+     ]
+    },
     "violation": "后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头",
     "significance": "被隐藏的请求绕过前端的检查，或拼到其他用户请求的开头",
     "unknown": "HDHunter 只给出两方结果，没有完整字节；EB 未编码"
@@ -574,11 +663,20 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-MAP",
-     "C-COMMIT",
-     "C-ANCHOR"
+     "C-ANCHOR",
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "STATED",
+     "facts": [
+      "F-242"
+     ],
+     "note": "两个服务器把其余部分当作新请求"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -680,6 +778,16 @@
      "F-210",
      "F-228"
     ],
+    "violating": [
+     "F-058",
+     "F-210"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-058",
+      "F-210"
+     ]
+    },
     "violation": "前端按 Content-Length 转发的内容被后端当作下一条请求的开头",
     "significance": "走私的请求拼到后续请求之前，可劫持其他用户的请求",
     "unknown": "后端在哪些端点忽略内容、连接上随后是否有他人的请求，来源只给出例子"
@@ -689,10 +797,19 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-MAP",
-     "C-COMMIT"
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "STATED",
+     "facts": [
+      "F-210"
+     ],
+     "note": "源站把转发的内容当作下一个请求"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -826,6 +943,15 @@
      "F-103",
      "F-121"
     ],
+    "violating": [
+     "F-095",
+     "F-103"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-095"
+     ]
+    },
     "violation": "后端把第二条请求的开头当作第一条请求的内容（多数情形先形成相互等待，借助提前响应才可利用）",
     "significance": "响应队列投毒（F-103）",
     "unknown": "提前响应的时机与后端实际取走的字节只在一个被测系统上报告；EB-II-C2 中两名编码者对 Q-END 有分歧（DSP-01）"
@@ -835,10 +961,21 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-MAP",
-     "C-COMMIT"
+     "C-OVERREAD"
     ],
+    "commit": {
+     "form": "OVERREAD",
+     "evidence": "INFERRED",
+     "facts": [
+      "F-094",
+      "F-095",
+      "F-155"
+     ],
+     "note": "后端先对第一条请求作出响应（F-094），再把第二条请求的开头当作它的内容（F-095，来源用的是 would）；F-155 的错位后果说明第一条请求已处理完。来源没有直接说越界的那条报文何时提交；第二条请求余下的部分随后还可能构成 Hidden（F-096）"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -876,7 +1013,7 @@
       "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
      }
     ],
-    "argument": "后端读到的请求越过了写方报文的末尾，载体上是 Overread。死锁本身不违反 SD 1.0；可利用性要靠提前响应这一生命周期事件，SD 1.0 不判断它，但它造成的越界由 SD 1.0 识别"
+    "argument": "后端对第一条请求的读取越过写方报文的末尾；这条请求提交之后，载体上是 Overread。死锁期间没有这条读方报文，这时 SD 1.0 不报违例，但这不说明连接的终止合法。可利用性要靠提前响应这一生命周期事件，SD 1.0 不判断它；第一条请求已经提交由后果推断（commit）"
    },
    "causes": [
     "G4",
@@ -935,6 +1072,18 @@
      "F-152",
      "F-153"
     ],
+    "violating": [
+     "F-151",
+     "F-152",
+     "F-153"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-151",
+      "F-152",
+      "F-153"
+     ]
+    },
     "violation": "后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头",
     "significance": "被隐藏的请求绕过前端的检查，或拼到其他用户请求的开头",
     "unknown": "多数案例没有给出完整的字节与后端实际取走的内容；EB-II 中这些单元的结论尚未得到充分性复核"
@@ -944,11 +1093,20 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-MAP",
-     "C-COMMIT",
-     "C-ANCHOR"
+     "C-ANCHOR",
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "STATED",
+     "facts": [
+      "F-151"
+     ],
+     "note": "IIS/5.0 把同一输入解释为两个请求；F-153 的变体中第二个请求不完整，不作为提交证据"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -1072,6 +1230,16 @@
      "F-073",
      "F-232"
     ],
+    "violating": [
+     "F-073",
+     "F-232"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-073",
+      "F-232"
+     ]
+    },
     "violation": "后端超时后只读了半个请求就作出响应并保留连接，随后到达的后半部分被当作新请求",
     "significance": "剩余字节成为新请求，可被利用为走私（Varnish CVE-2022-23959）",
     "unknown": "EB-II-B 按 RQ-26 把 Q-CROSS 改为未决：来源只断言具名组件会这样，没有报告实际执行"
@@ -1082,11 +1250,20 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-MAP",
      "C-TIME",
-     "C-COMMIT"
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "STATED",
+     "facts": [
+      "F-073"
+     ],
+     "note": "后半部分被当作新请求；来源断言具名组件如此，不是执行报告"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -1191,6 +1368,20 @@
      "F-111",
      "F-112"
     ],
+    "violating": [
+     "F-110",
+     "F-111",
+     "F-112"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-111",
+      "F-112"
+     ],
+     "R7": [
+      "F-112"
+     ]
+    },
     "violation": "上游发出一条请求，下游处理两条完整请求，响应队列错位",
     "significance": "响应队列投毒：其他用户收到不属于自己的响应",
     "unknown": "下游实际收到的完整字节只在个别例子中给出"
@@ -1201,10 +1392,19 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-MAP",
-     "C-COMMIT"
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "STATED",
+     "facts": [
+      "F-112"
+     ],
+     "note": "两条完整请求，响应随之错位"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -1300,6 +1500,14 @@
     "confirmed": [
      "F-090"
     ],
+    "violating": [
+     "F-090"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-090"
+     ]
+    },
     "violation": "前端不把该行当作字段，因而不检查、不覆盖；后端当作字段处理",
     "significance": "IP 伪造，有时完全绕过认证（F-090）",
     "unknown": "被遮蔽的字段是否影响分帧（例如遮蔽 Content-Length）来源没有说明；若影响分帧，同时落入 R1"
@@ -1309,6 +1517,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -1339,12 +1548,17 @@
     ],
     "argument": "字段可见性差异不改变两方的报文范围时，SD 1.0 成立"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "字段可见性差异（F-088）是否同时改变分帧：被遮蔽的字段若影响长度，边界也不同",
+    "nearest": "TwoHop.two_hop_no_hv 是反方向的保证，不是见证"
+   },
    "causes": [
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -1396,15 +1610,24 @@
     "confirmed": [
      "F-049"
     ],
+    "violating": [
+     "F-049"
+    ],
+    "by_requirement": {
+     "R6": [
+      "F-049"
+     ]
+    },
     "violation": "前端只校验连接上第一条请求的 Host，后续请求的 Host 未经校验即被后端使用",
     "significance": "访问内部站点（F-049）",
-    "unknown": "前端的分帧是否与后端一致来源没有说；后果不依赖分帧差异"
+    "unknown": "被报告的具体代理的分帧是否与后端一致，来源没有说；所引执行是相容的模型执行，不是对该系统的复现"
    },
    "requirements": [
     "R6"
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "REFUTED",
     "conditions": [],
     "basis": [
      {
@@ -1426,9 +1649,30 @@
       "kind": "EV",
       "ref": "CTL-DA78-5",
       "note": "DA78：边界一致、两方对 Host 理解不同时不是 BoundaryViolation"
+     },
+     {
+      "kind": "THM",
+      "ref": "TwoHop.first_request_validation_bypass",
+      "note": "只校验第一条请求时，第二条的 Host 未经校验到达后端"
      }
     ],
-    "argument": "每条请求的边界都一致，违反在于前端的决定沿用了另一条请求的语义；SD 1.0 不观察这种依赖"
+    "argument": "每条请求的边界都一致时违反仍然发生（gap 的执行）：前端的决定沿用了另一条请求的语义，SD 1.0 不观察这种依赖"
+   },
+   "gap": {
+    "grade": "CONFIRMED",
+    "witness": {
+     "execution": "TwoHop.fr_ws",
+     "refs": [
+      "TwoHop.first_request_validation_bypass",
+      "TwoHop.ffaithful_spec",
+      "HSDomain.pi_boundary",
+      "ReqFwd.be_spec"
+     ]
+    },
+    "F_h": "F-048、F-049：前端只对连接上的第一条请求应用白名单；先发允许的请求，再在同一连接上发往内部站点。fr_ws 是前端转发的两条请求（Host 为 a 与 internal），第一条通过校验，第二条没有被校验",
+    "B": "fr_ws 满足 qw_ok_ctl（first_request_validation_bypass 的第一项）。ffaithful_spec 说明后端对每条这样的请求取走的字节恰好是它自己（余下的正是后续字节），同一定理又算出后端读完两条；be_spec 与 fbe_spec 用同一个 spec 与同一个余下部分，所以 pi fr_ws (be_spec strict) 3 的读方终点逐条等于写方终点，HopSI 与 Exclusive 都成立（与 pi_boundary 相同的论证）",
+    "V_h": "后端读到 Host: internal，valid_a 对它为 false（同一定理的后两项）：未经校验的 Host 到达后端",
+    "form": "严格论证，由已有定理在同一执行上拼成；没有单独的 Rocq 定理陈述三者的合取"
    },
    "causes": [
     "G1",
@@ -1436,7 +1680,7 @@
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义（连接上下文）上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），不观察前端的决定依据了哪一条请求。TwoHop.fr_ws 上两条请求的边界都一致，SD 1.0 成立，未经校验的 Host 仍到达后端（gap）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -1501,6 +1745,10 @@
     "confirmed": [
      "F-050"
     ],
+    "violating": [],
+    "by_requirement": {
+     "R6": []
+    },
     "violation": "前端按第一条请求的 Host 选择后端连接，后续请求不论 Host 都发往同一后端",
     "significance": "来源没有直接陈述后果（后果维为 undetermined）",
     "unknown": "后果；后端是否据 Host 作出安全决定"
@@ -1510,6 +1758,7 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -1533,7 +1782,7 @@
       "note": ""
      }
     ],
-    "argument": "形态与 PH-11 相同（GAP 候选），但没有已确认的安全后果，不能判为 GAP"
+    "argument": "形态与 PH-11 相同（后果确认之后才可登记为 GAP），但没有已确认的安全后果，不能判为 GAP"
    },
    "causes": [
     "G4"
@@ -1588,6 +1837,14 @@
     "confirmed": [
      "F-216"
     ],
+    "violating": [
+     "F-216"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-216"
+     ]
+    },
     "violation": "缓存代理与源站对两个 Host 字段取值不同",
     "significance": "缓存把另一主机的内容存在本主机的键下（F-216）",
     "unknown": "两方的报文范围；缓存键的组成"
@@ -1597,6 +1854,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -1632,12 +1890,17 @@
     ],
     "argument": "两方对同一条报文的目标主机理解不同，边界一致时 SD 1.0 成立"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "含两个 Host 字段的一条请求在两方的报文范围",
+    "nearest": "CacheKey.ngx_key_host_poison 是相近的缓存键见证，但机制是键不含客户端的 Host，不是重复字段，也没有给出一跳上的报文范围"
+   },
    "causes": [
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -1687,6 +1950,14 @@
     "confirmed": [
      "F-213"
     ],
+    "violating": [
+     "F-213"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-213"
+     ]
+    },
     "violation": "缓存代理与源站对编码问号是否分隔路径与查询判断不同",
     "significance": "响应以另一资源的键被公开缓存（F-213）",
     "unknown": "两方的报文范围"
@@ -1696,6 +1967,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -1721,12 +1993,17 @@
     ],
     "argument": "差异在请求目标的解释，SD 1.0 不观察"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "编码问号的那条请求在两方的报文范围",
+    "nearest": "CacheKey.ngx_uri_key_poison 的机制是 %2F 与 / 共用一个键，不是编码问号作分隔符，也没有一跳上的报文范围"
+   },
    "causes": [
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -1776,6 +2053,14 @@
     "confirmed": [
      "F-206"
     ],
+    "violating": [
+     "F-206"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-206"
+     ]
+    },
     "violation": "代理按收到的路径匹配访问规则，后端规范化后指向受限资源",
     "significance": "访问控制绕过（F-206）",
     "unknown": "两方的报文范围"
@@ -1785,6 +2070,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -1805,13 +2091,17 @@
     ],
     "argument": "访问规则与后端作用在不同的目标上，边界一致时 SD 1.0 成立"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "原样转发的路径在两方的报文范围；去掉 @ 的规范化没有模型"
+   },
    "causes": [
     "G1",
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -1863,6 +2153,14 @@
     "confirmed": [
      "F-193"
     ],
+    "violating": [
+     "F-193"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-193"
+     ]
+    },
     "violation": "后端处理另一路径并返回错误，错误响应存于有效资源的缓存键下",
     "significance": "其他访客收到错误（F-193）",
     "unknown": "两方的报文范围"
@@ -1872,6 +2170,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -1897,12 +2196,17 @@
     ],
     "argument": "差异在目标解释与缓存键，SD 1.0 不观察"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "缓存与后端读到的请求行是否在同一处结束：差异字符是空白，可能影响请求行的解析",
+    "nearest": "CacheKey.key_sound_origin 只给出键可靠时的保证"
+   },
    "causes": [
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -1932,7 +2236,8 @@
     "eval_scope": "in",
     "changed": false,
     "boundary_case": true,
-    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）"
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）",
+    "ruling": "OQ-3 裁决：纳入，限于HTTP 声明的内容类型及安全相关的内容解释契约"
    },
    "cross_refs": {
     "eval_sd": {
@@ -1952,6 +2257,14 @@
     "confirmed": [
      "F-252"
     ],
+    "violating": [
+     "F-252"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-252"
+     ]
+    },
     "violation": "防火墙与应用对同一请求内容的解析不同",
     "significance": "框架解析出防火墙漏看的攻击载荷（F-252）",
     "unknown": "两方读到的内容字节是否相同；该内容格式是否属于 HTTP 语义（媒体类型由各自的规范定义）"
@@ -1961,6 +2274,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -1981,13 +2295,17 @@
     ],
     "argument": "两方读到同一条请求、同一段内容，差异在内容的媒体类型解析；SD 1.0 不观察"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "两方读到的内容字节是否相同；媒体类型解析没有模型"
+   },
    "causes": [
     "G1",
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    },
    "note": "HTTP 与应用交界：RFC 9110 把内容的解释交给媒体类型。SD-II-B 须裁决 R3 是否延伸到内容的媒体类型解析"
   },
@@ -2044,6 +2362,15 @@
      "F-143",
      "F-144"
     ],
+    "violating": [
+     "F-143",
+     "F-144"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-143"
+     ]
+    },
     "violation": "未读的请求内容留在连接上，被当作下一条请求的开头",
     "significance": "访问者随后的请求被导向报告者的服务器（Pingora CVE-2025-4366）",
     "unknown": "连接上下一条请求的来源（攻击者自己还是其他访问者）来源只给出结果"
@@ -2054,10 +2381,20 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-MAP",
-     "C-COMMIT"
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "INFERRED",
+     "facts": [
+      "F-143",
+      "F-144"
+     ],
+     "note": "访问者随后的请求被改发到报告者的服务器"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -2182,6 +2519,15 @@
      "F-018",
      "F-019"
     ],
+    "violating": [
+     "F-018",
+     "F-019"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-018"
+     ]
+    },
     "violation": "后端提前结束请求，剩余内容成为另一条请求的开头",
     "significance": "给他人请求加前缀，可重定向或截取他人请求（F-019、F-023、F-063）",
     "unknown": "降级写出的完整字节多数没有给出"
@@ -2191,11 +2537,20 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-CONV",
      "C-MAP",
-     "C-COMMIT"
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "STATED",
+     "facts": [
+      "F-018"
+     ],
+     "note": "剩余数据被当作另一个请求的开头"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -2298,6 +2653,15 @@
      "F-022",
      "F-023"
     ],
+    "violating": [
+     "F-022",
+     "F-023"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-022"
+     ]
+    },
     "violation": "后端提前结束请求，剩余内容成为另一条请求的开头",
     "significance": "给他人请求加前缀，可重定向或截取他人请求（F-019、F-023、F-063）",
     "unknown": "降级写出的完整字节多数没有给出"
@@ -2307,11 +2671,21 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-CONV",
      "C-MAP",
-     "C-COMMIT"
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "INFERRED",
+     "facts": [
+      "F-022",
+      "F-023"
+     ],
+     "note": "后端提前停止解析，任意用户被重定向"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -2391,6 +2765,15 @@
      "F-062",
      "F-063"
     ],
+    "violating": [
+     "F-062",
+     "F-063"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-062"
+     ]
+    },
     "violation": "后端提前结束请求，剩余内容成为另一条请求的开头",
     "significance": "给他人请求加前缀，可重定向或截取他人请求（F-019、F-023、F-063）",
     "unknown": "降级写出的完整字节多数没有给出"
@@ -2400,11 +2783,21 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-CONV",
      "C-MAP",
-     "C-COMMIT"
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "INFERRED",
+     "facts": [
+      "F-062",
+      "F-063"
+     ],
+     "note": "在线用户的完整请求被存入攻击者的购物清单，说明残留字节开头的请求已被处理"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -2492,20 +2885,38 @@
     "confirmed": [
      "F-176"
     ],
+    "violating": [
+     "F-176"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-176"
+     ]
+    },
     "violation": "后端等待更多内容，把随后转发的请求当作内容，从未处理（黑洞）",
     "significance": "后续请求（可能属于他人）被吞掉或泄露到前一请求的内容里",
-    "unknown": "只有一个来源（FRAMESHIFTER）"
+    "unknown": "只有一个来源（FRAMESHIFTER）；前一条请求是否提交；各变体（长度偏大、缺最后一个块、缺块数据）的结局是否相同"
    },
    "requirements": [
     "R1"
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "OPEN",
     "conditions": [
      "C-CONV",
      "C-MAP",
-     "C-COMMIT"
+     "C-OVERREAD"
     ],
+    "commit": {
+     "form": "OVERREAD",
+     "evidence": "NOT_ESTABLISHED",
+     "facts": [
+      "F-175",
+      "F-176"
+     ],
+     "note": "F-176 只说后续请求被当作前一条报文的内容，从未被处理；F-175 说源站等待直到超时。两者都与「前一条请求始终没有提交」相容，尤其在缺少最后一个块的变体中"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -2528,7 +2939,7 @@
       "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
      }
     ],
-    "argument": "后端读到的请求越过写方报文末尾，Overread。若后端一直等到超时而从不提交，就没有读方报文，SD 1.0 不报违例；来源说后续请求被当作内容，属于提交了的情形"
+    "argument": "若后端把后续请求读作内容之后提交了前一条请求，载体上是 Overread。来源没有确认这次提交：「后续请求被当作内容」只说明这些字节怎样被解释，「从未被处理」与超时都与前一条请求始终未提交相容。没有提交时 SD 1.0 在这一观察上不报违例，这既不说明没有危害，也不说明是合法关闭；这种情形要由观察域与生命周期状态判断（OL-2、OQ-4）"
    },
    "causes": [
     "G4",
@@ -2589,6 +3000,24 @@
      "F-184",
      "F-185"
     ],
+    "violating": [
+     "F-025",
+     "F-026",
+     "F-027",
+     "F-184",
+     "F-185"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-025",
+      "F-027",
+      "F-184"
+     ],
+     "R7": [
+      "F-026",
+      "F-185"
+     ]
+    },
     "violation": "上游发出一条请求，下游处理两条完整请求，响应队列错位",
     "significance": "响应队列投毒：其他用户收到不属于自己的响应",
     "unknown": "下游实际收到的完整字节只在个别例子中给出"
@@ -2599,11 +3028,20 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-MAP",
-     "C-COMMIT",
-     "C-CONV"
+     "C-CONV",
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "STATED",
+     "facts": [
+      "F-025"
+     ],
+     "note": "后端看到恰好 2 个请求"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -2686,6 +3124,14 @@
      "F-035",
      "F-036"
     ],
+    "violating": [
+     "F-036"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-036"
+     ]
+    },
     "violation": "两方都只看到一条请求（F-035，数目维为 no），但后端在注入的空行处结束头部，前端插入的内部字段落入后端读取的内容",
     "significance": "后端把内部字段当作 POST 参数回显（F-036）",
     "unknown": "后端读取的内容是否恰好在写方报文末尾结束（若提前结束，剩余字节同时构成 R1 违反）"
@@ -2695,6 +3141,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -2718,14 +3165,19 @@
       "note": "CommitSemIntegrity 推出 HopSI：内容条款与边界条款要一起用"
      }
     ],
-    "argument": "两方的报文条数相同且起点相同，读方报文落在写方报文之内时 SD 1.0 成立；违反在报文内部的头部与内容分界。这是历史材料中唯一直接陈述「数目一致」而后果成立的请求方向案例"
+    "argument": "读方报文落在写方报文之内时 SD 1.0 成立，违反在报文内部的头部与内容分界。来源只说数目一致（F-035），没有说读取终点，所以只登记为 CANDIDATE"
+   },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "后端读取内容的终点。数目一致（F-035）推不出边界一致：后端可能提前结束，剩余字节同时构成 R1 违反",
+    "nearest": "SDControls.ctl_p_head 是「头部结束不同而报文结束相同」的配置，说明这种形态在载体上可能；它按结果写出，也不含内部字段落入内容这一后果"
    },
    "causes": [
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -2773,6 +3225,10 @@
     "components": "HTTP/2 前端与后端（或降级后的 HTTP/1.1 后端）",
     "semantics": "请求目标或字段表",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {
+     "R3": []
+    },
     "violation": "多个 :path 时两方处理不同的值",
     "significance": "来源没有直接陈述安全后果",
     "unknown": "全部五维都是 undetermined"
@@ -2782,12 +3238,13 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
       "kind": "ARG",
       "ref": "A-CARRIER",
-      "note": "若后果成立，形态与 PH-29、PH-30 相同（GAP 候选）"
+      "note": "若后果成立，形态与 PH-29、PH-30 相同（后果确认之后才可登记为 GAP）"
      }
     ],
     "argument": "没有已确认的违反事实，不能裁决"
@@ -2841,6 +3298,10 @@
     "components": "HTTP/2 前端与后端（或降级后的 HTTP/1.1 后端）",
     "semantics": "请求目标或字段表",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {
+     "R3": []
+    },
     "violation": ":authority 与 host 同时出现时两方取值不同",
     "significance": "来源没有直接陈述安全后果",
     "unknown": "全部五维都是 undetermined"
@@ -2850,12 +3311,13 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
       "kind": "ARG",
       "ref": "A-CARRIER",
-      "note": "若后果成立，形态与 PH-29、PH-30 相同（GAP 候选）"
+      "note": "若后果成立，形态与 PH-29、PH-30 相同（后果确认之后才可登记为 GAP）"
      }
     ],
     "argument": "没有已确认的违反事实，不能裁决"
@@ -2891,7 +3353,8 @@
     "eval_scope": "in",
     "changed": false,
     "boundary_case": true,
-    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）"
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）",
+    "ruling": "OQ-3 裁决：纳入，限于HTTP 请求目标及 scheme 的语义保持"
    },
    "cross_refs": {
     "eval_sd": {
@@ -2911,6 +3374,14 @@
     "confirmed": [
      "F-039"
     ],
+    "violating": [
+     "F-039"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-039"
+     ]
+    },
     "violation": "服务器用 :scheme 的任意字节构造 URL，覆盖路径或路由",
     "significance": "路由或重定向目标被攻击者控制，有时可投毒缓存（F-039）",
     "unknown": "是否经过中间节点；拼接发生在应用还是服务器"
@@ -2920,6 +3391,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -2940,13 +3412,17 @@
     ],
     "argument": "这是同一组件内两种目标解释的差异，不需要降级；SD 1.0 只看跳上的边界，成立"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "该服务器接收请求的一跳上的报文范围；用 :scheme 拼接 URL 没有模型"
+   },
    "causes": [
     "G1",
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    },
    "note": "HTTP 与应用交界：URL 由应用拼接时，差异在应用对请求目标的使用"
   },
@@ -3015,6 +3491,10 @@
     "components": "HTTP/2 前端与后端（或降级后的 HTTP/1.1 后端）",
     "semantics": "请求目标或字段表",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {
+     "R3": []
+    },
     "violation": "降级时含冒号的字段名在 HTTP/1 中成为名值分隔",
     "significance": "来源没有直接陈述安全后果",
     "unknown": "全部五维都是 undetermined；EB-II-C2 两人都未决（报告位置没有读到）"
@@ -3024,12 +3504,13 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
       "kind": "ARG",
       "ref": "A-CARRIER",
-      "note": "若后果成立，形态与 PH-29、PH-30 相同（GAP 候选）"
+      "note": "若后果成立，形态与 PH-29、PH-30 相同（后果确认之后才可登记为 GAP）"
      },
      {
       "kind": "EB",
@@ -3090,6 +3571,14 @@
     "confirmed": [
      "F-043"
     ],
+    "violating": [
+     "F-043"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-043"
+     ]
+    },
     "violation": "前端按 :path 应用访问规则，后端按注入后的请求行中的路径处理",
     "significance": "绕过拦截规则（F-043，Apache mod_proxy CVE-2021-33193）",
     "unknown": "降级写出的请求行与后端读出的完整字节"
@@ -3099,6 +3588,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -3124,12 +3614,17 @@
     ],
     "argument": "两方都只处理一条请求，差异在请求目标；SD 1.0 成立"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "降级写出的请求行与后端读到的完整字节（F-043 要求后端容忍行尾多余内容）",
+    "nearest": "DowngradeAgree.route_agree_h2 是合规翻译下的反方向保证"
+   },
    "causes": [
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -3179,6 +3674,14 @@
     "confirmed": [
      "F-045"
     ],
+    "violating": [
+     "F-045"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-045"
+     ]
+    },
     "violation": "前端的一个独立字段在后端成为前一字段的续行",
     "significance": "改写其他字段，包括内部字段（F-045）",
     "unknown": "降级写出的完整字节"
@@ -3188,6 +3691,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -3213,12 +3717,17 @@
     ],
     "argument": "差异在字段表，边界一致时 SD 1.0 成立"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "降级写出的完整字节；续行若吞掉的是分帧字段，边界也不同",
+    "nearest": "TwoHop.two_hop_no_hv 是反方向的保证"
+   },
    "causes": [
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -3268,6 +3777,14 @@
     "confirmed": [
      "F-188"
     ],
+    "violating": [
+     "F-188"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-188"
+     ]
+    },
     "violation": "前端以原请求的路径为缓存键，源站对转换后的请求返回错误，错误响应被缓存",
     "significance": "错误响应存于有效资源的键下（F-188；对 ATS 的尝试全部失败，F-189）",
     "unknown": "源站出错的具体原因"
@@ -3277,6 +3794,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -3302,12 +3820,17 @@
     ],
     "argument": "差异在转换前后的语义与缓存键，SD 1.0 不观察"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "源站返回错误的原因：若错误来自分帧异常，边界可能不同",
+    "nearest": "CacheKey.key_sound_origin 只给出键可靠时的保证"
+   },
    "causes": [
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -3375,6 +3898,15 @@
      "F-065",
      "F-070"
     ],
+    "violating": [
+     "F-065",
+     "F-070"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-070"
+     ]
+    },
     "violation": "内容留在浏览器连接上，成为下一条请求的前缀",
     "significance": "受害者浏览器的连接失步，第二个请求触发有害响应（F-065）",
     "unknown": "浏览器复用连接的策略来自源码阅读（TS-BROWSER 的低一档依据）"
@@ -3384,11 +3916,21 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-BROWSER",
      "C-MAP",
-     "C-COMMIT"
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "INFERRED",
+     "facts": [
+      "F-065",
+      "F-070"
+     ],
+     "note": "内容留在连接上，第二个请求触发有害响应"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -3475,6 +4017,14 @@
     "confirmed": [
      "F-073"
     ],
+    "violating": [
+     "F-073"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-073"
+     ]
+    },
     "violation": "服务器超时响应后把稍后到达的剩余字节当作新请求",
     "significance": "与 PH-08 相同，可在受害者浏览器上触发",
     "unknown": "引用的事实来自服务器侧的同一案例（F-073）；浏览器侧的实际执行没有单独报告"
@@ -3485,12 +4035,21 @@
    ],
    "sd10": {
     "status": "CONDITIONAL",
+    "definition": "ENTAILED",
     "conditions": [
      "C-BROWSER",
      "C-TIME",
      "C-MAP",
-     "C-COMMIT"
+     "C-HIDDEN"
     ],
+    "commit": {
+     "form": "HIDDEN",
+     "evidence": "STATED",
+     "facts": [
+      "F-073"
+     ],
+     "note": "与 PH-08 相同：后半部分被当作新请求"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -3573,6 +4132,10 @@
     "components": "单个解析器（Node.js llhttp）",
     "semantics": "请求行与字段行的分帧",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {
+     "R1": []
+    },
     "violation": "不正确地解析和校验 Transfer-Encoding",
     "significance": "维护方称可能导致请求走私，没有给出形态",
     "unknown": "另一接收方与具体输入都没有给出"
@@ -3582,6 +4145,7 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -3666,6 +4230,10 @@
     "components": "单个解析器（Node.js llhttp）",
     "semantics": "请求行与字段行的分帧",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {
+     "R1": []
+    },
     "violation": "不正确地处理多行 Transfer-Encoding；首次修复不完整",
     "significance": "维护方称可能导致请求走私，没有给出形态",
     "unknown": "另一接收方与具体输入都没有给出"
@@ -3675,6 +4243,7 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -3746,6 +4315,10 @@
     "components": "单个解析器（Node.js llhttp）",
     "semantics": "请求行与字段行的分帧",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {
+     "R1": []
+    },
     "violation": "接受不以 CRLF 结束的行",
     "significance": "维护方称可能导致请求走私，没有给出形态",
     "unknown": "另一接收方与具体输入都没有给出"
@@ -3755,6 +4328,7 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -3845,6 +4419,10 @@
     "components": "Node.js 代理（续行使 Transfer-Encoding 被当作 chunked）与下游",
     "semantics": "Transfer-Encoding 的解释",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {
+     "R1": []
+    },
     "violation": "代理按 chunked 处理，同时把非法值转发给下游",
     "significance": "维护方称可能导致请求走私",
     "unknown": "下游的读法没有说明；EB-II-C2 两人都未决"
@@ -3854,6 +4432,7 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -3901,7 +4480,8 @@
     "eval_scope": "in",
     "changed": false,
     "boundary_case": true,
-    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）"
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）",
+    "ruling": "OQ-3 裁决：纳入，限于HTTP 服务器向应用交付的内容与声明的消息语义"
    },
    "cross_refs": {
     "eval_sd": {
@@ -3941,6 +4521,15 @@
     "confirmed": [
      "F-245"
     ],
+    "violating": [
+     "F-245"
+    ],
+    "by_requirement": {
+     "R1": [],
+     "R3": [
+      "F-245"
+     ]
+    },
     "violation": "服务器按 Content-Length 或 chunked 交给应用，应用读取全部内容而不参照 Content-Length",
     "significance": "依赖长度的检查被绕过（F-245）",
     "unknown": "应用实际读到的字节是否越过请求末尾；服务器到应用的接口不是 HTTP 连接"
@@ -3951,6 +4540,7 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -4049,6 +4639,17 @@
     "confirmed": [
      "F-033"
     ],
+    "violating": [
+     "F-033"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-033"
+     ],
+     "R7": [
+      "F-033"
+     ]
+    },
     "violation": "前端按 HEAD 响应的 Content-Length 超读，把被走私请求的响应的一部分交给客户端",
     "significance": "响应归属错误：客户端收到其他请求的响应片段（F-033）",
     "unknown": "EB-II-B 保留了 Q-CROSS、Q-END（实际执行），但充分性判为 INSUFFICIENT；EB-II-C2 两人都未决"
@@ -4059,10 +4660,20 @@
    ],
    "sd10": {
     "status": "PARTIAL",
+    "definition": "PARTIAL",
     "conditions": [
      "C-RESP",
-     "C-MAP"
+     "C-MAP",
+     "C-OVERREAD"
     ],
+    "commit": {
+     "form": "OVERREAD",
+     "evidence": "STATED",
+     "facts": [
+      "F-033"
+     ],
+     "note": "前端超读，并把下一个响应的一部分交给客户端（读方报文是响应）"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -4149,6 +4760,19 @@
      "F-120",
      "F-123"
     ],
+    "violating": [
+     "F-119",
+     "F-120",
+     "F-123"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-119"
+     ],
+     "R7": [
+      "F-120"
+     ]
+    },
     "violation": "前端把 100 Continue 当作没有 Content-Length 的最终响应，读到连接关闭",
     "significance": "被走私请求的响应返回给客户端（F-120）；敏感响应字段没有删除（F-123）",
     "unknown": "只有一个来源（CRLF2026）"
@@ -4159,10 +4783,21 @@
    ],
    "sd10": {
     "status": "PARTIAL",
+    "definition": "PARTIAL",
     "conditions": [
      "C-RESP",
-     "C-MAP"
+     "C-MAP",
+     "C-OVERREAD"
     ],
+    "commit": {
+     "form": "OVERREAD",
+     "evidence": "INFERRED",
+     "facts": [
+      "F-119",
+      "F-120"
+     ],
+     "note": "前端持续读取，并把被走私请求的响应返回（读方报文是响应）"
+    },
     "basis": [
      {
       "kind": "ARG",
@@ -4265,6 +4900,18 @@
      "F-114",
      "F-116"
     ],
+    "violating": [
+     "F-114",
+     "F-116"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-114"
+     ],
+     "R7": [
+      "F-116"
+     ]
+    },
     "violation": "来源推测前端在处理响应时少量超读，没有丢弃多余数据",
     "significance": "多出的响应可能附加到其他用户的响应之后（F-116）",
     "unknown": "边界维的依据是作者的推测（F-114）；EB-II-C2 两人都未决（报告位置没有读）"
@@ -4275,6 +4922,7 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -4343,6 +4991,14 @@
     "confirmed": [
      "F-249"
     ],
+    "violating": [
+     "F-249"
+    ],
+    "by_requirement": {
+     "R7": [
+      "F-249"
+     ]
+    },
     "violation": "服务器返回响应的次序与请求次序不同",
     "significance": "攻击者取得本应发给受害者的响应（F-249）",
     "unknown": "请求方向的分帧；只有一个来源（HDHunter）"
@@ -4352,6 +5008,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -4375,14 +5032,19 @@
       "note": "已有的响应配对性质：第 i 个响应对应第 i 个请求"
      }
     ],
-    "argument": "请求与响应的边界都可以一致，违反在于对应关系；SD 1.0 是请求方向的边界定义，成立"
+    "argument": "违反在请求与响应的对应关系，SD 1.0 是请求方向的边界定义，不观察它；请求方向的边界是否一致，来源没有说"
+   },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "一个请求方向边界一致、响应次序被打乱的执行：响应次序不在 SD 1.0 的载体中，所以形态上可以与任何边界一致的请求一跳并存，但没有同时含请求一跳与乱序响应的模型执行，来源也没有说请求方向的分帧",
+    "nearest": "RPairs.rpair_gen 是反方向的保证"
    },
    "causes": [
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是请求方向的边界；RFC 9112 §9.3.2 的响应顺序要求不在它的对象中。A-CARRIER 对请求一跳成立，响应顺序的违反不要求请求边界有任何差异"
+    "argument": "SD 1.0 的判定是载体（请求一跳的锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    }
   },
   {
@@ -4470,6 +5132,17 @@
     "confirmed": [
      "F-247"
     ],
+    "violating": [
+     "F-247"
+    ],
+    "by_requirement": {
+     "R1": [
+      "F-247"
+     ],
+     "R7": [
+      "F-247"
+     ]
+    },
     "violation": "网关把两个分帧字段与全部内容转发，内容中的响应进入响应队列",
     "significance": "响应队列投毒（F-247）",
     "unknown": "EB-II-B 按 RQ-26 把 Q-CROSS 改为未决：下游实际取走剩余内容只在「如果下游……」之下"
@@ -4480,6 +5153,7 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -4554,6 +5228,11 @@
     "confirmed": [
      "F-126"
     ],
+    "violating": [],
+    "by_requirement": {
+     "R1": [],
+     "R7": []
+    },
     "violation": "注入的 Content-Length 使一个响应被读作两个",
     "significance": "来源称该技术现在通常被阻断（F-126，连接维为 no）",
     "unknown": "后果没有确认；根源是 PH-46 的响应头注入"
@@ -4564,6 +5243,7 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -4625,6 +5305,8 @@
     "components": "单个组件",
     "semantics": "—",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {},
     "violation": "—",
     "significance": "—",
     "unknown": "—"
@@ -4687,6 +5369,11 @@
     "components": "服务器（把请求路径中的 CRLF 写入响应头）与响应的接收方",
     "semantics": "响应的字段表（字段值不得含 CR、LF，RFC 9110 §5.5）",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {
+     "R1": [],
+     "R3": []
+    },
     "violation": "服务器写出的响应中出现攻击者控制的字段",
     "significance": "来源没有直接陈述后果（五维都是 undetermined）",
     "unknown": "接收方实际读出的字段表与后果"
@@ -4697,6 +5384,7 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -4758,6 +5446,8 @@
     "components": "单个组件",
     "semantics": "—",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {},
     "violation": "—",
     "significance": "—",
     "unknown": "—"
@@ -4818,6 +5508,8 @@
     "components": "单个组件",
     "semantics": "—",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {},
     "violation": "—",
     "significance": "—",
     "unknown": "—"
@@ -4902,6 +5594,8 @@
     "confirmed": [
      "F-031"
     ],
+    "violating": [],
+    "by_requirement": {},
     "violation": "—",
     "significance": "正常行为对照",
     "unknown": "—"
@@ -4990,6 +5684,8 @@
     "confirmed": [
      "F-068"
     ],
+    "violating": [],
+    "by_requirement": {},
     "violation": "—",
     "significance": "正常行为对照",
     "unknown": "—"
@@ -5093,6 +5789,8 @@
      "F-166",
      "F-167"
     ],
+    "violating": [],
+    "by_requirement": {},
     "violation": "—",
     "significance": "正常行为对照",
     "unknown": "—"
@@ -5203,6 +5901,8 @@
     "components": "见标题",
     "semantics": "—",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {},
     "violation": "—",
     "significance": "正常行为对照",
     "unknown": "—"
@@ -5260,7 +5960,8 @@
     "eval_scope": "in",
     "changed": false,
     "boundary_case": true,
-    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）"
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）",
+    "ruling": "OQ-3 裁决：纳入，限于HTTP 请求目标解释与缓存资源身份的一致性"
    },
    "cross_refs": {
     "eval_sd": {
@@ -5300,6 +6001,14 @@
     "confirmed": [
      "F-223"
     ],
+    "violating": [
+     "F-223"
+    ],
+    "by_requirement": {
+     "R3": [
+      "F-223"
+     ]
+    },
     "violation": "缓存把带末段的路径当作静态资源，应用把末段当作路径参数并服务前面的资源",
     "significance": "个人信息以静态资源的键被缓存（F-223）",
     "unknown": "两方的报文范围"
@@ -5309,6 +6018,7 @@
    ],
    "sd10": {
     "status": "GAP",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
@@ -5334,13 +6044,18 @@
     ],
     "argument": "差异在目标解释与缓存键，SD 1.0 不观察"
    },
+   "gap": {
+    "grade": "CANDIDATE",
+    "missing": "带末段的路径在两方的报文范围；路径参数没有模型",
+    "nearest": "CacheKey.key_sound_origin 只给出键可靠时的保证"
+   },
    "causes": [
     "G1",
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
    },
    "note": "HTTP 与应用交界：路径参数由应用的路由规则解释。EB-II-C2 的两名编码者都判为 D1 之外（D1 只含报文边界），这与 SD-II 的范围不矛盾"
   },
@@ -5389,6 +6104,10 @@
     "components": "两个服务器（分别从 Host 字段与绝对形式请求目标取主机）",
     "semantics": "请求的目标主机（RFC 9112 §3.2.2：收到绝对形式时忽略 Host）",
     "confirmed": [],
+    "violating": [],
+    "by_requirement": {
+     "R3": []
+    },
     "violation": "两方对目标主机的判断不同",
     "significance": "来源没有直接陈述后果",
     "unknown": "全部五维都是 undetermined"
@@ -5398,12 +6117,13 @@
    ],
    "sd10": {
     "status": "UNDETERMINED",
+    "definition": "OPEN",
     "conditions": [],
     "basis": [
      {
       "kind": "ARG",
       "ref": "A-CARRIER",
-      "note": "若后果成立，形态与 PH-13 相同（GAP 候选）"
+      "note": "若后果成立，形态与 PH-13 相同（后果确认之后才可登记为 GAP）"
      }
     ],
     "argument": "没有已确认的违反事实"
@@ -5412,5 +6132,29 @@
     "G4"
    ]
   }
- ]
+ ],
+ "violation_dimensions": {
+  "violating": [
+   "boundary",
+   "cardinality",
+   "association",
+   "consequence"
+  ],
+  "by_requirement": {
+   "R1": [
+    "boundary",
+    "cardinality"
+   ],
+   "R7": [
+    "association"
+   ],
+   "R3": [
+    "consequence"
+   ],
+   "R6": [
+    "consequence"
+   ]
+  },
+  "note": "facts.confirmed 是已判定各维的全部事实，含判为 no 的事实，只表示「已确认」。facts.violating 只取上列维度中判为 yes 的事实；connection 维是前提，不是违反。facts.by_requirement 进一步按安全要求区分：R1 取边界与数目维，R7 取归属维，R3、R6 取后果维（违反的种类由 facts.violation 的陈述与 argument 说明）"
+ }
 }

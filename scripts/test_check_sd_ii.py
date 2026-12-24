@@ -86,7 +86,84 @@ class T(unittest.TestCase):
             u = self.unit(x, "PH-25"); u["sd10"]["status"] = "GAP"; u["causes"] = ["G3"]
             u["g3"] = {"kind": "SCOPE", "argument": "a"}
         self.edit("evidence/sd-ii/coverage.json", f)
-        self.expect("GAP needs a confirmed violation")
+        self.expect("GAP needs a fact supporting a violation")
+
+    def test_gap_from_a_negative_fact(self):
+        # PH-44's only decided dimension is a "no" (F-126): confirmed, but no violation
+        def f(x):
+            u = self.unit(x, "PH-44"); u["sd10"]["status"] = "GAP"; u["causes"] = ["G3"]
+            u["g3"] = {"kind": "SCOPE", "argument": "a"}
+            u["gap"] = {"grade": "CANDIDATE", "missing": "a"}
+            self.assertTrue(u["facts"]["confirmed"])
+        self.edit("evidence/sd-ii/coverage.json", f)
+        self.expect("PH-44: GAP needs a fact supporting a violation")
+
+    def test_gap_from_a_precondition(self):
+        # PH-12 only has connection = yes: a precondition, not a violation
+        def f(x):
+            u = self.unit(x, "PH-12"); u["sd10"]["status"] = "GAP"; u["causes"] = ["G3"]
+            self.assertTrue(u["facts"]["confirmed"])
+        self.edit("evidence/sd-ii/coverage.json", f)
+        self.expect("PH-12: GAP needs a fact supporting a violation")
+
+    def test_gap_of_the_wrong_kind(self):
+        # PH-10 has a consequence but no fact on the association of responses
+        def f(x):
+            u = self.unit(x, "PH-10"); u["requirements"] = ["R7"]; u["facts"]["by_requirement"] = {"R7": []}
+        self.edit("evidence/sd-ii/coverage.json", f)
+        self.expect("PH-10: GAP needs a fact supporting a violation of one of its requirements")
+
+    def test_negative_fact_as_violating(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-24")["facts"].__setitem__("violating", ["F-035", "F-036"]))
+        self.expect("PH-24: facts.violating must be")
+
+    def test_negative_fact_for_requirement(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-24")["facts"].__setitem__("by_requirement", {"R3": ["F-035"]}))
+        self.expect("PH-24: facts.by_requirement must be")
+
+    def test_supporting(self):
+        e = {"boundary": {"value": "no", "facts": ["F-1"]}, "cardinality": {"value": "yes", "facts": ["F-2"]},
+             "association": {"value": "undetermined", "facts": ["F-3"]}}
+        self.assertEqual(C.supporting(e, ["boundary", "cardinality", "association"]), ["F-2"])
+
+    def test_gap_without_grade(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-24").pop("gap"))
+        self.expect("a gap grade exactly for GAP")
+
+    def test_confirmed_without_execution(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-24")["gap"].__setitem__("grade", "CONFIRMED"))
+        self.expect("a CONFIRMED gap needs a compatible execution")
+
+    def test_confirmed_unknown_witness(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-11")["gap"]["witness"].__setitem__("execution", "TwoHop.no_such_thing"))
+        self.expect("PH-11 gap: TwoHop.no_such_thing is not declared")
+
+    def test_candidate_without_missing(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-13")["gap"].pop("missing"))
+        self.expect("a CANDIDATE gap says what is missing")
+
+    def test_overread_with_hidden_condition(self):
+        def f(x):
+            u = self.unit(x, "PH-22")["sd10"]
+            u["conditions"] = [c for c in u["conditions"] if c != "C-OVERREAD"] + ["C-HIDDEN"]; u["commit"]["form"] = "HIDDEN"
+        self.edit("evidence/sd-ii/coverage.json", f)
+        self.expect("PH-22: Hidden goes with")
+
+    def test_conditional_without_commit(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-06")["sd10"].pop("commit"))
+        self.expect("PH-06: sd10.commit must record")
+
+    def test_definition_without_commit_evidence(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-22")["sd10"].__setitem__("definition", "ENTAILED"))
+        self.expect("PH-22: sd10.definition must be OPEN")
+
+    def test_definition_candidate_refuted(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-24")["sd10"].__setitem__("definition", "REFUTED"))
+        self.expect("PH-24: sd10.definition must be OPEN")
+
+    def test_cause_closed_early(self):
+        self.edit("evidence/sd-ii/requirements.json", lambda x: next(r for r in x["requirements"] if r["id"] == "R5").pop("open"))
+        self.expect("requirement R5: PROVISIONAL_CAUSE names an open question")
 
     def test_conditional_without_conditions(self):
         self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-01")["sd10"].__setitem__("conditions", []))

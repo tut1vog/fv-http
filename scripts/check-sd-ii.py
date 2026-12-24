@@ -11,18 +11,28 @@ What is checked:
     copied eval field equal the benchmark's;
   - facts.confirmed are exactly the facts the benchmark's external judgement cites for a
     dimension it decides (so no requirement is read off a candidate's verdict);
+    facts.violating are those of a violating dimension decided "yes" (a fact that only
+    supports a "no" is confirmed, but is no violation), and facts.by_requirement are
+    those of the dimensions of that requirement's kind of violation;
   - status, causes, conditions, arguments and basis kinds are registered; CONTROL iff the
     benchmark marks a control; OUT_OF_SCOPE iff the scope review says OUT, with a reason;
     a change of scope against EVAL has a reason;
   - every unit that is not COVERED, CONTROL or OUT_OF_SCOPE has a cause; G3 needs an
-    independent argument (g3.argument and an ARG basis); GAP needs G3, a confirmed
-    violation and the argument A-CARRIER or A-RESP; CONDITIONAL needs conditions;
+    independent argument (g3.argument and an ARG basis); GAP needs G3, a fact that
+    supports a violation of one of its requirements, the argument A-CARRIER or A-RESP,
+    and a grade: CONFIRMED needs a witness (F_h, B, V_h, declared names), CANDIDATE
+    says what is missing; CONDITIONAL needs conditions;
+  - a unit with C-HIDDEN or C-OVERREAD (exactly one; they are not interchangeable) says
+    how far the source establishes that commit; sd10.definition (does the violation, taken
+    as given, entail an SD violation?) is separate from sd10.status and agrees with the
+    commit evidence and the gap's grade;
     COVERED needs a basis that is neither an encoded EVAL object nor an argument only;
   - every Rocq reference names a declaration of theories/ (a module that only exists on a
     pending pull request must be registered under pending); facts, claims, EB items, EV
     controls and TD-Σ classes exist;
-  - requirements: each requirement's cases equal the units that cite it; a RETAINED
-    requirement has a unit with a confirmed violation; MERGED names its target;
+  - requirements: each requirement's cases equal the units that cite it; a RETAINED or
+    CANDIDATE requirement has a unit with a fact supporting its kind of violation; MERGED
+    names its targets; PARTLY_MERGED and PROVISIONAL_CAUSE name an open question;
     properties and controls reference registered requirements and units;
   - dependencies: registered targets and causes, existing units;
   - the numbers of the summary block and the statuses of the unit table of
@@ -36,7 +46,15 @@ STATUSES = ["COVERED", "CONDITIONAL", "PARTIAL", "GAP", "UNDETERMINED", "OUT_OF_
 CAUSES = ["G1", "G2", "G3", "G4", "G5"]
 KINDS = ["DEF", "THM", "FACT", "ARG", "EVAL", "EB", "EV", "DOC"]
 TARGETS = ["HF", "HS", "TD", "SC", "SD-II"]
-REQ_STATUS = ["RETAINED", "MERGED", "DEMOTED"]
+REQ_STATUS = ["RETAINED", "CANDIDATE", "MERGED", "PARTLY_MERGED", "PROVISIONAL_CAUSE"]
+GRADES = ["CONFIRMED", "CANDIDATE"]
+DEFINITION = ["ENTAILED", "PARTIAL", "REFUTED", "OPEN"]
+COMMIT_EVIDENCE = ["STATED", "INFERRED", "NOT_ESTABLISHED"]
+COMMIT_FORM = {"C-HIDDEN": "HIDDEN", "C-OVERREAD": "OVERREAD"}
+# External dimensions whose "yes" is a violation (connection is a precondition), and the
+# ones that support each requirement's kind of violation.
+VIOLATING = ["boundary", "cardinality", "association", "consequence"]
+BY_REQ = {"R1": ["boundary", "cardinality"], "R7": ["association"], "R3": ["consequence"], "R6": ["consequence"]}
 DECL = r"^\s*(?:Local\s+|Global\s+|#\[[^\]]*\]\s*)*(?:Theorem|Lemma|Corollary|Fact|Remark|Proposition|Example|Definition|Fixpoint|CoFixpoint|Inductive|CoInductive|Record|Structure|Class|Instance|Let|Variant|Notation|Parameter|Axiom)\s+"
 ROCQ = re.compile(r"^[A-Z][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_']*)+$")
 
@@ -44,6 +62,23 @@ ROCQ = re.compile(r"^[A-Z][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_']*)+$")
 def load(root, p):
     with open(os.path.join(root, p), encoding="utf-8") as f:
         return json.load(f)
+
+
+def supporting(external, dims):
+    """The facts of the dimensions [dims] that the benchmark decides "yes"."""
+    return sorted({f for d in dims if external[d]["value"] == "yes" for f in external[d]["facts"]})
+
+
+def expected_definition(u):
+    """What sd10.definition must be, given the status, the commit evidence and the grade."""
+    s = u["sd10"]["status"]
+    if s in ("CONTROL", "OUT_OF_SCOPE"): return None
+    if s == "COVERED": return "ENTAILED"
+    if s == "PARTIAL": return "PARTIAL"
+    if s == "CONDITIONAL":
+        return "OPEN" if (u["sd10"].get("commit") or {}).get("evidence") == "NOT_ESTABLISHED" else "ENTAILED"
+    if s == "GAP": return "REFUTED" if (u.get("gap") or {}).get("grade") == "CONFIRMED" else "OPEN"
+    return "OPEN"
 
 
 class Ctx:
@@ -82,6 +117,13 @@ def summary(cov, req, dep):
     out.update({"cause." + g: n for g, n in causes.items()})
     for r in rs.values():
         out["req." + r["id"]] = len(r["cases"])
+    for g in GRADES:
+        out["gap." + g] = sum(1 for u in main if (u.get("gap") or {}).get("grade") == g)
+    for v in DEFINITION:
+        out["def." + v] = sum(1 for u in main if u["sd10"].get("definition") == v)
+    for v in COMMIT_EVIDENCE:
+        out["commit." + v] = sum(1 for u in main if (u["sd10"].get("commit") or {}).get("evidence") == v)
+    out["candidates"] = sum(1 for r in rs.values() if r["status"] == "CANDIDATE")
     out["gap.R3"] = sum(1 for u in main if u["sd10"]["status"] == "GAP" and "R3" in u["requirements"])
     return out
 
@@ -89,8 +131,11 @@ def summary(cov, req, dep):
 def render(s):
     rows = [("评价单元", "units"), ("研究范围内的历史现象", "main"), ("复审后改变范围", "rescoped"),
             ("HTTP 与应用交界的案例", "boundary")] + [(x, "st." + x) for x in STATUSES] + \
+           [(f"GAP 的证据等级：{g}", "gap." + g) for g in GRADES] + \
+           [(f"定义层面：{v}", "def." + v) for v in DEFINITION] + \
+           [(f"提交证据：{v}", "commit." + v) for v in COMMIT_EVIDENCE] + \
            [(f"{g}（未覆盖原因，可多选）", "cause." + g) for g in CAUSES] + \
-           [("保留的安全要求", "retained"), ("登记的已有性质", "props"), ("正常行为的自由度", "freedoms"), ("跨分支依赖", "deps")]
+           [("保留的安全要求", "retained"), ("候选的安全要求", "candidates"), ("登记的已有性质", "props"), ("正常行为的自由度", "freedoms"), ("跨分支依赖", "deps")]
     lines = ["<!-- sd-ii-summary:begin -->", "", "由 `scripts/check-sd-ii.py --write-summary` 从 `evidence/sd-ii/` 生成，CI 检查一致。", "",
              "| 项 | 数目 |", "| --- | --- |"]
     lines += [f"| {a} | {s[k]} |" for a, k in rows]
@@ -146,6 +191,11 @@ def check(root=ROOT):
         for r in a["refs"] + a.get("witnesses", []):
             anyref(f"argument {k}", r)
 
+    vd = cov["violation_dimensions"]
+    if vd["violating"] != VIOLATING or vd["by_requirement"] != BY_REQ:
+        err("coverage.json: violation_dimensions differ from the checker's")
+    claim_facts = {c["id"]: set(c["facts"]) for c in load(root, "evidence/eval/claims.json")["claims"]}
+
     # units against the benchmark
     B = {p["id"]: p for p in bench["phenomena"]}
     ids = [u["id"] for u in cov["units"]]
@@ -171,6 +221,12 @@ def check(root=ROOT):
         conf = sorted({f for d in p["external"].values() if d["value"] != "undetermined" for f in d["facts"]})
         if sorted(u["facts"]["confirmed"]) != conf:
             err(f"{i}: facts.confirmed must be the facts of the benchmark's decided external dimensions {conf}")
+        viol = supporting(p["external"], VIOLATING)
+        if u["facts"]["violating"] != viol:
+            err(f"{i}: facts.violating must be the facts of the violating dimensions decided yes {viol}")
+        byreq = {r: supporting(p["external"], BY_REQ[r]) for r in u["requirements"] if r in BY_REQ}
+        if u["facts"]["by_requirement"] != byreq:
+            err(f"{i}: facts.by_requirement must be {byreq}")
         s = u["sd10"]["status"]
         if s not in STATUSES:
             err(f"{i}: unknown status {s}"); continue
@@ -217,8 +273,33 @@ def check(root=ROOT):
                 err(f"{i}: G3 needs an independent argument (g3.argument and an ARG basis)")
         if s == "GAP":
             if "G3" not in u["causes"]: err(f"{i}: GAP is a limitation of the definition, so G3")
-            if not u["facts"]["confirmed"]: err(f"{i}: GAP needs a confirmed violation")
+            if not any(byreq.values()): err(f"{i}: GAP needs a fact supporting a violation of one of its requirements")
             if not {"A-CARRIER", "A-RESP"} & {b["ref"] for b in basis}: err(f"{i}: GAP needs A-CARRIER or A-RESP")
+        gap = u.get("gap")
+        if (gap is not None) != (s == "GAP"):
+            err(f"{i}: a gap grade exactly for GAP")
+        elif gap:
+            if gap["grade"] not in GRADES: err(f"{i}: unknown gap grade {gap['grade']}")
+            if gap["grade"] == "CONFIRMED":
+                w = gap.get("witness") or {}
+                if not w.get("execution") or not w.get("refs") or not all(gap.get(k) for k in ("F_h", "B", "V_h")):
+                    err(f"{i}: a CONFIRMED gap needs a compatible execution: witness, F_h, B and V_h")
+                for r in [w.get("execution")] * bool(w.get("execution")) + w.get("refs", []): rocq(f"{i} gap", r)
+            elif not gap.get("missing"): err(f"{i}: a CANDIDATE gap says what is missing")
+        forms = [COMMIT_FORM[c] for c in u["sd10"]["conditions"] if c in COMMIT_FORM]
+        cm = u["sd10"].get("commit")
+        if s in ("CONDITIONAL", "PARTIAL") and len(forms) != 1:
+            err(f"{i}: exactly one of C-HIDDEN and C-OVERREAD")
+        if ([cm["form"]] if cm else []) != forms:
+            err(f"{i}: sd10.commit must record the form of its commit condition {forms}")
+        if cm:
+            if cm["evidence"] not in COMMIT_EVIDENCE: err(f"{i}: unknown commit evidence {cm['evidence']}")
+            known = set(conf).union(*(claim_facts.get(c, set()) for c in p["claims"]))
+            if not cm["facts"] or not set(cm["facts"]) <= known: err(f"{i}: sd10.commit cites facts of the unit")
+            if (cm["form"] == "HIDDEN") != bool({"A-EARLY", "A-SPLIT"} & {b["ref"] for b in basis}):
+                err(f"{i}: Hidden goes with A-EARLY or A-SPLIT, Overread with A-LATE")
+        if u["sd10"].get("definition") != expected_definition(u):
+            err(f"{i}: sd10.definition must be {expected_definition(u)}")
         if s == "COVERED":
             if kinds <= {"ARG"} or (u["cross_refs"].get("eval_sd") or {}).get("derivation") == "encoded" and kinds <= {"ARG", "THM"}:
                 err(f"{i}: COVERED needs a faithful representation, not an encoded object or an argument alone")
@@ -236,17 +317,21 @@ def check(root=ROOT):
         if r["status"] not in REQ_STATUS: err(f"{w}: status {r['status']}")
         want = sorted(i for i, u in U.items() if r["id"] in u["requirements"])
         if sorted(r["cases"]) != want: err(f"{w}: cases must be the units citing it {want}")
-        if r["status"] == "MERGED":
-            if r.get("into") not in rs or rs[r["into"]]["status"] != "RETAINED": err(f"{w}: MERGED into a retained requirement")
+        if r["status"] in ("MERGED", "PARTLY_MERGED"):
+            if not r.get("into") or any(x not in rs or rs[x]["status"] != "RETAINED" for x in r["into"]): err(f"{w}: MERGED into a retained requirement")
             if r["cases"]: err(f"{w}: a merged requirement is cited by no unit")
-        if r["status"] == "RETAINED":
-            if not any(U[i]["facts"]["confirmed"] for i in r["cases"]): err(f"{w}: RETAINED needs a case with a confirmed violation")
+        if r["status"] == "PARTLY_MERGED" and not r.get("merged_part"): err(f"{w}: PARTLY_MERGED names the merged part")
+        if r["status"] in ("PARTLY_MERGED", "PROVISIONAL_CAUSE"):
+            o = next((x for x in req["open"] if x["id"] == r.get("open")), None)
+            if o is None or o["status"] == "RULED": err(f"{w}: {r['status']} names an open question")
+        if r["status"] in ("RETAINED", "CANDIDATE"):
+            if not any(U[i]["facts"]["by_requirement"].get(r["id"]) for i in r["cases"]): err(f"{w}: {r['status']} needs a case with a fact supporting its kind of violation")
             if not r.get("statement"): err(f"{w}: no statement")
         for x in r.get("refs", []): anyref(w, x)
     for u in U.values():
         for r in u["requirements"]:
             if r not in rs: err(f"{u['id']}: unknown requirement {r}")
-            elif rs[r]["status"] == "MERGED": err(f"{u['id']}: cites merged requirement {r}")
+            elif rs[r]["status"] in ("MERGED", "PARTLY_MERGED"): err(f"{u['id']}: cites merged requirement {r}")
     for p in req["properties"]:
         for r in p["refs"]: rocq(f"property {p['id']}", r)
         for g in p["guarantees"]:
