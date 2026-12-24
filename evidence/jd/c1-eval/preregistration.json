@@ -1,0 +1,216 @@
+{
+ "schema": "jd-c1-preregistration/1",
+ "date": "2026-12-24",
+ "what": "TDL2-54：TD-Σ-L2-C1 第一轮独立评价的预登记。在 #611 合入（C1 正式冻结）与抽样之前提交；抽样之后不改规则、不换样本",
+ "candidate": {
+  "name": "TD-Σ-L2-C1",
+  "manifest": "evidence/td-sigma/c1/manifest.json",
+  "pull_request": 611,
+  "head_at_registration": "91d9688e94b94c86595f9789802efbebf6920a0e",
+  "rule": "被评价的是 FROZEN 清单所列的散列。清单在抽样之后有任何散列变化，本轮作废并登记原因"
+ },
+ "frame": {
+  "source": "OSV 公开数据库（osv-vulnerabilities.storage.googleapis.com）各软件包生态的 all.zip，2026-12-24 取得，按散列固定",
+  "archives": {
+   "Go": "48abd02dfeb67ab4fc07ca73a955c65ef686ecebcb4f0c0534d5efc2c171c8ab",
+   "Hex": "333802751bd1db1e3754b7f57f588939932463d9f4958d91aabc0c9cb57a0446",
+   "Maven": "0080c510e80a17d663dc990a553f9de436f150209f856df776015c986c93bbb0",
+   "NuGet": "81202a4ef7c9c3888e08db8a6091880f0dbb1baa7ccf57e30c958414cd69bcff",
+   "Packagist": "f82fd1824b3a89f2f50e78362a8fc475e5549846f075250a32564524176fdbcc",
+   "Pub": "e19f6fa83938e3b5e203086a99ea97da4a676cf645521c137f20ca352701e815",
+   "PyPI": "37c831535e393a19ddc4823226421b300039d3c4342d930bc8f20c39538eb598",
+   "RubyGems": "6f72787b977fd0bb4dae1496f9cb5d0203fd60099d72ce5272d31fb5b648bf0a",
+   "SwiftURL": "947be9a01172f9f361bdb9e8ea9e037341a098ce39a5230ea39fc3ba5ecf516b",
+   "crates.io": "7daa23247a5f60df9b1bd9f0b58a94818fe76b1d4b51178a99baace297def3a9",
+   "npm": "8dd511d2c5cb1b6e12f71349e4b70798330c778ee11f0f9dc041257012bbc5bb"
+  },
+  "cwe": "CWE-444",
+  "include": "没有撤回、database_specific.cwe_ids 含 CWE-444 的记录。弱点分类由公告数据库的维护者给出，不由本项目给出",
+  "group": "共享标识（id 或 aliases）的记录合为一个漏洞，是一个抽样单位；键是其中按字典序最小的标识",
+  "exclude": "任一标识在提交 91d9688 的仓库中出现过的漏洞整组排除：TD 开发时可能接触过。开发集的六个来源与四项主张的同一报告也由此排除；抽到之后才发现的，按 scope 的 DEVELOPMENT 处理",
+  "excluded_ids": [
+   "CVE-2009-3896",
+   "CVE-2012-1180",
+   "CVE-2013-2028",
+   "CVE-2013-2070",
+   "CVE-2013-4547",
+   "CVE-2018-7160",
+   "CVE-2020-0001",
+   "CVE-2021-21295",
+   "CVE-2021-33193",
+   "CVE-2022-2097",
+   "CVE-2022-22720",
+   "CVE-2022-2274",
+   "CVE-2022-23959",
+   "CVE-2022-32212",
+   "CVE-2022-32213",
+   "CVE-2022-32214",
+   "CVE-2022-32215",
+   "CVE-2022-32222",
+   "CVE-2022-32223",
+   "CVE-2022-35255",
+   "CVE-2022-35256",
+   "CVE-2023-25690",
+   "CVE-2025-22871",
+   "CVE-2025-32094",
+   "CVE-2025-4366",
+   "CVE-2026-42946",
+   "CVE-2026-71324"
+  ],
+  "records_sha256": "3237f44b8db17a154b09e460d75e56e8270f42ec08b3dc243d0b221db7b4050b",
+  "frame_sha256": "1a9ba5b578d54402d4c91c57307a2dfe3285cb02e33024ab58ad0d35f4a69ccc",
+  "size": 183,
+  "sealed": "抽样框与记录在抽样公布之前封存，只公布散列与个数。数据库本身是公开的，隔离靠规则：TD 不按上述规则重建抽样框",
+  "excluded_groups": 6
+ },
+ "draw": {
+  "n": 40,
+  "salt": "#611 合入 main 的合并提交的完整 SHA，即 FROZEN 清单的 baseline.commit",
+  "rule": "按 SHA-256(salt:键) 升序取前 40 个。登记时盐还不存在，任何一方都不能预先知道样本",
+  "no_replacement": "样本不能编码、在范围外或无法实例化时照原样留下并报告，不补抽"
+ },
+ "unit": {
+  "rule": "一个漏洞是一个评价单位。一个漏洞的公告说了几种互相独立的机制时，取正文中最先说明的一种；其余登记为 other_mechanisms，不另计单位",
+  "target": "评价目标 Q：公告在请求方向上陈述的后果，写成 CM-O1 的观察命题（Excess，有对照时加 Exact）；JD/EB 在实例化之前登记",
+  "payload": "IR-4 的载荷由 JD/EB 与 Q 一起登记，取满足事实所述触发条件的最短的一般形式；不写得比事实更具体。只用于模型内的计算"
+ },
+ "scope": {
+  "rule": "照搬 l2-ii-c 的 boundary：一个单位在范围内，当且仅当 Q 是关于一条连接上请求方向字节的陈述，即读方读出的请求（条数、顺序、方法、目标、内容），或这些字节是否构成合规请求。只看陈述的对象，不看能否解释。公告只说「可导致请求走私」而没有机制的，仍在范围内",
+  "out": {
+   "RESPONSE": "后果在响应方向、响应与请求的对应或缓存",
+   "MULTI_CLIENT": "主张的对象只是其他用户受到的影响，没有请求方向的陈述",
+   "DEPLOYMENT": "关于部署或配置，不是关于消息的读写",
+   "NOT_HTTP_MESSAGE": "公告虽有 CWE-444，陈述的不是 HTTP 消息的读写",
+   "DEVELOPMENT": "与开发集四项主张是同一报告"
+  },
+  "order": "范围由 JD/EB 在交给实例化之前判定并提交，之后不改；范围外的单位不进入 N，按原因单独公布",
+  "same_type": "与开发集机制类型相同、但不是同一报告的单位留在范围内，作为分层 devtype 公布"
+ },
+ "material": {
+  "rule": "一个单位的材料只有它在抽样框中的公告记录（summary 与 details）。本轮不读补丁、源码、外部链接，也不凭对产品的既有知识补事实",
+  "facts": "事实逐条引原文，按 l2-r1 的四类登记来源（OBSERVED、REPORTED、INFERRED_FROM_OUTCOME、EXTERNAL_ASSUMPTION）；由后果反推的一律标为假设",
+  "handover": "交给 TD 的包只有单位代码、组件名、事实、Q 与载荷；不含公告标识、链接、分层与对结果的预期"
+ },
+ "readings": [
+  {
+   "id": "RD-1",
+   "on": "IR-1、PR-1",
+   "text": "受影响组件自己转发请求，且 Q 依赖它写出的字节时，它是写方；Q 依赖一个转发请求的前端而公告没有点名时，写方是未点名的前端，按 PR-1（与 L2-1 的回顾一致）"
+  },
+  {
+   "id": "RD-2",
+   "on": "PR-5",
+   "text": "Q 只涉及一个组件怎样读客户端字节，或两跳读同一段字节而没有转发时，写方为 NOT_APPLICABLE"
+  },
+  {
+   "id": "RD-3",
+   "on": "IR-2、PA-R1、PA-R2",
+   "text": "事实所述的读方偏差可以由目录表达，当且仅当某个读方候选在允许的参数取值下，对登记的载荷正好给出事实所述的读法。PA-R1 取 lenient 只在事实说的是该 Profile 允许的那种放宽时可用。目录的取值都给不出这种读法时，IR-2 为 OPEN，不用读法不同的模型代替"
+  },
+  {
+   "id": "RD-4",
+   "on": "适用域",
+   "text": "具体产品的模型（CM-W1、CM-R3、CM-N1）只用于公告点名该产品的单位；一般模型（CM-W2）按 PR-1 使用。CM-R1、CM-R2 是读方的一般模型"
+  },
+  {
+   "id": "RD-5",
+   "on": "missing_kinds",
+   "text": "点名了组件、也说明了机制，而目录没有相应模型时，C1 的缺失类别没有正好对应的一项；登记为最接近的 COMPONENT，并在 primary_cause 写 CATALOGUE，单独计数"
+  }
+ ],
+ "procedure": [
+  {
+   "step": 1,
+   "by": "JD/EB",
+   "text": "C1 冻结后抽样，公布 draw.json"
+  },
+  {
+   "step": 2,
+   "by": "JD/EB",
+   "text": "逐项登记范围、事实、Q、载荷与分层，提交 units.json；此后不改，发现错误另列更正"
+  },
+  {
+   "step": 3,
+   "by": "TD 与 JD/EB 各自",
+   "text": "只按 C1 的规则与 readings 独立实例化每个范围内单位；各自先提交结果文件的散列（带随机数），双方散列都公布后再公开内容"
+  },
+  {
+   "step": 4,
+   "by": "JD/EB",
+   "text": "比较两份实例化：结果的一致率与 κ，逐要素的分歧。分歧只按 C1 的规则文字裁决；规则文字定不下来的登记为 disputed，主要指标中按 UNDERDETERMINED 计"
+  },
+  {
+   "step": 5,
+   "by": "TD",
+   "text": "对 INSTANTIATED 的单位给出 Rocq 推导：不改 C1 的定义，载荷与参数取登记的值，不含公理"
+  },
+  {
+   "step": 6,
+   "by": "JD/EB",
+   "text": "按 l2-r1 的 M0–M3 准入条件（含五项要求与 M3 规则）与 E 维度逐项核定，运行登记的统计，写出 results.json"
+  }
+ ],
+ "causes": {
+  "c1_missing": [
+   "COMPONENT",
+   "MECHANISM",
+   "CONFLICT",
+   "MODEL_DISAGREEMENT",
+   "SENSITIVE_PARAMETER",
+   "UNRESOLVED_PARAMETER",
+   "NO_CANDIDATE"
+  ],
+  "kinds": {
+   "MATERIAL": "公告没有给出确定模型所需的事实",
+   "CATALOGUE": "公告给出了事实，目录中没有能表达它的候选",
+   "PARAMETER": "候选存在，参数按 PR-4 不能确定或结果随参数改变",
+   "CONFLICT": "来源冲突或多个候选结果不同",
+   "DISPUTED": "两份实例化不一致，规则文字不能裁决"
+  },
+  "primary_rule": "按 IR-1 至 IR-6 的顺序取第一个 OPEN 的要素，它的原因是主要原因。同一要素既缺事实又缺候选时记 MATERIAL。missing 列出全部缺失类别",
+  "uncovered": {
+   "RESTATEMENT": "推导只是前提的重述",
+   "EXPRESSION": "Q 在模型表达范围之外",
+   "UNPROVED": "可以表达，本轮关闭时没有证明"
+  }
+ },
+ "metrics": [
+  {
+   "id": "I/N",
+   "name": "实例化覆盖率",
+   "text": "范围内全部单位中，能够完整实例化（IR-1 至 IR-6 没有 OPEN）的比例"
+  },
+  {
+   "id": "M/I",
+   "name": "条件机制解释率",
+   "text": "完整实例化的单位中，达到 M2 或 M3 的比例；I = 0 时不适用"
+  },
+  {
+   "id": "M/N",
+   "name": "总体机制解释率",
+   "text": "范围内全部单位中，完整实例化且达到 M2 或 M3 的比例"
+  }
+ ],
+ "metrics_rule": "三项分别公布，附 95% Clopper–Pearson 区间，不合成总分。UNDERDETERMINED 单独公布并留在 N 中。证据独立性（E 维度）另行公布。这些指标不替换 JDC 1.2 的统计；OQ-01 保持 OPEN，本轮不设及格线",
+ "sensitivity": [
+  "全部抽到的 40 个单位作分母",
+  "每个组件只取最先抽到的一个单位",
+  "disputed 的单位改按 INSTANTIATED 计",
+  "按 devtype（与开发集机制类型相同与否）分层",
+  "按公布日期分层：2026-11-01 之前与之后（评价者模型的训练截止约在两者之间）",
+  "按受影响组件的角色（读方、写方）分层"
+ ],
+ "exposure": [
+  "评价者（JD/EB 线，Claude Opus 5.6）登记之前读过 C1 的说明、清单与开发集四项的回顾结果；没有读过抽样框中任何一条记录的正文，只看过个数、生态与年份分布和长度分位数",
+  "TD 与 JD/EB 是同一模型、同一项目的两个线程，共享上下文与训练数据；两份实例化一致不能当作两名研究者的一致",
+  "公告是公开材料，训练中可能见过",
+  "人员与保管的要求（RQ-13、G-09 至 G-11）没有满足，所以本轮不是 EB-III 的正式独立编码"
+ ],
+ "stopping": "40 个单位全部核定后结束。C1 清单变化、抽样框散列不符或封存内容提前公开时停止，登记原因，不续用同一样本",
+ "not_claimed": [
+  "CWE-444 公告以外的历史研究",
+  "软件生态之外的产品（多数商用代理与 CDN 不在 OSV 的这些生态中）",
+  "真实实现存在或不存在漏洞",
+  "C1 优于或劣于其他候选"
+ ]
+}
