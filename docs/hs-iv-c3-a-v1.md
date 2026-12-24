@@ -2,9 +2,11 @@
 
 前四轮（HS-IV-A 到 HS-IV-C2-R）里，「一条请求」在执行域中始终只是一个由协议关系承认的提交事件：`R (buf) m rest` 把缓冲区的一个前缀交出去，执行域对这个前缀**内部**的结构一无所知。响应事件（HS-IV-C1）和头部阶段（HS-IV-C2）都只是状态上的计数器，与形式化解析语义没有接口。交叉评审对这两处的判定（HS-F53：头部阶段标记不等于头部已完成；HS-F52：`strict` 守卫与 RFC 9112 §9.3 的对应没有建立）都源自同一个原因：**执行域里没有「请求头部」这个对象**。
 
+**本版已按 PR #617 交叉评审的 HS-F61–F65 整改**（逐条见第 15 节）：Expect 见证的发送方义务、三类响应的统一关联规则、`NormalEnd` 的解释范围、源码里对 RFC 9112 §9.3 的声明、以及四处强于实际陈述的定理描述。
+
 本轮补上这个对象，并在它之上重建一次生命周期：头部完成、请求身份、响应与对应请求的关联、临时响应／最终响应／请求完成三者的区分、Expect–100-continue、持久连接的正常终止。所有定义都接到仓库里已有的形式化 HTTP 语义上（`Spec.Head`、`Spec.Req`、`Exec.head_loop`、`Sound`／`Complete`／`Mono`／`Dead`），不再新造一个与解析器无关的计数器。
 
-Rocq 文件是新增的 `theories/HSHead.v`（39 条结果）。HS 十五个文件<!-- hs-count: HSConn HSCons HSDomain HSExec HSHead HSKeep HSLife HSMain HSObs HSProto HSRecv HSRel HSResp HSSend HSSpec = 439 -->共有 439 条定理、引理与推论，无公理、无未完成证明。SD 1.0（`SDCore`、`SDGeneric`、`SDGenericH1`、`SDTrans`）一个字没有改动，HS-Proto v1.0 冻结清单未变，既有 HS 文件的定理陈述也没有改动。
+Rocq 文件是新增的 `theories/HSHead.v`（53 条结果，其中 14 条来自 HS-F61–F65 的整改）。HS 十五个文件<!-- hs-count: HSConn HSCons HSDomain HSExec HSHead HSKeep HSLife HSMain HSObs HSProto HSRecv HSRel HSResp HSSend HSSpec = 453 -->共有 453 条定理、引理与推论，无公理、无未完成证明。SD 1.0（`SDCore`、`SDGeneric`、`SDGenericH1`、`SDTrans`）一个字没有改动，HS-Proto v1.0 冻结清单未变，既有 HS 文件的定理陈述也没有改动。
 
 ## 0. 三问答复
 
@@ -15,7 +17,7 @@ Rocq 文件是新增的 `theories/HSHead.v`（39 条结果）。HS 十五个文�
 本轮没有为安全结论补充任何新的协议准入条件。新域的提交侧条件与 HS-IV-B 完全相同（证明见 HS138），没有排除任何 HS-IV-B 允许的收发行为。新增的头部阶段不是条件而是**记录**：HS131 证明了协议关系承认的每一次提交，其缓冲区里本来就已经有一个完整头部（`HSHead.rel_rfc_head`），所以要求「提交之前先落一个头部事件」不排除任何执行。
 
 **问三：是否已经形式化证明？**
-是，在上述执行域与观察上。`scripts/check-hs.sh` 逐条检查了 439 条结果都闭合在全局上下文中（无公理、无 `Admitted`）。
+是，在上述执行域与观察上。`scripts/check-hs.sh` 逐条检查了 453 条结果都闭合在全局上下文中（无公理、无 `Admitted`）。
 
 **问四：原始命题是否已经回答？**
 没有。`∀τ∈𝓔_HTTP, ¬ChainSmuggling(π(τ))` 的 `𝓔_HTTP` 仍然小于完整的 HTTP/1.1：本轮的域仍不含 CONNECT 隧道、协议升级、流水线请求之间的乱序响应、超时与 417，响应方向比 HS-IV-C1／C2 的域**更窄**（见第 11 节 HS-O23）。本轮的贡献是把请求方向的执行域与形式化解析语义接上，并且证明请求方向没有因此变窄。
@@ -44,7 +46,7 @@ Definition head_end (x : bytes) : option (reqline * list field * nat) :=
 | --- | --- |
 | `HSHead.head_end_sound` | `head_end x = Some (rl, fs, h) -> HeadFull x rl fs h`（经 `Sound.head_loop_sound`） |
 | `HSHead.head_end_some` | `HeadAt x rl h -> exists fs, head_end x = Some (rl, fs, h)`（经 `Complete.head_loop_complete`；字段列表只相似不相等，故用 `exists fs`） |
-| `HSHead.head_end_at` | 两向合起来：`head_end x = Some (rl, fs, h) <-> …` 的可用形式 |
+| `HSHead.head_end_at` | **单向**：由 `head_end` 的返回值得到 `HeadAt`；完整的双向关系要把它与 `head_end_some` 合起来用（HS-F65 订正） |
 | `HSHead.head_at_app` | 头部一旦完整，追加字节不改变它：`HeadAt x rl h -> HeadAt (x ++ y) rl h`（用 `ESBytesRFC.pline_app'`、`fields_app'`） |
 | `HSHead.head_at_pos` | `HeadAt x rl h -> 0 < h`：头部至少一个字节，所以头部事件不是空事件 |
 | `HSHead.head_end_app` | 可判定版本的追加不变性 |
@@ -57,9 +59,9 @@ Definition head_end (x : bytes) : option (reqline * list field * nat) :=
 
 | 结果 | 内容 |
 | --- | --- |
-| `HSHead.head_det` | 任意两个 profile 下解析同一字节串，得到的请求行、字段列表长度与剩余串一致（经 `Mono.Head_mono` 归一到 `lenient`，再用两次完整性）。这一条意味着头部不依赖于 profile 的选择 |
+| `HSHead.head_det` | 任意两个 profile 下解析同一字节串，得到的**请求行与剩余字节串相同**（经 `Mono.Head_mono` 归一到 `lenient`，再用两次完整性）。结论**不含**字段列表——字段列表之间只有 `Complete.head_loop_complete` 给出的相似关系（HS-F65 订正）。这一条意味着头部的边界与请求行不依赖 profile 的选择 |
 | `HSHead.head_at_unique` | `HeadAt x rl1 h1 -> HeadAt x rl2 h2 -> rl1 = rl2 /\ h1 = h2`：请求行与头部长度由字节串唯一确定 |
-| `HSHead.Chunked_length`、`Body_length`、`ReqBody_length` | 正文消费的字节数等于被解析掉的长度（分块、定长、无正文三种情形） |
+| `HSHead.Chunked_length`、`Body_length`、`ReqBody_length` | 正文解析后的**剩余长度不超过输入长度**（分块、定长、无正文三种情形）。这是 `rel_rfc_head` 的位置算术需要的单调性，**不是**「消费量等于解析长度」（HS-F65 订正） |
 | `HSHead.req_head` | `Req lenient_req x r rest close -> HeadAt x (req_method r, req_target r, req_version r) h` 且 `h + length rest <= length x`：**一条完整请求的方法与目标就是它头部的方法与目标** |
 | `HSHead.rel_rfc_head` | `RelRfc x m rest -> exists t v h, HeadAt x (m, t, v) h /\ h + length rest <= length x`：协议关系承认的每一次提交，缓冲区里都已经有一个完整头部 |
 
@@ -104,9 +106,22 @@ Forall (fun i => i < length (n_heads s)) (n_prov s ++ n_cont s)
 | --- | --- |
 | `HSHead.n_final_head` | 每个已发最终响应的下标都对应一个已解析的头部 |
 | `HSHead.n_prov_head` | 临时响应同理 |
-| `HSHead.n_resp_arrived` | 任何响应事件（临时或最终）发生过，就说明连接上已经读到过字节，并且对应请求的**头部已完整解析** |
+| `HSHead.n_resp_arrived` | 任何响应事件（临时或最终）发生过，就说明连接上已经读到过字节。**仅凭这一条不能断定对应请求的头部完整**（HS-F65 订正） |
+| `HSHead.n_heads_sound`、`HSHead.n_resp_head` | HS-F65 新增的统一关联定理：响应事件指向的下标是 `n_fin s`，它的头部已记录，而且那条记录确实是流上从该请求起点开始的一个完整头部（`HeadAt (skipn a (xs ws)) rl (h - a)` 且 `a < h`） |
 
-`n_resp_arrived` 是 HS-F58 第四行（「请求头部已完整解析」）在**本域**内的回答。它在更宽的 HS-IV-C1／C2 域里仍然不成立，见第 11 节。
+HS-F58 第四行（「请求头部已完整解析」）在**本域**内的回答是 `n_resp_head`，不是 `n_resp_arrived`：前者连头部记录的来源一起给出（`n_heads_sound`：第 j 条记录是流上从第 j 条请求起点开始的一个完整头部，起点对已提交的请求取 `n_starts`、对在途的那条取当前读位置），后者只说明连接上读到过字节。两者在更宽的 HS-IV-C1／C2 域里都不成立，见第 11 节。
+
+### 3.1 三类响应的统一关联规则（HS-F62）
+
+RFC 9112 §9.2 要求客户端把响应关联到**第一条尚未收到最终响应**的请求，§9.3.2 允许符合条件的请求并行处理，但要求响应按请求接收顺序发出。所以三类响应事件在本域里携带同一个下标 `n_fin s`：
+
+| 结果 | 内容 |
+| --- | --- |
+| `HSHead.n_resp_first_unanswered` | 三类响应事件（`NContinue`／`NProv`／`NFinal`）的下标都等于 `n_fin s`，即第一条尚未拿到最终响应的请求；并且该下标小于已解析头部的条数 |
+| `HSHead.n_final_advance` | 最终响应把计数推进一位 |
+| `HSHead.n_prov_no_advance`、`HSHead.n_continue_no_advance` | 临时响应与 100-continue 不推进计数；100-continue 另外要求下标等于 `length (n_ends s)`，即那条请求的正文还没提交 |
+
+初版把 `NS_continue` 的前提写成 `n_fin s <= i`，比另外两类宽，交叉评审（HS-F62）判定这与 §9.2 不一致，已收紧为 `i = n_fin s`。**模型约束的是线上响应顺序，不是内部处理顺序**：内部并行处理在本模型里没有表示，见第 11 节 HS-O24 的修订。
 
 ## 4. HS135：Expect 与 100-continue 的规范生命周期
 
@@ -132,7 +147,29 @@ Definition msg_exp : bytes := SpecHead s_GET_m [x2f] [l_host; l_expect].
 | `HSHead.fs_exp_expects` | 解析出来的字段列表**确实**满足 `ExpectsContinue`（不是定义上的假设，是对解析结果求值得到的） |
 | `HSHead.rel_rfc_msg_exp` | 协议关系承认把它整条提交，剩余为空 |
 
-**本轮没有形式化的部分**（登记在 HS-O19，仍 OPEN）：模型不强制任何响应发生——没有活性，所以「服务器应当发 100 或一个最终状态」这条义务没有被形式化；417 与超时后客户端自行发送正文的规则也没有。本轮把 HS-O19 的缺口缩小为：**事件存在且非空，义务侧（活性）未形式化**。
+### 4.1 这条见证只是模型内部的非空性见证（HS-F61）
+
+交叉评审指出：`msg_exp` 没有正文，而 RFC 9110 §10.1.1 **禁止**客户端在不含内容的请求里生成 100-continue 期待。所以 `msg_exp_sends`（它是一条 `SpecSends`）与 `hs_norm_nonvacuous`（这条执行可达）都成立，但「这条见证满足发送方的 Expect 义务」这个说法不成立，已撤回。这同时说明 `HSSpec.SpecSends` 还没有覆盖全部发送方语义义务——它只覆盖分帧相关的那些，Expect 的发送条件不在其中。
+
+因此新增一条**符合发送方义务**的见证，并用它把三个阶段分开：
+
+```coq
+Definition l_cl5 : bytes := s_content_length ++ COLON :: [x35].
+Definition msg_exp_c : bytes :=
+  SpecHead s_POST_m [x2f] [l_host; l_cl5; l_expect] ++ b_body5.   (* 头部 66 字节，正文 5 字节 *)
+```
+
+| 结果 | 内容 |
+| --- | --- |
+| `HSHead.msg_exp_c_sends` | 它是一条合规的发送，正文按 Content-Length 分帧（`BB_length`，内容长度 5） |
+| `HSHead.head_end_msg_exp_c` | 解析器给出完整头部：`POST / HTTP/1.1`，字段 `Host: a`、`content-length: 5`、`Expect: 100-continue`，头部 66 字节 |
+| `HSHead.fs_exp_c_expects` | 解析出来的字段列表满足 `ExpectsContinue` |
+| `HSHead.rel_rfc_msg_exp_c` | 协议关系承认把这 71 个字节整条提交，剩余为空 |
+| `HSHead.nc_reach`、`HSHead.hs_norm_expect_conforming` | 九步可达执行，**头部完成（读了 71 字节里的 66 字节）→ 100-continue 发出（此时 `n_ends = []`，正文还没提交）→ 正文到达（读到 71）→ 提交**，然后最终响应、正常关闭 |
+
+这三个阶段（头部完成、正文到达、正文提交）在状态上是分开的：`n_read` 记录到达，`n_heads` 记录头部完成，`n_ends` 记录提交。两条见证都保留：`msg_exp` 标注为模型内部非空性见证（它只说明 `NStep` 的 Expect 分支非空），`msg_exp_c` 是符合发送方义务的那条。
+
+**本轮没有形式化的部分**（登记在 HS-O19，仍 OPEN）：模型不强制任何响应发生——没有活性，所以「服务器应当发 100 或一个最终状态」这条义务没有被形式化；417 与超时后客户端自行发送正文的规则也没有。**发送方一侧**的规范缺口（`SpecSends` 不要求「带 Expect 就要有内容」）也登记在 HS-O19 里。
 
 ## 5. HS136：持久连接与正常终止
 
@@ -141,13 +178,20 @@ Definition NormalEnd (s : nst) : Prop :=
   n_open s = false /\ length (n_heads s) = length (n_ends s) /\ n_fin s = length (n_ends s).
 ```
 
-三条合起来是「关闭时没有悬空的请求」：没有解析了一半的头部，每条提交的请求都收到了最终响应。
+这三条**只**说：连接已关闭、状态里记录的每条头部都已提交、每条提交都有最终响应。初版报告把它读成「没有解析了一半的头部」，这一步超出了定义（HS-F63）：定义完全没有约束缓冲区里尚未被头部事件登记的字节。准确的读法是「没有留下未答复的**已登记**请求」。
+
+| 性质 | 状态 |
+| --- | --- |
+| 已登记的请求全部提交 | 已证（定义第二条） |
+| 已提交的请求全部应答 | 已证（定义第三条，`normal_end_answered`） |
+| 缓冲区里不存在未完成的请求 | **未证**（HS-O25） |
+| 发送方写出的内容全部有完整归属 | **未证**（HS-O25） |
 
 | 结果 | 内容 |
 | --- | --- |
 | `HSHead.n_close_terminal` | 连接关闭后，任何一步都不再改变 `n_ends`、`n_heads`、`n_fin`、`n_starts`——关闭对请求方向是终止性的 |
 | `HSHead.normal_end_answered` | 正常终止时每条已解析的请求都已被最终响应覆盖 |
-| `HSHead.hs_norm_nonvacuous` | 正常终止是可达的（见第 9 节的见证执行） |
+| `HSHead.hs_norm_nonvacuous`、`HSHead.hs_norm_expect_conforming` | 正常终止是可达的（见第 9 节的两条见证执行） |
 
 **本轮没有形式化的部分**：模型**不强制**正常终止——`NS_close` 没有任何前提，连接可以在任何时刻关闭。这是刻意的：服务器中止连接是 RFC 允许的行为，把它排除掉就会变成「以预设安全结论的方式定义协议准入条件」（本轮研究约束第四条）。因此本轮给出的是正常终止的**刻画与可达性**，不是义务。
 
@@ -227,6 +271,15 @@ NWrite 47 → NDeliver 47 → NRead 47 → NHead(GET / HTTP/1.1, [Host, Expect],
 
 `HSHead.hs_norm_nonvacuous` 把它打包成一条 `NormExec` 执行并给出六项性质：域成立、终态是 `NormalEnd`、`n_cont = [0]`（100-continue 真的发生过）、`n_fin = 1`、观察里有一条读方报文、这条执行不是走私。
 
+第二条见证（HS-F61 新增，`HSHead.nc_reach`、`HSHead.hs_norm_expect_conforming`）用的是满足发送方 Expect 义务的那条请求，九步：
+
+```
+NWrite 71 → NDeliver 71 → NRead 66 → NHead(POST / HTTP/1.1, [Host, content-length, Expect], 66)
+→ NContinue 0 → NRead 5 → NCommit POST → NFinal 0 → NClose
+```
+
+它额外给出的性质是三个阶段的分离：头部完成时只读了 71 字节里的 66 字节、100-continue 发出时 `n_ends` 仍为空（正文未提交）、正文到达后才提交。
+
 ### 9.2 第五个二值结论与覆盖表
 
 | 执行域 | 观察 | 结论 | 依据 |
@@ -255,6 +308,8 @@ NWrite 47 → NDeliver 47 → NRead 47 → NHead(GET / HTTP/1.1, [Host, Expect],
 | 暂不将人为放宽域的反例搜索作为研究任务 | 本轮没有构造任何反例，`HSObs` 的放宽域未触碰 |
 | 每次扩大执行域都必须直接尝试目标安全定理 | `hs_norm_no` 在新域上直接证明；并额外证明了新域相对旧域没有变窄（HS138） |
 
+交叉评审（HS-F61–F65）之后补充的一条：**非空性见证必须同时满足发送方的规范义务**，否则只能标注为模型内部见证。本轮两条见证都保留，并各自注明适用范围（第 4.1 节）。
+
 ## 11. 未解决问题登记
 
 | 编号 | 状态 | 内容 |
@@ -262,20 +317,21 @@ NWrite 47 → NDeliver 47 → NRead 47 → NHead(GET / HTTP/1.1, [Host, Expect],
 | HS-O17a | 部分已证 | 「响应之前连接上已有字节到达」已证（本域 `n_resp_arrived`，旧域 HS-IV-C1）；「一般执行域中响应与对应请求到达的完整关系」待证明 |
 | HS-O17c | 本域已证，一般域 OPEN | 「响应之前对应请求的头部已完整解析」在 `NormExec` 中已证（`n_resp_arrived`、`n_final_head`、`n_prov_head`，头部由 `head_end` 给出，`head_end_sound` 接到 `Spec.Head`）；在 HS-IV-C1／C2 的域中仍不成立 |
 | HS-O18 | OPEN | `strict` 守卫（或任何模型约束）与 RFC 9112 §9.3 的准确对应；§9.3 对最终目标安全性质的必要性也未证 |
-| HS-O19 | OPEN（缺口缩小） | Expect／100-continue：事件已形式化且非空（第 4 节），**义务侧（活性、417、超时后发送正文）未形式化** |
+| HS-O19 | OPEN（缺口缩小，范围按 HS-F61 扩写） | Expect／100-continue：事件已形式化，且有一条符合发送方义务的非空见证（第 4 节）。仍缺：**义务侧（活性、417、超时后发送正文）未形式化**；**发送方一侧**的规范缺口——`HSSpec.SpecSends` 不要求「带 100-continue 期待就要有内容」（RFC 9110 §10.1.1 的禁止条款），所以模型内部的 `msg_exp` 虽是合规发送却不满足该条款 |
 | HS-O20 | OPEN | `KS_abandon` 与真实接收方行为的对应 |
 | HS-O21 | OPEN（优先级低于原始命题） | 放宽域 `OKeepExec false` 在忠实观察下是否安全 |
 | HS-O22 | OPEN | 被放弃的字节不归入任何读方报文：`opi` 下的 YES 不排除整条报文被静默丢弃，这属于 `SDGeneric.Complete` 层面 |
 | **HS-O23** | **新登记，OPEN** | **本域的响应方向比 HS-IV-C1／C2 更窄**：`NS_prov`／`NS_final`／`NS_continue` 要求 `i < length (n_heads s)`，即响应只能针对头部已解析的请求。这个限制的理由是 HS132（响应按它回应的请求来标识，而请求由头部标识），但它是**建模选择**，不是从标准条文推出的。HS-IV-C1／C2 的更宽响应域上的结论（`hs_resp_no`、`hs_keep_no`）仍然成立且未被本轮改动，所以安全覆盖没有丢失；但「响应可以先于任何头部解析」这一侧的生命周期语义本轮没有重建 |
-| HS-O24 | 新登记，OPEN | 本域不含 CONNECT 隧道、协议升级、流水线请求之间的乱序响应。按评审安排，这些留给 HS-IV-C3-B |
+| HS-O24 | 新登记，OPEN（范围按 HS-F62 修订） | 本域不含 CONNECT 隧道与协议升级。**原先把「流水线请求之间的乱序响应」列为待补的标准行为是错的**：RFC 9112 §9.3.2 要求响应按请求接收顺序发出，乱序响应不是合规行为。真正缺的是**内部处理顺序**——§9.3.2 允许并行处理安全方法的流水线请求，本模型没有表示处理阶段，只约束线上顺序。按评审安排，这些留给 HS-IV-C3-B |
+| HS-O25 | 新登记，OPEN | 正常终止的更强性质（HS-F63）：`NormalEnd` 不蕴涵「缓冲区里没有未完成的请求」，也不蕴涵「发送方写出的内容全部有完整归属」。后者属于 `SDGeneric.Complete` 层面，与 HS-O22 同类 |
 
 ## 12. 距离最终目标还差什么
 
 `∀τ∈𝓔_HTTP, ¬ChainSmuggling(π(τ))` 要求的是完整的 HTTP/1.1 执行域。按本轮的进展重新分解：
 
 1. **请求方向**：已经接到形式化解析语义上（HS131、HS132），执行域与 HS-IV-B 互相嵌入（HS138），观察忠实性是定理（HS137）。剩下的缺口是正文方向的细节：分块扩展、trailer 的转发语义在执行域里仍然只是「被消费的字节数」。
-2. **响应方向**：本轮建立了与请求的关联（HS133、HS134），但响应域比 HS-IV-C1／C2 窄（HS-O23），且没有活性义务（HS-O19）。
-3. **连接方向**：正常终止有刻画无义务（HS136）；CONNECT 与升级未建模（HS-O24）。
+2. **响应方向**：本轮建立了与请求的关联（HS133、HS134、HS-F62 的统一关联规则），线上响应顺序按 §9.2／§9.3.2 约束住了，但响应域比 HS-IV-C1／C2 窄（HS-O23），没有活性义务（HS-O19），也没有表示内部处理阶段（HS-O24）。
+3. **连接方向**：正常终止有刻画无义务，而且刻画本身只覆盖已登记的请求（HS136、HS-O25）；CONNECT 与升级未建模（HS-O24）。
 4. **观察方向**：H1 实例化的适用前提已经清楚（连续性），`SDGeneric.Complete` 层面的覆盖仍未处理（HS-O22）。
 
 ## 13. 复现
@@ -290,3 +346,15 @@ nix develop --command bash scripts/check-hs.sh
 ## 14. 关于 RFC 条文
 
 本轮引用的条文（RFC 9110 §10.1.1 的 100-continue、RFC 9112 §9.3 的持久连接义务、§6.3 的正文长度规则）都来自仓库中既有的形式化与注释，**没有独立抓取条文原文**（本会话的网络白名单不含 RFC 站点）。涉及条文判读的结论一律按「尚未建立对应」登记，不作为已证事实。
+
+## 15. HS-F61–F65 的整改
+
+| 整改项 | 本轮做法 |
+| --- | --- |
+| **HS-F61**（P1）Expect 非空见证违反 RFC 的发送方要求 | 撤回「该见证符合 RFC 的 Expect 发送义务」这个说法。`msg_exp` 保留，并在源码与报告里标注为**模型内部非空性见证**（它只说明 `NStep` 的 Expect 分支非空）。新增 `msg_exp_c`：`POST / HTTP/1.1` 带 `content-length: 5` 与 5 字节正文，`msg_exp_c_sends` 证明它是合规发送，`nc_reach` 给出九步可达执行，`hs_norm_expect_conforming` 把头部完成、100-continue、正文到达、正文提交四件事分别写成状态性质（第 4.1 节）。`SpecSends` 未覆盖 Expect 发送条件这一点登记进 HS-O19。HS-O19 仍 OPEN |
+| **HS-F62**（P1）100 Continue 的响应顺序约束不一致 | `NS_continue` 的前提由 `n_fin s <= i` 收紧为 `i = n_fin s`，三类响应事件现在携带同一个下标。新增 `n_resp_first_unanswered`（三类事件的下标都是第一条尚未拿到最终响应的请求）、`n_final_advance`、`n_prov_no_advance`、`n_continue_no_advance`。报告把「流水线乱序响应」从「待补的标准行为」里删掉——§9.3.2 要求响应按接收顺序发出——改为登记「内部处理顺序未表示」，HS-O24 范围已修订（第 3.1 节、第 11 节） |
+| **HS-F63**（P1）`NormalEnd` 的文字解释超出定义 | 定义保留，解释收紧：删去「没有解析了一半的头部」，改为「没有留下未答复的**已登记**请求」，并在第 5 节列出四条性质的分别状态（两条已证、两条未证）。新登记 HS-O25。源码注释同步改写，并写明模型不要求连接以正常终止结束 |
+| **HS-F64**（P1）源码对 §9.3 的声明与报告矛盾 | 删去源码里「这个域是接收方*遵守* §9.3 的那个域」的说法，改为：本域没有放弃事件是域的性质，不是对 §9.3 的读法；§9.3 还约束客户端一侧（复用前读完响应正文），那在本模型之外；对应关系仍是 HS-O18（OPEN）。README 与报告本来就把 HS-O18 保持为 OPEN，现在三处一致 |
+| **HS-F65**（P2）若干定理的报告描述强于实际陈述 | 四处订正：`head_det` 的结论只含请求行与剩余字节串（不含字段列表）；`head_end_at` 是单向；`Chunked_length`／`Body_length`／`ReqBody_length` 给的是「剩余长度不超过输入长度」；`n_resp_arrived` 只给出「连接上读到过字节」。新增统一的响应—头部关联定理：`n_heads_sound`（第 j 条头部记录确实是流上从第 j 条请求起点开始的一个完整头部，起点对已提交请求取 `n_starts`、对在途那条取当前读位置）与 `n_resp_head`（覆盖 `NContinue`、`NProv`、`NFinal` 三类事件） |
+
+整改后 `theories/HSHead.v` 共 53 条结果，HS 十五个文件 453 条，仍然无公理、无 `Admitted`，SD 1.0 与 HS-Proto v1.0 未改。

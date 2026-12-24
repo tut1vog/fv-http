@@ -188,11 +188,14 @@ Qed.
       ([n_starts]), so the observation never has to rebuild an anchor from
       the previous commit's end.
 
-    There is no "abandon" event here.  RFC 9112 9.3's two branches are: read
-    the content to the end - that is what a commit does - or close the
-    connection - that is [NS_close], available in any state.  So this domain
-    is the one where the receiver *follows* 9.3; whether safety needs that
-    is HS-O18 and HS-O21, which this round does not answer. *)
+    There is no "abandon" event here.  That is a property of the domain, not
+    a reading of RFC 9112 9.3: this round neither states 9.3 as an
+    obligation nor claims that the domain's rules correspond to it.  9.3
+    also constrains the client side (read the response content before
+    reusing the connection), which is outside this model altogether.  The
+    correspondence stays open (HS-O18), and so does whether safety needs it
+    (HS-O21).  Nothing below may be read as "the receiver here follows
+    9.3". *)
 Record nst := NS {
   n_sent : nat; n_deliv : nat; n_read : nat; n_pos : nat;
   n_ends : list nat; n_starts : list nat; n_open : bool;
@@ -241,7 +244,7 @@ Inductive NStep (ws : list bytes) (R : rrel) : nst -> NEv -> nst -> Prop :=
 | NS_continue s i rl fs h :
     n_open s = true -> i = length (n_ends s) ->
     nth_error (n_heads s) i = Some (rl, fs, h) -> ExpectsContinue fs ->
-    n_fin s <= i ->
+    i = n_fin s ->
     NStep ws R s (NContinue i)
       (NS (n_sent s) (n_deliv s) (n_read s) (n_pos s) (n_ends s) (n_starts s)
           true (n_heads s) (n_prov s) (n_cont s ++ [i]) (n_fin s))
@@ -335,7 +338,9 @@ Proof. intros H. exact (proj2 (n_inv ws R s H)). Qed.
 (** HS133: a response only ever goes to a request whose head has been
     parsed.  With HS132 that means its method and target are determined -
     which is the part of RFC 9110 10.1.1's precondition that HS-IV-C2 could
-    not state (HS-O17b closes here, for this domain). *)
+    not state.  This is a statement about *this* domain's rules; the general
+    relation between a response and the arrival of the request it answers
+    (HS-O17b) stays open, and so does HS-O17c outside this domain. *)
 Lemma nth_error_heads s i :
   i < length (n_heads s) -> exists rl fs h, nth_error (n_heads s) i = Some (rl, fs, h).
 Proof.
@@ -590,7 +595,12 @@ Qed.
 
     The Expect branch of [NStep] must not be vacuous: there has to be a
     byte string the formal parser accepts whose parsed field list really
-    satisfies [ExpectsContinue].  This is that string. *)
+    satisfies [ExpectsContinue].  This is that string - but only as a
+    model-internal non-vacuity witness: it has no content, and RFC 9110
+    10.1.1 forbids a client from generating a 100-continue expectation in a
+    request without content, which [SpecSends] does not yet require
+    (HS-O19).  [msg_exp_c] below is the witness that also meets the
+    sender-side obligation. *)
 Definition l_expect : bytes := [x45; x78; x70; x65; x63; x74] ++ COLON :: s_100_continue.
 Definition msg_exp : bytes := SpecHead s_GET_m [x2f] [l_host; l_expect].
 
@@ -636,10 +646,15 @@ Qed.
 
 (** ** HS136: normal termination of a persistent connection
 
-    The connection ends normally when it is closed with no request left
-    unanswered: as many heads as committed requests, and a final response
-    for each of them.  [n_close_terminal] is the other half of the
-    obligation: once closed, no further request work happens. *)
+    Exactly three things, no more: the connection is closed, every head the
+    state has recorded has been committed, and every commit has a final
+    response.  It says nothing about bytes in the buffer that no head event
+    has claimed, and nothing about whether everything the sender wrote was
+    attributed to some request - those two are HS-O25, unproved.  So do not
+    read [NormalEnd] as "no half-parsed head": read it as "no recorded
+    request left unanswered".  [n_close_terminal] is the other half: once
+    closed, no further request work happens.  The model does not require a
+    connection to end this way; [NS_close] has no premise. *)
 Definition NormalEnd (s : nst) : Prop :=
   n_open s = false /\ length (n_heads s) = length (n_ends s) /\
   n_fin s = length (n_ends s).
@@ -695,7 +710,7 @@ Proof.
   assert (R5 : NReach nw_ws RelRfc nw5).
   { eapply RNext; [exact R4|].
     exact (NS_continue nw_ws RelRfc nw4 0 (s_GET_m, [x2f], (1, 1)) fs_exp 47
-             eq_refl eq_refl eq_refl fs_exp_expects ltac:(cbn; lia)). }
+             eq_refl eq_refl eq_refl fs_exp_expects eq_refl). }
   assert (R6 : NReach nw_ws RelRfc nw6).
   { eapply RNext; [exact R5|].
     exact (NS_commit nw_ws RelRfc nw5 s_GET_m [] eq_refl eq_refl
@@ -725,4 +740,262 @@ Proof.
   split; [reflexivity|]. split; [reflexivity|].
   split; [vm_compute; reflexivity|].
   intros Hcs. exact (hs_norm_no t_norm C Hcs).
+Qed.
+
+(** ** HS-F61: a witness that also meets the sender's Expect obligation
+
+    RFC 9110 10.1.1 forbids a client from generating a 100-continue
+    expectation in a request that has no content, so [msg_exp] above is a
+    model-internal non-vacuity witness only: it exercises the Expect branch
+    of [NStep], but a conforming client would not have sent it.  This is a
+    request that carries content, so the expectation is the one the standard
+    describes. *)
+Definition s_POST_m : bytes := [x50; x4f; x53; x54].
+Definition b_body5 : bytes := [x68; x65; x6c; x6c; x6f].
+Definition l_cl5 : bytes := s_content_length ++ COLON :: [x35].
+Definition msg_exp_c : bytes :=
+  SpecHead s_POST_m [x2f] [l_host; l_cl5; l_expect] ++ b_body5.
+Definition hd_exp_c_head : bytes := SpecHead s_POST_m [x2f] [l_host; l_cl5; l_expect].
+
+Definition fs_exp_c : list field :=
+  [(s_Host, [x61]); (s_content_length, [x35]); (s_expect_sent, s_100_continue)].
+
+Lemma cl5_values : field_values s_content_length fs_exp_c = [[x35]].
+Proof. vm_compute. reflexivity. Qed.
+
+Lemma cl5_elems : cl_elems (field_values s_content_length fs_exp_c) = [[x35]].
+Proof. vm_compute. reflexivity. Qed.
+
+Lemma msg_exp_c_sends : SpecSends msg_exp_c.
+Proof.
+  exists s_POST_m, [x2f], [l_host; l_cl5; l_expect], fs_exp_c, b_body5, b_body5, [].
+  split; [reflexivity|].
+  split; [apply matchb_spec; vm_compute; reflexivity|].
+  split; [apply matchb_spec; vm_compute; reflexivity|].
+  split; [vm_compute; reflexivity|].
+  split; [vm_compute; reflexivity|].
+  split; [repeat (constructor; [apply matchb_spec; vm_compute; reflexivity|]); constructor|].
+  split; [vm_compute; reflexivity|].
+  split; [vm_compute; reflexivity|].
+  split; [vm_compute; lia|].
+  split; [rewrite cl5_values; constructor;
+          [apply matchb_spec; vm_compute; reflexivity|constructor]|].
+  split; [intros H; exfalso; apply H; vm_compute; reflexivity|].
+  apply (BB_length fs_exp_c b_body5 5 b_body5 []).
+  - vm_compute; reflexivity.
+  - rewrite cl5_elems. discriminate.
+  - rewrite cl5_elems. constructor; [apply matchb_spec; vm_compute; reflexivity|constructor].
+  - rewrite cl5_elems. constructor; [vm_compute; reflexivity|constructor].
+  - symmetry; apply app_nil_r.
+  - reflexivity.
+Qed.
+
+Lemma fs_exp_c_expects : ExpectsContinue fs_exp_c.
+Proof.
+  exists s_100_continue. split.
+  - vm_compute. left. reflexivity.
+  - vm_compute. reflexivity.
+Qed.
+
+Definition hd_exp_c : reqline * list field * nat := ((s_POST_m, [x2f], (1, 1)), fs_exp_c, 66).
+
+Lemma head_end_msg_exp_c : head_end hd_exp_c_head = Some hd_exp_c.
+Proof. vm_compute. reflexivity. Qed.
+
+Lemma rel_rfc_msg_exp_c : RelRfc msg_exp_c s_POST_m [].
+Proof.
+  apply (proj2 (rel_rfc_iff msg_exp_c s_POST_m [])).
+  exists [x2f], b_body5. vm_compute. reflexivity.
+Qed.
+
+(** The three stages the review asked to separate: the head is complete at
+    [nc4] with 66 of the 71 bytes read, the 100-continue goes out at [nc5]
+    before the content has arrived, the content arrives at [nc6], and only
+    then is the request committed at [nc7]. *)
+Definition nwc_ws : list bytes := [msg_exp_c].
+
+Definition nc0 : nst := NS 0 0 0 0 [] [] true [] [] [] 0.
+Definition nc1 : nst := NS 71 0 0 0 [] [] true [] [] [] 0.
+Definition nc2 : nst := NS 71 71 0 0 [] [] true [] [] [] 0.
+Definition nc3 : nst := NS 71 71 66 0 [] [] true [] [] [] 0.
+Definition nc4 : nst := NS 71 71 66 0 [] [] true [hd_exp_c] [] [] 0.
+Definition nc5 : nst := NS 71 71 66 0 [] [] true [hd_exp_c] [] [0] 0.
+Definition nc6 : nst := NS 71 71 71 0 [] [] true [hd_exp_c] [] [0] 0.
+Definition nc7 : nst := NS 71 71 71 71 [71] [0] true [hd_exp_c] [] [0] 0.
+Definition nc8 : nst := NS 71 71 71 71 [71] [0] true [hd_exp_c] [] [0] 1.
+Definition nc9 : nst := NS 71 71 71 71 [71] [0] false [hd_exp_c] [] [0] 1.
+
+Lemma nc_reach : NReach nwc_ws RelRfc nc9.
+Proof.
+  assert (R0 : NReach nwc_ws RelRfc nc0) by (apply RInit; reflexivity).
+  assert (R1 : NReach nwc_ws RelRfc nc1).
+  { eapply RNext; [exact R0|].
+    exact (NS_write nwc_ws RelRfc nc0 71 eq_refl ltac:(vm_compute; lia)). }
+  assert (R2 : NReach nwc_ws RelRfc nc2).
+  { eapply RNext; [exact R1|].
+    exact (NS_deliver nwc_ws RelRfc nc1 71 eq_refl ltac:(cbn; lia)). }
+  assert (R3 : NReach nwc_ws RelRfc nc3).
+  { eapply RNext; [exact R2|].
+    exact (NS_read nwc_ws RelRfc nc2 66 eq_refl ltac:(cbn; lia)). }
+  assert (R4 : NReach nwc_ws RelRfc nc4).
+  { eapply RNext; [exact R3|].
+    exact (NS_head nwc_ws RelRfc nc3 (s_POST_m, [x2f], (1, 1)) fs_exp_c 66
+             eq_refl eq_refl
+             ltac:(replace (nbuf nwc_ws nc3) with hd_exp_c_head
+                     by (vm_compute; reflexivity);
+                   exact head_end_msg_exp_c)). }
+  assert (R5 : NReach nwc_ws RelRfc nc5).
+  { eapply RNext; [exact R4|].
+    exact (NS_continue nwc_ws RelRfc nc4 0 (s_POST_m, [x2f], (1, 1)) fs_exp_c 66
+             eq_refl eq_refl eq_refl fs_exp_c_expects eq_refl). }
+  assert (R6 : NReach nwc_ws RelRfc nc6).
+  { eapply RNext; [exact R5|].
+    exact (NS_read nwc_ws RelRfc nc5 5 eq_refl ltac:(cbn; lia)). }
+  assert (R7 : NReach nwc_ws RelRfc nc7).
+  { eapply RNext; [exact R6|].
+    exact (NS_commit nwc_ws RelRfc nc6 s_POST_m [] eq_refl eq_refl
+             ltac:(replace (nbuf nwc_ws nc6) with msg_exp_c
+                     by (vm_compute; reflexivity);
+                   exact rel_rfc_msg_exp_c)). }
+  assert (R8 : NReach nwc_ws RelRfc nc8).
+  { eapply RNext; [exact R7|].
+    exact (NS_final nwc_ws RelRfc nc7 0 eq_refl eq_refl ltac:(cbn; lia)). }
+  eapply RNext; [exact R8|]. exact (NS_close nwc_ws RelRfc nc8).
+Qed.
+
+Definition t_norm_c : nexec := NE 0 (fun _ => nwc_ws) (fun _ => RelRfc) (fun _ => nc9).
+
+Theorem hs_norm_expect_conforming :
+  SpecSends msg_exp_c /\ ExpectsContinue fs_exp_c /\
+  NormExec t_norm_c /\ NormalEnd nc9 /\
+  n_read nc4 = 66 /\ length (xs nwc_ws) = 71 /\ n_ends nc5 = [] /\ n_cont nc5 = [0] /\
+  n_read nc6 = 71 /\ n_ends nc7 = [71] /\
+  ~ ChainSmuggling (nobs t_norm_c) (ne_n t_norm_c).
+Proof.
+  assert (C : NormExec t_norm_c).
+  { intros k _. cbn [ne_ws ne_R ne_st t_norm_c].
+    split; [repeat constructor; exact msg_exp_c_sends|].
+    split; [intros x m rest H; exact H|exact nc_reach]. }
+  split; [exact msg_exp_c_sends|]. split; [exact fs_exp_c_expects|].
+  split; [exact C|]. split; [repeat split|].
+  split; [reflexivity|]. split; [vm_compute; reflexivity|].
+  split; [reflexivity|]. split; [reflexivity|].
+  split; [reflexivity|]. split; [reflexivity|].
+  intros Hcs. exact (hs_norm_no t_norm_c C Hcs).
+Qed.
+
+(** ** HS-F62: one association rule for all three response events
+
+    RFC 9112 9.2 has the client attribute a response to the first request
+    that has no final response yet, and 9.3.2 requires responses to go out
+    in request-receipt order.  All three response events therefore carry the
+    same index, [n_fin s]; interim responses and 100-continue leave it where
+    it is, a final response advances it by one.  Internal processing order
+    is not modelled at all: the model constrains the wire order only. *)
+Definition resp_target (e : NEv) : option nat :=
+  match e with
+  | NContinue i => Some i | NProv i => Some i | NFinal i => Some i
+  | _ => None
+  end.
+
+Theorem n_resp_first_unanswered ws R s e s' i :
+  NStep ws R s e s' -> resp_target e = Some i ->
+  i = n_fin s /\ (forall j, j < i -> j < n_fin s) /\ i < length (n_heads s).
+Proof.
+  intros Hst Hi. destruct Hst; cbn in Hi; try discriminate.
+  - injection Hi as <-. split; [assumption|]. split; [intros j Hj; lia|].
+    apply nth_error_Some. intros Hc.
+    rewrite Hc in H1. discriminate.
+  - injection Hi as <-. split; [assumption|]. split; [intros j Hj; lia|assumption].
+  - injection Hi as <-. split; [assumption|]. split; [intros j Hj; lia|assumption].
+Qed.
+
+Lemma n_final_advance ws R s i s' :
+  NStep ws R s (NFinal i) s' -> i = n_fin s /\ n_fin s' = S (n_fin s).
+Proof.
+  intros Hst. inversion Hst; subst; repeat split; (reflexivity || assumption).
+Qed.
+
+Lemma n_prov_no_advance ws R s i s' :
+  NStep ws R s (NProv i) s' -> i = n_fin s /\ n_fin s' = n_fin s.
+Proof.
+  intros Hst. inversion Hst; subst; repeat split; (reflexivity || assumption).
+Qed.
+
+Lemma n_continue_no_advance ws R s i s' :
+  NStep ws R s (NContinue i) s' ->
+  i = n_fin s /\ i = length (n_ends s) /\ n_fin s' = n_fin s.
+Proof.
+  intros Hst. inversion Hst; subst; repeat split; (reflexivity || assumption).
+Qed.
+
+(** ** HS-F65: where a recorded head comes from
+
+    [n_resp_arrived] on its own only says that bytes have been read; it does
+    not say the recorded head is a real head.  This does: entry j of
+    [n_heads] starts at the position the state records for request j - the
+    commit start for a request already committed, the current read position
+    for the one in flight - and the parser reads a complete head there. *)
+Definition NHeadsSound (ws : list bytes) (s : nst) : Prop :=
+  forall j rl fs h, nth_error (n_heads s) j = Some (rl, fs, h) ->
+    HeadAt (skipn (nth j (n_starts s ++ [n_pos s]) 0) (xs ws)) rl
+           (h - nth j (n_starts s ++ [n_pos s]) 0) /\
+    nth j (n_starts s ++ [n_pos s]) 0 < h.
+
+Theorem n_heads_sound ws R s : NReach ws R s -> NHeadsSound ws s.
+Proof.
+  intros HR. induction HR as [s0 Hi|s0 e s' HR IH Hst].
+  - rewrite Hi. intros j rl fs h Hj. destruct j; discriminate.
+  - destruct (n_ord ws R s0 HR) as (Hp & Hr & Hd & Hs).
+    destruct (n_stage ws R s0 HR) as (_ & _ & Bst & _).
+    destruct Hst as [s1 n Ho L|s1 n Ho L|s1 n Ho L|s1 rl fs h Ho Eh He
+                    |s1 i rl fs h Ho Ei Hn Hx Lf|s1 i Ho Ei Lf|s1 i Ho Ei Lf
+                    |s1 m rest Ho Eh HRc|s1];
+      cbn [n_heads n_starts n_pos] in *; try exact IH.
+    + (* NS_head: the new entry *)
+      intros j rl0 fs0 h0 Hj. cbn [n_heads n_starts n_pos] in Hj |- *.
+      destruct (Nat.lt_ge_cases j (length (n_heads s1))) as [Lt|Ge].
+      * rewrite nth_error_app1 in Hj by exact Lt. exact (IH j rl0 fs0 h0 Hj).
+      * rewrite nth_error_app2 in Hj by exact Ge.
+        assert (Ej : j = length (n_heads s1)).
+        { destruct (j - length (n_heads s1)) eqn:E; cbn in Hj;
+            [lia|rewrite nth_error_nil in Hj; discriminate]. }
+        rewrite Ej in *. rewrite Nat.sub_diag in Hj. cbn in Hj.
+        injection Hj as <- <- <-.
+        rewrite Eh, <- Bst, nth_middle.
+        pose proof (head_end_sound (nbuf ws s1) rl fs h He) as HF.
+        assert (HA : HeadAt (nbuf ws s1) rl h) by (exists fs; exact HF).
+        pose proof (head_at_pos (nbuf ws s1) rl h HA) as Hpos.
+        assert (E : skipn (n_pos s1) (xs ws) = nbuf ws s1 ++ skipn (n_read s1) (xs ws)).
+        { unfold nbuf. rewrite <- (firstn_skipn (n_read s1) (xs ws)) at 1.
+          rewrite skipn_app, length_firstn.
+          replace (n_pos s1 - Init.Nat.min (n_read s1) (length (xs ws))) with 0 by lia.
+          reflexivity. }
+        replace (n_pos s1 + h - n_pos s1) with h by lia.
+        split; [rewrite E; apply head_at_app; exact HA|lia].
+    + (* NS_commit: the starts list only grows at the end *)
+      intros j rl0 fs0 h0 Hj. cbn [n_heads n_starts n_pos] in Hj |- *.
+      assert (Lj : j < length (n_heads s1))
+        by (apply nth_error_Some; rewrite Hj; discriminate).
+      assert (Lt : j < length (n_starts s1 ++ [n_pos s1])).
+      { rewrite length_app, Bst. cbn [length]. lia. }
+      rewrite !app_nth1 by exact Lt. exact (IH j rl0 fs0 h0 Hj).
+Qed.
+
+(** One association theorem for all three response events: the request it
+    answers is the first one without a final response, its head has been
+    parsed, and that head is a real head of the stream. *)
+Theorem n_resp_head ws R s e s' i :
+  NReach ws R s -> NStep ws R s e s' -> resp_target e = Some i ->
+  i = n_fin s /\ 0 < n_read s /\
+  exists rl fs h a, nth_error (n_heads s) i = Some (rl, fs, h) /\
+                    HeadAt (skipn a (xs ws)) rl (h - a) /\ a < h.
+Proof.
+  intros HR Hst Hi.
+  destruct (n_resp_first_unanswered ws R s e s' i Hst Hi) as (Ef & _ & Li).
+  destruct (n_stage ws R s HR) as (_ & _ & _ & _ & _ & _ & Hrd).
+  destruct (nth_error_heads s i Li) as (rl & fs & h & Hn).
+  split; [exact Ef|]. split; [apply Hrd; lia|].
+  exists rl, fs, h, (nth i (n_starts s ++ [n_pos s]) 0).
+  split; [exact Hn|]. exact (n_heads_sound ws R s HR i rl fs h Hn).
 Qed.
