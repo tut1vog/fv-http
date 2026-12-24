@@ -370,3 +370,86 @@ Proof.
     exists ws, r. split; [exact W|]. split; [exact (in_firstn _ _ _ I1)|exact V].
   - intros i L. destruct (G i (or_intror L)) as (ws & W & F2 & E). exists ws. split; [exact W|]. rewrite (E L), firstn_all in F2. exact F2.
 Qed.
+
+(** ** Each completed exchange, in both directions (HF125)
+
+    The [i]-th exchange of a connection on which the client has read a
+    final response to its [i]-th request: what the server read for it is a
+    single reading of the octets left after the client's first [i]
+    requests ([conn_split]); what it wrote for it is the [i]-th group,
+    written for that entry; and what the client read for it is, in order,
+    that group.  An exchange that is not completed stays a prefix:
+    [conn_responses] says of it only that what was read was written. *)
+Theorem conn_exchange c d k s i : Steady c d (k, s) -> Framings k s -> i < c_owner k ->
+  exists q a ws w h u y, nth_error (c_sent k) i = Some q /\ nth_error (s_log s) i = Some a /\ nth_error (s_said s) i = Some ws /\
+    s_all s = u ++ y /\ Texts (firstn i (c_sent k)) u /\ Sequence (k_proxy d) (k_lim d) (k_lv d) (s_all s) (firstn i (s_log s)) Reading y /\
+    ReadAt (k_lim d) (k_lv d) y a /\ (forall q', a = Took q' -> req_sim q q') /\
+    Replied a ws w h /\ Forall2 SentAs ws (got_of i (c_got k)).
+Proof.
+  intros Sy F L. pose proof (steady_run _ _ _ Sy) as R. destruct (proj2 (conn_responses _ _ _ _ Sy F) i L) as (ws & W & F2).
+  destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
+  destruct (server_reply _ _ _ _ R2 W) as (a & w & h & N & Rp & _).
+  assert (Q : exists q, nth_error (c_sent k) i = Some q).
+  { unfold c_owner in L. destruct (nth_error (c_sent k) i) eqn:E; [eauto|]. apply nth_error_None in E. lia. }
+  destruct Q as (q & Q). destruct (conn_split _ _ _ _ _ _ R N) as (u & y & E & T & K & A).
+  exists q, a, ws, w, h, u, y. do 7 (split; [assumption|]). split; [|split; assumption].
+  intros q' ->. destruct (conn_requests _ _ _ _ _ _ R N) as (q0 & Q0 & V & _). rewrite Q in Q0. injection Q0 as <-. exact V.
+Qed.
+
+(** ** What is completed stays so (HF129)
+
+    No step undoes a completed exchange: not a close by either side, not
+    the end of the input, not a switch of protocols.  What the server read
+    and wrote for it, the request the client sent and the responses the
+    client read for it stay as they were; later responses go to later
+    requests. *)
+Lemma kstep_owner c k k' : KStep c k k' -> c_owner k <= c_owner k' /\
+  exists l, c_got k' = c_got k ++ l /\ forall j r, In (j, r) l -> c_owner k <= j.
+Proof.
+  unfold c_owner. destruct 1 as [| |q u cl| |q os r x' k0 Rd Ew H Ff|q os r x' k0 Rd Ew H Ff|q os st x' Rd Ew H Sk|n Rd Ew U N| |]; cbn [c_sent c_wait c_got];
+    try (split; [lia|exists []; split; [symmetry; apply app_nil_r|intros ? ? []]]).
+  - rewrite !length_app. cbn. split; [lia|exists []; split; [symmetry; apply app_nil_r|intros ? ? []]].
+  - split; [lia|]. exists [(c_owner k, r)]. split; [reflexivity|]. intros j r0 [E|[]]. injection E as <- _. unfold c_owner. lia.
+  - rewrite Ew. cbn [length]. split; [lia|]. exists [(c_owner k, r)]. split; [reflexivity|]. intros j r0 [E|[]]. injection E as <- _. unfold c_owner. rewrite Ew. cbn [length]. lia.
+  - destruct (interim_up (offers_upgrade q) st); cbn [c_sent c_wait c_got].
+    + split; [lia|exists []; split; [symmetry; apply app_nil_r|intros ? ? []]].
+    + rewrite Ew. cbn [length]. split; [lia|exists []; split; [symmetry; apply app_nil_r|intros ? ? []]].
+  - rewrite Ew. cbn [length]. split; [lia|exists []; split; [symmetry; apply app_nil_r|intros ? ? []]].
+Qed.
+Lemma got_of_app_above i l t : (forall j r, In (j, r) t -> i < j) -> got_of i (l ++ t) = got_of i l.
+Proof.
+  intros H. unfold got_of. rewrite filter_app, map_app.
+  replace (filter (fun p => Nat.eqb (fst p) i) t) with (@nil (nat * response)); [apply app_nil_r|].
+  induction t as [|[j r] t IH]; [reflexivity|]. cbn. destruct (Nat.eqb_spec j i) as [->|_].
+  - specialize (H i r (or_introl eq_refl)). lia.
+  - apply IH. intros j0 r0 I0. exact (H j0 r0 (or_intror I0)).
+Qed.
+Definition Kept (b b' : cconn * sconn) : Prop :=
+  Grows (s_log (snd b)) (s_log (snd b')) /\ Grows (s_said (snd b)) (s_said (snd b')) /\ Grows (c_sent (fst b)) (c_sent (fst b')) /\
+  c_owner (fst b) <= c_owner (fst b') /\ forall i, i < c_owner (fst b) -> got_of i (c_got (fst b')) = got_of i (c_got (fst b)).
+Lemma kept_refl b : Kept b b.
+Proof. split; [apply grows_refl|split; [apply grows_refl|split; [apply grows_refl|split; [lia|reflexivity]]]]. Qed.
+Lemma grows_trans {A : Type} (l1 l2 l3 : list A) : Grows l1 l2 -> Grows l2 l3 -> Grows l1 l3.
+Proof. intros (t1 & ->) (t2 & ->). exists (t1 ++ t2). symmetry. apply app_assoc. Qed.
+Lemma jstep_kept c d b b' : JStep c d b b' -> Kept b b'.
+Proof.
+  destruct 1 as [k k' s H _|k s s' H _]; cbn [fst snd].
+  - destruct (kstep_owner _ _ _ H) as (O & t & G & T). split; [apply grows_refl|split; [apply grows_refl|split; [exact (kstep_grows _ _ _ H)|split; [exact O|]]]].
+    intros i L. cbn [fst snd] in *. rewrite G. apply got_of_app_above. intros j r I0. specialize (T j r I0). lia.
+  - destruct (sstep_grows _ _ _ H) as (G1 & G2 & _). split; [exact G1|split; [exact G2|split; [apply grows_refl|split; [cbn [fst snd]; lia|reflexivity]]]].
+Qed.
+Theorem completed_kept c d b b' : JRun c d b b' -> Kept b b'.
+Proof.
+  induction 1 as [|b1 b2 _ IH H]; [apply kept_refl|]. destruct IH as (G1 & G2 & G3 & O & K). destruct (jstep_kept _ _ _ _ H) as (H1 & H2 & H3 & O' & K').
+  split; [exact (grows_trans _ _ _ G1 H1)|split; [exact (grows_trans _ _ _ G2 H2)|split; [exact (grows_trans _ _ _ G3 H3)|split; [lia|]]]].
+  intros i L. rewrite (K' i ltac:(lia)). exact (K i L).
+Qed.
+(** So [conn_exchange] at one moment stays true at every later one: the
+    [i]-th entries are the same, and the client has read for the [i]-th
+    request the same responses. *)
+Corollary exchange_kept c d b b' i : JRun c d b b' -> i < c_owner (fst b) ->
+  nth_error (s_log (snd b')) i = nth_error (s_log (snd b)) i \/ nth_error (s_log (snd b)) i = None.
+Proof.
+  intros R _. destruct (completed_kept _ _ _ _ R) as ((t & E) & _). rewrite E. destruct (nth_error (s_log (snd b)) i) eqn:N; [left|right; reflexivity].
+  rewrite nth_error_app1; [exact N|]. apply nth_error_Some. congruence.
+Qed.

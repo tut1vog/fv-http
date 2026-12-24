@@ -6,11 +6,23 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
-| `theories/HFMulti.v` | HF121–HF124 | 两端组成的连接上，客户端读出的第 i 组响应就是服务器为第 i 个请求写出的那一组 |
-| `theories/HFPipe.v` | HF125–HF128 | 流水线：服务器的并行处理，客户端的发送节奏，连接失败后的重试 |
+| `theories/HFMulti.v` | HF121–HF125、HF129 | 两端组成的连接上，客户端读出的第 i 组响应就是服务器为第 i 个请求写出的那一组；每个完成的交换在两个方向上的分解；完成的部分不被之后的步骤改变 |
+| `theories/HFPipe.v` | HF126–HF128 | 流水线：服务器的并行处理，客户端的发送节奏，连接失败后的重试 |
 | `theories/HFMultiEx.v` | HF121–HF128 | 具体字节上的回归用例与模型内见证 |
 
-HF129 是对 HF-III-B、HF-III-C 评审意见的同步（见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md) §6.1 与 [`hf-iii-c-v1.md`](hf-iii-c-v1.md) §0.1），HF130 是本报告与入口文档。
+HF130 是本报告与入口文档。任务与结论的对应：
+
+| 任务 | 内容 | 主要结论 |
+| --- | --- | --- |
+| HF121 | 响应按请求分组 | `got_of`、`group_client` |
+| HF122 | 客户端读取位置与服务器写出位置对应 | `MInv`、`Ahead`、`Later`，`server_step`、`client_step` |
+| HF123 | 中间响应与最终响应的归属 | `got_add`、`conn_responses` 的第一部分 |
+| HF124 | 客户端第 i 组等于服务器第 i 组 | `conn_responses` |
+| HF125 | 与 `conn_split` 组合为两个方向上的逐交换分解 | `conn_exchange` |
+| HF126 | 流水线并行处理的条件与响应次序 | `MayProcess`、`serial_may`、`safe_may`、`unsafe_alone` |
+| HF127 | 不幂等请求的流水线限制 | `Pace`、`no_pipe_after_unsafe`、`retried_second` |
+| HF128 | 连接失败后未回答的请求与重试 | `RetryPlan`、`retry_none`、`retry_post` |
+| HF129 | 关闭、中断与协议切换下已完成前缀的保持 | `completed_kept`、`kstep_owner` |
 
 ## 0. 结论
 
@@ -21,7 +33,10 @@ HF129 是对 HF-III-B、HF-III-C 评审意见的同步（见 [`hf-iii-b-v1.md`](
 3. **证明的方法是两端共同的不变式。** 每一步之后，客户端尚未读取的字节恰好是服务器为当前请求写出的剩余响应，接着是之后各请求的完整响应（`MInv`、`Ahead`、`Later`）。服务器的每一步（`server_step`）与客户端的每一步（`client_step`）都保持它；客户端永远不会拒绝服务器写出的响应（`no_refuse`、`no_refuse_close`）。
 4. **服务器可以并行处理，但只限于安全方法。** 处理次序是应用一侧的事件序列 `Schedule`；第 j 个请求在更早的第 i 个处理完之前开始，只有两者的方法都安全时才允许（`MayProcess`）。一次只处理一个、按次序处理总是允许的（`serial_may`）；全是安全方法时任何次序都允许（`safe_may`）；不安全的方法总是单独处理（`unsafe_alone`）。响应在线上的次序与处理次序无关，总是请求到达的次序（`HFServerConn.server_replies`）。
 5. **客户端的发送节奏。** 为重试失败连接上未回答的请求而新开的连接上，第二个请求要等第一个的最终响应（MUST NOT，`retried_second`）；在 SHOULD 级，用户代理在一个方法不幂等的请求得到最终响应之前不继续发送，除非它能发现并恢复部分失败（`no_pipe_after_unsafe`）。不使用流水线总是满足这些规则（`serial_pace`），满足规则的运行仍是 HF-III-C 的客户端运行（`prun_krun`），所以 HF-III-C 与本阶段的全部结论适用。
-6. **重试。** 连接在收到全部响应之前关闭时，未回答的请求恰好是仍在等待的请求（`HFClientConn.client_waits`）。客户端只重试这些请求中允许自动重试的（RFC 9110 §9.2.2，`HFClient.MayRetry`），在 SHOULD 级重试其中每一个（`RetryPlan`）；方法为 POST 的请求只有在客户端知道其语义幂等或它从未被应用时才能重试（`retry_post`）。
+6. **每个完成的交换在两个方向上分解（HF125）。** 客户端已经读到第 i 个请求的最终响应时：服务器为第 i 项读取的，是客户端前 i 个请求之后剩余字节上的一次单独读取；接受时读到的就是客户端发送的第 i 个请求；服务器为这一项写出第 i 组响应；客户端为第 i 个请求读出的恰好是这一组（`conn_exchange`）。没有完成的交换保持为前缀，`conn_responses` 只说已经读出的响应都是写出过的。
+7. **已完成的部分不被之后的步骤改变（HF129）。** 之后的任何步骤，包括任何一端关闭、输入结束、协议切换，都只在记录、写出的响应组和发送的请求后面追加；客户端的当前请求位置只增不减，已完成请求读出的响应组不变（`completed_kept`）。所以某一时刻的 `conn_exchange` 在之后每一时刻仍然成立。
+8. **继承 HF-Q59 的区分。** 在决定关闭之前读取后面的请求是允许的（`W_take` 与 `W_answer` 独立）；是否已经开始处理它们交给应用与流水线语义（`Schedule`、`MayProcess`）；发出 `close` 之后不再处理新请求（`HFServerConn.close_said_closes`）。`Took` 只表示读取完成，不表示应用已经提交；没有响应也不表示应用没有执行，因此 `RetryPlan` 对不幂等的请求另有条件（`retry_post`）。
+9. **重试。** 连接在收到全部响应之前关闭时，未回答的请求恰好是仍在等待的请求（`HFClientConn.client_waits`）。客户端只重试这些请求中允许自动重试的（RFC 9110 §9.2.2，`HFClient.MayRetry`），在 SHOULD 级重试其中每一个（`RetryPlan`）；方法为 POST 的请求只有在客户端知道其语义幂等或它从未被应用时才能重试（`retry_post`）。
 
 关系对 RFC 文字的忠实性不是定理，依据是第 6 节的追溯与评审。
 
@@ -83,6 +98,7 @@ HF129 是对 HF-III-B、HF-III-C 评审意见的同步（见 [`hf-iii-b-v1.md`](
 - 并行处理只描述次序约束；安全方法并行处理得到与串行相同的结果，依据是 `HFTurn.turn_safe` 的「只有副作用」，没有证明两个交错的处理等价于某个串行次序。
 - 重试的条件 `MayRetry` 与「连接在服务器最后一条完整响应中没有明确关闭」（`ServerClosed`）是分开给出的；新连接是否为重试而开（`retried`）是外部事实。
 - 中间组件的流水线（条目 108、109）归 HF-III-F。
+- `conn_exchange` 给出完成的交换在两个方向上的对应，但还没有把它重新组装成 HF-III-A 的 `Trip` 记录（`HFDuplex.Trip`）。缺少的是两点：客户端对第 i 组的读取写成从第 i 组开头起的单独一次 `Answers`；服务器的第 i 项写成单独一次 `ServerActs`，包括 `Told` 与之后的 `next`。这是本阶段接下来的工作。
 
 ## 5. 对 HS 与 IV 的作用
 
@@ -118,7 +134,7 @@ RFC 9112 的勘误在 HF-III-A 核对过，本阶段没有重新核对。
 
 | 项目 | 内容 |
 | --- | --- |
-| 定义变化 | 没有修改已有定义，只新增文件 |
+| 定义变化 | 本阶段没有修改已有定义，只新增文件。合入的 HF-III-C 整改改变了 `K_start`（输入未结束）与 `scfg`（`k_late`），本阶段的证明已随之更新 |
 | 依赖影响 | HS、SD-II 与 IV 引用的模块都没有变化 |
 | 适用范围 | 不变 |
 | 回归结果 | HF 的全部文件重新编译，`scripts/check-hf.sh` 通过 |
