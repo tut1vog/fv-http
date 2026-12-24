@@ -97,7 +97,7 @@
    "severity": "HIGH",
    "status": "DONE",
    "where": "parameters 的 basis_kind、finite；pr4_cases；comparison；TSL2D.l22_tprofiles",
-   "text": "PR-4 改为确定的五种情况（PC-1–PC-5），由每个参数登记的依据类别与空间是否有限决定，不再依赖“是否清楚”的判断；PR-2、PR-3、PR-4 比较的是每项主张预登记的观察命题（comparison）。按新规则补上 L2-2 转换 Profile 的完整对照（TSL2D.l22_tprofiles），并发现连接字段是转折点（TSL2D.l22_close），由 HTTP/1.1 的持久连接默认值确定；L2-4 的 nginx 读方限值没有依据、空间无限，改为 OPEN"
+   "text": "PR-4 改为确定的五种情况（PC-1–PC-5），由每个参数登记的依据类别与空间是否有限决定，不再依赖“是否清楚”的判断；PR-2、PR-3、PR-4 比较的是每项主张预登记的观察命题（comparison）。按新规则补上 L2-2 转换 Profile 的完整对照（TSL2D.l22_tprofiles）；在 L2-2 的固定配置上连接字段是转折点（TSL2D.l22_close），它的默认值 CfNone 按最终评审登记为 RULE（IR-6 的建模默认，参考 RFC 9112 的持久连接语义），不是 SPEC；L2-4 的 nginx 读方限值没有依据、空间无限，改为 OPEN"
   },
   {
    "id": "F19",
@@ -374,13 +374,13 @@
   },
   {
    "id": "PA-W2d",
-   "basis_kind": "SPEC",
+   "basis_kind": "RULE",
    "finite": true,
    "of": "CM-W2",
    "name": "tp_conn",
    "space": "{CfClose, CfKeepAlive, CfNone}",
    "default": "CfNone",
-   "basis": "HTTP/1.1 连接默认持久（RFC 9112 第 9.3 节），前端不加 Connection: close。这个字段是转折点（TSL2D.l22_close），材料写明关闭时必须取 CfClose",
+   "basis": "IR-6 预登记的建模默认值，参考 RFC 9112 第 9.3 节的持久连接语义；RFC 也允许发送方选择关闭连接，所以具体转换器加不加 Connection: close 仍是建模选择。在 L2-2 的固定配置上这个字段是转折点（TSL2D.l22_close）；材料写明关闭时取 CfClose",
    "rule": "IR-6",
    "pr4": "PC-1"
   },
@@ -471,8 +471,8 @@
  ],
  "basis_kinds": {
   "DOCUMENTED": "组件文档写明的默认值",
-  "SPEC": "RFC 9112 的规定或默认",
-  "RULE": "评价契约在评价之前登记的默认（IR-5、IR-6）",
+  "SPEC": "RFC 9112 的规定（规范本身确定取值）",
+  "RULE": "评价契约在评价之前登记的建模默认（IR-3、IR-5、IR-6）；可以参考规范语义，但取值本身是建模选择",
   "THEOREM": "已有参数无关性定理，在定理覆盖的范围内",
   "EVIDENCE": "必须由事实或假设给出（IR-2）；材料没有给出时按 NONE 处理",
   "NONE": "没有依据"
@@ -667,7 +667,7 @@
     },
     "IR-3": {
      "decided": "DERIVED",
-     "note": "PC-3：PA-W2a 与 PA-W2c 没有依据、空间有限，完整对照由 TSL2D.l22_tprofiles 给出（两种消息 Profile、两种读方 Profile、连接字段之外的 72 种转换 Profile，两项观察都成立）；PA-R1 按 PC-1 取 strict；PA-W2d 按 PC-1 取 CfNone（RFC 9112 的持久连接默认）"
+     "note": "PC-3：PA-W2a 与 PA-W2c 没有依据、空间有限，完整对照由 TSL2D.l22_tprofiles 给出（两种消息 Profile、两种读方 Profile、连接字段之外的 72 种转换 Profile，两项观察都成立）；PA-R1 按 PC-1 取 strict；PA-W2d 按 PC-1 取 CfNone（IR-6 预登记的建模默认，参考 RFC 9112 的持久连接语义）"
     },
     "IR-4": {
      "decided": "RESEARCHER",

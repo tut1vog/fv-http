@@ -27,7 +27,7 @@
 - **F15**（HIGH，l2-ii-c boundary、scope、explanation；检查器）：范围只由边界规则决定。范围内允许已解释、部分解释（登记理由）、未覆盖（登记理由），范围外为 OUT。GENERAL_FORM 不再是范围外的类别：L2-4 P3 改为范围内未覆盖并登记理由，L2-3 P3（重述）登记理由。
 - **F16**（HIGH，l2-ii-c freeze；检查器 freeze_check）：每个条件有角色 REQUIRED 或 ADVISORY（FZ-2 为 ADVISORY）。检查器由角色与状态算出阻塞集合，要求登记的 blocking 与之相等；YES 当且仅当阻塞集合为空；保留 F13 的检查（不能为空、不能缺编号、不能重复）。
 - **F17**（MEDIUM，l2-ii-c IR-7 的 phases、phase；permissions）：IR-7 分为开发阶段与冻结评价阶段：冻结阶段禁止修改模型定义与默认规则；看到目标结果后重新选择参数不计入独立泛化；按预登记规则实例化与预登记的完整对照两阶段都允许。四项登记是开发集，不追溯降级。
-- **F18**（HIGH，parameters 的 basis_kind、finite；pr4_cases；comparison；TSL2D.l22_tprofiles）：PR-4 改为确定的五种情况（PC-1–PC-5），由每个参数登记的依据类别与空间是否有限决定，不再依赖“是否清楚”的判断；PR-2、PR-3、PR-4 比较的是每项主张预登记的观察命题（comparison）。按新规则补上 L2-2 转换 Profile 的完整对照（TSL2D.l22_tprofiles），并发现连接字段是转折点（TSL2D.l22_close），由 HTTP/1.1 的持久连接默认值确定；L2-4 的 nginx 读方限值没有依据、空间无限，改为 OPEN。
+- **F18**（HIGH，parameters 的 basis_kind、finite；pr4_cases；comparison；TSL2D.l22_tprofiles）：PR-4 改为确定的五种情况（PC-1–PC-5），由每个参数登记的依据类别与空间是否有限决定，不再依赖“是否清楚”的判断；PR-2、PR-3、PR-4 比较的是每项主张预登记的观察命题（comparison）。按新规则补上 L2-2 转换 Profile 的完整对照（TSL2D.l22_tprofiles）；在 L2-2 的固定配置上连接字段是转折点（TSL2D.l22_close），它的默认值 CfNone 按最终评审登记为 RULE（IR-6 的建模默认，参考 RFC 9112 的持久连接语义），不是 SPEC；L2-4 的 nginx 读方限值没有依据、空间无限，改为 OPEN。
 - **F19**（MEDIUM，theories/TSL2D.v 的说明；报告第 6 节；入口片段）：TSL2D 的定理证明的是 Excess(R, x, 1) 与 Exact(R, x', 1)：Excess 只说读出的请求多于一条，不说恰好两条。措辞收紧为“两项观察均保持成立”。
 - **F20**（HIGH，evidence/td-sigma/c1/manifest.json；check-td-sigma.py --freeze-c1）：登记 C1 的冻结清单：九个候选定义的源文本散列、参数空间与默认规则、IR-1–IR-7、PR-1–PR-6、评价边界的散列，开发集与独立评价材料的区分，冻结后修改的版本迁移规则。合并提交 SHA 在 #611 合入后由 TDL2-51 登记；清单冻结后任何散列变化都由检查器拒绝，修改只能提出 C2。
 
@@ -73,7 +73,7 @@ F18–F20 是 #611 交叉评审要求的冻结前收尾。F14–F17 改在 [`td-
 | PA-W2a | CM-W2 | `mprofile` | {H2Msg.p_loose, H2Msg.p_strict} | 是 | `H2Msg.p_strict` | `NONE` | 没有先验依据，空间有限：按 PC-3 完整对照；L2-2 的消息上由 TSL2D.l22_tprofiles 覆盖 | PC-3 | IR-3 |
 | PA-W2b | CM-W2 | `cap` | bool | 是 | 无 | `EVIDENCE` | 这是转换器的偏差本身，没有默认值：必须由机制事实或假设给出（IR-2）；材料没有给出时按 PC-3 对照两个取值，结果不同（TSL2B.l22_excess）即 PC-5 | PC-3 | IR-2 |
 | PA-W2c | CM-W2 | `tprofile（连接字段以外）` | H2Trans.tprofile 的目标形式、路径、尾部字段、内容分帧、TE 五个字段（72 种） | 是 | `H2Trans.t_base` | `NONE` | 没有先验依据，空间有限：按 PC-3 完整对照；L2-2 的消息上由 TSL2D.l22_tprofiles 覆盖 | PC-3 | IR-3 |
-| PA-W2d | CM-W2 | `tp_conn` | {CfClose, CfKeepAlive, CfNone} | 是 | `CfNone` | `SPEC` | HTTP/1.1 连接默认持久（RFC 9112 第 9.3 节），前端不加 Connection: close。这个字段是转折点（TSL2D.l22_close），材料写明关闭时必须取 CfClose | PC-1 | IR-6 |
+| PA-W2d | CM-W2 | `tp_conn` | {CfClose, CfKeepAlive, CfNone} | 是 | `CfNone` | `RULE` | IR-6 预登记的建模默认值，参考 RFC 9112 第 9.3 节的持久连接语义；RFC 也允许发送方选择关闭连接，所以具体转换器加不加 Connection: close 仍是建模选择。在 L2-2 的固定配置上这个字段是转折点（TSL2D.l22_close）；材料写明关闭时取 CfClose | PC-1 | IR-6 |
 | PA-R1 | CM-R1 | `q` | {Spec.strict, Spec.lenient} | 是 | `Spec.strict` | `SPEC` | RFC 9112 的符合读方是参照；偏差由 IR-2 的事实或假设给出 | PC-1 | IR-3 |
 | PA-R2 | CM-R2 | `d` | BodyDev.BodyDev（任意方法与目标上的谓词） | 否 | 无 | `EVIDENCE` | 没有默认值：偏差必须由机制事实或假设给出（IR-2）；材料没有给出时空间无限，按 PC-4。没有偏差的读方用 CM-R1，不用 CM-R2 | PC-4 | IR-2 |
 | PA-R3a | CM-R3 | `lim` | nat | 否 | `NgxNgx.lim0` | `NONE` | 模型登记的值（NgxReq.lim0 = 4096），没有文档或定理依据，空间无限：材料没有给出时按 PC-4 为 UNDERDETERMINED | PC-4 | IR-3 |
@@ -82,7 +82,7 @@ F18–F20 是 #611 交叉评审要求的冻结前收尾。F14–F17 改在 [`td-
 | PA-O2 | CM-O1 | `fuel` | nat | 否 | `S (length x)` | `RULE` | 每次读至少消耗一个字节，所以足够读完；不是选择点 | PC-1 | IR-6 |
 | PA-E1 | CM-E1 | `environment` | 一条连接、一个字节串 | 否 | `一条连接、一次读` | `RULE` | IR-6 的默认；偏离要有事实 | PC-1 | IR-6 |
 
-依据类别：`DOCUMENTED`（组件文档写明的默认值）；`SPEC`（RFC 9112 的规定或默认）；`RULE`（评价契约在评价之前登记的默认（IR-5、IR-6））；`THEOREM`（已有参数无关性定理，在定理覆盖的范围内）；`EVIDENCE`（必须由事实或假设给出（IR-2）；材料没有给出时按 NONE 处理）；`NONE`（没有依据）。
+依据类别：`DOCUMENTED`（组件文档写明的默认值）；`SPEC`（RFC 9112 的规定（规范本身确定取值））；`RULE`（评价契约在评价之前登记的建模默认（IR-3、IR-5、IR-6）；可以参考规范语义，但取值本身是建模选择）；`THEOREM`（已有参数无关性定理，在定理覆盖的范围内）；`EVIDENCE`（必须由事实或假设给出（IR-2）；材料没有给出时按 NONE 处理）；`NONE`（没有依据）。
 
 没有默认值的参数有三个：转换器的偏差 cap 与读方偏差 d（由 IR-2 的事实或假设给出），参考数量 n（由 IR-5 给出）。
 
@@ -147,7 +147,7 @@ PR-4 的五种情况（F18）：
 
 **L2-1。** IR-1：材料只写了前端使用 Content-Length（FA-1a），没有点名组件；CM-W1 是 nginx 的模型，适用域不覆盖未点名的前端，目录里没有一般的 HTTP/1.1 重新分帧写方（PR-1）；IR-2：FA-1b，结果反推；IR-3：PC-1：PA-R1 取 strict；IR-4：C-PAYLOAD，冻结阶段须预登记；IR-5：参考数量由写方得到，写方没有确定；IR-6：C-CONN。 开发集的结论在写方取 CM-W1 的条件下成立（TSL2B.l21_sd）；冻结规则不允许由研究者补上这个条件。
 
-**L2-2。** IR-1：FA2-1 写明前端讲 HTTP/2 并降级；目录里覆盖这一角色的只有一般模型 CM-W2（PR-1），在 E 维度登记为一般模型；IR-2：FA2-2：前端降级时不核对 content-length，即 PA-W2b 的 cap = false；来源注明可能由结果推断。开发集把 IR-2 读成只管读方偏差而登记 NA，冻结规则下 IR-2 覆盖任一组件的偏差；IR-3：PC-3：PA-W2a 与 PA-W2c 没有依据、空间有限，完整对照由 TSL2D.l22_tprofiles 给出（两种消息 Profile、两种读方 Profile、连接字段之外的 72 种转换 Profile，两项观察都成立）；PA-R1 按 PC-1 取 strict；PA-W2d 按 PC-1 取 CfNone（RFC 9112 的持久连接默认）；IR-4：C2-PAYLOAD，冻结阶段须预登记；IR-5：写方不输出 qwrite；一条客户端消息转发为一条请求，n = 1；IR-6：C2-CONN。
+**L2-2。** IR-1：FA2-1 写明前端讲 HTTP/2 并降级；目录里覆盖这一角色的只有一般模型 CM-W2（PR-1），在 E 维度登记为一般模型；IR-2：FA2-2：前端降级时不核对 content-length，即 PA-W2b 的 cap = false；来源注明可能由结果推断。开发集把 IR-2 读成只管读方偏差而登记 NA，冻结规则下 IR-2 覆盖任一组件的偏差；IR-3：PC-3：PA-W2a 与 PA-W2c 没有依据、空间有限，完整对照由 TSL2D.l22_tprofiles 给出（两种消息 Profile、两种读方 Profile、连接字段之外的 72 种转换 Profile，两项观察都成立）；PA-R1 按 PC-1 取 strict；PA-W2d 按 PC-1 取 CfNone（IR-6 预登记的建模默认，参考 RFC 9112 的持久连接语义）；IR-4：C2-PAYLOAD，冻结阶段须预登记；IR-5：写方不输出 qwrite；一条客户端消息转发为一条请求，n = 1；IR-6：C2-CONN。
 
 **L2-3。** IR-1：两跳读同一段客户端字节（C3-SAME），写方不适用（PR-5）；IR-2：FA3-1a；IR-3：PC-1：PA-R1 取 strict；IR-4：C3-PAYLOAD，冻结阶段须预登记；IR-5：没有写方；一条客户端请求，n = 1；IR-6：C3-SAME。 SD 评级上限：`OBSERVATION_ONLY`。
 
@@ -155,7 +155,7 @@ PR-4 的五种情况（F18）：
 
 按冻结规则，四项中两项可以实例化（L2-2、L2-3），两项是 UNDERDETERMINED（L2-1 缺组件，L2-4 只有见证，读方限值也没有依据）。这是规则一致适用的结果，不是对开发集的降级：开发集的定理与评级不变（F17）。规则本身不需要修改；发现一处开发集的登记不一致（L2-2 的 IR-2）。
 
-L2-2 的 Profile 不再是研究者的选择。`TSL2D.l22_profiles` 证明：在固定输入及消息 Profile（`p_loose`、`p_strict`）与读方 Profile（`strict`、`lenient`）的四种组合下，Excess 与 Exact 两项观察均保持成立（F19：`Excess` 只说读出的请求多于参考数量 1，不说恰好两条）。`TSL2D.l22_tprofiles` 把对照扩展到连接字段不加 `Connection: close` 的全部转换 Profile（216 种中的 144 种），按 PC-3 覆盖 PA-W2a 与 PA-W2c；`TSL2D.l22_close` 表明连接字段加 `Connection: close` 时 Excess 不成立，所以连接字段 PA-W2d 是转折点，由 RFC 9112 的持久连接默认值确定（PC-1）。`TSL2D.ngx_fwd_part_unused` 表明缓冲开启时 nginx 写方不用 part（PA-W1b，PC-2）。
+L2-2 的 Profile 不再是研究者的选择。`TSL2D.l22_profiles` 证明：在固定输入及消息 Profile（`p_loose`、`p_strict`）与读方 Profile（`strict`、`lenient`）的四种组合下，Excess 与 Exact 两项观察均保持成立（F19：`Excess` 只说读出的请求多于参考数量 1，不说恰好两条）。`TSL2D.l22_tprofiles` 把对照扩展到连接字段不加 `Connection: close` 的全部转换 Profile（216 种中的 144 种），按 PC-3 覆盖 PA-W2a 与 PA-W2c；`TSL2D.l22_close` 只在一个固定配置上证明：消息 Profile 取 `p_strict`、读方取 `strict`、转换 Profile 取 `t_base` 但连接字段改为 `Connection: close` 时，Excess 不成立。所以在 L2-2 的固定配置上连接字段 PA-W2d 是转折点；它不是对所有相关配置的一般定理。PA-W2d 的默认值 `CfNone` 登记为 RULE（PC-1）：这是 IR-6 预登记的建模默认，参考 RFC 9112 的持久连接语义，但 RFC 也允许发送方关闭连接，具体转换器的行为仍是建模选择。`TSL2D.ngx_fwd_part_unused` 表明缓冲开启时 nginx 写方不用 part（PA-W1b，PC-2）。
 
 ## 7. 研究者自由度（TDL2-48）
 

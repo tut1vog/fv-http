@@ -16,9 +16,14 @@
     [H2Trans.tprofile] (216 of them) whose connection field does not add
     [Connection: close]: the observations hold for all of them, so the
     default [H2Trans.t_base] is not a choice once the connection field is
-    fixed by the persistence default of HTTP/1.1 (TDL2-F18, PC-1 and
-    PC-3).  With [Connection: close] the reader stops after one request
-    and [Excess] fails, so that field is a hinge, not a free default.
+    fixed (TDL2-F18, PC-3).  The connection field itself takes the
+    modelling default of IR-6 ([CfNone], with reference to the persistent
+    connections of HTTP/1.1; a sender may still close), registered as a
+    RULE default, not as a consequence of the RFC (PC-1).  [l22_close]
+    shows, on one fixed configuration only, that with [Connection: close]
+    the reader stops after one request and [Excess] fails: on that
+    configuration the field is a hinge.  It is not a general theorem
+    over all configurations.
 
     [ngx_fwd_part_unused]: with buffering on (the nginx default), the
     nginx writer does not use its [part] parameter.  No axioms. *)
@@ -62,8 +67,8 @@ Proof.
     split; vm_compute; auto.
 Qed.
 
-(** The connection field is a hinge: with [Connection: close] the
-    observation fails. *)
+(** On one fixed configuration ([p_strict], [strict], [t_base] with the
+    connection field set to [CfClose]) the observation fails. *)
 Theorem l22_close :
   ~ TSL2B.Excess (CompInst.spec_view_mr strict)
       (S (length (x_h2t H2Msg.p_strict (H2Trans.mkTProfile TfOrigin RVerbatim TrDiscard BfClFromData CfClose TeDrop) false)))
