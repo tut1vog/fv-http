@@ -31,7 +31,7 @@
 
     No new axioms. *)
 From Stdlib Require Import List Arith Lia.
-From FvHttp Require Import Bytes ReqFwd SDCorrespondence HSDomain SCChar SCCount SSOrigin.
+From FvHttp Require Import Bytes ReqFwd SDCorrespondence HSDomain SCPair SCChar SCCount SSOrigin.
 From FvHttp Require Refine.
 Import ListNotations.
 
@@ -51,8 +51,8 @@ Definition OriginEv ws be fuel : Prop :=
 (** ** Under [ConsHonest], content gives origin *)
 Lemma filter_eq_seq j : forall n, filter (fun i => i =? j) (seq 0 n) = if j <? n then [j] else [].
 Proof.
-  induction n as [|n IH]; [reflexivity|]. rewrite seq_S, filter_app, IH. cbn [filter].
-  destruct (Nat.eqb_spec n j) as [->|N]; destruct (Nat.ltb_spec j n), (Nat.ltb_spec j (S n)); try lia; reflexivity.
+  induction n as [|n IH]; [reflexivity|]. rewrite seq_S, filter_app, IH. cbn [filter]. rewrite Nat.add_0_l.
+  destruct (Nat.ltb_spec j n), (Nat.ltb_spec j (S n)), (Nat.eqb_spec n j); try lia; subst; reflexivity.
 Qed.
 
 Lemma nth_le_prev cs : Incr cs -> forall i j, i < j -> j < length cs -> nth i cs 0 <= prev cs j.

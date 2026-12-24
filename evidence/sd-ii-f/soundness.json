@@ -1,0 +1,23 @@
+{
+ "schema": "sd-ii-f-soundness/1",
+ "round": "SD-II-F",
+ "date": "2026-12-24",
+ "note": "SD251–SD260 首轮草稿：事件来源与有效授权。一人判断，没有第二人复核；见证的后端是抽象函数，没有在任何实现或真实环境中复现。",
+ "guarantees": [
+  {"id": "OriginEv", "definition": "SFOrigin.OriginEv", "level": "event", "helpers": ["SFOrigin.srcs", "SFOrigin.ovl"]},
+  {"id": "AuthSafe", "definition": "SFAuth.AuthSafe", "level": "event", "helpers": []}
+ ],
+ "propositions": [
+  {"id": "D", "statement": "IsoSafe ⇒ OriginEv", "status": "REFUTED", "theorems": ["SFOrigin.content_not_origin", "SFOrigin.hidden_not_origin", "SFOrigin.dupread_not_origin"], "conditional": {"condition": "SSOrigin.ConsHonest", "theorems": ["SFOrigin.cons_origin"]}},
+  {"id": "E", "statement": "¬Gated ⇒ ¬AuthSafe", "status": "REFUTED", "theorems": ["SFAuth.auth_not_gated"], "conditional": {"condition": "HISem.R3dec_strict", "theorems": ["SFAuth.gated_auth"]}},
+  {"id": "D10", "statement": "OriginEv ⇒ SD10pos", "status": "OPEN", "theorems": []}
+ ],
+ "tasks": {
+  "SD251": "DONE", "SD252": "DONE", "SD253": "DONE", "SD254": "PARTIAL", "SD255": "PARTIAL",
+  "SD256": "OPEN", "SD257": "DONE", "SD258": "DONE", "SD259": "DONE", "SD260": "OPEN"
+ },
+ "normal_controls": [
+  {"theorem": "SFOrigin.close_not_origin", "behavior": "回答后关闭并丢弃剩余字节", "verdict": "OriginEv 过强：消费不是处理"},
+  {"theorem": "SFAuth.auth_not_gated", "behavior": "只执行策略要求的检查", "verdict": "R6（Gated）过强"}
+ ]
+}

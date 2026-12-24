@@ -63,7 +63,7 @@ Proof.
     split; [apply anc_read, L|]. split; [lia|]. split; [|exact I].
     pose proof (back_le u0 (proj1 u0_exec)) as Lb. split; [reflexivity|split; [lia|split; reflexivity]].
   - intros k i v q _. split; [exact I|]. split; [intros a b _ _; exact I|]. intros x [].
-  - exact (transport_integrity g d rn u0 u0_exec).
+  - exact (transport_integrity u0 u0_exec).
   - intros G. apply (ungated_read g d rn u0 chk true 0 u0_reads); [|exact (G true)].
     intros v (_ & _ & _ & F). discriminate F.
   - apply (h1_integrity_fails g d rn u0 chk true 0 u0_exec u0_reads). intros v (_ & _ & _ & F). discriminate F.
