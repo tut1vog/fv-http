@@ -1,4 +1,4 @@
-# SD-II-G：R3 违反的可靠性（SD261–SD275，第二轮整改稿）
+# SD-II-G：R3 违反的可靠性（SD261–SD275，闭合稿）
 
 SD-II-F 闭合时的裁决（版本 3ae67f3 复核）把下一步定为 R3 的违反可靠性：
 
@@ -127,7 +127,18 @@ SD274 的历史对应（F47）复用 SD-II-A 至 SD-II-C 的既有登记（`docs
 
 SD 2.0 不再默认要求所有安全相关语义方面保持完全相等；哪些语义必须保持，由具体安全义务提供依据。SD 2.0 也不收缩为单纯的授权安全：资源身份、响应归属与字段可信来源可能有独立于授权结果的要求（第 4 节 PH-16、PH-24）。
 
-已证明的只有充分性方向：`R3dec_live` ∧ `Covered` ∧ `GuardSound` ⇒ `AuthOK`。违反方向 ¬`R3dec_live` ⇒ ¬`AuthOK` 留给 SD-II-H。
+充分性方向：`R3dec_live` ∧ `Covered` ∧ `GuardSound` ⇒ `AuthOK`。违反方向已被 `backed_nontrivial` 否定（F48，评审 ab21a4d）：
+
+| 命题 | 状态 | 依据 |
+| --- | --- | --- |
+| 抽象执行上 ¬`R3dec_live` ⇒ ¬`AuthOK` | REFUTED | `backed_nontrivial` |
+| HTTP 视图见证上存在有效授权但旧决定失效 | HOLDS | `backed_nontrivial`（`Covered` ∧ `Backed` ∧ `GuardSound` ∧ `AuthOK` ∧ `R3int` ∧ ¬`R3dec_live`，有实际被处理对象与授权义务） |
+| HTTP/1.1 联合执行上的对应关系 | OPEN | — |
+| 真实实现上的对应关系 | OPEN | 本项目不在实现上复现 |
+
+反例的原因：前端用固定身份守卫，后端用范围更宽的授权守卫，后端检查独立支持最终对象的授权，策略没有授予后端替代前端决定的资格。
+
+**SD275 补充裁决（ab21a4d）。** `R3dec_live` 的定位改为“历史安全决定或其合法替代关系的保持”，暂不批准为最终对象授权安全的通用必要条件，也不删除：前端决定是否允许被后端替代，本身可能是一项独立的安全策略。其余定位：`R3sem` 全面语义转换正确性，`DecPreserve` 检查输入保持，`R3int` 检查依据一致性，`Covered` 适用检查覆盖，`Backed` 最终对象具有有效检查依据，`GuardSound` 守卫与独立授权策略之间的可靠性，`AuthOK` 最终对象授权保证候选。
 
 ## 7. 整改记录
 
@@ -143,11 +154,13 @@ SD 2.0 不再默认要求所有安全相关语义方面保持完全相等；哪�
 | F45 | `AuthOK`、`Covered`、`Backed` 只约束 `Live` 对象；`ex2`、`exh` 的 `used` 只标记消息 0；`authok_ext`、`oob_ignored` |
 | F46 | 保留 `backed_not_live`；加有实际义务的 `backed_nontrivial`；联合运行上的反向结论登记为 OPEN |
 | F47 | 第 4 节 PH-13、PH-15、PH-16、PH-24 的历史对应，四项未决 |
+| F48 | 第 6 节登记 ¬`R3dec_live` ⇒ ¬`AuthOK` 已被 `backed_nontrivial` 否定，联合执行与实现上开放；SD275 补充裁决 |
+| F49 | 入口摘要引用 `pinned_auth_violation` 的完整前提 |
 
 ## 8. 局限
 
 - `DecPreserve` 与 `AuthOK` 都依赖策略的输入（`p_dom`；`Need` 与 `Allow`）。`AuthOK` 是否就是正确的授权标准，没有证明。
 - 只考虑了被记录的检查与被处理对象的授权。路由、缓存资源身份和字段可信来源没有建模。
 - 所有 HTTP 实例都是视图见证，HTTP 可达性没有证明。
-- 联合运行上 `SFAuth.AuthSafe` ⇏ `R3dec_live` 是否成立是开放问题；违反方向 ¬`R3dec_live` ⇒ ¬`AuthOK` 留给 SD-II-H。
+- 联合运行上 `SFAuth.AuthSafe` ⇏ `R3dec_live` 是否成立是开放问题；¬`R3dec_live` ⇒ ¬`AuthOK` 在抽象执行上已否定（第 6 节），联合执行与实现上的对应开放；哪个组件的授权使最终处理合法留给 SD-II-H。
 - `hnf` 本身是否与实现的解析一致不在本轮。

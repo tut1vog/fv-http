@@ -167,6 +167,34 @@
     "SGSem.authok_ext",
     "SGSem.oob_ignored"
    ]
+  },
+  {
+   "id": "Hlive_abs",
+   "statement": "抽象执行上 ¬R3dec_live ⇒ ¬AuthOK",
+   "status": "REFUTED",
+   "theorems": [
+    "SGSem.backed_nontrivial"
+   ]
+  },
+  {
+   "id": "Hlive_view",
+   "statement": "HTTP 视图见证上存在有效授权但旧决定失效（Covered ∧ Backed ∧ GuardSound ∧ AuthOK ∧ R3int ∧ ¬R3dec_live）",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.backed_nontrivial"
+   ]
+  },
+  {
+   "id": "Hlive_joint",
+   "statement": "HTTP/1.1 联合执行上 ¬R3dec_live ∧ AuthOK ∧ Covered ∧ GuardSound",
+   "status": "OPEN",
+   "theorems": []
+  },
+  {
+   "id": "Hlive_impl",
+   "statement": "真实实现上的对应关系（本项目不在实现上复现）",
+   "status": "OPEN",
+   "theorems": []
   }
  ],
  "tasks": {
@@ -217,13 +245,13 @@
   "R3sem": "全面语义转换正确性；暂不批准为通用必要条件",
   "R3int": "检查依据一致性；保留候选",
   "R3dec_strict": "不允许替代的决定有效性；特定策略",
-  "R3dec_live": "允许重新授权的决定有效性；优先候选",
+  "R3dec_live": "历史安全决定或其合法替代关系的保持；暂不批准为最终对象授权安全的通用必要条件，不删除（ab21a4d 补充裁决）",
   "DecPreserve": "检查输入保持；仅特定义务",
   "Pinned": "固定身份守卫条件；策略条件",
   "Covered": "适用检查覆盖；保留候选",
-  "Backed": "处理对象具有检查依据；保留候选",
-  "GuardSound": "检查策略与授权策略之间的可靠性；外部证明义务",
-  "AuthOK": "最终对象授权保证；优先独立安全标准"
+  "Backed": "最终对象具有有效检查依据",
+  "GuardSound": "守卫与独立授权策略之间的可靠性",
+  "AuthOK": "最终对象授权保证候选"
  },
  "history_sd274": [
   {
