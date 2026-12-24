@@ -207,8 +207,9 @@
 | `theories/HFRequestFields.v` | HF71–HF73：Expect 与 100-continue `HeadAct`、From、Referer `RefererOk`、User-Agent、TE，一个请求上的全部义务 `RequestContext` |
 | `theories/HFResponseFields.v` | HF74、HF75：Allow `AllowTrue`、Location、Retry-After、Server，一个响应上的全部义务 `ResponseContext` |
 | `theories/HFAccept.v` | HF82–HF87：权重与优先级 `Rated`，Accept、Accept-Charset、Accept-Encoding、Accept-Language 的文字、唯一读法与有效权重，语言匹配方案 `scheme_of_ranges`（[`hf-ii-e-v1.md`](hf-ii-e-v1.md)） |
-| `theories/HFVary.v` | HF88：选择的依据 `Basis`、`SelectedBy`，Vary 的义务 `VarySent`，交给缓存的结论 `vary_reuse` |
-| `theories/HFNegotiate.v` | HF81、HF89：偏好 `wishes`、合用 `Fits`、协商关系 `Negotiates` 与参考算法 `choose` |
+| `theories/HFLookup.v` | HF87：RFC 4647 的 Lookup：`truncations`、关系 `Looks` 与参考算法 `look`，按权重得出的优先列表 `Priority`，用它排序的服务器 `choose_lookup` |
+| `theories/HFVary.v` | HF88：字段何时一致 `field_eq`，选择的依据 `Basis`、`SelectedBy`，匹配 `Matches`，Vary 的义务 `VarySent`，交给缓存的结论 `vary_reuse` |
+| `theories/HFNegotiate.v` | HF81、HF89：偏好 `wishes`、合用 `MayFit` 与 `MustFit`、一次协商的裁决 `judge`、协商关系 `Negotiates` 与参考算法 `choose` |
 | `theories/HFNegotiated.v` | HF81、HF89、HF90：协商服务器 `negotiated` 与入口 `NegExchange`、往返 `negotiated_trip`、`trip_exists`，响应式协商 `reactive_trip`，415 `Refuses415` |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |

@@ -33,6 +33,17 @@ Definition AskOk (p : wishes) : Prop :=
 Definition Silent (fs : list field) : Prop := forall d, field_values (dim_field d) fs = [].
 Lemma opt_values {X} n (txt : X -> bytes) o m : field_values m (opt_field n txt o) = if bytes_eqb (lower n) m then match o with None => [] | Some l => [join_list (map txt l)] end else [].
 Proof. destruct o as [l|]; cbn [opt_field]; [|destruct (bytes_eqb _ _); reflexivity]. rewrite fv_cons. destruct (bytes_eqb _ _); reflexivity. Qed.
+(** A user agent whose user has no control over the language preference
+    MUST NOT send it (§12.5.4).  [control] is a fact about the user agent;
+    [may_ask]: what is left of the wishes for it to send. *)
+Definition AskBy (control : bool) (p : wishes) : Prop := AskOk p /\ (control = false -> ws_language p = None).
+Definition may_ask (control : bool) (p : wishes) : wishes := if control then p else mkWishes (ws_type p) (ws_charset p) (ws_coding p) None.
+Theorem may_ask_ok control p : AskOk p -> AskBy control (may_ask control p).
+Proof. intros (A & A1 & A2 & A3). destruct control; (split; [repeat split; assumption|]); [discriminate|reflexivity]. Qed.
+Theorem ask_control control p fs : AskBy control p -> Silent fs -> LanguageAsked control (fs ++ ask_fields p).
+Proof.
+  intros [_ H] N X. rewrite fv_app. change (B "accept-language") with (dim_field DLanguage). rewrite (N DLanguage). unfold ask_fields. rewrite !fv_app, !opt_values, (H X). vm_compute. reflexivity.
+Qed.
 (** The server reads what the client meant: each weight, each range, and
     whether a field is there. *)
 Theorem ask_read p fs : AskOk p -> Silent fs -> wishes_of (fs ++ ask_fields p) = p.
@@ -76,6 +87,7 @@ Record negotiator := mkNegotiator {
   ng_sel : St -> request -> selection;         (* its choice; the address of the client and the like are in the state *)
   ng_names : St -> bytes -> list bytes;        (* what it names in Vary *)
   ng_quiet : list bytes;                       (* what it leaves out of Vary on purpose *)
+  ng_same : field_eq;                          (* when a field counts as the same, for what Vary says *)
   ng_reuse : St -> bytes -> bool;              (* it wishes the response to be selectively reused *)
   ng_list : St -> bytes -> bytes;              (* the list of alternatives, for 300 and 406 *)
   ng_clock : St -> clock
@@ -92,7 +104,8 @@ Record NegotiatorOk (lv : level) : Prop := mkNegotiatorOk {
   no_about : forall s u v, Offers (ng_avail N s u) v -> AboutOk (vr_about v) /\ Applied C (ab_codings (vr_about v)) (ab_data (vr_about v)) (vr_body v);
   no_names : forall s u, Forall (matches token) (ng_names N s u) /\ (ng_reuse N s u = true -> ng_names N s u <> []);
   (* what Vary says of the choice is so *)
-  no_vary : forall s u, SelectedBy (same_ask u) (ng_sel N s) (ng_quiet N) (vary_field (ng_names N s u));
+  no_vary : forall s u, SelectedBy (same_ask u) (ng_sel N s) (ng_same N) (ng_quiet N) (vary_field (ng_names N s u));
+  no_same : Wider exact_eq (ng_same N);
   no_list : forall s u, ng_list N s u <> [];
   no_clock : forall s, ClockOk (ng_clock N s)
 }.
@@ -147,7 +160,7 @@ Record Shows (lv : level) (s : St) (q : request) (r : resp) : Prop := mkShows {
   sw_about : forall v, ng_sel N s q = Chosen v -> status r = 200 ->
     exists org, Described lv C (ng_clock N s) org (vr_about v) (req_method q <> s_HEAD_c) (rfields r) (vr_body v);
   sw_vary : In (status r) told -> VarySent lv (ByOrigin (ng_reuse N s (a_target A q))) (rfields r) /\
-    SelectedBy (same_ask (a_target A q)) (ng_sel N s) (ng_quiet N) (rfields r)
+    SelectedBy (same_ask (a_target A q)) (ng_sel N s) (ng_same N) (ng_quiet N) (rfields r)
 }.
 Definition NegExchange (L : local) (lv : level) (s : St) (q : request) (s' : St) (r : resp) : Prop :=
   Exchange negotiated L lv (s, q) q (s', q) r /\ (Subject s q -> Shows lv s q r).
@@ -208,28 +221,43 @@ Proof.
     rewrite <- X. apply Forall_forall. intros y I. apply in_map_iff in I as ([a z] & <- & I). rewrite Forall_forall in PS. assert (W : a <= z < length (x_data x)) by (apply (PS _ I)).
     destruct (partial_body_exact _ a z W) as [LE _]. unfold InData, true_piece. cbn [fst snd CacheMore.p_first CacheMore.p_data]. rewrite LE. split; [reflexivity|lia].
 Qed.
-(** 406 means what it says: each representation fails in one of the
-    fields the server heeds; if any is good in all of them, the client
-    does not get a 406. *)
+(** 406 is for "nothing suits", by the one judge the server has in this
+    negotiation.  What suits by every reading rules it out; what suits by
+    one reading only does not ([HFNegotiate.conflict_open]). *)
 Theorem negotiated_406 L lv s q s' r : NegotiatorOk lv -> NegExchange L lv s q s' r -> Subject s q -> status r = 406 ->
-  forall u, In u (ng_avail N s (a_target A q)) -> Fails (ng_ranges N) (wishes_of (req_fields q)) (ng_heeds N s (a_target A q)) (vr_about u).
+  let h := ng_heeds N s (a_target A q) in let p := wishes_of (req_fields q) in let av := ng_avail N s (a_target A q) in
+  (exists J, JudgeOk (ng_ranges N) p J /\ forall u, In u av -> ~ SuitsBy J h (vr_about u)) /\ forall u, In u av -> ~ MustSuit (ng_ranges N) p h (vr_about u).
 Proof.
-  intros K [_ W] SJ Z u I. pose proof (no_sel lv K s q SJ) as G. rewrite (sw_406 _ _ _ _ (W SJ) Z) in G. exact (G u I).
+  intros K [_ W] SJ Z h p av. pose proof (no_sel lv K s q SJ) as G. rewrite (sw_406 _ _ _ _ (W SJ) Z) in G. split; [|intros u I M; exact (not_406 _ _ _ _ _ _ I M G)].
+  destruct G as (J & JK & G). exists J. split; [exact JK|]. intros u I M. apply (proj1 (by_406 J lv h p av) G). exists u. split; assumption.
 Qed.
-(** And if one is good in all of them, what is sent with 200 is so too. *)
-Theorem negotiated_suits L lv s q s' r v u : NegotiatorOk lv -> NegExchange L lv s q s' r -> Subject s q -> ng_sel N s q = Chosen v ->
-  In u (ng_avail N s (a_target A q)) -> ~ Fails (ng_ranges N) (wishes_of (req_fields q)) (ng_heeds N s (a_target A q)) (vr_about u) ->
-  Suits (ng_ranges N) (wishes_of (req_fields q)) (ng_heeds N s (a_target A q)) (vr_about v).
-Proof. intros K _ SJ S0 I F. pose proof (no_sel lv K s q SJ) as G. rewrite S0 in G. exact (suits_if_possible _ _ _ _ _ _ _ G I F). Qed.
+(** With 200: by that judge, what is sent suits if anything does.  So if
+    something suits by every reading, what is sent suits by one at least. *)
+Theorem negotiated_suits lv s q v : NegotiatorOk lv -> Subject s q -> ng_sel N s q = Chosen v ->
+  let h := ng_heeds N s (a_target A q) in let p := wishes_of (req_fields q) in let av := ng_avail N s (a_target A q) in
+  (exists J, JudgeOk (ng_ranges N) p J /\ forall u, In u av -> SuitsBy J h (vr_about u) -> SuitsBy J h (vr_about v)) /\
+  forall u, In u av -> MustSuit (ng_ranges N) p h (vr_about u) -> MaySuit (ng_ranges N) p h (vr_about v).
+Proof.
+  intros K SJ S0 h p av. pose proof (no_sel lv K s q SJ) as G. rewrite S0 in G. split; [|intros u I F; exact (suits_if_possible _ _ _ _ _ _ _ G I F)].
+  destruct G as (J & JK & G). exists J. split; [exact JK|]. intros u I. exact (by_suits J lv h p av v u G I).
+Qed.
 (** For the cache (HF-IV): a request that the Vary of a stored response
-    matches is one for which the server makes the same choice. *)
-Theorem negotiated_reuse L lv s q s' r st q1 : NegExchange L lv s q s' r -> Subject s q -> In (status r) told ->
-  s_resp st = rfields r -> s_req st = req_fields q -> asks q1 = true -> a_target A q1 = a_target A q -> vary_match (req_fields q1) st = true -> Agree (ng_quiet N) (req_fields q1) (req_fields q) ->
+    matches is one for which the server makes the same choice.  This is
+    for a cache whose equality is the one for which the Vary is a true
+    one, or a narrower one ([vary_match] is the narrowest); for the same
+    state of the server; and about the choice only, not about whether the
+    response may be reused. *)
+Theorem negotiated_reuse L lv s q s' r st q1 E : NegExchange L lv s q s' r -> Subject s q -> In (status r) told -> Wider E (ng_same N) ->
+  s_resp st = rfields r -> s_req st = req_fields q -> asks q1 = true -> a_target A q1 = a_target A q -> Matches E (req_fields q1) st -> Agree (ng_same N) (ng_quiet N) (req_fields q1) (req_fields q) ->
   ng_sel N s q1 = ng_sel N s q.
 Proof.
-  intros [_ W] SJ T E1 E2 K1 U M Q. destruct (sw_vary _ _ _ _ (W SJ) T) as [_ V]. rewrite <- E1 in V.
-  exact (vary_reuse _ _ _ st q q1 V E2 (conj K1 (conj (proj1 SJ) (conj U eq_refl))) M Q).
+  intros [_ W] SJ T WE E1 E2 K1 U [M1 M2] Q. destruct (sw_vary _ _ _ _ (W SJ) T) as [_ V]. rewrite <- E1 in V.
+  exact (vary_reuse _ _ _ _ st q q1 V E2 (conj K1 (conj (proj1 SJ) (conj U eq_refl))) (conj M1 (agree_wider _ _ _ _ _ WE M2)) Q).
 Qed.
+Theorem negotiated_vary_match L lv s q s' r st q1 : NegotiatorOk lv -> NegExchange L lv s q s' r -> Subject s q -> In (status r) told ->
+  s_resp st = rfields r -> s_req st = req_fields q -> asks q1 = true -> a_target A q1 = a_target A q -> vary_match (req_fields q1) st = true -> Agree (ng_same N) (ng_quiet N) (req_fields q1) (req_fields q) ->
+  ng_sel N s q1 = ng_sel N s q.
+Proof. intros K X SJ T E1 E2 K1 U M Q. apply (negotiated_reuse L lv s q s' r st q1 exact_eq); auto; [exact (no_same lv K)|apply match_agrees; exact M]. Qed.
 (** Two variants with one strong tag are the same octets
     ([HFValidator.TagsMarked], over all requests as over all time): so a
     304, or a range with If-Range, never mixes a gzip with a plain one. *)
@@ -297,7 +325,7 @@ Proof.
   assert (VF : forall f, In f (vary_field (ng_names N s (a_target A q))) -> field_ok f = true /\ (In (lower (fst f)) sl_list_names -> full_line (snd f) = true) /\ ~ In (lower (fst f)) (sl_cache_control :: wire_free)).
   { intros f I. destruct (ng_names N s (a_target A q)) as [|x l] eqn:E; [destruct I|]. destruct I as [<-|[]]. split; [apply fit_field; [vm_compute; reflexivity|apply fit_list; [discriminate|exact NT]]|]. split; [intros _; apply full_join; [discriminate|exact NT]|]. vm_compute. intuition discriminate. }
   unfold answer. destruct (ng_sel N s q) as [v| |] eqn:S0; [|apply wire_lines; [exact VF|discriminate]..]. apply wire_lines; [|discriminate].
-  assert (OF : Offers (ng_avail N s (a_target A q)) v) by (pose proof (no_sel lv K s q SJ) as G; rewrite S0 in G; exact (proj1 G)). destruct (no_about lv K s _ v OF) as [O _].
+  assert (OF : Offers (ng_avail N s (a_target A q)) v) by (pose proof (no_sel lv K s q SJ) as G; rewrite S0 in G; exact (chosen_offered _ _ _ _ _ _ G)). destruct (no_about lv K s _ v OF) as [O _].
   intros f I. cbn [shown p_fields] in I. apply in_app_iff in I as [I|I]; [|exact (VF f I)]. split; [exact (proj1 (Forall_forall _ _) (describe_sendable _ _ (no_clock lv K s) O) f I)|].
   destruct O as (_ & O2 & _). unfold describe, ctype_field, encoding_field, lang_field, tag_stamp, lm_stamp in I. rewrite !in_app_iff in I. repeat (destruct I as [I|I]);
     repeat match goal with X : In f (match ?o with _ => _ end) |- _ => destruct o eqn:? end; try contradiction; destruct I as [<-|[]]; (split; [|vm_compute; intuition discriminate]).
@@ -347,7 +375,7 @@ Proof.
   - unfold asks, get_or_head in K1. rewrite E, orb_false_r in K1. pose proof K1 as M. apply bytes_eqb_eq in M. rewrite M. apply (answer_core lv); auto.
 Qed.
 Lemma told_vary lv s q fs m : NegotiatorOk lv -> field_values s_vary fs = values s_vary (answer s q m) ->
-  VarySent Should (ByOrigin (ng_reuse N s (a_target A q))) fs /\ SelectedBy (same_ask (a_target A q)) (ng_sel N s) (ng_quiet N) fs.
+  VarySent Should (ByOrigin (ng_reuse N s (a_target A q))) fs /\ SelectedBy (same_ask (a_target A q)) (ng_sel N s) (ng_same N) (ng_quiet N) fs.
 Proof.
   intros K E. set (u := a_target A q) in *. assert (E' : field_values s_vary fs = field_values s_vary (vary_field (ng_names N s u))).
   { rewrite E. unfold values, answer. fold u. destruct (ng_sel N s q); cbn [rfields shown p_fields]; [|reflexivity|reflexivity]. rewrite fv_app, describe_none by (vm_compute; intuition discriminate). reflexivity. }
@@ -367,7 +395,7 @@ Proof.
   - intros Z. destruct (ng_sel N s q) as [v| |]; [rewrite (T1 v eq_refl) in Z; discriminate Z|rewrite (T2 eq_refl) in Z; discriminate Z|reflexivity].
   - intros X. rewrite (T3 X). lia.
   - intros v S0 _. exists (sent_at (ng_clock N s)). set (u := a_target A q).
-    assert (OF : Offers (ng_avail N s u) v) by (pose proof (no_sel lv K s q SJ) as G; rewrite S0 in G; exact (proj1 G)). destruct (no_about lv K s u v OF) as [O AP].
+    assert (OF : Offers (ng_avail N s u) v) by (pose proof (no_sel lv K s q SJ) as G; rewrite S0 in G; exact (chosen_offered _ _ _ _ _ _ G)). destruct (no_about lv K s u v OF) as [O AP].
     apply (described_fields Should _ _ _ _ (describe (ng_clock N s) (vr_about v))); [|exact (describe_ok C _ _ _ _ (no_clock lv K s) O AP)].
     intros n I. subst r. unfold answer. rewrite S0. cbn [rfields shown p_fields]. rewrite fv_app, (vary_only _ n), app_nil_r; [reflexivity|]. intros ->. vm_compute in I. intuition discriminate.
   - intros _. exact (told_vary lv s q (rfields r) (req_method q) K eq_refl).
@@ -437,7 +465,7 @@ Context {St : Type} (A : app St) (C : coders).
 Variables (R : scheme_of_ranges) (strict : bool) (avail : St -> bytes -> list variant) (heeds : St -> bytes -> list dim) (alts : St -> bytes -> bytes) (now : St -> clock).
 Definition standard : negotiator :=
   mkNegotiator R avail heeds (fun s q => let u := a_target A q in choose R strict (by_weight R (heeds s u)) (heeds s u) (wishes_of (req_fields q)) (avail s u))
-    (fun s u => fields_of_choice (heeds s u)) [] (fun _ _ => true) alts now.
+    (fun s u => fields_of_choice (heeds s u)) [] choice_eq (fun _ _ => true) alts now.
 Theorem standard_ok : RangesOk R -> (forall s u v, Offers (avail s u) v -> AboutOk (vr_about v) /\ Applied C (ab_codings (vr_about v)) (ab_data (vr_about v)) (vr_body v)) ->
   (forall s u, alts s u <> []) -> (forall s, ClockOk (now s)) -> NegotiatorOk A C standard Should.
 Proof.
@@ -449,6 +477,7 @@ Proof.
   - intros s u. right. cbn [ng_names ng_quiet standard]. rewrite app_nil_r. rewrite <- (app_nil_r (vary_field _)). unfold fields_of_choice. rewrite vary_field_names by (try reflexivity; apply T).
     assert (LW : map lower (map dim_field (nodup eq_dim (DCoding :: heeds s u))) = fields_of_choice (heeds s u)) by (unfold fields_of_choice; rewrite map_map; apply map_ext; intros []; reflexivity). rewrite LW.
     intros q q' (K1 & K2 & U1 & U2) G. cbn [ng_sel standard]. rewrite U1, U2. exact (choice_basis R (fun _ _ => True) strict (heeds s u) (avail s u) q q' I G).
+  - apply rfc_wider.
 Qed.
 End Standard.
 
@@ -462,14 +491,14 @@ Lemma name_weight_key key l c c' w : key c = key c' -> NameWeight key l c w -> N
 Proof. intros E. unfold NameWeight, names_it. rewrite E. auto. Qed.
 Lemma charset_same_media a b : SameMedia std_ci a b -> map lower (pvals s_charset (m_params a)) = map lower (pvals s_charset (m_params b)).
 Proof. intros (_ & _ & H). exact (H s_charset). Qed.
-(** What the server found acceptable, the client does: type, charset,
+(** What may suit at the server may suit at the client: type, charset,
     codings and languages are weighed alike on both sides.  If the server
     did not send the type, there is less to object to; one it does not
     know it does not make up. *)
 Theorem received_fits R lv C k org a has fs body data p d : ab_ci a = std_ci -> (ab_type a = None -> field_values s_ctype fs = []) -> Described lv C k org a has fs body ->
-  Fits R p d a -> Fits R p d (received std_ci fs data).
+  MayFit R p d a -> MayFit R p d (received std_ci fs data).
 Proof.
-  intros CI TK [D1 D2 _ [D4 _] _ _] (o & W & NZ). rewrite CI in D1. unfold CtypeSent in D1. destruct d; unfold Fits, Weighs, received, charset_of in *; cbn [ab_type ab_codings ab_langs ab_ci] in *.
+  intros CI TK [D1 D2 _ [D4 _] _ _] (o & W & NZ). rewrite CI in D1. unfold CtypeSent in D1. destruct d; unfold MayFit, Weighs, received, charset_of in *; cbn [ab_type ab_codings ab_langs ab_ci] in *.
   - destruct (ws_type p) as [l|]; [|exists None; split; [cbn; reflexivity|discriminate]].
     destruct (field_values s_ctype fs) as [|v [|v' r]]; [exists None; split; [cbn; reflexivity|discriminate]| |destruct D1]. destruct D1 as (m & M & SM). rewrite (media_read m v M). destruct (ab_type a) as [t|]; [|discriminate (TK eq_refl)].
     destruct W as (w & -> & W). exists (Some w). split; [cbn|exact NZ]. exists w. split; [reflexivity|]. rewrite CI in W. exact (type_weight_same _ _ _ _ _ (same_media_sym _ _ _ (SM t eq_refl)) W).
@@ -499,8 +528,8 @@ Theorem negotiated_trip L lv c pr rp p s q0 s' r seen ls : lossless C -> Negotia
     list_elems (field_values s_cl (rsp_fields f)) = ab_langs (vr_about v) /\
     (ab_ci (vr_about v) = std_ci -> (ab_type (vr_about v) = None -> values s_ctype r = []) ->
        let got := received std_ci (rsp_fields f) (ab_data (vr_about v)) in
-       (forall d, Fits (ng_ranges N) p d (vr_about v) -> Fits (ng_ranges N) p d got) /\
-       forall u, In u (ng_avail N s (a_target A q)) -> ~ Fails (ng_ranges N) p (ng_heeds N s (a_target A q)) (vr_about u) -> Suits (ng_ranges N) p (ng_heeds N s (a_target A q)) got).
+       (forall d, MayFit (ng_ranges N) p d (vr_about v) -> MayFit (ng_ranges N) p d got) /\
+       forall u, In u (ng_avail N s (a_target A q)) -> MustSuit (ng_ranges N) p (ng_heeds N s (a_target A q)) (vr_about u) -> MaySuit (ng_ranges N) p (ng_heeds N s (a_target A q)) got).
 Proof.
   intros LL K AO SI q D SH SJ M Z. assert (RP : wishes_of (req_fields q) = p) by exact (ask_read p (req_fields q0) AO SI).
   assert (X : Exchange (negotiated A N) L lv (s, q) q (s', q) r) by (destruct D as [w _ _ _ X _ _ _]; exact X).
@@ -510,16 +539,17 @@ Proof.
   exists v, f. split; [exact S0|]. split; [exact G|]. split; [exact F1|]. split; [exact F2|]. split; [exact F4|]. intros CI TK got.
   assert (V : forall n, n <> s_content_length -> n <> Cache.s_date -> field_values n (rsp_fields f) = values n r).
   { destruct (direct_fields (negotiated A N) L lv c pr rp (s, q) q (s', q) r seen (ex_intro _ q (ex_intro _ ls D))) as (f' & F1' & V). rewrite F1 in F1'. injection F1' as <-. exact V. }
-  assert (H : forall d, Fits (ng_ranges N) p d (vr_about v) -> Fits (ng_ranges N) p d got).
+  assert (H : forall d, MayFit (ng_ranges N) p d (vr_about v) -> MayFit (ng_ranges N) p d got).
   { intros d FT. pose proof (received_fits (ng_ranges N) lv C (ng_clock N s) org (vr_about v) _ (rfields r) (rbody r) (ab_data (vr_about v)) p d CI TK DS FT) as RF.
     replace got with (received std_ci (rfields r) (ab_data (vr_about v))); [exact RF|]. subst got. unfold received, codings. unfold values in V. rewrite (V s_ctype), (V s_ce), (V s_cl) by (vm_compute; discriminate). reflexivity. }
-  split; [exact H|]. intros u I NF. pose proof (suits_if_possible _ _ _ _ _ _ _ G I NF) as SU. unfold Suits in *. apply Forall_forall. intros d J. exact (H d (proj1 (Forall_forall _ _) SU d J)).
+  split; [exact H|]. intros u I NF. pose proof (suits_if_possible _ _ _ _ _ _ _ G I NF) as SU. unfold MaySuit in *. apply Forall_forall. intros d J. exact (H d (proj1 (Forall_forall _ _) SU d J)).
 Qed.
 (** The request with the wishes can be sent wherever the one without
     can. *)
-Theorem ask_request lv c p q : AskOk p -> Silent (req_fields q) -> req_method q <> s_TRACE_c -> HFClient.ClientReq lv c q -> HFClient.ClientReq lv c (with_wishes p q).
+Definition AskReq (lv : level) (c : HFClient.client) (control : bool) (q : request) : Prop := HFClient.ClientReq lv c q /\ LanguageAsked control (req_fields q).
+Theorem ask_request lv c control p q : AskBy control p -> Silent (req_fields q) -> req_method q <> s_TRACE_c -> HFClient.ClientReq lv c q -> AskReq lv c control (with_wishes p q).
 Proof.
-  intros AO SI NT (O & CO & T & Op & M). set (q' := with_wishes p q).
+  intros AB SI NT (O & CO & T & Op & M). split; [|exact (ask_control control p _ AB SI)]. destruct AB as [AO _]. set (q' := with_wishes p q).
   assert (FV : forall m, forallb (fun d => negb (bytes_eqb (dim_field d) m)) [DType; DCharset; DCoding; DLanguage] = true -> field_values m (req_fields q') = field_values m (req_fields q)).
   { intros m H. unfold q', with_wishes. cbn [req_fields]. rewrite fv_app. unfold ask_fields. rewrite !fv_app, !opt_values. cbn [forallb] in H. rewrite !andb_true_iff, !negb_true_iff in H. destruct H as (H1 & H2 & H3 & H4 & _).
     change (lower (B "Accept")) with (dim_field DType). change (lower (B "Accept-Charset")) with (dim_field DCharset). change (lower (B "Accept-Encoding")) with (dim_field DCoding). change (lower (B "Accept-Language")) with (dim_field DLanguage).
@@ -546,10 +576,10 @@ Proof.
   { apply single_ok; [|exact (exchange_final _ _ _ _ _ _ _ X)]. apply write_one_ok; [exact (exchange_framed _ _ _ _ _ _ _ X)|exact (exchange_final _ _ _ _ _ _ _ X)|exact (exchange_required _ _ _ _ _ _ _ X)|exact (wire_sendable q r W)]. }
   destruct (server_seen rp q q _ SM SO) as (seen & VS & _). exists seen. eapply D_trip; eauto using write_writes.
 Qed.
-Theorem trip_exists L c pr rp s q : HFClient.ClientReq Should c q -> NegotiatorOk A C N Should -> Subject A N s q -> Open A s q -> (ng_sel N s q = Listed -> a_preferred A s (checked (bare q)) = false) -> (forall k a, exists b, a_side A k a b) ->
+Theorem trip_exists L c control pr rp s q : AskReq Should c control q -> NegotiatorOk A C N Should -> Subject A N s q -> Open A s q -> (ng_sel N s q = Listed -> a_preferred A s (checked (bare q)) = false) -> (forall k a, exists b, a_side A k a b) ->
   exists n s' r seen, DirectVia (negotiated A N) (with_pre n L) Should c pr rp (s, q) q q [] (s', q) r seen /\ Shows A C N Should s q r.
 Proof.
-  intros CQ K SJ O PF SD. destruct (serve_exists A C N target_bare target_get serves L s q K SJ O PF SD) as (n & s' & r & [X SH] & W). destruct (to_trip (negotiated A N) (with_pre n L) c pr rp (s, q) q (s', q) r CQ X W) as (seen & D).
+  intros [CQ _] K SJ O PF SD. destruct (serve_exists A C N target_bare target_get serves L s q K SJ O PF SD) as (n & s' & r & [X SH] & W). destruct (to_trip (negotiated A N) (with_pre n L) c pr rp (s, q) q (s', q) r CQ X W) as (seen & D).
   exists n, s', r, seen. split; [exact D|exact (SH SJ)].
 Qed.
 
@@ -581,26 +611,60 @@ End Trip.
     target. *)
 Definition TakesTrue (takes : bytes -> bool) (r : resp) : Prop :=
   forall l c o, ws_coding (wishes_of (rfields r)) = Some l -> CodingWeight l c o -> (o <> Some 0 <-> takes (ckey c) = true).
-(** A 415 for a coding ought to have the field; one for another reason
-    MUST NOT (§12.5.3).  [unsupported]: it is for a coding. *)
-Record Refuses415 (lv : level) (takes : bytes -> bool) (q : request) (r : resp) : Prop := mkRefuses415 {
+(** A server may have several reasons to refuse a request; the 415 is for
+    the one it gives.  [takes_type]: the media types it takes, of what the
+    request says of its content. *)
+Inductive refusal := UnsupportedCoding | UnsupportedMedia | OtherUnsupported.
+Definition MediaRefused (takes_type : option media -> bool) (q : request) : Prop :=
+  takes_type (match field_values s_ctype (req_fields q) with [v] => read_media v | _ => None end) = false.
+Definition Grounds (takes : bytes -> bool) (takes_type : option media -> bool) (other : Prop) (q : request) (why : refusal) : Prop :=
+  match why with UnsupportedCoding => CodingRefused takes q | UnsupportedMedia => MediaRefused takes_type q | OtherUnsupported => other end.
+(** For a coding it ought to have the field; for another reason it MUST
+    NOT (§12.5.3), even if the coding is not supported either. *)
+Record Refuses415 (lv : level) (takes : bytes -> bool) (takes_type : option media -> bool) (other : Prop) (q : request) (why : refusal) (r : resp) : Prop := mkRefuses415 {
   r4_status : status r = 415;
-  r4_other : ~ CodingRefused takes q -> values (dim_field DCoding) r = [];
-  r4_tells : lv = Should -> CodingRefused takes q -> values (dim_field DCoding) r <> [];
+  r4_grounds : Grounds takes takes_type other q why;
+  r4_other : why <> UnsupportedCoding -> values (dim_field DCoding) r = [];
+  r4_tells : lv = Should -> why = UnsupportedCoding -> values (dim_field DCoding) r <> [];
   r4_true : TakesTrue takes r
 }.
-(** So the client can tell the two reasons apart, and when it repeats the
-    request with codings the field finds acceptable, or none, the coding
-    is no reason to refuse it again. *)
-Theorem tells_apart takes q r : Refuses415 Should takes q r -> (values (dim_field DCoding) r <> [] <-> CodingRefused takes q).
-Proof. intros [_ H1 H2 _]. split; [|exact (H2 eq_refl)]. intros V. unfold CodingRefused in *. destruct (existsb (fun n => negb (takes n)) (codings Should (req_fields q))) eqn:E.
-  - apply existsb_exists in E as (n & I & E). exists n. split; [exact I|]. apply negb_true_iff. exact E.
-  - exfalso. apply V, H1. intros (n & I & E'). rewrite <- not_true_iff_false in E. apply E. apply existsb_exists. exists n. split; [exact I|]. rewrite E'. reflexivity.
-Qed.
-Theorem retry_accepted lv takes q r q1 l : Refuses415 lv takes q r -> ws_coding (wishes_of (rfields r)) = Some l ->
+(** So the client can tell whether it was the coding; if it was, there is
+    one that is not supported, and when it repeats the request with
+    codings the field finds acceptable, or none, the coding is no reason
+    to refuse it again. *)
+Theorem tells_apart takes tt o q why r : Refuses415 Should takes tt o q why r -> (values (dim_field DCoding) r <> [] <-> why = UnsupportedCoding).
+Proof. intros [_ _ H1 H2 _]. split; [|exact (H2 eq_refl)]. intros V. destruct why; [reflexivity|destruct V; apply H1; discriminate..]. Qed.
+Theorem told_coding lv takes tt o q why r : Refuses415 lv takes tt o q why r -> values (dim_field DCoding) r <> [] -> CodingRefused takes q.
+Proof. intros [_ G H1 _ _] V. destruct why; [exact G|destruct V; apply H1; discriminate..]. Qed.
+Theorem retry_accepted lv takes tt oth q why r q1 l : Refuses415 lv takes tt oth q why r -> ws_coding (wishes_of (rfields r)) = Some l ->
   (forall c, In c (list_elems (field_values s_ce (req_fields q1))) -> exists o, CodingWeight l c o /\ o <> Some 0) -> ~ CodingRefused takes q1.
 Proof.
-  intros [_ _ _ T] E H (n & I & X). unfold codings in I. apply in_map_iff in I as (c & <- & I). destruct (H c I) as (o & W & NZ). apply (T l c o E W) in NZ. unfold ckey in NZ. congruence.
+  intros [_ _ _ _ T] E H (n & I & X). unfold codings in I. apply in_map_iff in I as (c & <- & I). destruct (H c I) as (o & W & NZ). apply (T l c o E W) in NZ. unfold ckey in NZ. congruence.
+Qed.
+
+(** Both the type and the coding are not supported: the server may give
+    either reason, and the field goes with the one it gives. *)
+Theorem both_refused : let q := mkRequest s_POST_h [x2f] (1, 1) [(B "Content-Type", B "image/png"); (B "Content-Encoding", B "br")] [x61] [] in
+  let takes c := bytes_eqb c (B "gzip") || bytes_eqb c s_identity in let tt m := match m with Some k => bytes_eqb (lower (m_type k)) (B "text") | None => true end in
+  let tell := mkResp 415 [(B "Accept-Encoding", B "gzip")] [] in let bare415 := mkResp 415 [] [] in
+  Refuses415 Should takes tt False q UnsupportedCoding tell /\ Refuses415 Should takes tt False q UnsupportedMedia bare415 /\
+  ~ Refuses415 Must takes tt False q UnsupportedMedia tell /\ ~ Refuses415 Should takes tt False q UnsupportedCoding bare415.
+Proof.
+  intros q takes tt tell bare415. assert (C : CodingRefused takes q) by (exists (B "br"); split; [vm_compute; tauto|vm_compute; reflexivity]). assert (M : MediaRefused tt q) by (vm_compute; reflexivity).
+  assert (NN : TakesTrue takes bare415) by (intros l c o E; vm_compute in E; discriminate E).
+  split; [|split; [|split]].
+  - constructor; [reflexivity|exact C|intros X; destruct (X eq_refl)|intros _ _; vm_compute; discriminate|].
+    intros l c o E W. assert (L : l = [(B "gzip", 1000)]) by (vm_compute in E; injection E as <-; reflexivity). subst l. unfold CodingWeight, is_identity in W. unfold takes.
+    destruct (bytes_eqb (ckey c) s_identity) eqn:I.
+    + assert (Z : mentioned [(B "gzip", 1000)] c = false). { unfold mentioned. cbn [existsb fst]. unfold names_it. apply bytes_eqb_eq in I. rewrite I. vm_compute. reflexivity. }
+      rewrite Z in W. cbn in W. rewrite W, orb_true_r. split; [reflexivity|discriminate].
+    + cbn [andb] in W. destruct W as (w & -> & W). rewrite orb_false_r. apply rated_iff in W. unfold ratings in W. cbn [existsb map filter fst snd] in W. unfold topb in W. cbn [forallb fst] in W. replace (over_star (B "gzip") (B "gzip")) with false in W by reflexivity.
+      assert (Q : names_it ckey c (B "gzip") = bytes_eqb (ckey c) (B "gzip")).
+      { unfold names_it. replace (bytes_eqb (B "gzip") star) with false by reflexivity. replace (ckey (B "gzip")) with (B "gzip") by (vm_compute; reflexivity). cbn [orb]. apply eq_true_iff_eq. rewrite !bytes_eqb_eq. split; auto. }
+      rewrite Q in W. destruct (bytes_eqb (ckey c) (B "gzip")); cbn in W; destruct W as [<-|[]]; split; intros X; try reflexivity; try discriminate X; try discriminate; destruct (X eq_refl).
+  - constructor; [reflexivity|exact M|reflexivity|discriminate|exact NN].
+  - intros [_ _ H _ _]. specialize (H ltac:(discriminate)). vm_compute in H. discriminate H.
+  - intros [_ _ _ H _]. apply (H eq_refl eq_refl). vm_compute. reflexivity.
 Qed.
 
 (** ** It happens
@@ -621,7 +685,7 @@ Definition ex_n (strict : bool) : negotiator (St := toy_state) :=
   standard toy basic strict ex_avail (fun _ _ => [DType; DLanguage; DCoding]) (fun _ _ => B "/en /de /txt") (fun _ => NoClock).
 Lemma ex_ok strict : NegotiatorOk toy toy_coders (ex_n strict) Should.
 Proof.
-  apply standard_ok; [exact (proj1 schemes_ok)| |discriminate|intros; exact I]. intros s u v OF.
+  apply standard_ok; [exact basic_ok| |discriminate|intros; exact I]. intros s u v OF.
   assert (G : forall w, In w [ex_en; ex_de; ex_co; ex_tx] -> (AboutOk (vr_about w) /\ Applied toy_coders (ab_codings (vr_about w)) (ab_data (vr_about w)) (vr_body w)) /\ AboutOk (vr_about (plain w))).
   { assert (TK : forall t, matchb token t = true -> matches token t) by (intros t H; apply matchb_spec; exact H).
     assert (MK : forall sub, matchb token sub = true -> media_ok (ex_media sub)).
@@ -649,8 +713,8 @@ Definition ex_p3 : wishes := mkWishes (Some [ex_range (B "image") star 1000]) No
 Definition ex_choice (strict : bool) (p : wishes) : selection := ng_sel (ex_n strict) toy_s (with_wishes p ex_q0).
 Theorem ex_choices : ex_choice true ex_p1 = Chosen ex_co /\ ex_choice true ex_p2 = Chosen ex_de /\ ex_choice true ex_p3 = NoneFits /\ ex_choice false ex_p3 = Chosen ex_en /\ ex_choice true no_wishes = Chosen ex_en.
 Proof. repeat split; vm_compute; reflexivity. Qed.
-Lemma ex_sent p : AskOk p -> HFClient.ClientReq Should door_c (with_wishes p ex_q0).
-Proof. intros AO. apply ask_request; [exact AO|intros []; reflexivity|discriminate|exact door_q_ok]. Qed.
+Lemma ex_sent p : AskOk p -> AskReq Should door_c true (with_wishes p ex_q0).
+Proof. intros AO. apply ask_request; [split; [exact AO|discriminate]|intros []; reflexivity|discriminate|exact door_q_ok]. Qed.
 Lemma ex_ask p : In p [ex_p1; ex_p2; ex_p3] -> AskOk p.
 Proof.
   assert (TK : forall t, matchb token t = true -> matches token t) by (intros t H; apply matchb_spec; exact H).
@@ -667,7 +731,7 @@ Qed.
 Theorem ex_trips L pr rp p v : (p = ex_p1 /\ v = ex_co) \/ (p = ex_p2 /\ v = ex_de) -> let q := with_wishes p ex_q0 in
   exists n s' r seen f, DirectVia (negotiated toy (ex_n true)) (with_pre n L) Should door_c pr rp (toy_s, q) q q [] (s', q) r seen /\ Shows toy toy_coders (ex_n true) Should toy_s q r /\
     final_of seen = Some f /\ rsp_status f = 200 /\ decode toy_coders (codings Should (rsp_fields f)) (rsp_body f) = Some (ab_data (vr_about v)) /\
-    forall d, Fits basic p d (received std_ci (rsp_fields f) (ab_data (vr_about v))).
+    forall d, MayFit basic p d (received std_ci (rsp_fields f) (ab_data (vr_about v))).
 Proof.
   intros H q. assert (IP : In p [ex_p1; ex_p2; ex_p3]) by (destruct H as [[-> _]|[-> _]]; cbn; auto). pose proof (ex_ask p IP) as AO.
   assert (S0 : ng_sel (ex_n true) toy_s q = Chosen v) by (destruct ex_choices as (E1 & E2 & _); destruct H as [[-> ->]|[-> ->]]; [exact E1|exact E2]).
@@ -677,14 +741,14 @@ Proof.
   { intros n I. destruct IP as [<-|[<-|[<-|[]]]]; cbn in I; repeat (destruct I as [<-|I]; [vm_compute; reflexivity|]); destruct I. }
   destruct (serve_plain toy toy_coders (ex_n true) (fun _ => eq_refl) (fun _ => eq_refl) (ok_server toy toy_ok) L toy_s q s1 (ex_ok true) SJ) as [[X SH] W];
     [split; [reflexivity|split; [reflexivity|cbn; tauto]]|reflexivity|exact NB|exact SD|]. set (r := answer toy (ex_n true) toy_s q (req_method q)) in *.
-  destruct (to_trip (negotiated toy (ex_n true)) (with_pre (status r) L) door_c pr rp (toy_s, q) q (s1, q) r (ex_sent p AO) X W) as (seen & D).
+  destruct (to_trip (negotiated toy (ex_n true)) (with_pre (status r) L) door_c pr rp (toy_s, q) q (s1, q) r (proj1 (ex_sent p AO)) X W) as (seen & D).
   assert (Z : status r = 200) by (unfold r, answer; rewrite S0; reflexivity).
   destruct (negotiated_trip toy toy_coders (ex_n true) (fun _ => eq_refl) (with_pre (status r) L) Should door_c pr rp p toy_s ex_q0 s1 r seen [] (proj1 coding_order) (ex_ok true) AO ltac:(intros []; reflexivity) D SH SJ eq_refl Z)
     as (v' & f & S1 & _ & F1 & F2 & _ & F4). change (with_wishes p ex_q0) with q in S1. rewrite S0 in S1. injection S1 as <-.
   exists (status r), s1, r, seen, f. split; [exact D|]. split; [exact (SH SJ)|]. split; [exact F1|]. split; [|split; [exact F2|]].
   - destruct (direct_sees _ _ _ _ _ _ _ _ _ _ _ (ex_intro _ q (ex_intro _ [] D))) as (l & f' & _ & F' & ST & _). rewrite F1 in F'. injection F' as <-. rewrite ST. exact Z.
   - assert (KN : ab_ci (vr_about v) = std_ci /\ ab_type (vr_about v) <> None) by (destruct H as [[_ ->]|[_ ->]]; split; [reflexivity|discriminate|reflexivity|discriminate]). destruct KN as [KN1 KN2].
-    destruct (F4 KN1 (fun E => False_ind _ (KN2 E))) as [T _]. intros d. apply T. apply (fitb_true basic (proj1 schemes_ok)). destruct H as [[-> ->]|[-> ->]]; destruct d; vm_compute; reflexivity.
+    destruct (F4 KN1 (fun E => False_ind _ (KN2 E))) as [T _]. intros d. apply T. apply (fitb_true basic basic_ok). destruct H as [[-> ->]|[-> ->]]; destruct d; vm_compute; reflexivity.
 Qed.
 (** The third is refused, and told what there is. *)
 Theorem ex_refused L pr rp : let q := with_wishes ex_p3 ex_q0 in
@@ -698,7 +762,7 @@ Proof.
   destruct (serve_plain toy toy_coders (ex_n true) (fun _ => eq_refl) (fun _ => eq_refl) (ok_server toy toy_ok) L toy_s q s1 (ex_ok true) SJ) as [[X SH] W];
     [split; [reflexivity|split; [reflexivity|cbn; tauto]]|reflexivity|exact NB|exact SD|]. set (r := answer toy (ex_n true) toy_s q (req_method q)) in *.
   assert (Z : status r = 406 /\ rbody r = B "/en /de /txt") by (unfold r, answer; rewrite S0; split; reflexivity). destruct Z as [Z Z']. rewrite Z in X.
-  destruct (to_trip (negotiated toy (ex_n true)) (with_pre 406 L) door_c pr rp (toy_s, q) q (s1, q) r (ex_sent _ AO) X W) as (seen & D).
+  destruct (to_trip (negotiated toy (ex_n true)) (with_pre 406 L) door_c pr rp (toy_s, q) q (s1, q) r (proj1 (ex_sent _ AO)) X W) as (seen & D).
   destruct (direct_sees _ _ _ _ _ _ _ _ _ _ _ (ex_intro _ q (ex_intro _ [] D))) as (l & f & _ & F & ST & BD & _). exists s1, r, seen, f. split; [exact D|]. split; [exact (SH SJ)|]. split; [exact F|]. split; congruence.
 Qed.
 (** Many answers are right.  Where only the type is wished for, the server
@@ -706,8 +770,8 @@ Qed.
 Definition ex_p4 : wishes := mkWishes (Some [ex_range (B "text") (B "html") 1000]) None None None.
 Theorem ex_free lv : Negotiates basic lv [DType; DLanguage; DCoding] ex_p4 (ex_avail toy_s [x2f]) (Chosen ex_en) /\ Negotiates basic lv [DType; DLanguage; DCoding] ex_p4 (ex_avail toy_s [x2f]) (Chosen ex_de).
 Proof.
-  assert (NP : ~ PlainDue basic ex_p4 (ex_avail toy_s [x2f])) by (intros (_ & (y & l & X & _) & _); discriminate X).
-  split; (apply (any_that_suits basic); [cbn; tauto| |exact NP]); (constructor; [|constructor; [|constructor; [|constructor]]]); apply (fitb_true basic (proj1 schemes_ok)); vm_compute; reflexivity.
+  assert (NP : ~ PlainDue (weigh basic ex_p4) ex_p4 (ex_avail toy_s [x2f])) by (intros (_ & (y & l & X) & _); discriminate X).
+  split; (apply (any_that_suits basic (weigh basic ex_p4)); [exact (weigh_judges basic basic_ok _)|cbn; tauto| |exact NP]); (constructor; [|constructor; [|constructor; [|constructor]]]); vm_compute; discriminate.
 Qed.
 (** A Vary that leaves out the language is wrong for this server: a store
     would give the reader of German the English page.  The full one keeps
@@ -715,14 +779,22 @@ Qed.
 Definition ex_p5 : wishes := mkWishes (Some [ex_range (B "text") star 1000]) None None (Some [(B "en", 1000)]).
 Theorem ex_short_vary : let pick q := ng_sel (ex_n true) toy_s q in let same := fun q q' => a_target toy q = a_target toy q' in
   let short := [(B "Vary", B "Accept, Accept-Encoding")] in
-  ~ SelectedBy same pick [] short /\
+  ~ SelectedBy same pick exact_eq [] short /\
   (forall st, s_req st = req_fields (with_wishes ex_p5 ex_q0) -> s_resp st = short -> vary_match (req_fields (with_wishes ex_p2 ex_q0)) st = true) /\
-  SelectedBy same pick [] [(B "Vary", B "Accept, Accept-Encoding, Accept-Language")].
+  SelectedBy same pick choice_eq [] [(B "Vary", B "Accept, Accept-Encoding, Accept-Language")].
 Proof.
   intros pick same short. split; [|split].
   - intros [X|X]; [vm_compute in X; intuition discriminate|]. specialize (X (with_wishes ex_p5 ex_q0) (with_wishes ex_p2 ex_q0) eq_refl).
     assert (Y : pick (with_wishes ex_p5 ex_q0) <> pick (with_wishes ex_p2 ex_q0)) by (vm_compute; discriminate). apply Y, X. intros n J. vm_compute in J. repeat (destruct J as [<-|J]; [vm_compute; reflexivity|]). destruct J.
   - intros st E1 E2. unfold vary_match. rewrite E1, E2. vm_compute. reflexivity.
-  - right. eapply (basis_more same pick (fields_of_choice [DType; DLanguage; DCoding])); [|]. { intros n J. vm_compute in J |- *. tauto. }
+  - right. eapply (basis_more same pick choice_eq (fields_of_choice [DType; DLanguage; DCoding])); [|]. { intros n J. vm_compute in J |- *. tauto. }
     intros q q' E A. pose proof (choice_basis basic same true [DType; DLanguage; DCoding] (ex_avail toy_s (a_target toy q')) q q' E A) as CB. unfold pick, ex_n, standard. cbn [ng_sel]. cbv zeta. rewrite E. exact CB.
+Qed.
+(** A user agent without that control sends the rest of the wishes, and no
+    Accept-Language; one with it sends the field. *)
+Theorem ex_control : AskReq Should door_c false (with_wishes (may_ask false ex_p1) ex_q0) /\ field_values (B "accept-language") (req_fields (with_wishes (may_ask false ex_p1) ex_q0)) = [] /\
+  AskReq Should door_c true (with_wishes ex_p1 ex_q0) /\ field_values (B "accept-language") (req_fields (with_wishes ex_p1 ex_q0)) = [B "en;q=0.900, de;q=0.500"].
+Proof.
+  assert (R : AskReq Should door_c false (with_wishes (may_ask false ex_p1) ex_q0)) by (apply ask_request; [apply may_ask_ok, ex_ask; cbn; auto|intros []; reflexivity|discriminate|exact door_q_ok]).
+  split; [exact R|]. split; [exact (proj2 R eq_refl)|]. split; [apply ex_sent, ex_ask; cbn; auto|vm_compute; reflexivity].
 Qed.

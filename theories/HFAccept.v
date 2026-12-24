@@ -526,20 +526,18 @@ Qed.
 Definition starts (r t : bytes) : bool := bytes_eqb (lower r) (lower t) || (bytes_eqb (lower r ++ [x2d]) (firstn (S (length r)) (lower t))).
 Definition basic : scheme_of_ranges :=
   mkRanges (fun r t => bytes_eqb r star || starts r t) (fun a b => over_star a b || (negb (bytes_eqb a star) && negb (bytes_eqb b star) && (length b <? length a))).
-(** Lookup (§3.4) goes the other way: the range is cut down until there
-    is a tag for it.  "zh-Hant-CN" finds "zh-Hant". *)
-Definition lookup : scheme_of_ranges := mkRanges (fun r t => bytes_eqb r star || starts t r) (rs_better basic).
+(** Lookup (§3.4) is not of this kind: what it gives for one tag depends on
+    the others that are there.  It is [HFLookup]. *)
 Lemma better_ok : (forall a, rs_better basic a a = false) /\ forall a b c, rs_better basic a b = true -> rs_better basic b c = true -> rs_better basic a c = true.
 Proof.
   unfold basic; cbn [rs_better]. split; [intros a; rewrite over_irr, Nat.ltb_irrefl, andb_false_r; reflexivity|]. intros a b c. unfold over_star. destruct (bytes_eqb a star), (bytes_eqb b star), (bytes_eqb c star); cbn [negb andb orb]; auto; try discriminate. rewrite !Nat.ltb_lt. lia.
 Qed.
-Theorem schemes_ok : RangesOk basic /\ RangesOk lookup.
-Proof. split; exact better_ok. Qed.
+Theorem basic_ok : RangesOk basic.
+Proof. exact better_ok. Qed.
 Example rfc_languages : map (language_weight basic (read_prefs [B "da, en-gb;q=0.8, en;q=0.7"])) [B "da"; B "en-GB"; B "en-US"; B "en"; B "eng"; B "fr"] = [1000; 800; 700; 700; 0; 0] /\
   map (language_weight basic (read_prefs [B "zh-Hant-CN, *;q=0.1"])) [B "zh-Hant"; B "zh-hant-cn-x-a"] = [100; 1000] /\
-  map (language_weight lookup (read_prefs [B "zh-Hant-CN, *;q=0.1"])) [B "zh-Hant"; B "fr"] = [1000; 100] /\
   languages_weight basic (read_prefs [B "en"]) [B "mi"; B "en"] = Some 1000.
 Proof. repeat split; vm_compute; reflexivity. Qed.
 (** A user agent that gives its user no say in it MUST NOT send the
-    field. *)
+    field.  [HFNegotiated.AskOk] has it. *)
 Definition LanguageAsked (control : bool) (fs : list field) : Prop := control = false -> field_values (B "accept-language") fs = [].

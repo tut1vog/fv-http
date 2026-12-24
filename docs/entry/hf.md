@@ -28,7 +28,7 @@
 - **HTTP 协议形式化 HF-II-D（HF71–HF80）。** 请求与响应的上下文字段（RFC 9110 §10）和认证框架（§11）。challenge 列表的两层逗号不产生歧义，每份合法的字段值恰有一种读法，参数跨行也在内（`HFAuth.challenges_read`、`HFAuth.field_received`）。执行认证检查的服务器对缺少有效凭据的请求，在 SHOULD 级只能回答带有适用 challenge 的 401，且方法没有执行（`HFAccess.auth_refused`）；这样的回答总是存在（`HFAccess.auth_exists`，前提见报告）。客户端按收到的 challenge 重发请求后，直接或经一个代理，源服务器读到的就是认证方案为该 challenge 给出的凭据（`HFAccess.auth_direct`、`HFAccess.auth_relay`）；方案没有扩展保护空间时，自动复用的凭据仅用于原有 origin（`HFAccess.stays_home`）。认证算法与凭据真伪是外部契约。一个请求可以同时满足本轮对请求字段的全部要求（`HFRequestFields.context_request`）。过程中修正旧定义的一处偏差。见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
 
 <!-- entry results-main 1380 -->
-- **HTTP 协议形式化 HF-II-E（HF81–HF90）。** 内容协商（RFC 9110 §12）。服务器怎样选择表示是关系 `HFNegotiate.Negotiates`，允许忽略字段、回答 406 或把选择交给客户端；参考算法在 SHOULD 级满足它（`HFNegotiate.choose_ok`）。四个偏好字段的每份合法文字恰有一种读法（`HFAccept.accept_read`、`HFAccept.prefs_read`）。在直接往返中，服务器找到合用的表示时，客户端按收到的字段判断它同样合用（`HFNegotiated.negotiated_trip`）；这样的往返总是存在（`HFNegotiated.trip_exists`，前提见报告）。Vary 说明选择的依据：请求与存储的响应在所列字段上一致时，服务器作出同样的选择（`HFVary.vary_reuse`、`HFNegotiated.negotiated_reuse`），供后续的缓存阶段直接引用。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
+- **HTTP 协议形式化 HF-II-E（HF81–HF90）。** 内容协商（RFC 9110 §12）。服务器怎样选择表示是关系 `HFNegotiate.Negotiates`，允许忽略字段、回答 406 或把选择交给客户端；参考算法在 SHOULD 级满足它（`HFNegotiate.choose_ok`）。四个偏好字段的每份合法文字恰有一种读法（`HFAccept.accept_read`、`HFAccept.prefs_read`）。RFC 对权重留有余地时，服务器在一次协商中使用同一个裁决，按这个裁决，406 当且仅当没有表示合用（`HFNegotiate.by_406`）。在直接往返中，服务器认为合用的表示，客户端按收到的字段判断也可以合用（`HFNegotiated.negotiated_trip`）；这样的往返总是存在（`HFNegotiated.trip_exists`，前提见报告）。Vary 说明选择的依据：请求与存储的响应在所列字段上一致时，服务器作出同样的选择（`HFVary.vary_reuse`、`HFNegotiated.negotiated_reuse`），供后续的缓存阶段直接引用。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -55,7 +55,7 @@
 - HF71–HF80（HF-II-D）：challenge、credentials 与 auth-param 的读写；401、407 与两类凭据字段的义务；代理消费或转交凭据；两轮认证的往返；Expect 的合法处理；From、Referer、User-Agent、TE、Allow、Location、Retry-After、Server 的生成与读取。全部不含公理。
 
 <!-- entry results-proved 1580 -->
-- HF81–HF90（HF-II-E）：权重、Accept、Accept-Charset、Accept-Encoding、Accept-Language 的读写与有效权重；协商关系与参考算法；Vary 的生成与选择依据；200、206、300、304、406 与协商的组合；从偏好到所得表示的直接往返；响应式协商；415 与 Accept-Encoding。全部不含公理。
+- HF81–HF90（HF-II-E）：权重、Accept、Accept-Charset、Accept-Encoding、Accept-Language 的读写与有效权重；协商关系与参考算法；RFC 4647 的 Lookup；Vary 的生成与选择依据；200、206、300、304、406 与协商的组合；从偏好到所得表示的直接往返；响应式协商；415 与 Accept-Encoding。全部不含公理。
 
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
@@ -294,16 +294,21 @@
 | `HFAccept.type_weight_same` | 等同的媒体类型权重相同 | 无 |
 | `HFAccept.identity_excluded`、`HFAccept.empty_wants_none` | 不编码的表示何时不可接受；空的 Accept-Encoding 只接受不编码的表示 | 见各定理 |
 | `HFNegotiate.choose_ok`、`HFNegotiate.choose_best` | 参考算法满足协商关系；它选出排序最高的合用表示 | 语言匹配方案合法（`RangesOk`）；后者见定理 |
-| `HFNegotiate.suits_if_possible`、`HFNegotiate.not_406` | 有表示在服务器考虑的字段上全都合用时，不发送不合用的，也不回答 406 | 选择满足 `Negotiates` |
+| `HFNegotiate.by_406`、`HFNegotiate.by_suits` | 按服务器的裁决，406 当且仅当没有表示合用；有表示合用时，发送的也合用 | 选择满足 `NegotiatesBy` |
+| `HFNegotiate.not_406`、`HFNegotiate.suits_if_possible` | 有表示按每种读法都合用时，不能回答 406，发送的表示至少按一种读法合用 | 选择满足 `Negotiates` |
+| `HFNegotiate.conflict_open` | 同一类型有零与非零两种权重时，发送与 406 都允许，但不能出自同一个裁决 | 具体见证 |
+| `HFLookup.look_ok`、`HFLookup.looks_one`、`HFLookup.lookup_sent` | Lookup 的参考算法正确；除大小写外结果唯一；合用者中优先发送找到的语言 | 最后一条见定理 |
 | `HFNegotiate.wishes_combined`、`HFVary.vary_combined` | 合并多行不改变偏好与 Vary 的含义 | 合并合法（`Combines`） |
-| `HFVary.match_agrees`、`HFVary.vary_reuse` | 已有的 Vary 匹配就是所列字段一致；匹配时选择相同 | 后者要求 Vary 说明了依据（`SelectedBy`），有意省略的字段也一致 |
+| `HFVary.match_agrees`、`HFVary.match_conservative` | 已有的 Vary 匹配是逐行比较的情形；它匹配的，更宽的一致关系都匹配 | 无 |
+| `HFVary.vary_reuse` | 匹配时选择相同 | 对缓存所用的一致关系，Vary 说明了依据（`SelectedBy`）；有意省略的字段也一致 |
+| `HFVary.lines_differ`、`HFVary.narrow_not_wide` | 同样的成员分两行与写一行：RFC 允许匹配，已有的匹配不匹配；对较窄关系成立的依据对较宽关系可以不成立 | 具体见证 |
 | `HFNegotiated.serve_exists`、`HFNegotiated.trip_exists` | 协商服务器对 GET、HEAD 总有合法的回答；完整的直接往返存在 | `ServerOk`、`NegotiatorOk`、GET 已实现并允许、副作用关系是全的；其余见报告第 2.3 节 |
-| `HFNegotiated.negotiated_200`、`HFNegotiated.negotiated_206`、`HFNegotiated.negotiated_406` | 200 与 206 的内容来自选中的表示；406 时没有表示合用 | 响应满足 `NegExchange` |
-| `HFNegotiated.negotiated_reuse` | 存储的响应与新请求匹配时，服务器的选择不变 | 服务器状态不变；有意省略的字段一致 |
-| `HFNegotiated.ask_request`、`HFNegotiated.ask_read` | 加上偏好的请求仍可发送；服务器读出的就是客户端的偏好 | 偏好合法；前者不含 TRACE |
-| `HFNegotiated.negotiated_trip` | 客户端得到选中表示的数据，并按收到的字段判断它合用 | 直接往返的 GET，状态码 200；编码不丢失信息；媒体类型按标准规则比较 |
+| `HFNegotiated.negotiated_200`、`HFNegotiated.negotiated_206`、`HFNegotiated.negotiated_406` | 200 与 206 的内容来自选中的表示；406 时按服务器的裁决没有表示合用 | 响应满足 `NegExchange` |
+| `HFNegotiated.negotiated_reuse` | 存储的响应与新请求匹配时，服务器的选择不变 | 服务器状态不变；缓存的一致关系不宽于 Vary 所依据的关系；有意省略的字段一致 |
+| `HFNegotiated.ask_request`、`HFNegotiated.ask_read` | 加上偏好的请求仍可发送，没有语言控制能力时不含 Accept-Language；服务器读出的就是客户端的偏好 | 偏好合法；前者不含 TRACE |
+| `HFNegotiated.negotiated_trip` | 客户端得到选中表示的数据，并按收到的字段判断它可以合用 | 直接往返的 GET，状态码 200；编码不丢失信息；媒体类型按标准规则比较 |
 | `HFNegotiated.reactive_trip` | 从清单中取一项，得到对应的表示 | 清单属实（`ListTrue`） |
-| `HFNegotiated.tells_apart`、`HFNegotiated.retry_accepted` | 客户端能分辨 415 是否因编码而起；按 Accept-Encoding 改用编码后不会再因此被拒绝 | 响应满足 `Refuses415` |
+| `HFNegotiated.tells_apart`、`HFNegotiated.retry_accepted` | 客户端能得知 415 的实际原因是否为编码；按 Accept-Encoding 改用编码后不会再因此被拒绝 | 响应满足 `Refuses415` |
 | `HFNegotiated.ex_trips`、`HFNegotiated.ex_refused`、`HFNegotiated.ex_short_vary` | 两次成功的协商与一次 406；漏掉语言的 Vary 会造成错误的复用 | 具体见证 |
 
 <!-- entry limitations-scope 3600 -->
@@ -331,7 +336,7 @@
 - **HTTP 协议形式化（HF-II-D）**：认证算法、凭据的真伪、各方案对参数的要求都是外部契约。From 的 mailbox 文法是参数。User-Agent 与 Server 是否含有广告或过细的信息由发送方判断。`HeadAct` 只规定读完 header 之后可以做什么，100 与正文的先后、等待多久、提前回答后是否关闭连接归 HF-III。认证的往返定理覆盖直接连接与一个代理；代理自己的 407 只写成一步，没有接入完整往返。`RequestContext` 与 `ResponseContext` 尚未并入往返关系。TE 的唯一读法以传输编码没有名为 `q` 的参数为前提。解释决定列为 HF-Q42 到 HF-Q45。见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
 
 <!-- entry limitations-scope 3680 -->
-- **HTTP 协议形式化（HF-II-E）**：服务器有哪些表示、考虑哪些字段、怎样排序，都是应用的选择；语言范围的匹配方案是参数，给出基本过滤与查找，没有扩展过滤。协商的往返只覆盖直接连接的 GET 与 HEAD。清单的格式是外部事实。Vary 只说明选择的依据，缓存的存储、复用与验证归 HF-IV；有意不列入 Vary 的字段，缓存无从得知。`Refuses415` 没有并入 `Exchange`。解释决定列为 HF-Q46 到 HF-Q51。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
+- **HTTP 协议形式化（HF-II-E）**：服务器有哪些表示、考虑哪些字段、怎样排序，都是应用的选择；语言范围的过滤方案是参数，给出基本过滤，查找另有完整的关系，没有扩展过滤。协商的往返只覆盖直接连接的 GET 与 HEAD。清单的格式是外部事实。Vary 只说明选择的依据；已有的 `Cache.vary_match` 是保守匹配，RFC 9111 §4.1 的完整匹配与缓存的存储、复用、验证归 HF-IV；有意不列入 Vary 的字段，缓存无从得知。`Refuses415` 没有并入 `Exchange`。实现语义接受而 HF 读不出的一类输入登记为覆盖差异 HF-R1，待复核。解释决定列为 HF-Q46 到 HF-Q52。见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]
@@ -353,7 +358,7 @@
 | HF 上下文字段与认证 → HF 处理与往返（HF-II-D） | 已证：任何抽象应用可以加上认证检查并保持已有的回答（`HFAccess.guard_open`），并由 `AuthExchange` 强制拒绝（`HFAccess.auth_refused`）；凭据经直接往返与一个代理送达（`HFAccess.auth_direct`、`HFAccess.auth_relay`）；重定向时凭据不沿用（`HFAccess.redirect_creds`） | `theories/HFAuth.v`、`theories/HFAccess.v`、`theories/HFRequestFields.v`、`theories/HFResponseFields.v` | Expect 的时序（HF-III） |
 
 <!-- entry architecture-relations 7240 -->
-| HF 内容协商 → HF 处理、表示与往返（HF-II-E） | 已证：由任意抽象应用构造出协商的应用（`HFNegotiated.not_negotiated`、`HFNegotiated.serve_exists`）；所得表示在客户端看来同样合用（`HFNegotiated.negotiated_trip`）；`Cache.vary_match` 与选择依据对应（`HFVary.match_agrees`、`HFVary.vary_reuse`） | `theories/HFAccept.v`、`theories/HFVary.v`、`theories/HFNegotiate.v`、`theories/HFNegotiated.v` | 缓存的存储与复用（HF-IV） |
+| HF 内容协商 → HF 处理、表示与往返（HF-II-E） | 已证：由任意抽象应用构造出协商的应用（`HFNegotiated.not_negotiated`、`HFNegotiated.serve_exists`）；所得表示在客户端看来也可以合用（`HFNegotiated.negotiated_trip`）；`Cache.vary_match` 是 Vary 匹配的保守情形（`HFVary.match_conservative`、`HFVary.vary_reuse`） | `theories/HFAccept.v`、`theories/HFLookup.v`、`theories/HFVary.v`、`theories/HFNegotiate.v`、`theories/HFNegotiated.v` | 缓存的存储与复用（HF-IV） |
 
 <!-- entry guide-paths 8600 -->
 
@@ -373,4 +378,4 @@
 6. [`hf-ii-b-v1.md`](hf-ii-b-v1.md)：HF-II-B 报告。先读 `theories/HFField.v` 的 `std`、`Takes` 与 `Combines`，再读 `theories/HFMessage.v` 的 `message` 与 `Means`，然后读 `theories/HFTrailer.v` 的 `TrailerGen` 与 `TrailerUse`，最后读 `theories/HFGenerate.v` 的 `generated_relay`。
 7. [`hf-ii-c-v1.md`](hf-ii-c-v1.md)：HF-II-C 报告。先读 `theories/HFMedia.v` 的 `MediaText` 与 `SameMedia`，再读 `theories/HFRepr.v` 的 `Applied` 与 `ContentFor`，然后读 `theories/HFMultipart.v` 的 `MultiBody` 与 `PartText`，最后读 `theories/HFValidator.v` 的 `TagsMarked` 与 `rep_arrives`。
 8. [`hf-ii-d-v1.md`](hf-ii-d-v1.md)：HF-II-D 报告，第 2 节回答合法性、充分性与可组合性三问。先读 `theories/HFAuth.v` 的 `Group` 与 `Challenges`，再读 `theories/HFAccess.v` 的 `guard`、`Challenged`、`AuthExchange` 与 `Answered`，然后读 `theories/HFRequestFields.v` 的 `RequestContext`，最后读 `theories/HFResponseFields.v` 的 `ResponseContext`。
-9. [`hf-ii-e-v1.md`](hf-ii-e-v1.md)：HF-II-E 报告，第 4 节说明与缓存的交接。先读 `theories/HFAccept.v` 的 `Rated` 与 `AcceptField`，再读 `theories/HFNegotiate.v` 的 `Negotiates`，然后读 `theories/HFVary.v` 的 `SelectedBy`，最后读 `theories/HFNegotiated.v` 的 `negotiated`、`NegExchange` 与 `negotiated_trip`。
+9. [`hf-ii-e-v1.md`](hf-ii-e-v1.md)：HF-II-E 报告，第 4 节说明与缓存的交接。先读 `theories/HFAccept.v` 的 `Rated` 与 `AcceptField`，再读 `theories/HFNegotiate.v` 的 `judge` 与 `Negotiates`，然后读 `theories/HFVary.v` 的 `SelectedBy`，最后读 `theories/HFNegotiated.v` 的 `negotiated`、`NegExchange` 与 `negotiated_trip`。

@@ -1,8 +1,8 @@
 (** * HF-II-E, content negotiation (HF81, HF89, HF90; RFC 9110 §12.1 to §12.4)
 
     - [wishes]: what a request says it prefers, read from its fields;
-    - [Fits], [Unfit]: what they say of a representation, one dimension
-      at a time.  A representation is described as in HF-II-C, by
+    - [MayFit], [MustFit], [MustFail]: what they say of a representation, one
+      dimension at a time.  A representation is described as in HF-II-C, by
       [HFValidator.about];
     - [Negotiates]: which selections are allowed for some wishes and some
       available representations.  It is a relation: the RFC has no
@@ -63,28 +63,73 @@ Proof.
   - destruct (ws_coding p); [apply codings_weight_ok|reflexivity].
   - destruct (ws_language p); [apply languages_weight_ok; exact RO|reflexivity].
 Qed.
-(** Where a field may be read in two ways ([HFAccept.precedence_open]),
-    a representation can be both. *)
-Definition Fits (p : wishes) (d : dim) (a : about) : Prop := exists o, Weighs p d a o /\ o <> Some 0.
-Definition Unfit (p : wishes) (d : dim) (a : about) : Prop := Weighs p d a (Some 0).
+(** The verdicts.  Where a field may be read in two ways
+    ([HFAccept.precedence_open]) a representation has several weights, 0
+    may be one of them, and then it both may fit and may fail
+    ([two_verdicts]).  "Must" is for all the weights there are. *)
+Definition MayFit (p : wishes) (d : dim) (a : about) : Prop := exists o, Weighs p d a o /\ o <> Some 0.
+Definition MayFail (p : wishes) (d : dim) (a : about) : Prop := Weighs p d a (Some 0).
+Definition MustFit (p : wishes) (d : dim) (a : about) : Prop := forall o, Weighs p d a o -> o <> Some 0.
+Definition MustFail (p : wishes) (d : dim) (a : about) : Prop := forall o, Weighs p d a o -> o = Some 0.
 Definition fitb (p : wishes) (d : dim) (a : about) : bool := match weigh p d a with Some 0 => false | _ => true end.
-Lemma fitb_true p d a : fitb p d a = true -> Fits p d a.
-Proof. unfold fitb. intros H. exists (weigh p d a). split; [apply weigh_ok|]. intros E. rewrite E in H. discriminate H. Qed.
-Lemma fitb_false p d a : fitb p d a = false -> Unfit p d a.
-Proof. unfold fitb, Unfit. pose proof (weigh_ok p d a) as W. destruct (weigh p d a) as [[|n]|]; intros H; try discriminate H. exact W. Qed.
-Theorem fits_or_not p d a : Fits p d a \/ Unfit p d a.
-Proof. destruct (fitb p d a) eqn:E; [left; apply fitb_true|right; apply fitb_false]; exact E. Qed.
+Lemma fitb_weigh p d a : fitb p d a = true <-> weigh p d a <> Some 0.
+Proof. unfold fitb. destruct (weigh p d a) as [[|n]|]; split; intros H; first [discriminate H|discriminate|reflexivity|destruct (H eq_refl)]. Qed.
+Lemma fitb_true p d a : fitb p d a = true -> MayFit p d a.
+Proof. intros H. exists (weigh p d a). split; [apply weigh_ok|]. apply fitb_weigh. exact H. Qed.
+Lemma fitb_zero p d a : fitb p d a = false -> weigh p d a = Some 0.
+Proof. unfold fitb. destruct (weigh p d a) as [[|n]|]; intros H; try discriminate H. reflexivity. Qed.
+Theorem must_iff p d a : (MustFit p d a <-> ~ MayFail p d a) /\ (MustFail p d a <-> ~ MayFit p d a).
+Proof.
+  split; split.
+  - intros H W. exact (H _ W eq_refl).
+  - intros H o W ->. exact (H W).
+  - intros H (o & W & N). exact (N (H o W)).
+  - intros H o W. destruct o as [[|n]|]; [reflexivity|exfalso; apply H; exists (Some (S n)); split; [exact W|discriminate]|exfalso; apply H; exists None; split; [exact W|discriminate]].
+Qed.
+Theorem fits_or_not p d a : MayFit p d a \/ MayFail p d a.
+Proof. destruct (fitb p d a) eqn:E; [left; apply fitb_true; exact E|right; unfold MayFail; rewrite <- (fitb_zero _ _ _ E); apply weigh_ok]. Qed.
+Theorem must_fit_may p d a : MustFit p d a -> MayFit p d a.
+Proof. intros H. exists (weigh p d a). split; [apply weigh_ok|exact (H _ (weigh_ok p d a))]. Qed.
 (** No field, no preference (§12.4.1). *)
-Theorem absent_fits d a : Fits no_wishes d a /\ ~ Unfit no_wishes d a.
-Proof. split; [exists None; split; [destruct d; reflexivity|discriminate]|]. destruct d; intros H; discriminate H. Qed.
+Theorem absent_fits d a : MustFit no_wishes d a.
+Proof. intros o W ->. destruct d; discriminate W. Qed.
+
+(** *** One verdict for one negotiation
+
+    The RFC leaves open which weight counts; a server that negotiates
+    settles it, once: [judge].  What it says of a representation in one
+    dimension is one of the weights there are, and depends only on what
+    the representation is in that dimension. *)
+Definition judge := dim -> about -> option nat.
+Definition same_in (d : dim) (a b : about) : Prop :=
+  match d with
+  | DType => ab_ci a = ab_ci b /\ ab_type a = ab_type b
+  | DCharset => charset_of a = charset_of b
+  | DCoding => ab_codings a = ab_codings b
+  | DLanguage => ab_langs a = ab_langs b
+  end.
+Definition JudgeOk (p : wishes) (J : judge) : Prop := (forall d a, Weighs p d a (J d a)) /\ forall d a b, same_in d a b -> J d a = J d b.
+Theorem weigh_judges p : JudgeOk p (weigh p).
+Proof.
+  split; [intros d a; apply weigh_ok|]. intros d a b E. destruct d; cbn in *; [destruct E as [E1 E2]; rewrite E2; destruct (ws_type p), (ab_type b); rewrite ?E1; reflexivity|rewrite E; reflexivity|rewrite E; reflexivity|rewrite E; reflexivity].
+Qed.
 
 (** ** Which selections are allowed (HF81)
 
     [Chosen v]: a representation is sent; [NoneFits]: 406; [Listed]: the
     choice is left to the client (§12.2), which a server may always do. *)
 Inductive selection := Chosen (v : variant) | NoneFits | Listed.
-Definition Suits (p : wishes) (ds : list dim) (a : about) : Prop := Forall (fun d => Fits p d a) ds.
-Definition Fails (p : wishes) (ds : list dim) (a : about) : Prop := Exists (fun d => Unfit p d a) ds.
+Definition MaySuit (p : wishes) (ds : list dim) (a : about) : Prop := Forall (fun d => MayFit p d a) ds.
+Definition MustSuit (p : wishes) (ds : list dim) (a : about) : Prop := Forall (fun d => MustFit p d a) ds.
+(** By one judge. *)
+Definition SuitsBy (J : judge) (ds : list dim) (a : about) : Prop := Forall (fun d => J d a <> Some 0) ds.
+Definition FailsBy (J : judge) (ds : list dim) (a : about) : Prop := Exists (fun d => J d a = Some 0) ds.
+Lemma suits_or_fails J ds a : SuitsBy J ds a \/ FailsBy J ds a.
+Proof. unfold SuitsBy, FailsBy. induction ds as [|d ds [IH|IH]]; [left; constructor| |right; right; exact IH]. destruct (J d a) as [[|n]|] eqn:E; [right; left; exact E|left; constructor; [rewrite E; discriminate|exact IH]|left; constructor; [rewrite E; discriminate|exact IH]]. Qed.
+Lemma suits_not_fails J ds a : SuitsBy J ds a -> ~ FailsBy J ds a.
+Proof. intros H F. apply Exists_exists in F as (d & I & E). exact (proj1 (Forall_forall _ _) H d I E). Qed.
+Lemma suits_by p J ds a : JudgeOk p J -> (MustSuit p ds a -> SuitsBy J ds a) /\ (SuitsBy J ds a -> MaySuit p ds a).
+Proof. intros [W _]. split; intros H; eapply Forall_impl; try exact H; intros d X; cbn beta in *; [exact (X _ (W d a))|exists (J d a); split; [apply W|exact X]]. Qed.
 (** Without its content codings a representation can be sent as well; it
     is another one, and has no tag of the first. *)
 Definition plain_about (a : about) : about := mkAbout (ab_ci a) (ab_type a) [] (ab_data a) (ab_langs a) None (ab_changed a) (ab_assigned a).
@@ -93,38 +138,53 @@ Definition Offers (av : list variant) (v : variant) : Prop := In v av \/ exists 
 (** §12.5.3 SHOULD: Accept-Encoding has members, no available
     representation has an acceptable coding, and no coding at all is
     acceptable. *)
-Definition PlainDue (p : wishes) (av : list variant) : Prop :=
-  av <> [] /\ (exists x l, ws_coding p = Some (x :: l) /\ ~ CodingsWeight (x :: l) [] (Some 0)) /\ forall u, In u av -> ~ Fits p DCoding (vr_about u).
+Definition PlainDue (J : judge) (p : wishes) (av : list variant) : Prop :=
+  av <> [] /\ (exists x l, ws_coding p = Some (x :: l)) /\ forall u, In u av -> J DCoding (plain_about (vr_about u)) <> Some 0 /\ J DCoding (vr_about u) = Some 0.
 (** [heeds]: the fields the server looks at.  None: it does not negotiate
     for this resource, and any representation will do.  If a field, with
     those that are kept, leaves nothing to send, the server may disregard
     that field, or answer 406 (§12.4.1).  How it chooses among those that
     suit, by the weights, its own ranking or the client's address, is its
     own affair. *)
-Definition Negotiates (lv : level) (heeds : list dim) (p : wishes) (av : list variant) (sel : selection) : Prop :=
+Definition NegotiatesBy (J : judge) (lv : level) (heeds : list dim) (p : wishes) (av : list variant) (sel : selection) : Prop :=
   match sel with
-  | Chosen v => Offers av v /\ (exists kept, incl kept heeds /\ Suits p kept (vr_about v) /\ forall d, In d heeds -> ~ In d kept -> forall u, In u av -> Fails p (d :: kept) (vr_about u)) /\
-      (lv = Should -> PlainDue p av -> ab_codings (vr_about v) = [])
-  | NoneFits => forall u, In u av -> Fails p heeds (vr_about u)
+  | Chosen v => Offers av v /\ (exists kept, incl kept heeds /\ SuitsBy J kept (vr_about v) /\ forall d, In d heeds -> ~ In d kept -> forall u, In u av -> FailsBy J (d :: kept) (vr_about u)) /\
+      (lv = Should -> PlainDue J p av -> ab_codings (vr_about v) = [])
+  | NoneFits => forall u, In u av -> FailsBy J heeds (vr_about u)
   | Listed => av <> []
   end.
+(** The judge is the server's; it is the same for all representations and
+    for all that is said of them in one negotiation. *)
+Definition Negotiates (lv : level) (heeds : list dim) (p : wishes) (av : list variant) (sel : selection) : Prop :=
+  exists J, JudgeOk p J /\ NegotiatesBy J lv heeds p av sel.
 Theorem negotiates_obeys a b h p av sel : obeys a b -> Negotiates a h p av sel -> Negotiates b h p av sel.
-Proof. intros O. destruct (obeys_facts a b O) as (_ & _ & F). destruct sel; cbn; tauto. Qed.
+Proof. intros O (J & K & H). exists J. split; [exact K|]. destruct (obeys_facts a b O) as (_ & _ & F). destruct sel; cbn in *; tauto. Qed.
+Theorem chosen_offered lv h p av v : Negotiates lv h p av (Chosen v) -> Offers av v.
+Proof. intros (J & _ & H & _). exact H. Qed.
 (** A server that does not negotiate is allowed; and one that chooses by
     whatever it likes, as long as it takes what suits. *)
 Theorem ignores p av v : In v av -> Negotiates Must [] p av (Chosen v).
-Proof. intros I. split; [left; exact I|]. split; [|discriminate]. exists []. split; [intros x []|]. split; [constructor|intros d []]. Qed.
-Theorem any_that_suits lv h p av v : In v av -> Suits p h (vr_about v) -> ~ PlainDue p av -> Negotiates lv h p av (Chosen v).
-Proof. intros I H N. split; [left; exact I|]. split; [|intros _ X; destruct (N X)]. exists h. split; [apply incl_refl|]. split; [exact H|]. intros d D X. destruct (X D). Qed.
-(** If something suits, the server that heeds all these fields does not
-    send what fails; nor does it say 406. *)
-Theorem suits_if_possible lv h p av v u : Negotiates lv h p av (Chosen v) -> In u av -> ~ Fails p h (vr_about u) -> Suits p h (vr_about v).
+Proof. intros I. exists (weigh p). split; [apply weigh_judges|]. split; [left; exact I|]. split; [|discriminate]. exists []. split; [intros x []|]. split; [constructor|intros d []]. Qed.
+Theorem any_that_suits J lv h p av v : JudgeOk p J -> In v av -> SuitsBy J h (vr_about v) -> ~ PlainDue J p av -> Negotiates lv h p av (Chosen v).
+Proof. intros K I H N. exists J. split; [exact K|]. split; [left; exact I|]. split; [|intros _ X; destruct (N X)]. exists h. split; [apply incl_refl|]. split; [exact H|]. intros d D X. destruct (X D). Qed.
+(** By its own judge the server is consistent.  406 is for "nothing
+    suits", exactly; and if something suits, what it sends does. *)
+Theorem by_406 J lv h p av : NegotiatesBy J lv h p av NoneFits <-> ~ exists u, In u av /\ SuitsBy J h (vr_about u).
 Proof.
-  intros (_ & (kept & I & S0 & D) & _) J N. apply Forall_forall. intros d X. destruct (in_dec eq_dim d kept) as [Y|Y]; [exact (proj1 (Forall_forall _ _) S0 d Y)|]. exfalso. apply N.
-  specialize (D d X Y u J). unfold Fails in *. apply Exists_exists in D as (e & E & U). apply Exists_exists. exists e. split; [|exact U]. destruct E as [<-|E]; [exact X|exact (I e E)].
+  split; [intros H (u & I & S0); exact (suits_not_fails _ _ _ S0 (H u I))|]. intros H u I. destruct (suits_or_fails J h (vr_about u)) as [X|X]; [destruct H; exists u; split; assumption|exact X].
 Qed.
-Theorem not_406 lv h p av u : Negotiates lv h p av NoneFits -> In u av -> Fails p h (vr_about u).
-Proof. intros N I. exact (N u I). Qed.
+Theorem by_suits J lv h p av v u : NegotiatesBy J lv h p av (Chosen v) -> In u av -> SuitsBy J h (vr_about u) -> SuitsBy J h (vr_about v).
+Proof.
+  intros (_ & (kept & I & S0 & D) & _) U N. apply Forall_forall. intros d X. destruct (in_dec eq_dim d kept) as [Y|Y]; [exact (proj1 (Forall_forall _ _) S0 d Y)|]. exfalso. apply (suits_not_fails _ _ _ N).
+  specialize (D d X Y u U). unfold FailsBy in *. apply Exists_exists in D as (e & E & Z). apply Exists_exists. exists e. split; [|exact Z]. destruct E as [<-|E]; [exact X|exact (I e E)].
+Qed.
+(** Whatever the judge: if something suits by every reading, the answer
+    is no 406, and what is sent suits by one reading at least.  For what
+    only may suit the first is not so ([conflict_open]). *)
+Theorem suits_if_possible lv h p av v u : Negotiates lv h p av (Chosen v) -> In u av -> MustSuit p h (vr_about u) -> MaySuit p h (vr_about v).
+Proof. intros (J & K & H) I M. apply (suits_by p J h _ K). exact (by_suits J lv h p av v u H I (proj1 (suits_by p J h _ K) M)). Qed.
+Theorem not_406 lv h p av u : In u av -> MustSuit p h (vr_about u) -> ~ Negotiates lv h p av NoneFits.
+Proof. intros I M (J & K & H). apply (proj1 (by_406 J lv h p av) H). exists u. split; [exact I|exact (proj1 (suits_by p J h _ K) M)]. Qed.
 
 (** ** One algorithm
 
@@ -185,25 +245,25 @@ Proof. reflexivity. Qed.
 (** What the algorithm does is allowed, with the SHOULD of §12.5.3. *)
 Theorem choose_ok strict rank ds p av : Negotiates Should ds p av (choose strict rank ds p av).
 Proof.
-  unfold choose. pose proof (sift_spec p ds (pool p av)) as H. destruct (sift p ds (pool p av)) as [c k]. destruct H as (A & A' & B0 & C & _ & D).
-  assert (DR : forall d, In d ds -> ~ In d k -> forall u, In u av -> Fails p (d :: k) (vr_about u)).
+  exists (weigh p). split; [apply weigh_judges|]. unfold choose. pose proof (sift_spec p ds (pool p av)) as H. destruct (sift p ds (pool p av)) as [c k]. destruct H as (A & A' & B0 & C & _ & D).
+  assert (DR : forall d, In d ds -> ~ In d k -> forall u, In u av -> FailsBy (weigh p) (d :: k) (vr_about u)).
   { intros d I N u U. unfold pool in D. destruct (plain_due p av) eqn:P.
-    - destruct (D d I N (plain u) (in_map plain av u U)) as (x & X & F). cbn [plain vr_about] in F. apply Exists_exists. exists x. split; [exact X|]. apply fitb_false. destruct (eq_dim x DCoding) as [->|NX].
+    - destruct (D d I N (plain u) (in_map plain av u U)) as (x & X & F). cbn [plain vr_about] in F. apply Exists_exists. exists x. split; [exact X|]. apply fitb_zero. destruct (eq_dim x DCoding) as [->|NX].
       + exfalso. unfold plain_due in P. destruct (ws_coding p) as [[|y l]|]; try discriminate P. apply andb_true_iff in P as [P _]. rewrite (plain_coding p _ (vr_about u)) in P. congruence.
       + unfold fitb in *. rewrite (weigh_plain p x _ NX) in F. exact F.
-    - destruct (D d I N u U) as (x & X & F). apply Exists_exists. exists x. split; [exact X|]. apply fitb_false. exact F. }
+    - destruct (D d I N u U) as (x & X & F). apply Exists_exists. exists x. split; [exact X|]. apply fitb_zero. exact F. }
   destruct (strict && negb (forallb (fun d => if in_dec eq_dim d k then true else false) ds)) eqn:ST.
   - apply andb_true_iff in ST as [_ ST]. apply negb_true_iff in ST. assert (E : exists d, In d ds /\ ~ In d k).
     { destruct (Forall_Exists_dec (fun d => In d k) (fun d => in_dec eq_dim d k) ds) as [F|F]; [|apply Exists_exists in F as (d & I & N); exists d; auto]. exfalso.
       apply not_true_iff_false in ST. apply ST. apply forallb_forall. intros d I. rewrite Forall_forall in F. destruct (in_dec eq_dim d k) as [_|N]; [reflexivity|destruct (N (F d I))]. }
-    destruct E as (d & I & N). intros u U. specialize (DR d I N u U). unfold Fails in *. apply Exists_exists in DR as (x & X & F). apply Exists_exists. exists x. split; [destruct X as [<-|X]; [exact I|exact (B0 x X)]|exact F].
+    destruct E as (d & I & N). intros u U. specialize (DR d I N u U). unfold FailsBy in *. apply Exists_exists in DR as (x & X & F). apply Exists_exists. exists x. split; [destruct X as [<-|X]; [exact I|exact (B0 x X)]|exact F].
   - destruct c as [|x r]. 1: { intros u U. exfalso. apply A'; [|reflexivity]. unfold pool. destruct (plain_due p av); destruct av; [destruct U|discriminate|destruct U|discriminate]. }
     pose proof (top_in (rank p) r x) as T. set (v := top (rank p) x r) in *. pose proof (A v T) as V. split; [|split].
     + unfold pool in V. destruct (plain_due p av); [apply in_map_iff in V as (u & <- & U); right; exists u; auto|left; exact V].
-    + exists k. split; [exact B0|]. split; [|exact DR]. apply Forall_forall. intros d I. apply fitb_true. exact (C v d T I).
-    + intros _ (_ & (y & l & W & PO) & N). unfold pool in V. replace (plain_due p av) with true in V; [apply in_map_iff in V as (u & <- & U); reflexivity|]. symmetry. unfold plain_due. rewrite W. apply andb_true_iff. split.
-      * apply not_false_iff_true. intros F. apply fitb_false in F. unfold Unfit, Weighs in F. rewrite W in F. exact (PO F).
-      * apply forallb_forall. intros u U. apply negb_true_iff. apply not_true_iff_false. intros F. exact (N u U (fitb_true _ _ _ F)).
+    + exists k. split; [exact B0|]. split; [|exact DR]. apply Forall_forall. intros d I. apply fitb_weigh. exact (C v d T I).
+    + intros _ (NE & (y & l & W) & N). unfold pool in V. replace (plain_due p av) with true in V; [apply in_map_iff in V as (u & <- & U); reflexivity|]. symmetry. unfold plain_due. rewrite W. apply andb_true_iff. split.
+      * destruct av as [|u0 av']; [destruct (NE eq_refl)|]. rewrite (plain_coding p _ (vr_about u0)). apply fitb_weigh. exact (proj1 (N u0 (or_introl eq_refl))).
+      * apply forallb_forall. intros u U. apply negb_true_iff. unfold fitb. rewrite (proj2 (N u U)). reflexivity.
 Qed.
 (** It takes the best: nothing available that suits in every field has a
     greater rank than what is sent, if anything suits so. *)
@@ -292,20 +352,61 @@ Proof.
   { induction l as [|w l IH]; [reflexivity|]. cbn [map]. change (w :: l) with ([w] ++ l). change (trim w :: map trim l) with ([trim w] ++ map trim l). rewrite !elems_app, <- IH, <- elems_line. reflexivity. }
   intros E. rewrite (H vs), (H vs'), E. reflexivity.
 Qed.
-Lemma agree_wishes ns fs fs' d : Agree ns fs fs' -> In (dim_field d) ns -> SameWish d (wishes_of fs) (wishes_of fs').
+(** Two ways to write one wish: a weight, the case of a name.  This much
+    a cache may know of the four fields. *)
+Definition same_lines (d : dim) (v w : list bytes) : Prop := match d with DType => if_there read_accept v = if_there read_accept w | _ => if_there read_prefs v = if_there read_prefs w end.
+Definition wish_eq : field_eq := fun n v w => exists d, n = dim_field d /\ same_lines d v w.
+(** The equality of RFC 9111 for the fields defined here. *)
+Definition choice_eq : field_eq := rfc_eq (std false) wish_eq.
+Lemma agree_wishes ns fs fs' d : Agree choice_eq ns fs fs' -> In (dim_field d) ns -> SameWish d (wishes_of fs) (wishes_of fs').
 Proof.
-  intros A I. specialize (A _ I). pose proof (elems_trim _ _ A) as E. assert (G : forall X (rd : bytes -> X), if_there (fun vs => map rd (list_elems vs)) (field_values (dim_field d) fs) = if_there (fun vs => map rd (list_elems vs)) (field_values (dim_field d) fs')).
-  { intros X rd. revert A E. destruct (field_values (dim_field d) fs), (field_values (dim_field d) fs'); intros A E; try discriminate A; [reflexivity|]. cbn [if_there]. rewrite E. reflexivity. }
-  destruct d; cbn [SameWish wishes_of ws_type ws_charset ws_coding ws_language]; [exact (G _ accept_reads)|exact (G _ read_pref)|exact (G _ read_pref)|exact (G _ read_pref)].
+  intros A I. specialize (A _ I). assert (W : same_lines d (field_values (dim_field d) fs) (field_values (dim_field d) fs')).
+  { revert A. generalize (field_values (dim_field d) fs) (field_values (dim_field d) fs'). intros v w A.
+    assert (G : list_elems v = list_elems w -> (v = [] <-> w = []) -> same_lines d v w).
+    { intros E N. assert (K : forall X (rd : bytes -> X), if_there (fun vs => map rd (list_elems vs)) v = if_there (fun vs => map rd (list_elems vs)) w).
+      { intros X rd. destruct v, w; cbn [if_there]; [reflexivity|destruct N as [N _]; discriminate (N eq_refl)|destruct N as [_ N]; discriminate (N eq_refl)|rewrite E; reflexivity]. }
+      destruct d; [exact (K _ accept_reads)|exact (K _ read_pref)|exact (K _ read_pref)|exact (K _ read_pref)]. }
+    destruct A as [A|[(_ & N1 & N2 & E)|(e & E & S0)]].
+    - apply G; [exact (elems_trim _ _ A)|]. unfold exact_eq in A. destruct v, w; try discriminate A; split; intros X; try discriminate X; reflexivity.
+    - apply G; [exact E|]. tauto.
+    - destruct d, e; try (vm_compute in E; discriminate E); exact S0. }
+  destruct d; exact W.
 Qed.
 Definition fields_of_choice (ds : list dim) : list bytes := map dim_field (nodup eq_dim (DCoding :: ds)).
-Theorem choice_basis same strict ds av : Basis same (fun q => choose strict (by_weight ds) ds (wishes_of (req_fields q)) av) (fields_of_choice ds).
+Theorem choice_basis same strict ds av : Basis same (fun q => choose strict (by_weight ds) ds (wishes_of (req_fields q)) av) choice_eq (fields_of_choice ds).
 Proof.
   intros q q' _ A. assert (H : forall d, In d (DCoding :: ds) -> SameWish d (wishes_of (req_fields q)) (wishes_of (req_fields q'))).
   { intros d I. apply (agree_wishes _ _ _ d A). apply in_map, nodup_In. exact I. }
   apply choice_of_wishes; [exact H|]. intros v. apply by_weight_same. intros d I. apply H. right. exact I.
 Qed.
 End Judge.
+(** *** A weight of 0 and one of 1 for the same type
+
+    The two ranges are not ordered, so the type has both weights.  The
+    server may send the representation or answer 406; each by a judge of
+    its own, and no judge allows both. *)
+Definition conflict_type : media := mkMedia (B "text") (B "html") [(B "a", B "1"); (B "b", B "2")].
+Definition conflict_v : variant := mkVariant (mkAbout std_ci (Some conflict_type) [] (B "x") [] None None false) (B "x").
+Definition conflict_p (l : bool) : wishes :=
+  let a := (mkMedia (B "text") (B "html") [(B "a", B "1")], 0) in let b := (mkMedia (B "text") (B "html") [(B "b", B "2")], 1000) in mkWishes (Some (if l then [a; b] else [b; a])) None None None.
+Example conflict_read : ws_type (wishes_of [(B "Accept", B "text/html;a=1;q=0, text/html;b=2;q=1")]) = ws_type (conflict_p true).
+Proof. vm_compute. reflexivity. Qed.
+Theorem two_verdicts R : MayFit R (conflict_p true) DType (vr_about conflict_v) /\ MayFail R (conflict_p true) DType (vr_about conflict_v).
+Proof.
+  assert (H : forall w, w = 0 \/ w = 1000 -> TypeWeight std_ci [(mkMedia (B "text") (B "html") [(B "a", B "1")], 0); (mkMedia (B "text") (B "html") [(B "b", B "2")], 1000)] conflict_type w).
+  { intros w I. unfold TypeWeight. rewrite rated_iff. replace (ratings _ _ _) with [0; 1000] by (vm_compute; reflexivity). cbn. intuition. }
+  split; [exists (Some 1000); split; [|discriminate]|]; cbn; eexists; (split; [reflexivity|]); apply H; auto.
+Qed.
+Theorem conflict_open R lv : RangesOk R -> Negotiates R lv [DType] (conflict_p true) [conflict_v] (Chosen conflict_v) /\ Negotiates R lv [DType] (conflict_p true) [conflict_v] NoneFits /\
+  forall J, ~ (NegotiatesBy J lv [DType] (conflict_p true) [conflict_v] (Chosen conflict_v) /\ J DType (vr_about conflict_v) <> Some 0 /\ NegotiatesBy J lv [DType] (conflict_p true) [conflict_v] NoneFits).
+Proof.
+  intros K. split; [|split].
+  - apply (any_that_suits R (weigh R (conflict_p false))); [|left; reflexivity|constructor; [vm_compute; discriminate|constructor]|intros (_ & (x & l & E) & _); discriminate E].
+    destruct (weigh_judges R K (conflict_p false)) as [W X]. split; [|exact X]. intros d a. specialize (W d a). destruct d; try exact W. cbn in *. destruct (ab_type a) as [m|]; [|exact W]. destruct W as (w & E & W). exists w. split; [exact E|].
+    revert W. unfold TypeWeight. apply rated_order. intros x. cbn. tauto.
+  - exists (weigh R (conflict_p true)). split; [exact (weigh_judges R K _)|]. intros u [<-|[]]. left. vm_compute. reflexivity.
+  - intros J (_ & N & F). specialize (F _ (or_introl eq_refl)). apply Exists_exists in F as (d & [<-|[]] & E). exact (N E).
+Qed.
 (** Lines may be combined on the way (§5.3): the wishes are the same. *)
 Theorem wishes_combined d fs fs' : Combines d fs fs' -> (forall k, field_values (dim_field k) fs = [] <-> field_values (dim_field k) fs' = []) /\ wishes_of fs' = wishes_of fs.
 Proof.
