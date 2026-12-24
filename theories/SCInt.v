@@ -13,12 +13,12 @@
     - contents: the writes' views and the views the back end reports;
     - policy: equality.
 
-    [ri_pair] ([pair_ri_iff]): request integrity there is exactly SD 1.0
+    [ri_pair_iff]: request integrity there is exactly SD 1.0
     together with the execution form of SD_pair.  So:
     - [CommitSemIntegrity] can carry the content clause, but it is not
       content alone: it contains [HopSI] ([SDAudit.integrity_si]).
       SD_pair does not give it on the general PAIR space
-      ([pair_not_ri]), and SD 1.0 does not either ([sd10_not_ri]).
+      ([sdpair_not_ri]), and SD 1.0 does not either ([sd10_not_ri]).
     - On compliant MDEV, SD_pair and request integrity agree
       ([mdev_pair_ri]); on compliant MPAIR request integrity always
       holds ([mpair_ri]).
@@ -72,7 +72,7 @@ Lemma len_hr_pi ws be fuel : length (hr (pi ws be fuel)) = length (Refine.observ
 Proof. unfold pi, pi_ends. cbn [hr]. rewrite length_h1_r'. apply rends_stream_length. Qed.
 
 (** SC29: request integrity is SD 1.0 plus the content clause. *)
-Theorem pair_ri_iff ws be fuel : RIX ws be fuel <-> SD10pos ws be fuel /\ PairX ws be fuel.
+Theorem ri_pair_iff ws be fuel : RIX ws be fuel <-> SD10pos ws be fuel /\ PairX ws be fuel.
 Proof.
   split.
   - intros (S & X & _ & C). assert (P : SD10pos ws be fuel) by (split; assumption). split; [exact P|].
@@ -100,22 +100,22 @@ Qed.
 Corollary ri_sys F be : RIsys F be <-> SD10sys F be /\ TSCand.SD_pair (F, be).
 Proof.
   rewrite sd10sys_iff_pos. split.
-  - intros H. split; intros fuel ws Hws; apply (proj1 (pair_ri_iff ws be fuel) (H fuel ws Hws)).
-  - intros (S & P) fuel ws Hws. apply pair_ri_iff. split; [exact (S fuel ws Hws)|exact (P fuel ws Hws)].
+  - intros H. split; intros fuel ws Hws; apply (proj1 (ri_pair_iff ws be fuel) (H fuel ws Hws)).
+  - intros (S & P) fuel ws Hws. apply ri_pair_iff. split; [exact (S fuel ws Hws)|exact (P fuel ws Hws)].
 Qed.
 
 (** Given SD 1.0, SD's [CommitSemIntegrity] is the content clause. *)
 Theorem csi_content ws be fuel : SD10pos ws be fuel -> (CSIX ws be fuel <-> PairX ws be fuel).
 Proof.
   intros S. split.
-  - intros C. apply (proj1 (pair_ri_iff ws be fuel)). destruct S as (SI & X). split; [exact SI|]. split; [exact X|].
+  - intros C. apply (proj1 (ri_pair_iff ws be fuel)). destruct S as (SI & X). split; [exact SI|]. split; [exact X|].
     split; [exact (e2e_exclusive _ _ _ (some_inj (pi ws be fuel) (cums 0 ws) eq_refl) X)|exact C].
-  - intros P. exact (proj2 (proj2 (proj2 (proj2 (pair_ri_iff ws be fuel) (conj S P))))).
+  - intros P. exact (proj2 (proj2 (proj2 (proj2 (ri_pair_iff ws be fuel) (conj S P))))).
 Qed.
 
 (** SD_pair alone does not give it (SC-I's answer-and-close reader under
     [pi]); SD 1.0 alone does not either (SC25's system). *)
-Theorem pair_not_ri : TSCand.SD_pair (qw_ok_ctl, be_close) /\ ~ RIsys qw_ok_ctl be_close.
+Theorem sdpair_not_ri : TSCand.SD_pair (qw_ok_ctl, be_close) /\ ~ RIsys qw_ok_ctl be_close.
 Proof.
   destruct sdpair_not_sd10 as (P & Fw & B). split; [exact P|]. intros H.
   exact (boundary_not_integrity _ _ _ _ _ _ B (H 3 _ Fw)).

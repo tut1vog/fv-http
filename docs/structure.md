@@ -443,7 +443,7 @@
 | `theories/SCChar.v` | SC21–SC24：SD 1.0 在 π 上的终点刻画 `sd10_aligned`、来源族 `SrcBy`、`three_dims`、`Exact`；见 `docs/sc-iii-v1.md` |
 | `theories/SCDev.v` | SC25、SC26：合规 MDEV 逆向不成立 `mdev_reverse_fails`、补充条件 `sd10_content`、等价刻画 `mdev_pair_iff` |
 | `theories/SCRead.v` | SC27、SC28：任意消息读方上的关闭感知观察与计数界，HO-2、HO-4，MH2、MBRW、MTIME、MSD 的实例 |
-| `theories/SCInt.v` | SC29：`RequestIntegrity`、`CommitSemIntegrity` 在 PAIR 执行上的分解 `pair_ri_iff` |
+| `theories/SCInt.v` | SC29：`RequestIntegrity`、`CommitSemIntegrity` 在 PAIR 执行上的分解 `ri_pair_iff` |
 | `theories/SCCore.v` | SC22、SC29、SC30：`RequestIntegrity` 推出单射来源与计数界 `ri_srcby`，任意读方上的分解 `rim_iff`，MH2 实例 `sdh2_ri` |
 | `theories/TDAlphaMulti.v` | TD51–TD59：固定语言族 `L_alpha` 上的 TD-α。统一保证 `GuarF`、`guarF_sound`；证据转换 `conv_states`；联合判定 `decideF`、`decideF_one`、`decideF_stable`；矩形 `guarF_rect`、`guarF_mono`、`guarF_redundant`、`alpha_irredundant`、`alpha_not_rect`、`finite_langs_incomplete`；命题 C `guarF_dec_wlem`；分层 `sys_inhabited`、`refuser_degenerate`；接口 `tri`、`iface_consistent`、`same_record`、`parted_record` |
 | `theories/TDAlphaEntry.v` | TD-F30–F35、TD71–TD73：TD-α v1.0 的判定入口（读方合同 `ReadsAllR`）。证据良构 `WellFormed`、`wf_no_conflict`、`derive_only_unknown`、`decideAlpha_iff_wf`、`migrate`；证据 `AlphaEvidence`，推导 `d_gen_r`、`d_rfc_w`，判定 `decideAlpha`、报告 `reportAlpha`；`decideAlpha_guar`、`decideAlpha_iff`、`decideAlpha_stable`、`decideAlpha_final`、`derived_needed`、`one_refuted`；TD-F40 的评价资格入口 `submitAlpha`、`consistent_iff`、`submit_eligible`、`submit_ineligible`、`conflict_writers`、`conflict_readers` |

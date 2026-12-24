@@ -14,7 +14,7 @@ SC-III 接着 SC-II（`docs/sc-ii-v1.md`，#612）。核心问题是：`NoExcess
 
 1. **`NoExcess` 是公共的必要性质，单独不够作公共安全核心。** 它恰好是「来源分配」这一族性质中最弱的一个：读方报文到写方报文的单射存在，当且仅当条数不超（`SCChar.srcby_count`）。在同一个单射上要求字节归属，就得到 SD 1.0（`sd10_srcby`）；要求视图相等，得到的性质被 P 推出（`pairx_srcview`）。所以 P 与 S 都推出 N 不是巧合，任何按这种方式定义的性质都推出 N（`srcby_bound`）。反过来 N 加上 S 仍不保证来源的视图正确（`noexcess_not_srcview`）。
 
-2. **还需要的是边界与内容两项，SD 一侧已有的定义恰好等于它们的合取。** 在一次 PAIR 执行上，SD 的 `SDAudit.RequestIntegrity`（取写入为原始提交、视图为内容、相等为策略）成立，当且仅当 SD 1.0 与 P 的执行形式同时成立（`SCInt.pair_ri_iff`；系统形式 `ri_sys`）。MH2 上只有单向：成员自己的 SD 推出以整条请求的 `req_sim` 为策略的 `RequestIntegrity`（`sdh2_ri`）。所以在这两处补足内容不需要新的 SD 版本。它是增强的公共安全目标，不是各成员已经满足的共同保证：一般 PAIR 空间上 `SD_pair` 与 SD 1.0 都不能单独推出它（`pair_not_ri`、`sd10_not_ri`）。
+2. **还需要的是边界与内容两项，SD 一侧已有的定义恰好等于它们的合取。** 在一次 PAIR 执行上，SD 的 `SDAudit.RequestIntegrity`（取写入为原始提交、视图为内容、相等为策略）成立，当且仅当 SD 1.0 与 P 的执行形式同时成立（`SCInt.ri_pair_iff`；系统形式 `ri_sys`）。MH2 上只有单向：成员自己的 SD 推出以整条请求的 `req_sim` 为策略的 `RequestIntegrity`（`sdh2_ri`）。所以在这两处补足内容不需要新的 SD 版本。它是增强的公共安全目标，不是各成员已经满足的共同保证：一般 PAIR 空间上 `SD_pair` 与 SD 1.0 都不能单独推出它（`sdpair_not_ri`、`sd10_not_ri`）。
 
 3. **合规 MDEV 上的逆向蕴含不成立，已在系统级证明。** SC-II 的 `sp_sd10_123` 只到 1–3 条写入、4 次读取；同一个系统在任意长度的连接、任意读取次数上都满足 SD 1.0（`SCDev.sp_sd10sys`），而 P 失败（`SCSub.sp_not_pair`）。因此该子域上 P 严格强于 S（`mdev_reverse_fails`）。SC-O8 关闭。
 
@@ -38,7 +38,7 @@ SC-III 接着 SC-II（`docs/sc-ii-v1.md`，#612）。核心问题是：`NoExcess
 | SC26 | SD 1.0 + 读取覆盖写入 + 终点正确则视图正确 ⇒ `SD_pair`；后两个条件都不能去掉 | 已证，SC-O9 关闭 | `sd10_content`、`covers_needed`、`endview_needed`、`mdev_pair_iff` |
 | SC27 | 关闭感知观察单侧保守（写方报文非空；对 π 约定还要求读方不接受空输入） | 已证（保守性）；忠实性待外部验证 | `mends_er`、`mends_zr`、`mobs_er_safe`、`mobs_zr_safe`、`mobs_noclose`、`mobs_zr_strict` |
 | SC28 | HO-2、HO-4 一般形式；HO-6 对任意读方；TS-Σ 成员的实例化条件 | 已证，未覆盖的成员已列出 | `ho2_same`、`ho4_same`、`same_prefix`、`same_eq`、`mexcess_bv`、`sdh2_sd10`、`four_not_noexcessm` |
-| SC29 | 给定 SD 1.0 时 `CommitSemIntegrity` 就是内容条款；它自身包含 `HopSI`，不是纯内容性质；单独不给数量；`RequestIntegrity` 给出四项 | 已证（一般定理，PAIR 与 MH2 实例） | `ri_srcby`、`ri_count_origin`、`csi_not_count`、`rim_iff`、`sdh2_ri`、`pair_ri_iff`、`csi_content`、`ri_sys`、`pair_not_ri`、`sd10_not_ri`、`mdev_pair_ri`、`mpair_ri` |
+| SC29 | 给定 SD 1.0 时 `CommitSemIntegrity` 就是内容条款；它自身包含 `HopSI`，不是纯内容性质；单独不给数量；`RequestIntegrity` 给出四项 | 已证（一般定理，PAIR 与 MH2 实例） | `ri_srcby`、`ri_count_origin`、`csi_not_count`、`rim_iff`、`sdh2_ri`、`ri_pair_iff`、`csi_content`、`ri_sys`、`sdpair_not_ri`、`sd10_not_ri`、`mdev_pair_ri`、`mpair_ri` |
 | SC30 | 正式采用路线 C；SC 支线阶段性闭合 | 已裁决 | §10 |
 
 ## 2. SC21：冻结的性质关系矩阵
@@ -240,8 +240,8 @@ PAIR 执行上 `Exact` 不推出 SD 1.0 的具体执行没有给出，因为那�
 | --- | --- | --- |
 | 给定 SD 1.0，它是否等于内容条款 | 是，与 `PairX` 等价 | `csi_content` |
 | 它是否是纯内容性质 | 否，它推出 `HopSI` | `SDAudit.integrity_si` |
-| `RequestIntegrity` 是什么 | SD 1.0 ∧ `PairX`；系统级为 S ∧ P | `pair_ri_iff`、`ri_sys` |
-| `SD_pair` 能否单独推出它 | 一般空间上不能；合规 MDEV 上等价 | `pair_not_ri`、`mdev_pair_ri` |
+| `RequestIntegrity` 是什么 | SD 1.0 ∧ `PairX`；系统级为 S ∧ P | `ri_pair_iff`、`ri_sys` |
+| `SD_pair` 能否单独推出它 | 一般空间上不能；合规 MDEV 上等价 | `sdpair_not_ri`、`mdev_pair_ri` |
 | SD 1.0 能否单独推出它 | 不能，合规 MDEV 上也不能 | `sd10_not_ri` |
 | 合规 MPAIR | 恒成立 | `mpair_ri` |
 
