@@ -1,0 +1,283 @@
+{
+ "schema": "sd-ii-h-authorization/1",
+ "round": "SD-II-H",
+ "date": "2026-12-24",
+ "note": "SD276–SD285（按 ab21a4d 评审重排）及首轮整改 F50–F54：哪个组件的授权使最终处理合法。一人判断，没有第二人复核；HTTP 执行除联合运行外都是视图见证。",
+ "guarantees": [
+  {
+   "id": "AuthOK",
+   "definition": "SGSem.AuthOK",
+   "level": "authorization",
+   "helpers": [
+    "SGSem.Live"
+   ]
+  },
+  {
+   "id": "AuthInd",
+   "definition": "SHAuth.AuthInd",
+   "level": "authorization",
+   "helpers": []
+  },
+  {
+   "id": "AuthCum",
+   "definition": "SHAuth.AuthCum",
+   "level": "authorization",
+   "helpers": []
+  },
+  {
+   "id": "AuthDel",
+   "definition": "SHAuth.AuthDel",
+   "level": "authorization",
+   "helpers": []
+  }
+ ],
+ "propositions": [
+  {
+   "id": "H1",
+   "statement": "¬R3dec_live ⇒ ¬AuthOK（继承 SGSem.backed_nontrivial；本轮第二个见证带被授权的改写）",
+   "status": "REFUTED",
+   "theorems": [
+    "SGSem.backed_nontrivial",
+    "SHAuth.decision_lost_auth_kept"
+   ]
+  },
+  {
+   "id": "H2",
+   "statement": "GuardComplete ∧ 失效的决定落在有效、被处理、有义务的对象上 ⇒ ¬AuthOK",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.live_violation_auth"
+   ]
+  },
+  {
+   "id": "H3",
+   "statement": "AuthOK ∧ GuardComplete ∧ Exposed ⇒ R3dec_live",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.auth_live"
+   ]
+  },
+  {
+   "id": "H4",
+   "statement": "R3dec_live ⇏ AuthOK（缺少覆盖）",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.coverage_missing"
+   ]
+  },
+  {
+   "id": "H5",
+   "statement": "¬AuthOK ⇒ ¬(R3dec_live ∧ Covered ∧ GuardSound)",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.not_all_three"
+   ]
+  },
+  {
+   "id": "H6",
+   "statement": "GuardComplete 不能替代 GuardSound：R3dec_live ∧ Covered ∧ GuardComplete ∧ ¬AuthOK",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.complete_not_sound"
+   ]
+  },
+  {
+   "id": "H7",
+   "statement": "三种失效分开：缺覆盖、决定失效而授权保持、覆盖完整而决定与授权都失效",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.coverage_missing",
+    "SHAuth.decision_lost_auth_kept",
+    "SHAuth.pct_admin_covered",
+    "SGSem.http_pct_admin"
+   ]
+  },
+  {
+   "id": "H8",
+   "statement": "重新授权：R3dec_live ∧ ¬R3dec_strict ∧ Covered ∧ GuardSound ∧ AuthOK",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.renewed_auth"
+   ]
+  },
+  {
+   "id": "H9",
+   "statement": "联合运行上 SFAuth.AuthSafe ∧ GuardSound ⇒ AuthOK",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.authsafe_authok",
+    "SHAuth.auth_control_authok"
+   ]
+  },
+  {
+   "id": "H10",
+   "statement": "联合运行（恒等传输）上 H1Exec ∧ R3int ⇒ R3dec_live；该域内不存在保留 R3int 的 ¬R3dec_live 见证（SD283 按评审调整）",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.h1_live",
+    "SHAuth.auth_control_live"
+   ]
+  },
+  {
+   "id": "H11",
+   "statement": "固定身份守卫的作用：从 DecPreserve 违反推出守卫失败需要 Pinned（SGSem.pinned_auth_violation）；从 R3dec_live 违反推出 ¬AuthOK 只需 GuardComplete，不需要 Pinned",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.pinned_auth_violation",
+    "SHAuth.live_violation_auth"
+   ]
+  },
+  {
+   "id": "R1",
+   "statement": "AuthCum ⇒ AuthDel；无委托时 AuthDel ⇒ AuthCum；处理组件负责时 AuthCum ⇒ AuthInd",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.cum_del",
+    "SHAuth.del_none_cum",
+    "SHAuth.cum_ind"
+   ]
+  },
+  {
+   "id": "R2",
+   "statement": "backed_nontrivial 的执行：AuthInd ∧ ¬AuthCum ∧ ¬AuthDel（无委托）∧ AuthDel（前端委托后端）",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.backed_three"
+   ]
+  },
+  {
+   "id": "R3",
+   "statement": "R3dec_live ∧ 负责组件都检查过 ∧ 守卫可靠 ∧ 重新检查者负责 ⇒ AuthDel（委托读作 p_renews）",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.live_deleg",
+    "SHAuth.live_renewed"
+   ]
+  },
+  {
+   "id": "R4",
+   "statement": "p_renews 足以表达逐对委托",
+   "status": "REFUTED",
+   "theorems": [
+    "SHAuth.renews_coarser"
+   ]
+  },
+  {
+   "id": "R5",
+   "statement": "限制完备时，负责组件的决定在有效被处理对象上失效 ⇒ ¬AuthCum；没有委托时 ⇒ ¬AuthDel",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.lost_cum_violation",
+    "SHAuth.lost_del_violation"
+   ]
+  },
+  {
+   "id": "R6",
+   "statement": "合法重新授权：AuthDel（按重新检查）∧ AuthInd ∧ ¬AuthCum",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.renewed_three"
+   ]
+  },
+  {
+   "id": "R7",
+   "statement": "联合运行上 AuthSafe ∧ 前端守卫可靠 ⇒ AuthCum（前端负责）",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.authsafe_cum",
+    "SHAuth.auth_control_cum"
+   ]
+  },
+  {
+   "id": "F50",
+   "statement": "责任为空时 AuthCum、AuthDel 平凡成立；RespCover 下 AuthCum 给出负责组件的限制",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.resp_empty",
+    "SHAuth.cum_cover"
+   ]
+  },
+  {
+   "id": "F51",
+   "statement": "R3dec_live ∧ 覆盖 ∧ 守卫可靠 ∧ RenewDeleg ⇒ AuthDelChk（逐对委托且替代者实际检查）；AuthDel ⇏ AuthDelChk",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.live_deleg_pair",
+    "SHAuth.delchk_del",
+    "SHAuth.deleg_unchecked"
+   ]
+  },
+  {
+   "id": "F52",
+   "statement": "AuthOK ∧ GuardComplete ∧ R3int ∧ ExposedF ⇒ R3dec_live；前提在正常联合执行上可同时满足",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.auth_live_f",
+    "SHAuth.auth_control_live"
+   ]
+  },
+  {
+   "id": "F53",
+   "statement": "decision_lost_auth_kept 的执行 ¬Backed",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.decision_lost_not_backed"
+   ]
+  },
+  {
+   "id": "F54",
+   "statement": "renewed_three 的执行在无委托下 ¬AuthDel",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.renewed_no_deleg"
+   ]
+  }
+ ],
+ "tasks": {
+  "SD276": "DONE",
+  "SD277": "DONE",
+  "SD278": "DONE",
+  "SD279": "DONE",
+  "SD280": "DONE",
+  "SD281": "DONE",
+  "SD282": "DONE",
+  "SD283": "DONE",
+  "SD284": "PARTIAL",
+  "SD285": "DONE"
+ },
+ "normal_controls": [
+  {
+   "theorem": "SHAuth.renewed_auth",
+   "behavior": "网关改写 /app/x 为 /x，后端重新检查并有资格替代",
+   "verdict": "R3dec_live、Covered、GuardSound、AuthOK 成立"
+  },
+  {
+   "theorem": "SHAuth.auth_control_authok",
+   "behavior": "SD-II-D 联合运行 u0，前端只做必需的路径授权",
+   "verdict": "AuthOK 成立"
+  },
+  {
+   "theorem": "SHAuth.renewed_three",
+   "behavior": "网关改写 /app/x 为 /x，后端重新检查",
+   "verdict": "委托授权（按重新检查）与独立授权下合法，累积授权下不合法"
+  },
+  {
+   "theorem": "SHAuth.auth_control_live",
+   "behavior": "联合运行 u0：前端检查写出的 GET，后端读取并处理",
+   "verdict": "R3dec_live、AuthOK、GuardComplete、ExposedF 同时成立"
+  }
+ ],
+ "ruling_sd285": {
+  "AuthOK": "保留；不区分组件权限的简化授权性质",
+  "AuthInd": "保留；最终处理组件拥有独立授权权力的策略",
+  "AuthCum": "保留；各责任组件的限制必须共同满足",
+  "AuthDel": "优先发展；显式责任与逐对委托下的授权标准",
+  "R3dec_live": "限制适用范围；特定重新检查策略下的充分条件",
+  "Backed": "保留；连接实际检查记录与授权结论的中间性质",
+  "p_renews": "限制适用范围；无法区分委托来源的简化模型"
+ },
+ "history_sd284": {
+  "status": "CONDITIONAL",
+  "note": "历史材料没有明确授权职责时不推定授权关系"
+ }
+}
