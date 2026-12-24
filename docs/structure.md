@@ -167,7 +167,7 @@
 | `theories/HFContext.v` | HF02：请求处理上下文 `ctx`（角色、所选表示、基础响应、Range 支持等）、良构条件 `wf`、方法分类 `selects`，以及源服务器与缓存两种推出的上下文 `origin_ctx`、`cache_ctx`（[`hf-i-a-v1.md`](hf-i-a-v1.md)） |
 | `theories/HFConditional.v` | HF03–HF05：准入 `Admit`、各条件的命题、§13.2.2 的关系 `Prec`；与 `Conditional.eval_pre` 的双向对应 `prec_should_iff`、`prec_must_char`、`prec_lax_char`；各公开入口与关系一致 `eval_pre_sound`、`cache_entries_sound` |
 | `theories/HFProcessing.v` | HF06–HF09：Range 读法 `Reading`、响应内容 `Gen206`/`Gen304`/`Gen416`、规范关系 `Processing`（SHOULD、MUST 与宽松读法）、参考算法 `exec` 及其可靠性、各响应的适用条件 |
-| `theories/HFRegress.v` | HF-F02：旧定义六处偏差的旧读法、见证，以及修正后的入口在同一请求上正确 `hf_d1`–`hf_d6`；旧读法只作历史与回归用 |
+| `theories/HFRegress.v` | HF-F02：旧定义八处偏差的旧读法、见证，以及修正后的入口在同一请求上正确 `hf_d1`–`hf_d8`；旧读法只作历史与回归用 |
 | `theories/HFStatus.v` | HF16–HF19：状态码的类与未知状态码的解释 `interpret`、分帧约束 `Framed`、临时响应 `InterimOk`、连接模式 `mode_after`、重定向 `RedirectOk`/`Follows`、错误状态的适用情形 `Holds` 与义务 `ErrorOk`（[`hf-i-b-v1.md`](hf-i-b-v1.md)） |
 | `theories/HFMethod.v` | HF12–HF15：抽象应用 `app`、请求所要求的变化 `Asked`、`Safe` 与 `Idempotent`、各方法的回答 `Answers`、含副作用的方法语义 `MethodSem`、非空性 `effect_nonempty` |
 | `theories/HFExchange.v` | HF20：由方法语义构造 HF-I-A 的上下文 `method_ctx`，合并后的关系 `Exchange`，条件保护状态 `if_match_protects` |
@@ -182,6 +182,15 @@
 | `theories/HFRelay.v` | HF39：经一个代理的完整往返 `Relay`，`relay_sees`、`relay_complete` |
 | `theories/HFTrip.v` | HF31、HF39：接入前置检查的完整往返 `CheckedDirect`、`CheckedRelay` 及其非空性，处理保持回答可发送 `exec_wire` |
 | `theories/HFPartial.v` | HF35、HF40：客户端的验证器与范围请求 `RangeAsk`、multipart 的唯一分法 `multi_unique`、部分响应的合并 `Combined` |
+| `theories/HFResource.v` | HF41–HF43：scheme、authority 的结构与判定 `authority_iff`、合法的 http(s) URI `HttpUri`、与 `Spec`、`ClientReq`、`LastHop` 的对应（[`hf-ii-a-v1.md`](hf-ii-a-v1.md)） |
+| `theories/HFPercent.v` | HF44：百分号编码的规范化 `pnorm`，幂等与相等的刻画 |
+| `theories/HFOrigin.v` | HF44、HF45：路径规范化、`origin_of`、标识 `ident_of`、`Equivalent` 与 `equivalent_iff`、规范写法 `canonical` |
+| `theories/HFTargetUri.v` | HF46：还原目标 URI `target_of`、客户端的写法 `Sends`、一跳保持目标 `target_kept` |
+| `theories/HFAddress.v` | HF47：IPv4、IPv6 地址的文字与字节 `dec4`、`dec6`、`Writes6`，不同写法解码相同 |
+| `theories/HFVia.v` | HF49：Via 的文法 `ViaMember`、读取 `via_proto`/`via_rcv`/`via_comment`、按注释拆分列表 `via_elems` |
+| `theories/HFAuthority.v` | HF47：外部事实 `world`、`Authoritative`、证书处理 `CertStep`、服务器的决定 `RouteOk` 与 `route` |
+| `theories/HFRole.v` | HF48、HF49：共同义务 `Inter`、网关 `GwReq`、隧道 `Tunnel`、下一跳 `NextHop`、主机名补全 `FwdNamed` 与代理链 `NamedHops`、Via 的端口与隐藏 |
+| `theories/HFRouted.v` | HF50：目标经任意多个代理保持不变 `chain_target`，到达同一资源 `relay_resource`，通道上的往返 `TripOn` 与权威的回答 `answer_on_channel` |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |
