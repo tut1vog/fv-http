@@ -1,12 +1,13 @@
 {
  "schema": "td-sigma-c1-manifest/1",
  "name": "TD-Σ-L2-C1",
- "status": "APPROVED",
+ "status": "FROZEN",
  "approval": "#611 的交叉评审（2026-12-24，评审提交 9ed1e34）原则上批准 TD-Σ-L2-C1 作为第一版有限候选冻结，生效条件是 TDL2-F18–F20 完成并通过对应检查",
  "baseline": {
-  "commit": null,
+  "commit": "478a943715e9798d369c7f26593df9083282ddc3",
   "pull_request": 611,
-  "rule": "冻结基线是 #611 合入 main 的合并提交；由 TDL2-51 登记完整 SHA 并把 status 改为 FROZEN。之后清单的散列不能再更新（--freeze-c1 拒绝）"
+  "rule": "冻结基线是 #611 合入 main 的合并提交 478a943715e9798d369c7f26593df9083282ddc3（TDL2-51 登记）。之后清单的散列不能再更新（--freeze-c1 拒绝），任何散列变化都由检查器报错；改变 C1 只能提出 C2",
+  "merged_at": "2026-12-24T03:51:03Z"
  },
  "report": "docs/td-sigma-l2-ii-d.md",
  "registry": [
