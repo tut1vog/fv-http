@@ -15,7 +15,7 @@ Rocq 文件是新增的 `theories/HSObl.v`（44 条结果，含 HS-F66–F70 整
 
 **问二：如果不能，需要补充什么条件？**
 本轮的答案比前几轮具体：
-- 在**没有守卫**的域里，「每个状态都没有放弃过字节」这条状态限制已经足以得到目标定理（`HSObl.keep_noskip_safe`、`hs_obl_no`）。它比 HS-IV-C2 的步骤守卫更强：守卫只禁止放弃之后再提交，这条限制连放弃本身都排除，而带守卫域里确实存在放弃过字节的可达状态（`HSObl.noskip_strictly_stronger`）。所以这是「更强的限制足以继承安全定理」，两个域既没有证明相等，观察集合也没有比较过。
+- 在**没有守卫**的域里，「每个状态都没有放弃过字节」这条状态限制已经足以得到目标定理（`HSObl.keep_noskip_safe`、`hs_obl_no`）。它比 HS-IV-C2 的步骤守卫更强：守卫只禁止放弃之后再提交，这条限制连放弃本身都排除，而带守卫域里确实存在放弃过字节的可达状态（`HSObl.noskip_strictly_stronger`）。所以这是「更强的限制足以继承安全定理」。两个域的关系现在分得清楚：**执行域层面的包含已证明是严格的**（HS-F71 的 `HSObl.keep_strict_not_obl`：`ks_part` 本身就是带守卫域的一条执行，而 `OblExec` 排除它），**两域的观察集合是否相同仍未比较**。
 - `k_skip = 0` **没有**被登记为协议义务：它是模型内部的状态性质，对应哪条条文未证。
 - 与此相关，§9.3 的**光标层读法**（`NoGapConsume`）**在 H1 观察下不蕴涵安全**（`HSObl.no_gap_not_sufficient_h1`，机器证明）。这条结论的范围仅限于 H1 观察 `kpi`：HS-IV-C2-R 已经证明同一条执行在忠实观察 `opi` 下是满足载体条件的，所以**不能**由此推出「§9.3 的当前解释不足以保证安全」，也**不能**推出「§9.3 的正确形态一定是 `HSObs.Contiguous`」。忠实观察下的充分性是 HS-O21，§9.3 的正式语义由 HF 提供（HS-O18）。
 
@@ -138,8 +138,8 @@ HS-IV-C2 把一条限制写进了**步骤**关系（`strict = true` 的提交守
 | --- | --- |
 | `OblExec` 上目标定理成立 | 已证（`hs_obl_no`） |
 | `OblExec` 包含于带守卫域 | 已证（`obl_keeps_strict`） |
-| 两域相等 | **未证**（且已知包含是严格的） |
-| 两域的观察集合相同 | **未证**（没有比较过） |
+| 两域相等 | **已否定**：包含是严格的，状态层 `noskip_strictly_stronger`、执行层 `keep_strict_not_obl`（HS-F71 补） |
+| 两域的观察集合相同 | **未证**（没有比较过，与上一行是两件事） |
 | `k_skip = 0` 是 RFC 的要求 | **未证**（模型内部性质，对应条文未定） |
 
 **必要性仍然 OPEN**（HS-O21）：无守卫域里已知的唯一不安全状态是 HS-IV-C2 的见证，而 HS-IV-C2-R 已经证明它的判定是 H1 观察的产物（`HSObs.opi_bad_sound`）。在忠实观察下是否存在违反该限制且不安全的状态，本轮没有回答，也没有声称。
@@ -205,7 +205,7 @@ Theorem hs_norm_expect_no : HSNo NormExecE ne_n nobs.
 | HS-O18 | OPEN | §9.3 **尚未形式化**。本轮只建立了一条：`NoGapConsume` 不蕴涵 `kpi`（H1 观察）下的安全（`no_gap_not_sufficient_h1`）。登记如下：<br>· `NoGapConsume` 不蕴涵 H1 观察下安全 — **已证**<br>· `NoGapConsume` 不蕴涵忠实观察下安全 — **OPEN**<br>· 「§9.3 的当前解释不足以保证安全」 — **尚未建立**<br>· 「§9.3 的正确形式一定是 `Contiguous`」 — **尚未建立**<br>条款的正式语义由 HF 提供；`NoGapConsume` 保留为模型内部的光标性质，`Contiguous` 保留为观察连续性性质 |
 | HS-O19 | OPEN（本轮有进展） | Expect／100-continue：发送方**部分**义务已形式化（`ExpectSendOk`）并证明 `SpecSends` 不蕴涵它。未覆盖：expectation 列表语义（`expects_continue_list_gap`）、客户端的发送时序义务、`req_body <> []` 与 §6.4 内容存在性的对应；活性义务（服务器必须回应、417、超时）仍完全不在模型内；客户端的「等待」纪律在模型里是允许而非要求。完整发送方义务交 HF |
 | HS-O20 | OPEN | `KS_abandon` 与真实接收方行为的对应 |
-| HS-O21 | OPEN（本轮细化） | 无守卫域里，满足 `NoGapConsume` 或 `Contiguous` 的状态在**忠实观察**下是否都安全；忠实观察下是否存在不安全状态。另记：`OblExec` 与带守卫域是否相等、观察集合是否相同，均未证（`noskip_strictly_stronger` 说明包含是严格的） |
+| HS-O21 | OPEN（本轮细化，HS-F71 补） | 无守卫域里，满足 `NoGapConsume` 或 `Contiguous` 的状态在**忠实观察**下是否都安全；忠实观察下是否存在不安全状态。另记两件要分开的事：`OblExec` 与带守卫域的包含**已证明是严格的**（状态层 `noskip_strictly_stronger`、执行层 `keep_strict_not_obl`），而两域的**观察集合是否相同仍未比较**（OPEN） |
 | HS-O22 | OPEN（本轮扩大，移交 SDII） | 观察覆盖的盲区：被放弃的字节、以及**异常终止时已读未提交的请求**都不进入任何读方报文（`hs_abnormal_end`），`ChainSmuggling` 看不见「被丢弃」只看得见「被错误归属」。连同 HS-IV-C2-R 的起点重建问题，作为定义设计输入移交 SDII；新定义需要区分**合法终止**（异常关闭本身可能完全合法）与应当保证的语义一致性 |
 | HS-O23 | OPEN | 规范域的响应方向比 HS-IV-C1／C2 窄（建模选择） |
 | HS-O24 | OPEN | CONNECT、协议升级、以及流水线请求的**内部并行处理**未表示；线上响应顺序已按 §9.2／§9.3.2 约束 |

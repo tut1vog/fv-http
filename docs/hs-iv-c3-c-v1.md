@@ -35,10 +35,10 @@ Theorem keep_strict_not_obl : KeepExec true t_part /\ ~ OblExec t_part.
 
 `scripts/hs-deps.py` 算出 HS 十七个文件的**整个**导入闭包（不只是直接导入）：HS 之外 **229** 个模块。脚本做两件事：
 
-1. 检查闭包里没有其他研究线尚未合入的模块（前缀 `HF`、`HI`、`H1Joint`、`SDII`），现在为零——所以 HS 现有的 524 条结果**不依赖**任何在途的 HF／SD-II 定义；
+1. 对着**基准提交**（默认 `origin/main`）核对闭包里的每个模块都已经在基准里——判断依据是那个提交的文件清单，不是模块名的前缀（HS-F72：按研究线前缀永久禁止依赖是错的，HF 的定义一旦合入，HS 就应当可以直接导入）。本分支自己新增的 HS 文件会被列为「本分支新增」，不算拒绝；
 2. 用 `--changed` 列出别的线改动过的模块，报告闭包命中情况。
 
-HF-I-A（已合入 main）修了四处旧定义，分别在 `AuditFixes`、`CacheMore`、`Conditional`；HF-I-C／HF-I-D 把 `Client` 的一部分搬进新模块 `ClientReq` 并在 `Client` 里 `Export`。核对结果：
+HF 各阶段的合入状态（2026-12-24 核对）：**#618 HF-I-A、#621 HF-I-B 已合入 main**（`HFProcessing`、`HFConditional`、`HFContext`、`HFRegress`、`HFMethod`、`HFStatus`、`HFExchange` 都在 main 上），**#622 HF-I-C、#626 HF-I-D、#629 HF-II-A 未合入**（`HFClient`、`HFProxy`、`HFReceive`、`HFTarget`、`HFUri`、`HFResource` 等仍在途）。HF-I-A 修了四处旧定义，分别在 `AuditFixes`、`CacheMore`、`Conditional`；HF-I-C／HF-I-D 把 `Client` 的一部分搬进新模块 `ClientReq` 并在 `Client` 里 `Export`。核对结果：
 
 | 模块 | 是否在 HS 闭包内 | 影响 |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ HF-I-A（已合入 main）修了四处旧定义，分别在 `AuditFixes`、`Cach
 | HF 在途链的最新一支 `claude/hf-ii-a`（含 `Client`→`ClientReq` 搬迁） | 全部通过 |
 | SD-II 在途链的最新一支（`H1Joint` 等，均为新增文件） | 全部通过 |
 
-所以 HS152 的答复是：**HF 当前的改动没有改变任何 HS 定理的内容，也没有让任何 HS 证明失效**；唯一需要盯住的共享模块是 `Client`。
+所以 HS152 的答复是：**HF 当前的改动没有改变任何 HS 定理的内容，也没有让任何 HS 证明失效**；唯一需要盯住的共享模块是 `Client`。HS 现在也没有导入任何 HF 模块——已经合入的那几个（`HFProcessing` 等）是可以导入的，只是本轮用不到（要用的 `expects` 在未合入的 `HFProxy` 里，见第 3 节）。
 
 ## 3. HS153：接入 HF 的 Expect 读法
 
@@ -65,7 +65,7 @@ HS-F68 登记的缺口是：`HSHead.ExpectsContinue` 用**整个字段值**与 `
 (* HS *)  Definition ExpectsContinueL (fs : list field) : Prop := mem s_100_continue (elems_lower s_expect fs) = true.
 ```
 
-两边用的是同一个共享定义 `Server.elems_lower`（= `map lower (list_elems (field_values nm fs))`），所以这不是 HS 另写一套，而是把 HF 的读法原样接过来。
+两边用的是同一个共享定义 `Server.elems_lower`（= `map lower (list_elems (field_values nm fs))`），所以这不是 HS 另写一套，而是把 HF 的读法原样接过来。HF 的 `expects` 本身在 `HFProxy`（PR #626，未合入），所以这里只能同形复用那个共享定义，等它合入后再直接引用。
 
 | 结果 | 内容 |
 | --- | --- |
@@ -83,7 +83,18 @@ HS-F68 登记的缺口是：`HSHead.ExpectsContinue` 用**整个字段值**与 `
 | `HSBridge.spec_sends_expect_l_stronger` | 发送方类 `SpecSendsExpectL` 严格强于上一轮的 `SpecSendsExpect` |
 | `HSBridge.hs_norm_expect_l_no`、`hs_norm_expect_l_not_yes` | 目标定理在这个更强的域 `NormExecEL` 上照旧成立（由单调性继承），非空见证 `hs_norm_expect_l_nonvacuous` 是 HS-F61 那条合规报文的等待式生命周期 |
 
-所以 HS-F61 与 HS-F68 的判定都不依赖采用哪种读法。仍然**没有**覆盖的是 §10.1.1 的另外两项：客户端「打算等就得先声明」的发送时序义务，以及 `req_body <> []` 与 §6.4 意义上内容存在性的对应。这两项仍交 HF（HS-O19）。
+所以 HS-F61 与 HS-F68 的判定都不依赖采用哪种读法。
+
+**接入范围只到发送方一侧**（HS-F73）。列表读法进了发送方义务与由它定义的域，接收方那一侧没有动：
+
+| 使用位置 | Expect 读法 |
+| --- | --- |
+| `HSBridge.ExpectSendOkL`、`SpecSendsExpectL`、`NormExecEL` 的发送方条件 | 列表 |
+| `HSHead.NStep` 的 100-continue 准入前提（`NS_continue`） | 整个字段值 |
+
+所以 HS-D1 只能登记为**发送方部分接入**，模型里现在并存两种读法；统一要等 HF 的对应定义合入，再一并处理发送方与接收方。另外，`hs_norm_expect_l_no` 是靠**缩小发送方集合**继承已有定理，并没有扩大协议执行的覆盖范围。
+
+仍然**没有**覆盖的还有 §10.1.1 的另外两项：客户端「打算等就得先声明」的发送时序义务，以及 `req_body <> []` 与 §6.4 意义上内容存在性的对应。这两项仍交 HF（HS-O19）。
 
 ## 4. HS154：SD-II 的联合性质需要 HS 提供什么
 
@@ -120,14 +131,14 @@ Theorem npi_response_blind ws s ps cs f :
 
 | 编号 | 需要的定义 | 现状 | HS 这边会用它替换什么 |
 | --- | --- | --- | --- |
-| HS-D1 | Expect 字段的列表语义 | **已可用**（HF 的 `expects`，共享的 `Server.elems_lower`）；本轮已接入 | `HSHead.ExpectsContinue` 的整值读法 → `HSBridge.ExpectsContinueL` |
+| HS-D1 | Expect 字段的列表语义 | **部分接入**：发送方一侧已按列表读法（共享的 `Server.elems_lower`，与 HF 的 `expects` 同形）；接收方一侧（`HSHead.NS_continue`）仍是整值读法，HF 的 `HFProxy.expects` 未合入 | `HSHead.ExpectsContinue` 的整值读法 → `HSBridge.ExpectsContinueL`（目前只在发送方位置替换） |
 | HS-D2 | §10.1.1 的完整发送方义务（发送时序；内容存在性与 §6.4 的对应） | 在途／未覆盖 | `ExpectSendOkL` 的两处未覆盖项（HS-O19） |
 | HS-D3 | RFC 9112 §9.3 的正式语义（读完内容或关闭、复用前读完响应） | **没有** | `HSObl.NoGapConsume` 与 `HSObs.Contiguous` 都只是模型内部性质（HS-O18） |
 | HS-D4 | 响应决策的规范语义（方法、状态码、条件、目标） | HF 已有，**在途未合入** | HS 各域里抽象的响应事件 |
 | HS-D5 | 带响应字节的执行语义 | 没有（SD-II-D 自己的 U8 也指向这里） | `npi` 的响应盲区（`npi_response_blind`） |
 | HS-D6 | 请求方向写方类的对应（`SpecSends` ⇄ SD-II 的 `qw_ok_ctl`） | 未建立 | HS 域与 SD-II 联合执行之间的桥 |
 
-`scripts/hs-deps.py` 保证在这些定义合入 main 之前，HS 不会悄悄依赖它们。
+`scripts/hs-deps.py` 保证 HS 的依赖闭包始终落在基准提交之内：定义合入之前不会被悄悄依赖，合入之后也不会被脚本挡住。
 
 ## 7. 未解决问题登记
 
@@ -146,7 +157,7 @@ Theorem npi_response_blind ws s ps cs f :
 
 - 没有扩展执行域，没有引入新的充分条件，没有宣布新的二值结论。
 - 没有为 §9.3、响应字节、目标语义另建 HS 自己的替代定义。
-- 没有导入任何尚未合入 main 的 HF／SD-II 模块（由 `hs-deps.py` 检查）。
+- 没有导入任何尚未合入 main 的 HF／SD-II 模块（由 `hs-deps.py` 对着基准提交检查；已合入的模块不受限制）。
 - 没有在任何实现或真实环境中复现任何行为。
 
 ## 9. 复现
@@ -156,7 +167,7 @@ nix develop --command bash -c 'dune build theories/HSBridge.vo'
 nix develop --command bash scripts/check-hs.sh
 #   hs-imports: 17 files, 558 direct imports, none banned
 #   hs-deps: 17 HS files, 229 modules in the closure outside HS
-#   hs-deps: no in-flight module of another line in the closure
+#   hs-deps: every module of the closure is in origin/main
 #   hs-count: 524 results
 #   hs-freeze: 149 frozen texts unchanged
 #   ok: 524 http-standard-safety theorems closed under the global context
