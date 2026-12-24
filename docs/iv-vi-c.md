@@ -5,14 +5,14 @@ IV-VI-B 只谈连接上的首个请求，`ProcOrigin` 中区分不同提交的�
 **结论：**
 
 - 两份实现语义都只描述一个请求。连接怎样从一个请求走到下一个，由 nginx 的 `ngx_http_set_keepalive` 等函数与 HAProxy 的 `h1s_finish_detach` 等函数决定，**它们都没有合同**，只有人工审查；
-- 我们把这样的合同应当给出的内容写成一个条件：nginx 是 `NgxReuse.Reuse`，HAProxy 是 `HapReuse.HReuse`。**在这个条件下**，两个请求各自保持消息内容与消费位置，在 HS 中是两次提交，分别来自客户端的两次写入，`ProcOrigin` 不再空真；
+- 我们把这样的合同应当给出的内容写成一个条件：nginx 是 `NgxReuse.Reuse`，HAProxy 是 `HapReuse.HReuse`。在客户端按请求划分逻辑写入、实现满足这个条件、并且两个请求都被接受时，两个请求各自保持消息内容与消费位置，两个解析完成事件（HS 的 `KCommit`）分别对应两次不同的逻辑写入，并满足 `ProcOrigin`，它不再空真；
 - 真实的 nginx 与 HAProxy 满足这个条件，**没有证明**，登记为开放义务 IV-O204-1、IV-O205-1。所以这不是关于真实连接执行两个请求的结论。
 
 没有修改冻结的定义，没有给两份语义添加步骤。新文件是 [`implementations/lifecycle/`](../implementations/lifecycle/) 中的 `NgxReuse.v`、`HapReuse.v`、`ConnHS.v`、`ConnWit.v`。
 
 ## 验收问题
 
-1. **消除了哪些尚未证明的假设？** 一条，有条件：“第二个请求读到的，就是客户端在第一个请求之后写出的那个请求”。它现在由单请求的定理与复用条件推出，不需要另外假设。复用条件本身没有消除，而是从模糊的“两个运行可以相接”缩小为两个状态之间的明确关系。
+1. **消除了哪些尚未证明的假设？** 一条，有条件：第二个请求被接受之后，它的内容与消费位置符合 HF。这由单请求的定理推出，不需要另外假设。它依赖的三项前提没有消除：连续的字节流、复用时保存剩余字节、第二个请求收到足够的输入，见 [四项义务](#four)（IV-F62）。
 2. **哪些新定理可以直接引用？** 见 [引用清单](#cite)。
 3. **到真实程序还剩哪些可信前提？** IV-VI-B 的全部前提，加上 IV-O204-1、IV-O205-1，见 [IV208](#iv208)。
 
@@ -105,7 +105,9 @@ IV-VI-B 只谈连接上的首个请求，`ProcOrigin` 中区分不同提交的�
 3. HS 中有两次提交，区间是 `[0, |q1|)` 与 `[|q1|, |q1|+|q2|)`；
 4. `SFDiscard.ProcOrigin` 成立。两次提交的来源是写入 0 与写入 1（`ConnHS.two_sources`），所以“不同的提交来自不同的写入”在这里有实际内容。
 
-`ConnHS.own_writes` 对任意多次提交成立：只要每个区间恰好是客户端的一次写入，`ProcOrigin` 就成立。
+**写入是逻辑写入（IV-F63）。** `ws = ser q1 :: ser q2 :: later` 是环境给定的划分：客户端的每个请求算一次写入。结论把实现接受的结果与这个划分对应起来，不说明底层的发送调用恰好有两次，也不说明网络怎样分段；实现的读取可以任意切分。
+
+`ConnHS.own_writes` 对任意多次提交成立：只要每个区间恰好是客户端的一次逻辑写入，`ProcOrigin` 就成立。
 
 与 HS 的对应仍要区分强度（IV-F61）：
 
@@ -115,7 +117,7 @@ IV-VI-B 只谈连接上的首个请求，`ProcOrigin` 中区分不同提交的�
 | 从第一个请求完成的状态，HS 能走到第二个完成的状态 | 已证，有条件 | 已证，有条件（`LifeHS.hap_star_at`） |
 | 复用本身在 HS 中没有动作 | 是 `Reuse` 与映射的结果（`ConnHS.reuse_silent`），不是关于 nginx 的结论 | 同左 |
 
-提交仍然指“请求读取完成”，不是应用已处理。结论不涉及应用按什么次序处理两个请求。
+提交（`KCommit`）仍然指“请求读取完成”。应用处理了几次、按什么次序处理，都没有建立。
 
 <a id="iv208"></a>
 ## IV208：跨请求的可信前提
@@ -126,10 +128,24 @@ IV-VI-B 只谈连接上的首个请求，`ProcOrigin` 中区分不同提交的�
 | `HReuse`：HAProxy 的同一关系 | `ConnHS.hap_two`；`HapReuse.next_input` 两条把第二次运行的起始缓冲区取为第一次剩下的，是同一前提 | **没有证明**，IV-O205-1 |
 | 两个请求使用同一组单次调用合同 `Calls` 与配置 | `ConnHS.ngx_two` | 选择。虚拟服务器改变配置的情形不在内 |
 | `ser_ok q1`、`ser_ok q2`；`Short` | 两条客户端定理；后者只有 nginx | 域的限制 |
-| 客户端先写 `ser q1`，再写 `ser q2`，各一次写入 | 同上 | 环境前提 |
+| 客户端先写 `ser q1`，再写 `ser q2`，按请求划分为逻辑写入；实现读到的是这个字节流，次序不变、没有缺失 | 同上 | 环境前提 |
 | `HeadRead`、`QuietOk`、静默的运行、没有 Transfer-Encoding，对两个请求都要求 | `ConnHS.hap_two` | IV-O190-1，暂缓 |
-| HAProxy 的每个请求都已完整收到 | `ConnHS.hap_two` | 域的限制，同 IV-VI-B |
+| HAProxy 的每个请求都已完整收到 | `ConnHS.hap_two`；`ConnHS.hap_two_stream` 中只是两个长度条件 | 域的限制，同 IV-VI-B |
 | 实现已写出第一个响应 | 没有用到，也没有陈述 | 语义无法观察 |
+
+<a id="four"></a>
+### 第二个请求的四项义务（IV-F62）
+
+“第二个请求读到的就是客户端写出的第二个请求”包含四件事，只有最后一件由本轮证明：
+
+| 义务 | nginx | HAProxy |
+| --- | --- | --- |
+| 连接提供连续、完整的字节流 | 前提：`NgxReuse.Two` 的最后一项，写明第二次运行读到的是流中接下来的字节 | 前提：`xs ws = b ++ …` |
+| 复用时保存剩余字节 | 前提：`Reuse`，IV-O204-1 | 前提：`HReuse`，IV-O205-1 |
+| 第二个请求收到足够的输入 | 由“第二个请求被接受”给出 | 前提：`hap_two_stream` 中是长度条件 |
+| 第二次接受的内容与消费位置符合 HF | **已证**（`ConnHS.ngx_two`） | **已证**，另需 `HeadRead`（`ConnHS.hap_two`） |
+
+`ConnHS.hap_two` 把第二次运行的输入直接写成 `ser q2 ++ y2`。`ConnHS.hap_two_stream` 去掉了这个形式：由总输入的连续性、第一个请求的剩余输入与两个长度条件推出它。
 
 `LifeHS` 的单请求定理改由带起点的一般形式推出（`LifeHS.ngx_sim_at`、`LifeHS.hap_star_at`），原有陈述不变。
 
@@ -142,16 +158,31 @@ IV-VI-B 只谈连接上的首个请求，`ProcOrigin` 中区分不同提交的�
 | `SFDiscard.ProcOrigin`、`SFDiscard.ospans` | 能 | 直接用于两次提交 |
 | HF 的读关系与 IV-VI-A 的对应 | 能 | 对第二个请求的字节原样适用 |
 | HS 的响应事件 | 不能对应 | HS 不要求先回答再提交下一个请求，所以没有回答也不影响可达性；实现实际上先响应再解析下一个，这个次序没有陈述 |
-| 保持连接的决定 | 没有接口 | HS 只有连接是否打开，没有“是否允许复用”。nginx 的 `rq_keep` 目前只作为条件出现，没有与 HTTP 的规定比较 |
+| 保持连接的决定 | HF 一侧已有，HS 没有 | `Spec.persistent` 是 RFC 9112 §9.3 对非代理服务器的规定。HS 只有连接是否打开，没有“是否允许复用” |
 
-需要 HF 提供的定义，列给以后的 HF-III-C，本轮不等待：
+**已有定义的范围（IV-F64）。** 本报告的初稿要求 HF 提供“由版本与 Connection 决定连接是否持久的函数”，这是错的：`Spec.persistent` 已经是这个函数。它以次版本号与全部 Connection 字段的选项为输入：有 `close` 则不持久；次版本不小于 1 则持久；否则只有带 `keep-alive` 才持久。它的范围是非代理的服务器，主版本为 1，只看请求。
 
-1. 由版本与 Connection 决定连接是否持久的函数；
-2. 一个消息之后允许继续读取下一个消息的条件，包括响应已完成；
-3. 一段字节流读作**一串**消息的关系，而不只是读出第一个；
-4. 出错之后必须停止处理后续字节的规定。
+nginx 的决定也已经与它比较过（`theories/NgxConn.v`，与本层的 `NgxReuse.v` 无关）：没有 Connection 字段时两者相同（`NgxConn.ngx_keep_no_conn`）；只有一行并含 `close` 时 nginx 关闭（`NgxConn.ngx_keep_close_one`）；先一行 `close`、后一行 `keep-alive` 时 nginx 保持连接，与 §9.6 不符（`NgxConn.ngx_conn_dev_two_lines`）。所以 `rq_keep` 不为 0 **不能**推出 `Spec.persistent`，本轮的定理也不排除这种本应关闭的连接。
 
-有了第 1 项，就可以比较 nginx 的 `rq_keep`；HAProxy 还要先有 `h1_set_cli_conn_mode` 的语义。
+**实现策略与协议义务分开：**
+
+| 内容 | 性质 |
+| --- | --- |
+| nginx 与 HAProxy 先完成响应，再解析下一个请求 | 这两个实现的串行策略，不是协议要求 |
+| 客户端不等响应就发送后面的请求；服务器可以提前读取，安全方法的请求还可以并行处理 | 协议允许（RFC 9112 §9.3.2） |
+| 响应按请求到达的次序发出 | 协议义务（同上） |
+| 收到 `close` 后不再处理后面的请求 | 协议义务（§9.6） |
+
+因此“响应已完成”不是读取下一个消息的条件，HS 允许先提交后回答也符合协议。
+
+向 HF-III-C 提出的增量需求，本轮不等待：
+
+1. `Spec.persistent` 范围之外的部分：代理收到 HTTP/1.0 的 `keep-alive`，以及响应一侧的 `close`；
+2. 收到 `close` 或发出 `close` 之后，后面的字节不得作为请求处理；
+3. 响应次序的约束，不附带串行处理的要求；
+4. 一段字节流读作**一串**消息的关系，包括出错之后怎样停止。
+
+HAProxy 的保持决定要与 `Spec.persistent` 比较，还需要 `h1_set_cli_conn_mode` 的语义。
 
 <a id="iv210"></a>
 ## IV210：适用范围与剩余义务
@@ -179,10 +210,11 @@ IV-VI-B 只谈连接上的首个请求，`ProcOrigin` 中区分不同提交的�
 | HAProxy：第二个请求的输入 | `HapReuse.next_input`、`HapReuse.next_input_quiet` | `IncOk` 等；第二次运行从剩下的缓冲区开始 |
 | 两个请求的内容、位置、两次提交与 `ProcOrigin` | `ConnHS.ngx_two` | `Reuse`、`Calls`、`ser_ok`、`Short` |
 | 同上，HAProxy | `ConnHS.hap_two` | `HReuse`、`HeadRead`、`QuietOk`、`ser_ok`、静默的运行、没有 Transfer-Encoding |
-| 任意多次提交的来源性质 | `ConnHS.own_writes` | 每个区间是一次写入 |
+| 同上，第二次输入的内容由总输入推出 | `ConnHS.hap_two_stream` | 同上，另有两个长度条件 |
+| 任意多次提交的来源性质 | `ConnHS.own_writes` | 每个区间是一次逻辑写入；任意多个请求的执行没有证明 |
 
-引用时必须写明 `Reuse` 或 `HReuse` 没有证明。不能说“已证明 nginx 或 HAProxy 在同一连接上正确处理两个请求”。
+引用时必须写明 `Reuse` 或 `HReuse` 没有证明。建议的表述：在客户端按请求划分逻辑写入、实现满足复用合同且两个请求均被接受的条件下，两个解析完成事件分别对应两次不同的逻辑写入，并满足 `ProcOrigin`。不能说“已证明 nginx 或 HAProxy 在同一连接上正确处理两个请求”。
 
 ## 下一步
 
-建议先补 IV-O204-1：nginx 一侧需要的函数最少，VST 不变式已允许缓冲区偏移不为 0。是否启动由评审决定。保持连接的决定与 HTTP 规定的比较，等 HF-III-C 的定义。
+建议先补 IV-O204-1：nginx 一侧需要的函数最少，VST 不变式已允许缓冲区偏移不为 0。评审后已决定优先 IV-O204-1（IV-VI-D1）。

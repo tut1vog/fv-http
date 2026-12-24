@@ -53,7 +53,7 @@
 - IV191–IV200（IV-VI-B）：一个请求在两份实现语义中的生命周期。nginx 接受时，已收到的字节恰好是头部段、正文与后续字节依次相接（`NgxLife.accept_parts`）；HAProxy 收到的字节或已被请求的某个阶段用掉，或原样留着，改写的范围由等待与撤销的历史给出（`HapLife.owned_history`、`HapLife.past_content`）。解析完成、交给处理程序、读完与返回是不同的步骤，各有见证。以“请求读取完成”为提交时，连接上首个被接受的请求在 HS 中是一次提交，区间就是客户端写出的请求（`LifeHS.ngx_client`；`LifeHS.hap_client` 以 `HeadRead` 为前提）；这不涉及应用的处理，也不推广到多个请求。放弃字节、响应与关闭在两份语义中都没有事件，无法观察；没有提交的字节不能当作被放弃
 
 <!-- entry results-proved 1437 -->
-- IV201–IV210（IV-VI-C）：同一连接上的两个请求，有条件。如果实现复用连接时，后一个状态是全新的请求加上前一个请求剩下的字节（`NgxReuse.Reuse`、`HapReuse.HReuse`，**没有对真实程序证明**），那么两个请求都保持客户端写出的内容与消费位置，在 HS 中是两次提交，分别来自两次写入，`ProcOrigin` 成立且不是空真（`ConnHS.ngx_two`、`ConnHS.hap_two`）。有两个请求的具体运行。响应与次序没有陈述
+- IV201–IV210（IV-VI-C）：同一连接上的两个请求，有条件。如果实现复用连接时，后一个状态是全新的请求加上前一个请求剩下的字节（`NgxReuse.Reuse`、`HapReuse.HReuse`，**没有对真实程序证明**），并且客户端按请求划分逻辑写入、两个请求都被接受，那么两个请求都保持客户端写出的内容与消费位置，两个解析完成事件分别对应两次不同的逻辑写入，`ProcOrigin` 成立且不是空真（`ConnHS.ngx_two`、`ConnHS.hap_two`）。有两个请求的具体运行。响应、次序与应用的处理没有陈述
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -119,7 +119,7 @@
 | 具体实现验证 IV-VI-B（IV191–IV200） | 完成：请求处理与连接生命周期。事件审计、归属与守恒、到 HS 与 `SFDiscard` 的条件性对应、见证。跳过字节的读取（MI-4）、响应与关闭在现有语义中无法表达，登记为 UNSUPPORTED，没有添加事件。S1、第三方实现与 IV-O190-1 暂缓 | [`iv-vi-b.md`](iv-vi-b.md) |
 
 <!-- entry roadmap-done 2047 -->
-| 具体实现验证 IV-VI-C（IV201–IV210） | 完成：连接复用的审计，两个请求的条件性定理与见证。复用本身没有合同，缺失内容按函数列出，登记为开放义务 IV-O204-1（nginx）、IV-O205-1（HAProxy）；需要 HF 提供的持久连接定义另列清单 | [`iv-vi-c.md`](iv-vi-c.md) |
+| 具体实现验证 IV-VI-C（IV201–IV210） | 完成：连接复用的审计，两个请求的条件性定理与见证。复用本身没有合同，缺失内容按函数列出，登记为开放义务 IV-O204-1（nginx）、IV-O205-1（HAProxy）；`Spec.persistent` 已有的范围与向 HF 提出的增量需求另列 | [`iv-vi-c.md`](iv-vi-c.md) |
 
 <!-- entry roadmap-coverage 2580 -->
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：接口审计已完成；C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5，按需要重新打开；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md)、[`iv-iv.md`](iv-iv.md) |
@@ -666,5 +666,5 @@
 | `ConnHS.own_writes`、`ConnHS.two_sources` | 每个提交区间恰好是一次写入时 `ProcOrigin` 成立；两次提交的来源不同 | 写入不为空 |
 | `ConnHS.reuse_silent` | 复用在 HS 中没有动作 | `Reuse`；映射的结果 |
 | `ConnHS.ngx_two` | 两个请求的内容、消费位置、两次提交与 `ProcOrigin` | `Reuse`、`Calls`；`ser_ok`；输入短于约 2^63 字节 |
-| `ConnHS.hap_two` | HAProxy 的对应结论 | `HReuse`、`HeadRead`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding |
+| `ConnHS.hap_two`、`ConnHS.hap_two_stream` | HAProxy 的对应结论；后者由总输入推出第二次输入的内容 | `HReuse`、`HeadRead`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding；两个请求都完整收到 |
 | `ConnWit.two_requests`、`ConnWit.kept_unfinished` | 前提同时成立的两个请求；决定保持但没有下一个请求的运行 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
