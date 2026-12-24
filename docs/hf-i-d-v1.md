@@ -112,7 +112,7 @@ Accept-Ranges 不是 `RangeAsk` 与 `Learns` 的参数：收没收到它，客�
 | --- | --- |
 | `relay_asks`、`relay_safe` | 源服务器被要求做的事就是客户端要求的；安全请求经过代理仍然安全 |
 | `relay_sees` | 客户端看到源服务器的最终响应：状态、正文，以及所有端到端字段 |
-| `relay_interim` | 客户端看到源服务器的全部 1xx，前提见定理 |
+| `relay_interim` | HTTP/1.1 客户端收到的 1xx 与源服务器发出的一样多（代理没有自己要求 100 时）；HTTP/1.0 客户端只收到最终响应 |
 | `relay_nonempty` | 代理能转发的请求都能完成这一往返，各方遵守全部 SHOULD |
 
 `relay_nonempty` 的前提：代理的名字是一个 token；对读到的请求，`relay_req` 有结果；源服务器有一个能写成 HTTP/1.1 的回答，它不是 426，也没有在 Connection 里点名 Allow、WWW-Authenticate、Proxy-Authenticate。`direct_nonempty` 只要求源服务器有能写成 HTTP/1.1 的回答。
