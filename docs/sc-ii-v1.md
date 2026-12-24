@@ -2,9 +2,11 @@
 
 SC-II 接着 SC-I（`docs/sc-i-v1.md`，#608）。按评审意见，本轮最高优先级是 SC14、SC15、SC19，核心问题是：SC-I 在一般 PAIR 系统空间上证明的互不蕴含（`SCPair.sdpair_sd10_incomparable`），在 TD-Σ 成员实际可构造的系统子域上是否仍然成立。
 
-新增 Rocq 文件是 `theories/SCCount.v`（25 条）与 `theories/SCSub.v`（34 条）。SC 的五个文件合计 <!-- sc-count: SCCount SCHS SCL2 SCPair SCSub = 145 -->145 条定理、引理与推论，全部闭合，不含公理（`scripts/check-sc.sh`）。SD 1.0、Profile、HS 的协议执行域、TD 的机制等级都没有修改；没有新增历史案例；没有研究最小性与可判定性。SC-O1、SC-O4、SC-O5 继续暂缓；SC-O3a 由 TD 完成，本轮不重复。
+新增 Rocq 文件是 `theories/SCCount.v`（25 条）与 `theories/SCSub.v`（34 条）。SC 的五个文件合计 145 条定理、引理与推论，全部闭合，不含公理（`scripts/check-sc.sh`）。SD 1.0、Profile、HS 的协议执行域、TD 的机制等级都没有修改；没有新增历史案例；没有研究最小性与可判定性。SC-O1、SC-O4、SC-O5 继续暂缓；SC-O3a 由 TD 完成，本轮不重复。
 
 **基线（SC11）。** main 6e9c8db，其中已有 #605（`TSL2B`：`CompStream.mstream`、`Excess`、`Exact`、`excess_refutes`）、#608（SC-I）与 #609（TD-L2-II-C，HO-1–HO-6 的出处）。SC-I 的观察映射 π（`HSDomain.pi`，字节串形式 `SCHS.hobs`）不变。本轮把 #605 的读方抽象与 π 接在一起的只有两条等式：`ReqFwd.be_stream_mstream`（#605 之前已有）与 `SCCount.rends_mstream_length`（本轮）。
+
+**后续（SC-III，`docs/sc-iii-v1.md`）。** 本文记录 SC-II 结束时的状态。其中标为未定的合规 MDEV 逆向蕴含（SC-O8）与 SC-O9 已由 SC-III 解决，HO-6 的读方限制已去掉。
 
 ## 0. 结论
 
