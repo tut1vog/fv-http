@@ -132,7 +132,7 @@ HF-II-B 转来的条目：
 
 | 问题 | 归属 |
 | --- | --- |
-| 内容协商与 Vary（§12） | HF-II |
+| 内容协商与 Vary（§12） | 见 [HF-II-E](hf-ii-e-v1.md) |
 | 认证（§11）、其余请求与响应字段（§10） | 见 [HF-II-D](hf-ii-d-v1.md) |
 | chunked、流式响应与 trailer 的组合 | HF-III |
 | 存储的响应、验证与部分缓存 | HF-IV |

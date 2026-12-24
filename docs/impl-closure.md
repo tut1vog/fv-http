@@ -413,7 +413,7 @@ CPJ09 的 `callers_run_c_req` 把三段调用方运行各自从自己的起点�
 | `line_inv_init` 的字段条件 | M | 由 `create_request`/`wait_request_handler` 建立，这两个函数没有合同（CL） |
 | 缓冲区之间与调用之间的读取 | M | `BCont`：`do_read`/`recv` 只往缓冲区末尾追加或换新缓冲区（T10） |
 | 请求体第一次调用 | M | chunked 的 `q = CStart`、`size = 0`，定长的 `rb->rest = content_length_n`（`read_client_request_body` 的初始化，CL） |
-| 流水线中的后续请求 | M | `p0 > 0` 时 `line_inv` 成立，但没有接到 `c_req` 在偏移 0 上的判定（需要整体移位） |
+| 流水线中的后续请求 | M | `p0 > 0` 时 `line_inv` 成立，但没有接到 `c_req` 在偏移 0 上的判定（需要整体移位）。IV-VI-D1 在调用者语义 `CStep` 上证明了这个移位（`NgxEntry.entry_refines`），见 [`iv-vi-d1.md`](iv-vi-d1.md)；到达该状态仍是 M |
 | 字节流 | 定义 + M | `c_req` 的输入定义为调用方读到的字节；「这就是客户端在连接上发送的字节」仍是 T10 |
 | 被调方合同重述、分派与 unique、出错出口、HTTP/0.9、配置、容量、fv-nginx 工具链 | 不变 | 同 CPJ10 |
 

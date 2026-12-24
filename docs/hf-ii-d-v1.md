@@ -4,7 +4,7 @@ HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-D 覆�
 
 认证建立在已有的抽象应用、代理转发、重定向与恢复关系之上，没有另立一套消息语义。具体的认证算法、凭据真伪与验证结果是外部契约；HTTP 层规定的是字段、角色、状态码和消息处理。
 
-新增四个 Rocq 文件，共 213 条结论；`HFRegress` 增加一条。HF 全部文件<!-- hf-count: HFAccess HFAddress HFAgent HFAuth HFAuthority HFCheck HFClient HFConditional HFContext HFExact HFExchange HFField HFGenerate HFMedia HFMessage HFMethod HFMultipart HFOrigin HFPartial HFPercent HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVersion HFVia = 1336 -->共 1336 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
+新增四个 Rocq 文件，共 213 条结论；`HFRegress` 增加一条。HF 全部文件（本阶段结束时）共 1336 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -187,7 +187,7 @@ HF-II-B 转来的条目：
 
 | 问题 | 归属 |
 | --- | --- |
-| 内容协商与 Vary（§12） | HF-II |
+| 内容协商与 Vary（§12） | 见 [HF-II-E](hf-ii-e-v1.md) |
 | 100 与正文的先后、等待、流式转发、提前回答后关闭连接、chunked 与 trailer 的组合 | HF-III |
 | 407 接入经代理的完整往返 | HF 最终组合前 |
 | 认证与共享缓存（RFC 9111 §3.5） | HF-IV |

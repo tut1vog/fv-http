@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # HF (HTTP Formalization) branch, docs/hf-i-a-v1.md, hf-i-b-v1.md, hf-i-c-v1.md,
 # hf-i-d-v1.md, hf-ii-a-v1.md, hf-ii-b-v1.md, hf-ii-c-v1.md,
-# hf-ii-d-v1.md:
+# hf-ii-d-v1.md, hf-ii-e-v1.md, hf-iii-a-v1.md:
 # - every Theorem, Lemma, Corollary and Example in theories/HF*.v is closed
 #   under the global context (no Admitted, no axioms);
 # - the whole import closure of the HF files is the RFC layer: no security

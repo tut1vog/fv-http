@@ -206,6 +206,18 @@
 | `theories/HFAccess.v` | HF77–HF80：受保护的应用 `guarded`、`Challenged` 与认证入口 `AuthExchange`，客户端的回应 `Answered`，凭据的去向 `SentAuth`，代理 `ProxyStep`，两轮往返 `auth_direct`、`auth_relay` |
 | `theories/HFRequestFields.v` | HF71–HF73：Expect 与 100-continue `HeadAct`、From、Referer `RefererOk`、User-Agent、TE，一个请求上的全部义务 `RequestContext` |
 | `theories/HFResponseFields.v` | HF74、HF75：Allow `AllowTrue`、Location、Retry-After、Server，一个响应上的全部义务 `ResponseContext` |
+| `theories/HFAccept.v` | HF82–HF87：权重与优先级 `Rated`，Accept、Accept-Charset、Accept-Encoding、Accept-Language 的文字、唯一读法与有效权重，语言匹配方案 `scheme_of_ranges`（[`hf-ii-e-v1.md`](hf-ii-e-v1.md)） |
+| `theories/HFLookup.v` | HF87：RFC 4647 的 Lookup：`truncations`、关系 `Looks` 与参考算法 `look`，按权重得出的优先列表 `Priority`，用它排序的服务器 `choose_lookup` |
+| `theories/HFVary.v` | HF88：字段何时一致 `field_eq`，选择的依据 `Basis`、`SelectedBy`，匹配 `Matches`，Vary 的义务 `VarySent`，交给缓存的结论 `vary_reuse` |
+| `theories/HFNegotiate.v` | HF81、HF89：偏好 `wishes`、合用 `MayFit` 与 `MustFit`、一次协商的裁决 `judge`、协商关系 `Negotiates` 与参考算法 `choose` |
+| `theories/HFNegotiated.v` | HF81、HF89、HF90：协商服务器 `negotiated` 与入口 `NegExchange`、往返 `negotiated_trip`、`trip_exists`，响应式协商 `reactive_trip`，415 `Refuses415` |
+| `theories/HFOctets.v` | HF91、HF93、HF95、HF97、HF98：一条消息占用的字节 `ReqOctets`、`RspOctets`、`ByClose`，分帧决策 `req_kind`、`rsp_kind`（[`hf-iii-a-v1.md`](hf-iii-a-v1.md)） |
+| `theories/HFWaits.v` | HF95、HF96：chunked 正文何时不必再等 `ChunksOver` |
+| `theories/HFServerRead.v` | HF92–HF94、HF96、HF97：连接方向的状态 `ending`，服务器的判断 `ServerSays` 与之后的连接 `ServerThen`，400 的义务 `Only400` |
+| `theories/HFClientRead.v` | HF92–HF94、HF96、HF98：客户端的判断 `ClientSays`、之后的连接 `ClientThen`、报告 `ClientTells` |
+| `theories/HFAssoc.v` | HF99：响应与请求的关联 `Answers`、`owner_spec`，无主的数据 `Unowned` |
+| `theories/HFDuplex.v` | HF96、HF100：双向单次交换 `Trip`，响应的任意严格写法 `Wrote`，响应来源 `trip_source`，连接复用 `trip_reuse`、`trip_must_close`，存在性 `trip_exists`、`trip_full`、`trip_completes`，合规交换 `Compliant` 与 `direct_compliant` |
+| `theories/HFDuplexEx.v` | HF91–HF100、HF-R1：具体字节上的回归用例 |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |
@@ -748,6 +760,10 @@
 | `docs/iv-v-b.md` | IV-V-B 报告：nginx 写方语义 S0，组装、发送尝试与实际写出的区分，连接前提 MI3-P1，证据分级与引用清单 |
 | `docs/iv-vi-a.md` | IV-VI-A 报告：nginx 与 HAProxy 的单请求消息符合 HF，映射、总定理、方向、见证、剩余前提与引用清单 |
 | `implementations/conformance/`、`scripts/check-iv-hf.sh` | IV181–IV190：实现语义与 HF 之间的单独一层。`NgxHF`、`HapHF` 是映射与定理，`NgxHFWitness`、`HapHFWitness` 是见证；脚本检查公理、没有别的文件加载这一层、nginx 的陈述不提参考解析器 |
+| `docs/iv-vi-b.md` | IV-VI-B 报告：请求处理与连接生命周期，事件审计、字节归属、MI-4 的表达范围、与 `SFDiscard` 的条件性对应、见证与引用清单 |
+| `docs/iv-vi-c.md` | IV-VI-C 报告：同一连接上的两个请求，复用条件与缺失的合同、内容与来源的条件性定理、见证与引用清单 |
+| `docs/iv-vi-d1.md` | IV-VI-D1 报告：nginx 后续请求的入口，非零缓冲区偏移的精化、字段审计、剩余合同与成本 |
+| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV220：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`LifeHS`、`ConnHS` 映射到 HS 与 `SFDiscard`，`LifeWit`、`ConnWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
