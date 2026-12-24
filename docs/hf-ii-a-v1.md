@@ -2,7 +2,7 @@
 
 HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-A 覆盖 RFC 9110 §4 与 §7 的其余内容：一个 URI 标识什么，一个请求针对哪个资源，谁有权为它回答，请求经过哪些中间组件到达那里。
 
-新增九个 Rocq 文件，共 285 条结论；`HFRegress` 增加两条。HF 全部文件<!-- hf-count: HFAddress HFAgent HFAuthority HFCheck HFClient HFConditional HFContext HFExchange HFMethod HFOrigin HFPartial HFPercent HFProcessing HFProxy HFReceive HFRegress HFRelay HFResource HFRole HFRouted HFStatus HFTarget HFTargetUri HFTrip HFTurn HFUri HFVia = 801 -->共 801 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
+新增九个 Rocq 文件，共 285 条结论；`HFRegress` 增加两条。HF 全部文件共 801 条（本阶段结束时），全部闭合、不含公理（`scripts/check-hf.sh`）。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |

@@ -8,7 +8,7 @@
     in [Conditional.http_date] and [Origin.imf_render]. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec SenderRules HFUri HFResource HFVia.
+From FvHttp Require Import Bytes Abnf Grammar Spec SenderRules HFContext HFUri HFResource HFVia.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 
@@ -274,6 +274,33 @@ Proof.
   intros S T. rewrite (recv_iff COMMA E S eq_refl eq_refl l w T). unfold list_elems, pieces. cbn [flat_map]. rewrite app_nil_r, qsplit_comma. tauto.
 Qed.
 
+(** *** White space (§5.6.3)
+
+    A sender SHOULD write optional white space as one space or leave it
+    out, and required white space as one space. *)
+Inductive Tight : list bytes -> bytes -> Prop :=
+| TG_nil : Tight [] []
+| TG_elem o e l w : o = [] \/ o = [SP] -> Tight l w -> Tight (e :: l) (COMMA :: o ++ e ++ w).
+Definition Tidy (l : list bytes) (w : bytes) : Prop := match l with [] => w = [] | e :: r => exists u, w = e ++ u /\ Tight r u end.
+Definition SendList (lv : level) (E : bytes -> Prop) (l : list bytes) (w : bytes) : Prop := Send COMMA E l w /\ (lv = Should -> Tidy l w).
+Theorem join_tidy (E : bytes -> Prop) l : Forall E l -> SendList Should E l (join_list l).
+Proof.
+  intros F. split; [apply join_sends; exact F|]. intros _. destruct l as [|e l]; [reflexivity|]. clear F. revert e. induction l as [|a l IH]; intros e.
+  - exists []. split; [symmetry; apply app_nil_r|constructor].
+  - destruct (IH a) as (u & W & T). exists (COMMA :: [SP] ++ a ++ u). split; [change (join_list (e :: a :: l)) with (e ++ COMMA :: SP :: join_list (a :: l)); rewrite W; reflexivity|constructor; auto].
+Qed.
+Lemma tail_all E l w : Tail COMMA E l w -> Forall E l.
+Proof. induction 1; auto. Qed.
+(** And a recipient may write any list that way before it uses it or passes
+    it on: the members are the same. *)
+Theorem respaced (E : bytes -> Prop) l w : (forall e, E e -> Solid COMMA e) -> Recv COMMA E l w -> SendList Should E l (join_list l) /\ list_elems [join_list l] = l /\ list_elems [w] = l.
+Proof.
+  intros SO R. assert (F : Forall E l) by (destruct R as [l w T|e l w H T]; [|constructor; [exact H|]]; exact (tail_all _ _ _ T)).
+  assert (G : forall w', Recv COMMA E l w' -> list_elems [w'] = l).
+  { intros w' R'. pose proof (recv_reads COMMA E SO eq_refl eq_refl l w' R') as P. unfold list_elems. cbn [flat_map]. rewrite app_nil_r, qsplit_comma. exact P. }
+  split; [exact (join_tidy E l F)|]. split; [apply G, send_recv, join_sends, F|exact (G w R)].
+Qed.
+
 (** ** Parameters (§5.6.6)
 
       parameters = *( OWS ";" OWS [ parameter ] )
@@ -318,6 +345,27 @@ Theorem params_read l w : Params l w -> read_params w = l.
 Proof.
   intros (ps & F & T). unfold read_params. rewrite (recv_reads SEMI _ (fun p H => match H with ex_intro _ n (ex_intro _ v P) => solid_param n v p P end) eq_refl eq_refl ps w (R_none _ _ _ _ T)).
   clear T. induction F as [|[n v] p l ps P _ IH]; [reflexivity|]. cbn [map]. rewrite (param_reads _ _ _ P), IH. reflexivity.
+Qed.
+
+(** *** Bad white space (§5.6.3)
+
+    Where a grammar has BWS around the "=" (auth-param, §11.2, and
+    transfer-parameter, RFC 9112 §7) a recipient takes it out; what a
+    sender writes is a [Param], with none. *)
+Definition BadParam (n v w : bytes) : Prop := matches token n /\ exists o1 o2 x, Blank o1 /\ Blank o2 /\ PValue v x /\ w = n ++ o1 ++ EQ :: o2 ++ x.
+Definition read_bad_param (p : bytes) : bytes * bytes := match split_first EQ p with Some (n, x) => (trim n, read_value (trim x)) | None => (trim p, []) end.
+Lemma trim_between e o1 o2 : Solid SEMI e -> Blank o1 -> Blank o2 -> trim (o1 ++ e ++ o2) = e.
+Proof. apply trim_solid. Qed.
+Theorem bad_white_space n v w : BadParam n v w -> read_bad_param w = (n, v) /\ exists w', Param n v w' /\ read_bad_param w' = (n, v).
+Proof.
+  assert (R : forall w, BadParam n v w -> read_bad_param w = (n, v)).
+  { intros u (N & o1 & o2 & x & B1 & B2 & V & ->). unfold read_bad_param. rewrite app_assoc, split_first_app.
+    - assert (SX : Solid SEMI x) by (destruct V as [[M _]|Q]; [apply solid_token; exact M|exact (solid_quoted SEMI v x eq_refl Q)]).
+      pose proof (trim_between n [] o1 (proj2 (solid_token n N)) (Forall_nil _) B1) as T1. pose proof (trim_between x o2 [] SX B2 (Forall_nil _)) as T2.
+      cbn [List.app] in T1. rewrite app_nil_r in T2. rewrite T1, T2, (pvalue_reads _ _ V). reflexivity.
+    - intros I. apply in_app_iff in I as [I|I]; [exact (no_char EQ token n ltac:(vm_compute; reflexivity) N I)|]. unfold Blank in B1. rewrite Forall_forall in B1. discriminate (B1 _ I). }
+  intros H. split; [exact (R w H)|]. destruct H as (N & o1 & o2 & x & _ & _ & V & _). exists (n ++ EQ :: x). split; [split; [exact N|exists x; auto]|].
+  apply R. split; [exact N|]. exists [], [], x. repeat split; [constructor|constructor|exact V].
 Qed.
 
 (** ** The examples of the RFC *)

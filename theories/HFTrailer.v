@@ -74,13 +74,16 @@ Theorem trailer_gen_ok d nd hd tr : forallb (fun f => name_ok (fst f)) tr = true
   (forall f, In f tr -> nd (key f) = false) -> TrailerGen Should d true nd (hd ++ [announce tr]) tr.
 Proof. intros N P L U. constructor; auto. intros _. exact (announced hd tr N). Qed.
 
-(** With the definitions of RFC 9110 only ETag may be there, and
-    Authentication-Info where the scheme allows it; none of the fields a
+(** With the definitions of RFC 9110 only ETag and Accept-Ranges may be
+    there, and Authentication-Info and Proxy-Authentication-Info where the
+    scheme allows it; none of the fields a
     recipient needs before the content, nor one it does not know. *)
-Theorem std_permitted au n : permitted (std au) n = true -> n = B "etag" \/ (au = true /\ n = B "authentication-info").
+Theorem std_permitted au n : permitted (std au) n = true -> In n [B "etag"; B "accept-ranges"] \/ (au = true /\ In n [B "authentication-info"; B "proxy-authentication-info"]).
 Proof.
-  unfold permitted, std. destruct (mem n std_lists); [cbn [d_trailer]; intros H; apply andb_true_iff in H as [A E]; apply bytes_eqb_eq in E; auto|].
-  destruct (mem n std_single); [cbn [d_trailer]; intros H; apply bytes_eqb_eq in H; auto|]. destruct (bytes_eqb n _); discriminate.
+  unfold permitted, std, auth_info. destruct (mem n std_lists).
+  - cbn [d_trailer]. intros H. apply orb_true_iff in H as [H|H]; [apply bytes_eqb_eq in H; subst; left; right; left; reflexivity|].
+    apply andb_true_iff in H as [A H]. right. split; [exact A|]. apply orb_true_iff in H as [H|H]; apply bytes_eqb_eq in H; subst; [left|right; left]; reflexivity.
+  - destruct (mem n std_single); [cbn [d_trailer]; intros H; apply bytes_eqb_eq in H; subst; left; left; reflexivity|]. destruct (bytes_eqb n _); discriminate.
 Qed.
 Definition early_names : list bytes :=
   [s_content_length; s_transfer_encoding; s_host; s_authorization; s_proxy_authorization; s_connection; s_max_forwards; s_te_n; s_expect; s_cache_control; s_range;

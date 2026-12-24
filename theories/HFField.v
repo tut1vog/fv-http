@@ -44,10 +44,12 @@ Definition std_single : list bytes :=
   [B "age"; B "authorization"; B "content-length"; B "content-location"; B "content-range"; B "content-type"; B "date"; B "etag"; B "expires"; B "from"; B "host";
    B "if-modified-since"; B "if-range"; B "if-unmodified-since"; B "last-modified"; B "location"; B "max-forwards"; B "proxy-authorization"; B "range"; B "referer";
    B "retry-after"; B "server"; B "user-agent"].
-(** ETag may be sent in trailers (§8.8.3), and Authentication-Info when the
-    authentication scheme allows it (§11.6.3): [au]. *)
+(** ETag (§8.8.3) and Accept-Ranges (§14.3) may be sent in trailers, and
+    Authentication-Info and Proxy-Authentication-Info when the
+    authentication scheme allows it (§11.6.3, §11.7.3): [au]. *)
+Definition auth_info (n : bytes) : bool := bytes_eqb n (B "authentication-info") || bytes_eqb n (B "proxy-authentication-info").
 Definition std (au : bool) : defs := fun n =>
-  if mem n std_lists then Some (mkDef KList (au && bytes_eqb n (B "authentication-info")) false)
+  if mem n std_lists then Some (mkDef KList (bytes_eqb n (B "accept-ranges") || (au && auth_info n)) false)
   else if mem n std_single then Some (mkDef KSingle (bytes_eqb n (B "etag")) false)
   else if bytes_eqb n (B "set-cookie") then Some (mkDef KLines false false)
   else None.
@@ -292,3 +294,44 @@ Proof. intros S D n I. exact (drops_keep _ _ _ _ D n (S n I)). Qed.
 (** §4.1: a URI of 8000 octets SHOULD be handled, by senders too.  This is
     asked of an implementation, not of a message. *)
 Definition UriSupport (lv : level) (lm : limits) : Prop := lv = Should -> 8 * 1000 <= lm_uri lm.
+
+(** ** URIs in fields (§4.2.4)
+
+    The fields of RFC 9110 that hold a URI reference.  A sender writes no
+    userinfo in an http or https one; a reference that takes its scheme
+    from the context counts too. *)
+Definition uri_fields : list bytes := [B "content-location"; B "location"; B "referer"].
+Definition ref_clean (v : bytes) : bool :=
+  let u := parse_ref v in
+  match u_sch u with Some s => match scheme_of s with Some _ => false | None => true end | None => false end ||
+  match u_auth u with Some a => match a_user (parse_auth a) with None => true | Some _ => false end | None => true end.
+Definition CleanRefs (fs : list field) : Prop := forall n v, In n uri_fields -> In v (field_values n fs) -> ref_clean v = true.
+(** Any URI that may be sent as a target may be sent in a field, and a
+    reference with no authority always. *)
+Theorem clean_uri u : HttpUri false u -> ref_clean (print_ref u) = true.
+Proof.
+  intros H. unfold ref_clean. rewrite (parse_print u (http_uwf _ _ H)). destruct (hu_auth _ _ H) as (a & A & _ & _ & U). rewrite A, (U eq_refl). apply orb_true_r.
+Qed.
+Example clean_refs : map ref_clean [B "/a@b"; B "?x"; B "http://h/a"; B "ftp://u@h/"; B "http://u:p@h/"; B "HTTPS://u@h/"; B "//u@h/a"] = [true; true; true; true; false; false; false].
+Proof. vm_compute. reflexivity. Qed.
+
+(** ** Connection options (§7.6.1)
+
+    An option names a field for this connection; never one that is for
+    every recipient of the content. *)
+Definition content_wide : list bytes :=
+  [B "age"; s_cache_control; B "content-encoding"; B "content-language"; B "content-location"; B "content-range"; s_content_type; s_date; B "etag"; B "expires";
+   B "last-modified"; B "pragma"; B "vary"].
+Definition OptScope (fs : list field) : Prop := forall o, In o (conn_options fs) -> ~ In o content_wide.
+(** A proxy whose own options are none of these keeps the rule, whatever
+    it received. *)
+Theorem relay_scope lv px remade fs fs' : HopOk lv px remade fs fs' -> forallb (fun n => negb (px_own px n)) content_wide = true -> OptScope fs'.
+Proof.
+  intros (H & _) F o I J. rewrite forallb_forall in F. specialize (F o J). rewrite (H o I) in F. discriminate F.
+Qed.
+Example opt_scope : OptScope [(B "Connection", B "close, X-Hop")] /\ ~ OptScope [(B "Connection", B "Cache-Control")].
+Proof.
+  split.
+  - intros o I J. vm_compute in I, J. repeat (destruct I as [<-|I]; [repeat (destruct J as [J|J]; [discriminate J|]); exact J|]). exact I.
+  - intros H. apply (H s_cache_control); vm_compute; auto.
+Qed.
