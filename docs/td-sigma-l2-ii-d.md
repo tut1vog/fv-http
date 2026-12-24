@@ -1,0 +1,204 @@
+# TD-L2-II-D：TD-Σ L2 候选冻结说明（TDL2-41–TDL2-50）
+
+按 #605、#609 交叉评审的安排，本轮给出第一份可以冻结的 TD-Σ 候选说明，尽量不新增理论。允许 UNDERDETERMINED，不强行实例化；不追求研究者自由度为零，只要求选择透明、可审查、与结果无关；允许冻结一个有限但定义清楚的候选。HO-1–HO-6 归 SC，不阻塞 TD；冻结后的独立泛化评价归 JD/EB。
+
+登记在 [`evidence/td-sigma/l2-ii-d.json`](../evidence/td-sigma/l2-ii-d.json)，由 `make check-td-sigma` 检查。新定理只有一条：[`theories/TSL2D.v`](../theories/TSL2D.v) 的 `TSL2D.l22_profiles`，没有公理。
+
+**结论。** 候选 TD-Σ-L2-C1 由 9 个候选定义、13 个参数、IR-1–IR-7 与 PR-1–PR-6 组成。按冻结规则重新检查四项：L2-2、L2-3 可以实例化，L2-1（缺组件）与 L2-4（只有固定见证）是 UNDERDETERMINED。开发集 20 个选择点，研究者 10，直接事实 0，假设 2，推出 2，默认 6；冻结规则下 17 个选择点，研究者 4，直接事实 1，假设 3，推出 1，默认 8，另有 4 个元素不能确定。由假设确定的 3 个可以重复，但不独立于来源。冻结判断：**YES**，阻塞集合为空。建议在交叉评审后把 TD-Σ-L2-C1 作为有限候选冻结：冻结的是目录、参数空间、规则与原则，不是四项的结论。冻结后的泛化评价由 JD/EB 做；评价应把 UNDERDETERMINED 当作一个结果计入，不当作失败或排除。
+
+## 任务
+
+| 编号 | 工作 | 状态 | 登记 |
+|---|---|---|---|
+| TDL2-41 | 完成 F14–F17 | DONE | fixes；l2-ii-c 的 decided_by、scope、freeze、IR-7 |
+| TDL2-42 | 整理候选组件模型目录，写明适用域与证据等级 | DONE | catalog |
+| TDL2-43 | 区分进入候选理论的定义与历史案例的固定见证 | DONE | catalog 的 status、witnesses |
+| TDL2-44 | 冻结允许的参数空间，写明默认值的依据 | DONE | parameters |
+| TDL2-45 | 制定材料不足、证据冲突与多个模型适用时的判断原则 | DONE | principles、outcomes、missing_kinds |
+| TDL2-46 | 区分开发阶段与冻结评价阶段的参数调整权限 | DONE | permissions |
+| TDL2-47 | 用冻结规则重新检查四项登记的一致性 | DONE | recheck |
+| TDL2-48 | 重新统计研究者自由度，区分历史假设与独立事实 | DONE | freedom |
+| TDL2-49 | 提交 TD-Σ L2 候选冻结说明草案 | DONE | spec |
+| TDL2-50 | 给出冻结建议与未解决问题，等待交叉评审 | DONE | freeze、open_issues、handoff |
+
+## 1. 评审修改 F14–F17（TDL2-41）
+
+- **F14**（HIGH，l2-ii-c decided_by、retrospective、freedom）：decided_by 分为 FACT、HYPOTHESIS、DERIVED、DEFAULT、RESEARCHER、CONSTRAINT。L2-1 IR-2（FA-1b）与 L2-3 IR-2（FA3-1a）改为 HYPOTHESIS，两项写方推出的数量改为 DERIVED；freedom 另计 repeatable 与 independent，由假设确定的参数计入前者、不计入后者。重新统计：20 个选择点，研究者 10，直接事实 0，假设 2，推出 2，默认 6。
+- **F15**（HIGH，l2-ii-c boundary、scope、explanation；检查器）：范围只由边界规则决定。范围内允许已解释、部分解释（登记理由）、未覆盖（登记理由），范围外为 OUT。GENERAL_FORM 不再是范围外的类别：L2-4 P3 改为范围内未覆盖并登记理由，L2-3 P3（重述）登记理由。
+- **F16**（HIGH，l2-ii-c freeze；检查器 freeze_check）：每个条件有角色 REQUIRED 或 ADVISORY（FZ-2 为 ADVISORY）。检查器由角色与状态算出阻塞集合，要求登记的 blocking 与之相等；YES 当且仅当阻塞集合为空；保留 F13 的检查（不能为空、不能缺编号、不能重复）。
+- **F17**（MEDIUM，l2-ii-c IR-7 的 phases、phase；permissions）：IR-7 分为开发阶段与冻结评价阶段：冻结阶段禁止修改模型定义与默认规则；看到目标结果后重新选择参数不计入独立泛化；按预登记规则实例化与预登记的完整对照两阶段都允许。四项登记是开发集，不追溯降级。
+
+F14–F17 改在 [`td-sigma-l2-ii-c.md`](td-sigma-l2-ii-c.md) 与它的登记里；检查器的冻结判断（`freeze_check`）由 TD-L2-II-C 与本轮共用。
+
+## 2. 候选组件模型目录（TDL2-42、TDL2-43）
+
+证据等级：`CONTRACT`（模型写出的字节经外部合同接到实现代码（v0.6 的 CX-1））；`SPEC`（按 RFC 9112 的规则定义（Exec.spec 与 Profile））；`MODEL`（按文档与公开描述写的有参数模型，没有接到代码）；`WITNESS`（为一个历史现象写出的固定对象，不是一般模型）。
+
+| 编号 | 定义 | 角色 | 状态 | 证据 | 适用域 | 输入 | 输出 | 参数 |
+|---|---|---|---|---|---|---|---|---|
+| CM-W1 | `Pair.ngx_fwd` | `WRITER` | `CANDIDATE` | `CONTRACT` | nginx 作为 HTTP/1.1 前端的 proxy_pass 转发：替换 Host、去掉隐藏字段、内容按 Content-Length 重新分帧，或在不缓冲时按块转发 | NgxReq.ngx_req 读出的方法、目标、字段、是否分块与内容 | ReqFwd.qwrite | `PA-W1a`、`PA-W1b`、`PA-W1c` |
+| CM-W2 | `H2Stream.front_progressive` | `WRITER` | `CANDIDATE` | `MODEL` | 一般的 HTTP/2 到 HTTP/1.1 逐步转发转换器（不针对具体产品） | HTTP/2 消息的字段、数据与尾部字段 | 字节串与事后发现的不合法标志 | `PA-W2a`、`PA-W2b`、`PA-W2c` |
+| CM-W3 | `NgxNgx.uri_write` | `WRITER` | `WITNESS` | `WITNESS` | 带变量的 proxy_pass 把一条固定的解码路径写进请求行 | 无（固定写出） | ReqFwd.qwrite | — |
+| CM-R1 | `CompInst.spec_view_mr` | `READER` | `CANDIDATE` | `SPEC` | 按 RFC 9112 解析的服务器或代理的一跳读方 | 一条连接上的请求方向字节 | CompStream.mreader 的视图（方法、目标、内容）与关闭标志 | `PA-R1` |
+| CM-R2 | `BodyDev.be_xspec` | `DEVIATION` | `CANDIDATE` | `MODEL` | 在 RFC 读方上，对一部分请求把 Content-Length 当作 0（内容偏差） | 同 CM-R1 | ReqFwd.backend，经 ReqFwd.be_mr 成为 mreader（关闭标志丢掉） | `PA-R1`、`PA-R2` |
+| CM-R3 | `NgxNgx.ngx_mr` | `READER` | `CANDIDATE` | `MODEL` | nginx 作为上游服务器读请求（NgxReq.ngx_req） | 同 CM-R1 | CompStream.mreader 的视图与关闭标志 | `PA-R3a`、`PA-R3b` |
+| CM-N1 | `NgxUri.ngx_norm` | `NORMALIZER` | `CANDIDATE` | `MODEL` | nginx 对请求目标的解码与规范化 | 请求目标 | 解码结果 | — |
+| CM-O1 | `TSL2B.Excess` | `OBSERVATION` | `CANDIDATE` | `SPEC` | 四项共同的观察：mstream 读出的请求多于参考数量（Exact 为等于） | mreader、fuel、字节、参考数量 | 命题 | `PA-O1`、`PA-O2` |
+| CM-E1 | `CompStream.mstream` | `EXECUTION` | `CANDIDATE` | `SPEC` | 一条连接、一个字节串的反复读 | mreader、fuel、字节 | 读出的请求视图列表 | `PA-E1` |
+| CM-P1 | `Refine.NoSmuggle` | `PROPERTY` | `CANDIDATE` | `SPEC` | 写方输出 qwrite 的系统上的前缀性质；与观察的连接是 TSL2B.excess_refutes | 写出的类、后端 | 命题 | — |
+
+目录只收已有定义，本轮没有新增组件模型。适用域写的是模型能代表什么，不是它在哪个案例里用过；CM-W1 是具体组件（nginx）的模型，CM-W2 是一般模型，二者在冻结规则下的选取方式不同（IR-1）。
+
+固定见证（不进入候选理论）：
+
+- `TSL2.kw`（L2-1）：L2-1 的写出（由 CM-W1 在固定输入上算出）。
+- `BodyDev.cl0_all`（L2-1）：CM-R2 偏差家族里 L2-1 用的取值。
+- `H2Trans.evil_request`（L2-2）：L2-2 的 HTTP/2 消息。
+- `TSL2X.w_get_cl`（L2-3）：L2-3 的载荷。
+- `BodyDev.cl0_methods`（L2-3）：CM-R2 偏差家族里 L2-3 用的取值（[GET]）。
+- `NgxNgx.uri_write`（L2-4）：L2-4 的手写写出（CM-W3）。
+
+固定见证是历史案例的实例：它们可以在开发集的证明里出现，但不是候选理论的一部分；冻结评价阶段不能把一个新的见证当作组件模型使用（IR-7）。
+
+## 3. 允许的参数空间与默认值（TDL2-44）
+
+| 编号 | 属于 | 参数 | 空间 | 默认 | 依据 | 规则 |
+|---|---|---|---|---|---|---|
+| PA-W1a | CM-W1 | `buffering` | bool | `true` | nginx 的 proxy_request_buffering 默认开启（Pair.v 的注释） | IR-3 |
+| PA-W1b | CM-W1 | `part` | bytes -> list bytes，拼接还原内容 | `Pair.one_chunk` | 缓冲开启时不使用；不缓冲时没有材料给出分块方式，取一块 | IR-3 |
+| PA-W1c | CM-W1 | `hostv` | 合法的 Host 值 | `Pair.ph` | 不影响分帧与读出的请求条数；取固定值 | IR-3 |
+| PA-W2a | CM-W2 | `mprofile` | {H2Msg.p_loose, H2Msg.p_strict} | `H2Msg.p_strict` | 严格的一侧；TSL2D.l22_profiles 表明在固定消息上两者结果相同 | IR-3 |
+| PA-W2b | CM-W2 | `cap` | bool | 无 | 这是转换器的偏差本身，没有默认值：必须由机制事实或假设给出（IR-2）；材料没有给出时按 PR-4 做完整对照 | IR-2 |
+| PA-W2c | CM-W2 | `tprofile` | H2Trans.tprofile | `H2Trans.t_base` | 转换的基本设置：原样保留目标、丢弃尾部字段、由数据给出 Content-Length | IR-3 |
+| PA-R1 | CM-R1 | `q` | {Spec.strict, Spec.lenient} | `Spec.strict` | IR-3 的默认；选别的 Profile 要有事实或 Profile 无关的定理 | IR-3 |
+| PA-R2 | CM-R2 | `d` | BodyDev.BodyDev（任意方法与目标上的谓词） | `BodyDev.rfc_bdev` | 没有偏差；偏差必须由机制事实或假设给出（IR-2） | IR-2 |
+| PA-R3a | CM-R3 | `lim` | nat | `NgxNgx.lim0` | nginx 默认的请求头缓冲区大小（NgxReq.lim0 = 4096） | IR-3 |
+| PA-R3b | CM-R3 | `early` | bytes -> bytes -> bool | `NgxNgx.no_early` | 没有提前应答 | IR-6 |
+| PA-O1 | CM-O1 | `n` | nat | 无 | 由 IR-5 给出：写方输出 qwrite 时是 length ws（DERIVED）；否则是材料描述的客户端请求条数（DEFAULT，一条客户端消息转发为一条请求） | IR-5 |
+| PA-O2 | CM-O1 | `fuel` | nat | `S (length x)` | 每次读至少消耗一个字节，所以足够读完；不是选择点 | IR-6 |
+| PA-E1 | CM-E1 | `environment` | 一条连接、一个字节串 | `一条连接、一次读` | IR-6 的默认；偏离要有事实 | IR-6 |
+
+没有默认值的参数只有两个：转换器的偏差 cap（由 IR-2 的事实或假设给出）与参考数量 n（由 IR-5 给出）。
+
+## 4. 材料不足、证据冲突与多个模型适用（TDL2-45）
+
+结果：`INSTANTIATED`（每个元素都由冻结规则确定）；`UNDERDETERMINED`（至少一个元素不能由冻结规则确定：不强行实例化，写明缺哪类证据）。
+
+缺失证据的类别：`COMPONENT`（材料没有点名组件，目录里也没有覆盖这一角色的一般模型）；`MECHANISM`（结论依赖的偏差没有机制事实或假设）；`CONFLICT`（来源之间冲突，且各取值给出不同结果）；`MODEL_DISAGREEMENT`（多个适用的模型给出不同结果）；`SENSITIVE_PARAMETER`（材料没有给出的参数在允许空间里改变结果）；`NO_CANDIDATE`（需要的组件只有固定见证，没有候选定义）。
+
+- **PR-1**（`INSUFFICIENT`）：材料不足以确定一个元素时，结果是 UNDERDETERMINED，并写明缺的证据类别；不用研究者的选择补上。目录里有覆盖这一角色的一般模型（适用域不针对具体产品）时可以用它，并在 E 维度登记为一般模型。
+- **PR-2**（`CONFLICT`）：来源冲突时，每个取值都实例化（预登记的对照）。结果相同则 INSTANTIATED 并登记全部来源；结果不同则 UNDERDETERMINED（CONFLICT），写明来源。
+- **PR-3**（`MULTIPLE_MODELS`）：多个候选模型的适用域都覆盖材料时，全部实例化。结果一致则 INSTANTIATED 并列出全部模型；不一致则 UNDERDETERMINED（MODEL_DISAGREEMENT）。不选给出目标结果的那个。
+- **PR-4**（`SILENT_PARAMETER`）：材料没有给出的参数取默认值。默认值是否影响结论不清楚、且允许空间有限时做完整对照：结果在空间里不变则 INSTANTIATED（DERIVED，引用对照定理）；改变则 UNDERDETERMINED（SENSITIVE_PARAMETER）。
+- **PR-5**（`NO_WRITER`）：主张的两跳读同一段客户端字节、没有转发时，写方登记为 NOT_APPLICABLE。这样的主张只能得到 OBSERVATION_ONLY 的 SD 评级：Refine.NoSmuggle 是关于写出的性质。
+- **PR-6**（`WITNESS_ONLY`）：需要的组件只有固定见证时，结果是 UNDERDETERMINED（NO_CANDIDATE）；冻结评价阶段不能为它写新的定义。
+
+## 5. 两个阶段的调整权限（TDL2-46）
+
+动作层面的权限是 TD-L2-II-C 的 IR-7（F17）：
+
+| 动作 | 开发阶段 | 冻结评价阶段 |
+|---|---|---|
+| 修改模型定义 | 允许，须登记 | 禁止 |
+| 修改默认规则 | 允许，须登记 | 禁止 |
+| 按预登记规则实例化 | 允许 | 允许 |
+| 看到目标结果后重新选择参数 | 允许，须登记 | 可以做，但不计入独立泛化 |
+| 预登记的完整对照 | 允许 | 允许 |
+
+各要素：
+
+| 规则 | 要素 | 开发阶段 | 冻结评价阶段 |
+|---|---|---|---|
+| IR-1 | `WRITER` | 可以选取或新写（新写登记为 MODEL_CHANGE） | 只能按适用域从目录的候选中选取；不能选取时按 PR-1、PR-3、PR-5、PR-6 |
+| IR-2 | `DEVIATION` | 由事实或假设给出，可以在登记过的家族内量化 | 只由事实或假设给出；按 decided 登记 FACT 或 HYPOTHESIS |
+| IR-3 | `PROFILE` | 可以偏离默认，须登记 | 取 parameters 的默认值；偏离要有事实或对照定理（PR-4） |
+| IR-4 | `INPUT` | 由研究者选取，登记为 INPUT 条件 | 由研究者选取，但须在推导之前预登记；看到结果后更换不计入独立泛化 |
+| IR-5 | `COUNT` | WRITER_GROUNDED 或 REFERENCE | 写方输出 qwrite 时取 length ws；否则取默认（一条客户端消息一条请求） |
+| IR-6 | `ENVIRONMENT` | 默认，偏离要有事实 | 默认，偏离要有事实 |
+
+## 6. 按冻结规则重新检查四项（TDL2-47）
+
+| 主张 | 结果 | 缺 | 写方 | IR-1 | IR-2 | IR-3 | IR-4 | IR-5 | IR-6 |
+|---|---|---|---|---|---|---|---|---|---|
+| L2-1 | `UNDERDETERMINED` | `COMPONENT` | `OPEN` | `OPEN` | `HYPOTHESIS` | `DEFAULT` | `RESEARCHER` | `OPEN` | `DEFAULT` |
+| L2-2 | `INSTANTIATED` | — | `CM-W2` | `FACT` | `HYPOTHESIS` | `DERIVED` | `RESEARCHER` | `DEFAULT` | `DEFAULT` |
+| L2-3 | `INSTANTIATED` | — | `NOT_APPLICABLE` | `NA` | `HYPOTHESIS` | `DEFAULT` | `RESEARCHER` | `DEFAULT` | `DEFAULT` |
+| L2-4 | `UNDERDETERMINED` | `NO_CANDIDATE` | `OPEN` | `OPEN` | `NA` | `NA` | `RESEARCHER` | `OPEN` | `DEFAULT` |
+
+**L2-1。** IR-1：材料只写了前端使用 Content-Length（FA-1a），没有点名组件；CM-W1 是 nginx 的模型，适用域不覆盖未点名的前端，目录里没有一般的 HTTP/1.1 重新分帧写方（PR-1）；IR-2：FA-1b，结果反推；IR-3：PA-R1 取 strict；IR-4：C-PAYLOAD，冻结阶段须预登记；IR-5：参考数量由写方得到，写方没有确定；IR-6：C-CONN。 开发集的结论在写方取 CM-W1 的条件下成立（TSL2B.l21_sd）；冻结规则不允许由研究者补上这个条件。
+
+**L2-2。** IR-1：FA2-1 写明前端讲 HTTP/2 并降级；目录里覆盖这一角色的只有一般模型 CM-W2（PR-1），在 E 维度登记为一般模型；IR-2：FA2-2：前端降级时不核对 content-length，即 PA-W2b 的 cap = false；来源注明可能由结果推断。开发集把 IR-2 读成只管读方偏差而登记 NA，冻结规则下 IR-2 覆盖任一组件的偏差；IR-3：TSL2D.l22_profiles：PA-W2a 与 PA-R1 的四种组合结果相同，所以取默认值 p_strict、strict 不改变结论（PR-4）；IR-4：C2-PAYLOAD，冻结阶段须预登记；IR-5：写方不输出 qwrite；一条客户端消息转发为一条请求，n = 1；IR-6：C2-CONN。
+
+**L2-3。** IR-1：两跳读同一段客户端字节（C3-SAME），写方不适用（PR-5）；IR-2：FA3-1a；IR-3：PA-R1 取 strict；IR-4：C3-PAYLOAD，冻结阶段须预登记；IR-5：没有写方；一条客户端请求，n = 1；IR-6：C3-SAME。 SD 评级上限：`OBSERVATION_ONLY`。
+
+**L2-4。** IR-1：材料点名 nginx，但需要的写方（由配置算出的带变量 proxy_pass 写出）只有固定见证 CM-W3（PR-6）；IR-2：上游没有偏差；IR-3：上游是 CM-R3，不用 Profile；它的参数取默认（PA-R3a、PA-R3b）；IR-4：C4-PAYLOAD，冻结阶段须预登记；IR-5：参考数量由写方得到，写方没有候选定义；IR-6：rd1 一次读。 开发集的结论（TSL2B.l24_excess、TSL2B.l24_shape）不变；冻结评价阶段遇到同类材料会得到 UNDERDETERMINED，直到目录里有由配置算出写出的候选。
+
+按冻结规则，四项中两项可以实例化（L2-2、L2-3），两项是 UNDERDETERMINED（L2-1 缺组件，L2-4 只有见证）。这是规则一致适用的结果，不是对开发集的降级：开发集的定理与评级不变（F17）。规则本身不需要修改；发现一处开发集的登记不一致（L2-2 的 IR-2）。
+
+L2-2 的 Profile 不再是研究者的选择：`TSL2D.l22_profiles` 证明，在固定消息上，消息 Profile（`p_loose`、`p_strict`）与读方 Profile（`strict`、`lenient`）的四种组合里，不限长的转换器都让读方读出两条请求，限长的读出一条。
+
+## 7. 研究者自由度（TDL2-48）
+
+development 取自 l2-ii-c 的 freedom（F14 之后）；frozen 由 recheck 计算，OPEN 是冻结规则不能确定的元素，不计为选择点。研究者的选择在冻结阶段只剩 IR-4 的载荷，并须预登记。
+
+| 主张 | 阶段 | 选择点 | 直接事实 | 假设 | 推出 | 默认 | 研究者 | 可重复 | 独立 | 未确定 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| L2-1 | 开发 | 6 | 0 | 1 | 1 | 2 | 2 | 4 | 3 | — |
+| L2-1 | 冻结 | 4 | 0 | 1 | 0 | 2 | 1 | 3 | 2 | 2 |
+| L2-2 | 开发 | 5 | 0 | 0 | 0 | 1 | 4 | 1 | 1 | — |
+| L2-2 | 冻结 | 6 | 1 | 1 | 1 | 2 | 1 | 5 | 4 | 0 |
+| L2-3 | 开发 | 5 | 0 | 1 | 0 | 2 | 2 | 3 | 2 | — |
+| L2-3 | 冻结 | 5 | 0 | 1 | 0 | 3 | 1 | 4 | 3 | 0 |
+| L2-4 | 开发 | 4 | 0 | 0 | 1 | 1 | 2 | 2 | 2 | — |
+| L2-4 | 冻结 | 2 | 0 | 0 | 0 | 1 | 1 | 1 | 1 | 2 |
+
+开发集 20 个选择点，研究者 10，直接事实 0，假设 2，推出 2，默认 6；冻结规则下 17 个选择点，研究者 4，直接事实 1，假设 3，推出 1，默认 8，另有 4 个元素不能确定。由假设确定的 3 个可以重复，但不独立于来源。
+
+## 8. 候选冻结说明草案（TDL2-49）
+
+- 名称：TD-Σ-L2-C1（`DRAFT`）
+- 范围：l2-ii-c boundary：请求方向，一条连接
+- 组件：`CM-W1`、`CM-W2`、`CM-R1`、`CM-R2`、`CM-R3`、`CM-N1`、`CM-O1`、`CM-E1`、`CM-P1`
+- 参数：`PA-W1a`、`PA-W1b`、`PA-W1c`、`PA-W2a`、`PA-W2b`、`PA-W2c`、`PA-R1`、`PA-R2`、`PA-R3a`、`PA-R3b`、`PA-O1`、`PA-O2`、`PA-E1`
+- 规则：IR-1、IR-2、IR-3、IR-4、IR-5、IR-6、IR-7；原则：PR-1、PR-2、PR-3、PR-4、PR-5、PR-6；结果：`INSTANTIATED`、`UNDERDETERMINED`
+- 观察：TSL2B.Excess 与 TSL2B.Exact，在 CompStream.mstream 上；到 SD 的一步：TSL2B.excess_refutes（只对写方输出 qwrite 的系统）
+- 阶段：冻结后进入 FROZEN：IR-7 的冻结列生效
+- 不包括：固定见证（witnesses）、TD-L2-III、统一底层执行语义、完整实现精化、全部模型的 SD 对应、L3
+
+限制：
+
+- 写方目录只有一个具体组件模型（CM-W1）与一个一般模型（CM-W2）：未点名的 HTTP/1.1 前端与由配置算出的 nginx 写出都会得到 UNDERDETERMINED。
+- 证据等级多为 MODEL；只有 CM-W1 有 CONTRACT。
+- 载荷仍由研究者选取，靠预登记约束。
+- Excess 到 SD 的一步只对 qwrite 写方成立（FZ-2，交给 SC）。
+
+## 9. 冻结建议与未解决问题（TDL2-50）
+
+TD-Σ-L2-C1 是否可以作为有限但定义清楚的候选冻结：`YES`。阻塞集合：—。blocking 等于角色为 REQUIRED 且状态不是 MET 的条件，按编号排列；answer 为 YES 当且仅当 blocking 为空。
+
+| 编号 | 角色 | 条件 | 状态 | 依据 | 说明 |
+|---|---|---|---|---|---|
+| FZ-1 | `REQUIRED` | 观察层有共同的定理形式 | `MET` | `TSL2B.Excess`、`TSL2B.l21_excess`、`TSL2B.l22_excess`、`TSL2B.l23_excess`、`TSL2B.l24_excess` |  |
+| FZ-2 | `ADVISORY` | 从观察到 SD 的一步有共同的结论 | `PARTIAL` | `TSL2B.excess_refutes` | 只对 qwrite 写方成立；推广归 SC（HO-6），不阻塞 |
+| FZ-3 | `REQUIRED` | 写方模型的定义、适用域、输入输出语义、证据等级与允许参数空间都已写明，并且能在冻结规则下选取写方而不改变候选定义；没有写方的研究登记 NOT_APPLICABLE 并限制 SD 评级 | `MET` | `Pair.ngx_fwd`、`H2Stream.front_progressive` | catalog 与 parameters；recheck 的四项都按 IR-1 得到候选、NOT_APPLICABLE 或 UNDERDETERMINED，没有一项需要改定义 |
+| FZ-4 | `REQUIRED` | 实例化规则已写出，在四项上一致适用，并能在材料不足、冲突与多模型时给出确定的结果 | `MET` | `TSL2D.l22_profiles` | IR-1–IR-7 与 PR-1–PR-6；recheck 没有修改规则，研究者的选择只剩预登记的载荷 |
+| FZ-5 | `REQUIRED` | 解释责任的边界已明确，并与结果分开（F15） | `MET` | — | l2-ii-c boundary 与 scope |
+
+FZ-3 按新定义满足：写方的选取由适用域与原则确定，不能选取时给出 UNDERDETERMINED，不需要研究者补选。FZ-4 满足：规则在四项上一致适用，研究者自由度从 10 降到 4，剩下的都是预登记的载荷。限制写在 spec 的 limits 与 open_issues。
+
+**建议。** 建议在交叉评审后把 TD-Σ-L2-C1 作为有限候选冻结：冻结的是目录、参数空间、规则与原则，不是四项的结论。冻结后的泛化评价由 JD/EB 做；评价应把 UNDERDETERMINED 当作一个结果计入，不当作失败或排除。
+
+未解决问题（都不阻塞冻结）：
+
+- **OI-1**：目录没有一般的 HTTP/1.1 重新分帧写方：材料不点名前端时（如 L2-1）只能 UNDERDETERMINED。加入它是新理论，留到冻结之后的修订。
+- **OI-2**：nginx 带变量 proxy_pass 的写出只有固定见证（CM-W3），没有由配置算出写出的定义。
+- **OI-3**：载荷（IR-4）仍由研究者选取：冻结阶段靠预登记约束，检查器不能核对登记的时间。
+- **OI-4**：三项偏差都由来源中的机制假设确定（HYPOTHESIS）：可以重复，但不独立于证据；E 维度的评级不会因冻结而提高。
+- **OI-5**：Excess 到 SD 的一步只对 qwrite 写方成立；H2Stream 的输出接到 qwrite 归 SC（HO-5、HO-6）。
+- **OI-6**：证据等级多为 MODEL：模型与真实组件的对应只有 CM-W1 有外部合同。
+
+交给 SC：HO-1、HO-2、HO-3、HO-4、HO-5、HO-6（语义对应问题归 SC，不阻塞 TD 冻结）。交给 JD/EB：冻结后的独立泛化评价；按 IR-7 的冻结列，看到结果后重新选择的参数不计入。
+
+## 暂缓
+
+TD-L2-III、扩大历史案例集、统一底层执行语义、完整实现精化、全部模型的 SD 对应、新的复杂度评价框架、L3、泛化评价（JD/EB，冻结后）。
