@@ -2,7 +2,7 @@
   "id": "nginx/ngx_http_create_request-proof",
   "type": "contract",
   "kind": null,
-  "title": "ngx_http_create_request returns NULL or a request whose fields read SpecRequestInit.new_request: the lengths, the connection type, chunked, the keep-alive fields and the parser state",
+  "title": "ngx_http_create_request returns NULL or a request whose fields read SpecRequestInit.new_request; ngx_http_set_keepalive, with bytes left in the buffer, closes the connection or hands exactly those bytes and such a request to ngx_http_process_request_line",
   "subject": "nginx:src/http/ngx_http_request.c:ngx_http_create_request",
   "tags": [
     "component:http-request",
@@ -22,7 +22,7 @@
     {
       "file": "theories/InitRun.v",
       "name": "InitRun.alloc_runs",
-      "text": "Theorem alloc_runs m0 c K : is_call_cont K -> ready _ _ _ _ A m0 -> Post ge K (PA m0) (Callstate (Internal f_ngx_http_alloc_request) [c] K m0)."
+      "text": "Theorem alloc_runs Q m0 c K : is_call_cont K -> ready _ _ _ _ A m0 -> Src own m0 c Q -> Post ge K (PA Q m0) (Callstate (Internal f_ngx_http_alloc_request) [c] K m0)."
     },
     {
       "file": "theories/CreateRun.v",
@@ -58,14 +58,66 @@
       "file": "theories/InitWit.v",
       "name": "InitWit.init_run_exact",
       "text": "Theorem init_run_exact i : InitRun wge i <-> i = SI.new_request."
+    },
+    {
+      "file": "theories/CreateRun.v",
+      "name": "CreateRun.create_runs",
+      "text": "Theorem create_runs Q Lc ex m0 c lg cx K : is_call_cont K -> Entry (ready _ _ _ _ A) own m0 c lg cx -> Src own m0 c Q -> Kept m0 c lg cx Lc ex -> Post ge K (PC Q c lg cx Lc ex) (Callstate (Internal f_ngx_http_create_request) [c] K m0)."
+    },
+    {
+      "file": "theories/Cells.v",
+      "name": "Cells.st_frame",
+      "text": "Lemma st_frame ws lost fp m m' : St ws m -> Dj (map fst ws) -> Frame own lost fp m m' -> rdy m' -> Forall (fun w => apart (fst w) lost) ws -> Forall (place_ok ws) fp -> St ws m'."
+    },
+    {
+      "file": "theories/KeepRun.v",
+      "name": "KeepRun.keep_runs",
+      "text": "Theorem keep_runs busy ex m0 K : is_call_cont K -> Dj (map fst (ws0 busy ex)) -> St ready (ws0 busy ex) m0 -> Picks ex busy -> Post ge K PK (Callstate (Internal f_ngx_http_set_keepalive) [n_r n] K m0)."
+    },
+    {
+      "file": "theories/KeepRun.v",
+      "name": "KeepRun.pick_own",
+      "text": "Lemma pick_own ex : Tail ex -> n_cb n = b -> Dj (map fst (ws0 Vnullptr ex)) -> Picks ex Vnullptr."
+    },
+    {
+      "file": "theories/KeepRun.v",
+      "name": "KeepRun.pick_large",
+      "text": "Lemma pick_large : Dj (map fst (ws0 (nx all) (exl [] [] all))) -> seen all [] -> n_cb n <> b -> fits_in (n_cb n) 0 -> Tail T -> Picks (exl [] [] all) (nx all)."
+    },
+    {
+      "file": "theories/Handoff.v",
+      "name": "Handoff.keep_handoff",
+      "text": "Theorem keep_handoff ge create palloc pcalloc destroy freq rdev dtimer close (A : Alloc ge create palloc pcalloc) m r c rev w k v m' : Unit ge create palloc pcalloc destroy -> Callees ge (ready _ _ _ _ A) (own _ _ _ _ A) freq rdev dtimer close -> KeepEntry ge (ready _ _ _ _ A) (own _ _ _ _ A) m r c rev w k -> returns ge (Internal f_ngx_http_set_keepalive) [r] m v m' -> (exists m1 v1, returns ge close [c] m1 v1 m') \\/ NextEntry ge m' rev (skipn k w) SI.new_request."
+    },
+    {
+      "file": "theories/Handoff.v",
+      "name": "Handoff.hand_model",
+      "text": "Theorem hand_model ge h : HandRun ge h -> SH.handed h."
+    },
+    {
+      "file": "theories/HandWit.v",
+      "name": "HandWit.wit_callees",
+      "text": "Lemma wit_callees : Callees wge w_ready w_own fd_free fd_rdev fd_timer fd_close."
+    },
+    {
+      "file": "theories/HandWit.v",
+      "name": "HandWit.hand_paths",
+      "text": "Theorem hand_paths : n_b n_own = n_cb n_own /\\ Ran n_own /\\ n_b n_large <> n_cb n_large /\\ Ran n_large."
+    },
+    {
+      "file": "theories/HandWit.v",
+      "name": "HandWit.hand_run",
+      "text": "Theorem hand_run : HandRun wge (SH.mkHand in_w 2 [71; 69; 84; 32; 47] SI.new_request)."
     }
   ],
   "assumptions": [
     "CompCert Clight semantics and clightgen (arm64-macosx)",
-    "clight/ngx_http_create_request-proof/extract.sh cuts ngx_http_create_request, ngx_http_alloc_request, ngx_list_init, the macros and the whole structs verbatim from nginx 1.31.10, in the default configuration: without NGX_HTTP_REALIP, NGX_HTTP_DAV, NGX_HTTP_SSL and NGX_STAT_STUB code",
+    "clight/ngx_http_create_request-proof/extract.sh cuts ngx_http_create_request, ngx_http_alloc_request, ngx_http_set_keepalive, ngx_list_init, ngx_alloc_chain_link, the macros and the whole structs verbatim from nginx 1.31.10, in the default configuration: without NGX_HTTP_REALIP, NGX_HTTP_DAV, NGX_HTTP_SSL and NGX_STAT_STUB code, without NGX_DEBUG, with kqueue events",
     "ReqMem.Alloc, the contract of ngx_create_pool, ngx_palloc and ngx_pcalloc: a new region apart from the caller's, aligned on 8, in the address space, and all zero for ngx_pcalloc. It is a premise, not a proof about src/core/ngx_palloc.c",
     "CreateRun.Entry: the connection, its log and the log's context are three separate regions of the caller",
-    "partial correctness: the theorems are about the calls that return; InitWit shows one, with a model allocator"
+    "KeepRun.Callees, the contracts of ngx_http_free_request, ngx_handle_read_event and ngx_event_del_timer: where they write, not what. They are premises, not proofs about those functions",
+    "Handoff.KeepEntry: at the call of ngx_http_set_keepalive bytes are left behind b->pos, and the connection, its log and log context, the two events, the ngx_http_connection_t, the request, the buffer, its bytes and the ends of the posted queue are separate regions; hc->busy is NULL and b is c->buffer, or b is the buffer of exactly one link of hc->busy",
+    "partial correctness: the theorems are about the calls that return; InitWit and HandWit show some, with a model allocator and callees that write nothing"
   ],
   "tool": "rocq+compcert",
   "check": "scripts/check.sh",
@@ -85,32 +137,52 @@
     {
       "path": "theories/RunTo.v",
       "role": "proof",
-      "sha256": "4f0281652e5a5b3292726ff0b0372ff3799660bed35ff961c98cfa6f8b83d35b"
+      "sha256": "a459384894fa456bad48050fe3d21e5567bd02e08bb9491452cb3b44bfa8da43"
     },
     {
       "path": "theories/ReqMem.v",
       "role": "proof",
-      "sha256": "2537be9378e89d7cb3c4ef033597a5e4dfbcfb7afe6486e023e52f95132d6fe6"
+      "sha256": "48463d29ac54e34875e9e37fc4f201700a51d884e18d715b4ae085364cd4c922"
     },
     {
       "path": "theories/InitRun.v",
       "role": "proof",
-      "sha256": "2c70e3c2c0263b58945b6f04fafc9d8e00745609812530f5acd5d0d595935662"
+      "sha256": "16fa29f841a59f8ab86b4d6dc62e3f1e34c65cf9bc0c7927e013ebc91dd950bb"
     },
     {
       "path": "theories/CreateRun.v",
       "role": "proof",
-      "sha256": "f062cca293f9667f5dc9fb857ee7dedebff8b47c313a979a8d6ea34e89c9896e"
+      "sha256": "7c26c3010ce85bebe40fd7ea15a31567d79eafc47db8fa642c5cb1ad4d459bdc"
     },
     {
       "path": "theories/ClightExec.v",
       "role": "proof",
-      "sha256": "88223e8bd9e9ee29ee0da2dcdd3412e284b30bf86c9c67f10c8f3ba5f2e26f2d"
+      "sha256": "b129f7510aaddccd8b3a4e04a535da0efe6ec56f5803d078255edf336bfb674a"
     },
     {
       "path": "theories/InitWit.v",
       "role": "proof",
-      "sha256": "b36e6157312a8acbcebe47bd312e22c94e5ffd782d0ea4a654ebdec29d10e1b5"
+      "sha256": "0953d07ac02c89a9224a7c6536886d1b14cbc5387b0707e15cfdf46f4e88be3b"
+    },
+    {
+      "path": "theories/HandWit.v",
+      "role": "proof",
+      "sha256": "112f770c27c084d0659cf66395b6adb7825bda3d35e8934909708c42e7b047f9"
+    },
+    {
+      "path": "theories/Handoff.v",
+      "role": "proof",
+      "sha256": "9846091b589ab8fcdab2710906f8a07687947a76ce825c67bf76973899c40efe"
+    },
+    {
+      "path": "theories/KeepRun.v",
+      "role": "proof",
+      "sha256": "a621c1a529d2c0817443d4bbf6c542a8b3e833c6ce774483263007270565d5ad"
+    },
+    {
+      "path": "theories/Cells.v",
+      "role": "proof",
+      "sha256": "f6c774dd2b0c384aa7e1ccd4f7e1c43c3daf8472b7e1239065ff6db2df203bfd"
     },
     {
       "path": "theories/SpecRequestInit.v",
@@ -118,12 +190,17 @@
       "sha256": "3a54004c7a70df01176a557a6c4960a75e065bc7d1a60f4001121b607967ff72"
     },
     {
+      "path": "theories/SpecHandoff.v",
+      "role": "model",
+      "sha256": "a4c2cd681ba001de7269abce9803724264a0a91ded2adb6d315b6f50ef98d738"
+    },
+    {
       "path": "scripts/extract.sh",
       "role": "config",
-      "sha256": "4bd1b1de003e682a20a447eacda059b779d4a170b0dad0e839532911dd5dd253"
+      "sha256": "d0f7e2822728b92a61d7dabd4e9fecd83db5363675032001b6df0d312ddd115e"
     }
   ],
-  "revision": 1,
+  "revision": 2,
   "written_at": "2026-12-24T18:00:00+00:00",
-  "body": "# ngx_http_create_request: what a new request starts with\n\nIV-VI-D2 (docs/iv-vi-d2.md), written in fv-http. The proof is about CompCert's Clight small-step semantics (function_entry2), not a VST contract: chunked, connection_type, keepalive and the URI flags are bitfields. `RunTo` gives rules for the runs of a function to its return, `ReqMem` the allocator contract, which names no field, `InitRun.alloc_runs` follows ngx_http_alloc_request, and `CreateRun.create_request_init` concludes for every call that returns. `ClightExec` is an interpreter proved sound for Clight; with it `InitWit` runs the function on a model allocator, so `InitRun wge i <-> i = new_request`."
+  "body": "# ngx_http_create_request and ngx_http_set_keepalive: what the next request starts with\n\nIV-VI-D2 (docs/iv-vi-d2.md), written in fv-http. The proof is about CompCert's Clight small-step semantics (function_entry2), not a VST contract: chunked, connection_type, keepalive and the URI flags are bitfields. `RunTo` gives rules for the runs of a function to its return, `ReqMem` the allocator contract, which names no field, `InitRun.alloc_runs` follows ngx_http_alloc_request, and `CreateRun.create_request_init` concludes for every call that returns. `ClightExec` is an interpreter proved sound for Clight; with it `InitWit` runs the function on a model allocator, so `InitRun wge i <-> i = new_request`.\n\nIV-VI-D3 (docs/iv-vi-d3.md): `KeepRun` follows ngx_http_set_keepalive when bytes are left in the buffer, over a list of disjoint regions (`Cells`), for the connection's own buffer and for a large one. `Handoff.keep_handoff`: a call that returns closed the connection, or what ngx_http_process_request_line(rev) reads first is `skipn k w`, the bytes that were not consumed, and `new_request`. `HandWit` runs both paths."
 }

@@ -183,6 +183,15 @@ Section Exec.
     match op, classify_cmp t1 t2, v1, v2 with
     | Oeq, cmp_case_pp, Vptr b o, Vlong n => if Int64.eq n Int64.zero && valid a b (Ptrofs.unsigned o) then Some Vfalse else None
     | One, cmp_case_pp, Vptr b o, Vlong n => if Int64.eq n Int64.zero && valid a b (Ptrofs.unsigned o) then Some Vtrue else None
+    | _, cmp_case_pp, Vptr b o, Vptr b' o' =>
+        if valid a b (Ptrofs.unsigned o) && valid a b' (Ptrofs.unsigned o') then
+          match op with
+          | Olt => if eq_block b b' then Some (Val.of_bool (Ptrofs.ltu o o')) else None
+          | Oeq => Some (Val.of_bool (if eq_block b b' then Ptrofs.eq o o' else false))
+          | One => Some (Val.of_bool (if eq_block b b' then negb (Ptrofs.eq o o') else true))
+          | _ => None
+          end
+        else None
     | _, _, _, _ => None
     end.
   Definition abin (a : amem) (op : binary_operation) (v1 : val) (t1 : type) (v2 : val) (t2 : type) : option val :=
@@ -198,7 +207,10 @@ Section Exec.
         as (tv & H1 & H2); try (intros; rewrite ?empty_weak, ?empty_valid in *; discriminate); [exact K|apply inj_refl|apply inj_refl|].
       rewrite (inj_id _ _ N H2) in H1. exact H1.
     - unfold nullcmp in H. destruct op; try discriminate; destruct (classify_cmp t1 t2) eqn:C; try discriminate; destruct v1; try discriminate; destruct v2; try discriminate;
-        destruct (Int64.eq _ _ && _) eqn:V; try discriminate; rewrite andb_true_iff in V; destruct V as [V1 V2]; injection H as <-;
+        try (destruct (valid _ _ _ && _) eqn:V; try discriminate; rewrite andb_true_iff in V; destruct V as [V1 V2];
+             cbn [sem_binary_operation]; unfold sem_cmp, cmp_ptr; rewrite C; change Archi.ptr64 with true; cbn;
+             rewrite (valid_sound _ _ _ _ R V1), (valid_sound _ _ _ _ R V2); cbn; destruct (eq_block _ _); try discriminate H; injection H as <-; reflexivity).
+      all: destruct (Int64.eq _ _ && _) eqn:V; try discriminate; rewrite andb_true_iff in V; destruct V as [V1 V2]; injection H as <-;
         cbn [sem_binary_operation]; unfold sem_cmp, cmp_ptr; rewrite C; change Archi.ptr64 with true; cbn; rewrite V1, (valid_sound _ _ _ _ R V2); reflexivity.
   Qed.
 
@@ -332,7 +344,7 @@ Section Exec.
 
   (** ** Statements *)
 
-  Inductive out : Type := Norm (le : temp_env) (a : amem) | Ret (v : val) (a : amem).
+  Inductive out : Type := Norm (le : temp_env) (a : amem) | Ret (v : val) (a : amem) | Brk (le : temp_env) (a : amem) | Cnt (le : temp_env) (a : amem).
 
   Definition enter (f : function) (args : list val) : option temp_env :=
     match fn_vars f with
@@ -371,6 +383,15 @@ Section Exec.
             | Some v => match abool a v (typeof x) with Some b => exec n f (if b then s1 else s2) le a | None => None end
             | None => None
             end
+        | Sreturn None => Some (Ret Vundef a)
+        | Sbreak => Some (Brk le a)
+        | Scontinue => Some (Cnt le a)
+        | Sloop s1 s2 =>
+            match exec n f s1 le a with
+            | Some (Norm le' a') | Some (Cnt le' a') => match exec n f s2 le' a' with Some (Norm le2 a2) => exec n f (Sloop s1 s2) le2 a2 | _ => None end
+            | Some (Brk le' a') => Some (Norm le' a')
+            | r => r
+            end
         | Sreturn (Some x) =>
             match fst (ev a le x) with
             | Some v => match acast v (typeof x) (fn_return f) with Some w => Some (Ret w a) | None => None end
@@ -387,7 +408,7 @@ Section Exec.
                           match exec n g (fn_body g) le1 a with
                           | Some (Ret v a') => Some (Norm (set_opttemp i v le) a')
                           | Some (Norm _ a') => Some (Norm (set_opttemp i Vundef le) a')
-                          | None => None
+                          | _ => None
                           end
                       | None => None
                       end
@@ -401,8 +422,13 @@ Section Exec.
     end.
 
   Definition after (f : function) (k : cont) (o : out) (m' : mem) : state :=
-    match o with Norm le' _ => State f Sskip k E le' m' | Ret v _ => Returnstate v (call_cont k) m' end.
-  Definition amem_of (o : out) : amem := match o with Norm _ a => a | Ret _ a => a end.
+    match o with
+    | Norm le' _ => State f Sskip k E le' m'
+    | Ret v _ => Returnstate v (call_cont k) m'
+    | Brk le' _ => State f Sbreak k E le' m'
+    | Cnt le' _ => State f Scontinue k E le' m'
+    end.
+  Definition amem_of (o : out) : amem := match o with Norm _ a | Ret _ a | Brk _ a | Cnt _ a => a end.
 
   Local Notation steps := (star step2 ge).
   Lemma one_then s1 s2 s3 : step2 ge s1 E0 s2 -> steps s2 E0 s3 -> steps s1 E0 s3.
@@ -430,18 +456,34 @@ Section Exec.
       assert (Go : steps (State f (Scall i e l) k E le m) E0 (after g (Kcall i f E le k) r m')).
       { eapply one_then; [eapply step_call; [exact Cf|exact (proj1 (ev_sound _ _ _ R _) _ X)|exact (evs_sound _ _ _ R _ _ _ Xs)|exact Ff|exact T]|].
         eapply one_then; [apply step_internal_function; exact Eg|]. exact St. }
-      destruct r as [le' a'|v a']; injection H as <-; exists m'; (split; [exact R'|]); eapply both; try exact Go; cbn [after].
+      destruct r as [le' a'|v a'|le' a'|le' a']; try discriminate; injection H as <-; exists m'; (split; [exact R'|]); eapply both; try exact Go; cbn [after].
       + eapply one_then; [eapply step_skip_call; [exact Logic.I|reflexivity]|]. apply star_one. apply step_returnstate.
       + cbn [call_cont]. apply star_one. apply step_returnstate.
     - destruct (exec n f s1 le a) as [r|] eqn:X; [|discriminate]. destruct (IHn _ _ _ _ _ m (Kseq s2 k) V R X) as (m1 & R1 & S1).
-      destruct r as [le' a'|v a'].
+      destruct r as [le' a'|v a'|le' a'|le' a'].
       + destruct (IHn _ _ _ _ _ m1 k V R1 H) as (m2 & R2 & S2). exists m2. split; [exact R2|]. eapply one_then; [apply step_seq|].
         eapply both; [exact S1|]. eapply one_then; [apply step_skip_seq|exact S2].
       + injection H as <-. exists m1. split; [exact R1|]. eapply one_then; [apply step_seq|exact S1].
+      + injection H as <-. exists m1. split; [exact R1|]. eapply one_then; [apply step_seq|]. eapply both; [exact S1|]. apply star_one. apply step_break_seq.
+      + injection H as <-. exists m1. split; [exact R1|]. eapply one_then; [apply step_seq|]. eapply both; [exact S1|]. apply star_one. apply step_continue_seq.
     - destruct (fst _) as [v|] eqn:X; [|discriminate]. destruct (abool _ _ _) as [b|] eqn:B; [|discriminate].
       destruct (IHn _ _ _ _ _ m k V R H) as (m' & R' & S). exists m'. split; [exact R'|].
       eapply one_then; [eapply step_ifthenelse; [exact (proj1 (ev_sound _ _ _ R _) _ X)|exact (abool_sound _ _ _ _ _ R B)]|exact S].
-    - destruct o0 as [x|]; [|discriminate]. destruct (fst _) as [v|] eqn:X; [|discriminate]. destruct (acast _ _ _) as [w|] eqn:C; [|discriminate]. injection H as <-.
+    - destruct (exec n f s1 le a) as [r|] eqn:X; [|discriminate]. destruct (IHn _ _ _ _ _ m (Kloop1 s1 s2 k) V R X) as (m1 & R1 & S1).
+      assert (Go : forall le' a', Rep m1 a' -> steps (State f s1 (Kloop1 s1 s2 k) E le m) E0 (State f s2 (Kloop2 s1 s2 k) E le' m1) ->
+        match exec n f s2 le' a' with Some (Norm le2 a2) => exec n f (Sloop s1 s2) le2 a2 | _ => None end = Some o ->
+        exists m', Rep m' (amem_of o) /\ steps (State f (Sloop s1 s2) k E le m) E0 (after f k o m')).
+      { intros le' a' R' St H'. destruct (exec n f s2 le' a') as [[le2 a2| | |]|] eqn:X2; try discriminate.
+        destruct (IHn _ _ _ _ _ m1 (Kloop2 s1 s2 k) V R' X2) as (m2 & R2 & S2). destruct (IHn _ _ _ _ _ m2 k V R2 H') as (m3 & R3 & S3).
+        exists m3. split; [exact R3|]. eapply one_then; [apply step_loop|]. eapply both; [exact St|]. eapply both; [exact S2|]. eapply one_then; [apply step_skip_loop2|exact S3]. }
+      destruct r as [le' a'|v a'|le' a'|le' a'].
+      + apply (Go le' a' R1); [|exact H]. eapply both; [exact S1|]. apply star_one. apply step_skip_or_continue_loop1. left. reflexivity.
+      + injection H as <-. exists m1. split; [exact R1|]. eapply one_then; [apply step_loop|exact S1].
+      + injection H as <-. exists m1. split; [exact R1|]. eapply one_then; [apply step_loop|]. eapply both; [exact S1|]. apply star_one. apply step_break_loop1.
+      + apply (Go le' a' R1); [|exact H]. eapply both; [exact S1|]. apply star_one. apply step_skip_or_continue_loop1. right. reflexivity.
+    - injection H as <-. exists m. split; [exact R|]. apply star_refl.
+    - injection H as <-. exists m. split; [exact R|]. apply star_refl.
+    - destruct o0 as [x|]; [|injection H as <-; exists m; split; [exact R|]; apply star_one; apply step_return_0; reflexivity]. destruct (fst _) as [v|] eqn:X; [|discriminate]. destruct (acast _ _ _) as [w|] eqn:C; [|discriminate]. injection H as <-.
       exists m. split; [exact R|]. apply star_one. eapply step_return_1; [exact (proj1 (ev_sound _ _ _ R _) _ X)|exact (acast_sound _ _ _ _ _ C)|reflexivity].
   Qed.
 
@@ -460,7 +502,7 @@ Section Exec.
     exists m', Rep m' a' /\ returns ge (Internal f) args m v m'.
   Proof.
     intros R H. unfold run in H. destruct (enter f args) as [le|] eqn:En; [|discriminate]. destruct (enter_sound _ _ _ m En) as [V Ef].
-    destruct (exec _ _ _ _ _) as [[|v1 a1]|] eqn:X; try discriminate. injection H as -> ->.
+    destruct (exec _ _ _ _ _) as [[|v1 a1| |]|] eqn:X; try discriminate. injection H as -> ->.
     destruct (exec_sound _ _ _ _ _ _ m Kstop V R X) as (m' & R' & S). exists m'. split; [exact R'|]. exists Kstop. split; [exact Logic.I|].
     apply star_ret. eapply one_then; [apply step_internal_function; exact Ef|exact S].
   Qed.

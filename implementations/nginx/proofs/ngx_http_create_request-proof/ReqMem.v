@@ -89,6 +89,13 @@ Definition region : Type := (block * Z * Z)%type.
 Definition inr (x : region) (b : block) (z : Z) : Prop := let '(b', lo, n) := x in b = b' /\ lo <= z < lo + n.
 Definition apart (x y : region) : Prop := forall b z, inr x b z -> inr y b z -> False.
 
+Lemma apart_sym x y : apart x y -> apart y x.
+Proof. intros A b z X Y. exact (A b z Y X). Qed.
+
+(** The [n] bytes at a pointer. *)
+Definition rg (v : val) (n : Z) : region := match v with Vptr b o => (b, Ptrofs.unsigned o, n) | _ => (1%positive, 0, 0) end.
+Definition fits_in (v : val) (n : Z) : Prop := match v with Vptr b o => Ptrofs.unsigned o + n <= Ptrofs.max_unsigned | _ => False end.
+
 (** ** The allocator *)
 
 (** [keeps own m m']: a region of the caller is still the caller's, with
@@ -112,6 +119,8 @@ Record Alloc (ge : genv) (create palloc pcalloc : fundef) : Type := mkAlloc {
     Mem.store ch m b z v = Some m' -> own m' x;
   al_pool_store m p y ch b z v m' : pool m p -> own m y -> (forall i, z <= i < z + size_chunk ch -> inr y b i) ->
     Mem.store ch m b z v = Some m' -> pool m' p;
+  al_ready_store m y ch b z v m' : ready m -> own m y -> (forall i, z <= i < z + size_chunk ch -> inr y b i) ->
+    Mem.store ch m b z v = Some m' -> ready m';
   al_create args m v m' : ready m -> returns ge create args m v m' -> keeps own m m' /\ (v = Vnullptr \/ pool m' v);
   al_palloc p n m v m' : pool m p -> returns ge palloc [p; Vlong n] m v m' -> keeps own m m' /\ pool m' p;
   al_pcalloc p n m v m' : pool m p -> returns ge pcalloc [p; Vlong n] m v m' ->
