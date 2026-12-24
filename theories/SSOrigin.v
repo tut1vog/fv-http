@@ -16,10 +16,15 @@
       "hidden" from the sender's view);
     - [UniqueSafe]: distinct processed requests come from distinct sent
       requests (no sent request is processed twice);
-    - [IsoSafe]: the back end processes the sent requests in order, each
-      exactly as sent, and may stop (a reject, a close): processing request
-      [j] does not absorb or mix another request (RFC 9112 Section 9.3,
-      requests on a connection are processed in order).  [IsoSafe] is
+    - [IsoSafe]: the sequence of requests the back end reads (parses and
+      commits) is a prefix of the sent sequence, each as sent; it may stop
+      (a reject, a close).  It is about the read sequence, not the order in
+      which an application executes requests (RFC 9112 Section 9.3.2 allows
+      safe pipelined requests to be processed in parallel).
+    SDII-F25: all three are about the observed content (method, target,
+    content: [Refine.obs]); two requests with the same content cannot be
+    told apart, so these are content-level guarantees, not the origin of
+    a processing event.  [IsoSafe] is
       [SCChar.PairX] ([iso_pairx]); it gives the other two
       ([iso_origin], [iso_unique]).
 
@@ -38,8 +43,11 @@
     sender's messages; [faithful_cons] (every faithful reader has it).
     [cons_sound]: under [ConsHonest], [IsoSafe] gives SD 1.0 and a full
     last read, so [cons_violation]: an SD 1.0 violation is a violation of
-    [IsoSafe].  [cons_needed]: each of the three witnesses breaks
-    [ConsHonest], so the condition cannot be dropped.
+    [IsoSafe] (one direction only).  [cons_needed]: the three witnesses
+    are outside [ConsHonest]; this does not show that it is necessary.
+    SDII-F26, [cons_nontrivial]: a reader that is not faithful, is
+    [ConsHonest] on [qw_ok] and violates SD 1.0 on compliant writes, so
+    the premise of [cons_violation] can be met.
 
     SD246: [be_close]'s violation is an observation of consumption, not of
     processing: the bytes it discards on close are consumed ([pi] is
@@ -49,14 +57,15 @@
 
     SD247, Proposition C: [early_stop]: an execution that satisfies
     [IsoSafe] and SD 1.0 and not [H1Joint.R1Exact]: the reader stops one
-    byte before the end of the last request.  Under [ConsHonest],
-    [IsoSafe] gives [R1Exact] too ([cons_r1exact]).
+    byte before the end of the last request (an abstract reader, not
+    shown to be an RFC execution).  Under [ConsHonest], [IsoSafe] gives
+    [R1Exact] too ([cons_r1exact]); the converse is not proved.
 
     The back ends of the witnesses are abstract functions on bytes, not
     models of any implementation; nothing here is reproduced outside the
     model.  No new axioms. *)
 From Stdlib Require Import List Arith Lia.
-From FvHttp Require Import Bytes ReqFwd ReqFwdDev SDCorrespondence SDGeneric SDTrans SDGenericH1 SDAudit
+From FvHttp Require Import Bytes Spec ReqFwd ReqFwdDev SDCorrespondence SDGeneric SDTrans SDGenericH1 SDAudit
   HSDomain SCPair SCChar DAExternal H1Joint H1Exact.
 From FvHttp Require Refine TSCand.
 Import ListNotations.
@@ -206,6 +215,45 @@ Proof.
     intros S. apply sd10_iff_pos in S. apply sd10_of_pos in S. exact (S B).
   - assert (R := C w_get (qw_bytes w_get) _ _ _ _ w_get_ctl eq_refl eq_refl).
     apply (f_equal (@length _)) in R. vm_compute in R. discriminate R.
+Qed.
+
+(** ** SDII-F26: [ConsHonest] is not only [faithful_on]
+
+    [be_greedy] frames like the RFC parser and then takes one more byte
+    into the content when anything follows.  It reports a sent request
+    only when nothing follows, and then it consumed exactly that request,
+    so it is [ConsHonest] on [qw_ok]; it is not faithful
+    ([greedy_not_faithful]), so [SCPair.core_both] does not cover it; and
+    on two compliant GETs it violates SD 1.0 ([cons_nontrivial]).  So the
+    premise of [cons_violation] is met by a reader on compliant writes. *)
+Definition be_greedy : backend := fun x =>
+  match be_spec strict x with
+  | Some (m, t, b, c :: r) => Some (m, t, b ++ [c], r)
+  | Some (m, t, b, []) => Some (m, t, b, [])
+  | None => None
+  end.
+
+Lemma greedy_cons : ConsHonest qw_ok be_greedy.
+Proof.
+  intros w y m t b r Hw B E. pose proof (proj2 (faithful_spec strict) w y Hw) as F.
+  unfold be_greedy in B. destruct (be_spec strict (qw_bytes w ++ y)) as [[[[m0 t0] b0] r0]|]; [|discriminate B].
+  destruct F as (_ & _ & -> & ->). destruct y as [|c y].
+  - injection B as _ _ _ <-. reflexivity.
+  - injection B as _ _ Eb _. unfold qw_view in E. injection E as _ _ Eb'. subst b.
+    apply (f_equal (@length _)) in Eb'. rewrite length_app in Eb'. cbn in Eb'. lia.
+Qed.
+
+Lemma greedy_not_faithful : ~ faithful_on qw_ok be_greedy.
+Proof.
+  intros [_ F]. specialize (F w_get [x41] w_get_ok). vm_compute in F. destruct F as (_ & _ & E & _). discriminate E.
+Qed.
+
+Theorem cons_nontrivial : ConsHonest qw_ok be_greedy /\ Forall qw_ok [w_get; w_get] /\ ~ SD10 [w_get; w_get] be_greedy 2.
+Proof.
+  split; [exact greedy_cons|]. split; [constructor; [exact w_get_ok|constructor; [exact w_get_ok|constructor]]|].
+  intros S. apply sd10_iff_pos, sd10_aligned in S. assert (E : pi_ends [w_get; w_get] be_greedy 2 = [27; 52]) by (vm_compute; reflexivity).
+  rewrite E in S. assert (Ec : cums 0 [w_get; w_get] = [26; 52]) by (vm_compute; reflexivity). rewrite Ec in S.
+  destruct S as (_ & A & _). specialize (A 0 ltac:(cbn; lia)). discriminate A.
 Qed.
 
 (** ** SD247, Proposition C: SD 1.0 and the guarantee without [R1Exact] *)
