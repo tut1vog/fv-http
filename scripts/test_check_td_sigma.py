@@ -1017,6 +1017,49 @@ class Defects(unittest.TestCase):
         self.ld()["principles"] = [x for x in self.ld()["principles"] if x["case"] != "CONFLICT"]
         self.assertIn("l2-ii-d principles: no principle for CONFLICT", self.errors())
 
+    # F18: PR-4 decided by the basis kind and the space
+    def par(self, i):
+        return next(x for x in self.ld()["parameters"] if x["id"] == i)
+
+    def test_f18_case_by_judgement(self):
+        self.par("PA-R3a")["pr4"] = "PC-1"
+        self.assertIn("l2-ii-d PA-R3a: PR-4 case PC-1, the basis kind and the space give PC-4", self.errors())
+
+    def test_f18_theorem_without_ref(self):
+        del self.par("PA-W1b")["theorem"]
+        self.assertIn("l2-ii-d PA-W1b: no references", self.errors())
+
+    def test_f18_cases_missing(self):
+        self.ld()["pr4_cases"].pop()
+        self.assertIn("l2-ii-d pr4_cases: not PC-1 .. PC-5", self.errors())
+
+    def test_f18_comparison(self):
+        self.ld()["comparison"]["applies_to"] = ["PR-4"]
+        self.assertIn("l2-ii-d comparison: not the observation that PR-2 .. PR-4 compare", self.errors())
+
+    # F20: the freeze manifest
+    def mf(self):
+        return self.reg["c1/manifest"]
+
+    def test_f20_clean(self):
+        self.assertNotIn("c1 manifest", self.errors())
+
+    def test_f20_candidate_changed(self):
+        self.par("PA-R1")["default"] = "Spec.lenient"
+        self.assertIn("c1 manifest: l2-ii-d/parameters changed since the freeze; a change of the candidate is a new version (C2), see migration", self.errors())
+
+    def test_f20_frozen_without_commit(self):
+        self.mf()["status"] = "FROZEN"
+        self.assertIn("c1 manifest: frozen without the full commit of its baseline", self.errors())
+
+    def test_f20_component_missing(self):
+        del self.mf()["components"]["CM-R3"]
+        self.assertIn("c1 manifest: the components are not", self.errors())
+
+    def test_f20_development_set(self):
+        self.mf()["development_set"]["sources"].pop()
+        self.assertIn("c1 manifest: the development sources are not", self.errors())
+
     def test_l2d_report_silent(self):
         self.report13 = self.report13.replace("PR-6", "PR-x")
         self.assertIn("td-sigma-l2-ii-d.md: does not name PR-6", self.errors())

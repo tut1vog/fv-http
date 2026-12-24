@@ -27,7 +27,7 @@ import json, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = "evidence/td-sigma"
-FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04", "v05", "v06", "l2-ii-a", "l2-r1", "l2-ii-b", "l2-ii-c", "l2-ii-d"]
+FILES = ["charter", "theories", "historical-correspondence", "evidence-levels", "relations", "obligations", "ii-a", "v01", "v02", "v03", "v04", "v05", "v06", "l2-ii-a", "l2-r1", "l2-ii-b", "l2-ii-c", "l2-ii-d", "c1/manifest"]
 REPORT = "docs/td-sigma-v1.md"
 REPORT2 = "docs/td-sigma-ii-a-v1.md"
 REPORT3 = "docs/td-sigma-v0.1.md"
@@ -123,6 +123,52 @@ def known(r):
     if REF.fullmatch(r) and vfile(REF.fullmatch(r)[1]):
         return declared(r, KINDS)
     return os.path.exists(os.path.join(REPO, r))
+
+
+DECL = "Definition|Fixpoint|Record|Inductive|Theorem|Lemma|Corollary|Proposition|Example"
+
+
+def decl_text(r):
+    """TDL2-F20: the source text of the declaration Module.name, from its
+    keyword to the end of its proof (Qed. or Defined.) for a theorem, else to
+    the first full stop followed by white space; "" when not found."""
+    m = REF.fullmatch(r)
+    p = vfile(m[1]) if m else None
+    if p is None:
+        return ""
+    t = read(p)
+    a = re.search(rf"(?m)^[ \t]*(?:Local\s+)?({DECL})\s+{re.escape(m[3])}\b", t)
+    if not a:
+        return ""
+    if a[1] in THMS.split("|") + ["Example"]:
+        e = re.search(r"\b(?:Qed|Defined)\.", t[a.end():])
+    else:
+        e = re.search(r"\.(?=\s|$)", t[a.end():])
+    return t[a.start():a.end() + e.end()] if e else ""
+
+
+def sha(text):
+    import hashlib
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+C1_SECTIONS = [("l2-ii-d", k) for k in ["catalog", "parameters", "basis_kinds", "pr4_cases", "comparison", "principles",
+                                        "outcomes", "missing_kinds", "sd_limits", "permissions", "spec"]] + \
+              [("l2-ii-c", k) for k in ["boundary", "explanation", "rules", "phase_actions", "phase_values", "decided_by"]]
+
+
+def c1_hashes(reg):
+    """The hashes the freeze manifest of TD-Σ-L2-C1 records (TDL2-F20): the
+    source text of every candidate definition and of every theorem a
+    parameter rests on, and the canonical JSON of the sections that make up
+    the candidate."""
+    ld = reg.get("l2-ii-d", {})
+    comp = {x["id"]: {"ref": x["ref"], "sha256": sha(decl_text(x["ref"]))}
+            for x in ld.get("catalog", []) if x.get("status") == "CANDIDATE"}
+    thm = sorted({x["theorem"] for x in ld.get("parameters", []) if x.get("theorem")} |
+                 {r for x in ld.get("recheck", []) for r in x.get("refs", []) if r.startswith("TSL2D.")})
+    secs = {f"{f}/{k}": sha(json.dumps(reg.get(f, {}).get(k), ensure_ascii=False, sort_keys=True)) for f, k in C1_SECTIONS}
+    return {"components": comp, "theorems": {r: sha(decl_text(r)) for r in thm}, "sections": secs}
 
 
 def is_theorem(r):
@@ -2549,8 +2595,8 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         err("l2-ii-d: the tasks are not TDL2-41 .. TDL2-50")
     for t in ld.get("tasks", []):
         among(f"l2-ii-d {t.get('id')}", t.get("status"), ["DONE", "PARTIAL", "OPEN"], "task status")
-    if ld and [f.get("id") for f in ld.get("fixes", [])] != ["F14", "F15", "F16", "F17"]:
-        err("l2-ii-d: the fixes are not F14 .. F17")
+    if ld and [f.get("id") for f in ld.get("fixes", [])] != [f"F{i}" for i in range(14, 21)]:
+        err("l2-ii-d: the fixes are not F14 .. F20")
     LV, RL = list(ld.get("evidence_levels", {})), list(ld.get("roles", {}))
     CAT = {}
     for x in ld.get("catalog", []):
@@ -2597,6 +2643,20 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
         among(w, x.get("rule"), [f"IR-{i}" for i in range(1, 8)], "rule")
         if x.get("default") is None and x.get("rule") not in ("IR-2", "IR-5"):
             err(f"{w}: no default, but not fixed by evidence (IR-2) or by the count rule (IR-5)")
+        # F18: the case of PR-4 follows from the basis kind and the finiteness alone
+        among(w, x.get("basis_kind"), list(ld.get("basis_kinds", {})), "basis kind")
+        if not isinstance(x.get("finite"), bool):
+            err(f"{w}: finite is not true or false")
+        bk = x.get("basis_kind")
+        want = "PC-1" if bk in ("DOCUMENTED", "SPEC", "RULE") else "PC-2" if bk == "THEOREM" else "PC-3" if x.get("finite") else "PC-4"
+        if x.get("pr4") != want:
+            err(f"{w}: PR-4 case {x.get('pr4')}, the basis kind and the space give {want}")
+        if bk == "THEOREM":
+            refs(w, [x["theorem"]] if x.get("theorem") else [], need=True)
+        if bk == "EVIDENCE" and x.get("rule") != "IR-2":
+            err(f"{w}: fixed by evidence, but not by IR-2")
+        if bk in ("DOCUMENTED", "SPEC", "RULE", "THEOREM") and x.get("default") is None and x.get("rule") != "IR-5":
+            err(f"{w}: a basis for a default, but no default")
     for i, x in CAT.items():
         for pa in x.get("params", []):
             if pa not in PAR:
@@ -2615,6 +2675,20 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
     for k in ["INSUFFICIENT", "CONFLICT", "MULTIPLE_MODELS", "NO_WRITER"]:
         if ld and k not in cases:
             err(f"l2-ii-d principles: no principle for {k}")
+    # F18: the five cases of PR-4 and what PR-2 .. PR-4 compare
+    if ld:
+        pcs = ld.get("pr4_cases", [])
+        if [x.get("id") for x in pcs] != [f"PC-{i}" for i in range(1, 6)]:
+            err("l2-ii-d pr4_cases: not PC-1 .. PC-5")
+        for x in pcs:
+            among(f"l2-ii-d {x.get('id')}", x.get("outcome"), OUTC, "outcome")
+            if x.get("outcome") == "UNDERDETERMINED":
+                among(f"l2-ii-d {x.get('id')}", x.get("missing"), MK, "missing kind")
+            else:
+                among(f"l2-ii-d {x.get('id')}", x.get("decided"), DB, "decided by")
+        cmp_ = ld.get("comparison", {})
+        if cmp_.get("applies_to") != ["PR-2", "PR-3", "PR-4"] or not str(cmp_.get("observation", "")).strip():
+            err("l2-ii-d comparison: not the observation that PR-2 .. PR-4 compare")
     # TDL2-46: permissions follow IR-7
     if ld:
         el = [x.get("rule") for x in ld.get("permissions", {}).get("elements", [])]
@@ -2718,6 +2792,38 @@ def check(reg, template, report, report2="", report3="", report4="", report5="",
             if not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", report13):
                 err(f"{REPORT13}: does not name {i}")
 
+    # TDL2-F20: the freeze manifest of TD-Σ-L2-C1
+    mf = reg.get("c1/manifest", {})
+    if ld:
+        among("c1 manifest", mf.get("status"), ["APPROVED", "FROZEN"], "manifest status")
+        if mf.get("name") != sp.get("name"):
+            err(f"c1 manifest: the name is {mf.get('name')}, the specification is {sp.get('name')}")
+        bl_ = mf.get("baseline", {})
+        cm = bl_.get("commit")
+        if mf.get("status") == "FROZEN" and not (isinstance(cm, str) and re.fullmatch(r"[0-9a-f]{40}", cm)):
+            err("c1 manifest: frozen without the full commit of its baseline")
+        if mf.get("status") == "APPROVED" and cm is not None:
+            err("c1 manifest: a baseline commit before the freeze")
+        got = c1_hashes(reg)
+        for k in ["components", "theorems", "sections"]:
+            have = mf.get(k, {})
+            if sorted(have) != sorted(got[k]):
+                err(f"c1 manifest: the {k} are not " + ", ".join(sorted(got[k])))
+            for i, v in got[k].items():
+                if i in have and have[i] != v:
+                    err(f"c1 manifest: {i} changed since the freeze; a change of the candidate is a new version (C2), see migration")
+        for x in got["components"].values():
+            if x["sha256"] == sha(""):
+                err(f"c1 manifest: no source text for {x['ref']}")
+        dev = mf.get("development_set", {})
+        if sorted(dev.get("claims", [])) != sorted(CLS):
+            err("c1 manifest: the development set is not the four claims")
+        srcs = {f.get("source") for f in v6.get("facts", [])} | {f.get("source") for r in la.get("reports", []) for f in r.get("facts", [])}
+        if sorted(dev.get("sources", [])) != sorted(srcs):
+            err(f"c1 manifest: the development sources are not {sorted(srcs)}")
+        if not mf.get("independent_material") or not mf.get("migration"):
+            err("c1 manifest: no rule for the independent material or for the migration")
+
     # Σ-P1: case ids only in the historical correspondence
     for n in FILES:
         if n == "historical-correspondence":
@@ -2799,6 +2905,15 @@ def main():
     if "--ivboth" in sys.argv:
         IVBOTH = sys.argv[sys.argv.index("--ivboth") + 1]
     reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9, report10, report11, report12, report13 = load()
+    if "--freeze-c1" in sys.argv:
+        # TDL2-F20: record the hashes of TD-Σ-L2-C1; refused once frozen
+        mf = reg["c1/manifest"]
+        if mf.get("status") == "FROZEN":
+            sys.exit("check-td-sigma: TD-Σ-L2-C1 is frozen; a change is a new version (C2)")
+        mf.update(c1_hashes(reg))
+        with open(os.path.join(REPO, DIR, "c1", "manifest.json"), "w", encoding="utf-8") as f:
+            f.write(json.dumps(mf, ensure_ascii=False, indent=1) + "\n")
+        return print(f"check-td-sigma: recorded {len(mf['components'])} definitions, {len(mf['theorems'])} theorems and {len(mf['sections'])} sections of {mf['name']}")
     errs = check(reg, template, report, report2, report3, report4, report5, report6, report7, report8, report9, report10, report11, report12, report13)
     if "--report" in sys.argv:
         print("\n".join(summary(reg)))

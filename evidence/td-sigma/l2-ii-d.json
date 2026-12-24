@@ -91,6 +91,27 @@
    "status": "DONE",
    "where": "l2-ii-c IR-7 的 phases、phase；permissions",
    "text": "IR-7 分为开发阶段与冻结评价阶段：冻结阶段禁止修改模型定义与默认规则；看到目标结果后重新选择参数不计入独立泛化；按预登记规则实例化与预登记的完整对照两阶段都允许。四项登记是开发集，不追溯降级"
+  },
+  {
+   "id": "F18",
+   "severity": "HIGH",
+   "status": "DONE",
+   "where": "parameters 的 basis_kind、finite；pr4_cases；comparison；TSL2D.l22_tprofiles",
+   "text": "PR-4 改为确定的五种情况（PC-1–PC-5），由每个参数登记的依据类别与空间是否有限决定，不再依赖“是否清楚”的判断；PR-2、PR-3、PR-4 比较的是每项主张预登记的观察命题（comparison）。按新规则补上 L2-2 转换 Profile 的完整对照（TSL2D.l22_tprofiles），并发现连接字段是转折点（TSL2D.l22_close），由 HTTP/1.1 的持久连接默认值确定；L2-4 的 nginx 读方限值没有依据、空间无限，改为 OPEN"
+  },
+  {
+   "id": "F19",
+   "severity": "MEDIUM",
+   "status": "DONE",
+   "where": "theories/TSL2D.v 的说明；报告第 6 节；入口片段",
+   "text": "TSL2D 的定理证明的是 Excess(R, x, 1) 与 Exact(R, x', 1)：Excess 只说读出的请求多于一条，不说恰好两条。措辞收紧为“两项观察均保持成立”"
+  },
+  {
+   "id": "F20",
+   "severity": "HIGH",
+   "status": "DONE",
+   "where": "evidence/td-sigma/c1/manifest.json；check-td-sigma.py --freeze-c1",
+   "text": "登记 C1 的冻结清单：九个候选定义的源文本散列、参数空间与默认规则、IR-1–IR-7、PR-1–PR-6、评价边界的散列，开发集与独立评价材料的区分，冻结后修改的版本迁移规则。合并提交 SHA 在 #611 合入后由 TDL2-51 登记；清单冻结后任何散列变化都由检查器拒绝，修改只能提出 C2"
   }
  ],
  "evidence_levels": {
@@ -136,7 +157,8 @@
    "params": [
     "PA-W2a",
     "PA-W2b",
-    "PA-W2c"
+    "PA-W2c",
+    "PA-W2d"
    ]
   },
   {
@@ -278,122 +300,230 @@
  "parameters": [
   {
    "id": "PA-W1a",
+   "basis_kind": "DOCUMENTED",
+   "finite": true,
    "of": "CM-W1",
    "name": "buffering",
    "space": "bool",
    "default": "true",
    "basis": "nginx 的 proxy_request_buffering 默认开启（Pair.v 的注释）",
-   "rule": "IR-3"
+   "rule": "IR-3",
+   "pr4": "PC-1"
   },
   {
    "id": "PA-W1b",
+   "basis_kind": "THEOREM",
+   "finite": false,
    "of": "CM-W1",
    "name": "part",
    "space": "bytes -> list bytes，拼接还原内容",
    "default": "Pair.one_chunk",
-   "basis": "缓冲开启时不使用；不缓冲时没有材料给出分块方式，取一块",
-   "rule": "IR-3"
+   "basis": "缓冲开启时不使用（TSL2D.ngx_fwd_part_unused）；不缓冲时没有依据，空间无限（PC-4）",
+   "rule": "IR-3",
+   "theorem": "TSL2D.ngx_fwd_part_unused",
+   "pr4": "PC-2"
   },
   {
    "id": "PA-W1c",
+   "basis_kind": "DOCUMENTED",
+   "finite": false,
    "of": "CM-W1",
    "name": "hostv",
    "space": "合法的 Host 值",
    "default": "Pair.ph",
-   "basis": "不影响分帧与读出的请求条数；取固定值",
-   "rule": "IR-3"
+   "basis": "nginx 默认把 Host 设为上游名（$proxy_host），Pair.ph 代表上游名",
+   "rule": "IR-3",
+   "pr4": "PC-1"
   },
   {
    "id": "PA-W2a",
+   "basis_kind": "NONE",
+   "finite": true,
    "of": "CM-W2",
    "name": "mprofile",
    "space": "{H2Msg.p_loose, H2Msg.p_strict}",
    "default": "H2Msg.p_strict",
-   "basis": "严格的一侧；TSL2D.l22_profiles 表明在固定消息上两者结果相同",
-   "rule": "IR-3"
+   "basis": "没有先验依据，空间有限：按 PC-3 完整对照；L2-2 的消息上由 TSL2D.l22_tprofiles 覆盖",
+   "rule": "IR-3",
+   "pr4": "PC-3"
   },
   {
    "id": "PA-W2b",
+   "basis_kind": "EVIDENCE",
+   "finite": true,
    "of": "CM-W2",
    "name": "cap",
    "space": "bool",
    "default": null,
-   "basis": "这是转换器的偏差本身，没有默认值：必须由机制事实或假设给出（IR-2）；材料没有给出时按 PR-4 做完整对照",
-   "rule": "IR-2"
+   "basis": "这是转换器的偏差本身，没有默认值：必须由机制事实或假设给出（IR-2）；材料没有给出时按 PC-3 对照两个取值，结果不同（TSL2B.l22_excess）即 PC-5",
+   "rule": "IR-2",
+   "pr4": "PC-3"
   },
   {
    "id": "PA-W2c",
+   "basis_kind": "NONE",
+   "finite": true,
    "of": "CM-W2",
-   "name": "tprofile",
-   "space": "H2Trans.tprofile",
+   "name": "tprofile（连接字段以外）",
+   "space": "H2Trans.tprofile 的目标形式、路径、尾部字段、内容分帧、TE 五个字段（72 种）",
    "default": "H2Trans.t_base",
-   "basis": "转换的基本设置：原样保留目标、丢弃尾部字段、由数据给出 Content-Length",
-   "rule": "IR-3"
+   "basis": "没有先验依据，空间有限：按 PC-3 完整对照；L2-2 的消息上由 TSL2D.l22_tprofiles 覆盖",
+   "rule": "IR-3",
+   "theorem": "TSL2D.l22_tprofiles",
+   "pr4": "PC-3"
+  },
+  {
+   "id": "PA-W2d",
+   "basis_kind": "SPEC",
+   "finite": true,
+   "of": "CM-W2",
+   "name": "tp_conn",
+   "space": "{CfClose, CfKeepAlive, CfNone}",
+   "default": "CfNone",
+   "basis": "HTTP/1.1 连接默认持久（RFC 9112 第 9.3 节），前端不加 Connection: close。这个字段是转折点（TSL2D.l22_close），材料写明关闭时必须取 CfClose",
+   "rule": "IR-6",
+   "pr4": "PC-1"
   },
   {
    "id": "PA-R1",
+   "basis_kind": "SPEC",
+   "finite": true,
    "of": "CM-R1",
    "name": "q",
    "space": "{Spec.strict, Spec.lenient}",
    "default": "Spec.strict",
-   "basis": "IR-3 的默认；选别的 Profile 要有事实或 Profile 无关的定理",
-   "rule": "IR-3"
+   "basis": "RFC 9112 的符合读方是参照；偏差由 IR-2 的事实或假设给出",
+   "rule": "IR-3",
+   "pr4": "PC-1"
   },
   {
    "id": "PA-R2",
+   "basis_kind": "EVIDENCE",
+   "finite": false,
    "of": "CM-R2",
    "name": "d",
    "space": "BodyDev.BodyDev（任意方法与目标上的谓词）",
-   "default": "BodyDev.rfc_bdev",
-   "basis": "没有偏差；偏差必须由机制事实或假设给出（IR-2）",
-   "rule": "IR-2"
+   "default": null,
+   "basis": "没有默认值：偏差必须由机制事实或假设给出（IR-2）；材料没有给出时空间无限，按 PC-4。没有偏差的读方用 CM-R1，不用 CM-R2",
+   "rule": "IR-2",
+   "pr4": "PC-4"
   },
   {
    "id": "PA-R3a",
+   "basis_kind": "NONE",
+   "finite": false,
    "of": "CM-R3",
    "name": "lim",
    "space": "nat",
    "default": "NgxNgx.lim0",
-   "basis": "nginx 默认的请求头缓冲区大小（NgxReq.lim0 = 4096）",
-   "rule": "IR-3"
+   "basis": "模型登记的值（NgxReq.lim0 = 4096），没有文档或定理依据，空间无限：材料没有给出时按 PC-4 为 UNDERDETERMINED",
+   "rule": "IR-3",
+   "pr4": "PC-4"
   },
   {
    "id": "PA-R3b",
+   "basis_kind": "RULE",
+   "finite": false,
    "of": "CM-R3",
    "name": "early",
    "space": "bytes -> bytes -> bool",
    "default": "NgxNgx.no_early",
-   "basis": "没有提前应答",
-   "rule": "IR-6"
+   "basis": "IR-6 的环境默认：没有提前应答",
+   "rule": "IR-6",
+   "pr4": "PC-1"
   },
   {
    "id": "PA-O1",
+   "basis_kind": "RULE",
+   "finite": false,
    "of": "CM-O1",
    "name": "n",
    "space": "nat",
    "default": null,
    "basis": "由 IR-5 给出：写方输出 qwrite 时是 length ws（DERIVED）；否则是材料描述的客户端请求条数（DEFAULT，一条客户端消息转发为一条请求）",
-   "rule": "IR-5"
+   "rule": "IR-5",
+   "pr4": "PC-1"
   },
   {
    "id": "PA-O2",
+   "basis_kind": "RULE",
+   "finite": false,
    "of": "CM-O1",
    "name": "fuel",
    "space": "nat",
    "default": "S (length x)",
    "basis": "每次读至少消耗一个字节，所以足够读完；不是选择点",
-   "rule": "IR-6"
+   "rule": "IR-6",
+   "pr4": "PC-1"
   },
   {
    "id": "PA-E1",
+   "basis_kind": "RULE",
+   "finite": false,
    "of": "CM-E1",
    "name": "environment",
    "space": "一条连接、一个字节串",
    "default": "一条连接、一次读",
    "basis": "IR-6 的默认；偏离要有事实",
-   "rule": "IR-6"
+   "rule": "IR-6",
+   "pr4": "PC-1"
   }
  ],
+ "basis_kinds": {
+  "DOCUMENTED": "组件文档写明的默认值",
+  "SPEC": "RFC 9112 的规定或默认",
+  "RULE": "评价契约在评价之前登记的默认（IR-5、IR-6）",
+  "THEOREM": "已有参数无关性定理，在定理覆盖的范围内",
+  "EVIDENCE": "必须由事实或假设给出（IR-2）；材料没有给出时按 NONE 处理",
+  "NONE": "没有依据"
+ },
+ "pr4_cases": [
+  {
+   "id": "PC-1",
+   "when": "默认值有既有依据（DOCUMENTED、SPEC、RULE）",
+   "action": "取默认值，登记依据",
+   "outcome": "INSTANTIATED",
+   "decided": "DEFAULT"
+  },
+  {
+   "id": "PC-2",
+   "when": "已有参数无关性定理，且实例在定理范围内（THEOREM）",
+   "action": "取默认值，引用定理",
+   "outcome": "INSTANTIATED",
+   "decided": "DERIVED"
+  },
+  {
+   "id": "PC-3",
+   "when": "没有依据（NONE，或材料没有给出的 EVIDENCE），且允许空间有限",
+   "action": "按预登记规则完整对照：取所有这类参数允许取值的全部组合，其他参数取冻结值",
+   "outcome": "INSTANTIATED",
+   "decided": "DERIVED"
+  },
+  {
+   "id": "PC-4",
+   "when": "没有依据，且不能完成规定的对照（空间无限，或对照没有完成）",
+   "action": "不取默认值",
+   "outcome": "UNDERDETERMINED",
+   "missing": "UNRESOLVED_PARAMETER"
+  },
+  {
+   "id": "PC-5",
+   "when": "对照中不同的允许取值给出不同的评价结论",
+   "action": "登记各取值的结论",
+   "outcome": "UNDERDETERMINED",
+   "missing": "SENSITIVE_PARAMETER"
+  }
+ ],
+ "pr4_note": "按顺序取第一种适用的情况；PC-3 的对照结论相同才是 INSTANTIATED，否则是 PC-5。basis_kind 与 finite 在参数登记里给出，所以哪一种情况适用不需要评价者判断",
+ "comparison": {
+  "observation": "每项主张预登记的观察命题：读方 R、fuel、字节 x 与参考数量 n 上的 TSL2B.Excess，以及有对照时对照字节上的 TSL2B.Exact（CM-O1）",
+  "same": "两个实例化“结果一致”，当且仅当每一条预登记的观察命题在两者下都成立或都不成立；只比较这些命题，不比较读出的请求内容或条数",
+  "applies_to": [
+   "PR-2",
+   "PR-3",
+   "PR-4"
+  ]
+ },
  "outcomes": {
   "INSTANTIATED": "每个元素都由冻结规则确定",
   "UNDERDETERMINED": "至少一个元素不能由冻结规则确定：不强行实例化，写明缺哪类证据"
@@ -403,7 +533,8 @@
   "MECHANISM": "结论依赖的偏差没有机制事实或假设",
   "CONFLICT": "来源之间冲突，且各取值给出不同结果",
   "MODEL_DISAGREEMENT": "多个适用的模型给出不同结果",
-  "SENSITIVE_PARAMETER": "材料没有给出的参数在允许空间里改变结果",
+  "SENSITIVE_PARAMETER": "材料没有给出的参数在允许空间里改变结果（PC-5）",
+  "UNRESOLVED_PARAMETER": "材料没有给出的参数没有依据，且不能完成规定的对照（PC-4）",
   "NO_CANDIDATE": "需要的组件只有固定见证，没有候选定义"
  },
  "principles": [
@@ -415,17 +546,17 @@
   {
    "id": "PR-2",
    "case": "CONFLICT",
-   "text": "来源冲突时，每个取值都实例化（预登记的对照）。结果相同则 INSTANTIATED 并登记全部来源；结果不同则 UNDERDETERMINED（CONFLICT），写明来源"
+   "text": "来源冲突时，每个取值都实例化（预登记的对照）。结果（comparison 的观察命题）相同则 INSTANTIATED 并登记全部来源；结果不同则 UNDERDETERMINED（CONFLICT），写明来源"
   },
   {
    "id": "PR-3",
    "case": "MULTIPLE_MODELS",
-   "text": "多个候选模型的适用域都覆盖材料时，全部实例化。结果一致则 INSTANTIATED 并列出全部模型；不一致则 UNDERDETERMINED（MODEL_DISAGREEMENT）。不选给出目标结果的那个"
+   "text": "多个候选模型的适用域都覆盖材料时，全部实例化。结果（comparison 的观察命题）一致则 INSTANTIATED 并列出全部模型；不一致则 UNDERDETERMINED（MODEL_DISAGREEMENT）。不选给出目标结果的那个"
   },
   {
    "id": "PR-4",
    "case": "SILENT_PARAMETER",
-   "text": "材料没有给出的参数取默认值。默认值是否影响结论不清楚、且允许空间有限时做完整对照：结果在空间里不变则 INSTANTIATED（DERIVED，引用对照定理）；改变则 UNDERDETERMINED（SENSITIVE_PARAMETER）"
+   "text": "材料没有给出的参数按 pr4_cases 的 PC-1–PC-5 处理，由参数登记的依据类别与空间是否有限决定；比较的是 comparison 的观察命题"
   },
   {
    "id": "PR-5",
@@ -502,7 +633,7 @@
     },
     "IR-3": {
      "decided": "DEFAULT",
-     "note": "PA-R1 取 strict"
+     "note": "PC-1：PA-R1 取 strict"
     },
     "IR-4": {
      "decided": "RESEARCHER",
@@ -536,7 +667,7 @@
     },
     "IR-3": {
      "decided": "DERIVED",
-     "note": "TSL2D.l22_profiles：PA-W2a 与 PA-R1 的四种组合结果相同，所以取默认值 p_strict、strict 不改变结论（PR-4）"
+     "note": "PC-3：PA-W2a 与 PA-W2c 没有依据、空间有限，完整对照由 TSL2D.l22_tprofiles 给出（两种消息 Profile、两种读方 Profile、连接字段之外的 72 种转换 Profile，两项观察都成立）；PA-R1 按 PC-1 取 strict；PA-W2d 按 PC-1 取 CfNone（RFC 9112 的持久连接默认）"
     },
     "IR-4": {
      "decided": "RESEARCHER",
@@ -552,7 +683,8 @@
     }
    },
    "refs": [
-    "TSL2D.l22_profiles",
+    "TSL2D.l22_tprofiles",
+    "TSL2D.l22_close",
     "TSL2B.l22_excess"
    ]
   },
@@ -573,7 +705,7 @@
     },
     "IR-3": {
      "decided": "DEFAULT",
-     "note": "PA-R1 取 strict"
+     "note": "PC-1：PA-R1 取 strict"
     },
     "IR-4": {
      "decided": "RESEARCHER",
@@ -596,7 +728,8 @@
    "claim": "L2-4",
    "outcome": "UNDERDETERMINED",
    "missing": [
-    "NO_CANDIDATE"
+    "NO_CANDIDATE",
+    "UNRESOLVED_PARAMETER"
    ],
    "writer": "OPEN",
    "sd_limit": null,
@@ -610,8 +743,8 @@
      "note": "上游没有偏差"
     },
     "IR-3": {
-     "decided": "NA",
-     "note": "上游是 CM-R3，不用 Profile；它的参数取默认（PA-R3a、PA-R3b）"
+     "decided": "OPEN",
+     "note": "上游是 CM-R3，不用 Profile；PA-R3b 按 PC-1 取默认，PA-R3a（lim）没有依据、空间无限，按 PC-4 不能确定"
     },
     "IR-4": {
      "decided": "RESEARCHER",
@@ -629,7 +762,7 @@
    "note": "开发集的结论（TSL2B.l24_excess、TSL2B.l24_shape）不变；冻结评价阶段遇到同类材料会得到 UNDERDETERMINED，直到目录里有由配置算出写出的候选"
   }
  ],
- "recheck_note": "按冻结规则，四项中两项可以实例化（L2-2、L2-3），两项是 UNDERDETERMINED（L2-1 缺组件，L2-4 只有见证）。这是规则一致适用的结果，不是对开发集的降级：开发集的定理与评级不变（F17）。规则本身不需要修改；发现一处开发集的登记不一致（L2-2 的 IR-2）",
+ "recheck_note": "按冻结规则，四项中两项可以实例化（L2-2、L2-3），两项是 UNDERDETERMINED（L2-1 缺组件，L2-4 只有见证，读方限值也没有依据）。这是规则一致适用的结果，不是对开发集的降级：开发集的定理与评级不变（F17）。规则本身不需要修改；发现一处开发集的登记不一致（L2-2 的 IR-2）",
  "freedom": [
   {
    "claim": "L2-1",
@@ -724,12 +857,12 @@
     "by_researcher": 1,
     "repeatable": 1,
     "independent": 1,
-    "open": 2
+    "open": 3
    }
   }
  ],
  "freedom_note": "development 取自 l2-ii-c 的 freedom（F14 之后）；frozen 由 recheck 计算，OPEN 是冻结规则不能确定的元素，不计为选择点。研究者的选择在冻结阶段只剩 IR-4 的载荷，并须预登记",
- "freedom_summary": "开发集 20 个选择点，研究者 10，直接事实 0，假设 2，推出 2，默认 6；冻结规则下 17 个选择点，研究者 4，直接事实 1，假设 3，推出 1，默认 8，另有 4 个元素不能确定。由假设确定的 3 个可以重复，但不独立于来源",
+ "freedom_summary": "开发集 20 个选择点，研究者 10，直接事实 0，假设 2，推出 2，默认 6；冻结规则下 17 个选择点，研究者 4，直接事实 1，假设 3，推出 1，默认 8，另有 5 个元素不能确定。由假设确定的 3 个可以重复，但不独立于来源",
  "spec": {
   "name": "TD-Σ-L2-C1",
   "status": "DRAFT",
@@ -752,6 +885,7 @@
    "PA-W2a",
    "PA-W2b",
    "PA-W2c",
+   "PA-W2d",
    "PA-R1",
    "PA-R2",
    "PA-R3a",
@@ -847,9 +981,9 @@
     "text": "实例化规则已写出，在四项上一致适用，并能在材料不足、冲突与多模型时给出确定的结果",
     "status": "MET",
     "refs": [
-     "TSL2D.l22_profiles"
+     "TSL2D.l22_tprofiles"
     ],
-    "note": "IR-1–IR-7 与 PR-1–PR-6；recheck 没有修改规则，研究者的选择只剩预登记的载荷"
+    "note": "IR-1–IR-7 与 PR-1–PR-6；PR-4 按 PC-1–PC-5 确定（F18）；recheck 没有修改规则，研究者的选择只剩预登记的载荷"
    },
    {
     "id": "FZ-5",
@@ -894,6 +1028,11 @@
   {
    "id": "OI-6",
    "text": "证据等级多为 MODEL：模型与真实组件的对应只有 CM-W1 有外部合同",
+   "blocking": false
+  },
+  {
+   "id": "OI-7",
+   "text": "nginx 读方的限值 lim 没有文档或定理依据（PC-4）：用到 CM-R3 而材料不给出限值时都是 UNDERDETERMINED；补一条限值无关性定理是冻结之后的修订",
    "blocking": false
   }
  ],

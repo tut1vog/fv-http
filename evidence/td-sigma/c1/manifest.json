@@ -1,0 +1,109 @@
+{
+ "schema": "td-sigma-c1-manifest/1",
+ "name": "TD-Σ-L2-C1",
+ "status": "APPROVED",
+ "approval": "#611 的交叉评审（2026-12-24，评审提交 9ed1e34）原则上批准 TD-Σ-L2-C1 作为第一版有限候选冻结，生效条件是 TDL2-F18–F20 完成并通过对应检查",
+ "baseline": {
+  "commit": null,
+  "pull_request": 611,
+  "rule": "冻结基线是 #611 合入 main 的合并提交；由 TDL2-51 登记完整 SHA 并把 status 改为 FROZEN。之后清单的散列不能再更新（--freeze-c1 拒绝）"
+ },
+ "report": "docs/td-sigma-l2-ii-d.md",
+ "registry": [
+  "evidence/td-sigma/l2-ii-d.json",
+  "evidence/td-sigma/l2-ii-c.json"
+ ],
+ "boundary": "请求方向，一条连接（l2-ii-c boundary）",
+ "hash_rule": "SHA-256。定义与定理散列其源文本（从声明的关键字到第一个后接空白的句点，定理到 Qed. 或 Defined.）；登记的部分散列按键排序的 JSON。只散列定义本身的文本：它用到的其他定义改变时不在散列里，由版本迁移规则约束（与 TD-α v1.0 散列整个文件不同，这里的定义分散在其他研究线也用的文件中）",
+ "development_set": {
+  "claims": [
+   "L2-1",
+   "L2-2",
+   "L2-3",
+   "L2-4"
+  ],
+  "sources": [
+   "SRC-CRLF2026",
+   "SRC-K2021",
+   "SRC-K2022",
+   "SRC-TOPCUOGLU2025",
+   "SRC-TREQS",
+   "SRC-WATCHFIRE2005"
+  ],
+  "note": "参与设计 C1 的开发集：四项主张与它们的来源。按 F17 它们不追溯降级，也不计入独立泛化"
+ },
+ "independent_material": [
+  "独立评价的单位由 JD/EB 选取并预登记，不由 TD 选取",
+  "不能来自开发集的来源，也不能是开发集四项主张的同一现象",
+  "TD 不读 EB 的封存材料；评价时 TD 只按 C1 的规则实例化，并登记每一步的依据",
+  "看到评价结果后重新选择的参数不计入独立泛化（IR-7 冻结列）"
+ ],
+ "migration": [
+  "C1 冻结后不在原处修改：目录、参数空间与默认值、IR-1–IR-7、PR-1–PR-6、结果与缺失类别、评价边界的任何改变都是新版本 C2，并重新登记冻结清单",
+  "已经用于独立评价的 C1 结论保留，与 C2 的结论分开报告",
+  "只改措辞、不改变任何散列的修改（报告文字）可以在 C1 上做，并登记",
+  "C1 依赖而未散列的定义（散列规则之外）改变时，先判断是否影响 C1 的结论：影响则是 C2，不影响则登记说明"
+ ],
+ "components": {
+  "CM-W1": {
+   "ref": "Pair.ngx_fwd",
+   "sha256": "d01f2ff6f9e2b4f7c5d356a2e33f063bbb5799d2a7e5efc43c6b2b9fb62d4192"
+  },
+  "CM-W2": {
+   "ref": "H2Stream.front_progressive",
+   "sha256": "9549689aed8f5ff2787b0f6758fb2299350f4cc87e8632c230258652ddeb951b"
+  },
+  "CM-R1": {
+   "ref": "CompInst.spec_view_mr",
+   "sha256": "cc261913ba2c4be5d6a96c28a52a90ee098ec20c1cbc347332f0fe0f39ca574e"
+  },
+  "CM-R2": {
+   "ref": "BodyDev.be_xspec",
+   "sha256": "81524a284b1a9b360cd7ccfe9186289608bb7d040ea25b1f25ac8e7e1ba40165"
+  },
+  "CM-R3": {
+   "ref": "NgxNgx.ngx_mr",
+   "sha256": "d28650139f810984afdff01711c31e832d241ec6b3f2f0ccebe91bd589d52e3c"
+  },
+  "CM-N1": {
+   "ref": "NgxUri.ngx_norm",
+   "sha256": "cc22cf09047bdcca93d0e69f1427886033a01d0df927de3f641a107f9f25d1f6"
+  },
+  "CM-O1": {
+   "ref": "TSL2B.Excess",
+   "sha256": "267485a930dc04e85d0c83f3d55284c773c6fb559c503b0778e6b58bf70d608c"
+  },
+  "CM-E1": {
+   "ref": "CompStream.mstream",
+   "sha256": "3facb47078d0dbd4fa78d8fb21ab7dfad00961dada79ad3ab85fb4ca6dd6ad15"
+  },
+  "CM-P1": {
+   "ref": "Refine.NoSmuggle",
+   "sha256": "8d8fbece8c4b3c05d3988818f2b0bf5177669dc25c3f1beefc3f405b75d5684b"
+  }
+ },
+ "theorems": {
+  "TSL2D.l22_close": "7077453f556d13d3f4b782834189bd36d3ee2bda32f2b6e16b6f8977d7a33ecc",
+  "TSL2D.l22_tprofiles": "7a25791bad7e3a4d70c3ced6db7ef192c1b0b8c6fd027a45c2a88c554d5f95d7",
+  "TSL2D.ngx_fwd_part_unused": "2198deab0a4462bdaddb9441dc5e60da4b7113fa5790826a33d5af95519743db"
+ },
+ "sections": {
+  "l2-ii-d/catalog": "f3ca3ca9e679797d1e3a9f553a9ff3d76e75cad9d0a7b3812aebd5201757b388",
+  "l2-ii-d/parameters": "f2a1d5c2f91c97b0f49ebcffcd3d4610bdd2612839edc60c0f16617af5e1d76f",
+  "l2-ii-d/basis_kinds": "4c2ee8d4a650b556b89154e3b29cfa6fba3af1c093ce07a3e46332dd26690363",
+  "l2-ii-d/pr4_cases": "af1b67637e8520d8db386853d071b7b69f4db237a2e3918de018c123c0d29572",
+  "l2-ii-d/comparison": "718e6598fae51ad5b22cf04ebf9914b4e22062c0690f6ecea6e5351618c7098d",
+  "l2-ii-d/principles": "08c50b9bff8ede7b1daeadb079180e0e16a4a643d4aa2960fff727eea38b8b13",
+  "l2-ii-d/outcomes": "82c49dca26bcf1e3a0f6a8f35d31210052412aa32064bfe323b46ea4d66cc8eb",
+  "l2-ii-d/missing_kinds": "f07ae90aaf5639b6a10688d5d38475eb18a4238489a8732497dcbc351c778afd",
+  "l2-ii-d/sd_limits": "35b42f0fd6b4d68fcc350c5a8235b5c1bed933ce7cd24aa9e9dd2e6284c4234c",
+  "l2-ii-d/permissions": "26c4616e15851e6dcc754f792a5480cda6273921fb122aea9599461e0c7658af",
+  "l2-ii-d/spec": "3d924d1a504a3254cd5a09c1cd72a460ff96dfbf1e29fe26350781541009eeb1",
+  "l2-ii-c/boundary": "90be5da9fab6fa3c2575d730a58735f405b93aae381ec7db3f43da66de2bf579",
+  "l2-ii-c/explanation": "f7a8e723b0c7fa596d64e713e3b9276cf8ea6ea368df3031c362cbf78a0716d4",
+  "l2-ii-c/rules": "0055191cedf13bc5272ccaa2c4f004e8d9f54f8aa88657d0fd5ac37112c8c4f8",
+  "l2-ii-c/phase_actions": "d3bfda1e0761b2a9c7ff85ec67bc04820fd6b27f5773640c914350bc41a2bc36",
+  "l2-ii-c/phase_values": "71328f03a67d9df6ef46fa856e3b126564f1e3a0ba30bb995c9cd4515adcd6e3",
+  "l2-ii-c/decided_by": "856197a4db9a7f2ae117751fe05cadbc4733f9efffe65f046f215b9a15b4110c"
+ }
+}
