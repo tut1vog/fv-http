@@ -3396,6 +3396,28 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFProcessing.im_false_not_performed`、`HFProcessing.inm_false_only_304` | If-Match 为假时不执行方法；If-None-Match 为假的 GET、HEAD 只能得到 304 | 源服务器、已准入 |
 | `HFProcessing.relay_never_evaluates`、`HFProcessing.early_answer_wins` | 中间代理不使用条件字段；重定向与早期错误优先于条件 | 相应角色 |
 | `HFRegress.hf_d1`、`HFRegress.hf_d2`、`HFRegress.hf_d3`、`HFRegress.hf_d4` | 旧读法离开规范关系的四处，以及修正后的入口在同一请求上正确 | 具体见证 |
+
+## HTTP 协议形式化 HF-I-B（HF11–HF20）
+
+见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFMethod.standard_safe`、`HFMethod.standard_idempotent` | 分类表中的方法在任何应用上安全、幂等 | 无 |
+| `HFMethod.unsafe_exact`、`HFMethod.not_idempotent_exact` | 表外的方法在一个应用上不安全、不幂等 | 具体应用 |
+| `HFMethod.idempotent_repeat` | 重复任意次与一次的效果相同 | 方法幂等 |
+| `HFMethod.safe_effect` | 安全方法的回答不改变资源；副作用不受约束 | 无 |
+| `HFMethod.get_200`、`HFMethod.head_like_get`、`HFMethod.put_success`、`HFMethod.delete_success`、`HFMethod.connect_success`、`HFMethod.post_exceptions` | 各方法的响应与资源状态的关系 | 见各定理 |
+| `HFMethod.not_applied_same`、`HFMethod.error_may_leave_traces` | 定义上表明请求未执行的错误码保持资源不变；其他 4xx 可能留下部分变化 | 状态码在 `not_applied` 中；具体见证 |
+| `HFMethod.success_done`、`HFMethod.done_as_asked`、`HFMethod.done_idempotent`、`HFMethod.unstable_put` | 成功的 PUT、DELETE 实际做了什么，与所要求的变化何时一致、何时实际幂等 | 见各定理 |
+| `HFExchange.exchange_framed`、`HFExchange.exchange_required` | 所有最终响应正确分帧，并带有状态码要求的字段 | 无 |
+| `HFMethod.effect_nonempty` | 总有遵守全部 SHOULD 的回答 | `AppOk` |
+| `HFStatus.interpret_class`、`HFStatus.interpret_interim` | 接收方不认识的状态码不改变类别与临时性 | 后者要求认识 101 |
+| `HFStatus.follow_keeps_method`、`HFStatus.follow_changes_post`、`HFStatus.follow_safe` | 重定向时方法的变化 | 见各定理 |
+| `HFStatus.server_ok_replies` | `Server.server_ok` 的响应序列满足 HF 的要求 | 无 |
+| `HFExchange.method_ctx_wf` | 由方法语义构造的上下文良构 | `AppOk`、`PreOk` |
+| `HFExchange.processing_realized`、`HFExchange.exchange_nonempty` | HF-I-A 允许的结果都能实现；总有回答 | 副作用关系是全的；后者还要求 `AppOk`、`PreOk` |
+| `HFExchange.if_match_protects`、`HFExchange.if_none_match_protects` | 条件不成立时方法不改变资源 | 请求已准入；后者见定理 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

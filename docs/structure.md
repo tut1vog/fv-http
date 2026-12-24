@@ -167,6 +167,9 @@
 | `theories/HFConditional.v` | HF03–HF05：准入 `Admit`、各条件的命题、§13.2.2 的关系 `Prec`；与 `Conditional.eval_pre` 的双向对应 `prec_should_iff`、`prec_must_char`、`prec_lax_char`；各公开入口与关系一致 `eval_pre_sound`、`cache_entries_sound` |
 | `theories/HFProcessing.v` | HF06–HF09：Range 读法 `Reading`、响应内容 `Gen206`/`Gen304`/`Gen416`、规范关系 `Processing`（SHOULD、MUST 与宽松读法）、参考算法 `exec` 及其可靠性、各响应的适用条件 |
 | `theories/HFRegress.v` | HF-F02：旧定义四处偏差的旧读法、见证，以及修正后的入口在同一请求上正确 `hf_d1`–`hf_d4`；旧读法只作历史与回归用 |
+| `theories/HFStatus.v` | HF16–HF19：状态码的类与未知状态码的解释 `interpret`、分帧约束 `Framed`、临时响应 `InterimOk`、连接模式 `mode_after`、重定向 `RedirectOk`/`Follows`、错误状态的适用情形 `Holds` 与义务 `ErrorOk`（[`hf-i-b-v1.md`](hf-i-b-v1.md)） |
+| `theories/HFMethod.v` | HF12–HF15：抽象应用 `app`、请求所要求的变化 `Asked`、`Safe` 与 `Idempotent`、各方法的回答 `Answers`、含副作用的方法语义 `MethodSem`、非空性 `effect_nonempty` |
+| `theories/HFExchange.v` | HF20：由方法语义构造 HF-I-A 的上下文 `method_ctx`，合并后的关系 `Exchange`，条件保护状态 `if_match_protects` |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |
@@ -808,7 +811,8 @@
 | `scripts/build.sh` | 编译全部证明与抽取：按机器内存限制 nginx 桥接的并行数，`pr-check.py` 与 CI 用它 |
 | `scripts/land.py`、`scripts/test_land.py` | 合入 main 的候选提交：依次合并各 PR 并生成入口文档，由 `.github/workflows/land.yml` 检查后推成 main（[`ci.md`](ci.md) 第 11 节） |
 | `scripts/check-base.sh` | `.github/workflows/checks.yml` 的各项检查与哪个提交比较 |
-| `scripts/pr-check.py`、`scripts/test_pr_check.py` | 全部检查，按组：GitHub 在 PR 上、合入前和每日运行，也可在本地跑（[`ci.md`](ci.md) 第 11 节） |
+| `scripts/verified-base.py`、`scripts/test_verified_base.py` | 增量检查的基准：main 上最近一个通过全部检查的提交（[`ci.md`](ci.md) 第 8 节） |
+| `scripts/pr-check.py`、`scripts/test_pr_check.py` | 全部检查，按组：GitHub 在 PR 上、合入前和手动全量运行中跑，也可在本地跑（[`ci.md`](ci.md) 第 11 节） |
 | `evidence/ev/` | EV 的数据：来源 `sources.json`、事实基准 `facts.json`、对照 `controls.json`、被评价主张 `claims.json`、评价结果 `results.json`（按轮次，含四维独立性）、冻结哈希 `freeze.json`；EV-II 增加事实 `facts-2.json`、被引用定理范围 `theorems.json`、修复保证 `remediation.json`；EV-III 增加外部知识基准 `facts-3.json` 与贡献登记 `contributions.json`；EV-IV 增加先例源码事实 `facts-4.json` 与实现保证 `implementation.json`；EV-V 增加工程组事实 `facts-5.json`、对照 `comparison.json`、实现保证 v5 记录 `implementation-2.json` 与证明项依赖 `term-deps.json`；EV-VI 增加陈述核对 `statements-6.json`、分维对照 `comparison-2.json`，以及最终评价 `final-6.json`（范围、复核、否定分类、效度、可复现、对外主张、闭合） |
 | `evidence/eval/`、`scripts/check-eval.py`、`scripts/test_check_eval.py` | EVAL 的数据与检查：评分规则与 Schema（v1 `rubric.json`、`schema.json`，v2 `rubric-2.json`、`schema-2.json`，v3 `rubric-3.json`、`schema-3.json`，v4 `rubric-4.json`、`schema-4.json`，都冻结）、被评价对象的基线 `baseline.json`、冻结清单 `freeze.json`（文件散列、协议与基准版本的合并提交）；检查冻结项锚定到历史提交且不得原地更新、协议先于基准、事实不含 fv-http 用语、外部判断五维各有事实依据、评价轮次（`round-<n>/`：评价对象、定理审计、对应、评分范围；v4 起主张级对应、严格蕴含规则 S1–S8、证据强度、独立维度与表示、嵌入定理登记）自洽、分母与可靠性由脚本计算、定理陈述散列；`make check-eval`，CI 的 asset-registry 任务以 `--require-history --base` 运行 |
 | `scripts/check-indep.py` | 独立实现 `IndepParser.indep` 的证明项依赖审计（BK04，CI audit 作业） |
