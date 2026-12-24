@@ -35,7 +35,7 @@ Theorem keep_strict_not_obl : KeepExec true t_part /\ ~ OblExec t_part.
 
 `scripts/hs-deps.py` 算出 HS 十七个文件的**整个**导入闭包（不只是直接导入）：HS 之外 **229** 个模块。脚本做两件事：
 
-1. 对着**基准提交**（默认 `origin/main`）核对闭包里的每个模块都已经在基准里——判断依据是那个提交的文件清单，不是模块名的前缀（HS-F72：按研究线前缀永久禁止依赖是错的，HF 的定义一旦合入，HS 就应当可以直接导入）。本分支自己新增的 HS 文件会被列为「本分支新增」，不算拒绝；
+1. 对着**基准提交**（默认 `origin/main`）报告闭包与基准的差异——判断依据是那个提交的文件清单，不是模块名的前缀（HS-F72：按研究线前缀永久禁止依赖是错的，HF 的定义一旦合入，HS 就应当可以直接导入）。**这是一份差异报告，不是「所有依赖都已合入」的保证**（HS-F72-R1）：工作区里有而基准里没有的模块只会被列出来，不会被拒绝——因为正在评审的分支本来就是这个样子，脚本也无法把它和别的线仍在携带的模块区分开；真正会被拒绝的只有项目里根本不存在的名字。基准提交不可用时，明确登记为**未检查**（`closure NOT CHECKED against it`），不作任何保证；
 2. 用 `--changed` 列出别的线改动过的模块，报告闭包命中情况。
 
 HF 各阶段的合入状态（2026-12-24 核对）：**#618 HF-I-A、#621 HF-I-B 已合入 main**（`HFProcessing`、`HFConditional`、`HFContext`、`HFRegress`、`HFMethod`、`HFStatus`、`HFExchange` 都在 main 上），**#622 HF-I-C、#626 HF-I-D、#629 HF-II-A 未合入**（`HFClient`、`HFProxy`、`HFReceive`、`HFTarget`、`HFUri`、`HFResource` 等仍在途）。HF-I-A 修了四处旧定义，分别在 `AuditFixes`、`CacheMore`、`Conditional`；HF-I-C／HF-I-D 把 `Client` 的一部分搬进新模块 `ClientReq` 并在 `Client` 里 `Export`。核对结果：
@@ -122,7 +122,8 @@ Theorem npi_response_blind ws s ps cs f :
 | 发送方的 Expect 部分义务（§10.1.1 的「无内容不得声明期待」） | 已有定义，本轮按 HF 的读法强化后**仍已证**（`hs_norm_expect_l_no`） |
 | 响应的归属与顺序（§9.2、§9.3.2 的线上顺序） | 模型里有事件层的约束与见证，但**响应内容没有字节**，所以只能在事件层陈述 |
 | 持久连接义务（§9.3：读完内容或关闭、复用前读完响应） | **没有正式语义**，等 HF（HS-O18）。本轮不另建替代读法 |
-| 方法语义、状态码语义、目标确定 | HF 已有（`HFMethod`、`HFStatus`、`HFTarget`／`HFUri`／`HFResource`），但都在途，未合入 main；HS 现阶段不导入（见 HS-D1–D4） |
+| 方法语义、状态码语义 | HF 已有并**已合入 main**（`HFMethod`、`HFStatus`、`HFExchange`，PR #621）；HS 现阶段用不到，但已经可以导入 |
+| 目标确定、URI、资源 | HF 已有但**在途**（`HFTarget`、`HFUri`、`HFResource`，PR #626／#629 未合入） |
 | CONNECT、协议升级、HTTP/2、HTTP/3 | 两条线都没有 |
 
 所以本轮没有新的域级结论可报，这与评审的安排一致：**缺协议定义的地方直接登记依赖，继续处理已有的可证明部分**。
@@ -134,11 +135,11 @@ Theorem npi_response_blind ws s ps cs f :
 | HS-D1 | Expect 字段的列表语义 | **部分接入**：发送方一侧已按列表读法（共享的 `Server.elems_lower`，与 HF 的 `expects` 同形）；接收方一侧（`HSHead.NS_continue`）仍是整值读法，HF 的 `HFProxy.expects` 未合入 | `HSHead.ExpectsContinue` 的整值读法 → `HSBridge.ExpectsContinueL`（目前只在发送方位置替换） |
 | HS-D2 | §10.1.1 的完整发送方义务（发送时序；内容存在性与 §6.4 的对应） | 在途／未覆盖 | `ExpectSendOkL` 的两处未覆盖项（HS-O19） |
 | HS-D3 | RFC 9112 §9.3 的正式语义（读完内容或关闭、复用前读完响应） | **没有** | `HSObl.NoGapConsume` 与 `HSObs.Contiguous` 都只是模型内部性质（HS-O18） |
-| HS-D4 | 响应决策的规范语义（方法、状态码、条件、目标） | HF 已有，**在途未合入** | HS 各域里抽象的响应事件 |
+| HS-D4 | 响应决策的规范语义（方法、状态码、条件、目标） | 方法、状态码、条件已合入 main（`HFMethod`、`HFStatus`、`HFProcessing` 等）；目标、URI、资源在途 | HS 各域里抽象的响应事件 |
 | HS-D5 | 带响应字节的执行语义 | 没有（SD-II-D 自己的 U8 也指向这里） | `npi` 的响应盲区（`npi_response_blind`） |
 | HS-D6 | 请求方向写方类的对应（`SpecSends` ⇄ SD-II 的 `qw_ok_ctl`） | 未建立 | HS 域与 SD-II 联合执行之间的桥 |
 
-`scripts/hs-deps.py` 保证 HS 的依赖闭包始终落在基准提交之内：定义合入之前不会被悄悄依赖，合入之后也不会被脚本挡住。
+`scripts/hs-deps.py` 把依赖闭包与基准提交的差异报出来，并保证已合入的模块不会被脚本挡住。它**不**保证闭包里的每个模块都已经合入——那一点要看报告里列出的差异，或者评审时看 PR 的实际 diff。
 
 ## 7. 未解决问题登记
 
@@ -157,7 +158,7 @@ Theorem npi_response_blind ws s ps cs f :
 
 - 没有扩展执行域，没有引入新的充分条件，没有宣布新的二值结论。
 - 没有为 §9.3、响应字节、目标语义另建 HS 自己的替代定义。
-- 没有导入任何尚未合入 main 的 HF／SD-II 模块（由 `hs-deps.py` 对着基准提交检查；已合入的模块不受限制）。
+- 没有导入任何 HF／SD-II 模块（本轮的 diff 里一个都没有；`hs-deps.py` 的差异报告也没有列出别的线的模块）。
 - 没有在任何实现或真实环境中复现任何行为。
 
 ## 9. 复现
