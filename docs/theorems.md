@@ -3494,7 +3494,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFUri.parse_print`、`HFUri.remove_dots_idem`、`HFUri.redirect_fragment` | URI 的解析与写出互逆；去点段幂等；重定向继承片段 | 良构的 URI；以 `/` 开头的路径 |
 | `HFAgent.redirect_req_ok`、`HFAgent.visited_intervenes`、`HFAgent.limit_intervenes` | 参考用户代理遵守全部 SHOULD；两种策略都会中止循环 | 无 |
 | `HFAgent.recovers_same_ask`、`HFAgent.recovers_not_applied` | 恢复时方法、目标与正文不变；相应错误码的第一次请求没有执行 | 后者见定理 |
-| `HFPartial.multi_unique`、`HFPartial.combined_whole` | multipart 正文只有一种分法；合并出完整长度时就是原表示 | 边界串不出现在任何部分里；各部分来自同一表示 |
+| `HFMultipart.multi_one`、`HFPartial.combined_whole` | multipart 正文只有一种分法；合并出完整长度时就是原表示 | 边界串不出现在任何部分里；各部分来自同一表示 |
 
 ## HTTP 协议形式化 HF-II-A（HF41–HF50）
 
@@ -3543,6 +3543,58 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFGenerate.stamp_ok`、`HFGenerate.relay_dated` | 源服务器生成的 Date 遵守全部 SHOULD；经过有时钟的代理总有 Date | 前者要求应用没有给出 Date |
 | `HFGenerate.generated_direct`、`HFGenerate.generated_relay` | 遵守 Date 与重复规则的完整往返存在 | `AppOk`、`AppWire`、副作用关系是全的；后者还要求代理能转发 |
 | `HFRegress.hf_d9`、`HFRegress.hf_d10`、`HFRegress.hf_d11` | 旧定义的三处偏差与修正后的行为 | 具体见证 |
+
+## HTTP 协议形式化 HF-II-C（HF61–HF70）
+
+见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFMedia.media_read`、`HFMedia.media_iff` | 媒体类型的合法写法读出所写的含义；文法与含义的关系一致 | 无 |
+| `HFMedia.type_agreed` | 接收方采用的类型与发送方所说的含义相同 | 发送方给出了 Content-Type 且属实 |
+| `HFRepr.representation_data` | 解码得到编码前的数据 | 编码不丢失信息；字段按应用次序列出编码 |
+| `HFRepr.location_saves_get`、`HFRepr.put_not_reverse` | 指向资源的内容就是 GET 会得到的内容；PUT 不改变其他资源 | 前者要求 Content-Location 属实、响应带有完整表示且资源没有再变；后者要求成功且不是 202 |
+| `HFValidator.strong_same`、`HFValidator.parts_same` | 强标签相同则数据相同；不同时间取得的部分属于同一表示 | 源服务器遵守 `TagsMarked` |
+| `HFValidator.lm_strong_same`、`HFValidator.same_second` | Last-Modified 相同则数据相同；一秒内修改两次时不成立 | 前者要求 `LmStrong` |
+| `HFRepr.location_partial` | 200 的 Content-Location 属实，对应的 206 也属实 | 200 带有完整表示 |
+| `HFValidator.lm_not_after_date` | 任何人读出的 Last-Modified 不晚于 Date | 消息符合 `OriginDate` 与 `LastModSent` |
+| `HFMultipart.range_text_iff` | Content-Range 的解析恰好读出全部合法文字 | 无 |
+| `HFMultipart.multi_read`、`HFMultipart.part_one`、`HFReceive.holds_one` | multipart/byteranges 正文只有一种读法，折行也在内 | 分隔行不出现在任何部分里；各部分展开后的字段合法 |
+| `HFReceive.legal_read` | 每份合法的 multipart 206 都有读法 | 各部分的 Content-Range 合法，长度相符 |
+| `HFReceive.gen206_only` | 客户端读出的部分就是服务器发送的部分 | 响应符合 `Gen206` |
+| `HFValidator.describe_ok`、`HFValidator.rep_arrives` | 遵守全部 SHOULD 的描述存在；直接往返后数据、类型、语言与验证器不变 | 编码不丢失信息；HTTP/1.1，Content-Length 定界 |
+| `HFValidator.describe_sendable` | 参考算法写出的字段都符合字段文法 | 描述本身合法（`AboutOk`） |
+| `HFRegress.hf_d12`、`HFRegress.hf_d13` | 旧定义排除的 multipart 布局、折行与数字写法，以及修正后的读法 | 具体见证 |
+
+## HTTP 协议形式化 HF-II-D（HF71–HF80）
+
+见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFAuth.challenges_read`、`HFAuth.challenges_one` | challenge 列表的合法文字读出所写的含义，且含义唯一 | 无 |
+| `HFAuth.field_received`、`HFAuth.strict_less` | 各行组合后符合 RFC 严格文法的字段都被接受并读出同样的 challenge；接收方的兼容文法更宽 | 前者要求各行两端没有空白，引号已闭合 |
+| `HFAuth.challenges_combined`、`HFAuth.parameters_go_on` | 合并两行或在逗号处拆开不改变合法性与含义；参数可以跨行 | 前一行的引号已闭合，各行两端没有空白；后者是具体见证 |
+| `HFAuth.challenges_written`、`HFAuth.creds_written` | 每组合法的 challenge 与凭据都能写出并读回 | challenge 合法（`chal_ok`） |
+| `HFAuth.twice_not_sent` | 同一参数名出现两次的 challenge 不能发送 | 无 |
+| `HFAccess.auth_refused` | 凭据缺失、无效或不完整时，每个允许的回答都是带有适用 challenge 的 401，资源只有副作用 | `AuthExchange` 的 SHOULD 级 |
+| `HFAccess.auth_exists`、`HFAccess.guard_answers` | 合适的拒绝存在 | `AppOk`、`GuardOk`、副作用关系是全的；后者见定理 |
+| `HFAccess.guard_open`、`HFAccess.guard_not_enforced` | `guarded` 保留应用原有的全部回答，因此单独使用时不强制拒绝 | 后者是具体见证 |
+| `HFAccess.info_meant`、`HFAccess.info_over_lines` | 认证信息由方案按整个区段的参数解释 | 响应符合 `InfoOk` |
+| `HFAccess.challenge_applies` | 客户端读出的 challenge 中有适用于该资源的一个 | 响应是 401 或 407，符合 `Challenged` |
+| `HFAccess.answer_exists`、`HFAccess.answer_sendable` | 客户端可以回应 challenge，回应仍是可发送的请求 | 客户端支持其中一种方案并有凭据；后者对 TRACE 要求凭据不属于敏感字段 |
+| `HFAccess.stays_home`、`HFAccess.realms_apart` | 自动复用的凭据仅用于原有 origin，用户配置的凭据另行处理；不同 realm 是不同的保护空间 | 前者要求方案没有扩展保护空间，且这次发送不是直接回应 challenge |
+| `HFAccess.proxy_stops`、`HFAccess.proxy_consumes`、`HFAccess.proxy_leaves` | 缺少代理凭据的请求不被转发；代理用掉自己的凭据；给源服务器的凭据保持不变 | 第一条是 SHOULD 级；其余见定理 |
+| `HFAccess.auth_direct`、`HFAccess.auth_relay` | 第二轮中源服务器读到的凭据，是方案为它发出的一个 challenge 给出的 | 往返关系成立；后者要求两个字段没有被 Connection 点名 |
+| `HFAccess.door_opens` | 完整的两轮认证存在 | 具体的应用与方案 |
+| `HFRequestFields.expects_meant`、`HFRequestFields.head_not_waiting`、`HFRequestFields.head_exists` | 何时算期待 100；源服务器不会不发 100 就等待正文；总有允许的处理 | 见各定理 |
+| `HFRequestFields.referer_made_ok`、`HFRequestFields.context_secure`、`HFRequestFields.referer_clean` | 参考的 Referer 遵守全部 SHOULD；带有安全页面 Referer 的请求，还原出的目标是 https；不含用户信息与片段 | 第一条要求引用页面的路径已去点段；第二条要求请求符合 `RequestContext` |
+| `HFRequestFields.te_read`、`HFRequestFields.te_wants` | TE 的合法文字读出所写的含义；何时表示愿意接收 trailer | 前者要求编码的参数不名为 `q` |
+| `HFRequestFields.context_request` | 一个请求同时满足本轮对请求字段的全部要求 | 具体见证 |
+| `HFResponseFields.allow_405`、`HFResponseFields.allow_usable` | 405 的 Allow 列出支持的方法，不含被拒绝的方法；列出的方法在同一状态下不会因方法被拒绝 | 见各定理 |
+| `HFResponseFields.location_redirects`、`HFResponseFields.location_fragment` | Location 的含义与重定向一致；片段的继承 | 见各定理 |
+| `HFResponseFields.retry_read`、`HFResponseFields.retry_comes` | Retry-After 的两种写法各有唯一含义；等待总会结束 | 后者要求字段合法 |
+| `HFResponseFields.err_fields`、`HFRegress.hf_d14` | 参考的错误响应符合本轮对响应字段的全部要求；旧写法的 Retry-After 没有读法 | 前者要求方法名合法 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

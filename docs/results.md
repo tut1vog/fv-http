@@ -142,6 +142,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **HTTP 协议形式化 HF-I-D（HF31–HF40）。** 中间代理与客户端的响应处理，HF-I 至此收尾。代理转发是关系 `HFProxy.FwdReq` 与 `HFProxy.FwdResp`；客户端经一个代理与源服务器完成往返时，看到的就是源服务器所选的最终响应（`HFRelay.relay_sees`），存在可转发的请求和适当的源服务器回答时，这次往返可以完成（`HFRelay.relay_complete`）。执行方法之前的检查写成关系，针对源服务器实际收到的请求，并接入完整往返；适当回答的存在性由应用数据的合法性推出（`HFTrip.checked_direct_nonempty`、`HFTrip.checked_relay_nonempty`，其余前提见报告）。另有 URI-reference 的解析、自动重定向与循环、错误响应的恢复、范围请求与部分响应的合并。过程中修正旧定义的两处偏差。见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
 - **HTTP 协议形式化 HF-II-A（HF41–HF50）。** 资源、URI 与目标确定（RFC 9110 §4、§7）。http 与 https URI 的合法性、规范化、等价与 origin 有统一定义，两个 URI 何时等价有完整刻画（`HFOrigin.equivalent_iff`）。客户端所指的 URI 就是源服务器还原出的 URI，直接发送或经过任意多个不补全主机名的代理都成立（`HFRouted.direct_target`、`HFRouted.chain_target`）。谁有权回答写成关系 `HFAuthority.Authoritative`，名称解析与证书验证是外部事实；客户端检查证书时，它在实际使用的通道上读到的回答就是权威的（`HFRouted.answer_on_channel`）。另有网关、隧道与拦截代理的区别、下一跳的选择和主机名补全。过程中修正旧定义的两处偏差。见 [`hf-ii-a-v1.md`](hf-ii-a-v1.md)。
 - **HTTP 协议形式化 HF-II-B（HF51–HF60）。** 字段系统与通用消息语义（RFC 9110 §5、§6）。列表、quoted-string 与参数按含义与文字的关系定义，读取算法对文法允许的每种写法都正确（`HFSyntax.recv_iff`、`HFSyntax.params_read`）；合并多行字段保持通用列表的读取结果（`HFField.combine_elems`）。抽象消息不依赖协议版本，一个请求的三种写法是同一条消息（`HFMessage.one_message`）；发送方写出的消息在每一跳都逐字节读回（`HFExact.direct_exact`、`HFExact.relay_exact`）。按标准字段定义，trailer 不能改变 header，已作出的决定因此不变（`HFTrailer.choices_stand`）。源服务器生成的 Date 与字段重复规则接入直接往返与经一个代理的往返（`HFGenerate.generated_direct`、`HFGenerate.generated_relay`）。过程中修正旧定义的三处偏差。见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
+- **HTTP 协议形式化 HF-II-C（HF61–HF70）。** 表示语义（RFC 9110 §8）。媒体类型的每种合法写法都读出同一含义（`HFMedia.media_read`）；按列出的次序逆向解码得到原来的数据（`HFRepr.representation_data`）。源服务器遵守强弱标签的规则时，两次 GET 的强标签相同则内容相同（`HFValidator.strong_same`）；Last-Modified 在 RFC 给出的条件下也是强验证器（`HFValidator.lm_strong_same`）。multipart/byteranges 的各种合法布局都被接受，并且只有一种读法（`HFReceive.holds_one`）。直接往返中，客户端解码后得到原来的数据，类型、语言与验证器不变（`HFValidator.rep_arrives`）。过程中修正旧定义的两处偏差。见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
+- **HTTP 协议形式化 HF-II-D（HF71–HF80）。** 请求与响应的上下文字段（RFC 9110 §10）和认证框架（§11）。challenge 列表的两层逗号不产生歧义，每份合法的字段值恰有一种读法，参数跨行也在内（`HFAuth.challenges_read`、`HFAuth.field_received`）。执行认证检查的服务器对缺少有效凭据的请求，在 SHOULD 级只能回答带有适用 challenge 的 401，且方法没有执行（`HFAccess.auth_refused`）；这样的回答总是存在（`HFAccess.auth_exists`，前提见报告）。客户端按收到的 challenge 重发请求后，直接或经一个代理，源服务器读到的就是认证方案为该 challenge 给出的凭据（`HFAccess.auth_direct`、`HFAccess.auth_relay`）；方案没有扩展保护空间时，自动复用的凭据仅用于原有 origin（`HFAccess.stays_home`）。认证算法与凭据真伪是外部契约。一个请求可以同时满足本轮对请求字段的全部要求（`HFRequestFields.context_request`）。过程中修正旧定义的一处偏差。见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -303,6 +305,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HF31–HF40（HF-I-D）：执行方法之前的检查；代理转发请求与响应的参考算法可靠；URI 解析与 RFC 3986 的全部例子；直接往返与经一个代理的往返，及其非空性；重定向循环的检测；部分响应的合并得到原表示。全部不含公理。
 - HF41–HF50（HF-II-A）：URI 与 authority 的解析、规范化的幂等、等价的刻画；目标还原与 `Spec.effective_authority` 的一致性；https 的权威性离不开证书；错投请求的拒绝；目标在代理链上保持不变，补全主机名时只有主机变长；往返与通道的对应。全部不含公理。
 - HF51–HF60（HF-II-B）：字段值通用文法的读写；多行合并保持通用列表的读取结果；消息逐字节读回；扩展字段的忽略与转发；抽象消息在客户端、服务器与代理之间保持；版本的选择；trailer 的生成与使用；Date 的义务与完整往返。全部不含公理。
+- HF61–HF70（HF-II-C）：媒体类型的读写与等同；内容编码的次序与解码；Content-Location 在两个方向上的作用；Content-Length 的含义；强弱验证器的义务与用途；multipart/byteranges 的唯一读法；整个表示的直接往返。全部不含公理。
+- HF71–HF80（HF-II-D）：challenge、credentials 与 auth-param 的读写；401、407 与两类凭据字段的义务；代理消费或转交凭据；两轮认证的往返；Expect 的合法处理；From、Referer、User-Agent、TE、Allow、Location、Retry-After、Server 的生成与读取。全部不含公理。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
