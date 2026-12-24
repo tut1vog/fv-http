@@ -17,10 +17,11 @@
       HTTP/1.1, is only for after an answer: [HFDuplex]).
 
     [Spec.Allowed] is what decides on one input; it is not changed.  It is
-    looser than RFC 9112 in four places, which [Refusal] and [MayWait] state: a
+    looser than RFC 9112 in five places, which [Refusal] and [MayWait] state: a
     request that must be answered with 400 is not answered with 301, 411,
     417 or 501; one with a space before a colon is such a request (§5.1);
-    408 is for a server that could still wait; and it does not wait on
+    408 is for a server that could still wait; 413, 414 and 431 are for a
+    limit of its own that was met ([limits]); and it does not wait on
     chunked content that is over ([HFWaits]).
 
     [server_exists]: on every input, whatever has arrived, [Exec.spec] of
@@ -44,17 +45,28 @@ Definition SpaceColon (x : bytes) : Prop :=
   (exists m t minor fs x1, Head lenient x (m, t, (1, minor)) fs x1) /\ ~ (exists rl fs x1, Head lenient_req x rl fs x1).
 Definition Only400 (x : bytes) : Prop := Must400 x \/ SpaceColon x.
 
-(** The server's own limits (RFC 9112 §3, RFC 9110 §5.4, §15.5.14):
-    beyond them it has not examined the request. *)
+(** *** The server's own limits (RFC 9112 §3, RFC 9110 §5.4, §15.5.14)
+
+    How much a server takes is its configuration.  [lim st u]: with the
+    octets [u] in, it has met the limit it answers with [st].  Which
+    limits it has, if any, is left to it. *)
+Definition limits := nat -> bytes -> Prop.
+Definition no_limits : limits := fun _ _ => False.
 Definition limit (st : nat) : Prop := st = 413 \/ st = 414 \/ st = 431.
+
+(** It stopped at a limit: at some octet the limit was met, and up to
+    there the request had not shown the error that asks for 400.  An
+    error that was seen before the limit is not undone by it. *)
+Definition Stopped (lim : limits) (st : nat) (x : bytes) : Prop := exists u z, x = u ++ z /\ lim st u /\ ~ Only400 u.
 
 Definition MayWait (x : bytes) : Prop := Allowed x ONeedMore /\ ~ ReqOver x.
 
 (** No octets that may still come make it a request in the strict grammar. *)
 Definition Hopeless (x : bytes) : Prop := ~ exists y q r c, Req strict (x ++ y) q r c.
 
-Definition Refusal (lv : level) (x : bytes) (st : nat) : Prop :=
+Definition Refusal (lim : limits) (lv : level) (x : bytes) (st : nat) : Prop :=
   Allowed x (OReject st) /\
+  (limit st -> Stopped lim st x) /\
   (Only400 x -> st = 400 \/ limit st) /\
   (st = 408 -> MayWait x) /\
   (* §2.2: at least one empty line before the request-line SHOULD be
@@ -69,15 +81,17 @@ Definition NoRequest (x : bytes) : Prop := ~ exists q r c, Req strict x q r c.
 (** ** What the server makes of its input *)
 Inductive sverdict := SRead (q : request) (rest : bytes) (close : bool) | SRefuse (answer : option nat) | SWait | SEnd.
 
-Inductive ServerSays (lv : level) (e : ending) (x : bytes) : sverdict -> Prop :=
-| SS_read q r c : Req lenient_req x q r c -> ServerSays lv e x (SRead q r c)
-| SS_refuse st : Refusal lv x st -> ServerSays lv e x (SRefuse (Some st))
-| SS_wait : e = EOpen -> MayWait x -> ServerSays lv e x SWait
+Inductive ServerSays (lim : limits) (lv : level) (e : ending) (x : bytes) : sverdict -> Prop :=
+| SS_read q r c : Req lenient_req x q r c -> ServerSays lim lv e x (SRead q r c)
+| SS_refuse st : Refusal lim lv x st -> ServerSays lim lv e x (SRefuse (Some st))
+| SS_wait : e = EOpen -> MayWait x -> ServerSays lim lv e x SWait
 | SS_incomplete a : e <> EOpen -> NoRequest x ->
-    (* §8: an error response MAY be sent before the connection is closed *)
-    (forall st, a = Some st -> 400 <= st < 500 /\ (Only400 x -> st = 400)) -> (a = None -> ~ Only400 x) ->
-    ServerSays lv e x (SRefuse a)
-| SS_end : e <> EOpen -> blank x = true -> ServerSays lv e x SEnd.
+    (* §8: an error response MAY be sent before the connection is closed.
+       That the request is incomplete is a reason for 400 and 408 only; a
+       status with a condition of its own needs it here too ([SS_refuse]) *)
+    a = None \/ a = Some 400 \/ a = Some 408 -> (Only400 x -> a = Some 400) ->
+    ServerSays lim lv e x (SRefuse a)
+| SS_end : e <> EOpen -> blank x = true -> ServerSays lim lv e x SEnd.
 
 (** ** And what becomes of the connection *)
 
@@ -102,15 +116,15 @@ Inductive ServerThen (lv : level) (x : bytes) : sverdict -> next -> Prop :=
 | ST_end : ServerThen lv x SEnd Stop.
 
 (** ** Deliverables 1, 3 and 4: which octets are used, and what is left *)
-Theorem server_reads lv e x q r c : ServerSays lv e x (SRead q r c) -> exists u, x = u ++ r /\ ReqOctets lenient_req u q c.
+Theorem server_reads lim lv e x q r c : ServerSays lim lv e x (SRead q r c) -> exists u, x = u ++ r /\ ReqOctets lenient_req u q c.
 Proof. intros H. inversion H; subst. apply req_octets. assumption. Qed.
 
 (** More input, or the end of it, does not change a request that is there. *)
-Theorem server_keeps lv e e' x q r c y : ServerSays lv e x (SRead q r c) -> ServerSays lv e' (x ++ y) (SRead q (r ++ y) c).
+Theorem server_keeps lim lv e e' x q r c y : ServerSays lim lv e x (SRead q r c) -> ServerSays lim lv e' (x ++ y) (SRead q (r ++ y) c).
 Proof. intros H. inversion H; subst. apply SS_read. apply req_more. assumption. Qed.
 
 (** Two servers that both take a request take the same octets. *)
-Theorem server_agree lv1 lv2 e1 e2 x q1 q2 r1 r2 c1 c2 : ServerSays lv1 e1 x (SRead q1 r1 c1) -> ServerSays lv2 e2 x (SRead q2 r2 c2) ->
+Theorem server_agree lim lv1 lv2 e1 e2 x q1 q2 r1 r2 c1 c2 : ServerSays lim lv1 e1 x (SRead q1 r1 c1) -> ServerSays lim lv2 e2 x (SRead q2 r2 c2) ->
   r1 = r2 /\ req_sim q1 q2.
 Proof. intros H1 H2. inversion H1; inversion H2; subst. eapply req_one_cut; eassumption. Qed.
 
@@ -125,13 +139,13 @@ Qed.
 
 (** A request in the strict grammar is neither waited on nor incomplete,
     and every refusal of it is one that the RFC names. *)
-Theorem strict_settled lv e x q r c v : Req strict x q r c -> ServerSays lv e x v ->
+Theorem strict_settled lim lv e x q r c v : Req strict x q r c -> ServerSays lim lv e x v ->
   (exists q' c', v = SRead q' r c' /\ req_sim q q') \/
-  (exists st, v = SRefuse (Some st) /\ (limit st \/ st = 400 \/ st = 411 \/ st = 501 \/ st = 417 \/ st = 301)).
+  (exists st, v = SRefuse (Some st) /\ ((limit st /\ Stopped lim st x) \/ st = 400 \/ st = 411 \/ st = 501 \/ st = 417 \/ st = 301)).
 Proof.
-  intros R H. assert (E : exists q0 r0 c0, Req strict x q0 r0 c0) by eauto. inversion H as [q' r' c' R'|st [A [_ [T _]]]|_ [[N _] _]|a _ N _ _|_ N]; subst.
+  intros R H. assert (E : exists q0 r0 c0, Req strict x q0 r0 c0) by eauto. inversion H as [q' r' c' R'|st [A [LS [_ [T _]]]]|_ [[N _] _]|a _ N _ _|_ N]; subst.
   - left. destruct (req_one_cut _ _ _ _ _ _ _ _ _ R R') as [<- X]. eauto.
-  - right. exists st. split; [reflexivity|]. unfold limit. cbn in A. destruct A as [[_ [N _]]|A]; [|intuition (subst; auto)].
+  - right. exists st. split; [reflexivity|]. unfold limit in *. cbn in A. destruct A as [[_ [N _]]|A]; [|intuition (subst; auto 10)].
     exfalso. apply N. exists []. rewrite app_nil_r. exact E.
   - contradiction.
   - contradiction.
@@ -140,20 +154,21 @@ Qed.
 
 (** A server never waits once the connection has ended (§6.3, §8), nor on
     input that no more octets can turn into a request. *)
-Theorem no_wait lv e x : ServerSays lv e x SWait -> e = EOpen /\ (HeadEnded x -> HeadValid x) /\ ~ HeadDead x /\ ~ BodyDead x /\ ~ HeadEarlyBad x /\ ~ ReqOver x.
+Theorem no_wait lim lv e x : ServerSays lim lv e x SWait -> e = EOpen /\ (HeadEnded x -> HeadValid x) /\ ~ HeadDead x /\ ~ BodyDead x /\ ~ HeadEarlyBad x /\ ~ ReqOver x.
 Proof. intros H. inversion H as [| |E [[_ W] O]| |]; subst. tauto. Qed.
 
 (** Every end of input is settled: a request, a refusal, or no request at all. *)
-Theorem ended_settled lv e x v : e <> EOpen -> ServerSays lv e x v -> v <> SWait.
+Theorem ended_settled lim lv e x v : e <> EOpen -> ServerSays lim lv e x v -> v <> SWait.
 Proof. intros N H ->. inversion H; subst; contradiction. Qed.
 
 (** ** Deliverable 6: what an error asks of the server *)
 
-(** §3.2, §5.1, §6.3: the answer is 400, if the server gets to examine the request. *)
-Theorem only_400 lv e x a : Only400 x -> ServerSays lv e x (SRefuse a) -> exists st, a = Some st /\ (st = 400 \/ limit st).
+(** §3.2, §5.1, §6.3: the answer is 400, unless the server stopped at a
+    limit before it had seen the error. *)
+Theorem only_400 lim lv e x a : Only400 x -> ServerSays lim lv e x (SRefuse a) -> a = Some 400 \/ exists st, a = Some st /\ limit st /\ Stopped lim st x.
 Proof.
-  intros O H. inversion H as [|st [_ [B _]]| |a' _ _ B C|]; subst; [eauto|].
-  destruct a as [st|]; [destruct (B st eq_refl) as [_ X]; eauto|destruct (C eq_refl O)].
+  intros O H. inversion H as [|st [_ [L [B _]]]| |a' _ _ _ C|]; subst; [|left; exact (C O)].
+  destruct (B O) as [->|X]; [left; reflexivity|right; eauto].
 Qed.
 
 Lemma head_strict_lenient x rl fs x1 : Head strict x rl fs x1 -> Head lenient_req x rl fs x1.
@@ -165,6 +180,52 @@ Proof.
   intros H1 H2. destruct (head_loop_complete p _ _ _ _ H1 (S (length x))) as (f1 & E1 & S1); [lia|].
   destruct (head_loop_complete p _ _ _ _ H2 (S (length x))) as (f2 & E2 & S2); [lia|]. rewrite E1 in E2. injection E2 as <- <- <-.
   split; [reflexivity|]. split; [|reflexivity]. exact (fs_sim_trans _ _ _ S1 (fs_sim_sym _ _ S2)).
+Qed.
+
+(** An error that asks for 400 stays, whatever comes after it. *)
+Lemma only_400_more x y : Only400 x -> Only400 (x ++ y).
+Proof.
+  intros [(m & t & minor & fs & x1 & H & K)|[(m & t & minor & fs & x1 & H) N]].
+  - left. destruct (head_cut _ _ _ _ _ H) as (u & -> & _ & G). exists m, t, minor, fs, (x1 ++ y). rewrite <- app_assoc. split; [apply G|exact K].
+  - right. split; [destruct (head_cut _ _ _ _ _ H) as (u & -> & _ & G); exists m, t, minor, fs, (x1 ++ y); rewrite <- app_assoc; apply G|].
+    intros (rl & fs' & x' & H'). apply N. pose proof (Head_mono lenient_req lenient (profile_le_lenient _) _ _ _ _ H') as HL.
+    destruct (head_cut _ _ _ _ _ H) as (u & -> & _ & G). rewrite <- app_assoc in HL, H'. destruct (head_one _ _ _ _ _ _ _ _ (G (x1 ++ y)) HL) as (_ & _ & <-).
+    destruct (head_cut _ _ _ _ _ H') as (u' & E & _ & G'). apply app_inv_tail in E as <-. exists rl, fs', x1. apply G'.
+Qed.
+
+(** Once the octets that are in show it, and no limit was met on the way
+    to them, the answer is 400 whatever limit is met later. *)
+Theorem seen_is_400 lim lv e x y a : Only400 x -> (forall st u z, x = u ++ z -> limit st -> ~ lim st u) -> ServerSays lim lv e (x ++ y) (SRefuse a) -> a = Some 400.
+Proof.
+  intros O F H. destruct (only_400 _ _ _ _ _ (only_400_more x y O) H) as [E|(st & _ & L & u & z & E & R & N)]; [exact E|exfalso].
+  destruct (Nat.le_gt_cases (length u) (length x)) as [K|K].
+  - apply (F st u (skipn (length u) x)); [|exact L|exact R]. pose proof (f_equal (firstn (length u)) E) as X. rewrite !firstn_app, Nat.sub_diag, firstn_all in X.
+    replace (length u - length x) with 0 in X by lia. cbn [firstn] in X. rewrite !app_nil_r in X. rewrite <- X at 1. symmetry. apply firstn_skipn.
+  - apply N. pose proof (f_equal (firstn (length u)) E) as X. rewrite !firstn_app, Nat.sub_diag, firstn_all, app_nil_r in X. rewrite <- X.
+    rewrite firstn_all2 by lia. apply only_400_more. exact O.
+Qed.
+
+(** A server that meets no limit on this input answers 400. *)
+Corollary no_limit_400 lim lv e x a : Only400 x -> (forall st u z, x = u ++ z -> limit st -> ~ lim st u) -> ServerSays lim lv e x (SRefuse a) -> a = Some 400.
+Proof. intros O F H. apply (seen_is_400 lim lv e x [] a O F). rewrite app_nil_r. exact H. Qed.
+
+(** Without a limit that was met, 413, 414 and 431 are no answers, not
+    even to an incomplete request. *)
+Theorem limit_met lim lv e x st : ServerSays lim lv e x (SRefuse (Some st)) -> limit st -> Stopped lim st x.
+Proof.
+  intros H L. inversion H as [|st' [_ [K _]]| |a' _ _ B _|]; subst; [exact (K L)|]. exfalso.
+  destruct B as [B|[B|B]]; [discriminate B|injection B as ->; destruct L as [L|[L|L]]; discriminate L..].
+Qed.
+
+(** The other statuses that come with a condition need it as well, whether
+    the request is complete or not. *)
+Theorem named_met lim lv e x st : ServerSays lim lv e x (SRefuse (Some st)) ->
+  (st = 411 -> LengthRequired x) /\ (st = 417 -> ExpectOther x) /\ (st = 505 -> UnsupportedVersion x) /\ (st = 501 -> UnknownCoding x \/ UnimplementedMethod x) /\
+  (st = 301 -> BadRequestLine x).
+Proof.
+  intros H. inversion H as [|st' [A _]| |a' _ _ B _|]; subst.
+  - cbn [Allowed] in A. repeat split; intros ->; intuition (discriminate || auto).
+  - destruct B as [B|[B|B]]; [discriminate B|injection B as ->; repeat split; discriminate..].
 Qed.
 
 Lemma te_sim fs fs' : fs_sim fs fs' -> map coding_name (list_elems (field_values s_transfer_encoding fs)) = map coding_name (list_elems (field_values s_transfer_encoding fs')).
@@ -220,8 +281,8 @@ Proof.
   destruct (field_values s_content_length fs); [contradiction|reflexivity].
 Qed.
 
-Theorem suspect_closes lv e x m t minor fs x1 v n : Head lenient_req x (m, t, (1, minor)) fs x1 -> Suspect minor fs ->
-  ServerSays lv e x v -> ServerThen lv x v n -> v <> SWait -> n = Stop.
+Theorem suspect_closes lim lv e x m t minor fs x1 v n : Head lenient_req x (m, t, (1, minor)) fs x1 -> Suspect minor fs ->
+  ServerSays lim lv e x v -> ServerThen lv x v n -> v <> SWait -> n = Stop.
 Proof.
   intros H D W T NW.
   assert (SM : forall fs', fs_sim fs fs' -> Suspect minor fs').
@@ -282,6 +343,23 @@ Proof.
     replace (length x - length u) with 0 in F by lia. cbn [skipn List.app] in F. exact F.
 Qed.
 
+(** ** Beside [Spec.Allowed]
+
+    While the connection is open, all that [ServerSays] lets a server do
+    [Allowed] lets it do; not the other way round ([HFDuplexEx.allowed_looser]).
+    Once it has ended there is no such inclusion: [Allowed] knows no end, and
+    does not let an unfinished request be refused with 400
+    ([HFDuplexEx.ended_not_allowed]). *)
+Theorem server_allowed lim lv x v : ServerSays lim lv EOpen x v ->
+  match v with SRead q r c => Allowed x (OAccept q r c) | SRefuse (Some st) => Allowed x (OReject st) | SWait => Allowed x ONeedMore | _ => False end.
+Proof. intros H. inversion H as [? ? ? R|st [A _]|_ [A _]|a N|N _]; subst; try assumption; destruct (N eq_refl). Qed.
+Theorem server_allowed_ended lim lv e x v : ServerSays lim lv e x v ->
+  match v with SRead q r c => Allowed x (OAccept q r c) | SRefuse (Some st) => Allowed x (OReject st) \/ (e <> EOpen /\ NoRequest x /\ st = 400) | SRefuse None | SEnd => e <> EOpen | SWait => Allowed x ONeedMore end.
+Proof.
+  intros H. inversion H as [? ? ? R|st [A _]|_ [A _]|a N NR B _|N _]; subst; auto. destruct a as [st|]; [|exact N].
+  destruct B as [B|[B|B]]; [discriminate B|injection B as ->; auto|injection B as ->]. left. cbn [Allowed]. do 6 right. left. split; [reflexivity|exact NR].
+Qed.
+
 (** ** The reference algorithm is an allowed server *)
 Lemma space_colon_status p x st : ws_colon p = false -> SpaceColon x -> spec p x = OReject st -> st = 400.
 Proof.
@@ -293,9 +371,11 @@ Proof.
   - apply N. exists rl, fs', x2. exact (Head_mono p lenient_req (profile_le_lenient_req p W) _ _ _ _ H').
 Qed.
 
-Lemma spec_refusal p x st : ws_colon p = false -> skip_leading_empty p = true -> spec p x = OReject st -> Refusal Should x st.
+Lemma spec_refusal lim p x st : ws_colon p = false -> skip_leading_empty p = true -> spec p x = OReject st -> Refusal lim Should x st.
 Proof.
-  intros W K E. pose proof (spec_sound p x W) as A. rewrite E in A. split; [exact A|]. split; [|split].
+  intros W K E. pose proof (spec_sound p x W) as A. rewrite E in A. split; [exact A|]. split; [|split; [|split]].
+  - intros L. exfalso. unfold spec in E. destruct (exec_fuel p (S (length x)) x) as [[? ?] ?|s| |] eqn:F; try discriminate E. injection E as ->.
+    destruct (exec_fuel_err _ _ _ _ F) as [->|[[-> _]|[-> _]]]; destruct L as [L|[L|L]]; discriminate L.
   - intros [M|C]; left; [|exact (space_colon_status _ _ _ W C E)].
     unfold spec in E. destruct (exec_fuel p (S (length x)) x) as [[? ?] ?|s| |] eqn:F; try discriminate E. injection E as ->. exact (must400_status p _ _ M F).
   - intros ->. exfalso. unfold spec in E. destruct (exec_fuel p (S (length x)) x) as [[? ?] ?|s| |] eqn:F; try discriminate E. injection E as ->.
@@ -315,36 +395,35 @@ Definition server_says (p : Profile) (e : ending) (x : bytes) : sverdict :=
   | OReject st => SRefuse (Some st)
   | ONeedMore => match e with EOpen => SWait | _ => if blank x then SEnd else SRefuse (Some 400) end
   end.
-Theorem server_says_ok p e x : ws_colon p = false -> skip_leading_empty p = true -> ServerSays Should e x (server_says p e x).
+Theorem server_says_ok lim p e x : ws_colon p = false -> skip_leading_empty p = true -> ServerSays lim Should e x (server_says p e x).
 Proof.
   intros W K. pose proof (spec_sound p x W) as A. unfold server_says. destruct (spec p x) as [q r c|st|] eqn:E.
   - apply SS_read. exact A.
-  - apply SS_refuse. exact (spec_refusal p x st W K E).
-  - assert (I : e <> EOpen -> ServerSays Should e x (if blank x then SEnd else SRefuse (Some 400))).
-    { intros N. destruct (blank x) eqn:B; [exact (SS_end _ _ _ N B)|]. apply SS_incomplete; [exact N|exact (proj1 A)| |discriminate].
-      intros st X. injection X as <-. split; [lia|reflexivity]. }
+  - apply SS_refuse. exact (spec_refusal lim p x st W K E).
+  - assert (I : e <> EOpen -> ServerSays lim Should e x (if blank x then SEnd else SRefuse (Some 400))).
+    { intros N. destruct (blank x) eqn:B; [exact (SS_end _ _ _ _ N B)|]. apply SS_incomplete; [exact N|exact (proj1 A)|auto|reflexivity]. }
     destruct e; [apply SS_wait; [reflexivity|split; [exact A|exact (req_wait_not_over _ _ E)]]|apply I; discriminate..].
 Qed.
 
-Lemma says_lower lv e x v : ServerSays Should e x v -> ServerSays lv e x v.
+Lemma says_lower lim lv e x v : ServerSays lim Should e x v -> ServerSays lim lv e x v.
 Proof.
-  intros H. destruct H as [q r c R|st (A & B & C & D)| | |]; [apply SS_read; exact R| |constructor; assumption..].
-  apply SS_refuse. split; [exact A|]. split; [exact B|]. split; [exact C|]. intros _. exact (D I).
+  intros H. destruct H as [q r c R|st (A & A' & B & C & D)| | |]; [apply SS_read; exact R| |constructor; assumption..].
+  apply SS_refuse. split; [exact A|]. split; [exact A'|]. split; [exact B|]. split; [exact C|]. intros _. exact (D I).
 Qed.
 
 (** On every input the server has something to do that the RFC allows,
     including its SHOULDs, and something to do with the connection. *)
-Theorem server_exists lv e x : exists v n, ServerSays lv e x v /\ ServerThen lv x v n.
+Theorem server_exists lim lv e x : exists v n, ServerSays lim lv e x v /\ ServerThen lv x v n.
 Proof.
-  pose proof (says_lower lv _ _ _ (server_says_ok lenient_req e x eq_refl eq_refl)) as H. exists (server_says lenient_req e x).
+  pose proof (says_lower lim lv _ _ _ (server_says_ok lim lenient_req e x eq_refl eq_refl)) as H. exists (server_says lenient_req e x).
   destruct (server_says lenient_req e x) as [q r [|]|a| |]; eexists; (split; [exact H|constructor]).
 Qed.
 
 (** What is read next is the end of what has arrived, never anything else. *)
-Theorem next_suffix lv e x v r : ServerSays lv e x v -> ServerThen lv x v (Next r) -> exists u, x = u ++ r /\ (u = [] <-> v = SWait).
+Theorem next_suffix lim lv e x v r : ServerSays lim lv e x v -> ServerThen lv x v (Next r) -> exists u, x = u ++ r /\ (u = [] <-> v = SWait).
 Proof.
   intros H T. inversion T as [q r'| | |st r' P| | | |]; subst.
-  - destruct (server_reads _ _ _ _ _ _ H) as (u & E & N & _). exists u. split; [exact E|]. split; [contradiction|discriminate].
+  - destruct (server_reads _ _ _ _ _ _ _ H) as (u & E & N & _). exists u. split; [exact E|]. split; [contradiction|discriminate].
   - destruct (passed_cut _ _ P) as (u & E & N & _). exists u. split; [exact E|]. split; [contradiction|discriminate].
   - exists []. split; [reflexivity|]. tauto.
 Qed.

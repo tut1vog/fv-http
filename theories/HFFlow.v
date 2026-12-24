@@ -67,18 +67,18 @@ Proof.
 Qed.
 
 (** ** In an exchange *)
-Theorem flow_request lv ro q u y es xq got ws w d sn z ec xs seen left m t minor fs g :
-  Trip lv ro q u y es xq got ws w d sn z ec xs seen left -> ReqPart xq (m, t, minor, fs) g ->
+Theorem flow_request lim lv ro q u y es xq got ws w d sn z ec xs seen left m t minor fs g :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left -> ReqPart xq (m, t, minor, fs) g ->
   req_method q = m /\ req_target q = t /\ req_version q = (1, minor) /\ fs_sim fs (req_fields q) /\ Starts g (req_body q).
 Proof.
-  intros T G. destruct (t_sent _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (c & U). destruct (t_up _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (b & E).
+  intros T G. destruct (t_sent _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (c & U). destruct (t_up _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (b & E).
   pose proof (proj2 (octets_strict lenient_req _ _ _ U) y) as R. cbv beta in R. rewrite E in R. exact (req_part_final _ _ _ _ _ _ _ _ _ _ G R).
 Qed.
-Corollary flow_request_course lv ro q u y es xq got ws w d sn z ec xs seen left h x x' g :
-  Trip lv ro q u y es xq got ws w d sn z ec xs seen left -> xq = x ++ x' -> ReqCourse h x g -> Starts (concat g) (req_body q).
+Corollary flow_request_course lim lv ro q u y es xq got ws w d sn z ec xs seen left h x x' g :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left -> xq = x ++ x' -> ReqCourse h x g -> Starts (concat g) (req_body q).
 Proof.
   intros T E C. destruct (course_given _ (fun x d y => req_part_more x h d y) x g C) as [->|G]; [exists (req_body q); reflexivity|]. destruct h as [[[m t] minor] fs].
-  apply (req_part_more _ _ _ x') in G. rewrite <- E in G. apply (flow_request _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T G).
+  apply (req_part_more _ _ _ x') in G. rewrite <- E in G. apply (flow_request _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T G).
 Qed.
 
 (** What is still to be read stands at the first response not yet read. *)
@@ -86,12 +86,12 @@ Lemma answers_rest ro e k q ws w d c z xs b seen os x : Wrote (req_method q) (of
   Answers ro e k [q] xs seen (q :: os, CNext x) ->
   exists ws' w', Wrote (req_method q) (offers_upgrade q) ws' w' d c /\ ws' = skipn (length seen) ws /\ w' ++ z = x ++ b.
 Proof.
-  intros W. revert z xs b seen. induction W as [r u c U I0 J|r u C|r u k0 ws w d c U I0 W IH]; intros z xs b seen E D A.
-  - inversion A as [? ? ?|? ? ? ? r' x1 c' l n' R F A'|? ? ? ? r' x1 l n' R F A'|? ? ? ? r' x1 c' n' R F C T]; subst.
+  intros W. revert z xs b seen. induction W as [r u c U I0 J|r u C|r u k0 ws w d c U I0 NC W IH]; intros z xs b seen E D A.
+  - inversion A as [? ? ?|? ? ? ? r' x1 c' l n' R F _ A'|? ? ? ? r' x1 c' R F _|? ? ? ? r' x1 l n' R F A'|? ? ? ? r' x1 c' n' R F C T]; subst.
     + exists [r], u. split; [exact (W_final _ _ _ _ _ U I0 J)|]. auto.
     + destruct (front_read _ _ _ _ _ _ _ _ _ _ _ _ U E R) as (V & _). rewrite <- (is_final_sim q _ _ V), (final_interim q r I0 J) in F. discriminate F.
     + destruct (no_owner _ _ _ _ _ _ A') as [_ X]. discriminate X.
-  - inversion A as [? ? ?|? ? ? ? r' x1 c' l n' R F A'|? ? ? ? r' x1 l n' R F A'|? ? ? ? r' x1 c' n' R F C' T]; subst.
+  - inversion A as [? ? ?|? ? ? ? r' x1 c' l n' R F _ A'|? ? ? ? r' x1 c' R F _|? ? ? ? r' x1 l n' R F A'|? ? ? ? r' x1 c' n' R F C' T]; subst.
     + exists [r], u. split; [exact (W_close _ _ _ _ C)|]. auto.
     + exfalso. inversion R as [? ? ? R'| | | | |]; subst. apply rsp_part_whole in R'. apply (rsp_part_more _ _ _ _ b) in R'. rewrite <- E, (D eq_refl), app_nil_r in R'.
       destruct R' as (y1 & H1 & _). pose proof (byclose_final _ _ _ C) as [I1 N1]. destruct (byclose_mono _ _ _ C) as (minor & st & rs & fs & h & H2 & _ & _ & Er & _).
@@ -99,25 +99,25 @@ Proof.
       rewrite (final_interim q r' I1 (fun X => match N1 X with end)) in F. discriminate F.
     + destruct (no_owner _ _ _ _ _ _ A') as [_ X]. discriminate X.
   - rewrite <- app_assoc in E.
-    inversion A as [? ? ?|? ? ? ? r' x1 c' l n' R F A'|? ? ? ? r' x1 l n' R F A'|? ? ? ? r' x1 c' n' R F C' T]; subst.
-    + exists (r :: ws), (u ++ w). split; [exact (W_interim _ _ _ _ _ _ _ _ _ U I0 W)|]. split; [reflexivity|]. rewrite <- app_assoc. exact E.
+    inversion A as [? ? ?|? ? ? ? r' x1 c' l n' R F _ A'|? ? ? ? r' x1 c' R F _|? ? ? ? r' x1 l n' R F A'|? ? ? ? r' x1 c' n' R F C' T]; subst.
+    + exists (r :: ws), (u ++ w). split; [exact (W_interim _ _ _ _ _ _ _ _ _ U I0 NC W)|]. split; [reflexivity|]. rewrite <- app_assoc. exact E.
     + destruct (front_read _ _ _ _ _ _ _ _ _ _ _ _ U E R) as (V & Z & v & Ev). destruct (IH _ _ _ _ Z D A') as (ws' & w' & G1 & G2 & G3). exists ws', w'. auto.
     + destruct (no_owner _ _ _ _ _ _ A') as [_ X]. discriminate X.
 Qed.
 
 (** What the client gives on of a response that it has not read to its
     end belongs to the next response that the server wrote. *)
-Theorem flow_response lv ro q u y es xq q' ws w d sn z ec xs seen os x minor st rs fs g :
-  Trip lv ro q u y es xq (Some q') ws w d sn z ec xs seen (q :: os, CNext x) -> (exists b, xq = u ++ b) ->
+Theorem flow_response lim lv ro q u y es xq q' ws w d sn z ec xs seen os x minor st rs fs g :
+  Trip lim lv ro q u y es xq (Some q') ws w d sn z ec xs seen (q :: os, CNext x) ->
   RspPart (req_method q) x (minor, st, rs, fs) g ->
   exists r, nth_error ws (length seen) = Some r /\ rsp_version r = (1, minor) /\ rsp_status r = st /\ rsp_reason r = rs /\ fs_sim fs (rsp_fields r) /\ Starts g (rsp_body r).
 Proof.
-  intros T (b0 & E0) G. pose proof (t_acts _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as A. inversion A as [? r c ? ? ? k ? H W| | |]; subst.
-  destruct (trip_request _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T eq_refl H) as [_ S].
-  destruct (t_down _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (b & E). rewrite <- (offers_sim _ _ S), <- (proj1 S) in W.
-  destruct (answers_rest _ _ _ _ _ _ _ _ _ _ _ _ _ _ W E (t_over _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) (t_reads _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T)) as (ws' & w' & W' & Ew & Ex).
+  intros T G. destruct (trip_served _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (S & r0 & c0 & k & _ & _ & W & Hn).
+  assert (O : d = true -> z = []) by (intros ->; apply (t_over _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T); right; rewrite (wrote_close _ _ _ _ _ W) in Hn; exact Hn).
+  destruct (t_down _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (b & E). rewrite <- (offers_sim _ _ S), <- (proj1 S) in W.
+  destruct (answers_rest _ _ _ _ _ _ _ _ _ _ _ _ _ _ W E O (t_reads _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T)) as (ws' & w' & W' & Ew & Ex).
   assert (K : exists r, nth_error ws' 0 = Some r /\ exists eof x' c', Resp rlenient eof (req_method q) (x ++ b) r x' c').
-  { rewrite <- Ex. pose proof (t_over _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as O. destruct W' as [r1 v c1 U _ _|r1 v C|r1 v c1 ws1 w1 d1 c2 U _ _]; exists r1; (split; [reflexivity|]).
+  { rewrite <- Ex. destruct W' as [r1 v c1 U _ _|r1 v C|r1 v c1 ws1 w1 d1 c2 U _ _ _]; exists r1; (split; [reflexivity|]).
     - exists false, z, c1. exact (proj2 (rsp_octets_mono _ rlenient _ _ _ _ (rprofile_le_lenient _) U false) z).
     - rewrite (O eq_refl), app_nil_r. exists true, [], CClose. apply rsp_octets_or_close. right. split; [exact (byclose_mono _ _ _ C)|auto].
     - rewrite <- app_assoc. exists false, (w1 ++ z), c1. exact (proj2 (rsp_octets_mono _ rlenient _ _ _ _ (rprofile_le_lenient _) U false) (w1 ++ z)). }

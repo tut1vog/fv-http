@@ -216,12 +216,13 @@
 | `theories/HFServerRead.v` | HF92–HF94、HF96、HF97：连接方向的状态 `ending`，服务器的判断 `ServerSays` 与之后的连接 `ServerThen`，400 的义务 `Only400` |
 | `theories/HFClientRead.v` | HF92–HF94、HF96、HF98：客户端的判断 `ClientSays`、之后的连接 `ClientThen`、报告 `ClientTells` |
 | `theories/HFAssoc.v` | HF99：响应与请求的关联 `Answers`、`owner_spec`，无主的数据 `Unowned` |
-| `theories/HFDuplex.v` | HF96、HF100：双向单次交换 `Trip`，响应的任意严格写法 `Wrote`，存在性 `trip_exists`、`trip_completes`，与 HF-I-D 往返的联系 `direct_trip` |
+| `theories/HFDuplex.v` | HF96、HF100：双向单次交换 `Trip`，响应的任意严格写法 `Wrote`，响应来源 `trip_source`，连接复用 `trip_reuse`、`trip_must_close`，存在性 `trip_exists`、`trip_full`、`trip_completes`，合规交换 `Compliant` 与 `direct_compliant` |
 | `theories/HFDuplexEx.v` | HF91–HF100、HF-R1：具体字节上的回归用例 |
 | `theories/HFDecode.v` | HF101、HF102：部分到达的 chunked 正文 `Decodes`、`decoded`，分块写出的 `Chunks`（[`hf-iii-b-v1.md`](hf-iii-b-v1.md)） |
 | `theories/HFGiven.v` | HF103–HF106：部分到达的请求与响应 `ReqPart`、`RspPart`，分批到达与分批交付 `Course` |
 | `theories/HFSend.v` | HF107、HF108：分批发送 `ReqSent`、`RspSent`，结束 `Ends`，提前停止，分帧方式的规则 `ReqFraming`、`RspFraming` |
 | `theories/HFFlow.v` | HF109、HF110：已写出与已交付的关系，在双向交换 `Trip` 中的结论 `flow_request`、`flow_response` |
+| `theories/HFIncr.v` | HF101、HF109、HF110：分批读取 `feed`、`Serving`，与一次性读取的等价 `feed_once`、`client_feed_once`、`serving_once`，需要保留的状态 `after_head`、`past_resume` |
 | `theories/HFFlowEx.v` | HF101–HF110：具体字节上的回归用例 |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |

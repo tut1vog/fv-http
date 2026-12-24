@@ -5,7 +5,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main Prefix Response RRole RSer FwdSer HFContext HFUri
-  HFOctets HFDecode HFServerRead HFClientRead HFDuplexEx HFGiven HFSend HFFlow.
+  HFOctets HFDecode HFServerRead HFClientRead HFDuplexEx HFGiven HFSend HFFlow HFIncr.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 
@@ -90,7 +90,7 @@ Proof.
   split; [|split; [|split]].
   - change no_trailer_yet with (lines post ++ lines [B "3"; B "abc"; B "0"]). apply post_part, decoded_iff. exists []. vm_compute. reflexivity.
   - intros q r c R. destruct (spec_complete _ _ _ _ _ R) as (q' & c' & E & _). vm_compute in E. discriminate E.
-  - pose proof (server_says_ok lenient_req EOpen no_trailer_yet eq_refl eq_refl) as H. change (server_says lenient_req EOpen no_trailer_yet) with SWait in H. inversion H. assumption.
+  - pose proof (server_says_ok no_limits lenient_req EOpen no_trailer_yet eq_refl eq_refl) as H. change (server_says lenient_req EOpen no_trailer_yet) with SWait in H. inversion H. assumption.
   - eexists. split; [apply (exec_fuel_sound strict (S (length (no_trailer_yet ++ lines [[]])))); vm_compute; reflexivity|reflexivity].
 Qed.
 
@@ -132,9 +132,50 @@ Proof.
   { right. split; [reflexivity|]. exists 5. split; [|cbn; lia]. split; [vm_compute; congruence|]. split; [vm_compute; constructor; [apply matchb_spec; vm_compute; reflexivity|constructor]|vm_compute; repeat constructor]. }
   assert (N : forall eof r x' c, ~ Resp rlenient eof (B "GET") (lines five ++ B "hel") r x' c) by (intros eof r x' c; exact (rsp_sent_stopped _ _ _ _ _ _ _ _ [] _ _ _ _ S O (eq_sym (app_nil_r _)))).
   split; [exact (rsp_sent_gives _ _ _ _ S)|]. split.
-  - intros E. apply CS_short; [exact E|discriminate|]. intros (r & x' & c & R). exact (N _ _ _ _ (Resp_mono (rfloor ro) rlenient (rprofile_le_lenient _) _ _ _ _ _ _ R)).
+  - intros E. apply CS_short; [exact E|discriminate| |].
+    + intros (r & x' & c & R). exact (N _ _ _ _ (Resp_mono (rfloor ro) rlenient (rprofile_le_lenient _) _ _ _ _ _ _ R)).
+    + pose proof (rlenient_sound ro false (B "GET") (lines five ++ B "hel")) as A. replace (spec_resp rlenient false (B "GET") (lines five ++ B "hel")) with RNeedMore in A by (vm_compute; reflexivity).
+      destruct A as (_ & _ & V & D & _). intros [[B1 B2]|B]; [exact (B2 (V B1))|contradiction].
   - intros r x' c H. inversion H as [? ? ? R| | | | |]; subst. exact (N _ _ _ _ R).
 Qed.
 (** To a HEAD request the same octets give no content at all (§6.3). *)
 Example head_gives_none d : RspPart (B "HEAD") (lines five ++ B "hel") five_head d -> d = [].
 Proof. intros (x1 & _ & _ & G). exact G. Qed.
+
+(** ** In pieces and at once (HF109)
+
+    One octet at a time, in two pieces, or all together: the same
+    request, the same octets left. *)
+Definition two_posts : bytes := chunked_post ++ B "GET /next".
+Example in_pieces :
+  closed strict EOpen (fold_left (feed strict) (map (fun b => [b]) two_posts) (Kept [])) = server_says strict EOpen two_posts /\
+  closed strict EOpen (fold_left (feed strict) [firstn 40 two_posts; skipn 40 two_posts] (Kept [])) = server_says strict EOpen two_posts /\
+  exists q, server_says strict EOpen two_posts = SRead q (B "GET /next") false.
+Proof.
+  rewrite !feed_once. assert (K : forall x : bytes, concat (map (fun b => [b]) x) = x) by (induction x as [|b x IH]; [reflexivity|cbn; congruence]). rewrite K. split; [reflexivity|].
+  split; [f_equal; cbn [concat]; rewrite app_nil_r; apply firstn_skipn|]. eexists. vm_compute. reflexivity.
+Qed.
+
+(** A refusal that comes early is not always one that all the octets
+    together allow.  After the request-line a method that is not known may
+    be answered with 501.  When the header section is over it turns out to
+    have no Host, and then the answer is 400. *)
+Definition foo_line : bytes := lines [B "FOO / HTTP/1.1"].
+Example early_501 : (exists g, Serving no_limits Should foo_line EOpen (Some (SRefuse (Some 501))) g) /\
+  forall lv e, ~ ServerSays no_limits lv e (foo_line ++ [CR; LF]) (SRefuse (Some 501)).
+Proof.
+  split.
+  - exists []. apply SV_judge; [exact (SV_arrive _ _ [] [] foo_line (SV_start _ _))| |discriminate]. apply SS_refuse. split; [|split; [|split; [|split]]].
+    + do 4 right. left. split; [reflexivity|]. exists (B "FOO / HTTP/1.1"), [], (B "FOO"), (B "/"), (1, 1). split; [vm_compute; reflexivity|]. split; [|split; vm_compute; reflexivity].
+      destruct (reqline_exec lenient_req (B "FOO / HTTP/1.1")) as [rl|] eqn:E; [|vm_compute in E; discriminate E]. pose proof (reqline_exec_sound _ _ _ E) as R. vm_compute in E. injection E as <-. exact R.
+    + intros [L|[L|L]]; discriminate L.
+    + assert (N : forall p rl fs x1, ~ Head p foo_line rl fs x1).
+      { intros p rl fs x1 K. pose proof (Dead.Head_ended _ _ _ _ _ K) as D. inversion D as [? ? E _|? b c x2 E F]; subst; vm_compute in E; [discriminate E|]. injection E as _ _ <-.
+        inversion F as [? ? E|? ? ? ? E]; vm_compute in E; discriminate E. }
+      intros [(m & t & minor & fs & x1 & K & _)|[(m & t & minor & fs & x1 & K) _]]; destruct (N _ _ _ _ K).
+    + discriminate.
+    + intros _ x' E. discriminate E.
+  - intros lv e H. assert (O : Only400 (foo_line ++ [CR; LF])).
+    { left. exists (B "FOO"), (B "/"), 1, [], []. split; [apply (head_loop_sound strict 100); vm_compute; reflexivity|]. split; [vm_compute; reflexivity|left; vm_compute; reflexivity]. }
+    discriminate (no_limit_400 _ _ _ _ _ O (fun st u z _ _ L => L) H).
+Qed.
