@@ -2,17 +2,19 @@
 
 SC-III 接着 SC-II（`docs/sc-ii-v1.md`，#612）。核心问题是：`NoExcess` 能否作为公共安全核心，以及还需要哪些独立的安全性质，才能支持不同模型所要求的安全保证。
 
-新增 Rocq 文件是 `theories/SCChar.v`（30 条）、`theories/SCDev.v`（16 条）、`theories/SCRead.v`（33 条）与 `theories/SCInt.v`（11 条），共 90 条。SC 的九个文件合计 <!-- sc-count: SCChar SCCount SCDev SCHS SCInt SCL2 SCPair SCRead SCSub = 235 -->235 条定理、引理与推论，全部闭合，不含公理（`scripts/check-sc.sh`）。SD 1.0、π、Profile、HS 的协议执行域、TD 的机制等级都没有修改。没有构造新的违例实例：分离结论用的组件与写入全部来自 SC-I、SC-II、`HSDomain` 与 `SDTrans`。SC-O7 按评审意见暂缓。
+新增 Rocq 文件是 `theories/SCChar.v`（30 条）、`theories/SCDev.v`（16 条）、`theories/SCRead.v`（33 条）、`theories/SCInt.v`（11 条）与 `theories/SCCore.v`（9 条），共 99 条。SC 的十个文件合计 <!-- sc-count: SCChar SCCore SCCount SCDev SCHS SCInt SCL2 SCPair SCRead SCSub = 244 -->244 条定理、引理与推论，全部闭合，不含公理（`scripts/check-sc.sh`）。SD 1.0、π、Profile、HS 的协议执行域、TD 的机制等级都没有修改。没有构造新的违例实例：分离结论用的组件与写入全部来自 SC-I、SC-II、`HSDomain` 与 `SDTrans`。SC-O7 按评审意见暂缓。
 
-**基线（SC21）。** 分支从 #612 的 999ee9a（SC-II 加 SC-F06–F10）拉出，其中的 main 是 6e9c8db。
+**基线（SC21）。** 分支从 #612 的 999ee9a（SC-II 加 SC-F06–F10）拉出，其中的 main 是 6e9c8db。TD 一侧的对照基线是 #611 的 91d9688（TD-L2-II-D，含 F18–F20）；#611 尚未合入，它的 `TSL2D.v` 不在本分支里，本文只引用，衔接见 §9。
 
 记号：P = `TSCand.SD_pair`，S = `SCPair.SD10sys`（SD 1.0 经 π），N = `SCCount.NoExcess`。
 
 ## 0. 结论
 
+**对核心问题的直接回答。** `NoExcess` 只是多个安全性质共享的一个必要结论，不足以承担公共安全核心的职责。现有 SD 1.0 的关联定义可以提供更充分的核心：`SDAudit.RequestIntegrity`，即边界（SD 1.0）、来源唯一与 `CommitSemIntegrity` 的合取。它同时给出数量、来源、边界和内容（`SCCore.ri_srcby`、`ri_count_origin`），在 PAIR 上等于 SD 1.0 与 `SD_pair` 的合取，在 MH2 上由成员自己的 SD 推出（`SCCore.sdh2_ri`）。它的适用范围是请求方向、有写方参考报文的成员；MRFC、MPS、MRESP 不在其中。
+
 1. **`NoExcess` 是公共的必要性质，单独不够作公共安全核心。** 它恰好是「来源分配」这一族性质中最弱的一个：读方报文到写方报文的单射存在，当且仅当条数不超（`SCChar.srcby_count`）。在同一个单射上要求字节归属，就得到 SD 1.0（`sd10_srcby`）；要求视图相等，得到的性质被 P 推出（`pairx_srcview`）。所以 P 与 S 都推出 N 不是巧合，任何按这种方式定义的性质都推出 N（`srcby_bound`）。反过来 N 加上 S 仍不保证来源的视图正确（`noexcess_not_srcview`）。
 
-2. **还需要的是边界与内容两项，SD 一侧已有的定义恰好等于它们的合取。** 在一次 PAIR 执行上，SD 的 `SDAudit.RequestIntegrity`（取写入为原始提交、视图为内容、相等为策略）成立，当且仅当 SD 1.0 与 P 的执行形式同时成立（`SCInt.pair_ri_iff`；系统形式 `ri_sys`）。所以在 PAIR 上补足内容不需要新的 SD 版本。
+2. **还需要的是边界与内容两项，SD 一侧已有的定义恰好等于它们的合取。** 在一次 PAIR 执行上，SD 的 `SDAudit.RequestIntegrity`（取写入为原始提交、视图为内容、相等为策略）成立，当且仅当 SD 1.0 与 P 的执行形式同时成立（`SCInt.pair_ri_iff`；系统形式 `ri_sys`）。MH2 上以整条请求的 `req_sim` 为策略，同样成立。所以在这两处补足内容不需要新的 SD 版本。
 
 3. **合规 MDEV 上的逆向蕴含不成立，已在系统级证明。** SC-II 的 `sp_sd10_123` 只到 1–3 条写入、4 次读取；同一个系统在任意长度的连接、任意读取次数上都满足 SD 1.0（`SCDev.sp_sd10sys`），而 P 失败（`SCSub.sp_not_pair`）。因此该子域上 P 严格强于 S（`mdev_reverse_fails`）。SC-O8 关闭。
 
@@ -36,7 +38,7 @@ SC-III 接着 SC-II（`docs/sc-ii-v1.md`，#612）。核心问题是：`NoExcess
 | SC26 | SD 1.0 + 读取覆盖写入 + 终点正确则视图正确 ⇒ `SD_pair`；后两个条件都不能去掉 | 已证，SC-O9 关闭 | `sd10_content`、`covers_needed`、`endview_needed`、`mdev_pair_iff` |
 | SC27 | 关闭感知观察对任意读方单侧保守；适用条件已列出 | 已证（保守性）；忠实性待外部验证 | `mends_er`、`mends_zr`、`mobs_er_safe`、`mobs_zr_safe`、`mobs_noclose`、`mobs_zr_strict` |
 | SC28 | HO-2、HO-4 一般形式；HO-6 对任意读方；TS-Σ 成员的实例化条件 | 已证，未覆盖的成员已列出 | `ho2_same`、`ho4_same`、`same_prefix`、`same_eq`、`mexcess_bv`、`sdh2_sd10`、`four_not_noexcessm` |
-| SC29 | 给定 SD 1.0 时 `CommitSemIntegrity` 就是内容条款；它自身包含 `HopSI`，不是纯内容性质 | 已证（PAIR） | `pair_ri_iff`、`csi_content`、`ri_sys`、`pair_not_ri`、`sd10_not_ri`、`mdev_pair_ri`、`mpair_ri` |
+| SC29 | 给定 SD 1.0 时 `CommitSemIntegrity` 就是内容条款；它自身包含 `HopSI`，不是纯内容性质；单独不给数量；`RequestIntegrity` 给出四项 | 已证（一般定理，PAIR 与 MH2 实例） | `ri_srcby`、`ri_count_origin`、`csi_not_count`、`rim_iff`、`sdh2_ri`、`pair_ri_iff`、`csi_content`、`ri_sys`、`pair_not_ri`、`sd10_not_ri`、`mdev_pair_ri`、`mpair_ri` |
 | SC30 | 以 C 为主、以 D 的族结构组织；B 不单独成立；不冻结 | 判断 | §10 |
 
 ## 2. SC21：冻结的性质关系矩阵
@@ -100,6 +102,8 @@ SC-III 接着 SC-II（`docs/sc-ii-v1.md`，#612）。核心问题是：`NoExcess
 - 数量不推出内容来源，加上 SD 1.0 也不推出：SC-I 的 `be_relabel` 分帧正确但报告另一个方法（`noexcess_not_srcview`）。
 - 视图来源不固定顺序：两个元素交换后仍有视图来源，但不是前缀（`srcby_not_order`，这是关于列表的事实，不是组件实例）。所以 `SrcView` 严格弱于「前缀」这一条件。
 
+**`RequestIntegrity` 在这一族中的位置。** 对任意链（原始 hop、最终 hop、源映射、内容、策略），`RequestIntegrity` 推出最终提交到原始提交的一个单射来源，且每一对满足策略（`SCCore.ri_srcby`）；因此最终提交不多于原始提交（`ri_count_origin`），也不多于最后一跳的写方报文（`ri_count_hop`）。这两条不限于单跳，也不限于 PAIR。
+
 结论：「来源完整性」在本项目中不需要新定义。字节级来源就是 SD 1.0，带内容的来源就是 `RequestIntegrity`；`NoExcess` 只是两者共同的计数影子。
 
 ## 5. SC23：数量、边界、内容
@@ -116,6 +120,18 @@ SC-III 接着 SC-II（`docs/sc-ii-v1.md`，#612）。核心问题是：`NoExcess
 | ✗ | S、P 至少一项 ✓ | （同左） | 三种组合都不可能 | `sd10_noexcess`、`sdpair_noexcess` |
 
 所以三者**不是**三个独立维度：数量由另外两项中的任一项推出；真正独立的是边界与内容（在一般 PAIR 空间上）。「✓✗✓」一行依赖 π 的关闭约定；在合规 MDEV 上它不会出现（`mdev_pair_sd10`），在合规 MPAIR 上三项恒成立。
+
+**现有定义对四个维度的表达能力。**
+
+| 定义 | 数量 | 来源 | 边界 | 内容 |
+| --- | --- | --- | --- | --- |
+| `NoExcess` | ✓ | ✗ | ✗ | ✗ |
+| SD 1.0（`HopSI` ∧ `Exclusive`） | ✓ | 字节级 | ✓ | ✗（`noexcess_not_srcview`） |
+| `SD_pair` | ✓ | 视图级 | 一般空间上 ✗，合规子域上 ✓ | ✓ |
+| `CommitSemIntegrity` | ✗（`SCCore.csi_not_count`） | 存在，但两个提交可共用一个来源 | 只有 `HopSI` | ✓，按策略 |
+| `RequestIntegrity` | ✓ | ✓，单射 | ✓ | ✓，按策略 |
+
+`csi_not_count` 用的是 SD 已有的 `SDAudit.integrity_not_exclusive`：两个最终提交来自同一个原始提交。它说明内容条款必须与唯一性条款一起使用。
 
 ## 6. SC24：`Exact` 与 SD 1.0（补齐 SC13）
 
@@ -191,6 +207,16 @@ PAIR 执行上 `Exact` 不推出 SD 1.0 的具体执行没有给出，因为那�
 | L2-3 | `be_mr` | 客户端的一条请求 | 边界一侧；响应后果不在内 |
 | L2-4 | `ngx_mr` | `uri_write` 的字节 | 只含这一条写入 |
 
+**与 #611（TD-L2-II-D，F18–F20）对齐。**
+
+| #611 的结论 | 对本轮的影响 |
+| --- | --- |
+| F18：`TSL2D.l22_tprofiles`，L2-2 的 `Excess` 在两种消息 Profile、两种读方 Profile 和全部不加 close 的转换 Profile 下成立 | `mexcess_bv` 对任意读方成立，所以这些 Profile 下都得到 SD 1.0 违例，不需要另写见证。#611 合入后可加为一条推论；本 PR 不复制它的定理 |
+| F18：`TSL2D.l22_close`，加 close 时 `Excess` 不成立 | 与 §8 一致：读方流在关闭处停止。L2-2 的登记因此以「不加 close」为条件 |
+| F18：L2-4 的 nginx 读方限值没有依据，改为 OPEN | `four_not_noexcessm` 的 L2-4 一项固定了 `lim0` 与 `no_early`，只能读作该参数下的模型结论。`ho4_same` 对任意限值成立，不受影响 |
+| F19：`l22_profiles` 只断言 `Excess` 与 `Exact`，不断言具体条数 | 本文同样只用 `Excess`，没有引用条数 |
+| F20：TD-Σ-L2-C1 冻结清单 | 本轮没有修改 TD 的任何定义；没有重复建设 |
+
 **TS-Σ 成员的实例化条件。** 要用公共计数性质，成员必须给出：一条连接上的写方报文列表（参考数是它的长度）；一个从连接字节取报文的读方。
 
 | 成员 | 是否满足 | 结论 |
@@ -219,7 +245,9 @@ PAIR 执行上 `Exact` 不推出 SD 1.0 的具体执行没有给出，因为那�
 | SD 1.0 能否单独推出它 | 不能，合规 MDEV 上也不能 | `sd10_not_ri` |
 | 合规 MPAIR | 恒成立 | `mpair_ri` |
 
-所以它可以承担内容职责，条件是与 SD 1.0 一起使用，并固定策略与内容观察。本轮只固定了「视图相等」；MH2 的内容关系是 `req_sim`，视图之外的字段（例如头字段）不在 `qw_view` 中，两者都没有处理。
+所以它可以承担内容职责，条件是与 SD 1.0 一起使用，并固定策略与内容观察。PAIR 上的策略是视图相等，头字段不在 `qw_view` 中。
+
+**一般读方与 MH2。** `SCCore.rim_iff`：对任意消息读方、任意非空写方报文列表、任意内容与策略，`RequestIntegrity` 等价于关闭感知观察下的 SD 1.0，加上「第 j 次读出与第 j 条写入满足策略」。`SCCore.sdh2_ri`：MH2 自己的 SD 推出它，写方是 `h1_ok` 请求的翻译，策略是整条请求的 `req_sim`（含头字段）。因此同一个已有定义覆盖了两个形状不同的成员，只有内容类型与策略不同。
 
 **对核心问题的回答。** `NoExcess` 不能单独作为公共安全核心。分层如下：
 
@@ -228,18 +256,18 @@ PAIR 执行上 `Exact` 不推出 SD 1.0 的具体执行没有给出，因为那�
 | 数量 | `NoExcess` / `NoExcessM` | 边界或内容中的任一项 | 各成员共享的必要结论；用于否定，不用于保证 |
 | 边界 | SD 1.0 | — | 每条请求从写方报文起点开始且不越界 |
 | 内容 | `PairX`，或给定 SD 1.0 时的 `CommitSemIntegrity` | — | 请求的方法、目标、正文 |
-| 边界 + 内容 | `RequestIntegrity` | 上两层的合取 | PAIR 上的完整请求保证 |
+| 边界 + 来源 + 内容 | `RequestIntegrity` | PAIR 上是上两层的合取；MH2 上由成员的 SD 推出 | 更充分的公共核心候选（请求方向、有写方参考报文的成员） |
 | 生命周期 | `pim` | — | 观察映射，不是安全性质；单侧保守 |
 
 **SC30：路线裁决。**
 
 | 路线 | 本轮新增证据 | 判断 |
 | --- | --- | --- |
-| B：异构 Profile，共享统一 SD | PAIR 上 `RequestIntegrity` 是 S ∧ P，可作统一目标；但 MRFC、MPS、MRESP 没有写方参考数，合规 MDEV 上 S 严格弱于 P | 不能单独成立：SD 1.0 不含内容，`RequestIntegrity` 的实例化只在 PAIR 上完成 |
-| C：公共核心加专用性质 | 计数性质推广到任意读方，覆盖 MPAIR、MDEV、MH2、MBRW、MTIME、MSD；它不充分已有明确见证 | **建议的主路线**，核心应写成分层的（数量必备，边界、内容按成员声明） |
+| B：异构 Profile，共享统一 SD | `RequestIntegrity` 在 PAIR 上是 S ∧ P，在 MH2 上由其 SD 推出，可作请求方向的统一目标；但 MRFC、MPS、MRESP 没有写方参考数，合规 MDEV 上 S 严格弱于 P | 不能覆盖全部成员；在请求方向的成员内证据增强 |
+| C：公共核心加专用性质 | 计数性质推广到任意读方，覆盖 MPAIR、MDEV、MH2、MBRW、MTIME、MSD；它不充分已有明确见证 | **建议的主路线**，核心候选是 `RequestIntegrity`，策略由成员声明；`NoExcess` 是其必要结论，用于快速否定 |
 | D：相互关联的性质族 | `SrcBy` 给出族的统一形式，三个成员的强弱关系已证 | 作为 C 的组织方式，与 C 不冲突 |
 
-**建议不冻结，不启动 SD 2.0。** 冻结前至少还需要：SC-O7（不合规写方的一格）有结论或正式排除在范围外；`RequestIntegrity` 在 PAIR 之外至少一个成员上实例化（SC-O10）；`pim` 的外部语义验证（SC-O6）。最终选择由评审决定。
+**建议不冻结，不启动 SD 2.0。** 冻结前至少还需要：SC-O7（不合规写方的一格）有结论或正式排除在范围外；`RequestIntegrity` 在其余请求方向成员（MBRW、MTIME）上的审查（SC-O10）；`pim` 的外部语义验证（SC-O6）。最终选择由评审决定。
 
 ## 11. 剩余义务
 
@@ -250,7 +278,8 @@ PAIR 执行上 `Exact` 不推出 SD 1.0 的具体执行没有给出，因为那�
 | SC-O8 | `sp_sd10_123` 的系统级版本 | **关闭**（`sp_sd10sys`） |
 | SC-O9 | SD 1.0 加什么条件推出 `SD_pair` | **关闭**（`sd10_content`）；一般情形下 SD 1.0 本身能否由另两个条件代替未研究 |
 | SC-O3b | 读方锚点与 `mstream` 的更细对应 | 由 `sd10_aligned`、`same_ends` 完成到请求方向；**关闭** |
-| SC-O10 | 新增：`RequestIntegrity` 在 MH2（内容关系 `req_sim`）或 MBRW 上的实例化 | 未做 |
+| SC-O10 | 新增：`RequestIntegrity` 在 PAIR 之外的实例化 | MH2 已证（`sdh2_ri`）；MBRW、MTIME 未做 |
+| SC-O12 | 新增：#611 合入后，把 `l22_tprofiles` 接到 `mexcess_bv`，登记为一条推论 | 等 #611 |
 | SC-O11 | 新增：MT1、MTDB、MTDA 是否有计数性质的实例化 | 未审查 |
 | SC-O1、O4、O5 | 继续暂缓 | — |
 
@@ -265,6 +294,6 @@ PAIR 执行上 `Exact` 不推出 SD 1.0 的具体执行没有给出，因为那�
 
 ```
 scripts/check-sc.sh
-sc-count: 235 results in SCChar SCCount SCDev SCHS SCInt SCL2 SCPair SCRead SCSub
-ok: 235 semantic-correspondence theorems closed under the global context
+sc-count: 244 results in SCChar SCCore SCCount SCDev SCHS SCInt SCL2 SCPair SCRead SCSub
+ok: 244 semantic-correspondence theorems closed under the global context
 ```
