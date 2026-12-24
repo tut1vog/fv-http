@@ -2,7 +2,7 @@
 
 HF-I-B 处理 RFC 9110 §9（请求方法）与 §15（状态码），并把它们接到 [HF-I-A](hf-i-a-v1.md) 的规范关系上。HF-I-A 中的 `x_pre`、`x_base` 原来是自由参数，现在由方法语义约束。
 
-Rocq 文件是新增的 `theories/HFStatus.v`、`theories/HFMethod.v`、`theories/HFExchange.v`，共 94 条结论。HF 全部文件<!-- hf-count: HFConditional HFContext HFExchange HFMethod HFProcessing HFRegress HFStatus = 213 -->共 213 条，全部闭合、不含公理（`scripts/check-hf.sh`）。RFC 原文来源与 HF-I-A 相同。
+Rocq 文件是新增的 `theories/HFStatus.v`、`theories/HFMethod.v`、`theories/HFExchange.v`，共 100 条结论（含 HF-I-C 对 `HFMethod.v` 的扩展），全部闭合、不含公理（`scripts/check-hf.sh`）。RFC 原文来源与 HF-I-A 相同。
 
 ## 0. 结论
 
@@ -28,7 +28,7 @@ Rocq 文件是新增的 `theories/HFStatus.v`、`theories/HFMethod.v`、`theorie
 | 服务器写出的 HTTP/1.1 响应 | `Server.server_ok`、`Server.one_ok` | `one_ok_framed`、`one_ok_interim`、`server_ok_replies`：都满足 HF 的要求 |
 | 状态码要求的字段 | `Server.required_fields` | 只要求字段出现；HF 还要求至少一个 challenge、Allow 列出正确的方法（`error_required`） |
 | CONNECT 的端口检查 | `Spec.port_ok` | `A_connect` 的前提 |
-| 部分 PUT、TRACE 与 OPTIONS 的 Max-Forwards | `Origin.request_content_range`、`Proxy.v` | 本轮没有接入 |
+| 部分 PUT、TRACE 与 OPTIONS 的 Max-Forwards | `Origin.request_content_range`、`Proxy.v` | 由 [HF-I-C](hf-i-c-v1.md) 接入 |
 
 ## 2. HF12：方法分类
 
@@ -68,7 +68,7 @@ Rocq 文件是新增的 `theories/HFStatus.v`、`theories/HFMethod.v`、`theorie
 
 **处理阶段（HF-F08）。** `stage` 区分「方法分派之前」与「已分派」。405、501 的 SHOULD 只约束已分派的请求；在此之前，服务器可以因独立的原因（应用的 `a_early`）以其他重定向或错误结束，此时资源不变。未实现或不允许的方法不会成功；SHOULD 级的回答是 501、405，或这样的早期回答（`refused`）。
 
-**要求与实际执行（HF-F11）。** `Asked` 是客户端要求的变化，PUT 用 `a_defined`；`Done` 是应用实际做的，PUT 用 `a_put`，允许合法的转换。
+**要求与实际执行（HF-F11）。** `Asked` 是客户端要求的变化，PUT 用 `a_defined`（部分 PUT 用 `patched`，见 HF-I-C）；`Done` 是应用实际做的，PUT 用 `a_put`，允许合法的转换。
 
 | 情形 | 结论 | 定理 |
 | --- | --- | --- |
@@ -109,6 +109,8 @@ Rocq 文件是新增的 `theories/HFStatus.v`、`theories/HFMethod.v`、`theorie
 | 其他 5xx | 可能未开始、部分完成或已完成 | 规则 `A_error` |
 
 安全方法在任何状态码下都不改变资源（`safe_effect`）。
+
+`not_applied_same` 依赖模型对执行阶段的解释：RFC 对这些状态码说的是拒绝处理请求，没有规定底层应用事务的原子性。
 
 字段义务：401、407 至少一个 challenge；405 的 Allow 恰好列出当前支持的方法；426 有 Upgrade；临时的 413 SHOULD 有 Retry-After；除 HEAD 外 SHOULD 有说明正文。402、418 与未定义的状态码只表达其类别（`unknown_error_situation`）。
 
@@ -170,7 +172,7 @@ HEAD，以及 204、205、304，都没有正文（`exchange_no_content`）。
 
 | 定理 | 前提 |
 | --- | --- |
-| `effect_nonempty` | `AppOk`：通用服务器实现 GET 与 HEAD；PUT、DELETE、POST 与扩展方法总能执行；新建资源可由某个合法的 Location 指明；允许的方法名是合法的列表元素 |
+| `effect_nonempty` | `AppOk`：通用服务器实现 GET 与 HEAD；DELETE、POST 与扩展方法总能执行，PUT 能以符合目标约束的方式执行，或者有理由答 409、415（HF-I-C 放宽）；新建资源可由某个合法的 Location 指明；允许的方法名是合法的列表元素 |
 | `method_ctx_wf` | `AppOk` 与 `PreOk` |
 | `processing_realized` | 副作用关系是全的（总有一个后继状态） |
 | `exchange_nonempty` | 以上全部 |
@@ -189,22 +191,22 @@ HEAD，以及 204、205、304，都没有正文（`exchange_no_content`）。
 | 137、138、192 | 8.6、9.3.6 | 覆盖 | `Framed`、`connect_success` | — |
 | 156 | 9.1 | 覆盖 | `ServerOk`、`general_knows_get` | — |
 | 157–159 | 9.1 | 覆盖 | `a_implemented`、`RefusalCode`、`refused` | — |
-| 160、162–164 | 9.2.1、9.2.2 | 未覆盖：客户端与代理的重试和界面；所需的分类已有 | `classify` | HF-I-C |
-| 161 | 9.2.1 | 部分：安全方法的效果不改变资源；副作用是否有害由应用负责 | `safe_effect` | HF-I-C |
-| 165、166、171、172、185、186 | 9.3.1、9.3.2、9.3.5 | 未覆盖：客户端生成正文、私下约定 | — | HF-I-C |
+| 160、162–164 | 9.2.1、9.2.2 | 覆盖（HF-I-C） | `MayPerform`、`MayRetry`、`History` | — |
+| 161 | 9.2.1 | 覆盖（HF-I-C）；副作用是否有害由应用负责 | `safe_effect`、`OwnerOk` | — |
+| 165、166、171、172、185、186 | 9.3.1、9.3.2、9.3.5 | 覆盖（HF-I-C） | `ContentOk`、`content_no_meaning` | — |
 | 167、173 | 9.3.1、9.3.2 | 分类已覆盖，使用条件见 `Cache.v` | `standard_props` | — |
 | 168–170 | 9.3.2 | 覆盖 | `HeadOf` | — |
 | 174、175 | 9.3.3 | 覆盖；201 正文的描述内容没有表达 | `A_act`、`A_see_other` | HF-I-D（201 正文的描述） |
 | 176、177、181 | 9.3.4 | 覆盖 | `A_put`、`put_success` | — |
-| 178–180 | 9.3.4 | 部分：由应用的 `a_put` 与 409、415 的情形表达 | `a_put` | HF-I-C |
-| 182、183 | 9.3.4 | 部分：允许重定向，没有表达「改到别处时必须重定向」 | `A_redirect` | HF-I-C |
+| 178–180 | 9.3.4 | 覆盖（HF-I-C） | `PutFits`、`put_fits` | — |
+| 182、183 | 9.3.4 | 覆盖（HF-I-C） | `put_only_target`、`MovedOk` | — |
 | 184 | 9.3.5 | 覆盖 | `A_delete`、`A_accepted` | — |
 | 188 | 9.3.6 | 覆盖 | `A_connect`、`connect_success` | — |
 | 187、189–191、193 | 9.3.6 | 未覆盖：客户端、隧道关闭与端口策略（部分已有其他模块） | — | HF-III |
-| 194 | 9.3.7 | 部分：只表达 Allow | `A_options` | HF-I-C |
-| 195–197 | 9.3.7 | 未覆盖：客户端与转发 | — | HF-I-C |
+| 194 | 9.3.7 | 覆盖（HF-I-C） | `A_options`、`options_shows` | — |
+| 195–197 | 9.3.7 | 覆盖（HF-I-C） | `MaxForwardsOk`、`Proxy.mf_not_generated`、`OptionsOk` | — |
 | 198、200 | 9.3.8 | 覆盖，映像由应用给出 | `a_reflect`、`A_trace` | — |
-| 199、201 | 9.3.8 | 未覆盖：客户端生成 | — | HF-I-C |
+| 199、201 | 9.3.8 | 覆盖（HF-I-C） | `TraceOk`、`client_trace` | — |
 | 202 | 10.1.1 | 覆盖 | `Holds`（417） | — |
 | 230 | 10.2.1 | 覆盖 | `ErrorFields` | — |
 | 231、242 | 10.2.1、11.6.1 | 未覆盖：代理转发 | — | HF-I-D |
@@ -230,7 +232,6 @@ HEAD，以及 204、205、304，都没有正文（`exchange_no_content`）。
 ### 已知限制
 
 - 只构造了源服务器的上下文；缓存与代理的状态变化留给后续轮次。
-- 部分 PUT（带 Content-Range）没有单独的语义，只能由 `a_put` 概括；此时 PUT 的幂等性结论不适用。
 - 203 只对 GET、HEAD 表达。GET 不能得到 RFC 9110 以外的 2xx（例如 226）。
 - 方法对资源的影响用当前表示来比较；不能由表示观察到的变化不计入。
 - Expect 的时机（何时发 100）没有建模。

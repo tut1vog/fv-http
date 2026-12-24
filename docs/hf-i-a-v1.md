@@ -187,7 +187,7 @@ If-Match 为假时，源服务器在任何情况下都不执行方法（`im_fals
 | 306、308、309 | 14.2 | 覆盖 | `MayIgnore`、`AP_206`、`AP_416` | — |
 | 310–313 | 14.3 | 未覆盖：Accept-Ranges 没有接入（已有 `Origin.accept_ranges`） | — | HF-I-D |
 | 314、315、318 | 14.4 | 未覆盖：接收方重组（已有 `Origin.recombine_ok`） | — | HF-I-D |
-| 316、320 | 14.4、14.5 | 未覆盖：属于执行方法之前的检查（已有 `Origin.request_content_range`） | — | HF-I-C（部分 PUT，HF26） |
+| 316、320 | 14.4、14.5 | 覆盖（HF-I-C） | `put_kind`、`partial_put_unsupported` | — |
 | 317 | 14.4 | 部分：完整长度未知的形式只在 MUST 级、单部分响应中允许 | `Gen206` | HF-I-D |
 | 319、388 | 14.4、15.5.17 | 覆盖 | `Gen416` | — |
 | 331–334、336–338 | 15.3.7 | 覆盖 | `Gen206`、`resp_206_ok` | — |

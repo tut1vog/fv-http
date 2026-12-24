@@ -157,7 +157,8 @@
 | `theories/FwdSer.v` | 代理写回的通用响应写出器：chunked 重编码、读到关闭定界、保留上游 Content-Length 与版本 |
 | `theories/Proxy.v` | 代理转发前的改写：absolute-form 时用目标的 authority 重写 Host（`host_rewrite`、`proxy_host_agrees`），TRACE/OPTIONS 的 Max-Forwards 为 0 时自己回答、否则减一且从不生成（`mf_step`、`mf_chain_ends`） |
 | `theories/Server.v` | 服务器回什么：`server_ok`（若干 1xx 后一个最终响应；不给 HTTP/1.0 客户端发 1xx；101 只在请求带 Upgrade 时发且只切换到客户端提供的协议；426 带 Upgrade；带 Upgrade 就在 Connection 里列出 upgrade；Expect: 100-continue 加 Upgrade 时先 100 再 101；205 不带内容），`server_exchange_roundtrip`：任何客户端 profile 都把这些响应原样读回 |
-| `theories/Client.v` | 客户端发什么：`client_ok`（Host 等于目标的 authority；TE 不含 chunked 且在 Connection 里列出 TE；TRACE 不带内容；100-continue 只用于有内容的请求），`pipeline_roundtrip`：只有最后一个请求可以结束持久连接的流水线，被任何服务器 profile 按顺序原样读回；`fwd_end_to_end`：转发不改目标、内容和端到端字段的值与顺序 |
+| `theories/ClientReq.v` | 客户端的单个请求：`client_ok`（Host 等于目标的 authority；TE 不含 chunked 且在 Connection 里列出 TE；TRACE 不带内容；100-continue 只用于有内容的请求） |
+| `theories/Client.v` | 客户端的一条连接（重新导出 `ClientReq.v`）：`pipeline_roundtrip`：只有最后一个请求可以结束持久连接的流水线，被任何服务器 profile 按顺序原样读回；`fwd_end_to_end`：转发不改目标、内容和端到端字段的值与顺序 |
 | `theories/LastHop.v` | 最后一跳：absolute-form 转成 origin-form（`origin_target`，OPTIONS 且路径为空时用 "*"，`options_star`）；给 HTTP/1.0 客户端的响应加 Connection: close（`rfwd_client`、`no_persistence_with_http10`）；转发 101 时保留 Upgrade 并加 Connection: upgrade（`rfwd_up_keeps_upgrade`） |
 | `theories/Conditional.v` | 验证器与条件请求：三种 HTTP-date 格式（rfc850 两位年份按 50 年规则，`rfc850_year_window`）、实体标签列表（引号内可含逗号和反斜杠）与强/弱比较、按 RFC 9110 §13.2.2 顺序求值的 `eval_pre`（304/412/是否执行 Range），各条“必须忽略”规则都证成了“去掉该字段结果不变”的定理 |
 | `theories/Range.v` | Range 请求：解析 ranges-specifier（单位不区分大小写，数字不设上限），`range_decision` 给出 200/206/416，`partial_ranges_in_bounds`、`unsatisfiable_iff`、`partial_order`（按请求顺序返回）、`partial_body_exact`（每段恰是表示的对应字节），Content-Range 的生成与解析及其往返定理 |
@@ -170,6 +171,9 @@
 | `theories/HFStatus.v` | HF16–HF19：状态码的类与未知状态码的解释 `interpret`、分帧约束 `Framed`、临时响应 `InterimOk`、连接模式 `mode_after`、重定向 `RedirectOk`/`Follows`、错误状态的适用情形 `Holds` 与义务 `ErrorOk`（[`hf-i-b-v1.md`](hf-i-b-v1.md)） |
 | `theories/HFMethod.v` | HF12–HF15：抽象应用 `app`、请求所要求的变化 `Asked`、`Safe` 与 `Idempotent`、各方法的回答 `Answers`、含副作用的方法语义 `MethodSem`、非空性 `effect_nonempty` |
 | `theories/HFExchange.v` | HF20：由方法语义构造 HF-I-A 的上下文 `method_ctx`，合并后的关系 `Exchange`，条件保护状态 `if_match_protects` |
+| `theories/HFTarget.v` | HF22、HF26–HF29：源服务器一侧的正文无含义、PUT 的约束与重定向、部分 PUT、OPTIONS、TRACE（[`hf-i-c-v1.md`](hf-i-c-v1.md)） |
+| `theories/HFClient.v` | HF21–HF25：客户端可以发送的请求 `ClientReq`、安全方法与触发者 `MayPerform`、资源所有者的义务 `OwnerOk`、自动重试 `MayRetry`/`History` 与 `retry_as_asked` |
+| `theories/HFTurn.v` | HF30：请求生成、读取与 `Exchange` 合并成一次往返 `Turn`，`turn_nonempty`、`retried_turn` |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |

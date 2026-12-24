@@ -262,14 +262,14 @@ s_rows = {
  42: T('S4 发送方'), 52: T('S4 发送方'), 53: T('S4 发送方'), 79: T('S4 发送方'), 134: T('S4 发送方'),
  # Via names the received version (H1Ser.via_value); an invalid
  # Content-Length is not forwarded (RSer.cl_fwd_ok); Upgrade needs the
- # connection option (Client.client_ok).
+ # connection option (ClientReq.client_ok).
  93: F, 94: F, 119: F, 135: F, 136: F, 142: F,
  # SenderRules.v: join_list, quote_string/quote_comment, host_first, ua_cl.
  42: F, 52: F, 53: F, 79: F, 134: F,
  # Audit 3 (validation/results/requirements-audit-3.md).
  # Closed: cache vs tunnel (AuditFixes.tunnel_not_stored); 416 carries
  # Content-Range (AuditFixes.range_416_content_range); If-Range checked on
- # the message (Client.if_range_ok); empty list elements (H1Ser.sender_lists_ok).
+ # the message (ClientReq.if_range_ok); empty list elements (H1Ser.sender_lists_ok).
  9: F, 319: F, 388: F, 285: F, 288: F, 42: F,
  # A permission the functional model does not take (a fixed, permitted choice).
  104: AP('代理不补全主机名'), 154: AP('发送方不写 trailer'), 313: AP('发送方不写 trailer'),
