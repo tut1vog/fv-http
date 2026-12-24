@@ -91,12 +91,32 @@
    ],
    "conditional": {
     "condition": "SGSem.Pinned",
+    "premises": [
+     "R3int",
+     "Pinned",
+     "∀w. Allow q w ⇒ p_guard q k w（与 GuardSound 方向相反）",
+     "chk k i v q",
+     "Live m j",
+     "used m j",
+     "Need q m j",
+     "x ∈ p_dom q k",
+     "nf_x(view m j) ≠ nf_x(v)"
+    ],
+    "note": "Pinned 单独不是违反判定可靠性的充分条件",
     "theorems": [
      "SGSem.pinned_auth_violation",
-     "SGSem.pinned_live_dec",
      "SGSem.http_pct_pinned"
     ]
    }
+  },
+  {
+   "id": "Hpin",
+   "statement": "R3int ∧ Pinned ⇒ (DecPreserve ⇔ R3dec_live)",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.dec_preserve_live",
+    "SGSem.pinned_live_dec"
+   ]
   },
   {
    "id": "Hauth",
@@ -118,11 +138,34 @@
   },
   {
    "id": "Hsafe",
-   "statement": "联合运行上：R3dec_live ∧ 前端覆盖所需检查 ∧ 后端不检查 ⇒ SFAuth.AuthSafe；Backed ⇏ R3dec_live",
+   "statement": "联合运行上：R3dec_live ∧ 前端覆盖所需检查 ∧ 后端不检查 ⇒ SFAuth.AuthSafe",
    "status": "HOLDS",
    "theorems": [
-    "SGSem.live_authsafe",
-    "SGSem.backed_not_live"
+    "SGSem.live_authsafe"
+   ]
+  },
+  {
+   "id": "Hback",
+   "statement": "Backed ⇏ R3dec_live（抽象与 HTTP 视图执行；含有实际授权义务的对照）",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.backed_not_live",
+    "SGSem.backed_nontrivial"
+   ]
+  },
+  {
+   "id": "Hsafe_rev",
+   "statement": "联合运行上：SFAuth.AuthSafe ⇏ R3dec_live",
+   "status": "OPEN",
+   "theorems": []
+  },
+  {
+   "id": "Hlive",
+   "statement": "AuthOK、Covered、Backed 只约束有效对象（Live）；越界视图不影响 AuthOK",
+   "status": "HOLDS",
+   "theorems": [
+    "SGSem.authok_ext",
+    "SGSem.oob_ignored"
    ]
   }
  ],
@@ -141,7 +184,7 @@
   "SD272": "DONE",
   "SD273": "DONE",
   "SD274": "PARTIAL",
-  "SD275": "PARTIAL"
+  "SD275": "DONE"
  },
  "normal_controls": [
   {
@@ -163,6 +206,41 @@
    "theorem": "SGSem.rewrite_kept",
    "behavior": "被授予 HPath 的网关把 /app/x 改写为 /x，后端不再检查",
    "verdict": "Authorized、R3sem 成立，DecPreserve 违反，R3dec_strict 与 AuthOK 成立"
+  },
+  {
+   "theorem": "SGSem.backed_nontrivial",
+   "behavior": "前端检查路径为 /a%3Fb，后端在自己的视图 /a?b 上检查路径不为 /admin，没有组件可以重新授权",
+   "verdict": "Covered、Backed、GuardSound、AuthOK 成立，R3dec_live 违反"
+  }
+ ],
+ "ruling_sd275": {
+  "R3sem": "全面语义转换正确性；暂不批准为通用必要条件",
+  "R3int": "检查依据一致性；保留候选",
+  "R3dec_strict": "不允许替代的决定有效性；特定策略",
+  "R3dec_live": "允许重新授权的决定有效性；优先候选",
+  "DecPreserve": "检查输入保持；仅特定义务",
+  "Pinned": "固定身份守卫条件；策略条件",
+  "Covered": "适用检查覆盖；保留候选",
+  "Backed": "处理对象具有检查依据；保留候选",
+  "GuardSound": "检查策略与授权策略之间的可靠性；外部证明义务",
+  "AuthOK": "最终对象授权保证；优先独立安全标准"
+ },
+ "history_sd274": [
+  {
+   "unit": "PH-13",
+   "status": "UNDETERMINED"
+  },
+  {
+   "unit": "PH-15",
+   "status": "UNDETERMINED"
+  },
+  {
+   "unit": "PH-16",
+   "status": "UNDETERMINED"
+  },
+  {
+   "unit": "PH-24",
+   "status": "UNDETERMINED"
   }
  ]
 }

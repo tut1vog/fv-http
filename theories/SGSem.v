@@ -25,6 +25,11 @@
     [pinned_live_dec] and [pinned_auth_violation].  SD267: [reads_mono],
     [reads_underreport], [dom_redundant].
 
+    After the review of 52833c6 (SDII-F44 to F47): [AuthOK], [Covered]
+    and [Backed] bind only [Live] objects ([authok_ext], [oob_ignored]);
+    [backed_nontrivial] separates [Backed] from [R3dec_live] with an
+    obligation; [Pinned] is a pinned-identity guard condition.
+
     The HTTP instances are view witnesses: their views are built directly,
     and that an HTTP execution produces them is not shown.  No new axioms. *)
 From Stdlib Require Import List Arith Lia.
@@ -87,39 +92,42 @@ Section Dec.
       [Need q m j]: the security policy applies purpose [q] to message [j]
       of component [m]; [Allow q]: the objects it authorizes for [q].  Both
       are given with the policy, not read from the check records.
-      [AuthOK]: every object a component acts on ([used]) is authorized for
+      [Live m j]: [m] is a component of the policy and [j] one of its
+      messages (SDII-F45: no obligation on indices the execution does not
+      have).  [AuthOK]: every live object a component acts on ([used]) is authorized for
       every purpose that applies to it.  It mentions no check, no [p_dom]
       and no step. *)
   Variables (Need : Q -> nat -> nat -> Prop) (Allow : Q -> V -> Prop).
 
-  Definition AuthOK : Prop := forall m j q, used e m j -> Need q m j -> Allow q (view e m j).
+  Definition Live (m j : nat) : Prop := m <= p_last P /\ j < msgs e m.
+  Definition AuthOK : Prop := forall m j q, Live m j -> used e m j -> Need q m j -> Allow q (view e m j).
   (** A check of every applicable purpose was made on the way. *)
-  Definition Covered : Prop := forall m j q, used e m j -> Need q m j -> exists k i v, anc P e k i m j /\ chk e k i v q.
+  Definition Covered : Prop := forall m j q, Live m j -> used e m j -> Need q m j -> exists k i v, anc P e k i m j /\ chk e k i v q.
   (** Some such check's guard holds on the object acted on (the shape of [SFAuth.AuthSafe]). *)
   Definition Backed : Prop :=
-    forall m j q, used e m j -> Need q m j -> exists k i v, anc P e k i m j /\ chk e k i v q /\ p_guard P q k (view e m j).
+    forall m j q, Live m j -> used e m j -> Need q m j -> exists k i v, anc P e k i m j /\ chk e k i v q /\ p_guard P q k (view e m j).
   (** Passing a guard of [q] means being authorized for [q]. *)
   Definition GuardSound : Prop := forall q k w, p_guard P q k w -> Allow q w.
 
   (** SD270 *)
   Theorem live_backed : R3dec_live P e -> Covered -> Backed.
   Proof.
-    intros L Cv m j q U Nd. destruct (Cv m j q U Nd) as (k & i & v & H & C).
+    intros L Cv m j q Lv U Nd. destruct (Cv m j q Lv U Nd) as (k & i & v & H & C).
     destruct (live_effective P e L k i v q m j C H (or_introl U)) as (k' & i' & v' & _ & H' & C' & G).
     exists k', i', v'. split; [exact H'|]. split; [exact C'|exact G].
   Qed.
 
   Theorem backed_auth : GuardSound -> Backed -> AuthOK.
-  Proof. intros Sd B m j q U Nd. destruct (B m j q U Nd) as (k & i & v & _ & _ & G). exact (Sd q k _ G). Qed.
+  Proof. intros Sd B m j q Lv U Nd. destruct (B m j q Lv U Nd) as (k & i & v & _ & _ & G). exact (Sd q k _ G). Qed.
 
   (** SD269, identity policies: when the guard of a check pins what it reads
       and accepts every authorized object, an object acted on that differs
       from the checked view on a read aspect is not authorized. *)
   Theorem pinned_auth_violation k i v q m j x : R3int P e -> Pinned -> (forall w, Allow q w -> p_guard P q k w) ->
-    chk e k i v q -> used e m j -> Need q m j -> p_dom P q k x -> p_nf P x (view e m j) <> p_nf P x v -> ~ AuthOK.
+    chk e k i v q -> Live m j -> used e m j -> Need q m j -> p_dom P q k x -> p_nf P x (view e m j) <> p_nf P x v -> ~ AuthOK.
   Proof.
-    intros I Pn Cm C U Nd D Ne Ok. destruct (I k i v q C) as (Gv & _ & _).
-    exact (Ne (Pn q k _ _ (Cm _ (Ok m j q U Nd)) Gv x D)).
+    intros I Pn Cm C Lv U Nd D Ne Ok. destruct (I k i v q C) as (Gv & _ & _).
+    exact (Ne (Pn q k _ _ (Cm _ (Ok m j q Lv U Nd)) Gv x D)).
   Qed.
 End Dec.
 
@@ -150,7 +158,7 @@ Definition d2 (_ : unit) (_ : nat) (x : bool) : Prop := x = true.
 Definition P2 : @policy (nat * nat) bool nat unit := Policy 1 nf2 (fun _ => id2) g2 d2 (fun _ k => k = 1).
 (** One message, seen as [a] by component 0 and [b] by component 1; component 0 checks it on [a]. *)
 Definition ex2 (a b : nat * nat) : @exec (nat * nat) unit :=
-  Exec (fun _ => 1) (fun _ j i => j = i) (fun k _ => match k with 0 => a | _ => b end) (fun k _ => k = 1)
+  Exec (fun _ => 1) (fun _ j i => j = i) (fun k _ => match k with 0 => a | _ => b end) (fun k j => k = 1 /\ j = 0)
     (fun k i v _ => k = 0 /\ i = 0 /\ v = a).
 
 Lemma anc2 a b m j : anc P2 (ex2 a b) 0 0 m j -> (m = 0 /\ j = 0) \/ (m = 1 /\ j = 0).
@@ -182,7 +190,7 @@ Theorem target_differs : let e := ex2 (1, 0) (9, 0) in
 Proof.
   intros e. split; [|split; [|split]].
   - intros S. destruct (S 0 0) as (_ & Al); [cbn; lia|cbn; lia|]. specialize (Al 0 eq_refl true). cbn in Al. discriminate Al.
-  - apply (relevant_violation P2 e 0 0 (1, 0) tt 1 0 true); [repeat split|apply anc2_01|left; reflexivity| |reflexivity|cbn; discriminate].
+  - apply (relevant_violation P2 e 0 0 (1, 0) tt 1 0 true); [repeat split|apply anc2_01|left; split; reflexivity| |reflexivity|cbn; discriminate].
     intros (k' & i' & v' & L & H1 & _ & _ & (Ek & _)). lia.
   - intros k i v [] (-> & -> & ->). split; [cbv; discriminate|]. split; [exact reads2|]. intros x _. reflexivity.
   - intros D. specialize (D 0 0 (1, 0) tt ltac:(repeat split) 1 0 (anc2_01 _ _)). apply D. reflexivity.
@@ -210,7 +218,7 @@ Definition gp (_ : unit) (_ : nat) (v : fview) : Prop := hnf HPath v <> [pnorm (
 Definition dp (_ : unit) (_ : nat) (x : ha) : Prop := x = HPath.
 Definition Ph : @policy fview ha (list bytes) unit := hpol hid gp dp (fun _ k => k = 1).
 Definition exh (a b : fview) : @exec fview unit :=
-  Exec (fun _ => 1) (fun _ j i => j = i) (fun k _ => match k with 0 => a | _ => b end) (fun k _ => k = 1)
+  Exec (fun _ => 1) (fun _ j i => j = i) (fun k _ => match k with 0 => a | _ => b end) (fun k j => k = 1 /\ j = 0)
     (fun k i v _ => k = 0 /\ i = 0 /\ v = a).
 
 Lemma anch a b m j : anc Ph (exh a b) 0 0 m j -> (m = 0 /\ j = 0) \/ (m = 1 /\ j = 0).
@@ -260,7 +268,7 @@ Proof.
   intros e. assert (N : hnf HPath h_q <> hnf HPath h_pct) by (vm_compute; discriminate).
   split; [|split].
   - intros S. pose proof (proj1 (semh h_pct h_q) S) as S1. exact (N (S1 HPath)).
-  - apply (relevant_violation Ph e 0 0 h_pct tt 1 0 HPath); [repeat split|apply anch_01|left; reflexivity| |reflexivity|exact N].
+  - apply (relevant_violation Ph e 0 0 h_pct tt 1 0 HPath); [repeat split|apply anch_01|left; split; reflexivity| |reflexivity|exact N].
     intros (k' & i' & v' & L & H1 & _ & _ & (Ek & _)). lia.
   - apply inth. unfold gp. vm_compute. discriminate.
 Qed.
@@ -292,8 +300,8 @@ Definition allowh (_ : unit) (v : fview) : Prop := gp tt 0 v.
 Lemma soundh : GuardSound Ph allowh.
 Proof. intros [] k w G. exact G. Qed.
 
-Lemma authh a b : gp tt 0 b -> AuthOK (exh a b) needh allowh.
-Proof. intros G m j [] U _. cbn in U. subst m. exact G. Qed.
+Lemma authh a b : gp tt 0 b -> AuthOK Ph (exh a b) needh allowh.
+Proof. intros G m j [] _ (U & _) _. subst m. exact G. Qed.
 
 Lemma strict_h a b : gp tt 0 a -> gp tt 0 b -> R3dec_strict Ph (exh a b).
 Proof. intros Ga Gb k i v [] (-> & -> & ->) m j H. destruct (anch _ _ _ _ H) as [(-> & ->)|(-> & ->)]; [exact Ga|exact Gb]. Qed.
@@ -307,7 +315,7 @@ Proof. intros D k i v q C m j H _. left. exact (D k i v q C m j H). Qed.
     authorization guarantee hold. *)
 Theorem http_pct_kept : let e := exh h_pct h_q in
   hnf HPath h_q = [NgxReq.s2b "/a"] /\ ~ R3sem Ph e /\ ~ DecPreserve Ph e /\ R3int Ph e /\
-  R3dec_strict Ph e /\ R3dec_live Ph e /\ AuthOK e needh allowh.
+  R3dec_strict Ph e /\ R3dec_live Ph e /\ AuthOK Ph e needh allowh.
 Proof.
   intros e. destruct (http_pct_path) as (S & D & I).
   assert (G : gp tt 0 h_q) by (unfold gp; vm_compute; discriminate).
@@ -322,19 +330,19 @@ Definition h_adm_pct : fview := (s_get, NgxReq.s2b "/admin%3Fx", [], []).
 Definition h_adm_q : fview := (s_get, NgxReq.s2b "/admin?x", [], []).
 
 Theorem http_pct_admin : let e := exh h_adm_pct h_adm_q in
-  ~ DecPreserve Ph e /\ R3int Ph e /\ ~ R3dec_strict Ph e /\ ~ R3dec_live Ph e /\ ~ AuthOK e needh allowh.
+  ~ DecPreserve Ph e /\ R3int Ph e /\ ~ R3dec_strict Ph e /\ ~ R3dec_live Ph e /\ ~ AuthOK Ph e needh allowh.
 Proof.
   intros e. assert (N : ~ gp tt 0 h_adm_q) by (unfold gp; vm_compute; intros F; exact (F eq_refl)).
   assert (C : chk e 0 0 h_adm_pct tt) by (repeat split).
   split; [|split; [|split; [|split]]].
-  - apply (relevant_violation Ph e 0 0 h_adm_pct tt 1 0 HPath); [exact C|apply anch_01|left; reflexivity| |reflexivity|].
+  - apply (relevant_violation Ph e 0 0 h_adm_pct tt 1 0 HPath); [exact C|apply anch_01|left; split; reflexivity| |reflexivity|].
     + intros (k' & i' & v' & L & H1 & _ & _ & (Ek & _)). lia.
     + intros E. apply N. unfold gp. change (hnf HPath h_adm_q = hnf HPath h_adm_pct) in E. rewrite E. vm_compute. discriminate.
   - apply inth. unfold gp. vm_compute. discriminate.
   - intros D. exact (N (D 0 0 h_adm_pct tt C 1 0 (anch_01 _ _))).
-  - intros D. destruct (D 0 0 h_adm_pct tt C 1 0 (anch_01 _ _) (or_introl eq_refl)) as [G|(k' & i' & v' & L & _ & _ & _ & (Ek & _))];
+  - intros D. destruct (D 0 0 h_adm_pct tt C 1 0 (anch_01 _ _) (or_introl (conj eq_refl eq_refl))) as [G|(k' & i' & v' & L & _ & _ & _ & (Ek & _))];
       [exact (N G)|lia].
-  - intros A. exact (N (A 1 0 tt eq_refl eq_refl)).
+  - intros A. exact (N (A 1 0 tt ltac:(split; cbn; lia) (conj eq_refl eq_refl) eq_refl)).
 Qed.
 
 (** SD271: an identity policy.  The guard admits the one path the front end
@@ -351,7 +359,7 @@ Proof.
 Qed.
 
 Theorem http_pct_pinned : let e := exh h_pct h_q in
-  Pinned Pi /\ R3int Pi e /\ ~ DecPreserve Pi e /\ ~ R3dec_live Pi e /\ ~ AuthOK e needh (fun _ v => gi tt 0 v).
+  Pinned Pi /\ R3int Pi e /\ ~ DecPreserve Pi e /\ ~ R3dec_live Pi e /\ ~ AuthOK Pi e needh (fun _ v => gi tt 0 v).
 Proof.
   intros e. assert (N : hnf HPath h_q <> hnf HPath h_pct) by (vm_compute; discriminate).
   assert (C : chk e 0 0 h_pct tt) by (repeat split).
@@ -361,12 +369,12 @@ Proof.
     intros a b E G. pose proof (E HPath eq_refl) as Ex. change (hnf HPath a = hnf HPath b) in Ex.
     change (hnf HPath a = hnf HPath h_pct) in G. change (hnf HPath b = hnf HPath h_pct). rewrite <- Ex. exact G. }
   split; [exact pinned_i|]. split; [exact I|]. split; [|split].
-  - apply (relevant_violation Pi e 0 0 h_pct tt 1 0 HPath); [exact C|exact A01|left; reflexivity| |reflexivity|exact N].
+  - apply (relevant_violation Pi e 0 0 h_pct tt 1 0 HPath); [exact C|exact A01|left; split; reflexivity| |reflexivity|exact N].
     intros (k' & i' & v' & L & H1 & _ & _ & (Ek & _)). lia.
-  - intros D. destruct (D 0 0 h_pct tt C 1 0 A01 (or_introl eq_refl)) as [G|(k' & i' & v' & L & _ & _ & _ & (Ek & _))];
+  - intros D. destruct (D 0 0 h_pct tt C 1 0 A01 (or_introl (conj eq_refl eq_refl))) as [G|(k' & i' & v' & L & _ & _ & _ & (Ek & _))];
       [exact (N G)|lia].
   - apply (pinned_auth_violation Pi e needh (fun _ v => gi tt 0 v) 0 0 h_pct tt 1 0 HPath I pinned_i);
-      [intros w G; exact G|exact C|reflexivity|reflexivity|reflexivity|exact N].
+      [intros w G; exact G|exact C|split; cbn; lia|split; reflexivity|reflexivity|reflexivity|exact N].
 Qed.
 
 (** SD267 (SDII-F41): the same guard [gp], the same execution as
@@ -394,7 +402,7 @@ Proof.
   split; [exact I|]. split; [exact D|]. split.
   - intros k i v [] (-> & -> & ->). split; [unfold gp; vm_compute; discriminate|].
     split; [apply (reads_mono hnf _ (dp tt 0)); [exact readsh|intros x Dx; left; exact Dx]|]. intros x _. reflexivity.
-  - apply (relevant_violation Ph2 e 0 0 h_plain tt 1 0 (HField s_xuser)); [exact C|apply anc1_01; reflexivity|left; reflexivity| |right; reflexivity|].
+  - apply (relevant_violation Ph2 e 0 0 h_plain tt 1 0 (HField s_xuser)); [exact C|apply anc1_01; reflexivity|left; split; reflexivity| |right; reflexivity|].
     + intros (k' & i' & v' & L & H1 & _ & _ & (Ek & _)). lia.
     + vm_compute. discriminate.
 Qed.
@@ -410,7 +418,7 @@ Definition Pr : @policy fview ha (list bytes) unit := hpol prefix_step gp dp (fu
 Definition c_front (k i : nat) (v : fview) (_ : unit) : Prop := k = 0 /\ i = 0 /\ v = gw_in.
 
 Theorem rewrite_kept : let e := gw True c_front in
-  Authorized Pr /\ R3sem Pr e /\ R3int Pr e /\ ~ DecPreserve Pr e /\ R3dec_strict Pr e /\ AuthOK e needh allowh.
+  Authorized Pr /\ R3sem Pr e /\ R3int Pr e /\ ~ DecPreserve Pr e /\ R3dec_strict Pr e /\ AuthOK Pr e needh allowh.
 Proof.
   intros e. assert (G0 : gp tt 0 gw_in) by (unfold gp; vm_compute; discriminate).
   assert (G1 : gp tt 0 gw_out) by (unfold gp; vm_compute; discriminate).
@@ -423,7 +431,7 @@ Proof.
     + intros (k' & i' & v' & L & H1 & _ & _ & (Ek & _)). lia.
     + vm_compute. discriminate.
   - intros k i v [] (-> & -> & ->) m j H. destruct (anc1 Pr e m j eq_refl eq_refl H) as [(-> & ->)|(-> & ->)]; [exact G0|exact G1].
-  - intros m j [] (U & _) _. cbn in U. subst m. exact G1.
+  - intros m j [] _ (U & _) _. cbn in U. subst m. exact G1.
 Qed.
 
 (** ** SD270: [R3dec_live] and SD-II-F's [SFAuth.AuthSafe]
@@ -452,7 +460,75 @@ Qed.
 Theorem backed_not_live : let e := ex2 (1, 0) (9, 0) in
   Backed P2 e (fun _ _ _ => False) /\ ~ R3dec_live P2 e.
 Proof.
-  intros e. split; [intros m j q _ []|].
-  intros D. destruct (D 0 0 (1, 0) tt ltac:(repeat split) 1 0 (anc2_01 _ _) (or_introl eq_refl)) as [G|(k' & i' & v' & L & _ & _ & _ & (Ek & _))];
+  intros e. split; [intros m j q _ _ []|].
+  intros D. destruct (D 0 0 (1, 0) tt ltac:(repeat split) 1 0 (anc2_01 _ _) (or_introl (conj eq_refl eq_refl))) as [G|(k' & i' & v' & L & _ & _ & _ & (Ek & _))];
     [exact (G eq_refl)|lia].
+Qed.
+
+(** ** SDII-F45: the authorization guarantee reads only live objects *)
+Theorem authok_ext {V A N Q} (P : @policy V A N Q) (e e' : @exec V Q) Need Allow :
+  (forall m, msgs e' m = msgs e m) -> (forall m j, used e' m j -> used e m j) ->
+  (forall m j, m <= p_last P -> j < msgs e m -> view e' m j = view e m j) ->
+  AuthOK P e Need Allow -> AuthOK P e' Need Allow.
+Proof.
+  intros Ms U Vw Ok m j q (Lm & Lj) Ue Nd. rewrite Ms in Lj. rewrite (Vw m j Lm Lj).
+  exact (Ok m j q (conj Lm Lj) (U m j Ue) Nd).
+Qed.
+
+(** One request behind the front end; component 1's view at index 1, which
+    the execution does not have, is "/admin", and every index of component
+    1 is marked used.  [AuthOK] holds: no obligation falls on index 1. *)
+Definition exo (b c : fview) : @exec fview unit :=
+  Exec (fun _ => 1) (fun _ j i => j = i)
+    (fun k j => match k, j with 0, _ => h_pct | _, 0 => b | _, _ => c end) (fun k _ => k = 1)
+    (fun k i v _ => k = 0 /\ i = 0 /\ v = h_pct).
+
+Theorem oob_ignored : let e := exo h_q h_admin in
+  AuthOK Ph e needh allowh /\ used e 1 1 /\ ~ allowh tt (view e 1 1).
+Proof.
+  intros e. split; [|split; [reflexivity|unfold allowh, gp; vm_compute; intros F; exact (F eq_refl)]].
+  intros m j [] (Lm & Lj) U _. cbn in U, Lj. subst m. assert (j = 0) as -> by lia.
+  unfold allowh, gp. vm_compute. discriminate.
+Qed.
+
+(** ** SDII-F46: [Backed] without [R3dec_live], with an obligation
+
+    Purpose [tt] applies to what the back end acts on ([needh]) and
+    authorizes paths other than "/admin" ([allowh]).  The front end checks
+    that the path is "/a%3Fb" ([gi]); the back end checks [gp] on its own
+    view "/a?b"; no component may renew a decision.  The front end's
+    decision does not hold behind it, so [R3dec_live] fails; the back end's
+    check backs the object acted on, and [Covered], [GuardSound] and
+    [AuthOK] hold.  This is on [exh]-style views, not on SD-II-D's joint
+    run: whether [SFAuth.AuthSafe] implies [R3dec_live] there is open. *)
+Definition gb (q : unit) (k : nat) (v : fview) : Prop := match k with 0 => gi q k v | _ => gp q k v end.
+Definition Pb : @policy fview ha (list bytes) unit := hpol hid gb dp (fun _ _ => False).
+Definition exb : @exec fview unit :=
+  Exec (fun _ => 1) (fun _ j i => j = i) (fun k _ => match k with 0 => h_pct | _ => h_q end) (fun k j => k = 1 /\ j = 0)
+    (fun k i v _ => i = 0 /\ ((k = 0 /\ v = h_pct) \/ (k = 1 /\ v = h_q))).
+
+Theorem backed_nontrivial :
+  (exists m j q, Live Pb exb m j /\ used exb m j /\ needh q m j) /\
+  Covered Pb exb needh /\ Backed Pb exb needh /\ GuardSound Pb allowh /\ AuthOK Pb exb needh allowh /\
+  R3int Pb exb /\ ~ R3dec_live Pb exb.
+Proof.
+  assert (Gq : gp tt 1 h_q) by (unfold gp; vm_compute; discriminate).
+  assert (B : Backed Pb exb needh).
+  { intros m j [] _ (-> & ->) _. exists 1, 0, h_q. split; [constructor|]. split; [split; [reflexivity|right; split; reflexivity]|exact Gq]. }
+  assert (S : GuardSound Pb allowh).
+  { intros [] [|k] w G; unfold allowh, gp; [|exact G]. change (hnf HPath w = hnf HPath h_pct) in G. rewrite G. vm_compute. discriminate. }
+  split; [exists 1, 0, tt; split; [split; cbn; lia|split; [split; reflexivity|reflexivity]]|].
+  split; [|split; [exact B|split; [exact S|split; [exact (backed_auth Pb exb needh allowh S B)|split]]]].
+  - intros m j [] _ (-> & ->) _. exists 1, 0, h_q. split; [constructor|split; [reflexivity|right; split; reflexivity]].
+  - intros k i v [] (-> & [(-> & ->)|(-> & ->)]).
+    + split; [reflexivity|]. split; [|intros x _; reflexivity].
+      intros a b E G. pose proof (E HPath eq_refl) as Ex. change (hnf HPath a = hnf HPath b) in Ex.
+      change (hnf HPath a = hnf HPath h_pct) in G. change (hnf HPath b = hnf HPath h_pct). rewrite <- Ex. exact G.
+    + split; [exact Gq|]. split; [|intros x _; reflexivity].
+      intros a b E G. pose proof (E HPath eq_refl) as Ex. change (hnf HPath a = hnf HPath b) in Ex.
+      change (hnf HPath a <> [pnorm (NgxReq.s2b "/admin")]) in G. change (hnf HPath b <> [pnorm (NgxReq.s2b "/admin")]). rewrite <- Ex. exact G.
+  - intros D. assert (A01 : anc Pb exb 0 0 1 0) by (apply anc1_01; reflexivity).
+    destruct (D 0 0 h_pct tt (conj eq_refl (or_introl (conj eq_refl eq_refl))) 1 0 A01 (or_introl (conj eq_refl eq_refl)))
+      as [G|(k' & i' & v' & L & _ & _ & R & _)]; [|exact R].
+    change (hnf HPath h_q = hnf HPath h_pct) in G. vm_compute in G. discriminate G.
 Qed.
