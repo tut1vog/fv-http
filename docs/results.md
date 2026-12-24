@@ -160,6 +160,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **HTTP 协议形式化 HF-III-B（HF101–HF110）。** 增量读取与流式传输（RFC 9112 §6–§8）。头部收齐并通过检查之后，接收方可以交付已到达的正文；不论字节怎样切分、之后到达什么，交付的总是最终正文的开头（`HFGiven.req_course`、`HFGiven.rsp_course`）。发送方可以在不知道长度时分批发送，每一步都能继续写成完整的合法消息（`HFSend.rsp_sent_can_end`）；提前停止时，以 chunked 或 Content-Length 分帧的消息不会被当作完整（`HFSend.rsp_sent_stopped`）。在一次交换中，任一方交付的数据都属于对方发送的同一条消息（`HFFlow.flow_request`、`HFFlow.flow_response`）。逐批判断的参考算法与拿到全部输入后的一次性读取总是给出同样的结果（`HFIncr.feed_once`、`HFIncr.client_feed_once`）；任意合法的服务器读出请求时也是如此，提前拒绝时有两个明确的条件（`HFIncr.serving_once`）。见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md)。
 
 - **HTTP 协议形式化 HF-III-C（HF111–HF120）。** 持久连接与连接的生命周期（RFC 9112 §9）。一条字节流读作一串消息，任意两个合法的服务器对相同位置上的请求与边界没有分歧，即使其中一个拒绝了请求（`HFSeq.sequence_agree`）；服务器接受的第 i 个请求就是客户端发送的第 i 个（`HFConn.conn_requests`）。任何一端说过 `close` 之后，两端都不再处理或发送新的请求（`HFServerConn.request_halts`、`HFServerConn.close_said_closes`、`HFClientConn.client_shut`）。响应按请求的次序写出，但不要求先回答再读取（`HFServerConn.server_replies`）。见 [`hf-iii-c-v1.md`](hf-iii-c-v1.md)。
+
+- **HTTP 协议形式化 HF-III-D（HF121–HF130）。** 多个请求与响应的关联（RFC 9112 §9.3.1、§9.3.2）。在两端组成的连接上，客户端读出的第 i 组响应就是服务器为第 i 个请求写出的那一组，逐条对应，包括 1xx（`HFMulti.conn_responses`）；前提是服务器不在客户端发送请求之前写出响应，并且拒绝时按客户端请求的方法分帧。服务器只对安全方法并行处理（`HFPipe.MayProcess`）；客户端的流水线节奏与重试规则（`HFPipe.Pace`、`HFPipe.RetryPlan`）。模型内见证：服务器在读到 HEAD 之前拒绝、响应带正文且不写 `close` 时，客户端把正文读作下一个请求的响应（`HFMultiEx.blind_head`）。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -339,6 +341,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HF101–HF110（HF-III-B）：chunked、Content-Length 与关闭定界的正文部分到达时可以交付的数据，及其最大值；分批到达与分批交付；分批发送、结束与提前停止；发送方选择分帧方式的规则；与双向交换 `Trip` 的组合。全部不含公理。
 
 - HF111–HF120（HF-III-C）：§9.3 的持久判断；一串消息的读取，出错后继续或停止；服务器与客户端各自的连接状态与关闭义务；两端组成的连接；HF-III-A 的一次交换是其中的运行。全部不含公理。
+
+- HF121–HF130（HF-III-D）：两端逐条的响应关联；安全方法的并行处理；流水线的发送节奏与重试。全部不含公理。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

@@ -3813,6 +3813,26 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFServerConn.log_judged`、`HFServerConn.never_late_408` | 记录中的 408 都有超时依据 | 配置给出超时前提 `k_late` |
 | `HFClientConn.unasked_dropped` | 没有请求等待时到达的数据，在发起下一个请求之前已经丢弃 | 无 |
 | `HFSeq.sequence_boundary`、`HFSeq.sequence_agree_at`、`HFServerConn.log_refused_at` | 两个读取者读过相同项数后停在同一位置；实际运行中的拒绝保留当时的输入、连接状态与方法 | 无 |
+
+
+## HTTP 协议形式化 HF-III-D（HF121–HF130）
+
+见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFMulti.conn_responses` | 客户端读出的每条响应都是服务器为同一位置的请求写出的；已得到最终响应的请求，读出的一组与写出的一组逐项满足 `SentAs` | `Steady`、`Framings` |
+| `HFMulti.written_out`、`HFMulti.last_out` | 每个已写完的组在服务器实际输出中的位置；正在写的组已写出的是其文本的开头 | 无 |
+| `HFPipe.RetryPlan`、`HFPipe.retry_once`、`HFPipe.serial_resend` | 重试按原连接中的请求位置，保留内容相同的请求；自动重试过的不再重试；逐个等待的新连接满足流水线规则 | SHOULD 级 |
+| `HFMulti.conn_exchange`、`HFMulti.conn_request_text` | 每个完成的交换在两个方向上分解：服务器的读取正好取走客户端为它写出的文本，写出的组就是客户端读出的组 | `Steady`、`Framings` |
+| `HFMulti.completed_kept` | 之后的任何步骤（关闭、输入结束、协议切换）都不改变已完成的交换 | 无 |
+| `HFMulti.received_decided`、`HFMulti.received_written`、`HFMulti.decided_unwritten` | 响应的已决定、已写出与已收到分开：`s_done` 计的是选定的组，不是完成的交换 | `Steady`、`Framings`；写出要求客户端仍在读取 |
+| `HFMulti.server_step`、`HFMulti.client_step` | 两端的每一步都保持未读字节与已写响应的对应 | 同上 |
+| `HFPipe.serial_may`、`HFPipe.safe_may`、`HFPipe.unsafe_alone` | 串行处理总是允许；安全方法可以任意次序；不安全的方法单独处理 | 无 |
+| `HFPipe.serial_pace`、`HFPipe.retried_second`、`HFPipe.no_pipe_after_unsafe` | 不用流水线总是允许；重试的新连接上第二个请求等第一个的最终响应；SHOULD 级不在不幂等的请求之后继续发送 | 后两项：是否为重试、能否恢复是外部事实 |
+| `HFPipe.prun_krun` | 满足节奏规则的运行是 HF-III-C 的客户端运行 | 无 |
+| `HFPipe.retry_post` | 重试计划中的 POST 要求客户端知道其语义幂等或它从未被应用 | SHOULD 级 |
+| `HFMultiEx.blind_head`、`HFMultiEx.blind_close_stops` | 按错误方法分帧的拒绝使后续响应错位；带 `close` 时不会 | 具体字节 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
