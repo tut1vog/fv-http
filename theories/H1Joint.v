@@ -23,9 +23,10 @@
     SD237: [R7j], every response the front end reads is given to the
     request it really answers; both sides are computed from the events.
 
-    SD234: [R1 w r] on spans: the writes are distinct and do not overlap,
-    and the reads are exactly the first writes, start and end ([R1req],
-    [R1resp]).  [req_spans], [resp_spans]: a faithful reader on what a
+    SD234: [R1Exact w r] on spans: the writes are distinct and do not
+    overlap, and the reads are exactly the first writes, start and end
+    ([R1req], [R1resp]).  SDII-F17: it gives SD 1.0; on consecutive spans it is SD 1.0 plus a full last read
+    ([H1Exact.exact_iff]); both are kept as candidates.  [req_spans], [resp_spans]: a faithful reader on what a
     writer of correct messages wrote reads such spans, for requests
     ([TwoHop.ffaithful_on]) and for responses ([RPair.rfaithful]).
 
@@ -55,13 +56,30 @@
     cover every request it forwards ([Gated]); [ungated_read]: a front end
     that leaves one request the back end reads unchecked fails it.
 
+    SDII-F18-F22.  The R6 clause asks every check of [Q] of every request:
+    it fits a policy whose checks are all global and mandatory;
+    [GatedSel] asks only the checks that apply, and [sel_control] is a
+    front end that makes them and fails [H1Integrity].  [h1_exists_fail]:
+    a member of [H1Exec] that fails [H1Integrity], with the front end's
+    own checks ([chk_of]); [h1_integrity_fails] is a conditional negation
+    (given that a check is missing).  [H1Exec] answers each read in turn
+    ([h1x]: write [r] is produced for read [r]): attribution is proved for
+    an in-order back end, not for any scheduling.  [jexec] holds seven
+    sequences and their relations, not one order across them: whether a
+    request was written before a response to it arrived, and a real
+    protocol switch, are not expressed ([j_after_switch] is an abstract
+    shape).  [TransportIntegrity] and [PolicyIntegrity] split
+    [H1Integrity] ([h1_split]); the first holds on every run
+    ([transport_integrity]).
+
     Not in the model: what the back end does between reading and answering
     other than [serve]; interim responses on the wire (the byte-level
     responses are [rw_ok], status 200 to 999; interim ones are events of
     [jexec] only); a 101 or a tunnel (the HTTP exchange ends there: what
     follows is not a response); more than one connection; HTTP/2. *)
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Grammar Spec SpRun FwdSer ReqFwd ReqFwdDev RPair TwoHop HIHttp HIAdmit.
+From FvHttp Require Import Bytes Grammar Spec Response SpRun FwdSer ReqFwd ReqFwdDev RPair TwoHop HIHttp HIAdmit.
+From FvHttp Require HSDomain.
 From FvHttp Require HISem.
 Import ListNotations.
 
@@ -96,8 +114,10 @@ Proof.
   - apply IH; [lia|]. rewrite length_spans_of in L2 |- *. lia.
 Qed.
 
-(** [R1 w r]: the writes are distinct and do not overlap; the reads are the first writes. *)
-Definition R1 (w r : list span) : Prop := NoDup w /\ Excl w /\ exists k, k <= length w /\ r = firstn k w.
+(** [R1Exact w r]: the writes are distinct and do not overlap; the reads are
+    exactly the first writes, start and end (SDII-F17: a candidate; SD 1.0
+    allows the last read to end early, see [H1Exact]). *)
+Definition R1Exact (w r : list span) : Prop := NoDup w /\ Excl w /\ exists k, k <= length w /\ r = firstn k w.
 
 Fixpoint idx (s : span) (l : list span) : option nat :=
   match l with
@@ -139,8 +159,8 @@ Fixpoint cl_from (fin : list bool) (k n : nat) : list (option nat) :=
   end.
 Definition client (x : jexec) (r : nat) : option nat := nth r (cl_from (x_cfin x) 0 (length (x_cw x))) None.
 
-Definition R1req (x : jexec) : Prop := R1 (x_cw x) (x_sr x).
-Definition R1resp (x : jexec) : Prop := R1 (x_sw x) (x_cr x).
+Definition R1req (x : jexec) : Prop := R1Exact (x_cw x) (x_sr x).
+Definition R1resp (x : jexec) : Prop := R1Exact (x_sw x) (x_cr x).
 Definition R7j (x : jexec) : Prop := forall r, r < length (x_cr x) -> exists i, actual x r = Some i /\ client x r = Some i.
 
 Definition WF (x : jexec) : Prop :=
@@ -191,7 +211,7 @@ Qed.
 Definition j_two (prod : list nat) (fin cfin : list bool) : jexec :=
   JExec [(0, 1); (1, 2)] [(0, 1); (1, 2)] prod fin [(0, 1); (1, 2)] [(0, 1); (1, 2)] cfin.
 
-Lemma r1_two : R1 [(0, 1); (1, 2)] [(0, 1); (1, 2)].
+Lemma r1_two : R1Exact [(0, 1); (1, 2)] [(0, 1); (1, 2)].
 Proof.
   split; [repeat constructor; cbn; intuition discriminate|]. split; [|exists 2; split; [cbn; lia|reflexivity]].
   intros [|[|i]] [|[|j]] L1 L2; cbn in *; lia.
@@ -333,8 +353,12 @@ Proof. intros H. apply Forall_map, Forall_forall. intros a _. apply H. Qed.
 (** ** SD238-SD240: the byte-level run *)
 Definition meth (v : fview) : bytes := fst (fst (fst v)).
 
+(** A CONNECT request is not answered by a response here (a tunnel, out of
+    the model); the writes of [qw_ok_ctl] are never CONNECT
+    ([sreads_not_connect]). *)
 Definition answers_f (eof : bool) (serve : fview -> rwrite) : Prop :=
-  forall v, rw_ok (serve v) /\ rw_m (serve v) = meth v /\ (rw_fr (serve v) = OClose -> eof = true).
+  forall v, bytes_eqb (meth v) s_CONNECT = false ->
+    rw_ok (serve v) /\ rw_m (serve v) = meth v /\ (rw_fr (serve v) = OClose -> eof = true).
 
 Record h1run := H1Run { h_q : Profile; h_fuel : nat; h_ws : list qwrite; h_serve : fview -> rwrite; h_rd : rreader; h_eof : bool }.
 
@@ -358,6 +382,25 @@ Proof.
   destruct v as [[[m t] fs] b]. destruct S as (-> & _). reflexivity.
 Qed.
 
+Lemma ctl_not_connect w : qw_ok_ctl w -> bytes_eqb (qw_m w) s_CONNECT = false.
+Proof.
+  intros (_ & H & _). unfold qser_ok_ctl in H. rewrite !andb_true_iff in H. destruct H as [_ H].
+  apply negb_true_iff in H. exact H.
+Qed.
+
+Lemma in_firstn_l {X} (a : X) n l : In a (firstn n l) -> In a l.
+Proof. intros I. rewrite <- (firstn_skipn n l). apply in_or_app. left. exact I. Qed.
+
+Lemma sreads_not_connect u : Forall qw_ok_ctl (h_ws u) -> forall s, In s (sreads u) -> bytes_eqb (meth (snd s)) s_CONNECT = false.
+Proof.
+  intros Hws s I.
+  destruct (req_spans qw_ok_ctl fs_sim (fbe_spec (h_q u)) (h_fuel u) (h_ws u) 0 (ffaithful_spec _) Hws) as (k & _ & _ & Gr).
+  fold (sreads u) in Gr. pose proof (sees_meth _ _ _ Gr) as E.
+  assert (Im : In (meth (snd s)) (map meth (map snd (sreads u)))) by (apply in_map, in_map, I).
+  rewrite E in Im. apply in_map_iff in Im as (w & Ew & Iw). rewrite <- Ew. apply ctl_not_connect.
+  apply (proj1 (Forall_forall _ _) Hws). exact (in_firstn_l _ _ _ Iw).
+Qed.
+
 Lemma serves_seq m : forall l k, Forall (fun w => 200 <= rw_code w) l -> k + length l <= m ->
   Serves m k (seq k (length l)) (map (fun w => 200 <=? rw_code w) l).
 Proof.
@@ -375,17 +418,18 @@ Qed.
 Theorem h1_transport u : H1Exec u ->
   WF (h1x u) /\ R1req (h1x u) /\ R1resp (h1x u) /\ ServerOrder (h1x u) /\ ClientFinal (h1x u) /\ R7j (h1x u).
 Proof.
-  intros (Hws & Hrd & Hs).
+  intros (Hws & Hrd & Hs). pose proof (sreads_not_connect u Hws) as NC.
   destruct (req_spans qw_ok_ctl fs_sim (fbe_spec (h_q u)) (h_fuel u) (h_ws u) 0 (ffaithful_spec _) Hws) as (k & Lk & Er & Gr).
   fold (sreads u) in Er, Gr. pose proof (Forall2_length Gr) as Lr. rewrite length_map, length_firstn in Lr.
   destruct (upto_close_firstn (map (fun s => h_serve u (snd s)) (sreads u))) as [n En].
   assert (Ew : swrites u = firstn n (map (fun s => h_serve u (snd s)) (sreads u))) by exact En.
   assert (La : length (swrites u) = Nat.min n k) by (rewrite Ew, length_firstn, length_map, Lr; lia).
   assert (Hok : rs_ok (h_eof u) (swrites u)).
-  { unfold swrites. apply upto_close_ok. apply Forall_map, Forall_forall. intros s _. destruct (Hs (snd s)) as (H1 & _ & H3). auto. }
+  { unfold swrites. apply upto_close_ok. apply Forall_map, Forall_forall. intros s Is. destruct (Hs (snd s) (NC s Is)) as (H1 & _ & H3). auto. }
   assert (Em : map rw_m (swrites u) = map qw_m (firstn (length (swrites u)) (h_ws u))).
   { assert (E0 : map rw_m (swrites u) = firstn n (map meth (map snd (sreads u)))).
-    { rewrite Ew, !firstn_map, !map_map. apply map_ext. intros s. exact (proj1 (proj2 (Hs (snd s)))). }
+    { rewrite Ew, !firstn_map, !map_map. apply map_ext_in. intros s Is.
+      exact (proj1 (proj2 (Hs (snd s) (NC s (in_firstn_l _ _ _ Is))))). }
     rewrite E0, (sees_meth _ _ _ Gr), firstn_map, firstn_firstn, La. reflexivity. }
   assert (Ems : map qw_m (h_ws u) = map rw_m (swrites u) ++ map qw_m (skipn (length (swrites u)) (h_ws u))).
   { rewrite Em, <- map_app, firstn_skipn. reflexivity. }
@@ -456,8 +500,92 @@ Section Integrity.
   Corollary h1_integrity_fails u chk q i : H1Exec u -> i < length (back (h_q u) (h_fuel u) (h_ws u)) ->
     (forall v, ~ chk 0 i v q) -> ~ H1Integrity u chk.
   Proof. intros X L N H. apply (proj1 (h1_integrity u chk X)) in H as [_ G]. exact (ungated_read u chk q i L N (G q)). Qed.
+
+  (** SDII-F22: the protocol part and the policy part of [H1Integrity].
+      The transport part holds on every run ([transport_integrity]); what
+      is left is the policy part, the front end's own checks.  A failure of
+      [PolicyIntegrity] is a front end that does not apply its own policy,
+      not a desynchronization of the two readings. *)
+  Definition TransportIntegrity (u : h1run) : Prop := R1req (h1x u) /\ R1resp (h1x u) /\ R7j (h1x u).
+  Definition PolicyIntegrity (u : h1run) (chk : nat -> nat -> fview -> Q -> Prop) : Prop :=
+    Admissible (fun _ => Wire) P1 /\ HISem.R3plus_live P1 (hxe u chk) /\ forall q, HISem.Gated P1 (hxe u chk) q 0.
+
+  Lemma h1_split u chk : H1Integrity u chk <-> TransportIntegrity u /\ PolicyIntegrity u chk.
+  Proof. unfold H1Integrity, TransportIntegrity, PolicyIntegrity. tauto. Qed.
+
+  Theorem transport_integrity u : H1Exec u -> TransportIntegrity u.
+  Proof. intros X. destruct (h1_transport u X) as (_ & A & B & _ & _ & R). split; [exact A|split; [exact B|exact R]]. Qed.
+
+  (** SDII-F18: the R6 clause of [H1Integrity] asks every [q] of [Q] of
+      every request: it is the clause for a policy whose checks are all
+      global and mandatory.  [GatedSel A]: only the checks that apply
+      ([A q i]: check [q] applies to request [i] of the front end) must be
+      made.  The two agree when every check applies ([gated_sel_all]);
+      [sel_control] (below) is a front end that makes every check that
+      applies and still fails [H1Integrity]. *)
+  Definition GatedSel (A : Q -> nat -> Prop) (u : h1run) (chk : nat -> nat -> fview -> Q -> Prop) : Prop :=
+    forall q i m j, 0 < m -> HISem.anc P1 (hxe u chk) 0 i m j -> A q i -> exists v, chk 0 i v q.
+
+  Lemma gated_sel_all A u chk : (forall q i, A q i) -> (GatedSel A u chk <-> forall q, HISem.Gated P1 (hxe u chk) q 0).
+  Proof.
+    intros Al. split.
+    - intros G q i m j L H. exact (G q i m j L H (Al q i)).
+    - intros G q i m j L H _. exact (G q i m j L H).
+  Qed.
+
+  (** SDII-F19: checks made by the front end itself, from a decision on its
+      own view of each request it writes, not an arbitrary record. *)
+  Definition chk_of (u : h1run) (fe : fview -> Q -> bool) : nat -> nat -> fview -> Q -> Prop :=
+    fun k i v q => k = 0 /\ v = nth i (map wview (h_ws u)) fv0 /\ fe v q = true.
 End Integrity.
 
 (** The domain is not empty of readers: every RFC response profile is one. *)
 Lemma h1exec_rfc q fuel ws serve rp eof : Forall qw_ok_ctl ws -> answers_f eof serve -> H1Exec (H1Run q fuel ws serve (rd_spec rp) eof).
 Proof. intros H S. split; [exact H|]. split; [apply rfaithful_spec|exact S]. Qed.
+
+(** ** SDII-F19: the domain has members, and members that fail *)
+Definition serve0 (v : fview) : rwrite :=
+  mkRw hex (meth v) [x48; x54; x54; x50; x2f; x31; x2e; x31] 1 204 [x4f; x4b] [] OBodiless [].
+
+Lemma answers_serve0 eof : answers_f eof serve0.
+Proof.
+  intros v Nc. split; [|split; [reflexivity|intros E; discriminate E]].
+  split; [exact hex_hx_ok|]. split; [left; split; reflexivity|]. split; [cbn; lia|]. split; [exact Nc|].
+  split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [left; reflexivity|].
+  unfold ofr_ok. cbn. unfold tunnel, no_body.
+  match goal with |- (?b && _ && _ || _ = false) /\ (?h || _ || _ || _ = true) =>
+    assert (B : b = false) by exact Nc; rewrite B; destruct h; split; reflexivity end.
+Qed.
+
+(** One GET, read by an RFC back end, answered by a 204, read by an RFC client. *)
+Definition u0 : h1run := H1Run strict 1 [HSDomain.w_get] serve0 (rd_spec rstrict) true.
+
+Lemma u0_exec : H1Exec u0.
+Proof. apply h1exec_rfc; [constructor; [apply qw_ok_ctl_wider, HSDomain.w_get_ok|constructor]|apply answers_serve0]. Qed.
+
+Lemma u0_reads : 0 < length (back (h_q u0) (h_fuel u0) (h_ws u0)).
+Proof. vm_compute. lia. Qed.
+
+(** A compliant run whose front end checks nothing: [H1Integrity] fails on
+    it, whatever the policy; this is a member of the domain, the checks
+    are the front end's own ([chk_of]), and the failure is the R6 clause
+    only (the transport clauses hold, [h1_transport]). *)
+Theorem h1_exists_fail {Q} (g : Q -> nat -> fview -> Prop) d rn (q : Q) :
+  exists u fe, H1Exec u /\ ~ H1Integrity g d rn u (chk_of u fe).
+Proof.
+  exists u0, (fun _ _ => false). split; [exact u0_exec|].
+  apply (h1_integrity_fails g d rn u0 _ q 0 u0_exec u0_reads). intros v (_ & _ & F). discriminate F.
+Qed.
+
+(** SDII-F18, normal control: two checks, check [false] applies to every
+    request and check [true] to none.  The front end makes exactly the
+    check that applies; [GatedSel] holds, [H1Integrity] fails. *)
+Theorem sel_control g d rn :
+  let A (q : bool) (_ : nat) := q = false in
+  let fe (_ : fview) (q : bool) := negb q in
+  GatedSel g d rn A u0 (chk_of u0 fe) /\ ~ H1Integrity g d rn u0 (chk_of u0 fe).
+Proof.
+  intros A fe. split.
+  - intros q i m j L H Aq. unfold A in Aq. subst q. exists (nth i (map wview (h_ws u0)) fv0). split; [reflexivity|split; reflexivity].
+  - apply (h1_integrity_fails g d rn u0 _ true 0 u0_exec u0_reads). intros v (_ & _ & F). discriminate F.
+Qed.

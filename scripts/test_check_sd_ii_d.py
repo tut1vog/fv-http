@@ -35,7 +35,7 @@ class T(unittest.TestCase):
     def test_answer(self): self.bad("answer HOLDS with a clause", lambda x: x.update(answer="HOLDS"))
     def test_declared(self): self.bad("is not declared", lambda x: self.c(x, "R7")["theorems"].append("H1Joint.nothing"))
     def test_witness(self): self.bad("fails R9", lambda x: x["witnesses"][0].update(fails="R9"))
-    def test_doc(self): self.bad("condition U9 not listed", lambda x: x["conditions"].update(U9="x"))
+    def test_doc(self): self.bad("condition U99 not listed", lambda x: x["conditions"].update(U99="x"))
 
 
 if __name__ == "__main__":

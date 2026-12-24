@@ -6,30 +6,132 @@
  "property": "H1Joint.H1Integrity",
  "domain": "H1Joint.H1Exec",
  "answer": "CONDITIONAL",
- "answer_theorems": ["H1Joint.h1_integrity", "H1Joint.h1_integrity_fails"],
+ "answer_theorems": [
+  "H1Joint.h1_integrity",
+  "H1Joint.h1_integrity_fails",
+  "H1Joint.h1_exists_fail",
+  "H1Joint.u0_exec",
+  "H1Joint.h1_split",
+  "H1Joint.transport_integrity"
+ ],
  "clauses": [
-  {"id": "ADMIT", "definition": "HIAdmit.Admissible", "status": "HOLDS", "theorems": ["H1Joint.wire_admissible"]},
-  {"id": "R1req", "definition": "H1Joint.R1req", "status": "HOLDS", "theorems": ["H1Joint.req_spans", "H1Joint.h1_transport"]},
-  {"id": "R1resp", "definition": "H1Joint.R1resp", "status": "HOLDS", "theorems": ["H1Joint.resp_spans", "H1Joint.h1_transport"]},
-  {"id": "R3plus_live", "definition": "HISem.R3plus_live", "status": "IFF", "condition": "U1", "theorems": ["HIHttp.twohop_r3plus", "H1Joint.h1_integrity"]},
-  {"id": "R6", "definition": "HISem.Gated", "status": "IFF", "condition": "U1", "theorems": ["H1Joint.ungated_read", "H1Joint.h1_integrity"]},
-  {"id": "R7", "definition": "H1Joint.R7j", "status": "HOLDS", "theorems": ["H1Joint.r7_of_parts", "H1Joint.h1_transport"]}
+  {
+   "id": "ADMIT",
+   "definition": "HIAdmit.Admissible",
+   "status": "HOLDS",
+   "theorems": [
+    "H1Joint.wire_admissible"
+   ]
+  },
+  {
+   "id": "R1req",
+   "definition": "H1Joint.R1req",
+   "status": "HOLDS",
+   "theorems": [
+    "H1Joint.req_spans",
+    "H1Joint.h1_transport",
+    "H1Exact.r1exact_sd10",
+    "H1Exact.h1_sd10"
+   ]
+  },
+  {
+   "id": "R1resp",
+   "definition": "H1Joint.R1resp",
+   "status": "HOLDS",
+   "theorems": [
+    "H1Joint.resp_spans",
+    "H1Joint.h1_transport",
+    "H1Exact.r1exact_sd10",
+    "H1Exact.h1_sd10"
+   ]
+  },
+  {
+   "id": "R3plus_live",
+   "definition": "HISem.R3plus_live",
+   "status": "IFF",
+   "condition": "U1",
+   "theorems": [
+    "HIHttp.twohop_r3plus",
+    "H1Joint.h1_integrity"
+   ]
+  },
+  {
+   "id": "R6",
+   "definition": "HISem.Gated",
+   "status": "IFF",
+   "condition": "U1",
+   "theorems": [
+    "H1Joint.ungated_read",
+    "H1Joint.h1_integrity",
+    "H1Joint.gated_sel_all",
+    "H1Joint.sel_control"
+   ]
+  },
+  {
+   "id": "R7",
+   "definition": "H1Joint.R7j",
+   "status": "HOLDS",
+   "theorems": [
+    "H1Joint.r7_of_parts",
+    "H1Joint.h1_transport"
+   ]
+  }
  ],
  "witnesses": [
-  {"theorem": "H1Joint.j_swapped", "fails": "ServerOrder", "phenomena": ["PH-42"]},
-  {"theorem": "H1Joint.j_interim_as_final", "fails": "ClientFinal", "phenomena": ["PH-40"]},
-  {"theorem": "H1Joint.j_extra_read", "fails": "R1req", "phenomena": ["PH-09", "PH-23"]},
-  {"theorem": "H1Joint.j_after_switch", "fails": "R1resp", "phenomena": []},
-  {"theorem": "H1Joint.j_close", "fails": null, "phenomena": ["PH-51"]}
+  {
+   "theorem": "H1Joint.j_swapped",
+   "fails": "ServerOrder",
+   "phenomena": [
+    "PH-42"
+   ]
+  },
+  {
+   "theorem": "H1Joint.j_interim_as_final",
+   "fails": "ClientFinal",
+   "phenomena": [
+    "PH-40"
+   ]
+  },
+  {
+   "theorem": "H1Joint.j_extra_read",
+   "fails": "R1req",
+   "phenomena": [
+    "PH-09",
+    "PH-23"
+   ]
+  },
+  {
+   "theorem": "H1Joint.j_after_switch",
+   "fails": "R1resp",
+   "phenomena": []
+  },
+  {
+   "theorem": "H1Joint.j_close",
+   "fails": null,
+   "phenomena": [
+    "PH-51"
+   ]
+  }
  ],
  "conditions": {
   "U1": "前端的检查纪律：R3int 与 R6 不由传输保证，是 h1_integrity 中的剩余条件",
   "U2": "中间响应只在事件层，字节模型中的响应都是最终响应",
-  "U3": "协议切换与隧道在模型之外，只有事件层的反例",
-  "U4": "H1Exec 中的后端按读取次序应答；乱序的应用不在域内",
+  "U3": "协议切换与隧道在模型之外（CONNECT 不由 answers_f 约束），只有事件层的抽象形态见证 j_after_switch；jexec 没有跨序列的统一时序（SDII-F21）",
+  "U4": "H1Exec 中的后端按读取次序应答（SDII-F20）：归属证明是按序服务器模型下的，独立的响应产生与调度事件没有建立；乱序的应用不在域内",
   "U5": "目标语义仍是临时实现（D-HF-01）；R3canon、CanonInterp 未放进 H1Integrity",
   "U6": "一条连接、两方、HTTP/1.1；R6 只在前端；没有中间代理、多路复用与 HTTP/2",
   "U7": "关闭由前缀与队列表达，超时与时间没有表达",
-  "U8": "HS 的 ProtoExec 与 HF 的请求语义没有接入"
+  "U8": "HS 的 ProtoExec 与 HF 的请求语义没有接入",
+  "U9": "R6 对 Q 的每一种检查无条件量化，只适用于全局强制检查的策略（SDII-F18）；选择性义务 GatedSel 未进入 H1Integrity"
+ },
+ "r1_vs_sd10": {
+  "note": "SDII-F17：R1Exact 蕴含 SD 1.0，逆向不成立；相继读取上 R1Exact ⟺ SD 1.0 ∧ Full",
+  "theorems": [
+   "H1Exact.r1exact_sd10",
+   "H1Exact.sd10_early",
+   "H1Exact.sd10_reorder",
+   "H1Exact.exact_iff",
+   "H1Exact.pi_r1exact"
+  ]
  }
 }

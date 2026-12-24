@@ -22,7 +22,7 @@
 | HTTP 语义完整性 SD-II-C（SD221–SD230） | 交叉评审有条件通过，SDII-F11–F16 已整改，待复核：固定的 HTTP 语义策略及其覆盖范围与替换接口，R3-T、R3-F 在解析出的请求上，策略的可接纳性，规范目标语义的候选要求，合法改写与重新检查，响应视图前缀与给定构造下的响应归属（SD228、SD229 部分完成），重新评价；`make check-sd-ii-c` | [`sd-ii-c-v1.md`](sd-ii-c-v1.md) |
 
 <!-- entry roadmap-done 2076 -->
-| HTTP 语义完整性 SD-II-D（SD231–SD240） | 首轮完成，待交叉评审：HTTP/1.1 联合事件类型，请求与响应的来源关系，字节级的响应 R1，客户端队列与归属，中间响应、关闭与协议切换（事件层），由事件推出归属的 R7，固定策略的 $R3^+_{\mathrm{live}}$ 与 R6，`H1Integrity` 的定义与在合规执行域上的等价定理；`make check-sd-ii-d` | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) |
+| HTTP 语义完整性 SD-II-D（SD231–SD240） | 首轮评审有条件通过，SDII-F17–F22 已整改（R1Exact 与 SD 1.0 的关系、R6 的量化范围、存在性见证、协议与策略拆分），保留为联合安全性质候选：HTTP/1.1 联合事件类型，请求与响应的来源关系，字节级的响应 R1，客户端队列与归属，中间响应、关闭与协议切换（事件层），由事件推出归属的 R7，固定策略的 $R3^+_{\mathrm{live}}$ 与 R6，`H1Integrity` 的定义与在合规执行域上的等价定理；`make check-sd-ii-d` | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-E 至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -37,7 +37,7 @@
 - **HTTP 语义完整性（SD-II-C）**：R3 的正面定理只覆盖两跳 HTTP/1.1 与按 `qw_ok_ctl` 写出的前端，检查记录是构造的；请求目标只覆盖百分号编码的规范化（点路径段、默认端口、空路径、查询、scheme 没有处理），尚未换成 HF 的定义；可接纳性的角色表是对已登记 RFC 条文的人工读法，不完整；`R3canon` 与 `CanonInterp` 是未批准的候选要求；响应方向只有视图前缀，没有字节级 R1，R7 的归属由构造给定，1xx、101、隧道与多路复用不在模型内。见 [`sd-ii-c-v1.md`](sd-ii-c-v1.md) 第 6 节。
 
 <!-- entry limitations-scope 3556 -->
-- **HTTP 语义完整性（SD-II-D）**：`H1Integrity` 的肯定结论是条件性的：在所列组件要求下，传输层的条款成立，前端的检查纪律（`R3int` 与 R6）是剩余条件；只有一条连接、两方、HTTP/1.1；字节模型中的响应都是最终响应，中间响应、协议切换与隧道只在事件层；后端按读取次序应答是执行域的一部分；HS 的 `ProtoExec` 与 HF 的请求语义没有接入；反例都是小的抽象执行，没有证明任何实现满足 `H1Integrity`。见 [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 9、10 节。
+- **HTTP 语义完整性（SD-II-D）**：`H1Integrity` 的肯定结论是条件性的：在所列组件要求下，传输层的条款成立，前端的检查纪律（`R3int` 与 R6）是剩余条件；只有一条连接、两方、HTTP/1.1；字节模型中的响应都是最终响应，中间响应、协议切换与隧道只在事件层；后端按读取次序应答是执行域的一部分；HS 的 `ProtoExec` 与 HF 的请求语义没有接入；反例都是小的抽象执行，没有证明任何实现满足 `H1Integrity`。见 [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 9、10 节。 R6 对 `Q` 的每一种检查无条件量化，只适用于全局强制检查的策略；`R1Exact` 比 SD 1.0 多要求最后一次读取完整（`H1Exact.exact_iff`）；归属证明是按序服务器模型下的，`jexec` 没有跨序列的统一时序。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -58,6 +58,8 @@
 | `H1Joint.req_spans`、`H1Joint.resp_spans` | 请求与响应方向的字节级 R1：读出的区间恰好是前 $k$ 个写出的区间 | 忠实的读取器、正确的写出 |
 | `H1Joint.r7_of_parts` | R1req、R1resp、后端按读取次序回答、前端识别最终响应推出 R7；归属由事件推出 | 联合事件模型 |
 | `H1Joint.h1_transport`、`H1Joint.h1_integrity`、`H1Joint.h1_integrity_fails` | 合规执行域的每次运行上传输层条款成立；`H1Integrity` 当且仅当 `R3int` 与 R6 | `qw_ok_ctl`、RFC 解析配置、`answers_f`、`rfaithful`；一条 HTTP/1.1 连接 |
+| `H1Exact.r1exact_sd10`、`H1Exact.sd10_early`、`H1Exact.exact_iff` | `R1Exact` 蕴含 SD 1.0，逆向不成立；相继读取上 `R1Exact` 等价于 SD 1.0 加上最后一次读取完整 | 非空写出；`exact_iff` 要求写出递增、相继读取终点不减 |
+| `H1Joint.h1_exists_fail`、`H1Joint.sel_control`、`H1Joint.h1_split` | 域中一个前端不检查的成员使 `H1Integrity` 不成立；只执行适用检查的前端也不满足当前 R6；`H1Integrity` 拆成 `TransportIntegrity` 与 `PolicyIntegrity` | 具体运行 `u0`（一个 GET、RFC 后端、204 回答） |
 
 <!-- entry architecture-relations 7150 -->
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
@@ -74,4 +76,4 @@
 1. [`sd-ii-a-v1.md`](sd-ii-a-v1.md)：SD-II-A 报告。第 0 节回答六个问题，第 2 节是 54 个单元的总表，第 4 节是 SD 1.0 的覆盖、缺口的证据等级与定义层面的覆盖，第 5 节是已有性质，第 6 节是正常行为的自由度，第 7 节是安全要求的维度，第 8 节是观察局限。逐单元的登记在 `evidence/sd-ii/coverage.json`。
 2. [`sd-ii-b-v1.md`](sd-ii-b-v1.md)：SD-II-B 报告。第 1 节是规范依据，第 3 节是 R3 的规约，第 4 节是与 `RequestIntegrity` 的差异，第 5 节是 R7，第 6 节是逐单元适用性。
 3. [`sd-ii-c-v1.md`](sd-ii-c-v1.md)：SD-II-C 报告。第 1 节是固定的语义策略，第 2 节是解析出的请求上的 R3，第 3 节是改写与重新检查，第 4 节是响应方向，第 5 节是重新评价。
-4. [`sd-ii-d-v1.md`](sd-ii-d-v1.md)：SD-II-D 报告。第 0 节回答联合安全性质的问题，第 1 节是联合事件类型，第 3 节是字节级 R1，第 6 节是 R7 及其反例，第 8 节是 `H1Integrity` 与执行域，第 9 节是证明与未满足的条件。定理从 `theories/H1Joint.v` 的 `r7_of_parts` 读起，再读 `h1_transport`、`h1_integrity`。
+4. [`sd-ii-d-v1.md`](sd-ii-d-v1.md)：SD-II-D 报告。第 0 节回答联合安全性质的问题，第 1 节是联合事件类型，第 3 节是字节级 R1，第 6 节是 R7 及其反例，第 8 节是 `H1Integrity` 与执行域，第 9 节是证明与未满足的条件。定理从 `theories/H1Joint.v` 的 `r7_of_parts` 读起，再读 `h1_transport`、`h1_integrity`。 第 11 节是 SDII-F17–F22 的整改记录；R1Exact 与 SD 1.0 的比较在 `theories/H1Exact.v`。
