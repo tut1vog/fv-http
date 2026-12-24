@@ -18,10 +18,14 @@ Import ListNotations.
 (** ** The server writes *)
 
 (** [w] is the answer [r] as HTTP/1.1 sends it: its status, content and
-    fields, with a Content-Length where [r] left it open. *)
+    fields, with a Content-Length where [r] left it open.  Where [r] has
+    no Date the server may add one, in the format to be sent; when it has
+    to is [HFGenerate.OriginDate] (§6.6.1). *)
 Definition Writes (r : resp) (w : response) : Prop :=
   rsp_version w = (1, 1) /\ rsp_status w = status r /\ rsp_body w = rbody r /\
-  (forall n, n <> s_content_length -> field_values n (rsp_fields w) = field_values n (rfields r)) /\
+  (forall n, n <> s_content_length -> n <> s_date -> field_values n (rsp_fields w) = field_values n (rfields r)) /\
+  (field_values s_date (rsp_fields w) = values s_date r \/
+   (values s_date r = [] /\ exists t, field_values s_date (rsp_fields w) = [imf_render t])) /\
   (values s_content_length r <> [] -> field_values s_content_length (rsp_fields w) = values s_content_length r).
 
 Definition write (m : bytes) (r : resp) : response :=
@@ -38,14 +42,17 @@ Proof.
   destruct (bytes_eqb s_content_length n); reflexivity.
 Qed.
 
+Lemma write_others m r n : n <> s_content_length -> field_values n (rsp_fields (write m r)) = field_values n (rfields r).
+Proof.
+  intros N. rewrite write_values. replace (bytes_eqb s_content_length n) with false; [destruct (_ || _); apply app_nil_r|].
+  symmetry. apply not_true_iff_false. intros E. apply bytes_eqb_eq in E. congruence.
+Qed.
 Theorem write_writes m r : Writes r (write m r).
 Proof.
-  unfold Writes. cbn [rsp_version rsp_status rsp_body write]. do 3 (split; [reflexivity|]). split.
-  - intros n N. change (rfields r ++ _) with (rsp_fields (write m r)). rewrite write_values.
-    replace (bytes_eqb s_content_length n) with false; [destruct (_ || _); apply app_nil_r|].
-    symmetry. apply not_true_iff_false. intros E. apply bytes_eqb_eq in E. congruence.
-  - intros N. change (rfields r ++ _) with (rsp_fields (write m r)). rewrite write_values.
-    destruct (values s_content_length r) eqn:E; [congruence|]. cbn [is_nil_list negb]. rewrite orb_true_r, app_nil_r. exact E.
+  unfold Writes. do 3 (split; [reflexivity|]). split; [|split].
+  - intros n N _. exact (write_others m r n N).
+  - left. apply write_others. discriminate.
+  - intros N. rewrite write_values. destruct (values s_content_length r) eqn:E; [congruence|]. cbn [is_nil_list negb]. rewrite orb_true_r, app_nil_r. exact E.
 Qed.
 
 (** What HTTP/1.1 asks of an answer beyond [Framed]: strict field lines,
@@ -122,14 +129,17 @@ Lemma last_app {T} (l : list T) x : last (map Some (l ++ [x])) None = Some x.
 Proof. rewrite map_app. apply last_last. Qed.
 
 (** The client sees the answer the server chose: status, content, and
-    every field up to runs of spaces.  Interim responses change nothing
+    every field up to runs of spaces; and a Date the server added, if the
+    answer had none.  Interim responses change nothing
     about it, whether the client knows their codes or not (§15.2). *)
 Theorem direct_sees lv c p rp s q s' r seen : Direct lv c p rp s q s' r seen ->
   exists ls f, seen = ls ++ [f] /\ final_of seen = Some f /\ rsp_status f = status r /\ rsp_body f = rbody r /\
     Forall (fun i => interim (rsp_status i) = true) ls /\
-    forall n, n <> s_content_length -> map sq (field_values n (rsp_fields f)) = map sq (values n r).
+    (forall n, n <> s_content_length -> n <> s_date -> map sq (field_values n (rsp_fields f)) = map sq (values n r)) /\
+    (map sq (field_values s_date (rsp_fields f)) = map sq (values s_date r) \/
+     (values s_date r = [] /\ exists t, map sq (field_values s_date (rsp_fields f)) = [sq (imf_render t)])).
 Proof.
-  intros (q' & ls & [w _ _ S _ (_ & W1 & W2 & W3 & _) K V]).
+  intros (q' & ls & [w _ _ S _ (_ & W1 & W2 & W3 & W4 & _) K V]).
   destruct (server_seen rp q q' _ S K) as (seen' & V' & F). pose proof (sees_unique _ _ _ _ _ _ V' V) as U.
   assert (F' : Forall2 rsp_sim (ls ++ [w]) seen).
   { clear - F U. revert seen U. induction F as [|a b l l' H _ IH]; intros seen U; inversion U; subst; constructor; eauto using rsp_sim_trans. }
@@ -140,7 +150,8 @@ Proof.
     revert ls' F1. induction ls as [|a ls IH]; intros ls' F1; inversion F1 as [|? b ? l' H1 H2]; subst; constructor.
     + destruct H1 as (_ & E & _). rewrite <- E. destruct ls; cbn in Sh; apply andb_true_iff in Sh; apply Sh.
     + apply IH; [|exact H2]. destruct ls; cbn in Sh; apply andb_true_iff in Sh; apply Sh.
-  - intros n N. rewrite <- (field_values_sim n _ _ H2), (W3 n N). reflexivity.
+  - split; [intros n N N'; rewrite <- (field_values_sim n _ _ H2), (W3 n N N'); reflexivity|]. rewrite <- (field_values_sim s_date _ _ H2).
+    destruct W4 as [E|(E & t & E')]; [left; rewrite E; reflexivity|right]. split; [exact E|]. exists t. rewrite E'. reflexivity.
 Qed.
 
 (** What a client that does not know the code makes of it: the class. *)
@@ -205,7 +216,7 @@ Lemma write_one_ok q r : Framed (req_method q) r -> 200 <= status r < 600 -> Req
   Sendable q r -> one_ok q (write (req_method q) r) = true.
 Proof.
   intros [F1 F2 F3] S R [N1 N2 N3 N4 N5]. pose proof (required_required r R) as RF. set (w := write (req_method q) r).
-  assert (WV : forall n, n <> s_content_length -> field_values n (rsp_fields w) = values n r) by (intros n N; apply (write_writes (req_method q) r); exact N).
+  assert (WV : forall n, n <> s_content_length -> field_values n (rsp_fields w) = values n r) by (intros n N; exact (write_others (req_method q) r n N)).
   assert (SF : rsp_status w = status r) by reflexivity. assert (SB : rsp_body w = rbody r) by reflexivity.
   assert (CLN : bodiless (req_method q) (status r) || negb (is_nil_list (values s_content_length r)) = true ->
                 field_values s_content_length (rsp_fields w) = values s_content_length r).
@@ -248,7 +259,8 @@ Proof.
   { unfold required_fields in *. rewrite (WV s_allow), (WV s_www_auth), (WV s_proxy_auth) by discriminate. exact RF. }
   assert (U5 : sender_lists_ok (rsp_fields w) = true).
   { unfold sender_lists_ok in *. apply andb_true_iff in N3 as [X Y]. apply andb_true_iff. split.
-    - unfold no_empty_elems in *. cbn [w write rsp_fields]. rewrite forallb_app. apply andb_true_iff. split; [exact X|]. destruct (bodiless _ _ || _); reflexivity.
+    - unfold no_empty_elems in *. rewrite forallb_forall in X |- *. intros n I. rewrite (WV n); [exact (X n I)|].
+      cbn in I. repeat (destruct I as [<-|I]; [discriminate|]). destruct I.
     - unfold cc_delta_ok in *. rewrite (WV sl_cache_control) by discriminate. exact Y. }
   rewrite U1, U2, U3, U4, U5. reflexivity.
 Qed.

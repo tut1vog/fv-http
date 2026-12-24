@@ -134,7 +134,10 @@ Definition cl_ok (fs : list field) (body : bytes) : bool :=
 (** ** Sender rules checkable on the message
 
     - RFC 9110 §5.6.1.1: "a sender MUST NOT generate empty list elements"
-      ([no_empty_elems], for the list-valued fields the model sends);
+      ([no_empty_elems], for the list-valued fields the model sends).  A
+      list with no element at all is another matter: "#element" is
+      "[ 1#element ]", so its one line may be blank, except for
+      Accept-Ranges, which is "1#range-unit" ([list_lines_ok]);
     - RFC 9111 §5.2: delta-seconds arguments of Cache-Control are sent in
       token form, never as a quoted-string ([cc_delta_ok]). *)
 Definition sl_list_names : list bytes :=
@@ -162,9 +165,13 @@ Definition sl_delta_names : list bytes :=
    [x73; x74; x61; x6c; x65; x2d; x77; x68; x69; x6c; x65; x2d; x72; x65; x76; x61; x6c; x69; x64; x61; x74; x65];
    [x73; x74; x61; x6c; x65; x2d; x69; x66; x2d; x65; x72; x72; x6f; x72]].
 
+Definition sl_accept_ranges : bytes := [x61; x63; x63; x65; x70; x74; x2d; x72; x61; x6e; x67; x65; x73].
+
+Definition full_line (v : bytes) : bool := forallb (fun u => negb (is_nil (trim u))) (split_list v).
+Definition list_lines_ok (n : bytes) (vs : list bytes) : bool :=
+  forallb full_line vs || match vs with [v] => is_nil (trim v) && negb (bytes_eqb n sl_accept_ranges) | _ => false end.
 Definition no_empty_elems (fs : list field) : bool :=
-  forallb (fun f => negb (existsb (bytes_eqb (lower (fst f))) sl_list_names)
-                    || forallb (fun u => negb (is_nil (trim u))) (split_list (snd f))) fs.
+  forallb (fun n => list_lines_ok n (field_values n fs)) sl_list_names.
 
 Definition digit_b (b : byte) : bool := (48 <=? bnat b) && (bnat b <=? 57).
 

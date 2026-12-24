@@ -54,7 +54,7 @@ flowchart TD
     A -->|复用：Allowed、req_unique、qser_roundtrip| HS
     SC["语义对应 SC<br/>SD_pair ⇄ SD 1.0、HS 复用"] -->|已证：sdpair_sd10_incomparable、core_both、sc01_iff、mdev_pair_sd10、common_necessary| H
     HS -->|复用：hs_proto_no（sc07_cover、sc07_transfer）| SC
-    HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §9、§13–§15）"]
+    HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§7、§9、§13–§15）"]
 <!-- END entry architecture-graph -->
 ```
 
@@ -285,11 +285,14 @@ flowchart TD
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
+| 内容保证 → 事件来源、R6 → 有效授权（SD-II-F） | 两个方向都不成立（`SFOrigin.content_not_origin`、`SFAuth.auth_not_gated`），各有条件性的正面结论（`SFOrigin.cons_origin`、`SFAuth.gated_auth`）；事件来源无条件推出 SD 1.0（`SFOrigin.origin_sd10`） | `theories/SFOrigin.v`、`theories/SFAuth.v`、`evidence/sd-ii-f/` | 完整处理来源（提前响应与应用层使用的字节）、R3 的违反可靠性（SD-II-G） |
+| SD 1.0 ↔ 字节消费来源（SD-II-F） | 已证，双向：`ConsumptionOrigin`（单一来源、来源单射）当且仅当 SD 1.0 且没有空读取（`SFOrigin.consumption_iff`），任意后端；所以非空读取下 SD 1.0 恰好刻画相继读取的消费来源的单一性与排他性 | `theories/SFOrigin.v`、`evidence/sd-ii-f/` | 消费区间由读取器报告的长度重建；与真实字节的对应需要剩余部分是输入后缀 |
 | RFC 层的条件、范围、生成函数 ⇄ HF 规范关系（HF-I-A） | 已证：参考算法可靠（`HFProcessing.exec_sound`）；条件裁决双向对应（`HFConditional.prec_should_iff`）；`Conditional`、`CacheMore` 的入口一致（`HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound`） | `theories/HFConditional.v`、`theories/HFProcessing.v` | 存储的 206（HF-IV） |
 | HF 方法与状态码语义 → HF 规范关系（HF-I-B） | 已证：由方法语义构造的上下文良构（`HFExchange.method_ctx_wf`）；允许的结果都能实现（`HFExchange.processing_realized`） | `theories/HFStatus.v`、`theories/HFMethod.v`、`theories/HFExchange.v` | 缓存与代理的状态变化 |
 | HF 请求生成 → HF 规范关系（HF-I-C） | 已证：可以发送的请求都能被读懂并得到允许的回答（`HFTurn.turn_nonempty`）；幂等请求的重试与执行一次相同（`HFClient.retry_as_asked`） | `theories/HFClient.v`、`theories/HFTarget.v`、`theories/HFTurn.v` | 经代理转发的往返见下一行 |
 | HF 转发与接收 → HF 规范关系（HF-I-D） | 已证：直接往返与经一个代理的往返都把源服务器的回答送到客户端（`HFReceive.direct_sees`、`HFRelay.relay_sees`）；转发保留条件字段（`HFProxy.fwd_keeps_conditions`） | `theories/HFProxy.v`、`theories/HFReceive.v`、`theories/HFRelay.v`、`theories/HFTrip.v` | 连接复用与流式传输（HF-III） |
 | HF 目标确定 ⇄ `Spec` 的 authority，→ HF 往返（HF-II-A） | 已证：与 `Spec.effective_authority` 一致（`HFTargetUri.effective_agrees`）；目标在直接往返与代理链上不变（`HFRouted.direct_target`、`HFRouted.chain_target`） | `theories/HFResource.v`、`theories/HFOrigin.v`、`theories/HFTargetUri.v`、`theories/HFRouted.v` | http(s) 以外的 scheme：`Spec` 退回 Host，见 HF-D7 |
+| HF 字段与消息语义 → HF 往返（HF-II-B） | 已证：HTTP/1.1 读取器符合字段值的规范关系（`HFField.line_takes`）；请求的含义在读取与转发后保持（`HFMessage.sent_reads`、`HFMessage.forward_means`）；Date 与重复规则接入完整往返（`HFGenerate.generated_relay`） | `theories/HFSyntax.v`、`theories/HFField.v`、`theories/HFMessage.v`、`theories/HFExact.v`、`theories/HFVersion.v`、`theories/HFTrailer.v`、`theories/HFGenerate.v` | trailer 与 chunked 的组合（HF-III） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
