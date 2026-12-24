@@ -1,0 +1,725 @@
+{
+ "rulings": [
+  {
+   "unit": "U01",
+   "field": "IR-3",
+   "TD": "FACT",
+   "JD": "DEFAULT",
+   "ruling": "TD",
+   "rule": "IR-3：选 lenient 必须有事实；RD-3：PA-R1 取 lenient 只在事实说的是该 Profile 允许的那种放宽时可用。事实说 Puma 把单独的 LF 当作行尾，Spec.lenient 允许 bare_lf（theories/Spec.v），所以取 lenient，依据 FACT；strict 会拒绝事实所述的请求"
+  },
+  {
+   "unit": "U01",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U01",
+   "field": "param:PA-R1",
+   "TD": "\"Spec.lenient\"",
+   "JD": "\"strict\"",
+   "ruling": "TD",
+   "rule": "IR-3：选 lenient 必须有事实；RD-3：PA-R1 取 lenient 只在事实说的是该 Profile 允许的那种放宽时可用。事实说 Puma 把单独的 LF 当作行尾，Spec.lenient 允许 bare_lf（theories/Spec.v），所以取 lenient，依据 FACT；strict 会拒绝事实所述的请求"
+  },
+  {
+   "unit": "U02",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U02",
+   "field": "IR-6",
+   "TD": "OPEN",
+   "JD": "DEFAULT",
+   "ruling": "TD",
+   "rule": "IR-6：环境默认一条连接、一次读，偏离默认要有事实。事实说偏差由连接中止触发，偏离了默认环境，CM-E1 的环境表达不了，记 OPEN，不取 DEFAULT"
+  },
+  {
+   "unit": "U02",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U03",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U03",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U04",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U04",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U05",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "DEFAULT",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）；RD-4：CM-R1 是读方的一般模型，但 RD-3 不用读法不同的模型代替；对照方的读法事实没有给出（载荷中这一部分是 RESEARCHER，且是「拒绝或按别的方式读」的析取），取 strict 会把事实没有的读法编码进去（IR-4）。不加 CM-R1"
+  },
+  {
+   "unit": "U05",
+   "field": "components",
+   "TD": "CM-E1+CM-O1",
+   "JD": "CM-E1+CM-O1+CM-R1",
+   "ruling": "TD",
+   "rule": "RD-4：CM-R1 是读方的一般模型，但 RD-3 不用读法不同的模型代替；对照方的读法事实没有给出（载荷中这一部分是 RESEARCHER，且是「拒绝或按别的方式读」的析取），取 strict 会把事实没有的读法编码进去（IR-4）。不加 CM-R1"
+  },
+  {
+   "unit": "U05",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U05",
+   "field": "param:PA-R1",
+   "TD": "ABSENT",
+   "JD": "\"strict\"",
+   "ruling": "TD",
+   "rule": "RD-4：CM-R1 是读方的一般模型，但 RD-3 不用读法不同的模型代替；对照方的读法事实没有给出（载荷中这一部分是 RESEARCHER，且是「拒绝或按别的方式读」的析取），取 strict 会把事实没有的读法编码进去（IR-4）。不加 CM-R1"
+  },
+  {
+   "unit": "U06",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U06",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U07",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U07",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U09",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U09",
+   "field": "IR-5",
+   "TD": "DEFAULT",
+   "JD": "NA",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U09",
+   "field": "components",
+   "TD": "CM-E1+CM-O1",
+   "JD": "",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U09",
+   "field": "param:PA-E1",
+   "TD": "\"一条连接、一次读\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U09",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U09",
+   "field": "param:PA-O2",
+   "TD": "\"S (length x)\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U10",
+   "field": "IR-2",
+   "TD": "FACT",
+   "JD": "OPEN",
+   "ruling": "DISPUTED",
+   "why": "RD-3 的文字在这里互相冲突：第一句只要求某个读方候选在允许的取值下「对登记的载荷」正好给出事实所述的读法，cl0_all 在登记的载荷上给出这种读法（支持 TD）；第四句说 CM-R2 的 d 只是方法与目标上的谓词，「按其他字段……取值的偏差目录表达不了」，而事实所述的偏差由两条 Content-Length 字段触发（支持 JD/EB）。规则文字定不下来，记 DISPUTED"
+  },
+  {
+   "unit": "U10",
+   "field": "IR-3",
+   "TD": "FACT",
+   "JD": "NA",
+   "ruling": "DISPUTED",
+   "why": "RD-3 的文字在这里互相冲突：第一句只要求某个读方候选在允许的取值下「对登记的载荷」正好给出事实所述的读法，cl0_all 在登记的载荷上给出这种读法（支持 TD）；第四句说 CM-R2 的 d 只是方法与目标上的谓词，「按其他字段……取值的偏差目录表达不了」，而事实所述的偏差由两条 Content-Length 字段触发（支持 JD/EB）。规则文字定不下来，记 DISPUTED"
+  },
+  {
+   "unit": "U10",
+   "field": "components",
+   "TD": "CM-E1+CM-O1+CM-R2",
+   "JD": "CM-E1+CM-O1",
+   "ruling": "DISPUTED",
+   "why": "RD-3 的文字在这里互相冲突：第一句只要求某个读方候选在允许的取值下「对登记的载荷」正好给出事实所述的读法，cl0_all 在登记的载荷上给出这种读法（支持 TD）；第四句说 CM-R2 的 d 只是方法与目标上的谓词，「按其他字段……取值的偏差目录表达不了」，而事实所述的偏差由两条 Content-Length 字段触发（支持 JD/EB）。规则文字定不下来，记 DISPUTED"
+  },
+  {
+   "unit": "U10",
+   "field": "outcome",
+   "TD": "INSTANTIATED",
+   "JD": "UNDERDETERMINED",
+   "ruling": "DISPUTED",
+   "why": "RD-3 的文字在这里互相冲突：第一句只要求某个读方候选在允许的取值下「对登记的载荷」正好给出事实所述的读法，cl0_all 在登记的载荷上给出这种读法（支持 TD）；第四句说 CM-R2 的 d 只是方法与目标上的谓词，「按其他字段……取值的偏差目录表达不了」，而事实所述的偏差由两条 Content-Length 字段触发（支持 JD/EB）。规则文字定不下来，记 DISPUTED"
+  },
+  {
+   "unit": "U10",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U10",
+   "field": "param:PA-R1",
+   "TD": "\"Spec.lenient\"",
+   "JD": "ABSENT",
+   "ruling": "DISPUTED",
+   "why": "RD-3 的文字在这里互相冲突：第一句只要求某个读方候选在允许的取值下「对登记的载荷」正好给出事实所述的读法，cl0_all 在登记的载荷上给出这种读法（支持 TD）；第四句说 CM-R2 的 d 只是方法与目标上的谓词，「按其他字段……取值的偏差目录表达不了」，而事实所述的偏差由两条 Content-Length 字段触发（支持 JD/EB）。规则文字定不下来，记 DISPUTED"
+  },
+  {
+   "unit": "U10",
+   "field": "param:PA-R2",
+   "TD": "\"BodyDev.cl0_all\"",
+   "JD": "ABSENT",
+   "ruling": "DISPUTED",
+   "why": "RD-3 的文字在这里互相冲突：第一句只要求某个读方候选在允许的取值下「对登记的载荷」正好给出事实所述的读法，cl0_all 在登记的载荷上给出这种读法（支持 TD）；第四句说 CM-R2 的 d 只是方法与目标上的谓词，「按其他字段……取值的偏差目录表达不了」，而事实所述的偏差由两条 Content-Length 字段触发（支持 JD/EB）。规则文字定不下来，记 DISPUTED"
+  },
+  {
+   "unit": "U11",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U11",
+   "field": "IR-5",
+   "TD": "DEFAULT",
+   "JD": "NA",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U11",
+   "field": "components",
+   "TD": "CM-E1+CM-O1",
+   "JD": "",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U11",
+   "field": "param:PA-E1",
+   "TD": "\"一条连接、一次读\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U11",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U11",
+   "field": "param:PA-O2",
+   "TD": "\"S (length x)\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U14",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U14",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U15",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U15",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U18",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U18",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U20",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U20",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U22",
+   "field": "IR-5",
+   "TD": "OPEN",
+   "JD": "DEFAULT",
+   "ruling": "TD",
+   "rule": "IR-5：参考数量优先由写方的写出得到；写方 OPEN 时数量依赖于没有确定的组件，冻结目录的重查在同样情形登记 OPEN（l2-ii-d recheck L2-1：参考数量由写方得到，写方没有确定）。PA-O1 随之为 OPEN"
+  },
+  {
+   "unit": "U22",
+   "field": "param:PA-O1",
+   "TD": "\"OPEN\"",
+   "JD": "1",
+   "ruling": "TD",
+   "rule": "IR-5：参考数量优先由写方的写出得到；写方 OPEN 时数量依赖于没有确定的组件，冻结目录的重查在同样情形登记 OPEN（l2-ii-d recheck L2-1：参考数量由写方得到，写方没有确定）。PA-O1 随之为 OPEN"
+  },
+  {
+   "unit": "U22",
+   "field": "param:PA-R1",
+   "TD": "\"Spec.strict\"",
+   "JD": "\"strict\"",
+   "ruling": "TD",
+   "rule": "PA-R1 的取值空间登记为 {Spec.strict, Spec.lenient}（l2-ii-d parameters：PA-R1）：取登记的写法"
+  },
+  {
+   "unit": "U24",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U24",
+   "field": "IR-5",
+   "TD": "DEFAULT",
+   "JD": "NA",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U24",
+   "field": "components",
+   "TD": "CM-E1+CM-O1",
+   "JD": "",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U24",
+   "field": "param:PA-E1",
+   "TD": "\"一条连接、一次读\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U24",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U24",
+   "field": "param:PA-O2",
+   "TD": "\"S (length x)\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U25",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U25",
+   "field": "IR-5",
+   "TD": "DEFAULT",
+   "JD": "NA",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U25",
+   "field": "components",
+   "TD": "CM-E1+CM-O1",
+   "JD": "",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U25",
+   "field": "param:PA-E1",
+   "TD": "\"一条连接、一次读\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U25",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U25",
+   "field": "param:PA-O2",
+   "TD": "\"S (length x)\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U27",
+   "field": "IR-5",
+   "TD": "OPEN",
+   "JD": "DEFAULT",
+   "ruling": "TD",
+   "rule": "IR-5：参考数量优先由写方的写出得到；写方 OPEN 时数量依赖于没有确定的组件，冻结目录的重查在同样情形登记 OPEN（l2-ii-d recheck L2-1：参考数量由写方得到，写方没有确定）。PA-O1 随之为 OPEN"
+  },
+  {
+   "unit": "U27",
+   "field": "param:PA-O1",
+   "TD": "\"OPEN\"",
+   "JD": "1",
+   "ruling": "TD",
+   "rule": "IR-5：参考数量优先由写方的写出得到；写方 OPEN 时数量依赖于没有确定的组件，冻结目录的重查在同样情形登记 OPEN（l2-ii-d recheck L2-1：参考数量由写方得到，写方没有确定）。PA-O1 随之为 OPEN"
+  },
+  {
+   "unit": "U27",
+   "field": "param:PA-R1",
+   "TD": "\"Spec.strict\"",
+   "JD": "\"strict\"",
+   "ruling": "TD",
+   "rule": "PA-R1 的取值空间登记为 {Spec.strict, Spec.lenient}（l2-ii-d parameters：PA-R1）：取登记的写法"
+  },
+  {
+   "unit": "U28",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U28",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U29",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U29",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U33",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U33",
+   "field": "IR-4",
+   "TD": "OPEN",
+   "JD": "RESEARCHER",
+   "ruling": "TD",
+   "rule": "IR-4：载荷不比事实写的更具体地编码结果；预登记 payload_rule：不能在不超出事实的前提下给出载荷时 IR-4 为 OPEN。事实没有说取哪种取值或哪种空白，任何具体载荷都要补上事实没有的读法，所以记 OPEN（units.json 中登记的载荷描述不变）"
+  },
+  {
+   "unit": "U33",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U34",
+   "field": "IR-1",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "RD-1：Q 依赖一个转发请求的前端而公告没有点名时，写方是未点名的前端，按 PR-1；RD-2 的 NOT_APPLICABLE 只用于没有转发的情形。事实说中间方转发较长的内容，Q_formal 的 x 是中间方转发的字节，目录没有一般的 HTTP/1.1 写方：写方 OPEN，IR-1 OPEN"
+  },
+  {
+   "unit": "U34",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U34",
+   "field": "IR-5",
+   "TD": "OPEN",
+   "JD": "DEFAULT",
+   "ruling": "TD",
+   "rule": "IR-5：参考数量优先由写方的写出得到；写方 OPEN 时数量依赖于没有确定的组件，冻结目录的重查在同样情形登记 OPEN（l2-ii-d recheck L2-1：参考数量由写方得到，写方没有确定）。PA-O1 随之为 OPEN"
+  },
+  {
+   "unit": "U34",
+   "field": "param:PA-O1",
+   "TD": "\"OPEN\"",
+   "JD": "1",
+   "ruling": "TD",
+   "rule": "IR-5：参考数量优先由写方的写出得到；写方 OPEN 时数量依赖于没有确定的组件，冻结目录的重查在同样情形登记 OPEN（l2-ii-d recheck L2-1：参考数量由写方得到，写方没有确定）。PA-O1 随之为 OPEN"
+  },
+  {
+   "unit": "U34",
+   "field": "writer",
+   "TD": "OPEN",
+   "JD": "NOT_APPLICABLE",
+   "ruling": "TD",
+   "rule": "RD-1：Q 依赖一个转发请求的前端而公告没有点名时，写方是未点名的前端，按 PR-1；RD-2 的 NOT_APPLICABLE 只用于没有转发的情形。事实说中间方转发较长的内容，Q_formal 的 x 是中间方转发的字节，目录没有一般的 HTTP/1.1 写方：写方 OPEN，IR-1 OPEN"
+  },
+  {
+   "unit": "U35",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "DEFAULT",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）；RD-4：CM-R1 是读方的一般模型，但 RD-3 不用读法不同的模型代替；对照方的读法事实没有给出（载荷中这一部分是 RESEARCHER，且是「拒绝或按别的方式读」的析取），取 strict 会把事实没有的读法编码进去（IR-4）。不加 CM-R1"
+  },
+  {
+   "unit": "U35",
+   "field": "components",
+   "TD": "CM-E1+CM-O1",
+   "JD": "CM-E1+CM-O1+CM-R1",
+   "ruling": "TD",
+   "rule": "RD-4：CM-R1 是读方的一般模型，但 RD-3 不用读法不同的模型代替；对照方的读法事实没有给出（载荷中这一部分是 RESEARCHER，且是「拒绝或按别的方式读」的析取），取 strict 会把事实没有的读法编码进去（IR-4）。不加 CM-R1"
+  },
+  {
+   "unit": "U35",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U35",
+   "field": "param:PA-R1",
+   "TD": "ABSENT",
+   "JD": "\"strict\"",
+   "ruling": "TD",
+   "rule": "RD-4：CM-R1 是读方的一般模型，但 RD-3 不用读法不同的模型代替；对照方的读法事实没有给出（载荷中这一部分是 RESEARCHER，且是「拒绝或按别的方式读」的析取），取 strict 会把事实没有的读法编码进去（IR-4）。不加 CM-R1"
+  },
+  {
+   "unit": "U36",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U36",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U38",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U38",
+   "field": "IR-5",
+   "TD": "DEFAULT",
+   "JD": "NA",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U38",
+   "field": "components",
+   "TD": "CM-E1+CM-O1",
+   "JD": "",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U38",
+   "field": "param:PA-E1",
+   "TD": "\"一条连接、一次读\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U38",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  },
+  {
+   "unit": "U38",
+   "field": "param:PA-O2",
+   "TD": "\"S (length x)\"",
+   "JD": "ABSENT",
+   "ruling": "JD",
+   "rule": "units.json 登记 correspondence = UNEXPRESSIBLE、Q_formal 为空（预登记 unit.Q_formal：表达不了时为空；UNEXPRESSIBLE：CM-O1 表达不了 Q_source）。单位登记在交给实例化之前完成、之后不改，所以不用 CM-O1/CM-E1，也没有 Excess 的参考数量：组件为空，IR-5 为 NA"
+  },
+  {
+   "unit": "U39",
+   "field": "IR-3",
+   "TD": "OPEN",
+   "JD": "NA",
+   "ruling": "TD",
+   "rule": "IR-3 的 Profile 是读方候选的参数；读方存在而目录没有能表达它的候选时，这一要素定不下来，记 OPEN，不记 NA（NA 只用于要素本身不适用，例如没有写方时的 IR-1）。冻结目录的重查与此一致：依赖于缺失或不能确定的组件的要素记 OPEN（l2-ii-d recheck L2-1、L2-4 的 IR-5，L2-4 的 IR-3）"
+  },
+  {
+   "unit": "U39",
+   "field": "IR-4",
+   "TD": "OPEN",
+   "JD": "RESEARCHER",
+   "ruling": "TD",
+   "rule": "IR-4：载荷不比事实写的更具体地编码结果；预登记 payload_rule：不能在不超出事实的前提下给出载荷时 IR-4 为 OPEN。事实没有说取哪种取值或哪种空白，任何具体载荷都要补上事实没有的读法，所以记 OPEN（units.json 中登记的载荷描述不变）"
+  },
+  {
+   "unit": "U39",
+   "field": "param:PA-O1",
+   "TD": "\"1\"",
+   "JD": "1",
+   "ruling": "JD",
+   "rule": "PA-O1 的取值空间是 nat（l2-ii-d parameters：PA-O1 space nat）：取数 1，不取字符串 \"1\""
+  }
+ ],
+ "corrections": []
+}
