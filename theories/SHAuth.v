@@ -17,6 +17,12 @@
     replaced).  SD281: [lost_cum_violation], [lost_del_violation].  SD282:
     [renewed_three].  SD283: [authsafe_cum], [auth_control_cum].
 
+    After the review of 492dafd (SDII-F50 to F54): [RespCover] and
+    [resp_empty]; [RenewDeleg], [live_deleg_pair], [AuthDelChk] and
+    [deleg_unchecked]; [ExposedF] and [auth_live_f];
+    [decision_lost_not_backed]; [renewed_no_deleg].  SD283, rearranged:
+    [h1_live] and the control [auth_control_live].
+
     The HTTP executions are view witnesses except the joint run.  No new
     axioms. *)
 From Stdlib Require Import List Arith Lia.
@@ -352,4 +358,161 @@ Theorem auth_control_cum (rn : bool -> nat -> Prop) :
 Proof.
   intros chk. destruct (SFAuth.auth_control rn) as (_ & _ & _ & As & _).
   apply (authsafe_cum _ _ _ _ _ _ _ As). intros q w G. exact G.
+Qed.
+
+(** ** SDII-F50: responsibility coverage
+
+    [AuthCum] and [AuthDel] say nothing about an object no responsible
+    component is upstream of.  [RespCover]: every obligation on a live
+    object acted on has a responsible component on its way.  It is a
+    separate condition; the processing component need not be the one
+    responsible. *)
+Section Cover.
+  Context {V A N Q : Type}.
+  Variables (P : @policy V A N Q) (e : @exec V Q) (Need : Q -> nat -> nat -> Prop)
+    (Resp : Q -> nat -> Prop) (AllowK : Q -> nat -> V -> Prop).
+
+  Definition RespCover : Prop :=
+    forall m j q, Live P e m j -> used e m j -> Need q m j -> exists k i, anc P e k i m j /\ Resp q k.
+
+  Theorem cum_cover : AuthCum P e Need Resp AllowK -> RespCover ->
+    forall m j q, Live P e m j -> used e m j -> Need q m j ->
+      exists k i, anc P e k i m j /\ Resp q k /\ AllowK q k (view e m j).
+  Proof.
+    intros C Rc m j q Lv U Nd. destruct (Rc m j q Lv U Nd) as (k & i & H & R).
+    exists k, i. split; [exact H|]. split; [exact R|exact (C m j q Lv U Nd k i H R)].
+  Qed.
+
+  (** SDII-F51: delegation as a pairwise grant, and the fact that the
+      delegate checked.  [AuthDelChk]: as [AuthDel], and the delegate made
+      a check of [q] on the way. *)
+  Definition AuthDelChk (Deleg : Q -> nat -> nat -> Prop) : Prop := forall m j q, Live P e m j -> used e m j -> Need q m j ->
+    forall k i, anc P e k i m j -> Resp q k -> AllowK q k (view e m j) \/
+      exists k' i' v', k < k' /\ Deleg q k k' /\ anc P e k i k' i' /\ anc P e k' i' m j /\ Resp q k' /\
+        chk e k' i' v' q /\ AllowK q k' (view e m j).
+
+  Theorem delchk_del Deleg : AuthDelChk Deleg -> AuthDel P e Need Resp AllowK Deleg.
+  Proof.
+    intros D m j q Lv U Nd k i H R. destruct (D m j q Lv U Nd k i H R) as [G|(k' & i' & v' & L & Dl & Ak & H' & R' & _ & G)];
+      [left; exact G|right; exists k', i'; repeat split; assumption].
+  Qed.
+
+  (** Renewal is backed by delegation: a component may renew a decision
+      only where every responsible component before it delegated to it. *)
+  Definition RenewDeleg (Deleg : Q -> nat -> nat -> Prop) : Prop :=
+    forall q k k', k < k' -> p_renews P q k' -> Resp q k -> Deleg q k k'.
+
+  Theorem live_deleg_pair Deleg : R3dec_live P e ->
+    (forall m j q, Live P e m j -> used e m j -> Need q m j -> forall k i, anc P e k i m j -> Resp q k -> exists v, chk e k i v q) ->
+    (forall q k w, p_guard P q k w -> AllowK q k w) -> (forall q k, p_renews P q k -> Resp q k) -> RenewDeleg Deleg ->
+    AuthDelChk Deleg.
+  Proof.
+    intros D Cv S Rr RD m j q Lv U Nd k i H R. destruct (Cv m j q Lv U Nd k i H R) as (v & C).
+    destruct (live_renewed P e D k i v q m j C H (or_introl U)) as [G|(k' & i' & v' & L & Ak & H' & Rn & C' & G)].
+    - left. exact (S q k _ G).
+    - right. exists k', i', v'. split; [exact L|]. split; [exact (RD q k k' L Rn R)|]. split; [exact Ak|]. split; [exact H'|].
+      split; [exact (Rr q k' Rn)|]. split; [exact C'|exact (S q k' _ G)].
+  Qed.
+
+  (** SDII-F52: [Exposed] asked every relied view to be acted on, so a
+      front end that checks and forwards could not meet it.  Here the check
+      point itself is handled by [R3int]; every other relied view
+      downstream must be acted on, and those carry the obligation. *)
+  Definition ExposedF : Prop :=
+    forall k i v q, chk e k i v q -> forall m j, anc P e k i m j -> relied P e m j ->
+      (m = k /\ j = i) \/ (Live P e m j /\ used e m j /\ Need q m j).
+
+  Theorem auth_live_f (Allow : Q -> V -> Prop) : AuthOK P e Need Allow -> GuardComplete P Allow -> R3int P e -> ExposedF ->
+    R3dec_live P e.
+  Proof.
+    intros Ok Cm I X k i v q C m j H R. left. destruct (X k i v q C m j H R) as [(-> & ->)|(Lv & U & Nd)].
+    - destruct (I k i v q C) as (G & Rd & E). apply (Rd v); [|exact G]. intros x Dx. exact (E x Dx).
+    - exact (Cm q k _ (Ok m j q Lv U Nd)).
+  Qed.
+End Cover.
+
+(** The responsibility set is empty: the cumulative and delegated
+    readings hold although the object acted on is "/admin". *)
+Theorem resp_empty : let e := exh h_plain h_admin in
+  ~ AuthInd Ph e needh (fun _ _ v => gp tt 0 v) /\ AuthCum Ph e needh (fun _ _ => False) (fun _ _ v => gp tt 0 v) /\
+  AuthDel Ph e needh (fun _ _ => False) (fun _ _ v => gp tt 0 v) (fun _ _ _ => False) /\
+  ~ RespCover Ph e needh (fun _ _ => False).
+Proof.
+  intros e. assert (Lv : Live Ph e 1 0) by (split; cbn; lia).
+  split; [|split; [intros m j q _ _ _ k i _ []|split; [intros m j q _ _ _ k i _ []|]]].
+  - intros A. apply (A 1 0 tt Lv (conj eq_refl eq_refl) eq_refl). vm_compute. reflexivity.
+  - intros Rc. destruct (Rc 1 0 tt Lv (conj eq_refl eq_refl) eq_refl) as (k & i & _ & []).
+Qed.
+
+(** SDII-F51, a witness: the policy lets the back end authorize what the
+    front end delegated, and the back end made no check.  [AuthDel] holds,
+    [AuthDelChk] does not. *)
+Definition exb0 : @exec fview unit :=
+  Exec (fun _ => 1) (fun _ j i => j = i) (fun k _ => match k with 0 => h_pct | _ => h_q end) (fun k j => k = 1 /\ j = 0)
+    (fun k i v _ => k = 0 /\ i = 0 /\ v = h_pct).
+
+Theorem deleg_unchecked :
+  AuthDel Pb exb0 needh resp_all gb (fun _ k k' => k = 0 /\ k' = 1) /\ ~ AuthDelChk Pb exb0 needh resp_all gb (fun _ k k' => k = 0 /\ k' = 1).
+Proof.
+  assert (Gq : gb tt 1 h_q) by (unfold gb, gp; vm_compute; discriminate).
+  assert (Nq : ~ gb tt 0 h_q) by (unfold gb, gi; vm_compute; discriminate).
+  assert (A01 : anc Pb exb0 0 0 1 0) by (apply anc1_01; reflexivity).
+  split.
+  - intros m j [] _ (-> & ->) _ k i H _.
+    destruct (anc_into1 Pb exb0 k i (fun j i' (E : j = i') => E) H) as [(-> & ->)|(-> & ->)]; [left; exact Gq|].
+    right. exists 1, 0. split; [lia|]. split; [split; reflexivity|]. split; [exact A01|]. split; [constructor|]. split; [exact I|exact Gq].
+  - intros D. destruct (D 1 0 tt ltac:(split; cbn; lia) (conj eq_refl eq_refl) eq_refl 0 0 A01 I)
+      as [G|(k' & i' & v' & L & _ & _ & _ & _ & (Ek & _) & _)]; [exact (Nq G)|lia].
+Qed.
+
+(** SDII-F53: in [decision_lost_auth_kept] the object acted on is not backed. *)
+Theorem decision_lost_not_backed : ~ Backed gw_pol (gw True c_only) needh.
+Proof.
+  intros B. destruct (B 1 0 tt ltac:(split; cbn; lia) (conj eq_refl I) eq_refl) as (k & i & v & _ & (-> & -> & ->) & G).
+  revert G. vm_compute. discriminate.
+Qed.
+
+(** SDII-F54: [renewed_three] without delegation. *)
+Theorem renewed_no_deleg : ~ AuthDel gw_pol (gw True gw_chk) needh resp_all (fun _ => g_app) (fun _ _ _ => False).
+Proof.
+  intros D. destruct renewed_three as (_ & C & _). exact (C (del_none_cum _ _ _ _ _ D)).
+Qed.
+
+(** ** SD283 (as rearranged): on the joint run, identity transport,
+    [R3int] gives [R3dec_live]; no lost decision can keep [R3int] there. *)
+Theorem h1_live {Q} (g : Q -> nat -> fview -> Prop) d rn u chk : H1Joint.H1Exec u ->
+  R3int (H1Joint.P1 g d rn) (H1Joint.hxe u chk) -> R3dec_live (H1Joint.P1 g d rn) (H1Joint.hxe u chk).
+Proof.
+  intros X I. destruct (twohop_r3plus (H1Joint.h_q u) (H1Joint.h_fuel u) (H1Joint.h_ws u) g d rn chk (proj1 X) I) as (_ & R).
+  exact (proj2 (proj2 (strict_live _ _ R))).
+Qed.
+
+(** A non-empty control: SD-II-F's path authorization on [u0].  The front
+    end checks the GET it writes, the back end reads and acts on it; the
+    obligation applies; [R3dec_live], [AuthOK], [GuardComplete] and the
+    revised exposure [ExposedF] hold together. *)
+Theorem auth_control_live (rn : bool -> nat -> Prop) :
+  let chk := H1Joint.chk_of H1Joint.u0 (fun _ q => negb q) in
+  let e := H1Joint.hxe H1Joint.u0 chk in
+  let Nd := fun q m j => m = 1 /\ SFAuth.Ra q (view e m j) in
+  chk 0 0 (view e 0 0) false /\ Live (H1Joint.P1 SFAuth.ga SFAuth.da rn) e 1 0 /\ used e 1 0 /\ Nd false 1 0 /\
+  R3dec_live (H1Joint.P1 SFAuth.ga SFAuth.da rn) e /\ AuthOK (H1Joint.P1 SFAuth.ga SFAuth.da rn) e Nd (fun q w => SFAuth.ga q 0 w) /\
+  GuardComplete (H1Joint.P1 SFAuth.ga SFAuth.da rn) (fun q w => SFAuth.ga q 0 w) /\
+  ExposedF (H1Joint.P1 SFAuth.ga SFAuth.da rn) e Nd.
+Proof.
+  intros chk e Nd. destruct (SFAuth.auth_control rn) as (_ & _ & _ & _ & I & _).
+  assert (Lb : length (back (H1Joint.h_q H1Joint.u0) (H1Joint.h_fuel H1Joint.u0) (H1Joint.h_ws H1Joint.u0)) = 1) by (vm_compute; reflexivity).
+  assert (N0 : Nd false 1 0) by (split; [reflexivity|split; [reflexivity|vm_compute; reflexivity]]).
+  split; [split; [reflexivity|split; [cbn; lia|split; reflexivity]]|].
+  split; [split; [cbn; lia|vm_compute; lia]|]. split; [reflexivity|]. split; [exact N0|].
+  split; [exact (h1_live _ _ _ _ _ H1Joint.u0_exec I)|].
+  split; [exact (auth_control_authok rn)|]. split; [intros q k w G; exact G|].
+  intros k i v q C m j H R. pose proof (anc_le _ _ _ _ _ _ H) as Le.
+  destruct C as (-> & Li & -> & F). destruct q; [discriminate F|]. cbn in Li. assert (i = 0) as -> by lia.
+  destruct m as [|[|m]].
+  - left. split; [reflexivity|exact (eq_sym (anc_self _ _ _ _ _ H))].
+  - right. assert (j = 0) as ->.
+    { inversion H as [|m0 j0 j1 H0 Lm Lj Sr]; subst. vm_compute in Lj. lia. }
+    split; [split; [cbn; lia|vm_compute; lia]|]. split; [reflexivity|exact N0].
+  - exfalso. inversion H as [|m0 j0 j1 H0 Lm Lj Sr]; subst. cbn in Lm. lia.
 Qed.

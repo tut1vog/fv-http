@@ -2,7 +2,7 @@
  "schema": "sd-ii-h-authorization/1",
  "round": "SD-II-H",
  "date": "2026-12-24",
- "note": "SD276–SD285 首轮（按 ab21a4d 评审重排）：哪个组件的授权使最终处理合法；独立、累积、委托三种授权关系。一人判断，没有第二人复核；HTTP 执行除联合运行外都是视图见证。",
+ "note": "SD276–SD285（按 ab21a4d 评审重排）及首轮整改 F50–F54：哪个组件的授权使最终处理合法。一人判断，没有第二人复核；HTTP 执行除联合运行外都是视图见证。",
  "guarantees": [
   {
    "id": "AuthOK",
@@ -111,9 +111,12 @@
   },
   {
    "id": "H10",
-   "statement": "联合运行上 ¬R3dec_live ∧ AuthOK ∧ Covered ∧ GuardSound",
-   "status": "OPEN",
-   "theorems": []
+   "statement": "联合运行（恒等传输）上 H1Exec ∧ R3int ⇒ R3dec_live；该域内不存在保留 R3int 的 ¬R3dec_live 见证（SD283 按评审调整）",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.h1_live",
+    "SHAuth.auth_control_live"
+   ]
   },
   {
    "id": "H11",
@@ -184,6 +187,50 @@
     "SHAuth.authsafe_cum",
     "SHAuth.auth_control_cum"
    ]
+  },
+  {
+   "id": "F50",
+   "statement": "责任为空时 AuthCum、AuthDel 平凡成立；RespCover 下 AuthCum 给出负责组件的限制",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.resp_empty",
+    "SHAuth.cum_cover"
+   ]
+  },
+  {
+   "id": "F51",
+   "statement": "R3dec_live ∧ 覆盖 ∧ 守卫可靠 ∧ RenewDeleg ⇒ AuthDelChk（逐对委托且替代者实际检查）；AuthDel ⇏ AuthDelChk",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.live_deleg_pair",
+    "SHAuth.delchk_del",
+    "SHAuth.deleg_unchecked"
+   ]
+  },
+  {
+   "id": "F52",
+   "statement": "AuthOK ∧ GuardComplete ∧ R3int ∧ ExposedF ⇒ R3dec_live；前提在正常联合执行上可同时满足",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.auth_live_f",
+    "SHAuth.auth_control_live"
+   ]
+  },
+  {
+   "id": "F53",
+   "statement": "decision_lost_auth_kept 的执行 ¬Backed",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.decision_lost_not_backed"
+   ]
+  },
+  {
+   "id": "F54",
+   "statement": "renewed_three 的执行在无委托下 ¬AuthDel",
+   "status": "HOLDS",
+   "theorems": [
+    "SHAuth.renewed_no_deleg"
+   ]
   }
  ],
  "tasks": {
@@ -194,9 +241,9 @@
   "SD280": "DONE",
   "SD281": "DONE",
   "SD282": "DONE",
-  "SD283": "PARTIAL",
+  "SD283": "DONE",
   "SD284": "PARTIAL",
-  "SD285": "PARTIAL"
+  "SD285": "DONE"
  },
  "normal_controls": [
   {
@@ -213,6 +260,24 @@
    "theorem": "SHAuth.renewed_three",
    "behavior": "网关改写 /app/x 为 /x，后端重新检查",
    "verdict": "委托授权（按重新检查）与独立授权下合法，累积授权下不合法"
+  },
+  {
+   "theorem": "SHAuth.auth_control_live",
+   "behavior": "联合运行 u0：前端检查写出的 GET，后端读取并处理",
+   "verdict": "R3dec_live、AuthOK、GuardComplete、ExposedF 同时成立"
   }
- ]
+ ],
+ "ruling_sd285": {
+  "AuthOK": "保留；不区分组件权限的简化授权性质",
+  "AuthInd": "保留；最终处理组件拥有独立授权权力的策略",
+  "AuthCum": "保留；各责任组件的限制必须共同满足",
+  "AuthDel": "优先发展；显式责任与逐对委托下的授权标准",
+  "R3dec_live": "限制适用范围；特定重新检查策略下的充分条件",
+  "Backed": "保留；连接实际检查记录与授权结论的中间性质",
+  "p_renews": "限制适用范围；无法区分委托来源的简化模型"
+ },
+ "history_sd284": {
+  "status": "CONDITIONAL",
+  "note": "历史材料没有明确授权职责时不推定授权关系"
+ }
 }

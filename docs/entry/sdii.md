@@ -22,7 +22,7 @@
 - **HTTP 语义完整性 SD-II-G（SD261–SD275，第二轮整改稿）：R3 违反的可靠性与决定有效性。** 全面语义一致性不是已建模检查的输入保持（`SGSem.DecPreserve`）的必要条件（`SGSem.sem_not_needed`），这不等于证明它对 HTTP 安全不必要。`DecPreserve` 比决定有效性强：检查输入改变而结果不变、基于最终处理对象的授权保证（`SGSem.AuthOK`）仍成立的 HTTP 视图见证（`SGSem.http_pct_kept`、`SGSem.rewrite_kept`）；固定身份守卫（`SGSem.Pinned`）下 `R3int` 使 `DecPreserve` 与 `R3dec_live` 等价（`SGSem.pinned_live_dec`），推出授权失效还需 `R3int`、守卫接受全部被授权对象、检查记录、有效被处理对象与相应授权义务等全部前提（`SGSem.pinned_auth_violation`）。`R3dec_live` 配合覆盖与守卫可靠推出 `AuthOK`（`SGSem.live_backed`、`SGSem.backed_auth`），在联合运行上推出 `SFAuth.AuthSafe`（`SGSem.live_authsafe`）；反方向不成立：覆盖完整、守卫可靠、`AuthOK` 成立而旧决定失效（`SGSem.backed_nontrivial`，视图见证）。见 [`sd-ii-g-v1.md`](sd-ii-g-v1.md)。
 
 <!-- entry results-main 1284 -->
-- **HTTP 语义完整性 SD-II-H（SD276–SD285，首轮草稿）：哪个组件的授权使最终处理合法。** 继承 `SGSem.backed_nontrivial` 的否定结果（旧决定失效不推出最终授权失效）。策略给出组件的责任、限制与委托，区分独立授权 `SHAuth.AuthInd`、累积授权 `SHAuth.AuthCum` 与委托授权 `SHAuth.AuthDel`：同一执行在独立授权下合法、在累积授权下不合法、有委托时合法（`SHAuth.backed_three`）。把委托读作重新检查资格时 `R3dec_live` 推出委托授权（`SHAuth.live_deleg`），但 `p_renews` 不能表达逐对委托（`SHAuth.renews_coarser`）；累积授权下限制完备时旧决定失效即违规（`SHAuth.lost_cum_violation`）。见 [`sd-ii-h-v1.md`](sd-ii-h-v1.md)。
+- **HTTP 语义完整性 SD-II-H（SD276–SD285，首轮整改稿）：哪个组件的授权使最终处理合法。** 继承 `SGSem.backed_nontrivial` 的否定结果（旧决定失效不推出最终授权失效）。策略给出组件的责任、限制与委托，区分独立授权 `SHAuth.AuthInd`、累积授权 `SHAuth.AuthCum` 与委托授权 `SHAuth.AuthDel`：同一执行在独立授权下合法、在累积授权下不合法、有委托时合法（`SHAuth.backed_three`）。把委托读作重新检查资格时 `R3dec_live` 推出委托授权（`SHAuth.live_deleg`），但 `p_renews` 不能表达逐对委托（`SHAuth.renews_coarser`）；累积授权下限制完备时旧决定失效即违规（`SHAuth.lost_cum_violation`）。责任为空时累积与委托授权平凡成立，需要责任覆盖 `SHAuth.RespCover`（`SHAuth.resp_empty`）；重新检查只在逐对委托下被授予时，`R3dec_live` 推出逐对委托授权且替代者实际检查（`SHAuth.live_deleg_pair`）。恒等传输的联合运行上 `R3int` 推出 `R3dec_live`（`SHAuth.h1_live`），正常对照 `SHAuth.auth_control_live`。见 [`sd-ii-h-v1.md`](sd-ii-h-v1.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -46,7 +46,7 @@
 | HTTP 语义完整性 SD-II-G（SD261–SD275） | 第二轮整改稿：检查输入保持 `DecPreserve`、授权保证 `AuthOK`；命题 G 限定在已建模检查上的反例；情形 A/B/C 的 HTTP 视图见证；固定身份守卫（`Pinned`）下的条件性等价；`R3dec_live` 与 `AuthSafe` 的关系 | `theories/SGSem.v`、[`sd-ii-g-v1.md`](sd-ii-g-v1.md)、`evidence/sd-ii-g/` |
 
 <!-- entry roadmap-done 2084 -->
-| HTTP 语义完整性 SD-II-H（SD276–SD285） | 首轮草稿：独立、累积、委托三种授权关系；`backed_nontrivial` 在三种关系下的重新评价；`p_renews` 与逐对委托；累积与委托授权下旧决定失效即违规的条件；合法重新授权；联合运行上 `AuthSafe` 推出累积授权 | `theories/SHAuth.v`、[`sd-ii-h-v1.md`](sd-ii-h-v1.md)、`evidence/sd-ii-h/` |
+| HTTP 语义完整性 SD-II-H（SD276–SD285） | 首轮整改稿：独立、累积、委托三种授权关系；责任覆盖；逐对委托下的可靠性；`backed_nontrivial` 在三种关系下的重新评价；`p_renews` 与逐对委托；累积与委托授权下旧决定失效即违规的条件；合法重新授权；联合运行上 `R3int` 推出 `R3dec_live`、`AuthSafe` 推出累积授权 | `theories/SHAuth.v`、[`sd-ii-h-v1.md`](sd-ii-h-v1.md)、`evidence/sd-ii-h/` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -73,7 +73,7 @@
 - **HTTP 语义完整性（SD-II-G）**：`DecPreserve` 依赖声明的充分依赖集合 `p_dom`，冗余的依赖会制造违反判定（`SGSem.dom_redundant`）；`AuthOK` 依赖策略给出的 `Need` 与 `Allow`，是否是正确的授权标准没有证明；路由、缓存资源身份与字段可信来源没有建模；所有 HTTP 实例都是视图见证，HTTP 可达性没有证明；联合运行上 `SFAuth.AuthSafe` ⇏ `R3dec_live` 未决。
 
 <!-- entry limitations-scope 3564 -->
-- **授权关系（SD-II-H）**：组件的责任 `Resp`、限制 `AllowK` 与委托 `Deleg` 都是策略的输入；除联合运行外的 HTTP 执行都是视图见证；联合运行上“旧决定失效而独立授权成立”的执行没有构造；资源身份、响应归属与字段可信来源不在范围内。
+- **授权关系（SD-II-H）**：组件的责任 `Resp`、限制 `AllowK` 与委托 `Deleg` 都是策略的输入；除联合运行外的 HTTP 执行都是视图见证；累积与委托授权须与责任覆盖 `RespCover` 一起使用；恒等传输的联合运行上不存在保留 `R3int` 的决定失效，有语义改写的联合运行等 HF 的语义；资源身份、响应归属与字段可信来源不在范围内。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -122,7 +122,7 @@
 | R3 语义条款违反 → 检查输入保持 → 授权保证（SD-II-G） | 两步都不成立：`R3sem` 违反而 `DecPreserve` 成立（`SGSem.sem_not_needed`）；`DecPreserve` 违反而 `AuthOK` 成立（`SGSem.http_pct_kept`）。¬`R3dec_live` 在抽象执行上也不推出 ¬`AuthOK`（`SGSem.backed_nontrivial`，联合执行上开放）。条件性成立：`R3int`、固定身份守卫、守卫接受全部被授权对象、存在检查记录、对象是有效的被处理对象且有相应授权义务、差异在依赖集合内时，`DecPreserve` 违反推出 `AuthOK` 违反（`SGSem.pinned_auth_violation`）；`R3dec_live` 配合覆盖与守卫可靠推出 `AuthOK`（`SGSem.live_backed`、`SGSem.backed_auth`） | `theories/SGSem.v`、`evidence/sd-ii-g/` | 哪些 HTTP 对象需要身份保持、哪个组件的授权使最终处理合法、HTTP 可达性 |
 
 <!-- entry architecture-relations 7159 -->
-| 决定失效 → 授权失效，按授权关系（SD-II-H） | 独立授权下不成立（`SHAuth.backed_three`）；累积授权下限制完备时成立（`SHAuth.lost_cum_violation`）；委托授权下在没有委托时成立（`SHAuth.lost_del_violation`）；`R3dec_live` 推出按重新检查读的委托授权（`SHAuth.live_deleg`），`p_renews` 比逐对委托粗（`SHAuth.renews_coarser`） | `theories/SHAuth.v`、`evidence/sd-ii-h/` | 联合运行上的反例、逐对委托的模型、资源身份与响应归属 |
+| 决定失效 → 授权失效，按授权关系（SD-II-H） | 独立授权下不成立（`SHAuth.backed_three`）；累积授权下限制完备时成立（`SHAuth.lost_cum_violation`）；委托授权下在没有委托时成立（`SHAuth.lost_del_violation`）；`R3dec_live` 推出按重新检查读的委托授权（`SHAuth.live_deleg`），`p_renews` 比逐对委托粗（`SHAuth.renews_coarser`） | `theories/SHAuth.v`、`evidence/sd-ii-h/` | 有语义改写的联合运行、委托授权的语义可靠性、资源身份与响应归属 |
 
 <!-- entry guide-paths 8600 -->
 
@@ -137,4 +137,4 @@
 5. [`sd-ii-e-v1.md`](sd-ii-e-v1.md)：SD-II-E 报告。第 0 节回答“SD 1.0 违反能让人确信什么”，第 2 节是内容层面的独立保证，第 3 节是三种读法与 `ConsHonest` 下的条件性结论，第 5 节是命题 C，第 7 节是 SD250 裁决与 SD 1.0 的使用规则。定理从 `theories/SSOrigin.v` 的 `cons_sound` 读起，再读三个见证。
 6. [`sd-ii-f-v1.md`](sd-ii-f-v1.md)：SD-II-F 报告。第 0 节是命题 D 与 E 的回答，第 1 节是事件来源，第 3 节是消费与处理，第 4 节是有效授权。定理从 `theories/SFOrigin.v` 的 `hidden_not_origin`、`cons_origin` 读起，再读 `theories/SFAuth.v` 的 `auth_not_gated`。
 7. [`sd-ii-g-v1.md`](sd-ii-g-v1.md)：SD-II-G 报告（第二轮整改稿）。第 6 节是 SD275 的裁决，第 0 节是结论，第 1 节是 `DecPreserve` 与 `AuthOK`，第 3 节是情形 A/B/C 的对照，第 5 节是 HTTP 见证的可达性。定理从 `theories/SGSem.v` 的 `http_pct_kept`、`pinned_auth_violation`、`live_backed` 读起。
-8. [`sd-ii-h-v1.md`](sd-ii-h-v1.md)：SD-II-H 报告（首轮草稿）。第 0 节是结论，第 3 节是已有见证在三种授权关系下的对照表。定理从 `theories/SHAuth.v` 的 `backed_three`、`live_deleg`、`renews_coarser` 读起。
+8. [`sd-ii-h-v1.md`](sd-ii-h-v1.md)：SD-II-H 报告（首轮整改稿）。第 6 节是 SD285 的裁决，第 0 节是结论，第 3 节是已有见证在三种授权关系下的对照表。定理从 `theories/SHAuth.v` 的 `backed_three`、`live_deleg`、`renews_coarser` 读起。
