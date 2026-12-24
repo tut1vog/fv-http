@@ -1,6 +1,6 @@
 {
  "schema": "sd-ii-j-joint/1",
- "round": "SD-II-J 首轮整改稿（评审 e9d46c4）",
+ "round": "SD-II-J 闭合（复核 a29beaf，F65）",
  "date": "2026-12-24",
  "note": "联合候选 SH1 = R1o ∧ R3s ∧ R6c ∧ R7j ∧ Bind；见 docs/sd-ii-j-v1.md",
  "guarantees": [
@@ -163,7 +163,8 @@
  "violation_classes": {
   "representation": "执行表示不一致：¬BindRep 等，可能来自观察不完整，不登记为现实安全违反",
   "specification": "策略或检查规约不成立：¬Authorized（Framed）、Reads 不成立",
-  "execution": "执行中的安全保证失效：BindRep ∧ ¬BindObj（split_binding）、¬R3sem、检查记录不在视图上、¬R6c（sh1_unchecked）、¬R1o、¬R7j"
+  "execution": "执行中的安全保证失效：BindRep ∧ ¬BindObj 且有独立依据确认两层记录来自同一执行且观察忠实（split_binding 给出形态）、¬R3sem、检查记录不在视图上、¬R6c（sh1_unchecked）、¬R1o、¬R7j",
+  "object_mismatch": "BindRep ∧ ¬BindObj：两层记录的对象对应关系不一致；BindRep 只保证数目相符，不证明两份记录来自同一执行"
  },
  "modelling_conventions": [
   "hxe 把后端的每个读取都记为被处理（used），不区分读取与实际处理"
@@ -173,7 +174,14 @@
   "Bind": "必须保留",
   "four_without_bind": "不再作为完整联合安全候选",
   "sh1_h1": "HS 正式可复用结果，连同完整前提与适用域",
-  "freeze": "暂不冻结为 SD 2.0"
+  "freeze": "暂不冻结为 SD 2.0",
+  "positioning": {
+   "SD 1.0": "请求边界结构完整性基线",
+   "SH1 v0.1": "HTTP/1.1 联合安全规约候选，暂不升级为 SD 2.0",
+   "SD 2.0": "尚待历史研究评价的 HTTP Desync 安全定义",
+   "sh1_h1": "HS 可直接复用的受限执行域定理",
+   "sh1_unchecked": "区分一般安全义务违反与 Desync 的对照"
+  }
  },
  "next_stage": "SD-II-K：历史安全语义对应（SD306–SD315）"
 }

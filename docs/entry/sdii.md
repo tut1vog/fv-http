@@ -28,7 +28,7 @@
 - **HTTP 语义完整性 SD-II-I（SD286–SD295，闭合）：授权结果与检查义务，R6 候选 v0.1。** 检查义务 `SIChk.CheckDuty`（策略指定的强制检查在每个被处理对象的路上都执行过）独立于授权结果：授权结果成立而强制检查未执行（`SIChk.result_without_checks`），遗漏强制检查即违反义务（`SIChk.duty_violation`）。联合运行 `u0` 上只要求前端检查时义务成立、要求后端重复时不成立（`SIChk.u0_one_check`、`SIChk.u0_no_repeat`）。R6 候选 v0.1 `SIChk.R6c`（责任覆盖 ∧ 路径内检查义务 ∧ 委托授权）在 `u0` 上成立（`SIChk.u0_r6c`）。原 R6 的全局 `Gated` 在一般执行上只单向推出检查义务（`SIChk.gated_duty`），在联合运行上与前端强制的义务等价（`SIChk.hx_gated_duty`）。必经检查 `SIChk.ThroughDuty` 与路径内检查分离（`SIChk.duty_not_through`）；三项违反事实各自推出对应组成部分不成立（`SIChk.missing_duty`、`SIChk.noresp_cover`、`SIChk.unauth_del`）。见 [`sd-ii-i-v1.md`](sd-ii-i-v1.md)。
 
 <!-- entry results-main 1288 -->
-- **HTTP 语义完整性 SD-II-J（SD296–SD305，首轮整改稿）：HTTP/1.1 联合安全候选 v0.1。** 联合候选 `SJJoint.SH1` 把 R1（`SJJoint.R1o`）、R3（`SJJoint.R3s`）、R6（`SIChk.R6c`）、R7（`H1Joint.R7j`）放在同一对事件层与视图层执行上，并要求对象绑定 `SJJoint.Bind`。四项都成立、两层形状一致而对象不一致时，被授权的对象与被归属响应的请求不同（`SJJoint.split_binding`，抽象见证）；一般执行上绑定只约束序号、来源与处理状态，不约束内容。联合运行上绑定对每次运行成立（`SJJoint.h1_bind`），两端视图就是运行中的写出与读取（`SJJoint.h1_views`），归给请求的响应是后端对同一被处理视图的回答（`SJJoint.h1_resp_view`），`SH1` 只可能因 `R3int` 或 `R6c` 失效（`SJJoint.sh1_h1`，两组件、一跳、恒等传输、按次序回答的执行域）；`u0` 满足 `SH1`（`SJJoint.sh1_u0`）。见 [`sd-ii-j-v1.md`](sd-ii-j-v1.md)。
+- **HTTP 语义完整性 SD-II-J（SD296–SD305，闭合）：HTTP/1.1 联合安全候选 v0.1。** 联合候选 `SJJoint.SH1` 把 R1（`SJJoint.R1o`）、R3（`SJJoint.R3s`）、R6（`SIChk.R6c`）、R7（`H1Joint.R7j`）放在同一对事件层与视图层执行上，并要求对象绑定 `SJJoint.Bind`。四项都成立、两层形状一致而对象不一致时，被授权的对象与被归属响应的请求不同（`SJJoint.split_binding`，抽象见证）；一般执行上绑定只约束序号、来源与处理状态，不约束内容。联合运行上绑定对每次运行成立（`SJJoint.h1_bind`），两端视图就是运行中的写出与读取（`SJJoint.h1_views`），归给请求的响应是后端对同一被处理视图的回答（`SJJoint.h1_resp_view`），`SH1` 只可能因 `R3int` 或 `R6c` 失效（`SJJoint.sh1_h1`，两组件、一跳、恒等传输、按次序回答的执行域）；`u0` 满足 `SH1`（`SJJoint.sh1_u0`）。见 [`sd-ii-j-v1.md`](sd-ii-j-v1.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -58,7 +58,7 @@
 | HTTP 语义完整性 SD-II-I（SD286–SD295） | 闭合：检查义务 `CheckDuty` 与授权结果的分离；路径内与必经检查；违反事实；`Covered`、`Backed`、`AuthDelChk`、`AuthChk2` 的保证；来源良构；R6 候选 `R6c` 及其在联合运行上的正常对照 | `theories/SIChk.v`、[`sd-ii-i-v1.md`](sd-ii-i-v1.md)、`evidence/sd-ii-i/` |
 
 <!-- entry roadmap-done 2088 -->
-| HTTP 语义完整性 SD-II-J（SD296–SD305） | 首轮整改稿：联合候选 `SH1`（SD305 裁决为 v0.1）与对象绑定 `Bind`（表示一致与对象一致）；从被处理对象出发的保证；四项成立而对象不一致的见证；联合运行上的绑定、响应与被处理视图的对应；`u0` 上的成立性与违反 | `theories/SJJoint.v`、[`sd-ii-j-v1.md`](sd-ii-j-v1.md)、`evidence/sd-ii-j/` |
+| HTTP 语义完整性 SD-II-J（SD296–SD305） | 闭合：联合候选 `SH1`（SD305 裁决为 v0.1）与对象绑定 `Bind`（表示一致与对象一致）；从被处理对象出发的保证；四项成立而对象不一致的见证；联合运行上的绑定、响应与被处理视图的对应；`u0` 上的成立性与违反 | `theories/SJJoint.v`、[`sd-ii-j-v1.md`](sd-ii-j-v1.md)、`evidence/sd-ii-j/` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -163,4 +163,4 @@
 7. [`sd-ii-g-v1.md`](sd-ii-g-v1.md)：SD-II-G 报告（第二轮整改稿）。第 6 节是 SD275 的裁决，第 0 节是结论，第 1 节是 `DecPreserve` 与 `AuthOK`，第 3 节是情形 A/B/C 的对照，第 5 节是 HTTP 见证的可达性。定理从 `theories/SGSem.v` 的 `http_pct_kept`、`pinned_auth_violation`、`live_backed` 读起。
 8. [`sd-ii-h-v1.md`](sd-ii-h-v1.md)：SD-II-H 报告（首轮整改稿）。第 6 节是 SD285 的裁决，第 0 节是结论，第 3 节是已有见证在三种授权关系下的对照表。定理从 `theories/SHAuth.v` 的 `backed_three`、`live_deleg`、`renews_coarser` 读起。
 9. [`sd-ii-i-v1.md`](sd-ii-i-v1.md)：SD-II-I 报告（闭合稿）。第 6 节是 SD295 的裁决（R6 候选 v0.1），第 0 节是结论，第 3 节是 R6 各项违反的含义，第 4 节登记可复用引理 `SHAuth.h1_live`。定理从 `theories/SIChk.v` 的 `result_without_checks`、`u0_r6c` 读起。
-10. [`sd-ii-j-v1.md`](sd-ii-j-v1.md)：SD-II-J 报告（首轮整改稿）。第 6 节是 SD305 的裁决与 HS 接入，第 0 节是结论（第 6 条是 `sh1_h1` 的适用域），第 1 节是四项候选版本的选择，第 2 节是对象绑定 `Bind` 与 SD298–SD300 的审查，第 3 节是违反的含义，第 6 节是 HS 接入建议。定理从 `theories/SJJoint.v` 的 `split_binding`、`sh1_e2e`、`h1_bind` 读起。
+10. [`sd-ii-j-v1.md`](sd-ii-j-v1.md)：SD-II-J 报告（闭合稿）。第 6 节是 SD305 的裁决与 HS 接入，第 0 节是结论（第 6 条是 `sh1_h1` 的适用域），第 1 节是四项候选版本的选择，第 2 节是对象绑定 `Bind` 与 SD298–SD300 的审查，第 3 节是违反的含义，第 6 节是 HS 接入建议。定理从 `theories/SJJoint.v` 的 `split_binding`、`sh1_e2e`、`h1_bind` 读起。
