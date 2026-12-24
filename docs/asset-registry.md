@@ -30,7 +30,7 @@
 | `scripts/ar-delta.py`、`scripts/test_ar_delta.py` | 全局一致性、变更影响、可信状态比较与 PR 门禁及其回归测试，见 [`ar-iv.md`](ar-iv.md) | — |
 | `scripts/ar-final.py`、`scripts/ar-query.py`、`scripts/test_ar_final.py` | 四阶段联合审计与追溯、历史回放、证据边界、结论登记、接口兼容（`ar-final.py`），冻结的消费接口（`ar-query.py`）及其测试，见 [`ar-final.md`](ar-final.md)、[`ar-interface.md`](ar-interface.md)、[`ar-maintenance.md`](ar-maintenance.md) | — |
 
-`make check-ar` 运行各阶段的校验器与五组回归测试；它们只用 Python 标准库，不需要 Rocq。`scripts/pr-check.py` 的 `self-tests` 与 `records` 两组运行同样的命令，并用 `ar-ci.py check` 向 GitHub API 复核 CI 作业记录；`ar-collect.py --check` 用 Rocq 重新采集机器证据，与登记的证据文件比较。本地在输入没有改动时跳过它，每日、手动和发布的 CI 运行始终重新采集（见 [CI §8](ci.md#8-公理检查与证明项审计)）。
+`make check-ar` 运行各阶段的校验器与五组回归测试；它们只用 Python 标准库，不需要 Rocq。`scripts/pr-check.py` 的 `self-tests` 与 `records` 两组运行同样的命令，`records` 并用 `ar-ci.py check` 向 GitHub API 复核 CI 作业记录；`collect` 组的 `ar-collect.py --check` 用 Rocq 重新采集机器证据，与登记的证据文件比较。本地在输入没有改动时跳过它，每日、手动和发布的 CI 运行始终重新采集（见 [CI §8](ci.md#8-公理检查与证明项审计)）。
 
 ## 1. 单一事实来源原则
 

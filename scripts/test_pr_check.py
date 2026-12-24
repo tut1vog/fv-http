@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("pr_check", os.path.join(HERE, "pr-check.py"))
 P = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(P)
-REPORT = {"records"}                    # the groups with report commands only
+REPORT = {"records", "collect"}                    # the groups with report commands only
 EVENTS = ("", "pull_request", "push", "landing") + P.FULL_EVENTS
 
 
@@ -166,9 +166,12 @@ class Tests(unittest.TestCase):
             self.assertIsNone(re.search(r"^    (if|continue-on-error):", body, re.M), name)
             self.assertIn("ref: ${{ inputs.ref }}", body)
             m = re.search(r"^        group: \[(.*)\]", body, re.M)
-            groups += m.group(1).split(", ") if m else re.findall(r"scripts/pr-check\.py ([a-z0-9-]+) ", body)
+            groups += m.group(1).replace(",", " ").split() if m else re.findall(r"scripts/pr-check\.py ([a-z0-9-]+) ", body)
         self.assertEqual(sorted(groups), sorted(P.GROUPS))
 
+        with open(os.path.join(P.REPO, ".github/workflows/ci.yml")) as f:
+            on = re.search(r"^  pull_request:\n((?:    .*\n)+)", f.read(), re.M).group(1)
+        self.assertNotIn("branches", on)            # a pull request stacked on another one is checked too
         ci = jobs("ci.yml")
         self.assertEqual(re.findall(r"scripts/pr-check\.py (\S+)", ci["fast"]), ["static"])
         self.assertIn("uses: ./.github/workflows/checks.yml", ci["checks"])

@@ -128,8 +128,9 @@ jobs:
           path: ~/.cache/dune
           key: ${{ steps.dune.outputs.cache-primary-key }}
 
-  # The other groups of scripts/pr-check.py, one job each: it lists the
-  # commands (docs/ci.md §10, §11).  All commands of a group run.
+  # The other groups of scripts/pr-check.py, which lists the commands
+  # (docs/ci.md §10, §11).  Short groups share a job: a job takes a runner
+  # and over a minute to set up.  All commands run, whatever fails.
   audit:
     needs: build
     name: ${{ matrix.group }}
@@ -142,7 +143,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [static, axioms, lines-1, lines-2, vacuous, records]
+        group: [static axioms vacuous, lines-1 lines-2, records, collect]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -160,4 +161,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           base=$(scripts/check-base.sh "$EVENT" "$BASE")
-          python3 scripts/pr-check.py "$GROUP" --event "$EVENT" --base "$base"
+          python3 scripts/pr-check.py $GROUP --event "$EVENT" --base "$base"
