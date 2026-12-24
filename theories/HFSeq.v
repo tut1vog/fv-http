@@ -212,3 +212,73 @@ Proof.
     destruct (IH _ L r eq_refl) as (rs & m & z & K & F). exists (q :: rs), m, z. split; [|exact F].
     exact (Q_take _ _ _ _ _ _ _ _ _ _ Sp (conj eq_refl (kept_req _ _ _ Sp)) K).
 Qed.
+
+(** ** A sequence is single reads, one after another
+
+    The answer to the question how reading a connection relates to reading
+    one message: the [i]-th entry is one reading of the octets that are
+    left after the first [i] entries, exactly as if they were all there
+    were ([HFServerRead.ServerSays], or [HFIncr.feed_once] when they come
+    piece by piece); the first [i] entries are a sequence of their own that
+    ends there, so that what was read before is kept. *)
+Definition ReadAt (lim : limits) (lv : level) (y : bytes) (a : entry) : Prop :=
+  match a with Took q => exists r c, Req lenient_req y q r c | Refused st _ => RefusedAt lim lv y st end.
+
+Theorem sequence_split px lim lv x l m z i a : Sequence px lim lv x l m z -> nth_error l i = Some a ->
+  exists u y, x = u ++ y /\ Sequence px lim lv x (firstn i l) Reading y /\ ReadAt lim lv y a.
+Proof.
+  intros H. revert i. induction H as [x|x|x q r c l m z R G H IH|x q r c R|x st a0 r l m z F P H IH|x st a0 F|x st a0 F]; intros i N.
+  - destruct i; discriminate N.
+  - destruct i; discriminate N.
+  - destruct i as [|i].
+    + injection N as <-. exists [], x. split; [reflexivity|]. split; [apply Q_here|]. exists r, c. exact R.
+    + destruct (IH i N) as (u & y & E & K & A). destruct (proj1 (req_octets _ _ _ _ _) R) as (u0 & -> & _). exists (u0 ++ u), y.
+      split; [rewrite E, app_assoc; reflexivity|]. split; [|exact A]. cbn [firstn]. exact (Q_take _ _ _ _ _ _ _ _ _ _ R G K).
+  - destruct i as [|[|i]]; try discriminate N. injection N as <-. exists [], x. split; [reflexivity|]. split; [apply Q_here|]. exists r, c. exact R.
+  - destruct i as [|i].
+    + injection N as <-. exists [], x. split; [reflexivity|]. split; [apply Q_here|exact F].
+    + destruct (IH i N) as (u & y & E & K & A). destruct (passed_cut _ _ P) as (u0 & -> & _). exists (u0 ++ u), y.
+      split; [rewrite E, app_assoc; reflexivity|]. split; [|exact A]. cbn [firstn]. exact (Q_pass _ _ _ _ _ _ _ _ _ _ F P K).
+  - destruct i as [|[|i]]; try discriminate N. injection N as <-. exists [], x. split; [reflexivity|]. split; [apply Q_here|exact F].
+  - destruct i as [|[|i]]; try discriminate N. injection N as <-. exists [], x. split; [reflexivity|]. split; [apply Q_here|exact F].
+Qed.
+
+(** A request taken in the sequence is what any server says of the octets
+    left there, whatever the connection's state. *)
+Corollary sequence_says px lim lv x l m z i q e : Sequence px lim lv x l m z -> nth_error l i = Some (Took q) ->
+  exists u y r c, x = u ++ y /\ Sequence px lim lv x (firstn i l) Reading y /\ ServerSays lim lv e y (SRead q r c).
+Proof.
+  intros H N. destruct (sequence_split _ _ _ _ _ _ _ _ _ H N) as (u & y & E & K & (r & c & R)). exists u, y, r, c. split; [exact E|]. split; [exact K|]. apply SS_read. exact R.
+Qed.
+
+Lemma read_head px lim lv x a l m z : Sequence px lim lv x (a :: l) m z -> ReadAt lim lv x a.
+Proof. intros H. apply sequence_uncons in H. destruct a as [q|st a]; [destruct H as (r & c & R & _); exists r, c; exact R|exact (proj1 H)]. Qed.
+
+(** And on the octets of a client, the first [i] entries end exactly where
+    the client's first [i] requests end. *)
+Theorem sequence_texts px lim lv x l m z qs v b i a : Sequence px lim lv x l m z -> Texts qs v -> v = x ++ b -> nth_error l i = Some a ->
+  exists u y, x = u ++ y /\ Texts (firstn i qs) u /\ Sequence px lim lv x (firstn i l) Reading y /\ ReadAt lim lv y a.
+Proof.
+  intros H T. revert x l m z b i H. induction T as [|q u0 c qs v U T IH]; intros x l m z b i H E N.
+  - symmetry in E. apply app_eq_nil in E as [-> _]. destruct l as [|a0 l]; [destruct i; discriminate N|]. destruct i as [|i].
+    { injection N as ->. exists [], []. split; [reflexivity|]. split; [constructor|]. split; [apply Q_here|exact (read_head _ _ _ _ _ _ _ _ H)]. }
+    exfalso. apply sequence_uncons in H. destruct a0 as [q|st a0].
+    + destruct H as (r & c & R & _). apply req_octets in R as (u & Eu & Nu & _). symmetry in Eu. apply app_eq_nil in Eu as [-> _]. contradiction.
+    + destruct H as (_ & [->|(r & P & _)]); [destruct i as [|[|i]]; discriminate N|]. destruct (passed_cut _ _ P) as (u & Eu & Nu & _). symmetry in Eu. apply app_eq_nil in Eu as [-> _]. contradiction.
+  - pose proof (proj2 U v) as R0. cbv beta in R0. rewrite E in R0.
+    destruct l as [|a0 l]; [destruct i; discriminate N|]. pose proof H as H0. apply sequence_uncons in H. destruct i as [|i].
+    + injection N as ->. exists [], x. split; [reflexivity|]. split; [constructor|]. split; [apply Q_here|exact (read_head _ _ _ _ _ _ _ _ H0)].
+    + cbn [nth_error firstn] in N |- *.
+      assert (K : exists r ux, x = ux ++ r /\ v = r ++ b /\ (l <> [] -> Sequence px lim lv r l m z) /\ forall l' y, Sequence px lim lv r l' Reading y -> Sequence px lim lv x (a0 :: l') Reading y).
+      { destruct a0 as [q0|st a0].
+        - destruct H as (r & c' & R & G & K). exists r. destruct (proj1 (req_octets _ _ _ _ _) R) as (ux & Ex & _). exists ux. split; [exact Ex|].
+          split; [exact (proj1 (req_one_cut _ _ _ _ _ _ _ _ _ R0 (req_more _ _ _ _ _ b R)))|]. split; [intros Nl; destruct K as [K|K]; [contradiction|exact K]|].
+          intros l' y K'. destruct l as [|? ?]; [destruct i; discriminate N|]. exact (Q_take _ _ _ _ _ _ _ _ _ _ R (G ltac:(discriminate)) K').
+        - destruct H as (F & K). destruct K as [->|(r & P & K)]; [destruct i; discriminate N|]. exists r. destruct (passed_cut _ _ P) as (ux & Ex & _). exists ux. split; [exact Ex|].
+          split; [symmetry; exact (passed_end strict _ _ _ _ _ eq_refl R0 (passed_more _ _ b P))|]. split; [intros _; exact K|].
+          intros l' y K'. exact (Q_pass _ _ _ _ _ _ _ _ _ _ F P K'). }
+      destruct K as (r & ux & Ex & Ev & K & Mk). assert (Nl : l <> []) by (intros ->; destruct i; discriminate N).
+      destruct (IH r l m z b i (K Nl) Ev N) as (u & y & Er & Tu & Ky & A). exists (ux ++ u), y. split; [rewrite Ex, Er, app_assoc; reflexivity|].
+      assert (Eu : u0 = ux) by (rewrite Ex, Ev in E; rewrite !app_assoc in E; exact (app_inv_tail _ _ _ (app_inv_tail _ _ _ E))).
+      subst ux. split; [exact (X_cons _ _ _ _ _ U Tu)|]. split; [exact (Mk _ _ Ky)|exact A].
+Qed.

@@ -60,7 +60,7 @@ Qed.
 Definition ok_chunked : list bytes := [B "HTTP/1.1 200 OK"; B "Transfer-Encoding: chunked"; []].
 Definition ok_head : shead := (1, 200, B "OK", [(B "Transfer-Encoding", B "chunked")]).
 Example stream_response q u d : 1 <= snd (req_version q) -> tunnel (req_method q) 200 = false -> no_body (req_method q) 200 = false -> Chunks u d ->
-  RspFraming Should q 200 (snd ok_head) /\ RspSent (req_method q) ok_head (lines ok_chunked ++ u) d.
+  RspFraming Should false q 200 (snd ok_head) /\ RspSent (req_method q) ok_head (lines ok_chunked ++ u) d.
 Proof.
   intros V T N C. assert (K : rsp_kind (req_method q) 200 (snd ok_head) = KChunks) by (unfold rsp_kind; rewrite T, N; vm_compute; reflexivity). split.
   - constructor; try (intros _; vm_compute; reflexivity); [|auto|vm_compute; lia|intros _ _; rewrite K; discriminate].
@@ -179,3 +179,25 @@ Proof.
     { left. exists (B "FOO"), (B "/"), 1, [], []. split; [apply (head_loop_sound strict 100); vm_compute; reflexivity|]. split; [vm_compute; reflexivity|left; vm_compute; reflexivity]. }
     discriminate (no_limit_400 _ _ _ _ _ O (fun st u z _ _ L => L) H).
 Qed.
+
+(** ** Why the connection ended (HF-F65)
+
+    The same cut-off request, for each cause.  Only a timeout is answered
+    with 408; a close by the peer, a fault and giving up read alike. *)
+Example cut_by_cause lv :
+  Judged no_limits lv HPeer cut_get (SRefuse (Some 400)) /\ Judged no_limits lv HFault cut_get (SRefuse (Some 400)) /\
+  Judged no_limits lv HAbandon cut_get (SRefuse (Some 400)) /\ Judged no_limits lv HTimeout cut_get (SRefuse (Some 408)) /\
+  ~ Judged no_limits lv HPeer cut_get (SRefuse (Some 408)) /\ ~ Judged no_limits lv HFault cut_get (SRefuse (Some 408)) /\
+  ~ Judged no_limits lv HAbandon cut_get (SRefuse (Some 408)).
+Proof.
+  destruct (cut_get_ended lv) as (A & B & _).
+  assert (P : Judged no_limits lv HPeer cut_get (SRefuse (Some 400))) by (apply says_judged; [apply says_lost; exact A|discriminate]).
+  split; [exact P|]. split; [apply says_judged; [exact A|discriminate]|]. split; [apply says_judged; [exact A|discriminate]|].
+  split; [exact (timeout_judged _ _ ELost _ _ ltac:(discriminate) B)|]. split; [|split]; intros J; pose proof (judged_408 _ _ _ _ J) as X; discriminate X.
+Qed.
+(** The client: a response delimited by the close is whole only when the
+    peer closed. *)
+Example by_close_by_cause ro :
+  client_says ro (ending_of HPeer) (B "GET") by_close = CRead (mkResponse (1, 1) 200 (B "OK") [] (B "ab") []) [] CClose /\
+  client_says ro (ending_of HFault) (B "GET") by_close = CIncomplete /\ client_says ro (ending_of HAbandon) (B "GET") by_close = CIncomplete.
+Proof. destruct (three_ends ro) as (_ & A & B & _). auto. Qed.
