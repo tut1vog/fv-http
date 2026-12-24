@@ -94,7 +94,7 @@
 | `JDProfile.exact_excludes`、`JDProfile.exact_sd_cross`、`JDProfile.exact_sd_not_end` | `Exact` 排除合法执行；其子域上 SD 对 Q-CROSS 端到端正确，对 Q-END 不正确 | Profile v3 连接观察 |
 
 <!-- entry roadmap-coverage 2592 -->
-| TD-Σ-L2-C1 的第一轮独立评价（TDL2-54 至 TDL2-58） | 完成：C1 冻结后从 183 个 CWE-444 漏洞（OSV）中抽 40 个，范围内 26 个。I/N = 0/26（95% 区间 0–0.132），M/I 没有定义，M/N = 0/26；U10 有争议，算作完整实例化时 I/N = 1/26。不能确定的主要原因是 CATALOGUE 17 个（目录表达不了读方偏差 15 个、点名的写方没有模型 2 个），MATERIAL 8 个。TD 与 JD/EB 先交换散列再各自实例化，结果 25/26 一致。人员不独立，不是 EB-III | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) 第 9 节 |
+| TD-Σ-L2-C1 的第一轮独立评价（TDL2-54 至 TDL2-58） | 完成：C1 冻结后从 183 个 CWE-444 漏洞（OSV）中抽 40 个，范围内 26 个。I/N = 0/26（95% 区间 0–0.132），M/I 没有定义，M/N = 0/26；U10 有争议，算作完整实例化时 I/N = 1/26，但它的对应是 PARTIAL，M/N 的可达上界仍是 0/26。不能确定的主要原因是 CATALOGUE 17 个（目录表达不了读方偏差 15 个、点名的写方没有模型 2 个），MATERIAL 8 个。TD 与 JD/EB 先交换散列再各自实例化，结果 25/26 一致。人员不独立，不是 EB-III | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) 第 9 节 |
 
 <!-- entry guide-paths 8151 -->
 5. [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md)：TD-Σ-L2-C1 的第一轮独立评价。开头是结论，第 9 节是结果、裁决与原因；第 2 节是评价单位与分母，第 5 节说明这一轮能说明什么。
