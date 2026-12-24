@@ -38,7 +38,7 @@ Qed.
 Ltac one := intros ? ?; eapply alts_len; [|eassumption|discriminate]; repeat constructor; intros ?; apply range_len.
 Lemma qdtext_len u : matches qdtext u -> length u = 1.
 Proof. revert u. unfold qdtext. one. Qed.
-Lemma pair_len u : matches pair_char u -> length u = 1.
+Lemma escaped_len u : matches pair_char u -> length u = 1.
 Proof. revert u. unfold pair_char. one. Qed.
 
 Theorem quoted_iff w : matches quoted_string w <-> exists s, Quoted s w.
@@ -50,7 +50,7 @@ Proof.
       injection ER as ->. destruct (IH eq_refl) as (s & S). inversion U; subst.
       - destruct (one_byte qdtext u eq_refl qdtext_len ltac:(assumption)) as (b & -> & B). exists (b :: s). apply Q_char; assumption.
       - match goal with QP : matches quoted_pair _ |- _ => apply seq_matches in QP; destruct QP as (x & y & -> & QX & Y) end. apply char_matches in QX. subst x.
-        destruct (one_byte pair_char y eq_refl pair_len Y) as (b & -> & B). exists (b :: s). apply Q_pair; assumption. }
+        destruct (one_byte pair_char y eq_refl escaped_len Y) as (b & -> & B). exists (b :: s). apply Q_pair; assumption. }
     destruct H as (s & S). exists s, t. auto.
   - intros (s & t & Q & ->). change (DQ :: t ++ [DQ]) with ([DQ] ++ t ++ [DQ]). apply MSeq; [apply char_matches; reflexivity|]. apply MSeq; [|apply char_matches; reflexivity].
     induction Q as [|b s w B _ IH|b s w B _ IH]; [apply MStarNil| |].
