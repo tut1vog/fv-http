@@ -181,7 +181,7 @@ class T(unittest.TestCase):
         self.expect("is not declared")
 
     def test_unregistered_pending_module(self):
-        self.edit("evidence/sd-ii/coverage.json", lambda x: x["pending"].pop("#616"))
+        self.edit("evidence/sd-ii/coverage.json", lambda x: x["pending"].pop("#619"))
         self.expect("not registered under pending")
 
     def test_control_status(self):
