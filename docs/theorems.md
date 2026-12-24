@@ -3270,6 +3270,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LifeWit.handed_not_read`、`LifeWit.stream_before_body`、`LifeWit.complete_no_stream`、`LifeWit.refused_buffer` | 上述事件确实会分开 | 模型内的见证 |
 | `LifeWit.ngx_committed`、`LifeWit.hap_committed` | 客户端定理的前提同时成立 | 同上；HAProxy 的头部阶段取参考模型 |
 
+## 具体实现验证 IV-VI-C（IV201–IV210）
+
+见 [`iv-vi-c.md`](iv-vi-c.md)。文件在 `implementations/lifecycle/`。不修改任何冻结定义，不添加步骤。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxReuse.keep_handed`、`NgxReuse.keep_ends` | 决定保持连接的请求都交给过处理程序；它结束时不一定被接受 | 无 |
+| `NgxReuse.reuse_input`、`NgxReuse.two_runs` | 第二个请求的输入是连接的字节去掉第一个请求；两个都是单请求的运行 | `Reuse`（没有证明） |
+| `HapReuse.next_input`、`HapReuse.next_input_quiet` | HAProxy 的同一结论，前者写明改写范围 | `IncOk` 与撤销条件；第二次运行从剩下的缓冲区开始 |
+| `ConnHS.own_writes`、`ConnHS.two_sources` | 每个提交区间恰好是一次写入时 `ProcOrigin` 成立；两次提交的来源不同 | 写入不为空 |
+| `ConnHS.reuse_silent` | 复用在 HS 中没有动作 | `Reuse`；映射的结果 |
+| `ConnHS.ngx_two` | 两个请求的内容、消费位置、两次提交与 `ProcOrigin` | `Reuse`、`Calls`；`ser_ok`；输入短于约 2^63 字节 |
+| `ConnHS.hap_two`、`ConnHS.hap_two_stream` | HAProxy 的对应结论；后者由总输入推出第二次输入的内容 | `HReuse`、`HeadRead`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding；两个请求都完整收到 |
+| `ConnWit.two_requests`、`ConnWit.kept_unfinished` | 前提同时成立的两个请求；决定保持但没有下一个请求的运行 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
+
 ## HTTP 标准安全性 HS-IV-A（HS81–HS90）
 
 见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md)。
