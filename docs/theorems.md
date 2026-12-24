@@ -3307,7 +3307,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | --- | --- | --- |
 | `CreateRun.create_request_init`、`CreateRun.init_model` | `ngx_http_create_request` 返回 `NULL`，或返回一个字段为 `SpecRequestInit.new_request` 的请求 | `InitRun.Unit`、`ReqMem.Alloc`、`CreateRun.Entry`；固定的版本、配置与 ABI；调用已返回 |
 | `InitWit.wit_run`、`InitWit.init_run_exact` | 确有一次执行返回请求；在这个程序上记录恰好是 `new_request` | 模型分配器 |
-| `ClightExec.run_returns` | 解释器算出的执行是 CompCert 语义中的执行 | 没有循环与内存中的局部变量 |
+| `ClightExec.run_returns` | 解释器算出的执行是 CompCert 语义中的执行 | 没有 `switch`、`goto` 与内存中的局部变量 |
 | `Verif_process_line_new.line_inv_new` | 新请求在任意偏移满足请求行循环的不变式 | `LineInit`；缓冲区、连接与事件的条件 |
 | `NgxInit.init_fresh`、`NgxInit.reuse_init` | 初始字段满足 `Fresh`；由此得到 `ReuseIn` | `InitRep`、`IR_model`；剩余字节的交接、正常完成与保持连接仍是前提 |
 | `NgxInit.two_init`、`ConnHS.ngx_two_init` | 两个请求的结论，字段来自 C 函数 | 同上；后者另需 `Calls`、`ser_ok`、`Short` |
@@ -3325,6 +3325,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSProto.hs_proto_nonvacuous` | 两跳、每跳两条请求、全部读入后提交两次的执行在域内且无走私 | 具体实例 |
 | `HSProto.be_half_not_boundary` | 每五字节切一刀的分帧函数违反分帧义务 | 具体实例 |
 | `HSProto.cs_half_reach`、`HSProto.proto_model_permits_violation` | 同一执行模型里，违反分帧义务的分帧函数可达一个观察不满足 `HopSI` 的状态：模型本身不预设结论 | 具体实例 |
+
+## 具体实现验证 IV-VI-D3（IV231–IV240）
+
+见 [`iv-vi-d3.md`](iv-vi-d3.md)。C 证明在 `implementations/nginx/proofs/ngx_http_create_request-proof/`，接回两个请求的部分在 `implementations/lifecycle/NgxHand.v`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Handoff.keep_handoff` | `ngx_http_set_keepalive` 返回时，连接已关闭，或下一次解析读到恰好没有消费的字节与 `new_request` 的字段 | `InitRun.Unit`、`ReqMem.Alloc`、`KeepRun.Callees`、`Handoff.KeepEntry`；固定的版本、配置与 ABI；调用已返回 |
+| `Handoff.hand_model` | 同一结论写成记录 `SpecHandoff.handed` | 已在 `HandRun` 中 |
+| `KeepRun.pick_own`、`KeepRun.pick_large` | 普通缓冲区与大缓冲区路径都让新请求找到同一个缓冲区 | 各自的入口条件 |
+| `CreateRun.create_runs` | `ngx_http_create_request` 返回的请求以选定的缓冲区为 `header_in`，调用者的其他区域不变 | `Unit`、`Alloc`、`Entry`、`Src` |
+| `HandWit.hand_paths`、`HandWit.hand_run` | 两条路径各有一次执行，连接保持打开 | 模型分配器与空的外部函数 |
+| `NgxHand.hand_reuse`、`NgxHand.hand_whole` | 由交接得到 `ReuseInit`；前面的字节是同一个缓冲区中已消费的部分 | `HR_model`、`HandInit`（含 `Left`） |
+| `NgxHand.two_hand`、`ConnHS.ngx_two_hand` | 两个请求的结论，初始字段与剩余字节都来自 C 函数 | `IR_model`、`HR_model`、`TwoHand`；后者另需 `Calls`、`ser_ok`、`Short` |
 
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
