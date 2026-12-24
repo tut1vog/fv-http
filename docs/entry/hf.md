@@ -451,6 +451,9 @@
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `HFMulti.conn_responses` | 客户端读出的每条响应都是服务器为同一位置的请求写出的；已得到最终响应的请求，读出的一组就是写出的整组 | `Steady`、`Framings` |
+| `HFMulti.conn_exchange` | 每个完成的交换在两个方向上分解：服务器的读取是剩余字节上的单次读取，写出的组就是客户端读出的组 | `Steady`、`Framings` |
+| `HFMulti.completed_kept` | 之后的任何步骤（关闭、输入结束、协议切换）都不改变已完成的交换 | 无 |
+| `HFMulti.received_decided`、`HFMulti.received_written`、`HFMulti.decided_unwritten` | 响应的已决定、已写出与已收到分开：`s_done` 计的是选定的组，不是完成的交换 | `Steady`、`Framings`；写出要求客户端仍在读取 |
 | `HFMulti.server_step`、`HFMulti.client_step` | 两端的每一步都保持未读字节与已写响应的对应 | 同上 |
 | `HFPipe.serial_may`、`HFPipe.safe_may`、`HFPipe.unsafe_alone` | 串行处理总是允许；安全方法可以任意次序；不安全的方法单独处理 | 无 |
 | `HFPipe.serial_pace`、`HFPipe.retried_second`、`HFPipe.no_pipe_after_unsafe` | 不用流水线总是允许；重试的新连接上第二个请求等第一个的最终响应；SHOULD 级不在不幂等的请求之后继续发送 | 后两项：是否为重试、能否恢复是外部事实 |

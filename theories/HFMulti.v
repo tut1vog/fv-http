@@ -453,3 +453,53 @@ Proof.
   intros R _. destruct (completed_kept _ _ _ _ R) as ((t & E) & _). rewrite E. destruct (nth_error (s_log (snd b)) i) eqn:N; [left|right; reflexivity].
   rewrite nth_error_app1; [exact N|]. apply nth_error_Some. congruence.
 Qed.
+
+(** ** Decided, begun, written, received
+
+    Four stages of the response to the [i]-th entry, which the review asks
+    to keep apart.  [s_done] counts the groups the server has decided on
+    ([W_answer], [W_switch] count a group when they put its text in
+    [s_left]); it is not the number of completed exchanges, which is the
+    client's [c_owner].
+
+    - decided: [i < s_done s];
+    - begun: decided, and some of its text is out ([s_out]);
+    - written: decided, and all of its text is out.  A server decides on
+      the next group only when [s_left] is empty, so every decided group
+      but the last is written;
+    - received: the client has read its final response, [i < c_owner k]. *)
+Definition Decided (s : sconn) (i : nat) : Prop := i < s_done s.
+Definition Written (s : sconn) (i : nat) : Prop := S i < s_done s \/ (S i = s_done s /\ s_left s = []).
+Definition Begun (s : sconn) (i : nat) : Prop :=
+  Written s i \/ (S i = s_done s /\ exists a ws w h v, nth_error (s_log s) i = Some a /\ nth_error (s_said s) i = Some ws /\
+    Replied a ws w h /\ w = v ++ s_left s /\ v <> []).
+Lemma written_begun s i : Written s i -> Begun s i.
+Proof. left. assumption. Qed.
+Lemma begun_decided s i : Begun s i -> Decided s i.
+Proof. unfold Decided. intros [[L|[L _]]|[L _]]; lia. Qed.
+Lemma said_done c s : SRun c sfresh s -> length (s_said s) = s_done s.
+Proof.
+  intros R. pose proof (run_inv _ _ _ (fresh_inv c) R) as I. destruct (si_said _ _ I) as (k & P & _).
+  rewrite (replies_length _ _ _ _ P), length_firstn. pose proof (si_done _ _ I). lia.
+Qed.
+Theorem received_decided c d k s i : Steady c d (k, s) -> Framings k s -> i < c_owner k -> Decided s i.
+Proof.
+  intros Sy F L. destruct (proj2 (conn_responses _ _ _ _ Sy F) i L) as (ws & W & _). unfold Decided.
+  rewrite <- (said_done _ _ (proj1 (proj2 (conn_ends _ _ _ _ (steady_run _ _ _ Sy))))). apply nth_error_Some. congruence.
+Qed.
+(** What the client has received the server has written, while the client
+    still reads: the client reads only octets that are out. *)
+Theorem received_written c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k -> Written s i.
+Proof.
+  intros Sy F Rk L. pose proof (steady_run _ _ _ Sy) as R. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _ & (b & B)).
+  destruct (steady_minv _ _ _ Sy F) as [_ M]. destruct (M Rk) as (consumed & T & Ca & O & A). cbn [fst snd] in Ca, O, A. unfold Ahead in A.
+  pose proof (received_decided _ _ _ _ _ Sy F L) as Dc. unfold Decided in Dc. unfold Written.
+  destruct (Nat.lt_ge_cases (S i) (s_done s)) as [Lt|Ge]; [left; exact Lt|right]. split; [lia|].
+  destruct A as [(E & -> & _)|(Lt & _)]; [|lia].
+  rewrite app_nil_r in O. rewrite B, Ca, <- !app_assoc in O. apply (f_equal (@length byte)) in O. rewrite !length_app in O.
+  destruct (s_left s); [reflexivity|cbn in O; lia].
+Qed.
+(** Decided is not written: just after [W_answer] the whole text of the
+    group is still in [s_left]. *)
+Lemma decided_unwritten s i : S i = s_done s -> s_left s <> [] -> Decided s i /\ ~ Written s i.
+Proof. unfold Decided, Written. intros E N. split; [lia|]. intros [L|[_ L]]; [lia|exact (N L)]. Qed.

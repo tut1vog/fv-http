@@ -18,7 +18,7 @@ Definition inner : bytes := lines [B "HTTP/1.1 200 OK"; B "Content-Length: 0"; [
 Definition blind : bytes := lines [B "HTTP/1.1 414 URI Too Long"; B "Content-Length: 38"; []] ++ inner.
 Example blind_lengths : length inner = 38.
 Proof. vm_compute. reflexivity. Qed.
-Example blind_head ro :
+Lemma blind_head ro :
   client_says ro EOpen (B "HEAD") blind = CRead (mkResponse (1, 1) 414 (B "URI Too Long") [(B "Content-Length", B "38")] [] []) inner CKeep /\
   client_says ro EOpen (B "GET") inner = CRead (mkResponse (1, 1) 200 (B "OK") [(B "Content-Length", B "0")] [] []) [] CKeep.
 Proof. split; vm_compute; reflexivity. Qed.
@@ -28,7 +28,7 @@ Proof. vm_compute. reflexivity. Qed.
 (** With "close", as the SHOULD of §9.6 asks of a server that stops, the
     client stops too and reads nothing more. *)
 Definition blind_close : bytes := lines [B "HTTP/1.1 414 URI Too Long"; B "Content-Length: 38"; B "Connection: close"; []] ++ inner.
-Example blind_close_stops ro r x' c : client_says ro EOpen (B "HEAD") blind_close = CRead r x' c -> c = CClose.
+Lemma blind_close_stops ro r x' c : client_says ro EOpen (B "HEAD") blind_close = CRead r x' c -> c = CClose.
 Proof. vm_compute. intros H. injection H as _ _ <-. reflexivity. Qed.
 
 (** ** Processing in parallel (item 104) *)

@@ -2,7 +2,7 @@
 
 HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。本阶段属于里程碑 HF-M1-H1，接在 [`hf-iii-c-v1.md`](hf-iii-c-v1.md) 之后，对应 RFC 9112 §9.3.1、§9.3.2 与 §9.2：一条连接上有多个请求时，每条响应属于哪个请求，客户端与服务器在流水线中各自可以做什么。
 
-新增三个 Rocq 文件，共 65 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2025 -->共 2025 条，全部不含公理。
+新增三个 Rocq 文件，共 79 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2068 -->共 2068 条，全部不含公理。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ HF130 是本报告与入口文档。任务与结论的对应：
 | HF122 | 客户端读取位置与服务器写出位置对应 | `MInv`、`Ahead`、`Later`，`server_step`、`client_step` |
 | HF123 | 中间响应与最终响应的归属 | `got_add`、`conn_responses` 的第一部分 |
 | HF124 | 客户端第 i 组等于服务器第 i 组 | `conn_responses` |
-| HF125 | 与 `conn_split` 组合为两个方向上的逐交换分解 | `conn_exchange` |
+| HF125 | 与 `conn_split` 组合为两个方向上的逐交换分解 | `conn_exchange`；响应的四个阶段 `Decided`、`Begun`、`Written`、`received_written` |
 | HF126 | 流水线并行处理的条件与响应次序 | `MayProcess`、`serial_may`、`safe_may`、`unsafe_alone` |
 | HF127 | 不幂等请求的流水线限制 | `Pace`、`no_pipe_after_unsafe`、`retried_second` |
 | HF128 | 连接失败后未回答的请求与重试 | `RetryPlan`、`retry_none`、`retry_post` |
@@ -35,8 +35,9 @@ HF130 是本报告与入口文档。任务与结论的对应：
 5. **客户端的发送节奏。** 为重试失败连接上未回答的请求而新开的连接上，第二个请求要等第一个的最终响应（MUST NOT，`retried_second`）；在 SHOULD 级，用户代理在一个方法不幂等的请求得到最终响应之前不继续发送，除非它能发现并恢复部分失败（`no_pipe_after_unsafe`）。不使用流水线总是满足这些规则（`serial_pace`），满足规则的运行仍是 HF-III-C 的客户端运行（`prun_krun`），所以 HF-III-C 与本阶段的全部结论适用。
 6. **每个完成的交换在两个方向上分解（HF125）。** 客户端已经读到第 i 个请求的最终响应时：服务器为第 i 项读取的，是客户端前 i 个请求之后剩余字节上的一次单独读取；接受时读到的就是客户端发送的第 i 个请求；服务器为这一项写出第 i 组响应；客户端为第 i 个请求读出的恰好是这一组（`conn_exchange`）。没有完成的交换保持为前缀，`conn_responses` 只说已经读出的响应都是写出过的。
 7. **已完成的部分不被之后的步骤改变（HF129）。** 之后的任何步骤，包括任何一端关闭、输入结束、协议切换，都只在记录、写出的响应组和发送的请求后面追加；客户端的当前请求位置只增不减，已完成请求读出的响应组不变（`completed_kept`）。所以某一时刻的 `conn_exchange` 在之后每一时刻仍然成立。
-8. **继承 HF-Q59 的区分。** 在决定关闭之前读取后面的请求是允许的（`W_take` 与 `W_answer` 独立）；是否已经开始处理它们交给应用与流水线语义（`Schedule`、`MayProcess`）；发出 `close` 之后不再处理新请求（`HFServerConn.close_said_closes`）。`Took` 只表示读取完成，不表示应用已经提交；没有响应也不表示应用没有执行，因此 `RetryPlan` 对不幂等的请求另有条件（`retry_post`）。
-9. **重试。** 连接在收到全部响应之前关闭时，未回答的请求恰好是仍在等待的请求（`HFClientConn.client_waits`）。客户端只重试这些请求中允许自动重试的（RFC 9110 §9.2.2，`HFClient.MayRetry`），在 SHOULD 级重试其中每一个（`RetryPlan`）；方法为 POST 的请求只有在客户端知道其语义幂等或它从未被应用时才能重试（`retry_post`）。
+8. **响应的四个阶段分开表示。** 已决定（`Decided`：`i < s_done`）、已开始写出（`Begun`）、已完整写出（`Written`）、客户端已完整收到（`i < c_owner`）。`s_done` 是已经选定的响应组数，不是完成的交换数：`W_answer` 把整组文本放进 `s_left` 时就计数，此时一个字节也没有写出（`decided_unwritten`）。服务器只在 `s_left` 为空时选定下一组，所以除最后一组外，选定的组都已写完。客户端收到的组一定已经选定（`received_decided`）；客户端仍在读取时，收到的组一定已经完整写出（`received_written`）。
+9. **继承 HF-Q59 的区分。** 在决定关闭之前读取后面的请求是允许的（`W_take` 与 `W_answer` 独立）；是否已经开始处理它们交给应用与流水线语义（`Schedule`、`MayProcess`）；发出 `close` 之后不再处理新请求（`HFServerConn.close_said_closes`）。`Took` 只表示读取完成，不表示应用已经提交；没有响应也不表示应用没有执行，因此 `RetryPlan` 对不幂等的请求另有条件（`retry_post`）。
+10. **重试。** 连接在收到全部响应之前关闭时，未回答的请求恰好是仍在等待的请求（`HFClientConn.client_waits`）。客户端只重试这些请求中允许自动重试的（RFC 9110 §9.2.2，`HFClient.MayRetry`），在 SHOULD 级重试其中每一个（`RetryPlan`）；方法为 POST 的请求只有在客户端知道其语义幂等或它从未被应用时才能重试（`retry_post`）。
 
 关系对 RFC 文字的忠实性不是定理，依据是第 6 节的追溯与评审。
 
@@ -95,6 +96,7 @@ HF130 是本报告与入口文档。任务与结论的对应：
 
 - `Steady` 排除了空闲连接上的 408。客户端此时没有等待中的请求，按 §9.2 这些字节不能作为响应（`HFClientConn.unasked_not_read`）；但如果客户端在 408 到达之后、读取它之前开始发送请求，按位置关联会把 408 算作新请求的响应。RFC 没有给出客户端区分两者的手段；本阶段没有证明这种情形下的结论，列为 HF-Q63。
 - `Framings` 是前提，不是定理，原因见第 3 节。
+- `received_written` 要求客户端仍在读取（`reads`）。客户端关闭之后，不变式不再描述它读过的字节，这时只有 `received_decided`。
 - 并行处理只描述次序约束；安全方法并行处理得到与串行相同的结果，依据是 `HFTurn.turn_safe` 的「只有副作用」，没有证明两个交错的处理等价于某个串行次序。
 - 重试的条件 `MayRetry` 与「连接在服务器最后一条完整响应中没有明确关闭」（`ServerClosed`）是分开给出的；新连接是否为重试而开（`retried`）是外部事实。
 - 中间组件的流水线（条目 108、109）归 HF-III-F。
