@@ -44,7 +44,7 @@ HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-B 覆�
 
 **扩展字段。** 忽略一个不认识的字段，就是行为与没有它时相同（`Ignores`）。协议中读取字段的各部分都满足（`protocol_ignores`）。代理原样转发不认识的字段，除非 Connection 点名或配置要求屏蔽（`unknown_req_forwarded`、`unknown_resp_forwarded`）。客户端可以发送任何没有定义的字段（`extension_sent`）。
 
-**限制。** 协议没有规定上限，`limits` 由实现给出。服务器遇到超限的请求必须答 4xx，不能丢掉字段后继续处理（`ServerLimit`）。客户端只能丢弃或截断可以安全忽略的字段，分帧字段不在其中（`drops_framing`）。§4.1 建议的 8000 字节是对实现的要求，写成 `UriSupport`。
+**限制。** 协议没有规定上限，`limits` 由实现给出。服务器遇到超限的请求必须答 4xx，不能丢掉字段后继续处理（`ServerLimit`）。客户端只能丢弃或截断可以安全忽略的字段；分帧字段，以及说明内容、跳转、认证与能否复用的标准字段，都不在其中（`SafeOk`、`drops_framing`）。§4.1 建议的 8000 字节是对实现的要求，写成 `UriSupport`。
 
 ## 3. 消息（HF57、HF58）
 
@@ -62,7 +62,7 @@ trailer 的规则：
 | 一方 | 规则 | 定义与结论 |
 | --- | --- | --- |
 | 发送方 | 分帧能够承载；每个字段的定义允许；SHOULD 用 Trailer 字段预告，不放用户代理必需的字段 | `TrailerGen`、`trailer_gen_ok` |
-| 接收方 | 丢弃、单独保存，或在定义说明了方法时并入 header | `TrailerUse`、`not_merged`、`may_merge` |
+| 接收方 | 丢弃、单独保存，或按字段定义给出的方法并入 header | `TrailerUse`、`not_merged`、`may_merge` |
 | 代理 | 可以全部丢弃；保留的必须是收到的，且不被 Connection 点名 | `TrailersOk`、`forwarded_permitted` |
 
 标准字段中，ETag 与 Accept-Ranges 可以放进 trailer；Authentication-Info 与 Proxy-Authentication-Info 要认证方案允许才行（`std_permitted`）。TE 中的 `trailers` 只对一条连接有效，代理转发时表达的是自己的能力（`own_te`）。
@@ -111,7 +111,7 @@ trailer 的规则：
 | 33 | 覆盖 | `LinesOk`、`write_lines`、`relay_req_lines`、`relay_resp_lines` | — |
 | 34 | 部分：模型中服务器先读完整个请求才处理；没有表达边读边处理的服务器 | `Turn`、`AskedOn` | HF-III（流式处理） |
 | 35 | 覆盖 | `ServerLimit`、`limit_decided` | 上限值由实现给出 |
-| 36 | 覆盖：哪些字段可以安全忽略由客户端声明，分帧字段除外 | `ClientDrops`、`drops_framing` | — |
+| 36 | 覆盖：分帧字段与决定响应含义的标准字段不得丢弃，其余由客户端判断 | `ClientDrops`、`SafeOk`、`drops_framing` | — |
 | 37、39–41 | 覆盖 | `Takes`、`takes_legal`、`takes_opaque`、`takes_clean` | — |
 | 38 | 不约束实现：对象是新字段的规范作者；标准字段的值由各自的文法限定 | — | — |
 | 42–44 | 覆盖：空元素的数量没有上限（HF-Q31） | `Send`、`Recv`、`recv_iff` | — |

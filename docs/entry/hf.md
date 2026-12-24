@@ -185,7 +185,7 @@
 | `HFField.combine_same` | 合并多行后，列表成员及其顺序不变，单行字段的值不变 | 前一行的引号已闭合；不是 Set-Cookie |
 | `HFField.line_takes` | HTTP/1.1 读取器对字段值的处理符合规范关系 | 无 |
 | `HFField.unknown_req_forwarded`、`HFField.unknown_resp_forwarded` | 代理原样转发不认识的字段 | Connection 没有点名，配置没有屏蔽 |
-| `HFField.drops_framing` | 客户端丢弃过大的字段时分帧字段不变 | 客户端不把分帧字段当作可忽略的 |
+| `HFField.drops_framing` | 客户端丢弃过大的字段时，分帧字段与决定响应含义的字段不变 | 客户端对可忽略字段的判断符合 `SafeOk` |
 | `HFMessage.sent_reads`、`HFMessage.one_message` | 请求的含义在读取后不变；三种写法是同一条消息 | 不是 CONNECT；连接的 scheme 与 URI 相同；后者还要求方法、字段、正文与 trailer 相同 |
 | `HFMessage.forward_means` | 转发保持方法、目标与面向所有接收方的字段 | 代理不补全主机名，下一跳是源服务器；正文相同还要求代理不作变换 |
 | `HFMessage.close_delimited`、`HFMessage.length_incomplete` | 以关闭连接为界的响应何时完整；不足 Content-Length 的响应不完整 | 响应可以有正文；没有 Transfer-Encoding |

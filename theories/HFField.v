@@ -30,10 +30,11 @@ Qed.
 (** ** Definitions of fields (§5.3, §5.5, §6.5.1)
 
     [KLines]: Set-Cookie, which repeats without being a list (§5.3).
-    [d_merge]: the definition says how a trailer value is merged into the
-    header section; no field of RFC 9110 has that. *)
+    [d_merge]: how the definition merges a trailer value into the header
+    section, from the values there and the new one to the values after;
+    no field of RFC 9110 has that. *)
 Inductive kind := KList | KSingle | KLines.
-Record fdef := mkDef { d_kind : kind; d_trailer : bool; d_merge : bool }.
+Record fdef := mkDef { d_kind : kind; d_trailer : bool; d_merge : option (list bytes -> bytes -> list bytes) }.
 Definition defs := bytes -> option fdef.   (* by the name in lower case *)
 
 Definition std_lists : list bytes :=
@@ -49,9 +50,9 @@ Definition std_single : list bytes :=
     authentication scheme allows it (§11.6.3, §11.7.3): [au]. *)
 Definition auth_info (n : bytes) : bool := bytes_eqb n (B "authentication-info") || bytes_eqb n (B "proxy-authentication-info").
 Definition std (au : bool) : defs := fun n =>
-  if mem n std_lists then Some (mkDef KList (bytes_eqb n (B "accept-ranges") || (au && auth_info n)) false)
-  else if mem n std_single then Some (mkDef KSingle (bytes_eqb n (B "etag")) false)
-  else if bytes_eqb n (B "set-cookie") then Some (mkDef KLines false false)
+  if mem n std_lists then Some (mkDef KList (bytes_eqb n (B "accept-ranges") || (au && auth_info n)) None)
+  else if mem n std_single then Some (mkDef KSingle (bytes_eqb n (B "etag")) None)
+  else if bytes_eqb n (B "set-cookie") then Some (mkDef KLines false None)
   else None.
 Theorem std_disjoint : forallb (fun n => negb (mem n std_single)) std_lists = true /\ NoDup (std_lists ++ std_single).
 Proof.
@@ -188,7 +189,7 @@ Proof.
   cbv zeta. split; [reflexivity|]. split; [vm_compute; reflexivity|]. intros fs' C. cbn [map] in C. remember [_; _] as fs eqn:E in C. destruct C as [fs|n m a b l1 l2 l3 fs' _ _ _ K _]; [exact E|exfalso].
   assert (n = B "Set-Cookie") as ->.
   { assert (I : In (n, a) (l1 ++ (n, a) :: l2 ++ (m, b) :: l3)) by (apply in_or_app; right; left; reflexivity). rewrite E in I. destruct I as [I|[I|[]]]; injection I; congruence. }
-  exact (K (mkDef KLines false false) ltac:(vm_compute; reflexivity) eq_refl).
+  exact (K (mkDef KLines false None) ltac:(vm_compute; reflexivity) eq_refl).
 Qed.
 
 (** *** The sender (§5.3)
@@ -283,13 +284,18 @@ Inductive ClientDrops (safe : bytes -> bool) (lm : limits) : list field -> list 
 | CD_drop f fs fs' : line_fits lm f = false -> safe (lower (fst f)) = true -> ClientDrops safe lm fs fs' -> ClientDrops safe lm (f :: fs) fs'
 | CD_cut n v w fs fs' : line_fits lm (n, v ++ w) = false -> safe (lower n) = true -> ClientDrops safe lm fs fs' -> ClientDrops safe lm ((n, v ++ w) :: fs) ((n, v) :: fs').
 Definition framing_names : list bytes := [s_content_length; s_transfer_encoding; s_connection; s_upgrade].
-Definition SafeOk (safe : bytes -> bool) : Prop := forall n, In n framing_names -> safe n = false.
+(** The fields of RFC 9110 and 9111 that say what the response means: what
+    its content is, where to go next, how to authenticate, whether it may
+    be reused.  Of the others the client judges. *)
+Definition meaning_names : list bytes :=
+  [B "age"; B "allow"; B "cache-control"; B "content-encoding"; B "content-range"; B "content-type"; B "expires"; B "location"; B "proxy-authenticate"; B "vary"; B "www-authenticate"].
+Definition SafeOk (safe : bytes -> bool) : Prop := forall n, In n (framing_names ++ meaning_names) -> safe n = false.
 Theorem drops_keep safe lm fs fs' : ClientDrops safe lm fs fs' -> forall n, safe n = false -> field_values n fs' = field_values n fs.
 Proof.
   intros D n S. induction D as [|[m v] fs fs' _ IH|[m v] fs fs' _ K _ IH|m v w fs fs' _ K _ IH]; [reflexivity|..]; rewrite ?fv_cons, IH; [reflexivity|..];
     cbn [fst] in K; (destruct (bytes_eqb (lower m) n) eqn:E; [apply bytes_eqb_eq in E; congruence|reflexivity]).
 Qed.
-Corollary drops_framing safe lm fs fs' : SafeOk safe -> ClientDrops safe lm fs fs' -> forall n, In n framing_names -> field_values n fs' = field_values n fs.
+Corollary drops_framing safe lm fs fs' : SafeOk safe -> ClientDrops safe lm fs fs' -> forall n, In n (framing_names ++ meaning_names) -> field_values n fs' = field_values n fs.
 Proof. intros S D n I. exact (drops_keep _ _ _ _ D n (S n I)). Qed.
 (** §4.1: a URI of 8000 octets SHOULD be handled, by senders too.  This is
     asked of an implementation, not of a message. *)

@@ -99,12 +99,12 @@ Qed.
 
     [TrailerUse d hd tr hd' kept]: the header section [hd] becomes [hd'],
     and [kept] is the trailer section it keeps beside it. *)
-Definition merges (d : defs) (n : bytes) : bool := match d n with Some k => d_merge k | None => false end.
+Definition merges (d : defs) (n : bytes) : bool := match d n with Some k => match d_merge k with Some _ => true | None => false end | None => false end.
 Inductive TrailerUse (d : defs) : list field -> list field -> list field -> list field -> Prop :=
 | TU_nil hd : TrailerUse d hd [] hd []
 | TU_drop hd f tr hd' k : TrailerUse d hd tr hd' k -> TrailerUse d hd (f :: tr) hd' k
 | TU_keep hd f tr hd' k : TrailerUse d hd tr hd' k -> TrailerUse d hd (f :: tr) hd' (f :: k)
-| TU_merge hd f tr hd1 hd' k : merges d (key f) = true -> (forall n, n <> key f -> field_values n hd1 = field_values n hd) ->
+| TU_merge hd f tr hd1 hd' k df how : d (key f) = Some df -> d_merge df = Some how -> field_values (key f) hd1 = how (field_values (key f) hd) (snd f) -> (forall n, n <> key f -> field_values n hd1 = field_values n hd) ->
     TrailerUse d hd1 tr hd' k -> TrailerUse d hd (f :: tr) hd' k.
 Theorem use_discard d hd tr : TrailerUse d hd tr hd [].
 Proof. induction tr; constructor; assumption. Qed.
@@ -114,8 +114,8 @@ Proof. induction tr; constructor; assumption. Qed.
     not know, keeps the value it had before the content. *)
 Theorem not_merged d hd tr hd' k : TrailerUse d hd tr hd' k -> forall n, merges d n = false -> field_values n hd' = field_values n hd.
 Proof.
-  induction 1 as [hd|hd f tr hd' k _ IH|hd f tr hd' k _ IH|hd f tr hd1 hd' k M E _ IH]; intros n N; auto.
-  rewrite (IH n N). apply E. intros ->. congruence.
+  induction 1 as [hd|hd f tr hd' k _ IH|hd f tr hd' k _ IH|hd f tr hd1 hd' k df how D M _ E _ IH]; intros n N; auto.
+  rewrite (IH n N). apply E. intros ->. unfold merges in N. rewrite D, M in N. discriminate N.
 Qed.
 Corollary std_not_merged au hd tr hd' k : TrailerUse (std au) hd tr hd' k -> forall n, field_values n hd' = field_values n hd.
 Proof.
@@ -133,7 +133,7 @@ Inductive Sub {T : Type} : list T -> list T -> Prop :=
 | Sub_take x l m : Sub l m -> Sub (x :: l) (x :: m).
 Theorem kept_order d hd tr hd' k : TrailerUse d hd tr hd' k -> forall n, Sub (field_values n k) (field_values n tr).
 Proof.
-  induction 1 as [hd|hd [m v] tr hd' k _ IH|hd [m v] tr hd' k _ IH|hd [m v] tr hd1 hd' k _ _ _ IH]; intros n; [constructor|..]; rewrite ?fv_cons; specialize (IH n);
+  induction 1 as [hd|hd [m v] tr hd' k _ IH|hd [m v] tr hd' k _ IH|hd [m v] tr hd1 hd' k df how _ _ _ _ _ IH]; intros n; [constructor|..]; rewrite ?fv_cons; specialize (IH n);
     destruct (bytes_eqb (lower m) n); cbn [List.app]; auto using @Sub_skip, @Sub_take.
 Qed.
 (** Several lines mean what one line with all their members means. *)
@@ -142,12 +142,12 @@ Proof. exact (combined_elems n tr). Qed.
 
 (** A definition that merges: the last member replaces the value.  The
     result is allowed there, and for no field of the RFC. *)
-Example may_merge : let d := fun n => if bytes_eqb n (B "x-count") then Some (mkDef KSingle true true) else std false n in
+Example may_merge : let d := fun n => if bytes_eqb n (B "x-count") then Some (mkDef KSingle true (Some (fun _ v => [v]))) else std false n in
   let hd := [(B "X-Count", B "0"); (B "Host", B "a")] in let tr := [(B "X-Count", B "7"); (B "Host", B "b")] in let hd' := [(B "X-Count", B "7"); (B "Host", B "a")] in
   TrailerUse d hd tr hd' [] /\ forall au k, ~ TrailerUse (std au) hd tr hd' k.
 Proof.
   cbv zeta. split.
-  - eapply TU_merge; [vm_compute; reflexivity| |apply TU_drop, TU_nil]. intros n N. rewrite !fv_cons. destruct (bytes_eqb (lower (B "X-Count")) n) eqn:E; [|reflexivity].
+  - eapply (TU_merge _ _ _ _ [(B "X-Count", B "7"); (B "Host", B "a")]); [vm_compute; reflexivity|reflexivity|vm_compute; reflexivity| |apply TU_drop, TU_nil]. intros n N. rewrite !fv_cons. destruct (bytes_eqb (lower (B "X-Count")) n) eqn:E; [|reflexivity].
     apply bytes_eqb_eq in E. subst n. exfalso. apply N. reflexivity.
   - intros au k U. pose proof (std_not_merged _ _ _ _ _ U (B "x-count")) as E. vm_compute in E. discriminate E.
 Qed.
