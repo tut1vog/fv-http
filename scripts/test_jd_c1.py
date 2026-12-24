@@ -8,6 +8,7 @@ import jd_c1 as C
 SALT = "a" * 40
 PRE = C.load("preregistration.json")
 COMPS = {"CM-W1", "CM-W2", "CM-R1", "CM-R2", "CM-O1"}
+PARAMS = {"PA-W2a": "p_strict", "PA-W2b": False, "PA-W2c": "t_base", "PA-W2d": "CfNone", "PA-R1": "strict"}
 REAL = "TSL2D.l22_tprofiles"          # exists on the branch of #611; any existing name will do
 REAL = REAL if C.defined(REAL) else "Spec.strict"
 
@@ -35,10 +36,10 @@ def evidence(m):
 def row(i, m=None, **k):
     el = {x: "DEFAULT" for x in C.ELEMENTS}
     r = {"unit": f"U{i:02}", "outcome": "INSTANTIATED", "writer": "CM-W2", "components": ["CM-W2", "CM-R1"],
-         "elements": el, "missing": [], "primary_cause": None, "M": m, "E": "INSUFFICIENT", "derivation": evidence(m)}
+         "parameters": dict(PARAMS), "elements": el, "missing": [], "primary_cause": None, "M": m, "E": "INSUFFICIENT", "derivation": evidence(m)}
     if m is None:
         r.update(outcome="UNDERDETERMINED", missing=["COMPONENT"], primary_cause="CATALOGUE", E=None, derivation={},
-                 elements=dict(el, **{"IR-2": "OPEN"}))
+                 elements=dict(el, **{"IR-2": "OPEN"}), parameters=dict(PARAMS, **{"PA-W2b": "OPEN"}))
     if m == "M0":
         r["uncovered"] = "RESTATEMENT"
     return dict(r, **k)
@@ -159,7 +160,7 @@ class Assessments(unittest.TestCase):
     def test_not_exact_targets_cap_m(self):                  # JDC1-F02
         units = [unit(1, corr="PARTIAL"), *UNITS[1:]]
         self.bad(0, units=units)
-        rows = [row(1, "M1", M_formal="M3"), *ROWS[1:]]
+        rows = [row(1, "M1", M_formal="M3", derivation_formal=evidence("M3")), *ROWS[1:]]
         self.assertEqual(C.check_assess(PRE, units, rows, COMPS), [])
 
     def test_defects(self):
@@ -187,6 +188,49 @@ class Assessments(unittest.TestCase):
         self.assertTrue(C.check_units(PRE, d, [*UNITS[:-1], dict(unit(5), payload=[{"part": "p", "provenance": "RESEARCHER"}])]))
 
 
+class Content(unittest.TestCase):                           # JDC1-F07, F08
+    def test_parameters_follow_the_components(self):
+        bad = lambda **k: C.check_assess(PRE, UNITS, [dict(ROWS[0], **k), *ROWS[1:]], COMPS)
+        self.assertTrue(bad(parameters={}))
+        self.assertTrue(bad(parameters=dict(PARAMS, **{"PA-R2": "x"})))
+        self.assertTrue(bad(parameters=dict(PARAMS, **{"PA-W2a": "OPEN"})))
+        self.assertTrue(bad(components=[], parameters={}))
+        self.assertTrue(bad(writer="CM-W1"))                       # not among its components
+
+    def test_missing_payload(self):
+        units = copy.deepcopy(UNITS)
+        units[0]["payload"] = []
+        self.assertTrue(C.check_assess(PRE, units, ROWS, COMPS))
+        rows = copy.deepcopy(ROWS)
+        rows[0]["elements"]["IR-4"] = "NA"
+        self.assertTrue(C.check_assess(PRE, units, rows, COMPS))   # NA needs its reason
+        units[0]["payload_na_why"] = "no input is chosen"
+        self.assertEqual(C.check_assess(PRE, units, rows, COMPS), [])
+
+    def test_m_formal_needs_q_formal_and_evidence(self):
+        units = [unit(1, corr="PARTIAL"), *UNITS[1:]]
+        ok = [row(1, "M1", M_formal="M2", derivation_formal=evidence("M2")), *ROWS[1:]]
+        self.assertEqual(C.check_assess(PRE, units, ok, COMPS), [])
+        self.assertTrue(C.check_assess(PRE, units, [dict(ok[0], derivation_formal={}), *ROWS[1:]], COMPS))
+        units = [unit(1, corr="UNEXPRESSIBLE"), *UNITS[1:]]
+        self.assertTrue(C.check_assess(PRE, units, ok, COMPS))
+
+    def test_content_disagreement_is_seen(self):
+        a = copy.deepcopy(ROWS)
+        b = copy.deepcopy(ROWS)
+        b[0]["components"] = ["CM-W2", "CM-R2"]
+        b[0]["parameters"] = dict(PARAMS, **{"PA-R2": "cl0_all"})
+        d = C.disagreements(a, b)
+        self.assertEqual(sorted(f for _, f in d), ["components", "param:PA-R2"])
+        g = C.agreement(a, b)
+        self.assertEqual((g["layer:outcome"]["agree"], g["layer:basis"]["agree"]), (4, 24))
+        self.assertEqual(g["layer:content"]["agree"], g["layer:content"]["fields"] - 2)
+        self.assertEqual(g["units_identical"], 3)
+        b2 = copy.deepcopy(ROWS)
+        b2[0]["parameters"] = dict(PARAMS, **{"PA-R1": "lenient"})
+        self.assertEqual(C.disagreements(a, b2), [("U01", "param:PA-R1")])
+
+
 class Round(unittest.TestCase):
     def setUp(self):
         self.td = copy.deepcopy(ROWS)
@@ -197,18 +241,19 @@ class Round(unittest.TestCase):
         self.commits = {p: {"sha256": C.commitment(self.inst[p], self.nonce[p]), "nonce": self.nonce[p],
                             "published": f"2026-12-24T0{i}:00Z", "opened": "2026-12-24T05:00Z"} for i, p in enumerate(("TD", "JD"), 1)}
         self.rulings = [{"unit": "U03", "field": "outcome", "ruling": "DISPUTED"},
-                        {"unit": "U03", "field": "IR-2", "ruling": "DISPUTED"}]
+                        {"unit": "U03", "field": "IR-2", "ruling": "DISPUTED"},
+                        {"unit": "U03", "field": "param:PA-W2b", "ruling": "DISPUTED"}]
         self.final = copy.deepcopy(ROWS)
         self.final[1] = dict(row(3), disputed=True, primary_cause="DISPUTED", missing=[])
 
     def run_(self, **k):
-        a = dict(commits=self.commits, inst=self.inst, rulings=self.rulings, rows=self.final)
+        a = dict(commits=self.commits, inst=self.inst, rulings=self.rulings, rows=self.final, corrections=[])
         a.update(k)
-        return C.check_round(PRE, UNITS, COMPS, a["commits"], a["inst"], a["rulings"], a["rows"])
+        return C.check_round(PRE, UNITS, COMPS, a["commits"], a["inst"], a["rulings"], a["rows"], a["corrections"])
 
     def test_good(self):
         self.assertEqual(self.run_(), [])
-        self.assertEqual(len(C.disagreements(self.td, self.jd)), 2)
+        self.assertEqual(len(C.disagreements(self.td, self.jd)), 3)
 
     def test_commitment_and_order(self):
         c = copy.deepcopy(self.commits)
@@ -221,12 +266,28 @@ class Round(unittest.TestCase):
     def test_every_disagreement_ruled_and_followed(self):
         self.assertTrue(self.run_(rulings=self.rulings[:1]))
         r = [{"unit": "U03", "field": "outcome", "ruling": "JD", "rule": "PR-1"},
-             {"unit": "U03", "field": "IR-2", "ruling": "JD", "rule": "IR-2"}]
+             {"unit": "U03", "field": "IR-2", "ruling": "JD", "rule": "IR-2"},
+             {"unit": "U03", "field": "param:PA-W2b", "ruling": "JD", "rule": "IR-2"}]
         self.assertTrue(self.run_(rulings=r))                     # the final row still says disputed and open
         final = copy.deepcopy(self.final)
         final[1] = row(3, "M2")
         self.assertEqual(self.run_(rulings=r, rows=final), [])
         self.assertTrue(self.run_(rulings=[dict(x, rule=None) for x in r], rows=final))
+
+    def test_agreed_values_are_kept(self):                  # JDC1-F06
+        final = copy.deepcopy(self.final)
+        final[0]["writer"] = "CM-W1"
+        final[0]["components"] = ["CM-W1", "CM-R1"]
+        final[0]["parameters"] = {"PA-W1a": True, "PA-W1b": "one_chunk", "PA-W1c": "ph", "PA-R1": "strict"}
+        final[0]["elements"]["IR-3"] = "FACT"
+        self.assertEqual(C.check_assess(PRE, UNITS, final, COMPS), [])       # valid on its own
+        self.assertTrue(self.run_(rows=final))
+        final = copy.deepcopy(self.final)
+        final[0]["elements"]["IR-3"] = "FACT"
+        fix = [{"unit": "U01", "field": "IR-3", "original": "DEFAULT", "corrected": "FACT", "why": "both misread PC-1"}]
+        self.assertEqual(self.run_(rows=final, corrections=fix), [])
+        self.assertTrue(self.run_(rows=final, corrections=[dict(fix[0], why="")]))
+        self.assertTrue(self.run_(rows=final, corrections=[dict(fix[0], original="HYPOTHESIS")]))
 
     def test_agreement(self):
         a = C.agreement(self.td, self.jd)

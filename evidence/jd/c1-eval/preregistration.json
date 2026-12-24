@@ -1,7 +1,7 @@
 {
  "schema": "jd-c1-preregistration/1",
  "date": "2026-12-24",
- "what": "TDL2-54：TD-Σ-L2-C1 第一轮独立评价的预登记，已按 #615 交叉评审 JDC1-F01–F05 整改。在 #611 合入（C1 正式冻结）与抽样之前锁定；锁定之后不改规则、不换样本",
+ "what": "TDL2-54：TD-Σ-L2-C1 第一轮独立评价的预登记，已按 #615 的两轮交叉评审整改（JDC1-F01–F08）。在 #611 合入（C1 正式冻结）与抽样之前锁定；锁定之后不改规则、不换样本",
  "candidate": {
   "name": "TD-Σ-L2-C1",
   "manifest": "evidence/td-sigma/c1/manifest.json",
@@ -79,9 +79,9 @@
    "PARTIAL": "Q_formal 只表达 Q_source 的一部分（例如只有数量，没有方法、目标或顺序）",
    "UNEXPRESSIBLE": "CM-O1 表达不了 Q_source"
   },
-  "correspondence_rule": "correspondence 由 JD/EB 与 Q_source、Q_formal 一起登记并写明理由，之后不改。PARTIAL 与 UNEXPRESSIBLE 的单位留在 N 中，M（主要指标）不能达到 M2 或 M3，不能通过弱化目标得到完整解释成绩；对 Q_formal 的局部推导登记为 M_formal，单独公布。Q_source 只说「可导致请求走私」时，Q_formal 取 Excess、correspondence 为 PARTIAL：Excess 只是走私的一种表现",
+  "correspondence_rule": "correspondence 由 JD/EB 与 Q_source、Q_formal 一起登记并写明理由，之后不改。PARTIAL 与 UNEXPRESSIBLE 的单位留在 N 中，M（主要指标）不能达到 M2 或 M3，不能通过弱化目标得到完整解释成绩；对 Q_formal 的局部推导登记为 M_formal，单独公布。Q_source 只说「可导致请求走私」时，Q_formal 取 Excess、correspondence 为 PARTIAL：Excess 只是走私的一种表现。M_formal 只用于有 Q_formal 的 PARTIAL 单位，其见证、推导与五项要求按 M 的准入条件同样检查",
   "payload": "IR-4 的载荷逐部分登记来源：SOURCE（来源直接给出）、CONSTRAINED（来源约束了它，但没有唯一确定，取满足约束的最短形式并写明约束）、RESEARCHER（研究者补充，登记为假设并写明理由）。只用于模型内的计算",
-  "payload_rule": "载荷与 Q 一起在交给实例化之前登记，之后不改；看到结果后改动的不计入独立泛化（IR-7 冻结列）。不能在不超出事实的前提下给出载荷时，IR-4 为 OPEN，单位为 UNDERDETERMINED（MATERIAL）。用到 RESEARCHER 部分的单位另行统计（researcher_supplemented）",
+  "payload_rule": "载荷与 Q 一起在交给实例化之前登记，之后不改；看到结果后改动的不计入独立泛化（IR-7 冻结列）。不能在不超出事实的前提下给出载荷时，IR-4 为 OPEN，单位为 UNDERDETERMINED（MATERIAL）。用到 RESEARCHER 部分的单位另行统计（researcher_supplemented）。INSTANTIATED 的单位必须有载荷，或 IR-4 为 NA 并在单位中写明不需要输入的理由",
   "blinding": "TD 收到的包含 Q_source、Q_formal 与载荷，所以本轮是已知目标下的独立实例化，不是结果盲评。这符合机制解释任务的性质，在报告中披露"
  },
  "scope": {
@@ -142,12 +142,12 @@
   {
    "step": 3,
    "by": "TD 与 JD/EB 各自",
-   "text": "只按 C1 的规则与 readings 独立实例化每个范围内单位。各自写 instantiation-<方>.json，用 jd_c1.py commit 算承诺（随机数保密），把承诺与公布时间写进 commitments.json；双方承诺都公布后再公开内容与随机数，登记公开时间"
+   "text": "只按 C1 的规则与 readings 独立实例化每个范围内单位。每个单位登记结果、写方、IR-1 至 IR-6 的决定依据、用到的候选组件集合，以及这些组件的每个参数的实际取值（没有确定的写 OPEN，不适用的写 NA）。各自写 instantiation-<方>.json，用 jd_c1.py commit 算承诺（随机数保密），把承诺与公布时间写进 commitments.json；双方承诺都公布后再公开内容与随机数，登记公开时间"
   },
   {
    "step": 4,
    "by": "JD/EB",
-   "text": "由程序列出两份实例化在结果、写方与 IR-1 至 IR-6 上的全部分歧，逐项登记于 rulings.json：裁决依据 C1 的规则文字，采用一方的值并引用规则；规则文字定不下来的记为 DISPUTED。disputed 的单位在主要指标中按 UNDERDETERMINED（主要原因 DISPUTED）计"
+   "text": "由程序列出两份实例化在结果、写方、IR-1 至 IR-6、组件集合与每个参数上的全部分歧，逐项登记于 rulings.json：裁决依据 C1 的规则文字，采用一方的值并引用规则；规则文字定不下来的记为 DISPUTED。disputed 的单位在主要指标中按 UNDERDETERMINED（主要原因 DISPUTED）计。双方一致的值原样进入最终登记；要更正双方共同的错误，只能在 rulings.json 的 corrections 中登记原值、更正值与理由"
   },
   {
    "step": 5,
@@ -230,7 +230,14 @@
   "rule": "预登记在 #611 合入之前锁定：锁定时 #615 的完整提交 SHA 由 JD/EB 报告给协调者，并在抽样时写入 draw.json 的 preregistration_commit。检查器要求该提交上的预登记与现行文件逐字段相同",
   "order": "draw.json 登记 preregistration_locked、c1_frozen（清单改为 FROZEN 的时间）与 drawn 三个时间，必须依次递增",
   "salt_once": "盐是第一个、也是唯一一个符合条件的提交：FROZEN 清单的 baseline.commit。清单冻结后检查器（--freeze-c1）拒绝更新它，所以盐不能替换；#611 重开或撤回合并时本轮停止，不换盐重抽",
-  "frame_published": "抽样时公开 frame.json（只含标识，散列已登记），检查器据此重算样本；没有它时抽样无法验证，检查器报错。records.json 与公告正文仍按 material 规则使用"
+  "frame_published": "抽样时公开 frame.json（只含标识，散列已登记），检查器据此重算样本；没有它时抽样无法验证，检查器报错。records.json 与公告正文仍按 material 规则使用",
+  "superseded": [
+   {
+    "commit": "1d503060f3ca8faf4242582d45cc13294550e911",
+    "at": "2026-12-24T01:54:49Z",
+    "why": "#615 的整改验收（评审 51d49a0）在这次锁定之前写成，要求先完成 JDC1-F06–F08 再锁定。被取代时盐还不存在（#611 没有合入），没有计算过样本"
+   }
+  ]
  },
  "procedure_parties": [
   "TD",
@@ -246,8 +253,13 @@
    "elements": "l2-ii-c decided_by 的取值加 OPEN",
    "writer": "冻结目录的写方、NOT_APPLICABLE、OPEN"
   },
-  "report": "每一项公布一致数、Cohen κ 与原始列联表；只出现一个类别、期望一致为 1 时 κ 记为不适用（null）",
-  "note": "同一模型的两个线程，一致说明规则文字可以重复执行，不说明两名研究者一致"
+  "report": "每一项公布一致数、Cohen κ 与原始列联表；三层分别公布一致的字段数，另报两份完全相同的单位数。只出现一个类别、期望一致为 1 时 κ 记为不适用（null）",
+  "note": "同一模型的两个线程，一致说明规则文字可以重复执行，不说明两名研究者一致",
+  "layers": {
+   "outcome": "结果一致性：INSTANTIATED / UNDERDETERMINED",
+   "basis": "决定依据一致性：IR-1 至 IR-6 的 FACT、HYPOTHESIS、DEFAULT 等",
+   "content": "实例化内容一致性：写方、组件集合与每个参数的实际取值"
+  }
  },
- "checker": "jd_c1.py 检查：抽样与公开抽样框的对应、锁定与时间顺序；范围、Q 三字段与载荷来源；IR 要素只取登记值，写方与组件属于冻结目录；M1–M3 的准入证据（见证、推导、五项要求、M3 的区分性依赖与证明形式）与引用定理在 theories/ 中存在；disputed 与原因的对应；承诺能打开、承诺先于公开、每项分歧都有裁决、最终结果服从裁决；results.json 等于登记的统计。数学解释是否正确仍由人工审查"
+ "checker": "jd_c1.py 检查：抽样与公开抽样框的对应、锁定与时间顺序；范围、Q 三字段与载荷来源；IR 要素只取登记值，写方与组件属于冻结目录，参数正好是所用组件的参数且实例化时没有 OPEN；INSTANTIATED 有载荷或有理由的 NA；M1–M3 与 M_formal 的准入证据（见证、推导、五项要求、M3 的区分性依赖与证明形式）与引用定理在 theories/ 中存在；disputed 与原因的对应；承诺能打开、承诺先于公开、每项分歧（含组件与参数）都有裁决、最终结果服从裁决、双方一致的值不经登记的更正不能改变；results.json 等于登记的统计。数学解释是否正确仍由人工审查"
 }

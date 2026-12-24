@@ -30,6 +30,11 @@ REQUIREMENTS = ("LOCALITY", "PROPERTY_INDEPENDENCE", "NON_CIRCULAR", "JOINT_SAT"
 GIVES = {"B=>Q": {"SUFFICIENT"}, "Q=>B": {"NECESSARY"}, "notB=>notQ": {"NECESSARY"}, "B<=>Q": {"IFF", "CONTRAST"},
          "B=>notQ": {"IMPOSSIBLE"}, "B<=>B2": {"EQUIVALENCE"}}
 M3_KINDS = {"IFF", "CONTRAST", "NECESSARY", "IMPOSSIBLE"}
+# The parameters of each frozen candidate (l2-ii-d catalog); check_params_table compares it with the registry
+PARAMS = {"CM-W1": ["PA-W1a", "PA-W1b", "PA-W1c"], "CM-W2": ["PA-W2a", "PA-W2b", "PA-W2c", "PA-W2d"],
+          "CM-R1": ["PA-R1"], "CM-R2": ["PA-R1", "PA-R2"], "CM-R3": ["PA-R3a", "PA-R3b"], "CM-N1": [],
+          "CM-O1": ["PA-O1", "PA-O2"], "CM-E1": ["PA-E1"], "CM-P1": []}
+UNSET = ("OPEN", "NA")          # a parameter not determined, or not applicable
 
 
 def load(name, d=None):
@@ -183,14 +188,41 @@ def kappa(pairs):
             "table": table}
 
 
+def fields(r):
+    """Every value of an instantiation that is committed and ruled on: the outcome, the basis of each
+    element (IR-1 to IR-6), and the content (writer, the set of components, each parameter's value)."""
+    f = {"outcome": r["outcome"], "writer": r["writer"], "components": "+".join(sorted(r.get("components") or []))}
+    f.update({k: r["elements"][k] for k in ELEMENTS})
+    f.update({f"param:{k}": json.dumps(v, sort_keys=True, ensure_ascii=False) for k, v in (r.get("parameters") or {}).items()})
+    return f
+
+
+def field_of(r, name):
+    return fields(r).get(name, "ABSENT")
+
+
+LAYERS = {"outcome": lambda n: n == "outcome", "basis": lambda n: n in ELEMENTS,
+          "content": lambda n: n in ("writer", "components") or n.startswith("param:")}
+
+
 def agreement(first, second):
-    """Step 4: the two instantiations as committed, before any ruling."""
+    """Step 4: the two instantiations as committed, before any ruling, in three layers: the outcome, the
+    basis of each decision, and what was instantiated (components and the actual parameter values)."""
     a, b = ({r["unit"]: r for r in x} for x in (first, second))
     units = sorted(a)
     out = {"outcome": kappa([(a[u]["outcome"], b[u]["outcome"]) for u in units])}
     for k in ELEMENTS:
         out[k] = kappa([(a[u]["elements"][k], b[u]["elements"][k]) for u in units])
     out["writer"] = kappa([(a[u]["writer"], b[u]["writer"]) for u in units])
+    out["components"] = kappa([(field_of(a[u], "components"), field_of(b[u], "components")) for u in units])
+    for layer, keep in LAYERS.items():
+        n = agree = 0
+        for u in units:
+            names = {x for x in (*fields(a[u]), *fields(b[u])) if keep(x)}
+            n += len(names)
+            agree += sum(field_of(a[u], x) == field_of(b[u], x) for x in names)
+        out[f"layer:{layer}"] = {"fields": n, "agree": agree}
+    out["units_identical"] = sum(fields(a[u]) == fields(b[u]) for u in units)
     return out
 
 
@@ -198,10 +230,8 @@ def disagreements(first, second):
     a, b = ({r["unit"]: r for r in x} for x in (first, second))
     out = []
     for u in sorted(a):
-        for f in ("outcome", "writer"):
-            if a[u][f] != b[u][f]:
-                out.append((u, f))
-        out += [(u, k) for k in ELEMENTS if a[u]["elements"][k] != b[u]["elements"][k]]
+        names = sorted({*fields(a[u]), *fields(b[u])})
+        out += [(u, n) for n in names if field_of(a[u], n) != field_of(b[u], n)]
     return out
 
 
@@ -378,6 +408,22 @@ def check_row(pre, comps, u, r):
     for c in r.get("components") or []:
         if c not in comps:
             e.append(f"{w}: component {c} is not in the frozen catalogue")
+    if r.get("writer") not in ("NOT_APPLICABLE", "OPEN") and r.get("writer") not in (r.get("components") or []):
+        e.append(f"{w}: the writer is one of the components")
+    params = r.get("parameters")
+    need = sorted({x for c in r.get("components") or [] for x in PARAMS.get(c, [])})
+    if not isinstance(params, dict) or sorted(params) != need:
+        e.append(f"{w}: the parameters are exactly those of the components used: {need}")
+    elif r["outcome"] == "INSTANTIATED" and any(v == "OPEN" for v in params.values()):
+        e.append(f"{w}: instantiated with an OPEN parameter")
+    if r["outcome"] == "INSTANTIATED" and not r.get("components"):
+        e.append(f"{w}: instantiated without components")
+    if r["outcome"] == "INSTANTIATED":
+        ir4 = r["elements"].get("IR-4")
+        if not u.get("payload") and not (ir4 == "NA" and u.get("payload_na_why")):
+            e.append(f"{w}: instantiated without a payload: IR-4 is OPEN, or NA with the reason in the unit")
+        if u.get("payload") and ir4 == "NA":
+            e.append(f"{w}: IR-4 is NA but the unit has a payload")
     if r["outcome"] not in OUTCOMES:
         e.append(f"{w}: outcome {r['outcome']}")
     opened = [k for k in ELEMENTS if r["elements"].get(k) == "OPEN"]
@@ -391,9 +437,22 @@ def check_row(pre, comps, u, r):
 
 
 def check_level(u, r):
-    """The admission evidence of l2-r1 for the level claimed; whether it is right stays a review."""
-    e, w, m = [], r["unit"], r["M"]
-    d = r.get("derivation") or {}
+    """The admission evidence of l2-r1 for the level claimed, on the whole target (M) and, for a target
+    that is not EXACT, on Q_formal (M_formal); whether the mathematics is right stays a review."""
+    e = admission(r["unit"], r["M"], r.get("derivation") or {}, r.get("uncovered"))
+    if r["M"] in ("M2", "M3") and u["correspondence"] != "EXACT":
+        e.append(f"{r['unit']}: {r['M']} on a target that is not EXACT: register it as M_formal")
+    mf = r.get("M_formal")
+    if mf is not None:
+        if u["correspondence"] == "EXACT" or u.get("Q_formal") is None or mf not in LEVELS:
+            e.append(f"{r['unit']}: M_formal is only for a PARTIAL target with a Q_formal")
+        else:
+            e += admission(r["unit"] + " (M_formal)", mf, r.get("derivation_formal") or {}, r.get("uncovered_formal"))
+    return e
+
+
+def admission(w, m, d, uncovered):
+    e = []
     thms = [*d.get("witness", []), *d.get("derivation", []), *(x.get("theorem") for x in d.get("dependence", []))]
     for t in thms:
         if not defined(t):
@@ -406,17 +465,13 @@ def check_level(u, r):
         req = d.get("requirements") or {}
         if sorted(req) != sorted(REQUIREMENTS) or any(x.get("status") != "PASS" or not x.get("why") for x in req.values()):
             e.append(f"{w}: {m} needs the five requirements, each PASS with a reason")
-        if u["correspondence"] != "EXACT":
-            e.append(f"{w}: {m} on a target that is not EXACT: register it as M_formal")
     for x in d.get("dependence", []):
         if x.get("kind") not in GIVES.get(x.get("proved"), set()):
             e.append(f"{w}: dependence {x.get('kind')} does not follow from {x.get('proved')}")
     if m == "M3" and not any(x.get("about") == "TARGET" and x.get("kind") in M3_KINDS for x in d.get("dependence", [])):
         e.append(f"{w}: M3 without a distinguishing dependence on the target")
-    if m == "M0" and not r.get("uncovered"):
+    if m == "M0" and not uncovered:
         e.append(f"{w}: M0 without the reason")
-    if r.get("M_formal") is not None and (u["correspondence"] == "EXACT" or r["M_formal"] not in LEVELS):
-        e.append(f"{w}: M_formal is only for a PARTIAL or UNEXPRESSIBLE target")
     return e
 
 
@@ -453,7 +508,7 @@ def commitment(content, nonce):
     return sha(b"jd-c1-commit/1\0" + bytes.fromhex(nonce) + canonical(content))
 
 
-def check_round(pre, units, comps, commits, inst, rulings, rows):
+def check_round(pre, units, comps, commits, inst, rulings, rows, corrections=()):
     """Step 3 and 4: both commitments open to their files, were published before either was opened,
     every disagreement has a ruling, and the final assessments follow the rulings."""
     e = []
@@ -483,6 +538,13 @@ def check_round(pre, units, comps, commits, inst, rulings, rows):
     final = {r["unit"]: r for r in rows}
     va = {r["unit"]: r for r in a}
     vb = {r["unit"]: r for r in b}
+    fixed = {}
+    for c in corrections:
+        k = (c.get("unit"), c.get("field"))
+        if k in have or not c.get("why") or k[0] not in va or c.get("original") != field_of(va[k[0]], k[1]):
+            e.append(f"round: correction {k}: only of an agreed value, with the original value and the reason")
+        else:
+            fixed[k] = c.get("corrected")
     for (u, f), x in have.items():
         if x.get("ruling") not in (*parties, "DISPUTED") or (x["ruling"] != "DISPUTED" and not x.get("rule")):
             e.append(f"round: {u} {f}: a ruling names a party and the rule text, or is DISPUTED")
@@ -492,21 +554,34 @@ def check_round(pre, units, comps, commits, inst, rulings, rows):
                 e.append(f"round: {u} is disputed but not registered so")
             continue
         src = (va if x["ruling"] == parties[0] else vb)[u]
-        got = final[u]["elements"][f] if f in ELEMENTS else final[u][f]
-        want = src["elements"][f] if f in ELEMENTS else src[f]
-        if got != want:
+        if field_of(final[u], f) != field_of(src, f):
             e.append(f"round: {u} {f} does not follow the ruling")
     for u in inside:
-        if not final[u].get("disputed") and (u, "outcome") not in have and final[u]["outcome"] != va[u]["outcome"]:
-            e.append(f"round: {u}: an agreed outcome was changed")
-        if final[u].get("disputed") and not any(k[0] == u and v["ruling"] == "DISPUTED" for k, v in have.items()):
+        disputed_unit = any(k[0] == u and v["ruling"] == "DISPUTED" for k, v in have.items())
+        if final[u].get("disputed") and not disputed_unit:
             e.append(f"round: {u} is registered disputed without a disputed ruling")
+        for f in sorted(set(fields(va[u])) | set(fields(final[u]))):
+            if (u, f) in have or field_of(va[u], f) != field_of(vb[u], f):
+                continue
+            if disputed_unit and f == "outcome":
+                continue                       # a disputed unit is underdetermined (DISPUTED) in the final record
+            want = fixed.get((u, f), field_of(va[u], f))
+            if field_of(final[u], f) != want:
+                e.append(f"round: {u} {f}: an agreed value was changed without a registered correction")
     return e
+
+
+def check_params_table():
+    reg = load(os.path.join(REPO, "evidence/td-sigma/l2-ii-d.json"))
+    if reg is None:                    # not on main until #611 is merged
+        return []
+    got = {c["id"]: c.get("params") or [] for c in reg["catalog"] if c.get("status") == "CANDIDATE"}
+    return [] if got == PARAMS else ["PARAMS is not the parameter table of the frozen catalogue"]
 
 
 def check():
     pre = load("preregistration.json")
-    e = check_pre(pre)
+    e = check_pre(pre) + check_params_table()
     drawn, units, rows = load("draw.json"), load("units.json"), load("assessments.json")
     if e:
         return e
@@ -532,7 +607,7 @@ def check():
     if commits is None or rulings is None or None in inst.values():
         e.append("round: the commitments, both instantiations and the rulings come with the assessments")
         return e
-    e += check_round(pre, units, comps, commits["commitments"], inst, rulings["rulings"], rows)
+    e += check_round(pre, units, comps, commits["commitments"], inst, rulings["rulings"], rows, rulings.get("corrections", []))
     if not e:
         want = stats(units, rows, pre["frame"]["size"], [inst[p] for p in pre["procedure_parties"]])
         if load("results.json") != json.loads(json.dumps(want)):
