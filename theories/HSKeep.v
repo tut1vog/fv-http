@@ -1,48 +1,64 @@
-(** * HS-IV-C2: connection reuse, the head stage, and RFC 9112 9.3
+(** * HS-IV-C2: a commit guard, the head stage, and two different answers
+
+    Read this header before the theorems: the review of HS-IV-C2
+    (HS-F51-F56) narrowed what the results here may be read as saying, and
+    the corrections are recorded in place rather than by deleting anything.
+    The baseline is kept intact; see [theories/HSObs.v] (HS-IV-C2-R) for
+    the audit.
 
     HS-IV-C1 added response events and found them conservative: they change
     no request-direction state, and the two domains have the same
-    observations (HSResp.life_rel_same_obs).  So the lifecycle questions
-    RFC 9112 9.3 and RFC 9110 10.1.1 are about were statable but not
-    answerable there.  This file adds the two mechanisms that do change
-    request-direction behaviour.
+    observations (HSResp.life_rel_same_obs).  This file adds two mechanisms
+    that do change request-direction behaviour.
 
-    - The *head stage* (HS111): a receiver parses a request's head before
-      it can answer that request ([KS_head], [KS_prov], [KS_final]).
-      Parsing a head requires bytes of that request to have arrived, so
-      HS-O17 closes: a response is only permitted for a request that has
-      begun arriving ([k_resp_arrived], [k_head_arrival]).
-    - *Abandoning content* (HS114): a receiver that has already answered
-      the request in flight may give up on the rest of its content
-      ([KS_abandon]) - it advances its consumption pointer without
-      committing a request.  This is the capability RFC 9112 9.3 is about,
-      and HS-IV-C1 had no way to express it.
+    - The *head stage* (HS111): a receiver marks a request's head stage
+      before it may answer that request ([KS_head], [KS_prov],
+      [KS_final]).  HS-F53: this is an *abstract stage marker*.  Its
+      premise is [k_pos s < k_read s], which says only that some read byte
+      is not yet logically consumed.  It does **not** say the request line
+      is parsed, that the complete head has arrived, that the method and
+      target are determined, or that the head is well formed.  So HS-O17
+      splits: bytes have arrived before a response (proved,
+      [k_resp_arrived]); the request being answered has begun arriving
+      (proved under this theorem's premises, [k_head_arrival]); the
+      complete head has been confirmed (OPEN, HS-O17c).
+    - *Abandoning pending bytes* (HS114): a receiver that has already
+      answered the request in flight may advance its consumption pointer
+      without committing a request ([KS_abandon]).  HS-F52: the event skips
+      *pending bytes*, whatever they are - head bytes included - so it is
+      not a formalisation of "did not read the content".
 
-    The step relation is parameterised by [strict].  With [strict = true]
-    a commit requires [k_skip s = 0]: after abandoning content the receiver
-    may no longer serve a request on that connection, which is 9.3's "read
-    the entire request message body or close the connection".  With
-    [strict = false] that premise is gone and nothing else changes.
+    The step relation is parameterised by [strict].  With [strict = true] a
+    commit requires [k_skip s = 0]: after abandoning bytes the receiver may
+    not serve a request on that connection.  HS-F52: call this what it is,
+    a *commit guard*.  Its correspondence with RFC 9112 9.3 ("read the
+    entire request message body, or close the connection") is **not
+    established**: 9.3 is about the content, the guard is about any skipped
+    bytes, and the witness below skips the head bytes of a request whose
+    content is empty ([HSObs.msg_get_content_empty]).  HS-O18 is reopened.
 
-    The fourth binary conclusion is therefore split (HS119):
-    - [hs_keep_no]: with 9.3, NO - no additional safety condition, the same
-      admission condition as HS-IV-B ([HSRel.ProtoRel]) plus a compliant
-      sender.
-    - [hs_keep_yes]: without 9.3, **YES** - a concrete execution in which
-      the receiver answers the request in flight, abandons its bytes,
-      commits the next request, and the chain observation has a boundary
-      violation.  This is the first YES in the HS line, and 9.3 is exactly
-      what removes it ([hs_keep_93_necessary]).
-
-    So HS-O18 closes in the only sense a protocol condition can close: the
-    obligation is not a theorem about every receiver, it is a *condition*
-    whose absence is unsafe and whose presence restores safety.
+    The two domains get different answers (HS119):
+    - [hs_keep_no]: with the guard, NO - no additional safety condition,
+      the same admission condition as HS-IV-B ([HSRel.ProtoRel]) plus a
+      compliant sender.
+    - [hs_keep_yes]: without the guard, YES - a reachable execution whose
+      chain observation has a boundary violation.  HS-F51: this is a
+      violation *of the observation as SD 1.0's H1 instance computes it*,
+      and [HSObs] shows the footprint the execution itself gives satisfies
+      [HopSI], so the witness is registered as
+      MODEL_OBSERVATION_VIOLATION, not as a protocol-level smuggling
+      state.  What stands without qualification is
+      [hs_keep_guard_separation]: these two formal domains, differing in
+      one execution constraint, have different safety conclusions under
+      the current observation.
+    - HS-F54: nothing here says the guard is necessary for *every* safe
+      model.  The separation is about these two domains.
 
     What is still not here (HS120): response content and status codes, a
     receiver whose request processing is *driven* by its responses beyond
-    the head stage, Expect/100-continue's own semantics (only the waiting
-    condition is expressible, [ExpectWait]), close/write races, CONNECT and
-    upgrade (HS-IV-C3). *)
+    the head stage, Expect/100-continue's own semantics (HS-F55: only the
+    waiting condition is expressible, [ExpectWait], and no theorem here
+    uses it), close/write races, CONNECT and upgrade. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Prefix Main Ambiguity H1Ser FwdSer ReqFwd
@@ -429,7 +445,12 @@ Proof. apply hs_no_iff. exact hs_keep_no. Qed.
     the sender's messages.  That is a boundary violation.
 
     The only premise that rules this out is [strict = true]: the commit
-    after the abandoned bytes is exactly what RFC 9112 9.3 forbids. *)
+    guard forbids committing after bytes were abandoned.  HS-F52: the bytes
+    abandoned here are request 0's *head* bytes, and that request's content
+    is empty ([HSObs.msg_get_content_empty]), so this execution does not
+    exhibit a receiver that failed to read a request content; HS-F51: and
+    the boundary violation below is a property of the computed observation,
+    not of the execution's own footprints ([HSObs]). *)
 Definition kg : nat := length msg_get.
 Definition kL : nat := length (xs ws1).
 
@@ -572,10 +593,12 @@ Qed.
 
 (** ** HS119, HS120: the answer
 
-    The fourth binary conclusion splits on RFC 9112 9.3.  This is the first
-    place in HS where the answer is NO for a domain the protocol permits to
-    *express*, and where a normative condition is what restores safety. *)
-Theorem hs_keep_93_necessary :
+    Two formal execution domains that differ in one execution constraint -
+    the commit guard - get different answers under the current observation.
+    HS-F52: this is a *separation between two models*, not a proof that RFC
+    9112 9.3 is necessary for HTTP/1.1 safety; HS-F51: the negative side is
+    a violation of the computed observation, audited in [theories/HSObs.v]. *)
+Theorem hs_keep_guard_separation :
   HSNo (KeepExec true) ke_n kobs /\ HSYes (KeepExec false) ke_n kobs.
 Proof. split; [exact hs_keep_no|exact hs_keep_yes]. Qed.
 

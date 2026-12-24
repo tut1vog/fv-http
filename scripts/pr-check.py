@@ -92,6 +92,8 @@ GROUPS = {
         ("report", "python3 scripts/check-ev.py"),                       # docs/ev-protocol.md
         ("report", "python3 scripts/test_check_ev.py"),
         ("report", "python3 scripts/check-jd.py"),                       # docs/jd-v1.md
+        ("report", "python3 scripts/jd_c1.py"),                          # docs/jd-c1-eval-v1.md
+        ("report", "python3 scripts/test_jd_c1.py"),
         ("report", "python3 scripts/check-jdc.py"),                      # docs/jd-c-v1.md
         ("report", "python3 scripts/test_check_jdc.py"),                 # docs/jdc-final-v1.md (JDC-F17)
         ("report", "python3 scripts/check-td.py"),                       # docs/td-v1.md
