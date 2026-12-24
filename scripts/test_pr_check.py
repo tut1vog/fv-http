@@ -93,6 +93,32 @@ class Tests(unittest.TestCase):
         finally:
             P.unchanged = old
 
+    def test_on_github_only_against_a_verified_commit(self):
+        """Without one, and in a full run, nothing is left out; with one, only the tests and INCREMENTAL."""
+        def cmds(event, changed, verified=""):
+            return set(run(list(P.GROUPS), event, changed=changed, verified=verified)[2])
+        audits = {c for c, n in P.AUDIT.items() if n in P.INCREMENTAL}
+        old = P.unchanged
+        try:
+            for same in (True, False):
+                P.unchanged = lambda *a: same
+                for ev in ("pull_request", "push", "landing"):
+                    every = cmds(ev, {"docs/a.md"})                     # no verified commit
+                    left = every - cmds(ev, {"docs/a.md"}, "GOOD")
+                    self.assertEqual({c for c in left if "/test_" not in c}, audits if same else set())
+                    self.assertTrue([c for c in left if "/test_check_td_sigma" in c])
+                    self.assertFalse(every - cmds(ev, {"scripts/pr-check.py"}, "GOOD") - audits)
+                    if not same:
+                        self.assertEqual(every, cmds(ev, None, "GOOD"))  # unknown changes
+                for ev in P.FULL_EVENTS:
+                    self.assertEqual(cmds(ev, {"docs/a.md"}), cmds(ev, {"docs/a.md"}, "GOOD"))
+        finally:
+            P.unchanged = old
+
+    def test_a_scope_that_does_not_exist(self):
+        names = set(P.load("ci_scope", "ci-scope.py").NAMES) | {"base", "branch"}
+        self.assertLessEqual({w for cs in P.GROUPS.values() for c in cs for w in c[2:]}, names)
+
     def test_audit_names(self):
         ac = P.load("audit_cache", "audit-cache.py")
         for cmd, name in P.AUDIT.items():

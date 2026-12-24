@@ -36,7 +36,7 @@ nix develop --impure .#haproxy --command make -C implementations/haproxy
 nix develop .#vst --command bash implementations/curl/setup.sh && nix develop .#vst --command make -C implementations/curl
 ```
 
-全部检查由 GitHub 在 PR 上和合入前运行；代码层证明在合入后的 main 上构建，每日再由 CI 全部重做一遍。三个实现的代码层证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`）从干净检出用各自的工具链构建，不依赖任何其他仓库（[`implementations/README.md`](implementations/README.md)）。代码层证明按目标增量构建：只构建输入指纹没有被 main 上的可信运行验证过的目标，nginx 每个单元一台 Runner；每日定时、手动触发和发布时全量构建（[`docs/ci.md`](docs/ci.md)）。
+全部检查由 GitHub 在 PR 上和合入前运行；代码层证明在合入后的 main 上构建，手动发起的全量运行再全部重做一遍。三个实现的代码层证明（`nginx-vst`、`haproxy-vst`、`curl-vst`）与同一内核的端到端构建（`nginx-e2e`）从干净检出用各自的工具链构建，不依赖任何其他仓库（[`implementations/README.md`](implementations/README.md)）。代码层证明按目标增量构建：只构建输入指纹没有被 main 上的可信运行验证过的目标，nginx 每个单元一台 Runner；手动触发和发布时全量构建（[`docs/ci.md`](docs/ci.md)）。
 
 ## 推送与合入 main
 
