@@ -52,8 +52,9 @@ flowchart TD
     PF -->|复用：Safe、Violation、LEM、DNE| MT
     HS["HTTP 标准安全性 HS<br/>H_RFC、π、HSYes/HSNo"] -->|已证：hs_h1v2_no（H1-v2 域）、hs_h1_reduction| H
     A -->|复用：Allowed、req_unique、qser_roundtrip| HS
-    SC["语义对应 SC<br/>SD_pair ⇄ SD 1.0、HS 复用"] -->|已证：sdpair_sd10_incomparable、core_both、sc01_iff| H
+    SC["语义对应 SC<br/>SD_pair ⇄ SD 1.0、HS 复用"] -->|已证：sdpair_sd10_incomparable、core_both、sc01_iff、mdev_pair_sd10、common_necessary| H
     HS -->|复用：hs_proto_no（sc07_cover、sc07_transfer）| SC
+    HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §9、§13–§15）"]
 <!-- END entry architecture-graph -->
 ```
 
@@ -268,8 +269,18 @@ flowchart TD
 | 形式化协议关系 `Spec.Req` → 执行级 SD 1.0 边界，无附加安全条件（HS-IV-B） | 已证（关系域 `RelExec`，接收方可非确定、可每次换 profile）：`HSRel.rel_of_iff`、`HSRel.rel_rfc_iff`、`HSRel.rel_rfc_unique`、`HSRel.rel_rfc_boundary`、`HSRel.hs_rel_no`、`HSRel.hs_rel_nonvacuous`；与冻结域的对应：`HSRel.proto_exec_in_rel`、`HSRel.rel_in_proto`、`HSRel.robs_rexec_of`；反面：`HSRel.rel_model_permits_violation` | `theories/HSRel.v` | 生命周期覆盖（HS-O3、HS-O12 余项）、`Spec.Profile` 是否穷尽 RFC 容错许可（HS-O9 收窄后）、字段值与 close 标志的对应（HS-O16a） |
 | 分帧义务 → 逻辑消费边界与执行级 SD 1.0 边界（HS-III-D） | 已证（H1-v8 执行域，含任意预读）：`HSCons.framing_gives_obligations`、`HSCons.c_boundary`、`HSCons.c_consumed_exact`、`HSCons.c_reuse_body_read`、`HSCons.hs_h1v8_no` | `theories/HSCons.v` | 实现的逻辑消费是否由其分帧判定决定（HS-O15）、与物理读指针的对应（HS-O14）、响应方向与关闭竞争（HS-O3 余项、HS-O12 余项） |
 | 请求归属义务 + 逻辑消费义务 → 执行级 SD 1.0 边界（HS-III-C） | 已证（H1-v7 与更宽的 H1-v7On 执行域，含交付延迟与中止）：`HSConn.claims_commits_complete_on`、`HSConn.z_boundary_on`、`HSConn.z_consumed_exact`、`HSConn.hs_h1v7_on_no`、`HSConn.hs_h1v7_no`；反面：`HSConn.claim_without_consume_violates` | `theories/HSConn.v` | 消费义务两个方向的规范依据（HS-O10b、HS-O10c）、逻辑消费与物理读取的对应（HS-O14）、响应方向与关闭竞争（HS-O3 余项、HS-O12 余项） |
+| 形式化解析语义 → 执行域中的请求头部与请求身份（HS-IV-C3-A） | 已证：头部完成的定义与可判定对应物（`HSHead.HeadFull`、`HSHead.head_end`、`HSHead.head_end_sound`、`HSHead.head_end_some`）、追加单调性（`HSHead.head_at_app`）、唯一性与跨 profile 不变性（`HSHead.head_at_unique`、`HSHead.head_det`）、完整请求的方法与目标由头部给出（`HSHead.req_head`）、协议关系承认的提交必已含完整头部（`HSHead.rel_rfc_head`） | `theories/HSHead.v` | 正文方向（分块扩展、trailer）在执行域里仍只是字节数；HS-O17c 在一般执行域仍 OPEN |
+| 协议关系 + 规范生命周期 → 执行级 SD 1.0 边界，无附加安全条件（HS-IV-C3-A） | 已证（规范生命周期域 `HSHead.NormExec`：头部完成事件、响应与对应请求的关联、100-continue、正常终止）：`HSHead.n_inv`、`HSHead.n_resp_head`、`HSHead.n_heads_sound`、`HSHead.n_contiguous`、`HSHead.npi_faithful`、`HSHead.n_boundary`、`HSHead.hs_norm_no`、`HSHead.hs_norm_nonvacuous`；与 HS-IV-B 的互相嵌入与观察相等：`HSHead.rreach_to_nreach`、`HSHead.rreach_to_nreach_obs`、`HSHead.nreach_erase` | `theories/HSHead.v` | 响应方向比 HS-IV-C1／C2 窄（HS-O23）；正常终止无义务且刻画只覆盖已登记请求（HS-O25）、100-continue 无活性且发送方义务未覆盖（HS-O19）；CONNECT、升级与内部并行处理（HS-O24） |
+| RFC 9110 10.1.1 发送方部分义务 → 发送方类的强化（HS-IV-C3-B） | 已证：部分义务写在协议关系上（`HSObl.ExpectSendOk`）、两条见证的分类（`HSObl.msg_exp_breaks_expect_obligation`、`HSObl.msg_exp_c_meets_expect_obligation`）、`SpecSends` 的严格更弱（`HSObl.spec_sends_expect_stronger`）、符合规范的生命周期见证（`HSObl.hs_expect_lifecycle_conforming`）、强化域上的 NO（`HSObl.hs_norm_expect_no`） | `theories/HSObl.v` | expectation 列表语义未覆盖（`HSObl.expects_continue_list_gap`）、客户端发送时序义务未表示、活性义务（HS-O19）；完整发送方义务交 HF |
+| 消费光标性质 ⇄ 执行域的约束（HS-IV-C3-B） | 已证：光标性质（`HSObl.NoGapConsume`）、规范域满足它（`HSObl.norm_no_gap`）、带守卫域里等价于没放弃过字节（`HSObl.keep_no_gap_iff`）、**H1 观察下它不蕴涵安全**（`HSObl.no_gap_not_sufficient_h1`）、无守卫域里「从未放弃过字节」即安全（`HSObl.keep_noskip_safe`、`HSObl.hs_obl_no`）且该限制严格更强（`HSObl.noskip_strictly_stronger`）、规范域嵌入 `k_skip = 0` 的 C2 域且观察相等（`HSObl.nreach_to_kreach`） | `theories/HSObl.v` | RFC 9112 9.3 本身未形式化，正式语义待 HF（HS-O18）；忠实观察下的充分性与必要性（HS-O21）；`KS_abandon` 的规范对应（HS-O20） |
 | TD-Σ 成员谓词 `SD_pair` ⇄ SD 1.0（SC-I） | 已证：一般 PAIR 系统空间上互不蕴含（`SCPair.sdpair_sd10_incomparable`），共同充分核心（`SCPair.core_both`）；L2-1 实例上边界违例与跳过行为双向（`SCL2.sc01_iff`） | `theories/SCPair.v`、`theories/SCL2.v` | MPAIR、MDEV 可构造子域上的关系（SC-O2） |
 | 局部 PAIR 执行 → HS 冻结协议执行（SC-I） | 已证（协议合规子域）：`SCHS.sc07_cover`、`SCHS.sc07_transfer_pi`；违例观察不在当前 `ProtoExec` 中：`SCHS.sc07_nogo` | `theories/SCHS.v` | TD 写方类与 `SpecSends` 的包含（SC-O1）、关系型接收方（SC-O4） |
+| `SD_pair` ⇄ SD 1.0 在 MPAIR、MDEV 可构造子域上（SC-II） | 已证：合规写方上 MPAIR 重合、MDEV 上 `SD_pair ⇒ SD 1.0`（`SCSub.mpair_both`、`SCSub.mdev_pair_sd10`）；SD 1.0 ⇏ `SD_pair`（`SCSub.mpair_sd10_not_pair`、`SCSub.mdev_sd10_not_pair`）；共同必要性质 `SCCount.NoExcess` | `theories/SCSub.v`、`theories/SCCount.v` | 写方不限时的一个方向（SC-O7） |
+| #605 的 `Excess` → SD 1.0（SC-II） | 已证：`SCCount.excess_hobs`、`SCCount.excess_pi` | `theories/SCCount.v` | 读方推广见 SC-III |
+| `SD_pair`、SD 1.0、`NoExcess` 与 `RequestIntegrity`（SC-III） | 已证：PAIR 上 `RequestIntegrity` 等于前两者的合取（`SCInt.ri_sys`）；`NoExcess` 是来源族的最弱成员（`SCChar.noexcess_srcby`）；合规 MDEV 上 SD 1.0 ⇏ `SD_pair`（`SCDev.mdev_reverse_fails`） | `theories/SCChar.v`、`theories/SCDev.v`、`theories/SCInt.v`、`theories/SCCore.v` | MBRW、MTIME 上的 `RequestIntegrity`（SC-O10） |
+| TD 消息读方 ⇄ `ReqFwd.backend`；MH2 的 SD → SD 1.0（SC-III） | 已证：`SCRead.ho2_same`、`SCRead.ho4_same`、`SCRead.mexcess_bv`、`SCRead.sdh2_sd10` | `theories/SCRead.v` | HO-1、HO-3、HO-5；MT1、MTDB、MTDA（SC-O11） |
+| RFC 层的条件、范围、生成函数 ⇄ HF 规范关系（HF-I-A） | 已证：参考算法可靠（`HFProcessing.exec_sound`）；条件裁决双向对应（`HFConditional.prec_should_iff`）；`Conditional`、`CacheMore` 的入口一致（`HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound`） | `theories/HFConditional.v`、`theories/HFProcessing.v` | 存储的 206（HF-IV） |
+| HF 方法与状态码语义 → HF 规范关系（HF-I-B） | 已证：由方法语义构造的上下文良构（`HFExchange.method_ctx_wf`）；允许的结果都能实现（`HFExchange.processing_realized`） | `theories/HFStatus.v`、`theories/HFMethod.v`、`theories/HFExchange.v` | 缓存与代理的状态变化 |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

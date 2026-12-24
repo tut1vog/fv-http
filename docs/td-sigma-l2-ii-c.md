@@ -4,7 +4,9 @@
 
 登记在 [`evidence/td-sigma/l2-ii-c.json`](../evidence/td-sigma/l2-ii-c.json)，由 `make check-td-sigma` 检查。本轮没有新定理。
 
-**结论。** 请求方向的解释责任边界已写成规则，四项主张的每一部分都按它分类。实例化规则 IR-1–IR-7 已写出，在四项已有登记上可以一致地回顾使用。四项合计 20 个选择点：10 个由研究者决定，4 个由事实或写方得到，6 个取规则默认。不能由事实确定的选择集中在写方与载荷。所以仍不冻结：**NO**。实例化规则已写出，但写方仍由研究者选择：冻结后另一位研究者用同一规则可能选出不同的写方与载荷，泛化评价测到的会是研究者的选择，不是理论。
+> TD-L2-II-D 按 #609 的评审修改了本文件的四处（F14–F17，见 [`td-sigma-l2-ii-d.md`](td-sigma-l2-ii-d.md)）：选择的来源分类、范围与结果分开、冻结条件的角色、IR-7 的两个阶段。四项登记仍属开发集。
+
+**结论。** 请求方向的解释责任边界已写成规则，四项主张的每一部分都按它分类。实例化规则 IR-1–IR-7 已写出，在四项已有登记上可以一致地回顾使用。四项合计 20 个选择点：10 个由研究者决定，0 个由直接事实确定，2 个由来源的机制假设确定，2 个由定理或写方模型推出，6 个取规则默认；可以重复的 10 个，其中独立于来源推断的 8 个。不能由事实确定的选择集中在写方与载荷。所以仍不冻结：**NO**。实例化规则已写出，但写方仍由研究者选择：冻结后另一位研究者用同一规则可能选出不同的写方与载荷，泛化评价测到的会是研究者的选择，不是理论。
 
 ## 任务
 
@@ -23,16 +25,18 @@
 
 ## 1. 请求方向的解释责任边界（TDL2-32）
 
-TD 的解释责任限于请求方向：一项主张的部分在范围内，当且仅当它是关于一条连接上请求方向字节的陈述，即读方从这些字节读出的请求（条数、顺序、方法、目标、内容，CompStream.mstream 的层次），或这些字节本身是否构成合规请求。范围之外：`RESPONSE`（响应方向、响应与请求的对应、缓存）；`MULTI_CLIENT`（多个客户端共享后端连接、后果归属到其他用户）；`GENERAL_FORM`（对任意攻击者输入的一般形式（可以在范围内陈述，但不在固定实例的责任内））；`DEPLOYMENT`（真实部署与实现）。GENERAL_FORM 在范围内可表达，只是当前没有证明；其他三类在 TD 当前的执行语义之外。
+TD 的解释责任限于请求方向：一项主张的部分在范围内，当且仅当它是关于一条连接上请求方向字节的陈述，即读方从这些字节读出的请求（条数、顺序、方法、目标、内容，CompStream.mstream 的层次），或这些字节本身是否构成合规请求。范围之外：`RESPONSE`（响应方向、响应与请求的对应、缓存）；`MULTI_CLIENT`（多个客户端共享后端连接、后果归属到其他用户）；`DEPLOYMENT`（真实部署与实现）。范围只由这条规则与部分的陈述对象决定，不看推导结果（F15）。范围内的部分可以已解释、部分解释，或没有覆盖；后两种要登记理由（scope 的 reasons）。对任意输入的一般形式仍是请求方向的陈述，因此在范围内。
 
-| 主张 | 各部分 |
-|---|---|
-| L2-1 | P1 `IN`；P2 `IN`；P3 `IN`；P4 `IN` |
-| L2-2 | P1 `IN`；P2 `IN`；P3 `IN`；P4 `MULTI_CLIENT` |
-| L2-3 | P1 `IN`；P2 `IN`；P3 `IN`；P4 `RESPONSE` |
-| L2-4 | P1 `IN`；P2 `IN`；P3 `GENERAL_FORM` |
+| 主张 | 各部分 | 登记的理由 |
+|---|---|---|
+| L2-1 | P1 `IN`；P2 `IN`；P3 `IN`；P4 `IN` | — |
+| L2-2 | P1 `IN`；P2 `IN`；P3 `IN`；P4 `MULTI_CLIENT` | — |
+| L2-3 | P1 `IN`；P2 `IN`；P3 `IN`；P4 `RESPONSE` | P3：推导只是前提的重述（RESTATEMENT）：两跳读同一段字节，偏差由假设 FA3-1a 给出 |
+| L2-4 | P1 `IN`；P2 `IN`；P3 `IN` | P3：一般形式在请求方向内，当前只有固定写出上的证明（TSL2B.l24_shape 是单元素写出集合上的结论） |
 
-检查器核对：范围之外的部分在评价中都是未覆盖；范围之内的部分都被覆盖（推出、写出或登记为重述）。
+解释的分类：`EXPLAINED`（FORMALIZED 或 DERIVED）；`PARTIAL`（RESTATEMENT）；`UNCOVERED`（UNCOVERED）。
+
+检查器核对（F15）：范围由规则决定，不看结果。范围之内允许已解释、部分解释、未覆盖，后两种必须登记理由；范围之外的部分 TD 不声称解释。
 
 ## 2. 现有写方模型（TDL2-33）
 
@@ -77,6 +81,16 @@ TD 的解释责任限于请求方向：一项主张的部分在范围内，当�
 | IR-6 | `ENVIRONMENT` | 环境默认一条连接、一次读；偏离默认要有事实 | 条件登记 |
 | IR-7 | `TIMING` | 看到推导结果之后，只能在登记过的参数族内改变取值（例如对任意偏差 d 量化，或登记过的对照）；其他改变是模型修改 | adjustments |
 
+IR-7 分两个阶段（F17）。F17：IR-7 分开发阶段与冻结评价阶段。本文件的四项登记属于开发集，不追溯降级；冻结评价阶段的规则见 TD-L2-II-D 的 permissions。
+
+| 动作 | 开发阶段 | 冻结评价阶段 |
+|---|---|---|
+| 修改模型定义（`MODEL_DEFINITION`） | 允许，须登记 | 禁止 |
+| 修改默认规则（`DEFAULT_RULE`） | 允许，须登记 | 禁止 |
+| 按预登记规则实例化（`PREREGISTERED_INSTANCE`） | 允许 | 允许 |
+| 看到目标结果后重新选择参数（`POST_RESULT_RECHOICE`） | 允许，须登记 | 可以做，但不计入独立泛化 |
+| 预登记的完整对照（`PREREGISTERED_CONTRAST`） | 允许 | 允许 |
+
 ## 6. 参数实例化与模型修改（TDL2-37）
 
 类：`PARAMETER`（在已有定义内取值（偏差、cap、Profile、载荷、限值））；`MODEL_CHANGE`（新增或修改组件定义（新的写方、偏差家族、手写写出））；`INTERFACE`（新增陈述方式，不改变组件（例如 Excess））。
@@ -96,10 +110,10 @@ TD 的解释责任限于请求方向：一项主张的部分在范围内，当�
 
 | 主张 | IR-1 | IR-2 | IR-3 | IR-4 | IR-5 | IR-6 | IR-7 |
 |---|---|---|---|---|---|---|---|
-| L2-1 | `FAIL` / RESEARCHER | `PASS` / FACT | `PASS` / DEFAULT | `PASS` / RESEARCHER | `PASS` / FACT | `PASS` / DEFAULT | `PASS` / CONSTRAINT |
+| L2-1 | `FAIL` / RESEARCHER | `PASS` / HYPOTHESIS | `PASS` / DEFAULT | `PASS` / RESEARCHER | `PASS` / DERIVED | `PASS` / DEFAULT | `PASS` / CONSTRAINT |
 | L2-2 | `PARTIAL` / RESEARCHER | `NA` / NA | `PARTIAL` / RESEARCHER | `PASS` / RESEARCHER | `PASS` / RESEARCHER | `PASS` / DEFAULT | `PASS` / CONSTRAINT |
-| L2-3 | `NA` / NA | `PASS` / FACT | `PASS` / DEFAULT | `PASS` / RESEARCHER | `PASS` / RESEARCHER | `PASS` / DEFAULT | `PASS` / CONSTRAINT |
-| L2-4 | `PARTIAL` / RESEARCHER | `NA` / NA | `NA` / NA | `PASS` / RESEARCHER | `PASS` / FACT | `PASS` / DEFAULT | `PASS` / CONSTRAINT |
+| L2-3 | `NA` / NA | `PASS` / HYPOTHESIS | `PASS` / DEFAULT | `PASS` / RESEARCHER | `PASS` / RESEARCHER | `PASS` / DEFAULT | `PASS` / CONSTRAINT |
+| L2-4 | `PARTIAL` / RESEARCHER | `NA` / NA | `NA` / NA | `PASS` / RESEARCHER | `PASS` / DERIVED | `PASS` / DEFAULT | `PASS` / CONSTRAINT |
 
 - L2-1 IR-1 `FAIL`：事实没有写前端是谁，nginx 是选出来的（v0.6 的 not_independent 已登记）。
 - L2-2 IR-1 `PARTIAL`：组件在 FA2-5 中点名，但用的是一般转换器。
@@ -110,16 +124,18 @@ TD 的解释责任限于请求方向：一项主张的部分在范围内，当�
 
 ## 8. 自由度、专用假设与可重复性（TDL2-39）
 
-choices 是 IR-1–IR-6 中适用的选择点（IR-7 是约束）；by_fact、by_default、by_researcher 按 retrospective 的 decided 计；assumptions 是该报告的 AS 条数。这是计数，不是新的复杂度框架。
+来源分类（F14）：`FACT`（由直接的事实依据确定（来源直接陈述了这一点））；`HYPOTHESIS`（由来源中的推断性机制假设确定：可以重复，但不独立于证据）；`DERIVED`（由已有定理或写方模型的写出推出）；`DEFAULT`（取规则的默认值）；`RESEARCHER`（由研究者选择）；`CONSTRAINT`（规则是约束，不是选择点）；`NA`（不适用）。
 
-| 主张 | 选择点 | 由事实 | 规则默认 | 由研究者 | AS |
-|---|---|---|---|---|---|
-| L2-1 | 6 | 2 | 2 | 2 | 5 |
-| L2-2 | 5 | 0 | 1 | 4 | 4 |
-| L2-3 | 5 | 1 | 2 | 2 | 4 |
-| L2-4 | 4 | 1 | 1 | 2 | 5 |
+choices 是 IR-1–IR-6 中适用的选择点（IR-7 是约束）；by_* 按 retrospective 的 decided 计；repeatable 是不由研究者决定的选择点（choices − by_researcher）；independent 是可以重复且不依赖来源推断的选择点（by_fact + by_derived + by_default），由假设确定的参数可以重复，但不计入 independent（F14）；assumptions 是该报告的 AS 条数。这是计数，不是新的复杂度框架。
 
-- **EVC-1 FREEDOM：`HIGH`。** 四项合计 20 个选择点：10 个由研究者决定，4 个由事实或写方得到，6 个取规则默认。
+| 主张 | 选择点 | 直接事实 | 假设 | 推出 | 规则默认 | 研究者 | 可重复 | 独立 | AS |
+|---|---|---|---|---|---|---|---|---|---|
+| L2-1 | 6 | 0 | 1 | 1 | 2 | 2 | 4 | 3 | 5 |
+| L2-2 | 5 | 0 | 0 | 0 | 1 | 4 | 1 | 1 | 4 |
+| L2-3 | 5 | 0 | 1 | 0 | 2 | 2 | 3 | 2 | 4 |
+| L2-4 | 4 | 0 | 0 | 1 | 1 | 2 | 2 | 2 | 5 |
+
+- **EVC-1 FREEDOM：`HIGH`。** 四项合计 20 个选择点：10 个由研究者决定，0 个由直接事实确定，2 个由来源的机制假设确定，2 个由定理或写方模型推出，6 个取规则默认；可以重复的 10 个，其中独立于来源推断的 8 个。
 - **EVC-2 SPECIFIC_ASSUMPTIONS：`PARTIAL`。** 每项 4–5 条 AS，都登记了条件审查；没有一项因规则而需要新增假设。
 - **EVC-3 REPEATABILITY：`PARTIAL`。** 按 IR-1–IR-7，偏差、Profile 默认值、环境与数量来源可以重复得到；写方选择与载荷不能：另一位研究者可以合理地选不同的写方或载荷。
 
@@ -127,13 +143,15 @@ choices 是 IR-1–IR-6 中适用的选择点（IR-7 是约束）；by_fact、by
 
 当前 TD-Σ 是否具备冻结并接受泛化评价的条件：`NO`。阻塞项：`FZ-3`、`FZ-4`。
 
-| 编号 | 条件 | 状态 | 依据 | 说明 |
-|---|---|---|---|---|
-| FZ-1 | 观察层有共同的定理形式 | `MET` | `TSL2B.l21_excess`、`TSL2B.l22_excess`、`TSL2B.l23_excess`、`TSL2B.l24_excess` |  |
-| FZ-2 | 从观察到 SD 的一步有共同的结论 | `PARTIAL` | `TSL2B.excess_refutes` | 交给 SC，按评审不作为 TD 的绝对阻塞项 |
-| FZ-3 | 写方有共享的抽象 | `PARTIAL` | `ReqFwd.qwrite` | qwrite 覆盖 2/4；H2Stream 的输出与 L2-3 的缺失没有覆盖 |
-| FZ-4 | 从历史材料实例化 Profile 的规则已写出并一致 | `PARTIAL` | — | IR-1–IR-7 已写出，回顾检查一致适用，但写方选择（IR-1）不能由事实确定 |
-| FZ-5 | 解释责任的边界已明确（请求方向） | `MET` | — | boundary 与 scope；检查器核对每一部分 |
+| 编号 | 角色 | 条件 | 状态 | 依据 | 说明 |
+|---|---|---|---|---|---|
+| FZ-1 | `REQUIRED` | 观察层有共同的定理形式 | `MET` | `TSL2B.l21_excess`、`TSL2B.l22_excess`、`TSL2B.l23_excess`、`TSL2B.l24_excess` |  |
+| FZ-2 | `ADVISORY` | 从观察到 SD 的一步有共同的结论 | `PARTIAL` | `TSL2B.excess_refutes` | 交给 SC，按评审不作为 TD 的绝对阻塞项 |
+| FZ-3 | `REQUIRED` | 写方有共享的抽象 | `PARTIAL` | `ReqFwd.qwrite` | qwrite 覆盖 2/4；H2Stream 的输出与 L2-3 的缺失没有覆盖 |
+| FZ-4 | `REQUIRED` | 从历史材料实例化 Profile 的规则已写出并一致 | `PARTIAL` | — | IR-1–IR-7 已写出，回顾检查一致适用，但写方选择（IR-1）不能由事实确定 |
+| FZ-5 | `REQUIRED` | 解释责任的边界已明确（请求方向） | `MET` | — | boundary 与 scope；检查器核对每一部分 |
+
+blocking 等于角色为 REQUIRED 且状态不是 MET 的条件，按编号排列；answer 为 YES 当且仅当 blocking 为空（F16）。
 
 实例化规则已写出，但写方仍由研究者选择：冻结后另一位研究者用同一规则可能选出不同的写方与载荷，泛化评价测到的会是研究者的选择，不是理论。冻结之前需要：写方选择规则能由事实确定（一份写方目录，每个写方写明适用的组件与配置），以及 H2Stream 的输出接到 qwrite（交给 SC，HO-5）。
 

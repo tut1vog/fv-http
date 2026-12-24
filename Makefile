@@ -16,6 +16,8 @@ check-eval:
 check-jd:
 	python3 scripts/check-jd.py
 	python3 scripts/test_jd_eval.py
+	python3 scripts/jd_c1.py
+	python3 scripts/test_jd_c1.py
 
 # JD-C（候选理论的登记与比较），见 docs/jd-c-v1.md
 check-jdc:
