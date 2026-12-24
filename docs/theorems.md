@@ -3616,6 +3616,35 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFResponseFields.location_redirects`、`HFResponseFields.location_fragment` | Location 的含义与重定向一致；片段的继承 | 见各定理 |
 | `HFResponseFields.retry_read`、`HFResponseFields.retry_comes` | Retry-After 的两种写法各有唯一含义；等待总会结束 | 后者要求字段合法 |
 | `HFResponseFields.err_fields`、`HFRegress.hf_d14` | 参考的错误响应符合本轮对响应字段的全部要求；旧写法的 Retry-After 没有读法 | 前者要求方法名合法 |
+
+## HTTP 协议形式化 HF-II-E（HF81–HF90）
+
+见 [`hf-ii-e-v1.md`](hf-ii-e-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFAccept.accept_read`、`HFAccept.prefs_read` | 偏好字段的合法文字读出所写的含义 | 无 |
+| `HFAccept.accept_written`、`HFAccept.prefs_written` | 合法的偏好都能写出，遵守全部 SHOULD | 名称合法，权重不超过 1 |
+| `HFAccept.rated_iff`、`HFAccept.precedence_open` | 有效权重的全部取值可以算出；两个参数不同的媒体范围可以给出不同的权重 | 后者是具体见证 |
+| `HFAccept.type_weight_same` | 等同的媒体类型权重相同 | 无 |
+| `HFAccept.identity_excluded`、`HFAccept.empty_wants_none` | 不编码的表示何时不可接受；空的 Accept-Encoding 只接受不编码的表示 | 见各定理 |
+| `HFNegotiate.choose_ok`、`HFNegotiate.choose_best` | 参考算法满足协商关系；它选出排序最高的合用表示 | 语言匹配方案合法（`RangesOk`）；后者见定理 |
+| `HFNegotiate.by_406`、`HFNegotiate.by_suits` | 按服务器的裁决，406 当且仅当没有表示合用；有表示合用时，发送的也合用 | 选择满足 `NegotiatesBy` |
+| `HFNegotiate.not_406`、`HFNegotiate.suits_if_possible` | 有表示按每种读法都合用时，不能回答 406，发送的表示至少按一种读法合用 | 选择满足 `Negotiates` |
+| `HFNegotiate.conflict_open` | 同一类型有零与非零两种权重时，发送与 406 都允许，但不能出自同一个裁决 | 具体见证 |
+| `HFLookup.look_ok`、`HFLookup.looks_one`、`HFLookup.lookup_sent` | Lookup 的参考算法正确；除大小写外结果唯一；合用者中优先发送找到的语言 | 最后一条见定理 |
+| `HFNegotiate.wishes_combined`、`HFVary.vary_combined` | 合并多行不改变偏好与 Vary 的含义 | 合并合法（`Combines`） |
+| `HFVary.match_agrees`、`HFVary.match_conservative` | 已有的 Vary 匹配是逐行比较的情形；它匹配的，更宽的一致关系都匹配 | 无 |
+| `HFVary.vary_reuse` | 匹配时选择相同 | 对缓存所用的一致关系，Vary 说明了依据（`SelectedBy`）；有意省略的字段也一致 |
+| `HFVary.lines_differ`、`HFVary.narrow_not_wide` | 同样的成员分两行与写一行：RFC 允许匹配，已有的匹配不匹配；对较窄关系成立的依据对较宽关系可以不成立 | 具体见证 |
+| `HFNegotiated.serve_exists`、`HFNegotiated.trip_exists` | 协商服务器对 GET、HEAD 总有合法的回答；完整的直接往返存在 | `ServerOk`、`NegotiatorOk`、GET 已实现并允许、副作用关系是全的；其余见报告第 2.3 节 |
+| `HFNegotiated.negotiated_200`、`HFNegotiated.negotiated_206`、`HFNegotiated.negotiated_406` | 200 与 206 的内容来自选中的表示；406 时按服务器的裁决没有表示合用 | 响应满足 `NegExchange` |
+| `HFNegotiated.negotiated_reuse` | 存储的响应与新请求匹配时，服务器的选择不变 | 服务器状态不变；缓存的一致关系不宽于 Vary 所依据的关系；有意省略的字段一致 |
+| `HFNegotiated.ask_request`、`HFNegotiated.ask_read` | 加上偏好的请求仍可发送，没有语言控制能力时不含 Accept-Language；服务器读出的就是客户端的偏好 | 偏好合法；前者不含 TRACE |
+| `HFNegotiated.negotiated_trip` | 客户端得到选中表示的数据，并按收到的字段判断它可以合用 | 直接往返的 GET，状态码 200；编码不丢失信息；媒体类型按标准规则比较 |
+| `HFNegotiated.reactive_trip` | 从清单中取一项，得到对应的表示 | 清单属实（`ListTrue`） |
+| `HFNegotiated.tells_apart`、`HFNegotiated.retry_accepted` | 客户端能得知 415 的实际原因是否为编码；按 Accept-Encoding 改用编码后不会再因此被拒绝 | 响应满足 `Refuses415` |
+| `HFNegotiated.ex_trips`、`HFNegotiated.ex_refused`、`HFNegotiated.ex_short_vary` | 两次成功的协商与一次 406；漏掉语言的 Vary 会造成错误的复用 | 具体见证 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
