@@ -26,8 +26,10 @@
     the second request's bytes while processing only the first, so its
     read has two sources.  The PAIR model records consumption only; it has
     no event for "discarded" as opposed to "processed", so [OriginEv] on
-    it treats a normal close as a mixed origin.  A discard event is needed
-    before [OriginEv] can be a security standard.
+    it treats a normal close as a mixed origin.  [OriginEvD] (SD256, at the
+    end of the file) adds the discard at close.
+
+    SD254: [origin_sd10]: [OriginEv => SD10pos] for every back end.
 
     No new axioms. *)
 From Stdlib Require Import List Arith Lia.
@@ -257,4 +259,92 @@ Proof.
     split; [cbn; lia|]. split; [intros j L; cbn in L; lia|intros j L; cbn in L; destruct j as [|j]; [cbn; lia|lia]].
   - intros [H _]. destruct (H 0) as (i & E & C); [vm_compute; lia|]. rewrite S0 in E. injection E as <-.
     vm_compute in C. discriminate C.
+Qed.
+
+(** ** SD256: a discard event at close
+
+    [close_not_origin] shows that [OriginEv] counts the bytes a reader
+    consumes and drops on close as a source.  [OriginEvD] adds the one
+    discard the HTTP/1.1 exchange has: the last read may consume, after the
+    request it processes, bytes of later writes, which are then dropped
+    with the connection.  Read [j] processes write [i]: it starts where
+    write [i] starts and reports write [i]'s content; any other write it
+    consumed bytes of comes after [i], and only on the last read.  Reads
+    start at distinct places.
+
+    [origin_d]: [OriginEv => OriginEvD].  [close_origin_d]: SC's
+    [be_close] meets [OriginEvD] (and violates SD 1.0,
+    [SCPair.sdpair_not_sd10]).  [hidden_not_d], [dupread_not_d]: the two
+    other SD-II-E executions still fail it.  So with a discard at close
+    the origin standard no longer implies SD 1.0, and the only SD 1.0
+    violation among the three that it accepts is the close. *)
+Definition OriginEvD ws be fuel : Prop :=
+  (forall j, j < length (pi_ends ws be fuel) ->
+     exists i, i < length ws /\ prev (cums 0 ws) i = prev (pi_ends ws be fuel) j /\
+       nth j (proc ws be fuel) o0 = nth i (sent ws) o0 /\
+       forall i', In i' (srcs ws be fuel j) -> i' = i \/ (i < i' /\ S j = length (pi_ends ws be fuel))) /\
+  (forall j k, j < length (pi_ends ws be fuel) -> k < length (pi_ends ws be fuel) ->
+     prev (pi_ends ws be fuel) j = prev (pi_ends ws be fuel) k -> j = k).
+
+Lemma origin_src ws be fuel : OriginEv ws be fuel -> forall j, j < length (pi_ends ws be fuel) -> srcs ws be fuel j = [j].
+Proof.
+  intros [Sx U]. set (es := pi_ends ws be fuel). set (cs := cums 0 ws).
+  assert (Sg : forall j, j < length es -> exists i, srcs_l cs es j = [i]) by (intros j Lj; destruct (Sx j Lj) as (i & E & _); exists i; exact E).
+  assert (Pos : forall j, j < length es -> prev es j < nth j es 0).
+  { intros j Lj. destruct (Sg j Lj) as (i & E). destruct (srcs_l_one cs es j i E) as (_ & O & _).
+    unfold ovl in O. apply Nat.ltb_lt in O. lia. }
+  assert (B : forall j, j < length es -> nth j es 0 <= prev cs (length cs)).
+  { intros j Lj. pose proof (rends_bound be fuel 0 (qstream ws) j Lj) as R. fold (pi_ends ws be fuel) in R. fold es in R.
+    assert (Q : prev cs (length cs) = length (qstream ws)).
+    { subst cs. destruct ws as [|w ws']; [|apply cums_last; discriminate]. exfalso.
+      destruct (Sg j Lj) as (i & Ei). unfold srcs_l in Ei. cbn in Ei. discriminate Ei. }
+    rewrite Q. apply R. intros k Lk. destruct k; cbn [prevo]; [apply (Pos 0); lia|apply (Pos (S k)); lia]. }
+  pose proof (cums_incr ws 0) as I. fold cs in I.
+  induction j as [|m IH]; intros Lj; destruct (Sg _ Lj) as (i & Ei);
+    destruct (within cs es _ i Ei (B _ Lj)) as (Li & A & Ab & Bi).
+  - cbn [prev] in A. assert (i = 0) by (apply (prev_inj cs I); [exact Li|lia|cbn [prev]; lia]). subst i. exact Ei.
+  - specialize (IH ltac:(lia)). destruct (within cs es m m IH (B m ltac:(lia))) as (Lm & Am & Abm & Bm).
+    cbn [prev] in A, Ab. assert (N : i <> m) by (intro Q; subst i; pose proof (U (S m) m m Lj (Nat.lt_trans _ _ _ (Nat.lt_succ_diag_r m) Lj) Ei IH); lia).
+    destruct (Nat.lt_trichotomy i (S m)) as [Lt|[->|Gt]]; [|exact Ei|].
+    + pose proof (nth_le_prev cs I i m ltac:(lia) Lm). lia.
+    + pose proof (prev_lt cs I (S m) i Gt Li) as Q. cbn [prev] in Q. lia.
+Qed.
+
+Theorem origin_d ws be fuel : OriginEv ws be fuel -> OriginEvD ws be fuel.
+Proof.
+  intros O. pose proof (origin_src ws be fuel O) as P. pose proof (proj1 (sd10_aligned ws be fuel) (origin_sd10 ws be fuel O)) as (La & Aa & _).
+  pose proof (cums_incr ws 0) as I. assert (Lc : length (cums 0 ws) = length ws) by apply length_cums.
+  assert (Lj' : forall j, j < length (pi_ends ws be fuel) -> j < length ws) by (intros j Lj; lia).
+  assert (St : forall j, j < length (pi_ends ws be fuel) -> prev (cums 0 ws) j = prev (pi_ends ws be fuel) j).
+  { intros [|m] Lm; [reflexivity|]. cbn [prev]. symmetry. apply Aa. exact Lm. }
+  split.
+  - intros j Lj. exists j. split; [exact (Lj' j Lj)|]. split; [exact (St j Lj)|]. split.
+    + destruct (proj1 O j Lj) as (i & E & C). rewrite (P j Lj) in E. injection E as <-. exact C.
+    + intros i' Ii. rewrite (P j Lj) in Ii. destruct Ii as [<-|[]]. left. reflexivity.
+  - intros j k Lj Lk E. rewrite <- (St j Lj), <- (St k Lk) in E. apply (prev_inj _ I); [rewrite Lc; exact (Lj' j Lj)|rewrite Lc; exact (Lj' k Lk)|exact E].
+Qed.
+
+Theorem close_origin_d : OriginEvD [w_get; w_get] be_close 3 /\ ~ SD10 [w_get; w_get] be_close 3.
+Proof.
+  assert (Ee : pi_ends [w_get; w_get] be_close 3 = [52]) by (vm_compute; reflexivity).
+  assert (S0 : srcs [w_get; w_get] be_close 3 0 = [0; 1]) by (vm_compute; reflexivity).
+  assert (C0 : nth 0 (proc [w_get; w_get] be_close 3) o0 = nth 0 (sent [w_get; w_get]) o0) by (vm_compute; reflexivity).
+  split; [|exact (proj2 (proj2 overread_safe))]. split.
+  - intros j Lj. rewrite Ee in Lj. cbn in Lj. assert (j = 0) by lia. subst j. exists 0.
+    split; [cbn; lia|]. split; [rewrite Ee; reflexivity|]. split; [exact C0|].
+    intros i' Ii. rewrite S0 in Ii. rewrite Ee. destruct Ii as [<-|[<-|[]]]; [left; reflexivity|right; cbn; lia].
+  - intros j k Lj Lk _. rewrite Ee in Lj, Lk. cbn in Lj, Lk. lia.
+Qed.
+
+Theorem hidden_not_d : ~ OriginEvD [w_get; w_get] be_hid 2.
+Proof.
+  intros [H _]. destruct (H 1) as (i & Li & St & _); [vm_compute; lia|].
+  assert (E : prev (pi_ends [w_get; w_get] be_hid 2) 1 = 25) by (vm_compute; reflexivity). rewrite E in St.
+  cbn in Li. destruct i as [|[|i]]; [cbn in St; discriminate St|vm_compute in St; discriminate St|lia].
+Qed.
+
+Theorem dupread_not_d : ~ OriginEvD [w_get; w_get] be_dup 2.
+Proof.
+  intros [_ U]. assert (E : pi_ends [w_get; w_get] be_dup 2 = [0; 0]) by (vm_compute; reflexivity).
+  pose proof (U 0 1) as Q. rewrite E in Q. specialize (Q ltac:(cbn; lia) ltac:(cbn; lia) eq_refl). discriminate Q.
 Qed.

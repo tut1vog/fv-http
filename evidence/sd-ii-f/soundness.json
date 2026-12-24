@@ -14,6 +14,15 @@
    ]
   },
   {
+   "id": "OriginEvD",
+   "definition": "SFOrigin.OriginEvD",
+   "level": "event",
+   "helpers": [
+    "SFOrigin.srcs",
+    "SFOrigin.ovl"
+   ]
+  },
+  {
    "id": "AuthSafe",
    "definition": "SFAuth.AuthSafe",
    "level": "event",
@@ -67,6 +76,17 @@
    "theorems": [
     "SFOrigin.sd10_not_origin"
    ]
+  },
+  {
+   "id": "DD",
+   "statement": "OriginEv ⇒ OriginEvD；OriginEvD 接受关闭，拒绝 Hidden 与 DupRead",
+   "status": "HOLDS",
+   "theorems": [
+    "SFOrigin.origin_d",
+    "SFOrigin.close_origin_d",
+    "SFOrigin.hidden_not_d",
+    "SFOrigin.dupread_not_d"
+   ]
   }
  ],
  "tasks": {
@@ -74,8 +94,8 @@
   "SD252": "DONE",
   "SD253": "DONE",
   "SD254": "DONE",
-  "SD255": "PARTIAL",
-  "SD256": "OPEN",
+  "SD255": "DONE",
+  "SD256": "PARTIAL",
   "SD257": "DONE",
   "SD258": "DONE",
   "SD259": "DONE",
@@ -86,6 +106,11 @@
    "theorem": "SFOrigin.close_not_origin",
    "behavior": "回答后关闭并丢弃剩余字节",
    "verdict": "OriginEv 过强：消费不是处理"
+  },
+  {
+   "theorem": "SFOrigin.close_origin_d",
+   "behavior": "回答后关闭并丢弃剩余字节",
+   "verdict": "OriginEvD 接受；SD 1.0 仍判违反"
   },
   {
    "theorem": "SFAuth.auth_not_gated",
