@@ -24,6 +24,9 @@
 <!-- entry results-main 1360 -->
 - **HTTP 协议形式化 HF-II-C（HF61–HF70）。** 表示语义（RFC 9110 §8）。媒体类型的每种合法写法都读出同一含义（`HFMedia.media_read`）；按列出的次序逆向解码得到原来的数据（`HFRepr.representation_data`）。源服务器遵守强弱标签的规则时，两次 GET 的强标签相同则内容相同（`HFValidator.strong_same`）；Last-Modified 在 RFC 给出的条件下也是强验证器（`HFValidator.lm_strong_same`）。multipart/byteranges 的各种合法布局都被接受，并且只有一种读法（`HFReceive.holds_one`）。直接往返中，客户端解码后得到原来的数据，类型、语言与验证器不变（`HFValidator.rep_arrives`）。过程中修正旧定义的两处偏差。见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
 
+<!-- entry results-main 1370 -->
+- **HTTP 协议形式化 HF-II-D（HF71–HF80）。** 请求与响应的上下文字段（RFC 9110 §10）和认证框架（§11）。challenge 列表的两层逗号不产生歧义，每份合法文字恰有一种读法（`HFAuth.challenges_read`、`HFAuth.nested_read`）。任何抽象应用都可以加上认证检查，检查不通过时存在遵守全部 SHOULD 的 401 或 403 回答（`HFAccess.guard_answers`）。客户端按收到的 challenge 重发请求后，直接或经一个代理，源服务器读到的就是认证方案为该 challenge 给出的凭据（`HFAccess.auth_direct`、`HFAccess.auth_relay`）；没有另外的授权时，凭据不会自动发给别的 origin（`HFAccess.stays_home`）。认证算法与凭据真伪是外部契约。一个请求可以同时满足本轮对请求字段的全部要求（`HFRequestFields.context_request`）。过程中修正旧定义的一处偏差。见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
+
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 
@@ -45,6 +48,9 @@
 <!-- entry results-proved 1560 -->
 - HF61–HF70（HF-II-C）：媒体类型的读写与等同；内容编码的次序与解码；Content-Location 在两个方向上的作用；Content-Length 的含义；强弱验证器的义务与用途；multipart/byteranges 的唯一读法；整个表示的直接往返。全部不含公理。
 
+<!-- entry results-proved 1570 -->
+- HF71–HF80（HF-II-D）：challenge、credentials 与 auth-param 的读写；401、407 与两类凭据字段的义务；代理消费或转交凭据；两轮认证的往返；Expect 的合法处理；From、Referer、User-Agent、TE、Allow、Location、Retry-After、Server 的生成与读取。全部不含公理。
+
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 
@@ -64,7 +70,10 @@
 | HTTP 协议形式化 HF-II-B（HF51–HF60） | RFC 9110 §5、§6：字段定义、通用文法、多行组合、扩展、限制、抽象消息、版本、trailer、Date、消息生成、逐条追溯 | [`hf-ii-b-v1.md`](hf-ii-b-v1.md) |
 
 <!-- entry roadmap-done 2160 -->
-| HTTP 协议形式化 HF-II-C（HF61–HF70） | RFC 9110 §8：表示、媒体类型、字符集、内容编码、语言、位置、长度、验证器、multipart、逐条追溯。后续：HF-II 其余部分（内容协商、认证与其他字段） | [`hf-ii-c-v1.md`](hf-ii-c-v1.md) |
+| HTTP 协议形式化 HF-II-C（HF61–HF70） | RFC 9110 §8：表示、媒体类型、字符集、内容编码、语言、位置、长度、验证器、multipart、逐条追溯 | [`hf-ii-c-v1.md`](hf-ii-c-v1.md) |
+
+<!-- entry roadmap-done 2170 -->
+| HTTP 协议形式化 HF-II-D（HF71–HF80） | RFC 9110 §10、§11：Expect、From、Referer、User-Agent、TE、Allow、Location、Retry-After、Server、认证文法与各角色的认证义务、逐条追溯。后续：HF-II 其余部分（内容协商） | [`hf-ii-d-v1.md`](hf-ii-d-v1.md) |
 
 <!-- entry theorems-lines 3700 -->
 
@@ -230,6 +239,34 @@
 | `HFValidator.describe_sendable` | 参考算法写出的字段都符合字段文法 | 描述本身合法（`AboutOk`） |
 | `HFRegress.hf_d12`、`HFRegress.hf_d13` | 旧定义排除的 multipart 布局、折行与数字写法，以及修正后的读法 | 具体见证 |
 
+<!-- entry theorems-lines 3770 -->
+
+## HTTP 协议形式化 HF-II-D（HF71–HF80）
+
+见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFAuth.challenges_read`、`HFAuth.challenges_one` | challenge 列表的合法文字读出所写的含义，且含义唯一 | 无 |
+| `HFAuth.nested_read` | 按 RFC 的嵌套文法写出的列表读出同样的 challenge | 字段值两端没有空白 |
+| `HFAuth.challenges_written`、`HFAuth.creds_written` | 每组合法的 challenge 与凭据都能写出并读回 | challenge 合法（`chal_ok`） |
+| `HFAuth.twice_not_sent` | 同一参数名出现两次的 challenge 不能发送 | 无 |
+| `HFAccess.guard_answers`、`HFAccess.guard_open` | 检查不通过时存在遵守全部 SHOULD 的 401 或 403；加上检查不排除原有的回答 | 前者见定理 |
+| `HFAccess.challenge_applies` | 客户端读出的 challenge 中有适用于该资源的一个 | 响应是 401 或 407，符合 `Challenged` |
+| `HFAccess.answer_exists`、`HFAccess.answer_sendable` | 客户端可以回应 challenge，回应仍是可发送的请求 | 客户端支持其中一种方案并有凭据；后者对 TRACE 要求凭据不属于敏感字段 |
+| `HFAccess.stays_home`、`HFAccess.realms_apart` | 自动发送的凭据只去获得它的 origin，或用户为之配置的 origin；不同 realm 是不同的保护空间 | 前者要求方案没有把保护空间扩展到其他 origin |
+| `HFAccess.proxy_stops`、`HFAccess.proxy_consumes`、`HFAccess.proxy_leaves` | 缺少代理凭据的请求不被转发；代理用掉自己的凭据；给源服务器的凭据保持不变 | 第一条是 SHOULD 级；其余见定理 |
+| `HFAccess.auth_direct`、`HFAccess.auth_relay` | 第二轮中源服务器读到的凭据，是方案为它发出的一个 challenge 给出的 | 往返关系成立；后者要求两个字段没有被 Connection 点名 |
+| `HFAccess.door_opens` | 完整的两轮认证存在 | 具体的应用与方案 |
+| `HFRequestFields.expects_meant`、`HFRequestFields.head_not_waiting`、`HFRequestFields.head_exists` | 何时算期待 100；源服务器不会不发 100 就等待正文；总有允许的处理 | 见各定理 |
+| `HFRequestFields.referer_made_ok`、`HFRequestFields.secure_stays`、`HFRequestFields.referer_clean` | 参考的 Referer 遵守全部 SHOULD；安全页面的 URI 不出现在不安全的请求中；不含用户信息与片段 | 第一条要求引用页面的路径已去点段 |
+| `HFRequestFields.te_read`、`HFRequestFields.te_wants` | TE 的合法文字读出所写的含义；何时表示愿意接收 trailer | 无 |
+| `HFRequestFields.context_request` | 一个请求同时满足本轮对请求字段的全部要求 | 具体见证 |
+| `HFResponseFields.allow_405`、`HFResponseFields.allow_usable` | 405 的 Allow 列出支持的方法，不含被拒绝的方法；列出的方法在同一状态下不会因方法被拒绝 | 见各定理 |
+| `HFResponseFields.location_redirects`、`HFResponseFields.location_fragment` | Location 的含义与重定向一致；片段的继承 | 见各定理 |
+| `HFResponseFields.retry_read`、`HFResponseFields.retry_comes` | Retry-After 的两种写法各有唯一含义；等待总会结束 | 后者要求字段合法 |
+| `HFResponseFields.err_fields`、`HFRegress.hf_d14` | 参考的错误响应符合本轮对响应字段的全部要求；旧写法的 Retry-After 没有读法 | 前者要求方法名合法 |
+
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
@@ -251,8 +288,11 @@
 <!-- entry limitations-scope 3660 -->
 - **HTTP 协议形式化（HF-II-C）**：内容编码的算法、媒体类型与字符集的登记表都是外部参数。强标签的结论以源服务器遵守 `TagsMarked` 为前提，这一点无法从协议中检查。表示的往返定理只覆盖直接往返。multipart 只覆盖 byteranges 类型，各部分字段中的 MIME 注释没有覆盖。发送类型、编码与验证器的规则没有并入 `Exchange`。内容协商尚未处理。解释决定列为 HF-Q37 到 HF-Q41。见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
 
+<!-- entry limitations-scope 3670 -->
+- **HTTP 协议形式化（HF-II-D）**：认证算法、凭据的真伪、各方案对参数的要求都是外部契约。From 的 mailbox 文法是参数。User-Agent 与 Server 是否含有广告或过细的信息由发送方判断。`HeadAct` 只规定读完 header 之后可以做什么，100 与正文的先后、等待多久、提前回答后是否关闭连接归 HF-III。认证的往返定理覆盖直接连接与一个代理；代理自己的 407 只写成一步，没有接入完整往返。`RequestContext` 与 `ResponseContext` 尚未并入 `Exchange`。解释决定列为 HF-Q42 到 HF-Q44。见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
+
 <!-- entry architecture-graph 2700 -->
-    HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§9、§13–§15）"]
+    HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§11、§13–§15）"]
 
 <!-- entry architecture-relations 7200 -->
 | RFC 层的条件、范围、生成函数 ⇄ HF 规范关系（HF-I-A） | 已证：参考算法可靠（`HFProcessing.exec_sound`）；条件裁决双向对应（`HFConditional.prec_should_iff`）；`Conditional`、`CacheMore` 的入口一致（`HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound`） | `theories/HFConditional.v`、`theories/HFProcessing.v` | 存储的 206（HF-IV） |
@@ -266,6 +306,9 @@
 
 <!-- entry architecture-relations 7220 -->
 | HF 表示语义 → HF 处理与往返（HF-II-C） | 已证：206 的生成与读取使用同一个 multipart 关系（`HFReceive.gen206_read`、`HFReceive.gen206_only`）；合并部分响应的前提由强标签的规则推出（`HFValidator.parts_same`）；表示在直接往返中保持（`HFValidator.rep_arrives`） | `theories/HFMedia.v`、`theories/HFMultipart.v`、`theories/HFRepr.v`、`theories/HFValidator.v` | 内容协商（HF-II） |
+
+<!-- entry architecture-relations 7230 -->
+| HF 上下文字段与认证 → HF 处理与往返（HF-II-D） | 已证：任何抽象应用可以加上认证检查并保持已有的回答（`HFAccess.guard_open`、`HFAccess.guard_answers`）；凭据经直接往返与一个代理送达（`HFAccess.auth_direct`、`HFAccess.auth_relay`）；重定向时凭据不沿用（`HFAccess.redirect_creds`） | `theories/HFAuth.v`、`theories/HFAccess.v`、`theories/HFRequestFields.v`、`theories/HFResponseFields.v` | Expect 的时序（HF-III） |
 
 <!-- entry guide-paths 8600 -->
 
@@ -284,3 +327,4 @@
 5. [`hf-ii-a-v1.md`](hf-ii-a-v1.md)：HF-II-A 报告。先读 `theories/HFOrigin.v` 的 `ident_of` 与 `Equivalent`，再读 `theories/HFTargetUri.v` 的 `target_of` 与 `Sends`，然后读 `theories/HFAuthority.v` 的 `Authoritative` 与 `RouteOk`，最后读 `theories/HFRouted.v`。
 6. [`hf-ii-b-v1.md`](hf-ii-b-v1.md)：HF-II-B 报告。先读 `theories/HFField.v` 的 `std`、`Takes` 与 `Combines`，再读 `theories/HFMessage.v` 的 `message` 与 `Means`，然后读 `theories/HFTrailer.v` 的 `TrailerGen` 与 `TrailerUse`，最后读 `theories/HFGenerate.v` 的 `generated_relay`。
 7. [`hf-ii-c-v1.md`](hf-ii-c-v1.md)：HF-II-C 报告。先读 `theories/HFMedia.v` 的 `MediaText` 与 `SameMedia`，再读 `theories/HFRepr.v` 的 `Applied` 与 `ContentFor`，然后读 `theories/HFMultipart.v` 的 `MultiBody` 与 `PartText`，最后读 `theories/HFValidator.v` 的 `TagsMarked` 与 `rep_arrives`。
+8. [`hf-ii-d-v1.md`](hf-ii-d-v1.md)：HF-II-D 报告，第 2 节回答合法性、充分性与可组合性三问。先读 `theories/HFAuth.v` 的 `Group` 与 `Challenges`，再读 `theories/HFAccess.v` 的 `guard`、`Challenged` 与 `Answered`，然后读 `theories/HFRequestFields.v` 的 `RequestContext`，最后读 `theories/HFResponseFields.v` 的 `ResponseContext`。

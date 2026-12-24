@@ -1,4 +1,4 @@
-(** * HF-I-A, the corrected definitions (HF-D1 to HF-D11)
+(** * HF-I-A, the corrected definitions (HF-D1 to HF-D14)
 
     HF-I-A found four places where [Conditional] and [CacheMore] left
     RFC 9110.  HF-F02 corrected them there.  This file keeps, for each,
@@ -21,11 +21,13 @@
     ([HFVia], D8).  HF-II-B found three: a blank Allow
     ([H1Ser.no_empty_elems], D9), trailer fields a proxy made up
     ([HFProxy.TrailersOk], D10), and the Date a server adds when it
-    writes ([HFReceive.Writes], D11). *)
+    writes ([HFReceive.Writes], D11).  HF-II-D found one: the reference
+    answers to a check had a Retry-After that is neither a date nor a
+    number ([HFCheck.err_more], D14). *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser Conditional Range Cache CacheMore Origin AuditFixes
-  HFContext HFConditional HFProcessing Proxy ClientReq HFVia HFProxy HFVia HFSyntax HFMedia.
+  HFContext HFConditional HFProcessing Proxy ClientReq HFVia HFProxy HFVia HFSyntax HFMedia HFCheck HFAuth HFAccess HFRequestFields HFResponseFields.
 Import ListNotations.
 
 (** ** The old readings *)
@@ -333,4 +335,14 @@ Proof.
   - apply (location_partial A Should x q _ base _ _ _ s1 G eq_refl); [split; [reflexivity|discriminate]|reflexivity|].
     intros w z _ _ Z. rewrite R in Z. injection Z as <-. exists p. split; [exact U|]. intros _. split; [intros _; symmetry; exact D|discriminate].
   - intros O. destruct (O v u eq_refl eq_refl ltac:(discriminate) (R v)) as (p' & U' & D'). rewrite U in U'. injection U' as <-. rewrite D in D'. discriminate D'.
+Qed.
+
+(** ** HF-D14: the Retry-After of the reference answers (§10.2.3)
+
+    It was the token "x", which has no reading; [HFResponseFields.err_fields]
+    covers the whole answer now. *)
+Theorem hf_d14 y st al : (forall v, ~ RetryAfter false y v tok) /\ exists w, values s_retry_after (err_resp st al) = [w] /\ read_retry y w = Some (After 60).
+Proof.
+  split; [intros v R; apply retry_read in R; discriminate R|]. exists a_minute. split; [|reflexivity].
+  rewrite err_values. unfold err_more. destruct (st =? 426); reflexivity.
 Qed.

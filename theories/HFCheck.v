@@ -70,8 +70,10 @@ Qed.
 
 (** *** An answer for each check *)
 Definition tok : bytes := [x78].
+(** A legal Retry-After: a number of seconds (HF-D14). *)
+Definition a_minute : bytes := [x36; x30].
 Definition err_more (st : nat) : list field :=
-  [(s_www_auth, tok); (s_proxy_auth, tok); (s_retry_after, tok)] ++ if st =? 426 then [(s_upgrade, tok)] else [].
+  [(s_www_auth, tok); (s_proxy_auth, tok); (s_retry_after, a_minute)] ++ if st =? 426 then [(s_upgrade, tok)] else [].
 Definition err_resp (st : nat) (al : list bytes) : resp := mkResp st (map (pair s_allow) (allow_lines al) ++ err_more st) note.
 
 Lemma err_values n st al : values n (err_resp st al) =
