@@ -12,11 +12,14 @@
     - [LastMod], [LmStrong]: when Last-Modified is as good
       ([lm_strong_same]), and that it is not otherwise ([same_second]);
     - [LastModSent], [TagSent]: when a server sends them, and with which
-      value. *)
+      value;
+    - [Described]: a representation with all that its fields say, made
+      ([describe_ok]) and read ([rep_arrives]). *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Cache CacheMore Origin Client206 Server HFContext HFConditional HFProcessing HFStatus HFMethod HFField HFPartial HFGenerate.
-Import ListNotations.
+From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Cache CacheMore Origin Client206 Server SenderRules HFContext HFConditional HFProcessing HFStatus HFMethod HFExchange HFClient HFUri HFSyntax HFTurn HFReceive HFField HFPartial HFExact HFGenerate HFMedia HFRepr.
+From Stdlib Require String.
+Import ListNotations String.StringSyntax.
 
 (** ** Entity tags (§8.8.1, §8.8.3) *)
 Section Tags.
@@ -132,10 +135,16 @@ Definition lm_stamp (k : clock) (assigned : bool) (meta : option civil) : list f
   end.
 Theorem lm_stamp_ok k assigned meta : ClockOk k -> (forall m, meta = Some m -> civil_ok m = true) -> LastModSent Should k assigned meta (lm_stamp k assigned meta).
 Proof.
-  intros K M. destruct meta as [m|]; [specialize (M m eq_refl)|split; cbn; try congruence; try contradiction; auto].
-  destruct k as [|a b]; cbn [lm_stamp].
-  - destruct assigned; (split; [cbn; congruence| |cbn; lia|cbn; intros _ _ [H|H]; congruence]); intros v I; [|destruct I]. destruct I as [<-|[]]. exists m, m. auto.
-  - split; [discriminate| |cbn; lia|cbn; discriminate]. intros v [<-|[]]. destruct (to_seconds m <=? to_seconds b) eqn:E; [apply Nat.leb_le in E|apply Nat.leb_gt in E]; [exists m, m|exists m, b]; repeat split; auto; try (rewrite Nat.min_l; lia); [exact (proj1 K)|rewrite Nat.min_r; lia].
+  intros K M. assert (FV : forall v, field_values s_last_modified [(s_last_modified, v)] = [v]) by reflexivity.
+  assert (NO : field_values s_last_modified [] = []) by reflexivity.
+  destruct meta as [m|]; cbn [lm_stamp].
+  2: { split; rewrite NO; [reflexivity|intros v []|exact (Nat.le_0_l 1)|intros _ N; destruct (N eq_refl)]. }
+  specialize (M m eq_refl). destruct k as [|a b]; [destruct assigned|].
+  - split; rewrite FV; [discriminate| |exact (le_n 1)|discriminate]. intros v [<-|[]]. exists m, m. split; [reflexivity|]. split; [reflexivity|]. split; [exact M|reflexivity].
+  - split; rewrite NO; [reflexivity|intros v []|exact (Nat.le_0_l 1)|]. intros _ _ [H|H]; [destruct (H eq_refl)|discriminate H].
+  - split; rewrite FV; [discriminate| |exact (le_n 1)|discriminate]. intros v [<-|[]]. exists m. destruct K as [K _]. destruct (to_seconds m <=? to_seconds b) eqn:E.
+    + apply Nat.leb_le in E. exists m. split; [reflexivity|]. split; [reflexivity|]. split; [exact M|]. symmetry. exact (Nat.min_l _ _ E).
+    + apply Nat.leb_gt, Nat.lt_le_incl in E. exists b. split; [reflexivity|]. split; [reflexivity|]. split; [exact K|]. symmetry. exact (Nat.min_r _ _ E).
 Qed.
 (** So a recipient never sees a change after the Date. *)
 Theorem lm_before_date lv k assigned meta fs a b v : LastModSent lv k assigned meta fs -> k = Clock a b -> In v (field_values s_last_modified fs) ->
@@ -151,4 +160,71 @@ Record TagSent (lv : level) (found : option (bytes * bool)) (fs : list field) : 
 Theorem tag_stamp_ok found : TagSent Should found (match found with Some (o, st) => [(s_etag, etag_render (etag_gen st o))] | None => [] end).
 Proof.
   destruct found as [[o st]|]; (split; [|cbn; lia|cbn; congruence]); [|intros v []]. intros v [<-|[]]. exists o, st. split; [reflexivity|]. exists (negb st). split; [reflexivity|intros ->; reflexivity].
+Qed.
+
+(** ** The whole representation
+
+    What the server knows of what it sends; the content is [ab_data] with
+    the codings [ab_codings] applied. *)
+Record about := mkAbout {
+  ab_type : option media; ab_codings : list bytes; ab_data : bytes; ab_langs : list bytes;
+  ab_tag : option (bytes * bool); ab_changed : option civil; ab_assigned : bool
+}.
+Record Described (lv : level) (C : coders) (k : clock) (a : about) (fs : list field) (body : bytes) : Prop := mkDescribed {
+  ds_type : CtypeSent lv (ab_type a) fs body;
+  ds_codings : EncodingSent lv (ab_codings a) fs;
+  ds_applied : Applied C (ab_codings a) (ab_data a) body;
+  ds_langs : list_elems (field_values s_cl fs) = ab_langs a /\ LanguageSent fs;
+  ds_tag : TagSent lv (ab_tag a) fs;
+  ds_changed : LastModSent lv k (ab_assigned a) (ab_changed a) fs
+}.
+Definition AboutOk (a : about) : Prop :=
+  (forall m, ab_type a = Some m -> media_ok m) /\
+  Forall (matches token) (ab_codings a) /\ map (coding_name Should) (ab_codings a) = ab_codings a /\ ~ In (B "identity") (ab_codings a) /\
+  Forall (matches token) (ab_langs a) /\ Forall (fun t => is_language t = true) (ab_langs a) /\ (forall m, ab_changed a = Some m -> civil_ok m = true).
+Definition describe (k : clock) (a : about) : list field :=
+  (match ab_type a with Some m => [(B "Content-Type", media_text m)] | None => [] end) ++ encoding_field (ab_codings a) ++
+  (match ab_langs a with [] => [] | l => [(B "Content-Language", join_list l)] end) ++
+  (match ab_tag a with Some (o, st) => [(s_etag, etag_render (etag_gen st o))] | None => [] end) ++ lm_stamp k (ab_assigned a) (ab_changed a).
+Lemma describe_values k a :
+  field_values s_ctype (describe k a) = field_values s_ctype (match ab_type a with Some m => [(B "Content-Type", media_text m)] | None => [] end) /\
+  field_values s_ce (describe k a) = field_values s_ce (encoding_field (ab_codings a)) /\
+  field_values s_cl (describe k a) = match ab_langs a with [] => [] | l => [join_list l] end /\
+  field_values s_etag (describe k a) = field_values s_etag (match ab_tag a with Some (o, st) => [(s_etag, etag_render (etag_gen st o))] | None => [] end) /\
+  field_values s_last_modified (describe k a) = field_values s_last_modified (lm_stamp k (ab_assigned a) (ab_changed a)).
+Proof.
+  destruct a as [ty co da la tg ch asg]. unfold describe. cbn [ab_type ab_codings ab_langs ab_tag ab_changed ab_assigned]. rewrite !fv_app.
+  destruct ty as [m|], co as [|c co], la as [|l la], tg as [[o st]|], ch as [ci|], k as [|x y], asg; repeat split; reflexivity.
+Qed.
+Theorem describe_ok C k a body : ClockOk k -> AboutOk a -> Applied C (ab_codings a) (ab_data a) body -> Described Should C k a (describe k a) body.
+Proof.
+  intros K (T & C1 & C2 & C3 & L1 & L2 & M) AP. destruct (describe_values k a) as (E1 & E2 & E3 & E4 & E5).
+  assert (LA : list_elems (field_values s_cl (describe k a)) = ab_langs a).
+  { rewrite E3. destruct (ab_langs a) as [|l la]; [reflexivity|]. apply (respaced Token (l :: la) (join_list (l :: la)) (fun e H => proj1 (solid_token e H))). apply send_recv, join_sends. exact L1. }
+  split.
+  - pose proof (ctype_sent (ab_type a) [] body eq_refl T) as S. unfold CtypeSent in *. rewrite E1. exact S.
+  - destruct (encoding_sent _ C1 C2 C3) as [S1 S2 S3]. split; [rewrite E2; exact S1|unfold codings; rewrite E2; exact S2|exact S3].
+  - exact AP.
+  - split; [exact LA|]. unfold LanguageSent. rewrite LA. exact L2.
+  - destruct (tag_stamp_ok (ab_tag a)) as [S1 S2 S3]. split; rewrite E4; assumption.
+  - destruct (lm_stamp_ok k (ab_assigned a) (ab_changed a) K M) as [S1 S2 S3 S4]. split; rewrite E5; assumption.
+Qed.
+(** On a direct trip the client gets the data back in the type it has,
+    with the tag and the time as they were sent. *)
+Theorem rep_arrives {St} (A : app St) (L : local) lv lv' C k a c p rp s q s' r seen : lossless C -> Direct A L lv c p rp s q s' r seen ->
+  Described lv' C k a (rfields r) (rbody r) -> exists f, final_of seen = Some f /\
+    decode C (codings Should (rsp_fields f)) (rsp_body f) = Some (ab_data a) /\
+    (forall Looks m m', ab_type a = Some m -> field_values s_ctype (rfields r) <> [] -> TypeTaken Looks (rsp_fields f) (rsp_body f) m' -> m' = m) /\
+    list_elems (field_values s_cl (rsp_fields f)) = ab_langs a /\
+    field_values s_etag (rsp_fields f) = values s_etag r /\ field_values s_last_modified (rsp_fields f) = values s_last_modified r.
+Proof.
+  intros LL (q' & ls & D) [D1 D2 D3 [D4 _] _ _]. destruct (direct_exact _ _ _ _ _ _ _ _ _ _ _ _ _ D) as (_ & w & W & ->). exists w. split; [apply last_app|].
+  destruct W as (_ & _ & BD & W & _). assert (V : forall n, n <> s_content_length -> n <> s_date -> field_values n (rsp_fields w) = field_values n (rfields r)) by exact W.
+  split; [|split; [|split; [|split]]].
+  - unfold codings. rewrite (V s_ce) by discriminate. rewrite BD. exact (representation_data C lv' _ _ _ _ LL D2 D3).
+  - intros Looks m m' E N T. rewrite E in D1. assert (CV : field_values s_ctype (rsp_fields w) = field_values s_ctype (rfields r)) by (apply V; discriminate).
+    apply (type_agreed Looks lv' m (rsp_fields w) (rbody r) (rsp_body w)); [unfold CtypeSent in *; rewrite CV; exact D1|rewrite CV; exact N|exact T].
+  - rewrite (V s_cl) by discriminate. exact D4.
+  - apply V; discriminate.
+  - apply V; discriminate.
 Qed.

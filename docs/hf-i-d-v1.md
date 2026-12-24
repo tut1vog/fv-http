@@ -99,7 +99,7 @@ HF-I-D 补上往返的后半程和中间一跳：代理可以怎样转发，客�
 | --- | --- |
 | 从 Content-Type 与每部分自己的 Content-Range 判断收到哪些范围，不依赖请求了什么 | `Holds206`、`gen206_read` |
 | 每个字节的位置与表示一致 | `pieces_true` |
-| 边界串不出现在任何部分里时，multipart 正文只有一种分法 | `multi_unique`、`gen206_apart` |
+| 边界串不出现在任何部分里时，multipart 正文只有一种分法 | `HFMultipart.multi_one`、`HFReceive.holds_one` |
 | 不能处理 multipart 就不要多个范围；升序；不要合起来比单个范围更费的多个范围（严格更费才禁止；`plan` 在相等时也选单个范围，是更保守的策略） | `RangeAsk`、`range_ask_ok` |
 | If-Range 只与 Range 同用；不用弱标签；没有任何标签且日期是强验证器时才用日期 | `IfRangeOk` |
 | 更新已存的响应时，If-None-Match 列出全部标签 | `Revalidates`、`revalidates_all` |
@@ -196,7 +196,7 @@ Accept-Ranges 不是 `RangeAsk` 与 `Learns` 的参数：收没收到它，客�
 | 317 | 14.4 | 覆盖：完整长度已知时 SHOULD 写明 | `Gen206` | HF-III（长度未知的流式响应） |
 | 326 | 15.2 | 覆盖：例外由代理实际发出的请求决定 | `FwdAll`、`proxy_asked`、`relay_interim` | — |
 | 330、344 | 15.3.7 | 覆盖 | `Holds206`、`Missing` | — |
-| 335 | 15.3.7.2 | 部分：边界串已约束；正文只有一种规范写法，没有前导文字、空白填充与带引号的边界串 | `boundary_ok`、`multi_unique` | HF-II（media type 参数的一般写法） |
+| 335 | 15.3.7.2 | 部分：边界串已约束；正文只有一种规范写法，没有前导文字、空白填充与带引号的边界串 | `boundary_ok`、`HFMultipart.multi_one` | HF-II（media type 参数的一般写法） |
 | 342 | 15.3.7.2 | 覆盖 | `RangeAsk` | — |
 | 345–348 | 15.3.7.3 | 覆盖 | `MayCombine`、`joined`、`Combined` | — |
 | 350 | 15.4 | 覆盖 | `Redirects` | — |

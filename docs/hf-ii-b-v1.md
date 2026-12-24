@@ -2,7 +2,7 @@
 
 HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-B 覆盖 RFC 9110 §5 与 §6：字段由什么定义，字段值怎样读写，多行字段怎样组合，一条消息由哪几部分组成，trailer 与 Date 怎样生成和使用。定义不依赖某个协议版本的分帧；chunked、连接与流式传输归 HF-III。
 
-新增七个 Rocq 文件，共 186 条结论；`HFRegress` 增加三条，另修正五个已有文件中的定义。HF 全部文件<!-- hf-count: HFAddress HFAgent HFAuthority HFCheck HFClient HFConditional HFContext HFExact HFExchange HFField HFGenerate HFMessage HFMethod HFOrigin HFPartial HFPercent HFProcessing HFProxy HFReceive HFRegress HFRelay HFResource HFRole HFRouted HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFVersion HFVia = 997 -->共 997 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
+新增七个 Rocq 文件，共 186 条结论；`HFRegress` 增加三条，另修正五个已有文件中的定义。HF 全部文件共 997 条（本阶段结束时），全部闭合、不含公理（`scripts/check-hf.sh`）。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -203,7 +203,7 @@ trailer 的规则：
 | 有专用文法的字段证明 `CombineOk`；扩展字段是否面向所有接收方 | HF-II-C 至 F |
 | 客户端判断的 `same` 与完整响应含义一致 | HF-II、HF-IV |
 | 统一的角色合规入口：服务器、客户端与代理各自须同时满足的全部规则 | HF 最终验收前 |
-| multipart 的其他合法写法（条目 335） | HF-II-C |
+| multipart 的其他合法写法（条目 335） | 已在 [HF-II-C](hf-ii-c-v1.md) 关闭 |
 | Via 身份保持与其他防循环机制（条目 84，HF-Q20） | HF-II |
 | 多请求、连接复用、流水线、流式响应、chunked、426、Upgrade 与 CONNECT 隧道 | HF-III |
 | 缓存代理与部分缓存响应 | HF-IV |

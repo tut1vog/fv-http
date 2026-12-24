@@ -11,7 +11,7 @@
     - [length_says]: what a Content-Length is the length of. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Cache CacheMore Origin Server SenderRules HFContext HFStatus HFMethod HFUri HFResource HFVia HFSyntax HFOrigin HFField HFMedia.
+From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Cache CacheMore Origin Server SenderRules HFContext HFStatus HFMethod HFClient HFUri HFResource HFVia HFSyntax HFOrigin HFProxy HFField HFMedia.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 
@@ -207,3 +207,39 @@ Qed.
 (** The number is read whole, however large. *)
 Theorem length_exact n : matches content_length (dec n) /\ decimal_value (dec n) = n.
 Proof. exact (dec_ok n). Qed.
+
+(** ** The duties HF-II-B left to the fields of a representation *)
+
+(** The rule of [HFClient.OptionsOk] for a media type is the one of
+    [HFMedia]. *)
+Theorem media_type_is w : matches media_type w <-> exists m, MediaText m w.
+Proof. exact (media_iff w). Qed.
+(** Combining lines (§5.3) changes neither the codings nor the languages:
+    both are read by their members. *)
+Theorem combine_rep lv d fs fs' : Combines d fs fs' -> codings lv fs' = codings lv fs /\ (LanguageSent fs' <-> LanguageSent fs) /\ forall t, Language t fs' <-> Language t fs.
+Proof.
+  intros C. split; [exact (combine_reads d (fun vs => map (coding_name lv) (list_elems vs)) fs fs' (generic_ok _) C s_ce)|].
+  pose proof (combine_reads d list_elems fs fs' (generic_ok (fun l => l)) C s_cl) as E. unfold LanguageSent, Language. rewrite E. split; intros; reflexivity.
+Qed.
+(** What a client leaves out (§5.4) is none of the metadata, so all that
+    is said here stays as it was. *)
+Theorem drops_meta same dr cu lm fs fs' t : DropContract same dr cu -> ClientDrops dr cu lm fs fs' ->
+  SameMeta fs fs' /\ codings Should fs' = codings Should fs /\ located t fs' = located t fs /\ forall Looks data m, TypeTaken Looks fs' data m <-> TypeTaken Looks fs data m.
+Proof.
+  intros C D. assert (K : forall n, In n protected_names -> field_values n fs' = field_values n fs) by exact (drops_framing _ _ _ _ _ _ C D).
+  assert (P : forall n, In n meta_names -> In n protected_names).
+  { assert (X : forallb (fun n => mem n protected_names) meta_names = true) by (vm_compute; reflexivity). intros n I. rewrite forallb_forall in X. apply mem_In. exact (X n I). }
+  split; [intros n I; symmetry; exact (K n (P n I))|]. unfold codings, located. rewrite (K s_ce), (K s_cloc) by (apply P; vm_compute; tauto).
+  split; [reflexivity|]. split; [reflexivity|]. pose proof (K s_ctype ltac:(apply P; vm_compute; tauto)) as E. intros Looks data m.
+  split; intros T; inversion T; subst; rewrite ?E in *; [eapply TT_field; eauto|apply TT_default; auto|apply TT_looks; auto|eapply TT_field; rewrite ?E; eauto|apply TT_default; rewrite E; auto|apply TT_looks; [rewrite E|]; auto].
+Qed.
+(** A connection option for no field that is for every recipient (§7.6.1):
+    [wide] adds the extension fields whose definitions say so to
+    [HFField.content_wide]. *)
+Definition OptScopeWith (wide : bytes -> Prop) (fs : list field) : Prop := OptScope fs /\ forall o, In o (conn_options fs) -> ~ wide o.
+Theorem relay_scope_with wide lv px remade fs fs' : HopOk lv px remade fs fs' -> (forall n, In n content_wide \/ wide n -> px_own px n = false) -> OptScopeWith wide fs'.
+Proof.
+  intros H W. split.
+  - apply (relay_scope lv px remade fs fs' H). apply forallb_forall. intros n I. rewrite (W n (or_introl I)). reflexivity.
+  - intros o I J. destruct H as (H & _). pose proof (H o I) as X. rewrite (W o (or_intror J)) in X. discriminate X.
+Qed.
