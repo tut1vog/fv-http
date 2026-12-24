@@ -1,0 +1,485 @@
+{
+ "schema": "sd-ii-l/correspondence/1",
+ "round": "SD-II-L",
+ "date": "2026-12-24",
+ "note": "SD-II-K 的登记（evidence/sd-ii-k/history.json）不改动；本文件只对其中 DCore 推出的 21 个单元重新登记证据等级",
+ "levels": [
+  "historical",
+  "definition",
+  "witness"
+ ],
+ "requirements": {
+  "F_h": "来自 evidence/eval/evidence.json 的一条或几条已确认事实，在联合执行上读作关于报文位置或响应次序的谓词",
+  "M_h": "H1Joint.jexec 的表示约定与 WF；不含 R1Exact、R7j、DCore 或与它们同义的谓词",
+  "target": "forall x e, F_h x -> M_h x -> ~ DCore P x e",
+  "nonvacuous": "exists x, M_h x /\\ F_h x（*_inhabited）",
+  "controls": "forall u, H1Exec u -> ~ F_h (h1x u)（*_not_h1）"
+ },
+ "units": [
+  {
+   "id": "PH-01",
+   "title": "CL.TE：前端按 Content-Length、后端按 chunked",
+   "kettle": [
+    "SRC-K2019",
+    "SRC-K2022",
+    "SRC-K2025"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "historical",
+   "fact_predicate": "SLHist.StartInside",
+   "facts": [
+    "F-007"
+   ],
+   "clause": "R1o",
+   "theorems": [
+    "SLHist.ph01_core",
+    "SLHist.ph01_inhabited",
+    "SLHist.ph01_not_h1",
+    "SLHist.start_inside"
+   ],
+   "reading": "F-007：攻击者的内容出现在下一个合法请求的开头。读作：后端有一次非空读取，起点严格落在前端的某一条写出之内",
+   "representation": "x_cw 是前端按自己的分帧（来源：按 Content-Length）写出的请求；x_sr 是后端的读取；下一个合法请求属于该读取",
+   "fact_sources": [
+    "SRC-K2019"
+   ],
+   "kettle_fact": true
+  },
+  {
+   "id": "PH-03",
+   "title": "CL.CL：两方从 Content-Length 得出不同长度",
+   "kettle": [
+    "SRC-K2019"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-04",
+   "title": "TE.TE：两方都按 chunked，块边界不同",
+   "kettle": [],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-05",
+   "title": "CL.0：前端按 Content-Length、后端忽略请求内容",
+   "kettle": [
+    "SRC-K2022",
+    "SRC-K2025"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-06",
+   "title": "0.CL：前端认为没有请求内容、后端按 Content-Length 等待",
+   "kettle": [
+    "SRC-K2025"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-07",
+   "title": "头部块结束位置不同",
+   "kettle": [],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-08",
+   "title": "超时后把剩余内容当作新请求（服务器侧）",
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-09",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H1）",
+   "kettle": [],
+   "sd_ii_k_level": "witness",
+   "core_clause": "R1o",
+   "level": "historical",
+   "fact_predicate": "SLHist.TwoInOne",
+   "facts": [
+    "F-110"
+   ],
+   "clause": "R1o",
+   "theorems": [
+    "SLHist.ph09_core",
+    "SLHist.ph09_inhabited",
+    "SLHist.ph09_not_h1",
+    "SLHist.two_in_one"
+   ],
+   "reading": "F-110：把（前端的）一个请求拆成恰好两个请求。读作：前端的一条写出之内有后端的两次非空读取",
+   "representation": "x_cw 是前端认定的一条请求（解码出的 CRLF 写在其中）；x_sr 是后端读出的两条完整请求",
+   "fact_sources": [
+    "SRC-CRLF2026"
+   ],
+   "kettle_fact": false
+  },
+  {
+   "id": "PH-10",
+   "title": "字段对前端不可见、对后端可见（H1）",
+   "kettle": [
+    "SRC-K2025"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R3s",
+   "level": "definition",
+   "theorems": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "premises": "wire_differs 的前提：Admissible roles P、存在相应的传输步骤、该步骤属于 Wire、后端有读取对象、所有对应来源在指定语义方面上与读取视图不同；历史事实（同一字节在两方的字段或目标解释不同）与这些前提的对应是定义层面的解释"
+  },
+  {
+   "id": "PH-18",
+   "title": "缓存命中时不读完请求内容",
+   "kettle": [],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-19",
+   "title": "H2.CL：前端按 HTTP/2 帧长度、后端按 Content-Length",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-20",
+   "title": "H2.TE：前端按 HTTP/2 帧长度、后端按 chunked",
+   "kettle": [
+    "SRC-K2021",
+    "SRC-K2022"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-21",
+   "title": "H2.0：前端按 HTTP/2 帧长度、后端忽略请求内容",
+   "kettle": [
+    "SRC-K2022",
+    "SRC-K2025"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-23",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H2 降级）",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "sd_ii_k_level": "witness",
+   "core_clause": "R1o",
+   "level": "historical",
+   "fact_predicate": "SLHist.TwoInOne",
+   "facts": [
+    "F-025"
+   ],
+   "clause": "R1o",
+   "theorems": [
+    "SLHist.ph09_core",
+    "SLHist.ph09_inhabited",
+    "SLHist.ph09_not_h1",
+    "SLHist.two_in_one"
+   ],
+   "reading": "F-025：后端看到的不是通常的 1.5 个请求，而是恰好 2 个（F-027 说明注入的前缀成为完整的独立请求）。读作：前端降级写出的一条 HTTP/1.1 请求之内有后端的两次非空读取",
+   "representation": "x_cw 是前端为一个 HTTP/2 请求写出的一条 HTTP/1.1 请求（降级转换本身不在模型中，只用它的结果：前端写出一条）；FrameShifter 的机制（前端额外发出请求，F-184、CL-125）不在此对应之内",
+   "fact_sources": [
+    "SRC-K2021"
+   ],
+   "kettle_fact": true
+  },
+  {
+   "id": "PH-24",
+   "title": "降级后内容起点不同",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R3s",
+   "level": "definition",
+   "theorems": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "premises": "同 R3w；此外违反发生在 HTTP/2 降级之后的 HTTP/1.1 一跳上，降级转换本身不在 H1Exec 中，把降级写出当作该跳的写方视图是解释"
+  },
+  {
+   "id": "PH-29",
+   "title": ":method 中的空格注入请求行",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R3s",
+   "level": "definition",
+   "theorems": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "premises": "同 R3w；此外违反发生在 HTTP/2 降级之后的 HTTP/1.1 一跳上，降级转换本身不在 H1Exec 中，把降级写出当作该跳的写方视图是解释"
+  },
+  {
+   "id": "PH-30",
+   "title": "以空格开头的字段名在降级后成为续行",
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R3s",
+   "level": "definition",
+   "theorems": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "premises": "同 R3w；此外违反发生在 HTTP/2 降级之后的 HTTP/1.1 一跳上，降级转换本身不在 H1Exec 中，把降级写出当作该跳的写方视图是解释"
+  },
+  {
+   "id": "PH-32",
+   "title": "客户端侧 desync：服务器忽略浏览器请求的 Content-Length",
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-33",
+   "title": "客户端侧暂停 desync（借助延迟数据包）",
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "sd_ii_k_level": "definition",
+   "core_clause": "R1o",
+   "level": "definition",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "premises": "违反事实（剩余字节成为下一请求开头或后续请求被当作内容）表示为读取区间与写出区间不同；PAIR 执行到联合执行区间的映射是 SD-II-A 的条件 C-MAP；R1o ⇒ SD 1.0 的区间形式（r1exact_sd10）"
+  },
+  {
+   "id": "PH-40",
+   "title": "前端把 100 Continue 当作最终响应",
+   "kettle": [
+    "SRC-K2025"
+   ],
+   "sd_ii_k_level": "witness",
+   "core_clause": "R7j",
+   "level": "historical",
+   "fact_predicate": "SLHist.OneOverTwo",
+   "facts": [
+    "F-119"
+   ],
+   "clause": "R1o",
+   "theorems": [
+    "SLHist.ph40_core",
+    "SLHist.ph40_inhabited",
+    "SLHist.ph40_not_h1",
+    "SLHist.one_over_two"
+   ],
+   "reading": "F-119：前端遇到没有预料的 100-continue，把它当作没有 Content-Length 的响应，一直读到连接关闭。读作：前端的一次读取覆盖后端的两条非空写出（中间响应与其后的响应）",
+   "representation": "x_sw 是后端写出的各条响应，中间响应是单独的报文（RFC 9110 §15.2，独立的协议语义）；x_cr 是前端的读取。CL-063、F-123（敏感响应字段未删除）不在此对应之内",
+   "fact_sources": [
+    "SRC-CRLF2026"
+   ],
+   "kettle_fact": false
+  },
+  {
+   "id": "PH-42",
+   "title": "流水线请求的响应次序被打乱",
+   "kettle": [],
+   "sd_ii_k_level": "witness",
+   "core_clause": "R7j",
+   "level": "historical",
+   "fact_predicate": "SLHist.Inversion",
+   "facts": [
+    "F-248",
+    "F-249"
+   ],
+   "clause": "R7j",
+   "theorems": [
+    "SLHist.ph42_core",
+    "SLHist.ph42_inhabited",
+    "SLHist.ph42_not_h1",
+    "SLHist.inversion_r7",
+    "SLHist.client_mono"
+   ],
+   "reading": "F-248：服务器同时处理流水线请求，不等第一个请求的响应；F-249：攻击者取得本应发给受害者的第一个响应。读作：前端读到的两条响应中，先写出的一条回答后读取的请求",
+   "representation": "x_prod 记录后端每条响应回答的读取；client 是 HTTP/1.1 前端按次序把响应分给请求（RFC 9112 §9.3，独立的协议语义）；WF；前端读到两条响应（受害者也收到一条）",
+   "fact_sources": [
+    "SRC-HDHUNTER"
+   ],
+   "kettle_fact": false
+  }
+ ],
+ "audit": [
+  {
+   "unit": "PH-09",
+   "witness": "H1Joint.j_extra_read",
+   "q1": "F-110、F-111：前端的一个请求在后端成为恰好两个；F-112：响应与请求对应丢失（响应队列投毒）",
+   "q2": "一个具体执行：一条写出、两次读取，R1req 不成立、R7j 不成立",
+   "q3": "两次读取与第二次读取得不到对应写出由模型指定；没有一项来自历史事实的逐项表示",
+   "q4": "有：从历史事实到该执行没有证明；F-112 的 R7 后果也没有从事实推出",
+   "q5": "原见证只支持结构相似；现由 ph09_core 对所有满足 TwoInOne 的执行成立，达到历史蕴含（R1 部分），R7 后果仍未推出",
+   "verdict": "historical"
+  },
+  {
+   "unit": "PH-23",
+   "witness": "H1Joint.j_extra_read",
+   "q1": "F-025：后端恰好看到两个请求；F-026、F-185：响应队列错位",
+   "q2": "同 PH-09",
+   "q3": "同 PH-09；降级转换与 FrameShifter 的额外请求都不在模型中",
+   "q4": "有；另外 PH-23 合并了两种机制（K2021 的注入空行、FrameShifter 的额外请求），原见证不区分",
+   "q5": "K2021 的事实（F-025）达到历史蕴含（R1 部分）；FrameShifter 的机制只到证据不足；R7 后果未推出",
+   "verdict": "historical"
+  },
+  {
+   "unit": "PH-40",
+   "witness": "H1Joint.j_interim_as_final",
+   "q1": "CL-063、F-123（Kettle 2025、CRLF2026）：前端没有删除最终响应的敏感字段；F-119、F-120（CRLF2026）：前端把 100-continue 当作以关闭为界的响应，被走私请求的响应返回给客户端",
+   "q2": "一个具体执行：两条请求、两条响应都回答请求 0，客户端把中间响应当作最终响应，把第二条响应分给请求 1，R7j 不成立",
+   "q3": "“存在两个请求”“第二条响应分给请求 1”由模型指定；历史事实没有确认这一归属（用户评审）",
+   "q4": "有：F-119 描述的是前端一次读到关闭，不是把第二条响应分给下一个请求；CL-063 的敏感字段后果完全没有建模",
+   "q5": "原见证与历史事实不对应，撤回为证据；F-119 由 ph40_core 达到历史蕴含（R1resp）；CL-063 不被 DCore 表达（定义不足或范围之外，待定）",
+   "verdict": "historical_other_fact"
+  },
+  {
+   "unit": "PH-42",
+   "witness": "H1Joint.j_swapped",
+   "q1": "F-249：攻击者取得本应发给受害者的响应；F-248：服务器同时处理流水线请求",
+   "q2": "一个具体执行：两条响应次序颠倒，客户端按次序分配，R7j 不成立",
+   "q3": "次序颠倒对应 F-248、F-249；客户端按次序分配是 HTTP/1.1 的协议语义；精确的传输由模型指定（来源没有给出请求方向的分帧）",
+   "q4": "有：原见证只是一个执行；没有证明所有次序颠倒的执行都违反",
+   "q5": "由 ph42_core 对所有满足 WF ∧ Inversion 的执行成立：传输精确时 R7j 不成立，传输不精确时 R1o 不成立；达到历史蕴含",
+   "verdict": "historical"
+  }
+ ],
+ "summary": {
+  "denominator": 47,
+  "kettle_denominator": 24,
+  "core_entailed": 21,
+  "historical": 5,
+  "definition": 16,
+  "witness": 0,
+  "kettle_core_entailed": 16,
+  "kettle_historical": 3,
+  "kettle_definition": 13,
+  "kettle_witness": 0,
+  "kettle_historical_by_kettle_fact": 2
+ },
+ "gaps": [
+  {
+   "unit": "PH-40",
+   "kind": "definition",
+   "item": "CL-063、F-123：敏感响应字段没有删除",
+   "note": "DCore 没有任何部分谈响应字段的处理义务；它是语义失步的后果还是普通的字段策略错误，需要独立证据"
+  },
+  {
+   "unit": "PH-09",
+   "kind": "correspondence",
+   "item": "F-112：响应队列投毒",
+   "note": "R1 部分已推出；响应归属错误需要后端逐条回答、前端读到全部响应等前提，来源没有给出"
+  },
+  {
+   "unit": "PH-23",
+   "kind": "correspondence",
+   "item": "F-026、F-185：响应队列错位",
+   "note": "同 PH-09"
+  },
+  {
+   "unit": "PH-23",
+   "kind": "evidence",
+   "item": "F-184、CL-125：前端为一个 HTTP/2 请求额外发出请求",
+   "note": "前端自己认定写了几条请求，来源没有给出"
+  },
+  {
+   "unit": "PH-42",
+   "kind": "evidence",
+   "item": "请求方向的分帧",
+   "note": "不需要：传输不精确时 R1o 不成立"
+  },
+  {
+   "unit": "16 个定义层单元",
+   "kind": "proof",
+   "item": "逐项读出事实谓词",
+   "note": "PH-03（F-002）等与 PH-01 的事实形态相同，可按同一方法处理，本轮不升级"
+  }
+ ],
+ "tasks": {
+  "SD321": "DONE",
+  "SD322": "DONE",
+  "SD323": "DONE",
+  "SD324": "DONE",
+  "SD325": "DONE",
+  "SD326": "DONE",
+  "SD327": "DONE",
+  "SD328": "DONE",
+  "SD329": "DONE",
+  "SD330": "DONE"
+ }
+}
