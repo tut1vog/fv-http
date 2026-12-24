@@ -1,5 +1,8 @@
 <!-- HTTP 协议形式化 HF：入口文档中属于这条研究线的片段；见 docs/entry/README.md。 -->
 
+<!-- entry results-main 1295 -->
+- **HTTP 协议形式化 HF 的最终目标。** 开发者无需查阅原始 HTTP RFC，仅依据形式化规约及明确声明的外部依赖，即可独立实现合规的客户端、服务器及代理。规范追溯、语义完整性与实现充分性（HF-L1 至 HF-L3）都是最终验收要求，可执行规约（HF-L4）可选；目前尚未达到。见 [`hf-goals.md`](hf-goals.md)。
+
 <!-- entry results-main 1300 -->
 - **HTTP 协议形式化 HF-I-A（HF01–HF10）。** HF 把 HTTP 核心协议的规范性语义写成 Rocq 定义，独立于请求走私研究。第一轮把 RFC 9110 的条件请求、范围请求与 200、206、304、412、416 的生成规则合成一个规范关系 `HFProcessing.Processing`，分 MUST 与 SHOULD 两级（另有对缓存义务的宽松读法），保留 RFC 允许的多种行为。由已有定义组合成的参考算法在两级上都可靠（`HFProcessing.exec_recommended`、`HFProcessing.exec_sound`）；上下文良构、基础响应至多一个 Content-Type 时关系非空，且关系不是函数。`Conditional.eval_pre` 的裁决与独立写出的 §13.2.2 双向对应。过程中发现旧定义有四处与 RFC 不符，已在原模块修正。规范关系对 RFC 文字的忠实性由逐条追溯和评审支持，不是定理。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
@@ -31,7 +34,7 @@
 - HF41–HF50（HF-II-A）：URI 与 authority 的解析、规范化的幂等、等价的刻画；目标还原与 `Spec.effective_authority` 的一致性；https 的权威性离不开证书；错投请求的拒绝；目标在代理链上保持不变，补全主机名时只有主机变长；往返与通道的对应。全部不含公理。
 
 <!-- entry roadmap-done 2100 -->
-| HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计与冻结） | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
+| HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 
 <!-- entry roadmap-done 2110 -->
 | HTTP 协议形式化 HF-I-B（HF11–HF20） | RFC 9110 §9 与 §15：方法分类、各方法的状态变化与回答、状态码的适用情形与义务、重定向、模式切换接口、与 HF-I-A 的合并、逐条追溯 | [`hf-i-b-v1.md`](hf-i-b-v1.md) |
@@ -150,7 +153,8 @@
 | `HFAuthority.https_needs_certificate`、`HFAuthority.https_not_by_address` | 没有有效证书就不是 https 的权威；HTTP/1.1 下与地址无关 | 后者不考虑替代服务 |
 | `HFAuthority.route_ok`、`HFAuthority.served_secured`、`HFAuthority.other_origin_refused` | 服务器对目标的决定；https 只在合适的连接上回答；配置之外的 origin 用 421 拒绝 | 见各定理 |
 | `HFAddress.writes_dec6`、`HFAuthority.ip_id_same` | IPv6 地址的每种写法解码为相同的十六个字节，给出同一 IP-ID | 合法的 IPv6 地址 |
-| `HFRouted.answer_on_channel` | 客户端在所用通道上读到的最终回答是权威的 | 直接往返；自动化客户端启用检查，没有另外接受的证书 |
+| `HFRouted.answer_on_channel` | 在同一条通道上：服务器读到的是客户端为该 URI 发出的请求，还原出的目标就是这个 URI，处理或拒绝与路由决定一致；客户端读到的正是服务器写出的字节，其中的最终回答是权威的 | 直接往返；自动化客户端启用检查，没有另外接受的证书；连接告诉服务器的 scheme 与 URI 的相同 |
+| `HFRouted.decided_on_channel`、`HFRouted.dropped_unanswered` | 拒绝时响应的状态码就是所决定的；断开时客户端读不到任何响应 | 直接往返 |
 | `HFRouted.authoritative_trip` | 权威的 https 通道上，服务器接受请求 | 直接往返；权威的 https 连接；服务器了解自己的证书并为该 origin 配置 |
 | `HFRole.gateway_as_proxy`、`HFRole.gateway_unsigned` | 网关与代理义务的关系 | 前者要求用户代理也可以发送该请求 |
 | `HFRole.completed_rest`、`HFRole.full_name_kept` | 补全主机名不改路径与查询；完全限定的名称不变 | 无 |
@@ -187,6 +191,10 @@
 <!-- entry guide-paths 8600 -->
 
 ### HTTP 协议形式化 HF
+
+<!-- entry guide-paths 8605 -->
+
+先读 [`hf-goals.md`](hf-goals.md)：最终目标与验收标准。
 
 <!-- entry guide-paths 8610 -->
 
