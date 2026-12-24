@@ -49,6 +49,9 @@
 <!-- entry results-proved 1435 -->
 - IV181–IV190（IV-VI-A）：nginx 与 HTTP 形式语义之间第一条消息符合性定理。同一串字节，HF 从中读出请求、nginx 也接受时，nginx 保存的方法、target、版本、正文与保留的字段与 HF 的一致（字段值先去掉两端空白），并停在 HF 规定的下一个消息的起点（`NgxHF.request_same`、`NgxHF.message_same`）；HTTP/1.1 的 GET 与 POST 子域内两者是同一个 HF 请求（`NgxHF.first_same`）。前提是单次调用的合同，有具体见证（`NgxHFWitness.get_witness`、`NgxHFWitness.post_witness`）。HAProxy 有条件定理（`HapHF.hap_same`），头部解析与参考模型一致仍是前提。不涉及“nginx 接受的 HF 都读得出”，该方向有反例（`NgxHFWitness.accepts_more`），它是两者的覆盖差异，不等于不符合协议。
 
+<!-- entry results-proved 1436 -->
+- IV191–IV200（IV-VI-B）：一个请求在两份实现语义中的生命周期。nginx 接受时，已收到的字节恰好是头部段、正文与后续字节依次相接（`NgxLife.accept_parts`）；HAProxy 收到的字节或已被请求的某个阶段用掉，或原样留着，改写的范围由等待与撤销的历史给出（`HapLife.owned_history`、`HapLife.past_content`）。解析完成、交给处理程序、读完与返回是不同的步骤，各有见证。以“请求读取完成”为提交时，连接上首个被接受的请求在 HS 中是一次提交，区间就是客户端写出的请求（`LifeHS.ngx_client`；`LifeHS.hap_client` 以 `HeadRead` 为前提）；这不涉及应用的处理，也不推广到多个请求。放弃字节、响应与关闭在两份语义中都没有事件，无法观察；没有提交的字节不能当作被放弃
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -108,6 +111,9 @@
 
 <!-- entry roadmap-done 2045 -->
 | 具体实现验证 IV-VI-A（IV181–IV190） | 完成：单请求消息符合 HF。nginx 的定理以单次调用的合同为条件；HAProxy 的另以头部阶段的读法 `HeadRead` 为条件；映射、见证、反例与独立性检查。标签机满足 `HeadRead` 是开放义务 IV-O190-1，暂缓 | [`iv-vi-a.md`](iv-vi-a.md) |
+
+<!-- entry roadmap-done 2046 -->
+| 具体实现验证 IV-VI-B（IV191–IV200） | 完成：请求处理与连接生命周期。事件审计、归属与守恒、到 HS 与 `SFDiscard` 的条件性对应、见证。跳过字节的读取（MI-4）、响应与关闭在现有语义中无法表达，登记为 UNSUPPORTED，没有添加事件。S1、第三方实现与 IV-O190-1 暂缓 | [`iv-vi-b.md`](iv-vi-b.md) |
 
 <!-- entry roadmap-coverage 2580 -->
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：接口审计已完成；C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5，按需要重新打开；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md)、[`iv-iv.md`](iv-iv.md) |
@@ -172,6 +178,9 @@
 <!-- entry limitations-scope 3485 -->
 | 具体实现验证 IV-VI-A | 方向是“HF 读出且实现接受，则两者对应”。不保证合法请求都被接受，也不保证接受的 HF 都读得出（`NgxHFWitness.accepts_more`；这不等于 RFC 不许可）。目标 URI 是用 HF 的函数从保存的内容重建的，不涉及 nginx 内部的规范化与路由。只说连接上的第一个请求，不涉及响应、转发、处理事件与连接保持。nginx 丢弃名字含其他字符的字段与 trailer。HAProxy 的定理以 `HeadRead` 为前提，没有对标签机或 C 代码证明（IV-O190-1），见证用的是参考头部阶段，且不含 chunked 与改写过的运行。落到 C 程序仍以 IV-II、IV-III 的连接前提为条件 | [`iv-vi-a.md`](iv-vi-a.md) |
 
+<!-- entry limitations-scope 3486 -->
+| 具体实现验证 IV-VI-B | 两份语义没有响应、应用处理完成、实现关闭连接与主动放弃字节的事件。`LifeHS` 中 `k_skip = 0`、`k_open = true` 是映射的结果，不说明实现没有丢弃字节或没有关闭（MI-4 仍为 UNSUPPORTED）。拒绝与中断的请求没有结束位置，其余字节的去向不明，不能归类为放弃（`LifeWit.refused_buffer`）。提交指读到请求末尾，不是应用已处理。只说连接上的首个请求，`ProcOrigin` 中区分不同提交的部分此时是空真的。HAProxy 到 HS 只有状态可达，不是逐步精化；写出与送达的事件是选择的环境。HAProxy 有改写时，删除的字节只有数量上的结论。HAProxy 与 HS 的客户端结论以 `HeadRead` 为前提（IV-O190-1），限于没有改写、没有 Transfer-Encoding 的运行 | [`iv-vi-b.md`](iv-vi-b.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
@@ -207,6 +216,9 @@
 
 <!-- entry architecture-relations 7055 -->
 | nginx 与 HAProxy 的实现语义 → HF 的请求与抽象消息（IV-VI-A） | nginx 已证（以单次调用的合同为条件）；HAProxy 有条件，头部阶段的读法是前提。都只到单个请求，只有一个方向 | `NgxHF.request_same`、`NgxHF.message_same`、`HapHF.hap_same`、`HapHF.hap_message` | 单独的一层，两边都不加载它，见 [`iv-vi-a.md`](iv-vi-a.md) |
+
+<!-- entry architecture-relations 7056 -->
+| nginx 与 HAProxy 的调用者 → HS 的连接执行与 `SFDiscard`（IV-VI-B） | 有条件：读取、头部、读取完成（提交）对应，写出与送达是选择的环境；`KProv`、`KFinal`、`KAbandon`、`KAbort`、`KClose` 没有对应的实现事件。nginx 是逐步对应，HAProxy 是状态级对应 | `LifeHS.ngx_sim`、`LifeHS.ngx_client`、`LifeHS.hap_reach`、`LifeHS.hap_client` | 单独的一层，两边都不加载它，见 [`iv-vi-b.md`](iv-vi-b.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -272,6 +284,9 @@
 
 <!-- entry guide-paths 8395 -->
 20. [`iv-vi-a.md`](iv-vi-a.md)：需要“nginx 读到的就是 HTTP 规定的那个请求”时，先看开头的义务表与 IV188 的方向，再看引用清单。对应的文件是 `implementations/conformance/NgxHF.v`。
+
+<!-- entry guide-paths 8396 -->
+21. [`iv-vi-b.md`](iv-vi-b.md)：需要“一个请求占用哪些字节、何时算读完、什么不能算放弃”时，先看 IV191 的事件表与 IV199 的四点说明，再看引用清单。对应的文件是 `implementations/lifecycle/NgxLife.v`、`HapLife.v` 与 `LifeHS.v`。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -598,3 +613,26 @@
 | `HapHF.hap_same`、`HapHF.hap_message`、`HapHF.hap_plain_same`、`HapHF.hap_client_means` | HAProxy 的对应结论，字段限于它不改写的 | `HeadRead`（没有对 C 代码证明）；`IncOk`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding，恰好一个 Host |
 | `NgxHFWitness.get_witness`、`NgxHFWitness.post_witness`、`HapHFWitness.get_witness`、`HapHFWitness.post_witness` | 前提同时成立的具体请求 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
 | `NgxHFWitness.drops_name`、`NgxHFWitness.keeps_tab`、`NgxHFWitness.accepts_more` | 字段名的限制与去掉空白都不能省；有 nginx 接受而 `Req` 读不出的输入 | 见证 |
+
+<!-- entry theorems-lines 3566 -->
+
+## 具体实现验证 IV-VI-B（IV191–IV200）
+
+见 [`iv-vi-b.md`](iv-vi-b.md)。文件在 `implementations/lifecycle/`，别的文件都不加载它。不修改任何冻结定义，不添加事件。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxLife.step_reads`、`NgxLife.scan_in`、`NgxLife.scan_mono` | 每一步只在末尾追加已收到的字节；`b->pos` 在流中的位置不越界、不后退 | 无 |
+| `NgxLife.accept_parts` | 接受时，收到的字节是头部段、正文、后续字节；后续字节是下一个请求的开头 | 无 |
+| `NgxLife.handed_at`、`NgxLife.accepted_handed`、`NgxLife.handed_body` | 处理程序在正文之前被调用；接受的请求都交给过它 | 无 |
+| `NgxLife.refused_no_end` | 其他结局没有结束位置，也没有下一步 | 无 |
+| `HapLife.step_deletes`、`HapLife.deleted`、`HapLife.deleted_used` | 收到的等于删除的加缓冲区里的；两次调用之间，删除的等于各阶段用掉的 | `IncOk` 与撤销条件；后者限于请求进行中或已读完 |
+| `HapLife.owned_history`、`HapLife.past_content`、`HapLife.owned` | 收到的字节是用掉的后接未使用的；改写范围 `m` 来自等待与撤销的历史 | 同上；从 `m` 起与原始输入相同 |
+| `HapLife.deleted_history`、`HapLife.deleted_quiet` | 留在缓冲区里的就是原始输入去掉前 `n` 个字节；没有改写时，删除的就是用掉的，内容相同 | 调用之外、离开头部之后；前者限于 `m <= n` |
+| `HapLife.refuse_keeps`、`HapLife.complete_keeps`、`HapLife.peer_end_keeps` | 拒绝不删除字节；读完之后只删除已用的；对端关闭不改变字节 | 无，或 `IncOk` |
+| `HapLife.complete_first`、`HapLife.stream_created` | 读完发生在调用返回之前；流只在返回时创建 | 无 |
+| `LifeHS.ngx_sim`、`LifeHS.ngx_reach`、`LifeHS.hap_reach` | 调用者的步骤或状态是 HS 的执行 | 接受时 HS 的读关系也读出同一末尾 |
+| `LifeHS.ngx_client` | 首个请求读取完成时，恰好一次提交，区间是客户端的请求，满足 `ProcOrigin` | `Calls`；`ser_ok`；输入短于约 2^63 字节 |
+| `LifeHS.hap_client` | HAProxy 的对应结论 | 另需 `HeadRead`；没有改写与撤销，没有 Transfer-Encoding |
+| `LifeWit.handed_not_read`、`LifeWit.stream_before_body`、`LifeWit.complete_no_stream`、`LifeWit.refused_buffer` | 上述事件确实会分开 | 模型内的见证 |
+| `LifeWit.ngx_committed`、`LifeWit.hap_committed` | 客户端定理的前提同时成立 | 同上；HAProxy 的头部阶段取参考模型 |

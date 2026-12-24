@@ -41,7 +41,7 @@ a 16 GB runner has.  A module whose own closure is larger is a batch alone.
   --list            print the constants and the batches
 
 Needs `dune build theories implementations/nginx/bridge implementations/haproxy/bridge
-implementations/conformance`; run inside
+implementations/conformance implementations/lifecycle`; run inside
 `nix develop`.
 """
 import argparse, concurrent.futures, os, re, resource, subprocess, sys, tempfile, threading, time
@@ -50,9 +50,10 @@ REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 LIBS = [("theories", "FvHttp"), ("implementations/nginx/model", "NginxFV"),
         ("common/compcert", "compcert.lib"), ("implementations/nginx/bridge", "FvNgxBridge"),
         ("implementations/haproxy/model", "HapFV"), ("implementations/haproxy/bridge", "FvHapBridge"),
-        ("implementations/conformance", "IVHF")]
+        ("implementations/conformance", "IVHF"), ("implementations/lifecycle", "IVLife")]
 ROOTS = ("theories", "implementations/nginx/model", "implementations/nginx/bridge",
-         "implementations/haproxy/model", "implementations/haproxy/bridge", "implementations/conformance")
+         "implementations/haproxy/model", "implementations/haproxy/bridge", "implementations/conformance",
+         "implementations/lifecycle")
 BATCH_MB = 580
 CHUNK = 200                     # constants per intermediate definition
 TERMS = {"prf", "def", "inst", "ind", "rec"}

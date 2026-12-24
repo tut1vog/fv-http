@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # IV-VI (docs/iv-vi-a.md): the layer between the implementation semantics and
 # HF, implementations/conformance/ (IVHF):
-# - nothing else loads it: neither the semantics of nginx and HAProxy nor
+# - nothing else loads it but implementations/lifecycle/ (IV-VI-B): neither the semantics of nginx and HAProxy nor
 #   theories/, so neither side depends on the comparison;
 # - it loads no HS, SD, PES, TD or Profile theory;
 # - the reference parser of nginx appears in one lemma, which only proofs use:
@@ -16,7 +16,7 @@ if grep -nE '\b(Admitted|admit|Abort|Axiom|Axioms|Parameter|Parameters|Conjectur
   echo "error: unfinished proof or axiom in $dir" >&2
   exit 1
 fi
-if grep -rnwE 'IVHF' --include='*.v' --include=dune theories implementations common | grep -v "^$dir/"; then
+if grep -rnwE 'IVHF' --include='*.v' --include=dune theories implementations common | grep -vE "^($dir|implementations/lifecycle)/"; then
   echo "error: a file outside $dir loads IVHF" >&2
   exit 1
 fi
