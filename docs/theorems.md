@@ -3285,6 +3285,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ConnHS.hap_two`、`ConnHS.hap_two_stream` | HAProxy 的对应结论；后者由总输入推出第二次输入的内容 | `HReuse`、`HeadRead`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding；两个请求都完整收到 |
 | `ConnWit.two_requests`、`ConnWit.kept_unfinished` | 前提同时成立的两个请求；决定保持但没有下一个请求的运行 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
 
+## 具体实现验证 IV-VI-D1（IV211–IV220）
+
+见 [`iv-vi-d1.md`](iv-vi-d1.md)。文件在 `implementations/lifecycle/`。不修改任何冻结定义，不添加步骤。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxEntry.sim_step`、`NgxEntry.entry_refines` | 从 `b->pos` 处开始的请求，逐步对应从缓冲区开头开始的请求 | 新请求的字段是初值 |
+| `NgxEntry.srel_got` | 已读的字节只差前面的 `K` | 无 |
+| `NgxEntry.shows_same`、`NgxEntry.entry_shows` | 结束时显示的结果相同 | 流由 0 到 255 的字节组成 |
+| `NgxEntry.entry_line` | C 合同给出的请求行循环是这样的运行；结果码、版本与停止的字节相同 | `run_headers_stream` 形式的步骤 |
+| `NgxEntry.srv_unread` | `headers_in.server` 的初值不影响运行 | 无 |
+| `NgxEntry.two_in`、`ConnHS.ngx_two_in` | 两个请求的结论，复用条件较弱 | `ReuseIn`（没有证明）；后者另需 `Calls`、`ser_ok`、`Short` |
+| `ConnWit.two_inside` | 满足 `ReuseIn` 而不满足 `Reuse` 的两个请求 | 模型内的见证 |
+
 ## HTTP 标准安全性 HS-IV-A（HS81–HS90）
 
 见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md)。
