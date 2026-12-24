@@ -84,7 +84,7 @@ Definition refusal (st : nat) (l : list chal) (m : bytes) : resp :=
   mkResp st (if st =? 401 then [(B "WWW-Authenticate", chal_text l)] else []) (if bytes_eqb m s_HEAD_c then [] else note).
 Lemma refusal_values st l m n : values n (refusal st l m) = if (st =? 401) && bytes_eqb s_www_auth n then [chal_text l] else [].
 Proof. unfold values, refusal. cbn [rfields]. destruct (st =? 401); [|reflexivity]. cbn [andb]. unfold field_values. cbn [filter fst]. change (lower (B "WWW-Authenticate")) with s_www_auth. destruct (bytes_eqb s_www_auth n); reflexivity. Qed.
-Lemma refusal_core g s q st l : AppOk A -> l <> [] -> Forall chal_ok l -> req_method q <> s_HEAD_c ->
+Lemma refusal_core g s q st l : ServerOk A -> l <> [] -> Forall chal_ok l -> req_method q <> s_HEAD_c ->
   (st = 401 /\ Lacks (gd_judge g q)) \/ (st = 403 /\ gd_judge g q = Inadequate) -> Core (guarded g) Should s q s (refusal st l (req_method q)).
 Proof.
   intros K N F M V. assert (R : 400 <= st < 600 /\ st <> 405 /\ st <> 413 /\ st <> 416 /\ st <> 426 /\ st <> 407 /\ st <> 501) by (destruct V as [[-> _]|[-> _]]; repeat split; first [lia|discriminate]).
@@ -100,10 +100,10 @@ Proof.
       repeat (destruct I as [I|I]; [pose proof (f_equal fst I) as E1; pose proof (f_equal snd I) as E2; cbn [fst snd] in E1, E2; first [lia|subst n; intros E; apply (NE (eq_sym E1)); rewrite E; reflexivity]|]). destruct I.
     + intros _ _. unfold refusal. cbn [rbody]. rewrite HM. discriminate.
   - apply framed_bare; [rewrite FV, andb_false_r; reflexivity|rewrite FV, andb_false_r; reflexivity|]. cbn [status refusal]. intros [B|B]; [|lia]. rewrite bodiless_error in B; [discriminate|exact M|lia].
-  - exact (ok_server A K).
+  - exact K.
   - exists BeforeDispatch. split; [destruct V as [V|V]; right; [left|right]; exact V|]. split; [cbn; lia|]. split; [exact R2|]. split; [exact R7|apply same_refl].
 Qed.
-Lemma refusal_effect g s q st l : AppOk A -> l <> [] -> Forall chal_ok l ->
+Lemma refusal_effect g s q st l : ServerOk A -> l <> [] -> Forall chal_ok l ->
   (st = 401 /\ Lacks (gd_judge g (checked q))) \/ (st = 403 /\ gd_judge g (checked q) = Inadequate) -> Effect (guarded g) Should s q s (refusal st l (req_method q)).
 Proof.
   intros K N F V. unfold Effect, checked in *. destruct (is_m s_HEAD_c q) eqn:E.
@@ -116,7 +116,7 @@ Qed.
 (** Whatever the request asks for, and with whichever conditions, the
     guard can answer it as §11.4 says, and that is an exchange.  The guard
     judges HEAD as the GET it stands for. *)
-Theorem guard_answers g L s s' q st l : AppOk A -> l <> [] -> Forall chal_ok l -> (exists c, In c l /\ gd_fits g q c) -> a_side A (bare q) s s' ->
+Theorem guard_answers g L s s' q st l : ServerOk A -> l <> [] -> Forall chal_ok l -> (exists c, In c l /\ gd_fits g q c) -> a_side A (bare q) s s' ->
   gd_judge g (checked (bare q)) = gd_judge g q -> (st = 401 /\ Lacks (gd_judge g q)) \/ (st = 403 /\ gd_judge g q = Inadequate) ->
   Exchange (guarded g) (with_pre st L) Should s q s' (refusal st l (req_method q)) /\ Challenged Should at_origin g q (refusal st l (req_method q)).
 Proof.
@@ -229,7 +229,7 @@ Theorem auth_exists g L s q : AppOk A -> GuardOk g -> (forall k a, exists b, a_s
   exists s' r, AuthExchange g (with_pre 401 L) Should s q s' r.
 Proof.
   intros K [J G] T V. destruct (G q V) as (l & c & F & I & FT). destruct (T (bare q) s) as (s' & SD). exists s', (refusal 401 l (req_method q)).
-  apply (guard_answers g L s s' q 401 l K); [intros ->; exact I|exact F|exists c; auto|exact SD|exact (J q)|left; auto].
+  apply (guard_answers g L s s' q 401 l (ok_server A K)); [intros ->; exact I|exact F|exists c; auto|exact SD|exact (J q)|left; auto].
 Qed.
 End Guarded.
 
@@ -650,7 +650,7 @@ Theorem first_round {St : Type} (A : app St) g L c p rp s s' q l : ClientReq Sho
   exists r seen f, DirectVia (guarded A g) (with_pre 401 L) Should c p rp s q q [] s' r seen /\ Final seen f /\ Challenged Should at_origin g q r /\
     status f = 401 /\ read_challenges (values s_www_auth f) = l.
 Proof.
-  intros C K N F FT SD J V. destruct (guard_answers A g L s s' q 401 l K N F FT SD J (or_introl (conj eq_refl V))) as [X CH]. set (r := refusal 401 l (req_method q)) in *.
+  intros C K N F FT SD J V. destruct (guard_answers A g L s s' q 401 l (ok_server A K) N F FT SD J (or_introl (conj eq_refl V))) as [X CH]. set (r := refusal 401 l (req_method q)) in *.
   pose proof (reads_self p q (client_ok_ser _ (proj1 C))) as R. assert (SM : req_sim q q) by (repeat split; apply fs_sim_refl).
   assert (SO : server_ok q ([] ++ [write (req_method q) r]) = true).
   { apply single_ok; [|cbn; lia]. apply write_one_ok; [exact (exchange_framed _ _ _ _ _ _ _ X)|cbn; lia|exact (exchange_required _ _ _ _ _ _ _ X)|exact (wire_sendable q r (refusal_wire l _ N F))]. }
