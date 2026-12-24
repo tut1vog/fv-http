@@ -25,7 +25,7 @@ HF120 是本报告与入口文档。
 6. **响应按请求的次序写出，不要求先回答再读取。** 服务器可以在回答之前继续读取后面的请求（`server_replies`、回归 `two_before_answer`）。
 7. **客户端的义务。** 发送过 `close` 的请求是最后一个，读到它的最终响应后连接关闭（`close_sent_last`、`close_sent_closes`）；读到带 `close` 的响应后立即关闭，仍在等待的请求没有响应（`close_got_shut`、`client_waits`、回归 `second_unanswered`）。
 8. **没有请求等待时到达的数据不会成为以后的响应**（`unasked_not_read`、回归 `unasked`）。
-9. **不支持持久连接的一端，每条连接最多回答一个请求。** `no_persist_one` 说的是服务器写完的响应组数 `s_done` 不超过 1，不是记录 `s_log` 的长度：在决定关闭之前，服务器仍可以读取后面的请求（HF-Q59），这些请求在记录里，但得不到响应。客户端一侧是 `no_persist_client`。
+9. **不支持持久连接的服务器最多为一个请求选定响应组。** `no_persist_one` 说的是 `s_done ≤ 1`：`s_done` 是已经选定的响应组数，`W_answer`、`W_switch` 选定响应、把待写字节放进 `s_left` 时就增加，这组响应可以尚未写完。`s_done` 不限制此前已经读取的请求数量：在决定关闭之前，服务器仍可以读取后面的请求（HF-Q59），这些请求在记录 `s_log` 里，但得不到响应。客户端一侧是 `no_persist_client`。
 
 10. **连接上的连续执行就是单次执行一个接一个。** 服务器对输入做的第 i 件事，是对剩余字节的一次单独读取：接受时就是只看这些字节的 `ServerSays`，拒绝时是在当时到达的字节上允许的拒绝；剩余字节恰好从客户端前 i 个请求的结尾开始；前 i 项按原样保留（`sequence_split`、`sequence_texts`、`conn_split`）。
 
@@ -47,7 +47,7 @@ HF120 是本报告与入口文档。
 | --- | --- | --- | --- |
 | HF-F66 | 拒绝或排空之后继续读取，没有按角色适用 §9.3 | 新增 `PassedBy px`：被拒绝的消息读过之后，只有按接收方角色持久时才继续，`Q_pass`、`R1_refuse`、`R1_passed` 都改用它；`Passed` 仍是基础关系（`passed_by_passed`、`passed_by_origin`）。代理收到 HTTP/1.0 请求，不论接受、立即拒绝还是拒绝后排空，都不再读下一个（`proxy_10_not_passed`、`proxy_10_reads`、`proxy_10_first`）。回归：`proxy_takes_one`（接受）、`proxy_refuses_one`（拒绝）、`proxy_stops_reading`、`proxy_drain_stops`（排空），以及源服务器排空后继续读取 `origin_drains_on` | `HFSeq`、`HFConnEx` |
 | HF-F67 | 输入结束后客户端仍可以发起新请求 | `K_start` 增加前提 `c_end = EOpen`。输入结束后，读取已缓冲的数据（`K_interim`、`K_final`、`K_skip`、`K_extra`）与写完已开始的请求（`K_write`）仍然允许，发起新请求不允许：请求列表不再增长（`kstep_ended`、`ended_no_start`）。服务器一侧，`W_end` 之后输入不再变化（`ended_input`）；处在 `Passing` 而被拒绝的消息读不完时，只能继续等待或停止，不会回到 `Reading`（`ended_passing`） | `HFClientConn`、`HFServerConn` |
-| HF-F68 | 连接级 408 没有超时依据 | 配置增加 `k_late`：判断某段输入已经等得太久的前提，模型不需要时钟。`MayRefuse` 要求 408 满足 `k_late`。记录中的每个拒绝都对应一个 HF-III-B 的 `Judged`，408 的终止原因必定是 `HTimeout`（`log_judged`）；不允许超时的配置从不写 408（`never_late_408`）。对方关闭、故障、本端放弃与超时分别是 `HPeer`、`HFault`、`HAbandon`、`HTimeout`（`halt_of`） | `HFServerConn` |
+| HF-F68 | 连接级 408 没有超时依据 | 配置增加 `k_late`：判断某段输入已经等得太久的前提，模型不需要时钟。`MayRefuse` 要求 408 满足 `k_late`。记录中的每个拒绝都对应一个 HF-III-B 的 `Judged`，408 的终止原因必定是 `HTimeout`（`log_judged`）；不允许超时的配置不会产生 `Refused 408` 拒绝记录（`never_late_408`）。`trip_conn` 为建立存在性对应采用 `k_late := fun _ => True`，所以这些定理本身不验证具体的超时事件是否真实发生。对方关闭、故障、本端放弃与超时分别是 `HPeer`、`HFault`、`HAbandon`、`HTimeout`（`halt_of`） | `HFServerConn` |
 | HF-F69 | 无主数据的丢弃只在单步上证明 | 在 `KRun` 上跨步证明：从没有请求等待的时刻开始，一旦发起新请求，当时的输入只包含此后到达的字节，之前的无主数据已经丢弃（`unasked_dropped`，借助单步的 `kstep_in`）。分批到达是 `K_arrive` 追加，空行是 `U_blank`，主动丢弃是 `U_adrift`，二者经 `K_extra` 清空输入；关闭时 `c_mode` 变为 `MClosed`，不再有 `K_start`。之后的读取都从新输入开始，不会回到这些字节 | `HFClientConn` |
 | HF-F70 | 对应关系与报告措辞 | (1) 两个读取者都读过前 n 项时，停在同一字节位置（`sequence_boundary`），第 n 项都从这里读起（`sequence_agree_at`）。(2) 实际运行中第 i 个拒绝的真实上下文：当时的连接状态 `e`、当时的输入 `x`、按 `AnswersFor` 的方法，并且 `x` 从前 i 项结束之处开始（`log_refused_at`），不再只依赖 `RefusedAt` 中的存在量词。(3) `no_persist_one` 的措辞改为第 0 节第 9 条 | `HFSeq`、`HFServerConn` |
 
