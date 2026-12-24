@@ -40,7 +40,7 @@
 | HTTP 语义完整性 SD-II-F（SD251–SD260） | 完成（待最终复核）：事件来源 `OriginEv`、命题 D 的反例与条件性结论、`OriginEv` ⇒ SD 1.0、`ConsumptionOrigin` 的刻画、HS 上的处理与放弃（SD256 的 A、B）、消费与处理的区分、有效授权 `AuthSafe`、命题 E 的反例；SD256、SD260 完成 | `theories/SFOrigin.v`、`theories/SFAuth.v`、[`sd-ii-f-v1.md`](sd-ii-f-v1.md)、`evidence/sd-ii-f/` |
 
 <!-- entry roadmap-done 2082 -->
-| HTTP 语义完整性 SD-II-G（SD261–SD275） | 第二轮整改稿：检查输入保持 `DecPreserve`、授权保证 `AuthOK`；命题 G 限定在已建模检查上的反例；情形 A/B/C 的 HTTP 视图见证；身份型守卫（`Pinned`）下的条件性等价；`R3dec_live` 与 `AuthSafe` 的关系 | `theories/SGSem.v`、[`sd-ii-g-v1.md`](sd-ii-g-v1.md)、`evidence/sd-ii-g/` |
+| HTTP 语义完整性 SD-II-G（SD261–SD275） | 第二轮整改稿：检查输入保持 `DecPreserve`、授权保证 `AuthOK`；命题 G 限定在已建模检查上的反例；情形 A/B/C 的 HTTP 视图见证；固定身份守卫（`Pinned`）下的条件性等价；`R3dec_live` 与 `AuthSafe` 的关系 | `theories/SGSem.v`、[`sd-ii-g-v1.md`](sd-ii-g-v1.md)、`evidence/sd-ii-g/` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
