@@ -137,6 +137,14 @@ Definition next_scheme (px : proxy) (t : bytes) : bool :=
   match uri_authority t, target_authority t with Some _, None => px_next px t | _, _ => true end.
 Definition LoopOk (px : proxy) (q : request) : Prop := px_self px (authority_of q) = true -> seen_by px (req_fields q) = false.
 
+(** The trailer section (§6.5, §7.6.1) is forwarded or dropped, field by
+    field; the proxy writes no field into it that it did not receive
+    there, unless it is configured to, and none that Connection named. *)
+Definition TrailersOk (px : proxy) (opts : list bytes) (tr tr' : list field) : Prop :=
+  forall n, px_blocks px n = false -> field_values n tr' = [] \/ (field_values n tr' = field_values n tr /\ ~ In n opts).
+Lemma no_trailers_ok px opts tr : TrailersOk px opts tr [].
+Proof. intros n _. left. reflexivity. Qed.
+
 Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
   fq_coding : te_plain (req_fields q) = true;   (* another coding is answered with 501, RFC 9112 §6.1 *)
   fq_loop : LoopOk px q;
@@ -161,7 +169,8 @@ Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
     field_values s_authorization (req_fields q') = field_values s_authorization (req_fields q);
   fq_via : ViaOk lv (req_version q) px (req_fields q) (req_fields q');
   fq_max : MfOk px q q';
-  fq_body : px_transforms px = false -> req_body q' = req_body q
+  fq_body : px_transforms px = false -> req_body q' = req_body q;
+  fq_trailers : TrailersOk px (conn_options (req_fields q)) (req_trailers q) (req_trailers q')
 }.
 
 Theorem fwd_req_obeys a b px q q' : obeys a b -> FwdReq a px q q' -> FwdReq b px q q'.
@@ -291,7 +300,8 @@ Record FwdResp (lv : level) (px : proxy) (m : bytes) (r r' : response) : Prop :=
   (* §8.6: for HEAD and 304 the length is one the proxy cannot check *)
   fr_length : bodiless m (rsp_status r) = true -> field_values s_content_length (rsp_fields r') = [] \/
     field_values s_content_length (rsp_fields r') = field_values s_content_length (rsp_fields r);
-  fr_framed : Framed m (to_resp r')
+  fr_framed : Framed m (to_resp r');
+  fr_trailers : TrailersOk px (conn_options (rsp_fields r)) (rsp_trailers r) (rsp_trailers r')
 }.
 
 (** §10.1.1: the request expects 100-continue. *)
@@ -646,6 +656,7 @@ Proof.
       replace (if hop (conn_options (req_fields q)) s_max_forwards then @nil bytes else []) with (@nil bytes) by (destruct (hop _ _); reflexivity).
       destruct (dec_ok (Nat.min n (px_max px))) as [D1 D2]. cbn [List.app pred]. apply matchb_spec in D1. rewrite D1, D2. reflexivity.
   - intros _. congruence.
+  - apply no_trailers_ok.
 Qed.
 
 (** *** The response it sends *)
@@ -715,6 +726,7 @@ Proof.
   { destruct (px_clock px) as [[y now]|]; injection RR as <-; cbn [rfwd_dated rfwd rsp_version rsp_status rsp_body rsp_fields];
       (split; [reflexivity|]); (split; [reflexivity|]); (split; [exact BD|]); (split; [|reflexivity]); intros n N;
       [apply add_date_other; exact N|reflexivity]. }
+  assert (TR : rsp_trailers r' = []) by (destruct (px_clock px) as [[y now]|]; injection RR as <-; reflexivity).
   clear RR. destruct X as (V & ST & B & FO & FD).
   assert (NC : field_values s_connection (rsp_fields r') = []) by (rewrite FO by discriminate; apply rfwd_fields_no_connection).
   assert (HN : forall n, ~ In n (conn_options (rsp_fields r)) ->
@@ -786,6 +798,7 @@ Proof.
       unfold bodiless, no_body. destruct (tunnel m (rsp_status r)); [reflexivity|]. cbn in *.
       apply orb_true_iff in N as [N|N]; rewrite N; rewrite ?orb_true_r; reflexivity.
     + intros BO. rewrite BO in F. apply andb_true_iff in F as [_ F]. right. exact F.
+  - rewrite TR. apply no_trailers_ok.
 Qed.
 
 (** ** Joined to HF-I-A: conditions and Range pass unchanged

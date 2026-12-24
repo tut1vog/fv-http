@@ -795,17 +795,16 @@ Qed.
 (** *** Fit to be sent (HF-F26)
 
     [Wire r]: the fields of [r] are legal field lines and lists, and those
-    about the connection and the length are left to who writes the
-    message.  [AppWire]: what the application has to supply for that, all
+    about the connection, the length and the path (Via, §7.6.3) are left
+    to who writes the message.  [AppWire]: what the application has to supply for that, all
     of it about its own data in the state [s]. *)
-Definition wire_free : list bytes := [s_te_n; s_connection; s_upgrade; s_content_length; s_transfer_encoding].
+Definition wire_free : list bytes := [s_te_n; s_connection; s_upgrade; s_content_length; s_transfer_encoding; [x76; x69; x61]; s_date].
 Definition Wire (r : resp) : Prop :=
   forallb field_ok (rfields r) = true /\ sender_lists_ok (rfields r) = true /\
   (forall n, In n wire_free -> field_values n (rfields r) = []) /\ status r <> 426.
 Record AppWire (s : St) : Prop := mkAppWire {
   aw_fields : forall u p, a_cur A s u = Some p -> forallb field_ok (p_fields p) = true;
-  (* an empty Allow is legal, but [H1Ser.sender_lists_ok] does not write it *)
-  aw_allow : forall u, a_allow A s u <> [] /\ forall m, In m (a_allow A s u) -> matchb token m = true;
+  aw_allow : forall u m, In m (a_allow A s u) -> matchb token m = true;
   aw_options : forall u, Wire (mkResp 200 (r_options (a_rules A) s u) [])
 }.
 
@@ -837,8 +836,9 @@ Proof.
   - cbn [rfields forallb]. rewrite (visible_field _ uri_reference v) by (exact M || vm_compute; reflexivity). reflexivity.
   - intros n I. cbn in I. repeat (destruct I as [<-|I]; [reflexivity|]). destruct I.
 Qed.
-Lemma token_elem m : matchb token m = true -> forallb (fun u => negb (is_nil (trim u))) (split_list m) = true.
+Lemma token_elem m : matchb token m = true -> full_line m = true.
 Proof.
+  unfold full_line.
   intros M. assert (S1 : split_list m = [m]).
   { apply matchb_spec in M. pose proof (alpha_ok_sound (fun b => negb (byte_eqb b COMMA || byte_eqb b x22)) token m ltac:(vm_compute; reflexivity) M) as F.
     clear M. unfold split_list. induction F as [|b u H _ IH]; [reflexivity|]. cbn [split_list_aux].
@@ -846,14 +846,21 @@ Proof.
   rewrite S1. cbn [forallb]. rewrite (proj2 (visible_rule token m ltac:(vm_compute; reflexivity) M)).
   destruct m; [vm_compute in M; discriminate M|reflexivity].
 Qed.
-Lemma wire_app st fs gs b b1 b2 : Wire (mkResp st fs b1) -> Wire (mkResp st gs b2) -> Wire (mkResp st (fs ++ gs) b).
+(** Two sets of fields go together when no list is in both: a blank line
+    is a whole list, not a part of one. *)
+Definition apart (fs gs : list field) : Prop := forall n, In n sl_list_names -> field_values n fs = [] \/ field_values n gs = [].
+Lemma apart_right fs gs : (forall n, In n sl_list_names -> field_values n gs = []) -> apart fs gs.
+Proof. intros H n I. right. exact (H n I). Qed.
+Lemma wire_app st fs gs b b1 b2 : apart fs gs -> Wire (mkResp st fs b1) -> Wire (mkResp st gs b2) -> Wire (mkResp st (fs ++ gs) b).
 Proof.
-  intros (A1 & A2 & A3 & A4) (B1 & B2 & B3 & _). cbn [rfields status] in *. unfold sender_lists_ok, no_empty_elems, cc_delta_ok in *.
+  intros AP (A1 & A2 & A3 & A4) (B1 & B2 & B3 & _). cbn [rfields status] in *. unfold sender_lists_ok, no_empty_elems, cc_delta_ok in *.
   apply andb_true_iff in A2 as [A2 A5], B2 as [B2 B5]. split; [|split; [|split; [|exact A4]]]; cbn [rfields].
   - rewrite forallb_app, A1, B1. reflexivity.
   - assert (FA : forall T (P : T -> bool) l1 l2, forallb P l1 = true -> forallb P l2 = true -> forallb P (l1 ++ l2) = true)
       by (intros T P l1 l2 X Y; rewrite forallb_app, X, Y; reflexivity).
-    unfold sender_lists_ok, no_empty_elems, cc_delta_ok. apply andb_true_iff. split; [exact (FA _ _ _ _ A2 B2)|].
+    unfold sender_lists_ok, no_empty_elems, cc_delta_ok. apply andb_true_iff. split.
+    { apply forallb_forall. intros n I. rewrite forallb_forall in A2, B2. rewrite H1Ser.field_values_app.
+      destruct (AP n I) as [E|E]; rewrite E; [exact (B2 n I)|rewrite app_nil_r; exact (A2 n I)]. }
     rewrite H1Ser.field_values_app. exact (FA _ _ _ _ A5 B5).
   - intros n I. rewrite H1Ser.field_values_app, A3, B3 by exact I. reflexivity.
 Qed.
@@ -865,6 +872,20 @@ Proof.
   unfold field_values. intros I. apply in_map_iff in I as (f & <- & I). apply filter_In in I as [I E]. apply filter_In in I as [I _].
   apply in_map. apply filter_In. auto.
 Qed.
+Lemma lines_ok_filter g n fs : list_lines_ok n (field_values n fs) = true -> list_lines_ok n (field_values n (filter g fs)) = true.
+Proof.
+  unfold list_lines_ok. intros H. apply orb_true_iff in H as [H|H].
+  - apply orb_true_iff. left. apply forallb_forall. intros v I. rewrite forallb_forall in H. exact (H v (field_values_filter_sub g n fs v I)).
+  - destruct (field_values n fs) as [|v [|? ?]] eqn:E; try discriminate H.
+    assert (L : length (field_values n (filter g fs)) <= 1).
+    { change 1 with (length [v]). rewrite <- E. unfold field_values. rewrite !length_map. clear. induction fs as [|f l IH]; [auto|].
+      cbn [filter]. destruct (g f); cbn [filter]; destruct (bytes_eqb (lower (fst f)) n); cbn [length]; lia. }
+    destruct (field_values n (filter g fs)) as [|w [|? ?]] eqn:F; [reflexivity| |cbn in L; lia].
+    assert (J : In w [v]) by (rewrite <- E; apply (field_values_filter_sub g); rewrite F; left; reflexivity).
+    destruct J as [<-|[]]. rewrite H. apply orb_true_r.
+Qed.
+Lemma empties_filter g fs : no_empty_elems fs = true -> no_empty_elems (filter g fs) = true.
+Proof. unfold no_empty_elems. rewrite !forallb_forall. intros H n I. exact (lines_ok_filter g n fs (H n I)). Qed.
 Lemma wire_filter g st fs b b' : Wire (mkResp st fs b) -> Wire (mkResp st (filter g fs) b').
 Proof.
   intros (X1 & X2 & X3 & X4). cbn [rfields status] in *.
@@ -872,7 +893,7 @@ Proof.
   { intros P H. apply forallb_forall. intros f I. apply filter_In in I as [I _]. rewrite forallb_forall in H. exact (H f I). }
   unfold sender_lists_ok, no_empty_elems, cc_delta_ok in X2. apply andb_true_iff in X2 as [X2 X5].
   split; [exact (FF _ X1)|]. split; [|split; [|exact X4]]; cbn [rfields].
-  - unfold sender_lists_ok, no_empty_elems, cc_delta_ok. apply andb_true_iff. split; [exact (FF _ X2)|]. apply forallb_forall. intros v I. apply field_values_filter_sub in I.
+  - unfold sender_lists_ok, no_empty_elems, cc_delta_ok. apply andb_true_iff. split; [exact (empties_filter g fs X2)|]. apply forallb_forall. intros v I. apply field_values_filter_sub in I.
     rewrite forallb_forall in X5. exact (X5 v I).
   - intros n I. destruct (field_values n (filter g fs)) as [|v l] eqn:E; [reflexivity|]. exfalso.
     assert (J : In v (field_values n fs)) by (apply (field_values_filter_sub g); rewrite E; left; reflexivity).
@@ -892,8 +913,8 @@ Proof.
   intros F N. split; [|split; [|split; [|exact N]]]; cbn [rfields].
   - apply forallb_forall. intros f I. apply filter_In in I as [I _]. rewrite forallb_forall in F. exact (F f I).
   - unfold sender_lists_ok, no_empty_elems, cc_delta_ok. apply andb_true_iff. split.
-    + apply forallb_forall. intros f I. apply filter_In in I as [_ I]. unfold is_validator in I. apply orb_true_iff in I.
-      destruct I as [I|I]; apply bytes_eqb_eq in I; rewrite I; reflexivity.
+    + apply forallb_forall. intros n I. rewrite validators_none; [reflexivity| |];
+        (cbn in I; repeat (destruct I as [<-|I]; [reflexivity|]); destruct I).
     + rewrite validators_none by reflexivity. reflexivity.
   - intros n I. cbn in I. repeat (destruct I as [<-|I]; [apply validators_none; reflexivity|]). destruct I.
 Qed.
@@ -913,17 +934,22 @@ Proof.
   split; [apply allow_lines_some|]. rewrite allow_elems; [tauto|]. apply (ok_allow K).
 Qed.
 
+Lemma allow_values_pair l n : field_values n (map (pair s_allow) l) = if bytes_eqb s_allow n then l else [].
+Proof.
+  unfold field_values. induction l as [|x k IH]; [destruct (bytes_eqb s_allow n); reflexivity|]. cbn [map filter fst].
+  change (lower s_allow) with s_allow. destruct (bytes_eqb s_allow n); cbn; rewrite IH; reflexivity.
+Qed.
+(** Also when no method is allowed: the one blank line (HF-D9). *)
 Lemma wire_allow s u st b : AppWire s -> st <> 426 -> Wire (allow_resp st (a_allow A s u) b).
 Proof.
-  intros W N. destruct (aw_allow s W u) as [NE T]. unfold allow_resp.
-  replace (allow_lines (a_allow A s u)) with (a_allow A s u) by (destruct (a_allow A s u); [congruence|reflexivity]).
-  revert T. clear NE. generalize (a_allow A s u). intros l T. induction l as [|m l IH]; [apply wire_none; exact N|].
-  change (map (pair s_allow) (m :: l)) with ([(s_allow, m)] ++ map (pair s_allow) l).
-  apply wire_app with (b1 := b) (b2 := b); [|apply IH; intros k I; apply T; right; exact I].
-  specialize (T m (or_introl eq_refl)). split; [|split; [|split; [|exact N]]]; cbn [rfields].
-  - cbn [forallb]. rewrite (visible_field _ token m) by (exact T || vm_compute; reflexivity). reflexivity.
-  - unfold sender_lists_ok, no_empty_elems. cbn [forallb fst snd]. rewrite (token_elem m T), orb_true_r. reflexivity.
-  - intros n I. cbn in I. repeat (destruct I as [<-|I]; [reflexivity|]). destruct I.
+  intros W N. pose proof (aw_allow s W u) as T. unfold allow_resp. split; [|split; [|split; [|exact N]]]; cbn [rfields].
+  - destruct (a_allow A s u) as [|m l]; [vm_compute; reflexivity|]. apply forallb_forall. intros f I. apply in_map_iff in I as (k & <- & I).
+    apply (visible_field _ token k); [vm_compute; reflexivity|vm_compute; reflexivity|exact (T k I)].
+  - unfold sender_lists_ok. apply andb_true_iff. split.
+    + apply forallb_forall. intros n _. rewrite allow_values_pair. destruct (bytes_eqb s_allow n) eqn:E; [|reflexivity]. apply bytes_eqb_eq in E. subst n.
+      destruct (a_allow A s u) as [|m l]; [reflexivity|]. unfold list_lines_ok. apply orb_true_iff. left. apply forallb_forall. intros k I. exact (token_elem k (T k I)).
+    + unfold cc_delta_ok. rewrite allow_values_pair. reflexivity.
+  - intros n I. rewrite allow_values_pair. cbn in I. repeat (destruct I as [<-|I]; [reflexivity|]). destruct I.
 Qed.
 
 Lemma answers_err lv s q r : ErrorOk lv (facts_of s q) q r -> status r <> 416 -> Answers lv s q s r.
@@ -1032,7 +1058,8 @@ Proof.
     assert (ON : forall n, In n [s_allow; s_content_type; s_content_length; s_transfer_encoding] -> field_values n os = [])
       by (intros n; apply (ok_options K)).
     exists s, (mkResp 200 (rfields (allow_resp 200 al []) ++ os) []).
-    split; [rewrite OF, allow_values, ON by (cbn; auto); reflexivity|]. split; [intros W0; apply wire_app with (b1 := []) (b2 := []); [exact (wire_allow s (a_target A q) 200 [] W0 ltac:(discriminate))|exact (aw_options s W0 (a_target A q))]|]. split; [|split; [|srv]].
+    split; [rewrite OF, allow_values, ON by (cbn; auto); reflexivity|]. split; [intros W0; apply wire_app with (b1 := []) (b2 := []);
+      [intros n _; destruct (bytes_eqb s_allow n) eqn:E; [right; apply bytes_eqb_eq in E; subst n; apply ON; cbn; auto|left; cbn [rfields allow_resp]; rewrite allow_values_pair, E; reflexivity]|exact (wire_allow s (a_target A q) 200 [] W0 ltac:(discriminate))|exact (aw_options s W0 (a_target A q))]|]. split; [|split; [|srv]].
     - apply A_options; auto using same_refl; [split; [reflexivity|cbn; intuition discriminate]| |].
       + intros _ _. pose proof (allow_is s (a_target A q) 200 [] K) as X. unfold AllowIs in *.
         rewrite OF, (ON s_allow), app_nil_r by (cbn; auto). exact X.

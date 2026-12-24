@@ -97,6 +97,7 @@ Proof.
     intros b I. rewrite forallb_forall in B. apply bchar_visible. exact (B b I).
 Qed.
 
+Ltac apart_right := apply apart_right; intros n I; cbn in I; repeat (destruct I as [<-|I]; [reflexivity|]); destruct I.
 Lemma wire_content_type st t b : field_ok (s_Content_Type, t) = true -> st <> 426 -> Wire (mkResp st [(s_Content_Type, t)] b).
 Proof.
   intros F N. split; [cbn [rfields forallb]; rewrite F; reflexivity|]. split; [reflexivity|]. split; [|exact N].
@@ -125,9 +126,9 @@ Proof.
   assert (CT : forall t, ct = Some t -> field_ok (s_Content_Type, t) = true).
   { intros t E. subst ct. destruct (ir && _); [discriminate E|]. exact (ctype_ok b t W E). }
   assert (MP : forallb bchar bnd = true -> forall d, Wire (mkResp 206 (base_206 ir (rfields b) ++ [(s_Content_Type, s_multipart ++ bnd)]) d)).
-  { intros B' d. apply wire_app with (b1 := []) (b2 := []); [exact WB|]. apply wire_content_type; [exact (multipart_ok bnd B')|discriminate]. }
+  { intros B' d. apply wire_app with (b1 := []) (b2 := []); [apart_right|exact WB|]. apply wire_content_type; [exact (multipart_ok bnd B')|discriminate]. }
   destruct rs as [|r [|r2 rs]]; cbn [resp_206_parts]; [apply MP; exact B| |apply MP; exact B].
-  apply wire_app with (b1 := []) (b2 := []); [exact WB|]. apply wire_app with (b1 := []) (b2 := []).
+  apply wire_app with (b1 := []) (b2 := []); [destruct ct; apart_right|exact WB|]. apply wire_app with (b1 := []) (b2 := []); [apart_right| |].
   - destruct ct as [t|]; [apply wire_content_type; [auto|discriminate]|apply wire_none; discriminate].
   - apply wire_content_range; [apply content_range_ok; left; eauto|discriminate].
 Qed.
@@ -237,9 +238,11 @@ Theorem checked_relay_nonempty c px p1 p2 rp1 rp2 s q : ClientReq Should c q -> 
 Proof.
   intros C D PF H K W T. destruct (relay_reaches c px p1 p2 q C PF H) as (q1 & q2 & q3 & R1 & S1 & F & R2 & S2 & _).
   destruct (pre_exists A s q3) as (n & P & N). destruct (exchange_wire s q3 n K W T P N) as (s' & r & X & WR).
-  destruct (relay_complete A (with_pre n L) c px p1 p2 rp1 rp2 s q q1 q2 q3 s' r C D PF R1 S1 F R2 S2 X (wire_sendable q3 r WR)) as (seen & V).
+  destruct (relay_complete A (with_pre n L) c px p1 p2 rp1 rp2 s q q1 q2 q3 s' r (write (req_method q3) r) C D PF R1 S1 F R2 S2 X (write_writes _ r)
+    (write_one_ok q3 r (exchange_framed _ _ _ _ _ _ _ X) (exchange_final _ _ _ _ _ _ _ X) (exchange_required _ _ _ _ _ _ _ X) (wire_sendable q3 r WR)) (wire_sendable q3 r WR)) as (_ & seen & _ & _ & V).
   - apply WR.
   - intros m _. rewrite (wire_options r WR). intros [].
+  - destruct WR as (_ & _ & WF & _). unfold values. rewrite WF by (cbn; auto 7). reflexivity.
   - exists q3, n, s', r, seen. split; [exact P|]. exists q1, q2, []. exact V.
 Qed.
 End Trip.
@@ -253,7 +256,7 @@ Lemma toy_wire : AppWire toy toy_s.
 Proof.
   constructor.
   - intros u p E. cbn in E. destruct (bytes_eqb u [x2f]); [|discriminate E]. injection E as <-. reflexivity.
-  - intros u. split; [discriminate|]. intros m I. cbn in I. repeat (destruct I as [<-|I]; [vm_compute; reflexivity|]). destruct I.
+  - intros u m I. cbn in I. repeat (destruct I as [<-|I]; [vm_compute; reflexivity|]). destruct I.
   - intros u. apply wire_none. discriminate.
 Qed.
 Lemma toy_side : forall k a, exists b, a_side toy k a b.
