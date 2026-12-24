@@ -70,6 +70,9 @@
 <!-- entry roadmap-done 1999 -->
 | 联合设计评审 JD-II-B（JD21–JD30）与 JD-F06–F10 | 完成：系统级研究对象、四个层次与最弱条件、过度与不足及双向近似、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵；JD-II-A 矩阵按研究域重分；评价程序的类型校验与执行记录投影 | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) |
 
+<!-- entry limitations-scope 3339 -->
+| TD-Σ-L2-C1 第一轮独立评价 | 26 个范围内单位都不能完整实例化：冻结的读方目录只有 strict/lenient Profile 与「把 Content-Length 当作 0」一种偏差，表达不了新材料中多数读方偏差；写方目录只有 nginx 与一般的 HTTP/2 转换器。U10 的裁决因 RD-3 两句冲突而有争议。两份实例化出自同一模型，裁决方 JD/EB 也是实例化的一方 | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) 第 9 节 |
+
 <!-- entry limitations-scope 3323 -->
 | JD-II-B | 只研究存在性目标；例子是 D1 中最小的执行，没有对真实实现证明「抽象违反都有真实对应」；LPO 与排中律是构造性逻辑对整类表示的界，不是不可判定性，HTTP 可达执行类的判定没有研究；有界 D1 的显式列表没有构造；评价记录判定不了 `Exact` | [`jd-ii-b-v1.md`](jd-ii-b-v1.md) 第 12 节 |
 
@@ -91,7 +94,7 @@
 | `JDProfile.exact_excludes`、`JDProfile.exact_sd_cross`、`JDProfile.exact_sd_not_end` | `Exact` 排除合法执行；其子域上 SD 对 Q-CROSS 端到端正确，对 Q-END 不正确 | Profile v3 连接观察 |
 
 <!-- entry roadmap-coverage 2592 -->
-| TD-Σ-L2-C1 的第一轮独立评价（TDL2-54 至 TDL2-58） | 已预登记：从 183 个 CWE-444 漏洞（OSV，不含仓库中出现过的）中抽 40 个，盐是 C1 冻结的合并提交；分开公布 I/N、M/I、M/N，UNDERDETERMINED 留在分母中；TD 与 JD/EB 各自实例化，先交换散列。抽样等 C1 正式冻结，还没有结果。材料独立于 C1 的设计，人员不独立，不是 EB-III | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) |
+| TD-Σ-L2-C1 的第一轮独立评价（TDL2-54 至 TDL2-58） | 完成：C1 冻结后从 183 个 CWE-444 漏洞（OSV）中抽 40 个，范围内 26 个。I/N = 0/26（95% 区间 0–0.132），M/I 没有定义，M/N = 0/26；U10 有争议，算作完整实例化时 I/N = 1/26。不能确定的主要原因是 CATALOGUE 17 个（目录表达不了读方偏差 15 个、点名的写方没有模型 2 个），MATERIAL 8 个。TD 与 JD/EB 先交换散列再各自实例化，结果 25/26 一致。人员不独立，不是 EB-III | [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md) 第 9 节 |
 
 <!-- entry guide-paths 8151 -->
-5. [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md)：TD-Σ-L2-C1 的第一轮独立评价。第 2 节是评价单位与分母，第 5 节说明这一轮能说明什么。
+5. [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md)：TD-Σ-L2-C1 的第一轮独立评价。开头是结论，第 9 节是结果、裁决与原因；第 2 节是评价单位与分母，第 5 节说明这一轮能说明什么。
