@@ -282,6 +282,9 @@ flowchart TD
 | #605 的 `Excess` → SD 1.0（SC-II） | 已证：`SCCount.excess_hobs`、`SCCount.excess_pi` | `theories/SCCount.v` | 读方推广见 SC-III |
 | `SD_pair`、SD 1.0、`NoExcess` 与 `RequestIntegrity`（SC-III） | 已证：PAIR 上 `RequestIntegrity` 等于前两者的合取（`SCInt.ri_sys`）；`NoExcess` 是来源族的最弱成员（`SCChar.noexcess_srcby`）；合规 MDEV 上 SD 1.0 ⇏ `SD_pair`（`SCDev.mdev_reverse_fails`） | `theories/SCChar.v`、`theories/SCDev.v`、`theories/SCInt.v`、`theories/SCCore.v` | MBRW、MTIME 上的 `RequestIntegrity`（SC-O10） |
 | TD 消息读方 ⇄ `ReqFwd.backend`；MH2 的 SD → SD 1.0（SC-III） | 已证：`SCRead.ho2_same`、`SCRead.ho4_same`、`SCRead.mexcess_bv`、`SCRead.sdh2_sd10` | `theories/SCRead.v` | HO-1、HO-3、HO-5；MT1、MTDB、MTDA（SC-O11） |
+| 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
+| HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
+| SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
 | RFC 层的条件、范围、生成函数 ⇄ HF 规范关系（HF-I-A） | 已证：参考算法可靠（`HFProcessing.exec_sound`）；条件裁决双向对应（`HFConditional.prec_should_iff`）；`Conditional`、`CacheMore` 的入口一致（`HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound`） | `theories/HFConditional.v`、`theories/HFProcessing.v` | 存储的 206（HF-IV） |
 | HF 方法与状态码语义 → HF 规范关系（HF-I-B） | 已证：由方法语义构造的上下文良构（`HFExchange.method_ctx_wf`）；允许的结果都能实现（`HFExchange.processing_realized`） | `theories/HFStatus.v`、`theories/HFMethod.v`、`theories/HFExchange.v` | 缓存与代理的状态变化 |
 <!-- END entry architecture-relations -->

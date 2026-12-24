@@ -3375,6 +3375,30 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSObs.skip_unclaimed` | 被放弃的字节不被忠实观察里的任何读方报文认领：它们被消费，但不被归属 | 具体实例 |
 | `HSObs.k_head_one_byte`、`HSObs.k_head_one_byte_buf` | 一个字节到达就能让头部阶段标记落下，所以标记不蕴涵头部解析完成（HS-O17b 未证、HS-O17c OPEN） | `0 < length (xs ws)` |
 
+## HTTP 语义完整性 SD-II（SD-II-B 至 SD-II-E）
+
+见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md)、[`sd-ii-c-v1.md`](sd-ii-c-v1.md)、[`sd-ii-d-v1.md`](sd-ii-d-v1.md)、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)。都是候选规约上的结论，不是冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HISem.r3_not_authorized`、`HISem.r3plus_keeps` | R3 不蕴含授权；$R3^+$ 下途中没有获权改变的方面在两端相同 | 抽象模型 |
+| `HISem.recheck_live_not_strict`、`HISem.sem_int_not_dec`、`HISem.live_effective` | 合法改写后重新检查只满足有效版；改写后不再检查两版都不满足；有效版下被依赖的视图满足途中某次检查 | 抽象模型 |
+| `HIResp.r7_iff_emits` | 客户端正确识别最终响应时，R7 等价于响应按请求次序发出 | 一条 HTTP/1.1 连接，请求数与次序给定 |
+| `HIHttp.twohop_r3sem`、`HIHttp.twohop_front_safe` | 后端读到的每个请求在六个方面与前端写出的一致；只由这些方面决定、在写出视图上成立的条件在后端仍成立 | `qw_ok_ctl`、任一 RFC 解析配置、恒等步骤、`hnf`；检查记录是构造的 |
+| `HITarget.twohop_r3sem_t` | 同上，对任意目标语义 `tsem` | 同上 |
+| `HIAdmit.framed_not_admissible`、`HIAdmit.wire_differs`、`HIAdmit.proxy_keeps_target` | 声明一致不等于授权合法；同一字节的写方与读方之间任何方面不同即违反 `R3sem`；经过 Proxy 方法、目标、内容不变 | 角色表是人工读法 |
+| `HIAdmit.ph13_r3plus`、`HIAdmit.ph13_canon` | 按第一个 Host 定键的决定满足 $R3^+$；加上 `R3canon` 后通不过 `R3int` | 固定实例 |
+| `HIRespHttp.resp_r1_r7`、`HIRespHttp.view_not_bytes` | 响应视图前缀，R7 当且仅当按次序回答；视图前缀推不出字节级 R1 | `rfaithful`、`rs_ok`；归属列表给定 |
+| `H1Joint.req_spans`、`H1Joint.resp_spans` | 请求与响应方向的字节级 R1：读出的区间恰好是前 $k$ 个写出的区间 | 忠实的读取器、正确的写出 |
+| `H1Joint.r7_of_parts` | R1req、R1resp、后端按读取次序回答、前端识别最终响应推出 R7；归属由事件推出 | 联合事件模型 |
+| `H1Joint.h1_transport`、`H1Joint.h1_integrity`、`H1Joint.h1_integrity_fails` | 合规执行域的每次运行上传输层条款成立；`H1Integrity` 当且仅当 `R3int` 与 R6 | `qw_ok_ctl`、RFC 解析配置、`answers_f`、`rfaithful`；一条 HTTP/1.1 连接 |
+| `H1Exact.r1exact_sd10`、`H1Exact.sd10_early`、`H1Exact.exact_iff` | `R1Exact` 蕴含 SD 1.0，逆向不成立；相继读取上 `R1Exact` 等价于 SD 1.0 加上最后一次读取完整 | 非空写出；`exact_iff` 要求写出递增、相继读取终点不减 |
+| `H1Joint.h1_exists_fail`、`H1Joint.sel_control`、`H1Joint.h1_split` | 域中一个前端不检查的成员使 `H1Integrity` 不成立；只执行适用检查的前端也不满足当前 R6；`H1Integrity` 拆成 `TransportIntegrity` 与 `PolicyIntegrity` | 具体运行 `u0`（一个 GET、RFC 后端、204 回答） |
+| `SSOrigin.hidden_safe`、`SSOrigin.overread_safe`、`SSOrigin.dupread_safe` | SD 1.0 违反的三种读法各自出现在一个按序原样处理发出请求（`IsoSafe`）的执行上 | 抽象后端，两个相同的 GET |
+| `SSOrigin.cons_sound`、`SSOrigin.cons_violation`、`SSOrigin.cons_needed` | 读取器满足 `ConsHonest` 时，`IsoSafe` 推出 SD 1.0 与最后一次读取完整，因此 SD 1.0 违反单向推出 `IsoSafe` 违反；三个见证的后端都不满足该条件（不说明条件必要） | `ConsHonest W be`、写出属于 `W`；PAIR 执行与 `pi` |
+| `SSOrigin.early_stop` | `IsoSafe` 与 SD 1.0 成立而 `R1Exact` 不成立 | 抽象后端，一个 GET；未证明是 RFC 合法执行 |
+| `SSOrigin.cons_nontrivial` | 一个不忠实的读取器在 `qw_ok` 上满足 `ConsHonest`，并在两个合规 GET 上违反 SD 1.0 | 抽象后端：RFC 分帧后多读一字节 |
+
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
 见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
