@@ -14,8 +14,8 @@
     is not a function: [allowed_not_unique]. *)
 
 From Stdlib Require Import List Bool Arith Lia Sorted.
-From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser Conditional Range Cache CacheMore Origin AuditFixes
-  HFContext HFConditional.
+From FvHttp Require Import Bytes Abnf Grammar Spec Response H1Ser RSer Conditional Range Cache CacheMore Origin AuditFixes
+  HFContext HFStatus HFConditional.
 Import ListNotations.
 
 (** ** Reading the Range field (HF06, §14.1, §14.2) *)
@@ -196,7 +196,11 @@ Definition FwdCache (x : ctx) (q q' : request) : Prop :=
    (~ present s_if_modified_since q /\
     exists v, field_values s_if_modified_since (req_fields q') = [v] /\ own_date x v)).
 
-(** ** The relation (HF07) *)
+(** ** The relation (HF07)
+
+    Every response made here is [Framed]: the content and length its
+    status and the method allow.  For [OPerform] that is a property of
+    [x_base]. *)
 
 Inductive outcome :=
 | OPerform (r : resp)       (* the answer to the request without conditions and Range *)
@@ -236,18 +240,20 @@ Inductive Processing (lv : level) (x : ctx) (q : request) : outcome -> Prop :=
     Processing lv x q (OForward q')
 | AP_plain r : ~ Admit x q -> x_base x r -> Processing lv x q (OPerform r)
 | AP_304 base r : Admit x q -> Prec lv x q S1 VNotModified -> x_base x base -> Gen304 lv x q base r ->
-    Processing lv x q (ONotModified r)
-| AP_412 e r : Admit x q -> Prec lv x q S1 (VFail e) -> status r = 412 -> Processing lv x q (OFailed r)
+    Framed (req_method q) r -> Processing lv x q (ONotModified r)
+| AP_412 e r : Admit x q -> Prec lv x q S1 (VFail e) -> status r = 412 ->
+    Framed (req_method q) r -> Explained lv q r -> Processing lv x q (OFailed r)
 | AP_already r : Admit x q -> Prec lv x q S1 (VFail true) ->
     x_applied x = true -> state_changing (req_method q) = true -> is_2xx (status r) = true ->
-    Processing lv x q (OAlready r)
+    status r <> 206 -> Framed (req_method q) r -> Processing lv x q (OAlready r)
 | AP_perform b r : Admit x q -> Prec lv x q S1 (VGo b) -> x_base x r ->
     (lv = Should -> MayIgnore x q b r) -> Processing lv x q (OPerform r)
 | AP_206 b base l parts multi r : Admit x q -> Prec lv x q S1 (VGo b) -> x_base x base -> RangeGate x b base ->
     Reading x q (RdBytes l) -> x_bytes x = true -> Gen206 lv x q l base parts multi r ->
-    Processing lv x q (OPartial r)
+    Framed (req_method q) r -> Processing lv x q (OPartial r)
 | AP_416 b base R r : Admit x q -> Prec lv x q S1 (VGo b) -> x_base x base -> RangeGate x b base ->
-    Reading x q R -> Refusable x R -> Gen416 lv x R r -> Processing lv x q (OUnsat r)
+    Reading x q R -> Refusable x R -> Gen416 lv x R r ->
+    Framed (req_method q) r -> Explained lv q r -> Processing lv x q (OUnsat r)
 | AP_reject b base : Admit x q -> Prec lv x q S1 (VGo b) -> x_base x base -> RangeGate x b base ->
     Reading x q RdInvalid -> Processing lv x q OReject.
 
@@ -277,11 +283,11 @@ Proof.
   - apply AP_cache_forward; assumption.
   - apply AP_plain; assumption.
   - eapply AP_304; eauto using gen304_obeys.
-  - eapply AP_412; eauto.
+  - eapply AP_412; eauto. unfold Explained in *. auto.
   - eapply AP_already; eauto.
   - eapply AP_perform; eauto.
   - eapply AP_206; eauto using gen206_obeys.
-  - eapply AP_416; eauto. unfold Gen416 in *. tauto.
+  - eapply AP_416; eauto; [unfold Gen416 in *; tauto|unfold Explained in *; auto].
   - eapply AP_reject; eauto.
 Qed.
 
@@ -515,7 +521,7 @@ Qed.
 
 Definition one_ctype (b : resp) : Prop := length (field_values s_content_type (rfields b)) <= 1.
 
-Definition unsat_resp (x : ctx) : resp := mkResp 416 (unsat_fields (length (x_data x))) [].
+Definition unsat_resp (x : ctx) : resp := mkResp 416 (unsat_fields (length (x_data x))) note.
 
 Definition resp206 (x : ctx) (q : request) (bnd : bytes) (b : resp) (rs : list (nat * nat)) : resp :=
   let ir := presentb s_if_range q in
@@ -535,7 +541,7 @@ Definition exec_range (x : ctx) (q : request) (bnd : bytes) (h : bool) (b : resp
                  | RUnsatisfiable => OUnsat (unsat_resp x)
                  end
                else OUnsat (unsat_resp x)
-           | RdOther => OUnsat (mkResp 416 [] [])
+           | RdOther => OUnsat (mkResp 416 [] note)
            | _ => OPerform b
            end
        | _ => OPerform b
@@ -548,7 +554,7 @@ Definition exec (x : ctx) (q : request) (bnd : bytes) (b : resp) : outcome :=
     if admitb x q then
       match hf_eval x q with
       | PNotModified => ONotModified (mkResp 304 (gen_304 (rfields b)) [])
-      | PFailed => OFailed (mkResp 412 [] [])
+      | PFailed => OFailed (mkResp 412 [] (err_body q))
       | PProceed h => exec_range x q bnd h b
       end
     else OPerform b
@@ -559,8 +565,29 @@ Proof.
   intros H Hb. remember (VGo b) as v. induction H; try discriminate; auto. congruence.
 Qed.
 
-Lemma unsat_416 lv x R : Gen416 lv x R (unsat_resp x).
-Proof. split; [reflexivity|]. intros _ l _. cbn [unsat_resp rfields unsat_fields]. apply one_field_same. reflexivity. Qed.
+Lemma unsat_416 lv x R b : Gen416 lv x R (mkResp 416 (unsat_fields (length (x_data x))) b).
+Proof. split; [reflexivity|]. intros _ l _. cbn [rfields unsat_fields]. apply one_field_same. reflexivity. Qed.
+
+Lemma dec_cl_ok fs b : field_values s_content_length fs = [dec (length b)] -> cl_ok fs b = true.
+Proof.
+  intros H. unfold cl_ok. rewrite H. destruct (dec_ok (length b)) as [D E].
+  rewrite E, Nat.eqb_refl, andb_true_r. apply matchb_spec. exact D.
+Qed.
+
+Lemma gen206_framed lv x q l b parts multi r : req_method q = s_GET -> Gen206 lv x q l b parts multi r -> Framed (req_method q) r.
+Proof.
+  intros M (S & _ & _ & _ & _ & _ & _ & _ & _ & L & _). rewrite M. constructor; rewrite S.
+  - intros [B|B]; discriminate B.
+  - intros B; discriminate B.
+  - intros _. destruct L as [L|L]; [left; exact L|right; apply dec_cl_ok; exact L].
+Qed.
+
+Lemma note_framed st fs m : m = s_GET -> 400 <= st -> field_values s_content_length fs = [] ->
+  field_values s_transfer_encoding fs = [] -> Framed m (mkResp st fs note).
+Proof. intros -> L H1 H2. exact (err_framed (mkRequest s_GET [] (1, 1) [] [] []) st fs L H1 H2). Qed.
+
+Lemma note_explained lv q st fs : Explained lv q (mkResp st fs note).
+Proof. intros _ _. discriminate. Qed.
 
 Lemma exec_range_sound x q bnd h b : wf x q -> Admit x q -> Prec Should x q S1 (VGo h) -> x_base x b -> one_ctype b ->
   RecommendedProcessing x q (exec_range x q bnd h b).
@@ -581,24 +608,28 @@ Proof.
   destruct (read1 x v) as [l| | |] eqn:R1.
   - pose proof (reading_valid _ _ _ R1) as Pv. destruct (parse_ranges_valid _ _ Pv) as [_ Vl].
     destruct (x_bytes x) eqn:Xb.
-    2: { eapply AP_416; eauto using unsat_416. right. exists l. auto. }
+    2: { eapply AP_416; eauto using unsat_416, note_explained; [right; exists l; auto|].
+         apply note_framed; [exact M|lia|reflexivity|reflexivity]. }
     unfold range_decision. rewrite M. cbn [andb negb]. replace (bytes_eqb s_GET s_GET) with true by reflexivity.
     cbn [negb]. rewrite Pv. destruct (length (x_data x) =? 0) eqn:Z; [apply Nat.eqb_eq in Z; lia|].
     destruct (satisfiable (length (x_data x)) l) as [|r rs] eqn:S.
-    + eapply AP_416; eauto using unsat_416. right. exists l. split; [reflexivity|]. right. left.
-      apply satisfiable_nil; assumption.
+    + eapply AP_416; eauto using unsat_416, note_explained;
+        [|apply note_framed; [exact M|lia|reflexivity|reflexivity]].
+      right. exists l. split; [reflexivity|]. right. left. apply satisfiable_nil; assumption.
     + rewrite <- S. unfold resp206.
       destruct (resp_206_parts (presentb s_if_range q) (rfields b)
         (if presentb s_if_range q && (length (satisfiable (length (x_data x)) l) =? 1) then None else ctype_of b)
         bnd (x_data x) (satisfiable (length (x_data x)) l)) as [fs body] eqn:E.
-      eapply AP_206; eauto.
+      assert (G206 : Gen206 Should x q l b (satisfiable (length (x_data x)) l)
+        (negb (length (satisfiable (length (x_data x)) l) =? 1)) (mkResp 206 fs body)); [|eapply AP_206; eauto using gen206_framed].
       eapply resp_206_ok; [rewrite S; discriminate|exact C| | | | |exact E].
       * apply presentb_spec.
       * intros _. apply presentb_spec.
       * intros [H|H]; [apply presentb_false in H; rewrite H; reflexivity|].
         apply Nat.eqb_neq in H. rewrite H, andb_false_r. reflexivity.
       * intros _ H1 H2. apply presentb_spec in H1. rewrite H1, H2. reflexivity.
-  - eapply AP_416; eauto; [left; reflexivity|]. split; [reflexivity|discriminate].
+  - eapply AP_416; eauto using note_explained; [left; reflexivity|split; [reflexivity|discriminate]|].
+    apply note_framed; [exact M|lia|reflexivity|reflexivity].
   - eapply AP_perform; eauto. intros _. right. right. exists RdInvalid. auto.
   - eapply AP_perform; eauto. intros _. right. right. exists RdUnknown. auto.
 Qed.
@@ -607,6 +638,13 @@ Lemma fwd_keeps_refl x q : FwdKeeps x q q.
 Proof. split; [reflexivity|]. split; [intros n _; reflexivity|auto]. Qed.
 Lemma fwd_cache_refl x q : FwdCache x q q.
 Proof. split; [reflexivity|]. split; [intros n _; reflexivity|auto]. Qed.
+
+Lemma framed_304 lv x q b fs : Gen304 lv x q b (mkResp 304 fs []) -> Framed (req_method q) (mkResp 304 fs []).
+Proof.
+  intros _. constructor; cbn [status rbody]; [reflexivity| |].
+  - unfold no_cl, tunnel. rewrite andb_false_r. discriminate.
+  - unfold bodiless, no_body. cbn [orb]. rewrite !orb_true_r. discriminate.
+Qed.
 
 (** The algorithm obeys the MUSTs and the SHOULDs. *)
 Theorem exec_recommended x q bnd b : wf x q -> (evaluator x = true -> x_base x b) -> one_ctype b ->
@@ -622,8 +660,8 @@ Proof.
   assert (P : Prec Should x q S1 (v1 x q)) by (apply prec_should_iff; reflexivity).
   destruct (hf_eval x q) as [h| |], (v1 x q) as [h'| |e]; try contradiction.
   - cbn in H. subst h'. apply exec_range_sound; assumption.
-  - eapply AP_304; eauto. apply gen_304_ok.
-  - eapply AP_412; eauto.
+  - eapply AP_304; eauto using gen_304_ok. exact (framed_304 Should x q b _ (gen_304_ok Should x q b)).
+  - eapply AP_412; eauto using err_explained. apply err_framed; [lia|reflexivity|reflexivity].
 Qed.
 
 Theorem exec_sound x q bnd b : wf x q -> (evaluator x = true -> x_base x b) -> one_ctype b ->
@@ -675,8 +713,11 @@ Proof.
     unfold resp_206. destruct rs as [|r rs]; [congruence|]. rewrite <- Rs in *.
     destruct (resp_206_parts false (rfields b) (ctype_of b) bnd (x_data x) (satisfiable (length (x_data x)) l)) as [f' b'] eqn:E.
     intros X. injection X as <- <- <-. right. left. split; [reflexivity|].
-    eapply AP_206 with (b := true); eauto; [subst h; exact P|repeat split; auto| |].
-    { unfold Reading. rewrite V. unfold read1. rewrite Pv. reflexivity. }
+    apply bytes_eqb_eq in G4.
+    assert (G206 : Gen206 Must x q l b (satisfiable (length (x_data x)) l)
+      (negb (length (satisfiable (length (x_data x)) l) =? 1)) (mkResp 206 f' b'));
+      [|eapply AP_206 with (b := true); eauto using gen206_framed; [subst h; exact P|repeat split; auto|];
+        unfold Reading; rewrite V; unfold read1; rewrite Pv; reflexivity].
     eapply (resp_206_ok Must x q l b false (ctype_of b) bnd); [exact K|exact C|discriminate|discriminate|reflexivity|discriminate|exact E].
   - intros E. injection E as <- <- <-. right. right. split; [reflexivity|].
     unfold range_decision in R.
@@ -686,10 +727,13 @@ Proof.
     destruct (field_values s_range (req_fields q)) as [|v [|]] eqn:V; try discriminate.
     destruct (parse_ranges v) as [l| |] eqn:Pv; try discriminate. destruct (length (x_data x) =? 0) eqn:Z; [discriminate|].
     apply Nat.eqb_neq in Z. destruct (parse_ranges_valid _ _ Pv) as [_ Vl].
-    eapply AP_416 with (b := true) (R := RdBytes l); eauto; [subst h; exact P|repeat split; auto| | |apply unsat_416].
+    apply bytes_eqb_eq in G4.
+    eapply AP_416 with (b := true) (R := RdBytes l); eauto;
+      [subst h; exact P|repeat split; auto| | |apply unsat_416| |discriminate].
     { unfold Reading. rewrite V. unfold read1. rewrite Pv. reflexivity. }
-    right. exists l. split; [reflexivity|]. right. left. apply satisfiable_nil; [lia|exact Vl|].
-    destruct (satisfiable _ _); [reflexivity|discriminate].
+    { right. exists l. split; [reflexivity|]. right. left. apply satisfiable_nil; [lia|exact Vl|].
+      destruct (satisfiable _ _); [reflexivity|discriminate]. }
+    apply framed_bare; [reflexivity|reflexivity|reflexivity].
 Qed.
 
 (** ** When each response is allowed (HF08) *)
@@ -912,9 +956,11 @@ Theorem recommended_not_unique :
   exists x q o1 o2, wf x q /\ RecommendedProcessing x q o1 /\ RecommendedProcessing x q o2 /\
     (exists r, o1 = OFailed r /\ status r = 412) /\ (exists r, o2 = OAlready r /\ status r = 204).
 Proof.
-  exists (ex_ctx true true), q_put, (OFailed (mkResp 412 [] [])), (OAlready (mkResp 204 [] [])).
+  exists (ex_ctx true true), q_put, (OFailed (mkResp 412 [] note)), (OAlready (mkResp 204 [] [])).
   pose proof (ex_wf true true q_put) as W.
   assert (A : Admit (ex_ctx true true) q_put) by (apply admitb_spec; reflexivity).
   assert (P : Prec Should (ex_ctx true true) q_put S1 (VFail true)) by (apply prec_should_iff; reflexivity).
-  split; [exact W|]. split; [eapply AP_412; eauto|]. split; [apply AP_already; auto|]. eauto 6.
+  split; [exact W|]. split; [eapply AP_412; eauto using note_explained|].
+  { apply (err_framed q_put); [lia|reflexivity|reflexivity]. }
+  split; [apply AP_already; auto; [discriminate|apply framed_bare; reflexivity]|]. eauto 6.
 Qed.

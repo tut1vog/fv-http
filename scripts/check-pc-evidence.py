@@ -103,7 +103,7 @@ is checked by the same code.
 
 usage: check-pc-evidence.py [--root DIR] [--src DIR] [--tsv FILE] [--premises FILE]
 """
-import argparse, csv, glob, os, re, sys
+import argparse, csv, functools, glob, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pcimpl  # noqa: E402
@@ -131,9 +131,17 @@ def lst(x):
     return [] if x == '-' else x.split()
 
 
+# The tests call check() hundreds of times on the same sources, with more
+# patterns than re keeps compiled.  Kept per text, never per file name: a
+# file that changes is seen.
+@functools.lru_cache(maxsize=None)
+def found(pat, text):
+    return re.search(pat, text, re.M) is not None
+
+
 def find_def(files, name):
-    pat = re.compile(r'^\s*(Theorem|Lemma|Corollary)\s+' + re.escape(name) + r'\b', re.M)
-    return any(pat.search(pcimpl.read_text(p)) for p in files)
+    pat = r'^\s*(Theorem|Lemma|Corollary)\s+' + re.escape(name) + r'\b'
+    return any(found(pat, pcimpl.read_text(p)) for p in files)
 
 
 def check(root, tsv, src=None, impls=None, comps=None, premises_tsv=None):
@@ -221,7 +229,7 @@ def check(root, tsv, src=None, impls=None, comps=None, premises_tsv=None):
                         errs.append(f'{i}: unit {unit} is not audited in {au["baseline"]}')
                 else:
                     pat = au['pattern'].replace('{ref}', re.escape(ref))
-                    if not re.search(pat, audit_text(au['file']), re.M):
+                    if not found(pat, audit_text(au['file'])):
                         errs.append(f'{i}: {ref} is not in {au["file"]}')
                 if au.get('sources'):
                     files = [q for d0 in au['sources'] for q in glob.glob(
