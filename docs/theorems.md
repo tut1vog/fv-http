@@ -3307,6 +3307,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SCHS.sc07_cover`、`SCHS.sc07_transfer`、`SCHS.sc07_transfer_pi` | 写方是 `SpecSends`、后端在 `ProtoRecv` 的局部执行被一跳 `ProtoExec` 执行精确覆盖，由 `hs_proto_no` 得 SD 1.0 安全 | 协议合规子域 |
 | `SCHS.sc07_nogo`、`SCHS.sc07_writer_or_reader`、`SCL2.sc07_attribution` | 违例观察不被当前 `ProtoExec` 中任何执行产生；四个见证的归因 | 只到当前冻结域 |
 
+## 语义对应 SC-II（SC11–SC20）
+
+见 [`sc-ii-v1.md`](sc-ii-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `SCCount.excess_bv`、`SCCount.count_bound` | 读方报文多于写方报文的一跳有边界违例 | 任意 `hop nat` |
+| `SCCount.excess_hobs`、`SCCount.excess_pi` | `TSL2B.Excess`（参考数为写入条数）推出 SD 1.0 违例 | 任意读方、任意写方切分 |
+| `SCCount.rends_mstream_length` | π 的读方终点与 #605 的读方流条数相同 | — |
+| `SCCount.common_necessary`、`SCCount.noexcess_not_or` | `SD_pair` 与 SD 1.0 都推出 `NoExcess`（读方请求数量不超过写入数量）；它不是两者的析取 | 不保证来源完整性 |
+| `SCSub.tight_pair_sd10` | 视图紧致时 `SD_pair` 推出 SD 1.0 | `ViewTight F be` |
+| `SCSub.mpair_both`、`SCSub.mdev_pair_sd10` | 合规写方上 MPAIR 两者恒成立；MDEV 上 `SD_pair` 推出 SD 1.0 | `F ⊆ qw_ok_ctl` |
+| `SCSub.mpair_sd10_not_pair`、`SCSub.mdev_sd10_not_pair` | 可构造子域上 SD 1.0 不推出 `SD_pair` | 写方声明的视图与字节不符 |
+| `SCSub.spec_not_tight` | `be_spec` 在不合规写方上不紧致 | 具体写入 |
+| `SCSub.pim_be_mr`、`SCSub.eclose_pair_sd10m`、`SCSub.close_aware_safe` | 经 `be_mr` 嵌入的读方上关闭感知观察等于 π；`be_eclose` 族上 `SD_pair` 推出其下的 SD 1.0；SC-I 的反例在其下无违例 | `F ⊆ qw_ok_ctl`；一般关闭型读方的忠实性未证 |
+| `SCSub.stream_same_ends_differ`、`SCSub.ends_same_stream_differ` | 同一输入上完整视图流相同而终点不同、终点相同而视图流不同 | 具体输入 |
+
 ## HTTP 标准安全性 HS-IV-C2-R（HS121–HS130）
 
 见 [`hs-iv-c2-r-v1.md`](hs-iv-c2-r-v1.md)。
