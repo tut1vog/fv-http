@@ -18,10 +18,26 @@ IV-VI 比较三样东西：HF 规定的消息，实现语义接受的请求，�
 | --- | --- | --- |
 | RFC 9112 §3：方法、request-target、版本 | 已证 | 有条件 |
 | RFC 9112 §6.3：正文是哪些字节，下一个消息从哪里开始 | 已证，含定长、无正文与 chunked | 有条件，定长与无正文 |
-| RFC 9110 §5.1、§5.3、§5.5：字段名、同名字段的次序、不含首尾空白的值 | 已证，只对 nginx 保留的字段名 | 有条件，只对 HAProxy 不改写的字段 |
-| RFC 9110 §7.1：目标 URI | 已证：与 HF 从 `q` 得到的相同 | 有条件 |
+| RFC 9110 §5.1、§5.3、§5.5：实现保留的字段，经 HF 的空白规范化后，内容与次序一致 | 已证，只对 nginx 保留的字段名 | 有条件，只对 HAProxy 不改写的字段；值不需要规范化 |
+| RFC 9110 §7.1：从实现的观察重建的 HF 目标 URI 一致 | 已证 | 有条件 |
 
 最有分量的是第二行：正文的边界错了，后面的消息就全错。
+
+后两行的范围要读准（IV-F56）：
+
+- **目标 URI。** 两个请求用的是同一个 HF 函数 `target_of` 与同一个环境。定理说的是：把实现保存的方法、target 与 Host 交给这个函数，得到的 URI 与 `q` 的相同。它不涉及 nginx 内部对 URI 的规范化、虚拟服务器的选择与资源路由，所以不能说“nginx 实际访问的就是这个目标”。
+- **字段。** nginx 保存的值先经过 `trimmed` 去掉两端空白，再与 HF 的值比较。不能说“nginx 保存的值与 HF 的逐字节相同”，`NgxHFWitness.keeps_tab` 就是反例。
+
+两个实现的证据强度不同，不能登记为同一级：
+
+| 证据 | nginx | HAProxy |
+| --- | --- | --- |
+| 从实现的观察构造 HF 请求 | 已证 | 已证 |
+| 请求行与字段的对应 | 已证，在 `Calls` 之下 | 依赖 `HeadRead` |
+| 正文与消费边界的对应 | 已证，含 chunked | 有条件，不含 Transfer-Encoding |
+| 抽象消息的对应 | 已证，在 `Calls` 之下 | 有条件 |
+| 见证所用的阶段 | nginx 单次调用的函数模型 | 参考模型的头部阶段，不是标签机 |
+| 完整 C 程序的符合性 | 未证明 | 未证明 |
 
 <a id="iv181"></a>
 ## IV181：版本与子域
@@ -76,7 +92,15 @@ IV-VI 比较三样东西：HF 规定的消息，实现语义接受的请求，�
 
 证明的是：HF 读出 `q`，并且 nginx 接受，则两者对应。
 
-没有证明，而且不加条件就不成立的是：nginx 接受的，HF 都允许。`NgxHFWitness.accepts_more` 给出 nginx 接受、任何 HF Profile 都读不出的字节（Host 的值是 `a%zz`）。
+没有证明，而且不加条件就不成立的是：nginx 接受的，HF 都读得出。`NgxHFWitness.accepts_more` 给出 nginx 的实现语义接受、`Req p` 对任何 `p` 都读不出的字节（Host 的值是 `a%zz`）。
+
+这个结果登记为**实现语义与 HF 的请求读取关系之间的覆盖差异**（IV-F57），不是“nginx 不符合协议”。它没有回答三个问题：
+
+- 完整的 RFC 是否允许接收方这样做；
+- HF 中接收方的许可关系是否完整；
+- 真实的 C 程序是否也接受这些字节。
+
+读不出（`Req` 不成立）与不许可是两件事。这一条已交给 HF 研究线列入语义复核清单。
 
 也没有证明 nginx 接受 HF 读得出的每个请求。服务器可以拒绝合法的请求，HF 不要求接受。
 
@@ -105,10 +129,26 @@ HAProxy 会改写 Connection 与 Upgrade，重写 Content-Length，并丢弃名�
 | 见证 | 内容 |
 | --- | --- |
 | `NgxHFWitness.get_witness`、`NgxHFWitness.post_witness` | 一个 GET 与一个带 5 字节正文的 POST，后面都接着别的字节。`first_same` 的前提全部成立，结论是具体的值 |
-| `HapHFWitness.get_witness`、`HapHFWitness.post_witness` | 同样两个请求；POST 的正文分两次到达。`hap_plain_same` 的前提全部成立，但头部阶段取参考模型 |
+| `HapHFWitness.get_witness`、`HapHFWitness.post_witness` | 同样两个请求；POST 的正文分两次到达。`hap_plain_same` 的前提全部成立，但头部阶段 `CI` 由参考模型 `cand_head` 构造，不是标签机 |
 | `NgxHFWitness.once_run` | 不只这两个：`once` 可以计算出结果的任意输入，都有一次 nginx 的运行 |
 
 这些是模型内的见证，nginx 的单次调用取函数模型。没有在真实程序上运行。
+
+对 HAProxy，三件事要分开（IV-F55）：
+
+| 问题 | 状态 |
+| --- | --- |
+| 条件定理非空：它的前提可以同时成立 | 已证，用参考头部阶段（`HapHFWitness.get_witness`、`HapHFWitness.post_witness`） |
+| 实现阶段非空：标签机有完成的运行 | 已证，在另一次构建中（`MachFinal.no_body`、`MachFinal.counted`），陈述不涉及 HF |
+| 两者之间：标签机满足 `HeadRead`，所以条件定理适用于它的运行 | **没有机器证明**。`same_as_code` 只计算参考模型一侧，与标签机的结果靠人对照 |
+
+所以这些见证不说明 HAProxy 的标签机满足条件定理的前提。
+
+第三行登记为独立的开放证明义务 **IV-O190-1**：标签机的头部阶段满足 `HeadRead`。注意事项：
+
+- `HeadRead` 对所有完成的头部调用量化。它对标签机是否过强还没有确认，标签机的字段解析与后续检查又是参数。证明之前应先审查这个陈述，需要时限制到 `hap_same` 用到的调用；
+- 它与 H8e、H8f 不同：那两条说的是 C 代码到标签机及其后的检查，这一条说的是标签机到参考读法；
+- 按评审决定，专项暂缓。IV-VI-B 不依赖它。
 
 ### 剩余前提
 
@@ -118,15 +158,16 @@ HAProxy 会改写 Connection 与 Upgrade，重写 Content-Length，并丢弃名�
 | nginx 的调用者就是 `WRun` 的形状 | 落到 C 程序时 | N8h 等，见 [`iv-final.md`](iv-final.md) |
 | 输入短于约 2^63 字节 | nginx 的全部定理 | 域的限制 |
 | `IncOk`、`QuietOk` | HAProxy 的全部定理 | 标签机上已证（`MachFinal`），落到 C 仍靠 H8k1、H8k2、H8k4 等，见 [`iv-hap-final.md`](iv-hap-final.md) |
-| `HeadRead` | HAProxy 的全部定理 | 没有证明 |
+| `HeadRead` | HAProxy 的全部定理 | 没有证明，见 IV-O190-1 |
 
 ### 没有覆盖的义务
 
 - 接受的存在：没有“合法请求都被接受”；
-- `ImplAccepts` 推出 `HFPermits`：已有反例，需要另外限定子域；
+- 反方向，即 nginx 接受的 HF 都读得出：已有反例，见上文的覆盖差异。“HF 是否许可”没有研究；
+- nginx 内部的 URI 规范化、虚拟服务器选择与资源路由；
 - trailer 的内容；nginx 丢弃的字段；HAProxy 改写的字段；
 - 同一连接上的第二个请求、响应、转发出去的请求；
-- 处理事件、连接保持与关闭：属于 IV-VI-B，这一轮不启动。
+- 处理事件、连接保持与关闭：属于 IV-VI-B。
 
 ### 独立性
 
@@ -152,4 +193,4 @@ HS、SD-II 引用时应写明方向与 `Calls`。不能据此得出“nginx 只�
 
 ## 下一步
 
-IV-VI-B（IV191–IV200）比较处理事件与连接生命周期，等这一轮验收后再定。对 HAProxy，最有价值的一项是证明标签机满足 `HeadRead`。
+IV-VI-B（IV191–IV200）比较处理事件与连接生命周期。IV-O190-1 另立专项，暂缓。

@@ -18,9 +18,12 @@
       nginx's request means, and nginx goes on at the octet after it.
 
     The direction is: HF reads a request from the octets, nginx accepts
-    them, so the two are one request.  That nginx accepts only what HF
-    allows is another statement, and false without more premises:
-    [NgxHFWitness.accepts_more].  No axiom. *)
+    them, so the two are one request.  That HF reads whatever nginx
+    accepts is another statement, and false without more premises:
+    [NgxHFWitness.accepts_more].  That is a difference in what the two
+    cover; it does not say that the RFCs forbid it.  The target URI is the
+    one [target_of] gives for what nginx stored, not the resource nginx
+    selects.  No axiom. *)
 From Stdlib Require Import ZArith List Bool Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Deviation H1Ser NgxHeaders HFUri SenderRules HFTargetUri HFRouted HFField HFMessage HFTurn HFExact.
 From FvHttp Require NgxReq NgxFull NgxPolicy.

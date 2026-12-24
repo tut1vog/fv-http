@@ -3,14 +3,18 @@
     A demultiplexer whose header stage reads as the reference does and
     changes nothing ([ci_ok], [ci_quiet], [ci_reads]), and two runs of it:
     [get_witness] and [post_witness], the second in two pieces that cut
-    the content.  Every premise of [HapHF.hap_plain_same] holds of them.
+    the content.  Every premise of [HapHF.hap_plain_same] holds of them:
+    the conditional theorem is not empty.  The header stage here is
+    [cand_head], the reference, and not HAProxy's label machine; that the
+    machine meets [HeadRead] is open (IV-O190-1, docs/iv-vi-a.md).
 
     [same_as_code]: on the inputs of the runs that
     [h1/theories/MachFinal.v] has of the label machine of HAProxy's own
     parser ([no_body], [counted]), the reference gives the start line, the
-    fields, the body stage and the length that the machine has there: the
-    premise [HeadRead] is met at these two points.  That is a comparison
-    of two results, not a proof of the premise.  No axiom. *)
+    fields, the body stage and the length that the machine has there,
+    as [HeadRead] would ask.  This file computes the reference's side
+    only; the two builds are compared by hand, and nothing here is a proof
+    about the machine.  No axiom. *)
 From Stdlib Require String.
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser HapReq PCHapStage HFTargetUri HFMessage.
