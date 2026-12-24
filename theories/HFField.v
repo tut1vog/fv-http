@@ -6,10 +6,12 @@
     9111 whether it is a list, and whether it may be sent in trailers.
 
     - [Takes]: from the octets of a line to the value, or a refusal;
-    - [Combines]: lines of one name into one, without a change of meaning
-      ([combine_same]); [LinesOk]: when a sender may repeat a name;
+    - [Combines]: lines of one name into one; the generic list reading is
+      kept ([combine_elems]), and any reading that is [CombineOk]
+      ([combine_reads]); [LinesOk]: when a sender may repeat a name;
     - [unknown_req_forwarded], [ignore_unknown]: extension fields;
-    - [ServerLimit], [ClientDrops]: fields that are too large. *)
+    - [ServerLimit]: lines, combined values and sections that are too
+      large; [ClientDrops], [DropContract]: what a client may leave out. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Mono SpRun Response H1Ser Proxy Conditional Range Cache Origin Server ClientReq SenderRules
@@ -160,9 +162,11 @@ Lemma fv_cons n m v fs : field_values n ((m, v) :: fs) = (if bytes_eqb (lower m)
 Proof. unfold field_values. cbn [filter fst]. destruct (bytes_eqb _ _); reflexivity. Qed.
 Lemma elems_app a b : list_elems (a ++ b) = list_elems a ++ list_elems b.
 Proof. unfold list_elems. rewrite flat_map_app, map_app, filter_app. reflexivity. Qed.
-(** The members of every list are the same, and in the same order; and a
-    name on one line keeps its value. *)
-Theorem combine_same d fs fs' : Combines d fs fs' -> forall n, list_elems (field_values n fs') = list_elems (field_values n fs) /\
+(** The generic reading of a list, [list_elems], gives the same members in
+    the same order; and a name on one line keeps its value.  That is all
+    this says: whether the meaning of a field is kept depends on how its
+    definition reads the lines, see [CombineOk]. *)
+Theorem combine_elems d fs fs' : Combines d fs fs' -> forall n, list_elems (field_values n fs') = list_elems (field_values n fs) /\
   (length (field_values n fs) <= 1 -> field_values n fs' = field_values n fs).
 Proof.
   induction 1 as [fs|n m a b l1 l2 l3 fs' N A E _ _ IH]; [auto|]. intros k. destruct (IH k) as [H1 H2]. rewrite fv_app, fv_cons, fv_app in H1, H2.
@@ -172,6 +176,30 @@ Proof.
     exact (eq_trans (elems_app [_] R) (eq_trans (f_equal (fun z => z ++ list_elems R) J) (eq_sym (elems_app [a; b] R)))).
   - cbn [List.app] in *. auto.
 Qed.
+(** The contract with the definition of a field: its [read]ing does not see
+    the difference between two lines and their combination.  Every reading
+    of the members does ([generic_ok]); one with a grammar of its own has
+    to be shown to. *)
+Definition CombineOk {V : Type} (read : list bytes -> V) : Prop :=
+  forall l1 a b l2, Closed a -> read (l1 ++ (a ++ [COMMA; SP] ++ b) :: l2) = read (l1 ++ a :: b :: l2).
+Theorem generic_ok {V : Type} (g : list bytes -> V) : CombineOk (fun vs => g (list_elems vs)).
+Proof.
+  intros l1 a b l2 A. f_equal. rewrite !elems_app. f_equal. change (list_elems ([a ++ [COMMA; SP] ++ b] ++ l2) = list_elems ([a; b] ++ l2)).
+  rewrite !elems_app. f_equal. exact (elems_join a b A).
+Qed.
+Theorem combine_reads {V : Type} d (read : list bytes -> V) fs fs' : CombineOk read -> Combines d fs fs' ->
+  forall n, read (field_values n fs') = read (field_values n fs).
+Proof.
+  intros R. induction 1 as [fs|n m a b l1 l2 l3 fs' N A E _ _ IH]; [reflexivity|]. intros k. rewrite IH.
+  rewrite !fv_app, !fv_cons, !fv_app, ?fv_cons. unfold SameName in N. rewrite <- N. destruct (bytes_eqb (lower n) k) eqn:K; [|reflexivity].
+  apply bytes_eqb_eq in K. subst k. rewrite E. exact (R _ a b _ A).
+Qed.
+Corollary combine_options d fs fs' : Combines d fs fs' -> conn_options fs' = conn_options fs.
+Proof. intros C. exact (combine_reads d (fun vs => map lower (list_elems vs)) fs fs' (generic_ok (map lower)) C s_connection). Qed.
+(** A reading that takes the first line, as for a field with one value, or
+    each line by itself, as for cookies, is not of that kind. *)
+Example not_combine_ok : ~ CombineOk (hd (@nil byte)) /\ ~ CombineOk (fun vs : list bytes => vs).
+Proof. split; intros H; specialize (H [] (B "a") (B "b") [] ltac:(vm_compute; reflexivity)); vm_compute in H; discriminate H. Qed.
 (** The order of lines of different names does not matter; that of lines
     of one name does. *)
 Theorem swap_other l1 l2 f g : ~ SameName (fst f) (fst g) -> forall n, field_values n (l1 ++ f :: g :: l2) = field_values n (l1 ++ g :: f :: l2).
@@ -263,40 +291,134 @@ Proof. intros F U K O. apply (fr_fields _ _ _ _ _ F). exact (proj2 (unknown_end_
 
 (** ** Limits (§4.1, §5.4)
 
-    There are none in the protocol; an implementation has its own. *)
+    There are none in the protocol; an implementation has its own, of
+    three lengths.
+    - a line: the octets of its name and value.  The colon, the white
+      space around the value and the line end belong to the syntax of
+      HTTP/1.1 and are not counted;
+    - a field value: that of §5.2, all lines of the name combined.  A
+      separator counts as the two octets of comma SP, which is how
+      [Combines] writes it ([value_size]);
+    - a section: all its lines. *)
 Record limits := mkLimits { lm_line : nat; lm_value : nat; lm_section : nat; lm_uri : nat }.
 Definition line_size (f : field) : nat := length (fst f) + length (snd f).
-Definition line_fits (lm : limits) (f : field) : bool := (line_size f <=? lm_line lm) && (length (snd f) <=? lm_value lm).
-Definition fits (lm : limits) (fs : list field) : bool := forallb (line_fits lm) fs && (list_sum (map line_size fs) <=? lm_section lm).
-(** A server does not process a request beyond its limits, least of all
-    without the fields that are too large: it answers with a 4xx. *)
+Definition line_fits (lm : limits) (f : field) : bool := line_size f <=? lm_line lm.
+Definition value_fits (lm : limits) (fs : list field) (n : bytes) : bool := length (combined n fs) <=? lm_value lm.
+Definition section_fits (lm : limits) (fs : list field) : bool := list_sum (map line_size fs) <=? lm_section lm.
+Definition fits (lm : limits) (fs : list field) : bool :=
+  forallb (line_fits lm) fs && forallb (fun f => value_fits lm fs (lower (fst f))) fs && section_fits lm fs.
+Theorem value_size n fs : length (combined n fs) = list_sum (map (@length byte) (field_values n fs)) + 2 * (length (field_values n fs) - 1).
+Proof.
+  unfold combined. induction (field_values n fs) as [|a l IH]; [reflexivity|]. destruct l as [|b l]; [cbn; lia|].
+  change (join_list (a :: b :: l)) with (a ++ [COMMA; SP] ++ join_list (b :: l)). rewrite !length_app, IH. cbn. lia.
+Qed.
+(** Every name, not only those of the lines: the value of another is empty. *)
+Theorem fits_iff lm fs : fits lm fs = true <->
+  (forall f, In f fs -> line_size f <= lm_line lm) /\ (forall n, length (combined n fs) <= lm_value lm) /\ list_sum (map line_size fs) <= lm_section lm.
+Proof.
+  unfold fits, line_fits, value_fits, section_fits. rewrite !andb_true_iff, !forallb_forall, Nat.leb_le. split.
+  - intros [[L V] T]. split; [intros f I; apply Nat.leb_le; exact (L f I)|]. split; [|exact T]. intros n.
+    destruct (field_values n fs) as [|v l] eqn:E; [unfold combined; rewrite E; cbn; lia|].
+    assert (I : In v (field_values n fs)) by (rewrite E; left; reflexivity). apply in_map_iff in I as (f & _ & I). apply filter_In in I as [I N]. apply bytes_eqb_eq in N.
+    specialize (V f I). rewrite N in V. apply Nat.leb_le. exact V.
+  - intros (L & V & T). split; [split|exact T]; intros f I; apply Nat.leb_le; auto.
+Qed.
+(** A server does not process a request beyond any of its limits, least of
+    all without the fields that are too large: it answers with a 4xx. *)
 Inductive ServerLimit (lm : limits) (fs : list field) : option nat -> Prop :=
 | SL_ok : fits lm fs = true -> ServerLimit lm fs None
 | SL_large st : fits lm fs = false -> 400 <= st < 500 -> ServerLimit lm fs (Some st).
 Theorem limit_decided lm fs : exists o, ServerLimit lm fs o /\ (o = None <-> fits lm fs = true).
 Proof. destruct (fits lm fs) eqn:F; [exists None; split; [constructor; exact F|tauto]|exists (Some 431); split; [constructor; [exact F|lia]|split; discriminate]]. Qed.
+(** Each line is small, and so is the section; the value is not. *)
+Example value_too_large : let lm := mkLimits 10 10 100 100 in let fs := [(B "X", B "aaaaaa"); (B "x", B "bbbbbb")] in
+  forallb (line_fits lm) fs = true /\ section_fits lm fs = true /\ forallb (fun f => length (snd f) <=? lm_value lm) fs = true /\
+  length (combined (B "x") fs) = 14 /\ ~ ServerLimit lm fs None.
+Proof. cbv zeta. repeat split; try (vm_compute; reflexivity). intros H. inversion H as [F|]. vm_compute in F. discriminate F. Qed.
 
-(** A client may drop or cut a line that is too large if nothing about
-    framing or the meaning of the response changes: [safe]. *)
-Inductive ClientDrops (safe : bytes -> bool) (lm : limits) : list field -> list field -> Prop :=
-| CD_nil : ClientDrops safe lm [] []
-| CD_keep f fs fs' : ClientDrops safe lm fs fs' -> ClientDrops safe lm (f :: fs) (f :: fs')
-| CD_drop f fs fs' : line_fits lm f = false -> safe (lower (fst f)) = true -> ClientDrops safe lm fs fs' -> ClientDrops safe lm (f :: fs) fs'
-| CD_cut n v w fs fs' : line_fits lm (n, v ++ w) = false -> safe (lower n) = true -> ClientDrops safe lm fs fs' -> ClientDrops safe lm ((n, v ++ w) :: fs) ((n, v) :: fs').
+(** *** What a client may leave out (§5.4)
+
+    It MAY discard a line that is larger than it wishes to process, or
+    truncate it, if neither the framing nor the meaning of the response
+    changes.  What a response means to the client is not said here; [same]
+    is its judgement, and [DropContract] is what the judgement must
+    satisfy.  Discarding and truncating are two permissions: a field one
+    can do without may still say something else when cut ([cut_is_not_drop]). *)
+Inductive ClientDrops (may_drop : bytes -> bool) (may_cut : bytes -> bytes -> bytes -> bool) (lm : limits) : list field -> list field -> Prop :=
+| CD_nil : ClientDrops may_drop may_cut lm [] []
+| CD_keep f fs fs' : ClientDrops may_drop may_cut lm fs fs' -> ClientDrops may_drop may_cut lm (f :: fs) (f :: fs')
+| CD_drop f fs fs' : line_fits lm f = false -> may_drop (lower (fst f)) = true -> ClientDrops may_drop may_cut lm fs fs' -> ClientDrops may_drop may_cut lm (f :: fs) fs'
+| CD_cut n v w fs fs' : line_fits lm (n, v ++ w) = false -> may_cut (lower n) v w = true -> ClientDrops may_drop may_cut lm fs fs' ->
+    ClientDrops may_drop may_cut lm ((n, v ++ w) :: fs) ((n, v) :: fs').
 Definition framing_names : list bytes := [s_content_length; s_transfer_encoding; s_connection; s_upgrade].
-(** The fields of RFC 9110 and 9111 that say what the response means: what
-    its content is, where to go next, how to authenticate, whether it may
-    be reused.  Of the others the client judges. *)
+(** Response fields of RFC 9110 and 9111 on which the response semantics
+    rest, by what they say. *)
 Definition meaning_names : list bytes :=
-  [B "age"; B "allow"; B "cache-control"; B "content-encoding"; B "content-range"; B "content-type"; B "expires"; B "location"; B "proxy-authenticate"; B "vary"; B "www-authenticate"].
-Definition SafeOk (safe : bytes -> bool) : Prop := forall n, In n (framing_names ++ meaning_names) -> safe n = false.
-Theorem drops_keep safe lm fs fs' : ClientDrops safe lm fs fs' -> forall n, safe n = false -> field_values n fs' = field_values n fs.
+  [(* what the content is, §8.3 to §8.7, §14.4 *)
+   B "content-encoding"; B "content-language"; B "content-location"; B "content-range"; B "content-type";
+   (* which representation it is, for later conditions, §8.8 *) B "etag"; B "last-modified";
+   (* what to do next, §10.2.1 to §10.2.3, §15.5.6 *) B "allow"; B "location"; B "retry-after";
+   (* how to authenticate, and who answered, §11.6, §11.7 *) B "authentication-info"; B "proxy-authenticate"; B "proxy-authentication-info"; B "www-authenticate";
+   (* selection, age and reuse, §6.6.1, §12.5.5, RFC 9111 §5 *) B "age"; B "cache-control"; B "date"; B "expires"; B "vary"].
+(** The others there: they describe the server, the path or an offer the
+    client is free not to use (§14.3, §10.2.4, §7.6.3, §6.6.2). *)
+Definition advisory_names : list bytes := [B "accept-ranges"; B "server"; B "trailer"; B "via"].
+Definition protected_names : list bytes := framing_names ++ meaning_names.
+Record DropContract (same : list field -> list field -> Prop) (may_drop : bytes -> bool) (may_cut : bytes -> bytes -> bytes -> bool) : Prop := mkDropContract {
+  dc_refl : forall fs, same fs fs;
+  dc_trans : forall a b c, same a b -> same b c -> same a c;
+  (* it is at least as fine as the protected fields *)
+  dc_protected : forall fs fs', same fs fs' -> forall n, In n protected_names -> field_values n fs = field_values n fs';
+  (* what is left out, or cut, makes no difference, wherever it stood *)
+  dc_drop : forall l1 n v l2, may_drop (lower n) = true -> same (l1 ++ (n, v) :: l2) (l1 ++ l2);
+  dc_cut : forall l1 n v w l2, may_cut (lower n) v w = true -> same (l1 ++ (n, v ++ w) :: l2) (l1 ++ (n, v) :: l2)
+}.
+Theorem drops_same same dr cu lm fs fs' : DropContract same dr cu -> ClientDrops dr cu lm fs fs' -> same fs fs'.
 Proof.
-  intros D n S. induction D as [|[m v] fs fs' _ IH|[m v] fs fs' _ K _ IH|m v w fs fs' _ K _ IH]; [reflexivity|..]; rewrite ?fv_cons, IH; [reflexivity|..];
-    cbn [fst] in K; (destruct (bytes_eqb (lower m) n) eqn:E; [apply bytes_eqb_eq in E; congruence|reflexivity]).
+  intros C D. enough (G : forall l, same (l ++ fs) (l ++ fs')) by exact (G []).
+  induction D as [|f fs fs' _ IH|[n v] fs fs' _ K _ IH|n v w fs fs' _ K _ IH]; intros l.
+  - apply (dc_refl _ _ _ C).
+  - specialize (IH (l ++ [f])). rewrite <- !app_assoc in IH. exact IH.
+  - eapply (dc_trans _ _ _ C); [exact (dc_drop _ _ _ C l n v fs K)|exact (IH l)].
+  - eapply (dc_trans _ _ _ C); [exact (dc_cut _ _ _ C l n v w fs K)|]. specialize (IH (l ++ [(n, v)])). rewrite <- !app_assoc in IH. exact IH.
 Qed.
-Corollary drops_framing safe lm fs fs' : SafeOk safe -> ClientDrops safe lm fs fs' -> forall n, In n (framing_names ++ meaning_names) -> field_values n fs' = field_values n fs.
-Proof. intros S D n I. exact (drops_keep _ _ _ _ D n (S n I)). Qed.
+Corollary drops_framing same dr cu lm fs fs' : DropContract same dr cu -> ClientDrops dr cu lm fs fs' -> forall n, In n protected_names -> field_values n fs' = field_values n fs.
+Proof. intros C D n I. symmetry. exact (dc_protected _ _ _ C _ _ (drops_same _ _ _ _ _ _ C D) n I). Qed.
+(** So the contract leaves no permission for a protected field. *)
+Lemma protected_low : forall n, In n protected_names -> lower n = n.
+Proof. apply Forall_forall. repeat constructor. Qed.
+Theorem protected_kept same dr cu : DropContract same dr cu -> forall n, In n protected_names -> dr n = false /\ forall v w, w <> [] -> cu n v w = false.
+Proof.
+  intros C n I. pose proof (protected_low n I) as L. split; [destruct (dr n) eqn:E; [exfalso|reflexivity]|intros v w W; destruct (cu n v w) eqn:E; [exfalso|reflexivity]]; rewrite <- L in E.
+  - pose proof (dc_protected _ _ _ C _ _ (dc_drop _ _ _ C [] n [] [] E) n I) as X. cbn [List.app] in X. rewrite fv_cons, L, (proj2 (bytes_eqb_eq n n) eq_refl) in X. discriminate X.
+  - pose proof (dc_protected _ _ _ C _ _ (dc_cut _ _ _ C [] n v w [] E) n I) as X. cbn [List.app] in X. rewrite !fv_cons, L, (proj2 (bytes_eqb_eq n n) eq_refl) in X. cbn in X. injection X as X.
+    apply W. apply (app_inv_head v). rewrite app_nil_r. exact X.
+Qed.
+(** A judgement that meets it: a client leaves out what it would ignore,
+    the advisory fields and those it does not know (§5.1). *)
+Definition ref_drop (d : defs) (n : bytes) : bool := negb (mem n protected_names) && (mem n advisory_names || negb (known d n)).
+Definition ref_same (d : defs) (fs fs' : list field) : Prop := forall n, ref_drop d n = false -> field_values n fs = field_values n fs'.
+Theorem ref_contract d : DropContract (ref_same d) (ref_drop d) (fun n _ _ => ref_drop d n).
+Proof.
+  split.
+  - intros fs n _. reflexivity.
+  - intros a b c X Y n N. rewrite (X n N). exact (Y n N).
+  - intros fs fs' X n I. apply X. unfold ref_drop. rewrite (proj2 (mem_In _ _) I). reflexivity.
+  - intros l1 n v l2 D k K. rewrite !fv_app, fv_cons. destruct (bytes_eqb (lower n) k) eqn:E; [apply bytes_eqb_eq in E; congruence|reflexivity].
+  - intros l1 n v w l2 D k K. rewrite !fv_app, !fv_cons. destruct (bytes_eqb (lower n) k) eqn:E; [apply bytes_eqb_eq in E; congruence|reflexivity].
+Qed.
+(** A field of [std] in neither list is kept: Set-Cookie, whose definition
+    is elsewhere, and Pragma, which has no meaning in a response. *)
+Example ref_drops : forallb (fun n => known (std true) n) (meaning_names ++ advisory_names) = true /\ forallb (ref_drop (std true)) advisory_names = true /\
+  ref_drop (std true) (B "retry-after") = false /\ ref_drop (std true) (B "set-cookie") = false /\ ref_drop (std true) (B "x-new") = true.
+Proof. repeat split; vm_compute; reflexivity. Qed.
+(** A meaning for which a field may be missing but not cut: the shorter
+    number is another number.  No contract about it lets one cut. *)
+Example cut_is_not_drop (same : list field -> list field -> Prop) dr cu : DropContract same dr cu ->
+  (forall fs fs', same fs fs' -> forall v, field_values (B "x-wait") fs' = [v] -> field_values (B "x-wait") fs = [v]) -> cu (B "x-wait") (B "12") (B "0") = false.
+Proof.
+  intros C H. destruct (cu _ _ _) eqn:E; [exfalso|reflexivity]. pose proof (H _ _ (dc_cut _ _ _ C [] (B "x-wait") (B "12") (B "0") [] E) (B "12") ltac:(vm_compute; reflexivity)) as X. vm_compute in X. discriminate X.
+Qed.
 (** §4.1: a URI of 8000 octets SHOULD be handled, by senders too.  This is
     asked of an implementation, not of a message. *)
 Definition UriSupport (lv : level) (lm : limits) : Prop := lv = Should -> 8 * 1000 <= lm_uri lm.
@@ -324,7 +446,9 @@ Proof. vm_compute. reflexivity. Qed.
 (** ** Connection options (§7.6.1)
 
     An option names a field for this connection; never one that is for
-    every recipient of the content. *)
+    every recipient of the content.  The list is the standard fields
+    covered so far, on the representation and on caching; the definition
+    of an extension field has to say whether it is one. *)
 Definition content_wide : list bytes :=
   [B "age"; s_cache_control; B "content-encoding"; B "content-language"; B "content-location"; B "content-range"; s_content_type; s_date; B "etag"; B "expires";
    B "last-modified"; B "pragma"; B "vary"].

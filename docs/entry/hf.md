@@ -19,7 +19,7 @@
 - **HTTP 协议形式化 HF-II-A（HF41–HF50）。** 资源、URI 与目标确定（RFC 9110 §4、§7）。http 与 https URI 的合法性、规范化、等价与 origin 有统一定义，两个 URI 何时等价有完整刻画（`HFOrigin.equivalent_iff`）。客户端所指的 URI 就是源服务器还原出的 URI，直接发送或经过任意多个不补全主机名的代理都成立（`HFRouted.direct_target`、`HFRouted.chain_target`）。谁有权回答写成关系 `HFAuthority.Authoritative`，名称解析与证书验证是外部事实；客户端检查证书时，它在实际使用的通道上读到的回答就是权威的（`HFRouted.answer_on_channel`）。另有网关、隧道与拦截代理的区别、下一跳的选择和主机名补全。过程中修正旧定义的两处偏差。见 [`hf-ii-a-v1.md`](hf-ii-a-v1.md)。
 
 <!-- entry results-main 1350 -->
-- **HTTP 协议形式化 HF-II-B（HF51–HF60）。** 字段系统与通用消息语义（RFC 9110 §5、§6）。列表、quoted-string 与参数按含义与文字的关系定义，读取算法对文法允许的每种写法都正确（`HFSyntax.recv_iff`、`HFSyntax.params_read`）；合并多行字段不改变含义（`HFField.combine_same`）。抽象消息不依赖协议版本，一个请求的三种写法是同一条消息（`HFMessage.one_message`）。按标准字段定义，trailer 不能改变 header，已作出的决定因此不变（`HFTrailer.choices_stand`）。源服务器生成的 Date 与字段重复规则接入直接往返与经一个代理的往返（`HFGenerate.generated_direct`、`HFGenerate.generated_relay`）。过程中修正旧定义的三处偏差。见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
+- **HTTP 协议形式化 HF-II-B（HF51–HF60）。** 字段系统与通用消息语义（RFC 9110 §5、§6）。列表、quoted-string 与参数按含义与文字的关系定义，读取算法对文法允许的每种写法都正确（`HFSyntax.recv_iff`、`HFSyntax.params_read`）；合并多行字段保持通用列表的读取结果（`HFField.combine_elems`）。抽象消息不依赖协议版本，一个请求的三种写法是同一条消息（`HFMessage.one_message`）；发送方写出的消息在每一跳都逐字节读回（`HFExact.direct_exact`、`HFExact.relay_exact`）。按标准字段定义，trailer 不能改变 header，已作出的决定因此不变（`HFTrailer.choices_stand`）。源服务器生成的 Date 与字段重复规则接入直接往返与经一个代理的往返（`HFGenerate.generated_direct`、`HFGenerate.generated_relay`）。过程中修正旧定义的三处偏差。见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -37,7 +37,7 @@
 - HF41–HF50（HF-II-A）：URI 与 authority 的解析、规范化的幂等、等价的刻画；目标还原与 `Spec.effective_authority` 的一致性；https 的权威性离不开证书；错投请求的拒绝；目标在代理链上保持不变，补全主机名时只有主机变长；往返与通道的对应。全部不含公理。
 
 <!-- entry results-proved 1550 -->
-- HF51–HF60（HF-II-B）：字段值通用文法的读写；多行合并保持含义；扩展字段的忽略与转发；抽象消息在客户端、服务器与代理之间保持；版本的选择；trailer 的生成与使用；Date 的义务与完整往返。全部不含公理。
+- HF51–HF60（HF-II-B）：字段值通用文法的读写；多行合并保持通用列表的读取结果；消息逐字节读回；扩展字段的忽略与转发；抽象消息在客户端、服务器与代理之间保持；版本的选择；trailer 的生成与使用；Date 的义务与完整往返。全部不含公理。
 
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
@@ -182,10 +182,11 @@
 | --- | --- | --- |
 | `HFSyntax.recv_iff`、`HFSyntax.respaced` | 列表的合法写法都读出同样的成员；改写成规范空白后成员不变 | 成员两端没有空白，逗号只在引号内；前者还要求字段值两端没有空白 |
 | `HFSyntax.quoted_reads`、`HFSyntax.params_read`、`HFSyntax.bad_white_space` | quoted-string、参数读出所写的含义；坏空白不影响含义 | 写法合法 |
-| `HFField.combine_same` | 合并多行后，列表成员及其顺序不变，单行字段的值不变 | 前一行的引号已闭合；不是 Set-Cookie |
+| `HFField.combine_elems`、`HFField.combine_reads` | 合并多行后，列表成员及其顺序不变；字段自己的读法结果也不变 | 前一行的引号已闭合；不是 Set-Cookie；后者要求读法满足 `CombineOk` |
+| `HFExact.direct_exact`、`HFExact.relay_exact` | 直接往返与经一个代理的往返中，每一跳读出的消息与写出的逐字节相同 | 往返关系 `DirectVia`、`RelayVia` 成立（HTTP/1.1，Content-Length 定界） |
 | `HFField.line_takes` | HTTP/1.1 读取器对字段值的处理符合规范关系 | 无 |
 | `HFField.unknown_req_forwarded`、`HFField.unknown_resp_forwarded` | 代理原样转发不认识的字段 | Connection 没有点名，配置没有屏蔽 |
-| `HFField.drops_framing` | 客户端丢弃过大的字段时，分帧字段与决定响应含义的字段不变 | 客户端对可忽略字段的判断符合 `SafeOk` |
+| `HFField.drops_same`、`HFField.protected_kept` | 客户端丢弃或截断过大的字段后，响应含义不变；受保护的标准字段不能丢弃或截断 | 客户端的判断满足 `DropContract` |
 | `HFMessage.sent_reads`、`HFMessage.one_message` | 请求的含义在读取后不变；三种写法是同一条消息 | 不是 CONNECT；连接的 scheme 与 URI 相同；后者还要求方法、字段、正文与 trailer 相同 |
 | `HFMessage.forward_means` | 转发保持方法、目标与面向所有接收方的字段 | 代理不补全主机名，下一跳是源服务器；正文相同还要求代理不作变换 |
 | `HFMessage.close_delimited`、`HFMessage.length_incomplete` | 以关闭连接为界的响应何时完整；不足 Content-Length 的响应不完整 | 响应可以有正文；没有 Transfer-Encoding |
@@ -212,7 +213,7 @@
 - **HTTP 协议形式化（HF-II-A）**：名称解析、证书验证、可信网关、完全限定名称的判断都是外部事实，不实现 DNS 或 TLS。Alt-Svc 与 ORIGIN frame 只有接口。多个代理的结论只针对请求方向的目标，完整往返仍是一个代理；通道与往返的对应只覆盖直接往返。代理补全主机名后是否仍是同一资源是外部条件。IPvFuture 没有解码。旧模块 `Proxy` 的 `host_rewrite` 只对 http(s) 且不带 userinfo 的目标符合 RFC 9112 §3.2.2，依赖它的旧定理（如 `Proxy.proxy_host_agrees`）在此范围之外不代表 RFC 代理的行为（HF-D7）。网关只覆盖 HTTP 到 HTTP。解释决定列为 HF-Q23 到 HF-Q28。见 [`hf-ii-a-v1.md`](hf-ii-a-v1.md)。
 
 <!-- entry limitations-scope 3650 -->
-- **HTTP 协议形式化（HF-II-B）**：往返仍用 Content-Length 定界，因此往返中没有 trailer；trailer 与 chunked 的组合归 HF-III。HTTP/2 与 HTTP/3 只比较所传送的各部分，没有覆盖编码。长度限制只规定状态码范围。版本、trailer 与字段中 URI 的规则是对单条消息的要求，没有并入往返关系。各字段自己的值文法归 HF-II-C 以后。解释决定列为 HF-Q29 到 HF-Q36。见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
+- **HTTP 协议形式化（HF-II-B）**：往返仍用 Content-Length 定界，因此往返中没有 trailer；trailer 与 chunked 的组合归 HF-III。HTTP/2 与 HTTP/3 只比较所传送的各部分，没有覆盖编码。长度限制只规定状态码范围。客户端丢弃字段时所依据的响应含义由契约约束，没有证明它与完整的响应含义一致。多行合并只对通用列表无条件成立，有专用文法的字段须另行证明。版本、trailer 与字段中 URI 的规则是对单条消息的要求，没有并入往返关系。各字段自己的值文法归 HF-II-C 以后。解释决定列为 HF-Q29 到 HF-Q36。见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§7、§9、§13–§15）"]
@@ -225,7 +226,7 @@
 | HF 目标确定 ⇄ `Spec` 的 authority，→ HF 往返（HF-II-A） | 已证：与 `Spec.effective_authority` 一致（`HFTargetUri.effective_agrees`）；目标在直接往返与代理链上不变（`HFRouted.direct_target`、`HFRouted.chain_target`） | `theories/HFResource.v`、`theories/HFOrigin.v`、`theories/HFTargetUri.v`、`theories/HFRouted.v` | http(s) 以外的 scheme：`Spec` 退回 Host，见 HF-D7 |
 
 <!-- entry architecture-relations 7210 -->
-| HF 字段与消息语义 → HF 往返（HF-II-B） | 已证：HTTP/1.1 读取器符合字段值的规范关系（`HFField.line_takes`）；请求的含义在读取与转发后保持（`HFMessage.sent_reads`、`HFMessage.forward_means`）；Date 与重复规则接入完整往返（`HFGenerate.generated_relay`） | `theories/HFSyntax.v`、`theories/HFField.v`、`theories/HFMessage.v`、`theories/HFVersion.v`、`theories/HFTrailer.v`、`theories/HFGenerate.v` | trailer 与 chunked 的组合（HF-III） |
+| HF 字段与消息语义 → HF 往返（HF-II-B） | 已证：HTTP/1.1 读取器符合字段值的规范关系（`HFField.line_takes`）；请求的含义在读取与转发后保持（`HFMessage.sent_reads`、`HFMessage.forward_means`）；Date 与重复规则接入完整往返（`HFGenerate.generated_relay`） | `theories/HFSyntax.v`、`theories/HFField.v`、`theories/HFMessage.v`、`theories/HFExact.v`、`theories/HFVersion.v`、`theories/HFTrailer.v`、`theories/HFGenerate.v` | trailer 与 chunked 的组合（HF-III） |
 
 <!-- entry guide-paths 8600 -->
 

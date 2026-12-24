@@ -192,7 +192,8 @@
 | `theories/HFRole.v` | HF48、HF49：共同义务 `Inter`、网关 `GwReq`、隧道 `Tunnel`、下一跳 `NextHop`、主机名补全 `FwdNamed` 与代理链 `NamedHops`、Via 的端口与隐藏 |
 | `theories/HFRouted.v` | HF50：目标经任意多个代理保持不变 `chain_target`，到达同一资源 `relay_resource`，通道上的往返 `TripOn` 与权威的回答 `answer_on_channel` |
 | `theories/HFSyntax.v` | HF54：quoted-string、列表 `Send`/`Recv`、参数 `Params`、可选与坏空白的含义与读法（[`hf-ii-b-v1.md`](hf-ii-b-v1.md)） |
-| `theories/HFField.v` | HF51–HF53、HF55、HF56：字段定义 `std`、`Takes`、多行组合 `Combines`、未知字段 `Ignores`、限制 `ServerLimit`/`ClientDrops`、`CleanRefs`、`OptScope` |
+| `theories/HFField.v` | HF51–HF53、HF55、HF56：字段定义 `std`、`Takes`、多行组合 `Combines`、未知字段 `Ignores`、限制 `ServerLimit`、客户端取舍的契约 `DropContract`、`CleanRefs`、`OptScope` |
+| `theories/HFExact.v` | HF57：消息逐字节读回 `read_exact`、`sees_exact`，直接与经代理的往返 `direct_exact`、`relay_exact` |
 | `theories/HFMessage.v` | HF57：抽象消息 `message`、含义相同 `Means`、三种写法 `one_message`、完整性 `complete` |
 | `theories/HFVersion.v` | HF57：版本的选择 `ClientVersion`、`ServerVersion` 与未知次版本的读法 `ReadAs` |
 | `theories/HFTrailer.v` | HF58：trailer 的生成 `TrailerGen` 与使用 `TrailerUse` |

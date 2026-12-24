@@ -23,20 +23,32 @@ Definition key (f : field) : bytes := lower (fst f).
 (** ** The sender (§6.5.1, §6.6.2) *)
 
 Definition permitted (d : defs) (n : bytes) : bool := match d n with Some k => d_trailer k | None => false end.
+(** The rule on repeated names is about the message, "whether in the headers
+    or trailers" (§5.3): the two sections count together. *)
+Definition MessageLinesOk (d : defs) (hd tr : list field) : Prop := LinesOk d (hd ++ tr).
+Theorem message_lines d hd tr : MessageLinesOk d hd tr -> LinesOk d hd /\ LinesOk d tr /\
+  forall n, repeats d n = false -> field_values n hd = [] \/ field_values n tr = [].
+Proof.
+  intros M. split; [|split]; intros n H.
+  - apply M. rewrite fv_app, length_app. lia.
+  - apply M. rewrite fv_app, length_app. lia.
+  - destruct (field_values n hd) as [|v l] eqn:E1; [left; reflexivity|]. destruct (field_values n tr) as [|w k] eqn:E2; [right; reflexivity|].
+    enough (repeats d n = true) by congruence. apply M. rewrite fv_app, E1, E2, length_app. cbn. lia.
+Qed.
 (** [explicit]: the framing of the message can carry a trailer section
     (in HTTP/1.1 the chunked coding); [needed]: fields the sender believes
     the user agent has to get. *)
 Record TrailerGen (lv : level) (d : defs) (explicit : bool) (needed : bytes -> bool) (hd tr : list field) : Prop := mkTrailerGen {
   tg_framed : tr <> [] -> explicit = true;
   tg_permitted : forall f, In f tr -> permitted d (key f) = true;
-  tg_lines : LinesOk d tr;
+  tg_lines : MessageLinesOk d hd tr;
   tg_needed : lv = Should -> forall f, In f tr -> needed (key f) = false;
   tg_announced : lv = Should -> forall f, In f tr -> In (key f) (elems_lower s_trailer hd)
 }.
 Theorem trailer_gen_obeys a b d ex nd hd tr : obeys a b -> TrailerGen a d ex nd hd tr -> TrailerGen b d ex nd hd tr.
 Proof. intros O []. destruct (obeys_facts a b O) as (_ & _ & F). constructor; auto. Qed.
-Theorem no_trailers lv d ex nd hd : TrailerGen lv d ex nd hd [].
-Proof. constructor; try contradiction; try (intros ? ? []). intros n L. cbn in L. lia. Qed.
+Theorem no_trailers lv d ex nd hd : LinesOk d hd -> TrailerGen lv d ex nd hd [].
+Proof. intros L. constructor; try contradiction; try (intros ? ? []). unfold MessageLinesOk. rewrite app_nil_r. exact L. Qed.
 
 Lemma low_low u : lower (lower u) = lower u.
 Proof. unfold lower. rewrite map_map. apply map_ext. intros b. destruct b; vm_compute; reflexivity. Qed.
@@ -70,9 +82,33 @@ Proof.
     - eapply Forall_impl; [|exact T]. intros e M. exact (so_whole _ _ (proj1 (solid_token e M))). }
   rewrite elems_app, map_app. apply in_or_app. right. change (field_values s_trailer []) with (@nil bytes). rewrite app_nil_r || cbn [List.app]. rewrite J. apply in_map_iff. exists (key f). split; [unfold key; apply low_low|apply in_map; exact I].
 Qed.
-Theorem trailer_gen_ok d nd hd tr : forallb (fun f => name_ok (fst f)) tr = true -> (forall f, In f tr -> permitted d (key f) = true) -> LinesOk d tr ->
-  (forall f, In f tr -> nd (key f) = false) -> TrailerGen Should d true nd (hd ++ [announce tr]) tr.
-Proof. intros N P L U. constructor; auto. intros _. exact (announced hd tr N). Qed.
+(** The lines in the premise are those of the whole message, before the
+    announcement, itself a list. *)
+Theorem trailer_gen_ok d nd hd tr : forallb (fun f => name_ok (fst f)) tr = true -> (forall f, In f tr -> permitted d (key f) = true) -> MessageLinesOk d hd tr ->
+  repeats d s_trailer = true -> (forall f, In f tr -> nd (key f) = false) -> TrailerGen Should d true nd (hd ++ [announce tr]) tr.
+Proof.
+  intros N P L R U. constructor; auto; [|intros _; exact (announced hd tr N)]. intros n K. destruct (bytes_eqb s_trailer n) eqn:E; [apply bytes_eqb_eq in E; subst n; exact R|].
+  apply L. rewrite !fv_app in K. unfold announce in K. rewrite fv_cons in K. change (lower s_Trailer) with s_trailer in K. rewrite E in K. cbn [List.app] in K.
+  change (field_values n []) with (@nil bytes) in K. rewrite app_nil_r in K. rewrite fv_app. exact K.
+Qed.
+(** One value: not in both sections, though once in each.  A list may be. *)
+Example once_in_each : let hd := [(B "ETag", B """a""")] in let tr := [(B "etag", B """b""")] in
+  LinesOk (std false) hd /\ LinesOk (std false) tr /\ (forall f, In f tr -> permitted (std false) (key f) = true) /\ ~ MessageLinesOk (std false) hd tr /\
+  forall lv ex nd, ~ TrailerGen lv (std false) ex nd hd tr.
+Proof.
+  cbv zeta. assert (X : ~ MessageLinesOk (std false) [(B "ETag", B """a""")] [(B "etag", B """b""")]) by (unfold MessageLinesOk; rewrite <- lines_ok_iff; vm_compute; discriminate).
+  split; [apply lines_ok_iff; vm_compute; reflexivity|]. split; [apply lines_ok_iff; vm_compute; reflexivity|]. split; [intros f [<-|[]]; vm_compute; reflexivity|]. split; [exact X|]. intros lv ex nd [_ _ L _ _]. exact (X L).
+Qed.
+Example list_in_both : let hd := [(B "Accept-Ranges", B "bytes")] in let tr := [(B "Accept-Ranges", B "x-rows")] in
+  TrailerGen Should (std false) true (fun _ => false) (hd ++ [announce tr]) tr.
+Proof.
+  cbv zeta. apply trailer_gen_ok; [vm_compute; reflexivity|intros f [<-|[]]; vm_compute; reflexivity|apply lines_ok_iff; vm_compute; reflexivity|vm_compute; reflexivity|reflexivity].
+Qed.
+Example etag_in_trailer : let hd := [(B "Content-Type", B "text/plain")] in let tr := [(B "ETag", B """a""")] in
+  TrailerGen Should (std false) true (fun _ => false) (hd ++ [announce tr]) tr.
+Proof.
+  cbv zeta. apply trailer_gen_ok; [vm_compute; reflexivity|intros f [<-|[]]; vm_compute; reflexivity|apply lines_ok_iff; vm_compute; reflexivity|vm_compute; reflexivity|reflexivity].
+Qed.
 
 (** With the definitions of RFC 9110 only ETag and Accept-Ranges may be
     there, and Authentication-Info and Proxy-Authentication-Info where the
@@ -166,6 +202,14 @@ Proof.
     + assert (J : In (snd f) (field_values (key f) tr')) by (unfold field_values; apply in_map, filter_In; split; [exact I|apply bytes_eqb_eq; reflexivity]). rewrite E in J.
       unfold field_values in J. apply in_map_iff in J as (g & _ & J). apply filter_In in J as [J K]. apply bytes_eqb_eq in K. unfold key in *. rewrite <- K. exact (P g J).
   - intros L n K. destruct (T n (B n)) as [E|[E _]]; rewrite E in K; [cbn in K; lia|exact (L n K)].
+Qed.
+(** Over the message: if the header section has gained no value of a name
+    that may not repeat, the rule still holds after forwarding. *)
+Theorem forwarded_lines d px opts hd hd' tr tr' : TrailersOk px opts tr tr' -> (forall n, px_blocks px n = false) ->
+  (forall n, repeats d n = false -> length (field_values n hd') <= length (field_values n hd)) -> MessageLinesOk d hd tr -> MessageLinesOk d hd' tr'.
+Proof.
+  intros T B H L n K. destruct (repeats d n) eqn:R; [reflexivity|]. rewrite <- R. apply L. rewrite fv_app, length_app in K |- *. specialize (H n R).
+  destruct (T n (B n)) as [E|[E _]]; rewrite E in K; cbn in K; lia.
 Qed.
 
 (** "trailers" in TE (§6.5.1, §10.1.4): trailer fields will not be
