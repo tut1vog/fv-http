@@ -23,7 +23,7 @@ Two kinds of command do not always run here (--full runs them):
     the same inputs (ledger in $XDG_CACHE_HOME/fv-http).
 On GitHub the same tests, and the audits in INCREMENTAL, are left out when
 their inputs are those of --verified, a commit of main that passed every check
-(scripts/verified-base.py).  Without one, and in the daily, manual and release
+(scripts/verified-base.py).  Without one, and in the manual and release
 runs, everything runs.
 
 One command at a time, the largest taking about 9.5 GB; the checkers' own

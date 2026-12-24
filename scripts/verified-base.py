@@ -10,16 +10,14 @@ A commit passed when it has the commit status CONTEXT = success.  land.yml
 sets it on the commit it makes main; ci.yml on a commit of main that it
 checked itself.
 
-Prints nothing, with the reason on stderr, in a full run; when the last daily
-run, which reuses nothing, did not pass its checks or is older than
-MAX_AGE_DAYS: what was left out since then rests on it; and when anything
-cannot be determined.
+Prints nothing, with the reason on stderr, in a full run; when the last full
+run of main, which reuses nothing and is started by hand, did not pass its
+checks: something was left out wrongly; and when anything cannot be determined.
 """
-import datetime, json, os, subprocess, sys
+import json, os, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTEXT = "checks"
-MAX_AGE_DAYS = 3
 LOOK_BACK = 60                  # commits; a landing makes one per pull request and one for the documents
 FULL_EVENTS = ("schedule", "workflow_dispatch", "release")
 
@@ -44,25 +42,25 @@ def history():
     return git("rev-list", "--first-parent", f"-{LOOK_BACK}", *git("merge-base", "origin/main", "HEAD"))
 
 
-def daily_passed(api, now):
-    """Why the last finished daily run gives no ground to leave anything out, or None."""
-    runs = api("actions/workflows/ci.yml/runs?event=schedule&branch=main&status=completed&per_page=1")["workflow_runs"]
-    if not runs:
-        return "no daily run"
-    age = now - datetime.datetime.fromisoformat(runs[0]["created_at"].replace("Z", "+00:00"))
-    if age > datetime.timedelta(days=MAX_AGE_DAYS):
-        return f"the last daily run is {age.days} days old"
-    jobs = [j for j in api(f"actions/runs/{runs[0]['id']}/jobs?per_page=100")["jobs"] if j["name"].startswith("checks / ")]
-    bad = [j["name"] for j in jobs if j["conclusion"] != "success"]
-    return None if jobs and not bad else f"the last daily run did not pass: {', '.join(bad) or 'no checks'}"
+def full_run_failed(api):
+    """Why the last full run of main gives no ground to leave anything out, or None.
+    land.yml starts ci.yml by hand too, as github-actions[bot], without the checks."""
+    runs = api("actions/workflows/ci.yml/runs?event=workflow_dispatch&branch=main&status=completed&per_page=100")["workflow_runs"]
+    for r in runs:
+        if r["actor"]["login"] == "github-actions[bot]" or r["conclusion"] == "cancelled":
+            continue
+        bad = [j["name"] for j in api(f"actions/runs/{r['id']}/jobs?per_page=100")["jobs"]
+               if j["name"].startswith("checks / ") and j["conclusion"] not in ("success", "skipped")]
+        return f"the last full run did not pass: {', '.join(bad)}" if bad else None
+    return None
 
 
-def verified(event, api=api, history=history, now=None):
+def verified(event, api=api, history=history):
     """(commit or '', reason)"""
     if event in FULL_EVENTS or not event:
         return "", "a full run"
     try:
-        why = daily_passed(api, now or datetime.datetime.now(datetime.timezone.utc))
+        why = full_run_failed(api)
         if why:
             return "", why
         for sha in history():

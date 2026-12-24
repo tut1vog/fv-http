@@ -16,7 +16,7 @@ GitHub; ci.yml uses `validation`.  A test's scope is its scripts and the
 registries and reports its cases are made from.  Theories are left out: the
 checker itself always runs on them, so a renamed theorem fails there.  pull_request: by the files changed since --base.  push (main):
 `validation` by the files changed since --base, the tests of the checkers
-never: the author ran them.  schedule, manual, release: all.  If the
+never: the author ran them.  manual, release: all.  If the
 changed files cannot be determined, all.  `name=true|false` lines go to
 $GITHUB_OUTPUT when it is set, and to stdout.
 
