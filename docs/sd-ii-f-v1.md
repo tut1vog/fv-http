@@ -7,13 +7,13 @@ SD-II-E 的独立保证只在内容观察层面（SDII-F25）：两个方法、�
 
 定义与证明：`theories/SFOrigin.v`（来源）、`theories/SFDiscard.v`（HS 上的处理与丢弃）、`theories/SFAuth.v`（授权）。登记：`evidence/sd-ii-f/soundness.json`；检查：`make check-sd-ii-f`。
 
-**基线。** SD-II-A 到 SD-II-E 已合入 main，本分支以 main 为目标。第一轮评审（版本 2527aed）有条件通过，并给出了 SD260 的裁决（第 5 节）；本版是 SDII-F30–F34 的整改（第 7 节）和 SD256 的 HS 部分（第 3 节）。SD256 的 C 项没有闭合。见证中的后端都是字节上的抽象函数；没有在任何实现或真实环境中复现任何行为。SD 1.0 及其他冻结数据没有修改。
+**基线。** SD-II-A 到 SD-II-E 已合入 main，本分支以 main 为目标。第一轮评审（版本 2527aed）有条件通过，并给出了 SD260 的裁决（第 5 节）；第二轮复核（版本 3ae67f3）通过 F30–F34 与 SD256-A、B；本版是最后一轮整改 SDII-F35–F37 与 SD256-C（第 3 节、第 7 节）。见证中的后端都是字节上的抽象函数；没有在任何实现或真实环境中复现任何行为。SD 1.0 及其他冻结数据没有修改。
 
 ## 0. 结论
 
 1. **命题 D 不成立：内容一致推不出事件来源一致**（`content_not_origin`）。SD-II-E 的 `hidden_safe` 执行满足 `IsoSafe`，但它的第二次读取消费了两个写出的字节（`hidden_not_origin`）；`dupread_safe` 的读取不消费任何字节，没有来源（`dupread_not_origin`）。所以这两个 SD-II-E 的反例在事件层面确实是来源异常：内容观察看不出来，不等于来源安全。
 2. **在 `ConsHonest` 下命题 D 成立**（`cons_origin`）：`ConsHonest` ∧ 写出属于 `W` ∧ `IsoSafe` ⇒ `OriginEv`。
-3. **消费不是处理（SD255、SD256）。** SC 的 `be_close` 回答第一个请求后关闭，它消费了第二个请求的字节但只处理了第一个；它的读取有两个来源（`close_not_origin`）。PAIR 模型只记录消费，没有关闭、丢弃或“处理了哪些字节”的事件，所以 `OriginEv` 把这次正常的关闭判为来源混合。`OriginEvD` 只是一个允许**最后一次被观察到的读取**额外消费的候选，不是丢弃事件（SDII-F30）。处理与丢弃改在 HS 的执行事件上陈述（`SFDiscard`）：HS 上每个被消费而未处理的字节都由一次显式的 `KS_abandon` 计入（`o_account`、`skip_by_abandon`），关闭不消费任何字节（`close_consumes_nothing`）；在 HS-IV-C2 的见证上，`kpi` 的消费来源不成立，处理来源 `ProcOrigin` 成立（`o_bad_compare`）。
+3. **消费不是处理（SD255、SD256）。** SC 的 `be_close` 回答第一个请求后关闭，它消费了第二个请求的字节但只处理了第一个；它的读取有两个来源（`close_not_origin`）。PAIR 模型只记录消费，没有关闭、丢弃或“处理了哪些字节”的事件，所以 `OriginEv` 把这次正常的关闭判为来源混合。`OriginEvD` 只是一个允许**最后一次被观察到的读取**额外消费的候选，不是丢弃事件（SDII-F30）。处理与丢弃改在 HS 的执行事件上陈述（`SFDiscard`）：HS 上每个被消费而未处理的字节都由一次显式的 `KS_abandon` 计入（`o_account`、`skip_by_abandon`），关闭保持全部计数（`close_keeps`）；先放弃再关闭是可达的（`terminal_abandon`），被放弃的字节此后不进入任何提交区间（`abandoned_stays`）；在 HS-IV-C2 的见证上，`kpi` 的消费来源不成立，已提交请求的来源 `ProcOrigin` 成立（`o_bad_compare`）。
 4. **命题 E 不成立：R6 的检查缺失不推出授权失效**（`auth_not_gated`）。SD-II-D 的 `sel_control` 运行在一个“检查 `true` 对任何请求都不要求”的策略下：`AuthSafe`、`R3int`、`TransportIntegrity` 都成立，`Gated` 不成立，于是 `H1Integrity` 不成立。这是第一次在同一次运行上，由一个独立写出的授权保证说明当前候选的 R6 会把满足授权要求的行为判为违反。`AuthSafe` 本身是本轮写出的候选，它是否是恰当的授权标准没有证明。
 5. **事件来源推出 SD 1.0（SD254）**：`origin_sd10`：$\mathrm{OriginEv}\Rightarrow SD_{1.0}$，对任意后端成立，不需要任何读取器前提。所以每个 SD 1.0 违反都是事件来源违反（`sd10_violation_origin`）：SD 1.0 对事件来源是可靠的。反方向不成立（`sd10_not_origin`）：读取边界与写出对齐、但报告的内容不是写出的内容的执行满足 SD 1.0，不满足 `OriginEv`。证明不用内容条件（SDII-F33）：`ConsumptionOrigin`（单一来源、来源单射）就推出 SD 1.0（`consumption_sd10`），而且恰好等价于 SD 1.0 加上“没有空读取”（`consumption_iff`）。所以在 `pi` 上，SD 1.0 违反的意思是：观察到的字节消费不能同时做到单一来源与来源单射，或者有一次空读取。注意第 3 节：这里的消费区间由读取器报告的长度重建，`OriginEv` 本身对合法关闭过强。
 6. **反方向（SD258）**：每个检查对每个请求都要求、并且通过的检查守卫后端执行的视图（`R3dec_strict`）时，R6 推出 `AuthSafe`（`gated_auth`）。所以 `Gated` 是 `AuthSafe` 在“全部检查全局强制”时的充分条件。
@@ -87,11 +87,12 @@ HS 的执行比 PAIR 多记录了几件事：提交（`KS_commit`）处理从它
 | --- | --- |
 | `o_account` | 每个可达状态上：提交区间有序、互不相交、都在 `k_pos` 之下（`chain`），并且 处理字节数 + `k_skip` = `k_pos` |
 | `skip_by_abandon` | 只有 `KS_abandon` 改变 `k_skip`，并且它要求连接打开、在途请求已回答 |
-| `close_consumes_nothing` | `KS_close`、`KS_abort` 不改变 `k_pos` 与 `k_skip`，连接变为关闭 |
+| `close_consumes_nothing`、`close_keeps` | `KS_close`、`KS_abort` 保持全部计数（`k_sent`、`k_deliv`、`k_read`、`k_pos`、`k_ends`、`k_skip`），连接变为关闭；这不代表关闭之前没有消费或放弃 |
+| `o_decompose` | SDII-F35：交付 = 读取 + 已交付未读取；读取 = 消费 + 已读取未消费（缓冲）；消费 = 提交 + 放弃 |
 
-所以在 HS 上，“被消费但没被处理”不是集合差：每个这样的字节都是一次显式的放弃事件的对象，而且没有任何提交处理过它。HS 能提供的信息到此为止：它不记录请求被回答时依据了哪些字节（HS-F53：头部阶段是抽象标记），也不记录被放弃的字节是不是一个完整请求。
+所以在 HS 上，字节分成四类：已交付未读取、已读取未消费、已消费并放弃、已消费并进入提交区间；“被消费但没被提交”不是集合差：每个这样的字节都是一次显式的放弃事件的对象，而且没有任何提交处理过它。HS 能提供的信息到此为止：它不记录请求被回答时依据了哪些字节（HS-F53：头部阶段是抽象标记），也不记录被放弃的字节是不是一个完整请求。
 
-**SD256-B：同一执行的两种观察。** 处理来源 `ProcOrigin` 只用写出与处理区间陈述（`SpanOrigin`，区间的来源由 `ssrc` 计算，与 `srcs` 相同的重叠判定）：每次提交处理的字节来自同一个写出，不同提交处理不同的写出。定义里没有起点或锚点（F31）。`KConsOrigin` 是把同一条件放在 `kpi` 由结束位置重建的区间上。HS-IV-C2 的见证 `HSObs.o_bad`（回答第一个请求，放弃它的字节，提交第二个请求）：
+**SD256-B：同一执行的两种观察。** 已提交请求的来源 `ProcOrigin` 只用写出与处理区间陈述（`SpanOrigin`，区间的来源由 `ssrc` 计算，与 `srcs` 相同的重叠判定）：每次提交处理的字节来自同一个写出，不同提交处理不同的写出。定义里没有起点或锚点（F31）。`KConsOrigin` 是把同一条件放在 `kpi` 由结束位置重建的区间上。HS-IV-C2 的见证 `HSObs.o_bad`（回答第一个请求，放弃它的字节，提交第二个请求）：
 
 | 判定 | `kpi` | `opi` / 执行事件 |
 | --- | --- | --- |
@@ -100,15 +101,25 @@ HS 的执行比 PAIR 多记录了几件事：提交（`KS_commit`）处理从它
 | 处理来源 `ProcOrigin` | — | 成立：唯一的提交 $[kg, kL)$ 只来自写出 1 |
 | 丢弃 | — | 放弃的字节 $[0, kg)$ 正是写出 0；连接仍打开；没有提交处理它们 |
 
-（`o_bad_compare`。）这说明在这个执行上，`kpi` 的 SD 1.0 违反是消费观察的结果：被放弃的字节被 `kpi` 归到了下一个请求的读取里，而执行事件表明它们没有参与处理。HS-IV-C2 已把它登记为 MODEL_OBSERVATION_VIOLATION，这里补上了处理来源的一侧。没有证明的是：请求 0 的回答依据的确实是写出 0 的字节。
+（`o_bad_compare`。）这说明在这个执行上，`kpi` 的 SD 1.0 违反是消费观察的结果：被放弃的字节被 `kpi` 归到了下一个请求的读取里，而执行事件表明它们没有进入任何提交。连接没有关闭，所以“只有关闭时的 `Overread` 可以豁免”不适合作为一般设计原则；要看的是字节是否参与了安全相关的处理。HS-IV-C2 已把它登记为 MODEL_OBSERVATION_VIOLATION，这里补上了处理来源的一侧。没有证明的是：请求 0 的回答依据的确实是写出 0 的字节，所以不能把这个执行整体判为安全。
+
+**`ProcOrigin` 的范围（SDII-F37）。** `ospans` 是提交区间，所以 `ProcOrigin` 的严格含义是**已提交请求的字节来源完整性**。它不覆盖：头部检查时看过的字节（`KS_head` 只是阶段标记）、提前响应（`KS_prov`、`KS_final`）所依据的内容、应用实际处理的内容、未提交的请求引起的安全相关决定。
 
 `ProcOrigin` 是否一般地推出 `opi` 上的起点一致（`HopSI`）没有证明：提交之间可以有放弃的空隙，单一来源与单射不再迫使提交从写出的起点开始（与 `origin_aligned` 不同，那里的读取是相继的）。登记为 OPEN。
 
-**SD256-C：终止丢弃。** 在 HS 上没有“先消费、再随关闭丢弃”：关闭不消费字节（`close_consumes_nothing`），关闭时剩下的字节只是没有被读取。所以 `SCPair.be_close` 那样的终止丢弃在 HS 中没有对应，
+**SD256-C：终止时的放弃（SDII-F36）。** 上一版“HS 没有消费后再关闭的步骤”过强：`KS_close` 自身不消费字节，但放弃与关闭是独立的步骤，可以先放弃再关闭；关闭时也可以有已读取未消费的字节（$k\_pos<k\_read$）。
 
-$$Overread(e)\land TerminalDiscard(e)\land NoProcessingOfDiscarded(e)$$
+| 定理 | 内容 |
+| --- | --- |
+| `terminal_abandon` | 可达执行（严格域与非严格域都可达）：写出并交付两个 GET，全部读取，标记第一个请求的头部，回答它，放弃它的 `kg` 个字节，关闭。放弃 `kg > 0` 字节，`k_pos < k_read`（第二个请求在缓冲中），没有提交；此后的任何执行都不会把被放弃的字节放进提交区间 |
+| `abandoned_stays` | 一般：在可达状态上已消费、且不在任何提交区间里的字节，此后的任何执行（提交、放弃、关闭）都不会把它放进提交区间 |
+| `closed_no_commit` | 关闭之后没有新的提交 |
 
-能否保证处理来源完整，用 HS 现有的事件无法判定：HS 没有消费后再关闭的步骤。这里只记录信息不足，不给结论。非终止的放弃（`KS_abandon`）有 A、B 两项的结果，但它的豁免条件（被放弃的字节不参与任何处理）在 HS 上是由事件保证的，不是证明出来的安全性质。
+所以对 HS 的执行，
+
+$$Overread(e)\land TerminalAbandon(e)\land NoCommitOfAbandoned(e)$$
+
+中的最后一项总是成立（`abandoned_stays`），不论终止与否。这是一条**提交来源**保证：被放弃的字节不进入任何已提交请求。它不说明被放弃的字节没有参与提前响应或应用层的决定，HS 不记录这些（SDII-F37）。处理来源的完整保证（包括请求 0 的回答依据）保留为局限，不在 SD-II-F 中解决。
 
 ## 4. 有效授权（SD257–SD259）
 
@@ -127,7 +138,7 @@ $$\mathrm{AuthSafe}(Req)\iff\forall i,q,\ Req(q,\mathrm{back}_i)\Rightarrow\exis
 
 **非平凡的对照（SDII-F34，`auth_control`）。** 检查 `false` 是路径授权：守卫 `ga` 在规范化路径等于 `w_get` 的路径（“/”）时成立，只读取 `HPath`（`HISem.Reads`）；策略对 GET 请求要求它，对其他请求不要求；检查 `true` 对任何请求都不要求。`auth_control` 证明：守卫接受 `w_get` 的视图（`v_pub`），拒绝只在路径上不同的视图 `v_adm`（路径 “/a”）；策略要求 GET 做这项检查，不要求 POST（`v_post`）；在 `u0` 上、前端只做策略要求的检查时，`AuthSafe`、`R3int`、`TransportIntegrity` 成立，全局 `Gated` 不成立，`H1Integrity` 不成立。`AuthSafe` 要求存在检查记录，所以它只适用于能用检查记录表达的授权方式。
 
-## 5. SD260 裁决（评审，版本 2527aed）
+## 5. SD260 裁决（评审，版本 2527aed；R6 的最终裁决见 3ae67f3 复核）
 
 | 性质 | 裁决 | 定位 |
 | --- | --- | --- |
@@ -143,13 +154,15 @@ $$\mathrm{AuthSafe}(Req)\iff\forall i,q,\ Req(q,\mathrm{back}_i)\Rightarrow\exis
 | `AuthSafe` | 优先发展 | 有效授权保证候选 |
 | `H1Integrity` | 不冻结 | 第一版联合安全性质实验模型 |
 
-关闭豁免：批准研究方向，不批准一般性结论。研究原则：当超出消息范围的字节确实被丢弃、并且没有参与当前或后续请求的处理时，不应仅凭该消费范围判定发生了处理来源违反；关键是有独立证据的丢弃行为，连接关闭本身不足以证明此前没有来源混合。SD-II-G 暂不启动。
+R6 的最终裁决（3ae67f3）：`Gated` 仅适用于全局强制检查策略；`GatedSel` 是选择性检查覆盖候选；`AuthSafe` 是基于检查记录的授权有效性候选；`H1Integrity` 保留为历史模型，不直接升级为 SD 2.0。全局 `Gated` 的普遍必要性已获否定答案（`auth_not_gated`、`auth_control`），不再研究。
+
+关闭豁免：批准研究方向，不批准一般性结论；第二轮复核进一步指出，在不关闭的执行上同样可能出现消费观察上的 SD 违反与提交来源完整同时成立（`o_bad_compare`）。研究原则：当超出消息范围的字节确实被丢弃、并且没有参与当前或后续请求的处理时，不应仅凭该消费范围判定发生了处理来源违反；关键是有独立证据的丢弃行为，连接关闭本身不足以证明此前没有来源混合。SD-II-G 暂不启动。
 
 ## 6. 局限
 
 - 一跳、一条连接；来源只由字节的产生与消费定义，没有客户端身份与授权上下文。
 - `OriginEv` 把消费当作处理（第 3 节），对合法关闭过强；`OriginEvD` 不是丢弃事件，并直接写入了起点条件；PAIR 的消费区间是长度观察。
-- HS 上的 `ProcOrigin` 只在一个见证上判定；它与 SD 1.0 的一般关系、终止丢弃的豁免条件都没有结论。
+- HS 上的 `ProcOrigin` 只覆盖已提交请求，只在一个见证上判定；它与 SD 1.0 的一般关系没有结论。被放弃的字节不进入提交区间是一般结论，但它们是否参与了提前响应或应用层决定，HS 不记录。
 - `AuthSafe` 是候选，只适用于能用检查记录表达的授权；`auth_control` 的守卫只读路径，策略只有两项检查。
 - 见证都是小的抽象执行。
 
@@ -162,3 +175,24 @@ $$\mathrm{AuthSafe}(Req)\iff\forall i,q,\ Req(q,\mathrm{back}_i)\Rightarrow\exis
 | SDII-F32 | `hidden_not_d`、`dupread_not_d` 只是见证 | 登记为见证；一般性结论（所有 `Hidden`/`DupRead` 违反 `OriginEvD`）登记为 OPEN |
 | SDII-F33 | 提炼 `ConsumptionOrigin` | `origin_consumption`、`consumption_sd10`、`sd10_violation_consumption`，另外证明了 `consumption_iff`（等价于 SD 1.0 ∧ 无空读取）；第 2 节写明区间解释的范围 |
 | SDII-F34 | `AuthSafe` 需要非平凡授权对照 | `auth_control`：只读路径的守卫，接受与拒绝的视图，需要与不需要检查的请求，满足 `AuthSafe` 而违反全局 `Gated` 的运行 |
+| SDII-F35 | 修正 HS 关闭语义：区分四类字节 | `o_decompose`（三条分解，第三条复用 `o_account`）、`close_keeps`；改正“关闭时剩下的字节只是没有被读取” |
+| SDII-F36 | 终止执行分析 | `terminal_abandon`（先放弃再关闭的可达见证，带缓冲字节）、`abandoned_stays`（一般）、`closed_no_commit`；限定为提交来源保证 |
+| SDII-F37 | `ProcOrigin` 的解释范围 | 第 3 节与 `SFDiscard` 的注释写明：已提交请求的字节来源完整性，不覆盖头部检查、提前响应、应用处理、未提交请求 |
+
+## 8. SD 1.0 的数学意义（总结）
+
+在 PAIR 执行域 $\pi$ 上，对任意写出、任意后端、任意读取次数（`consumption_iff`，不要求后端符合 RFC，不要求 `ConsHonest`）：
+
+$$ConsumptionOrigin\iff SD_{1.0}\land NonEmpty$$
+
+所以在所有读取都非空的执行上，SD 1.0 恰好刻画了相继读取的字节消费来源的单一性（每次读取只涉及一个写出）与排他性（不同读取的来源不同）。消费区间是 `pi` 由读取器报告的剩余长度重建的区间，它与真实字节的对应需要剩余部分是输入后缀等额外依据。冻结定义不修改。
+
+| SD 1.0 违反能说明什么 | 结论 |
+| --- | --- |
+| 请求边界结构异常 | 已证（定义） |
+| 消费来源异常 | 已证，非空读取下等价（`consumption_iff`） |
+| 请求内容序列异常 | 有条件（`SSOrigin.cons_violation`） |
+| 已提交请求使用了错误来源 | 不一定：`o_bad_compare` 中 `kpi` 判违反而 `ProcOrigin` 成立 |
+| 实际处理使用了错误来源 | 尚未一般证明 |
+| 请求授权失效 | 尚未建立一般联系 |
+| 真实实现存在安全漏洞 | 不能直接推出 |

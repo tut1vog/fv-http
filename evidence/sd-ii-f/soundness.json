@@ -129,12 +129,14 @@
   },
   {
    "id": "HS-A",
-   "statement": "HS 可达执行：处理字节 + 放弃字节 = 消费字节，提交区间有序不交；只有 KS_abandon 计入放弃；关闭不消费",
+   "statement": "HS 可达执行：交付 = 读取 + 未读，读取 = 消费 + 缓冲，消费 = 提交 + 放弃，提交区间有序不交；只有 KS_abandon 计入放弃；关闭保持全部计数",
    "status": "HOLDS",
    "theorems": [
     "SFDiscard.o_account",
     "SFDiscard.skip_by_abandon",
-    "SFDiscard.close_consumes_nothing"
+    "SFDiscard.close_consumes_nothing",
+    "SFDiscard.o_decompose",
+    "SFDiscard.close_keeps"
    ]
   },
   {
@@ -152,11 +154,15 @@
    "theorems": []
   },
   {
-   "id": "HS-C",
-   "statement": "Overread ∧ TerminalDiscard ∧ NoProcessingOfDiscarded ⇒ 处理来源完整",
-   "status": "OPEN",
-   "theorems": [],
-   "note": "HS 没有消费后再关闭的步骤（close_consumes_nothing），现有事件不足以判定"
+   "id": "HS-C1",
+   "statement": "终止与非终止的放弃：被放弃的字节此后不进入任何提交区间；先放弃再关闭可达",
+   "status": "HOLDS",
+   "theorems": [
+    "SFDiscard.abandoned_stays",
+    "SFDiscard.terminal_abandon",
+    "SFDiscard.closed_no_commit"
+   ],
+   "note": "提交来源保证（SDII-F36、F37）"
   },
   {
    "id": "E-ctl",
@@ -165,6 +171,13 @@
    "theorems": [
     "SFAuth.auth_control"
    ]
+  },
+  {
+   "id": "HS-C2",
+   "statement": "被放弃的字节不参与提前响应与应用层决定（完整处理来源）",
+   "status": "OPEN",
+   "theorems": [],
+   "note": "HS 不记录回答依据的字节；保留为局限"
   }
  ],
  "tasks": {
@@ -173,7 +186,7 @@
   "SD253": "DONE",
   "SD254": "DONE",
   "SD255": "DONE",
-  "SD256": "PARTIAL",
+  "SD256": "DONE",
   "SD257": "DONE",
   "SD258": "DONE",
   "SD259": "DONE",
@@ -204,6 +217,11 @@
    "theorem": "SFDiscard.o_bad_compare",
    "behavior": "回答后放弃在途请求的字节，再处理下一个请求",
    "verdict": "kpi 判 SD 1.0 违反；处理来源成立"
+  },
+  {
+   "theorem": "SFDiscard.terminal_abandon",
+   "behavior": "回答后放弃在途请求的字节并关闭",
+   "verdict": "被放弃的字节不进入任何提交区间"
   }
  ],
  "ruling": {
@@ -215,7 +233,11 @@
    "SDII-F31",
    "SDII-F32",
    "SDII-F33",
-   "SDII-F34"
-  ]
+   "SDII-F34",
+   "SDII-F35",
+   "SDII-F36",
+   "SDII-F37"
+  ],
+  "R6": "Gated 仅适用于全局强制检查策略；GatedSel、AuthSafe 为候选；H1Integrity 保留为历史模型（3ae67f3 复核）"
  }
 }

@@ -15,14 +15,24 @@
     consumed bytes are the processed bytes plus [k_skip] bytes that only
     [KS_abandon] counts ([skip_by_abandon]).  So "consumed and not
     processed" is not a set difference here: every such byte is the
-    object of an explicit event.  [close_consumes_nothing]: closing does
-    not consume, so HS has no "consume, then drop at close"; the bytes left
-    at a close are simply unread.  The terminal discard of [SCPair.be_close]
-    has no HS counterpart, and whether such a discard is harmless cannot be
-    decided from HS's events (SD256-C).
+    object of an explicit event.  [close_consumes_nothing],
+    [close_keeps]: a close or an abort keeps every count; that says nothing
+    about what was consumed or abandoned before it.
 
-    [ProcOrigin] (SDII-F31) is stated on the processed spans and the
-    writes only: each commit processed bytes of one write, and distinct
+    SDII-F35, [o_decompose]: delivered = read + delivered and unread; read
+    = consumed + read and unconsumed (buffered); consumed = committed +
+    abandoned.  SDII-F36: [terminal_abandon]: a reachable execution, in the
+    guarded domain as in the other, that answers a request, abandons its
+    bytes and closes, with bytes still buffered; [abandoned_stays]: a
+    consumed byte no commit processed is processed by no later commit,
+    whatever follows; [closed_no_commit]: after a close nothing is
+    committed.  These are guarantees about the *commit* spans only.
+
+    [ProcOrigin] (SDII-F31, SDII-F37) is stated on the commit spans and the
+    writes only, so it is the byte origin of *committed* requests; it does
+    not cover the bytes a head check looked at, what an early answer was
+    based on, what an application used, or decisions about requests never
+    committed: each commit processed bytes of one write, and distinct
     commits processed distinct writes.  It mentions no start or anchor.
     [KConsOrigin] is the same condition on the spans [HSKeep.kpi]
     reconstructs from the ends.
@@ -38,7 +48,7 @@
 
     No new axioms. *)
 From Stdlib Require Import List Arith Lia.
-From FvHttp Require Import Bytes SDCorrespondence SDSyntax SDGeneric SDGenericH1 SDTrans HSDomain HSExec HSConn HSKeep HSObs.
+From FvHttp Require Import Bytes SDCorrespondence SDSyntax SDGeneric SDGenericH1 SDTrans INVCore HSDomain HSExec HSConn HSRel HSKeep HSObs.
 From FvHttp Require SFOrigin.
 Import ListNotations.
 
@@ -170,4 +180,138 @@ Proof.
     + intros j k i Lj Lk _ _. rewrite ospans_bad in Lj, Lk. cbn in Lj, Lk. lia.
   - split; [reflexivity|]. split; [reflexivity|]. split; [rewrite xc_ws1; reflexivity|].
     intros u Lu (j & Lj & A & B). rewrite ospans_bad in Lj, A. cbn in Lj. destruct j as [|j]; [cbn [nth fst] in A; lia|cbn [length] in Lj; lia].
+Qed.
+
+(** ** SDII-F35: delivered, read, consumed, committed, abandoned
+
+    On every reachable state: the delivered bytes are the bytes read plus
+    the delivered bytes not yet read; the bytes read are the bytes
+    consumed plus the bytes read and not yet consumed (buffered); the
+    bytes consumed are the committed bytes plus the abandoned ones
+    ([o_account]).  A close or an abort keeps every one of these counts:
+    it says nothing about what was consumed or abandoned before it. *)
+Theorem o_decompose strict ws R o : OReach strict ws R o ->
+  let s := o_k o in
+  k_deliv s = k_read s + (k_deliv s - k_read s) /\
+  k_read s = k_pos s + (k_read s - k_pos s) /\
+  k_pos s = plen (ospans o) + k_skip s /\
+  k_pos s <= k_read s /\ k_read s <= k_deliv s /\ k_deliv s <= k_sent s.
+Proof.
+  intros HR s. pose proof (k_ord strict ws R (o_k o) (oreach_kreach strict ws R o HR)) as (A & B & C & _).
+  destruct (o_account strict ws R o HR) as (_ & _ & P). fold s in A, B, C, P. lia.
+Qed.
+
+Theorem close_keeps strict ws R s e s' : KStep strict ws R s e s' -> (e = KClose \/ e = KAbort) ->
+  k_sent s' = k_sent s /\ k_deliv s' = k_deliv s /\ k_read s' = k_read s /\ k_pos s' = k_pos s /\
+  k_ends s' = k_ends s /\ k_skip s' = k_skip s /\ k_open s' = false.
+Proof.
+  intros Hst E.
+  destruct Hst as [s1 n Ho L|s1 n Ho L|s1 n Ho L|s1 Ho Eh Lp
+                  |s1 m rest Ho Eh Hsk HRc|s1 i Ho Ei Lf|s1 i Ho Ei Lf
+                  |s1 n Ho Ef Ln L|s1 Ho|s1]; destruct E as [E|E]; try discriminate E; cbn; auto 8.
+Qed.
+
+(** ** SDII-F36: abandoned bytes never enter a later commit *)
+Inductive OStar (strict : bool) (ws : list bytes) (R : rrel) : ost -> ost -> Prop :=
+| OStar_refl o : OStar strict ws R o o
+| OStar_step o e o1 o' : OStep strict ws R o e o1 -> OStar strict ws R o1 o' -> OStar strict ws R o o'.
+
+Lemma ostep_ext strict ws R o e o' : OReach strict ws R o -> OStep strict ws R o e o' ->
+  exists ext, ospans o' = ospans o ++ ext /\ chain (k_pos (o_k o)) ext (k_pos (o_k o')).
+Proof.
+  intros HR Hst. destruct (o_account strict ws R o HR) as (L & _ & _).
+  destruct Hst as [o1 m rest Ho Eh Hsk HRc|o1 e' s' Hne Hk].
+  - eexists. unfold ospans. cbn [o_k o_starts k_ends k_pos]. rewrite combine_snoc by exact L. split; [reflexivity|].
+    cbn. lia.
+  - exists []. unfold ospans. cbn [o_k o_starts]. rewrite (kstep_ends_other strict ws R _ _ _ Hne Hk), app_nil_r.
+    split; [reflexivity|]. cbn. exact (proj1 (kstep_other_pos strict ws R _ _ _ Hne Hk)).
+Qed.
+
+Lemma chain_app lo a hi b c : chain lo a hi -> chain hi b c -> chain lo (a ++ b) c.
+Proof.
+  revert lo. induction a as [|[x y] r IH]; intros lo C1 C2; cbn in *.
+  - destruct b as [|[x y] r]; cbn in *; [lia|]. destruct C2 as (A & B & C). split; [lia|split; assumption].
+  - destruct C1 as (A & B & C). split; [exact A|split; [exact B|exact (IH y C C2)]].
+Qed.
+
+Lemma ostar_ext strict ws R o o' : OReach strict ws R o -> OStar strict ws R o o' ->
+  OReach strict ws R o' /\ exists ext, ospans o' = ospans o ++ ext /\ chain (k_pos (o_k o)) ext (k_pos (o_k o')).
+Proof.
+  intros HR S. induction S as [o|o e o1 o' Hst S IH].
+  - split; [exact HR|]. exists []. rewrite app_nil_r. split; [reflexivity|]. cbn. lia.
+  - destruct (ostep_ext strict ws R o e o1 HR Hst) as (x1 & E1 & C1).
+    destruct (IH (RNext _ _ _ _ _ _ _ HR Hst)) as (HR' & x2 & E2 & C2). split; [exact HR'|].
+    exists (x1 ++ x2). rewrite E2, E1, app_assoc. split; [reflexivity|]. exact (chain_app _ _ _ _ _ C1 C2).
+Qed.
+
+Lemma chain_lo_le lo sp hi : chain lo sp hi -> forall p, In p sp -> lo <= fst p.
+Proof.
+  revert lo. induction sp as [|[a b] r IH]; intros lo C p I; [destruct I|]. cbn in C. destruct C as (A & B & C).
+  destruct I as [<-|I]; [exact A|]. pose proof (IH b C p I). lia.
+Qed.
+
+Definition InCommit (sp : list (nat * nat)) (u : nat) : Prop := exists p, In p sp /\ fst p <= u < snd p.
+
+(** A consumed byte that no commit processed is processed by no later commit,
+    whatever follows: commits, abandons, a close. *)
+Theorem abandoned_stays strict ws R o o' u : OReach strict ws R o -> OStar strict ws R o o' ->
+  u < k_pos (o_k o) -> ~ InCommit (ospans o) u -> ~ InCommit (ospans o') u.
+Proof.
+  intros HR S Lu N (p & Ip & A & B). destruct (ostar_ext strict ws R o o' HR S) as (_ & ext & E & C).
+  rewrite E in Ip. apply in_app_or in Ip as [Ip|Ip]; [apply N; exists p; split; [exact Ip|lia]|].
+  pose proof (chain_lo_le _ _ _ C p Ip). lia.
+Qed.
+
+(** After a close nothing is committed. *)
+Theorem closed_no_commit strict ws R o e o' : k_open (o_k o) = false -> OStep strict ws R o e o' -> ospans o' = ospans o.
+Proof.
+  intros Hc Hst. destruct Hst as [o1 m rest Ho Eh Hsk HRc|o1 e' s' Hne Hk]; [rewrite Hc in Ho; discriminate|].
+  destruct (k_close_terminal strict ws R _ _ _ Hc Hk) as (_ & ->). reflexivity.
+Qed.
+
+(** A reachable execution, in the guarded domain as in the other: write
+    and deliver two GETs, read both, mark the first head, answer it,
+    abandon its bytes, close.  [kg] bytes abandoned, [kL - kg] bytes read
+    and not consumed, no commit. *)
+Definition ks_term : kst := KS kL kL kL kg [] false 1 [] 1 kg.
+
+Lemma ks_term_reach strict : KReach strict ws1 RelRfc ks_term.
+Proof.
+  pose proof kg_pos as Lg. pose proof kL_kg as Ekl.
+  assert (R1 : KReach strict ws1 RelRfc (KS kL 0 0 0 [] true 0 [] 0 0)).
+  { eapply RNext; [apply RInit; reflexivity|].
+    assert (E : KS kL 0 0 0 [] true 0 [] 0 0 = KS (0 + kL) 0 0 0 [] true 0 [] 0 0) by (f_equal; lia). rewrite E.
+    exact (KS_write strict ws1 RelRfc (KS 0 0 0 0 [] true 0 [] 0 0) kL eq_refl ltac:(cbn; unfold kL; lia)). }
+  assert (R2 : KReach strict ws1 RelRfc (KS kL kL 0 0 [] true 0 [] 0 0)).
+  { eapply RNext; [exact R1|].
+    assert (E : KS kL kL 0 0 [] true 0 [] 0 0 = KS kL (0 + kL) 0 0 [] true 0 [] 0 0) by (f_equal; lia). rewrite E.
+    exact (KS_deliver strict ws1 RelRfc (KS kL 0 0 0 [] true 0 [] 0 0) kL eq_refl ltac:(cbn; lia)). }
+  assert (R3 : KReach strict ws1 RelRfc (KS kL kL kL 0 [] true 0 [] 0 0)).
+  { eapply RNext; [exact R2|].
+    assert (E : KS kL kL kL 0 [] true 0 [] 0 0 = KS kL kL (0 + kL) 0 [] true 0 [] 0 0) by (f_equal; lia). rewrite E.
+    exact (KS_read strict ws1 RelRfc (KS kL kL 0 0 [] true 0 [] 0 0) kL eq_refl ltac:(cbn; lia)). }
+  assert (R4 : KReach strict ws1 RelRfc (KS kL kL kL 0 [] true 1 [] 0 0)).
+  { eapply RNext; [exact R3|].
+    exact (KS_head strict ws1 RelRfc (KS kL kL kL 0 [] true 0 [] 0 0) eq_refl eq_refl ltac:(cbn; lia)). }
+  assert (R5 : KReach strict ws1 RelRfc (KS kL kL kL 0 [] true 1 [] 1 0)).
+  { eapply RNext; [exact R4|].
+    exact (KS_final strict ws1 RelRfc (KS kL kL kL 0 [] true 1 [] 0 0) 0 eq_refl eq_refl ltac:(cbn; lia)). }
+  assert (R6 : KReach strict ws1 RelRfc (KS kL kL kL kg [] true 1 [] 1 kg)).
+  { eapply RNext; [exact R5|].
+    assert (E : KS kL kL kL kg [] true 1 [] 1 kg = KS kL kL kL (0 + kg) [] true 1 [] 1 (0 + kg)) by (f_equal; lia). rewrite E.
+    exact (KS_abandon strict ws1 RelRfc (KS kL kL kL 0 [] true 1 [] 1 0) kg eq_refl eq_refl Lg ltac:(cbn; lia)). }
+  eapply RNext; [exact R6|]. exact (KS_close strict ws1 RelRfc (KS kL kL kL kg [] true 1 [] 1 kg)).
+Qed.
+
+Theorem terminal_abandon strict : exists o, OReach strict ws1 RelRfc o /\ o_k o = ks_term /\
+  k_open (o_k o) = false /\ k_skip (o_k o) = kg /\ 0 < kg /\ k_pos (o_k o) < k_read (o_k o) /\
+  ospans o = [] /\ (forall o' u, OStar strict ws1 RelRfc o o' -> u < kg -> ~ InCommit (ospans o') u).
+Proof.
+  destruct (kreach_oreach strict ws1 RelRfc ks_term (ks_term_reach strict)) as (st & HR).
+  pose proof (o_starts_length strict ws1 RelRfc _ HR) as Ls. cbn [o_starts o_k ks_term k_ends length] in Ls.
+  destruct st; [|discriminate Ls]. pose proof kg_pos as Lg. pose proof kL_kg as Ekl.
+  exists (OS ks_term []). split; [exact HR|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+  split; [exact Lg|]. split; [cbn; lia|]. split; [reflexivity|].
+  intros o' u S Lu. apply (abandoned_stays strict ws1 RelRfc (OS ks_term []) o' u HR S); [cbn; exact Lu|].
+  intros (p & [] & _).
 Qed.
