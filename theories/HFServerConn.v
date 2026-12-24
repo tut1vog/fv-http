@@ -28,13 +28,15 @@
     - [server_goes_on]: and it is never stuck. *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response H1Ser RSer Server HFContext HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Response H1Ser RSer Server HFContext HFOctets HFServerRead HFClientRead HFAssoc HFDuplex HFPersist HFSeq HFIncr.
 Import ListNotations.
 
 (** What a server is configured to: whether it is a proxy, whether it
-    supports persistent connections, its limits, and how much of the RFC
-    it follows. *)
-Record scfg := mkScfg { k_proxy : bool; k_persist : bool; k_lim : limits; k_lv : level }.
+    supports persistent connections, its limits, how much of the RFC it
+    follows, and [k_late]: the inputs on which it has waited as long as it
+    is prepared to (RFC 9110 §15.5.9).  That is an external event, given
+    and not computed: no clock is modelled ([HFIncr.halt], HF-F68). *)
+Record scfg := mkScfg { k_proxy : bool; k_persist : bool; k_lim : limits; k_lv : level; k_late : bytes -> Prop }.
 
 (** [WLast]: it closes when the text is out.  [WShut]: its write side is
     closed; it may still read, to let the client have the last response
@@ -57,7 +59,8 @@ Definition Replied (a : entry) (ws : list response) (w : bytes) (k : conn) : Pro
 
 (** The entry just made, on what is there now: a refusal is one that
     [ServerSays] permits here.  The last argument: it ends the connection. *)
-Definition MayRefuse (c : scfg) (e : ending) (x : bytes) (st : nat) (a : bytes) : Prop := ServerSays (k_lim c) (k_lv c) e x (SRefuse (Some st)) /\ AnswersFor x a.
+Definition MayRefuse (c : scfg) (e : ending) (x : bytes) (st : nat) (a : bytes) : Prop :=
+  ServerSays (k_lim c) (k_lv c) e x (SRefuse (Some st)) /\ AnswersFor x a /\ (st = 408 -> k_late c x).
 Inductive Ends (c : scfg) (e : ending) (x : bytes) : entry -> smode -> bool -> Prop :=
 | E_took q m b : (~ ReqPersists (k_proxy c) q -> b = true) -> (b = true -> m = Halted) -> Ends c e x (Took q) m b
 | E_goes st a : MayRefuse c e x st a -> Ends c e x (Refused st a) Reading false
@@ -308,6 +311,31 @@ Proof.
   - destruct I0 as [I0|[]]. injection I0 as <- _. eauto.
 Qed.
 
+(** ** A refusal in the log was permitted, and a 408 was a timeout (HF-F68)
+
+    Each refusal in the log is one that [ServerSays] permitted on the
+    octets there were, framed as [AnswersFor] says; and a 408 is in the log
+    only where the server's wait had run out.  Read with the cause of the
+    ending, it is a [Judged] verdict. *)
+Theorem log_refused c s st a : SRun c sfresh s -> In (Refused st a) (s_log s) -> exists e x, MayRefuse c e x st a.
+Proof.
+  induction 1 as [|s1 s2 _ IH H]; [intros []|]. intros I0.
+  destruct H as [y _ _|e0 _ _|a0 m z b _ _ En|m z _ _|a0 ws w k cl _ _ _ _ _ _ _ _ _|a0 ws w _ _ _ _ _ _|v u _ _|_|_]; cbn [s_log] in I0; try exact (IH I0).
+  apply in_app_or in I0 as [I0|[I0|[]]]; [exact (IH I0)|subst a0]. inversion En; subst; eauto.
+Qed.
+Definition halt_of (e : ending) : halt := match e with EOpen => HOpen | EFin => HPeer | ELost => HFault end.
+Theorem log_judged c s st a : SRun c sfresh s -> In (Refused st a) (s_log s) ->
+  exists x h, Judged (k_lim c) (k_lv c) h x (SRefuse (Some st)) /\ (st = 408 -> h = HTimeout /\ k_late c x).
+Proof.
+  intros R I0. destruct (log_refused _ _ _ _ R I0) as (e & x & S & _ & L). exists x. destruct (Nat.eq_dec st 408) as [->|N].
+  - exists HTimeout. split; [|auto]. destruct e; [exact (timeout_judged _ _ EOpen _ _ ltac:(discriminate) S)| |exact (timeout_judged _ _ ELost _ _ ltac:(discriminate) S)].
+    apply (timeout_judged _ _ ELost _ _ ltac:(discriminate)). apply says_lost. exact S.
+  - exists (halt_of e). split; [|intros X; contradiction]. apply says_judged; [destruct e; exact S|intros X; injection X as X; contradiction].
+Qed.
+(** A server whose wait never runs out never refuses with 408. *)
+Corollary never_late_408 c s a : (forall x, ~ k_late c x) -> SRun c sfresh s -> ~ In (Refused 408 a) (s_log s).
+Proof. intros N R I0. destruct (log_refused _ _ _ _ R I0) as (e & x & _ & _ & L). exact (N x (L eq_refl)). Qed.
+
 (** An entry that is owed can be answered, whatever it is, within every
     SHOULD of §9.3 and §9.6. *)
 Theorem server_goes_on c s : SRun c sfresh s -> s_write s = WOpen -> s_left s = [] -> s_done s < length (s_log s) ->
@@ -329,13 +357,16 @@ Theorem server_reads_on c s : s_write s = WOpen -> s_mode s = Reading ->
   exists s' a, SStep c s s' /\ s_log s' = s_log s ++ [a].
 Proof.
   intros O M. destruct (server_exists (k_lim c) (k_lv c) (s_end s) (s_in s)) as (v & _ & H & _).
-  assert (RF : forall st, ServerSays (k_lim c) (k_lv c) (s_end s) (s_in s) (SRefuse (Some st)) -> exists s' a, SStep c s s' /\ s_log s' = s_log s ++ [a]).
-  { intros st H1. destruct (answers_for (s_in s)) as (m & Am). eexists. exists (Refused st m).
-    split; [apply (W_take c s (Refused st m) Halted (s_in s) true O); [|apply E_stops; exact (conj H1 Am)]|reflexivity]. rewrite M. apply R1_refuse; [|left; split; [reflexivity|discriminate]].
+  assert (RF : forall st, ServerSays (k_lim c) (k_lv c) (s_end s) (s_in s) (SRefuse (Some st)) -> st <> 408 -> exists s' a, SStep c s s' /\ s_log s' = s_log s ++ [a]).
+  { intros st H1 N8. destruct (answers_for (s_in s)) as (m & Am). eexists. exists (Refused st m).
+    split; [apply (W_take c s (Refused st m) Halted (s_in s) true O); [|apply E_stops; exact (conj H1 (conj Am (fun X => False_ind _ (N8 X))))]|reflexivity]. rewrite M. apply R1_refuse; [|left; split; [reflexivity|discriminate]].
     exists (s_in s), [], (s_end s). rewrite app_nil_r. auto. }
   pose proof H as H0. inversion H as [q r cl R|st F|W1 W2|a N NR|N B]; subst; auto.
   - right. right. eexists. exists (Took q). split; [apply (W_take c s (Took q) Halted r true O); [rewrite M; exact (R1_take _ _ _ _ _ _ _ _ R (or_introl eq_refl))|apply E_took; auto]|reflexivity].
-  - right. right. exact (RF _ H0).
+  - destruct (Nat.eq_dec st 408) as [->|N8]; [|right; right; exact (RF _ H0 N8)].
+    (* a 408 is for a server that could wait: so it may wait, or the client has ended and no request is in *)
+    destruct F as (_ & _ & _ & W8 & _). destruct (W8 eq_refl) as [Al Ov].
+    destruct (s_end s) eqn:Es; [left; split; [reflexivity|split; assumption]|right; left; split; [discriminate|right; exact (proj1 Al)]..].
 Qed.
 
 (** ** One exchange is such a run (HF-III-A)
@@ -359,9 +390,9 @@ Proof.
 Qed.
 
 Theorem acts_run lim lv e x got ws w d n : ServerActs lim lv e x got ws w d n ->
-  exists s, SRun (mkScfg false true lim lv) sfresh s /\ s_all s = x /\ s_end s = e /\ s_out s = w /\ s_left s = [] /\ concat (s_said s) = ws /\ Stands n s.
+  exists s, SRun (mkScfg false true lim lv (fun _ => True)) sfresh s /\ s_all s = x /\ s_end s = e /\ s_out s = w /\ s_left s = [] /\ concat (s_said s) = ws /\ Stands n s.
 Proof.
-  set (c := mkScfg false true lim lv). intros A.
+  set (c := mkScfg false true lim lv (fun _ => True)). intros A.
   set (s0 := mkSconn x x e [] Reading false 0 [] [] [] WOpen).
   assert (R0 : SRun c sfresh s0).
   { assert (R : SRun c sfresh (mkSconn x x EOpen [] Reading false 0 [] [] [] WOpen)) by (eapply SR_step; [apply SR_here|exact (W_arrive c sfresh x eq_refl ltac:(discriminate))]).
@@ -391,13 +422,13 @@ Proof.
       * exists s. rewrite E1, E2, E5. do 5 (split; [assumption || reflexivity|]). split; [apply CO|]. cbn [Stands]. rewrite E6, E8. auto.
   - pose proof (refused_status _ _ _ _ _ H) as I0. assert (NT : k <> CTunnel).
     { intros ->. pose proof (proj1 (refused_framing m _ I0)) as T. inversion W as [? ? ? U _ _|? ? C|? ? ? ? ? ? ? _ _ _ W']; subst; [|inversion W']. rewrite (tunnel_status _ _ _ _ _ _ (proj2 (U false) [])) in T. discriminate T. }
-    assert (MR : MayRefuse c e x (rsp_status r) m) by exact (conj H Am).
+    assert (MR : MayRefuse c e x (rsp_status r) m) by exact (conj H (conj Am (fun _ => I))).
     assert (RA : RefusedAt lim lv x (rsp_status r)) by (exists x, [], e; rewrite app_nil_r; auto).
     assert (E1' : exists mo z b, SStep c s0 (mkSconn x z e [Refused (rsp_status r) m] mo b 0 [] [] [] WOpen) /\ (b = true -> n = Stop /\ mo = Halted) /\ (n = Stop -> b = true) /\
       match n with Next r' => mo = Reading /\ z = r' | Drain => mo = Passing | Adrift => mo = Halted | _ => True end).
     { inversion Tn as [| |a|st' r' P|st' y r' N P|st' Ns N| |]; subst.
       - exists Halted, x, true. split; [apply (W_take c s0 (Refused _ m) Halted x true eq_refl); [apply R1_refuse; [exact RA|left; split; [reflexivity|discriminate]]|apply E_stops; exact MR]|auto].
-      - exists Reading, r', false. split; [apply (W_take c s0 (Refused _ m) Reading r' false eq_refl); [apply R1_refuse; [exact RA|auto]|apply E_goes; exact MR]|]. split; [discriminate|]. split; [discriminate|auto].
+      - exists Reading, r', false. split; [apply (W_take c s0 (Refused _ m) Reading r' false eq_refl); [apply R1_refuse; [exact RA|right; split; [apply passed_passed_by; assumption|reflexivity]]|apply E_goes; exact MR]|]. split; [discriminate|]. split; [discriminate|auto].
       - exists Passing, x, false. split; [apply (W_take c s0 (Refused _ m) Passing x false eq_refl); [apply R1_refuse; [exact RA|left; split; [reflexivity|discriminate]]|apply E_waits; assumption]|]. split; [discriminate|]. split; [discriminate|auto].
       - exists Halted, x, false. split; [apply (W_take c s0 (Refused _ m) Halted x false eq_refl); [apply R1_refuse; [exact RA|left; split; [reflexivity|discriminate]]|apply E_adrift; assumption]|]. split; [discriminate|]. split; [discriminate|auto]. }
     destruct E1' as (mo & z & b & S1 & B1 & B2 & Mo).
@@ -415,4 +446,60 @@ Proof.
       * inversion Tn.
   - exists (mkSconn x x e [] Halted false 0 [] [] [] WShut). split; [eapply SR_step; [exact R0|exact (W_shut c s0 ltac:(discriminate))]|]. do 5 (split; [reflexivity|]). right. left. reflexivity.
   - exists s0. split; [exact R0|]. cbn. auto 10.
+Qed.
+
+(** ** After the end of the input (HF-F67)
+
+    No octet arrives any more.  A refused message that is in the middle of
+    being read past is never read past, unless all of it is in already:
+    the server only halts. *)
+Theorem ended_input c s s' : SRun c s s' -> s_end s <> EOpen -> s_all s' = s_all s /\ s_end s' = s_end s.
+Proof.
+  induction 1 as [|s1 s2 _ IH H]; intros N; [auto|]. destruct (IH N) as [A1 E1]. rewrite <- E1 in N.
+  destruct H as [y E0 _|e E0 _| | | | | | |]; cbn; try contradiction; split; congruence.
+Qed.
+Theorem ended_passing c s s' : SRun c s s' -> s_end s <> EOpen -> s_mode s = Passing -> (forall r, ~ PassedBy (k_proxy c) (s_in s) r) ->
+  s_mode s' = Passing \/ s_mode s' = Halted.
+Proof.
+  intros R N M P. assert (G : (s_mode s' = Passing /\ s_in s' = s_in s /\ s_end s' <> EOpen) \/ s_mode s' = Halted).
+  { induction R as [|s1 s2 _ IH H]; [left; auto|]. destruct IH as [(M1 & I1 & N1)|M1].
+    - destruct H as [y E0 _|e E0 _|a m z b _ Rd _|m z _ Rd|a ws w k cl _ _ _ _ _ _ _ _ _|a ws w _ _ _ _ _ _|v u _ _|_|_]; cbn; try contradiction.
+      + rewrite M1 in Rd. inversion Rd.
+      + rewrite M1, I1 in Rd. inversion Rd as [| | |z' r' Pz]; subst; [right; reflexivity|destruct (P _ Pz)].
+      + destruct cl; [right; reflexivity|left; auto].
+      + right; reflexivity.
+      + left; auto.
+      + right; reflexivity.
+      + left; auto.
+    - right. exact (proj2 (halted_step _ _ _ M1 H)). }
+  destruct G as [(G & _)|G]; auto.
+Qed.
+
+(** ** A refusal in the log, where it was made (HF-F70)
+
+    The [i]-th entry of the log, if a refusal, was made on octets [x] that
+    begin where the first [i] entries end, as the connection then stood
+    ([e]), for the method [AnswersFor] gives: the step that happened, not
+    some refusal that the octets would permit. *)
+Theorem log_refused_at c s i st a : SRun c sfresh s -> nth_error (s_log s) i = Some (Refused st a) ->
+  exists e x z y, MayRefuse c e x st a /\ Sequence (k_proxy c) (k_lim c) (k_lv c) (s_all s) (firstn i (s_log s)) Reading y /\ y = x ++ z.
+Proof.
+  intros R. assert (G : forall i st a, nth_error (s_log s) i = Some (Refused st a) -> exists e x z, MayRefuse c e x st a /\
+    forall y, Sequence (k_proxy c) (k_lim c) (k_lv c) (s_all s) (firstn i (s_log s)) Reading y -> y = x ++ z).
+  { induction R as [|s1 s2 R1 IH H]; [intros i0 ? ? N; destruct i0; discriminate N|]. intros i0 st0 a0 N. pose proof (server_log _ _ R1) as Q1.
+    destruct H as [y0 E0 _|e0 _ _|a1 m z b O Rd En|m z _ _|a1 ws w k cl _ _ _ _ _ _ _ _ _|a1 ws w _ _ _ _ _ _|v u _ _|_|_]; cbn [s_all s_log] in N |- *;
+      try exact (IH i0 st0 a0 N).
+    - destruct (IH i0 st0 a0 N) as (e & x & z & M & U). exists e, x, (z ++ y0). split; [exact M|]. intros y K.
+      destruct (sequence_split _ _ _ _ _ _ _ _ _ Q1 N) as (u & yo & _ & Ko & _).
+      pose proof (sequence_more _ _ _ _ _ _ _ y0 Ko) as Ko'. rewrite (sequence_boundary _ _ _ _ _ _ _ _ _ _ _ K Ko' eq_refl), (U _ Ko), <- app_assoc. reflexivity.
+    - destruct (Nat.lt_ge_cases i0 (length (s_log s1))) as [L|L].
+      + rewrite nth_error_app1 in N by exact L. rewrite firstn_app, (proj2 (Nat.sub_0_le i0 (length (s_log s1))) ltac:(lia)), app_nil_r. exact (IH i0 st0 a0 N).
+      + rewrite nth_error_app2 in N by exact L. destruct (i0 - length (s_log s1)) as [|j] eqn:J; [|destruct j; discriminate N]. injection N as ->.
+        assert (Ei : i0 = length (s_log s1)) by lia. subst i0. rewrite firstn_app, firstn_all, Nat.sub_diag, app_nil_r.
+        inversion En as [| st1 a1 MR| st1 a1 MR _| st1 a1 MR| st1 a1 MR _]; subst. all: exists (s_end s1), (s_in s1), [].
+        all: split; [assumption|]. all: intros y K.
+        all: assert (Mr : s_mode s1 = Reading) by (inversion Rd; reflexivity). all: rewrite Mr in Q1.
+        all: rewrite app_nil_r; exact (sequence_boundary _ _ _ _ _ _ _ _ _ _ _ K Q1 eq_refl). }
+  intros N. destruct (G i st a N) as (e & x & z & M & U). destruct (sequence_split _ _ _ _ _ _ _ _ _ (server_log _ _ R) N) as (u & y & _ & K & _).
+  exists e, x, z, y. split; [exact M|]. split; [exact K|exact (U _ K)].
 Qed.
