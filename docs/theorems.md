@@ -3279,18 +3279,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `HSKeep.k_stage` | 头部阶段与响应记账的不变量：`|k_ends| ≤ k_head ≤ |k_ends|+1`、`k_fin ≤ k_head`、`k_skip ≤ k_pos`、发出过响应就说明有字节已读到 | 无（对任意关系成立） |
-| `HSKeep.k_resp_arrived` | 答复任何请求都要求已经读到字节（HS-O17 关闭） | 无 |
-| `HSKeep.k_head_arrival` | 解析第 i 条请求头部的那一刻，这条请求本身已经开始到达 | 准入条件 + 发送方合规 + §9.3 |
+| `HSKeep.k_resp_arrived` | 发出过响应时连接上已有字节读到（HS-O17a 的第一层） | 无（任意域） |
+| `HSKeep.k_head_arrival` | 为第 i 条请求落头部标记的那一刻，这条请求本身已经开始到达（标记不等于头部解析完成；一般执行域中响应与对应请求到达的完整关系仍待证） | 准入条件 + 发送方合规 + 提交侧守卫 + 该状态的前提 |
 | `HSKeep.rreach_to_kreach` | HS-IV-B 的每条执行都是本轮的执行（提交前插入头部事件），两种模式都如此 | 准入条件 |
-| `HSKeep.k_boundary` | 带 §9.3 时读方边界仍是写方边界的前缀，消费指针与报文边界的差额恰是放弃的字节数 | 准入条件 + 发送方合规 + §9.3 |
-| `HSKeep.kreach_erase`、`HSKeep.kpi_erase` | 带 §9.3 的执行擦除成 HS-IV-B 的执行，擦除不改变观察 | §9.3 |
+| `HSKeep.k_boundary` | 带守卫时读方边界仍是写方边界的前缀，消费指针与报文边界的差额恰是放弃的字节数 | 准入条件 + 发送方合规 + 提交侧守卫 |
+| `HSKeep.kreach_erase`、`HSKeep.kpi_erase` | 带守卫的执行擦除成 HS-IV-B 的执行，擦除不改变观察 | 提交侧守卫 |
 | `HSKeep.k_close_terminal` | 关闭是终态：之后唯一可用的步骤是再关闭一次，状态不变 | 无 |
-| `HSKeep.hs_keep_no`、`HSKeep.hs_keep_not_yes` | 带 §9.3 的域上 NO，准入条件与 HS-IV-B 相同、无安全谓词 | 发送方合规 + 每次提交都是协议关系允许的解析 + §9.3 |
+| `HSKeep.hs_keep_no`、`HSKeep.hs_keep_not_yes` | 带守卫的域上 NO，准入条件与 HS-IV-B 相同、无安全谓词 | 发送方合规 + 每次提交都是协议关系允许的解析 + 提交侧守卫 |
 | `HSKeep.hs_keep_nonvacuous` | 域非空：两跳、每跳两条请求全部提交，响应真的发出过，没有放弃任何字节 | 具体实例 |
-| `HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`、`HSKeep.hs_keep_yes` | 去掉 §9.3 后走私可达：答复后放弃正文再提交下一条，读方的一条请求横跨写方两条报文 | 具体实例 |
-| `HSKeep.ks_bad_not_strict` | 同一个状态在 §9.3 之下不可达 | §9.3 |
-| `HSKeep.hs_keep_93_necessary` | 第四个二值结论：带 §9.3 为 NO，不带为 YES | 上面两条 |
-| `HSKeep.hs_keep_no_expect` | 安全结论不依赖 Expect 等待条件（满足它的子域上照旧成立） | 同 `hs_keep_no` |
+| `HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`、`HSKeep.hs_keep_yes` | 去掉守卫后，H1 观察下的违反可达：答复后放弃该请求的头部字节再提交下一条，读方的一条请求被记成横跨写方两条报文（登记为 `MODEL_OBSERVATION_VIOLATION`，见 HS-IV-C2-R） | 具体实例 |
+| `HSKeep.ks_bad_not_strict` | 同一个状态在守卫之下不可达 | 提交侧守卫 |
+| `HSKeep.hs_keep_guard_separation` | 第四个二值结论在两个域上不同：带守卫为 NO，去掉为 YES（不蕴涵守卫与 §9.3 等价，也不蕴涵普遍必要性） | 上面两条 |
+| `HSKeep.hs_keep_no_expect` | 安全结论在加了 Expect 等待条件的子域上照旧成立——证明只是把 `hs_keep_no` 重述一遍，没有用到该条件，所以它不构成任何关于 Expect 的保证（HS-O19 仍 OPEN） | 同 `hs_keep_no` |
 
 ## 语义对应 SC-I（SC01–SC10）
 
@@ -3306,6 +3306,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SCHS.spec_suffix` | RFC 接收方留下的剩余字节是输入的后缀 | `spec q x = OAccept r rest c` |
 | `SCHS.sc07_cover`、`SCHS.sc07_transfer`、`SCHS.sc07_transfer_pi` | 写方是 `SpecSends`、后端在 `ProtoRecv` 的局部执行被一跳 `ProtoExec` 执行精确覆盖，由 `hs_proto_no` 得 SD 1.0 安全 | 协议合规子域 |
 | `SCHS.sc07_nogo`、`SCHS.sc07_writer_or_reader`、`SCL2.sc07_attribution` | 违例观察不被当前 `ProtoExec` 中任何执行产生；四个见证的归因 | 只到当前冻结域 |
+
+## HTTP 标准安全性 HS-IV-C2-R（HS121–HS130）
+
+见 [`hs-iv-c2-r-v1.md`](hs-iv-c2-r-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSObs.kstep_relax`、`HSObs.kreach_relax` | 严格域的每一步、每个可达状态都在放宽域里 | 无 |
+| `HSObs.kstep_strict_of_noskip` | 没有放弃过字节的状态上，两个域的步骤集合相同——两域的全部分歧都在「放弃之后的提交」这一件事上 | `k_skip s = 0` |
+| `HSObs.msg_get_content_empty`、`HSObs.witness_abandons_head` | 见证放弃的 `length msg_get` 个字节是那条请求的头部：这条请求的内容为空（机器计算），所以见证不能证明违反「读完整个请求正文」 | 无（`vm_compute`） |
+| `HSObs.ostep_kstep`、`HSObs.oreach_kreach`、`HSObs.kreach_oreach` | 把提交起点记进状态的精化域与原域双向对应：这不是一个新的执行域 | 无 |
+| `HSObs.opi_kpi_of_contiguous`、`HSObs.contiguous_iff` | 两种观察**表示相等**当且仅当每次提交都从上一条提交的终点开始（`Contiguous`）；必要方向来自 SC 线的交叉评审。**安全判定相等**只有充分方向 | 无 |
+| `HSObs.o_starts_length` | 观察记录的良构性：每个提交终点对应一个起点，对两个模式都成立 | 无（只由 `OStep` 的结构推出） |
+| `HSObs.o_starts_strict`、`HSObs.o_contiguous_strict` | 严格域满足这个条件，而且第 j 次提交的起点恰是写方前 j 条报文的总长 | 发送方合规 + 准入条件 + 提交侧守卫 |
+| `HSObs.opi_boundary_strict`、`HSObs.hs_keep_no_faithful` | 换成执行自身记录起点的忠实观察之后，严格域上的 NO 照旧成立 | 同 `hs_keep_no` |
+| `HSObs.opi_bad_sound`、`HSObs.keep_yes_observation_artifact` | 同一个见证状态：H1 观察下 `~ HopSI`，忠实观察下 `HopSI` 且 `Exclusive`，且它不满足 `Contiguous`——否定结果登记为 `MODEL_OBSERVATION_VIOLATION` | 具体实例 |
+| `HSObs.skip_unclaimed` | 被放弃的字节不被忠实观察里的任何读方报文认领：它们被消费，但不被归属 | 具体实例 |
+| `HSObs.k_head_one_byte`、`HSObs.k_head_one_byte_buf` | 一个字节到达就能让头部阶段标记落下，所以标记不蕴涵头部解析完成（HS-O17b 未证、HS-O17c OPEN） | `0 < length (xs ws)` |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
