@@ -238,6 +238,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 语义对应 SC-I（SC01–SC10） | 四项 TD-L2 主张与 SD 1.0、HS-IV-A 冻结域的逐项对应：局部谓词与 SD 1.0 的关系（互不蕴含、共同充分核心）、实例与族结论、观察语义保持审查、HS 执行覆盖与性质迁移、违例的不可覆盖与归因、原因归属、复用审计、对四条路线的阶段性裁决（证据不足，暂不选择）；`scripts/check-sc.sh` | [`sc-i-v1.md`](sc-i-v1.md) |
 | 语义对应 SC-II（SC11–SC20） | MPAIR、MDEV 可构造子域上 `SD_pair` 与 SD 1.0 的关系（合规写方上正向已证）、#605 读方抽象与 π 的对应、`Excess` 到 SD 1.0 违例、关闭感知观察与 π 的忠实度（分层登记）、请求数量上界作为共同必要性质、路线重评（倾向 C） | [`sc-ii-v1.md`](sc-ii-v1.md) |
 | 语义对应 SC-III（SC21–SC30） | 性质关系矩阵（执行级与系统级）、`NoExcess` 与来源完整性、三个维度的独立性、`Exact` 与 SD 1.0、合规 MDEV 逆向不成立、内容完整性的补充条件、关闭感知观察的保守性、HO-2/HO-4/HO-6 对齐、`RequestIntegrity` 的内容职责、路线裁决（正式采用 C，SC 支线阶段性闭合） | [`sc-iii-v1.md`](sc-iii-v1.md) |
+| HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计与冻结） | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

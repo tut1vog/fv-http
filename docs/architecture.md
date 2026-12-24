@@ -54,6 +54,7 @@ flowchart TD
     A -->|复用：Allowed、req_unique、qser_roundtrip| HS
     SC["语义对应 SC<br/>SD_pair ⇄ SD 1.0、HS 复用"] -->|已证：sdpair_sd10_incomparable、core_both、sc01_iff、mdev_pair_sd10、common_necessary| H
     HS -->|复用：hs_proto_no（sc07_cover、sc07_transfer）| SC
+    HF["HTTP 协议形式化 HF<br/>AllowedProcessing（RFC 9110 §13–§15）"]
 <!-- END entry architecture-graph -->
 ```
 
@@ -274,6 +275,7 @@ flowchart TD
 | #605 的 `Excess` → SD 1.0（SC-II） | 已证：`SCCount.excess_hobs`、`SCCount.excess_pi` | `theories/SCCount.v` | 读方推广见 SC-III |
 | `SD_pair`、SD 1.0、`NoExcess` 与 `RequestIntegrity`（SC-III） | 已证：PAIR 上 `RequestIntegrity` 等于前两者的合取（`SCInt.ri_sys`）；`NoExcess` 是来源族的最弱成员（`SCChar.noexcess_srcby`）；合规 MDEV 上 SD 1.0 ⇏ `SD_pair`（`SCDev.mdev_reverse_fails`） | `theories/SCChar.v`、`theories/SCDev.v`、`theories/SCInt.v`、`theories/SCCore.v` | MBRW、MTIME 上的 `RequestIntegrity`（SC-O10） |
 | TD 消息读方 ⇄ `ReqFwd.backend`；MH2 的 SD → SD 1.0（SC-III） | 已证：`SCRead.ho2_same`、`SCRead.ho4_same`、`SCRead.mexcess_bv`、`SCRead.sdh2_sd10` | `theories/SCRead.v` | HO-1、HO-3、HO-5；MT1、MTDB、MTDA（SC-O11） |
+| RFC 层的条件、范围、生成函数 ⇄ HF 规范关系（HF-I-A） | 已证：参考算法可靠（`HFProcessing.exec_sound`）；条件裁决双向对应（`HFConditional.prec_should_iff`）；`Conditional`、`CacheMore` 的入口一致（`HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound`） | `theories/HFConditional.v`、`theories/HFProcessing.v` | 方法语义与其余状态码；存储的 206（HF-IV） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
