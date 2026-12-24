@@ -476,7 +476,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 6. [`sd-ii-f-v1.md`](sd-ii-f-v1.md)：SD-II-F 报告。第 0 节是命题 D 与 E 的回答，第 1 节是事件来源，第 3 节是消费与处理，第 4 节是有效授权。定理从 `theories/SFOrigin.v` 的 `hidden_not_origin`、`cons_origin` 读起，再读 `theories/SFAuth.v` 的 `auth_not_gated`。
 7. [`sd-ii-g-v1.md`](sd-ii-g-v1.md)：SD-II-G 报告（第二轮整改稿）。第 6 节是 SD275 的裁决，第 0 节是结论，第 1 节是 `DecPreserve` 与 `AuthOK`，第 3 节是情形 A/B/C 的对照，第 5 节是 HTTP 见证的可达性。定理从 `theories/SGSem.v` 的 `http_pct_kept`、`pinned_auth_violation`、`live_backed` 读起。
 8. [`sd-ii-h-v1.md`](sd-ii-h-v1.md)：SD-II-H 报告（首轮整改稿）。第 6 节是 SD285 的裁决，第 0 节是结论，第 3 节是已有见证在三种授权关系下的对照表。定理从 `theories/SHAuth.v` 的 `backed_three`、`live_deleg`、`renews_coarser` 读起。
-9. [`sd-ii-i-v1.md`](sd-ii-i-v1.md)：SD-II-I 报告（首轮整改稿）。第 6 节是 SD295 的裁决（R6 候选 v0.1），第 0 节是结论，第 3 节是 R6 各项违反的含义，第 4 节登记可复用引理 `SHAuth.h1_live`。定理从 `theories/SIChk.v` 的 `result_without_checks`、`u0_r6c` 读起。
+9. [`sd-ii-i-v1.md`](sd-ii-i-v1.md)：SD-II-I 报告（闭合稿）。第 6 节是 SD295 的裁决（R6 候选 v0.1），第 0 节是结论，第 3 节是 R6 各项违反的含义，第 4 节登记可复用引理 `SHAuth.h1_live`。定理从 `theories/SIChk.v` 的 `result_without_checks`、`u0_r6c` 读起。
+10. [`sd-ii-j-v1.md`](sd-ii-j-v1.md)：SD-II-J 报告（闭合稿）。第 6 节是 SD305 的裁决与 HS 接入，第 0 节是结论（第 6 条是 `sh1_h1` 的适用域），第 1 节是四项候选版本的选择，第 2 节是对象绑定 `Bind` 与 SD298–SD300 的审查，第 3 节是违反的含义，第 6 节是 HS 接入建议。定理从 `theories/SJJoint.v` 的 `split_binding`、`sh1_e2e`、`h1_bind` 读起。
 <!-- END entry guide-paths -->
 
 
