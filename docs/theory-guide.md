@@ -361,6 +361,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 2. [`jd-v1.md`](jd-v1.md)：JD-I 报告。先读第 0 节的结论，再读第 4 至 6 节（层次、解释集合、不足的原因）与第 9 节的决策准则。数据在 `evidence/jd/round-1/`，程序是 `scripts/jd_eval.py`。
 3. [`jd-ii-a-v1.md`](jd-ii-a-v1.md)：JD-II-A 报告。第 0 节是结论与矩阵；接口清单在第 2 节，剩余义务在第 10 节。定理在 `theories/JDDomain.v`、`theories/JDCarrier.v`、`theories/JDProfile.v`、`theories/JDSystem.v`。
 4. [`jd-ii-b-v1.md`](jd-ii-b-v1.md)：JD-II-B 报告。第 0 节是结论，第 10 节是系统级能力矩阵。定理在 `theories/JDLift.v`。
+5. [`jd-c1-eval-v1.md`](jd-c1-eval-v1.md)：TD-Σ-L2-C1 的第一轮独立评价。第 2 节是评价单位与分母，第 5 节说明这一轮能说明什么。
 4. [`jd-c-v1.md`](jd-c-v1.md)：JD-C-I 报告，多个候选理论的比较。第 0 节是结论，第 4 节是比较关系，第 5 节是退化情形，第 6、7 节是三个候选。定理在 `theories/JCOrder.v`、`theories/JCLocal.v`、`theories/JCBound.v`、`theories/JCCompare.v`。
 5. [`jd-c-ii-v1.md`](jd-c-ii-v1.md)：JD-C-II 报告。第 0 节是结论，第 1 节是 T₂ 的适用范围，第 7 节是执行与组合的信息差距。定理在 `theories/JCComp.v` 与 `theories/JCBound.v`。
 6. [`jd-c-iii-v1.md`](jd-c-iii-v1.md)：JD-C-III 报告。第 0 节是结论与消除了哪些假设，第 9 节是解释能力准入矩阵。定理在 `theories/JCReady.v`。
@@ -435,11 +436,20 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 11. [`hs-iv-c1-v1.md`](hs-iv-c1-v1.md)：HS-IV-C1 报告。第 1 节是响应事件与请求身份，第 2 节是临时响应、最终响应与处理完成的区分及条款依据，第 3 节是事件顺序不变量与「答复先于提交」的见证，第 4 节是 §9.3 两支义务与 HS-F34 的对照表（含「已解决一半」说法的撤回），第 5 节是观察映射，第 6、7 节是与 HS-IV-B 的双向对应、观察集合相等与不变量迁移，第 9 节是三个二值结论、规范依据表与剩余义务，第 13 节是 HS-F46–F50 的整改表。定理从 `theories/HSResp.v` 的 `LStep`、`l_resp_ord`、`l_committed_consumed`、`hs_resp_no` 读起。
 12. [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md)：HS-IV-C2 报告，开头有按 HS-F51–F56 与 HS-IV-C2-R 审计修订的说明框。第 1 节是头部阶段标记与 HS-O17a，第 4 节是「放弃未消费字节」这个动作，第 5 节是那条提交侧守卫以及「这是不是把安全条件塞进域定义」的回答，第 8 节是观察的忠实性（已按审计改写），第 9 节是第四个二值结论与见证的逐步说明，第 10 节是规范依据与剩余义务，第 14 节是 HS-F51–F56 的整改表。定理从 `theories/HSKeep.v` 的 `KStep`、`k_boundary`、`hs_keep_no`、`hs_keep_yes` 读起。
 13. [`hs-iv-c2-r-v1.md`](hs-iv-c2-r-v1.md)：HS-IV-C2-R 审计报告。第 0 节是修订后的对外结论，第 1 节是两个域的准确差异，第 2 节是守卫与 RFC 9112 §9.3 的对应审计（含四条撤回），第 3 节是术语与类型，第 4、5 节是 H1 观察映射的前提与忠实性的验收标准，第 6 节是头部标记与完整头部的区分，第 7 节是完整性／归属／消费，第 8 节是两侧可信假设，第 9 节是四种解释的判定与 `MODEL_OBSERVATION_VIOLATION` 的登记，第 10 节是撤回、改名与义务表。定理从 `theories/HSObs.v` 的 `ofoot`、`Contiguous`、`opi_kpi_of_contiguous`、`keep_yes_observation_artifact`、`hs_keep_no_faithful` 读起。
+14. [`hs-iv-c3-a-v1.md`](hs-iv-c3-a-v1.md)：HS-IV-C3-A 报告。第 0 节是三问答复，第 1 节是请求头部完成的定义与它同已有解析器的关系，第 2 节是请求身份与头部的关系（`rel_rfc_head` 是本轮的枢纽），第 3 节是规范生命周期执行域与它的不变量，第 4 节是 Expect／100-continue 与它的字节串见证，第 5 节是正常终止，第 6 节是本域中观察忠实性的证明，第 7 节是 HS-IV-B 的互相嵌入，第 9 节是见证执行与第五个二值结论的覆盖表，第 10 节逐条对照本轮研究约束，第 11 节是未解决问题（含新增 HS-O23、HS-O24），第 12 节是距离最终目标的分解。定理从 `theories/HSHead.v` 的 `HeadFull`、`head_end`、`rel_rfc_head`、`NStep`、`n_contiguous`、`hs_norm_no`、`rreach_to_nreach` 读起。
+15. [`hs-iv-c3-b-v1.md`](hs-iv-c3-b-v1.md)：HS-IV-C3-B 报告。第 0 节是四问答复，第 1 节是 Expect 的发送方**部分**义务与它没覆盖的三处，第 2 节是符合规范的生命周期与「等待不是要求」，第 5 节是报文内部的四个位置，**第 6 节是那条光标性质，以及它的结论为什么只到 H1 观察**，第 7 节是「更强的状态限制继承安全定理」与五行登记表，第 8 节是异常终止与观察盲区，第 10 节是覆盖表，第 13 节把「域的约束有多少来自协议」分成四层。定理从 `theories/HSObl.v` 的 `ExpectSendOk`、`NoGapConsume`、`no_gap_not_sufficient_h1`、`keep_noskip_safe`、`noskip_strictly_stronger`、`hs_obl_no`、`hs_norm_expect_no` 读起。
 10. [`hs-iv-b-v1.md`](hs-iv-b-v1.md)：HS-IV-B 报告。第 1 节是 `Spec.Req`、`Allowed`、`Exec.spec`、`ReqFwd.be_spec` 的准确关系，第 2 节是 soundness 与 completeness 的量化范围与前提，第 3 节是「关系允许的」与「函数选择的」的逐维对照，第 4 节是以协议关系为准入条件的执行语义，第 5 节是「定义没有预设结论」的三条证据，第 6、7 节是与冻结域的对应与关系域上的安全定理，第 8 节是第二个二值结论、HS-O16 的处理与 HS-IV-C 计划。定理从 `theories/HSRel.v` 的 `RelRfc`、`ProtoRel`、`rel_rfc_iff`、`rel_rfc_unique`、`hs_rel_no` 读起。
 
 ### 语义对应 SC
 
 1. [`sc-i-v1.md`](sc-i-v1.md)：SC-I 报告。第 0 节是结论，第 1 节是结果矩阵，第 2 节是共同的观察映射，第 3–6 节逐项对应 L2-1 到 L2-4，第 8 节是观察语义保持审查，第 9 节是 HS 复用，第 10 节是原因归属，第 12 节是路线裁决与三个研究问题的回答。定理从 `theories/SCPair.v` 的 `SD10`、`core_both`、`sdpair_sd10_incomparable` 读起，再读 `theories/SCHS.v` 的 `sc07_cover`、`sc07_nogo` 与 `theories/SCL2.v` 的 `sc01_iff`、`sc07_attribution`。
+2. [`sc-ii-v1.md`](sc-ii-v1.md)：SC-II 报告。第 0 节的表回答「互不蕴含在可构造子域上是否成立」，第 4 节是 SD 1.0 的计数界与 `Excess`，第 5、6 节是 MPAIR、MDEV，第 8 节是关闭约定，第 10 节是共同必要性质，第 11 节是路线重评。定理从 `theories/SCCount.v` 的 `excess_bv`、`common_necessary` 与 `theories/SCSub.v` 的 `tight_pair_sd10`、`mdev_pair_sd10`、`eclose_pair_sd10m` 读起。
+3. [`sc-iii-v1.md`](sc-iii-v1.md)：SC-III 报告。第 2 节是执行级与系统级的关系矩阵，第 3 节是 SD 1.0 在 π 上的终点刻画，第 4 节是来源族，第 7 节是合规 MDEV 的逆向与补充条件，第 9 节是 HO 对齐与实例化条件，第 10 节是分层与路线裁决。定理从 `theories/SCChar.v` 的 `sd10_aligned`、`sd10_srcby` 读起，再读 `theories/SCDev.v` 的 `mdev_pair_iff` 、`theories/SCInt.v` 的 `ri_pair_iff` 与 `theories/SCCore.v` 的 `ri_srcby`、`sdh2_ri`。
+
+### HTTP 协议形式化 HF
+
+1. [`hf-i-a-v1.md`](hf-i-a-v1.md)：HF-I-A 报告。第 0 节是结论，第 2 节说明上下文每个字段的来源，第 3 节列出对 RFC 的解释决定，第 6 节是旧定义的偏差与修正，第 7 节是逐条追溯。定义从 `theories/HFContext.v` 的 `ctx` 读起，再读 `theories/HFConditional.v` 的 `Prec` 与 `theories/HFProcessing.v` 的 `Processing`，最后读 `exec` 与 `exec_recommended`。
+2. [`hf-i-b-v1.md`](hf-i-b-v1.md)：HF-I-B 报告。先读 `theories/HFMethod.v` 的 `app`、`Asked` 与 `Answers`，再读 `theories/HFStatus.v` 的 `Holds` 与 `ErrorOk`，最后读 `theories/HFExchange.v` 的 `Exchange`。
 <!-- END entry guide-paths -->
 
 

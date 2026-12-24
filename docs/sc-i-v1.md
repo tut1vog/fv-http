@@ -2,7 +2,7 @@
 
 SC（Semantic Correspondence）回答三个问题：异构执行语义能否共享同一个安全定义（SC-Q1）；HS 已证明的协议安全性能在多大范围内迁移到 TD（SC-Q2）；SD 1.0 是否足以表达 TD 希望解释的安全性质（SC-Q3）。SC-I 只处理 TD-L2 已有的四项主张（L2-1 到 L2-4，按 #600 整改后的版本 a73a03d）与 HS-IV-A 冻结的协议执行域（#604，1d0bb43，`HSProto.hs_proto_no` 是唯一的 HS 基线）。
 
-Rocq 文件是新增的 `theories/SCPair.v`、`theories/SCL2.v`、`theories/SCHS.v`<!-- sc-count: SCHS SCL2 SCPair = 86 -->，共 86 条定理、引理与推论，全部闭合、不含公理（`scripts/check-sc.sh` 对每条逐一 `Print Assumptions`）。SD 1.0、`HSProto.ProtoExec`、`HSCons.CStep`、TD 的 Profile 与机制等级都没有修改，没有新增历史案例。
+Rocq 文件是新增的 `theories/SCPair.v`、`theories/SCL2.v`、`theories/SCHS.v`，共 86 条定理、引理与推论，全部闭合、不含公理（`scripts/check-sc.sh` 对每条逐一 `Print Assumptions`）。SD 1.0、`HSProto.ProtoExec`、`HSCons.CStep`、TD 的 Profile 与机制等级都没有修改，没有新增历史案例。
 
 **基线。** 分支是 `main` 合并 #604 的头（`claude/hs-iv-a-protocol`，含 #603）。#600 没有合入，所以 `TSL2R`、`TSL2X` 不在基线里：SC 需要的两处——`TSL2R.skip_sd` 的陈述与 `TSL2X.w_get_cl` 的载荷——在 `SCL2` 里按原定义重写（`sc01_both` 的前半、`SCL2.w_get_cl`），#600 合入后可以改为直接引用。#606（HS-IV-B）的 `rel_of_iff`、`rel_rfc_iff`、`proto_rel_same_obs` 本轮没有使用。
 

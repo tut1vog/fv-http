@@ -1,0 +1,1061 @@
+{
+ "schema": "td-sigma-l2-ii-d/1",
+ "note": "TD-L2-II-D（TDL2-41–TDL2-50）：第一份可以冻结的 TD-Σ L2 候选说明。尽量不新增理论：把已有定义分成候选定义与固定见证，写明适用域、证据等级、参数空间与默认值，补上材料不足、证据冲突与多模型适用时的判断原则，并区分开发阶段与冻结评价阶段。不扩大案例集，不接触封存材料，不做泛化评价（冻结后由 JD/EB 做）；HO-1–HO-6 归 SC，不阻塞 TD",
+ "tasks": [
+  {
+   "id": "TDL2-41",
+   "status": "DONE",
+   "text": "完成 F14–F17",
+   "where": "fixes；l2-ii-c 的 decided_by、scope、freeze、IR-7"
+  },
+  {
+   "id": "TDL2-42",
+   "status": "DONE",
+   "text": "整理候选组件模型目录，写明适用域与证据等级",
+   "where": "catalog"
+  },
+  {
+   "id": "TDL2-43",
+   "status": "DONE",
+   "text": "区分进入候选理论的定义与历史案例的固定见证",
+   "where": "catalog 的 status、witnesses"
+  },
+  {
+   "id": "TDL2-44",
+   "status": "DONE",
+   "text": "冻结允许的参数空间，写明默认值的依据",
+   "where": "parameters"
+  },
+  {
+   "id": "TDL2-45",
+   "status": "DONE",
+   "text": "制定材料不足、证据冲突与多个模型适用时的判断原则",
+   "where": "principles、outcomes、missing_kinds"
+  },
+  {
+   "id": "TDL2-46",
+   "status": "DONE",
+   "text": "区分开发阶段与冻结评价阶段的参数调整权限",
+   "where": "permissions"
+  },
+  {
+   "id": "TDL2-47",
+   "status": "DONE",
+   "text": "用冻结规则重新检查四项登记的一致性",
+   "where": "recheck"
+  },
+  {
+   "id": "TDL2-48",
+   "status": "DONE",
+   "text": "重新统计研究者自由度，区分历史假设与独立事实",
+   "where": "freedom"
+  },
+  {
+   "id": "TDL2-49",
+   "status": "DONE",
+   "text": "提交 TD-Σ L2 候选冻结说明草案",
+   "where": "spec"
+  },
+  {
+   "id": "TDL2-50",
+   "status": "DONE",
+   "text": "给出冻结建议与未解决问题，等待交叉评审",
+   "where": "freeze、open_issues、handoff"
+  }
+ ],
+ "fixes": [
+  {
+   "id": "F14",
+   "severity": "HIGH",
+   "status": "DONE",
+   "where": "l2-ii-c decided_by、retrospective、freedom",
+   "text": "decided_by 分为 FACT、HYPOTHESIS、DERIVED、DEFAULT、RESEARCHER、CONSTRAINT。L2-1 IR-2（FA-1b）与 L2-3 IR-2（FA3-1a）改为 HYPOTHESIS，两项写方推出的数量改为 DERIVED；freedom 另计 repeatable 与 independent，由假设确定的参数计入前者、不计入后者。重新统计：20 个选择点，研究者 10，直接事实 0，假设 2，推出 2，默认 6"
+  },
+  {
+   "id": "F15",
+   "severity": "HIGH",
+   "status": "DONE",
+   "where": "l2-ii-c boundary、scope、explanation；检查器",
+   "text": "范围只由边界规则决定。范围内允许已解释、部分解释（登记理由）、未覆盖（登记理由），范围外为 OUT。GENERAL_FORM 不再是范围外的类别：L2-4 P3 改为范围内未覆盖并登记理由，L2-3 P3（重述）登记理由"
+  },
+  {
+   "id": "F16",
+   "severity": "HIGH",
+   "status": "DONE",
+   "where": "l2-ii-c freeze；检查器 freeze_check",
+   "text": "每个条件有角色 REQUIRED 或 ADVISORY（FZ-2 为 ADVISORY）。检查器由角色与状态算出阻塞集合，要求登记的 blocking 与之相等；YES 当且仅当阻塞集合为空；保留 F13 的检查（不能为空、不能缺编号、不能重复）"
+  },
+  {
+   "id": "F17",
+   "severity": "MEDIUM",
+   "status": "DONE",
+   "where": "l2-ii-c IR-7 的 phases、phase；permissions",
+   "text": "IR-7 分为开发阶段与冻结评价阶段：冻结阶段禁止修改模型定义与默认规则；看到目标结果后重新选择参数不计入独立泛化；按预登记规则实例化与预登记的完整对照两阶段都允许。四项登记是开发集，不追溯降级"
+  },
+  {
+   "id": "F18",
+   "severity": "HIGH",
+   "status": "DONE",
+   "where": "parameters 的 basis_kind、finite；pr4_cases；comparison；TSL2D.l22_tprofiles",
+   "text": "PR-4 改为确定的五种情况（PC-1–PC-5），由每个参数登记的依据类别与空间是否有限决定，不再依赖“是否清楚”的判断；PR-2、PR-3、PR-4 比较的是每项主张预登记的观察命题（comparison）。按新规则补上 L2-2 转换 Profile 的完整对照（TSL2D.l22_tprofiles）；在 L2-2 的固定配置上连接字段是转折点（TSL2D.l22_close），它的默认值 CfNone 按最终评审登记为 RULE（IR-6 的建模默认，参考 RFC 9112 的持久连接语义），不是 SPEC；L2-4 的 nginx 读方限值没有依据、空间无限，改为 OPEN"
+  },
+  {
+   "id": "F19",
+   "severity": "MEDIUM",
+   "status": "DONE",
+   "where": "theories/TSL2D.v 的说明；报告第 6 节；入口片段",
+   "text": "TSL2D 的定理证明的是 Excess(R, x, 1) 与 Exact(R, x', 1)：Excess 只说读出的请求多于一条，不说恰好两条。措辞收紧为“两项观察均保持成立”"
+  },
+  {
+   "id": "F20",
+   "severity": "HIGH",
+   "status": "DONE",
+   "where": "evidence/td-sigma/c1/manifest.json；check-td-sigma.py --freeze-c1",
+   "text": "登记 C1 的冻结清单：九个候选定义的源文本散列、参数空间与默认规则、IR-1–IR-7、PR-1–PR-6、评价边界的散列，开发集与独立评价材料的区分，冻结后修改的版本迁移规则。合并提交 SHA 在 #611 合入后由 TDL2-51 登记；清单冻结后任何散列变化都由检查器拒绝，修改只能提出 C2"
+  }
+ ],
+ "evidence_levels": {
+  "CONTRACT": "模型写出的字节经外部合同接到实现代码（v0.6 的 CX-1）",
+  "SPEC": "按 RFC 9112 的规则定义（Exec.spec 与 Profile）",
+  "MODEL": "按文档与公开描述写的有参数模型，没有接到代码",
+  "WITNESS": "为一个历史现象写出的固定对象，不是一般模型"
+ },
+ "roles": {
+  "WRITER": "写方：把输入组装成转发的字节或 qwrite",
+  "READER": "读方：从字节读出请求",
+  "DEVIATION": "读方的偏差家族",
+  "NORMALIZER": "目标规范化",
+  "OBSERVATION": "观察的共同形式",
+  "EXECUTION": "执行函数",
+  "PROPERTY": "安全性质"
+ },
+ "catalog": [
+  {
+   "id": "CM-W1",
+   "ref": "Pair.ngx_fwd",
+   "role": "WRITER",
+   "status": "CANDIDATE",
+   "evidence": "CONTRACT",
+   "domain": "nginx 作为 HTTP/1.1 前端的 proxy_pass 转发：替换 Host、去掉隐藏字段、内容按 Content-Length 重新分帧，或在不缓冲时按块转发",
+   "input": "NgxReq.ngx_req 读出的方法、目标、字段、是否分块与内容",
+   "output": "ReqFwd.qwrite",
+   "params": [
+    "PA-W1a",
+    "PA-W1b",
+    "PA-W1c"
+   ]
+  },
+  {
+   "id": "CM-W2",
+   "ref": "H2Stream.front_progressive",
+   "role": "WRITER",
+   "status": "CANDIDATE",
+   "evidence": "MODEL",
+   "domain": "一般的 HTTP/2 到 HTTP/1.1 逐步转发转换器（不针对具体产品）",
+   "input": "HTTP/2 消息的字段、数据与尾部字段",
+   "output": "字节串与事后发现的不合法标志",
+   "params": [
+    "PA-W2a",
+    "PA-W2b",
+    "PA-W2c",
+    "PA-W2d"
+   ]
+  },
+  {
+   "id": "CM-W3",
+   "ref": "NgxNgx.uri_write",
+   "role": "WRITER",
+   "status": "WITNESS",
+   "evidence": "WITNESS",
+   "domain": "带变量的 proxy_pass 把一条固定的解码路径写进请求行",
+   "input": "无（固定写出）",
+   "output": "ReqFwd.qwrite",
+   "params": []
+  },
+  {
+   "id": "CM-R1",
+   "ref": "CompInst.spec_view_mr",
+   "role": "READER",
+   "status": "CANDIDATE",
+   "evidence": "SPEC",
+   "domain": "按 RFC 9112 解析的服务器或代理的一跳读方",
+   "input": "一条连接上的请求方向字节",
+   "output": "CompStream.mreader 的视图（方法、目标、内容）与关闭标志",
+   "params": [
+    "PA-R1"
+   ]
+  },
+  {
+   "id": "CM-R2",
+   "ref": "BodyDev.be_xspec",
+   "role": "DEVIATION",
+   "status": "CANDIDATE",
+   "evidence": "MODEL",
+   "domain": "在 RFC 读方上，对一部分请求把 Content-Length 当作 0（内容偏差）",
+   "input": "同 CM-R1",
+   "output": "ReqFwd.backend，经 ReqFwd.be_mr 成为 mreader（关闭标志丢掉）",
+   "params": [
+    "PA-R1",
+    "PA-R2"
+   ]
+  },
+  {
+   "id": "CM-R3",
+   "ref": "NgxNgx.ngx_mr",
+   "role": "READER",
+   "status": "CANDIDATE",
+   "evidence": "MODEL",
+   "domain": "nginx 作为上游服务器读请求（NgxReq.ngx_req）",
+   "input": "同 CM-R1",
+   "output": "CompStream.mreader 的视图与关闭标志",
+   "params": [
+    "PA-R3a",
+    "PA-R3b"
+   ]
+  },
+  {
+   "id": "CM-N1",
+   "ref": "NgxUri.ngx_norm",
+   "role": "NORMALIZER",
+   "status": "CANDIDATE",
+   "evidence": "MODEL",
+   "domain": "nginx 对请求目标的解码与规范化",
+   "input": "请求目标",
+   "output": "解码结果",
+   "params": []
+  },
+  {
+   "id": "CM-O1",
+   "ref": "TSL2B.Excess",
+   "role": "OBSERVATION",
+   "status": "CANDIDATE",
+   "evidence": "SPEC",
+   "domain": "四项共同的观察：mstream 读出的请求多于参考数量（Exact 为等于）",
+   "input": "mreader、fuel、字节、参考数量",
+   "output": "命题",
+   "params": [
+    "PA-O1",
+    "PA-O2"
+   ]
+  },
+  {
+   "id": "CM-E1",
+   "ref": "CompStream.mstream",
+   "role": "EXECUTION",
+   "status": "CANDIDATE",
+   "evidence": "SPEC",
+   "domain": "一条连接、一个字节串的反复读",
+   "input": "mreader、fuel、字节",
+   "output": "读出的请求视图列表",
+   "params": [
+    "PA-E1"
+   ]
+  },
+  {
+   "id": "CM-P1",
+   "ref": "Refine.NoSmuggle",
+   "role": "PROPERTY",
+   "status": "CANDIDATE",
+   "evidence": "SPEC",
+   "domain": "写方输出 qwrite 的系统上的前缀性质；与观察的连接是 TSL2B.excess_refutes",
+   "input": "写出的类、后端",
+   "output": "命题",
+   "params": []
+  }
+ ],
+ "catalog_note": "目录只收已有定义，本轮没有新增组件模型。适用域写的是模型能代表什么，不是它在哪个案例里用过；CM-W1 是具体组件（nginx）的模型，CM-W2 是一般模型，二者在冻结规则下的选取方式不同（IR-1）",
+ "witnesses": [
+  {
+   "ref": "TSL2.kw",
+   "claim": "L2-1",
+   "what": "L2-1 的写出（由 CM-W1 在固定输入上算出）"
+  },
+  {
+   "ref": "BodyDev.cl0_all",
+   "claim": "L2-1",
+   "what": "CM-R2 偏差家族里 L2-1 用的取值"
+  },
+  {
+   "ref": "H2Trans.evil_request",
+   "claim": "L2-2",
+   "what": "L2-2 的 HTTP/2 消息"
+  },
+  {
+   "ref": "TSL2X.w_get_cl",
+   "claim": "L2-3",
+   "what": "L2-3 的载荷"
+  },
+  {
+   "ref": "BodyDev.cl0_methods",
+   "claim": "L2-3",
+   "what": "CM-R2 偏差家族里 L2-3 用的取值（[GET]）"
+  },
+  {
+   "ref": "NgxNgx.uri_write",
+   "claim": "L2-4",
+   "what": "L2-4 的手写写出（CM-W3）"
+  }
+ ],
+ "witness_note": "固定见证是历史案例的实例：它们可以在开发集的证明里出现，但不是候选理论的一部分；冻结评价阶段不能把一个新的见证当作组件模型使用（IR-7）",
+ "parameters": [
+  {
+   "id": "PA-W1a",
+   "basis_kind": "DOCUMENTED",
+   "finite": true,
+   "of": "CM-W1",
+   "name": "buffering",
+   "space": "bool",
+   "default": "true",
+   "basis": "nginx 的 proxy_request_buffering 默认开启（Pair.v 的注释）",
+   "rule": "IR-3",
+   "pr4": "PC-1"
+  },
+  {
+   "id": "PA-W1b",
+   "basis_kind": "THEOREM",
+   "finite": false,
+   "of": "CM-W1",
+   "name": "part",
+   "space": "bytes -> list bytes，拼接还原内容",
+   "default": "Pair.one_chunk",
+   "basis": "缓冲开启时不使用（TSL2D.ngx_fwd_part_unused）；不缓冲时没有依据，空间无限（PC-4）",
+   "rule": "IR-3",
+   "theorem": "TSL2D.ngx_fwd_part_unused",
+   "pr4": "PC-2"
+  },
+  {
+   "id": "PA-W1c",
+   "basis_kind": "DOCUMENTED",
+   "finite": false,
+   "of": "CM-W1",
+   "name": "hostv",
+   "space": "合法的 Host 值",
+   "default": "Pair.ph",
+   "basis": "nginx 默认把 Host 设为上游名（$proxy_host），Pair.ph 代表上游名",
+   "rule": "IR-3",
+   "pr4": "PC-1"
+  },
+  {
+   "id": "PA-W2a",
+   "basis_kind": "NONE",
+   "finite": true,
+   "of": "CM-W2",
+   "name": "mprofile",
+   "space": "{H2Msg.p_loose, H2Msg.p_strict}",
+   "default": "H2Msg.p_strict",
+   "basis": "没有先验依据，空间有限：按 PC-3 完整对照；L2-2 的消息上由 TSL2D.l22_tprofiles 覆盖",
+   "rule": "IR-3",
+   "pr4": "PC-3"
+  },
+  {
+   "id": "PA-W2b",
+   "basis_kind": "EVIDENCE",
+   "finite": true,
+   "of": "CM-W2",
+   "name": "cap",
+   "space": "bool",
+   "default": null,
+   "basis": "这是转换器的偏差本身，没有默认值：必须由机制事实或假设给出（IR-2）；材料没有给出时按 PC-3 对照两个取值，结果不同（TSL2B.l22_excess）即 PC-5",
+   "rule": "IR-2",
+   "pr4": "PC-3"
+  },
+  {
+   "id": "PA-W2c",
+   "basis_kind": "NONE",
+   "finite": true,
+   "of": "CM-W2",
+   "name": "tprofile（连接字段以外）",
+   "space": "H2Trans.tprofile 的目标形式、路径、尾部字段、内容分帧、TE 五个字段（72 种）",
+   "default": "H2Trans.t_base",
+   "basis": "没有先验依据，空间有限：按 PC-3 完整对照；L2-2 的消息上由 TSL2D.l22_tprofiles 覆盖",
+   "rule": "IR-3",
+   "theorem": "TSL2D.l22_tprofiles",
+   "pr4": "PC-3"
+  },
+  {
+   "id": "PA-W2d",
+   "basis_kind": "RULE",
+   "finite": true,
+   "of": "CM-W2",
+   "name": "tp_conn",
+   "space": "{CfClose, CfKeepAlive, CfNone}",
+   "default": "CfNone",
+   "basis": "IR-6 预登记的建模默认值，参考 RFC 9112 第 9.3 节的持久连接语义；RFC 也允许发送方选择关闭连接，所以具体转换器加不加 Connection: close 仍是建模选择。在 L2-2 的固定配置上这个字段是转折点（TSL2D.l22_close）；材料写明关闭时取 CfClose",
+   "rule": "IR-6",
+   "pr4": "PC-1"
+  },
+  {
+   "id": "PA-R1",
+   "basis_kind": "SPEC",
+   "finite": true,
+   "of": "CM-R1",
+   "name": "q",
+   "space": "{Spec.strict, Spec.lenient}",
+   "default": "Spec.strict",
+   "basis": "RFC 9112 的符合读方是参照；偏差由 IR-2 的事实或假设给出",
+   "rule": "IR-3",
+   "pr4": "PC-1"
+  },
+  {
+   "id": "PA-R2",
+   "basis_kind": "EVIDENCE",
+   "finite": false,
+   "of": "CM-R2",
+   "name": "d",
+   "space": "BodyDev.BodyDev（任意方法与目标上的谓词）",
+   "default": null,
+   "basis": "没有默认值：偏差必须由机制事实或假设给出（IR-2）；材料没有给出时空间无限，按 PC-4。没有偏差的读方用 CM-R1，不用 CM-R2",
+   "rule": "IR-2",
+   "pr4": "PC-4"
+  },
+  {
+   "id": "PA-R3a",
+   "basis_kind": "NONE",
+   "finite": false,
+   "of": "CM-R3",
+   "name": "lim",
+   "space": "nat",
+   "default": "NgxNgx.lim0",
+   "basis": "模型登记的值（NgxReq.lim0 = 4096），没有文档或定理依据，空间无限：材料没有给出时按 PC-4 为 UNDERDETERMINED",
+   "rule": "IR-3",
+   "pr4": "PC-4"
+  },
+  {
+   "id": "PA-R3b",
+   "basis_kind": "RULE",
+   "finite": false,
+   "of": "CM-R3",
+   "name": "early",
+   "space": "bytes -> bytes -> bool",
+   "default": "NgxNgx.no_early",
+   "basis": "IR-6 的环境默认：没有提前应答",
+   "rule": "IR-6",
+   "pr4": "PC-1"
+  },
+  {
+   "id": "PA-O1",
+   "basis_kind": "RULE",
+   "finite": false,
+   "of": "CM-O1",
+   "name": "n",
+   "space": "nat",
+   "default": null,
+   "basis": "由 IR-5 给出：写方输出 qwrite 时是 length ws（DERIVED）；否则是材料描述的客户端请求条数（DEFAULT，一条客户端消息转发为一条请求）",
+   "rule": "IR-5",
+   "pr4": "PC-1"
+  },
+  {
+   "id": "PA-O2",
+   "basis_kind": "RULE",
+   "finite": false,
+   "of": "CM-O1",
+   "name": "fuel",
+   "space": "nat",
+   "default": "S (length x)",
+   "basis": "每次读至少消耗一个字节，所以足够读完；不是选择点",
+   "rule": "IR-6",
+   "pr4": "PC-1"
+  },
+  {
+   "id": "PA-E1",
+   "basis_kind": "RULE",
+   "finite": false,
+   "of": "CM-E1",
+   "name": "environment",
+   "space": "一条连接、一个字节串",
+   "default": "一条连接、一次读",
+   "basis": "IR-6 的默认；偏离要有事实",
+   "rule": "IR-6",
+   "pr4": "PC-1"
+  }
+ ],
+ "basis_kinds": {
+  "DOCUMENTED": "组件文档写明的默认值",
+  "SPEC": "RFC 9112 的规定（规范本身确定取值）",
+  "RULE": "评价契约在评价之前登记的建模默认（IR-3、IR-5、IR-6）；可以参考规范语义，但取值本身是建模选择",
+  "THEOREM": "已有参数无关性定理，在定理覆盖的范围内",
+  "EVIDENCE": "必须由事实或假设给出（IR-2）；材料没有给出时按 NONE 处理",
+  "NONE": "没有依据"
+ },
+ "pr4_cases": [
+  {
+   "id": "PC-1",
+   "when": "默认值有既有依据（DOCUMENTED、SPEC、RULE）",
+   "action": "取默认值，登记依据",
+   "outcome": "INSTANTIATED",
+   "decided": "DEFAULT"
+  },
+  {
+   "id": "PC-2",
+   "when": "已有参数无关性定理，且实例在定理范围内（THEOREM）",
+   "action": "取默认值，引用定理",
+   "outcome": "INSTANTIATED",
+   "decided": "DERIVED"
+  },
+  {
+   "id": "PC-3",
+   "when": "没有依据（NONE，或材料没有给出的 EVIDENCE），且允许空间有限",
+   "action": "按预登记规则完整对照：取所有这类参数允许取值的全部组合，其他参数取冻结值",
+   "outcome": "INSTANTIATED",
+   "decided": "DERIVED"
+  },
+  {
+   "id": "PC-4",
+   "when": "没有依据，且不能完成规定的对照（空间无限，或对照没有完成）",
+   "action": "不取默认值",
+   "outcome": "UNDERDETERMINED",
+   "missing": "UNRESOLVED_PARAMETER"
+  },
+  {
+   "id": "PC-5",
+   "when": "对照中不同的允许取值给出不同的评价结论",
+   "action": "登记各取值的结论",
+   "outcome": "UNDERDETERMINED",
+   "missing": "SENSITIVE_PARAMETER"
+  }
+ ],
+ "pr4_note": "按顺序取第一种适用的情况；PC-3 的对照结论相同才是 INSTANTIATED，否则是 PC-5。basis_kind 与 finite 在参数登记里给出，所以哪一种情况适用不需要评价者判断",
+ "comparison": {
+  "observation": "每项主张预登记的观察命题：读方 R、fuel、字节 x 与参考数量 n 上的 TSL2B.Excess，以及有对照时对照字节上的 TSL2B.Exact（CM-O1）",
+  "same": "两个实例化“结果一致”，当且仅当每一条预登记的观察命题在两者下都成立或都不成立；只比较这些命题，不比较读出的请求内容或条数",
+  "applies_to": [
+   "PR-2",
+   "PR-3",
+   "PR-4"
+  ]
+ },
+ "outcomes": {
+  "INSTANTIATED": "每个元素都由冻结规则确定",
+  "UNDERDETERMINED": "至少一个元素不能由冻结规则确定：不强行实例化，写明缺哪类证据"
+ },
+ "missing_kinds": {
+  "COMPONENT": "材料没有点名组件，目录里也没有覆盖这一角色的一般模型",
+  "MECHANISM": "结论依赖的偏差没有机制事实或假设",
+  "CONFLICT": "来源之间冲突，且各取值给出不同结果",
+  "MODEL_DISAGREEMENT": "多个适用的模型给出不同结果",
+  "SENSITIVE_PARAMETER": "材料没有给出的参数在允许空间里改变结果（PC-5）",
+  "UNRESOLVED_PARAMETER": "材料没有给出的参数没有依据，且不能完成规定的对照（PC-4）",
+  "NO_CANDIDATE": "需要的组件只有固定见证，没有候选定义"
+ },
+ "principles": [
+  {
+   "id": "PR-1",
+   "case": "INSUFFICIENT",
+   "text": "材料不足以确定一个元素时，结果是 UNDERDETERMINED，并写明缺的证据类别；不用研究者的选择补上。目录里有覆盖这一角色的一般模型（适用域不针对具体产品）时可以用它，并在 E 维度登记为一般模型"
+  },
+  {
+   "id": "PR-2",
+   "case": "CONFLICT",
+   "text": "来源冲突时，每个取值都实例化（预登记的对照）。结果（comparison 的观察命题）相同则 INSTANTIATED 并登记全部来源；结果不同则 UNDERDETERMINED（CONFLICT），写明来源"
+  },
+  {
+   "id": "PR-3",
+   "case": "MULTIPLE_MODELS",
+   "text": "多个候选模型的适用域都覆盖材料时，全部实例化。结果（comparison 的观察命题）一致则 INSTANTIATED 并列出全部模型；不一致则 UNDERDETERMINED（MODEL_DISAGREEMENT）。不选给出目标结果的那个"
+  },
+  {
+   "id": "PR-4",
+   "case": "SILENT_PARAMETER",
+   "text": "材料没有给出的参数按 pr4_cases 的 PC-1–PC-5 处理，由参数登记的依据类别与空间是否有限决定；比较的是 comparison 的观察命题"
+  },
+  {
+   "id": "PR-5",
+   "case": "NO_WRITER",
+   "text": "主张的两跳读同一段客户端字节、没有转发时，写方登记为 NOT_APPLICABLE。这样的主张只能得到 OBSERVATION_ONLY 的 SD 评级：Refine.NoSmuggle 是关于写出的性质"
+  },
+  {
+   "id": "PR-6",
+   "case": "WITNESS_ONLY",
+   "text": "需要的组件只有固定见证时，结果是 UNDERDETERMINED（NO_CANDIDATE）；冻结评价阶段不能为它写新的定义"
+  }
+ ],
+ "sd_limits": {
+  "NOT_APPLICABLE": "OBSERVATION_ONLY"
+ },
+ "permissions": {
+  "actions_from": "l2-ii-c IR-7 phases",
+  "elements": [
+   {
+    "rule": "IR-1",
+    "element": "WRITER",
+    "DEVELOPMENT": "可以选取或新写（新写登记为 MODEL_CHANGE）",
+    "FROZEN": "只能按适用域从目录的候选中选取；不能选取时按 PR-1、PR-3、PR-5、PR-6"
+   },
+   {
+    "rule": "IR-2",
+    "element": "DEVIATION",
+    "DEVELOPMENT": "由事实或假设给出，可以在登记过的家族内量化",
+    "FROZEN": "只由事实或假设给出；按 decided 登记 FACT 或 HYPOTHESIS"
+   },
+   {
+    "rule": "IR-3",
+    "element": "PROFILE",
+    "DEVELOPMENT": "可以偏离默认，须登记",
+    "FROZEN": "取 parameters 的默认值；偏离要有事实或对照定理（PR-4）"
+   },
+   {
+    "rule": "IR-4",
+    "element": "INPUT",
+    "DEVELOPMENT": "由研究者选取，登记为 INPUT 条件",
+    "FROZEN": "由研究者选取，但须在推导之前预登记；看到结果后更换不计入独立泛化"
+   },
+   {
+    "rule": "IR-5",
+    "element": "COUNT",
+    "DEVELOPMENT": "WRITER_GROUNDED 或 REFERENCE",
+    "FROZEN": "写方输出 qwrite 时取 length ws；否则取默认（一条客户端消息一条请求）"
+   },
+   {
+    "rule": "IR-6",
+    "element": "ENVIRONMENT",
+    "DEVELOPMENT": "默认，偏离要有事实",
+    "FROZEN": "默认，偏离要有事实"
+   }
+  ]
+ },
+ "recheck": [
+  {
+   "claim": "L2-1",
+   "outcome": "UNDERDETERMINED",
+   "missing": [
+    "COMPONENT"
+   ],
+   "writer": "OPEN",
+   "sd_limit": null,
+   "elements": {
+    "IR-1": {
+     "decided": "OPEN",
+     "note": "材料只写了前端使用 Content-Length（FA-1a），没有点名组件；CM-W1 是 nginx 的模型，适用域不覆盖未点名的前端，目录里没有一般的 HTTP/1.1 重新分帧写方（PR-1）"
+    },
+    "IR-2": {
+     "decided": "HYPOTHESIS",
+     "note": "FA-1b，结果反推"
+    },
+    "IR-3": {
+     "decided": "DEFAULT",
+     "note": "PC-1：PA-R1 取 strict"
+    },
+    "IR-4": {
+     "decided": "RESEARCHER",
+     "note": "C-PAYLOAD，冻结阶段须预登记"
+    },
+    "IR-5": {
+     "decided": "OPEN",
+     "note": "参考数量由写方得到，写方没有确定"
+    },
+    "IR-6": {
+     "decided": "DEFAULT",
+     "note": "C-CONN"
+    }
+   },
+   "note": "开发集的结论在写方取 CM-W1 的条件下成立（TSL2B.l21_sd）；冻结规则不允许由研究者补上这个条件"
+  },
+  {
+   "claim": "L2-2",
+   "outcome": "INSTANTIATED",
+   "missing": [],
+   "writer": "CM-W2",
+   "sd_limit": null,
+   "elements": {
+    "IR-1": {
+     "decided": "FACT",
+     "note": "FA2-1 写明前端讲 HTTP/2 并降级；目录里覆盖这一角色的只有一般模型 CM-W2（PR-1），在 E 维度登记为一般模型"
+    },
+    "IR-2": {
+     "decided": "HYPOTHESIS",
+     "note": "FA2-2：前端降级时不核对 content-length，即 PA-W2b 的 cap = false；来源注明可能由结果推断。开发集把 IR-2 读成只管读方偏差而登记 NA，冻结规则下 IR-2 覆盖任一组件的偏差"
+    },
+    "IR-3": {
+     "decided": "DERIVED",
+     "note": "PC-3：PA-W2a 与 PA-W2c 没有依据、空间有限，完整对照由 TSL2D.l22_tprofiles 给出（两种消息 Profile、两种读方 Profile、连接字段之外的 72 种转换 Profile，两项观察都成立）；PA-R1 按 PC-1 取 strict；PA-W2d 按 PC-1 取 CfNone（IR-6 预登记的建模默认，参考 RFC 9112 的持久连接语义）"
+    },
+    "IR-4": {
+     "decided": "RESEARCHER",
+     "note": "C2-PAYLOAD，冻结阶段须预登记"
+    },
+    "IR-5": {
+     "decided": "DEFAULT",
+     "note": "写方不输出 qwrite；一条客户端消息转发为一条请求，n = 1"
+    },
+    "IR-6": {
+     "decided": "DEFAULT",
+     "note": "C2-CONN"
+    }
+   },
+   "refs": [
+    "TSL2D.l22_tprofiles",
+    "TSL2D.l22_close",
+    "TSL2B.l22_excess"
+   ]
+  },
+  {
+   "claim": "L2-3",
+   "outcome": "INSTANTIATED",
+   "missing": [],
+   "writer": "NOT_APPLICABLE",
+   "sd_limit": "OBSERVATION_ONLY",
+   "elements": {
+    "IR-1": {
+     "decided": "NA",
+     "note": "两跳读同一段客户端字节（C3-SAME），写方不适用（PR-5）"
+    },
+    "IR-2": {
+     "decided": "HYPOTHESIS",
+     "note": "FA3-1a"
+    },
+    "IR-3": {
+     "decided": "DEFAULT",
+     "note": "PC-1：PA-R1 取 strict"
+    },
+    "IR-4": {
+     "decided": "RESEARCHER",
+     "note": "C3-PAYLOAD，冻结阶段须预登记"
+    },
+    "IR-5": {
+     "decided": "DEFAULT",
+     "note": "没有写方；一条客户端请求，n = 1"
+    },
+    "IR-6": {
+     "decided": "DEFAULT",
+     "note": "C3-SAME"
+    }
+   },
+   "refs": [
+    "TSL2B.l23_excess"
+   ]
+  },
+  {
+   "claim": "L2-4",
+   "outcome": "UNDERDETERMINED",
+   "missing": [
+    "NO_CANDIDATE",
+    "UNRESOLVED_PARAMETER"
+   ],
+   "writer": "OPEN",
+   "sd_limit": null,
+   "elements": {
+    "IR-1": {
+     "decided": "OPEN",
+     "note": "材料点名 nginx，但需要的写方（由配置算出的带变量 proxy_pass 写出）只有固定见证 CM-W3（PR-6）"
+    },
+    "IR-2": {
+     "decided": "NA",
+     "note": "上游没有偏差"
+    },
+    "IR-3": {
+     "decided": "OPEN",
+     "note": "上游是 CM-R3，不用 Profile；PA-R3b 按 PC-1 取默认，PA-R3a（lim）没有依据、空间无限，按 PC-4 不能确定"
+    },
+    "IR-4": {
+     "decided": "RESEARCHER",
+     "note": "C4-PAYLOAD，冻结阶段须预登记"
+    },
+    "IR-5": {
+     "decided": "OPEN",
+     "note": "参考数量由写方得到，写方没有候选定义"
+    },
+    "IR-6": {
+     "decided": "DEFAULT",
+     "note": "rd1 一次读"
+    }
+   },
+   "note": "开发集的结论（TSL2B.l24_excess、TSL2B.l24_shape）不变；冻结评价阶段遇到同类材料会得到 UNDERDETERMINED，直到目录里有由配置算出写出的候选"
+  }
+ ],
+ "recheck_note": "按冻结规则，四项中两项可以实例化（L2-2、L2-3），两项是 UNDERDETERMINED（L2-1 缺组件，L2-4 只有见证，读方限值也没有依据）。这是规则一致适用的结果，不是对开发集的降级：开发集的定理与评级不变（F17）。规则本身不需要修改；发现一处开发集的登记不一致（L2-2 的 IR-2）",
+ "freedom": [
+  {
+   "claim": "L2-1",
+   "development": {
+    "choices": 6,
+    "by_fact": 0,
+    "by_hypothesis": 1,
+    "by_derived": 1,
+    "by_default": 2,
+    "by_researcher": 2,
+    "repeatable": 4,
+    "independent": 3
+   },
+   "frozen": {
+    "choices": 4,
+    "by_fact": 0,
+    "by_hypothesis": 1,
+    "by_derived": 0,
+    "by_default": 2,
+    "by_researcher": 1,
+    "repeatable": 3,
+    "independent": 2,
+    "open": 2
+   }
+  },
+  {
+   "claim": "L2-2",
+   "development": {
+    "choices": 5,
+    "by_fact": 0,
+    "by_hypothesis": 0,
+    "by_derived": 0,
+    "by_default": 1,
+    "by_researcher": 4,
+    "repeatable": 1,
+    "independent": 1
+   },
+   "frozen": {
+    "choices": 6,
+    "by_fact": 1,
+    "by_hypothesis": 1,
+    "by_derived": 1,
+    "by_default": 2,
+    "by_researcher": 1,
+    "repeatable": 5,
+    "independent": 4,
+    "open": 0
+   }
+  },
+  {
+   "claim": "L2-3",
+   "development": {
+    "choices": 5,
+    "by_fact": 0,
+    "by_hypothesis": 1,
+    "by_derived": 0,
+    "by_default": 2,
+    "by_researcher": 2,
+    "repeatable": 3,
+    "independent": 2
+   },
+   "frozen": {
+    "choices": 5,
+    "by_fact": 0,
+    "by_hypothesis": 1,
+    "by_derived": 0,
+    "by_default": 3,
+    "by_researcher": 1,
+    "repeatable": 4,
+    "independent": 3,
+    "open": 0
+   }
+  },
+  {
+   "claim": "L2-4",
+   "development": {
+    "choices": 4,
+    "by_fact": 0,
+    "by_hypothesis": 0,
+    "by_derived": 1,
+    "by_default": 1,
+    "by_researcher": 2,
+    "repeatable": 2,
+    "independent": 2
+   },
+   "frozen": {
+    "choices": 2,
+    "by_fact": 0,
+    "by_hypothesis": 0,
+    "by_derived": 0,
+    "by_default": 1,
+    "by_researcher": 1,
+    "repeatable": 1,
+    "independent": 1,
+    "open": 3
+   }
+  }
+ ],
+ "freedom_note": "development 取自 l2-ii-c 的 freedom（F14 之后）；frozen 由 recheck 计算，OPEN 是冻结规则不能确定的元素，不计为选择点。研究者的选择在冻结阶段只剩 IR-4 的载荷，并须预登记",
+ "freedom_summary": "开发集 20 个选择点，研究者 10，直接事实 0，假设 2，推出 2，默认 6；冻结规则下 17 个选择点，研究者 4，直接事实 1，假设 3，推出 1，默认 8，另有 5 个元素不能确定。由假设确定的 3 个可以重复，但不独立于来源",
+ "spec": {
+  "name": "TD-Σ-L2-C1",
+  "status": "DRAFT",
+  "scope": "l2-ii-c boundary：请求方向，一条连接",
+  "components": [
+   "CM-W1",
+   "CM-W2",
+   "CM-R1",
+   "CM-R2",
+   "CM-R3",
+   "CM-N1",
+   "CM-O1",
+   "CM-E1",
+   "CM-P1"
+  ],
+  "parameters": [
+   "PA-W1a",
+   "PA-W1b",
+   "PA-W1c",
+   "PA-W2a",
+   "PA-W2b",
+   "PA-W2c",
+   "PA-W2d",
+   "PA-R1",
+   "PA-R2",
+   "PA-R3a",
+   "PA-R3b",
+   "PA-O1",
+   "PA-O2",
+   "PA-E1"
+  ],
+  "rules": [
+   "IR-1",
+   "IR-2",
+   "IR-3",
+   "IR-4",
+   "IR-5",
+   "IR-6",
+   "IR-7"
+  ],
+  "principles": [
+   "PR-1",
+   "PR-2",
+   "PR-3",
+   "PR-4",
+   "PR-5",
+   "PR-6"
+  ],
+  "outcomes": [
+   "INSTANTIATED",
+   "UNDERDETERMINED"
+  ],
+  "observation": "TSL2B.Excess 与 TSL2B.Exact，在 CompStream.mstream 上",
+  "sd_step": "TSL2B.excess_refutes（只对写方输出 qwrite 的系统）",
+  "phase": "冻结后进入 FROZEN：IR-7 的冻结列生效",
+  "excluded": [
+   "固定见证（witnesses）",
+   "TD-L2-III",
+   "统一底层执行语义",
+   "完整实现精化",
+   "全部模型的 SD 对应",
+   "L3"
+  ],
+  "limits": [
+   "写方目录只有一个具体组件模型（CM-W1）与一个一般模型（CM-W2）：未点名的 HTTP/1.1 前端与由配置算出的 nginx 写出都会得到 UNDERDETERMINED",
+   "证据等级多为 MODEL；只有 CM-W1 有 CONTRACT",
+   "载荷仍由研究者选取，靠预登记约束",
+   "Excess 到 SD 的一步只对 qwrite 写方成立（FZ-2，交给 SC）"
+  ]
+ },
+ "freeze": {
+  "question": "TD-Σ-L2-C1 是否可以作为有限但定义清楚的候选冻结",
+  "answer": "YES",
+  "roles": {
+   "REQUIRED": "未满足时阻塞冻结",
+   "ADVISORY": "建议满足，未满足不阻塞"
+  },
+  "criteria": [
+   {
+    "id": "FZ-1",
+    "role": "REQUIRED",
+    "text": "观察层有共同的定理形式",
+    "status": "MET",
+    "refs": [
+     "TSL2B.Excess",
+     "TSL2B.l21_excess",
+     "TSL2B.l22_excess",
+     "TSL2B.l23_excess",
+     "TSL2B.l24_excess"
+    ]
+   },
+   {
+    "id": "FZ-2",
+    "role": "ADVISORY",
+    "text": "从观察到 SD 的一步有共同的结论",
+    "status": "PARTIAL",
+    "refs": [
+     "TSL2B.excess_refutes"
+    ],
+    "note": "只对 qwrite 写方成立；推广归 SC（HO-6），不阻塞"
+   },
+   {
+    "id": "FZ-3",
+    "role": "REQUIRED",
+    "text": "写方模型的定义、适用域、输入输出语义、证据等级与允许参数空间都已写明，并且能在冻结规则下选取写方而不改变候选定义；没有写方的研究登记 NOT_APPLICABLE 并限制 SD 评级",
+    "status": "MET",
+    "refs": [
+     "Pair.ngx_fwd",
+     "H2Stream.front_progressive"
+    ],
+    "note": "catalog 与 parameters；recheck 的四项都按 IR-1 得到候选、NOT_APPLICABLE 或 UNDERDETERMINED，没有一项需要改定义"
+   },
+   {
+    "id": "FZ-4",
+    "role": "REQUIRED",
+    "text": "实例化规则已写出，在四项上一致适用，并能在材料不足、冲突与多模型时给出确定的结果",
+    "status": "MET",
+    "refs": [
+     "TSL2D.l22_tprofiles"
+    ],
+    "note": "IR-1–IR-7 与 PR-1–PR-6；PR-4 按 PC-1–PC-5 确定（F18）；recheck 没有修改规则，研究者的选择只剩预登记的载荷"
+   },
+   {
+    "id": "FZ-5",
+    "role": "REQUIRED",
+    "text": "解释责任的边界已明确，并与结果分开（F15）",
+    "status": "MET",
+    "refs": [],
+    "note": "l2-ii-c boundary 与 scope"
+   }
+  ],
+  "blocking": [],
+  "blocking_rule": "blocking 等于角色为 REQUIRED 且状态不是 MET 的条件，按编号排列；answer 为 YES 当且仅当 blocking 为空",
+  "recommendation": "建议在交叉评审后把 TD-Σ-L2-C1 作为有限候选冻结：冻结的是目录、参数空间、规则与原则，不是四项的结论。冻结后的泛化评价由 JD/EB 做；评价应把 UNDERDETERMINED 当作一个结果计入，不当作失败或排除",
+  "why": "FZ-3 按新定义满足：写方的选取由适用域与原则确定，不能选取时给出 UNDERDETERMINED，不需要研究者补选。FZ-4 满足：规则在四项上一致适用，研究者自由度从 10 降到 4，剩下的都是预登记的载荷。限制写在 spec 的 limits 与 open_issues"
+ },
+ "open_issues": [
+  {
+   "id": "OI-1",
+   "text": "目录没有一般的 HTTP/1.1 重新分帧写方：材料不点名前端时（如 L2-1）只能 UNDERDETERMINED。加入它是新理论，留到冻结之后的修订",
+   "blocking": false
+  },
+  {
+   "id": "OI-2",
+   "text": "nginx 带变量 proxy_pass 的写出只有固定见证（CM-W3），没有由配置算出写出的定义",
+   "blocking": false
+  },
+  {
+   "id": "OI-3",
+   "text": "载荷（IR-4）仍由研究者选取：冻结阶段靠预登记约束，检查器不能核对登记的时间",
+   "blocking": false
+  },
+  {
+   "id": "OI-4",
+   "text": "三项偏差都由来源中的机制假设确定（HYPOTHESIS）：可以重复，但不独立于证据；E 维度的评级不会因冻结而提高",
+   "blocking": false
+  },
+  {
+   "id": "OI-5",
+   "text": "Excess 到 SD 的一步只对 qwrite 写方成立；H2Stream 的输出接到 qwrite 归 SC（HO-5、HO-6）",
+   "blocking": false
+  },
+  {
+   "id": "OI-6",
+   "text": "证据等级多为 MODEL：模型与真实组件的对应只有 CM-W1 有外部合同",
+   "blocking": false
+  },
+  {
+   "id": "OI-7",
+   "text": "nginx 读方的限值 lim 没有文档或定理依据（PC-4）：用到 CM-R3 而材料不给出限值时都是 UNDERDETERMINED；补一条限值无关性定理是冻结之后的修订",
+   "blocking": false
+  }
+ ],
+ "handoff": {
+  "SC": [
+   "HO-1",
+   "HO-2",
+   "HO-3",
+   "HO-4",
+   "HO-5",
+   "HO-6"
+  ],
+  "SC_note": "语义对应问题归 SC，不阻塞 TD 冻结",
+  "JD_EB": "冻结后的独立泛化评价；按 IR-7 的冻结列，看到结果后重新选择的参数不计入"
+ },
+ "deferred": [
+  "TD-L2-III",
+  "扩大历史案例集",
+  "统一底层执行语义",
+  "完整实现精化",
+  "全部模型的 SD 对应",
+  "新的复杂度评价框架",
+  "L3",
+  "泛化评价（JD/EB，冻结后）"
+ ]
+}

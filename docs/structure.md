@@ -163,6 +163,14 @@
 | `theories/Range.v` | Range 请求：解析 ranges-specifier（单位不区分大小写，数字不设上限），`range_decision` 给出 200/206/416，`partial_ranges_in_bounds`、`unsatisfiable_iff`、`partial_order`（按请求顺序返回）、`partial_body_exact`（每段恰是表示的对应字节），Content-Range 的生成与解析及其往返定理 |
 | `theories/Cache.v` | HTTP 缓存（RFC 9111）：Cache-Control 解析（未知指令忽略 `unknown_directive_ignored`）、新鲜度寿命（s-maxage > max-age > Expires > 启发式）、`current_age`、`may_store`（no-store、private、Authorization、206 需 Range 支持）、`reuse` 给出 服务/验证/转发/504（no-cache、must-revalidate、Vary、max-stale、无时钟、不安全方法直写）、Age 字段生成、304 字段更新、不安全方法的失效 |
 | `theories/CacheMore.v` | 缓存（续）：多份存储响应按 Date 选最新（`select_most_recent`）、验证请求带上 ETag/Last-Modified、缓存内只求值 If-None-Match/If-Modified-Since（缺 Last-Modified 用 Date）、转发 If-None-Match 时不加部分响应的标签、304 只更新验证器匹配的存储响应、HEAD 更新或失效、不完整响应只回答完全覆盖的范围（`from_piece_exact`）、指令的发送语法、代理透传 Cache-Control |
+| `theories/HFContext.v` | HF02：请求处理上下文 `ctx`（角色、所选表示、基础响应、Range 支持等）、良构条件 `wf`、方法分类 `selects`，以及源服务器与缓存两种推出的上下文 `origin_ctx`、`cache_ctx`（[`hf-i-a-v1.md`](hf-i-a-v1.md)） |
+| `theories/HFConditional.v` | HF03–HF05：准入 `Admit`、各条件的命题、§13.2.2 的关系 `Prec`；与 `Conditional.eval_pre` 的双向对应 `prec_should_iff`、`prec_must_char`、`prec_lax_char`；各公开入口与关系一致 `eval_pre_sound`、`cache_entries_sound` |
+| `theories/HFProcessing.v` | HF06–HF09：Range 读法 `Reading`、响应内容 `Gen206`/`Gen304`/`Gen416`、规范关系 `Processing`（SHOULD、MUST 与宽松读法）、参考算法 `exec` 及其可靠性、各响应的适用条件 |
+| `theories/HFRegress.v` | HF-F02：旧定义四处偏差的旧读法、见证，以及修正后的入口在同一请求上正确 `hf_d1`–`hf_d4`；旧读法只作历史与回归用 |
+| `theories/HFStatus.v` | HF16–HF19：状态码的类与未知状态码的解释 `interpret`、分帧约束 `Framed`、临时响应 `InterimOk`、连接模式 `mode_after`、重定向 `RedirectOk`/`Follows`、错误状态的适用情形 `Holds` 与义务 `ErrorOk`（[`hf-i-b-v1.md`](hf-i-b-v1.md)） |
+| `theories/HFMethod.v` | HF12–HF15：抽象应用 `app`、请求所要求的变化 `Asked`、`Safe` 与 `Idempotent`、各方法的回答 `Answers`、含副作用的方法语义 `MethodSem`、非空性 `effect_nonempty` |
+| `theories/HFExchange.v` | HF20：由方法语义构造 HF-I-A 的上下文 `method_ctx`，合并后的关系 `Exchange`，条件保护状态 `if_match_protects` |
+| `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |
 | `theories/HapCacheUse.v` | HAProxy 3.5.0 何时用存下的响应：请求侧不查缓存的条件、键、过期、`process-vary on` 的二级键（Accept-Encoding 位图、Referer、Origin）；`hap_use_sound`、`hap_store_pv_sound`；偏差：按可接受编码而非字段值匹配 Accept-Encoding（`hap_vary_dev_ae`）、only-if-cached 未命中时转发 |
@@ -438,6 +446,13 @@
 | `theories/LRComp.v` | LR51–LR59：互补性与语义整合。状态 `status_spec`；增益 `gain_iff`、`gain_or_top`、`sides_complete`、`contract_probe`；冗余 `redundant_iff`、`remove_ask`、`prune`、`http_redundancy`；解释 `levels`、`pairwise_not_all`、`http_interface`；抽象 `switch_iff`、`nerode_stages`、`partial_coarsest`；D1 的比较 `d1_no_gain`、`d1_gain`、`d1_one_number`、`three_abilities`、`no_coarsest_four`、`coarsest_enabled`；TD-α 到执行 `guar_exec`；见 `docs/lr-v6.md` |
 | `theories/LRExpl.v` | LR61–LR69：保持解释能力的抽象。`some_abduction`、`every_abduction`；`same_explanations`、`some_exact`、`every_exact`、`fake_strong`；`levels_free`；事实依据 `why_iff`；词汇 `forget_exact`、`forget_late`、`insep_iff`；`drop_iff`、`drop_safe`、`compress`、`core_with_local`；D1 上的 `http_joint_explains`、`http_late_fact`；见 `docs/lr-v7.md` |
 | `theories/LRSigma.v` | LR-IV-A 的应用：TD-Σ v0.1 的成员。已有见证在成员内的实例 `brw_pair`、`time_pair`、`h2_pair`、`dev_pair`；必要的参数 `forgets_loses`；`mpair_is_mdev`、`sd_outside`、`constant_members`；只读 `TSCand`；见 `docs/lr-v8.md` |
+| `theories/SCPair.v`、`theories/SCHS.v`、`theories/SCL2.v` | SC-I：`SD_pair` 与 SD 1.0、HS 冻结协议域、四项 TD-L2 主张的对应；见 `docs/sc-i-v1.md` |
+| `theories/SCCount.v`、`theories/SCSub.v` | SC-II：计数界与 `NoExcess`，可构造子域与关闭感知观察；见 `docs/sc-ii-v1.md` |
+| `theories/SCChar.v` | SC21–SC24：SD 1.0 在 π 上的终点刻画 `sd10_aligned`、来源族 `SrcBy`、`three_dims`、`Exact`；见 `docs/sc-iii-v1.md` |
+| `theories/SCDev.v` | SC25、SC26：合规 MDEV 逆向不成立 `mdev_reverse_fails`、补充条件 `sd10_content`、等价刻画 `mdev_pair_iff` |
+| `theories/SCRead.v` | SC27、SC28：任意消息读方上的关闭感知观察与计数界，HO-2、HO-4，MH2、MBRW、MTIME、MSD 的实例 |
+| `theories/SCInt.v` | SC29：`RequestIntegrity`、`CommitSemIntegrity` 在 PAIR 执行上的分解 `ri_pair_iff` |
+| `theories/SCCore.v` | SC22、SC29、SC30：`RequestIntegrity` 推出单射来源与计数界 `ri_srcby`，任意读方上的分解 `rim_iff`，MH2 实例 `sdh2_ri` |
 | `theories/TDAlphaMulti.v` | TD51–TD59：固定语言族 `L_alpha` 上的 TD-α。统一保证 `GuarF`、`guarF_sound`；证据转换 `conv_states`；联合判定 `decideF`、`decideF_one`、`decideF_stable`；矩形 `guarF_rect`、`guarF_mono`、`guarF_redundant`、`alpha_irredundant`、`alpha_not_rect`、`finite_langs_incomplete`；命题 C `guarF_dec_wlem`；分层 `sys_inhabited`、`refuser_degenerate`；接口 `tri`、`iface_consistent`、`same_record`、`parted_record` |
 | `theories/TDAlphaEntry.v` | TD-F30–F35、TD71–TD73：TD-α v1.0 的判定入口（读方合同 `ReadsAllR`）。证据良构 `WellFormed`、`wf_no_conflict`、`derive_only_unknown`、`decideAlpha_iff_wf`、`migrate`；证据 `AlphaEvidence`，推导 `d_gen_r`、`d_rfc_w`，判定 `decideAlpha`、报告 `reportAlpha`；`decideAlpha_guar`、`decideAlpha_iff`、`decideAlpha_stable`、`decideAlpha_final`、`derived_needed`、`one_refuted`；TD-F40 的评价资格入口 `submitAlpha`、`consistent_iff`、`submit_eligible`、`submit_ineligible`、`conflict_writers`、`conflict_readers` |
 | `theories/TDAlphaReach.v` | TD61–TD67：可达历史 `Visits`、合同 `HReadsR`、`ReachOn`；`reach_exact`、`reach_on_exact`、`reach_strict`、`reach_env_reuse`、`reach_writer`、`reach_exec`；结局恢复 `finished_record`、`stop_position`；归责 `blame_reader_reach`、`blame_writer_reach`；`t1_same`；`NoRefusalOrDivergence`、`CompleteRead`、`through_not_complete`；TD71–TD72：v1.0 的合同 `ReadsAllR`、保证 `GuarR`，`guarR_sound`、`readsAll_R`、`readsR_mono`、`alpha_irredundant_R`、`alpha_incomplete_R`、`guarR_dec_wlem` |
@@ -790,7 +805,8 @@
 | `scripts/build.sh` | 编译全部证明与抽取：按机器内存限制 nginx 桥接的并行数，`pr-check.py` 与 CI 用它 |
 | `scripts/land.py`、`scripts/test_land.py` | 合入 main 的候选提交：依次合并各 PR 并生成入口文档，由 `.github/workflows/land.yml` 检查后推成 main（[`ci.md`](ci.md) 第 11 节） |
 | `scripts/check-base.sh` | `.github/workflows/checks.yml` 的各项检查与哪个提交比较 |
-| `scripts/pr-check.py`、`scripts/test_pr_check.py` | 全部检查，按组：GitHub 在 PR 上、合入前和每日运行，也可在本地跑（[`ci.md`](ci.md) 第 11 节） |
+| `scripts/verified-base.py`、`scripts/test_verified_base.py` | 增量检查的基准：main 上最近一个通过全部检查的提交（[`ci.md`](ci.md) 第 8 节） |
+| `scripts/pr-check.py`、`scripts/test_pr_check.py` | 全部检查，按组：GitHub 在 PR 上、合入前和手动全量运行中跑，也可在本地跑（[`ci.md`](ci.md) 第 11 节） |
 | `evidence/ev/` | EV 的数据：来源 `sources.json`、事实基准 `facts.json`、对照 `controls.json`、被评价主张 `claims.json`、评价结果 `results.json`（按轮次，含四维独立性）、冻结哈希 `freeze.json`；EV-II 增加事实 `facts-2.json`、被引用定理范围 `theorems.json`、修复保证 `remediation.json`；EV-III 增加外部知识基准 `facts-3.json` 与贡献登记 `contributions.json`；EV-IV 增加先例源码事实 `facts-4.json` 与实现保证 `implementation.json`；EV-V 增加工程组事实 `facts-5.json`、对照 `comparison.json`、实现保证 v5 记录 `implementation-2.json` 与证明项依赖 `term-deps.json`；EV-VI 增加陈述核对 `statements-6.json`、分维对照 `comparison-2.json`，以及最终评价 `final-6.json`（范围、复核、否定分类、效度、可复现、对外主张、闭合） |
 | `evidence/eval/`、`scripts/check-eval.py`、`scripts/test_check_eval.py` | EVAL 的数据与检查：评分规则与 Schema（v1 `rubric.json`、`schema.json`，v2 `rubric-2.json`、`schema-2.json`，v3 `rubric-3.json`、`schema-3.json`，v4 `rubric-4.json`、`schema-4.json`，都冻结）、被评价对象的基线 `baseline.json`、冻结清单 `freeze.json`（文件散列、协议与基准版本的合并提交）；检查冻结项锚定到历史提交且不得原地更新、协议先于基准、事实不含 fv-http 用语、外部判断五维各有事实依据、评价轮次（`round-<n>/`：评价对象、定理审计、对应、评分范围；v4 起主张级对应、严格蕴含规则 S1–S8、证据强度、独立维度与表示、嵌入定理登记）自洽、分母与可靠性由脚本计算、定理陈述散列；`make check-eval`，CI 的 asset-registry 任务以 `--require-history --base` 运行 |
 | `scripts/check-indep.py` | 独立实现 `IndepParser.indep` 的证明项依赖审计（BK04，CI audit 作业） |
@@ -843,6 +859,8 @@
 | `scripts/eb_protocol.py`、`scripts/test_eb_protocol.py` | EB-II-B 的检查与统计（`--write` 重写结果，`package` 导出盲化材料包，`mapping` 供保管者使用，`agreement` 比较两份编码）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
 | `docs/jd-eb-decisions-v1.md` | EB 交给 JD 的五项问题（CF-02、CF-03、RV-2、RV-3、RV-5，OQ-10 至 OQ-14）：登记、可选裁决与影响，以及研究负责人 2026-12-23 的裁决（第 0 节：ET-VERDICT 与 ET-EXPLAIN，四类解释证据，同源证据，中途放弃与未取走，条件解释）；覆盖率阈值 OQ-01 的等待条件 |
+| `docs/jd-c1-eval-v1.md`、`evidence/jd/c1-eval/` | TD-Σ-L2-C1 第一轮独立评价（TDL2-54 至 TDL2-58）的报告与登记：预登记 `preregistration.json`；抽样之后补充样本、单位与结果 |
+| `scripts/jd_c1.py`、`scripts/test_jd_c1.py` | 上述评价的抽样框、抽样、登记检查与统计（`make check-jd`）及其测试 |
 | `docs/jd-ii-b-v1.md` | JD-II-B 报告（JD21–JD30）：系统级研究对象、层次、最弱条件、近似方向、有限与有效有限、判定的逻辑边界、映射回 T₀、系统级能力矩阵 |
 | `evidence/jd/round-3/system.json` | JD-II-B 的登记：层次、关系、系统级矩阵、T₀ 映射与剩余义务 RS-01 至 RS-04；`scripts/check-jd.py` 核对 |
 | `evidence/jd/round-2/sufficiency.json` | JD-II-A 的登记：研究域、目标、接口、矩阵（五个取值）与剩余义务 RO-01 至 RO-07；`scripts/check-jd.py` 核对 |

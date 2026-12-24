@@ -3,7 +3,7 @@ description: >-
   Record this run's passing VST builds of one implementation in its ledger and
   save the ledger (docs/ci.md).  Use it as the last step of the
   implementation's verdict job, without an `if`: it then runs only when the
-  verdict and every audit before it passed.  Runs on main (pushes, scheduled
+  verdict and every audit before it passed.  Runs on main (pushes
   and manual runs) extend the trusted ledger; anything else records nothing.
 inputs:
   impl:

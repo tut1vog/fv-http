@@ -23,7 +23,7 @@ A missing .vo makes the fingerprint uncertain: the audit runs.
 The ledger (LEDGER/<audit>/<fingerprint>/{meta.json,output.txt}) is written
 after the audit exited 0.  scripts/pr-check.py keeps one per machine, and
 uses `manifest` to tell whether an input changed since origin/main.  CI has
-none: the daily, manual and release runs always run the audits.
+none: the manual and release runs always run the audits.
 
 usage:
   audit-cache.py name CHECK                 the audit a CI matrix entry runs, or ''

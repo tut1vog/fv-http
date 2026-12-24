@@ -115,7 +115,7 @@ CI 在全新的 GitHub Actions 机器上检出本仓库并完成构建，环境�
 - 修改 HTTP 理论：`dune build` 只编译核心理论、协议层模型、nginx 纯模型与桥接，不重编任何 VST 证明。
 - 单个实现的代码层证明：`make -C implementations/nginx U=<单元>`、`make -C implementations/haproxy`、`make -C implementations/curl`，各用自己的工具链。
 - 全量：上面各项之和。CI 中 `build` 与三个实现的 VST 任务并行；VST 部分按目标增量构建，nginx 每个单元一个任务（`docs/ci.md`）。
-- 复用：每个单元有一个输入指纹（`scripts/vst/vstplan.py`：该单元在 `units.tsv` 中的全部行、它编译的每个文件的实际内容、工具链、构建与审计脚本）。CI 只构建指纹不在可信账本中的单元；账本只由 main 上全部构建与审计通过的运行写入。PR 只构建它改到的单元。每日定时、手动触发和发布时全部单元从头构建。
+- 复用：每个单元有一个输入指纹（`scripts/vst/vstplan.py`：该单元在 `units.tsv` 中的全部行、它编译的每个文件的实际内容、工具链、构建与审计脚本）。CI 只构建指纹不在可信账本中的单元；账本只由 main 上全部构建与审计通过的运行写入。PR 只构建它改到的单元。手动触发和发布时全部单元从头构建。
 - 合并规则：改 nginx 证明的 PR，CI 的 `nginx-vst` 会构建并审计它改到的单元，通过后即可合并。
 
 ## 7. 维护与后续
