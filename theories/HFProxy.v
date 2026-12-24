@@ -17,7 +17,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Response H1Ser RSer Proxy LastHop Conditional Range Cache Origin Server ClientReq
-  HFContext HFConditional HFProcessing HFStatus HFMethod.
+  HFContext HFConditional HFProcessing HFStatus HFMethod HFResource HFVia.
 Import ListNotations.
 
 (** ** The proxy, as its owner configures it *)
@@ -79,9 +79,6 @@ Definition HopAuth (px : proxy) (fs fs' : list field) (n : bytes) : Prop :=
 
 (** ** Via (§7.6.3) *)
 
-(** received-protocol of a member: what precedes the first space. *)
-Definition via_proto (e : bytes) : bytes := match split_first SP e with Some (p, _) => p | None => e end.
-
 (** A proxy may edit a member (drop a comment, hide a host behind a
     pseudonym) and combine neighbours with the same protocol; it SHOULD
     NOT unless they are of one organization and under pseudonyms. *)
@@ -91,11 +88,12 @@ Inductive ViaEdit (lv : level) (org : bytes -> bytes -> bool) : list bytes -> li
 | VE_combine a b c l1 l2 l' : via_proto a = via_proto b -> via_proto c = via_proto a -> (lv = Should -> org a b = true) ->
     ViaEdit lv org (l1 ++ c :: l2) l' -> ViaEdit lv org (l1 ++ a :: b :: l2) l'.
 
+(** The version it received; the name of the protocol is left out for HTTP. *)
+Definition via_version (v : nat * nat) : bytes := [digit_byte (fst v); x2e; digit_byte (snd v)].
+Definition ver_ok (v : nat * nat) : bool := (fst v <=? 9) && (snd v <=? 9).
 Definition ViaOk (lv : level) (v : nat * nat) (px : proxy) (fs fs' : list field) : Prop :=
-  exists old, ViaEdit lv (px_org px) (if mem s_via_n (conn_options fs) then [] else list_elems (field_values s_via_n fs)) old /\
-    exists own, list_elems (field_values s_via_n fs') = old ++ [own] /\
-      (own = via_value v (px_name px) \/ exists comment, own = via_value v (px_name px) ++ SP :: comment).
-
+  exists old, ViaEdit lv (px_org px) (if mem s_via_n (conn_options fs) then [] else via_elems (field_values s_via_n fs)) old /\
+    exists own, via_elems (field_values s_via_n fs') = old ++ [own] /\ exists c, ViaMember (via_version v) (px_name px) c own.
 Lemma via_edit_obeys a b org l l' : obeys a b -> ViaEdit a org l l' -> ViaEdit b org l l'.
 Proof. intros O. destruct (obeys_facts a b O) as (_ & _ & F). induction 1; [apply VE_same|eapply VE_edit; eauto|eapply VE_combine; eauto]. Qed.
 Lemma via_ok_obeys a b v px fs fs' : obeys a b -> ViaOk a v px fs fs' -> ViaOk b v px fs fs'.
@@ -129,12 +127,8 @@ Definition MfOk (px : proxy) (q q' : request) : Prop :=
 
 (** §7.6: never to itself, unless something breaks the loop: here, that
     its own name is not in Via yet. *)
-Definition via_by (px : proxy) (e : bytes) : bool :=
-  match split_first SP e with
-  | Some (_, r) => bytes_eqb (match split_first SP r with Some (n, _) => n | None => r end) (px_name px)
-  | None => false
-  end.
-Definition seen_by (px : proxy) (fs : list field) : bool := existsb (via_by px) (list_elems (field_values s_via_n fs)).
+Definition via_by (px : proxy) (e : bytes) : bool := match via_rcv e with Some b => bytes_eqb b (px_name px) | None => false end.
+Definition seen_by (px : proxy) (fs : list field) : bool := existsb (via_by px) (via_elems (field_values s_via_n fs)).
 Definition authority_of (q : request) : bytes :=
   match uri_authority (req_target q) with Some a => a | None => match effective_authority q with Some a => a | None => [] end end.
 (** An origin server is asked over HTTP for http and https resources; a
@@ -216,35 +210,14 @@ Qed.
 
 (** What it has forwarded once carries its name, so it does not send the
     same request to itself again. *)
-Lemma split_first_here sep u r : ~ In sep u -> split_first sep (u ++ sep :: r) = Some (u, r).
-Proof. apply split_first_app. Qed.
-Lemma split_first_absent sep u : ~ In sep u -> split_first sep u = None.
-Proof.
-  intros H. destruct (split_first sep u) as [[l r]|] eqn:E; [|reflexivity]. apply split_first_spec in E.
-  exfalso. apply H. rewrite E. apply in_or_app. right. left. reflexivity.
-Qed.
-Lemma digit_not_sp n : digit_byte n <> SP.
-Proof.
-  unfold digit_byte. destruct (Byte.of_nat (48 + n)) as [b|] eqn:E; [|discriminate].
-  apply Byte.to_of_nat in E. intros X. rewrite X in E. cbn in E. lia.
-Qed.
-Lemma via_by_own px v : ~ In SP (px_name px) ->
-  via_by px (via_value v (px_name px)) = true /\ forall c, via_by px (via_value v (px_name px) ++ SP :: c) = true.
-Proof.
-  intros N. assert (D : ~ In SP [digit_byte (fst v); x2e; digit_byte (snd v)]).
-  { intros [H|[H|[H|[]]]]; [exact (digit_not_sp _ H)|discriminate H|exact (digit_not_sp _ H)]. }
-  assert (E : forall r, split_first SP ([digit_byte (fst v); x2e; digit_byte (snd v); SP] ++ r) = Some ([digit_byte (fst v); x2e; digit_byte (snd v)], r)).
-  { intros r. exact (split_first_here SP _ r D). }
-  unfold via_by, via_value. split; [|intros c; rewrite <- app_assoc]; rewrite E.
-  - rewrite (split_first_absent _ _ N). apply bytes_eqb_eq. reflexivity.
-  - rewrite (split_first_here _ _ _ N). apply bytes_eqb_eq. reflexivity.
-Qed.
-Theorem no_second_pass lv px q q1 q2 : ~ In SP (px_name px) -> FwdReq lv px q q1 ->
+Lemma via_by_own px p c e : ViaMember p (px_name px) c e -> via_by px e = true.
+Proof. intros M. unfold via_by. destruct (via_reads _ _ _ _ M) as (_ & -> & _). apply bytes_eqb_eq. reflexivity. Qed.
+Theorem no_second_pass lv px q q1 q2 : FwdReq lv px q q1 ->
   px_self px (authority_of q1) = true -> ~ FwdReq lv px q1 q2.
 Proof.
-  intros N F S G. pose proof (fq_loop _ _ _ _ G S) as L. destruct (fq_via _ _ _ _ F) as (old & _ & own & E & O).
+  intros F S G. pose proof (fq_loop _ _ _ _ G S) as L. destruct (fq_via _ _ _ _ F) as (old & _ & own & E & c & O).
   unfold seen_by in L. rewrite E, existsb_app in L. apply orb_false_iff in L as [_ L]. cbn [existsb] in L. rewrite orb_false_r in L.
-  destruct (via_by_own px (req_version q) N) as [V1 V2]. destruct O as [->|(c & ->)]; [congruence|]. rewrite V2 in L. discriminate L.
+  rewrite (via_by_own _ _ _ _ O) in L. discriminate L.
 Qed.
 
 (** A TRACE or OPTIONS with Max-Forwards 0 is not forwarded: the proxy is
@@ -449,7 +422,7 @@ Proof.
 Qed.
 
 Definition relay_req (px : proxy) (q : request) : option request :=
-  if te_plain (req_fields q) && negb (px_self px (authority_of q) && seen_by px (req_fields q)) && next_scheme px (req_target q) then
+  if te_plain (req_fields q) && negb (px_self px (authority_of q) && seen_by px (req_fields q)) && next_scheme px (req_target q) && ver_ok (req_version q) then
     match mf_cap px q with
     | Some (q1, new) =>
         let f := fwd (px_name px) (host_set q1) in
@@ -462,7 +435,7 @@ Definition relay_req (px : proxy) (q : request) : option request :=
 (** [None]: what it received cannot be forwarded; it answers 502. *)
 Definition relay_resp (px : proxy) (m : bytes) (r : response) : option response :=
   let r' := match px_clock px with Some (y, now) => rfwd_dated y now (px_name px) m r | None => rfwd (px_name px) m r end in
-  if te_plain (rsp_fields r) && rser_ok m r' && (negb (rsp_status r =? 205) || is_nil (rsp_body r)) then Some r' else None.
+  if te_plain (rsp_fields r) && ver_ok (rsp_version r) && rser_ok m r' && (negb (rsp_status r =? 205) || is_nil (rsp_body r)) then Some r' else None.
 
 (** Its name is a token, so it is one member of Via. *)
 Definition NameOk (px : proxy) : Prop := matchb token (px_name px) = true.
@@ -570,12 +543,22 @@ Proof.
     eapply Forall_impl; [|exact Fu]. cbv beta. intros b H. apply andb_true_iff in H. apply H.
 Qed.
 
+Lemma own_member v px : ver_ok v = true -> NameOk px -> ViaMember (via_version v) (px_name px) None (via_value v (px_name px)).
+Proof.
+  intros V N. assert (E : via_value v (px_name px) = via_text (via_version v) (px_name px) None) by (unfold via_text; rewrite app_nil_r; reflexivity).
+  rewrite E. apply via_text_member; [| |exact I].
+  - apply andb_true_iff in V as [A B]. apply Nat.leb_le in A, B. destruct v as [a b]. cbn [fst snd] in *. unfold via_version. cbn [fst snd]. apply matchb_spec.
+    do 10 (destruct a as [|a]; [do 10 (destruct b as [|b]; [vm_compute; reflexivity|]); lia|]). lia.
+  - rewrite <- (app_nil_r (px_name px)). apply MSeq; [apply matchb_spec; exact N|]. apply opt_matches. left. reflexivity.
+Qed.
+
 (** *** The request it sends *)
 Theorem relay_req_ok px q q' : NameOk px -> relay_req px q = Some q' -> FwdReq Should px q q'.
 Proof.
   intros NK. unfold relay_req. destruct (te_plain (req_fields q)) eqn:TE; [|discriminate]. cbn [andb].
   destruct (px_self px (authority_of q) && seen_by px (req_fields q)) eqn:LO; [discriminate|]. cbn [negb andb].
-  destruct (next_scheme px (req_target q)) eqn:NS; [|discriminate].
+  destruct (next_scheme px (req_target q)) eqn:NS; [|discriminate]. cbn [andb].
+  destruct (ver_ok (req_version q)) eqn:VO; [|discriminate].
   destruct (mf_cap px q) as [[q1 new]|] eqn:MC; [|discriminate]. cbv zeta.
   destruct (ser_ok _) eqn:SO; [|discriminate]. intros H. injection H as <-.
   apply ser_ok_host_one in SO. cbn [req_fields fwd] in SO.
@@ -638,11 +621,11 @@ Proof.
          repeat (destruct I as [I|I]; [discriminate I|]). exact I. }
     change (bytes_eqb s_via_n s_authorization) with false. change (bytes_eqb s_content_length s_authorization) with false.
     rewrite (FV s_authorization) by discriminate. destruct (is_nil _); apply app_nil_r.
-  - eexists. split; [apply VE_same|]. exists (via_value (req_version q) (px_name px)). split; [|left; reflexivity].
+  - eexists. split; [apply VE_same|]. exists (via_value (req_version q) (px_name px)). split; [|exists None; exact (own_member _ _ VO NK)].
     rewrite field_values_app, (proj2 (MO s_via_n ltac:(discriminate))), app_nil_r, fwd_values, OP, V2, V1. change (bytes_eqb s_via_n s_via_n) with true. change (bytes_eqb s_content_length s_via_n) with false.
     rewrite (FV s_via_n) by discriminate.
     replace (if is_nil _ then @nil bytes else []) with (@nil bytes) by (destruct (is_nil _); reflexivity).
-    rewrite app_nil_r, list_elems_app, (via_elem _ _ NK). f_equal.
+    rewrite app_nil_r, via_elems_app, (via_elems_one _ _ _ _ (own_member _ _ VO NK)). f_equal.
     destruct (mem s_via_n (conn_options (req_fields q))) eqn:ME.
     + rewrite (proj2 (hop_spec _ s_via_n)); [reflexivity|]. right. apply mem_In. exact ME.
     + assert (HV : hop (conn_options (req_fields q)) s_via_n = false).
@@ -707,7 +690,7 @@ Proof. unfold date_field. intros ->. reflexivity. Qed.
 
 (** What it sends is a valid response, too. *)
 Theorem relay_resp_ser px m r r' : relay_resp px m r = Some r' -> rser_ok m r' = true.
-Proof. unfold relay_resp. destruct (te_plain _); [|discriminate]. cbn [andb]. destruct (rser_ok m _) eqn:R; [|discriminate]. cbn [andb].
+Proof. unfold relay_resp. destruct (te_plain _); [|discriminate]. cbn [andb]. destruct (ver_ok _); [|discriminate]. cbn [andb]. destruct (rser_ok m _) eqn:R; [|discriminate]. cbn [andb].
   destruct (_ || _); [|discriminate]. intros H. injection H as <-. exact R. Qed.
 Theorem relay_req_ser px q q' : relay_req px q = Some q' -> ser_ok q' = true.
 Proof.
@@ -721,7 +704,7 @@ Theorem relay_resp_ok px m r r' : NameOk px -> (bodiless m (rsp_status r) = true
   relay_resp px m r = Some r' -> FwdResp Should px m r r'.
 Proof.
   intros NK BL RR. pose proof (relay_resp_ser _ _ _ _ RR) as SO. unfold relay_resp in RR.
-  destruct (te_plain (rsp_fields r)) eqn:TE; [|discriminate]. cbn [andb] in RR. destruct (rser_ok m _); [|discriminate].
+  destruct (te_plain (rsp_fields r)) eqn:TE; [|discriminate]. cbn [andb] in RR. destruct (ver_ok (rsp_version r)) eqn:VO; [|discriminate]. cbn [andb] in RR. destruct (rser_ok m _); [|discriminate].
   cbn [andb] in RR. destruct (negb (rsp_status r =? 205) || is_nil (rsp_body r)) eqn:R205; [|discriminate].
   assert (BD : (if bodiless m (rsp_status r) then [] else rsp_body r) = rsp_body r)
     by (destruct (bodiless m (rsp_status r)); [symmetry; auto|reflexivity]).
@@ -767,9 +750,9 @@ Proof.
     destruct (hop (conn_options (rsp_fields r)) n) eqn:HH; [left; exact (GONE n HH E F D)|].
     right; right. split; [rewrite FO by exact D; exact (KEEP n HH E F)|].
     intros J. apply not_true_iff_false in HH. apply HH, hop_spec. right. exact J.
-  - eexists. split; [apply VE_same|]. exists (via_value (rsp_version r) (px_name px)). split; [|left; reflexivity].
+  - eexists. split; [apply VE_same|]. exists (via_value (rsp_version r) (px_name px)). split; [|exists None; exact (own_member _ _ VO NK)].
     rewrite FO, rfwd_values by discriminate. change (bytes_eqb s_via_n s_via_n) with true. change (bytes_eqb s_content_length s_via_n) with false.
-    rewrite app_nil_r, list_elems_app, (via_elem _ _ NK). f_equal.
+    rewrite app_nil_r, via_elems_app, (via_elems_one _ _ _ _ (own_member _ _ VO NK)). f_equal.
     destruct (mem s_via_n (conn_options (rsp_fields r))) eqn:ME.
     + rewrite (proj2 (hop_spec _ s_via_n)); [reflexivity|]. right. apply mem_In. exact ME.
     + rewrite HN; [reflexivity|intros I; apply mem_In in I; congruence|].

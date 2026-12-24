@@ -173,6 +173,92 @@ Proof.
   unfold print_hp in I. apply in_app_or in I as [I|I]; [exact (N I)|]. destruct p as [d|]; [|destruct I]. cbn in I. destruct I as [I|I]; [discriminate I|].
   unfold Digits in D. rewrite Forall_forall in D. specialize (D _ I). discriminate D.
 Qed.
+(** *** The triple of §4.3.1, and this one (HF-F29, HF-Q23)
+
+    §4.3.1 itself only lowers the case of the host and takes the zeros off
+    the port: [origin_lit].  [origin_of] takes an escaped unreserved
+    character in the host for the character as well, as normalization may
+    (§4.2.3).  That is a choice of this model: it is [origin_lit] after
+    one preprocessing step, [unescaped] ([origin_layers]).  A component
+    that skips the step finds fewer origins equal, never more
+    ([origin_lit_same]). *)
+Definition origin_lit (u : uref) : option origin :=
+  match u_sch u, u_auth u with
+  | Some s, Some a => match scheme_of s with
+                      | Some sc => let x := parse_auth a in Some (mkOrigin sc (lower (a_host x)) (port_num sc (a_port x)))
+                      | None => None end
+  | _, _ => None
+  end.
+Definition SameOriginLit (u v : uref) : Prop := exists o, origin_lit u = Some o /\ origin_lit v = Some o.
+Definition unescaped (u : uref) : uref :=
+  mkRef (u_sch u) (match u_auth u with Some a => let x := parse_auth a in Some (print_hp (pnorm same_byte (a_host x)) (a_port x)) | None => None end) (u_path u) (u_qry u) (u_frag u).
+
+Definition low_item (i : item) : item := match i with Lit c => Lit (lower_byte c) | Esc v => Esc v end.
+Lemma hex_octet_lower a b : hex_octet (lower_byte a) (lower_byte b) = hex_octet a b.
+Proof.
+  assert (H : forall c, is_hexdig (lower_byte c) = is_hexdig c /\ (is_hexdig c = true -> hex_digit_value (lower_byte c) = hex_digit_value c)) by (intros c; destruct c; vm_compute; (split; [reflexivity|intros H; first [reflexivity|discriminate H]])).
+  unfold hex_octet. rewrite (proj1 (H a)), (proj1 (H b)). destruct (is_hexdig a) eqn:A; [|reflexivity]. destruct (is_hexdig b) eqn:B; [|reflexivity]. cbn [andb].
+  rewrite (proj2 (H a) A), (proj2 (H b) B). reflexivity.
+Qed.
+Lemma lower_pct c : byte_eqb (lower_byte c) PCT = byte_eqb c PCT.
+Proof. destruct c; vm_compute; reflexivity. Qed.
+Lemma items_lower u : items (lower u) = map low_item (items u).
+Proof.
+  remember (length u) as n eqn:L. assert (H : length u <= n) by lia. clear L. revert u H. induction n as [|n IH]; intros u H; [destruct u; [reflexivity|cbn in H; lia]|].
+  destruct u as [|c [|h1 [|h2 r]]]; [reflexivity|reflexivity|cbn; reflexivity|]. cbn [length] in H.
+  change (lower (c :: h1 :: h2 :: r)) with (lower_byte c :: lower_byte h1 :: lower_byte h2 :: lower r).
+  change (items (c :: h1 :: h2 :: r)) with (if byte_eqb c PCT then match hex_octet h1 h2 with Some v => Esc v :: items r | None => Lit c :: items (h1 :: h2 :: r) end else Lit c :: items (h1 :: h2 :: r)).
+  change (items (lower_byte c :: lower_byte h1 :: lower_byte h2 :: lower r)) with
+    (if byte_eqb (lower_byte c) PCT then match hex_octet (lower_byte h1) (lower_byte h2) with Some v => Esc v :: items (lower r) | None => Lit (lower_byte c) :: items (lower (h1 :: h2 :: r)) end
+     else Lit (lower_byte c) :: items (lower (h1 :: h2 :: r))).
+  rewrite lower_pct, hex_octet_lower, (IH r), (IH (h1 :: h2 :: r)) by (cbn [length]; lia). destruct (byte_eqb c PCT); [destruct (hex_octet h1 h2)|]; reflexivity.
+Qed.
+Lemma lower_twice c : lower_byte (lower_byte c) = lower_byte c.
+Proof. destruct c; vm_compute; reflexivity. Qed.
+(** Lowering first changes nothing. *)
+Lemma host_norm_lower h : host_norm (lower h) = host_norm h.
+Proof.
+  unfold host_norm, pnorm. rewrite items_lower, map_map. f_equal. apply map_ext. intros [c|v]; cbn; [rewrite lower_twice|]; reflexivity.
+Qed.
+Lemma host_norm_unescaped h : PctOk h -> host_norm (pnorm same_byte h) = host_norm h.
+Proof.
+  intros P. unfold host_norm, pnorm at 1. rewrite (items_pnorm same_byte h fold_same P), map_map. unfold pnorm. f_equal. apply map_ext.
+  intros [c|v]; cbn [norm_item]; [reflexivity|]. destruct (is_unres v) eqn:U; cbn [norm_item]; [reflexivity|rewrite U; reflexivity].
+Qed.
+Lemma lower_unescaped h : lower (pnorm same_byte h) = lower (host_norm h).
+Proof.
+  unfold host_norm, pnorm, lower. induction (items h) as [|i l IH]; [reflexivity|]. cbn [map flat_map]. rewrite !map_app, IH. f_equal.
+  destruct i as [c|v]; cbn [norm_item show map]; [rewrite lower_twice; reflexivity|]. destruct (is_unres v); cbn [show map]; [rewrite lower_twice; reflexivity|reflexivity].
+Qed.
+
+Lemma origin_parts ui u : HttpUri ui u -> exists sc h p, matches uri_host h /\ match p with Some d => matches port d | None => True end /\
+  origin_of u = Some (mkOrigin sc (host_norm h) (port_num sc p)) /\ origin_lit u = Some (mkOrigin sc (lower h) (port_num sc p)) /\
+  origin_lit (unescaped u) = Some (mkOrigin sc (lower (pnorm same_byte h)) (port_num sc p)).
+Proof.
+  intros [(s & sc & S & SC) (a & A & [_ H P] & _) _ _]. exists sc, (a_host (parse_auth a)), (a_port (parse_auth a)). split; [exact H|]. split; [exact P|].
+  unfold origin_of, origin_lit, unescaped. cbn [u_sch u_auth]. rewrite S, A, SC. split; [reflexivity|]. split; [reflexivity|].
+  rewrite parse_hp; [reflexivity| | |destruct (a_port (parse_auth a)); [apply digits_port; exact P|exact I]].
+  - intros I. apply (in_pnorm same_byte) in I; [|exact fold_same|reflexivity|reflexivity|discriminate]. revert I. apply (no_char x40 uri_host); [reflexivity|exact H].
+  - pose proof (host_text _ H) as [N|(w & ->)]; [left; intros I; apply N; apply (in_pnorm same_byte) in I; [exact I|exact fold_same|reflexivity|reflexivity|discriminate]|].
+    right. unfold pnorm. rewrite items_app_nohex by (reflexivity || discriminate). rewrite map_app, flat_map_app. cbn [items map norm_item flat_map show List.app]. eexists. reflexivity.
+Qed.
+Lemma host_pct h : matches uri_host h -> PctOk h.
+Proof. apply pct_rule_ok. vm_compute. reflexivity. Qed.
+
+Theorem origin_layers ui ui' u v : HttpUri ui u -> HttpUri ui' v -> (SameOrigin u v <-> SameOriginLit (unescaped u) (unescaped v)).
+Proof.
+  intros U V. destruct (origin_parts ui u U) as (s1 & h1 & p1 & M1 & _ & O1 & _ & L1). destruct (origin_parts ui' v V) as (s2 & h2 & p2 & M2 & _ & O2 & _ & L2).
+  unfold SameOrigin, SameOriginLit. rewrite O1, O2, L1, L2. split; intros (o & A & B); injection A as <-; injection B as E1 E2 E3; eexists; (split; [reflexivity|]); subst; do 2 f_equal; auto.
+  - rewrite !lower_unescaped, E2. reflexivity.
+  - rewrite <- (host_norm_unescaped h1 (host_pct _ M1)), <- (host_norm_unescaped h2 (host_pct _ M2)), <- (host_norm_lower (pnorm same_byte h1)), <- (host_norm_lower (pnorm same_byte h2)), E2. reflexivity.
+Qed.
+Theorem origin_lit_same ui ui' u v : HttpUri ui u -> HttpUri ui' v -> SameOriginLit u v -> SameOrigin u v.
+Proof.
+  intros U V. destruct (origin_parts ui u U) as (s1 & h1 & p1 & _ & _ & O1 & L1 & _). destruct (origin_parts ui' v V) as (s2 & h2 & p2 & _ & _ & O2 & L2 & _).
+  unfold SameOrigin, SameOriginLit. rewrite O1, O2, L1, L2. intros (o & A & B); injection A as <-; injection B as E1 E2 E3; eexists; (split; [reflexivity|]); subst; do 2 f_equal; auto.
+  rewrite <- (host_norm_lower h1), <- (host_norm_lower h2), E2. reflexivity.
+Qed.
+
 Lemma dec_port n : Digits (dec n) /\ port_num Http (Some (dec n)) = n /\ port_num Https (Some (dec n)) = n.
 Proof.
   destruct (dec_digits n) as (F & N & V). split.
@@ -271,3 +357,23 @@ Example not_equivalent :
 Proof. repeat split; intros (i & U & V); vm_compute in U, V; congruence. Qed.
 Example host_kinds : kind_of (B "[::1]") = KLiteral /\ kind_of (B "127.0.0.1") = KIPv4 /\ kind_of (B "127.0.0.256") = KName.
 Proof. vm_compute. auto. Qed.
+
+(** ** Four relations that are not one another (HF-F29)
+
+    The same text, equivalent URIs, the same origin, the same resource.
+    The first gives the second and the second the third; for the fourth
+    see [HFRouted.Names], which is up to the application. *)
+Theorem same_text ui u : HttpUri ui u -> Equivalent u u.
+Proof. intros H. destruct (http_ident ui u H) as (i & I). exists i. auto. Qed.
+Example relations_differ :
+  (* equivalent, not the same text, and not the same triple of §4.3.1 *)
+  (Equivalent (parse_ref (B "http://%61/")) (parse_ref (B "http://a/")) /\ ~ SameOriginLit (parse_ref (B "http://%61/")) (parse_ref (B "http://a/"))) /\
+  (* the same origin, not equivalent *)
+  (SameOriginLit (parse_ref (B "http://a/x")) (parse_ref (B "http://a/y")) /\ ~ Equivalent (parse_ref (B "http://a/x")) (parse_ref (B "http://a/y"))).
+Proof.
+  split; split.
+  - eexists. split; vm_compute; reflexivity.
+  - intros (o & X & Y). vm_compute in X, Y. congruence.
+  - eexists. split; vm_compute; reflexivity.
+  - intros (o & X & Y). vm_compute in X, Y. congruence.
+Qed.
