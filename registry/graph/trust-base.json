@@ -578,7 +578,7 @@
     "text": "Theorem no_smuggling_through_proxy p q x r rest c ps y : Req p x r rest c -> ser_ok (fwd ps r) = true -> exists f' c', spec q (ser (fwd ps r) ++ y) = OAccept f' y c' /\\ req_method f' = req_method r /\\ req_target f' = req_target r /\\ req_body f' = req_body r",
     "printed": "forall (p q : Spec.Profile) (x : Bytes.bytes) (r : Spec.request) (rest : Bytes.bytes) (c : bool) (ps : Bytes.bytes) (y : list Byte.byte), Spec.Req p x r rest c -> H1Ser.ser_ok (H1Ser.fwd ps r) = true -> exists (f' : Spec.request) (c' : bool), Exec.spec q (H1Ser.ser (H1Ser.fwd ps r) ++ y)%list = Spec.OAccept f' y c' /\\ Spec.req_method f' = Spec.req_method r /\\ Spec.req_target f' = Spec.req_target r /\\ Spec.req_body f' = Spec.req_body r",
     "file": "theories/H1Ser.v",
-    "line": 355,
+    "line": 362,
     "as_of": "88e553a",
     "statement_sha256": "27ef0b001fb4033fe70096fc135c66d8e2fe8da9e5e9a210acb47672eb18a7bc"
    },
