@@ -25,8 +25,6 @@ Notation thin := (Tstruct _ngx_http_headers_in_t_s noattr).
 Notation telt := (Tstruct _ngx_table_elt_s noattr).
 Notation tstr := (Tstruct _ngx_str_t_s noattr).
 
-Definition rg (v : val) (n : Z) : region := match v with Vptr b o => (b, Ptrofs.unsigned o, n) | _ => (1%positive, 0, 0) end.
-Definition fits_in (v : val) (n : Z) : Prop := match v with Vptr b o => Ptrofs.unsigned o + n <= Ptrofs.max_unsigned | _ => False end.
 
 (** Sizes of [ngx_connection_t], [ngx_log_t], [ngx_http_log_ctx_t]; offsets
     of [c->log] and [log->data]. *)
@@ -45,8 +43,6 @@ Record Entry (ready : mem -> Prop) (own : mem -> region -> Prop) (m : mem) (c lg
   en_log : Facts m (rg c 224) [(80, Mint64, is lg)];
   en_data : Facts m (rg lg 80) [(40, Mint64, is cx)] }.
 
-Lemma apart_sym x y : apart x y -> apart y x.
-Proof. intros A b z X Y. exact (A b z Y X). Qed.
 
 Section Create.
   Variable ge : genv.
@@ -101,8 +97,21 @@ Section Create.
     Qed.
   End Regions.
 
-  Definition PC (v : val) (m' : mem) : Prop :=
-    v = Vnullptr \/ exists b o, v = Vptr b o /\ Ptrofs.unsigned o + 1344 <= Ptrofs.max_unsigned /\ Facts m' (b, Ptrofs.unsigned o, 1344) init.
+  (** What the caller keeps over the call: the facts [Lc] about the
+      connection (outside [c->requests], which the call counts up), and
+      other regions [ex] with their facts, disjoint from what the call
+      writes. *)
+  Record Kept (m : mem) (c lg cx : val) (Lc : list fact) (ex : list (region * list fact)) : Prop := mkKept {
+    kp_c : Facts m (rg c 224) Lc;
+    kp_clear : drop 208 Mint64 Lc = Lc;
+    kp_ex : W ex m;
+    kp_apart : Forall (fun w => apart (fst w) (rg c 224) /\ apart (fst w) (rg lg 80) /\ apart (fst w) (rg cx 24)) ex }.
+
+  Definition after (c lg cx : val) (Lc : list fact) (ex : list (region * list fact)) : list (region * list fact) :=
+    (rg c 224, (80, Mint64, is lg) :: Lc) :: (rg lg 80, [(40, Mint64, is cx)]) :: (rg cx 24, []) :: ex.
+  Definition PC (Q : val -> Prop) (c lg cx : val) (Lc : list fact) (ex : list (region * list fact)) (v : val) (m' : mem) : Prop :=
+    v = Vnullptr \/ exists b o, v = Vptr b o /\ Ptrofs.unsigned o + 1344 <= Ptrofs.max_unsigned /\
+      W ((rg (Vptr b o) 1344, init_h Q) :: after c lg cx Lc ex) m' /\ Forall (fun w => apart (fst w) (rg (Vptr b o) 1344)) (after c lg cx Lc ex).
 
   Ltac lv := cbn [lvp typeof]; rewrite ?foff_cenv; match goal with |- ?l = _ => let r := eval vm_compute in l in change l with r end; reflexivity.
   Ltac temps :=
@@ -117,12 +126,13 @@ Section Create.
   Ltac rdc := apply p_set; let v := fresh "v" in let Ev := fresh "Ev" in intros v Ev;
     eapply c_rd in Ev; [|lv|eassumption|eassumption|reflexivity| | |eassumption]; [|find|left; reflexivity]; subst v; know.
   Ltac asc Ap := eapply c_full; [lv|eassumption|eassumption|reflexivity|lia|change Mptr with Mint64; cbn [size_chunk]; lia| | |exact Ap|eassumption|];
-    [|find|]; [vm_compute; reflexivity|]; match goal with H : W _ _ |- _ => clear H end; let m := fresh "m" in let HW := fresh "HW" in intros m HW.
+    [|find|]; [first [vm_compute; reflexivity|eassumption]|]; match goal with H : W _ _ |- _ => clear H end; let m := fresh "m" in let HW := fresh "HW" in intros m HW.
 
-  Theorem create_runs m0 c lg cx K : is_call_cont K -> Entry (ready _ _ _ _ A) own m0 c lg cx ->
-    Post ge K PC (Callstate (Internal f_ngx_http_create_request) [c] K m0).
+  Theorem create_runs Q Lc ex m0 c lg cx K : is_call_cont K -> Entry (ready _ _ _ _ A) own m0 c lg cx ->
+    Src own m0 c Q -> Kept m0 c lg cx Lc ex ->
+    Post ge K (PC Q c lg cx Lc ex) (Callstate (Internal f_ngx_http_create_request) [c] K m0).
   Proof.
-    intros CK [Rd Oc Ol Ox (Fc & Fl & Fx) Acl Acx Alx Lg Dt]. apply p_entry. intros e le m1 En. inv En.
+    intros CK [Rd Oc Ol Ox (Fc & Fl & Fx) Acl Acx Alx Lg Dt] HS [Klc Kcl Kex Kap]. apply p_entry. intros e le m1 En. inv En.
     match goal with H : alloc_variables _ _ _ _ _ _ |- _ => inv H end. rename m1 into m0.
     match goal with H : bind_parameter_temps _ _ _ = Some _ |- _ => cbn [f_ngx_http_create_request fn_params bind_parameter_temps] in H; injection H as H end.
     assert (Hc : le ! _c = Some c) by (subst le; reflexivity).
@@ -134,7 +144,7 @@ Section Create.
     repeat match goal with H : eval_exprlist _ _ _ _ _ _ _ |- _ => inv H end.
     match goal with H : eval_expr _ _ _ _ (Etempvar _ _) _ |- _ => pose proof (temp_val _ _ _ _ _ _ _ H Hc) as -> end.
     match goal with H : sem_cast _ (typeof (Etempvar _ _)) _ _ = Some _ |- _ => apply cast_ptr in H; subst end.
-    apply p_use; [cbn [ksize]; lia|]. intros r mr R. match type of R with ret_to _ ?K1 _ _ _ => apply (alloc_runs _ _ _ _ _ U A m0 c K1 I Rd) in R end. cbn [set_opttemp]. know. seqs.
+    apply p_use; [cbn [ksize]; lia|]. intros r mr R. match type of R with ret_to _ ?K1 _ _ _ => apply (alloc_runs _ _ _ _ _ U A Q m0 c K1 I Rd HS) in R end. cbn [set_opttemp]. know. seqs.
     apply p_set. intros w Ev. eapply temp_val in Ev; [|eassumption]. subst w. know. seqs.
     apply p_if. intros vt bb Ev Bv. eapply test_null in Ev; [|eassumption|exact Bv]. destruct Ev as [Tn Tp].
     destruct R as [->|(b & o & p & -> & HJ)].
@@ -142,24 +152,31 @@ Section Create.
       cbn [call_cont]. rewrite (is_call_same K CK). apply p_ret. left. reflexivity. }
     rewrite (Tp b o eq_refl). clear Tn Tp Bv vt.
     pose (R := rg (Vptr b o) 1344).
-    set (ws := [(R, init); (rg c 224, [(80, Mint64, is lg)]); (rg lg 80, [(40, Mint64, is cx)]); (rg cx 24, [])]).
+    set (ws := (R, init_h Q) :: after c lg cx Lc ex).
+    assert (Dc : drop 208 Mint64 ((80, Mint64, is lg) :: Lc) = (80, Mint64, is lg) :: Lc) by (cbn; unfold drop in Kcl; rewrite Kcl; reflexivity).
     pose proof (j_apart _ _ _ _ _ _ _ _ _ _ _ HJ _ Oc) as Arc. pose proof (j_apart _ _ _ _ _ _ _ _ _ _ _ HJ _ Ol) as Arl. pose proof (j_apart _ _ _ _ _ _ _ _ _ _ _ HJ _ Ox) as Arx.
     pose proof (j_keep _ _ _ _ _ _ _ _ _ _ _ HJ) as Kp. pose proof (j_fit _ _ _ _ _ _ _ _ _ _ _ HJ) as Fr.
     pose proof (j_own _ _ _ _ _ _ _ _ _ _ _ HJ) as Or.
     assert (HW : W ws mr).
     { destruct (Kp _ Oc) as [Oc' Uc]. destruct (Kp _ Ol) as [Ol' Ul]. destruct (Kp _ Ox) as [Ox' _].
-      repeat apply Forall_cons; try apply Forall_nil; cbn [fst snd]; (split; [assumption|]).
+      refine (Forall_cons _ _ (Forall_cons _ _ (Forall_cons _ _ (Forall_cons _ _ _)))); cbn [fst snd]; try (split; [assumption|]).
+      5: { unfold W in Kex. rewrite Forall_forall in *. intros w Iw. destruct (Kex w Iw) as [O1 F1]. destruct (Kp _ O1) as [O2 U2]. split; [exact O2|exact (facts_unch _ _ _ _ U2 F1)]. }
       - exact (j_facts _ _ _ _ _ _ _ _ _ _ _ HJ).
-      - exact (facts_unch _ _ _ _ Uc Lg).
+      - apply Forall_cons; [|exact (facts_unch _ _ _ _ Uc Klc)]. exact (Forall_inv (facts_unch _ _ _ _ Uc Lg)).
       - exact (facts_unch _ _ _ _ Ul Dt).
       - apply Forall_nil. }
-    assert (Apc : forall w, In w ws -> w = (rg c 224, [(80, Mint64, is lg)]) \/ apart (fst w) (rg c 224)).
-    { intros w Iw. repeat (destruct Iw as [<-|Iw]); auto; try destruct Iw; right; cbn [fst]; apply apart_sym; assumption. }
+    assert (Apc : forall w, In w ws -> w = (rg c 224, (80, Mint64, is lg) :: Lc) \/ apart (fst w) (rg c 224)).
+    { intros w Iw. destruct Iw as [<-|[<-|[<-|[<-|Iw]]]]; [..|right; rewrite Forall_forall in Kap; apply (Kap w Iw)]. all: first [left; reflexivity|right].
+      all: cbn [fst]; apply apart_sym; assumption. }
     assert (Apl : forall w, In w ws -> w = (rg lg 80, [(40, Mint64, is cx)]) \/ apart (fst w) (rg lg 80)).
-    { intros w Iw. repeat (destruct Iw as [<-|Iw]); auto; try destruct Iw; right; cbn [fst]; first [assumption|apply apart_sym; assumption]. }
+    { intros w Iw. destruct Iw as [<-|[<-|[<-|[<-|Iw]]]]; [..|right; rewrite Forall_forall in Kap; apply (Kap w Iw)]. all: first [left; reflexivity|right].
+      all: cbn [fst]; first [assumption|apply apart_sym; assumption]. }
     assert (Apx : forall w, In w ws -> w = (rg cx 24, []) \/ apart (fst w) (rg cx 24)).
-    { intros w Iw. repeat (destruct Iw as [<-|Iw]); auto; try destruct Iw; right; cbn [fst]; first [assumption|apply apart_sym; assumption]. }
-    clear HJ Kp Oc Ol Ox Lg Dt Acl Acx Alx Arc Arl Arx.
+    { intros w Iw. destruct Iw as [<-|[<-|[<-|[<-|Iw]]]]; [..|right; rewrite Forall_forall in Kap; apply (Kap w Iw)]. all: first [left; reflexivity|right].
+      all: cbn [fst]; first [assumption|apply apart_sym; assumption]. }
+    assert (Apr : Forall (fun w => apart (fst w) R) (after c lg cx Lc ex)).
+    { unfold W in Kex. rewrite Forall_forall in *. intros w Iw. destruct Iw as [<-|[<-|[<-|Iw]]]; [assumption..|]. exact (j_apart _ _ _ _ _ _ _ _ _ _ _ HJ _ (proj1 (Kex w Iw))). }
+    clear HJ Kp Oc Ol Ox Lg Dt Acl Acx Alx Arc Arl Arx HS Klc Kex Kap.
     seqs. any. seqs. asc Apc. seqs. any. seqs. any. seqs. any. seqs.
     rdc. seqs. any. seqs. any. seqs. asc Apl. seqs.
     rdc. seqs. any. seqs. any. seqs. asc Apl. seqs.
@@ -167,13 +184,12 @@ Section Create.
     rdc. seqs. any. seqs. any. seqs. asc Apl. seqs.
     any. seqs. any. seqs.
     match goal with |- Post _ _ _ (State _ _ ?k _ ?l ?m) =>
-      assert (Rest : forall l' m', l' ! _c = Some c -> l' ! _r = Some (Vptr b o) -> W ws m' -> Post ge K PC (State F Sskip k E l' m')) end.
+      assert (Rest : forall l' m', l' ! _c = Some c -> l' ! _r = Some (Vptr b o) -> W ws m' -> Post ge K (PC Q c lg cx Lc ex) (State F Sskip k E l' m')) end.
     2: { apply p_if. intros _ bz _ _. destruct bz; [|apply Rest; assumption].
          apply p_seq. rdc. apply p_skip. apply p_seq. any. apply p_skip. apply p_seq. any. apply p_skip. asc Apl. apply Rest; assumption. }
-    clear - Apx Fx Fc Fl Fr CK A U. intros l mz Hc Hr HW. seqs. rdc. seqs. rdc. seqs. asc Apx. seqs. asc Apx. seqs.
+    clear - Apx Apr Fx Fc Fl Fr CK A U. intros l mz Hc Hr HW. seqs. rdc. seqs. rdc. seqs. asc Apx. seqs. asc Apx. seqs.
     apply p_return. intros w2 w Ev C. eapply temp_val in Ev; [|eassumption]. subst w2. apply cast_ptr in C. subst w.
-    cbn [call_cont]. rewrite (is_call_same _ CK). apply p_ret. right. exists b, o. split; [reflexivity|]. split; [exact Fr|].
-    unfold W in *. match goal with H : Forall _ ws |- _ => inv H end. match goal with H : _ /\ _ |- _ => apply H end.
+    cbn [call_cont]. rewrite (is_call_same _ CK). apply p_ret. right. exists b, o. split; [reflexivity|]. split; [exact Fr|]. split; assumption.
   Qed.
 End Create.
 
@@ -349,8 +365,10 @@ Theorem create_request_init ge create palloc pcalloc destroy (A : Alloc ge creat
   returns ge (Internal f_ngx_http_create_request) [c] m v m' ->
   v = Vnullptr \/ exists b o, v = Vptr b o /\ ReqInit ge m' b o SI.new_request.
 Proof.
-  intros U En (K & CK & R). destruct (create_runs _ _ _ _ _ U A _ _ _ _ _ CK En _ _ R) as [->|(b & o & -> & Ft & F)]; [left; reflexivity|].
-  right. exists b, o. split; [reflexivity|]. exact (init_reads _ _ _ _ (un_cenv _ _ _ _ _ U) Ft F).
+  intros U En (K & CK & R).
+  destruct (create_runs _ _ _ _ _ U A (fun _ => True) [] [] _ _ _ _ _ CK En (or_introl (fun _ => I)) ltac:(constructor; [constructor|reflexivity|constructor|constructor]) _ _ R)
+    as [->|(b & o & -> & Ft & F & _)]; [left; reflexivity|].
+  right. exists b, o. split; [reflexivity|]. apply (init_reads _ _ _ _ (un_cenv _ _ _ _ _ U) Ft). exact (Forall_inv_tail (proj2 (Forall_inv F))).
 Qed.
 
 Theorem init_model ge i : InitRun ge i -> i = SI.new_request.

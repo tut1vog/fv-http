@@ -49,6 +49,18 @@ Definition init : list fact :=
   [(432, Mint64, is (Vlong (Int64.repr (-1)))); (424, Mint64, is (Vlong (Int64.repr (-1))));
    (840, Mint64, is (Vlong (Int64.repr 1000))); (832, Mint64, is (Vlong (Int64.repr 1)))] ++ zero_part.
 
+(** ** Where [r->header_in] comes from (IV236)
+
+    [Src own m c Q]: the value that [ngx_http_alloc_request] stores in
+    [r->header_in] satisfies [Q].  Either [Q] says nothing, or [c->data] is
+    a [ngx_http_connection_t] that belongs to the caller, and [Q] holds of
+    [c->buffer] if [hc->busy] is NULL, of [hc->busy->buf] otherwise. *)
+Definition Src (own : mem -> region -> Prop) (m : mem) (c : val) (Q : val -> Prop) : Prop :=
+  (forall v, Q v) \/
+  exists hc bz cb hb, Q hb /\ own m (rg c 224) /\ fits_in c 224 /\ Facts m (rg c 224) [(0, Mint64, is hc); (168, Mint64, is cb)] /\
+    own m (rg hc 56) /\ fits_in hc 56 /\ Facts m (rg hc 56) [(16, Mint64, is bz)] /\
+    ((bz = Vnullptr /\ hb = cb) \/ (own m (rg bz 16) /\ fits_in bz 16 /\ Facts m (rg bz 16) [(0, Mint64, is hb)])).
+
 Section Init.
   Variable ge : genv.
   Variables create palloc pcalloc destroy : fundef.
@@ -102,6 +114,29 @@ Section Init.
     - intros b o ->. unfold sem_binary_operation, sem_cmp in S. cbn in S. unfold cmp_ptr in S. cbn in S.
       destruct (Mem.valid_pointer m b (Ptrofs.unsigned o) || Mem.valid_pointer m b (Ptrofs.unsigned o - 1))%bool eqn:Q; cbn in S; try discriminate S.
       injection S as <-. vm_compute in B. injection B as <-. reflexivity.
+  Qed.
+
+  Lemma f_rd le m x d ch a v w p n L : lvp ge a = Some (x, d, Full) -> le ! x = Some p -> fits_in p n -> access_mode (typeof a) = By_value ch ->
+    Facts m (rg p n) L -> In (d, ch, is w) L -> eval_expr ge E le m a v -> v = w.
+  Proof.
+    intros Lv X Ft Am F If Ev. destruct p as [| | | | |b o]; try contradiction. cbn [fits_in rg] in *.
+    unfold Facts in F. rewrite Forall_forall in F. specialize (F _ If).
+    cbn in F. destruct F as (D0 & D1 & w' & Ld & ->). pose proof (size_chunk_pos ch). pose proof (Ptrofs.unsigned_range o).
+    inv Ev; try (cbn in Lv; discriminate Lv).
+    match goal with H : eval_lvalue _ _ _ _ _ _ _ _ |- _ => destruct (lvp_sound _ _ _ _ _ _ _ _ _ _ Lv X _ _ _ H) as (-> & -> & ->) end.
+    match goal with H : deref_loc _ _ _ _ _ _ |- _ => inv H; try congruence end.
+    match goal with H : access_mode _ = By_value _ |- _ => rewrite Am in H; inv H end.
+    match goal with H : Mem.loadv _ _ _ = Some _ |- _ => unfold Mem.loadv in H; destruct (zle _ _); [|discriminate H];
+      replace (Ptrofs.unsigned (Ptrofs.add o (Ptrofs.repr d))) with (Ptrofs.unsigned o + d) in H
+        by (unfold Ptrofs.add; rewrite (Ptrofs.unsigned_repr d) by lia; rewrite Ptrofs.unsigned_repr by lia; reflexivity) end.
+    congruence.
+  Qed.
+
+  (** [if (p)]. *)
+  Lemma ptr_true v t m bb : bool_val v (tptr t) m = Some bb -> (v = Vnullptr -> bb = false) /\ (fits_in v 0 -> bb = true).
+  Proof.
+    intros B. split; [intros ->; vm_compute in B; congruence|]. destruct v; try contradiction. intros _. unfold bool_val in B. cbn in B. change Archi.ptr64 with true in B. cbn in B.
+    destruct (Mem.weak_valid_pointer _ _ _); congruence.
   Qed.
 
   Lemma keeps_refl m : keeps own m m.
@@ -326,7 +361,9 @@ Section Init.
     all: first [vm_compute; reflexivity | exists Int.zero; split; [vm_compute; reflexivity|]; repeat constructor; try lia; vm_compute; reflexivity].
   Qed.
 
-  Definition PA (m0 : mem) (v : val) (m' : mem) : Prop := v = Vnullptr \/ exists b o p, v = Vptr b o /\ J m0 b o p init m'.
+  (** [init], and [r->header_in]. *)
+  Definition init_h (Q : val -> Prop) : list fact := (96, Mint64, Q) :: init.
+  Definition PA (Q : val -> Prop) (m0 : mem) (v : val) (m' : mem) : Prop := v = Vnullptr \/ exists b o p, v = Vptr b o /\ J m0 b o p (init_h Q) m'.
 
   Ltac know := match goal with |- Post _ _ _ (State _ _ _ _ (PTree.set ?id ?v ?le) _) => pose proof (PTree.gss id v le) end; temps.
   Ltac setv := apply p_set; let v := fresh "v" in let Ev := fresh "Ev" in intros v Ev; eapply temp_val in Ev; [|eassumption]; subst v; know.
@@ -338,7 +375,7 @@ Section Init.
     match goal with J1 : J _ _ _ _ _ _ |- _ => clear J1 end;
     let m := fresh "m" in let J1 := fresh "HJ" in intros m J1; rewrite drop_id in J1 by (vm_compute; reflexivity).
   Ltac getpool := apply p_set; let v := fresh "v" in let Ev := fresh "Ev" in intros v Ev;
-    eapply rd with (dx := 0) in Ev; [|lv|eassumption|reflexivity|eassumption|left; reflexivity]; subst v; know.
+    eapply rd with (dx := 0) in Ev; [|lv|eassumption|reflexivity|eassumption|first [left; reflexivity|right; left; reflexivity]]; subst v; know.
 
   Lemma args_list le m a pl n sz al b o d t : eval_exprlist ge E le m (Eaddrof a (tptr (Tstruct _ngx_list_t_s noattr)) :: Etempvar pl (tptr (Tstruct _ngx_pool_s noattr)) :: n :: sz :: nil)
       (tptr (Tstruct _ngx_list_t_s noattr) :: tptr (Tstruct _ngx_pool_s noattr) :: tulong :: tulong :: nil) al ->
@@ -384,18 +421,26 @@ Section Init.
       let m := fresh "m" in let J1 := fresh "HJ" in intros m J1; rewrite drop_id in J1 by (vm_compute; reflexivity)].
   (** A bitfield of the unit that holds the four URI flags. *)
   Ltac flags := eapply a_bits with (dx := 0); [lv|eassumption|reflexivity|fits|eassumption
-     |left; eexists (_ :: _ :: _ :: _ :: _ :: map null_at (upto 26 168) ++ [null_at 408; (440, Mint32, bits0 [0; 1; 2]); null_at 952]), _, _;
+     |left; eexists (_ :: _ :: _ :: _ :: _ :: _ :: map null_at (upto 26 168) ++ [null_at 408; (440, Mint32, bits0 [0; 1; 2]); null_at 952]), _, _;
       split; [reflexivity|]; split; [vm_compute; reflexivity|]; repeat constructor; lia
      |match goal with J1 : J _ _ _ _ _ _ |- _ => clear J1 end; let m := fresh "m" in let J1 := fresh "HJ" in intros m J1].
 
-  Theorem alloc_runs m0 c K : is_call_cont K -> ready _ _ _ _ A m0 -> Post ge K (PA m0) (Callstate (Internal f_ngx_http_alloc_request) [c] K m0).
+  Theorem alloc_runs Q m0 c K : is_call_cont K -> ready _ _ _ _ A m0 -> Src own m0 c Q -> Post ge K (PA Q m0) (Callstate (Internal f_ngx_http_alloc_request) [c] K m0).
   Proof.
-    intros CK Rd. apply p_entry. intros e le m1 En. inv En.
+    intros CK Rd HS. apply p_entry. intros e le m1 En. inv En.
     match goal with H : alloc_variables _ _ _ _ _ _ |- _ => inv H end. rename m1 into m0.
-    match goal with H : bind_parameter_temps _ _ _ = Some _ |- _ => clear H end.
+    match goal with H : bind_parameter_temps _ _ _ = Some _ |- _ => cbn [f_ngx_http_alloc_request fn_params bind_parameter_temps] in H; injection H as H end.
+    assert (Hc : le ! _c = Some c) by (subst le; reflexivity). match goal with H : _ = le |- _ => clear H end.
     repeat match goal with H : list_norepet _ |- _ => clear H | H : list_disjoint _ _ |- _ => clear H end.
     cbn [fn_body f_ngx_http_alloc_request]. set (F := f_ngx_http_alloc_request).
-    seqs. any. seqs. any. seqs. any. seqs. any. seqs. any. seqs. any. seqs. any. seqs.
+    (* hc = c->data *)
+    seqs. apply p_set. intros hc Ev.
+    assert (HS' : (forall v, Q v) \/ exists bz cb hb, Q hb /\ own m0 (rg c 224) /\ fits_in c 224 /\ Facts m0 (rg c 224) [(0, Mint64, is hc); (168, Mint64, is cb)] /\
+      own m0 (rg hc 56) /\ fits_in hc 56 /\ Facts m0 (rg hc 56) [(16, Mint64, is bz)] /\
+      ((bz = Vnullptr /\ hb = cb) \/ (own m0 (rg bz 16) /\ fits_in bz 16 /\ Facts m0 (rg bz 16) [(0, Mint64, is hb)]))).
+    { destruct HS as [Hq|(hc1 & bz & cb & hb & Hq & Oc & Fc & Lc & Oh & Fh & Lh & Hb)]; [left; exact Hq|right].
+      eapply f_rd in Ev; [|lv|eassumption|exact Fc|reflexivity|exact Lc|left; reflexivity]. subst hc1. exists bz, cb, hb. auto 10. }
+    clear HS Ev. rename HS' into HS. know. seqs. any. seqs. any. seqs. any. seqs. any. seqs. any. seqs. any. seqs.
     (* pool = ngx_create_pool(...) *)
     apply p_call with (1 := eq_refl). intros vf args fd Ef _ Ff.
     pose proof (fd_of _ _ _ _ _ _ _ _ _ (un_create _ _ _ _ _ U) Ef Ff) as ->. clear Ef Ff vf.
@@ -421,7 +466,7 @@ Section Init.
     { constructor; auto.
       - intros x X. apply Ap. apply Kp. exact X.
       - apply facts_zero; [exact Al|exact Zr|exact zero_part_ok]. }
-    clear Ow Ap Zr Al Ft Kp Kp2 Kp3 Pp2. rewrite (at_0 b o) in *.
+    clear Ow Ap Zr Al Ft Kp Kp2 Kp3 Pp2 Rd. rewrite (at_0 b o) in *.
     (* the fields filled from the connection *)
     seqs. eapply a_new with (Q := is p) (dx := 0); [lv|eassumption|reflexivity|fits|eassumption| |].
     { intros w2 w Ev C. eapply temp_val in Ev; [|eassumption]. subst w2. destruct (cast_kept _ _ _ _ _ _ _ C) as [-> Lr]. exact Lr. }
@@ -430,11 +475,53 @@ Section Init.
     seqs. any. seqs. any. seqs. asg. seqs. any. seqs. any. seqs. asg.
     seqs. asg.
     (* r->header_in *)
-    seqs. any. seqs. apply p_if. intros _ bz _ _.
+    match goal with |- Post _ _ _ (State _ _ _ _ _ ?x) => rename x into mhs end.
+    match goal with |- Post _ _ _ (State _ _ _ _ _ ?m) => assert (Sm : (forall v, Q v) \/ exists bz cb hb, Q hb /\ fits_in c 224 /\ Facts m (rg c 224) [(0, Mint64, is hc); (168, Mint64, is cb)] /\
+      fits_in hc 56 /\ Facts m (rg hc 56) [(16, Mint64, is bz)] /\ ((bz = Vnullptr /\ hb = cb) \/ (fits_in bz 16 /\ Facts m (rg bz 16) [(0, Mint64, is hb)]))) end.
+    { destruct HS as [Hq|(bz & cb & hb & Hq & Oc & Fc & Lc & Oh & Fh & Lh & Hb)]; [left; exact Hq|right]. pose proof (j_keep _ _ _ _ _ _ HJ) as Kq.
+      exists bz, cb, hb. split; [exact Hq|]. split; [exact Fc|]. split; [exact (facts_unch _ _ _ _ (proj2 (Kq _ Oc)) Lc)|]. split; [exact Fh|].
+      split; [exact (facts_unch _ _ _ _ (proj2 (Kq _ Oh)) Lh)|]. destruct Hb as [Hb|(Ob & Fb & Lb)]; [left; exact Hb|right]. split; [exact Fb|exact (facts_unch _ _ _ _ (proj2 (Kq _ Ob)) Lb)]. }
+    clear HS.
+    seqs. apply p_set. intros v25 E25. match goal with H : ?l ! _hc = Some hc |- _ => assert (Hhc : id (l ! _hc = Some hc)) by exact H end. know. seqs. apply p_if. intros vt bz Ev Bv. eapply temp_val in Ev; [|eassumption]. subst vt.
     match goal with |- Post _ _ _ (State _ _ ?k _ ?l ?m) =>
-      assert (Rest : forall l', l' ! _r = Some (at_ b o 0) -> Post ge K (PA m0) (State F Sskip k E l' m)) end.
-    2: { destruct bz; [apply p_seq; any; apply p_skip; apply p_seq; any; apply p_skip; any|apply p_seq; any; apply p_skip; any]; apply Rest; assumption. }
-    clear bz. repeat match goal with H : _ ! _ = Some _ |- _ => clear H end. intros l Hr. seqs. asg.
+      assert (Rest : forall l', l' ! _r = Some (at_ b o 0) -> (forall v, l' ! _t'3 = Some v -> Q v) -> Post ge K (PA Q m0) (State F Sskip k E l' m)) end.
+    2: {
+      assert (B1 : bz = true -> (forall v, Q v) \/ exists hz hb, Q hb /\ fits_in hc 56 /\ Facts mhs (rg hc 56) [(16, Mint64, is hz)] /\ fits_in hz 16 /\ Facts mhs (rg hz 16) [(0, Mint64, is hb)]).
+      { intros ->. destruct Sm as [Hq|(hz & cb & hb & Hq & Fc & Lc & Fh & Lh & Hb)]; [left; exact Hq|right].
+        eapply f_rd in E25; [|lv|exact Hhc|exact Fh|reflexivity|exact Lh|left; reflexivity]. subst v25.
+        destruct Hb as [[-> _]|[Fb Lb]]; [discriminate (proj1 (ptr_true _ _ _ _ Bv) eq_refl)|]. exists hz, hb. split; [exact Hq|]. split; [exact Fh|]. split; [exact Lh|]. split; [exact Fb|exact Lb]. }
+      assert (B2 : bz = false -> (forall v, Q v) \/ exists cb, Q cb /\ fits_in c 224 /\ Facts mhs (rg c 224) [(0, Mint64, is hc); (168, Mint64, is cb)]).
+      { intros ->. destruct Sm as [Hq|(hz & cb & hb & Hq & Fc & Lc & Fh & Lh & Hb)]; [left; exact Hq|right].
+        eapply f_rd in E25; [|lv|exact Hhc|exact Fh|reflexivity|exact Lh|left; reflexivity]. subst v25.
+        destruct Hb as [[_ ->]|[Fb Lb]]; [exists cb; auto|]. exfalso.
+        assert (X : fits_in hz 0) by (clear - Fb; destruct hz; cbn in *; try contradiction; lia). discriminate (proj2 (ptr_true _ _ _ _ Bv) X). }
+      clear E25 Bv Sm Hhc. destruct bz.
+      - specialize (B1 eq_refl). clear B2. apply p_seq, p_set. intros w1 E1.
+        assert (B3 : (forall v, Q v) \/ exists hb, Q hb /\ fits_in w1 16 /\ Facts mhs (rg w1 16) [(0, Mint64, is hb)]).
+        { destruct B1 as [Hq|(hz & hb & Hq & Fh & Lh & Fb & Lb)]; [left; exact Hq|right].
+          eapply f_rd in E1; [|lv|eassumption|exact Fh|reflexivity|exact Lh|left; reflexivity]. subst w1. exists hb. auto. }
+        clear B1 E1. know. apply p_skip, p_seq, p_set. intros w2 E2.
+        assert (B4 : Q w2).
+        { destruct B3 as [Hq|(hb & Hq & Fb & Lb)]; [apply Hq|]. eapply f_rd in E2; [|lv|eassumption|exact Fb|reflexivity|exact Lb|left; reflexivity]. subst w2. exact Hq. }
+        clear B3 E2. know. apply p_skip, p_set. intros w3 E3.
+        assert (w3 = w2) as ->.
+        { inv E3; [|match goal with X : eval_lvalue _ _ _ _ _ _ _ _ |- _ => inv X end].
+          match goal with X : eval_expr _ _ _ _ (Etempvar _ _) _ |- _ => eapply temp_val in X; [|eassumption]; subst end.
+          match goal with X : sem_cast _ _ _ _ = Some _ |- _ => apply cast_ptr in X; exact X end. }
+        apply Rest; [rewrite PTree.gso by (vm_compute; discriminate); assumption|]. intros vq X. rewrite PTree.gss in X. injection X as <-. exact B4.
+      - specialize (B2 eq_refl). clear B1. apply p_seq, p_set. intros w2 E2.
+        assert (B4 : Q w2).
+        { destruct B2 as [Hq|(cb & Hq & Fc & Lc)]; [apply Hq|]. eapply f_rd in E2; [|lv|eassumption|exact Fc|reflexivity|exact Lc|right; left; reflexivity]. subst w2. exact Hq. }
+        clear B2 E2. know. apply p_skip, p_set. intros w3 E3.
+        assert (w3 = w2) as ->.
+        { inv E3; [|match goal with X : eval_lvalue _ _ _ _ _ _ _ _ |- _ => inv X end].
+          match goal with X : eval_expr _ _ _ _ (Etempvar _ _) _ |- _ => eapply temp_val in X; [|eassumption]; subst end.
+          match goal with X : sem_cast _ _ _ _ = Some _ |- _ => apply cast_ptr in X; exact X end. }
+        apply Rest; [rewrite PTree.gso by (vm_compute; discriminate); assumption|]. intros vq X. rewrite PTree.gss in X. injection X as <-. exact B4. }
+    clear bz Bv E25 Sm Hhc. repeat match goal with H : _ ! _ = Some _ |- _ => clear H end. intros l Hr Hq. seqs.
+    eapply a_new with (Q := Q) (dx := 0); [lv|eassumption|reflexivity|fits|eassumption| |].
+    { intros w2 w Ev C. destruct (cast_kept _ _ _ _ _ _ _ C) as [-> Lr]. change Mptr with Mint64. rewrite Lr. apply Hq. inv Ev; [assumption|]. match goal with X : eval_lvalue _ _ _ _ _ _ _ _ |- _ => inv X end. }
+    clear HJ Hq. intros mh HJ. rewrite drop_id in HJ by (vm_compute; reflexivity).
     (* the two lists of headers_out *)
     list_step CK. list_step CK.
     (* r->ctx *)
@@ -455,6 +542,6 @@ Section Init.
     seqs. flags. seqs. flags. seqs. asg. seqs.
     apply p_return. intros w2 w Ev C. eapply temp_val in Ev; [|eassumption]. subst w2. apply cast_ptr in C. subst w.
     cbn [call_cont]. rewrite (is_call_same _ CK). apply p_ret. right. exists b, o, p. split; [symmetry; apply at_0|].
-    eapply j_incl; [eassumption|]. intros f I. unfold init in I. destruct I as [<-|[<-|[<-|[<-|I]]]]; [left; reflexivity|right; left; reflexivity|do 2 right; left; reflexivity|do 3 right; left; reflexivity|do 5 right; exact I].
+    eapply j_incl; [eassumption|]. intros f I. unfold init_h, init in I. destruct I as [<-|[<-|[<-|[<-|[<-|I]]]]]; [do 4 right; left; reflexivity|left; reflexivity|right; left; reflexivity|do 2 right; left; reflexivity|do 3 right; left; reflexivity|do 6 right; exact I].
   Qed.
 End Init.

@@ -158,4 +158,4 @@ IV-O204-1 剩余的内容：
 
 ## 下一步
 
-（初始化一项已在 IV-VI-D2 完成，见 [`iv-vi-d2.md`](iv-vi-d2.md)。）建议先做初始化：`ngx_http_alloc_request` 与 `ngx_http_create_request` 中五个字段的合同。它成本最低，能把五个字段从人工审查变为机器证明。之后是 `ngx_http_set_keepalive` 的缓冲区交接。
+（初始化一项已在 IV-VI-D2 完成，见 [`iv-vi-d2.md`](iv-vi-d2.md)。）建议先做初始化：`ngx_http_alloc_request` 与 `ngx_http_create_request` 中五个字段的合同。它成本最低，能把五个字段从人工审查变为机器证明。之后是 `ngx_http_set_keepalive` 的缓冲区交接（已在 IV-VI-D3 完成，见 [`iv-vi-d3.md`](iv-vi-d3.md)）。

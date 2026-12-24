@@ -4,7 +4,7 @@ IV-VI-D1 之后，两个请求的定理还要求后一个请求的五个字段�
 
 **结论：** 这一项现在由机器证明。对 nginx 1.31.10 发布源码中的 `ngx_http_create_request`，在[写明的前提](#premises)下，**每一次返回的调用，要么返回 `NULL`，要么返回一个各字段都是初值的请求**（`CreateRun.create_request_init`）。证明覆盖完整函数，不是代码片段。
 
-nginx 复用连接时确实到达 `ReuseIn` 描述的状态**仍然没有完全证明**：剩余字节的交接与保持连接的路径还缺合同。
+nginx 复用连接时确实到达 `ReuseIn` 描述的状态**仍然没有完全证明**：本轮结束时，剩余字节的交接与保持连接的路径还缺合同。前者已由 IV-VI-D3 给出（[`iv-vi-d3.md`](iv-vi-d3.md)）。
 
 ## 验收问题
 
@@ -168,9 +168,9 @@ C 定理也给出 `headers_in.server.len = 0`，所以对 nginx 而言 `Fresh` �
 | 双请求内容与消费位置 | 有条件地证明 | `ConnHS.ngx_two_in`、`ConnHS.ngx_two_init` |
 | 五个字段的初始化 | **已证明**，限于函数返回时，[五项前提](#premises) | `CreateRun.create_request_init` |
 | 解析状态的初始化 | **已证明**，同上 | 同上，`Verif_process_line_new.line_inv_new` |
-| 返回之后到第一次读取之间字段不变 | 人工审查 | IV-VI-D3 |
+| 返回之后到第一次读取之间字段不变 | 流水线请求已证明到 `ngx_http_set_keepalive` 返回为止 | [IV-VI-D3](iv-vi-d3.md) |
 | 返回的内存对应到解析入口的状态 | 没有证明 | [组合的强度](#strength) |
-| 跨请求剩余字节的交接 | 人工审查 | IV-VI-D3 |
+| 跨请求剩余字节的交接 | 已由 IV-VI-D3 证明，限于有剩余字节的路径 | [IV-VI-D3](iv-vi-d3.md) |
 | 正文使用独立缓冲区时的剩余字节 | 尚未审计 | IV-VI-D4 |
 | `HeldLine` 的非零起点 | 没有连接 | IV-VI-D4 |
 | 实际保持连接的控制路径 | 没有证明 | 见 IV-VI-D1 的成本表 |
@@ -193,7 +193,7 @@ IV-O204-1 再次缩小，没有闭合。
 | 初始字段满足调用者语义的 `Fresh` | `NgxInit.init_fresh` | 字段满足 `InitRep`；真实返回的内存满足它没有证明 |
 | 请求行循环的不变式，任意偏移 | `Verif_process_line_new.line_inv_new` | 解析器字段满足 `LineInit`；缓冲区、连接与事件的条件 |
 | 两个请求，字段来自 C 函数 | `NgxInit.two_init`、`ConnHS.ngx_two_init` | `IR_model`、`TwoInit`（含 `InitRep` 与剩余的三项外部前提）；后者另需 `Calls`、`ser_ok`、`Short` |
-| 在已知内存上执行一个 Clight 函数 | `ClightExec.run_returns` | 没有循环与内存中的局部变量 |
+| 在已知内存上执行一个 Clight 函数 | `ClightExec.run_returns` | 没有 `switch`、`goto` 与内存中的局部变量（循环由 IV-VI-D3 加入） |
 
 ## 下一步
 

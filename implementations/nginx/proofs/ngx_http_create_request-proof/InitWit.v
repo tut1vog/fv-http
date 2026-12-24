@@ -33,6 +33,21 @@ Definition _w_ctx : ident := ident_of_string "w_ctx"%string.
 Definition _w_confs : ident := ident_of_string "w_confs"%string.
 Definition _w_conf : ident := ident_of_string "w_conf"%string.
 Definition _w_time : ident := ident_of_string "w_time"%string.
+(** For [HandWit]: *)
+Definition _w_closed : ident := ident_of_string "w_closed"%string.
+Definition _w_rev : ident := ident_of_string "w_rev"%string.
+Definition _w_wev : ident := ident_of_string "w_wev"%string.
+Definition _w_pool : ident := ident_of_string "w_pool"%string.
+Definition _w_buf : ident := ident_of_string "w_buf"%string.
+Definition _w_bytes : ident := ident_of_string "w_bytes"%string.
+Definition _w_req : ident := ident_of_string "w_req"%string.
+Definition _w_req2 : ident := ident_of_string "w_req2"%string.
+Definition _w_hc2 : ident := ident_of_string "w_hc2"%string.
+Definition _w_link1 : ident := ident_of_string "w_link1"%string.
+Definition _w_link2 : ident := ident_of_string "w_link2"%string.
+Definition _w_buf1 : ident := ident_of_string "w_buf1"%string.
+Definition _w_lbuf : ident := ident_of_string "w_lbuf"%string.
+Definition _w_lbytes : ident := ident_of_string "w_lbytes"%string.
 
 Notation tpool := (Tstruct _ngx_pool_s noattr).
 Notation tslots := (tarray tuchar 12288).
@@ -55,6 +70,19 @@ Definition f_pcalloc : function := {|
     (Ssequence (Sassign (Evar _w_used tulong) (Ebinop Oadd (Etempvar _w_n tulong) (Econst_long (Int64.repr 1) tulong) tulong))
       (Sreturn (Some (Ebinop Oadd (Evar _w_slots tslots) (Ebinop Omul (Etempvar _w_n tulong) (Econst_long (Int64.repr 4096) tulong) tulong) (tptr tuchar))))))) |}.
 
+(** For [HandWit]: the callees of [ngx_http_set_keepalive] outside the
+    unit.  [ngx_http_close_connection] leaves a mark, the others return. *)
+Definition f_free : function := {|
+  fn_return := tvoid; fn_callconv := cc_default; fn_params := (_r, tptr treq) :: (_size, tlong) :: nil; fn_vars := nil; fn_temps := nil; fn_body := Sreturn None |}.
+Definition f_rdev : function := {|
+  fn_return := tlong; fn_callconv := cc_default; fn_params := (_rev, tptr (Tstruct _ngx_event_s noattr)) :: (_size, tulong) :: nil; fn_vars := nil; fn_temps := nil;
+  fn_body := Sreturn (Some (Econst_long Int64.zero tlong)) |}.
+Definition f_timer : function := {|
+  fn_return := tvoid; fn_callconv := cc_default; fn_params := (_rev, tptr (Tstruct _ngx_event_s noattr)) :: nil; fn_vars := nil; fn_temps := nil; fn_body := Sreturn None |}.
+Definition f_close : function := {|
+  fn_return := tvoid; fn_callconv := cc_default; fn_params := (_c, tptr tconn) :: nil; fn_vars := nil; fn_temps := nil;
+  fn_body := Ssequence (Sassign (Evar _w_closed tulong) (Econst_long Int64.one tulong)) (Sreturn None) |}.
+
 Definition gv (t : type) (l : list init_data) : globdef fundef type := Gvar {| gvar_info := t; gvar_init := l; gvar_readonly := false; gvar_volatile := false |}.
 Definition at0 (i : ident) : init_data := Init_addrof i Ptrofs.zero.
 Definition swap (d : ident * globdef fundef type) : ident * globdef fundef type :=
@@ -62,22 +90,49 @@ Definition swap (d : ident * globdef fundef type) : ident * globdef fundef type 
   (i, if ident_eq i _ngx_create_pool then Gfun (Internal f_create)
       else if ident_eq i _ngx_palloc then Gfun (Internal f_palloc)
       else if ident_eq i _ngx_pcalloc then Gfun (Internal f_pcalloc)
+      else if ident_eq i _ngx_http_free_request then Gfun (Internal f_free)
+      else if ident_eq i _ngx_handle_read_event then Gfun (Internal f_rdev)
+      else if ident_eq i _ngx_event_del_timer then Gfun (Internal f_timer)
+      else if ident_eq i _ngx_http_close_connection then Gfun (Internal f_close)
+      else if ident_eq i _ngx_posted_events then gv (Tstruct _ngx_queue_s noattr) [at0 _ngx_posted_events; at0 _ngx_posted_events]
       else if ident_eq i _ngx_http_core_module then gv (Tstruct _ngx_module_s noattr) [Init_int64 Int64.zero; Init_space 192]
       else if ident_eq i _ngx_http_max_module then gv tulong [Init_int64 Int64.one]
       else if ident_eq i _ngx_cached_time then gv (tptr (Tstruct _ngx_time_t_s noattr)) [at0 _w_time]
       else g).
+(** The bytes in the buffer of the request that ends: CR LF, consumed, and
+    [GET /]. *)
+Definition in_w : list Z := [13; 10; 71; 69; 84; 32; 47].
+Definition in_bytes : list init_data := map (fun z => Init_int8 (Int.repr z)) (in_w ++ [0]).
+(** A request with [connection], [loc_conf], [header_in] and
+    [http_connection]. *)
+Definition old_req (b hc : ident) : list init_data :=
+  [Init_space 8; at0 _w_conn; Init_space 24; at0 _w_confs; Init_space 48; at0 b; Init_space 992; at0 hc; Init_space 240].
 (** One structure stands for the three configurations of the core module:
     the fields read are [error_log] and zeros. *)
 Definition wdefs : list (ident * globdef fundef type) := map swap global_definitions ++
   [(_w_used, gv tulong [Init_int64 Int64.zero]); (_w_slots, gv tslots [Init_space 12288]);
-   (_w_conn, gv tconn [at0 _w_hc; Init_space 72; at0 _w_log; Init_space 136]);
+   (_w_conn, gv tconn [at0 _w_hc; at0 _w_rev; at0 _w_wev; Init_space 56; at0 _w_log; at0 _w_pool; Init_space 72; at0 _w_buf; Init_space 48]);
    (_w_log, gv tlog [Init_space 40; at0 _w_lctx; Init_space 32]);
    (_w_lctx, gv (Tstruct _ngx_http_log_ctx_s noattr) [Init_space 24]);
    (_w_hc, gv (Tstruct _ngx_http_connection_t_s noattr) [Init_space 8; at0 _w_ctx; Init_space 40]);
    (_w_ctx, gv (Tstruct _ngx_http_conf_ctx_t_s noattr) [at0 _w_confs; at0 _w_confs; at0 _w_confs]);
    (_w_confs, gv (tptr tvoid) [at0 _w_conf]);
    (_w_conf, gv (Tstruct _ngx_http_core_loc_conf_s noattr) [Init_space 664; at0 _w_log; Init_space 24]);
-   (_w_time, gv (Tstruct _ngx_time_t_s noattr) [Init_space 24])].
+   (_w_time, gv (Tstruct _ngx_time_t_s noattr) [Init_space 24]);
+   (_w_closed, gv tulong [Init_int64 Int64.zero]);
+   (_w_rev, gv (Tstruct _ngx_event_s noattr) [at0 _w_conn; Init_space 96]);
+   (_w_wev, gv (Tstruct _ngx_event_s noattr) [Init_space 104]);
+   (_w_pool, gv tpool [Init_space 80]);
+   (_w_buf, gv (Tstruct _ngx_buf_s noattr) [Init_addrof _w_bytes (Ptrofs.repr 2); Init_addrof _w_bytes (Ptrofs.repr 7); Init_space 64]);
+   (_w_bytes, gv (tarray tuchar 8) in_bytes);
+   (_w_req, gv treq (old_req _w_buf _w_hc));
+   (_w_req2, gv treq (old_req _w_lbuf _w_hc2));
+   (_w_hc2, gv (Tstruct _ngx_http_connection_t_s noattr) [Init_space 8; at0 _w_ctx; at0 _w_link1; Init_space 32]);
+   (_w_link1, gv (Tstruct _ngx_chain_s noattr) [at0 _w_lbuf; at0 _w_link2]);
+   (_w_link2, gv (Tstruct _ngx_chain_s noattr) [at0 _w_buf1; Init_int64 Int64.zero]);
+   (_w_buf1, gv (Tstruct _ngx_buf_s noattr) [Init_space 32; at0 _w_bytes; Init_space 40]);
+   (_w_lbuf, gv (Tstruct _ngx_buf_s noattr) [Init_addrof _w_lbytes (Ptrofs.repr 2); Init_addrof _w_lbytes (Ptrofs.repr 7); Init_space 64]);
+   (_w_lbytes, gv (tarray tuchar 8) in_bytes)].
 Definition wprog : Clight.program := mkprogram composites wdefs public_idents _main Logic.I.
 Definition wge : genv := globalenv wprog.
 
@@ -247,8 +302,9 @@ Qed.
 
 Definition slot_alloc : Alloc wge fd_create fd_palloc fd_pcalloc.
 Proof.
-  refine (mkAlloc _ _ _ _ w_ready w_own w_pool own_store _ create_ok palloc_ok pcalloc_ok).
-  intros m p y ch b z v m' [E [n U]] Y I S. split; [exact E|]. exists n. exact (used_store _ _ _ _ _ _ _ _ Y I S U).
+  refine (mkAlloc _ _ _ _ w_ready w_own w_pool own_store _ _ create_ok palloc_ok pcalloc_ok).
+  - intros m p y ch b z v m' [E [n U]] Y I S. split; [exact E|]. exists n. exact (used_store _ _ _ _ _ _ _ _ Y I S U).
+  - intros m y ch b z v m' [n U] Y I S. exists n. exact (used_store _ _ _ _ _ _ _ _ Y I S U).
 Defined.
 
 (** ** The initial memory *)
@@ -260,6 +316,7 @@ Fixpoint data (b : block) (p : Z) (il : list init_data) : amem :=
   | d :: il =>
       let r := data b (p + init_data_size d) il in
       match d with
+      | Init_int8 n => mkA ((Mint8unsigned, b, p, Vint (Int.zero_ext 8 n)) :: cells r) (zones r) []
       | Init_int64 n => mkA ((Mint64, b, p, Vlong n) :: cells r) (zones r) []
       | Init_addrof s o => mkA ((Mint64, b, p, Vptr (blk s) o) :: cells r) (zones r) []
       | Init_space n => mkA (cells r) ((b, p, p + Z.max n 0) :: zones r) []
@@ -272,6 +329,7 @@ Lemma data_ok m b il : forall p, Genv.load_store_init_data wge m b p il -> Rep m
 Proof.
   induction il as [|d il IH]; intros p H; [split; constructor|]. cbn [data].
   destruct d; cbn [Genv.load_store_init_data init_data_size] in H |- *; destruct H as [H1 H2]; destruct (IH _ H2) as [C Z W]; try (split; assumption).
+  - split; cbn [cells zones writ]; [constructor; [exact H1|assumption]|assumption|constructor].
   - split; cbn [cells zones writ]; [constructor; [exact H1|assumption]|assumption|constructor].
   - split; cbn [cells zones writ]; [assumption|constructor; [|assumption]|constructor]. unfold zone_ok. replace (p + Z.max z 0 - p) with (Z.max z 0) by lia.
     intros c q Q1 Q2 Q3. pose proof (size_chunk_pos c). apply H1; [lia|lia|exact Q3].
@@ -288,7 +346,8 @@ Definition var_of (i : ident) : amem :=
   | Some (Gvar (mkglobvar _ il false false)) => var i il
   | _ => mkA [] [] []
   end.
-Definition used_vars : list ident := [_w_used; _w_slots; _w_conn; _w_log; _w_lctx; _w_hc; _w_ctx; _w_confs; _w_conf; _w_time; _ngx_http_core_module; _ngx_http_max_module; _ngx_cached_time].
+Definition used_vars : list ident := [_w_used; _w_slots; _w_conn; _w_log; _w_lctx; _w_hc; _w_ctx; _w_confs; _w_conf; _w_time; _ngx_http_core_module; _ngx_http_max_module; _ngx_cached_time;
+  _w_closed; _w_rev; _w_wev; _w_pool; _w_buf; _w_bytes; _w_req; _w_req2; _w_hc2; _w_link1; _w_link2; _w_buf1; _w_lbuf; _w_lbytes; _ngx_posted_events].
 Definition amem0 : amem := fold_right (fun i => join (var_of i)) (mkA [] [] []) used_vars.
 
 Lemma global_var (p : Clight.program) m b t il : Genv.init_mem p = Some m -> Genv.find_def (globalenv p) b = Some (Gvar (mkglobvar t il false false)) ->

@@ -54,6 +54,7 @@
 | M22 | `ngx_http_process_user_agent` | `Verif_ua.body_…` | `IVNgxHand.other_same` | **off（IV-II-B4）**：经 `PrhLink` 进入连接级证据 |
 | M23 | `ngx_http_process_proxy_connection` | `Verif_proxy.body_…` | `IVNgxHand.other_same` | **off（IV-II-B4）**：经 `PrhLink` 进入连接级证据 |
 | M24 | `ngx_http_create_request`、`ngx_http_alloc_request`（新请求的字段） | `CreateRun.init_model`（Clight 小步语义上的证明，不是 VST 合同） | 无；`NgxInit.init_fresh` 在 `implementations/lifecycle/` 中 | **manual（IV-VI-D2）**：按记录 `SpecRequestInit.new_request` 对接调用者语义的初始字段，不在主定理的证明项中 |
+| M25 | `ngx_http_set_keepalive`（有剩余字节时，缓冲区交给下一个请求） | `Handoff.hand_model`（Clight 小步语义上的证明，不是 VST 合同） | 无；`NgxHand.hand_reuse` 在 `implementations/lifecycle/` 中 | **manual（IV-VI-D3）**：按记录 `SpecHandoff.handoff` 对接 `NgxInit.ReuseInit`，不在主定理的证明项中 |
 
 ## IC03：调用方组合与实际控制流
 
@@ -414,7 +415,7 @@ CPJ09 的 `callers_run_c_req` 把三段调用方运行各自从自己的起点�
 | `line_inv_init` 的字段条件 | M → V（请求结构体的解析器字段）、M（其余） | IV-VI-D2：`ngx_http_create_request` 返回的请求，解析器字段都是初值（M24，`CreateRun.create_request_init`），`Verif_process_line_new.line_inv_new` 由此推出 `line_inv`；两个单元在 `SpecRequestInit.new_request` 上按记录对接。缓冲区、连接与事件的条件由 `wait_request_handler` 建立，仍没有合同（CL），见 [`iv-vi-d2.md`](iv-vi-d2.md) |
 | 缓冲区之间与调用之间的读取 | M | `BCont`：`do_read`/`recv` 只往缓冲区末尾追加或换新缓冲区（T10） |
 | 请求体第一次调用 | M | chunked 的 `q = CStart`、`size = 0`，定长的 `rb->rest = content_length_n`（`read_client_request_body` 的初始化，CL） |
-| 流水线中的后续请求 | M | `p0 > 0` 时 `line_inv` 成立，但没有接到 `c_req` 在偏移 0 上的判定（需要整体移位）。IV-VI-D1 在调用者语义 `CStep` 上证明了这个移位（`NgxEntry.entry_refines`），见 [`iv-vi-d1.md`](iv-vi-d1.md)；到达该状态仍是 M |
+| 流水线中的后续请求 | M | `p0 > 0` 时 `line_inv` 成立，但没有接到 `c_req` 在偏移 0 上的判定（需要整体移位）。IV-VI-D1 在调用者语义 `CStep` 上证明了这个移位（`NgxEntry.entry_refines`），见 [`iv-vi-d1.md`](iv-vi-d1.md)；到达该状态中，`ngx_http_set_keepalive` 的缓冲区交接是 V（M25，[`iv-vi-d3.md`](iv-vi-d3.md)），其余仍是 M |
 | 字节流 | 定义 + M | `c_req` 的输入定义为调用方读到的字节；「这就是客户端在连接上发送的字节」仍是 T10 |
 | 被调方合同重述、分派与 unique、出错出口、HTTP/0.9、配置、容量、fv-nginx 工具链 | 不变 | 同 CPJ10 |
 

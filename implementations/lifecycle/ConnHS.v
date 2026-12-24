@@ -29,7 +29,7 @@ From FvHttp Require SFOrigin SFDiscard.
 From HapFV Require HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From IVHF Require NgxHF HapHF.
-From IVLife Require NgxLife HapLife HapReuse NgxInit.
+From IVLife Require NgxLife HapLife HapReuse NgxInit NgxHand.
 From IVLife Require Import LifeHS NgxReuse NgxEntry.
 Import ListNotations.
 
@@ -170,6 +170,22 @@ Section Ngx.
       OReach strictd ws RelRfc (ngx_hs s1) /\ ND.OStar strictd ws RelRfc (ngx_hs s1) h /\
       ND.ospans h = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))]%nat /\ ND.ProcOrigin ws h.
   Proof. intros CS O1 O2 ws Sh T0 E1 E2. exact (ngx_two_in _ _ _ _ _ _ strictd _ _ _ K _ _ _ _ _ _ _ _ CS O1 O2 Sh (NgxInit.two_init IR IRm _ _ _ _ _ _ _ _ _ _ T0) E1 E2). Qed.
+
+  (** IV239: the same, with the step between the two requests as
+      [ngx_http_set_keepalive] makes it: [HR] is that function's relation,
+      [HRm] its contract ([NgxHand]). *)
+  Theorem ngx_two_hand (IR : NgxInit.SI.req_init -> Prop) (IRm : forall i, IR i -> i = NgxInit.SI.new_request)
+      (HR : NgxHand.SH.handoff -> Prop) (HRm : forall h, HR h -> NgxHand.SH.handed h) on V Call Disp PCall KR strictd q1 q2 later K s1 s2 W1 p1 o1 W2 p2 o2 :
+    Calls on V Call Disp PCall ST.TargetP KR -> ser_ok q1 = true -> ser_ok q2 = true ->
+    let ws := ser q1 :: ser q2 :: later in NgxHF.Short (xs ws) ->
+    NgxHand.TwoHand IR HR Q.conf_default V Call Disp PCall KR K (enc (xs ws)) s1 s2 -> c_ph s1 = PEnd (EAcc W1 p1 o1) -> c_ph s2 = PEnd (EAcc W2 p2 o2) ->
+    Z.to_nat p1 = length (ser q1) /\ Z.to_nat p2 = (length K + length (ser q2))%nat /\
+    (exists r1, Agrees (enc (xs ws)) s1 (RsAcc r1 o1 (enc (xs (ser q2 :: later)))) /\ NgxHF.Corresponds q1 (NgxHF.ngx_reads r1 o1)) /\
+    (exists r2, Agrees (K ++ enc (xs (ser q2 :: later))) s2 (RsAcc r2 o2 (enc (xs later))) /\ NgxHF.Corresponds q2 (NgxHF.ngx_reads r2 o2)) /\
+    exists s2', srel K s2 s2' /\ let h := ngx_hs_at (length (ser q1)) [length (ser q1)] [0%nat] s2' in
+      OReach strictd ws RelRfc (ngx_hs s1) /\ ND.OStar strictd ws RelRfc (ngx_hs s1) h /\
+      ND.ospans h = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))]%nat /\ ND.ProcOrigin ws h.
+  Proof. intros CS O1 O2 ws Sh T0 E1 E2. exact (ngx_two_in _ _ _ _ _ _ strictd _ _ _ K _ _ _ _ _ _ _ _ CS O1 O2 Sh (NgxHand.two_hand IR IRm HR HRm _ _ _ _ _ _ _ _ _ _ T0) E1 E2). Qed.
 End Ngx.
 
 (** ** HAProxy *)

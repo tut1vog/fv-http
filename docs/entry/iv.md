@@ -59,7 +59,10 @@
 - IV211–IV220（IV-VI-D1）：nginx 的后续请求从缓冲区中间开始时，每一步都对应从开头开始的单请求运行，结束时显示的请求相同（`NgxEntry.entry_refines`、`NgxEntry.shows_same`）。此前这只有人工审查。复用条件因此去掉两项要求，两个请求的定理在较弱的条件下成立（`ConnHS.ngx_two_in`）。nginx 复用时到达这个状态**仍然没有证明**
 
 <!-- entry results-proved 1439 -->
-- IV221–IV230（IV-VI-D2）：nginx 新请求的初始化由 C 源码证明。`ngx_http_create_request`（从 1.31.10 逐字切出，结构体与位域完整）的每次返回，要么是 `NULL`，要么是一个头部字段、消息长度、传输编码、连接选项、`r->keepalive` 与解析状态都是初值的请求（`CreateRun.create_request_init`）。前提是全局环境（`InitRun.Unit`）、一个只谈区域与清零、不提字段的分配合同、连接与日志的区域条件（`CreateRun.Entry`），以及固定的配置与 ABI；有具体分配器与具体执行说明结论不是空真（`InitWit.init_run_exact`）。初始字段因此有了独立的 C 级依据；同一次执行返回的内存怎样成为解析入口的状态还没有证明，`ConnHS.ngx_two_init` 仍以 `IR_model` 与 `TwoInit` 为前提。剩余字节的交接与保持连接的路径**仍然没有证明**
+- IV221–IV230（IV-VI-D2）：nginx 新请求的初始化由 C 源码证明。`ngx_http_create_request`（从 1.31.10 逐字切出，结构体与位域完整）的每次返回，要么是 `NULL`，要么是一个头部字段、消息长度、传输编码、连接选项、`r->keepalive` 与解析状态都是初值的请求（`CreateRun.create_request_init`）。前提是全局环境（`InitRun.Unit`）、一个只谈区域与清零、不提字段的分配合同、连接与日志的区域条件（`CreateRun.Entry`），以及固定的配置与 ABI；有具体分配器与具体执行说明结论不是空真（`InitWit.init_run_exact`）。初始字段因此有了独立的 C 级依据；同一次执行返回的内存怎样成为解析入口的状态还没有证明，`ConnHS.ngx_two_init` 仍以 `IR_model` 与 `TwoInit` 为前提。剩余字节的交接见 IV-VI-D3；决定保持连接的路径**仍然没有证明**
+
+<!-- entry results-proved 1440 -->
+- IV231–IV240（IV-VI-D3）：nginx 跨请求的缓冲区交接由 C 源码证明。对完整函数 `ngx_http_set_keepalive`（从 1.31.10 逐字切出），如果调用时缓冲区还有没消费的字节，每次返回的调用要么已关闭连接，要么 `ngx_http_process_request_line(rev)` 首先读到的就是这些字节，新请求的字段都是初值（`Handoff.keep_handoff`）。普通缓冲区与大缓冲区两条路径都覆盖，各有一次具体执行（`HandWit.hand_paths`）。三个外部函数只以“写哪些位置”的合同出现。两个请求的定理因此改为引用这个合同（`ConnHS.ngx_two_hand`）。第一个请求的剩余字节已在该缓冲区里、连接选择复用、事件循环的交付仍是前提，IV-O204-1 **没有闭合**
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -130,8 +133,11 @@
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D1（IV211–IV220） | 完成：缩小 IV-O204-1。非零缓冲区偏移与 `headers_in.server` 的初值不再是前提；其余五个字段的初值（已由 IV-VI-D2 给出）、缓冲区交接与保持连接的路径当时缺合同，成本估计见报告 | [`iv-vi-d1.md`](iv-vi-d1.md) |
 
+<!-- entry roadmap-done 2049 -->
+| 具体实现验证 IV-VI-D3（IV231–IV240） | 完成：`ngx_http_set_keepalive` 在有剩余字节时，把这些字节与初始化好的新请求交给下一次解析，普通缓冲区与大缓冲区都已证明。IV-O204-1 剩余正文剩余字节与入口组合（IV-VI-D4）、决定保持连接的路径、事件循环 | [`iv-vi-d3.md`](iv-vi-d3.md) |
+
 <!-- entry roadmap-done 2048 -->
-| 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。IV-O204-1 剩余缓冲区交接（IV-VI-D3）、正文剩余字节与入口组合（IV-VI-D4）、保持连接的路径 | [`iv-vi-d2.md`](iv-vi-d2.md) |
+| 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
 
 <!-- entry roadmap-coverage 2580 -->
 | 具体实现验证 IV-II 至 IV-V | IV-II：nginx 的 N5–N7、N8h、N8o5、N8u2、N8u3、N13（nginx 已阶段性闭合，按需要重新打开），N8f 剩余的 N8f3、N8f4，N8d 剩余的 N8d3、N8d5、N8t2，N8i 剩余的 N8i3、N8i4，N8j 剩余的 N8j2，N8k 剩余的 N8k2、N8k3；IV-III：HAProxy 的 H5–H7、H8f、H8h1、H8j、H8k1、H8k2、H8k4–H8k6、H8k8、H12（HAProxy 已阶段性闭合，按需要重新打开）；IV-IV：接口审计已完成；C 程序层的组合与性质传递（模型层已由 IV-I 完成），以及跨构建边界 N8k4、N8i5、N8j3、N8d4、N8f5，按需要重新打开；IV-V：Node.js/llhttp、Go net/http | [`iv-v1.md`](iv-v1.md)、[`iv-v2.md`](iv-v2.md)、[`iv-v3.md`](iv-v3.md)、[`iv-v4.md`](iv-v4.md)、[`iv-v5.md`](iv-v5.md)、[`iv-v6.md`](iv-v6.md)、[`iv-v7.md`](iv-v7.md)、[`iv-v8.md`](iv-v8.md)、[`iv-v9.md`](iv-v9.md)、[`iv-final.md`](iv-final.md)、[`iv-hap-v1.md`](iv-hap-v1.md)、[`iv-hap-v3.md`](iv-hap-v3.md)、[`iv-hap-v4.md`](iv-hap-v4.md)、[`iv-hap-v5.md`](iv-hap-v5.md)、[`iv-hap-final.md`](iv-hap-final.md)、[`iv-iv.md`](iv-iv.md) |
@@ -203,10 +209,13 @@
 | 具体实现验证 IV-VI-C | 不是关于真实连接执行两个请求的结论。`Reuse`、`HReuse` 是对复用合同的要求，nginx 与 HAProxy 是否满足没有证明（IV-O204-1、IV-O205-1）。只说第一个请求正常完成的两个相继请求；不涉及响应、响应次序、何时必须关闭、出错之后的字节、超时与请求数上限。nginx 决定保持连接只是必要条件，HAProxy 的这个决定不在语义内。HAProxy 的结论另需 `HeadRead`，并限于没有改写、没有 Transfer-Encoding 的运行 | [`iv-vi-c.md`](iv-vi-c.md) |
 
 <!-- entry limitations-scope 3488 -->
-| 具体实现验证 IV-VI-D1 | 只谈后续请求的入口之后。`ReuseIn` 仍是没有证明的条件：剩余字节原样交接、连接确实保持（IV-O204-1）；五个字段与解析状态是初值已由 IV-VI-D2 证明。与 VST 结论按陈述对接，不在同一个内核里组合；端到端的 `SemCaller.line_steps` 仍只从偏移 0 陈述 | [`iv-vi-d1.md`](iv-vi-d1.md) |
+| 具体实现验证 IV-VI-D1 | 只谈后续请求的入口之后。`ReuseIn` 仍是没有完全证明的条件：第一个请求的剩余字节已在交接的缓冲区里、连接确实保持（IV-O204-1）；五个字段与解析状态是初值已由 IV-VI-D2 证明，`ngx_http_set_keepalive` 中的交接已由 IV-VI-D3 证明。与 VST 结论按陈述对接，不在同一个内核里组合；端到端的 `SemCaller.line_steps` 仍只从偏移 0 陈述 | [`iv-vi-d1.md`](iv-vi-d1.md) |
 
 <!-- entry limitations-scope 3489 -->
-| 具体实现验证 IV-VI-D2 | 部分正确性：只谈返回的调用。`InitRun.Unit`、分配器合同 `ReqMem.Alloc` 与 `CreateRun.Entry` 是前提，`ngx_palloc.c` 没有证明。限于默认配置与 `arm64-macosx`、LP64 的结构体布局。结论在函数返回的时刻成立，到解析器第一次读取之间字段不变仍是人工审查。C 单元、请求行单元与调用者语义按 `SpecRequestInit.new_request` 对接，不在同一个内核里组合；返回的内存满足 `InitRep`、`LineInit` 是前提 | [`iv-vi-d2.md`](iv-vi-d2.md) |
+| 具体实现验证 IV-VI-D2 | 部分正确性：只谈返回的调用。`InitRun.Unit`、分配器合同 `ReqMem.Alloc` 与 `CreateRun.Entry` 是前提，`ngx_palloc.c` 没有证明。限于默认配置与 `arm64-macosx`、LP64 的结构体布局。结论在函数返回的时刻成立；流水线请求的字段保持到 `ngx_http_set_keepalive` 返回，由 IV-VI-D3 证明，之后到解析器第一次读取之间不变仍是前提。C 单元、请求行单元与调用者语义按 `SpecRequestInit.new_request` 对接，不在同一个内核里组合；返回的内存满足 `InitRep`、`LineInit` 是前提 | [`iv-vi-d2.md`](iv-vi-d2.md) |
+
+<!-- entry limitations-scope 3490 -->
+| 具体实现验证 IV-VI-D3 | 部分正确性，只谈有剩余字节的调用。`Alloc`、`Callees`（三个外部函数的写入位置）与 `KeepEntry`（调用时的区域不相交、两条路径之一的条件）是前提。结论在 `ngx_http_set_keepalive` 返回的时刻成立，事件循环没有建模。剩余字节在调用时已位于 `r->header_in` 是前提（`Left`）；没有剩余字节的路径只审计，正文使用独立缓冲区的情形留给 IV-VI-D4。限于默认配置、kqueue 与 `arm64-macosx`、LP64。C 单元与调用者语义按 `SpecHandoff` 对接，不在同一个内核里组合 | [`iv-vi-d3.md`](iv-vi-d3.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -255,6 +264,9 @@
 
 <!-- entry architecture-relations 7059 -->
 | `ngx_http_create_request` 的 Clight 执行 → 新请求的初始字段（IV-VI-D2） | C 证明，前提是分配合同；与调用者语义、请求行不变式按同一份记录对接 | `CreateRun.create_request_init`、`NgxInit.reuse_init`、`Verif_process_line_new.line_inv_new` | 与 IV-II-A 的 `ngx_http_handler` 证明同一种方法，见 [`iv-vi-d2.md`](iv-vi-d2.md) |
+
+<!-- entry architecture-relations 7060 -->
+| `ngx_http_set_keepalive` 的 Clight 执行 → 后一个请求的缓冲区与初始字段（IV-VI-D3） | C 证明，前提是分配合同与外部函数的写入位置；与调用者语义按同一份记录对接 | `Handoff.keep_handoff`、`Handoff.hand_model`、`NgxHand.hand_reuse`、`ConnHS.ngx_two_hand` | 与 IV-VI-D2 同一个单元，见 [`iv-vi-d3.md`](iv-vi-d3.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -332,6 +344,9 @@
 
 <!-- entry guide-paths 8399 -->
 24. [`iv-vi-d2.md`](iv-vi-d2.md)：需要“新请求的字段从哪里来”时，先看 IV224 的分配合同与 IV229 的前提表。代码从 `implementations/nginx/model/SpecRequestInit.v` 读起，再读 `implementations/nginx/proofs/ngx_http_create_request-proof/` 的 `ReqMem.v`、`InitRun.v` 与 `CreateRun.v`。
+
+<!-- entry guide-paths 8400 -->
+25. [`iv-vi-d3.md`](iv-vi-d3.md)：需要“后一个请求从哪些字节开始”时，先看 IV240 的覆盖表与 C 定理的前提。代码先读 `implementations/nginx/model/SpecHandoff.v`，再读 `implementations/nginx/proofs/ngx_http_create_request-proof/` 的 `Cells.v`、`KeepRun.v` 与 `Handoff.v`。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -725,8 +740,23 @@
 | --- | --- | --- |
 | `CreateRun.create_request_init`、`CreateRun.init_model` | `ngx_http_create_request` 返回 `NULL`，或返回一个字段为 `SpecRequestInit.new_request` 的请求 | `InitRun.Unit`、`ReqMem.Alloc`、`CreateRun.Entry`；固定的版本、配置与 ABI；调用已返回 |
 | `InitWit.wit_run`、`InitWit.init_run_exact` | 确有一次执行返回请求；在这个程序上记录恰好是 `new_request` | 模型分配器 |
-| `ClightExec.run_returns` | 解释器算出的执行是 CompCert 语义中的执行 | 没有循环与内存中的局部变量 |
+| `ClightExec.run_returns` | 解释器算出的执行是 CompCert 语义中的执行 | 没有 `switch`、`goto` 与内存中的局部变量 |
 | `Verif_process_line_new.line_inv_new` | 新请求在任意偏移满足请求行循环的不变式 | `LineInit`；缓冲区、连接与事件的条件 |
 | `NgxInit.init_fresh`、`NgxInit.reuse_init` | 初始字段满足 `Fresh`；由此得到 `ReuseIn` | `InitRep`、`IR_model`；剩余字节的交接、正常完成与保持连接仍是前提 |
 | `NgxInit.two_init`、`ConnHS.ngx_two_init` | 两个请求的结论，字段来自 C 函数 | 同上；后者另需 `Calls`、`ser_ok`、`Short` |
 
+<!-- entry theorems-lines 3570 -->
+
+## 具体实现验证 IV-VI-D3（IV231–IV240）
+
+见 [`iv-vi-d3.md`](iv-vi-d3.md)。C 证明在 `implementations/nginx/proofs/ngx_http_create_request-proof/`，接回两个请求的部分在 `implementations/lifecycle/NgxHand.v`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `Handoff.keep_handoff` | `ngx_http_set_keepalive` 返回时，连接已关闭，或下一次解析读到恰好没有消费的字节与 `new_request` 的字段 | `InitRun.Unit`、`ReqMem.Alloc`、`KeepRun.Callees`、`Handoff.KeepEntry`；固定的版本、配置与 ABI；调用已返回 |
+| `Handoff.hand_model` | 同一结论写成记录 `SpecHandoff.handed` | 已在 `HandRun` 中 |
+| `KeepRun.pick_own`、`KeepRun.pick_large` | 普通缓冲区与大缓冲区路径都让新请求找到同一个缓冲区 | 各自的入口条件 |
+| `CreateRun.create_runs` | `ngx_http_create_request` 返回的请求以选定的缓冲区为 `header_in`，调用者的其他区域不变 | `Unit`、`Alloc`、`Entry`、`Src` |
+| `HandWit.hand_paths`、`HandWit.hand_run` | 两条路径各有一次执行，连接保持打开 | 模型分配器与空的外部函数 |
+| `NgxHand.hand_reuse`、`NgxHand.hand_whole` | 由交接得到 `ReuseInit`；前面的字节是同一个缓冲区中已消费的部分 | `HR_model`、`HandInit`（含 `Left`） |
+| `NgxHand.two_hand`、`ConnHS.ngx_two_hand` | 两个请求的结论，初始字段与剩余字节都来自 C 函数 | `IR_model`、`HR_model`、`TwoHand`；后者另需 `Calls`、`ser_ok`、`Short` |

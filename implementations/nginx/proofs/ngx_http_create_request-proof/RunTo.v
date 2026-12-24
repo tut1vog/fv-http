@@ -153,6 +153,27 @@ Section Run.
       intros H. one. change (blocks_of_env ge E) with (@nil (block * Z * Z)) in *.
       match goal with F : Mem.free_list _ _ = Some _ |- _ => injection F as <- end. eauto.
     Qed.
+    Lemma p_return0 k le m : Post (Returnstate Vundef (call_cont k) m) -> Post (State f (Sreturn None) k E le m).
+    Proof.
+      intros H. one. change (blocks_of_env ge E) with (@nil (block * Z * Z)) in *.
+      match goal with F : Mem.free_list _ _ = Some _ |- _ => injection F as <- end. exact H.
+    Qed.
+    (** One round of [while (a) s]: out of the loop, or through [s], which
+        ends normally or with [continue]. *)
+    Lemma p_while a s k e le m :
+      (forall v b, eval_expr ge e le m a v -> bool_val v (typeof a) m = Some b ->
+         if b then Post (State f s (Kloop1 (Ssequence (Sifthenelse a Sskip Sbreak) s) Sskip k) e le m) else Post (State f Sskip k e le m)) ->
+      Post (State f (Swhile a s) k e le m).
+    Proof.
+      intros H. unfold Swhile. one. apply p_seq. apply p_if. intros v b Ev B. specialize (H v b Ev B). destruct b.
+      - apply p_skip. exact H.
+      - one. one. exact H.
+    Qed.
+    Lemma p_again a s x k e le m : x = Sskip \/ x = Scontinue -> Post (State f (Swhile a s) k e le m) ->
+      Post (State f x (Kloop1 (Ssequence (Sifthenelse a Sskip Sbreak) s) Sskip k) e le m).
+    Proof. intros X H. destruct X as [-> | ->]; one; one; exact H. Qed.
+    Lemma p_continue s k e le m : Post (State f Scontinue k e le m) -> Post (State f Scontinue (Kseq s k) e le m).
+    Proof. intros H. one. exact H. Qed.
     Lemma p_back id v e le k m : Post (State f Sskip k e (set_opttemp id v le) m) ->
       K0 <> Kcall id f e le k -> Post (Returnstate v (Kcall id f e le k) m).
     Proof. intros H N. apply p_step; [intros v0 m0 X; injection X; intros; apply N; congruence|]. intros t s1 St. unfold step2 in St. inv St. exact H. Qed.
