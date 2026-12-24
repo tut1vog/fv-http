@@ -1,0 +1,16 @@
+{
+ "commitments": {
+  "TD": {
+   "sha256": "a9678b5aea1930509433281592d8c2a39d0840adf2813cb149d55e720dbb70ab",
+   "nonce": "5ed6d84d82c5b97d2599de676990899c818117413127d1dba27713e15a8ba522",
+   "published": "2026-12-24T04:00:42Z",
+   "opened": "2026-12-24T04:00:51Z"
+  },
+  "JD": {
+   "sha256": "bdfd0d4a099c62f67ffd68e7f4ca90af82b4742b98206afa3d425f2353477198",
+   "nonce": "7243ef210e925f54c88be374e1d848a4",
+   "published": "2026-12-24T03:58:28Z",
+   "opened": "2026-12-24T04:00:53Z"
+  }
+ }
+}
