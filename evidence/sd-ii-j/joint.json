@@ -1,0 +1,136 @@
+{
+ "schema": "sd-ii-j-joint/1",
+ "round": "SD-II-J 首轮草稿",
+ "date": "2026-12-24",
+ "note": "联合候选 SH1 = R1o ∧ R3s ∧ R6c ∧ R7j ∧ Bind；见 docs/sd-ii-j-v1.md",
+ "guarantees": [
+  {
+   "id": "SH1",
+   "definition": "SJJoint.SH1",
+   "level": "joint",
+   "helpers": [
+    "SJJoint.R1o",
+    "SJJoint.R3s",
+    "SJJoint.Bind",
+    "SJJoint.prod_of"
+   ],
+   "parts": [
+    "R1o",
+    "R3s",
+    "R6c",
+    "R7j",
+    "Bind"
+   ]
+  }
+ ],
+ "propositions": [
+  {
+   "id": "J1",
+   "statement": "四项局部性质都成立而对象绑定不成立：R1o ∧ R3s ∧ R6c ∧ R7j ∧ ¬Bind",
+   "status": "HOLDS",
+   "theorems": [
+    "SJJoint.split_binding"
+   ]
+  },
+  {
+   "id": "J2",
+   "statement": "SH1 下每个客户端读到的响应、其归属请求、产生它的被处理对象与 R6c 的义务指向同一对象",
+   "status": "HOLDS",
+   "theorems": [
+    "SJJoint.sh1_e2e",
+    "SJJoint.actual_prod"
+   ]
+  },
+  {
+   "id": "J3",
+   "statement": "联合运行上 Bind 对每次运行成立，响应内容是 serve 作用于被处理视图",
+   "status": "HOLDS",
+   "theorems": [
+    "SJJoint.h1_bind",
+    "SJJoint.h1_resp_view",
+    "SJJoint.r1_req_src",
+    "SJJoint.r1_resp_src"
+   ]
+  },
+  {
+   "id": "J4",
+   "statement": "联合运行上 SH1 ⇔ R3int ∧ R6c",
+   "status": "HOLDS",
+   "theorems": [
+    "SJJoint.sh1_h1"
+   ]
+  },
+  {
+   "id": "J5",
+   "statement": "非空联合执行满足 SH1，有实际授权义务与被归属的响应",
+   "status": "HOLDS",
+   "theorems": [
+    "SJJoint.sh1_u0"
+   ]
+  },
+  {
+   "id": "J6",
+   "statement": "前端不检查时 SH1 因 CheckDuty 不成立，传输与绑定仍成立",
+   "status": "HOLDS",
+   "theorems": [
+    "SJJoint.sh1_unchecked"
+   ]
+  },
+  {
+   "id": "J7",
+   "statement": "一般 (x, e) 上 ¬SH1 推出某一项的违反事实",
+   "status": "OPEN",
+   "theorems": []
+  },
+  {
+   "id": "J8",
+   "statement": "SFOrigin.OriginEv 与联合执行的桥接",
+   "status": "OPEN",
+   "theorems": []
+  }
+ ],
+ "tasks": {
+  "SD296": "DONE",
+  "SD297": "DONE",
+  "SD298": "DONE",
+  "SD299": "DONE",
+  "SD300": "DONE",
+  "SD301": "DONE",
+  "SD302": "DONE",
+  "SD303": "PARTIAL",
+  "SD304": "PARTIAL",
+  "SD305": "DONE"
+ },
+ "normal_controls": [
+  {
+   "theorem": "SIChk.u0_no_repeat",
+   "behavior": "联合运行 u0：后端不重复检查",
+   "verdict": "SH1 成立（sh1_u0），要求重复检查的策略不成立"
+  },
+  {
+   "theorem": "H1Joint.j_close",
+   "behavior": "关闭连接",
+   "verdict": "联合运行上 R1o、R7j、Bind 每次成立（sh1_h1）"
+  }
+ ],
+ "uncovered": [
+  "合法改写不在联合执行域内",
+  "OriginEv 未桥接",
+  "多跳、多来源、乱序回答、HTTP/2",
+  "HF #649 的双向执行关系"
+ ],
+ "reusable_lemmas": [
+  {
+   "theorem": "SJJoint.h1_bind",
+   "statement": "H1Exec(u) ⇒ Bind(h1x u, hxe u)",
+   "scope": "SD-II-D 的 HTTP/1.1 联合执行",
+   "for": "HS 接入"
+  },
+  {
+   "theorem": "SJJoint.h1_resp_view",
+   "statement": "归给请求 r 的响应是 serve 作用于读取 r 的视图",
+   "scope": "SD-II-D 的 HTTP/1.1 联合执行",
+   "for": "HS 接入"
+  }
+ ]
+}

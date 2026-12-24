@@ -1,6 +1,6 @@
 {
  "schema": "sd-ii-i-duty/1",
- "round": "SD-II-I",
+ "round": "SD-II-I 闭合（复核 95ea090）",
  "date": "2026-12-24",
  "note": "SD286–SD295 首轮：授权结果正确性与授权检查义务；R6 候选。一人判断，没有第二人复核；除联合运行 u0 外都是视图见证。",
  "guarantees": [
@@ -208,5 +208,11 @@
   "Covered/Backed": "中间证明性质",
   "Gated": "退出通用 R6，保留既有适用域",
   "R3dec_live/R3dec_strict": "退出 R6 的定义，保留为条件性证明工具"
- }
+ },
+ "boundaries_r6_v01": [
+  "违反见证没有全部构造性提取；duty_iff 只给出双重否定形式",
+  "ThroughDuty 在多来源执行中只要求一个有效且检查过的来源",
+  "MissingCheck 不区分没有执行检查与执行后未通过",
+  "协议普遍安全性开放；u0_r6c 只是非空联合执行上的成立性"
+ ]
 }

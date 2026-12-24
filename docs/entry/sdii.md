@@ -25,7 +25,10 @@
 - **HTTP 语义完整性 SD-II-H（SD276–SD285，首轮整改稿）：哪个组件的授权使最终处理合法。** 继承 `SGSem.backed_nontrivial` 的否定结果（旧决定失效不推出最终授权失效）。策略给出组件的责任、限制与委托，区分独立授权 `SHAuth.AuthInd`、累积授权 `SHAuth.AuthCum` 与委托授权 `SHAuth.AuthDel`：同一执行在独立授权下合法、在累积授权下不合法、有委托时合法（`SHAuth.backed_three`）。把委托读作重新检查资格时 `R3dec_live` 推出委托授权（`SHAuth.live_deleg`），但 `p_renews` 不能表达逐对委托（`SHAuth.renews_coarser`）；累积授权下限制完备时旧决定失效即违规（`SHAuth.lost_cum_violation`）。责任为空时累积与委托授权平凡成立，需要责任覆盖 `SHAuth.RespCover`（`SHAuth.resp_empty`）；重新检查只在逐对委托下被授予时，`R3dec_live` 推出逐对委托授权且替代者实际检查（`SHAuth.live_deleg_pair`）。恒等传输的联合运行上 `R3int` 推出 `R3dec_live`（`SHAuth.h1_live`），正常对照 `SHAuth.auth_control_live`。见 [`sd-ii-h-v1.md`](sd-ii-h-v1.md)。
 
 <!-- entry results-main 1286 -->
-- **HTTP 语义完整性 SD-II-I（SD286–SD295，首轮整改稿）：授权结果与检查义务，R6 候选 v0.1。** 检查义务 `SIChk.CheckDuty`（策略指定的强制检查在每个被处理对象的路上都执行过）独立于授权结果：授权结果成立而强制检查未执行（`SIChk.result_without_checks`），遗漏强制检查即违反义务（`SIChk.duty_violation`）。联合运行 `u0` 上只要求前端检查时义务成立、要求后端重复时不成立（`SIChk.u0_one_check`、`SIChk.u0_no_repeat`）。R6 候选 v0.1 `SIChk.R6c`（责任覆盖 ∧ 路径内检查义务 ∧ 委托授权）在 `u0` 上成立（`SIChk.u0_r6c`）。原 R6 的全局 `Gated` 在一般执行上只单向推出检查义务（`SIChk.gated_duty`），在联合运行上与前端强制的义务等价（`SIChk.hx_gated_duty`）。必经检查 `SIChk.ThroughDuty` 与路径内检查分离（`SIChk.duty_not_through`）；三项违反事实各自推出对应组成部分不成立（`SIChk.missing_duty`、`SIChk.noresp_cover`、`SIChk.unauth_del`）。见 [`sd-ii-i-v1.md`](sd-ii-i-v1.md)。
+- **HTTP 语义完整性 SD-II-I（SD286–SD295，闭合）：授权结果与检查义务，R6 候选 v0.1。** 检查义务 `SIChk.CheckDuty`（策略指定的强制检查在每个被处理对象的路上都执行过）独立于授权结果：授权结果成立而强制检查未执行（`SIChk.result_without_checks`），遗漏强制检查即违反义务（`SIChk.duty_violation`）。联合运行 `u0` 上只要求前端检查时义务成立、要求后端重复时不成立（`SIChk.u0_one_check`、`SIChk.u0_no_repeat`）。R6 候选 v0.1 `SIChk.R6c`（责任覆盖 ∧ 路径内检查义务 ∧ 委托授权）在 `u0` 上成立（`SIChk.u0_r6c`）。原 R6 的全局 `Gated` 在一般执行上只单向推出检查义务（`SIChk.gated_duty`），在联合运行上与前端强制的义务等价（`SIChk.hx_gated_duty`）。必经检查 `SIChk.ThroughDuty` 与路径内检查分离（`SIChk.duty_not_through`）；三项违反事实各自推出对应组成部分不成立（`SIChk.missing_duty`、`SIChk.noresp_cover`、`SIChk.unauth_del`）。见 [`sd-ii-i-v1.md`](sd-ii-i-v1.md)。
+
+<!-- entry results-main 1288 -->
+- **HTTP 语义完整性 SD-II-J（SD296–SD305，首轮草稿）：HTTP/1.1 联合安全性质的收敛。** 联合候选 `SJJoint.SH1` 把 R1（`SJJoint.R1o`）、R3（`SJJoint.R3s`）、R6（`SIChk.R6c`）、R7（`H1Joint.R7j`）放在同一对事件层与视图层执行上，并要求对象绑定 `SJJoint.Bind`。四项都成立而绑定不成立时，被授权的对象与被归属响应的请求不同（`SJJoint.split_binding`）。联合运行上绑定对每次运行成立（`SJJoint.h1_bind`），归给请求的响应是后端对同一被处理视图的回答（`SJJoint.h1_resp_view`），`SH1` 只可能因 `R3int` 或 `R6c` 失效（`SJJoint.sh1_h1`）；`u0` 满足 `SH1`（`SJJoint.sh1_u0`）。见 [`sd-ii-j-v1.md`](sd-ii-j-v1.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -52,7 +55,10 @@
 | HTTP 语义完整性 SD-II-H（SD276–SD285） | 首轮整改稿：独立、累积、委托三种授权关系；责任覆盖；逐对委托下的可靠性；`backed_nontrivial` 在三种关系下的重新评价；`p_renews` 与逐对委托；累积与委托授权下旧决定失效即违规的条件；合法重新授权；联合运行上 `R3int` 推出 `R3dec_live`、`AuthSafe` 推出累积授权 | `theories/SHAuth.v`、[`sd-ii-h-v1.md`](sd-ii-h-v1.md)、`evidence/sd-ii-h/` |
 
 <!-- entry roadmap-done 2086 -->
-| HTTP 语义完整性 SD-II-I（SD286–SD295） | 首轮整改稿：检查义务 `CheckDuty` 与授权结果的分离；路径内与必经检查；违反事实；`Covered`、`Backed`、`AuthDelChk`、`AuthChk2` 的保证；来源良构；R6 候选 `R6c` 及其在联合运行上的正常对照 | `theories/SIChk.v`、[`sd-ii-i-v1.md`](sd-ii-i-v1.md)、`evidence/sd-ii-i/` |
+| HTTP 语义完整性 SD-II-I（SD286–SD295） | 闭合：检查义务 `CheckDuty` 与授权结果的分离；路径内与必经检查；违反事实；`Covered`、`Backed`、`AuthDelChk`、`AuthChk2` 的保证；来源良构；R6 候选 `R6c` 及其在联合运行上的正常对照 | `theories/SIChk.v`、[`sd-ii-i-v1.md`](sd-ii-i-v1.md)、`evidence/sd-ii-i/` |
+
+<!-- entry roadmap-done 2088 -->
+| HTTP 语义完整性 SD-II-J（SD296–SD305） | 首轮草稿：联合候选 `SH1` 与对象绑定 `Bind`；四项成立而对象不一致的见证；联合运行上的绑定、响应与被处理视图的对应；`u0` 上的成立性与违反 | `theories/SJJoint.v`、[`sd-ii-j-v1.md`](sd-ii-j-v1.md)、`evidence/sd-ii-j/` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -83,6 +89,9 @@
 
 <!-- entry limitations-scope 3566 -->
 - **检查义务与 R6 候选（SD-II-I）**：强制检查集合 `Must` 与责任、限制、委托一样是策略的输入；`R6c` 的授权结果不要求被委托者实际检查；`ExposedF` 的多跳限制与 `RenewDeleg` 偏强仍未处理；除联合运行 `u0` 外都是视图见证。
+
+<!-- entry limitations-scope 3568 -->
+- **联合候选 `SH1`（SD-II-J）**：执行域是一条连接、两个组件、后端按次序回答；被授权的改写、多跳、多来源不在其中；`SFOrigin.OriginEv` 与联合执行没有桥接；一般执行上 ¬`SH1` 推出哪一项违反没有证明。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -134,7 +143,10 @@
 | 决定失效 → 授权失效，按授权关系（SD-II-H） | 独立授权下不成立（`SHAuth.backed_three`）；累积授权下限制完备时成立（`SHAuth.lost_cum_violation`）；委托授权下在没有委托时成立（`SHAuth.lost_del_violation`）；`R3dec_live` 推出按重新检查读的委托授权（`SHAuth.live_deleg`），`p_renews` 比逐对委托粗（`SHAuth.renews_coarser`） | `theories/SHAuth.v`、`evidence/sd-ii-h/` | 有语义改写的联合运行、委托授权的语义可靠性、资源身份与响应归属 |
 
 <!-- entry architecture-relations 7160 -->
-| 授权结果 ↔ 检查义务（SD-II-I） | 互不蕴含：授权结果成立而强制检查未执行（`SIChk.result_without_checks`）；义务与决定条款结合推出授权结果（`SIChk.duty_live_delchk`、`SIChk.duty_strict_chk2`）；原 R6 单向推出前端强制的义务（`SIChk.gated_duty`），联合运行上等价（`SIChk.hx_gated_duty`） | `theories/SIChk.v`、`evidence/sd-ii-i/` | R1、R3、R6、R7 的联合定义 |
+| 授权结果 ↔ 检查义务（SD-II-I） | 互不蕴含：授权结果成立而强制检查未执行（`SIChk.result_without_checks`）；义务与决定条款结合推出授权结果（`SIChk.duty_live_delchk`、`SIChk.duty_strict_chk2`）；原 R6 单向推出前端强制的义务（`SIChk.gated_duty`），联合运行上等价（`SIChk.hx_gated_duty`） | `theories/SIChk.v`、`evidence/sd-ii-i/` | 联合定义见 SD-II-J |
+
+<!-- entry architecture-relations 7161 -->
+| 四项局部性质 ↔ 联合候选（SD-II-J） | 四项并列推不出联合性质（`SJJoint.split_binding`）；加上对象绑定后响应、归属请求、被处理对象与 R6 义务指向同一对象（`SJJoint.sh1_e2e`）；联合运行上绑定总成立（`SJJoint.h1_bind`） | `theories/SJJoint.v`、`evidence/sd-ii-j/` | 改写、多跳与 HS 协议域上的绑定 |
 
 <!-- entry guide-paths 8600 -->
 
@@ -150,4 +162,5 @@
 6. [`sd-ii-f-v1.md`](sd-ii-f-v1.md)：SD-II-F 报告。第 0 节是命题 D 与 E 的回答，第 1 节是事件来源，第 3 节是消费与处理，第 4 节是有效授权。定理从 `theories/SFOrigin.v` 的 `hidden_not_origin`、`cons_origin` 读起，再读 `theories/SFAuth.v` 的 `auth_not_gated`。
 7. [`sd-ii-g-v1.md`](sd-ii-g-v1.md)：SD-II-G 报告（第二轮整改稿）。第 6 节是 SD275 的裁决，第 0 节是结论，第 1 节是 `DecPreserve` 与 `AuthOK`，第 3 节是情形 A/B/C 的对照，第 5 节是 HTTP 见证的可达性。定理从 `theories/SGSem.v` 的 `http_pct_kept`、`pinned_auth_violation`、`live_backed` 读起。
 8. [`sd-ii-h-v1.md`](sd-ii-h-v1.md)：SD-II-H 报告（首轮整改稿）。第 6 节是 SD285 的裁决，第 0 节是结论，第 3 节是已有见证在三种授权关系下的对照表。定理从 `theories/SHAuth.v` 的 `backed_three`、`live_deleg`、`renews_coarser` 读起。
-9. [`sd-ii-i-v1.md`](sd-ii-i-v1.md)：SD-II-I 报告（首轮整改稿）。第 6 节是 SD295 的裁决（R6 候选 v0.1），第 0 节是结论，第 3 节是 R6 各项违反的含义，第 4 节登记可复用引理 `SHAuth.h1_live`。定理从 `theories/SIChk.v` 的 `result_without_checks`、`u0_r6c` 读起。
+9. [`sd-ii-i-v1.md`](sd-ii-i-v1.md)：SD-II-I 报告（闭合稿）。第 6 节是 SD295 的裁决（R6 候选 v0.1），第 0 节是结论，第 3 节是 R6 各项违反的含义，第 4 节登记可复用引理 `SHAuth.h1_live`。定理从 `theories/SIChk.v` 的 `result_without_checks`、`u0_r6c` 读起。
+10. [`sd-ii-j-v1.md`](sd-ii-j-v1.md)：SD-II-J 报告（首轮草稿）。第 0 节是结论，第 1 节是四项候选版本的选择，第 2 节是对象绑定 `Bind` 与 SD298–SD300 的审查，第 3 节是违反的含义，第 6 节是 HS 接入建议。定理从 `theories/SJJoint.v` 的 `split_binding`、`sh1_e2e`、`h1_bind` 读起。
