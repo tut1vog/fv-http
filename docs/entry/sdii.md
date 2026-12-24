@@ -19,7 +19,7 @@
 - **HTTP 语义完整性 SD-II-F（SD251–SD260）：请求来源与处理授权。** 以字节的产生与消费定义读取的事件来源 `SFOrigin.OriginEv`：内容一致推不出来源一致（`SFOrigin.content_not_origin`），`ConsHonest` 下可以（`SFOrigin.cons_origin`）；事件来源推出 SD 1.0，对任意后端成立（`SFOrigin.origin_sd10`），所以每个 SD 1.0 违反都是事件来源违反，反方向不成立（`SFOrigin.sd10_not_origin`）；证明不用内容条件，单一来源加来源单射（`SFOrigin.ConsumptionOrigin`）恰好等价于 SD 1.0 加上没有空读取（`SFOrigin.consumption_iff`）。回答后关闭被判为来源混合（`SFOrigin.close_not_origin`）；PAIR 模型没有丢弃事件，处理与放弃改在 HS 的执行事件上陈述：被消费而未提交的字节都由显式的放弃事件计入（`SFDiscard.o_account`），被放弃的字节此后不进入任何提交区间（`SFDiscard.abandoned_stays`），HS-IV-C2 的见证上 `kpi` 判 SD 1.0 违反而已提交请求的来源成立（`SFDiscard.o_bad_compare`）。有效授权保证 `SFAuth.AuthSafe` 成立而 R6 不成立的运行（`SFAuth.auth_not_gated`）：当前 R6 会把满足授权要求的行为判为违反；只读路径的非平凡守卫下同样如此（`SFAuth.auth_control`）。SD260 已裁决：全局 `Gated` 不再作为通用安全要求的候选。见 [`sd-ii-f-v1.md`](sd-ii-f-v1.md)。
 
 <!-- entry results-main 1282 -->
-- **HTTP 语义完整性 SD-II-G（SD261–SD264，首轮草稿）：R3 违反的可靠性。** 语义分歧本身不推出安全违反：`R3sem` 不成立而检查读取的方面在被依赖的下游视图上保持（`SGSem.DecPreserve`）的执行（`SGSem.sem_not_needed`）；检查读取的方面上的分歧就是违反（`SGSem.relevant_violation`）；`R3sem` 下、之后的步骤不被授予检查读取的方面时 `DecPreserve` 成立（`SGSem.sem_dec_preserve`）。见 [`sd-ii-g-v1.md`](sd-ii-g-v1.md)。
+- **HTTP 语义完整性 SD-II-G（SD261–SD265，首轮草稿）：R3 违反的可靠性。** 语义分歧本身不推出安全违反：`R3sem` 不成立而检查读取的方面在被依赖的下游视图上保持（`SGSem.DecPreserve`）的执行（`SGSem.sem_not_needed`）；检查读取的方面上的分歧就是违反（`SGSem.relevant_violation`）；`R3sem` 下、之后的步骤不被授予检查读取的方面时 `DecPreserve` 成立（`SGSem.sem_dec_preserve`）。HTTP 视图上：未检查字段的分歧无害（`SGSem.http_field_only`），`/a%3Fb` 对 `/a?b` 的路径分歧是违反（`SGSem.http_pct_path`）。见 [`sd-ii-g-v1.md`](sd-ii-g-v1.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -40,7 +40,7 @@
 | HTTP 语义完整性 SD-II-F（SD251–SD260） | 完成（待最终复核）：事件来源 `OriginEv`、命题 D 的反例与条件性结论、`OriginEv` ⇒ SD 1.0、`ConsumptionOrigin` 的刻画、HS 上的处理与放弃（SD256 的 A、B）、消费与处理的区分、有效授权 `AuthSafe`、命题 E 的反例；SD256、SD260 完成 | `theories/SFOrigin.v`、`theories/SFAuth.v`、[`sd-ii-f-v1.md`](sd-ii-f-v1.md)、`evidence/sd-ii-f/` |
 
 <!-- entry roadmap-done 2082 -->
-| HTTP 语义完整性 SD-II-G（SD261–SD264） | 首轮草稿：语义保证 `DecPreserve`、命题 G（¬`R3sem` ⇒ 语义违反）的反例、检查读取方面上的分歧即违反、条件性正面结论 | `theories/SGSem.v`、[`sd-ii-g-v1.md`](sd-ii-g-v1.md)、`evidence/sd-ii-g/` |
+| HTTP 语义完整性 SD-II-G（SD261–SD265） | 首轮草稿：语义保证 `DecPreserve`、命题 G（¬`R3sem` ⇒ 语义违反）的反例、检查读取方面上的分歧即违反、条件性正面结论、HTTP 视图上的三个实例 | `theories/SGSem.v`、[`sd-ii-g-v1.md`](sd-ii-g-v1.md)、`evidence/sd-ii-g/` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -110,7 +110,7 @@
 | SD 1.0 ↔ 字节消费来源（SD-II-F） | 已证，双向：`ConsumptionOrigin`（单一来源、来源单射）当且仅当 SD 1.0 且没有空读取（`SFOrigin.consumption_iff`），任意后端；所以非空读取下 SD 1.0 恰好刻画相继读取的消费来源的单一性与排他性 | `theories/SFOrigin.v`、`evidence/sd-ii-f/` | 消费区间由读取器报告的长度重建；与真实字节的对应需要剩余部分是输入后缀 |
 
 <!-- entry architecture-relations 7158 -->
-| R3 语义条款违反 → 语义安全（SD-II-G） | 不成立：`R3sem` 违反而 `DecPreserve` 成立（`SGSem.sem_not_needed`）；检查读取的方面上的分歧推出 `DecPreserve` 违反（`SGSem.relevant_violation`）；`R3sem` 下的条件性正面结论（`SGSem.sem_dec_preserve`） | `theories/SGSem.v`、`evidence/sd-ii-g/` | HTTP 语义实例、不依赖 `p_dom` 声明的标准 |
+| R3 语义条款违反 → 语义安全（SD-II-G） | 不成立：`R3sem` 违反而 `DecPreserve` 成立（`SGSem.sem_not_needed`）；检查读取的方面上的分歧推出 `DecPreserve` 违反（`SGSem.relevant_violation`）；`R3sem` 下的条件性正面结论（`SGSem.sem_dec_preserve`） | `theories/SGSem.v`、`evidence/sd-ii-g/` | 不依赖 `p_dom` 声明的标准、未建模为检查的决定 |
 
 <!-- entry guide-paths 8600 -->
 

@@ -1,4 +1,4 @@
-(** * SD261-SD264 (file SGSem): is a semantic disagreement a security violation?
+(** * SD261-SD265 (file SGSem): is a semantic disagreement a security violation?
 
     SD-II-G (docs/sd-ii-g-v1.md).  R3's first clause, [HISem.R3sem], asks
     that each view be the declared result of the previous one, on every
@@ -107,4 +107,92 @@ Proof.
     intros (k' & i' & v' & L & H1 & _ & _ & (Ek & _)). lia.
   - intros k i v [] (-> & -> & ->). split; [cbv; discriminate|]. split; [exact reads2|]. intros x _. reflexivity.
   - intros D. specialize (D 0 0 (1, 0) tt ltac:(repeat split) 1 0 (anc2_01 _ _)). apply D. reflexivity.
+Qed.
+
+(** ** SD265: HTTP instances
+
+    On SD-II-B's HTTP views ([HIHttp.fview], normal form [HIHttp.hnf]), two
+    components, the identity step granted nothing, and a path
+    authorization at the front (the guard reads [HPath], as in
+    [SFAuth.auth_control]).  [http_field_only]: the back sees a field the
+    front did not; [R3sem] fails, [DecPreserve] holds.  [http_pct_path]:
+    the front sees "/a%3Fb", the back "/a?b" (HIHttp's [pct_q_differs]):
+    the paths' normal forms differ, and that is what the check read, so
+    [DecPreserve] fails.  [http_bytes_only]: "/%7Ea" and "/~a" differ as
+    bytes and agree on every aspect: [R3sem] and [DecPreserve] hold. *)
+From FvHttp Require Import Bytes ReqFwd TwoHop HIHttp.
+From FvHttp Require NgxReq.
+From Stdlib Require String.
+Import String.StringSyntax.
+Local Open Scope string_scope.
+
+Definition s_get : bytes := NgxReq.s2b "GET".
+Definition gp (_ : unit) (_ : nat) (v : fview) : Prop := hnf HPath v <> [pnorm (NgxReq.s2b "/admin")].
+Definition dp (_ : unit) (_ : nat) (x : ha) : Prop := x = HPath.
+Definition Ph : @policy fview ha (list bytes) unit := hpol hid gp dp (fun _ k => k = 1).
+Definition exh (a b : fview) : @exec fview unit :=
+  Exec (fun _ => 1) (fun _ j i => j = i) (fun k _ => match k with 0 => a | _ => b end) (fun k _ => k = 1)
+    (fun k i v _ => k = 0 /\ i = 0 /\ v = a).
+
+Lemma anch a b m j : anc Ph (exh a b) 0 0 m j -> (m = 0 /\ j = 0) \/ (m = 1 /\ j = 0).
+Proof. intros H. induction H as [|m j j' H IH Lm Lj Sr]; [left; split; reflexivity|]. cbn in Lm, Lj. right. split; lia. Qed.
+
+Lemma anch_01 a b : anc Ph (exh a b) 0 0 1 0.
+Proof. apply (anc_step _ _ 0 0 0 0 0); [constructor|cbn; lia|cbn; lia|reflexivity]. Qed.
+
+Lemma readsh : Reads hnf (gp tt 0) (dp tt 0).
+Proof. intros a b E G. unfold gp in *. rewrite <- (E HPath eq_refl). exact G. Qed.
+
+Lemma semh a b : R3sem Ph (exh a b) <-> forall x, hnf x b = hnf x a.
+Proof.
+  split.
+  - intros S x. destruct (S 0 0) as (_ & Al); [cbn; lia|cbn; lia|]. exact (Al 0 eq_refl x).
+  - intros H k j Lk Lj. cbn in Lk, Lj. assert (k = 0) as -> by lia. assert (j = 0) as -> by lia.
+    split; [exists 0; split; [cbn; lia|reflexivity]|]. intros i E x. cbn in E. subst i. cbn. exact (H x).
+Qed.
+
+Lemma inth a b : gp tt 0 a -> R3int Ph (exh a b).
+Proof. intros G k i v [] (-> & -> & ->). split; [exact G|]. split; [exact readsh|]. intros x _. reflexivity. Qed.
+
+Lemma dech a b : hnf HPath b = hnf HPath a -> DecPreserve Ph (exh a b).
+Proof.
+  intros E k i v [] (-> & -> & ->) m j H _. left. intros x ->.
+  destruct (anch _ _ _ _ H) as [(-> & ->)|(-> & ->)]; [reflexivity|exact E].
+Qed.
+
+Definition h_plain : fview := (s_get, NgxReq.s2b "/a", [], []).
+Definition h_field : fview := (s_get, NgxReq.s2b "/a", [(NgxReq.s2b "x-user", NgxReq.s2b "admin")], []).
+
+Theorem http_field_only : let e := exh h_plain h_field in
+  ~ R3sem Ph e /\ DecPreserve Ph e /\ R3int Ph e.
+Proof.
+  intros e. subst e. split; [|split].
+  - intros S. pose proof (proj1 (semh h_plain h_field) S) as S1. specialize (S1 (HField (NgxReq.s2b "x-user"))). vm_compute in S1. discriminate S1.
+  - apply dech. reflexivity.
+  - apply inth. unfold gp. vm_compute. discriminate.
+Qed.
+
+Definition h_pct : fview := (s_get, NgxReq.s2b "/a%3Fb", [], []).
+Definition h_q : fview := (s_get, NgxReq.s2b "/a?b", [], []).
+
+Theorem http_pct_path : let e := exh h_pct h_q in
+  ~ R3sem Ph e /\ ~ DecPreserve Ph e /\ R3int Ph e.
+Proof.
+  intros e. assert (N : hnf HPath h_q <> hnf HPath h_pct) by (vm_compute; discriminate).
+  split; [|split].
+  - intros S. pose proof (proj1 (semh h_pct h_q) S) as S1. exact (N (S1 HPath)).
+  - apply (relevant_violation Ph e 0 0 h_pct tt 1 0 HPath); [repeat split|apply anch_01|left; reflexivity| |reflexivity|exact N].
+    intros (k' & i' & v' & L & H1 & _ & _ & (Ek & _)). lia.
+  - apply inth. unfold gp. vm_compute. discriminate.
+Qed.
+
+Definition h_tilde_pct : fview := (s_get, NgxReq.s2b "/%7Ea", [], []).
+Definition h_tilde : fview := (s_get, NgxReq.s2b "/~a", [], []).
+
+Theorem http_bytes_only : let e := exh h_tilde_pct h_tilde in
+  h_tilde <> h_tilde_pct /\ R3sem Ph e /\ DecPreserve Ph e /\ R3int Ph e.
+Proof.
+  intros e. assert (A : forall x, hnf x h_tilde = hnf x h_tilde_pct) by (intros [| | | |nm|]; vm_compute; reflexivity).
+  split; [vm_compute; discriminate|]. split; [apply (proj2 (semh _ _)), A|]. split; [apply dech, A|].
+  apply inth. unfold gp. vm_compute. discriminate.
 Qed.
