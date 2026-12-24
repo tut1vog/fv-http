@@ -1,0 +1,137 @@
+{
+ "schema": "sd-ii-i-duty/1",
+ "round": "SD-II-I",
+ "date": "2026-12-24",
+ "note": "SD286–SD295 首轮：授权结果正确性与授权检查义务；R6 候选。一人判断，没有第二人复核；除联合运行 u0 外都是视图见证。",
+ "guarantees": [
+  {
+   "id": "CheckDuty",
+   "definition": "SIChk.CheckDuty",
+   "level": "duty",
+   "helpers": []
+  },
+  {
+   "id": "R6c",
+   "definition": "SIChk.R6c",
+   "level": "duty",
+   "helpers": [
+    "SIChk.RespCoverL"
+   ]
+  }
+ ],
+ "propositions": [
+  {
+   "id": "I1",
+   "statement": "授权结果成立而强制检查未执行：AuthCum ∧ RespCoverL ∧ AuthDelChk ∧ ¬CheckDuty；无强制检查时 CheckDuty 成立",
+   "status": "HOLDS",
+   "theorems": [
+    "SIChk.result_without_checks"
+   ]
+  },
+  {
+   "id": "I2",
+   "statement": "遗漏强制检查违反 CheckDuty，与授权结果无关",
+   "status": "HOLDS",
+   "theorems": [
+    "SIChk.duty_violation"
+   ]
+  },
+  {
+   "id": "I3",
+   "statement": "Backed ⇒ Covered；Covered ⇏ Backed；AuthDelChk ⇏ Covered",
+   "status": "HOLDS",
+   "theorems": [
+    "SIChk.backed_covered",
+    "SIChk.covered_not_backed",
+    "SIChk.delchk_not_covered"
+   ]
+  },
+  {
+   "id": "I4",
+   "statement": "AuthChk2 ⇒ AuthDelChk；AuthDelChk 不要求原责任组件自己检查",
+   "status": "HOLDS",
+   "theorems": [
+    "SIChk.chk2_delchk",
+    "SIChk.own_unchecked"
+   ]
+  },
+  {
+   "id": "I5",
+   "statement": "CheckDuty（Must = Resp）∧ R3dec_live ∧ 守卫可靠 ∧ RenewDeleg ⇒ AuthDelChk；CheckDuty ∧ R3dec_strict ∧ 守卫可靠 ⇒ AuthChk2",
+   "status": "HOLDS",
+   "theorems": [
+    "SIChk.duty_live_delchk",
+    "SIChk.duty_strict_chk2"
+   ]
+  },
+  {
+   "id": "I6",
+   "statement": "联合运行 u0：只要求前端检查时 CheckDuty 成立，要求后端重复检查时不成立；R6c 成立",
+   "status": "HOLDS",
+   "theorems": [
+    "SIChk.u0_one_check",
+    "SIChk.u0_no_repeat",
+    "SIChk.u0_r6c"
+   ]
+  },
+  {
+   "id": "I7",
+   "statement": "来源良构（SrcWF）下 RespCover ⇒ RespCoverL；联合运行满足 SrcWF；不良构时责任见证可以不是消息",
+   "status": "HOLDS",
+   "theorems": [
+    "SIChk.anc_start_live",
+    "SIChk.cover_live",
+    "SIChk.hx_wf",
+    "SIChk.cover_bad_src"
+   ]
+  },
+  {
+   "id": "I8",
+   "statement": "H1Integrity 的 R6（前端对每个目的 Gated）是前端全部强制的 CheckDuty",
+   "status": "HOLDS",
+   "theorems": [
+    "SIChk.gated_duty"
+   ]
+  },
+  {
+   "id": "I9",
+   "statement": "R6c 分解为 RespCover、CheckDuty、AuthDel",
+   "status": "HOLDS",
+   "theorems": [
+    "SIChk.r6c_parts"
+   ]
+  }
+ ],
+ "tasks": {
+  "SD286": "DONE",
+  "SD287": "DONE",
+  "SD288": "DONE",
+  "SD289": "DONE",
+  "SD290": "DONE",
+  "SD291": "DONE",
+  "SD292": "DONE",
+  "SD293": "DONE",
+  "SD294": "DONE",
+  "SD295": "PARTIAL"
+ },
+ "normal_controls": [
+  {
+   "theorem": "SIChk.u0_one_check",
+   "behavior": "联合运行 u0：前端检查 GET，后端读取处理，不重复检查",
+   "verdict": "只要求前端检查时 CheckDuty 成立"
+  },
+  {
+   "theorem": "SIChk.u0_r6c",
+   "behavior": "同上，前端负责，累积授权，无委托",
+   "verdict": "R6c 成立"
+  }
+ ],
+ "reusable_lemmas": [
+  {
+   "theorem": "SHAuth.h1_live",
+   "statement": "H1Exec(u) ∧ R3int(P1,e) ⇒ R3dec_live(P1,e)",
+   "scope": "SD-II-D 的 HTTP/1.1 联合执行（H1Joint.hxe），恒等传输步骤 hid；不覆盖有语义改写的执行",
+   "for": "HS 研究线恢复时引用"
+  }
+ ]
+}
