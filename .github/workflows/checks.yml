@@ -77,9 +77,16 @@ jobs:
           path: ~/.cache/dune
           key: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-src-${{ hashFiles('dune-project', 'theories/**', 'implementations/**', 'common/**', 'extraction/**', 'validation/**', 'tests/**', 'examples/**') }}
           restore-keys: dune-${{ runner.os }}-${{ hashFiles('flake.lock') }}-
+      - name: List what main's cache holds
+        shell: bash
+        run: |
+          mkdir -p ~/.cache/dune
+          (cd ~/.cache && find dune -type f | sort) > "$RUNNER_TEMP/dune-main.txt"
       # What the pull requests' own runs compiled.  dune's cache is addressed
       # by the content of the inputs, so adding entries cannot make a changed
-      # file look built; without them the build is only slower.
+      # file look built; without them the build is only slower.  A run leaves
+      # what it added to main's cache as dune-new; the whole of it, 1.2 GB,
+      # took over a minute and a half for each pull request.
       - name: Add the dune caches of the pull requests' runs
         if: inputs.cache-runs != ''
         continue-on-error: true
@@ -91,11 +98,14 @@ jobs:
           mkdir -p ~/.cache
           for r in $RUNS; do
             d="$RUNNER_TEMP/cache-$r"
-            if gh run download "$r" -R "$GITHUB_REPOSITORY" -n dune-cache -D "$d"; then
-              zstd -dc "$d/dune-cache.tar.zst" | tar -xf - -C ~/.cache --skip-old-files
-            else
-              echo "::notice::run $r left no dune cache"
-            fi
+            for a in dune-new dune-cache; do       # runs before dune-new existed left only the whole cache
+              if gh run download "$r" -R "$GITHUB_REPOSITORY" -n "$a" -D "$d"; then
+                zstd -dc "$d/$a.tar.zst" | tar -xf - -C ~/.cache --skip-old-files
+                echo "run $r: $a, $(du -h "$d/$a.tar.zst" | cut -f1)"
+                break
+              fi
+            done
+            [ -d "$d" ] || echo "::notice::run $r left no dune cache"
             rm -rf "$d"
           done
       - name: Build proofs and extraction
@@ -109,16 +119,30 @@ jobs:
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: dune cache trim --size=2GB
       # The jobs below take the cache as an artifact of this run, which does
-      # not count towards the cache quota; land.yml takes a pull request's.
+      # not count towards the cache quota; land.yml takes a pull request's
+      # dune-new.
       - name: Pack the dune cache for the jobs below
         shell: bash
-        run: tar -cf - -C ~/.cache dune | zstd -q -T0 -o "$RUNNER_TEMP/dune-cache.tar.zst"
+        run: |
+          cd ~/.cache
+          tar -cf - dune | zstd -q -T0 -o "$RUNNER_TEMP/dune-cache.tar.zst"
+          find dune -type f | sort | comm -13 "$RUNNER_TEMP/dune-main.txt" - > "$RUNNER_TEMP/dune-new.txt"
+          tar -cf - -T "$RUNNER_TEMP/dune-new.txt" | zstd -q -T0 -o "$RUNNER_TEMP/dune-new.tar.zst"
+          echo "$(wc -l < "$RUNNER_TEMP/dune-new.txt") new files, $(du -h "$RUNNER_TEMP/dune-new.tar.zst" | cut -f1)"
       - uses: actions/upload-artifact@v4
         with:
           name: dune-cache
           path: ${{ runner.temp }}/dune-cache.tar.zst
           compression-level: 0
-          retention-days: ${{ inputs.event == 'pull_request' && 3 || 1 }}
+          retention-days: 1
+          overwrite: true
+      - uses: actions/upload-artifact@v4
+        if: inputs.event == 'pull_request'
+        with:
+          name: dune-new
+          path: ${{ runner.temp }}/dune-new.tar.zst
+          compression-level: 0
+          retention-days: 7
           overwrite: true
       # Saved even when a check above fails, if everything compiled: what was
       # built is still valid.

@@ -30,7 +30,7 @@ runs, everything runs.
 One command at a time, the largest taking about 9.5 GB; the checkers' own
 tests, which are small, side by side.
 """
-import argparse, concurrent.futures, importlib.util, os, shlex, subprocess, sys, time
+import argparse, ast, concurrent.futures, importlib.util, os, shlex, subprocess, sys, time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -60,6 +60,7 @@ GROUPS = {
         ("block", "python3 scripts/test_land.py"),
         ("block", "python3 scripts/test_verified_base.py"),
         ("block", "python3 scripts/test_line_scope.py"),
+        ("block", "python3 scripts/test_ar_collect.py"),
         ("block", "python3 scripts/hs-imports.py --self-test"),           # docs/hs-v1.md (HS-F04)
     ],
     # regression corpus (extracted parser)
@@ -149,7 +150,7 @@ GROUPS = {
         ("report", "python3 scripts/ev-term-deps.py --check"),           # docs/ev-v5.md (EV-F08)
     ],
     # the registry's statements asked from Rocq again: Check, Print
-    # Assumptions, rocqchk (about 8 minutes, most of it one rocqchk)
+    # Assumptions, rocqchk (in parts, side by side)
     "collect": [("report", "python3 scripts/ar-collect.py --check")],
 }
 
@@ -170,8 +171,11 @@ AUDIT = {"python3 scripts/check-vacuous.py": "vacuous", "python3 scripts/check-i
          "python3 scripts/check-blind.py": "blind", "python3 scripts/ar-collect.py --check": "ar",
          "scripts/pes-audit.sh": "pes"}
 
-# A change of what decides here runs every script in LINES.
-DECIDE = {"scripts/pr-check.py", "scripts/line_scope.py", "scripts/verified-base.py"}
+# A change of what decides here runs every script in LINES and every test.  Not
+# one of GROUPS alone, which most stages of a research line make to add their
+# checks (known_commands): that runs the commands it adds or changes.
+ME = "scripts/pr-check.py"
+DECIDE = {ME, "scripts/line_scope.py", "scripts/verified-base.py"}
 # The scripts of research lines that take long, left out when nothing that
 # changed can affect them (scripts/line_scope.py).  Not check-legacy.sh, which
 # reads every theory; pes-audit.sh has its own list (AUDIT).
@@ -196,6 +200,24 @@ def changed_files(root, base):
     a = git(root, "diff", "--name-only", "--no-renames", "-z", base)
     b = git(root, "ls-files", "--others", "--exclude-standard", "-z")
     return None if a is None or b is None else {f for f in (a + b).split("\0") if f}
+
+
+def known_commands(root, base):
+    """The entries of GROUPS at base, if this file differs from the one there
+    in nothing else (comments aside); None if it does, or that is unknown."""
+    def parts(text):
+        body = ast.parse(text).body
+        at = [n for n in body if isinstance(n, ast.Assign) and [getattr(t, "id", "") for t in n.targets] == ["GROUPS"]]
+        if len(at) != 1:
+            raise ValueError("no single GROUPS")
+        return [ast.dump(n) for n in body if n is not at[0]], eval(compile(ast.Expression(at[0].value), ME, "eval"), {"__builtins__": {}})
+    try:
+        with open(os.path.join(root, ME), encoding="utf-8") as f:
+            rest, _ = parts(f.read())
+        old, groups = parts(git(root, "show", f"{base}:{ME}") or "")
+        return {tuple(c) for cs in groups.values() for c in cs} if rest == old else None
+    except Exception:       # whatever the reason: everything runs
+        return None
 
 
 def unchanged(audit, changed, root=REPO):
@@ -253,6 +275,9 @@ def run(groups, event, base, env=None, root=REPO, call=None, full=False, verifie
     local = not event and not full
     since = base if local else verified if event and event not in FULL_EVENTS and not full else ""
     changed = changed_files(root, since) if since else None
+    known = known_commands(root, since) if changed and ME in changed else None
+    if known is not None:
+        changed = changed - {ME}
     scope = load("ci_scope", "ci-scope.py").scope("pull_request", None if changed is None else sorted(changed), root) if since else None
     lines = load("line_scope", "line_scope.py") if changed is not None and not changed & DECIDE else None
     same = "no input changed since " + ("origin/main" if local else since[:12])
@@ -276,6 +301,9 @@ def run(groups, event, base, env=None, root=REPO, call=None, full=False, verifie
         jobs = []
         for level, cmd, skip in plan(g, event, scope):
             e, name, shown = env, AUDIT.get(cmd), cmd
+            if known is not None and not any(c[:2] == (level, cmd) for c in known):
+                jobs.append((level, cmd, shown, e))         # new here: no earlier result
+                continue
             if name and local:
                 if unchanged(name, changed, root):
                     if name == "pes":

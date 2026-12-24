@@ -466,6 +466,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 4. [`sd-ii-d-v1.md`](sd-ii-d-v1.md)：SD-II-D 报告。第 0 节回答联合安全性质的问题，第 1 节是联合事件类型，第 3 节是字节级 R1，第 6 节是 R7 及其反例，第 8 节是 `H1Integrity` 与执行域，第 9 节是证明与未满足的条件。定理从 `theories/H1Joint.v` 的 `r7_of_parts` 读起，再读 `h1_transport`、`h1_integrity`。 第 11 节是 SDII-F17–F22 的整改记录；R1Exact 与 SD 1.0 的比较在 `theories/H1Exact.v`。
 5. [`sd-ii-e-v1.md`](sd-ii-e-v1.md)：SD-II-E 报告。第 0 节回答“SD 1.0 违反能让人确信什么”，第 2 节是内容层面的独立保证，第 3 节是三种读法与 `ConsHonest` 下的条件性结论，第 5 节是命题 C，第 7 节是 SD250 裁决与 SD 1.0 的使用规则。定理从 `theories/SSOrigin.v` 的 `cons_sound` 读起，再读三个见证。
 6. [`sd-ii-f-v1.md`](sd-ii-f-v1.md)：SD-II-F 报告。第 0 节是命题 D 与 E 的回答，第 1 节是事件来源，第 3 节是消费与处理，第 4 节是有效授权。定理从 `theories/SFOrigin.v` 的 `hidden_not_origin`、`cons_origin` 读起，再读 `theories/SFAuth.v` 的 `auth_not_gated`。
+7. [`sd-ii-g-v1.md`](sd-ii-g-v1.md)：SD-II-G 报告（第二轮整改稿）。第 6 节是 SD275 的裁决，第 0 节是结论，第 1 节是 `DecPreserve` 与 `AuthOK`，第 3 节是情形 A/B/C 的对照，第 5 节是 HTTP 见证的可达性。定理从 `theories/SGSem.v` 的 `http_pct_kept`、`pinned_auth_violation`、`live_backed` 读起。
 <!-- END entry guide-paths -->
 
 

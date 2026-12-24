@@ -102,7 +102,7 @@ main 的判断以可信账本为准，而不是以上一个提交为准。中间
 - 有改动时运行，通过后记进这台机器自己的账本（`~/.cache/fv-http/audit-ledger`）；同样的输入再次检查时直接取用结果。
 - `--full` 两样都不用。CI 没有这份账本；GitHub 上能省去哪些，见下面的“增量检查”。
 
-`ar-collect.py --check` 额外核对 `scripts/ar_rocq.py`、`registry/assets.json`、`registry/evidence/ar-local.json` 和证据中 `source_sha256`、`deps.inputs` 列出的源码。即使只改注释、编译产物相同，相关源码的哈希变化也会触发重采集。重采集时，`rocqchk` 与条目查询、定义图展开并行执行，日志分别记录三项耗时。
+`ar-collect.py --check` 额外核对 `scripts/ar_rocq.py`、`registry/assets.json`、`registry/evidence/ar-local.json` 和证据中 `source_sha256`、`deps.inputs` 列出的源码。即使只改注释、编译产物相同，相关源码的哈希变化也会触发重采集。重采集时，`rocqchk` 与条目查询、定义图展开并行执行，日志分别记录三项耗时。`rocqchk` 分成多份并行：每份用 `-norec` 只检查自己的库、其余只加载，每个库恰好在一份中，合起来与一次运行检查的内容相同（以前那一次要 8 到 10 分钟）。只加载的库里，封装模块的常量会被报成公理，所以公理以检查它所在库的那一份为准；`--check` 把合并结果与登记文件比较，不一致就失败。
 
 PES 1.0 的冻结比对与依赖记录比对（`scripts/check-pes-frozen.sh`，由 `scripts/pes-audit.sh` 调用）多数 PR 不改它的依赖闭包。它的入口模块是 `PESFinal`、`PESNgxChain`、`PESNgxRfc`，另外还核对 `pes-freeze.py`、`pes-deps.py`、`PESFinal.v` 的源码、两份记录（`docs/pes-v1-frozen.txt`、`docs/pes-deps.txt`）、所读的其他研究线的冻结清单，以及记录中出现的每个项目模块所在的目录。改动其中任何一项都会重新比对，不一致就报错。`pes-audit.sh` 的其余部分（`check-pes.sh`、别名核对、比对程序的自检）每次照常运行；单独运行 `pes-audit.sh` 时比对也总是运行。
 
@@ -125,6 +125,7 @@ PR、合入和推到 main 的运行只重跑输入变了的检查，手动与发
 - **长审计**：登记证据的重采集（`ar-collect.py --check`，含 `rocqchk`）、`check-vacuous.py`、`check-indep.py`、`check-blind.py` 与 PES 1.0 的冻结比对。输入清单由 `scripts/audit-cache.py` 给出，任何一个文件改动、删除，或清单无法确定时照常运行。
 - **整库公理检查**：`check-axioms.py --since` 只检查改动的模块和直接或间接依赖它们的模块，其余模块的常量就是基准提交上检查过的那些。工具链、dune 文件或脚本本身有改动、有文件被删除时检查全部。
 - **各研究线的脚本**（`pr-check.py` 的 `LINES`：`check-sd`、`es`、`p3`、`mt`、`inv`、`il`、`ip`、`ps`、`iv`）：改动影响不到时不跑。输入不靠人登记，由 `scripts/line_scope.py` 从脚本文本中读出：脚本和它调用的脚本、它们点名的理论文件及其依赖、点名的冻结清单与报告。认不出用途的文件算作输入。`check-legacy.sh` 读全部理论文件，每次都跑。
+- **`pr-check.py` 自己的改动**：只增减或修改 `GROUPS` 中的命令时，新的命令一定运行，其余照上面的规则。多数研究阶段都要在这里登记自己的检查，以前每次都触发全部自测和研究线脚本。脚本的其他部分有改动时仍全部运行。
 
 其余检查每次都跑。没有声明范围的命令（包括新加的测试）也每次都跑。
 
@@ -238,7 +239,8 @@ nix develop --command python3 scripts/pr-check.py --full   # 同上，不跳过�
 GitHub 给每个仓库 10 GB 缓存，超出时先删最久未用的。dune 缓存一份约 1.5 GB，以前每个 PR 的每次推送都存一份，几份就占满配额，把 VST 工具链（约 0.7 GB，重建要 14 到 19 分钟）和 `e2e/nginx` 的分层缓存挤掉。现在：
 
 - **dune 缓存只由 main 上的运行（推送、手动与合入）保存**，键取自源码内容，源码没变就不再存。PR 的运行只读取它。main 上的 `validation` 从最近的一份开始增量编译。
-- **同一次运行内用工件传递**：`build` 把编译后的 dune 缓存打包成工件 `dune-cache`（保留一天，PR 的保留三天，供 `land.yml` 取用；不占缓存配额），审计任务和全量运行的 `validation` 用 `.github/actions/restore-dune-cache` 取出。取不到时给出警告并从头编译，结果不受影响。
+- **同一次运行内用工件传递**：`build` 把编译后的 dune 缓存打包成工件 `dune-cache`（保留一天，不占缓存配额），审计任务和全量运行的 `validation` 用 `.github/actions/restore-dune-cache` 取出。取不到时给出警告并从头编译，结果不受影响。
+- **PR 之间只传新增部分**：PR 的运行另存一份 `dune-new`（保留七天），只含它在 main 的缓存之外新编译出的文件，`land.yml` 取用它。以前每个 PR 都取整份缓存（约 1.2 GB），五个 PR 一起合入时，光下载就用了近 9 分钟。
 - **`prune-caches`** 在 main 的运行中删除较旧的 dune 与 e2e 分层缓存，各留最新两份。只有这个任务有 `actions: write` 权限，它不在 PR 上运行。
 
 新增大体积缓存之前先算配额：`gh api repos/{owner}/{repo}/actions/cache/usage`。

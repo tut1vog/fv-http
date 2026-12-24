@@ -9,8 +9,9 @@ _build/default:
                             with every Section variable already generalized;
   - `Print Assumptions Q.`  the axioms and opaque parameters the proof uses;
 
-and runs `rocqchk` (the independent checker of compiled libraries) once on
-every module that holds an entry.  The answers go to
+and runs `rocqchk` (the independent checker of compiled libraries) on every
+module that holds an entry and on all they load, the standard library
+included, in parts side by side (kernel_check).  The answers go to
 registry/evidence/ar-local.json.  Entries whose library dune does not build
 (the VST units of implementations/nginx/proofs/) are listed as not run.
 
@@ -28,7 +29,7 @@ usage:
 """
 from concurrent.futures import ThreadPoolExecutor
 from time import monotonic
-import argparse, datetime, hashlib, json, os, re, subprocess, sys, tempfile
+import argparse, datetime, hashlib, json, os, re, resource, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ar_rocq  # noqa: E402
@@ -90,6 +91,60 @@ def context_summary(out):
                 res[cur].append(rest)
         elif cur and line.strip() and not line.startswith("="):
             res[cur].append(line.strip())
+    return res
+
+
+def library_name(vo):
+    """The logical name of the library rocqchk loads from this .vo file."""
+    for d, lib in LOADPATH:
+        top = os.path.join(ROOT, d) + "/"
+        if vo.startswith(top):
+            return lib + "." + vo[len(top):-3].replace("/", ".")
+    for mark, pre in (("/user-contrib/", ""), ("/coq/theories/", "Corelib.")):
+        if mark in vo:
+            return pre + vo.split(mark, 1)[1][:-3].replace("/", ".")
+    raise ValueError(f"no library name for {vo}")
+
+
+def merge_checks(outs, libraries):
+    """One result from the runs [(exit code, output)] of parts of `libraries`.
+
+    A run checks its own libraries (-norec) and loads the others unchecked, so
+    it reports as axioms the constants of theirs that a sealed module declares
+    without a body.  An axiom counts from the run that checks its library."""
+    ok, summary, seen, names = True, {}, [], set()
+    for code, out in outs:
+        mine = re.findall(r"^Checking library: (\S+)", out, re.M)
+        ok = ok and code == 0 and "Modules were successfully checked" in out
+        seen += mine
+        names |= set(re.findall(r"checking (?:cst|mind):(\S+)", out))
+        part = context_summary(out)
+        ok = ok and "Axioms" in part
+        for k, items in part.items():
+            if k == "Axioms":
+                items = [a for a in items if max((l for l in libraries if a.startswith(l + ".")), key=len, default=None) in (None, *mine)]
+            summary[k] = sorted(set(summary.get(k, [])) | set(items))
+    return {"ok": ok and set(seen) == set(libraries) and bool(outs), "axioms": summary.get("Axioms", []),
+            "checked_modules_total": len({n.rsplit(".", 1)[0] for n in names}), "summary": summary}
+
+
+def kernel_check(mods, parts=24, jobs=3):
+    """rocqchk on the modules and on everything they load, in parts.
+
+    -norec checks a library and only loads what it rests on, which is quick;
+    every library is in one part, so together they check what one run would.
+    That one run took 8 to 10 minutes."""
+    def run(libs):
+        c = sh(["rocqchk", "-o"] + rargs() + [x for l in libs for x in ("-norec", l)], timeout=7200)
+        return c.returncode, c.stdout + c.stderr
+    first = run(mods)
+    libraries = sorted({library_name(f) for f in re.findall(r"^\[intern (\S+)", first[1], re.M)})
+    rest = [l for l in libraries if l not in mods]
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        outs = [first, *pool.map(run, [c for c in (rest[i::parts] for i in range(parts)) if c])]
+    res = merge_checks(outs, sorted(set(libraries) | set(mods)))
+    res["exit"] = max(abs(code) for code, _ in outs)
+    res["log_tail"] = [l for code, out in outs if code for l in out.strip().splitlines()[-3:]]
     return res
 
 
@@ -221,11 +276,11 @@ def collect(entries):
     started = monotonic()
     mods = sorted({e["source"]["library"] + "." + os.path.splitext(os.path.basename(e["source"]["file"]))[0]
                    for e in todo})
-    # Both consumers only read the .vo files built above. Keep one rocqchk
-    # invocation so the context summary still covers the entire module set.
+    # Both consumers only read the .vo files built above.
     def check_modules():
-        c = sh(["rocqchk", "-o"] + rargs() + mods, timeout=7200)
-        print(f"rocqchk: {len(mods)} modules in {monotonic() - started:.1f}s", flush=True)
+        c = kernel_check(mods)
+        print(f"rocqchk: {len(mods)} modules in {monotonic() - started:.1f}s, "
+              f"largest process so far {resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1e6:.1f} GB", flush=True)
         return c
 
     with ThreadPoolExecutor(max_workers=1) as pool, tempfile.TemporaryDirectory() as tmp:
@@ -261,17 +316,8 @@ def collect(entries):
         graph_start = monotonic()
         defs = definition_graph({n for v in res.values() for n in (v.get("deps") or {}).get("statement", [])}, mods)
         print(f"definitions: {len(defs)} names in {monotonic() - graph_start:.1f}s", flush=True)
-        c = checker.result()
-        # rocqchk without -silent names every constant it checks ("checking cst:M.x").
-        chk_out = c.stdout + c.stderr
-        summary = context_summary(chk_out)
-        rocqchk = {"command": "rocqchk -o " + " ".join(rargs()) + " <modules>",
-                   "modules": mods, "exit": c.returncode,
-                   "ok": c.returncode == 0 and "Modules were successfully checked" in chk_out,
-                   "axioms": summary.get("Axioms", []),
-                   "checked_modules_total": len({n.rsplit(".", 1)[0] for n in re.findall(r"checking (?:cst|mind):(\S+)", chk_out)}),
-                   "summary": summary,
-                   "log_tail": chk_out.strip().splitlines()[-3:] if c.returncode else []}
+        rocqchk = {"command": "rocqchk -o " + " ".join(rargs()) + " <-norec library, for each library the modules load>",
+                   "modules": mods, **checker.result()}
     files = sorted({e["source"]["file"] for e in todo})
     head = sh(["git", "rev-parse", "--short", "HEAD"]).stdout.strip()
     return {
@@ -307,8 +353,11 @@ def history_of(path, keep=5):
 
 
 def comparable(d):
+    chk = {k: d["rocqchk"].get(k) for k in ("modules", "ok", "axioms", "summary", "checked_modules_total")}
+    chk["axioms"] = sorted(chk["axioms"] or [])
+    chk["summary"] = {k: sorted(v) for k, v in (chk["summary"] or {}).items()}
     return {"entries": d["entries"], "not_run": d["not_run"], "definitions": d.get("definitions"),
-            "rocqchk": {k: d["rocqchk"].get(k) for k in ("modules", "ok", "axioms", "summary", "checked_modules_total")},
+            "rocqchk": chk,
             "source_sha256": d["source_sha256"]}
 
 
