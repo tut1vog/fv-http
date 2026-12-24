@@ -59,7 +59,7 @@
 - IV211–IV220（IV-VI-D1）：nginx 的后续请求从缓冲区中间开始时，每一步都对应从开头开始的单请求运行，结束时显示的请求相同（`NgxEntry.entry_refines`、`NgxEntry.shows_same`）。此前这只有人工审查。复用条件因此去掉两项要求，两个请求的定理在较弱的条件下成立（`ConnHS.ngx_two_in`）。nginx 复用时到达这个状态**仍然没有证明**
 
 <!-- entry results-proved 1439 -->
-- IV221–IV230（IV-VI-D2）：nginx 新请求的初始化由 C 源码证明。`ngx_http_create_request`（从 1.31.10 逐字切出，结构体与位域完整）的每次返回，要么是 `NULL`，要么是一个头部字段、消息长度、传输编码、连接选项、`r->keepalive` 与解析状态都是初值的请求（`CreateRun.create_request_init`）。前提是一个只谈区域与清零、不提字段的分配合同；有具体分配器与具体执行说明结论不是空真（`InitWit.init_run_exact`）。这去掉了两个请求的定理中的一项人工审查（`ConnHS.ngx_two_init`）。剩余字节的交接与保持连接的路径**仍然没有证明**
+- IV221–IV230（IV-VI-D2）：nginx 新请求的初始化由 C 源码证明。`ngx_http_create_request`（从 1.31.10 逐字切出，结构体与位域完整）的每次返回，要么是 `NULL`，要么是一个头部字段、消息长度、传输编码、连接选项、`r->keepalive` 与解析状态都是初值的请求（`CreateRun.create_request_init`）。前提是全局环境（`InitRun.Unit`）、一个只谈区域与清零、不提字段的分配合同、连接与日志的区域条件（`CreateRun.Entry`），以及固定的配置与 ABI；有具体分配器与具体执行说明结论不是空真（`InitWit.init_run_exact`）。初始字段因此有了独立的 C 级依据；同一次执行返回的内存怎样成为解析入口的状态还没有证明，`ConnHS.ngx_two_init` 仍以 `IR_model` 与 `TwoInit` 为前提。剩余字节的交接与保持连接的路径**仍然没有证明**
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -206,7 +206,7 @@
 | 具体实现验证 IV-VI-D1 | 只谈后续请求的入口之后。`ReuseIn` 仍是没有证明的条件：剩余字节原样交接、连接确实保持（IV-O204-1）；五个字段与解析状态是初值已由 IV-VI-D2 证明。与 VST 结论按陈述对接，不在同一个内核里组合；端到端的 `SemCaller.line_steps` 仍只从偏移 0 陈述 | [`iv-vi-d1.md`](iv-vi-d1.md) |
 
 <!-- entry limitations-scope 3489 -->
-| 具体实现验证 IV-VI-D2 | 部分正确性：只谈返回的调用。分配器合同 `ReqMem.Alloc` 与三个区域互不相交（`CreateRun.Entry`）是前提，`ngx_palloc.c` 没有证明。限于默认配置。结论在函数返回的时刻成立，到解析器第一次读取之间字段不变仍是人工审查。C 单元、请求行单元与调用者语义按 `SpecRequestInit.new_request` 对接，不在同一个内核里组合 | [`iv-vi-d2.md`](iv-vi-d2.md) |
+| 具体实现验证 IV-VI-D2 | 部分正确性：只谈返回的调用。`InitRun.Unit`、分配器合同 `ReqMem.Alloc` 与 `CreateRun.Entry` 是前提，`ngx_palloc.c` 没有证明。限于默认配置与 `arm64-macosx`、LP64 的结构体布局。结论在函数返回的时刻成立，到解析器第一次读取之间字段不变仍是人工审查。C 单元、请求行单元与调用者语义按 `SpecRequestInit.new_request` 对接，不在同一个内核里组合；返回的内存满足 `InitRep`、`LineInit` 是前提 | [`iv-vi-d2.md`](iv-vi-d2.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -723,10 +723,10 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `CreateRun.create_request_init`、`CreateRun.init_model` | `ngx_http_create_request` 返回 `NULL`，或返回一个字段为 `SpecRequestInit.new_request` 的请求 | `ReqMem.Alloc`、`CreateRun.Entry`；调用已返回；默认配置 |
+| `CreateRun.create_request_init`、`CreateRun.init_model` | `ngx_http_create_request` 返回 `NULL`，或返回一个字段为 `SpecRequestInit.new_request` 的请求 | `InitRun.Unit`、`ReqMem.Alloc`、`CreateRun.Entry`；固定的版本、配置与 ABI；调用已返回 |
 | `InitWit.wit_run`、`InitWit.init_run_exact` | 确有一次执行返回请求；在这个程序上记录恰好是 `new_request` | 模型分配器 |
 | `ClightExec.run_returns` | 解释器算出的执行是 CompCert 语义中的执行 | 没有循环与内存中的局部变量 |
-| `Verif_process_line_new.line_inv_new` | 新请求在任意偏移满足请求行循环的不变式 | 缓冲区、连接与事件的条件 |
-| `NgxInit.init_fresh`、`NgxInit.reuse_init` | 初始字段满足 `Fresh`；由此得到 `ReuseIn` | 剩余字节的交接、正常完成与保持连接仍是前提 |
+| `Verif_process_line_new.line_inv_new` | 新请求在任意偏移满足请求行循环的不变式 | `LineInit`；缓冲区、连接与事件的条件 |
+| `NgxInit.init_fresh`、`NgxInit.reuse_init` | 初始字段满足 `Fresh`；由此得到 `ReuseIn` | `InitRep`、`IR_model`；剩余字节的交接、正常完成与保持连接仍是前提 |
 | `NgxInit.two_init`、`ConnHS.ngx_two_init` | 两个请求的结论，字段来自 C 函数 | 同上；后者另需 `Calls`、`ser_ok`、`Short` |
 

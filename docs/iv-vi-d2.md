@@ -2,7 +2,7 @@
 
 IV-VI-D1 之后，两个请求的定理还要求后一个请求的五个字段与解析状态是初值。此前这只有人工审查：读 `ngx_http_alloc_request` 的源码，看到结构体被清零，几个字段被赋值。
 
-**结论：** 这一项现在由机器证明。对 nginx 1.31.10 发布源码中的 `ngx_http_create_request`，在内存分配满足写明的合同时，**每一次返回的调用，要么返回 `NULL`，要么返回一个各字段都是初值的请求**（`CreateRun.create_request_init`）。证明覆盖完整函数，不是代码片段。
+**结论：** 这一项现在由机器证明。对 nginx 1.31.10 发布源码中的 `ngx_http_create_request`，在[写明的前提](#premises)下，**每一次返回的调用，要么返回 `NULL`，要么返回一个各字段都是初值的请求**（`CreateRun.create_request_init`）。证明覆盖完整函数，不是代码片段。
 
 nginx 复用连接时确实到达 `ReuseIn` 描述的状态**仍然没有完全证明**：剩余字节的交接与保持连接的路径还缺合同。
 
@@ -114,16 +114,28 @@ nginx 复用连接时确实到达 `ReuseIn` 描述的状态**仍然没有完全�
 
 C 定理也给出 `headers_in.server.len = 0`，所以对 nginx 而言 `Fresh` 的六项全部成立，不必依赖 `srv_unread`。
 
-**对接的强度。** 三个部分由不同的工具链编译：C 证明与 `line_inv_new` 在 Rocq 9.1.1 的两个单元里，`NgxInit` 在 Rocq 9.3 里。它们使用同一份文件 `SpecRequestInit.v`，在 `new_request` 上对接，没有在同一个内核里组合。各单元的结构体定义也不同，字段按名字对应。这与此前其他 C 合同接入调用者语义的方式相同。
+<a id="strength"></a>
+**组合的强度。** 分四项，不能合并成一句“C 初始化已接到解析器”：
+
+| 内容 | 状态 |
+| --- | --- |
+| C 函数返回时，内存中的字段是初值 | 已证明（`CreateRun.create_request_init`） |
+| 解析器字段满足 `LineInit new_request` 时有循环不变式；模型字段满足 `InitRep new_request` 时有 `Fresh` | 已证明（`line_inv_new`、`init_fresh`） |
+| 同一次 C 执行返回的那块内存，就是后续解析入口的状态 | **没有证明** |
+| `ngx_two_init` 的两项前提 `IR_model` 与 `TwoInit` 对真实执行成立 | **没有证明** |
+
+`InitRep new_request q` 与 `Fresh q` 等价（`init_fresh`、`rep_fresh`），所以 `InitRep` 本身没有带来新的信息：它写明模型字段与 C 记录怎样对应，而对应成立是前提。`NgxInit` 中的 `IR` 是参数，`CreateRun.init_model` 是它应当取的合同，但两者没有在同一个内核里代入。本轮的进展是给初始字段提供了独立的 C 级依据，不是从 C 执行到上层结论的完整证明。
+
+原因是三个部分由不同的工具链编译：C 证明与 `line_inv_new` 在 Rocq 9.1.1 的两个单元里，`NgxInit` 在 Rocq 9.3 里。它们共用文件 `SpecRequestInit.v`，各单元的结构体定义不同，字段按名字对应。`impl-closure-map.tsv` 因此把 M24 标为 `manual`。
 
 <a id="iv229"></a>
 ## IV229：接回 `ReuseIn`
 
-`NgxInit.ReuseInit` 把 `ReuseIn` 中的 `Zeroed` 换成“字段来自一次 `ngx_http_create_request` 调用的结果”。`NgxInit.reuse_init` 由它与 C 合同得到 `ReuseIn`，`NgxInit.two_init` 与 `ConnHS.ngx_two_init` 得到两个请求的结论。结论中的位置有两种坐标，换算见 [`iv-vi-d1.md`](iv-vi-d1.md#offsets)。
+`NgxInit.ReuseInit` 把 `ReuseIn` 中的 `Zeroed` 换成“字段来自一次 `ngx_http_create_request` 调用的结果”。`NgxInit.reuse_init` 由它与前提 `IR_model`（C 合同的陈述）得到 `ReuseIn`，`NgxInit.two_init` 与 `ConnHS.ngx_two_init` 得到两个请求的结论，前提同样包括 `IR_model` 与 `TwoInit`，见[组合的强度](#strength)。结论中的位置有两种坐标，换算见 [`iv-vi-d1.md`](iv-vi-d1.md#offsets)。
 
 | `ReuseIn` 的要求 | 现在的依据 |
 | --- | --- |
-| 五个字段是初值 | C 证明，前提是 `Alloc` 与 `Entry` |
+| 五个字段是初值 | 函数返回时：C 证明，[全部前提](#premises)见下；返回的内存对应到上层状态：`InitRep`，前提 |
 | 解析状态是初值 | C 证明，同上 |
 | `headers_in.server` | 不要求（IV-VI-D1）；C 证明也给出 0 |
 | 缓冲区可以从任意位置开始 | 已证明（IV-VI-D1） |
@@ -131,11 +143,18 @@ C 定理也给出 `headers_in.server.len = 0`，所以对 nginx 而言 `Fresh` �
 | `b->pos` 到 `b->last` 恰好是剩下的字节 | **外部前提** |
 | 连接确实走保持连接的路径，并为后一个请求调用这个函数 | **外部前提** |
 
-C 证明自己的前提：
+<a id="premises"></a>
+**C 定理的全部前提。** 本文其他地方提到 C 证明时，都以这五项为准：
 
-- `Alloc`：分配器合同；
-- `CreateRun.Entry`：连接、它的日志与日志上下文是三个互不相交、属于调用者的区域；
-- 默认配置：没有编译 SSL、realip、DAV 与 stub status 的代码。
+| 前提 | 内容 |
+| --- | --- |
+| `InitRun.Unit` | 全局环境：结构体定义是切出的那一份；`ngx_create_pool`、`ngx_palloc`、`ngx_pcalloc`、`ngx_destroy_pool`、`ngx_list_init`、`ngx_http_alloc_request` 这些名字绑定到相应的函数，后两个绑定到切出的函数体 |
+| `ReqMem.Alloc` | 分配器合同，见 [IV224](#iv224) |
+| `CreateRun.Entry` | 分配器可用；连接（224 字节）、它的日志（80 字节）与日志上下文（24 字节）属于调用者，在地址空间之内，两两不相交；`c->log` 指向该日志，`log->data` 指向该上下文 |
+| 版本、配置与 ABI | nginx 1.31.10；没有编译 SSL、realip、DAV 与 stub status 的代码；CompCert 3.18，`arm64-macosx`，LP64 |
+| 调用已经返回 | 部分正确性 |
+
+字段的偏移、位域的位置与结构体的大小（请求 1344 字节）都来自这一个平台与配置（`result.json` 登记为 macOS、AArch64、LP64）。**不能**把布局的结论直接用到其他平台或其他编译选项；换一种构建需要重新运行切取与证明。
 
 还有一段靠人工审查：结论成立于 `ngx_http_create_request` **返回的时刻**。从返回到解析器第一次读取之间，调用它的函数（`ngx_http_wait_request_handler`、`ngx_http_set_keepalive`）没有改写这些字段，没有证明。
 
@@ -147,9 +166,10 @@ C 证明自己的前提：
 | 任意缓冲区起点 | 已证明 | `NgxEntry.entry_refines` |
 | `headers_in.server` 初值无关 | 已证明，限于调用者语义 | `NgxEntry.srv_unread` |
 | 双请求内容与消费位置 | 有条件地证明 | `ConnHS.ngx_two_in`、`ConnHS.ngx_two_init` |
-| 五个字段的初始化 | **已证明**，前提是分配器合同 | `CreateRun.create_request_init` |
+| 五个字段的初始化 | **已证明**，限于函数返回时，[五项前提](#premises) | `CreateRun.create_request_init` |
 | 解析状态的初始化 | **已证明**，同上 | 同上，`Verif_process_line_new.line_inv_new` |
-| 返回之后到第一次读取之间字段不变 | 人工审查 | 本轮新列出 |
+| 返回之后到第一次读取之间字段不变 | 人工审查 | IV-VI-D3 |
+| 返回的内存对应到解析入口的状态 | 没有证明 | [组合的强度](#strength) |
 | 跨请求剩余字节的交接 | 人工审查 | IV-VI-D3 |
 | 正文使用独立缓冲区时的剩余字节 | 尚未审计 | IV-VI-D4 |
 | `HeldLine` 的非零起点 | 没有连接 | IV-VI-D4 |
@@ -168,11 +188,11 @@ IV-O204-1 再次缩小，没有闭合。
 
 | 需要 | 引用 | 前提 |
 | --- | --- | --- |
-| `ngx_http_create_request` 返回的请求，各字段的值 | `CreateRun.create_request_init` | `Alloc`、`Entry`；调用已返回；默认配置 |
-| 同一结论，写成关系 | `CreateRun.init_model` | 同上，已在 `InitRun` 中 |
-| 初始字段满足调用者语义的 `Fresh` | `NgxInit.init_fresh` | 字段按 `InitRep` 对应 |
-| 请求行循环的不变式，任意偏移 | `Verif_process_line_new.line_inv_new` | 缓冲区、连接与事件的条件 |
-| 两个请求，字段来自 C 函数 | `NgxInit.two_init`、`ConnHS.ngx_two_init` | `ReuseInit` 中剩余的三项外部前提；后者另需 `Calls`、`ser_ok`、`Short` |
+| `ngx_http_create_request` 返回的请求，各字段的值 | `CreateRun.create_request_init` | [全部五项](#premises)：`Unit`、`Alloc`、`Entry`、固定的版本配置与 ABI、调用已返回 |
+| 同一结论，写成关系 | `CreateRun.init_model` | 同上；`Unit`、`Alloc`、`Entry` 与返回已在 `InitRun` 中 |
+| 初始字段满足调用者语义的 `Fresh` | `NgxInit.init_fresh` | 字段满足 `InitRep`；真实返回的内存满足它没有证明 |
+| 请求行循环的不变式，任意偏移 | `Verif_process_line_new.line_inv_new` | 解析器字段满足 `LineInit`；缓冲区、连接与事件的条件 |
+| 两个请求，字段来自 C 函数 | `NgxInit.two_init`、`ConnHS.ngx_two_init` | `IR_model`、`TwoInit`（含 `InitRep` 与剩余的三项外部前提）；后者另需 `Calls`、`ser_ok`、`Short` |
 | 在已知内存上执行一个 Clight 函数 | `ClightExec.run_returns` | 没有循环与内存中的局部变量 |
 
 ## 下一步
