@@ -64,7 +64,9 @@
     "H1Joint.ungated_read",
     "H1Joint.h1_integrity",
     "H1Joint.gated_sel_all",
-    "H1Joint.sel_control"
+    "H1Joint.sel_control",
+    "H1Joint.anc_front",
+    "H1Joint.chk_of_valid"
    ]
   },
   {
@@ -122,7 +124,7 @@
   "U6": "一条连接、两方、HTTP/1.1；R6 只在前端；没有中间代理、多路复用与 HTTP/2",
   "U7": "关闭由前缀与队列表达，超时与时间没有表达",
   "U8": "HS 的 ProtoExec 与 HF 的请求语义没有接入",
-  "U9": "R6 对 Q 的每一种检查无条件量化，只适用于全局强制检查的策略（SDII-F18）；选择性义务 GatedSel 未进入 H1Integrity"
+  "U9": "R6 对 Q 的每一种检查无条件量化，只适用于全局强制检查的策略（SDII-F18）；只对后端读到的前端请求产生义务（SDII-F24，anc_front）；选择性义务 GatedSel 未进入 H1Integrity"
  },
  "r1_vs_sd10": {
   "note": "SDII-F17：R1Exact 蕴含 SD 1.0，逆向不成立；相继读取上 R1Exact ⟺ SD 1.0 ∧ Full",
