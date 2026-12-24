@@ -1,0 +1,930 @@
+{
+ "assessments": [
+  {
+   "unit": "U01",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-R1",
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-R1": "Spec.lenient",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "FACT",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE：代理与 Puma 读同一段字节",
+    "IR-2": "Puma 一侧：把单独的 LF 当作行尾是 lenient 允许的放宽（bare_lf），可由 CM-R1 lenient 表达；代理一侧把流水线加入的第二条请求当作第一条的内容，RD-3/RD-5：事实说明了读法（代理的读法），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法，所以 IR-2 为 OPEN",
+    "IR-3": "Puma 取 lenient：事实说的正是 Profile 允许的 LF 行尾放宽（RD-3）",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "一条客户端请求，n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U02",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "OPEN"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "RD-3/RD-5：事实说明了读法（连接中止后把未读的内容字节重新解析为请求），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有能表达这种读法的读方候选，Profile 无从确定",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "一条客户端请求，n = 1",
+    "IR-6": "连接中止不在 CM-E1 的环境（一条连接、一个字节串的反复读）内",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U03",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "RD-3/RD-5：事实说明了读法（超过字段大小限制的尾部字段使一条请求被当作多条；目录的 RFC 读方没有尾部字段大小限制），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U04",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "事实没有给出读法本身（只说非 ASCII 字符可能导致走私，没有说怎样读），IR-2 缺机制事实",
+    "IR-3": "读方没有确定",
+    "IR-4": "载荷由 JD/EB 登记，预登记",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U05",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE：twisted 与另一个解析器读同一段字节",
+    "IR-2": "RD-3/RD-5：事实说明了读法（Content-Length 值带 + 或 - 前缀仍被接受；strict 与 lenient 都拒绝这样的值），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U06",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "RD-3/RD-5：事实说明了读法（在带引号字符串内的 CRLF 处结束块头），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U07",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "OPEN",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "事实没有给出读法本身（只有“不一致的解释”），IR-2 缺机制事实",
+    "IR-3": "读方没有确定",
+    "IR-4": "载荷未知：不超出事实给不出载荷",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U09",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [],
+   "parameters": {},
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "NA",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "RD-3/RD-5：事实说明了读法（把某个字段值误读，使 Transfer-Encoding: chunked 变成普通字段；目录的视图与读方都没有这种读法），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷由 JD/EB 登记，预登记",
+    "IR-5": "Q_formal 为空，没有 Excess 的参考数量（裁决）",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U10",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [],
+   "primary_cause": "DISPUTED",
+   "notes": {
+    "disputed": "TD：INSTANTIATED（CM-R2，d = cl0_all，q = Spec.lenient）；JD/EB：UNDERDETERMINED（COMPONENT/CATALOGUE）。RD-3 的文字在这里互相冲突：第一句只要求某个读方候选在允许的取值下「对登记的载荷」正好给出事实所述的读法，cl0_all 在登记的载荷上给出这种读法（支持 TD）；第四句说 CM-R2 的 d 只是方法与目标上的谓词，「按其他字段……取值的偏差目录表达不了」，而事实所述的偏差由两条 Content-Length 字段触发（支持 JD/EB）。规则文字定不下来，记 DISPUTED。这里登记的组件与参数只是 JD/EB 一方的值，主要指标按 UNDERDETERMINED（DISPUTED）计，敏感性分析另报改为 INSTANTIATED 的 I/N"
+   },
+   "M": null,
+   "E": null,
+   "disputed": true
+  },
+  {
+   "unit": "U11",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [],
+   "parameters": {},
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "NA",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "RD-3/RD-5：事实说明了读法（把分块内容的尾部字段并入请求头；目录的视图只有方法、目标与内容，没有字段），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷由 JD/EB 登记，预登记",
+    "IR-5": "Q_formal 为空，没有 Excess 的参考数量（裁决）",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U14",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "OPEN",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "事实没有给出读法本身（只有“特制的请求导致去同步”），IR-2 缺机制事实",
+    "IR-3": "读方没有确定",
+    "IR-4": "载荷未知",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U15",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "OPEN",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "事实没有给出读法本身（只说与 WebSocket 升级有关），IR-2 缺机制事实",
+    "IR-3": "读方没有确定",
+    "IR-4": "载荷未知",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U18",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "OPEN",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE：应用原样转发，两跳读同一段字节",
+    "IR-2": "事实没有给出读法本身（没有说是哪种不合规，也没有说两个读方各自怎样读），IR-2 缺机制事实",
+    "IR-3": "读方没有确定",
+    "IR-4": "载荷只有“一条不合规的消息”，不超出事实给不出",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U20",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE：代理与 Bandit 读同一段字节",
+    "IR-2": "RD-3/RD-5：事实说明了读法（两条取值不同的 Content-Length，Bandit 取第一个，代理取最后一个），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U22",
+   "outcome": "UNDERDETERMINED",
+   "writer": "OPEN",
+   "components": [
+    "CM-R1",
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-R1": "Spec.strict",
+    "PA-O1": "OPEN",
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "OPEN",
+    "IR-2": "NA",
+    "IR-3": "DEFAULT",
+    "IR-4": "RESEARCHER",
+    "IR-5": "OPEN",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-1：Q 依赖 http-proxy-middleware 写出的字节，它是写方；它点名了、机制也说明了（fixRequestBody 写出空内容并改 Content-Length），目录没有它的模型（RD-5）",
+    "IR-2": "后端按声明的长度读，没有偏差",
+    "IR-3": "后端取 strict（PC-1）",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "参考数量由写方得到，写方没有确定",
+    "IR-6": "持久连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U24",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [],
+   "parameters": {},
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "NA",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "RD-3/RD-5：事实说明了读法（接受没有冒号的字段行，当作字段或不合法的折行），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷由 JD/EB 登记，预登记",
+    "IR-5": "Q_formal 为空，没有 Excess 的参考数量（裁决）",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U25",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [],
+   "parameters": {},
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "NA",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "RD-3/RD-5：事实说明了读法（由 Host 或 X-Forwarded-Host 的端口部分构造请求 URL；目录没有字段到 URL 的模型），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷由 JD/EB 登记，预登记",
+    "IR-5": "Q_formal 为空，没有 Excess 的参考数量（裁决）",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U27",
+   "outcome": "UNDERDETERMINED",
+   "writer": "OPEN",
+   "components": [
+    "CM-R1",
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-R1": "Spec.strict",
+    "PA-O1": "OPEN",
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "OPEN",
+    "IR-2": "NA",
+    "IR-3": "DEFAULT",
+    "IR-4": "RESEARCHER",
+    "IR-5": "OPEN",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-1：Q 依赖 axios 写出的字节，axios 是写方；点名了、机制也说明了（字段值中的 CRLF 不清理就写出），目录没有它的模型（RD-5）",
+    "IR-2": "服务器按 RFC 读，没有偏差",
+    "IR-3": "服务器取 strict（PC-1）",
+    "IR-4": "载荷含研究者补充部分（原型污染），预登记",
+    "IR-5": "参考数量由写方得到，写方没有确定",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U28",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE：前端与 aiohttp 读同一段字节",
+    "IR-2": "RD-3/RD-5：事实说明了读法（aiohttp 把含 chunked 的任何编码（如 chunked123）当作 chunked，前端忽略它而按 Content-Length 分帧；两种读法都不是 RFC 允许的选择），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U29",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "RD-3/RD-5：事实说明了读法（在带引号字符串内的 CRLF 处结束块头），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U33",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "OPEN",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE：前端与 goliath 读同一段字节",
+    "IR-2": "事实没有给出读法本身（只说发送两次 Content-Length，没有说 goliath 与前端各取哪个值），IR-2 缺机制事实",
+    "IR-3": "读方没有确定",
+    "IR-4": "取值与前端读法未知，不超出事实给不出载荷",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U34",
+   "outcome": "UNDERDETERMINED",
+   "writer": "OPEN",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": "OPEN",
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "OPEN",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "OPEN",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "IR-1": "RD-1：Q 依赖中间方转发的字节，中间方没有点名；目录也没有一般的 HTTP/1.1 写方（PR-1）。同一要素既缺事实又缺候选，记 MATERIAL",
+    "IR-2": "RD-3/RD-5：事实说明了读法（两条取值不同的 Content-Length 时 Jetty 的取值），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "参考数量由写方得到，写方没有确定",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U35",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE：代理与 Tornado 读同一段字节",
+    "IR-2": "RD-3/RD-5：事实说明了读法（Content-Length 与块长度中的 -、+、_ 被解释；strict 与 lenient 都拒绝），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U36",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE：前端与 Ember 读同一段字节",
+    "IR-2": "RD-3/RD-5：事实说明了读法（两条取值不同的 Content-Length，Ember 取后一个），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷 CONSTRAINED，预登记",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U38",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [],
+   "parameters": {},
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "RESEARCHER",
+    "IR-5": "NA",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "RD-3/RD-5：事实说明了读法（没有 Connection 与 Upgrade 字段时仍完成协议切换；目录没有协议切换），目录的读方候选（CM-R1 的 strict/lenient、CM-R2 的 Content-Length 当作 0）在允许取值下都给不出这种读法",
+    "IR-3": "没有读方候选",
+    "IR-4": "载荷由 JD/EB 登记，预登记",
+    "IR-5": "Q_formal 为空，没有 Excess 的参考数量（裁决）",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U39",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-O1",
+    "CM-E1"
+   ],
+   "parameters": {
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-E1": "一条连接、一次读"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "OPEN",
+    "IR-4": "OPEN",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "IR-1": "RD-2：Q 只涉及读客户端字节（或两跳读同一段字节、没有转发），写方 NOT_APPLICABLE",
+    "IR-2": "事实没有给出读法本身（只说“不寻常的空白”，没有说哪种空白、怎样读），IR-2 缺机制事实",
+    "IR-3": "读方没有确定",
+    "IR-4": "空白的种类与位置未知，不超出事实给不出载荷",
+    "IR-5": "n = 1",
+    "IR-6": "一条连接",
+    "ruling": "按 rulings.json 合成：TD 与 JD/EB 一致的值原样保留，分歧按裁决取值"
+   },
+   "M": null,
+   "E": null
+  }
+ ]
+}

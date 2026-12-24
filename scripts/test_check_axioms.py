@@ -77,6 +77,42 @@ class Axioms(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("A.renamed", out)
 
+    def since(self, change):
+        """What --since checks after A <- B, C were committed and `change` (path -> text, None to delete) was made."""
+        with tempfile.TemporaryDirectory() as root:
+            def git(*a):
+                subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)
+
+            def put(files):
+                for f, text in files.items():
+                    p = os.path.join(root, f)
+                    os.makedirs(os.path.dirname(p), exist_ok=True)
+                    if text is None:
+                        os.remove(p)
+                        continue
+                    with open(p, "w") as h:
+                        h.write(text)
+            git("init", "-q")
+            put({"theories/A.v": CLEAN, "theories/B.v": USE, "theories/C.v": "Definition c := 1.\n", "docs/x.md": "x\n", "flake.lock": "{}\n"})
+            git("add", "-A"); git("commit", "-qm", "base")
+            put(change)
+            changed = C.changed_since(root, "HEAD")
+            self.assertEqual(changed, set(change))
+            return C.rest_on(root, changed)
+
+    def test_since_follows_requires(self):
+        self.assertEqual(self.since({"theories/A.v": CLEAN + "(* x *)\n"}), {"A", "B"})
+        self.assertEqual(self.since({"theories/B.v": USE + "(* x *)\n"}), {"B"})
+        self.assertEqual(self.since({"theories/D.v": "From FvHttp Require Import C.\n"}), {"D"})
+        self.assertEqual(self.since({"docs/x.md": "y\n"}), set())
+
+    def test_since_checks_everything_when_unsure(self):
+        self.assertIsNone(self.since({"flake.lock": "{ }\n"}))
+        self.assertIsNone(self.since({"theories/C.v": None}))
+        self.assertIsNone(self.since({"theories/dune": "x\n"}))
+        with tempfile.TemporaryDirectory() as root:      # no such revision
+            self.assertIsNone(C.changed_since(root, "HEAD"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1049,8 +1049,12 @@ class Defects(unittest.TestCase):
         self.assertIn("c1 manifest: l2-ii-d/parameters changed since the freeze; a change of the candidate is a new version (C2), see migration", self.errors())
 
     def test_f20_frozen_without_commit(self):
-        self.mf()["status"] = "FROZEN"
+        self.mf()["baseline"]["commit"] = None
         self.assertIn("c1 manifest: frozen without the full commit of its baseline", self.errors())
+
+    def test_f20_approved_with_commit(self):
+        self.mf()["status"] = "APPROVED"
+        self.assertIn("c1 manifest: a baseline commit before the freeze", self.errors())
 
     def test_f20_component_missing(self):
         del self.mf()["components"]["CM-R3"]

@@ -3,7 +3,8 @@
 # - every Theorem, Lemma and Corollary in theories/HS*.v is closed under the
 #   global context (no Admitted, no axioms);
 # - the HS files import no Profile v1-v3, TD, PC or implementation-model
-#   module directly (HS principle 1: no Profile, no implementation);
+#   module directly (HS principle 1: no Profile, no implementation), and its
+#   whole import closure is reported against a baseline commit (HS152);
 # - the hs-count marker of the current HS report (docs/hs-*.md) matches the files;
 # - HS-Proto v1.0 (the frozen protocol execution domain, HS-F41) is unchanged.
 set -euo pipefail
@@ -19,6 +20,12 @@ fi
 # writer and the frozen SD carrier only.  HS-F04.
 python3 scripts/hs-imports.py --self-test
 python3 scripts/hs-imports.py
+
+# The whole import closure, not just the direct imports, reported against a
+# baseline commit - decided by looking at that commit and not at a module's
+# name (HS152, HS-F72).  It is a report: a module this tree has and the
+# baseline does not is listed, not refused (HS-F72-R1).
+python3 scripts/hs-deps.py
 
 dune build $(for f in theories/HS*.v; do echo "./${f%.v}.vo"; done)
 tmp=$(mktemp -d)
