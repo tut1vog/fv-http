@@ -3249,6 +3249,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxHFWitness.get_witness`、`NgxHFWitness.post_witness`、`HapHFWitness.get_witness`、`HapHFWitness.post_witness` | 前提同时成立的具体请求 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
 | `NgxHFWitness.drops_name`、`NgxHFWitness.keeps_tab`、`NgxHFWitness.accepts_more` | 字段名的限制与去掉空白都不能省；有 nginx 接受而 `Req` 读不出的输入 | 见证 |
 
+## 具体实现验证 IV-VI-B（IV191–IV200）
+
+见 [`iv-vi-b.md`](iv-vi-b.md)。文件在 `implementations/lifecycle/`，别的文件都不加载它。不修改任何冻结定义，不添加事件。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxLife.step_reads`、`NgxLife.scan_in`、`NgxLife.scan_mono` | 每一步只在末尾追加已收到的字节；`b->pos` 在流中的位置不越界、不后退 | 无 |
+| `NgxLife.accept_parts` | 接受时，收到的字节是头部段、正文、后续字节；后续字节是下一个请求的开头 | 无 |
+| `NgxLife.handed_at`、`NgxLife.accepted_handed`、`NgxLife.handed_body` | 处理程序在正文之前被调用；接受的请求都交给过它 | 无 |
+| `NgxLife.refused_no_end` | 其他结局没有结束位置，也没有下一步 | 无 |
+| `HapLife.step_deletes`、`HapLife.deleted`、`HapLife.deleted_used` | 收到的等于删除的加缓冲区里的；两次调用之间，删除的等于各阶段用掉的 | `IncOk` 与撤销条件；后者限于请求进行中或已读完 |
+| `HapLife.owned_history`、`HapLife.past_content`、`HapLife.owned` | 收到的字节是用掉的后接未使用的；改写范围 `m` 来自等待与撤销的历史 | 同上；从 `m` 起与原始输入相同 |
+| `HapLife.deleted_history`、`HapLife.deleted_quiet` | 留在缓冲区里的就是原始输入去掉前 `n` 个字节；没有改写时，删除的就是用掉的，内容相同 | 调用之外、离开头部之后；前者限于 `m <= n` |
+| `HapLife.refuse_keeps`、`HapLife.complete_keeps`、`HapLife.peer_end_keeps` | 拒绝不删除字节；读完之后只删除已用的；对端关闭不改变字节 | 无，或 `IncOk` |
+| `HapLife.complete_first`、`HapLife.stream_created` | 读完发生在调用返回之前；流只在返回时创建 | 无 |
+| `LifeHS.ngx_sim`、`LifeHS.ngx_reach`、`LifeHS.hap_reach` | 调用者的步骤或状态是 HS 的执行 | 接受时 HS 的读关系也读出同一末尾 |
+| `LifeHS.ngx_client` | 首个请求读取完成时，恰好一次提交，区间是客户端的请求，满足 `ProcOrigin` | `Calls`；`ser_ok`；输入短于约 2^63 字节 |
+| `LifeHS.hap_client` | HAProxy 的对应结论 | 另需 `HeadRead`；没有改写与撤销，没有 Transfer-Encoding |
+| `LifeWit.handed_not_read`、`LifeWit.stream_before_body`、`LifeWit.complete_no_stream`、`LifeWit.refused_buffer` | 上述事件确实会分开 | 模型内的见证 |
+| `LifeWit.ngx_committed`、`LifeWit.hap_committed` | 客户端定理的前提同时成立 | 同上；HAProxy 的头部阶段取参考模型 |
+
 ## HTTP 标准安全性 HS-IV-A（HS81–HS90）
 
 见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md)。
