@@ -14,8 +14,8 @@
     - [head_or_get]: a response is read with its request in hand (§6). *)
 
 From Stdlib Require Import List Bool Arith Lia.
-From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Exec Response H1Ser Proxy Conditional Range Cache Origin Server ClientReq SenderRules HFStatus
-  HFContext HFConditional HFProcessing HFStatus HFMethod HFUri HFResource HFOrigin HFTargetUri HFSyntax HFProxy HFReceive HFRelay HFField HFRouted.
+From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Exec Response H1Ser RSer Proxy Conditional Range Cache Origin Server ClientReq SenderRules HFStatus
+  HFContext HFConditional HFProcessing HFStatus HFMethod HFExchange HFClient HFUri HFResource HFOrigin HFTargetUri HFAuthority HFSyntax HFProxy HFReceive HFRelay HFField HFRouted HFTurn HFExact.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 
@@ -35,8 +35,13 @@ Definition response_msg (r : response) : message := mkMsg (CtResp (rsp_status r)
 Definition wire_names : list bytes := [s_host; s_connection; s_keep_alive_n; s_proxy_connection; s_te_n; s_transfer_encoding; s_upgrade; s_content_length].
 Definition SameControl (a b : control) : Prop :=
   match a, b with CtReq m u, CtReq m' v => m = m' /\ SameTarget m u v | CtResp x, CtResp y => x = y | _, _ => False end.
-Definition SameValues (fs gs : list field) (n : bytes) : Prop := map sq (field_values n fs) = map sq (field_values n gs).
-(** The same but for the version, the fields above, and runs of spaces. *)
+Definition SameValues (fs gs : list field) (n : bytes) : Prop := field_values n fs = field_values n gs.
+(** The same but for the version and the fields above.  Values are compared
+    octet for octet: whether white space inside one matters is for the
+    definition of the field, and in a quoted string it does.  Where a
+    grammar lets it vary, the readers of [HFSyntax] give one meaning
+    ([recv_reads], [respaced], [bad_white_space]); a folded line is undone by
+    the reader of HTTP/1.1 ([Spec.Fields]) before there is a message. *)
 Record Means (a b : message) : Prop := mkMeans {
   mn_control : SameControl (ms_control a) (ms_control b);
   mn_headers : forall n, ~ In n wire_names -> SameValues (ms_headers a) (ms_headers b) n;
@@ -61,17 +66,40 @@ Qed.
 (** The message a client means that sends [q] for the URI [u]. *)
 Definition meant_msg (w : bool) (u : uref) (q : request) : message :=
   mkMsg (CtReq (req_method q) (meant w (req_method q) u)) (req_version q) (req_fields q) (req_body q) (req_trailers q).
-Lemma read_means d w u cx q q' : Sends d w u q -> req_sim q q' -> (d = ToOrigin -> SchemeOf cx u) -> exists a, request_msg cx q' = Some a /\ Means (meant_msg w u q) a.
+Lemma read_means d w u cx q : Sends d w u q -> (d = ToOrigin -> SchemeOf cx u) -> exists a, request_msg cx q = Some a /\ Means (meant_msg w u q) a.
 Proof.
-  intros S R C. destruct (target_kept _ _ _ _ cx (sends_sim _ _ _ _ _ S R) C) as (v & T & E & _). destruct R as (M & _ & _ & F & B & TR).
-  unfold request_msg. rewrite T. eexists. split; [reflexivity|]. constructor; cbn [meant_msg ms_control ms_headers ms_content ms_trailers].
-  - split; [exact M|]. rewrite M. exact E.
-  - intros n _. exact (field_values_sim n _ _ F).
-  - exact B.
-  - intros n. exact (field_values_sim n _ _ TR).
+  intros S C. destruct (target_kept _ _ _ _ cx S C) as (v & T & E & _). unfold request_msg. rewrite T. eexists. split; [reflexivity|].
+  constructor; cbn [meant_msg ms_control ms_headers ms_content ms_trailers]; [split; [reflexivity|exact E]|reflexivity..].
 Qed.
-Theorem sent_reads w u cx q q' : Sends ToOrigin w u q -> req_sim q q' -> SchemeOf cx u -> exists a, request_msg cx q' = Some a /\ Means (meant_msg w u q) a.
-Proof. intros S R C. exact (read_means _ _ _ _ _ _ S R (fun _ => C)). Qed.
+(** What the server reads from the octets the client wrote. *)
+Theorem sent_reads p w u cx q q' : Sends ToOrigin w u q -> ser_ok q = true -> Reads p q q' -> SchemeOf cx u -> exists a, request_msg cx q' = Some a /\ Means (meant_msg w u q) a.
+Proof. intros S O R C. rewrite (read_exact p q q' O R). exact (read_means _ _ _ _ _ S (fun _ => C)). Qed.
+(** And the client from those of the server: the same message. *)
+Theorem answers_read rp q ws seen : server_ok q ws = true -> Sees rp q ws seen -> map response_msg seen = map response_msg ws.
+Proof. intros K V. rewrite (sees_exact rp q q ws seen (req_sim_refl q) K V). reflexivity. Qed.
+
+(** On one channel ([HFRouted.TripOn]): the server read the request of the
+    client, the client the responses of the server, octet for octet. *)
+Theorem channel_exact {St Addr Cert Id : Type} (A : app St) (L : local) (net : Id -> link) (k : Id) (W : world Addr Cert) (sv : server (Addr := Addr) (Cert := Cert)) ag st lv c p rp s w u o q q' v ls s' r seen :
+  TripOn A L net k W sv ag st lv c p rp s w u o q q' v ls s' r seen -> q' = q /\ exists wr, Writes r wr /\ seen = ls ++ [wr] /\ ln_down (net k) = concat (map rser seen).
+Proof.
+  intros [[_ _ _ _ C _ U R _] _ (wr & Wr & K & D) CR]. pose proof (client_ok_ser _ (proj1 C)) as O. rewrite U in R.
+  destruct (server_reads_sim _ _ _ O R) as [RD SM]. pose proof (read_exact p q q' O RD) as ->. split; [reflexivity|]. exists wr. split; [exact Wr|]. rewrite D in CR |- *.
+  assert (E : seen = ls ++ [wr]).
+  { pose proof (Forall2_length (client_reads_sim _ _ _ _ _ SM K CR)) as LN. destruct (CR true) as (e & X).
+    apply (exchange_exact rp true (offers_upgrade q) (req_method q) (ls ++ [wr])) with (y := []) (y' := []) (c := e); [|rewrite app_nil_r; exact X|symmetry; exact LN].
+    unfold server_ok in K. rewrite !andb_true_iff in K. destruct K as [[_ Hall] _]. apply forallb_forall. intros x I. apply one_ok_rser. exact (proj1 (forallb_forall _ _) Hall x I). }
+  rewrite E. split; reflexivity.
+Qed.
+
+(** Two values that differ only in the number of spaces in a quoted
+    string are two values. *)
+Example spaces_count : let m v := mkMsg (CtResp 200) (1, 1) [(B "Example", v)] [] [] in
+  ~ Means (m (B """a  b""")) (m (B """a b""")) /\ read_quoted (B """a  b""") <> read_quoted (B """a b""") /\ sq (B """a  b""") = sq (B """a b""").
+Proof.
+  cbv zeta. split; [|split; [vm_compute; discriminate|vm_compute; reflexivity]].
+  intros [_ H _ _]. assert (N : ~ In (B "example") wire_names) by (intros I; apply mem_In in I; vm_compute in I; discriminate I). specialize (H _ N). vm_compute in H. discriminate H.
+Qed.
 
 (** *** The parts HTTP/2 and HTTP/3 carry (§6.2)
 
@@ -116,8 +144,8 @@ Theorem one_message w u cx cx' v q0 q1 : Sends ToOrigin w u q0 -> Sends ToProxy 
   req_body q0 = req_body q1 -> req_trailers q0 = req_trailers q1 ->
   exists a b, request_msg cx q0 = Some a /\ request_msg cx' q1 = Some b /\ Means a b /\ Means a (parts_msg v (to_parts (in_scheme cx) q0)).
 Proof.
-  intros S0 S1 C M F B T. destruct (read_means _ _ _ cx _ _ S0 (req_sim_refl q0) (fun _ => C)) as (a & A & MA).
-  destruct (read_means _ _ _ cx' _ _ S1 (req_sim_refl q1) ltac:(discriminate)) as (b & A' & MB). exists a, b. split; [exact A|]. split; [exact A'|]. split.
+  intros S0 S1 C M F B T. destruct (read_means _ _ _ cx _ S0 (fun _ => C)) as (a & A & MA).
+  destruct (read_means _ _ _ cx' _ S1 ltac:(discriminate)) as (b & A' & MB). exists a, b. split; [exact A|]. split; [exact A'|]. split.
   - apply (means_trans _ (meant_msg w u q0)); [exact (means_sym _ _ MA)|]. destruct MB as [X1 X2 X3 X4]. constructor; cbn [meant_msg ms_control ms_headers ms_content ms_trailers] in *.
     + rewrite M. exact X1.
     + intros n N. unfold SameValues. rewrite (F n N). exact (X2 n N).
@@ -134,19 +162,18 @@ Qed.
 
     The next recipient finds the same method, target and content, and the
     fields for every recipient; the version is the proxy's own. *)
-Theorem forward_means lv px w u cx q q1 q2 a : FwdReq lv px q q1 -> Sends ToProxy w u q -> px_next px (req_target q) = false -> req_sim q1 q2 -> SchemeOf cx u ->
+Theorem forward_means p lv px w u cx q q1 q2 a : FwdReq lv px q q1 -> Sends ToProxy w u q -> px_next px (req_target q) = false -> ser_ok q1 = true -> Reads p q1 q2 -> SchemeOf cx u ->
   a = meant_msg w u q -> exists b, request_msg cx q2 = Some b /\ SameControl (ms_control a) (ms_control b) /\ ms_version b = (1, 1) /\
     (forall n, EndToEnd px remade_req (conn_options (req_fields q)) n -> SameValues (ms_headers a) (ms_headers b) n) /\
     (px_transforms px = false -> ms_content a = ms_content b) /\
     (forall n, px_blocks px n = false -> field_values n (ms_trailers b) = [] \/ SameValues (ms_trailers a) (ms_trailers b) n).
 Proof.
-  intros F S N R C ->. assert (K : Hops [px] q q1) by (eapply Hp_cons; [exact F| |constructor]; apply req_sim_refl).
-  destruct (chain_target cx [px] w u q q1 q2 S N K R C) as (v & T & E & _). pose proof R as (M & _ & V & FS & B & TR).
+  intros F S N O R C ->. rewrite (read_exact p q1 q2 O R). assert (K : Hops [px] q q1) by (eapply Hp_cons; [exact F| |constructor]; apply req_sim_refl).
+  destruct (chain_target cx [px] w u q q1 q1 S N K (req_sim_refl q1) C) as (v & T & E & _).
   unfold request_msg. rewrite T. eexists. split; [reflexivity|]. cbn [meant_msg ms_control ms_version ms_headers ms_content ms_trailers].
-  split; [split; [rewrite <- M; symmetry; exact (fq_method _ _ _ _ F)|exact E]|]. split; [rewrite <- V; exact (fq_version _ _ _ _ F)|].
-  split; [intros n EE; unfold SameValues; rewrite <- (field_values_sim n _ _ FS), (fq_fields _ _ _ _ F n EE); reflexivity|].
-  split; [intros X; rewrite <- B; symmetry; exact (fq_body _ _ _ _ F X)|]. intros n X. pose proof (field_values_sim n _ _ TR) as Y.
-  destruct (fq_trailers _ _ _ _ F n X) as [Z|[Z _]]; rewrite Z in Y; [left; destruct (field_values n (req_trailers q2)); [reflexivity|discriminate Y]|right; exact Y].
+  split; [split; [symmetry; exact (fq_method _ _ _ _ F)|exact E]|]. split; [exact (fq_version _ _ _ _ F)|].
+  split; [intros n EE; symmetry; exact (fq_fields _ _ _ _ F n EE)|].
+  split; [intros X; symmetry; exact (fq_body _ _ _ _ F X)|]. intros n X. destruct (fq_trailers _ _ _ _ F n X) as [Z|[Z _]]; [left; exact Z|right; symmetry; exact Z].
 Qed.
 
 (** ** Completeness (§6.1)

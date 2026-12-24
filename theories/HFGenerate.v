@@ -11,7 +11,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec Mono SpRun Exec Prefix Response H1Ser RSer Proxy LastHop Conditional Range Cache CacheMore Origin Server ClientReq SenderRules
-  HFContext HFConditional HFProcessing HFStatus HFMethod HFExchange HFTarget HFClient HFTurn HFCheck HFProxy HFReceive HFRelay HFTrip HFPartial HFUri HFSyntax HFField.
+  HFContext HFConditional HFProcessing HFStatus HFMethod HFExchange HFTarget HFClient HFTurn HFCheck HFProxy HFReceive HFRelay HFTrip HFPartial HFUri HFSyntax HFField HFExact.
 From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 
@@ -194,12 +194,11 @@ Section Generated.
 Context {St : Type} (A : app St) (L : local).
 
 (** A server with the clock [k] stamps what it writes; the client reads
-    that Date, and no field is repeated that may not be. *)
+    the very response it wrote, and no field is repeated that may not be. *)
 Theorem generated_direct au k c p rp s q : ClientReq Should c q -> AppOk A -> AppWire A s -> (forall k a, exists b, a_side A k a b) -> ClockOk k ->
-  exists q' n s' r w seen f, PreFrom A s q' n /\ DirectVia A (with_pre n L) Should c p rp s q q' [] s' r seen /\
-    Writes r w /\ OriginDate Should k (rsp_status w) (rsp_fields w) /\ Sees rp q [w] seen /\ final_of seen = Some f /\ rsp_status f = status r /\
-    (LinesOk (std au) (rfields r) -> LinesOk (std au) (rsp_fields f)) /\
-    (k <> NoClock -> 200 <= rsp_status f < 500 -> exists t, http_date 0 (hd [] (field_values s_date (rsp_fields w))) = Some t /\ map sq (field_values s_date (rsp_fields f)) = map sq (field_values s_date (rsp_fields w))).
+  exists q' n s' r w, PreFrom A s q' n /\ DirectVia A (with_pre n L) Should c p rp s q q' [] s' r [w] /\
+    Writes r w /\ OriginDate Should k (rsp_status w) (rsp_fields w) /\ (LinesOk (std au) (rfields r) -> LinesOk (std au) (rsp_fields w)) /\
+    (k <> NoClock -> 200 <= rsp_status w < 500 -> exists t, http_date 0 (hd [] (field_values s_date (rsp_fields w))) = Some t).
 Proof.
   intros C K W T CK. destruct (reads_exists p q (client_ok_ser _ (proj1 C))) as (q' & R & S). destruct (pre_exists A s q') as (n & P & N).
   destruct (exchange_wire A L s q' n K W T P N) as (s' & r & X & WR). set (w := write_stamped k (req_method q') r).
@@ -209,12 +208,11 @@ Proof.
   assert (SO : server_ok q' ([] ++ [w]) = true) by (apply single_ok; [exact OK|exact (exchange_final _ _ _ _ _ _ _ X)]).
   assert (E' : field_values s_date (rsp_fields (write (req_method q') r)) = []) by (rewrite write_others by discriminate; exact ND).
   assert (OD : OriginDate Should k (rsp_status w) (rsp_fields w)) by (exact (stamp_ok k (status r) _ CK E')).
-  destruct (server_seen rp q q' _ S SO) as (seen & V & F). inversion F as [|? f ? l SF F0]; subst. inversion F0; subst.
-  exists q', n, s', r, w, [f], f. split; [exact P|]. split; [eapply D_trip; eauto using stamped_writes|]. split; [exact (stamped_writes k _ r ND)|]. split; [exact OD|]. split; [exact V|].
-  destruct SF as (_ & S1 & _ & S2 & _). split; [reflexivity|]. split; [symmetry; exact S1|]. split.
-  - intros LO. apply (lines_sim _ _ _ S2). apply stamp_lines; [exact E'|]. apply write_lines. exact LO.
-  - intros NC RG. rewrite <- S1 in RG. pose proof (od_must _ _ _ _ OD NC RG) as M. destruct (field_values s_date (rsp_fields w)) as [|v l] eqn:EV; [contradiction|].
-    destruct (origin_date_reads _ _ _ _ v 0 OD) as (t & H & _); [rewrite EV; left; reflexivity|]. exists (to_seconds t). split; [exact H|]. rewrite <- EV. symmetry. exact (field_values_sim s_date _ _ S2).
+  destruct (server_seen rp q q' _ S SO) as (seen & V & _). pose proof (sees_exact _ _ _ _ _ S SO V) as ->. cbn [List.app] in V.
+  exists q', n, s', r, w. split; [exact P|]. split; [eapply D_trip; eauto using stamped_writes|]. split; [exact (stamped_writes k _ r ND)|]. split; [exact OD|]. split.
+  - intros LO. apply stamp_lines; [exact E'|]. apply write_lines. exact LO.
+  - intros NC RG. pose proof (od_must _ _ _ _ OD NC RG) as M. destruct (field_values s_date (rsp_fields w)) as [|v l] eqn:EV; [contradiction|].
+    destruct (origin_date_reads _ _ _ _ v 0 OD) as (t & H & _); [rewrite EV; left; reflexivity|]. exists (to_seconds t). exact H.
 Qed.
 
 (** Behind a proxy with a clock the client always finds a Date. *)
