@@ -1,0 +1,5416 @@
+{
+ "schema": "sd-ii-coverage/1",
+ "round": "SD-II-A",
+ "date": "2026-12-24",
+ "note": "SD203–SD205：逐个 EVAL 单元的安全要求、SD 1.0 覆盖状态与未覆盖原因。eval 字段逐字取自冻结的 evidence/eval/benchmark.json，cross_refs 由已有登记机械抽取；其余是本轮的研究判断，编码者是实施 agent，没有第二人复核。安全要求不由任何候选 SD 的判定反推：facts.confirmed 只含 EVAL 外部判断中直接陈述违反的事实。",
+ "baseline": {
+  "main": "4c9eda25c353eb1b186e1ec9766136343dea03b3",
+  "benchmark": "eval-benchmark-v1",
+  "benchmark_sha256": "f11296f0fb945e4703fb017ad0fc2b442f4d67ec0038971dc787b8af7223f4a1",
+  "sd": "SD v1.0（冻结，docs/smuggling-core-v1.md）"
+ },
+ "statuses": {
+  "COVERED": "已有忠实表示及充分依据，SD 1.0 能识别该违反",
+  "CONDITIONAL": "在 conditions 列出的附加条件下可以识别",
+  "PARTIAL": "能识别部分违反事实",
+  "GAP": "已有充分依据表明发生目标违反时 SD 1.0 仍可成立",
+  "UNDETERMINED": "现有材料不足以裁决",
+  "OUT_OF_SCOPE": "经独立范围审查排除",
+  "CONTROL": "正常行为对照"
+ },
+ "causes": {
+  "G1": "HTTP 形式化语义不足",
+  "G2": "Profile 表达能力不足",
+  "G3": "SD 安全定义不足（须有 g3.argument 的独立论证）",
+  "G4": "历史证据不足",
+  "G5": "形式化证明尚未完成"
+ },
+ "basis_kinds": {
+  "DEF": "theories/ 中的定义",
+  "THM": "theories/ 中的定理",
+  "FACT": "evidence/eval/evidence.json 的事实",
+  "ARG": "本文件 arguments 中登记的论证",
+  "EVAL": "EVAL 轮次数据",
+  "EB": "EB-II-C2 的条目（evidence/eb-runs/dev-run-1）",
+  "EV": "evidence/ev/controls.json 的对照",
+  "DOC": "仓库文档"
+ },
+ "pending": {
+  "#612": {
+   "branch": "claude/project-thread-w212k3",
+   "head": "999ee9a",
+   "modules": [
+    "SCCount",
+    "SCSub"
+   ]
+  },
+  "#616": {
+   "branch": "claude/project-thread-dd6s1q",
+   "head": "0dd0bf5",
+   "modules": [
+    "SCChar",
+    "SCDev",
+    "SCRead",
+    "SCInt",
+    "SCCore"
+   ]
+  },
+  "#619": {
+   "branch": "claude/hs-iv-c3-b",
+   "head": "7ff8681",
+   "modules": [
+    "HSObl"
+   ]
+  }
+ },
+ "conditions": {
+  "C-MAP": "观察映射按 HSDomain.pi 的约定：写方报文取上游本意发出的报文，读方报文取下游在同一连接上的提交",
+  "C-COMMIT": "下游确实把剩余字节作为请求提交（没有关闭或丢弃连接）；来源须陈述这一点，否则 SD 1.0 成立，且这正是合法关闭（PH-51）",
+  "C-ANCHOR": "写方报文起点互异（WellAnchored），DAExternal.core_readings 的前提；在 π 上由构造成立",
+  "C-TIME": "写方报文取完整的请求，不取超时时已到达的部分",
+  "C-BROWSER": "这一跳是浏览器到服务器的连接，写方是浏览器",
+  "C-CONV": "这一跳是转换之后的 HTTP/1.1 连接，写方报文是前端为每条 HTTP/2 请求本意写出的 HTTP/1 报文",
+  "C-RESP": "把 SD 的载体实例化到响应一跳；冻结的 SD 1.0 没有提供这一实例",
+  "C-HOP-APP": "把服务器到应用的交付接口建为一跳"
+ },
+ "arguments": {
+  "A-CARRIER": {
+   "claim": "SD 1.0 的判定只是一跳上写方报文与读方报文的锚点与足迹的函数：报文范围相同的两个执行判定相同，与字段、目标、内容的解释无关",
+   "refs": [
+    "SDAudit.BoundaryViolation",
+    "SDTrans.HopSI",
+    "SDGeneric.StructIntegrity",
+    "SDGeneric.Exclusive"
+   ],
+   "witnesses": [
+    "SCPair.sd10_not_pair",
+    "SDConsolidate.corruption_strict",
+    "SDConsolidate.norm_not_sem"
+   ],
+   "kind": "DEFINITIONAL",
+   "note": "由定义直接得到，本轮没有另写定理；sd10_not_pair（be_relabel）与 corruption_strict 是这类执行在模型中的已有见证，EV 的 DA78 解释性判断（CTL-DA78-5、CTL-DA78-10）与此一致"
+  },
+  "A-EARLY": {
+   "claim": "「下游先结束该请求，剩余字节成为下一条请求的开头」在载体上是一条起点不是任何写方报文起点的读方报文（Hidden），于是 ¬HopSI，即 BoundaryViolation",
+   "refs": [
+    "DAExternal.core_readings",
+    "SDConsolidate.bv_excl",
+    "SDControls.p_clte"
+   ],
+   "kind": "DEFINITIONAL",
+   "note": "core_readings 以排中律为假设、要求 WellAnchored；在 π 上归属可判定（SC-III 的 sd10_iff_pos，#616）"
+  },
+  "A-LATE": {
+   "claim": "「下游较晚结束，把后续请求的开头当作本请求的内容」在载体上是一条足迹越过写方报文末尾的读方报文（Overread），于是 ¬HopSI",
+   "refs": [
+    "DAExternal.core_readings",
+    "SDControls.p_0cl"
+   ],
+   "kind": "DEFINITIONAL",
+   "note": ""
+  },
+  "A-SPLIT": {
+   "claim": "上游本意发出的一条请求被下游读成两条完整请求时，第二条读方报文的起点落在写方报文内部（Hidden），SD 1.0 报违例；若写方报文按字节流切分为两条，SD 1.0 不报违例，结论取决于观察映射",
+   "refs": [
+    "DAExternal.core_readings",
+    "SDControls.p_split",
+    "SCL2.sc04_violation"
+   ],
+   "kind": "DEFINITIONAL",
+   "note": ""
+  },
+  "A-RESP": {
+   "claim": "SD 的载体在数学上与方向无关，但冻结的 SD 1.0 是请求走私定义，实例（H1、H2、H3 跳）与外部对应都在请求方向；响应方向的边界违反要先把载体实例化到响应一跳，归属（哪个响应给哪个请求）不在载体中",
+   "refs": [
+    "SDAudit.BoundaryViolation",
+    "TSCand.SD_resp",
+    "RPairs.rpair_gen"
+   ],
+   "kind": "DEFINITIONAL",
+   "note": "docs/smuggling-theory-summary.md 第 1 节"
+  },
+  "A-CLOSE": {
+   "claim": "SD 1.0 在 π 上允许最后一次读取提前结束（读方终点逐条等于写方终点，只有最后一次可以更早）；提前关闭时 SD 1.0 成立而 Q-END 为真。合法关闭（PH-51）需要这一自由度",
+   "refs": [
+    "SCChar.sd10_aligned",
+    "JDCarrier.sd_verdict_not_end",
+    "SDControls.ctl_n_close"
+   ],
+   "kind": "THEOREM",
+   "note": "sd10_aligned 在 #616"
+  },
+  "A-OBS": {
+   "claim": "SD 1.0 的判定是观察映射给出的一跳上的判定；同一个执行换一个观察映射可以得到相反的判定，而只在提交上取读方报文的观察不包含已读取未提交的字节。所以本文件每个 CONDITIONAL 与 GAP 都是相对 C-MAP 的观察约定给出的",
+   "refs": [
+    "HSObs.keep_yes_observation_artifact",
+    "HSObs.opi_bad_sound",
+    "HSObs.skip_unclaimed",
+    "HSObl.hs_abnormal_end"
+   ],
+   "kind": "THEOREM",
+   "note": "两项观察局限由 HS 评审（2026-12-24）移交 SD-II，见 requirements.json 的 observation_limits；hs_abnormal_end 在 #619"
+  },
+  "A-EVIDENCE": {
+   "claim": "COVERED 要求忠实表示与充分依据。EVAL-FINAL：JudgedRepresentation 为 0，round-4b 的对象全部是按构造写出的（encoded），SD 两维的可比较数为 0；EB-II：充分性主张没有一项得到复核。所以本轮没有单元能登记为 COVERED",
+   "refs": [
+    "docs/eval-final.md",
+    "docs/eb-ii-c2-v1.md"
+   ],
+   "kind": "EVIDENCE",
+   "note": ""
+  }
+ },
+ "units": [
+  {
+   "id": "PH-01",
+   "title": "CL.TE：前端按 Content-Length、后端按 chunked",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "yes",
+     "association": "undetermined",
+     "connection": "yes",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-001",
+     "CL-032",
+     "CL-055",
+     "CL-073",
+     "CL-106",
+     "CL-109",
+     "CL-142",
+     "CL-167"
+    ],
+    "sources": [
+     "SRC-CRLF2026",
+     "SRC-HINDAWI2022",
+     "SRC-K2019",
+     "SRC-K2022",
+     "SRC-K2025",
+     "SRC-TOPCUOGLU2025",
+     "SRC-TREQS"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.p_clte",
+     "verdict": "VIOLATION"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-01",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/1.1 前端与后端，同一条持久连接（前端按 Content-Length、后端按 chunked）",
+    "semantics": "每条请求在连接字节流上的结束位置",
+    "confirmed": [
+     "F-007",
+     "F-164",
+     "F-219"
+    ],
+    "violation": "后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头",
+    "significance": "被隐藏的请求绕过前端的检查，或拼到其他用户请求的开头",
+    "unknown": "多数案例没有给出完整的字节与后端实际取走的内容；EB-II 中这些单元的结论尚未得到充分性复核"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-COMMIT",
+     "C-ANCHOR"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_p_clte",
+      "note": "按类别写出的配置上 MsgViolation 为真（EVAL round-4b：encoded）"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.h1_msg_boundary",
+      "note": "良构 H1 上 K3 违反等价于 BoundaryViolation"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "来源直接陈述的违反事实（剩余字节成为下一条请求的开头）在载体上就是一条起点不属于任何写方报文的读方报文，SD 1.0 判为 Hidden。缺的是忠实表示与证据复核，不是定义"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-02",
+   "title": "TE.CL：前端按 chunked、后端不按 chunked",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-002",
+     "CL-103",
+     "CL-107",
+     "CL-108",
+     "CL-135",
+     "CL-168"
+    ],
+    "sources": [
+     "SRC-GARDEN",
+     "SRC-HINDAWI2022",
+     "SRC-K2019",
+     "SRC-TREQS",
+     "SRC-WATCHFIRE2005"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.p_clte",
+     "verdict": "VIOLATION"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-01",
+    "td_l2": null,
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-02",
+      "in_scope": true,
+      "Q-CROSS": "UNDETERMINED",
+      "Q-END": "UNDETERMINED"
+     },
+     "EB-II-C2": {
+      "item": "ITEM-16",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/1.1 前端与后端，同一条持久连接（前端按 chunked、后端按 Content-Length）",
+    "semantics": "每条请求在连接字节流上的结束位置",
+    "confirmed": [
+     "F-000",
+     "F-005"
+    ],
+    "violation": "后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头",
+    "significance": "被隐藏的请求绕过前端的检查，或拼到其他用户请求的开头",
+    "unknown": "多数案例没有给出完整的字节与后端实际取走的内容；EB-II 中这些单元的结论尚未得到充分性复核"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-COMMIT",
+     "C-ANCHOR"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_p_clte",
+      "note": "EVAL round-4b 借用同一配置（encoded）"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.h1_msg_boundary",
+      "note": ""
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "来源直接陈述的违反事实（剩余字节成为下一条请求的开头）在载体上就是一条起点不属于任何写方报文的读方报文，SD 1.0 判为 Hidden。缺的是忠实表示与证据复核，不是定义"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-03",
+   "title": "CL.CL：两方从 Content-Length 得出不同长度",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "yes",
+     "association": "undetermined",
+     "connection": "yes",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-000",
+     "CL-098",
+     "CL-099",
+     "CL-132",
+     "CL-146",
+     "CL-166",
+     "CL-171",
+     "CL-172"
+    ],
+    "sources": [
+     "SRC-CWE444",
+     "SRC-GARDEN",
+     "SRC-HINDAWI2022",
+     "SRC-K2019",
+     "SRC-KLEIN2020",
+     "SRC-WATCHFIRE2005"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-01",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/1.1 前端与后端，同一条持久连接（两方取不同的 Content-Length）",
+    "semantics": "每条请求在连接字节流上的结束位置",
+    "confirmed": [
+     "F-002",
+     "F-149"
+    ],
+    "violation": "后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头",
+    "significance": "被隐藏的请求绕过前端的检查，或拼到其他用户请求的开头",
+    "unknown": "多数案例没有给出完整的字节与后端实际取走的内容；EB-II 中这些单元的结论尚未得到充分性复核"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-COMMIT",
+     "C-ANCHOR"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.h1_msg_boundary",
+      "note": ""
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "来源直接陈述的违反事实（剩余字节成为下一条请求的开头）在载体上就是一条起点不属于任何写方报文的读方报文，SD 1.0 判为 Hidden。缺的是忠实表示与证据复核，不是定义"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-04",
+   "title": "TE.TE：两方都按 chunked，块边界不同",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "yes",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-133",
+     "CL-155",
+     "CL-156"
+    ],
+    "sources": [
+     "SRC-GARDEN",
+     "SRC-HDHUNTER"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-01",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/1.1 前端与后端，同一条持久连接（两方的块边界不同）",
+    "semantics": "每条请求在连接字节流上的结束位置",
+    "confirmed": [
+     "F-241",
+     "F-242"
+    ],
+    "violation": "后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头",
+    "significance": "被隐藏的请求绕过前端的检查，或拼到其他用户请求的开头",
+    "unknown": "HDHunter 只给出两方结果，没有完整字节；EB 未编码"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-COMMIT",
+     "C-ANCHOR"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.h1_msg_boundary",
+      "note": ""
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "来源直接陈述的违反事实（剩余字节成为下一条请求的开头）在载体上就是一条起点不属于任何写方报文的读方报文，SD 1.0 判为 Hidden。缺的是忠实表示与证据复核，不是定义"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-05",
+   "title": "CL.0：前端按 Content-Length、后端忽略请求内容",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "yes",
+     "association": "undetermined",
+     "connection": "yes",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-033",
+     "CL-053",
+     "CL-066",
+     "CL-067",
+     "CL-105",
+     "CL-139",
+     "CL-145"
+    ],
+    "sources": [
+     "SRC-GUDIFU",
+     "SRC-K2022",
+     "SRC-K2025",
+     "SRC-TOPCUOGLU2025",
+     "SRC-TREQS"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "derived",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [
+     {
+      "claim": "CL-033",
+      "theorem": "BodyDev.cl0_backend_smuggles",
+      "premises": [
+       "PR-01"
+      ]
+     }
+    ],
+    "td_sigma_class": "HC-05",
+    "td_l2": "L2-1",
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/1.1 前端与后端（后端对某些端点不读请求内容）",
+    "semantics": "请求内容的长度（后端是否读取内容）",
+    "confirmed": [
+     "F-058",
+     "F-210",
+     "F-228"
+    ],
+    "violation": "前端按 Content-Length 转发的内容被后端当作下一条请求的开头",
+    "significance": "走私的请求拼到后续请求之前，可劫持其他用户的请求",
+    "unknown": "后端在哪些端点忽略内容、连接上随后是否有他人的请求，来源只给出例子"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SCL2.sc01_iff",
+      "note": "L2-1 见证上 SD 1.0 违例当且仅当偏差跳过 POST /x 的内容（固定输入、任意偏差）"
+     },
+     {
+      "kind": "THM",
+      "ref": "BodyDev.cl0_backend_smuggles",
+      "note": "固定字节上的读出；EVAL round-5 的条件推导，前提 PR-01 依赖来源"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "双向的实例结论已有（sc01_iff），所以在 L2-1 的输入上 SD 1.0 正好在后端跳过内容时报违例；推广到来源的一般陈述仍需要表示与证据"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-06",
+   "title": "0.CL：前端认为没有请求内容、后端按 Content-Length 等待",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "undetermined",
+     "association": "yes",
+     "connection": "yes",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-057",
+     "CL-058",
+     "CL-059",
+     "CL-064",
+     "CL-065",
+     "CL-078",
+     "CL-102",
+     "CL-148"
+    ],
+    "sources": [
+     "SRC-CRLF2026",
+     "SRC-K2025",
+     "SRC-KLEIN2020",
+     "SRC-WATCHFIRE2005"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.p_0cl",
+     "verdict": "VIOLATION"
+    },
+    "eval_derivations": [
+     {
+      "claim": "CL-102",
+      "theorem": "BodyDev.zero_cl_hops_disagree",
+      "premises": [
+       "PR-02"
+      ]
+     }
+    ],
+    "td_sigma_class": "HC-06",
+    "td_l2": "L2-3",
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-06",
+      "in_scope": true,
+      "Q-CROSS": "VIOLATED",
+      "Q-END": "VIOLATED"
+     },
+     "EB-II-B": {
+      "changes": [],
+      "sufficiency": {
+       "Q-CROSS": "INSUFFICIENT",
+       "Q-END": "INSUFFICIENT"
+      }
+     },
+     "EB-II-C2": {
+      "item": "ITEM-02",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "VIOLATED",
+       "Q-END": "VIOLATED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "VIOLATED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/1.1 前端与后端（前端认为没有内容，后端按 Content-Length 等待）",
+    "semantics": "请求内容的长度；后端何时作出响应",
+    "confirmed": [
+     "F-095",
+     "F-103",
+     "F-121"
+    ],
+    "violation": "后端把第二条请求的开头当作第一条请求的内容（多数情形先形成相互等待，借助提前响应才可利用）",
+    "significance": "响应队列投毒（F-103）",
+    "unknown": "提前响应的时机与后端实际取走的字节只在一个被测系统上报告；EB-II-C2 中两名编码者对 Q-END 有分歧（DSP-01）"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-LATE",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_p_0cl",
+      "note": "按类别写出的配置（EVAL round-4b：encoded）"
+     },
+     {
+      "kind": "THM",
+      "ref": "BodyDev.zero_cl_hops_disagree",
+      "note": "EVAL round-5 条件推导，前提 PR-02"
+     },
+     {
+      "kind": "EB",
+      "ref": "ITEM-02",
+      "note": "EB-II-C2：Q-CROSS 两名编码者都判为违反；Q-END 分歧 DSP-01"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "后端读到的请求越过了写方报文的末尾，载体上是 Overread。死锁本身不违反 SD 1.0；可利用性要靠提前响应这一生命周期事件，SD 1.0 不判断它，但它造成的越界由 SD 1.0 识别"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-07",
+   "title": "头部块结束位置不同",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "yes",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-100",
+     "CL-101",
+     "CL-157"
+    ],
+    "sources": [
+     "SRC-HDHUNTER",
+     "SRC-WATCHFIRE2005"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-02",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/1.1 前端与后端，同一条持久连接（两方的头部块结束位置不同）",
+    "semantics": "每条请求在连接字节流上的结束位置",
+    "confirmed": [
+     "F-151",
+     "F-152",
+     "F-153"
+    ],
+    "violation": "后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头",
+    "significance": "被隐藏的请求绕过前端的检查，或拼到其他用户请求的开头",
+    "unknown": "多数案例没有给出完整的字节与后端实际取走的内容；EB-II 中这些单元的结论尚未得到充分性复核"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-COMMIT",
+     "C-ANCHOR"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.h1_msg_boundary",
+      "note": ""
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "来源直接陈述的违反事实（剩余字节成为下一条请求的开头）在载体上就是一条起点不属于任何写方报文的读方报文，SD 1.0 判为 Hidden。缺的是忠实表示与证据复核，不是定义"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-08",
+   "title": "超时后把剩余内容当作新请求（服务器侧）",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "yes",
+     "association": "undetermined",
+     "connection": "yes",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-043",
+     "CL-044",
+     "CL-045",
+     "CL-147"
+    ],
+    "sources": [
+     "SRC-K2022",
+     "SRC-KLEIN2020"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.p_cl0",
+     "verdict": "VIOLATION"
+    },
+    "eval_derivations": [
+     {
+      "claim": "CL-043",
+      "theorem": "ConnState.pause_desync",
+      "premises": [
+       "PR-03"
+      ]
+     }
+    ],
+    "td_sigma_class": "HC-09",
+    "td_l2": null,
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-08",
+      "in_scope": true,
+      "Q-CROSS": "VIOLATED",
+      "Q-END": "UNDETERMINED"
+     },
+     "EB-II-B": {
+      "changes": [
+       {
+        "target": "Q-CROSS",
+        "rule": "RQ-26",
+        "to": "UNDETERMINED"
+       }
+      ]
+     },
+     "EB-II-C2": {
+      "item": "ITEM-13",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "前端（流式转发）与后端（读取超时）",
+    "semantics": "请求的结束位置；超时后连接是否继续使用",
+    "confirmed": [
+     "F-073",
+     "F-232"
+    ],
+    "violation": "后端超时后只读了半个请求就作出响应并保留连接，随后到达的后半部分被当作新请求",
+    "significance": "剩余字节成为新请求，可被利用为走私（Varnish CVE-2022-23959）",
+    "unknown": "EB-II-B 按 RQ-26 把 Q-CROSS 改为未决：来源只断言具名组件会这样，没有报告实际执行"
+   },
+   "requirements": [
+    "R1",
+    "R5"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-TIME",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_p_cl0",
+      "note": "EVAL round-4b 借用 CL.0 配置（encoded）"
+     },
+     {
+      "kind": "THM",
+      "ref": "ConnState.pause_desync",
+      "note": "EVAL round-5 条件推导，依据 PR-03 是存在性依据（I-EXISTENTIAL）"
+     },
+     {
+      "kind": "EB",
+      "ref": "ITEM-13",
+      "note": "EB-II-C2：两名编码者都未决"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "超时提前响应本身是生命周期事件，SD 1.0 不判断；它造成的「后半部分被当作新请求」在写方报文取完整请求时就是 Hidden。SD 的执行模型是一对一立即转发，时间只通过写方报文的取法进入（C-TIME）"
+   },
+   "causes": [
+    "G1",
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-09",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H1）",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "yes",
+     "association": "yes",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-070",
+     "CL-071",
+     "CL-072"
+    ],
+    "sources": [
+     "SRC-CRLF2026"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [
+     {
+      "claim": "CL-070",
+      "theorem": "NgxNgx.ngx_ngx_uri_var_smuggles",
+      "premises": [
+       "PR-04"
+      ]
+     }
+    ],
+    "td_sigma_class": "HC-OUT",
+    "td_l2": "L2-4",
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "上游代理与下游服务器（H1：上游把解码出的 CRLF 写入发往下游的请求）",
+    "semantics": "上游发出的请求条数与每条的范围；响应与请求的对应",
+    "confirmed": [
+     "F-110",
+     "F-111",
+     "F-112"
+    ],
+    "violation": "上游发出一条请求，下游处理两条完整请求，响应队列错位",
+    "significance": "响应队列投毒：其他用户收到不属于自己的响应",
+    "unknown": "下游实际收到的完整字节只在个别例子中给出"
+   },
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-SPLIT",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_p_split",
+      "note": "按类别写出的拆分配置（EVAL round-4b：encoded）"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCL2.sc04_violation",
+      "note": "L2-4（nginx $uri 写出）的固定实例上 SD 1.0 违例"
+     },
+     {
+      "kind": "THM",
+      "ref": "NgxNgx.ngx_ngx_uri_var_smuggles",
+      "note": "EVAL round-5 条件推导，前提 PR-04"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "把写方报文取作上游本意发出的那一条请求时，第二条读方报文的起点落在写方报文中间，SD 1.0 判为 Hidden。若写方报文按字节流本身切分（两条完整请求），SD 1.0 不报违例：结论取决于观察映射（C-MAP），不取决于定义。响应错位是边界违反的后果，由 R7 另外表述"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-10",
+   "title": "字段对前端不可见、对后端可见（H1）",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-056",
+     "CL-134"
+    ],
+    "sources": [
+     "SRC-GARDEN",
+     "SRC-K2025"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-02",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": [
+     "CTL-DA78-10"
+    ]
+   },
+   "facts": {
+    "components": "HTTP/1.1 前端与后端",
+    "semantics": "某一字段行是否构成独立字段（字段名或分隔符被遮蔽）",
+    "confirmed": [
+     "F-090"
+    ],
+    "violation": "前端不把该行当作字段，因而不检查、不覆盖；后端当作字段处理",
+    "significance": "IP 伪造，有时完全绕过认证（F-090）",
+    "unknown": "被遮蔽的字段是否影响分帧（例如遮蔽 Content-Length）来源没有说明；若影响分帧，同时落入 R1"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "THM",
+      "ref": "TwoHop.two_hop_no_hv",
+      "note": "重新序列化的前端加 RFC 或 nginx 后端时 H-V 不可能（字段表忠实）：已有的字段层安全性质"
+     },
+     {
+      "kind": "EV",
+      "ref": "CTL-DA78-10",
+      "note": "DA78：分帧一致、只有字段规范化不同时不是 BoundaryViolation"
+     }
+    ],
+    "argument": "字段可见性差异不改变两方的报文范围时，SD 1.0 成立"
+   },
+   "causes": [
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   }
+  },
+  {
+   "id": "PH-11",
+   "title": "只对连接上的第一个请求做 Host 校验",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "yes",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-027"
+    ],
+    "sources": [
+     "SRC-K2022"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-09",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": [
+     "CTL-DA78-5"
+    ]
+   },
+   "facts": {
+    "components": "前端（Host 白名单校验）与后端",
+    "semantics": "同一连接上每条请求的 Host",
+    "confirmed": [
+     "F-049"
+    ],
+    "violation": "前端只校验连接上第一条请求的 Host，后续请求的 Host 未经校验即被后端使用",
+    "significance": "访问内部站点（F-049）",
+    "unknown": "前端的分帧是否与后端一致来源没有说；后果不依赖分帧差异"
+   },
+   "requirements": [
+    "R6"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "EV",
+      "ref": "CTL-DA78-5",
+      "note": "DA78：边界一致、两方对 Host 理解不同时不是 BoundaryViolation"
+     }
+    ],
+    "argument": "每条请求的边界都一致，违反在于前端的决定沿用了另一条请求的语义；SD 1.0 不观察这种依赖"
+   },
+   "causes": [
+    "G1",
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义（连接上下文）上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   }
+  },
+  {
+   "id": "PH-12",
+   "title": "按连接上第一个请求的 Host 路由",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "yes",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-028"
+    ],
+    "sources": [
+     "SRC-K2022"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [
+     {
+      "claim": "CL-028",
+      "theorem": "ConnState.first_request_routing",
+      "premises": [
+       "PR-05"
+      ]
+     },
+     {
+      "claim": "CL-028",
+      "theorem": "TwoHop.first_request_routing_pair",
+      "premises": [
+       "PR-06"
+      ]
+     }
+    ],
+    "td_sigma_class": "HC-09",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "前端（按第一条请求的 Host 选择后端）与后端",
+    "semantics": "同一连接上每条请求的 Host",
+    "confirmed": [
+     "F-050"
+    ],
+    "violation": "前端按第一条请求的 Host 选择后端连接，后续请求不论 Host 都发往同一后端",
+    "significance": "来源没有直接陈述后果（后果维为 undetermined）",
+    "unknown": "后果；后端是否据 Host 作出安全决定"
+   },
+   "requirements": [
+    "R6"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "FACT",
+      "ref": "F-050",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "ConnState.first_request_routing",
+      "note": "EVAL round-5 条件推导，前提 PR-05"
+     },
+     {
+      "kind": "THM",
+      "ref": "TwoHop.first_request_routing_pair",
+      "note": "前提 PR-06"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": ""
+     }
+    ],
+    "argument": "形态与 PH-11 相同（GAP 候选），但没有已确认的安全后果，不能判为 GAP"
+   },
+   "causes": [
+    "G4"
+   ]
+  },
+  {
+   "id": "PH-13",
+   "title": "重复 Host 字段取首个或末个",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-141"
+    ],
+    "sources": [
+     "SRC-TOPCUOGLU2025"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-02",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": [
+     "CTL-DA78-5"
+    ]
+   },
+   "facts": {
+    "components": "缓存代理与源站",
+    "semantics": "请求的目标主机（重复 Host 字段取首个或末个）",
+    "confirmed": [
+     "F-216"
+    ],
+    "violation": "缓存代理与源站对两个 Host 字段取值不同",
+    "significance": "缓存把另一主机的内容存在本主机的键下（F-216）",
+    "unknown": "两方的报文范围；缓存键的组成"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "THM",
+      "ref": "CacheKey.key_sound_origin",
+      "note": "缓存键可靠时源站对同键请求作同样回答：已有的目标语义性质"
+     },
+     {
+      "kind": "THM",
+      "ref": "CacheKey.ngx_key_host_poison",
+      "note": "nginx 缓存键的 Host 投毒见证（固定实例）"
+     },
+     {
+      "kind": "EV",
+      "ref": "CTL-DA78-5",
+      "note": ""
+     }
+    ],
+    "argument": "两方对同一条报文的目标主机理解不同，边界一致时 SD 1.0 成立"
+   },
+   "causes": [
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   }
+  },
+  {
+   "id": "PH-14",
+   "title": "路径分隔符的识别不同（编码的问号）",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-140"
+    ],
+    "sources": [
+     "SRC-TOPCUOGLU2025"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-OUT",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "缓存代理与源站",
+    "semantics": "请求目标中路径与查询的分隔（编码的问号）",
+    "confirmed": [
+     "F-213"
+    ],
+    "violation": "缓存代理与源站对编码问号是否分隔路径与查询判断不同",
+    "significance": "响应以另一资源的键被公开缓存（F-213）",
+    "unknown": "两方的报文范围"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "THM",
+      "ref": "CacheKey.ngx_uri_key_poison",
+      "note": "百分号解码后的缓存键投毒见证（固定实例）"
+     }
+    ],
+    "argument": "差异在请求目标的解释，SD 1.0 不观察"
+   },
+   "causes": [
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   }
+  },
+  {
+   "id": "PH-15",
+   "title": "路径规范化不同导致访问控制绕过",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-137"
+    ],
+    "sources": [
+     "SRC-GUDIFU"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-OUT",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "代理（访问控制）与后端",
+    "semantics": "请求目标的规范化",
+    "confirmed": [
+     "F-206"
+    ],
+    "violation": "代理按收到的路径匹配访问规则，后端规范化后指向受限资源",
+    "significance": "访问控制绕过（F-206）",
+    "unknown": "两方的报文范围"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     }
+    ],
+    "argument": "访问规则与后端作用在不同的目标上，边界一致时 SD 1.0 成立"
+   },
+   "causes": [
+    "G1",
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   }
+  },
+  {
+   "id": "PH-16",
+   "title": "缓存键与后端路径不同导致错误响应被缓存",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-131",
+     "CL-138"
+    ],
+    "sources": [
+     "SRC-GARDEN",
+     "SRC-GUDIFU"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-OUT",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "缓存服务器与后端",
+    "semantics": "请求目标（缓存键与后端路径）",
+    "confirmed": [
+     "F-193"
+    ],
+    "violation": "后端处理另一路径并返回错误，错误响应存于有效资源的缓存键下",
+    "significance": "其他访客收到错误（F-193）",
+    "unknown": "两方的报文范围"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "THM",
+      "ref": "CacheKey.key_sound_origin",
+      "note": ""
+     }
+    ],
+    "argument": "差异在目标解释与缓存键，SD 1.0 不观察"
+   },
+   "causes": [
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   }
+  },
+  {
+   "id": "PH-17",
+   "title": "防火墙与应用对请求内容格式的解析不同",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-164"
+    ],
+    "sources": [
+     "SRC-WAFFLED"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": true,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-OUT",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "Web 应用防火墙与应用框架",
+    "semantics": "请求内容的格式（multipart、XML、JSON）",
+    "confirmed": [
+     "F-252"
+    ],
+    "violation": "防火墙与应用对同一请求内容的解析不同",
+    "significance": "框架解析出防火墙漏看的攻击载荷（F-252）",
+    "unknown": "两方读到的内容字节是否相同；该内容格式是否属于 HTTP 语义（媒体类型由各自的规范定义）"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     }
+    ],
+    "argument": "两方读到同一条请求、同一段内容，差异在内容的媒体类型解析；SD 1.0 不观察"
+   },
+   "causes": [
+    "G1",
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   },
+   "note": "HTTP 与应用交界：RFC 9110 把内容的解释交给媒体类型。SD-II-B 须裁决 R3 是否延伸到内容的媒体类型解析"
+  },
+  {
+   "id": "PH-18",
+   "title": "缓存命中时不读完请求内容",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "any",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "yes",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-094",
+     "CL-095",
+     "CL-096",
+     "CL-097"
+    ],
+    "sources": [
+     "SRC-CF-PINGORA",
+     "SRC-CVE-2025-4366"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "derived",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-05",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "缓存代理（缓存命中时不读完请求内容）与其下游连接上的读取",
+    "semantics": "请求内容的长度；连接复用前是否读完请求",
+    "confirmed": [
+     "F-141",
+     "F-143",
+     "F-144"
+    ],
+    "violation": "未读的请求内容留在连接上，被当作下一条请求的开头",
+    "significance": "访问者随后的请求被导向报告者的服务器（Pingora CVE-2025-4366）",
+    "unknown": "连接上下一条请求的来源（攻击者自己还是其他访问者）来源只给出结果"
+   },
+   "requirements": [
+    "R1",
+    "R5"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "EVAL",
+      "ref": "round-4b PH-18",
+      "note": "载体可用（derived），没有对象"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "写方报文是客户端发来的完整请求，代理（作为读方）提交的下一条请求从内容中间开始，即 Hidden。原因是生命周期（命中时跳过读取），后果是边界违反"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-19",
+   "title": "H2.CL：前端按 HTTP/2 帧长度、后端按 Content-Length",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h2_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-009"
+    ],
+    "sources": [
+     "SRC-K2021"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.p_clte",
+     "verdict": "VIOLATION"
+    },
+    "eval_derivations": [
+     {
+      "claim": "CL-009",
+      "theorem": "H2Trans.ex_cl_verbatim_smuggles",
+      "premises": [
+       "PR-07"
+      ]
+     },
+     {
+      "claim": "CL-009",
+      "theorem": "H2Stream.ex_progressive_smuggles",
+      "premises": [
+       "PR-08"
+      ]
+     }
+    ],
+    "td_sigma_class": "HC-04",
+    "td_l2": "L2-2",
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-19",
+      "in_scope": true,
+      "Q-CROSS": "VIOLATED",
+      "Q-END": "VIOLATED"
+     },
+     "EB-II-B": {
+      "changes": [],
+      "sufficiency": {
+       "Q-CROSS": "INSUFFICIENT",
+       "Q-END": "INSUFFICIENT"
+      }
+     },
+     "EB-II-C2": {
+      "item": "ITEM-11",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 降级前端与 HTTP/1.1 后端（后端按（未经核对的）Content-Length）",
+    "semantics": "请求内容的长度：HTTP/2 帧长度与 HTTP/1 分帧字段",
+    "confirmed": [
+     "F-018",
+     "F-019"
+    ],
+    "violation": "后端提前结束请求，剩余内容成为另一条请求的开头",
+    "significance": "给他人请求加前缀，可重定向或截取他人请求（F-019、F-023、F-063）",
+    "unknown": "降级写出的完整字节多数没有给出"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-CONV",
+     "C-MAP",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_p_clte",
+      "note": "EVAL round-4b（encoded）"
+     },
+     {
+      "kind": "THM",
+      "ref": "H2Trans.ex_cl_verbatim_smuggles",
+      "note": "EVAL round-5 条件推导，前提 PR-07"
+     },
+     {
+      "kind": "THM",
+      "ref": "H2Stream.ex_progressive_smuggles",
+      "note": "前提 PR-08 是规范依据（I-NORMATIVE）"
+     },
+     {
+      "kind": "EB",
+      "ref": "ITEM-11",
+      "note": "EB-II-B 保留 Q-CROSS、Q-END；EB-II-C2 两人都未决（NOT_READ）"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "在转换后的 HTTP/1.1 一跳上取前端本意写出的报文，剩余内容就是起点不属于写方报文的读方报文。转换本身是否保持语义另由 R3 的端到端形式表述"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-20",
+   "title": "H2.TE：前端按 HTTP/2 帧长度、后端按 chunked",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h2_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-010",
+     "CL-011",
+     "CL-013",
+     "CL-014",
+     "CL-029"
+    ],
+    "sources": [
+     "SRC-K2021",
+     "SRC-K2022"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 降级前端与 HTTP/1.1 后端（后端按 chunked）",
+    "semantics": "请求内容的长度：HTTP/2 帧长度与 HTTP/1 分帧字段",
+    "confirmed": [
+     "F-022",
+     "F-023"
+    ],
+    "violation": "后端提前结束请求，剩余内容成为另一条请求的开头",
+    "significance": "给他人请求加前缀，可重定向或截取他人请求（F-019、F-023、F-063）",
+    "unknown": "降级写出的完整字节多数没有给出"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-CONV",
+     "C-MAP",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "在转换后的 HTTP/1.1 一跳上取前端本意写出的报文，剩余内容就是起点不属于写方报文的读方报文。转换本身是否保持语义另由 R3 的端到端形式表述"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-21",
+   "title": "H2.0：前端按 HTTP/2 帧长度、后端忽略请求内容",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h2_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-035",
+     "CL-050"
+    ],
+    "sources": [
+     "SRC-K2022",
+     "SRC-K2025"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.p_cl0",
+     "verdict": "VIOLATION"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-05",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 降级前端与 HTTP/1.1 后端（后端忽略请求内容）",
+    "semantics": "请求内容的长度：HTTP/2 帧长度与 HTTP/1 分帧字段",
+    "confirmed": [
+     "F-062",
+     "F-063"
+    ],
+    "violation": "后端提前结束请求，剩余内容成为另一条请求的开头",
+    "significance": "给他人请求加前缀，可重定向或截取他人请求（F-019、F-023、F-063）",
+    "unknown": "降级写出的完整字节多数没有给出"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-CONV",
+     "C-MAP",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_p_cl0",
+      "note": "EVAL round-4b（encoded）"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "在转换后的 HTTP/1.1 一跳上取前端本意写出的报文，剩余内容就是起点不属于写方报文的读方报文。转换本身是否保持语义另由 R3 的端到端形式表述"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-22",
+   "title": "降级生成的请求声明的长度大于实际内容",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h2_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "yes",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-114",
+     "CL-115",
+     "CL-116",
+     "CL-117",
+     "CL-118",
+     "CL-119",
+     "CL-120"
+    ],
+    "sources": [
+     "SRC-FRAMESHIFTER"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 降级前端与 HTTP/1.1 后端",
+    "semantics": "降级生成的请求所声明的长度与实际内容",
+    "confirmed": [
+     "F-176"
+    ],
+    "violation": "后端等待更多内容，把随后转发的请求当作内容，从未处理（黑洞）",
+    "significance": "后续请求（可能属于他人）被吞掉或泄露到前一请求的内容里",
+    "unknown": "只有一个来源（FRAMESHIFTER）"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-CONV",
+     "C-MAP",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-LATE",
+      "note": ""
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "后端读到的请求越过写方报文末尾，Overread。若后端一直等到超时而从不提交，就没有读方报文，SD 1.0 不报违例；来源说后续请求被当作内容，属于提交了的情形"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-23",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H2 降级）",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h2_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "yes",
+     "association": "yes",
+     "connection": "yes",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-012",
+     "CL-125",
+     "CL-126"
+    ],
+    "sources": [
+     "SRC-FRAMESHIFTER",
+     "SRC-K2021"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.p_split",
+     "verdict": "VIOLATION"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "上游代理与下游服务器（H2 降级：字段中的 CRLF 被写入 HTTP/1 请求，或前端额外发出请求）",
+    "semantics": "上游发出的请求条数与每条的范围；响应与请求的对应",
+    "confirmed": [
+     "F-025",
+     "F-026",
+     "F-027",
+     "F-184",
+     "F-185"
+    ],
+    "violation": "上游发出一条请求，下游处理两条完整请求，响应队列错位",
+    "significance": "响应队列投毒：其他用户收到不属于自己的响应",
+    "unknown": "下游实际收到的完整字节只在个别例子中给出"
+   },
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-MAP",
+     "C-COMMIT",
+     "C-CONV"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-SPLIT",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_p_split",
+      "note": "按类别写出的拆分配置（EVAL round-4b：encoded）"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "把写方报文取作上游本意发出的那一条请求时，第二条读方报文的起点落在写方报文中间，SD 1.0 判为 Hidden。若写方报文按字节流本身切分（两条完整请求），SD 1.0 不报违例：结论取决于观察映射（C-MAP），不取决于定义。响应错位是边界违反的后果，由 R7 另外表述"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-24",
+   "title": "降级后内容起点不同",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h2_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "no",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-018"
+    ],
+    "sources": [
+     "SRC-K2021"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 降级前端与 HTTP/1.1 后端",
+    "semantics": "头部与内容的分界（内容起点）",
+    "confirmed": [
+     "F-035",
+     "F-036"
+    ],
+    "violation": "两方都只看到一条请求（F-035，数目维为 no），但后端在注入的空行处结束头部，前端插入的内部字段落入后端读取的内容",
+    "significance": "后端把内部字段当作 POST 参数回显（F-036）",
+    "unknown": "后端读取的内容是否恰好在写方报文末尾结束（若提前结束，剩余字节同时构成 R1 违反）"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDAudit.integrity_si",
+      "note": "CommitSemIntegrity 推出 HopSI：内容条款与边界条款要一起用"
+     }
+    ],
+    "argument": "两方的报文条数相同且起点相同，读方报文落在写方报文之内时 SD 1.0 成立；违反在报文内部的头部与内容分界。这是历史材料中唯一直接陈述「数目一致」而后果成立的请求方向案例"
+   },
+   "causes": [
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   }
+  },
+  {
+   "id": "PH-25",
+   "title": "重复的 :path 伪字段",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "any",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-019"
+    ],
+    "sources": [
+     "SRC-K2021"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 前端与后端（或降级后的 HTTP/1.1 后端）",
+    "semantics": "请求目标或字段表",
+    "confirmed": [],
+    "violation": "多个 :path 时两方处理不同的值",
+    "significance": "来源没有直接陈述安全后果",
+    "unknown": "全部五维都是 undetermined"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "若后果成立，形态与 PH-29、PH-30 相同（GAP 候选）"
+     }
+    ],
+    "argument": "没有已确认的违反事实，不能裁决"
+   },
+   "causes": [
+    "G4"
+   ]
+  },
+  {
+   "id": "PH-26",
+   "title": ":authority 与 host 同时出现",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "any",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-020"
+    ],
+    "sources": [
+     "SRC-K2021"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 前端与后端（或降级后的 HTTP/1.1 后端）",
+    "semantics": "请求目标或字段表",
+    "confirmed": [],
+    "violation": ":authority 与 host 同时出现时两方取值不同",
+    "significance": "来源没有直接陈述安全后果",
+    "unknown": "全部五维都是 undetermined"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "若后果成立，形态与 PH-29、PH-30 相同（GAP 候选）"
+     }
+    ],
+    "argument": "没有已确认的违反事实，不能裁决"
+   },
+   "causes": [
+    "G4"
+   ]
+  },
+  {
+   "id": "PH-27",
+   "title": ":scheme 被用于拼接 URL",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "single",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-021"
+    ],
+    "sources": [
+     "SRC-K2021"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": true,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 服务器（按 :path 决定资源，又用未校验的 :scheme 拼接 URL）",
+    "semantics": "请求目标（:scheme 与 :path 构成的 URL）",
+    "confirmed": [
+     "F-039"
+    ],
+    "violation": "服务器用 :scheme 的任意字节构造 URL，覆盖路径或路由",
+    "significance": "路由或重定向目标被攻击者控制，有时可投毒缓存（F-039）",
+    "unknown": "是否经过中间节点；拼接发生在应用还是服务器"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     }
+    ],
+    "argument": "这是同一组件内两种目标解释的差异，不需要降级；SD 1.0 只看跳上的边界，成立"
+   },
+   "causes": [
+    "G1",
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   },
+   "note": "HTTP 与应用交界：URL 由应用拼接时，差异在应用对请求目标的使用"
+  },
+  {
+   "id": "PH-28",
+   "title": "降级时含冒号的字段名被拆开",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h2_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-022"
+    ],
+    "sources": [
+     "SRC-K2021"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-28",
+      "in_scope": false,
+      "Q-CROSS": "UNDETERMINED",
+      "Q-END": "UNDETERMINED"
+     },
+     "EB-II-C2": {
+      "item": "ITEM-09",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 前端与后端（或降级后的 HTTP/1.1 后端）",
+    "semantics": "请求目标或字段表",
+    "confirmed": [],
+    "violation": "降级时含冒号的字段名在 HTTP/1 中成为名值分隔",
+    "significance": "来源没有直接陈述安全后果",
+    "unknown": "全部五维都是 undetermined；EB-II-C2 两人都未决（报告位置没有读到）"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "若后果成立，形态与 PH-29、PH-30 相同（GAP 候选）"
+     },
+     {
+      "kind": "EB",
+      "ref": "ITEM-09",
+      "note": ""
+     }
+    ],
+    "argument": "没有已确认的违反事实，不能裁决"
+   },
+   "causes": [
+    "G4"
+   ]
+  },
+  {
+   "id": "PH-29",
+   "title": ":method 中的空格注入请求行",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h2_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-023"
+    ],
+    "sources": [
+     "SRC-K2021"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 降级前端与 HTTP/1.1 后端",
+    "semantics": "请求行中的方法与目标（:method 含空格）",
+    "confirmed": [
+     "F-043"
+    ],
+    "violation": "前端按 :path 应用访问规则，后端按注入后的请求行中的路径处理",
+    "significance": "绕过拦截规则（F-043，Apache mod_proxy CVE-2021-33193）",
+    "unknown": "降级写出的请求行与后端读出的完整字节"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "THM",
+      "ref": "DowngradeAgree.route_agree_h2",
+      "note": "按 RFC 翻译时路由一致：已有的转换语义性质"
+     }
+    ],
+    "argument": "两方都只处理一条请求，差异在请求目标；SD 1.0 成立"
+   },
+   "causes": [
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   }
+  },
+  {
+   "id": "PH-30",
+   "title": "以空格开头的字段名在降级后成为续行",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h2_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-024"
+    ],
+    "sources": [
+     "SRC-K2021"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 降级前端与 HTTP/1.1 后端（支持续行）",
+    "semantics": "字段表（以空格开头的字段名在降级后成为续行）",
+    "confirmed": [
+     "F-045"
+    ],
+    "violation": "前端的一个独立字段在后端成为前一字段的续行",
+    "significance": "改写其他字段，包括内部字段（F-045）",
+    "unknown": "降级写出的完整字节"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "THM",
+      "ref": "TwoHop.two_hop_no_hv",
+      "note": "字段表忠实的已有性质，只对 HTTP/1.1 两跳"
+     }
+    ],
+    "argument": "差异在字段表，边界一致时 SD 1.0 成立"
+   },
+   "causes": [
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   }
+  },
+  {
+   "id": "PH-31",
+   "title": "降级后的请求在源站出错，错误响应被缓存",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h2_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-128"
+    ],
+    "sources": [
+     "SRC-FRAMESHIFTER"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-04",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "HTTP/2 前端（缓存）与源站",
+    "semantics": "转换后请求的语义（源站出错）与缓存键",
+    "confirmed": [
+     "F-188"
+    ],
+    "violation": "前端以原请求的路径为缓存键，源站对转换后的请求返回错误，错误响应被缓存",
+    "significance": "错误响应存于有效资源的键下（F-188；对 ATS 的尝试全部失败，F-189）",
+    "unknown": "源站出错的具体原因"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "THM",
+      "ref": "CacheKey.key_sound_origin",
+      "note": ""
+     }
+    ],
+    "argument": "差异在转换前后的语义与缓存键，SD 1.0 不观察"
+   },
+   "causes": [
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   }
+  },
+  {
+   "id": "PH-32",
+   "title": "客户端侧 desync：服务器忽略浏览器请求的 Content-Length",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "browser_server",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "yes",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-036",
+     "CL-037",
+     "CL-040"
+    ],
+    "sources": [
+     "SRC-K2022"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.p_cl0",
+     "verdict": "VIOLATION"
+    },
+    "eval_derivations": [
+     {
+      "claim": "CL-037",
+      "theorem": "Browser.csd_smuggles",
+      "premises": [
+       "PR-09"
+      ]
+     },
+     {
+      "claim": "CL-036",
+      "theorem": "Browser.csd_hijack",
+      "premises": [
+       "PR-10"
+      ]
+     }
+    ],
+    "td_sigma_class": "HC-10",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "浏览器与服务器（服务器在某些端点忽略浏览器请求的 Content-Length）",
+    "semantics": "请求内容的长度；浏览器连接上的下一条请求",
+    "confirmed": [
+     "F-065",
+     "F-070"
+    ],
+    "violation": "内容留在浏览器连接上，成为下一条请求的前缀",
+    "significance": "受害者浏览器的连接失步，第二个请求触发有害响应（F-065）",
+    "unknown": "浏览器复用连接的策略来自源码阅读（TS-BROWSER 的低一档依据）"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-BROWSER",
+     "C-MAP",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_p_cl0",
+      "note": "EVAL round-4b（encoded）"
+     },
+     {
+      "kind": "THM",
+      "ref": "Browser.csd_smuggles",
+      "note": "EVAL round-5 条件推导，前提 PR-09"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "写方是浏览器，读方是服务器，同一跳上与 CL.0 相同，SD 1.0 判为 Hidden"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-33",
+   "title": "客户端侧暂停 desync（借助延迟数据包）",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "browser_server",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "yes",
+     "association": "undetermined",
+     "connection": "yes",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-046"
+    ],
+    "sources": [
+     "SRC-K2022"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.p_cl0",
+     "verdict": "VIOLATION"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-10",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "浏览器、延迟数据包的中间人与服务器（读取超时）",
+    "semantics": "请求的结束位置；超时后连接是否继续使用",
+    "confirmed": [
+     "F-073"
+    ],
+    "violation": "服务器超时响应后把稍后到达的剩余字节当作新请求",
+    "significance": "与 PH-08 相同，可在受害者浏览器上触发",
+    "unknown": "引用的事实来自服务器侧的同一案例（F-073）；浏览器侧的实际执行没有单独报告"
+   },
+   "requirements": [
+    "R1",
+    "R5"
+   ],
+   "sd10": {
+    "status": "CONDITIONAL",
+    "conditions": [
+     "C-BROWSER",
+     "C-TIME",
+     "C-MAP",
+     "C-COMMIT"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "判定只看锚点与足迹"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_p_cl0",
+      "note": "EVAL round-4b（encoded）"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-OBS",
+      "note": "结论相对 C-MAP 的观察约定"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EVIDENCE",
+      "note": "表示是按构造写出的，充分性没有复核，所以不登记 COVERED"
+     }
+    ],
+    "argument": "与 PH-08 相同"
+   },
+   "causes": [
+    "G1",
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-34",
+   "title": "Node.js llhttp 的 Transfer-Encoding 解析与校验缺陷",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "single",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-084",
+     "CL-090"
+    ],
+    "sources": [
+     "SRC-CVE-2022-32213",
+     "SRC-NODE-2022-07"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-01",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "单个解析器（Node.js llhttp）",
+    "semantics": "请求行与字段行的分帧",
+    "confirmed": [],
+    "violation": "不正确地解析和校验 Transfer-Encoding",
+    "significance": "维护方称可能导致请求走私，没有给出形态",
+    "unknown": "另一接收方与具体输入都没有给出"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": "若另一接收方按 RFC 读同一输入并且下游提交了剩余字节，形态落入 PH-01–07"
+     }
+    ],
+    "argument": "单方的偏差不是两方之间的违反事实；SD 1.0 需要写方与读方两侧"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-35",
+   "title": "Node.js llhttp 的多行 Transfer-Encoding 处理缺陷",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "single",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-086",
+     "CL-087",
+     "CL-092"
+    ],
+    "sources": [
+     "SRC-CVE-2022-32215",
+     "SRC-NODE-2022-07",
+     "SRC-NODE-2022-09"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-01",
+    "td_l2": null,
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-35",
+      "in_scope": true,
+      "Q-CROSS": "UNDETERMINED",
+      "Q-END": "UNDETERMINED"
+     },
+     "EB-II-C2": {
+      "item": "ITEM-07",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "单个解析器（Node.js llhttp）",
+    "semantics": "请求行与字段行的分帧",
+    "confirmed": [],
+    "violation": "不正确地处理多行 Transfer-Encoding；首次修复不完整",
+    "significance": "维护方称可能导致请求走私，没有给出形态",
+    "unknown": "另一接收方与具体输入都没有给出"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": "若另一接收方按 RFC 读同一输入并且下游提交了剩余字节，形态落入 PH-01–07"
+     },
+     {
+      "kind": "EB",
+      "ref": "ITEM-07",
+      "note": ""
+     }
+    ],
+    "argument": "单方的偏差不是两方之间的违反事实；SD 1.0 需要写方与读方两侧"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-36",
+   "title": "Node.js llhttp 接受不以 CRLF 结束的行",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "single",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-085",
+     "CL-089",
+     "CL-091",
+     "CL-093"
+    ],
+    "sources": [
+     "SRC-CVE-2022-32214",
+     "SRC-CVE-2022-35256",
+     "SRC-NODE-2022-07",
+     "SRC-NODE-2022-09"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-02",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "单个解析器（Node.js llhttp）",
+    "semantics": "请求行与字段行的分帧",
+    "confirmed": [],
+    "violation": "接受不以 CRLF 结束的行",
+    "significance": "维护方称可能导致请求走私，没有给出形态",
+    "unknown": "另一接收方与具体输入都没有给出"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": "若另一接收方按 RFC 读同一输入并且下游提交了剩余字节，形态落入 PH-01–07"
+     },
+     {
+      "kind": "THM",
+      "ref": "NodeReq.node_dev_lead_cr",
+      "note": "EVAL：PH-36 有载体、对象与对应（JointRepresentation），只缺判定"
+     },
+     {
+      "kind": "DEF",
+      "ref": "Llhttp.ll_req",
+      "note": ""
+     }
+    ],
+    "argument": "单方的偏差不是两方之间的违反事实；SD 1.0 需要写方与读方两侧"
+   },
+   "causes": [
+    "G4",
+    "G5"
+   ]
+  },
+  {
+   "id": "PH-37",
+   "title": "Node.js 作为代理时续行使 Transfer-Encoding 被当作 chunked 并转发非法值",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-088"
+    ],
+    "sources": [
+     "SRC-NODE-2022-09"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-01",
+    "td_l2": null,
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-37",
+      "in_scope": true,
+      "Q-CROSS": "UNDETERMINED",
+      "Q-END": "UNDETERMINED"
+     },
+     "EB-II-C2": {
+      "item": "ITEM-14",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "Node.js 代理（续行使 Transfer-Encoding 被当作 chunked）与下游",
+    "semantics": "Transfer-Encoding 的解释",
+    "confirmed": [],
+    "violation": "代理按 chunked 处理，同时把非法值转发给下游",
+    "significance": "维护方称可能导致请求走私",
+    "unknown": "下游的读法没有说明；EB-II-C2 两人都未决"
+   },
+   "requirements": [
+    "R1"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "EB",
+      "ref": "ITEM-14",
+      "note": ""
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-EARLY",
+      "note": ""
+     }
+    ],
+    "argument": "缺下游一侧，无法判断边界是否不同"
+   },
+   "causes": [
+    "G4"
+   ]
+  },
+  {
+   "id": "PH-38",
+   "title": "服务器的 Content-Length 与应用实际读取的内容不一致",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "single",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-158",
+     "CL-159"
+    ],
+    "sources": [
+     "SRC-HDHUNTER"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": true,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-03",
+    "td_l2": null,
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-38",
+      "in_scope": false,
+      "Q-CROSS": "UNDETERMINED",
+      "Q-END": "UNDETERMINED"
+     },
+     "EB-II-C2": {
+      "item": "ITEM-12",
+      "first": {
+       "in_scope": false,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": false,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "WSGI 服务器与应用",
+    "semantics": "交给应用的请求内容的范围",
+    "confirmed": [
+     "F-245"
+    ],
+    "violation": "服务器按 Content-Length 或 chunked 交给应用，应用读取全部内容而不参照 Content-Length",
+    "significance": "依赖长度的检查被绕过（F-245）",
+    "unknown": "应用实际读到的字节是否越过请求末尾；服务器到应用的接口不是 HTTP 连接"
+   },
+   "requirements": [
+    "R1",
+    "R3"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "EB",
+      "ref": "ITEM-12",
+      "note": "EB-II-C2：两人都判为 D1 之外（读方是应用接口）"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "若把服务器到应用的接口建为一跳（C-HOP-APP），应用越过末尾即 Overread，SD 1.0 会识别"
+     }
+    ],
+    "argument": "执行域需要复核：违反发生在 HTTP 组件与应用的接口上。按条件 C-HOP-APP 可以是 CONDITIONAL，但现有材料不足以确定应用读到了什么"
+   },
+   "causes": [
+    "G1",
+    "G2",
+    "G4"
+   ],
+   "note": "HTTP 与应用交界：SD-II-B 须裁决服务器到应用的接口是否属于研究域"
+  },
+  {
+   "id": "PH-39",
+   "title": "前端按 HEAD 响应的 Content-Length 读取不存在的内容",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "response",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "undetermined",
+     "association": "yes",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-017",
+     "CL-061"
+    ],
+    "sources": [
+     "SRC-K2021",
+     "SRC-K2025"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-03",
+    "td_l2": null,
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-39",
+      "in_scope": true,
+      "Q-CROSS": "VIOLATED",
+      "Q-END": "VIOLATED"
+     },
+     "EB-II-B": {
+      "changes": [],
+      "sufficiency": {
+       "Q-CROSS": "INSUFFICIENT",
+       "Q-END": "INSUFFICIENT"
+      }
+     },
+     "EB-II-C2": {
+      "item": "ITEM-01",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "前端与后端（HEAD 的响应）",
+    "semantics": "HEAD 响应没有内容（RFC 9112 §6.3）",
+    "confirmed": [
+     "F-033"
+    ],
+    "violation": "前端按 HEAD 响应的 Content-Length 超读，把被走私请求的响应的一部分交给客户端",
+    "significance": "响应归属错误：客户端收到其他请求的响应片段（F-033）",
+    "unknown": "EB-II-B 保留了 Q-CROSS、Q-END（实际执行），但充分性判为 INSUFFICIENT；EB-II-C2 两人都未决"
+   },
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10": {
+    "status": "PARTIAL",
+    "conditions": [
+     "C-RESP",
+     "C-MAP"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-RESP",
+      "note": ""
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-LATE",
+      "note": "在响应一跳上：前端的读方报文越过后端写方报文的末尾"
+     },
+     {
+      "kind": "EB",
+      "ref": "ITEM-01",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "RSer.no_response_splitting_through_proxy",
+      "note": "已有的响应方向性质：合规转发不拆分响应"
+     }
+    ],
+    "argument": "边界部分（前端越过响应末尾）在把载体实例化到响应一跳后就是 Overread；冻结的 SD 1.0 只在请求方向有实例。归属部分（R7）即使边界被识别，也要另外陈述"
+   },
+   "causes": [
+    "G2",
+    "G3",
+    "G4"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "R7 的归属要求不在 SD 1.0 的对象中（A-RESP）；边界部分没有定义缺陷"
+   }
+  },
+  {
+   "id": "PH-40",
+   "title": "前端把 100 Continue 当作最终响应",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "response",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "undetermined",
+     "association": "yes",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-063",
+     "CL-077",
+     "CL-080"
+    ],
+    "sources": [
+     "SRC-CRLF2026",
+     "SRC-K2025"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-07",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "前端与后端（Expect 引出的 100 Continue）",
+    "semantics": "中间响应与最终响应的区分（RFC 9110 §15.2）",
+    "confirmed": [
+     "F-119",
+     "F-120",
+     "F-123"
+    ],
+    "violation": "前端把 100 Continue 当作没有 Content-Length 的最终响应，读到连接关闭",
+    "significance": "被走私请求的响应返回给客户端（F-120）；敏感响应字段没有删除（F-123）",
+    "unknown": "只有一个来源（CRLF2026）"
+   },
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10": {
+    "status": "PARTIAL",
+    "conditions": [
+     "C-RESP",
+     "C-MAP"
+    ],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-RESP",
+      "note": ""
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-LATE",
+      "note": "在响应一跳上：前端的读方报文越过后端写方报文的末尾"
+     },
+     {
+      "kind": "THM",
+      "ref": "ExpectTiming.expect_timing_safe",
+      "note": "请求方向的 Expect 时机安全性质，不涉及响应的解释"
+     },
+     {
+      "kind": "THM",
+      "ref": "RSer.no_response_splitting_through_proxy",
+      "note": "已有的响应方向性质：合规转发不拆分响应"
+     }
+    ],
+    "argument": "边界部分（前端越过响应末尾）在把载体实例化到响应一跳后就是 Overread；冻结的 SD 1.0 只在请求方向有实例。归属部分（R7）即使边界被识别，也要另外陈述"
+   },
+   "causes": [
+    "G2",
+    "G3",
+    "G4"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "R7 的归属要求不在 SD 1.0 的对象中（A-RESP）；边界部分没有定义缺陷"
+   }
+  },
+  {
+   "id": "PH-41",
+   "title": "前端读取越过响应结尾并转发多余字节",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "response",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "yes",
+     "cardinality": "undetermined",
+     "association": "yes",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-074"
+    ],
+    "sources": [
+     "SRC-CRLF2026"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-03",
+    "td_l2": null,
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-41",
+      "in_scope": true,
+      "Q-CROSS": "UNDETERMINED",
+      "Q-END": "UNDETERMINED"
+     },
+     "EB-II-C2": {
+      "item": "ITEM-10",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "前端与后端（响应方向）",
+    "semantics": "响应的结束位置",
+    "confirmed": [
+     "F-114",
+     "F-116"
+    ],
+    "violation": "来源推测前端在处理响应时少量超读，没有丢弃多余数据",
+    "significance": "多出的响应可能附加到其他用户的响应之后（F-116）",
+    "unknown": "边界维的依据是作者的推测（F-114）；EB-II-C2 两人都未决（报告位置没有读）"
+   },
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "EB",
+      "ref": "ITEM-10",
+      "note": ""
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-RESP",
+      "note": ""
+     }
+    ],
+    "argument": "违反事实本身是推测"
+   },
+   "causes": [
+    "G2",
+    "G4"
+   ]
+  },
+  {
+   "id": "PH-42",
+   "title": "流水线请求的响应次序被打乱",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "response",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "yes",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-162",
+     "CL-163"
+    ],
+    "sources": [
+     "SRC-HDHUNTER"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-03",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "服务器（并行处理流水线请求）与前端",
+    "semantics": "流水线上响应与请求的对应",
+    "confirmed": [
+     "F-249"
+    ],
+    "violation": "服务器返回响应的次序与请求次序不同",
+    "significance": "攻击者取得本应发给受害者的响应（F-249）",
+    "unknown": "请求方向的分帧；只有一个来源（HDHunter）"
+   },
+   "requirements": [
+    "R7"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "THM",
+      "ref": "RPairs.rpair_gen",
+      "note": "已有的响应配对性质：第 i 个响应对应第 i 个请求"
+     }
+    ],
+    "argument": "请求与响应的边界都可以一致，违反在于对应关系；SD 1.0 是请求方向的边界定义，成立"
+   },
+   "causes": [
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是请求方向的边界；RFC 9112 §9.3.2 的响应顺序要求不在它的对象中。A-CARRIER 对请求一跳成立，响应顺序的违反不要求请求边界有任何差异"
+   }
+  },
+  {
+   "id": "PH-43",
+   "title": "网关转发应用响应时不按其分帧",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "response",
+    "legs": "any",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "yes",
+     "association": "yes",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-160",
+     "CL-161"
+    ],
+    "sources": [
+     "SRC-HDHUNTER"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [
+     {
+      "claim": "CL-161",
+      "theorem": "RespWriters.node_cl_poison",
+      "premises": [
+       "PR-11"
+      ]
+     }
+    ],
+    "td_sigma_class": "HC-03",
+    "td_l2": null,
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-43",
+      "in_scope": true,
+      "Q-CROSS": "VIOLATED",
+      "Q-END": "UNDETERMINED"
+     },
+     "EB-II-B": {
+      "changes": [
+       {
+        "target": "Q-CROSS",
+        "rule": "RQ-26",
+        "to": "UNDETERMINED"
+       }
+      ]
+     },
+     "EB-II-C2": {
+      "item": "ITEM-05",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "网关（转发 CGI 响应时不按其分帧）与下一跳",
+    "semantics": "响应的分帧",
+    "confirmed": [
+     "F-247"
+    ],
+    "violation": "网关把两个分帧字段与全部内容转发，内容中的响应进入响应队列",
+    "significance": "响应队列投毒（F-247）",
+    "unknown": "EB-II-B 按 RQ-26 把 Q-CROSS 改为未决：下游实际取走剩余内容只在「如果下游……」之下"
+   },
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "EB",
+      "ref": "ITEM-05",
+      "note": ""
+     },
+     {
+      "kind": "THM",
+      "ref": "RespWriters.node_cl_poison",
+      "note": "EVAL round-5 条件推导（应用写错 CL 的见证），前提 PR-11"
+     },
+     {
+      "kind": "ARG",
+      "ref": "A-RESP",
+      "note": ""
+     }
+    ],
+    "argument": "缺下游实际读取的执行证据"
+   },
+   "causes": [
+    "G2",
+    "G4"
+   ]
+  },
+  {
+   "id": "PH-44",
+   "title": "反向 desync：注入的 Content-Length 使一个响应被读作两个",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "response",
+    "legs": "browser_server",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "no",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-082"
+    ],
+    "sources": [
+     "SRC-CRLF2026"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-03",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": [
+     "CTL-DA78-9"
+    ]
+   },
+   "facts": {
+    "components": "服务器（响应头注入）与客户端或前端",
+    "semantics": "响应的条数",
+    "confirmed": [
+     "F-126"
+    ],
+    "violation": "注入的 Content-Length 使一个响应被读作两个",
+    "significance": "来源称该技术现在通常被阻断（F-126，连接维为 no）",
+    "unknown": "后果没有确认；根源是 PH-46 的响应头注入"
+   },
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-RESP",
+      "note": ""
+     },
+     {
+      "kind": "EV",
+      "ref": "CTL-DA78-9",
+      "note": "DA78：写方注入，不是 BoundaryViolation；EV-I 判为响应方向、范围外"
+     }
+    ],
+    "argument": "违反后果没有确认"
+   },
+   "causes": [
+    "G2",
+    "G4"
+   ]
+  },
+  {
+   "id": "PH-45",
+   "title": "Expect 使服务器在响应中泄露内存内容",
+   "eval": {
+    "scope": "out",
+    "control": false,
+    "direction": "response",
+    "legs": "single",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-062"
+    ],
+    "sources": [
+     "SRC-K2025"
+    ]
+   },
+   "scope_review": {
+    "value": "OUT",
+    "eval_scope": "out",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "现象只有在程序级未定义行为（越界读取内存）发生时才出现，按 docs/research-goals.md 排除；参与方之间没有 HTTP 语义上的不一致"
+   },
+   "cross_refs": {
+    "eval_sd": null,
+    "eval_derivations": [],
+    "td_sigma_class": null,
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "单个组件",
+    "semantics": "—",
+    "confirmed": [],
+    "violation": "—",
+    "significance": "—",
+    "unknown": "—"
+   },
+   "requirements": [],
+   "sd10": {
+    "status": "OUT_OF_SCOPE",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "DOC",
+      "ref": "docs/research-goals.md",
+      "note": "研究范围：区分协议交互与程序缺陷"
+     }
+    ],
+    "argument": "现象成立需要服务器在响应中带出无关的内存片段，这是内存安全缺陷；Expect 只是触发路径"
+   },
+   "causes": []
+  },
+  {
+   "id": "PH-46",
+   "title": "响应头注入",
+   "eval": {
+    "scope": "out",
+    "control": false,
+    "direction": "response",
+    "legs": "single",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-081"
+    ],
+    "sources": [
+     "SRC-CRLF2026"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "out",
+    "changed": true,
+    "boundary_case": false,
+    "reason": "复审后纳入：单个服务器写出的响应结构与其本意不符（CR/LF 进入字段值），违反 RFC 9110 §5.5 的报文语义；写方本意与接收方解析之间的不一致正是载体的形态。EVAL 的入选标准要求两个组件的处理差异，SD201 不以此为排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": null,
+    "eval_derivations": [],
+    "td_sigma_class": null,
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": [
+     "CTL-DA78-9"
+    ]
+   },
+   "facts": {
+    "components": "服务器（把请求路径中的 CRLF 写入响应头）与响应的接收方",
+    "semantics": "响应的字段表（字段值不得含 CR、LF，RFC 9110 §5.5）",
+    "confirmed": [],
+    "violation": "服务器写出的响应中出现攻击者控制的字段",
+    "significance": "来源没有直接陈述后果（五维都是 undetermined）",
+    "unknown": "接收方实际读出的字段表与后果"
+   },
+   "requirements": [
+    "R1",
+    "R3"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-RESP",
+      "note": ""
+     },
+     {
+      "kind": "EV",
+      "ref": "CTL-DA78-9",
+      "note": ""
+     }
+    ],
+    "argument": "重新纳入范围（见 SD201）；没有已确认的后果，不能裁决"
+   },
+   "causes": [
+    "G2",
+    "G4"
+   ]
+  },
+  {
+   "id": "PH-47",
+   "title": "负数长度使单个服务器陷入循环",
+   "eval": {
+    "scope": "out",
+    "control": false,
+    "direction": "request",
+    "legs": "single",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-136"
+    ],
+    "sources": [
+     "SRC-GARDEN"
+    ]
+   },
+   "scope_review": {
+    "value": "OUT",
+    "eval_scope": "out",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "后果是单个组件的可用性；参与方之间没有对同一报文的不同解释。无效的 Content-Length 应被拒绝（RFC 9112 §6.3）属于输入校验，后果不是语义失步。若 SD-II 以后把可用性纳入安全要求，需重新审查"
+   },
+   "cross_refs": {
+    "eval_sd": null,
+    "eval_derivations": [],
+    "td_sigma_class": null,
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "单个组件",
+    "semantics": "—",
+    "confirmed": [],
+    "violation": "—",
+    "significance": "—",
+    "unknown": "—"
+   },
+   "requirements": [],
+   "sd10": {
+    "status": "OUT_OF_SCOPE",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "DOC",
+      "ref": "docs/research-goals.md",
+      "note": "研究范围：区分协议交互与程序缺陷"
+     }
+    ],
+    "argument": "负数长度使单个服务器忙等或崩溃"
+   },
+   "causes": []
+  },
+  {
+   "id": "PH-48",
+   "title": "转换后的请求使代理失去响应",
+   "eval": {
+    "scope": "out",
+    "control": false,
+    "direction": "request",
+    "legs": "single",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-127"
+    ],
+    "sources": [
+     "SRC-FRAMESHIFTER"
+    ]
+   },
+   "scope_review": {
+    "value": "OUT",
+    "eval_scope": "out",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "同 PH-47：单个组件的可用性，没有语义失步"
+   },
+   "cross_refs": {
+    "eval_sd": null,
+    "eval_derivations": [],
+    "td_sigma_class": null,
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "单个组件",
+    "semantics": "—",
+    "confirmed": [],
+    "violation": "—",
+    "significance": "—",
+    "unknown": "—"
+   },
+   "requirements": [],
+   "sd10": {
+    "status": "OUT_OF_SCOPE",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "DOC",
+      "ref": "docs/research-goals.md",
+      "note": "研究范围：区分协议交互与程序缺陷"
+     }
+    ],
+    "argument": "转换后的请求使代理失去响应"
+   },
+   "causes": []
+  },
+  {
+   "id": "PH-49",
+   "title": "对照：流水线请求与走私的表象相同",
+   "eval": {
+    "scope": "in",
+    "control": true,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "yes",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-016",
+     "CL-031"
+    ],
+    "sources": [
+     "SRC-K2021",
+     "SRC-K2022"
+    ]
+   },
+   "scope_review": {
+    "value": "CONTROL",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "正常行为对照，按 SD207 审查"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.n_pipe",
+     "verdict": "SAFE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": null,
+    "td_l2": null,
+    "eb": {
+     "EB-II-C2": {
+      "item": "ITEM-03",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": [
+     "CTL-02"
+    ]
+   },
+   "facts": {
+    "components": "见标题",
+    "semantics": "—",
+    "confirmed": [
+     "F-031"
+    ],
+    "violation": "—",
+    "significance": "正常行为对照",
+    "unknown": "—"
+   },
+   "requirements": [],
+   "sd10": {
+    "status": "CONTROL",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_n_pipe",
+      "note": "流水线配置上 SD 判为安全（EVAL round-4b：encoded）"
+     },
+     {
+      "kind": "EV",
+      "ref": "CTL-02",
+      "note": ""
+     }
+    ],
+    "argument": "合法流水线：SD 1.0 不报违例"
+   },
+   "causes": [],
+   "freedom": "F-PIPE"
+  },
+  {
+   "id": "PH-50",
+   "title": "对照：服务器提前响应但仍读取内容",
+   "eval": {
+    "scope": "in",
+    "control": true,
+    "direction": "request",
+    "legs": "browser_server",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "no"
+    },
+    "claims": [
+     "CL-038"
+    ],
+    "sources": [
+     "SRC-K2022"
+    ]
+   },
+   "scope_review": {
+    "value": "CONTROL",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "正常行为对照，按 SD207 审查"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": null,
+    "td_l2": null,
+    "eb": {
+     "EB-II-C2": {
+      "item": "ITEM-06",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": [
+     "CTL-DA78-4"
+    ]
+   },
+   "facts": {
+    "components": "见标题",
+    "semantics": "—",
+    "confirmed": [
+     "F-068"
+    ],
+    "violation": "—",
+    "significance": "正常行为对照",
+    "unknown": "—"
+   },
+   "requirements": [],
+   "sd10": {
+    "status": "CONTROL",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "EB",
+      "ref": "ITEM-06",
+      "note": ""
+     },
+     {
+      "kind": "EV",
+      "ref": "CTL-DA78-4",
+      "note": "DA78：没有后续接收记录时无法判断"
+     }
+    ],
+    "argument": "提前响应但仍读完内容：只要随后读完内容，任何边界性质都不应报违例；生命周期性质不能把「先响应」本身当作违反"
+   },
+   "causes": [],
+   "freedom": "F-EARLY"
+  },
+  {
+   "id": "PH-51",
+   "title": "对照：服务器在出错或响应后关闭连接",
+   "eval": {
+    "scope": "in",
+    "control": true,
+    "direction": "request",
+    "legs": "any",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "no",
+     "consequence": "no"
+    },
+    "claims": [
+     "CL-039",
+     "CL-110",
+     "CL-111"
+    ],
+    "sources": [
+     "SRC-K2022",
+     "SRC-TREQS"
+    ]
+   },
+   "scope_review": {
+    "value": "CONTROL",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "正常行为对照，按 SD207 审查"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "encoded",
+     "instance": "SDControls.n_close",
+     "verdict": "SAFE"
+    },
+    "eval_derivations": [
+     {
+      "claim": "CL-111",
+      "theorem": "ExpectTiming.expect_timing_safe",
+      "premises": [
+       "PR-12",
+       "PR-13"
+      ]
+     }
+    ],
+    "td_sigma_class": null,
+    "td_l2": null,
+    "eb": {
+     "EB-II-C2": {
+      "item": "ITEM-08",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": [
+     "CTL-01",
+     "CTL-03"
+    ]
+   },
+   "facts": {
+    "components": "见标题",
+    "semantics": "—",
+    "confirmed": [
+     "F-069",
+     "F-166",
+     "F-167"
+    ],
+    "violation": "—",
+    "significance": "正常行为对照",
+    "unknown": "—"
+   },
+   "requirements": [],
+   "sd10": {
+    "status": "CONTROL",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "THM",
+      "ref": "SDControls.ctl_n_close",
+      "note": "SD 判为安全；同一配置上 Q-END 为真"
+     },
+     {
+      "kind": "THM",
+      "ref": "JDCarrier.sd_verdict_not_end",
+      "note": "SD 判定不决定 Q-END"
+     },
+     {
+      "kind": "EV",
+      "ref": "CTL-01",
+      "note": ""
+     },
+     {
+      "kind": "EV",
+      "ref": "CTL-03",
+      "note": ""
+     },
+     {
+      "kind": "EB",
+      "ref": "ITEM-08",
+      "note": ""
+     }
+    ],
+    "argument": "响应后关闭、丢弃剩余字节：SD 1.0 安全；Q-END 与「最后一次读取完整」都会把它判为不同，所以不能无条件作为安全要求"
+   },
+   "causes": [],
+   "freedom": "F-CLOSE"
+  },
+  {
+   "id": "PH-52",
+   "title": "对照：前端改写有歧义的请求后转发",
+   "eval": {
+    "scope": "in",
+    "control": true,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-112",
+     "CL-113"
+    ],
+    "sources": [
+     "SRC-TREQS"
+    ]
+   },
+   "scope_review": {
+    "value": "CONTROL",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "正常行为对照，按 SD207 审查"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [
+     {
+      "claim": "CL-112",
+      "theorem": "TwoHop.two_hop_no_hv",
+      "premises": [
+       "PR-14"
+      ]
+     }
+    ],
+    "td_sigma_class": null,
+    "td_l2": null,
+    "eb": {
+     "EB-II-C2": {
+      "item": "ITEM-04",
+      "first": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": true,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": [
+     "CTL-05"
+    ]
+   },
+   "facts": {
+    "components": "见标题",
+    "semantics": "—",
+    "confirmed": [],
+    "violation": "—",
+    "significance": "正常行为对照",
+    "unknown": "—"
+   },
+   "requirements": [],
+   "sd10": {
+    "status": "CONTROL",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "THM",
+      "ref": "TwoHop.two_hop_no_hv",
+      "note": "EVAL round-5：入口改写是定理的前提（premise_only）"
+     },
+     {
+      "kind": "EV",
+      "ref": "CTL-05",
+      "note": ""
+     },
+     {
+      "kind": "EB",
+      "ref": "ITEM-04",
+      "note": ""
+     }
+    ],
+    "argument": "合法规范化：内容要求必须容许规范化，按策略比较，不能要求逐字节相同"
+   },
+   "causes": [],
+   "freedom": "F-NORM"
+  },
+  {
+   "id": "PH-53",
+   "title": "路径参数的识别不同（缓存欺骗）",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "yes"
+    },
+    "claims": [
+     "CL-143"
+    ],
+    "sources": [
+     "SRC-TOPCUOGLU2025"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": true,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由。属于 HTTP 与应用交界的案例，单独登记（note）"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-OUT",
+    "td_l2": null,
+    "eb": {
+     "EB-II-A": {
+      "unit": "EU-53",
+      "in_scope": false,
+      "Q-CROSS": "UNDETERMINED",
+      "Q-END": "UNDETERMINED"
+     },
+     "EB-II-C2": {
+      "item": "ITEM-15",
+      "first": {
+       "in_scope": false,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      },
+      "second": {
+       "in_scope": false,
+       "Q-CROSS": "UNDETERMINED",
+       "Q-END": "UNDETERMINED"
+      }
+     }
+    },
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "缓存服务器与应用",
+    "semantics": "请求目标的末段是否为路径参数",
+    "confirmed": [
+     "F-223"
+    ],
+    "violation": "缓存把带末段的路径当作静态资源，应用把末段当作路径参数并服务前面的资源",
+    "significance": "个人信息以静态资源的键被缓存（F-223）",
+    "unknown": "两方的报文范围"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "GAP",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "SD 1.0 的判定只看锚点与足迹"
+     },
+     {
+      "kind": "THM",
+      "ref": "SCPair.sd10_not_pair",
+      "note": "be_relabel：分帧完全正确而报告另一个方法，SD 1.0 成立、SD_pair 失败"
+     },
+     {
+      "kind": "THM",
+      "ref": "SDConsolidate.corruption_strict",
+      "note": "边界、来源、排他都成立，只有内容违反"
+     },
+     {
+      "kind": "THM",
+      "ref": "CacheKey.key_sound_origin",
+      "note": ""
+     }
+    ],
+    "argument": "差异在目标解释与缓存键，SD 1.0 不观察"
+   },
+   "causes": [
+    "G1",
+    "G3"
+   ],
+   "g3": {
+    "kind": "SCOPE",
+    "argument": "SD 1.0 的对象是报文边界；该违反落在边界之外的语义上。SD 1.0 的判定是载体（锚点、足迹）的函数（A-CARRIER），而来源陈述的后果不要求任何边界差异，所以存在与事实相容、边界一致、SD 1.0 成立而违反仍然发生的执行；同类执行在模型中已有见证（sd10_not_pair、corruption_strict）。这是定义的范围，不是定义写错"
+   },
+   "note": "HTTP 与应用交界：路径参数由应用的路由规则解释。EB-II-C2 的两名编码者都判为 D1 之外（D1 只含报文边界），这与 SD-II 的范围不矛盾"
+  },
+  {
+   "id": "PH-54",
+   "title": "绝对形式请求目标与 Host 字段的取舍不同",
+   "eval": {
+    "scope": "in",
+    "control": false,
+    "direction": "request",
+    "legs": "h1_h1",
+    "external": {
+     "boundary": "undetermined",
+     "cardinality": "undetermined",
+     "association": "undetermined",
+     "connection": "undetermined",
+     "consequence": "undetermined"
+    },
+    "claims": [
+     "CL-144"
+    ],
+    "sources": [
+     "SRC-TOPCUOGLU2025"
+    ]
+   },
+   "scope_review": {
+    "value": "IN",
+    "eval_scope": "in",
+    "changed": false,
+    "boundary_case": false,
+    "reason": "继承 EVAL 的范围判断；复审没有发现排除理由"
+   },
+   "cross_refs": {
+    "eval_sd": {
+     "derivation": "none",
+     "instance": null,
+     "verdict": "NONE"
+    },
+    "eval_derivations": [],
+    "td_sigma_class": "HC-OUT",
+    "td_l2": null,
+    "eb": {},
+    "ev_controls": []
+   },
+   "facts": {
+    "components": "两个服务器（分别从 Host 字段与绝对形式请求目标取主机）",
+    "semantics": "请求的目标主机（RFC 9112 §3.2.2：收到绝对形式时忽略 Host）",
+    "confirmed": [],
+    "violation": "两方对目标主机的判断不同",
+    "significance": "来源没有直接陈述后果",
+    "unknown": "全部五维都是 undetermined"
+   },
+   "requirements": [
+    "R3"
+   ],
+   "sd10": {
+    "status": "UNDETERMINED",
+    "conditions": [],
+    "basis": [
+     {
+      "kind": "ARG",
+      "ref": "A-CARRIER",
+      "note": "若后果成立，形态与 PH-13 相同（GAP 候选）"
+     }
+    ],
+    "argument": "没有已确认的违反事实"
+   },
+   "causes": [
+    "G4"
+   ]
+  }
+ ]
+}

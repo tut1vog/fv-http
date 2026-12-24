@@ -1,0 +1,336 @@
+{
+ "schema": "sd-ii-dependencies/1",
+ "round": "SD-II-A",
+ "date": "2026-12-24",
+ "note": "SD209：本轮发现的具体依赖。blocking 都是 false：其他研究线不必先完成这些工作，本轮结论照常提交。",
+ "targets": {
+  "HF": "HTTP 协议语义缺失",
+  "HS": "协议已有安全保证需要确认",
+  "TD": "历史行为无法由当前 Profile 表达",
+  "SC": "已有性质之间的数学关系不清楚",
+  "SD-II": "安全定义本身无法提供必要保证"
+ },
+ "dependencies": [
+  {
+   "id": "D-HF-01",
+   "to": "HF",
+   "item": "请求目标的形式语义：主机（Host、:authority、绝对形式）、路径与查询的分隔、规范化、路径参数",
+   "cases": [
+    "PH-13",
+    "PH-14",
+    "PH-15",
+    "PH-16",
+    "PH-27",
+    "PH-53",
+    "PH-54"
+   ],
+   "causes": [
+    "G1"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-HF-02",
+   "to": "HF",
+   "item": "字段表与头部、内容分界的语义，以及 HTTP/2 到 HTTP/1.1 的字段映射（伪字段、含冒号或以空格开头的字段名、续行）",
+   "cases": [
+    "PH-10",
+    "PH-24",
+    "PH-25",
+    "PH-26",
+    "PH-28",
+    "PH-29",
+    "PH-30"
+   ],
+   "causes": [
+    "G1"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-HF-03",
+   "to": "HF",
+   "item": "连接上下文：同一连接上多条请求的语义与中间节点的逐请求决定",
+   "cases": [
+    "PH-11",
+    "PH-12"
+   ],
+   "causes": [
+    "G1"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-HF-04",
+   "to": "HF",
+   "item": "响应方向：HEAD 与 1xx 的响应分帧、流水线响应顺序、响应字段值的合法性",
+   "cases": [
+    "PH-39",
+    "PH-40",
+    "PH-41",
+    "PH-42",
+    "PH-43",
+    "PH-44",
+    "PH-46"
+   ],
+   "causes": [
+    "G1",
+    "G2"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-HF-05",
+   "to": "HF",
+   "item": "时间：读取超时、延迟到达与超时后的连接复用",
+   "cases": [
+    "PH-08",
+    "PH-33"
+   ],
+   "causes": [
+    "G1"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-HF-06",
+   "to": "HF",
+   "item": "服务器到应用的交付接口与内容的媒体类型（是否属于研究域由 OQ-3 裁决）",
+   "cases": [
+    "PH-17",
+    "PH-38"
+   ],
+   "causes": [
+    "G1"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-HS-01",
+   "to": "HS",
+   "item": "合规参与者之间是否可能出现 R3 违反：重复 Host、:authority 与 host 并存、重复 :path、绝对形式与 Host 不一致时 RFC 的规则是否保证目标一致",
+   "cases": [
+    "PH-13",
+    "PH-25",
+    "PH-26",
+    "PH-54"
+   ],
+   "causes": [
+    "G4"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-HS-02",
+   "to": "HS",
+   "item": "送达完整性（HS-O22）与合法关闭的界线：哪些不完整读取是 RFC 允许的",
+   "cases": [
+    "PH-51"
+   ],
+   "causes": [
+    "G1"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-HS-03",
+   "to": "HS",
+   "item": "合规参与者之间响应归属是否保持（响应方向的 NO 问题）",
+   "cases": [
+    "PH-42"
+   ],
+   "causes": [
+    "G1"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-TD-01",
+   "to": "TD",
+   "item": "响应方向成员：MRESP 的谓词在全部 Profile 上成立（LRSigma.constant_members），不能区分历史响应现象",
+   "cases": [
+    "PH-39",
+    "PH-40",
+    "PH-41",
+    "PH-43",
+    "PH-44"
+   ],
+   "causes": [
+    "G2"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-TD-02",
+   "to": "TD",
+   "item": "单方解析器公告需要第二个接收方的 Profile 才成为两方现象",
+   "cases": [
+    "PH-34",
+    "PH-35",
+    "PH-36",
+    "PH-37"
+   ],
+   "causes": [
+    "G2",
+    "G4"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-TD-03",
+   "to": "TD",
+   "item": "由机制事实推出、而不是按结果写出的分帧对象（EVAL 的 X-ENCODED）",
+   "cases": [
+    "PH-01",
+    "PH-02",
+    "PH-03",
+    "PH-04",
+    "PH-06",
+    "PH-07",
+    "PH-08",
+    "PH-19",
+    "PH-21",
+    "PH-23",
+    "PH-32",
+    "PH-33"
+   ],
+   "causes": [
+    "G5"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-SC-01",
+   "to": "SC",
+   "item": "RequestIntegrity 在 MBRW、MTIME 上的实例（SC-O10）",
+   "cases": [
+    "PH-08",
+    "PH-32",
+    "PH-33"
+   ],
+   "causes": [
+    "G5"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-SC-02",
+   "to": "SC",
+   "item": "RequestIntegrity 的内容观察与策略须含字段表时，与 PAIR 实例（qw_view 不含头字段）、MH2 实例（req_sim）的关系",
+   "cases": [
+    "PH-10",
+    "PH-13",
+    "PH-30"
+   ],
+   "causes": [
+    "G5"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-SC-03",
+   "to": "SC",
+   "item": "R6 能否由已有性质表达（IP 的观察者分解、RequestIntegrity 的策略）",
+   "cases": [
+    "PH-11"
+   ],
+   "causes": [
+    "G3"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-SC-04",
+   "to": "SC",
+   "item": "R7 与 R1 的关系：响应一跳上的边界违反与 RPairs.rpair_gen 的对应",
+   "cases": [
+    "PH-39",
+    "PH-40",
+    "PH-42"
+   ],
+   "causes": [
+    "G5"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-HF-07",
+   "to": "HF",
+   "item": "RFC 9112 §9.3 的跨事件语义（读完请求正文或在响应后关闭、复用前读完响应）；HS 只消费它。OL-1、OL-2 的合法终止与违反的界线由它给出",
+   "cases": [
+    "PH-08",
+    "PH-18",
+    "PH-33",
+    "PH-50",
+    "PH-51"
+   ],
+   "causes": [
+    "G1"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-SD-04",
+   "to": "SD-II",
+   "item": "观察局限 OL-1、OL-2：候选定义的判定须写明观察映射，并说明已读取未提交的内容如何处理，同时容许合法终止",
+   "cases": [
+    "PH-06",
+    "PH-08",
+    "PH-18",
+    "PH-33",
+    "PH-51"
+   ],
+   "causes": [
+    "G3"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-SD-01",
+   "to": "SD-II",
+   "item": "R3 的统一定义：RequestIntegrity 的策略能否覆盖 R3-T、R3-F、R3-B，同时容许 F-NORM、F-CONV",
+   "cases": [
+    "PH-10",
+    "PH-13",
+    "PH-14",
+    "PH-15",
+    "PH-16",
+    "PH-17",
+    "PH-24",
+    "PH-27",
+    "PH-29",
+    "PH-30",
+    "PH-31",
+    "PH-53"
+   ],
+   "causes": [
+    "G3"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-SD-02",
+   "to": "SD-II",
+   "item": "R6 的定义（请求上下文独立性）",
+   "cases": [
+    "PH-11"
+   ],
+   "causes": [
+    "G3"
+   ],
+   "blocking": false
+  },
+  {
+   "id": "D-SD-03",
+   "to": "SD-II",
+   "item": "R7 的定义（响应归属），以及请求方向定义与它的组合",
+   "cases": [
+    "PH-42"
+   ],
+   "causes": [
+    "G3"
+   ],
+   "blocking": false
+  }
+ ]
+}

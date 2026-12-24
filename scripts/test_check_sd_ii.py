@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Regression tests of scripts/check-sd-ii.py: the real registers pass, and each
+seeded defect is reported."""
+import copy, importlib.util, json, os, shutil, sys, tempfile, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+spec = importlib.util.spec_from_file_location("check_sd_ii", os.path.join(HERE, "check-sd-ii.py"))
+C = importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
+
+FILES = ["evidence/sd-ii/coverage.json", "evidence/sd-ii/requirements.json", "evidence/sd-ii/dependencies.json",
+         "evidence/eval/benchmark.json", "evidence/eval/freeze.json", "evidence/eval/evidence.json", "evidence/eval/claims.json",
+         "evidence/ev/controls.json", "evidence/td-sigma/historical-correspondence.json",
+         "evidence/eb-runs/dev-run-1/first.json", "docs/sd-ii-a-v1.md", "docs/research-goals.md",
+         "docs/eval-final.md", "docs/eb-ii-c2-v1.md"]
+
+
+class T(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        for f in FILES:
+            os.makedirs(os.path.dirname(os.path.join(self.d, f)), exist_ok=True)
+            shutil.copy(os.path.join(ROOT, f), os.path.join(self.d, f))
+        os.symlink(os.path.join(ROOT, "theories"), os.path.join(self.d, "theories"))
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def edit(self, f, fn):
+        p = os.path.join(self.d, f)
+        x = json.load(open(p, encoding="utf-8")); fn(x)
+        json.dump(x, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+
+    def unit(self, x, i):
+        return next(u for u in x["units"] if u["id"] == i)
+
+    def errs(self):
+        return C.check(self.d)[0]
+
+    def expect(self, needle):
+        e = self.errs()
+        self.assertTrue(any(needle in m for m in e), f"{needle!r} not in {e}")
+
+    def test_real_registers_pass(self):
+        self.assertEqual(self.errs(), [])
+
+    def test_missing_unit(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: x["units"].pop())
+        self.expect("units differ from the benchmark")
+
+    def test_duplicate_unit(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: x["units"].append(copy.deepcopy(x["units"][0])))
+        self.expect("registered twice")
+
+    def test_benchmark_changed(self):
+        p = os.path.join(self.d, "evidence/eval/benchmark.json")
+        open(p, "a").write(" ")
+        self.expect("not the frozen benchmark")
+
+    def test_title_drift(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-01").__setitem__("title", "x"))
+        self.expect("title differs")
+
+    def test_requirement_from_candidate(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-25")["facts"]["confirmed"].append("F-007"))
+        self.expect("facts.confirmed must be")
+
+    def test_unknown_status(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-01")["sd10"].__setitem__("status", "SAFE"))
+        self.expect("unknown status")
+
+    def test_no_cause(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-01").__setitem__("causes", []))
+        self.expect("needs a cause")
+
+    def test_g3_without_argument(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-24").pop("g3"))
+        self.expect("G3 needs an independent argument")
+
+    def test_gap_without_g3(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-24").__setitem__("causes", ["G4"]))
+        self.expect("GAP is a limitation")
+
+    def test_gap_without_violation(self):
+        def f(x):
+            u = self.unit(x, "PH-25"); u["sd10"]["status"] = "GAP"; u["causes"] = ["G3"]
+            u["g3"] = {"kind": "SCOPE", "argument": "a"}
+        self.edit("evidence/sd-ii/coverage.json", f)
+        self.expect("GAP needs a confirmed violation")
+
+    def test_conditional_without_conditions(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-01")["sd10"].__setitem__("conditions", []))
+        self.expect("CONDITIONAL names its conditions")
+
+    def test_covered_by_argument_only(self):
+        def f(x):
+            u = self.unit(x, "PH-03"); u["sd10"]["status"] = "COVERED"
+            u["sd10"]["basis"] = [b for b in u["sd10"]["basis"] if b["kind"] == "ARG"]
+        self.edit("evidence/sd-ii/coverage.json", f)
+        self.expect("COVERED needs a faithful representation")
+
+    def test_unknown_theorem(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-01")["sd10"]["basis"].append({"kind": "THM", "ref": "SDAudit.no_such_thing", "note": ""}))
+        self.expect("is not declared")
+
+    def test_unregistered_pending_module(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: x["pending"].pop("#616"))
+        self.expect("not registered under pending")
+
+    def test_control_status(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-49")["sd10"].__setitem__("status", "GAP"))
+        self.expect("CONTROL exactly")
+
+    def test_rescope_flag(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-46")["scope_review"].__setitem__("changed", False))
+        self.expect("scope_review.changed must be")
+
+    def test_requirement_cases(self):
+        self.edit("evidence/sd-ii/requirements.json", lambda x: x["requirements"][0]["cases"].pop())
+        self.expect("cases must be the units citing it")
+
+    def test_cites_merged(self):
+        self.edit("evidence/sd-ii/coverage.json", lambda x: self.unit(x, "PH-01")["requirements"].append("R2"))
+        self.expect("cites merged requirement")
+
+    def test_dependency_target(self):
+        self.edit("evidence/sd-ii/dependencies.json", lambda x: x["dependencies"][0].__setitem__("to", "XX"))
+        self.expect("target XX")
+
+    def test_stale_summary(self):
+        p = os.path.join(self.d, "docs/sd-ii-a-v1.md")
+        t = open(p, encoding="utf-8").read().replace("| GAP | ", "| GAP | 9")
+        open(p, "w", encoding="utf-8").write(t)
+        self.expect("summary block is stale")
+
+
+if __name__ == "__main__":
+    unittest.main()
