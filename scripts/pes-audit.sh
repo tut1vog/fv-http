@@ -39,7 +39,7 @@ python3 scripts/pes-freeze.py --selftest
 # changed since origin/main, or AUDIT_LEDGER to take this machine's result for
 # the same inputs (scripts/audit-cache.py, docs/ci.md §8)
 if [ "${AUDIT_SKIP:-}" = pes ]; then
-  echo "check-pes-frozen: skipped, no input changed since origin/main"
+  echo "check-pes-frozen: skipped, no input changed since a commit that passed it"
 elif [ -n "${AUDIT_LEDGER:-}" ]; then
   python3 scripts/audit-cache.py run pes --ledger "$AUDIT_LEDGER" --mode reuse --record -- scripts/check-pes-frozen.sh
 else
