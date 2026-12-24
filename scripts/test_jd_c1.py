@@ -1,28 +1,43 @@
 #!/usr/bin/env python3
-"""Tests of scripts/jd_c1.py, on synthetic units."""
+"""Tests of scripts/jd_c1.py, on synthetic units; none of them comes from the sealed frame."""
 import copy, json, os, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import jd_c1 as C
 
 SALT = "a" * 40
+PRE = C.load("preregistration.json")
+COMPS = {"CM-W1", "CM-W2", "CM-R1", "CM-R2", "CM-O1"}
+REAL = "TSL2D.l22_tprofiles"          # exists on the branch of #611; any existing name will do
+REAL = REAL if C.defined(REAL) else "Spec.strict"
 
 
 def rec(i, *aliases, cwe="CWE-444", **k):
     return dict({"id": i, "aliases": list(aliases), "database_specific": {"cwe_ids": [cwe]}}, **k)
 
 
-def unit(i, scope="IN", component=None, reason=None):
+def unit(i, scope="IN", component=None, reason=None, corr="EXACT"):
     return {"unit": f"U{i:02}", "key": f"K{i}", "component": component or f"c{i}", "scope": scope, "scope_reason": reason,
-            "facts": ["f"], "target": "q", "strata": {"devtype": "none"}}
+            "facts": ["f"], "Q_source": "q", "Q_formal": None if corr == "UNEXPRESSIBLE" else "Excess",
+            "correspondence": corr, "correspondence_why": None if corr == "EXACT" else "why",
+            "payload": [{"part": "p", "provenance": "SOURCE"}], "strata": {"devtype": "none"}}
+
+
+def evidence(m):
+    d = {"witness": [REAL]}
+    if m in ("M2", "M3"):
+        d.update(derivation=[REAL], requirements={k: {"status": "PASS", "why": "w"} for k in C.REQUIREMENTS})
+    if m == "M3":
+        d["dependence"] = [{"kind": "CONTRAST", "proved": "B<=>Q", "about": "TARGET", "theorem": REAL}]
+    return d
 
 
 def row(i, m=None, **k):
     el = {x: "DEFAULT" for x in C.ELEMENTS}
-    r = {"unit": f"U{i:02}", "outcome": "INSTANTIATED", "elements": el, "missing": [], "primary_cause": None, "M": m,
-         "E": "INSUFFICIENT", "theorems": ["T.t"]}
+    r = {"unit": f"U{i:02}", "outcome": "INSTANTIATED", "writer": "CM-W2", "components": ["CM-W2", "CM-R1"],
+         "elements": el, "missing": [], "primary_cause": None, "M": m, "E": "INSUFFICIENT", "derivation": evidence(m)}
     if m is None:
-        r.update(outcome="UNDERDETERMINED", missing=["COMPONENT"], primary_cause="CATALOGUE", E=None, theorems=[],
+        r.update(outcome="UNDERDETERMINED", missing=["COMPONENT"], primary_cause="CATALOGUE", E=None, derivation={},
                  elements=dict(el, **{"IR-2": "OPEN"}))
     if m == "M0":
         r["uncovered"] = "RESTATEMENT"
@@ -52,19 +67,32 @@ class Frame(unittest.TestCase):
 
 class Draw(unittest.TestCase):
     def setUp(self):
-        self.pre = {"draw": {"n": 2}}
+        self.frame = [{"key": str(i)} for i in range(10)]
+        self.pre = {"draw": {"n": 3}, "frame": {"frame_sha256": C.sha(C.canonical(self.frame))}}
         self.man = {"status": "FROZEN", "baseline": {"commit": SALT}}
-        self.d = {"salt": SALT, "keys": ["x", "y"]}
+        self.d = {"salt": SALT, "keys": C.draw(self.frame, SALT, 3),
+                  "times": {"preregistration_locked": "2026-12-24T02:00Z", "c1_frozen": "2026-12-24T03:00Z", "drawn": "2026-12-24T03:10Z"}}
 
     def test_good(self):
-        self.assertEqual(C.check_draw(self.pre, self.d, self.man), [])
+        self.assertEqual(C.check_draw(self.pre, self.d, self.man, self.frame), [])
 
     def test_not_frozen_or_other_salt(self):
-        self.assertTrue(C.check_draw(self.pre, self.d, dict(self.man, status="APPROVED")))
-        self.assertTrue(C.check_draw(self.pre, dict(self.d, salt="b" * 40), self.man))
+        self.assertTrue(C.check_draw(self.pre, self.d, dict(self.man, status="APPROVED"), self.frame))
+        self.assertTrue(C.check_draw(self.pre, dict(self.d, salt="b" * 40), self.man, self.frame))
 
-    def test_dropped_unit(self):
-        self.assertTrue(C.check_draw(self.pre, dict(self.d, keys=["x"]), self.man))
+    def test_keys_without_the_frame_are_not_verified(self):          # JDC1-F04, first case of the review
+        self.assertTrue(C.check_draw(self.pre, self.d, self.man, None))
+
+    def test_other_keys(self):
+        self.assertTrue(C.check_draw(self.pre, dict(self.d, keys=["9", "8", "7"]), self.man, self.frame))
+
+    def test_order(self):
+        t = dict(self.d["times"], preregistration_locked="2026-12-24T04:00Z")
+        self.assertTrue(C.check_draw(self.pre, dict(self.d, times=t), self.man, self.frame))
+
+    def test_lock_needs_a_commit(self):
+        self.assertTrue(C.check_lock({}, PRE, have_git=False))
+        self.assertEqual(C.check_lock({"preregistration_commit": SALT}, PRE, have_git=False), [])
 
 
 class Statistics(unittest.TestCase):
@@ -76,9 +104,11 @@ class Statistics(unittest.TestCase):
     def test_no_instance(self):
         self.assertIsNone(C.three([row(1), row(2)])["M/I"]["value"])
 
-    def test_disputed_counts_only_in_the_sensitivity(self):
-        s = C.stats(UNITS, [ROWS[0], row(3, disputed=True, primary_cause="DISPUTED"), *ROWS[2:]])
-        self.assertEqual((s["primary"]["I"], s["disputed_as_instantiated"]["I"]), (2, 3))
+    def test_disputed_bounds_assign_no_level(self):          # JDC1-F05 ②
+        d = C.stats(UNITS, [ROWS[0], row(3, disputed=True, primary_cause="DISPUTED", missing=[]), *ROWS[2:]])
+        self.assertEqual(d["primary"]["I"], 2)
+        self.assertEqual(d["disputed"]["I/N if instantiated"]["k"], 3)
+        self.assertEqual((d["disputed"]["M/N lower"]["k"], d["disputed"]["M/N upper"]["k"]), (1, 2))
 
     def test_one_per_component(self):
         self.assertEqual(C.stats(UNITS, ROWS)["one_per_component"]["N"], 3)
@@ -88,33 +118,119 @@ class Statistics(unittest.TestCase):
         self.assertEqual(C.interval(5, 10), [0.187, 0.813])
         self.assertEqual(C.interval(10, 10), [0.692, 1.0])
 
+    def test_finite_interval_is_narrower_and_exact_at_census(self):
+        lo, hi = C.finite_interval(10, 40, 183)
+        blo, bhi = C.interval(10, 40)
+        self.assertTrue(blo <= lo and hi <= bhi)
+        self.assertEqual(C.finite_interval(4, 10, 10), [0.4, 0.4])
+
+    def test_kappa(self):
+        k = C.kappa([("A", "A"), ("A", "B"), ("B", "B"), ("B", "B")])
+        self.assertEqual((k["agree"], k["kappa"], k["table"]["A"]["B"]), (3, 0.5, 1))
+        self.assertIsNone(C.kappa([("A", "A")] * 3)["kappa"])     # one category: not applicable
+
+    def test_researcher_supplements_counted_apart(self):
+        u = copy.deepcopy(UNITS)
+        u[0]["payload"] = [{"part": "p", "provenance": "RESEARCHER", "why": "w"}]
+        self.assertEqual(C.stats(u, ROWS)["researcher_supplemented"], {"N": 1, "I": 1, "M": 1})
+
 
 class Assessments(unittest.TestCase):
-    pre = C.load("preregistration.json")
-
-    def bad(self, i, **k):
+    def bad(self, i, units=UNITS, **k):
         rows = copy.deepcopy(ROWS)
         rows[i].update(k)
-        self.assertTrue(C.check_assess(self.pre, UNITS, rows), k)
+        self.assertTrue(C.check_assess(PRE, units, rows, COMPS), k)
 
     def test_good(self):
-        self.assertEqual(C.check_assess(self.pre, UNITS, ROWS), [])
+        self.assertEqual(C.check_assess(PRE, UNITS, ROWS, COMPS), [])
+
+    def test_unregistered_values_and_names(self):           # JDC1-F04, second case of the review
+        self.bad(0, elements={k: "WHATEVER" for k in C.ELEMENTS})
+        self.bad(0, derivation=dict(evidence("M3"), witness=["Nowhere.thm"]))
+        self.bad(0, writer="CM-W3")                              # the fixed witness is not a candidate
+        self.bad(0, components=["CM-X9"])
+
+    def test_admission(self):
+        self.bad(0, derivation=dict(evidence("M3"), dependence=[]))
+        self.bad(0, derivation=dict(evidence("M3"), dependence=[{"kind": "IFF", "proved": "B=>Q", "about": "TARGET", "theorem": REAL}]))
+        self.bad(0, derivation=dict(evidence("M2"), requirements={}))
+        self.bad(0, M="M2", derivation=evidence("M1"))
+
+    def test_not_exact_targets_cap_m(self):                  # JDC1-F02
+        units = [unit(1, corr="PARTIAL"), *UNITS[1:]]
+        self.bad(0, units=units)
+        rows = [row(1, "M1", M_formal="M3"), *ROWS[1:]]
+        self.assertEqual(C.check_assess(PRE, units, rows, COMPS), [])
 
     def test_defects(self):
         self.bad(0, elements=dict(ROWS[0]["elements"], **{"IR-1": "OPEN"}))
-        self.bad(0, theorems=[])
         self.bad(1, missing=[])
         self.bad(1, primary_cause=None)
         self.bad(1, M="M2")
         self.bad(1, missing=["OTHER"])
         self.bad(2, uncovered=None)
-        self.assertTrue(C.check_assess(self.pre, UNITS, ROWS[:-1]))      # a hard unit left out
+        self.assertTrue(C.check_assess(PRE, UNITS, ROWS[:-1], COMPS))      # a hard unit left out
+
+    def test_disputed_state(self):                           # JDC1-F04, third case of the review
+        rows = copy.deepcopy(ROWS)
+        rows[1] = row(3, "M2", outcome="UNDERDETERMINED", disputed=True, primary_cause="DISPUTED", M=None, E=None, missing=[])
+        self.assertEqual(C.check_assess(PRE, UNITS, rows, COMPS), [])
+        rows[1]["primary_cause"] = "CATALOGUE"
+        self.assertTrue(C.check_assess(PRE, UNITS, rows, COMPS))
 
     def test_scope(self):
         d = {"keys": [u["key"] for u in UNITS]}
-        self.assertEqual(C.check_units(self.pre, d, UNITS), [])
-        self.assertTrue(C.check_units(self.pre, d, UNITS[:-1]))
-        self.assertTrue(C.check_units(self.pre, d, [*UNITS[:-1], unit(5, "OUT", reason="HARD")]))
+        self.assertEqual(C.check_units(PRE, d, UNITS), [])
+        self.assertTrue(C.check_units(PRE, d, UNITS[:-1]))
+        self.assertTrue(C.check_units(PRE, d, [*UNITS[:-1], unit(5, "OUT", reason="HARD")]))
+        self.assertTrue(C.check_units(PRE, d, [*UNITS[:-1], dict(unit(5), correspondence="PARTIAL")]))   # no reason
+        self.assertTrue(C.check_units(PRE, d, [*UNITS[:-1], dict(unit(5), payload=[{"part": "p", "provenance": "RESEARCHER"}])]))
+
+
+class Round(unittest.TestCase):
+    def setUp(self):
+        self.td = copy.deepcopy(ROWS)
+        self.jd = copy.deepcopy(ROWS)
+        self.jd[1] = row(3, "M2")                                 # one disagreement on the outcome, and on IR-2
+        self.nonce = {"TD": "01" * 16, "JD": "02" * 16}
+        self.inst = {"TD": self.td, "JD": self.jd}
+        self.commits = {p: {"sha256": C.commitment(self.inst[p], self.nonce[p]), "nonce": self.nonce[p],
+                            "published": f"2026-12-24T0{i}:00Z", "opened": "2026-12-24T05:00Z"} for i, p in enumerate(("TD", "JD"), 1)}
+        self.rulings = [{"unit": "U03", "field": "outcome", "ruling": "DISPUTED"},
+                        {"unit": "U03", "field": "IR-2", "ruling": "DISPUTED"}]
+        self.final = copy.deepcopy(ROWS)
+        self.final[1] = dict(row(3), disputed=True, primary_cause="DISPUTED", missing=[])
+
+    def run_(self, **k):
+        a = dict(commits=self.commits, inst=self.inst, rulings=self.rulings, rows=self.final)
+        a.update(k)
+        return C.check_round(PRE, UNITS, COMPS, a["commits"], a["inst"], a["rulings"], a["rows"])
+
+    def test_good(self):
+        self.assertEqual(self.run_(), [])
+        self.assertEqual(len(C.disagreements(self.td, self.jd)), 2)
+
+    def test_commitment_and_order(self):
+        c = copy.deepcopy(self.commits)
+        c["JD"]["nonce"] = "03" * 16
+        self.assertTrue(self.run_(commits=c))
+        c = copy.deepcopy(self.commits)
+        c["JD"]["published"] = "2026-12-24T06:00Z"
+        self.assertTrue(self.run_(commits=c))
+
+    def test_every_disagreement_ruled_and_followed(self):
+        self.assertTrue(self.run_(rulings=self.rulings[:1]))
+        r = [{"unit": "U03", "field": "outcome", "ruling": "JD", "rule": "PR-1"},
+             {"unit": "U03", "field": "IR-2", "ruling": "JD", "rule": "IR-2"}]
+        self.assertTrue(self.run_(rulings=r))                     # the final row still says disputed and open
+        final = copy.deepcopy(self.final)
+        final[1] = row(3, "M2")
+        self.assertEqual(self.run_(rulings=r, rows=final), [])
+        self.assertTrue(self.run_(rulings=[dict(x, rule=None) for x in r], rows=final))
+
+    def test_agreement(self):
+        a = C.agreement(self.td, self.jd)
+        self.assertEqual((a["outcome"]["n"], a["outcome"]["agree"]), (4, 3))
 
 
 class Registered(unittest.TestCase):
@@ -122,8 +238,8 @@ class Registered(unittest.TestCase):
         self.assertEqual(C.check(), [])
 
     def test_missing_section(self):
-        pre = C.load("preregistration.json")
-        del pre["scope"]
+        pre = copy.deepcopy(PRE)
+        del pre["lock"]
         self.assertTrue(C.check_pre(pre))
 
 
