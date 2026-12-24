@@ -6,8 +6,9 @@
   "name": "TD-Σ-L2-C1",
   "manifest": "evidence/td-sigma/c1/manifest.json",
   "pull_request": 611,
-  "head_at_registration": "91d9688e94b94c86595f9789802efbebf6920a0e",
-  "rule": "被评价的是 FROZEN 清单所列的散列。清单的散列由 #611 的最终 head 给出，与合并提交上的清单一致；抽样之后清单有任何散列变化，本轮作废并登记原因"
+  "rule": "被评价的是 FROZEN 清单所列的散列。清单的散列由 #611 的最终 head 给出，与合并提交上的清单一致；抽样之后清单有任何散列变化，本轮作废并登记原因",
+  "final_head": "65cb443a39327e7af52921615d229b76335c0894",
+  "head_history": "起草时 #611 的 head 是 91d9688；#611 的最终评审之后改为 65cb443（PA-W2d 的依据改为 RULE，l22_close 只陈述一个固定配置），清单散列随之重新登记。评价以合并提交上的 FROZEN 清单为准"
  },
  "frame": {
   "source": "OSV 公开数据库（osv-vulnerabilities.storage.googleapis.com）各软件包生态的 all.zip，2026-12-24 取得，按散列固定",
