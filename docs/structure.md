@@ -463,6 +463,7 @@
 | `theories/HIRespHttp.v` | 响应方向：HTTP/1.1 读取模型上的响应视图前缀 `ResponseViewPrefix` 与 R7 的关系，给定按序响应构造下与请求方向配对定理的组合；见 `docs/sd-ii-c-v1.md` |
 | `theories/HIAdmit.v` | 策略的可接纳性（授权的依据：RFC 要求、RFC 允许、部署声明）与角色表，写方与读方之间的 Wire 一跳；识别目标的决定使用规范目标语义的候选要求 `R3canon`、`CanonInterp`，PH-13、PH-14 的见证；见 `docs/sd-ii-c-v1.md` 第 9 节 |
 | `theories/HITarget.v` | `hnf` 的目标语义替换接口 `tsem`，对任意目标语义成立的两跳定理，临时实现的覆盖范围；见 `docs/sd-ii-c-v1.md` 第 1 节 |
+| `theories/H1Joint.v` | HTTP/1.1 请求响应联合执行：事件的字节区间、请求与响应的来源、由事件推出的实际归属与客户端队列的归属，字节级的请求与响应 R1，R7 的组成部分及其反例，第一版联合安全性质 `H1Integrity` 及其在合规执行域上的等价定理；见 `docs/sd-ii-d-v1.md` |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
 | `theories/SDCore.v` | 任意有限链上的走私 `ChainSmuggling` 与 `ChainBoundary`、与 K3 和组合定理的关系、链级完整性加生命周期 `ChainIntegrityFull` 及两者互不蕴含的反例；见 `docs/smuggling-core-v1.md` |
@@ -846,6 +847,9 @@
 | `docs/sd-ii-c-v1.md` | SD-II-C 报告（SD221–SD230）：固定的 HTTP 语义策略，R3 在解析出的请求上，合法改写与重新检查，响应边界与响应归属，重新评价 |
 | `evidence/sd-ii-c/` | SD-II-C 的登记：重新评价 `reeval.json` |
 | `scripts/check-sd-ii-c.py`、`scripts/test_check_sd_ii_c.py` | SD-II-C 登记的检查及其测试（`make check-sd-ii-c`） |
+| `docs/sd-ii-d-v1.md` | SD-II-D 报告（SD231–SD240）：HTTP/1.1 联合事件模型、来源关系、字节级的响应 R1、客户端队列与归属、中间响应与关闭、R7、$R3^+_{\mathrm{live}}$ 与 R6、`H1Integrity` 的定义与证明 |
+| `evidence/sd-ii-d/` | SD-II-D 的登记：条款、定理与未满足的条件 `joint.json` |
+| `scripts/check-sd-ii-d.py`、`scripts/test_check_sd_ii_d.py` | SD-II-D 登记的检查及其测试（`make check-sd-ii-d`） |
 | `scripts/eb_bundle.py`、`scripts/eb_freeze.py`、`scripts/test_eb_freeze.py` | 第三版格式的检查、与旧版的转换、文本核对；登记的分析、演练与冻结清单的检查（`--write` 重写演练结果与散列），及其测试（`make check-eb`） |
 | `scripts/eb_protocol.py`、`scripts/test_eb_protocol.py` | EB-II-B 的检查与统计（`--write` 重写结果，`package` 导出盲化材料包，`mapping` 供保管者使用，`agreement` 比较两份编码）及其测试（`make check-eb`） |
 | `docs/jd-ii-a-v1.md` | JD-II-A 报告（JD11–JD20）：研究域 D1，Profile v3 的九个观察接口，两个目标的定义与 SD 对应，充分性判据，执行级与系统级，充分性矩阵与剩余义务 |
