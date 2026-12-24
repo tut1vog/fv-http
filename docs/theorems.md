@@ -3295,9 +3295,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxEntry.srel_got` | 已读的字节只差前面的 `K` | 无 |
 | `NgxEntry.shows_same`、`NgxEntry.entry_shows` | 结束时显示的结果相同 | 流由 0 到 255 的字节组成 |
 | `NgxEntry.entry_line` | C 合同给出的请求行循环是这样的运行；结果码、版本与停止的字节相同 | `run_headers_stream` 形式的步骤 |
-| `NgxEntry.srv_unread` | `headers_in.server` 的初值不影响运行 | 无 |
+| `NgxEntry.srv_unread` | 调用者语义中，换一个 `headers_in.server` 的初值仍有对应的运行；不涉及 C 程序实际读哪些内存 | 无 |
 | `NgxEntry.two_in`、`ConnHS.ngx_two_in` | 两个请求的结论，复用条件较弱 | `ReuseIn`（没有证明）；后者另需 `Calls`、`ser_ok`、`Short` |
 | `ConnWit.two_inside` | 满足 `ReuseIn` 而不满足 `Reuse` 的两个请求 | 模型内的见证 |
+
+## 具体实现验证 IV-VI-D2（IV221–IV230）
+
+见 [`iv-vi-d2.md`](iv-vi-d2.md)。C 证明在 `implementations/nginx/proofs/ngx_http_create_request-proof/`，接回两个请求的部分在 `implementations/lifecycle/NgxInit.v`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `CreateRun.create_request_init`、`CreateRun.init_model` | `ngx_http_create_request` 返回 `NULL`，或返回一个字段为 `SpecRequestInit.new_request` 的请求 | `InitRun.Unit`、`ReqMem.Alloc`、`CreateRun.Entry`；固定的版本、配置与 ABI；调用已返回 |
+| `InitWit.wit_run`、`InitWit.init_run_exact` | 确有一次执行返回请求；在这个程序上记录恰好是 `new_request` | 模型分配器 |
+| `ClightExec.run_returns` | 解释器算出的执行是 CompCert 语义中的执行 | 没有循环与内存中的局部变量 |
+| `Verif_process_line_new.line_inv_new` | 新请求在任意偏移满足请求行循环的不变式 | `LineInit`；缓冲区、连接与事件的条件 |
+| `NgxInit.init_fresh`、`NgxInit.reuse_init` | 初始字段满足 `Fresh`；由此得到 `ReuseIn` | `InitRep`、`IR_model`；剩余字节的交接、正常完成与保持连接仍是前提 |
+| `NgxInit.two_init`、`ConnHS.ngx_two_init` | 两个请求的结论，字段来自 C 函数 | 同上；后者另需 `Calls`、`ser_ok`、`Short` |
 
 ## HTTP 标准安全性 HS-IV-A（HS81–HS90）
 
@@ -3439,6 +3452,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSObs.opi_bad_sound`、`HSObs.keep_yes_observation_artifact` | 同一个见证状态：H1 观察下 `~ HopSI`，忠实观察下 `HopSI` 且 `Exclusive`，且它不满足 `Contiguous`——否定结果登记为 `MODEL_OBSERVATION_VIOLATION` | 具体实例 |
 | `HSObs.skip_unclaimed` | 被放弃的字节不被忠实观察里的任何读方报文认领：它们被消费，但不被归属 | 具体实例 |
 | `HSObs.k_head_one_byte`、`HSObs.k_head_one_byte_buf` | 一个字节到达就能让头部阶段标记落下，所以标记不蕴涵头部解析完成（HS-O17b 未证、HS-O17c OPEN） | `0 < length (xs ws)` |
+
+## HTTP 标准安全性 HS-IV-D（HS156–HS164）
+
+见 [`hs-iv-d-v1.md`](hs-iv-d-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSOct.SendsOctets`、`HSOct.OctetSender`、`HSOct.sends_octets_req_octets` | 发送方按字节刻画：`u` 非空，且在每条流 `u ++ z` 上严格读方取走同一条请求、剩下恰好 `z`。`OctetSender` 直接用协议线的 `HFOctets.ReqOctets` 写成，`sends_octets_req_octets` 给出 HS 写法与它的等价 | 定义；等价按定义展开即得 |
+| `HSOct.hs_octet_no`、`HSOct.hs_octet_not_yes` | 发送方为 `OctetSender`、接收方为 `ReaderCompliant` 的域上没有链式走私 | `HSMain.hs_h1_reduction`；自定界来自 `Ambiguity.req_unique` |
+| `HSOct.xw_octets`、`HSOct.xw_octet_sender` | HS 的严格写方类（OWS 层 `HSSend.xw_ok`）的每个写都拼出它自己的请求，落在 `OctetSender` 里 | `HSSend.xw_roundtrip` |
+| `HSOct.octet_sender_get`、`HSOct.hs_octet_nonvacuous` | 域非空；两条消息、严格读方的一条执行里读方消息恰为 2，且没有链式走私 | 具体见证 |
+| `HSOct.h1v2_not_octets` | `xw_ext` 是 H1-v2 的写，但它的字节拼不出请求（严格读方 501 拒绝）：H1-v2 不在新类之内 | `HSSend.xw_ext_strict_rejects`、`Main.spec_complete` |
+| `HSOct.octets_not_h1v2` | `GET / HTTP/1.0` 拼得出请求，却不是任何 H1-v2 写的字节：新类也不在 H1-v2 之内 | `HSSend.rfc_sends_roundtrip`、`Ambiguity.req_unique` |
+| `HSOct.hs_octet_boundary` | NO 背后的两条载体性质（`HopSI` 与 `Exclusive`）单独成立 | 同 `hs_octet_no` |
+| `HSOct.octet_one_cut` | 该类前缀自由：同一条流上它的两条消息不会在不同位置结束 | `Ambiguity.req_unique` |
+| `HSOct.octet_sender_sends` | 用 HS 的写法说同一个类 | 同上 |
+| `HSOct.octets_not_spec_sends` | `GET / HTTP/1.0` 在字节类里而不在 `HSSpec.SpecSends` 里：字节类不包含在规范发送方域里 | `HSSpec.spec_sends_covered` ＋ `HSOct.octets_not_h1v2` |
 
 ## HTTP 语义完整性 SD-II（SD-II-B 至 SD-II-F）
 
@@ -3703,6 +3733,31 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFDuplex.trip_exists`、`HFDuplex.trip_full`、`HFDuplex.trip_completes` | 不论到达了多少，都有字节层面合法的执行；请求完整到达时有完整的交换；完整到达并被接受时，任何合法的响应序列都能送达 | 前两条为 SHOULD 级，见证是错误响应，不说明 RFC 9110 允许这样回答 |
 | `HFDuplex.direct_compliant`、`HFDuplex.compliant_sees` | HF-I-D 的直接往返是完整的合规交换；客户端读到的就是应用给出的回答 | 中间响应不带 `close`；其余见定理 |
 | `HFDuplexEx.hf_r1` | Host 为 `a%zz` 的请求只能被拒绝，回答 400；看到错误之前已触及长度上限时例外 | 具体字节 |
+
+
+## HTTP 协议形式化 HF-III-B（HF101–HF110）
+
+见 [`hf-iii-b-v1.md`](hf-iii-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFDecode.decodes_final`、`HFDecode.decoded_iff` | 部分到达的 chunked 正文解出的数据是最终数据的开头；可以解出的恰好是某个最大值的全部开头 | 无 |
+| `HFGiven.req_part_final`、`HFGiven.rsp_part_final` | 头部与已交付的数据属于最终读出的消息 | 最终读法是任意合法读法 |
+| `HFGiven.req_part_head`、`HFGiven.req_part_not_400` | 头部通过检查后即可开始交付；交付之后不会再因头部必须回答 400 | 无 |
+| `HFGiven.req_course`、`HFGiven.rsp_course`、`HFGiven.course_free` | 结果与到达、交付的切分无关；每种交付方式都可以实现 | 无 |
+| `HFSend.req_sent_ends`、`HFSend.rsp_sent_ends` | 分批写出并结束的，就是严格文法下的完整消息 | 无 |
+| `HFSend.req_sent_can_end`、`HFSend.rsp_sent_can_end` | 发送的每一步都能继续写成完整消息 | 无 |
+| `HFSend.req_sent_stopped`、`HFSend.rsp_sent_stopped`、`HFSend.rsp_sent_incomplete` | 提前停止时，没有接收方读出完整消息 | 以 chunked 分帧，或以 Content-Length 分帧而数据不足 |
+| `HFSend.rsp_cut_told`、`HFSend.rsp_cut_recorded` | 响应没有写完而连接结束时，收到过字节的客户端记为不完整，没收到的没有响应 | 同上；连接已结束 |
+| `HFSend.req_stream_can_end`、`HFSend.rsp_stream_can_end` | 遵守分帧义务的流式发送方总能结束为满足同样义务的完整消息 | 无 |
+| `HFFlow.flow_bound`、`HFFlow.flow_all` | 接收方得不到尚未写出的数据；写出的数据全部到达后都可以交付 | 无 |
+| `HFFlow.flow_request`、`HFFlow.flow_response` | 一次交换中，任一方交付的数据是对方同一条消息的正文开头 | 一次交换 `Trip` |
+| `HFIncr.feed_once`、`HFIncr.client_feed_once` | 逐批判断的参考算法与一次性读取给出同样的结果，剩余字节也相同 | 无：任意切分，任意结束方式 |
+| `HFIncr.serving_once`、`HFIncr.once_serving` | 任意合法的增量服务器与一次性读取互相对应 | 一次性到增量：判断不是等待。增量到一次性：接受时无条件；拒绝 408 时连接已结束且全部输入不含完整请求，必须回答 400 时回答的是 400 或长度上限 |
+| `HFIncr.serving_given`、`HFIncr.serving_used` | 已交付的是正文的开头；消费的恰好是整条消息 | 请求已读出 |
+| `HFIncr.after_head`、`HFIncr.past_resume`、`HFIncr.count_resume` | 已处理的字节可以丢弃，保留的状态足够继续读取 | 足够，不是最小；`after_head` 只分解成功的读取 |
+| `HFIncr.judged_408`、`HFIncr.peer_fault_read`、`HFIncr.fault_abandon_read` | 只有超时可以回答 408；对方关闭、故障与放弃读到的相同，区别在谁停止 | 超时是外部事件 |
+| `HFFlow.sent_in_trip` | 写到一半的最终响应是某个完整响应的开头 | 101 只在请求提出升级时发送；构造的是 `Wrote`，完整的 `Trip` 还要其余前提 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

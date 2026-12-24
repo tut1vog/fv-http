@@ -425,6 +425,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 21. [`iv-vi-b.md`](iv-vi-b.md)：需要“一个请求占用哪些字节、何时算读完、什么不能算放弃”时，先看 IV191 的事件表与 IV199 的四点说明，再看引用清单。对应的文件是 `implementations/lifecycle/NgxLife.v`、`HapLife.v` 与 `LifeHS.v`。
 22. [`iv-vi-c.md`](iv-vi-c.md)：需要“同一连接上第二个请求从哪里开始”时，先看 IV204、IV205 的缺失合同，再看引用清单中每条的前提。对应的文件是 `implementations/lifecycle/NgxReuse.v`、`HapReuse.v` 与 `ConnHS.v`。
 23. [`iv-vi-d1.md`](iv-vi-d1.md)：需要“流水线中的后续请求从缓冲区哪里开始”时，看 IV211 的两种初始状态与 IV220 的剩余合同。对应的文件是 `implementations/lifecycle/NgxEntry.v`。
+24. [`iv-vi-d2.md`](iv-vi-d2.md)：需要“新请求的字段从哪里来”时，先看 IV224 的分配合同与 IV229 的前提表。代码从 `implementations/nginx/model/SpecRequestInit.v` 读起，再读 `implementations/nginx/proofs/ngx_http_create_request-proof/` 的 `ReqMem.v`、`InitRun.v` 与 `CreateRun.v`。
 
 ### HTTP 标准安全性 HS
 
@@ -444,6 +445,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 16. [`hs-iv-c3-c-v1.md`](hs-iv-c3-c-v1.md)：HS-IV-C3-C 报告。第 0 节是四问答复，第 2 节是依赖核对与三次基线重建，**第 3 节是 HF 的 Expect 列表读法的接入与既有结论的复核**，第 4 节是 SD-II 需要 HS 提供什么，第 6 节是依赖登记 HS-D1–HS-D6，第 8 节写明本轮没有做的事。定理从 `theories/HSBridge.v` 的 `ExpectsContinueL`、`expects_continue_list`、`expect_send_ok_l_stronger`、`hs_norm_expect_l_no`、`npi_response_blind` 读起。
 15. [`hs-iv-c3-b-v1.md`](hs-iv-c3-b-v1.md)：HS-IV-C3-B 报告。第 0 节是四问答复，第 1 节是 Expect 的发送方**部分**义务与它没覆盖的三处，第 2 节是符合规范的生命周期与「等待不是要求」，第 5 节是报文内部的四个位置，**第 6 节是那条光标性质，以及它的结论为什么只到 H1 观察**，第 7 节是「更强的状态限制继承安全定理」与五行登记表，第 8 节是异常终止与观察盲区，第 10 节是覆盖表，第 13 节把「域的约束有多少来自协议」分成四层。定理从 `theories/HSObl.v` 的 `ExpectSendOk`、`NoGapConsume`、`no_gap_not_sufficient_h1`、`keep_noskip_safe`、`noskip_strictly_stronger`、`hs_obl_no`、`hs_norm_expect_no` 读起。
 10. [`hs-iv-b-v1.md`](hs-iv-b-v1.md)：HS-IV-B 报告。第 1 节是 `Spec.Req`、`Allowed`、`Exec.spec`、`ReqFwd.be_spec` 的准确关系，第 2 节是 soundness 与 completeness 的量化范围与前提，第 3 节是「关系允许的」与「函数选择的」的逐维对照，第 4 节是以协议关系为准入条件的执行语义，第 5 节是「定义没有预设结论」的三条证据，第 6、7 节是与冻结域的对应与关系域上的安全定理，第 8 节是第二个二值结论、HS-O16 的处理与 HS-IV-C 计划。定理从 `theories/HSRel.v` 的 `RelRfc`、`ProtoRel`、`rel_rfc_iff`、`rel_rfc_unique`、`hs_rel_no` 读起。
+17. [`hs-iv-d-v1.md`](hs-iv-d-v1.md)：HS-IV-D 报告。第 0 节是四问答复，**第 1 节是本轮的九条结果与两点不要读成更强结论的说明**，第 2 节是 HF-III-A 实际交付物的核对（含 Expect 只有 417 一处），第 3 节是 HS-D1 到 HS-D6 的逐条更新，第 4 节是 SD-II 两条引理的适用范围，第 5 节写明本轮没有做的事。定理从 `theories/HSOct.v` 的 `OctetSender`、`hs_octet_no`、`xw_octets`、`octets_not_h1v2`、`octet_one_cut` 读起。
 
 ### 语义对应 SC
 
@@ -467,6 +469,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 8. [`hf-ii-d-v1.md`](hf-ii-d-v1.md)：HF-II-D 报告，第 2 节回答合法性、充分性与可组合性三问。先读 `theories/HFAuth.v` 的 `Group` 与 `Challenges`，再读 `theories/HFAccess.v` 的 `guard`、`Challenged`、`AuthExchange` 与 `Answered`，然后读 `theories/HFRequestFields.v` 的 `RequestContext`，最后读 `theories/HFResponseFields.v` 的 `ResponseContext`。
 9. [`hf-ii-e-v1.md`](hf-ii-e-v1.md)：HF-II-E 报告，第 4 节说明与缓存的交接。先读 `theories/HFAccept.v` 的 `Rated` 与 `AcceptField`，再读 `theories/HFNegotiate.v` 的 `judge` 与 `Negotiates`，然后读 `theories/HFVary.v` 的 `SelectedBy`，最后读 `theories/HFNegotiated.v` 的 `negotiated`、`NegExchange` 与 `negotiated_trip`。
 10. [`hf-iii-a-v1.md`](hf-iii-a-v1.md)：HF-III-A 报告，第 0 节回答六个问题，第 10 节是 HS 的恢复条件。先读 `theories/HFOctets.v` 的 `ReqOctets` 与 `RspOctets`，再读 `theories/HFServerRead.v` 的 `ServerSays` 与 `ServerThen`，然后读 `theories/HFClientRead.v` 的 `ClientSays` 与 `theories/HFAssoc.v` 的 `Answers`，最后读 `theories/HFDuplex.v` 的 `Trip` 与 `Compliant`。
+11. [`hf-iii-b-v1.md`](hf-iii-b-v1.md)：HF-III-B 报告，第 0 节回答五个问题。先读 `theories/HFDecode.v` 的 `Decodes`，再读 `theories/HFGiven.v` 的 `Gives`、`ReqPart` 与 `Course`，然后读 `theories/HFIncr.v` 的 `feed` 与 `Serving`，最后读 `theories/HFSend.v` 与 `theories/HFFlow.v`。
 
 1. [`sd-ii-a-v1.md`](sd-ii-a-v1.md)：SD-II-A 报告。第 0 节回答六个问题，第 2 节是 54 个单元的总表，第 4 节是 SD 1.0 的覆盖、缺口的证据等级与定义层面的覆盖，第 5 节是已有性质，第 6 节是正常行为的自由度，第 7 节是安全要求的维度，第 8 节是观察局限。逐单元的登记在 `evidence/sd-ii/coverage.json`。
 2. [`sd-ii-b-v1.md`](sd-ii-b-v1.md)：SD-II-B 报告。第 1 节是规范依据，第 3 节是 R3 的规约，第 4 节是与 `RequestIntegrity` 的差异，第 5 节是 R7，第 6 节是逐单元适用性。
@@ -476,7 +479,9 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 6. [`sd-ii-f-v1.md`](sd-ii-f-v1.md)：SD-II-F 报告。第 0 节是命题 D 与 E 的回答，第 1 节是事件来源，第 3 节是消费与处理，第 4 节是有效授权。定理从 `theories/SFOrigin.v` 的 `hidden_not_origin`、`cons_origin` 读起，再读 `theories/SFAuth.v` 的 `auth_not_gated`。
 7. [`sd-ii-g-v1.md`](sd-ii-g-v1.md)：SD-II-G 报告（第二轮整改稿）。第 6 节是 SD275 的裁决，第 0 节是结论，第 1 节是 `DecPreserve` 与 `AuthOK`，第 3 节是情形 A/B/C 的对照，第 5 节是 HTTP 见证的可达性。定理从 `theories/SGSem.v` 的 `http_pct_kept`、`pinned_auth_violation`、`live_backed` 读起。
 8. [`sd-ii-h-v1.md`](sd-ii-h-v1.md)：SD-II-H 报告（首轮整改稿）。第 6 节是 SD285 的裁决，第 0 节是结论，第 3 节是已有见证在三种授权关系下的对照表。定理从 `theories/SHAuth.v` 的 `backed_three`、`live_deleg`、`renews_coarser` 读起。
-9. [`sd-ii-i-v1.md`](sd-ii-i-v1.md)：SD-II-I 报告（首轮整改稿）。第 6 节是 SD295 的裁决（R6 候选 v0.1），第 0 节是结论，第 3 节是 R6 各项违反的含义，第 4 节登记可复用引理 `SHAuth.h1_live`。定理从 `theories/SIChk.v` 的 `result_without_checks`、`u0_r6c` 读起。
+9. [`sd-ii-i-v1.md`](sd-ii-i-v1.md)：SD-II-I 报告（闭合稿）。第 6 节是 SD295 的裁决（R6 候选 v0.1），第 0 节是结论，第 3 节是 R6 各项违反的含义，第 4 节登记可复用引理 `SHAuth.h1_live`。定理从 `theories/SIChk.v` 的 `result_without_checks`、`u0_r6c` 读起。
+10. [`sd-ii-j-v1.md`](sd-ii-j-v1.md)：SD-II-J 报告（闭合稿）。第 6 节是 SD305 的裁决与 HS 接入，第 0 节是结论（第 6 条是 `sh1_h1` 的适用域），第 1 节是四项候选版本的选择，第 2 节是对象绑定 `Bind` 与 SD298–SD300 的审查，第 3 节是违反的含义，第 6 节是 HS 接入建议。定理从 `theories/SJJoint.v` 的 `split_binding`、`sh1_e2e`、`h1_bind` 读起。
+11. [`sd-ii-k-v1.md`](sd-ii-k-v1.md)：SD-II-K 报告（首轮整改稿）。开头是长期指导原则与五个问题，第 0 节回答 SD315 的四个问题，第 3 节是按证据等级的覆盖对照，第 5 节是 `DCore` 违反的含义，第 6 节是适用范围与设计建议，第 7 节是逐单元表，第 8 节是裁决。定理从 `theories/SKHist.v` 的 `u2_first_only`、`sh1_split` 读起。
 <!-- END entry guide-paths -->
 
 

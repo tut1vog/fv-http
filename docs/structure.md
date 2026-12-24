@@ -218,6 +218,12 @@
 | `theories/HFAssoc.v` | HF99：响应与请求的关联 `Answers`、`owner_spec`，无主的数据 `Unowned` |
 | `theories/HFDuplex.v` | HF96、HF100：双向单次交换 `Trip`，响应的任意严格写法 `Wrote`，响应来源 `trip_source`，连接复用 `trip_reuse`、`trip_must_close`，存在性 `trip_exists`、`trip_full`、`trip_completes`，合规交换 `Compliant` 与 `direct_compliant` |
 | `theories/HFDuplexEx.v` | HF91–HF100、HF-R1：具体字节上的回归用例 |
+| `theories/HFDecode.v` | HF101、HF102：部分到达的 chunked 正文 `Decodes`、`decoded`，分块写出的 `Chunks`（[`hf-iii-b-v1.md`](hf-iii-b-v1.md)） |
+| `theories/HFGiven.v` | HF103–HF106：部分到达的请求与响应 `ReqPart`、`RspPart`，分批到达与分批交付 `Course` |
+| `theories/HFSend.v` | HF107、HF108：分批发送 `ReqSent`、`RspSent`，结束 `Ends`，提前停止，分帧方式的规则 `ReqFraming`、`RspFraming` |
+| `theories/HFFlow.v` | HF109、HF110：已写出与已交付的关系，在双向交换 `Trip` 中的结论 `flow_request`、`flow_response` |
+| `theories/HFIncr.v` | HF101、HF109、HF110：分批读取 `feed`、`Serving`，与一次性读取的等价 `feed_once`、`client_feed_once`、`serving_once`，需要保留的状态 `after_head`、`past_resume` |
+| `theories/HFFlowEx.v` | HF101–HF110：具体字节上的回归用例 |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |
 | `theories/NgxCacheUse.v` | nginx 1.31.10 何时用存下的响应：键、Vary 变体（`ngx_http_file_cache_vary`）、`valid_sec`、`proxy_cache_revalidate` 的验证请求；`ngx_use_sound`：nginx 提供的，`Cache.reuse` 也提供；偏差：Vary 里逗号后的制表符藏住后一个名字（`ngx_vary_dev_tab`）、`Vary: a, *` 照存照用、空字段与缺字段相配、请求的 no-cache 与 only-if-cached、超过 128 字节的 ETag 验证时不发送（`ngx_reval_dev_long_etag`） |
@@ -535,6 +541,8 @@
 | `theories/SGSem.v` | SD-II-G：检查输入保持 `DecPreserve` 与基于最终处理对象的授权保证 `AuthOK`；`R3sem` 违反而 `DecPreserve` 成立、`DecPreserve` 违反而 `AuthOK` 成立的见证，固定身份守卫（`Pinned`）下的条件性结论，`R3dec_live` 与 `SFAuth.AuthSafe` 的关系；见 `docs/sd-ii-g-v1.md` |
 | `theories/SHAuth.v` | SD-II-H：哪个组件的授权使最终处理合法；独立、累积、委托授权（`AuthInd`、`AuthCum`、`AuthDel`），`backed_nontrivial` 的重新评价，`p_renews` 与逐对委托，旧决定失效即违规的条件，联合运行上 `AuthSafe` 推出累积授权；见 `docs/sd-ii-h-v1.md` |
 | `theories/SIChk.v` | SD-II-I：检查义务 `CheckDuty` 与授权结果的分离，`AuthChk2`，来源良构 `SrcWF`，R6 候选 `R6c` 及联合运行 `u0` 上的正常对照；见 `docs/sd-ii-i-v1.md` |
+| `theories/SJJoint.v` | SD-II-J：HTTP/1.1 联合候选 `SH1`（`R1o`、`R3s`、`R6c`、`R7j` 与对象绑定 `Bind`），四项成立而对象不一致的见证，联合运行上的绑定与 `u0` 上的成立性；见 `docs/sd-ii-j-v1.md` |
+| `theories/SKHist.v` | SD-II-K：历史对照用的联合运行 `u2`（流水线、只检查首个请求、普通漏检），分类器 `PosDep`，Desync 核心候选 `DCore` 与 `sh1_split`、`core_h1`；见 `docs/sd-ii-k-v1.md` |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
 | `theories/SDCore.v` | 任意有限链上的走私 `ChainSmuggling` 与 `ChainBoundary`、与 K3 和组合定理的关系、链级完整性加生命周期 `ChainIntegrityFull` 及两者互不蕴含的反例；见 `docs/smuggling-core-v1.md` |
@@ -761,7 +769,10 @@
 | `docs/iv-vi-b.md` | IV-VI-B 报告：请求处理与连接生命周期，事件审计、字节归属、MI-4 的表达范围、与 `SFDiscard` 的条件性对应、见证与引用清单 |
 | `docs/iv-vi-c.md` | IV-VI-C 报告：同一连接上的两个请求，复用条件与缺失的合同、内容与来源的条件性定理、见证与引用清单 |
 | `docs/iv-vi-d1.md` | IV-VI-D1 报告：nginx 后续请求的入口，非零缓冲区偏移的精化、字段审计、剩余合同与成本 |
-| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV220：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`LifeHS`、`ConnHS` 映射到 HS 与 `SFDiscard`，`LifeWit`、`ConnWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
+| `docs/iv-vi-d2.md` | IV-VI-D2 报告：nginx 请求初始化的 C 证明，分配合同、字段的赋值路径、接回 `ReuseIn`、IV-O204-1 的剩余部分 |
+| `implementations/nginx/model/SpecRequestInit.v`、`implementations/nginx/proofs/ngx_http_create_request-proof/`、`implementations/nginx/clight/ngx_http_create_request-proof/` | IV221–IV227：新请求的初始字段、`ngx_http_create_request` 的 Clight 证明与见证、源码切取脚本。`RunTo.v`（执行到返回的规则）、`ReqMem.v`（区域与分配合同）、`ClightExec.v`（可靠的 Clight 解释器）可用于其他函数 |
+| `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228：由新请求的记录得到请求行循环的不变式 |
+| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV229：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`LifeHS`、`ConnHS` 映射到 HS 与 `SFDiscard`，`LifeWit`、`ConnWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |

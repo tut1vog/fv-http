@@ -4,7 +4,7 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 
 定义以协议关系为核心，读取算法只用来证明关系可以实现。已有的 `Spec`、`Response`、`Exec`、`H1Ser`、`RSer` 与 `Server` 都直接复用，没有改动，也没有建立第二套消息语义。
 
-新增七个 Rocq 文件，共 188 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientRead HFConditional HFContext HFDuplex HFDuplexEx HFExact HFExchange HFField HFGenerate HFLookup HFMedia HFMessage HFMethod HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 1716 -->共 1716 条，全部不含公理。
+新增七个 Rocq 文件，共 188 条结论。HF 全部文件（本阶段结束时）共 1716 条，全部不含公理。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |

@@ -53,6 +53,7 @@
 | M21 | `ngx_http_process_host` | `Verif_process_host.body_…` | `IVNgxHost.handler_refines` | **off（IV-II-B3）**：经 `HostLink` 进入连接级证据 |
 | M22 | `ngx_http_process_user_agent` | `Verif_ua.body_…` | `IVNgxHand.other_same` | **off（IV-II-B4）**：经 `PrhLink` 进入连接级证据 |
 | M23 | `ngx_http_process_proxy_connection` | `Verif_proxy.body_…` | `IVNgxHand.other_same` | **off（IV-II-B4）**：经 `PrhLink` 进入连接级证据 |
+| M24 | `ngx_http_create_request`、`ngx_http_alloc_request`（新请求的字段） | `CreateRun.init_model`（Clight 小步语义上的证明，不是 VST 合同） | 无；`NgxInit.init_fresh` 在 `implementations/lifecycle/` 中 | **manual（IV-VI-D2）**：按记录 `SpecRequestInit.new_request` 对接调用者语义的初始字段，不在主定理的证明项中 |
 
 ## IC03：调用方组合与实际控制流
 
@@ -410,7 +411,7 @@ CPJ09 的 `callers_run_c_req` 把三段调用方运行各自从自己的起点�
 | --- | --- | --- |
 | 两个单元 shim 之间的字段对应 | M | 请求行出口 `Sh` 的 `q_pos`、`q_last`、`cts`、`p_state` 与头部单元 `S0` 的 `b_pos`、`b_bs`、`r->state` 指同一块 C 内存；头部出口的 `header_in` 与过滤器的输入缓冲（`process_request`、`read_client_request_body` 没有合同）。两边端点都是 V，但两个单元的 `ngx_http_request_t` shim 字段顺序不同（CL02），不是字段改名：连接需要统一布局后的证明，见 CL 节 |
 | 头部入口除状态与缓冲区以外的前提 | M | `sinv` 其余部分、`stale_ok`、`free_ok`、`hinv`、`cf_ok`：`create_request` 建立，未从其合同推出（CL） |
-| `line_inv_init` 的字段条件 | M | 由 `create_request`/`wait_request_handler` 建立，这两个函数没有合同（CL） |
+| `line_inv_init` 的字段条件 | M → V（请求结构体的解析器字段）、M（其余） | IV-VI-D2：`ngx_http_create_request` 返回的请求，解析器字段都是初值（M24，`CreateRun.create_request_init`），`Verif_process_line_new.line_inv_new` 由此推出 `line_inv`；两个单元在 `SpecRequestInit.new_request` 上按记录对接。缓冲区、连接与事件的条件由 `wait_request_handler` 建立，仍没有合同（CL），见 [`iv-vi-d2.md`](iv-vi-d2.md) |
 | 缓冲区之间与调用之间的读取 | M | `BCont`：`do_read`/`recv` 只往缓冲区末尾追加或换新缓冲区（T10） |
 | 请求体第一次调用 | M | chunked 的 `q = CStart`、`size = 0`，定长的 `rb->rest = content_length_n`（`read_client_request_body` 的初始化，CL） |
 | 流水线中的后续请求 | M | `p0 > 0` 时 `line_inv` 成立，但没有接到 `c_req` 在偏移 0 上的判定（需要整体移位）。IV-VI-D1 在调用者语义 `CStep` 上证明了这个移位（`NgxEntry.entry_refines`），见 [`iv-vi-d1.md`](iv-vi-d1.md)；到达该状态仍是 M |
