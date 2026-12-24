@@ -68,10 +68,9 @@
   "out": {
    "RESPONSE": "响应方向、响应与请求的对应、缓存",
    "MULTI_CLIENT": "多个客户端共享后端连接、后果归属到其他用户",
-   "GENERAL_FORM": "对任意攻击者输入的一般形式（可以在范围内陈述，但不在固定实例的责任内）",
    "DEPLOYMENT": "真实部署与实现"
   },
-  "in_note": "GENERAL_FORM 在范围内可表达，只是当前没有证明；其他三类在 TD 当前的执行语义之外"
+  "in_note": "范围只由这条规则与部分的陈述对象决定，不看推导结果（F15）。范围内的部分可以已解释、部分解释，或没有覆盖；后两种要登记理由（scope 的 reasons）。对任意输入的一般形式仍是请求方向的陈述，因此在范围内"
  },
  "scope": [
   {
@@ -99,6 +98,9 @@
     "P2": "IN",
     "P3": "IN",
     "P4": "RESPONSE"
+   },
+   "reasons": {
+    "P3": "推导只是前提的重述（RESTATEMENT）：两跳读同一段字节，偏差由假设 FA3-1a 给出"
    }
   },
   {
@@ -106,10 +108,18 @@
    "parts": {
     "P1": "IN",
     "P2": "IN",
-    "P3": "GENERAL_FORM"
+    "P3": "IN"
+   },
+   "reasons": {
+    "P3": "一般形式在请求方向内，当前只有固定写出上的证明（TSL2B.l24_shape 是单元素写出集合上的结论）"
    }
   }
  ],
+ "explanation": {
+  "EXPLAINED": "FORMALIZED 或 DERIVED",
+  "PARTIAL": "RESTATEMENT",
+  "UNCOVERED": "UNCOVERED"
+ },
  "writers": [
   {
    "id": "WR-1",
@@ -292,9 +302,46 @@
    "id": "IR-7",
    "element": "TIMING",
    "text": "看到推导结果之后，只能在登记过的参数族内改变取值（例如对任意偏差 d 量化，或登记过的对照）；其他改变是模型修改",
-   "evidence": "adjustments"
+   "evidence": "adjustments",
+   "phases": {
+    "MODEL_DEFINITION": {
+     "DEVELOPMENT": "ALLOWED_REGISTERED",
+     "FROZEN": "FORBIDDEN"
+    },
+    "DEFAULT_RULE": {
+     "DEVELOPMENT": "ALLOWED_REGISTERED",
+     "FROZEN": "FORBIDDEN"
+    },
+    "PREREGISTERED_INSTANCE": {
+     "DEVELOPMENT": "ALLOWED",
+     "FROZEN": "ALLOWED"
+    },
+    "POST_RESULT_RECHOICE": {
+     "DEVELOPMENT": "ALLOWED_REGISTERED",
+     "FROZEN": "NOT_COUNTED"
+    },
+    "PREREGISTERED_CONTRAST": {
+     "DEVELOPMENT": "ALLOWED",
+     "FROZEN": "ALLOWED"
+    }
+   }
   }
  ],
+ "phase": "DEVELOPMENT",
+ "phase_note": "F17：IR-7 分开发阶段与冻结评价阶段。本文件的四项登记属于开发集，不追溯降级；冻结评价阶段的规则见 TD-L2-II-D 的 permissions",
+ "phase_actions": {
+  "MODEL_DEFINITION": "修改模型定义",
+  "DEFAULT_RULE": "修改默认规则",
+  "PREREGISTERED_INSTANCE": "按预登记规则实例化",
+  "POST_RESULT_RECHOICE": "看到目标结果后重新选择参数",
+  "PREREGISTERED_CONTRAST": "预登记的完整对照"
+ },
+ "phase_values": {
+  "ALLOWED": "允许",
+  "ALLOWED_REGISTERED": "允许，须登记",
+  "FORBIDDEN": "禁止",
+  "NOT_COUNTED": "可以做，但不计入独立泛化"
+ },
  "adjustment_classes": {
   "PARAMETER": "在已有定义内取值（偏差、cap、Profile、载荷、限值）",
   "MODEL_CHANGE": "新增或修改组件定义（新的写方、偏差家族、手写写出）",
@@ -407,8 +454,8 @@
     },
     "IR-2": {
      "value": "PASS",
-     "decided": "FACT",
-     "note": "FA-1b，结果反推，登记为假设"
+     "decided": "HYPOTHESIS",
+     "note": "FA-1b，结果反推，登记为假设（HYPOTHESIS）"
     },
     "IR-3": {
      "value": "PASS",
@@ -422,8 +469,8 @@
     },
     "IR-5": {
      "value": "PASS",
-     "decided": "FACT",
-     "note": "WRITER_GROUNDED"
+     "decided": "DERIVED",
+     "note": "WRITER_GROUNDED，由 Pair.ngx_fwd 的写出推出"
     },
     "IR-6": {
      "value": "PASS",
@@ -487,8 +534,8 @@
     },
     "IR-2": {
      "value": "PASS",
-     "decided": "FACT",
-     "note": "FA3-1a，登记为假设"
+     "decided": "HYPOTHESIS",
+     "note": "FA3-1a，登记为假设（HYPOTHESIS）"
     },
     "IR-3": {
      "value": "PASS",
@@ -542,8 +589,8 @@
     },
     "IR-5": {
      "value": "PASS",
-     "decided": "FACT",
-     "note": "WRITER_GROUNDED，只在单元素写出集合上"
+     "decided": "DERIVED",
+     "note": "WRITER_GROUNDED，由手写写出推出，只在单元素写出集合上"
     },
     "IR-6": {
      "value": "PASS",
@@ -560,19 +607,21 @@
  ],
  "retrospective_note": "规则可以一致地用在四项上：没有一项需要为规则修改登记。不一致集中在写方（IR-1：一项 FAIL、两项 PARTIAL）与 Profile 的选择（IR-3：一项 PARTIAL）。三项 MODEL_CHANGE 都早于 TD-L2，冻结时它们要么进入冻结的定义，要么被一个共同写方取代",
  "decided_by": {
-  "FACT": "由事实、已有定理或写方的写出确定",
+  "FACT": "由直接的事实依据确定（来源直接陈述了这一点）",
+  "HYPOTHESIS": "由来源中的推断性机制假设确定：可以重复，但不独立于证据",
+  "DERIVED": "由已有定理或写方模型的写出推出",
   "DEFAULT": "取规则的默认值",
   "RESEARCHER": "由研究者选择",
   "CONSTRAINT": "规则是约束，不是选择点",
   "NA": "不适用"
  },
- "freedom_note": "choices 是 IR-1–IR-6 中适用的选择点（IR-7 是约束）；by_fact、by_default、by_researcher 按 retrospective 的 decided 计；assumptions 是该报告的 AS 条数。这是计数，不是新的复杂度框架",
+ "freedom_note": "choices 是 IR-1–IR-6 中适用的选择点（IR-7 是约束）；by_* 按 retrospective 的 decided 计；repeatable 是不由研究者决定的选择点（choices − by_researcher）；independent 是可以重复且不依赖来源推断的选择点（by_fact + by_derived + by_default），由假设确定的参数可以重复，但不计入 independent（F14）；assumptions 是该报告的 AS 条数。这是计数，不是新的复杂度框架",
  "evaluation": [
   {
    "id": "EVC-1",
    "aspect": "FREEDOM",
    "value": "HIGH",
-   "text": "四项合计 20 个选择点：10 个由研究者决定，4 个由事实或写方得到，6 个取规则默认"
+   "text": "四项合计 20 个选择点：10 个由研究者决定，0 个由直接事实确定，2 个由来源的机制假设确定，2 个由定理或写方模型推出，6 个取规则默认；可以重复的 10 个，其中独立于来源推断的 8 个"
   },
   {
    "id": "EVC-2",
@@ -593,6 +642,7 @@
   "criteria": [
    {
     "id": "FZ-1",
+    "role": "REQUIRED",
     "text": "观察层有共同的定理形式",
     "status": "MET",
     "refs": [
@@ -604,6 +654,7 @@
    },
    {
     "id": "FZ-2",
+    "role": "ADVISORY",
     "text": "从观察到 SD 的一步有共同的结论",
     "status": "PARTIAL",
     "refs": [
@@ -613,6 +664,7 @@
    },
    {
     "id": "FZ-3",
+    "role": "REQUIRED",
     "text": "写方有共享的抽象",
     "status": "PARTIAL",
     "refs": [
@@ -622,6 +674,7 @@
    },
    {
     "id": "FZ-4",
+    "role": "REQUIRED",
     "text": "从历史材料实例化 Profile 的规则已写出并一致",
     "status": "PARTIAL",
     "refs": [],
@@ -629,16 +682,22 @@
    },
    {
     "id": "FZ-5",
+    "role": "REQUIRED",
     "text": "解释责任的边界已明确（请求方向）",
     "status": "MET",
     "refs": [],
     "note": "boundary 与 scope；检查器核对每一部分"
    }
   ],
+  "roles": {
+   "REQUIRED": "未满足时阻塞冻结",
+   "ADVISORY": "建议满足，未满足不阻塞"
+  },
   "blocking": [
    "FZ-3",
    "FZ-4"
   ],
+  "blocking_rule": "blocking 等于角色为 REQUIRED 且状态不是 MET 的条件，按编号排列；answer 为 YES 当且仅当 blocking 为空（F16）",
   "why": "实例化规则已写出，但写方仍由研究者选择：冻结后另一位研究者用同一规则可能选出不同的写方与载荷，泛化评价测到的会是研究者的选择，不是理论",
   "next": "冻结之前需要：写方选择规则能由事实确定（一份写方目录，每个写方写明适用的组件与配置），以及 H2Stream 的输出接到 qwrite（交给 SC，HO-5）"
  },
@@ -687,33 +746,49 @@
   {
    "claim": "L2-1",
    "choices": 6,
-   "by_fact": 2,
+   "by_fact": 0,
+   "by_hypothesis": 1,
+   "by_derived": 1,
    "by_default": 2,
    "by_researcher": 2,
+   "repeatable": 4,
+   "independent": 3,
    "assumptions": 5
   },
   {
    "claim": "L2-2",
    "choices": 5,
    "by_fact": 0,
+   "by_hypothesis": 0,
+   "by_derived": 0,
    "by_default": 1,
    "by_researcher": 4,
+   "repeatable": 1,
+   "independent": 1,
    "assumptions": 4
   },
   {
    "claim": "L2-3",
    "choices": 5,
-   "by_fact": 1,
+   "by_fact": 0,
+   "by_hypothesis": 1,
+   "by_derived": 0,
    "by_default": 2,
    "by_researcher": 2,
+   "repeatable": 3,
+   "independent": 2,
    "assumptions": 4
   },
   {
    "claim": "L2-4",
    "choices": 4,
-   "by_fact": 1,
+   "by_fact": 0,
+   "by_hypothesis": 0,
+   "by_derived": 1,
    "by_default": 1,
    "by_researcher": 2,
+   "repeatable": 2,
+   "independent": 2,
    "assumptions": 5
   }
  ]
