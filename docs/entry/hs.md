@@ -59,6 +59,10 @@
 
 - **HTTP 标准安全性 HS-IV-D（HS156–HS164）。** HS 在等待协议线与安全定义成熟期间**有限恢复**，范围只做**单次交换**。做的是一件事：协议线（HF-III-A）描述一次客户端写入的方式不是写方记录加序列化函数，而是「这串字节对严格读方拼出一条请求」（`u` 非空，且在每条流 `u ++ z` 上严格读方取走请求 `q`、剩下恰好 `z`）；本轮把这种刻画当作 HS 的**发送方类** `HSOct.OctetSender`，并在它上面证明 HS 的目标性质（`HSOct.hs_octet_no`，非空见证 `HSOct.hs_octet_nonvacuous`）。自定界条件不需要新的载体论证，直接来自解析唯一性（`Ambiguity.req_unique` 经 `HSSend.selfdelim_of_req`）。**发送侧的对应建立了**：HS 的严格写方类（OWS 层 `HSSend.xw_ok`）的每个写，其字节都拼出它自己的请求（`HSOct.xw_octets`），而且这个类是前缀自由的（`HSOct.octet_one_cut`，与 HF 的 `req_one_cut` 是同一件事在两边的说法）。反方向**没有**：从一次严格读回反推 HS 的结构化发送方描述需要语法反演，HS 没有。与规范发送方域的比较有一个方向不需要反演，本轮直接给出：`u10` 在新类里而不在 `HSSpec.SpecSends` 里（`HSOct.octets_not_spec_sends`，用 `HSSpec.spec_sends_covered` 加 `octets_not_h1v2`），反向仍 OPEN。量化范围要说准：`OctetSender` 是关于**一次**请求写入的条件，而 `GCompliant` 要的是 `Forall`，所以目标定理覆盖这类写入组成的任意有限列表（见证用两条报文），没有覆盖的是连接那一层——多次交换的应答、持久连接生命周期与响应归属。另外证明新类与 H1-v2 **不可比**：`xw_ext` 是 H1-v2 的写但严格读方 501 拒绝它（`HSOct.h1v2_not_octets`），`GET / HTTP/1.0` 拼得出请求却不是任何 H1-v2 写的字节（`HSOct.octets_not_h1v2`），所以两个域各自需要自己的 NO 定理，而两条都已经有了。执行模型仍是 HS 自己的 `HSMain.gexec`，接收方条件仍是 `HSDomain.ReaderCompliant`，HF 的 `Trip`、`Answers`、`Compliant` 没有进入任何证明。#649 合入 main 后本文件直接导入 `HFOctets`：发送方类用协议线自己的 `ReqOctets` 写成，`HSOct.sends_octets_req_octets` 给出两种写法的等价，不留两份会各自漂移的定义。见 [`hs-iv-d-v1.md`](hs-iv-d-v1.md)。
 
+<!-- entry results-main 1257 -->
+
+- **HTTP 标准安全性 HS-IV-E（HS165–HS170）。** 上一轮借的是协议线**描述**一次客户端写入的方式，本轮把协议线的**执行关系**放进安全定理的前提：`HFDuplex.Trip`（一次交换：客户端的字节、服务端的读与写、客户端的读）与 `HFServerRead.ServerSays`（服务端可以从一条流里取走什么）。**发送方**：一次 `Trip` 里客户端发出的字节正好是上一轮那个字节类（`HSTrip.trip_sent_iff`——一个方向是 `Trip` 自己的 `t_sent` 字段，另一个方向是 `HFDuplex.trip_full` 为任意严格请求字节造出一次完整交换，所以接过来没有损失）。**接收方**：形式化服务端取走的每条请求都是 HS 接收方条件允许的一次接受（`HSTrip.server_says_allowed`，经 `HFServerRead.server_reads`、`Catalogue.every_profile_rfc` 与 `Ambiguity.allowed_accept_iff`），因而每个答复都有一次 `ServerSays` 读作后盾的接收方满足 `HSDomain.ReaderCompliant`（`HSTrip.server_backed_compliant`）；反方向没有证。**单次交换的边界**：服务端拿到整条请求并取走它时，消费掉的字节数恰好等于客户端发出的字节数（`HSTrip.trip_cut_exact`，来自 `HFDuplex.trip_request`），由此造出的 SD 1.0 载体满足 `HopSI` 与 `Exclusive`、没有链式走私（`HSTrip.trip_boundary`）；只拿到一部分的服务端取不走任何请求（`HSTrip.trip_no_read`）。**合起来**：前提里只出现协议线关系的 NO 定理（`HSTrip.hs_hf_no`，非空见证 `HSTrip.hs_hf_nonvacuous`，接收方用 RFC 读方 `be_spec lenient_req`，由 `HSTrip.spec_server_backed` 支撑）。仍然属于 HS 自己的是**组合方式**：`Trip` 只管一次交换，而「若干条写入排成列表」「接收方是一个函数」「观察由 `gobs` 给出」都还是 `HSMain.gexec` 的，所以这条定理不是「形式化 HTTP 的任意执行都没有走私」。见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
+
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
 
@@ -117,6 +121,10 @@
 <!-- entry results-proved 1416 -->
 
 - HS156–HS164（HS-IV-D）：以「字节拼出一条请求」刻画的发送方类上的 NO 定理与非空见证；HS 严格写方类落在该类之内的发送侧对应；该类的前缀自由性；该类与 H1-v2 两个方向的不可比见证；NO 背后两条载体性质的单独陈述；HS 的写法与协议线 `HFOctets.ReqOctets` 的等价；字节类不包含在规范发送方域里的推论。
+
+<!-- entry results-proved 1417 -->
+
+- HS165–HS170（HS-IV-E）：`Trip` 的客户端字节与字节发送方类的等价；形式化服务端的读是 HS 接收方条件允许的接受；单次交换里服务端消费的字节数恰为客户端发出的字节数及其载体边界性质；只拿到部分报文时取不走请求；前提只含协议线执行关系的 NO 定理与两条报文的非空见证。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -177,6 +185,10 @@
 
 | HTTP 标准安全性 HS-IV-D（HS156–HS164） | 单次交换范围内的有限恢复：把协议线刻画一次客户端写入的方式接成 HS 的发送方类并证明其上的 NO、HS 严格写方类的发送侧对应与前缀自由性、与 H1-v2 的两向不可比见证、按 #649 实际交付物更新 HS-D1–HS-D6。后续：等 HF-III-C 以后的连接生命周期语义与 HF-III-E 的 Expect 时序，再把接收侧与多次交换接上 | `theories/HSOct.v`（17 条）、[`hs-iv-d-v1.md`](hs-iv-d-v1.md) |
 
+<!-- entry roadmap-done 2057 -->
+
+| HTTP 标准安全性 HS-IV-E（HS165–HS170） | 把协议线的执行关系放进安全定理的前提：`Trip` 的客户端字节与字节发送方类等价、`ServerSays` 的读落在 HS 接收方条件内、单次交换的消费边界与载体性质、前提只含协议线关系的 NO 定理与非空见证。后续：等 HF-III-C 的连接语义，把若干次交换组成一条连接的执行并证明组合后的边界 | `theories/HSTrip.v`（15 条）、[`hs-iv-e-v1.md`](hs-iv-e-v1.md) |
+
 <!-- entry limitations-scope 3430 -->
 - **HTTP 标准安全性（HS-I 到 HS-IV-C1）**：NO 在 H1-v2、H1-v3、H1-v4 这三个报文流域与 H1-v5、H1-v6、H1-v7、H1-v8 这四个动态执行域上成立，并且在**不含任何安全条件**的冻结协议执行域 `HSProto.ProtoExec`（发送方规范、接收方属于形式化 RFC 接收方族、H1-v8 执行语义）上也成立（`HSProto.hs_proto_no`）。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）。报文流域的接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`，链级安全性由它充分地推出），`Spec.Profile` 描述的接收方族里每个成员都满足它（`HSRecv.be_spec_frames`，`ws_colon` 为假）。执行域把写入切碎、读写交错、增量处理、交付延迟、中止与连接关闭纳入模型：H1-v5 用的是分帧义务加 `HSExec.PrefixStable`（后者不是前者的推论，`HSExec.xreader_needs_prefix_stable`，必要性未证）；H1-v6 把它换成以完整报文消费为内容的一条义务——在一条由完整请求组成的流的任何已到达前缀上，每次提交所消费的字节恰好构成一条完整规范请求并保留其后的剩余字节（`HSLife.CommitsComplete`）——接收方可以带任意内部状态、可以非确定，H1-v5 连同观察嵌入其中（`HSLife.x_in_h1v6`）；H1-v7 再把这条义务拆成归属义务 (A)（`HSConn.ClaimsComplete`）与消费义务 (B)（`HSConn.ConsumesClaimOn`，全局形式 `HSConn.ConsumesClaim` 是其特例），两条合起来推出 H1-v6 的义务（`HSConn.claims_commits_complete_on`），(A) 单独不足以建立安全性（`HSConn.claim_without_consume_violates`），并且把发送与交付区分开（结论不依赖交付时机，限可靠、有序、前缀交付模型）；H1-v8 再把物理读取与逻辑消费分开，接收方可以任意预读并缓存多条请求（`HSCons.c_ord`、`HSCons.c_ahead_safe`），而且 (A) 与 (B) 在这里是定理而不是假设——接收方一侧的条件只剩 HS-II 的分帧义务 `BoundaryOn` 与 HS-III-A 的 `RestStable`（H1-v8 的接收方是函数式分帧器，因此并不包含 H1-v6、H1-v7 的关系型接收方）（`HSCons.framing_gives_obligations`、`HSCons.hs_h1v8_no`），形式化接收方族满足它们（`HSCons.be_spec_h1v8`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、归属义务与 RFC 9110 §6.1 的对应（HS-O10a，在 H1-v8 里已归并到分帧义务的条款审计）、消费义务的规范依据（HS-O10b、HS-O10c，在 H1-v8 里不再需要，因为逻辑消费由分帧判定给出）、真实接收方的逻辑消费确实由它自己的分帧判定决定（HS-O15，可在实现侧审计）、模型的逻辑消费位置对应实现的逻辑消费而不是它的读指针（HS-O14，预读无害已证）、容错开关的 RFC 许可（HS-O13，未逐条审计）、模型的提交点对应真实接收方把请求交给应用层的点（HS-O5c 余项）、π 的约定忠实（非平凡性已闭合 HS-O5a，写方观察时机仍开放 HS-O5b，中间状态判定有两侧见证 HS-O5d）。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；执行模型是一跳一条连接、单发送方、报文序列事先固定，不含响应方向与响应内容、Expect、提前响应、中途停止后复用、协议升级与重开，也不含关闭与写入的竞争（HS-O12 余项）；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。原始命题（形式化协议允许的**全部**执行都无走私）仍未回答。就冻结域而言所缺的是覆盖义务——接收方族的覆盖性（HS-O9）、解析函数族与规范关系的关系（HS-O16）、分帧驱动消费语义的覆盖性（HS-O15）、响应方向与生命周期（HS-O3、HS-O12 余项）——而不是安全条件；但把域按这张清单扩大之后是否仍然不需要附加安全条件，本身没有证明（HS-III-A 已经出现过一次「报文流域够用、动态执行域不够用」）。冻结域的定义及其依赖锁在 HS-Proto v1.0 清单里（`scripts/hs-freeze.py --check`）。HS-IV-B 把准入条件从解析函数族换成形式化协议关系本身（`HSRel.ProtoRel`：接收方每次提交都是 `Spec.Req` 允许的一次解析，可以不确定、可以每次换 profile），NO 在这个关系域上同样成立且同样没有附加安全条件（`HSRel.hs_rel_no`）；关系与解析函数在观察读到的数据上逐点等价（`HSRel.rel_of_iff`、`HSRel.rel_rfc_iff`），边界由关系自己定死（`HSRel.rel_rfc_unique`），所以这一步换掉的是「协议定义 vs 解析算法」这条界线（HS-O16 关闭，残余 HS-O16a：字段值 SP 条数与 close 标志），不是域的大小——在分帧维度上关系域与冻结域一样大。HS-IV-C1 再把响应加进执行模型（临时响应、最终响应事件及其顺序约束，接收方准入不变），NO 在这个生命周期域上同样成立且同样没有附加安全条件（`HSResp.hs_resp_no`）；但这些事件不改变请求方向的状态，两个域的观察集合相同（`HSResp.life_rel_same_obs`），所以本轮证明的是响应扩展的保守性：在保持原有请求执行语义的条件下，加入当前定义的响应事件无需额外安全假设。RFC 9112 §9.3 的两支各自可用（`HSResp.l_committed_consumed` 已提交请求的消费完整性，与响应无关；`HSResp.l_close_available` 关闭动作可用），义务本身不是定理（HS-O18）；`HSResp.l_final_before_commit`、`HSResp.l_final_after_read` 说明模型允许最终响应先于提交，但 RFC 9110 §10.1.1 的前置条件（方法、目标与完整头部已收到）无法表述（HS-O17）。HS-IV-C2 再加进抽象头部阶段标记与「答复之后放弃未消费字节」这个动作，**结论在这两个域上不同**：带那条提交侧守卫（放弃过字节之后不得再提交）时 NO 且准入条件与 HS-IV-B 相同（`HSKeep.hs_keep_no`、`HSKeep.hs_keep_nonvacuous`），去掉守卫时 **YES**——存在可达状态，接收方的每次提交都是协议关系允许的解析，但在 H1 观察下读方的一条请求被记成横跨写方两条报文（`HSKeep.hs_keep_yes`、`HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`），而同一状态在守卫之下不可达（`HSKeep.ks_bad_not_strict`、`HSKeep.hs_keep_guard_separation`）。HS-IV-C2-R 对这个否定结果做了独立审计，结论是必须写明的三条限定：(1) 守卫与 RFC 9112 §9.3 的**对应没有建立**——见证放弃的是第一条请求的头部而不是正文（那条请求按 §6.3 第七条内容长度为零，`HSObs.msg_get_content_empty`），HS-O18 重新打开，普遍必要性（任何安全域都满足守卫）未陈述也未证明；(2) SD 1.0 的 H1 实例用「上一条提交的终点」重建读方锚点，这条约定在能放弃字节的域里**不忠实**，忠实的充分条件是每次提交都从上一条终点开始（`HSObs.Contiguous`、`HSObs.opi_kpi_of_contiguous`），严格域满足它（`HSObs.o_contiguous_strict`），放宽域的那个见证不满足，而且在执行自身的足迹下该见证满足 `HopSI` 与 `Exclusive`（`HSObs.keep_yes_observation_artifact`）——因此否定侧登记为 `MODEL_OBSERVATION_VIOLATION`，当前已证明的是模型与观察的对应问题，不是协议层的走私状态，也不足以支持「分帧规则不足以保证无走私」这种说法；(3) 正面结论不受影响，换成忠实观察后重证一遍（`HSObs.opi_boundary_strict`、`HSObs.hs_keep_no_faithful`），HS-I 到 HS-IV-C1 的全部结果都落在「每次提交从上一条终点开始」这个条件之内。头部标记只要求缓冲区里有一个未消费的字节，一个字节就能落下（`HSObs.k_head_one_byte`），所以 HS-O17 拆为 HS-O17a（已证）／HS-O17b（方法与目标已确定，未证）／HS-O17c（完整头部已收到，OPEN）。仍然没有的：响应内容与状态码、由响应内容驱动的请求处理、Expect 与 100-continue 自身的语义（HS-O19，`ExpectWait` 只是等待条件且 `hs_keep_no_expect` 的证明没有用到它）、关闭与写入竞争、CONNECT 与升级（HS-IV-C3）、真实接收方「放弃未消费字节」是否就是 `KS_abandon`（HS-O20），以及放宽域里是否存在在忠实观察下也不安全的执行（HS-O21）；响应方向本身不在 SD 观察里，响应走私需要另外立题。见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md) 第 8、9.1、11、12 节、[`hs-iv-b-v1.md`](hs-iv-b-v1.md) 第 3、8 节、[`hs-iv-c1-v1.md`](hs-iv-c1-v1.md) 第 4、9 节与 [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md) 第 5、9 节。
 
@@ -195,6 +207,10 @@
 <!-- entry limitations-scope 3434 -->
 
 - **HTTP 标准安全性 HS-IV-D**：本轮只换了**发送方一侧的刻画方式**，执行模型（`HSMain.gexec`）与接收方条件（`HSDomain.ReaderCompliant`）都没有变，所以这**不是**「协议线的客户端都不会走私」。HS-D6 不整体关闭，拆成四条登记：`HSSend.xw_ok ⇒ OctetSender` 已证（D6a）；`OctetSender` 与 `HSSpec.SpecSends` 部分可判定（D6b，`OctetSender ⊄ SpecSends` 已证，反向 OPEN、需要语法反演，HS-O26）；SD-II 的 `ReqFwdDev.qw_ok_ctl` 与 HF 发送方类 OPEN（D6c，`H1Joint.H1Exec` 要的正是 `qw_ok_ctl`）；HF 实际执行里的客户端写入尚未正式接入（D6d，`HFDuplex.Trip` 的 `t_sent` 已经是 `ReqOctets strict`，可直接提取）。HS-D3 核对后仍登记为不可引用：#649 给的是单次交换的结论，HS 需要的是跨多次交换的义务。HS-D5 改为「单次交换具备、未接入」。HS-O29 已关闭：#649 合入 main 后 `theories/HSOct.v` 直接导入 `HFOctets`，`OctetSender` 用 `ReqOctets` 写成，等价由 `HSOct.sends_octets_req_octets` 给出（本轮新增问题编号为 HS-O26–O29，不重用上一轮的 HS-O23–O25）。SD-II 的 `SIChk.hx_wf`、`SHAuth.h1_live` 与已合入的 `SJJoint.sh1_h1` 都以 `H1Joint.H1Exec` 为前提，HS 没有通向那个执行模型的映射（门槛是 `qw_ok_ctl`，即 HS-D6c），本轮只登记不引用。
+
+<!-- entry limitations-scope 3435 -->
+
+- **HTTP 标准安全性 HS-IV-E**：安全定理的前提里第一次出现协议线自己的执行关系（`HFDuplex.Trip`、`HFServerRead.ServerSays`），但**组合方式仍是 HS 的** `HSMain.gexec`：`Trip` 只管一次交换，写入排成列表、接收方作为函数、观察由 `gobs` 给出这三件事都不是协议线的，所以 `HSTrip.hs_hf_no` 不能读成「形式化 HTTP 的任意执行都没有走私」（HS-O30）。`HSTrip.server_says_allowed` 只有一个方向，`ReaderCompliant ⇒ ServerSays` 没有结论（HS-O31）。`HSTrip.trip_boundary` 只刻画一次交换的载体，两次交换之间的边界仍未定义（HS-O32）。HS 的观察仍只看请求方向，`Trip` 的下行字节在任何载体里都还没有位置（HS-O33）。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -228,6 +244,10 @@
 
 | HF 的客户端字节刻画 ⇄ HS 的发送方类（HS-IV-D） | 已证：该刻画上的 NO（`HSOct.hs_octet_no`）、HS 严格写方类落在其中（`HSOct.xw_octets`）、前缀自由（`HSOct.octet_one_cut`）、与 H1-v2 两向不可比（`HSOct.h1v2_not_octets`、`HSOct.octets_not_h1v2`）、不包含在规范发送方域里（`HSOct.octets_not_spec_sends`） | `theories/HSOct.v` | `SpecSends ⊆ OctetSender`（HS-O26，需要语法反演）、接收方条件与 `HFServerRead.ServerSays` 的比较（HS-O27）、从 `HFDuplex.Trip` 提取（HS-D6d） |
 
+<!-- entry architecture-relations 7092 -->
+
+| HF 的单次交换执行关系 ⇄ HS 的安全定理（HS-IV-E） | 已证：`Trip` 的客户端字节与字节发送方类等价（`HSTrip.trip_sent_iff`）、`ServerSays` 的读是 HS 允许的接受（`HSTrip.server_says_allowed`、`HSTrip.server_backed_compliant`）、单次交换的消费边界（`HSTrip.trip_cut_exact`、`HSTrip.trip_boundary`）、前提只含协议线关系的 NO（`HSTrip.hs_hf_no`） | `theories/HSTrip.v` | 多次交换组成连接的执行（HS-O30，等 HF-III-C）、反方向的接收方比较（HS-O31）、响应方向（HS-O33） |
+
 <!-- entry architecture-graph 2500 -->
     HS["HTTP 标准安全性 HS<br/>H_RFC、π、HSYes/HSNo"] -->|已证：hs_h1v2_no（H1-v2 域）、hs_h1_reduction| H
     A -->|复用：Allowed、req_unique、qser_roundtrip| HS
@@ -255,6 +275,7 @@
 15. [`hs-iv-c3-b-v1.md`](hs-iv-c3-b-v1.md)：HS-IV-C3-B 报告。第 0 节是四问答复，第 1 节是 Expect 的发送方**部分**义务与它没覆盖的三处，第 2 节是符合规范的生命周期与「等待不是要求」，第 5 节是报文内部的四个位置，**第 6 节是那条光标性质，以及它的结论为什么只到 H1 观察**，第 7 节是「更强的状态限制继承安全定理」与五行登记表，第 8 节是异常终止与观察盲区，第 10 节是覆盖表，第 13 节把「域的约束有多少来自协议」分成四层。定理从 `theories/HSObl.v` 的 `ExpectSendOk`、`NoGapConsume`、`no_gap_not_sufficient_h1`、`keep_noskip_safe`、`noskip_strictly_stronger`、`hs_obl_no`、`hs_norm_expect_no` 读起。
 10. [`hs-iv-b-v1.md`](hs-iv-b-v1.md)：HS-IV-B 报告。第 1 节是 `Spec.Req`、`Allowed`、`Exec.spec`、`ReqFwd.be_spec` 的准确关系，第 2 节是 soundness 与 completeness 的量化范围与前提，第 3 节是「关系允许的」与「函数选择的」的逐维对照，第 4 节是以协议关系为准入条件的执行语义，第 5 节是「定义没有预设结论」的三条证据，第 6、7 节是与冻结域的对应与关系域上的安全定理，第 8 节是第二个二值结论、HS-O16 的处理与 HS-IV-C 计划。定理从 `theories/HSRel.v` 的 `RelRfc`、`ProtoRel`、`rel_rfc_iff`、`rel_rfc_unique`、`hs_rel_no` 读起。
 17. [`hs-iv-d-v1.md`](hs-iv-d-v1.md)：HS-IV-D 报告。第 0 节是四问答复，**第 1 节是本轮的九条结果与两点不要读成更强结论的说明**，第 2 节是 HF-III-A 实际交付物的核对（含 Expect 只有 417 一处），第 3 节是 HS-D1 到 HS-D6 的逐条更新，第 4 节是 SD-II 两条引理的适用范围，第 5 节写明本轮没有做的事。定理从 `theories/HSOct.v` 的 `OctetSender`、`hs_octet_no`、`xw_octets`、`octets_not_h1v2`、`octet_one_cut` 读起。
+18. [`hs-iv-e-v1.md`](hs-iv-e-v1.md)：HS-IV-E 报告。第 0 节是四问答复，第 1 节是本轮八条结果的来源对照，**第 2 节写明前提里出现的是什么、不是什么（组合方式仍是 HS 的）**，第 3 节是 HS-D 登记的更新（D6d 已接入），第 4 节写明本轮没有做的事，第 5 节是 HS-O30–O33。定理从 `theories/HSTrip.v` 的 `TripSent`、`server_says_allowed`、`trip_cut_exact`、`trip_boundary`、`hs_hf_no` 读起。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -520,3 +541,20 @@
 | `HSOct.octet_one_cut` | 该类前缀自由：同一条流上它的两条消息不会在不同位置结束 | `Ambiguity.req_unique` |
 | `HSOct.octet_sender_sends` | 用 HS 的写法说同一个类 | 同上 |
 | `HSOct.octets_not_spec_sends` | `GET / HTTP/1.0` 在字节类里而不在 `HSSpec.SpecSends` 里：字节类不包含在规范发送方域里 | `HSSpec.spec_sends_covered` ＋ `HSOct.octets_not_h1v2` |
+
+<!-- entry theorems-lines 3630 -->
+
+## HTTP 标准安全性 HS-IV-E（HS165–HS170）
+
+见 [`hs-iv-e-v1.md`](hs-iv-e-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSTrip.TripSent`、`HSTrip.trip_sent_octets`、`HSTrip.octets_trip_sent`、`HSTrip.trip_sent_iff` | 一次 `HFDuplex.Trip` 里客户端发出的字节正好是 `HSOct.OctetSender` 那个类 | 一个方向是 `Trip` 的 `t_sent`，另一个是 `HFDuplex.trip_full` |
+| `HSTrip.server_says_allowed` | 形式化服务端取走的每条请求都是 HS 接收方条件允许的一次接受 | `HFServerRead.server_reads`、`Catalogue.every_profile_rfc`、`Ambiguity.allowed_accept_iff` |
+| `HSTrip.ServerBacked`、`HSTrip.server_backed_compliant` | 每个答复都有一次 `ServerSays` 读作后盾的接收方满足 `HSDomain.ReaderCompliant`（反方向未证） | 上一条逐点套用 |
+| `HSTrip.one_hop`、`HSTrip.trip_cut_exact` | 服务端拿到整条请求并取走它时，消费掉的字节数恰好等于客户端发出的字节数 | `HFDuplex.trip_request` |
+| `HSTrip.trip_boundary` | 由这次交换造出的 SD 1.0 载体满足 `HopSI` 与 `Exclusive`，没有链式走私 | 上一条 ＋ `SDCore.boundary_no_smuggling` |
+| `HSTrip.trip_no_read` | 只拿到一部分报文的服务端取不走任何请求，载体里没有接收方报文 | `HFDuplex.trip_cut_request` |
+| `HSTrip.HFCompliant`、`HSTrip.hs_hf_no`、`HSTrip.hs_hf_not_yes` | 前提里只出现协议线关系的 NO 定理：每条写入是一次 `Trip` 的客户端一侧，接收方由 `ServerSays` 支撑 | 组合方式仍是 `HSMain.gexec` |
+| `HSTrip.spec_server_backed`、`HSTrip.hs_hf_nonvacuous` | 域非空：RFC 读方 `be_spec lenient_req` 被 `ServerSays` 支撑；两条报文的执行里读方消息恰为 2 且无走私 | `Main.spec_accept` ＋ `HFServerRead.ServerSays` 的读构造子 |
