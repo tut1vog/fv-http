@@ -542,6 +542,7 @@
 | `theories/SHAuth.v` | SD-II-H：哪个组件的授权使最终处理合法；独立、累积、委托授权（`AuthInd`、`AuthCum`、`AuthDel`），`backed_nontrivial` 的重新评价，`p_renews` 与逐对委托，旧决定失效即违规的条件，联合运行上 `AuthSafe` 推出累积授权；见 `docs/sd-ii-h-v1.md` |
 | `theories/SIChk.v` | SD-II-I：检查义务 `CheckDuty` 与授权结果的分离，`AuthChk2`，来源良构 `SrcWF`，R6 候选 `R6c` 及联合运行 `u0` 上的正常对照；见 `docs/sd-ii-i-v1.md` |
 | `theories/SJJoint.v` | SD-II-J：HTTP/1.1 联合候选 `SH1`（`R1o`、`R3s`、`R6c`、`R7j` 与对象绑定 `Bind`），四项成立而对象不一致的见证，联合运行上的绑定与 `u0` 上的成立性；见 `docs/sd-ii-j-v1.md` |
+| `theories/SKHist.v` | SD-II-K：历史对照用的联合运行 `u2`（流水线、只检查首个请求、普通漏检），分类器 `PosDep`，Desync 核心候选 `DCore` 与 `sh1_split`、`core_h1`；见 `docs/sd-ii-k-v1.md` |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
 | `theories/SDCore.v` | 任意有限链上的走私 `ChainSmuggling` 与 `ChainBoundary`、与 K3 和组合定理的关系、链级完整性加生命周期 `ChainIntegrityFull` 及两者互不蕴含的反例；见 `docs/smuggling-core-v1.md` |
