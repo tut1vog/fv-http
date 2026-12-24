@@ -2,7 +2,7 @@
 
 HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。本阶段属于里程碑 HF-M1-H1，接在 [`hf-iii-c-v1.md`](hf-iii-c-v1.md) 之后，对应 RFC 9112 §9.3.1、§9.3.2 与 §9.2：一条连接上有多个请求时，每条响应属于哪个请求，客户端与服务器在流水线中各自可以做什么。
 
-新增三个 Rocq 文件，共 79 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2068 -->共 2068 条，全部不含公理。
+新增三个 Rocq 文件，共 82 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2071 -->共 2071 条，全部不含公理。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ HF130 是本报告与入口文档。任务与结论的对应：
 | HF122 | 客户端读取位置与服务器写出位置对应 | `MInv`、`Ahead`、`Later`，`server_step`、`client_step` |
 | HF123 | 中间响应与最终响应的归属 | `got_add`、`conn_responses` 的第一部分 |
 | HF124 | 客户端第 i 组等于服务器第 i 组 | `conn_responses` |
-| HF125 | 与 `conn_split` 组合为两个方向上的逐交换分解 | `conn_exchange`；响应的四个阶段 `Decided`、`Begun`、`Written`、`received_written` |
+| HF125 | 与 `conn_split` 组合为两个方向上的逐交换分解 | `conn_exchange`、`conn_request_text`；响应的四个阶段 `Decided`、`Begun`、`Written`、`received_written` |
 | HF126 | 流水线并行处理的条件与响应次序 | `MayProcess`、`serial_may`、`safe_may`、`unsafe_alone` |
 | HF127 | 不幂等请求的流水线限制 | `Pace`、`no_pipe_after_unsafe`、`retried_second` |
 | HF128 | 连接失败后未回答的请求与重试 | `RetryPlan`、`retry_none`、`retry_post` |
@@ -40,6 +40,24 @@ HF130 是本报告与入口文档。任务与结论的对应：
 10. **重试。** 连接在收到全部响应之前关闭时，未回答的请求恰好是仍在等待的请求（`HFClientConn.client_waits`）。客户端只重试这些请求中允许自动重试的（RFC 9110 §9.2.2，`HFClient.MayRetry`），在 SHOULD 级重试其中每一个（`RetryPlan`）；方法为 POST 的请求只有在客户端知道其语义幂等或它从未被应用时才能重试（`retry_post`）。
 
 关系对 RFC 文字的忠实性不是定理，依据是第 6 节的追溯与评审。
+
+## 0.1 完成交换的七项保证（HF130）
+
+评审要求 `conn_exchange` 对第 i 个已完成的交换（`i < c_owner`）提供以下保证，可以由辅助定理共同给出。前提都是 `Steady` 与 `Framings`，例外另行注明。
+
+| 编号 | 保证 | 位置 | 适用条件与例外 |
+| --- | --- | --- | --- |
+| A | 服务器读取的请求与客户端第 i 个请求对应 | `conn_exchange`（`req_sim q q'`）、`HFConn.conn_requests` | 第 i 项是拒绝时没有读出的请求，只有拒绝的上下文（`HFServerConn.log_refused_at`） |
+| B | 请求的消费区间就是发送区间：前 i 个请求的文本之后紧接第 i 个的文本，服务器读完它正好停在其后 | `conn_exchange`（`Texts`、`ReadAt`）、`conn_request_text` | 拒绝时消费到哪里由 `PassedBy` 或停止决定（HF-III-C） |
+| C | 服务器第 i 组响应写给这一项 | `conn_exchange`（`Replied`）、`HFServerConn.server_reply` | — |
+| D | 客户端为第 i 个请求读出的中间响应与最终响应，按次序逐条对应服务器写出的整组 | `conn_exchange`（`Forall2 SentAs`）、`conn_responses` | — |
+| E | 响应的消费区间与写出区间对应：客户端未读的字节恰好是当前组的剩余文本，接着是之后各组的完整文本 | `MInv`、`Ahead`、`Later`；`received_written` | 以关闭定界的响应（`Wrote` 的 `dd = true`）后面没有其他组，读到连接结束为止；客户端关闭之后不变式不再描述它，只有 `received_decided` |
+| F | 后续执行不改变已完成的交换 | `completed_kept` | 对任何步骤成立，包括关闭、输入结束与协议切换 |
+| G | 未完成的末尾、拒绝、关闭与协议切换的处理范围 | 未完成的交换只有 `conn_responses` 的第一部分（读出的都写出过）；`Decided`、`Begun`、`Written` 区分服务器一侧的阶段（`decided_unwritten`）；拒绝见 A、B；关闭与切换之后不再有新的交换（`HFServerConn.close_said_closes`、`HFClientConn.close_got_shut`），切换之后的字节归 HF-III-G | — |
+
+**HF-R2（非阻塞后续义务）：连接执行到单次交换的投影。** 长期目标是 `JRun(C,S) ∧ CompletedAt(i) ⇒ ∃ T_i, Trip(T_i) ∧ Corresponds(C,S,i,T_i)`。按评审裁决暂缓，在以下情况之一出现时恢复：HS 需要直接复用以 `Trip` 为前提的定理；IV 需要把连接级证明投影到单次交换；HF-M1-H1 最终集成时发现 `conn_exchange` 不足以保证已有语义之间的一致性。如果 `conn_exchange` 已经足够，也可以最终以明确的语义对应证明处置。
+
+
 
 ## 1. 盘点
 
@@ -100,7 +118,7 @@ HF130 是本报告与入口文档。任务与结论的对应：
 - 并行处理只描述次序约束；安全方法并行处理得到与串行相同的结果，依据是 `HFTurn.turn_safe` 的「只有副作用」，没有证明两个交错的处理等价于某个串行次序。
 - 重试的条件 `MayRetry` 与「连接在服务器最后一条完整响应中没有明确关闭」（`ServerClosed`）是分开给出的；新连接是否为重试而开（`retried`）是外部事实。
 - 中间组件的流水线（条目 108、109）归 HF-III-F。
-- `conn_exchange` 给出完成的交换在两个方向上的对应，但还没有把它重新组装成 HF-III-A 的 `Trip` 记录（`HFDuplex.Trip`）。缺少的是两点：客户端对第 i 组的读取写成从第 i 组开头起的单独一次 `Answers`；服务器的第 i 项写成单独一次 `ServerActs`，包括 `Told` 与之后的 `next`。经评审决定，本阶段以 `conn_exchange` 作为逐交换对应交付，`Trip` 的组装列为后续任务。
+- `conn_exchange` 给出完成的交换在两个方向上的对应，但还没有把它重新组装成 HF-III-A 的 `Trip` 记录（`HFDuplex.Trip`）。缺少的是两点：客户端对第 i 组的读取写成从第 i 组开头起的单独一次 `Answers`；服务器的第 i 项写成单独一次 `ServerActs`，包括 `Told` 与之后的 `next`。经评审裁决，本阶段以 `conn_exchange` 作为逐交换对应交付，`Trip` 的组装登记为 HF-R2（第 0.1 节）。
 
 ## 5. 对 HS 与 IV 的作用
 

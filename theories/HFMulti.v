@@ -503,3 +503,34 @@ Qed.
     group is still in [s_left]. *)
 Lemma decided_unwritten s i : S i = s_done s -> s_left s <> [] -> Decided s i /\ ~ Written s i.
 Proof. unfold Decided, Written. intros E N. split; [lia|]. intros [L|[_ L]]; [lia|exact (N L)]. Qed.
+
+(** ** The octets of a completed request (HF-III-D acceptance B)
+
+    The server's reading of the [i]-th request takes exactly the octets
+    the client wrote for it: where the first [i] texts end, the text of
+    the [i]-th follows, and what the server leaves is what comes after it. *)
+Lemma texts_unique qs u1 u2 b1 b2 : Texts qs u1 -> Texts qs u2 -> u1 ++ b1 = u2 ++ b2 -> u1 = u2.
+Proof.
+  intros T1. revert u2 b1 b2. induction T1 as [|q u c qs v U T IH]; intros u2 b1 b2 T2 E; inversion T2 as [|q' u' c' qs' v' U' T' E1 E2]; subst; [reflexivity|].
+  rewrite <- !app_assoc in E. destruct U as [_ R1], U' as [_ R2]. pose proof (R1 (v ++ b1)) as X1. pose proof (R2 (v' ++ b2)) as X2. rewrite E in X1.
+  destruct (req_one_cut _ _ _ _ _ _ _ _ _ X1 X2) as [Ev _]. pose proof (IH _ _ _ T' Ev) as <-. rewrite Ev in E. apply app_inv_tail in E. subst. reflexivity.
+Qed.
+Lemma texts_nth qs v i q : Texts qs v -> nth_error qs i = Some q ->
+  exists u0 ui rest c, v = u0 ++ ui ++ rest /\ Texts (firstn i qs) u0 /\ ReqOctets strict ui q c.
+Proof.
+  intros T. revert i. induction T as [|q0 u c qs v U T IH]; intros i N; [destruct i; discriminate N|]. destruct i as [|i].
+  - injection N as ->. exists [], u, v, c. split; [reflexivity|]. split; [constructor|exact U].
+  - destruct (IH i N) as (u0 & ui & rest & cl & E & T0 & Ui). exists (u ++ u0), ui, rest, cl. split; [rewrite E, app_assoc; reflexivity|]. split; [|exact Ui].
+    cbn [firstn]. exact (X_cons _ _ _ _ _ U T0).
+Qed.
+Theorem conn_request_text c d k s i q q' : JRun c d jfresh (k, s) -> nth_error (s_log s) i = Some (Took q') -> nth_error (c_sent k) i = Some q ->
+  exists u ui y r cl c', s_all s = u ++ y /\ Texts (firstn i (c_sent k)) u /\ ReqOctets strict ui q cl /\ Req lenient_req y q' r c' /\ y = ui ++ r.
+Proof.
+  intros R N Q. destruct (conn_ends _ _ _ _ R) as (R1 & _ & (b & B) & _). destruct (conn_split _ _ _ _ _ _ R N) as (u & y & E & T & _ & (r & c' & Rq)).
+  destruct (texts_nth _ _ _ _ (client_texts _ _ R1) Q) as (u0 & ui & rest & cl & Ev & T0 & Ui).
+  assert (Ex : u ++ (y ++ b ++ c_left k) = u0 ++ (ui ++ rest)) by (rewrite <- Ev, B, E, <- !app_assoc; reflexivity).
+  pose proof (texts_unique _ _ _ _ _ T T0 Ex) as <-. apply app_inv_head in Ex.
+  pose proof (req_more lenient_req y q' r c' (b ++ c_left k) Rq) as Rq'. pose proof (proj2 Ui rest) as Rs. rewrite <- Ex in Rs.
+  destruct (req_one_cut _ _ _ _ _ _ _ _ _ Rq' Rs) as [Er _].
+  exists u, ui, y, r, cl, c'. do 4 (split; [assumption|]). rewrite <- Er in Ex. rewrite (app_assoc ui r) in Ex. apply app_inv_tail in Ex. exact Ex.
+Qed.
