@@ -7,19 +7,19 @@
 - **HTTP 语义完整性 SD-II-B（SD211–SD220）：R3 与 R7 的候选规约。** 规范化函数、每个组件的步骤与授权、检查条件都固定在策略中，一个策略对它的全部执行负责（`HISem.Safe`）；各有解释的两个执行可以没有共同的策略（`HISem.policy_not_per_case`）。R3（消息语义完整性）要求视图对应、决定用组件自己的视图、决定保持有效；它不蕴含步骤守住授权（`HISem.r3_not_authorized`），所以候选性质是加上授权的 `HISem.R3plus`，未授权的方面因此在后续视图上不变（`HISem.r3plus_keeps`）。决定的保持有两个候选：严格版要求永久有效，有效版容许改写之后由有权的组件重新检查（`HISem.recheck_live_not_strict`），两者都不容许改写后不再检查（`HISem.sem_int_not_dec`）。`RequestIntegrity` 推不出决定的保持（`HISem.ri_not_r3`）。R7（响应归属）在客户端正确识别最终响应时等价于响应按请求次序发出（`HIResp.r7_iff_emits`），限一条 HTTP/1.1 连接。都是候选，不是冻结定义。见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md)。
 
 <!-- entry results-main 1274 -->
-- **HTTP 语义完整性 SD-II-C（SD221–SD230）：R3 与 R7 作用于 HTTP 消息。** 固定的 HTTP 语义策略 `HIHttp.hnf` 给出方法、authority、路径、查询、逐字段名的值与内容的规范形式，路径按 RFC 3986 规范化（`%3F` 与 `?` 不等同，`HIHttp.pct_q_differs`）。前端写出合规请求、后端用任一 RFC 解析配置读取时，后端读到的每个请求在这些方面都与前端写出的一致，前端的任何决定在后端仍成立（`HIHttp.twohop_r3sem`、`HIHttp.twohop_front_safe`）。删除逐跳字段、按目标改写 Host 守住授权；网关改写路径后由后端重新检查满足有效版而不满足严格版（`HIHttp.recheck_safe`）。响应方向上，客户端读到的恰好是写出的响应，R7 成立当且仅当这些响应按请求次序回答（`HIRespHttp.resp_r1_r7`）。重新评价后，八个历史单元的判断不再依赖抽象参数。都是候选，不是冻结定义。见 [`sd-ii-c-v1.md`](sd-ii-c-v1.md)。
+- **HTTP 语义完整性 SD-II-C（SD221–SD230）：R3 与 R7 作用于 HTTP 消息。** 固定的 HTTP 语义策略 `HIHttp.hnf` 给出方法、authority、路径、查询、逐字段名的值与内容的规范形式；目标部分是临时实现，只覆盖百分号编码的规范化（`%3F` 与 `?` 不等同，`HIHttp.pct_q_differs`），点路径段、默认端口、空路径、查询与 scheme 没有处理（`HITarget.coverage`），HF 的目标语义经接口 `HITarget.tsem` 替换，两跳定理对任意目标语义成立（`HITarget.twohop_r3sem_t`）。给定语义观察下的决定保持：前端写出满足 `qw_ok_ctl`、后端用任一 RFC 解析配置读取、恒等步骤时，后端读到的每个请求在这些方面都与前端写出的一致，只由这些方面决定、在写出视图上成立的条件在后端仍成立（`HIHttp.twohop_r3sem`、`HIHttp.twohop_front_safe`；检查记录是构造的，不说明实际访问控制）。授权要有依据：`HIAdmit.Admissible` 区分 RFC 要求、RFC 允许与部署声明，`Framed` 的步骤可以没有依据（`HIAdmit.framed_not_admissible`），同一字节的写方与读方之间没有任何授权（`HIAdmit.wire_differs`）。现有 R3 识别不了按第一个 Host 定键的决定（`HIAdmit.ph13_r3plus`），要加上识别目标的决定只读规范目标的候选要求（`HIAdmit.ph13_canon`）。响应方向证明的是视图前缀 `HIRespHttp.ResponseViewPrefix`，不是字节级 R1（`HIRespHttp.view_not_bytes`），`HIRespHttp.joint_r7` 的归属由构造给定。重新评价后，PH-10、24、29、30 不再依赖抽象参数，PH-13 至 PH-16 改为条件性判断。都是候选，不是冻结定义。见 [`sd-ii-c-v1.md`](sd-ii-c-v1.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
 
 <!-- entry roadmap-done 2072 -->
-| HTTP 语义完整性 SD-II-B（SD211–SD220） | 交叉评审有条件通过，SDII-F06–F10 已整改，待复核：R3-T、R3-F、R3-B 的规范依据，R3 与 R7 的候选规约及基础证明，与 `RequestIntegrity` 的差异，逐单元适用性；`make check-sd-ii-b` | [`sd-ii-b-v1.md`](sd-ii-b-v1.md) |
+| HTTP 语义完整性 SD-II-B（SD211–SD220） | 交叉评审有条件通过，SDII-F06–F10 已整改并经复核批准合入，有效版 $R3^+_{\mathrm{live}}$ 选为 SD 2.0 后续研究的主要候选：R3-T、R3-F、R3-B 的规范依据，R3 与 R7 的候选规约及基础证明，与 `RequestIntegrity` 的差异，逐单元适用性；`make check-sd-ii-b` | [`sd-ii-b-v1.md`](sd-ii-b-v1.md) |
 
 <!-- entry roadmap-done 2074 -->
-| HTTP 语义完整性 SD-II-C（SD221–SD230） | 首轮完成，待交叉评审：固定的 HTTP 语义策略，R3-T、R3-F 在解析出的请求上，合法改写与重新检查，响应边界与响应归属，重新评价；`make check-sd-ii-c` | [`sd-ii-c-v1.md`](sd-ii-c-v1.md) |
+| HTTP 语义完整性 SD-II-C（SD221–SD230） | 交叉评审有条件通过，SDII-F11–F16 已整改，待复核：固定的 HTTP 语义策略及其覆盖范围与替换接口，R3-T、R3-F 在解析出的请求上，策略的可接纳性，规范目标语义的候选要求，合法改写与重新检查，响应视图前缀与给定构造下的响应归属（SD228、SD229 部分完成），重新评价；`make check-sd-ii-c` | [`sd-ii-c-v1.md`](sd-ii-c-v1.md) |
 
 <!-- entry roadmap-coverage 2595 -->
-| HTTP 语义完整性 SD-II-D 至 SD-II-FINAL | 请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、响应一跳的字节级 R1、R6、候选定义的合成、历史与正常行为验证、冻结裁决。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-c-v1.md`](sd-ii-c-v1.md) 第 6 节 |
+| HTTP 语义完整性 SD-II-D 至 SD-II-FINAL | SD-II-D（SD231–SD240，已批准）：HTTP/1.1 请求响应联合事件模型、字节级的响应 R1、由事件推出的响应归属、第一版联合安全性质；之后：请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-c-v1.md`](sd-ii-c-v1.md) 第 6 节 |
 
 <!-- entry limitations-scope 3550 -->
 - **HTTP 语义完整性（SD-II-A）**：覆盖状态是一人作出的研究判断，没有第二人复核；14 个 `GAP` 中 12 个是 `CANDIDATE`：安全违反已确认，但没有建立 SD 1.0 成立而违反发生的逐案例执行；PH-11 的确认是由已有定理拼成的论证，PH-42 的确认限于抽象执行层；PH-02、PH-22 中 SD 1.0 所需的提交没有确立；事实都取自 EVAL 已有的提取，没有读原文。每个 `CONDITIONAL` 都相对一个显式的观察约定（C-MAP）。引用的 SC-II、SC-III、HS-IV-C3-B 定理尚未合入。见 [`sd-ii-a-v1.md`](sd-ii-a-v1.md) 第 11 节。
@@ -28,7 +28,24 @@
 - **HTTP 语义完整性（SD-II-B）**：R3、R7 是候选规约，见证在很小的抽象模型上，没有接到字节级模型，也没有证明任何实现满足它们；规范化函数还没有完整的 HTTP 实例，所以 10 个历史单元只能在给定语义参数后判为违反；决定的保持只有模型内反例，没有历史案例单独需要它；R7 没有请求与响应的联合执行，不表达等待、关闭与协议切换。见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md) 第 7 节。
 
 <!-- entry limitations-scope 3554 -->
-- **HTTP 语义完整性（SD-II-C）**：R3 的正面定理只覆盖两跳 HTTP/1.1 与按 `qw_ok_ctl` 写出的前端；authority 没有处理默认端口，查询不做规范化；请求目标的分解是新写的，尚未换成 HF 的定义；响应方向的 R1 以视图陈述，1xx、101、隧道与多路复用不在模型内。见 [`sd-ii-c-v1.md`](sd-ii-c-v1.md) 第 6 节。
+- **HTTP 语义完整性（SD-II-C）**：R3 的正面定理只覆盖两跳 HTTP/1.1 与按 `qw_ok_ctl` 写出的前端，检查记录是构造的；请求目标只覆盖百分号编码的规范化（点路径段、默认端口、空路径、查询、scheme 没有处理），尚未换成 HF 的定义；可接纳性的角色表是对已登记 RFC 条文的人工读法，不完整；`R3canon` 与 `CanonInterp` 是未批准的候选要求；响应方向只有视图前缀，没有字节级 R1，R7 的归属由构造给定，1xx、101、隧道与多路复用不在模型内。见 [`sd-ii-c-v1.md`](sd-ii-c-v1.md) 第 6 节。
+
+<!-- entry theorems-lines 3620 -->
+
+## HTTP 语义完整性 SD-II（SD-II-B、SD-II-C）
+
+见 [`sd-ii-b-v1.md`](sd-ii-b-v1.md)、[`sd-ii-c-v1.md`](sd-ii-c-v1.md)。都是候选规约上的结论，不是冻结定义。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HISem.r3_not_authorized`、`HISem.r3plus_keeps` | R3 不蕴含授权；$R3^+$ 下途中没有获权改变的方面在两端相同 | 抽象模型 |
+| `HISem.recheck_live_not_strict`、`HISem.sem_int_not_dec`、`HISem.live_effective` | 合法改写后重新检查只满足有效版；改写后不再检查两版都不满足；有效版下被依赖的视图满足途中某次检查 | 抽象模型 |
+| `HIResp.r7_iff_emits` | 客户端正确识别最终响应时，R7 等价于响应按请求次序发出 | 一条 HTTP/1.1 连接，请求数与次序给定 |
+| `HIHttp.twohop_r3sem`、`HIHttp.twohop_front_safe` | 后端读到的每个请求在六个方面与前端写出的一致；只由这些方面决定、在写出视图上成立的条件在后端仍成立 | `qw_ok_ctl`、任一 RFC 解析配置、恒等步骤、`hnf`；检查记录是构造的 |
+| `HITarget.twohop_r3sem_t` | 同上，对任意目标语义 `tsem` | 同上 |
+| `HIAdmit.framed_not_admissible`、`HIAdmit.wire_differs`、`HIAdmit.proxy_keeps_target` | 声明一致不等于授权合法；同一字节的写方与读方之间任何方面不同即违反 `R3sem`；经过 Proxy 方法、目标、内容不变 | 角色表是人工读法 |
+| `HIAdmit.ph13_r3plus`、`HIAdmit.ph13_canon` | 按第一个 Host 定键的决定满足 $R3^+$；加上 `R3canon` 后通不过 `R3int` | 固定实例 |
+| `HIRespHttp.resp_r1_r7`、`HIRespHttp.view_not_bytes` | 响应视图前缀，R7 当且仅当按次序回答；视图前缀推不出字节级 R1 | `rfaithful`、`rs_ok`；归属列表给定 |
 
 <!-- entry architecture-relations 7150 -->
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |

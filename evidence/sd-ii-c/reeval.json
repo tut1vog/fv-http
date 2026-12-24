@@ -2,13 +2,15 @@
  "schema": "sd-ii-c-reeval/1",
  "round": "SD-II-C",
  "date": "2026-12-24",
- "note": "SD230：用固定的 HTTP 语义策略（HIHttp）与响应方向的实例（HIRespHttp）重新评价 SD-II-B 中依赖语义参数或改用了新模型的单元。仍是定义层面的判断：VIOLATED 表示来源的违反事实加上已固定的参数推出违反，不是复现。一人判断，没有第二人复核。",
+ "note": "SD230：用固定的 HTTP 语义策略（HIHttp）与响应方向的实例（HIRespHttp）重新评价 SD-II-B 中依赖语义参数或改用了新模型的单元。仍是定义层面的判断：VIOLATED 表示来源的违反事实加上已固定的参数推出违反，不是复现。一人判断，没有第二人复核。PR #625 的交叉评审（SDII-F11、F12）后逐项复核了八个升级单元：P-STEP 不再整体视为已固定，只在可接纳性（HIAdmit.Admissible）能确定这一跳的授权时才算已固定。",
  "parameters": {
   "P-NF-T": "部分固定：authority 小写、路径按 RFC 3986 规范化、查询原样；默认端口与 scheme 没有处理",
   "P-NF-F": "固定：SDSemPolicy.fnorm",
   "P-NF-B": "固定：内容原样，字段与内容分开",
-  "P-STEP": "固定：只有有规范依据的步骤（NT-03、NF-04–06、NF-11）或写明的部署策略",
-  "P-INTERP": "仍是外部参数（OQ-3）"
+  "P-STEP": "部分固定：HISem.policy 保证同一策略对全部执行负责；策略是否被 HTTP 允许由 HIAdmit.Admissible 表达。只有写方与读方之间的 Wire 一跳（没有任何授权）与按角色表可确定的步骤算已固定",
+  "P-INTERP": "仍是外部参数（OQ-3）",
+  "P-ADMIT": "组件的角色与部署声明：它是否改写了报文；改写时，角色表（Proxy 或带部署声明的 Gateway）是否授权该方面（HIAdmit.role_basis）",
+  "P-CANON": "识别目标资源的决定（缓存键、路由、按目标的访问规则）与资源解析是否必须使用规范目标语义（HIAdmit.R3canon、HIAdmit.CanonInterp，本轮的候选条款，尚未批准）"
  },
  "units": [
   {
@@ -23,70 +25,81 @@
    "remaining": [],
    "theorems": [
     "HIHttp.hnf",
-    "HIHttp.drop_framed"
+    "HIAdmit.wire_differs"
    ],
-   "why": "后端的字段表多出前端没有的字段，HField 的规范形式不同；能增删字段的步骤只有 NF-04–06、NF-11 授权的几种，不含这一差异"
+   "why": "F-090：前端不把该行当作字段，不检查、不覆盖，原样转发；后端读同一字节时把它当作字段。差异在同一字节的写方视图与读方视图之间，这一跳是 Wire，任何可接纳的策略都不授予它任何方面（wire_differs），HField 不同即违反 R3sem，与部署声明无关"
   },
   {
    "id": "PH-13",
    "before": "CONDITIONAL",
-   "after": "VIOLATED",
-   "clause": "R3int",
+   "after": "CONDITIONAL",
+   "clause": "R3canon",
    "resolved": [
-    "P-NF-T",
-    "P-STEP"
+    "P-NF-T"
    ],
-   "remaining": [],
+   "remaining": [
+    "P-CANON"
+   ],
    "theorems": [
-    "HIHttp.auth_of",
-    "HIHttp.twohop_r3sem"
+    "HIAdmit.ph13_r3plus",
+    "HIAdmit.ph13_canon",
+    "HIAdmit.dup_no_authority"
    ],
-   "why": "固定策略下，有两个 Host 字段的请求没有 authority（NT-04）。缓存按第一个 Host 定键，这一决定读的不是策略的任何方面，R3int 不成立；RFC 后端会拒绝这一请求"
+   "why": "SDII-F11：有两个 Host 字段时 HAuth 为空，但 HField host 仍保留两个值；按第一个 Host 定键的决定声明读 HField host 时，R3plus 成立（ph13_r3plus），所以 R3int 识别不了。只有要求识别目标的决定只读目标方面（R3canon）时，这一决定通不过 R3int（ph13_canon）"
   },
   {
    "id": "PH-14",
    "before": "CONDITIONAL",
-   "after": "VIOLATED",
-   "clause": "R3sem",
+   "after": "CONDITIONAL",
+   "clause": "R3canon",
    "resolved": [
-    "P-NF-T",
-    "P-STEP"
+    "P-NF-T"
    ],
-   "remaining": [],
+   "remaining": [
+    "P-CANON",
+    "P-ADMIT"
+   ],
    "theorems": [
+    "HIAdmit.ph14_key",
     "HIHttp.pct_q_differs"
    ],
-   "why": "%3F 与 ? 规范化后不同（pct_q_differs），源站的路径与缓存的路径不同；代理不得修改路径（NT-01），没有授权的步骤"
+   "why": "SDII-F12 复核：两方收到同一目标字节时，视图的目标相同，hnf 相同，R3sem 成立，差异在组件对目标的解释：缓存把 %3F 当作 ? 的键不是规范解释（ph14_key），要由 CanonInterp 识别（P-CANON）。SD-II-C 原判的 R3sem 违反只在代理改写了目标时成立：此时 Proxy 没有改写目标的依据（proxy_keeps_target），而带部署声明的 Gateway 可以有；来源没有说明是否改写及组件的角色（P-ADMIT）"
   },
   {
    "id": "PH-15",
    "before": "CONDITIONAL",
-   "after": "VIOLATED",
-   "clause": "R3sem",
+   "after": "CONDITIONAL",
+   "clause": "R3canon",
    "resolved": [
-    "P-NF-T",
-    "P-STEP"
+    "P-NF-T"
    ],
-   "remaining": [],
+   "remaining": [
+    "P-CANON",
+    "P-ADMIT"
+   ],
    "theorems": [
-    "HIHttp.pnorm"
+    "HIAdmit.conflate_not_canon",
+    "HIAdmit.proxy_keeps_target"
    ],
-   "why": "去掉 @ 不是 RFC 3986 的规范化，pnorm 不等同两个路径；代理不得修改路径（NT-01）"
+   "why": "SDII-F12 复核：两方收到同一目标字节时，视图的目标相同，hnf 相同，R3sem 成立，差异在组件对目标的解释：后端去掉 @ 的解析不是 RFC 3986 的规范化，后端的资源解析不是规范解释，要由 CanonInterp 识别（P-CANON）。SD-II-C 原判的 R3sem 违反只在代理改写了目标时成立：此时 Proxy 没有改写目标的依据（proxy_keeps_target），而带部署声明的 Gateway 可以有；来源没有说明是否改写及组件的角色（P-ADMIT）"
   },
   {
    "id": "PH-16",
    "before": "CONDITIONAL",
-   "after": "VIOLATED",
-   "clause": "R3sem",
+   "after": "CONDITIONAL",
+   "clause": "R3canon",
    "resolved": [
-    "P-NF-T",
-    "P-STEP"
+    "P-NF-T"
    ],
-   "remaining": [],
+   "remaining": [
+    "P-CANON",
+    "P-ADMIT"
+   ],
    "theorems": [
-    "HIHttp.pnorm"
+    "HIAdmit.conflate_not_canon",
+    "HIAdmit.proxy_keeps_target"
    ],
-   "why": "缓存与后端的路径规范化后不同；没有授权的步骤"
+   "why": "SDII-F12 复核：两方收到同一目标字节时，视图的目标相同，hnf 相同，R3sem 成立，差异在组件对目标的解释：缓存键与后端的资源解析至少有一方不是规范解释，要由 CanonInterp 识别（P-CANON）。SD-II-C 原判的 R3sem 违反只在代理改写了目标时成立：此时 Proxy 没有改写目标的依据（proxy_keeps_target），而带部署声明的 Gateway 可以有；来源没有说明是否改写及组件的角色（P-ADMIT）"
   },
   {
    "id": "PH-17",
@@ -114,9 +127,10 @@
    ],
    "remaining": [],
    "theorems": [
-    "HIHttp.hnf"
+    "HIHttp.hnf",
+    "HIAdmit.wire_differs"
    ],
-   "why": "前端视图中的字段在后端视图中成为内容：HField 与 HContent 同时不同"
+   "why": "F-036：前端写出的报文中内部字段是字段（由前端插入），后端读同一字节时它们落入内容。差异在写方视图与读方视图之间，Wire 一跳没有任何授权（wire_differs），HField 与 HContent 不同即违反，与部署声明无关"
   },
   {
    "id": "PH-29",
@@ -129,9 +143,10 @@
    ],
    "remaining": [],
    "theorems": [
-    "HIHttp.hnf"
+    "HIHttp.hnf",
+    "HIAdmit.wire_differs"
    ],
-   "why": "前端的目标是 :path，后端读到的目标是注入的路径，HPath 不同；把未校验的伪字段拼进请求行不能声明为合法步骤（NF-10）"
+   "why": "F-043：前端由 :method 与 :path 写出请求行，它的写方视图中目标是 :path；后端读同一字节得到另一个目标。Wire 一跳，HPath 不同即违反（wire_differs），与部署声明无关"
   },
   {
    "id": "PH-30",
@@ -144,9 +159,10 @@
    ],
    "remaining": [],
    "theorems": [
-    "HIHttp.hnf"
+    "HIHttp.hnf",
+    "HIAdmit.wire_differs"
    ],
-   "why": "前端的独立字段在后端成为另一字段的一部分，两个字段名的 HField 都不同"
+   "why": "F-045：前端写出的是一个独立字段，后端读同一字节时它成为前一字段的续行。Wire 一跳，两个字段名的 HField 都不同即违反（wire_differs），与部署声明无关"
   },
   {
    "id": "PH-53",
@@ -171,9 +187,9 @@
    "remaining": [],
    "theorems": [
     "HIRespHttp.resp_swapped",
-    "HIRespHttp.resp_r1_r7"
+    "HIRespHttp.resp_view_prefix"
    ],
-   "why": "在 HTTP/1.1 响应模型上：响应一跳的 R1 成立，响应不按次序时 R7 不成立。仍是模型执行，不是实现复现"
+   "why": "在 HTTP/1.1 响应模型上：客户端读到的视图是写出视图的前缀（ResponseViewPrefix，不是字节级 R1），响应不按次序时 R7 不成立（resp_swapped）。抽象层 CONFIRMED 不变，证据等级不提高；不是实现复现"
   },
   {
    "id": "PH-11",
@@ -196,9 +212,10 @@
    "resolved": [],
    "remaining": [],
    "theorems": [
-    "HIRespHttp.resp_in_order"
+    "HIRespHttp.resp_in_order",
+    "HIRespHttp.resp_view_prefix"
    ],
-   "why": "服务器按次序回答时，R1 与 R7 在 HTTP/1.1 响应模型上都成立"
+   "why": "服务器按次序回答时，ResponseViewPrefix 与 R7 在 HTTP/1.1 响应模型上都成立"
   },
   {
    "id": "PH-52",
@@ -209,10 +226,11 @@
    "remaining": [],
    "theorems": [
     "HIHttp.recheck_safe",
-    "HIHttp.host_framed",
-    "HIHttp.drop_framed"
+    "HIAdmit.drop_admissible",
+    "HIAdmit.host_admissible",
+    "HIAdmit.prefix_needs_deployment"
    ],
-   "why": "删除逐跳字段、按目标改写 Host 是守住授权的步骤；改写路径后重新检查满足有效版"
+   "why": "删除逐跳字段（RFC 允许，NF-05）与按目标改写 Host（RFC 要求，NT-03）对 Proxy 可接纳；改写路径要有部署声明（Gateway），改写后重新检查满足有效版"
   }
  ]
 }

@@ -460,7 +460,9 @@
 | `theories/HISem.v` | R3 消息语义完整性的候选规约：固定的策略与授权、视图对应、决定的保持（严格与有效两版）、检查的门控，与 `RequestIntegrity`、`Preserve` 的关系；见 `docs/sd-ii-b-v1.md` |
 | `theories/HIResp.v` | R7 响应归属完整性的候选规约（HTTP/1.1 连接）与等价刻画；见 `docs/sd-ii-b-v1.md` |
 | `theories/HIHttp.v` | R3 作用于 HTTP 请求：固定的规范化策略 `hnf`，两跳上 RFC 解析器读出的请求满足 R3，删除逐跳字段与改写 Host 的授权，改写后重新检查；见 `docs/sd-ii-c-v1.md` |
-| `theories/HIRespHttp.v` | 响应方向：HTTP/1.1 读取模型上的响应 R1 与 R7 的关系，与请求方向配对定理的组合；见 `docs/sd-ii-c-v1.md` |
+| `theories/HIRespHttp.v` | 响应方向：HTTP/1.1 读取模型上的响应视图前缀 `ResponseViewPrefix` 与 R7 的关系，给定按序响应构造下与请求方向配对定理的组合；见 `docs/sd-ii-c-v1.md` |
+| `theories/HIAdmit.v` | 策略的可接纳性（授权的依据：RFC 要求、RFC 允许、部署声明）与角色表，写方与读方之间的 Wire 一跳；识别目标的决定使用规范目标语义的候选要求 `R3canon`、`CanonInterp`，PH-13、PH-14 的见证；见 `docs/sd-ii-c-v1.md` 第 9 节 |
+| `theories/HITarget.v` | `hnf` 的目标语义替换接口 `tsem`，对任意目标语义成立的两跳定理，临时实现的覆盖范围；见 `docs/sd-ii-c-v1.md` 第 1 节 |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
 | `theories/SDCore.v` | 任意有限链上的走私 `ChainSmuggling` 与 `ChainBoundary`、与 K3 和组合定理的关系、链级完整性加生命周期 `ChainIntegrityFull` 及两者互不蕴含的反例；见 `docs/smuggling-core-v1.md` |

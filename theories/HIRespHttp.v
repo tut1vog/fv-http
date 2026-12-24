@@ -28,7 +28,7 @@
     obligation, so a close ends the waiting of the later requests; a 1xx,
     101 or a tunnel is outside [rw_ok] and outside this model. *)
 From Stdlib Require Import List Arith Lia.
-From FvHttp Require Import Bytes Spec Response ReqFwd RPair RPairs.
+From FvHttp Require Import Bytes Grammar Spec Response FwdSer ReqFwd RPair RPairs.
 From FvHttp Require HIResp.
 Import ListNotations.
 
@@ -89,6 +89,33 @@ Proof.
 Qed.
 
 (** SD229 with the request direction: answers to the forwarded requests, in order. *)
+(** ** SDII-F13: a prefix of views, not R1
+
+    [resp_r1_r7] states [ResponseViewPrefix]: the client's views are the
+    first views written.  R1 also needs the start, the footprint and the
+    writer of each response; equal views do not give them
+    ([view_not_bytes]: two writes, one view, different bytes).  The
+    byte-level R1 of responses is SD234 (SD-II-D). *)
+Definition ResponseViewPrefix (rd : rreader) (eof : bool) (ws : list rwrite) : Prop :=
+  exists k, k <= length ws /\ rd_stream rd eof (map rw_m ws) (flat_map rw_bytes ws) = map rw_view (firstn k ws).
+
+Theorem resp_view_prefix rd eof ws : rfaithful rd -> rs_ok eof ws -> ResponseViewPrefix rd eof ws.
+Proof.
+  intros Hrd Hok. destruct (rd_stream_prefix rd eof ws [] Hrd Hok) as (k & Lk & E).
+  rewrite app_nil_r in E. exists k. auto.
+Qed.
+
+Definition w_ok (rs : bytes) : rwrite :=
+  mkRw (fun _ => []) [x47; x45; x54] [x48; x54; x54; x50; x2f; x31; x2e; x31] 1 200 rs [] OLen [x61].
+
+Theorem view_not_bytes : rw_view (w_ok [x4f; x4b]) = rw_view (w_ok [x41]) /\ rw_bytes (w_ok [x4f; x4b]) <> rw_bytes (w_ok [x41]).
+Proof. split; [reflexivity|vm_compute; discriminate]. Qed.
+
+(** SDII-F14: the attribution [seq 0 k] is the in-order construction of
+    [RPairs.rpair_gen] (answer [i] is [serve] of request [i]), given, not
+    derived from response events; so this is R7 under that construction,
+    not R7 of a general HTTP/1.1 execution.  SD237 (SD-II-D)
+    derives the attribution from events. *)
 Theorem joint_r7 (P : rwrite -> Prop) rd eof ws vs serve :
   rfaithful rd -> (forall w, P w -> rw_ok w) -> (exists j, j <= length ws /\ vs = map qw_view (firstn j ws)) ->
   answers P eof serve ->

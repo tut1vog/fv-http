@@ -7,7 +7,7 @@
 Checked: every unit is a unit of SD-II-B, once, and `before` is its SD-II-B result;
 `after` is a registered result; HOLDS exactly for the controls; VIOLATED has no
 remaining parameter, CONDITIONAL has one; resolved and remaining parameters are
-SD-II-B's, and a parameter is not both; a VIOLATED or CONDITIONAL unit has a fact
+SD-II-B's or P-ADMIT, P-CANON (SDII-F11, F12), and a parameter is not both; a VIOLATED or CONDITIONAL unit has a fact
 supporting that violation in SD-II-A; every theorem is declared; the report.
 """
 import argparse, importlib.util, json, os, re, sys
@@ -17,6 +17,7 @@ _s = importlib.util.spec_from_file_location("check_sd_ii", os.path.join(HERE, "c
 A = importlib.util.module_from_spec(_s); _s.loader.exec_module(A)
 DOC = "docs/sd-ii-c-v1.md"
 RESULTS = ["VIOLATED", "CONDITIONAL", "OPEN", "HOLDS"]
+NEW = {"P-ADMIT", "P-CANON"}       # parameters introduced after the review of PR #625 (SDII-F11, F12)
 
 
 def table(units):
@@ -38,12 +39,12 @@ def check(root=ROOT):
     errs = []; err = errs.append
     rv = A.load(root, "evidence/sd-ii-c/reeval.json")
     ap = {u["id"]: u for u in A.load(root, "evidence/sd-ii-b/applicability.json")["units"]}
-    conds = A.load(root, "evidence/sd-ii-b/applicability.json")["conditions"]
+    conds = set(A.load(root, "evidence/sd-ii-b/applicability.json")["conditions"]) | NEW
     cov = {u["id"]: u for u in A.load(root, "evidence/sd-ii/coverage.json")["units"]}
     ctx = A.Ctx(root)
     ids = [u["id"] for u in rv["units"]]
     if len(ids) != len(set(ids)): err("reeval: a unit twice")
-    if set(rv["parameters"]) != set(conds): err("reeval: parameters must be SD-II-B's conditions")
+    if set(rv["parameters"]) != conds: err("reeval: parameters must be SD-II-B's conditions and P-ADMIT, P-CANON")
     for u in rv["units"]:
         i = u["id"]; b = ap.get(i)
         if b is None: err(f"{i}: not a unit of SD-II-B"); continue
