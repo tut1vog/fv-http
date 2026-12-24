@@ -1,0 +1,1165 @@
+{
+ "schema": "jd-c1-units/1",
+ "date": "2026-12-24",
+ "by": "JD/EB",
+ "rule": "按 preregistration.json 的 unit、scope、material 登记；事实是公告原文的逐字引文（核对过）；提交之后不改，错误另列更正",
+ "units": [
+  {
+   "unit": "U01",
+   "key": "CVE-2021-41136",
+   "component": "puma",
+   "published": "2021-10-12",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U01-F1",
+     "quote": "using `puma` with a proxy which forwards LF characters as line endings could allow HTTP request smuggling",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U01-F2",
+     "quote": "If the proxy uses persistent connections and the client adds another request in via HTTP pipelining, the proxy may mistake it as the first request's body.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U01-F3",
+     "quote": "Puma, however, would see it as two requests",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "代理把客户端加入的第二条请求当作第一条请求的内容，Puma 把同一段字节读成两条请求",
+   "Q_formal": "Excess(R_puma, fuel, x, 1) ∧ Exact(R_proxy, fuel, x, 1)，x 是代理转发的、以 LF 作行尾的字节",
+   "correspondence": "EXACT",
+   "correspondence_why": null,
+   "payload": [
+    {
+     "part": "以单独的 LF 作行尾的请求头，后接经流水线加入的第二条请求",
+     "provenance": "CONSTRAINED",
+     "why": "来源只说 LF 作行尾与流水线加入，没有给出字段；取满足这两点的最短形式"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U02",
+   "key": "BIT-aspnet-core-2026-88092",
+   "component": "ASP.NET Core Kestrel",
+   "published": "2026-10-13",
+   "strata": {
+    "devtype": "same",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U02-F1",
+     "quote": "An aborted Kestrel HTTP/1 connection can reparse unread request-body bytes as another request, creating a request-smuggling or desynchronization path.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "连接中止后，Kestrel 把没有读取的请求内容字节重新解析为另一条请求",
+   "Q_formal": "Excess(R_kestrel, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "Excess 只说条数多于一条，不说多出的请求来自未读的内容字节",
+   "payload": [
+    {
+     "part": "一条带内容的请求，内容在读取之前连接中止",
+     "provenance": "CONSTRAINED",
+     "why": "来源只说连接中止与未读的内容；中止方式没有给出"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U03",
+   "key": "BIT-tomcat-2023-46589",
+   "component": "Apache Tomcat",
+   "published": "2023-11-28",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U03-F1",
+     "quote": "did not correctly parse HTTP trailer headers",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U03-F2",
+     "quote": "A trailer header that exceeded the header size limit could cause Tomcat to treat a single request as multiple requests leading to the possibility of request smuggling when behind a reverse proxy.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "超过字段大小限制的尾部字段使 Tomcat 把一条请求当作多条请求",
+   "Q_formal": "Excess(R_tomcat, fuel, x, 1)",
+   "correspondence": "EXACT",
+   "correspondence_why": null,
+   "payload": [
+    {
+     "part": "一条分块请求，尾部字段超过字段大小限制",
+     "provenance": "CONSTRAINED",
+     "why": "来源没有给出限制的数值与尾部内容"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U04",
+   "key": "CVE-2025-69224",
+   "component": "aiohttp（纯 Python 解析器）",
+   "published": "2026-01-05",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U04-F1",
+     "quote": "The Python HTTP parser may allow a request smuggling attack with the presence of non-ASCII characters.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U04-F2",
+     "quote": "an attacker may be able to execute a request smuggling attack to bypass certain firewalls or proxy protections",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "非 ASCII 字符可以使请求走私成为可能",
+   "Q_formal": "Excess(R_aiohttp, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源只说「请求走私」，Excess 只是它的一种表现",
+   "payload": [
+    {
+     "part": "字段值中含非 ASCII 字符的请求",
+     "provenance": "CONSTRAINED",
+     "why": "来源没有说是哪个字段、什么字符"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U05",
+   "key": "CVE-2022-24801",
+   "component": "twisted.web",
+   "published": "2022-04-04",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U05-F1",
+     "quote": "The Content-Length header value could have a `+` or `-` prefix.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U05-F2",
+     "quote": "This non-conformant parsing can lead to desync if requests pass through multiple HTTP parsers, potentially resulting in HTTP request smuggling.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "Content-Length 的值带 + 或 - 前缀仍被接受；请求经过多个解析器时可能失步",
+   "Q_formal": "Excess(R_twisted, fuel, x, 1) ∧ Exact(R_other, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "「可能失步」没有说哪一方读得多；Excess 与 Exact 指定了方向",
+   "payload": [
+    {
+     "part": "Content-Length 值带 + 前缀的请求",
+     "provenance": "SOURCE"
+    },
+    {
+     "part": "另一个解析器拒绝或按别的方式读这个值",
+     "provenance": "RESEARCHER",
+     "why": "来源没有说另一个解析器怎样读"
+    }
+   ],
+   "other_mechanisms": [
+    "分块扩展中的非法字符",
+    "0x 前缀的块长度",
+    "去掉全部首尾 ASCII 空白"
+   ]
+  },
+  {
+   "unit": "U06",
+   "key": "CVE-2026-33870",
+   "component": "Netty netty-codec-http",
+   "published": "2026-03-26",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U06-F1",
+     "quote": "Netty incorrectly parses quoted strings in HTTP/1.1 chunked transfer encoding extension values, enabling request smuggling attacks.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U06-F2",
+     "quote": "Netty terminates chunk header parsing at `\\r\\n` inside quoted strings instead of rejecting the request as malformed.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U06-F3",
+     "quote": "**Result:** The server returns two HTTP responses from a single TCP connection, confirming request smuggling.",
+     "origin": "OBSERVED"
+    }
+   ],
+   "Q_source": "块扩展的带引号字符串中出现 CRLF 时，Netty 在那里结束块头，把后面的字节读作内容或下一条请求，一条连接上读出两条请求",
+   "Q_formal": "Excess(R_netty, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源还说 RFC 读方应当拒绝；Exact 的对照是「读出一条」，不是「拒绝」",
+   "payload": [
+    {
+     "part": "分块请求，某个块扩展值是未闭合的带引号字符串，其中出现 CRLF",
+     "provenance": "SOURCE"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U07",
+   "key": "BIT-dotnet-2026-62899",
+   "component": ".NET System.Net.HttpListener",
+   "published": "2026-08-11",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U07-F1",
+     "quote": "Inconsistent interpretation of http requests ('http request/response smuggling') in .NET allows an unauthorized attacker to bypass a security feature over a network.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "HttpListener 对请求的解释不一致，可以绕过安全功能",
+   "Q_formal": "Excess(R_httplistener, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源只说解释不一致与绕过；Excess 只是一种表现",
+   "payload": [
+    {
+     "part": "未知",
+     "provenance": "RESEARCHER",
+     "why": "来源没有给出触发条件"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U08",
+   "key": "GHSA-4c5f-9mj4-m247",
+   "component": "flagd（Go 标准库）",
+   "published": "2026-01-05",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "NOT_HTTP_MESSAGE",
+   "scope_why": "按 unit 规则取正文中最先说明的机制：CVE-2025-47907，database/sql 的竞争条件，不是 HTTP 消息的读写",
+   "other_mechanisms": [
+    "CVE-2025-58188 net/http：HTTP/1.1 的字段处理不当，可导致请求走私（第五条）",
+    "其余四条是拒绝服务"
+   ]
+  },
+  {
+   "unit": "U09",
+   "key": "CVE-2023-37276",
+   "component": "aiohttp（llhttp 解析器）",
+   "published": "2023-07-20",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U09-F1",
+     "quote": "Sending a crafted HTTP request will cause the server to misinterpret one of the HTTP header values leading to HTTP request smuggling.",
+     "origin": "OBSERVED"
+    },
+    {
+     "id": "U09-F2",
+     "quote": "Actual output (note that 'Transfer-Encoding: chunked' is an HTTP header now and body is treated differently)",
+     "origin": "OBSERVED"
+    }
+   ],
+   "Q_source": "字段值中的单独 CR 被当作行尾，后面的文字成为新的 Transfer-Encoding 字段，内容的分帧随之改变",
+   "Q_formal": null,
+   "correspondence": "UNEXPRESSIBLE",
+   "correspondence_why": "后果是读出的字段与内容分帧改变（读出的 body 不同），条数没有变化；CM-O1 只表达条数",
+   "payload": [
+    {
+     "part": "字段值以单独的 CR 开头，后接 Transfer-Encoding: chunked 文字的请求",
+     "provenance": "SOURCE"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U10",
+   "key": "CVE-2019-16792",
+   "component": "waitress",
+   "published": "2019-12-20",
+   "strata": {
+    "devtype": "same",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U10-F1",
+     "quote": "Waitress would header fold a double `Content-Length` header and due to being unable to cast the now comma separated value to an integer would set the `Content-Length` to 0 internally.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U10-F2",
+     "quote": "Waitress would then treat the request as having no body, thereby treating the body of the request as a new request in HTTP pipelining.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "两条 Content-Length 字段使 Waitress 把内容长度当作 0，把请求的内容当作流水线中的新请求",
+   "Q_formal": "Excess(R_waitress, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "Excess 只说条数，不说新请求来自内容",
+   "payload": [
+    {
+     "part": "两条取值相同的 Content-Length 字段、内容是一条完整请求的请求",
+     "provenance": "CONSTRAINED",
+     "why": "来源给出两条 10；内容的形式没有给出，取一条最短的完整请求"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U11",
+   "key": "CVE-2026-73495",
+   "component": "http4s blaze-server",
+   "published": "2026-07-24",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U11-F1",
+     "quote": "blaze-server can merge HTTP/1.1 chunked-body trailer fields into `Request.headers`.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U11-F2",
+     "quote": "inject arbitrary header names/values (e.g. `X-Forwarded-For`, internal-auth headers) that a fronting proxy sanitized from the request-header section",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "分块内容的尾部字段被并入请求头，前端代理清理过的字段因此出现在应用读到的请求中",
+   "Q_formal": null,
+   "correspondence": "UNEXPRESSIBLE",
+   "correspondence_why": "后果是读出的字段，CM-O1 与 mstream 的视图都不含字段",
+   "payload": [
+    {
+     "part": "带尾部字段 X-Forwarded-For 的分块请求",
+     "provenance": "SOURCE"
+    }
+   ],
+   "other_mechanisms": [
+    "尾部的 Connection: close 被采纳，可终止后端连接"
+   ]
+  },
+  {
+   "unit": "U12",
+   "key": "CVE-2026-16728",
+   "component": "undici",
+   "published": "2026-08-03",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "WRITER"
+   },
+   "scope": "OUT",
+   "scope_reason": "RESPONSE",
+   "scope_why": "重试拦截器交出的响应内容长度与 Content-Length 不符：响应方向",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U13",
+   "key": "GHSA-r64m-qchj-hrjp",
+   "component": "shopware",
+   "published": "2021-11-24",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "RESPONSE",
+   "scope_why": "经 X-Forwarded-Prefix 与子请求的网页缓存投毒：缓存",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U14",
+   "key": "CVE-2026-27690",
+   "component": "SAP Approuter",
+   "published": "2026-07-14",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U14-F1",
+     "quote": "an unauthenticated attacker could send a specially crafted HTTP request that leads to request-response desynchronization",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "特制的请求导致请求与响应失步",
+   "Q_formal": "Excess(R_approuter, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源只说失步；Excess 只是一种表现",
+   "payload": [
+    {
+     "part": "未知",
+     "provenance": "RESEARCHER",
+     "why": "来源没有给出触发条件"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U15",
+   "key": "CVE-2026-69243",
+   "component": "aiohttp",
+   "published": "2026-08-03",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U15-F1",
+     "quote": "The HTTP parsers were vulnerable to a request smuggling attack relating to WebSocket upgrades.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "与 WebSocket 升级有关的请求走私",
+   "Q_formal": "Excess(R_aiohttp, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源只说「请求走私」",
+   "payload": [
+    {
+     "part": "未知的 WebSocket 升级请求",
+     "provenance": "RESEARCHER",
+     "why": "来源只说与升级有关的边界情况"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U16",
+   "key": "CVE-2025-49005",
+   "component": "Next.js",
+   "published": "2025-07-03",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "RESPONSE",
+   "scope_why": "缺少 Vary 头使 RSC 负载被缓存并代替 HTML 返回：响应与缓存",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U17",
+   "key": "CVE-2024-9666",
+   "component": "Keycloak",
+   "published": "2024-11-25",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "NOT_HTTP_MESSAGE",
+   "scope_why": "接受非 IP 的代理头值并做 DNS 解析，导致拒绝服务：应用对字段值的处理，不是消息的读写",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U18",
+   "key": "CVE-2021-23339",
+   "component": "akka-http-core",
+   "published": "2021-05-10",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "WRITER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U18-F1",
+     "quote": "A vulnerable Akka HTTP server will accept a malformed message and hand it over to the user.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U18-F2",
+     "quote": "If the user application proxies this message to another server unchanged and that server also accepts that message but interprets it as two HTTP messages, the second message has reached the second server without having been inspected by the proxy.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "Akka 接受一条不合规的消息并原样转发，下一台服务器把它读成两条",
+   "Q_formal": "Excess(R_next, fuel, x, 1) ∧ Exact(R_akka, fuel, x, 1)",
+   "correspondence": "EXACT",
+   "correspondence_why": null,
+   "payload": [
+    {
+     "part": "一条不合规的消息",
+     "provenance": "RESEARCHER",
+     "why": "来源没有说哪里不合规"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U19",
+   "key": "CVE-2023-46121",
+   "component": "yt-dlp",
+   "published": "2023-11-15",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "WRITER"
+   },
+   "scope": "OUT",
+   "scope_reason": "NOT_HTTP_MESSAGE",
+   "scope_why": "yt-dlp 内部的 URL 夹带数据（url smuggling）设置任意代理：不是 HTTP 消息的读写",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U20",
+   "key": "CVE-2026-39805",
+   "component": "bandit",
+   "published": "2026-05-01",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U20-F1",
+     "quote": "When a request contains two `Content-Length` headers with different values, Bandit silently accepts it, uses the first value to read the body, and dispatches the remaining bytes as a second pipelined request on the same keep-alive connection.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U20-F2",
+     "quote": "When Bandit sits behind a proxy that picks the last `Content-Length` value and forwards the request rather than rejecting it",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "两条取值不同的 Content-Length：Bandit 取第一个，把剩余字节当作第二条请求；前面的代理取最后一个并转发",
+   "Q_formal": "Excess(R_bandit, fuel, x, 1) ∧ Exact(R_proxy, fuel, x, 1)",
+   "correspondence": "EXACT",
+   "correspondence_why": null,
+   "payload": [
+    {
+     "part": "两条 Content-Length，第一个值小于第二个，内容长度等于第二个值，多出的部分是一条完整请求",
+     "provenance": "CONSTRAINED",
+     "why": "来源给出取值规则，没有给出数值"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U21",
+   "key": "CVE-2026-94194",
+   "component": "mint",
+   "published": "2026-09-28",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "RESPONSE",
+   "scope_why": "Mint 客户端按第一个传输编码分帧响应：响应方向",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U22",
+   "key": "CVE-2026-140103",
+   "component": "http-proxy-middleware",
+   "published": "2026-12-01",
+   "strata": {
+    "devtype": "none",
+    "published": "after-2026-11-01",
+    "role": "WRITER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U22-F1",
+     "quote": "`fixRequestBody` serializes that empty body, changes the upstream `Content-Length`, and writes it.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U22-F2",
+     "quote": "The backend consumes the synthesized body at the declared length and parses the attacker's withheld bytes as a second request on the persistent connection.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "网关写出改过 Content-Length 的空内容后又把客户端后到的字节接着写出，后端把这些字节读作第二条请求",
+   "Q_formal": "Excess(R_backend, fuel, x, 1)，x 是网关对一条客户端请求写出的字节",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源还说第二条请求绕过路由与身份字段处理；Excess 只说条数",
+   "payload": [
+    {
+     "part": "先送请求头，下一轮事件循环再送内容，内容是一条完整请求",
+     "provenance": "SOURCE"
+    },
+    {
+     "part": "body-parser 不接受所声明的媒体类型",
+     "provenance": "SOURCE"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U23",
+   "key": "CVE-2024-29643",
+   "component": "croogo",
+   "published": "2025-04-21",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "NOT_HTTP_MESSAGE",
+   "scope_why": "feed.rss 组件使用 Host 值造成注入：应用对字段值的使用",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U24",
+   "key": "CVE-2019-20444",
+   "component": "Netty",
+   "published": "2020-02-21",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U24-F1",
+     "quote": "HttpObjectDecoder.java in Netty before 4.1.44 allows an HTTP header that lacks a colon, which might be interpreted as a separate header with an incorrect syntax, or might be interpreted as an \"invalid fold.\"",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "Netty 接受没有冒号的字段行",
+   "Q_formal": null,
+   "correspondence": "UNEXPRESSIBLE",
+   "correspondence_why": "来源陈述的是 Netty 接受不合规的字段行（字节是否构成合规请求），没有说读出的条数；CM-O1 表达不了「接受了不合规的请求」",
+   "payload": [
+    {
+     "part": "含一行没有冒号的字段行的请求",
+     "provenance": "SOURCE"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U25",
+   "key": "CVE-2025-31137",
+   "component": "Remix / React Router Express 适配器",
+   "published": "2025-04-01",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U25-F1",
+     "quote": "this vulnerability allows anyone to spoof the URL used in an incoming `Request` by putting a URL pathname in the port section of a URL that is part of a `Host` or `X-Forwarded-Host` header",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "Host 或 X-Forwarded-Host 的端口部分放入路径，可以改变应用读到的请求 URL",
+   "Q_formal": null,
+   "correspondence": "UNEXPRESSIBLE",
+   "correspondence_why": "后果是读出的目标不同，条数不变；CM-O1 只表达条数",
+   "payload": [
+    {
+     "part": "Host 字段的端口部分是一个路径",
+     "provenance": "SOURCE"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U26",
+   "key": "CVE-2022-22690",
+   "component": "Umbraco",
+   "published": "2022-01-21",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "MULTI_CLIENT",
+   "scope_why": "攻击者改变 ApplicationUrl 并持久影响所有用户：只陈述对其他用户的影响，没有请求方向的陈述",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U27",
+   "key": "CVE-2026-40175",
+   "component": "axios",
+   "published": "2026-04-10",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "WRITER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U27-F1",
+     "quote": "header values merged from attacker-controlled prototype properties are not sanitized for CRLF (`\\r\\n`) characters before being written to the request",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U27-F2",
+     "quote": "the polluted property can alter the structure of an outbound HTTP request",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "原型污染引入的字段值含 CRLF，axios 写出的请求结构被改变",
+   "Q_formal": "Excess(R_server, fuel, x, 1)，x 是 axios 对一条请求写出的字节",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源说「结构被改变」，示例中多出一条请求；Excess 只表达后一种",
+   "payload": [
+    {
+     "part": "一个字段值含 CRLF 与一条完整请求",
+     "provenance": "SOURCE"
+    },
+    {
+     "part": "另一个依赖的原型污染",
+     "provenance": "SOURCE"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U28",
+   "key": "CVE-2023-47641",
+   "component": "aiohttp",
+   "published": "2023-11-14",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U28-F1",
+     "quote": "As aiohttp parses anything with chunked, we can pass a chunked123 as TE, the frontend entity will ignore this header and will parse Content-Length.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "aiohttp 把含 chunked 的任意值当作分块，前端忽略这个字段按 Content-Length 读，两者对同一段字节分帧不同",
+   "Q_formal": "Excess(R_aiohttp, fuel, x, 1) ∧ Exact(R_front, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源说两方分帧不同，没有说哪一方读出更多条；方向由载荷决定",
+   "payload": [
+    {
+     "part": "Transfer-Encoding: chunked123 与 Content-Length 同时出现的请求",
+     "provenance": "SOURCE"
+    },
+    {
+     "part": "内容在两种分帧下的形式",
+     "provenance": "RESEARCHER",
+     "why": "来源没有给出内容"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U29",
+   "key": "CVE-2026-2332",
+   "component": "Eclipse Jetty",
+   "published": "2026-04-14",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U29-F1",
+     "quote": "Jetty incorrectly parses quoted strings in HTTP/1.1 chunked transfer encoding extension values, enabling request smuggling attacks.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U29-F2",
+     "quote": "Jetty terminates chunk header parsing at `\\r\\n` inside quoted strings instead of treating this as an error.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "块扩展的带引号字符串中出现 CRLF 时，Jetty 在那里结束块头，后面的字节被当作内容或下一条请求",
+   "Q_formal": "Excess(R_jetty, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "同 U06：RFC 读方应当拒绝",
+   "payload": [
+    {
+     "part": "分块请求，某个块扩展值是未闭合的带引号字符串，其中出现 CRLF",
+     "provenance": "SOURCE"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U30",
+   "key": "CVE-2020-28483",
+   "component": "gin",
+   "published": "2021-06-23",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "NOT_HTTP_MESSAGE",
+   "scope_why": "直接暴露时可以用 X-Forwarded-For 伪造客户端 IP：应用对字段值的使用",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U31",
+   "key": "BIT-mediawiki-2023-29141",
+   "component": "MediaWiki",
+   "published": "2023-03-31",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "NOT_HTTP_MESSAGE",
+   "scope_why": "不可信的 X-Forwarded-For 触发自动封禁：应用对字段值的使用",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U32",
+   "key": "CVE-2017-7561",
+   "component": "JBoss EAP / RESTEasy",
+   "published": "2022-05-13",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "RESPONSE",
+   "scope_why": "JAX-RS 组件的服务端缓存投毒或 CORS：缓存与响应",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U33",
+   "key": "CVE-2020-7671",
+   "component": "goliath",
+   "published": "2021-05-24",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U33-F1",
+     "quote": "It is possible to conduct HTTP request smuggling attacks by sending the Content-Length header twice.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "发送两次 Content-Length 可以进行请求走私（前端代理也有缺陷时）",
+   "Q_formal": "Excess(R_goliath, fuel, x, 1) ∧ Exact(R_front, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源只说「请求走私」，没有说哪一方读出更多",
+   "payload": [
+    {
+     "part": "两条 Content-Length 的请求",
+     "provenance": "SOURCE"
+    },
+    {
+     "part": "两个取值与前端的读法",
+     "provenance": "RESEARCHER",
+     "why": "来源没有给出"
+    }
+   ],
+   "other_mechanisms": [
+    "无效的 Transfer-Encoding 被当作有效，可用于 TE:CL"
+   ]
+  },
+  {
+   "unit": "U34",
+   "key": "CVE-2017-7658",
+   "component": "Eclipse Jetty",
+   "published": "2018-10-19",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U34-F1",
+     "quote": "are vulnerable to HTTP Request Smuggling when presented with two content-lengths headers, allowing authorization bypass",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U34-F2",
+     "quote": "If an intermediary decides on the shorter length, but still passes on the longer body, then body content could be interpreted by Jetty as a pipelined request.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "两条 Content-Length：中间方取较短的长度却转发较长的内容，Jetty 把内容读作流水线中的一条请求",
+   "Q_formal": "Excess(R_jetty, fuel, x, 1)，x 是中间方转发的字节",
+   "correspondence": "EXACT",
+   "correspondence_why": null,
+   "payload": [
+    {
+     "part": "两条取值不同的 Content-Length，内容长度等于较长的值",
+     "provenance": "SOURCE"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U35",
+   "key": "CVE-2023-54397",
+   "component": "tornado",
+   "published": "2023-08-14",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U35-F1",
+     "quote": "Tornado interprets `-`, `+`, and `_` in chunk length and `Content-Length` values, which are not allowed by the HTTP RFCs.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U35-F2",
+     "quote": "This can result in request smuggling when Tornado is deployed behind certain proxies that interpret those non-standard characters differently.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "Tornado 接受块长度与 Content-Length 中的 - + _；前面的代理读法不同时可以走私",
+   "Q_formal": "Excess(R_tornado, fuel, x, 1) ∧ Exact(R_proxy, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源只说「请求走私」，没有说方向",
+   "payload": [
+    {
+     "part": "Content-Length 值含 _ 的请求",
+     "provenance": "SOURCE"
+    },
+    {
+     "part": "代理的读法",
+     "provenance": "RESEARCHER",
+     "why": "来源没有说"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U36",
+   "key": "CVE-2026-69217",
+   "component": "http4s Ember",
+   "published": "2026-11-30",
+   "strata": {
+    "devtype": "none",
+    "published": "after-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U36-F1",
+     "quote": "Ember's HTTP/1.1 parser accepts a request that carries two `Content-Length` headers with differing values, accepting the latter value.",
+     "origin": "REPORTED"
+    },
+    {
+     "id": "U36-F2",
+     "quote": "When an Ember server is deployed behind a intermediary that frames on a different occurrence of the header, HTTP request smuggling (CL.CL desync) is possible.",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "两条取值不同的 Content-Length，Ember 取后一个；中间方取另一个时出现 CL.CL 失步",
+   "Q_formal": "Excess(R_ember, fuel, x, 1) ∧ Exact(R_front, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "「失步」没有说哪一方读出更多",
+   "payload": [
+    {
+     "part": "两条 Content-Length，后一个值小于前一个，内容长度等于前一个值",
+     "provenance": "CONSTRAINED",
+     "why": "来源给出 Ember 取后一个，中间方取另一个；数值没有给出"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U37",
+   "key": "CVE-2023-27238",
+   "component": "LavaLite",
+   "published": "2023-05-12",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "RESPONSE",
+   "scope_why": "网页缓存投毒：缓存",
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U38",
+   "key": "CVE-2026-59898",
+   "component": "Netty WebSocket 握手",
+   "published": "2026-07-22",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U38-F1",
+     "quote": "completing a protocol switch that a proxy would not recognize as an Upgrade request and enabling HTTP request smuggling / protocol-confusion attacks",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "没有 Connection/Upgrade 字段也完成协议切换，代理不认为这是升级请求，可以走私",
+   "Q_formal": null,
+   "correspondence": "UNEXPRESSIBLE",
+   "correspondence_why": "协议切换之后的字节不是 HTTP 请求；mstream 的一条连接、一次读模型表达不了协议切换",
+   "payload": [
+    {
+     "part": "带 Sec-WebSocket-Version: 7、没有 Connection 与 Upgrade 字段的请求",
+     "provenance": "SOURCE"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U39",
+   "key": "CVE-2017-12165",
+   "component": "Undertow",
+   "published": "2022-05-13",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "IN",
+   "scope_reason": null,
+   "facts": [
+    {
+     "id": "U39-F1",
+     "quote": "processes http request headers with unusual whitespaces which can cause possible http request smuggling",
+     "origin": "REPORTED"
+    }
+   ],
+   "Q_source": "处理带不寻常空白的请求头，可能导致请求走私",
+   "Q_formal": "Excess(R_undertow, fuel, x, 1)",
+   "correspondence": "PARTIAL",
+   "correspondence_why": "来源只说「可能的请求走私」",
+   "payload": [
+    {
+     "part": "带不寻常空白的请求头",
+     "provenance": "CONSTRAINED",
+     "why": "来源没有说是哪种空白、在哪里"
+    }
+   ],
+   "other_mechanisms": []
+  },
+  {
+   "unit": "U40",
+   "key": "CVE-2020-7764",
+   "component": "find-my-way",
+   "published": "2020-11-09",
+   "strata": {
+    "devtype": "none",
+    "published": "before-2026-11-01",
+    "role": "READER"
+   },
+   "scope": "OUT",
+   "scope_reason": "RESPONSE",
+   "scope_why": "Accept-Version 作为非键头的缓存投毒：缓存",
+   "other_mechanisms": []
+  }
+ ]
+}

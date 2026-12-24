@@ -21,9 +21,10 @@ Two kinds of command do not always run here (--full runs them):
   - the audits in AUDIT, when none of their inputs (scripts/audit-cache.py)
     changed since origin/main, or when this machine already passed them for
     the same inputs (ledger in $XDG_CACHE_HOME/fv-http).
-On GitHub the same tests, and the audits in INCREMENTAL, are left out when
-their inputs are those of --verified, a commit of main that passed every check
-(scripts/verified-base.py).  Without one, and in the manual and release
+The scripts in LINES are left out when nothing that changed can affect them,
+and check-axioms.py checks the changed modules and those that rest on them.
+On GitHub all this holds too, compared with --verified, a commit of main that
+passed every check (scripts/verified-base.py), and without the ledger.  Without one, and in the manual and release
 runs, everything runs.
 
 One command at a time, the largest taking about 9.5 GB; the checkers' own
@@ -58,13 +59,14 @@ GROUPS = {
         ("block", "python3 scripts/test_ci_scope.py"),
         ("block", "python3 scripts/test_land.py"),
         ("block", "python3 scripts/test_verified_base.py"),
+        ("block", "python3 scripts/test_line_scope.py"),
         ("block", "python3 scripts/hs-imports.py --self-test"),           # docs/hs-v1.md (HS-F04)
     ],
     # regression corpus (extracted parser)
     "corpus": [("block", "dune test --force")],
     # no Admitted, no axioms (docs/ci.md §8)
     "axioms": [
-        ("block", "python3 scripts/check-axioms.py"),
+        ("block", "python3 scripts/check-axioms.py{since}"),
         ("block", "python3 scripts/test_check_axioms.py"),
         ("block", "scripts/check-assumptions.sh"),
     ],
@@ -160,9 +162,17 @@ PARALLEL = {"self-tests"}
 # The long audits, whose inputs scripts/audit-cache.py lists.  `pes` is the
 # comparison inside scripts/pes-audit.sh, which reads AUDIT_SKIP and
 # AUDIT_LEDGER itself; the rest of that script always runs.
-AUDIT = {"python3 scripts/check-vacuous.py": "vacuous", "python3 scripts/ar-collect.py --check": "ar",
+AUDIT = {"python3 scripts/check-vacuous.py": "vacuous", "python3 scripts/check-indep.py": "indep",
+         "python3 scripts/check-blind.py": "blind", "python3 scripts/ar-collect.py --check": "ar",
          "scripts/pes-audit.sh": "pes"}
-INCREMENTAL = {"ar"}            # those left out on GitHub too, when --verified has the same inputs
+
+# A change of what decides here runs every script in LINES.
+DECIDE = {"scripts/pr-check.py", "scripts/line_scope.py", "scripts/verified-base.py"}
+# The scripts of research lines that take long, left out when nothing that
+# changed can affect them (scripts/line_scope.py).  Not check-legacy.sh, which
+# reads every theory; pes-audit.sh has its own list (AUDIT).
+LINES = {f"scripts/{x}.sh" for x in ("check-sd", "check-es", "check-p3", "check-mt", "check-inv", "check-il", "check-ip", "check-ps",
+                                     "check-iv")}
 
 
 def load(name, file):
@@ -240,6 +250,7 @@ def run(groups, event, base, env=None, root=REPO, call=None, full=False, verifie
     since = base if local else verified if event and event not in FULL_EVENTS and not full else ""
     changed = changed_files(root, since) if since else None
     scope = load("ci_scope", "ci-scope.py").scope("pull_request", None if changed is None else sorted(changed), root) if since else None
+    lines = load("line_scope", "line_scope.py") if changed is not None and not changed & DECIDE else None
     same = "no input changed since " + ("origin/main" if local else since[:12])
     bad, rep = [], []
 
@@ -251,7 +262,8 @@ def run(groups, event, base, env=None, root=REPO, call=None, full=False, verifie
                 print(f"::error::{shown} failed", flush=True)
 
     def one(g, level, cmd, shown, e):
-        cmd, shown = (c.replace("{base}", shlex.quote(base)) for c in (cmd, shown))
+        cmd, shown = (c.replace("{base}", shlex.quote(base)).replace("{since}", f" --since {shlex.quote(since)}" if since else "")
+                      for c in (cmd, shown))
         print(f"::group::{shown}" if event else f"== [{g}] {shown}", flush=True)
         t = time.time()
         done(level, shown, (call or shell)(cmd, e), time.time() - t)
@@ -270,8 +282,13 @@ def run(groups, event, base, env=None, root=REPO, call=None, full=False, verifie
                     e = {**env, **ledger_env(root)}
                     if name != "pes":
                         cmd = f"python3 scripts/audit-cache.py run {name} --ledger {shlex.quote(e['AUDIT_LEDGER'])} --mode reuse --record -- {cmd}"
-            elif name in INCREMENTAL and since and unchanged(name, changed, root):
-                skip = same
+            elif name and since and unchanged(name, changed, root):
+                if name == "pes":
+                    e = dict(env, AUDIT_SKIP="pes")
+                else:
+                    skip = same
+            if cmd in LINES and not skip and lines and not lines.affected(root, cmd, changed):
+                skip = "nothing that changed can affect it"
             if skip:
                 print(f"== [{g}] {shown}: skipped, {skip}", flush=True)
                 continue

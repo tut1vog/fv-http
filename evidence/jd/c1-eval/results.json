@@ -1,0 +1,554 @@
+{
+ "drawn": 40,
+ "out_of_scope": {
+  "MULTI_CLIENT": 1,
+  "NOT_HTTP_MESSAGE": 6,
+  "RESPONSE": 7
+ },
+ "primary": {
+  "N": 26,
+  "I": 0,
+  "M": 0,
+  "UNDERDETERMINED": 26,
+  "I/N": {
+   "k": 0,
+   "n": 26,
+   "value": 0.0,
+   "ci95": [
+    0.0,
+    0.132
+   ]
+  },
+  "M/I": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci95": null
+  },
+  "M/N": {
+   "k": 0,
+   "n": 26,
+   "value": 0.0,
+   "ci95": [
+    0.0,
+    0.132
+   ]
+  }
+ },
+ "M_levels": {},
+ "E_levels": {},
+ "correspondence": {
+  "EXACT": 5,
+  "PARTIAL": 16,
+  "UNEXPRESSIBLE": 5
+ },
+ "M_formal_not_exact": {},
+ "underdetermined": {
+  "missing": {
+   "COMPONENT": 18,
+   "MECHANISM": 7
+  },
+  "primary_cause": {
+   "CATALOGUE": 17,
+   "DISPUTED": 1,
+   "MATERIAL": 8
+  }
+ },
+ "uncovered": {},
+ "researcher_supplemented": {
+  "N": 8,
+  "I": 0,
+  "M": 0
+ },
+ "one_per_component": {
+  "N": 24,
+  "I": 0,
+  "M": 0,
+  "UNDERDETERMINED": 24,
+  "I/N": {
+   "k": 0,
+   "n": 24,
+   "value": 0.0,
+   "ci95": [
+    0.0,
+    0.142
+   ]
+  },
+  "M/I": {
+   "k": 0,
+   "n": 0,
+   "value": null,
+   "ci95": null
+  },
+  "M/N": {
+   "k": 0,
+   "n": 24,
+   "value": 0.0,
+   "ci95": [
+    0.0,
+    0.142
+   ]
+  }
+ },
+ "disputed": {
+  "count": 1,
+  "I/N if instantiated": {
+   "k": 1,
+   "n": 26,
+   "value": 0.038,
+   "ci95": [
+    0.001,
+    0.196
+   ]
+  },
+  "M/N lower": {
+   "k": 0,
+   "n": 26,
+   "value": 0.0,
+   "ci95": [
+    0.0,
+    0.132
+   ]
+  },
+  "M/N upper": {
+   "k": 1,
+   "n": 26,
+   "value": 0.038,
+   "ci95": [
+    0.001,
+    0.196
+   ]
+  },
+  "M/I lower": {
+   "k": 0,
+   "n": 1,
+   "value": 0.0,
+   "ci95": [
+    0.0,
+    0.975
+   ]
+  },
+  "M/I upper": {
+   "k": 1,
+   "n": 1,
+   "value": 1.0,
+   "ci95": [
+    0.025,
+    1.0
+   ]
+  }
+ },
+ "all_drawn_as_denominator": {
+  "I": {
+   "k": 0,
+   "n": 40,
+   "value": 0.0,
+   "ci95": [
+    0.0,
+    0.088
+   ]
+  },
+  "M": {
+   "k": 0,
+   "n": 40,
+   "value": 0.0,
+   "ci95": [
+    0.0,
+    0.088
+   ]
+  }
+ },
+ "strata": {
+  "devtype=none": {
+   "N": 24,
+   "I": 0,
+   "M": 0,
+   "UNDERDETERMINED": 24,
+   "I/N": {
+    "k": 0,
+    "n": 24,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.142
+    ]
+   },
+   "M/I": {
+    "k": 0,
+    "n": 0,
+    "value": null,
+    "ci95": null
+   },
+   "M/N": {
+    "k": 0,
+    "n": 24,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.142
+    ]
+   }
+  },
+  "devtype=same": {
+   "N": 2,
+   "I": 0,
+   "M": 0,
+   "UNDERDETERMINED": 2,
+   "I/N": {
+    "k": 0,
+    "n": 2,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.842
+    ]
+   },
+   "M/I": {
+    "k": 0,
+    "n": 0,
+    "value": null,
+    "ci95": null
+   },
+   "M/N": {
+    "k": 0,
+    "n": 2,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.842
+    ]
+   }
+  },
+  "published=after-2026-11-01": {
+   "N": 2,
+   "I": 0,
+   "M": 0,
+   "UNDERDETERMINED": 2,
+   "I/N": {
+    "k": 0,
+    "n": 2,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.842
+    ]
+   },
+   "M/I": {
+    "k": 0,
+    "n": 0,
+    "value": null,
+    "ci95": null
+   },
+   "M/N": {
+    "k": 0,
+    "n": 2,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.842
+    ]
+   }
+  },
+  "published=before-2026-11-01": {
+   "N": 24,
+   "I": 0,
+   "M": 0,
+   "UNDERDETERMINED": 24,
+   "I/N": {
+    "k": 0,
+    "n": 24,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.142
+    ]
+   },
+   "M/I": {
+    "k": 0,
+    "n": 0,
+    "value": null,
+    "ci95": null
+   },
+   "M/N": {
+    "k": 0,
+    "n": 24,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.142
+    ]
+   }
+  },
+  "role=READER": {
+   "N": 23,
+   "I": 0,
+   "M": 0,
+   "UNDERDETERMINED": 23,
+   "I/N": {
+    "k": 0,
+    "n": 23,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.148
+    ]
+   },
+   "M/I": {
+    "k": 0,
+    "n": 0,
+    "value": null,
+    "ci95": null
+   },
+   "M/N": {
+    "k": 0,
+    "n": 23,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.148
+    ]
+   }
+  },
+  "role=WRITER": {
+   "N": 3,
+   "I": 0,
+   "M": 0,
+   "UNDERDETERMINED": 3,
+   "I/N": {
+    "k": 0,
+    "n": 3,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.708
+    ]
+   },
+   "M/I": {
+    "k": 0,
+    "n": 0,
+    "value": null,
+    "ci95": null
+   },
+   "M/N": {
+    "k": 0,
+    "n": 3,
+    "value": 0.0,
+    "ci95": [
+     0.0,
+     0.708
+    ]
+   }
+  }
+ },
+ "finite_population": {
+  "population": 183,
+  "I": [
+   0.0,
+   0.077
+  ],
+  "M": [
+   0.0,
+   0.077
+  ],
+  "IN": [
+   0.503,
+   0.776
+  ]
+ },
+ "agreement": {
+  "outcome": {
+   "n": 26,
+   "agree": 25,
+   "kappa": 0.0,
+   "table": {
+    "INSTANTIATED": {
+     "INSTANTIATED": 0,
+     "UNDERDETERMINED": 1
+    },
+    "UNDERDETERMINED": {
+     "INSTANTIATED": 0,
+     "UNDERDETERMINED": 25
+    }
+   }
+  },
+  "IR-1": {
+   "n": 26,
+   "agree": 25,
+   "kappa": 0.78,
+   "table": {
+    "NA": {
+     "NA": 23,
+     "OPEN": 0
+    },
+    "OPEN": {
+     "NA": 1,
+     "OPEN": 2
+    }
+   }
+  },
+  "IR-2": {
+   "n": 26,
+   "agree": 25,
+   "kappa": 0.783,
+   "table": {
+    "FACT": {
+     "FACT": 0,
+     "NA": 0,
+     "OPEN": 1
+    },
+    "NA": {
+     "FACT": 0,
+     "NA": 2,
+     "OPEN": 0
+    },
+    "OPEN": {
+     "FACT": 0,
+     "NA": 0,
+     "OPEN": 23
+    }
+   }
+  },
+  "IR-3": {
+   "n": 26,
+   "agree": 2,
+   "kappa": 0.063,
+   "table": {
+    "DEFAULT": {
+     "DEFAULT": 2,
+     "FACT": 0,
+     "NA": 0,
+     "OPEN": 0
+    },
+    "FACT": {
+     "DEFAULT": 1,
+     "FACT": 0,
+     "NA": 1,
+     "OPEN": 0
+    },
+    "NA": {
+     "DEFAULT": 0,
+     "FACT": 0,
+     "NA": 0,
+     "OPEN": 0
+    },
+    "OPEN": {
+     "DEFAULT": 2,
+     "FACT": 0,
+     "NA": 20,
+     "OPEN": 0
+    }
+   }
+  },
+  "IR-4": {
+   "n": 26,
+   "agree": 24,
+   "kappa": 0.755,
+   "table": {
+    "OPEN": {
+     "OPEN": 4,
+     "RESEARCHER": 2
+    },
+    "RESEARCHER": {
+     "OPEN": 0,
+     "RESEARCHER": 20
+    }
+   }
+  },
+  "IR-5": {
+   "n": 26,
+   "agree": 18,
+   "kappa": -0.078,
+   "table": {
+    "DEFAULT": {
+     "DEFAULT": 18,
+     "NA": 5,
+     "OPEN": 0
+    },
+    "NA": {
+     "DEFAULT": 0,
+     "NA": 0,
+     "OPEN": 0
+    },
+    "OPEN": {
+     "DEFAULT": 3,
+     "NA": 0,
+     "OPEN": 0
+    }
+   }
+  },
+  "IR-6": {
+   "n": 26,
+   "agree": 25,
+   "kappa": 0.0,
+   "table": {
+    "DEFAULT": {
+     "DEFAULT": 25,
+     "OPEN": 0
+    },
+    "OPEN": {
+     "DEFAULT": 1,
+     "OPEN": 0
+    }
+   }
+  },
+  "writer": {
+   "n": 26,
+   "agree": 25,
+   "kappa": 0.78,
+   "table": {
+    "NOT_APPLICABLE": {
+     "NOT_APPLICABLE": 23,
+     "OPEN": 0
+    },
+    "OPEN": {
+     "NOT_APPLICABLE": 1,
+     "OPEN": 2
+    }
+   }
+  },
+  "components": {
+   "n": 26,
+   "agree": 18,
+   "kappa": 0.327,
+   "table": {
+    "": {
+     "": 0,
+     "CM-E1+CM-O1": 0,
+     "CM-E1+CM-O1+CM-R1": 0,
+     "CM-E1+CM-O1+CM-R2": 0
+    },
+    "CM-E1+CM-O1": {
+     "": 5,
+     "CM-E1+CM-O1": 15,
+     "CM-E1+CM-O1+CM-R1": 2,
+     "CM-E1+CM-O1+CM-R2": 0
+    },
+    "CM-E1+CM-O1+CM-R1": {
+     "": 0,
+     "CM-E1+CM-O1": 0,
+     "CM-E1+CM-O1+CM-R1": 3,
+     "CM-E1+CM-O1+CM-R2": 0
+    },
+    "CM-E1+CM-O1+CM-R2": {
+     "": 0,
+     "CM-E1+CM-O1": 1,
+     "CM-E1+CM-O1+CM-R1": 0,
+     "CM-E1+CM-O1+CM-R2": 0
+    }
+   }
+  },
+  "layer:outcome": {
+   "fields": 26,
+   "agree": 25
+  },
+  "layer:basis": {
+   "fields": 156,
+   "agree": 119
+  },
+  "layer:content": {
+   "fields": 137,
+   "agree": 85
+  },
+  "units_identical": 0
+ }
+}

@@ -340,3 +340,13 @@
 | `TSL2D.l22_tprofiles` | 同一消息上，连接字段不加 `Connection: close` 的全部转换 Profile 下两项观察都成立 | 固定消息 |
 | `TSL2D.l22_close` | 一个固定配置（`p_strict`、`strict`、连接字段改为 close 的 `t_base`）上 Excess 不成立 | 固定消息、固定配置 |
 | `TSL2D.ngx_fwd_part_unused` | 缓冲开启时 nginx 写方不用 part 参数 | 无 |
+
+<!-- entry results-main 1214 -->
+- **TD-L2-III-A：TD-Σ-L2-C1 的独立泛化评价（TDL2-51–TDL2-60）。** C1 以 #611 的合并提交 `478a943` 为基线冻结。JD/EB 从 183 个 CWE-444 漏洞中按预登记抽出 40 个，其中 26 个在范围内。TD 与 JD/EB 各自实例化，先交换承诺散列，再按 C1 的规则文本裁决分歧。结果：I/N = 0/26，M/N = 0/26（二项区间 0–13.2%），M/I 不适用；U10 记为 DISPUTED，即使把它算作可以实例化，M/N 的可达上界仍是 0。主要原因是候选目录的表达能力（17 个，其中读方行为 15 个），其次是材料（8 个）。目标对应中只有 5/26 是 EXACT，所以即使组件都能实例化，完整解释的上限也只有约 19.2%。结论：C1 在外部评价中没有展示出跨案例解释能力。不提出 C2，C1 保留为冻结基线，TD 线暂停，等 HF 与 SD-II 的基础稳定。见 [`td-sigma-l2-iii-a.md`](td-sigma-l2-iii-a.md)。
+
+<!-- entry roadmap-done 2015 -->
+| TD-Σ-L2-C1 的独立泛化评价 TD-L2-III-A（TDL2-51–TDL2-60） | 完成：I/N = 0/26，M/N = 0/26；暂缓 C2，C1 保留为冻结基线，TD 暂停，资源转向 HF 与 SD-II | [`td-sigma-l2-iii-a.md`](td-sigma-l2-iii-a.md) |
+
+<!-- entry limitations-scope 3341 -->
+- **C1 的泛化（TD-L2-III-A）**：第一轮外部评价中 0/26 可以实例化。有两个互相独立的限制：Profile 目录表达不了多数公告中的组件行为；共同观察命题只能完整表达 5/26 的历史目标，PARTIAL 16 个，UNEXPRESSIBLE 5 个。实例化成功后的条件解释能力 M/I 没有得到评价。固定输入上的观察一致不等于组件行为的语义一致（U10）。两方在最终状态上的 κ 为 0，成功实例上的可重复性没有评价。见 [`td-sigma-l2-iii-a.md`](td-sigma-l2-iii-a.md) 第 2 节。
+

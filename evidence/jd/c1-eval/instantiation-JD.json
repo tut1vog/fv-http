@@ -1,0 +1,787 @@
+{
+ "schema": "jd-c1-instantiation/1",
+ "party": "JD",
+ "assessments": [
+  {
+   "unit": "U01",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1",
+    "CM-R1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-R1": "strict"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "DEFAULT",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "Puma 一侧的单独 LF 行尾是 RFC 允许的放宽，但代理既不把 LF 当行尾、又把第二条请求当内容，这种读法目录没有（RD-3）；代理按原样转发，写方 NOT_APPLICABLE（RD-2）"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U02",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "偏差由连接中止触发，CM-R2 的 d 只是方法与目标上的谓词（RD-3）"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U03",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "尾部字段超限导致多读，目录没有这种读方偏差"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U04",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "main": "来源没有说哪个字段、什么字符、读法怎样不同"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U05",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1",
+    "CM-R1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-R1": "strict"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "DEFAULT",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "Content-Length 的 +/- 前缀不是 Profile 允许的放宽，目录表达不了（RD-3）"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U06",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "块扩展带引号字符串中的 CRLF 结束块头，目录没有块行的偏差"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U07",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "OPEN",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "main": "来源没有给出机制与触发条件；IR-4 也定不下来"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U09",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [],
+   "parameters": {},
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "NA",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "单独 CR 被当作行尾不是 bare_cr_fields 允许的做法（那是换成 SP），目录表达不了"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U10",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "把内容长度当 0 由两条 Content-Length 字段触发；CM-R2 的 d 只能看方法与目标（RD-3）"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U11",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [],
+   "parameters": {},
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "NA",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "尾部字段并入请求头，目录没有这种读方；目标也表达不了"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U14",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "OPEN",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "main": "来源没有给出机制"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U15",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "OPEN",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "main": "来源只说与 WebSocket 升级有关的边界情况"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U18",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "OPEN",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "main": "Akka 原样转发，写方 NOT_APPLICABLE；消息哪里不合规、下一台服务器怎样读都没有说"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U20",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "两条取值不同的 Content-Length 取第一个（前端取最后一个），不是 Profile 允许的做法"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U22",
+   "outcome": "UNDERDETERMINED",
+   "writer": "OPEN",
+   "components": [
+    "CM-E1",
+    "CM-O1",
+    "CM-R1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-R1": "strict"
+   },
+   "elements": {
+    "IR-1": "OPEN",
+    "IR-2": "NA",
+    "IR-3": "DEFAULT",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "写方是点名的 http-proxy-middleware，CM-W1 只适用于 nginx，CM-W2 是 HTTP/2 转换器；目录没有它（RD-4、RD-5）"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U24",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [],
+   "parameters": {},
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "NA",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "接受没有冒号的字段行不是 Profile 允许的放宽（obs-fold 是以空白开头的续行）"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U25",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [],
+   "parameters": {},
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "NA",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "由 Host 端口部分组成 URL 的读方，CM-N1 只适用于 nginx"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U27",
+   "outcome": "UNDERDETERMINED",
+   "writer": "OPEN",
+   "components": [
+    "CM-E1",
+    "CM-O1",
+    "CM-R1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-R1": "strict"
+   },
+   "elements": {
+    "IR-1": "OPEN",
+    "IR-2": "NA",
+    "IR-3": "DEFAULT",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "写方是点名的 axios（客户端），目录没有客户端写方"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U28",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "把 chunked123 当作 chunked 不是 RFC 允许的做法（最后的编码不是 chunked 时应拒绝）"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U29",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "同 U06"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U33",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "main": "来源只说发送两次 Content-Length，goliath 与前端各怎样读都没有说"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U34",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "中间方按原样转发较长的内容（写方 NOT_APPLICABLE）；两条取值不同的 Content-Length 的读法不是 Profile 允许的"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U35",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1",
+    "CM-R1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)",
+    "PA-R1": "strict"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "DEFAULT",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "Content-Length 中的 _ + - 不是 Profile 允许的放宽"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U36",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "两条取值不同的 Content-Length 取后一个，不是 Profile 允许的做法"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U38",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [],
+   "parameters": {},
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "NA",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "COMPONENT"
+   ],
+   "primary_cause": "CATALOGUE",
+   "notes": {
+    "main": "协议切换不在一条连接、一次读的执行中；握手读方不在目录"
+   },
+   "M": null,
+   "E": null
+  },
+  {
+   "unit": "U39",
+   "outcome": "UNDERDETERMINED",
+   "writer": "NOT_APPLICABLE",
+   "components": [
+    "CM-E1",
+    "CM-O1"
+   ],
+   "parameters": {
+    "PA-E1": "一条连接、一次读",
+    "PA-O1": 1,
+    "PA-O2": "S (length x)"
+   },
+   "elements": {
+    "IR-1": "NA",
+    "IR-2": "OPEN",
+    "IR-3": "NA",
+    "IR-4": "RESEARCHER",
+    "IR-5": "DEFAULT",
+    "IR-6": "DEFAULT"
+   },
+   "missing": [
+    "MECHANISM"
+   ],
+   "primary_cause": "MATERIAL",
+   "notes": {
+    "main": "来源没有说是哪种空白、在哪里"
+   },
+   "M": null,
+   "E": null
+  }
+ ]
+}

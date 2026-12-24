@@ -109,7 +109,7 @@ DEFS = [(m + "." + n, "core definition") for m, ns in D.items() for n in ns.spli
 THMS = [m + "." + n for m, ns in T.items() for n in ns.split()]
 FOLLOW = re.compile(r"^(ES|INV)[A-Za-z0-9]*\.")
 QNAME = re.compile(r"(?<![\w'.])((?:[A-Z][A-Za-z0-9_']*\.)+[A-Za-z_][A-Za-z0-9_']*)")
-mods = sorted(p.stem for p in (root / "theories").glob("*.v") if re.match(r"(ES|INV)", p.stem))
+mods = sorted(p.stem for g in ("ES*.v", "INV*.v") for p in (root / "theories").glob(g))
 
 
 def run(cmds):
