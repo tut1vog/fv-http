@@ -1,0 +1,214 @@
+(** * HF-III-C, one stream of octets as a sequence of messages (HF113, HF114; RFC 9112 §2.2, §9.3, §9.6)
+
+    [HFServerRead.ServerSays] is about the first message in the input.
+    [Sequence px lim lv x l m z]: a server, a proxy or not ([px]), has made
+    [l] of the octets [x] of one connection, message by message, and stands
+    in [m] with [z] unused.
+
+    An entry of [l] is a request that was taken or one that was refused.
+    [m] says how it goes on:
+
+    - [Reading]: the next message begins at [z];
+    - [Passing]: the message at [z] was refused, and has to come in as a
+      whole before the next one can be read;
+    - [Halted]: nothing more is read as a request.  A server may halt
+      whenever it likes; it must after a request that ends the connection
+      ([halts_after]) and after an error whose end is not known
+      ([HFServerRead.ServerThen]).
+
+    That a response was sent plays no part: a server may take the next
+    request before it has answered the last (§9.3.2).
+
+    - [sequence_agree]: two servers that read the same octets, each in any
+      permitted way, have the same requests in the same places, and never
+      disagree on where one begins;
+    - [sequence_sent]: of the octets a client sends, the [i]-th entry is
+      about the [i]-th request, whether taken or refused;
+    - [sequence_exists]: the reference reader, one message after another,
+      is such a server. *)
+
+From Stdlib Require Import List Bool Arith Lia.
+From FvHttp Require Import Bytes Abnf Grammar Facts Spec SpRun Exec Mono Sound Complete Main Prefix Response HFContext HFOctets HFWaits HFServerRead HFPersist.
+Import ListNotations.
+
+(** A request that was taken, or a refusal: its status, and the method its
+    response is framed for ([HFDuplex.AnswersFor]). *)
+Inductive entry := Took (q : request) | Refused (st : nat) (m : bytes).
+Inductive smode := Reading | Passing | Halted.
+
+(** Whether the server may read on after a request (§9.3). *)
+Definition MayGoOn (px : bool) (q : request) (c : bool) : Prop := c = false /\ ReqPersists px q.
+
+(** The status was permitted when it was chosen: on what had arrived. *)
+Definition RefusedAt (lim : limits) (lv : level) (x : bytes) (st : nat) : Prop :=
+  exists u y e, x = u ++ y /\ ServerSays lim lv e u (SRefuse (Some st)).
+
+Inductive Sequence (px : bool) (lim : limits) (lv : level) : bytes -> list entry -> smode -> bytes -> Prop :=
+| Q_here x : Sequence px lim lv x [] Reading x
+| Q_halt x : Sequence px lim lv x [] Halted x
+| Q_take x q r c l m z : Req lenient_req x q r c -> MayGoOn px q c -> Sequence px lim lv r l m z -> Sequence px lim lv x (Took q :: l) m z
+| Q_last x q r c : Req lenient_req x q r c -> Sequence px lim lv x [Took q] Halted r
+| Q_pass x st a r l m z : RefusedAt lim lv x st -> Passed x r -> Sequence px lim lv r l m z -> Sequence px lim lv x (Refused st a :: l) m z
+| Q_passing x st a : RefusedAt lim lv x st -> Sequence px lim lv x [Refused st a] Passing x
+| Q_stop x st a : RefusedAt lim lv x st -> Sequence px lim lv x [Refused st a] Halted x.
+
+(** ** Later octets *)
+Lemma refused_later lim lv x st y : RefusedAt lim lv x st -> RefusedAt lim lv (x ++ y) st.
+Proof. intros (u & w & e & -> & H). exists u, (w ++ y), e. rewrite app_assoc. auto. Qed.
+Lemma passed_more x r y : Passed x r -> Passed (x ++ y) (r ++ y).
+Proof. intros P. destruct (passed_cut _ _ P) as (u & -> & _ & G). rewrite <- app_assoc. apply G. Qed.
+
+(** What has been read stays, and what comes is behind what is unused. *)
+Theorem sequence_more px lim lv x l m z y : Sequence px lim lv x l m z -> Sequence px lim lv (x ++ y) l m (z ++ y).
+Proof.
+  induction 1 as [x|x|x q r c l m z R G _ IH|x q r c R|x st a r l m z E P _ IH|x st a E|x st a E].
+  - apply Q_here.
+  - apply Q_halt.
+  - exact (Q_take _ _ _ _ _ _ _ _ _ _ (req_more _ _ _ _ _ y R) G IH).
+  - exact (Q_last _ _ _ _ _ _ _ (req_more _ _ _ _ _ y R)).
+  - exact (Q_pass _ _ _ _ _ _ _ _ _ _ (refused_later _ _ _ _ y E) (passed_more _ _ y P) IH).
+  - apply Q_passing, refused_later, E.
+  - apply Q_stop, refused_later, E.
+Qed.
+
+(** ** One message more *)
+Inductive Reads1 (px : bool) (lim : limits) (lv : level) : smode -> bytes -> option entry -> smode -> bytes -> Prop :=
+| R1_halt m z : Reads1 px lim lv m z None Halted z
+| R1_take q r c m z : Req lenient_req z q r c -> m = Halted \/ (m = Reading /\ MayGoOn px q c) -> Reads1 px lim lv Reading z (Some (Took q)) m r
+| R1_refuse st a m z r : RefusedAt lim lv z st -> (r = z /\ m <> Reading) \/ (Passed z r /\ m = Reading) -> Reads1 px lim lv Reading z (Some (Refused st a)) m r
+| R1_passed z r : Passed z r -> Reads1 px lim lv Passing z None Reading r.
+
+Definition with_entry (l : list entry) (o : option entry) : list entry := match o with Some a => l ++ [a] | None => l end.
+
+Theorem sequence_step px lim lv x l m z o m' z' : Sequence px lim lv x l m z -> Reads1 px lim lv m z o m' z' -> Sequence px lim lv x (with_entry l o) m' z'.
+Proof.
+  intros H R. induction H as [x|x|x q r c l m z Rq G _ IH|x q r c Rq|x st a r l m z E P _ IH|x st a E|x st a E].
+  - inversion R as [|q r c ? ? Rq D|st a ? ? r E D|]; subst; cbn [with_entry app].
+    + apply Q_halt.
+    + destruct D as [->|[-> G]]; [exact (Q_last _ _ _ _ _ _ _ Rq)|exact (Q_take _ _ _ _ _ _ _ _ _ _ Rq G (Q_here _ _ _ _))].
+    + destruct D as [[-> N]|[P ->]]; [destruct m'; [contradiction|exact (Q_passing _ _ _ _ _ a E)|exact (Q_stop _ _ _ _ _ a E)]|exact (Q_pass _ _ _ _ _ a _ _ _ _ E P (Q_here _ _ _ _))].
+  - inversion R; subst. apply Q_halt.
+  - specialize (IH R). destruct o; exact (Q_take _ _ _ _ _ _ _ _ _ _ Rq G IH).
+  - inversion R; subst. exact (Q_last _ _ _ _ _ _ _ Rq).
+  - specialize (IH R). destruct o; exact (Q_pass _ _ _ _ _ a _ _ _ _ E P IH).
+  - inversion R as [| | |? r P]; subst; cbn [with_entry]; [exact (Q_stop _ _ _ _ _ a E)|exact (Q_pass _ _ _ _ _ a _ _ _ _ E P (Q_here _ _ _ _))].
+  - inversion R; subst. exact (Q_stop _ _ _ _ _ a E).
+Qed.
+
+(** It may halt anywhere; and once it has, nothing is added (§9.6). *)
+Theorem halted_stays px lim lv z o m' z' : Reads1 px lim lv Halted z o m' z' -> o = None /\ m' = Halted /\ z' = z.
+Proof. intros H. inversion H. auto. Qed.
+
+Theorem halts_after px lim lv z q m r : Reads1 px lim lv Reading z (Some (Took q)) m r -> ~ ReqPersists px q -> m = Halted.
+Proof. intros H N. inversion H as [|? ? c ? ? _ [->|[_ [_ G]]]| |]; subst; [reflexivity|contradiction]. Qed.
+Corollary close_halts px lim lv z q m r : Reads1 px lim lv Reading z (Some (Took q)) m r -> HFClientRead.says_close (req_fields q) = true -> m = Halted.
+Proof. intros H C. apply (halts_after _ _ _ _ _ _ _ H). intros P. apply persists_close in P. congruence. Qed.
+Corollary proxy_10_halts lim lv z q m r : Reads1 true lim lv Reading z (Some (Took q)) m r -> snd (req_version q) = 0 -> m = Halted.
+Proof. intros H V. apply (halts_after _ _ _ _ _ _ _ H). unfold ReqPersists. rewrite V. intros P. discriminate (proxy_10_closes _ _ P). Qed.
+
+(** In a sequence: a request that ends the connection is the last. *)
+Theorem sequence_last px lim lv x l1 q l2 m z : Sequence px lim lv x (l1 ++ Took q :: l2) m z -> ~ ReqPersists px q -> l2 = [] /\ m = Halted.
+Proof.
+  intros H N. remember (l1 ++ Took q :: l2) as l eqn:E. revert l1 E. induction H as [x|x|x q0 r c l m z Rq [_ G] _ IH|x q0 r c Rq|x st a r l m z E0 P _ IH|x st a E0|x st a E0]; intros l1 E.
+  1,2: destruct l1; discriminate E.
+  - destruct l1 as [|a0 l1]; injection E as E1 E2; [subst; contradiction|exact (IH l1 E2)].
+  - destruct l1 as [|a0 [|? ?]]; [injection E as _ <-; auto|discriminate E..].
+  - destruct l1 as [|a0 l1]; [discriminate E|]. injection E as _ E. exact (IH l1 E).
+  - destruct l1 as [|a0 [|? ?]]; discriminate E.
+  - destruct l1 as [|a0 [|? ?]]; discriminate E.
+Qed.
+
+(** ** Where a message ends is not the server's choice *)
+Lemma passed_end p x q r c r' : ws_colon p = false -> Req p x q r c -> Passed x r' -> r' = r.
+Proof.
+  intros W R (m' & t' & minor' & fs' & x1' & b' & tr' & H' & B' & _). apply (Req_mono p lenient_req (profile_le_lenient_req p W)) in R.
+  destruct R as [? m t maj minor fs x1 b tr ? forced ? H M _ _ _ B _]. rewrite M in H.
+  destruct (head_one _ _ _ _ _ _ _ _ H H') as (E & V & <-). injection E as <- <- <-. unfold ReqBody in B, B'.
+  destruct (bytes_eqb m s_CONNECT); [destruct B as (_ & _ & -> & _), B' as (_ & _ & -> & _); reflexivity|].
+  destruct (body_exec_complete _ _ _ _ _ _ _ _ _ B V (S (length x1))) as (w & E & _); [lia|].
+  destruct (body_exec_complete _ _ _ _ _ _ _ _ _ B' (fs_sim_refl _) (S (length x1))) as (w' & E' & _); [lia|]. rewrite E in E'. injection E' as _ _ _ Er || injection E' as _ _ Er. symmetry. exact Er.
+Qed.
+
+(** Two entries for the same message. *)
+Definition SameEntry (a b : entry) : Prop := match a, b with Took q, Took q' => req_sim q q' | _, _ => True end.
+Inductive Agree : list entry -> list entry -> Prop :=
+| G_left l : Agree [] l
+| G_right l : Agree l []
+| G_both a b l l' : SameEntry a b -> Agree l l' -> Agree (a :: l) (b :: l').
+
+(** What an entry leaves for the next. *)
+Lemma sequence_uncons px lim lv x a l m z : Sequence px lim lv x (a :: l) m z ->
+  match a with Took q => exists r c, Req lenient_req x q r c /\ (l <> [] -> MayGoOn px q c) /\ (l = [] \/ Sequence px lim lv r l m z)
+  | Refused st _ => RefusedAt lim lv x st /\ (l = [] \/ exists r, Passed x r /\ Sequence px lim lv r l m z) end.
+Proof.
+  intros H. remember (a :: l) as l0 eqn:E. destruct H as [x|x|x q r c l1 m z Rq G H|x q r c Rq|x st a0 r l1 m z E0 P H|x st a0 E0|x st a0 E0]; try discriminate E; injection E as <- <-.
+  - exists r, c. auto.
+  - exists r, c. split; [exact Rq|]. split; [intros N; destruct (N eq_refl)|auto].
+  - split; [exact E0|]. right. eauto.
+  - auto.
+  - auto.
+Qed.
+
+Theorem sequence_agree px1 px2 lim1 lim2 lv1 lv2 x l1 l2 m1 m2 z1 z2 :
+  Sequence px1 lim1 lv1 x l1 m1 z1 -> Sequence px2 lim2 lv2 x l2 m2 z2 -> Agree l1 l2.
+Proof.
+  revert x l2 m1 m2 z1 z2. induction l1 as [|a l1 IH]; intros x l2 m1 m2 z1 z2 H1 H2; [constructor|]. destruct l2 as [|b l2]; [constructor|].
+  apply sequence_uncons in H1, H2. constructor.
+  - destruct a, b; cbn [SameEntry]; auto. destruct H1 as (r & c & R & _), H2 as (r' & c' & R' & _). exact (proj2 (req_one_cut _ _ _ _ _ _ _ _ _ R R')).
+  - assert (K : l1 = [] \/ l2 = [] \/ exists r, Sequence px1 lim1 lv1 r l1 m1 z1 /\ Sequence px2 lim2 lv2 r l2 m2 z2).
+    { destruct a as [q|st a], b as [q'|st' a'].
+      - destruct H1 as (r & c & R & _ & [->|H1]); [auto|]. destruct H2 as (r' & c' & R' & _ & [->|H2]); [auto|]. destruct (req_one_cut _ _ _ _ _ _ _ _ _ R R') as [<- _]. eauto.
+      - destruct H1 as (r & c & R & _ & [->|H1]); [auto|]. destruct H2 as (_ & [->|(r' & P & H2)]); [auto|]. rewrite (passed_end lenient_req _ _ _ _ _ eq_refl R P) in H2. eauto.
+      - destruct H2 as (r & c & R & _ & [->|H2]); [auto|]. destruct H1 as (_ & [->|(r' & P & H1)]); [auto|]. rewrite (passed_end lenient_req _ _ _ _ _ eq_refl R P) in H1. eauto.
+      - destruct H1 as (_ & [->|(r & P & H1)]); [auto|]. destruct H2 as (_ & [->|(r' & P' & H2)]); [auto|]. rewrite (passed_one _ _ _ P P') in H1. eauto. }
+    destruct K as [->|[->|(r & K1 & K2)]]; [constructor|constructor|]. exact (IH _ _ _ _ _ _ K1 K2).
+Qed.
+
+(** ** The octets of a client *)
+Inductive Texts : list request -> bytes -> Prop :=
+| X_none : Texts [] []
+| X_cons q u c qs v : ReqOctets strict u q c -> Texts qs v -> Texts (q :: qs) (u ++ v).
+Lemma texts_app qs v q u c : Texts qs v -> ReqOctets strict u q c -> Texts (qs ++ [q]) (v ++ u).
+Proof.
+  induction 1 as [|q0 u0 c0 qs v U0 _ IH]; intros U; cbn [app].
+  - rewrite <- (app_nil_r u). exact (X_cons _ _ _ _ _ U X_none).
+  - rewrite <- app_assoc. exact (X_cons _ _ _ _ _ U0 (IH U)).
+Qed.
+
+(** The entries are about the requests, one by one: the octets [x] are
+    the beginning of what the client sends, cut anywhere. *)
+Theorem sequence_sent px lim lv x l m z qs v b : Sequence px lim lv x l m z -> Texts qs v -> v = x ++ b ->
+  forall i q', nth_error l i = Some (Took q') -> exists q, nth_error qs i = Some q /\ req_sim q q'.
+Proof.
+  intros H T E. revert x l m z b H E. induction T as [|q u c qs v U T IH]; intros x l m z b H E i q' I0.
+  - symmetry in E. apply app_eq_nil in E as [-> _]. exfalso.
+    assert (N : forall q r c, ~ Req lenient_req [] q r c). { intros q r c R. apply req_octets in R as (u & Eu & Nu & _). symmetry in Eu. apply app_eq_nil in Eu as [-> _]. contradiction. }
+    assert (NP : forall r, ~ Passed [] r). { intros r P. destruct (passed_cut _ _ P) as (u & Eu & Nu & _). symmetry in Eu. apply app_eq_nil in Eu as [-> _]. contradiction. }
+    destruct l as [|a l]; [destruct i; discriminate I0|]. apply sequence_uncons in H. destruct a as [q|st a]; [destruct H as (r & c & R & _); exact (N _ _ _ R)|].
+    destruct H as (_ & [->|(r & P & _)]); [destruct i as [|[|i]]; discriminate I0|exact (NP _ P)].
+  - pose proof (proj2 U v) as R0. cbv beta in R0. rewrite E in R0.
+    destruct l as [|a l]; [destruct i; discriminate I0|]. apply sequence_uncons in H. destruct i as [|i].
+    + injection I0 as ->. destruct H as (r & c' & R & _). exists q. split; [reflexivity|]. exact (proj2 (req_one_cut _ _ _ _ _ _ _ _ _ R0 (req_more _ _ _ _ _ b R))).
+    + cbn [nth_error] in I0 |- *. assert (K : l = [] \/ exists r, v = r ++ b /\ Sequence px lim lv r l m z).
+      { destruct a as [q0|st a].
+        - destruct H as (r & c' & R & _ & [->|H]); [auto|]. right. exists r. split; [|exact H]. exact (proj1 (req_one_cut _ _ _ _ _ _ _ _ _ R0 (req_more _ _ _ _ _ b R))).
+        - destruct H as (_ & [->|(r & P & H)]); [auto|]. right. exists r. split; [|exact H]. symmetry. exact (passed_end strict _ _ _ _ _ eq_refl R0 (passed_more _ _ b P)). }
+      destruct K as [->|(r & Ev & K)]; [destruct i; discriminate I0|]. exact (IH _ _ _ _ _ K Ev i q' I0).
+Qed.
+
+(** ** The reference server reads such a sequence
+
+    [Exec.spec], one message after another as long as it accepts and the
+    connection persists. *)
+Theorem sequence_exists p lim lv x : ws_colon p = false -> exists rs m z, Sequence false lim lv x (map Took rs) m z /\
+  (m = Reading -> forall q r c, spec p z <> OAccept q r c).
+Proof.
+  intros W. remember (length x) as n eqn:E. revert x E. induction n as [n IH] using lt_wf_ind. intros x ->.
+  destruct (spec p x) as [q r c|st|] eqn:Sp; [|exists [], Reading, x; split; [apply Q_here|intros _; congruence]..].
+  apply spec_accept in Sp. apply (Req_mono p lenient_req (profile_le_lenient_req p W)) in Sp. destruct c.
+  - exists [q], Halted, r. split; [exact (Q_last _ _ _ _ _ _ _ Sp)|discriminate].
+  - assert (L : length r < length x).
+    { destruct (proj1 (req_octets _ _ _ _ _) Sp) as (u & -> & N & _). rewrite length_app. destruct u; [contradiction|cbn; lia]. }
+    destruct (IH _ L r eq_refl) as (rs & m & z & K & F). exists (q :: rs), m, z. split; [|exact F].
+    exact (Q_take _ _ _ _ _ _ _ _ _ _ Sp (conj eq_refl (kept_req _ _ _ Sp)) K).
+Qed.
