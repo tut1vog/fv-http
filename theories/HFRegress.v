@@ -25,7 +25,7 @@
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser Conditional Range Cache CacheMore Origin AuditFixes
-  HFContext HFConditional HFProcessing Proxy ClientReq HFVia HFProxy.
+  HFContext HFConditional HFProcessing Proxy ClientReq HFVia HFProxy HFVia HFSyntax HFMedia.
 Import ListNotations.
 
 (** ** The old readings *)
@@ -122,11 +122,9 @@ Proof.
   cbv zeta. split; [vm_compute; reflexivity|]. split; [|split; [vm_compute; reflexivity|eexists; vm_compute; reflexivity]].
   intros lv H. apply allowed_206 in H as (_ & _ & _ & _ & _ & _ & l & parts & multi & base & _ & G).
   destruct G as (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & G). destruct multi.
-  - destruct G as (_ & bnd & ct & C & _ & B & _). change (field_values s_content_type (rfields old_partial)) with [s_multipart] in C.
-    apply (f_equal (fun l => length (hd [] l))) in C. cbn [hd] in C. rewrite length_app in C.
-    destruct bnd; [discriminate B|]. cbn [length] in C. lia.
-  - destruct G as (a & z & _ & _ & C & _). change (field_values s_content_range (rfields old_partial)) with (@nil bytes) in C.
-    destruct C as [C|[_ C]]; discriminate C.
+  - destruct G as (_ & v & m & bnd & ts & C & M & (_ & _ & P) & (BO & _) & _). change (field_values s_content_type (rfields old_partial)) with [s_multipart] in C. injection C as <-.
+    apply media_read in M. vm_compute in M. injection M as <-. vm_compute in P. injection P as <-. destruct BO as [L _]. cbn in L. lia.
+  - destruct G as (a & z & _ & _ & (v & C & _) & _). change (field_values s_content_range (rfields old_partial)) with (@nil bytes) in C. discriminate C.
 Qed.
 
 (** ** HF-D6: If-Range with a date only when the client has no entity tag
@@ -171,7 +169,9 @@ Proof.
   exists [x78; COMMA; x79]. split; [|reflexivity]. repeat (apply In_text; [apply matchb_spec; vm_compute; reflexivity|]). constructor.
 Qed.
 
-From FvHttp Require Import LastHop RSer Response Server HFStatus HFMethod HFExchange HFClient HFTurn HFCheck HFReceive HFGenerate.
+From FvHttp Require Import LastHop RSer Response Server HFStatus HFMethod HFExchange HFClient HFTurn HFCheck HFReceive HFGenerate HFUri HFRepr HFValidator.
+From Stdlib Require String.
+Import String.StringSyntax.
 
 (** ** HF-D9: a list may have no element at all (RFC 9110 §5.6.1.1), so
     one blank Allow is legal (§10.2.1: the resource allows no method).
@@ -209,4 +209,128 @@ Proof.
   assert (N : forall lv w', old_Writes r w' -> ~ OriginDate lv k 404 (rsp_fields w')).
   { intros lv w' O F. apply (od_must _ _ _ _ F ltac:(discriminate) ltac:(lia)). exact (O s_date ltac:(discriminate)). }
   split; [apply stamped_writes; reflexivity|]. split; [exact D|]. split; [intros O; exact (N _ _ O D)|exact (N Must)].
+Qed.
+
+(** ** HF-D12: a multipart body in another layout of the grammar (§14.6,
+    RFC 2046 §5.1.1): a quoted boundary, a preamble, padding, part fields
+    in another order and spelling, an epilogue.  Only [s_multipart] with a
+    plain boundary and one fixed layout was a 206 with several parts. *)
+Section D12.
+Lemma line_part n x d o1 o2 : field_ok (n, x) = true -> Blank o1 -> Blank o2 -> PartOf (mkPart [(n, x)] d) (crlf ++ (n ++ COLON :: o1 ++ x ++ o2 ++ crlf) ++ crlf ++ d).
+Proof.
+  intros K B1 B2. pose proof (field_line_ok _ K) as (_ & _ & _ & _ & N & T). split; [|constructor; [exact K|constructor]]. eexists. split; [constructor; [exact (line_text (n, x) o1 o2 N T B1 B2)|constructor]|]. cbn [concat b_data]. rewrite app_nil_r. reflexivity.
+Qed.
+Lemma folded_part n x d u b w : field_ok (n, x) = true -> ~ In CR u -> ~ In CR w -> is_sp_htab b = true -> trim (u ++ b :: w) = x -> PartOf (mkPart [(n, x)] d) (crlf ++ (n ++ COLON :: u ++ crlf ++ b :: w ++ crlf) ++ crlf ++ d).
+Proof.
+  intros K N1 N2 Z T. split; [|constructor; [exact K|constructor]]. eexists. split; [constructor; [exact (folded_text n u b w x N1 N2 Z T)|constructor]|]. cbn [concat b_data]. rewrite app_nil_r. reflexivity.
+Qed.
+Definition d12_type : bytes := s_multipart ++ [x22; x61; x20; x62; x22].                       (* boundary="a b" *)
+Definition d12_part (p : nat * nat) (v : bytes) : bytes := crlf ++ map (fun b => if byte_eqb b x43 then x63 else b) s_Content_Range ++ [x3a; HTAB] ++ content_range (CRSat (fst p) (snd p) 3) ++ [SP] ++ crlf ++ crlf ++ v.
+Definition d12_bnd : bytes := [x61; x20; x62].
+Definition d12_body : bytes := [x68; x69] ++ delimiter d12_bnd ++ [SP] ++ d12_part (0, 0) [x61] ++ delimiter d12_bnd ++ d12_part (2, 2) [x63] ++ delimiter d12_bnd ++ [x2d; x2d] ++ crlf ++ [x7a].
+Theorem hf_d12 : let r := mkResp 206 [(s_Content_Type, d12_type)] d12_body in
+  Holds206 r [(0, [x61]); (2, [x63])] /\ (forall l, Holds206 r l -> l = [(0, [x61]); (2, [x63])]) /\ (forall bnd, forallb bchar bnd = true -> d12_type <> s_multipart ++ bnd).
+Proof.
+  cbv zeta. assert (H : Holds206 (mkResp 206 [(s_Content_Type, d12_type)] d12_body) [(0, [x61]); (2, [x63])]).
+  { split; [reflexivity|]. right. split; [reflexivity|].
+    exists d12_type, (mkMedia (firstn 9 s_multipart) (firstn 10 (skipn 10 s_multipart)) [(s_boundary, d12_bnd)]), d12_bnd, [d12_part (0, 0) [x61]; d12_part (2, 2) [x63]],
+      [mkPart [(map (fun b => if byte_eqb b x43 then x63 else b) s_Content_Range, content_range (CRSat 0 0 3))] [x61]; mkPart [(map (fun b => if byte_eqb b x43 then x63 else b) s_Content_Range, content_range (CRSat 2 2 3))] [x63]].
+    split; [reflexivity|]. split.
+    { split; [apply matchb_spec; vm_compute; reflexivity|]. split; [apply matchb_spec; vm_compute; reflexivity|]. exists (skipn 20 d12_type). split; [|vm_compute; reflexivity].
+      assert (P : Param s_boundary d12_bnd (s_boundary ++ [x3d; x22; x61; x20; x62; x22])).
+      { split; [apply matchb_spec; vm_compute; reflexivity|]. exists [x22; x61; x20; x62; x22]. split; [right; exists d12_bnd; split; [|reflexivity]|reflexivity]. repeat (apply Q_char; [apply matchb_spec; vm_compute; reflexivity|]). constructor. }
+      exists [s_boundary ++ [x3d; x22; x61; x20; x62; x22]]. split; [constructor; [exact P|constructor]|].
+      replace (skipn 20 d12_type) with ([] ++ SEMI :: [SP] ++ (s_boundary ++ [x3d; x22; x61; x20; x62; x22]) ++ []) by (vm_compute; reflexivity).
+      apply T_elem; [constructor|repeat constructor|eauto|constructor]. }
+    split; [repeat split; vm_compute; reflexivity|]. split.
+    { split; [apply boundaryb_iff; vm_compute; reflexivity|]. split; [discriminate|]. exists (crlf ++ [x68; x69]). eexists. split; [reflexivity|]. split; [vm_compute; reflexivity|].
+      apply E_part with (p := [SP]); [split; [repeat constructor|discriminate]|eexists; reflexivity|]. apply E_part with (p := []); [split; [constructor|discriminate]|eexists; reflexivity|].
+      apply E_close with (p := []) (e := crlf ++ [x7a]); [split; [constructor|discriminate]|right; eexists; reflexivity]. }
+    split; [repeat constructor; vm_compute; reflexivity|]. split; [|vm_compute; reflexivity].
+    constructor; [|constructor; [|constructor]]; (apply line_part with (o1 := [HTAB]) (o2 := [SP]); [vm_compute; reflexivity|repeat constructor|repeat constructor]). }
+  split; [exact H|]. split; [intros l K; exact (holds_one _ _ _ K H)|]. intros bnd K E. unfold d12_type in E. apply app_inv_head in E. subst bnd. vm_compute in K. discriminate K.
+Qed.
+End D12.
+
+(** ** HF-D13: numbers of Content-Range with leading zeros (§14.4, 1*DIGIT)
+    and folded part fields (RFC 2046 §5.1.1, RFC 822 §3.1.1).  The one
+    text [Range.content_range] writes was asked for, on one line. *)
+Section D13.
+Definition d13_bnd : bytes := [x42].
+Definition d13_p1 : bytes := crlf ++ (s_Content_Range ++ COLON :: [SP] ++ B "bytes 00-00/03" ++ [] ++ crlf) ++ crlf ++ [x61].
+Definition d13_p2 : bytes := crlf ++ (s_Content_Range ++ COLON :: B " bytes" ++ crlf ++ SP :: B "2-2/3" ++ crlf) ++ crlf ++ [x63].
+Definition d13_body : bytes := [x2d; x2d] ++ d13_bnd ++ d13_p1 ++ delimiter d13_bnd ++ d13_p2 ++ delimiter d13_bnd ++ [x2d; x2d].
+Lemma d13_parts : PartOf (mkPart [(s_Content_Range, B "bytes 00-00/03")] [x61]) d13_p1 /\ PartOf (mkPart [(s_Content_Range, B "bytes 2-2/3")] [x63]) d13_p2.
+Proof.
+  assert (N : forall w, forallb (fun b => negb (byte_eqb b CR)) w = true -> ~ In CR w) by (intros w H I; rewrite forallb_forall in H; specialize (H CR I); vm_compute in H; discriminate H).
+  split; [apply line_part; [vm_compute; reflexivity|repeat constructor|constructor]|apply folded_part; [vm_compute; reflexivity|apply N; vm_compute; reflexivity|apply N; vm_compute; reflexivity|reflexivity|vm_compute; reflexivity]].
+Qed.
+Theorem hf_d13 : let r := mkResp 206 [(s_Content_Type, s_multipart ++ d13_bnd)] d13_body in
+  Holds206 r [(0, [x61]); (2, [x63])] /\ (forall l, Holds206 r l -> l = [(0, [x61]); (2, [x63])]) /\
+  Forall2 (PartFor Should [] [x61; x62; x63]) [(0, 0); (2, 2)] [d13_p1; d13_p2] /\
+  RangeField Should 3 (0, 0) [B "bytes 00-00/03"] /\ B "bytes 00-00/03" <> content_range (CRSat 0 0 3).
+Proof.
+  cbv zeta. destruct d13_parts as [[P1 K1] [P2 K2]]. assert (R1 : RangeField Should 3 (0, 0) [B "bytes 00-00/03"]) by (eexists; split; [reflexivity|]; left; apply range_text_iff; vm_compute; reflexivity).
+  assert (R2 : RangeField Should 3 (2, 2) [B "bytes 2-2/3"]) by (eexists; split; [reflexivity|]; left; apply range_text_iff; vm_compute; reflexivity).
+  assert (H : Holds206 (mkResp 206 [(s_Content_Type, s_multipart ++ d13_bnd)] d13_body) [(0, [x61]); (2, [x63])]).
+  { split; [reflexivity|]. right. split; [reflexivity|]. destruct (multipart_type d13_bnd ltac:(discriminate) ltac:(vm_compute; reflexivity)) as [MT BR].
+    exists (s_multipart ++ d13_bnd), (multi_media d13_bnd), d13_bnd, [d13_p1; d13_p2], [mkPart [(s_Content_Range, B "bytes 00-00/03")] [x61]; mkPart [(s_Content_Range, B "bytes 2-2/3")] [x63]].
+    split; [reflexivity|]. split; [exact MT|]. split; [exact BR|]. split.
+    { split; [apply boundaryb_iff; vm_compute; reflexivity|]. split; [discriminate|]. exists []. eexists. split; [reflexivity|]. split; [vm_compute; reflexivity|].
+      apply E_part with (p := []); [split; [constructor|discriminate]|eexists; reflexivity|]. apply E_part with (p := []); [split; [constructor|discriminate]|eexists; reflexivity|].
+      apply E_close with (p := []) (e := []); [split; [constructor|discriminate]|left; reflexivity]. }
+    split; [repeat constructor; vm_compute; reflexivity|]. split; [constructor; [split; assumption|constructor; [split; assumption|constructor]]|vm_compute; reflexivity]. }
+  split; [exact H|]. split; [intros l K; exact (holds_one _ _ _ K H)|]. split; [|split; [exact R1|vm_compute; discriminate]].
+  constructor; [|constructor; [|constructor]]; eexists; (split; [first [exact P1|exact P2]|]); (split; [assumption|]); (split; [assumption|]); intros _; left; reflexivity.
+Qed.
+End D13.
+
+(** ** HF-F41: two bounds by the clock do not make Last-Modified and Date
+    agree (§8.8.2.1): both were only not after the end of the making. *)
+Definition f41_at (s : nat) : civil := mkCivil 2026 12 24 12 0 s.
+Theorem hf_f41 : let k := Clock (f41_at 0) (f41_at 3) in let fs := [(s_Date, imf_render (f41_at 1)); (s_last_modified, imf_render (f41_at 2))] in
+  OriginDate Should k 200 fs /\ to_seconds (f41_at 2) <= to_seconds (f41_at 3) /\
+  (forall lv org assigned meta, ~ LastModSent lv k org assigned meta fs) /\
+  LastModSent Should k (Some (f41_at 1)) false (Some (f41_at 2)) [(s_Date, imf_render (f41_at 1)); (s_last_modified, imf_render (f41_at 1))].
+Proof.
+  assert (T : forall s, exists d, to_seconds (f41_at s) = d + s /\ forall s', to_seconds (f41_at s') = d + s').
+  { intros s. unfold to_seconds, f41_at. cbn [c_year c_month c_day c_hour c_min c_sec]. eexists. split; [reflexivity|]. intros s'. reflexivity. }
+  destruct (T 0) as (d & _ & E). clear T. assert (L : forall i j, i <= j -> to_seconds (f41_at i) <= to_seconds (f41_at j)) by (intros i j H; rewrite !E; exact (proj1 (Nat.add_le_mono_l i j d) H)).
+  assert (C : forall s, s <= 3 -> civil_ok (f41_at s) = true) by (intros s H; do 4 (destruct s as [|s]; [vm_compute; reflexivity|]); exfalso; lia).
+  intros k fs. subst fs. assert (O : OriginDate Should k 200 [(s_Date, imf_render (f41_at 1)); (s_last_modified, imf_render (f41_at 2))]).
+  { constructor; [discriminate|discriminate| |].
+    - intros v [<-|[]]. exists (f41_at 1). split; [reflexivity|apply C; repeat constructor].
+    - intros _ a b v K [<-|[]]. injection K as <- <-. exists (f41_at 1). split; [reflexivity|]. split; apply L; repeat constructor. }
+  split; [exact O|]. split; [apply L; repeat constructor|]. split.
+  - intros lv org assigned meta M. assert (I1 : In (imf_render (f41_at 2)) (field_values s_last_modified [(s_Date, imf_render (f41_at 1)); (s_last_modified, imf_render (f41_at 2))])) by (generalize (imf_render (f41_at 2)), (imf_render (f41_at 1)); intros; left; reflexivity).
+    assert (I2 : In (imf_render (f41_at 1)) (field_values s_date [(s_Date, imf_render (f41_at 1)); (s_last_modified, imf_render (f41_at 2))])) by (generalize (imf_render (f41_at 2)), (imf_render (f41_at 1)); intros; left; reflexivity).
+    destruct (lm_not_after_date _ _ _ _ _ _ _ _ _ _ 2026 O M I1 I2) as (tv & td & T1 & T2 & X). clear I1 I2.
+    rewrite (imf_read 2026 (f41_at 2)) in T1 by (apply C; repeat constructor). rewrite (imf_read 2026 (f41_at 1)) in T2 by (apply C; repeat constructor). injection T1 as <-. injection T2 as <-.
+    rewrite !E in X. apply Nat.add_le_mono_l in X. inversion X as [|? Y]. inversion Y.
+  - split.
+    + split; [apply C; repeat constructor|]. intros _. split; apply L; repeat constructor.
+    + intros o x K [<-|[]]. injection K as <-. reflexivity.
+    + discriminate.
+    + intros v [<-|[]]. exists (f41_at 2), (f41_at 1). split; [reflexivity|]. split; [reflexivity|]. split; [apply C; repeat constructor|]. symmetry. apply Nat.min_r. apply L. repeat constructor.
+    + apply le_n.
+    + discriminate.
+Qed.
+
+(** ** HF-F43: a true Content-Location in a 206 (§8.7, §15.3.7).  The
+    content of any 2xx had to be the whole representation. *)
+Definition old_LocationTrue {St} (A : app St) (s1 : St) (q : request) (r : resp) : Prop :=
+  forall v u, values s_cloc r = [v] -> is_2xx (status r) = true -> req_method q <> s_HEAD_c -> a_resolve A (a_target A q) v = Some u ->
+    exists p, a_cur A s1 u = Some p /\ p_data p = rbody r.
+Theorem hf_f43 {St} (A : app St) s1 v u p : a_cur A s1 u = Some p -> p_data p = abc ->
+  let q := mkq s_GET [(s_range, B "bytes=1-1")] in let base := mkResp 200 [(B "Content-Location", v)] abc in let x := origin_ctx 2020 200 (ex_rep true) false true base abc in
+  (forall w, a_resolve A (a_target A q) w = Some u) ->
+  exists r, Gen206 Should x q [SInt 1 (Some 1)] base [(1, 1)] false r /\ values s_cloc r = [v] /\ LocationTrue A s1 q r /\ ~ old_LocationTrue A s1 q r.
+Proof.
+  intros U D q base x R. assert (N : ~ present s_if_range q) by (intros H; exact (H eq_refl)).
+  pose proof (resp_206_ok Should x q [SInt 1 (Some 1)] base false None [] _ _ ltac:(discriminate) ltac:(vm_compute; repeat constructor) ltac:(discriminate) ltac:(intros _ H; destruct (N H))
+    ltac:(reflexivity) ltac:(reflexivity) ltac:(intros H; destruct (H eq_refl)) eq_refl) as G.
+  eexists. split; [exact G|]. split; [reflexivity|]. split.
+  - apply (location_partial A Should x q _ base _ _ _ s1 G eq_refl); [split; [reflexivity|discriminate]|reflexivity|].
+    intros w z _ _ Z. rewrite R in Z. injection Z as <-. exists p. split; [exact U|]. intros _. split; [intros _; symmetry; exact D|discriminate].
+  - intros O. destruct (O v u eq_refl eq_refl ltac:(discriminate) (R v)) as (p' & U' & D'). rewrite U in U'. injection U' as <-. rewrite D in D'. discriminate D'.
 Qed.

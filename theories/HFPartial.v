@@ -3,8 +3,8 @@
     What HF-I-A left to the client: the validators it may send
     ([Revalidates], [IfRangeOk]), the ranges it may ask for
     ([RangeAsk], §14.2, §15.3.7.2), what it may conclude from
-    Accept-Ranges (§14.3), and how the parts it receives are told apart
-    ([multi_unique]) and put together ([Combined], §15.3.7.3).
+    Accept-Ranges (§14.3), and how the parts it receives are put together
+    ([Combined], §15.3.7.3).  How they are told apart is in [HFMultipart].
 
     [range_ask] is one way of asking; it obeys the SHOULDs
     ([range_ask_ok]). *)
@@ -278,76 +278,6 @@ Inductive Learns (r : resp) : list (nat * bytes) -> Prop :=
 | L_whole : status r = 200 -> Learns r [(0, rbody r)]
 | L_parts l : Holds206 r l -> Learns r l
 | L_nothing : status r <> 200 -> status r <> 206 -> Learns r [].
-
-(** ** Telling the parts apart (§15.3.7.2)
-
-    A multipart body has one reading: with a boundary that occurs in no
-    part, two lists of parts that make the same content are the same,
-    text by text.  The client inspects the Content-Range of each part
-    ([Holds206]), whichever and in whatever order it had asked for. *)
-Definition text_of (b : bpart) : bytes := part_text (b_fields b) (b_data b).
-Definition Apart (bnd : bytes) (l : list bpart) : Prop := Forall (fun b => occurs (delimiter bnd) (text_of b) = false) l.
-
-Fixpoint tail_of (bnd : bytes) (l : list bpart) : bytes :=
-  match l with [] => [x2d; x2d] ++ crlf | b :: r => text_of b ++ delimiter bnd ++ tail_of bnd r end.
-Lemma print_multi_tail bnd l : crlf ++ print_multi bnd l = delimiter bnd ++ tail_of bnd l.
-Proof.
-  unfold print_multi. induction l as [|b l IH]; [unfold delimiter; cbn [flat_map tail_of List.app]; rewrite <- !app_assoc; reflexivity|].
-  cbn [flat_map tail_of]. rewrite <- IH. unfold print_part, text_of, part_text, delimiter. rewrite <- !app_assoc. reflexivity.
-Qed.
-
-Lemma starts_app w c : starts w (w ++ c) = true.
-Proof. induction w as [|b w IH]; [reflexivity|]. cbn [List.app starts]. rewrite (proj2 (byte_eqb_eq b b) eq_refl), IH. reflexivity. Qed.
-Lemma occurs_in w a c : occurs w (a ++ w ++ c) = true.
-Proof.
-  induction a as [|b a IH].
-  - cbn [List.app]. destruct (w ++ c) eqn:E; cbn [occurs]; rewrite <- E, starts_app; reflexivity.
-  - cbn [List.app occurs]. rewrite IH. apply orb_true_r.
-Qed.
-(** [CR] begins the delimiter and is nowhere else in it, so its first
-    occurrences coincide. *)
-Lemma first_delim w u1 u2 r1 r2 : ~ In CR w -> occurs (CR :: w) u1 = false -> occurs (CR :: w) u2 = false ->
-  u1 ++ (CR :: w) ++ r1 = u2 ++ (CR :: w) ++ r2 -> u1 = u2 /\ r1 = r2.
-Proof.
-  intros N. assert (H : forall u v r s, occurs (CR :: w) v = false -> u ++ (CR :: w) ++ r = v ++ (CR :: w) ++ s -> length u <= length v -> u = v /\ r = s).
-  { intros u v r s F E L. apply app_eq_app in E as (l & [[E1 E2]|[E1 E2]]).
-    - subst u. rewrite length_app in L. assert (l = []) by (destruct l; [reflexivity|cbn in L; lia]). subst l. rewrite app_nil_r in *.
-      split; [reflexivity|]. cbn [List.app] in E2. injection E2 as E2. apply app_inv_head in E2. symmetry. exact E2.
-    - destruct l as [|b l].
-      + subst v. rewrite app_nil_r. split; [reflexivity|]. cbn [List.app] in E2. injection E2 as E2. apply app_inv_head in E2. exact E2.
-      + exfalso. cbn [List.app] in E2. injection E2 as <- E2. symmetry in E2. apply app_eq_app in E2 as (k & [[K1 K2]|[K1 K2]]).
-        * subst l. subst v. pose proof (occurs_in (CR :: w) u k) as O. cbn [List.app] in O. rewrite O in F. discriminate F.
-        * destruct k as [|c k]; [rewrite app_nil_r in K1; subst l; subst v; pose proof (occurs_in (CR :: w) u []) as O; rewrite app_nil_r in O; rewrite O in F; discriminate F|].
-          cbn [List.app] in K2. injection K2 as <- _. apply N. rewrite K1. apply in_or_app. right. left. reflexivity. }
-  intros F1 F2 E. destruct (Nat.le_ge_cases (length u1) (length u2)) as [L|L]; [exact (H _ _ _ _ F2 E L)|].
-  symmetry in E. destruct (H _ _ _ _ F1 E L). auto.
-Qed.
-Lemma bchar_no_cr bnd : forallb bchar bnd = true -> ~ In CR ([LF; x2d; x2d] ++ bnd).
-Proof.
-  intros H [X|[X|[X|I]]]; [discriminate X|discriminate X|discriminate X|]. rewrite forallb_forall in H. specialize (H _ I). discriminate H.
-Qed.
-
-Theorem multi_unique bnd l1 l2 : forallb bchar bnd = true -> Apart bnd l1 -> Apart bnd l2 ->
-  print_multi bnd l1 = print_multi bnd l2 -> map text_of l1 = map text_of l2.
-Proof.
-  intros B A1 A2 E. assert (T : tail_of bnd l1 = tail_of bnd l2).
-  { apply (app_inv_head (delimiter bnd)). rewrite <- !print_multi_tail, E. reflexivity. }
-  clear E. revert l2 A2 T. induction A1 as [|b l1 F _ IH]; intros l2 A2 T; destruct A2 as [|b2 l2 F2 A2]; [reflexivity|discriminate T|discriminate T|].
-  cbn [tail_of] in T. apply (first_delim _ _ _ _ _ (bchar_no_cr bnd B) F F2) in T as [T1 T2]. cbn [map]. rewrite T1. f_equal. exact (IH l2 A2 T2).
-Qed.
-
-(** What a server of HF-I-A sends has its parts apart. *)
-Theorem gen206_apart lv x q l base parts r : Gen206 lv x q l base parts true r ->
-  exists bnd ps, values s_content_type r = [s_multipart ++ bnd] /\ rbody r = print_multi bnd ps /\ forallb bchar bnd = true /\ Apart bnd ps.
-Proof.
-  intros (_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & bnd & ct & CT & BD & BO & _).
-  exists bnd, (map (fun p => mkPart (part_fields ct (length (x_data x)) p) (partial_body (x_data x) p)) parts).
-  unfold boundary_ok in BO. rewrite !andb_true_iff in BO. destruct BO as [[[B1 _] _] B2].
-  split; [exact CT|]. split; [|split; [exact B1|]].
-  - rewrite BD. unfold multipart_body, print_multi. f_equal. rewrite !flat_map_concat_map, map_map. reflexivity.
-  - apply Forall_forall. intros b I. apply in_map_iff in I as (p & <- & I). rewrite forallb_forall in B2. specialize (B2 p I).
-    apply negb_true_iff in B2. exact B2.
-Qed.
 
 (** ** Combining (§15.3.7.3, §14.4) *)
 
