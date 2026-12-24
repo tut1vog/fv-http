@@ -69,7 +69,7 @@ V6、V10–V13 修复后重跑：回归语料 112/112（新增 `cl-trailing-comm
 - **S4（发送方与中间方，转给写规约的线程）**：
   - 发送方的持久连接规则基本没有建模：RFC 9112 #97、#98、#116、#119、#121、#122（不持久的一方每条消息带 close、服务器发了 close 之后自己关闭、不再处理后续请求等），#99、#117、#123 部分。
   - 按场景选择 request-target 形式（直连 origin、发给代理、服务器级 OPTIONS）没有建模：#22、#24、#26、#33。
-  - **定义里的错误**：`H1Ser.fwd_fields` 与 `RSer.rfwd_fields` 的 Via 版本固定写 `1.1`，收到 HTTP/1.0 时也一样（RFC 9110 §7.6.3，#93、#94）；`RSer.rfwd_fields` 原样转发 HEAD/304 的 Content-Length，不检查文法（`Content-Length: abc`、`5, 6` 都会被转发，违反 RFC 9110 §8.6 “MUST NOT forward”，#135、#136、#142）；`Client.client_ok` 按整个列表元素比较，`TE: chunked;q=0.5` 能通过（#89）；客户端请求带 Upgrade 时不检查 Connection 里列出 upgrade（RFC 9110 #119）。
+  - **定义里的错误**：`H1Ser.fwd_fields` 与 `RSer.rfwd_fields` 的 Via 版本固定写 `1.1`，收到 HTTP/1.0 时也一样（RFC 9110 §7.6.3，#93、#94）；`RSer.rfwd_fields` 原样转发 HEAD/304 的 Content-Length，不检查文法（`Content-Length: abc`、`5, 6` 都会被转发，违反 RFC 9110 §8.6 “MUST NOT forward”，#135、#136、#142）；`ClientReq.client_ok` 按整个列表元素比较，`TE: chunked;q=0.5` 能通过（#89）；客户端请求带 Upgrade 时不检查 Connection 里列出 upgrade（RFC 9110 #119）。
   - 发送方一般规则：空列表元素（RFC 9110 #42）、不必要的 quoted-pair（#52、#53）、无内容时不发 Content-Length（#134）、Host 放第一个（#79）等。
 - **分类有误**：RFC 9110 #6（一般性的一致性声明，无法检查）、#61（客户端发更低版本属于部署层降级，与 RFC 9112 #12、#13 同类，应为范围外）。
 - 所有“MUST 回 400”的条目都只由可执行层固定为 400，RFC 层的 `Allowed` 允许任意 4xx/5xx（即 V5）。（已收紧：通用拒绝只能是 400、505、501，见 `Ambiguity.reject_403_not_allowed`。）

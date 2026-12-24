@@ -83,7 +83,7 @@
 
 ### 4. HTTP/1.1 的 Expect/100-continue 与早响应
 
-**缺什么。** 发送侧已经有：`Server.server_ok` 的 1xx 规则（Expect + Upgrade 时先 100 再 101），`Sender.on_expect`（源服务器对 100-continue 立即回应），`Client.client_ok`（100-continue 只用于有内容的请求）。缺的是攻击依赖的那一半：**请求方向与响应方向在同一条 H1 连接上的交错**，特别是「前端把非 100 的最终响应读成不用再读内容了」。`EarlyResponse.v` 只在 HTTP/2、HTTP/3 的流状态机上证了早响应（`early_final_response_is_allowed`、`early_answer_is_the_late_answer`），H1 没有对应物，`stream` 只读请求方向。
+**缺什么。** 发送侧已经有：`Server.server_ok` 的 1xx 规则（Expect + Upgrade 时先 100 再 101），`Sender.on_expect`（源服务器对 100-continue 立即回应），`ClientReq.client_ok`（100-continue 只用于有内容的请求）。缺的是攻击依赖的那一半：**请求方向与响应方向在同一条 H1 连接上的交错**，特别是「前端把非 100 的最终响应读成不用再读内容了」。`EarlyResponse.v` 只在 HTTP/2、HTTP/3 的流状态机上证了早响应（`early_final_response_is_allowed`、`early_answer_is_the_late_answer`），H1 没有对应物，`stream` 只读请求方向。
 
 需求表把 RFC 9110 §10.1.1 的八条（#204–#207、#209、#211、#213、#215）标为「范围外：Expect 的等待时机」，RFC 9112 §9.5 的 #114、#115（客户端发内容时监视错误响应、看到错误响应后停止发送）标为「范围外：连接管理策略」。它们正是这一类攻击的条款。
 
@@ -95,11 +95,11 @@
 
 ### 5. 带偏差的请求发送器
 
-> **状态：已补上主体**（`theories/ReqFwdDev.v`，见 `docs/pair-nginx-haproxy.md` 前提 (2)）。两条见证已改为 `ngx_ctl_value_covered`、`hap_target_byte_covered`，配对定理推广为 `pair_dev_*`。剩下的是 curl 的 G8：客户端发送规则 `H1Ser.ser`/`Client.client_ok` 仍不能写 HTTP/1.0 请求与 chunked 上传。
+> **状态：已补上主体**（`theories/ReqFwdDev.v`，见 `docs/pair-nginx-haproxy.md` 前提 (2)）。两条见证已改为 `ngx_ctl_value_covered`、`hap_target_byte_covered`，配对定理推广为 `pair_dev_*`。剩下的是 curl 的 G8：客户端发送规则 `H1Ser.ser`/`ClientReq.client_ok` 仍不能写 HTTP/1.0 请求与 chunked 上传。
 
 **缺什么。** `ReqFwd.qser` 只写严格文法：`qser_ok` 要求请求行在严格文法内、字段值在 `field_line_rest` 内且已 trim、恰好一个合法 Host。两端实际会转发严格文法之外、但不影响分帧的字节，配对定理因此不覆盖这些输入。需要给发送器加偏差参数（允许 `ctl_fields` 那样的值、非 token 的 target），并配一条「后端若接受，则边界仍一致」的定理。
 
-**影响。** 两条见证现在是「未覆盖」：`Pair.ngx_ctl_value_uncovered`（`X-A: \x01`，nginx 接受并转发，`ngx_fwd_ok` 判 false）、`Pair.hap_target_byte_uncovered`（`GET /a"b`，HAProxy 和 nginx 都接受，`hap_fwd_ok` 判 false）。另外 curl 的 G8：`ser_ok`/`client_ok` 只覆盖用 Content-Length 定界的 HTTP/1.1 请求，curl 的 HTTP/1.0 请求和 chunked 上传判不了（`qser` 已能写 chunked，但 `H1Ser.ser` 与 `Client.client_ok` 还不能）。这是本清单里最便宜的一步。
+**影响。** 两条见证现在是「未覆盖」：`Pair.ngx_ctl_value_uncovered`（`X-A: \x01`，nginx 接受并转发，`ngx_fwd_ok` 判 false）、`Pair.hap_target_byte_uncovered`（`GET /a"b`，HAProxy 和 nginx 都接受，`hap_fwd_ok` 判 false）。另外 curl 的 G8：`ser_ok`/`client_ok` 只覆盖用 Content-Length 定界的 HTTP/1.1 请求，curl 的 HTTP/1.0 请求和 chunked 上传判不了（`qser` 已能写 chunked，但 `H1Ser.ser` 与 `ClientReq.client_ok` 还不能）。这是本清单里最便宜的一步。
 
 **出处。** `docs/pair-nginx-haproxy.md` 前提 (2) 与第四节第 1 条；`theories/Pair.v:440`、`:464`；`docs/curl-profile.md` G8。
 
