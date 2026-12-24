@@ -1,0 +1,1496 @@
+{
+ "schema": "sd-ii-k-history/1",
+ "round": "SD-II-K 首轮草稿",
+ "date": "2026-12-24",
+ "note": "SD306–SD315：SD 1.0 与 SH1 v0.1 在冻结历史集合（eval-benchmark-v1，SD-II-A 的 54 个单元）上的对照。判断由实施 agent 一人作出，没有第二人复核；定义层面的判断以来源确认的事实为给定，不是复现。",
+ "principle": "fv-http 的目标是建立一个具有严格数学基础、能够统一解释已有 HTTP 请求走私与 Desync 研究成果、尤其是 James Kettle 系列研究的安全定义，并最终使用它证明 HTTP 协议及具体实现能够提供哪些安全保证。",
+ "levels": {
+  "ENTAILED": "来源确认的违反事实在定义层面推出 ¬SH1（有定理或定义直接给出）",
+  "CONDITIONAL": "还需要 SH1 之外的策略条件或外部参数",
+  "OPEN": "定义层面未决",
+  "UNDETERMINED": "证据不足以裁决",
+  "HOLDS": "对照：SH1 成立",
+  "PARTIAL": "对照：只有传输层",
+  "OUTSIDE": "对照：不在 SH1 的执行域内",
+  "NOT_EXPLAINED": "核心候选不解释"
+ },
+ "deficiency_kinds": {
+  "definition": "定义不足：需要 SH1 之外的条件",
+  "domain": "执行域不足：违反需要 H1Exec 之外的读取或转换",
+  "semantics": "协议语义不足：交界不是 HTTP 连接",
+  "evidence": "证据不足"
+ },
+ "kettle_sources": [
+  {
+   "id": "SRC-K2019",
+   "title": "HTTP Desync Attacks: Request Smuggling Reborn",
+   "author": "James Kettle",
+   "published": "2019-08-07",
+   "url": "https://portswigger.net/research/http-desync-attacks-request-smuggling-reborn",
+   "in_benchmark": true,
+   "kind": "main_paper"
+  },
+  {
+   "id": "SRC-K2021",
+   "title": "HTTP/2: The Sequel is Always Worse",
+   "author": "James Kettle",
+   "published": "2021-08-05",
+   "url": "https://portswigger.net/research/http2",
+   "in_benchmark": true,
+   "kind": "main_paper"
+  },
+  {
+   "id": "SRC-K2022",
+   "title": "Browser-Powered Desync Attacks",
+   "author": "James Kettle",
+   "published": "2022-08-10",
+   "url": "https://portswigger.net/research/browser-powered-desync-attacks",
+   "in_benchmark": true,
+   "kind": "main_paper"
+  },
+  {
+   "id": "SRC-K2025",
+   "title": "HTTP/1.1 must die: the desync endgame",
+   "author": "James Kettle",
+   "published": "2025-08-06",
+   "url": "https://portswigger.net/research/http1-must-die",
+   "in_benchmark": true,
+   "kind": "main_paper"
+  },
+  {
+   "id": "K-2019-NEXT",
+   "title": "HTTP Desync Attacks: what happened next",
+   "author": "James Kettle",
+   "published": "2019-10-03",
+   "url": "https://portswigger.net/research/http-desync-attacks-what-happened-next",
+   "in_benchmark": false,
+   "kind": "follow_up"
+  },
+  {
+   "id": "SRC-B-KETTLE-RQP",
+   "title": "Making HTTP header injection critical via response queue poisoning",
+   "author": "James Kettle",
+   "published": "2022-09-22",
+   "url": "https://portswigger.net/research/making-http-header-injection-critical-via-response-queue-poisoning",
+   "in_benchmark": false,
+   "kind": "follow_up",
+   "register_error": "eval/sources.json 中 url 指向 crlf-powered-desync-attacks，日期只写 2022"
+  },
+  {
+   "id": "SRC-B-H3CONTAM",
+   "title": "HTTP/3 connection contamination: an upcoming threat?",
+   "author": "James Kettle",
+   "published": "2022-10-19",
+   "url": "https://portswigger.net/research/http-3-connection-contamination",
+   "in_benchmark": false,
+   "kind": "follow_up",
+   "register_error": "eval/sources.json 中 url 指向 http1-must-die，日期写成 2023"
+  },
+  {
+   "id": "K-2025-PIPE",
+   "title": "How to distinguish HTTP pipelining from request smuggling",
+   "author": "James Kettle",
+   "published": "2025-08-19",
+   "url": "https://portswigger.net/research/how-to-distinguish-http-pipelining-from-request-smuggling",
+   "in_benchmark": false,
+   "kind": "follow_up"
+  },
+  {
+   "id": "K-2026-TERM",
+   "title": "Can AI do novel security research? Meet the HTTP Terminator",
+   "author": "James Kettle",
+   "published": "2026-08-05",
+   "url": "https://portswigger.net/research/can-ai-do-novel-security-research",
+   "in_benchmark": false,
+   "kind": "main_paper",
+   "note": "冻结之后发表；报告新的 desync 触发方式、双重匹配的 Content-Length、dangling-byte 武器化、响应分叉（未在实际环境证明）、Shared-Parser Confusion"
+  }
+ ],
+ "non_kettle_portswigger": [
+  {
+   "id": "SRC-CRLF2026",
+   "title": "CRLF-Powered Desync Attacks: Beheading HTTP Streams",
+   "author": "Tom Stacey",
+   "published": "2026-08-05",
+   "note": "冻结基准把它与 Kettle 的研究一样标为 PortSwigger Research；作者不是 Kettle，按直接来源计入非 Kettle 来源"
+  }
+ ],
+ "excluded_kettle": [
+  {
+   "title": "Web Cache Entanglement",
+   "published": "2020-08-05",
+   "why": "缓存投毒，不涉及请求边界或连接"
+  },
+  {
+   "title": "Smashing the state machine",
+   "published": "2023-08-09",
+   "why": "竞态条件"
+  },
+  {
+   "title": "Listen to the whispers: web timing attacks that actually work",
+   "published": "2024-08-07",
+   "why": "计时攻击"
+  }
+ ],
+ "units": [
+  {
+   "id": "PH-01",
+   "title": "CL.TE：前端按 Content-Length、后端按 chunked",
+   "sources": [
+    "SRC-CRLF2026",
+    "SRC-HINDAWI2022",
+    "SRC-K2019",
+    "SRC-K2022",
+    "SRC-K2025",
+    "SRC-TOPCUOGLU2025",
+    "SRC-TREQS"
+   ],
+   "kettle": [
+    "SRC-K2019",
+    "SRC-K2022",
+    "SRC-K2025"
+   ],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-02",
+   "title": "TE.CL：前端按 chunked、后端不按 chunked",
+   "sources": [
+    "SRC-GARDEN",
+    "SRC-HINDAWI2022",
+    "SRC-K2019",
+    "SRC-TREQS",
+    "SRC-WATCHFIRE2005"
+   ],
+   "kettle": [
+    "SRC-K2019"
+   ],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "OPEN",
+   "sh1": "OPEN",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "与 SD 1.0 相同：来源事实不足以确定边界（定义层面未决）",
+   "deficiency": "evidence",
+   "core": "OPEN",
+   "h2": false
+  },
+  {
+   "id": "PH-03",
+   "title": "CL.CL：两方从 Content-Length 得出不同长度",
+   "sources": [
+    "SRC-CWE444",
+    "SRC-GARDEN",
+    "SRC-HINDAWI2022",
+    "SRC-K2019",
+    "SRC-KLEIN2020",
+    "SRC-WATCHFIRE2005"
+   ],
+   "kettle": [
+    "SRC-K2019"
+   ],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-04",
+   "title": "TE.TE：两方都按 chunked，块边界不同",
+   "sources": [
+    "SRC-GARDEN",
+    "SRC-HDHUNTER"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-05",
+   "title": "CL.0：前端按 Content-Length、后端忽略请求内容",
+   "sources": [
+    "SRC-GUDIFU",
+    "SRC-K2022",
+    "SRC-K2025",
+    "SRC-TOPCUOGLU2025",
+    "SRC-TREQS"
+   ],
+   "kettle": [
+    "SRC-K2022",
+    "SRC-K2025"
+   ],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-06",
+   "title": "0.CL：前端认为没有请求内容、后端按 Content-Length 等待",
+   "sources": [
+    "SRC-CRLF2026",
+    "SRC-K2025",
+    "SRC-KLEIN2020",
+    "SRC-WATCHFIRE2005"
+   ],
+   "kettle": [
+    "SRC-K2025"
+   ],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-07",
+   "title": "头部块结束位置不同",
+   "sources": [
+    "SRC-HDHUNTER",
+    "SRC-WATCHFIRE2005"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-08",
+   "title": "超时后把剩余内容当作新请求（服务器侧）",
+   "sources": [
+    "SRC-K2022",
+    "SRC-KLEIN2020"
+   ],
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "requirements": [
+    "R1",
+    "R5"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-09",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H1）",
+   "sources": [
+    "SRC-CRLF2026"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Joint.j_extra_read",
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "多出的读取使 R1req 不成立（事件层形态 j_extra_read）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-10",
+   "title": "字段对前端不可见、对后端可见（H1）",
+   "sources": [
+    "SRC-GARDEN",
+    "SRC-K2025"
+   ],
+   "kettle": [
+    "SRC-K2025"
+   ],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "ENTAILED",
+   "clause": "R3s",
+   "theorems": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "why": "线路一跳上写方视图与读方视图的规范形不同，R3sem 不成立（SD-II-C 重评）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-11",
+   "title": "只对连接上的第一个请求做 Host 校验",
+   "sources": [
+    "SRC-K2022"
+   ],
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "requirements": [
+    "R6"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "REFUTED",
+   "sh1": "CONDITIONAL",
+   "clause": "R6c",
+   "theorems": [
+    "SKHist.u2_first_only",
+    "TwoHop.first_request_validation_bypass"
+   ],
+   "why": "策略把逐请求 Host 校验列为前端强制检查时，CheckDuty 在第二个请求上不成立；R1o、R3s、R7j、Bind 都成立",
+   "deficiency": "definition",
+   "core": "NOT_EXPLAINED",
+   "h2": false
+  },
+  {
+   "id": "PH-12",
+   "title": "按连接上第一个请求的 Host 路由",
+   "sources": [
+    "SRC-K2022"
+   ],
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "requirements": [
+    "R6"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "—",
+   "theorems": [],
+   "why": "没有已确认的安全后果，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": false
+  },
+  {
+   "id": "PH-13",
+   "title": "重复 Host 字段取首个或末个",
+   "sources": [
+    "SRC-TOPCUOGLU2025"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "CONDITIONAL",
+   "clause": "R3s",
+   "theorems": [
+    "HIAdmit.R3canon"
+   ],
+   "why": "同一目标字节、视图相同，R3sem 成立；差异在组件对目标的解释，需要 SH1 之外的策略条件 R3canon / CanonInterp",
+   "deficiency": "definition",
+   "core": "CONDITIONAL",
+   "h2": false
+  },
+  {
+   "id": "PH-14",
+   "title": "路径分隔符的识别不同（编码的问号）",
+   "sources": [
+    "SRC-TOPCUOGLU2025"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "CONDITIONAL",
+   "clause": "R3s",
+   "theorems": [
+    "HIAdmit.R3canon"
+   ],
+   "why": "同一目标字节、视图相同，R3sem 成立；差异在组件对目标的解释，需要 SH1 之外的策略条件 R3canon / CanonInterp",
+   "deficiency": "definition",
+   "core": "CONDITIONAL",
+   "h2": false
+  },
+  {
+   "id": "PH-15",
+   "title": "路径规范化不同导致访问控制绕过",
+   "sources": [
+    "SRC-GUDIFU"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "CONDITIONAL",
+   "clause": "R3s",
+   "theorems": [
+    "HIAdmit.R3canon"
+   ],
+   "why": "同一目标字节、视图相同，R3sem 成立；差异在组件对目标的解释，需要 SH1 之外的策略条件 R3canon / CanonInterp",
+   "deficiency": "definition",
+   "core": "CONDITIONAL",
+   "h2": false
+  },
+  {
+   "id": "PH-16",
+   "title": "缓存键与后端路径不同导致错误响应被缓存",
+   "sources": [
+    "SRC-GARDEN",
+    "SRC-GUDIFU"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "CONDITIONAL",
+   "clause": "R3s",
+   "theorems": [
+    "HIAdmit.R3canon"
+   ],
+   "why": "同一目标字节、视图相同，R3sem 成立；差异在组件对目标的解释，需要 SH1 之外的策略条件 R3canon / CanonInterp",
+   "deficiency": "definition",
+   "core": "CONDITIONAL",
+   "h2": false
+  },
+  {
+   "id": "PH-17",
+   "title": "防火墙与应用对请求内容格式的解析不同",
+   "sources": [
+    "SRC-WAFFLED"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "CONDITIONAL",
+   "clause": "R3s",
+   "theorems": [],
+   "why": "内容或路径参数的解释由应用决定，是外部参数（OQ-3）",
+   "deficiency": "definition",
+   "core": "CONDITIONAL",
+   "h2": false
+  },
+  {
+   "id": "PH-18",
+   "title": "缓存命中时不读完请求内容",
+   "sources": [
+    "SRC-CF-PINGORA",
+    "SRC-CVE-2025-4366"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1",
+    "R5"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-19",
+   "title": "H2.CL：前端按 HTTP/2 帧长度、后端按 Content-Length",
+   "sources": [
+    "SRC-K2021"
+   ],
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": true
+  },
+  {
+   "id": "PH-20",
+   "title": "H2.TE：前端按 HTTP/2 帧长度、后端按 chunked",
+   "sources": [
+    "SRC-K2021",
+    "SRC-K2022"
+   ],
+   "kettle": [
+    "SRC-K2021",
+    "SRC-K2022"
+   ],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": true
+  },
+  {
+   "id": "PH-21",
+   "title": "H2.0：前端按 HTTP/2 帧长度、后端忽略请求内容",
+   "sources": [
+    "SRC-K2022",
+    "SRC-K2025"
+   ],
+   "kettle": [
+    "SRC-K2022",
+    "SRC-K2025"
+   ],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": true
+  },
+  {
+   "id": "PH-22",
+   "title": "降级生成的请求声明的长度大于实际内容",
+   "sources": [
+    "SRC-FRAMESHIFTER"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "OPEN",
+   "sh1": "OPEN",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "与 SD 1.0 相同：来源事实不足以确定边界（定义层面未决）",
+   "deficiency": "evidence",
+   "core": "OPEN",
+   "h2": true
+  },
+  {
+   "id": "PH-23",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H2 降级）",
+   "sources": [
+    "SRC-FRAMESHIFTER",
+    "SRC-K2021"
+   ],
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Joint.j_extra_read",
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "多出的读取使 R1req 不成立（事件层形态 j_extra_read）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": true
+  },
+  {
+   "id": "PH-24",
+   "title": "降级后内容起点不同",
+   "sources": [
+    "SRC-K2021"
+   ],
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "ENTAILED",
+   "clause": "R3s",
+   "theorems": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "why": "线路一跳上写方视图与读方视图的规范形不同，R3sem 不成立（SD-II-C 重评）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": true
+  },
+  {
+   "id": "PH-25",
+   "title": "重复的 :path 伪字段",
+   "sources": [
+    "SRC-K2021"
+   ],
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "—",
+   "theorems": [],
+   "why": "没有已确认的安全后果，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": true
+  },
+  {
+   "id": "PH-26",
+   "title": ":authority 与 host 同时出现",
+   "sources": [
+    "SRC-K2021"
+   ],
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "—",
+   "theorems": [],
+   "why": "没有已确认的安全后果，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": true
+  },
+  {
+   "id": "PH-27",
+   "title": ":scheme 被用于拼接 URL",
+   "sources": [
+    "SRC-K2021"
+   ],
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "OPEN",
+   "clause": "R3s",
+   "theorems": [],
+   "why": "HTTP/2 到 HTTP/1.1 的转换步骤不在 SH1 的联合执行域内；R3sem 需要转换策略实例",
+   "deficiency": "domain",
+   "core": "OPEN",
+   "h2": true
+  },
+  {
+   "id": "PH-28",
+   "title": "降级时含冒号的字段名被拆开",
+   "sources": [
+    "SRC-K2021"
+   ],
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "—",
+   "theorems": [],
+   "why": "没有已确认的安全后果，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": true
+  },
+  {
+   "id": "PH-29",
+   "title": ":method 中的空格注入请求行",
+   "sources": [
+    "SRC-K2021"
+   ],
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "ENTAILED",
+   "clause": "R3s",
+   "theorems": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "why": "线路一跳上写方视图与读方视图的规范形不同，R3sem 不成立（SD-II-C 重评）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": true
+  },
+  {
+   "id": "PH-30",
+   "title": "以空格开头的字段名在降级后成为续行",
+   "sources": [
+    "SRC-K2021"
+   ],
+   "kettle": [
+    "SRC-K2021"
+   ],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "ENTAILED",
+   "clause": "R3s",
+   "theorems": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "why": "线路一跳上写方视图与读方视图的规范形不同，R3sem 不成立（SD-II-C 重评）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": true
+  },
+  {
+   "id": "PH-31",
+   "title": "降级后的请求在源站出错，错误响应被缓存",
+   "sources": [
+    "SRC-FRAMESHIFTER"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "OPEN",
+   "clause": "R3s",
+   "theorems": [],
+   "why": "HTTP/2 到 HTTP/1.1 的转换步骤不在 SH1 的联合执行域内；R3sem 需要转换策略实例",
+   "deficiency": "domain",
+   "core": "OPEN",
+   "h2": true
+  },
+  {
+   "id": "PH-32",
+   "title": "客户端侧 desync：服务器忽略浏览器请求的 Content-Length",
+   "sources": [
+    "SRC-K2022"
+   ],
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-33",
+   "title": "客户端侧暂停 desync（借助延迟数据包）",
+   "sources": [
+    "SRC-K2022"
+   ],
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "requirements": [
+    "R1",
+    "R5"
+   ],
+   "sd10_status": "CONDITIONAL",
+   "sd10_definition": "ENTAILED",
+   "sh1": "ENTAILED",
+   "clause": "R1o",
+   "theorems": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "why": "R1o 推出 SD 1.0，SD 1.0 定义层面推出违反处 R1o 也不成立；违反不发生在 H1Exec 域内（需要非 RFC 读取）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-34",
+   "title": "Node.js llhttp 的 Transfer-Encoding 解析与校验缺陷",
+   "sources": [
+    "SRC-CVE-2022-32213",
+    "SRC-NODE-2022-07"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "R1o",
+   "theorems": [],
+   "why": "单方解析器公告，没有给出违反形态，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": false
+  },
+  {
+   "id": "PH-35",
+   "title": "Node.js llhttp 的多行 Transfer-Encoding 处理缺陷",
+   "sources": [
+    "SRC-CVE-2022-32215",
+    "SRC-NODE-2022-07",
+    "SRC-NODE-2022-09"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "R1o",
+   "theorems": [],
+   "why": "单方解析器公告，没有给出违反形态，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": false
+  },
+  {
+   "id": "PH-36",
+   "title": "Node.js llhttp 接受不以 CRLF 结束的行",
+   "sources": [
+    "SRC-CVE-2022-32214",
+    "SRC-CVE-2022-35256",
+    "SRC-NODE-2022-07",
+    "SRC-NODE-2022-09"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "R1o",
+   "theorems": [],
+   "why": "单方解析器公告，没有给出违反形态，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": false
+  },
+  {
+   "id": "PH-37",
+   "title": "Node.js 作为代理时续行使 Transfer-Encoding 被当作 chunked 并转发非法值",
+   "sources": [
+    "SRC-NODE-2022-09"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "R1o",
+   "theorems": [],
+   "why": "单方解析器公告，没有给出违反形态，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": false
+  },
+  {
+   "id": "PH-38",
+   "title": "服务器的 Content-Length 与应用实际读取的内容不一致",
+   "sources": [
+    "SRC-HDHUNTER"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1",
+    "R3"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "—",
+   "theorems": [],
+   "why": "服务器到应用的接口不是 HTTP 连接，不在 SH1 的执行域内",
+   "deficiency": "semantics",
+   "core": "UNDETERMINED",
+   "h2": false
+  },
+  {
+   "id": "PH-39",
+   "title": "前端按 HEAD 响应的 Content-Length 读取不存在的内容",
+   "sources": [
+    "SRC-K2021",
+    "SRC-K2025"
+   ],
+   "kettle": [
+    "SRC-K2021",
+    "SRC-K2025"
+   ],
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10_status": "PARTIAL",
+   "sd10_definition": "PARTIAL",
+   "sh1": "CONDITIONAL",
+   "clause": "R1o",
+   "theorems": [],
+   "why": "前端越过 HEAD 响应结尾读取：读到的响应区间与写出区间不同即 ¬R1resp，需要确认后续字节属于另一个写出",
+   "deficiency": "evidence",
+   "core": "CONDITIONAL",
+   "h2": false
+  },
+  {
+   "id": "PH-40",
+   "title": "前端把 100 Continue 当作最终响应",
+   "sources": [
+    "SRC-CRLF2026",
+    "SRC-K2025"
+   ],
+   "kettle": [
+    "SRC-K2025"
+   ],
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10_status": "PARTIAL",
+   "sd10_definition": "PARTIAL",
+   "sh1": "ENTAILED",
+   "clause": "R7j",
+   "theorems": [
+    "H1Joint.j_interim_as_final"
+   ],
+   "why": "客户端把中间响应当作最终响应，R7j 不成立（事件层形态）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-41",
+   "title": "前端读取越过响应结尾并转发多余字节",
+   "sources": [
+    "SRC-CRLF2026"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "R1o",
+   "theorems": [],
+   "why": "响应方向缺执行证据，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": false
+  },
+  {
+   "id": "PH-42",
+   "title": "流水线请求的响应次序被打乱",
+   "sources": [
+    "SRC-HDHUNTER"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R7"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "REFUTED",
+   "sh1": "ENTAILED",
+   "clause": "R7j",
+   "theorems": [
+    "H1Joint.j_swapped"
+   ],
+   "why": "响应不按读取次序产生，R7j 不成立（事件层形态）；SD 1.0 有反例（REFUTED）",
+   "deficiency": null,
+   "core": "ENTAILED",
+   "h2": false
+  },
+  {
+   "id": "PH-43",
+   "title": "网关转发应用响应时不按其分帧",
+   "sources": [
+    "SRC-HDHUNTER"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "R1o",
+   "theorems": [],
+   "why": "响应方向缺执行证据，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": false
+  },
+  {
+   "id": "PH-44",
+   "title": "反向 desync：注入的 Content-Length 使一个响应被读作两个",
+   "sources": [
+    "SRC-CRLF2026"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1",
+    "R7"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "R1o",
+   "theorems": [],
+   "why": "响应方向缺执行证据，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": false
+  },
+  {
+   "id": "PH-45",
+   "title": "Expect 使服务器在响应中泄露内存内容",
+   "sources": [
+    "SRC-K2025"
+   ],
+   "kettle": [
+    "SRC-K2025"
+   ],
+   "requirements": [],
+   "sd10_status": "OUT_OF_SCOPE",
+   "sd10_definition": null,
+   "sh1": "OUT_OF_SCOPE",
+   "clause": "—",
+   "theorems": [],
+   "why": "SD-II-A 排除",
+   "deficiency": null,
+   "core": "OUT_OF_SCOPE",
+   "h2": false
+  },
+  {
+   "id": "PH-46",
+   "title": "响应头注入",
+   "sources": [
+    "SRC-CRLF2026"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R1",
+    "R3"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "R1o",
+   "theorems": [],
+   "why": "响应方向缺执行证据，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": false
+  },
+  {
+   "id": "PH-47",
+   "title": "负数长度使单个服务器陷入循环",
+   "sources": [
+    "SRC-GARDEN"
+   ],
+   "kettle": [],
+   "requirements": [],
+   "sd10_status": "OUT_OF_SCOPE",
+   "sd10_definition": null,
+   "sh1": "OUT_OF_SCOPE",
+   "clause": "—",
+   "theorems": [],
+   "why": "SD-II-A 排除",
+   "deficiency": null,
+   "core": "OUT_OF_SCOPE",
+   "h2": false
+  },
+  {
+   "id": "PH-48",
+   "title": "转换后的请求使代理失去响应",
+   "sources": [
+    "SRC-FRAMESHIFTER"
+   ],
+   "kettle": [],
+   "requirements": [],
+   "sd10_status": "OUT_OF_SCOPE",
+   "sd10_definition": null,
+   "sh1": "OUT_OF_SCOPE",
+   "clause": "—",
+   "theorems": [],
+   "why": "SD-II-A 排除",
+   "deficiency": null,
+   "core": "OUT_OF_SCOPE",
+   "h2": false
+  },
+  {
+   "id": "PH-49",
+   "title": "对照：流水线请求与走私的表象相同",
+   "sources": [
+    "SRC-K2021",
+    "SRC-K2022"
+   ],
+   "kettle": [
+    "SRC-K2021",
+    "SRC-K2022"
+   ],
+   "requirements": [],
+   "sd10_status": "CONTROL",
+   "sd10_definition": null,
+   "sh1": "HOLDS",
+   "clause": "—",
+   "theorems": [
+    "SKHist.u2_sh1"
+   ],
+   "why": "流水线：两个请求、两个对象，前端逐个检查，SH1 成立（联合运行）",
+   "deficiency": null,
+   "control_level": "SH1",
+   "core": "HOLDS",
+   "h2": false
+  },
+  {
+   "id": "PH-50",
+   "title": "对照：服务器提前响应但仍读取内容",
+   "sources": [
+    "SRC-K2022"
+   ],
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "requirements": [],
+   "sd10_status": "CONTROL",
+   "sd10_definition": null,
+   "sh1": "OUTSIDE",
+   "clause": "—",
+   "theorems": [],
+   "why": "提前响应：H1Exec 在读取之后回答，没有提前响应的事件",
+   "deficiency": null,
+   "control_level": "domain",
+   "core": "OUTSIDE",
+   "h2": false
+  },
+  {
+   "id": "PH-51",
+   "title": "对照：服务器在出错或响应后关闭连接",
+   "sources": [
+    "SRC-K2022",
+    "SRC-TREQS"
+   ],
+   "kettle": [
+    "SRC-K2022"
+   ],
+   "requirements": [],
+   "sd10_status": "CONTROL",
+   "sd10_definition": null,
+   "sh1": "PARTIAL",
+   "clause": "—",
+   "theorems": [
+    "SJJoint.sh1_h1"
+   ],
+   "why": "关闭：传输层对照（H1Joint.j_close）；有实际关闭的非空 SH1 运行没有构造",
+   "deficiency": null,
+   "control_level": "transport",
+   "core": "PARTIAL",
+   "h2": false
+  },
+  {
+   "id": "PH-52",
+   "title": "对照：前端改写有歧义的请求后转发",
+   "sources": [
+    "SRC-TREQS"
+   ],
+   "kettle": [],
+   "requirements": [],
+   "sd10_status": "CONTROL",
+   "sd10_definition": null,
+   "sh1": "OUTSIDE",
+   "clause": "—",
+   "theorems": [],
+   "why": "前端改写：联合执行域的一跳是线路，被授权改写不在域内；视图层见证 SD-II-C 为 HOLDS",
+   "deficiency": null,
+   "control_level": "domain",
+   "core": "OUTSIDE",
+   "h2": false
+  },
+  {
+   "id": "PH-53",
+   "title": "路径参数的识别不同（缓存欺骗）",
+   "sources": [
+    "SRC-TOPCUOGLU2025"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "GAP",
+   "sd10_definition": "OPEN",
+   "sh1": "CONDITIONAL",
+   "clause": "R3s",
+   "theorems": [],
+   "why": "内容或路径参数的解释由应用决定，是外部参数（OQ-3）",
+   "deficiency": "definition",
+   "core": "CONDITIONAL",
+   "h2": false
+  },
+  {
+   "id": "PH-54",
+   "title": "绝对形式请求目标与 Host 字段的取舍不同",
+   "sources": [
+    "SRC-TOPCUOGLU2025"
+   ],
+   "kettle": [],
+   "requirements": [
+    "R3"
+   ],
+   "sd10_status": "UNDETERMINED",
+   "sd10_definition": "OPEN",
+   "sh1": "UNDETERMINED",
+   "clause": "—",
+   "theorems": [],
+   "why": "没有已确认的安全后果，与 SD 1.0 相同",
+   "deficiency": "evidence",
+   "core": "UNDETERMINED",
+   "h2": false
+  }
+ ],
+ "summary": {
+  "main": 47,
+  "kettle_main": 24,
+  "sd10_definition": {
+   "ENTAILED": 15,
+   "OPEN": 28,
+   "REFUTED": 2,
+   "PARTIAL": 2
+  },
+  "sh1": {
+   "ENTAILED": 21,
+   "OPEN": 4,
+   "CONDITIONAL": 8,
+   "UNDETERMINED": 14
+  },
+  "core": {
+   "ENTAILED": 21,
+   "OPEN": 4,
+   "NOT_EXPLAINED": 1,
+   "UNDETERMINED": 14,
+   "CONDITIONAL": 7
+  },
+  "kettle_sd10_definition": {
+   "ENTAILED": 11,
+   "OPEN": 10,
+   "REFUTED": 1,
+   "PARTIAL": 2
+  },
+  "kettle_sh1": {
+   "ENTAILED": 16,
+   "OPEN": 2,
+   "CONDITIONAL": 2,
+   "UNDETERMINED": 4
+  },
+  "kettle_core": {
+   "ENTAILED": 16,
+   "OPEN": 2,
+   "NOT_EXPLAINED": 1,
+   "UNDETERMINED": 4,
+   "CONDITIONAL": 1
+  }
+ },
+ "third_class": [
+  {
+   "theorem": "SJJoint.sh1_unchecked",
+   "run": "u0",
+   "what": "前端什么都不检查",
+   "sh1": "VIOLATED",
+   "core": "HOLDS",
+   "posdep": false,
+   "desync": "不应仅因此判为 Desync"
+  },
+  {
+   "theorem": "SKHist.u2_unchecked",
+   "run": "u2",
+   "what": "两个请求都不检查",
+   "sh1": "VIOLATED",
+   "core": "HOLDS",
+   "posdep": false,
+   "desync": "不应仅因此判为 Desync"
+  },
+  {
+   "theorem": "SKHist.u2_first_only",
+   "run": "u2",
+   "what": "只检查连接上的第一个请求（PH-11 的形态）",
+   "sh1": "VIOLATED",
+   "core": "HOLDS",
+   "posdep": true,
+   "desync": "待裁决：Kettle 把连接状态攻击列入 desync 研究，但两方的边界与语义一致"
+  }
+ ],
+ "controls": [
+  {
+   "theorem": "SKHist.u2_sh1",
+   "phenomenon": "PH-49",
+   "verdict": "SH1 成立"
+  },
+  {
+   "theorem": "SKHist.controls_core",
+   "phenomenon": null,
+   "verdict": "两个第三类对照满足核心候选"
+  }
+ ],
+ "core_candidate": {
+  "definition": "SKHist.DCore",
+  "statement": "R1o ∧ Authorized ∧ R3sem ∧ R7j ∧ Bind",
+  "theorems": [
+   "SKHist.sh1_split",
+   "SKHist.core_h1",
+   "SKHist.controls_core",
+   "SKHist.split_not_core"
+  ],
+  "status": "提交裁决，未采纳"
+ },
+ "tasks": {
+  "SD306": "DONE",
+  "SD307": "DONE",
+  "SD308": "DONE",
+  "SD309": "DONE",
+  "SD310": "DONE",
+  "SD311": "DONE",
+  "SD312": "DONE",
+  "SD313": "PARTIAL",
+  "SD314": "DONE",
+  "SD315": "DONE"
+ }
+}
