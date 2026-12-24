@@ -358,7 +358,7 @@
    "refs": [
     "SDAudit.RequestIntegrity",
     "SDConsolidate.ri_general",
-    "SCInt.pair_ri_iff",
+    "SCInt.ri_pair_iff",
     "SCCore.ri_srcby",
     "SCCore.sdh2_ri"
    ],
@@ -366,7 +366,7 @@
     "R1",
     "R3"
    ],
-   "domain": "请求方向、有写方参考报文的成员：PAIR 上等于 SD 1.0 ∧ SD_pair（pair_ri_iff），MH2 上由成员的 SD 推出（sdh2_ri）；MBRW、MTIME 未做，MRFC、MPS、MRESP 不适用",
+   "domain": "请求方向、有写方参考报文的成员：PAIR 上等于 SD 1.0 ∧ SD_pair（ri_pair_iff），MH2 上由成员的 SD 推出（sdh2_ri）；MBRW、MTIME 未做，MRFC、MPS、MRESP 不适用",
    "not_guaranteed": [
     "R6",
     "R7",
