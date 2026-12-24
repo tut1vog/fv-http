@@ -657,3 +657,25 @@ Proof.
     destruct I. }
   split; [exact (fq_method _ _ _ _ F)|]. split; [intros n I; apply E; right; exact I|left; apply E; left; reflexivity].
 Qed.
+
+(** ** Examples
+
+    "TRACE http://h/a" with Max-Forwards 5, "Connection: x-hop", an X-Hop
+    and an X-End: the proxy "p" drops the first two, keeps X-End, takes
+    Host from the target, adds Via and decrements.  With Max-Forwards 0,
+    or for itself when it is already in Via, it does not forward. *)
+Definition s_x_hop : bytes := [x78; x2d; x68; x6f; x70].
+Definition s_x_end : bytes := [x78; x2d; x65; x6e; x64].
+Definition ex_px (self : bool) : proxy := mkPx [x70] (fun _ => false) (fun _ => self) 255 (fun _ => false) (fun _ => false) false None.
+Definition ex_target_abs : bytes := [x68; x74; x74; x70; x3a; x2f; x2f; x68; x2f; x61].
+Definition ex_fwd (mf : bytes) (via : list field) : request :=
+  mkRequest s_TRACE_c ex_target_abs (1, 1)
+    ([(s_host, [x6f; x6c; x64]); (s_connection, s_x_hop); (s_x_hop, [x31]); (s_x_end, [x32]); (s_max_forwards, mf)] ++ via) [] [].
+
+Example relay_example : relay_req (ex_px false) (ex_fwd [x35] []) =
+  Some (mkRequest s_TRACE_c [x2f; x61] (1, 1)
+    [(s_Host, [x68]); (s_x_end, [x32]); (s_via, [x31; x2e; x31; SP; x70]); (s_Max_Forwards, [x34])] [] []).
+Proof. vm_compute. reflexivity. Qed.
+Example relay_stops : relay_req (ex_px false) (ex_fwd [x30] []) = None /\
+  relay_req (ex_px true) (ex_fwd [x35] [(s_via, [x31; x2e; x31; SP; x70])]) = None.
+Proof. split; vm_compute; reflexivity. Qed.

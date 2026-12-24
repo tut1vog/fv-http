@@ -1,0 +1,304 @@
+(** * HF-I-D, client to proxy to origin and back (HF39)
+
+    [Relay]: the client sends [q]; one proxy reads it, forwards it as
+    [HFProxy.FwdReq] lets it; the origin server reads that and answers by
+    [HFExchange.Exchange], after interim responses of its own; the proxy
+    reads and forwards all of them ([FwdAll]); the client reads what
+    arrives.  Four messages on two connections, each read by a recipient
+    of any profile.
+
+    [relay_sees]: the client ends up with the origin's answer.
+    [relay_nonempty]: such a round trip exists for every request the
+    proxy can forward.  One request, one proxy: connections that are
+    reused, pipelining, pools and streaming are HF-III's. *)
+
+From Stdlib Require Import List Bool Arith Lia.
+From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Exec Prefix Response H1Ser RSer Proxy LastHop Conditional Range Cache Origin Server
+  ClientReq HFContext HFConditional HFProcessing HFStatus HFMethod HFExchange HFTarget HFClient HFTurn HFProxy HFReceive.
+Import ListNotations.
+
+Section Relay.
+Context {St : Type} (A : app St) (L : local).
+
+(** [asked]: the proxy added an expectation of 100-continue the client did
+    not send, so that a 100 is for the proxy. *)
+Inductive Relay (lv : level) (c : client) (px : proxy) (p1 p2 : Profile) (rp1 rp2 : RProfile) (s : St) (q : request)
+  (s' : St) (r : resp) (seen : list response) : Prop :=
+| R_trip q1 q2 q3 asked ls w ws2 ws3 :
+    ClientReq lv c q -> c_direct c = false ->
+    Reads p1 q q1 -> req_sim q q1 ->                               (* client to proxy *)
+    FwdReq lv px q1 q2 -> ser_ok q2 = true ->
+    Reads p2 q2 q3 -> req_sim q2 q3 ->                             (* proxy to origin *)
+    Exchange A L lv s q3 s' r -> Writes r w -> server_ok q3 (ls ++ [w]) = true ->
+    Sees rp1 q2 (ls ++ [w]) ws2 ->                                 (* origin to proxy *)
+    (asked = true -> mem s_100_continue (elems_lower s_expect (req_fields q1)) = false) ->
+    FwdAll lv px (snd (req_version q1)) asked (req_method q1) ws2 ws3 -> server_ok q1 ws3 = true ->
+    Sees rp2 q ws3 seen ->                                         (* proxy to client *)
+    Relay lv c px p1 p2 rp1 rp2 s q s' r seen.
+
+(** What the origin server is asked is what the client asked: the method,
+    and the content unless the proxy transforms. *)
+Theorem relay_asks lv c px p1 p2 rp1 rp2 s q s' r seen : Relay lv c px p1 p2 rp1 rp2 s q s' r seen ->
+  exists q3, Exchange A L lv s q3 s' r /\ req_method q3 = req_method q /\ req_target q3 = next_target px q /\
+    (px_transforms px = false -> req_body q3 = req_body q).
+Proof.
+  intros [q1 q2 q3 asked ls w ws2 ws3 _ _ _ S1 F _ _ S2 X _ _ _ _ _ _ _]. exists q3. split; [exact X|].
+  destruct S1 as (M1 & T1 & _ & _ & B1 & _). destruct S2 as (M2 & T2 & _ & _ & B2 & _). destruct F.
+  split; [congruence|]. split; [rewrite <- T2, fq_target; unfold next_target; rewrite M1, T1; reflexivity|].
+  intros N. specialize (fq_body N). congruence.
+Qed.
+
+(** So a safe request stays safe through a proxy. *)
+Theorem relay_safe lv c px p1 p2 rp1 rp2 s q s' r seen : Relay lv c px p1 p2 rp1 rp2 s q s' r seen ->
+  is_safe (req_method q) = true -> exists s1 k, Same A s s1 /\ a_side A k s1 s'.
+Proof.
+  intros R Z. destruct (relay_asks _ _ _ _ _ _ _ _ _ _ _ _ R) as (q3 & X & M & _). rewrite <- M in Z.
+  exact (safe_exchange A L lv s q3 s' r Z X).
+Qed.
+
+(** Options read from fields that differ in runs of spaces only. *)
+Lemma options_sim n fs fs' : ~ In SP n -> fs_sim fs fs' -> In n (conn_options fs) -> In n (conn_options fs').
+Proof.
+  intros N F I. apply (field_values_sim s_connection) in F. unfold conn_options in *.
+  assert (E : map sq (map lower (list_elems (field_values s_connection fs))) = map sq (map lower (list_elems (field_values s_connection fs')))).
+  { assert (G : forall l, map sq (map lower l) = map lower (map sq l)) by (intros l; rewrite !map_map; apply map_ext; intros u; apply sq_lower).
+    rewrite !G, <- !list_elems_sq, F. reflexivity. }
+  apply (in_map sq) in I. rewrite E in I. apply in_map_iff in I as (v & V & I).
+  rewrite (sq_eq_nosp n n v N (eq_sym V) eq_refl) in I. exact I.
+Qed.
+
+Lemma sims_trans l1 l2 l3 : Forall2 rsp_sim l1 l2 -> Forall2 rsp_sim l2 l3 -> Forall2 rsp_sim l1 l3.
+Proof.
+  intros H. revert l3. induction H as [|a b l l' H _ IH]; intros l3 K; inversion K; subst; constructor; eauto using rsp_sim_trans.
+Qed.
+Lemma sees_sim q q' rp ws seen : req_sim q q' -> server_ok q' ws = true -> Sees rp q ws seen -> Forall2 rsp_sim ws seen.
+Proof.
+  intros S K V. destruct (server_seen rp q q' ws S K) as (seen' & V' & F). exact (sims_trans _ _ _ F (sees_unique _ _ _ _ _ _ V' V)).
+Qed.
+Lemma sims_last l a seen : Forall2 rsp_sim (l ++ [a]) seen -> exists l' b, seen = l' ++ [b] /\ rsp_sim a b /\ length l' = length l.
+Proof.
+  intros H. apply Forall2_app_inv_l in H as (l' & fl & F1 & F2 & ->). inversion F2 as [|? b ? ? H H0]; subst. inversion H0; subst.
+  exists l', b. split; [reflexivity|]. split; [exact H|]. symmetry. exact (Forall2_length F1).
+Qed.
+
+(** §7.6, §7.7: the client sees the origin's answer: its status, its
+    content unless the proxy transforms, and the values of every field
+    meant for all recipients, up to runs of spaces. *)
+Theorem relay_sees lv c px p1 p2 rp1 rp2 s q s' r seen : Relay lv c px p1 p2 rp1 rp2 s q s' r seen ->
+  exists f, final_of seen = Some f /\
+    (rsp_status f = status r \/ (px_transforms px = true /\ status r = 200 /\ rsp_status f = 203)) /\
+    (px_transforms px = false \/ no_transform (rsp_fields f) = true /\ px_blocks px s_cache_control = false /\
+       ~ In s_cache_control (conn_options (rfields r)) -> rsp_body f = rbody r) /\
+    forall n, ~ In SP n -> EndToEnd px remade_resp (conn_options (rfields r)) n \/ (In n untouched /\ ~ In n (conn_options (rfields r))) ->
+      map sq (field_values n (rsp_fields f)) = map sq (values n r).
+Proof.
+  intros [q1 q2 q3 asked ls w ws2 ws3 _ _ _ S1 _ _ _ S2 _ (_ & W1 & W2 & W3 & _) K V2 _ FA K3 V3].
+  pose proof (sees_sim _ _ _ _ _ S2 K V2) as F2. destruct (sims_last _ _ _ F2) as (l2 & a & -> & (_ & A1 & _ & A2 & A3 & _) & _).
+  destruct (fwd_all_final _ _ _ _ _ _ _ FA) as (l & a0 & l' & a' & E1 & -> & FR & _).
+  apply app_inj_tail in E1 as [_ <-].
+  destruct (sims_last _ _ _ (sees_sim _ _ _ _ _ S1 K3 V3)) as (l3 & f & -> & (_ & B1 & _ & B2 & B3 & _) & _).
+  exists f. split; [apply last_app|]. destruct FR.
+  assert (CO : forall n, ~ In SP n -> In n (conn_options (rsp_fields a)) -> In n (conn_options (rfields r))).
+  { intros n N I. apply (options_sim n _ _ N (fs_sim_sym _ _ A2)) in I. unfold conn_options in *. rewrite (W3 s_connection) in I by discriminate. exact I. }
+  assert (FV : forall n, ~ In SP n -> EndToEnd px remade_resp (conn_options (rfields r)) n \/ (In n untouched /\ ~ In n (conn_options (rfields r))) ->
+      map sq (field_values n (rsp_fields f)) = map sq (values n r)).
+  { intros n N H. assert (N1 : n <> s_content_length).
+    { destruct H as [(_ & _ & R & _)|[I _]]; intros ->; [apply R; cbn; tauto|]. cbn in I.
+      repeat (destruct I as [I|I]; [discriminate I|]). exact I. }
+    unfold values. rewrite <- (W3 n N1), (field_values_sim n _ _ A2), <- (field_values_sim n _ _ B2). f_equal.
+    destruct H as [(O & H1 & H2 & H3)|[I O]].
+    - apply fr_fields. split; [intros X; exact (O (CO n N X))|auto].
+    - apply fr_untouched; [exact I|]. intros X. exact (O (CO n N X)). }
+  split; [destruct fr_status as [X|(X & Y & Z)]; [left; congruence|right; repeat split; congruence]|]. split; [|exact FV].
+  intros H. enough (rsp_body a' = rsp_body a) by congruence. destruct fr_body as [X|[X Y]]; [exact X|].
+  destruct H as [H|(H & BL & O)]; [congruence|]. exfalso. rewrite <- not_true_iff_false in Y. apply Y. clear Y.
+  assert (N : ~ In SP s_cache_control) by (intros I; cbn in I; repeat (destruct I as [I|I]; [discriminate I|]); exact I).
+  assert (EE : EndToEnd px remade_resp (conn_options (rsp_fields a)) s_cache_control).
+  { split; [intros I; exact (O (CO _ N I))|]. split; [|split; [|exact BL]]; intros I; cbn in I; repeat (destruct I as [I|I]; [discriminate I|]); exact I. }
+  pose proof (fr_fields _ EE) as FC. pose proof (field_values_sim s_cache_control _ _ B2) as SC. rewrite FC in SC.
+  unfold no_transform in *. apply mem_In in H. apply mem_In. apply in_map_iff in H as (e & E & I). apply in_map_iff.
+  apply (in_map sq) in I. rewrite <- list_elems_sq, <- SC, list_elems_sq in I. apply in_map_iff in I as (e' & E' & I').
+  exists e'. split; [|exact I'].
+  assert (NS : ~ In SP s_no_transform) by (intros X0; cbn in X0; repeat (destruct X0 as [X0|X0]; [discriminate X0|]); exact X0).
+  apply (sq_eq_nosp s_no_transform (lower e) (lower e') NS); [|exact E]. rewrite !sq_lower. congruence.
+Qed.
+
+(** §15.2: an HTTP/1.1 client gets every interim response the origin sent,
+    if the proxy asked for none itself; it is as many as the origin's. *)
+Theorem relay_interim lv c px p1 p2 rp1 rp2 s q s' r seen : Relay lv c px p1 p2 rp1 rp2 s q s' r seen ->
+  exists ls ws3 asked, Forall (fun i => interim (rsp_status i) = true) ls /\ Forall2 rsp_sim ws3 seen /\
+    (1 <= snd (req_version q) -> asked = false -> length ws3 = S (length ls)) /\ (snd (req_version q) = 0 -> length ws3 = 1).
+Proof.
+  intros [q1 q2 q3 asked ls w ws2 ws3 _ _ _ S1 _ _ _ S2 _ _ K V2 _ FA K3 V3].
+  pose proof (sees_sim _ _ _ _ _ S2 K V2) as F2. exists ls, ws3, asked.
+  assert (V : req_version q1 = req_version q) by (symmetry; apply S1).
+  split; [|split; [exact (sees_sim _ _ _ _ _ S1 K3 V3)|split]].
+  - unfold server_ok in K. rewrite !andb_true_iff in K. destruct K as [[Sh _] _]. clear - Sh.
+    induction ls as [|i ls IH]; constructor; destruct ls; cbn in Sh; apply andb_true_iff in Sh; try apply Sh; apply IH, Sh.
+  - intros N ->. rewrite <- V in N. pose proof (Forall2_length (interim_all_forwarded _ _ _ _ _ _ N FA)) as E1.
+    pose proof (Forall2_length F2) as E2. rewrite length_app in E2. cbn in E2. lia.
+  - intros Z. rewrite V, Z in FA. exact (interim_none_to_10 _ _ _ _ _ _ FA).
+Qed.
+End Relay.
+
+(** ** The proxy can do it *)
+
+(** What it writes itself is legal; for a given proxy both are checked by
+    computation. *)
+Definition PxFields (px : proxy) : Prop :=
+  NameOk px /\ field_ok (s_via, via_value (1, 1) (px_name px)) = true /\
+  match px_clock px with Some (_, now) => field_ok (s_Date, imf_render now) = true | None => True end.
+
+Example ex_px_fields : PxFields (ex_px false).
+Proof. split; [vm_compute; reflexivity|split; [vm_compute; reflexivity|exact I]]. Qed.
+
+Lemma forallb_kept (P : field -> bool) opts fs : forallb P fs = true -> forallb P (kept opts fs) = true.
+Proof. intros H. apply forallb_forall. intros f I. apply filter_In in I as [I _]. rewrite forallb_forall in H. exact (H f I). Qed.
+Lemma forallb_filter (P : field -> bool) g fs : forallb P fs = true -> forallb P (filter g fs) = true.
+Proof. intros H. apply forallb_forall. intros f I. apply filter_In in I as [I _]. rewrite forallb_forall in H. exact (H f I). Qed.
+
+Lemma rframe_same m r r' : rsp_status r = rsp_status r' -> rsp_body r = rsp_body r' ->
+  field_values s_content_length (rsp_fields r) = field_values s_content_length (rsp_fields r') -> rframe_ok m r = rframe_ok m r'.
+Proof. unfold rframe_ok, cl_fwd_ok, cl_ok. intros -> -> ->. reflexivity. Qed.
+
+(** An answer the origin can send ([Sendable]) the proxy can forward,
+    unless it is a 426, whose Upgrade is for one hop, or names a field its
+    status requires as a connection option. *)
+Theorem relay_resp_some px q1 q3 r : PxFields px -> req_method q1 = req_method q3 ->
+  Framed (req_method q3) r -> 200 <= status r < 600 -> status r <> 426 -> Required r -> Sendable q3 r ->
+  (forall n, In n [s_allow; s_www_auth; s_proxy_auth] -> ~ In n (conn_options (rfields r))) ->
+  exists w, relay_resp px (req_method q1) (write (req_method q3) r) = Some w /\ one_ok q1 w = true.
+Proof.
+  intros (NK & VO & DO) ME FR SR N426 RQ SN OPT. pose proof (write_one_ok q3 r FR SR RQ SN) as OK. rewrite ME.
+  set (m := req_method q3) in *. set (w := write m r) in *.
+  pose proof (one_ok_rser _ _ OK) as RO. fold m in RO. destruct (write_writes m r) as (W1 & W2 & W3 & W4 & _). fold w in W1, W2, W3, W4.
+  assert (SL : sender_lists_ok (rsp_fields w) = true) by (exact (one_ok_sender_lists _ _ OK)).
+  assert (RF : required_fields (rsp_status w) (rsp_fields w) = true) by (exact (one_ok_required _ _ OK)).
+  assert (R205 : negb (rsp_status w =? 205) || is_nil (rsp_body w) = true).
+  { unfold one_ok in OK. rewrite !andb_true_iff in OK. apply OK. }
+  unfold rser_ok in RO. rewrite !andb_true_iff in RO.
+  destruct RO as [[[[[[[[[_ _] R3] R4] R5] R6] R7] R8] _] R10]. apply Nat.leb_le in R3. apply Nat.ltb_lt in R4.
+  assert (TE0 : field_values s_transfer_encoding (rsp_fields w) = []) by (rewrite W4 by discriminate; apply (sn_te _ _ SN)).
+  assert (TP : te_plain (rsp_fields w) = true) by (unfold te_plain; rewrite TE0; reflexivity).
+  assert (FO : forallb field_ok (rfwd_fields (px_name px) m w) = true).
+  { unfold rfwd_fields. rewrite !forallb_app, forallb_kept by exact R7. rewrite W1. cbn [forallb]. rewrite VO. cbn [andb].
+    destruct (bodiless _ _); [destruct (no_cl _ _); [reflexivity|apply forallb_filter; exact R7]|].
+    cbn [forallb]. rewrite cl_field_ok. reflexivity. }
+  assert (CF : bodiless m (rsp_status w) = true -> cl_fwd_ok (rsp_fields w) = true).
+  { intros B. unfold rframe_ok in R10. rewrite B in R10. rewrite !andb_true_iff in R10. apply R10. }
+  assert (RW : rser_ok m (rfwd (px_name px) m w) = true) by (apply rfwd_ser_ok; auto).
+  set (w' := match px_clock px with Some (y, now) => rfwd_dated y now (px_name px) m w | None => rfwd (px_name px) m w end).
+  assert (X : rsp_version w' = (1, 1) /\ rsp_status w' = rsp_status w /\ rsp_body w' = rsp_body (rfwd (px_name px) m w) /\
+              (forall n, n <> s_date -> field_values n (rsp_fields w') = field_values n (rfwd_fields (px_name px) m w)) /\
+              rser_ok m w' = true /\
+              (no_empty_elems (rfwd_fields (px_name px) m w) = true -> no_empty_elems (rsp_fields w') = true)).
+  { subst w'. destruct (px_clock px) as [[y now]|]; [|repeat (split; [auto; fail|]); auto].
+    assert (OT : forall n, n <> s_date -> field_values n (add_date y now (rfwd_fields (px_name px) m w)) = field_values n (rfwd_fields (px_name px) m w))
+      by (intros n N; apply add_date_other; exact N).
+    split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [exact OT|]. split.
+    - unfold rser_ok in *. cbn [rfwd_dated rfwd rsp_version rsp_status rsp_reason rsp_fields rsp_body rsp_trailers] in *.
+      rewrite !andb_true_iff in RW. destruct RW as [[[[RW1 RW2] RW3] RW4] RW5].
+      rewrite !andb_true_iff. repeat split; try tauto.
+      + unfold add_date. destruct (date_field _ _ _); [exact RW2|]. rewrite forallb_app, forallb_filter by exact RW2. cbn [forallb].
+        rewrite DO. reflexivity.
+      + rewrite OT by discriminate. exact RW3.
+      + rewrite <- RW5. apply rframe_same; [reflexivity|reflexivity|]. cbn [rsp_fields]. apply OT. discriminate.
+    - intros NE. cbn [rfwd_dated rsp_fields]. unfold add_date. cbn [rfwd rsp_fields].
+      destruct (date_field _ _ _); [exact NE|]. unfold no_empty_elems in *. rewrite forallb_app. apply andb_true_iff.
+      split; [apply forallb_filter; exact NE|reflexivity]. }
+  destruct X as (X1 & X2 & X3 & X4 & X5 & X6).
+  assert (NE : no_empty_elems (rfwd_fields (px_name px) m w) = true).
+  { unfold sender_lists_ok in SL. apply andb_true_iff in SL as [SL _]. unfold no_empty_elems in *. unfold rfwd_fields.
+    rewrite !forallb_app. apply andb_true_iff. split; [apply (forallb_kept _ _ _ SL)|]. apply andb_true_iff. split.
+    - cbn [forallb fst snd]. rewrite andb_true_r. apply orb_true_iff. right.
+      pose proof (via_elem (rsp_version w) (px_name px) NK) as VE. unfold list_elems in VE. cbn [flat_map] in VE. rewrite app_nil_r in VE.
+      apply forallb_forall. intros u I. destruct (trim u) as [|b t] eqn:T; [|reflexivity]. exfalso. revert u I T.
+      assert (SP1 : split_list (via_value (rsp_version w) (px_name px)) = [via_value (rsp_version w) (px_name px)]).
+      { apply split_no_sep. unfold via_value. apply Forall_app. destruct (digit_byte_ok (fst (rsp_version w))) as [A1 _].
+        destruct (digit_byte_ok (snd (rsp_version w))) as [A2 _]. split; [repeat constructor; auto|].
+        apply (alpha_ok_sound no_sep token); [reflexivity|]. apply matchb_spec. exact NK. }
+      rewrite SP1 in *. cbn [map filter] in VE. intros u [<-|[]] T. rewrite T in VE. discriminate VE.
+    - destruct (bodiless _ _); [destruct (no_cl _ _); [reflexivity|apply forallb_filter; exact SL]|reflexivity]. }
+  assert (HP : forall n, In n [s_allow; s_www_auth; s_proxy_auth] -> field_values n (rsp_fields w') = field_values n (rsp_fields w)).
+  { intros n I. assert (O : ~ In n (conn_options (rsp_fields w))).
+    { unfold conn_options. rewrite (W4 s_connection) by discriminate. exact (OPT n I). }
+    assert (N : n <> s_date /\ n <> s_via_n /\ n <> s_content_length /\
+                ~ In n [s_connection; s_keep_alive_n; s_proxy_connection; s_te_n; s_transfer_encoding; s_upgrade; s_content_length]).
+    { cbn [In] in I. repeat (destruct I as [<-|I]; [repeat (split; [discriminate|]); intros J; cbn in J; repeat (destruct J as [J|J]; [discriminate J|]); exact J|]). destruct I. }
+    destruct N as (N1 & N2 & N3 & N4). rewrite X4 by exact N1.
+    rewrite rfwd_values, (eqb_neq s_via_n n (not_eq_sym N2)), (eqb_neq s_content_length n (not_eq_sym N3)).
+    replace (hop (conn_options (rsp_fields w)) n) with false; [apply app_nil_r|]. symmetry. apply not_true_iff_false. rewrite hop_spec. tauto. }
+  exists w'. split.
+  - unfold relay_resp. cbv zeta. fold w'. rewrite TP, X5, R205. reflexivity.
+  - unfold one_ok. cbv zeta. rewrite ME. fold m. rewrite X5, X2, W2.
+    assert (EU : elems_lower s_upgrade (rsp_fields w') = []) by (unfold elems_lower; rewrite (X4 s_upgrade), rfwd_fields_no_upgrade by discriminate; reflexivity).
+    rewrite EU. cbn [is_nil_list].
+    replace (is_1xx (status r)) with false by (symmetry; unfold is_1xx; apply andb_false_iff; right; apply Nat.ltb_ge; lia).
+    replace (status r =? 101) with false by (symmetry; apply Nat.eqb_neq; lia).
+    replace (status r =? 426) with false by (symmetry; apply Nat.eqb_neq; exact N426). cbn [negb orb andb].
+    replace (required_fields (status r) (rsp_fields w')) with true.
+    2: { rewrite W2 in RF. symmetry. unfold required_fields in *. rewrite (HP s_allow), (HP s_www_auth), (HP s_proxy_auth) by (cbn; tauto). exact RF. }
+    replace (sender_lists_ok (rsp_fields w')) with true.
+    2: { symmetry. unfold sender_lists_ok in *. apply andb_true_iff in SL as [_ SL]. rewrite (X6 NE). cbn [andb]. unfold cc_delta_ok in *.
+         rewrite (X4 sl_cache_control), rfwd_values by discriminate. change (bytes_eqb s_via_n sl_cache_control) with false.
+         change (bytes_eqb s_content_length sl_cache_control) with false. rewrite app_nil_r. destruct (hop _ _); [reflexivity|exact SL]. }
+    destruct (Nat.eqb_spec (status r) 205) as [E|_]; [|reflexivity]. rewrite X3. unfold rfwd. cbn [rsp_body].
+    rewrite W2, E in R205. cbn in R205. destruct (bodiless _ _); [reflexivity|]. rewrite W3, R205. reflexivity.
+Qed.
+
+(** One final answer is a whole exchange. *)
+Lemma single_ok q w : one_ok q w = true -> 200 <= rsp_status w < 600 -> server_ok q ([] ++ [w]) = true.
+Proof.
+  intros K F. unfold server_ok. cbn [List.app shape_ok forallb existsb]. rewrite K.
+  replace (interim (rsp_status w)) with false.
+  2: { symmetry. unfold interim. apply andb_false_iff. left. apply andb_false_iff. right. apply Nat.ltb_ge. lia. }
+  replace (rsp_status w =? 101) with false by (symmetry; apply Nat.eqb_neq; lia). cbn [negb andb orb]. rewrite !andb_false_r. reflexivity.
+Qed.
+
+Lemma reads_exists p q : ser_ok q = true -> exists q', Reads p q q' /\ req_sim q q'.
+Proof.
+  intros O. destruct (ser_all_profiles p q [] O) as (q' & c' & E & S). exists q'. split; [|exact S].
+  intros y. exists c'. rewrite app_nil_r in E. exact (spec_prefix_accept p (ser q) y q' [] c' E).
+Qed.
+
+(** Every request the proxy forwards makes the whole trip, all parties
+    obeying every SHOULD, if the origin has an answer to it as in
+    [direct_nonempty] that can cross the proxy. *)
+Theorem relay_nonempty {St} (A : app St) (L : local) c px p1 p2 rp1 rp2 s q :
+  ClientReq Should c q -> c_direct c = false -> PxFields px ->
+  (forall q1, req_sim q q1 -> exists q2, relay_req px q1 = Some q2) ->
+  (forall q3, req_method q3 = req_method q -> exists s' r, Exchange A L Should s q3 s' r /\ Sendable q3 r /\ status r <> 426 /\
+     forall n, In n [s_allow; s_www_auth; s_proxy_auth] -> ~ In n (conn_options (rfields r))) ->
+  exists s' r seen, Relay A L Should c px p1 p2 rp1 rp2 s q s' r seen.
+Proof.
+  intros C D PF H1 H2. destruct (reads_exists p1 q (client_ok_ser _ (proj1 C))) as (q1 & R1 & S1).
+  destruct (H1 q1 S1) as (q2 & F). pose proof (relay_req_ok _ _ _ (proj1 PF) F) as FQ. pose proof (relay_req_ser _ _ _ F) as O2.
+  destruct (reads_exists p2 q2 O2) as (q3 & R2 & S2).
+  assert (M31 : req_method q3 = req_method q1) by (rewrite <- (proj1 S2); exact (fq_method _ _ _ _ FQ)).
+  assert (M1 : req_method q1 = req_method q) by (symmetry; apply S1).
+  destruct (H2 q3 ltac:(congruence)) as (s' & r & X & SN & N4 & OP).
+  pose proof (exchange_framed _ _ _ _ _ _ _ X) as FR. pose proof (exchange_final _ _ _ _ _ _ _ X) as FI.
+  pose proof (exchange_required _ _ _ _ _ _ _ X) as RQ.
+  pose proof (write_one_ok q3 r FR FI RQ SN) as OK. set (w := write (req_method q3) r) in *.
+  destruct (relay_resp_some px q1 q3 r PF (eq_sym M31) FR FI N4 RQ SN OP) as (w3 & RR & OK3). fold w in RR.
+  assert (BL : bodiless (req_method q1) (rsp_status w) = true -> rsp_body w = []).
+  { rewrite <- M31. intros B. exact (fr_empty _ _ FR (or_introl B)). }
+  pose proof (relay_resp_ok px (req_method q1) w w3 (proj1 PF) BL RR) as FRS.
+  assert (ST3 : rsp_status w3 = status r).
+  { clear - RR. unfold relay_resp in RR. cbv zeta in RR.
+    match type of RR with (if ?b then _ else _) = _ => destruct b end; [|discriminate RR].
+    destruct (px_clock px) as [[y now]|]; injection RR as <-; reflexivity. }
+  assert (SO : server_ok q3 ([] ++ [w]) = true) by (apply single_ok; [exact OK|exact FI]).
+  assert (SO3 : server_ok q1 ([] ++ [w3]) = true) by (apply single_ok; [exact OK3|rewrite ST3; exact FI]).
+  exists s', r. destruct (server_seen rp2 q q1 _ S1 SO3) as (seen & V3 & _). exists seen.
+  (* the proxy may read exactly what was written *)
+  assert (V2' : Sees rp1 q2 ([] ++ [w]) [w]).
+  { intros eof y. pose proof (offers_sim _ _ S2) as OS. rewrite (proj1 S2), OS. pose proof (one_ok_rser _ _ OK) as RO.
+    apply exchange_ser; [|cbn; rewrite RO; reflexivity|].
+    - cbn [shape_ok]. apply negb_true_iff. unfold interim. apply andb_false_iff. left. apply andb_false_iff. right. apply Nat.ltb_ge. exact (proj1 FI).
+    - cbn [forallb]. replace (rsp_status w =? 101) with false; [rewrite orb_true_r; reflexivity|]. symmetry. apply Nat.eqb_neq. change (status r <> 101). lia. }
+  apply R_trip with (q1 := q1) (q2 := q2) (q3 := q3) (asked := false) (ls := []) (w := w) (ws2 := [w]) (ws3 := [w3]); try assumption.
+  - apply write_writes.
+  - discriminate.
+  - apply FA_final; [|exact FRS]. unfold interim. apply andb_false_iff. left. apply andb_false_iff. right. apply Nat.ltb_ge. exact (proj1 FI).
+Qed.
