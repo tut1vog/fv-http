@@ -49,6 +49,17 @@
     same run with a front end that checks nothing fails [SH1], through
     [CheckDuty].
 
+    After the review of e9d46c4 (SDII-F60 to F64): [Bind] is split into
+    [BindRep] (the two records have the same shape) and [BindObj] (they
+    agree on sources and processed reads); it binds indices, sources and
+    the processed state, not contents.  [split_binding] fails [BindObj]
+    with [BindRep] holding.  [h1_views]: on the joint run the views are
+    the run's own writes and reads.  [sh1_proc]: the guarantee from a
+    processed object, with or without a response.  [sh1_unchecked] now
+    also shows [R3s], [RespCoverL] and [AuthDel]: only [CheckDuty] fails.
+    [hxe] counts every read of the back end as processed ([used]): a
+    modelling convention, not a fact about reading.
+
     No new axioms. *)
 From Stdlib Require Import List Arith Lia.
 From FvHttp Require Import Bytes ReqFwd TwoHop HIHttp HISem SGSem SHAuth SIChk.
@@ -73,10 +84,17 @@ Section Joint.
     match H1Joint.resp_src x r with Some w => nth_error (H1Joint.x_prod x) w | None => None end.
 
   (** SD297-SD300 *)
-  Definition Bind (x : jexec) (e : @exec fview Q) : Prop :=
-    p_last P = 1 /\ msgs e 0 = length (H1Joint.x_cw x) /\ msgs e 1 = length (H1Joint.x_sr x) /\
+  (** SDII-F60, F61: [Bind] binds indices, sources and the processed
+      state, not contents ([jexec] holds spans, no views).  [BindRep]: the
+      two records have the same shape (one hop, as many messages);
+      [BindObj]: they agree on which write each read comes from and which
+      reads the read responses were produced for are processed. *)
+  Definition BindRep (x : jexec) (e : @exec fview Q) : Prop :=
+    p_last P = 1 /\ msgs e 0 = length (H1Joint.x_cw x) /\ msgs e 1 = length (H1Joint.x_sr x).
+  Definition BindObj (x : jexec) (e : @exec fview Q) : Prop :=
     (forall j i, j < msgs e 1 -> (src e 0 j i <-> H1Joint.req_src x j = Some i)) /\
     (forall r j, r < length (H1Joint.x_cr x) -> prod_of x r = Some j -> j < length (H1Joint.x_sr x) -> used e 1 j).
+  Definition Bind (x : jexec) (e : @exec fview Q) : Prop := BindRep x e /\ BindObj x e.
 
   Definition SH1 (x : jexec) (e : @exec fview Q) : Prop :=
     R1o x /\ R3s e /\ R6c P e Need Resp AllowK Must Deleg /\ H1Joint.R7j x /\ Bind x e.
@@ -100,7 +118,7 @@ Section Joint.
         (forall k i', anc P e k i' 1 j -> Resp q k -> AllowK q k (view e 1 j) \/
           exists k' i'', k < k' /\ Deleg q k k' /\ anc P e k i' k' i'' /\ anc P e k' i'' 1 j /\ Resp q k' /\ AllowK q k' (view e 1 j)).
   Proof.
-    intros (_ & (_ & S & _) & (Cv & Du & Au) & R7 & (Pl & M0 & M1 & Bs & Bu)) r Lr.
+    intros (_ & (_ & S & _) & (Cv & Du & Au) & R7 & ((Pl & M0 & M1) & (Bs & Bu))) r Lr.
     destruct (R7 r Lr) as (i & Ea & Ec). destruct (actual_prod x r i Ea) as (j & Pj & Lj & Sj).
     assert (Sr : src e 0 j i) by (apply (proj2 (Bs j i ltac:(lia))); exact Sj).
     assert (Lv : Live P e 1 j) by (split; lia). assert (U : used e 1 j) by exact (Bu r j Lr Pj Lj).
@@ -114,6 +132,25 @@ Section Joint.
     - split; [exact (Al i Sr)|]. intros q Nq. split; [exact (Cv 1 j q Lv U Nq)|]. split.
       + intros k i' H Mu. exact (Du 1 j q Lv U Nq k i' H Mu).
       + intros k i' H Rk. exact (Au 1 j q Lv U Nq k i' H Rk).
+  Qed.
+
+  (** SDII-F62: from a processed object, with or without a response. *)
+  Theorem sh1_proc x e : SH1 x e -> forall j, Live P e 1 j -> used e 1 j ->
+    exists i, Live P e 0 i /\ src e 0 j i /\ H1Joint.req_src x j = Some i /\
+      allowed (p_nf P) (p_st P 0) (view e 0 i) (view e 1 j) /\
+      forall q, Need q 1 j ->
+        (exists k i', Live P e k i' /\ anc P e k i' 1 j /\ Resp q k) /\
+        (forall k i', anc P e k i' 1 j -> Must q k -> exists v, chk e k i' v q) /\
+        (forall k i', anc P e k i' 1 j -> Resp q k -> AllowK q k (view e 1 j) \/
+          exists k' i'', k < k' /\ Deleg q k k' /\ anc P e k i' k' i'' /\ anc P e k' i'' 1 j /\ Resp q k' /\ AllowK q k' (view e 1 j)).
+  Proof.
+    intros (_ & (_ & S & _) & (Cv & Du & Au) & _ & ((Pl & _ & _) & (Bs & _))) j Lv U.
+    destruct Lv as (_ & Lj). destruct (S 0 j ltac:(lia) Lj) as ((i & Li & Sr) & Al).
+    exists i. split; [split; [lia|exact Li]|]. split; [exact Sr|]. split; [exact (proj1 (Bs j i Lj) Sr)|].
+    split; [exact (Al i Sr)|]. assert (Lv : Live P e 1 j) by (split; [lia|exact Lj]).
+    intros q Nq. split; [exact (Cv 1 j q Lv U Nq)|]. split.
+    - intros k i' H Mu. exact (Du 1 j q Lv U Nq k i' H Mu).
+    - intros k i' H Rk. exact (Au 1 j q Lv U Nq k i' H Rk).
   Qed.
 End Joint.
 
@@ -143,7 +180,7 @@ Qed.
 
 Theorem split_binding :
   R1o xs /\ R3s Ps es /\ R6c Ps es Ns resp_front SFAuth.ga resp_front (fun _ _ _ => False) /\ H1Joint.R7j xs /\
-  ~ Bind Ps xs es /\
+  ~ Bind Ps xs es /\ BindRep Ps xs es /\ ~ BindObj xs es /\
   H1Joint.client xs 0 = Some 0 /\ H1Joint.actual xs 0 = Some 0 /\ view es 0 0 = SFAuth.v_adm /\
   src es 0 0 1 /\ (forall v q, ~ chk es 0 0 v q) /\ ~ SFAuth.ga false 0 SFAuth.v_adm.
 Proof.
@@ -162,8 +199,10 @@ Proof.
     + intros m j q (_ & Lj) _ (-> & ->) k i H Rk. left. unfold resp_front in Rk. subst k.
       destruct (es_anc 0 i 1 j H) as [(F & _)|(_ & _ & ->)]; [discriminate F|].
       cbn [view es]. destruct j; vm_compute; reflexivity.
-  - intros (_ & _ & _ & Bs & _). specialize (proj1 (Bs 0 1 ltac:(cbn; lia)) eq_refl). vm_compute. discriminate.
-  - split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+  - intros (_ & Bs & _). specialize (proj1 (Bs 0 1 ltac:(cbn; lia)) eq_refl). vm_compute. discriminate.
+  - split; [split; [reflexivity|split; reflexivity]|]. split.
+    { intros (Bs & _). specialize (proj1 (Bs 0 1 ltac:(cbn; lia)) eq_refl). vm_compute. discriminate. }
+    split; [vm_compute; reflexivity|]. split; [vm_compute; reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
     split; [intros v q (_ & F & _); discriminate F|]. vm_compute. discriminate.
 Qed.
 
@@ -205,9 +244,10 @@ Section H1.
     intros X. destruct (H1Joint.h1_transport u X) as (_ & A & _).
     assert (M1 : msgs (H1Joint.hxe u chk) 1 = length (H1Joint.x_sr (H1Joint.h1x u))).
     { cbn [H1Joint.hxe hx msgs H1Joint.h1x H1Joint.x_sr]. rewrite length_map, <- (H1Joint.same_reading u), length_map. reflexivity. }
-    split; [reflexivity|]. split.
+    split; [split; [reflexivity|split]|].
     - cbn [H1Joint.hxe hx msgs H1Joint.h1x H1Joint.x_cw]. rewrite H1Joint.length_spans_of, length_map. reflexivity.
-    - split; [exact M1|]. split; [|intros r j _ _ _; reflexivity].
+    - exact M1.
+    - split; [|intros r j _ _ _; reflexivity].
       intros j i L. rewrite (r1_req_src _ j A) by lia. cbn [H1Joint.hxe hx src].
       split; [intros ->; reflexivity|intros E; injection E as ->; reflexivity].
   Qed.
@@ -233,6 +273,31 @@ Section H1.
     cbn [option_map H1Joint.hxe hx view]. rewrite <- (H1Joint.same_reading u).
     rewrite (nth_indep _ fv0 (snd (((0, 0), fv0) : (nat * nat) * fview))) by (rewrite length_map; exact Ls).
     rewrite map_nth. reflexivity.
+  Qed.
+
+  (** SDII-F60: on the joint run the views of [hxe] are the run's own
+      objects: component 0 holds the views of the front end's writes, and
+      read [j] of the back end is the view its reader gave for the span
+      [x_sr] records, which is the span of write [j], with the same
+      normal forms as write [j]. *)
+  Theorem h1_views u (chk : nat -> nat -> fview -> Q -> Prop) : H1Joint.H1Exec u ->
+    (forall i, i < msgs (H1Joint.hxe u chk) 0 -> view (H1Joint.hxe u chk) 0 i = wview (nth i (H1Joint.h_ws u) qw0)) /\
+    forall j, j < msgs (H1Joint.hxe u chk) 1 ->
+      nth j (H1Joint.x_sr (H1Joint.h1x u)) (0, 0) = fst (nth j (H1Joint.sreads u) ((0, 0), fv0)) /\
+      view (H1Joint.hxe u chk) 1 j = snd (nth j (H1Joint.sreads u) ((0, 0), fv0)) /\
+      nth j (H1Joint.x_sr (H1Joint.h1x u)) (0, 0) = nth j (H1Joint.x_cw (H1Joint.h1x u)) (0, 0) /\
+      forall a, hnf a (view (H1Joint.hxe u chk) 1 j) = hnf a (view (H1Joint.hxe u chk) 0 j).
+  Proof.
+    intros X. split.
+    - intros i L. cbn [H1Joint.hxe hx view msgs] in *. change fv0 with (wview qw0). apply map_nth.
+    - intros j L. destruct (H1Joint.h1_transport u X) as (_ & (_ & _ & k & Lk & Er) & _).
+      assert (Ls : j < length (H1Joint.sreads u)) by (cbn [H1Joint.hxe hx msgs] in L; rewrite <- (H1Joint.same_reading u), length_map in L; exact L).
+      split; [|split; [|split]].
+      + cbn [H1Joint.h1x H1Joint.x_sr]. change (0, 0) with (fst (((0, 0), fv0) : (nat * nat) * fview)) at 1. apply map_nth.
+      + cbn [H1Joint.hxe hx view]. rewrite <- (H1Joint.same_reading u). change fv0 with (snd (((0, 0), fv0) : (nat * nat) * fview)) at 1. apply map_nth.
+      + rewrite Er. rewrite nth_firstn. destruct (Nat.ltb_spec j k); [reflexivity|].
+        exfalso. assert (E := f_equal (@length _) Er). cbn [H1Joint.h1x H1Joint.x_sr] in E. rewrite length_map, length_firstn in E. lia.
+      + intros a. exact (proj2 (twohop_r3sem _ _ _ g d rn chk (proj1 X) 0 j ltac:(cbn; lia) L) j eq_refl a).
   Qed.
 
   (** On every run only the policy part can fail. *)
@@ -276,6 +341,8 @@ Section U0.
   Theorem sh1_unchecked : let chk := H1Joint.chk_of H1Joint.u0 (fun _ _ => false) in
     ~ SH1 Pp (Nd chk) resp_front SFAuth.ga resp_front (fun _ _ _ => False) (H1Joint.h1x H1Joint.u0) (H1Joint.hxe H1Joint.u0 chk) /\
     ~ CheckDuty Pp (H1Joint.hxe H1Joint.u0 chk) (Nd chk) resp_front /\
+    R3s Pp (H1Joint.hxe H1Joint.u0 chk) /\ RespCoverL Pp (H1Joint.hxe H1Joint.u0 chk) (Nd chk) resp_front /\
+    AuthDel Pp (H1Joint.hxe H1Joint.u0 chk) (Nd chk) resp_front SFAuth.ga (fun _ _ _ => False) /\
     R1o (H1Joint.h1x H1Joint.u0) /\ H1Joint.R7j (H1Joint.h1x H1Joint.u0) /\ Bind Pp (H1Joint.h1x H1Joint.u0) (H1Joint.hxe H1Joint.u0 chk).
   Proof.
     intros chk.
@@ -286,7 +353,22 @@ Section U0.
       - reflexivity.
       - discriminate F. }
     destruct (H1Joint.transport_integrity H1Joint.u0 H1Joint.u0_exec) as (A & B & R7).
+    assert (I : R3int Pp (H1Joint.hxe H1Joint.u0 chk)) by (intros k i v q (_ & _ & _ & F); discriminate F).
+    assert (Nu : forall q m j, Live Pp (H1Joint.hxe H1Joint.u0 chk) m j -> Nd chk q m j -> m = 1 /\ j = 0 /\ q = false).
+    { intros q m j (_ & Lj) (-> & Rq & _). split; [reflexivity|]. split; [|exact Rq].
+      change (j < length (back (H1Joint.h_q H1Joint.u0) (H1Joint.h_fuel H1Joint.u0) (H1Joint.h_ws H1Joint.u0))) in Lj.
+      rewrite u0_len in Lj. lia. }
     split; [intros (_ & _ & (_ & D' & _) & _); exact (D D')|]. split; [exact D|].
+    split.
+    { destruct (twohop_r3plus (H1Joint.h_q H1Joint.u0) (H1Joint.h_fuel H1Joint.u0) (H1Joint.h_ws H1Joint.u0) SFAuth.ga SFAuth.da rn chk (proj1 H1Joint.u0_exec) I) as (F & _).
+      split; [exact F|split; [exact (twohop_r3sem _ _ _ SFAuth.ga SFAuth.da rn chk (proj1 H1Joint.u0_exec))|exact I]]. }
+    split.
+    { intros m j q Lv _ N. destruct (Nu q m j Lv N) as (-> & -> & ->). exists 0, 0.
+      split; [split; [cbn; lia|cbn; lia]|]. split; [|reflexivity].
+      apply (anc_step _ _ 0 0 0 0 0); [constructor|cbn; lia|exact H1Joint.u0_reads|reflexivity]. }
+    split.
+    { intros m j q Lv _ N k i H Rk. destruct (Nu q m j Lv N) as (-> & -> & ->). left. unfold resp_front in Rk. subst k.
+      vm_compute. reflexivity. }
     split; [split; assumption|]. split; [exact R7|exact (h1_bind SFAuth.ga SFAuth.da rn H1Joint.u0 chk H1Joint.u0_exec)].
   Qed.
 End U0.

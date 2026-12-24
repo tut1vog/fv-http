@@ -4,7 +4,7 @@
   python3 scripts/check-sd-ii-j.py
 
 Checked: every definition and theorem is declared and named in the report; the body
-of the joint property names each of its parts, and the binding [Bind] does not use
+of the joint property names each of its parts, and the binding [Bind] ([BindRep], [BindObj]) does not use
 the four parts it binds (R1req, R1resp, R3sem, R3int, R6c, R7j), so it is not one of
 them renamed; a proposition that is not OPEN names a theorem; task statuses come
 from the list and every task appears in the report.
@@ -36,7 +36,7 @@ def check(root=ROOT):
             if d == g["definition"]:
                 for w in g["parts"]:
                     if not re.search(r"\b" + re.escape(w) + r"\b", b): err(f"{g['id']}: {d} lacks part {w}")
-            if n == "Bind":
+            if n in ("Bind", "BindRep", "BindObj"):
                 for w in BIND_FORBIDDEN:
                     if re.search(r"\b" + re.escape(w) + r"\b", b): err(f"{g['id']}: {d} mentions {w}")
     for p in j["propositions"]:
