@@ -35,10 +35,12 @@ Qed.
 Definition unsat_fields (len : nat) : list field :=
   [(s_Content_Range, content_range (CRUnsat len))].
 
-Definition range_answer (supports honor : bool) (m : bytes) (range_vals : list bytes)
+(** [bst]: the status of the response without Range; only a 200 becomes a
+    206 or 416 (§14.2). *)
+Definition range_answer (bst : nat) (supports honor : bool) (m : bytes) (range_vals : list bytes)
   (base : list field) (ctype : option bytes) (bnd rep : bytes) : nat * list field * bytes :=
-  match range_decision supports honor m range_vals (length rep) with
-  | RFull => (200, base, rep)
+  match range_decision (supports && (bst =? 200)) honor m range_vals (length rep) with
+  | RFull => (bst, base, rep)
   | RPartial rs =>
       match resp_206 false base ctype bnd rep rs with
       | Some (fs, b) => (206, fs, b)
@@ -47,16 +49,16 @@ Definition range_answer (supports honor : bool) (m : bytes) (range_vals : list b
   | RUnsatisfiable => (416, unsat_fields (length rep), [])
   end.
 
-Theorem range_416_content_range supports honor m vs base ctype bnd rep fs b :
-  range_answer supports honor m vs base ctype bnd rep = (416, fs, b) ->
+Theorem range_416_content_range bst supports honor m vs base ctype bnd rep fs b :
+  bst <> 416 -> range_answer bst supports honor m vs base ctype bnd rep = (416, fs, b) ->
   fs = unsat_fields (length rep) /\ b = [] /\
   parse_content_range (content_range (CRUnsat (length rep))) = Some (CRUnsat (length rep)).
 Proof.
-  unfold range_answer. intros H.
+  unfold range_answer. intros Hb H.
   assert (R : parse_content_range (content_range (CRUnsat (length rep))) = Some (CRUnsat (length rep)))
     by (apply content_range_roundtrip; exact I).
-  destruct (range_decision supports honor m vs (length rep)) as [|rs|].
-  - injection H as E. discriminate E.
+  destruct (range_decision (supports && (bst =? 200)) honor m vs (length rep)) as [|rs|].
+  - injection H as E. contradiction.
   - destruct (resp_206 false base ctype bnd rep rs) as [[fs' b']|].
     + injection H as E. discriminate E.
     + injection H as <- <-. auto.
@@ -65,13 +67,20 @@ Qed.
 
 (** Only the unsatisfiable decision gives 416: a satisfiable range always
     gets its 206 ([resp_206] is [None] only for no ranges). *)
-Theorem range_416_only_unsat supports honor m vs base ctype bnd rep fs b :
-  range_answer supports honor m vs base ctype bnd rep = (416, fs, b) ->
-  range_decision supports honor m vs (length rep) = RUnsatisfiable \/
-  range_decision supports honor m vs (length rep) = RPartial [].
+Theorem range_416_only_unsat bst supports honor m vs base ctype bnd rep fs b :
+  bst <> 416 -> range_answer bst supports honor m vs base ctype bnd rep = (416, fs, b) ->
+  range_decision (supports && (bst =? 200)) honor m vs (length rep) = RUnsatisfiable \/
+  range_decision (supports && (bst =? 200)) honor m vs (length rep) = RPartial [].
 Proof.
-  unfold range_answer. intros H.
-  destruct (range_decision supports honor m vs (length rep)) as [|rs|]; [injection H as E; discriminate E| |auto].
+  unfold range_answer. intros Hb H.
+  destruct (range_decision (supports && (bst =? 200)) honor m vs (length rep)) as [|rs|]; [injection H as E; contradiction| |auto].
   destruct rs as [|r rs]; [auto|]. unfold resp_206 in H.
   destruct (resp_206_parts false base ctype bnd rep (r :: rs)). injection H as E. discriminate E.
+Qed.
+
+(** §14.2: Range changes nothing in a response that is not a 200. *)
+Theorem range_only_on_200 bst supports honor m vs base ctype bnd rep : bst <> 200 ->
+  range_answer bst supports honor m vs base ctype bnd rep = (bst, base, rep).
+Proof.
+  intros H. unfold range_answer, range_decision. apply Nat.eqb_neq in H. rewrite H, andb_false_r. reflexivity.
 Qed.

@@ -7,9 +7,13 @@
     one field each; docs/hf-i-a-v1.md says of every field whether it is
     protocol state, a policy the RFC leaves open, or environment.
 
-    Nothing here is an algorithm.  [level] tells the two strengths of
-    the RFC's rules apart: at [Must] a behaviour is allowed unless a MUST
-    or MUST NOT excludes it, at [Should] the SHOULDs are obeyed too.
+    Nothing here is an algorithm.  [level] tells the strengths of the
+    RFC's rules apart: at [Must] a behaviour is allowed unless a MUST or
+    MUST NOT excludes it, at [Should] the SHOULDs are obeyed too.  [Lax]
+    is not a third strength but a second reading of the MUSTs: where one
+    text says that a cache MUST evaluate (RFC 9110 §13.2.1) and another
+    that it SHOULD (RFC 9111 §4.3.2), [Must] follows the first and [Lax]
+    the second.
 
     No security notion is used: the imports are the RFC layer only
     (scripts/check-hf.sh checks the whole import closure). *)
@@ -18,7 +22,15 @@ From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec Conditional Range Cache CacheMore.
 Import ListNotations.
 
-Inductive level := Must | Should.
+Inductive level := Lax | Must | Should.
+
+(** [obeys a b]: whoever acts at level [a] also acts at level [b]. *)
+Definition obeys (a b : level) : Prop :=
+  match a, b with Should, _ | Must, Must | Must, Lax | Lax, Lax => True | _, _ => False end.
+
+Lemma obeys_facts a b : obeys a b ->
+  (a = Lax -> b = Lax) /\ (a <> Should -> b <> Should) /\ (b = Should -> a = Should).
+Proof. destruct a, b; cbn; intros H; try contradiction; repeat split; congruence. Qed.
 
 (** ** Roles (§13.2.1, RFC 9111 §4.3.2)
 
@@ -38,9 +50,7 @@ Inductive ounit := UUnknown | UInvalid | UUnsupported.
 Record ctx := mkCtx {
   x_role : role;
   x_year : nat;                       (* the recipient's clock, for rfc850-date *)
-  x_rep : rep;                        (* the selected representation: exists, ETag, Last-Modified *)
-  x_ims_date : option nat;            (* the date If-Modified-Since is compared with *)
-  x_lm_strong : bool;                 (* Last-Modified is a strong validator, §8.8.2.2 *)
+  x_rep : rep;                        (* the selected representation: exists, ETag, date, its strength *)
   x_selects : bytes -> bool;          (* extension methods: selects or modifies a representation *)
   x_pre : nat;                        (* status without the conditions, before the content is processed *)
   x_base : resp -> Prop;              (* the possible responses without the conditions and Range *)
@@ -51,7 +61,8 @@ Record ctx := mkCtx {
   x_other : bytes -> bytes -> ounit;  (* the other units: unit name, range-set *)
   x_small : list (nat * nat) -> bool; (* "many small ranges", §14.2 *)
   x_gap : nat;                        (* overhead of a part, §15.3.7.2 *)
-  x_tags : list etag                  (* a cache's own stored entity tags it may add, RFC 9111 §4.3.2 *)
+  x_uri : bytes;                      (* the target URI *)
+  x_store : list stored               (* a cache's complete stored responses for the target *)
 }.
 
 (** ** Methods *)
@@ -110,15 +121,16 @@ Definition evaluator (x : ctx) : bool :=
     each other.  [wf_base]: a server that answers has an answer.
     [wf_early]: a redirect or failure found before the content is
     processed is the answer.  [wf_data]: the 200 to a GET carries the
-    selected representation.  [wf_date]: a modification date, when there
-    is one, is what If-Modified-Since is compared with; only a cache
-    puts another date in its place (RFC 9111 §4.3.2). *)
+    selected representation.  [wf_store]: the stored responses whose
+    validators a cache may add to a request it forwards are 200s for the
+    same target.  [stored] does not say that a 200 was cut short, so the
+    context may list only complete ones; a stored 206, whose tag may be
+    added under a further condition (RFC 9111 §4.3.2), is left to HF-IV. *)
 Record wf (x : ctx) (q : request) : Prop := mkWf {
   wf_base : evaluator x = true -> exists r, x_base x r;
   wf_early : pre_ok x = false -> forall r, x_base x r -> status r = x_pre x;
   wf_data : forall r, x_base x r -> req_method q = s_GET -> status r = 200 -> rbody r = x_data x;
-  wf_date : forall t, r_lm (x_rep x) = Some t -> x_ims_date x = Some t;
-  wf_date_origin : x_role x = ROrigin -> x_ims_date x = r_lm (x_rep x)
+  wf_store : forall st, In st (x_store x) -> s_status st = 200 /\ s_uri st = x_uri x
 }.
 
 (** ** Two derived contexts *)
@@ -126,9 +138,9 @@ Record wf (x : ctx) (q : request) : Prop := mkWf {
 Definition no_other : bytes -> bytes -> ounit := fun _ _ => UUnknown.
 
 (** An origin server that will answer [b] to the bare request. *)
-Definition origin_ctx (year pre : nat) (r : rep) (strong applied ranges : bool) (b : resp) (data : bytes) : ctx :=
-  mkCtx ROrigin year r (r_lm r) strong (fun _ => true) pre (eq b) data applied ranges ranges
-        no_other (fun _ => false) 80 [].
+Definition origin_ctx (year pre : nat) (r : rep) (applied ranges : bool) (b : resp) (data : bytes) : ctx :=
+  mkCtx ROrigin year r (fun _ => true) pre (eq b) data applied ranges ranges
+        no_other (fun _ => false) 80 [] [].
 
 (** A cache and a stored response: the role comes from [Cache.reuse], the
     representation and the dates from the stored fields.  [same_clock] is
@@ -140,50 +152,46 @@ Definition cache_role (c : cache_cfg) (now : nat) (u : bytes) (q : request) (st 
   | _ => RCacheMiss
   end.
 
-Definition cache_lm_strong (c : cache_cfg) (same_clock : bool) (st : stored) : bool :=
-  match stored_lm c st, cache_date_field c s_date (s_resp st) with
-  | Some lm, Some d => same_clock && (lm + 1 <=? d)
-  | _, _ => false
-  end.
-
 Definition cache_resp (c : cache_cfg) (now : nat) (q : request) (st : stored) (data : bytes) : resp :=
   mkResp (s_status st) (serve_fields c now st) (if bytes_eqb (req_method q) s_HEAD_c then [] else data).
 
-Definition cache_ctx (c : cache_cfg) (now : nat) (u : bytes) (q : request) (st : stored)
-  (data : bytes) (same_clock : bool) (tags : list etag) : ctx :=
-  mkCtx (cache_role c now u q st) (k_year c)
-        (mkRep true (stored_etag st) (stored_lm c st))
-        (r_lm (stored_rep c st)) (cache_lm_strong c same_clock st)
-        (fun _ => false) (s_status st) (eq (cache_resp c now q st data)) data false
-        (k_range c) (k_range c) no_other (fun _ => false) 80 tags.
+(** The stored responses whose validators may be added: complete, and for
+    the target [u]. *)
+Definition cache_store (u : bytes) (sts : list stored) : list stored :=
+  filter (fun t => (s_status t =? 200) && bytes_eqb (s_uri t) u) sts.
 
-Theorem origin_ctx_wf year pre r strong applied ranges b data q :
+Definition cache_ctx (c : cache_cfg) (now : nat) (u : bytes) (q : request) (st : stored)
+  (data : bytes) (same_clock : bool) (sts : list stored) : ctx :=
+  mkCtx (cache_role c now u q st) (k_year c) (stored_rep c same_clock st)
+        (fun _ => false) (s_status st) (eq (cache_resp c now q st data)) data false
+        (k_range c) (k_range c) no_other (fun _ => false) 80 u (cache_store u sts).
+
+Theorem origin_ctx_wf year pre r applied ranges b data q :
   (is_2xx pre || (pre =? 412) = false -> status b = pre) ->
   (req_method q = s_GET -> status b = 200 -> rbody b = data) ->
-  wf (origin_ctx year pre r strong applied ranges b data) q.
+  wf (origin_ctx year pre r applied ranges b data) q.
 Proof.
   intros H1 H2. constructor; cbn.
   - intros _. exists b. reflexivity.
   - intros E r0 <-. exact (H1 E).
   - intros r0 <-. exact H2.
-  - auto.
-  - reflexivity.
+  - intros st [].
 Qed.
 
-Theorem cache_ctx_wf c now u q st data sc tags : wf (cache_ctx c now u q st data sc tags) q.
+Theorem cache_ctx_wf c now u q st data sc sts : wf (cache_ctx c now u q st data sc sts) q.
 Proof.
   constructor; cbn.
   - intros _. eexists. reflexivity.
   - intros _ r <-. reflexivity.
   - intros r <- Hm _. unfold cache_resp. cbn. rewrite Hm. reflexivity.
-  - intros t H. rewrite H. reflexivity.
-  - unfold cache_role. destruct (reuse _ _ _ _ _ _); [destruct (_ =? _)| | |]; discriminate.
+  - intros t H. apply filter_In in H as [_ H]. apply andb_true_iff in H as [H1 H2].
+    apply Nat.eqb_eq in H1. apply bytes_eqb_eq in H2. auto.
 Qed.
 
 (** A cache evaluates only on a stored 200 it may serve without asking
     the origin server, and then the method is GET or HEAD. *)
-Theorem cache_evaluates_only_hit c now u q st data sc tags :
-  evaluator (cache_ctx c now u q st data sc tags) = true ->
+Theorem cache_evaluates_only_hit c now u q st data sc sts :
+  evaluator (cache_ctx c now u q st data sc sts) = true ->
   reuse c now u (req_method q) (req_fields q) st = CServe /\ s_status st = 200 /\
   get_or_head (req_method q) = true.
 Proof.
@@ -195,6 +203,6 @@ Proof.
 Qed.
 
 (** A date the cache put in for a missing Last-Modified is never strong. *)
-Theorem cache_missing_lm_not_strong c now u q st data sc tags :
-  stored_lm c st = None -> x_lm_strong (cache_ctx c now u q st data sc tags) = false.
+Theorem cache_missing_lm_not_strong c now u q st data sc sts :
+  stored_lm c st = None -> r_lm_strong (x_rep (cache_ctx c now u q st data sc sts)) = false.
 Proof. intros H. cbn. unfold cache_lm_strong. rewrite H. reflexivity. Qed.

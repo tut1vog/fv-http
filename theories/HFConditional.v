@@ -8,11 +8,11 @@
     [eval_pre] is then compared with it:
     - [prec_should_iff]: with every SHOULD obeyed the relation is a
       function, and [eval_pre] on the conditions [hf_conds] computes it;
-    - [prec_must_char]: at the MUST level exactly the skips the RFC
-      leaves open are added;
-    - [hf_conds_old]: [hf_conds] is [Conditional.parse_conds] except in
-      two places where the older reading differs from the RFC, and the
-      examples at the end show that both differences can be reached. *)
+    - [prec_must_char], [prec_lax_char]: below it exactly the freedoms the
+      RFC, or its lax reading, leaves are added;
+    - [eval_pre_sound], [cache_entries_sound]: the entry points of
+      [Conditional] and [CacheMore] agree with it without further
+      conditions.  Before HF-F02 they did not; see [HFRegress]. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec Conditional Range Cache CacheMore HFContext.
@@ -71,9 +71,9 @@ Definition DateIs (x : ctx) (n : bytes) (q : request) (d : nat) : Prop :=
   exists v, field_values n (req_fields q) = [v] /\ http_date (x_year x) v = Some d.
 
 Definition IUS_applies (x : ctx) (q : request) (d lm : nat) : Prop :=
-  DateIs x s_if_unmodified_since q d /\ x_ims_date x = Some lm.
+  DateIs x s_if_unmodified_since q d /\ r_lm (x_rep x) = Some lm.
 Definition IMS_applies (x : ctx) (q : request) (d lm : nat) : Prop :=
-  get_or_head (req_method q) = true /\ DateIs x s_if_modified_since q d /\ x_ims_date x = Some lm.
+  get_or_head (req_method q) = true /\ DateIs x s_if_modified_since q d /\ r_lm (x_rep x) = Some lm.
 
 (** §13.1.5: one entity tag equal to the representation's by the strong
     comparison, or one date that is a strong validator and equals
@@ -82,7 +82,7 @@ Definition IR_true (x : ctx) (q : request) : Prop :=
   exists v, field_values s_if_range (req_fields q) = [v] /\
     ((exists t e, read_etag v = Some (t, []) /\ r_etag (x_rep x) = Some e /\ StrongEq e t) \/
      ((forall t, read_etag v <> Some (t, [])) /\
-      exists d, http_date (x_year x) v = Some d /\ x_lm_strong x = true /\ r_lm (x_rep x) = Some d)).
+      exists d, http_date (x_year x) v = Some d /\ r_lm_strong (x_rep x) = true /\ r_lm (x_rep x) = Some d)).
 
 (** Range may be applied, as far as the method and If-Range say. *)
 Definition RangeOpen (x : ctx) (q : request) : Prop :=
@@ -114,12 +114,13 @@ Inductive Prec : step -> verdict -> Prop :=
 | P3_false_get : present s_if_none_match q -> INM_false x q -> get_or_head m = true -> Prec S3 VNotModified
 | P3_false : present s_if_none_match q -> INM_false x q -> get_or_head m = false -> Prec S3 (VFail false)
 | P3_skip v : ~ present s_if_none_match q -> Prec S4 v -> Prec S3 v
-| P3_cache v : lv = Must -> x_role x = RCacheHit -> Prec S5 v -> Prec S3 v
-    (* RFC 9111 §4.3.2: the cache SHOULD evaluate *)
+| P3_cache v : lv = Lax -> x_role x = RCacheHit -> Prec S5 v -> Prec S3 v
+    (* RFC 9111 §4.3.2: the cache SHOULD evaluate; RFC 9110 §13.2.1: it MUST *)
 | P4_true v d lm : IMS_applies x q d lm -> d < lm -> Prec S5 v -> Prec S4 v
 | P4_false d lm : IMS_applies x q d lm -> lm <= d -> Prec S4 VNotModified
-| P4_perform v d lm : lv = Must -> IMS_applies x q d lm -> lm <= d -> Prec S5 v -> Prec S4 v
-    (* §13.1.3: SHOULD evaluate, SHOULD NOT perform, SHOULD answer 304 *)
+| P4_perform v d lm : lv <> Should -> origin -> IMS_applies x q d lm -> lm <= d -> Prec S5 v -> Prec S4 v
+    (* evaluated as §13.2 demands; acting on the result is a SHOULD of the origin
+       server in §13.1.3.  An interpretation: §13.2.2 says "respond 304" *)
 | P4_skip v : ~ (exists d lm, IMS_applies x q d lm) -> Prec S5 v -> Prec S4 v
 | P5_range : RangeOpen x q -> Prec S5 (VGo true)
 | P5_full : ~ RangeOpen x q -> Prec S5 (VGo false).
@@ -127,34 +128,35 @@ End Order.
 
 (** ** The conditions [eval_pre] is run on *)
 
-Definition rep_of (x : ctx) : rep := mkRep (r_exists (x_rep x)) (r_etag (x_rep x)) (x_ims_date x).
-
-(** An If-None-Match that is present stays present when it is not a valid
-    list: it names nothing, and If-Modified-Since is still ignored
-    (§13.1.3).  [Conditional.parse_conds] reads it as absent. *)
-Definition inm_field (fs : list field) : option (option (list etag)) :=
-  match field_values s_if_none_match fs with
-  | [] => None
-  | vs => match etag_list vs with None => Some (Some []) | y => y end
-  end.
-
-(** A date in If-Range that is not a strong validator, or not compared
-    with a real Last-Modified, makes the condition false (§13.1.5). *)
-Definition ir_strong (x : ctx) (v : option (option (etag + nat))) : option (option (etag + nat)) :=
-  match v with
-  | Some (Some (inr d)) =>
-      if x_lm_strong x && match r_lm (x_rep x) with Some _ => true | None => false end then v else Some None
-  | _ => v
-  end.
-
+(** The origin server evaluates all of them; a cache only If-None-Match,
+    If-Modified-Since and If-Range (RFC 9111 §4.3.2). *)
 Definition hf_conds (x : ctx) (q : request) : conds :=
-  let fs := req_fields q in
-  let k := parse_conds (x_year x) fs in
-  let o := match x_role x with ROrigin => true | _ => false end in
-  mkConds (if o then c_im k else None) (if o then c_ius k else None)
-          (inm_field fs) (c_ims k) (ir_strong x (c_ir k)) (c_range k).
+  let k := parse_conds (x_year x) (req_fields q) in
+  match x_role x with
+  | ROrigin => k
+  | _ => mkConds None None (c_inm k) (c_ims k) (c_ir k) (c_range k)
+  end.
 
-Definition hf_eval (x : ctx) (q : request) : pre := eval_pre (req_method q) (rep_of x) (hf_conds x q).
+Definition is_origin (x : ctx) : bool := match x_role x with ROrigin => true | _ => false end.
+
+Lemma is_origin_spec x : is_origin x = true <-> x_role x = ROrigin.
+Proof. unfold is_origin. destruct (x_role x); split; congruence. Qed.
+
+Lemma hf_conds_im x q : c_im (hf_conds x q) = if is_origin x then im_field (req_fields q) else None.
+Proof. unfold hf_conds, is_origin. destruct (x_role x); reflexivity. Qed.
+Lemma hf_conds_ius x q : c_ius (hf_conds x q) =
+  if is_origin x then date_field (x_year x) s_if_unmodified_since (req_fields q) else None.
+Proof. unfold hf_conds, is_origin. destruct (x_role x); reflexivity. Qed.
+Lemma hf_conds_inm x q : c_inm (hf_conds x q) = inm_field (req_fields q).
+Proof. unfold hf_conds. destruct (x_role x); reflexivity. Qed.
+Lemma hf_conds_ims x q : c_ims (hf_conds x q) = date_field (x_year x) s_if_modified_since (req_fields q).
+Proof. unfold hf_conds. destruct (x_role x); reflexivity. Qed.
+Lemma hf_conds_ir x q : c_ir (hf_conds x q) = if_range_field (x_year x) (req_fields q).
+Proof. unfold hf_conds. destruct (x_role x); reflexivity. Qed.
+Lemma hf_conds_range x q : c_range (hf_conds x q) = presentb s_range q.
+Proof. unfold hf_conds. destruct (x_role x); reflexivity. Qed.
+
+Definition hf_eval (x : ctx) (q : request) : pre := eval_pre (req_method q) (x_rep x) (hf_conds x q).
 
 (** ** Each condition is computed by its older counterpart *)
 
@@ -192,9 +194,9 @@ Proof.
     intros [[H _]|(l' & e' & t & H & _)]; discriminate.
 Qed.
 
-Lemma im_spec x q : match_any strong_cmp (rep_of x) (listval (field_values s_if_match (req_fields q))) = true <-> IM_true x q.
+Lemma im_spec x q : match_any strong_cmp (x_rep x) (listval (field_values s_if_match (req_fields q))) = true <-> IM_true x q.
 Proof. apply match_any_names; [exact strong_cmp_spec|reflexivity|reflexivity]. Qed.
-Lemma inm_spec x q : match_any weak_cmp (rep_of x) (listval (field_values s_if_none_match (req_fields q))) = true <-> INM_false x q.
+Lemma inm_spec x q : match_any weak_cmp (x_rep x) (listval (field_values s_if_none_match (req_fields q))) = true <-> INM_false x q.
 Proof. apply match_any_names; [exact weak_cmp_spec|reflexivity|reflexivity]. Qed.
 
 Lemma date_field_spec x n q d : date_field (x_year x) n (req_fields q) = Some d <-> DateIs x n q d.
@@ -212,11 +214,10 @@ Lemma is_get m : bytes_eqb m s_GET = true <-> m = s_GET.
 Proof. apply bytes_eqb_eq. Qed.
 
 (** [step5] of the old order decides [RangeOpen]. *)
-Lemma step5_spec x q : wf x q ->
-  exists b, step5 (req_method q) (rep_of x) (hf_conds x q) = PProceed b /\ (b = true <-> RangeOpen x q).
+Lemma step5_spec x q :
+  exists b, step5 (req_method q) (x_rep x) (hf_conds x q) = PProceed b /\ (b = true <-> RangeOpen x q).
 Proof.
-  intros W. unfold step5. cbn [hf_conds c_range c_ir parse_conds].
-  change (negb (is_nil_list (field_values s_range (req_fields q)))) with (presentb s_range q).
+  unfold step5. rewrite hf_conds_range, hf_conds_ir.
   destruct (bytes_eqb (req_method q) s_GET && presentb s_range q) eqn:G.
   2: { exists false. split; [reflexivity|]. split; [discriminate|]. intros (H1 & H2 & _).
        apply is_get in H1. apply presentb_spec in H2. rewrite H1, H2 in G. discriminate. }
@@ -228,7 +229,7 @@ Proof.
   - assert (R' : RangeOpen x q <->
       ((exists t e, read_etag v = Some (t, []) /\ r_etag (x_rep x) = Some e /\ StrongEq e t) \/
        ((forall t, read_etag v <> Some (t, [])) /\
-        exists d, http_date (x_year x) v = Some d /\ x_lm_strong x = true /\ r_lm (x_rep x) = Some d))).
+        exists d, http_date (x_year x) v = Some d /\ r_lm_strong (x_rep x) = true /\ r_lm (x_rep x) = Some d))).
     { rewrite R. split.
       - intros H. destruct (H ltac:(discriminate)) as (v' & E & H'). injection E as <-. exact H'.
       - intros H _. exists v. auto. }
@@ -236,7 +237,7 @@ Proof.
     assert (T : (exists t, read_etag v = Some (t, [])) \/ (forall t, read_etag v <> Some (t, []))).
     { destruct (read_etag v) as [[t [|]]|]; [left; eauto|right; congruence|right; congruence]. }
     destruct T as [[t T]|T].
-    + rewrite T. cbn [ir_strong if_range_true rep_of r_etag]. eexists. split; [reflexivity|].
+    + rewrite T. cbn [if_range_true]. eexists. split; [reflexivity|].
       rewrite R'. destruct (r_etag (x_rep x)) as [e|].
       * rewrite strong_cmp_spec. split.
         -- intros H. left. exists t, e. apply StrongEq_sym in H. auto.
@@ -247,19 +248,14 @@ Proof.
                | _ => Some (option_map inr (http_date (x_year x) v)) end)
         with (Some (option_map (@inr etag nat) (http_date (x_year x) v))).
       2: { destruct (read_etag v) as [[t [|]]|]; [exfalso; exact (T t eq_refl)|reflexivity|reflexivity]. }
-      assert (R2 : RangeOpen x q <-> exists d, http_date (x_year x) v = Some d /\ x_lm_strong x = true /\ r_lm (x_rep x) = Some d).
+      assert (R2 : RangeOpen x q <-> exists d, http_date (x_year x) v = Some d /\ r_lm_strong (x_rep x) = true /\ r_lm (x_rep x) = Some d).
       { rewrite R'. split; [intros [(t' & e' & E & _)|[_ H]]; [elim (T _ E)|exact H]|auto]. }
-      clear R'. destruct (http_date (x_year x) v) as [d|]; cbn [option_map ir_strong].
-      * destruct (x_lm_strong x) eqn:Ls; cbn [andb].
-        -- destruct (r_lm (x_rep x)) as [lm|] eqn:Lm.
-           ++ cbn [if_range_true rep_of r_lm]. rewrite (wf_date _ _ W _ Lm).
-              eexists. split; [reflexivity|]. rewrite R2, Nat.eqb_eq. split.
-              ** intros ->. exists d. auto.
-              ** intros (d' & E1 & _ & E2). congruence.
-           ++ exists false. split; [reflexivity|]. rewrite R2. split; [discriminate|].
-              intros (d' & _ & _ & E). discriminate.
-        -- exists false. split; [reflexivity|]. rewrite R2. split; [discriminate|].
-           intros (d' & _ & E & _). discriminate.
+      clear R'. destruct (http_date (x_year x) v) as [d|]; cbn [option_map].
+      * eexists. split; [reflexivity|]. rewrite R2. cbn [if_range_true].
+        destruct (r_lm (x_rep x)) as [lm|]; [|split; [discriminate|intros (d' & _ & _ & E); discriminate]].
+        rewrite andb_true_iff, Nat.eqb_eq. split.
+        -- intros [H ->]. exists d. auto.
+        -- intros (d' & E1 & E2 & E3). split; [exact E2|congruence].
       * exists false. split; [reflexivity|]. rewrite R2. split; [discriminate|].
         intros (d' & E & _). discriminate.
   - exists false. split; [reflexivity|]. rewrite R. split; [discriminate|].
@@ -277,10 +273,10 @@ Definition agrees (p : pre) (v : verdict) : Prop :=
   end.
 
 (** What the server does if it takes neither exception nor skip. *)
-Lemma prec5_iff lv x q v : wf x q ->
-  (Prec lv x q S5 v <-> v = match step5 (req_method q) (rep_of x) (hf_conds x q) with PProceed b => VGo b | _ => VGo false end).
+Lemma prec5_iff lv x q v :
+  (Prec lv x q S5 v <-> v = match step5 (req_method q) (x_rep x) (hf_conds x q) with PProceed b => VGo b | _ => VGo false end).
 Proof.
-  intros W. destruct (step5_spec x q W) as (b & -> & B). split.
+  destruct (step5_spec x q) as (b & -> & B). split.
   - intros H. inversion H as [| | | | | | | | | | | | | | |R|N]; subst.
     + apply B in R. subst b. reflexivity.
     + destruct b; [elim N; apply B; reflexivity|reflexivity].
@@ -288,14 +284,14 @@ Proof.
 Qed.
 
 Definition v5 (x : ctx) (q : request) : verdict :=
-  match step5 (req_method q) (rep_of x) (hf_conds x q) with PProceed b => VGo b | _ => VGo false end.
+  match step5 (req_method q) (x_rep x) (hf_conds x q) with PProceed b => VGo b | _ => VGo false end.
 
 Lemma ims_dec x q : (exists d lm, IMS_applies x q d lm) \/ ~ (exists d lm, IMS_applies x q d lm).
 Proof.
   unfold IMS_applies.
   destruct (get_or_head (req_method q)); [|right; intros (d & lm & H & _); discriminate].
   destruct (date_field (x_year x) s_if_modified_since (req_fields q)) as [d|] eqn:D.
-  - destruct (x_ims_date x) as [lm|]; [|right; intros (? & ? & _ & _ & H); discriminate].
+  - destruct (r_lm (x_rep x)) as [lm|]; [|right; intros (? & ? & _ & _ & H); discriminate].
     left. exists d, lm. split; [reflexivity|]. split; [apply date_field_spec; exact D|reflexivity].
   - right. intros (d & lm & _ & H & _). apply date_field_spec in H. congruence.
 Qed.
@@ -304,7 +300,7 @@ Lemma ius_dec x q : (exists d lm, IUS_applies x q d lm) \/ ~ (exists d lm, IUS_a
 Proof.
   unfold IUS_applies.
   destruct (date_field (x_year x) s_if_unmodified_since (req_fields q)) as [d|] eqn:D.
-  - destruct (x_ims_date x) as [lm|]; [|right; intros (? & ? & _ & H); discriminate].
+  - destruct (r_lm (x_rep x)) as [lm|]; [|right; intros (? & ? & _ & H); discriminate].
     left. exists d, lm. split; [apply date_field_spec; exact D|reflexivity].
   - right. intros (d & lm & H & _). apply date_field_spec in H. congruence.
 Qed.
@@ -314,22 +310,20 @@ Proof. rewrite <- !date_field_spec. congruence. Qed.
 
 (** The verdict of steps 3-5, and of all five. *)
 Definition v4 (x : ctx) (q : request) : verdict :=
-  match date_field (x_year x) s_if_modified_since (req_fields q), x_ims_date x with
+  match date_field (x_year x) s_if_modified_since (req_fields q), r_lm (x_rep x) with
   | Some d, Some lm => if get_or_head (req_method q) && (lm <=? d) then VNotModified else v5 x q
   | _, _ => v5 x q
   end.
 
 Definition v3 (x : ctx) (q : request) : verdict :=
   if presentb s_if_none_match q then
-    if match_any weak_cmp (rep_of x) (listval (field_values s_if_none_match (req_fields q)))
+    if match_any weak_cmp (x_rep x) (listval (field_values s_if_none_match (req_fields q)))
     then (if get_or_head (req_method q) then VNotModified else VFail false) else v5 x q
   else v4 x q.
 
-Definition is_origin (x : ctx) : bool := match x_role x with ROrigin => true | _ => false end.
-
 Definition v2 (x : ctx) (q : request) : verdict :=
   if is_origin x then
-    match date_field (x_year x) s_if_unmodified_since (req_fields q), x_ims_date x with
+    match date_field (x_year x) s_if_unmodified_since (req_fields q), r_lm (x_rep x) with
     | Some d, Some lm => if d <? lm then VFail true else v3 x q
     | _, _ => v3 x q
     end
@@ -337,11 +331,8 @@ Definition v2 (x : ctx) (q : request) : verdict :=
 
 Definition v1 (x : ctx) (q : request) : verdict :=
   if is_origin x && presentb s_if_match q then
-    if match_any strong_cmp (rep_of x) (listval (field_values s_if_match (req_fields q))) then v3 x q else VFail true
+    if match_any strong_cmp (x_rep x) (listval (field_values s_if_match (req_fields q))) then v3 x q else VFail true
   else v2 x q.
-
-Lemma is_origin_spec x : is_origin x = true <-> x_role x = ROrigin.
-Proof. unfold is_origin. destruct (x_role x); split; congruence. Qed.
 
 Lemma ims_cases x q :
   (exists d lm, IMS_applies x q d lm /\ lm <= d /\ v4 x q = VNotModified) \/
@@ -353,7 +344,7 @@ Proof.
     destruct (lm <=? d) eqn:E; [apply Nat.leb_le in E; left|apply Nat.leb_gt in E; right; left]; exists d, lm; auto.
   - right. right. split; [exact H|]. unfold v4.
     destruct (date_field (x_year x) s_if_modified_since (req_fields q)) as [d|] eqn:D; [|reflexivity].
-    destruct (x_ims_date x) as [lm|] eqn:L; [|reflexivity].
+    destruct (r_lm (x_rep x)) as [lm|] eqn:L; [|reflexivity].
     destruct (get_or_head (req_method q)) eqn:G; [|reflexivity].
     exfalso. apply H. exists d, lm. split; [exact G|]. split; [apply date_field_spec; exact D|exact L].
 Qed.
@@ -369,53 +360,57 @@ Proof.
     destruct (d <? lm) eqn:E; [apply Nat.ltb_lt in E; left|apply Nat.ltb_ge in E; right; left]; exists d, lm; auto.
   - right. right. split; [exact H|].
     destruct (date_field (x_year x) s_if_unmodified_since (req_fields q)) as [d|] eqn:D; [|reflexivity].
-    destruct (x_ims_date x) as [lm|] eqn:L; [|reflexivity].
+    destruct (r_lm (x_rep x)) as [lm|] eqn:L; [|reflexivity].
     exfalso. apply H. exists d, lm. split; [apply date_field_spec; exact D|exact L].
 Qed.
 
 (** The verdict function is [eval_pre] on [hf_conds], with the reason of
     a failure kept. *)
-Lemma step5_go x q : wf x q -> agrees (step5 (req_method q) (rep_of x) (hf_conds x q)) (v5 x q).
-Proof. intros W. unfold v5. destruct (step5_spec x q W) as (b & -> & _). reflexivity. Qed.
+Lemma step5_go x q : agrees (step5 (req_method q) (x_rep x) (hf_conds x q)) (v5 x q).
+Proof. unfold v5. destruct (step5_spec x q) as (b & -> & _). reflexivity. Qed.
 
-Theorem hf_eval_verdict x q : wf x q -> agrees (hf_eval x q) (v1 x q).
+Theorem hf_eval_verdict x q : agrees (hf_eval x q) (v1 x q).
 Proof.
-  intros W. pose proof (step5_go x q W) as H5.
-  assert (H3 : agrees (step34 (req_method q) (rep_of x) (hf_conds x q)) (v3 x q)).
-  { unfold step34, v3. cbn [hf_conds c_inm c_ims parse_conds]. destruct (presentb s_if_none_match q) eqn:P.
+  pose proof (step5_go x q) as H5.
+  assert (H3 : agrees (step34 (req_method q) (x_rep x) (hf_conds x q)) (v3 x q)).
+  { unfold step34, v3. rewrite hf_conds_inm, hf_conds_ims. destruct (presentb s_if_none_match q) eqn:P.
     - rewrite inm_field_present by (apply presentb_spec; exact P).
       destruct (match_any weak_cmp _ _); [destruct (get_or_head _); exact I|exact H5].
     - unfold inm_field. unfold presentb in P.
       destruct (field_values s_if_none_match (req_fields q)); [|discriminate].
-      unfold ims_step, v4. cbn [rep_of r_lm].
+      unfold ims_step, v4.
       destruct (date_field _ s_if_modified_since _) as [d|]; [|exact H5].
-      destruct (x_ims_date x) as [lm|]; [|exact H5].
+      destruct (r_lm (x_rep x)) as [lm|]; [|exact H5].
       destruct (get_or_head (req_method q) && (lm <=? d)); [exact I|exact H5]. }
-  unfold hf_eval, eval_pre, v1. cbn [hf_conds c_im c_ius parse_conds]. fold (is_origin x).
+  unfold hf_eval, eval_pre, v1. rewrite hf_conds_im, hf_conds_ius.
   destruct (is_origin x) eqn:O; cbn [andb].
   - destruct (presentb s_if_match q) eqn:P.
     + rewrite im_field_present by (apply presentb_spec; exact P).
       destruct (match_any strong_cmp _ _); [exact H3|exact I].
     + unfold im_field. unfold presentb in P.
       destruct (field_values s_if_match (req_fields q)); [|discriminate].
-      unfold ius_step, v2. rewrite O. cbn [rep_of r_lm].
+      unfold ius_step, v2. rewrite O.
       destruct (date_field _ s_if_unmodified_since _) as [d|]; [|exact H3].
-      destruct (x_ims_date x) as [lm|]; [|exact H3].
+      destruct (r_lm (x_rep x)) as [lm|]; [|exact H3].
       destruct (d <? lm); [exact I|exact H3].
   - unfold ius_step, v2. rewrite O. exact H3.
 Qed.
 
 (** ** The relation, step by step *)
 
+(** What the levels below [Should] add: a cache need not evaluate
+    ([Lax]); the origin server need not act on a false
+    If-Modified-Since. *)
 Definition skip3 (lv : level) (x : ctx) (q : request) : Prop :=
-  lv = Must /\ (x_role x = RCacheHit \/
-    (~ present s_if_none_match q /\ exists d lm, IMS_applies x q d lm /\ lm <= d)).
+  (lv = Lax /\ x_role x = RCacheHit) \/
+  (lv <> Should /\ x_role x = ROrigin /\ ~ present s_if_none_match q /\
+   exists d lm, IMS_applies x q d lm /\ lm <= d).
 
-Lemma prec4_iff lv x q v : wf x q ->
+Lemma prec4_iff lv x q v :
   (Prec lv x q S4 v <-> v = v4 x q \/
-     (lv = Must /\ (exists d lm, IMS_applies x q d lm /\ lm <= d) /\ v = v5 x q)).
+     (lv <> Should /\ x_role x = ROrigin /\ (exists d lm, IMS_applies x q d lm /\ lm <= d) /\ v = v5 x q)).
 Proof.
-  intros W. pose proof (fun v => prec5_iff lv x q v W) as P5. fold (v5 x q) in P5. split.
+  pose proof (fun v => prec5_iff lv x q v) as P5. fold (v5 x q) in P5. split.
   - intros H. inversion H; subst.
     + left. apply P5 in H2. subst v. destruct (ims_cases x q) as [(d' & lm' & A & L & _)|[(_ & _ & _ & _ & E)|[_ E]]]; [|congruence|congruence].
       exfalso. destruct A as (_ & A1 & A2). destruct H0 as (_ & B1 & B2).
@@ -423,9 +418,9 @@ Proof.
     + left. destruct (ims_cases x q) as [(_ & _ & _ & _ & E)|[(d' & lm' & A & L & _)|[N _]]]; [congruence| |elim N; eauto].
       exfalso. destruct A as (_ & A1 & A2). destruct H0 as (_ & B1 & B2).
       pose proof (DateIs_fun _ _ _ _ _ A1 B1). assert (lm = lm') by congruence. lia.
-    + right. apply P5 in H3. eauto 6.
+    + right. match goal with X : Prec _ _ _ S5 _ |- _ => apply P5 in X end. eauto 8.
     + left. apply P5 in H1. subst v. destruct (ims_cases x q) as [(d & lm & A & _)|[(d & lm & A & _)|[_ E]]]; [elim H0; eauto|elim H0; eauto|congruence].
-  - intros [->|(L & (d & lm & A & Le) & ->)].
+  - intros [->|(L & O & (d & lm & A & Le) & ->)].
     + destruct (ims_cases x q) as [(d & lm & A & L & ->)|[(d & lm & A & L & ->)|[N ->]]].
       * eapply P4_false; eauto.
       * eapply P4_true; eauto. apply P5. reflexivity.
@@ -433,20 +428,20 @@ Proof.
     + eapply P4_perform; eauto. apply P5. reflexivity.
 Qed.
 
-Lemma prec3_iff lv x q v : wf x q ->
+Lemma prec3_iff lv x q v :
   (Prec lv x q S3 v <-> v = v3 x q \/ (skip3 lv x q /\ v = v5 x q)).
 Proof.
-  intros W. pose proof (fun v => prec5_iff lv x q v W) as P5. fold (v5 x q) in P5.
-  pose proof (fun v => prec4_iff lv x q v W) as P4. pose proof (inm_spec x q) as I. unfold skip3. split.
+  pose proof (fun v => prec5_iff lv x q v) as P5. fold (v5 x q) in P5.
+  pose proof (fun v => prec4_iff lv x q v) as P4. pose proof (inm_spec x q) as I. unfold skip3. split.
   - intros H. inversion H; subst.
     + left. unfold v3. rewrite (proj2 (presentb_spec _ _) H0).
       destruct (match_any weak_cmp _ _); [elim H1; apply I; reflexivity|]. apply P5. assumption.
     + left. unfold v3. rewrite (proj2 (presentb_spec _ _) H0), (proj2 I H1), H2. reflexivity.
     + left. unfold v3. rewrite (proj2 (presentb_spec _ _) H0), (proj2 I H1), H2. reflexivity.
     + apply P4 in H1. unfold v3. rewrite (proj2 (presentb_false _ _) H0).
-      destruct H1 as [->|(L & A & ->)]; [left; reflexivity|right]. auto 6.
+      destruct H1 as [->|(L & O & A & ->)]; [left; reflexivity|right]. auto 8.
     + right. apply P5 in H2. auto.
-  - intros [->|((L & [C|(N & A)]) & ->)].
+  - intros [->|([(L & C)|(L & O & N & A)] & ->)].
     + unfold v3. destruct (presentb s_if_none_match q) eqn:P.
       * apply presentb_spec in P. destruct (match_any weak_cmp _ _) eqn:M.
         -- apply inm_spec in M. destruct (get_or_head (req_method q)) eqn:G; [apply P3_false_get|apply P3_false]; assumption.
@@ -465,16 +460,16 @@ Proof.
   assert (F5 : v5 x q <> VFail true) by (unfold v5; destruct (step5 _ _ _); discriminate).
   unfold v3, v4. destruct (presentb _ _).
   - destruct (match_any _ _ _); [destruct (get_or_head _); discriminate|exact F5].
-  - destruct (date_field _ _ _); [|exact F5]. destruct (x_ims_date x); [|exact F5].
+  - destruct (date_field _ _ _); [|exact F5]. destruct (r_lm (x_rep x)); [|exact F5].
     destruct (_ && _); [discriminate|exact F5].
 Qed.
 
 (** [Prec] at either level: the verdict of the reference order, or, when
     steps 1 and 2 pass, step 5 after a skip the SHOULDs leave open. *)
-Theorem prec_iff lv x q v : wf x q ->
+Theorem prec_iff lv x q v :
   (Prec lv x q S1 v <-> v = v1 x q \/ (passed12 x q = true /\ skip3 lv x q /\ v = v5 x q)).
 Proof.
-  intros W. pose proof (fun v => prec3_iff lv x q v W) as P3. pose proof (im_spec x q) as I.
+  pose proof (fun v => prec3_iff lv x q v) as P3. pose proof (im_spec x q) as I.
   assert (K : v1 x q = v3 x q -> passed12 x q = true).
   { intros E. unfold passed12. rewrite E. pose proof (v3_not_exc x q) as N. destruct (v3 x q) as [| |[|]]; congruence. }
   assert (P2 : forall v, is_origin x && presentb s_if_match q = false ->
@@ -511,7 +506,7 @@ Proof.
   destruct (is_origin x && presentb s_if_match q) eqn:E1.
   - apply andb_true_iff in E1 as [O P]. assert (OP : is_origin x && presentb s_if_match q = true) by (rewrite O, P; reflexivity).
     apply is_origin_spec in O. apply presentb_spec in P.
-    destruct (match_any strong_cmp (rep_of x) (listval (field_values s_if_match (req_fields q)))) eqn:M.
+    destruct (match_any strong_cmp (x_rep x) (listval (field_values s_if_match (req_fields q)))) eqn:M.
     + assert (V : v1 x q = v3 x q) by (unfold v1; rewrite OP, M; reflexivity).
       rewrite (K V), V. apply im_spec in M. split.
       * intros H. inversion H; subst; try contradiction; try tauto.
@@ -531,23 +526,48 @@ Proof.
 Qed.
 
 (** With every SHOULD obeyed there is one verdict, that of [eval_pre]. *)
-Theorem prec_should_iff x q v : wf x q -> (Prec Should x q S1 v <-> v = v1 x q).
-Proof. intros W. rewrite (prec_iff Should x q v W). unfold skip3. split; [intros [H|(_ & (H & _) & _)]; [exact H|discriminate]|auto]. Qed.
+Theorem prec_should_iff x q v : (Prec Should x q S1 v <-> v = v1 x q).
+Proof. rewrite (prec_iff Should x q v). unfold skip3. split; [intros [H|(_ & [[H _]|[H _]] & _)]; [exact H|discriminate|congruence]|auto]. Qed.
 
-Theorem prec_should_eval x q v : wf x q -> Prec Should x q S1 v -> agrees (hf_eval x q) v.
-Proof. intros W H. apply prec_should_iff in H; [subst; apply hf_eval_verdict; exact W|exact W]. Qed.
+Theorem prec_should_eval x q v : Prec Should x q S1 v -> agrees (hf_eval x q) v.
+Proof. intros H. apply prec_should_iff in H; subst; apply hf_eval_verdict. Qed.
 
-Theorem prec_total lv x q : wf x q -> exists v, Prec lv x q S1 v.
-Proof. intros W. exists (v1 x q). apply prec_iff; auto. Qed.
+Theorem prec_total lv x q : exists v, Prec lv x q S1 v.
+Proof. exists (v1 x q). apply prec_iff; auto. Qed.
 
-(** At the MUST level the only other verdict is "go on", and only when a
-    cache or an If-Modified-Since is involved. *)
-Theorem prec_must_char x q v : wf x q ->
+(** At the MUST level the only other verdict is "go on", and only at the
+    origin server with a false If-Modified-Since. *)
+Theorem prec_must_char x q v :
   (Prec Must x q S1 v <-> v = v1 x q \/
-    (passed12 x q = true /\ v = v5 x q /\
-      (x_role x = RCacheHit \/
-       (~ present s_if_none_match q /\ exists d lm, IMS_applies x q d lm /\ lm <= d)))).
-Proof. intros W. rewrite (prec_iff Must x q v W). unfold skip3. tauto. Qed.
+    (passed12 x q = true /\ v = v5 x q /\ x_role x = ROrigin /\
+      ~ present s_if_none_match q /\ exists d lm, IMS_applies x q d lm /\ lm <= d)).
+Proof.
+  rewrite (prec_iff Must x q v). unfold skip3. split.
+  - intros [H|(P & [[H _]|H] & E)]; [auto|discriminate|tauto].
+  - intros [H|H]; [auto|]. right. split; [tauto|]. split; [right; split; [discriminate|tauto]|tauto].
+Qed.
+
+(** A cache that evaluates, as §13.2.1 demands, has one verdict. *)
+Corollary prec_must_cache x q v : x_role x = RCacheHit -> (Prec Must x q S1 v <-> v = v1 x q).
+Proof. intros R. rewrite prec_must_char. split; [intros [H|(_ & _ & O & _)]; [exact H|congruence]|auto]. Qed.
+
+(** The lax reading lets it go on instead, and changes nothing else. *)
+Theorem prec_lax_char x q v :
+  (Prec Lax x q S1 v <-> Prec Must x q S1 v \/
+    (passed12 x q = true /\ v = v5 x q /\ x_role x = RCacheHit)).
+Proof.
+  rewrite prec_must_char, (prec_iff Lax x q v). unfold skip3. split.
+  - intros [H|(P & [[_ H]|H] & E)]; tauto.
+  - intros [[H|H]|H]; [auto| |tauto]. right. split; [tauto|]. split; [right; split; [discriminate|tauto]|tauto].
+Qed.
+
+Lemma prec_obeys a b x q s v : obeys a b -> Prec a x q s v -> Prec b x q s v.
+Proof.
+  intros O. destruct (obeys_facts a b O) as (F1 & F2 & _). induction 1;
+    [eapply P1_true|eapply P1_false|eapply P1_skip|eapply P2_true|eapply P2_false|eapply P2_skip|eapply P3_true
+    |eapply P3_false_get|eapply P3_false|eapply P3_skip|eapply P3_cache|eapply P4_true|eapply P4_false
+    |eapply P4_perform|eapply P4_skip|eapply P5_range|eapply P5_full]; eauto.
+Qed.
 
 (** ** Consequences the RFC states *)
 
@@ -591,70 +611,59 @@ Proof.
   split; [assumption|]. right. split; [tauto|eauto].
 Qed.
 
-(** ** The older boolean parameters, derived (HF03) *)
+(** ** The parameters of [Conditional.precondition], derived (HF03) *)
 
-(** [Conditional.precondition evaluates base_ok]: both booleans come from
-    the context, and the test it makes on the method is [selects]. *)
-Theorem precondition_admission x q year r :
+(** Both booleans come from the context, and the test on the method is
+    [selects]. *)
+Theorem precondition_admission x q : x_role x = ROrigin ->
   (no_rep_method (req_method q) = false -> selects x (req_method q) = true) ->
-  precondition (evaluator x) (pre_ok x) year (req_method q) (req_fields q) r =
-  if admitb x q then eval_pre (req_method q) r (parse_conds year (req_fields q))
-  else PProceed (bytes_eqb (req_method q) s_GET && presentb s_range q).
+  precondition (evaluator x) (pre_ok x) (x_year x) (req_method q) (req_fields q) (x_rep x) =
+  if admitb x q then hf_eval x q else PProceed false.
 Proof.
-  intros H. unfold precondition, admitb. fold (no_rep_method (req_method q)).
+  intros R H. unfold precondition, admitb, hf_eval, hf_conds. rewrite R. fold (no_rep_method (req_method q)).
   destruct (no_rep_method (req_method q)) eqn:E.
   - unfold selects. rewrite E. cbn. rewrite !andb_false_r. reflexivity.
   - rewrite (H eq_refl). reflexivity.
 Qed.
 
-(** ** Where the older reading of the fields is the RFC's *)
+(** The entry points compute the relation's verdict: the origin server's
+    [eval_pre] on [parse_conds], and the cache's on [cache_conds]. *)
+Theorem eval_pre_sound x q v : x_role x = ROrigin ->
+  Prec Should x q S1 v -> agrees (eval_pre (req_method q) (x_rep x) (parse_conds (x_year x) (req_fields q))) v.
+Proof. intros R H. apply prec_should_eval in H. unfold hf_eval, hf_conds in H. rewrite R in H. exact H. Qed.
 
-Definition inm_readable (q : request) : Prop :=
-  present s_if_none_match q -> etag_list (field_values s_if_none_match (req_fields q)) <> None.
+Lemma cache_role_not_origin c now u q st : cache_role c now u q st <> ROrigin.
+Proof. unfold cache_role. destruct (reuse _ _ _ _ _ _); [destruct (_ =? _)| | |]; discriminate. Qed.
 
-Definition ir_no_weak_date (x : ctx) (q : request) : Prop :=
-  forall d, if_range_field (x_year x) (req_fields q) = Some (Some (inr d)) ->
-  x_lm_strong x = true /\ r_lm (x_rep x) <> None.
-
-Lemma inm_field_old q : inm_readable q -> inm_field (req_fields q) = tags_field s_if_none_match (req_fields q).
+Theorem cache_eval_pre c now u q st data sc sts :
+  hf_eval (cache_ctx c now u q st data sc sts) q =
+  eval_pre (req_method q) (stored_rep c sc st) (cache_conds c (req_fields q)).
 Proof.
-  unfold inm_readable, present, inm_field, tags_field.
-  destruct (field_values s_if_none_match (req_fields q)) as [|v vs]; [reflexivity|]. intros H.
-  destruct (etag_list (v :: vs)) as [l|]; [reflexivity|]. elim H; congruence.
+  unfold hf_eval, hf_conds. pose proof (cache_role_not_origin c now u q st) as N. cbn [cache_ctx x_role x_year x_rep].
+  destruct (cache_role c now u q st); [congruence| | |]; reflexivity.
 Qed.
 
-Lemma ir_strong_old x q : ir_no_weak_date x q ->
-  ir_strong x (if_range_field (x_year x) (req_fields q)) = if_range_field (x_year x) (req_fields q).
+(** What a cache may answer, by [CacheMore.cache_eval] and
+    [CacheMore.cache_range]. *)
+Theorem cache_entries_sound c now u q st data sc sts v :
+  Prec Should (cache_ctx c now u q st data sc sts) q S1 v ->
+  (v = VNotModified -> cache_eval c (req_method q) (req_fields q) st = ANotModified) /\
+  (v <> VNotModified -> cache_eval c (req_method q) (req_fields q) st = AStored) /\
+  (forall b, v = VGo b -> cache_range c sc (req_method q) (req_fields q) st = b).
 Proof.
-  intros H. unfold ir_no_weak_date in H.
-  destruct (if_range_field (x_year x) (req_fields q)) as [[[e|d]|]|]; try reflexivity. cbn.
-  destruct (H d eq_refl) as [-> L]. destruct (r_lm (x_rep x)); [reflexivity|congruence].
-Qed.
-
-(** The origin server: [hf_eval] is [eval_pre] on [parse_conds]. *)
-Theorem hf_conds_old x q : x_role x = ROrigin -> inm_readable q -> ir_no_weak_date x q ->
-  hf_conds x q = parse_conds (x_year x) (req_fields q).
-Proof.
-  intros R H1 H2. unfold hf_conds. rewrite R. cbn [parse_conds c_ir c_im c_ius c_ims c_range].
-  rewrite (inm_field_old q H1), (ir_strong_old x q H2). reflexivity.
-Qed.
-
-Theorem eval_pre_sound x q v : wf x q -> x_role x = ROrigin -> inm_readable q -> ir_no_weak_date x q ->
-  (Prec Should x q S1 v -> agrees (eval_pre (req_method q) (x_rep x) (parse_conds (x_year x) (req_fields q))) v).
-Proof.
-  intros W R H1 H2 H. apply prec_should_eval in H; [|exact W]. unfold hf_eval in H.
-  rewrite (hf_conds_old x q R H1 H2) in H. replace (rep_of x) with (x_rep x) in H; [exact H|].
-  unfold rep_of. rewrite (wf_date_origin _ _ W R). destruct (x_rep x); reflexivity.
-Qed.
-
-(** The cache of [CacheMore]: the same two conditions. *)
-Theorem cache_conds_old c now u q st data sc tags :
-  let x := cache_ctx c now u q st data sc tags in
-  inm_readable q -> ir_no_weak_date x q ->
-  hf_conds x q = cache_conds c (req_fields q) /\ rep_of x = stored_rep c st.
-Proof.
-  intros x H1 H2. split; [|reflexivity]. unfold hf_conds.
-  assert (R : (match x_role x with ROrigin => true | _ => false end) = false).
-  { cbn. unfold cache_role. destruct (reuse _ _ _ _ _ _); [destruct (_ =? _)| | |]; reflexivity. }
-  rewrite R. cbn [parse_conds c_ir c_im c_ius c_ims c_range]. rewrite (inm_field_old q H1), (ir_strong_old x q H2). reflexivity.
+  intros H. apply prec_should_eval in H. rewrite cache_eval_pre in H.
+  assert (E : forall k, eval_pre (req_method q) (stored_rep c sc st) (cache_conds c k) = PNotModified <->
+                        eval_pre (req_method q) (stored_rep c false st) (cache_conds c k) = PNotModified).
+  { intros k. unfold eval_pre, cache_conds, step34, ims_step, ius_step. cbn [c_im c_ius c_inm c_ims].
+    change (match_any weak_cmp (stored_rep c sc st)) with (match_any weak_cmp (stored_rep c false st)).
+    change (r_lm (stored_rep c sc st)) with (r_lm (stored_rep c false st)).
+    pose proof (step5_not_304 (req_method q) (stored_rep c sc st)) as N1.
+    pose proof (step5_not_304 (req_method q) (stored_rep c false st)) as N2.
+    destruct (c_inm _) as [l|]; [destruct (match_any _ _ _); [tauto|]|destruct (c_ims _), (r_lm (stored_rep c false st)); try destruct (_ && _); try tauto];
+      split; intros X; exfalso; first [exact (N1 _ X)|exact (N2 _ X)]. }
+  unfold cache_eval, cache_range. specialize (E (req_fields q)).
+  destruct (eval_pre (req_method q) (stored_rep c sc st) (cache_conds c (req_fields q))) as [b'| |], v; try contradiction;
+    destruct (eval_pre (req_method q) (stored_rep c false st) (cache_conds c (req_fields q))) as [b2| |];
+    repeat split; intros; try congruence; try (destruct E as [E1 E2]; try discriminate (E1 eq_refl); discriminate (E2 eq_refl));
+    cbn in H; congruence.
 Qed.

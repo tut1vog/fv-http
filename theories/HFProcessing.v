@@ -6,7 +6,8 @@
     admission and the order of [HFConditional] with Range (§14.2) and
     with what a 206, 304, 412 or 416 has to contain (§15).
 
-    [AllowedProcessing] is the MUST level.  [exec] is one algorithm, put
+    [AllowedProcessing] is the MUST level, [LaxProcessing] the lax
+    reading of it.  [exec] is one algorithm, put
     together from the existing [eval_pre], [range_decision], [gen_304]
     and [resp_206_parts]; [exec_sound] places it in the relation at both
     levels, so the relation is never empty ([processing_nonempty]).  It
@@ -108,10 +109,22 @@ Definition SameFields (ns : list bytes) (a b : list field) : Prop :=
 Definition NoFields (ns : list bytes) (a : list field) : Prop :=
   forall n, In n ns -> field_values n a = [].
 
+(** The octets a GET would have been answered with: for HEAD, whose own
+    response has no content, the representation's data (§8.6). *)
+Definition get_length (x : ctx) (q : request) (base : resp) : nat :=
+  if bytes_eqb (req_method q) s_HEAD_c then length (x_data x) else length (rbody base).
+
+(** §8.6: Content-Length may be left out of a 304; if it is sent, it is
+    the length of the content the 200 would have had. *)
+Definition Length304 (x : ctx) (q : request) (base r : resp) : Prop :=
+  field_values s_content_length (rfields r) = [] \/
+  field_values s_content_length (rfields r) = [dec (get_length x q base)].
+
 (** §15.4.5.  Last-Modified is left out of the SHOULD NOT when there is
     no ETag to guide the cache update. *)
-Definition Gen304 (lv : level) (base r : resp) : Prop :=
+Definition Gen304 (lv : level) (x : ctx) (q : request) (base r : resp) : Prop :=
   status r = 304 /\ rbody r = [] /\ SameFields keep304 (rfields r) (rfields base) /\
+  Length304 x q base r /\
   (lv = Should -> NoFields [s_content_type; s_content_encoding; s_content_language] (rfields r) /\
      (field_values s_etag (rfields base) <> [] -> field_values s_last_modified (rfields r) = [])).
 
@@ -137,7 +150,7 @@ Definition Gen206 (lv : level) (x : ctx) (q : request) (l : list rspec) (base : 
   else
     exists a z, parts = [(a, z)] /\ rbody r = partial_body (x_data x) (a, z) /\
       (field_values s_content_range (rfields r) = [content_range (CRSat a z len)] \/
-       (lv = Must /\ field_values s_content_range (rfields r) = [content_range (CRSatU a z)])) /\
+       (lv <> Should /\ field_values s_content_range (rfields r) = [content_range (CRSatU a z)])) /\
       (~ present s_if_range q -> field_values s_content_type (rfields r) = field_values s_content_type (rfields base)) /\
       (lv = Should -> present s_if_range q -> field_values s_content_type (rfields r) = []).
 
@@ -160,16 +173,28 @@ Definition listed (q : request) (l : list etag) : Prop :=
   (field_values s_if_none_match (req_fields q) = [] /\ l = []) \/
   etag_list (field_values s_if_none_match (req_fields q)) = Some (Some l).
 
-(** A cache may add its own validators: entity tags to If-None-Match, and
-    an If-Modified-Since where the client sent none (RFC 9111 §4.3.1). *)
+(** The validators a cache may add come from its own complete stored
+    responses for the target ([x_store], [wf_store]): an entity tag, or
+    the Last-Modified, Date or time of receipt of one (RFC 9111 §4.3.1,
+    §4.3.2; RFC 9110 §13.1.3). *)
+Definition own_tag (x : ctx) (e : etag) : Prop :=
+  exists st, In st (x_store x) /\ stored_etag st = Some e.
+Definition own_date (x : ctx) (v : bytes) : Prop :=
+  exists st d, In st (x_store x) /\ http_date (x_year x) v = Some d /\
+    (date_field (x_year x) s_last_modified (s_resp st) = Some d \/
+     date_field (x_year x) s_date (s_resp st) = Some d \/ d = s_resp_time st).
+
+(** Entity tags are joined to the client's list, or sent where the client
+    sent none; If-Modified-Since is only added where the client sent none. *)
 Definition FwdCache (x : ctx) (q q' : request) : Prop :=
   req_method q' = req_method q /\
   SameFields [s_if_match; s_if_unmodified_since; s_if_range; s_range] (req_fields q') (req_fields q) /\
   (field_values s_if_none_match (req_fields q') = field_values s_if_none_match (req_fields q) \/
-   exists l extra, listed q l /\ incl extra (x_tags x) /\
+   exists l extra, listed q l /\ Forall (own_tag x) extra /\
      etag_list (field_values s_if_none_match (req_fields q')) = Some (Some (l ++ extra))) /\
   (field_values s_if_modified_since (req_fields q') = field_values s_if_modified_since (req_fields q) \/
-   ~ present s_if_modified_since q).
+   (~ present s_if_modified_since q /\
+    exists v, field_values s_if_modified_since (req_fields q') = [v] /\ own_date x v)).
 
 (** ** The relation (HF07) *)
 
@@ -180,7 +205,7 @@ Inductive outcome :=
 | OAlready (r : resp)       (* 2xx: not performed, the change was already made *)
 | OPartial (r : resp)       (* 206 *)
 | OUnsat (r : resp)         (* 416 *)
-| OReject (r : resp)        (* another 4xx for the Range field *)
+| OReject                   (* the Range field is rejected as invalid; which response, §14.2 does not say *)
 | OForward (q' : request).
 
 (** Range can matter: the preconditions leave it open, the answer without
@@ -194,7 +219,13 @@ Definition MayIgnore (x : ctx) (q : request) (b : bool) (base : resp) : Prop :=
   exists R, Reading x q R /\
     (R = RdInvalid \/ R = RdUnknown \/ exists l, R = RdBytes l /\ excessive x l = true).
 
-(** When the range-set may be answered with 416 (§14.2, §15.5.17). *)
+(** The three ways the Range field is refused are kept apart:
+    - 416, which §14.2 and §15.5.17 name: this definition;
+    - an invalid ranges-specifier, which §14.2 lets the server reject
+      without naming a status: the outcome [OReject], which carries no
+      response until the status codes have a semantics (HF-I-B);
+    - an error for another reason, which is an answer to the request
+      without Range: a member of [x_base], outcome [OPerform]. *)
 Definition Refusable (x : ctx) (R : reading) : Prop :=
   R = RdOther \/
   exists l, R = RdBytes l /\ (x_bytes x = false \/ Unsat (length (x_data x)) l \/ excessive x l = true).
@@ -204,7 +235,7 @@ Inductive Processing (lv : level) (x : ctx) (q : request) : outcome -> Prop :=
 | AP_cache_forward q' : x_role x = RCacheHit \/ x_role x = RCacheMiss -> FwdCache x q q' ->
     Processing lv x q (OForward q')
 | AP_plain r : ~ Admit x q -> x_base x r -> Processing lv x q (OPerform r)
-| AP_304 base r : Admit x q -> Prec lv x q S1 VNotModified -> x_base x base -> Gen304 lv base r ->
+| AP_304 base r : Admit x q -> Prec lv x q S1 VNotModified -> x_base x base -> Gen304 lv x q base r ->
     Processing lv x q (ONotModified r)
 | AP_412 e r : Admit x q -> Prec lv x q S1 (VFail e) -> status r = 412 -> Processing lv x q (OFailed r)
 | AP_already r : Admit x q -> Prec lv x q S1 (VFail true) ->
@@ -217,47 +248,48 @@ Inductive Processing (lv : level) (x : ctx) (q : request) : outcome -> Prop :=
     Processing lv x q (OPartial r)
 | AP_416 b base R r : Admit x q -> Prec lv x q S1 (VGo b) -> x_base x base -> RangeGate x b base ->
     Reading x q R -> Refusable x R -> Gen416 lv x R r -> Processing lv x q (OUnsat r)
-| AP_reject b base R r : Admit x q -> Prec lv x q S1 (VGo b) -> x_base x base -> RangeGate x b base ->
-    Reading x q R -> (R = RdInvalid \/ exists l, R = RdBytes l /\ excessive x l = true) ->
-    is_4xx (status r) = true -> Processing lv x q (OReject r).
+| AP_reject b base : Admit x q -> Prec lv x q S1 (VGo b) -> x_base x base -> RangeGate x b base ->
+    Reading x q RdInvalid -> Processing lv x q OReject.
 
+Definition LaxProcessing := Processing Lax.
 Definition AllowedProcessing := Processing Must.
 Definition RecommendedProcessing := Processing Should.
 
-(** Obeying the SHOULDs is one way of obeying the MUSTs. *)
-Lemma prec_weaken x q s v : Prec Should x q s v -> Prec Must x q s v.
+(** Whoever obeys more is allowed by less. *)
+Lemma gen304_obeys a b x q base r : obeys a b -> Gen304 a x q base r -> Gen304 b x q base r.
+Proof. intros O. destruct (obeys_facts a b O) as (_ & _ & F). unfold Gen304. tauto. Qed.
+
+Lemma gen206_obeys a b x q l base parts multi r : obeys a b ->
+  Gen206 a x q l base parts multi r -> Gen206 b x q l base parts multi r.
 Proof.
-  induction 1; try discriminate;
-    [eapply P1_true|eapply P1_false|eapply P1_skip|eapply P2_true|eapply P2_false|eapply P2_skip|eapply P3_true
-    |eapply P3_false_get|eapply P3_false|eapply P3_skip|eapply P4_true|eapply P4_false|eapply P4_skip
-    |eapply P5_range|eapply P5_full]; eauto.
+  intros O. destruct (obeys_facts a b O) as (_ & F2 & F). unfold Gen206.
+  intros (H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8 & H9 & H10 & H11).
+  repeat (split; [solve [assumption|auto]|]). destruct multi.
+  - destruct H11 as (A & bnd & ct & B & C & D). split; [exact A|]. exists bnd, ct. auto.
+  - destruct H11 as (p & z & A & B & C & D & E). exists p, z.
+    repeat (split; [assumption|]). split; [tauto|]. split; [exact D|auto].
 Qed.
 
-Lemma gen206_weaken x q l base parts multi r :
-  Gen206 Should x q l base parts multi r -> Gen206 Must x q l base parts multi r.
+Theorem processing_obeys a b x q o : obeys a b -> Processing a x q o -> Processing b x q o.
 Proof.
-  unfold Gen206. intros (H1 & H2 & H3 & H4 & H5 & H6 & H7 & _ & _ & H10 & H11).
-  repeat (split; [assumption|]). split; [discriminate|]. split; [discriminate|]. split; [assumption|].
-  destruct multi.
-  - destruct H11 as (A & bnd & ct & B & C & _). split; [exact A|]. exists bnd, ct. repeat split; auto; discriminate.
-  - destruct H11 as (a & z & A & B & C & D & _). exists a, z.
-    repeat (split; [assumption|]). split; [destruct C as [C|[C _]]; [auto|discriminate]|]. split; [exact D|discriminate].
-Qed.
-
-Theorem recommended_allowed x q o : RecommendedProcessing x q o -> AllowedProcessing x q o.
-Proof.
-  intros H. inversion H; subst.
+  intros O H. destruct (obeys_facts a b O) as (_ & _ & F). pose proof (prec_obeys a b x q) as P. inversion H; subst.
   - apply AP_forward; assumption.
   - apply AP_cache_forward; assumption.
   - apply AP_plain; assumption.
-  - eapply AP_304; eauto using prec_weaken. unfold Gen304 in *. intuition discriminate.
-  - eapply AP_412; eauto using prec_weaken.
-  - eapply AP_already; eauto using prec_weaken.
-  - eapply AP_perform; eauto using prec_weaken; discriminate.
-  - eapply AP_206; eauto using prec_weaken. apply gen206_weaken. eassumption.
-  - eapply AP_416; eauto using prec_weaken. unfold Gen416 in *. intuition discriminate.
-  - eapply AP_reject; eauto using prec_weaken.
+  - eapply AP_304; eauto using gen304_obeys.
+  - eapply AP_412; eauto.
+  - eapply AP_already; eauto.
+  - eapply AP_perform; eauto.
+  - eapply AP_206; eauto using gen206_obeys.
+  - eapply AP_416; eauto. unfold Gen416 in *. tauto.
+  - eapply AP_reject; eauto.
 Qed.
+
+Theorem recommended_allowed x q o : RecommendedProcessing x q o -> AllowedProcessing x q o.
+Proof. apply processing_obeys. exact I. Qed.
+(** The strict reading of the cache's duty is inside the lax one. *)
+Theorem allowed_lax x q o : AllowedProcessing x q o -> LaxProcessing x q o.
+Proof. apply processing_obeys. exact I. Qed.
 
 (** ** The existing range functions against the relation *)
 
@@ -399,11 +431,11 @@ Proof. unfold keep304. intros H. repeat (destruct H as [<-|H]; [split; reflexivi
 Lemma other_rep_in n : In n other_rep -> existsb (bytes_eqb n) keep304 = false /\ stripped n = false.
 Proof. unfold other_rep. intros H. repeat (destruct H as [<-|H]; [split; reflexivity|]). destruct H. Qed.
 
-Theorem gen_304_ok lv b : Gen304 lv b (mkResp 304 (gen_304 (rfields b)) []).
+Theorem gen_304_ok lv x q b : Gen304 lv x q b (mkResp 304 (gen_304 (rfields b)) []).
 Proof.
   split; [reflexivity|]. split; [reflexivity|]. split.
   - intros n Hn. apply gen_304_keeps. apply keep304_in. exact Hn.
-  - intros _. split.
+  - split; [left; apply gen_304_drops; reflexivity|]. intros _. split.
     + intros n Hn. apply gen_304_drops. repeat (destruct Hn as [<-|Hn]; [reflexivity|]). destruct Hn.
     + intros _. apply gen_304_drops. reflexivity.
 Qed.
@@ -586,8 +618,8 @@ Proof.
        - apply AP_forward; [exact R|apply fwd_keeps_refl]. }
   specialize (B eq_refl). destruct (admitb x q) eqn:A.
   2: { apply AP_plain; [|exact B]. rewrite <- admitb_spec, A. discriminate. }
-  apply admitb_spec in A. pose proof (hf_eval_verdict x q W) as H.
-  assert (P : Prec Should x q S1 (v1 x q)) by (apply prec_should_iff; auto).
+  apply admitb_spec in A. pose proof (hf_eval_verdict x q) as H.
+  assert (P : Prec Should x q S1 (v1 x q)) by (apply prec_should_iff; reflexivity).
   destruct (hf_eval x q) as [h| |], (v1 x q) as [h'| |e]; try contradiction.
   - cbn in H. subst h'. apply exec_range_sound; assumption.
   - eapply AP_304; eauto. apply gen_304_ok.
@@ -612,30 +644,31 @@ Qed.
 
 (** ** The older [range_answer] is allowed (MUST level) *)
 
-(** [AuditFixes.range_answer], given what the relation asks of its
-    callers: the answer without Range is 200, and [supports] is Range
-    support with the bytes unit.  It sends all representation fields also
+(** [AuditFixes.range_answer], [supports] being Range support with the
+    bytes unit.  When it leaves the answer as it is, its content is
+    [x_data] by [wf_data] for a 200 to GET.  It sends all representation fields also
     with If-Range, which only a SHOULD NOT is against. *)
 Theorem range_answer_allowed x q h b bnd s fs body : wf x q -> Admit x q -> Prec Must x q S1 (VGo h) ->
-  x_base x b -> one_ctype b -> status b = 200 -> (h = true -> rbody b = x_data x) ->
-  range_answer (x_range x && x_bytes x) h (req_method q) (field_values s_range (req_fields q))
+  x_base x b -> one_ctype b ->
+  range_answer (status b) (x_range x && x_bytes x) h (req_method q) (field_values s_range (req_fields q))
     (rfields b) (ctype_of b) bnd (x_data x) = (s, fs, body) ->
-  (s = 200 /\ fs = rfields b /\ body = x_data x /\ AllowedProcessing x q (OPerform b)) \/
+  (s = status b /\ fs = rfields b /\ body = x_data x /\ AllowedProcessing x q (OPerform b)) \/
   (s = 206 /\ AllowedProcessing x q (OPartial (mkResp s fs body))) \/
   (s = 416 /\ AllowedProcessing x q (OUnsat (mkResp s fs body))).
 Proof.
-  intros W A P B C S D. unfold range_answer.
+  intros W A P B C. unfold range_answer.
   assert (PF : AllowedProcessing x q (OPerform b)) by (eapply AP_perform; eauto; discriminate).
   destruct (range_decision _ _ _ _ _) as [|rs|] eqn:R.
-  - intros E. injection E as <- <- <-. auto.
+  - intros E. injection E as <- <- <-. left. auto.
   - assert (K : rs <> []).
     { unfold range_decision in R. destruct (negb _); [discriminate|].
       destruct (field_values s_range (req_fields q)) as [|v [|]]; try discriminate.
       destruct (parse_ranges v); try discriminate. destruct (_ =? 0); [discriminate|].
       destruct (satisfiable _ _); [discriminate|]. injection R as <-. discriminate. }
     unfold range_decision in R.
-    destruct (x_range x && x_bytes x && h && bytes_eqb (req_method q) s_GET) eqn:G; [|discriminate]. cbn [negb] in R.
-    apply andb_true_iff in G as [G G4]. apply andb_true_iff in G as [G G3]. apply andb_true_iff in G as [G1 G2].
+    destruct (x_range x && x_bytes x && (status b =? 200) && h && bytes_eqb (req_method q) s_GET) eqn:G; [|discriminate]. cbn [negb] in R.
+    apply andb_true_iff in G as [G G4]. apply andb_true_iff in G as [G G3]. apply andb_true_iff in G as [G S].
+    apply Nat.eqb_eq in S. apply andb_true_iff in G as [G1 G2].
     destruct (field_values s_range (req_fields q)) as [|v [|]] eqn:V; try discriminate.
     destruct (parse_ranges v) as [l| |] eqn:Pv; try discriminate. destruct (length (x_data x) =? 0); [discriminate|].
     assert (Rs : satisfiable (length (x_data x)) l = rs) by (destruct (satisfiable _ _); [discriminate|injection R; auto]).
@@ -647,8 +680,9 @@ Proof.
     eapply (resp_206_ok Must x q l b false (ctype_of b) bnd); [exact K|exact C|discriminate|discriminate|reflexivity|discriminate|exact E].
   - intros E. injection E as <- <- <-. right. right. split; [reflexivity|].
     unfold range_decision in R.
-    destruct (x_range x && x_bytes x && h && bytes_eqb (req_method q) s_GET) eqn:G; [|discriminate]. cbn [negb] in R.
-    apply andb_true_iff in G as [G G4]. apply andb_true_iff in G as [G G3]. apply andb_true_iff in G as [G1 G2].
+    destruct (x_range x && x_bytes x && (status b =? 200) && h && bytes_eqb (req_method q) s_GET) eqn:G; [|discriminate]. cbn [negb] in R.
+    apply andb_true_iff in G as [G G4]. apply andb_true_iff in G as [G G3]. apply andb_true_iff in G as [G S].
+    apply Nat.eqb_eq in S. apply andb_true_iff in G as [G1 G2].
     destruct (field_values s_range (req_fields q)) as [|v [|]] eqn:V; try discriminate.
     destruct (parse_ranges v) as [l| |] eqn:Pv; try discriminate. destruct (length (x_data x) =? 0) eqn:Z; [discriminate|].
     apply Nat.eqb_neq in Z. destruct (parse_ranges_valid _ _ Pv) as [_ Vl].
@@ -666,12 +700,26 @@ Theorem allowed_304 lv x q r : Processing lv x q (ONotModified r) ->
    (~ present s_if_none_match q /\ exists d lm, IMS_applies x q d lm /\ lm <= d)).
 Proof.
   intros H. inversion H; subst.
-  match goal with X : Gen304 _ _ _ |- _ => destruct X as (S & B & _) end.
+  match goal with X : Gen304 _ _ _ _ _ |- _ => destruct X as (S & B & _) end.
   match goal with X : Prec _ _ _ _ _ |- _ => rename X into P end.
   destruct (prec_304 _ _ _ _ P) as [G D]. repeat (split; [assumption|]).
   destruct (presentb s_if_none_match q) eqn:E.
   - apply presentb_spec in E. left. split; [exact E|]. eapply prec_304_inm; eauto.
   - apply presentb_false in E. right. split; [exact E|]. destruct D as [[D _]|D]; [contradiction|exact D].
+Qed.
+
+(** §8.6: a Content-Length on the 304 to a GET is the length of the
+    representation a 200 would have carried. *)
+Theorem allowed_304_length lv x q r v : wf x q -> (forall b, x_base x b -> status b = 200) ->
+  Processing lv x q (ONotModified r) -> In v (field_values s_content_length (rfields r)) -> v = dec (length (x_data x)).
+Proof.
+  intros W B H I. inversion H; subst. match goal with X : Gen304 _ _ _ _ _ |- _ => destruct X as (_ & _ & _ & L & _) end.
+  match goal with X : x_base x base |- _ => rename X into Xb end.
+  assert (E : get_length x q base = length (x_data x)).
+  { unfold get_length. destruct (bytes_eqb (req_method q) s_HEAD_c) eqn:M; [reflexivity|].
+    destruct (allowed_304 _ _ _ _ H) as (_ & _ & _ & G & _). unfold get_or_head in G. rewrite M, orb_false_r in G.
+    apply bytes_eqb_eq in G. rewrite (wf_data _ _ W base Xb G (B _ Xb)). reflexivity. }
+  destruct L as [L|L]; rewrite L in I; [destruct I|]. destruct I as [<-|[]]. rewrite E. reflexivity.
 Qed.
 
 Theorem allowed_206 lv x q r : Processing lv x q (OPartial r) ->
@@ -698,12 +746,43 @@ Qed.
 (** A Range unit the server does not understand is always ignored. *)
 Theorem unknown_unit_ignored lv x q v : field_values s_range (req_fields q) = [v] -> read1 x v = RdUnknown ->
   (forall r, ~ Processing lv x q (OPartial r)) /\ (forall r, ~ Processing lv x q (OUnsat r)) /\
-  (forall r, ~ Processing lv x q (OReject r)).
+  ~ Processing lv x q OReject.
 Proof.
-  intros V R. split; [|split]; intros r H; inversion H; subst;
+  intros V R. split; [intros r H|split; [intros r H|intros H]]; inversion H; subst;
     match goal with X : Reading _ _ _ |- _ => unfold Reading in X; rewrite V, R in X; try discriminate X; subst end.
-  - match goal with X : Refusable _ _ |- _ => destruct X as [X|(? & X & _)]; discriminate end.
-  - match goal with X : _ \/ _ |- _ => destruct X as [X|(? & X & _)]; discriminate end.
+  match goal with X : Refusable _ _ |- _ => destruct X as [X|(? & X & _)]; discriminate end.
+Qed.
+
+(** A Range that is not on its own invalid is never rejected without a
+    status: only one that can be read as invalid is. *)
+Theorem reject_only_invalid lv x q : Processing lv x q OReject -> Admit x q /\ RangeOpen x q /\ Reading x q RdInvalid.
+Proof.
+  intros H. inversion H; subst. match goal with X : RangeGate _ _ _ |- _ => destruct X as (E & _) end.
+  split; [assumption|]. split; [eapply go_open; eauto|assumption].
+Qed.
+
+(** RFC 9111 §4.3.2: every entity tag in the If-None-Match a cache sends
+    on is the client's or that of a complete stored 200 for the target. *)
+Theorem cache_forward_tags lv x q q' l' : wf x q -> x_role x = RCacheHit \/ x_role x = RCacheMiss ->
+  Processing lv x q (OForward q') ->
+  etag_list (field_values s_if_none_match (req_fields q')) = Some (Some l') ->
+  forall e, In e l' -> (exists l, listed q l /\ In e l) \/
+    (exists st, In st (x_store x) /\ stored_etag st = Some e /\ s_status st = 200 /\ s_uri st = x_uri x).
+Proof.
+  intros W R H E e I. inversion H; subst; [destruct R; congruence|].
+  match goal with X : FwdCache _ _ _ |- _ => destruct X as (_ & _ & [F|(l & ex & L & O & F)] & _) end.
+  - left. exists l'. split; [right; congruence|exact I].
+  - rewrite F in E. injection E as <-. apply in_app_or in I as [I|I]; [left; eauto|right].
+    rewrite Forall_forall in O. destruct (O e I) as (st & Hs & He). destruct (wf_store _ _ W st Hs). eauto 6.
+Qed.
+
+(** [CacheMore.inm_union] adds only such tags. *)
+Theorem inm_union_own x q client : wf x q ->
+  exists extra, inm_union client (x_store x) = client ++ extra /\ Forall (own_tag x) extra.
+Proof.
+  intros W. eexists. split; [reflexivity|]. apply Forall_forall. intros e H. apply in_flat_map in H as (st & Hs & He).
+  exists st. split; [exact Hs|]. destruct (s_status st =? 206); [destruct He|].
+  destruct (stored_etag st); [destruct He as [<-|[]]; reflexivity|destruct He].
 Qed.
 
 Lemma prec_fail lv x q s e : Prec lv x q s (VFail e) ->
@@ -762,7 +841,7 @@ Proof.
   inversion H; subst; try congruence; try contradiction;
     try (match goal with X : Prec _ _ _ _ _ |- _ => apply K in X; discriminate end);
     try (match goal with X : _ \/ _ |- _ => destruct X; congruence end).
-  eexists. split; [reflexivity|]. match goal with X : Gen304 _ _ _ |- _ => apply X end.
+  eexists. split; [reflexivity|]. match goal with X : Gen304 _ _ _ _ _ |- _ => apply X end.
 Qed.
 
 (** A server that is neither origin nor cache forwards the conditional
@@ -788,8 +867,7 @@ Proof.
   - eexists. split; [reflexivity|]. split; [assumption|]. apply (wf_early _ _ W E). assumption.
 Qed.
 
-(** ** Examples: the relation is not a function, and the four places where
-    the older definitions leave it *)
+(** ** Examples: the relation is not a function *)
 
 Definition mkq (m : bytes) (fs : list field) : request := mkRequest m [x2f] (1, 1) fs [] [].
 
@@ -803,8 +881,8 @@ Proof. apply http_date_render; [reflexivity|cbn; lia]. Qed.
 Definition abc : bytes := [x61; x62; x63].
 Definition ok_abc : resp := mkResp 200 [] abc.
 Definition tag_a : etag := mkEtag false [x61].
-Definition ex_rep : rep := mkRep true (Some tag_a) (Some t1).
-Definition ex_ctx (strong applied : bool) : ctx := origin_ctx 2020 200 ex_rep strong applied true ok_abc abc.
+Definition ex_rep (strong : bool) : rep := mkRep true (Some tag_a) (Some t1) strong.
+Definition ex_ctx (strong applied : bool) : ctx := origin_ctx 2020 200 (ex_rep strong) applied true ok_abc abc.
 
 Lemma ex_wf s a q : wf (ex_ctx s a) q.
 Proof. apply origin_ctx_wf; [discriminate|reflexivity]. Qed.
@@ -821,7 +899,7 @@ Proof.
   pose proof (ex_wf true false q_range) as W.
   assert (A : Admit (ex_ctx true false) q_range) by (apply admitb_spec; reflexivity).
   split; [exact W|]. split.
-  { eapply AP_perform; [exact A| |reflexivity|discriminate]. apply prec_iff; [exact W|]. left. reflexivity. }
+  { eapply AP_perform; [exact A| |reflexivity|discriminate]. apply prec_iff. left. reflexivity. }
   split; [apply exec_sound; [exact W|reflexivity|unfold one_ctype; cbn; lia]|].
   split; [exists ok_abc; auto|]. eexists. split; [vm_compute; reflexivity|reflexivity].
 Qed.
@@ -837,69 +915,6 @@ Proof.
   exists (ex_ctx true true), q_put, (OFailed (mkResp 412 [] [])), (OAlready (mkResp 204 [] [])).
   pose proof (ex_wf true true q_put) as W.
   assert (A : Admit (ex_ctx true true) q_put) by (apply admitb_spec; reflexivity).
-  assert (P : Prec Should (ex_ctx true true) q_put S1 (VFail true)) by (apply prec_should_iff; [exact W|reflexivity]).
+  assert (P : Prec Should (ex_ctx true true) q_put S1 (VFail true)) by (apply prec_should_iff; reflexivity).
   split; [exact W|]. split; [eapply AP_412; eauto|]. split; [apply AP_already; auto|]. eauto 6.
-Qed.
-
-(** HF-D1.  If-None-Match present but not a valid list, together with
-    If-Modified-Since: §13.1.3 has the date ignored, [parse_conds] reads
-    the first field as absent and answers 304. *)
-Definition q_inm : request := mkq s_GET [(s_if_none_match, [x61]); (s_if_modified_since, d1)].
-
-Theorem hf_d1 :
-  eval_pre s_GET ex_rep (parse_conds 2020 (req_fields q_inm)) = PNotModified /\
-  (forall lv r, ~ Processing lv (ex_ctx true false) q_inm (ONotModified r)) /\
-  hf_eval (ex_ctx true false) q_inm = PProceed false.
-Proof.
-  split; [vm_compute; reflexivity|]. split; [|vm_compute; reflexivity].
-  intros lv r H. apply allowed_304 in H as (_ & _ & _ & _ & [[_ F]|[N _]]); [|apply N; discriminate].
-  destruct F as [[F _]|(l & e & t & F & _)]; vm_compute in F; discriminate.
-Qed.
-
-(** HF-D2.  A date in If-Range that is not a strong validator makes the
-    condition false (§13.1.5); [eval_pre] only compares it with
-    Last-Modified. *)
-Definition q_ird : request := mkq s_GET [range01; (s_if_range, d1)].
-
-Theorem hf_d2 :
-  eval_pre s_GET ex_rep (parse_conds 2020 (req_fields q_ird)) = PProceed true /\
-  (forall lv r, ~ Processing lv (ex_ctx false false) q_ird (OPartial r)) /\
-  hf_eval (ex_ctx false false) q_ird = PProceed false.
-Proof.
-  split; [vm_compute; reflexivity|]. split; [|vm_compute; reflexivity].
-  intros lv r H. apply allowed_206 in H as (_ & _ & (_ & _ & I) & _).
-  destruct (I ltac:(discriminate)) as (v & E & [(t & e & F & _)|(_ & d & _ & F & _)]); [|discriminate].
-  injection E as <-. vm_compute in F. discriminate.
-Qed.
-
-(** HF-D3.  A cache whose stored response has no Last-Modified compares
-    If-Modified-Since with Date (RFC 9111 §4.3.2).  [stored_rep] uses the
-    same date for If-Range, whose rule knows only Last-Modified. *)
-Definition ex_cfg : cache_cfg := mkCfg true true false false 2020 0 true false false None.
-Definition ex_st : stored :=
-  mkSt [x75] s_GET [] 200 [(s_date, d1); (s_cache_control, d_max_age ++ [x3d; x39; x39])] t1 t1.
-
-Theorem hf_d3 :
-  cache_role ex_cfg t1 [x75] q_ird ex_st = RCacheHit /\
-  cache_range ex_cfg s_GET (req_fields q_ird) ex_st = true /\
-  (forall lv sc r, ~ Processing lv (cache_ctx ex_cfg t1 [x75] q_ird ex_st abc sc []) q_ird (OPartial r)).
-Proof.
-  split; [lazy; reflexivity|]. split; [vm_compute; reflexivity|].
-  intros lv sc r H. apply allowed_206 in H as (_ & _ & (_ & _ & I) & _).
-  destruct (I ltac:(discriminate)) as (v & E & [(t & e & F & _)|(_ & d & _ & _ & F)]).
-  - injection E as <-. vm_compute in F. discriminate.
-  - change (stored_lm ex_cfg ex_st = Some d) in F. vm_compute in F. discriminate.
-Qed.
-
-(** HF-D4.  [precondition] with [base_ok = false] still says that Range is
-    to be honored; Range counts only when the answer would be 200 (§14.2),
-    so its caller has to check the status.  Here the answer is 404. *)
-Theorem hf_d4 :
-  let x := origin_ctx 2020 404 ex_rep true false true (mkResp 404 [] []) abc in
-  precondition (evaluator x) (pre_ok x) 2020 s_GET (req_fields q_range) ex_rep = PProceed true /\
-  (forall lv r, ~ Processing lv x q_range (OPartial r)) /\ (forall lv r, ~ Processing lv x q_range (OUnsat r)).
-Proof.
-  cbv zeta. split; [vm_compute; reflexivity|].
-  split; intros lv r H; [apply allowed_206 in H as (_ & (_ & A & _) & _)|apply allowed_416 in H as (_ & (_ & A & _) & _)];
-    discriminate.
 Qed.

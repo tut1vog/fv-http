@@ -457,10 +457,11 @@ let () =
   check "etag-two-lines" (tags ["\"a\""; "\"b\""]) "a;b";
   check "etag-empty-elems" (tags [", \"a\" ,, "]) "a";
   check "etag-unquoted" (tags ["a"]) "invalid";
-  let rep = { r_exists = true; r_etag = Some { weak = false; opaque = explode "x" }; r_lm = Some (Z.of_string "62951330977") } in
-  let pre m fields = match precondition true true (Z.of_int 2026) (explode m)
+  let rep = { r_exists = true; r_etag = Some { weak = false; opaque = explode "x" }; r_lm = Some (Z.of_string "62951330977"); r_lm_strong = true } in
+  let pre_of base_ok rep m fields = match precondition true base_ok (Z.of_int 2026) (explode m)
                              (List.map (fun (a, b) -> (explode a, explode b)) fields) rep with
     | PProceed b -> if b then "proceed+range" else "proceed" | PNotModified -> "304" | PFailed -> "412" in
+  let pre = pre_of true rep in
   let date = "Sun, 06 Nov 1994 08:49:37 GMT" and earlier = "Sat, 05 Nov 1994 08:49:37 GMT" in
   check "inm-match-get" (pre "GET" ["If-None-Match", "\"x\""]) "304";
   check "inm-weak-match" (pre "GET" ["If-None-Match", "W/\"x\""]) "304";
@@ -471,6 +472,11 @@ let () =
   check "ims-same-date" (pre "GET" ["If-Modified-Since", date]) "304";
   check "ims-earlier" (pre "GET" ["If-Modified-Since", earlier]) "proceed";
   check "ims-ignored-with-inm" (pre "GET" ["If-None-Match", "\"y\""; "If-Modified-Since", date]) "proceed";
+  check "ims-ignored-with-invalid-inm" (pre "GET" ["If-None-Match", "x"; "If-Modified-Since", date]) "proceed";
+  let ird = ["Range", "bytes=0-1"; "If-Range", date] in
+  check "ir-strong-date" (pre "GET" ird) "proceed+range";
+  check "ir-weak-date" (pre_of true { rep with r_lm_strong = false } "GET" ird) "proceed";
+  check "range-not-on-404" (pre_of false rep "GET" ["Range", "bytes=0-1"]) "proceed";
   check "ims-ignored-post" (pre "POST" ["If-Modified-Since", date]) "proceed";
   check "ims-invalid-ignored" (pre "GET" ["If-Modified-Since", "yesterday"]) "proceed";
   check "ius-earlier-fails" (pre "PUT" ["If-Unmodified-Since", earlier]) "412";
@@ -677,11 +683,12 @@ let () =
   check "after-304-unconditional" (a304 None ev) "200";
   check "after-304-listed" (a304 (Some (Some [{ weak = true; opaque = explode "v1" }])) ev) "304";
   check "after-304-star" (a304 (Some None) ev) "304";
-  let crg q s = string_of_bool (cache_range (cfg ()) (explode "GET") (fl q) s) in
+  let crg q s = string_of_bool (cache_range (cfg ()) true (explode "GET") (fl q) s) in
   check "cache-range" (crg ["Range", "bytes=0-1"] both) "true";
   check "cache-if-range-match" (crg ["Range", "bytes=0-1"; "If-Range", "\"v1\""] both) "true";
   check "cache-if-range-miss" (crg ["Range", "bytes=0-1"; "If-Range", "\"v2\""] both) "false";
   check "cache-if-range-invalid" (crg ["Range", "bytes=0-1"; "If-Range", "garbage"] both) "false";
+  check "cache-if-range-date-no-lm" (crg ["Range", "bytes=0-1"; "If-Range", date] (st [])) "false";
   let ce q s = match cache_eval (cfg ()) (explode "GET") (fl q) s with AStored -> "200" | ANotModified -> "304" in
   check "cache-inm" (ce ["If-None-Match", "\"v1\""] both) "304";
   check "cache-inm-miss" (ce ["If-None-Match", "\"v2\""] both) "200";
