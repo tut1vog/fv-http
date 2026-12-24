@@ -2,7 +2,7 @@
 
 HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。本阶段属于里程碑 HF-M1-H1，接在 [`hf-iii-a-v1.md`](hf-iii-a-v1.md) 之后：消息尚未完整时，接收方可以把哪些数据交给应用，发送方可以怎样边生成边发送。
 
-新增六个 Rocq 文件，共 125 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientRead HFConditional HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 1841 -->共 1841 条，全部不含公理。
+新增六个 Rocq 文件，共 144 条结论。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientRead HFConditional HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 1860 -->共 1860 条，全部不含公理。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -21,11 +21,11 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 
 | 已处理到 | 只需保留 | 位置 |
 | --- | --- | --- |
-| 头部结束 | 请求行、版本与字段 | `after_head` |
+| 头部结束 | 请求行、版本与字段（见下面的限定） | `after_head` |
 | chunked 正文中若干完整的块之后 | 剩余输入的起点；已用的块可以连同字节一起丢弃 | `past_resume` |
 | Content-Length 正文中间 | 还差多少字节 | `count_resume` |
 
-这里说明这些状态足够，没有证明它们最小。
+这里说明这些状态足够，没有证明它们最小。`after_head` 是单向的分解性质：一次成功的读取，其正文部分只取决于请求行、版本与字段以及之后的字节。它没有证明反过来，只凭这些信息、丢弃头部原文之后，可以重建全部读取判断（包括拒绝与等待）。
 
 ### 2. 哪些判断已经确定，哪些必须等待更多字节？
 
@@ -44,29 +44,37 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 
 ### 4. 正常结束、异常结束和主动放弃分别如何处理？
 
-| 情形 | 记为 | 服务器 | 客户端 |
-| --- | --- | --- | --- |
-| 正常结束 | `EFin` | 完整则接受；没有请求则结束；不完整则回答 400、408 或直接关闭 | 以关闭定界的正文此时才完整；其余不完整的响应记为不完整 |
-| 异常结束 | `ELost` | 同上 | 以关闭定界的正文也不完整 |
-| 主动放弃 | `ELost`，由接收方一侧引起 | 同上；仍可等待时，也可以在连接打开时回答 408 | 同异常结束 |
+读取的判断只看到 `ending`：仍然打开、对方以传输层提供的方式关闭（`EFin`）、其他方式结束（`ELost`）。`ELost` 抽象了三种从字节上无法区分的原因：连接故障、接收方主动放弃、接收方等到了自己愿意等待的时间。HF-F65 之后，原因由 `HFIncr.halt` 显式给出，超时是外部事件，作为前提出现，不建立时钟模型。
+
+| 情形 | 原因 | 读取看到 | 服务器 | 客户端 | 谁停止 |
+| --- | --- | --- | --- | --- | --- |
+| 正常结束 | `HPeer` | `EFin` | 完整则接受；没有请求则结束；不完整则回答 400 或直接关闭 | 以关闭定界的正文此时完整；其余不完整的响应记为不完整 | 对方 |
+| 外部异常 | `HFault` | `ELost` | 同上 | 以关闭定界的正文也不完整 | 都不是 |
+| 本地主动放弃 | `HAbandon` | `ELost` | 同上 | 同外部异常 | 接收方 |
+| 超时 | `HTimeout` | `ELost`，或回答时连接仍打开 | 同上，并且可以回答 408 | 同外部异常 | 接收方 |
+
+- 只有超时可以回答 408（`Judged`、`judged_408`、`timeout_judged`），这对应 RFC 9110 §15.5.9：408 说的是服务器没有在愿意等待的时间内收到完整的请求。连接结束本身不说明已经超时。
+- 服务器的判断只取决于连接还能不能带来更多字节，所以对方关闭、故障与放弃给出相同的判断（`says_lost`、`peer_fault_read`、`fault_abandon_read`）；客户端不同，以关闭定界的响应只在 `EFin` 时完整（回归 `by_close_by_cause`）。
+- 故障与放弃读到的相同，区别在于谁停止（`by_self`）以及接收方是否放弃了之后可能到达的字节（`gives_up`），这是留给 HF-III-C 连接步骤的接口。
+- 同一个被截断的请求在四种原因下的对照见回归 `cut_by_cause`。
 
 连接结束后不能继续等待（`serving_ends`、`ended_settled`、`rest_only`）。结束之前已经确定的错误仍按错误处理（`end_keeps_error`）。
 
 ### 5. 完整输入下，增量执行与一次性读取在什么条件下等价？
 
-**参考算法：没有条件。** 不论字节怎样切分，也不论连接怎样结束，每次到达后判断一次的接收方，与拿到全部输入后只判断一次的接收方，给出同样的结果，剩余字节也相同（`feed_once`、`client_feed_once`）。
+**参考算法：对分批方式与结束方式没有条件。** 不论字节怎样切分，也不论连接怎样结束，每次到达后判断一次的接收方，与拿到全部输入后只判断一次的接收方，给出同样的结果，剩余字节也相同（`feed_once`、`client_feed_once`）。
 
 **任意合法的服务器**，也就是可以在任何时刻判断、可以提前交付的 `Serving`：
 
 | 方向 | 结论 | 条件 | 位置 |
 | --- | --- | --- | --- |
-| 一次性到增量 | 对全部输入允许的判断，增量服务器也允许 | 无 | `once_serving` |
+| 一次性到增量 | 对全部输入允许的判断，增量服务器也允许 | 判断不是等待（`v ≠ SWait`）：等待不是一个作出的判断 | `once_serving` |
 | 增量到一次性，接受 | 读出的请求与切分位置就是一次性读取的结果 | 无 | `serving_reads`、`serving_agree` |
 | 增量到一次性，拒绝 | 对全部输入也允许这样拒绝（MUST 级） | 下面两条 | `serving_once` |
 
-拒绝的两个条件都针对全部输入：
+拒绝的两个条件都针对全部输入，写成 `serving_once` 的前提就是：对每个 `SRefuse (Some st)`，`st = 408` 时连接已经结束（`e ≠ EOpen`）并且全部输入不含完整的请求（`NoRequest x`）；`Only400 x` 时 `st` 是 400 或长度上限。
 
-- **不是过早的超时。** 服务器放弃等待后回答 408，而后来的字节补全了请求时，两者不同。
+- **不是过早的超时。** 服务器放弃等待后回答 408，而后来的字节补全了请求时，两者不同。所以条件要求连接已经结束、输入里没有完整的请求，不只是「不是 408」。
 - **没有错过必须回答 400 的错误。** 服务器只看到请求行，就因为不认识方法而回答 501；头部结束后发现没有 Host，一次性读取只允许回答 400（回归 `early_501`）。服务器等头部结束再回答时，这种情形不会出现（`header_settles`）。因触及长度上限而停止时，两者都允许。
 
 RFC 允许这两种提前回答，所以它们是等价的条件，不是增量执行的错误。
@@ -81,7 +89,7 @@ RFC 允许这两种提前回答，所以它们是等价的条件，不是增量�
 2. **交付的数据不会错。** 不论之后到达什么，不论最终由哪个合法接收方读完，已交付的数据总是最终正文的开头，方法、目标、状态码与字段也不变（`req_part_final`、`rsp_part_final`）。
 3. **与字节怎样切分无关。** 分批到达时，交付可以在每次到达后进行，也可以等到最后；结果都是同一正文的开头（`req_course`、`rsp_course`、`course_free`）。
 4. **头部的错误不会晚于交付。** 交付过数据的请求，不会再因为 Host、字段名后的空白或长度不合法而必须回答 400（`req_part_not_400`）。chunked 正文自身的错误可以更晚出现（第 3 节）。
-5. **发送方不必事先知道长度。** 分块写出的每一步，都可以继续写成一条完整的合法消息（`req_sent_can_end`、`rsp_sent_can_end`）；已写出的数据，接收方可以全部立即使用（`flow_all`），也不会得到尚未写出的数据（`flow_bound`）。
+5. **发送方不必事先知道长度。** 分块写出的每一步，都可以继续写成一条完整的合法消息（`req_sent_can_end`、`rsp_sent_can_end`）。`ReqSent`、`RspSent` 只说明线上的字节可以是什么；同时遵守分帧义务的发送方是 `ReqStream`、`RspStream`，追加正文保持它（`req_stream_more`、`rsp_stream_more`），结束时得到头部不变、满足同样分帧义务的完整消息（`req_stream_can_end`、`rsp_stream_can_end`）；已写出的数据，接收方可以全部立即使用（`flow_all`），也不会得到尚未写出的数据（`flow_bound`）。
 6. **提前停止可以被察觉。** 以 chunked 或 Content-Length 分帧的正文没有写完就停止时，没有接收方会把它读成完整消息（`req_sent_stopped`、`rsp_sent_stopped`）。以关闭定界的正文没有这个保证，这是协议本身的限制。
 7. **在一次交换中也成立。** 任一方交付给应用的数据，都是对方所发送的同一条消息的正文开头，连接之后中断也不影响（`flow_request`、`flow_response`）。
 
@@ -125,7 +133,8 @@ RFC 允许这两种提前回答，所以它们是等价的条件，不是增量�
 ### 2.3 可组合性：本轮义务与已有协议定义能否同时满足？
 
 - 对 HTTP/1.1 的客户端，长度未知的响应可以在满足全部分帧规则（含 SHOULD）的同时分批发送（`stream_response`）；请求也是如此，前提是客户端知道服务器支持 HTTP/1.1（`stream_request`）。
-- 服务器写到一半的最终响应总是某个完整响应的开头，所以在此处中断的执行已经包含在 HF-III-A 的 `Trip` 中（`sent_in_trip`）。
+- 服务器写到一半的最终响应总是某个完整响应的开头（`sent_in_trip`）。这个定理构造的是响应方向的 `Wrote`；要成为完整的 `Trip`，还要满足 `Trip` 的其余前提（服务器对请求的判断、客户端的读取与关闭）。
+- 合规的流式发送是 `ReqSent`、`RspSent` 与 `ReqFraming`、`RspFraming` 的组合 `ReqStream`、`RspStream`，沿用 HF-F60 的分层：读取语义、规范义务、字节执行分开定义，再组合。
 - 完整的请求与响应也是部分到达的情形，此时可以交付全部正文（`req_part_whole`、`rsp_part_whole`）。
 
 ## 3. 部分到达的正文（HF101–HF106）
@@ -158,7 +167,7 @@ RFC 允许这两种提前回答，所以它们是等价的条件，不是增量�
 | 对方支持 HTTP/1.1 时才能使用 Transfer-Encoding | §6.1、§6.3 | `sf_peer`、`qf_peer` |
 | chunked 至多使用一次 | §6.1 | `sf_once`、`qf_once` |
 | 请求的最后一个编码是 chunked | §6.1 | `qf_last` |
-| 尽可能不用关闭定界（SHOULD） | §6.3 | `sf_end` |
+| 尽可能不用关闭定界（SHOULD）：客户端是 HTTP/1.1，或者发送方事先知道长度（`ahead`） | §6.3 | `sf_end`、`framing_close_avoided`、`framing_close_free` |
 | 事先知道长度的请求使用 Content-Length（SHOULD） | §6.3 | `qf_length` |
 
 ## 5. 逐条追溯
@@ -174,7 +183,7 @@ RFC 允许这两种提前回答，所以它们是等价的条件，不是增量�
 | 69 | 覆盖 | `sf_end` | — |
 | 72 | 覆盖：请求只在两种分帧下有正文 | `HFOctets.req_kind`、`Puts` | — |
 | 64、65 | 覆盖：长度不合法时没有可交付的数据 | `req_part_not_400`、`RspFramed` | — |
-| 93 | 覆盖：交付之后仍须记为不完整 | `rsp_sent_incomplete`、`broken_off` | — |
+| 93 | 覆盖：头部之后的正文没有写完而连接结束时，收到过字节的客户端记为不完整（`Part`），什么都没收到的没有响应；分帧错误另按拒绝处理。多重编码中 chunked 解码失败的情形是部分覆盖 | `rsp_cut_told`、`rsp_cut_recorded`、`end_keeps_error`、`broken_off` | — |
 | 50 | 未覆盖 | — | HF-III-F：中间组件改变编码 |
 
 RFC 9112 的勘误在 HF-III-A 核对过，与增量读取有关的是 EID 7633（Rejected）：chunk 行必须以 CRLF 结束，`Decodes` 与此一致。
@@ -183,14 +192,24 @@ RFC 9112 的勘误在 HF-III-A 核对过，与增量读取有关的是 EID 7633�
 
 | 编号 | 问题 | 决定 |
 | --- | --- | --- |
-| HF-Q57 | 接收方能否在消息完整之前使用正文 | 可以，前提是头部已收齐并通过全部检查。RFC 9112 没有直接写出这一点；§8 只要求把不完整的响应记为不完整。应用能否安全地提前处理，由应用决定 |
-| HF-Q58 | §6.3 的「尽可能」不用关闭定界是什么含义 | 对 HTTP/1.1 的客户端总是可能的，因为 chunked 不需要事先知道长度，所以 SHOULD 级排除关闭定界。对 HTTP/1.0 的客户端没有限制 |
+| HF-Q57 | 接收方能否在消息完整之前使用正文 | 已批准。可以，前提是头部已收齐并通过全部检查。依据是 RFC 9110 §6：消息可以按流的方式逐步处理与转发，同时发送方与接收方都不能依赖对方逐步交付；RFC 9112 §8 要求把不完整的响应记为不完整。保留四个独立概念：正文已到达、正文已交付、消息已完整接收、应用已提交结果。HF 规定前三者之间的协议关系，第四项属于应用，是外部语义 |
+| HF-Q58 | §6.3 的「尽可能」不用关闭定界是什么含义 | 按评审修订（HF-F62）：发送方能否采用其他定界是显式条件。HTTP/1.1 的客户端总是可以（chunked）；HTTP/1.0 的客户端在发送方事先知道长度时可以（Content-Length）。这两种情形 SHOULD 级排除关闭定界；只有 HTTP/1.0 且长度未知时允许。不要求服务器为了得到长度而缓存全部正文，`ahead` 是外部事实 |
+
+## 6.1 评审整改（HF-F61–HF-F65）
+
+| 编号 | 整改 | 位置 |
+| --- | --- | --- |
+| HF-F61 | 头部之后的正文没有写完、连接结束：收到过字节的客户端判断只能是 `CIncomplete`，记录只能是 `Part`；什么都没收到时是 `CNone`；一个发送方写出的字节永远不是应当拒绝的错误 | `sent_not_refused`、`rsp_cut_told`、`rsp_cut_recorded` |
+| HF-F62 | `RspFraming` 增加参数 `ahead`（事先知道长度），`sf_end` 的条件改为「客户端是 HTTP/1.1 或 `ahead`」 | `RspFraming`、`framing_close_avoided`、`framing_close_free` |
+| HF-F63 | 合规流式发送关系 `ReqStream`、`RspStream`；追加保持；结束时得到满足分帧义务的完整消息；`sent_in_trip` 的范围写明 | `req_stream_more`、`rsp_stream_more`、`req_stream_can_end`、`rsp_stream_can_end` |
+| HF-F64 | 第 0 节第 1、5 问的陈述按定理的实际前提收紧；`after_head` 收窄为成功读取的分解性质 | 第 0 节 |
+| HF-F65 | 终止原因 `halt`、超时作为前提、只有超时可以回答 408、故障与放弃的区别、对照用例 | `halt`、`Judged`、`judged_408`、`peer_fault_read`、`fault_abandon_read`、`cut_by_cause`、`by_close_by_cause` |
 
 ## 7. 影响说明
 
 | 项目 | 内容 |
 | --- | --- |
-| 定义变化 | 没有修改任何已有定义；HF-III-A 的评审整改（HF-F56 至 HF-F60）已同步，`flow_response` 不再需要“请求完整到达”的前提。`scripts/hf-imports.py` 的 RFC 层清单增加 `FwdSer`（chunked 的写出，只依赖 `Response`、`H1Ser`、`RSer`） |
+| 定义变化 | 本阶段新增的 `RspFraming` 增加参数 `ahead`（HF-F62），只有回归用例使用它；HF-III-A 及以前的定义没有修改；HF-III-A 的评审整改（HF-F56 至 HF-F60）已同步，`flow_response` 不再需要“请求完整到达”的前提。`scripts/hf-imports.py` 的 RFC 层清单增加 `FwdSer`（chunked 的写出，只依赖 `Response`、`H1Ser`、`RSer`） |
 | 依赖影响 | HS、SD-II 与 IV 引用的模块都没有变化 |
 | 适用范围 | 不变 |
 | 回归结果 | HF 的全部文件重新编译，`scripts/check-hf.sh` 通过 |
@@ -205,5 +224,7 @@ RFC 9112 的勘误在 HF-III-A 核对过，与增量读取有关的是 EID 7633�
 - 服务器在请求正文到达之前就开始回答，归 HF-III-E。`flow_request` 对已到达的部分成立，但 `Trip` 不描述两个方向上字节的先后。
 - 交付的是 chunked 解码后的数据；其他传输编码（如 gzip）的增量解码没有描述。
 - trailer 在消息完整之后才可用；没有描述 trailer 的逐行交付。
-- `ReqFraming` 的「知道服务器支持 HTTP/1.1」与「事先知道长度」是外部事实，由参数给出。
+- `ReqFraming` 的「知道服务器支持 HTTP/1.1」「事先知道长度」与 `RspFraming` 的「事先知道长度」是外部事实，由参数给出。
+- 超时是外部事件（`HTimeout`），没有时钟模型，也没有描述等待多久。
+- `after_head` 只是成功读取的分解性质，没有证明凭请求行与字段可以重建全部读取判断。
 - 中间组件的流式转发归 HF-III-F。

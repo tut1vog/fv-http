@@ -243,16 +243,52 @@ Proof.
     + rewrite app_nil_r. eexists. split; [right; exact R|exists e; reflexivity].
 Qed.
 
+(** *** What the client makes of a response that was cut off (§8)
+
+    A sender's octets are never an error: some octets complete them.
+    When the connection ends on a response whose content is not over, the
+    client records it as incomplete ([Part]) if any of it had come, and
+    has no response ([CNone]) if none had.  An error that asks for a
+    refusal is a different case ([end_keeps_error]). *)
+Lemma sent_not_refused ro m minor st rs fs w d v v' : RspSent m (minor, st, rs, fs) w d -> w = v ++ v' -> ~ RAllowed ro false m v RReject.
+Proof.
+  intros H E A. destruct (rsp_sent_can_end _ _ _ _ H) as (w' & r & [(c & U)|C] & _); apply A.
+  - exists (v' ++ w'), false, r, [], c. split; [|discriminate]. rewrite app_assoc, <- E. pose proof (proj2 (U false) []) as R. cbv beta in R. rewrite app_nil_r in R.
+    exact (Resp_mono _ _ (rprofile_le_strict_floor ro) _ _ _ _ _ _ R).
+  - exists (v' ++ w'), true, r, [], CClose. split; [|discriminate]. rewrite app_assoc, <- E. apply (Resp_mono _ _ (rprofile_le_strict_floor ro)). apply rsp_octets_or_close. right. auto.
+Qed.
+
+Theorem rsp_cut_told ro e m minor st rs fs w d v v' x t : RspSent m (minor, st, rs, fs) w d -> StillOpen (rsp_kind m st fs) fs d -> w = v ++ v' -> e <> EOpen ->
+  ClientSays ro e m v x -> ClientTells ro x t -> (v <> [] -> x = CIncomplete /\ t = Part) /\ (v = [] -> x = CNone).
+Proof.
+  intros H O E Ne X T. pose proof (rsp_sent_incomplete _ _ _ _ _ _ _ _ _ _ _ _ H O E X) as NR. pose proof (sent_not_refused ro _ _ _ _ _ _ _ _ _ H E) as NA.
+  destruct X as [r x' c _|A _|A _ _|_ Nv _ _|Eo _ _|_ Ev]; [destruct (NR r x' c eq_refl)|destruct (NA A)|destruct (NA A)| |contradiction|].
+  - split; [intros _; split; [reflexivity|inversion T; reflexivity]|intros Ev; contradiction].
+  - split; [intros Nv; contradiction|reflexivity].
+Qed.
+Corollary rsp_cut_recorded ro e m minor st rs fs w d v v' : RspSent m (minor, st, rs, fs) w d -> StillOpen (rsp_kind m st fs) fs d -> w = v ++ v' -> e <> EOpen -> v <> [] ->
+  exists n, ClientSays ro e m v CIncomplete /\ ClientThen m v CIncomplete n /\ ClientTells ro CIncomplete Part.
+Proof.
+  intros H O E Ne Nv. destruct (client_exists ro e m v) as (x & n & t & X & N & T). destruct (proj1 (rsp_cut_told _ _ _ _ _ _ _ _ _ _ _ _ _ H O E Ne X T) Nv) as [-> ->].
+  exists n. auto.
+Qed.
+
 (** ** Which delimitation a sender may choose (§6.1, §6.2, §6.3) *)
 Definition codings (fs : list field) : list bytes := map coding_name (list_elems (field_values s_transfer_encoding fs)).
 Definition once (fs : list field) : Prop := length (filter (bytes_eqb s_chunked) (codings fs)) <= 1.
 
-Record RspFraming (lv : level) (q : request) (st : nat) (fs : list field) : Prop := {
+(** [ahead]: the server can delimit the content by its length, because it
+    knows the length when it writes the header section.  That is an
+    external fact: the server is not asked to hold the whole content back
+    to learn it. *)
+Record RspFraming (lv : level) (ahead : bool) (q : request) (st : nat) (fs : list field) : Prop := {
   sf_none : no_cl (req_method q) st = true -> field_values s_transfer_encoding fs = [] /\ field_values s_content_length fs = [];   (* 1xx, 204, 2xx to CONNECT *)
   sf_one : field_values s_transfer_encoding fs <> [] -> field_values s_content_length fs = [];
   sf_peer : field_values s_transfer_encoding fs <> [] -> 1 <= snd (req_version q);
   sf_once : once fs;
-  sf_end : obeys lv Should -> 1 <= snd (req_version q) -> rsp_kind (req_method q) st fs <> KClosing   (* "whenever possible": to such a client it always is *)
+  (* §6.3 "whenever possible": to an HTTP/1.1 client chunked always is;
+     to an HTTP/1.0 client Content-Length is when the length is known *)
+  sf_end : obeys lv Should -> 1 <= snd (req_version q) \/ ahead = true -> rsp_kind (req_method q) st fs <> KClosing
 }.
 (** [knows]: the client knows that the server handles HTTP/1.1;
     [ahead]: it knows the length of the content in advance. *)
@@ -263,7 +299,64 @@ Record ReqFraming (lv : level) (knows ahead : bool) (fs : list field) : Prop := 
   qf_once : once fs;
   qf_length : obeys lv Should -> ahead = true -> codings fs <> [s_chunked]
 }.
-Theorem rsp_framing_obeys a b q st fs : obeys a b -> RspFraming a q st fs -> RspFraming b q st fs.
+Theorem rsp_framing_obeys a b h q st fs : obeys a b -> RspFraming a h q st fs -> RspFraming b h q st fs.
 Proof. intros O [A B C D E]. constructor; auto. intros S. apply E. destruct a, b; cbn in *; tauto. Qed.
+(** The table of HF-F62: at the SHOULD level the content is delimited
+    by the close only when the client is HTTP/1.0 and the length is not
+    known; there nothing else is asked. *)
+Theorem framing_close_avoided lv h q st fs : RspFraming lv h q st fs -> obeys lv Should -> 1 <= snd (req_version q) \/ h = true -> rsp_kind (req_method q) st fs <> KClosing.
+Proof. intros F S C. exact (sf_end _ _ _ _ _ F S C). Qed.
+Theorem framing_close_free q st fs : snd (req_version q) = 0 -> RspFraming Should false q st fs <-> RspFraming Lax false q st fs.
+Proof.
+  intros V. split; intros [A B C D E]; constructor; auto; intros _ [X|X]; solve [lia|discriminate X].
+Qed.
 Theorem req_framing_obeys a b k h fs : obeys a b -> ReqFraming a k h fs -> ReqFraming b k h fs.
 Proof. intros O [A B C D E]. constructor; auto. intros S. apply E. destruct a, b; cbn in *; tauto. Qed.
+
+(** ** A sender that keeps the rules while it writes
+
+    [ReqSent] and [RspSent] say what may be on the wire so far; the
+    framing rules above say which framing the sender may choose.  A
+    compliant sender is one that does both.  Writing more keeps it so,
+    and it can always end with a complete message whose header section is
+    the one it began with, so that the rules hold of that message too. *)
+Definition ReqStream (lv : level) (knows ahead : bool) (h : qhead) (w d : bytes) : Prop :=
+  let '(m, t, minor, fs) := h in ReqSent h w d /\ ReqFraming lv knows ahead fs.
+Definition RspStream (lv : level) (ahead : bool) (q : request) (h : shead) (w d : bytes) : Prop :=
+  let '(minor, st, rs, fs) := h in RspSent (req_method q) h w d /\ RspFraming lv ahead q st fs.
+
+Theorem req_stream_more lv k a m t minor fs w d v e : ReqStream lv k a (m, t, minor, fs) w d -> Puts (req_kind m fs) fs v e ->
+  (req_kind m fs = KCount -> forall n, Announces fs n -> length (d ++ e) <= n) -> ReqStream lv k a (m, t, minor, fs) (w ++ v) (d ++ e).
+Proof. intros [S F] P L. split; [exact (req_sent_more _ _ _ _ _ _ _ _ S P L)|exact F]. Qed.
+Theorem rsp_stream_more lv a q minor st rs fs w d v e : RspStream lv a q (minor, st, rs, fs) w d -> Puts (rsp_kind (req_method q) st fs) fs v e ->
+  (rsp_kind (req_method q) st fs = KCount -> forall n, Announces fs n -> length (d ++ e) <= n) -> RspStream lv a q (minor, st, rs, fs) (w ++ v) (d ++ e).
+Proof. intros [S F] P L. split; [exact (rsp_sent_more _ _ _ _ _ _ _ _ _ S P L)|exact F]. Qed.
+
+Theorem req_stream_can_end lv k a m t minor fs w d : ReqStream lv k a (m, t, minor, fs) w d ->
+  exists w' e tr c, ReqOctets strict (w ++ w') (mkRequest m t (1, minor) fs (d ++ e) tr) c /\ ReqFraming lv k a (req_fields (mkRequest m t (1, minor) fs (d ++ e) tr)).
+Proof.
+  intros [(hd & u & f & -> & N & H & T & Ho & C & F & P) Fr].
+  destruct (puts_can_end _ _ _ _ P) as (u' & e & v & tr & Q & E).
+  - unfold req_kind, coded_kind. destruct (bytes_eqb m s_CONNECT); [discriminate|]. destruct F as [Q _ _ L _ _ _ _ _|n Q1 Q2 _ _ _|Q1 Q2].
+    + destruct (field_values s_transfer_encoding fs) eqn:Z; [contradiction|]. unfold last_coding. rewrite Z, L. discriminate.
+    + rewrite Q1. destruct (field_values s_content_length fs); discriminate.
+    + rewrite Q1, Q2. discriminate.
+  - unfold req_kind. destruct (bytes_eqb m s_CONNECT); [discriminate|]. intros K. apply (framing_count _ _ _ _ _ _ F K); discriminate.
+  - assert (X : ReqSent (m, t, minor, fs) (hd ++ u ++ u') (d ++ e)) by (exists hd, (u ++ u'), f; auto 10).
+    destruct (req_sent_ends _ _ _ _ _ _ _ _ X E) as (c & R). exists (u' ++ v), e, tr, c. split; [|exact Fr].
+    replace ((hd ++ u) ++ u' ++ v) with ((hd ++ u ++ u') ++ v) by (rewrite <- !app_assoc; reflexivity). exact R.
+Qed.
+Theorem rsp_stream_can_end lv a q minor st rs fs w d : RspStream lv a q (minor, st, rs, fs) w d ->
+  exists w' e tr, let r := mkResponse (1, minor) st rs fs (d ++ e) tr in
+    ((exists c, RspOctets rstrict (req_method q) (w ++ w') r c) \/ ByClose rstrict (req_method q) (w ++ w') r) /\ RspFraming lv a q (rsp_status r) (rsp_fields r).
+Proof.
+  intros [(hd & u & -> & N & H & F & P) Fr]. destruct (puts_can_end _ _ _ _ P) as (u' & e & v & tr & Q & E).
+  - unfold rsp_kind, coded_kind. destruct (tunnel (req_method q) st), (no_body (req_method q) st); try discriminate.
+    destruct (field_values s_transfer_encoding fs), (field_values s_content_length fs); try discriminate; destruct (bytes_eqb _ _); discriminate.
+  - exact (framed_count _ _ _ _ _ F).
+  - assert (X : RspSent (req_method q) (minor, st, rs, fs) (hd ++ u ++ u') (d ++ e)) by (exists hd, (u ++ u'); auto 10).
+    exists (u' ++ v). replace ((hd ++ u) ++ u' ++ v) with ((hd ++ u ++ u') ++ v) by (rewrite <- !app_assoc; reflexivity).
+    destruct (rsp_sent_ends _ _ _ _ _ _ _ _ _ X E) as [(_ & c & R)|(_ & -> & R)].
+    + exists e, tr. split; [left; exists c; exact R|exact Fr].
+    + rewrite app_nil_r. exists e, []. split; [right; exact R|exact Fr].
+Qed.
