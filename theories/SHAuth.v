@@ -1,43 +1,24 @@
-(** * SD276-SD285 (file SHAuth): is a lost decision a lost authorization?
+(** * SD276-SD285 (file SHAuth): whose authorization makes the processing legal
 
-    SD-II-H (docs/sd-ii-h-v1.md).  SD-II-G showed the sufficient direction
-    [R3dec_live /\ Covered /\ GuardSound => AuthOK] ([SGSem.live_backed],
-    [SGSem.backed_auth]).  This round: does [~ R3dec_live] imply
-    [~ AuthOK]?
+    SD-II-H (docs/sd-ii-h-v1.md), as rearranged by the review of ab21a4d.
+    SD276: SD-II-G's [SGSem.backed_nontrivial] already refutes
+    [~ R3dec_live => ~ AuthOK] on view witnesses; [decision_lost_auth_kept]
+    is a second witness, with an authorized rewrite and [R3sem].
 
-    [Need] and [Allow] are given with the policy ([SGSem.AuthOK]); only live
-    objects ([SGSem.Live]) carry obligations (SD276).
+    General facts kept from the first draft: [live_violation_auth]
+    (complete guards), [auth_live], [not_all_three], [coverage_missing],
+    [complete_not_sound], [renewed_auth], [authsafe_authok].
 
-    SD278, [decision_lost_auth_kept]: no.  HIHttp's gateway rewrites
-    "/app/x" to "/x" (an authorized step); the front end's guard accepts
-    "/app/..." only, so its decision does not hold behind the rewrite and
-    nothing renews it; the policy authorizes every path but "/admin".
-    [Covered], [GuardSound], [AuthOK] hold; [R3dec_live] fails.  The guard
-    accepts and rejects views, and the back end's object carries an
-    obligation.
+    SD277-SD278: components' responsibilities ([Resp]), their restrictions
+    ([AllowK]) and delegation ([Deleg]), given with the policy; three
+    readings: independent [AuthInd], cumulative [AuthCum], delegated
+    [AuthDel].  SD279: [backed_three].  SD280: [live_deleg] (delegation read
+    as renewal) and [renews_coarser] (renewal cannot say whose decision is
+    replaced).  SD281: [lost_cum_violation], [lost_del_violation].  SD282:
+    [renewed_three].  SD283: [authsafe_cum], [auth_control_cum].
 
-    SD280 and SD281: [GuardSound] (passing implies authorized) is what the
-    sufficient direction uses; its converse [GuardComplete] (authorized
-    implies passing) is what the violation direction uses
-    ([live_violation_auth]); with both, a decision that fails on an
-    object acted on is a failed authorization.  [complete_not_sound]: the
-    converse alone does not give [AuthOK].  [auth_live] (SD277): [AuthOK],
-    [GuardComplete] and [Exposed] (every relied descendant of a check is a
-    live object acted on with that obligation) give [R3dec_live].
-
-    SD279: three failures kept apart: [coverage_missing] ([R3dec_live] and
-    [GuardSound] hold, [Covered] and [AuthOK] fail), [decision_lost_auth_kept]
-    (decision lost, authorization kept), [pct_admin_covered] with
-    [SGSem.http_pct_admin] (covered, decision and authorization lost).
-    [not_all_three]: a failed [AuthOK] rules out the three premises
-    together.  [renewed_auth] (SD281): a renewed decision keeps both.
-
-    SD283: on SD-II-D's joint run, [SFAuth.AuthSafe] and [GuardSound] give
-    [AuthOK] ([authsafe_authok]); [auth_control_authok] is SD-II-F's
-    path-authorization run (SD284).
-
-    The HTTP executions are view witnesses ([HIHttp.gw], [exn], [SGSem.exh]),
-    except the joint run.  No new axioms. *)
+    The HTTP executions are view witnesses except the joint run.  No new
+    axioms. *)
 From Stdlib Require Import List Arith Lia.
 From FvHttp Require Import HISem SGSem Bytes ReqFwd TwoHop HIHttp.
 From FvHttp Require NgxReq H1Joint SFAuth.
@@ -163,4 +144,212 @@ Theorem auth_control_authok (rn : bool -> nat -> Prop) :
 Proof.
   intros chk. destruct (SFAuth.auth_control rn) as (_ & _ & _ & As & _).
   apply (authsafe_authok _ _ _ _ _ _ _ As). intros q k w G. exact G.
+Qed.
+
+(** ** SD277-SD282: whose authorization makes the processing legal
+
+    [Resp q k]: component [k] is responsible for purpose [q]; [AllowK q k]:
+    the restriction component [k] imposes for [q].  [Deleg q k k']: [k]
+    delegates its decision on [q] to the later [k'].  All three are given
+    with the policy.  Three readings of an authorization guarantee on the
+    live objects acted on that [q] applies to:
+    - [AuthInd]: the restriction of the component that acts on it holds;
+    - [AuthCum]: the restriction of every responsible component upstream holds;
+    - [AuthDel]: each such restriction holds, or a responsible later
+      component on the way that it delegated to authorizes the object. *)
+Section Resp.
+  Context {V A N Q : Type}.
+  Variables (P : @policy V A N Q) (e : @exec V Q) (Need : Q -> nat -> nat -> Prop)
+    (Resp : Q -> nat -> Prop) (AllowK : Q -> nat -> V -> Prop).
+
+  Definition AuthInd : Prop := forall m j q, Live P e m j -> used e m j -> Need q m j -> AllowK q m (view e m j).
+  Definition AuthCum : Prop := forall m j q, Live P e m j -> used e m j -> Need q m j ->
+    forall k i, anc P e k i m j -> Resp q k -> AllowK q k (view e m j).
+  Definition AuthDel (Deleg : Q -> nat -> nat -> Prop) : Prop := forall m j q, Live P e m j -> used e m j -> Need q m j ->
+    forall k i, anc P e k i m j -> Resp q k -> AllowK q k (view e m j) \/
+      exists k' i', k < k' /\ Deleg q k k' /\ anc P e k i k' i' /\ anc P e k' i' m j /\ Resp q k' /\ AllowK q k' (view e m j).
+
+  Theorem cum_del Deleg : AuthCum -> AuthDel Deleg.
+  Proof. intros C m j q Lv U Nd k i H R. left. exact (C m j q Lv U Nd k i H R). Qed.
+
+  Theorem del_none_cum : AuthDel (fun _ _ _ => False) -> AuthCum.
+  Proof.
+    intros D m j q Lv U Nd k i H R. destruct (D m j q Lv U Nd k i H R) as [G|(k' & i' & _ & [] & _)]. exact G.
+  Qed.
+
+  Theorem cum_ind : (forall m j q, used e m j -> Need q m j -> Resp q m) -> AuthCum -> AuthInd.
+  Proof. intros R C m j q Lv U Nd. exact (C m j q Lv U Nd m j (anc_refl _ _ _ _) (R m j q U Nd)). Qed.
+
+  Lemma anc_trans k i a b c d : anc P e k i a b -> anc P e a b c d -> anc P e k i c d.
+  Proof. intros H1 H2. induction H2 as [|c d d' H2 IH Lc Ld Sr]; [exact H1|]. exact (anc_step _ _ _ _ _ _ _ IH Lc Ld Sr). Qed.
+
+  (** [R3dec_live] in the form SD280 needs: the decision holds, or a
+      renewing component on the way checked again and its guard holds. *)
+  Lemma live_renewed : R3dec_live P e -> forall k i v q m j, chk e k i v q -> anc P e k i m j -> relied P e m j ->
+    p_guard P q k (view e m j) \/
+    exists k' i' v', k < k' /\ anc P e k i k' i' /\ anc P e k' i' m j /\ p_renews P q k' /\ chk e k' i' v' q /\ p_guard P q k' (view e m j).
+  Proof.
+    intros D k i v q m j. remember (m - k) as d eqn:Ed. revert k i v Ed.
+    induction d as [d IH] using lt_wf_ind. intros k i v Ed C H Rl.
+    destruct (D _ _ _ _ C m j H Rl) as [G|(k1 & i1 & v1 & L & A1 & H1 & Rn & C1)]; [left; exact G|right].
+    pose proof (anc_le _ _ _ _ _ _ H1).
+    destruct (IH (m - k1) ltac:(lia) k1 i1 v1 eq_refl C1 H1 Rl) as [G|(k2 & i2 & v2 & L2 & A2 & H2 & Rn2 & C2 & G2)].
+    - exists k1, i1, v1. repeat split; assumption.
+    - exists k2, i2, v2. split; [lia|]. split; [exact (anc_trans _ _ _ _ _ _ A1 A2)|]. repeat split; assumption.
+  Qed.
+
+  (** SD280: with delegation read as "the later component may renew",
+      [R3dec_live] gives [AuthDel] when every responsible component upstream
+      checked, guards are sound per component and renewing components are
+      responsible. *)
+  Theorem live_deleg : R3dec_live P e ->
+    (forall m j q, Live P e m j -> used e m j -> Need q m j -> forall k i, anc P e k i m j -> Resp q k -> exists v, chk e k i v q) ->
+    (forall q k w, p_guard P q k w -> AllowK q k w) -> (forall q k, p_renews P q k -> Resp q k) ->
+    AuthDel (fun q _ k' => p_renews P q k').
+  Proof.
+    intros D Cv S Rr m j q Lv U Nd k i H R. destruct (Cv m j q Lv U Nd k i H R) as (v & C).
+    destruct (live_renewed D k i v q m j C H (or_introl U)) as [G|(k' & i' & v' & L & Ak & H' & Rn & _ & G)].
+    - left. exact (S q k _ G).
+    - right. exists k', i'. split; [exact L|]. split; [exact Rn|]. split; [exact Ak|]. split; [exact H'|].
+      split; [exact (Rr q k' Rn)|exact (S q k' _ G)].
+  Qed.
+
+  (** SD281: under the cumulative reading, with complete guards, a decision
+      of a responsible component that fails on a live object acted on is
+      an authorization failure; under delegation, when nothing on the way
+      was delegated to. *)
+  Theorem lost_cum_violation k i v q m j : (forall q k w, AllowK q k w -> p_guard P q k w) ->
+    chk e k i v q -> anc P e k i m j -> Live P e m j -> used e m j -> Need q m j -> Resp q k ->
+    ~ p_guard P q k (view e m j) -> ~ AuthCum.
+  Proof. intros Cm _ H Lv U Nd R G C. exact (G (Cm q k _ (C m j q Lv U Nd k i H R))). Qed.
+
+  Theorem lost_del_violation Deleg k i v q m j : (forall q k w, AllowK q k w -> p_guard P q k w) ->
+    (forall k', ~ Deleg q k k') ->
+    chk e k i v q -> anc P e k i m j -> Live P e m j -> used e m j -> Need q m j -> Resp q k ->
+    ~ p_guard P q k (view e m j) -> ~ AuthDel Deleg.
+  Proof.
+    intros Cm Nd' _ H Lv U Nd R G D. destruct (D m j q Lv U Nd k i H R) as [Al|(k' & i' & _ & Dl & _)];
+      [exact (G (Cm q k _ Al))|exact (Nd' k' Dl)].
+  Qed.
+End Resp.
+
+(** Ancestors of message 0 of component 1, when sources keep the index. *)
+Lemma anc_into1 {V A N Q} (Pp : @policy V A N Q) (E : @exec V Q) k i : (forall j i', src E 0 j i' -> j = i') ->
+  anc Pp E k i 1 0 -> (k = 1 /\ i = 0) \/ (k = 0 /\ i = 0).
+Proof.
+  intros Sx H. inversion H as [|m0 j0 j1 H0 Lm Lj Sr]; subst; [left; split; reflexivity|].
+  apply Sx in Sr. subst j0. pose proof (anc_le _ _ _ _ _ _ H0) as Le. assert (k = 0) as -> by lia.
+  inversion H0; subst; lia.
+Qed.
+
+(** ** SD279: [SGSem.backed_nontrivial] under the three readings.  The
+    front end's restriction is its guard ("/a%3Fb"), the back end's is
+    "not /admin"; both are responsible. *)
+Definition resp_all (_ : unit) (_ : nat) : Prop := True.
+
+Theorem backed_three :
+  AuthInd Pb exb needh gb /\ ~ AuthCum Pb exb needh resp_all gb /\ ~ AuthDel Pb exb needh resp_all gb (fun _ _ _ => False) /\
+  AuthDel Pb exb needh resp_all gb (fun _ k k' => k = 0 /\ k' = 1).
+Proof.
+  assert (Gq : gb tt 1 h_q) by (unfold gb, gp; vm_compute; discriminate).
+  assert (Nq : ~ gb tt 0 h_q) by (unfold gb, gi; vm_compute; discriminate).
+  assert (A01 : anc Pb exb 0 0 1 0) by (apply anc1_01; reflexivity).
+  assert (Lv : Live Pb exb 1 0) by (split; cbn; lia).
+  split; [intros m j [] _ (-> & ->) _; exact Gq|]. split; [|split].
+  - intros C. exact (Nq (C 1 0 tt Lv (conj eq_refl eq_refl) eq_refl 0 0 A01 I)).
+  - intros D. destruct (D 1 0 tt Lv (conj eq_refl eq_refl) eq_refl 0 0 A01 I) as [G|(k' & i' & _ & [] & _)]. exact (Nq G).
+  - intros m j [] _ (-> & ->) _ k i H _.
+    destruct (anc_into1 Pb exb k i (fun j i' (E : j = i') => E) H) as [(-> & ->)|(-> & ->)]; [left; exact Gq|]. right. exists 1, 0. split; [lia|]. split; [split; reflexivity|]. split; [exact A01|]. split; [constructor|]. split; [exact I|exact Gq].
+Qed.
+
+(** ** SD282: a legal rewrite with reauthorization.  [HIHttp.recheck_safe]'s
+    execution; the restrictions are the guards ([g_app]): the front end
+    admits "/app/..." only.  Under delegation by renewal the processing is
+    legal ([live_deleg]); the cumulative reading forbids the rewrite. *)
+Theorem renewed_three : let e := gw True gw_chk in
+  AuthDel gw_pol e needh resp_all (fun _ => g_app) (fun q _ k' => p_renews gw_pol q k') /\
+  ~ AuthCum gw_pol e needh resp_all (fun _ => g_app) /\ AuthInd gw_pol e needh (fun _ => g_app).
+Proof.
+  intros e. destruct recheck_safe as ((_ & _ & _ & L) & _ & _).
+  assert (Lv : Live gw_pol e 1 0) by (split; cbn; lia).
+  assert (G1 : g_app 1 gw_out) by (vm_compute; discriminate).
+  split; [|split].
+  - apply live_deleg; [exact L| |intros q k w G; exact G|intros q k _; exact I].
+    intros m j [] (Lm & Lj) (U & _) _ k i H _. cbn in Lj. subst m. assert (j = 0) as -> by lia.
+    destruct (anc_into1 gw_pol e k i (fun j i' (E : j = i') => E) H) as [(-> & ->)|(-> & ->)];
+      [exists gw_out; split; [reflexivity|split; [lia|reflexivity]]|exists gw_in; split; [reflexivity|split; [lia|reflexivity]]].
+  - intros C. specialize (C 1 0 tt Lv (conj eq_refl I) eq_refl 0 0 (gw_anc _ _) I). vm_compute in C. discriminate C.
+  - intros m j [] _ (U & _) _. subst m. exact G1.
+Qed.
+
+(** ** SD280: renewal is coarser than delegation.  Three components, one
+    purpose, views 1, 2, 3; component 1 restricts to "2", the others to
+    "not 9"; component 2 may renew and checks again.  Component 0
+    delegates to 2, component 1 does not.  [R3dec_live] holds, and
+    delegation by renewal accepts the processing, while the pairwise
+    delegation does not: [p_renews] cannot say whose decision a later
+    component may replace. *)
+Definition g3 (_ : unit) (k : nat) (v : nat) : Prop := match k with 1 => v = 2 | _ => v <> 9 end.
+Definition P3 : @policy nat unit nat unit := Policy 2 nf1 (fun _ => idstep) g3 (fun _ _ => all1) (fun _ k => k = 2).
+Definition ex3 : @exec nat unit :=
+  Exec (fun _ => 1) (fun _ j i => j = i) (fun k _ => S k) (fun k j => k = 2 /\ j = 0)
+    (fun k i v _ => k <= 2 /\ i = 0 /\ v = S k).
+
+Lemma anc3_any k m : k <= m -> m <= 2 -> anc P3 ex3 k 0 m 0.
+Proof.
+  intros L1 L2. induction m as [|m IH]; [assert (k = 0) as -> by lia; constructor|].
+  destruct (Nat.eq_dec k (S m)) as [->|Ne]; [constructor|].
+  apply (anc_step _ _ _ _ m 0 0); [apply IH; lia|cbn; lia|cbn; lia|reflexivity].
+Qed.
+
+Lemma anc_self {V A N Q} (Pp : @policy V A N Q) (E : @exec V Q) k i j : anc Pp E k i k j -> i = j.
+Proof. intros H. inversion H as [|m0 j0 j1 H0 Lm Lj Sr]; [reflexivity|]. pose proof (anc_le _ _ _ _ _ _ H0). lia. Qed.
+
+Lemma anc3_idx k i m j : anc P3 ex3 k i m j -> k < m -> j = 0.
+Proof. intros H L. inversion H as [|m0 j0 j1 H0 Lm Lj Sr]; [lia|]. cbn in Lj. lia. Qed.
+
+Theorem renews_coarser :
+  R3dec_live P3 ex3 /\
+  AuthDel P3 ex3 (fun _ m _ => m = 2) resp_all g3 (fun q _ k' => p_renews P3 q k') /\
+  ~ AuthDel P3 ex3 (fun _ m _ => m = 2) resp_all g3 (fun _ k k' => k = 0 /\ k' = 2).
+Proof.
+  split; [|split].
+  - intros k i v [] (Lk & -> & ->) m j H Rl.
+    assert (Hm : m <= 2) by (pose proof (anc_le _ _ _ _ _ _ H); destruct Rl as [(Um & _)|(j' & Lm & _)]; cbn in *; lia).
+    destruct (Nat.eq_dec k 1) as [->|N1].
+    + destruct (Nat.eq_dec m 1) as [->|Nm].
+      * left. cbn. reflexivity.
+      * right. assert (m = 2) as -> by (pose proof (anc_le _ _ _ _ _ _ H); lia).
+        exists 2, 0, 3. split; [lia|]. split; [apply anc3_any; lia|]. split; [|split; [reflexivity|repeat split; lia]].
+        rewrite (anc3_idx _ _ _ _ H ltac:(lia)). constructor.
+    + left. destruct k as [|[|[|k]]]; cbn; lia.
+  - intros m j [] _ (-> & ->) _ k i H _.
+    destruct (Nat.eq_dec k 1) as [->|N1].
+    + right. exists 2, 0. split; [lia|]. split; [reflexivity|].
+      assert (i = 0) as ->.
+      { inversion H as [|m0 j0 j1 H0 Lm Lj Sr]; subst. cbn in Sr. subst j0. exact (anc_self _ _ _ _ _ H0). }
+      split; [apply anc3_any; lia|]. split; [constructor|]. split; [exact I|cbn; lia].
+    + left. pose proof (anc_le _ _ _ _ _ _ H). destruct k as [|[|[|k]]]; cbn; lia.
+  - intros D. assert (H : anc P3 ex3 1 0 2 0) by (apply anc3_any; lia).
+    destruct (D 2 0 tt ltac:(split; cbn; lia) (conj eq_refl eq_refl) eq_refl 1 0 H I) as [G|(k' & i' & L & (E & _) & _)];
+      [cbn in G; lia|lia].
+Qed.
+
+(** ** SD283: the joint run, cumulative reading with the front end responsible *)
+Theorem authsafe_cum {Q} (g : Q -> nat -> fview -> Prop) d rn Req (AllowK : Q -> nat -> fview -> Prop) u chk :
+  SFAuth.AuthSafe g d rn Req u chk -> (forall q w, g q 0 w -> AllowK q 0 w) ->
+  AuthCum (H1Joint.P1 g d rn) (H1Joint.hxe u chk) (fun q m j => m = 1 /\ Req q (view (H1Joint.hxe u chk) m j))
+    (fun _ k => k = 0) AllowK.
+Proof.
+  intros As S m j q (_ & Lj) _ (-> & Rq) k i _ ->. cbn in Lj.
+  destruct (As j q Lj Rq) as (k' & i' & v & _ & Lk & _ & G). assert (k' = 0) as -> by lia. exact (S q _ G).
+Qed.
+
+Theorem auth_control_cum (rn : bool -> nat -> Prop) :
+  let chk := H1Joint.chk_of H1Joint.u0 (fun _ q => negb q) in
+  AuthCum (H1Joint.P1 SFAuth.ga SFAuth.da rn) (H1Joint.hxe H1Joint.u0 chk)
+    (fun q m j => m = 1 /\ SFAuth.Ra q (view (H1Joint.hxe H1Joint.u0 chk) m j)) (fun _ k => k = 0) SFAuth.ga.
+Proof.
+  intros chk. destruct (SFAuth.auth_control rn) as (_ & _ & _ & As & _).
+  apply (authsafe_cum _ _ _ _ _ _ _ As). intros q w G. exact G.
 Qed.

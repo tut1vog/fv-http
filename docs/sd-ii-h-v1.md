@@ -1,78 +1,85 @@
-# SD-II-H：授权违反的语义可靠性（SD276–SD285，首轮草稿）
+# SD-II-H：哪个组件的授权使最终处理合法（SD276–SD285，首轮草稿）
 
-SD-II-G 第二轮评审（版本 52833c6）裁决：¬`DecPreserve` ⇒ ¬`AuthOK` 已否定，下一阶段回答
+SD-II-G 最终复核（版本 ab21a4d）发现 `SGSem.backed_nontrivial` 已经回答了原定 SD-II-H 的核心存在性命题：在抽象执行与 HTTP 视图见证上，¬`R3dec_live` ⇏ ¬`AuthOK`。评审据此把 SD-II-H 改为回答：
 
-$$\neg R3dec_{\mathrm{live}}(e)\Rightarrow\neg AuthOK(e)\;?$$
+> 当不同组件拥有不同的安全决策权限时，哪一个组件的授权能够使请求的最终处理合法？
 
-并特别关注
-
-$$\exists e,\ \neg R3dec_{\mathrm{live}}(e)\land AuthOK(e)\land Covered(e)\land GuardSound(e)$$
-
-要求至少有一个实际处理对象和一项适用的授权义务，守卫有非平凡的接受与拒绝范围。
+并区分三种授权关系：独立授权（后端具有独立授权即可处理）、累积授权（前端和后端的适用限制必须同时满足）、委托授权（后端只有获得相应委托，才能替代前端决定）。本轮限定在 HTTP 组件之间已经出现的具体安全职责，不建立通用授权理论。
 
 定义与证明：`theories/SHAuth.v`（`AuthOK`、`Covered`、`Backed`、`GuardSound`、`Live` 沿用 `theories/SGSem.v`）。登记：`evidence/sd-ii-h/authorization.json`；检查：`make check-sd-ii-h`。
 
-**基线。** 本分支叠在 PR #640（SD-II-G）之上。首轮草稿，判断由实施 agent 一人作出，没有第二人复核。除联合运行外，HTTP 执行都是视图见证（`HIHttp.gw`、`exn`、`SGSem.exh`），HTTP 可达性没有证明。没有在任何实现或真实环境中复现任何行为。
+**基线。** 本分支叠在 PR #640（SD-II-G）之上。首轮草稿，判断由实施 agent 一人作出，没有第二人复核。除联合运行外，HTTP 执行都是视图见证，HTTP 可达性没有证明。没有在任何实现或真实环境中复现任何行为。
 
 ## 0. 结论
 
-1. **不成立**（SD278，`decision_lost_auth_kept`）。`HIHttp` 的网关把 `/app/x` 改写为 `/x`，这一步被授予 `HPath`，`Authorized` 与 `R3sem` 都成立。前端守卫只接受 `/app/` 前缀，它接受 `/app/x`、拒绝 `/x`。没有组件重新检查，所以前端的决定在改写后失效，`R3dec_live` 不成立。策略授权一切不是 `/admin` 的路径，后端处理的 `/x` 是有效对象，带一项授权义务。`Covered`、`GuardSound`、`AuthOK` 都成立。即使覆盖完整、守卫可靠，已有决定失效也不一定意味着最终授权失效。
-2. **违反方向的条件**（SD280、SD281）。充分方向用的是 `GuardSound`（通过即被授权）。违反方向用的是它的反方向 `GuardComplete`（被授权即通过）：失效的决定落在一个有效、被处理、有义务的对象上时，¬`AuthOK`（`live_violation_auth`）。两者都成立，即授权策略与守卫相等时，决定失效就是授权失效。只有包含关系（守卫比授权严格）时，结论 1 说明两者可以分离。`GuardComplete` 也不能替代 `GuardSound`：`complete_not_sound` 中 `R3dec_live`、`Covered` 成立，`AuthOK` 不成立。
-3. **双向关系**（SD277）。`R3dec_live` ⇏ `AuthOK`：缺少覆盖时就会这样（`coverage_missing`）。`AuthOK` ⇏ `R3dec_live` 即结论 1。条件性的反方向：`AuthOK` ∧ `GuardComplete` ∧ `Exposed` ⇒ `R3dec_live`（`auth_live`），其中 `Exposed` 要求检查下游每个被依赖的视图都是有效、被处理、有义务的对象。
-4. **三种失效分开**（SD279）。缺覆盖：`R3dec_live`、`GuardSound` 成立，`Covered`、`AuthOK` 不成立（`coverage_missing`）。决定失效而授权保持：结论 1。覆盖完整而决定与授权都失效：`pct_admin_covered` 与 `SGSem.http_pct_admin`。`not_all_three`：¬`AuthOK` 排除三项前提同时成立。
-5. **重新授权**（SD281，`renewed_auth`）：后端重新检查且有资格替代时，`R3dec_live` 与 `AuthOK` 都成立，`R3dec_strict` 不成立。
-6. **固定身份守卫**（SD282）。从 `DecPreserve` 违反推出守卫失败需要 `Pinned`（`SGSem.pinned_auth_violation`）；从 `R3dec_live` 违反推出 ¬`AuthOK` 只需 `GuardComplete`，不需要 `Pinned`（`live_violation_auth`）。
-7. **联合运行**（SD283、SD284）：`SFAuth.AuthSafe` ∧ `GuardSound` ⇒ `AuthOK`（`authsafe_authok`）；SD-II-F 的路径授权运行 `u0` 满足 `AuthOK`（`auth_control_authok`）。联合运行上结论 1 的对应（¬`R3dec_live` ∧ `AuthOK` ∧ `Covered` ∧ `GuardSound`）没有构造，登记为 OPEN。
+1. **继承的否定结果（SD276）。** `SGSem.backed_nontrivial`：Covered ∧ Backed ∧ GuardSound ∧ AuthOK ∧ R3int ∧ ¬R3dec_live，有实际被处理对象与授权义务。第二个见证 `decision_lost_auth_kept` 用 `HIHttp` 的网关做被授权的改写（`R3sem` 成立），结论相同。两者都是视图见证；联合执行与实现上的对应开放。
+2. **三种授权关系（SD277、SD278）。** 策略给出每个组件对目的 `q` 的责任 `Resp q k`、它的限制 `AllowK q k`，以及委托关系 `Deleg q k k'`。在有效、被处理、有义务的对象上：
+   - `AuthInd`：处理它的组件自己的限制成立；
+   - `AuthCum`：上游每个负责组件的限制都成立；
+   - `AuthDel`：每个这样的限制成立，或者路上一个被它委托、同样负责的后续组件授权了这个对象。
 
-## 1. 定义（SD276）
+   `AuthCum` ⇒ `AuthDel`（任意委托，`cum_del`）；没有委托时 `AuthDel` ⇒ `AuthCum`（`del_none_cum`）；处理组件负责时 `AuthCum` ⇒ `AuthInd`（`cum_ind`）。
+3. **`backed_nontrivial` 在三种关系下（SD279，`backed_three`）。** 前端限制是它的守卫（路径为 `/a%3Fb`），后端限制是“不是 /admin”，两者都负责。独立授权下合法，累积授权下不合法，没有委托的委托授权下不合法，前端委托给后端时合法。同一个执行合法与否取决于策略选哪种关系；“旧决定失效是否违规”不是执行本身的性质。
+4. **`p_renews` 与委托（SD280）。** 把委托读作“后续组件有资格重新检查”（`Deleg q k k' := p_renews q k'`）时，`R3dec_live` ∧ 每个负责组件都检查过 ∧ 守卫对各自限制可靠 ∧ 能重新检查的组件负责 ⇒ `AuthDel`（`live_deleg`）。但 `p_renews` 只说后续组件能否替代，不说替代谁：三个组件的 `renews_coarser` 中，组件 2 有资格重新检查，组件 0 委托给它，组件 1 没有。`R3dec_live` 与按重新检查读的 `AuthDel` 成立，按两两委托读的 `AuthDel` 不成立。`p_renews` 不足以表达逐对的委托。
+5. **旧决定失效何时必然违规（SD281）。** 累积授权下，限制完备（被限制允许即通过守卫）时，负责组件的决定在有效被处理对象上失效就违反 `AuthCum`（`lost_cum_violation`）。委托授权下还要求它没有委托给任何组件（`lost_del_violation`）。
+6. **合法重新授权（SD282，`renewed_three`）。** `HIHttp.recheck_safe` 的执行：网关把 `/app/x` 改写为 `/x`，后端重新检查。按重新检查读的委托授权下合法；累积授权禁止这次改写，因为 `/x` 不满足前端的 `/app/` 限制。独立授权下合法。
+7. **联合运行（SD283）。** 前端负责时，`SFAuth.AuthSafe` 加上前端守卫对其限制可靠，推出累积授权（`authsafe_cum`）；SD-II-F 的路径授权运行 `u0` 满足它（`auth_control_cum`）。联合运行上“旧决定失效而独立授权成立”的执行没有构造（OPEN）。
 
-`Need q m j` 与 `Allow q` 随策略给出，不从检查记录读出；只有 `Live(m,j)`（`m ≤ p_last`、`j < msgs(m)`）的对象承担义务。本轮 HTTP 见证统一取 `needh`（组件 1 处理的对象）与 `allowh`（规范路径不是 `/admin`），SD280 另取 `allow2`（既不是 `/admin` 也不是 `/a`）。
-
-新增两个条件：
-
-- `GuardComplete`：$\forall q\,k\,w,\ Allow(q,w)\Rightarrow Guard(q,k,w)$。它与 `GuardSound` 方向相反。
-- `Exposed`：检查下游每个被依赖的视图都是有效、被处理、对该目的有义务的对象。
-
-## 2. 定理
+## 1. 定理
 
 | 定理 | 内容 | 性质 |
 | --- | --- | --- |
-| `live_violation_auth` | SD281：`GuardComplete` ∧ 失效的决定落在有效、被处理、有义务的对象上 ⇒ ¬`AuthOK` | 一般 |
-| `auth_live` | SD277：`AuthOK` ∧ `GuardComplete` ∧ `Exposed` ⇒ `R3dec_live` | 一般 |
-| `not_all_three` | SD279：¬`AuthOK` ⇒ ¬(`R3dec_live` ∧ `Covered` ∧ `GuardSound`) | 一般 |
-| `decision_lost_auth_kept` | SD278：守卫非平凡，有实际义务，`Authorized` ∧ `R3sem` ∧ `R3int` ∧ `Covered` ∧ `GuardSound` ∧ `AuthOK` ∧ ¬`R3dec_live` | HTTP 视图见证 |
-| `coverage_missing` | SD279：`R3dec_live` ∧ `GuardSound` ∧ ¬`Covered` ∧ ¬`AuthOK` | HTTP 视图见证 |
-| `pct_admin_covered` | SD279：`SGSem.http_pct_admin` 的执行满足 `Covered` | HTTP 视图见证 |
-| `complete_not_sound` | SD280：`R3dec_live` ∧ `Covered` ∧ `GuardComplete` ∧ ¬`GuardSound` ∧ ¬`AuthOK` | HTTP 视图见证 |
-| `renewed_auth` | SD281：`R3dec_live` ∧ ¬`R3dec_strict` ∧ `Covered` ∧ `GuardSound` ∧ `AuthOK` | HTTP 视图见证（`HIHttp.recheck_safe` 的执行） |
-| `authsafe_authok` | SD283：联合运行上 `SFAuth.AuthSafe` ∧ `GuardSound` ⇒ `AuthOK` | 一般（联合运行） |
-| `auth_control_authok` | SD284：`SFAuth.auth_control` 的运行满足 `AuthOK` | 联合运行实例 |
+| `cum_del`、`del_none_cum`、`cum_ind` | SD278：三种关系之间的蕴含 | 一般 |
+| `live_renewed` | `R3dec_live` 的展开：决定成立，或路上一个能重新检查的组件重新检查且其守卫成立 | 一般 |
+| `live_deleg` | SD280：`R3dec_live` ∧ 负责组件都检查过 ∧ 守卫可靠 ∧ 重新检查者负责 ⇒ `AuthDel`（按重新检查读） | 一般 |
+| `lost_cum_violation` | SD281：限制完备 ∧ 负责组件的决定在有效被处理对象上失效 ⇒ ¬`AuthCum` | 一般 |
+| `lost_del_violation` | SD281：同上，且该组件没有委托 ⇒ ¬`AuthDel` | 一般 |
+| `backed_three` | SD279：`backed_nontrivial` 的执行：`AuthInd` ∧ ¬`AuthCum` ∧ ¬`AuthDel`（无委托）∧ `AuthDel`（前端委托后端） | HTTP 视图见证 |
+| `renews_coarser` | SD280：`R3dec_live` ∧ `AuthDel`（按重新检查读）∧ ¬`AuthDel`（两两委托） | 抽象见证（三个组件） |
+| `renewed_three` | SD282：`AuthDel`（按重新检查读）∧ ¬`AuthCum` ∧ `AuthInd` | HTTP 视图见证 |
+| `authsafe_cum`、`auth_control_cum` | SD283：联合运行上 `AuthSafe` ⇒ `AuthCum`（前端负责） | 一般（联合运行）、实例 |
+| `decision_lost_auth_kept` | SD276：被授权的改写，`R3sem` 成立，¬`R3dec_live` ∧ `Covered` ∧ `GuardSound` ∧ `AuthOK` | HTTP 视图见证 |
+| `live_violation_auth` | 守卫完备 ∧ 决定在有效被处理对象上失效 ⇒ ¬`AuthOK`；不需要 `Pinned`（对照 `SGSem.pinned_auth_violation`：从 `DecPreserve` 违反出发才需要） | 一般 |
+| `auth_live` | `AuthOK` ∧ `GuardComplete` ∧ `Exposed` ⇒ `R3dec_live` | 一般 |
+| `not_all_three` | ¬`AuthOK` ⇒ ¬(`R3dec_live` ∧ `Covered` ∧ `GuardSound`) | 一般 |
+| `coverage_missing` | `R3dec_live` ∧ `GuardSound` ∧ ¬`Covered` ∧ ¬`AuthOK` | HTTP 视图见证 |
+| `complete_not_sound` | `R3dec_live` ∧ `Covered` ∧ `GuardComplete` ∧ ¬`GuardSound` ∧ ¬`AuthOK` | HTTP 视图见证 |
+| `renewed_auth` | 重新授权：`R3dec_live` ∧ ¬`R3dec_strict` ∧ `Covered` ∧ `GuardSound` ∧ `AuthOK` | HTTP 视图见证 |
+| `pct_admin_covered` | `SGSem.http_pct_admin` 的执行满足 `Covered` | HTTP 视图见证 |
+| `authsafe_authok`、`auth_control_authok` | 联合运行上 `AuthSafe` ∧ `GuardSound` ⇒ `AuthOK` | 一般（联合运行）、实例 |
 
-## 3. 授权策略相等、包含与重新授权（SD281）
+## 2. 组件的安全决策责任（SD277）
 
-| 关系 | 决定失效是否推出授权失效 | 依据 |
+`Resp q k` 是策略的输入：它说组件 `k` 对目的 `q` 负责，不从检查记录读出。检查记录只说明一个组件做过检查，责任说明它的限制是否约束最终处理。`backed_three` 与 `renewed_three` 都取“两个组件都负责”；`authsafe_cum` 取“只有前端负责”。
+
+## 3. 三种关系下的已有见证
+
+| 执行 | `AuthInd` | `AuthCum` | `AuthDel`（无委托） | `AuthDel`（委托或重新检查） | `R3dec_live` |
+| --- | --- | --- | --- | --- | --- |
+| `backed_nontrivial`（`backed_three`） | 成立 | 不成立 | 不成立 | 成立（前端委托后端） | 不成立 |
+| `recheck_safe`（`renewed_three`） | 成立 | 不成立 | 未证明 | 成立（按重新检查） | 成立 |
+| 三个组件（`renews_coarser`） | 未证明 | 未证明 | 未证明 | 按重新检查成立，两两委托不成立 | 成立 |
+
+`R3dec_live` 与哪种关系对应：在 `live_deleg` 的条件下，它是按重新检查读的委托授权的充分条件；`renews_coarser` 说明这一读法比逐对委托宽。
+
+## 4. 历史事实的授权责任（SD284，部分）
+
+只做判断，沿用 SD-II-G 第 4 节的登记，没有新的历史事实：
+
+| 单元 | 可能的授权关系 | 说明 |
 | --- | --- | --- |
-| 守卫与授权相等（`GuardSound` ∧ `GuardComplete`） | 是，失效落在有效被处理对象上时 | `live_violation_auth` |
-| 守卫包含于授权（只有 `GuardSound`） | 否 | `decision_lost_auth_kept` |
-| 有效重新授权 | 决定不算失效 | `renewed_auth` |
+| PH-13 重复 Host | 累积或委托 | 前端按主机选择虚拟主机或缓存键时，后端对主机的另一种理解不应替代前端的选择，除非策略委托 |
+| PH-15 路径去掉 @ | 独立或累积 | 若前端的访问规则只是“不是受限资源”，后端独立授权即可；若前端限制必须保留，是累积 |
+| PH-16 缓存键与后端路径 | 不是授权关系 | 缓存对象身份是独立于授权的义务，三种关系都不覆盖 |
+| PH-24 降级后内容起点 | 不是授权关系 | 字段可信来源是独立义务 |
 
-## 4. 适用域与可达性
+## 5. 局限与未完成
 
-| 见证 | 视图来源 | 步骤 | HTTP 可达 |
-| --- | --- | --- | --- |
-| `decision_lost_auth_kept`、`renewed_auth` | `HIHttp.gw_in`、`gw_out` | `prefix_step`（授予 `HPath`），`R3sem` 成立 | 未证明 |
-| `coverage_missing` | 直接构造（`exn`） | 恒等 | 未证明 |
-| `pct_admin_covered`、`complete_not_sound` | 直接构造（`SGSem.exh`） | 恒等 | 未证明 |
-| `authsafe_authok`、`auth_control_authok` | SD-II-D 联合运行 | 恒等 | 由联合运行给出 |
-
-## 5. 局限与未完成（SD283–SD285）
-
-- SD283 部分完成：联合运行上只证明了充分方向；结论 1 在联合运行上的对应没有构造（OPEN）。联合运行的组件之间是恒等步骤，构造它需要一个前端检查严于授权、且后端看到的视图让前端守卫失败的运行。
-- SD284 部分完成：只检验了 SD-II-F 的路径授权运行。历史单元（PH-13、PH-15、PH-16、PH-24）沿用 SD-II-G 第 4 节的未决登记，本轮没有新的历史事实。
-- SD285 部分完成：以下是实施者的建议，裁决留给评审。
-  - `AuthOK`：作为独立安全标准，违反方向本轮没有发现反例。
-  - `R3dec_live`：不作为授权安全的必要条件（结论 1）。在守卫与授权相等时，它的违反可以作为授权失效的判定依据（`live_violation_auth`）。
-  - `Covered`：单独不是必要条件；它是充分方向的前提，在缺少覆盖时 `AuthOK` 可能失效（`coverage_missing`）。
-  - `Backed`：它是 `R3dec_live` ∧ `Covered` 与 `AuthOK` 之间的中间性质，保留。
-  - `GuardSound` 与 `GuardComplete`：两者都是外部证明义务，分别承担充分方向与违反方向。
-- `AuthOK` 是否就是正确的授权标准，没有证明；资源身份、响应归属与字段可信来源不在本轮。
+- SD283 部分完成：联合运行上只有累积授权的充分方向；“旧决定失效而独立授权成立”的联合运行没有构造。
+- SD284 部分完成：第 4 节是判断，没有形式化。
+- SD285 部分完成，以下是实施者的建议，裁决留给评审：
+  - `AuthOK` 是 `AuthInd` 在只有处理组件负责时的特例，本身不说明哪个组件的授权有效。
+  - 最终保留的授权标准应当带有显式的责任与委托（`AuthCum` 或 `AuthDel`），由策略选择。
+  - `R3dec_live` 保留为按重新检查读的委托授权的充分条件，不作为通用必要条件；`p_renews` 应当细化为逐对委托。
+  - `Backed` 保留为中间性质。
+- `Resp`、`AllowK`、`Deleg` 都是策略的输入；它们是否与真实部署的职责划分一致，不在本轮。
