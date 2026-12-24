@@ -325,7 +325,7 @@
   {
    "id": "D-SD-03",
    "to": "SD-II",
-   "item": "R7 的定义（响应归属），以及请求方向定义与它的组合",
+   "item": "R7 的定义（响应归属），以及请求方向定义与它的组合；PH-42 的确认还缺请求与响应的联合执行（SD229）",
    "cases": [
     "PH-42"
    ],
@@ -337,7 +337,7 @@
   {
    "id": "D-SD-05",
    "to": "SD-II",
-   "item": "13 个 CANDIDATE 缺口的逐案例相容性：SD 1.0 成立且目标违反发生的执行（coverage.json 的 gap.missing）",
+   "item": "12 个 CANDIDATE 缺口的逐案例相容性：SD 1.0 成立且目标违反发生的执行（coverage.json 的 gap.missing）",
    "cases": [
     "PH-10",
     "PH-13",
@@ -350,7 +350,6 @@
     "PH-29",
     "PH-30",
     "PH-31",
-    "PH-42",
     "PH-53"
    ],
    "causes": [

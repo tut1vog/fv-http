@@ -6,9 +6,9 @@
   python3 scripts/check-sd-ii-b.py --rfc DIR  also check every quotation against DIR/rfcNNNN.txt
 
 Checked: the 54 units of SD-II-A, once each, with their titles; HOLDS exactly for the
-controls; a unit out of scope is OUTSIDE; VIOLATED only where SD-II-A registers a fact
-supporting that kind of violation, and only for a requirement the unit carries there;
-OPEN says what is needed; norms and Rocq names exist; the report's table and numbers.
+controls; a unit out of scope is OUTSIDE; VIOLATED and CONDITIONAL only where SD-II-A
+registers a fact supporting that kind of violation, and only for a requirement the unit
+carries there; CONDITIONAL names the semantic parameters it assumes, OPEN the missing fact; norms and Rocq names exist; the report's table and numbers.
 """
 import argparse, importlib.util, json, os, re, sys
 
@@ -17,8 +17,8 @@ ROOT = os.path.dirname(HERE)
 _s = importlib.util.spec_from_file_location("check_sd_ii", os.path.join(HERE, "check-sd-ii.py"))
 A = importlib.util.module_from_spec(_s); _s.loader.exec_module(A)
 DOC = "docs/sd-ii-b-v1.md"
-CLAUSES = {"R3": ["R3sem", "R3int", "R3dec"], "R6": ["Gated"], "R7": ["Right"]}
-RESULTS = ["VIOLATED", "OPEN", "OUTSIDE", "HOLDS"]
+CLAUSES = {"R3": ["R3sem", "R3int", "R3dec_strict", "R3dec_live"], "R6": ["Gated"], "R7": ["Right"]}
+RESULTS = ["VIOLATED", "CONDITIONAL", "OPEN", "OUTSIDE", "HOLDS"]
 ROLES = ["PRESERVE", "PERMIT", "AUTHORITY", "INVALID", "DECISION"]
 ASPECTS = ["R3-T", "R3-F", "R3-B", "R7"]
 
@@ -28,7 +28,7 @@ def table(units):
     for u in units:
         if u["result"] == "OUTSIDE": continue
         req = u["requirement"] if u["clause"] is None else f"{u['requirement']}：`{u['clause']}`"
-        why = u["why"] + (f"（缺：{u['needs']}）" if u.get("needs") else "")
+        why = u["why"] + (f"（缺：{u['needs']}）" if u.get("needs") else "") + (f"（给定：{'、'.join(u['conditions'])}）" if u.get("conditions") else "")
         rows.append(f"| {u['id']} | {req} | {'、'.join(u['aspects']) or '—'} | `{u['result']}` | {why} |")
     return "\n".join(rows + ["", "<!-- sd-ii-b-units:end -->"])
 
@@ -36,7 +36,7 @@ def table(units):
 def numbers(ap, norms):
     n = {r: sum(1 for u in ap["units"] if u["result"] == r) for r in RESULTS}
     for q in CLAUSES:
-        for r in ("VIOLATED", "OPEN"):
+        for r in ("VIOLATED", "CONDITIONAL", "OPEN"):
             n[f"{q}.{r}"] = sum(1 for u in ap["units"] if u["requirement"] == q and u["result"] == r)
     n["norms"] = len(norms["norms"])
     return n
@@ -70,12 +70,15 @@ def check(root=ROOT, rfc=None):
         if not u["why"]: err(f"{i}: no reason")
         if (r == "HOLDS") != (s == "CONTROL"): err(f"{i}: HOLDS exactly for the controls")
         if s == "OUT_OF_SCOPE" and r != "OUTSIDE": err(f"{i}: out of scope")
-        if r in ("VIOLATED", "OPEN"):
+        if r in ("VIOLATED", "CONDITIONAL", "OPEN"):
             if u["clause"] not in CLAUSES.get(q, []): err(f"{i}: clause {u['clause']} is not one of {q}")
             if q not in c["requirements"]: err(f"{i}: SD-II-A does not register {q}")
         if r == "OUTSIDE" and set(c["requirements"]) & set(CLAUSES): err(f"{i}: SD-II-A registers R3, R6 or R7, so not OUTSIDE")
-        if r == "VIOLATED" and not c["facts"]["by_requirement"].get(q): err(f"{i}: VIOLATED needs a fact supporting that violation")
+        if r in ("VIOLATED", "CONDITIONAL") and not c["facts"]["by_requirement"].get(q): err(f"{i}: {r} needs a fact supporting that violation")
         if (r == "OPEN") != bool(u.get("needs")): err(f"{i}: OPEN, and only OPEN, says what is needed")
+        if (r == "CONDITIONAL") != bool(u.get("conditions")): err(f"{i}: CONDITIONAL, and only CONDITIONAL, names its parameters")
+        for k in u.get("conditions", []):
+            if k not in ap["conditions"]: err(f"{i}: no condition {k}")
         for k in u["norms"]:
             if k not in ids: err(f"{i}: no norm {k}")
     for k, ref in ap["witnesses"].items():

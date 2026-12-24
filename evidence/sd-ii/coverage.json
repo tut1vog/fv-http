@@ -19,7 +19,7 @@
   "CONTROL": "正常行为对照"
  },
  "gap_grades": {
-  "CONFIRMED": "已有与该历史现象相容的执行或严格论证，确认 SD 1.0 成立且目标违反发生：同时给出 F_h(E)、B(E)、V_h(E)",
+  "CONFIRMED": "已有与该历史现象相容的执行或严格论证，确认 SD 1.0 成立且目标违反发生：同时给出 F_h(E)、B(E)、V_h(E)。level 写明确认所在的层次；抽象执行层的确认不是真实实现或完整协议执行的确认",
   "CANDIDATE": "已确认安全违反，也有理由认为 SD 1.0 无法保证该性质，但尚未建立逐案例的相容性"
  },
  "definition_levels": {
@@ -1672,7 +1672,8 @@
     "F_h": "F-048、F-049：前端只对连接上的第一条请求应用白名单；先发允许的请求，再在同一连接上发往内部站点。fr_ws 是前端转发的两条请求（Host 为 a 与 internal），第一条通过校验，第二条没有被校验",
     "B": "fr_ws 满足 qw_ok_ctl（first_request_validation_bypass 的第一项）。ffaithful_spec 说明后端对每条这样的请求取走的字节恰好是它自己（余下的正是后续字节），同一定理又算出后端读完两条；be_spec 与 fbe_spec 用同一个 spec 与同一个余下部分，所以 pi fr_ws (be_spec strict) 3 的读方终点逐条等于写方终点，HopSI 与 Exclusive 都成立（与 pi_boundary 相同的论证）",
     "V_h": "后端读到 Host: internal，valid_a 对它为 false（同一定理的后两项）：未经校验的 Host 到达后端",
-    "form": "严格论证，由已有定理在同一执行上拼成；没有单独的 Rocq 定理陈述三者的合取"
+    "form": "严格论证，由已有定理在同一执行上拼成；没有单独的 Rocq 定理陈述三者的合取",
+    "level": "模型执行（HTTP/1.1 字节流上的已有定理）"
    },
    "causes": [
     "G1",
@@ -5008,7 +5009,7 @@
    ],
    "sd10": {
     "status": "GAP",
-    "definition": "OPEN",
+    "definition": "REFUTED",
     "conditions": [],
     "basis": [
      {
@@ -5030,21 +5031,36 @@
       "kind": "THM",
       "ref": "RPairs.rpair_gen",
       "note": "已有的响应配对性质：第 i 个响应对应第 i 个请求"
+     },
+     {
+      "kind": "THM",
+      "ref": "HIResp.r7_swapped",
+      "note": "请求边界完整，响应次序颠倒，R7 不成立"
      }
     ],
-    "argument": "违反在请求与响应的对应关系，SD 1.0 是请求方向的边界定义，不观察它；请求方向的边界是否一致，来源没有说"
+    "argument": "违反在请求与响应的对应关系，SD 1.0 是请求方向的边界定义，不观察它（gap 的抽象执行）"
    },
    "gap": {
-    "grade": "CANDIDATE",
-    "missing": "一个请求方向边界一致、响应次序被打乱的执行：响应次序不在 SD 1.0 的载体中，所以形态上可以与任何边界一致的请求一跳并存，但没有同时含请求一跳与乱序响应的模型执行，来源也没有说请求方向的分帧",
-    "nearest": "RPairs.rpair_gen 是反方向的保证"
+    "grade": "CONFIRMED",
+    "level": "抽象执行层",
+    "witness": {
+     "execution": "SDAudit.Hna",
+     "refs": [
+      "HIResp.r7_swapped",
+      "HIResp.r7_iff_emits"
+     ]
+    },
+    "F_h": "F-248、F-249：服务器并行处理流水线请求，响应次序与请求次序不同，前端把响应交给错误的客户端。见证中两个请求的最终响应以相反次序返回",
+    "B": "请求一跳 Hna 含两条请求，HopSI 与 Exclusive 成立，两条都被读到（r7_swapped）",
+    "V_h": "响应按 RFC 9112 §9.2 归给请求后，与它实际回答的请求不一致：R7 不成立（同一定理）",
+    "form": "PR #623 评审批准。定理把请求一跳与响应序列并列陈述，没有通过联合执行语义建立因果联系（SD229）；不得升级为真实实现或完整协议执行的确认"
    },
    "causes": [
     "G3"
    ],
    "g3": {
     "kind": "SCOPE",
-    "argument": "SD 1.0 的判定是载体（请求一跳的锚点、足迹）的函数（A-CARRIER），被违反的性质不在其中，所以没有理由期望 SD 1.0 保证它；一般意义上的分离已有见证（sd10_not_pair、corruption_strict）。来源没有报告边界差异，但这不等于边界一致，所以「与该历史现象相容、SD 1.0 成立而违反发生」的执行尚未建立（gap.missing）。这是定义的范围，不是定义写错"
+    "argument": "SD 1.0 的判定是请求一跳的载体（锚点、足迹）的函数（A-CARRIER），响应与请求的对应不在其中。r7_swapped 中请求边界完整而响应归属错误。这是定义的范围，不是定义写错"
    }
   },
   {

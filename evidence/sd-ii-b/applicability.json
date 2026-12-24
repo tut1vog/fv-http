@@ -1,20 +1,23 @@
 {
- "schema": "sd-ii-b-applicability/1",
+ "schema": "sd-ii-b-applicability/2",
  "round": "SD-II-B",
  "date": "2026-12-24",
- "note": "SD220：候选规约（SDR3、SDR7）对 54 个单元的逐项适用性。一人判断，没有第二人复核。VIOLATED 是把来源的违反事实当作给定时的定义层面判断，不是复现，也不改变 SD-II-A 的登记。",
+ "note": "SD220：候选规约（HISem、HIResp）对 54 个单元的逐项适用性。一人判断，没有第二人复核；按 PR #623 评审 SDII-F09 复核过。都是定义层面的判断，不是复现，也不是形式化确认；不能与 SD-II-A 的定义层覆盖相加（PH-09、PH-23 重叠）。",
  "results": {
-  "VIOLATED": "来源的违反事实当作给定时，所列条款不成立",
-  "OPEN": "事实不足以判断（needs）",
+  "VIOLATED": "已有事实及固定参数足以推出所列条款不成立",
+  "CONDITIONAL": "缺的是语义参数：按 conditions 给定后推出违反",
+  "OPEN": "缺的是事实（needs），无法判断",
   "OUTSIDE": "不在 R3、R6、R7 的对象中",
   "HOLDS": "正常行为：规约容许"
  },
  "witnesses": {
-  "R3sem": "SDR3.views_differ",
-  "R3int": "SDR3.int_needed",
-  "R3dec": "SDR3.sem_int_not_dec",
-  "Gated": "SDR3.r3_not_gated",
-  "Right": "SDR7.r7_iff_emits"
+  "R3sem": "HISem.views_differ",
+  "R3int": "HISem.int_needed",
+  "R3dec_strict": "HISem.recheck_live_not_strict",
+  "R3dec_live": "HISem.sem_int_not_dec",
+  "Authorized": "HISem.r3_not_authorized",
+  "Gated": "HISem.r3_not_gated",
+  "Right": "HIResp.r7_iff_emits"
  },
  "units": [
   {
@@ -119,11 +122,15 @@
    "aspects": [
     "R3-F"
    ],
-   "result": "VIOLATED",
+   "result": "CONDITIONAL",
    "why": "后端的字段表含有前端没有看到的字段，不是前端声明的步骤的结果",
    "norms": [
     "NF-04",
     "NB-04"
+   ],
+   "conditions": [
+    "P-NF-F",
+    "P-STEP"
    ]
   },
   {
@@ -135,7 +142,7 @@
     "R3-T"
    ],
    "result": "VIOLATED",
-   "why": "第二条请求没有自己的检查；R3 的三个条款都可以成立",
+   "why": "白名单是来源陈述的检查，只用于第一条请求（F-048）；第二条的 Host 不在其中而到达后端（F-049）。R3 的各条款都可以成立",
    "norms": [
     "NT-09"
    ]
@@ -161,11 +168,15 @@
    "aspects": [
     "R3-T"
    ],
-   "result": "VIOLATED",
+   "result": "CONDITIONAL",
    "why": "两方对主机的理解不同；缓存键的决定依赖主机",
    "norms": [
     "NT-04",
     "NT-09"
+   ],
+   "conditions": [
+    "P-NF-T",
+    "P-STEP"
    ]
   },
   {
@@ -176,11 +187,15 @@
    "aspects": [
     "R3-T"
    ],
-   "result": "VIOLATED",
+   "result": "CONDITIONAL",
    "why": "%3F 与 ? 不等价，nf 不能把两个视图等同",
    "norms": [
     "NT-08",
     "NT-09"
+   ],
+   "conditions": [
+    "P-NF-T",
+    "P-STEP"
    ]
   },
   {
@@ -191,11 +206,15 @@
    "aspects": [
     "R3-T"
    ],
-   "result": "VIOLATED",
+   "result": "CONDITIONAL",
    "why": "去掉 @ 不是 HTTP 容许的等价，也不是代理声明的步骤；访问规则在后端的视图上不成立",
    "norms": [
     "NT-01",
     "NT-07"
+   ],
+   "conditions": [
+    "P-NF-T",
+    "P-STEP"
    ]
   },
   {
@@ -206,11 +225,15 @@
    "aspects": [
     "R3-T"
    ],
-   "result": "VIOLATED",
+   "result": "CONDITIONAL",
    "why": "缓存与后端的路径不同",
    "norms": [
     "NT-09",
     "NT-10"
+   ],
+   "conditions": [
+    "P-NF-T",
+    "P-STEP"
    ]
   },
   {
@@ -221,10 +244,14 @@
    "aspects": [
     "R3-B"
    ],
-   "result": "VIOLATED",
+   "result": "CONDITIONAL",
    "why": "两方对内容的解释不同；解释函数是外部参数（OQ-3），nf 取声明的媒体类型下的解释",
    "norms": [
     "NB-03"
+   ],
+   "conditions": [
+    "P-INTERP",
+    "P-STEP"
    ]
   },
   {
@@ -300,10 +327,15 @@
     "R3-F",
     "R3-B"
    ],
-   "result": "VIOLATED",
+   "result": "CONDITIONAL",
    "why": "前端视图中的字段在后端视图中成为内容",
    "norms": [
     "NF-04"
+   ],
+   "conditions": [
+    "P-NF-F",
+    "P-NF-B",
+    "P-STEP"
    ]
   },
   {
@@ -345,11 +377,12 @@
    "aspects": [
     "R3-T"
    ],
-   "result": "VIOLATED",
-   "why": "同一组件按 :path 决定资源，又用未校验的 :scheme 拼接的 URL",
+   "result": "OPEN",
+   "why": "来源确认 URL 由未校验的 :scheme 拼接而成，可以覆盖路径；没有说组件先按另一种读法作过安全检查，所以得不到 chk 记录",
    "norms": [
     "NF-10"
-   ]
+   ],
+   "needs": "是否存在按 :path 或另一读法作出的检查"
   },
   {
    "id": "PH-28",
@@ -374,11 +407,15 @@
    "aspects": [
     "R3-T"
    ],
-   "result": "VIOLATED",
+   "result": "CONDITIONAL",
    "why": "前端对 :path 应用规则，后端的目标是注入的路径",
    "norms": [
     "NF-09",
     "NF-10"
+   ],
+   "conditions": [
+    "P-NF-T",
+    "P-STEP"
    ]
   },
   {
@@ -389,11 +426,15 @@
    "aspects": [
     "R3-F"
    ],
-   "result": "VIOLATED",
+   "result": "CONDITIONAL",
    "why": "前端的独立字段在后端成为另一字段的一部分",
    "norms": [
     "NF-06",
     "NF-09"
+   ],
+   "conditions": [
+    "P-NF-F",
+    "P-STEP"
    ]
   },
   {
@@ -539,7 +580,7 @@
     "R7"
    ],
    "result": "VIOLATED",
-   "why": "响应次序与请求次序不同（r7_swapped）",
+   "why": "响应次序与请求次序不同（r7_swapped）。确认限于抽象执行层",
    "norms": [
     "N7-02"
    ]
@@ -662,7 +703,7 @@
     "R3-F"
    ],
    "result": "HOLDS",
-   "why": "改写须作为步骤声明，并授权它改变的字段；读这些字段的较早决定不被保证（R3dec）",
+   "why": "改写须由策略声明并授权。改写后重新检查的，R3dec_live 容许（recheck_live_not_strict），R3dec_strict 不容许",
    "norms": [
     "NF-04",
     "NF-06",
@@ -677,10 +718,15 @@
    "aspects": [
     "R3-T"
    ],
-   "result": "VIOLATED",
+   "result": "CONDITIONAL",
    "why": "缓存与应用对资源身份的理解不同；应用的路由函数是外部参数（OQ-3）",
    "norms": [
     "NT-09"
+   ],
+   "conditions": [
+    "P-INTERP",
+    "P-NF-T",
+    "P-STEP"
    ]
   },
   {
@@ -698,5 +744,22 @@
    ],
    "needs": "两方各取哪个值及后果"
   }
- ]
+ ],
+ "conditions": {
+  "P-NF-T": "请求目标的规范化实例（scheme、主机、端口、路径、查询及容许的等价）不等同两方的读法",
+  "P-NF-F": "字段表的规范化实例不等同两方的读法",
+  "P-NF-B": "头部与内容分界、内容的规范化实例不等同两方的读法",
+  "P-STEP": "组件声明的转换策略不包含这一差异（没有被授权作出它）",
+  "P-INTERP": "应用或媒体类型的解释函数及其契约已给定，且与组件的读法不同"
+ },
+ "r7_domain": {
+  "applies": "一条没有请求标识的 HTTP/1.1 连接；请求数与次序预先给定；到连接关闭或停止使用 HTTP 为止",
+  "not_expressed": [
+   "响应到达时相应请求是否已经发出",
+   "哪些请求仍在等待",
+   "连接关闭后哪些等待义务终止",
+   "协议切换（101、CONNECT）后响应关联何时停止"
+  ],
+  "next": "SD229"
+ }
 }

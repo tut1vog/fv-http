@@ -36,8 +36,12 @@ class T(unittest.TestCase):
     def test_clause(self): self.bad("PH-42: clause", lambda x: self.u(x, "PH-42").update(clause="R3sem"))
     def test_requirement(self): self.bad("PH-13: SD-II-A does not register R7", lambda x: self.u(x, "PH-13").update(requirement="R7", clause="Right"))
     def test_outside(self): self.bad("PH-13: SD-II-A registers", lambda x: self.u(x, "PH-13").update(result="OUTSIDE"))
+    def test_conditional(self): self.bad("PH-13: CONDITIONAL, and only", lambda x: self.u(x, "PH-13").pop("conditions"))
+    def test_violated_with_parameters(self): self.bad("PH-13: CONDITIONAL, and only", lambda x: self.u(x, "PH-13").update(result="VIOLATED"))
+    def test_unknown_condition(self): self.bad("no condition P-X", lambda x: self.u(x, "PH-13")["conditions"].append("P-X"))
+    def test_conditional_no_fact(self): self.bad("PH-25: CONDITIONAL needs a fact", lambda x: (self.u(x, "PH-25").update(result="CONDITIONAL", conditions=["P-NF-T"]), self.u(x, "PH-25").pop("needs")))
     def test_norm(self): self.bad("no norm NX-99", lambda x: self.u(x, "PH-13")["norms"].append("NX-99"))
-    def test_witness(self): self.bad("is not declared", lambda x: x["witnesses"].update(R3sem="SDR3.nothing"))
+    def test_witness(self): self.bad("is not declared", lambda x: x["witnesses"].update(R3sem="HISem.nothing"))
     def test_role(self): self.bad("role WISH", lambda x: x["norms"][0].update(role="WISH"), NO)
 
     def test_quote(self):

@@ -457,8 +457,8 @@
 | `theories/SDSemPolicy.v` | 独立于转发函数的端到端策略 `Preserve`、精化与组合、函数图反例、读方桥接、`CommitSemIntegrity` 与 `commit_integrity`；见 `docs/smuggling-sem-v17.md` |
 | `theories/SDSemJoint.v` | H2/H3 → H1 → H1 最终提交的策略完整性定理及两个非空实例 |
 | `theories/SDAudit.v` | 定义充分性审计：解码唯一性、最低保留字段 `Kreq`、原始与归一相等、`HopSpec` 授权改写接口、独立性反例、请求完整性与走私（边界违反）的包含关系；见 `docs/smuggling-audit-v18.md` |
-| `theories/SDR3.v` | R3 消息语义完整性的候选规约：声明的步骤、视图对应、决定的保持，与 `RequestIntegrity`、`Preserve` 的关系；见 `docs/sd-ii-b-v1.md` |
-| `theories/SDR7.v` | R7 响应归属完整性的候选规约（HTTP/1.1 连接）与等价刻画；见 `docs/sd-ii-b-v1.md` |
+| `theories/HISem.v` | R3 消息语义完整性的候选规约：固定的策略与授权、视图对应、决定的保持（严格与有效两版）、检查的门控，与 `RequestIntegrity`、`Preserve` 的关系；见 `docs/sd-ii-b-v1.md` |
+| `theories/HIResp.v` | R7 响应归属完整性的候选规约（HTTP/1.1 连接）与等价刻画；见 `docs/sd-ii-b-v1.md` |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
 | `theories/SDCore.v` | 任意有限链上的走私 `ChainSmuggling` 与 `ChainBoundary`、与 K3 和组合定理的关系、链级完整性加生命周期 `ChainIntegrityFull` 及两者互不蕴含的反例；见 `docs/smuggling-core-v1.md` |

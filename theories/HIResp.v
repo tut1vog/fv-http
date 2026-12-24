@@ -1,4 +1,4 @@
-(** * SD219 (file SDR7): R7, which request a response answers
+(** * SD219 (file HIResp): R7, which request a response answers
 
     First version of the requirement R7 of SD-II (docs/sd-ii-b-v1.md), for a
     connection without request identifiers (HTTP/1.1).  A candidate, not a
@@ -16,9 +16,17 @@
     interim ones before each final one.  [r7_iff_emits]: for a client that
     recognizes final responses, [R7] is exactly [Emits 0 n].
 
+    Domain (SDII-F10).  [n] and the order of the requests are given, as if
+    all were sent before the first response; one connection, up to where it
+    is closed or stops being HTTP.  Not expressed: that a response comes
+    after its request was sent, which requests are still waiting, what a
+    close ends, and a switch of protocol (101, CONNECT).  [Emits] allows any
+    prefix, so a missing response is not a violation here.
+
     Witnesses: [r7_interim] (a 100 before the final response is fine),
     [r7_swapped] (pipelined answers in the wrong order, on a request hop
-    with [HopSI] and [Exclusive]: PH-42), [r7_split] (an answer to a request
+    with [HopSI] and [Exclusive]: PH-42, side by side,
+    not yet one joint execution), [r7_split] (an answer to a request
     the client did not send: PH-09, PH-23), [r7_interim_as_final] (PH-40). *)
 From Stdlib Require Import List Arith Lia.
 From FvHttp Require Import SDGeneric SDTrans SDAudit.
