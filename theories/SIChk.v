@@ -19,6 +19,12 @@
     SD293 ([anc_start_live], [cover_live], [cover_bad_src], [hx_wf]);
     SD295, the candidate [R6c] ([u0_r6c], [gated_duty], [r6c_parts]).
 
+    After the review of c695943 (SDII-F55 to F59): [ThroughDuty]
+    ([duty_not_through], [hx_through]); [duty_del_chk2], [chk2_not_duty],
+    [deleg_duty_differ]; [hx_gated_duty]; violation facts [MissingCheck],
+    [NoLiveResp], [Unauthorized] ([missing_duty], [noresp_cover],
+    [unauth_del], [duty_iff], [cover_not_live]).
+
     No new axioms. *)
 From Stdlib Require Import List Arith Lia.
 From FvHttp Require Import HISem SGSem SHAuth Bytes ReqFwd TwoHop HIHttp.
@@ -238,4 +244,153 @@ Theorem hx_wf {Q : Type} u (chk : nat -> nat -> fview -> Q -> Prop) : H1Joint.H1
 Proof.
   intros X m j' j Lj Sr. cbn in Sr. subst j'. pose proof (H1Joint.back_le u (proj1 X)) as Lb.
   destruct m as [|m]; cbn in *; lia.
+Qed.
+
+(** ** SDII-F55 to F58 *)
+Section Duty2.
+  Context {V A N Q : Type}.
+  Variables (P : @policy V A N Q) (e : @exec V Q) (Need : Q -> nat -> nat -> Prop)
+    (Resp : Q -> nat -> Prop) (AllowK : Q -> nat -> V -> Prop) (Must : Q -> nat -> Prop).
+
+  (** F55: [CheckDuty] is a duty on the way: a mandatory component the
+      object passes through must have checked it.  [ThroughDuty] is a
+      required passage: the object must come through each mandatory
+      component, from a live message of it, and be checked there. *)
+  Definition ThroughDuty : Prop := forall m j q, Live P e m j -> used e m j -> Need q m j ->
+    forall k, Must q k -> exists i v, Live P e k i /\ anc P e k i m j /\ chk e k i v q.
+
+  (** F56: a component that must check always, and [CheckDuty] with every
+      responsible component mandatory, turn [AuthDel] into [AuthChk2]. *)
+  Theorem duty_del_chk2 Deleg : CheckDuty P e Need Must -> (forall q k, Resp q k -> Must q k) ->
+    AuthDel P e Need Resp AllowK Deleg -> AuthChk2 P e Need Resp AllowK Deleg.
+  Proof.
+    intros D Rm Ad m j q Lv U Nd k i H R. destruct (Ad m j q Lv U Nd k i H R) as [G|(k' & i' & L & Dl & A1 & A2 & R' & G)].
+    - left. split; [exact (D m j q Lv U Nd k i H (Rm q k R))|exact G].
+    - right. destruct (D m j q Lv U Nd k' i' A2 (Rm q k' R')) as (v' & C'). exists k', i', v'. repeat split; assumption.
+  Qed.
+
+  (** F58: violation facts.  Each is a witness that refutes its component;
+      these directions need no extra premise. *)
+  Definition MissingCheck : Prop := exists m j q k i, Live P e m j /\ used e m j /\ Need q m j /\ anc P e k i m j /\
+    Must q k /\ forall v, ~ chk e k i v q.
+  Definition NoLiveResp : Prop := exists m j q, Live P e m j /\ used e m j /\ Need q m j /\
+    forall k i, Live P e k i -> anc P e k i m j -> ~ Resp q k.
+  Definition Unauthorized (Deleg : Q -> nat -> nat -> Prop) : Prop := exists m j q k i, Live P e m j /\ used e m j /\ Need q m j /\
+    anc P e k i m j /\ Resp q k /\ ~ AllowK q k (view e m j) /\
+    forall k' i', k < k' -> Deleg q k k' -> anc P e k i k' i' -> anc P e k' i' m j -> Resp q k' -> ~ AllowK q k' (view e m j).
+
+  Theorem missing_duty : MissingCheck -> ~ CheckDuty P e Need Must.
+  Proof. intros (m & j & q & k & i & Lv & U & Nd & H & Mu & Nc). exact (duty_violation P e Need Must m j q k i Lv U Nd H Mu Nc). Qed.
+
+  Theorem noresp_cover : NoLiveResp -> ~ RespCoverL P e Need Resp.
+  Proof.
+    intros (m & j & q & Lv & U & Nd & Nr) Rc. destruct (Rc m j q Lv U Nd) as (k & i & Lk & H & R). exact (Nr k i Lk H R).
+  Qed.
+
+  Theorem unauth_del Deleg : Unauthorized Deleg -> ~ AuthDel P e Need Resp AllowK Deleg.
+  Proof.
+    intros (m & j & q & k & i & Lv & U & Nd & H & R & Na & Nd') Ad.
+    destruct (Ad m j q Lv U Nd k i H R) as [G|(k' & i' & L & Dl & A1 & A2 & R' & G)]; [exact (Na G)|exact (Nd' k' i' L Dl A1 A2 R' G)].
+  Qed.
+
+  (** The converse for the duty: when whether a component checked a
+      message is decidable, the duty holds exactly when no check is missing.
+      So [~ CheckDuty] is [~ ~ MissingCheck]; extracting the witness itself
+      needs classical logic, or a finite execution to search. *)
+  Theorem duty_iff : (forall k i q, (exists v, chk e k i v q) \/ ~ (exists v, chk e k i v q)) ->
+    (CheckDuty P e Need Must <-> ~ MissingCheck).
+  Proof.
+    intros Dc. split; [intros D M; exact (missing_duty M D)|].
+    intros Nm m j q Lv U Nd k i H Mu. destruct (Dc k i q) as [C|C]; [exact C|].
+    exfalso. apply Nm. exists m, j, q, k, i. split; [exact Lv|]. split; [exact U|]. split; [exact Nd|]. split; [exact H|]. split; [exact Mu|].
+    intros v Cv. exact (C (ex_intro _ v Cv)).
+  Qed.
+End Duty2.
+
+(** F55: the mandatory component is not on the way.  Component 1's message
+    has no source; the front end must check.  [CheckDuty] holds vacuously,
+    [ThroughDuty] does not. *)
+Definition exo1 : @exec fview unit :=
+  Exec (fun _ => 1) (fun _ _ _ => False) (fun _ _ => h_plain) (fun k j => k = 1 /\ j = 0) (fun _ _ _ _ => False).
+
+Lemma exo1_anc k i : anc Ph exo1 k i 1 0 -> k = 1 /\ i = 0.
+Proof. intros H. inversion H as [|m0 j0 j1 H0 Lm Lj Sr]; subst; [split; reflexivity|destruct Sr]. Qed.
+
+Theorem duty_not_through : CheckDuty Ph exo1 needh resp_front /\ ~ ThroughDuty Ph exo1 needh resp_front.
+Proof.
+  split.
+  - intros m j [] _ (-> & ->) _ k i H Mu. destruct (exo1_anc k i H) as (-> & _). discriminate Mu.
+  - intros T. destruct (T 1 0 tt ltac:(split; cbn; lia) (conj eq_refl eq_refl) eq_refl 0 eq_refl) as (i & v & _ & _ & []).
+Qed.
+
+(** On the joint run every object the back end acts on comes through the
+    front end ([SFAuth.anc_read]), so with mandatory checks at the front end
+    the two duties agree. *)
+Theorem hx_through {Q : Type} (g : Q -> nat -> fview -> Prop) d rn u chk Need Must : H1Joint.H1Exec u ->
+  (forall q k, Must q k -> k = 0) ->
+  CheckDuty (H1Joint.P1 g d rn) (H1Joint.hxe u chk) Need Must -> ThroughDuty (H1Joint.P1 g d rn) (H1Joint.hxe u chk) Need Must.
+Proof.
+  intros X M D m j q (Lm & Lj) U Nd k Mu. pose proof (M q k Mu) as ->. cbn in U. subst m. cbn in Lj.
+  pose proof (SFAuth.anc_read g d rn u chk j Lj) as A. pose proof (H1Joint.back_le u (proj1 X)) as Lb.
+  destruct (D 1 j q (conj (le_n 1) Lj) eq_refl Nd 0 j A Mu) as (v & C). exists j, v.
+  split; [split; [cbn; lia|cbn; lia]|]. split; [exact A|exact C].
+Qed.
+
+(** F56: always mandatory vs. only when substituting.  Both components are
+    responsible, the front end checked and its restriction holds, the back
+    end did not check.  [AuthDelChk] holds (nothing is substituted), the
+    duty with the back end mandatory does not; with the front end alone it
+    does.  [chk2_not_duty]: with only the front end responsible, [AuthChk2]
+    holds and a duty that also names the back end fails, so the converse
+    of [duty_del_chk2] does not hold. *)
+Theorem deleg_duty_differ : let e := exh h_plain h_plain in
+  AuthDelChk Ph e needh resp_all (fun _ _ v => gp tt 0 v) (fun _ k k' => k = 0 /\ k' = 1) /\
+  ~ CheckDuty Ph e needh (fun _ _ => True) /\ CheckDuty Ph e needh resp_front.
+Proof.
+  intros e. assert (G : gp tt 0 h_plain) by (unfold gp; vm_compute; discriminate).
+  split; [|split].
+  - intros m j [] _ (-> & ->) _ k i _ _. left. exact G.
+  - intros D. destruct (D 1 0 tt ltac:(split; cbn; lia) (conj eq_refl eq_refl) eq_refl 1 0 (anc_refl _ _ _ _) I) as (v & (F & _)). discriminate F.
+  - intros m j [] _ (-> & ->) _ k i H Mu. unfold resp_front in Mu. subst k.
+    destruct (anc_into1 Ph e 0 i (fun j i' (E : j = i') => E) H) as [(F & _)|(_ & ->)]; [discriminate F|].
+    exists h_plain. repeat split.
+Qed.
+
+Theorem chk2_not_duty : let e := exh h_plain h_plain in
+  AuthChk2 Ph e needh resp_front (fun _ _ v => gp tt 0 v) (fun _ _ _ => False) /\ ~ CheckDuty Ph e needh (fun _ _ => True).
+Proof.
+  intros e. assert (G : gp tt 0 h_plain) by (unfold gp; vm_compute; discriminate).
+  split; [|exact (proj1 (proj2 deleg_duty_differ))].
+  intros m j [] _ (-> & ->) _ k i H Rk. unfold resp_front in Rk. subst k.
+  destruct (anc_into1 Ph e 0 i (fun j i' (E : j = i') => E) H) as [(F & _)|(_ & ->)]; [discriminate F|].
+  left. split; [exists h_plain; repeat split|exact G].
+Qed.
+
+(** F57: on the joint run, with every purpose applying to what the back end
+    acts on and mandatory at the front end, the duty and the R6 of
+    [H1Integrity] coincide.  In general only [gated_duty] holds. *)
+Theorem hx_gated_duty {Q : Type} (g : Q -> nat -> fview -> Prop) d rn u chk :
+  (forall q, Gated (H1Joint.P1 g d rn) (H1Joint.hxe u chk) q 0) <->
+  CheckDuty (H1Joint.P1 g d rn) (H1Joint.hxe u chk) (fun _ m _ => m = 1) (fun _ k => k = 0).
+Proof.
+  split.
+  - intros G. apply gated_duty; [exact G|intros q k M; exact M|intros m j U; cbn in U; lia].
+  - intros D q i m j L H. assert (Hm : m = 1) by (destruct m as [|[|m]]; [lia|reflexivity|inversion H as [|m0 j0 j1 H0 Lm Lj Sr]; subst; cbn in Lm; lia]).
+    subst m. inversion H as [|m0 j0 j1 H0 Lm Lj Sr]; subst. cbn in Sr. subst j0.
+    exact (D 1 j q (conj (le_n 1) Lj) eq_refl eq_refl 0 i H eq_refl).
+Qed.
+
+(** F58: a responsible component is named, and the only way to the object
+    starts at a message the front end does not have. *)
+Definition exs5 : @exec fview unit :=
+  Exec (fun _ => 1) (fun _ _ i => i = 5) (fun _ _ => h_plain) (fun k j => k = 1 /\ j = 0) (fun _ _ _ _ => False).
+
+Theorem cover_not_live : RespCover Ph exs5 needh resp_front /\ ~ RespCoverL Ph exs5 needh resp_front.
+Proof.
+  split.
+  - intros m j [] _ (-> & ->) _. exists 0, 5. split; [|reflexivity].
+    apply (anc_step _ _ 0 5 0 5 0); [constructor|cbn; lia|cbn; lia|reflexivity].
+  - intros Rc. destruct (Rc 1 0 tt ltac:(split; cbn; lia) (conj eq_refl eq_refl) eq_refl) as (k & i & (_ & Li) & H & Rk).
+    unfold resp_front in Rk. subst k. inversion H as [|m0 j0 j1 H0 Lm Lj Sr]; subst. cbn in Sr. subst j0.
+    rewrite (anc_self _ _ _ _ _ H0) in Li. cbn in Li. lia.
 Qed.
