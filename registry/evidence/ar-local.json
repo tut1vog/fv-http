@@ -1,8 +1,8 @@
 {
  "schema": "ar-local-evidence/2",
  "note": "由 scripts/ar-collect.py --write 生成，不要手改。只记录运行了什么、在哪些源码上、用哪个 Rocq；登记状态由 registry/assets.json 声明，scripts/ar-check.py 核对二者一致。",
- "generated": "2026-12-21",
- "git_head": "88e553a",
+ "generated": "2026-12-24",
+ "git_head": "b78a364",
  "rocq": "The Rocq Prover, version 9.3.0",
  "dune_build": "dune build ./implementations/nginx/bridge/BridgeReqLine.vo ./implementations/nginx/bridge/ImplSecure.vo ./theories/Ambiguity.vo ./theories/ApachePair.vo ./theories/BodyDev.vo ./theories/Candidates.vo ./theories/DACompare.vo ./theories/DAExternal.vo ./theories/E2E.vo ./theories/ESAbort.vo ./theories/ESSim.vo ./theories/Exec.vo ./theories/ExpectTiming.vo ./theories/H1Ser.vo ./theories/ILCore.vo ./theories/ILSD.vo ./theories/INVCore.vo ./theories/IPLinearBridge.vo ./theories/IPPreserve.vo ./theories/InstH1.vo ./theories/Kettle.vo ./theories/Main.vo ./theories/NgxReqLine.vo ./theories/PFDual.vo ./theories/PSCompose.vo ./theories/PSIdent.vo ./theories/ProfileV1.vo ./theories/SDBridge.vo ./theories/SDCore.vo ./theories/SDSpec.vo",
  "source_sha256": {
@@ -813,7 +813,7 @@
      "theories/Viable.v",
      "flake.lock"
     ],
-    "inputs_fingerprint": "a39e3642e5a8d2630f6f2395b35d9a9c476631ae198a34b0ca096776fda50efb"
+    "inputs_fingerprint": "dc78ecb0fd9c17289f49ea5f35b64730bf3b18664936da7a01acd38e68d6936d"
    }
   },
   "FvHttp.Candidates.inference_sound": {
@@ -13043,7 +13043,7 @@
    "Stdlib.Reals.ClassicalDedekindReals.sig_not_dec",
    "Stdlib.Reals.ClassicalDedekindReals.sig_forall_dec"
   ],
-  "checked_modules_total": 1330,
+  "checked_modules_total": 1331,
   "summary": {
    "Theory": [
     "Set is predicative",
@@ -13067,6 +13067,194 @@
   "log_tail": []
  },
  "history": [
+  {
+   "generated": "2026-12-21",
+   "git_head": "88e553a",
+   "rocq": "The Rocq Prover, version 9.3.0",
+   "rocqchk_ok": true,
+   "entries": {
+    "FvHttp.Main.spec_sound": {
+     "printed_sha256": "c6a34ff7c7f8b3c3bbc193be0b7ca2c45bf3b37e4597b31626f8bb4ef880b2c8",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "17340fe1715f0cbcada61b1fd56ae9c4b6f90a7fd09c0db289fb30daae57e108"
+    },
+    "FvHttp.Ambiguity.req_unique": {
+     "printed_sha256": "e8579c50ef393969820d7520815301d79b5a8c4868880f1eed27558ff2da6f68",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "f2290e205f326e31aadae62145d2b62933e5746ccde592d9e1068337808977d9"
+    },
+    "FvHttp.H1Ser.no_smuggling_through_proxy": {
+     "printed_sha256": "9d7e5a4b95797ec3f8959cc659dadacdf7b8bc80de6b323b2e9f0a2e82d9be3a",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "80e1f97fc388b3b60c439ac345da8101e5b1469365857643131c0d20dbfa1340"
+    },
+    "FvHttp.Exec.spec": {
+     "printed_sha256": "67ce142bfc372609a842b9ae36483288ed729b3131f2c52cf4759eec7aa4f14d",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "49926b7f452ac83c4543fdb6bf07b7dba41a5ff804e31fbb7182ffb158fe6cb5"
+    },
+    "FvHttp.ProfileV1.profile_v1_baseline": {
+     "printed_sha256": "6a1739c18df0cc2a1048544f869d780ee0de300bd7f4618941ed11600641426b",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "a39e3642e5a8d2630f6f2395b35d9a9c476631ae198a34b0ca096776fda50efb"
+    },
+    "FvHttp.Candidates.inference_sound": {
+     "printed_sha256": "c628a5ad874aa2b1f2969f069bb4ea9c5993e69e81434f00899255a4743d03fd",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "56dc58a59ea6d1f92de235902c0ace8dd4b0a131f4b9f4b57d1e6e7c96c3d751"
+    },
+    "FvHttp.SDSpec.smuggling_iff": {
+     "printed_sha256": "ae3dcacd9162cf23713bc1ba1e5a42f2b158a03889c68f62cfc1b516f6c29394",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "fa86184384b12ca395c2034a0376b97336407cf67498d115648c6952abc463fb"
+    },
+    "FvHttp.SDCore.no_smuggling_iff": {
+     "printed_sha256": "ba129e100874a64d893db01d33741bfafd700f993ac7188066a3b6a9b43ce8c5",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "d6d64d13d6ec21e22933f5b30bd1e6d19211d9992033e3339d5267f3e1142fe6"
+    },
+    "FvHttp.SDBridge.bridge_cl0": {
+     "printed_sha256": "dbd2a751bce6665917f511056d34028c20956f8907ef2affd3c04e8965298ec2",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "151678ae53af3df17950f1f38bf83faf4b69a32c388bbea6c1af6d48745f8c3f"
+    },
+    "FvHttp.BodyDev.cl0_backend_smuggles": {
+     "printed_sha256": "a9a96783f91bc8efa3949efe38e962e4d6d12b93406cb639d8d77f822cba6bcb",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "93d87326b124c1757ccb9534cfe21429853ea30240f02a78a76ad01ea7c7e5cf"
+    },
+    "FvHttp.Kettle.cl0_needs_a_deviation": {
+     "printed_sha256": "097f340ce60e9f8c5d1231139f0fd3c8bfd385b4f61c6f900531e8fc4ebdec17",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "aac84b3946783b090dd94c709cb0e1086d0334f27ac6978ed1f6dd28fcbb8088"
+    },
+    "FvHttp.DAExternal.bv_iff_readings": {
+     "printed_sha256": "00e93ed9869eedf54a177b2a68f6c49b07595426a81ec43f3f88f3d7f2c5fa4f",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "0f2d4888f7ff30d63e24a76f49bc74e9166e385ea1b3d1704f6959e1c0ebaa5e"
+    },
+    "FvHttp.DACompare.resource_not_si": {
+     "printed_sha256": "6e2e34277ca54f7c15e07ff305d3844256a2625f879a859cdb1304324d452082",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "932088bededa9e7dd970692b7d585a1ec857475f04fa36f182b1fda34f136870"
+    },
+    "FvHttp.ESSim.es_sim": {
+     "printed_sha256": "98188f53e18c73e62484714ffaeee7326e93e14ffcb106d62388cc930fd8b198",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "5a2c1bbd2cff145af24c916dbd2769adcc77c288bf9de2cba82c361dfe83a134"
+    },
+    "FvHttp.ESAbort.es_x_received": {
+     "printed_sha256": "38b81d788fb54907bb9ae27b35a28de71bbff95510c6649bedb5e1521bcfc263",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "67a52ab25a2fbac8206d01f23abe08893f0f715b232741e4f62aef8b4efccac1"
+    },
+    "FvHttp.INVCore.reach_strongest": {
+     "printed_sha256": "7de3db4322ddbab214b9e4ccd42b19240554d0791741ce0d0b7bb64262919fa6",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "45aaf61761bb89a3865c94bc6b2533be02415b8cc6a6cfb189ce2b913e76a678"
+    },
+    "FvHttp.PFDual.calib_dichotomy_lem": {
+     "printed_sha256": "0b480b7ffa6011a322be9ee8ec6ac13fe1af6bf52b13692f3b57c864eb5c9f5c",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "cb95ae96c43d62e0684f78629a6e3149c1569e28ab359fdf68f0eb5e71a866d2"
+    },
+    "FvHttp.ILCore.ILw_unique": {
+     "printed_sha256": "ebc86eed7ff0b6e3b463880f7b7a982275b31497087e35b7a72dcb5f4302f332",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "983997f86ddc31c74d125cda0bfed5f24a9eba83be1808c5d11eff613e41dfe0"
+    },
+    "FvHttp.ILSD.il_sd_safe": {
+     "printed_sha256": "83864f7e616f960c7d686b669a68acb001e022d35bf4be578cc713fe4d84d0c7",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "370e73bad792f36231b1087c10ac2e278effa3fa5c6e75a4529a741eb802ff6e"
+    },
+    "FvHttp.IPPreserve.ip_exact_iff": {
+     "printed_sha256": "e602354debc81fab487fb8b98841a2aef79caf1fedc1af3c430e95f0fa32653d",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "4a5c36c9758bb093ce4707b81cd7e29b6a4dee72972ef18ac325d5cf34fb5759"
+    },
+    "FvHttp.IPLinearBridge.ri_linear": {
+     "printed_sha256": "32545c0366d255b221b665f9e194999831875d3d217200841bf91d2c99674b72",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "320fbe12d6994f8cf8e80768bad56c8d42cf37e2f0cc87179f7ab6ff9840b1c3"
+    },
+    "FvHttp.PSCompose.contract_compose": {
+     "printed_sha256": "1fada8ea8ca9982f0d73dae559a071efb82c55e585d8719dbc4ebac58cfc5469",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "b89a91d33bc1ea1e967126b520b45543f1429d569826048121bf9813c647a246"
+    },
+    "FvHttp.PSIdent.h1_ident": {
+     "printed_sha256": "696d5a2ec7a2ee82e23fd988f17850cf82e6e9c738c60ed108f649ae9f1fcc18",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "b5dcb721fe890d24bcdbe8e1777d7ff5b89fb1bc227f8ddbf86250a3eb24e018"
+    },
+    "FvHttp.ExpectTiming.expect_timing_safe": {
+     "printed_sha256": "a3599bed664a780451e24616f546d59cc9df7ab957ad844e45c28bc3b7c898a3",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "ffbef178ec01bab01b2879b381a3c07f76c3cf91ffcb5f6298e75c10819df10e"
+    },
+    "FvHttp.InstH1.h1_full": {
+     "printed_sha256": "80a833f2f844373af2dfc8d79c50019bed95516c771ab22f914dec855c9ed74e",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "8b436213be33960b320169f3972744d30b712130418d63888db9be2c983028b1"
+    },
+    "FvHttp.ApachePair.pair_ap_rfc": {
+     "printed_sha256": "59ed42173406e0c80e214260ddbcaea73bba58c05e6691d6c1207293a48ca7bb",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "b86cb12476bd000c7b6d5b1982573dcc695e8c11b3aaca6bd7ce338358d73a89"
+    },
+    "FvHttp.NgxReqLine.ngx_reqline_refines": {
+     "printed_sha256": "deee81475b7cf7ea682e67897095b8cf48b0c64dcd7a184df64de4c0bb2b6d68",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "8ba89401d76473b146e97d022f32f64b9aace39ec10a3b40adc9fefbab7c58bb"
+    },
+    "FvNgxBridge.BridgeReqLine.reqline_bridge": {
+     "printed_sha256": "b6f62614f2579c8ca7b400b8e0bad1be1457db9bca34cebbcf24a77d11956cbd",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "9de43ad7d058edd3b845bb12cb930580f3de667448087ad16577d66729d14827"
+    },
+    "FvNgxBridge.ImplSecure.impl_no_smuggle": {
+     "printed_sha256": "6dc8ab1d02b858ad6dc24cf365e6bcf71042be7ac1239936efd5b2a470dc2544",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "7d02bf81319a141fc9e0af254f2f76d65303703f04376549f135ce86283a2d20"
+    },
+    "FvHttp.E2E.h1_chain_full": {
+     "printed_sha256": "a23ac3601e58918182564a61a3d65f1ce2706ea08b44d78437ff9ae5746fc3cd",
+     "assumptions": "closed",
+     "axioms": [],
+     "inputs_fingerprint": "128a11f79b0725087075ca997e0efe15a0344c2f05fdb604051073dd112fd4fc"
+    }
+   }
+  },
   {
    "generated": "2026-12-21",
    "git_head": "b2c3e31",
