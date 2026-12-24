@@ -108,7 +108,7 @@ Proof.
   - intros a b L H. destruct a as [|a]; destruct b as [|b]; try reflexivity; [exfalso; apply (H 1); lia|lia].
   - intros a b _. apply le_n.
 Defined.
-Example same_second : LastMod twice 0 5 /\ LastMod twice 1 5 /\ h_data twice 0 <> h_data twice 1 /\ ~ LmStrong twice 0 5.
+Theorem same_second : LastMod twice 0 5 /\ LastMod twice 1 5 /\ h_data twice 0 <> h_data twice 1 /\ ~ LmStrong twice 0 5.
 Proof.
   assert (A : LastMod twice 0 5) by (exists 0; cbn; repeat split; lia). assert (C : LastMod twice 1 5) by (exists 1; cbn; repeat split; lia).
   assert (D : h_data twice 0 <> h_data twice 1) by discriminate. split; [exact A|]. split; [exact C|]. split; [exact D|]. intros S. exact (D (lm_strong_same _ _ _ _ (Nat.le_0_l 1) A C S)).
