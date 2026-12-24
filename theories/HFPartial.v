@@ -120,12 +120,20 @@ Fixpoint in_order (l : list rspec) : bool :=
 (** The one range from the first to the last position asked for. *)
 Definition covering (p : nat * nat) (ps : list (nat * nat)) : nat * nat :=
   fold_right (fun x acc => (Nat.min (fst x) (fst acc), Nat.max (snd x) (snd acc))) p ps.
-(** Each part costs [gap] octets around its data: if together they come
-    to no less than the covering range, that would have served better. *)
+(** One reading of "less efficient" (§14.2): each part costs [gap] octets
+    around its data, and together they come to more than the covering
+    range.  Time, or work at the server, is not counted.  Equal cost is
+    not less efficient; [even] is for a client that prefers the single
+    range then too, as [plan] does. *)
 Definition cost (gap : nat) (ps : list (nat * nat)) : nat := list_sum (map (fun p => S (snd p) - fst p + gap) ps).
 Definition wasteful (gap : nat) (ps : list (nat * nat)) : bool :=
   match ps with
-  | p :: ((_ :: _) as r) => let c := covering p r in S (snd c) - fst c <=? cost gap ps
+  | p :: ((_ :: _) as r) => let c := covering p r in S (snd c) - fst c <? cost gap ps
+  | _ => false
+  end.
+Definition even (gap : nat) (ps : list (nat * nat)) : bool :=
+  match ps with
+  | p :: ((_ :: _) as r) => let c := covering p r in S (snd c) - fst c =? cost gap ps
   | _ => false
   end.
 
@@ -145,7 +153,7 @@ Definition range_value (ps : list (nat * nat)) : bytes := s_bytes ++ x3d :: prin
 
 Definition plan (multi : bool) (gap : nat) (p : nat * nat) (ps : list (nat * nat)) : list (nat * nat) :=
   let l := client_ranges true (p :: ps) in
-  if multi && in_order (map closed l) && negb (wasteful gap l) && negb (is_nil_list l) && forallb validb l then l else [covering p ps].
+  if multi && in_order (map closed l) && negb (wasteful gap l || even gap l) && negb (is_nil_list l) && forallb validb l then l else [covering p ps].
 
 Definition if_range_line (h : held) : list field :=
   match h_tag h, h_date h with
@@ -230,7 +238,7 @@ Proof.
   assert (PL : plan multi gap p ps <> [] /\ forallb validb (plan multi gap p ps) = true /\ (2 <= length (plan multi gap p ps) -> multi = true) /\
     in_order (map closed (plan multi gap p ps)) = true /\ wasteful gap (plan multi gap p ps) = false).
   { unfold plan. cbv zeta. destruct (multi && _ && _ && _ && _) eqn:E.
-    - rewrite !andb_true_iff in E. destruct E as [[[[E1 E2] E3] E4] E5]. apply negb_true_iff in E3, E4.
+    - rewrite !andb_true_iff in E. destruct E as [[[[E1 E2] E3] E4] E5]. apply negb_true_iff in E3, E4. apply orb_false_iff in E3 as [E3 _].
       split; [intros X; rewrite X in E4; discriminate E4|]. auto.
     - split; [discriminate|]. split; [cbn [forallb]; rewrite covering_valid by exact V; reflexivity|]. split; [cbn; lia|]. split; reflexivity. }
   destruct PL as (P1 & P2 & P3 & P4 & P5). split; [reflexivity|]. split; [eexists; split; [exact R|apply range_value_read; assumption]|].

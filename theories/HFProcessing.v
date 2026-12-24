@@ -149,7 +149,8 @@ Definition boundary_ok (bnd : bytes) (ct : option bytes) (data : bytes) (parts :
   forallb bchar bnd && (1 <=? length bnd) && (length bnd <=? 70) &&
   forallb (fun p => negb (occurs (delimiter bnd) (part_text (part_fields ct (length data) p) (partial_body data p)))) parts.
 
-(** Whether there is one can be decided: there are finitely many. *)
+(** Whether there is one can be decided: there are finitely many.  This is
+    for the proofs only; nobody searches 70 octets this way. *)
 Fixpoint words (n : nat) : list bytes :=
   match n with 0 => [[]] | S n' => flat_map (fun w => map (fun b => b :: w) bchars) (words n') end.
 Lemma words_all w : forallb bchar w = true -> In w (words (length w)).

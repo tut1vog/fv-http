@@ -179,7 +179,8 @@
 | `theories/HFReceive.v` | HF35：服务器写出 `Writes`、客户端读取 `Sees`、直接往返 `Direct`；206 的读取 `Holds206` |
 | `theories/HFUri.v` | HF36：URI-reference 的解析 `parse_ref`、`resolve` 与重定向目标 `redirect_to` |
 | `theories/HFAgent.v` | HF37、HF38：自动重定向 `Redirects`、循环 `Intervenes`、错误说明 `Explains`/`Tells`、允许的恢复 `Recovers` |
-| `theories/HFRelay.v` | HF39：经一个代理的完整往返 `Relay`，`relay_sees`、`relay_nonempty` |
+| `theories/HFRelay.v` | HF39：经一个代理的完整往返 `Relay`，`relay_sees`、`relay_complete` |
+| `theories/HFTrip.v` | HF31、HF39：接入前置检查的完整往返 `CheckedDirect`、`CheckedRelay` 及其非空性，处理保持回答可发送 `exec_wire` |
 | `theories/HFPartial.v` | HF35、HF40：客户端的验证器与范围请求 `RangeAsk`、multipart 的唯一分法 `multi_unique`、部分响应的合并 `Combined` |
 | `scripts/check-hf.sh`、`scripts/hf-imports.py` | HF 的检查：无公理、报告中的定理数、整个导入闭包只含 RFC 层 |
 | `theories/CacheKey.v` | 缓存键与源站读法：`KeySound`（同键的两个请求转发给源站的目标与 Host 相同），nginx 默认 `proxy_cache_key` 的 `ngx_default_key_sound`、HAProxy `sha1_hosturi` 的 `hap_key_sound`；见证：nginx 默认键不含客户端 Host（`ngx_key_dev_target_uri`）、配 `proxy_set_header Host $host` 时同键异 Host（`ngx_key_host_poison`）、用 `$uri` 做键（`ngx_uri_key_poison`），HAProxy 的 absolute-form 与 origin-form 同键（`hap_key_abs_collide`）、http 与 https 同键（`hap_key_dev_scheme`） |

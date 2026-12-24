@@ -10,7 +10,7 @@
 - **HTTP 协议形式化 HF-I-C（HF21–HF30）。** 请求一侧：客户端可以发送的请求 `HFClient.ClientReq`，客户端与代理各自的自动重试规则，以及 PUT、OPTIONS、TRACE 的其余义务。在所要求的变化这一层，幂等请求的丢失尝试不论没有执行还是完整执行，再执行一次都与只执行一次相同（`HFClient.retry_as_asked`）。请求生成、读取与回答合并为一次往返 `HFTurn.Turn`，客户端可以发送的请求都有遵守全部 SHOULD 的回答（`HFTurn.turn_nonempty`，前提见报告）。见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
 
 <!-- entry results-main 1330 -->
-- **HTTP 协议形式化 HF-I-D（HF31–HF40）。** 中间代理与客户端的响应处理，HF-I 至此收尾。代理转发是关系 `HFProxy.FwdReq` 与 `HFProxy.FwdResp`；客户端经一个代理与源服务器完成往返时，看到的就是源服务器所选的最终响应（`HFRelay.relay_sees`），代理能转发的请求都能这样完成（`HFRelay.relay_nonempty`，前提见报告）。执行方法之前的检查写成关系，原来由外部给出的前提成为定理（`HFCheck.pre_from_ok`）。另有 URI-reference 的解析、自动重定向与循环、错误响应的恢复、范围请求与部分响应的合并。过程中修正旧定义的两处偏差。见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
+- **HTTP 协议形式化 HF-I-D（HF31–HF40）。** 中间代理与客户端的响应处理，HF-I 至此收尾。代理转发是关系 `HFProxy.FwdReq` 与 `HFProxy.FwdResp`；客户端经一个代理与源服务器完成往返时，看到的就是源服务器所选的最终响应（`HFRelay.relay_sees`），存在可转发的请求和适当的源服务器回答时，这次往返可以完成（`HFRelay.relay_complete`）。执行方法之前的检查写成关系，针对源服务器实际收到的请求，并接入完整往返；适当回答的存在性由应用数据的合法性推出（`HFTrip.checked_direct_nonempty`、`HFTrip.checked_relay_nonempty`，其余前提见报告）。另有 URI-reference 的解析、自动重定向与循环、错误响应的恢复、范围请求与部分响应的合并。过程中修正旧定义的两处偏差。见 [`hf-i-d-v1.md`](hf-i-d-v1.md)。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -115,7 +115,10 @@
 | `HFProxy.no_second_pass`、`HFProxy.hops_bounded` | 不把转发过的请求再发给自己；带 Max-Forwards 的 TRACE、OPTIONS 转发次数有界 | 见各定理 |
 | `HFProxy.interim_all_forwarded` | 1xx 全部转发 | 客户端用 HTTP/1.1；代理没有自己要求 100 |
 | `HFReceive.direct_sees`、`HFRelay.relay_sees` | 客户端看到源服务器所选的最终响应 | 后者见定理中对代理的条件 |
-| `HFReceive.direct_nonempty`、`HFRelay.relay_nonempty` | 两种往返都存在 | 见报告第 5 节 |
+| `HFProxy.fwd_sources`、`HFProxy.named_is_own` | 转发后的每个字段都有来源；被 Connection 点名的字段再次出现时是代理自己的 | 请求方向；响应方向见 `HFProxy.named_is_own_resp` |
+| `HFRelay.relay_complete` | 源服务器的每个适当回答都能经代理送达客户端 | 请求可转发；回答可写成 HTTP/1.1，且不是 426；见报告第 5 节 |
+| `HFTrip.checked_direct_nonempty`、`HFTrip.checked_relay_nonempty` | 接入前置检查的两种往返都存在 | `AppOk`、`AppWire`、副作用关系是全的；后者还要求代理能转发 |
+| `HFAgent.episode_shown`、`HFAgent.episode_417` | 恢复最终失败时用户看到错误说明；417 之后去掉期待重发 | SHOULD 级 |
 | `HFUri.parse_print`、`HFUri.remove_dots_idem`、`HFUri.redirect_fragment` | URI 的解析与写出互逆；去点段幂等；重定向继承片段 | 良构的 URI；以 `/` 开头的路径 |
 | `HFAgent.redirect_req_ok`、`HFAgent.visited_intervenes`、`HFAgent.limit_intervenes` | 参考用户代理遵守全部 SHOULD；两种策略都会中止循环 | 无 |
 | `HFAgent.recovers_same_ask`、`HFAgent.recovers_not_applied` | 恢复时方法、目标与正文不变；相应错误码的第一次请求没有执行 | 后者见定理 |
@@ -140,7 +143,7 @@
 | RFC 层的条件、范围、生成函数 ⇄ HF 规范关系（HF-I-A） | 已证：参考算法可靠（`HFProcessing.exec_sound`）；条件裁决双向对应（`HFConditional.prec_should_iff`）；`Conditional`、`CacheMore` 的入口一致（`HFConditional.eval_pre_sound`、`HFConditional.cache_entries_sound`） | `theories/HFConditional.v`、`theories/HFProcessing.v` | 存储的 206（HF-IV） |
 | HF 方法与状态码语义 → HF 规范关系（HF-I-B） | 已证：由方法语义构造的上下文良构（`HFExchange.method_ctx_wf`）；允许的结果都能实现（`HFExchange.processing_realized`） | `theories/HFStatus.v`、`theories/HFMethod.v`、`theories/HFExchange.v` | 缓存与代理的状态变化 |
 | HF 请求生成 → HF 规范关系（HF-I-C） | 已证：可以发送的请求都能被读懂并得到允许的回答（`HFTurn.turn_nonempty`）；幂等请求的重试与执行一次相同（`HFClient.retry_as_asked`） | `theories/HFClient.v`、`theories/HFTarget.v`、`theories/HFTurn.v` | 经代理转发的往返见下一行 |
-| HF 转发与接收 → HF 规范关系（HF-I-D） | 已证：直接往返与经一个代理的往返都把源服务器的回答送到客户端（`HFReceive.direct_sees`、`HFRelay.relay_sees`）；转发保留条件字段（`HFProxy.fwd_keeps_conditions`） | `theories/HFProxy.v`、`theories/HFReceive.v`、`theories/HFRelay.v` | 连接复用与流式传输（HF-III） |
+| HF 转发与接收 → HF 规范关系（HF-I-D） | 已证：直接往返与经一个代理的往返都把源服务器的回答送到客户端（`HFReceive.direct_sees`、`HFRelay.relay_sees`）；转发保留条件字段（`HFProxy.fwd_keeps_conditions`） | `theories/HFProxy.v`、`theories/HFReceive.v`、`theories/HFRelay.v`、`theories/HFTrip.v` | 连接复用与流式传输（HF-III） |
 
 <!-- entry guide-paths 8600 -->
 

@@ -8,8 +8,8 @@
     of any profile.
 
     [relay_sees]: the client ends up with the origin's answer.
-    [relay_nonempty]: such a round trip exists for every request the
-    proxy can forward.  One request, one proxy: connections that are
+    [relay_complete]: for a request the proxy can forward and an answer of
+    the origin that can cross it, the trip can be completed.  One request, one proxy: connections that are
     reused, pipelining, pools and streaming are HF-III's. *)
 
 From Stdlib Require Import List Bool Arith Lia.
@@ -20,21 +20,25 @@ Import ListNotations.
 Section Relay.
 Context {St : Type} (A : app St) (L : local).
 
-(** [asked]: the proxy added an expectation of 100-continue the client did
-    not send, so that a 100 is for the proxy. *)
-Inductive Relay (lv : level) (c : client) (px : proxy) (p1 p2 : Profile) (rp1 rp2 : RProfile) (s : St) (q : request)
-  (s' : St) (r : resp) (seen : list response) : Prop :=
-| R_trip q1 q2 q3 asked ls w ws2 ws3 :
+(** The messages between: [q1] as the proxy received the request, [q2] as
+    it forwarded it, [q3] as the origin received it, [ls] the origin's
+    interim responses.  A 100 stays with the proxy only if [q2] expects it
+    and [q1] did not ([proxy_asked]). *)
+Inductive RelayVia (lv : level) (c : client) (px : proxy) (p1 p2 : Profile) (rp1 rp2 : RProfile) (s : St) (q q1 q2 q3 : request)
+  (ls : list response) (s' : St) (r : resp) (seen : list response) : Prop :=
+| R_trip w ws2 ws3 :
     ClientReq lv c q -> c_direct c = false ->
     Reads p1 q q1 -> req_sim q q1 ->                               (* client to proxy *)
     FwdReq lv px q1 q2 -> ser_ok q2 = true ->
     Reads p2 q2 q3 -> req_sim q2 q3 ->                             (* proxy to origin *)
     Exchange A L lv s q3 s' r -> Writes r w -> server_ok q3 (ls ++ [w]) = true ->
     Sees rp1 q2 (ls ++ [w]) ws2 ->                                 (* origin to proxy *)
-    (asked = true -> mem s_100_continue (elems_lower s_expect (req_fields q1)) = false) ->
-    FwdAll lv px (snd (req_version q1)) asked (req_method q1) ws2 ws3 -> server_ok q1 ws3 = true ->
+    FwdAll lv px (snd (req_version q1)) (proxy_asked q1 q2) (req_method q1) ws2 ws3 -> server_ok q1 ws3 = true ->
     Sees rp2 q ws3 seen ->                                         (* proxy to client *)
-    Relay lv c px p1 p2 rp1 rp2 s q s' r seen.
+    RelayVia lv c px p1 p2 rp1 rp2 s q q1 q2 q3 ls s' r seen.
+Definition Relay (lv : level) (c : client) (px : proxy) (p1 p2 : Profile) (rp1 rp2 : RProfile) (s : St) (q : request)
+  (s' : St) (r : resp) (seen : list response) : Prop :=
+  exists q1 q2 q3 ls, RelayVia lv c px p1 p2 rp1 rp2 s q q1 q2 q3 ls s' r seen.
 
 (** What the origin server is asked is what the client asked: the method,
     and the content unless the proxy transforms. *)
@@ -42,7 +46,7 @@ Theorem relay_asks lv c px p1 p2 rp1 rp2 s q s' r seen : Relay lv c px p1 p2 rp1
   exists q3, Exchange A L lv s q3 s' r /\ req_method q3 = req_method q /\ req_target q3 = next_target px q /\
     (px_transforms px = false -> req_body q3 = req_body q).
 Proof.
-  intros [q1 q2 q3 asked ls w ws2 ws3 _ _ _ S1 F _ _ S2 X _ _ _ _ _ _ _]. exists q3. split; [exact X|].
+  intros (q1 & q2 & q3 & ls & [w ws2 ws3 _ _ _ S1 F _ _ S2 X _ _ _ _ _ _]). exists q3. split; [exact X|].
   destruct S1 as (M1 & T1 & _ & _ & B1 & _). destruct S2 as (M2 & T2 & _ & _ & B2 & _). destruct F.
   split; [congruence|]. split; [rewrite <- T2, fq_target; unfold next_target; rewrite M1, T1; reflexivity|].
   intros N. specialize (fq_body N). congruence.
@@ -92,7 +96,7 @@ Theorem relay_sees lv c px p1 p2 rp1 rp2 s q s' r seen : Relay lv c px p1 p2 rp1
     forall n, ~ In SP n -> EndToEnd px remade_resp (conn_options (rfields r)) n \/ (In n untouched /\ ~ In n (conn_options (rfields r))) ->
       map sq (field_values n (rsp_fields f)) = map sq (values n r).
 Proof.
-  intros [q1 q2 q3 asked ls w ws2 ws3 _ _ _ S1 _ _ _ S2 _ (_ & W1 & W2 & W3 & _) K V2 _ FA K3 V3].
+  intros (q1 & q2 & q3 & ls & [w ws2 ws3 _ _ _ S1 _ _ _ S2 _ (_ & W1 & W2 & W3 & _) K V2 FA K3 V3]).
   pose proof (sees_sim _ _ _ _ _ S2 K V2) as F2. destruct (sims_last _ _ _ F2) as (l2 & a & -> & (_ & A1 & _ & A2 & A3 & _) & _).
   destruct (fwd_all_final _ _ _ _ _ _ _ FA) as (l & a0 & l' & a' & E1 & -> & FR & _).
   apply app_inj_tail in E1 as [_ <-].
@@ -123,21 +127,31 @@ Proof.
   apply (sq_eq_nosp s_no_transform (lower e) (lower e') NS); [|exact E]. rewrite !sq_lower. congruence.
 Qed.
 
-(** §15.2: an HTTP/1.1 client gets every interim response the origin sent,
-    if the proxy asked for none itself; it is as many as the origin's. *)
-Theorem relay_interim lv c px p1 p2 rp1 rp2 s q s' r seen : Relay lv c px p1 p2 rp1 rp2 s q s' r seen ->
-  exists ls ws3 asked, Forall (fun i => interim (rsp_status i) = true) ls /\ Forall2 rsp_sim ws3 seen /\
-    (1 <= snd (req_version q) -> asked = false -> length ws3 = S (length ls)) /\ (snd (req_version q) = 0 -> length ws3 = 1).
+Lemma sims_status l l' : Forall2 rsp_sim l l' -> map rsp_status l' = map rsp_status l.
+Proof. induction 1 as [|a b l l' H _ IH]; [reflexivity|]. cbn [map]. rewrite IH. f_equal. symmetry. apply H. Qed.
+
+(** §15.2: an HTTP/1.1 client sees the interim responses the origin sent,
+    code by code; only if the proxy itself asked for a 100 may 100s be
+    missing.  An HTTP/1.0 client sees the final answer alone. *)
+Theorem relay_interim lv c px p1 p2 rp1 rp2 s q q1 q2 q3 ls s' r seen : RelayVia lv c px p1 p2 rp1 rp2 s q q1 q2 q3 ls s' r seen ->
+  (1 <= snd (req_version q) -> filter (passed_on (proxy_asked q1 q2)) (map rsp_status seen) = filter (passed_on (proxy_asked q1 q2)) (map rsp_status ls)) /\
+  (snd (req_version q) = 0 -> length seen = 1).
 Proof.
-  intros [q1 q2 q3 asked ls w ws2 ws3 _ _ _ S1 _ _ _ S2 _ _ K V2 _ FA K3 V3].
-  pose proof (sees_sim _ _ _ _ _ S2 K V2) as F2. exists ls, ws3, asked.
-  assert (V : req_version q1 = req_version q) by (symmetry; apply S1).
-  split; [|split; [exact (sees_sim _ _ _ _ _ S1 K3 V3)|split]].
-  - unfold server_ok in K. rewrite !andb_true_iff in K. destruct K as [[Sh _] _]. clear - Sh.
-    induction ls as [|i ls IH]; constructor; destruct ls; cbn in Sh; apply andb_true_iff in Sh; try apply Sh; apply IH, Sh.
-  - intros N ->. rewrite <- V in N. pose proof (Forall2_length (interim_all_forwarded _ _ _ _ _ _ N FA)) as E1.
-    pose proof (Forall2_length F2) as E2. rewrite length_app in E2. cbn in E2. lia.
-  - intros Z. rewrite V, Z in FA. exact (interim_none_to_10 _ _ _ _ _ _ FA).
+  intros [w ws2 ws3 _ _ _ S1 _ _ _ S2 X (_ & W1 & _) K V2 FA K3 V3].
+  pose proof (sees_sim _ _ _ _ _ S2 K V2) as F2. pose proof (sees_sim _ _ _ _ _ S1 K3 V3) as F3.
+  assert (V : req_version q1 = req_version q) by (symmetry; apply S1). split.
+  - intros N. rewrite <- V in N. rewrite (sims_status _ _ F3), (interim_codes _ _ _ _ _ _ _ N FA), (sims_status _ _ F2), map_app, filter_app.
+    cbn [map filter]. replace (passed_on _ (rsp_status w)) with false; [apply app_nil_r|]. symmetry. unfold passed_on. apply andb_false_iff. left.
+    pose proof (exchange_final _ _ _ _ _ _ _ X) as FI. unfold interim. apply andb_false_iff. left. apply andb_false_iff. right. apply Nat.ltb_ge. lia.
+  - intros Z. rewrite V, Z in FA. rewrite <- (Forall2_length F3). exact (interim_none_to_10 _ _ _ _ _ _ FA).
+Qed.
+(** So nothing is missing behind a proxy that makes no Expect of its own. *)
+Corollary relay_interim_all lv c px p1 p2 rp1 rp2 s q q1 q2 q3 ls s' r seen : RelayVia lv c px p1 p2 rp1 rp2 s q q1 q2 q3 ls s' r seen ->
+  px_blocks px s_expect = false -> px_gen px s_expect = [] -> 1 <= snd (req_version q) ->
+  filter interim (map rsp_status seen) = filter interim (map rsp_status ls).
+Proof.
+  intros R B G N. pose proof (proj1 (relay_interim _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ R) N) as H. destruct R as [w ws2 ws3 _ _ _ _ F _ _ _ _ _ _ _ _ _ _].
+  rewrite (never_asked _ _ _ _ F B G) in H. rewrite <- !(filter_ext (passed_on false) interim) by (intros n; apply andb_true_r). exact H.
 Qed.
 End Relay.
 
@@ -261,22 +275,30 @@ Proof.
   intros y. exists c'. rewrite app_nil_r in E. exact (spec_prefix_accept p (ser q) y q' [] c' E).
 Qed.
 
-(** Every request the proxy forwards makes the whole trip, all parties
-    obeying every SHOULD, if the origin has an answer to it as in
-    [direct_nonempty] that can cross the proxy. *)
-Theorem relay_nonempty {St} (A : app St) (L : local) c px p1 p2 rp1 rp2 s q :
-  ClientReq Should c q -> c_direct c = false -> PxFields px ->
+(** The way to the origin. *)
+Theorem relay_reaches c px p1 p2 q : ClientReq Should c q -> PxFields px ->
   (forall q1, req_sim q q1 -> exists q2, relay_req px q1 = Some q2) ->
-  (forall q3, req_method q3 = req_method q -> exists s' r, Exchange A L Should s q3 s' r /\ Sendable q3 r /\ status r <> 426 /\
-     forall n, In n [s_allow; s_www_auth; s_proxy_auth] -> ~ In n (conn_options (rfields r))) ->
-  exists s' r seen, Relay A L Should c px p1 p2 rp1 rp2 s q s' r seen.
+  exists q1 q2 q3, Reads p1 q q1 /\ req_sim q q1 /\ relay_req px q1 = Some q2 /\ Reads p2 q2 q3 /\ req_sim q2 q3 /\ req_method q3 = req_method q.
 Proof.
-  intros C D PF H1 H2. destruct (reads_exists p1 q (client_ok_ser _ (proj1 C))) as (q1 & R1 & S1).
-  destruct (H1 q1 S1) as (q2 & F). pose proof (relay_req_ok _ _ _ (proj1 PF) F) as FQ. pose proof (relay_req_ser _ _ _ F) as O2.
-  destruct (reads_exists p2 q2 O2) as (q3 & R2 & S2).
+  intros C PF H1. destruct (reads_exists p1 q (client_ok_ser _ (proj1 C))) as (q1 & R1 & S1). destruct (H1 q1 S1) as (q2 & F).
+  destruct (reads_exists p2 q2 (relay_req_ser _ _ _ F)) as (q3 & R2 & S2). exists q1, q2, q3. repeat (split; [assumption|]).
+  rewrite <- (proj1 S2), (fq_method _ _ _ _ (relay_req_ok _ _ _ (proj1 PF) F)). symmetry. apply S1.
+Qed.
+
+(** And back: whichever answer the origin chooses for the request that
+    reached it, if its fields are legal and it can cross the proxy
+    ([relay_resp_some]), the trip can end with it, all parties obeying
+    every SHOULD. *)
+Theorem relay_complete {St} (A : app St) (L : local) c px p1 p2 rp1 rp2 s q q1 q2 q3 s' r :
+  ClientReq Should c q -> c_direct c = false -> PxFields px ->
+  Reads p1 q q1 -> req_sim q q1 -> relay_req px q1 = Some q2 -> Reads p2 q2 q3 -> req_sim q2 q3 ->
+  Exchange A L Should s q3 s' r -> Sendable q3 r -> status r <> 426 ->
+  (forall n, In n [s_allow; s_www_auth; s_proxy_auth] -> ~ In n (conn_options (rfields r))) ->
+  exists seen, RelayVia A L Should c px p1 p2 rp1 rp2 s q q1 q2 q3 [] s' r seen.
+Proof.
+  intros C D PF R1 S1 F R2 S2 X SN N4 OP.
+  pose proof (relay_req_ok _ _ _ (proj1 PF) F) as FQ. pose proof (relay_req_ser _ _ _ F) as O2.
   assert (M31 : req_method q3 = req_method q1) by (rewrite <- (proj1 S2); exact (fq_method _ _ _ _ FQ)).
-  assert (M1 : req_method q1 = req_method q) by (symmetry; apply S1).
-  destruct (H2 q3 ltac:(congruence)) as (s' & r & X & SN & N4 & OP).
   pose proof (exchange_framed _ _ _ _ _ _ _ X) as FR. pose proof (exchange_final _ _ _ _ _ _ _ X) as FI.
   pose proof (exchange_required _ _ _ _ _ _ _ X) as RQ.
   pose proof (write_one_ok q3 r FR FI RQ SN) as OK. set (w := write (req_method q3) r) in *.
@@ -290,15 +312,14 @@ Proof.
     destruct (px_clock px) as [[y now]|]; injection RR as <-; reflexivity. }
   assert (SO : server_ok q3 ([] ++ [w]) = true) by (apply single_ok; [exact OK|exact FI]).
   assert (SO3 : server_ok q1 ([] ++ [w3]) = true) by (apply single_ok; [exact OK3|rewrite ST3; exact FI]).
-  exists s', r. destruct (server_seen rp2 q q1 _ S1 SO3) as (seen & V3 & _). exists seen.
+  destruct (server_seen rp2 q q1 _ S1 SO3) as (seen & V3 & _). exists seen.
   (* the proxy may read exactly what was written *)
   assert (V2' : Sees rp1 q2 ([] ++ [w]) [w]).
   { intros eof y. pose proof (offers_sim _ _ S2) as OS. rewrite (proj1 S2), OS. pose proof (one_ok_rser _ _ OK) as RO.
     apply exchange_ser; [|cbn; rewrite RO; reflexivity|].
     - cbn [shape_ok]. apply negb_true_iff. unfold interim. apply andb_false_iff. left. apply andb_false_iff. right. apply Nat.ltb_ge. exact (proj1 FI).
     - cbn [forallb]. replace (rsp_status w =? 101) with false; [rewrite orb_true_r; reflexivity|]. symmetry. apply Nat.eqb_neq. change (status r <> 101). lia. }
-  apply R_trip with (q1 := q1) (q2 := q2) (q3 := q3) (asked := false) (ls := []) (w := w) (ws2 := [w]) (ws3 := [w3]); try assumption.
+  apply R_trip with (w := w) (ws2 := [w]) (ws3 := [w3]); try assumption.
   - apply write_writes.
-  - discriminate.
   - apply FA_final; [|exact FRS]. unfold interim. apply andb_false_iff. left. apply andb_false_iff. right. apply Nat.ltb_ge. exact (proj1 FI).
 Qed.

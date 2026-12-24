@@ -105,15 +105,18 @@ Section Direct.
 Context {St : Type} (A : app St) (L : local).
 
 (** Client, request on the wire, server, method and conditions, answer on
-    the wire after [ls] interim ones, client. *)
-Inductive Direct (lv : level) (c : client) (p : Profile) (rp : RProfile) (s : St) (q : request) (s' : St) (r : resp)
+    the wire after [ls] interim ones, client.  [q'] is the request as the
+    server received it: what it checks and answers. *)
+Inductive DirectVia (lv : level) (c : client) (p : Profile) (rp : RProfile) (s : St) (q q' : request) (ls : list response) (s' : St) (r : resp)
   (seen : list response) : Prop :=
-| D_trip q' ls w : ClientReq lv c q -> Reads p q q' -> req_sim q q' -> Exchange A L lv s q' s' r ->
+| D_trip w : ClientReq lv c q -> Reads p q q' -> req_sim q q' -> Exchange A L lv s q' s' r ->
     Writes r w -> server_ok q' (ls ++ [w]) = true -> Sees rp q (ls ++ [w]) seen ->
-    Direct lv c p rp s q s' r seen.
+    DirectVia lv c p rp s q q' ls s' r seen.
+Definition Direct (lv : level) (c : client) (p : Profile) (rp : RProfile) (s : St) (q : request) (s' : St) (r : resp)
+  (seen : list response) : Prop := exists q' ls, DirectVia lv c p rp s q q' ls s' r seen.
 
 Theorem direct_turn lv c p rp s q s' r seen : Direct lv c p rp s q s' r seen -> Turn A L lv c p s q s' r.
-Proof. intros [q' ls w C R S X _ _ _]. exact (T_turn A L lv c p s q s' r q' C R S X). Qed.
+Proof. intros (q' & ls & [w C R S X _ _ _]). exact (T_turn A L lv c p s q s' r q' C R S X). Qed.
 
 Lemma last_app {T} (l : list T) x : last (map Some (l ++ [x])) None = Some x.
 Proof. rewrite map_app. apply last_last. Qed.
@@ -126,7 +129,7 @@ Theorem direct_sees lv c p rp s q s' r seen : Direct lv c p rp s q s' r seen ->
     Forall (fun i => interim (rsp_status i) = true) ls /\
     forall n, n <> s_content_length -> map sq (field_values n (rsp_fields f)) = map sq (values n r).
 Proof.
-  intros [q' ls w _ _ S _ (_ & W1 & W2 & W3 & _) K V].
+  intros (q' & ls & [w _ _ S _ (_ & W1 & W2 & W3 & _) K V]).
   destruct (server_seen rp q q' _ S K) as (seen' & V' & F). pose proof (sees_unique _ _ _ _ _ _ V' V) as U.
   assert (F' : Forall2 rsp_sim (ls ++ [w]) seen).
   { clear - F U. revert seen U. induction F as [|a b l l' H _ IH]; intros seen U; inversion U; subst; constructor; eauto using rsp_sim_trans. }
@@ -266,7 +269,7 @@ Proof.
     replace (interim (status r)) with false.
     2: { symmetry. unfold interim. apply andb_false_iff. left. apply andb_false_iff. right. apply Nat.ltb_ge. lia. }
     replace (status r =? 101) with false by (symmetry; apply Nat.eqb_neq; lia). cbn [negb andb orb]. rewrite !andb_false_r. reflexivity. }
-  destruct (server_seen rp q q' _ S SO) as (seen & V & _). exists s', r, seen. eapply D_trip with (ls := []); eauto.
+  destruct (server_seen rp q q' _ S SO) as (seen & V & _). exists s', r, seen, q', []. eapply D_trip; eauto.
   - intros y. exists c'. rewrite app_nil_r in E. exact (spec_prefix_accept p (ser q) y q' [] c' E).
   - apply write_writes.
 Qed.

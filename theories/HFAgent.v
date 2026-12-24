@@ -10,8 +10,8 @@
     policy to intervene in a loop.
 
     [Recovers]: the request the definition of an error code lets a client
-    send again (§15.5); [ReactOk] adds when the enclosed representation
-    should be shown, and [Explains] what it should say. *)
+    send again (§15.5); [ReactOk] adds when it should and when the enclosed
+    representation should be shown, and [Explains] what it should say. *)
 
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Response H1Ser RSer Conditional Range Cache Origin Server Proxy
@@ -304,28 +304,97 @@ Theorem proxy_auth_keeps lv k q r q' n : status r = 407 -> Recovers lv k q r q' 
   field_values n (req_fields q') = field_values n (req_fields q).
 Proof. intros S H N. destruct H; try congruence. match goal with X : Differs _ _ _ |- _ => apply X end. intros [E|[]]. congruence. Qed.
 
+(** §10.1.1 SHOULD: after a 417 to a request with 100-continue the client
+    repeats it without the expectation.  [drop_expect] is how; the other
+    recoveries are only allowed. *)
+Definition drop_expect (q : request) : request :=
+  mkRequest (req_method q) (req_target q) (req_version q) (filter (not_named s_expect) (req_fields q)) (req_body q) (req_trailers q).
+Theorem retry_417 lv k q r : status r = 417 -> expects q = true -> Recovers lv k q r (drop_expect q) /\ expects (drop_expect q) = false.
+Proof.
+  intros S E. assert (X : expects (drop_expect q) = false).
+  { unfold expects, drop_expect, elems_lower. cbn [req_fields]. rewrite not_named_gone. reflexivity. }
+  split; [|exact X]. apply Rc_417; auto. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+  intros n N. cbn [drop_expect req_fields]. unfold field_values, not_named. induction (req_fields q) as [|f l IH]; [reflexivity|]. cbn [filter].
+  destruct (bytes_eqb (lower (fst f)) s_expect) eqn:Y; cbn [negb].
+  - apply bytes_eqb_eq in Y. rewrite Y. replace (bytes_eqb s_expect n) with false; [exact IH|].
+    symmetry. apply not_true_iff_false. intros Z. apply bytes_eqb_eq in Z. apply N. left. exact Z.
+  - cbn [filter]. destruct (bytes_eqb (lower (fst f)) n); cbn [map]; rewrite IH; reflexivity.
+Qed.
+
 (** *** Shown to the user *)
-Record reaction := mkReact { ra_shown : bool; ra_next : option request }.
 
-(** §15.5, §15.6 SHOULD display any included representation.  Where the
-    code lets the client go on by itself, there is nothing to report yet;
-    except that §15.5.2 asks for it when the same challenge comes back
-    after an attempt to authenticate. *)
-Definition ReactOk (lv : level) (k : attempts) (q : request) (r : resp) (a : reaction) : Prop :=
+(** [Later]: held back while the client goes on by itself. *)
+Inductive showing := Shown | Later | NotShown.
+Record reaction := mkReact { ra_shown : showing; ra_next : option request }.
+
+(** The same challenge again after an attempt to authenticate, §15.5.2. *)
+Definition challenged_again (k : attempts) (r : resp) : Prop := status r = 401 /\ at_same k = true /\ at_auth k = true.
+
+(** §15.5, §15.6: the user agent SHOULD display any included
+    representation.  Going on by itself does not lift that; [defer] says
+    that this client's policy is to hold the representation back while it
+    does, which is a reading of its own (HF-Q17), never for a repeated
+    challenge, and never when it does not go on. *)
+Definition ReactOk (lv : level) (defer : bool) (k : attempts) (q : request) (r : resp) (a : reaction) : Prop :=
   (forall q', ra_next a = Some q' -> Recovers lv k q r q') /\
+  (lv = Should -> status r = 417 -> expects q = true -> ra_next a <> None) /\
   (lv = Should -> 400 <= status r < 600 -> rbody r <> [] ->
-     ra_next a = None \/ (status r = 401 /\ at_same k = true /\ at_auth k = true) -> ra_shown a = true).
+     ra_shown a = Shown \/ (defer = true /\ ra_next a <> None /\ ~ challenged_again k r /\ ra_shown a = Later)).
 
-Theorem react_show lv k q r : ReactOk lv k q r (mkReact true None).
-Proof. split; [discriminate|reflexivity]. Qed.
+Theorem react_nonempty lv defer k q r : exists a, ra_shown a = Shown /\ ReactOk lv defer k q r a.
+Proof.
+  destruct (Nat.eq_dec (status r) 417) as [S|S].
+  - destruct (expects q) eqn:E.
+    + exists (mkReact Shown (Some (drop_expect q))). split; [reflexivity|]. split; [|split; [discriminate|auto]].
+      intros q' X. injection X as <-. exact (proj1 (retry_417 lv k q r S E)).
+    + exists (mkReact Shown None). split; [reflexivity|]. split; [discriminate|]. split; [congruence|auto].
+  - exists (mkReact Shown None). split; [reflexivity|]. split; [discriminate|]. split; [congruence|auto].
+Qed.
+
+(** What the client does after each response, to the end: the request it
+    says it goes on with is the one it sends.  [seen]: the answers with
+    what became of them, latest first. *)
+Inductive Episode (lv : level) (defer : bool) : request -> list (resp * showing) -> Prop :=
+| Ep_first q r a k : ReactOk lv defer k q r a -> ra_next a = None -> Episode lv defer q [(r, ra_shown a)]
+| Ep_next q r a k q' seen : ReactOk lv defer k q r a -> ra_next a = Some q' -> Episode lv defer q' seen ->
+    Episode lv defer q (seen ++ [(r, ra_shown a)]).
+
+(** Whatever was held back, if it ends with an error that explains itself
+    the user sees that explanation. *)
+Theorem episode_shown defer q seen : Episode Should defer q seen ->
+  exists r sh rest, seen = (r, sh) :: rest /\ (400 <= status r < 600 -> rbody r <> [] -> sh = Shown).
+Proof.
+  induction 1 as [q r a k (_ & _ & H) N|q r a k q' seen _ _ _ (r0 & sh & rest & -> & H)].
+  - exists r, (ra_shown a), []. split; [reflexivity|]. intros S B. destruct (H eq_refl S B) as [X|(_ & X & _)]; [exact X|congruence].
+  - exists r0, sh, (rest ++ [(r, ra_shown a)]). split; [reflexivity|exact H].
+Qed.
+
+(** A client that does not defer shows every one of them. *)
+Theorem episode_all_shown q seen : Episode Should false q seen ->
+  Forall (fun x => 400 <= status (fst x) < 600 -> rbody (fst x) <> [] -> snd x = Shown) seen.
+Proof.
+  assert (R : forall k q r a, ReactOk Should false k q r a -> 400 <= status r < 600 -> rbody r <> [] -> ra_shown a = Shown).
+  { intros k q0 r a (_ & _ & H) S B. destruct (H eq_refl S B) as [X|(X & _)]; [exact X|discriminate X]. }
+  induction 1 as [q r a k H _|q r a k q' seen H _ _ IH]; [|apply Forall_app; split; [exact IH|]]; (constructor; [exact (R k q r a H)|constructor]).
+Qed.
+
+(** After a 417 to an expectation the next request is sent, asks for the
+    same, and no longer expects; so a second 417 obliges to nothing. *)
+Theorem episode_417 defer k q r a : ReactOk Should defer k q r a -> status r = 417 -> expects q = true ->
+  exists q', ra_next a = Some q' /\ expects q' = false /\ req_method q' = req_method q /\ req_target q' = req_target q /\ req_body q' = req_body q.
+Proof.
+  intros (H1 & H2 & _) S E. specialize (H2 eq_refl S E). destruct (ra_next a) as [q'|]; [|congruence]. exists q'. split; [reflexivity|].
+  specialize (H1 q' eq_refl). split; [|exact (recovers_same_ask _ _ _ _ _ H1)]. destruct H1; try congruence; assumption.
+Qed.
 
 (** So the user learns the situation and whether waiting helps, unless the
     request was HEAD or the client goes on. *)
-Theorem user_learns reads k q r b a : (forall x, reads x <> None -> rbody x <> []) -> 400 <= status r < 600 ->
-  Explains reads Should b q r -> req_method q <> s_HEAD_c -> ReactOk Should k q r a -> ra_next a = None ->
-  ra_shown a = true /\ reads r = Some (mkExp (situation_of (status r)) (negb b)).
+Theorem user_learns reads defer k q r b a : (forall x, reads x <> None -> rbody x <> []) -> 400 <= status r < 600 ->
+  Explains reads Should b q r -> req_method q <> s_HEAD_c -> ReactOk Should defer k q r a -> ra_next a = None ->
+  ra_shown a = Shown /\ reads r = Some (mkExp (situation_of (status r)) (negb b)).
 Proof.
-  intros F S E M [_ H] N. pose proof (E eq_refl S M) as R. split; [|exact R]. apply H; auto. apply F. rewrite R. discriminate.
+  intros F S E M (_ & _ & H) N. pose proof (E eq_refl S M) as R. split; [|exact R].
+  destruct (H eq_refl S ltac:(apply F; rewrite R; discriminate)) as [X|(_ & X & _)]; [exact X|congruence].
 Qed.
 
 (** *** Why sending it again is harmless *)

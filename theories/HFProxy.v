@@ -28,6 +28,7 @@ Record proxy := mkPx {
   px_max : nat;                  (* the largest Max-Forwards it supports *)
   px_blocks : bytes -> bool;     (* fields it is configured to block or transform, §5.1 *)
   px_own : bytes -> bool;        (* connection options of its own *)
+  px_gen : bytes -> list bytes;  (* the control fields it makes for its own next hop: their values *)
   px_transforms : bool;          (* it is a transforming proxy, §7.7 *)
   px_clock : option (nat * civil)   (* its year, for two-digit years, and the time of receipt *)
 }.
@@ -55,13 +56,25 @@ Definition remade_resp : list bytes := [s_connection; s_via_n; s_content_length;
 Definition EndToEnd (px : proxy) (remade opts : list bytes) (n : bytes) : Prop :=
   ~ In n opts /\ ~ In n hop_known /\ ~ In n remade /\ px_blocks px n = false.
 
+(** Where the field [n] of the forwarded message comes from.  A field the
+    received Connection names is removed; if one of that name is sent, it
+    is the proxy's own, made from its configuration and not from what it
+    received, and announced by its own Connection (§7.6.1). *)
+Definition Own (px : proxy) (fs' : list field) (n : bytes) : Prop :=
+  field_values n fs' = px_gen px n /\ In n (conn_options fs').
+Definition Kept (fs fs' : list field) (n : bytes) : Prop :=
+  field_values n fs' = field_values n fs /\ ~ In n (conn_options fs).
+
 (** §7.6.1: Connection is taken away with the fields it names, or replaced
-    by the proxy's own; a field that stays with the message is then
-    announced by the new Connection. *)
+    by the proxy's own; the fields known to be for one hop SHOULD go too. *)
 Definition HopOk (lv : level) (px : proxy) (remade : list bytes) (fs fs' : list field) : Prop :=
   (forall o, In o (conn_options fs') -> px_own px o = true) /\
-  (forall n, In n (conn_options fs) -> ~ In n remade -> field_values n fs' = [] \/ In n (conn_options fs')) /\
-  (lv = Should -> forall n, In n hop_known -> field_values n fs' = [] \/ In n (conn_options fs')).
+  (forall n, In n (conn_options fs) -> ~ In n remade -> field_values n fs' = [] \/ Own px fs' n) /\
+  (forall n, In n hop_known -> field_values n fs' = [] \/ Own px fs' n \/ (lv <> Should /\ Kept fs fs' n)).
+
+(** What concerns this proxy (§11.7) it may consume, relay, or make. *)
+Definition HopAuth (px : proxy) (fs fs' : list field) (n : bytes) : Prop :=
+  field_values n fs' = [] \/ field_values n fs' = px_gen px n \/ Kept fs fs' n.
 
 (** ** Via (§7.6.3) *)
 
@@ -128,7 +141,12 @@ Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
   fq_host : forall a, target_authority (req_target q) = Some a -> field_values s_host (req_fields q') = [a];
   fq_host_kept : target_authority (req_target q) = None -> ~ In s_host (conn_options (req_fields q)) ->
     field_values s_host (req_fields q') = field_values s_host (req_fields q);
+  fq_host_gone : target_authority (req_target q) = None -> In s_host (conn_options (req_fields q)) ->
+    field_values s_host (req_fields q') = [];   (* no valid request; it is not sent *)
   fq_hop : HopOk lv px remade_req (req_fields q) (req_fields q');
+  fq_proxy_auth : HopAuth px (req_fields q) (req_fields q') s_proxy_authorization;
+  fq_length : field_values s_content_length (req_fields q') = [] \/
+    field_values s_content_length (req_fields q') = [dec (length (req_body q'))];
   fq_fields : forall n, EndToEnd px remade_req (conn_options (req_fields q)) n ->
     field_values n (req_fields q') = field_values n (req_fields q);
   (* §11.6.2: whatever it is configured to block *)
@@ -141,9 +159,46 @@ Record FwdReq (lv : level) (px : proxy) (q q' : request) : Prop := mkFwdReq {
 
 Theorem fwd_req_obeys a b px q q' : obeys a b -> FwdReq a px q q' -> FwdReq b px q q'.
 Proof.
-  intros O []. destruct (obeys_facts a b O) as (_ & _ & F). constructor; auto. unfold HopOk in *. tauto.
+  intros O []. destruct (obeys_facts a b O) as (_ & F2 & _). constructor; auto; try (destruct (obeys_facts a b O) as (_ & _ & F); auto; fail).
+  match goal with X : HopOk _ _ _ _ _ |- _ => destruct X as (H1 & H2 & H3) end. split; [exact H1|]. split; [exact H2|]. intros n I. destruct (H3 n I) as [X|[X|[X Y]]]; auto.
 Qed.
 
+(** *** Where each field comes from (HF-F22)
+
+    A field of the forwarded request is the client's, and then Connection
+    did not name it; or the proxy's own, made from its configuration; or
+    one the protocol has it compute; or one it is configured to change. *)
+Inductive Source (px : proxy) (q q' : request) (n : bytes) : Prop :=
+| Sc_received : Kept (req_fields q) (req_fields q') n -> Source px q q' n
+| Sc_own : field_values n (req_fields q') = px_gen px n -> Source px q q' n
+| Sc_computed : In n [s_connection; s_host; s_via_n; s_max_forwards; s_content_length] -> Source px q q' n
+| Sc_configured : px_blocks px n = true -> Source px q q' n.
+
+Lemma in_dec_b (n : bytes) l : In n l \/ ~ In n l.
+Proof. destruct (mem n l) eqn:E; [left; apply mem_In; exact E|right; intros I; apply mem_In in I; congruence]. Qed.
+
+Theorem fwd_sources lv px q q' n : FwdReq lv px q q' -> field_values n (req_fields q') <> [] -> Source px q q' n.
+Proof.
+  intros F N. destruct (px_blocks px n) eqn:B; [apply Sc_configured; exact B|].
+  destruct (in_dec_b n remade_req) as [R|R].
+  - cbn in R. destruct R as [<-|[<-|[<-|[<-|[<-|[<-|[]]]]]]]; try (apply Sc_computed; cbn; tauto).
+    destruct (fq_proxy_auth _ _ _ _ F) as [E|[E|E]]; [destruct (N E)|apply Sc_own; exact E|apply Sc_received; exact E].
+  - destruct (fq_hop _ _ _ _ F) as (_ & H2 & H3). destruct (in_dec_b n (conn_options (req_fields q))) as [O|O].
+    + destruct (H2 n O R) as [E|[E _]]; [congruence|apply Sc_own; exact E].
+    + destruct (in_dec_b n hop_known) as [K|K].
+      * destruct (H3 n K) as [E|[[E _]|[_ E]]]; [congruence|apply Sc_own; exact E|apply Sc_received; exact E].
+      * apply Sc_received. split; [|exact O]. apply (fq_fields _ _ _ _ F). repeat split; assumption.
+Qed.
+
+(** What Connection named does not get through: a field of that name is
+    the proxy's own and is announced as such.  It does not depend on the
+    value received. *)
+Theorem named_is_own lv px q q' n : FwdReq lv px q q' -> In n (conn_options (req_fields q)) -> ~ In n remade_req ->
+  field_values n (req_fields q') = [] \/ (Own px (req_fields q') n /\ px_own px n = true).
+Proof.
+  intros F O R. destruct (fq_hop _ _ _ _ F) as (H1 & H2 & _). destruct (H2 n O R) as [E|E]; [left; exact E|].
+  right. split; [exact E|]. apply H1, E.
+Qed.
 (** *** What follows for any proxy *)
 
 (** What it has forwarded once carries its name, so it does not send the
@@ -236,11 +291,14 @@ Record FwdResp (lv : level) (px : proxy) (m : bytes) (r r' : response) : Prop :=
     field_values n (rsp_fields r') = field_values n (rsp_fields r);
   fr_untouched : forall n, In n untouched -> ~ In n (conn_options (rsp_fields r)) ->
     field_values n (rsp_fields r') = field_values n (rsp_fields r);
+  fr_proxy_auth : forall n, In n [s_proxy_auth; s_proxy_auth_info] -> HopAuth px (rsp_fields r) (rsp_fields r') n;
   fr_via : ViaOk (rsp_version r) px (rsp_fields r) (rsp_fields r');
   (* §6.6.1: with a clock, a Date is added where there is none; an invalid one may be replaced *)
   fr_date : ~ In s_date (conn_options (rsp_fields r)) ->
     match px_clock px with Some (y, _) => date_field y s_date (rsp_fields r) <> None | None => True end ->
     field_values s_date (rsp_fields r') = field_values s_date (rsp_fields r);
+  fr_date_made : field_values s_date (rsp_fields r') = [] \/ Kept (rsp_fields r) (rsp_fields r') s_date \/
+    exists y now, px_clock px = Some (y, now) /\ field_values s_date (rsp_fields r') = [imf_render now];
   fr_dated : px_clock px <> None -> field_values s_date (rsp_fields r') <> [];
   (* §7.7 *)
   fr_body : rsp_body r' = rsp_body r \/ (px_transforms px = true /\ no_transform (rsp_fields r) = false);
@@ -249,6 +307,33 @@ Record FwdResp (lv : level) (px : proxy) (m : bytes) (r r' : response) : Prop :=
     field_values s_content_length (rsp_fields r') = field_values s_content_length (rsp_fields r);
   fr_framed : Framed m (to_resp r')
 }.
+
+(** §10.1.1: the request expects 100-continue. *)
+Definition expects (q : request) : bool := mem s_100_continue (elems_lower s_expect (req_fields q)).
+(** The proxy asked for a 100 itself: it sent the expectation, and the
+    client did not. *)
+Definition proxy_asked (q q' : request) : bool := expects q' && negb (expects q).
+
+(** It is then of the proxy's making: a field it is configured to change,
+    or one of its own in place of an Expect that Connection named. *)
+Theorem asked_own lv px q q' : FwdReq lv px q q' -> proxy_asked q q' = true ->
+  px_blocks px s_expect = true \/ (In s_expect (conn_options (req_fields q)) /\ field_values s_expect (req_fields q') = px_gen px s_expect).
+Proof.
+  intros F A. unfold proxy_asked in A. apply andb_true_iff in A as [A1 A2]. apply negb_true_iff in A2.
+  assert (N : field_values s_expect (req_fields q') <> []) by (intros E; unfold expects, elems_lower in A1; rewrite E in A1; discriminate A1).
+  destruct (px_blocks px s_expect) eqn:B; [left; reflexivity|right]. destruct (in_dec_b s_expect (conn_options (req_fields q))) as [I|I].
+  - assert (J : ~ In s_expect remade_req) by (intros J; cbn in J; repeat (destruct J as [J|J]; [discriminate J|]); exact J).
+    destruct (named_is_own _ _ _ _ _ F I J) as [X|[[X _] _]]; [congruence|auto].
+  - exfalso. assert (E : field_values s_expect (req_fields q') = field_values s_expect (req_fields q)).
+    { apply (fq_fields _ _ _ _ F). split; [exact I|]. split; [|split; [|exact B]]; intros J; cbn in J; repeat (destruct J as [J|J]; [discriminate J|]); exact J. }
+    unfold expects, elems_lower in A1, A2. rewrite E in A1. congruence.
+Qed.
+(** A proxy that neither changes Expect nor makes one never asks. *)
+Corollary never_asked lv px q q' : FwdReq lv px q q' -> px_blocks px s_expect = false -> px_gen px s_expect = [] -> proxy_asked q q' = false.
+Proof.
+  intros F B G. destruct (proxy_asked q q') eqn:A; [exfalso|reflexivity]. destruct (asked_own _ _ _ _ F A) as [X|[_ X]]; [congruence|].
+  rewrite G in X. unfold proxy_asked, expects, elems_lower in A. rewrite X in A. discriminate A.
+Qed.
 
 (** §15.2: every interim response is forwarded, but none to an HTTP/1.0
     client, and not a 100 the proxy asked for itself ([asked]). *)
@@ -261,11 +346,19 @@ Inductive FwdAll (lv : level) (px : proxy) (minor : nat) (asked : bool) (m : byt
 
 Theorem fwd_resp_obeys a b px m r r' : obeys a b -> FwdResp a px m r r' -> FwdResp b px m r r'.
 Proof.
-  intros O []. destruct (obeys_facts a b O) as (_ & _ & F). constructor; auto. unfold HopOk in *. tauto.
+  intros O []. destruct (obeys_facts a b O) as (_ & F2 & _). constructor; auto; try (destruct (obeys_facts a b O) as (_ & _ & F); auto; fail).
+  match goal with X : HopOk _ _ _ _ _ |- _ => destruct X as (H1 & H2 & H3) end. split; [exact H1|]. split; [exact H2|]. intros n I. destruct (H3 n I) as [X|[X|[X Y]]]; auto.
 Qed.
 Theorem fwd_all_obeys a b px minor k m rs rs' : obeys a b -> FwdAll a px minor k m rs rs' -> FwdAll b px minor k m rs rs'.
 Proof.
   intros O. induction 1; [apply FA_final|apply FA_interim|apply FA_dropped]; eauto using fwd_resp_obeys.
+Qed.
+
+Theorem named_is_own_resp lv px m r r' n : FwdResp lv px m r r' -> In n (conn_options (rsp_fields r)) -> ~ In n remade_resp ->
+  field_values n (rsp_fields r') = [] \/ (Own px (rsp_fields r') n /\ px_own px n = true).
+Proof.
+  intros F O R. destruct (fr_hop _ _ _ _ _ F) as (H1 & H2 & _). destruct (H2 n O R) as [E|E]; [left; exact E|].
+  right. split; [exact E|]. apply H1, E.
 Qed.
 
 (** The one final response is the last, on both sides, and nothing is
@@ -289,6 +382,17 @@ Qed.
 Theorem interim_all_forwarded lv px minor m rs rs' : 1 <= minor -> FwdAll lv px minor false m rs rs' ->
   Forall2 (FwdResp lv px m) rs rs'.
 Proof. intros V. induction 1 as [| |r rs rs' I [E|[E _]]]; [auto|auto|lia|discriminate E]. Qed.
+(** With their codes; if the proxy asked for a 100, all but the 100s. *)
+Definition passed_on (asked : bool) (n : nat) : bool := interim n && negb (asked && (n =? 100)).
+Theorem interim_codes lv px k m minor rs rs' : 1 <= minor -> FwdAll lv px minor k m rs rs' ->
+  filter (passed_on k) (map rsp_status rs') = filter (passed_on k) (map rsp_status rs).
+Proof.
+  intros V. induction 1 as [r r' I F|r r' rs rs' I _ F _ IH|r rs rs' I [E|[E1 E2]] _ IH].
+  - cbn [map filter]. unfold passed_on. rewrite I. destruct (fr_status _ _ _ _ _ F) as [->|(_ & _ & ->)]; [rewrite I|]; reflexivity.
+  - cbn [map filter]. rewrite IH. destruct (fr_status _ _ _ _ _ F) as [->|(_ & E & _)]; [reflexivity|]. rewrite E in I. discriminate I.
+  - lia.
+  - cbn [map filter]. rewrite IH. unfold passed_on at 2. rewrite E1, E2. reflexivity.
+Qed.
 Theorem interim_none_to_10 lv px k m rs rs' : FwdAll lv px 0 k m rs rs' -> length rs' = 1.
 Proof. induction 1; [reflexivity|lia|assumption]. Qed.
 
@@ -478,13 +582,24 @@ Proof.
          repeat (destruct I as [I|I]; [discriminate I|]). exact I. }
     unfold host_rewrite. rewrite T1, E, (proj1 (MO s_host ltac:(discriminate))).
     destruct (is_nil _); apply app_nil_r.
+  - intros _ I. exfalso. rewrite field_values_app, (proj2 (MO s_host ltac:(discriminate))), app_nil_r, (GONE s_host) in SO;
+      [discriminate SO|apply hop_spec; right; exact I|discriminate|discriminate].
   - split; [|split].
     + unfold conn_options at 1. rewrite field_values_app, NC, (proj2 (MO s_connection ltac:(discriminate))). intros o [].
     + intros n I R. left. rewrite field_values_app, (proj2 (MO n ltac:(intros ->; apply R; cbn; tauto))), app_nil_r. apply GONE; [apply hop_spec; right; exact I|intros ->; apply R; cbn; tauto|intros ->; apply R; cbn; tauto].
-    + intros _ n I. left. unfold hop_known in I. cbn in I.
+    + intros n I. left. unfold hop_known in I. cbn in I.
       rewrite field_values_app, (proj2 (MO n ltac:(intros ->; repeat (destruct I as [I|I]; [discriminate I|]); exact I))), app_nil_r.
       apply GONE; [apply hop_spec; left; cbn; tauto|intros ->|intros ->];
         repeat (destruct I as [I|I]; [discriminate I|]); exact I.
+  - unfold HopAuth, Kept. rewrite field_values_app, (proj2 (MO s_proxy_authorization ltac:(discriminate))), app_nil_r.
+    destruct (hop (conn_options (req_fields q)) s_proxy_authorization) eqn:HH; [left; apply GONE; [exact HH|discriminate|discriminate]|].
+    right; right. split; [|intros I; apply not_true_iff_false in HH; apply HH, hop_spec; right; exact I].
+    rewrite fwd_values, OP, HH. change (bytes_eqb s_via_n s_proxy_authorization) with false.
+    change (bytes_eqb s_content_length s_proxy_authorization) with false.
+    rewrite (FV s_proxy_authorization) by discriminate. destruct (is_nil _); apply app_nil_r.
+  - rewrite field_values_app, (proj2 (MO s_content_length ltac:(discriminate))), app_nil_r, fwd_values, OP.
+    rewrite (proj2 (hop_spec _ s_content_length)) by (left; cbn; tauto). change (bytes_eqb s_via_n s_content_length) with false.
+    change (bytes_eqb s_content_length s_content_length) with true. destruct (is_nil _); [left|right]; reflexivity.
   - intros n EE. pose proof (hop_false _ _ _ _ EE) as HF. destruct EE as (_ & _ & R & _). cbn in R.
     rewrite field_values_app, (proj2 (MO n ltac:(intros ->; tauto))), app_nil_r, fwd_values, OP, HF by (cbn; tauto).
     rewrite (eqb_neq s_via_n n), (eqb_neq s_content_length n), (FV n) by (intros X; apply R; subst; tauto).
@@ -540,6 +655,11 @@ Proof.
   apply bytes_eqb_eq in F. rewrite F, E. exact IH.
 Qed.
 
+Lemma not_named_gone n fs : field_values n (filter (not_named n) fs) = [].
+Proof.
+  unfold field_values, not_named. induction fs as [|f l IH]; [reflexivity|]. cbn [filter].
+  destruct (bytes_eqb (lower (fst f)) n) eqn:X; cbn [negb]; [exact IH|]. cbn [filter]. rewrite X. exact IH.
+Qed.
 Lemma add_date_other n y now fs : n <> s_date -> field_values n (add_date y now fs) = field_values n fs.
 Proof.
   intros N. unfold add_date. destruct (date_field y s_date fs); [reflexivity|].
@@ -604,7 +724,7 @@ Proof.
   - split; [|split].
     + unfold conn_options at 1. rewrite NC. intros o [].
     + intros n I R. left. apply GONE; [apply hop_spec; right; exact I|intros ->; apply R; cbn; tauto..].
-    + intros _ n I. left. unfold hop_known in I. cbn in I.
+    + intros n I. left. unfold hop_known in I. cbn in I.
       apply GONE; [apply hop_spec; left; cbn; tauto|intros ->; repeat (destruct I as [I|I]; [discriminate I|]); exact I..].
   - intros n EE. pose proof (hop_false _ _ _ _ EE ltac:(cbn; tauto) ltac:(cbn; tauto)) as HF. destruct EE as (_ & _ & R & _). cbn in R.
     rewrite FO by (intros ->; tauto). apply KEEP; [exact HF|intros ->; tauto..].
@@ -613,6 +733,12 @@ Proof.
     { split; [|repeat (destruct I as [<-|I]; [repeat split; discriminate|]); destruct I]. apply HN; [exact NI|].
       repeat (destruct I as [<-|I]; [intros J; cbn in J; repeat (destruct J as [J|J]; [discriminate J|]); exact J|]). destruct I. }
     rewrite FO by exact D. exact (KEEP n A E F).
+  - intros n I. unfold HopAuth, Kept.
+    assert (n <> s_date /\ n <> s_via_n /\ n <> s_content_length) as (D & E & F)
+      by (cbn in I; repeat (destruct I as [<-|I]; [repeat split; discriminate|]); destruct I).
+    destruct (hop (conn_options (rsp_fields r)) n) eqn:HH; [left; exact (GONE n HH E F D)|].
+    right; right. split; [rewrite FO by exact D; exact (KEEP n HH E F)|].
+    intros J. apply not_true_iff_false in HH. apply HH, hop_spec. right. exact J.
   - eexists. split; [apply VE_same|]. exists (via_value (rsp_version r) (px_name px)). split; [|left; reflexivity].
     rewrite FO, rfwd_values by discriminate. change (bytes_eqb s_via_n s_via_n) with true. change (bytes_eqb s_content_length s_via_n) with false.
     rewrite app_nil_r, list_elems_app, (via_elem _ _ NK). f_equal.
@@ -625,6 +751,15 @@ Proof.
     pose proof (KEEP s_date HD ltac:(discriminate) ltac:(discriminate)) as K. rewrite FD.
     destruct (px_clock px) as [[y now]|]; [|exact K]. unfold add_date. rewrite (date_field_same y _ _ K).
     destruct (date_field y s_date (rsp_fields r)); [exact K|congruence].
+  - rewrite FD. assert (RK : field_values s_date (rfwd_fields (px_name px) m r) = [] \/ Kept (rsp_fields r) (rfwd_fields (px_name px) m r) s_date).
+    { destruct (hop (conn_options (rsp_fields r)) s_date) eqn:HH.
+      - left. rewrite rfwd_values, HH. reflexivity.
+      - right. split; [exact (KEEP s_date HH ltac:(discriminate) ltac:(discriminate))|].
+        intros J. apply not_true_iff_false in HH. apply HH, hop_spec. right. exact J. }
+    unfold Kept in *. rewrite FD. destruct (px_clock px) as [[y now]|]; [|tauto]. unfold add_date.
+    destruct (date_field y s_date _); [tauto|]. right; right. exists y, now. split; [reflexivity|].
+    rewrite Cache.field_values_app, field_values_date1. rewrite <- (List.app_nil_l [imf_render now]). f_equal.
+    apply not_named_gone.
   - intros D. rewrite FD. destruct (px_clock px) as [[y now]|]; [|congruence]. apply add_date_present.
   - left. exact B.
   - intros BO. rewrite FO, rfwd_values, BO by discriminate. rewrite (proj2 (hop_spec _ s_content_length)) by (left; cbn; tauto).
@@ -666,7 +801,7 @@ Qed.
     or for itself when it is already in Via, it does not forward. *)
 Definition s_x_hop : bytes := [x78; x2d; x68; x6f; x70].
 Definition s_x_end : bytes := [x78; x2d; x65; x6e; x64].
-Definition ex_px (self : bool) : proxy := mkPx [x70] (fun _ => false) (fun _ => self) 255 (fun _ => false) (fun _ => false) false None.
+Definition ex_px (self : bool) : proxy := mkPx [x70] (fun _ => false) (fun _ => self) 255 (fun _ => false) (fun _ => false) (fun _ => []) false None.
 Definition ex_target_abs : bytes := [x68; x74; x74; x70; x3a; x2f; x2f; x68; x2f; x61].
 Definition ex_fwd (mf : bytes) (via : list field) : request :=
   mkRequest s_TRACE_c ex_target_abs (1, 1)
