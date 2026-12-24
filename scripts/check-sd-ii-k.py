@@ -7,7 +7,8 @@ Checked: the units are the 54 of the frozen benchmark, in order; their SD 1.0 st
 definition level are those of evidence/sd-ii/coverage.json; their sources and Kettle
 sources are recomputed from the frozen claims; every status comes from the declared
 levels; the summary counts are recomputed from the units; every theorem is declared and
-named in the report; every task appears in the report.
+named in the report; an entailment carries its evidence level and premises and is not
+claimed as a historical entailment; no source published before the freeze is held out; every task appears in the report.
 """
 import importlib.util, json, os, sys
 from collections import Counter
@@ -44,15 +45,22 @@ def check(root=ROOT):
         for k in ("sh1", "core"):
             if u[k] not in levels: err(f"{i}: {k} {u[k]}")
         if u.get("deficiency") is not None and u["deficiency"] not in j["deficiency_kinds"]: err(f"{i}: deficiency {u['deficiency']}")
-        if u["sh1"] == "ENTAILED" and not u["theorems"]: err(f"{i}: ENTAILED without a theorem")
+        if u["sh1"] == "ENTAILED":
+            if not u["theorems"]: err(f"{i}: ENTAILED without a theorem")
+            if u.get("evidence_level") not in j["evidence_levels"]: err(f"{i}: ENTAILED without an evidence level")
+            if u.get("evidence_level") == "historical": err(f"{i}: historical entailment is not claimed in this round")
+            if not u.get("premises"): err(f"{i}: ENTAILED without premises")
         names += u["theorems"]
     main = [u for u in j["units"] if u["sd10_status"] not in ("OUT_OF_SCOPE", "CONTROL")]
     km = [u for u in main if u["kettle"]]
     cnt = lambda L, k: dict(Counter(x[k] for x in L))
     want = {"main": len(main), "kettle_main": len(km), "sd10_definition": cnt(main, "sd10_definition"), "sh1": cnt(main, "sh1"),
-            "core": cnt(main, "core"), "kettle_sd10_definition": cnt(km, "sd10_definition"), "kettle_sh1": cnt(km, "sh1"), "kettle_core": cnt(km, "core")}
+            "core": cnt(main, "core"),
+            "sh1_entailed_by_evidence_level": cnt([u for u in main if u["sh1"] == "ENTAILED"], "evidence_level"), "kettle_sd10_definition": cnt(km, "sd10_definition"), "kettle_sh1": cnt(km, "sh1"), "kettle_core": cnt(km, "core")}
     for k, v in want.items():
         if j["summary"].get(k) != v: err(f"summary {k}: {j['summary'].get(k)} != {v}")
+    for s in j["kettle_sources"]:
+        if s.get("material") == "held_out" and s["published"] < "2026-12-22": err(f"{s['id']}: published before the freeze, not held out")
     names += [t["theorem"] for t in j["third_class"]] + [c["theorem"] for c in j["controls"]]
     names += [j["core_candidate"]["definition"]] + j["core_candidate"]["theorems"]
     for t, s in j["tasks"].items():

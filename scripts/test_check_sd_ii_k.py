@@ -36,6 +36,8 @@ class T(unittest.TestCase):
     def test_level(self): self.bad("PH-02: sh1 MAYBE", lambda x: x["units"][1].update(sh1="MAYBE"))
     def test_entailed(self): self.bad("ENTAILED without a theorem", lambda x: x["units"][0].update(theorems=[]))
     def test_declared(self): self.bad("is not declared", lambda x: x["controls"].append({"theorem": "SKHist.nothing"}))
+    def test_evlevel(self): self.bad("PH-01: historical entailment", lambda x: x["units"][0].update(evidence_level="historical"))
+    def test_heldout(self): self.bad("K-2026-TERM: published before the freeze", lambda x: [s.update(material="held_out") for s in x["kettle_sources"] if s["id"] == "K-2026-TERM"])
     def test_task(self): self.bad("SD306: status", lambda x: x["tasks"].update(SD306="SOON"))
 
 

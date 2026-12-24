@@ -31,7 +31,7 @@
 - **HTTP 语义完整性 SD-II-J（SD296–SD305，闭合）：HTTP/1.1 联合安全候选 v0.1。** 联合候选 `SJJoint.SH1` 把 R1（`SJJoint.R1o`）、R3（`SJJoint.R3s`）、R6（`SIChk.R6c`）、R7（`H1Joint.R7j`）放在同一对事件层与视图层执行上，并要求对象绑定 `SJJoint.Bind`。四项都成立、两层形状一致而对象不一致时，被授权的对象与被归属响应的请求不同（`SJJoint.split_binding`，抽象见证）；一般执行上绑定只约束序号、来源与处理状态，不约束内容。联合运行上绑定对每次运行成立（`SJJoint.h1_bind`），两端视图就是运行中的写出与读取（`SJJoint.h1_views`），归给请求的响应是后端对同一被处理视图的回答（`SJJoint.h1_resp_view`），`SH1` 只可能因 `R3int` 或 `R6c` 失效（`SJJoint.sh1_h1`，两组件、一跳、恒等传输、按次序回答的执行域）；`u0` 满足 `SH1`（`SJJoint.sh1_u0`）。见 [`sd-ii-j-v1.md`](sd-ii-j-v1.md)。
 
 <!-- entry results-main 1290 -->
-- **HTTP 语义完整性 SD-II-K（SD306–SD315，首轮草稿）：历史安全语义对应。** 在冻结的 47 个现象上，SD 1.0 定义层面推出违反 15 个，`SJJoint.SH1` 推出 21 个（新增 PH-10、PH-24、PH-29、PH-30、PH-40、PH-42），Kettle 主论文来源的 24 个中分别为 11 个与 16 个。SH1 也把与语义失步无关的普通授权错误判为违反（`SJJoint.sh1_unchecked`、`SKHist.u2_unchecked`）；Desync 核心候选 `SKHist.DCore`（SH1 去掉 `R3int` 与 `R6c`，`SKHist.sh1_split`）保留全部 21 个，只少解释 PH-11，并排除这两个对照（`SKHist.controls_core`），提交裁决。见 [`sd-ii-k-v1.md`](sd-ii-k-v1.md)。
+- **HTTP 语义完整性 SD-II-K（SD306–SD320，首轮整改稿）：历史安全语义对应。** 在冻结的 47 个现象上，定义层面 SD 1.0 推出违反 15 个，`SJJoint.SH1` 推出 21 个（新增 PH-10、PH-24、PH-29、PH-30、PH-40、PH-42；其中 4 项有形式化见证，没有一项达到历史蕴含），Kettle 主论文来源的 24 个中分别为 11 个与 16 个。SH1 也把与语义失步无关的普通授权错误判为违反（`SJJoint.sh1_unchecked`、`SKHist.u2_unchecked`）。评审批准拆分：Desync 核心候选 `SKHist.DCore`（DCore v0.1 candidate，`SKHist.sh1_split`）保留全部 21 项直接覆盖，排除这两个对照（`SKHist.controls_core`），违反可靠性尚未独立成立；PH-11 单列为连接上下文安全。见 [`sd-ii-k-v1.md`](sd-ii-k-v1.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -64,7 +64,7 @@
 | HTTP 语义完整性 SD-II-J（SD296–SD305） | 闭合：联合候选 `SH1`（SD305 裁决为 v0.1）与对象绑定 `Bind`（表示一致与对象一致）；从被处理对象出发的保证；四项成立而对象不一致的见证；联合运行上的绑定、响应与被处理视图的对应；`u0` 上的成立性与违反 | `theories/SJJoint.v`、[`sd-ii-j-v1.md`](sd-ii-j-v1.md)、`evidence/sd-ii-j/` |
 
 <!-- entry roadmap-done 2090 -->
-| HTTP 语义完整性 SD-II-K（SD306–SD315） | 首轮草稿：Kettle 公开研究与历史单元的对应；SD 1.0 与 SH1 的逐单元覆盖；不足的分类；流水线、首请求校验、普通漏检三个联合运行对照；Desync 核心候选 `DCore` | `theories/SKHist.v`、[`sd-ii-k-v1.md`](sd-ii-k-v1.md)、`evidence/sd-ii-k/` |
+| HTTP 语义完整性 SD-II-K（SD306–SD320） | 首轮整改稿：证据分层（定义层、形式化见证、历史蕴含）与定义覆盖缺口；Kettle 公开研究与历史单元的对应；SD 1.0 与 SH1 的逐单元覆盖；不足的分类；流水线、首请求校验、普通漏检三个联合运行对照；Desync 核心候选 `DCore` | `theories/SKHist.v`、[`sd-ii-k-v1.md`](sd-ii-k-v1.md)、`evidence/sd-ii-k/` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -100,7 +100,7 @@
 - **联合候选 `SH1`（SD-II-J）**：执行域是一条连接、两个组件、后端按次序回答；被授权的改写、多跳、多来源不在其中；`R1o` 是区间来源，`SFOrigin.OriginEv` 与联合执行没有桥接；后端的每个读取都记为被处理；有实际关闭行为的完整 `SH1` 对照没有构造；一般执行上 ¬`SH1` 推出哪一项违反没有证明。
 
 <!-- entry limitations-scope 3570 -->
-- **历史对应（SD-II-K）**：判断在定义层面，以来源确认的事实为给定；一人编码，对照只有 4 个；PH-50、PH-52 不在联合执行域内；冻结之后的 Kettle 研究（2026-08 HTTP Terminator）没有纳入。
+- **历史对应（SD-II-K）**：判断在定义层面，以来源确认的事实为给定；一人编码，对照只有 4 个；PH-50、PH-52 不在联合执行域内；没有一项达到历史蕴含；`DCore` 的违反可靠性尚未独立成立；Kettle 2026-08 的文章是冻结前遗漏的补充材料，没有纳入基准。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -176,4 +176,4 @@
 8. [`sd-ii-h-v1.md`](sd-ii-h-v1.md)：SD-II-H 报告（首轮整改稿）。第 6 节是 SD285 的裁决，第 0 节是结论，第 3 节是已有见证在三种授权关系下的对照表。定理从 `theories/SHAuth.v` 的 `backed_three`、`live_deleg`、`renews_coarser` 读起。
 9. [`sd-ii-i-v1.md`](sd-ii-i-v1.md)：SD-II-I 报告（闭合稿）。第 6 节是 SD295 的裁决（R6 候选 v0.1），第 0 节是结论，第 3 节是 R6 各项违反的含义，第 4 节登记可复用引理 `SHAuth.h1_live`。定理从 `theories/SIChk.v` 的 `result_without_checks`、`u0_r6c` 读起。
 10. [`sd-ii-j-v1.md`](sd-ii-j-v1.md)：SD-II-J 报告（闭合稿）。第 6 节是 SD305 的裁决与 HS 接入，第 0 节是结论（第 6 条是 `sh1_h1` 的适用域），第 1 节是四项候选版本的选择，第 2 节是对象绑定 `Bind` 与 SD298–SD300 的审查，第 3 节是违反的含义，第 6 节是 HS 接入建议。定理从 `theories/SJJoint.v` 的 `split_binding`、`sh1_e2e`、`h1_bind` 读起。
-11. [`sd-ii-k-v1.md`](sd-ii-k-v1.md)：SD-II-K 报告（首轮草稿）。开头是长期指导原则与五个问题，第 0 节回答 SD315 的四个问题，第 3 节是 SD 1.0 与 SH1 的覆盖对照，第 4 节是三类执行的对照，第 6 节是提交裁决的事项，第 7 节是逐单元表。定理从 `theories/SKHist.v` 的 `u2_first_only`、`sh1_split` 读起。
+11. [`sd-ii-k-v1.md`](sd-ii-k-v1.md)：SD-II-K 报告（首轮整改稿）。开头是长期指导原则与五个问题，第 0 节回答 SD315 的四个问题，第 3 节是按证据等级的覆盖对照，第 5 节是 `DCore` 违反的含义，第 6 节是适用范围与设计建议，第 7 节是逐单元表，第 8 节是裁决。定理从 `theories/SKHist.v` 的 `u2_first_only`、`sh1_split` 读起。
