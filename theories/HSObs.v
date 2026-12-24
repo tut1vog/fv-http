@@ -23,11 +23,15 @@
       action than "stop reading the content".
     - HS124, HS125: the H1 observation of SD 1.0 reconstructs the reader's
       footprints from the *cumulative* commit ends: reader message [j] is
-      taken to span [[ms ends j, nth j ends 0)].  That is faithful exactly
-      when each commit starts where the previous one ended
-      ([ofoot], [Contiguous], [opi_kpi_of_contiguous]).  In the guarded domain
-      this holds ([o_contiguous_strict]), so every HS result up to
-      HS-IV-C2's positive side is unaffected.  An abandoned byte breaks it.
+      taken to span [[ms ends j, nth j ends 0)].  Each commit starting where
+      the previous one ended is a *sufficient* condition for that to be
+      faithful ([ofoot], [Contiguous], [opi_kpi_of_contiguous]); the converse
+      is not proved here, only witnessed (HS-F57), and the general question
+      goes to the SC line.  In the guarded domain the condition holds
+      ([o_contiguous_strict]), so every HS result up to HS-IV-C2's positive
+      side is unaffected.  An abandoned byte breaks it.  The records
+      themselves are well formed in every domain ([o_starts_length]: one
+      start per commit end, from the step relation alone).
     - HS126: the head stage marker fires with a single byte of the request
       read ([k_head_one_byte]), which is HS-F53's point.
     - HS127: the abandoned bytes are consumed and claimed by no reader
@@ -219,9 +223,13 @@ Qed.
 (** ** HS125: when the H1 observation is faithful
 
     [HSKeep.kpi] takes reader message [j] to span [[ms ends j, nth j ends
-    0)] - it reconstructs the start from the previous end.  That is the
-    execution's own footprint exactly when each commit began where the
-    previous one ended. *)
+    0)] - it reconstructs the start from the previous end.  It agrees with
+    the execution's own footprint whenever each commit began where the
+    previous one ended.  Only that direction is proved: [Contiguous] is a
+    *sufficient* condition for the two observations to coincide.  Whether
+    it is also necessary in general is open (HS-F57, left to the SC line);
+    what is shown below is one execution where it fails and the two
+    observations differ. *)
 Definition Contiguous (o : ost) : Prop :=
   forall j, j < length (k_ends (o_k o)) -> nth j (o_starts o) 0 = ms (k_ends (o_k o)) j.
 
@@ -231,6 +239,20 @@ Proof.
   cbn [z_sent z_ends c_sent c_ends k_sent k_ends].
   f_equal. apply map_ext_in. intros j Hj. apply in_seq in Hj.
   rewrite (C j ltac:(lia)). reflexivity.
+Qed.
+
+(** HS-F60: the records are well formed in *every* domain - one start per
+    commit end.  This follows from the shape of [OStep] alone: no protocol
+    premise, no safety premise, no guard. *)
+Lemma o_starts_length strict ws R o :
+  OReach strict ws R o -> length (o_starts o) = length (k_ends (o_k o)).
+Proof.
+  intros HR. induction HR as [o0 Hi|o0 e o' HR IH Hst].
+  - destruct Hi as (Hk & Hs). unfold KInit in Hk. rewrite Hs, Hk. reflexivity.
+  - destruct Hst as [o1 m rest Ho Eh Hsk HRc|o1 e' s' Hne Hk].
+    + cbn [o_k o_starts k_ends] in *. rewrite !length_app. cbn [length]. lia.
+    + cbn [o_k o_starts]. rewrite (kstep_ends_other strict ws R (o_k o1) e' s' Hne Hk).
+      exact IH.
 Qed.
 
 (** In the guarded domain every commit does begin where the previous one
@@ -476,7 +498,15 @@ Proof. apply hs_no_iff. exact hs_keep_no_faithful. Qed.
     [KS_head] asks only that one unread byte be in the buffer, so the
     marker is reachable when a single byte of the stream has arrived.  It
     cannot entail a complete request line, let alone a complete header
-    section.  HS-O17b stays open. *)
+    section.  HS-O17b stays open.
+
+    HS-F58 fixes the scope of what *is* proved about responses and
+    arrival: [HSKeep.k_resp_arrived] says that when a response has been
+    sent, some byte has been read on the connection (any domain, no
+    premises); [HSKeep.k_head_arrival] says that the request being marked
+    has begun to arrive, but only in the guarded domain and only under its
+    own state premises.  "Every response implies that the request it
+    answers has begun to arrive" is, in the general domain, not proved. *)
 Theorem k_head_one_byte ws R :
   0 < length (xs ws) -> KReach true ws R (KS 1 1 1 0 [] true 1 [] 0 0).
 Proof.

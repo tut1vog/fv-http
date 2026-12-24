@@ -2,7 +2,7 @@
 
 HS-IV-C2 在两个相差一项执行约束的形式化执行域上得到了不同的安全结论。交叉评审（HS-F51–F56）接受了其中的数学内容，退回了两条协议层读法：`strict = true` 与 RFC 9112 §9.3 的对应（HS-F52），以及扩展执行语义下 SD 观察映射的忠实性（HS-F51）。本轮不新增执行机制，也不构造新的反例，只做一件事：把上一轮的结果逐条审一遍，把「已证明的数学」「尚待建立的协议对应」「观察映射的忠实性」三者分开登记。
 
-Rocq 文件是新增的 `theories/HSObs.v`（26 条结果）。HS 十四个文件<!-- hs-count: HSConn HSCons HSDomain HSExec HSKeep HSLife HSMain HSObs HSProto HSRecv HSRel HSResp HSSend HSSpec = 397 -->共有 397 条定理、引理与推论，无公理、无未完成证明。SD 1.0（`SDCore`、`SDGeneric`、`SDGenericH1`、`SDTrans`）一个字没有改动，`theories/HSKeep.v` 的定理陈述也没有改动（只改了注释与一个定理的名字，见第 10 节），HS-Proto v1.0 冻结清单未变。
+Rocq 文件是新增的 `theories/HSObs.v`（27 条结果）。HS 十四个文件<!-- hs-count: HSConn HSCons HSDomain HSExec HSKeep HSLife HSMain HSObs HSProto HSRecv HSRel HSResp HSSend HSSpec = 398 -->共有 398 条定理、引理与推论，无公理、无未完成证明。SD 1.0（`SDCore`、`SDGeneric`、`SDGenericH1`、`SDTrans`）一个字没有改动，`theories/HSKeep.v` 的定理陈述也没有改动（只改了注释与一个定理的名字，见第 10 节），HS-Proto v1.0 冻结清单未变。
 
 ## 0. 结论
 
@@ -10,7 +10,7 @@ Rocq 文件是新增的 `theories/HSObs.v`（26 条结果）。HS 十四个文�
 
 本轮把这句话里的两项「待审查」各推进了一步：
 
-1. **观察映射的不忠实已经被定位，并且已经形式化**（HS124、HS125、HS129）。H1 观察用累计提交终点重建读方报文的起点。在 HS-IV-C2 之前，每次提交都从上一次提交的终点开始，这个重建是忠实的；`KS_abandon` 一旦跳过字节，提交的起点就不再是上一条的终点。把起点显式记进状态之后（`HSObs.ost`、`HSObs.OStep`），同一个见证状态在**执行自身给出的足迹**下满足 `HopSI` 与 `Exclusive`（`HSObs.opi_bad_sound`），而在 H1 观察下不满足（`HSKeep.kpi_bad_violates`）。两者的差别就是 `HSObs.Contiguous` 这一条（`HSObs.opi_kpi_of_contiguous`）。所以第四个二值结论的否定侧**登记为 `MODEL_OBSERVATION_VIOLATION`**：它已证明的是模型与观察之间的对应问题，不是协议层的走私状态。
+1. **观察映射的不忠实已经被定位，并且已经形式化**（HS124、HS125、HS129）。H1 观察用累计提交终点重建读方报文的起点。在 HS-IV-C2 之前，每次提交都从上一次提交的终点开始，这个重建是忠实的；`KS_abandon` 一旦跳过字节，提交的起点就不再是上一条的终点。把起点显式记进状态之后（`HSObs.ost`、`HSObs.OStep`），同一个见证状态在**执行自身给出的足迹**下满足 `HopSI` 与 `Exclusive`（`HSObs.opi_bad_sound`），而在 H1 观察下不满足（`HSKeep.kpi_bad_violates`）。两者一致的**已证充分条件**是 `HSObs.Contiguous`（`HSObs.opi_kpi_of_contiguous`）；必要方向只有这个见证，没有一般性证明（HS-F57，交 SC 审查）。所以第四个二值结论的否定侧**登记为 `MODEL_OBSERVATION_VIOLATION`**：它已证明的是模型与观察之间的对应问题，不是协议层的走私状态。
 
 2. **正面结论不受影响**（HS125、HS128）。严格域里每次提交都从上一条的终点开始（`HSObs.o_contiguous_strict`、`HSObs.o_starts_strict`），两种观察在这个域上逐点相同，于是换成忠实观察之后安全结论照旧（`HSObs.opi_boundary_strict`、`HSObs.hs_keep_no_faithful`）。HS-I 到 HS-IV-C1 的全部结果都在「每次提交从上一条终点开始」这个条件之内，因此不受这次审计的影响。
 
@@ -82,7 +82,7 @@ RFC 9112 §9.3 对服务器的要求是：发出最终响应之后，要么读�
 | 请求整体（head + content） | RFC 9112 §2.1 | 提交所消费的那段字节 | `bytes` 的一段，由 `k_pos` 与 `k_ends` 划出 |
 | 逻辑消费 | HS-III-D 的读法 | `k_pos` | `nat` |
 | 放弃 | 无（模型自造的动作） | `k_skip` 的增量，`KS_abandon` | `nat` |
-| 答复 | RFC 9110 §10.1.1、RFC 9112 §9.3 | `k_fin`、`KS_final` | `nat` |
+| 答复 | 与 RFC 9110 §10.1.1、RFC 9112 §9.3 有关，但模型事件不是这两条的形式化（§10.1.1 的情形以完整头部等前提为条件，本模型没有） | `k_fin`、`KS_final` | `nat` |
 
 结论：模型里没有「请求正文」这个对象，所以「放弃正文」这个说法本轮起停止使用。`KS_abandon` 的准确读法是**放弃这条连接上尚未消费的字节**，它比 §9.3 所管的动作粗——既能跳过正文，也能跳过头部（见证跳过的正是头部）。报告正文、入口文档与 `theories/HSKeep.v` 的注释都已按这个读法改写。
 
@@ -95,7 +95,7 @@ Definition h1_r (ce me : list nat) : list (rmsg nat) :=
   map (fun j => RM (ms ce j) (iv (ms ce j) (nth j me 0))) (seq 0 (length me)).
 ```
 
-其中 `ms ce j = prev ce j`，即**上一条提交的终点**。也就是说，H1 观察不读执行里的「这条提交从哪里开始」，而是从累计终点把它重建出来。这个重建忠实的充要条件是：每次提交都从上一次提交的终点开始。
+其中 `ms ce j = prev ce j`，即**上一条提交的终点**。也就是说，H1 观察不读执行里的「这条提交从哪里开始」，而是从累计终点把它重建出来。这个重建忠实的**已证充分条件**是：每次提交都从上一次提交的终点开始。必要方向本轮没有证明（HS-F57）。
 
 HS-I 到 HS-IV-C1 的每一个域都满足它，而且是定理而不是假设：`HSCons.c_boundary` 给出 `c_pos s = xlen (length (c_ends s)) ws`，消费指针恰好停在已提交报文的边界上。HS-IV-C2 的严格域也满足（`HSKeep.k_boundary` 在 `k_skip = 0` 时同样给出这个式子）。
 
@@ -131,7 +131,7 @@ Definition opi (ws : list bytes) (o : ost) : hop nat :=
   Hop (h1_w (firstn (xfull ws (k_sent (o_k o))) (xc ws))) (ofoot o).
 ```
 
-**验收标准**（HS125 要的就是这一条）：
+**验收标准**（HS125 要的就是这一条）——注意它是**充分条件**，不是充要条件：
 
 ```coq
 Definition Contiguous (o : ost) : Prop :=
@@ -140,7 +140,14 @@ Definition Contiguous (o : ost) : Prop :=
 Lemma opi_kpi_of_contiguous ws o : Contiguous o -> opi ws o = kpi ws (o_k o).
 ```
 
-即：H1 观察忠实 ⟸ 每条提交从上一条的终点开始。反过来，在见证上 `Contiguous` 不成立，两种观察也确实不同（第 9 节）。
+即：H1 观察忠实 ⟸ 每条提交从上一条的终点开始。反方向（两种观察相等 ⟹ `Contiguous`）**没有证明**，本轮只给出一个见证：在它上面 `Contiguous` 不成立，两种观察也确实不同（第 9 节）。一般性的逆命题不能由一个见证推出，这个问题交 SC 线审查（HS-F57）。
+
+观察记录本身的良构性则对**所有**域成立，而且只由步骤关系的形状推出，不需要任何协议或安全前提（HS-F60）：
+
+```coq
+Lemma o_starts_length strict ws R o :
+  OReach strict ws R o -> length (o_starts o) = length (k_ends (o_k o)).
+```
 
 严格域满足这条标准，并且满足得更具体——第 j 条提交的起点就是写方前 j 条报文的总长：
 
@@ -176,9 +183,20 @@ Lemma k_head_one_byte_buf ws :
 
 一个字节到达就能让标记落下。所以这个事件只能叫**抽象头部阶段标记**，不能叫「头部已解析」。HS-O17 相应拆成三项：
 
+HS-F58 还要求把 HS-O17a 的量化范围写准：两条定理证的不是同一件事。
+
+| 命题 | 状态 |
+| --- | --- |
+| 响应之前连接上已有字节到达 | **已证**（`HSKeep.k_resp_arrived`，任意域、无额外前提） |
+| 严格域中符合定理前提的对应请求已开始到达 | **已证**（`HSKeep.k_head_arrival`，限 `KReach true` 且带 `k_skip s = 0`、`k_head s = length (k_ends s)`、`k_pos s < k_read s` 这些状态前提） |
+| 一般执行域中响应与对应请求到达的完整关系 | **待证明** |
+| 请求头部已完整解析 | **OPEN** |
+
+于是三项编号的状态是：
+
 | 编号 | 内容 | 状态 |
 | --- | --- | --- |
-| HS-O17a | 答复一条请求要求这条请求至少有一个字节已经读到 | **已证**（`HSKeep.k_resp_arrived`、`HSKeep.k_head_arrival`） |
+| HS-O17a | 答复与「被答复的请求已开始到达」的关系 | **部分已证**：上表前两行已证，第三行待证 |
 | HS-O17b | 答复一条请求要求它的请求行已解析完成、方法与请求目标已确定 | **未证**。模型里没有这些对象；标记不检查解析结果 |
 | HS-O17c | 答复一条请求要求它的完整头部已收到（RFC 9110 §10.1.1 的真正前提） | **OPEN**。需要把头部结束位置记进状态 |
 
@@ -225,7 +243,7 @@ Theorem skip_unclaimed u :
 
 ### 8.3 机器可查的部分
 
-`scripts/check-hs.sh` 对 HS 的十四个文件逐条跑 `Print Assumptions`：397 条结果全部闭合，无公理、无 `Admitted`；导入白名单与 HS-Proto v1.0 冻结清单同时核对。
+`scripts/check-hs.sh` 对 HS 的十四个文件逐条跑 `Print Assumptions`：398 条结果全部闭合，无公理、无 `Admitted`；导入白名单与 HS-Proto v1.0 冻结清单同时核对。
 
 ## 9. HS129：第四个二值结论的协议解释，重新判定
 
@@ -253,7 +271,24 @@ Theorem keep_yes_observation_artifact :
 
 因此：**`hs_keep_yes` 的数学陈述不变，它的协议解释降级为 `MODEL_OBSERVATION_VIOLATION`。**在 HS-O18 与 HS-O21 解决之前，不得用它支持「HTTP 标准本身允许走私」「分帧规则不足以保证无走私」或「协议条款必要性已证」中的任何一条。
 
-还开着的问题（HS-O21）：放宽域里是否存在在**忠实**观察下也不安全的执行。那需要一条流，其中前一条报文的尾部与后一条报文的开头合起来恰好构成协议关系允许的一条请求（这时读方的一条请求会真的横跨两条写方报文，而且它的锚点就是执行自身的锚点）。本轮没有构造，按评审要求也不需要构造。注意：这是一个关于**模型**的问题，不是关于某个实现的问题。
+### 9.1 二值结论的重新登记
+
+审计之后，各执行域与观察映射的组合应当这样登记：
+
+| 执行域 | 观察映射 | 是否保证无走私 |
+| --- | --- | --- |
+| `HSProto.ProtoExec` | `cobs` | YES |
+| `HSRel.RelExec` | `robs` | YES |
+| `HSResp.LifeExec` | `lobs` | YES |
+| `HSKeep.KeepExec true` | `kobs` | YES |
+| `HSObs.OKeepExec true` | `oobs` | YES |
+| `HSKeep.KeepExec false` | `kobs` | NO，但该观察映射在这个域上已证明存在误判 |
+| `HSObs.OKeepExec false` | `oobs` | **OPEN** |
+| 完整形式化 HTTP/1.1 | 待完善 | OPEN |
+
+`HSKeep.hs_keep_yes` 保留在仓库里，作为观察忠实性的回归测试；它不再计入「协议不安全」的证据。
+
+还开着的问题（HS-O21，优先级低于原始协议命题）：人为放宽的那个域（`OKeepExec false`）里是否存在在**忠实**观察下也不安全的执行。那需要一条流，其中前一条报文的尾部与后一条报文的开头合起来恰好构成协议关系允许的一条请求（这时读方的一条请求会真的横跨两条写方报文，而且它的锚点就是执行自身的锚点）。本轮没有构造，按评审要求也不需要构造。注意：这是一个关于**模型**的问题，不是关于某个实现的问题。
 
 ## 10. HS130：撤回、改名与义务登记
 
@@ -273,7 +308,7 @@ Theorem keep_yes_observation_artifact :
 
 | 编号 | 内容 | 状态 |
 | --- | --- | --- |
-| HS-O17a | 答复要求请求已开始到达 | 已证 |
+| HS-O17a | 答复要求请求已开始到达 | 部分已证：响应之前连接上已有字节到达（任意域）与严格域中符合前提的对应请求已开始到达都已证；一般执行域的完整关系待证（见第 6 节的四行登记） |
 | HS-O17b | 答复要求请求行已解析、方法与目标已确定 | 未证（模型无此对象） |
 | HS-O17c | 答复要求完整头部已收到 | OPEN |
 | HS-O18 | 模型约束与 RFC 9112 §9.3 的对应 | **重新打开** |
@@ -284,12 +319,20 @@ Theorem keep_yes_observation_artifact :
 
 ### 10.3 交给 SC 分支交叉评审的材料
 
-按 HS-F51 的建议，观察忠实性这部分（第 4、5、9 节与 `theories/HSObs.v` 的 `ofoot`、`Contiguous`、`opi_kpi_of_contiguous`、`o_contiguous_strict`、`keep_yes_observation_artifact`）交给 SC 分支独立核对：重点是「读方请求身份、锚点、足迹的语义来源」这一节的判断是否自洽，以及 `Contiguous` 是否就是 H1 观察忠实的充要条件（本轮只证了充分方向，必要方向以见证的形式给出，没有一般性证明——这是一条有意留着的缺口，见第 11 节）。
+按 HS-F51 的建议，观察忠实性这部分（第 4、5、9 节与 `theories/HSObs.v` 的 `ofoot`、`Contiguous`、`opi_kpi_of_contiguous`、`o_contiguous_strict`、`o_starts_length`、`keep_yes_observation_artifact`）交给 SC 分支独立核对。三个问题：
+
+1. `ofoot` 选择的提交身份、锚点与足迹是否符合 SD 1.0 的语义要求？
+2. `Contiguous` 是两种观察表示相等的充分条件，还是充要条件？（本轮只证了充分方向，必要方向只有一个见证。）
+3. 当前的证明能够支持的，是观察表示相等、安全判定相等，还是更强的行为对应？
+
+此外还有一条可以交付出去的方法论结论：**形式化证明完全正确，也可能因为观察映射不准确而得到错误的现实解释**。任何研究线扩展执行模型时，都应当重新检查既有观察映射的适用前提，而不只是重跑安全定理。
 
 ## 11. 本轮没有做的事
 
 - 没有加任何执行机制，没有新的域，没有新的反例。
-- 没有证明 `Contiguous` 是 H1 观察忠实的**必要**条件（只证了充分方向，加上一个反方向的见证）。一般性的「`opi = kpi` ⟺ `Contiguous`」没有陈述。
+- 没有证明 `Contiguous` 是 H1 观察忠实的**必要**条件（只证了充分方向，加上一个反方向的见证）。一般性的「`opi = kpi` ⟺ `Contiguous`」没有陈述，也不打算在 HS 线上做元理论研究——这个问题交 SC 线（HS-F57）。
+- 没有证明「任意响应都要求被答复的那条请求已经开始到达」在一般执行域上成立（第 6 节的第三行，HS-F58）。
+- 没有把 `OKeepExec false` 上的安全性判下来（HS-O21），而且按评审的排序，它的优先级低于原始协议命题。
 - 没有把头部结束位置记进状态，所以 HS-O17c 与 HS-O18 都没有推进到可证的形态。
 - 没有研究「哪些附加规范条件可以恢复安全保证」——在否定结果的协议解释定下来之前，这个问题的前提还不成立。
 - 没有抓取 RFC 原文：本会话的网络白名单不含 RFC 条文站点，§6.3、§9.3、§10.1.1 的引用来自项目既有的条款清单（`docs/hs-ii-b-v1.md`、`docs/hs-iv-c1-v1.md`）与模型注释，没有独立核对条文文字。
@@ -299,7 +342,7 @@ Theorem keep_yes_observation_artifact :
 
 1. **形式化 HTTP 协议是否保证无走私？** 在 HS-I 到 HS-IV-C1 的全部域、以及 HS-IV-C2 的严格域上：是，已证明，且不需要附加安全条件。在 HS-IV-C2 的放宽域上：当前 SD 观察下存在违反见证，但本轮已证明该见证在执行自身的足迹下结构完好，因此这不是一个协议层的否定答案，而是一个模型—观察对应问题。
 2. **如果不能，需要加什么条件？** 还不能回答。要先定下否定结果的解释（HS-O18、HS-O21）。本轮唯一能说的是：在严格域上不需要任何附加安全条件，而严格域与放宽域的差别是一条提交侧的执行约束，不是安全谓词。
-3. **是否已经形式化证明？** 本轮的每一条都在 `theories/HSObs.v` 里，26 条结果，无公理、无未完成证明；HS 全线 397 条同样如此。
+3. **是否已经形式化证明？** 本轮的每一条都在 `theories/HSObs.v` 里，27 条结果，无公理、无未完成证明；HS 全线 398 条同样如此。
 4. **原始命题 ∀τ∈𝓔_HTTP, ¬ChainSmuggling(π(τ)) 回答了吗？** 没有。执行域仍不含响应内容、Expect、CONNECT 与升级、关闭与写入的竞争，接收方族与消费语义的覆盖性仍未证明，π 的忠实性在扩展生命周期上本轮才第一次被独立检查，而且检查结果是：H1 实例的锚点约定在能放弃字节的域上不忠实。
 
 ## 13. 复现
@@ -318,3 +361,14 @@ Proof. exists [x47; x45; x54], [x2f]. vm_compute. reflexivity. Qed.
 ```
 
 （`[x47; x45; x54]` 是 `GET`，`[x2f]` 是 `/`，第三项是内容，第四项是剩余字节。）
+
+## 14. HS-F57–F60 的整改
+
+| 条目 | 要求 | 处理 |
+| --- | --- | --- |
+| HS-F57（P1） | 不得把 `Contiguous` 的必要性登记为已证明；统一改为已证的充分条件；一般必要方向交 SC | 做完：第 0.1、4、5 节与 `theories/HSObs.v` 的注释都改为「已证的充分条件」，必要方向写明只有见证、交 SC（第 10.3 节第 2 问） |
+| HS-F58（P1） | 收紧 HS-O17a 的闭合范围，按四行登记 | 做完：第 6 节新增四行登记（任意域的「响应之前已有字节到达」已证／严格域中符合前提的对应请求已开始到达已证／一般执行域的完整关系待证／完整头部 OPEN），第 10.2 节与 `hs-iv-c2-v1.md` 同步 |
+| HS-F59（P1） | 删除仍残留的 RFC §10.1.1 许可声明，改为「当前模型允许的响应事件」 | 做完：`docs/hs-iv-c2-v1.md` 第 0.2 节、第 9.2 节见证步骤表、第 10 节条款表与第 12.4 节都已改写；本报告第 3 节的「答复」一行同样改写 |
+| HS-F60（P1） | 建立一般性的观察记录长度不变量，仅由 `OStep` 结构推出 | 做完：`HSObs.o_starts_length`——`OReach strict ws R o -> length (o_starts o) = length (k_ends (o_k o))`，对两个模式都成立，证明不用任何协议或安全前提（第 5 节） |
+
+HS-IV-C2-R 至此闭合；下一阶段是 HS-IV-C3-A（HS131–HS140，规范生命周期与观察对应）。
