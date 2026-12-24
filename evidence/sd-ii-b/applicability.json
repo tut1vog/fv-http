@@ -1,0 +1,765 @@
+{
+ "schema": "sd-ii-b-applicability/2",
+ "round": "SD-II-B",
+ "date": "2026-12-24",
+ "note": "SD220：候选规约（HISem、HIResp）对 54 个单元的逐项适用性。一人判断，没有第二人复核；按 PR #623 评审 SDII-F09 复核过。都是定义层面的判断，不是复现，也不是形式化确认；不能与 SD-II-A 的定义层覆盖相加（PH-09、PH-23 重叠）。",
+ "results": {
+  "VIOLATED": "已有事实及固定参数足以推出所列条款不成立",
+  "CONDITIONAL": "缺的是语义参数：按 conditions 给定后推出违反",
+  "OPEN": "缺的是事实（needs），无法判断",
+  "OUTSIDE": "不在 R3、R6、R7 的对象中",
+  "HOLDS": "正常行为：规约容许"
+ },
+ "witnesses": {
+  "R3sem": "HISem.views_differ",
+  "R3int": "HISem.int_needed",
+  "R3dec_strict": "HISem.recheck_live_not_strict",
+  "R3dec_live": "HISem.sem_int_not_dec",
+  "Authorized": "HISem.r3_not_authorized",
+  "Gated": "HISem.r3_not_gated",
+  "Right": "HIResp.r7_iff_emits"
+ },
+ "units": [
+  {
+   "id": "PH-01",
+   "title": "CL.TE：前端按 Content-Length、后端按 chunked",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-02",
+   "title": "TE.CL：前端按 chunked、后端不按 chunked",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-03",
+   "title": "CL.CL：两方从 Content-Length 得出不同长度",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-04",
+   "title": "TE.TE：两方都按 chunked，块边界不同",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-05",
+   "title": "CL.0：前端按 Content-Length、后端忽略请求内容",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-06",
+   "title": "0.CL：前端认为没有请求内容、后端按 Content-Length 等待",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-07",
+   "title": "头部块结束位置不同",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-08",
+   "title": "超时后把剩余内容当作新请求（服务器侧）",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-09",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H1）",
+   "requirement": "R7",
+   "clause": "Right",
+   "aspects": [
+    "R7"
+   ],
+   "result": "VIOLATED",
+   "why": "后端对客户端没有发出的请求作出响应，其后的响应错位（r7_split）",
+   "norms": [
+    "N7-01"
+   ]
+  },
+  {
+   "id": "PH-10",
+   "title": "字段对前端不可见、对后端可见（H1）",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-F"
+   ],
+   "result": "CONDITIONAL",
+   "why": "后端的字段表含有前端没有看到的字段，不是前端声明的步骤的结果",
+   "norms": [
+    "NF-04",
+    "NB-04"
+   ],
+   "conditions": [
+    "P-NF-F",
+    "P-STEP"
+   ]
+  },
+  {
+   "id": "PH-11",
+   "title": "只对连接上的第一个请求做 Host 校验",
+   "requirement": "R6",
+   "clause": "Gated",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "VIOLATED",
+   "why": "白名单是来源陈述的检查，只用于第一条请求（F-048）；第二条的 Host 不在其中而到达后端（F-049）。R3 的各条款都可以成立",
+   "norms": [
+    "NT-09"
+   ]
+  },
+  {
+   "id": "PH-12",
+   "title": "按连接上第一个请求的 Host 路由",
+   "requirement": "R6",
+   "clause": "Gated",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "OPEN",
+   "why": "路由决定沿用第一条请求；后果与后端是否据 Host 作决定未知",
+   "norms": [],
+   "needs": "后果"
+  },
+  {
+   "id": "PH-13",
+   "title": "重复 Host 字段取首个或末个",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "CONDITIONAL",
+   "why": "两方对主机的理解不同；缓存键的决定依赖主机",
+   "norms": [
+    "NT-04",
+    "NT-09"
+   ],
+   "conditions": [
+    "P-NF-T",
+    "P-STEP"
+   ]
+  },
+  {
+   "id": "PH-14",
+   "title": "路径分隔符的识别不同（编码的问号）",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "CONDITIONAL",
+   "why": "%3F 与 ? 不等价，nf 不能把两个视图等同",
+   "norms": [
+    "NT-08",
+    "NT-09"
+   ],
+   "conditions": [
+    "P-NF-T",
+    "P-STEP"
+   ]
+  },
+  {
+   "id": "PH-15",
+   "title": "路径规范化不同导致访问控制绕过",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "CONDITIONAL",
+   "why": "去掉 @ 不是 HTTP 容许的等价，也不是代理声明的步骤；访问规则在后端的视图上不成立",
+   "norms": [
+    "NT-01",
+    "NT-07"
+   ],
+   "conditions": [
+    "P-NF-T",
+    "P-STEP"
+   ]
+  },
+  {
+   "id": "PH-16",
+   "title": "缓存键与后端路径不同导致错误响应被缓存",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "CONDITIONAL",
+   "why": "缓存与后端的路径不同",
+   "norms": [
+    "NT-09",
+    "NT-10"
+   ],
+   "conditions": [
+    "P-NF-T",
+    "P-STEP"
+   ]
+  },
+  {
+   "id": "PH-17",
+   "title": "防火墙与应用对请求内容格式的解析不同",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-B"
+   ],
+   "result": "CONDITIONAL",
+   "why": "两方对内容的解释不同；解释函数是外部参数（OQ-3），nf 取声明的媒体类型下的解释",
+   "norms": [
+    "NB-03"
+   ],
+   "conditions": [
+    "P-INTERP",
+    "P-STEP"
+   ]
+  },
+  {
+   "id": "PH-18",
+   "title": "缓存命中时不读完请求内容",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-19",
+   "title": "H2.CL：前端按 HTTP/2 帧长度、后端按 Content-Length",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-20",
+   "title": "H2.TE：前端按 HTTP/2 帧长度、后端按 chunked",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-21",
+   "title": "H2.0：前端按 HTTP/2 帧长度、后端忽略请求内容",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-22",
+   "title": "降级生成的请求声明的长度大于实际内容",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-23",
+   "title": "请求拆分：上游的一个请求在下游成为两个完整请求（H2 降级）",
+   "requirement": "R7",
+   "clause": "Right",
+   "aspects": [
+    "R7"
+   ],
+   "result": "VIOLATED",
+   "why": "同 PH-09",
+   "norms": [
+    "N7-01"
+   ]
+  },
+  {
+   "id": "PH-24",
+   "title": "降级后内容起点不同",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-F",
+    "R3-B"
+   ],
+   "result": "CONDITIONAL",
+   "why": "前端视图中的字段在后端视图中成为内容",
+   "norms": [
+    "NF-04"
+   ],
+   "conditions": [
+    "P-NF-F",
+    "P-NF-B",
+    "P-STEP"
+   ]
+  },
+  {
+   "id": "PH-25",
+   "title": "重复的 :path 伪字段",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "OPEN",
+   "why": "重复 :path 本身是畸形的；没有已确认的违反",
+   "norms": [
+    "NF-08"
+   ],
+   "needs": "两方各取哪个值及后果"
+  },
+  {
+   "id": "PH-26",
+   "title": ":authority 与 host 同时出现",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "OPEN",
+   "why": "规范给出唯一的取值（:authority）；没有已确认的违反",
+   "norms": [
+    "NT-05",
+    "NT-06"
+   ],
+   "needs": "两方各取哪个值及后果"
+  },
+  {
+   "id": "PH-27",
+   "title": ":scheme 被用于拼接 URL",
+   "requirement": "R3",
+   "clause": "R3int",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "OPEN",
+   "why": "来源确认 URL 由未校验的 :scheme 拼接而成，可以覆盖路径；没有说组件先按另一种读法作过安全检查，所以得不到 chk 记录",
+   "norms": [
+    "NF-10"
+   ],
+   "needs": "是否存在按 :path 或另一读法作出的检查"
+  },
+  {
+   "id": "PH-28",
+   "title": "降级时含冒号的字段名被拆开",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-F"
+   ],
+   "result": "OPEN",
+   "why": "含冒号的字段名是畸形的；没有已确认的违反",
+   "norms": [
+    "NF-07"
+   ],
+   "needs": "下游读出的字段表及后果"
+  },
+  {
+   "id": "PH-29",
+   "title": ":method 中的空格注入请求行",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "CONDITIONAL",
+   "why": "前端对 :path 应用规则，后端的目标是注入的路径",
+   "norms": [
+    "NF-09",
+    "NF-10"
+   ],
+   "conditions": [
+    "P-NF-T",
+    "P-STEP"
+   ]
+  },
+  {
+   "id": "PH-30",
+   "title": "以空格开头的字段名在降级后成为续行",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-F"
+   ],
+   "result": "CONDITIONAL",
+   "why": "前端的独立字段在后端成为另一字段的一部分",
+   "norms": [
+    "NF-06",
+    "NF-09"
+   ],
+   "conditions": [
+    "P-NF-F",
+    "P-STEP"
+   ]
+  },
+  {
+   "id": "PH-31",
+   "title": "降级后的请求在源站出错，错误响应被缓存",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-T",
+    "R3-F"
+   ],
+   "result": "OPEN",
+   "why": "源站返回错误的原因未知，不能确定转换后的语义是否不同",
+   "norms": [
+    "NT-09"
+   ],
+   "needs": "源站出错的原因"
+  },
+  {
+   "id": "PH-32",
+   "title": "客户端侧 desync：服务器忽略浏览器请求的 Content-Length",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-33",
+   "title": "客户端侧暂停 desync（借助延迟数据包）",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-34",
+   "title": "Node.js llhttp 的 Transfer-Encoding 解析与校验缺陷",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-35",
+   "title": "Node.js llhttp 的多行 Transfer-Encoding 处理缺陷",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-36",
+   "title": "Node.js llhttp 接受不以 CRLF 结束的行",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-37",
+   "title": "Node.js 作为代理时续行使 Transfer-Encoding 被当作 chunked 并转发非法值",
+   "requirement": "R1",
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "只涉及请求边界或单方分帧，由 R1（SD 1.0）处理",
+   "norms": []
+  },
+  {
+   "id": "PH-38",
+   "title": "服务器的 Content-Length 与应用实际读取的内容不一致",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-B"
+   ],
+   "result": "OPEN",
+   "why": "应用读到的内容与声明的消息语义是否不同没有确定",
+   "norms": [
+    "NB-01"
+   ],
+   "needs": "应用实际读到的字节"
+  },
+  {
+   "id": "PH-39",
+   "title": "前端按 HEAD 响应的 Content-Length 读取不存在的内容",
+   "requirement": "R7",
+   "clause": "Right",
+   "aspects": [
+    "R7"
+   ],
+   "result": "OPEN",
+   "why": "交给客户端的是下一个响应的片段。R7 以完整的响应为单位，片段先是响应一跳的边界违反（R1）",
+   "norms": [
+    "N7-01"
+   ],
+   "needs": "响应一跳的 R1 实例"
+  },
+  {
+   "id": "PH-40",
+   "title": "前端把 100 Continue 当作最终响应",
+   "requirement": "R7",
+   "clause": "Right",
+   "aspects": [
+    "R7"
+   ],
+   "result": "OPEN",
+   "why": "前端把 100 当作最终响应，随后的响应被当作它的内容，同样先是边界违反；若它继续按响应读取，则是 r7_interim_as_final",
+   "norms": [
+    "N7-05"
+   ],
+   "needs": "响应一跳的 R1 实例"
+  },
+  {
+   "id": "PH-41",
+   "title": "前端读取越过响应结尾并转发多余字节",
+   "requirement": "R7",
+   "clause": "Right",
+   "aspects": [
+    "R7"
+   ],
+   "result": "OPEN",
+   "why": "违反事实是推测",
+   "norms": [],
+   "needs": "执行证据"
+  },
+  {
+   "id": "PH-42",
+   "title": "流水线请求的响应次序被打乱",
+   "requirement": "R7",
+   "clause": "Right",
+   "aspects": [
+    "R7"
+   ],
+   "result": "VIOLATED",
+   "why": "响应次序与请求次序不同（r7_swapped）。确认限于抽象执行层",
+   "norms": [
+    "N7-02"
+   ]
+  },
+  {
+   "id": "PH-43",
+   "title": "网关转发应用响应时不按其分帧",
+   "requirement": "R7",
+   "clause": "Right",
+   "aspects": [
+    "R7"
+   ],
+   "result": "OPEN",
+   "why": "下游是否把剩余内容当作响应没有确认",
+   "norms": [],
+   "needs": "下游实际读取"
+  },
+  {
+   "id": "PH-44",
+   "title": "反向 desync：注入的 Content-Length 使一个响应被读作两个",
+   "requirement": "R7",
+   "clause": "Right",
+   "aspects": [
+    "R7"
+   ],
+   "result": "OPEN",
+   "why": "后果没有确认",
+   "norms": [],
+   "needs": "后果"
+  },
+  {
+   "id": "PH-45",
+   "title": "Expect 使服务器在响应中泄露内存内容",
+   "requirement": null,
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "研究范围外",
+   "norms": []
+  },
+  {
+   "id": "PH-46",
+   "title": "响应头注入",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-F"
+   ],
+   "result": "OPEN",
+   "why": "响应方向的字段表；没有确认接收方的视图",
+   "norms": [
+    "NF-04"
+   ],
+   "needs": "接收方读出的字段表"
+  },
+  {
+   "id": "PH-47",
+   "title": "负数长度使单个服务器陷入循环",
+   "requirement": null,
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "研究范围外",
+   "norms": []
+  },
+  {
+   "id": "PH-48",
+   "title": "转换后的请求使代理失去响应",
+   "requirement": null,
+   "clause": null,
+   "aspects": [],
+   "result": "OUTSIDE",
+   "why": "研究范围外",
+   "norms": []
+  },
+  {
+   "id": "PH-49",
+   "title": "对照：流水线请求与走私的表象相同",
+   "requirement": "CONTROL",
+   "clause": null,
+   "aspects": [
+    "R7"
+   ],
+   "result": "HOLDS",
+   "why": "流水线：响应按次序时 R7 成立（r7_pipelined）；R3 逐条比较，不看到达时机",
+   "norms": [
+    "N7-02"
+   ]
+  },
+  {
+   "id": "PH-50",
+   "title": "对照：服务器提前响应但仍读取内容",
+   "requirement": "CONTROL",
+   "clause": null,
+   "aspects": [],
+   "result": "HOLDS",
+   "why": "提前响应不改变任何视图，也不改变响应次序；规约没有时间条件",
+   "norms": []
+  },
+  {
+   "id": "PH-51",
+   "title": "对照：服务器在出错或响应后关闭连接",
+   "requirement": "CONTROL",
+   "clause": null,
+   "aspects": [
+    "R7"
+   ],
+   "result": "HOLDS",
+   "why": "关闭只使读到的报文与响应更少；R3 只约束读到的报文，Emits 容许任意前缀",
+   "norms": [
+    "N7-03"
+   ]
+  },
+  {
+   "id": "PH-52",
+   "title": "对照：前端改写有歧义的请求后转发",
+   "requirement": "CONTROL",
+   "clause": null,
+   "aspects": [
+    "R3-F"
+   ],
+   "result": "HOLDS",
+   "why": "改写须由策略声明并授权。改写后重新检查的，R3dec_live 容许（recheck_live_not_strict），R3dec_strict 不容许",
+   "norms": [
+    "NF-04",
+    "NF-06",
+    "NB-02"
+   ]
+  },
+  {
+   "id": "PH-53",
+   "title": "路径参数的识别不同（缓存欺骗）",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "CONDITIONAL",
+   "why": "缓存与应用对资源身份的理解不同；应用的路由函数是外部参数（OQ-3）",
+   "norms": [
+    "NT-09"
+   ],
+   "conditions": [
+    "P-INTERP",
+    "P-NF-T",
+    "P-STEP"
+   ]
+  },
+  {
+   "id": "PH-54",
+   "title": "绝对形式请求目标与 Host 字段的取舍不同",
+   "requirement": "R3",
+   "clause": "R3sem",
+   "aspects": [
+    "R3-T"
+   ],
+   "result": "OPEN",
+   "why": "规范给出唯一的取值（请求目标）；没有已确认的违反",
+   "norms": [
+    "NT-03"
+   ],
+   "needs": "两方各取哪个值及后果"
+  }
+ ],
+ "conditions": {
+  "P-NF-T": "请求目标的规范化实例（scheme、主机、端口、路径、查询及容许的等价）不等同两方的读法",
+  "P-NF-F": "字段表的规范化实例不等同两方的读法",
+  "P-NF-B": "头部与内容分界、内容的规范化实例不等同两方的读法",
+  "P-STEP": "组件声明的转换策略不包含这一差异（没有被授权作出它）",
+  "P-INTERP": "应用或媒体类型的解释函数及其契约已给定，且与组件的读法不同"
+ },
+ "r7_domain": {
+  "applies": "一条没有请求标识的 HTTP/1.1 连接；请求数与次序预先给定；到连接关闭或停止使用 HTTP 为止",
+  "not_expressed": [
+   "响应到达时相应请求是否已经发出",
+   "哪些请求仍在等待",
+   "连接关闭后哪些等待义务终止",
+   "协议切换（101、CONNECT）后响应关联何时停止"
+  ],
+  "next": "SD229"
+ }
+}

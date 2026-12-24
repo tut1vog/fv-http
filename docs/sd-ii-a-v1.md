@@ -12,8 +12,8 @@ SD-II（HTTP Semantic Integrity）要找一个安全性质 $S$，使得在明确
 
 | 问题 | 回答 |
 | --- | --- |
-| 1. SD 1.0 已经能够覆盖多少历史现象？ | 分两层回答。**定义层面**（把来源的违反事实当作给定，能否推出 SD 违例）：研究范围内 <!-- n:main -->47<!-- /n --> 个现象中 <!-- n:def.ENTAILED -->15<!-- /n --> 个能推出，<!-- n:def.PARTIAL -->2<!-- /n --> 个部分推出，<!-- n:def.REFUTED -->1<!-- /n --> 个已有反例，<!-- n:def.OPEN -->29<!-- /n --> 个未决。**综合状态**（还要求忠实的表示与充分的证据）：`COVERED` <!-- n:st.COVERED -->0<!-- /n --> 个，`CONDITIONAL` <!-- n:st.CONDITIONAL -->17<!-- /n --> 个，`PARTIAL` <!-- n:st.PARTIAL -->2<!-- /n --> 个。`COVERED` 为 0 不表示 SD 1.0 识别不了经典请求走私 |
-| 2. 哪些现象存在安全定义缺口？ | `GAP` <!-- n:st.GAP -->14<!-- /n --> 个，安全违反都已由来源确认；其中「SD 1.0 成立而违反发生」已逐案例确认的（`CONFIRMED`）只有 <!-- n:gap.CONFIRMED -->1<!-- /n --> 个（PH-11），其余 <!-- n:gap.CANDIDATE -->13<!-- /n --> 个是 `CANDIDATE`（4.3 节）。按要求分，<!-- n:gap.R3 -->12<!-- /n --> 个在请求语义（目标、字段、头部与内容的分界）上，PH-11 在请求上下文上，PH-42 在响应归属上。被违反的性质都在 SD 1.0 的**定义范围**之外，不是 SD 1.0 写错 |
+| 1. SD 1.0 已经能够覆盖多少历史现象？ | 分两层回答。**定义层面**（把来源的违反事实当作给定，能否推出 SD 违例）：研究范围内 <!-- n:main -->47<!-- /n --> 个现象中 <!-- n:def.ENTAILED -->15<!-- /n --> 个能推出，<!-- n:def.PARTIAL -->2<!-- /n --> 个部分推出，<!-- n:def.REFUTED -->2<!-- /n --> 个已有反例，<!-- n:def.OPEN -->28<!-- /n --> 个未决。**综合状态**（还要求忠实的表示与充分的证据）：`COVERED` <!-- n:st.COVERED -->0<!-- /n --> 个，`CONDITIONAL` <!-- n:st.CONDITIONAL -->17<!-- /n --> 个，`PARTIAL` <!-- n:st.PARTIAL -->2<!-- /n --> 个。`COVERED` 为 0 不表示 SD 1.0 识别不了经典请求走私 |
+| 2. 哪些现象存在安全定义缺口？ | `GAP` <!-- n:st.GAP -->14<!-- /n --> 个，安全违反都已由来源确认；其中「SD 1.0 成立而违反发生」已逐案例确认的（`CONFIRMED`）只有 <!-- n:gap.CONFIRMED -->2<!-- /n --> 个（PH-11、PH-42），其余 <!-- n:gap.CANDIDATE -->12<!-- /n --> 个是 `CANDIDATE`（4.3 节）。按要求分，<!-- n:gap.R3 -->12<!-- /n --> 个在请求语义（目标、字段、头部与内容的分界）上，PH-11 在请求上下文上，PH-42 在响应归属上。被违反的性质都在 SD 1.0 的**定义范围**之外，不是 SD 1.0 写错 |
 | 3. 哪些现象暂时无法裁决？ | `UNDETERMINED` <!-- n:st.UNDETERMINED -->14<!-- /n --> 个：没有已确认的安全后果（PH-12、25、26、28、54），单方解析器公告（PH-34–37），响应方向缺执行证据（PH-41、43、44、46），服务器到应用的接口（PH-38） |
 | 4. `RequestIntegrity` 能否填补这些缺口？ | **部分能。** 12 个 R3 缺口在原则上可以由它的 `CommitSemIntegrity` 子句表达，条件是内容观察与策略包含相应的语义；现有 PAIR 实例的内容是 `qw_view`（不含头字段），所以字段类缺口不在已证实例之内。它不能填补 PH-11（R6）与 PH-42（R7） |
 | 5. 是否确实需要新增安全性质？ | **R7 需要，R6 保留为候选；R3 不一定需要新的数学定义，但需要新的实例与策略。** R7 是响应方向的要求，请求方向的任何定义都不表达它；R6 的违反发生在两方解析完全一致时，`RequestIntegrity` 不比较中间节点的决定依据。两者的历史依据都只有一到两个现象 |
@@ -204,8 +204,8 @@ $$\exists E,\quad F_h(E)\land B(E)\land V_h(E).$$
 
 | 等级 | 含义 | 数目 |
 | --- | --- | --- |
-| `CONFIRMED` | 已有与该历史现象相容的执行或严格论证，确认 SD 1.0 成立且目标违反发生 | <!-- n:gap.CONFIRMED -->1<!-- /n --> |
-| `CANDIDATE` | 已确认安全违反，也有理由认为 SD 1.0 无法保证该性质，但尚未建立逐案例的相容性 | <!-- n:gap.CANDIDATE -->13<!-- /n --> |
+| `CONFIRMED` | 已有与该历史现象相容的执行或严格论证，确认 SD 1.0 成立且目标违反发生 | <!-- n:gap.CONFIRMED -->2<!-- /n --> |
+| `CANDIDATE` | 已确认安全违反，也有理由认为 SD 1.0 无法保证该性质，但尚未建立逐案例的相容性 | <!-- n:gap.CANDIDATE -->12<!-- /n --> |
 
 **`CONFIRMED`：PH-11。** 三个条件在同一个执行 `TwoHop.fr_ws` 上成立：
 
@@ -215,7 +215,9 @@ $$\exists E,\quad F_h(E)\land B(E)\land V_h(E).$$
 
 这是由已有定理拼成的论证，没有单独的 Rocq 定理陈述三者的合取；它是相容的模型执行，不是对具体代理的复现。
 
-**`CANDIDATE`：其余 <!-- n:gap.CANDIDATE -->13<!-- /n --> 个。** 逐个复核后缺少的是：
+**`CONFIRMED`：PH-42，限于抽象执行层**（PR #623 评审批准，2026-12-24）。`HIResp.r7_swapped` 中，请求一跳 `SDAudit.Hna` 的两条请求边界完整、都被读到，两个响应的次序颠倒，响应归属（R7）不成立。定理把请求一跳与响应序列并列陈述，没有通过联合执行语义建立因果联系，所以不是真实实现或完整协议执行的确认。
+
+**`CANDIDATE`：其余 <!-- n:gap.CANDIDATE -->12<!-- /n --> 个。** 逐个复核后缺少的是：
 
 | 单元 | 尚未建立 | 最接近的已有结果 |
 | --- | --- | --- |
@@ -230,7 +232,6 @@ $$\exists E,\quad F_h(E)\land B(E)\land V_h(E).$$
 | PH-29 | 降级写出的请求行与后端读到的完整字节（F-043 要求后端容忍行尾多余内容） | `DowngradeAgree.route_agree_h2` 是合规翻译下的反方向保证 |
 | PH-30 | 降级写出的完整字节；续行若吞掉的是分帧字段，边界也不同 | `TwoHop.two_hop_no_hv` 是反方向的保证 |
 | PH-31 | 源站返回错误的原因：若错误来自分帧异常，边界可能不同 | `CacheKey.key_sound_origin` 只给出键可靠时的保证 |
-| PH-42 | 一个请求方向边界一致、响应次序被打乱的执行：响应次序不在 SD 1.0 的载体中，所以形态上可以与任何边界一致的请求一跳并存，但没有同时含请求一跳与乱序响应的模型执行，来源也没有说请求方向的分帧 | `RPairs.rpair_gen` 是反方向的保证 |
 | PH-53 | 带末段的路径在两方的报文范围；路径参数没有模型 | `CacheKey.key_sound_origin` 只给出键可靠时的保证 |
 
 **PH-24 需要单独说明。** 前一版称它为「最强的一例」，理由是来源说两方都只看到一条请求。这个理由不成立：数目一致推不出边界一致，登记本身也写着读取终点未知。它仍是 R3-B 最直接的材料，但只是 `CANDIDATE`。
@@ -245,12 +246,12 @@ $$\exists E,\quad F_h(E)\land B(E)\land V_h(E).$$
 
 | 问题 | 评价对象 | 本轮结果 |
 | --- | --- | --- |
-| 已知的违反事实是否足以推出 SD 违例？ | SD 定义（`sd10.definition`） | `ENTAILED` <!-- n:def.ENTAILED -->15<!-- /n -->，`PARTIAL` <!-- n:def.PARTIAL -->2<!-- /n -->，`REFUTED` <!-- n:def.REFUTED -->1<!-- /n -->，`OPEN` <!-- n:def.OPEN -->29<!-- /n --> |
+| 已知的违反事实是否足以推出 SD 违例？ | SD 定义（`sd10.definition`） | `ENTAILED` <!-- n:def.ENTAILED -->15<!-- /n -->，`PARTIAL` <!-- n:def.PARTIAL -->2<!-- /n -->，`REFUTED` <!-- n:def.REFUTED -->2<!-- /n -->，`OPEN` <!-- n:def.OPEN -->28<!-- /n --> |
 | 能否从历史机制独立推出违反事实及 SD 违例？ | Profile、模型与证据 | <!-- n:st.COVERED -->0<!-- /n --> 个满足（`COVERED`）；缺口记在 G1、G2、G4、G5 |
 
 - `ENTAILED`：把违反事实与提交当作给定，在 C-MAP 等观察约定下由 A-EARLY、A-LATE、A-SPLIT 推出违例。即 <!-- n:st.CONDITIONAL -->17<!-- /n --> 个 `CONDITIONAL` 减去提交没有确立的 PH-02 与 PH-22。
 - `REFUTED`：已有违反发生而 SD 1.0 成立的执行，即 `CONFIRMED` 的缺口。
-- `OPEN`：没有推导，也没有反例。包括 <!-- n:gap.CANDIDATE -->13<!-- /n --> 个 `CANDIDATE` 缺口、<!-- n:st.UNDETERMINED -->14<!-- /n --> 个 `UNDETERMINED`、PH-02 与 PH-22。
+- `OPEN`：没有推导，也没有反例。包括 <!-- n:gap.CANDIDATE -->12<!-- /n --> 个 `CANDIDATE` 缺口、<!-- n:st.UNDETERMINED -->14<!-- /n --> 个 `UNDETERMINED`、PH-02 与 PH-22。
 
 这一层由检查程序与 `status`、`commit`、`gap.grade` 核对，不是另一套评价。
 
@@ -347,7 +348,7 @@ $$\exists E,\quad F_h(E)\land B(E)\land V_h(E).$$
 ## 10. SD210：首轮研究结论
 
 1. **SD 1.0 已经能覆盖多少？** 定义层面，<!-- n:def.ENTAILED -->15<!-- /n --> 个现象的违反事实推出 SD 违例，<!-- n:def.PARTIAL -->2<!-- /n --> 个部分推出。综合状态 `COVERED` 为 <!-- n:st.COVERED -->0<!-- /n -->：缺的是忠实表示与证据复核，不是定义。
-2. **哪些存在定义缺口？** <!-- n:st.GAP -->14<!-- /n --> 个 `GAP`，被违反的性质都在 SD 1.0 的定义范围之外：12 个请求语义（R3），1 个请求上下文（R6，PH-11），1 个响应归属（R7，PH-42）。逐案例确认的只有 PH-11，其余是 `CANDIDATE`。没有一个是 SD 1.0 在请求边界上的缺陷。仅证明 SD 1.0 不能达到 fv-http 的最终安全目标，这一点由 PH-11 与一般见证（`corruption_strict`）支持，不依赖 `CANDIDATE` 的数目。
+2. **哪些存在定义缺口？** <!-- n:st.GAP -->14<!-- /n --> 个 `GAP`，被违反的性质都在 SD 1.0 的定义范围之外：12 个请求语义（R3），1 个请求上下文（R6，PH-11），1 个响应归属（R7，PH-42）。逐案例确认的是 PH-11 与 PH-42（后者限于抽象执行层），其余是 `CANDIDATE`。没有一个是 SD 1.0 在请求边界上的缺陷。仅证明 SD 1.0 不能达到 fv-http 的最终安全目标，这一点由 PH-11 与一般见证（`corruption_strict`）支持，不依赖 `CANDIDATE` 的数目。
 3. **哪些暂时无法裁决？** 14 个 `UNDETERMINED`，原因见 4.5；其中 5 个的形态与 `GAP` 相同但后果没有确认。
 4. **`RequestIntegrity` 能否填补？** 对 R3 部分能，条件是选对内容观察与策略（D-SC-02、D-SD-01）；对 R6、R7 不能。
 5. **是否需要新增安全性质？** R7 需要，R6 是依据较弱的候选；R3 首先要研究的是 `RequestIntegrity` 的策略与实例是否足够，不预设需要新的数学定义。本轮不主张 SD 2.0 必须存在，也不主张它的形式。
@@ -364,7 +365,7 @@ $$\exists E,\quad F_h(E)\land B(E)\land V_h(E).$$
 
 | 编号 | 问题 | 整改 |
 | --- | --- | --- |
-| SDII-F01（P0） | 由「来源没有报告边界差异」推出「存在边界一致的执行」 | `GAP` 分 `CONFIRMED` 与 `CANDIDATE`，14 个逐一复核：PH-11 确认，13 个为候选；撤回 PH-24 的「最强一例」（4.3 节） |
+| SDII-F01（P0） | 由「来源没有报告边界差异」推出「存在边界一致的执行」 | `GAP` 分 `CONFIRMED` 与 `CANDIDATE`，14 个逐一复核：当时 PH-11 确认，13 个为候选（PH-42 后由 PR #623 的评审升级，现为 2 与 12）；撤回 PH-24 的「最强一例」（4.3 节） |
 | SDII-F02（P0） | C-COMMIT 把没有提交、SD 1.0 成立与合法关闭等同 | 拆成 C-HIDDEN 与 C-OVERREAD，三个命题分开登记，每个单元写明提交证据；PH-22 的提交未确立（4.2 节） |
 | SDII-F03（P1） | 只有否定判断的事实也能满足 `GAP` 的检查 | 区分 `confirmed`、`violating`、`by_requirement`；检查程序按后两者要求，并有反向回归测试（第 3 节） |
 | SDII-F04（P1） | `COVERED` 同时评价定义与现实解释 | 保留原统计，另加定义层面的 `sd10.definition`（4.4 节） |
@@ -391,12 +392,12 @@ $$\exists E,\quad F_h(E)\land B(E)\land V_h(E).$$
 | UNDETERMINED | 14 |
 | OUT_OF_SCOPE | 3 |
 | CONTROL | 4 |
-| GAP 的证据等级：CONFIRMED | 1 |
-| GAP 的证据等级：CANDIDATE | 13 |
+| GAP 的证据等级：CONFIRMED | 2 |
+| GAP 的证据等级：CANDIDATE | 12 |
 | 定义层面：ENTAILED | 15 |
 | 定义层面：PARTIAL | 2 |
-| 定义层面：REFUTED | 1 |
-| 定义层面：OPEN | 29 |
+| 定义层面：REFUTED | 2 |
+| 定义层面：OPEN | 28 |
 | 提交证据：STATED | 10 |
 | 提交证据：INFERRED | 7 |
 | 提交证据：NOT_ESTABLISHED | 2 |
