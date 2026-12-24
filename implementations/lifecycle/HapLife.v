@@ -15,8 +15,11 @@
     - [owned] (IV197): while the request goes on or is complete, every
       octet received has been used by a stage of the request or is still
       to be used, and the used ones come first; [deleted_used]: between
-      two calls the deleted octets are as many as the used ones.  So a
-      deleted octet always belongs to a part of the request;
+      two calls the deleted octets are as many as the used ones;
+      [owned_history], [past_content], [deleted_history] (IV-F59): the same
+      with the history of the calls that waited or were undone, and by
+      content for what stays; [deleted_quiet]: with no rewriting the
+      octets used are the first ones received, content for content;
     - [refuse_keeps] (IV196): a call that refuses deletes nothing.  What
       its earlier stages used is still in the buffer: afterwards the
       buffer is not what is left to process
@@ -120,8 +123,56 @@ Proof.
     destruct (d_st K w) eqn:S; [exfalso; exact (N _ S)|exact X..].
 Qed.
 
-(** Between two calls the octets deleted so far are those the stages of
-    this request used, one for one. *)
+(** The same with where the rewriting comes from (IV-F59).  In [owned], [m]
+    is only some position; here it is the one of an [HPoint], the history
+    of the calls that waited and of the sections that were undone:
+    [h0] was received up to the call that ended the header section, [b0]
+    was then in the buffer, and [m] bounds what those calls rewrote. *)
+Definition Past (v : octs) (w : dst) (t : nat) (evs : list hapev) (b0 : octs) (m : nat) : Prop :=
+  exists k h0 s n l hs evs0, Kok k /\ HPoint K C rk h0 b0 s m /\ v = h0 ++ h_recvd evs0 /\ 0 < n <= length b0 /\
+    evs = EvHead (firstn n b0) l hs :: evs0 /\ HapRun (whole K C k) (hapreq0 b0) evs (d_view K w t).
+
+Theorem owned_history b tr o w : DRun b tr (o, w) -> d_stat K w = DGo \/ d_stat K w = DBlk ->
+  let v := b ++ d_recvd K tr in
+  match d_st K w with
+  | MHdr j => offs o = 0 /\ exists s m, HPoint K C rk v (d_buf K w) s m /\ sv_st K s = j
+  | _ => exists evs b0 m, Past v w (offs o) evs b0 m
+  end.
+Proof.
+  intros R G v. destruct (demux_sem K Kok C rk cap OK UNDO _ _ _ R) as (r & Rs & A). fold v in Rs.
+  assert (A' : match r with
+      | RHead _ b0 s => offs o = 0 /\ b0 = d_buf K w /\ d_st K w = MHdr (sv_st K s)
+      | RReq _ q => q = d_view K w (offs o) | RHeadErr _ _ _ => False end) by (unfold Agrees in A; destruct G as [G|G]; rewrite G in A; destruct r; tauto).
+  clear A. destruct r as [b0 s|k' p|q]; [|destruct A'|].
+  - destruct A' as (O & -> & S). rewrite S. inversion Rs as [b1 s0 m P| |]; subst. split; [exact O|]. exists s, m. split; [exact P|reflexivity].
+  - subst q. inversion Rs as [| |q Q]; subst. destruct (qat_run K Kok C rk OK UNDO _ _ Q) as (k & h0 & b1 & s & m & n & l & hs & evs0 & Hk & P & Eh & Hn & Hr & N).
+    assert (X : exists evs b0 m, Past v w (offs o) evs b0 m) by (exists (EvHead (firstn n b1) l hs :: evs0), b1, m, k, h0, s, n, l, hs, evs0; auto 8).
+    destruct (d_st K w) eqn:S; [exfalso; exact (N _ S)|exact X..].
+Qed.
+
+(** What follows from such a history, content for content.  The input [v],
+    with its first octets as the header calls left them ([b0]), is what
+    the stages used and then what they did not.  From the octet [m] on, or
+    from the last used one if that is later, it is the input itself. *)
+Theorem past_content v w t evs b0 m : Past v w t evs b0 m ->
+  exists d, length v = length b0 + length d /\ skipn m (b0 ++ d) = skipn m v /\ b0 ++ d = h_used evs ++ skipn t (d_buf K w) /\ 0 < length (h_used evs) /\
+    (m <= length (h_used evs) -> skipn t (d_buf K w) = skipn (length (h_used evs)) v).
+Proof.
+  intros (k & h0 & s & n & l & hs & evs0 & Hk & P & Eh & Hn & Ee & Hr). destruct (point_account K Kok C rk OK UNDO _ _ _ _ P) as (_ & L & M & E).
+  pose proof (hrun_account _ _ _ _ Hr) as Ac. exists (h_recvd evs0). subst evs. change (h_recvd (EvHead (firstn n b0) l hs :: evs0)) with (h_recvd evs0) in Ac. cbn [q_buf d_view] in Ac.
+  assert (Sk : skipn m (b0 ++ h_recvd evs0) = skipn m v) by (rewrite Eh, !skipn_app, L, E; reflexivity).
+  split; [rewrite Eh, length_app, L; reflexivity|]. split; [exact Sk|]. split; [exact Ac|]. split.
+  - unfold h_used. cbn [flat_map hev_used]. rewrite length_app, length_firstn. lia.
+  - intros Hm. set (u := h_used _) in *. transitivity (skipn (length u) (b0 ++ h_recvd evs0)).
+    + rewrite Ac, skipn_app, skipn_all, Nat.sub_diag. reflexivity.
+    + replace (length u) with ((length u - m) + m) by lia. rewrite <- !skipn_skipn, Sk. reflexivity.
+Qed.
+
+(** Between two calls and past the header section: the octets deleted so
+    far are as many as those the stages of this request used.  This is a
+    count.  It does not say that they are the same octets: before the
+    offset of a call the semantics says nothing of what the buffer holds
+    ([HapDemux.BodyCall]).  [deleted_history] says what stays. *)
 Theorem deleted_used b tr w n : Del b tr (LOut, w) n -> d_stat K w = DGo \/ d_stat K w = DBlk -> (forall j, d_st K w <> MHdr j) ->
   exists k h0 evs q, Kok k /\ HapRun (whole K C k) (hapreq0 h0) evs q /\ n = length (h_used evs) /\ 0 < n /\ d_line K w = q_line q /\ d_hdrs K w = q_hdrs q /\ d_data K w = q_data q.
 Proof.
@@ -130,6 +181,18 @@ Proof.
         d_line K w = q_line q /\ d_hdrs K w = q_hdrs q /\ d_data K w = q_data q) by (destruct (d_st K w); [exfalso; exact (N _ eq_refl)|exact X..]).
   destruct X' as (k & h0 & evs & q & Hk & Hr & Ey & Ne & F). exists k, h0, evs, q. split; [exact Hk|]. split; [exact Hr|].
   cbn [skipn] in Ey. rewrite Ey, length_app in Ly. split; [lia|]. split; [|exact F]. destruct (h_used evs); [congruence|cbn [length] in *; lia].
+Qed.
+
+(** The octets that stay, by content: the history, the count of what is
+    gone, and what is in the buffer. *)
+Theorem deleted_history b tr w n : Del b tr (LOut, w) n -> d_stat K w = DGo \/ d_stat K w = DBlk -> (forall j, d_st K w <> MHdr j) ->
+  let v := b ++ d_recvd K tr in exists evs b0 m, Past v w 0 evs b0 m /\ n = length (h_used evs) /\ (m <= n -> d_buf K w = skipn n v).
+Proof.
+  intros D G N v. pose proof (owned_history _ _ _ _ (del_run _ _ _ _ D) G) as X. cbv zeta in X. fold v in X. cbn [offs] in X.
+  assert (X' : exists evs b0 m, Past v w 0 evs b0 m) by (destruct (d_st K w); [exfalso; exact (N _ eq_refl)|exact X..]).
+  destruct X' as (evs & b0 & m & P). exists evs, b0, m. split; [exact P|]. destruct (past_content _ _ _ _ _ _ P) as (d & Lv & _ & Eq & _ & Hm).
+  pose proof (deleted _ _ _ _ D) as L. cbn [snd] in L. fold v in L. cbn [skipn] in Eq, Hm. apply (f_equal (@length _)) in Eq. rewrite !length_app in Eq.
+  assert (n = length (h_used evs)) as -> by lia. split; [reflexivity|exact Hm].
 Qed.
 
 (** ** Endings (IV196) *)
@@ -189,3 +252,22 @@ Proof.
   - split; [reflexivity|]. split; [do 2 eexists; reflexivity|]. intros k S. rewrite S in D. cbn in D. congruence.
 Qed.
 End LIFE.
+
+(** Where no waiting call rewrote anything and no section was undone, the
+    attribution is of the received octets themselves: the first [n] of
+    them are those the stages used, in order, and the buffer holds the
+    rest. *)
+Theorem deleted_quiet K Kok C Kq cap b tr w n : IncOk K Kok C -> Kok (sv_keep K (is_first K C)) ->
+  Del K (quiet_stages K Kq C) (no_undo K) cap b tr (LOut, w) n -> d_stat K w = DGo \/ d_stat K w = DBlk -> (forall j, d_st K w <> MHdr j) ->
+  let v := b ++ d_recvd K tr in exists k h0 evs, Kok k /\ v = h0 ++ h_recvd evs /\ HapRun (whole K C k) (hapreq0 h0) evs (d_view K w 0) /\ firstn n v = h_used evs /\ d_buf K w = skipn n v.
+Proof.
+  intros OK KZ D G N v. pose proof (quiet_ok K Kok Kq C OK) as OK'.
+  destruct (deleted_history K Kok (quiet_stages K Kq C) (no_undo K) cap OK' ltac:(discriminate) KZ _ _ _ _ D G N) as (evs & b0 & m & P & En & _). fold v in P.
+  destruct (past_content K Kok (quiet_stages K Kq C) (no_undo K) OK' ltac:(discriminate) _ _ _ _ _ _ P) as (d & Lv & _ & Eq & _). cbn [skipn] in Eq.
+  destruct P as (k & h0 & s & n0 & l & hs & evs0 & Hk & Hp & Ev & Hn & Ee & Hr). destruct (quiet_point K Kq C _ _ _ _ Hp) as (-> & _).
+  assert (Er : h_recvd evs = h_recvd evs0) by (rewrite Ee; reflexivity). pose proof (hrun_account _ _ _ _ Hr) as Ac. cbn [q_buf d_view skipn] in Ac. rewrite Er, <- Ev in Ac.
+  exists k, h0, evs. split; [exact Hk|]. split; [rewrite Er; exact Ev|]. split; [exact Hr|]. rewrite Ac, En. split.
+  - rewrite firstn_app, firstn_all, Nat.sub_diag. apply app_nil_r.
+  - rewrite skipn_app, skipn_all, Nat.sub_diag. reflexivity.
+Qed.
+

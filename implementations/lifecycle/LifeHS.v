@@ -24,6 +24,14 @@
     the committed span is the client's first write, and SFDiscard's
     [ProcOrigin] holds.
 
+    How to read them (IV-F58, IV-F61).  The commit is "the request was
+    read to its end", which is not "an application processed it".  With
+    one commit, the part of [ProcOrigin] that tells two commits apart
+    holds vacuously.  [ngx_sim] is a simulation step by step; [hap_reach]
+    is only that a state is reachable, by an execution that reads
+    everything at once.  The writes and deliveries of [hs_grow] are an
+    environment chosen for that, and not events of the callers.
+
     What has no counterpart, in either direction:
     - [KAbandon], [KProv], [KFinal], [KClose], [KAbort]: neither semantics
       has an event of that kind, so none is mapped to them.  [k_skip = 0]
