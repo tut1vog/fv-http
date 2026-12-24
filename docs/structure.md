@@ -733,6 +733,8 @@
 | `docs/iv-iv.md` | IV-IV 报告：nginx 与 HAProxy 实现语义的接口对照、同时引用的例子、能力矩阵与重新打开的条件 |
 | `docs/iv-v-a.md` | IV-V-A 报告：接受的请求严格消费输入（两个实现），nginx 接受的结果与字节到达方式无关；给使用者的引用清单与剩余限制 |
 | `docs/iv-v-b.md` | IV-V-B 报告：nginx 写方语义 S0，组装、发送尝试与实际写出的区分，连接前提 MI3-P1，证据分级与引用清单 |
+| `docs/iv-vi-a.md` | IV-VI-A 报告：nginx 与 HAProxy 的单请求消息符合 HF，映射、总定理、方向、见证、剩余前提与引用清单 |
+| `implementations/conformance/`、`scripts/check-iv-hf.sh` | IV181–IV190：实现语义与 HF 之间的单独一层。`NgxHF`、`HapHF` 是映射与定理，`NgxHFWitness`、`HapHFWitness` 是见证；脚本检查公理、没有别的文件加载这一层、nginx 的陈述不提参考解析器 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
