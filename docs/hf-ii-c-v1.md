@@ -4,7 +4,7 @@ HF 的最终目标与验收标准见 [`hf-goals.md`](hf-goals.md)。HF-II-C 覆�
 
 表示沿用 HF-I-B 的 `repr`，没有另立一套消息语义。multipart 直接修改了 HF-I-A 的 206 定义与 HF-I-D 的读取定义。
 
-新增四个 Rocq 文件，共 127 条结论；`HFRegress` 增加七条。HF 全部文件<!-- hf-count: HFAddress HFAgent HFAuthority HFCheck HFClient HFConditional HFContext HFExact HFExchange HFField HFGenerate HFMedia HFMessage HFMethod HFMultipart HFOrigin HFPartial HFPercent HFProcessing HFProxy HFReceive HFRegress HFRelay HFRepr HFResource HFRole HFRouted HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVersion HFVia = 1122 -->共 1122 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
+新增四个 Rocq 文件，共 127 条结论；`HFRegress` 增加七条。HF 全部文件（本阶段结束时）共 1122 条，全部闭合、不含公理（`scripts/check-hf.sh`）。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -132,7 +132,8 @@ HF-II-B 转来的条目：
 
 | 问题 | 归属 |
 | --- | --- |
-| 内容协商与 Vary（§12）、认证（§11）、其余请求与响应字段（§10） | HF-II |
+| 内容协商与 Vary（§12） | HF-II |
+| 认证（§11）、其余请求与响应字段（§10） | 见 [HF-II-D](hf-ii-d-v1.md) |
 | chunked、流式响应与 trailer 的组合 | HF-III |
 | 存储的响应、验证与部分缓存 | HF-IV |
 | 统一的角色合规入口 | HF 最终验收前 |
