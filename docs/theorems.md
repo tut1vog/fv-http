@@ -3740,6 +3740,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFProcessing.relay_never_evaluates`、`HFProcessing.early_answer_wins` | 中间代理不使用条件字段；重定向与早期错误优先于条件 | 相应角色 |
 | `HFRegress.hf_d1`、`HFRegress.hf_d2`、`HFRegress.hf_d3`、`HFRegress.hf_d4` | 旧读法离开规范关系的四处，以及修正后的入口在同一请求上正确 | 具体见证 |
 
+## HTTP 标准安全性 HS-IV-L A 组（HS225–HS231）
+
+见 [`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSPipe.wrote_all_wait`、`HSPipe.span_answers_wait` | 队首请求已完成的响应组在任意等待队列尾 `os` 之前照样解析回该组，尾巴原样留下 | 对 `HFDuplex.Wrote` 归纳，同 `HFDuplex.wrote_all` |
+| `HSPipe.span_records_wait`、`HSPipe.span_got_exact_wait` | 站在组首字节、队列为 `q :: os` 的客户端有一条后继运行，记录正好多出该组，队列剩下 `os` | 上一条 ＋ `HFClientConn.answers_run` |
+| `HSPipe.span_end_cases` | `CKeep` 给剩余字节、`CTunnel` 给剩余字节与切换、`CClose` 给 `MClosed` | 上一条 |
+| `HSPipe.group_no_refuse`、`HSPipe.group_no_skip` | 完整响应组已在输入前端时给不出 `CRefuse`，所以 `HFClientConn.KStep` 的 `K_skip` 构造子在该状态上不可达（部分字节的中间状态未覆盖，`HFMulti.no_refuse` 有一般形式） | `Response.RAllowed` ＋ `HFDuplex.rsp_octets_mono` ＋ `Response.rprofile_le_strict_floor` |
+| `HSPipe.group_first`、`HSPipe.group_step_first` | 在组前端读出的响应与该组第一条 `rsp_sim`；会添记录的步骤只有 `K_interim` 与 `K_final` | `HFDuplex.front_read` ＋ 对 `HFClientConn.KStep` 的逐构造子检查 |
+| `HSPipe.answers_keeps` | 后续字节到达、输入结束被获知都不推翻已有解析（`e <> EFin` 时） | `HFClientRead.client_keeps` |
+| `HSPipe.answers_compose` | 一条解析派生接着另一条，序号用 `A_final` 的次数对齐 | 对 `HFAssoc.Answers` 归纳 ＋ `HFAssoc.answers_left` |
+
 ## HTTP 协议形式化 HF-I-B（HF11–HF20）
 
 见 [`hf-i-b-v1.md`](hf-i-b-v1.md)。
