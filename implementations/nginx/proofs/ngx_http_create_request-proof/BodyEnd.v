@@ -15,15 +15,16 @@
     memory ([unread_det]), so it compares buffers that begin at different
     places, or that are different buffers.
 
-    - [body_left]: after the call at A, [Unread] is [skipn (h + cl) w];
-    - [body_handoff]: if nothing then writes the places that [Unread]
-      reads ([Held]), [skipn k w' = skipn (h + cl) w] at B;
-    - [body_next]: so the next request reads [skipn (h + cl) w];
+    - [body_left]: after the call at A, [Unread] is [skipn (h + Z.to_nat cl) w];
+    - [body_handoff]: if the places that [Unread] reads are then unchanged
+      up to B ([Held]), [skipn k w' = skipn (h + Z.to_nat cl) w] there;
+    - [body_next]: so the next request reads [skipn (h + Z.to_nat cl) w];
     - [copy_left], [copy_handoff], [copy_next]: the same for a body read
       into a buffer of its own, from the call of
       [ngx_http_copy_pipelined_header(r, buf)] on.
 
-    No premise compares the bytes at A with the bytes at B. *)
+    The equation itself is in no premise.  [Held] is one across stages: the
+    control path between the two calls is not verified. *)
 
 From Stdlib Require Import List ZArith Lia.
 From compcert Require Import Coqlib Maps Integers Values AST Memdata Memory Events Globalenvs.
@@ -62,7 +63,8 @@ Qed.
 Definition reads (ge : genv) (m : mem) (r : val) (b : block) (z : Z) : Prop :=
   inr (rgo r 96 8) b z \/ (exists hb, from_req ge m r e_hb hb /\ inr (rg hb 16) b z) \/
   exists op ol, from_req ge m r (e_hbuf _pos) (Vptr b op) /\ from_req ge m r (e_hbuf _last) (Vptr b ol) /\ Ptrofs.unsigned op <= z < Ptrofs.unsigned ol.
-(** From [m1] to [m2], nothing wrote there. *)
+(** [m1] and [m2] agree there, in contents and permissions.  This compares
+    two memories; that nothing was written in between is not said. *)
 Definition Held (ge : genv) (r : val) (m1 m2 : mem) : Prop := Mem.unchanged_on (reads ge m1 r) m1 m2.
 
 (** The same by regions. *)

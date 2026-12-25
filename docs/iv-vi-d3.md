@@ -21,7 +21,7 @@ IV-O204-1 **继续保持开放**：前一个请求的剩余字节确实停在这
    - 新请求创建之后，到 `ngx_http_set_keepalive` 返回为止，D2 证明的初始字段没有被改写；
    - 事件的处理函数被设为 `ngx_http_process_request_line`，从 `rev` 出发能找到这个新请求。
 
-   `ReuseInit` 中“后一个状态从剩余字节开始”由此不再是单独的假设，换成较小的一条 `Left`，见 [IV239](#iv239)。
+   `ReuseInit` 中“后一个状态从剩余字节开始”由此不再是单独的假设，换成 `Left`，见 [IV239](#iv239)。
 2. **哪些新定理可以直接引用？** 见 [引用清单](#cite)。
 3. **到真实程序还剩哪些可信前提？** 见 [C 定理的前提](#premises) 与 [IV240](#iv240)。
 
@@ -116,7 +116,7 @@ D2 的陈述没有改变。`ngx_http_create_request` 的证明推广为同时给
 
 **组合的强度。** C 定理与两个请求的定理仍由两个工具链编译，按同一个记录和同一条合同陈述对接，没有在同一个内核里代入：`HR` 是参数，`HandRun` 是它应当取的关系。`impl-closure-map.tsv` 中 M25 因此标为 `manual`。`InitRep` 仍是模型字段与 C 记录之间的对应条件，与 D2 相同。
 
-**`K` 的边界（IV-F71）。** `hand_whole` 说 `K ++ hd_next = hd_before`，所以 `K` 由交接记录确定。这条记录与前一个请求真实解析之间的联系仍然需要 `Left`。`Left`、`InitRep`、`HR_model` 与 `start_in` 都是跨层对应条件。IV-VI-D4 在两类正文路径上推出了 `Left`，见 [`iv-vi-d4.md`](iv-vi-d4.md#iv249)。
+**`K` 的边界（IV-F71）。** `hand_whole` 说 `K ++ hd_next = hd_before`，所以 `K` 由交接记录确定。这条记录与前一个请求真实解析之间的联系仍然需要 `Left`。`Left`、`InitRep`、`HR_model` 与 `start_in` 都是跨层对应条件。IV-VI-D4 在两类正文路径上推出了 `Left`，条件各不相同，见 [`iv-vi-d4.md`](iv-vi-d4.md#iv249)。
 
 <a id="premises"></a>
 ## C 定理的前提
@@ -194,4 +194,4 @@ IV-O204-1 再次缩小，没有闭合。HAProxy 的 IV-O205-1 没有变化。
 
 ## 下一步
 
-[IV-VI-D4](iv-vi-d4.md) 在两类正文路径上去掉了 `Left`。把 `NextEntry` 接到请求行解析的入口条件属于 IV-VI-D5。
+[IV-VI-D4](iv-vi-d4.md) 在两类正文路径上把 `Left` 变成推导结论。把 `NextEntry` 接到请求行解析的入口条件属于 IV-VI-D5。

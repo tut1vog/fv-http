@@ -1,7 +1,8 @@
 (** * The end of the body as relations of the model (IV249)
 
     [KeptRun], [CopiedRun]: in one program, the call that ended the body
-    returned, nothing wrote the places of [BodyEnd.reads] after it, and
+    returned, the places of [BodyEnd.reads] are then unchanged
+    ([BodyEnd.Held]), and
     [ngx_http_set_keepalive] returned and is no [Handoff.Closes]
     ([Handoff.HandRun]).  [kept_model], [copied_model]: such a run is a
     [kept_ok], a [copied_ok] of [SpecBodyEnd]. *)
