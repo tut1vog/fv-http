@@ -1,0 +1,185 @@
+{
+ "schema": "sd-ii-m/core/1",
+ "round": "SD-II-M",
+ "date": "2026-12-25",
+ "baseline": "SKHist.DCore（DCore v0.1，冻结基线）",
+ "note": "命题 A：存在由独立协议语义或预先指定的合法策略支持的执行违反该条款；命题 B：良构执行上该条款的违反推出独立事实",
+ "clauses": [
+  {
+   "clause": "R1o",
+   "risk": "精确消费要求可能强于独立安全要求",
+   "guarantee": "后端处理的每个请求恰由前端的一条报文的字节组成，从其起点开始，按次序一一对应（提交来源完整性）",
+   "propA": {
+    "status": "HOLDS",
+    "theorems": [
+     "SMCore.early_legit"
+    ],
+    "basis": "提前的最终响应后关闭（RFC 9110 §10.1.1、RFC 9112 §9.6）：最后一次读取只读了请求的前缀，后端不再读取"
+   },
+   "propB": {
+    "status": "PROVED_STRUCTURAL",
+    "theorems": [
+     "SMCore.r1p_violation",
+     "SMCore.r1x_r1p"
+    ],
+    "basis": "R1p 不成立当且仅当四种边界事实之一：多出请求、请求不从前端报文起点开始、请求读入下一条报文、非最后请求提前结束"
+   },
+   "proposal": "replace",
+   "replacement": "SMCore.R1p"
+  },
+  {
+   "clause": "Authorized",
+   "risk": "策略声明错误可能在没有实际异常行为时导致违反",
+   "guarantee": "无（只涉及策略声明）",
+   "propA": {
+    "status": "HOLDS",
+    "theorems": [
+     "SMCore.u2_unauth",
+     "SMCore.bad_not_framed"
+    ],
+    "basis": "传输与归属都正确的联合运行 u2，在一个声明错误的策略下违反 DCore"
+   },
+   "propB": {
+    "status": "NONE",
+    "theorems": [
+     "SMCore.unauth_core"
+    ],
+    "basis": "¬Authorized 使所有执行都违反 DCore，不携带任何执行事实"
+   },
+   "proposal": "move_premise",
+   "replacement": "SMCore.Dom02"
+  },
+  {
+   "clause": "R3sem",
+   "risk": "合法且无安全影响的语义差异可能被拒绝",
+   "guarantee": "没有组件被允许改变的方面，在后端报文与其来源之间相同（语义一致）；被允许的改变按声明进行（策略执行一致）",
+   "propA": {
+    "status": "PARTIAL",
+    "theorems": [
+     "SMCore.gw_misdeclared",
+     "SGSem.sem_not_needed",
+     "SGSem.http_pct_kept"
+    ],
+    "basis": "AsDeclared 部分：被授予路径的网关不按声明改写，R3keep 成立、R3sem 不成立；R3keep 部分：SD-II-G 的见证不是 RFC 合法执行（百分号编码的保留字符与解码后不等价），没有找到合法执行违反 R3keep"
+   },
+   "propB": {
+    "status": "DEFINITIONAL",
+    "theorems": [
+     "SMCore.r3sem_char"
+    ],
+    "basis": "Authorized 且授予可判定时 R3sem ⇔ R3keep ∧ AsDeclared；R3keep 的违反就是某个不被允许改变的方面在两方不同，或后端报文没有来源"
+   },
+   "proposal": "replace",
+   "replacement": "SMCore.R3keep"
+  },
+  {
+   "clause": "Bind",
+   "risk": "观察记录不一致可能被误认为执行中的对象错位",
+   "guarantee": "两层记录描述同一执行（表示良构）",
+   "propA": {
+    "status": "HOLDS",
+    "theorems": [
+     "SJJoint.split_binding"
+    ],
+    "basis": "传输、语义、归属都成立，只有两层记录的来源不一致"
+   },
+   "propB": {
+    "status": "NONE",
+    "theorems": [
+     "SMCore.bindp_faithful"
+    ],
+    "basis": "视图层的来源取自事件层时 Bindp 按构造成立：在忠实观察下它的违反不可能发生，违反只说明观察不一致"
+   },
+   "proposal": "move_premise",
+   "replacement": "SMCore.Dom02"
+  },
+  {
+   "clause": "R7j",
+   "risk": "精确区间匹配使正常的提前响应被判为归属错误",
+   "guarantee": "每个响应交给它所回答的请求",
+   "propA": {
+    "status": "HOLDS",
+    "theorems": [
+     "SMCore.early_legit"
+    ],
+    "basis": "同 R1o 的执行：响应交给它所回答的请求，但读取区间不等于写出区间，actual 为 None"
+   },
+   "propB": {
+    "status": "PROVED_STRUCTURAL",
+    "theorems": [
+     "SMCore.r7p_violation",
+     "SMCore.r7j_r7p"
+    ],
+    "basis": "R1p 下 R7p 不成立推出：有一个响应不回答任何读取（孤立响应），或前端把它交给不是它所回答的请求"
+   },
+   "proposal": "replace",
+   "replacement": "SMCore.R7p"
+  }
+ ],
+ "candidate": {
+  "name": "DCore v0.2 candidate",
+  "definition": "SMCore.DCore02",
+  "domain": "SMCore.Dom02",
+  "theorems": [
+   "SMCore.core_02",
+   "SMCore.core02_h1"
+  ],
+  "statement": "DCore02 = R1p(请求) ∧ R1p(响应) ∧ R3keep ∧ R7p；Authorized 与 Bindp 是执行域前提"
+ },
+ "regression": [
+  {
+   "unit": "PH-01",
+   "predicate": "SLHist.StartInside",
+   "v01": "SLHist.ph01_core",
+   "v02": "SMCore.ph01_02",
+   "status": "historical"
+  },
+  {
+   "unit": "PH-09",
+   "predicate": "SLHist.TwoInOne",
+   "v01": "SLHist.ph09_core",
+   "v02": "SMCore.ph09_02",
+   "status": "historical"
+  },
+  {
+   "unit": "PH-23",
+   "predicate": "SLHist.TwoInOne",
+   "v01": "SLHist.ph09_core",
+   "v02": "SMCore.ph09_02",
+   "status": "historical"
+  },
+  {
+   "unit": "PH-40",
+   "predicate": "SLHist.OneOverTwo",
+   "v01": "SLHist.ph40_core",
+   "v02": "SMCore.ph40_02",
+   "status": "historical"
+  },
+  {
+   "unit": "PH-42",
+   "predicate": "SLHist.Inversion",
+   "v01": "SLHist.ph42_core",
+   "v02": "SMCore.ph42_02",
+   "status": "conditional"
+  }
+ ],
+ "open": [
+  "R3keep 的命题 A：没有找到 RFC 合法执行违反 R3keep，也没有证明不存在",
+  "命题 B 只到结构事实（边界、归属、语义方面）；这些事实推出检查绕过等安全后果需要检查与授权的模型",
+  "R1p、R7p 的位置对应依赖 HTTP/1.1 一条连接上按次序处理（RFC 9112 §9.3）；多路复用不在范围内",
+  "定义层 16 个单元在 DCore02 下的保持是定义层论证，没有逐项重证",
+  "提前响应、关闭等 PARTIAL 项（PH-50、PH-52）只由 early_legit 这一种形态部分处理"
+ ],
+ "tasks": {
+  "SD331": "DONE",
+  "SD332": "DONE",
+  "SD333": "DONE",
+  "SD334": "DONE",
+  "SD335": "DONE",
+  "SD336": "DONE",
+  "SD337": "DONE",
+  "SD338": "DONE",
+  "SD339": "DONE",
+  "SD340": "DONE"
+ }
+}
