@@ -1,0 +1,212 @@
+{
+ "record": {
+  "wf": "SNSource.WFrec",
+  "parts": [
+   "SNSource.Contig",
+   "SMCore.NonEmptyReads",
+   "SNSource.Within"
+  ],
+  "hf_nonempty": "SMCore.h1_nonempty"
+ },
+ "boundary": {
+  "theorems": [
+   "SNSource.r1p_boundary",
+   "SNSource.boundary_r1p",
+   "SNSource.straddles_p",
+   "SNSource.over_straddles"
+  ],
+  "facts": [
+   {
+    "fact": "SLHist.StartInside",
+    "meaning": "读的起点落在写的内部",
+    "historical": "PH-01"
+   },
+   {
+    "fact": "SNSource.Straddles",
+    "meaning": "读跨过某个写的起点",
+    "historical": "PH-40（OneOverTwo 是它的特例）"
+   }
+  ]
+ },
+ "r1p_kinds": [
+  {
+   "kind": "extra",
+   "meaning": "读比写多",
+   "under_wf": "StartInside 或 Straddles"
+  },
+  {
+   "kind": "start",
+   "meaning": "读的起点不在写的起点",
+   "under_wf": "StartInside 或 Straddles"
+  },
+  {
+   "kind": "over",
+   "meaning": "读进入下一个消息",
+   "under_wf": "Straddles"
+  },
+  {
+   "kind": "short",
+   "meaning": "非末次读提前结束",
+   "under_wf": "StartInside"
+  }
+ ],
+ "spurious": [
+  {
+   "id": "empty",
+   "theorem": "SNSource.empty_spurious",
+   "broken": "SMCore.NonEmptyReads"
+  },
+  {
+   "id": "skip",
+   "theorem": "SNSource.skip_spurious",
+   "broken": "SNSource.Contig"
+  },
+  {
+   "id": "unwritten",
+   "theorem": "SNSource.unwritten_spurious",
+   "broken": "SNSource.Within"
+  },
+  {
+   "id": "twice",
+   "theorem": "SNSource.twice_spurious",
+   "broken": "SNSource.Contig"
+  },
+  {
+   "id": "dup",
+   "theorem": "SNSource.dup_spurious",
+   "broken": "SNSource.Contig"
+  }
+ ],
+ "last_read": {
+  "decision": "SNSource.cl_of",
+  "hf": "HFServerRead.ServerThen",
+  "candidate": "SNSource.R1d",
+  "theorems": [
+   "SNSource.next_partial",
+   "SNSource.cut_open",
+   "SNSource.cut_close",
+   "SNSource.r1p_prefix",
+   "SNSource.drain_counted"
+  ]
+ },
+ "responses": {
+  "parts": "SNSource.r7p_of_parts",
+  "contrapositive": "SNSource.r7p_parts",
+  "cases": [
+   {
+    "case": "orphan",
+    "meaning": "孤立响应",
+    "theorem": "SNSource.orphan_order",
+    "verdict": "服务器违反顺序，或记录漏掉了一次读（拒绝也是一次读：refuse_counted）",
+    "control": "SNSource.refuse_counted"
+   },
+   {
+    "case": "unattributed",
+    "meaning": "未归属响应",
+    "theorem": "SNSource.r7p_prefix",
+    "verdict": "截断（未交付、关闭）不产生；只来自多出的最终响应"
+   },
+   {
+    "case": "misdelivered",
+    "meaning": "错误交付",
+    "theorem": "SNSource.interim_misread",
+    "verdict": "客户端把临时响应当作最终响应：ClientFinal 不成立",
+    "control": "SNSource.interim_ok"
+   }
+  ]
+ },
+ "obligations": [
+  {
+   "id": "O-N3-1",
+   "task": "SD352",
+   "text": "HF 执行到事件记录的映射：读区间是读方消耗的字节，包括排出的字节（drain_counted）"
+  },
+  {
+   "id": "O-N3-2",
+   "task": "SD352",
+   "text": "被拒绝的消息也是一次读（ST_close、ST_passed、ST_drain；refuse_counted）"
+  },
+  {
+   "id": "O-N3-3",
+   "task": "SD354",
+   "text": "末次读的标志取自该次读的 HFServerRead.ServerThen（cl_of），客户端一侧同理（HFClientRead）"
+  },
+  {
+   "id": "O-N3-4",
+   "task": "SD357",
+   "text": "HF 服务器按读的顺序回答（server_replies）推出 H1Joint.ServerOrder；客户端对最终响应的判断推出 ClientFinal"
+  },
+  {
+   "id": "O-SDIIO-1",
+   "task": "SD-II-O",
+   "text": "SNField.regen_unchecked：代理一跳上不比较的重新生成字段，由后续线路一跳承担安全保证；需证明后续线路存在、角色绑定正确、代理写出的消息对应下一条线路的写方观察"
+  }
+ ],
+ "regression": {
+  "baseline": {
+   "denominator": 47,
+   "definition_cover": 21,
+   "kettle_cover": 16,
+   "kettle_denominator": 24,
+   "historical": 4,
+   "conditional": 1,
+   "kettle_historical_by_kettle_fact": 2
+  },
+  "units": [
+   {
+    "unit": "PH-01",
+    "basis": "SNSource.r1d_hist",
+    "level": "historical"
+   },
+   {
+    "unit": "PH-09",
+    "basis": "SNSource.r1d_hist",
+    "level": "historical"
+   },
+   {
+    "unit": "PH-23",
+    "basis": "SNSource.r1d_hist",
+    "level": "historical"
+   },
+   {
+    "unit": "PH-40",
+    "basis": "SNSource.r1d_hist",
+    "level": "historical"
+   },
+   {
+    "unit": "PH-42",
+    "basis": "SMCore.inversion_r7p",
+    "level": "conditional"
+   }
+  ]
+ },
+ "questions": {
+  "improved": "R1t 的关闭标志改为读方在读时作出的 HF 决定（R1d、cl_of）；R1p 在良构记录下刻画为两类边界事实",
+  "new_meaning": "良构记录上 R1p 的每个违反都是 StartInside 或 Straddles（r1p_boundary）；R7p 的违反在 R1p 下是服务器顺序或客户端最终性的失败（r7p_parts）",
+  "normal_behaviour": "执行前缀：观察到的关闭标志拒绝被截断的提前响应，读方决定接受它（cut_close）；排出与拒绝必须计为读（drain_counted、refuse_counted）；临时响应（interim_ok）；未交付与关闭（r7p_prefix）",
+  "historical": "无新增；PH-01、PH-09、PH-23、PH-40 由 r1d_hist 保持，PH-42 由 inversion_r7p 保持",
+  "hs": "r7p_of_parts：R1p 两侧、ServerOrder、ClientFinal 推出 R7p；r1p_boundary：良构记录上 R1p 等于没有两类边界事实"
+ },
+ "open": [
+  "HF 执行到事件记录的映射尚未证明（O-N3-1 至 O-N3-4）",
+  "SD353 未复用 HS 的响应组区间",
+  "SD355 early_legit 未在 HF 执行中重建",
+  "Straddles 中 OneOverTwo 之外的部分没有历史单元",
+  "DCore v0.3 不冻结"
+ ],
+ "tasks": {
+  "SD341-A": "DONE",
+  "SD341-B": "DONE",
+  "SD341-C": "DONE",
+  "SD342-A": "DONE",
+  "SD342-B": "DONE",
+  "SD342-C": "PARTIAL",
+  "SD343": "DONE",
+  "SD351": "DONE",
+  "SD352": "PARTIAL",
+  "SD353": "OPEN",
+  "SD354": "DONE",
+  "SD355": "OPEN",
+  "SD357": "PARTIAL"
+ }
+}

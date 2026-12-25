@@ -116,7 +116,7 @@
     "part": "FieldIntegrity（线路一跳，非 Host 字段，含分帧字段）",
     "basis": "SNField.wire_field_differs",
     "change": "线路一跳覆盖分帧变体；代理一跳只覆盖端到端字段",
-    "review": "SUBMITTED",
+    "review": "ACCEPTED",
     "premise": "只有后端看到的字段带非空成员、在 presence_lists 中或不是列表字段",
     "instance": "SNField.wire_te",
     "premise_basis": "SNField.appear_differs"
@@ -126,7 +126,7 @@
     "part": "ContentIntegrity",
     "basis": "SNField.content_differs",
     "change": "无",
-    "review": "SUBMITTED",
+    "review": "ACCEPTED",
     "premise": "两个起点读出的内容字节不同",
     "instance": "SNField.ph24_inst"
    },
@@ -135,7 +135,7 @@
     "part": "MethodKept",
     "basis": "SNField.method_differs",
     "change": "无",
-    "review": "SUBMITTED",
+    "review": "ACCEPTED",
     "premise": "方法不同",
     "instance": "SNField.method_differs"
    },
@@ -144,12 +144,13 @@
     "part": "FieldIntegrity（线路一跳）",
     "basis": "SNField.wire_field_differs",
     "change": "同 PH-10",
-    "review": "SUBMITTED",
+    "review": "ACCEPTED",
     "premise": "前一字段或消失字段的读法改变",
     "instance": "SNField.ph30_inst"
    }
   ],
-  "r3h_counts": "PENDING_REVIEW"
+  "r3h_counts": "ACCEPTED",
+  "note": "ph24_inst、ph30_inst 是形式化结构对照，不升级为严格历史蕴含"
  },
  "questions": {
   "improved": "字段部分改为 HF 读法并按角色区分要保持的字段；内容部分明确为 HF 的 ms_content",
@@ -239,7 +240,16 @@
     "NgxTwoSafe.ngx_two_safe_direct"
    ],
    "claim": "当前双请求模型中，存在不符合 HF 持久连接义务、但在指定写方边界下满足 SD 1.0 请求安全性质的执行",
-   "status": "REGISTERED"
+   "status": "ACCEPTED",
+   "scope": "不延伸到完整 DCore"
+  }
+ ],
+ "obligations": [
+  {
+   "id": "O-SDIIO-1",
+   "theorem": "SNField.regen_unchecked",
+   "to": "SD-II-O",
+   "text": "后续线路承担重新生成字段的安全保证：待证明"
   }
  ]
 }
