@@ -63,42 +63,109 @@
    "id": "ExceptionAttrib",
    "definition": "HSAttrib.ExceptionAttrib",
    "role": "attribution",
-   "status": "CANDIDATE",
-   "note": "允许连接自身的记录作为具名例外"
+   "status": "INTERMEDIATE",
+   "note": "中间归属候选：只按同编号的值比较，看不出实例交换（SOCtl.exception_values、SOCtl.swap_r7p），不替代 R7p"
   },
   {
    "id": "RequestAttrib",
    "definition": "HSAttrib.RequestAttrib",
    "role": "source-kind",
    "status": "SEPARATE",
-   "note": "来源种类一致性，独立保留，不作为 SD-II 违反"
+   "note": "来源种类性质，模型对来源种类的要求，独立保留，不作为 SD-II 违反"
+  },
+  {
+   "id": "R7p",
+   "definition": "SMCore.R7p",
+   "role": "attribution",
+   "status": "KEPT",
+   "note": "旧归属规范，保留；能区分实例交换（SOCtl.swap_r7p）"
   }
  ],
  "controls": [
   {
    "id": "pipeline",
-   "theorem": "SOCtl.ctl_pipeline",
-   "joint": "SOCtl.pipeline_attrib",
-   "run": "server",
+   "theorem": "SOCtl.pipeline_joint",
+   "run": "joint",
+   "level": "joint run with attribution",
+   "proved": [
+    "Steady",
+    "TRun",
+    "c_sent",
+    "c_out",
+    "s_log",
+    "msgs",
+    "cons",
+    "answers",
+    "R1e",
+    "RequestAttrib",
+    "ExceptionAttrib"
+   ],
+   "not_proved": [
+    "instance source (O-O1-4)"
+   ],
    "verdict": "no misjudgment"
   },
   {
    "id": "refuse_drain",
    "theorem": "SOCtl.ctl_drain",
    "run": "server",
+   "level": "server run",
+   "proved": [
+    "TRun",
+    "msgs",
+    "answers",
+    "R1e"
+   ],
+   "not_proved": [
+    "JRun",
+    "attribution"
+   ],
    "verdict": "no misjudgment"
   },
   {
    "id": "early_close",
    "theorem": "SOCtl.ctl_early",
    "run": "server",
+   "level": "server run, zero consumption",
+   "proved": [
+    "TRun",
+    "msgs",
+    "cons",
+    "answers",
+    "R1e"
+   ],
+   "not_proved": [
+    "JRun",
+    "attribution",
+    "proper-prefix consumption (not expressible in HF)"
+   ],
    "verdict": "no misjudgment"
   },
   {
    "id": "idle_408",
    "theorem": "SOCtl.ctl_idle",
+   "joint": "SOCtl.idle_judged",
    "run": "joint",
-   "verdict": "no misjudgment under ExceptionAttrib; RequestAttrib fails"
+   "level": "joint run with attribution",
+   "proved": [
+    "Steady",
+    "TRun",
+    "c_sent",
+    "c_out",
+    "s_all",
+    "s_log",
+    "msgs",
+    "answers",
+    "R1e",
+    "ExceptionAttrib",
+    "StrictAttrib",
+    "not RequestAttrib",
+    "not ChainSmuggling"
+   ],
+   "not_proved": [
+    "instance source (O-O1-4)"
+   ],
+   "verdict": "no misjudgment under R1e and ExceptionAttrib; RequestAttrib fails"
   }
  ],
  "responses": {
@@ -106,9 +173,21 @@
   "after": "SOEvent.answer_after",
   "judgment": {
    "theorem": "SOCtl.idle_judged",
+   "contrast": "SOCtl.ctl_408_request",
+   "kind": "SOCtl.kind_not_status",
    "source": "HS #687 request_attrib_fails, idle_no_smuggling",
-   "verdict": "ALLOWED",
-   "note": "没有请求的响应交给另一个请求，没有边界失步；不成立的只是来源种类（RequestAttrib）"
+   "verdict": "ALLOWED_UNDER_CURRENT_CANDIDATES",
+   "grounds": [
+    "RFC 9110 §15.5.9",
+    "RFC 9112 §9.2"
+   ],
+   "note": "限当前边界候选 R1e 与归属候选：不违反 R1e 与 ExceptionAttrib，违反 RequestAttrib（模型对来源种类的要求）；请求级 408 不是连接级例外"
+  },
+  "instance": {
+   "values": "SOCtl.exception_values",
+   "same": "SOCtl.same_values",
+   "swap": "SOCtl.swap_r7p",
+   "note": "ExceptionAttrib 只看同编号的值，看不出实例交换；实例来源登记为 O-O1-4"
   }
  },
  "regression": {
@@ -117,34 +196,44 @@
     "unit": "PH-01",
     "basis": "SOEvent.r1e_hist",
     "level": "historical",
-    "migrated": true
+    "migrated": true,
+    "kind": "mathematical",
+    "hf_correspondence": false
    },
    {
     "unit": "PH-09",
     "basis": "SOEvent.r1e_hist",
     "level": "historical",
-    "migrated": true
+    "migrated": true,
+    "kind": "mathematical",
+    "hf_correspondence": false
    },
    {
     "unit": "PH-23",
     "basis": "SOEvent.r1e_hist",
     "level": "historical",
-    "migrated": true
+    "migrated": true,
+    "kind": "mathematical",
+    "hf_correspondence": false
    },
    {
     "unit": "PH-40",
     "basis": "SOEvent.r1e_hist",
     "level": "historical",
-    "migrated": true
+    "migrated": true,
+    "kind": "mathematical",
+    "hf_correspondence": false,
+    "hf_obligation": "O-O1-5"
    },
    {
     "unit": "PH-42",
     "basis": "SMCore.inversion_r7p",
     "level": "conditional",
     "migrated": false,
-    "reason": "jexec 没有连接级来源；R7p 与 ExceptionAttrib 的对应未证明（O-O1-2）"
+    "reason": "jexec 没有连接级来源；ExceptionAttrib 只按值比较，与 R7p 的对应须经过实例来源（O-O1-2、O-O1-4）"
    }
-  ]
+  ],
+  "premise": "none"
  },
  "obligations": [
   {
@@ -156,7 +245,7 @@
   {
    "id": "O-O1-2",
    "task": "SD358",
-   "text": "PH-42 迁移：R7p 的 jexec 与 ExceptionAttrib 的对应",
+   "text": "PH-42 迁移：R7p 的 jexec 与新表示上归属候选的对应，须经过实例来源",
    "status": "OPEN"
   },
   {
@@ -168,7 +257,13 @@
   {
    "id": "O-O1-4",
    "task": "SD353",
-   "text": "响应组字节区间接入新表示；单条响应与响应组的来源区分",
+   "text": "响应实例来源：HSSpan 与 HS 响应组消费区间（HSTrack.group_run、HSChain.groups_run）接入新表示；区分同编号值匹配、实例来源与交付正确性；单条响应与响应组",
+   "status": "OPEN"
+  },
+  {
+   "id": "O-O1-5",
+   "task": "SD353",
+   "text": "PH-40 响应方向事件在 HF 执行上的对应",
    "status": "OPEN"
   },
   {
@@ -206,10 +301,10 @@
  ],
  "questions": {
   "improved": "事件表示分开四种记录，直接取自 HF 运行；R1e",
-  "new_meaning": "来源种类不一致与错误交付分开（idle_judged）",
+  "new_meaning": "当前候选下来源种类不一致与边界失步分开（idle_judged），按记录种类而非 408 状态码（kind_not_status）；同编号值匹配与实例来源分开（swap_r7p）",
   "normal_behaviour": "四类正式对照都不误判",
-  "historical": "没有新增；四项严格对应迁移，PH-42 保持在 R7p",
-  "hs": "msgs_wf、took_span、answers_seq、ctl_idle"
+  "historical": "没有新增；四项边界事实数学迁移（无前提），HF 对应未证明（PH-40 为 O-O1-5），PH-42 保持在 R7p",
+  "hs": "msgs_wf、took_span、answers_seq、idle_judged、kind_not_status、swap_r7p"
  },
  "tasks": {
   "SD351": "DONE",
@@ -220,7 +315,7 @@
   "SD353-A": "OPEN",
   "SD353-B": "PARTIAL",
   "SD354": "PARTIAL",
-  "SD355": "DONE",
+  "SD355": "PARTIAL",
   "SD356": "OPEN",
   "SD357-A": "DONE",
   "SD357-B": "DONE",
@@ -229,5 +324,58 @@
   "SD359": "PARTIAL",
   "SD360": "PARTIAL",
   "O-SDIIO-1": "OPEN"
- }
+ },
+ "findings": [
+  {
+   "id": "SDII-F107",
+   "priority": "P0",
+   "status": "FIXED",
+   "theorems": [
+    "SOCtl.exception_values",
+    "SOCtl.same_values",
+    "SOCtl.swap_r7p"
+   ],
+   "note": "ExceptionAttrib 降为中间候选；实例来源登记 O-O1-4"
+  },
+  {
+   "id": "SDII-F108",
+   "priority": "P1",
+   "status": "FIXED",
+   "theorems": [
+    "SOCtl.idle_judged",
+    "SOCtl.ctl_408_request",
+    "SOCtl.kind_not_status"
+   ],
+   "note": "结论限于当前候选；RFC 9110 §15.5.9、RFC 9112 §9.2"
+  },
+  {
+   "id": "SDII-F109",
+   "priority": "P0",
+   "status": "FIXED",
+   "theorems": [
+    "SOCtl.ctl_early"
+   ],
+   "note": "SD355 PARTIAL；真前缀消费是 HF 的粒度抽象，不是协议限制；未修改 HF"
+  },
+  {
+   "id": "SDII-F110",
+   "priority": "P1",
+   "status": "FIXED",
+   "theorems": [
+    "SOEvent.r1e_hist",
+    "SOEvent.r1e_of_reads",
+    "SOEvent.filter_keep"
+   ],
+   "note": "去掉 NonEmptyReads 前提；数学迁移与 HF 对应分开；PH-40 登记 O-O1-5"
+  },
+  {
+   "id": "SDII-F111",
+   "priority": "P1",
+   "status": "FIXED",
+   "theorems": [
+    "SOCtl.pipeline_joint"
+   ],
+   "note": "四类对照按证明层级列出"
+  }
+ ]
 }

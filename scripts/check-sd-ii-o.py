@@ -39,7 +39,14 @@ def check(root=ROOT):
     for c in o["controls"]:
         names.append(c["theorem"]); names += [c["joint"]] if c.get("joint") else []
         if not c.get("verdict"): err(f"{c['id']}: no verdict")
-    rs = o["responses"]; names += [rs["order"], rs["after"], rs["judgment"]["theorem"]]
+        if c.get("run") not in ("server", "joint"): err(f"{c['id']}: run is neither server nor joint")
+        if not c.get("level") or not c.get("proved") or "not_proved" not in c: err(f"{c['id']}: proof level not stated")
+    rs = o["responses"]; j = rs["judgment"]
+    names += [rs["order"], rs["after"], j["theorem"], j["contrast"], j["kind"]] + [rs["instance"][k] for k in ("values", "same", "swap")]
+    if j.get("verdict") == "ALLOWED": err("408 judgment not limited to the current candidates")
+    for f in o.get("findings", []):
+        names += f["theorems"]
+        if f["id"] not in doc: err(f"{DOC}: {f['id']} not mentioned")
     want = [u["id"] for u in m["units"] if u["v01_level"] in ("historical", "conditional")]
     got = o["regression"]["units"]
     if [u["unit"] for u in got] != want: err("regression does not keep the strict and conditional units of SD-II-M")
@@ -48,6 +55,7 @@ def check(root=ROOT):
         names.append(u["basis"])
         if lv.get(u["unit"]) != u["level"]: err(f"{u['unit']}: level {u['level']} is not {lv.get(u['unit'])}")
         if not u["migrated"] and not u.get("reason"): err(f"{u['unit']}: not migrated and no reason")
+        if u["migrated"] and u.get("hf_correspondence") is not False: err(f"{u['unit']}: migration not marked as mathematical only")
     for ob in o["obligations"]:
         if not ob.get("task") or not ob.get("text"): err(f"{ob['id']}: no task or text")
         if ob["id"] not in doc: err(f"{DOC}: {ob['id']} not mentioned")

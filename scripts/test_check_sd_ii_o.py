@@ -40,6 +40,10 @@ class T(unittest.TestCase):
     def test_question(self): self.bad("question hs", lambda x: x["questions"].update(hs=""))
     def test_declared(self): self.bad("is not declared", lambda x: x["representation"]["theorems"].append("SOEvent.nothing"))
     def test_task(self): self.bad("SD356: status", lambda x: x["tasks"].update(SD356="SOON"))
+    def test_proof_level(self): self.bad("early_close: proof level", lambda x: x["controls"][2].pop("not_proved"))
+    def test_408_scope(self): self.bad("not limited", lambda x: x["responses"]["judgment"].update(verdict="ALLOWED"))
+    def test_mathematical(self): self.bad("PH-40: migration not marked", lambda x: x["regression"]["units"][3].pop("hf_correspondence"))
+    def test_finding(self): self.bad("SOCtl.nothing is not declared", lambda x: x["findings"][0]["theorems"].append("SOCtl.nothing"))
 
 if __name__ == "__main__":
     unittest.main()

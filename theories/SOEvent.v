@@ -467,12 +467,46 @@ Proof.
   rewrite filter_id; [reflexivity|]. intros y I. apply Nat.ltb_lt. destruct (In_nth _ _ d0 I) as (j & Lj & <-). exact (N j Lj).
 Qed.
 
-(** The historical units: PH-01, PH-09, PH-23 (requests) and PH-40
-    (responses) carry over to the new records unchanged. *)
-Theorem r1e_hist a w r : NonEmptyReads r -> StartInside w r \/ TwoInOne w r \/ OneOverTwo w r -> ~ R1e w (of_reads a r).
+(** Where a kept element of a list sits in its filter. *)
+Lemma filter_keep (f : nat * nat -> bool) r j : j < length r -> f (nth j r d0) = true ->
+  exists j', j' < length (filter f r) /\ nth j' (filter f r) d0 = nth j r d0 /\
+    forall j1, j < j1 < length r -> f (nth j1 r d0) = true -> exists j1', j' < j1' < length (filter f r) /\ nth j1' (filter f r) d0 = nth j1 r d0.
 Proof.
-  intros N H E. apply (proj1 (r1e_embed a w r N)) in E.
-  destruct H as [H|[H|H]]; [exact (start_inside_p _ _ H E)|exact (two_in_one_p _ _ H E)|exact (one_over_two_p _ _ H E)].
+  revert j. induction r as [|x r IH]; intros j L F; [cbn in L; lia|].
+  destruct j as [|j].
+  - cbn in F |- *. rewrite F. exists 0. cbn. split; [lia|]. split; [reflexivity|].
+    intros [|j1] L1 F1; [lia|]. cbn in L1, F1.
+    assert (Ex : exists k, k < length (filter f r) /\ nth k (filter f r) d0 = nth j1 r d0).
+    { destruct (IH j1 ltac:(lia) F1) as (k & Lk & Ek & _). exists k. auto. }
+    destruct Ex as (k & Lk & Ek). exists (S k). cbn. split; [lia|exact Ek].
+  - cbn in L, F. destruct (IH j ltac:(lia) F) as (j' & Lj & Ej & Mj). cbn [filter].
+    destruct (f x) eqn:Fx.
+    + exists (S j'). cbn [length nth]. split; [lia|]. split; [exact Ej|].
+      intros [|j1] L1 F1; [lia|]. cbn in L1, F1. destruct (Mj j1 ltac:(lia) F1) as (k & Lk & Ek). exists (S k). cbn. split; [lia|exact Ek].
+    + exists j'. split; [exact Lj|]. split; [exact Ej|].
+      intros [|j1] L1 F1; [lia|]. cbn in L1, F1. exact (Mj j1 ltac:(lia) F1).
+Qed.
+
+Lemma r1e_of_reads a w r : R1e w (of_reads a r) <-> R1p w (filter (fun sp => fst sp <? snd sp) r).
+Proof. unfold R1e, msgs, mspans. rewrite mspans_of_reads. reflexivity. Qed.
+
+(** The historical units: PH-01, PH-09, PH-23 (requests) and PH-40
+    (responses) carry over to the new records unchanged, with no premise
+    on the record: each of the three facts names reads that are non-empty
+    ([SLHist.inside] asks it of the inner span), and these survive the
+    filter of [msgs]. *)
+Theorem r1e_hist a w r : StartInside w r \/ TwoInOne w r \/ OneOverTwo w r -> ~ R1e w (of_reads a r).
+Proof.
+  intros H E0. pose proof (proj1 (r1e_of_reads a w r) E0) as E. clear E0. set (f := fun sp : nat * nat => fst sp <? snd sp) in E.
+  destruct H as [(j & k & Lj & Lk & Nj & I)|[(k & j0 & j1 & (L0 & L1) & Lk & I0 & I1)|(j & k0 & k1 & Lk & Lj & I0 & I1)]].
+  - destruct (filter_keep f r j Lj ltac:(apply Nat.ltb_lt; exact Nj)) as (j' & L' & E' & _).
+    apply (start_inside_p w (filter f r)); [|exact E]. exists j', k. rewrite E'. auto.
+  - destruct (filter_keep f r j0 ltac:(lia) ltac:(apply Nat.ltb_lt; exact (proj2 (proj2 I0)))) as (j0' & L0' & E0 & M).
+    destruct (M j1 ltac:(lia) ltac:(apply Nat.ltb_lt; exact (proj2 (proj2 I1)))) as (j1' & L1' & E1).
+    apply (two_in_one_p w (filter f r)); [|exact E]. exists k, j0', j1'. rewrite E0, E1. split; [lia|]. auto.
+  - assert (Nj : fst (nth j r d0) < snd (nth j r d0)) by (destruct I0 as (A & B & C); lia).
+    destruct (filter_keep f r j Lj ltac:(apply Nat.ltb_lt; exact Nj)) as (j' & L' & E' & _).
+    apply (one_over_two_p w (filter f r)); [|exact E]. exists j', k0, k1. rewrite E'. auto.
 Qed.
 
 (** ** Spans are within what has been consumed *)
