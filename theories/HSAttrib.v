@@ -76,12 +76,19 @@ Definition ExceptionAttrib (k : cconn) (s : sconn) : Prop :=
       RespDecided s i r /\ SentAs r r' /\
       (asked a = true \/ (exists m, a = Idled m /\ S i = length (s_log s) /\ s_mode s = Halted)).
 
+(** HF-R4: [NoPre s], no group answered early is waiting for its
+    request to be logged ([HFServerConn.W_early]).  Without it a response
+    the client read can be one of a request whose content the server has
+    not read, and which has no log record yet, or never will. *)
+Definition NoPre (s : sconn) : Prop := s_pre s = [].
+
 (** A recorded response always has a log record at its own index: the
     client's index is below [s_done], and the log is at least that long. *)
-Lemma resp_read_entry c d k s i r : JRun c d jfresh (k, s) -> RespDecided s i r ->
+Lemma resp_read_entry c d k s i r : JRun c d jfresh (k, s) -> NoPre s -> RespDecided s i r ->
   exists a, nth_error (s_log s) i = Some a.
 Proof.
-  intros R (ws & Ews & _). destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
+  intros R Np (ws & Ews & _). destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
+  unfold vgroups in Ews. rewrite Np, app_nil_r in Ews.
   assert (Li : i < length (s_said s)) by (apply nth_error_Some; congruence).
   rewrite (said_done _ _ R2) in Li.
   pose proof (si_done _ _ (run_inv _ _ _ (fresh_inv d) R2)) as Ld.
@@ -94,11 +101,11 @@ Qed.
 (** Where the server neither refused nor idled, every record is a request
     the client itself sent: [RequestAttrib] holds, and no exception is
     needed. *)
-Theorem request_attrib_no_refusal c d k s : JRun c d jfresh (k, s) -> NoRefusal s -> RequestAttrib k s.
+Theorem request_attrib_no_refusal c d k s : JRun c d jfresh (k, s) -> NoPre s -> NoRefusal s -> RequestAttrib k s.
 Proof.
-  intros R N i r' I0.
+  intros R Np N i r' I0.
   destruct (strict_attrib_no_refusal _ _ _ _ R N i r' I0) as (q & r & Eq & Dc & Sa).
-  destruct (resp_read_entry _ _ _ _ _ _ R Dc) as (a & Ea).
+  destruct (resp_read_entry _ _ _ _ _ _ R Np Dc) as (a & Ea).
   destruct (N i a Ea) as (q0 & ->).
   exists q, r, (Took q0). split; [exact Eq|]. split; [exact Ea|]. split; [reflexivity|].
   split; [exact Dc|exact Sa].
@@ -107,20 +114,20 @@ Qed.
 (** Wherever the frozen proposition holds, so does the one with the named
     exception: a record that is not request-level is the connection's own,
     it is the last one, and the server has halted. *)
-Theorem exception_attrib_head c d k s : Steady c d (k, s) -> HeadKnown k s -> ExceptionAttrib k s.
+Theorem exception_attrib_head c d k s : Steady c d (k, s) -> NoPre s -> HeadKnown k s -> ExceptionAttrib k s.
 Proof.
-  intros Sy Hk i r' I0. pose proof (steady_run _ _ _ Sy) as R.
+  intros Sy Np Hk i r' I0. pose proof (steady_run _ _ _ Sy) as R.
   destruct (strict_attrib_head _ _ _ _ Sy Hk i r' I0) as (q & r & Eq & Dc & Sa).
-  destruct (resp_read_entry _ _ _ _ _ _ R Dc) as (a & Ea).
+  destruct (resp_read_entry _ _ _ _ _ _ R Np Dc) as (a & Ea).
   destruct (log_bounds _ _ _ _ R) as (_ & Bi & _).
   exists q, r, a. split; [exact Eq|]. split; [exact Ea|]. split; [exact Dc|]. split; [exact Sa|].
   destruct (asked a) eqn:Aa; [left; reflexivity|].
   right. destruct (Bi i a Ea Aa) as ((m & ->) & Hl & Hm). exists m. split; [reflexivity|]. split; [exact Hl|exact Hm].
 Qed.
 
-Theorem exception_attrib_no_refusal c d k s : JRun c d jfresh (k, s) -> NoRefusal s -> ExceptionAttrib k s.
+Theorem exception_attrib_no_refusal c d k s : JRun c d jfresh (k, s) -> NoPre s -> NoRefusal s -> ExceptionAttrib k s.
 Proof.
-  intros R N i r' I0. destruct (request_attrib_no_refusal _ _ _ _ R N i r' I0) as (q & r & a & Eq & Ea & Aa & Dc & Sa).
+  intros R Np N i r' I0. destruct (request_attrib_no_refusal _ _ _ _ R Np N i r' I0) as (q & r & a & Eq & Ea & Aa & Dc & Sa).
   exists q, r, a. split; [exact Eq|]. split; [exact Ea|]. split; [exact Dc|]. split; [exact Sa|left; exact Aa].
 Qed.
 
@@ -136,7 +143,9 @@ Theorem request_attrib_fails :
 Proof.
   destruct idle_crosses as (k & s & m & Sy & Fr & Lg & _ & Sd & _ & _ & Sn & _ & _ & Cg & _).
   assert (Ig : RespRead k 0 r408) by (unfold RespRead; rewrite Cg; left; reflexivity).
-  assert (Dc : RespDecided s 0 r408) by (exists [r408]; rewrite Sd; split; [reflexivity|left; reflexivity]).
+  assert (Ls : length (s_said s) = s_done s) by exact (said_done _ _ (proj1 (proj2 (conn_ends _ _ _ _ (steady_run _ _ _ Sy))))).
+  assert (Dc : RespDecided s 0 r408).
+  { exists [r408]. rewrite (vgroups_below _ _ Ls) by (rewrite <- Ls, Sd; cbn; lia). rewrite Sd. split; [reflexivity|left; reflexivity]. }
   assert (Ea : nth_error (s_log s) 0 = Some (Idled m)) by (rewrite Lg; reflexivity).
   assert (St : StrictAttrib k s).
   { intros i r' I0. unfold RespRead in I0. rewrite Cg in I0. destruct I0 as [E|[]].
@@ -164,13 +173,13 @@ Qed.
     execution semantics.  So [ExceptionAttrib]'s contribution is to say
     **which** sources the frozen one permits, not to be logically stronger
     or weaker on reachable runs. *)
-Theorem exception_strict_iff c d k s : JRun c d jfresh (k, s) -> (ExceptionAttrib k s <-> StrictAttrib k s).
+Theorem exception_strict_iff c d k s : JRun c d jfresh (k, s) -> NoPre s -> (ExceptionAttrib k s <-> StrictAttrib k s).
 Proof.
-  intros R. split.
+  intros R Np. split.
   - intros H i r' I0. destruct (H i r' I0) as (q & r & a & Eq & _ & Dc & Sa & _).
     exists q, r. split; [exact Eq|]. split; [exact Dc|exact Sa].
   - intros H i r' I0. destruct (H i r' I0) as (q & r & Eq & Dc & Sa).
-    destruct (resp_read_entry _ _ _ _ _ _ R Dc) as (a & Ea).
+    destruct (resp_read_entry _ _ _ _ _ _ R Np Dc) as (a & Ea).
     destruct (log_bounds _ _ _ _ R) as (_ & Bi & _).
     exists q, r, a. split; [exact Eq|]. split; [exact Ea|]. split; [exact Dc|]. split; [exact Sa|].
     destruct (asked a) eqn:Aa; [left; reflexivity|].
@@ -187,17 +196,17 @@ Qed.
 Definition NoIdleRead (k : cconn) (s : sconn) : Prop :=
   forall i r m, RespRead k i r -> nth_error (s_log s) i <> Some (Idled m).
 
-Theorem request_strict_iff c d k s : JRun c d jfresh (k, s) ->
+Theorem request_strict_iff c d k s : JRun c d jfresh (k, s) -> NoPre s ->
   (RequestAttrib k s <-> StrictAttrib k s /\ NoIdleRead k s).
 Proof.
-  intros R. split.
+  intros R Np. split.
   - intros H. split.
     + intros i r' I0. destruct (H i r' I0) as (q & r & a & Eq & _ & _ & Dc & Sa).
       exists q, r. split; [exact Eq|]. split; [exact Dc|exact Sa].
     + intros i r' m I0 Em. destruct (H i r' I0) as (_ & _ & a & _ & Ea & Aa & _).
       rewrite Em in Ea. injection Ea as <-. discriminate Aa.
   - intros (St & Ni) i r' I0. destruct (St i r' I0) as (q & r & Eq & Dc & Sa).
-    destruct (resp_read_entry _ _ _ _ _ _ R Dc) as (a & Ea).
+    destruct (resp_read_entry _ _ _ _ _ _ R Np Dc) as (a & Ea).
     destruct (log_bounds _ _ _ _ R) as (_ & Bi & _).
     exists q, r, a. split; [exact Eq|]. split; [exact Ea|].
     destruct (asked a) eqn:Aa; [split; [reflexivity|]; split; [exact Dc|exact Sa]|].
@@ -206,10 +215,10 @@ Qed.
 
 (** Inside the domain where same-index attribution is already established,
     that is the whole difference. *)
-Corollary request_iff_no_idle_read c d k s : Steady c d (k, s) -> HeadKnown k s ->
+Corollary request_iff_no_idle_read c d k s : Steady c d (k, s) -> NoPre s -> HeadKnown k s ->
   (RequestAttrib k s <-> NoIdleRead k s).
 Proof.
-  intros Sy Hk. rewrite (request_strict_iff _ _ _ _ (steady_run _ _ _ Sy)).
+  intros Sy Np Hk. rewrite (request_strict_iff _ _ _ _ (steady_run _ _ _ Sy) Np).
   split; [intros (_ & N); exact N|intros N; split; [exact (strict_attrib_head _ _ _ _ Sy Hk)|exact N]].
 Qed.
 
@@ -244,11 +253,11 @@ Proof.
   rewrite El in Ld. lia.
 Qed.
 
-Theorem request_attrib_no_idled c d k s : JRun c d jfresh (k, s) -> HeadKnown k s ->
+Theorem request_attrib_no_idled c d k s : JRun c d jfresh (k, s) -> NoPre s -> HeadKnown k s ->
   NoIdled (s_log s) -> RequestAttrib k s.
 Proof.
-  intros R Hk Ni. pose proof (jrun_steady_no_idled _ _ _ _ R Ni) as Sy.
-  apply (request_strict_iff _ _ _ _ R). split; [exact (strict_attrib_head _ _ _ _ Sy Hk)|].
+  intros R Np Hk Ni. pose proof (jrun_steady_no_idled _ _ _ _ R Ni) as Sy.
+  apply (request_strict_iff _ _ _ _ R Np). split; [exact (strict_attrib_head _ _ _ _ Sy Hk)|].
   intros i r m I0 E. exact (Ni i m E).
 Qed.
 
