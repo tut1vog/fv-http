@@ -4,9 +4,9 @@ HS-IV-K 的解析一侧只在**一个**等待中的请求上成立（`c_wait k =
 
 三条结论：
 
-1. **响应组在流水线尾部照样读回来**：同一个归纳带着任意的等待队列尾 `os`——已完成的响应组回答它自己那条请求，把尾巴原样留在后面（HS228）。HS220 的运行结论随之推广，`c_wait k = [q]` 这个限制去掉了。
+1. **队首请求的响应组在有等待队列尾的情况下照样读回来**：同一个归纳带着任意的等待队列尾 `os`——已完成的响应组回答它自己那条请求，把尾巴原样留在后面（HS228）。HS220 的运行结论随之推广，`c_wait k = [q]` 这个限制去掉了。要说准的是：前提是 `c_wait k = q :: os`，证明的是**当前队首**那条请求的响应组可以完整读取，后面允许排着任意多条等待请求；**没有**证明从流水线初始状态经过前面所有响应组之后，任意指定序号的那个组都能正确读取（HS-F107）。
 2. **三种收尾分开**：`CKeep`、`CClose`、`CTunnel` 各自给出客户端读完以后的状态（HS227）。
-3. **运行在组前端做不到两件事**：读成别的响应（`group_first`：读到的一定与该组第一条 `rsp_sim`），以及拒绝并跳过它（`group_no_skip`：`HFClientConn.K_skip` 需要一个 `CRefuse`，而已写出的响应组前端给不出 `CRefuse`）。这正是一条运行可能**不**构成 `HFAssoc.Answers` 派生的两种方式（HS229、HS230）。
+3. **运行在组前端做不到两件事**：读成别的响应（`group_first`：读到的一定与该组第一条 `rsp_sim`），以及拒绝并跳过它（`group_no_skip`：`HFClientConn.KStep` 的 `K_skip` 构造子需要一个 `CRefuse`，而已写出的响应组前端给不出 `CRefuse`）。这正是一条运行可能**不**构成 `HFAssoc.Answers` 派生的两种方式（HS229、HS230）。两条的适用域都是「完整响应组已经位于输入前端」的状态，**不**覆盖只收到部分字节的中间状态（HS-F108）；`HFMulti.no_refuse` 已经给出更一般的形式（`RspOctets rstrict m u r kk -> u ++ v = xs ++ bb -> ~ ClientSays ro e m xs CRefuse`，`xs` 可以是尚未收齐的输入），连同 `HFMulti.no_refuse_close` 可以直接复用，本轮没有重复证明也没有把结论扩到那里。
 
 Rocq 改动：新增 `theories/HSPipe.v`（11 条结果）。HS 二十六个文件<!-- hs-count: HSAnswer HSBridge HSConn HSCons HSDomain HSExec HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrip = 696 -->共有 696 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改，HF 与 SD-II 的定义一行未动；本轮没有碰 HF 的 HS-O44 分支，B 组（HS233–HS240）另行提交。
 
@@ -23,7 +23,7 @@ Rocq 改动：新增 `theories/HSPipe.v`（11 条结果）。HS 二十六个文�
 | HS231 | 处理分段到达、等待及其他交错步骤 | **部分**：`answers_keeps`（后续字节到达、输入结束被获知都不会推翻已有解析）、`answers_compose`（一条派生接着另一条） |
 | HS232 | 运行 → `Answers` 的对应，判定 HS-O48b-1 | **未完成**，见第 6 节；两种失败方式已排除，两条通用引理已就位 |
 
-## 2. HS228：流水线尾部
+## 2. HS228：队首请求，加上任意长的等待队列尾
 
 ```coq
 Theorem wrote_all_wait ro e kk q os ws w d h z : Wrote (req_method q) (offers_upgrade q) ws w d h ->
@@ -97,10 +97,10 @@ Lemma answers_compose ro e kk os x l os1 x1 l1 n : Answers ro e kk os x l (os1, 
 | 组前端不能拒绝、跳过（排除 `K_skip`） | **已证**（`group_no_skip`） |
 | 到达与「输入结束」不推翻已有解析 | **已证**（`answers_keeps`） |
 | 派生首尾相接 | **已证**（`answers_compose`） |
-| 中间状态排除 `K_extra`（要求 `c_wait = []`）与 `K_start`（改 `c_sent`） | 需要在定理前提里按**每个中间状态**量化，形式同 `HSSpan.jrun_steady_if` |
+| 中间状态里的 `K_extra`（要求 `c_wait = []`）与 `K_start`（往 `c_sent`、`c_wait` 各加一条） | **不作为最终定理的外部前提**：`K_extra` 在仍等着当前请求的状态上自然排除，`K_start` 让两个长度同时加一因而 `c_owner` 不变、队首也不变，应当证明不变量在这两步下保持（HS-F109） |
 | 「站在剩余后缀上」的不变量本身 | **未做**：要对 `Wrote` 的结构与运行同时归纳 |
 
-因此 HS-O48b-1（任意运行上 `Forall2 rsp_sim ws (got_of i (c_got k))`）仍然 **OPEN**，HS-O50 也仍然 OPEN，但缺口已经从「不知道怎么下手」缩小为上表最后两行。本轮**没有**改 `HFMulti` 的不变量（评审允许，但本轮不需要，也不想在 HF 的 O44 修改进行中去动同一批文件）。
+因此 HS-O48b-1（任意运行上 `Forall2 rsp_sim ws (got_of i (c_got k))`）在本 PR 的范围内仍然 **OPEN**，HS-O50 也仍然 OPEN，但缺口已经从「不知道怎么下手」缩小为上表最后两行。按 HS-F109 的要求，禁止正常流水线行为（发新请求）来换取安全结论这条路不走；上表两行的「不作为外部前提」已经在后续 PR 里兑现（HS232 的最终定理没有任何按中间状态量化的前提）。本轮**没有**改 `HFMulti` 的不变量（评审允许，但本轮不需要，也不想在 HF 的 O44 修改进行中去动同一批文件）。
 
 ## 7. 本轮没有做的事
 
