@@ -679,8 +679,8 @@ Proof. intros I0. rewrite <- (firstn_skipn n l). apply in_or_app. left. exact I0
     it to, and the responses of every request already answered are, in
     order, all those the server wrote for it. *)
 Theorem conn_responses c d k s : Steady c d (k, s) -> Framings k s ->
-  (forall i r', In (i, r') (c_got k) -> exists ws r, nth_error (s_said s) i = Some ws /\ In r ws /\ SentAs r r') /\
-  (forall i, i < c_owner k -> exists ws, nth_error (s_said s) i = Some ws /\ Forall2 SentAs ws (got_of i (c_got k))).
+  (forall i r', In (i, r') (c_got k) -> exists ws r, nth_error (vgroups s) i = Some ws /\ In r ws /\ SentAs r r') /\
+  (forall i, i < c_owner k -> exists ws, nth_error (vgroups s) i = Some ws /\ Forall2 SentAs ws (got_of i (c_got k))).
 Proof.
   intros Sy F. destruct (steady_minv _ _ _ Sy F) as [G _]. split.
   - intros i r' I0. apply in_got_of in I0. assert (N : got_of i (c_got k) <> []) by (intros E; rewrite E in I0; destruct I0).
@@ -698,14 +698,20 @@ Qed.
     written for that entry; and what the client read for it is, in order,
     that group.  An exchange that is not completed stays a prefix:
     [conn_responses] says of it only that what was read was written. *)
-Theorem conn_exchange c d k s i : Steady c d (k, s) -> Framings k s -> i < c_owner k ->
+Lemma said_done c s : SRun c sfresh s -> length (s_said s) = s_done s.
+Proof.
+  intros R. pose proof (run_inv _ _ _ (fresh_inv c) R) as I. destruct (si_said _ _ I) as (k & u & U & P & _).
+  rewrite (replies_length _ _ _ _ P), length_firstn. pose proof (si_done _ _ I). lia.
+Qed.
+
+Theorem conn_exchange c d k s i : Steady c d (k, s) -> Framings k s -> i < c_owner k -> i < s_done s ->
   exists q a ws w h u y, nth_error (c_sent k) i = Some q /\ nth_error (s_log s) i = Some a /\ nth_error (s_said s) i = Some ws /\
     s_all s = u ++ y /\ Texts (firstn i (c_sent k)) u /\ Sequence (k_proxy d) (k_lim d) (k_lv d) (s_all s) (firstn i (s_log s)) Reading y /\
     ReadAt (k_lim d) (k_lv d) y a /\ (forall q', a = Took q' -> req_sim q q') /\
     Replied a ws w h /\ Forall2 SentAs ws (got_of i (c_got k)).
 Proof.
-  intros Sy F L. pose proof (steady_run _ _ _ Sy) as R. destruct (proj2 (conn_responses _ _ _ _ Sy F) i L) as (ws & W & F2).
-  destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
+  intros Sy F L Ld. pose proof (steady_run _ _ _ Sy) as R. destruct (proj2 (conn_responses _ _ _ _ Sy F) i L) as (ws & W & F2).
+  destruct (conn_ends _ _ _ _ R) as (_ & R2 & _). rewrite vgroups_below in W; [|exact (said_done _ _ R2)|exact Ld].
   destruct (server_reply _ _ _ _ R2 W) as (a & w & h & N & Rp & _).
   assert (Q : exists q, nth_error (c_sent k) i = Some q).
   { unfold c_owner in L. destruct (nth_error (c_sent k) i) eqn:E; [eauto|]. apply nth_error_None in E. lia. }
@@ -796,11 +802,6 @@ Lemma written_begun s i : Written s i -> Begun s i.
 Proof. left. assumption. Qed.
 Lemma begun_decided s i : Begun s i -> Decided s i.
 Proof. unfold Decided. intros [[L|[L _]]|[L _]]; lia. Qed.
-Lemma said_done c s : SRun c sfresh s -> length (s_said s) = s_done s.
-Proof.
-  intros R. pose proof (run_inv _ _ _ (fresh_inv c) R) as I. destruct (si_said _ _ I) as (k & P & _).
-  rewrite (replies_length _ _ _ _ P), length_firstn. pose proof (si_done _ _ I). lia.
-Qed.
 Theorem received_decided c d k s i : Steady c d (k, s) -> Framings k s -> i < c_owner k -> Decided s i.
 Proof.
   intros Sy F L. destruct (proj2 (conn_responses _ _ _ _ Sy F) i L) as (ws & W & _). unfold Decided.
@@ -903,7 +904,7 @@ Theorem written_out c s i : SRun c sfresh s -> Written s i ->
   exists v0 w t a ws h, s_out s = v0 ++ w ++ t /\ Replies (firstn i (s_log s)) (firstn i (s_said s)) v0 CKeep /\
     nth_error (s_log s) i = Some a /\ nth_error (s_said s) i = Some ws /\ Replied a ws w h.
 Proof.
-  intros R W. destruct (run_out _ _ R) as [I O]. pose proof (said_done _ _ R) as Ls. destruct (si_said _ _ I) as (k & P & _).
+  intros R W. destruct (run_out _ _ R) as [I O]. pose proof (said_done _ _ R) as Ls. destruct (si_said _ _ I) as (k & u & U & P & _).
   pose proof (si_done _ _ I) as D.
   destruct O as [O|(n & sd & v & x & a & ws & h & Dn & Sd & Rr & Na & Ra & So)].
   - rewrite O, app_nil_r in P. assert (L : i < length (s_said s)) by (rewrite Ls; destruct W as [W|[W _]]; lia).
