@@ -433,6 +433,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 27. [`iv-vi-d5.md`](iv-vi-d5.md)：需要“各段 C 证明之间还差什么”时，先看 IV251 的对应表与 IV260 的前提清单。代码先读 `implementations/nginx/model/SpecJoin.v` 与 `implementations/lifecycle/NgxExit.v`，再读 `implementations/nginx/e2e/SemEntry.v`。
 28. [`iv-vi-d.md`](iv-vi-d.md)：nginx 双请求结论的总入口。先看量化方向与 IV269 的前提清单，再读 `implementations/lifecycle/NgxTwo.v` 与 `implementations/lifecycle/NgxTwoHS.v`；要转到 HF 连接语义时看 IV270。
 29. [`iv-vi-e.md`](iv-vi-e.md)：nginx 满足 HF 的哪些连接级义务。先看 IV280 的状态表，再读 `implementations/lifecycle/NgxTwoHF.v`；偏差见 `implementations/lifecycle/HFWit.v`。
+30. [`iv-vi-f.md`](iv-vi-f.md)：从 nginx 的执行到 HS 安全性质的完整证明链。先看 IV290 的环节表与剩余前提，再读 `implementations/lifecycle/NgxTwoSafe.v`；见证与适用边界在 `implementations/lifecycle/SafeWit.v`。
 
 1. [`hs-v1.md`](hs-v1.md)：HS-I 报告。第 0 节是结论，第 4 节是合规执行的定义与四类条件的区分，第 9 节是剩余义务，第 10 节回答每轮的三个问题。定理从 `theories/HSDomain.v` 的 `WriterCompliant`、`ReaderCompliant`、`pi` 读起，再读 `theories/HSMain.v` 的 `HSNo`、`hs_h1_no` 与 `hs_h1_reduction`。
 2. [`hs-ii-a-v1.md`](hs-ii-a-v1.md)：HS-II-A 报告。第 1 节是 RFC 9112 发送方覆盖清单，第 3 节是 `RfcSends` 的四类条件，第 9 节是剩余义务。定理从 `theories/HSSend.v` 的 `RfcSends`、`selfdelim_of_req`、`hs_h1v2_no` 读起。

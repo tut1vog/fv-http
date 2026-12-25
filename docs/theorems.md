@@ -3399,6 +3399,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFWit.two_taken` | 带正文 `abc` 的 `POST` 与其后的 `GET` 满足全部前提 | 函数模型 |
 | `HFWit.dev_exec`、`HFWit.dev_kept_open` | 两行 `Connection` 时 nginx 接受两个请求，HF 的服务器一旦取走第一个就不能继续 | 函数模型；C 记录为选取 |
 
+## 具体实现验证 IV-VI-F（IV281–IV290）
+
+见 [`iv-vi-f.md`](iv-vi-f.md)。定理在 `implementations/lifecycle/` 的 `NgxTwoSafe.v` 与 `SafeWit.v`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxTwoSafe.ngx_two_safe_drained` | 存在客户端写出两个请求的 `JRun`，它的观察等于 nginx 执行的观察，后者没有链式走私 | `NgxTwoHF.ngx_two_taken` 的前提；`c_persist c = true`；没有剩余输入 |
+| `NgxTwoSafe.ngx_two_safe` | 同上，允许剩余输入 | `NgxTwoHF.ngx_two_taken` 的前提；一条覆盖全部到达字节的 HF 客户端运行 |
+| `NgxTwoSafe.ngx_two_safe_direct` | nginx 执行的观察没有链式走私，不经过 HF | `NgxTwoHS.ngx_two_requests_continuous` 的前提；写方的前两段给定为 `ser q1`、`ser q2` |
+| `NgxTwoSafe.accepted_written` | 与 nginx 两次接受对应的客户端请求均已完整写出 | `ngx_two_safe` 的结论 |
+| `NgxTwoSafe.client_two_run` | HF 客户端写出两个请求的运行 | `ser_ok`、`ReqPersists false q1`、`c_persist c = true` |
+| `NgxTwoSafe.joint` | 客户端与服务器各自的运行合成一条 `JRun` | 客户端尚未收到响应，写出覆盖到达 |
+| `NgxTwoSafe.writers_same`、`NgxTwoSafe.readers_same` | HS 的写方与读方就是由文本和 nginx 接受位置得到的区间 | 前者只需客户端的文本；后者需要 IV-VI-D6 连续版本的前提 |
+| `NgxTwoSafe.close_no_more` | 第二个请求说了 `close` 时，没有客户端运行能覆盖其后的字节 | `ser_ok` |
+| `SafeWit.two_safe`、`SafeWit.ahead_safe` | 两层的前提都可以同时成立，后者有 5 个预读字节 | 函数模型 |
+| `SafeWit.dev_safe` | IV-VI-E 的偏差执行没有 HF 对应，但观察没有走私 | 函数模型；C 记录为选取 |
+| `SafeWit.obs_can_fail` | 这种形式的观察可以有链式走私 | 状态直接写出，不是运行到达的 |
+
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
 见 [`hs-iv-b-v1.md`](hs-iv-b-v1.md)。
