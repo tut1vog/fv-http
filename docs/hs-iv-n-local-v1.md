@@ -20,6 +20,8 @@ Inductive JRunD (c : ccfg) (d : scfg) (a : cconn * sconn) : cconn * sconn -> Pro
 | JD_step b b' : JRunD c d a b -> JStep c d b b' -> ~ Drifts (fst b) (fst b') -> JRunD c d a b'.
 ```
 
+`JRunD` 是**起止状态之间的归纳关系**（HS-F136）：它能证明某个终态可以由一条逐步无漂移的运行到达，**不能**单凭终态满足 `JRunD` 就断言到达它的所有历史都没有漂移。本文的安全结论都是终态性质（`StrictAttrib`、`SimAttrib`、`SimExact` 都只看末状态的两端记录），所以这一点不影响它们的证明；但将来与 SD-II 的带标签执行对接时，需要保留实际运行历史，而不是只保留可达性。
+
 `Drifts` 是那一步的**足迹**：等待队列是空的、输入不是空白的、下一状态就是这一状态把输入丢掉。`HSIdle.should_no_drift` 逐一检查十个构造子，说明**没有别的构造子有这个足迹**——`K_arrive` 不可能把非空输入清空，`K_interim`／`K_final`／`K_skip` 的等待队列非空，其余几支根本不动输入——所以禁掉这个足迹就正好禁掉了漂移，不多也不少。
 
 ## 3. 新定理
@@ -58,13 +60,14 @@ Theorem nodrift_not_should : exists c d k s,
 | 客户端 | **一步的禁令**（`~ Drifts`），不是整个 `Should` 配置 | 已经局部化到那一支唯一用到它的步骤 |
 | 服务器 | 现有表述里是 `HFMulti.Framings`（分帧依据与对方的定界依据一致） | HS291：**整个 `Should` 配置也推不出它**（`HSIdle.framings_not_free`） |
 
-所以 HS-F128 要求的那个限定现在有了准确的说法：**在客户端一侧，分界不在「客户端遵守 SHOULD」这条线上，而在「客户端不丢弃非空白的无主字节」这一步上**。
+所以 HS-F128 要求的那个限定现在有了准确的说法：**`~ Drifts` 是目前已证的、更局部的客户端侧充分条件**，它比整个 `Should` 配置弱（`should_jrund`）并且足够（`strict_attrib_nodrift`）。已证的是 `ClientShould ⟹ NoDrift` 与 `NoDrift ∧ HeadKnown ⟹ StrictAttrib`；**没有**证明 `StrictAttrib ⟹ NoDrift`，所以不要把它称作分界线（HS-F137），也不再追求纯逻辑意义上的最弱条件。
 
 要说清楚本文**没有**证明什么：HS274 与 HS291 给出的是两类不同的失效来源（前者是客户端丢弃无归属字节，后者是服务器在不知道方法时的分帧依据），但**「至少必须有两个独立条件」不是已证结论**——是否存在一条统一的不变量能够同时排除这两类来源，本轮不作判定。接下来按 HS303–HS310 推进：分别提取现有 `Should` 证明实际使用的局部义务（本文的 `~ Drifts` 是其中之一）与 `HeadKnown` 实际提供的定界一致性义务，把两者表述为可独立审查的协议性质，再证明它们联合推出严格归属，并检查是否仍然依赖整体 `Should` 配置。HS291 见证里 414 提前拒绝的规范依据另由 HS-O51 交 HF 裁决，裁决结果可能改变 HF 域本身（HS309、HS310）。
 
 ## 6. 本文没有做什么
 
-- 没有证明 `~ Drifts` 是**最弱**的客户端侧条件，只证明了它比整个 `Should` 配置弱、并且足够。
+- 没有证明 `~ Drifts` 是**最弱**的客户端侧条件，只证明了它比整个 `Should` 配置弱、并且足够；反方向 `StrictAttrib ⟹ NoDrift` 没有证明，也不是本线的目标。
+- 没有在运行历史上说话：`JRunD` 只给出「存在一条无漂移的运行到达该终态」。
 - 没有改动任何冻结文本，没有改 HF 的定义或陈述，没有给任何已有定理加前提；`client_step_x1` 与 `strict_attrib_should` 原样保留。
 - 没有判定两类失效来源能不能由一条统一的不变量同时排除。
 - 本轮已随 #690 合入后的执行域重新机证：`client_step_nodrift` 按新的 `client_step_x1` 重新抄写（`MInvC` 现在是四元，多了 `PreOk` 与 `c_owner k <= vdone s`），`siminv_nodrift` 的服务器分支跟着加了写出已结束时组不变的那一路，见证里的服务器状态补齐了 `s_pre`（恒为 `[]`）。

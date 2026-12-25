@@ -149,7 +149,7 @@
 
 <!-- entry results-main 1279 -->
 
-- **HTTP 标准安全性 HS-IV-N：HS292——客户端侧的充分条件是一步，不是整个合规等级。** `HSIdle.strict_attrib_nodrift`、`HSIdle.sim_attrib_nodrift`：把 `obeys (c_lv c) Should` 换成对一类步骤的一条禁令。整段归纳里那条前提只用在**一个地方**——`K_extra` 那一支、且只在 `HSIdle.Crossing0` 的情形里，用来排除 `U_adrift`。于是定义漂移步 `HSIdle.Drifts`（等待队列为空、输入不是空白、下一状态就是把输入丢掉）与不漂移的运行 `HSIdle.JRunD`，`HSIdle.should_no_drift` 逐一检查十个 `HFClientConn.KStep` 构造子，说明没有别的构造子有这个足迹。新条件**涵盖**旧条件：`HSIdle.should_jrund` 把遵守 `Should` 的每一条运行变成不漂移的运行，`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again` 沿新路线重新证出 HS-IV-M 的两条主定理。并且**严格更弱**：`HSIdle.nodrift_not_should` 给出一条 `c_lv = Must` 的客户端的正常交换（`HSIdle.plain_lax_run`，八步，没有一步漂移），在它上面新定理给出 `StrictAttrib`、`SimAttrib`、`SimExact`，而 `strict_attrib_should` 的前提根本不成立。本轮还把 `HSIdle.exception_attrib_nodrift` 跟着 #690 改成双向形式（`ExceptionAttrib ↔ ReadLogged`）。与 HS291 合起来，HS-F128 要求的限定在客户端一侧有了准确说法：**分界不在「客户端遵守 SHOULD」这条线上，而在「客户端不丢弃非空白的无主字节」这一步上**。HS274 与 HS291 是两类不同的失效来源（客户端丢弃无归属字节／服务器在不知道方法时的分帧依据），但**「至少必须有两个独立条件」不是已证结论**：是否存在一条统一的不变量能同时排除它们尚未判定，接下来按 HS303–HS310 推进。见 [`hs-iv-n-local-v1.md`](hs-iv-n-local-v1.md)。
+- **HTTP 标准安全性 HS-IV-N：HS292——客户端侧的充分条件是一步，不是整个合规等级。** `HSIdle.strict_attrib_nodrift`、`HSIdle.sim_attrib_nodrift`：把 `obeys (c_lv c) Should` 换成对一类步骤的一条禁令。整段归纳里那条前提只用在**一个地方**——`K_extra` 那一支、且只在 `HSIdle.Crossing0` 的情形里，用来排除 `U_adrift`。于是定义漂移步 `HSIdle.Drifts`（等待队列为空、输入不是空白、下一状态就是把输入丢掉）与不漂移的运行 `HSIdle.JRunD`，`HSIdle.should_no_drift` 逐一检查十个 `HFClientConn.KStep` 构造子，说明没有别的构造子有这个足迹。新条件**涵盖**旧条件：`HSIdle.should_jrund` 把遵守 `Should` 的每一条运行变成不漂移的运行，`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again` 沿新路线重新证出 HS-IV-M 的两条主定理。并且**严格更弱**：`HSIdle.nodrift_not_should` 给出一条 `c_lv = Must` 的客户端的正常交换（`HSIdle.plain_lax_run`，八步，没有一步漂移），在它上面新定理给出 `StrictAttrib`、`SimAttrib`、`SimExact`，而 `strict_attrib_should` 的前提根本不成立。本轮还把 `HSIdle.exception_attrib_nodrift` 跟着 #690 改成双向形式（`ExceptionAttrib ↔ ReadLogged`）。与 HS291 合起来，HS-F128 要求的限定在客户端一侧有了准确说法：**`~ Drifts` 是目前已证的、更局部的客户端侧充分条件**——已证 `ClientShould ⟹ NoDrift` 与 `NoDrift ∧ HeadKnown ⟹ StrictAttrib`，**没有**证明 `StrictAttrib ⟹ NoDrift`，所以不称它为分界线（HS-F137）。`JRunD` 是起止状态之间的归纳关系，只给出「存在一条无漂移的运行到达该终态」，不断言到达它的所有历史都无漂移（HS-F136）；本轮的安全结论都是终态性质，所以不受影响，但与 SD-II 的带标签执行对接时要保留实际运行历史。HS274 与 HS291 是两类不同的失效来源（客户端丢弃无归属字节／服务器在不知道方法时的分帧依据），但**「至少必须有两个独立条件」不是已证结论**：是否存在一条统一的不变量能同时排除它们尚未判定，接下来按 HS303–HS310 推进。见 [`hs-iv-n-local-v1.md`](hs-iv-n-local-v1.md)。
 
 
 
@@ -549,7 +549,7 @@
 
 <!-- entry limitations-scope 3457 -->
 
-- **HTTP 标准安全性 HS-IV-N（HS292 的边界）**：`HSIdle.strict_attrib_nodrift` 把客户端侧的条件换成了一步的禁令（`~ Drifts`），但**没有**证明它是最弱的那一条——只证了它比整个 `Should` 配置弱、并且足够。`HSIdle.Drifts` 是按**足迹**刻画那一步的（等待队列为空、输入不是空白、下一状态把输入丢掉），`HSIdle.should_no_drift` 逐支检查十个构造子说明别的步骤没有这个足迹；这是对 `HFClientConn.KStep` 当前十个构造子的检查，HF 若新增构造子需要重查。现有表述里服务器一侧仍然要 `HFMulti.Framings`，而 HS291 证明整个 `Should` 配置也推不出它，所以客户端侧的局部化**不能**单独撑起归属；但**是否存在一条统一的不变量同时排除两类失效来源，本轮不作判定**，「至少必须有两个独立条件」不是已证结论（HS303–HS310）。
+- **HTTP 标准安全性 HS-IV-N（HS292 的边界）**：`HSIdle.strict_attrib_nodrift` 把客户端侧的条件换成了一步的禁令（`~ Drifts`），但**没有**证明它是最弱的那一条——只证了它比整个 `Should` 配置弱、并且足够。`JRunD` 是**起止状态之间的归纳关系**，只能说某个终态可由无漂移的运行到达，不能断言到达它的所有历史都无漂移（HS-F136）；本轮结论都是终态性质，所以不受影响，但与 SD-II 带标签执行对接时要保留实际历史。反方向 `StrictAttrib ⟹ NoDrift` 没有证明，所以 `~ Drifts` 只能称作**目前已证的、更局部的客户端侧充分条件**，不是分界线（HS-F137）。`HSIdle.Drifts` 是按**足迹**刻画那一步的（等待队列为空、输入不是空白、下一状态把输入丢掉），`HSIdle.should_no_drift` 逐支检查十个构造子说明别的步骤没有这个足迹；这是对 `HFClientConn.KStep` 当前十个构造子的检查，HF 若新增构造子需要重查。现有表述里服务器一侧仍然要 `HFMulti.Framings`，而 HS291 证明整个 `Should` 配置也推不出它，所以客户端侧的局部化**不能**单独撑起归属；但**是否存在一条统一的不变量同时排除两类失效来源，本轮不作判定**，「至少必须有两个独立条件」不是已证结论（HS303–HS310）。
 
 
 
