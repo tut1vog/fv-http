@@ -41,7 +41,7 @@ bad = []
 # [Conn] and [Runs] are lists of such runs, one for each request of a connection;
 # [cmd] is the input of a function that computes witnesses;
 # [ConnM] and [Log] are [Conn] with the evidence for the mode and with its steps written down (connm_conn, log_conn, conn_log)
-inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"], "HapSafe.v": ["Log"], "HapConnWit.v": ["cmd"]}
+inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"], "HapSafe.v": ["Log"], "HapBackWit.v": ["cmd"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
     while True:                                     # comments, innermost first

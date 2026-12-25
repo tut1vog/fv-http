@@ -6,7 +6,7 @@
     attached all the same and writes behind them.  Then the connection
     fails: two requests were sent whole, of the third a part, and a part
     that had entered the buffer is dropped.  All premises of
-    [HapConn.hap_sent] hold.
+    [HapBackConn.hap_sent] hold.
 
     [normal_end]: the last stream is given up in the middle; the
     connection ends without an error, all that entered the buffer was sent,
@@ -25,7 +25,7 @@ From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser.
 From HapFV Require Import HapOct HapState HapObs HapInc HapDemux HapFinal.
 From FvHapBridge Require Import HeadSpec HapHtx HapEmit HapBack.
 From IVHF Require Import HapHF HapHFWitness HapHFConn.
-From IVLife Require Import HapOutput HapForward HapForwardWit HapConn.
+From IVLife Require Import HapOutput HapForward HapForwardWit HapBackConn.
 Import ListNotations.
 Local Open Scope list_scope.
 Local Open Scope nat_scope.

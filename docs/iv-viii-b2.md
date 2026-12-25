@@ -5,17 +5,17 @@ IV-VIII-B1 说明 HAProxy 写出的 `o1`、`o2` 可以原样作为 nginx 的输�
 **得到的结论。**
 
 ```text
-HapConn.hap_sent
+HapBackConn.hap_sent
   从新连接开始的任意有限运行                                     HapBack.brun
-  ∧ 每个附着的消息都是 D 对一个已读完的客户端请求的决定             HapConn.Sourced
+  ∧ 每个附着的消息都是 D 对一个已读完的客户端请求的决定             HapBackConn.Sourced
     ⟹ 存在 m 与 p：
-       内核接受的字节 = o1 ++ … ++ om ++ p                       HapConn.Arranged
+       内核接受的字节 = o1 ++ … ++ om ++ p                       HapBackConn.Arranged
        p 为空，或者是 o(m+1) 的非空真前缀
        每个 oi 不为空，由严格语法恰好读成请求 ai，后续字节任意
        ser_ok ai，并且 ai 对应客户端请求 qi
 ```
 
-`o_i` 是 `HapEmit.W` 对第 `i` 个附着的流给出的文本，次序是附着的次序。对进入输出缓冲区的全部字节，同一结论是 `HapConn.hap_put`。
+`o_i` 是 `HapEmit.W` 对第 `i` 个附着的流给出的文本，次序是附着的次序。对进入输出缓冲区的全部字节，同一结论是 `HapBackConn.hap_put`。
 
 **没有得到的结论。**
 
@@ -64,7 +64,7 @@ HapConn.hap_sent
 
 | 层次 | 模型 | 含义 |
 | --- | --- | --- |
-| 生成的文本 | `HapConn.text`（`HapEmit.W`） | 一个流如果写完，会写出的全部字节。代码中没有一处同时保存它 |
+| 生成的文本 | `HapBackConn.text`（`HapEmit.W`） | 一个流如果写完，会写出的全部字节。代码中没有一处同时保存它 |
 | 进入缓冲区 | `b_put` | `h1_make_*` 直接写入 `obuf` 的字节。源码没有单独的“已生成、尚未进入缓冲区”的存放处 |
 | 实际发送 | `b_sent` | 内核接受的字节 |
 | 服务器收到 | 不在模型中 | 前提 IV-O389 |
@@ -83,7 +83,7 @@ HapConn.hap_sent
 
 响应没有建模，只作为两个布尔值输入。定理对它们的任意取值成立。
 
-**“缓冲区已空”不是复用条件。** 响应可以在请求的最后一部分离开缓冲区之前结束，这时连接回到 `IDLE`，下一个流可以附着。`HapConnWit.idle_unsent` 是这样的状态。排列仍然成立，因为下一个流只在缓冲区末尾增加字节。
+**“缓冲区已空”不是复用条件。** 响应可以在请求的最后一部分离开缓冲区之前结束，这时连接回到 `IDLE`，下一个流可以附着。`HapBackWit.idle_unsent` 是这样的状态。排列仍然成立，因为下一个流只在缓冲区末尾增加字节。
 
 `h1_attach` 自己不检查状态是否为 `IDLE`，只检查错误标志。`IDLE` 由调用者保证：`be_reuse_connection` 在附着前要求 `h1_avail_streams` 不为 0。这一点归入 IV-O387。
 
@@ -91,23 +91,23 @@ HapConn.hap_sent
 
 | 编号 | 定理 | 内容 |
 | --- | --- | --- |
-| IV403、IV404 | `HapConn.order` | `b_put = b_sent ++ b_lost ++ b_buf`；没有错误时 `b_lost` 为空 |
-| IV405 | `HapConn.put_whole` | 连接空闲时，进入缓冲区的字节正好是全部文本相接；有流附着时，它之前的请求全部完整 |
-| IV406 | `HapConn.put_whole`、`HapConn.put_arranged` | 只有最后一个请求可能不完整，并且只贡献一个前缀 |
-| IV407 | `HapConn.sent_arranged` | HAProxy 版本的 W1：实际发送的字节是若干完整文本，再加至多一个真前缀 |
+| IV403、IV404 | `HapBackConn.order` | `b_put = b_sent ++ b_lost ++ b_buf`；没有错误时 `b_lost` 为空 |
+| IV405 | `HapBackConn.put_whole` | 连接空闲时，进入缓冲区的字节正好是全部文本相接；有流附着时，它之前的请求全部完整 |
+| IV406 | `HapBackConn.put_whole`、`HapBackConn.put_arranged` | 只有最后一个请求可能不完整，并且只贡献一个前缀 |
+| IV407 | `HapBackConn.sent_arranged` | HAProxy 版本的 W1：实际发送的字节是若干完整文本，再加至多一个真前缀 |
 
-“完成”由代码自己的状态 `H1_MSG_DONE` 判断。`HapConn.run_done` 证明这个状态只在消息的最后一个块写出后到达，所以“代码认为写完”推出“文本已全部写出”。
+“完成”由代码自己的状态 `H1_MSG_DONE` 判断。`HapBackConn.run_done` 证明这个状态只在消息的最后一个块写出后到达，所以“代码认为写完”推出“文本已全部写出”。
 
 与 nginx 写方的 W1（`SpecUpstream.w1`，IV173）相比：形式相同，但 nginx 一侧以 MI3-P1 为前提，其中“只有前一次写完才有下一次”是假设；这里它由 `h1s_destroy` 的条件推出。
 
-`HapConnWit.keeps_needed` 说明这个条件不能省略：不完整的 `o1` 后接 `o2` 不是排列。这是直接写出的字节，模型的运行不会到达。
+`HapBackWit.keeps_needed` 说明这个条件不能省略：不完整的 `o1` 后接 `o2` 不是排列。这是直接写出的字节，模型的运行不会到达。
 
 <a id="iv408"></a>
 ## IV408：来源对应
 
-`HapConn.Source x q a`：消息 `x` 是 `D` 对 HAProxy 保存的记录的结果，记录来自完整读完客户端请求 `q`。`HapConn.source_text` 用 IV-VIII-A 的 `forward_octets` 得到它的文本、`ReqOctets strict`、`ser_ok a` 与 `FwdCorr q a`。
+`HapBackConn.Source x q a`：消息 `x` 是 `D` 对 HAProxy 保存的记录的结果，记录来自完整读完客户端请求 `q`。`HapBackConn.source_text` 用 IV-VIII-A 的 `forward_octets` 得到它的文本、`ReqOctets strict`、`ser_ok a` 与 `FwdCorr q a`。
 
-`HapConn.hap_sent_two` 把排列写成 B1 的接口所要求的形式：两个请求已完整发送时，`b_sent = o1 ++ o2 ++ 后续`。
+`HapBackConn.hap_sent_two` 把排列写成 B1 的接口所要求的形式：两个请求已完整发送时，`b_sent = o1 ++ o2 ++ 后续`。
 
 不同的流可以来自不同的客户端连接，各自带有自己的连接选项。
 
@@ -116,22 +116,22 @@ HapConn.hap_sent
 
 | 情况 | 结论 | 不能推出 |
 | --- | --- | --- |
-| 正常关闭写方向（`EFin`，没有错误） | `HapConn.fin_sent`：进入缓冲区的字节全部发送 | 最后一个请求完整。`HapConnWit.normal_end` 是反例：流被中途放弃，缓冲区送完后正常关闭 |
-| 出错或放弃连接 | `HapConn.err_stops`：之后不再发送任何字节，也不再附着 | 哪些字节已被服务器处理 |
-| 运行停在中间 | 排列同样成立；`HapConn.sent_grows`：已发送的字节只增加 | 之后会继续发送 |
+| 正常关闭写方向（`EFin`，没有错误） | `HapBackConn.fin_sent`：进入缓冲区的字节全部发送 | 最后一个请求完整。`HapBackWit.normal_end` 是反例：流被中途放弃，缓冲区送完后正常关闭 |
+| 出错或放弃连接 | `HapBackConn.err_stops`：之后不再发送任何字节，也不再附着 | 哪些字节已被服务器处理 |
+| 运行停在中间 | 排列同样成立；`HapBackConn.sent_grows`：已发送的字节只增加 | 之后会继续发送 |
 
-传输环境是单独的前提 IV-O389。在它之下，`HapConn.received_arranged` 给出服务器收到的字节也有同样的排列。
+传输环境是单独的前提 IV-O389。在它之下，`HapBackConn.received_arranged` 给出服务器收到的字节也有同样的排列。
 
 <a id="iv410"></a>
 ## IV410：见证
 
 | 定理 | 运行 |
 | --- | --- |
-| `HapConnWit.two_and_part` | POST、GET、POST 依次附着在一条连接上。前两个完整发送，第三个发送 40 字节后连接出错，缓冲区中还有字节被丢弃。`hap_sent` 的全部前提同时成立 |
-| `HapConnWit.idle_unsent` | 上述运行的中间状态：第一个请求已全部进入缓冲区但没有全部发送，连接已可复用 |
-| `HapConnWit.normal_end` | 第二个请求写到一半被放弃，连接正常关闭 |
+| `HapBackWit.two_and_part` | POST、GET、POST 依次附着在一条连接上。前两个完整发送，第三个发送 40 字节后连接出错，缓冲区中还有字节被丢弃。`hap_sent` 的全部前提同时成立 |
+| `HapBackWit.idle_unsent` | 上述运行的中间状态：第一个请求已全部进入缓冲区但没有全部发送，连接已可复用 |
+| `HapBackWit.normal_end` | 第二个请求写到一半被放弃，连接正常关闭 |
 
-三个运行由可计算的函数得到，每一步都证明是模型的步骤（`HapConnWit.play_run`）。它们是函数模型的运行，不是真实 HAProxy 的运行，也不是漏洞线索。
+三个运行由可计算的函数得到，每一步都证明是模型的步骤（`HapBackWit.play_run`）。它们是函数模型的运行，不是真实 HAProxy 的运行，也不是漏洞线索。
 
 <a id="iv411"></a>
 ## IV411：新增可信前提
@@ -193,11 +193,11 @@ IV-O380 到 IV-O383c、IV-O384 到 IV-O386 不变，见 [IV381](iv-viii-a.md#iv3
 
 | 定理 | 内容 |
 | --- | --- |
-| `HapConn.hap_sent`、`HapConn.hap_put` | R：排列、每个请求的合法读取与来源 |
-| `HapConn.hap_sent_two` | 写成 `o1 ++ o2 ++ 后续`，供组合使用 |
-| `HapConn.sent_arranged`、`HapConn.put_arranged` | 只要求每个消息有文本，不涉及来源 |
-| `HapConn.put_whole`、`HapConn.order` | 完整请求与字节次序 |
-| `HapConn.fin_sent`、`HapConn.err_stops`、`HapConn.sent_grows` | 结束方式 |
-| `HapConn.received_arranged` | 在 IV-O389 之下服务器收到的字节 |
+| `HapBackConn.hap_sent`、`HapBackConn.hap_put` | R：排列、每个请求的合法读取与来源 |
+| `HapBackConn.hap_sent_two` | 写成 `o1 ++ o2 ++ 后续`，供组合使用 |
+| `HapBackConn.sent_arranged`、`HapBackConn.put_arranged` | 只要求每个消息有文本，不涉及来源 |
+| `HapBackConn.put_whole`、`HapBackConn.order` | 完整请求与字节次序 |
+| `HapBackConn.fin_sent`、`HapBackConn.err_stops`、`HapBackConn.sent_grows` | 结束方式 |
+| `HapBackConn.received_arranged` | 在 IV-O389 之下服务器收到的字节 |
 
 引用时必须注明：连接模型是函数模型（IV-O387），连接池中的流都在执行域内（IV-O388），以及 IV-VIII-A 的前提。

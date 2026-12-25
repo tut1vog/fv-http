@@ -98,7 +98,7 @@
 - IV383–IV394（IV-VIII-B1）：nginx 的双请求读取与直接边界安全推广到任意两个合法的请求文本（`NgxTwoHS.ngx_two_texts_continuous`、`NgxTwoSafe.text_safe_direct`），原来关于 `ser q` 的定理成为特例。由此 HAProxy 函数模型写出的字节可以原样作为 nginx 的输入（`HapNgx.hap_ngx_two`），前提是后端连接上的字节按这个次序排列
 
 <!-- entry results-proved 1452 -->
-- IV395–IV412（IV-VIII-B2）：HAProxy 一条后端连接的函数模型（附着、写入缓冲区、发送、出错、分离、复用）。对任意有限运行与任意多个请求证明：内核接受的字节是若干完整请求首尾相接，再加至多一个真前缀，每个完整请求合法并对应一个客户端请求（`HapConn.hap_sent`）。连接复用的条件取自源码，不是假设
+- IV395–IV412（IV-VIII-B2）：HAProxy 一条后端连接的函数模型（附着、写入缓冲区、发送、出错、分离、复用）。对任意有限运行与任意多个请求证明：内核接受的字节是若干完整请求首尾相接，再加至多一个真前缀，每个完整请求合法并对应一个客户端请求（`HapBackConn.hap_sent`）。连接复用的条件取自源码，不是假设
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -410,7 +410,7 @@
 | HAProxy 的后端写出 → nginx 的读取（IV-VIII-B1） | 两个请求已证；写出字节在连接上的排列是前提 | `HapNgx.hap_ngx_two`；与写方无关的部分 `NgxTwoHS.ngx_two_texts_continuous`、`NgxTwoSafe.text_safe_direct` | 条件见 [`iv-viii-b1.md`](iv-viii-b1.md) 的 IV394 |
 
 <!-- entry architecture-relations 7072 -->
-| HAProxy 的转发决定 → 后端连接上的字节排列 R（IV-VIII-B2） | 函数模型上已证，任意多个请求 | `HapConn.hap_sent`、`HapConn.hap_put`、`HapConn.hap_sent_two`；函数模型 `HapBack.bstep` | 条件：IV-O380 到 IV-O389，见 [`iv-viii-b2.md`](iv-viii-b2.md) |
+| HAProxy 的转发决定 → 后端连接上的字节排列 R（IV-VIII-B2） | 函数模型上已证，任意多个请求 | `HapBackConn.hap_sent`、`HapBackConn.hap_put`、`HapBackConn.hap_sent_two`；函数模型 `HapBack.bstep` | 条件：IV-O380 到 IV-O389，见 [`iv-viii-b2.md`](iv-viii-b2.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -526,7 +526,7 @@
 36. [`iv-viii-b1.md`](iv-viii-b1.md)：一个实现写出的字节如何成为另一个实现的输入。先读 IV394 的剩余前提，再读 `implementations/lifecycle/HapNgx.v`；只需要 nginx 一侧、写方任意时，读 `implementations/lifecycle/NgxTwoHS.v` 中关于 `TextJoined` 的部分。
 
 <!-- entry guide-paths 8412 -->
-37. [`iv-viii-b2.md`](iv-viii-b2.md)：多个请求如何排在一条后端连接上。先读 IV397 的三个层次与 IV411 的前提，再读 `implementations/haproxy/bridge/HapBack.v`（函数模型）与 `implementations/lifecycle/HapConn.v`（定理）。
+37. [`iv-viii-b2.md`](iv-viii-b2.md)：多个请求如何排在一条后端连接上。先读 IV397 的三个层次与 IV411 的前提，再读 `implementations/haproxy/bridge/HapBack.v`（函数模型）与 `implementations/lifecycle/HapBackConn.v`（定理）。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1130,12 +1130,12 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `HapConn.hap_sent`、`HapConn.hap_put` | 发送的、进入缓冲区的字节是 `o1 ++ … ++ om ++ p`，`p` 是下一个文本的真前缀；每个文本合法并对应一个客户端请求 | `HapConn.Sourced` |
-| `HapConn.hap_sent_two` | 至少两个请求完整发送时，字节是 `o1 ++ o2 ++ 后续` | 同上 |
-| `HapConn.sent_arranged`、`HapConn.put_arranged` | 只有排列 | 每个消息有文本 |
-| `HapConn.order` | 进入的字节 = 已发送 ++ 已丢弃 ++ 仍在缓冲区 | 同上 |
-| `HapConn.put_whole` | 空闲时全部请求完整；有流附着时它之前的请求完整 | 同上 |
-| `HapConn.fin_sent`、`HapConn.err_stops`、`HapConn.sent_grows` | 正常结束时全部发送；出错后不再发送；已发送的只增加 | `HapConn.fin_sent` 需要每个消息有文本 |
-| `HapConn.received_arranged` | 服务器收到的字节有同样的排列 | 收到的是已发送字节的前缀（IV-O389） |
-| `HapConnWit.two_and_part`、`HapConnWit.idle_unsent`、`HapConnWit.normal_end` | 两个完整请求加第三个的一部分；未发送完即可复用；正常结束而最后一个不完整 | 函数模型的运行 |
-| `HapConnWit.keeps_needed` | 没有复用条件时排列不成立 | 字节直接写出，不是运行到达的 |
+| `HapBackConn.hap_sent`、`HapBackConn.hap_put` | 发送的、进入缓冲区的字节是 `o1 ++ … ++ om ++ p`，`p` 是下一个文本的真前缀；每个文本合法并对应一个客户端请求 | `HapBackConn.Sourced` |
+| `HapBackConn.hap_sent_two` | 至少两个请求完整发送时，字节是 `o1 ++ o2 ++ 后续` | 同上 |
+| `HapBackConn.sent_arranged`、`HapBackConn.put_arranged` | 只有排列 | 每个消息有文本 |
+| `HapBackConn.order` | 进入的字节 = 已发送 ++ 已丢弃 ++ 仍在缓冲区 | 同上 |
+| `HapBackConn.put_whole` | 空闲时全部请求完整；有流附着时它之前的请求完整 | 同上 |
+| `HapBackConn.fin_sent`、`HapBackConn.err_stops`、`HapBackConn.sent_grows` | 正常结束时全部发送；出错后不再发送；已发送的只增加 | `HapBackConn.fin_sent` 需要每个消息有文本 |
+| `HapBackConn.received_arranged` | 服务器收到的字节有同样的排列 | 收到的是已发送字节的前缀（IV-O389） |
+| `HapBackWit.two_and_part`、`HapBackWit.idle_unsent`、`HapBackWit.normal_end` | 两个完整请求加第三个的一部分；未发送完即可复用；正常结束而最后一个不完整 | 函数模型的运行 |
+| `HapBackWit.keeps_needed` | 没有复用条件时排列不成立 | 字节直接写出，不是运行到达的 |

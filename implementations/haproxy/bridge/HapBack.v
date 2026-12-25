@@ -41,7 +41,7 @@
     and CONNECT are outside: see docs/iv-viii-b2.md.
 
     Nothing here says that messages follow each other whole, or in what
-    order: these are theorems ([lifecycle/HapConn.v]).  No axiom. *)
+    order: these are theorems ([lifecycle/HapBackConn.v]).  No axiom. *)
 From Stdlib Require Import List Bool NArith.
 From FvHttp Require Import Bytes.
 From FvHapBridge Require Import HapHtx HapEmit.
