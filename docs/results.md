@@ -181,6 +181,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **HTTP 协议形式化 HF-III-E（HF131–HF140）。** Expect 与提前响应（RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.5）。一次交换两端的定时执行（`HFExpect.XStep`）：头部与正文的发送和接收、1xx 与最终响应的决定、写出和读取、任何一方的停止与关闭，都是同一次运行中分开的事件（`HFExpectEx.expect_timeline`）。等待 100 的客户端在得到 100 或最终响应、或者放弃等待之前不发送正文（`HFExpect.compliant_held`）；服务器拿到不带后续字节的头部后欠一个回答，只有 100 或最终响应能解除，103 之类的其他 1xx 与之后到达的正文都不能（`HFExpect.owed_answered`、`HFExpect.due_kept`）；客户端读出的响应就是服务器决定的，且组成 HF-III-D 的一组（`HFExpect.received_decided`、`HFExpect.decided_one_group`）；提前响应之后要保持连接，服务器必须读完整个请求，且请求与响应都允许持久连接（`HFExpect.next_kept`）。进展义务写成完成契约（`HFExpect.Settled`），任何前缀都能满足它（`HFExpect.settle_any`）。见 [`hf-iii-e-v1.md`](hf-iii-e-v1.md)。
 
 - **HTTP 协议形式化 HF-III-F（HF141–HF150）。** 代理在两条独立连接上的执行（RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3）。下游与上游各是一次 HF-III-E 交换（`HFProxyRun.proxy_runs`），代理按 HF-I-D 的 `FwdReq` 改写请求，下游请求未收完就可以开始上游发送，但不发出未收到的内容（`HFProxyRun.causal_kept`、`HFProxyRunEx.stream_up`）；客户端得到的响应是转发的或代理自己的（`HFProxyRun.given_source`），完整时转发的部分正是 `FwdAll` 允许的一组（`HFProxyRun.proxy_fwd_mix`），下游给出最终响应前读到的上游临时响应都已处理，之后关闭也不解除（`HFProxyRun.handled_kept`）；代理的 Expect 义务与源服务器分开：收到完整头部即触发，正文是否随头部提前到达不影响（`HFProxyRun.ProxyDue`、`HFProxyRun.proxy_due_any`、`HFProxyRunEx.early_body_e`），由转发头部或只凭头部给出自己的最终响应满足，自己的 100 不解除义务（`HFProxyRun.ProxyMet`、`HFProxyRunEx.local_100_open`），「立即」的等待限制只部分覆盖；代理自己的 407 带有适用于它和当前请求的挑战（`HFProxyRun.local_407_auth`，接入 `HFAccess.Challenged`）；入口 `HFProxyRun.CompliantPRun` 继承两侧的合规条件并能投影出来（`HFProxyRun.compliant_down`、`HFProxyRun.compliant_up`），上游是源服务器，其最终响应满足源服务器的决定依据（`HFProxyRun.upstream_basis`、`HFExpect.origin_basis`）；两条连接各自关闭与复用，下游不与 HTTP/1.0 客户端保持连接（`HFProxyRun.down_next`、`HFProxyRunEx.independent_e`）。见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
+
+- **HTTP 协议形式化 HS-O44 的定义修改。** 按 HS-O44 的评审裁决修改 HF 的连接语义（RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6）。正常 FIN 现在蕴涵对端已结束发送、其字节已全部到达，半关闭保留（`HFConn.conn_fin`、`HFConn.fresh_no_fin`）；零字节或被忽略的空行不是不完整请求，空闲连接上不会得到 400（`HFServerRead.idle_no_400`）；空闲连接上的 408 是连接级记录 `HFSeq.entry` 的 `Idled`，有独立来源，写出后只剩关闭、不切换协议，与请求级记录分开计数（`HFServerConn.log_idled`、`HFServerConn.idled_closes`、`HFMulti.conn_log_split`）；请求级拒绝要求作出时的输入已开始请求（`HFServerConn.refused_begun`）。它与客户端在途请求的竞争仍可达（`HFMultiEx.idle_crosses`），`Steady` 仍然推不出（`HSRefuse.done_can_pass_sent`）。见 [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -383,6 +385,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HF131–HF140（HF-III-E）：Expect 与 100 (Continue) 的时序；提前的最终响应；双方停止与关闭。全部不含公理。
 
 - HF141–HF150（HF-III-F）：代理在两条连接上的联合执行；请求正文流式转发；响应转发与本地响应的混合；代理自己的 Expect 义务与 407 认证挑战；继承两侧合规条件的入口；两条连接各自结束。全部不含公理。
+
+- HS-O44 的定义修改：FIN 的双端对应与半关闭；空闲连接与已开始请求的区分；连接级 408 的来源、关闭与计数；HF-III-C 到 HF-III-F 的复核。全部不含公理。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
