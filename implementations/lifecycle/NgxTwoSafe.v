@@ -45,8 +45,10 @@ Proof. exact (length_map _ a). Qed.
 (** ** The client (IV281, IV282) *)
 
 (** A run of HF's client that has received nothing and has written at least
-    [x]. *)
-Definition Client (c : ccfg) (k : cconn) (x : bytes) : Prop := KRun c cfresh k /\ c_all k = [] /\ Begins x (c_out k).
+    [x].  HS-O44a: and it has not seen the server's FIN, which it could
+    only see once the server had closed its write side ([HFConn.FinFrom]);
+    a loss of the connection is not excluded. *)
+Definition Client (c : ccfg) (k : cconn) (x : bytes) : Prop := KRun c cfresh k /\ c_all k = [] /\ Begins x (c_out k) /\ c_end k <> EFin.
 
 (** The client that wrote two requests, and waits. *)
 Definition client_two (q1 q2 : request) : cconn :=
@@ -78,7 +80,7 @@ Definition Drained (e : exec) : Prop := forall W p o, c_ph (e_s2 e) = PEnd (EAcc
 Theorem close_no_more c k q1 q2 a x : ser_ok q1 = true -> ser_ok q2 = true -> says_close (req_fields q2) = true ->
   Client c k (ser q1 ++ ser q2 ++ a :: x) -> False.
 Proof.
-  intros O1 O2 Cl (R & _ & (b & B)). pose proof (krun_inv _ _ _ (cfresh_inv c) R) as Iv. pose proof (client_texts _ _ R) as T.
+  intros O1 O2 Cl (R & _ & (b & B) & _). pose proof (krun_inv _ _ _ (cfresh_inv c) R) as Iv. pose proof (client_texts _ _ R) as T.
   rewrite B in T. rewrite <- !app_assoc in T. remember (c_sent k) as qs eqn:Eq.
   assert (Un : forall q l y v, ser_ok q = true -> Texts l (ser q ++ y :: v) -> exists q0 l0, l = q0 :: l0 /\ req_sim q q0 /\ Texts l0 (y :: v)).
   { intros q l y v O T0. destruct l as [|q0 l0].
@@ -95,10 +97,13 @@ Proof.
 Qed.
 
 (** ** One run of the connection (IV283, IV284) *)
-Theorem joint c d k h : Client c k (s_all h) -> SRun d sfresh h -> JRun c d jfresh (k, h).
+(** HS-O44a: nor has the server seen the client's FIN. *)
+Theorem joint c d k h : Client c k (s_all h) -> SRun d sfresh h -> s_end h <> EFin -> JRun c d jfresh (k, h).
 Proof.
-  intros (R & A & B) S. refine (jrun_trans _ _ _ _ _ (lift_client c d cfresh k sfresh R _) (lift_server c d k sfresh h S B)).
-  rewrite A. exists []. reflexivity.
+  intros (R & A & B & Fk) S Fh. refine (jrun_trans _ _ _ _ _ (lift_client c d cfresh k sfresh R _ _) (lift_server c d k sfresh h S B _)).
+  - rewrite A. exists []. reflexivity.
+  - intros _ X. destruct (Fk X).
+  - intros _ X. destruct (Fh X).
 Qed.
 
 (** ** What nginx did (IV285)
@@ -217,9 +222,9 @@ Section Main.
     exists h, TwoTaken Q.conf_default V Call Disp PCall KR d q1 q2 later e h /\ JRun c d jfresh (k, h) /\ conn_obs k h = ngx_obs us e /\ ~ ChainSmuggling (ngx_obs us e) 0.
   Proof.
     intros Px P Ck F E. destruct (ngx_two_taken IR IRm BR BRm BRi _ _ _ _ _ _ CS q1 q2 later O1 O2 Sh d Px e x T R G P) as (h & Rn & Tk).
-    pose proof (arrived_same d h Tk) as Ar. rewrite <- Ar in Ck. pose proof (joint c d k h Ck Rn) as J.
+    pose proof (arrived_same d h Tk) as Ar. rewrite <- Ar in Ck. pose proof (joint c d k h Ck Rn ltac:(rewrite (proj2 (proj2 (tt_quiet _ _ _ _ _ _ _ _ _ _ _ _ Tk))); discriminate)) as J.
     assert (Eo : conn_obs k h = ngx_obs us e).
-    { unfold conn_obs, ngx_obs. rewrite (writers_same k us F E), (tt_log _ _ _ _ _ _ _ _ _ _ _ _ Tk). destruct Ck as (_ & _ & (b & B)).
+    { unfold conn_obs, ngx_obs. rewrite (writers_same k us F E), (tt_log _ _ _ _ _ _ _ _ _ _ _ _ Tk). destruct Ck as (_ & _ & (b & B) & _).
       rewrite B, (tt_all _ _ _ _ _ _ _ _ _ _ _ _ Tk), <- !app_assoc, readers_same. reflexivity. }
     exists h. split; [exact Tk|]. split; [exact J|]. split; [exact Eo|]. rewrite <- Eo. exact (hs_conn_no _ _ _ _ J).
   Qed.
@@ -252,7 +257,7 @@ Section Main.
   Proof.
     intros Cp Px P D. pose proof (drained_arrived D P) as Ar.
     destruct (ngx_two_safe c d (client_two q1 q2) [ser q1; ser q2] Px P) as (h & Tk & J & Eo & N).
-    - split; [exact (client_two_run c q1 q2 Cp O1 O2 P)|]. split; [reflexivity|]. rewrite Ar. exists []. symmetry. apply app_nil_r.
+    - split; [exact (client_two_run c q1 q2 Cp O1 O2 P)|]. split; [reflexivity|]. split; [|discriminate]. rewrite Ar. exists []. symmetry. apply app_nil_r.
     - repeat constructor; eexists; [exact (ser_octets q1 O1)|exact (ser_octets q2 O2)].
     - cbn. rewrite !app_nil_r. reflexivity.
     - exists h. split; [exact Tk|]. split; [|auto]. destruct ends as (_ & _ & _ & W2 & p2 & o2 & _ & E2 & _).

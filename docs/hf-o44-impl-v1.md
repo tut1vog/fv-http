@@ -2,7 +2,7 @@
 
 HS-IV-H 把 HS-O44 拆成三项交还 HF（[`hs-iv-h-v1.md`](hs-iv-h-v1.md) 第 10 节）。HF 的审查报告 [`hf-o44-v1.md`](hf-o44-v1.md) 第 7 节提出 O44a–d 四项裁决，经评审正式批准。本文是实施报告，第 9 节是首轮评审（HF-F88–F90）的整改。本 PR 按裁决修改 HF 的定义：正常 FIN 的双端对应（保留半关闭），空闲连接与已开始的不完整请求分离，连接级 408 有独立来源并与请求级记录分开计数。随后逐条复核 HF-III-C 到 HF-III-F，并对 HS 文件做相应修改。这些修改会改变部分 HS 定理的适用范围，第 7 节逐项登记。**修改的依据只是规范允许哪些行为，不以恢复 `Steady` 为目标。**
 
-改动在已有文件里，没有新文件。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2410 -->共 2410 条结论，全部不含公理（`scripts/check-hf.sh`）。HS 的 663 条结论全部闭合，149 段冻结文本没有变化（`scripts/check-hs.sh`）。
+改动在已有文件里，没有新文件。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2410 -->共 2410 条结论，全部不含公理（`scripts/check-hf.sh`）。合入 main 之后，HS 的 670 条结论全部闭合，149 段冻结文本没有变化（`scripts/check-hs.sh`）；IV 的生命周期文件 248 条结论全部闭合（`scripts/check-iv-life.sh`）。
 
 ## 0. 结论
 
@@ -110,7 +110,8 @@ HS 的安全命题文本没有改：`hs-freeze` 检查通过，只说明被冻�
 - **陈述不变、前提变强，适用范围在有 `Idled` 的运行上缩小**：
   - 以 `NoRefusal` 为前提：`conn_log_sent`、`conn_done_sent`、`jrun_steady_run`、`jrun_steady`、`jrun_attrib`、`hs_conn_both`；
   - 以 `Framings` 为前提：`resp_attrib_steady`、`resp_stages`、`resp_group_span`，以及 `HSSpan` 的 `resp_span_agree`、`resp_span_fixed`、`resp_span_kept_agree`、`hs_conn_span`；
-  - 以 `HeadKnown` 为前提：`conn_framings`、`resp_attrib_head`、`resp_stages_head`、`resp_group_span_head`、`hs_conn_answer`。
+  - 以 `HeadKnown` 为前提：`conn_framings`、`resp_attrib_head`、`resp_stages_head`、`resp_group_span_head`、`hs_conn_answer`；
+  - main 上新增的 `HSParse`：`strict_attrib_head`、`strict_attrib_no_refusal`、`resp_span_parsed`、`resp_five_stages` 以 `HeadKnown` 或 `NoRefusal` 为前提，情况相同。这个文件在 HS-O44 修改之后写成，没有改动。
 
   在无 `Idled` 的运行上，这些前提与修改前相同。
 - **陈述改变**：`conn_log_extra`、`conn_done_cases`，见上表。
@@ -122,9 +123,9 @@ HS 的安全命题文本没有改：`hs-freeze` 检查通过，只说明被冻�
 | 项目 | 内容 |
 | --- | --- |
 | 定义变化 | 第 1 节：`SS_incomplete`、`RefusedAt`、`entry`、`Ends`、`Replied`、`JStep`、`Framings` |
-| 依赖影响 | HF：28 个文件重新编译，陈述变化见第 5 节与第 9 节；HS：`HSJoint`、`HSAnswer`、`HSRefuse` 的定义与结论修改，适用范围的变化见第 7 节，冻结文本不变；IV-VI-B 的 `implementations/lifecycle/NgxTwoHF.v`、`HFWit.v` 只用到 `Took` 与 `W_take`，本地未编译，由 GitHub 检查 |
+| 依赖影响 | HF：28 个文件重新编译，陈述变化见第 5 节与第 9 节；IV：`NgxTwoSafe` 的 `Client` 与 `joint` 补上 FIN 前提（第 10 节）；HS：`HSJoint`、`HSAnswer`、`HSRefuse` 的定义与结论修改，适用范围的变化见第 7 节，冻结文本不变；IV-VI-B 的 `implementations/lifecycle/NgxTwoHF.v`、`HFWit.v` 只用到 `Took` 与 `W_take`，本地未编译，由 GitHub 检查 |
 | 适用范围 | HTTP/1.1 单连接；代理的两条连接沿用 HF-III-F |
-| 回归结果 | `check-hf` 2410 条，`check-hs` 663 条，全部闭合 |
+| 回归结果 | `check-hf` 2410 条，`check-hs` 670 条，`check-iv-life` 248 条，全部闭合 |
 
 **合法性。** 新的约束只排除规范不允许的行为：对端未结束发送时的 FIN（RFC 9293 §3.6），以及零字节上的 400（RFC 9112 §8 只针对不完整的消息）。空闲连接上的 408（RFC 9110 §15.5.9）、半关闭、`ELost` 和两端的主动关闭都保留。§9.5 的竞争仍可达（`idle_crosses`）。
 
@@ -155,3 +156,14 @@ HS 的安全命题文本没有改：`hs-freeze` 检查通过，只说明被冻�
 这个修改不收窄规范允许的行为。在当前输入是被忽略的空行时，服务器仍然可以回答 408，只是要记为连接级的 `Idled`（第 3 节）。CR 之后、LF 之前作出的决定仍然是请求级拒绝。这是 §2.2 对空行的读法：CR 本身还不是空行。
 
 **HF-F90：HS 的语义变化。** 见第 7 节的影响表与三条等价引理。
+
+## 10. 合入 main 后 IV 文件的兼容修改
+
+main 上新增的 `implementations/lifecycle/NgxTwoSafe.v`（IV281–IV288）用 `lift_client`、`lift_server` 把客户端运行和 nginx 的服务器运行拼成一条联合运行（`joint`）。O44a 之后这一拼法需要 FIN 的依据。原来的 `joint` 对任意客户端运行成立，其中也包括客户端在服务器关闭写方向之前就看到 FIN 的运行，以及服务器在客户端结束发送之前就看到 FIN 的运行。这两种正是 O44a 排除的执行。所以只改了两处，IV 的安全结论陈述不变：
+
+| 项目 | 修改 | 对适用范围的影响 |
+| --- | --- | --- |
+| `NgxTwoSafe.Client`（IV281） | 另要求 `c_end k <> EFin`：客户端没有看到服务器的 FIN。连接丢失（`ELost`）不排除 | 只排除 O44a 之后不可能拼入联合运行的客户端；`client_two` 与 `SafeWit` 的客户端都满足 |
+| `NgxTwoSafe.joint`（IV283） | 另要求 `s_end h <> EFin` | `ngx_two_safe` 由 `TwoTaken` 的 `tt_quiet`（`s_end h = EOpen`）给出，陈述不变 |
+
+`ngx_two_safe`、`ngx_two_safe_drained`、`accepted_written` 与 `SafeWit` 的陈述都不变。这些修改需要 IV 线确认。
