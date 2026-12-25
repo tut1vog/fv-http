@@ -73,6 +73,20 @@ Lemma gotinv_strict c d k s : JRun c d jfresh (k, s) -> GotInv k s -> StrictAttr
 
 `jrun_minvc` 是沿运行的归纳：起点由 `HSIdle.minvx0_fresh` 给出，每一步由上面两条给出，中间状态的 `Framings` 由 `HFMulti.framings_back` 从手上这个状态倒推回去。`gotinv_strict` 则说明 `GotInv` **本身就是归属**：客户端在某个序号上记下的每一条，都在服务器为该序号决定的那一组里（`HFDuplex.SentAs`），而那个序号上有它自己的请求这件事由 `HFClientConn.KInv` 的 `ki_owns` 给出。
 
+### 1.5 语义那一层也不需要 `Steady`
+
+`HSGot.sim_client_step_live` 一直只要 `HFMulti.MInv`，数量条件是经 `HFMulti.steady_minv` 进到 `HSGot.steady_siminv_live` 里的。把 `MInv` 换成 `MInvC`，同一段归纳就能在任意 `JRun` 上跑：
+
+```coq
+Lemma final_case_c Ch c k s T bb q r' x' ck : … -> AheadC Ch k s T -> is_final q r' = true -> …
+Lemma sim_client_step_x c d k k' s : JRun c d jfresh (k, s) -> KStep c k k' -> live k' -> MInvC k s -> SimInv k s -> SimInv k' s.
+Theorem siminv_should c d b : obeys (c_lv c) Should -> JRun c d jfresh b -> Framings (fst b) (snd b) -> live (fst b) -> SimInv (fst b) (snd b).
+Theorem sim_attrib_should c d k s : obeys (c_lv c) Should -> JRun c d jfresh (k, s) -> Framings k s -> live k -> SimAttrib k s /\ SimExact k s.
+Corollary sim_attrib_head_should c d k s : obeys (c_lv c) Should -> JRun c d jfresh (k, s) -> HeadKnown k s -> live k -> SimAttrib k s /\ SimExact k s.
+```
+
+`final_case_c` 与 `read_case_c` 一样，只是把链做成参数（`HFMulti.final_case` 的结论里本来就没有链）。`sim_client_step_x` 是 `HSGot.sim_client_step_live` 的同一段证明，读取步在越过的情形下由 `HSIdle.crossing_no_read` 排除。**于是 `HSGot.SimAttrib` 与 `HSGot.SimExact` 也不再需要 `Steady`**，只剩 `HSGot.live`——而这一条是实质的：以连接关闭定界的那一组，客户端读到的正文本来就可能短一截（`HSGot.byclose_read_fin`，HS-F126）。
+
 ## 2. 这条结论说了什么，没说什么
 
 说了：在 SD 1.0 的 HTTP/1.1 连接模型里，只要客户端遵守 SHOULD 级的要求（不丢弃自己无法归属的字节），**响应归属就不需要任何关于「服务器决定了几组、客户端发了几个请求」的条件**。连接自己那条 408 可以越过请求数、可以被回答、可以被客户端在同一序号登记请求后读走——这些都不破坏归属，因为它被读走的那个序号正是服务器决定它的那个序号。
@@ -80,7 +94,7 @@ Lemma gotinv_strict c d k s : JRun c d jfresh (k, s) -> GotInv k s -> StrictAttr
 没说：
 
 - **`HFDuplex.SentAs` 是字节级前段**：`rsp_body r = rsp_body r' ++ b`。所以这条结论不保证服务端决定的正文被完整传输（用户第五节的裁决），只保证客户端记下的那条是服务器在同一序号决定的那条的前段。
-- **响应语义一致（`Response.rsp_sim`、`HSGot.SimExact`）仍然需要 `Steady`**：`HSGot.steady_sim_attrib_live` 一族没有被本文弱化。
+- 响应语义一致（`Response.rsp_sim`、`HSGot.SimExact`）**也不再需要 `Steady`**（第 1.5 节），但它需要 `HSGot.live`：以连接关闭定界的那一组本来就可能被读短。`HSGot.steady_sim_attrib_live` 一族作为更弱执行域上的结论原样保留。
 - **`HSAttrib.RequestAttrib` 仍然是 NO**：它额外要求那个序号上的日志记录 `asked a = true`，而被读走的那条 408 的 `asked` 是 false。`HSAttrib.request_strict_iff` 把差别精确地定在 `HSAttrib.NoIdleRead` 上。
 - 执行域里的 `obeys (c_lv c) Should` **不能去掉**：HS274 的见证就是去掉它之后的反例。
 
@@ -93,8 +107,9 @@ Lemma gotinv_strict c d k s : JRun c d jfresh (k, s) -> GotInv k s -> StrictAttr
 | `JRun ∧ HeadKnown → ExceptionAttrib` | 任意／遵守 `Should` | **NO**／**YES** | `HSIdle.head_known_not_exception`／`HSIdle.exception_attrib_should` |
 | `JRun → StrictAttrib` | 任意 | **NO** | `HSIdle.head_known_not_attrib` |
 | `JRun ∧ HeadKnown → RequestAttrib` | 遵守 `Should` | **NO** | `HSAttrib.request_strict_iff` ＋ 那条 408 的 `asked = false` |
-| 响应语义一致（`SimExact`） | 遵守 `Should` | OPEN | 仍然只有 `Steady` 下的 `HSGot.steady_sim_attrib_live` |
+| 响应语义一致（`SimAttrib`、`SimExact`） | 遵守 `Should` ＋ `live` | **YES** | `HSIdle.sim_attrib_head_should` |
+| 正文被完整传输 | 任意 | **NO** | 第五节的裁决；`SentAs` 与 `rsp_sim` 都只管客户端记下的那一条 |
 
 没有改动任何冻结文本，没有改 HF 的 `Later`、`Ahead`、`MInv`、`read_case` 的定义或陈述，也没有给任何已有定理加前提。
 
-Rocq 改动：`theories/HSIdle.v` 从 39 条增至 78 条。HS 三十三个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 874 -->共有 874 条定理、引理与推论，无公理、无未完成证明。
+Rocq 改动：`theories/HSIdle.v` 从 39 条增至 84 条。HS 三十三个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 880 -->共有 880 条定理、引理与推论，无公理、无未完成证明。
