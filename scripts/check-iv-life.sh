@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md), IV-VIII-A, IV-VIII-B1 (docs/iv-viii-a.md, docs/iv-viii-b1.md): the life of one request in
+# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md), IV-VIII-A, IV-VIII-B1, IV-VIII-B2 (docs/iv-viii-a.md, docs/iv-viii-b1.md, docs/iv-viii-b2.md): the life of one request in
 # the two callers, and two requests on one connection, implementations/lifecycle/
 # (IVLife):
 # - nothing else loads it: no implementation semantics, no theory;
@@ -28,8 +28,8 @@ if grep -rnwE 'IVLife' --include='*.v' --include=dune theories implementations c
   echo "error: a file outside $dir loads IVLife" >&2
   exit 1
 fi
-# the two function models of IV-VIII-A describe the code only: no serialisation, no reading of a request by the RFC, no comparison
-if grep -nE '\b(H1Ser|FwdSer|ReqFwd|ReqFwdSp|HSSend|ser_ok|ser|Req|IVHF)\b' implementations/haproxy/bridge/HapHtx.v implementations/haproxy/bridge/HapEmit.v; then
+# the function models of IV-VIII describe the code only: no serialisation, no reading of a request by the RFC, no comparison
+if grep -nE '\b(H1Ser|FwdSer|ReqFwd|ReqFwdSp|HSSend|ser_ok|ser|Req|IVHF)\b' implementations/haproxy/bridge/HapHtx.v implementations/haproxy/bridge/HapEmit.v implementations/haproxy/bridge/HapBack.v; then
   echo "error: a function model of the forwarding names a target property" >&2
   exit 1
 fi
@@ -39,8 +39,9 @@ bad = []
 # the inductive relations of this layer, by file; [Del] counts the deletions along a run of HapDemux,
 # [DStar] is DRun of HapDemux from any state instead of the initial one (run_star, star_run);
 # [Conn] and [Runs] are lists of such runs, one for each request of a connection;
+# [cmd] is the input of a function that computes witnesses;
 # [ConnM] and [Log] are [Conn] with the evidence for the mode and with its steps written down (connm_conn, log_conn, conn_log)
-inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"], "HapSafe.v": ["Log"]}
+inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"], "HapSafe.v": ["Log"], "HapBackWit.v": ["cmd"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
     while True:                                     # comments, innermost first
@@ -76,7 +77,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 484 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 524 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
