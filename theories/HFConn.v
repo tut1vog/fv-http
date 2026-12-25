@@ -235,11 +235,12 @@ Qed.
     408, which ends the connection ([HFServerConn.IdleAnswer]). *)
 Theorem trip_conn lim lv ro q u es xq got ws w d sn ec xs seen left : Trip lim lv ro q u [] es xq got ws w d sn [] ec xs seen left ->
   (es = EFin -> xq = u) -> (ec = EFin -> xs = w /\ sn = Stop) -> IdleAnswer lv xq got ws sn ->
+  (forall q' y, got = Some q' -> sn = Switched y -> SwitchOk q' ws) ->
   exists k s, JRun (mkCcfg ro true lv) (mkScfg false true lim lv (fun _ => True)) jfresh (k, s) /\ c_sent k = [q] /\ c_out k = u /\ s_all s = xq /\ s_end s = es /\
     concat (s_said s) = ws /\ s_out s = w /\ Stands sn s /\ c_all k = xs /\ c_got k = seen /\ c_wait k = fst left /\
     match snd left with CNext x' => c_in k = x' /\ (c_mode k = MClosed <-> Completed left /\ says_close (req_fields q) = true) | CStop => c_mode k = MClosed | CSwitched x' => c_in k = x' /\ c_mode k = MSwitched | CAdrift => False end.
 Proof.
-  intros [(c0 & U) (b1 & Up) A (b2 & Dn) _ An] Fs Fc IA. rewrite app_nil_r in Up, Dn. set (c := mkCcfg ro true lv). set (dd := mkScfg false true lim lv (fun _ => True)).
+  intros [(c0 & U) (b1 & Up) A (b2 & Dn) _ An] Fs Fc IA SW. rewrite app_nil_r in Up, Dn. set (c := mkCcfg ro true lv). set (dd := mkScfg false true lim lv (fun _ => True)).
   set (m0 := if says_close (req_fields q) then MQuiet else MSend).
   assert (Rm0 : m0 = MSend \/ m0 = MQuiet) by (unfold m0; destruct (says_close (req_fields q)); auto).
   assert (R0 : KRun c cfresh (mkCconn [] [] EOpen [q] [q] [] u [] m0)).
@@ -250,7 +251,7 @@ Proof.
   { destruct Rm0 as [Em|Em]; [|exists m0; auto]. destruct es; [exists m0; split; [auto|split; [discriminate|exact R0]]| |exists m0; split; [auto|split; [discriminate|exact R0]]].
     exists MQuiet. split; [auto|split; [auto|]]. exact (KR_step _ _ _ _ R0 (K_quiet c (mkCconn [] [] EOpen [q] [q] [] u [] m0) Em)). }
   destruct Q as (m & Rm & Qe & R1). pose (k1 := mkCconn [] [] EOpen [q] [q] [] u [] m).
-  destruct (acts_run _ _ _ _ _ _ _ _ _ A IA) as (s0 & R2' & E1 & E2 & E3 & E4 & E5 & E6').
+  destruct (acts_run _ _ _ _ _ _ _ _ _ A IA SW) as (s0 & R2' & E1 & E2 & E3 & E4 & E5 & E6').
   (* before the client sees the server's orderly close, the server has shut its write side *)
   assert (Sh : exists s, SRun dd sfresh s /\ s_all s = s_all s0 /\ s_end s = s_end s0 /\ s_said s = s_said s0 /\ s_out s = s_out s0 /\ Stands sn s /\ (ec = EFin -> WriteEnded s)).
   { destruct ec; [exists s0; split; [exact R2'|]; do 4 (split; [reflexivity|]); split; [exact E6'|discriminate]| |exists s0; split; [exact R2'|]; do 4 (split; [reflexivity|]); split; [exact E6'|discriminate]].
