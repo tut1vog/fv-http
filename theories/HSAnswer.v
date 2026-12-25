@@ -116,21 +116,23 @@ Theorem resp_closed_no_answer d s s' : s_write s <> WOpen -> SStep d s s' ->
 Proof. intros W H. destruct H; cbn [s_said s_done]; auto; contradiction. Qed.
 
 (** ** HS186, HS187: what [Steady] and [Framings] are about *)
-Definition NoRefusal (s : sconn) : Prop := forall i st m, nth_error (s_log s) i <> Some (Refused st m).
+(** HS-O44c: no entry was refused, and none is the connection's own 408
+    ([HFSeq.Idled]): every entry is a request that was taken. *)
+Definition NoRefusal (s : sconn) : Prop := forall i a, nth_error (s_log s) i = Some a -> exists q, a = Took q.
 
 Lemma no_refusal_grows s s' : Grows (s_log s) (s_log s') -> NoRefusal s' -> NoRefusal s.
-Proof. intros G N i st m E. exact (N i st m (grows_nth _ _ _ _ G E)). Qed.
+Proof. intros G N i a E. exact (N i a (grows_nth _ _ _ _ G E)). Qed.
 
 Lemma sstep_log d s s' : SStep d s s' -> Grows (s_log s) (s_log s').
 Proof. intros H. destruct H; cbn [s_log]; try apply grows_refl. apply grows_snoc. Qed.
 
 Lemma jstep_log c d b b' : JStep c d b b' -> Grows (s_log (snd b)) (s_log (snd b')).
-Proof. intros [k k' s S B|k s s' S B]; cbn [snd]; [apply grows_refl|exact (sstep_log _ _ _ S)]. Qed.
+Proof. intros [k k' s S B _|k s s' S B _]; cbn [snd]; [apply grows_refl|exact (sstep_log _ _ _ S)]. Qed.
 
-(** HS187: [Framings] constrains refused entries only, so a run that
-    refused nothing satisfies it. *)
+(** HS187: [Framings] constrains refused entries (and the connection's own
+    408) only, so a run that refused nothing satisfies it. *)
 Theorem framings_no_refusal k s : NoRefusal s -> Framings k s.
-Proof. intros N i st a q E _. destruct (N i st a E). Qed.
+Proof. intros N i a m q E Fa _. destruct (N i a E) as (q0 & ->). discriminate Fa. Qed.
 
 (** HS186: what [Steady] adds to the server's own bookkeeping is that it
     has not answered more entries than the client sent requests.  Without
@@ -143,7 +145,7 @@ Proof.
   assert (Ni : exists a, nth_error (s_log s) (length (c_sent k)) = Some a).
   { destruct (nth_error (s_log s) (length (c_sent k))) as [a|] eqn:E; [exists a; reflexivity|].
     apply nth_error_None in E. lia. }
-  destruct Ni as (a & Na). destruct a as [q|st m]; [|exact (N _ st m Na)].
+  destruct Ni as (a & Na). destruct (N _ _ Na) as (q & ->).
   destruct (conn_requests _ _ _ _ _ _ R Na) as (q0 & Nq & _).
   assert (Lq : length (c_sent k) < length (c_sent k)) by (apply nth_error_Some; rewrite Nq; discriminate).
   lia.
@@ -189,9 +191,8 @@ Theorem resp_attrib_two :
 Proof.
   destruct two_done as (Sy & _ & O). pose proof (steady_run _ _ _ Sy) as R.
   assert (N : NoRefusal two_s).
-  { unfold NoRefusal, two_s. cbn [s_log]. intros i st m E.
-    destruct i as [|[|i]]; cbn in E; try discriminate E.
-    destruct i; cbn in E; discriminate E. }
+  { unfold NoRefusal, two_s. cbn [s_log]. intros i a E.
+    destruct i as [|[|[|i]]]; cbn in E; try discriminate E; injection E as <-; eauto. }
   destruct (jrun_attrib _ _ _ _ R N) as [A E].
   split; [exact R|]. split; [exact N|]. split; [exact A|]. split; [exact E|exact O].
 Qed.
@@ -213,10 +214,10 @@ Definition s_two_ref : sconn :=
 Theorem framings_without_no_refusal : ~ NoRefusal s_ref_get /\ Framings k_get s_ref_get.
 Proof.
   split.
-  - intros N. exact (N 0 400 (B "GET") eq_refl).
-  - intros i st a q E Q. unfold s_ref_get, k_get in *. cbn [s_log c_sent] in E, Q.
+  - intros N. destruct (N 0 _ eq_refl) as (q & X). discriminate X.
+  - intros i a m q E Fa Q. unfold s_ref_get, k_get in *. cbn [s_log c_sent] in E, Q.
     destruct i as [|i]; cbn in E, Q; [|destruct i; discriminate E].
-    injection E as <- <-. injection Q as <-. vm_compute. reflexivity.
+    injection E as <-. injection Fa as <-. injection Q as <-. vm_compute. reflexivity.
 Qed.
 
 (** A refusal is where the two conditions can fail: the recorded method
@@ -229,7 +230,7 @@ Qed.
     [NoRefusal] is necessary on a reachable run. *)
 Theorem framings_can_fail : ~ Framings k_head s_ref_get.
 Proof.
-  intros F. pose proof (F 0 400 (B "GET") (q_of (B "HEAD")) eq_refl eq_refl) as E.
+  intros F. pose proof (F 0 (Refused 400 (B "GET")) (B "GET") (q_of (B "HEAD")) eq_refl eq_refl eq_refl) as E.
   vm_compute in E. discriminate E.
 Qed.
 
@@ -325,7 +326,7 @@ Qed.
     only the first is at stake here. *)
 Theorem log_length_unbounded : length (s_log s_two_ref) > length (c_sent k_get) /\ ~ NoRefusal s_two_ref.
 Proof.
-  split; [vm_compute; lia|]. intros N. exact (N 0 400 (B "GET") eq_refl).
+  split; [vm_compute; lia|]. intros N. destruct (N 0 _ eq_refl) as (q & X). discriminate X.
 Qed.
 
 Theorem two_ref_meets_steady_bound : s_done s_two_ref <= length (c_sent k_get).
