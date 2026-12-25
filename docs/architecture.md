@@ -302,7 +302,7 @@ flowchart TD
 
 | HF 的连接执行 ⇄ SD 1.0 载体（HS-IV-F） | 已证：两端各自的字节区间（`HSJoint.WriteSpan`、`HSJoint.ReadSpan`）与它们相等（`HSJoint.conn_span_match`）、两端实际区间等于规范读方算出的切点（`HSJoint.conn_write_at`、`HSJoint.conn_read_at`）、运行的观察满足 `StructIntegrity` 与 `Exclusive`（`HSJoint.conn_obs_si`）、以 `JRun` 为唯一前提的 NO（`HSJoint.hs_conn_no`）与两条流水线请求的非空见证（`HSJoint.hs_conn_nonvacuous`） | `theories/HSJoint.v` | 响应方向（HS-O37）、拒绝消耗字节的记账（HS-O34）、代理改写（HS-O35）、多连接（HS-O36） |
 
-| HF 的连接执行 ⇄ 响应归属（HS-IV-G） | 已证：两端响应记录从运行取出（`HSAnswer.conn_said`、`conn_reply`、`conn_got`）、与请求观察互不依赖的归属表示（`HSAnswer.RespAttrib`、`resp_attrib_octet_blind`）、上游两前提下成立（`HSAnswer.resp_attrib_steady`）、无拒绝运行上 `Steady` 与 `Framings` 都是定理（`HSAnswer.jrun_steady`、`framings_no_refusal`）因而只凭 `JRun` 成立（`HSAnswer.jrun_attrib`） | `theories/HSAnswer.v` | 含拒绝的运行此后有了判定（`HSIdle.should_head_desync`：`Framings` 失效且归属失败，HS-O38／HS-O39a／HS-O39b 闭合）、响应组字节区间的接入（HS-O40，上游已有 `HFMulti.group_interval`）、三个前提的必要性（HS-O41） |
+| HF 的连接执行 ⇄ 响应归属（HS-IV-G） | 已证：两端响应记录从运行取出（`HSAnswer.conn_said`、`conn_reply`、`conn_got`）、与请求观察互不依赖的归属表示（`HSAnswer.RespAttrib`、`resp_attrib_octet_blind`）、上游两前提下成立（`HSAnswer.resp_attrib_steady`）、无拒绝运行上 `Steady` 与 `Framings` 都是定理（`HSAnswer.jrun_steady`、`framings_no_refusal`）因而只凭 `JRun` 成立（`HSAnswer.jrun_attrib`） | `theories/HSAnswer.v` | 含拒绝的运行（HS-O38、HS-O39a、HS-O39b）、响应组字节区间的接入（HS-O40，上游已有 `HFMulti.group_interval`）、三个前提的必要性（HS-O41） |
 
 | HF 的拒绝路径 ⇄ 两个前提（HS-IV-H） | 已证：拒绝记录的来源与消费范围（`HSRefuse.refused_source`、`refused_span`）、记录方法与客户端请求的对应（`HSRefuse.conn_refused_method`）、`Framings` 由运行与 `HeadKnown` 推出（`HSRefuse.conn_framings`）、日志长度界 `+1` 且紧（`HSRefuse.conn_log_bound`、`log_can_pass_sent`）、可达运行上 `HeadKnown ⟺ Framings`（`HSRefuse.head_known_iff`）、`Steady` 数量界在可达运行上被超出（`HSRefuse.done_can_pass_sent`，只决定未写出）、同一见证上归属仍成立（`HSRefuse.resp_integrity_without_steady`，空真）、偏差只在最后一条拒绝上（`HSRefuse.conn_log_extra`） | `theories/HSRefuse.v` | `RespAttrib` 在非 `Steady` 运行上是否失效（HS-O42）、HEAD 盲拒是否可达（HS-O43）、传输与错误语义三项（HS-O44a–c，交还 HF）、三种意义下的必要性（HS-O41a–c） |
 
@@ -347,10 +347,6 @@ flowchart TD
 | 客户端的 SHOULD 级取舍 ⇄ 响应归属（HS273d） | 已证为 **YES**：`HSIdle.strict_attrib_should`——客户端遵守 `Should` 时归属不需要任何数量条件；两侧的保持是 `HSIdle.client_step_x1` 与 `HSIdle.server_step_free`，后者把「写方已结束」从前提变成由运行推出 | `theories/HSIdle.v` | 响应语义一致（`HSGot.SimExact`）那一层 |
 
 | 响应的来源 ⇄ 归属的依据（HS-O51） | **登记的义务**：四类来源（`Took`、`Refused`、`Idled`、提前响应）中第四类在 `s_log` 里没有条目，必须另给独立身份；本轮以 HF 的 `NoPre` 为前提接受 | `theories/HSIdle.v`、HF 的 `s_pre`／`vgroups`／`vdone` | 按 `vgroups` 重写来源依据；提前响应的请求实例标识（与 HF-F97 的 `AnsweredFor` 是同一缺口的两端） |
-
-| 响应的分帧依据 ⇄ 响应的定界依据（HS291） | 已证为 **NO**：`HSIdle.should_head_desync`——服务器在还不知道方法时按带正文的方法分帧（`Refused 414` ＋ `HSIdle.answers_pre2`），客户端按自己请求的 `HEAD` 定界（`Response.no_body`），同一条连接上两种依据取自不同来源，错位可达 | `theories/HSIdle.v` | 比整个 `Should` 配置更局部的充分条件（HS292），以及 `HeadKnown` 是否最弱 |
-
-| 客户端的合规等级 ⇄ 不变量的保持（HS292） | 已证：整段归纳只有 `K_extra` 一支用到 `obeys … Should`，换成一步的禁令后结论不变（`HSIdle.client_step_nodrift`、`HSIdle.strict_attrib_nodrift`），且新条件涵盖旧条件（`HSIdle.should_jrund`）并严格更弱（`HSIdle.nodrift_not_should`） | `theories/HSIdle.v` | `~ Drifts` 是否最弱；`KStep` 若新增构造子要重查足迹 |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
