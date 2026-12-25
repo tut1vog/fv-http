@@ -119,7 +119,7 @@ Theorem ahead_safe c d : c_persist c = true -> k_proxy d = false -> exists e h, 
 Proof.
   intros Cp Px. destruct ahead_exec as (e & T & R & G & D & Ar).
   assert (Ck : Client c client_three (arrived e)).
-  { split; [exact (client_three_run c Cp)|]. split; [reflexivity|]. rewrite Ar. exists (skipn 5 (ser q_next)). vm_compute. reflexivity. }
+  { split; [exact (client_three_run c Cp)|]. split; [reflexivity|]. split; [|discriminate]. rewrite Ar. exists (skipn 5 (ser q_next)). vm_compute. reflexivity. }
   destruct (ngx_two_safe _ (fun i X => X) w_calls (fun x B => proj1 (w_ok x B)) (fun x B => proj2 (w_ok x B)) _ _ _ _ _ _ NgxHFWitness.calls q_abc q_next [ser q_next]
     abc_ok next_ok ltac:(short) e JW.w_kept T R G c d client_three [ser q_abc; ser q_next; ser q_next] Px abc_persists Ck) as (h & Tk & J & Eo & Ns).
   - repeat constructor; eexists; first [exact (ser_octets q_abc abc_ok)|exact (ser_octets q_next next_ok)].

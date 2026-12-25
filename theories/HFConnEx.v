@@ -74,7 +74,7 @@ Example refused_then_read : exists m, Sequence false no_limits Should (bad_host 
 Proof.
   exists (B "GET"). apply (Q_pass _ _ _ _ _ _ (get_ 1 [])).
   - exists (bad_host ++ get_ 1 []), [], EOpen. split; [symmetry; apply app_nil_r|]. pose proof (server_says_ok no_limits lenient_req EOpen (bad_host ++ get_ 1 []) eq_refl eq_refl) as H.
-    replace (server_says lenient_req EOpen (bad_host ++ get_ 1 [])) with (SRefuse (Some 400)) in H by (vm_compute; reflexivity). exact H.
+    replace (server_says lenient_req EOpen (bad_host ++ get_ 1 [])) with (SRefuse (Some 400)) in H by (vm_compute; reflexivity). split; [apply blank_begun; vm_compute; reflexivity|exact H].
   - apply passed_passed_by. pose proof (bad_host_goes_on (get_ 1 [])) as T. inversion T; assumption.
   - assert (R : Req lenient_req (get_ 1 []) (got_ 1 []) [] false) by (apply req_by; vm_compute; reflexivity).
     apply (Q_take _ _ _ _ _ _ _ _ _ _ R); [split; [reflexivity|exact (kept_req _ _ _ R)]|apply Q_here].

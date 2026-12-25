@@ -32,14 +32,14 @@ Lemma reading_count px lim lv qs v x l y b :
 Proof.
   intros T. revert x l y b. induction T as [|q u c qs v U T IH]; intros x l y b E H.
   - symmetry in E. apply app_eq_nil in E as [-> _]. destruct l as [|a l]; [cbn [length]; lia|exfalso].
-    apply reading_uncons in H. destruct H as (r & Hc & _). destruct a as [q|st a].
+    apply reading_uncons in H. destruct H as (r & Hc & _). destruct a as [q|st a|a]; [| |destruct Hc].
     + destruct Hc as (c & R). apply req_octets in R as (u & Eu & Nu & _). symmetry in Eu. apply app_eq_nil in Eu as [-> _]. contradiction.
     + destruct (passed_by_cut _ _ _ Hc) as (u & Eu & Nu & _). symmetry in Eu. apply app_eq_nil in Eu as [-> _]. contradiction.
   - destruct l as [|a l]; [cbn [length]; lia|]. cbn [length].
     pose proof (proj2 U v) as R0. cbv beta in R0. rewrite E in R0.
     apply reading_uncons in H. destruct H as (r & Hc & K).
     assert (Ev : v = r ++ b).
-    { destruct a as [q0|st a].
+    { destruct a as [q0|st a|a]; [| |destruct Hc].
       - destruct Hc as (c' & R). exact (proj1 (req_one_cut _ _ _ _ _ _ _ _ _ R0 (req_more _ _ _ _ _ b R))).
       - symmetry. exact (passed_end strict _ _ _ _ _ eq_refl R0 (passed_more _ _ b (passed_by_passed _ _ _ Hc))). }
     pose proof (IH _ _ _ _ Ev K) as IH0. lia.
@@ -107,9 +107,9 @@ Qed.
 Theorem refused_source lim lv x st : RefusedAt lim lv x st ->
   exists u y, x = u ++ y /\ (Refusal lim lv u st \/ (NoRequest u /\ (st = 400 \/ st = 408) /\ (Only400 u -> st = 400))).
 Proof.
-  intros (u & y & e & E & S). exists u, y. split; [exact E|].
+  intros (u & y & e & E & _ & S). exists u, y. split; [exact E|].
   remember (SRefuse (Some st)) as v eqn:Ev.
-  destruct S as [q r c Rq|st0 F|Ee Mw|a0 Ne Nq Da Do|Ee Bl]; try discriminate Ev.
+  destruct S as [q r c Rq|st0 F|Ee Mw|a0 Ne Nq Bg Da Do|Ee Bl]; try discriminate Ev.
   - assert (Es : st0 = st) by congruence. subst st0. left. exact F.
   - assert (Es : a0 = Some st) by congruence. subst a0. right. split; [exact Nq|]. split.
     + destruct Da as [D|[D|D]]; [discriminate D|injection D as ->; auto|injection D as ->; auto].
@@ -121,8 +121,8 @@ Qed.
 Theorem refused_prefix lim lv x st : RefusedAt lim lv x st ->
   exists u y, x = u ++ y /\ RefusedAt lim lv u st.
 Proof.
-  intros (u & y & e & E & S). exists u, y. split; [exact E|]. exists u, [], e.
-  split; [symmetry; apply app_nil_r|exact S].
+  intros (u & y & e & E & Bg & S). exists u, y. split; [exact E|]. exists u, [], e.
+  split; [symmetry; apply app_nil_r|split; [exact Bg|exact S]].
 Qed.
 
 (** The consumption range: a refusal either reads past one whole message
@@ -133,7 +133,7 @@ Theorem refused_span px lim lv x st a l m z :
   (exists r, PassedBy px x r /\ Sequence px lim lv r l m z) \/ (l = [] /\ z = x /\ m <> Reading).
 Proof.
   intros H. remember (Refused st a :: l) as l0 eqn:E.
-  destruct H as [x0|x0|x0 q r c l1 m0 z0 R G K|x0 q r c R|x0 st0 a0 r l1 m0 z0 F P K|x0 st0 a0 F|x0 st0 a0 F];
+  destruct H as [x0|x0|x0 q r c l1 m0 z0 R G K|x0 q r c R|x0 st0 a0 r l1 m0 z0 F P K|x0 st0 a0 F|x0 st0 a0 F|x0 a0];
     try discriminate E.
   - injection E as E1 E2. subst. left. exists r. split; [exact P|exact K].
   - injection E as E1 E2. subst. right. split; [reflexivity|]. split; [reflexivity|discriminate].
@@ -147,7 +147,7 @@ Theorem refused_record_free px lim lv x st a a' l m z :
   Sequence px lim lv x (Refused st a :: l) m z -> Sequence px lim lv x (Refused st a' :: l) m z.
 Proof.
   intros H. remember (Refused st a :: l) as l0 eqn:E.
-  destruct H as [x0|x0|x0 q r c l1 m0 z0 R G K|x0 q r c R|x0 st0 a0 r l1 m0 z0 F P K|x0 st0 a0 F|x0 st0 a0 F];
+  destruct H as [x0|x0|x0 q r c l1 m0 z0 R G K|x0 q r c R|x0 st0 a0 r l1 m0 z0 F P K|x0 st0 a0 F|x0 st0 a0 F|x0 a0];
     try discriminate E.
   - injection E; intros; subst. exact (Q_pass _ _ _ _ _ a' _ _ _ _ F P K).
   - injection E; intros; subst. exact (Q_passing _ _ _ _ _ a' F).
@@ -191,17 +191,25 @@ Qed.
     can fail is a HEAD that was refused before its request-line could be
     read ([HFMultiEx.blind_head] is that case on concrete octets).  Where
     that does not happen, [Framings] needs no premise beyond [JRun]. *)
+(** HS-O44c: the connection's own 408 is framed by the server too, and
+    never for a HEAD ([HFServerConn.idle_framed]): [HeadKnown] asks of it
+    that no HEAD is at its place. *)
 Definition HeadKnown (k : cconn) (s : sconn) : Prop :=
-  forall i st a q, nth_error (s_log s) i = Some (Refused st a) -> nth_error (c_sent k) i = Some q ->
-    req_method q = s_HEAD -> a = s_HEAD.
+  forall i a m q, nth_error (s_log s) i = Some a -> framed a = Some m -> nth_error (c_sent k) i = Some q ->
+    req_method q = s_HEAD -> m = s_HEAD.
 
 Theorem conn_framings c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> Framings k s.
 Proof.
-  intros R Hk i st a q N Q.
+  intros R Hk i a m q N Fa Q.
   destruct (bytes_eqb (req_method q) s_HEAD) eqn:Eq.
-  - apply bytes_eqb_eq in Eq. rewrite (Hk _ _ _ _ N Q Eq). apply bytes_eqb_eq. reflexivity.
-  - destruct (conn_refused_method _ _ _ _ _ _ _ _ R N Q) as [->|(Na & _)]; [exact Eq|].
-    destruct (bytes_eqb a s_HEAD) eqn:Ea; [|reflexivity]. apply bytes_eqb_eq in Ea. contradiction.
+  - apply bytes_eqb_eq in Eq. rewrite (Hk _ _ _ _ N Fa Q Eq). apply bytes_eqb_eq. reflexivity.
+  - assert (Nm : m = req_method q \/ m <> s_HEAD).
+    { destruct a as [q'|st m'|m']; cbn [framed] in Fa; [discriminate Fa| |]; injection Fa as <-.
+      - destruct (conn_refused_method _ _ _ _ _ _ _ _ R N Q) as [->|(Na & _)]; auto.
+      - destruct (conn_ends _ _ _ _ R) as (_ & R2 & _). destruct (log_idled _ _ _ R2 (nth_error_In _ _ N)) as (x & Bl & _ & Af).
+        right. exact (proj1 (idle_framed _ _ Bl Af)). }
+    destruct Nm as [->|Na]; [exact Eq|].
+    destruct (bytes_eqb m s_HEAD) eqn:Ea; [|reflexivity]. apply bytes_eqb_eq in Ea. contradiction.
 Qed.
 
 (** HS-F93: and the other way round with no premise at all, so on a
@@ -210,9 +218,9 @@ Qed.
     exactly where [Framings] can fail. *)
 Theorem framings_head_known k s : Framings k s -> HeadKnown k s.
 Proof.
-  intros F i st a q N Q E. pose proof (F i st a q N Q) as Eb. rewrite E in Eb.
+  intros F i a m q N Fa Q E. pose proof (F i a m q N Fa Q) as Eb. rewrite E in Eb.
   rewrite (proj2 (bytes_eqb_eq s_HEAD s_HEAD) eq_refl) in Eb.
-  exact (proj1 (bytes_eqb_eq a s_HEAD) Eb).
+  exact (proj1 (bytes_eqb_eq m s_HEAD) Eb).
 Qed.
 
 Theorem head_known_iff c d k s : JRun c d jfresh (k, s) -> (HeadKnown k s <-> Framings k s).
@@ -223,17 +231,24 @@ Qed.
 Corollary conn_framings_no_head c d k s : JRun c d jfresh (k, s) ->
   (forall i q, nth_error (c_sent k) i = Some q -> req_method q <> s_HEAD) -> Framings k s.
 Proof.
-  intros R Nh. apply (conn_framings _ _ _ _ R). intros i st a q N Q E. destruct (Nh _ _ Q E).
+  intros R Nh. apply (conn_framings _ _ _ _ R). intros i a m q N Fa Q E. destruct (Nh _ _ Q E).
 Qed.
 
 (** ** HS195: the count [HFMulti.Steady] asks for is not a fact of [JRun]
 
     [Steady] requires [s_done s <= length (c_sent k)] at every state of
     the run.  HS194 bounds it by one more than that, and the extra one is
-    reached: a server may hold that its input has ended ([W_end], which
-    [JStep] leaves free), and **decide** a 400 for the request that never
-    came ([SS_incomplete] on no octets at all).  So [Steady] is a
-    restriction on runs, not something [JRun] gives.
+    reached.  Since HS-O44 it is reached by the connection's own 408
+    ([HFSeq.Idled]): no request has begun, the server has waited as long
+    as it is prepared to ([k_late]), and it **decides** a 408 that ends
+    the connection.  So [Steady] is still a restriction on runs, not
+    something [JRun] gives.
+
+    Before HS-O44 the witness was a 400 decided on no octets at all, after
+    an orderly close the client never made ([SS_incomplete] with
+    [W_end EFin]).  Neither step is a step any more: zero octets are not an
+    incomplete request ([HFServerRead.idle_no_400]), and [EFin] at the
+    server needs the client to have ended its sending ([HFConn.JStep]).
 
     Two things the witness does **not** show.  The client here sent
     nothing, so there is no response of its own to misattribute: the
@@ -241,41 +256,32 @@ Qed.
     attribution failing (HS-O42).  And the count that passes the bound is
     of **decided** groups: in the state below [s_out] is still empty and
     the octets sit in [s_left] (HS-F95, [done_can_pass_sent]). *)
-Definition ref_s1 (m : bytes) : sconn := mkSconn [] [] EFin [] Reading false 0 [] [] [] WOpen.
-Definition ref_s2 (m : bytes) : sconn := mkSconn [] [] EFin [Refused 400 m] Halted true 0 [] [] [] WOpen.
+Definition origin_late : scfg := mkScfg false true no_limits Should (fun _ => True).
+Definition ref_s2 (m : bytes) : sconn := mkSconn [] [] EOpen [Idled m] Halted true 0 [] [] [] WOpen.
 Definition ref_s3 (m : bytes) : sconn :=
-  mkSconn [] [] EFin [Refused 400 m] Halted true 1 [[bare_answer 400]] [] (rser (bare_answer 400)) WLast.
+  mkSconn [] [] EOpen [Idled m] Halted true 1 [[bare_answer 408]] [] (rser (bare_answer 408)) WLast.
 
 Theorem ref_run : exists c d m, JRun c d jfresh (cfresh, ref_s3 m).
 Proof.
   destruct (answers_for ([] : bytes)) as (m & Am).
-  assert (NR : NoRequest ([] : bytes)).
-  { intros (q & r & cl & R). apply req_octets in R as (u & Eu & Nu & _). symmetry in Eu.
-    apply app_eq_nil in Eu as [-> _]. contradiction. }
-  assert (SS : ServerSays (k_lim origin2) (k_lv origin2) EFin [] (SRefuse (Some 400))).
-  { apply SS_incomplete; [discriminate|exact NR|auto|intros _; reflexivity]. }
-  assert (MR : MayRefuse origin2 EFin [] 400 m).
-  { split; [exact SS|]. split; [exact Am|intros D; discriminate D]. }
-  assert (R1 : SRun origin2 sfresh (ref_s1 m)).
-  { eapply SR_step; [apply SR_here|apply (W_end origin2 sfresh EFin); reflexivity || discriminate]. }
-  assert (R2 : SRun origin2 sfresh (ref_s2 m)).
-  { eapply SR_step; [exact R1|].
-    refine (W_take origin2 (ref_s1 m) (Refused 400 m) Halted [] true eq_refl _ _).
-    - apply R1_refuse; [exists [], [], EFin; split; [reflexivity|exact SS]|left; split; [reflexivity|discriminate]].
-    - apply E_stops. exact MR. }
-  assert (R3 : SRun origin2 sfresh (ref_s3 m)).
+  assert (R2 : SRun origin_late sfresh (ref_s2 m)).
+  { eapply SR_step; [apply SR_here|].
+    refine (W_take origin_late sfresh (Idled m) Halted [] true eq_refl _ _).
+    - apply R1_idle. reflexivity.
+    - apply E_idle; [reflexivity|exact I|exact Am]. }
+  assert (R3 : SRun origin_late sfresh (ref_s3 m)).
   { eapply SR_step; [exact R2|].
-    refine (W_answer origin2 (ref_s2 m) (Refused 400 m) [bare_answer 400] (rser (bare_answer 400)) CClose true
+    refine (W_answer origin_late (ref_s2 m) (Idled m) [bare_answer 408] (rser (bare_answer 408)) CClose true
               eq_refl eq_refl eq_refl _ _ _ _ _ _).
-    - exists (bare_answer 400), false. split; [reflexivity|]. split; [reflexivity|].
-      apply bare_wrote. cbn [In]. tauto.
+    - exists (bare_answer 408), false. split; [reflexivity|]. split; [reflexivity|].
+      apply bare_refusal. cbn [In]. tauto.
     - discriminate.
     - intros _. reflexivity.
     - intros _ _. reflexivity.
     - intros _ _. vm_compute. reflexivity.
     - intros D. discriminate D. }
-  exists cl2, origin2, m.
-  apply (lift_server cl2 origin2 cfresh sfresh (ref_s3 m) R3). exists []. reflexivity.
+  exists cl2, origin_late, m.
+  apply (lift_server cl2 origin_late cfresh sfresh (ref_s3 m) R3); [exists []; reflexivity|apply fin_same].
 Qed.
 
 (** HS-F95: what that run has done and what it has not.  The server has
@@ -323,34 +329,35 @@ Proof.
   split.
   { intros St. pose proof (steady_done _ _ _ _ St) as L.
     cbn [c_sent cfresh length] in L. cbn [s_done ref_s3] in L. lia. }
-  split; [intros N; exact (N 0 400 m eq_refl)|].
+  split; [intros N; destruct (N 0 _ eq_refl) as (q & X); discriminate X|].
   split; reflexivity.
 Qed.
 
 (** ** HS198: where a run can part from the client's request list
 
-    Every entry beyond the client's requests is a refusal, is the last
-    one, sits exactly at index [length (c_sent k)], and the server has
-    stopped reading there.  So the deviation of HS195 is the only one. *)
+    Every entry beyond the client's requests is the connection's own 408
+    ([HFSeq.Idled], HS-O44c), is the last one, sits exactly at index
+    [length (c_sent k)], and the server has stopped reading there.  So the
+    deviation of HS195 is the only one.  Before HS-O44 that entry was a
+    refusal; a refusal is now always about a request that has begun, and
+    so has a request of the client's at its place ([HFMulti.conn_asked]). *)
 Theorem conn_log_extra c d k s i a : JRun c d jfresh (k, s) ->
   nth_error (s_log s) i = Some a -> length (c_sent k) <= i ->
-  exists st m, a = Refused st m /\ i = length (c_sent k) /\ S i = length (s_log s) /\ s_mode s <> Reading.
+  exists m, a = Idled m /\ i = length (c_sent k) /\ S i = length (s_log s) /\ s_mode s <> Reading.
 Proof.
-  intros R N L. assert (Li : i < length (s_log s)) by (apply nth_error_Some; rewrite N; discriminate).
-  pose proof (conn_log_bound _ _ _ _ R) as Lb.
-  assert (Ei : i = length (c_sent k)) by lia.
-  destruct a as [q'|st m].
-  - exfalso. destruct (conn_requests _ _ _ _ _ _ R N) as (q & Nq & _).
-    assert (Lq : i < length (c_sent k)) by (apply nth_error_Some; rewrite Nq; discriminate). lia.
-  - exists st, m. split; [reflexivity|]. split; [exact Ei|]. split; [lia|].
-    intros M. pose proof (conn_log_reading _ _ _ _ R M). lia.
+  intros R N L. pose proof (conn_log_bound _ _ _ _ R) as Lb.
+  assert (Li : i < length (s_log s)) by (apply nth_error_Some; rewrite N; discriminate).
+  destruct a as [q'|st m|m]; [exfalso; pose proof (conn_asked _ _ _ _ _ _ R N eq_refl); lia|exfalso; pose proof (conn_asked _ _ _ _ _ _ R N eq_refl); lia|].
+  exists m. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
+  destruct (sequence_idled_last _ _ _ _ _ _ _ _ _ (server_log _ _ R2) N) as [Ls M].
+  split; [reflexivity|]. split; [lia|]. split; [exact Ls|]. rewrite M. discriminate.
 Qed.
 
 (** The two cases for the count, with nothing left open between them. *)
 Theorem conn_done_cases c d k s : JRun c d jfresh (k, s) ->
   s_done s <= length (c_sent k) \/
   (s_done s = S (length (c_sent k)) /\ s_mode s <> Reading /\
-   exists st m, nth_error (s_log s) (length (c_sent k)) = Some (Refused st m)).
+   exists m, nth_error (s_log s) (length (c_sent k)) = Some (Idled m)).
 Proof.
   intros R. destruct (Nat.le_gt_cases (s_done s) (length (c_sent k))) as [L|L]; [left; exact L|right].
   pose proof (conn_done_bound _ _ _ _ R) as Lb. pose proof (conn_done_log _ _ _ _ R) as Ld.
@@ -359,8 +366,8 @@ Proof.
   { destruct (nth_error (s_log s) (length (c_sent k))) as [a|] eqn:E; [exists a; reflexivity|].
     apply nth_error_None in E. lia. }
   destruct Ei as (a & Na).
-  destruct (conn_log_extra _ _ _ _ _ _ R Na (Nat.le_refl _)) as (st & m & -> & _ & El & Mo).
-  split; [lia|]. split; [exact Mo|]. exists st, m. exact Na.
+  destruct (conn_log_extra _ _ _ _ _ _ R Na (Nat.le_refl _)) as (m & -> & _ & El & Mo).
+  split; [lia|]. split; [exact Mo|]. exists m. exact Na.
 Qed.
 
 (** ** HS197 and HS199: the response direction with [Framings] discharged
