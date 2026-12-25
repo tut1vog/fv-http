@@ -171,7 +171,7 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 
 **`History` 的存在性（IV-F90，义务 IV-O310-1）。** `conn_allowed` 的结论是“对每个满足 `History s h` 的 `h`”，而 `Conn` 的构造没有要求这样的 `h` 存在。如果某次复用没有对应的历史，关于请求标志与响应的结论就是空真。所以**单凭 `Conn` 不能得到请求标志允许继续读取**；能无条件得到的只有请求已读完、对端没有关闭，以及 `keeps c s = true`。`goes_on_wit` 只说明有的状态存在这样的历史。需要为每次实际复用提供历史证据，由 IV-VII-C 处理。
 
-> **IV-VII-C 更新：** `HapServer.ConnM` 为每次复用带上流运行中的模式变化，`HapServer.mode_histories` 由此构造 `History`，IV-O310-1 关闭。下文的标志位缺口也已补上（`HeadSpec.HeadFlags`、`HeadMain.mach_flags`）。见 [`iv-vii-c.md`](iv-vii-c.md)。
+> **IV-VII-C 更新：** `HapServer.ConnM` 为每次复用带上流运行中的模式变化，`HapServer.mode_histories` 由此构造 `History`，IV-O310-1 在 `ConnM` 上关闭；`Conn` 推出 `ConnM` 没有证明。下文的标志位缺口也已补上（`HeadSpec.HeadFlags`、`HeadMain.mach_flags`）。见 [`iv-vii-c.md`](iv-vii-c.md)。
 
 - HTTP/1.0 的响应即使随后关闭，也不写 `close`（`old_unsaid`）。
 
@@ -233,6 +233,16 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 建议下一轮直接进入 **IV-VII-C**：把 `hap_conn` 对应到 HF 的连接运行。需要先证明标签机的 `CONN_CLO` 等标志位与参考标志相同，再引用已有的 `HapConn.hap_req_close` 得到 HF 的持久连接条件，这同时补上 IV306 的缺口。以上扩展都不阻塞这一步。
 
 本轮没有涉及通用内存安全、终止性与并发安全。
+
+**合入后的完整构建（IV-F93）。** PR 682 的合并提交是 `12100f5`。它自己没有对应的构建记录：合入流程随后推送了 `97c9617`，main 的构建跑在后者上。依据如下：
+
+| 核对 | 结果 |
+| --- | --- |
+| `97c9617` 与 `12100f5` 的关系 | 前者的唯一父提交是后者；两者只差 `docs/` 下 6 个生成的入口文档 |
+| 输入指纹（`scripts/vst/vstplan.py`） | 两个提交相同：`haproxy/h1` 为 `8ef71d9d6db1…`，`haproxy/main` 为 `e61ae435b792…` |
+| 指纹是否覆盖新增文件 | `haproxy/h1` 的输入含 `h1/bridge/` 的全部 10 个文件，以及 `bridge/HeadSpec.v`、`bridge/HapNext.v` |
+| main 构建 | [运行 51774042638](https://github.com/tut1vog/fv-http/actions/runs/51774042638)：两个目标都没有可复用的旧结果，都从头构建并通过；日志中的 `haproxy/h1` 指纹与上面相同 |
+| 假设检查 | `check-assumptions-h1`：107 条，只有 CompCert 的参数与标准经典公理 |
 
 <a id="cite"></a>
 ## 引用清单

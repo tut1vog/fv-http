@@ -21,7 +21,7 @@ HapServer.hap_conform      任意多个请求 q1, …, qn
 
 1. **消除了哪些尚未证明的假设？**
    - `ReqPersists` 不再是独立前提（[IV320](#iv320)）。
-   - 每次复用的 `History` 不再是给定的（IV-O310-1 关闭），它由流的运行构造（[IV311](#iv311)）。
+   - 每次复用的 `History` 不再是给定的（IV-O310-1 在 `ConnM` 上关闭），它由流的运行构造（[IV311](#iv311)）。
    - 标签机的 `CONN_CLO`、`CONN_KAL`、`VER_11` 与参考标志相同，成为定理，条件是字段值函数的合同（[IV314](#iv314)）。
 2. **哪些新定理可以直接引用？** 见[引用清单](#cite)。
 3. **到真实程序还剩哪些可信前提？** 见 [IV330](#iv330)。
@@ -47,6 +47,15 @@ HapServer.hap_conform      任意多个请求 q1, …, qn
 
 `HapServer.ConnM` 是带有这组证据的 `Conn`。每次复用要求的是 `s_kal s = is_kal (mode m)`，即“标志等于各次写入的结果”。它没有要求标志仍为真；标志为真来自 `h1s_destroy` 决定保留连接（`keeps`）。`mode_histories` 因此对每次复用给出历史、请求标志与各响应的结论。
 
+**`Conn` 与 `ConnM` 的关系（IV-F94）：**
+
+| 方向 | 状态 |
+| --- | --- |
+| `ConnM` 推出 `Conn` | 已证（`HapServer.connm_conn`） |
+| `Conn` 推出 `ConnM` | **没有证明** |
+
+`stream_any` 只说明调用者的运行可以扩展为一条 `Stream`；它没有说明流的最终标志与这条运行的模式历史一致。所以 IV-O310-1 只在 `ConnM` 上关闭。原来的 `Conn` 仍然没有模式更新的证据。真实执行的标志确实等于各次更新的结果，这一责任归入 IV-O300-2。
+
 <a id="iv314"></a>
 ## IV314–IV316：标志位与参考语义
 
@@ -60,7 +69,18 @@ HapServer.hap_conform      任意多个请求 q1, …, qn
 
 - 标签机满足它：`HeadMain.mach_flags`、`HeadInc.mach_inc_flags`。
 - 重新开始解析时，代码保留先前的两个标志，因为已改写的值不会再出现。关系 `FX` 因此带有调用开始时的两个标志；新请求的首次调用两个都是假，由此得到上表。
-- **代价：** 字段值函数的合同 `CcRead`（H8k1）增加了两个标志位。它原来没有提到这两位；现在要求 `h1_parse_connection_header` 按参考函数设置它们，并要求 `Transfer-Encoding` 与 `Upgrade` 的函数不改变它们。这是对同一合同的加强，没有对 C 证明。
+- **代价：** 字段值函数的合同 `CcRead`（H8k1）增加了两个标志位，范围见下表。
+
+**H8k1 的加强范围（IV-F98，在此冻结）。** 下列义务是本轮新增的，都没有对 C 证明：
+
+| C 函数 | 合同字段 | 新增的义务 |
+| --- | --- | --- |
+| `h1_parse_connection_header` | `rd_conn` | 返回标志的 `CONN_CLO`、`CONN_KAL` 等于传入的标志与参考函数 `conn_parse` 结果的并 |
+| `h1_parse_xfer_enc_header` | `rd_te` | 成功时这两位仍与参考状态对应；参考函数不改变它们，所以 C 函数也不能改变 |
+| `h1_parse_upgrade_header` | `rd_upg` | 同上 |
+| `http_parse_cont_len_header` | `rd_cl` | 没有新的结论；它的返回值中没有标志 |
+
+IV-VII-A/B 使用的旧版合同没有约束这两位，因此**不足以支持 [IV320](#iv320)**：由它推不出 `HeadFlags`。旧版足以支持 `HeadReads` 与 `HapMany.hap_conn`。除此之外合同没有变化。
 - `HeadReads` 保持不变。不涉及连接持久性的定理不需要 `HeadFlags`。
 
 <a id="iv317"></a>
@@ -83,7 +103,7 @@ req_keeps 标志 = persistent(版本, 字段) ∧ ¬(HTTP/1.0 ∧ 有 Transfer-E
 2. `mode_kal`：标志只会被清除，所以请求自己的那次变化没有清除它；
 3. `flags_persist`：没有清除，当且仅当 §9.3 允许保持。
 
-替代它的前提都是关于实现的：`HeadFlags`（标签机上是定理）与连接模式的函数模型（IV-O300-2）。它们不提 HF，也不提下一个请求是否合法。
+这个结论的执行域是 `ConnM`，不是 `Conn`（[IV311](#iv311)）。替代它的前提都是关于实现的：`HeadFlags`（标签机上是定理）与连接模式的函数模型（IV-O300-2）。它们不提 HF，也不提下一个请求是否合法。
 
 <a id="iv321"></a>
 ## IV321–IV326：任意请求序列的 HF 运行
@@ -113,11 +133,11 @@ HF 一步取走整个请求，HAProxy 分多步读取；所以请求中途的对
 | 请求 | 作为反向代理（网关） | 作为 §9.3 所说的代理 |
 | --- | --- | --- |
 | HTTP/1.1 | 符合 | 符合（`kept_proxy`） |
-| HTTP/1.0，带 `keep-alive` | 符合（`kept_persists`） | **不符合**（`old_client`） |
+| HTTP/1.0，带 `keep-alive` | 请求侧判定一致（`kept_persists`） | 请求侧保持连接判定与 HF 的代理持久条件**存在差异**，实际连接复用尚未证明（`old_client`） |
 
 - 主定理 `hap_conform` 对任意 HF 配置 `d` 成立，包括 `k_proxy d = true`，因为 `ser` 写出的请求都是 HTTP/1.1。
-- `HapHFConn.old_client` 是模型中的见证：对一个带 `keep-alive` 的 HTTP/1.0 请求，头部标志允许 HAProxy 继续读取，`ReqPersists false` 成立，`ReqPersists true` 不成立。
-- 反向代理按 RFC 9110 §3.7 属于网关，对客户端表现为源服务器，对应 `k_proxy d = false`。把 HAProxy 配置为由客户端选定的正向代理时，应使用 `k_proxy d = true`，上表的差异随之出现。
+- `HapHFConn.old_client` 是模型中的见证：对一个带 `keep-alive` 的 HTTP/1.0 请求，头部标志允许 HAProxy 继续读取，参考函数接受这个请求，`ReqPersists false` 成立，`ReqPersists true` 不成立。它没有给出一条实际发生复用的双请求执行，所以没有证明 HAProxy 在这种情形下违反 §9.3（IV-F95）。
+- 反向代理按 RFC 9110 §3.7 属于网关，对客户端表现为源服务器，对应 `k_proxy d = false`。把 HAProxy 配置为由客户端选定的正向代理时，应使用 `k_proxy d = true`，上表的判定差异随之出现。
 
 所以角色不影响本轮的 HTTP/1.1 结论。HTTP/1.0 的差异单独记录，没有扩大主定理的范围。
 
@@ -134,7 +154,9 @@ HF 一步取走整个请求，HAProxy 分多步读取；所以请求中途的对
 | 第二次等待 | 第三个请求的 10 个字节 |
 | 第三个流 | 首次头部调用等待更多输入，其余字节随后到达 |
 
-前两个请求满足 `ReqPersists`，第三个不满足，HF 运行最后停在 `Halted`。每个流的历史都包含一次响应写出。头部阶段 `CF` 使用参考函数，并返回参考标志；`HeadWit.ref_flags` 是标签机一侧的对应见证。它们都是模型中的计算，没有在真实软件上运行。
+前两个请求满足 `ReqPersists`，第三个不满足，HF 运行最后停在 `Halted`。前两个流的历史各包含一次响应的模式更新（`PRes p_ok`）；最后一个流没有这一要求。这里只有模式更新，没有响应字节的语义（IV-F96）。头部阶段 `CF` 使用参考函数，并返回参考标志；`HeadWit.ref_flags` 是标签机一侧的对应见证。它们都是模型中的计算，没有在真实软件上运行。
+
+**这个见证只用于服务器一侧（IV-F97）。** 第三个请求带有 `Connection: close`，而 HAProxy 的最终缓冲区中还有额外的字节 `more`。对服务器的运行 `SRun` 这完全合法：到达的字节没有限制。但合法的 HF 客户端说了 `close` 之后不能再写，所以没有客户端运行能覆盖这些字节，这个见证不能用于客户端与服务器的联合运行。IV-VII-D 另外构造满足客户端覆盖条件的见证。
 
 <a id="iv329"></a>
 ## IV329：与 nginx 对照
@@ -162,7 +184,7 @@ HF 一步取走整个请求，HAProxy 分多步读取；所以请求中途的对
 | 没有就地改写；没有 Transfer-Encoding；不是 CONNECT | 执行域的限制 |
 | 缓冲区不超过 `2^31 - 1` 字节；字节按次序到达 | 配置与环境 |
 
-本轮没有新增 C 证明，也没有修改冻结的 1.0 定义。IV-O310-1 关闭。
+本轮没有新增 C 证明，也没有修改冻结的 1.0 定义。IV-O310-1 在 `ConnM` 上关闭。
 
 **把 HS 的安全性质迁移到 HAProxy**（nginx 一侧为 IV-VI-F）需要：
 

@@ -10,8 +10,10 @@
     - [kept_persists]: so where HAProxy goes on, the request persists for a
       recipient that is not a proxy;
     - [kept_proxy]: for one that is a proxy exactly from HTTP/1.1 on, and
-      [old_client]: HAProxy goes on after an HTTP/1.0 request with
-      "keep-alive", which §9.3 leaves to servers that are not proxies.
+      [old_client]: after an HTTP/1.0 request with "keep-alive" HAProxy's
+      flags allow another request, which §9.3 leaves to servers that are
+      not proxies.  It is about the flags: no connection that went on
+      behind such a request is given.
 
     [CF]: stages with the reference's flags, for which every premise is a
     theorem; the label machine's are in another build

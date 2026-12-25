@@ -13,6 +13,11 @@
       detached; the last request ends the connection, and nothing is asked
       of it.
 
+    Behind the last request there are octets left, and it said "close".  A
+    server may receive them, but no client of HF writes them
+    ([NgxTwoSafe.close_no_more]): this is a witness for the server alone,
+    and not for a run of both ends.
+
     No axiom. *)
 From Stdlib Require String.
 From Stdlib Require Import ZArith List Bool Arith Lia.

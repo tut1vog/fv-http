@@ -83,7 +83,7 @@
 - IV291–IV310（IV-VII-A、IV-VII-B）：HAProxy 在一条连接上读取任意多个请求（`HapMany.hap_conn`）。对每个给定的连接执行，收到的字节恰好是客户端依次写出的各个请求，再加上缓冲区剩余；每个请求保存的内容与客户端的对应，HS 有一条执行，各次提交依次是客户端的各次写出。此前的两个前提都已换成更小的合同：头部读法在上层定理中是接口前提 `HeadReads`，在标签机侧是定理，以字段值函数与解析后检查的合同为条件（`HeadMain.mach_reads`），CONNECT 除外，有反例（`HeadCon.connect_differs`）；复用条件 `HReuse` 由 `h1s_destroy`、`h1_recv`、`h1s_new` 的函数模型推出（`HapReuse.reuse_derived`）。请求完成即已完整收到（`LifeHS.hap_whole`）。在模型中，HAProxy 只有在请求已读完时才继续读取；请求与各个响应也都允许保持连接，这一部分以连接模式的历史存在为条件（`HapMode.goes_on`；历史由 IV-VII-C 给出）。只涉及前端的请求方向；函数模型由阅读源码得到，没有新增 C 证明；转发与后端没有覆盖
 
 <!-- entry results-proved 1447 -->
-- IV311–IV330（IV-VII-C）：HAProxy 在一条连接上读取任意多个请求时，每个后面还有请求的请求都满足 RFC 9112 §9.3 的持久条件，这是结论而不是前提（`HapServer.kept_reqs_persist`）；HF 的服务器有一条运行恰好取走这些请求，每个请求之后的位置与剩余字节都和 HAProxy 的缓冲区相同（`HapServer.hap_server`、`HapServer.hap_conform`）。每次复用的连接模式历史由流的运行构造（`HapStream.tracked`）；标签机的 `close`、`keep-alive` 与版本标志等于参考标志，以字段值函数的合同为条件（`HeadMain.mach_flags`）。nginx 一侧相同的条件必须另加。请求限于 HTTP/1.1；HTTP/1.0 带 `keep-alive` 时，HAProxy 作为代理与 §9.3 有差异（`HapHFConn.old_client`）。连接模式的函数模型由阅读源码得到；不涉及响应内容、转发与后端
+- IV311–IV330（IV-VII-C）：HAProxy 在一条连接上读取任意多个请求时，每个后面还有请求的请求都满足 RFC 9112 §9.3 的持久条件，这是结论而不是前提（`HapServer.kept_reqs_persist`）；HF 的服务器有一条运行恰好取走这些请求，每个请求之后的位置与剩余字节都和 HAProxy 的缓冲区相同（`HapServer.hap_server`、`HapServer.hap_conform`）。每次复用的连接模式历史由流的运行构造（`HapStream.tracked`）；标签机的 `close`、`keep-alive` 与版本标志等于参考标志，以字段值函数的合同为条件（`HeadMain.mach_flags`）。nginx 一侧相同的条件必须另加。请求限于 HTTP/1.1；HTTP/1.0 带 `keep-alive` 时，请求侧保持连接判定与 HF 的代理持久条件有差异，实际复用尚未证明（`HapHFConn.old_client`）。连接模式的函数模型由阅读源码得到；不涉及响应内容、转发与后端
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -176,7 +176,7 @@
 | 具体实现验证 IV-VII-A、IV-VII-B（IV291–IV310） | 完成：HAProxy 的粗粒度头部读法义务 IV-O190-1 关闭，归入 H8k1、H8f 与跨构建对接；连接复用不再是独立前提，IV-O205-1 由更小的 IV-O300-1 取代；同一连接上任意多个请求的内容、消费位置与连续性；继续读取的必要条件（IV-O300-2），其中请求标志部分以历史存在为条件（IV-O310-1，已由 IV-VII-C 关闭）；HAProxy 到 nginx 组合缺少的环节。建议下一步 IV-VII-C：对应到 HF 的连接运行 | [`iv-vii-a.md`](iv-vii-a.md) |
 
 <!-- entry roadmap-done 2056 -->
-| 具体实现验证 IV-VII-C（IV311–IV330） | 完成：HAProxy 的连接复用自行推出 HF 的持久连接条件；任意请求序列对应 HF 的服务器运行；IV-O310-1 关闭；代理角色的适用范围；三个请求的见证；与 nginx 的对照。下一步：构造 HAProxy 的观察，把 HS 的安全性质迁移过来 | [`iv-vii-c.md`](iv-vii-c.md) |
+| 具体实现验证 IV-VII-C（IV311–IV330） | 完成：HAProxy 的连接复用自行推出 HF 的持久连接条件；任意请求序列对应 HF 的服务器运行；IV-O310-1 在 `ConnM` 上关闭；代理角色的适用范围；三个请求的见证；与 nginx 的对照。下一步：构造 HAProxy 的观察，把 HS 的安全性质迁移过来 | [`iv-vii-c.md`](iv-vii-c.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -278,7 +278,7 @@
 | 具体实现验证 IV-VII-A、IV-VII-B | HAProxy 作为前端读取请求；给定的执行中每个请求都已完成，没有就地改写，没有 Transfer-Encoding，方法不是 CONNECT。字段值函数与解析后检查的合同、分离与新建流的函数模型（IV-O300-1）、连接模式的函数模型（IV-O300-2）、调用者循环（H8k4）没有对 C 证明；标签机的定理代入上层定理是跨构建对接。本轮的定理没有宣称 `close` 的义务得到遵守，也没有给出 HF 连接运行，两者见 IV-VII-C。不涉及流处理、转发、后端连接与响应内容 | [`iv-vii-a.md`](iv-vii-a.md) |
 
 <!-- entry limitations-scope 3497 -->
-| 具体实现验证 IV-VII-C | IV-VII-A/B 的执行域与可信前提全部适用；另外连接模式的函数模型（IV-O300-2）成为主定理的前提，字段值函数的合同（H8k1）增加 `CONN_CLO`、`CONN_KAL` 两位。HF 的运行没有回答任何请求，不表示 HAProxy 的响应正确。请求限于 HTTP/1.1；HTTP/1.0 带 `keep-alive` 时，若 HAProxy 的角色是 §9.3 所说的代理，继续读取不符合该节。不涉及转发、后端连接与 HS 安全性质的迁移 | [`iv-vii-c.md`](iv-vii-c.md) |
+| 具体实现验证 IV-VII-C | IV-VII-A/B 的执行域与可信前提全部适用；另外连接模式的函数模型（IV-O300-2）成为主定理的前提，字段值函数的合同（H8k1）增加 `CONN_CLO`、`CONN_KAL` 两位。HF 的运行没有回答任何请求，不表示 HAProxy 的响应正确。请求限于 HTTP/1.1；HTTP/1.0 带 `keep-alive` 时，请求侧保持连接判定与 HF 的代理持久条件存在差异，实际连接复用尚未证明。结论的执行域是带模式更新证据的 `HapServer.ConnM`；`HapMany.Conn` 推出 `ConnM` 没有证明。不涉及转发、后端连接与 HS 安全性质的迁移 | [`iv-vii-c.md`](iv-vii-c.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -986,6 +986,6 @@
 | `HapServer.hap_server` | HF 的服务器运行；每个请求之后的位置与剩余字节相同 | 同上 |
 | `HapServer.mode_histories`、`HapStream.tracked`、`HapStream.stream_history` | 每次复用都有连接模式的历史，其中恰好有一次请求自己的变化 | 流的标志等于各次写入的结果 |
 | `HapHFConn.flags_persist`、`HapHFConn.kept_persists` | HAProxy 的保持条件等于 §9.3 的持久条件，HTTP/1.0 带 Transfer-Encoding 除外 | `HeadReads`、`HeadFlags` |
-| `HapHFConn.kept_proxy`、`HapHFConn.old_client` | 对代理，恰好在 HTTP/1.1 及以上成立；HTTP/1.0 带 `keep-alive` 的差异 | 后者是模型见证 |
+| `HapHFConn.kept_proxy`、`HapHFConn.old_client` | 对代理，恰好在 HTTP/1.1 及以上成立；HTTP/1.0 带 `keep-alive` 时请求侧判定的差异，不是一条复用的执行 | 后者是模型见证 |
 | `HeadMain.mach_flags`、`HeadInc.mach_inc_flags`、`HeadWit.ref_flags` | 标签机的 `VER_11`、`CONN_CLO`、`CONN_KAL` 等于参考标志 | `mcfg_ok`、`CcRead`、`PostRead`；首次调用时两个标志为假 |
 | `HapServerWit.three_requests` | 三个请求，含预读、等待期间到达的字节与最后的 `close` | 函数模型 |
