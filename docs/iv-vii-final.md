@@ -49,10 +49,17 @@
 | 内容与边界 | `HapMany.hap_conn` | 每个请求的内容、消费位置，HS 的执行与 `ProcOrigin` | `Conn`、`HeadReads` |
 | 协议符合性 | `HapServer.hap_conform` | 上述内容，加上 `ReqPersists` 与 HF 的服务器运行 | `ConnM`、`HeadReads`、`HeadFlags` |
 | 边界安全，经过 HF | `HapSafe.hap_safe` | 实现的观察等于一条 `JRun` 的观察，没有链式走私；完成的请求都已完整写出 | `ExeM`、`HeadReads`、`HeadFlags`；客户端的运行与文本 |
-| 同上，客户端由定理给出 | `HapSafe.hap_safe_texts` | 同上 | 同上；后续文本来自满足 `ser_ok` 的请求 |
+| 同上，客户端由定理给出 | `HapSafe.hap_safe_texts` | 同上 | 同上，但客户端的运行不再是前提；换成下面的四个条件 |
 | 边界安全，直接 | `HapSafe.hap_safe_direct` | 没有链式走私 | `Exe`、`HeadReads`；给定写方划分 |
 
 各行另有共同的前提：`IncOk`、`QuietOk`、`InitOk`、缓冲区大小、每个请求满足 `Plain`、最后一个请求已完成。
+
+**`hap_safe_texts` 的客户端条件（IV-F103）。** 只有合法的序列化不够，四个条件都需要：
+
+1. `c_persist c = true`：客户端的配置支持持久连接；
+2. 后续请求 `qs2` 都满足 `ser_ok`；
+3. `Wrote (map ser qs2)`：`q1, …, qn` 与 `qs2` 的文本依次相接，以 HAProxy 收到的全部字节开头，也就是写方的文本覆盖了收到的字节；
+4. 有剩余输入时，从最后一个完成的请求开始，除最后写出的请求以外都没有说 `close`（`Goes`）。
 
 配套的引用：
 
@@ -268,15 +275,15 @@ R   ：out = ser q_1' ++ … ++ ser q_m' ++ (ser q_{m+1}' 的一个开头)
 | HF 的要求 | HAProxy 的情形 | 处理 |
 | --- | --- | --- |
 | `HFProxyRun.PRun` 把一次下游交换与一次上游交换相连 | 一条连接上有任意多个请求 | 每个请求各有一条运行，或在 HF 中另立多请求的代理运行；后者属于 HF 的工作 |
-| `HFProxy.FwdReq` 要求转发的请求带有代理自己的 `Via` 成员（`fq_via`） | 在 `src` 与 `include` 中没有找到写出 `Via` 的代码，只有压缩表中的名称 | 默认配置下 `FwdReq` 按定义不成立；可以由配置规则加上，或改用更弱的关系 |
-| `FwdReq` 要求对适用的方法减小 `Max-Forwards`（`fq_max`） | 同样没有找到处理它的代码 | 限制方法，或排除该字段 |
+| `HFProxy.FwdReq` 要求转发的请求带有代理自己的 `Via` 成员（`fq_via`） | 在 `src` 与 `include` 中没有找到写出 `Via` 的代码，只有压缩表中的名称 | 登记为**待验证的符合性问题**：如果写出的请求确实没有自己的 `Via` 成员，`fq_via` 就不成立。目前只有文本检索，没有转发的函数模型，也没有定理，不能登记为已证的不成立 |
+| `FwdReq` 要求对适用的方法减小 `Max-Forwards`（`fq_max`） | 同样没有找到处理它的代码 | 同上，待验证 |
 | `PRun` 包含响应的转发 | HAProxy 没有响应的语义 | 没有响应步骤的 `PRun` 可能存在，但只得到不完整的运行 |
 
 第二、三行是读源码得到的**符合性线索**，不是关于边界的问题，也没有在真实软件上核实。RFC 9110 §7.6.3 对代理以及网关的入站请求要求 `Via`；是否把它登记为 HAProxy 的偏差，应由另一轮带证据地判断。它再次说明协议符合性与边界安全应当分开陈述。
 
 更合适的承接者有两个：
 
-- **逐连接的 HF。** HAProxy 到 nginx 的这一跳本身就是一条 HF 连接：HAProxy 是客户端，nginx 是服务器。W 与 R 给出 `ConnSafe.Client` 所需的内容，`ngx_two_safe` 或 `ngx_two_safe_direct` 直接给出第二跳的安全结论。这里不需要 `FwdReq`。
+- **逐连接的 HF。** HAProxy 到 nginx 的这一跳本身就是一条 HF 连接：HAProxy 是客户端，nginx 是服务器。这里不需要 `FwdReq`。W 与 R 只提供写出的字节与它们的排列。直接路线 `ngx_two_safe_direct` 只要求写方划分，W 与 R 可以给出。HF 路线 `ngx_two_safe` 还要求 `ConnSafe.Client`，它不能只由字节得到，需要另外建立 HAProxy 作为客户端的合法运行（`KRun`）、每次复用的持久条件，以及 FIN 的条件（IV-F104）。
 - **与中间方无关的组合框架。** `MidChain.v` 以中间方的读法、写法与策略为参数，`HapChain.v` 已用手写的 HAProxy 模型实例化，得到整条链的结论。它要求读方是一个函数，现有的实现证据是关系；手写模型 `hap_fwd_req` 总在末尾写出长度字段，与上面读到的源码不同。所以它适合作为**结论的样板**，不能直接当作实现证据的接收者。
 
 ### 组合结论应当是什么
