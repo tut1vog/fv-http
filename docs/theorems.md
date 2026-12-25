@@ -3450,6 +3450,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HeadMain.mach_flags`、`HeadInc.mach_inc_flags`、`HeadWit.ref_flags` | 标签机的 `VER_11`、`CONN_CLO`、`CONN_KAL` 等于参考标志 | `mcfg_ok`、`CcRead`、`PostRead`；首次调用时两个标志为假 |
 | `HapServerWit.three_requests` | 三个请求，含预读、等待期间到达的字节与最后的 `close` | 函数模型 |
 
+## 具体实现验证 IV-VII-D（IV331–IV350）
+
+见 [`iv-vii-d.md`](iv-vii-d.md)。定理在 `implementations/lifecycle/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapSafe.hap_safe` | HAProxy 的观察等于一条 `JRun` 的观察，没有链式走私；完成的请求都已完整写出 | `HapServer.hap_conform` 的前提；`HapSafe.Wrote`、`ConnSafe.Client`；`us` 是该客户端已开始的文本（`ConnSafe.TextsOf`），合起来是已写出与待写出的字节；见到 FIN 时 `ConnSafe.Ended` |
+| `HapSafe.hap_safe_texts` | 同上，客户端由定理给出 | 后续文本来自满足 `ser_ok` 的请求；有剩余输入时，除最后开始的请求外没有请求说 `close` |
+| `HapSafe.hap_safe_direct` | 没有链式走私，不经过 HF | `HapSafe.Exe`、`IncOk`、`QuietOk`、`InitOk`、`HeadReads`；给定写方划分 |
+| `HapSafe.reads_at` | 各读方恰好位于客户端各请求文本的位置 | 同上 |
+| `HapSafe.log_conn`、`HapSafe.conn_log`、`HapSafe.log_connm`、`HapSafe.connm_log` | 执行记录与 `HapMany.Conn`、`HapServer.ConnM` 相同 | 无 |
+| `HapSafe.no_client` | 最后一个请求说了 `close` 而仍有剩余输入时，没有客户端能覆盖 | `HapSafe.hap_safe` 对执行的前提 |
+| `ConnSafe.joint`、`ConnSafe.client_covers`、`ConnSafe.close_no_more` | 与实现无关：两端运行的合成（允许 FIN），恰好写出给定字节的客户端，`close` 之后不再写 | 见报告 |
+| `ConnSafe.obs_same`、`ConnSafe.places_safe`、`ConnSafe.persist_needed` | 与实现无关：观察的相等，给定位置的安全，持久条件的必要性 | 见报告 |
+| `HapSafeWit.closed_safe`、`HapSafeWit.ahead_safe` | 含 FIN、含预读的见证 | 函数模型 |
+| `HapSafeWit.mode_free` | 边界安全而不符合持久连接义务；`Conn` 不能推出 `ConnM` | 调用者语义中的执行 |
+| `HapSafeWit.obs_can_fail` | 这种形式的观察可以有链式走私 | 状态直接写出，不是执行到达的 |
+
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
 见 [`hs-iv-b-v1.md`](hs-iv-b-v1.md)。

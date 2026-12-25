@@ -259,6 +259,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-VII-C（IV311–IV330） | 完成：HAProxy 的连接复用自行推出 HF 的持久连接条件；任意请求序列对应 HF 的服务器运行；IV-O310-1 在 `ConnM` 上关闭；代理角色的适用范围；三个请求的见证；与 nginx 的对照。下一步：构造 HAProxy 的观察，把 HS 的安全性质迁移过来 | [`iv-vii-c.md`](iv-vii-c.md) |
 
 | HTTP 标准安全性 HS-IV-E（HS165–HS170） | 把协议线的执行关系放进安全定理的前提：`Trip` 的客户端字节与字节发送方类等价、`ServerSays` 的读落在 HS 接收方条件内、单次交换的消费边界与载体性质、前提只含协议线关系的 NO 定理与非空见证。后续：等 HF-III-C 的连接语义，把若干次交换组成一条连接的执行并证明组合后的边界 | `theories/HSTrip.v`（15 条）、[`hs-iv-e-v1.md`](hs-iv-e-v1.md) |
+| 具体实现验证 IV-VII-D（IV331–IV350） | 完成：HS 的请求方向安全性质转移到 HAProxy 的任意请求序列；与实现无关的客户端与联合运行接口，兼容 FIN 条件；不经过 HF 的直接证明，它不需要连接模式的证据；与 nginx 的汇总。下一步 IV-VII-FINAL | [`iv-vii-d.md`](iv-vii-d.md) |
 
 | HTTP 标准安全性 HS-IV-F（HS171–HS180） | 直接在协议线的连接执行上证明无走私：HS-F79–F82 的整改（接收方两条件等价、从 `t_acts` 取出实际读取、SD-II 四项门槛的登记、上游复用）、两端各自的字节区间与它们相等、由运行算出的 SD 1.0 观察及其载体性质、以 `JRun` 为唯一前提的 NO 定理与两条流水线请求的非空见证。后续：响应方向的载体（入口是 `HFMulti.conn_responses`）、拒绝所消费字节的记账、代理改写与多连接 | `theories/HSJoint.v`（35 条）、[`hs-iv-f-v1.md`](hs-iv-f-v1.md) |
 
