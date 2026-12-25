@@ -106,6 +106,11 @@ Definition keeps (own : mem -> region -> Prop) (m m' : mem) : Prop :=
 (** The calls of [fd] that return. *)
 Definition returns (ge : genv) (fd : fundef) (args : list val) (m : mem) (v : val) (m' : mem) : Prop :=
   exists K, is_call_cont K /\ ret_to ge K (Callstate fd args K m) v m'.
+(** One such call, with the states [l] that it goes through. *)
+Definition execution (ge : genv) (fd : fundef) (args : list val) (m : mem) (l : list state) (v : val) (m' : mem) : Prop :=
+  exists K, is_call_cont K /\ trail ge K (Callstate fd args K m) l v m'.
+Lemma returns_execution ge fd args m v m' : returns ge fd args m v m' <-> exists l, execution ge fd args m l v m'.
+Proof. split; [intros (K & C & l & R); exists l, K; auto|intros (l & K & C & R); exists K; split; [exact C|exists l; exact R]]. Qed.
 
 Record Alloc (ge : genv) (create palloc pcalloc : fundef) : Type := mkAlloc {
   (** [ready m]: the memory from which the system's allocator serves is
@@ -122,7 +127,11 @@ Record Alloc (ge : genv) (create palloc pcalloc : fundef) : Type := mkAlloc {
   al_ready_store m y ch b z v m' : ready m -> own m y -> (forall i, z <= i < z + size_chunk ch -> inr y b i) ->
     Mem.store ch m b z v = Some m' -> ready m';
   al_create args m v m' : ready m -> returns ge create args m v m' -> keeps own m m' /\ (v = Vnullptr \/ pool m' v);
-  al_palloc p n m v m' : pool m p -> returns ge palloc [p; Vlong n] m v m' -> keeps own m m' /\ pool m' p;
+  al_palloc p n m v m' : pool m p -> returns ge palloc [p; Vlong n] m v m' ->
+    keeps own m m' /\ pool m' p /\
+    (v = Vnullptr \/ exists b o, v = Vptr b o /\ Ptrofs.unsigned o + Int64.unsigned n <= Ptrofs.max_unsigned /\
+       own m' (b, Ptrofs.unsigned o, Int64.unsigned n) /\
+       (forall x, own m x -> apart x (b, Ptrofs.unsigned o, Int64.unsigned n)));
   al_pcalloc p n m v m' : pool m p -> returns ge pcalloc [p; Vlong n] m v m' ->
     keeps own m m' /\ pool m' p /\
     (v = Vnullptr \/ exists b o, v = Vptr b o /\ (8 | Ptrofs.unsigned o) /\ Ptrofs.unsigned o + Int64.unsigned n <= Ptrofs.max_unsigned /\

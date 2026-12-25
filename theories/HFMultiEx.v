@@ -177,3 +177,37 @@ Proof.
   - split; [constructor|split; [intros j []|]]. intros _ j q _ _ (_ & _ & A). discriminate (A eq_refl).
   - intros [|j next] P; [reflexivity|]. pose proof (retry_once _ _ _ _ _ _ P (or_introl eq_refl)) as A. discriminate A.
 Qed.
+
+(** ** A retry across two connections (HF-F74-R1)
+
+    The client pipelines two GETs with the same content, and the
+    connection fails before any response: both are unanswered.  The plan
+    retries both places, and a new connection, opened for the retry,
+    starts the first of them. *)
+Definition gone_k : cconn := mkCconn [] [] EOpen [gq; gq] [gq; gq] [] (gu ++ gu) [] MClosed.
+Definition again_k : cconn := mkCconn [] [] EOpen [gq] [gq] [] [] gu MSend.
+Lemma gq_may : MayRetry Should no_ext HFClient.RClient (mkKnow false false) false gq.
+Proof. split; [intros E; discriminate E|split; [intros _; left; reflexivity|intros _; reflexivity]]. Qed.
+Theorem retry_run_witness : RetryRun cl2 no_ext kn0 first_time false gone_k [0; 1] again_k /\ Failed gone_k /\ c_owner gone_k = 0 /\
+  c_sent again_k <> [] /\ forall j q, nth_error (c_sent again_k) j = Some q -> exists p, nth_error [0; 1] j = Some p /\ nth_error (c_sent gone_k) p = Some q.
+Proof.
+  assert (V : ReqOctets strict gu gq false) by (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
+  set (k1 := mkCconn [] [] EOpen [gq] [gq] [] [] gu MSend). set (k2 := mkCconn [] [] EOpen [gq] [gq] [] gu [] MSend).
+  set (k3 := mkCconn [] [] EOpen [gq; gq] [gq; gq] [] gu gu MSend). set (k4 := mkCconn [] [] EOpen [gq; gq] [gq; gq] [] (gu ++ gu) [] MSend).
+  assert (S1 : KStep cl2 cfresh k1) by exact (K_start cl2 cfresh gq gu false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(reflexivity)).
+  assert (Fl : Failed gone_k) by (split; [reflexivity|intros (l & i & r & E & _); destruct l; discriminate E]).
+  assert (RR : RetryRun cl2 no_ext kn0 first_time false gone_k [0; 1] again_k).
+  { split.
+    - refine (KR_step _ _ _ _ (KR_step _ _ _ _ (KR_step _ _ _ _ (KR_step _ _ _ _ (KR_step _ _ _ _ (KR_here _ _) S1) _) _) _) (K_close cl2 k4)).
+      + exact (K_write cl2 k1 gu [] (or_introl eq_refl) (eq_sym (app_nil_r _))).
+      + exact (K_start cl2 k2 gq gu false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(discriminate)).
+      + exact (K_write cl2 k3 gu [] (or_introl eq_refl) (eq_sym (app_nil_r _))).
+    - split; [reflexivity|]. split; [left; exact Fl|]. split; [|split].
+      + split; [repeat constructor; cbn; intuition discriminate|split].
+        * intros j I. destruct I as [<-|[<-|[]]]; (split; [unfold c_owner; cbn; lia|]); exists gq; (split; [reflexivity|exact gq_may]).
+        * intros _ [|[|j]] q _ N _; [left; reflexivity|right; left; reflexivity|destruct j; discriminate N].
+      + refine (PR_step _ _ _ _ _ _ _ (PR_here _ _ _ _ _) _). split; [exact S1|]. intros _. apply serial_pace. reflexivity.
+      + exists [gq; gq], [gq]. split; [repeat constructor|reflexivity]. }
+  split; [exact RR|]. split; [exact Fl|]. split; [reflexivity|]. split; [discriminate|].
+  intros j q N. destruct (retry_identity _ _ _ _ _ _ _ _ _ _ RR N) as (p & Np & Sp & _). exists p. auto.
+Qed.

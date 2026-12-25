@@ -3332,13 +3332,28 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `Handoff.keep_handoff` | `ngx_http_set_keepalive` 返回时，连接已关闭，或下一次解析读到恰好没有消费的字节与 `new_request` 的字段 | `InitRun.Unit`、`ReqMem.Alloc`、`KeepRun.Callees`、`Handoff.KeepEntry`；固定的版本、配置与 ABI；调用已返回 |
+| `Handoff.keep_handoff` | `ngx_http_set_keepalive` 返回时，本次执行调用了 `ngx_http_close_connection` 且以它返回时的内存结束，或下一次解析读到恰好没有消费的字节与 `new_request` 的字段 | `InitRun.Unit`、`ReqMem.Alloc`、`KeepRun.Callees`、`Handoff.KeepEntry`；固定的版本、配置与 ABI；调用已返回 |
 | `Handoff.hand_model` | 同一结论写成记录 `SpecHandoff.handed` | 已在 `HandRun` 中 |
 | `KeepRun.pick_own`、`KeepRun.pick_large` | 普通缓冲区与大缓冲区路径都让新请求找到同一个缓冲区 | 各自的入口条件 |
 | `CreateRun.create_runs` | `ngx_http_create_request` 返回的请求以选定的缓冲区为 `header_in`，调用者的其他区域不变 | `Unit`、`Alloc`、`Entry`、`Src` |
-| `HandWit.hand_paths`、`HandWit.hand_run` | 两条路径各有一次执行，连接保持打开 | 模型分配器与空的外部函数 |
+| `HandWit.hand_paths`、`HandWit.hand_run` | 两条路径各有一次执行，不经过 `ngx_http_close_connection` | 模型分配器与空的外部函数 |
 | `NgxHand.hand_reuse`、`NgxHand.hand_whole` | 由交接得到 `ReuseInit`；前面的字节是同一个缓冲区中已消费的部分 | `HR_model`、`HandInit`（含 `Left`） |
 | `NgxHand.two_hand`、`ConnHS.ngx_two_hand` | 两个请求的结论，初始字段与剩余字节都来自 C 函数 | `IR_model`、`HR_model`、`TwoHand`；后者另需 `Calls`、`ser_ok`、`Short` |
+
+## 具体实现验证 IV-VI-D4（IV241–IV250）
+
+见 [`iv-vi-d4.md`](iv-vi-d4.md)。C 证明与 IV-VI-D3 在同一个单元，接回两个请求的部分在 `implementations/lifecycle/NgxBody.v`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `BodyEnd.body_handoff` | 正文在 `header_in` 中时，`skipn k w_keep = skipn (h + Z.to_nat cl) w_parse` | `InitRun.Unit`、`ReqMem.Alloc`、`BodyRun.BodyFns`、`BodyEnd.BodyEntry`、`BodyEnd.Held`、`Handoff.KeepEntry`；调用已返回 |
+| `BodyEnd.copy_handoff` | 正文在独立缓冲区中时，保持连接看到 `header_in` 的未读字节接上多读的字节 | `CopyRun.CopyFns`、`BodyEnd.CopyEntry` 代替 `BodyFns`、`BodyEntry`；返回值为 0 |
+| `BodyEnd.body_next`、`BodyEnd.copy_next` | 接上 IV-VI-D3，直到下一次解析的入口；或者本次执行调用了 `ngx_http_close_connection` | 另加 `KeepRun.Callees` |
+| `BodyEnd.unread_det` | 未读字节由内存唯一决定，可以比较不同的缓冲区 | — |
+| `BodyWit.kept_run`、`BodyWit.copied_runs` | 正文 `abc` 的一次执行，三条复制路径的执行 | 模型分配器、逐字节的 `memcpy` 与空的外部函数 |
+| `NgxBody.close_pos` | 非分块请求的结束位置是空行之后再加正文长度 | 调用者语义的运行 |
+| `NgxBody.body_left` | 由两份合同推出 `NgxHand.Left` | `BR_model`、`CR_model`；`InPlace` 或 `Copied` |
+| `NgxBody.two_body`、`ConnHS.ngx_two_body` | 两个请求的结论，不再以 `Left` 为前提 | `IR_model`、`BR_model`、`CR_model`、`TwoBody`；后者另需 `Calls`、`ser_ok`、`Short` |
 
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
@@ -3524,6 +3539,32 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSTrip.trip_no_read` | 只拿到一部分报文的服务端取不走任何请求，载体里没有接收方报文 | `HFDuplex.trip_cut_request` |
 | `HSTrip.HFCompliant`、`HSTrip.hs_hf_no`、`HSTrip.hs_hf_not_yes` | 前提里只出现协议线关系的 NO 定理：每条写入是一次 `Trip` 的客户端一侧，接收方由 `ServerSays` 支撑 | 组合方式仍是 `HSMain.gexec` |
 | `HSTrip.spec_server_backed`、`HSTrip.hs_hf_nonvacuous` | 域非空：RFC 读方 `be_spec lenient_req` 被 `ServerSays` 支撑；两条报文的执行里读方消息恰为 2 且无走私 | `Main.spec_accept` ＋ `HFServerRead.ServerSays` 的读构造子 |
+
+## HTTP 标准安全性 HS-IV-F（HS171–HS180）
+
+见 [`hs-iv-f-v1.md`](hs-iv-f-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSTrip.reader_compliant_server_backed`、`HSTrip.reader_compliant_iff` | `HSDomain.ReaderCompliant be ⟺ HSTrip.ServerBacked lim lv e be`，对任意限额、级别与结束状态 | `Ambiguity.allowed_accept_iff` ＋ `Mono.profile_le_lenient_req` ＋ `Mono.Req_mono` |
+| `HSTrip.hf_compliant_iff` | HS-IV-E 与 HS-IV-D 的执行域逐点相同 | 上一条 ＋ `HSTrip.trip_sent_iff` |
+| `HSTrip.trip_took`、`HSTrip.trip_got_boundary` | 从 `Trip` 的 `t_acts` 取出实际发生的读取；取走了请求时消费字节数恰为客户端发出的字节数，载体满足 `HopSI` 与 `Exclusive` | `HFDuplex.ServerActs` ＋ `HFServerRead.server_agree` |
+| `HSTrip.TripObs`、`HSTrip.trip_obs_exists`、`HSTrip.hs_trip_exchange_no` | 没取走请求时读方观察为空；两个分支合成以 `Trip` 为直接前提的单次交换安全定理 | 上一条 ＋ `SDCore.boundary_no_smuggling` |
+| `HSJoint.WriteSpan`、`HSJoint.conn_write_span` | 客户端自己的账：它发出的第 `i` 条请求占它写出那条流的 `[a, b)` | `HFClientConn.client_texts`、`HFMulti.texts_nth` |
+| `HSJoint.ReadSpan`、`HSJoint.conn_span_sent` | 服务端自己的账：第 `i` 条日志记录前已消费 `a` 字节、这次读到 `b` 停下；取走请求的记录在客户端同一位置有请求 | `HFSeq.Sequence`、`HFConn.conn_requests` |
+| `HSJoint.sequence_reading_det`、`HSJoint.conn_span_match` | 服务端在同一日志前缀下的余量唯一；同一位置两端的区间相等 | `HFMulti.conn_request_text` ＋ `HFOctets.req_one_cut` |
+| `HSJoint.ncut`、`HSJoint.texts_ncut`、`HSJoint.texts_ncut_mono` | 切点是流自身的函数（规范读方连读 `n` 次），在 `[0, 请求数]` 上严格单调 | `Main.spec_complete` |
+| `HSJoint.conn_obs`、`HSJoint.conn_write_at`、`HSJoint.conn_read_at` | 运行的 SD 1.0 观察；两端实际的区间就是这些切点 | 上面各条 |
+| `HSJoint.conn_obs_si` | 该观察满足 `StructIntegrity`，读方消息 `Exclusive` | `HFConn.conn_requests` ＋ 切点严格单调 |
+| `HSJoint.hs_conn_no`、`HSJoint.hs_conn_final` | `∀ c d k s, JRun c d jfresh (k, s) → ¬ ChainSmuggling (conn_obs k s) 0`，以及本轮结论的汇总 | 前提只有 `JRun`；`SDCore.boundary_no_smuggling` |
+| `HSJoint.hs_conn_nonvacuous` | 非空：两条流水线 GET 的完整运行给出两条写方消息与两条读方消息，区间恰为流的两半 | `theories/HFMultiEx.v` 里那条两请求流水线的运行 ＋ `HFMulti.steady_run` |
+| `HSJoint.conn_obs_refused` | 被服务端拒绝的日志记录在载体里不是读方消息 | 定义 |
+| `HSTrip.hs_trip_no` | 单次交换的安全定理不再要求服务端已有完整请求 | `HFDuplex.trip_cut_request` ＋ 输入足够时的边界定理 |
+| `HSJoint.Started`、`HSJoint.Written`、`HSJoint.Taken`、`HSJoint.conn_read_arrived`、`HSJoint.conn_read_written` | 已开始、已完整写出、已被取走三个位置分开；被取走的请求终点不超过已到达字节数，因而不超过已写出字节数 | `HFConn.conn_ends` 的 `Begins (s_all s) (c_out k)` |
+| `HSJoint.conn_obs_out`、`HSJoint.conn_obs_out_si`、`HSJoint.hs_conn_out_no` | 只保留已完整写出请求的观察，其上同样没有链式走私 | 上一条 |
+| `HSJoint.conn_started_not_written` | 三个位置互不相同：一条只走了一步 `K_start` 的运行里，请求已开始、未写出、未被取走 | 具体见证 |
+| `HSJoint.hs_conn_closed` | 两条请求完成后关闭连接可达，关闭前后观察相等，关闭后仍然没有链式走私 | `HFClientConn.KStep` 的关闭构造子 ＋ `HFConn.kstep_out` |
+| `HSJoint.conn_obs_response_blind`、`HSJoint.conn_obs_got_blind` | 观察里没有响应数据：两端的响应字段任意改动，hop 不变 | 定义 |
 
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
@@ -3826,6 +3867,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFPipe.RetryPlan`、`HFPipe.retry_once`、`HFPipe.serial_resend` | 重试按原连接中的请求位置，保留内容相同的请求；自动重试过的不再重试；逐个等待的新连接满足流水线规则 | SHOULD 级 |
 | `HFMulti.conn_exchange`、`HFMulti.conn_request_text` | 每个完成的交换在两个方向上分解：服务器的读取正好取走客户端为它写出的文本，写出的组就是客户端读出的组 | `Steady`、`Framings` |
 | `HFMulti.completed_kept` | 之后的任何步骤（关闭、输入结束、协议切换）都不改变已完成的交换 | 无 |
+| `HFMulti.group_interval`、`HFMulti.interval_kept` | 客户端为每个完成的组消费的字节区间，与服务器为它写出的区间从同一位置开始、逐字节相同；之后客户端关闭、协议切换或服务器停止都不改变它，该组也一直是已写完的 | `Steady`、`Framings`，取区间时客户端仍在读取 |
+| `HFMulti.owner_interval`、`HFMulti.final_interval` | 正在读的组只消费了已读出的 1xx；读最终响应时区分自定界（区间正好是组的文本）与以关闭定界（取走已收到的全部字节，组文本以连接结束） | 同上 |
+| `HFMulti.begun_out` | 已开始写出的组在 `s_out` 中有非空的一段，紧接在之前各组的文本之后 | 无 |
+| `HFPipe.RetryRun`、`HFPipe.retry_identity`、`HFPipe.retry_distinct`、`HFPipe.retry_second`、`HFMultiEx.retry_run_witness` | 两连接的重试组合：新连接的每个请求就是旧连接计划中对应位置上未回答的那个请求，不同请求来自不同位置；第二个请求等第一个不再等待；有非空见证 | 旧连接已关闭；新连接按 `Pace` 运行 |
 | `HFMulti.received_decided`、`HFMulti.received_written`、`HFMulti.decided_unwritten` | 响应的已决定、已写出与已收到分开：`s_done` 计的是选定的组，不是完成的交换 | `Steady`、`Framings`；写出要求客户端仍在读取 |
 | `HFMulti.server_step`、`HFMulti.client_step` | 两端的每一步都保持未读字节与已写响应的对应 | 同上 |
 | `HFPipe.serial_may`、`HFPipe.safe_may`、`HFPipe.unsafe_alone` | 串行处理总是允许；安全方法可以任意次序；不安全的方法单独处理 | 无 |

@@ -43,7 +43,7 @@ Rocq 改动：新增 `theories/HSTrip.v`（15 条结果）。HS 十九个文件<
 
 **HS165 的内容要说准**：`trip_sent_iff` 是一个等价，但它成立的原因是 `trip_full`——协议线为任意严格请求字节都造得出一次完整交换。所以这条等价说明的是**接过来没有损失**（发送方条件没有被偷偷放宽或收紧），而不是「协议对客户端施加了额外约束」。
 
-**HS166 只有一个方向**：`ReaderCompliant` 对限额、级别与答复不作要求，所以它允许一些 `ServerSays` 并不描述的接收方。反方向没有证，也不该默认成立。
+**HS166 只有一个方向**（本轮写法，已在 HS-IV-F 更正）：当时只证了 `ServerBacked ⇒ ReaderCompliant`，并推测 `ReaderCompliant` 大概率严格更宽。**这个推测是错的**：HS-IV-F 的 `HSTrip.reader_compliant_server_backed` 证明了反方向，因而 `HSTrip.reader_compliant_iff` 给出等价 `ReaderCompliant be ⟺ ServerBacked lim lv e be`（对任意限额、级别与结束状态），`HSTrip.hf_compliant_iff` 进一步给出 `HFCompliant t ⟺ GCompliant OctetSender t`。所以本轮（HS-IV-E）的真正贡献是**定义对应**，执行域的覆盖范围与 HS-IV-D 相同；把执行关系真正换成协议线的连接模型是 HS-IV-F 做的。
 
 ## 3. HS-D 登记的更新
 
@@ -69,10 +69,10 @@ Rocq 改动：新增 `theories/HSTrip.v`（15 条结果）。HS 十九个文件<
 
 编号接着 HS-O29 往下排。
 
-- **HS-O30**：`hs_hf_no` 的组合方式仍是 HS 的 `gexec`。把若干次 `Trip` 组成一条连接的执行、并证明组合后的边界，需要 HF-III-C 的连接语义。
-- **HS-O31**：`ReaderCompliant ⇒ ServerSays` 没有结论（HS166 只证了反向）。`ReaderCompliant` 不管限额、级别与答复，所以大概率严格更宽，但还没有见证。
-- **HS-O32**：`trip_boundary` 只刻画一次交换的载体（一条写方报文、一条读方报文）。两次交换之间的边界仍然没有定义，`HSOct.octet_one_cut` 也只管同一条流上的前缀自由。
-- **HS-O33**：HS 的观察只看请求方向。`Trip` 的下行字节（`t_down`、`t_reads`）在 HS 的任何载体里都还没有位置（与 HS-D5、`HSBridge.npi_response_blind` 是同一件事）。
+- **HS-O30**（**已关闭，HS-IV-F，限请求方向**）：`HSJoint.hs_conn_no` 以 `HFConn.JRun` 为唯一前提，不再经 `gexec` 组合。关闭的范围只到**一条连接的请求方向**；响应方向另记在 HS-O37。
+- **HS-O31**（**已关闭，HS-IV-F**）：`ReaderCompliant ⇒ ServerBacked` 已经证明（`HSTrip.reader_compliant_server_backed`），两者等价，「大概率严格更宽」的推测撤回。
+- **HS-O32**（**已关闭，HS-IV-F，限请求方向**）：连接上多次交换之间的边界由 `HSJoint.conn_obs` 给出，`HSJoint.conn_span_match` 证明两端区间相等。同样只到请求方向。
+- **HS-O33**：HS 的观察只看请求方向。`Trip` 的下行字节（`t_down`、`t_reads`）在 HS 的任何载体里都还没有位置（与 HS-D5 是同一件事）。HS-IV-F 起，新观察不含响应数据这一点由它**自身的定义**证明（`HSJoint.conn_obs_response_blind`、`HSJoint.conn_obs_got_blind`），不再借用旧观察上的 `HSBridge.npi_response_blind`。
 
 ## 6. 复现
 
