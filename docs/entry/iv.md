@@ -1013,8 +1013,8 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `HapSafe.hap_safe` | HAProxy 的观察等于一条 `JRun` 的观察，没有链式走私；完成的请求都已完整写出 | `HapServer.hap_conform` 的前提；`ConnSafe.Client`；见到 FIN 时 `ConnSafe.Ended` |
-| `HapSafe.hap_safe_texts` | 同上，客户端由定理给出 | 有剩余输入时，除最后开始的请求外没有请求说 `close` |
+| `HapSafe.hap_safe` | HAProxy 的观察等于一条 `JRun` 的观察，没有链式走私；完成的请求都已完整写出 | `HapServer.hap_conform` 的前提；`HapSafe.Wrote`、`ConnSafe.Client`；`us` 是该客户端已开始的文本（`ConnSafe.TextsOf`），合起来是已写出与待写出的字节；见到 FIN 时 `ConnSafe.Ended` |
+| `HapSafe.hap_safe_texts` | 同上，客户端由定理给出 | 后续文本来自满足 `ser_ok` 的请求；有剩余输入时，除最后开始的请求外没有请求说 `close` |
 | `HapSafe.hap_safe_direct` | 没有链式走私，不经过 HF | `HapSafe.Exe`、`IncOk`、`QuietOk`、`InitOk`、`HeadReads`；给定写方划分 |
 | `HapSafe.reads_at` | 各读方恰好位于客户端各请求文本的位置 | 同上 |
 | `HapSafe.log_conn`、`HapSafe.conn_log`、`HapSafe.log_connm`、`HapSafe.connm_log` | 执行记录与 `HapMany.Conn`、`HapServer.ConnM` 相同 | 无 |

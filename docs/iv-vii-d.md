@@ -6,13 +6,20 @@
 
 ```text
 第一层，经过 HF：HapSafe.hap_safe
-  ExeM(e) ∧ HeadReads ∧ HeadFlags ∧ Client(k, arrived e)
+  ExeM(e) ∧ HeadReads ∧ HeadFlags
+  ∧ Wrote more                     q1, …, qn 与其后的 more 以 e 收到的字节开头
+  ∧ Client(k, arrived e)           客户端的运行写出了这些字节
+  ∧ TextsOf us (c_sent k)          us 是客户端已开始的各个请求的文本
+  ∧ xs us = c_out k ++ c_left k    这些文本合起来就是已写出的与待写出的字节
+  ∧ (HAProxy 见到 FIN ⟹ Ended k (arrived e))
     ⟹ ∃ h, JRun(k, h) ∧ conn_obs k h = hap_obs us e ∧ ¬ ChainSmuggling(hap_obs us e, 0)
 
 第二层，不经过 HF：HapSafe.hap_safe_direct
-  Exe(e) ∧ HeadReads ∧ 给定写方划分 ser q1, …, ser qn, us
+  Exe(e) ∧ HeadReads ∧ Wrote us    给定写方划分 ser q1, …, ser qn, us
     ⟹ ¬ ChainSmuggling(hap_obs (ser q1, …, ser qn, us) e, 0)
 ```
+
+上面省略了两层共有的前提：`IncOk`、`QuietOk`、`InitOk`、缓冲区大小、请求满足 `Plain`、最后一个请求已完成。第一层对 `us` 的两个条件不能省：只有 `Client` 时，`us` 与客户端没有关系，不能得出关于任意 `us` 的结论（IV-F100）。
 
 第二层**不需要** `ConnM`、`HeadFlags`、IV-O300-2、HF 或客户端。所以在当前执行域中，连接模式的证据可以从请求边界安全证明中移除（[IV348](#iv348)）。
 
@@ -22,7 +29,7 @@
 
 1. **消除了哪些尚未证明的假设？**
    - 没有剩余输入时，合法客户端不是前提，而是构造出来的（`HapSafe.hap_safe_texts`）。
-   - 有剩余输入时，如果剩余部分是后续请求的开头，客户端运行也由定理给出；前提只剩文本上的条件“最后一个完成的请求没有说 `close`，后续请求除最后一个外也没有说 `close`”。
+   - 有剩余输入时，如果剩余部分是后续请求的开头，客户端运行也由定理给出；前提只剩文本上的条件：后续请求都满足 `ser_ok`，最后一个完成的请求没有说 `close`，后续请求除最后一个外也没有说 `close`。
    - 直接证明去掉了连接模式的全部前提。
 2. **哪些新定理可以直接引用？** 见[引用清单](#cite)。
 3. **到真实程序还剩哪些可信前提？** 见 [IV350](#iv350)。
@@ -33,6 +40,18 @@
 ## IV331–IV333：可复用的接口
 
 `implementations/lifecycle/ConnSafe.v` 不提任何实现。`NgxTwoSafe.v` 中不依赖 nginx 的部分移入此处，IV-VI-F 引用的定理名称与陈述不变，改由这里的一般版本推出。
+
+**nginx 的回归核对（IV-F102）。** 逐字比较提取前后（main `007cab3` 与本轮）的陈述：
+
+| 对象 | 结果 |
+| --- | --- |
+| `ngx_two_safe`、`ngx_two_safe_drained`、`ngx_two_safe_direct`、`accepted_written` | 陈述相同 |
+| 同一节的 22 行变量与前提 | 相同 |
+| `joint`、`close_no_more`、`client_two_run`、`readers_at`、`readers_same`、`writers_same` 等其余被引用的定理 | 陈述相同 |
+| 移动的定义 `Client`、`writers`、`TextsOf` | 定义相同，只改变所在文件 |
+| 见证 `SafeWit.two_safe`、`ahead_safe`、`dev_safe` | 陈述与证明未改，重新检查通过 |
+
+FIN 的扩展只在 `ConnSafe.joint` 中。`NgxTwoSafe.joint` 仍要求服务器没有见到 FIN，是一般版本的特例，所以 nginx 的结论没有被削弱，也没有因此扩大。
 
 | 定义或定理 | 内容 |
 | --- | --- |
@@ -52,7 +71,7 @@
 | 情形 | 客户端 | 条件 |
 | --- | --- | --- |
 | 没有剩余输入（IV337） | 由定理给出 | 不需要额外条件；前面各请求没有说 `close` 由 IV320 推出 |
-| 剩余输入是后续请求的开头（IV338） | 由定理给出 | 最后一个完成的请求与中间各请求没有说 `close` |
+| 剩余输入是后续请求的开头（IV338） | 由定理给出 | 后续请求都满足 `ser_ok`；最后一个完成的请求与中间各请求没有说 `close` |
 | 剩余输入非空，最后一个完成的请求说了 `close` | **不存在**（`no_client`） | 对应 [IV-VII-C 的三请求见证](iv-vii-c.md#iv328) |
 | 其他剩余输入 | 是前提（`hap_safe`） | 给定的客户端运行 |
 
@@ -70,7 +89,9 @@
 终点 = 流结束时已收到的字节数 − 剩余的长度
 ```
 
-定义不提 HTTP、客户端的请求、HF 或安全性质。只有完成的请求（`DBlk`）才是读方。写方是客户端依次写出的文本所在的区间。
+定义不提 HTTP、客户端的请求、HF 或安全性质。只有完成的请求（`DBlk`）才是读方。写方是客户端依次开始的各个文本所在的区间。
+
+**“写方”包含尚未完整写出的请求（IV-F101，与 nginx 的 IV-F87 一致）。** 观察中每个客户端已开始的文本都有一个写方，最后一个可能只写出了一部分。被 HAProxy 完成的每个请求则另有证明：它已完整写出（`Written`，见 IV345）。
 
 这个观察确实可以失败：`HapSafeWit.obs_can_fail` 给出一个形式相同、但第二个流早一个字节开始的观察，它有链式走私。该状态是直接写出的，不是执行到达的。
 
@@ -99,9 +120,17 @@
 | 分离与新建流的函数模型（IV-O300-1） | 需要 | 需要：下一个流从剩余字节开始 |
 | `HeadFlags`（连接标志） | 需要 | **不需要** |
 | `ConnM`、连接模式的函数模型（IV-O300-2） | 需要 | **不需要**，`Conn` 足够 |
-| H8k1 在 IV-VII-C 加强的部分（IV-F98） | 需要 | **不需要**，旧版合同足够 |
+| H8k1 在 IV-VII-C 加强的部分（IV-F98） | 需要 | 上层定理**不需要**；证据来自旧版证明，见下 |
 | 合法客户端 | 需要，或由文本条件构造 | 不需要 |
 | 写方划分 | 由客户端的运行得到 | 给定 |
+
+**旧版 H8k1 的证据层次（IV-F99）。** 需要区分三件事：
+
+1. 上层定理 `hap_safe_direct` 只要求 `HeadReads`，不要求 `HeadFlags`。
+2. 旧版合同足以在标签机上推出 `HeadReads`，证据是 PR 682 的冻结版本：合并提交 [`12100f5`](https://github.com/tut1vog/fv-http/blob/12100f5/implementations/haproxy/h1/bridge/HeadMain.v) 中的 `HeadMain.mach_reads` 与 `HeadInc.mach_inc_reads`，其中的 `CcRead` 不含两个连接标志。它的完整构建与假设检查见 [IV-F93 的核对](iv-vii-a.md)。
+3. **当前版本**的 `mach_reads` 与 `mach_inc_reads` 使用加强后的 `CcRead`。所以引用当前标签机证明时，得到的是以加强合同为前提的 `HeadReads`；若要声明“只需旧合同”，应引用第 2 点的版本。
+
+本轮没有为此拆分标签机证明。
 
 这些前提确实有区别，不只是证明中没有用到。`HapSafeWit.mode_free` 给出一条连接：第一个请求说了 `close`，但流的保留标志仍为真，于是连接继续读取第二个请求。对它：
 
@@ -150,7 +179,7 @@
 
 | 前提 | 直接路线 | HF 路线 |
 | --- | --- | --- |
-| `CcRead`（H8k1）、`PostRead`（H8f）：没有证明的函数合同 | 旧版 | 加强后的版本 |
+| `CcRead`（H8k1）、`PostRead`（H8f）：没有证明的函数合同 | 旧版（证据为 `12100f5`，见 [IV348](#iv348)） | 加强后的版本 |
 | IV-O300-1：分离与新建流的函数模型 | 需要 | 需要 |
 | IV-O300-2：连接模式的函数模型 | — | 需要 |
 | H8k4、H8k5，`At` 与真实内存相符：读源码 | 需要 | 需要 |
@@ -168,8 +197,8 @@
 
 | 需要 | 引用 | 前提 |
 | --- | --- | --- |
-| 给定客户端运行的安全性质 | `HapSafe.hap_safe` | IV-VII-C 的前提，`Client c k (arrived e)`；见到 FIN 时另需 `Ended` |
-| 客户端由文本构造的安全性质 | `HapSafe.hap_safe_texts` | IV-VII-C 的前提，`c_persist c = true`；有剩余输入时的 `close` 条件 |
+| 给定客户端运行的安全性质 | `HapSafe.hap_safe` | IV-VII-C 的前提，`Wrote more`，`Client c k (arrived e)`，`TextsOf us (c_sent k)`，`xs us = c_out k ++ c_left k`；见到 FIN 时另需 `Ended` |
+| 客户端由文本构造的安全性质 | `HapSafe.hap_safe_texts` | IV-VII-C 的前提，`c_persist c = true`；后续文本来自满足 `ser_ok` 的请求；有剩余输入时的 `close` 条件 |
 | 不经过 HF 的安全性质 | `HapSafe.hap_safe_direct` | `Exe`、`IncOk`、`QuietOk`、`InitOk`、`HeadReads`；给定写方划分 |
 | HAProxy 的读取区间 | `HapSafe.reads_at` | 同上 |
 | 执行记录与 `Conn`、`ConnM` 相同 | `HapSafe.log_conn`、`conn_log`、`log_connm`、`connm_log` | 无 |
