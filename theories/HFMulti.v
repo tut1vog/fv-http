@@ -879,9 +879,9 @@ Proof.
   - destruct O as [O|[O|(n & sd & v & x & a0 & ws & h & Pn & Dn & Sd & Rr & Na & Ra & So)]]; [left; exact O|right; left; exact O|right; right].
     exists n, sd, v, x, a0, ws, h. split; [exact Pn|]. split; [exact Dn|]. split; [exact Sd|]. rewrite firstn_snoc_le by lia. split; [exact Rr|].
     split; [rewrite nth_error_app1 by (apply nth_error_Some; congruence); exact Na|]. split; [exact Ra|exact So].
-  - right; right. rewrite L, app_nil_r in U. rewrite (K Ow) in P. exists (s_done s), (s_said s), u, (pre_text (s_pre s)), a, (map fst (s_pre s) ++ ws), k0.
+  - right; right. rewrite L, app_nil_r in U. rewrite (K (or_introl Ow)) in P. exists (s_done s), (s_said s), u, (pre_text (s_pre s)), a, (map fst (s_pre s) ++ ws), k0.
     split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [exact P|split; [exact N|split; [exact Rp|exact U]]]]]].
-  - right; right. rewrite L, app_nil_r in U. rewrite (K Ow) in P. exists (s_done s), (s_said s), u, (pre_text (s_pre s)), a, (map fst (s_pre s) ++ ws), CTunnel.
+  - right; right. rewrite L, app_nil_r in U. rewrite (K (or_introl Ow)) in P. exists (s_done s), (s_said s), u, (pre_text (s_pre s)), a, (map fst (s_pre s) ++ ws), CTunnel.
     split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [exact P|split; [exact N|split; [exact Rp|exact U]]]]]].
   - right; left. split; [intros X; apply app_eq_nil in X as [_ X]; discriminate X|]. exists (pre_text (s_pre s)). apply pre_text_snoc.
   - destruct O as [O|[(Np & x & Ex)|(n & sd & v0 & x & a0 & ws & h & Pn & Dn & Sd & Rr & Na & Ra & So)]].
@@ -1038,6 +1038,31 @@ Proof.
   - rewrite (vdone_open _ Pf) in Ob. right. unfold vgroups. cbn [s_said s_pre]. destruct (s_pre s) as [|e l].
     + left. exists [r]. rewrite !app_nil_r. split; [reflexivity|lia].
     + right. exists (s_said s), (map fst (e :: l)), [r]. cbn [app map]. rewrite map_app. split; [reflexivity|split; [reflexivity|lia]].
+Qed.
+(** A group the server has decided on stays as it is, and so does the count. *)
+Lemma sstep_vstable c d s s' : SRun c sfresh s -> SStep d s s' -> vdone s <= vdone s' /\ forall i, i < vdone s -> nth_error (vgroups s') i = nth_error (vgroups s) i.
+Proof.
+  intros R H. pose proof (said_done _ _ R) as Ls.
+  destruct H as [y E G0|e E Ne|a m z b O R0 En|m z O R0|a ws w kk cl O L N Rp T0 Cc Cd To Sa Pf|a ws w O L N Ls' Rp Sa Sw Pf|q r t k0 cl O L Mq Dq Pf Ro T0 Ir Cc Cl|v u L O|G0|G0];
+    try (split; [unfold vdone; cbn [s_done s_pre]; lia|intros i _; reflexivity]).
+  - destruct (pre_final (s_pre s)) eqn:Pr.
+    + destruct (Pf eq_refl) as [-> _]. assert (Eg : vgroups (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (if cl then Halted else s_mode s) (s_due s) (S (s_done s)) (s_said s ++ [map fst (s_pre s) ++ []]) (s_out s) w (if cl then WLast else WOpen) []) = vgroups s).
+      { unfold vgroups. cbn [s_said s_pre]. destruct (s_pre s) as [|e l]; [discriminate Pr|]. rewrite !app_nil_r. reflexivity. }
+      rewrite Eg. split; [unfold vdone; cbn [s_done s_pre]; rewrite Pr; cbn; lia|auto].
+    + split; [unfold vdone; cbn [s_done s_pre]; rewrite Pr; cbn; lia|]. intros i Li. rewrite (vdone_open _ Pr) in Li. unfold vgroups. cbn [s_said s_pre].
+      rewrite app_nil_r, !nth_error_app1 by lia. reflexivity.
+  - split; [unfold vdone; cbn [s_done s_pre]; rewrite Pf; cbn; lia|]. intros i Li. rewrite (vdone_open _ Pf) in Li. unfold vgroups. cbn [s_said s_pre].
+    rewrite app_nil_r, !nth_error_app1 by lia. reflexivity.
+  - split; [unfold vdone; cbn [s_done s_pre]; rewrite Pf; destruct (pre_final _); lia|]. intros i Li. rewrite (vdone_open _ Pf) in Li. unfold vgroups. cbn [s_said s_pre].
+    destruct (s_pre s ++ [(r, t)]) as [|e l]; [|rewrite nth_error_app1 by lia]; destruct (s_pre s); rewrite ?app_nil_r, ?nth_error_app1 by lia; reflexivity.
+Qed.
+Lemma jrun_vstable c d k s b : JRun c d jfresh (k, s) -> JRun c d (k, s) b ->
+  vdone s <= vdone (snd b) /\ forall i, i < vdone s -> nth_error (vgroups (snd b)) i = nth_error (vgroups s) i.
+Proof.
+  intros R0. induction 1 as [|b1 b2 R1 IH H]; [split; auto|]. destruct IH as [L E].
+  inversion H as [k1 k1' s1 _ _ _|k1 s1 s1' S1 _ _]; subst; cbn [snd] in *; [split; auto|].
+  pose proof (jrun_trans _ _ _ _ _ R0 R1) as R2. destruct (conn_ends _ _ _ _ R2) as (_ & Rs & _). destruct (sstep_vstable _ _ _ _ Rs S1) as [L' E'].
+  split; [lia|]. intros i Li. rewrite E' by lia. exact (E i Li).
 Qed.
 Lemma vgroups_len c k s : SRun c sfresh s -> s_done s <= length (c_sent k) -> PreOk k s -> length (vgroups s) <= length (c_sent k).
 Proof.
@@ -1321,7 +1346,7 @@ Qed.
     ending with the connection (a [Wrote ... true CClose]). *)
 Theorem final_interval c d k s q os r x' ck : Steady c d (k, s) -> Framings k s -> reads k -> c_wait k = q :: os ->
   ClientSays (c_role c) (c_end k) (req_method q) (c_in k) (CRead r x' ck) -> is_final q r = true ->
-  exists V0 pre ws, c_all k = V0 ++ pre ++ c_in k /\ GTexts (firstn (c_owner k) (c_sent k)) (firstn (c_owner k) (vgroups s)) V0 /\
+  c_owner k < vdone s /\ exists V0 pre ws, c_all k = V0 ++ pre ++ c_in k /\ GTexts (firstn (c_owner k) (c_sent k)) (firstn (c_owner k) (vgroups s)) V0 /\
     nth_error (vgroups s) (c_owner k) = Some ws /\ nth_error (c_sent k) (c_owner k) = Some q /\
     ((exists u h, c_in k = u ++ x' /\ Wrote (req_method q) (offers_upgrade q) ws (pre ++ u) false h) \/
      (x' = [] /\ ck = CClose /\ exists bb, s_out s ++ s_left s = V0 ++ pre ++ c_in k ++ bb /\ Wrote (req_method q) (offers_upgrade q) ws (pre ++ c_in k ++ bb) true CClose)).
@@ -1333,7 +1358,7 @@ Proof.
   assert (ET : T = c_in k ++ (b0 ++ s_left s)) by (rewrite Eb, Ca, <- !app_assoc in O; symmetry; exact (app_inv_head _ _ _ O)).
   destruct (steady_xinv _ _ _ Sy F Rk) as (V0 & pre & E & Gt & _ & I). cbn [fst snd] in *.
   rewrite Ca, app_assoc in E. apply app_inv_tail in E. subst cons.
-  destruct (final_case c k s T _ q r x' ck Nq Po Hr ET A Fi) as (Lt & ws & r0 & W & Eq & _ & [(u & k0 & Ec & U & I0 & Up)|(-> & -> & C)]).
+  destruct (final_case c k s T _ q r x' ck Nq Po Hr ET A Fi) as (Lt & ws & r0 & W & Eq & _ & [(u & k0 & Ec & U & I0 & Up)|(-> & -> & C)]); split; [exact Lt| |exact Lt|].
   - exists V0, pre, ws. split; [rewrite <- app_assoc in Ca; exact Ca|]. split; [exact Gt|]. split; [exact W|]. split; [exact Nq|]. left. exists u, k0. split; [exact Ec|].
     rewrite Eq at 1. exact (itext_wrote _ _ _ _ _ _ _ _ (I ws q W Nq) (W_final _ _ r0 u k0 U I0 Up)).
   - exists V0, pre, ws. split; [rewrite <- app_assoc in Ca; exact Ca|]. split; [exact Gt|]. split; [exact W|]. split; [exact Nq|]. right. split; [reflexivity|]. split; [reflexivity|].

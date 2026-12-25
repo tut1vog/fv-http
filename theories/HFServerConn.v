@@ -159,7 +159,7 @@ Proof. revert l. induction n as [|n IH]; intros [|b l] E; try discriminate E; cb
 Record SInv (c : scfg) (s : sconn) : Prop := {
   si_reads : Sequence (k_proxy c) (k_lim c) (k_lv c) (s_all s) (s_log s) (s_mode s) (s_in s);
   si_done : s_done s <= length (s_log s);
-  si_said : exists k u, s_out s ++ s_left s = u ++ pre_text (s_pre s) /\ Replies (firstn (s_done s) (s_log s)) (s_said s) u k /\ (s_write s = WOpen -> k = CKeep);
+  si_said : exists k u, s_out s ++ s_left s = u ++ pre_text (s_pre s) /\ Replies (firstn (s_done s) (s_log s)) (s_said s) u k /\ (s_write s = WOpen \/ s_pre s <> [] -> k = CKeep);
   si_mode : s_write s <> WOpen -> s_mode s = Halted;
   si_due : s_due s = true -> s_mode s = Halted
 }.
@@ -189,24 +189,24 @@ Proof.
   - intros B. rewrite (Du B) in R. inversion R; reflexivity.
   - destruct cl; [exact (sequence_halt _ _ _ _ _ _ _ Q)|exact Q].
   - apply nth_error_Some. congruence.
-  - rewrite L, app_nil_r in U. rewrite (K O) in P. exists k0, (u ++ (pre_text (s_pre s) ++ w)). split; [rewrite U, app_assoc; cbn; rewrite !app_nil_r; reflexivity|].
+  - rewrite L, app_nil_r in U. rewrite (K (or_introl O)) in P. exists k0, (u ++ (pre_text (s_pre s) ++ w)). split; [rewrite U, app_assoc; cbn; rewrite !app_nil_r; reflexivity|].
     rewrite (firstn_snoc _ _ _ N). split; [exact (RP_next _ _ _ _ _ _ _ P Rp)|].
-    destruct cl; [discriminate|]. intros _. destruct k0; [reflexivity|discriminate (Cc eq_refl)|contradiction].
+    destruct cl; [intros [X|X]; [discriminate X|destruct (X eq_refl)]|]. intros _. destruct k0; [reflexivity|discriminate (Cc eq_refl)|contradiction].
   - destruct cl; [auto|contradiction].
   - destruct cl; auto.
   - exact (sequence_halt _ _ _ _ _ _ _ Q).
   - rewrite <- Ls. lia.
-  - rewrite L, app_nil_r in U. rewrite (K O) in P. exists CTunnel, (u ++ (pre_text (s_pre s) ++ w)). split; [rewrite U, app_assoc; cbn; rewrite !app_nil_r; reflexivity|].
-    rewrite (firstn_snoc _ _ _ N). split; [exact (RP_next _ _ _ _ _ _ _ P Rp)|discriminate].
+  - rewrite L, app_nil_r in U. rewrite (K (or_introl O)) in P. exists CTunnel, (u ++ (pre_text (s_pre s) ++ w)). split; [rewrite U, app_assoc; cbn; rewrite !app_nil_r; reflexivity|].
+    rewrite (firstn_snoc _ _ _ N). split; [exact (RP_next _ _ _ _ _ _ _ P Rp)|intros [X|X]; [discriminate X|destruct (X eq_refl)]].
   - destruct cl; [exact (sequence_halt _ _ _ _ _ _ _ Q)|exact Q].
   - rewrite L, app_nil_r in U. exists k, u. split; [rewrite U, pre_text_app, app_assoc; cbn; rewrite app_nil_r; reflexivity|]. split; [exact P|].
-    destruct cl; [discriminate|intros _; exact (K O)].
+    intros _; exact (K (or_introl O)).
   - destruct cl; [auto|contradiction].
   - destruct cl; auto.
   - exists k, u. split; [rewrite <- app_assoc, <- L; exact U|]. split; [exact P|exact K].
   - exact (sequence_halt _ _ _ _ _ _ _ Q).
-  - exists k, u. split; [exact U|]. split; [exact P|discriminate].
-  - exists k, u. split; [exact U|]. split; [exact P|discriminate].
+  - exists k, u. split; [exact U|]. split; [exact P|intros [X|X]; [discriminate X|exact (K (or_intror X))]].
+  - exists k, u. split; [exact U|]. split; [exact P|intros [X|X]; [discriminate X|exact (K (or_intror X))]].
   - intros _. apply M. congruence.
 Qed.
 
@@ -332,7 +332,7 @@ Proof.
   intros R N I0 C. pose proof (run_inv _ _ _ (fresh_inv c) R) as [_ D (k & u & _ & P & K) M _]. destruct (replies_nth _ _ _ _ _ _ P N) as (a & w & k' & N' & Rp & K1 & K2).
   assert (I : i < length (firstn (s_done s) (s_log s))) by (apply nth_error_Some; congruence). rewrite length_firstn, Nat.min_l in * by exact D.
   pose proof (replied_close _ _ _ _ _ Rp I0 C) as NK. destruct (Nat.lt_ge_cases (S i) (s_done s)) as [J|J]; [destruct (NK (K1 J))|].
-  assert (Ei : S i = s_done s) by lia. split; [exact Ei|]. assert (O : s_write s <> WOpen) by (intros O; rewrite (K2 Ei), (K O) in NK; contradiction).
+  assert (Ei : S i = s_done s) by lia. split; [exact Ei|]. assert (O : s_write s <> WOpen) by (intros O; rewrite (K2 Ei), (K (or_introl O)) in NK; contradiction).
   split; [exact (M O)|]. unfold Closing. destruct (s_write s); auto; contradiction.
 Qed.
 
