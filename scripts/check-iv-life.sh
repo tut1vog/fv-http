@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D5 (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md): the life of one request in
+# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6 (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md): the life of one request in
 # the two callers, and two requests on one connection, implementations/lifecycle/
 # (IVLife):
 # - nothing else loads it: no implementation semantics, no theory;
-# - NgxLife, HapLife, NgxReuse, NgxEntry, NgxInit, NgxHand, NgxBody, NgxExit and HapReuse, which say what the callers record and
+# - NgxLife, HapLife, NgxReuse, NgxEntry, NgxInit, NgxHand, NgxBody, NgxExit, NgxTwo and HapReuse, which say what the callers record and
 #   what a contract of the reuse would have to give, load no HTTP theory
 #   (FvHttp) and no comparison (IVHF): the events are not shaped by a definition
-#   of security.  Only LifeHS and ConnHS, the maps to HS, and the witnesses
-#   LifeWit, ConnWit and ExitWit do;
+#   of security.  Only LifeHS, ConnHS and NgxTwoHS, the maps to HS, and the
+#   witnesses LifeWit, ConnWit, ExitWit and TwoWit do;
 # - no file defines a step relation of its own for a caller: the events are
 #   those of IVNgxCaller and HapDemux;
 # - it loads no SD-II file other than SFOrigin and SFDiscard, and no PES, TD
@@ -38,7 +38,7 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
         if t == s: break
         s = t
     for lib, mods in re.findall(r"\bFrom\s+(\w+)\s+Require\b(?: Import| Export)?([^.]*)\.", s):
-        if base in ("NgxLife.v", "HapLife.v", "NgxReuse.v", "NgxEntry.v", "NgxInit.v", "NgxHand.v", "NgxBody.v", "NgxExit.v", "HapReuse.v") and lib in ("FvHttp", "IVHF"):
+        if base in ("NgxLife.v", "HapLife.v", "NgxReuse.v", "NgxEntry.v", "NgxInit.v", "NgxHand.v", "NgxBody.v", "NgxExit.v", "NgxTwo.v", "HapReuse.v") and lib in ("FvHttp", "IVHF"):
             bad.append(f"{f}: loads {lib}")
         bad += [f"{f}: loads {w}" for w in mods.split()
                 if lib == "FvHttp" and re.match(r"(SD|SF|PES|ES|TD|TS|LR|Profile|Pair|PC[A-Z])", w) and w not in ("SDCorrespondence", "SFOrigin", "SFDiscard")]
@@ -60,7 +60,7 @@ tmp=$(mktemp -d)
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 177 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 189 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \
