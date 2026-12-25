@@ -223,23 +223,31 @@ Qed.
     had none before either; [HFMulti.conn_log_split] then bounds each
     intermediate log by the client's requests, which is the bound
     [HSSpan.jrun_steady_if] needs to recover [HFMulti.Steady]. *)
+(** A run that never produced a connection-level record is steady.  The
+    cross review asked for this on its own, out of the proof below: the
+    log only grows, so a last state with no [Idled] had none before
+    either, and then [HFMulti.conn_log_split] bounds every intermediate
+    log by the client's requests. *)
+Lemma jrun_steady_no_idled c d k s : JRun c d jfresh (k, s) -> NoIdled (s_log s) -> Steady c d (k, s).
+Proof.
+  intros R Ni. apply (jrun_steady_if _ _ _ R). intros k2 s2 R1 R2.
+  assert (Ni2 : NoIdled (s_log s2)).
+  { intros i m E. destruct (completed_kept _ _ _ _ R2) as (G & _).
+    exact (Ni i m (grows_nth _ _ _ _ G E)). }
+  destruct (conn_log_split _ _ _ _ R1) as (l & o & El & _ & Ll & Eo).
+  assert (Eo2 : o = []).
+  { destruct Eo as [->|(m & -> & _)]; [reflexivity|exfalso].
+    refine (Ni2 (length l) m _). rewrite El, nth_error_app2, Nat.sub_diag by lia. reflexivity. }
+  subst o. rewrite app_nil_r in El.
+  destruct (conn_ends _ _ _ _ R1) as (_ & R2s & _).
+  pose proof (si_done _ _ (run_inv _ _ _ (fresh_inv d) R2s)) as Ld.
+  rewrite El in Ld. lia.
+Qed.
+
 Theorem request_attrib_no_idled c d k s : JRun c d jfresh (k, s) -> HeadKnown k s ->
   NoIdled (s_log s) -> RequestAttrib k s.
 Proof.
-  intros R Hk Ni.
-  assert (Sy : Steady c d (k, s)).
-  { apply (jrun_steady_if _ _ _ R). intros k2 s2 R1 R2.
-    assert (Ni2 : NoIdled (s_log s2)).
-    { intros i m E. destruct (completed_kept _ _ _ _ R2) as (G & _).
-      exact (Ni i m (grows_nth _ _ _ _ G E)). }
-    destruct (conn_log_split _ _ _ _ R1) as (l & o & El & _ & Ll & Eo).
-    assert (Eo2 : o = []).
-    { destruct Eo as [->|(m & -> & _)]; [reflexivity|exfalso].
-      refine (Ni2 (length l) m _). rewrite El, nth_error_app2, Nat.sub_diag by lia. reflexivity. }
-    subst o. rewrite app_nil_r in El.
-    destruct (conn_ends _ _ _ _ R1) as (_ & R2s & _).
-    pose proof (si_done _ _ (run_inv _ _ _ (fresh_inv d) R2s)) as Ld.
-    rewrite El in Ld. lia. }
+  intros R Hk Ni. pose proof (jrun_steady_no_idled _ _ _ _ R Ni) as Sy.
   apply (request_strict_iff _ _ _ _ R). split; [exact (strict_attrib_head _ _ _ _ Sy Hk)|].
   intros i r m I0 E. exact (Ni i m E).
 Qed.
@@ -306,4 +314,41 @@ Proof.
   refine (N 0 r408 m _ _).
   - unfold RespRead. rewrite Cg. left. reflexivity.
   - rewrite Lg. reflexivity.
+Qed.
+
+(** ** HS256: how many request-level records a connection can hold
+
+    [log_bounds] places every request-level record inside the client's
+    range and leaves at most one record that is not one.  Counting them
+    gives the bound the cross review asked for directly: a connection
+    never holds more request-level records than the client has requests,
+    whatever the connection-level record does. *)
+Lemma filter_all {A : Type} (f : A -> bool) l : Forall (fun a => f a = true) l -> filter f l = l.
+Proof. induction 1 as [|a l0 E _ IH]; [reflexivity|cbn; rewrite E, IH; reflexivity]. Qed.
+
+Theorem asked_bound c d k s : JRun c d jfresh (k, s) -> length (filter asked (s_log s)) <= length (c_sent k).
+Proof.
+  intros R. destruct (conn_log_split _ _ _ _ R) as (l & o & E & F & L & O).
+  assert (Z : filter asked o = []) by (destruct O as [->|(m & -> & _)]; reflexivity).
+  rewrite E, filter_app, (filter_all _ _ F), Z, app_nil_r. exact L.
+Qed.
+
+(** ** HS258: the sufficient conditions and equivalences proved so far
+
+    One statement, so that none of the three is read off without the
+    domain it was proved in.  It does not claim that these hypotheses are
+    the weakest possible: none of them has been shown necessary.  What is
+    settled is that [StrictAttrib] and [ExceptionAttrib] are the same
+    proposition on a reachable run, so for any fixed extra hypothesis
+    there is one question and not two -- which is not the same as showing
+    that [HeadKnown] or [Steady] can be dropped. *)
+Theorem hs_attrib_weakest c d k s : JRun c d jfresh (k, s) ->
+  (ExceptionAttrib k s <-> StrictAttrib k s) /\
+  (RequestAttrib k s <-> StrictAttrib k s /\ NoIdleRead k s) /\
+  (NoRefusal s -> StrictAttrib k s) /\
+  (HeadKnown k s -> NoIdled (s_log s) -> RequestAttrib k s) /\
+  length (filter asked (s_log s)) <= length (c_sent k).
+Proof.
+  intros R. split; [exact (exception_strict_iff _ _ _ _ R)|]. split; [exact (request_strict_iff _ _ _ _ R)|].
+  split; [exact (strict_attrib_no_refusal _ _ _ _ R)|]. split; [intros Hk Nd; exact (request_attrib_no_idled _ _ _ _ R Hk Nd)|exact (asked_bound _ _ _ _ R)].
 Qed.

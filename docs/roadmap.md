@@ -259,8 +259,10 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-VII-C（IV311–IV330） | 完成：HAProxy 的连接复用自行推出 HF 的持久连接条件；任意请求序列对应 HF 的服务器运行；IV-O310-1 在 `ConnM` 上关闭；代理角色的适用范围；三个请求的见证；与 nginx 的对照。下一步：构造 HAProxy 的观察，把 HS 的安全性质迁移过来 | [`iv-vii-c.md`](iv-vii-c.md) |
 
 | HTTP 标准安全性 HS-IV-E（HS165–HS170） | 把协议线的执行关系放进安全定理的前提：`Trip` 的客户端字节与字节发送方类等价、`ServerSays` 的读落在 HS 接收方条件内、单次交换的消费边界与载体性质、前提只含协议线关系的 NO 定理与非空见证。后续：等 HF-III-C 的连接语义，把若干次交换组成一条连接的执行并证明组合后的边界 | `theories/HSTrip.v`（15 条）、[`hs-iv-e-v1.md`](hs-iv-e-v1.md) |
+| 具体实现验证 IV-VII-D（IV331–IV350） | 完成：HS 的请求方向安全性质转移到 HAProxy 的任意请求序列；与实现无关的客户端与联合运行接口，兼容 FIN 条件；不经过 HF 的直接证明，它不需要连接模式的证据；与 nginx 的汇总。下一步 IV-VII-FINAL | [`iv-vii-d.md`](iv-vii-d.md) |
 
 | HTTP 标准安全性 HS-IV-F（HS171–HS180） | 直接在协议线的连接执行上证明无走私：HS-F79–F82 的整改（接收方两条件等价、从 `t_acts` 取出实际读取、SD-II 四项门槛的登记、上游复用）、两端各自的字节区间与它们相等、由运行算出的 SD 1.0 观察及其载体性质、以 `JRun` 为唯一前提的 NO 定理与两条流水线请求的非空见证。后续：响应方向的载体（入口是 `HFMulti.conn_responses`）、拒绝所消费字节的记账、代理改写与多连接 | `theories/HSJoint.v`（35 条）、[`hs-iv-f-v1.md`](hs-iv-f-v1.md) |
+| 具体实现验证 IV-VII-FINAL（IV351–IV362） | 完成：IV-VII 在此闭合。冻结 HAProxy 的核心定理、执行域、可信前提与跨构建依赖；与 nginx 的范围对照；HS 可复用的证据与可以交给 SD-II 的事件；HAProxy 到 nginx 组合的最小语义与工作量评估。下一阶段（IV-VIII）待用户决定 | [`iv-vii-final.md`](iv-vii-final.md) |
 
 | HTTP 标准安全性 HS-IV-G（HS182–HS190） | 判定连接执行上的响应归属：从运行取出两端响应记录、与请求观察互不依赖的归属表示、上游两前提下的归属性质、`Steady` 与 `Framings` 的协议语义来源核对、无拒绝运行上只凭 `JRun` 的归属定理与非空见证、两个条件约束点的状态级见证、两方向并排的结论。后续：含拒绝运行的判定（HS-O38、HS-O39a、HS-O39b）、响应组字节区间的接入（HS-O40）、三个前提的必要性（HS-O41） | `theories/HSAnswer.v`（22 条）、[`hs-iv-g-v1.md`](hs-iv-g-v1.md) |
 
@@ -282,6 +284,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 标准安全性 HS-IV-L C 组（HS-F107 的缺口，含 HS-F110–F112 整改） | `HSChain.owner_mono`、`HSChain.got_keeps`、`HSChain.got_above`、交接状态 `HSChain.group_hand`、沿流水线迭代 `HSChain.groups_run`（每组各自收尾）与 `HSChain.groups_run_gtexts`；HS-O48b-1 在整条流水线上判定为 YES。后续：响应字节分批到达（`HFDuplex.front_read` 的长度关系 ＋ `HFMulti.no_refuse`）、HS-O48b-2、记录到 `s_said` 的对应（加强版 GI） | `theories/HSChain.v`（10 条）、[`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md) |
 
 | HTTP 标准安全性 HS-IV-L：HS-O44 接入与三条归属命题（HS233–HS240、HS251–HS255） | 既有定理在新定义上原样通过；`HSAttrib.log_bounds`；`RequestAttrib`＝NO（`request_attrib_fails`、关闭后的 `request_attrib_fails_shut`），充要条件 `request_strict_iff`／`request_iff_no_idle_read`，充分条件 `request_attrib_no_idled`；`ExceptionAttrib`＝YES 且与冻结命题等价（`exception_strict_iff`）；`jrun_not_steady`；`idle_no_smuggling`。后续：SD-II 一侧的判定（HS-O49）、接到 `s_said` 的加强版记录不变量、`JRun` 单独下的归属、HS-O48b-2 | `theories/HSAttrib.v`（15 条）、[`hs-iv-l-o44-v1.md`](hs-iv-l-o44-v1.md) |
+
+| HTTP 标准安全性 HS-IV-L：部分到达与记录不变量升级到 `rsp_sim`（HS243–HS245、HS248–HS250） | `HSPartial.front_cut`、`no_early_read`、`no_early_skip`、`partial_no_record`；`HSGot.reads_back`／`reads_run`；`HSGot.GIR`、`steady_siminv`、`steady_said_sim`；归属升级 `HSGot.SimAttrib`、`SimExact`、`RequestSim`。后续：用 `HFMulti.final_case` 重构末条响应的证明并覆盖 `CTunnel` 与正常定界的 `CClose`（HS260–HS263）、判定 `ByClose` 下的正文一致性与 `s_left` 的关系（HS264–HS265）、`reads` 是否必要（HS267）、消除 `Steady`（HS269–HS278）、HS-O48b-2 | `theories/HSPartial.v`（4 条）、`theories/HSGot.v`（20 条）、`theories/HSAttrib.v`（19 条）、[`hs-iv-l-got-v1.md`](hs-iv-l-got-v1.md) |
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
 | HTTP 语义完整性 SD-II-B（SD211–SD220） | 交叉评审有条件通过，SDII-F06–F10 已整改并经复核批准合入，有效版 $R3^+_{\mathrm{live}}$ 选为 SD 2.0 后续研究的主要候选：R3-T、R3-F、R3-B 的规范依据，R3 与 R7 的候选规约及基础证明，与 `RequestIntegrity` 的差异，逐单元适用性；`make check-sd-ii-b` | [`sd-ii-b-v1.md`](sd-ii-b-v1.md) |
 | HTTP 语义完整性 SD-II-C（SD221–SD230） | 交叉评审有条件通过，SDII-F11–F16 已整改，待复核：固定的 HTTP 语义策略及其覆盖范围与替换接口，R3-T、R3-F 在解析出的请求上，策略的可接纳性，规范目标语义的候选要求，合法改写与重新检查，响应视图前缀与给定构造下的响应归属（SD228、SD229 部分完成），重新评价；`make check-sd-ii-c` | [`sd-ii-c-v1.md`](sd-ii-c-v1.md) |
@@ -314,6 +318,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HF-III-E（HF131–HF140） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.5：一次交换两端的定时执行、Expect 与 100、提前响应、停止与关闭。后续：HF-III-F（代理执行与合法改写） | [`hf-iii-e-v1.md`](hf-iii-e-v1.md) |
 | HTTP 协议形式化 HF-III-F（HF141–HF150） | RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3：代理的两条连接、合法改写、请求正文流式转发、响应转发与本地响应、独立关闭与复用。后续：HF-III-G（协议切换与隧道） | [`hf-iii-f-v1.md`](hf-iii-f-v1.md) |
 | HTTP 协议形式化 HS-O44 的定义修改 | RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6：FIN 的双端对应、空闲连接与不完整请求、连接级 408 | [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md) |
+| HTTP 协议形式化 HF-III-G（HF151–HF160） | RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3：101 与 CONNECT 的合法条件、两端切换与不可逆性、新协议字节的边界、隧道中介。后续：HF-III-H（多请求连接、Expect、提前响应、代理联合执行与响应流式转发） | [`hf-iii-g-v1.md`](hf-iii-g-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

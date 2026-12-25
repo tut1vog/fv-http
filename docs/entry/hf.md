@@ -58,6 +58,10 @@
 
 - **HTTP 协议形式化 HS-O44 的定义修改。** 按 HS-O44 的评审裁决修改 HF 的连接语义（RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6）。正常 FIN 现在蕴涵对端已结束发送、其字节已全部到达，半关闭保留（`HFConn.conn_fin`、`HFConn.fresh_no_fin`）；零字节或被忽略的空行不是不完整请求，空闲连接上不会得到 400（`HFServerRead.idle_no_400`）；空闲连接上的 408 是连接级记录 `HFSeq.entry` 的 `Idled`，有独立来源，写出后只剩关闭、不切换协议，与请求级记录分开计数（`HFServerConn.log_idled`、`HFServerConn.idled_closes`、`HFMulti.conn_log_split`）；请求级拒绝要求作出时的输入已开始请求（`HFServerConn.refused_begun`）。它与客户端在途请求的竞争仍可达（`HFMultiEx.idle_crosses`），`Steady` 仍然推不出（`HSRefuse.done_can_pass_sent`）。见 [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)。
 
+<!-- entry results-main 1460 -->
+
+- **HTTP 协议形式化 HF-III-G（HF151–HF160）。** 协议切换与隧道（RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3、§9）。服务器的切换步骤要求响应组满足 `HFDuplex.SwitchOk`：组内响应都不带 CL 与 TE；101 的 Upgrade 合乎协议标识语法，只切换到请求列出的协议（协议名不区分大小写，版本逐字节比较）；带 Connection: upgrade；HTTP/1.0 不切换；100-continue 先发 100。服务器只在取到的最后一个请求上切换，客户端只在读到自己请求的这类回答时切换（`HFSwitch.server_switch`、`HFSwitch.client_switch`）；切换或关闭之后两端都不再处理 HTTP（`HFSwitch.server_over`、`HFSwitch.client_over`）。联合执行 `HFSwitch.GStep` 以新协议的契约 `HFSwitch.proto` 为参数，在两个方向各加一条新协议字节流；客户端在切换成功后，或切换等待中且协议许可时，才发送新协议字节，切换被拒绝后不再发送（`HFSwitch.refused_no_early`、`HFSwitch.pending_needs_permit`）。HF-III-C 的联合执行是它的一部分，没有新协议字节时它就是 HF-III-C 的联合执行（`HFSwitch.jrun_grun`、`HFSwitch.grun_jrun`），一般情形两端对应的连接结论不能直接搬过来（`HFSwitchEx.grun_not_jrun`）。服务器切换后剩下的输入是客户端为新协议写的字节，或者以流水线请求的文本开头（`HFSwitch.switch_boundary`）；切换后的输出是全部响应组的文本接新协议字节（`HFSwitch.down_server`）。在一个声明了外部契约、许可提前发送的抽象协议下，两条见证说明双方可以把同一段字节交给不同的协议（`HFSwitchEx.pipelined_into`、`HFSwitchEx.early_read_as_http`）。CONNECT 的 200 形成隧道，403 不形成（`HFSwitchEx.connect_e`、`HFSwitchEx.connect_refused`）。隧道中介盲转发两侧的字节（`HFSwitch.tunnel_blind`），关闭时区分检测、尝试的成功与失败、关闭与丢弃（`HFSwitch.tunnel_flushed`、`HFSwitch.tunnel_settle_any`）。见 [`hf-iii-g-v1.md`](hf-iii-g-v1.md)。
+
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 
@@ -113,6 +117,10 @@
 
 - HS-O44 的定义修改：FIN 的双端对应与半关闭；空闲连接与已开始请求的区分；连接级 408 的来源、关闭与计数；HF-III-C 到 HF-III-F 的复核。全部不含公理。
 
+<!-- entry results-proved 1660 -->
+
+- HF151–HF160（HF-III-G）：协议切换的合法条件；两端切换的条件、三种切换状态与不可逆性；以新协议契约为参数的联合执行，与 HF-III-C 联合执行的关系；新协议字节的发送资格与切换点的字节边界；协议归属的两条见证；CONNECT 的隧道与拒绝；隧道中介的盲转发与关闭。全部不含公理。
+
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 
@@ -160,6 +168,8 @@
 <!-- entry roadmap-done 2250 -->
 | HTTP 协议形式化 HS-O44 的定义修改 | RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6：FIN 的双端对应、空闲连接与不完整请求、连接级 408 | [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md) |
 
+<!-- entry roadmap-done 2260 -->
+| HTTP 协议形式化 HF-III-G（HF151–HF160） | RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3：101 与 CONNECT 的合法条件、两端切换与不可逆性、新协议字节的边界、隧道中介。后续：HF-III-H（多请求连接、Expect、提前响应、代理联合执行与响应流式转发） | [`hf-iii-g-v1.md`](hf-iii-g-v1.md) |
 <!-- entry theorems-lines 3700 -->
 
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
@@ -564,6 +574,26 @@
 | `HFMulti.conn_asked`、`HFMulti.conn_log_split` | 请求级记录的位置上都有客户端的请求；日志由请求级记录接至多一条连接级记录组成 | 同上 |
 | `HFMultiEx.idle_crosses`、`HFMultiEx.idle_shut` | 连接级 408 与客户端在途请求交叉，`Steady` 与 `Framings` 都成立；之后服务器关闭写方向，客户端看到 FIN | 具体见证 |
 
+<!-- entry theorems-lines 3860 -->
+
+## HTTP 协议形式化 HF-III-G（HF151–HF160）
+
+见 [`hf-iii-g-v1.md`](hf-iii-g-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFSwitch.server_switch`、`HFSwitch.server_switched` | 服务器切换时，切换发生在它取到的最后一个请求上，响应组满足 `SwitchOk`，方法与状态满足 `tunnel`，101 回答的请求提出过 Upgrade | 从初始状态的运行 |
+| `HFSwitch.refused_not_tunnel` | 拒绝记录本身不能以隧道分帧写出 | 同上 |
+| `HFSwitch.client_switch`、`HFSwitch.sw_cases`、`HFSwitch.sw_apart` | 客户端切换时，最后读到的是它自己请求的 101 或 CONNECT 的 2xx；切换请求处于等待、成功、被拒绝三者之一 | 同上；无 |
+| `HFSwitch.server_over`、`HFSwitch.client_over` | 切换或关闭之后，两端的日志、响应组、已发请求、读到的响应与 HTTP 输出都不再改变 | 无 |
+| `HFSwitch.refused_no_early`、`HFSwitch.pending_needs_permit`、`HFSwitch.switched_early` | 切换被拒绝后不能发送新协议字节；等待中发送需要协议许可；切换成功后可以发送 | 无 |
+| `HFSwitch.jrun_grun`、`HFSwitch.grun_jrun`、`HFSwitch.grun_ends`、`HFSwitch.grun_inv` | HF-III-C 的联合执行是宽松域中的 `GRun`；没有新协议字节的 `GRun` 是 HF-III-C 的联合执行；`GRun` 在两端投影为 `KRun`、`SRun` | 无；从初始状态的运行 |
+| `HFSwitch.up_split`、`HFSwitch.up_cut`、`HFSwitch.pipelined_cut`、`HFSwitch.switch_boundary` | 服务器剩下的输入是客户端后续请求的文本接新协议字节的开头；读完全部请求时就是新协议字节的开头；还有流水线请求时它的文本在前面 | 同上；日志都是请求记录 |
+| `HFSwitch.down_server` | 服务器写了新协议字节时已经切换、写完 HTTP 输出，线路上是全部响应组的文本接新协议字节 | 从初始状态的运行 |
+| `HFSwitch.tunnel_blind`、`HFSwitch.tunnel_closed`、`HFSwitch.tunnel_flushed`、`HFSwitch.fail_basis`、`HFSwitch.fail_covers`、`HFSwitch.tunnel_settle_any` | 隧道中介每个方向发出的是另一侧字节的开头；关闭后不再变化；检测之后关闭时每个已结束一侧的数据已转发或尝试已失败；失败只在关闭阶段、来源一侧结束后、有未转发数据时发生，覆盖关闭时的全部待处理数据；任何运行都有满足完成契约的延伸 | 从初始状态的运行；无 |
+| `HFSwitchEx.early_read_as_http`、`HFSwitchEx.strict_no_early`、`HFSwitchEx.grun_not_jrun`、`HFSwitchEx.pipelined_into`、`HFSwitchEx.decided_not_written` | 契约许可时提前的新协议字节被读成 HTTP，不许可时提前发送不可达；这一运行不是 HF-III-C 的联合执行；切换时流水线的 GET 留在新协议的输入中；已决定切换而 101 未写出 | 具体字节 |
+| `HFSwitchEx.connect_e`、`HFSwitchEx.connect_refused`、`HFSwitchEx.tunnel_e`、`HFSwitchEx.tunnel_fail_e`、`HFSwitchEx.no_early_close` | CONNECT 200 形成隧道，403 不形成；隧道转发后关闭；尝试失败后关闭；未转发也未失败就关闭不是合法的一步 | 具体字节 |
+
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
@@ -619,6 +649,10 @@
 
 - **HTTP 协议形式化（HS-O44 的定义修改）**：多个空行是否算请求开始，由服务器在规范允许的范围内决定，四类输入（空、空闲、不完整、无效）不互斥；空闲连接上的 408 之后关闭是建模选择，不是 RFC 的要求；连接级 408 的客户端归属由 HS 判定。见 [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)。
 
+<!-- entry limitations-scope 3760 -->
+
+- **HTTP 协议形式化（HF-III-G）**：下行切换点的客户端一侧没有证明（HF-R6）；隧道中介是独立的两侧模型，没有接入代理执行（HF-R7），两项都是 HF-M1 的必做事项；两端对应的连接结论（`conn_asked` 等、HS 基于 `JRun` 的结论）只在没有新协议字节时继承；上行边界要求日志都是请求记录；新协议本身由外部契约代表，层次顺序只部分覆盖；两条见证只在抽象协议的契约下合规，不是对具体协议的合规结论，也未判定为请求走私；HF-Q79 待定向终审。见 [`hf-iii-g-v1.md`](hf-iii-g-v1.md)。
+
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]
 
@@ -662,6 +696,8 @@
 <!-- entry architecture-relations 7310 -->
 | HF 连接语义的修改 → HF-III-C 到 HF-III-F（HS-O44） | 已证：FIN 蕴涵对端结束发送（`HFConn.conn_fin`）；空闲连接上没有 400（`HFServerRead.idle_no_400`）；连接级 408 的来源与关闭（`HFServerConn.log_idled`、`HFServerConn.idled_closes`）；请求级与连接级记录分开计数（`HFMulti.conn_log_split`）；`trip_conn` 与 `acts_run` 继承新的前提 | `theories/HFServerRead.v`、`theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFConn.v`、`theories/HFMulti.v` | 连接级 408 的客户端归属归 HS |
 
+<!-- entry architecture-relations 7320 -->
+| HF 协议切换与隧道 → HF 连接（HF-III-G） | 已证：HF-III-C 的联合执行是 `GRun` 的一部分，没有新协议字节时反之亦然（`HFSwitch.jrun_grun`、`HFSwitch.grun_jrun`），一般情形只投影为两端的运行（`HFSwitch.grun_ends`，反例 `HFSwitchEx.grun_not_jrun`）；服务器的上行边界由 HF-III-C 的 `Sequence` 得到（`HFSwitch.up_split`），下行由 HF-III-D 的 `Replies` 得到（`HFSwitch.down_server`）；`W_switch`、`acts_run`、`trip_conn` 继承 `SwitchOk` | `theories/HFSwitch.v` | 客户端一侧的下行边界（HF-R6）；隧道没有接入代理执行（HF-R7）；两端对应结论的推广 |
 <!-- entry guide-paths 8600 -->
 
 ### HTTP 协议形式化 HF
@@ -688,3 +724,4 @@
 14. [`hf-iii-e-v1.md`](hf-iii-e-v1.md)：HF-III-E 报告。先读 `theories/HFExpect.v` 的 `xst`、事件谓词、`Due` 与 `XStep`，再读 `XInv` 与各定理、`Settled` 与 `CompliantXRun`，最后读 `theories/HFExpectEx.v` 的 `expect_timeline` 与 `hints_then_continue`；第 9 节是首次评审的整改对照。
 15. [`hf-iii-f-v1.md`](hf-iii-f-v1.md)：HF-III-F 报告。先读 `theories/HFProxyRun.v` 的 `pst` 与 `PStep`，再读 `PInv`、`PDuty`、`ProxyMet` 与各定理，最后读 `theories/HFProxyRunEx.v` 的 `stream_up`、`proxy_run_e` 与带 100-continue 的三条运行。
 16. [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)：HS-O44 定义修改的报告。先读第 1 节的定义变化，再读 `theories/HFConn.v` 的 `FinFrom`、`theories/HFServerRead.v` 的 `ReqBegun` 与 `theories/HFSeq.v` 的 `Idled`，最后读第 6 节的见证变化。
+17. [`hf-iii-g-v1.md`](hf-iii-g-v1.md)：HF-III-G 报告。先读 `theories/HFDuplex.v` 的 `SwitchOk` 与 `theories/HFServerConn.v` 的 `W_switch`，再读 `theories/HFSwitch.v` 的 `server_switch`、`client_switch`、`server_over`，然后读 `proto`、`EarlyOk`、`GStep`、`grun_jrun` 与第 4 节的边界，最后读 `theories/HFSwitchEx.v` 的见证与第 5 节的 `TStep`；第 9 节是首次评审的整改对照。
