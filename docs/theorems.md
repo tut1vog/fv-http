@@ -3566,6 +3566,29 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSJoint.hs_conn_closed` | 两条请求完成后关闭连接可达，关闭前后观察相等，关闭后仍然没有链式走私 | `HFClientConn.KStep` 的关闭构造子 ＋ `HFConn.kstep_out` |
 | `HSJoint.conn_obs_response_blind`、`HSJoint.conn_obs_got_blind` | 观察里没有响应数据：两端的响应字段任意改动，hop 不变 | 定义 |
 
+## HTTP 标准安全性 HS-IV-G（HS182–HS190）
+
+见 [`hs-iv-g-v1.md`](hs-iv-g-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSAnswer.conn_said`、`HSAnswer.conn_reply`、`HSAnswer.conn_got` | 两端的响应记录都从运行里取出：服务端已答复记录的响应列表与字节，客户端每条响应归在哪条请求名下 | `HFServerConn.server_replies`、`server_reply`、`HFClientConn.client_owner` |
+| `HSAnswer.RespDecided`、`HSAnswer.RespRead`、`HSAnswer.RespAttrib`、`HSAnswer.RespExact` | 归属的两种问法：客户端算在第 `i` 条请求名下的每条响应都是服务端为第 `i` 条记录写的；已读到最终响应的请求两边列表逐条对应 | 定义，只读 `s_said` 与 `c_got` |
+| `HSAnswer.resp_attrib_octet_blind` | 归属表示里没有请求字节：两端的请求流任意改动，命题不变 | 定义 |
+| `HSAnswer.resp_waiting_interim` | 还没读到最终响应的请求，名下只有临时响应 | `HFClientConn.KInv` 的 `ki_final` |
+| `HSAnswer.resp_closed_no_answer` | 写侧不再打开以后，服务端不再归属任何响应 | 对 `HFServerConn.SStep` 逐构造子 |
+| `HSAnswer.resp_attrib_steady` | 上游两个前提下归属成立 | `HFMulti.conn_responses` |
+| `HSAnswer.conn_log_sent`、`HSAnswer.conn_done_sent` | 没有拒绝时，记录条数与已答复条数都不超过客户端发出的请求数 | `HFConn.conn_requests` ＋ `HFMulti.said_done` |
+| `HSAnswer.sstep_log`、`HSAnswer.jstep_log`、`HSAnswer.no_refusal_grows`、`HSAnswer.jrun_steady` | 记录只增不减，末状态没有拒绝蕴涵整条运行都没有；于是 `HFMulti.Steady` 在这类运行上是定理 | 上一条 |
+| `HSAnswer.framings_no_refusal` | `HFMulti.Framings` 只约束被拒绝的记录，无拒绝的运行自动满足 | 定义 |
+| `HSAnswer.jrun_attrib`、`HSAnswer.resp_attrib_two` | 只以 `JRun` 与「这次运行没有拒绝」为前提的响应归属定理，及两条流水线 GET 的非空见证 | 以上各条 |
+| `HSAnswer.framings_without_no_refusal` | 「没有拒绝」严格强于 `Framings` 所需 | 具体状态 |
+| `HSAnswer.framings_can_fail`、`HSAnswer.log_length_unbounded`、`HSAnswer.two_ref_meets_steady_bound` | 约束点在拒绝路径上：记下的方法可以不一致，记录条数可以超过请求条数；后者不是 `Steady` 失效，同一状态仍满足 `s_done ≤ length (c_sent)`（状态级见证，未证可达） | 具体状态 |
+| `HSAnswer.resp_stages` | 响应四个阶段分开，已读到最终响应的请求上四者都成立 | `HFMulti.received_decided`、`received_written`、`received_recorded` |
+| `HSAnswer.RespSpan`、`HSAnswer.resp_group_span` | 已完成响应组的字节区间读成一对偏移：两端账上是同一段字节 | `HFMulti.group_interval` |
+| `HSAnswer.resp_closed_may_write` | 写侧关闭后仍可能送出剩余字节 | 具体状态 |
+| `HSAnswer.hs_conn_both`、`HSAnswer.hs_conn_request_any` | 同一条运行两个方向并排：请求方向对所有运行成立，响应方向（本轮所证）要求没有拒绝 | `HSJoint.hs_conn_no` ＋ `HSAnswer.jrun_attrib` |
+
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
 见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
