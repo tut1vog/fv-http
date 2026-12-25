@@ -89,7 +89,7 @@
 
 <!-- entry results-main 1264 -->
 
-- **HTTP 标准安全性 HS-IV-L A 组（HS225–HS231）。** 上一轮的解析一侧只在**一个**等待中的请求上成立，本轮把这个限制去掉，并钉死运行在一个已写出响应组的前端做不到什么。**第一，响应组在流水线尾部照样读回来**：同一个对 `HFDuplex.Wrote` 的归纳带着任意等待队列尾 `os`——`A_final` 的递归落在 `HFAssoc.Answers` 的 `A_here` 构造子，而它对任意等待队列都成立，所以尾巴全程不动（`HSPipe.wrote_all_wait`、`HSPipe.span_answers_wait`），运行一侧随之推广（`HSPipe.span_records_wait`、`HSPipe.span_got_exact_wait`）；仍然要求客户端**站在该组首字节**、该请求名下还没有记录，也仍然没有证明每个 `HSAnswer.RespSpan` 之前都存在这样的起始状态。**第二，三种收尾分开**（`HSPipe.span_end_cases`）：`CKeep` 给剩余字节，`CTunnel` 给剩余字节与切换，`CClose` 只给 `MClosed`——`CStop` 本来就不携带剩余字节。**第三，组前端做不到两件事**：读成别的响应（`HSPipe.group_first`、`HSPipe.group_step_first`，经 `HFDuplex.front_read`；证明把 `HFClientConn.KStep` 的十个构造子逐一看过，只有 `K_interim` 与 `K_final` 会给记录表添项），以及拒绝并跳过它（`HSPipe.group_no_skip`：`CS_refuse` 要求「再来多少字节都解析不出响应」，而已写出的组前端解析得出，所以 `K_skip` 在组内不可达）。另外备齐 HS232 的两条通用引理：`HSPipe.answers_keeps`（后续字节到达、输入结束被获知都不推翻已有解析，经 `HFClientRead.client_keeps`）与 `HSPipe.answers_compose`（两条派生首尾相接，序号用 `A_final` 的次数对齐）。HS232 与 HS-O48b-1 仍 **OPEN**，缺口已缩小为「站在剩余后缀上」的运行归纳。见 [`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md)。
+- **HTTP 标准安全性 HS-IV-L A 组（HS225–HS231）。** 上一轮的解析一侧只在**一个**等待中的请求上成立，本轮把这个限制去掉，并钉死运行在一个已写出响应组的前端做不到什么。**第一，队首请求的响应组在有等待队列尾的情况下照样读回来**：同一个对 `HFDuplex.Wrote` 的归纳带着任意等待队列尾 `os`——`A_final` 的递归落在 `HFAssoc.Answers` 的 `A_here` 构造子，而它对任意等待队列都成立，所以尾巴全程不动（`HSPipe.wrote_all_wait`、`HSPipe.span_answers_wait`），运行一侧随之推广（`HSPipe.span_records_wait`、`HSPipe.span_got_exact_wait`）；前提是 `c_wait k = q :: os`，所以证明的是**当前队首**那条请求的组可以完整读取，后面允许排着任意多条等待请求，仍然要求客户端**站在该组首字节**、该请求名下还没有记录，也仍然没有证明每个 `HSAnswer.RespSpan` 之前都存在这样的起始状态，更没有证明从流水线初始状态经过前面所有响应组之后任意指定序号的那个组都能正确读取。**第二，三种收尾分开**（`HSPipe.span_end_cases`）：`CKeep` 给剩余字节，`CTunnel` 给剩余字节与切换，`CClose` 只给 `MClosed`——`CStop` 本来就不携带剩余字节。**第三，组前端做不到两件事**：读成别的响应（`HSPipe.group_first`、`HSPipe.group_step_first`，经 `HFDuplex.front_read`；证明把 `HFClientConn.KStep` 的十个构造子逐一看过，只有 `K_interim` 与 `K_final` 会给记录表添项），以及拒绝并跳过它（`HSPipe.group_no_skip`：`HFClientRead.ClientSays` 的 `CS_refuse` 构造子要求「再来多少字节都解析不出响应」，而已写出的组前端解析得出，所以 `HFClientConn.KStep` 的 `K_skip` 构造子在组内不可达）。这两条的适用域都是**完整响应组已经位于输入前端**的状态，不覆盖只收到部分字节的中间状态；`HFMulti.no_refuse` 已经给出更一般的形式（输入可以是尚未收齐的前缀），连同 `HFMulti.no_refuse_close` 可以直接复用，本轮没有重复证明也没有把结论扩到那里。另外备齐 HS232 的两条通用引理：`HSPipe.answers_keeps`（后续字节到达、输入结束被获知都不推翻已有解析，经 `HFClientRead.client_keeps`）与 `HSPipe.answers_compose`（两条派生首尾相接，序号用 `A_final` 的次数对齐）。HS232 与 HS-O48b-1 在本轮范围内仍 **OPEN**，缺口已缩小为「站在剩余后缀上」的运行归纳；按评审的要求，排除 `K_start`、`K_extra` 不作为最终定理的外部前提，而要证明不变量在这两步下保持——`K_start` 往 `c_sent` 与 `c_wait` 各加一条，`c_owner` 与队首都不变。见 [`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md)。
 
 <!-- entry results-main 1265 -->
 
@@ -184,7 +184,7 @@
 
 <!-- entry results-proved 1424 -->
 
-- HS225–HS231（HS-IV-L A 组）：响应组在流水线尾部仍读回该组、运行一侧随之推广；三种收尾分开；组前端读不成别的响应、也不能拒绝跳过（排除 `K_skip`）；到达与「输入结束」不推翻已有解析、两条派生首尾相接。HS232（运行 → `Answers`）与 HS-O48b-1 仍 OPEN。
+- HS225–HS231（HS-IV-L A 组）：队首请求的响应组在任意长的等待队列尾之前仍读回该组、运行一侧随之推广；三种收尾分开；组前端（完整组已在输入前端的状态）读不成别的响应、也不能拒绝跳过；到达与「输入结束」不推翻已有解析、两条派生首尾相接。HS232（运行 → `Answers`）与 HS-O48b-1 在本轮范围内仍 OPEN。
 
 <!-- entry results-proved 1425 -->
 
@@ -279,7 +279,7 @@
 
 <!-- entry roadmap-done 2064 -->
 
-| HTTP 标准安全性 HS-IV-L A 组（HS225–HS231） | 流水线尾部的响应组解析与运行、三种收尾、组前端的两条禁止（读错、跳过）、`answers_keeps` 与 `answers_compose`。后续：HS232 的运行归纳（HS-O50）、HS-O48b-1、B 组接入 HF 的连接级记录（HS233–HS240） | `theories/HSPipe.v`（11 条）、[`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md) |
+| HTTP 标准安全性 HS-IV-L A 组（HS225–HS231） | 队首请求的响应组解析与运行（允许任意长的等待队列尾）、三种收尾、组前端的两条禁止（读错、跳过）、`answers_keeps` 与 `answers_compose`。后续：HS232 的运行归纳（HS-O50）、HS-O48b-1、B 组接入 HF 的连接级记录（HS233–HS240） | `theories/HSPipe.v`（11 条）、[`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md) |
 
 <!-- entry roadmap-done 2065 -->
 
@@ -334,7 +334,7 @@
 
 <!-- entry limitations-scope 3442 -->
 
-- **HTTP 标准安全性 HS-IV-L A 组**：HS-F104 的三条限制里只去掉了一条。仍然要求客户端**站在该组首字节**（`c_in k = w ++ z`）、该请求名下还没有记录，并且**没有**证明每个 `HSAnswer.RespSpan` 之前都存在这样的起始状态。`CClose` 一支说不出剩余字节（`CStop` 不携带）。`HSPipe.group_first` 与 `group_no_skip` 讲的是**组前端**的一步，不是整条运行：HS232（运行 → `Answers`）与 HS-O48b-1 仍然 OPEN，缺的是「站在剩余后缀上」的运行归纳，以及按每个中间状态排除 `K_extra` 与 `K_start` 的前提。本轮没有改 `HFMulti` 的不变量，也没有碰 HF 的 HS-O44 分支。
+- **HTTP 标准安全性 HS-IV-L A 组**：HS-F104 的三条限制里只去掉了一条。仍然要求客户端**站在该组首字节**（`c_in k = w ++ z`）、该请求名下还没有记录，并且**没有**证明每个 `HSAnswer.RespSpan` 之前都存在这样的起始状态。`CClose` 一支说不出剩余字节（`CStop` 不携带）。证明的是**当前队首**那条请求的组（前提 `c_wait k = q :: os`），没有证明从流水线初始状态经过前面所有组之后任意指定序号的组都能正确读取。`HSPipe.group_first` 与 `group_no_skip` 讲的是**组前端**的一步，不是整条运行，适用域是完整响应组已在输入前端的状态，不覆盖只收到部分字节的中间状态（`HFMulti.no_refuse` 有更一般的形式，可直接复用）：HS232（运行 → `Answers`）与 HS-O48b-1 在本轮范围内仍然 OPEN，缺的是「站在剩余后缀上」的运行归纳；排除 `K_extra` 与 `K_start` **不**作为最终定理的外部前提，而要证明不变量在这两步下保持。本轮没有改 `HFMulti` 的不变量，也没有碰 HF 的 HS-O44 分支。
 
 <!-- entry limitations-scope 3443 -->
 
@@ -402,7 +402,7 @@
 
 <!-- entry architecture-relations 7099 -->
 
-| HF 的客户端读取语义 ⇄ 流水线与运行步骤（HS-IV-L A 组） | 已证：流水线尾部的组解析（`HSPipe.wrote_all_wait`）与运行（`HSPipe.span_records_wait`、`span_got_exact_wait`）、三种收尾（`HSPipe.span_end_cases`）、组前端读不成别的响应（`HSPipe.group_first`、`group_step_first`）、组内 `K_skip` 不可达（`HSPipe.group_no_skip`）、`HSPipe.answers_keeps`、`HSPipe.answers_compose` | `theories/HSPipe.v` | HS232 的运行归纳（HS-O50）、HS-O48b-1、B 组的连接级记录 |
+| HF 的客户端读取语义 ⇄ 流水线与运行步骤（HS-IV-L A 组） | 已证：队首请求的组解析，允许任意长的等待队列尾（`HSPipe.wrote_all_wait`）与运行（`HSPipe.span_records_wait`、`span_got_exact_wait`）、三种收尾（`HSPipe.span_end_cases`）、组前端读不成别的响应（`HSPipe.group_first`、`group_step_first`）、组内 `K_skip` 不可达（`HSPipe.group_no_skip`）、`HSPipe.answers_keeps`、`HSPipe.answers_compose` | `theories/HSPipe.v` | HS232 的运行归纳（HS-O50）、HS-O48b-1、B 组的连接级记录 |
 
 <!-- entry architecture-relations 7100 -->
 
@@ -457,7 +457,7 @@
 
 <!-- entry guide-paths 8460 -->
 
-25. [`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md)：HS-IV-L A 组报告。第 2 节是流水线尾部的推广与仍在的限制，第 3 节是三种收尾，第 4 节是组前端的两条禁止，第 5 节是两条通用引理，**第 6 节是 HS232 还差什么的零件表**，第 8 节是 OPEN。
+25. [`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md)：HS-IV-L A 组报告。第 2 节是队首请求加任意等待队列尾的推广与仍在的限制，第 3 节是三种收尾，第 4 节是组前端的两条禁止，第 5 节是两条通用引理，**第 6 节是 HS232 还差什么的零件表**，第 8 节是 OPEN。
 
 <!-- entry guide-paths 8470 -->
 
@@ -882,10 +882,10 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `HSPipe.wrote_all_wait`、`HSPipe.span_answers_wait` | 已完成的响应组在任意等待队列尾 `os` 之前照样解析回该组，尾巴原样留下 | 对 `HFDuplex.Wrote` 归纳，同 `HFDuplex.wrote_all` |
+| `HSPipe.wrote_all_wait`、`HSPipe.span_answers_wait` | 队首请求已完成的响应组在任意等待队列尾 `os` 之前照样解析回该组，尾巴原样留下 | 对 `HFDuplex.Wrote` 归纳，同 `HFDuplex.wrote_all` |
 | `HSPipe.span_records_wait`、`HSPipe.span_got_exact_wait` | 站在组首字节、队列为 `q :: os` 的客户端有一条后继运行，记录正好多出该组，队列剩下 `os` | 上一条 ＋ `HFClientConn.answers_run` |
 | `HSPipe.span_end_cases` | `CKeep` 给剩余字节、`CTunnel` 给剩余字节与切换、`CClose` 给 `MClosed` | 上一条 |
-| `HSPipe.group_no_refuse`、`HSPipe.group_no_skip` | 已写出响应组的前端给不出 `CRefuse`，所以 `HFClientConn.KStep` 的 `K_skip` 构造子在组内不可达 | `Response.RAllowed` ＋ `HFDuplex.rsp_octets_mono` ＋ `Response.rprofile_le_strict_floor` |
+| `HSPipe.group_no_refuse`、`HSPipe.group_no_skip` | 完整响应组已在输入前端时给不出 `CRefuse`，所以 `HFClientConn.KStep` 的 `K_skip` 构造子在该状态上不可达（部分字节的中间状态未覆盖，`HFMulti.no_refuse` 有一般形式） | `Response.RAllowed` ＋ `HFDuplex.rsp_octets_mono` ＋ `Response.rprofile_le_strict_floor` |
 | `HSPipe.group_first`、`HSPipe.group_step_first` | 在组前端读出的响应与该组第一条 `rsp_sim`；会添记录的步骤只有 `K_interim` 与 `K_final` | `HFDuplex.front_read` ＋ 对 `HFClientConn.KStep` 的逐构造子检查 |
 | `HSPipe.answers_keeps` | 后续字节到达、输入结束被获知都不推翻已有解析（`e <> EFin` 时） | `HFClientRead.client_keeps` |
 | `HSPipe.answers_compose` | 一条解析派生接着另一条，序号用 `A_final` 的次数对齐 | 对 `HFAssoc.Answers` 归纳 ＋ `HFAssoc.answers_left` |
