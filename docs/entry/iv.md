@@ -109,6 +109,9 @@
 <!-- entry results-proved 1455 -->
 - IV457–IV486（IV-IX-B）：HAProxy 的函数模型与 HF 对代理转发请求的 18 项义务（`HFProxy.FwdReq`）逐项核对。十项对任何配置都成立（`HapRules.rules_kept`、`HapRules.rule_length`），三项给出条件，四项有已证明的差异：不加 `Via`、不更新 `Max-Forwards`、保留 `Connection` 点名的字段、`Host` 被点名时仍保留。请求的 `Via` 中没有该代理时，任何配置都不满足 `FwdReq`（`HapRules.never_forwarded`）；对满足 `HapRules.Simple` 的请求与代理配置，在输出记录中补充该代理的 `Via` 成员后，`FwdReq` 的全部义务成立（`HapRules.only_via`），这是对请求记录的结论，不是另一条运行。结论适用于第二跳 HF 运行取走的两个请求（`HapToNgxRules.hop_sent`）。边界安全不以这些义务为前提，也推不出完整的 `FwdReq`；没有逐项证明独立性。这些差异以 HF 的形式化为参照，不是对真实部署或 RFC 不符合的结论
 
+<!-- entry results-proved 1456 -->
+- IV487–IV500（IV-IX-FINAL）：HAProxy 到 nginx 请求方向闭合。对同一组两个请求与同一条第二跳 HF 运行，内容、边界、来源、次序、持久条件与边界安全同时成立（`HapToNgxFinal.request_direction`）。同一条运行可以边界安全而两个请求都不满足 HF 的完整转发义务（`HapToNgxFinal.safe_not_forwarding`），所以逐跳验证消息边界不能替代对中间组件转发行为的验证；没有逐项证明每条义务与边界安全独立
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -225,6 +228,9 @@
 
 <!-- entry roadmap-done 2061 -->
 | 具体实现验证 IV-IX-B（IV457–IV486） | 完成：HF 代理转发请求的 18 项义务逐项核对，给出 `FwdReq` 剩余条件的充要形式、差异的反例、接到两跳运行的结论与见证，三个问题交还 HF。裁决为请求方向阶段闭合 | [`iv-ix-b.md`](iv-ix-b.md) |
+
+<!-- entry roadmap-done 2062 -->
+| 具体实现验证 IV-IX-FINAL（IV487–IV500） | 完成：HAProxy 到 nginx 请求方向的冻结与闭合。`HapToNgxFinal.request_direction` 把各项结论合成对同一组请求的一条陈述；总报告列出引用接口、18 项义务的分类、可信前提、对 HF、HS、SD-II 的移交与响应方向的重启条件。IV 的主动扩展随后暂停，响应方向以后独立立项 | [`iv-ix-final.md`](iv-ix-final.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -572,6 +578,9 @@
 
 <!-- entry guide-paths 8415 -->
 40. [`iv-ix-b.md`](iv-ix-b.md)：HAProxy 的转发与 HF 的 18 项代理义务。先读义务状态表，再读 `implementations/lifecycle/HapRules.v`；连接选项的改写见 `implementations/lifecycle/HapOptions.v`，反例与见证见 `implementations/lifecycle/HapRulesWit.v`。
+
+<!-- entry guide-paths 8416 -->
+41. [`iv-ix-final.md`](iv-ix-final.md)：HAProxy 到 nginx 请求方向的总报告，IV-VIII 与 IV-IX 的入口。只想引用结论时从这里开始，总陈述在 `implementations/lifecycle/HapToNgxFinal.v`。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1243,3 +1252,14 @@
 | `HapToNgxRules.hop_sent`、`HapToNgxRules.hop_rules` | 结论适用于第二跳取走的两个请求 | `HapToNgx.Hops` |
 | `HapToNgxRules.hops_with_via`、`HapRulesWit.all_go` | 两跳上的正向见证；全部例子满足前提 | 函数模型的运行 |
 | `HapRulesWit.trace_zero`、`HapRulesWit.keep_alive_left`、`HapRulesWit.hop_differs`、`HapRulesWit.host_named`、`HapRulesWit.te_unnamed`、`HapRulesWit.loop_goes` | 各项差异的反例 | 函数模型的运行 |
+
+<!-- entry theorems-lines 3610 -->
+
+## 具体实现验证 IV-IX-FINAL（IV487–IV500）
+
+见 [`iv-ix-final.md`](iv-ix-final.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapToNgxFinal.request_direction` | 对同一组请求与同一条 HF 运行，内容、边界、来源、次序、持久条件、第二跳的边界安全同时成立，转发义务的分类适用 | `HapToNgx.Hops`，以及 HAProxy 读取合同、容量上界、nginx 初始化、缓冲区与 `Calls` 合同，客户端支持持久连接，服务器不是代理；完整列表见报告 |
+| `HapToNgxFinal.safe_not_forwarding` | 一条第二跳运行边界安全，取走的两个请求都不满足完整的 `FwdReq` | 函数模型的运行；代理配置取 `HapRulesWit.px0` |
