@@ -57,9 +57,21 @@ Definition r408b : response := mkResponse (1, 1) 408 [] [(s_Content_Length, dec 
 
 对安全专家的线索（本项目只到这里为止，不做 PoC、不做复现）：这条运行是响应队列错位的模型级形状，它需要两件事同时成立——**连接级的拒绝响应带有可被解析为响应的内容**，以及**一端会丢弃自己无法归属的字节而不是终止连接**。第二件事就是 `U_adrift`，它在实现里对应的是「跳过垃圾字节继续读下一个响应」这一类容错。
 
-## 4. 还差什么
+## 4. HS275 与 HS277 跟着一起判定
+
+`HSAttrib.exception_strict_iff` 与 `HSAttrib.request_strict_iff` 在任意 `JRun` 上把结论搬到另外两种形式上，于是同一条运行把它们一并判定：
+
+```coq
+Corollary head_known_not_exception : exists c d k s,
+  JRun c d jfresh (k, s) /\ HeadKnown k s /\ ~ ExceptionAttrib k s /\ ~ RequestAttrib k s /\ ~ StrictAttrib k s.
+```
+
+- **HS275（`JRun ∧ HeadKnown → ExceptionAttrib`）= NO。** 把连接自己那条记录列为具名例外救不回来：客户端记下响应的那个序号上**确实有**自己的请求（`nth_error (c_sent k) 0 = Some gq`），缺的是服务器在那个序号决定的响应。例外条款放宽的是「那个序号上的日志记录可以是 `Idled`」，而这条运行里失败的是 `SentAs`。
+- **HS277 的一半**：`HeadKnown` 在这条运行上成立，所以把它整条去掉得到的 `JRun → StrictAttrib` 也是 **NO**（同一条运行即见证）。`HeadKnown` 的必要性（HS276）是另一个问题，本文没有做。
+
+## 5. 还差什么
 
 - **HS274 的收紧版仍然 OPEN**：`JRun ∧ HeadKnown ∧ obeys (c_lv c) Should → StrictAttrib`。HS273c 的第一半已经堵死了宽松客户端用的那条路（遵守 `Should` 时 `K_extra` 取走的只能是空的），HS273a／HS273c 的 `client_step_x0` 已经把客户端侧的保持做到不带任何数量界；剩下的是 HS273b 的另一半（从 `Ahead` 走到 `Crossing0` 的那一步仍卡在 `HFMulti.Later` 的推广）与 HS273d。
 - 本文**没有**给任何已有定理加前提，也没有改 HF 的 `MInv`／`Ahead` 定义，没有动任何冻结文本。
 
-Rocq 改动：`theories/HSIdle.v` 从 19 条增至 27 条。HS 三十三个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 823 -->共有 823 条定理、引理与推论，无公理、无未完成证明。
+Rocq 改动：`theories/HSIdle.v` 从 19 条增至 28 条。HS 三十三个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 824 -->共有 824 条定理、引理与推论，无公理、无未完成证明。

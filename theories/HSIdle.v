@@ -536,3 +536,21 @@ Proof.
   intros St. destruct (steady_sim_attrib_live _ _ _ _ St (conn_framings _ _ _ _ J Hk) Lv) as (SA & _).
   exact (NSA SA).
 Qed.
+
+(** ** HS275, and HS274 without [HeadKnown]
+
+    [HSAttrib.exception_strict_iff] and [HSAttrib.request_strict_iff] carry
+    the verdict over to the other two forms on any [JRun], so the same run
+    settles them: the named exception for the connection's own record does
+    not help, because the index the client filed its response at does have
+    a request of its own -- what it does not have is the response the
+    server decided there.  [HeadKnown] can also simply be dropped: it holds
+    on that run, so the implication from [JRun] alone fails too. *)
+Corollary head_known_not_exception : exists c d k s,
+  JRun c d jfresh (k, s) /\ HeadKnown k s /\ ~ ExceptionAttrib k s /\ ~ RequestAttrib k s /\ ~ StrictAttrib k s.
+Proof.
+  destruct head_known_not_attrib as (c & d & k & s & J & Hk & _ & _ & _ & _ & _ & _ & _ & _ & NSt & _).
+  exists c, d, k, s. split; [exact J|]. split; [exact Hk|].
+  split; [intros H; exact (NSt (proj1 (exception_strict_iff _ _ _ _ J) H))|].
+  split; [intros H; exact (NSt (proj1 (proj1 (request_strict_iff _ _ _ _ J) H)))|exact NSt].
+Qed.
