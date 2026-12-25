@@ -431,6 +431,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 25. [`iv-vi-d3.md`](iv-vi-d3.md)：需要“后一个请求从哪些字节开始”时，先看 IV240 的覆盖表与 C 定理的前提。代码先读 `implementations/nginx/model/SpecHandoff.v`，再读 `implementations/nginx/proofs/ngx_http_create_request-proof/` 的 `Cells.v`、`KeepRun.v` 与 `Handoff.v`。
 26. [`iv-vi-d4.md`](iv-vi-d4.md)：需要“正文之后的字节怎样留到下一个请求”时，先看 IV241 的观察位置与 IV250 的覆盖表，再看 IV249 中 `Left` 换成了什么。代码先读 `implementations/nginx/model/SpecBodyEnd.v`，再读 `implementations/nginx/proofs/ngx_http_create_request-proof/` 的 `BodyEnd.v`，最后读 `implementations/lifecycle/NgxBody.v`。
 27. [`iv-vi-d5.md`](iv-vi-d5.md)：需要“各段 C 证明之间还差什么”时，先看 IV251 的对应表与 IV260 的前提清单。代码先读 `implementations/nginx/model/SpecJoin.v` 与 `implementations/lifecycle/NgxExit.v`，再读 `implementations/nginx/e2e/SemEntry.v`。
+28. [`iv-vi-d.md`](iv-vi-d.md)：nginx 双请求结论的总入口。先看量化方向与 IV269 的前提清单，再读 `implementations/lifecycle/NgxTwo.v` 与 `implementations/lifecycle/NgxTwoHS.v`；要转到 HF 连接语义时看 IV270。
 
 1. [`hs-v1.md`](hs-v1.md)：HS-I 报告。第 0 节是结论，第 4 节是合规执行的定义与四类条件的区分，第 9 节是剩余义务，第 10 节回答每轮的三个问题。定理从 `theories/HSDomain.v` 的 `WriterCompliant`、`ReaderCompliant`、`pi` 读起，再读 `theories/HSMain.v` 的 `HSNo`、`hs_h1_no` 与 `hs_h1_reduction`。
 2. [`hs-ii-a-v1.md`](hs-ii-a-v1.md)：HS-II-A 报告。第 1 节是 RFC 9112 发送方覆盖清单，第 3 节是 `RfcSends` 的四类条件，第 9 节是剩余义务。定理从 `theories/HSSend.v` 的 `RfcSends`、`selfdelim_of_req`、`hs_h1v2_no` 读起。

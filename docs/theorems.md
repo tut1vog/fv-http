@@ -3370,7 +3370,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxExit.exit_in_place`、`NgxExit.exit_ends` | 推出 `InPlace`：存在一条不再读取的完成运行，正文之后是下一个请求 | `kept_ok`、`kept_in`、`ExitAt` |
 | `NgxExit.request_next` | 任意起点的请求对应单请求运行，下一个请求以同样形式开始 | 同上，`Fresh`、`InitRep` |
 | `NgxExit.two_exit`、`ConnHS.ngx_two_exit` | 两个请求的条件性结论，不再以 `InPlace` 为前提；第一个请求从缓冲区开头开始 | `IR_model`、`BR_model`、`BR_in`、`TwoExit`；后者另需 `Calls`、`ser_ok`、`Short` |
-| `BodyWit.buf_run`、`ExitWit.joined` | 起点 27、正文 `abc`、下一个请求起点 77 的见证；下一个请求没有读完，不是两个完整请求的 C 执行 | 模型程序；模型的调用关系 |
+| `BodyWit.buf_run`、`ExitWit.joined` | 起点 26、正文 `abc`、下一个请求起点 74 的见证；下一个请求没有读完，不是两个完整请求的 C 执行 | 模型程序；模型的调用关系 |
+
+## 具体实现验证 IV-VI-D6（IV261–IV270）
+
+见 [`iv-vi-d.md`](iv-vi-d.md)。定理在 `implementations/lifecycle/` 的 `NgxTwo.v`、`NgxTwoHS.v` 与 `TwoWit.v`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxTwoHS.ngx_two_requests` | 对每个给定的双请求执行，两个请求按 `Corresponds` 与客户端写出的对应（只比较 nginx 保留的字段），结束位置一致，HS 的两次提交各自恰好覆盖一次写出 | `TwoExec`、`TwoRepr`；三条 C 合同（`IRm`、`BRm`、`BRi`）；`Calls`、`ser_ok`、`Short` |
+| `NgxTwoHS.ngx_two_requests_continuous` | 另外得到：两段输入在连接上首尾相接，第一段的剩余字节是第二段的初始输入，HS 连续 | 同上，另加 `NgxTwo.Continuous` |
+| `NgxTwo.kept_answer` | 从正文入口到请求被接受，保持连接的回答只产生一次并保持不变 | 给定的运行 |
+| `NgxTwo.request_here` | 从同一个正文入口存在一条不再读取的完成运行，其后就是下一请求的入口 | `kept_ok`、`kept_in`、`ExitAt`、`InitRep` |
+| `TwoWit.two_exec`、`TwoWit.two_accepted` | 带正文 `abc` 的 `POST` 与其后的 `GET` 都被接受，连续执行版本的前提同时成立 | 被调函数是函数模型；C 一侧另由 `BodyWit.kept_run` 给出，不是贯穿两个请求的 C 执行 |
 
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
