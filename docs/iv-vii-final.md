@@ -81,7 +81,7 @@
 | --- | --- | --- |
 | HAProxy 3.5.0，x86-64，`mode http`，明文 TCP，没有放宽违规的选项 | H15 | 全部 |
 | 前端连接，请求方向；没有响应的内容、转发与后端连接 | IV307 | 全部 |
-| 请求满足 `ser_ok`：HTTP/1.1，字段写成 `名称: 值`，正文只能是定长或没有 | `Plain` | 全部 |
+| 请求满足 `ser_ok`：HTTP/1.1，字段写成 `名称:值`（`ser_field`，冒号后没有空格；写成 `名称: 值` 的字节不在 `ser` 的像里），正文只能是定长或没有 | `Plain` | 全部 |
 | 没有 Transfer-Encoding，不是 CONNECT，没有 trailer | `Plain`；CONNECT 上标签机与参考读法不同（`HeadCon.connect_differs`） | 全部 |
 | 没有就地改写（`Connection`、`Upgrade` 的值） | `QuietOk` | 全部 |
 | 给定的执行中每个请求都已完成；请求数为正 | 定理前提 | 全部 |
@@ -329,7 +329,7 @@ nginx 从第二跳读取的第 j 个请求
 | `scripts/check-iv-life.sh` | 365 条定理没有公理 |
 | `scripts/check-iv-hf.sh` | 81 条定理没有公理 |
 | 分层、`pc-evidence`、`pc-cross-build` | 通过 |
-| `haproxy/main`、`haproxy/h1` 的完整构建（IV-F93） | PR 682 的输入已在 [运行 51774042638](https://github.com/tut1vog/fv-http/actions/runs/51774042638) 通过；PR 688 的输入见 [运行 51781640499](https://github.com/tut1vog/fv-http/actions/runs/51781640499)：`haproxy/main` 通过，`haproxy/h1` 在本文写成时仍在运行 |
+| `haproxy/main`、`haproxy/h1` 的完整构建（IV-F93） | PR 682 的输入已在 [运行 51774042638](https://github.com/tut1vog/fv-http/actions/runs/51774042638) 通过；PR 688 的输入见 [运行 51781640499](https://github.com/tut1vog/fv-http/actions/runs/51781640499)：`haproxy/main` 与 `haproxy/h1` 均通过，后者的假设检查覆盖 110 条引理，只含 CompCert 参数与经典公理（IV-F105） |
 
 本轮没有改动证明文件，前两行沿用 IV-VII-D 的结果。
 
