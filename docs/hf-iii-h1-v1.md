@@ -106,7 +106,8 @@ HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth
 | --- | --- | --- |
 | HS | `HSAnswer` | `RespDecided`、`RespExact` 改为在 `vgroups` 上；`conn_said` 为 `exists h u, s_out ++ s_left = u ++ pre_text (s_pre s) /\ Replies ... u h`；`resp_group_span` 增加前提 `i < s_done s` |
 | HS | `HSAttrib` | 新定义 `NoPre s := s_pre s = []`，是 `resp_read_entry`、`request_attrib_no_refusal`、`exception_attrib_head`、`exception_attrib_no_refusal`、`exception_strict_iff`、`request_strict_iff`、`request_iff_no_idle_read`、`request_attrib_no_idled`、`hs_attrib_weakest` 的前提；`hs_attrib_three` 为 `StrictAttrib /\ (NoPre -> ExceptionAttrib) /\ (NoPre -> NoRefusal -> RequestAttrib)` |
-| HS | `HSGot` | `SimInv`、`SimExact`、`steady_said_sim` 在 `vgroups` 上；`sim_server_step` 增加 `JRun`、`MInv` 前提（新增情形的证明写在其中，HS 的结论条数不变）；`request_sim`、`request_sim_no_idled`、`request_sim_jrun` 增加 `NoPre` |
+| HS | `HSGot` | `SimInv`、`SimExact`、`steady_said_sim` 在 `vgroups` 上；`sim_server_step` 增加 `JRun`、`MInv` 前提（新增情形的证明写在其中，HS 的结论条数不变）；`request_sim`、`request_sim_no_idled`、`request_sim_jrun` 及其 `_live`、`_open` 形式增加 `NoPre`；`steady_said_sim` 一族（含 `_live`、`_open`、`_head`）只把 `s_said` 换成 `vgroups`，不加前提；`SimExact` 的量化方式不变 |
+| HS | `HSFree`（#692） | `exception_attrib_idle_unanswered` 增加 `NoPre`；`client_step_free` 按 HF-R4 的 `MInv` 重写，仍不用界 `s_done s <= length (c_sent k)` |
 | HS | `HSRefuse`、`HSSpan`、`HSParse`、`HSRead` | `resp_group_span_head`、`resp_span_agree`、`resp_span_fixed`、`resp_span_kept_agree`、`hs_conn_span`、`resp_span_parsed`、`resp_five_stages`、`hs_span_read` 增加前提 `i < s_done s` |
 | HF（HS 使用） | `HFMulti` | `conn_exchange`、`group_interval`、`interval_kept`、`written_out`、`begun_out` 增加前提 `i < s_done s`；`last_out` 增加 `s_pre s = []`；`decided_unwritten` 增加 `vopen s = []`；`final_case`、`final_interval`、`owner_interval` 在 `vgroups` 上，结论以 `c_owner k < vdone s` 开头；`MInv`、`Ahead` 的定义不变 |
 | SD-II | `SOEvent` | `W_early` 标为 `EvQuiet`；`StepKind` 的 `SK_read` 第二支为 `s_mode s2 = Halted \/ exists q, s_mode s2 = Bodying q`；新引理 `entry_live`；内部不变量 `MInv` 的最后一项改为「空区间时读端处于 `Passing` 或 `Halted`」。`took_span`、`refused_span`、`idled_span`、`pass_span`、`minv_run` 的陈述不变 |
@@ -136,4 +137,4 @@ SD-II 的事件对应（O-O1-6）由 SD-II 完成：提前响应在 `SOEvent.lab
 | 适用范围 | 服务器行为只增加（第 2.2 节）；已有运行是不用新步骤的特例。连接层结论在提前响应出现时按 `vgroups` 陈述；依赖日志条目的结论需要 `i < s_done s` 或 `NoPre` |
 | 依赖影响 | 见第 5 节；HS 需要重新判断 `NoPre` 前提下的归属定理；SD-II 需要按新的 `StepKind` 与 `entry_from_reading` 更新文档 |
 | 见证变化 | 已有见证只做机械修改（`mkSconn` 第 12 个参数、`W_answer` 多一个前提、模式匹配多一支）；`HFMultiEx.idle_crosses`、`idle_shut` 的结论末尾加上 `s_pre s = []`。新增第 3 节各条 |
-| 回归结果 | 本地：`scripts/check-hf.sh`（2568 条）、`scripts/check-hs.sh`（754 条，冻结文本不变）、`scripts/check-iv-life.sh`（365 条）、`scripts/check-sd-ii-o.py`、`check-sd-ii-n.py`、`check-sd-ii-n2.py`、`check-sd-ii-n3.py`、`check-sd-ii-m.py`、`check-sd-ii.py` 通过；完整检查由 GitHub 运行 |
+| 回归结果 | 本地：`scripts/check-hf.sh`（2568 条）、`scripts/check-hs.sh`（合入 #692 后 796 条，冻结文本不变）、`scripts/check-iv-life.sh`（合入最新 main 后 465 条）、`scripts/check-sd-ii-o.py`、`check-sd-ii-n.py`、`check-sd-ii-n2.py`、`check-sd-ii-n3.py`、`check-sd-ii-m.py`、`check-sd-ii.py` 通过；完整检查由 GitHub 运行 |
