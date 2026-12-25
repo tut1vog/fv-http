@@ -148,8 +148,8 @@
   {
    "id": "O-O1-2",
    "task": "SD358",
-   "status": "OPEN",
-   "text": "PH-42 through InstSrc"
+   "status": "PARTIAL",
+   "text": "PH-42 through InstSrc: inversion breaks InstSrc (SOHist); bridge from jexec open"
   }
  ],
  "questions": {
@@ -170,7 +170,7 @@
   "SD355": "PARTIAL",
   "SD357-D": "PARTIAL",
   "SD357-E": "DONE",
-  "SD357-F": "OPEN",
+  "SD357-F": "PARTIAL",
   "SD356": "OPEN",
   "SD358": "OPEN",
   "SD360": "OPEN",
@@ -195,5 +195,16 @@
    "SOEvent.StepKind": "SK_early"
   },
   "nopre": "none"
+ },
+ "history": {
+  "unit": "PH-42",
+  "groups": "SOHist.GSpans",
+  "theorems": [
+   "SOHist.groups_disjoint",
+   "SOHist.misattributed_inst",
+   "SOHist.inversion_inst"
+  ],
+  "status": "PARTIAL",
+  "note": "the inversion breaks InstSrc; the bridge from jexec x_prod is O-O1-2"
  }
 }

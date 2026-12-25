@@ -562,6 +562,7 @@
 | `theories/SOCtl.v` | SD-II-O 第一轮四类正式对照：`ctl_pipeline`、`pipeline_attrib`、`ctl_drain`、`ctl_early`、`ctl_idle`，408 交叉的判断 `idle_judged` |
 | `theories/SOWrite.v` | SD-II-O 第二轮写方记录：`WSpans`、`client_wspans`、`wspans_unique`，已登记、已决定、已写出（`decided_written`），完整良构 `wfrec_run`，`JR1e` |
 | `theories/SORead.v` | SD-II-O 第二轮响应实例来源：带标签的整条连接运行 `STRun`、响应记录 `recs`，`inst_source`、`inst_entry`，`InstSrc`、`owner_swap`，归属候选 `InstAttrib`；移植到 `vgroups` 后的提前组来源 `inst_early` 与候选 `InstAttribV` |
+| `theories/SOHist.v` | SD-II-O 第二轮 PH-42 在新记录上：`GSpans`、`groups_disjoint`、`misattributed_inst`、`inversion_inst` |
 | `theories/SOEarly.v` | SD-II-O 第二轮 O-O1-6：提前响应的独立事件 `EvEarly` 在 HF 见证上的检查（`early_event`、`early_close_event`），`R1_drop` 仍为 `EvQuiet`（`drop_quiet`） |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
