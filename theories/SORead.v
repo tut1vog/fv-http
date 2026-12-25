@@ -118,26 +118,26 @@ Qed.
 (** Where the client starts a group: right after the texts of the
     groups before it, with nothing of this one read. *)
 Lemma owner_start c d k s : Steady c d (k, s) -> Framings k s -> reads k -> (forall j r, In (j, r) (c_got k) -> j < c_owner k) ->
-  exists v1, GTexts (firstn (c_owner k) (c_sent k)) (firstn (c_owner k) (s_said s)) v1 /\ c_all k = v1 ++ c_in k.
+  exists v1, GTexts (firstn (c_owner k) (c_sent k)) (firstn (c_owner k) (vgroups s)) v1 /\ c_all k = v1 ++ c_in k.
 Proof.
   intros Sy F Rk Lt. destruct (steady_xinv _ _ _ Sy F Rk) as (V0 & pre & E & G & Z & I). cbn [fst snd] in *.
   exists V0. split; [exact G|]. rewrite E. f_equal.
   assert (Ep : pre = []).
-  { destruct (steady_minv _ _ _ Sy F) as [_ M]. destruct (M Rk) as (cons & T & _ & _ & A). pose proof (ahead_le _ _ _ A) as Le. cbn [fst snd] in Le.
-    destruct (Nat.eq_dec (c_owner k) (s_done s)) as [Eq|Ne]; [exact (Z Eq)|].
-    pose proof (steady_run _ _ _ Sy) as R. destruct (conn_ends _ _ _ _ R) as (_ & Rs & _). pose proof (said_done _ _ Rs) as Ls.
-    pose proof (steady_done _ _ _ _ Sy) as Dn.
-    destruct (nth_error (s_said s) (c_owner k)) as [ws|] eqn:Nw; [|apply nth_error_None in Nw; exfalso; lia].
+  { destruct (nth_error (vgroups s) (c_owner k)) as [ws|] eqn:Nw; [|apply Z; first [exact Nw|reflexivity]].
+    pose proof (steady_run _ _ _ Sy) as R. destruct (conn_ends _ _ _ _ R) as (_ & Rs & _).
+    destruct (steady_minv _ _ _ Sy F) as (_ & Po & _). cbn [fst snd] in Po.
+    pose proof (vgroups_len _ _ _ Rs (steady_done _ _ _ _ Sy) Po) as Lv.
+    assert (Lo : c_owner k < length (vgroups s)) by (apply nth_error_Some; congruence).
     destruct (nth_error (c_sent k) (c_owner k)) as [q|] eqn:Nq; [|apply nth_error_None in Nq; exfalso; lia].
-    pose proof (I ws q ltac:(lia) eq_refl eq_refl) as It. rewrite (got_of_none _ _ Lt) in It. cbn in It. exact (itext_nil _ _ It). }
+    assert (It : IText (req_method q) (firstn (length (got_of (c_owner k) (c_got k))) ws) pre) by (apply I; first [exact Nw|exact Nq|reflexivity]). rewrite (got_of_none _ _ Lt) in It. cbn in It. exact (itext_nil _ _ It). }
   rewrite Ep. reflexivity.
 Qed.
 
 Definition RecOK (k : cconn) (s : sconn) (i a e : nat) : Prop :=
-  i <= c_owner k /\ S i <= length (c_sent k) /\ S i <= length (s_said s) /\
-  (exists v0, GTexts (firstn i (c_sent k)) (firstn i (s_said s)) v0 /\ Begins v0 (c_all k) /\ length v0 <= a) /\
+  i <= c_owner k /\ S i <= length (c_sent k) /\ i <= vdone s /\
+  (exists v0, GTexts (firstn i (c_sent k)) (firstn i (vgroups s)) v0 /\ Begins v0 (c_all k) /\ length v0 <= a) /\
   a < e /\ e <= cpos k /\
-  (i < c_owner k -> exists v1, GTexts (firstn (S i) (c_sent k)) (firstn (S i) (s_said s)) v1 /\ Begins v1 (c_all k) /\ e <= length v1).
+  (i < c_owner k -> exists v1, GTexts (firstn (S i) (c_sent k)) (firstn (S i) (vgroups s)) v1 /\ Begins v1 (c_all k) /\ e <= length v1).
 
 Lemma firstn_grows {A : Type} n (l l' : list A) : n <= length l -> Grows l l' -> firstn n l' = firstn n l.
 Proof. intros L (t & ->). exact (firstn_app_le _ _ _ L). Qed.
@@ -148,14 +148,12 @@ Proof. intros (b & ->) (t & ->). exists (b ++ t). rewrite app_assoc. reflexivity
 Lemma grows_len {A : Type} (l l' : list A) : Grows l l' -> length l <= length l'.
 Proof. intros (t & ->). rewrite length_app. lia. Qed.
 
-Lemma recok_keep k s k' s' i a e : RecOK k s i a e -> Grows (c_sent k) (c_sent k') -> Grows (s_said s) (s_said s') -> Grows (c_all k) (c_all k') ->
-  cpos k <= cpos k' -> c_owner k <= c_owner k' -> (i < c_owner k' -> i < c_owner k) -> RecOK k' s' i a e.
+Lemma firstn_stable {A : Type} n (l l' : list A) : (forall j, j < n -> nth_error l' j = nth_error l j) -> firstn n l' = firstn n l.
 Proof.
-  intros (Lo & Ls & Ld & (v0 & G0 & B0 & L0) & Ae & Ec & V1) Gs Gd Ga Cp Ow Ow'.
-  split; [lia|]. split; [pose proof (grows_len _ _ Gs); lia|]. split; [pose proof (grows_len _ _ Gd); lia|].
-  split; [exists v0; rewrite (firstn_grows i (c_sent k) (c_sent k') ltac:(lia) Gs), (firstn_grows i (s_said s) (s_said s') ltac:(lia) Gd); split; [exact G0|split; [exact (begins_grows _ _ _ B0 Ga)|exact L0]]|].
-  split; [exact Ae|]. split; [lia|]. intros L. destruct (V1 (Ow' L)) as (v1 & G1 & B1 & L1). exists v1.
-  rewrite (firstn_grows _ _ _ Ls Gs), (firstn_grows _ _ _ Ld Gd). split; [exact G1|split; [exact (begins_grows _ _ _ B1 Ga)|exact L1]].
+  revert l l'. induction n as [|n IH]; intros l l' H; [reflexivity|].
+  destruct l as [|x l], l' as [|x' l']; cbn; [reflexivity| |pose proof (H 0 ltac:(lia)) as E; discriminate E|].
+  - pose proof (H 0 ltac:(lia)) as E. discriminate E.
+  - pose proof (H 0 ltac:(lia)) as E. cbn in E. injection E as ->. f_equal. apply IH. intros j L. exact (H (S j) ltac:(lia)).
 Qed.
 
 (** A client step: what it records, how far the place of the first
@@ -182,17 +180,18 @@ Proof.
   - left. split; [reflexivity|left; reflexivity].
 Qed.
 
-Lemma recok_step k s k' s' i a e : RecOK k s i a e -> Grows (c_sent k) (c_sent k') -> Grows (s_said s) (s_said s') -> Grows (c_all k) (c_all k') ->
-  cpos k <= cpos k' -> c_owner k <= c_owner k' ->
-  (i < c_owner k' -> i < c_owner k \/ exists v1, GTexts (firstn (S i) (c_sent k')) (firstn (S i) (s_said s')) v1 /\ Begins v1 (c_all k') /\ cpos k <= length v1) ->
+Lemma recok_step k s k' s' i a e : RecOK k s i a e -> Grows (c_sent k) (c_sent k') ->
+  vdone s <= vdone s' -> (forall j, j < vdone s -> nth_error (vgroups s') j = nth_error (vgroups s) j) -> Grows (c_all k) (c_all k') ->
+  cpos k <= cpos k' -> c_owner k <= c_owner k' -> c_owner k <= vdone s ->
+  (i < c_owner k' -> i < c_owner k \/ exists v1, GTexts (firstn (S i) (c_sent k')) (firstn (S i) (vgroups s')) v1 /\ Begins v1 (c_all k') /\ cpos k <= length v1) ->
   RecOK k' s' i a e.
 Proof.
-  intros Ok Gs Gd Ga Cp Ow Ow'. pose proof Ok as (Lo & Ls & Ld & (v0 & G0 & B0 & L0) & Ae & Ec & V1).
-  split; [lia|]. split; [pose proof (grows_len _ _ Gs); lia|]. split; [pose proof (grows_len _ _ Gd); lia|].
-  split; [exists v0; rewrite (firstn_grows i (c_sent k) (c_sent k') ltac:(lia) Gs), (firstn_grows i (s_said s) (s_said s') ltac:(lia) Gd); split; [exact G0|split; [exact (begins_grows _ _ _ B0 Ga)|exact L0]]|].
+  intros Ok Gs Vd Vs Ga Cp Ow Ov Ow'. pose proof Ok as (Lo & Ls & Ld & (v0 & G0 & B0 & L0) & Ae & Ec & V1).
+  split; [lia|]. split; [pose proof (grows_len _ _ Gs); lia|]. split; [lia|].
+  split; [exists v0; rewrite (firstn_grows i (c_sent k) (c_sent k') ltac:(lia) Gs), (firstn_stable i (vgroups s) (vgroups s') (fun j L => Vs j ltac:(lia))); split; [exact G0|split; [exact (begins_grows _ _ _ B0 Ga)|exact L0]]|].
   split; [exact Ae|]. split; [lia|]. intros L. destruct (Ow' L) as [L'|(v1 & G1 & B1 & L1)].
   - destruct (V1 L') as (v1 & G1 & B1 & L1). exists v1.
-    rewrite (firstn_grows _ _ _ Ls Gs), (firstn_grows _ _ _ Ld Gd). split; [exact G1|split; [exact (begins_grows _ _ _ B1 Ga)|exact L1]].
+    rewrite (firstn_grows _ _ _ Ls Gs), (firstn_stable (S i) (vgroups s) (vgroups s') (fun j L => Vs j ltac:(lia))). split; [exact G1|split; [exact (begins_grows _ _ _ B1 Ga)|exact L1]].
   - exists v1. split; [exact G1|]. split; [exact B1|lia].
 Qed.
 
@@ -209,20 +208,21 @@ Proof.
   pose proof (framings_back _ _ _ _ H F) as F0.
   destruct (jstep_kept _ _ _ _ H) as (_ & Gd & Gs & Ow & _). destruct (jstep_streams _ _ _ _ H) as (Ga & _ & _).
   destruct b as [k s], b' as [k' s']. cbn [fst snd] in *.
-  pose proof (steady_run _ _ _ Sy) as R. destruct (conn_ends _ _ _ _ R) as (Rk0 & _). pose proof (krun_inv _ _ _ (cfresh_inv c) Rk0) as KI.
+  pose proof (steady_run _ _ _ Sy) as R. destruct (conn_ends _ _ _ _ R) as (Rk0 & Rs0 & _). pose proof (krun_inv _ _ _ (cfresh_inv c) Rk0) as KI.
+  destruct (steady_minv _ _ _ Sy F0) as (_ & _ & Ov & _). cbn [fst snd] in Ov.
   rewrite recs_snoc in I.
   inversion H as [k0 k1 s0 S1 B1 F1|k0 s0 s1 S1 B1 F1]; subst.
   - (* a client step *)
     pose proof (reads_back _ _ _ S1 Rk) as Rk'. pose proof (kstep_cpos _ _ _ KI S1) as Cp.
     pose proof (kstep_got _ _ _ KI S1) as Kg.
     assert (Ow1 : c_owner k' = c_owner k \/ c_owner k' = S (c_owner k)) by (destruct Kg as [(_ & O)|(_ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & O)]; exact O).
-    assert (St : c_owner k' = S (c_owner k) -> exists v1, GTexts (firstn (c_owner k') (c_sent k')) (firstn (c_owner k') (s_said s')) v1 /\ c_all k' = v1 ++ c_in k').
+    assert (St : c_owner k' = S (c_owner k) -> exists v1, GTexts (firstn (c_owner k') (c_sent k')) (firstn (c_owner k') (vgroups s')) v1 /\ c_all k' = v1 ++ c_in k').
     { intros E. apply (owner_start _ _ _ _ Sy' F Rk). intros j r Ij.
       destruct Kg as [(Eg & _)|(r0 & q & os & x' & ck & _ & _ & _ & _ & _ & _ & Eg & _)]; rewrite Eg in Ij.
       - destruct (ki_owns _ _ KI _ _ Ij) as [_ L]. lia.
       - apply in_app_or in Ij as [Ij|[Ij|[]]]; [destruct (ki_owns _ _ KI _ _ Ij) as [_ L]; lia|injection Ij as <- <-; lia]. }
     assert (Keep : forall i a e, RecOK k s' i a e -> i <= c_owner k -> RecOK k' s' i a e).
-    { intros i0 a0 e0 Ok L0. apply (recok_step _ _ _ _ _ _ _ Ok Gs (grows_refl _) Ga Cp Ow). intros L.
+    { intros i0 a0 e0 Ok L0. apply (recok_step _ _ _ _ _ _ _ Ok Gs (le_n _) (fun j _ => eq_refl) Ga Cp Ow Ov). intros L.
       destruct (Nat.eq_dec i0 (c_owner k)) as [->|Ne]; [|left; lia]. right.
       destruct Ow1 as [E|E]; [lia|]. destruct (St E) as (v1 & G1 & E1). exists v1. rewrite <- E. split; [exact G1|].
       split; [exists (c_in k'); exact E1|]. rewrite <- (cpos_app _ _ E1). exact Cp. }
@@ -240,14 +240,15 @@ Proof.
         destruct (GI0 (c_owner k) (or_introl Ng)) as (ws & Nw & _).
         destruct (ki_waits _ _ KI) as (done & Wd). pose proof (owner_at _ _ Wd) as Eo.
         split; [lia|]. split; [rewrite Es, Wd, Ew, length_app; cbn [length]; lia|].
-        split; [assert (Lt : c_owner k < length (s_said s')) by (apply nth_error_Some; congruence); lia|].
+        split; [exact Ov|].
         split; [exists V0; rewrite Es; split; [exact G0|split; [exists (pre ++ c_in k); rewrite Ea; exact E0|rewrite (cpos_app k (V0 ++ pre)) by (rewrite <- app_assoc; exact E0); rewrite length_app; lia]]|].
         split; [unfold cpos; rewrite Ea, Ei; rewrite Eu, length_app in Lk |- *; destruct u; [contradiction|cbn [length] in *; lia]|].
         split; [lia|]. intros L. destruct Ow1 as [E|E]; [lia|]. destruct (St E) as (v1 & G1 & E1). exists v1. rewrite <- E.
         split; [exact G1|]. split; [exists (c_in k'); exact E1|]. rewrite (cpos_app _ _ E1). lia.
   - (* a server step *)
     rewrite jlab_same in I by reflexivity. cbn -[recs] in I. rewrite app_nil_r in I. pose proof (IH F0 Rk _ _ _ I) as Ok.
-    exact (recok_step _ _ _ _ _ _ _ Ok (grows_refl _) Gd (grows_refl _) (le_n _) (le_n _) (fun L => or_introl L)).
+    destruct (sstep_vstable _ _ _ _ Rs0 S1) as [Vd Vs].
+    exact (recok_step _ _ _ _ _ _ _ Ok (grows_refl _) Vd Vs (grows_refl _) (le_n _) (le_n _) Ov (fun L => or_introl L)).
 Qed.
 
 Lemma gtexts_snoc_inv qs q rs ws v : GTexts (qs ++ [q]) (rs ++ [ws]) v ->
@@ -264,14 +265,16 @@ Proof. intros G G' (b & E) (b' & E'). rewrite E in E'. exact (gtexts_unique _ _ 
 (** ** SD353-C: the source of each recorded response *)
 Theorem inst_source c d l k s : STRun c d l (k, s) -> Framings k s -> reads k ->
   forall i a e, In (i, a, e) (recs l) -> i < c_owner k ->
-  exists v0 w q ws h, GTexts (firstn i (c_sent k)) (firstn i (s_said s)) v0 /\
-    nth_error (c_sent k) i = Some q /\ nth_error (s_said s) i = Some ws /\ Wrote (req_method q) (offers_upgrade q) ws w false h /\
+  exists v0 w q ws h, GTexts (firstn i (c_sent k)) (firstn i (vgroups s)) v0 /\
+    nth_error (c_sent k) i = Some q /\ nth_error (vgroups s) i = Some ws /\ Wrote (req_method q) (offers_upgrade q) ws w false h /\
     Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s) /\ length v0 <= a < e /\ e <= length v0 + length w.
 Proof.
   intros T F Rk i a e I L. destruct (recs_ok _ _ _ _ T F Rk _ _ _ I) as (_ & Ls & Ld & (v0 & G0 & B0 & L0) & Ae & _ & V1). cbn [fst snd] in *.
   destruct (V1 L) as (v1 & G1 & B1 & L1).
   destruct (nth_error (c_sent k) i) as [q|] eqn:Nq; [|apply nth_error_None in Nq; lia].
-  destruct (nth_error (s_said s) i) as [ws|] eqn:Nw; [|apply nth_error_None in Nw; lia].
+  assert (Lg : S i <= length (vgroups s)).
+  { pose proof (gtexts_length _ _ _ G1) as E. rewrite !length_firstn in E. lia. }
+  destruct (nth_error (vgroups s) i) as [ws|] eqn:Nw; [|apply nth_error_None in Nw; lia].
   rewrite (firstn_S_nth _ _ _ Nq), (firstn_S_nth _ _ _ Nw) in G1. destruct (gtexts_snoc_inv _ _ _ _ _ G1) as (v0' & w & h & Ev & G0' & W).
   assert (B0' : Begins v0' (c_all k)) by (destruct B1 as (b & Eb); exists (w ++ b); rewrite Eb, Ev, app_assoc; reflexivity).
   pose proof (begins_unique_gtexts _ _ _ _ _ G0 G0' B0 B0') as <-. subst v1.
@@ -302,15 +305,19 @@ Qed.
 Theorem swap_values (r : response) : forall i r', In (i, r') [(1, r); (0, r)] <-> In (i, r') [(0, r); (1, r)].
 Proof. intros i r'. cbn. tauto. Qed.
 
-(** The group is the one the server decided for its [i]-th log entry. *)
+(** The group is the one the server decided for its [i]-th log entry,
+    once the server has answered it ([i < s_done s]); before that, an
+    early group (HF-III-H, [s_pre]) has no log entry yet: O-O1-6. *)
 Corollary inst_entry c d l k s : STRun c d l (k, s) -> Framings k s -> reads k ->
-  forall i a e, In (i, a, e) (recs l) -> i < c_owner k ->
+  forall i a e, In (i, a, e) (recs l) -> i < c_owner k -> i < s_done s ->
   exists v0 w x ws h, GTexts (firstn i (c_sent k)) (firstn i (s_said s)) v0 /\ nth_error (s_log s) i = Some x /\ nth_error (s_said s) i = Some ws /\ Replied x ws w h /\
     Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s) /\ length v0 <= a < e /\ e <= length v0 + length w.
 Proof.
-  intros T F Rk i a e I L. destruct (inst_source _ _ _ _ _ T F Rk _ _ _ I L) as (v0 & w & q & ws & h & G0 & Nq & Nw & W & B1 & B2 & La & Le).
+  intros T F Rk i a e I L Ld. destruct (inst_source _ _ _ _ _ T F Rk _ _ _ I L) as (v0 & w & q & ws & h & G0 & Nq & Nw & W & B1 & B2 & La & Le).
   pose proof (strun_steady _ _ _ _ T) as Sy.
-  destruct (group_interval _ _ _ _ _ Sy F Rk L) as (v0' & w' & t & t' & q' & x & ws' & h0 & h' & Ca & So & G' & _ & Nq' & Nx & Nw' & W' & Rp).
+  destruct (conn_ends _ _ _ _ (steady_run _ _ _ Sy)) as (_ & Rs & _). pose proof (said_done _ _ Rs) as Ls.
+  rewrite (firstn_vgroups s i Ls ltac:(lia)) in G0. rewrite (vgroups_below _ _ Ls Ld) in Nw.
+  destruct (group_interval _ _ _ _ _ Sy F Rk L Ld) as (v0' & w' & t & t' & q' & x & ws' & h0 & h' & Ca & So & G' & _ & Nq' & Nx & Nw' & W' & Rp).
   rewrite Nq in Nq'. injection Nq' as <-. rewrite Nw in Nw'. injection Nw' as <-.
   assert (Ev : v0 = v0') by (apply (begins_unique_gtexts _ _ _ _ (c_all k) G0 G'); [destruct B1 as (b & Eb); exists (w ++ b); rewrite Eb, app_assoc; reflexivity|exists (w' ++ t ++ c_in k); exact Ca]).
   subst v0'. assert (Ew : w = w').
@@ -329,22 +336,22 @@ Qed.
     Idled entry) is read off the entry ([src_kind]), not off the status
     code; and the instance, not only its value. *)
 Definition InstAttrib (k : cconn) (s : sconn) (l : list jev) : Prop :=
-  forall i a e, In (i, a, e) (recs l) -> i < c_owner k ->
+  forall i a e, In (i, a, e) (recs l) -> i < c_owner k -> i < s_done s ->
   exists x ws w h v0, GTexts (firstn i (c_sent k)) (firstn i (s_said s)) v0 /\
     nth_error (s_log s) i = Some x /\ nth_error (s_said s) i = Some ws /\ Replied x ws w h /\
     Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s) /\ length v0 <= a < e /\ e <= length v0 + length w.
 
 Theorem inst_attrib c d l k s : STRun c d l (k, s) -> Framings k s -> reads k -> InstAttrib k s l.
 Proof.
-  intros T F Rk i a e I L. destruct (inst_entry _ _ _ _ _ T F Rk _ _ _ I L) as (v0 & w & x & ws & h & G0 & Nx & Nw & Rp & B1 & B2 & La & Le).
+  intros T F Rk i a e I L Ld. destruct (inst_entry _ _ _ _ _ T F Rk _ _ _ I L Ld) as (v0 & w & x & ws & h & G0 & Nx & Nw & Rp & B1 & B2 & La & Le).
   exists x, ws, w, h, v0. split; [exact G0|]. split; [exact Nx|]. split; [exact Nw|]. split; [exact Rp|]. split; [exact B1|]. split; [exact B2|]. split; [exact La|exact Le].
 Qed.
 
 (** SD357-E: the source's kind is that of the entry. *)
-Theorem src_kind k s l i a e : InstAttrib k s l -> In (i, a, e) (recs l) -> i < c_owner k ->
+Theorem src_kind k s l i a e : InstAttrib k s l -> In (i, a, e) (recs l) -> i < c_owner k -> i < s_done s ->
   exists x, nth_error (s_log s) i = Some x /\ (asked x = false <-> exists m, x = Idled m).
 Proof.
-  intros IA I L. destruct (IA _ _ _ I L) as (x & _ & _ & _ & _ & _ & Nx & _). exists x. split; [exact Nx|].
+  intros IA I L Ld. destruct (IA _ _ _ I L Ld) as (x & _ & _ & _ & _ & _ & Nx & _). exists x. split; [exact Nx|].
   destruct x as [q|st m|m]; cbn; split; try discriminate; try (intros (m' & E); discriminate E); eauto.
 Qed.
 
