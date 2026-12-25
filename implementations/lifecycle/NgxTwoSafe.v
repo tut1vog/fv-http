@@ -24,7 +24,9 @@
       begun;
     - [ngx_two_safe_direct]: the same, for the given division of the octets
       into the two requests' texts, from [NgxTwoHS.TwoJoined] alone,
-      without [ReqPersists] and without a run of HF.
+      without [ReqPersists] and without a run of HF;
+    - [text_readers_at], [text_safe_direct] (IV391): that for any two texts
+      that the strict grammar reads as two requests.
 
     Request direction, one connection, two accepted requests, SD 1.0.
     No axiom. *)
@@ -106,6 +108,65 @@ Definition ngx_obs (us : list bytes) (e : exec) : nat -> hop nat := fun _ => Hop
 Theorem writers_same k us : TextsOf us (c_sent k) -> xs us = c_out k ++ c_left k -> conn_w (c_out k ++ c_left k) (length (c_sent k)) = writers 0 0 us.
 Proof. exact (ConnSafe.writers_same k us). Qed.
 
+(** ** Any two texts (IV391)
+
+    [u1], [u2]: octets that the strict grammar reads as [q1], [q2], alone and
+    whatever follows; nothing is asked of how they were written.  nginx
+    accepts them at their own places, so the hop with these two writers is
+    not smuggling. *)
+Section Texts.
+  Variable IR : SI.req_init -> Prop.
+  Hypothesis IRm : forall i, IR i -> i = SI.new_request.
+  Variable BR : SE.kept -> Prop.
+  Hypothesis BRm : forall x, BR x -> SE.kept_ok x.
+  Hypothesis BRi : forall x, BR x -> SE.kept_in x.
+  Variable on : S.guard -> bool.
+  Variable V : list Z -> bool -> Prop.
+  Variable Call : S.CallR.
+  Variable Disp : S.DispR.
+  Variable PCall : P.prh_in -> P.prh_out -> Prop.
+  Variable KR : IVNgxCaller.K.ka_in -> Z -> Prop.
+  Hypothesis CS : Calls on V Call Disp PCall ST.TargetP KR.
+  Variables (u1 u2 : bytes) (q1 q2 : request) (cl1 cl2 : bool).
+  Variable later : list bytes.
+  Hypothesis O1 : ReqOctets strict u1 q1 cl1.
+  Hypothesis O2 : ReqOctets strict u2 q2 cl2.
+  Hypothesis Sh : NgxHF.Short (xs (u1 :: u2 :: later)).
+  Variable e : exec.
+  Variable x : SE.kept.
+  Hypothesis T : TwoExec Q.conf_default V Call Disp PCall KR (enc (xs (u1 :: u2 :: later))) e.
+  Hypothesis R : TwoRepr IR BR x e.
+  Hypothesis G : Continuous e.
+  Local Abbreviation n1 := (length u1).
+  Local Abbreviation n2 := (length u2).
+
+  Lemma text_joined : TextJoined false u1 u2 q1 q2 later e.
+  Proof. exact (ngx_two_texts_continuous IR IRm BR BRm BRi _ _ _ _ _ _ CS false u1 u2 q1 q2 cl1 cl2 later O1 O2 Sh e x T R G). Qed.
+  Lemma text_ends : exists W1 p1 o1 W2 p2 o2, c_ph (e_s1 e) = PEnd (EAcc W1 p1 o1) /\ c_ph (e_s2 e) = PEnd (EAcc W2 p2 o2) /\
+    Z.to_nat p1 = length (e_k0 e) + n1 /\ Z.to_nat p2 = length (e_k e) + n2 /\ Z.to_nat p1 <= length W1 /\ Z.to_nat p2 <= length W2 /\ second_at e = n1.
+  Proof.
+    pose proof text_joined as [Cf Rs _ _]. destruct T as [Hd _ Bo (W1 & p1 & o1 & E1) _ Nx (W2 & p2 & o2 & E2) _ _]. destruct R as [(i & Ii & Ri) B _ _ _ Rn].
+    assert (F1 : Q.Fresh (e_q1 e)) by (apply init_fresh; rewrite <- (IRm _ Ii); exact Ri).
+    assert (F2 : Q.Fresh (e_q2 e)) by (apply init_fresh; rewrite <- (proj2 (proj2 (BRm x B))); exact Rn).
+    pose proof (end_inside _ _ _ _ _ _ _ _ _ _ _ _ _ F1 (cstar_trans _ _ _ _ _ _ _ _ _ Hd Bo) E1) as L1. pose proof (end_inside _ _ _ _ _ _ _ _ _ _ _ _ _ F2 Nx E2) as L2.
+    pose proof (xc_end1 _ _ _ _ _ _ _ Cf _ _ _ E1) as P1. pose proof (xc_end2 _ _ _ _ _ _ _ Cf _ _ _ E2) as P2. pose proof (Rs _ _ _ E1) as Er.
+    exists W1, p1, o1, W2, p2, o2. do 6 (split; [assumption|]). unfold second_at. rewrite E1, Er, length_skipn. cbn [got]. lia.
+  Qed.
+
+  Theorem text_readers_at : readers e = [RM 0 (iv 0 n1); RM n1 (iv n1 (n1 + n2))].
+  Proof.
+    destruct text_ends as (W1 & p1 & o1 & W2 & p2 & o2 & E1 & E2 & P1 & P2 & _ & _ & A). unfold readers, reader. rewrite E1, E2, A, P1, P2.
+    replace (length (e_k0 e) + n1 - length (e_k0 e)) with n1 by lia. replace (length (e_k e) + n2 - length (e_k e)) with n2 by lia. reflexivity.
+  Qed.
+  Theorem text_safe_direct us : ~ ChainSmuggling (ngx_obs (u1 :: u2 :: us) e) 0.
+  Proof.
+    apply (boundary_no_smuggling _ (ngx_obs (u1 :: u2 :: us) e) 0). intros n _. unfold ngx_obs. rewrite text_readers_at. cbn [writers hw hr Nat.add].
+    assert (N1 : 0 < n1) by (destruct O1 as [N _]; destruct u1; [contradiction|cbn; lia]). split.
+    - intros m [<-|[<-|[]]]; eexists; [split; [left; reflexivity|]|split; [right; left; reflexivity|]]; (split; [reflexivity|intros u H; exact H]).
+    - intros [|[|j]] [|[|i]] a b A B E; cbn in A, B; try reflexivity; try (destruct j; discriminate A); try (destruct i; discriminate B); injection A as <-; injection B as <-; cbn in E; lia.
+  Qed.
+End Texts.
+
 (** ** The readers (IV287) *)
 Section Main.
   Variable IR : SI.req_init -> Prop.
@@ -139,20 +200,10 @@ Section Main.
   (** Where the two runs ended, and that they had received as much. *)
   Lemma ends : exists W1 p1 o1 W2 p2 o2, c_ph (e_s1 e) = PEnd (EAcc W1 p1 o1) /\ c_ph (e_s2 e) = PEnd (EAcc W2 p2 o2) /\
     Z.to_nat p1 = length (e_k0 e) + n1 /\ Z.to_nat p2 = length (e_k e) + n2 /\ Z.to_nat p1 <= length W1 /\ Z.to_nat p2 <= length W2 /\ second_at e = n1.
-  Proof.
-    pose proof joined_ as [Cf Rs _ _]. destruct T as [Hd _ Bo (W1 & p1 & o1 & E1) _ Nx (W2 & p2 & o2 & E2) _ _]. destruct R as [(i & Ii & Ri) B _ _ _ Rn].
-    assert (F1 : Q.Fresh (e_q1 e)) by (apply init_fresh; rewrite <- (IRm _ Ii); exact Ri).
-    assert (F2 : Q.Fresh (e_q2 e)) by (apply init_fresh; rewrite <- (proj2 (proj2 (BRm x B))); exact Rn).
-    pose proof (end_inside _ _ _ _ _ _ _ _ _ _ _ _ _ F1 (cstar_trans _ _ _ _ _ _ _ _ _ Hd Bo) E1) as L1. pose proof (end_inside _ _ _ _ _ _ _ _ _ _ _ _ _ F2 Nx E2) as L2.
-    pose proof (tc_end1 _ _ _ _ _ Cf _ _ _ E1) as P1. pose proof (tc_end2 _ _ _ _ _ Cf _ _ _ E2) as P2. pose proof (Rs _ _ _ E1) as Er.
-    exists W1, p1, o1, W2, p2, o2. do 6 (split; [assumption|]). unfold second_at. rewrite E1, Er, length_skipn. cbn [got]. lia.
-  Qed.
+  Proof. exact (text_ends IR IRm BR BRm BRi on V Call Disp PCall KR CS (ser q1) (ser q2) q1 q2 _ _ later (ser_octets q1 O1) (ser_octets q2 O2) Sh e x T R G). Qed.
 
   Theorem readers_at : readers e = [RM 0 (iv 0 n1); RM n1 (iv n1 (n1 + n2))].
-  Proof.
-    destruct ends as (W1 & p1 & o1 & W2 & p2 & o2 & E1 & E2 & P1 & P2 & _ & _ & A). unfold readers, reader. rewrite E1, E2, A, P1, P2.
-    replace (length (e_k0 e) + n1 - length (e_k0 e)) with n1 by lia. replace (length (e_k e) + n2 - length (e_k e)) with n2 by lia. reflexivity.
-  Qed.
+  Proof. exact (text_readers_at IR IRm BR BRm BRi on V Call Disp PCall KR CS (ser q1) (ser q2) q1 q2 _ _ later (ser_octets q1 O1) (ser_octets q2 O2) Sh e x T R G). Qed.
   Theorem readers_same z : conn_r (ser q1 ++ ser q2 ++ z) (took_ix [Took q1; Took q2]) = readers e.
   Proof.
     rewrite readers_at. change (took_ix [Took q1; Took q2]) with [0; 1]. unfold conn_r. cbn [map].
@@ -232,10 +283,5 @@ Section Main.
       nothing is asked of [us], nor of a client.  It is not a statement about
       another writer's division of the same octets. *)
   Theorem ngx_two_safe_direct us : ~ ChainSmuggling (ngx_obs (ser q1 :: ser q2 :: us) e) 0.
-  Proof.
-    apply (boundary_no_smuggling _ (ngx_obs (ser q1 :: ser q2 :: us) e) 0). intros n _. unfold ngx_obs. rewrite readers_at. cbn [writers hw hr Nat.add].
-    assert (N1 : 0 < n1) by (destruct (ser_octets q1 O1) as [N _]; destruct (ser q1); [contradiction|cbn; lia]). split.
-    - intros m [<-|[<-|[]]]; eexists; [split; [left; reflexivity|]|split; [right; left; reflexivity|]]; (split; [reflexivity|intros u H; exact H]).
-    - intros [|[|j]] [|[|i]] a b A B E; cbn in A, B; try reflexivity; try (destruct j; discriminate A); try (destruct i; discriminate B); injection A as <-; injection B as <-; cbn in E; lia.
-  Qed.
+  Proof. exact (text_safe_direct IR IRm BR BRm BRi on V Call Disp PCall KR CS (ser q1) (ser q2) q1 q2 _ _ later (ser_octets q1 O1) (ser_octets q2 O2) Sh e x T R G us). Qed.
 End Main.
