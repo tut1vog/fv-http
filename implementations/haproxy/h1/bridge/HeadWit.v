@@ -111,11 +111,11 @@ Proof. intros H. unfold n_len. rewrite Int64.unsigned_repr by (change Int64.max_
 Theorem ref_read : CcRead cc_ref.
 Proof.
   constructor; cbn [te_c cl_c conn_c upg_c auth_c cc_ref].
-  - (* Transfer-Encoding *) intros v f l s _ F. unfold te_ref. rewrite un_o2bs. destruct (bytes_eqb v _) eqn:E; cbn [andb fst]; [|intros O; discriminate O].
-    apply bytes_eqb_eq in E. subst v. rewrite (fx_tec _ _ _ F). destruct (ix_tec s) eqn:T; cbn [negb fst snd]; [intros O; discriminate O|]. intros _. split; [reflexivity|].
+  - (* Transfer-Encoding *) intros cb v f l s _ F. unfold te_ref. rewrite un_o2bs. destruct (bytes_eqb v _) eqn:E; cbn [andb fst]; [|intros O; discriminate O].
+    apply bytes_eqb_eq in E. subst v. rewrite (fx_tec _ _ _ _ F). destruct (ix_tec s) eqn:T; cbn [negb fst snd]; [intros O; discriminate O|]. intros _. split; [reflexivity|].
     exists (set_te s true true true (ix_teo s)). split; [destruct s; cbn in T; subst; reflexivity|].
     replace (Int.repr 66050) with (Int.or (Int.repr 65538) (Int.repr 512)) by reflexivity.
-    destruct F as [[A A'] B C D E0 G H I J K L]. constructor; cbn [set_te ix_te ix_tec ix_chnk ix_teo ix_clen ix_upg ix_upghdr ix_ws ix_resp]; auto; rewrite <- Int.or_assoc.
+    destruct F as [[A A'] B C D E0 G H I J K L Oc Ok]. constructor; cbn [set_te ix_te ix_tec ix_chnk ix_teo ix_clen ix_upg ix_upghdr ix_ws ix_resp]; auto; rewrite <- Int.or_assoc.
     + split; [|exact A']. rewrite !iand_or_ne by reflexivity. exact A.
     + rewrite !iand_or_ne by reflexivity. exact B.
     + exact (iand_or_eq _ 9 ltac:(lia)).
@@ -126,20 +126,24 @@ Proof.
     + rewrite !iand_or_ne by reflexivity. exact J.
     + rewrite !iand_or_ne by reflexivity. exact K.
     + rewrite !iand_or_ne by reflexivity. exact L.
-  - (* Content-Length *) intros v f l bl s fo fx _ F. rewrite (fx_cl _ _ _ F). unfold cl_ref. rewrite un_o2bs, o2bs_len. destruct (ix_clen s) as [n0|].
+    + rewrite !iand_or_ne by reflexivity. exact Oc.
+    + rewrite !iand_or_ne by reflexivity. exact Ok.
+  - (* Content-Length *) intros cb v f l bl s fo fx _ F. rewrite (fx_cl _ _ _ _ F). unfold cl_ref. rewrite un_o2bs, o2bs_len. destruct (ix_clen s) as [n0|].
     + destruct (cl_parse None v) as [[[n w] b]|]; intros O; discriminate O.
     + destruct (cl_parse None v) as [[[n w] b]|] eqn:E; [|intros O; discriminate O]. change (0 =? 0) with true. cbn [andb].
       destruct (bytes_eqb w v) eqn:Ew; cbn [andb]; [|intros O; discriminate O]. destruct (n <? _)%N eqn:En; [|intros O; discriminate O]. intros _.
       apply bytes_eqb_eq in Ew. subst w. apply N.ltb_lt in En. rewrite (n_len_repr n En), Nat2Z.id. cbn [Z.to_nat skipn]. rewrite firstn_all.
       assert (b = true) as -> by (revert E; unfold cl_parse; destruct (cl_loop _ _ _) as [[? ?]|]; [|discriminate]; intros H; injection H as _ _ <-; reflexivity). reflexivity.
-  - (* Connection *) intros v f l s Sh F. unfold conn_ref. cbv zeta. rewrite un_o2bs. unfold conn_parse. cbn [fst snd]. fold (conn_out v). split; [|split].
-    + destruct F as [[A A'] B C D E0 G H I J K L]. constructor; cbn [set_conn ix_te ix_tec ix_chnk ix_teo ix_clen ix_upg ix_upghdr ix_ws ix_resp]; auto; rewrite ?bif_ne by reflexivity; auto.
-      change 128 with (2 ^ 7). rewrite (bif_eq _ 7) by lia. change (2 ^ 7) with 128. rewrite J. reflexivity.
+  - (* Connection *) intros cb v f l s Sh F. unfold conn_ref. cbv zeta. rewrite un_o2bs. unfold conn_parse. cbn [fst snd]. fold (conn_out v). split; [|split].
+    + destruct F as [[A A'] B C D E0 G H I J K L Oc Ok]. constructor; cbn [set_conn ix_te ix_tec ix_chnk ix_teo ix_clen ix_upg ix_upghdr ix_ws ix_resp ix_clo ix_kal]; auto; rewrite ?bif_ne by reflexivity; auto.
+      * change 128 with (2 ^ 7). rewrite (bif_eq _ 7) by lia. change (2 ^ 7) with 128. rewrite J. reflexivity.
+      * change 32 with (2 ^ 5). rewrite (bif_eq _ 5) by lia. change (2 ^ 5) with 32. rewrite !bif_ne by reflexivity. rewrite Oc, orb_assoc. reflexivity.
+      * change 64 with (2 ^ 6). rewrite (bif_eq _ 6) by lia. change (2 ^ 6) with 64. rewrite bif_ne by reflexivity. rewrite Ok, orb_assoc. reflexivity.
     + rewrite Nat2Z.id. apply pad_out, conn_out_len.
     + pose proof (conn_out_len v) as L. unfold short in Sh. change Int.max_signed with 2147483647 in Sh. destruct (conn_out v) as [|c w] eqn:E; [reflexivity|]. cbn [is_nil].
       apply Int64.eq_false. intros Q. apply (f_equal Int64.unsigned) in Q. rewrite Int64.unsigned_repr in Q by (change Int64.max_unsigned with 18446744073709551615; lia). cbn [length] in Q. change (Int64.unsigned Int64.zero) with 0 in Q. lia.
-  - (* Upgrade *) intros v f l s fo fx Sh F. unfold upg_ref. cbv zeta. rewrite un_o2bs. unfold upg_parse. cbv zeta. cbn [fst snd]. fold (upg_out v). split; [|split].
-    + destruct F as [[A A'] B C D E0 G H I J K L]. constructor; cbn [set_upghdr ix_te ix_tec ix_chnk ix_teo ix_clen ix_upg ix_upghdr ix_ws ix_resp]; auto; rewrite ?bif_ne by reflexivity; auto.
+  - (* Upgrade *) intros cb v f l s fo fx Sh F. unfold upg_ref. cbv zeta. rewrite un_o2bs. unfold upg_parse. cbv zeta. cbn [fst snd]. fold (upg_out v). split; [|split].
+    + destruct F as [[A A'] B C D E0 G H I J K L Oc Ok]. constructor; cbn [set_upghdr ix_te ix_tec ix_chnk ix_teo ix_clen ix_upg ix_upghdr ix_ws ix_resp]; auto; rewrite ?bif_ne by reflexivity; auto.
       * change 262144 with (2 ^ 18). rewrite (bif_eq _ 18) by lia. change (2 ^ 18) with 262144. rewrite bif_ne by reflexivity. rewrite K. reflexivity.
       * change 32768 with (2 ^ 15). rewrite (bif_eq _ 15) by lia. change (2 ^ 15) with 32768. rewrite L. reflexivity.
     + rewrite Nat2Z.id. apply pad_out, upg_out_len.
@@ -152,15 +156,12 @@ Qed.
 (** ** The checks after the parser *)
 Definition nbit (f : N) (b : N) : bool := N.testbit f b.
 Lemma nbit_iand f b : (b < 32)%N -> nbit (n_fl f) b = iand f (2 ^ Z.of_N b).
-Proof.
-  intros H. rewrite iand_bit by lia. unfold nbit, n_fl, Int.testbit. rewrite <- (N2Z.id b) at 1. pose proof (Int.unsigned_range f). symmetry.
-  rewrite <- (Z2N.id (Int.unsigned f)) at 1 by lia. rewrite Z.testbit_of_N' by lia. reflexivity.
-Qed.
+Proof. exact (nfl_bit f b). Qed.
 Definition v11 : bytes := s2b "HTTP/1.1".
 Definition P_ref : mpost := MPost (fun l _ f _ => if bytes_eqb (hl_v l) v11 && negb (nbit f 17) && negb (nbit f 7) then VGo else VErr 0 0) (fun ts => inl ts).
 Theorem ref_post : PostRead P_ref.
 Proof.
-  constructor; intros m u v fs f l s F _; cbn [p_head P_ref hl_v]; rewrite !nbit_iand by lia; change (2 ^ Z.of_N 17) with 131072; change (2 ^ Z.of_N 7) with 128; rewrite (fx_teo _ _ _ F), (fx_upg _ _ _ F);
+  constructor; intros cb m u v fs f l s F _; cbn [p_head P_ref hl_v]; rewrite !nbit_iand by lia; change (2 ^ Z.of_N 17) with 131072; change (2 ^ Z.of_N 7) with 128; rewrite (fx_teo _ _ _ _ F), (fx_upg _ _ _ _ F);
     destruct (bytes_eqb v v11) eqn:E; cbn [andb]; try (intros [|]; fail); try (intros H; try intros H1; contradiction).
   - intros _. apply bytes_eqb_eq in E. subst v. reflexivity.
   - intros _. apply bytes_eqb_eq in E. subst v. destruct (ix_teo s) eqn:E1; cbn [andb negb]; [intros []|]. destruct (ix_upg s) eqn:E2; cbn [negb]; [intros []|]. intros _. split; [reflexivity|].
@@ -169,6 +170,8 @@ Qed.
 
 Theorem ref_reads : HeadReads (mach_stages g_ref P_ref).
 Proof. exact (mach_reads g_ref P_ref ref_cfg ref_read ref_post). Qed.
+Theorem ref_flags : HeadFlags (mach_stages g_ref P_ref).
+Proof. apply (mach_flags g_ref P_ref ref_cfg ref_read ref_post); reflexivity. Qed.
 
 (** ** A finished call *)
 Definition crlf : bytes := [CR; LF].

@@ -73,8 +73,8 @@ End V11.
 (** ** The premise on the checks after the parser *)
 Definition passes (v : verdict) : Prop := match v with VErr _ _ => False | _ => True end.
 Record PostRead (P : mpost) : Prop := {
-  pr_vsn : forall m u v fs f l s, FX f l s -> iand f 16 = v11b v -> passes (p_head P (HLine m u v) fs (n_fl f) (n_len l)) -> vsn_ok v = true;
-  pr_ok : forall m u v fs f l s, FX f l s -> iand f 16 = v11b v -> m <> m_connect -> passes (p_head P (HLine m u v) fs (n_fl f) (n_len l)) ->
+  pr_vsn : forall cb m u v fs f l s, FX cb f l s -> iand f 16 = v11b v -> passes (p_head P (HLine m u v) fs (n_fl f) (n_len l)) -> vsn_ok v = true;
+  pr_ok : forall cb m u v fs f l s, FX cb f l s -> iand f 16 = v11b v -> m <> m_connect -> passes (p_head P (HLine m u v) fs (n_fl f) (n_len l)) ->
     p_head P (HLine m u v) fs (n_fl f) (n_len l) = VGo /\ mux_ok (find_meth m) v s fs = true
 }.
 
@@ -82,11 +82,11 @@ Lemma iand_or16 f : iand (Int.or f (Int.repr 16)) 16 = true.
 Proof.
   change 16 with (2 ^ 4). rewrite iand_bit, Int.bits_or, Int.testbit_repr by (change Int.zwordsize with 32; lia). change (Z.testbit (2 ^ 4) 4) with true. apply orb_true_r.
 Qed.
-Lemma fl_ok_fx f l : fl_ok f -> FX f l ix0 /\ iand f 16 = false.
+Lemma fl_ok_fx f l : fl_ok f -> FX (iand f 32, iand f 64) f l ix0 /\ iand f 16 = false.
 Proof.
   intros H. split; [|exact (fl_iand0 _ 16 H eq_refl)].
-  constructor; cbn [ix0 ix_te ix_tec ix_chnk ix_teo ix_clen ix_upg ix_upghdr ix_ws ix_resp];
-    [split; [exact (fl_iand f 4 H eq_refl)|reflexivity]|exact (fl_iand f 4096 H eq_refl)| | | | | |discriminate| | |]; apply (fl_iand0 f _ H); reflexivity.
+  constructor; cbn [ix0 ix_te ix_tec ix_chnk ix_teo ix_clen ix_upg ix_upghdr ix_ws ix_resp ix_clo ix_kal fst snd];
+    [split; [exact (fl_iand f 4 H eq_refl)|reflexivity]|exact (fl_iand f 4096 H eq_refl)| | | | | |discriminate| | | |symmetry; apply orb_false_r|symmetry; apply orb_false_r]; apply (fl_iand0 f _ H); reflexivity.
 Qed.
 
 Lemma hf_iand f k : (0 < k)%N -> (k < 4)%N -> hflag k (n_fl f) = iand f (Z.of_N k).
@@ -99,6 +99,17 @@ Proof.
   unfold Int.eq. rewrite Int.unsigned_repr by (change Int.max_unsigned with 4294967295; lia). change (Int.unsigned Int.zero) with 0.
   destruct (N.eqb_spec n 0) as [-> |N]; [reflexivity|]. rewrite zeq_false; [reflexivity|lia].
 Qed.
+
+Lemma nfl_bit f b : (b < 32)%N -> N.testbit (n_fl f) b = iand f (2 ^ Z.of_N b).
+Proof.
+  intros H. rewrite iand_bit by lia. unfold n_fl, Int.testbit. rewrite <- (N2Z.id b) at 1. pose proof (Int.unsigned_range f). symmetry.
+  rewrite <- (Z2N.id (Int.unsigned f)) at 1 by lia. rewrite Z.testbit_of_N' by lia. reflexivity.
+Qed.
+Lemma v11b_ver v : vsn_ok v = true -> v11b v = ver11 v.
+Proof. unfold vsn_ok. intros H. apply orb_true_iff in H as [H|H]; apply bytes_eqb_eq in H; subst v; vm_compute; reflexivity. Qed.
+(** The checks after the parser do not look at "close". *)
+Lemma mux_closes m v b s fs : mux_ok m v (closes b s) fs = mux_ok m v s fs.
+Proof. reflexivity. Qed.
 
 Lemma nbm (x : bytes) : nb (map o2b x) = Z.of_nat (length x).
 Proof. exact (nb_x x). Qed.
@@ -114,10 +125,11 @@ Hypothesis PR : PostRead P.
 Lemma whole_reads (c : bytes) n1 n2 zst p f cl bl k tbl sl0 st fl len l hs : Z.of_nat (length c) <= Int.max_signed -> 0 < nb (o2bs c) ->
   HW g (o2bs c) n1 n2 = FDone zst p f cl bl k tbl sl0 -> p = nb (o2bs c) ->
   proj_head P (WBUF g (o2bs c) n1 n2) (HW g (o2bs c) n1 n2) = Some (HrDone (Z.to_nat p) st fl len l hs) ->
-  (exists x1, hap_reqline c = QDone (hl_m l, hl_u l, hl_v l) x1) /\ (hl_m l <> m_connect -> HeadIs c st len l hs).
+  (exists x1, hap_reqline c = QDone (hl_m l, hl_u l, hl_v l) x1) /\ (hl_m l <> m_connect -> HeadIs c st len l hs /\
+    (iand (m_fl g) 32 = false -> iand (m_fl g) 64 = false -> exists x1 s fs, hap_reqline c = QDone (hl_m l, hl_u l, hl_v l) x1 /\ hap_headers false ix0 x1 = HDone s fs [] /\ FlagsAre (hl_v l) s fl)).
 Proof.
   intros Hm Hpos E Hp Hj. rewrite E in Hj. unfold HW, WRES in E. unfold WBUF, WX in Hj. destruct g as [hnum cc fl0 fo0 fx0]. destruct OK as [Hwf Hln Hb Hf0]. cbn [m_hnum m_cc m_fl m_fo m_fx] in *.
-  destruct (fl_ok_fx fl0 Int64.zero Hf0) as (F0 & F16).
+  destruct (fl_ok_fx fl0 Int64.zero Hf0) as (F0 & F16). set (cb := (iand fl0 32, iand fl0 64)) in *.
   assert (I0 : RI c fl0 RqBefore (rq0 fl0 fo0 fx0)).
   { unfold RI, rq0. cbn [pi flags hc]. split; [lia|]. split; [left; reflexivity|]. split; [reflexivity|]. split; [exact Hpos|apply at_0]. }
   pose proof (mrun_ri c hnum fl0 n1 _ _ I0) as J. pose proof (mrun_vi c hnum fl0 n1 RqBefore (rq0 fl0 fo0 fx0) eq_refl) as V.
@@ -126,23 +138,23 @@ Proof.
   2: { (* HTTP/0.9: an empty version *) exfalso. destruct J as (J1 & Jf & _ & J2 & J3).
     destruct (lstep cc RULES hnum (sl s1) (o2bs c) _) as [L3 s3| |st3 s3 tbl3] eqn:E3; [destruct L3; discriminate|discriminate|]. injection E as -> E' <- <- <- <- <- <-.
     destruct (lstep_done _ _ _ _ _ _ _ _ _ E3) as ((_ & D2 & _ & D4 & _) & _). cbn [hset_pi hs_of hflags hcl] in D2, D4. rewrite V in D4. unfold VF in D4. rewrite J3 in D4. cbn [Z.eqb andb] in D4.
-    assert (F3 : FX (hflags s3) Int64.zero ix0 /\ iand (hflags s3) 16 = false) by (destruct D4 as [->| ->]; [auto|split; [apply fx_or32; exact F0|rewrite iand_or_ne by reflexivity; exact F16]]).
-    destruct F3 as (F3 & F4). cbn [proj_head] in Hj. unfold eline in Hj. rewrite J3 in Hj. match type of Hj with context [HLine ?m ?u (opart ?a ?b 0)] => change (opart a b 0) with (@nil Init.Byte.byte) in Hj; set (m' := m) in *; set (u' := u) in * end.
+    assert (F3 : exists e, FX cb (hflags s3) Int64.zero e /\ iand (hflags s3) 16 = false) by (destruct D4 as [->| ->]; [exists ix0; auto|exists (closes true ix0); split; [apply fx_or32; exact F0|rewrite iand_or_ne by reflexivity; exact F16]]).
+    destruct F3 as (e3 & F3 & F4). cbn [proj_head] in Hj. unfold eline in Hj. rewrite J3 in Hj. match type of Hj with context [HLine ?m ?u (opart ?a ?b 0)] => change (opart a b 0) with (@nil Init.Byte.byte) in Hj; set (m' := m) in *; set (u' := u) in * end.
     assert (Vo : vsn_ok [] = true); [|discriminate Vo].
-    match type of Hj with context [p_head P ?ln ?fs _ _] => apply (pr_vsn P PR m' u' [] fs (hflags s3) (hcl s3) ix0 ltac:(rewrite D2; exact F3) F4) end.
+    match type of Hj with context [p_head P ?ln ?fs _ _] => apply (pr_vsn P PR cb m' u' [] fs (hflags s3) (hcl s3) e3 ltac:(rewrite D2; exact F3) F4) end.
     destruct (p_head P _ _ _ _); [exact I|exact I|discriminate]. }
   destruct J as (J1 & _ & _ & J2 & JM & JU & JV & JR). cbn [VI] in V. set (i := pi s1) in *. set (sk := Mach.sk s1) in *.
   destruct JM as (M1 & M2 & M3 & M4 & M5). destruct JU as (U1 & U2 & U3). destruct JV as (V1 & V2 & V3). set (sl1 := sl s1) in *.
   rewrite (vf_v11 c fl0 sl1) in V by lia.
-  assert (Fx : FX (flags s1) Int64.zero ix0 /\ iand (flags s1) 16 = v11b (segV c sl1)).
+  assert (Fx : FX cb (flags s1) Int64.zero ix0 /\ iand (flags s1) 16 = v11b (segV c sl1)).
   { rewrite V. destruct (v11b _); [|auto]. split; [|apply iand_or16].
-    destruct F0 as [[A A'] B C D E0 F G H I J K]. constructor; rewrite ?iand_or_ne by reflexivity; auto. }
+    destruct F0 as [[A A'] B C D E0 F G H I J K Oc Ok]. constructor; rewrite ?iand_or_ne by reflexivity; auto. }
   destruct Fx as (Fx & Fv).
-  assert (R0 : RInv c (at_ c i) sk i HdrFirst' (o2bs c) (hs_of Int64.zero Int64.zero s1)).
+  assert (R0 : RInv cb c (at_ c i) sk i HdrFirst' (o2bs c) (hs_of Int64.zero Int64.zero s1)).
   { exists c. split; [reflexivity|]. split; [reflexivity|]. split; [|split; [reflexivity|cbn; lia]]. split; [cbn [hs_of hpi]; fold i; lia|]. exists ix0, []. split; [|split; [intros _; cbn [hs_of hl hpi]; fold i; split; [reflexivity|lia]|]].
     - constructor; cbn [hs_of hl hhc hflags hcl hidx hsol length]; auto. reflexivity.
     - cbn [HB hs_of hpi]. fold i. unfold HAt, hap_headers. do 2 f_equal. unfold at_. rewrite length_skipn. reflexivity. }
-  pose proof (hrun_ri c (at_ c i) hnum cc sk i ltac:(lia) Hwf Hln RD Hm n2 _ _ _ R0) as Q. pose proof (hrun_v16 hnum cc sk RD n2 HdrFirst' (o2bs c) (hs_of Int64.zero Int64.zero s1)) as Q16.
+  pose proof (hrun_ri cb c (at_ c i) hnum cc sk i ltac:(lia) Hwf Hln RD Hm n2 _ _ _ R0) as Q. pose proof (hrun_v16 hnum cc sk RD n2 HdrFirst' (o2bs c) (hs_of Int64.zero Int64.zero s1)) as Q16.
   destruct (HdRun.hrun hnum Int.zero RULES sk cc n2 HdrFirst' (o2bs c) _) as [[L2 s2] X2]. cbn [snd] in Hj. cbn [hs_of hflags] in Q16.
   destruct L2; try discriminate E.
   destruct (lstep cc RULES hnum sl1 X2 s2) as [L3 s3| |st3 s3 tbl3] eqn:E3; [destruct L3; discriminate|discriminate|]. injection E as -> E' <- <- <- <- <- <-.
@@ -160,26 +172,31 @@ Proof.
   cbn [proj_head] in Hj. rewrite Ln in Hj.
   assert (El : l = HLine (segM c sl1) (segU c sl1) (segV c sl1)) by (destruct (p_head P _ _ _ _); [| |discriminate]; injection Hj as _ _ _ <- _; reflexivity).
   split; [rewrite El; eexists; exact JR|]. intros Nm. rewrite El in Nm. cbn [hl_m] in Nm.
-  destruct (lstep_ok Y sk cc hnum RD ltac:(rewrite Ly; exact Hm) s2 e acc sl1 (segM c sl1) zst s3 _ Cm2 Qi Q2 ltac:(lia) U2 ltac:(lia) M5 Nm E3) as (y & addh & C & _ & Uc & Ef & F3 & F4 & Te).
+  destruct (lstep_ok cb Y sk cc hnum RD ltac:(rewrite Ly; exact Hm) s2 e acc sl1 (segM c sl1) zst s3 _ Cm2 Qi Q2 ltac:(lia) U2 ltac:(lia) M5 Nm E3) as (y & addh & C & _ & Uc & Ef & F3 & F4 & Te).
   assert (y = []) as ->.
   { pose proof (cur_lt _ _ _ _ C) as [_ L]. destruct y; [reflexivity|cbn [length] in L]. rewrite nb_x in Nb, Hp. rewrite nb_x in Nb. lia. }
   rewrite Sg in Uc by lia. fold (segU c sl1) in Uc. pose proof (Q3 _ C) as Hh.
   rewrite Pp in Hj. rewrite Ef in Hj.
   assert (Fw : iand (hflags s3) 16 = v11b (segV c sl1)) by congruence.
   assert (Ps : passes (p_head P (HLine (segM c sl1) (segU c sl1) (segV c sl1)) (rev acc ++ addh) (n_fl (hflags s3)) (n_len (hcl s3)))) by (destruct (p_head P _ _ _ _); [exact I|exact I|discriminate]).
-  destruct (pr_ok P PR _ _ _ _ _ _ e F3 Fw Nm Ps) as (Go & Mo). pose proof (pr_vsn P PR _ _ _ _ _ _ e F3 Fw Ps) as Vo.
+  destruct (pr_ok P PR _ _ _ _ _ _ _ _ F3 Fw Nm Ps) as (Go & Mo). pose proof (pr_vsn P PR _ _ _ _ _ _ _ _ F3 Fw Ps) as Vo. rewrite mux_closes in Mo.
   rewrite Go in Hj. injection Hj as <- <- <- <- <-.
-  assert (Hc : hflag F_CLEN (n_fl (hflags s3)) = match ix_clen e with Some _ => true | None => false end) by (rewrite hf_iand by reflexivity; exact (fx_cl _ _ _ F3)).
+  assert (Hc : hflag F_CLEN (n_fl (hflags s3)) = match ix_clen e with Some _ => true | None => false end) by (rewrite hf_iand by reflexivity; exact (fx_cl _ _ _ _ F3)).
+  split; [|intros C1 C2; exists (at_ c i), e, (rev acc); cbn [hl_m hl_u hl_v]; split; [exact JR|]; split; [exact Hh|]; unfold FlagsAre; rewrite !nfl_bit by lia;
+    pose proof (fx_clo _ _ _ _ F3) as K1; pose proof (fx_kal _ _ _ _ F3) as K2; cbn [cb fst snd closes set_conn ix_clo ix_kal] in K1, K2; rewrite C1 in K1; rewrite C2 in K2; cbn [orb] in K1, K2;
+    change (2 ^ Z.of_N 4) with 16; change (2 ^ Z.of_N 5) with 32; change (2 ^ Z.of_N 6) with 64; rewrite <- (v11b_ver _ Vo); split; [exact Fw|]; split; [rewrite K1; do 3 f_equal; congruence|exact K2]].
   exists (at_ c i), e, (rev acc), addh. cbn [hl_m hl_u hl_v]. split; [exact JR|]. split; [exact Hh|]. split; [exact Uc|]. split; [reflexivity|]. split; [exact Vo|]. split; [exact Mo|].
   unfold body_is, next_st. rewrite Hc. destruct (ix_te e).
   - destruct Te as (T1 & T2 & T3). rewrite T3. auto.
-  - rewrite Te. cbn [Z.eqb Pos.eqb]. pose proof (fx_len _ _ _ F3) as Fl. destruct (ix_clen e) as [m|]; [split; [reflexivity|exact (Fl _ eq_refl)]|reflexivity].
+  - rewrite Te. cbn [Z.eqb Pos.eqb]. pose proof (fx_len _ _ _ _ F3) as Fl. cbn [closes set_conn ix_clen] in Fl. destruct (ix_clen e) as [m|]; [split; [reflexivity|exact (Fl _ eq_refl)]|reflexivity].
 Qed.
 
 (** Any buffer: what follows the section does not matter ([HW_own]). *)
-Theorem mach_reads : HeadReads (mach_stages g P).
+Lemma mach_whole (c b : bytes) st fl len l hs : st_head (mach_stages g P) (c ++ b) (HrDone (length c) st fl len l hs) -> (Z.of_nat (length c) <= 2147483647)%Z ->
+  (exists x1, hap_reqline c = QDone (hl_m l, hl_u l, hl_v l) x1) /\ (hl_m l <> m_connect -> HeadIs c st len l hs /\
+    (iand (m_fl g) 32 = false -> iand (m_fl g) 64 = false -> exists x1 s fs, hap_reqline c = QDone (hl_m l, hl_u l, hl_v l) x1 /\ hap_headers false ix0 x1 = HDone s fs [] /\ FlagsAre (hl_v l) s fl)).
 Proof.
-  intros c b st fl len l hs H Hn. cbn [st_head mach_stages] in H. destruct (c ++ b) as [|a0 x0] eqn:Ew; [discriminate H|]. rewrite <- Ew in H.
+  intros H Hn. cbn [st_head mach_stages] in H. destruct (c ++ b) as [|a0 x0] eqn:Ew; [discriminate H|]. rewrite <- Ew in H.
   assert (Nw : c ++ b <> []) by congruence. clear Ew a0 x0. apply (mach_head_ne g P _ _ Nw) in H. destruct H as (n1 & n2 & H).
   assert (Px : 0 < nb (map o2b (c ++ b))) by (rewrite nbm; destruct (c ++ b); [contradiction Nw; reflexivity|cbn [length]; lia]).
   destruct (head_done g P OK _ _ _ _ _ _ _ _ _ Px H) as (zst & p & f & cl & bl & k & tbl & sl0 & E & En & Hp & _). rewrite nbm in Hp.
@@ -191,4 +208,9 @@ Proof.
   { rewrite E0, B0. rewrite <- Pc. rewrite Bb in H. cbn [proj_head] in *. rewrite Lf in H. pose proof (Lf []) as L0. rewrite app_nil_r in L0. rewrite L0. rewrite <- En in H |- *. exact H. }
   exact (whole_reads c n1 n2 _ _ _ _ _ _ _ _ _ _ _ _ _ Hn Pc0 E0 eq_refl ltac:(rewrite <- Pc; exact H0)).
 Qed.
+Theorem mach_reads : HeadReads (mach_stages g P).
+Proof. intros c b st fl len l hs H Hn. destruct (mach_whole _ _ _ _ _ _ _ H Hn) as (E & Is). split; [exact E|]. intros N. exact (proj1 (Is N)). Qed.
+(** IV314-IV316: the flags too, for a call that finds neither bit set. *)
+Theorem mach_flags : iand (m_fl g) 32 = false -> iand (m_fl g) 64 = false -> HeadFlags (mach_stages g P).
+Proof. intros C1 C2 c b st fl len l hs H Hn N. destruct (mach_whole _ _ _ _ _ _ _ H Hn) as (_ & Is). exact (proj2 (Is N) C1 C2). Qed.
 End MAIN.

@@ -767,7 +767,7 @@
 | `implementations/nginx/layers.tsv`、`scripts/check-iv-layers.py`、`implementations/nginx/tools/build-semantics.sh` | IV-F13、IV-F14、IV79：三层划分、依赖检查、不含候选的独立构建 |
 | `implementations/nginx/iv-baseline.tsv` | IV-F27：nginx 实现语义的版本基线（前两层与所用模型的代码哈希），由 `scripts/check-iv-layers.py` 检查；`algorithm` 是哈希算法的版本（IV-F28） |
 | `implementations/haproxy/model/` | IV95–IV98：HAProxy 的独立实现语义，不加载 fv-http：`HapOct`（字节类）、`HapClen` 与 `HapChunk`（两个证明接口 `ClenRet`、`SizeRet`）、`HapState`（请求状态 `hapreq`、阶段调用 `HStage`）、`HapObs`（运行的观察）、`HapWit`（见证） |
-| `implementations/haproxy/bridge/` | IV92、IV93：候选适配：`HapCandFns`（两个函数与手写模型相同）、`IVHapCand`（`cand_ok`、`run_hap_req`、`cand_witness`）；IV295–IV306：`HeadSpec`（头部读法的陈述，两套工具链共用）、`HapNext`（从一个请求到下一个的 C 函数模型）、`HapMode`（何时继续读取） |
+| `implementations/haproxy/bridge/` | IV92、IV93：候选适配：`HapCandFns`（两个函数与手写模型相同）、`IVHapCand`（`cand_ok`、`run_hap_req`、`cand_witness`）；IV295–IV306：`HeadSpec`（头部读法的陈述，两套工具链共用）、`HapNext`（从一个请求到下一个的 C 函数模型）、`HapMode`（何时继续读取）；IV311–IV313：`HapStream`（一个流的连接模式历史） |
 | `implementations/haproxy/layers.tsv`、`implementations/haproxy/iv-baseline.tsv`、`implementations/haproxy/tools/build-semantics.sh` | IV93、IV94、IV99：HAProxy 的三层划分、版本基线、不含候选的独立构建 |
 | `scripts/test_check_iv_layers.py` | IV-F28：基线哈希的回归测试：字符串字面量内的改动必须被发现，算法版本与语义版本分开 |
 | `docs/iv-hap-v1.md` | IV-III-A 报告：HAProxy 的材料清点、依赖审计、接口、覆盖矩阵、缺失合同与优先级 |
@@ -780,7 +780,7 @@
 | `docs/iv-v-a.md` | IV-V-A 报告：接受的请求严格消费输入（两个实现），nginx 接受的结果与字节到达方式无关；给使用者的引用清单与剩余限制 |
 | `docs/iv-v-b.md` | IV-V-B 报告：nginx 写方语义 S0，组装、发送尝试与实际写出的区分，连接前提 MI3-P1，证据分级与引用清单 |
 | `docs/iv-vi-a.md` | IV-VI-A 报告：nginx 与 HAProxy 的单请求消息符合 HF，映射、总定理、方向、见证、剩余前提与引用清单 |
-| `implementations/conformance/`、`scripts/check-iv-hf.sh` | IV181–IV190：实现语义与 HF 之间的单独一层。`NgxHF`、`HapHF` 是映射与定理，`NgxHFWitness`、`HapHFWitness` 是见证；脚本检查公理、没有别的文件加载这一层、nginx 的陈述不提参考解析器 |
+| `implementations/conformance/`、`scripts/check-iv-hf.sh` | IV181–IV190：实现语义与 HF 之间的单独一层。`NgxHF`、`HapHF` 是映射与定理，`HapHFConn` 是 HAProxy 的连接标志与 HF 的持久条件（IV314–IV319、IV327），`NgxHFWitness`、`HapHFWitness` 是见证；脚本检查公理、没有别的文件加载这一层、nginx 的陈述不提参考解析器 |
 | `docs/iv-vi-b.md` | IV-VI-B 报告：请求处理与连接生命周期，事件审计、字节归属、MI-4 的表达范围、与 `SFDiscard` 的条件性对应、见证与引用清单 |
 | `docs/iv-vi-c.md` | IV-VI-C 报告：同一连接上的两个请求，复用条件与缺失的合同、内容与来源的条件性定理、见证与引用清单 |
 | `docs/iv-vi-d1.md` | IV-VI-D1 报告：nginx 后续请求的入口，非零缓冲区偏移的精化、字段审计、剩余合同与成本 |
@@ -795,11 +795,12 @@
 | `docs/iv-vi-e.md` | IV-VI-E 报告：双请求执行与 HF 服务器运行的对应、继续读取的条件、HF 义务的状态表与已知偏差 |
 | `docs/iv-vi-f.md` | IV-VI-F 报告：HS 请求方向安全性质的两层转移、由实现构造的观察、见证与适用边界、证明链的覆盖范围 |
 | `docs/iv-vii-a.md` | IV-VII-A、IV-VII-B 报告：HAProxy 头部读法与连接复用的前提分解、缺失的函数合同、任意多个请求、继续读取的条件、代理角色的范围与组合接口 |
+| `docs/iv-vii-c.md` | IV-VII-C 报告：HAProxy 的连接复用推出 HF 的持久连接条件、任意请求序列的 HF 服务器运行、代理角色、与 nginx 的对照、HS 安全性质迁移所需的条件 |
 | `implementations/haproxy/h1/bridge/` | IV295–IV299：标签机的头部阶段与参考读法逐阶段比较，见证与 CONNECT 反例，标签机上的两个请求；与 `h1/` 一起构建 |
 | `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
 | `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |
 | `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228、IV253：由新请求的记录、`ngx_http_set_keepalive` 返回的缓冲区得到请求行循环的不变式 |
-| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV310：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`NgxHand` 由 `ngx_http_set_keepalive` 的合同得到剩余字节，`NgxBody` 由正文结束时的两份合同得到 `NgxHand.Left`，`NgxExit` 由头部出口的记录得到 `NgxBody.InPlace`，`NgxTwo` 汇总双请求执行与它的对应条件，`LifeHS`、`ConnHS`、`NgxTwoHS` 映射到 HS 与 `SFDiscard`，`NgxTwoHS` 含双请求主定理，`NgxTwoHF` 把双请求执行对应到 HF 的服务器运行，`NgxTwoSafe` 把 HS 的安全性质转移到双请求执行，`HapMany` 是 HAProxy 一条连接上的任意多个请求，`LifeWit`、`ConnWit`、`ExitWit`、`TwoWit`、`HFWit`、`SafeWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
+| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV330：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`NgxHand` 由 `ngx_http_set_keepalive` 的合同得到剩余字节，`NgxBody` 由正文结束时的两份合同得到 `NgxHand.Left`，`NgxExit` 由头部出口的记录得到 `NgxBody.InPlace`，`NgxTwo` 汇总双请求执行与它的对应条件，`LifeHS`、`ConnHS`、`NgxTwoHS` 映射到 HS 与 `SFDiscard`，`NgxTwoHS` 含双请求主定理，`NgxTwoHF` 把双请求执行对应到 HF 的服务器运行，`NgxTwoSafe` 把 HS 的安全性质转移到双请求执行，`HapMany` 是 HAProxy 一条连接上的任意多个请求，`HapServer` 把它对应到 HF 的服务器运行，`LifeWit`、`ConnWit`、`ExitWit`、`TwoWit`、`HFWit`、`SafeWit`、`HapServerWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
