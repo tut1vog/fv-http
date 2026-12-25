@@ -69,4 +69,4 @@ Definition StaleAhead : Prop :=
 - `Crossing` 里的 408 与 `HFMultiEx.idle_crosses` 那条交叉**不是**一回事：那里的 `Idled` 序号是 0 而请求数是 1，落在请求数**以下**；这里的序号**等于**请求数。
 - 没有改动任何冻结文本，也没有改 HF 的定义或语义。
 
-Rocq 改动：新增 `theories/HSIdle.v`（7 条）。HS 三十三个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 803 -->共有 803 条定理、引理与推论，无公理、无未完成证明。
+Rocq 改动：新增 `theories/HSIdle.v`（7 条）。HS 三十三个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 815 -->共有 815 条定理、引理与推论，无公理、无未完成证明。
