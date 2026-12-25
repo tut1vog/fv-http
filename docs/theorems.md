@@ -4205,6 +4205,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFMulti.framings_no_idled`、`HFMulti.took_no_idled`、`HFMulti.head_known_no_idled` | 没有连接级 408 的日志上，`Framings` 与 HS 的 `NoRefusal`、`HeadKnown` 的新旧定义等价 | 无 |
 | `HFMulti.conn_asked`、`HFMulti.conn_log_split` | 请求级记录的位置上都有客户端的请求；日志由请求级记录接至多一条连接级记录组成 | 同上 |
 | `HFMultiEx.idle_crosses`、`HFMultiEx.idle_shut` | 连接级 408 与客户端在途请求交叉，`Steady` 与 `Framings` 都成立；之后服务器关闭写方向，客户端看到 FIN | 具体见证 |
+
+## HTTP 协议形式化 HF-III-G（HF151–HF160）
+
+见 [`hf-iii-g-v1.md`](hf-iii-g-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFSwitch.server_switch`、`HFSwitch.server_switched` | 服务器切换时，切换发生在它取到的最后一个请求上，响应组满足 `SwitchOk`，方法与状态满足 `tunnel`，101 回答的请求提出过 Upgrade | 从初始状态的运行 |
+| `HFSwitch.refused_not_tunnel` | 拒绝记录本身不能以隧道分帧写出 | 同上 |
+| `HFSwitch.client_switch`、`HFSwitch.sw_cases`、`HFSwitch.sw_apart` | 客户端切换时，最后读到的是它自己请求的 101 或 CONNECT 的 2xx；切换请求处于等待、成功、被拒绝三者之一 | 同上；无 |
+| `HFSwitch.server_over`、`HFSwitch.client_over` | 切换或关闭之后，两端的日志、响应组、已发请求、读到的响应与 HTTP 输出都不再改变 | 无 |
+| `HFSwitch.refused_no_early`、`HFSwitch.pending_needs_permit`、`HFSwitch.switched_early` | 切换被拒绝后不能发送新协议字节；等待中发送需要协议许可；切换成功后可以发送 | 无 |
+| `HFSwitch.jrun_grun`、`HFSwitch.grun_jrun`、`HFSwitch.grun_ends`、`HFSwitch.grun_inv` | HF-III-C 的联合执行是宽松域中的 `GRun`；没有新协议字节的 `GRun` 是 HF-III-C 的联合执行；`GRun` 在两端投影为 `KRun`、`SRun` | 无；从初始状态的运行 |
+| `HFSwitch.up_split`、`HFSwitch.up_cut`、`HFSwitch.pipelined_cut`、`HFSwitch.switch_boundary` | 服务器剩下的输入是客户端后续请求的文本接新协议字节的开头；读完全部请求时就是新协议字节的开头；还有流水线请求时它的文本在前面 | 同上；日志都是请求记录 |
+| `HFSwitch.down_server` | 服务器写了新协议字节时已经切换、写完 HTTP 输出，线路上是全部响应组的文本接新协议字节 | 从初始状态的运行 |
+| `HFSwitch.tunnel_blind`、`HFSwitch.tunnel_closed`、`HFSwitch.tunnel_flushed`、`HFSwitch.fail_basis`、`HFSwitch.fail_covers`、`HFSwitch.tunnel_settle_any` | 隧道中介每个方向发出的是另一侧字节的开头；关闭后不再变化；检测之后关闭时每个已结束一侧的数据已转发或尝试已失败；失败只在关闭阶段、来源一侧结束后、有未转发数据时发生，覆盖关闭时的全部待处理数据；任何运行都有满足完成契约的延伸 | 从初始状态的运行；无 |
+| `HFSwitchEx.early_read_as_http`、`HFSwitchEx.strict_no_early`、`HFSwitchEx.grun_not_jrun`、`HFSwitchEx.pipelined_into`、`HFSwitchEx.decided_not_written` | 契约许可时提前的新协议字节被读成 HTTP，不许可时提前发送不可达；这一运行不是 HF-III-C 的联合执行；切换时流水线的 GET 留在新协议的输入中；已决定切换而 101 未写出 | 具体字节 |
+| `HFSwitchEx.connect_e`、`HFSwitchEx.connect_refused`、`HFSwitchEx.tunnel_e`、`HFSwitchEx.tunnel_fail_e`、`HFSwitchEx.no_early_close` | CONNECT 200 形成隧道，403 不形成；隧道转发后关闭；尝试失败后关闭；未转发也未失败就关闭不是合法的一步 | 具体字节 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

@@ -194,6 +194,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **HTTP 协议形式化 HF-III-F（HF141–HF150）。** 代理在两条独立连接上的执行（RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3）。下游与上游各是一次 HF-III-E 交换（`HFProxyRun.proxy_runs`），代理按 HF-I-D 的 `FwdReq` 改写请求，下游请求未收完就可以开始上游发送，但不发出未收到的内容（`HFProxyRun.causal_kept`、`HFProxyRunEx.stream_up`）；客户端得到的响应是转发的或代理自己的（`HFProxyRun.given_source`），完整时转发的部分正是 `FwdAll` 允许的一组（`HFProxyRun.proxy_fwd_mix`），下游给出最终响应前读到的上游临时响应都已处理，之后关闭也不解除（`HFProxyRun.handled_kept`）；代理的 Expect 义务与源服务器分开：收到完整头部即触发，正文是否随头部提前到达不影响（`HFProxyRun.ProxyDue`、`HFProxyRun.proxy_due_any`、`HFProxyRunEx.early_body_e`），由转发头部或只凭头部给出自己的最终响应满足，自己的 100 不解除义务（`HFProxyRun.ProxyMet`、`HFProxyRunEx.local_100_open`），「立即」的等待限制只部分覆盖；代理自己的 407 带有适用于它和当前请求的挑战（`HFProxyRun.local_407_auth`，接入 `HFAccess.Challenged`）；入口 `HFProxyRun.CompliantPRun` 继承两侧的合规条件并能投影出来（`HFProxyRun.compliant_down`、`HFProxyRun.compliant_up`），上游是源服务器，其最终响应满足源服务器的决定依据（`HFProxyRun.upstream_basis`、`HFExpect.origin_basis`）；两条连接各自关闭与复用，下游不与 HTTP/1.0 客户端保持连接（`HFProxyRun.down_next`、`HFProxyRunEx.independent_e`）。见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
 
 - **HTTP 协议形式化 HS-O44 的定义修改。** 按 HS-O44 的评审裁决修改 HF 的连接语义（RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6）。正常 FIN 现在蕴涵对端已结束发送、其字节已全部到达，半关闭保留（`HFConn.conn_fin`、`HFConn.fresh_no_fin`）；零字节或被忽略的空行不是不完整请求，空闲连接上不会得到 400（`HFServerRead.idle_no_400`）；空闲连接上的 408 是连接级记录 `HFSeq.entry` 的 `Idled`，有独立来源，写出后只剩关闭、不切换协议，与请求级记录分开计数（`HFServerConn.log_idled`、`HFServerConn.idled_closes`、`HFMulti.conn_log_split`）；请求级拒绝要求作出时的输入已开始请求（`HFServerConn.refused_begun`）。它与客户端在途请求的竞争仍可达（`HFMultiEx.idle_crosses`），`Steady` 仍然推不出（`HSRefuse.done_can_pass_sent`）。见 [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)。
+
+- **HTTP 协议形式化 HF-III-G（HF151–HF160）。** 协议切换与隧道（RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3、§9）。服务器的切换步骤要求响应组满足 `HFDuplex.SwitchOk`：组内响应都不带 CL 与 TE；101 的 Upgrade 合乎协议标识语法，只切换到请求列出的协议（协议名不区分大小写，版本逐字节比较）；带 Connection: upgrade；HTTP/1.0 不切换；100-continue 先发 100。服务器只在取到的最后一个请求上切换，客户端只在读到自己请求的这类回答时切换（`HFSwitch.server_switch`、`HFSwitch.client_switch`）；切换或关闭之后两端都不再处理 HTTP（`HFSwitch.server_over`、`HFSwitch.client_over`）。联合执行 `HFSwitch.GStep` 以新协议的契约 `HFSwitch.proto` 为参数，在两个方向各加一条新协议字节流；客户端在切换成功后，或切换等待中且协议许可时，才发送新协议字节，切换被拒绝后不再发送（`HFSwitch.refused_no_early`、`HFSwitch.pending_needs_permit`）。HF-III-C 的联合执行是它的一部分，没有新协议字节时它就是 HF-III-C 的联合执行（`HFSwitch.jrun_grun`、`HFSwitch.grun_jrun`），一般情形两端对应的连接结论不能直接搬过来（`HFSwitchEx.grun_not_jrun`）。服务器切换后剩下的输入是客户端为新协议写的字节，或者以流水线请求的文本开头（`HFSwitch.switch_boundary`）；切换后的输出是全部响应组的文本接新协议字节（`HFSwitch.down_server`）。在一个声明了外部契约、许可提前发送的抽象协议下，两条见证说明双方可以把同一段字节交给不同的协议（`HFSwitchEx.pipelined_into`、`HFSwitchEx.early_read_as_http`）。CONNECT 的 200 形成隧道，403 不形成（`HFSwitchEx.connect_e`、`HFSwitchEx.connect_refused`）。隧道中介盲转发两侧的字节（`HFSwitch.tunnel_blind`），关闭时区分检测、尝试的成功与失败、关闭与丢弃（`HFSwitch.tunnel_flushed`、`HFSwitch.tunnel_settle_any`）。见 [`hf-iii-g-v1.md`](hf-iii-g-v1.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -410,6 +412,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HF141–HF150（HF-III-F）：代理在两条连接上的联合执行；请求正文流式转发；响应转发与本地响应的混合；代理自己的 Expect 义务与 407 认证挑战；继承两侧合规条件的入口；两条连接各自结束。全部不含公理。
 
 - HS-O44 的定义修改：FIN 的双端对应与半关闭；空闲连接与已开始请求的区分；连接级 408 的来源、关闭与计数；HF-III-C 到 HF-III-F 的复核。全部不含公理。
+
+- HF151–HF160（HF-III-G）：协议切换的合法条件；两端切换的条件、三种切换状态与不可逆性；以新协议契约为参数的联合执行，与 HF-III-C 联合执行的关系；新协议字节的发送资格与切换点的字节边界；协议归属的两条见证；CONNECT 的隧道与拒绝；隧道中介的盲转发与关闭。全部不含公理。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。
