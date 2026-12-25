@@ -6,9 +6,9 @@
     HAProxy's text for it ([HapOptions.Sent]).  Each rule is taken by
     itself, for every [px]:
 
-    - kept whatever the configuration: [rules_kept];
+    - kept whatever the configuration: [rules_kept], [rule_length];
     - kept exactly under a condition on the request: [rule_max] (§7.6.2),
-      [rule_host_named], [rule_length], [rule_fields] (§5.1),
+      [rule_host_named], [rule_fields] (§5.1),
       [rule_proxy_auth] (§11.7.2);
     - the fields that Connection names (§7.6.1): [rule_named]: such a field
       goes on with its value, so it is allowed only as a field of the
@@ -33,6 +33,7 @@ From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser FwdSer Proxy LastHop Cl
 From FvHttp Require HFField.
 From HapFV Require Import HapState.
 From FvHapBridge Require Import HapHtx HapEmit.
+From IVLife Require HapLength.
 From IVLife Require Import HapOutput HapForward HapOptions.
 Import ListNotations.
 Local Open Scope list_scope.
@@ -157,13 +158,13 @@ Proof.
   destruct rules_kept as (_ & _ & _ & _ & _ & _ & -> & _). destruct (ser_parts q (se_ok _ _ _ _ S)) as (_ & H & _). destruct (host_one _ H) as (h & ->). discriminate.
 Qed.
 
-(** Content-Length is written as the client wrote it: the right number, in
-    HF's wording only if it has no leading zero. *)
+(** Content-Length: the right number, in its decimal text.  That the text
+    is this one is not from the grammar, which allows "05", but from what
+    HAProxy accepts ([HapLength]). *)
 Theorem rule_length : cl_ok A (req_body a) = true /\
-  ((field_values s_content_length A = [] \/ field_values s_content_length A = [dec (length (req_body a))]) <->
-   (field_values s_content_length Q = [] \/ field_values s_content_length Q = [dec (length (req_body q))])).
+  (field_values s_content_length A = [] \/ field_values s_content_length A = [dec (length (req_body a))]).
 Proof.
-  destruct (ser_parts a (se_valid _ _ _ _ S)) as (_ & _ & _ & _ & L & _). split; [exact L|]. rewrite (same_values s_content_length) by untouched. rewrite (fc_body _ _ (se_corr _ _ _ _ S)). tauto.
+  destruct (ser_parts a (se_valid _ _ _ _ S)) as (_ & _ & _ & _ & L & _). split; [exact L|]. rewrite (same_values s_content_length) by untouched. rewrite (fc_body _ _ (se_corr _ _ _ _ S)). exact (HapLength.length_text _ _ _ _ S).
 Qed.
 
 (** §5.1: every field but those for one hop goes on unchanged, names with
@@ -226,21 +227,20 @@ Proof. intros N F. exact (rule_via lv _ N (fq_via _ _ _ _ F)). Qed.
 
 (** ** What is left of the eighteen rules (IV482)
 
-    The eleven rules of [rules_kept] ask nothing; these seven remain, each
+    The rules of [rules_kept] and [rule_length] ask nothing; these six remain, each
     a condition on the request and the configuration alone, but for
     [HopOk] and [ViaOk], which the theorems above treat. *)
 Theorem forward_iff lv : FwdReq lv px q a <->
   LoopOk px q /\ ~ In s_host (conn_options Q) /\ HopOk lv px remade_req Q A /\
   (field_values s_proxy_authorization Q = [] \/ field_values s_proxy_authorization Q = px_gen px s_proxy_authorization \/ ~ In s_proxy_authorization (conn_options Q)) /\
-  (field_values s_content_length Q = [] \/ field_values s_content_length Q = [dec (length (req_body q))]) /\
   (forall n, EndToEnd px remade_req (conn_options Q) n -> has_us n = true -> field_values n Q = []) /\
   ViaOk lv (1, 1) px Q A /\ (mf_applies (req_method q) = true -> mf_value Q = None).
 Proof.
   destruct rules_kept as (R1 & R2 & R3 & R4 & R5 & R6 & R7 & R8 & R9 & R10 & _). destruct (ser_parts q (se_ok _ _ _ _ S)) as (_ & _ & V & _).
   pose proof rule_host_named as Nh. pose proof rule_max as Rm. pose proof rule_length as (_ & Rl). pose proof rule_fields as Rf. pose proof rule_proxy_auth as Ra. split.
   - intros F. pose proof (fq_via _ _ _ _ F) as Fv. rewrite V in Fv. split; [exact (fq_loop _ _ _ _ F)|]. split; [intros I; exact (Nh (fq_host_gone _ _ _ _ F R6 I))|]. split; [exact (fq_hop _ _ _ _ F)|].
-    split; [exact (proj1 Ra (fq_proxy_auth _ _ _ _ F))|]. split; [exact (proj1 Rl (fq_length _ _ _ _ F))|]. split; [exact (proj1 Rf (fq_fields _ _ _ _ F))|]. split; [exact Fv|exact (proj1 Rm (fq_max _ _ _ _ F))].
-  - intros (H1 & H2 & H3 & H4 & H5 & H6 & H7 & H8). constructor; try assumption; try tauto; try congruence.
+    split; [exact (proj1 Ra (fq_proxy_auth _ _ _ _ F))|]. split; [exact (proj1 Rf (fq_fields _ _ _ _ F))|]. split; [exact Fv|exact (proj1 Rm (fq_max _ _ _ _ F))].
+  - intros (H1 & H2 & H3 & H4 & H6 & H7 & H8). constructor; try assumption; try tauto; try congruence.
     + rewrite R10. apply no_trailers_ok.
 Qed.
 
@@ -256,7 +256,6 @@ Record Simple : Prop := mkSimple {
   sm_opts : forall o, In o (conn_options Q) -> In o [s_close; s_keep_alive_n; H1Ser.s_upgrade];
   sm_hop : forall n, In n [s_close; s_keep_alive_n; s_proxy_connection; s_te_n] -> field_values n Q = [];
   sm_max : mf_applies (req_method q) = true -> mf_value Q = None;
-  sm_len : field_values s_content_length Q = [] \/ field_values s_content_length Q = [dec (length (req_body q))];
   sm_us : forall n, has_us n = true -> field_values n Q <> [] -> px_blocks px n = true;
   sm_loop : LoopOk px q;
   sm_name : matchb received_by (px_name px) = true;
@@ -269,7 +268,7 @@ Proof. intros N. rewrite via_values, eqb_no by congruence. apply app_nil_r. Qed.
 
 Theorem only_via lv : Simple -> FwdReq lv px q (with_via a).
 Proof.
-  intros [Op Hp Mx Ln Us Lo Nm Ow]. destruct rules_kept as (R1 & R2 & R3 & R4 & R5 & R6 & R7 & R8 & R9 & R10 & _ & R12).
+  intros [Op Hp Mx Us Lo Nm Ow]. destruct rules_kept as (R1 & R2 & R3 & R4 & R5 & R6 & R7 & R8 & R9 & R10 & _ & R12).
   destruct (ser_parts q (se_ok _ _ _ _ S)) as (_ & _ & V & _).
   assert (No : forall n, In n (conn_options Q) -> n = s_close \/ n = s_keep_alive_n \/ n = H1Ser.s_upgrade) by (intros n I; specialize (Op n I); cbn in Op; intuition).
   assert (Te : field_values s_te_n A = []).
@@ -287,7 +286,7 @@ Proof.
     + intros n I _. left. apply Gone. destruct (No _ I) as [->|[->| ->]]; cbn; tauto.
     + intros n I. left. apply Gone. cbn in *. tauto.
   - right. right. split; [rewrite via_other by discriminate; apply same_values; untouched|]. intros I. destruct (No _ I) as [X|[X|X]]; discriminate X.
-  - rewrite via_other by discriminate. exact (proj2 (proj2 rule_length) Ln).
+  - rewrite via_other by discriminate. exact (proj2 rule_length).
   - intros n E. assert (Nv : n <> s_via_n) by (intros ->; destruct E as (_ & _ & E & _); cbn in E; tauto). rewrite (via_other n Nv). revert n E Nv. intros n E _. revert n E. apply rule_fields.
     intros n (_ & _ & _ & B) U. destruct (field_values n Q) eqn:X; [reflexivity|]. rewrite (Us n U) in B by (rewrite X; discriminate). discriminate B.
   - intros _. rewrite via_other by discriminate. exact R8.
