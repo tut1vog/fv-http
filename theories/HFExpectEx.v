@@ -63,7 +63,7 @@ Proof. intros L S. pose proof (starts_len _ _ S). lia. Qed.
 (** What the application may answer on what it has: a 417 on the header
     section alone, a 200 once the whole request is in. *)
 Definition by_e (b : bytes) (r : response) : Prop := (rsp_status r = 417 /\ Starts hd_e b) \/ (rsp_status r = 200 /\ b = hd_e ++ B "xy").
-Definition c_wait : xcfg := mkXcfg Should RoleUA (mkWaiting true false) by_e.
+Definition c_wait : xcfg := mkXcfg Should RoleUA (mkWaiting true false) by_e false.
 
 (** The states of the run, one after the other. *)
 Definition k1 := mkX hd_e true false false false [] [] [] [] false [] [] false false false.
@@ -112,8 +112,8 @@ Proof. exact (X_write c_wait p_e k6 (B "y") eq_refl eq_refl ltac:(discriminate) 
 Lemma st_k7 : XStep c_wait p_e k7 k8.
 Proof. exact (X_srecv c_wait p_e k7 (B "xy") ltac:(discriminate) ltac:(exists []; vm_compute; reflexivity)). Qed.
 Lemma st_k8 : XStep c_wait p_e k8 k9.
-Proof. exact (X_final c_wait p_e k8 ok3_r ok3 CKeep ltac:(exists (B "xy"); reflexivity) eq_refl eq_refl eq_refl ltac:(discriminate) ltac:(right; split; reflexivity)
-    ltac:(intros _ N; exfalso; apply N; exists (r100, t100); split; [left; reflexivity|left; reflexivity]) u200). Qed.
+Proof. exact (X_final c_wait p_e k8 ok3_r ok3 CKeep ltac:(exists (B "xy"); reflexivity) eq_refl eq_refl eq_refl ltac:(discriminate) ltac:(intros _; right; split; reflexivity)
+    ltac:(intros _ _ N; exfalso; apply N; exists (r100, t100); split; [left; reflexivity|left; reflexivity]) u200). Qed.
 Lemma st_k9 : XStep c_wait p_e k9 k10.
 Proof. exact (X_swrite c_wait p_e k9 ok3 eq_refl ltac:(vm_compute; discriminate) ltac:(exists []; vm_compute; reflexivity)). Qed.
 Lemma st_k10 : XStep c_wait p_e k10 k10b.
@@ -191,14 +191,14 @@ Proof.
     refine (xrun_trans _ _ _ e4 _ _ (xrun_one _ _ _ _ (X_crecv c_wait p_e e4 t417 eq_refl ltac:(vm_compute; discriminate) (starts_refl _)))).
     refine (xrun_trans _ _ _ e3 _ _ (xrun_one _ _ _ _ (X_swrite c_wait p_e e3 t417 eq_refl ltac:(vm_compute; discriminate) ltac:(exists []; vm_compute; reflexivity)))).
     refine (xrun_trans _ _ _ k2 _ _ (xrun_one _ _ _ _ (X_final c_wait p_e k2 r417 t417 CClose (starts_refl _) eq_refl eq_refl eq_refl ltac:(discriminate)
-      ltac:(left; split; [reflexivity|apply starts_refl]) ltac:(intros _ _; left; split; [reflexivity|apply starts_refl]) u417))).
+      ltac:(intros _; left; split; [reflexivity|apply starts_refl]) ltac:(intros _ _ _; left; split; [reflexivity|apply starts_refl]) u417))).
     exact (XR_step _ _ _ _ _ (xrun_one _ _ _ _ st_k0) st_k1).
   - split; [unfold Received; cbn; lia|]. split; [reflexivity|]. split; [unfold BodyBegun; cbn; lia|].
     split; [intros s' H; exact (closing_stops c_wait p_e _ _ eq_refl C H)|]. split; [split; reflexivity|unfold BodyBegun; cbn; lia].
 Qed.
 
 (** ** A client that does not wait (HF135) *)
-Definition c_now : xcfg := mkXcfg Should RoleUA (mkWaiting false false) by_e.
+Definition c_now : xcfg := mkXcfg Should RoleUA (mkWaiting false false) by_e false.
 Definition w1 := mkX (hd_e ++ B "xy") false false false false [] [] [] [] false [] [] false false false.
 Definition w2 := mkX (hd_e ++ B "xy") false false false false [] [] [] (hd_e ++ B "xy") false [] [] false false false.
 Definition w3 := mkX (hd_e ++ B "xy") false false false false [] [] [] (hd_e ++ B "xy") true [] [] false false false.

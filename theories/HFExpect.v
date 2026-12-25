@@ -89,8 +89,12 @@ Definition is_1xx (st : nat) : bool := (100 <=? st) && (st <? 200).
 
 (** [x_by b r]: having received the octets [b] of the request, the
     application may answer with the final response [r].  It is the
-    application's, as [By] is in HF-II-D's [HeadAct]. *)
-Record xcfg := mkXcfg { x_lv : level; x_ro : rrole; x_wt : waiting; x_by : bytes -> response -> Prop }.
+    application's, as [By] is in HF-II-D's [HeadAct].  [x_relay]: the
+    server is a proxy that forwards (HF-F83); the final responses it
+    decides are then not all its own, and what they rest on is stated
+    where the proxy is ([HFProxyRun]): for an origin server ([x_relay]
+    false) it is stated here. *)
+Record xcfg := mkXcfg { x_lv : level; x_ro : rrole; x_wt : waiting; x_by : bytes -> response -> Prop; x_relay : bool }.
 Definition xinit (c : xcfg) : xst := mkX [] (wt_waits (x_wt c)) false false false [] [] [] [] false [] [] false false false.
 
 (** What answers an expectation: a 100, or a final response; another 1xx
@@ -161,11 +165,12 @@ Inductive XStep (s : xst) : xst -> Prop :=
     section, whether or not the content has come, as the application
     may on what has come ([x_by]); owing an answer it has not given, on
     the method, the target and the header section alone (RFC 9110
-    §10.1.1).  A 101 only to HTTP/1.1 and a request that offers an
+    §10.1.1).  Both are an origin server's: a proxy's are in
+    [HFProxyRun.PStep].  A 101 only to HTTP/1.1 and a request that offers an
     upgrade, and after a 100 if the request expects one (RFC 9110 §7.8). *)
 | X_final r t k : HeadIn p s -> s_shut s = false -> final_of (dec s) = false -> interim (rsp_status r) = false ->
     (rsp_status r = 101 -> 1 <= snd (req_version q) /\ offers_upgrade q = true /\ (expects q = true -> exists e, In e (dec s) /\ is_100 (fst e) = true)) ->
-    x_by c (sr s) r -> (Due p s -> ~ Answered (dec s) -> x_by c (x_hd p) r) ->
+    (x_relay c = false -> x_by c (sr s) r) -> (x_relay c = false -> Due p s -> ~ Answered (dec s) -> x_by c (x_hd p) r) ->
     RspOctets rstrict m t r k ->
     XStep s (mkX (cw s) (c_hold s) (c_timed s) (c_stop s) (c_shut s) (cr s) (cc s) (got s) (sr s) true (dec s ++ [(r, t)]) (sw s) (s_shut s) (s_next s) (s_bare s))
 (** ... or it goes on reading without a response: not if it owes an
@@ -560,17 +565,17 @@ Proof. intros A B E Hr. eexists. split; [exact (X_read c p s r y x' k A B E Hr)|
 
 (** ** The server's first move is one of HF-II-D's (HF133)
 
-    When the server goes past the header section, what it does is a
+    When an origin server goes past the header section, what it does is a
     [HeadAct] of an origin server: a final response the application may
     give on what has come, a 100, or reading on where that is allowed;
     [early] is "content came with the header section". *)
-Theorem first_act c p s s' : XStep c p s s' -> s_go s = false -> s_go s' = true ->
+Theorem first_act c p s s' : x_relay c = false -> XStep c p s s' -> s_go s = false -> s_go s' = true ->
   HeadIn p s /\ exists a, HeadAct (x_lv c) None false (negb (s_bare s) && (length (x_hd p) <? length (sr s))) (follows p)
     (fun r0 => exists r, mkResp (rsp_status r) (rsp_fields r) (rsp_body r) = r0 /\ x_by c (sr s) r) (x_q p) a.
 Proof.
-  intros H G G'. destruct H as [| | | | | | | |r t k Hi Sx Fd V I0 N0 U|r t k Hi Sx Fd I0 U01 B1 B2 U|Hi G0 Ow| | |]; cbn [s_go] in G'; try congruence.
+  intros Og H G G'. destruct H as [| | | | | | | |r t k Hi Sx Fd V I0 N0 U|r t k Hi Sx Fd I0 U01 B1 B2 U|Hi G0 Ow| | |]; cbn [s_go] in G'; try congruence.
   - split; [exact Hi|]. exists Continue. apply HA_continue; [exact V|intros px X; discriminate X].
-  - split; [exact Hi|]. eexists. apply HA_final. exists r. split; [reflexivity|exact B1].
+  - split; [exact Hi|]. eexists. apply HA_final. exists r. split; [reflexivity|exact (B1 Og)].
   - split; [exact Hi|]. exists ReadOn. apply HA_read; [reflexivity|]. destruct Ow as [N|[B L]]; [left; exact N|right]. rewrite B. cbn. apply Nat.ltb_lt. exact L.
 Qed.
 

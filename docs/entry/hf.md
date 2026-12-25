@@ -52,7 +52,7 @@
 
 <!-- entry results-main 1440 -->
 
-- **HTTP 协议形式化 HF-III-F（HF141–HF150）。** 代理在两条独立连接上的执行（RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3）。下游与上游各是一次 HF-III-E 交换（`HFProxyRun.proxy_runs`），代理按 HF-I-D 的 `FwdReq` 改写请求，下游请求未收完就可以开始上游发送，但不发出未收到的内容（`HFProxyRun.causal_kept`、`HFProxyRunEx.stream_up`）；客户端得到的响应是转发的或代理自己的（`HFProxyRun.given_source`），完整时正是 `FwdAll` 允许的一组（`HFProxyRun.proxy_fwd_all`）；代理自己的 407 带 Proxy-Authenticate（`HFProxyRun.local_407`）；两条连接各自关闭与复用，下游不与 HTTP/1.0 客户端保持连接（`HFProxyRun.down_next`、`HFProxyRunEx.independent_e`）。见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
+- **HTTP 协议形式化 HF-III-F（HF141–HF150）。** 代理在两条独立连接上的执行（RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3）。下游与上游各是一次 HF-III-E 交换（`HFProxyRun.proxy_runs`），代理按 HF-I-D 的 `FwdReq` 改写请求，下游请求未收完就可以开始上游发送，但不发出未收到的内容（`HFProxyRun.causal_kept`、`HFProxyRunEx.stream_up`）；客户端得到的响应是转发的或代理自己的（`HFProxyRun.given_source`），完整时转发的部分正是 `FwdAll` 允许的一组（`HFProxyRun.proxy_fwd_mix`），下游给出最终响应前读到的上游临时响应都已处理，之后关闭也不解除（`HFProxyRun.handled_kept`）；代理的 Expect 义务与源服务器分开：转发头部，或只凭头部给出自己的最终响应，自己的 100 不解除义务（`HFProxyRun.ProxyMet`、`HFProxyRun.proxy_due_met`、`HFProxyRunEx.local_100_open`）；代理自己的 407 带有适用于它和当前请求的挑战（`HFProxyRun.local_407_auth`，接入 `HFAccess.Challenged`）；入口 `HFProxyRun.CompliantPRun` 继承两侧的合规条件并能投影出来（`HFProxyRun.compliant_down`、`HFProxyRun.compliant_up`）；两条连接各自关闭与复用，下游不与 HTTP/1.0 客户端保持连接（`HFProxyRun.down_next`、`HFProxyRunEx.independent_e`）。见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -103,7 +103,7 @@
 
 <!-- entry results-proved 1640 -->
 
-- HF141–HF150（HF-III-F）：代理在两条连接上的联合执行；请求正文流式转发；响应转发与本地响应；两条连接各自结束。全部不含公理。
+- HF141–HF150（HF-III-F）：代理在两条连接上的联合执行；请求正文流式转发；响应转发与本地响应的混合；代理自己的 Expect 义务与 407 认证挑战；继承两侧合规条件的入口；两条连接各自结束。全部不含公理。
 
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
@@ -522,11 +522,14 @@
 | `HFProxyRun.proxy_runs` | 联合运行在两条连接上的投影都是 HF-III-E 的运行 | 从初始状态的运行 |
 | `HFProxyRun.causal_kept`、`HFProxyRun.sent_all_received`、`HFProxyRun.carried_whole` | 代理只在下游头部到齐后向上游写；不转换内容时，上游发出的内容是下游收到的内容的开头；写完上游请求时已收到全部内容 | 同上 |
 | `HFProxyRun.given_source`、`HFProxyRun.continue_source` | 客户端得到的每条响应是 `FwdResp` 转发的或代理自己的；100 来自上游或代理认为下一个服务器只支持 HTTP/1.0 | 同上 |
-| `HFProxyRun.proxy_fwd_all` | 上游交换结束、响应都已处理、没有本地响应时，客户端得到的是 `FwdAll` 允许的一组 | 同上 |
-| `HFProxyRun.local_407` | 代理自己的 407 带 Proxy-Authenticate，且只有代理会给 | `LocalOk` |
+| `HFProxyRun.proxy_fwd_mix`、`HFProxyRun.proxy_fwd_all` | 上游交换结束、响应都已处理时，转发的那些是 `FwdAll` 允许的一组，其余是代理自己的；没有本地响应时即全部 | 同上 |
+| `HFProxyRun.handled_kept` | 下游有了最终响应，在那之前读到的上游临时响应都已转发或合法丢弃 | 同上 |
+| `HFProxyRun.proxy_due_met`、`HFProxyRun.local_head_basis`、`HFProxyRun.forwarded_head` | 欠回答 100-continue 时，代理已转发头部或只凭头部给出自己的最终响应，否则已关闭下游；未转发头部时本地最终响应只依据头部 | 同上；`proxy_due_met` 另要求下游 `Settled` |
+| `HFProxyRun.local_407_auth`、`HFProxyRun.local_407` | 代理自己的 407 带有适用于该代理与请求的挑战，凭据被判为缺失；较弱地，字段非空且只有代理会给 | `LocalOk` |
 | `HFProxyRun.down_next`、`HFProxyRun.up_next` | 下游继续时请求允许代理保持连接、客户端不是 HTTP/1.0；上游按服务器的条件 | 从初始状态的运行 |
-| `HFProxyRun.psettle_any`、`HFProxyRun.proxy_request` | 任何前缀都能延伸到满足完成契约的状态；上游写完的是 `FwdReq` 的请求文本 | 无；`CompliantPRun` |
-| `HFProxyRunEx.stream_up`、`HFProxyRunEx.independent_e`、`HFProxyRunEx.compliant_e`、`HFProxyRunEx.local_refusal_e` | 下游未收完时上游已发正文；上游关闭而下游保持；合规且满足契约的运行；只凭头部的本地 407 | 具体字节 |
+| `HFProxyRun.psettle_any`、`HFProxyRun.proxy_request` | 任何运行都能延伸到满足完成契约的状态；上游写完的是 `FwdReq` 的请求文本 | 从初始状态的运行；`CompliantPRun` |
+| `HFProxyRun.compliant_down`、`HFProxyRun.compliant_up` | 合规联合执行投影出下游的 `CompliantXRun` 与上游（使用后）的合规执行 | `CompliantPRun` |
+| `HFProxyRunEx.stream_up`、`HFProxyRunEx.independent_e`、`HFProxyRunEx.compliant_e`、`HFProxyRunEx.local_refusal_e`、`HFProxyRunEx.forward_continue_e`、`HFProxyRunEx.local_100_open`、`HFProxyRunEx.mixed_e` | 下游未收完时上游已发正文；上游关闭而下游保持；合规且满足契约的运行；欠回答时只凭头部的本地 407；转发上游的 100；本地 100 不满足代理义务；本地 100 与转发的 200 混合 | 具体字节 |
 
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
@@ -577,7 +580,7 @@
 
 <!-- entry limitations-scope 3740 -->
 
-- **HTTP 协议形式化（HF-III-F）**：一个代理，两条连接各一次交换；响应整条转发，不流式（HF-R5）；连接池与上游连接的选择是实现自由，没有表示；CONNECT 与 101 归 HF-III-G；代理收到 100-continue 后「立即」转发头部或回答只在完成契约 `HFProxyRun.PSettled` 中表达；解释决定 HF-Q71 到 HF-Q75 待批准。见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
+- **HTTP 协议形式化（HF-III-F）**：一个代理，两条连接各一次交换；响应整条转发，不流式（HF-R5）；连接池与上游连接的选择是实现自由，没有表示；CONNECT 与 101 归 HF-III-G；代理收到 100-continue 后的「立即」按事件顺序表达，没有时间量；转换内容的代理的内容对应与流式因果性没有形式化，登记为外部转换契约；`x_by` 与 `p_local` 是外部决定关系；HF-Q73 待复审，其余解释决定已批准。见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]
@@ -617,7 +620,7 @@
 | HF 定时交换 → HF 多请求（HF-III-E） | 已证：决定的响应组是 HF-III-D 的 `Wrote` 组（`HFExpect.decided_one_group`）；客户端读出的就是决定的响应（`HFExpect.received_decided`）；写完的请求是 HF-III-A 的 `ReqOctets`（`HFExpect.sent_request`）；继续使用连接的条件是 HF-III-C 的 `ReqPersists` 与 `CKeep`（`HFExpect.next_kept`）；服务器第一步是 HF-II-D 的 `HeadAct`（`HFExpect.first_act`） | `theories/HFExpect.v` | 没有嵌入连接级步骤（HF-R4） |
 
 <!-- entry architecture-relations 7300 -->
-| HF 代理执行 → HF 定时交换与代理改写（HF-III-F） | 已证：两条连接都是 HF-III-E 的运行（`HFProxyRun.proxy_runs`）；转发的响应是 HF-I-D 的 `FwdAll`（`HFProxyRun.proxy_fwd_all`）；下游复用的条件是 HF-III-C 的 `ReqPersists true`（`HFProxyRun.down_next`）；本地错误响应满足 HF-I-C 的 `ErrorOk`（`HFProxyRun.local_407`） | `theories/HFProxyRun.v` | 响应不流式（HF-R5）；没有嵌入连接级步骤（HF-R4） |
+| HF 代理执行 → HF 定时交换与代理改写（HF-III-F） | 已证：两条连接都是 HF-III-E 的运行（`HFProxyRun.proxy_runs`）；转发的响应是 HF-I-D 的 `FwdAll`（`HFProxyRun.proxy_fwd_all`）；下游复用的条件是 HF-III-C 的 `ReqPersists true`（`HFProxyRun.down_next`）；本地错误响应满足 HF-I-C 的 `ErrorOk`，本地 407 满足 HF-II-B 的 `HFAccess.Challenged`（`HFProxyRun.local_407_auth`）；入口继承 HF-III-E 的 `ClientReq`、`WaitOk`（`HFProxyRun.compliant_down`） | `theories/HFProxyRun.v` | 响应不流式（HF-R5）；没有嵌入连接级步骤（HF-R4） |
 
 <!-- entry guide-paths 8600 -->
 
@@ -643,4 +646,4 @@
 12. [`hf-iii-c-v1.md`](hf-iii-c-v1.md)：HF-III-C 报告。先读 `theories/HFPersist.v` 的 `Persists`，再读 `theories/HFSeq.v` 的 `Sequence`，然后读 `theories/HFServerConn.v` 的 `SStep` 与 `theories/HFClientConn.v` 的 `KStep`，最后读 `theories/HFConn.v` 的 `conn_requests`。
 13. [`hf-iii-d-v1.md`](hf-iii-d-v1.md)：HF-III-D 报告。先读 `theories/HFMulti.v` 的 `MInv` 与 `conn_responses`，再读 `theories/HFPipe.v`，第 3 节是模型内见证。
 14. [`hf-iii-e-v1.md`](hf-iii-e-v1.md)：HF-III-E 报告。先读 `theories/HFExpect.v` 的 `xst`、事件谓词、`Due` 与 `XStep`，再读 `XInv` 与各定理、`Settled` 与 `CompliantXRun`，最后读 `theories/HFExpectEx.v` 的 `expect_timeline` 与 `hints_then_continue`；第 9 节是首次评审的整改对照。
-15. [`hf-iii-f-v1.md`](hf-iii-f-v1.md)：HF-III-F 报告。先读 `theories/HFProxyRun.v` 的 `pst` 与 `PStep`，再读 `PInv` 与各定理，最后读 `theories/HFProxyRunEx.v` 的 `stream_up` 与 `proxy_run_e`。
+15. [`hf-iii-f-v1.md`](hf-iii-f-v1.md)：HF-III-F 报告。先读 `theories/HFProxyRun.v` 的 `pst` 与 `PStep`，再读 `PInv`、`PDuty`、`ProxyMet` 与各定理，最后读 `theories/HFProxyRunEx.v` 的 `stream_up`、`proxy_run_e` 与带 100-continue 的三条运行。
