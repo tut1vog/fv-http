@@ -70,7 +70,7 @@ Definition cl2 : ccfg := mkCcfg RoleUA true Should.
 Definition gq : request := q_of (B "GET").
 Definition gu : bytes := ser gq.
 Definition two_k : cconn := mkCconn (ok3 ++ ok3) [] EOpen [gq; gq] [] [(0, ok3_r); (1, ok3_r)] (gu ++ gu) [] MSend.
-Definition two_s : sconn := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] (ok3 ++ ok3) [] WOpen.
+Definition two_s : sconn := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] (ok3 ++ ok3) [] WOpen [].
 Example two_done : Steady cl2 origin2 (two_k, two_s) /\ Framings two_k two_s /\ c_owner two_k = 2.
 Proof.
   assert (V : ReqOctets strict gu gq false) by (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
@@ -85,12 +85,12 @@ Proof.
   set (k0 := cfresh). set (s0 := sfresh).
   set (k1 := mkCconn [] [] EOpen [gq] [gq] [] [] gu MSend). set (k2 := mkCconn [] [] EOpen [gq] [gq] [] gu [] MSend).
   set (k3 := mkCconn [] [] EOpen [gq; gq] [gq; gq] [] gu gu MSend). set (k4 := mkCconn [] [] EOpen [gq; gq] [gq; gq] [] (gu ++ gu) [] MSend).
-  set (s1 := mkSconn (gu ++ gu) (gu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen).
-  set (s2 := mkSconn (gu ++ gu) gu EOpen [Took gq] Reading false 0 [] [] [] WOpen).
-  set (s3 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 0 [] [] [] WOpen).
-  set (s4 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] [] ok3 WOpen).
-  set (s5 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] ok3 [] WOpen).
-  set (s6 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] ok3 ok3 WOpen).
+  set (s1 := mkSconn (gu ++ gu) (gu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen []).
+  set (s2 := mkSconn (gu ++ gu) gu EOpen [Took gq] Reading false 0 [] [] [] WOpen []).
+  set (s3 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 0 [] [] [] WOpen []).
+  set (s4 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] [] ok3 WOpen []).
+  set (s5 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] ok3 [] WOpen []).
+  set (s6 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] ok3 ok3 WOpen []).
   set (k5 := mkCconn (ok3 ++ ok3) (ok3 ++ ok3) EOpen [gq; gq] [gq; gq] [] (gu ++ gu) [] MSend).
   set (k6 := mkCconn (ok3 ++ ok3) ok3 EOpen [gq; gq] [gq] [(0, ok3_r)] (gu ++ gu) [] MSend).
   assert (Cl : forall a b, Begins a (a ++ b)) by (intros a b; exists b; reflexivity).
@@ -114,12 +114,12 @@ Proof.
     refine (SY_step _ _ _ _ Y6 (J_server cl2 origin2 k4 s2 s3 (W_take origin2 s2 (Took gq) Reading [] false eq_refl (R1_take _ _ _ _ _ _ _ _ R0 (or_intror (conj eq_refl G))) _) (Cr _) (fin_same _ _ _ _)) _); [|cbn; lia].
     apply E_took; [intros N; destruct (N (proj2 G))|discriminate]. }
   assert (Y8 : Steady cl2 origin2 (k4, s4)).
-  { refine (SY_step _ _ _ _ Y7 (J_server cl2 origin2 k4 s3 s4 (W_answer origin2 s3 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate)) (Cr _) (fin_same _ _ _ _)) _); [|cbn; lia].
+  { refine (SY_step _ _ _ _ Y7 (J_server cl2 origin2 k4 s3 s4 (W_answer origin2 s3 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate) (fun X => ltac:(discriminate X))) (Cr _) (fin_same _ _ _ _)) _); [|cbn; lia].
     intros _ E. discriminate E. }
   assert (Y9 : Steady cl2 origin2 (k4, s5)).
   { refine (SY_step _ _ _ _ Y8 (J_server cl2 origin2 k4 s4 s5 (W_write origin2 s4 ok3 [] (eq_sym (app_nil_r _)) (or_introl eq_refl)) (Cr _) (fin_same _ _ _ _)) _). cbn. lia. }
   assert (Y10 : Steady cl2 origin2 (k4, s6)).
-  { refine (SY_step _ _ _ _ Y9 (J_server cl2 origin2 k4 s5 s6 (W_answer origin2 s5 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate)) (Cr _) (fin_same _ _ _ _)) _); [|cbn; lia].
+  { refine (SY_step _ _ _ _ Y9 (J_server cl2 origin2 k4 s5 s6 (W_answer origin2 s5 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate) (fun X => ltac:(discriminate X))) (Cr _) (fin_same _ _ _ _)) _); [|cbn; lia].
     intros _ E. discriminate E. }
   assert (Y11 : Steady cl2 origin2 (k4, two_s)).
   { refine (SY_step _ _ _ _ Y10 (J_server cl2 origin2 k4 s6 two_s (W_write origin2 s6 ok3 [] (eq_sym (app_nil_r _)) (or_introl eq_refl)) (Cr _) (fin_same _ _ _ _)) _). cbn. lia. }
@@ -137,7 +137,7 @@ Corollary two_exchanges : forall i, i < 2 -> exists q a ws w h u y, nth_error (c
   nth_error (s_said two_s) i = Some ws /\ s_all two_s = u ++ y /\ Texts (firstn i (c_sent two_k)) u /\
   Sequence (k_proxy origin2) (k_lim origin2) (k_lv origin2) (s_all two_s) (firstn i (s_log two_s)) Reading y /\
   ReadAt (k_lim origin2) (k_lv origin2) y a /\ (forall q', a = Took q' -> req_sim q q') /\ Replied a ws w h /\ Forall2 SentAs ws (got_of i (c_got two_k)).
-Proof. intros i L. destruct two_done as (Sy & F & O). apply (conn_exchange _ _ _ _ _ Sy F). rewrite O. exact L. Qed.
+Proof. intros i L. destruct two_done as (Sy & F & O). apply (conn_exchange _ _ _ _ _ Sy F). rewrite O. exact L. vm_compute. exact L. Qed.
 
 (** Closing afterwards keeps both exchanges as they were ([completed_kept]). *)
 Example two_closed : exists k', KStep cl2 two_k k' /\ c_mode k' = MClosed /\ forall i, i < 2 -> got_of i (c_got k') = got_of i (c_got two_k).
@@ -241,7 +241,7 @@ Lemma idle_crosses : exists k s m,
   Steady cl2 origin_idle (k, s) /\ Framings k s /\
   s_log s = [Idled m] /\ s_all s = [] /\ s_said s = [[r408]] /\ s_out s = t408 /\ s_write s = WLast /\
   c_sent k = [gq] /\ c_out k = gu /\ c_all k = t408 /\ c_got k = [(0, r408)] /\ c_mode k = MClosed /\ rsp_status r408 = 408 /\
-  s_left s = [] /\ c_end k = EOpen.
+  s_left s = [] /\ c_end k = EOpen /\ s_pre s = [].
 Proof.
   destruct (answers_for ([] : bytes)) as (m & Am).
   assert (V : ReqOctets strict gu gq false) by (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
@@ -253,9 +253,9 @@ Proof.
   assert (Wr : Replied (Idled m) [r408] t408 CClose).
   { exists r408, false. split; [reflexivity|]. split; [reflexivity|]. apply bare_refusal. cbn [In]. tauto. }
   set (k1 := mkCconn [] [] EOpen [gq] [gq] [] [] gu MSend). set (k2 := mkCconn [] [] EOpen [gq] [gq] [] gu [] MSend).
-  set (s1 := mkSconn [] [] EOpen [Idled m] Halted true 0 [] [] [] WOpen).
-  set (s2 := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408]] [] t408 WLast).
-  set (s3 := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408]] t408 [] WLast).
+  set (s1 := mkSconn [] [] EOpen [Idled m] Halted true 0 [] [] [] WOpen []).
+  set (s2 := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408]] [] t408 WLast []).
+  set (s3 := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408]] t408 [] WLast []).
   set (k3 := mkCconn t408 t408 EOpen [gq] [gq] [] gu [] MSend).
   set (k4 := mkCconn t408 [] EOpen [gq] [] [(0, r408)] gu [] MClosed).
   assert (C0 : forall a, Begins [] a) by (intros a; exists a; reflexivity).
@@ -267,7 +267,7 @@ Proof.
   assert (Y3 : Steady cl2 origin_idle (k2, s1)).
   { refine (SY_step _ _ _ _ Y2 (J_server cl2 origin_idle k2 sfresh s1 (W_take origin_idle sfresh (Idled m) Halted [] true eq_refl (R1_idle _ _ _ [] m eq_refl) (E_idle origin_idle EOpen [] m eq_refl I Am)) (C0 _) (fin_same _ _ _ _)) _). cbn. lia. }
   assert (Y4 : Steady cl2 origin_idle (k2, s2)).
-  { refine (SY_step _ _ _ _ Y3 (J_server cl2 origin_idle k2 s1 s2 (W_answer origin_idle s1 (Idled m) [r408] t408 CClose true eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(auto) ltac:(auto) _ ltac:(discriminate)) (C0 _) (fin_same _ _ _ _)) _); [|cbn; lia].
+  { refine (SY_step _ _ _ _ Y3 (J_server cl2 origin_idle k2 s1 s2 (W_answer origin_idle s1 (Idled m) [r408] t408 CClose true eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(auto) ltac:(auto) _ ltac:(discriminate) (fun X => ltac:(discriminate X))) (C0 _) (fin_same _ _ _ _)) _); [|cbn; lia].
     intros _ _. vm_compute. reflexivity. }
   assert (Y5 : Steady cl2 origin_idle (k2, s3)).
   { refine (SY_step _ _ _ _ Y4 (J_server cl2 origin_idle k2 s2 s3 (W_write origin_idle s2 t408 [] (eq_sym (app_nil_r _)) (or_intror (or_introl eq_refl))) (C0 _) (fin_same _ _ _ _)) _). cbn. lia. }
@@ -291,10 +291,10 @@ Qed.
 Lemma idle_shut : exists k s m,
   Steady cl2 origin_idle (k, s) /\ Framings k s /\
   s_log s = [Idled m] /\ s_out s = t408 /\ s_left s = [] /\ s_write s = WShut /\
-  c_sent k = [gq] /\ c_got k = [(0, r408)] /\ c_all k = t408 /\ c_end k = EFin.
+  c_sent k = [gq] /\ c_got k = [(0, r408)] /\ c_all k = t408 /\ c_end k = EFin /\ s_pre s = [].
 Proof.
-  destruct idle_crosses as (k & s & m & Y & F & Lg & Al & Sd & Ou & Wl & Sn & Co & Ca & Cg & Cm & _ & Le & Ce).
-  set (s' := mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) WShut).
+  destruct idle_crosses as (k & s & m & Y & F & Lg & Al & Sd & Ou & Wl & Sn & Co & Ca & Cg & Cm & _ & Le & Ce & Pr).
+  set (s' := mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) WShut (s_pre s)).
   set (k' := mkCconn (c_all k) (c_in k) EFin (c_sent k) (c_wait k) (c_got k) (c_out k) (c_left k) (c_mode k)).
   pose proof (steady_done _ _ _ _ Y) as Dn.
   assert (Y1 : Steady cl2 origin_idle (k, s')).
@@ -307,5 +307,5 @@ Proof.
     - cbn [k' s' c_all s_out]. rewrite Ca, Ou. exists []. symmetry. apply app_nil_r.
     - intros _ _. split; [left; reflexivity|]. cbn [k' s' c_all s_out]. rewrite Ca, Ou. reflexivity.
     - exact Dn. }
-  exists k', s', m. split; [exact Y2|]. split; [exact F|]. cbn [k' s' s_log s_out s_left s_write c_sent c_got c_all c_end]. auto 10.
+  exists k', s', m. split; [exact Y2|]. split; [exact F|]. cbn [k' s' s_log s_out s_left s_write c_sent c_got c_all c_end s_pre]. auto 10.
 Qed.

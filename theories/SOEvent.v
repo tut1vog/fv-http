@@ -93,8 +93,8 @@ Proof. unfold answers. rewrite fold_left_app. reflexivity. Qed.
 (** ** What a run keeps *)
 Lemma sequence_suffix px lim lv x l m z : Sequence px lim lv x l m z -> exists u, x = u ++ z.
 Proof.
-  induction 1 as [x|x|x q r c l m z R _ _ [u IH]|x q r c R|x st a r l m z _ P _ [u IH]|x st a _|x st a _|x a].
-  1,2,6,7,8: exists []; reflexivity.
+  induction 1 as [x|x|x q r c l m z R _ _ [u IH]|x q r c R|x st a r l m z _ P _ [u IH]|x st a _|x st a _|x a|x q _].
+  1,2,6,7,8,9: exists []; reflexivity.
   - apply req_octets in R as (v & -> & _). exists (v ++ u). rewrite IH, app_assoc. reflexivity.
   - apply req_octets in R as (v & -> & _). exists v. reflexivity.
   - destruct (passed_by_cut _ _ _ P) as (v & -> & _). exists (v ++ u). rewrite IH, app_assoc. reflexivity.
@@ -102,12 +102,15 @@ Qed.
 
 Lemma reads1_suffix px lim lv m z o m' z' : Reads1 px lim lv m z o m' z' -> exists u, z = u ++ z'.
 Proof.
-  intros H. inversion H as [m0 z0|q r c m0 z0 R _|st a m0 z0 r F [[-> _]|[P _]]|z0 r P|z0 a _]; subst.
+  intros H. inversion H as [m0 z0|q r c m0 z0 R _|st a m0 z0 r F [[-> _]|[P _]]|z0 r P|z0 a _|q z0 _|q r c m0 z0 R _|q z0]; subst.
   - exists []; reflexivity.
   - apply req_octets in R as (v & -> & _). exists v. reflexivity.
   - exists []; reflexivity.
   - destruct (passed_by_cut _ _ _ P) as (v & -> & _). exists v. reflexivity.
   - destruct (passed_by_cut _ _ _ P) as (v & -> & _). exists v. reflexivity.
+  - exists []; reflexivity.
+  - exists []; reflexivity.
+  - apply req_octets in R as (v & -> & _). exists v. reflexivity.
   - exists []; reflexivity.
 Qed.
 
@@ -127,7 +130,8 @@ Inductive StepKind (c : scfg) (s1 s2 : sconn) : Prop :=
     Ends c (s_end s1) (s_in s1) a (s_mode s2) b -> s_all s2 = s_all s1 -> s_done s2 = s_done s1 -> StepKind c s1 s2
 | SK_read : s_log s2 = s_log s1 -> Reads1 (k_proxy c) (k_lim c) (k_lv c) (s_mode s1) (s_in s1) None (s_mode s2) (s_in s2) ->
     s_all s2 = s_all s1 -> s_done s2 = s_done s1 ->
-    (pos s1 < pos s2 /\ lab s1 s2 = EvPass (pos s1) (pos s2)) \/ (pos s1 = pos s2 /\ lab s1 s2 = EvQuiet /\ s_mode s2 = Halted) -> StepKind c s1 s2
+    (pos s1 < pos s2 /\ lab s1 s2 = EvPass (pos s1) (pos s2)) \/
+    (pos s1 = pos s2 /\ lab s1 s2 = EvQuiet /\ (s_mode s2 = Halted \/ exists q, s_mode s2 = Bodying q)) -> StepKind c s1 s2
 | SK_answer : s_log s2 = s_log s1 -> pos s2 = pos s1 -> s_done s2 = S (s_done s1) -> lab s1 s2 = EvAnswer (s_done s1) ->
     s_done s1 < length (s_log s1) -> (s_mode s2 = s_mode s1 \/ s_mode s2 = Halted) -> StepKind c s1 s2
 | SK_other : s_log s2 = s_log s1 -> pos s2 = pos s1 -> s_done s2 = s_done s1 -> lab s1 s2 = EvQuiet ->
@@ -147,8 +151,8 @@ Qed.
 Theorem step_kind c s1 s2 : SRun c sfresh s1 -> SStep c s1 s2 -> StepKind c s1 s2.
 Proof.
   intros R H. pose proof (pos_le _ (run_in _ _ R)) as P1.
-  destruct H as [y E G|e E Ne|a m z b O Rd En|m z O Rd|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|v u L O|G|G].
-  - assert (Pp : pos (mkSconn (s_all s1 ++ y) (s_in s1 ++ y) EOpen (s_log s1) (s_mode s1) (s_due s1) (s_done s1) (s_said s1) (s_out s1) (s_left s1) (s_write s1)) = pos s1)
+  destruct H as [y E G|e E Ne|a m z b O Rd En|m z O Rd|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|q_ r_ t_ k_ cl O|v u L O|G|G].
+  - assert (Pp : pos (mkSconn (s_all s1 ++ y) (s_in s1 ++ y) EOpen (s_log s1) (s_mode s1) (s_due s1) (s_done s1) (s_said s1) (s_out s1) (s_left s1) (s_write s1) (s_pre s1)) = pos s1)
       by (unfold pos in *; cbn; rewrite !length_app; lia).
     apply SK_other; cbn; try reflexivity; [exact Pp|apply lab_quiet; auto|left; reflexivity].
   - apply SK_other; cbn; try reflexivity; [apply lab_quiet; reflexivity|left; reflexivity].
@@ -156,17 +160,19 @@ Proof.
     unfold lab. cbn. rewrite nth_error_app2, Nat.sub_diag by lia. reflexivity.
   - apply SK_read; [reflexivity|exact Rd|reflexivity|reflexivity|].
     destruct (reads1_suffix _ _ _ _ _ _ _ _ Rd) as (u & Eu).
-    set (s2 := mkSconn (s_all s1) z (s_end s1) (s_log s1) m (s_due s1) (s_done s1) (s_said s1) (s_out s1) (s_left s1) (s_write s1)).
+    set (s2 := mkSconn (s_all s1) z (s_end s1) (s_log s1) m (s_due s1) (s_done s1) (s_said s1) (s_out s1) (s_left s1) (s_write s1) (s_pre s1)).
     assert (Pz : pos s2 = pos s1 + length u) by (unfold pos in *; cbn; rewrite Eu, length_app in P1 |- *; lia).
     destruct u as [|b0 u].
     + right. cbn [length] in Pz. rewrite Nat.add_0_r in Pz. split; [lia|split; [apply lab_quiet; auto|]].
-      cbn [app] in Eu. subst z. cbn [s_mode s2]. inversion Rd as [| | |z0 r0 P0 E1 E2 E3|]; subst; [reflexivity|].
+      cbn [app] in Eu. subst z. cbn [s_mode s2]. inversion Rd as [| | |z0 r0 P0 E1 E2 E3| | | |]; subst; [left; reflexivity| |right; eexists; reflexivity|left; reflexivity].
       destruct (passed_by_cut _ _ _ P0) as (v & Ev & Nv & _). destruct v as [|b1 v]; [contradiction|].
       apply (f_equal (@length byte)) in Ev. rewrite length_app in Ev. cbn [length] in Ev. lia.
     + left. cbn [length] in Pz. assert (X : pos s1 < pos s2) by lia. split; [exact X|].
       unfold lab. rewrite (lab_none s1 s2 eq_refl). apply Nat.ltb_lt in X. rewrite X. reflexivity.
   - apply SK_answer; cbn; try reflexivity; [apply lab_answer; reflexivity|apply nth_error_Some; rewrite N; discriminate|destruct cl; auto].
   - apply SK_answer; cbn; try reflexivity; [apply lab_answer; reflexivity|apply nth_error_Some; rewrite N; discriminate|auto].
+  - (* HF-R4: an early response changes none of the three counts *)
+    apply SK_other; cbn; try reflexivity; [apply lab_quiet; reflexivity|destruct cl; auto].
   - apply SK_other; cbn; try reflexivity; [apply lab_quiet; reflexivity|left; reflexivity].
   - apply SK_other; cbn; try reflexivity; [apply lab_quiet; reflexivity|right; reflexivity].
   - apply SK_other; cbn; try reflexivity; [apply lab_quiet; reflexivity|left; reflexivity].
@@ -244,10 +250,12 @@ Proof.
   intros T I. destruct (trun_in _ _ _ _ T I) as (l1 & l2 & s1 & s2 & _ & T1 & H & Lb & R2).
   pose proof (trun_srun _ _ _ _ T1) as R1.
   destruct (step_kind _ _ _ R1 H) as [a b _ La Rd _ Al _|_ _ _ _ [[_ La]|(_ & La & _)]|_ _ _ La _ _|_ _ _ La _]; rewrite Lb in La; try discriminate La.
-  injection La as Ea Ep Eq; subst. inversion Rd as [|q0 r0 cl m0 z0 Rq _ E1 E2 E3 E4| | |]; subst.
-  apply req_octets in Rq as (u & Eu & U). exists u, cl. split; [exact U|].
-  destruct (consumed_seg _ _ _ _ _ R1 Al Eu R2) as (P & L & S). destruct U as [Nu _].
-  assert (0 < length u) by (destruct u; [contradiction|cbn; lia]). split; [lia|]. auto.
+  injection La as Ea Ep Eq; subst. inversion Rd as [|q0 r0 cl m0 z0 Rq _ E1 E2 E3 E4| | | | |q0 r0 cl m0 z0 Rq _ E1 E2 E3 E4|]; subst.
+  (* HF-R4: the record is made from the start of the request, or once its
+     content is in; either way the request's octets are consumed *)
+  all: apply req_octets in Rq as (u & Eu & U); exists u, cl; split; [exact U|].
+  all: destruct (consumed_seg _ _ _ _ _ R1 Al Eu R2) as (P & L & S); destruct U as [Nu _].
+  all: assert (0 < length u) by (destruct u; [contradiction|cbn; lia]); split; [lia|]; auto.
 Qed.
 
 (** ** SD352-C: a [Refused] record consumes nothing, or the message at once *)
@@ -257,7 +265,7 @@ Proof.
   intros T I. destruct (trun_in _ _ _ _ T I) as (l1 & l2 & s1 & s2 & _ & T1 & H & Lb & R2).
   pose proof (trun_srun _ _ _ _ T1) as R1.
   destruct (step_kind _ _ _ R1 H) as [a0 b _ La Rd _ Al _|_ _ _ _ [[_ La]|(_ & La & _)]|_ _ _ La _ _|_ _ _ La _]; rewrite Lb in La; try discriminate La.
-  injection La as Ea Ep Eq; subst. inversion Rd as [|q0 r0 cl m0 z0 _ _|st0 a1 m0 z0 r0 F K E1 E2 E3 E4| |]; subst.
+  injection La as Ea Ep Eq; subst. inversion Rd as [|q0 r0 cl m0 z0 _ _|st0 a1 m0 z0 r0 F K E1 E2 E3 E4| | | | |]; subst.
   destruct K as [[E _]|[P _]].
   - left. unfold pos. rewrite E, Al. reflexivity.
   - right. destruct (passed_by_cut _ _ _ P) as (u & Eu & Nu & G). exists u. split; [exact G|].
@@ -271,13 +279,13 @@ Proof.
   intros T I. destruct (trun_in _ _ _ _ T I) as (l1 & l2 & s1 & s2 & _ & T1 & H & Lb & R2).
   pose proof (trun_srun _ _ _ _ T1) as R1.
   destruct (step_kind _ _ _ R1 H) as [a0 b _ La Rd _ Al _|_ _ _ _ [[_ La]|(_ & La & _)]|_ _ _ La _ _|_ _ _ La _]; rewrite Lb in La; try discriminate La.
-  injection La as Ea Ep Eq; subst. inversion Rd as [| | | |z0 a0 B]; unfold pos; rewrite Al; congruence.
+  injection La as Ea Ep Eq; subst. inversion Rd as [| | | |z0 a0 B| | |]; unfold pos; rewrite Al; congruence.
 Qed.
 
 (** ** SD352-C: a drain consumes a message and makes no record *)
 Lemma passing_refused px lim lv x l z : Sequence px lim lv x l Passing z -> exists l0 st a, l = l0 ++ [Refused st a].
 Proof.
-  remember Passing as m eqn:Em. induction 1 as [x|x|x q r c l m z _ _ _ IH|x q r c _|x st a r l m z _ _ _ IH|x st a _|x st a _|x a]; try discriminate Em.
+  remember Passing as m eqn:Em. induction 1 as [x|x|x q r c l m z _ _ _ IH|x q r c _|x st a r l m z _ _ _ IH|x st a _|x st a _|x a|x q _]; try discriminate Em.
   - destruct (IH Em) as (l0 & st & a & ->). exists (Took q :: l0), st, a. reflexivity.
   - destruct (IH Em) as (l0 & st0 & a0 & ->). exists (Refused st a :: l0), st0, a0. reflexivity.
   - exists [], st, a. reflexivity.
@@ -290,8 +298,8 @@ Proof.
   intros T I. destruct (trun_in _ _ _ _ T I) as (k1 & k2 & s1 & s2 & Ek & T1 & H & Lb & R2).
   pose proof (trun_srun _ _ _ _ T1) as R1.
   destruct (step_kind _ _ _ R1 H) as [a0 b _ La Rd _ Al _|Lg Rd Al _ [[Lt La]|(_ & La & _)]|_ _ _ La _ _|_ _ _ La _]; rewrite Lb in La; try discriminate La.
-  injection La as Ep Eq; subst. inversion Rd as [m0 z0 E1 E2 E3|q0 r0 cl m0 z0 _ _|st0 a1 m0 z0 r0 _ _|z0 r0 P E1 E2|].
-  { exfalso. unfold pos in Lt. rewrite Al in Lt. replace (s_in s2) with (s_in s1) in Lt by congruence. lia. }
+  injection La as Ep Eq; subst. inversion Rd as [m0 z0 E1 E2 E3|q0 r0 cl m0 z0 _ _|st0 a1 m0 z0 r0 _ _|z0 r0 P E1 E2| |q0 z0 _ E1 E2 E3| |q0 z0 E1 E2 E3].
+  1,3,4: exfalso; unfold pos in Lt; rewrite Al in Lt; replace (s_in s2) with (s_in s1) in Lt by congruence; lia.
   split.
   - pose proof (si_reads _ _ (run_inv _ _ _ (fresh_inv c) R1)) as Sq. rewrite <- E1 in Sq.
     destruct (passing_refused _ _ _ _ _ _ Sq) as (l0 & st & a & El). exists k1, k2, l0, st, a. split; [reflexivity|].
@@ -335,17 +343,21 @@ Definition MInv (l : list sev) (s : sconn) : Prop :=
   length (mspans l) = length (s_log s) /\ Contig (mspans l) /\
   (forall j, S j < length (mspans l) -> fst (nth j (mspans l) d0) < snd (nth j (mspans l) d0)) /\
   (mspans l = [] -> pos s = 0) /\
-  (forall m' a b, mspans l = m' ++ [(a, b)] -> a <= b /\ b = pos s /\ (a = b -> s_mode s <> Reading)).
+  (forall m' a b, mspans l = m' ++ [(a, b)] -> a <= b /\ b = pos s /\ (a = b -> s_mode s = Passing \/ s_mode s = Halted)).
 
-Lemma entry_empty px lim lv m x a m' : Reads1 px lim lv m x (Some a) m' x -> m' <> Reading.
+(** HF-R4: a record is made in [Reading], or in [Bodying q] *)
+Lemma entry_live px lim lv m x a m' x' : Reads1 px lim lv m x (Some a) m' x' -> m = Reading \/ exists q, m = Bodying q.
+Proof. intros H. inversion H; subst; eauto. Qed.
+
+Lemma entry_empty px lim lv m x a m' : Reads1 px lim lv m x (Some a) m' x -> m' = Passing \/ m' = Halted.
 Proof.
-  intros H. inversion H as [|q r cl m0 z0 R _ E1 E2 E3 E4|st a0 m0 z0 r F [[_ N]|[P _]] E1 E2 E3 E4| |z0 a0 _ E1 E2 E3 E4]; subst.
-  - apply req_octets in R as (u & Eu & Nu & _). destruct u as [|b u]; [contradiction|].
-    apply (f_equal (@length byte)) in Eu. cbn [app length] in Eu. rewrite length_app in Eu. lia.
+  intros H. inversion H as [|q r cl m0 z0 R _ E1 E2 E3 E4|st a0 m0 z0 r F [[_ N]|[P _]] E1 E2 E3 E4| |z0 a0 _ E1 E2 E3 E4| |q r cl m0 z0 R _ E1 E2 E3 E4|]; subst.
+  1,5: apply req_octets in R as (u & Eu & Nu & _); destruct u as [|b u]; [contradiction|];
+    apply (f_equal (@length byte)) in Eu; cbn [app length] in Eu; rewrite length_app in Eu; lia.
   - exact N.
   - destruct (passed_by_cut _ _ _ P) as (u & Eu & Nu & _). destruct u as [|b u]; [contradiction|].
     apply (f_equal (@length byte)) in Eu. cbn [app length] in Eu. rewrite length_app in Eu. lia.
-  - discriminate.
+  - right. reflexivity.
 Qed.
 
 Theorem minv_run c l s : TRun c sfresh l s -> MInv l s.
@@ -359,9 +371,9 @@ Proof.
   destruct (step_kind _ _ _ R1 H) as [a b Lg Lb Rd En Al Dn|Lg Rd Al Dn [[Lt Lb]|(Eq & Lb & M2)]|Lg Pp Dn Lb Lt M2|Lg Pp Dn Lb M2]; rewrite Lb; cbn [mstep].
   - destruct (reads1_suffix _ _ _ _ _ _ _ _ Rd) as (u & Eu).
     assert (Ps : pos s2 = pos s1 + length u) by (unfold pos in *; rewrite Al, Eu, length_app in *; lia).
-    assert (Rm : s_mode s1 = Reading) by (inversion Rd; congruence).
+    pose proof (entry_live _ _ _ _ _ _ _ _ Rd) as Rm.
     assert (Ol : forall m' a' b', mspans l = m' ++ [(a', b')] -> a' < b').
-    { intros m' a' b' E. destruct (Lst _ _ _ E) as (Le & _ & Nr). destruct (Nat.eq_dec a' b') as [->|N]; [destruct (Nr eq_refl Rm)|lia]. }
+    { intros m' a' b' E. destruct (Lst _ _ _ E) as (Le & _ & Nr). destruct (Nat.eq_dec a' b') as [->|N]; [|lia]. exfalso. destruct (Nr eq_refl) as [M|M]; destruct Rm as [Rm|[q Rm]]; congruence. }
     split; [rewrite Lg, !length_app, Ln; reflexivity|]. split.
     + apply contig_snoc; [exact Ct|intros E; exact (Z E)|intros m' a' b' E; exact (proj1 (proj2 (Lst _ _ _ E)))].
     + split; [|split; [intros E; destruct (mspans l); discriminate E|]].
@@ -373,8 +385,8 @@ Proof.
       * intros m' a' b' E. apply app_inj_tail in E as [_ E]. injection E as <- <-. split; [lia|]. split; [reflexivity|].
         intros Eq. assert (u = []) by (destruct u; [reflexivity|cbn in Ps; lia]). subst u. cbn [app] in Eu. rewrite Eu in Rd.
         exact (entry_empty _ _ _ _ _ _ _ Rd).
-  - inversion Rd as [m0 z0 E1 E2 E3|q0 r0 cl m0 z0 _ _|st0 a1 m0 z0 r0 _ _|z0 r0 P E1 E2|].
-    { exfalso. unfold pos in Lt. rewrite Al in Lt. replace (s_in s2) with (s_in s1) in Lt by congruence. lia. }
+  - inversion Rd as [m0 z0 E1 E2 E3|q0 r0 cl m0 z0 _ _|st0 a1 m0 z0 r0 _ _|z0 r0 P E1 E2| |q0 z0 _ E1 E2 E3| |q0 z0 E1 E2 E3].
+    1,3,4: exfalso; unfold pos in Lt; rewrite Al in Lt; replace (s_in s2) with (s_in s1) in Lt by congruence; lia.
     assert (Nl : mspans l <> []).
     { pose proof (si_reads _ _ (run_inv _ _ _ (fresh_inv c) R1)) as Sq. replace (s_mode s1) with Passing in Sq by congruence.
       destruct (passing_refused _ _ _ _ _ _ Sq) as (l0 & st & a & El). intros E. rewrite E in Ln. rewrite El, length_app in Ln. cbn in Ln. lia. }
@@ -385,13 +397,14 @@ Proof.
       rewrite nth_snoc_lt in Ne by lia. exact Ne.
     + intros m'' a0 b0 E. apply app_inj_tail in E as [_ E]. injection E as <- <-. split; [lia|]. split; [reflexivity|lia].
   - split; [rewrite Lg; exact Ln|]. split; [exact Ct|]. split; [exact Ne|]. split; [intros E; rewrite <- Eq; exact (Z E)|].
-    intros m' a b E. destruct (Lst _ _ _ E) as (Le & Eb & _). split; [exact Le|]. split; [lia|]. rewrite M2. discriminate.
+    intros m' a b E. destruct (Lst _ _ _ E) as (Le & Eb & Nr). split; [exact Le|]. split; [lia|].
+    intros Eab. destruct M2 as [M|[q M]]; [right; exact M|]. exfalso. destruct (Nr Eab) as [M1|M1]; rewrite M1, M in Rd; inversion Rd.
   - split; [rewrite Lg; exact Ln|]. split; [exact Ct|]. split; [exact Ne|]. split; [intros E; rewrite Pp; exact (Z E)|].
     intros m' a b E. destruct (Lst _ _ _ E) as (Le & Eb & Nr). split; [exact Le|]. split; [lia|].
-    intros Eab. destruct M2 as [M|M]; rewrite M; [exact (Nr Eab)|discriminate].
+    intros Eab. destruct M2 as [M|M]; rewrite M; [exact (Nr Eab)|right; reflexivity].
   - split; [rewrite Lg; exact Ln|]. split; [exact Ct|]. split; [exact Ne|]. split; [intros E; rewrite Pp; exact (Z E)|].
     intros m' a b E. destruct (Lst _ _ _ E) as (Le & Eb & Nr). split; [exact Le|]. split; [lia|].
-    intros Eab. destruct M2 as [M|M]; rewrite M; [exact (Nr Eab)|discriminate].
+    intros Eab. destruct M2 as [M|M]; rewrite M; [exact (Nr Eab)|right; reflexivity].
 Qed.
 
 (** ** The messages: the non-empty spans, all but possibly the last *)

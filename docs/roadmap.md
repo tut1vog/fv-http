@@ -267,7 +267,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 标准安全性 HS-IV-G（HS182–HS190） | 判定连接执行上的响应归属：从运行取出两端响应记录、与请求观察互不依赖的归属表示、上游两前提下的归属性质、`Steady` 与 `Framings` 的协议语义来源核对、无拒绝运行上只凭 `JRun` 的归属定理与非空见证、两个条件约束点的状态级见证、两方向并排的结论。后续：含拒绝运行的判定（HS-O38、HS-O39a、HS-O39b）、响应组字节区间的接入（HS-O40）、三个前提的必要性（HS-O41） | `theories/HSAnswer.v`（22 条）、[`hs-iv-g-v1.md`](hs-iv-g-v1.md) |
 | 具体实现验证 IV-VIII-A（IV363–IV382） | 完成：最小 HTX 表示，HAProxy 的转发决定 D 与写出 W 的函数模型，输出的合法性、对应与前缀性质，三个完整见证，新增可信前提 IV-O380 到 IV-O383d，第一阶段关口评估已通过，进入 IV-VIII-B | [`iv-viii-a.md`](iv-viii-a.md) |
 | 具体实现验证 IV-VIII-B1（IV383–IV394） | 完成：nginx 双请求定理对 `ser` 的依赖清点与推广，HAProxy 输出到 nginx 输入的接口定理与非空见证。后端连接上的排列见 IV-VIII-B2 | [`iv-viii-b1.md`](iv-viii-b1.md) |
-| 具体实现验证 IV-VIII-B2（IV395–IV412） | 完成：后端连接的函数模型，排列 R 的定理，来源对应，结束方式，三个运行见证，新增可信前提 IV-O387 到 IV-O389，组合前验收。已批准进入 IV-VIII-C（与 nginx 组合） | [`iv-viii-b2.md`](iv-viii-b2.md) |
+| 具体实现验证 IV-VIII-B2（IV395–IV412） | 完成：后端连接的函数模型，排列 R 的定理，来源对应，结束方式，三个运行见证，新增可信前提 IV-O387 到 IV-O389，组合前验收。与 nginx 的组合见 IV-VIII-C | [`iv-viii-b2.md`](iv-viii-b2.md) |
+| 具体实现验证 IV-VIII-C（IV413–IV442） | 完成：双请求跨实现对应，内容、边界、来源三组定理，两跳边界安全并列，接收覆盖条件消去，来源绑定 IV-O390 细化为五条调度规则，两个完整见证。是否进入 HF、HS 的组合迁移待用户裁决 | [`iv-viii-c.md`](iv-viii-c.md) |
 
 | HTTP 标准安全性 HS-IV-H（HS191–HS200） | 拒绝路径：记录的来源、输入范围与消费范围；记录与客户端请求的实际对应；日志长度界与响应决定数量界分别判定（前者成立到 `+1` 且紧，后者在可达运行上被超出）；`Framings` 的规范依据与它唯一的缺口；响应方向前提由 `Framings` 换成 `HeadKnown`；两方向并排的结论。后续：`RespAttrib` 本身是否会在非 `Steady` 的可达运行上失效（HS-O42）、HEAD 盲拒在连接层是否可达（HS-O43）、三项传输与错误语义的审查（HS-O44a–c，交还 HF）、三种意义下的必要性（HS-O41a–c） | `theories/HSRefuse.v`（22 条）、[`hs-iv-h-v1.md`](hs-iv-h-v1.md) |
 | 语义对应 SC-I（SC01–SC10） | 四项 TD-L2 主张与 SD 1.0、HS-IV-A 冻结域的逐项对应：局部谓词与 SD 1.0 的关系（互不蕴含、共同充分核心）、实例与族结论、观察语义保持审查、HS 执行覆盖与性质迁移、违例的不可覆盖与归因、原因归属、复用审计、对四条路线的阶段性裁决（证据不足，暂不选择）；`scripts/check-sc.sh` | [`sc-i-v1.md`](sc-i-v1.md) |
@@ -345,6 +346,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 协议形式化 HF-III-F（HF141–HF150） | RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3：代理的两条连接、合法改写、请求正文流式转发、响应转发与本地响应、独立关闭与复用。后续：HF-III-G（协议切换与隧道） | [`hf-iii-f-v1.md`](hf-iii-f-v1.md) |
 | HTTP 协议形式化 HS-O44 的定义修改 | RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6：FIN 的双端对应、空闲连接与不完整请求、连接级 408 | [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md) |
 | HTTP 协议形式化 HF-III-G（HF151–HF160） | RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3：101 与 CONNECT 的合法条件、两端切换与不可逆性、新协议字节的边界、隧道中介。后续：HF-III-H（多请求连接、Expect、提前响应、代理联合执行与响应流式转发） | [`hf-iii-g-v1.md`](hf-iii-g-v1.md) |
+| HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.6：请求先读头部再读内容、提前响应、请求的消费与放弃、连接运行上的 Expect 义务、与连接复用条件一致。后续：HF-III-H2（HF-R5、HF-R7：代理联合执行与流式转发）、HF-III-H3（HF-R2、HF-R6） | [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md) |
 <!-- END entry roadmap-done -->
 
 ## 2. 提高证据强度

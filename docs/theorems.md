@@ -3535,6 +3535,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSRel.hs_rel_nonvacuous` | 两跳、每跳两条请求、接收方就是整条关系的执行在域内且无走私 | 具体实例 |
 | `HSRel.rel_excludes_be_half`、`HSRel.rel_model_permits_violation` | 每五字节切一刀的接收方装得进同一套语义并到达不安全观察，但不满足准入条件 | 具体实例 |
 
+## 具体实现验证 IV-VIII-C（IV413–IV442）
+
+见 [`iv-viii-c.md`](iv-viii-c.md)。执行域是 `HapToNgx.Hops`，来源绑定的前提是 `HapOrigin.xstep`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapToNgx.content` | nginx 接受的请求与它追溯到的客户端请求有相同的方法、目标、版本、正文与双方保留的字段 | `HapToNgx.Hops` |
+| `HapToNgx.boundaries` | 两个请求占 `[0, 长度(o1))` 与其后的 `长度(o2)` 个字节，`o1`、`o2` 是 HAProxy 的实际文本 | 同上 |
+| `HapToNgx.origins`、`HapToNgx.origin_unique`、`HapToNgx.origin_once`、`HapToNgx.origin_order` | 每个接受的请求有唯一的客户端序号，不重复，次序保持 | 同上 |
+| `HapToNgx.origins_first` | 来源恰好是第一个与第二个客户端请求 | 同上，且这两个请求都没有去往别处 |
+| `HapToNgx.covers`、`HapToNgx.two_accepted_whole` | nginx 接受两个请求时，两个文本已完整到达 | 收到的字节是文本序列的前缀 |
+| `HapToNgx.second_hop_safe`、`HapToNgx.both_hops_safe` | 第二跳、两跳各自没有链式走私 | `HapToNgx.Hops` |
+| `HapOrigin.reads_records` | 一次执行中第 `n` 个完成的状态是客户端第 `n` 个请求的完整读取 | `HapSafe.Exe`，客户端写出的是 `ser q` |
+| `HapOrigin.run_who`、`HapOrigin.run_sorted`、`HapOrigin.first_two`、`HapOrigin.sourced` | 附着的消息与请求序号的对应，序号严格递增，推出 `HapBackConn.Sourced` | `HapOrigin.xrun`；`HapOrigin.sourced` 另需标志字的含义 |
+| `HapToNgxWit.bound`、`HapToNgxWit.post_then_get`、`HapToNgxWit.post_twice` | 来源绑定；POST 与 GET 的完整执行；两个相同的 POST 有不同的来源 | 函数模型的运行 |
+
 ## HTTP 标准安全性 HS-IV-C1（HS101–HS110）
 
 见 [`hs-iv-c1-v1.md`](hs-iv-c1-v1.md)。
@@ -4093,7 +4109,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSIdle.MInvX`、`HSIdle.minv_minvx` | 允许连接级记录越过请求数的不变量，是 `HFMulti.MInv` 的推广 | 定义 |
 | `HSIdle.crossing_client`、`HSIdle.spent_client`、`HSIdle.crossing_extra` | 不动请求与记录的客户端步保留新情形；`K_extra` 让已取走部分变长 | 逐步检查 |
 | `HSIdle.crossing_no_read` | 这一情形下读取步不可能发生 | owner 处没有请求 |
-| `HSIdle.crossing_ahead` | 客户端登记请求且未取走该组字节时，情形退回 `HFMulti.Ahead` | `HFMulti.group_client` ＋ `HFMulti.ahead_some` ＋ `Framings`（后状态） |
+| `HSIdle.crossing_ahead` | 客户端登记请求且未取走该组字节时，情形退回 `HFMulti.Ahead` | `HFMulti.group_client` ＋ `HFMulti.ahead_last` ＋ `Framings`（后状态） |
 
 | `HSIdle.blank_wrote_nil`、`HSIdle.blank_rhead_nil` | 一组写出的响应前面没有非空的空白前缀 | `Spec.pline` ＋ 状态行非空 |
 | `HSIdle.unowned_blank_nil` | 遵守 `Should` 的客户端取不走那条 408 的任何字节 | `HFAssoc.Unowned` 的三支 |
@@ -4108,7 +4124,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSIdle.head_known_not_exception` | **HS275 = NO**，`JRun → StrictAttrib` 也是 NO（HS277 的一半） | `HSAttrib.exception_strict_iff` ＋ `HSAttrib.request_strict_iff` |
 
 | `HSIdle.LaterX`、`HSIdle.later_laterX`、`HSIdle.laterX_len`、`HSIdle.laterX_mono` | 前方的组链推广到末项是连接级记录的情形；`c_sent` 不能变长是真实限制 | 定义 ＋ `HFMulti.Later` 的三条性质 |
-| `HSIdle.laterX_snoc_idle`、`HSIdle.ahead_snoc_idle` | 服务器回答那条 408 的一步：非流水线落到 `HSIdle.Crossing0`，流水线落到 `HSIdle.AheadI` | `HFMulti.ahead_snoc` 的对应物，要求那个序号上**没有**请求 |
+| `HSIdle.laterX_snoc_idle`、`HSIdle.ahead_snoc_idle` | 服务器回答那条 408 的一步：非流水线落到 `HSIdle.Crossing0`，流水线落到 `HSIdle.AheadI` | `HFMulti.server_step_q` 回答一步的对应物，要求那个序号上**没有**请求 |
 | `HSIdle.MInvX1`、`HSIdle.minv_minvx1`、`HSIdle.minvx0_minvx1`、`HSIdle.minv_answer_idle` | 整步接回不变量，不带任何数量界 | `W_answer` 在那条记录上的结果形状 ＋ 写方已结束（显式前提） |
 
 | `HSIdle.ChainP`、`HSIdle.AheadC`、`HSIdle.read_case_c` | 把 `HFMulti.read_case` 的链做成参数；两种链的实例都与原定义相等 | HF 的陈述一字未动 |
@@ -4118,10 +4134,10 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSIdle.reads1_entry`、`HSIdle.ends_idle`、`HSIdle.srun_idle_due`、`HSIdle.jrun_idle_last` | 那条记录蕴含连接已 due，并且是日志最后一条 | `R1_idle` 只在 `Reading` 下发生 ＋ `HFMulti.conn_log_split` |
 | `HSIdle.server_step_shut`、`HSIdle.minvc_mono`、`HSIdle.server_step_free` | 服务器每一步都保持新不变量，**不带任何数量界** | 上两行 ＋ `HSFree.asked_has_request` |
 | `HSIdle.gotinv_strict`、`HSIdle.jrun_minvc` | `GotInv` 本身就是归属；不变量沿运行成立 | `HFClientConn.KInv` 的 `ki_owns` ＋ `HFMulti.framings_back` |
-| `HSIdle.strict_attrib_should`、`HSIdle.strict_attrib_head_should`、`HSIdle.exception_attrib_should` | **HS273d／HS274 收紧版 = YES**：遵守 `Should` 的客户端不需要任何数量条件 | 上面各条 |
+| `HSIdle.strict_attrib_should`、`HSIdle.strict_attrib_head_should`、`HSIdle.exception_attrib_should` | **HS273d／HS274 收紧版 = YES**：遵守 `Should` 的客户端不需要任何数量条件；HF-R4 之后 `ExceptionAttrib` 恰好等价于日志存在条件 `HSIdle.ReadLogged`（提前响应可能在请求记录之前被读到） | 上面各条 |
 | `HSIdle.final_case_c`、`HSIdle.sim_client_step_x` | `HFMulti.final_case` 的链也做成参数；`HSGot` 的语义步改吃 `MInvC` | 读取步在越过情形下由 `HSIdle.crossing_no_read` 排除 |
 | `HSIdle.siminv_should`、`HSIdle.sim_attrib_should`、`HSIdle.sim_attrib_head_should` | **`HSGot.SimAttrib`、`HSGot.SimExact` 也不再需要 `Steady`** | 另加 `HSGot.live`（以关闭定界的组会被读短） |
-| `HSIdle.attrib_should_joint` | **联合判定**：`JRun ∧ HeadKnown ∧ obeys (c_lv c) Should` 下 `StrictAttrib`、`ExceptionAttrib`、`RequestAttrib ↔ NoIdleRead`、`live → SimAttrib ∧ SimExact` | 上面三行 ＋ `HSAttrib.exception_strict_iff`、`HSAttrib.request_strict_iff` |
+| `HSIdle.attrib_should_joint` | **联合判定**：`JRun ∧ HeadKnown ∧ obeys (c_lv c) Should` 下 `StrictAttrib`、`ExceptionAttrib ↔ ReadLogged`、`RequestAttrib ↔ NoIdleRead ∧ ReadLogged`、`live → SimAttrib ∧ SimExact`（HF-R4 之后在 `vgroups` 上；`ReadLogged` 是已读响应所在序号有日志记录，`NoPre` 蕴含它） | 上面三行 ＋ `HSAttrib.log_bounds` |
 | `HSIdle.should_not_request_attrib` | **遵守 `Should` 也得不到 `HSAttrib.RequestAttrib`**：`HFMultiEx.idle_crosses` 上 `StrictAttrib` 与 `ExceptionAttrib` 成立而 `NoIdleRead` 失败 | `HFMulti.steady_run` ＋ `HSIdle.strict_attrib_should` |
 
 | `HSIdle.answers_pre2`、`HSIdle.refusal_pre2`、`HSIdle.may_refuse_pre2`、`HSIdle.then_drain_pre2`、`HSIdle.ends_pre2` | 两个字节上的 414 拒绝：按非 HEAD 的方法分帧，且不必关闭 | `Spec.Allowed` 的 414 支 ＋ `ST_drain` |
@@ -4373,6 +4389,28 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFSwitch.tunnel_blind`、`HFSwitch.tunnel_closed`、`HFSwitch.tunnel_flushed`、`HFSwitch.fail_basis`、`HFSwitch.fail_covers`、`HFSwitch.tunnel_settle_any` | 隧道中介每个方向发出的是另一侧字节的开头；关闭后不再变化；检测之后关闭时每个已结束一侧的数据已转发或尝试已失败；失败只在关闭阶段、来源一侧结束后、有未转发数据时发生，覆盖关闭时的全部待处理数据；任何运行都有满足完成契约的延伸 | 从初始状态的运行；无 |
 | `HFSwitchEx.early_read_as_http`、`HFSwitchEx.strict_no_early`、`HFSwitchEx.grun_not_jrun`、`HFSwitchEx.pipelined_into`、`HFSwitchEx.decided_not_written` | 契约许可时提前的新协议字节被读成 HTTP，不许可时提前发送不可达；这一运行不是 HF-III-C 的联合执行；切换时流水线的 GET 留在新协议的输入中；已决定切换而 101 未写出 | 具体字节 |
 | `HFSwitchEx.connect_e`、`HFSwitchEx.connect_refused`、`HFSwitchEx.tunnel_e`、`HFSwitchEx.tunnel_fail_e`、`HFSwitchEx.no_early_close` | CONNECT 200 形成隧道，403 不形成；隧道转发后关闭；尝试失败后关闭；未转发也未失败就关闭不是合法的一步 | 具体字节 |
+
+## HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4）
+
+见 [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFExpectConn.bodying_next` | 从 `Bodying q` 出发的一步：仍是 `Bodying q`；或记录 `Took q`，消费整个请求，之后是 `Halted` 或（`MayGoOn` 时）`Reading`；或进入 `Halted` | 无 |
+| `HFExpectConn.halted_fixed`、`HFExpectConn.early_close_halts` | `Halted` 之后不再有记录；关闭的提前最终响应进入 `Halted` | 无 |
+| `HFExpectConn.epath_spath`、`HFExpectConn.proxy_free` | 合规运行是连接的运行；代理的运行都满足源服务器的 Expect 义务 | 无 |
+| `HFExpectConn.can_answer` | 头部已读、前面的请求都已回答、写端空闲时，发 100 是合法的一步，运行仍合规 | HTTP/1.1，100 的文本合法 |
+| `HFExpectConn.answered_current`、`HFExpectConn.owes_sent_arrival`、`HFExpectConn.owes_arrival_read` | 前面的请求都成组时，已决定的响应属于当前请求；三档时机依次蕴含 | 运行从全新连接开始 |
+| `HFExpectConn.ejpath_jrun`、`HFExpectConn.ejpath_epath`、`HFExpectConn.lift_epath` | 整条连接的合规运行是 `JRun`，它的服务器步骤构成 `EPath`；客户端已写出服务器收到的字节时，服务器的合规运行提升为整条连接的合规运行 | 无 |
+| `HFExpectConn.settle_any`、`HFExpectConn.settled_dropped`、`HFExpectConn.settled_answered` | 任何状态都能收束；提前回答而未记录的请求只能以关闭收束；未关闭的收束状态中每个已记录请求都有最终响应 | 完成契约，不是活性 |
+| `HFMulti.received_decided`、`HFMulti.final_interval`、`HFMulti.owner_interval` | 客户端读到的组都已决定；正在读的组的字节区间，在 `vgroups`、`vdone` 上 | `Steady`、`Framings` |
+| `HFLife.final_written`、`HFLife.final_written_closed`、`HFLife.final_kept`、`HFLife.final_kept_closed` | 读到自定界的最终响应之前这一组已全部写出，此后两端字节流保持 | `Steady`、`Framings`；不是以关闭定界 |
+| `HFExpectConnEx.continue_then_body`、`HFExpectConnEx.early_final_read`、`HFExpectConnEx.early_final_dropped`、`HFExpectConnEx.early_close` | 先发 100 再读内容；先发最终响应再读完内容并复用连接；先发最终响应再放弃读取；关闭的提前最终响应 | 具体字节 |
+| `HFExpectConnEx.waiting_breaks`、`HFExpectConnEx.waiting_proxy` | 等待内容再读的源服务器运行不合规；同一运行对代理合规 | 具体字节 |
+| `HFExpectConnEx.next_not_answered`、`HFExpectConnEx.two_expect` | 前一个请求未成组的 100 不算后一个请求的回答；成组之后后一个请求有自己的 100，合规 | 具体字节 |
+| `HFExpectConnEx.late_continue`、`HFExpectConnEx.decided_not_written` | 内容先到再决定 100：只到第一档；100 已决定未写出就读内容：只到第二档 | 具体字节 |
+| `HFExpectConnEx.direct_take_breaks`、`HFExpectConnEx.together_ok` | 头部单独到达后一步读完整个请求不合规；头部与内容一起到达时一步读完合规 | 具体字节 |
+| `HFExpectConnEx.joint_two_expect`、`HFExpectConnEx.joint_early_reuse`、`HFExpectConnEx.joint_early_dropped`、`HFExpectConnEx.joint_waiting_breaks` | 客户端不等 100 的整条连接合规运行；等待内容的服务器在任何客户端下都不合规 | 具体字节 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

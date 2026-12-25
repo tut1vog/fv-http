@@ -62,6 +62,10 @@
 
 - **HTTP 协议形式化 HF-III-G（HF151–HF160）。** 协议切换与隧道（RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3、§9）。服务器的切换步骤要求响应组满足 `HFDuplex.SwitchOk`：组内响应都不带 CL 与 TE；101 的 Upgrade 合乎协议标识语法，只切换到请求列出的协议（协议名不区分大小写，版本逐字节比较）；带 Connection: upgrade；HTTP/1.0 不切换；100-continue 先发 100。服务器只在取到的最后一个请求上切换，客户端只在读到自己请求的这类回答时切换（`HFSwitch.server_switch`、`HFSwitch.client_switch`）；切换或关闭之后两端都不再处理 HTTP（`HFSwitch.server_over`、`HFSwitch.client_over`）。联合执行 `HFSwitch.GStep` 以新协议的契约 `HFSwitch.proto` 为参数，在两个方向各加一条新协议字节流；客户端在切换成功后，或切换等待中且协议许可时，才发送新协议字节，切换被拒绝后不再发送（`HFSwitch.refused_no_early`、`HFSwitch.pending_needs_permit`）。HF-III-C 的联合执行是它的一部分，没有新协议字节时它就是 HF-III-C 的联合执行（`HFSwitch.jrun_grun`、`HFSwitch.grun_jrun`），一般情形两端对应的连接结论不能直接搬过来（`HFSwitchEx.grun_not_jrun`）。服务器切换后剩下的输入是客户端为新协议写的字节，或者以流水线请求的文本开头（`HFSwitch.switch_boundary`）；切换后的输出是全部响应组的文本接新协议字节（`HFSwitch.down_server`）。在一个声明了外部契约、许可提前发送的抽象协议下，两条见证说明双方可以把同一段字节交给不同的协议（`HFSwitchEx.pipelined_into`、`HFSwitchEx.early_read_as_http`）。CONNECT 的 200 形成隧道，403 不形成（`HFSwitchEx.connect_e`、`HFSwitchEx.connect_refused`）。隧道中介盲转发两侧的字节（`HFSwitch.tunnel_blind`），关闭时区分检测、尝试的成功与失败、关闭与丢弃（`HFSwitch.tunnel_flushed`、`HFSwitch.tunnel_settle_any`）。见 [`hf-iii-g-v1.md`](hf-iii-g-v1.md)。
 
+<!-- entry results-main 1470 -->
+
+- **HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4）。** 持久连接上每一次交换的 Expect、提前响应、请求消费与放弃（RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.6）。服务器可以先读请求的头部（`HFSeq.Reads1` 的 `R1_head`），之后读完内容才记录这个请求（`R1_rest`），也可以停止读取（`R1_drop`）；在读内容之前可以决定并写出 1xx 或最终响应（`HFServerConn.SStep` 的 `W_early`），它们和之后的响应合成这个请求的一个响应组。客户端可能在请求被记录之前，甚至在一个永远不会被记录的请求上读到响应，所以连接层的字节区间与生命周期改为在 `HFServerConn.vgroups`、`vdone` 上陈述；不用新步骤的运行就是原来的运行。源服务器读内容这一步的 100-continue 义务是运行上的谓词 `HFExpectConn.EPath`（不是 Expect 的完整合规定义）：请求的头部曾经单独出现在输入中（`HFExpectConn.HeadAlone`，不论用哪条读法），读它的内容之前必须已经为这个请求（`HFExpectConn.AnsweredNow`，前一个请求的 100 不算）决定 100 或最终响应；时机分三档（`HFExpectConn.elevel`：内容消费前、内容到达前、并已写出），后两档需要调度假定，只有第一档时对「不得等待」是部分覆盖；提前最终响应只依赖请求头（`HFExpectConn.EarlyDec`，外部关系）。这一义务不会让服务器卡住（`HFExpectConn.can_answer`），代理不受约束（`HFExpectConn.proxy_free`），等待内容的服务器不合规（`HFExpectConnEx.waiting_breaks`）；整条连接的合规运行 `HFExpectConn.EJPath` 是 `JRun`，它的服务器步骤构成 `EPath`（`HFExpectConn.ejpath_epath`）；完成契约 `HFExpectConn.ConnSettled` 要求提前回答而未记录的请求以关闭收束（`HFExpectConn.settled_dropped`）。下一个请求只在读完整个请求、且请求允许连接继续时开始读；关闭的提前最终响应与停止读取之后不再有记录（`HFExpectConn.bodying_next`、`HFExpectConn.halted_fixed`）。读到自定界的最终响应时，不论之后关闭还是切换，这一组已经全部写出，字节区间此后保持（`HFLife.final_written`、`HFLife.final_written_closed`、`HFLife.final_kept`、`HFLife.final_kept_closed`）。见 [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md)。
+
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 
@@ -121,6 +125,10 @@
 
 - HF151–HF160（HF-III-G）：协议切换的合法条件；两端切换的条件、三种切换状态与不可逆性；以新协议契约为参数的联合执行，与 HF-III-C 联合执行的关系；新协议字节的发送资格与切换点的字节边界；协议归属的两条见证；CONNECT 的隧道与拒绝；隧道中介的盲转发与关闭。全部不含公理。
 
+<!-- entry results-proved 1670 -->
+
+- HF-R3、HF-R4（HF-III-H1）：请求先读头部再读内容；提前响应与响应组的合并；客户端可读组 `vgroups` 上的联合不变量与字节区间；源服务器在连接运行上读内容这一步的 Expect 义务（回答绑定当前请求、按字节触发、三档时机、提前决定的外部契约）、不阻塞与角色差异；整条连接的合规运行与完成契约；上一次交换的结束状态与下一次的开始；读完即关闭、读完即切换时的区间保持；具体字节上的见证与反向回归。全部不含公理。
+
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 
@@ -170,6 +178,8 @@
 
 <!-- entry roadmap-done 2260 -->
 | HTTP 协议形式化 HF-III-G（HF151–HF160） | RFC 9110 §7.8、§9.3.6、§15.2.2，RFC 9112 §6.1、§6.3：101 与 CONNECT 的合法条件、两端切换与不可逆性、新协议字节的边界、隧道中介。后续：HF-III-H（多请求连接、Expect、提前响应、代理联合执行与响应流式转发） | [`hf-iii-g-v1.md`](hf-iii-g-v1.md) |
+<!-- entry roadmap-done 2270 -->
+| HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.6：请求先读头部再读内容、提前响应、请求的消费与放弃、连接运行上的 Expect 义务、与连接复用条件一致。后续：HF-III-H2（HF-R5、HF-R7：代理联合执行与流式转发）、HF-III-H3（HF-R2、HF-R6） | [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md) |
 <!-- entry theorems-lines 3700 -->
 
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
@@ -594,6 +604,30 @@
 | `HFSwitchEx.early_read_as_http`、`HFSwitchEx.strict_no_early`、`HFSwitchEx.grun_not_jrun`、`HFSwitchEx.pipelined_into`、`HFSwitchEx.decided_not_written` | 契约许可时提前的新协议字节被读成 HTTP，不许可时提前发送不可达；这一运行不是 HF-III-C 的联合执行；切换时流水线的 GET 留在新协议的输入中；已决定切换而 101 未写出 | 具体字节 |
 | `HFSwitchEx.connect_e`、`HFSwitchEx.connect_refused`、`HFSwitchEx.tunnel_e`、`HFSwitchEx.tunnel_fail_e`、`HFSwitchEx.no_early_close` | CONNECT 200 形成隧道，403 不形成；隧道转发后关闭；尝试失败后关闭；未转发也未失败就关闭不是合法的一步 | 具体字节 |
 
+<!-- entry theorems-lines 3870 -->
+
+## HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4）
+
+见 [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFExpectConn.bodying_next` | 从 `Bodying q` 出发的一步：仍是 `Bodying q`；或记录 `Took q`，消费整个请求，之后是 `Halted` 或（`MayGoOn` 时）`Reading`；或进入 `Halted` | 无 |
+| `HFExpectConn.halted_fixed`、`HFExpectConn.early_close_halts` | `Halted` 之后不再有记录；关闭的提前最终响应进入 `Halted` | 无 |
+| `HFExpectConn.epath_spath`、`HFExpectConn.proxy_free` | 合规运行是连接的运行；代理的运行都满足源服务器的 Expect 义务 | 无 |
+| `HFExpectConn.can_answer` | 头部已读、前面的请求都已回答、写端空闲时，发 100 是合法的一步，运行仍合规 | HTTP/1.1，100 的文本合法 |
+| `HFExpectConn.answered_current`、`HFExpectConn.owes_sent_arrival`、`HFExpectConn.owes_arrival_read` | 前面的请求都成组时，已决定的响应属于当前请求；三档时机依次蕴含 | 运行从全新连接开始 |
+| `HFExpectConn.ejpath_jrun`、`HFExpectConn.ejpath_epath`、`HFExpectConn.lift_epath` | 整条连接的合规运行是 `JRun`，它的服务器步骤构成 `EPath`；客户端已写出服务器收到的字节时，服务器的合规运行提升为整条连接的合规运行 | 无 |
+| `HFExpectConn.settle_any`、`HFExpectConn.settled_dropped`、`HFExpectConn.settled_answered` | 任何状态都能收束；提前回答而未记录的请求只能以关闭收束；未关闭的收束状态中每个已记录请求都有最终响应 | 完成契约，不是活性 |
+| `HFMulti.received_decided`、`HFMulti.final_interval`、`HFMulti.owner_interval` | 客户端读到的组都已决定；正在读的组的字节区间，在 `vgroups`、`vdone` 上 | `Steady`、`Framings` |
+| `HFLife.final_written`、`HFLife.final_written_closed`、`HFLife.final_kept`、`HFLife.final_kept_closed` | 读到自定界的最终响应之前这一组已全部写出，此后两端字节流保持 | `Steady`、`Framings`；不是以关闭定界 |
+| `HFExpectConnEx.continue_then_body`、`HFExpectConnEx.early_final_read`、`HFExpectConnEx.early_final_dropped`、`HFExpectConnEx.early_close` | 先发 100 再读内容；先发最终响应再读完内容并复用连接；先发最终响应再放弃读取；关闭的提前最终响应 | 具体字节 |
+| `HFExpectConnEx.waiting_breaks`、`HFExpectConnEx.waiting_proxy` | 等待内容再读的源服务器运行不合规；同一运行对代理合规 | 具体字节 |
+| `HFExpectConnEx.next_not_answered`、`HFExpectConnEx.two_expect` | 前一个请求未成组的 100 不算后一个请求的回答；成组之后后一个请求有自己的 100，合规 | 具体字节 |
+| `HFExpectConnEx.late_continue`、`HFExpectConnEx.decided_not_written` | 内容先到再决定 100：只到第一档；100 已决定未写出就读内容：只到第二档 | 具体字节 |
+| `HFExpectConnEx.direct_take_breaks`、`HFExpectConnEx.together_ok` | 头部单独到达后一步读完整个请求不合规；头部与内容一起到达时一步读完合规 | 具体字节 |
+| `HFExpectConnEx.joint_two_expect`、`HFExpectConnEx.joint_early_reuse`、`HFExpectConnEx.joint_early_dropped`、`HFExpectConnEx.joint_waiting_breaks` | 客户端不等 100 的整条连接合规运行；等待内容的服务器在任何客户端下都不合规 | 具体字节 |
+
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
@@ -639,7 +673,7 @@
 
 <!-- entry limitations-scope 3730 -->
 
-- **HTTP 协议形式化（HF-III-E）**：定时执行描述连接上的一次交换，没有嵌入 HF-III-C 的连接步骤（HF-R4，HF-M1-H1 验收前必须完成）；服务器的响应都自定界；没有时间量，进展义务（不无限等待、100 之后的最终响应、读取错误响应、关闭）是完成契约 `HFExpect.Settled`，不是每次运行的定理；应用的决定关系 `x_by` 不受约束；代理的 Expect 处理与 1xx 转发归 HF-III-F；HF-R3 放到 HF-III-G，最迟 HF-III-H。见 [`hf-iii-e-v1.md`](hf-iii-e-v1.md)。
+- **HTTP 协议形式化（HF-III-E）**：定时执行描述连接上的一次交换；服务器读内容这一步的 Expect 义务已由 HF-III-H1 嵌入连接运行（`HFExpectConn.EPath`、`HFExpectConn.EJPath`，HF-R4），客户端的等待义务仍只在单次交换上；服务器的响应都自定界；没有时间量，进展义务（不无限等待、100 之后的最终响应、读取错误响应、关闭）是完成契约 `HFExpect.Settled`，不是每次运行的定理；应用的决定关系 `x_by` 不受约束；代理的 Expect 处理与 1xx 转发归 HF-III-F；HF-R3 已在 HF-III-H1 完成。见 [`hf-iii-e-v1.md`](hf-iii-e-v1.md)。
 
 <!-- entry limitations-scope 3740 -->
 
@@ -652,6 +686,10 @@
 <!-- entry limitations-scope 3760 -->
 
 - **HTTP 协议形式化（HF-III-G）**：下行切换点的客户端一侧没有证明（HF-R6）；隧道中介是独立的两侧模型，没有接入代理执行（HF-R7），两项都是 HF-M1 的必做事项；两端对应的连接结论（`conn_asked` 等、HS 基于 `JRun` 的结论）只在没有新协议字节时继承；上行边界要求日志都是请求记录；新协议本身由外部契约代表，层次顺序只部分覆盖；两条见证只在抽象协议的契约下合规，不是对具体协议的合规结论，也未判定为请求走私；HF-Q79 待定向终审。见 [`hf-iii-g-v1.md`](hf-iii-g-v1.md)。
+
+<!-- entry limitations-scope 3770 -->
+
+- **HTTP 协议形式化（HF-III-H1）**：`HFExpectConn.EPath` 只是源服务器读内容这一步的 Expect 义务，不是 Expect 的完整合规定义；不表达读了一部分内容的状态；没有时间量，「不得等待」按调度假定分三档，不加假定只证内容消费前已决定，是部分覆盖；提前决定的关系是外部假设；完成契约不证活性；停止读取并关闭而不响应不受 Expect 义务约束；客户端的等待义务只在 HF-III-E 的单次交换上；HS 的日志归属结论在出现提前响应时需要 `NoPre`；中介的 100-continue 处理没有接入连接运行（HF-R7）。见 [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]
@@ -698,6 +736,8 @@
 
 <!-- entry architecture-relations 7320 -->
 | HF 协议切换与隧道 → HF 连接（HF-III-G） | 已证：HF-III-C 的联合执行是 `GRun` 的一部分，没有新协议字节时反之亦然（`HFSwitch.jrun_grun`、`HFSwitch.grun_jrun`），一般情形只投影为两端的运行（`HFSwitch.grun_ends`，反例 `HFSwitchEx.grun_not_jrun`）；服务器的上行边界由 HF-III-C 的 `Sequence` 得到（`HFSwitch.up_split`），下行由 HF-III-D 的 `Replies` 得到（`HFSwitch.down_server`）；`W_switch`、`acts_run`、`trip_conn` 继承 `SwitchOk` | `theories/HFSwitch.v` | 客户端一侧的下行边界（HF-R6）；隧道没有接入代理执行（HF-R7）；两端对应结论的推广 |
+<!-- entry architecture-relations 7330 -->
+| HF Expect 与提前响应 → HF 连接（HF-III-H1） | 已证：HF-III-E 的服务器义务在连接运行上继承为 `HFExpectConn.ExpectStep`（同一个 `Answered`、`Owed`，回答绑定到当前请求，触发看字节），`x_by` 继承为 `HFExpectConn.EarlyDec`，`Settled` 继承为 `HFExpectConn.ConnSettled`；联合合规运行 `HFExpectConn.EJPath` 投影到 `JRun`（`HFExpectConn.ejpath_jrun`）；不用新步骤的运行就是原来的运行（`HFServerConn.vgroups_nopre`、`vdone_nopre`）；HF-III-D 的 `MInv`、`Ahead` 定义不变，在 `vgroups` 上重新证明 | `theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFMulti.v`、`theories/HFLife.v`、`theories/HFExpectConn.v` | 客户端等待义务不在连接上；「不得等待」按调度假定分档；HS 日志归属需要 `NoPre` |
 <!-- entry guide-paths 8600 -->
 
 ### HTTP 协议形式化 HF
@@ -725,3 +765,4 @@
 15. [`hf-iii-f-v1.md`](hf-iii-f-v1.md)：HF-III-F 报告。先读 `theories/HFProxyRun.v` 的 `pst` 与 `PStep`，再读 `PInv`、`PDuty`、`ProxyMet` 与各定理，最后读 `theories/HFProxyRunEx.v` 的 `stream_up`、`proxy_run_e` 与带 100-continue 的三条运行。
 16. [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)：HS-O44 定义修改的报告。先读第 1 节的定义变化，再读 `theories/HFConn.v` 的 `FinFrom`、`theories/HFServerRead.v` 的 `ReqBegun` 与 `theories/HFSeq.v` 的 `Idled`，最后读第 6 节的见证变化。
 17. [`hf-iii-g-v1.md`](hf-iii-g-v1.md)：HF-III-G 报告。先读 `theories/HFDuplex.v` 的 `SwitchOk` 与 `theories/HFServerConn.v` 的 `W_switch`，再读 `theories/HFSwitch.v` 的 `server_switch`、`client_switch`、`server_over`，然后读 `proto`、`EarlyOk`、`GStep`、`grun_jrun` 与第 4 节的边界，最后读 `theories/HFSwitchEx.v` 的见证与第 5 节的 `TStep`；第 9 节是首次评审的整改对照。
+18. [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md)：HF-III-H1 报告。先读 `theories/HFSeq.v` 的 `R1_head`、`R1_rest`、`R1_drop` 与 `theories/HFServerConn.v` 的 `W_early`、`vgroups`、`vdone`，再读 `theories/HFMulti.v` 的 `Decided`、`Written` 与 `theories/HFLife.v`，然后读 `theories/HFExpectConn.v` 的 `HeadAlone`、`AnsweredNow`、`Owes`、`ExpectStep`、`EPath`、`EJPath`、`ConnSettled`、`bodying_next`，最后读 `theories/HFExpectConnEx.v` 的见证；第 0.1 节是首次评审的整改；第 5 节是给 HS、SD-II、IV 的兼容清单。
