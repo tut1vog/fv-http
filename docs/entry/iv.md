@@ -88,6 +88,9 @@
 <!-- entry results-proved 1448 -->
 - IV331–IV350（IV-VII-D）：HS 的请求方向安全性质转移到 HAProxy 的一条连接，请求数任意有限。观察只由 HAProxy 收到的字节数与缓冲区长度构造，它等于一条合法 HF 连接运行的观察，因此没有链式走私，且每个完成的请求都已完整写出（`HapSafe.hap_safe`）。没有剩余输入，或剩余输入是后续请求的开头且没有越过 `close` 时，客户端运行由定理给出（`HapSafe.hap_safe_texts`）。给定写方划分时，不经过 HF 也得到同一结论，且不需要连接模式与连接标志的证据（`HapSafe.hap_safe_direct`）；存在不符合持久连接义务、但边界安全的模型执行（`HapSafeWit.mode_free`）。只涉及客户端与 HAProxy 之间的一跳；IV-VII-C 的可信前提仍然适用
 
+<!-- entry results-proved 1449 -->
+- IV351–IV362（IV-VII-FINAL）：HAProxy 连接级结论的冻结，没有新增定理。核心引用为 `HapMany.hap_conn`、`HapServer.hap_conform`、`HapSafe.hap_safe` 与 `HapSafe.hap_safe_direct`；`HapServer.ConnM` 推出 `HapMany.Conn`，反方向为假（`HapSafeWit.mode_free`，是较弱的调用者模型的反例，不是真实 HAProxy 的行为）。给出 HAProxy 到 nginx 的组合所缺的最小语义：转发决定、后端写出与后端连接上的排列
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -183,6 +186,9 @@
 
 <!-- entry roadmap-done 2057 -->
 | 具体实现验证 IV-VII-D（IV331–IV350） | 完成：HS 的请求方向安全性质转移到 HAProxy 的任意请求序列；与实现无关的客户端与联合运行接口，兼容 FIN 条件；不经过 HF 的直接证明，它不需要连接模式的证据；与 nginx 的汇总。下一步 IV-VII-FINAL | [`iv-vii-d.md`](iv-vii-d.md) |
+
+<!-- entry roadmap-done 2058 -->
+| 具体实现验证 IV-VII-FINAL（IV351–IV362） | 完成：IV-VII 在此闭合。冻结 HAProxy 的核心定理、执行域、可信前提与跨构建依赖；与 nginx 的范围对照；HS 可复用的证据与可以交给 SD-II 的事件；HAProxy 到 nginx 组合的最小语义与工作量评估。下一阶段（IV-VIII）待用户决定 | [`iv-vii-final.md`](iv-vii-final.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -289,6 +295,9 @@
 <!-- entry limitations-scope 3498 -->
 | 具体实现验证 IV-VII-D | 客户端与 HAProxy 前端之间的一跳，请求方向，一条连接，给定的执行中每个请求都已完成，SD 1.0。剩余输入不是后续请求的开头时，覆盖它的合法客户端运行是前提；最后一个完成的请求说了 `close` 而仍有剩余输入时，这样的客户端不存在（`HapSafe.no_client`）。直接证明要求给定写方的文本划分，不是关于任意输入的结论。IV-VII-C 的执行域与可信前提适用；直接证明不需要其中的连接模式部分。不涉及响应、转发、后端连接、多连接与 SD-II | [`iv-vii-d.md`](iv-vii-d.md) |
 
+<!-- entry limitations-scope 3499 -->
+| 具体实现验证 IV-VII-FINAL | IV-VII 的全部执行域限制与可信前提集中在 IV352 与 IV353。标签机的 `HeadReads` 代入上层定理仍是跨构建对接。HAProxy 保存的请求到转发的请求、后端写出与后端连接上的排列都没有语义，所以两个实现各自的边界安全**不能**推出 HAProxy 到 nginx 的组合安全 | [`iv-vii-final.md`](iv-vii-final.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
@@ -363,6 +372,9 @@
 
 <!-- entry architecture-relations 7068 -->
 | HAProxy 的连接执行与 HF 客户端 → HF 的 `JRun` → HS 的 `¬ ChainSmuggling`（IV-VII-D） | 条件性定理；任意有限个请求；另有不经过 HF 的直接证明 | `HapSafe.hap_safe`、`HapSafe.hap_safe_texts`、`HapSafe.hap_safe_direct`、`ConnSafe.obs_same` | 一跳，请求方向；见 [`iv-vii-d.md`](iv-vii-d.md) |
+
+<!-- entry architecture-relations 7069 -->
+| HAProxy 前端的读取 → 转发决定 → 后端写出 → nginx 的读取（IV360） | **没有证明**；两端已有，中间三个环节缺少语义 | 左端 `HapMany.hap_conn`，右端 `NgxTwoSafe.ngx_two_safe` | 评估，见 [`iv-vii-final.md`](iv-vii-final.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -467,6 +479,9 @@
 
 <!-- entry guide-paths 8408 -->
 33. [`iv-vii-d.md`](iv-vii-d.md)：怎样把 HS 的安全性质迁移到一个实现。先读与实现无关的 `implementations/lifecycle/ConnSafe.v`，再读 `HapSafe.v`；两条证明路线所需前提的对照见 IV348。
+
+<!-- entry guide-paths 8409 -->
+34. [`iv-vii-final.md`](iv-vii-final.md)：要引用 HAProxy 的连接级结论时先读这一篇。IV351 是引用接口，IV352 与 IV353 是必须一并写出的限制与前提；IV360 说明 HAProxy 到 nginx 的组合还缺什么。
 
 <!-- entry theorems-lines 3300 -->
 
