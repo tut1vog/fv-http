@@ -239,7 +239,7 @@ Ltac client_req := split; [vm_compute; reflexivity|split; [intros _ X _; vm_comp
 (** HF-F84: the run passes the entry that carries both sides' duties. *)
 Theorem compliant_e : CompliantPRun kc kp p1 p2 s22.
 Proof.
-  split; [exact plan1|split; [client_req|split; [exact (wait_none _)|split; [reflexivity|split; [reflexivity|split; [reflexivity|split]]]]]].
+  split; [exact plan1|split; [client_req|split; [exact (wait_none _)|split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|split]]]]]]].
   - intros _. split; [exact plan2|split; [exact fwd_e|exact (wait_none _)]].
   - exact proxy_run_e.
 Qed.
@@ -369,7 +369,7 @@ Theorem local_refusal_e : CompliantPRun kc kp_e pe1 pe2 l8 /\ up l8 = xinit c_up
 Proof.
   assert (M : ProxyMet kp_e pe1 pe2 l8) by (right; exists 0, (r407, t407); repeat split; exact I).
   split; [|split; [reflexivity|split; [split; [exact owed_e|reflexivity]|split; [unfold BodyBegun; cbn; lia|split; [split; reflexivity|split; [exact M|split]]]]]].
-  - split; [exact plane1|split; [client_req|split; [exact wait_e|split; [reflexivity|split; [reflexivity|split; [reflexivity|split]]]]]].
+  - split; [exact plane1|split; [client_req|split; [exact wait_e|split; [reflexivity|split; [reflexivity|split; [reflexivity|split; [reflexivity|split]]]]]]].
     + intros N. contradiction N. reflexivity.
     + exact run_l8.
   - exact (proj1 (local_407_auth _ _ _ local407 eq_refl)).
@@ -530,3 +530,34 @@ Proof.
   split; [exact run_end|split; [reflexivity|split; [exact Fa|split; [reflexivity|split; [exact (Lo 0 (r100, t100) eq_refl eq_refl)|]]]]].
   split; [apply shut_settled; reflexivity|split; [right; apply shut_settled; reflexivity|split; [intros _; left; left; exists (B "xy"); reflexivity|exact (handled_kept _ _ _ _ run_end)]]].
 Qed.
+
+(** *** Content with the header section (HF-F83-R1)
+
+    The client does not wait: the header section and a first octet of
+    content come in one piece.  The server never had the header section
+    bare, so an origin server would owe nothing ([Due] fails); the proxy
+    owes all the same ([ProxyDue]), and meets it by forwarding the header
+    section. *)
+Definition F1 := mkX (hde1 ++ B "x") F F F F [] [] [] [] F [] [] F F F.
+Definition F2 := mkX (hde1 ++ B "x") F F F F [] [] [] (hde1 ++ B "x") F [] [] F F F.
+Lemma run_f2 : PRun kp pe1 pe2 (pinit kp) (mkPS F2 U0 [] 0 0).
+Proof.
+  assert (A1 : PStep kp pe1 pe2 (pinit kp) (mkPS F1 U0 [] 0 0))
+    by (exact (P_client kp pe1 pe2 (pinit kp) F1 (X_write c_dn pe1 D0 (hde1 ++ B "x") eq_refl eq_refl ltac:(vm_compute; discriminate)
+      ltac:(exists (B "y"); vm_compute; reflexivity) ltac:(discriminate) ltac:(nc)) ltac:(same))).
+  assert (A2 : PStep kp pe1 pe2 (mkPS F1 U0 [] 0 0) (mkPS F2 U0 [] 0 0))
+    by (exact (P_client kp pe1 pe2 (mkPS F1 U0 [] 0 0) F2 (X_srecv c_dn pe1 F1 (hde1 ++ B "x") ltac:(vm_compute; discriminate) (starts_refl _)) ltac:(same))).
+  exact (PR_step _ _ _ _ _ _ (prun_one _ _ _ _ _ A1) A2).
+Qed.
+Theorem early_body_e : PRun kp pe1 pe2 (pinit kp) (mkPS F2 U0 [] 0 0) /\ ~ Due pe1 F2 /\ ProxyDue pe1 F2 /\ ~ ProxyMet kp pe1 pe2 (mkPS F2 U0 [] 0 0) /\
+  PRun kp pe1 pe2 (pinit kp) (mkPS F2 V1 [] 0 0) /\ ProxyMet kp pe1 pe2 (mkPS F2 V1 [] 0 0).
+Proof.
+  assert (Hi : HeadIn pe1 F2) by (exists (B "x"); reflexivity).
+  split; [exact run_f2|split; [intros (_ & B0); discriminate B0|split; [exact (conj owed_e Hi)|split]]].
+  - intros [(z & E)|(j & e & Ne & _)]; [discriminate E|destruct j; discriminate Ne].
+  - split; [exact (PR_step _ _ _ _ _ _ run_f2 (head_up kp F2 [] 0 0 Hi eq_refl))|left; apply starts_refl].
+Qed.
+(** HF-F84-R1: in the run of [compliant_e], the next server's 200 rests
+    on the octets it had received, the header section at least. *)
+Theorem upstream_basis_e : exists b, Starts hd2 b /\ Starts b (sr (up s22)) /\ x_by c_up b ok3_r.
+Proof. exact (upstream_basis _ _ _ _ _ compliant_e (ok3_r, ok3) (or_introl eq_refl) eq_refl). Qed.

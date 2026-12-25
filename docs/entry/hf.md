@@ -52,7 +52,7 @@
 
 <!-- entry results-main 1440 -->
 
-- **HTTP 协议形式化 HF-III-F（HF141–HF150）。** 代理在两条独立连接上的执行（RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3）。下游与上游各是一次 HF-III-E 交换（`HFProxyRun.proxy_runs`），代理按 HF-I-D 的 `FwdReq` 改写请求，下游请求未收完就可以开始上游发送，但不发出未收到的内容（`HFProxyRun.causal_kept`、`HFProxyRunEx.stream_up`）；客户端得到的响应是转发的或代理自己的（`HFProxyRun.given_source`），完整时转发的部分正是 `FwdAll` 允许的一组（`HFProxyRun.proxy_fwd_mix`），下游给出最终响应前读到的上游临时响应都已处理，之后关闭也不解除（`HFProxyRun.handled_kept`）；代理的 Expect 义务与源服务器分开：转发头部，或只凭头部给出自己的最终响应，自己的 100 不解除义务（`HFProxyRun.ProxyMet`、`HFProxyRun.proxy_due_met`、`HFProxyRunEx.local_100_open`）；代理自己的 407 带有适用于它和当前请求的挑战（`HFProxyRun.local_407_auth`，接入 `HFAccess.Challenged`）；入口 `HFProxyRun.CompliantPRun` 继承两侧的合规条件并能投影出来（`HFProxyRun.compliant_down`、`HFProxyRun.compliant_up`）；两条连接各自关闭与复用，下游不与 HTTP/1.0 客户端保持连接（`HFProxyRun.down_next`、`HFProxyRunEx.independent_e`）。见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
+- **HTTP 协议形式化 HF-III-F（HF141–HF150）。** 代理在两条独立连接上的执行（RFC 9110 §7.6、§10.1.1、§15.2，RFC 9112 §9.3）。下游与上游各是一次 HF-III-E 交换（`HFProxyRun.proxy_runs`），代理按 HF-I-D 的 `FwdReq` 改写请求，下游请求未收完就可以开始上游发送，但不发出未收到的内容（`HFProxyRun.causal_kept`、`HFProxyRunEx.stream_up`）；客户端得到的响应是转发的或代理自己的（`HFProxyRun.given_source`），完整时转发的部分正是 `FwdAll` 允许的一组（`HFProxyRun.proxy_fwd_mix`），下游给出最终响应前读到的上游临时响应都已处理，之后关闭也不解除（`HFProxyRun.handled_kept`）；代理的 Expect 义务与源服务器分开：收到完整头部即触发，正文是否随头部提前到达不影响（`HFProxyRun.ProxyDue`、`HFProxyRun.proxy_due_any`、`HFProxyRunEx.early_body_e`），由转发头部或只凭头部给出自己的最终响应满足，自己的 100 不解除义务（`HFProxyRun.ProxyMet`、`HFProxyRunEx.local_100_open`），「立即」的等待限制只部分覆盖；代理自己的 407 带有适用于它和当前请求的挑战（`HFProxyRun.local_407_auth`，接入 `HFAccess.Challenged`）；入口 `HFProxyRun.CompliantPRun` 继承两侧的合规条件并能投影出来（`HFProxyRun.compliant_down`、`HFProxyRun.compliant_up`），上游是源服务器，其最终响应满足源服务器的决定依据（`HFProxyRun.upstream_basis`、`HFExpect.origin_basis`）；两条连接各自关闭与复用，下游不与 HTTP/1.0 客户端保持连接（`HFProxyRun.down_next`、`HFProxyRunEx.independent_e`）。见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -524,7 +524,9 @@
 | `HFProxyRun.given_source`、`HFProxyRun.continue_source` | 客户端得到的每条响应是 `FwdResp` 转发的或代理自己的；100 来自上游或代理认为下一个服务器只支持 HTTP/1.0 | 同上 |
 | `HFProxyRun.proxy_fwd_mix`、`HFProxyRun.proxy_fwd_all` | 上游交换结束、响应都已处理时，转发的那些是 `FwdAll` 允许的一组，其余是代理自己的；没有本地响应时即全部 | 同上 |
 | `HFProxyRun.handled_kept` | 下游有了最终响应，在那之前读到的上游临时响应都已转发或合法丢弃 | 同上 |
-| `HFProxyRun.proxy_due_met`、`HFProxyRun.local_head_basis`、`HFProxyRun.forwarded_head` | 欠回答 100-continue 时，代理已转发头部或只凭头部给出自己的最终响应，否则已关闭下游；未转发头部时本地最终响应只依据头部 | 同上；`proxy_due_met` 另要求下游 `Settled` |
+| `HFProxyRun.proxy_due_any`、`HFProxyRun.proxy_due_kept`、`HFProxyRun.due_proxy_due` | 代理的触发条件 `ProxyDue` 只看头部是否到齐，与正文何时到达无关，并在之后保持；源服务器的 `Due` 是它的特例 | 无；运行 |
+| `HFProxyRun.proxy_due_met`、`HFProxyRun.local_head_basis`、`HFProxyRun.forwarded_head` | 欠回答 100-continue 时，代理已转发头部或只凭头部给出自己的最终响应，否则已关闭下游；未转发头部时本地最终响应只依据头部 | 同上；`proxy_due_met` 另要求下游 `Settled` 与头部单独到达 |
+| `HFProxyRun.upstream_basis`、`HFExpect.origin_basis`、`HFExpect.compliant_origin_basis` | 源服务器（包括合规代理运行中的上游）的每条最终响应依据它已收到的、至少含整个头部的字节满足 `x_by` | `CompliantPRun`；`x_relay = false` |
 | `HFProxyRun.local_407_auth`、`HFProxyRun.local_407` | 代理自己的 407 带有适用于该代理与请求的挑战，凭据被判为缺失；较弱地，字段非空且只有代理会给 | `LocalOk` |
 | `HFProxyRun.down_next`、`HFProxyRun.up_next` | 下游继续时请求允许代理保持连接、客户端不是 HTTP/1.0；上游按服务器的条件 | 从初始状态的运行 |
 | `HFProxyRun.psettle_any`、`HFProxyRun.proxy_request` | 任何运行都能延伸到满足完成契约的状态；上游写完的是 `FwdReq` 的请求文本 | 从初始状态的运行；`CompliantPRun` |
@@ -580,7 +582,7 @@
 
 <!-- entry limitations-scope 3740 -->
 
-- **HTTP 协议形式化（HF-III-F）**：一个代理，两条连接各一次交换；响应整条转发，不流式（HF-R5）；连接池与上游连接的选择是实现自由，没有表示；CONNECT 与 101 归 HF-III-G；代理收到 100-continue 后的「立即」按事件顺序表达，没有时间量；转换内容的代理的内容对应与流式因果性没有形式化，登记为外部转换契约；`x_by` 与 `p_local` 是外部决定关系；HF-Q73 待复审，其余解释决定已批准。见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
+- **HTTP 协议形式化（HF-III-F）**：一个代理，两条连接各一次交换；响应整条转发，不流式（HF-R5）；连接池与上游连接的选择是实现自由，没有表示；CONNECT 与 101 归 HF-III-G；代理收到 100-continue 后的「立即」只部分覆盖：触发条件与决定依据已表达，等待限制没有表达；转换内容的代理的内容对应与流式因果性没有形式化，登记为外部转换契约；`x_by` 与 `p_local` 是外部决定关系；HF-Q73 待针对性终审，其余解释决定已正式批准。见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]

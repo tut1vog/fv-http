@@ -59,6 +59,12 @@ Record pcfg := mkPcfg {
     (HF-F86): the order of two events, with no clock. *)
 Record pst := mkPS { dn : xst; up : xst; src : list (option nat); fwd : nat; seen : nat }.
 Definition pinit (k : pcfg) : pst := mkPS (xinit (p_dn k)) (xinit (p_up k)) [] 0 0.
+(** What makes a proxy owe an answer to an expectation (RFC 9110
+    §10.1.1, HF-F83-R1): the whole header section of a request that
+    expects 100-continue and has content to follow.  Unlike an origin
+    server's [Due], it does not ask that the header section came bare:
+    content that came with it does not excuse a proxy. *)
+Definition ProxyDue (p : xplan) (s : xst) : Prop := Owed (x_q p) (follows p) /\ HeadIn p s.
 Definition seen_after (s : pst) (r : response) : nat := if interim (rsp_status r) then seen s else length (got (up s)).
 
 (** A step of one side of a connection leaves the other's untouched. *)
@@ -132,7 +138,7 @@ Inductive PStep (s : pst) : pst -> Prop :=
     not yet handled: it forwards or drops it first (§15.2, HF-F86). *)
 | P_local d' r t : LocalOk k p1 r -> XStep (p_dn k) p1 (dn s) d' -> dec d' = dec (dn s) ++ [(r, t)] ->
     (interim (rsp_status r) = false -> x_by (p_dn k) (sr (dn s)) r) ->
-    (interim (rsp_status r) = false -> Due p1 (dn s) -> ~ HeadSent p2 (up s) -> x_by (p_dn k) (x_hd p1) r) ->
+    (interim (rsp_status r) = false -> ProxyDue p1 (dn s) -> ~ HeadSent p2 (up s) -> x_by (p_dn k) (x_hd p1) r) ->
     (interim (rsp_status r) = false -> forall r0, nth_error (got (up s)) (fwd s) = Some r0 -> interim (rsp_status r0) = false) ->
     PStep s (mkPS d' (up s) (src s ++ [None]) (fwd s) (seen_after s r)).
 End Steps.
@@ -419,7 +425,7 @@ Record PDuty (k : pcfg) (p1 p2 : xplan) (s : pst) : Prop := {
   pd_le : seen s <= length (got (up s));
   pd_seen : final_of (dec (dn s)) = true -> Handled s;
   pd_head : forall j e, nth_error (dec (dn s)) j = Some e -> nth_error (src s) j = Some None -> interim (rsp_status (fst e)) = false ->
-    Due p1 (dn s) -> ~ HeadSent p2 (up s) -> x_by (p_dn k) (x_hd p1) (fst e)
+    ProxyDue p1 (dn s) -> ~ HeadSent p2 (up s) -> x_by (p_dn k) (x_hd p1) (fst e)
 }.
 
 Lemma starts_dec (a b : bytes) : {Starts a b} + {~ Starts a b}.
@@ -476,7 +482,7 @@ Proof.
   destruct H as [d' X (E1 & E2 & E3 & E4 & E5)|u' X (E1 & E2 & E3 & E4 & E5 & E6 & E7)|u' X (E1 & E2 & E3 & E4 & E5) C|d' X (E1 & E2 & E3 & E4 & E5 & E6 & E7) Ed Np
     |d' r r' t Nr F X Ed|r Nr I0 Dr|d' r t L X Ed B1 B2 B3]; cbn [dn up src fwd seen].
   - split; unfold Handled; cbn [dn up src fwd seen]; [exact Le|rewrite E1; exact Sn|].
-    intros j e Ne Ns If Du Nh. rewrite E1 in Ne. exact (Hd j e Ne Ns If (due_back _ _ _ _ X (HeadOf j e Ne) Du) Nh).
+    intros j e Ne Ns If Du Nh. rewrite E1 in Ne. exact (Hd j e Ne Ns If (conj (proj1 Du) (HeadOf j e Ne)) Nh).
   - split; unfold Handled; cbn [dn up src fwd seen]; [rewrite E7; exact Le|intros Fo i r0 J Nr; rewrite E7 in Nr; exact (Sn Fo i r0 J Nr)|].
     intros j e Ne Ns If Du Nh. apply (Hd j e Ne Ns If Du). intros Hs. apply Nh. unfold HeadSent in *. rewrite E1. exact Hs.
   - destruct (got_step _ _ _ _ X) as (l & El). split; unfold Handled; cbn [dn up src fwd seen].
@@ -484,7 +490,7 @@ Proof.
     + intros Fo i r0 J Nr. rewrite El, nth_error_app1 in Nr by lia. exact (Sn Fo i r0 J Nr).
     + intros j e Ne Ns If Du Nh. exact (Hd j e Ne Ns If Du (sent_back _ _ _ (cw_grows _ _ _ _ X) Nh)).
   - split; unfold Handled; cbn [dn up src fwd seen]; [exact Le|rewrite Ed; exact Sn|].
-    intros j e Ne Ns If Du Nh. rewrite Ed in Ne. exact (Hd j e Ne Ns If (due_back _ _ _ _ X (HeadOf j e Ne) Du) Nh).
+    intros j e Ne Ns If Du Nh. rewrite Ed in Ne. exact (Hd j e Ne Ns If (conj (proj1 Du) (HeadOf j e Ne)) Nh).
   - destruct (decides_more _ _ _ _ _ _ X Ed) as (Fo0 & Hi & Bs).
     assert (Lf : fwd s < length (got (up s))) by (apply nth_error_Some; congruence).
     split; unfold Handled; cbn [dn up src fwd seen]; unfold seen_after.
@@ -494,7 +500,7 @@ Proof.
       intros i r0 J _ _. cbn [fwd seen]. lia.
     + intros j e Ne Ns If Du Nh. rewrite Ed in Ne. destruct (nth_snoc_eq _ _ _ _ Ne) as [J|(J & _)].
       * rewrite nth_snoc_lt in Ne by exact J. rewrite nth_snoc_lt in Ns by lia.
-        assert (Du0 : Due p1 (dn s)) by (destruct Du as [O B]; split; [exact O|rewrite <- Bs; exact B]). exact (Hd j e Ne Ns If Du0 Nh).
+        exact (Hd j e Ne Ns If (conj (proj1 Du) Hi) Nh).
       * rewrite <- Ls in J. subst j. rewrite nth_error_app2 in Ns by lia. rewrite Nat.sub_diag in Ns. discriminate Ns.
   - split; unfold Handled; cbn [dn up src fwd seen]; [exact Le|intros Fo i r0 J Nr' I1; specialize (Sn Fo i r0 J Nr' I1); cbn [fwd] in Sn; lia|exact Hd].
   - destruct (decides_more _ _ _ _ _ _ X Ed) as (Fo0 & Hi & Bs).
@@ -506,7 +512,7 @@ Proof.
       pose proof (B3 Fo r1 eq_refl) as I2. pose proof (got_last _ _ _ _ _ (pi_up _ _ _ _ Iv) N1 I2) as L1.
       assert (i = fwd s) by lia. subst i. rewrite N1 in Nr. injection Nr as <-. congruence.
     + intros j e Ne Ns If Du Nh. rewrite Ed in Ne.
-      assert (Du0 : Due p1 (dn s)) by (destruct Du as [O B]; split; [exact O|rewrite <- Bs; exact B]).
+      assert (Du0 : ProxyDue p1 (dn s)) by (exact (conj (proj1 Du) Hi)).
       destruct (nth_snoc_eq _ _ _ _ Ne) as [J|(J & ->)].
       * rewrite nth_snoc_lt in Ne by exact J. rewrite nth_snoc_lt in Ns by lia. exact (Hd j e Ne Ns If Du0 Nh).
       * cbn [fst] in *. exact (B2 If Du0 Nh).
@@ -524,7 +530,7 @@ Proof. intros R. exact (pd_seen _ _ _ _ (prun_duty _ _ _ _ R)). Qed.
 (** Owing an answer and not having forwarded the header section, a final
     response of its own rests on the header section alone (HF-F83). *)
 Theorem local_head_basis k p1 p2 s j e : PRun k p1 p2 (pinit k) s -> nth_error (dec (dn s)) j = Some e -> nth_error (src s) j = Some None ->
-  interim (rsp_status (fst e)) = false -> Due p1 (dn s) -> ~ HeadSent p2 (up s) -> x_by (p_dn k) (x_hd p1) (fst e).
+  interim (rsp_status (fst e)) = false -> ProxyDue p1 (dn s) -> ~ HeadSent p2 (up s) -> x_by (p_dn k) (x_hd p1) (fst e).
 Proof. intros R. exact (pd_head _ _ _ _ (prun_duty _ _ _ _ R) j e). Qed.
 (** A response forwarded from upstream: the header section went out. *)
 Theorem forwarded_head k p1 p2 s j e i : PRun k p1 p2 (pinit k) s -> nth_error (dec (dn s)) j = Some e -> nth_error (src s) j = Some (Some i) ->
@@ -535,8 +541,24 @@ Proof.
   assert (Rc : Received (up s) 0) by (unfold Received; destruct (got (up s)); [destruct X|cbn; lia]).
   exact (head_in_sent _ _ _ Ru (decided_head _ _ _ Ru 0 (written_decided _ 0 (received_written _ _ _ Ru 0 Rc)))).
 Qed.
+(** The proxy owes an answer whenever it has the header section: an
+    origin server's trigger is one case of it, and how much content came
+    with the header section, or after it, changes nothing (HF-F83-R1). *)
+Theorem due_proxy_due p s : HeadIn p s -> Due p s -> ProxyDue p s.
+Proof. intros H [O _]. exact (conj O H). Qed.
+Theorem proxy_due_any p d d' : ProxyDue p d -> HeadIn p d' -> ProxyDue p d'.
+Proof. intros [O _] H. exact (conj O H). Qed.
+(** It stays owed for the rest of the run. *)
+Theorem proxy_due_kept k p1 p2 s s' : PRun k p1 p2 s s' -> ProxyDue p1 (dn s) -> ProxyDue p1 (dn s').
+Proof.
+  induction 1 as [|s1 s2 _ IH H]; [auto|]. intros D. destruct (IH D) as [O Hi]. split; [exact O|].
+  destruct H as [d' X _|u' _ _|u' _ _ _|d' X _ _ _|d' r r' t _ _ X _|r _ _ _|d' r t _ X _ _ _ _]; cbn [dn]; try exact Hi;
+    unfold HeadIn in *; destruct X; cbn [sr]; try exact Hi; exact (starts_app _ _ _ Hi).
+Qed.
 (** On a settled downstream exchange, the proxy met its duty to an
-    expectation, or closed (HF-F83). *)
+    expectation, or closed (HF-F83): when the header section came bare,
+    as the origin server's contract has it; in general, [PSettled] asks
+    for it on [ProxyDue]. *)
 Theorem proxy_due_met k p1 p2 s : PRun k p1 p2 (pinit k) s -> Settled (p_dn k) p1 (dn s) -> Due p1 (dn s) ->
   ProxyMet k p1 p2 s \/ s_shut (dn s) = true.
 Proof.
@@ -549,7 +571,9 @@ Proof.
   destruct (nth_error (src s) j) as [[i|]|] eqn:Ns.
   - left. exact (forwarded_head _ _ _ _ _ _ _ R Ne Ns).
   - destruct (starts_dec (x_hd p2) (cw (up s))) as [Hs|Nh]; [left; exact Hs|right].
-    exists j, e'. split; [exact Ne|split; [exact Ns|split; [exact If|exact (local_head_basis _ _ _ _ _ _ R Ne Ns If Du Nh)]]].
+    assert (Hdn : HeadIn p1 (dn s)).
+    { apply (xi_head _ _ _ (xrun_inv _ _ _ (proj1 (proxy_runs _ _ _ _ R)))). left. intros E. rewrite E in Ie'. destruct Ie'. }
+    exists j, e'. split; [exact Ne|split; [exact Ns|split; [exact If|exact (local_head_basis _ _ _ _ _ _ R Ne Ns If (conj (proj1 Du) Hdn) Nh)]]].
   - exfalso. apply nth_error_None in Ns. assert (j < length (dec (dn s))) by (apply nth_error_Some; congruence). lia.
 Qed.
 
@@ -602,7 +626,7 @@ Qed.
     freed of it (HF-F86). *)
 Definition PSettled (k : pcfg) (p1 p2 : xplan) (s : pst) : Prop :=
   Settled (p_dn k) p1 (dn s) /\ (up s = xinit (p_up k) \/ Settled (p_up k) p2 (up s)) /\
-  (Due p1 (dn s) -> ProxyMet k p1 p2 s \/ s_shut (dn s) = true) /\
+  (ProxyDue p1 (dn s) -> ProxyMet k p1 p2 s \/ s_shut (dn s) = true) /\
   (final_of (dec (dn s)) = true -> Handled s).
 Lemma shut_settled c p s : c_shut s = true -> s_shut s = true -> Settled c p s.
 Proof. intros A B. unfold Settled. rewrite A, B. repeat split; auto; intros; try discriminate; auto. Qed.
@@ -638,25 +662,35 @@ Qed.
       sends is a plan, one [FwdReq] makes of the request it received (in
       place of [ClientReq]: a proxy forwards what it is given, it does not
       compose its own), with waiting as [WaitOk] allows; it reads the
-      responses as a proxy ([RoleProxy]), at the same level.
+      responses as a proxy ([RoleProxy]), at the same level; the next
+      server is an origin server ([x_relay] false, HF-F84-R1): a chain of
+      proxies is a composition of [PRun]s, not one whose next server is
+      free of [x_by].
     A proxy that never used its upstream connection owes no request
     there: [HFProxyRunEx.local_refusal_e]. *)
 Definition UpOk (k : pcfg) (p1 p2 : xplan) : Prop :=
   PlanOk p2 /\ FwdReq (x_lv (p_dn k)) (p_px k) (x_q p1) (x_q p2) /\ WaitOk (x_lv (p_up k)) (x_q p2) (x_wt (p_up k)).
 Definition CompliantPRun (kc : client) (k : pcfg) (p1 p2 : xplan) (s : pst) : Prop :=
   PlanOk p1 /\ ClientReq (x_lv (p_dn k)) kc (x_q p1) /\ WaitOk (x_lv (p_dn k)) (x_q p1) (x_wt (p_dn k)) /\
-  x_relay (p_dn k) = true /\ x_ro (p_up k) = RoleProxy /\ x_lv (p_up k) = x_lv (p_dn k) /\
+  x_relay (p_dn k) = true /\ x_relay (p_up k) = false /\ x_ro (p_up k) = RoleProxy /\ x_lv (p_up k) = x_lv (p_dn k) /\
   (cw (up s) <> [] -> UpOk k p1 p2) /\ PRun k p1 p2 (pinit k) s.
 (** The downstream exchange is one of [CompliantXRun]. *)
 Theorem compliant_down kc k p1 p2 s : CompliantPRun kc k p1 p2 s -> CompliantXRun kc (p_dn k) p1 (dn s).
-Proof. intros (P & C & W & _ & _ & _ & _ & R). split; [exact P|split; [exact C|split; [exact W|exact (proj1 (proxy_runs _ _ _ _ R))]]]. Qed.
+Proof. intros (P & C & W & _ & _ & _ & _ & _ & R). split; [exact P|split; [exact C|split; [exact W|exact (proj1 (proxy_runs _ _ _ _ R))]]]. Qed.
 (** The upstream one, once used, is an exchange of HF-III-E with the
     proxy as a client that forwards. *)
 Theorem compliant_up kc k p1 p2 s : CompliantPRun kc k p1 p2 s -> cw (up s) <> [] ->
   UpOk k p1 p2 /\ x_ro (p_up k) = RoleProxy /\ x_lv (p_up k) = x_lv (p_dn k) /\ XRun (p_up k) p2 (xinit (p_up k)) (up s).
-Proof. intros (_ & _ & _ & _ & Ro & Lv & U & R) N. split; [exact (U N)|split; [exact Ro|split; [exact Lv|exact (proj2 (proxy_runs _ _ _ _ R))]]]. Qed.
+Proof. intros (_ & _ & _ & _ & _ & Ro & Lv & U & R) N. split; [exact (U N)|split; [exact Ro|split; [exact Lv|exact (proj2 (proxy_runs _ _ _ _ R))]]]. Qed.
 (** All the request the proxy wrote upstream is the forwarded request,
     and that is one [FwdReq] makes of the request it received. *)
 Theorem proxy_request kc k p1 p2 s : CompliantPRun kc k p1 p2 s -> cw (up s) <> [] -> BodySent p2 (up s) ->
   ReqOctets strict (cw (up s)) (x_q p2) (x_cl p2) /\ FwdReq (x_lv (p_dn k)) (p_px k) (x_q p1) (x_q p2).
 Proof. intros C N B. destruct (compliant_up _ _ _ _ _ C N) as ((P2 & F & _) & _). split; [exact (sent_request _ _ P2 B)|exact F]. Qed.
+(** The next server's final responses rest on octets of the forwarded
+    request it had received, the whole header section at least, as its
+    [x_by] has it (HF-F84-R1). *)
+Theorem upstream_basis kc k p1 p2 s : CompliantPRun kc k p1 p2 s ->
+  forall e, In e (dec (up s)) -> interim (rsp_status (fst e)) = false ->
+  exists b, Starts (x_hd p2) b /\ Starts b (sr (up s)) /\ x_by (p_up k) b (fst e).
+Proof. intros (_ & _ & _ & _ & O & _ & _ & _ & R). exact (origin_basis _ _ _ (proj2 (proxy_runs _ _ _ _ R)) O). Qed.

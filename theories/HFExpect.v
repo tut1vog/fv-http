@@ -677,3 +677,28 @@ Theorem compliant_held : wt_waits (x_wt c) = true -> BodyBegun p s ->
   (exists r, In r (got s) /\ (is_100 r = true \/ interim (rsp_status r) = false)) \/ c_timed s = true.
 Proof. destruct C as (_ & _ & _ & R0). exact (held_until c p s R0). Qed.
 End Compliant.
+
+(** ** An origin server's entry (HF-F84-R1)
+
+    [CompliantXRun] does not say who the server is.  An origin server
+    decides its own final responses: [x_relay] is false, and each final
+    response rests, as [x_by] has it, on octets it had received, the
+    whole header section at least.  A server that forwards is held to
+    that by the composition it is part of ([HFProxyRun]). *)
+Definition CompliantOriginRun (k : client) (c : xcfg) (p : xplan) (s : xst) : Prop :=
+  CompliantXRun k c p s /\ x_relay c = false.
+Theorem origin_basis c p s : XRun c p (xinit c) s -> x_relay c = false ->
+  forall e, In e (dec s) -> interim (rsp_status (fst e)) = false -> exists b, Starts (x_hd p) b /\ Starts b (sr s) /\ x_by c b (fst e).
+Proof.
+  intros R O. induction R as [|s1 s2 R1 IH H]; intros e Ie If; [destruct Ie|].
+  assert (Gr : Starts (sr s1) (sr s2)) by (destruct H; cbn [sr]; solve [apply starts_refl|exists v; reflexivity]).
+  assert (Old : In e (dec s1) -> exists b, Starts (x_hd p) b /\ Starts b (sr s2) /\ x_by c b (fst e)).
+  { intros I1. destruct (IH e I1 If) as (b & A & B & C). exists b. split; [exact A|split; [exact (starts_trans _ _ _ B Gr)|exact C]]. }
+  clear IH Gr. revert Ie Old.
+  destruct H as [| | | | | | | |r t k Hi Sx Fd V I0 N0 U|r t k Hi Sx Fd I0 U01 B1 B2 U|Hi G0 Ow| | |]; cbn [dec sr]; intros Ie Old; try exact (Old Ie).
+  - apply in_app_or in Ie as [I1|[<-|[]]]; [exact (Old I1)|]. cbn [fst] in If. congruence.
+  - apply in_app_or in Ie as [I1|[<-|[]]]; [exact (Old I1)|]. exists (sr s1). split; [exact Hi|split; [apply starts_refl|exact (B1 O)]].
+Qed.
+Theorem compliant_origin_basis k c p s : CompliantOriginRun k c p s ->
+  forall e, In e (dec s) -> interim (rsp_status (fst e)) = false -> exists b, Starts (x_hd p) b /\ Starts b (sr s) /\ x_by c b (fst e).
+Proof. intros ((_ & _ & _ & R) & O). exact (origin_basis _ _ _ R O). Qed.

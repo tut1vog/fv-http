@@ -279,3 +279,7 @@ Proof.
   - destruct expect_timeline as (A1 & _ & _ & A2 & _ & _ & A3 & _ & _ & A4 & _ & _ & A5 & _ & _ & _ & A6 & _ & _ & A7 & _ & _ & A8 & _ & _ & A9 & _ & _ & A10 & _ & _ & A11 & _ & _ & A12 & _).
     repeat (eapply xrun_trans; [eassumption|]). exact (XR_here _ _ _).
 Qed.
+(** HF-F84-R1: the same run as an origin server's, and its final
+    response rests on the whole request. *)
+Theorem compliant_origin_e : CompliantOriginRun k_e c_wait p_e k12.
+Proof. exact (conj (proj1 compliant_e) eq_refl). Qed.
