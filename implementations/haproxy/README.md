@@ -6,7 +6,7 @@
 |---|---|
 | `model/` | 实现语义与观察：字节类、两个证明接口、请求状态、阶段调用（dune 库 `HapFV`） |
 | `theories/` | C 函数对 `model/` 的 VST 证明；只有 `Verif/Bridge.v` 加载 fv-http |
-| `h1/` | `h1_headers_to_hdr_list` 的 Clight 执行证明，以及标签机读成 `model/` 的头部与 trailer 阶段；除 `model/` 外不加载本仓库的其他文件 |
+| `h1/` | `h1_headers_to_hdr_list` 的 Clight 执行证明，以及标签机读成 `model/` 的头部与 trailer 阶段；`h1/theories/` 除 `model/` 外不加载本仓库的其他文件，`h1/bridge/` 另外加载参考读法，把标签机与它比较（IV-VII-A） |
 | `bridge/` | 候选适配：`model/` 与手写模型的关系（dune 库 `FvHapBridge`） |
 | `layers.tsv`、`iv-baseline.tsv` | 每个文件的层；实现语义的版本基线 |
 

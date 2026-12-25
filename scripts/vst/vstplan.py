@@ -120,10 +120,10 @@ def toolchain(root):
     return fl
 
 
-def fvhttp_models(root, listing, pattern):
-    """theories/X.v for every fv-http model file an implementation copies."""
+def fvhttp_models(root, listing, pattern, src="theories"):
+    """<src>/X.v for every fv-http model file an implementation copies."""
     txt = _read(os.path.join(root, listing))
-    return [f"theories/{m}.v" for m in re.findall(pattern, txt)]
+    return [f"{src}/{m}.v" for m in re.findall(pattern, txt)]
 
 
 def _lines(root, path):
@@ -199,6 +199,8 @@ def inputs(target, root=REPO):
     elif target == "haproxy/h1":
         files += tracked(root, "implementations/haproxy/h1", "implementations/haproxy/c",
                          "implementations/haproxy/model", "implementations/haproxy/scripts")
+        files += fvhttp_models(root, "implementations/haproxy/h1/_CoqProject", r"(?m)^_bridge/(\w+)\.v",
+                               "implementations/haproxy/bridge")
         files += fvhttp_models(root, "implementations/haproxy/h1/_CoqProject", r"(?m)^_fvhttp/(\w+)\.v")
     elif target == "curl/main":
         files += tracked(root, "implementations/curl")
