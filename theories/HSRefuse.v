@@ -79,7 +79,7 @@ Qed.
 Theorem conn_done_log c d k s : JRun c d jfresh (k, s) -> s_done s <= length (s_log s).
 Proof.
   intros R. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
-  destruct (conn_said _ _ _ _ R) as (h & P).
+  destruct (conn_said _ _ _ _ R) as (h & u_ & _ & P).
   pose proof (said_done _ _ R2) as Ls. pose proof (replies_length _ _ _ _ P) as Lr.
   rewrite length_firstn in Lr. pose proof (Nat.le_min_r (s_done s) (length (s_log s))) as Lm. lia.
 Qed.
@@ -133,7 +133,7 @@ Theorem refused_span px lim lv x st a l m z :
   (exists r, PassedBy px x r /\ Sequence px lim lv r l m z) \/ (l = [] /\ z = x /\ m <> Reading).
 Proof.
   intros H. remember (Refused st a :: l) as l0 eqn:E.
-  destruct H as [x0|x0|x0 q r c l1 m0 z0 R G K|x0 q r c R|x0 st0 a0 r l1 m0 z0 F P K|x0 st0 a0 F|x0 st0 a0 F|x0 a0];
+  destruct H as [x0|x0|x0 q r c l1 m0 z0 R G K|x0 q r c R|x0 st0 a0 r l1 m0 z0 F P K|x0 st0 a0 F|x0 st0 a0 F|x0 a0|x0 q0 Hq0];
     try discriminate E.
   - injection E as E1 E2. subst. left. exists r. split; [exact P|exact K].
   - injection E as E1 E2. subst. right. split; [reflexivity|]. split; [reflexivity|discriminate].
@@ -147,7 +147,7 @@ Theorem refused_record_free px lim lv x st a a' l m z :
   Sequence px lim lv x (Refused st a :: l) m z -> Sequence px lim lv x (Refused st a' :: l) m z.
 Proof.
   intros H. remember (Refused st a :: l) as l0 eqn:E.
-  destruct H as [x0|x0|x0 q r c l1 m0 z0 R G K|x0 q r c R|x0 st0 a0 r l1 m0 z0 F P K|x0 st0 a0 F|x0 st0 a0 F|x0 a0];
+  destruct H as [x0|x0|x0 q r c l1 m0 z0 R G K|x0 q r c R|x0 st0 a0 r l1 m0 z0 F P K|x0 st0 a0 F|x0 st0 a0 F|x0 a0|x0 q0 Hq0];
     try discriminate E.
   - injection E; intros; subst. exact (Q_pass _ _ _ _ _ a' _ _ _ _ F P K).
   - injection E; intros; subst. exact (Q_passing _ _ _ _ _ a' F).
@@ -388,10 +388,10 @@ Proof.
   intros Sy Hk Rk L. exact (resp_stages _ _ _ _ _ Sy (conn_framings _ _ _ _ (steady_run _ _ _ Sy) Hk) Rk L).
 Qed.
 
-Theorem resp_group_span_head c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k ->
+Theorem resp_group_span_head c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k -> i < s_done s ->
   exists a b, RespSpan k s i a b /\ a <= b.
 Proof.
-  intros Sy Hk Rk L. exact (resp_group_span _ _ _ _ _ Sy (conn_framings _ _ _ _ (steady_run _ _ _ Sy) Hk) Rk L).
+  intros Sy Hk Rk L Ld. exact (resp_group_span _ _ _ _ _ Sy (conn_framings _ _ _ _ (steady_run _ _ _ Sy) Hk) Rk L Ld).
 Qed.
 
 (** ** HS200: both directions of one run, side by side
