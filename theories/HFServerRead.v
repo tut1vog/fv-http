@@ -78,6 +78,18 @@ Fixpoint blank (x : bytes) : bool :=
   match x with [] => true | a :: r => match r with b :: r' => byte_eqb a CR && byte_eqb b LF && blank r' | [] => false end end.
 Definition NoRequest (x : bytes) : Prop := ~ exists q r c, Req strict x q r c.
 
+(** A request has begun (HS-O44b): some octet of it is in.  Not when
+    nothing has come, and not, at a server that follows the SHOULD of
+    §2.2, when all that has come is the one empty line it ignores.  A
+    server that ignores more empty lines, as it may, can still take them
+    as an idle connection ([HFSeq.Idled]); whether later empty lines are
+    the beginning of a message is left to it. *)
+Definition ReqBegun (lv : level) (x : bytes) : Prop := x <> [] /\ (obeys lv Should -> x <> [CR; LF]).
+Lemma blank_begun lv x : blank x = false -> ReqBegun lv x.
+Proof. intros B. split; [intros ->; discriminate B|intros _ ->; discriminate B]. Qed.
+Lemma begun_lower lv x : ReqBegun Should x -> ReqBegun lv x.
+Proof. intros [N C]. split; [exact N|intros _; exact (C I)]. Qed.
+
 (** ** What the server makes of its input *)
 Inductive sverdict := SRead (q : request) (rest : bytes) (close : bool) | SRefuse (answer : option nat) | SWait | SEnd.
 
@@ -85,10 +97,11 @@ Inductive ServerSays (lim : limits) (lv : level) (e : ending) (x : bytes) : sver
 | SS_read q r c : Req lenient_req x q r c -> ServerSays lim lv e x (SRead q r c)
 | SS_refuse st : Refusal lim lv x st -> ServerSays lim lv e x (SRefuse (Some st))
 | SS_wait : e = EOpen -> MayWait x -> ServerSays lim lv e x SWait
-| SS_incomplete a : e <> EOpen -> NoRequest x ->
-    (* §8: an error response MAY be sent before the connection is closed.
-       That the request is incomplete is a reason for 400 and 408 only; a
-       status with a condition of its own needs it here too ([SS_refuse]) *)
+| SS_incomplete a : e <> EOpen -> NoRequest x -> ReqBegun lv x ->
+    (* §8: an error response MAY be sent before the connection is closed,
+       on an incomplete request: one that has begun (HS-O44b).  That the
+       request is incomplete is a reason for 400 and 408 only; a status
+       with a condition of its own needs it here too ([SS_refuse]) *)
     a = None \/ a = Some 400 \/ a = Some 408 -> (Only400 x -> a = Some 400) ->
     ServerSays lim lv e x (SRefuse a)
 | SS_end : e <> EOpen -> blank x = true -> ServerSays lim lv e x SEnd.
@@ -167,7 +180,7 @@ Proof. intros N H ->. inversion H; subst; contradiction. Qed.
     limit before it had seen the error. *)
 Theorem only_400 lim lv e x a : Only400 x -> ServerSays lim lv e x (SRefuse a) -> a = Some 400 \/ exists st, a = Some st /\ limit st /\ Stopped lim st x.
 Proof.
-  intros O H. inversion H as [|st [_ [L [B _]]]| |a' _ _ _ C|]; subst; [|left; exact (C O)].
+  intros O H. inversion H as [|st [_ [L [B _]]]| |a' _ _ _ _ C|]; subst; [|left; exact (C O)].
   destruct (B O) as [->|X]; [left; reflexivity|right; eauto].
 Qed.
 
@@ -213,7 +226,7 @@ Proof. intros O F H. apply (seen_is_400 lim lv e x [] a O F). rewrite app_nil_r.
     even to an incomplete request. *)
 Theorem limit_met lim lv e x st : ServerSays lim lv e x (SRefuse (Some st)) -> limit st -> Stopped lim st x.
 Proof.
-  intros H L. inversion H as [|st' [_ [K _]]| |a' _ _ B _|]; subst; [exact (K L)|]. exfalso.
+  intros H L. inversion H as [|st' [_ [K _]]| |a' _ _ _ B _|]; subst; [exact (K L)|]. exfalso.
   destruct B as [B|[B|B]]; [discriminate B|injection B as ->; destruct L as [L|[L|L]]; discriminate L..].
 Qed.
 
@@ -223,7 +236,7 @@ Theorem named_met lim lv e x st : ServerSays lim lv e x (SRefuse (Some st)) ->
   (st = 411 -> LengthRequired x) /\ (st = 417 -> ExpectOther x) /\ (st = 505 -> UnsupportedVersion x) /\ (st = 501 -> UnknownCoding x \/ UnimplementedMethod x) /\
   (st = 301 -> BadRequestLine x).
 Proof.
-  intros H. inversion H as [|st' [A _]| |a' _ _ B _|]; subst.
+  intros H. inversion H as [|st' [A _]| |a' _ _ _ B _|]; subst.
   - cbn [Allowed] in A. repeat split; intros ->; intuition (discriminate || auto).
   - destruct B as [B|[B|B]]; [discriminate B|injection B as ->; repeat split; discriminate..].
 Qed.
@@ -356,7 +369,7 @@ Proof. intros H. inversion H as [? ? ? R|st [A _]|_ [A _]|a N|N _]; subst; try a
 Theorem server_allowed_ended lim lv e x v : ServerSays lim lv e x v ->
   match v with SRead q r c => Allowed x (OAccept q r c) | SRefuse (Some st) => Allowed x (OReject st) \/ (e <> EOpen /\ NoRequest x /\ st = 400) | SRefuse None | SEnd => e <> EOpen | SWait => Allowed x ONeedMore end.
 Proof.
-  intros H. inversion H as [? ? ? R|st [A _]|_ [A _]|a N NR B _|N _]; subst; auto. destruct a as [st|]; [|exact N].
+  intros H. inversion H as [? ? ? R|st [A _]|_ [A _]|a N NR _ B _|N _]; subst; auto. destruct a as [st|]; [|exact N].
   destruct B as [B|[B|B]]; [discriminate B|injection B as ->; auto|injection B as ->]. left. cbn [Allowed]. do 6 right. left. split; [reflexivity|exact NR].
 Qed.
 
@@ -401,13 +414,13 @@ Proof.
   - apply SS_read. exact A.
   - apply SS_refuse. exact (spec_refusal lim p x st W K E).
   - assert (I : e <> EOpen -> ServerSays lim Should e x (if blank x then SEnd else SRefuse (Some 400))).
-    { intros N. destruct (blank x) eqn:B; [exact (SS_end _ _ _ _ N B)|]. apply SS_incomplete; [exact N|exact (proj1 A)|auto|reflexivity]. }
+    { intros N. destruct (blank x) eqn:B; [exact (SS_end _ _ _ _ N B)|]. apply SS_incomplete; [exact N|exact (proj1 A)|exact (blank_begun _ _ B)|auto|reflexivity]. }
     destruct e; [apply SS_wait; [reflexivity|split; [exact A|exact (req_wait_not_over _ _ E)]]|apply I; discriminate..].
 Qed.
 
 Lemma says_lower lim lv e x v : ServerSays lim Should e x v -> ServerSays lim lv e x v.
 Proof.
-  intros H. destruct H as [q r c R|st (A & A' & B & C & D)| | |]; [apply SS_read; exact R| |constructor; assumption..].
+  intros H. destruct H as [q r c R|st (A & A' & B & C & D)| |a N Nq Bg Da Do|]; [apply SS_read; exact R| |constructor; assumption|apply SS_incomplete; auto using begun_lower|constructor; assumption].
   apply SS_refuse. split; [exact A|]. split; [exact A'|]. split; [exact B|]. split; [exact C|]. intros _. exact (D I).
 Qed.
 
@@ -426,4 +439,85 @@ Proof.
   - destruct (server_reads _ _ _ _ _ _ _ H) as (u & E & N & _). exists u. split; [exact E|]. split; [contradiction|discriminate].
   - destruct (passed_cut _ _ P) as (u & E & N & _). exists u. split; [exact E|]. split; [contradiction|discriminate].
   - exists []. split; [reflexivity|]. tauto.
+Qed.
+
+(** ** Zero octets are not an incomplete request (HS-O44b)
+
+    No answer of 400 is given on an idle connection: not on nothing, and
+    not, at a server that follows §2.2, on the one empty line it ignores.
+    Through [SS_incomplete] the request has to have begun; through
+    [SS_refuse], [Spec.Allowed] asks for 400 that no more octets can make
+    the input a request, and from nothing every request can still come.
+    408 stays possible there ([SS_refuse] with [MayWait]): the server
+    has waited and gives up (RFC 9110 §15.5.9). *)
+Lemma some_request : exists y q r c, Req strict y q r c.
+Proof.
+  exists [x47; x45; x54; x20; x2f; x20; x48; x54; x54; x50; x2f; x31; x2e; x31; CR; LF; x48; x6f; x73; x74; x3a; x20; x61; CR; LF; CR; LF].
+  eexists; eexists; eexists. apply (exec_fuel_sound strict 40). vm_compute. reflexivity.
+Qed.
+Lemma no_req_nil p q r c : ~ Req p [] q r c.
+Proof. intros R. apply req_octets in R as (u & Eu & Nu & _). symmetry in Eu. apply app_eq_nil in Eu as [-> _]. contradiction. Qed.
+Lemma nil_not_400 : ~ Allowed [] (OReject 400) /\ ~ Hopeless [].
+Proof.
+  destruct some_request as (y & q & r & c & R). split.
+  - cbn. intros [[_ [N _]]|[[D _]|[[D _]|[[_ (q' & r' & c' & R' & _)]|[[D _]|[[D _]|[[D _]|D]]]]]]].
+    + apply N. exists y, q, r, c. exact R.
+    + discriminate D.
+    + discriminate D.
+    + exact (no_req_nil _ _ _ _ R').
+    + discriminate D.
+    + discriminate D.
+    + discriminate D.
+    + destruct D as [D|[D|D]]; discriminate D.
+  - intros N. apply N. exists y, q, r, c. exact R.
+Qed.
+Theorem idle_no_400 lim lv e x : x = [] \/ (obeys lv Should /\ x = [CR; LF]) -> ~ ServerSays lim lv e x (SRefuse (Some 400)).
+Proof.
+  intros I H. destruct nil_not_400 as [N1 N2].
+  assert (NB : ~ ReqBegun lv x) by (destruct I as [->|[O ->]]; intros [N C]; [exact (N eq_refl)|exact (C O eq_refl)]).
+  remember (SRefuse (Some 400)) as v eqn:Ev. destruct H as [q r c R|st F| |a Ne Nq Bg Da Do|]; try discriminate Ev.
+  - injection Ev as ->. destruct F as (A & _ & _ & _ & Sh). destruct I as [->|[O ->]]; [exact (N1 A)|].
+    destruct (Sh O [] eq_refl) as [Hp|A']; [exact (N2 Hp)|exact (N1 A')].
+  - exact (NB Bg).
+Qed.
+
+
+(** Whether a request has begun is decided by the octets in. *)
+Lemma begun_dec lv x : ReqBegun lv x \/ x = [] \/ (obeys lv Should /\ x = [CR; LF]).
+Proof.
+  destruct x as [|b0 [|b1 [|b2 r]]]; [right; left; reflexivity|left; split; discriminate| |left; split; discriminate].
+  destruct (byte_eqb b0 CR) eqn:E0; [|left; split; [discriminate|intros _ E; injection E as -> _; rewrite (proj2 (byte_eqb_eq CR CR) eq_refl) in E0; discriminate E0]].
+  destruct (byte_eqb b1 LF) eqn:E1; [|left; split; [discriminate|intros _ E; injection E as _ ->; rewrite (proj2 (byte_eqb_eq LF LF) eq_refl) in E1; discriminate E1]].
+  apply byte_eqb_eq in E0, E1. subst. destruct lv; [left; split; [discriminate|intros []]..|right; right; split; [exact I|reflexivity]].
+Qed.
+
+(** And on an idle connection a server may wait. *)
+Lemma idle_may_wait x : x = [] \/ x = [CR; LF] -> MayWait x.
+Proof.
+  intros I. assert (E : spec lenient_req x = ONeedMore) by (destruct I as [->| ->]; vm_compute; reflexivity).
+  pose proof (spec_sound lenient_req x eq_refl) as A. rewrite E in A. split; [exact A|exact (req_wait_not_over _ _ E)].
+Qed.
+Lemma idle_blank lv x : x = [] \/ (obeys lv Should /\ x = [CR; LF]) -> blank x = true.
+Proof. intros [->|[_ ->]]; reflexivity. Qed.
+
+(** On an idle connection there is no request-line: whatever the profile
+    and however many empty lines it skips, empty lines hold none. *)
+Lemma blank_pline p pos x c x' : blank x = true -> pline p pos x = LOk c x' -> c = [] /\ blank x' = true.
+Proof.
+  intros B E. destruct x as [|a [|b r]]; [discriminate E|discriminate B|].
+  cbn [blank] in B. rewrite !andb_true_iff in B. destruct B as [[A Bb] Br]. apply byte_eqb_eq in A, Bb. subst a b.
+  unfold pline, line, next_line in E. cbn in E. destruct (bare_cr p pos); injection E as <- <-; auto.
+Qed.
+Lemma reqline_nonempty p c rl : ReqLine p c rl -> c <> [].
+Proof.
+  intros L. destruct L as [m t v _ _ _|w0 m w1 t w2 v w3 _ _ P1 _ _ _ _ _].
+  - destruct m; discriminate.
+  - intros E. destruct (plus_charclass lenient_ws w1 ltac:(reflexivity) P1) as [N _]. apply N.
+    apply app_eq_nil in E as [_ E]. apply app_eq_nil in E as [_ E]. apply app_eq_nil in E as [E _]. exact E.
+Qed.
+Lemma blank_no_start p x rl x1 : blank x = true -> ~ ReqStart p x rl x1.
+Proof.
+  intros B H. induction H as [x x1 rl x' _ E _ IH|x c x1 rl E L].
+  - exact (IH (proj2 (blank_pline _ _ _ _ _ B E))).
+  - rewrite (proj1 (blank_pline _ _ _ _ _ B E)) in L. exact (reqline_nonempty _ _ _ L eq_refl).
 Qed.
