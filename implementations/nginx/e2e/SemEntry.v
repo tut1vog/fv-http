@@ -21,7 +21,8 @@
       buffer in memory, with the NULs that nginx stored, and its [pos] are
       where the caller stands ([SpecJoin.ExitRep]).  That is what
       implementations/lifecycle/NgxExit.v asks of the entry of the body;
-    - [entry_to_exit]: the three together.
+    - [entry_to_exit]: the three together; [entry_to_close]: and the call of
+      [ngx_http_process_request_header] behind them (IV-F76).
 
     No candidate is loaded.  This file is not in the baseline of the
     implementation semantics 1.0 (iv-baseline.tsv): it adds to it and
@@ -298,5 +299,24 @@ Section Both.
     exists h, q', n. split; [exact (CA.cstar_trans _ _ _ _ _ _ _ _ _ St St')|]. split; [exact K1|]. split; [|exact X1].
     destruct Hl as [H1 H2 H3 H4 H5]. unfold q1 in K2, K3, K4.
     constructor; cbn [Q.with_srv Q.with_line Q.rq_line Q.rq_p Q.rq_ver Q.rq_srv Q.rq_method] in *; unfold Q.rq_method in *; cbn [Q.with_srv Q.with_line Q.rq_line Q.rq_p Q.rq_ver Q.rq_srv] in *; rewrite ?K2, ?K3, ?K4; assumption.
+  Qed.
+
+  (** IV-F76: and over the call of [ngx_http_process_request_header], when
+      it answers NGX_OK on a record [i] of the request.  Nothing here says
+      that the call leaves the buffer in memory: [ExitRep] is still about
+      the bytes before it. *)
+  Theorem entry_to_close S0 s0 p0 o E fin q0 X S its0 it fin' hin S2 k m1 :
+    PL.line_inv S0 s0 p0 RL.PNull RL.fresh o -> PL.q_pos (PL.x_q S0) = p0 -> Q.Fresh q0 -> PL.Run t rm ra F gv S0 RL.fresh E fin -> In (PL.EvHeaders X) E ->
+    SameReq X S -> chain G S true (its0 ++ [it]) fin' -> (forall i, In i (its0 ++ [it]) -> cfp (s_cf (i_S i))) -> Handled G Call Disp (its0 ++ [it]) CA.S.hst0 hin ->
+    i_mid it = Some S2 -> parse_of S2 = OHDone k m1 ->
+    exists h q, SJ.ExitRep h k (exit_bytes S2 k m1) (exit_pos S2 k m1) /\ Q.rq_hin q = hin /\
+      forall i a, Q.Rec q i -> Q.Env C i -> PCall i a -> CA.P.out_ret a = CA.P.NGX_OK ->
+        Star (CA.St (CA.PLine (SJ.start_cfg (ub s0) p0)) q0 [] [])
+          (CA.St (CA.PClose h k) (Q.with_prh q a) (fs_of its0) ((CA.CaHost true :: map CA.CaHand (fs_of its0)) ++ [CA.CaPrh])).
+  Proof.
+    intros LI P0 Fr HR IX Sm Ch Cf Hd Mid Dn.
+    destruct (entry_to_exit _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ LI P0 Fr HR IX Sm Ch Cf Hd Mid Dn) as (h & q & n & St & K1 & _ & X1).
+    exists h, q. split; [exact X1|]. split; [exact K1|]. intros i a R1 R2 R3 R4.
+    apply (CA.cstar_trans _ _ _ _ _ _ _ _ _ St). apply CA.cstar_one. exact (CA.SPrhOk _ _ _ _ _ _ h k q i a _ _ R1 R2 R3 R4).
   Qed.
 End Both.

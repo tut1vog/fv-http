@@ -205,8 +205,9 @@ Section Ngx.
 
   (** IV258: the same, with the end of the first request read off the C
       record of the buffer: [NgxExit.ExitAt] says where the header ends and
-      that memory and model agree behind it.  That the body was read whole,
-      where it ends and what follows are conclusions. *)
+      that memory and model agree behind it.  There is then a
+      run that ends it without another read; where its body ends and what
+      follows are conclusions. *)
   Theorem ngx_two_exit (IR : NgxInit.SI.req_init -> Prop) (IRm : forall i, IR i -> i = NgxInit.SI.new_request)
       (BR : NgxBody.SE.kept -> Prop) (BRm : forall x, BR x -> NgxBody.SE.kept_ok x) (BRi : forall x, BR x -> NgxBody.SE.kept_in x)
       on V Call Disp PCall KR strictd q1 q2 later x s0 s2 W2 p2 o2 :

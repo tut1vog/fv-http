@@ -2,7 +2,8 @@
 
     [NgxBody.InPlace] compares the buffer at the empty line with the bytes
     that the C function then finds, and assumes that nothing was read from
-    the connection since.  Here neither is a premise.
+    the connection since.  Here the first follows, and for the second a run
+    without a read is built.
 
     - [start_in_at] (IV253, IV254): the state in which the line loop's
       contract begins at [p0] of the buffer [W] ([SpecJoin.start_cfg], in
@@ -12,9 +13,12 @@
       memory there ([SpecJoin.ExitRep], from the header loop's contract in
       e2e/SemEntry.v), and [content_length_n] is the caller's;
     - [body_inside] (IV258): if the body is inside that buffer
-      ([SpecBodyEnd.kept_in], from the C call's entry), the caller ends the
-      request without another read.  The run is built, not assumed;
+      ([SpecBodyEnd.kept_in], from the C call's entry), some run of the
+      caller ends the request without another read.  It is built here;
+      nothing says that every run reads no more (IV-F75);
     - [exit_in_place]: so [NgxBody.InPlace] holds;
+    - [prh_step], [prh_exit] (IV-F76): the call between the empty line and
+      the entry of the body;
     - [exit_hand] (IV258): and [NgxHand.HandInit], with the bytes of the body
       as memory holds them;
     - [request_next] (IV256): for a request at any place in the buffer: it
@@ -52,6 +56,37 @@ Section Exit.
   Variable PCall : P.prh_in -> P.prh_out -> Prop.
   Variable KR : IVNgxCaller.K.ka_in -> Z -> Prop.
   Local Abbreviation Star := (CStar C V Call Disp PCall KR).
+
+  (** ** From the empty line to the entry of the body (IV-F76)
+
+      Between the two is one call, [ngx_http_process_request_header].  With
+      a record that the request's fields give, and an answer NGX_OK, the
+      caller goes on with the same buffer and the same position.  The length
+      and the chunked flag of the body are the answer's: [PCall] is the
+      relation of that function's contract. *)
+  Theorem prh_step h k q i o ls tr : Q.Rec q i -> Q.Env C i -> PCall i o -> P.out_ret o = P.NGX_OK ->
+    Star (St (PPrh h k) q ls tr) (St (PClose h k) (Q.with_prh q o) ls (tr ++ [CaPrh])) /\
+    Q.rq_cl (Q.with_prh q o) = P.out_content_length_n o /\ Q.rq_ch (Q.with_prh q o) = P.out_chunked o.
+  Proof. intros A B H R. split; [exact (cstar_one _ _ _ _ _ _ _ _ (SPrhOk _ _ _ _ _ _ h k q i o ls tr A B H R))|]. split; reflexivity. Qed.
+
+  (** There is no other way there. *)
+  Theorem prh_only h k q ls tr s h' k' : CStep C V Call Disp PCall KR (St (PPrh h k) q ls tr) s -> c_ph s = PClose h' k' ->
+    h' = h /\ k' = k /\ exists i o, Q.Rec q i /\ Q.Env C i /\ PCall i o /\ P.out_ret o = P.NGX_OK /\ c_rq s = Q.with_prh q o.
+  Proof. intros St E. inversion St; subst; cbn [c_ph c_rq] in *; try discriminate E. injection E as <- <-. split; [reflexivity|]. split; [reflexivity|]. eauto 10. Qed.
+
+  (** [ExitRep] at the empty line gives [ExitAt] behind the call.  The two
+      premises on [o] are the scope (not chunked) and the field that two C
+      units see: [content_length_n] at the entry of the body is what the
+      header processing answered.  That the call leaves the buffer in memory
+      as it was is in [ExitRep]'s being about [kp_parsed x], the bytes at the
+      entry of the body. *)
+  Theorem prh_exit h k q i o ls tr x : Q.Rec q i -> Q.Env C i -> PCall i o -> P.out_ret o = P.NGX_OK ->
+    SJ.ExitRep h k (SE.kp_parsed x) (SE.kp_head x) -> P.out_chunked o <> 1 -> SE.kp_body x = P.out_content_length_n o ->
+    exists s0, Star (St (PPrh h k) q ls tr) s0 /\ c_ph s0 = PClose h k /\ ExitAt s0 x.
+  Proof.
+    intros A B H R X N Cl. destruct (prh_step h k q i o ls tr A B H R) as (St1 & E1 & E2). eexists. split; [exact St1|]. split; [reflexivity|].
+    exists h, k. split; [reflexivity|]. split; [exact X|]. split; [exact N|exact Cl].
+  Qed.
 
   (** The end of the request: [W] is what had been read at the empty line. *)
   Definition ended (h : HSC.hcfg) (k r : Z) (s0 : cst) : cst :=

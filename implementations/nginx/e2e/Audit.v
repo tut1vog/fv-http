@@ -131,3 +131,4 @@ Print Assumptions FvNgxE2E.SemEntry.line_exit_at.
 Print Assumptions FvNgxE2E.SemEntry.buf_hrel.
 Print Assumptions FvNgxE2E.SemEntry.head_exit.
 Print Assumptions FvNgxE2E.SemEntry.entry_to_exit.
+Print Assumptions FvNgxE2E.SemEntry.entry_to_close.

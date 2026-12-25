@@ -68,7 +68,7 @@
 - IV241–IV250（IV-VI-D4）：从请求正文结束到保持连接，剩余字节的连续性由 C 源码证明，覆盖两类强度不同的路径。没有正文，或 `Content-Length` 正文已全部在缓冲区中并由 `ngx_http_discard_request_body` 跳过时，`ngx_http_set_keepalive` 看到的字节恰好是头部与正文之后的字节，消费位置由该函数的执行推出（`BodyEnd.body_handoff`）；正文读入独立缓冲区时，以正文读取器已正确给出剩余字节为前提，`ngx_http_copy_pipelined_header` 把多读的字节完整地接回，包括更换缓冲区的两条路径（`BodyEnd.copy_handoff`）。正文为 `abc` 的一次执行与三条复制路径的执行说明前提可以成立（`BodyWit.kept_run`、`BodyWit.copied_runs`）。两个请求的定理因此在这两类路径上不再以 `Left` 为前提（`ConnHS.ngx_two_body`），换成头部解析器或正文读取器出口与 C 内存的对应条件。分块正文的过滤器、正文结束到保持连接之间相关内存保持不变（`BodyEnd.Held`）仍是前提，IV-O204-1 **没有闭合**
 
 <!-- entry results-proved 1442 -->
-- IV251–IV260（IV-VI-D5）：nginx 的解析器出口与下一请求的解析入口接上了前三轮的 C 证明，限于普通缓冲区与已完整到达的定长正文。请求行循环的合同在任意缓冲区起点都给出调用者语义的运行与内存对应（`SemEntry.line_exit_at`），一直到头部的空行（`SemEntry.entry_to_exit`）；`ngx_http_set_keepalive` 返回后整个缓冲区不变（`NextBuf.keep_buffer`），因此下一请求的循环不变式在前一个请求结束处成立（`Verif_process_line_new.line_inv_next`）。两个请求的定理不再以 `NgxBody.InPlace` 为前提（`ConnHS.ngx_two_exit`）：没有再读入字节、正文之后的字节都是推导结论。有一个起点为 27、正文为 `abc` 的组合见证（`ExitWit.joined`）。两个 C 单元与调用者语义看到同一块内存、`content_length_n` 等于解析出的长度、`BodyEnd.Held` 与控制路径仍是前提，IV-O204-1 **没有闭合**
+- IV251–IV260（IV-VI-D5）：nginx 的解析器出口与下一请求的解析入口接上了前三轮的 C 证明，限于普通缓冲区与已完整到达的定长正文。请求行循环的合同在任意缓冲区起点都给出调用者语义的运行与内存对应（`SemEntry.line_exit_at`），一直到头部的空行（`SemEntry.entry_to_exit`）；`ngx_http_set_keepalive` 返回后整个缓冲区不变（`NextBuf.keep_buffer`），因此下一请求的循环不变式在前一个请求结束处成立（`Verif_process_line_new.line_inv_next`）。两个请求的定理不再以 `NgxBody.InPlace` 为前提（`ConnHS.ngx_two_exit`）：正文之后的字节由推导得到，并且存在一条不再读取就完成正文的运行；没有证明所有运行都不再读取。空行到正文入口之间的 `ngx_http_process_request_header` 由 `NgxExit.prh_exit` 接上。有一个起点为 27、正文为 `abc` 的组合见证（`ExitWit.joined`）。两个 C 单元与调用者语义看到同一块内存、`content_length_n` 等于解析出的长度、`BodyEnd.Held` 与控制路径仍是前提，IV-O204-1 **没有闭合**
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -821,7 +821,8 @@
 | `SemEntry.line_exit_at` | 从任意起点，请求行循环的合同给出调用者的运行、`HeldLine` 与缓冲区对应 | `line_inv`、请求行循环的执行记录 |
 | `SemEntry.buf_hrel`、`SemEntry.head_exit` | 头部循环的入口关系由请求行出口推出；空行处的字节与内存相同 | `SameReq`；头部循环的执行记录 |
 | `SemEntry.entry_to_exit` | 以上合并，从请求行入口到空行 | 同上，新请求 `Fresh` |
-| `NgxExit.exit_in_place`、`NgxExit.exit_ends` | 推出 `InPlace`：没有再读入字节，正文之后是下一个请求 | `kept_ok`、`kept_in`、`ExitAt` |
+| `NgxExit.prh_exit`、`SemEntry.entry_to_close` | 经过 `ngx_http_process_request_header` 的成功返回，到达正文入口 | `PCall` 的答案为 `NGX_OK`；正文入口的 `content_length_n` 等于该答案 |
+| `NgxExit.exit_in_place`、`NgxExit.exit_ends` | 推出 `InPlace`：存在一条不再读取的完成运行，正文之后是下一个请求 | `kept_ok`、`kept_in`、`ExitAt` |
 | `NgxExit.request_next` | 任意起点的请求对应单请求运行，下一个请求以同样形式开始 | 同上，`Fresh`、`InitRep` |
-| `NgxExit.two_exit`、`ConnHS.ngx_two_exit` | 两个请求的结论，不再以 `InPlace` 为前提 | `IR_model`、`BR_model`、`BR_in`、`TwoExit`；后者另需 `Calls`、`ser_ok`、`Short` |
-| `BodyWit.buf_run`、`ExitWit.joined` | 起点 27、正文 `abc`、下一个请求起点 77 的见证 | 模型程序；模型的调用关系 |
+| `NgxExit.two_exit`、`ConnHS.ngx_two_exit` | 两个请求的条件性结论，不再以 `InPlace` 为前提；第一个请求从缓冲区开头开始 | `IR_model`、`BR_model`、`BR_in`、`TwoExit`；后者另需 `Calls`、`ser_ok`、`Short` |
+| `BodyWit.buf_run`、`ExitWit.joined` | 起点 27、正文 `abc`、下一个请求起点 77 的见证；下一个请求没有读完，不是两个完整请求的 C 执行 | 模型程序；模型的调用关系 |
