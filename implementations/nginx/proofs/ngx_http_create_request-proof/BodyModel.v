@@ -2,7 +2,7 @@
 
     [KeptRun], [CopiedRun]: in one program, the call that ended the body
     returned, nothing wrote the places of [BodyEnd.reads] after it, and
-    [ngx_http_set_keepalive] returned with the connection open
+    [ngx_http_set_keepalive] returned and is no [Handoff.Closes]
     ([Handoff.HandRun]).  [kept_model], [copied_model]: such a run is a
     [kept_ok], a [copied_ok] of [SpecBodyEnd]. *)
 
@@ -16,7 +16,7 @@ Local Open Scope Z_scope.
 Module SE := NginxFV.SpecBodyEnd.
 
 (** From [m] on: [ngx_http_set_keepalive(r)] is called with what [h]
-    records, and returns with the connection open. *)
+    records, and returns, not through [ngx_http_close_connection]. *)
 Definition Hands (ge : genv) (create palloc pcalloc close : fundef) (A : Alloc ge create palloc pcalloc) (m : mem) (r : val) (h : SH.handoff) : Prop :=
   exists c rev l v m', KeepEntry ge (ready _ _ _ _ A) (own _ _ _ _ A) m r c rev (SH.hd_before h) (SH.hd_used h) /\
     execution ge (Internal f_ngx_http_set_keepalive) [r] m l v m' /\ ~ Closes ge close c l m' /\ NextEntry ge m' rev (SH.hd_next h) (SH.hd_init h).

@@ -2,11 +2,15 @@
 
 IV-VI-D2 之后，两个请求的定理仍然直接假设：后一个请求从前一个请求剩下的字节开始。此前这只有人工审查：读 `ngx_http_set_keepalive` 的源码，看到 `b->pos` 与 `b->last` 之间的字节没有被改动。
 
-**结论：** 这一步现在由机器证明，普通缓冲区与大缓冲区两条路径都覆盖。对 nginx 1.31.10 发布源码中的完整函数 `ngx_http_set_keepalive`，在[写明的前提](#premises)下，如果调用时缓冲区里还有没消费的字节，那么**每一次返回的调用，要么已经关闭连接，要么后一次 HTTP 解析的入口读到的恰好是这些字节，并且新请求的字段都是初值**（`Handoff.keep_handoff`）：
+**结论：** 这一步现在由机器证明，普通缓冲区与大缓冲区两条路径都覆盖。对 nginx 1.31.10 发布源码中的完整函数 `ngx_http_set_keepalive`，在[写明的前提](#premises)下，如果调用时缓冲区里还有没消费的字节，那么**每一次返回的调用，要么在这次执行中调用了 `ngx_http_close_connection`，要么后一次 HTTP 解析的入口读到的恰好是这些字节，并且新请求的字段都是初值**（`Handoff.keep_handoff`）：
 
     NextBuffer = drop(Consumed, PreviousInput)
 
 结论用 C 表达式的读值陈述，从 `ngx_http_process_request_line` 的参数 `rev` 开始：`c = rev->data`，`r = c->data`，再到 `r->header_in->pos` 与 `r->header_in->last` 之间的每个字节。
+
+统一的表述：在外部函数满足指定内存保持合同的条件下，证明 `ngx_http_set_keepalive` 的两条有剩余字节路径保持缓冲区内容及请求初始字段。
+
+**第一个分支的含义（IV-F69，由 IV-VI-D4 修正）。** 本报告最初写作“已经关闭连接”，说得过强。`Handoff.Closes` 的准确内容是：在这一次执行的状态序列中，有一次对 `ngx_http_close_connection(c)` 的调用并且它返回了，整个执行结束时的内存就是它返回时的内存。证明随 IV-VI-D4 加强，原来只说存在某次这样的调用，现在说的是同一次执行上的调用。`HandRun` 排除的恰好是满足 `Closes` 的执行，不多也不少。由此**不能**推出操作系统已经关闭连接，也不能推出此后没有别的处理：`ngx_http_close_connection` 没有合同。
 
 IV-O204-1 **继续保持开放**：前一个请求的剩余字节确实停在这个缓冲区里、正文使用独立缓冲区、连接选择复用、事件循环把控制权交给下一个处理函数，都还是前提。
 
@@ -44,7 +48,7 @@ IV-O204-1 **继续保持开放**：前一个请求的剩余字节确实停在这
 | `b != c->buffer`：遍历 `hc->busy` | 其他大缓冲区清空并移到 `hc->free`；`b` 的链节被释放，再取回，成为 `hc->busy` 的唯一一项 | 已证明 |
 | `ngx_alloc_chain_link` | 取回刚释放的链节，不会分配，因此也不会失败 | 已证明 |
 | `r->keepalive = 0`、`ngx_http_free_request(r, 0)` | 旧请求与它的内存池释放 | 前提：写入位置 |
-| `c->data = hc`、`ngx_handle_read_event` | 失败时关闭连接 | 前提：写入位置；失败的分支已证明 |
+| `c->data = hc`、`ngx_handle_read_event` | 失败时调用 `ngx_http_close_connection` | 前提：写入位置；失败的分支已证明 |
 | `ngx_http_create_request(c)` | 新请求；`header_in` 取自 `hc->busy` 或 `c->buffer` | 已证明（扩展 D2） |
 | `r->pipeline`、`c->data`、`c->sent`、`c->destroyed`、`c->pipeline` | 写新请求与连接的其他字段；`pipeline` 与已证明的字段在同一个位域单元 | 已证明 |
 | `ngx_del_timer` | 只在 `timer_set` 时调用 | 前提：写入位置 |
@@ -112,12 +116,14 @@ D2 的陈述没有改变。`ngx_http_create_request` 的证明推广为同时给
 
 **组合的强度。** C 定理与两个请求的定理仍由两个工具链编译，按同一个记录和同一条合同陈述对接，没有在同一个内核里代入：`HR` 是参数，`HandRun` 是它应当取的关系。`impl-closure-map.tsv` 中 M25 因此标为 `manual`。`InitRep` 仍是模型字段与 C 记录之间的对应条件，与 D2 相同。
 
+**`K` 的边界（IV-F71）。** `hand_whole` 说 `K ++ hd_next = hd_before`，所以 `K` 由交接记录确定。这条记录与前一个请求真实解析之间的联系仍然需要 `Left`。`Left`、`InitRep`、`HR_model` 与 `start_in` 都是跨层对应条件。IV-VI-D4 在两类正文路径上推出了 `Left`，见 [`iv-vi-d4.md`](iv-vi-d4.md#iv249)。
+
 <a id="premises"></a>
 ## C 定理的前提
 
 | 前提 | 内容 |
 | --- | --- |
-| `InitRun.Unit`、`ReqMem.Alloc` | 与 D2 相同，见 [`iv-vi-d2.md`](iv-vi-d2.md#premises)。`Alloc` 增加一条：调用者写自己的区域后，分配器仍然可用 |
+| `InitRun.Unit`、`ReqMem.Alloc` | 与 D2 相同，见 [`iv-vi-d2.md`](iv-vi-d2.md#premises)。`Alloc` **新增**一条 `al_ready_store`：调用者写自己的区域后，分配器仍然可用。可信前提的变化汇总在 [`iv-vi-d4.md`](iv-vi-d4.md#premises) |
 | `KeepRun.Callees` | 四个外部函数的绑定，以及其中三个的**写入位置**，见下 |
 | `Handoff.KeepEntry` | 调用时还有剩余字节；两条路径之一的条件；连接、日志、日志上下文、两个事件、`ngx_http_connection_t`、旧请求、缓冲区、字节与事件队列的首尾互不相交，并在地址空间之内；指针字段互相指对 |
 | 版本、配置与 ABI | nginx 1.31.10；没有 SSL、realip、DAV、stub status 与调试日志；macOS、AArch64、LP64，使用 kqueue |
@@ -130,7 +136,7 @@ D2 的陈述没有改变。`ngx_http_create_request` 的证明推广为同时给
 | `ngx_http_free_request` | 日志的 `action`、日志上下文、连接末尾的标志；旧请求不再可用 |
 | `ngx_handle_read_event` | `rev` 中 `data` 以外的部分 |
 | `ngx_event_del_timer` | 同上，以及 `wev` 中的定时器节点 |
-| `ngx_http_close_connection` | 没有要求。经过它的执行只得到“连接已关闭” |
+| `ngx_http_close_connection` | 没有要求。经过它的执行只得到 `Closes`：它被调用并返回，结束时的内存就是它返回时的内存 |
 
 因此缓冲区的字节与 `pos`、`last` 不被改动，对这三个函数而言是合同，对其余代码是证明。
 
@@ -159,8 +165,8 @@ D2 的陈述没有改变。`ngx_http_create_request` 的证明推广为同时给
 | 跨请求剩余字节的交接 | **已证明**，限于有剩余字节的两条路径与[前提](#premises) | `keep_handoff` |
 | 双请求内容与消费位置 | 有条件地证明 | `ConnHS.ngx_two_hand` |
 | 第一个请求结束到 `ngx_http_set_keepalive` 之间的剩余字节（`Left`） | 前提 | IV-VI-D4 |
-| 正文使用独立缓冲区时的剩余字节 | 尚未审计 | IV-VI-D4 |
-| `HeldLine` 的非零起点、返回的内存对应到解析入口的状态 | 没有连接 | IV-VI-D4 |
+| 正文使用独立缓冲区时的剩余字节 | 本轮尚未审计 | 见 [`iv-vi-d4.md`](iv-vi-d4.md) |
+| `HeldLine` 的非零起点、返回的内存对应到解析入口的状态 | 没有连接 | IV-VI-D5 |
 | 决定保持连接，并调用到 `ngx_http_set_keepalive` | 前提 | 未安排 |
 | 返回后到处理函数执行之间内存不变，事件标志（如 `timedout`）正常 | 前提 | 未安排 |
 | `Alloc`、`Callees` 对真实函数成立 | 前提 | 未安排 |
@@ -178,8 +184,8 @@ IV-O204-1 再次缩小，没有闭合。HAProxy 的 IV-O205-1 没有变化。
 
 | 需要 | 引用 | 前提 |
 | --- | --- | --- |
-| `ngx_http_set_keepalive` 返回时，下一次解析读到的字节与字段 | `Handoff.keep_handoff` | [全部前提](#premises)；结论含“连接已关闭”的分支 |
-| 同一结论，写成记录 | `Handoff.hand_model` | 已在 `HandRun` 中，另要求连接没有关闭 |
+| `ngx_http_set_keepalive` 返回时，下一次解析读到的字节与字段 | `Handoff.keep_handoff` | [全部前提](#premises)；结论含调用 `ngx_http_close_connection` 的分支（`Closes`） |
+| 同一结论，写成记录 | `Handoff.hand_model` | 已在 `HandRun` 中，它排除 `Closes` 的执行 |
 | `ngx_http_create_request` 返回的请求用哪个缓冲区 | `CreateRun.create_runs` | `Unit`、`Alloc`、`Entry`、`Src` |
 | 两条路径各有一次执行 | `HandWit.hand_paths` | 模型程序 |
 | 由交接得到 `ReuseInit` | `NgxHand.hand_reuse` | `HR_model`；`HandInit`（含 `Left`、`InitRep` 与正常完成） |
@@ -188,4 +194,4 @@ IV-O204-1 再次缩小，没有闭合。HAProxy 的 IV-O205-1 没有变化。
 
 ## 下一步
 
-IV-VI-D4：正文剩余字节与入口组合。目标是去掉 `Left`，包括正文使用独立缓冲区的情形，并把 `NextEntry` 接到请求行解析的入口条件。
+[IV-VI-D4](iv-vi-d4.md) 在两类正文路径上去掉了 `Left`。把 `NextEntry` 接到请求行解析的入口条件属于 IV-VI-D5。

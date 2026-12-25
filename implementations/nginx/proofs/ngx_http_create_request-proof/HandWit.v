@@ -9,7 +9,8 @@
     [ngx_event_del_timer] are functions that return and write nothing;
     [ngx_http_close_connection] leaves a mark.  So the contracts [Callees]
     can be met, [KeepEntry] holds of an initial memory in both cases, and
-    the call returns with the connection open: [HandRun] is not empty
+    the call returns, not through [ngx_http_close_connection]: [HandRun] is
+    not empty
     ([hand_paths], [hand_run]).
 
     A model program, not nginx. *)

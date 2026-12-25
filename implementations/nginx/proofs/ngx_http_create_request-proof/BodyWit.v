@@ -5,7 +5,8 @@
     - [w_req3] has [Content-Length: 3], and its buffer holds CR LF
       (consumed), the body [abc] and [GET /]:
       [ngx_http_discard_request_body] and then [ngx_http_set_keepalive]
-      return with the connection open, and the next request reads [GET /]
+      return, [ngx_http_close_connection] not called, and the next request
+      reads [GET /]
       ([kept_run]);
     - [w_req4], [w_req5], [w_req6]: the body was read into a buffer of its
       own, with [GET /] or [GET /abc] behind it.  The bytes go into
