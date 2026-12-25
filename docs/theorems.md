@@ -3399,6 +3399,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFWit.two_taken` | 带正文 `abc` 的 `POST` 与其后的 `GET` 满足全部前提 | 函数模型 |
 | `HFWit.dev_exec`、`HFWit.dev_kept_open` | 两行 `Connection` 时 nginx 接受两个请求，HF 的服务器一旦取走第一个就不能继续 | 函数模型；C 记录为选取 |
 
+## 具体实现验证 IV-VI-F（IV281–IV290）
+
+见 [`iv-vi-f.md`](iv-vi-f.md)。定理在 `implementations/lifecycle/` 的 `NgxTwoSafe.v` 与 `SafeWit.v`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NgxTwoSafe.ngx_two_safe_drained` | 存在客户端写出两个请求的 `JRun`，它的观察等于 nginx 执行的观察，后者没有链式走私 | `NgxTwoHF.ngx_two_taken` 的前提；`c_persist c = true`；没有剩余输入 |
+| `NgxTwoSafe.ngx_two_safe` | 同上，允许剩余输入 | `NgxTwoHF.ngx_two_taken` 的前提；一条覆盖全部到达字节的 HF 客户端运行 |
+| `NgxTwoSafe.ngx_two_safe_direct` | nginx 执行的观察没有链式走私，不经过 HF | `NgxTwoHS.ngx_two_requests_continuous` 的前提；写方的前两段给定为 `ser q1`、`ser q2` |
+| `NgxTwoSafe.accepted_written` | 与 nginx 两次接受对应的客户端请求均已完整写出 | `ngx_two_safe` 的结论 |
+| `NgxTwoSafe.client_two_run` | HF 客户端写出两个请求的运行 | `ser_ok`、`ReqPersists false q1`、`c_persist c = true` |
+| `NgxTwoSafe.joint` | 客户端与服务器各自的运行合成一条 `JRun` | 客户端尚未收到响应，写出覆盖到达 |
+| `NgxTwoSafe.writers_same`、`NgxTwoSafe.readers_same` | HS 的写方与读方就是由文本和 nginx 接受位置得到的区间 | 前者只需客户端的文本；后者需要 IV-VI-D6 连续版本的前提 |
+| `NgxTwoSafe.close_no_more` | 第二个请求说了 `close` 时，没有客户端运行能覆盖其后的字节 | `ser_ok` |
+| `SafeWit.two_safe`、`SafeWit.ahead_safe` | 两层的前提都可以同时成立，后者有 5 个预读字节 | 函数模型 |
+| `SafeWit.dev_safe` | IV-VI-E 的偏差执行没有 HF 对应，但观察没有走私 | 函数模型；C 记录为选取 |
+| `SafeWit.obs_can_fail` | 这种形式的观察可以有链式走私 | 状态直接写出，不是运行到达的 |
+
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
 见 [`hs-iv-b-v1.md`](hs-iv-b-v1.md)。
@@ -3669,6 +3687,36 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSSpan.jrun_steady_if` | 所有从初态可达、且还能到达目标状态的中间状态都满足数量界时，`HFMulti.Steady` 成立 | 对 `HFConn.JRun` 归纳 |
 | `HSSpan.jrun_steady_reading` | 同样范围内服务端都还在读取时 `Steady` 成立 | 上一条 ＋ `HSRefuse.conn_done_reading` |
 | `HSSpan.hs_conn_span` | 一条运行上四件事并排：请求方向无走私、记录级归属、第 `i` 组的字节级一致、区间在后续步骤中不动 | 以上各条 ＋ `HSJoint.hs_conn_no`、`HSRefuse.resp_attrib_head` |
+
+## HTTP 标准安全性 HS-IV-J（HS209–HS216）
+
+见 [`hs-iv-j-v1.md`](hs-iv-j-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSParse.StrictAttrib` | 严格响应归属：客户端记在第 `i` 个请求名下的每条响应都来自服务端对第 `i` 条记录的决定，且该序号上客户端自己的请求列表里有一项（已登记，非已发出；匹配，非唯一来源） | 定义 |
+| `HSParse.conn_got_request` | 客户端只会把响应记在自己请求列表已有的序号上 | `HFConn.JRun` ＋ `HFClientConn.client_owner` |
+| `HSParse.strict_attrib_iff` | 可达运行上严格归属与 `HSAnswer.RespAttrib` 等价 | 上一条 |
+| `HSParse.strict_attrib_no_refusal`、`HSParse.strict_attrib_head` | 没有拒绝、或 `Steady ∧ HeadKnown` 时严格归属成立 | `HSAnswer.jrun_attrib`、`HSRefuse.resp_attrib_head` |
+| `HSParse.resp_span_parsed` | 第 `i` 组的那段字节是服务端为记录 `i` 决定的响应序列的文本，而该序列与客户端在该请求名下的记录逐条对应；桥是同一个 `s_said` 项，不是对区间的解析（HS-O48） | `HSSpan.resp_span_fixed` ＋ `HSAnswer.RespExact` |
+| `HSParse.resp_five_stages` | 已完成的响应组上，决定、开始写、写完、字节到达两端账上、客户端记录与归属五者同时成立 | 上一条 ＋ `HSRefuse.resp_stages_head` |
+| `HSParse.hs_conn_strict` | 一条运行上四件事并排：请求方向无走私（只依赖 `HFConn.JRun`）、两类运行上的严格归属（`HeadKnown` 只进 `Steady` 那一项）、客户端记账只挂自己列表已有的序号 | 以上各条 ＋ `HSJoint.hs_conn_no` |
+
+## HTTP 标准安全性 HS-IV-K（HS217–HS224）
+
+见 [`hs-iv-k-v1.md`](hs-iv-k-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSRead.resp_span_wrote` | 已完成响应组的区间里带着显式的 `HFDuplex.Wrote … false h` 见证与两段字节等式 | `HSAnswer.RespSpan` ＋ `HSSpan.span_block_at` |
+| `HSRead.span_answers`、`HSRead.resp_span_answers` | 该组的字节后接任意字节，按 HF 客户端读取语义解析成的记录恰好是该组，且消费到区间末尾 | `HFDuplex.wrote_all` |
+| `HSRead.span_records`、`HSRead.span_got_exact` | 站在区间起点的客户端有一条后继运行，记录正好多出该组本身 | `HFClientConn.answers_run` ＋ `HSRead.got_of_app`、`HSRead.got_of_pairs` |
+| `HSRead.span_consumed` | 该后继运行的读取位置正是区间末尾，区间上的字节不变 | 上一条 ＋ `HSSpan.span_block_at` |
+| `HSRead.answers_one`、`HSRead.span_read_back` | 同一串字节针对同一请求的两次完整解析逐条 `rsp_sim`，并停在同一字节 | `HFAssoc.answers_exchange` ＋ `Response.exchange_unique` |
+| `HSRead.span_rest` | 任意完整解析读到的记录条数等于该组条数，且剩余字节恰好是该区间之后的字节（`CNext`／`CSwitched`；`CStop` 不携带剩余字节） | `HFDuplex.answers_wrote` |
+| `HSRead.span_group_interim` | 100 Continue ＋ 最终响应的两条一组同样解析回两条记录 | `HFExpectEx.group_e` |
+| `HSRead.sent_as_not_eq` | `HFDuplex.SentAs` 作为关系严格弱于相等（两个抽象响应；未在可达运行上造出这样一对） | 具体见证 |
+| `HSRead.hs_span_read` | 一条结论里并排：区间字节、`Wrote` 见证、解析回该组、解析确定性、存在原样记下的运行，以及任意运行上只有 `SentAs` | 以上各条 ＋ `HSParse.resp_span_parsed` |
 
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
@@ -4001,6 +4049,46 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFExpect.closing_kept`、`HFExpect.stop_kept`、`HFExpect.stopped_never_next` | 读到带 `close` 的最终响应后不再发送，跨步骤保持；客户端提前停止后服务器永远不进入下一次交换 | 前者 SHOULD 级 |
 | `HFExpect.settle_any`、`HFExpect.planned_closes` | 任何状态都能延伸到满足完成契约 `Settled` 的状态；计划关闭的服务器在契约下已关闭 | 无 |
 | `HFExpectEx.expect_timeline`、`HFExpectEx.hints_then_continue`、`HFExpectEx.early_refusal`、`HFExpectEx.compliant_e` | 一次完整的 100-continue 运行中各事件依次出现；103 不解除义务而 100 解除；只凭头部的 417；合规且满足契约的运行 | 具体字节 |
+
+
+## HTTP 协议形式化 HF-III-F（HF141–HF150）
+
+见 [`hf-iii-f-v1.md`](hf-iii-f-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFProxyRun.proxy_runs` | 联合运行在两条连接上的投影都是 HF-III-E 的运行 | 从初始状态的运行 |
+| `HFProxyRun.causal_kept`、`HFProxyRun.sent_all_received`、`HFProxyRun.carried_whole` | 代理只在下游头部到齐后向上游写；不转换内容时，上游发出的内容是下游收到的内容的开头；写完上游请求时已收到全部内容 | 同上 |
+| `HFProxyRun.given_source`、`HFProxyRun.continue_source` | 客户端得到的每条响应是 `FwdResp` 转发的或代理自己的；100 来自上游或代理认为下一个服务器只支持 HTTP/1.0 | 同上 |
+| `HFProxyRun.proxy_fwd_mix`、`HFProxyRun.proxy_fwd_all` | 上游交换结束、响应都已处理时，转发的那些是 `FwdAll` 允许的一组，其余是代理自己的；没有本地响应时即全部 | 同上 |
+| `HFProxyRun.handled_kept` | 下游有了最终响应，在那之前读到的上游临时响应都已转发或合法丢弃 | 同上 |
+| `HFProxyRun.proxy_due_any`、`HFProxyRun.proxy_due_kept`、`HFProxyRun.due_proxy_due` | 代理的触发条件 `ProxyDue` 只看头部是否到齐，与正文何时到达无关，并在之后保持；源服务器的 `Due` 是它的特例 | 无；运行 |
+| `HFProxyRun.proxy_due_met`、`HFProxyRun.local_head_basis`、`HFProxyRun.forwarded_head` | 欠回答 100-continue 时，代理已转发头部或只凭头部给出自己的最终响应，否则已关闭下游；未转发头部时本地最终响应只依据头部 | 同上；`proxy_due_met` 另要求下游 `Settled` 与头部单独到达 |
+| `HFProxyRun.upstream_basis`、`HFExpect.origin_basis`、`HFExpect.compliant_origin_basis` | 源服务器（包括合规代理运行中的上游）的每条最终响应依据它已收到的、至少含整个头部的字节满足 `x_by` | `CompliantPRun`；`x_relay = false` |
+| `HFProxyRun.local_407_auth`、`HFProxyRun.local_407` | 代理自己的 407 带有适用于该代理与请求的挑战，凭据被判为缺失；较弱地，字段非空且只有代理会给 | `LocalOk` |
+| `HFProxyRun.down_next`、`HFProxyRun.up_next` | 下游继续时请求允许代理保持连接、客户端不是 HTTP/1.0；上游按服务器的条件 | 从初始状态的运行 |
+| `HFProxyRun.psettle_any`、`HFProxyRun.proxy_request` | 任何运行都能延伸到满足完成契约的状态；上游写完的是 `FwdReq` 的请求文本 | 从初始状态的运行；`CompliantPRun` |
+| `HFProxyRun.compliant_down`、`HFProxyRun.compliant_up` | 合规联合执行投影出下游的 `CompliantXRun` 与上游（使用后）的合规执行 | `CompliantPRun` |
+| `HFProxyRunEx.stream_up`、`HFProxyRunEx.independent_e`、`HFProxyRunEx.compliant_e`、`HFProxyRunEx.local_refusal_e`、`HFProxyRunEx.forward_continue_e`、`HFProxyRunEx.local_100_open`、`HFProxyRunEx.mixed_e` | 下游未收完时上游已发正文；上游关闭而下游保持；合规且满足契约的运行；欠回答时只凭头部的本地 407；转发上游的 100；本地 100 不满足代理义务；本地 100 与转发的 200 混合 | 具体字节 |
+
+## HTTP 协议形式化 HS-O44 的定义修改
+
+见 [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFConn.conn_fin`、`HFConn.fin_needs_end` | 一端看到对方的 FIN 时，对方写出的字节全部已到，而且对方已结束发送 | 从初始状态的运行 |
+| `HFConn.fresh_no_fin` | 新连接上的第一步不是 FIN | 无 |
+| `HFConn.send_ended_stays`、`HFConn.write_ended_stays` | 结束发送之后不再写出字节 | 无 |
+| `HFServerRead.idle_no_400` | 没有字节，或遵守 §2.2 SHOULD 时只有一个空行，就不会得到 400 | 无 |
+| `HFSeq.sequence_idled_last` | 连接级记录 `Idled` 只能是最后一条，且之后停止读取 | 无 |
+| `HFServerConn.log_idled`、`HFServerConn.idle_framed` | 连接级 408 的来源是没有请求开始且等待到期；它不按 HEAD 或 CONNECT 分帧 | 从初始状态的运行 |
+| `HFServerConn.idled_closes`、`HFServerConn.idled_no_tunnel` | 连接级 408 记下后服务器停止读取；写出之后只剩关闭（`WLast`、`WShut` 或 `WGone`），不切换协议 | 同上 |
+| `HFServerConn.refused_begun`、`HFServerConn.refused_idle` | 记下请求级拒绝的那一步，当前输入已开始请求：零字节或被忽略的一个空行上不能记下 | 无 |
+| `HFServerConn.arrive_log`、`HFSeq.refused_at_more` | 后到的字节不改变已记下的拒绝，在一部分字节上允许的拒绝在更多字节上仍允许 | 无 |
+| `HFMulti.framings_no_idled`、`HFMulti.took_no_idled`、`HFMulti.head_known_no_idled` | 没有连接级 408 的日志上，`Framings` 与 HS 的 `NoRefusal`、`HeadKnown` 的新旧定义等价 | 无 |
+| `HFMulti.conn_asked`、`HFMulti.conn_log_split` | 请求级记录的位置上都有客户端的请求；日志由请求级记录接至多一条连接级记录组成 | 同上 |
+| `HFMultiEx.idle_crosses`、`HFMultiEx.idle_shut` | 连接级 408 与客户端在途请求交叉，`Steady` 与 `Framings` 都成立；之后服务器关闭写方向，客户端看到 FIN | 具体见证 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述

@@ -299,7 +299,7 @@ Qed.
 (** *** The refusal *)
 Lemma refused_status lim lv e x st : ServerSays lim lv e x (SRefuse (Some st)) -> In st [301; 400; 408; 411; 413; 414; 417; 431; 501; 505].
 Proof.
-  intros H. inversion H as [|st' [A _]| |a' _ _ B _|]; subst; [cbn [Spec.Allowed] in A; cbn [In]; clear - A; intuition (subst; auto 12)|].
+  intros H. inversion H as [|st' [A _]| |a' _ _ _ B _|]; subst; [cbn [Spec.Allowed] in A; cbn [In]; clear - A; intuition (subst; auto 12)|].
   destruct B as [B|[B|B]]; [discriminate B|injection B as ->; cbn [In]; auto 6..].
 Qed.
 Lemma refused_framing m st : In st [301; 400; 408; 411; 413; 414; 417; 431; 501; 505] -> tunnel m st = false /\ no_body m st = bytes_eqb m s_HEAD.

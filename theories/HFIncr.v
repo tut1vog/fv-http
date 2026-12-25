@@ -206,7 +206,7 @@ Qed.
 
 Lemma says_must lim lv e x v : ServerSays lim lv e x v -> ServerSays lim Must e x v.
 Proof.
-  intros H. destruct H as [q r c R|st (A & L & B & C & _)| | |]; [apply SS_read; exact R| |constructor; assumption..].
+  intros H. destruct H as [q r c R|st (A & L & B & C & _)| |a N Nq [Bn _] Da Do|]; [apply SS_read; exact R| |constructor; assumption|apply SS_incomplete; [exact N|exact Nq|split; [exact Bn|intros []]|exact Da|exact Do]|constructor; assumption].
   apply SS_refuse. split; [exact A|]. split; [exact L|]. split; [exact B|]. split; [exact C|]. intros [].
 Qed.
 
@@ -229,13 +229,13 @@ Qed.
     input: it is no timeout that came too early, and no error asks for 400
     that it had not seen. *)
 Theorem serving_once lim lv x e v g : Serving lim lv x e (Some v) g ->
-  (forall st, v = SRefuse (Some st) -> (st = 408 -> e <> EOpen /\ NoRequest x) /\ (Only400 x -> st = 400 \/ limit st)) ->
+  (forall st, v = SRefuse (Some st) -> (st = 408 -> e <> EOpen /\ NoRequest x /\ ReqBegun Must x) /\ (Only400 x -> st = 400 \/ limit st)) ->
   ServerSays lim Must e x v.
 Proof.
   intros H C. apply serving_said in H. destruct v as [q r c|a| |]; [apply SS_read; exact H|..];
     (destruct H as [[_ H]|(st & x1 & y & E & -> & F)]; [exact (says_must _ _ _ _ _ H)|]); try discriminate E.
   injection E as ->. destruct (C st eq_refl) as [C1 C2]. destruct (Nat.eq_dec st 408) as [->|N].
-  - destruct (C1 eq_refl) as [E1 E2]. apply SS_incomplete; [exact E1|exact E2|auto|]. intros X. destruct (C2 X) as [K|[K|[K|K]]]; discriminate K.
+  - destruct (C1 eq_refl) as (E1 & E2 & E3). apply SS_incomplete; [exact E1|exact E2|exact E3|auto|]. intros X. destruct (C2 X) as [K|[K|[K|K]]]; discriminate K.
   - apply SS_refuse. exact (refusal_more _ _ _ _ _ F N C2).
 Qed.
 Corollary serving_reads lim lv x e q r c g : Serving lim lv x e (Some (SRead q r c)) g -> ServerSays lim lv e x (SRead q r c).
@@ -378,9 +378,9 @@ Proof. split; [reflexivity|discriminate]. Qed.
     ([HFClientRead.byclose_lost]). *)
 Lemma says_lost lim lv x v : ServerSays lim lv EFin x v <-> ServerSays lim lv ELost x v.
 Proof.
-  split; intros H; destruct H as [q r c R|st F|E _|a E N A O|E B]; try discriminate E;
-    [apply SS_read; exact R|apply SS_refuse; exact F|apply SS_incomplete; [discriminate|exact N|exact A|exact O]|apply SS_end; [discriminate|exact B]
-    |apply SS_read; exact R|apply SS_refuse; exact F|apply SS_incomplete; [discriminate|exact N|exact A|exact O]|apply SS_end; [discriminate|exact B]].
+  split; intros H; destruct H as [q r c R|st F|E _|a E N Bg A O|E B]; try discriminate E;
+    [apply SS_read; exact R|apply SS_refuse; exact F|apply SS_incomplete; [discriminate|exact N|exact Bg|exact A|exact O]|apply SS_end; [discriminate|exact B]
+    |apply SS_read; exact R|apply SS_refuse; exact F|apply SS_incomplete; [discriminate|exact N|exact Bg|exact A|exact O]|apply SS_end; [discriminate|exact B]].
 Qed.
 Theorem peer_fault_read lim lv x v : Judged lim lv HPeer x v <-> Judged lim lv HFault x v.
 Proof.
