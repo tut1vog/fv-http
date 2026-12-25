@@ -47,8 +47,15 @@
     differs if and only if some guard that reads only the content holds of
     one view and not of the other.  [field_decision]: a list field says the
     same if and only if every reading of its members does
-    ([HFField.generic_ok]).  This says which decisions a difference can
-    invalidate; it does not say that a desync follows.
+    ([HFField.generic_ok]).  These two only say that a
+    difference can be observed: the guard is built from the views compared
+    (SDII-F95).  A decision fixed in advance by HTTP, content coding (RFC
+    9110 §12.5.3, [ae_ok]): [R3h] keeps it ([ae_hop]); a difference does
+    not always change it ([ae_dup]); its change is a protocol decision, not
+    a security authorization.  Review fixes: [ae_missed] (Accept-Encoding
+    absent and empty, SDII-F94), [regen_unchecked] (a field the proxy makes
+    anew is not compared, SDII-F96), [vcontent_ms] (SDII-F97), [ph24_inst]
+    and [ph30_inst] (SDII-F98).
 
     The historical units of [R3keep]: [method_differs] (PH-29),
     [content_differs] (PH-24), [wire_field_differs] (PH-10, PH-30, on a
