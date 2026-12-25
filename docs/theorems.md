@@ -3332,13 +3332,28 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `Handoff.keep_handoff` | `ngx_http_set_keepalive` 返回时，连接已关闭，或下一次解析读到恰好没有消费的字节与 `new_request` 的字段 | `InitRun.Unit`、`ReqMem.Alloc`、`KeepRun.Callees`、`Handoff.KeepEntry`；固定的版本、配置与 ABI；调用已返回 |
+| `Handoff.keep_handoff` | `ngx_http_set_keepalive` 返回时，本次执行调用了 `ngx_http_close_connection` 且以它返回时的内存结束，或下一次解析读到恰好没有消费的字节与 `new_request` 的字段 | `InitRun.Unit`、`ReqMem.Alloc`、`KeepRun.Callees`、`Handoff.KeepEntry`；固定的版本、配置与 ABI；调用已返回 |
 | `Handoff.hand_model` | 同一结论写成记录 `SpecHandoff.handed` | 已在 `HandRun` 中 |
 | `KeepRun.pick_own`、`KeepRun.pick_large` | 普通缓冲区与大缓冲区路径都让新请求找到同一个缓冲区 | 各自的入口条件 |
 | `CreateRun.create_runs` | `ngx_http_create_request` 返回的请求以选定的缓冲区为 `header_in`，调用者的其他区域不变 | `Unit`、`Alloc`、`Entry`、`Src` |
-| `HandWit.hand_paths`、`HandWit.hand_run` | 两条路径各有一次执行，连接保持打开 | 模型分配器与空的外部函数 |
+| `HandWit.hand_paths`、`HandWit.hand_run` | 两条路径各有一次执行，不经过 `ngx_http_close_connection` | 模型分配器与空的外部函数 |
 | `NgxHand.hand_reuse`、`NgxHand.hand_whole` | 由交接得到 `ReuseInit`；前面的字节是同一个缓冲区中已消费的部分 | `HR_model`、`HandInit`（含 `Left`） |
 | `NgxHand.two_hand`、`ConnHS.ngx_two_hand` | 两个请求的结论，初始字段与剩余字节都来自 C 函数 | `IR_model`、`HR_model`、`TwoHand`；后者另需 `Calls`、`ser_ok`、`Short` |
+
+## 具体实现验证 IV-VI-D4（IV241–IV250）
+
+见 [`iv-vi-d4.md`](iv-vi-d4.md)。C 证明与 IV-VI-D3 在同一个单元，接回两个请求的部分在 `implementations/lifecycle/NgxBody.v`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `BodyEnd.body_handoff` | 正文在 `header_in` 中时，`skipn k w_keep = skipn (h + Z.to_nat cl) w_parse` | `InitRun.Unit`、`ReqMem.Alloc`、`BodyRun.BodyFns`、`BodyEnd.BodyEntry`、`BodyEnd.Held`、`Handoff.KeepEntry`；调用已返回 |
+| `BodyEnd.copy_handoff` | 正文在独立缓冲区中时，保持连接看到 `header_in` 的未读字节接上多读的字节 | `CopyRun.CopyFns`、`BodyEnd.CopyEntry` 代替 `BodyFns`、`BodyEntry`；返回值为 0 |
+| `BodyEnd.body_next`、`BodyEnd.copy_next` | 接上 IV-VI-D3，直到下一次解析的入口；或者本次执行调用了 `ngx_http_close_connection` | 另加 `KeepRun.Callees` |
+| `BodyEnd.unread_det` | 未读字节由内存唯一决定，可以比较不同的缓冲区 | — |
+| `BodyWit.kept_run`、`BodyWit.copied_runs` | 正文 `abc` 的一次执行，三条复制路径的执行 | 模型分配器、逐字节的 `memcpy` 与空的外部函数 |
+| `NgxBody.close_pos` | 非分块请求的结束位置是空行之后再加正文长度 | 调用者语义的运行 |
+| `NgxBody.body_left` | 由两份合同推出 `NgxHand.Left` | `BR_model`、`CR_model`；`InPlace` 或 `Copied` |
+| `NgxBody.two_body`、`ConnHS.ngx_two_body` | 两个请求的结论，不再以 `Left` 为前提 | `IR_model`、`BR_model`、`CR_model`、`TwoBody`；后者另需 `Calls`、`ser_ok`、`Short` |
 
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
