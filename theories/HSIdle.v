@@ -2187,3 +2187,285 @@ Proof.
   split; [exact (strict_attrib_nodrift cl_lax origin_late nk4 ns4 J Fr)|].
   split; [exact SA|exact SE].
 Qed.
+
+(** ** HS303–HS308: the two obligations, each stated on its own
+
+    HS292 localised the client's side of [strict_attrib_should] to one
+    step, and HS291 showed the server's side cannot be dropped.  What
+    neither did is state the two obligations so that they can be audited
+    against the specification without reading this development: [Drifts]
+    is a footprint on [HFClientConn.KStep], and [HFMulti.Framings] names
+    the token [HEAD].  This section restates both.
+
+    The client's obligation (HS303) is about what its own record shows:
+    input that no request of its own is waiting for, that is not blank,
+    does not disappear without being recorded as a response.  Nothing
+    here mentions a configuration or an invariant of this file. *)
+Definition Keeps (k k' : cconn) : Prop :=
+  ~ (c_wait k = [] /\ blank (c_in k) = false /\ c_in k' = [] /\ c_got k' = c_got k).
+
+Lemma keeps_nodrift k k' : Keeps k k' -> ~ Drifts k k'.
+Proof. intros K (Wq & Bl & Ek). apply K. subst k'. cbn [c_in c_got]. auto. Qed.
+
+(** Every step that leaves the client alone keeps, so the obligation is
+    about the client's own steps only. *)
+Lemma keeps_refl k : Keeps k k.
+Proof. intros (_ & Bl & Ek & _). rewrite Ek in Bl. vm_compute in Bl. discriminate. Qed.
+
+Lemma keeps_blank k k' : blank (c_in k) = true -> Keeps k k'.
+Proof. intros Bl (_ & Bf & _). rewrite Bl in Bf. discriminate. Qed.
+
+Lemma keeps_wait k k' : c_wait k <> [] -> Keeps k k'.
+Proof. intros Nw (Wq & _). exact (Nw Wq). Qed.
+
+Inductive JRunK (c : ccfg) (d : scfg) (a : cconn * sconn) : cconn * sconn -> Prop :=
+| JK_here : JRunK c d a a
+| JK_step b b' : JRunK c d a b -> JStep c d b b' -> Keeps (fst b) (fst b') -> JRunK c d a b'.
+
+Lemma jrunk_jrund c d a b : JRunK c d a b -> JRunD c d a b.
+Proof.
+  intros R. induction R as [|b b' R IH S1 Kp]; [apply JD_here|].
+  exact (JD_step c d a b b' IH S1 (keeps_nodrift _ _ Kp)).
+Qed.
+
+Lemma jrunk_jrun c d a b : JRunK c d a b -> JRun c d a b.
+Proof. intros R. exact (jrund_jrun c d a b (jrunk_jrund c d a b R)). Qed.
+
+(** The server's obligation (HS304) is the rule [HFMulti.Framings] was
+    built for: whether a response may carry content.  [Response.no_body]
+    is that rule (RFC 9112 §6.3 item 1, RFC 9110 §9.3.2), and the
+    obligation is that the server's framing basis and the method the
+    client sent at that position agree on it, at every status. *)
+Definition BodyAgrees (k : cconn) (s : sconn) : Prop :=
+  forall i a m q, nth_error (s_log s) i = Some a -> framed a = Some m -> nth_error (c_sent k) i = Some q ->
+    forall st, no_body m st = no_body (req_method q) st.
+
+Theorem framings_body_rule k s : Framings k s <-> BodyAgrees k s.
+Proof.
+  split.
+  - intros F i a m q N Fa Q st. unfold no_body. rewrite (F i a m q N Fa Q). reflexivity.
+  - intros B i a m q N Fa Q. pose proof (B i a m q N Fa Q 200) as E.
+    unfold no_body in E. cbn in E. rewrite !orb_false_r in E. exact E.
+Qed.
+
+Corollary head_known_body_agrees c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> BodyAgrees k s.
+Proof. intros R Hk. exact (proj1 (framings_body_rule k s) (conn_framings _ _ _ _ R Hk)). Qed.
+
+(** HS306: the two obligations together give strict attribution, with no
+    compliance level on either side. *)
+Theorem local_obligations_strict c d k s : JRunK c d jfresh (k, s) -> BodyAgrees k s -> StrictAttrib k s.
+Proof.
+  intros R B. exact (strict_attrib_nodrift c d k s (jrunk_jrund _ _ _ _ R) (proj2 (framings_body_rule k s) B)).
+Qed.
+
+Corollary local_obligations_sim c d k s : JRunK c d jfresh (k, s) -> BodyAgrees k s -> live k ->
+  SimAttrib k s /\ SimExact k s.
+Proof.
+  intros R B Lv. exact (sim_attrib_nodrift c d k s (jrunk_jrund _ _ _ _ R) (proj2 (framings_body_rule k s) B) Lv).
+Qed.
+
+Corollary local_obligations_exception c d k s : JRunK c d jfresh (k, s) -> BodyAgrees k s ->
+  (ExceptionAttrib k s <-> ReadLogged k s).
+Proof.
+  intros R B. pose proof (local_obligations_strict c d k s R B) as St. split.
+  - intros H i r' I0. destruct (H i r' I0) as (q & r & a & _ & Ea & _). exists a. exact Ea.
+  - intros Lg i r' I0. destruct (St i r' I0) as (q & r & Eq & Dc & Sa). destruct (Lg i r' I0) as (a & Ea).
+    destruct (log_bounds _ _ _ _ (jrunk_jrun _ _ _ _ R)) as (_ & Bi & _).
+    exists q, r, a. split; [exact Eq|]. split; [exact Ea|]. split; [exact Dc|]. split; [exact Sa|].
+    destruct (asked a) eqn:Aa; [left; reflexivity|].
+    right. destruct (Bi i a Ea Aa) as ((m & ->) & Hl & Hm). exists m. split; [reflexivity|]. split; [exact Hl|exact Hm].
+Qed.
+
+(** HS307: neither side's level is used.  [plain_lax_run] already has a
+    client at [Must]; here the server is at [Must] as well, and the two
+    obligations still give attribution. *)
+Definition srv_lax : scfg := mkScfg false true no_limits Must (fun _ => True).
+
+Lemma plain_both_lax_run : JRunK cl_lax srv_lax jfresh (nk4, ns4).
+Proof.
+  assert (V : ReqOctets strict gu gq false) by
+    (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
+  assert (Rq : Req lenient_req gu gq [] false).
+  { pose proof (proj2 (octets_strict lenient_req _ _ _ V) []) as R. rewrite app_nil_r in R. exact R. }
+  assert (Pe : ReqPersists false gq) by (apply P_11; [vm_compute; reflexivity|vm_compute; lia]).
+  assert (J1 : JRunK cl_lax srv_lax jfresh (nk1, sfresh)).
+  { eapply JK_step; [apply JK_here| |apply keeps_blank; reflexivity].
+    apply (J_client cl_lax srv_lax cfresh nk1 sfresh).
+    - exact (K_start cl_lax cfresh gq gu false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(reflexivity)).
+    - exists []. reflexivity.
+    - apply fin_same. }
+  assert (J2 : JRunK cl_lax srv_lax jfresh (nk2, sfresh)).
+  { eapply JK_step; [exact J1| |apply keeps_wait; cbn [c_wait nk1]; discriminate].
+    apply (J_client cl_lax srv_lax nk1 nk2 sfresh).
+    - exact (K_write cl_lax nk1 gu [] (or_introl eq_refl) (eq_sym (app_nil_r _))).
+    - exists []. reflexivity.
+    - apply fin_same. }
+  assert (J3 : JRunK cl_lax srv_lax jfresh (nk2, ns1)).
+  { eapply JK_step; [exact J2| |apply keeps_refl].
+    apply (J_server cl_lax srv_lax nk2 sfresh ns1).
+    - exact (W_arrive srv_lax sfresh gu eq_refl ltac:(discriminate)).
+    - exists []. symmetry. apply app_nil_r.
+    - apply fin_same. }
+  assert (J4 : JRunK cl_lax srv_lax jfresh (nk2, ns2)).
+  { eapply JK_step; [exact J3| |apply keeps_refl].
+    apply (J_server cl_lax srv_lax nk2 ns1 ns2).
+    - refine (W_take srv_lax ns1 (Took gq) Reading [] false eq_refl _ _).
+      + apply (R1_take false no_limits Must gq [] false Reading gu); [exact Rq|right; split; [reflexivity|split; [reflexivity|exact Pe]]].
+      + apply E_took; [intros N; destruct (N Pe)|discriminate].
+    - exists []. symmetry. apply app_nil_r.
+    - apply fin_same. }
+  assert (J5 : JRunK cl_lax srv_lax jfresh (nk2, ns3)).
+  { eapply JK_step; [exact J4| |apply keeps_refl].
+    apply (J_server cl_lax srv_lax nk2 ns2 ns3).
+    - refine (W_answer srv_lax ns2 (Took gq) [smug_r] smug_t CKeep false eq_refl eq_refl eq_refl _ _ _ _ _ _ _).
+      + exists false. exact smug_wrote.
+      + discriminate.
+      + intros E. discriminate E.
+      + intros E. discriminate E.
+      + intros _ E. discriminate E.
+      + intros E. discriminate E.
+      + intros E. discriminate E.
+    - exists []. symmetry. apply app_nil_r.
+    - apply fin_same. }
+  assert (J6 : JRunK cl_lax srv_lax jfresh (nk2, ns4)).
+  { eapply JK_step; [exact J5| |apply keeps_refl].
+    apply (J_server cl_lax srv_lax nk2 ns3 ns4).
+    - exact (W_write srv_lax ns3 smug_t [] (eq_sym (app_nil_r _)) (or_introl eq_refl)).
+    - exists []. symmetry. apply app_nil_r.
+    - apply fin_same. }
+  assert (J7 : JRunK cl_lax srv_lax jfresh (nk3, ns4)).
+  { eapply JK_step; [exact J6| |apply keeps_wait; cbn [c_wait nk2]; discriminate].
+    apply (J_client cl_lax srv_lax nk2 nk3 ns4).
+    - exact (K_arrive cl_lax nk2 smug_t eq_refl ltac:(discriminate)).
+    - exists []. rewrite app_nil_r. reflexivity.
+    - apply fin_same. }
+  assert (Cs : ClientSays (c_role cl_lax) (c_end nk3) (req_method gq) (c_in nk3) (CRead smug_r [] CKeep)).
+  { cbn [c_role c_end c_in cl_lax nk3]. apply CS_read. apply (resp_exec_sound rlenient false 200). vm_compute. reflexivity. }
+  eapply JK_step; [exact J7| |apply keeps_wait; cbn [c_wait nk3]; discriminate].
+  apply (J_client cl_lax srv_lax nk3 nk4 ns4).
+  - exact (K_final cl_lax nk3 gq [] smug_r [] CKeep ltac:(left; reflexivity) eq_refl Cs ltac:(vm_compute; reflexivity)).
+  - exists []. rewrite app_nil_r. reflexivity.
+  - apply fin_same.
+Qed.
+
+Theorem local_obligations_not_should : exists c d k s,
+  ~ obeys (c_lv c) Should /\ ~ obeys (k_lv d) Should /\ JRunK c d jfresh (k, s) /\ JRun c d jfresh (k, s) /\
+  BodyAgrees k s /\ live k /\ RespRead k 0 smug_r /\ nth_error (c_sent k) 0 = Some gq /\
+  nth_error (s_said s) 0 = Some [smug_r] /\
+  StrictAttrib k s /\ SimAttrib k s /\ SimExact k s.
+Proof.
+  pose proof plain_both_lax_run as J. pose proof (jrunk_jrun _ _ _ _ J) as R.
+  assert (Fr : Framings nk4 ns4).
+  { intros i a m q N Fa Q. pose proof (nth_some_lt _ _ _ Q) as LQ. cbn [c_sent nk4 length] in LQ.
+    assert (i = 0) as -> by lia. cbn [nth_error s_log ns4] in N. injection N as <-. discriminate Fa. }
+  pose proof (proj1 (framings_body_rule nk4 ns4) Fr) as B.
+  assert (Lv : live nk4) by (left; discriminate).
+  destruct (local_obligations_sim cl_lax srv_lax nk4 ns4 J B Lv) as (SA & SE).
+  exists cl_lax, srv_lax, nk4, ns4.
+  split; [exact (fun X => X)|]. split; [exact (fun X => X)|]. split; [exact J|]. split; [exact R|].
+  split; [exact B|]. split; [exact Lv|].
+  split; [cbn [RespRead c_got nk4 In]; tauto|]. split; [reflexivity|]. split; [reflexivity|].
+  split; [exact (local_obligations_strict cl_lax srv_lax nk4 ns4 J B)|].
+  split; [exact SA|exact SE].
+Qed.
+
+(** HS308: neither obligation carries the result on its own.  The HS291
+    run keeps every byte it reads and still fails ([Keeps] holds at every
+    step there), and the HS274 run has the body rule ([HeadKnown], hence
+    [BodyAgrees]) and still fails.  Neither is shown to be the weakest of
+    its side, and whether one invariant implies both is not decided. *)
+Lemma head_desync_keeps : JRunK cl_should srv_lim jfresh (dk6, ds4).
+Proof.
+  assert (V : ReqOctets strict gu gq false) by
+    (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
+  assert (Bp : Begins pre2 head_u) by (exists pre_rest; exact head_u_split).
+  assert (J1 : JRunK cl_should srv_lim jfresh (dk1, sfresh)).
+  { eapply JK_step; [apply JK_here| |apply keeps_blank; reflexivity]. apply (J_client cl_should srv_lim cfresh dk1 sfresh).
+    - exact (K_start cl_should cfresh head_q head_u false eq_refl eq_refl eq_refl head_u_octets ltac:(discriminate) ltac:(reflexivity)).
+    - exists []. reflexivity.
+    - apply fin_same. }
+  assert (J2 : JRunK cl_should srv_lim jfresh (dk2, sfresh)).
+  { eapply JK_step; [exact J1| |apply keeps_blank; reflexivity]. apply (J_client cl_should srv_lim dk1 dk2 sfresh).
+    - exact (K_write cl_should dk1 head_u [] (or_introl eq_refl) (eq_sym (app_nil_r _))).
+    - exists []. reflexivity.
+    - apply fin_same. }
+  assert (J3 : JRunK cl_should srv_lim jfresh (dk3, sfresh)).
+  { eapply JK_step; [exact J2| |apply keeps_blank; reflexivity]. apply (J_client cl_should srv_lim dk2 dk3 sfresh).
+    - exact (K_start cl_should dk2 gq gu false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(discriminate)).
+    - exists []. reflexivity.
+    - apply fin_same. }
+  assert (J4 : JRunK cl_should srv_lim jfresh (dk3, ds1)).
+  { eapply JK_step; [exact J3| |apply keeps_refl]. apply (J_server cl_should srv_lim dk3 sfresh ds1).
+    - exact (W_arrive srv_lim sfresh pre2 eq_refl ltac:(discriminate)).
+    - exact Bp.
+    - apply fin_same. }
+  assert (J5 : JRunK cl_should srv_lim jfresh (dk3, ds2)).
+  { eapply JK_step; [exact J4| |apply keeps_refl]. apply (J_server cl_should srv_lim dk3 ds1 ds2).
+    - refine (W_take srv_lim ds1 (Refused 414 as_get) Passing pre2 false eq_refl _ ends_pre2).
+      apply (R1_refuse false lim_pre2 Should 414 as_get Passing pre2 pre2); [|left; split; [reflexivity|left; reflexivity]].
+      exists pre2, [], EOpen. split; [symmetry; apply app_nil_r|].
+      split; [split; [vm_compute; discriminate|intros _; vm_compute; discriminate]|].
+      apply SS_refuse. exact refusal_pre2.
+    - exact Bp.
+    - apply fin_same. }
+  assert (J6 : JRunK cl_should srv_lim jfresh (dk3, ds3)).
+  { eapply JK_step; [exact J5| |apply keeps_refl]. apply (J_server cl_should srv_lim dk3 ds2 ds3).
+    - refine (W_answer srv_lim ds2 (Refused 414 as_get) [r414body] t414body CKeep false eq_refl eq_refl eq_refl _ _ _ _ _ _ _).
+      + exists r414body, false. split; [reflexivity|]. split; [reflexivity|exact r414body_wrote].
+      + discriminate.
+      + intros E. discriminate E.
+      + intros E. discriminate E.
+      + intros _ E. discriminate E.
+      + intros E. discriminate E.
+      + intros E. discriminate E.
+    - exact Bp.
+    - apply fin_same. }
+  assert (J7 : JRunK cl_should srv_lim jfresh (dk3, ds4)).
+  { eapply JK_step; [exact J6| |apply keeps_refl]. apply (J_server cl_should srv_lim dk3 ds3 ds4).
+    - exact (W_write srv_lim ds3 t414body [] (eq_sym (app_nil_r _)) (or_introl eq_refl)).
+    - exact Bp.
+    - apply fin_same. }
+  assert (J8 : JRunK cl_should srv_lim jfresh (dk4, ds4)).
+  { eapply JK_step; [exact J7| |apply keeps_blank; reflexivity]. apply (J_client cl_should srv_lim dk3 dk4 ds4).
+    - exact (K_arrive cl_should dk3 t414body eq_refl ltac:(discriminate)).
+    - exists []. rewrite app_nil_r. reflexivity.
+    - apply fin_same. }
+  assert (Cs1 : ClientSays (c_role cl_should) (c_end dk4) (req_method head_q) (c_in dk4) (CRead r414head smug_t CKeep)).
+  { cbn [c_role c_end c_in cl_should dk4]. apply CS_read. apply (resp_exec_sound rlenient false 200). vm_compute. reflexivity. }
+  assert (J9 : JRunK cl_should srv_lim jfresh (dk5, ds4)).
+  { eapply JK_step; [exact J8| |apply keeps_wait; cbn [c_wait dk4]; discriminate]. apply (J_client cl_should srv_lim dk4 dk5 ds4).
+    - exact (K_final cl_should dk4 head_q [gq] r414head smug_t CKeep ltac:(left; reflexivity) eq_refl Cs1 ltac:(vm_compute; reflexivity)).
+    - exists []. rewrite app_nil_r. reflexivity.
+    - apply fin_same. }
+  assert (Cs2 : ClientSays (c_role cl_should) (c_end dk5) (req_method gq) (c_in dk5) (CRead smug_r [] CKeep)).
+  { cbn [c_role c_end c_in cl_should dk5]. apply CS_read. apply (resp_exec_sound rlenient false 200). vm_compute. reflexivity. }
+  eapply JK_step; [exact J9| |apply keeps_wait; cbn [c_wait dk5]; discriminate]. apply (J_client cl_should srv_lim dk5 dk6 ds4).
+  - exact (K_final cl_should dk5 gq [] smug_r [] CKeep ltac:(left; reflexivity) eq_refl Cs2 ltac:(vm_compute; reflexivity)).
+  - exists []. rewrite app_nil_r. reflexivity.
+  - apply fin_same.
+Qed.
+
+Theorem keeps_not_enough : exists c d k s,
+  obeys (c_lv c) Should /\ JRunK c d jfresh (k, s) /\ ~ BodyAgrees k s /\ ~ StrictAttrib k s.
+Proof.
+  assert (NF : ~ Framings dk6 ds4).
+  { intros F. pose proof (F 0 (Refused 414 as_get) as_get head_q eq_refl eq_refl eq_refl) as E. vm_compute in E. discriminate E. }
+  assert (Rr : RespRead dk6 1 smug_r) by (cbn [RespRead c_got dk6 In]; tauto).
+  assert (Nd : forall r, ~ RespDecided ds4 1 r).
+  { intros r (ws & N & _). vm_compute in N. discriminate N. }
+  assert (NSt : ~ StrictAttrib dk6 ds4) by (intros H; destruct (H 1 smug_r Rr) as (q & r & _ & D & _); exact (Nd r D)).
+  exists cl_should, srv_lim, dk6, ds4.
+  split; [exact I|]. split; [exact head_desync_keeps|].
+  split; [intros B; exact (NF (proj2 (framings_body_rule dk6 ds4) B))|exact NSt].
+Qed.
+
+(** And the body rule on its own does not either: the HS274 run has
+    [HeadKnown], so it has [BodyAgrees], and attribution still fails --
+    there the client is the one that drops bytes. *)
+Theorem body_rule_not_enough : exists c d k s,
+  ~ obeys (c_lv c) Should /\ JRun c d jfresh (k, s) /\ BodyAgrees k s /\ live k /\ ~ StrictAttrib k s.
+Proof.
+  destruct head_known_not_attrib as (c & d & k & s & R & Hk & Lv & _ & _ & _ & _ & _ & _ & _ & NSt & _ & _ & _ & Nb).
+  exists c, d, k, s. split; [exact Nb|]. split; [exact R|].
+  split; [exact (head_known_body_agrees c d k s R Hk)|]. split; [exact Lv|exact NSt].
+Qed.

@@ -151,6 +151,10 @@
 
 - **HTTP 标准安全性 HS-IV-N：HS292——客户端侧的充分条件是一步，不是整个合规等级。** `HSIdle.strict_attrib_nodrift`、`HSIdle.sim_attrib_nodrift`：把 `obeys (c_lv c) Should` 换成对一类步骤的一条禁令。整段归纳里那条前提只用在**一个地方**——`K_extra` 那一支、且只在 `HSIdle.Crossing0` 的情形里，用来排除 `U_adrift`。于是定义漂移步 `HSIdle.Drifts`（等待队列为空、输入不是空白、下一状态就是把输入丢掉）与不漂移的运行 `HSIdle.JRunD`，`HSIdle.should_no_drift` 逐一检查十个 `HFClientConn.KStep` 构造子，说明没有别的构造子有这个足迹。新条件**涵盖**旧条件：`HSIdle.should_jrund` 把遵守 `Should` 的每一条运行变成不漂移的运行，`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again` 沿新路线重新证出 HS-IV-M 的两条主定理。并且**严格更弱**：`HSIdle.nodrift_not_should` 给出一条 `c_lv = Must` 的客户端的正常交换（`HSIdle.plain_lax_run`，八步，没有一步漂移），在它上面新定理给出 `StrictAttrib`、`SimAttrib`、`SimExact`，而 `strict_attrib_should` 的前提根本不成立。本轮还把 `HSIdle.exception_attrib_nodrift` 跟着 #690 改成双向形式（`ExceptionAttrib ↔ ReadLogged`）。与 HS291 合起来，HS-F128 要求的限定在客户端一侧有了准确说法：**分界不在「客户端遵守 SHOULD」这条线上，而在「客户端不丢弃非空白的无主字节」这一步上**。HS274 与 HS291 是两类不同的失效来源（客户端丢弃无归属字节／服务器在不知道方法时的分帧依据），但**「至少必须有两个独立条件」不是已证结论**：是否存在一条统一的不变量能同时排除它们尚未判定，接下来按 HS303–HS310 推进。见 [`hs-iv-n-local-v1.md`](hs-iv-n-local-v1.md)。
 
+<!-- entry results-main 1280 -->
+
+- **HTTP 标准安全性 HS-IV-N：HS303–HS308——两项义务各自写成可独立审查的协议性质。** HS292 与 HS291 的陈述还绑在本开发自己的概念上（`HSIdle.Drifts` 是对 `HFClientConn.KStep` 的足迹刻画，`HFMulti.Framings` 直接点名 `HEAD`），本轮各换一种写法。客户端一侧是 `HSIdle.Keeps`：**没有任何一条自己的请求在等的、并且不是空白的输入，不会凭空消失而不被记成一条响应**——只看两个连接状态自己的字段（待读输入、等待队列、已记录的响应），不提合规等级、不提不变量、不提构造子；`HSIdle.keeps_refl` 说明服务器的每一步自动满足它，所以这条义务只落在客户端自己的步骤上，`HSIdle.JRunK` 是逐步满足它的运行（`HSIdle.jrunk_jrund`）。服务器一侧是 `HSIdle.BodyAgrees`：服务器分帧用的方法与客户端在该序号上发出的方法，对**响应能不能带正文**（`Response.no_body`，RFC 9112 §6.3 第 1 条、RFC 9110 §9.3.2）在每个状态码上判断一致——`HSIdle.framings_body_rule` 机证它与 `Framings` **等价**（反向取 `st = 200` 即可），所以这是同一条义务的规范说法，不是加强也不是削弱。两项联合推出归属，前提里**没有任何合规等级**：`HSIdle.local_obligations_strict`、`local_obligations_sim`、`local_obligations_exception`（后者按 #690 写成 `ExceptionAttrib ⟺ ReadLogged`）。`HSIdle.local_obligations_not_should` 把**两侧**的等级都换成 `Must`（`HSIdle.plain_both_lax_run`，八步，每步都 `Keeps`），归属仍然成立。各自单独都不够，而且是**互不蕴涵**：`HSIdle.keeps_not_enough`（HS291 的运行每一步都 `Keeps`，`HSIdle.head_desync_keeps`，坏的是服务器的分帧依据）与 `HSIdle.body_rule_not_enough`（HS274 的运行有 `HeadKnown` 因而有 `BodyAgrees`，坏的是客户端丢字节）。互不蕴涵**不等于**「至少必须有两个独立条件」，后者仍不作判定。见 [`hs-iv-n-oblig-v1.md`](hs-iv-n-oblig-v1.md)。
+
 
 
 
@@ -281,6 +285,10 @@
 - HS291（HS276 的主目标）：**答案是 NO**。`HSIdle.strict_attrib_needs_head`：`JRun ∧ obeys (c_lv c) Should → StrictAttrib` 有反例；`HSIdle.framings_not_free`：`HFMulti.Framings` 在 `Should` 域里也不是定理。见证 `HSIdle.should_head_desync` 的两侧都是 `Should` 级，失效的来源是**服务器在还不知道方法时就生成了响应并按带正文的方法分帧**，而客户端按自己请求的方法定界。HS277 早已是 NO，不再重判；剩下的是 HS292 及 HS303–HS310（比整个 `Should` 配置更局部的充分条件）：两条见证说明了两类失效来源，**是否存在一条统一的不变量能同时排除它们尚未判定**。判定限于 HF 当前执行域，其中 414 提前拒绝的规范依据由 HS-O51 裁决。
 
 - HS292：客户端侧的充分条件已经局部化。`HSIdle.strict_attrib_nodrift` 用 `HSIdle.JRunD`（不漂移的运行）替掉 `obeys (c_lv c) Should`，`HSIdle.should_jrund` 证明新条件涵盖旧条件，`HSIdle.nodrift_not_should` 证明它严格更弱（`Must` 级客户端的正常交换上归属成立）。没有证明 `~ Drifts` 是**最弱**的客户端侧条件，只证了它比整个 `Should` 配置弱且足够。
+
+<!-- entry results-proved 1431 -->
+
+- HS303–HS308：两项局部义务各自写成了不依赖本开发概念的协议性质（`HSIdle.Keeps`、`HSIdle.BodyAgrees`），`HSIdle.framings_body_rule` 证明后者与 `HFMulti.Framings` 等价，`HSIdle.local_obligations_strict` 证明两项联合推出严格归属且前提里没有合规等级，`HSIdle.local_obligations_not_should` 给出两侧都在 `Must` 级的见证。各自单独不够且互不蕴涵（`HSIdle.keeps_not_enough`、`HSIdle.body_rule_not_enough`）；是否存在一条统一的不变量同时蕴涵两者仍未判定。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -433,6 +441,10 @@
 
 | HTTP 标准安全性 HS-IV-N：HS292（客户端侧条件局部化到一步） | `HSIdle.should_level`、`HSIdle.Drifts`、`HSIdle.JRunD`、`HSIdle.jrund_jrun`、`HSIdle.should_no_drift`、`HSIdle.should_jrund`、`HSIdle.client_step_nodrift`、`HSIdle.jrund_minvc`、`HSIdle.strict_attrib_nodrift`、`HSIdle.strict_attrib_head_nodrift`、`HSIdle.exception_attrib_nodrift`、`HSIdle.siminv_nodrift`、`HSIdle.sim_attrib_nodrift`、`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again`、`HSIdle.no_drift_blank`、`HSIdle.no_drift_wait`、`HSIdle.smug_wrote`、`HSIdle.plain_lax_run`、`HSIdle.nodrift_not_should` | 充分条件从合规等级换成一步的禁令，涵盖旧条件且严格更弱 |
 
+<!-- entry roadmap-done 2080 -->
+
+| HTTP 标准安全性 HS-IV-N：HS303–HS308（两项义务各自独立表述） | `HSIdle.Keeps`、`HSIdle.keeps_nodrift`、`HSIdle.keeps_refl`、`HSIdle.keeps_blank`、`HSIdle.keeps_wait`、`HSIdle.JRunK`、`HSIdle.jrunk_jrund`、`HSIdle.jrunk_jrun`、`HSIdle.BodyAgrees`、`HSIdle.framings_body_rule`、`HSIdle.head_known_body_agrees`、`HSIdle.local_obligations_strict`、`HSIdle.local_obligations_sim`、`HSIdle.local_obligations_exception`、`HSIdle.plain_both_lax_run`、`HSIdle.local_obligations_not_should`、`HSIdle.head_desync_keeps`、`HSIdle.keeps_not_enough`、`HSIdle.body_rule_not_enough` | 两项义务与合规等级脱钩、联合充分、各自不够且互不蕴涵 |
+
 
 
 
@@ -550,6 +562,10 @@
 <!-- entry limitations-scope 3457 -->
 
 - **HTTP 标准安全性 HS-IV-N（HS292 的边界）**：`HSIdle.strict_attrib_nodrift` 把客户端侧的条件换成了一步的禁令（`~ Drifts`），但**没有**证明它是最弱的那一条——只证了它比整个 `Should` 配置弱、并且足够。`HSIdle.Drifts` 是按**足迹**刻画那一步的（等待队列为空、输入不是空白、下一状态把输入丢掉），`HSIdle.should_no_drift` 逐支检查十个构造子说明别的步骤没有这个足迹；这是对 `HFClientConn.KStep` 当前十个构造子的检查，HF 若新增构造子需要重查。现有表述里服务器一侧仍然要 `HFMulti.Framings`，而 HS291 证明整个 `Should` 配置也推不出它，所以客户端侧的局部化**不能**单独撑起归属；但**是否存在一条统一的不变量同时排除两类失效来源，本轮不作判定**，「至少必须有两个独立条件」不是已证结论（HS303–HS310）。
+
+<!-- entry limitations-scope 3458 -->
+
+- **HTTP 标准安全性 HS-IV-N（HS303–HS308 的边界）**：`HSIdle.Keeps` 与 `HSIdle.BodyAgrees` 是**可独立审查**的写法，不是**最弱**的条件——本轮没有研究各自一侧能不能再弱。两条「单独不够」的判定说明两项义务**互不蕴涵**（`HSIdle.keeps_not_enough`、`HSIdle.body_rule_not_enough`），但这**不等于**「至少必须有两个独立条件」：是否存在第三条、同时蕴涵两者的统一不变量仍未判定。`BodyAgrees` 的陈述不预设 HS-O51 的裁决——无论 HF 最后怎样限制 `limits`，这条义务的写法都不变，只是满足它的执行域可能变大。`Keeps` 是对两个连续状态的条件，`HSIdle.JRunK` 要求它逐步成立；它不排除客户端在**别的**意义上失去字节（例如连接被关闭后剩余输出未读，见 `HSAnswer.resp_closed_may_write`）。
 
 
 
@@ -685,6 +701,10 @@
 
 | 客户端的合规等级 ⇄ 不变量的保持（HS292） | 已证：整段归纳只有 `K_extra` 一支用到 `obeys … Should`，换成一步的禁令后结论不变（`HSIdle.client_step_nodrift`、`HSIdle.strict_attrib_nodrift`），且新条件涵盖旧条件（`HSIdle.should_jrund`）并严格更弱（`HSIdle.nodrift_not_should`） | `theories/HSIdle.v` | `~ Drifts` 是否最弱；`KStep` 若新增构造子要重查足迹 |
 
+<!-- entry architecture-relations 7116 -->
+
+| 两项局部义务 ⇄ 响应归属（HS303–HS308） | 已证：客户端义务写成只看连接状态的 `HSIdle.Keeps`（服务器的每一步自动满足，`HSIdle.keeps_refl`），服务器义务写成正文规则的一致性 `HSIdle.BodyAgrees` 并与 `HFMulti.Framings` 等价（`HSIdle.framings_body_rule`），两项联合推出严格归属且前提无合规等级（`HSIdle.local_obligations_strict`、`local_obligations_sim`、`local_obligations_exception`），两侧都在 `Must` 级时仍成立（`HSIdle.local_obligations_not_should`），各自单独不够且互不蕴涵（`HSIdle.keeps_not_enough`、`HSIdle.body_rule_not_enough`） | `theories/HSIdle.v` | 各自是否最弱；是否存在同时蕴涵两者的统一不变量；HS-O51 的裁决如何改变满足 `BodyAgrees` 的执行域 |
+
 
 
 
@@ -783,6 +803,10 @@
 39. [`hs-iv-n-head-v1.md`](hs-iv-n-head-v1.md)：HS291 判定为 NO 的报告。第 1 节是十步运行逐步写出，并把「服务器收到的字节／客户端已写出的请求／已登记但未写出的请求」三者分开，**第 2 节是「客户端哪一步都没有越界」的逐条对照**并列出 HS274 与 HS291 两类失效来源的分类表，第 3 节是 414 提前拒绝的规范依据存疑与交还 HF 的 HS-O51，第 4 节是顺带闭合的 HS-O38 与 HS-O43，第 5 节是 HS292 与 HS303–HS310 还剩什么。
 
 40. [`hs-iv-n-local-v1.md`](hs-iv-n-local-v1.md)：HS292 的报告。第 1 节说明那条前提只用在哪一支，第 2 节是漂移步的足迹刻画，**第 3 节是换条件之后的定理与「涵盖旧条件」的机证**，第 4 节是严格更弱的见证，第 5 节是与 HS291 的关系，以及本文**没有**证明「至少必须有两个独立条件」这一点和 HS303–HS310 的排期。
+
+<!-- entry guide-paths 8530 -->
+
+41. [`hs-iv-n-oblig-v1.md`](hs-iv-n-oblig-v1.md)：HS303–HS308 的报告。第 1 节是客户端义务 `Keeps` 的协议写法与「服务器每一步自动满足」，第 2 节是服务器义务 `BodyAgrees` 与它同 `Framings` 的等价证明，第 3 节是两项联合的三条结论，第 4 节是两侧都在 `Must` 级的见证，**第 5 节是「各自单独都不够、但互不蕴涵不等于必须恰好两条」的判定表**，第 6 节是边界。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -1374,3 +1398,19 @@
 | `HSIdle.client_step_nodrift`、`HSIdle.jrund_minvc`、`HSIdle.strict_attrib_nodrift`、`HSIdle.sim_attrib_nodrift` | **HS292**：客户端侧的条件换成一步的禁令，结论不变 | `HSIdle.client_step_x1` 的同一段推理 ＋ `HSIdle.blank_wrote_nil` |
 | `HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again` | 新条件涵盖旧条件（沿新路线重证 HS-IV-M 的两条主定理） | `HSIdle.should_jrund` |
 | `HSIdle.plain_lax_run`、`HSIdle.nodrift_not_should` | 严格更弱：`Must` 级客户端的正常交换上归属成立，而旧定理的前提不成立 | `HFConn.JStep` 逐步 ＋ `HSIdle.no_drift_wait` |
+
+<!-- entry theorems-lines 3770 -->
+
+## HTTP 标准安全性 HS-IV-N：两项义务各自独立表述（HS303–HS308）
+
+见 [`hs-iv-n-oblig-v1.md`](hs-iv-n-oblig-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSIdle.Keeps`、`HSIdle.keeps_nodrift`、`HSIdle.keeps_refl` | 客户端义务只看两个连接状态自己的字段，服务器的每一步自动满足 | `blank []` 为真 |
+| `HSIdle.JRunK`、`HSIdle.jrunk_jrund`、`HSIdle.jrunk_jrun` | 逐步满足该义务的运行接到 HS292 的 `JRunD` 上 | `HSIdle.keeps_nodrift` |
+| `HSIdle.BodyAgrees`、`HSIdle.framings_body_rule` | 服务器义务写成正文规则的一致性，与 `HFMulti.Framings` **等价** | `Response.no_body` 取 `st = 200` |
+| `HSIdle.local_obligations_strict`、`local_obligations_sim`、`local_obligations_exception` | 两项义务联合推出严格归属、相似归属与 `ExceptionAttrib ⟺ ReadLogged`，前提里没有合规等级 | `HSIdle.strict_attrib_nodrift`、`sim_attrib_nodrift` |
+| `HSIdle.plain_both_lax_run`、`HSIdle.local_obligations_not_should` | 两侧都在 `Must` 级的正常交换上归属成立 | `HFConn.JStep` 逐步 ＋ `HSIdle.keeps_wait` |
+| `HSIdle.head_desync_keeps`、`HSIdle.keeps_not_enough` | HS291 的运行每一步都 `Keeps`，坏的是服务器的分帧依据 | `HSIdle.head_desync_run` 同一列步骤 |
+| `HSIdle.body_rule_not_enough` | HS274 的运行有 `BodyAgrees`，坏的是客户端丢字节 | `HSIdle.head_known_not_attrib` ＋ `HSIdle.head_known_body_agrees` |
