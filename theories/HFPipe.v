@@ -204,3 +204,51 @@ Proof. intros H W. split; [exact H|]. intros L. apply serial_pace. exact (W L). 
     the second is started. *)
 Corollary resend_second c reg b k next k2 k2' : Resends k next k2 -> PStep c reg true b k2 k2' -> length (c_sent k2) = 1 -> length (c_sent k2') = 2 -> c_wait k2 = [].
 Proof. intros _. exact (retried_second c reg b k2 k2'). Qed.
+
+(** ** Two connections, one retry (HF-F74-R1)
+
+    [RetryRun c reg kn again recovers k next k2]: [k] is a connection
+    run from its start that has ended, by failure or because the server
+    said it would close; [next] is a plan for it; [k2] is a connection
+    opened for the retry, run from its start with [Pace] (and so
+    [retried = true]), whose requests are, in order, a beginning of the
+    plan's. *)
+Definition RetryRun (c : ccfg) (reg : bytes -> option props) (kn : nat -> knowledge) (again : nat -> bool) (recovers : bool)
+    (k : cconn) (next : list nat) (k2 : cconn) : Prop :=
+  KRun c cfresh k /\ c_mode k = MClosed /\ (Failed k \/ ServerClosed k) /\ RetryPlan (c_lv c) reg kn again k next /\
+  PRun c reg true recovers cfresh k2 /\ Resends k next k2.
+
+Lemma forall2_nth {A B : Type} (P : A -> B -> Prop) l l' j b : Forall2 P l l' -> nth_error l' j = Some b -> exists a, nth_error l j = Some a /\ P a b.
+Proof. intros F. revert j. induction F as [|a b0 l l' H _ IH]; intros [|j] N; cbn in N |- *; try discriminate N; [injection N as <-; eauto|exact (IH j N)]. Qed.
+
+(** Each request on the new connection is one request of the old: the
+    one at its place in the plan, sent there and left unanswered there,
+    and one that may be retried. *)
+Theorem retry_identity c reg kn again recovers k next k2 j q : RetryRun c reg kn again recovers k next k2 -> nth_error (c_sent k2) j = Some q ->
+  exists p, nth_error next j = Some p /\ nth_error (c_sent k) p = Some q /\ c_owner k <= p /\ nth_error (c_wait k) (p - c_owner k) = Some q /\
+    MayRetry (c_lv c) reg HFClient.RClient (kn p) (again p) q.
+Proof.
+  intros (R & _ & _ & Pl & _ & qs & t & Ro & E) N. assert (Nq : nth_error qs j = Some q) by (rewrite E, nth_error_app1; [exact N|apply nth_error_Some; congruence]).
+  destruct (forall2_nth _ _ _ _ _ Ro Nq) as (p & Np & Sp). exists p. split; [exact Np|]. split; [exact Sp|].
+  assert (Ip : In p next) by exact (nth_error_In _ _ Np). pose proof Pl as (_ & P & _). destruct (P p Ip) as (L & q' & Q' & M). rewrite Sp in Q'. injection Q' as <-.
+  split; [exact L|]. split; [|exact M]. destruct (retry_waits _ _ _ _ _ _ _ _ R Pl Ip) as (q2 & Q2 & W2). rewrite Sp in Q2. injection Q2 as <-. exact W2.
+Qed.
+(** Two requests on the new connection come from two places of the old,
+    even when their contents are the same. *)
+Theorem retry_distinct c reg kn again recovers k next k2 j1 j2 p1 p2 : RetryRun c reg kn again recovers k next k2 ->
+  nth_error next j1 = Some p1 -> nth_error next j2 = Some p2 -> j1 <> j2 -> p1 <> p2.
+Proof.
+  intros (_ & _ & _ & (ND & _) & _) N1 N2 Ne E. subst p2. apply Ne. apply (proj1 (NoDup_nth_error next) ND j1 j2); [apply nth_error_Some; congruence|congruence].
+Qed.
+(** On the new connection the second request is started only once the
+    first has its final response: the run has a step that starts it, and
+    before it nothing waits. *)
+Theorem retry_second c reg kn again recovers k next k2 : RetryRun c reg kn again recovers k next k2 -> 2 <= length (c_sent k2) ->
+  exists k1 k1', PRun c reg true recovers cfresh k1 /\ PStep c reg true recovers k1 k1' /\ length (c_sent k1) = 1 /\ length (c_sent k1') = 2 /\ c_wait k1 = [].
+Proof.
+  intros (_ & _ & _ & _ & P & _). induction P as [|k1 k1' P IH H]; intros L; [cbn in L; lia|].
+  destruct (Nat.le_gt_cases 2 (length (c_sent k1))) as [L1|L1]; [exact (IH L1)|].
+  destruct (kstep_sent _ _ _ (proj1 H) ltac:(lia)) as (q & E & _). rewrite E, length_app in L. cbn in L.
+  assert (E1 : length (c_sent k1) = 1) by lia. exists k1, k1'. split; [exact P|]. split; [exact H|]. split; [exact E1|].
+  split; [rewrite E, length_app; cbn; lia|]. exact (retried_second _ _ _ _ _ H E1 ltac:(rewrite E, length_app; cbn; lia)).
+Qed.
