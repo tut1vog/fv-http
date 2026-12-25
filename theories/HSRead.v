@@ -92,7 +92,13 @@ Proof.
 Qed.
 
 (** With nothing yet recorded for this request, the records of the run are
-    the group itself — not a copy of it up to [SentAs]. *)
+    the group itself — not a copy of it up to [SentAs].
+
+    The domain is narrow, and nothing below widens it: one request waiting
+    ([c_wait k = [q]]), the client positioned at the group's first octet,
+    and no record yet under that request.  It is **not** proved that every
+    [HSAnswer.RespSpan] has a state of this shape before it, nor does any
+    of this cover a pipeline with several requests outstanding. *)
 Corollary span_got_exact c k q ws w h z : KRun c cfresh k -> reads k -> c_wait k = [q] -> c_in k = w ++ z ->
   Wrote (req_method q) (offers_upgrade q) ws w false h -> got_of (c_owner k) (c_got k) = [] ->
   exists k', KRun c k k' /\ got_of (c_owner k) (c_got k') = ws /\ c_sent k' = c_sent k.
@@ -132,8 +138,24 @@ Proof.
   rewrite map_snd_pairs in F, X1. split; [exact F|]. exists x', c1, c2. split; [exact X1|exact X2].
 Qed.
 
-(** The read position after such a reading: the group is consumed and
-    nothing beyond it. *)
+(** Any full reading of those octets leaves exactly [z] — where the
+    reading's final state carries what is left at all.  [CStop] carries
+    none, so a group that ends with the connection ([CClose]) says nothing
+    here: that is a limit of the state, not of this proof. *)
+Theorem span_rest ro e kk q ws w h z l n : Wrote (req_method q) (offers_upgrade q) ws w false h ->
+  Answers ro e kk [q] (w ++ z) l ([], n) ->
+  length l = length ws /\ (forall x', n = CNext x' \/ n = CSwitched x' -> x' = z).
+Proof.
+  intros W A.
+  assert (E : w ++ z = (w ++ z) ++ []) by (rewrite app_nil_r; reflexivity).
+  destruct (answers_wrote ro e kk q ws w false h z (w ++ z) [] l ([], n) W E ltac:(discriminate) A) as (_ & _ & G3).
+  destruct (G3 eq_refl) as (Gl & _ & Gz). split; [exact Gl|].
+  intros x' X. cbn [snd] in Gz. rewrite (Gz x' X), app_nil_r. reflexivity.
+Qed.
+
+(** The read position after the run of [span_records]: the group is
+    consumed and nothing beyond it.  This one is about **that** run; the
+    offsets of an arbitrary run are not settled here. *)
 Corollary span_consumed c k q ws w h z u : KRun c cfresh k -> reads k -> c_wait k = [q] -> c_in k = w ++ z ->
   c_all k = u ++ w ++ z -> Wrote (req_method q) (offers_upgrade q) ws w false h -> h = CKeep ->
   exists k', KRun c k k' /\ c_all k' = c_all k /\ c_in k' = z /\
@@ -148,10 +170,13 @@ Proof.
   - rewrite E4. exact (span_block_at _ _ _ _ Ea).
 Qed.
 
-(** [SentAs] is strictly weaker than equality: the client may hold the
-    beginning of a content where the server holds all of it.  This is why
-    the record-level correspondence of an arbitrary run does not yet give
-    the parse result. *)
+(** [SentAs] is strictly weaker than equality **as a relation**: two
+    abstract responses can stand in it and differ.  That is all this says.
+    It does **not** exhibit such a pair inside a reachable run that meets
+    the premises above (a completed group, read in full), and so it does
+    not show that a cut content is what blocks HS-O50: it only shows that
+    the record-level correspondence of an arbitrary run cannot, by itself,
+    be read as equality. *)
 Theorem sent_as_not_eq : exists r r', SentAs r r' /\ r <> r'.
 Proof.
   exists (mkResponse (1, 1) 200 [] [] [SP] []), (mkResponse (1, 1) 200 [] [] [] []).
