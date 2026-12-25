@@ -78,9 +78,9 @@ Definition at_blk (i : ident) : val := Vptr (blk i) Ptrofs.zero.
 Definition bbytes := Eval vm_compute in blk _w_bytes.
 Definition blbytes := Eval vm_compute in blk _w_lbytes.
 Definition n_own : Names := Eval vm_compute in
-  mkNames (at_blk _w_req) conn the_log the_lctx (at_blk _w_buf) (at_blk _w_buf) (at_blk _w_hc) (at_blk _w_rev) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events).
+  mkNames (at_blk _w_req) conn the_log the_lctx (at_blk _w_buf) (at_blk _w_buf) (at_blk _w_hc) (at_blk _w_rev) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events) [].
 Definition n_large : Names := Eval vm_compute in
-  mkNames (at_blk _w_req2) conn the_log the_lctx (at_blk _w_lbuf) (at_blk _w_buf) (at_blk _w_hc2) (at_blk _w_rev) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events).
+  mkNames (at_blk _w_req2) conn the_log the_lctx (at_blk _w_lbuf) (at_blk _w_buf) (at_blk _w_hc2) (at_blk _w_rev) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events) [].
 Definition chain : list (val * val) := Eval vm_compute in [(at_blk _w_link1, at_blk _w_lbuf); (at_blk _w_link2, at_blk _w_buf1)].
 Definition others : list cell := Eval cbv [chain nth snd] in [(rg (snd (nth 1 chain (Vundef, Vundef))) 80, [])].
 

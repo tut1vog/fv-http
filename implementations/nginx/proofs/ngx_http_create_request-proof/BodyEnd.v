@@ -130,7 +130,9 @@ Proof.
   exists (n_b n), bb, op. rewrite Forall_forall in HS. unfold ws0 in HS.
   assert (Hr : own m (rg (n_r n) 1344) /\ Facts m (rg (n_r n) 1344) [(8, Mint64, is (n_c n)); (1096, Mint64, is (n_hc n)); (96, Mint64, is (n_b n))]) by (apply (HS (c_old n)); cbn; tauto).
   assert (Hf : own m (rg (n_b n) 80) /\ Facts m (rg (n_b n) 80) [(0, Mint64, is (Vptr bb op)); (8, Mint64, is (Vptr bb ol))]).
-  { apply (HS (rg (n_b n) 80, [(0, Mint64, is (Vptr bb op)); (8, Mint64, is (Vptr bb ol))])). unfold c_buf. cbn [app In c_head]. tauto. }
+  { assert (X : own m (rg (n_b n) 80) /\ Facts m (rg (n_b n) 80) ((0, Mint64, is (Vptr bb op)) :: (8, Mint64, is (Vptr bb ol)) :: n_bx n))
+      by (apply (HS (rg (n_b n) 80, (0, Mint64, is (Vptr bb op)) :: (8, Mint64, is (Vptr bb ol)) :: n_bx n)); unfold c_buf; cbn [app In c_head]; tauto).
+    destruct X as [Xo Xf]. split; [exact Xo|]. inv Xf. inv H2. repeat constructor; assumption. }
   assert (Hy : own m (rg (Vptr bb os) (Z.of_nat (length (map Int.repr w)))) /\ Facts m (rg (Vptr bb os) (Z.of_nat (length (map Int.repr w)))) (bytes_from 0 (map Int.repr w))).
   { apply (HS (rg (Vptr bb os) (Z.of_nat (length (map Int.repr w))), bytes_from 0 (map Int.repr w))). unfold c_buf. cbn [app In c_head]. tauto. }
   rewrite length_map in Hy. pose proof (Ptrofs.unsigned_range_2 ol). assert (Eo : Ptrofs.repr (Ptrofs.unsigned op + Z.of_nat (length (skipn k w))) = ol).

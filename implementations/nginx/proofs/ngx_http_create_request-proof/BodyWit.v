@@ -2,12 +2,12 @@
 
     In the program of [InitWit] there are four more requests:
 
-    - [w_req3] has [Content-Length: 3], and its buffer holds CR LF
-      (consumed), the body [abc] and [GET /]:
+    - [w_req3] has [Content-Length: 3], and its buffer holds the bytes
+      [SpecJoinWit.w_mem]: the request before it, its own head (both
+      consumed), the body [abc] and [GET /]:
       [ngx_http_discard_request_body] and then [ngx_http_set_keepalive]
       return, [ngx_http_close_connection] not called, and the next request
-      reads [GET /]
-      ([kept_run]);
+      reads [GET /] ([kept_run]), in the same buffer, whole ([buf_run]);
     - [w_req4], [w_req5], [w_req6]: the body was read into a buffer of its
       own, with [GET /] or [GET /abc] behind it.  The bytes go into
       [r->header_in], which has room; into the first buffer of [hc->free];
@@ -23,7 +23,8 @@
 From Stdlib Require Import String List ZArith Lia.
 From compcert Require Import Coqlib Maps Integers Values AST Memdata Memory Events Globalenvs.
 From compcert Require Import Ctypes Cop Clight Clightdefs.
-From NginxFV Require Import ngx_http_create_request_extract ClightDet RunTo ReqMem ClightExec InitRun CreateRun Cells KeepRun Handoff Walk BodyRun CopyRun BodyEnd BodyModel InitWit HandWit.
+From NginxFV Require Import ngx_http_create_request_extract ClightDet RunTo ReqMem ClightExec InitRun CreateRun Cells KeepRun Handoff Walk BodyRun CopyRun BodyEnd BodyModel NextBuf InitWit HandWit.
+From NginxFV Require SpecJoinWit.
 Import ListNotations.
 Local Open Scope Z_scope.
 
@@ -181,29 +182,33 @@ Ltac own_r Us := split; [discriminate|]; first [discriminate|intros _; eexists; 
 Ltac cell_r R Us := split; [cbn [fst]; own_r Us|facts_r R].
 Ltac cells_r R Us := repeat (apply Forall_cons; [cell_r R Us|]); apply Forall_nil.
 
-Lemma goes n m a w k : Rep m a -> open_ (run wge 400 f_ngx_http_set_keepalive [n_r n] a) = Some (Vlong Int64.zero) -> KeepEntry wge w_ready w_own m (n_r n) (n_c n) (n_rev n) w k ->
-  Hands wge fd_create fd_palloc fd_pcalloc fd_close slot_alloc m (n_r n) (SH.mkHand w k (skipn k w) SI.new_request).
+Lemma goes_ n m a w k : Rep m a -> open_ (run wge 400 f_ngx_http_set_keepalive [n_r n] a) = Some (Vlong Int64.zero) -> KeepEntry wge w_ready w_own m (n_r n) (n_c n) (n_rev n) w k ->
+  exists l v m', execution wge (Internal f_ngx_http_set_keepalive) [n_r n] m l v m' /\ ~ Closes wge fd_close (n_c n) l m' /\ NextEntry wge m' (n_rev n) (skipn k w) SI.new_request.
 Proof.
   intros R0 G KE. destruct (run _ _ _ _ _) as [[v a']|] eqn:R; [|discriminate G]. cbn [open_] in G.
   destruct (run_returns _ _ _ _ _ _ _ _ R0 R) as (m' & R' & Rt). apply returns_execution in Rt. destruct Rt as [l Rt].
   assert (N : ~ Closes wge fd_close (n_c n) l m').
   { intros (K1 & m1 & v1 & CK & C). apply ran_ret in C. pose proof (close_marks _ _ _ _ (ex_intro _ K1 (conj CK C))) as C'. pose proof (aload_sound _ _ _ _ _ _ R' G) as Z0. rewrite C' in Z0. discriminate Z0. }
-  exists (n_c n), (n_rev n), l, v, m'. split; [exact KE|]. split; [exact Rt|]. split; [exact N|].
+  exists l, v, m'. split; [exact Rt|]. split; [exact N|].
   destruct (keep_handoff _ _ _ _ _ _ _ _ _ slot_alloc _ _ _ _ _ _ _ _ _ wit_unit wit_callees KE Rt) as [C|X]; [destruct (N C)|exact X].
 Qed.
+Lemma goes n m a w k : Rep m a -> open_ (run wge 400 f_ngx_http_set_keepalive [n_r n] a) = Some (Vlong Int64.zero) -> KeepEntry wge w_ready w_own m (n_r n) (n_c n) (n_rev n) w k ->
+  Hands wge fd_create fd_palloc fd_pcalloc fd_close slot_alloc m (n_r n) (SH.mkHand w k (skipn k w) SI.new_request).
+Proof. intros R0 G KE. destruct (goes_ _ _ _ _ _ R0 G KE) as (l & v & m' & X). exists (n_c n), (n_rev n), l, v, m'. split; [exact KE|exact X]. Qed.
 
 (** *** A body of three bytes in the buffer *)
 
 Definition the_body : Body := Eval vm_compute in
-  mkBody (at_blk _w_req3) (at_blk _w_conn2) (at_blk _w_rev2) (at_blk _w_wev) (at_blk _w_buf2) (blk _w_bytes2) Ptrofs.zero (Ptrofs.repr 10) (map Int.repr body_w).
+  mkBody (at_blk _w_req3) (at_blk _w_conn2) (at_blk _w_rev2) (at_blk _w_wev) (at_blk _w_buf2) (blk _w_bytes2) Ptrofs.zero (Ptrofs.repr 82) (map Int.repr body_w).
 Definition n_body : Names := Eval vm_compute in
-  mkNames (at_blk _w_req3) (at_blk _w_conn2) the_log the_lctx (at_blk _w_buf2) (at_blk _w_buf2) (at_blk _w_hc) (at_blk _w_rev2) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events).
+  mkNames (at_blk _w_req3) (at_blk _w_conn2) the_log the_lctx (at_blk _w_buf2) (at_blk _w_buf2) (at_blk _w_hc) (at_blk _w_rev2) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events)
+    [(32, Mint64, is (Vptr (blk _w_bytes2) Ptrofs.zero)); (40, Mint64, is (Vptr (blk _w_bytes2) (Ptrofs.repr 128)))].
 
-Lemma body_entry m : Genv.init_mem wprog = Some m -> BodyEntry w_own m (at_blk _w_req3) body_w 2 3.
+Lemma body_entry m : Genv.init_mem wprog = Some m -> BodyEntry w_own m (at_blk _w_req3) body_w 74 3.
 Proof.
   intros M. pose proof (init_rep _ M) as R. assert (Us : Used m 0) by (apply (rep_used _ _ _ R); [lia|vm_compute; reflexivity|vm_compute; reflexivity]).
   split; [|split; [vm_compute; discriminate|cbn; split; [lia|vm_compute; discriminate]]|repeat constructor; lia].
-  exists the_body, (Ptrofs.repr 2). split; [vm_compute; reflexivity|]. split; [reflexivity|]. split; [split; fits_|]. split; [reflexivity|]. split; [reflexivity|].
+  exists the_body, (Ptrofs.repr 74). split; [vm_compute; reflexivity|]. split; [reflexivity|]. split; [split; fits_|]. split; [reflexivity|]. split; [reflexivity|].
   split; [unfold cells, y_req; dj_|]. unfold cells, y_req. cbn [the_body y_r y_c y_rev y_wev y_b y_bb y_os y_ol y_w map body_w bytes_from]. cells_r R Us.
 Qed.
 
@@ -211,24 +216,34 @@ Ltac keep_ R Us n bb os p l busy ex T := split; [|cbn; lia|repeat constructor; l
   exists n, bb, os, p, l, busy, ex, T; do 3 (split; [reflexivity|]);
   split; [split; fits_|]; split; [vm_compute; reflexivity|]; split; [reflexivity|]; split; [reflexivity|].
 
-Lemma keep_body m : Rep m (after_ run_body) -> KeepEntry wge w_ready w_own m (n_r n_body) (n_c n_body) (n_rev n_body) body_w 5.
+Lemma keep_body m : Rep m (after_ run_body) -> KeepBuf wge w_ready w_own m (n_r n_body) (n_c n_body) (n_rev n_body) body_w 77 128.
 Proof.
   intros R. assert (Us : Used m 0) by (apply (rep_used _ _ _ R); [lia|vm_compute; reflexivity|vm_compute; reflexivity]).
-  keep_ R Us n_body (y_bb the_body) Ptrofs.zero (Ptrofs.repr 5) (Ptrofs.repr 10) Vnullptr (@nil cell) (@nil cell).
-  split; [apply P_own; reflexivity|]. split; [left; reflexivity|]. split; [dj_|]. split; [exists 0; exact Us|].
-  cbn [ws0 c_head c_old c_buf c_rest c_facts app map body_w bytes_from]. cells_r R Us.
+  split; [|cbn; lia|cbn; lia|repeat constructor; lia].
+  exists n_body, (y_bb the_body), Ptrofs.zero, (Ptrofs.repr 77), (Ptrofs.repr 82), (Ptrofs.repr 128), (@nil cell). do 3 (split; [reflexivity|]).
+  split; [split; fits_|]. split; [vm_compute; reflexivity|]. do 5 (split; [reflexivity|]). split; [left; reflexivity|]. split; [dj_|]. split; [exists 0; exact Us|].
+  cbn [ws0 c_head c_old c_buf c_rest c_facts app map body_w bytes_from n_bx n_body]. cells_r R Us.
 Qed.
 Lemma run_keep_body : open_ (run wge 400 f_ngx_http_set_keepalive [n_r n_body] (after_ run_body)) = Some (Vlong Int64.zero).
 Proof. vm_compute. reflexivity. Qed.
 
 (** The run of the two calls: the state after the header, and what the next
     request reads.  The body [abc] is not among it. *)
-Theorem kept_run : KeptRun wge (SE.mkKept body_w 2 3 (SH.mkHand body_w 5 rest1 SI.new_request)).
+Theorem kept_run : KeptRun wge SpecJoinWit.w_kept.
 Proof.
   destruct init_exists as [m M]. destruct (first_run _ _ body_ok _ M) as (m1 & R1 & Rt).
   exists fd_create, fd_palloc, fd_pcalloc, fd_destroy, fd_free, fd_rdev, fd_timer, fd_close, slot_alloc, m, (at_blk _w_req3), (Vlong Int64.zero), m1, m1.
   split; [exact wit_unit|]. split; [exact wit_callees|]. split; [exact wit_bodyfns|]. split; [exact (body_entry _ M)|]. split; [exact Rt|]. split; [apply Mem.unchanged_on_refl|].
-  exact (goes n_body _ _ _ _ R1 run_keep_body (keep_body _ R1)).
+  exact (goes n_body _ _ _ _ R1 run_keep_body (keep_buf_entry _ _ _ _ _ _ _ _ _ _ (keep_body _ R1))).
+Qed.
+
+(** The same call of keepalive, with the whole buffer. *)
+Theorem buf_run : BufRun wge SpecJoinWit.w_next.
+Proof.
+  destruct init_exists as [m M]. destruct (first_run _ _ body_ok _ M) as (m1 & R1 & _). pose proof (keep_body _ R1) as KB.
+  destruct (goes_ n_body _ _ _ _ R1 run_keep_body (keep_buf_entry _ _ _ _ _ _ _ _ _ _ KB)) as (l & v & m' & X).
+  exists fd_create, fd_palloc, fd_pcalloc, fd_destroy, fd_free, fd_rdev, fd_timer, fd_close, slot_alloc, m1, (n_r n_body), (n_c n_body), (n_rev n_body), l, v, m'.
+  split; [exact wit_unit|]. split; [exact wit_callees|]. split; [exact KB|exact X].
 Qed.
 
 (** *** The three paths of the copy *)
@@ -300,13 +315,13 @@ Proof.
 Qed.
 
 Definition n_room : Names := Eval vm_compute in
-  mkNames r4 v_conn3 the_log the_lctx v_buf3 v_buf3 v_hc (at_blk _w_rev3) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events).
+  mkNames r4 v_conn3 the_log the_lctx v_buf3 v_buf3 v_hc (at_blk _w_rev3) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events) [].
 Definition n_free : Names := Eval vm_compute in
-  mkNames r5 v_conn3 the_log the_lctx v_fbuf v_buf3 v_hc3 (at_blk _w_rev3) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events).
+  mkNames r5 v_conn3 the_log the_lctx v_fbuf v_buf3 v_hc3 (at_blk _w_rev3) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events) [].
 (** The allocator's slots: the buffer, its memory, the link. *)
 Definition slot (i : Z) : val := Vptr bslots (Ptrofs.repr (4096 * i)).
 Definition n_new : Names := Eval vm_compute in
-  mkNames r6 v_conn3 the_log the_lctx (slot 0) v_buf3 v_hc (at_blk _w_rev3) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events).
+  mkNames r6 v_conn3 the_log the_lctx (slot 0) v_buf3 v_hc (at_blk _w_rev3) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events) [].
 Definition free_chain : list (val * val) := Eval vm_compute in [(v_flink, v_fbuf)].
 Definition new_chain : list (val * val) := Eval vm_compute in [(slot 2, slot 0)].
 Definition run1 := run_copy _w_req4 _w_rb1.

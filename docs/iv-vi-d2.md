@@ -169,10 +169,10 @@ C 定理也给出 `headers_in.server.len = 0`，所以对 nginx 而言 `Fresh` �
 | 五个字段的初始化 | **已证明**，限于函数返回时，[五项前提](#premises) | `CreateRun.create_request_init` |
 | 解析状态的初始化 | **已证明**，同上 | 同上，`Verif_process_line_new.line_inv_new` |
 | 返回之后到第一次读取之间字段不变 | 流水线请求已证明到 `ngx_http_set_keepalive` 返回为止 | [IV-VI-D3](iv-vi-d3.md) |
-| 返回的内存对应到解析入口的状态 | 没有证明 | [组合的强度](#strength) |
+| 返回的内存对应到解析入口的状态 | 整个缓冲区与 `pos` 已由 [IV-VI-D5](iv-vi-d5.md) 给出，同一块内存仍是前提 | [组合的强度](#strength) |
 | 跨请求剩余字节的交接 | 已由 IV-VI-D3 证明，限于有剩余字节的路径 | [IV-VI-D3](iv-vi-d3.md) |
 | 正文使用独立缓冲区时的剩余字节 | 尚未审计 | IV-VI-D4 |
-| `HeldLine` 的非零起点 | 没有连接 | IV-VI-D4 |
+| `HeldLine` 的非零起点 | 已由 IV-VI-D5 证明 | [IV-VI-D5](iv-vi-d5.md#iv255) |
 | 实际保持连接的控制路径 | 没有证明 | 见 IV-VI-D1 的成本表 |
 
 IV-O204-1 再次缩小，没有闭合。

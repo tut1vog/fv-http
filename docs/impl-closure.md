@@ -55,8 +55,9 @@
 | M23 | `ngx_http_process_proxy_connection` | `Verif_proxy.body_…` | `IVNgxHand.other_same` | **off（IV-II-B4）**：经 `PrhLink` 进入连接级证据 |
 | M24 | `ngx_http_create_request`、`ngx_http_alloc_request`（新请求的字段） | `CreateRun.init_model`（Clight 小步语义上的证明，不是 VST 合同） | 无；`NgxInit.init_fresh` 在 `implementations/lifecycle/` 中 | **manual（IV-VI-D2）**：按记录 `SpecRequestInit.new_request` 对接调用者语义的初始字段，不在主定理的证明项中 |
 | M25 | `ngx_http_set_keepalive`（有剩余字节时，缓冲区交给下一个请求） | `Handoff.hand_model`（Clight 小步语义上的证明，不是 VST 合同） | 无；`NgxHand.hand_reuse` 在 `implementations/lifecycle/` 中 | **manual（IV-VI-D3）**：按记录 `SpecHandoff.handoff` 对接 `NgxInit.ReuseInit`，不在主定理的证明项中 |
-| M26 | `ngx_http_discard_request_body`（正文在 `header_in` 中时，正文之后的字节） | `BodyModel.kept_model`（Clight 小步语义上的证明，不是 VST 合同） | 无；`NgxBody.body_left` 在 `implementations/lifecycle/` 中 | **manual（IV-VI-D4）**：按记录 `SpecBodyEnd.kept` 对接 `NgxHand.Left`，不在主定理的证明项中 |
+| M26 | `ngx_http_discard_request_body`（正文在 `header_in` 中时，正文之后的字节） | `BodyModel.kept_model`（Clight 小步语义上的证明，不是 VST 合同） | 无；`NgxBody.body_left`、`NgxExit.two_exit` 在 `implementations/lifecycle/` 中 | **manual（IV-VI-D4、IV-VI-D5）**：按记录 `SpecBodyEnd.kept` 对接 `NgxHand.Left`，不在主定理的证明项中 |
 | M27 | `ngx_http_copy_pipelined_header`（正文在独立缓冲区中时，正文之后的字节） | `BodyModel.copied_model`（同上） | 无；`NgxBody.body_left` 在 `implementations/lifecycle/` 中 | **manual（IV-VI-D4）**：按记录 `SpecBodyEnd.copied` 对接 `NgxHand.Left`，不在主定理的证明项中 |
+| M28 | `ngx_http_set_keepalive`（返回后下一请求所在的整个缓冲区） | `NextBuf.buf_model`（同上） | 无；`Verif_process_line_new.line_inv_next` 在请求行单元中 | **manual（IV-VI-D5）**：按记录 `SpecNextBuf.nextbuf` 对接请求行循环的不变式，不在主定理的证明项中 |
 
 ## IC03：调用方组合与实际控制流
 

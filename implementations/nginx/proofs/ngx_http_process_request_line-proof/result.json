@@ -235,6 +235,11 @@
       "file": "theories/Verif_process_line_new.v",
       "name": "Verif_process_line_new.line_inv_new",
       "text": "Theorem line_inv_new S s p0 : LineInit SI.new_request (x_P S) -> pre_buffer S -> 0 < x_cap S -> Zlength s = q_last (x_q S) -> sublist 0 (Zlength s) (q_cts (x_q S)) = map Vubyte s -> q_pos (x_q S) = p0 -> flag (q_err (x_q S)) -> flag (q_rdy (x_q S)) -> flag (q_ts (x_q S)) -> (exists sl sd, l_srv (x_L S) = (vl sl, sd)) -> line_inv S s p0 PNull fresh (x_P S)."
+    },
+    {
+      "file": "theories/Verif_process_line_new.v",
+      "name": "Verif_process_line_new.line_inv_next",
+      "text": "Theorem line_inv_next x S : SN.nextbuf_ok x -> AtEntry x S -> exists s, bytes s = SN.SH.hd_before (SN.nb_hand x) /\\ skipn (SN.SH.hd_used (SN.nb_hand x)) (bytes s) = SN.SH.hd_next (SN.nb_hand x) /\\ line_inv S s (Z.of_nat (SN.SH.hd_used (SN.nb_hand x))) PNull fresh (x_P S)."
     }
   ],
   "assumptions": [
