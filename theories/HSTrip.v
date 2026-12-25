@@ -186,3 +186,149 @@ Proof.
     - exists no_limits, Should, EOpen. apply spec_server_backed. }
   split; [exact C|]. split; [intros k _; vm_compute; reflexivity|exact (hs_hf_no _ C)].
 Qed.
+
+(** ** HS171 (HS-F79): the recipient conditions are the same condition
+
+    The report guessed that [ReaderCompliant] was probably strictly wider
+    than [ServerBacked].  That guess was wrong, and is withdrawn: an accept
+    [ReaderCompliant] allows is a [Req p] for some profile with no
+    whitespace before the colon ([Ambiguity.allowed_accept_iff]), and
+    [Mono.profile_le_lenient_req] with [Mono.Req_mono] lifts it to
+    [lenient_req], which is exactly what [HFServerRead]'s read case asks
+    for.  [ServerSays]' read case puts no condition on the limits, the
+    level or the ending, so the two are equivalent at every [lim], [lv],
+    [e]. *)
+
+Theorem reader_compliant_server_backed lim lv e be :
+  ReaderCompliant be -> ServerBacked lim lv e be.
+Proof.
+  intros [H0 HA]. split; [exact H0|].
+  intros x m t b r He. destruct (HA x m t b r He) as (q & c & HAl & Hm & Ht & Hb).
+  apply allowed_accept_iff in HAl as (p & _ & Hws & HR).
+  exists q, c. split; [|auto].
+  apply SS_read. exact (Req_mono p lenient_req (profile_le_lenient_req p Hws) x q r c HR).
+Qed.
+
+Corollary reader_compliant_iff lim lv e be : ReaderCompliant be <-> ServerBacked lim lv e be.
+Proof.
+  split; [apply reader_compliant_server_backed|apply server_backed_compliant].
+Qed.
+
+(** So the two domains are the same domain: what HS-IV-E added is the
+    correspondence between two formal definitions, not a wider safety
+    result. *)
+Theorem hf_compliant_iff t : HFCompliant t <-> GCompliant OctetSender t.
+Proof.
+  split; [apply hf_compliant_gcompliant|].
+  intros C k Lk. destruct (C k Lk) as [Hw Hr]. split.
+  - apply (Forall_impl _ octets_trip_sent Hw).
+  - exists no_limits, Should, EOpen. exact (reader_compliant_server_backed _ _ _ _ Hr).
+Qed.
+
+(** ** HS171 (HS-F80): the read the exchange actually made
+
+    [trip_boundary] assumed a read the input permits.  These take the read
+    out of the exchange's own record ([t_acts]) instead. *)
+
+Theorem trip_took lim lv ro q u y es xq got ws w d sn z ec xs seen left q' :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left -> got = Some q' ->
+  exists r c, ServerSays lim lv es xq (SRead q' r c).
+Proof.
+  intros T E. destruct T as [_ _ A _ _ _]. rewrite E in A.
+  inversion A as [q0 r c ws0 w0 d0 k n H W Hn To Eq| | |]; subst. exists r, c. exact H.
+Qed.
+
+Definition exch_obs (n : nat) (m : option nat) : hop nat :=
+  Hop [WM 0 0 (iv 0 n)] (match m with Some j => [RM 0 (iv 0 j)] | None => [] end).
+
+Lemma exch_obs_none_si n : HopSI (exch_obs n None) /\ Exclusive (hr (exch_obs n None)).
+Proof.
+  split; [intros a []|]. intros j k a b Ha. cbn in Ha. destruct j; discriminate Ha.
+Qed.
+
+Theorem trip_got_boundary lim lv ro q u y es xq got ws w d sn z ec xs seen left b q' :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left -> xq = u ++ b -> got = Some q' ->
+  exists r c, ServerSays lim lv es xq (SRead q' r c) /\ length xq - length r = length u /\
+    HopSI (exch_obs (length u) (Some (length xq - length r))) /\
+    Exclusive (hr (exch_obs (length u) (Some (length xq - length r)))).
+Proof.
+  intros T E G. destruct (trip_took lim lv ro q u y es xq got ws w d sn z ec xs seen left q' T G) as (r & c & H).
+  exists r, c. split; [exact H|].
+  destruct (trip_cut_exact lim lv ro q u y es xq got ws w d sn z ec xs seen left b q' r c T E H) as [Ec _].
+  split; [exact Ec|]. rewrite Ec. split.
+  - intros a Hin. cbn in Hin. destruct Hin as [<-|[]].
+    exists (WM 0 0 (iv 0 (length u))). split; [left; reflexivity|].
+    split; [reflexivity|]. cbn. unfold iv. intros x [H1 H2]. split; [exact H1|lia].
+  - intros j k a b0 Ha Hb _. cbn in Ha, Hb.
+    destruct j as [|j]; destruct k as [|k]; cbn in Ha, Hb; try reflexivity;
+      try (destruct j; discriminate); try (destruct k; discriminate).
+Qed.
+
+Theorem trip_none_no_read lim lv ro q u y es xq ws w d sn z ec xs seen left :
+  Trip lim lv ro q u y es xq None ws w d sn z ec xs seen left ->
+  hr (exch_obs (length u) None) = [] /\ ~ ChainSmuggling (fun _ => exch_obs (length u) None) 0.
+Proof.
+  intros _. split; [reflexivity|]. apply boundary_no_smuggling. intros k Lk.
+  exact (exch_obs_none_si (length u)).
+Qed.
+
+(** The two branches as one statement: whatever the exchange did with its
+    input, the observation built from its own record has no chain
+    smuggling.  [TripObs] is that observation; [trip_obs_exists] says the
+    exchange always has one. *)
+
+Definition TripObs (lim : limits) (lv : level) (es : ending) (xq : bytes)
+    (got : option request) (u : bytes) (h : hop nat) : Prop :=
+  (got = None /\ h = exch_obs (length u) None) \/
+  (exists q' r c, got = Some q' /\ ServerSays lim lv es xq (SRead q' r c) /\
+                  h = exch_obs (length u) (Some (length xq - length r))).
+
+Theorem trip_obs_exists lim lv ro q u y es xq got ws w d sn z ec xs seen left :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left ->
+  exists h, TripObs lim lv es xq got u h.
+Proof.
+  intros T. destruct got as [q'|].
+  - destruct (trip_took lim lv ro q u y es xq (Some q') ws w d sn z ec xs seen left q' T eq_refl)
+      as (r & c & H).
+    exists (exch_obs (length u) (Some (length xq - length r))). right. exists q', r, c. auto.
+  - exists (exch_obs (length u) None). left. auto.
+Qed.
+
+Theorem hs_trip_exchange_no lim lv ro q u y es xq got ws w d sn z ec xs seen left b h :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left -> xq = u ++ b ->
+  TripObs lim lv es xq got u h -> ~ ChainSmuggling (fun _ => h) 0.
+Proof.
+  intros T E [[-> ->]|(q' & r & c & G & H & ->)].
+  - exact (proj2 (trip_none_no_read lim lv ro q u y es xq ws w d sn z ec xs seen left T)).
+  - destruct (trip_got_boundary lim lv ro q u y es xq got ws w d sn z ec xs seen left b q' T E G)
+      as (r0 & c0 & H0 & Ec & Hsi & Hex).
+    assert (Er : r0 = r).
+    { destruct (server_agree lim lv lv es es xq q' q' r0 r c0 c H0 H) as [Er _]. exact Er. }
+    subst r0. apply boundary_no_smuggling. intros k Lk.
+    rewrite Ec in Hsi, Hex. rewrite Ec. split; [exact Hsi|exact Hex].
+Qed.
+
+(** ** HS-F84: the exchange theorem without assuming the server has it all
+
+    [Trip]'s [t_up] says only that what the server holds is a beginning of
+    what the client wrote.  Either it reaches past the request, and the
+    boundary theorem applies, or it stops inside it, and then
+    [HFDuplex.trip_cut_request] says the server took no request at all, so
+    the carrier has no recipient message.  Neither case is assumed. *)
+Theorem hs_trip_no lim lv ro q u y es xq got ws w d sn z ec xs seen left h :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left ->
+  TripObs lim lv es xq got u h -> ~ ChainSmuggling (fun _ => h) 0.
+Proof.
+  intros T O. destruct (t_up _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (b0 & Up).
+  destruct (app_eq_app _ _ _ _ Up) as (l & [[Eu _]|[Ex _]]).
+  - destruct l as [|b1 l].
+    + rewrite app_nil_r in Eu.
+      exact (hs_trip_exchange_no lim lv ro q u y es xq got ws w d sn z ec xs seen left [] h
+               T ltac:(rewrite app_nil_r; symmetry; exact Eu) O).
+    + destruct (trip_cut_request lim lv ro q u y es xq got ws w d sn z ec xs seen left (b1 :: l)
+                 T Eu ltac:(discriminate)) as [Gn Nr].
+      destruct O as [[_ ->]|(q' & r & c & G & H & _)].
+      * apply boundary_no_smuggling. intros k Lk. exact (exch_obs_none_si (length u)).
+      * rewrite Gn in G. discriminate G.
+  - exact (hs_trip_exchange_no lim lv ro q u y es xq got ws w d sn z ec xs seen left l h T Ex O).
+Qed.
