@@ -57,7 +57,7 @@ Lemma sequence_reading_det px lim lv x l y1 y2 :
   Sequence px lim lv x l Reading y1 -> Sequence px lim lv x l Reading y2 -> y1 = y2.
 Proof.
   intros H1. remember Reading as m eqn:Em. revert y2 Em.
-  induction H1 as [x|x|x q r c l m z R G H IH|x q r c R|x st a r l m z F P H IH|x st a F|x st a F|x a];
+  induction H1 as [x|x|x q r c l m z R G H IH|x q r c R|x st a r l m z F P H IH|x st a F|x st a F|x a|x q Hq];
     intros y2 Em H2; try discriminate Em.
   - inversion H2; subst; reflexivity.
   - inversion H2; subst; try congruence.

@@ -44,7 +44,7 @@ Local Open Scope list_scope.
     stages are [HFMulti.Begun], [HFMulti.Written] and the client's own
     record; [resp_stages] below relates them. *)
 Definition RespDecided (s : sconn) (i : nat) (r : response) : Prop :=
-  exists ws, nth_error (s_said s) i = Some ws /\ In r ws.
+  exists ws, nth_error (vgroups s) i = Some ws /\ In r ws.
 Definition RespRead (k : cconn) (i : nat) (r' : response) : Prop := In (i, r') (c_got k).
 
 (** Every response the client took for its [i]-th request is one the
@@ -55,21 +55,21 @@ Definition RespAttrib (k : cconn) (s : sconn) : Prop :=
 (** For a request whose final response the client has read, the responses
     it took are exactly the ones the server wrote, in order. *)
 Definition RespExact (k : cconn) (s : sconn) : Prop :=
-  forall i, i < c_owner k -> exists ws, nth_error (s_said s) i = Some ws /\ Forall2 SentAs ws (got_of i (c_got k)).
+  forall i, i < c_owner k -> exists ws, nth_error (vgroups s) i = Some ws /\ Forall2 SentAs ws (got_of i (c_got k)).
 
 (** The representation reads no request octets: the request streams and
     the server's input may be anything. *)
 Theorem resp_attrib_octet_blind ca ci ce st wt g o1 l1 md1 o2 l2 md2 a1 i1 a2 i2 e lg mo du dn sd so sl sw :
   RespAttrib (mkCconn ca ci ce st wt g o1 l1 md1) (mkSconn a1 i1 e lg mo du dn sd so sl sw [])
   <-> RespAttrib (mkCconn ca ci ce st wt g o2 l2 md2) (mkSconn a2 i2 e lg mo du dn sd so sl sw []).
-Proof. unfold RespAttrib, RespRead, RespDecided. cbn [c_got s_said]. reflexivity. Qed.
+Proof. unfold RespAttrib, RespRead, RespDecided, vgroups. cbn [c_got s_said s_pre]. reflexivity. Qed.
 
 (** ** HS182: the records come from the run *)
-Theorem conn_said c d k s : JRun c d jfresh (k, s) -> exists h,
-  Replies (firstn (s_done s) (s_log s)) (s_said s) (s_out s ++ s_left s) h.
+Theorem conn_said c d k s : JRun c d jfresh (k, s) -> exists h u,
+  s_out s ++ s_left s = u ++ pre_text (s_pre s) /\ Replies (firstn (s_done s) (s_log s)) (s_said s) u h.
 Proof.
   intros R. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
-  destruct (server_replies _ _ R2) as (h & P & _). exists h. exact P.
+  destruct (server_replies _ _ R2) as (h & u & U & P & _). exists h, u. auto.
 Qed.
 
 Theorem conn_reply c d k s i ws : JRun c d jfresh (k, s) -> nth_error (s_said s) i = Some ws ->
@@ -155,7 +155,7 @@ Theorem conn_done_sent c d k s : JRun c d jfresh (k, s) -> NoRefusal s ->
   s_done s <= length (c_sent k).
 Proof.
   intros R N. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
-  destruct (conn_said _ _ _ _ R) as (h & P).
+  destruct (conn_said _ _ _ _ R) as (h & u & _ & P).
   pose proof (said_done _ _ R2) as Ls. pose proof (replies_length _ _ _ _ P) as Lr.
   rewrite length_firstn in Lr.
   pose proof (Nat.le_min_r (s_done s) (length (s_log s))) as Lm.
@@ -304,11 +304,11 @@ Definition RespSpan (k : cconn) (s : sconn) (i a b : nat) : Prop :=
     Wrote (req_method q) (offers_upgrade q) ws w false h /\ Replied ent ws w h' /\
     a = length v0 /\ b = length v0 + length w.
 
-Theorem resp_group_span c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
+Theorem resp_group_span c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k -> i < s_done s ->
   exists a b, RespSpan k s i a b /\ a <= b.
 Proof.
-  intros Sy F Rk L.
-  destruct (group_interval _ _ _ _ _ Sy F Rk L)
+  intros Sy F Rk L Ld.
+  destruct (group_interval _ _ _ _ _ Sy F Rk L Ld)
     as (v0 & w & t & t' & q & ent & ws & h & h' & Ec & Eo & Gt & Rp & Nq & Ne & Nw & Wr & Rd).
   exists (length v0), (length v0 + length w). split; [|lia].
   exists v0, w, t, t', q, ent, ws, h, h'.
