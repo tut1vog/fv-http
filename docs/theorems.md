@@ -3602,9 +3602,31 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSAnswer.framings_without_no_refusal` | 「没有拒绝」严格强于 `Framings` 所需 | 具体状态 |
 | `HSAnswer.framings_can_fail`、`HSAnswer.log_length_unbounded`、`HSAnswer.two_ref_meets_steady_bound` | 约束点在拒绝路径上：记下的方法可以不一致，记录条数可以超过请求条数；后者不是 `Steady` 失效，同一状态仍满足 `s_done ≤ length (c_sent)`（状态级见证，未证可达） | 具体状态 |
 | `HSAnswer.resp_stages` | 响应四个阶段分开，已读到最终响应的请求上四者都成立 | `HFMulti.received_decided`、`received_written`、`received_recorded` |
-| `HSAnswer.RespSpan`、`HSAnswer.resp_group_span` | 已完成响应组的字节区间读成一对偏移：两端账上是同一段字节 | `HFMulti.group_interval` |
+| `HSAnswer.RespSpan`、`HSAnswer.resp_group_span` | 已完成响应组的字节区间：两端账上是同一段字节，命题里带响应序号 i、前 i 组的文本与答复、第 i 条请求与记录（HS-F96） | `HFMulti.group_interval` |
 | `HSAnswer.resp_closed_may_write` | 写侧关闭后仍可能送出剩余字节 | 具体状态 |
 | `HSAnswer.hs_conn_both`、`HSAnswer.hs_conn_request_any` | 同一条运行两个方向并排：请求方向对所有运行成立，响应方向（本轮所证）要求没有拒绝 | `HSJoint.hs_conn_no` ＋ `HSAnswer.jrun_attrib` |
+
+## HTTP 标准安全性 HS-IV-H（HS191–HS200）
+
+见 [`hs-iv-h-v1.md`](hs-iv-h-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSRefuse.refused_source` | 日志里的状态码只有两个来源：语法允许的拒绝，或输入已结束而里面没有请求（那时只能是 400 或 408） | `HFServerRead.ServerSays` 逐构造子 |
+| `HSRefuse.refused_prefix` | 状态码是在已到达字节的一个前缀上判定的，不是整条消息 | `HFSeq.RefusedAt` |
+| `HSRefuse.refused_span` | 一条拒绝要么读过一整条消息（连接继续），要么一个字节都不消费，而那时它是最后一条、读取已停止 | `HFSeq.Sequence` 逐构造子 |
+| `HSRefuse.refused_record_free` | `Sequence` 不约束记录里的方法字节；约束它的是 `HFServerConn.MayRefuse` 经 `HFDuplex.AnswersFor` | `HFSeq.Sequence` |
+| `HSRefuse.conn_refused_text`、`HSRefuse.conn_refused_method` | 第 `i` 条拒绝是在客户端第 `i` 条请求开始处的字节上做的；记录的方法是那条请求的方法，否则既非 HEAD 亦非 CONNECT | `HFServerConn.log_refused_at`、`HFMulti.texts_nth`、`HFDuplex.refused_method` |
+| `HSRefuse.HeadKnown`、`HSRefuse.conn_framings`、`HSRefuse.conn_framings_no_head` | `Framings` 只在「HEAD 在请求行读出前被拒绝」时可能失效；排除它即由 `JRun` 推出 | 上一条 |
+| `HSRefuse.framings_head_known`、`HSRefuse.head_known_iff` | 反方向无需前提，故可达运行上 `HeadKnown` 与 `Framings` 等价——它是附加条件，不是被消掉的前提 | 布尔相等 |
+| `HSRefuse.reading_count`、`HSRefuse.conn_log_reading` | 还在读取时，记录条数不超过客户端请求条数 | `HFSeq.reading_uncons`、`HFOctets.req_one_cut`、`HFSeq.passed_end` |
+| `HSRefuse.conn_log_bound` | 一般情形 `length (s_log) ≤ length (c_sent) + 1` | 上一条 ＋ `HFSeq.sequence_split` |
+| `HSRefuse.conn_done_log`、`HSRefuse.conn_done_bound`、`HSRefuse.conn_done_reading` | `s_done ≤ length (s_log)`，故同样的界对已决定的响应数成立 | `HFMulti.said_done`、`HFMulti.replies_length` |
+| `HSRefuse.ref_run`、`HSRefuse.done_can_pass_sent`、`HSRefuse.log_can_pass_sent` | **可达运行**上 `s_done = 1 > 0 = length (c_sent)`，故 `¬ Steady`，且 `+1` 的界是紧的；同一状态里 `s_out = []`、`s_left ≠ []`，被突破的是已决定响应组数而非已写出字节 | `W_end`、`SS_incomplete`、`W_answer`、`HFConn.lift_server` |
+| `HSRefuse.resp_integrity_without_steady` | 同一条见证上 `RespAttrib ∧ RespExact ∧ ¬Steady ∧ ¬NoRefusal`：全域逐执行意义下两个前提都不必要，但结论依赖空真的量化范围 | 上一条 ＋ `c_got = []`、`c_owner = 0` |
+| `HSRefuse.conn_log_extra`、`HSRefuse.conn_done_cases` | 超出客户端请求的记录一定是最后一条拒绝、在下标 `length (c_sent)` 上、读取已停止；数量界只有两种情形 | 以上各条 ＋ `HFConn.conn_requests` |
+| `HSRefuse.resp_attrib_head`、`HSRefuse.resp_stages_head`、`HSRefuse.resp_group_span_head` | 响应归属、四个阶段与响应组字节区间，前提里的 `Framings` 换成 `HeadKnown` | `HSAnswer` 对应三条 ＋ `HSRefuse.conn_framings` |
+| `HSRefuse.hs_conn_answer` | 一条运行上两个方向并排：请求方向无条件无走私，`Framings` 由 `HeadKnown` 给出，两个计数界，无拒绝或 `Steady` 时的响应归属 | 以上各条 ＋ `HSJoint.hs_conn_no`、`HSAnswer.jrun_attrib` |
 
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
