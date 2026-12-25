@@ -554,3 +554,144 @@ Proof.
   split; [intros H; exact (NSt (proj1 (exception_strict_iff _ _ _ _ J) H))|].
   split; [intros H; exact (NSt (proj1 (proj1 (request_strict_iff _ _ _ _ J) H)))|exact NSt].
 Qed.
+
+(** ** HS273b: the chain of groups ahead, with the connection's own record last
+
+    [HFMulti.Later] asks for a request at **every** index of the chain, so it
+    cannot reach past the connection's own record.  [LaterX] adds one
+    terminal case for that record: no request at its index, a 408 group at
+    it in the log, and the write side already ended -- which is not an extra
+    assumption but what [HFServerConn.W_answer] forces for it, since
+    [E_idle] marks the connection due and that record is the log's last. *)
+Inductive LaterX (sent : list request) (said : list (list response)) (log : list entry) (wm : wmode) : nat -> nat -> list bytes -> Prop :=
+| LX_nil i n : i = n -> LaterX sent said log wm i n []
+| LX_cons i n q ws w dd kk gs : nth_error sent i = Some q -> nth_error said i = Some ws ->
+    Wrote (req_method q) (offers_upgrade q) ws w dd kk -> (dd = true -> gs = [] /\ wm <> WOpen) ->
+    LaterX sent said log wm (S i) n gs -> LaterX sent said log wm i n (w :: gs)
+| LX_idle i n m ws r w dd kk : nth_error sent i = None -> nth_error said i = Some ws -> nth_error log i = Some (Idled m) ->
+    ws = [r] -> rsp_status r = 408 -> Wrote m false ws w dd kk -> wm <> WOpen -> S i = n ->
+    LaterX sent said log wm i n [w].
+
+Lemma later_laterX sent said log wm i n gs : Later sent said wm i n gs -> LaterX sent said log wm i n gs.
+Proof.
+  induction 1 as [i n E|i n q ws w dd kk gs Q W Wr D _ IH]; [apply LX_nil; exact E|].
+  apply (LX_cons _ _ _ _ _ _ q ws w dd kk); assumption.
+Qed.
+
+Lemma laterX_len sent said log wm i n gs : LaterX sent said log wm i n gs -> i + length gs = n.
+Proof. induction 1; cbn; lia. Qed.
+
+Lemma laterX_mono sent said log wm i n gs said' log' wm' : LaterX sent said log wm i n gs ->
+  Grows said said' -> Grows log log' -> (wm <> WOpen -> wm' <> WOpen) -> LaterX sent said' log' wm' i n gs.
+Proof.
+  intros H G1 G2 M. induction H as [i n E|i n q ws w dd kk gs Q W Wr D _ IH|i n m ws r w dd kk Q W Lg Es St Wr O E].
+  - apply LX_nil; exact E.
+  - apply (LX_cons _ _ _ _ _ _ q ws w dd kk); [exact Q|exact (grows_nth _ _ _ _ G1 W)|exact Wr| |exact IH].
+    intros X. destruct (D X). auto.
+  - apply (LX_idle _ _ _ _ _ _ m ws r w dd kk); try assumption.
+    + exact (grows_nth _ _ _ _ G1 W).
+    + exact (grows_nth _ _ _ _ G2 Lg).
+    + exact (M O).
+Qed.
+
+Lemma laterX_snoc_idle sent said said' log wm' i n gs m ws r w dd kk :
+  Later sent said WOpen i n gs -> Grows said said' -> nth_error sent n = None -> nth_error said' n = Some ws ->
+  nth_error log n = Some (Idled m) -> ws = [r] -> rsp_status r = 408 -> Wrote m false ws w dd kk -> wm' <> WOpen ->
+  LaterX sent said' log wm' i (S n) (gs ++ [w]).
+Proof.
+  intros H. induction H as [i n0 E|i n0 q0 ws0 w0 dd0 kk0 gs Q0 W0 Wr0 D0 _ IH];
+    intros G Q W Lg Es St Wr O; cbn [app].
+  - rewrite E. apply (LX_idle _ _ _ _ _ _ m ws r w dd kk); auto.
+  - apply (LX_cons _ _ _ _ _ _ q0 ws0 w0 dd0 kk0); [exact Q0|exact (grows_nth _ _ _ _ G W0)|exact Wr0| |exact (IH G Q W Lg Es St Wr O)].
+    intros X. destruct (D0 X) as [_ N]. destruct (N eq_refl).
+Qed.
+
+(** [HFMulti.Ahead]'s second branch with the chain read by [LaterX]: the
+    client is mid-pipeline and the connection's own record sits at the end
+    of what the server has decided. *)
+Definition AheadI (k : cconn) (s : sconn) (T : bytes) : Prop :=
+  let j := c_owner k in
+  j < s_done s /\ exists q ws rest w dd kk gs, nth_error (c_sent k) j = Some q /\ nth_error (s_said s) j = Some ws /\
+     ws = firstn (length (got_of j (c_got k))) ws ++ rest /\ rest <> [] /\ Wrote (req_method q) (offers_upgrade q) rest w dd kk /\
+     (dd = true -> gs = [] /\ s_write s <> WOpen) /\ LaterX (c_sent k) (s_said s) (s_log s) (s_write s) (S j) (s_done s) gs /\
+     T = w ++ concat gs.
+Definition AheadX1 (k : cconn) (s : sconn) (T : bytes) : Prop := Ahead k s T \/ Crossing0 k s T \/ AheadI k s T.
+
+Lemma ahead_aheadx1 k s T : Ahead k s T -> AheadX1 k s T.
+Proof. intros H. left. exact H. Qed.
+Lemma crossing0_aheadx1 k s T : Crossing0 k s T -> AheadX1 k s T.
+Proof. intros H. right. left. exact H. Qed.
+Lemma ahead_aheadi k s T : Ahead k s T -> c_owner k < s_done s -> AheadI k s T.
+Proof.
+  intros [(J & _)|(J & q & ws & rest & w & dd & kk & gs & Q & W & E & N & Wr & D & L & ->)] Lt; [lia|].
+  split; [exact J|]. exists q, ws, rest, w, dd, kk, gs. do 6 (split; [assumption|]).
+  split; [exact (later_laterX _ _ (s_log s) _ _ _ _ L)|reflexivity].
+Qed.
+
+(** **HS273b, the step into the crossing state.**  The server answers the
+    connection's own record while the client is anywhere in its pipeline.
+    [HFMulti.ahead_snoc] needs a request at the index being answered, which
+    this record has not got; with [LaterX] the chain reaches past it. *)
+Lemma ahead_snoc_idle k s s' T m r w dd kk :
+  Ahead k s T -> s_write s = WOpen -> s_write s' <> WOpen -> s_done s' = S (s_done s) ->
+  s_said s' = s_said s ++ [[r]] -> length (s_said s) = s_done s -> Grows (s_log s) (s_log s') ->
+  nth_error (s_log s') (s_done s) = Some (Idled m) -> nth_error (c_sent k) (s_done s) = None ->
+  rsp_status r = 408 -> Wrote m false [r] w dd kk ->
+  AheadX1 k s' (T ++ w).
+Proof.
+  intros A O O' Dn Es Ls G Lg Qn St Wr.
+  assert (Nw : nth_error (s_said s') (s_done s) = Some [r])
+    by (rewrite Es, nth_error_app2, Ls, Nat.sub_diag by lia; reflexivity).
+  destruct A as [(J & -> & Z)|(J & q0 & ws0 & rest & w0 & dd0 & kk0 & gs & Q0 & W0 & E & N & Wr0 & D0 & L & ->)].
+  - right. left. unfold Crossing0. cbn [app].
+    split; [rewrite J; exact Qn|]. split; [rewrite J, Dn; reflexivity|].
+    split; [exact Z|]. split; [exact O'|].
+    exists m, [r], r, dd, kk. split; [rewrite J; exact Lg|]. split; [rewrite J; exact Nw|].
+    split; [reflexivity|]. split; [exact St|exact Wr].
+  - right. right. unfold AheadI. cbn zeta.
+    split; [lia|]. exists q0, ws0, rest, w0, dd0, kk0, (gs ++ [w]).
+    split; [exact Q0|]. split; [rewrite Es; exact (grows_nth _ _ _ _ (grows_snoc _ _) W0)|].
+    do 3 (split; [assumption|]).
+    split; [intros X; destruct (D0 X) as [_ Y]; destruct (Y O)|].
+    split.
+    + rewrite Dn. rewrite O in L.
+      eapply laterX_snoc_idle;
+        [exact L|rewrite Es; apply grows_snoc|exact Qn|exact Nw|exact Lg|reflexivity|exact St|exact Wr|exact O'].
+    + rewrite concat_app. cbn [concat]. rewrite app_nil_r, app_assoc. reflexivity.
+Qed.
+
+(** The invariant with that chain, and the server step that reaches it from
+    [HFMulti.MInv]: the premises are exactly the shape of
+    [HFServerConn.W_answer]'s result on the connection's own record. *)
+Definition MInvX1 (k : cconn) (s : sconn) : Prop :=
+  GotInv k s /\ (reads k -> exists consumed T, c_all k = consumed ++ c_in k /\ s_out s ++ s_left s = consumed ++ T /\ AheadX1 k s T).
+
+Lemma minv_minvx1 k s : MInv k s -> MInvX1 k s.
+Proof.
+  intros (G & P). split; [exact G|]. intros Rd. destruct (P Rd) as (cs & T & E1 & E2 & A).
+  exists cs, T. split; [exact E1|]. split; [exact E2|exact (ahead_aheadx1 _ _ _ A)].
+Qed.
+
+Lemma minvx0_minvx1 k s : MInvX0 k s -> MInvX1 k s.
+Proof.
+  intros (G & P). split; [exact G|]. intros Rd. destruct (P Rd) as (cs & T & E1 & E2 & A).
+  exists cs, T. split; [exact E1|]. split; [exact E2|].
+  destruct A as [A|A]; [exact (ahead_aheadx1 _ _ _ A)|exact (crossing0_aheadx1 _ _ _ A)].
+Qed.
+
+Lemma minv_answer_idle k s s' m r w dd kk :
+  MInv k s -> s_write s = WOpen -> s_left s = [] -> length (s_said s) = s_done s ->
+  c_all k = c_all k -> s_log s' = s_log s -> s_said s' = s_said s ++ [[r]] ->
+  s_done s' = S (s_done s) -> s_out s' = s_out s -> s_left s' = w -> s_write s' <> WOpen ->
+  nth_error (s_log s) (s_done s) = Some (Idled m) -> nth_error (c_sent k) (s_done s) = None ->
+  rsp_status r = 408 -> Wrote m false [r] w dd kk -> MInvX1 k s'.
+Proof.
+  intros (G & P) O Lf Ls _ Elg Es Dn Eo El O' Lg Qn St Wr.
+  assert (Gs : Grows (s_said s) (s_said s')) by (rewrite Es; apply grows_snoc).
+  split.
+  { intros i Hi. destruct (G i Hi) as (ws & N & F2 & L). exists ws. split; [exact (grows_nth _ _ _ _ Gs N)|auto]. }
+  intros Rd. destruct (P Rd) as (cs & T & E1 & E2 & A). exists cs, (T ++ w).
+  split; [exact E1|]. split.
+  - rewrite Eo, El, Lf, app_nil_r in *. rewrite E2, app_assoc. reflexivity.
+  - refine (ahead_snoc_idle _ _ _ _ _ _ _ _ _ A O O' Dn Es Ls _ _ Qn St Wr); rewrite Elg; [apply grows_refl|exact Lg].
+Qed.
