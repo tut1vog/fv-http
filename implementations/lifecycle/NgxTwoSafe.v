@@ -35,7 +35,7 @@ From FvHttp Require HFDuplex.
 From FvHttp Require Import HFContext HFOctets HFServerRead HFClientRead HFPersist HFSeq HFServerConn HFClientConn HFConn HFMulti HSJoint.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From IVHF Require NgxHF.
-From IVLife Require Import NgxLife LifeHS NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo ConnHS NgxTwoHS NgxTwoHF.
+From IVLife Require Import ConnSafe NgxLife LifeHS NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo ConnHS NgxTwoHS NgxTwoHF.
 Import ListNotations.
 Local Open Scope nat_scope.
 
@@ -43,12 +43,6 @@ Lemma dec_length a : length (dec a) = length a.
 Proof. exact (length_map _ a). Qed.
 
 (** ** The client (IV281, IV282) *)
-
-(** A run of HF's client that has received nothing and has written at least
-    [x].  HS-O44a: and it has not seen the server's FIN, which it could
-    only see once the server had closed its write side ([HFConn.FinFrom]);
-    a loss of the connection is not excluded. *)
-Definition Client (c : ccfg) (k : cconn) (x : bytes) : Prop := KRun c cfresh k /\ c_all k = [] /\ Begins x (c_out k) /\ c_end k <> EFin.
 
 (** The client that wrote two requests, and waits. *)
 Definition client_two (q1 q2 : request) : cconn :=
@@ -80,31 +74,14 @@ Definition Drained (e : exec) : Prop := forall W p o, c_ph (e_s2 e) = PEnd (EAcc
 Theorem close_no_more c k q1 q2 a x : ser_ok q1 = true -> ser_ok q2 = true -> says_close (req_fields q2) = true ->
   Client c k (ser q1 ++ ser q2 ++ a :: x) -> False.
 Proof.
-  intros O1 O2 Cl (R & _ & (b & B) & _). pose proof (krun_inv _ _ _ (cfresh_inv c) R) as Iv. pose proof (client_texts _ _ R) as T.
-  rewrite B in T. rewrite <- !app_assoc in T. remember (c_sent k) as qs eqn:Eq.
-  assert (Un : forall q l y v, ser_ok q = true -> Texts l (ser q ++ y :: v) -> exists q0 l0, l = q0 :: l0 /\ req_sim q q0 /\ Texts l0 (y :: v)).
-  { intros q l y v O T0. destruct l as [|q0 l0].
-    { exfalso. remember (ser q ++ y :: v) as w eqn:E. remember (@nil request) as l eqn:El. destruct T0; [|discriminate El]. symmetry in E. apply app_eq_nil in E as [_ E]. discriminate E. }
-    destruct (texts_uncons _ _ _ T0) as (ui & rest & cl & E & U & T1). pose proof (proj2 U rest) as X. cbv beta in X. rewrite <- E in X.
-    destruct (req_one_cut _ _ _ _ _ _ _ _ _ (ser_roundtrip q (y :: v) O) X) as [<- Sm]. exists q0, l0. split; [reflexivity|]. split; [exact Sm|exact T1]. }
-  destruct (proj1 (ser_octets q2 O2) : ser q2 <> []). destruct (ser q2) as [|y v] eqn:E2; [reflexivity|exfalso]. cbn [app] in T.
-  destruct (Un q1 qs y (v ++ a :: (x ++ b ++ c_left k)) O1) as (p1 & l1 & -> & _ & T1); [cbn [app] in T; exact T|].
-  change (Texts l1 ((y :: v) ++ a :: x ++ b ++ c_left k)) in T1. rewrite <- E2 in T1.
-  destruct (Un q2 l1 a _ O2 T1) as (p2 & l2 & -> & Sm & T2).
-  assert (Cl2 : says_close (req_fields p2) = true) by (rewrite <- (HFDuplex.says_close_sim _ _ (proj1 (proj2 (proj2 (proj2 Sm))))); exact Cl).
-  destruct (ki_close _ _ Iv 1 p2 ltac:(rewrite <- Eq; reflexivity) Cl2) as [L _]. rewrite <- Eq in L. cbn [length] in L.
-  destruct l2; [|cbn [length] in L; lia]. remember (@nil request) as l eqn:El. remember (a :: x ++ b ++ c_left k) as w eqn:Ew. destruct T2; [discriminate Ew|discriminate El].
+  intros O1 O2 Cl Ck. refine (ConnSafe.close_no_more c k [q1] q2 a x ltac:(repeat constructor; assumption) Cl _).
+  cbn. rewrite app_nil_r, <- app_assoc. exact Ck.
 Qed.
 
 (** ** One run of the connection (IV283, IV284) *)
 (** HS-O44a: nor has the server seen the client's FIN. *)
 Theorem joint c d k h : Client c k (s_all h) -> SRun d sfresh h -> s_end h <> EFin -> JRun c d jfresh (k, h).
-Proof.
-  intros (R & A & B & Fk) S Fh. refine (jrun_trans _ _ _ _ _ (lift_client c d cfresh k sfresh R _ _) (lift_server c d k sfresh h S B _)).
-  - rewrite A. exists []. reflexivity.
-  - intros _ X. destruct (Fk X).
-  - intros _ X. destruct (Fh X).
-Qed.
+Proof. intros Ck S Fh. exact (ConnSafe.joint c d k h Ck S (fun X => match Fh X with end)). Qed.
 
 (** ** What nginx did (IV285)
 
@@ -123,32 +100,11 @@ Definition reader (K : list Z) (a : nat) (s : cst) : list (rmsg nat) :=
   match c_ph s with PEnd (EAcc _ p _) => [RM a (iv a (a + (Z.to_nat p - length K)))] | _ => [] end.
 Definition readers (e : exec) : list (rmsg nat) := reader (e_k0 e) 0 (e_s1 e) ++ reader (e_k e) (second_at e) (e_s2 e).
 
-(** The texts [us] that the client wrote one after another. *)
-Fixpoint writers (i a : nat) (us : list bytes) : list (wmsg nat) :=
-  match us with [] => [] | u :: us => WM i a (iv a (a + length u)) :: writers (S i) (a + length u) us end.
-
 Definition ngx_obs (us : list bytes) (e : exec) : nat -> hop nat := fun _ => Hop (writers 0 0 us) (readers e).
 
 (** ** The writers (IV286) *)
-Definition TextsOf (us : list bytes) (qs : list request) : Prop := Forall2 (fun u q => exists c, ReqOctets strict u q c) us qs.
-
-Lemma texts_of qs v : Texts qs v -> exists us, xs us = v /\ TextsOf us qs.
-Proof.
-  induction 1 as [|q u c qs v U _ (us & E & F)]; [exists []; split; [reflexivity|constructor]|].
-  exists (u :: us). split; [cbn; rewrite <- E; reflexivity|]. constructor; [exists c; exact U|exact F].
-Qed.
-
-Lemma writers_cut us qs : TextsOf us qs -> forall i a,
-  map (fun j => WM (i + j) (a + ncut (xs us) j) (iv (a + ncut (xs us) j) (a + ncut (xs us) (S j)))) (List.seq 0 (length qs)) = writers i a us.
-Proof.
-  induction 1 as [|u q us qs (c & U) F IH]; intros i a; [reflexivity|]. cbn [length]. rewrite <- cons_seq, <- seq_shift. cbn [map writers].
-  change (xs (u :: us)) with (u ++ xs us). rewrite (ncut_cons _ _ _ _ 0 U).
-  change (ncut (u ++ xs us) 0) with 0. change (ncut (xs us) 0) with 0. rewrite !Nat.add_0_r. f_equal.
-  rewrite map_map, <- IH. apply map_ext. intros j. change (xs (u :: us)) with (u ++ xs us).
-  rewrite (ncut_cons _ _ _ _ j U), (ncut_cons _ _ _ _ (S j) U), !Nat.add_assoc. replace (i + S j) with (S i + j) by lia. reflexivity.
-Qed.
 Theorem writers_same k us : TextsOf us (c_sent k) -> xs us = c_out k ++ c_left k -> conn_w (c_out k ++ c_left k) (length (c_sent k)) = writers 0 0 us.
-Proof. intros F E. rewrite <- E, <- (writers_cut us _ F 0 0). reflexivity. Qed.
+Proof. exact (ConnSafe.writers_same k us). Qed.
 
 (** ** The readers (IV287) *)
 Section Main.
