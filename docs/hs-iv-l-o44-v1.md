@@ -14,7 +14,7 @@ HF #681 把 HS-O44 在 HF 一侧闭合：正常 FIN 的双端对应、空闲连�
 
 另外两条：`RequestAttrib` 在服务器既没拒绝也没空闲应答的运行上成立（`request_attrib_no_refusal`）；而在 `RequestAttrib` 失败的那条运行上，**请求方向的 SD 1.0 边界安全照旧成立**（`idle_no_smuggling`）——所以这次交叉本身不是 SD 1.0 的请求走私。
 
-Rocq 改动：新增 `theories/HSAttrib.v`（10 条结果）。HS 二十九个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 717 -->共有 717 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改，HF 与 SD-II 的定义一行未动；没有删除 408、没有重新标记来源、也没有加强 `Steady`。
+Rocq 改动：新增 `theories/HSAttrib.v`（10 条结果）。HS 二十九个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 721 -->共有 721 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改，HF 与 SD-II 的定义一行未动；没有删除 408、没有重新标记来源、也没有加强 `Steady`。
 
 ## 1. 本轮任务与完成情况
 

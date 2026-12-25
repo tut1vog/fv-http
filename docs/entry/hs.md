@@ -97,7 +97,7 @@
 
 <!-- entry results-main 1266 -->
 
-- **HTTP 标准安全性 HS-IV-L C 组（HS-F107 的缺口）。** A 组证明的是**当前队首**那条请求的组能完整读回，B 组的 HS232 把一个组沿整条运行跟住，但给不出**交接状态**——该组读完、客户端正站在下一个组首字节的那个状态。本轮补上它：`HSChain.group_hand` 说若运行越过了这条请求，途中就存在这样一个状态，在那里该组已整组记下（逐条 `Response.rsp_sim`）、客户端站在该组之后的字节上、归属序号恰好前进一格、下一条请求名下还是空的；交接把「读组期间到达的字节」与「读组期间新发出的请求」分别吸收进 `c_in k1 = z ++ y` 与 `c_wait k1 = os ++ os1`，所以 HS-F109 要求不禁掉的那些正常流水线行为都在里面。沿请求列表迭代即得 `HSChain.groups_run`：若输入里排着 `qs` 这串请求各自的响应组（`HSChain.WroteSeq`），那么对每一条客户端已经越过的请求，它名下的记录就是**它自己那个组**，顺序一致，逐条 `rsp_sim`——这正是 HS-F107 指出「尚未证明」的那条，中间状态仍无附加前提。沿途另证两条本身就该有的事实：归属序号沿运行不倒退（`HSChain.owner_mono`），已经落在更早请求名下的记录此后不再被动（`HSChain.got_keeps`）。仍然要求**所有**这些组的字节在起始状态就已在缓冲区里（读组期间新到达的字节允许，但「第 j 个组到客户端读到那里时才到」不在结论内，那需要「从组首响应的真前缀上读不出响应」这条，本轮没做）、客户端站在第一个组的首字节、该序号及其以上都还没有记录、每个组的 `d = false`。字面相等（HS-O48b-2）与记录到服务器日志 `s_said` 的对应仍 OPEN。见 [`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md)。
+- **HTTP 标准安全性 HS-IV-L C 组（HS-F107 的缺口）。** A 组证明的是**当前队首**那条请求的组能完整读回，B 组的 HS232 把一个组沿整条运行跟住，但给不出**交接状态**——该组读完、客户端正站在下一个组首字节的那个状态。本轮补上它：`HSChain.group_hand` 说若运行越过了这条请求，途中就存在这样一个状态，在那里该组已整组记下（逐条 `Response.rsp_sim`）、客户端站在该组之后的字节上、归属序号恰好前进一格、下一条请求名下还是空的；交接把「读组期间到达的字节」与「读组期间新发出的请求」分别吸收进 `c_in k1 = z ++ y` 与 `c_wait k1 = os ++ os1`，所以 HS-F109 要求不禁掉的那些正常流水线行为都在里面。沿请求列表迭代即得 `HSChain.groups_run`：若输入里排着 `qs` 这串请求各自的响应组（`HSChain.WroteSeq`，每组各自选择自己的收尾，所以「前两组 `CKeep`、第三组 `CClose`」这类序列在内），那么**每一条已越过序号的请求**，它名下的记录就是**它自己那个组**，顺序一致，逐条 `rsp_sim`——这正是 HS-F107 指出「尚未证明」的那条，中间状态仍无附加前提；同一条结论也直接写在 `HFMulti.GTexts` 上（`HSChain.wrote_seq_snoc`、`HSChain.gtexts_wrote_seq`、`HSChain.groups_run_gtexts`）。`c_owner k + j < c_owner k'` 是前提，所以这是安全性而不是推进性：本轮**没有**证明客户端一定能越过每一个请求。沿途另证两条本身就该有的事实：归属序号沿运行不倒退（`HSChain.owner_mono`），已经落在更早请求名下的记录此后不再被动（`HSChain.got_keeps`）。仍然要求**所有**这些组的字节在起始状态就已在缓冲区里（读组期间新到达的字节允许，但「第 j 个组到客户端读到那里时才到」不在结论内，那需要「从组首响应的真前缀上读不出响应」这条，本轮没做）、客户端站在第一个组的首字节、**当前**序号名下还没有记录（更高序号不可能有记录是 `HFClientConn.KInv` 的 `ki_owns` 的推论，`HSChain.got_above`，不再写成前提）、每个组的 `d = false`（即该组不以连接关闭定界，末条响应仍可带 `CClose`）。字面相等（HS-O48b-2）与记录到服务器日志 `s_said` 的对应仍 OPEN。见 [`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md)。
 
 <!-- entry results-main 1267 -->
 
@@ -200,7 +200,7 @@
 
 <!-- entry results-proved 1426 -->
 
-- HS-IV-L C 组：归属序号沿运行不倒退、更早请求的记录不再被动；一个组读完时的交接状态存在（客户端站在该组之后、序号前进一格、下一条请求名下为空）；沿请求列表迭代后，每一条已越过的请求名下的记录都是它自己那个组，逐条 `rsp_sim`。HS-O48b-1 在整条流水线上判定为 YES（条件：组的字节起始已到齐、站在第一个组首字节、更高序号无记录、各组 `d = false`）。全部不含公理。
+- HS-IV-L C 组：归属序号沿运行不倒退、更早请求的记录不再被动；一个组读完时的交接状态存在（客户端站在该组之后、序号前进一格、下一条请求名下为空）；沿请求列表迭代后，每一条**已越过序号**的请求名下的记录都是它自己那个组，逐条 `rsp_sim`，每组各自选择收尾，并与 `HFMulti.GTexts` 对应。HS-O48b-1 在整条流水线上判定为 YES（条件：组的字节起始已到齐、站在第一个组首字节、当前序号无记录、各组不以关闭定界）。安全性而非推进性。全部不含公理。
 
 <!-- entry results-proved 1427 -->
 
@@ -303,7 +303,7 @@
 
 <!-- entry roadmap-done 2066 -->
 
-| HTTP 标准安全性 HS-IV-L C 组（HS-F107 的缺口） | `HSChain.owner_mono`、`HSChain.got_keeps`、交接状态 `HSChain.group_hand`、沿流水线迭代 `HSChain.groups_run`；HS-O48b-1 在整条流水线上判定为 YES。后续：响应字节分批到达时的等待、HS-O48b-2、记录到 `s_said` 的对应（加强版 GI） | `theories/HSChain.v`（6 条）、[`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md) |
+| HTTP 标准安全性 HS-IV-L C 组（HS-F107 的缺口，含 HS-F110–F112 整改） | `HSChain.owner_mono`、`HSChain.got_keeps`、`HSChain.got_above`、交接状态 `HSChain.group_hand`、沿流水线迭代 `HSChain.groups_run`（每组各自收尾）与 `HSChain.groups_run_gtexts`；HS-O48b-1 在整条流水线上判定为 YES。后续：响应字节分批到达（`HFDuplex.front_read` 的长度关系 ＋ `HFMulti.no_refuse`）、HS-O48b-2、记录到 `s_said` 的对应（加强版 GI） | `theories/HSChain.v`（10 条）、[`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md) |
 
 <!-- entry roadmap-done 2067 -->
 
@@ -366,7 +366,7 @@
 
 <!-- entry limitations-scope 3444 -->
 
-- **HTTP 标准安全性 HS-IV-L C 组**：`HSChain.groups_run` 要求**所有**这些组的字节在起始状态就已经在缓冲区里（`c_in k = w ++ z` 的 `w` 是整串组的字节）。读组**期间**新到达的字节是允许的，但「第 j 个组的字节等客户端读到那里才到达」这种情形不在结论内——那需要另外证明「从一个组首响应的真前缀上读不出响应，所以客户端只能等」，本轮没做。此外要求客户端站在第一个组的首字节、该序号**及其以上**都还没有记录（比 A、B 两组的前提强一点），每个组都是 `HFDuplex.Wrote` 的 `d = false`。结论仍是逐条 `Forall2 rsp_sim`（HS-O48b-1），字面相等（HS-O48b-2）仍 OPEN；组仍是作为前提给进来的，接到服务器日志 `s_said` 上的「加强版 GI」本轮没有做。
+- **HTTP 标准安全性 HS-IV-L C 组**：`HSChain.groups_run` 要求**所有**这些组的字节在起始状态就已经在缓冲区里（`c_in k = w ++ z` 的 `w` 是整串组的字节）。读组**期间**新到达的字节是允许的，但「第 j 个组的字节等客户端读到那里才到达」这种情形不在结论内——那需要另外证明「从一个组首响应的真前缀上读不出响应」，本轮没做（材料已备：`HFDuplex.front_read` 的长度关系与 `HFMulti.no_refuse`）。此外要求客户端站在第一个组的首字节、**当前**序号名下还没有记录，每个组都是 `HFDuplex.Wrote` 的 `d = false`（该组不以连接关闭定界；末条响应仍可带 `CClose`）。结论按**已越过的序号**给出（`c_owner k + j < c_owner k'`），**不**包含推进性：没有证明客户端一定能越过每一个请求。结论仍是逐条 `Forall2 rsp_sim`（HS-O48b-1），字面相等（HS-O48b-2）仍 OPEN；组仍是作为前提给进来的，接到服务器日志 `s_said` 上的「加强版 GI」本轮没有做。
 
 <!-- entry limitations-scope 3445 -->
 
@@ -962,10 +962,12 @@
 | --- | --- | --- |
 | `HSChain.owner_mono` | 归属序号沿运行不倒退 | 逐构造子检查 ＋ `HFClientConn.KInv` 的 `ki_waits` |
 | `HSChain.got_keeps` | 已经落在更早请求名下的记录此后不再被动 | 同上；添记录的两步只添在当时的 `c_owner` 上 |
+| `HSChain.got_above` | 高于当前归属序号的序号上不可能已有记录 | `HFClientConn.KInv` 的 `ki_owns` |
 | `HSChain.ChainAt` | 不变量：`HSTrack.GroupAt` 加上写进第一支的交接状态 | 定义 |
 | `HSChain.group_hand` | 运行越过该请求时，途中存在交接状态：整组已记下、客户端站在该组之后、序号前进一格、下一条请求名下为空 | `HSTrack.wrote_front` ＋ `HFDuplex.front_read` ＋ `HSPipe.group_no_skip` |
 | `HSChain.WroteSeq` | 一串请求各自的响应组按顺序写成的字节 | 定义 |
-| `HSChain.groups_run` | 每一条已越过的请求名下的记录就是它自己那个组，逐条 `rsp_sim`（HS-O48b-1 沿整条流水线） | `HSChain.group_hand` ＋ `HSTrack.group_run_passed` |
+| `HSChain.wrote_seq_snoc`、`HSChain.gtexts_wrote_seq` | 一组接到序列尾部；`HFMulti.GTexts` 翻译成 `HSChain.WroteSeq`（每组各自选择收尾） | 对序列归纳 |
+| `HSChain.groups_run`、`HSChain.groups_run_gtexts` | 每一条**已越过序号**的请求名下的记录就是它自己那个组，逐条 `rsp_sim`（HS-O48b-1 沿整条流水线） | `HSChain.group_hand` ＋ `HSTrack.group_run_passed` |
 
 <!-- entry theorems-lines 3730 -->
 
