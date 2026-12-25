@@ -24,13 +24,60 @@ HapForward.forward
 
 **D 与 W 是函数模型**，由阅读固定版本的源码得到，与 C 代码的对应没有机器证明（[IV381](#iv381)）。
 
-## 验收问题
+## 每轮三问
 
 1. **消除了哪些尚未证明的假设？** 没有消除旧的前提。IV360 中“缺少语义”的 D 与 W 两个环节，现在有了定义与定理：输出的语法合法、长度正确、边界确定、与客户端请求对应，都由函数模型与 HAProxy 保存的记录推出，不再需要直接假设。
 2. **哪些新定理可以直接引用？** 见[引用清单](#cite)。
 3. **到真实程序还剩哪些可信前提？** 新增 IV-O380 到 IV-O383，以及 IV-VII 的 H8k1、H8f 等旧前提，见 [IV381](#iv381)。
 
 **本轮究竟证明了哪一条具体 HTTP 协议义务？** 在函数模型上，HAProxy 作为发送方写出的请求符合 RFC 9112 §2 到 §5 的消息语法；`Content-Length` 至多出现一次，出现时等于实际写出的正文长度（RFC 9110 §8.6、RFC 9112 §6）；正好有一个 `Host`，值与收到的相同（RFC 9112 §3.2）；不含 `Transfer-Encoding`。代理的其他义务（`Via`、`Max-Forwards`、按 `Connection` 移除字段）没有证明，见 [IV374](#iv374)。
+
+<a id="gate"></a>
+## 关口四问
+
+**1. D 的输入真实性：能否直接使用 IV-VII 保存的实现记录？** 能。`HapForward.forward_held` 的 D 直接作用在 IV-VII 的多路分解器状态 `HapDemux.dst` 上（`rec_of w`），不经过抽象请求。状态中的 `body_len` 等于实际交出的正文长度，这一条由运行证明（`HapForward.record_held`），不是前提。唯一的缺口是标志字：D 读取的六个标志位的含义还是前提 IV-O380。
+
+**2. W 的证明独立性：`ser_ok` 是推导出的结论吗？** 是。证明链为：
+
+```text
+ser_ok q（客户端请求）
+  → HAProxy 保存的记录 = q 的字段经 index_all 的结果        client_record
+  → 记录的性质 Good、Sound                                 client_good（用到 IV-O380）
+  → W 写出的字节逐行给出                                   w_bytes
+  → 严格语法读出 a，ser_ok a                               w_request
+```
+
+W 的定义不提 `ser`、`ser_ok`、严格语法与对应关系，由脚本检查。独立性还有两个反面见证：给 W 一条不良记录，它照样写出错误的输出。`length_lost` 丢掉正文；`line_end_written` 把字段值中的换行原样写出，输出多出一行。如果 W 隐含了正确性，这两个输出不可能出现。它们是直接写出的记录，不是 HAProxy 解析得到的状态，所以不是关于真实软件的发现。
+
+**3. 可信基增量：新增哪些源码阅读假设，有没有隐含 HTTP 正确性？** 新增四条，逐条审查如下。
+
+| 前提 | 陈述的内容 | 是否隐含输出的 HTTP 正确性 |
+| --- | --- | --- |
+| IV-O380 标志字 | 六个标志位等于 `index_all` 对 `q` 的字段的结果 | **不隐含输出的正确性，但它是输入侧的解析正确性。** 它把实现的状态与客户端的字段联系起来，不提长度数值、输出或 `ser_ok`。它是定理的显式前提，可以在标签机上证明后去掉 |
+| IV-O381 D 的函数 | C 函数的结果等于 `HapHtx.D` | 否。只有列表与标志位的运算。域外的输入得到 `DOutside`，不是假设不会发生 |
+| IV-O382 W 的函数 | 每次写入 `obuf` 等于 `HapEmit.wstep` 的一步 | 否。上面的两个反面见证说明不良记录会得到不良输出。包含错误分支 |
+| IV-O383 中间的分析器 | 在 `φ` 下，前端交出的 HTX 与后端收到的 HTX 相同 | **需要单独说明**，见下 |
+
+**IV-O383 单独说明。** 它的陈述只比较两个 HTX 消息，不提 HTTP 语法、长度正确或请求对应，所以没有把 `ser_ok` 写进合同。但它承担的内容比其他三条多：
+
+- 它不是 Coq 中的一条显式假设。`forward` 把 D 的结果直接交给 W，这个连接本身就是 IV-O383。IV-O381、IV-O382 同样在定理之外，三者都是登记的源码对应。
+- “字段、次序与正文同客户端相同”（`FwdCorr`）在 D 与 W 之间完全依赖它。如果某个分析器增删字段，`FwdCorr` 就不成立。
+- `ser_ok a` 对它的依赖较弱：只要改写后的消息仍然满足 `Good` 与 `Sound`，`w_request` 所用的论证仍然适用；但这一点没有对改写后的消息单独陈述。
+- 它来自“相应功能关闭时，这些函数不写 HTX”的源码阅读，涉及函数最多，最可能遗漏分支。建议把它作为人工复核的重点；如果进入 R，应先把它拆成逐个分析器的条目，不要继续作为一条整体前提使用。
+
+**4. 组合可行性：距离直接调用 nginx 的双请求定理还缺什么？** 目标是 `NgxTwoSafe.ngx_two_safe_direct` 与 `NgxTwoSafe.ngx_two_safe`。
+
+| # | 具体前提 | 现状 | 由谁补 |
+| --- | --- | --- | --- |
+| 1 | 输入是 `ser q1 ++ ser q2 ++ later`（`TwoExec`） | **不成立，不能直接调用。** 输出不在 `ser` 的像里 | 把 nginx 一侧从 `ser q` 推广到“严格语法读成 `a`，且停在末尾”的字节。`caller_refines` 本来就对任意字节成立，要改的是其上的双请求层 |
+| 2 | `ser_ok a1`、`ser_ok a2`，以及各自的边界 | 已证（`w_request`，对任意后续字节） | 无 |
+| 3 | 两个输出按次序、首尾相接地写在同一条后端连接上，中间没有其他字节 | 缺少 | R，包括 `h1_send` 从 `obuf` 到连接的部分 |
+| 4 | `ReqPersists false a1`：第一个请求不说 `close`（经过 HF 的 `ngx_two_safe` 需要） | 可由 `fwd_connection` 在 `closes` 为假 时推出，还没有写成定理 | R |
+| 5 | `Client c k (arrived e)`：HAProxy 的写出是一条 HF 客户端运行（经过 HF 的 `ngx_two_safe` 需要） | 缺少。`ngx_two_safe_direct` 不需要它 | 先走直接路线；HF/HS 的对接留给后续阶段 |
+| 6 | `Continuous`：第一个请求的正文在 nginx 进入正文阶段时已经全部在缓冲区中 | 执行域条件。HAProxy 可以分多次写出，所以不能由 W 推出 | 保留为条件 |
+| 7 | nginx 自己的前提：`TwoExec`、`TwoRepr`、`Calls`、默认配置与总长度上限 `Short` | 沿用 IV-VI，与 HAProxy 无关 | 不变 |
+
+补齐这些以后，得到的是第二跳的边界安全。要说明 nginx 读到的第 `i` 个请求来自客户端的第 `i` 个请求，还需要把 `FwdCorr` 与 nginx 的读取结论逐个请求连起来，这不能由两跳各自安全推出。
 
 <a id="iv363"></a>
 ## IV363：版本、配置与执行域
@@ -70,7 +117,7 @@ D 的输入是 `HapHtx.hrec`，由 `HapDemux.dst` 直接取得（`rec_of`），�
 | 方法、目标、版本 | `d_line` | 已有 |
 | `hdr[]`，有序，含已改写的值 | `d_hdrs` | 已有。`HapMany.Holds` 不保留次序，所以 D 不从 `Holds` 出发 |
 | 正文 | `d_data` | 已有 |
-| `body_len` | `d_body` | 已有。它与正文长度是否一致由 `in_dom` 检查，不是前提：不一致时 D 不给出转发 |
+| `body_len` | `d_body` | 已有。它等于正文长度，已证：`record_held`。`in_dom` 另外检查一次，不一致时 D 不给出转发 |
 | 标志字 | `d_flags` | 字段已有，**含义有缺口**（下） |
 
 **缺口（IV-O380，`HapForward.FlagsOf`）。** 已有的 `HeadFlags` 只说明三个标志（1.1、close、keep-alive）；`head_next` 把 `H1_MF_CLEN` 与正文阶段联系起来，但没有与字段联系。D 还读取 `H1_MF_CLEN`、`H1_MF_CHNK`、`H1_MF_XFER_ENC`、`H1_MF_CONN_UPG`、`H1_MF_UPG_HDR`。`FlagsOf q fl` 写明这几位等于参考读法 `index_all` 的对应结果。标签机中 `H1_MF_CLEN` 已有证明的片段（`HeadMain` 的 `fx_cl`），其余几位看起来可以同样证明，但还没有做。
@@ -81,6 +128,8 @@ D 的输入是 `HapHtx.hrec`，由 `HapDemux.dst` 直接取得（`rec_of`），�
 `HapHtx.htx` 是块的列表：起始行（方法、目标、版本、标志）、字段块、EOH、DATA，另有一个 EOM 标记。次序就是列表次序。
 
 记录到客户端请求的联系是定理 `HapForward.client_record`：HAProxy 读完 `ser q` 后，方法、目标、正文与 `q` 相同，字段列表**恰好**是 `q` 的字段经过 `index_all` 的结果，次序包括在内。它比 `Holds` 强，由同一组前提推出。
+
+`HapForward.record_held` 说明 HAProxy 完成一个请求时，`rec_of` 一定给出记录，并且就是 `client_record` 所说的那一份。`HapForward.forward_held` 把主定理直接陈述在这个状态上：D 对它要么拒绝，要么转发并得到上述全部结论。
 
 HTX 中正文是一个 DATA 块。HAProxy 可以把它分成多块，并在后面的块到达之前就开始写；W 的单步可以写出一个块的任意非空前段，这覆盖了分块到达的情形，但不等于对 HTX 缓冲区管理的建模。
 
@@ -120,7 +169,7 @@ IV370 的结论：
 **W 不假定输出正确。** `HapForwardWit.length_lost`：起始行说有长度而没有 `Content-Length` 字段时，`W` 按源码写出 `content-length: 0` 并丢掉正文。真实解析器不应产生这样的记录，但排除它的是前提 `Good`，不是 `W` 的定义。
 
 <a id="iv374"></a>
-**连接相关字段。** `HapForward.fwd_connection` 给出输出中 `Connection` 的全部值：各字段去掉 `close` 与 `keep-alive` 后的剩余部分，加上 HAProxy 自己的 `close`（按 `closes p`）。`fwd_upgrade`：没有 `Upgrade`。
+**连接相关字段。** `HapForward.fwd_connection` 给出输出中 `Connection` 的全部值：各字段去掉 `close` 与 `keep-alive` 后的剩余部分，加上 HAProxy 自己的 `close`（按 `closes`）。`fwd_upgrade`：没有 `Upgrade`。
 
 与此相关的两条是**待核实的符合性问题**，只在函数模型中看到，没有在真实软件中测试，也没有登记为结论：
 
@@ -190,7 +239,7 @@ W φ h = qw_bytes_sp (方法, 目标, fwd_fields φ r, 正文)
 | `post_forward` | 定长正文 |
 | `many_forward` | 大小写混合的名称、重复的 `Accept`、`Connection` 列表、`TE` 列表、定长正文 |
 
-边界情形：`length_lost`（前提 `Good` 是必要的）、`blank_left`、`close_added`（`option httpclose` 时多一行 `connection: close`）、`upgrade_cut`、`refuses`、`stays_outside`、`half_written`（停在头部中间的运行）。见证使用参考标志的函数阶段 `HapHFConn.CF`，不是 C 代码的执行。
+边界情形：`length_lost`、`line_end_written`（前提 `Good` 是必要的）、`blank_left`、`close_added`（`option httpclose` 时多一行 `connection: close`）、`upgrade_cut`、`refuses`、`stays_outside`、`half_written`（停在头部中间的运行）。见证使用参考标志的函数阶段 `HapHFConn.CF`，不是 C 代码的执行。
 
 <a id="iv381"></a>
 ## IV381：可信前提
@@ -215,24 +264,17 @@ IV-O383 范围最大也最依赖配置：它是一条“不发生改写”的陈
 
 | 验收问题 | 回答 | 判断 |
 | --- | --- | --- |
-| D 的输入来自哪里？ | `HapDemux.dst` 的五个字段，不经过抽象请求。新增缺口只有标志字的含义（IV-O380） | 达到 |
+| D 的输入来自哪里？ | `HapDemux.dst` 的五个字段，不经过抽象请求（`forward_held`）。新增缺口只有标志字的含义（IV-O380） | 达到 |
 | W 是否独立于目标性质？ | 定义只引用解析函数的模型、HTX 与输出字节；脚本检查。`length_lost` 说明 `W` 会照样写出内容不同的请求 | 达到 |
 | 输出合法性从哪里来？ | `ser_ok a` 是 `w_request` 与 `forward` 的结论，由记录的性质推出，后者又由 `ser_ok q` 推出 | 达到 |
 | 新增了多少可信前提？ | 四条，各有函数、行为与适用条件。IV-O383 较宽 | 达到，IV-O383 建议人工复核 |
-| 是否具备组合条件？ | 输出的读法与边界已有；与 nginx 接口的差距见下表 | 部分达到，差距已列明 |
+| 是否具备组合条件？ | 输出的读法与边界已有；与 nginx 接口的差距见[第 4 问](#gate) | 部分达到，差距已列明 |
 
-**与 nginx 输入接口的差距。**
-
-| nginx 一侧的要求 | HAProxy 输出的情况 | 需要的工作 |
-| --- | --- | --- |
-| 字节写成 `ser q1 ++ ser q2 ++ …`（`NgxTwoSafe.ngx_two_safe` 等） | 输出不在 `ser` 的像里 | 把写方从 `ser` 推广到“严格语法读成 `a`，且恰好停在末尾”的字节。`w_request` 已给出这个性质；nginx 模型把空格读作 OWS 也已有理论侧结论（`ReqFwdSp`）。这是进入 IV-VIII-C 前必须先做的一步 |
-| 请求满足 `ser_ok` | 已证 | 无 |
-| 恰好两个请求；第一个请求的正文已在缓冲区中 | W 只说一个请求 | R 给出拼接；正文到达是执行域条件 |
-| 两个请求之间保持连接 | 取决于 `closes p`：默认配置下输出不含 `close` | R 需要用 `fwd_connection` 说明第一个请求不说 `close` |
+**与 nginx 输入接口的差距**逐项列在[关口四问](#gate)的第 4 问。
 
 **没有发现需要停下的情况。** D 与 W 没有通过假设输出正确来成立。
 
-**建议。** 可以进入 R（IV-VIII-B），范围仍是单一前端连接、单一后端连接。R 的第一项应当是写方接口的推广，否则后面的 nginx 定理不能引用。IV-O380 可以同时在标签机上证明，收益明确，不阻塞 R。absolute-form、分块编码与连接池仍不进入。
+**建议。** 可以进入 R（IV-VIII-B），范围仍是单一前端连接、单一后端连接。R 的前两项应当是写方接口的推广（否则 nginx 定理不能引用），以及把 IV-O383 拆成逐个分析器的条目。IV-O380 可以同时在标签机上证明，收益明确，不阻塞 R。absolute-form、分块编码与连接池仍不进入。
 
 是否进入 R 由用户决定，本轮在此停下。
 
@@ -240,7 +282,7 @@ IV-O383 范围最大也最依赖配置：它是一条“不发生改写”的陈
 
 | 检查 | 结果 |
 | --- | --- |
-| `scripts/check-iv-life.sh` | 458 条定理没有公理 |
+| `scripts/check-iv-life.sh` | 463 条定理没有公理 |
 | `scripts/check-iv-layers.py --impl haproxy` | 通过；新增两个文件属于适配层 |
 
 没有修改冻结的 1.0 定义、HF、HS 与已有定理的陈述。
@@ -250,7 +292,9 @@ IV-O383 范围最大也最依赖配置：它是一条“不发生改写”的陈
 
 | 定理 | 内容 |
 | --- | --- |
-| `HapForward.forward` | 一个客户端请求经 D 与 W 的完整结论 |
+| `HapForward.forward_held` | 从 HAProxy 保存的状态出发，经 D 与 W 的完整结论 |
+| `HapForward.forward` | 同上，记录单独给出，并写出全部输出字节 |
+| `HapForward.record_held` | 完成的状态给出记录，`body_len` 等于正文长度 |
 | `HapForward.client_record`、`HapForward.client_good` | HAProxy 保存的记录由客户端请求确定，次序包括在内 |
 | `HapForward.decides` | 域内 D 只有转发与拒绝两种结果 |
 | `HapForward.corr_values`、`HapForward.fwd_connection`、`HapForward.fwd_upgrade` | 各字段的值 |

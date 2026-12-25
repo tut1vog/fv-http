@@ -14,13 +14,14 @@
 
     [forward]: put together with [HapOutput]: if [D] hands the request on,
     then [W] writes the octets of one request, [fwd_request], that meets
-    [ser_ok] and corresponds to [q] ([FwdCorr]).
+    [ser_ok] and corresponds to [q] ([FwdCorr]).  [forward_held]: the
+    same from the state of the demultiplexer.
 
     No axiom. *)
 From Stdlib Require Import List Bool NArith ZArith Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser FwdSer ReqFwd ReqFwdSp HSSend HapReqLine HapHeaders HapReq HapFull HapFwd.
 From FvHttp Require HFNegotiate DowngradeUnchecked Facts Mono.
-From HapFV Require Import HapOct HapState HapObs HapInc HapFinal.
+From HapFV Require Import HapOct HapState HapObs HapInc HapIncObs HapDemux HapDemuxSem HapFinal.
 From FvHapBridge Require Import HeadSpec HapHtx HapEmit.
 From IVHF Require Import HapHF.
 From IVLife Require Import HapOutput.
@@ -316,5 +317,60 @@ Proof.
     pose proof (index_all_chnk _ _ _ _ Hi NT) as Ck. rewrite Ck. replace (is_connect (find_meth (req_method q))) with false by (symmetry; destruct (find_meth (req_method q)) eqn:E; try reflexivity; exfalso; exact (Nc (find_connect _ E))).
     cbn. unfold body_whole_b. cbn [rec_from hr_flags hr_len hr_data]. rewrite Fc, Ed. pose proof (index_all_cl _ _ _ _ _ Hi) as Hc. cbn [ix0 ix_clen] in Hc. destruct Hc as [[E1 ->]|(v & cl & w & E1 & _ & ->)]; [unfold cl_ok in Cl; rewrite E1 in Cl; exact Cl|apply N.eqb_refl]. }
   unfold D. rewrite Dm. cbn [negb]. destruct (refused c); [left; auto|right; eexists; reflexivity].
+Qed.
+(** ** From the state of the demultiplexer (IV364)
+
+    [D] reads [HapDemux.dst] itself.  That the body length noted there is
+    the number of octets handed on is not a premise: it holds for every
+    finished run without the chunked coding. *)
+Definition Counted (q : hapreq) : Prop :=
+  match q_state q with
+  | MHdr _ => True
+  | MData => hflag F_CHNK (q_flags q) = false -> (N.of_nat (length (q_data q)) + q_curr q = q_body q)%N
+  | MDone => hflag F_CHNK (q_flags q) = false -> N.of_nat (length (q_data q)) = q_body q
+  | _ => hflag F_CHNK (q_flags q) = true
+  end.
+
+Lemma counted_step T q e q' : StagesOk T -> Counted q -> HStage T q e q' -> Counted q'.
+Proof.
+  intros SO I St. unfold Counted in *. destruct St; cbn [q_state q_flags q_curr q_body q_data q_eat q_fail] in *; try exact I; try exact Logic.I;
+    match goal with H : q_state _ = _ |- _ => rewrite H in I end; try exact I; try exact Logic.I.
+  - pose proof (head_state _ SO _ _ _ _ _ _ _ H1) as N. destruct st; cbn in N; try contradiction; destruct N as [N1 N2]; cbn; try exact N1; intros _; [reflexivity|rewrite N2; reflexivity].
+  - destruct (q_curr q - N.of_nat k =? 0)%N eqn:Z.
+    + apply N.eqb_eq in Z. destruct (hflag F_CHNK (q_flags q)); [reflexivity|]. intros F. specialize (I F). rewrite length_app, length_firstn. lia.
+    + intros F. specialize (I F). rewrite length_app, length_firstn. lia.
+  - intros F. specialize (I F). lia.
+  - destruct (n =? 0)%N; [exact I|congruence].
+  - congruence.
+Qed.
+Lemma counted_run T q h q' : StagesOk T -> HapRun T q h q' -> Counted q -> Counted q'.
+Proof. intros SO R. induction R as [q|q h q1 e q2 _ IH St]; intros I; [exact I|exact (counted_step _ _ _ _ SO (IH I) St)]. Qed.
+
+Theorem record_held b tr o w : DRun K (quiet_stages K Kq C) (no_undo K) cap b tr (o, w) -> d_stat K w = DBlk ->
+  exists r, Completes (b ++ d_recvd K tr) r (skipn (offs o) (d_buf K w)) /\ d_flags K w = r_flags r /\ rec_of K w = Some (rec_from r (d_body K w)) /\
+    (hflag F_CHNK (r_flags r) = false -> d_body K w = N.of_nat (length (r_data r))).
+Proof.
+  intros R G. destruct (demux_quiet K Kok Kq C cap OK _ _ _ _ R G) as (evs & Q & Dn). destruct (quiet_req K Kok C OK Kq QOK _ _ _ Q) as (h0 & n & l0 & hs0 & _ & Hr).
+  pose proof (ic_whole _ _ _ OK _ (qk_k0 K Kok C Kq QOK)) as SO.
+  destruct (hrun_done _ SO _ _ _ Hr Dn) as (c & wb & st & len & l & _ & Hl & _). cbn [d_view q_line] in Hl.
+  pose proof (counted_run _ _ _ _ SO Hr Logic.I) as Ct. unfold Counted in Ct. cbn [d_view q_state q_flags q_body q_data] in Ct. rewrite Dn in Ct.
+  exists (HReqd l (d_hdrs K w) (d_flags K w) (d_data K w) (d_tlrs K w)). split; [exists b, tr, o, w; repeat split; assumption|]. split; [reflexivity|].
+  split; [unfold rec_of; rewrite Dn, Hl; reflexivity|]. intros F. symmetry. exact (Ct F).
+Qed.
+
+(** The whole of it, from the state that HAProxy holds: [D] is applied to
+    [rec_of w], and refuses or hands on. *)
+Theorem forward_held p q y b tr o w : ser_ok q = true -> req_method q <> m_connect ->
+  DRun K (quiet_stages K Kq C) (no_undo K) cap b tr (o, w) -> d_stat K w = DBlk -> b ++ d_recvd K tr = ser q ++ y ->
+  FlagsOf q (d_flags K w) -> plain_target (req_target q) = true -> hflag F_CONN_UPG (d_flags K w) && hflag F_UPG_HDR (d_flags K w) = false ->
+  exists c, rec_of K w = Some c /\
+    (D c = DRefuse /\ refused c = true \/
+     exists h x a, D c = DFwd h /\ W p h = Some x /\ ser_ok a = true /\ FwdCorr q a /\ forall z, Req strict (x ++ z) a z (negb (persistent 1 (req_fields a)))).
+Proof.
+  intros Ok Nc R G E F Pt Nu. destruct (record_held _ _ _ _ R G) as (r & A & Ef & Er & Lb). rewrite E in A. rewrite Ef in F, Nu.
+  assert (Ln : d_body K w = N.of_nat (length (req_body q))).
+  { destruct (client_record _ _ _ _ Ok Nc A) as (_ & _ & _ & _ & Ed & _). rewrite <- Ed. apply Lb. destruct F as (_ & s & out & Hi & _ & Ck & _). rewrite Ck. exact (index_all_chnk _ _ _ _ Hi (proj1 (ser_parts q Ok))). }
+  rewrite Ln in Er. eexists. split; [exact Er|]. destruct (decides _ _ _ _ Ok Nc A F Pt Nu) as [X|(h & HD)]; [left; exact X|right].
+  destruct (forward p _ _ _ _ _ _ Ok Nc A F HD) as (Oa & Co & x & HW & _ & Rd & _). do 3 eexists. split; [exact HD|]. split; [exact HW|]. split; [exact Oa|]. split; [exact Co|exact Rd].
 Qed.
 End CLIENT.

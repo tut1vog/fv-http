@@ -13,6 +13,7 @@
     - [length_lost]: with the flag of a length and no such field, [W] gives
       "content-length: 0" and no body.  So [W] does not say by itself that
       the output is the request; [Good] is needed;
+    - [line_end_written]: nor does [W] look at the octets of a value;
     - [blank_left]: rewriting Connection can leave a blank at the end of
       the value;
     - [close_added]: the server connection is to be closed, and a second
@@ -113,6 +114,13 @@ Definition f_host : field := (b "Host", b "a").
 
 Theorem length_lost : out_of phi0 (rec "POST" "/" [f_host] 17 3 (b "abc")) = Some (lines ["POST / HTTP/1.1"; "host: a"; "content-length: 0"] []) /\ ~ Good (rec "POST" "/" [f_host] 17 3 (b "abc")).
 Proof. split; [vm_compute; reflexivity|]. intros [_ _ G _]. vm_compute in G. destruct G as (w & G & _). discriminate G. Qed.
+
+(** A record whose value has a line end in it: [W] writes it as it is, and
+    the output has a line more.  Nothing in [W] looks at the octets of a
+    value; that HAProxy holds no such value is [Good]. *)
+Theorem line_end_written : out_of phi0 (rec "GET" "/" [f_host; (b "X-A", b "1" ++ [CR; LF] ++ b "x-b: 2")] 16 0 []) =
+  Some (lines ["GET / HTTP/1.1"; "host: a"; "x-a: 1"; "x-b: 2"] []) /\ ~ Good (rec "GET" "/" [f_host; (b "X-A", b "1" ++ [CR; LF] ++ b "x-b: 2")] 16 0 []).
+Proof. split; [vm_compute; reflexivity|]. intros [G _ _ _]. vm_compute in G. discriminate G. Qed.
 
 Theorem blank_left : exists s, index_all false ix0 [f_host; (b "Connection", b "X-A , close")] = Some (s, [f_host; (b "Connection", b "X-A ")]) /\
   out_of phi0 (rec "GET" "/" [f_host; (b "Connection", b "X-A ")] 48 0 []) = Some (lines ["GET / HTTP/1.1"; "host: a"; "connection: X-A "] []).
