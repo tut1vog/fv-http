@@ -554,6 +554,7 @@
 | `theories/SKHist.v` | SD-II-K：历史对照用的联合运行 `u2`（流水线、只检查首个请求、普通漏检），分类器 `PosDep`，Desync 核心候选 `DCore` 与 `sh1_split`、`core_h1`；见 `docs/sd-ii-k-v1.md` |
 | `theories/SLHist.v` | SD-II-L：历史事实谓词 `StartInside`、`TwoInOne`、`OneOverTwo`、`Inversion`，一般性蕴含 `ph01_core`、`ph09_core`、`ph40_core`、`ph42_core`（PH-42 的历史前提为条件性），非空见证与联合运行对照；见 `docs/sd-ii-l-v1.md` |
 | `theories/SMCore.v` | SD-II-M：提交来源 `R1p`、按位置的归属 `R7p`、语义一致 `R3keep` 与 `r3sem_char`、命题 A 的执行 `early_legit`、`gw_misdeclared`、`u2_unauth`，命题 B 的 `r1p_violation`、`r7p_violation`，候选 `DCore02`、`DCore02t`（`R1t`）、执行域 `Dom02` 与 `dom02_any`、`dom02_h1`，历史对应回归；见 `docs/sd-ii-m-v1.md` |
+| `theories/SNTarget.v` | SD-II-N：请求目标的资源身份 `tid`（RFC 9110 §4.2.3、RFC 3986 §6），`R3keep` 违反可靠性与保证两个方向的具体消息反例，`keep_target_scheme`，首轮目标子句 `R3t`；按组成部分授权的修订候选 `R3tc`（`SourceExists`、`NonTargetKept`、`TargetIntegrity`，HF 目标身份 `hident`、身份可确定 `IdentT`、协议合规 `Compliant`、`TargetJudged`）、转发一致性 `fwd_ok`、辅助规约 `R3tdecl`；见 `docs/sd-ii-n-v1.md` |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
 | `theories/SDCore.v` | 任意有限链上的走私 `ChainSmuggling` 与 `ChainBoundary`、与 K3 和组合定理的关系、链级完整性加生命周期 `ChainIntegrityFull` 及两者互不蕴含的反例；见 `docs/smuggling-core-v1.md` |
