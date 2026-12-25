@@ -6,7 +6,7 @@ IV-VI-D1 至 D5 分别证明了请求初始化、缓冲区交接、正文结束�
 
 | 目标 | 定理中的字段 |
 | --- | --- |
-| `Corresponds(q1, r1)`、`Corresponds(q2, r2)` | `tc_req1`、`tc_req2`：nginx 得到的两个请求，内容就是客户端写出的两个 |
+| `Corresponds(q1, r1)`、`Corresponds(q2, r2)` | `tc_req1`、`tc_req2`：nginx 得到的两个请求，在 `NgxHF.Corresponds` 的观察范围内与客户端写出的两个相同，见[下文](#observe) |
 | `BoundaryPreserved(e)` | `tc_end1`、`tc_end2`：每个请求恰好在客户端写出的末尾结束；剩余字节也在 `tc_req1`、`tc_req2` 中 |
 | `ProcOrigin(e)` | `tc_proc`：HS 中的两次提交各自恰好覆盖一次写出 |
 
@@ -16,6 +16,17 @@ IV-VI-D1 至 D5 分别证明了请求初始化、缓冲区交接、正文结束�
 | --- | --- |
 | 调用者语义 | **前者。** 两段运行都是给定的，定理对所有这样的运行成立，不是存在性结论。证明中另外构造了一条不再读取的运行，只用来与给定的运行比较结束位置 |
 | C 代码到调用者语义 | **只有后者，而且是分段的。** 请求行与头部的 VST 合同只说明，对记录下的 C 执行**存在**对应的调用者运行（`SemEntry.entry_to_exit`）。初始化、正文结束与保持连接的 C 证明给出记录，`TwoRepr` 把记录与给定的运行对上，这一步是前提 |
+
+<a id="observe"></a>
+**`Corresponds` 比较什么（IV-F80）。** 方法、目标、版本与正文相同；字段的名称、值与次序相同，但只比较 nginx 保留的字段（名称只含字母、数字与连字符）；nginx 读取并丢弃 trailer。所以它不是完整请求记录的相等，那需要额外条件，例如 `NgxHF.Plain`。
+
+**连续执行的版本（IV-F79）。** `NgxTwoHS.ngx_two_requests_continuous` 另加一个条件 `NgxTwo.Continuous`：第一段运行在正文入口之后没有再读入字节。此时：
+
+- 两段输入在连接上首尾相接（`tj_input`）；
+- 第一段剩余的字节就是第二段的初始输入（`tj_rest`）；
+- HS 从第一个请求结束的状态继续走到第二个请求结束的状态，不再另有条件（`tj_hs`）。
+
+IV-VI-E 引用这个版本。
 
 所以本定理**不是**“nginx 程序的任意一次执行都符合”。没有一次给定的 C 执行同时贯穿两个请求。
 
@@ -40,11 +51,11 @@ IV-VI-D1 至 D5 分别证明了请求初始化、缓冲区交接、正文结束�
 | 配置 | `Q.conf_default`；LP64；事件模块为 kqueue。C 证明的配置见 [D2](iv-vi-d2.md#premises)、[D3](iv-vi-d3.md#premises)、[D4](iv-vi-d4.md#premises) |
 | 客户端 | 依次写出 `ser q1`、`ser q2`，之后任意。两者满足 `ser_ok`，总长度满足 `Short`（约 2^63 以内） |
 | 第一个请求 | 没有正文，或定长正文已全部在连接自己的缓冲区中并由 `ngx_http_discard_request_body` 跳过；不是分块编码 |
-| 第二个请求 | 任何被接受的运行，可以继续从连接读取，正文形式不限 |
+| 第二个请求 | 任何被接受的运行，可以继续从连接读取，运行没有额外的正文路径限制。客户端写出的请求仍须满足 `ser_ok`：HTTP/1.1，没有 Transfer-Encoding 与 trailer，正文只能是定长或没有 |
 | 起点 | 第一个请求前可以有任意已消费的字节 `e_k0` |
 | 结果 | 两个请求都被接受，nginx 决定保持连接 |
 
-**量化方向。** 陈述的形式是：
+**量化方向。** 一般定理陈述的形式是：
 
 ```text
 对所有 q1 q2 later e x：
@@ -55,7 +66,7 @@ IV-VI-D1 至 D5 分别证明了请求初始化、缓冲区交接、正文结束�
 
 `e` 与 C 记录 `x` 都在前提一侧。定理是条件性的，也只谈部分正确性：没有说 nginx 一定接受，也没有说执行一定结束。
 
-`tc_proc` 中有一项另有条件（`tc_cont`）：只有第一个请求在正文入口之后没有再读入字节时，才得到 HS 从第一个请求结束的状态**继续走到**第二个请求结束的状态。没有这个条件时，两个状态各自可达，来源结论 `ProcOrigin` 仍然成立。
+`tc_proc` 中有一项另有条件（`tc_cont`）：只有第一个请求在正文入口之后没有再读入字节时，才得到 HS 从第一个请求结束的状态**继续走到**第二个请求结束的状态。没有这个条件时，两个状态各自可达，来源结论 `ProcOrigin` 仍然成立。`ngx_two_requests_continuous` 把这个条件移到前提中。
 
 <a id="iv262"></a>
 ## IV262：共享记录与调用合同
@@ -103,10 +114,11 @@ IV-VI-D1 至 D5 分别证明了请求初始化、缓冲区交接、正文结束�
 
 | 层 | 定理 | 证据的性质 |
 | --- | --- | --- |
-| 字节 | `TwoWit.same_bytes` | C 见证的内存与客户端的 `ser` 输出逐字节相同，由计算得到 |
+| 字节：原始输入 | `TwoWit.same_bytes` | C 见证中到达的字节与客户端的 `ser` 输出相同，由计算得到 |
+| 字节：解析后的内存 | `TwoWit.same_tail` | 头部区域**不同**，nginx 已把部分字节改写为 NUL；从空行（偏移 69）开始，包括正文与下一个请求的开头，与到达的字节相同 |
 | C | `BodyWit.kept_run`、`BodyWit.buf_run` | CompCert Clight 语义中的一次执行，覆盖正文丢弃与保持连接两个函数，使用模型分配器。**不是 nginx 的真实运行** |
 | 调用者语义 | `TwoWit.two_exec` | 两个请求从入口到被接受的完整运行，被调函数是函数模型 |
-| 主定理 | `TwoWit.two_accepted` | 全部前提同时成立，因此结论成立，包括 `tc_cont` 的条件 |
+| 主定理 | `TwoWit.two_accepted` | 全部前提同时成立，包括 `Continuous`，因此连续执行版本的结论成立 |
 
 这个见证说明主定理不是空真。它**不**说明存在一次贯穿两个请求的 C 执行：请求行与头部的 VST 合同没有在这段内存上具体执行。
 
@@ -119,18 +131,19 @@ IV-VI-D1 至 D5 分别证明了请求初始化、缓冲区交接、正文结束�
 
 | 编号 | 前提 | 内容 |
 | --- | --- | --- |
-| C1 | `ReqMem.Alloc` | 内存池的创建与分配：返回的区域可用、清零、与调用者的区域不相交 |
+| C1 | `ReqMem.Alloc` | 内存池的创建与分配。`ngx_palloc`：返回 `NULL`，或返回一块新区域，与调用者的区域不相交，**内容不作保证**。`ngx_pcalloc`：另外保证八字节对齐，且每个字节为 0 |
 | C2 | `KeepRun.Callees` | `ngx_http_free_request`、`ngx_handle_read_event`、`ngx_event_del_timer` 只写指定位置 |
 | C3 | `BodyRun.BodyFns` | 正文丢弃使用的函数就是单元中的那些，定时器删除只写指定位置 |
 | C4 | `InitRun.Unit` | 链接后的符号指向上述函数 |
 | C5 | `Calls` | 主机名检查、头部处理函数、头部整理、目标分段、保持连接的决定。各自的证明状态见 [`impl-closure.md`](impl-closure.md) |
-| C6 | 入口条件 | `BodyEntry`、`KeepEntry` 要求的指针、边界与区域互不相交 |
+| C6 | `BodyEntry` | 正文丢弃函数的入口：主请求；非分块；没有 `Expect`；正文未曾读取或丢弃；正文完整位于 `header_in` 中，即头部长度加正文长度不超过已收到的字节；各结构体互不相交，指针在界内 |
+| C7 | `KeepEntry` | 保持连接函数的入口：连接、事件、缓冲区与请求的字段取值，区域互不相交，指针在界内 |
 
 **二、跨层对应：不同证明之间“说的是同一件事”**
 
 | 编号 | 前提 | 内容 |
 | --- | --- | --- |
-| R1 | `TwoRepr` | 给定执行的状态与 C 记录相符，逐字段见 [IV262](#iv262) |
+| R1 | `TwoRepr` | 给定执行的状态与 C 记录相符，逐字段见 [IV262](#iv262)。这是**按记录的对应**，没有证明这些状态与记录来自同一条完整的 C 执行 |
 | R2 | `ExitAt` 中的 `content_length_n` | 正文函数入口处的值等于头部整理的答案 |
 | R3 | `ExitRep` 跨过头部整理 | `ngx_http_process_request_header` 不改写缓冲区 |
 | R4 | `SemEntry.SameReq` | 请求行与头部两个单元的结构体副本相符 |
@@ -145,15 +158,15 @@ R1、R2 与主定理的陈述直接相关。R3 至 R5 只在从 C 合同出发�
 | --- | --- |
 | P1 | 头部处理之后，用 `ngx_http_discard_request_body` 处理正文 |
 | P2 | `BodyEnd.Held`：从正文处理返回到 `ngx_http_set_keepalive` 之间，相关内存不变 |
-| P3 | 响应完成后调用 `ngx_http_set_keepalive`，并且没有经过 `ngx_http_close_connection` |
+| P3 | 响应完成后调用 `ngx_http_set_keepalive`，并且这次执行不满足 `Handoff.Closes`。`Closes` 的准确内容是：在这一次执行的状态序列中，调用了 `ngx_http_close_connection(c)` 并且它返回，整个执行结束时的内存就是它返回时的内存 |
 | P4 | 事件循环随后调用 `ngx_http_process_request_line` |
 
 **四、环境与平台**
 
 | 编号 | 前提 |
 | --- | --- |
-| E1 | 连接交付的是客户端写出的字节，依次、不丢失、不重复：`te_in1`、`te_in2`。`te_in2` 的起算点是正文入口，所以在处理第一个正文时又读入字节的执行一般不满足它 |
-| E2 | 调用会返回；不谈终止、并发与一般的内存安全 |
+| E1 | 每一段运行得到的字节都来自客户端写出的字节流，次序不变：`te_in1`、`te_in2`。`te_in2` 从第一个请求的正文入口起算，所以**一般定理不排除两段运行引用流中重叠的部分**。只有加上 `Continuous`，两段才首尾相接，既不重复也不遗漏（`tj_input`） |
+| E2 | 只讨论已经返回的调用，不要求也不断言每次调用都返回；不谈并发与一般的内存安全 |
 | E3 | 源码由 CompCert 的 Clight 语义解释，切出的函数与完整程序中的相同；实际编译器不在范围内 |
 | E4 | [IV261](#iv261) 中的版本与配置 |
 
@@ -170,7 +183,7 @@ IV-O204-1 **没有闭合**。本清单就是它剩余的全部内容，不再另
 | --- | --- | --- |
 | `W_arrive`：字节到达 | `te_in1`、`te_in2` | 把读入的字节切分为到达步骤，应可直接完成 |
 | `W_take` 得到 `Took q1`、`Took q2`，剩余输入正确 | `tc_req1`、`tc_req2`、`tc_end1`、`tc_end2` | HF 对同一段字节的读取，以及它与 `Corresponds` 的组合。IV-VI-A 已有单请求版本 |
-| 第一个请求之后可以继续读取：`MayGoOn` 要求 `ReqPersists false q1` | 只有 nginx 决定保持连接 | **另加条件 `ReqPersists false q1`**。nginx 的决定不能推出它：先一行 `close`、后一行 `keep-alive` 时 nginx 仍保持连接（`NgxConn.ngx_conn_dev_two_lines`） |
+| 第一个请求之后可以继续读取：`MayGoOn` 要求 `ReqPersists false q1` | 只有 nginx 决定保持连接 | **另加条件 `ReqPersists false q1`**，只加在迁移定理中，不收窄本轮的定理。nginx 的决定不能推出它：先一行 `close`、后一行 `keep-alive` 时 nginx 仍保持连接（`NgxConn.ngx_conn_dev_two_lines`） |
 | 一步读取一个请求 | nginx 经过许多步骤 | 只在请求被接受时对应一步 `W_take`，中间步骤不对应 HF 步骤 |
 | 任意数量的请求 | 两个 | 以 `NgxExit.request_next` 为归纳步骤，需要给定执行版本 |
 | `W_answer`、`W_write`、`server_replies`：响应与次序 | 没有 | 响应发送的实现语义。HF 允许先读取后回答，所以只谈读取的运行不需要它 |
@@ -191,7 +204,9 @@ IV-O204-1 **没有闭合**。本清单就是它剩余的全部内容，不再另
 | D5 | 解析器出口与下一请求的解析入口 | [`iv-vi-d5.md`](iv-vi-d5.md) |
 | D6 | 对给定执行的双请求主定理、见证与前提清单 | 本报告 |
 
-**检查。** `scripts/check-iv-life.sh` 检查 190 条定理没有公理，`NgxTwo.v` 不加载 HTTP 理论。见证的字节有改动（冒号后不再有空格，与 `ser` 的输出一致），`ngx_http_create_request-proof` 因此在本地重新完整构建并审计，38 条陈述都没有未声明的公理。拉取请求不运行 VST 工具链的构建（[`ci.md`](ci.md)），合入 main 之后才运行。实现语义 1.0 的基线没有变化。
+**评审整改（IV-F79 至 IV-F82）。** F79：增加连续执行版本，并修正 E1；F80：写明 `Corresponds` 的观察范围与 `ser_ok` 的限制；F81：区分原始输入与解析后的内存，增加 `TwoWit.same_tail`；F82：补充 C1、C6、C7、R1、P3、E2 的准确内容。清单自此冻结。
+
+**检查。** `scripts/check-iv-life.sh` 检查 192 条定理没有公理，`NgxTwo.v` 不加载 HTTP 理论。见证的字节有改动（冒号后不再有空格，与 `ser` 的输出一致），`ngx_http_create_request-proof` 因此在本地重新完整构建并审计，38 条陈述都没有未声明的公理。拉取请求不运行 VST 工具链的构建（[`ci.md`](ci.md)），合入 main 之后才运行。实现语义 1.0 的基线没有变化。
 
 <a id="cite"></a>
 ## 引用清单
@@ -199,6 +214,7 @@ IV-O204-1 **没有闭合**。本清单就是它剩余的全部内容，不再另
 | 需要 | 引用 | 前提 |
 | --- | --- | --- |
 | 两个请求的内容、边界与来源，对给定的执行 | `NgxTwoHS.ngx_two_requests` | `TwoExec`、`TwoRepr`、`Calls`、`IRm`、`BRm`、`BRi`、`ser_ok`、`Short` |
+| 两段输入首尾相接的执行，HS 连续（IV-VI-E 使用） | `NgxTwoHS.ngx_two_requests_continuous` | 同上，另加 `Continuous` |
 | 从正文入口到接受，保持连接的回答不变 | `NgxTwo.kept_answer` | 给定的运行 |
 | 同一入口处不再读取的完成运行，其后是下一请求的入口 | `NgxTwo.request_here` | `kept_ok`、`kept_in`、`ExitAt`、`InitRep` |
 | 前提可以同时成立，两个请求都被接受 | `TwoWit.two_exec`、`TwoWit.two_accepted` | 函数模型 |

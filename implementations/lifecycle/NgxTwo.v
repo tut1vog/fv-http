@@ -8,6 +8,7 @@
       [e_s1] at its end; the second begins behind [e_k], on [e_r];
     - [TwoExec w e] (IV261): [e] is a pair of given runs of the caller on
       the connection's octets [w], both accepted.  Nothing in it is about C;
+    - [Continuous] (IV-F79): the first run reads nothing while it ends its body;
     - [TwoRepr] (IV262): what the records of the C calls have to do with the
       states of [e].  These are premises, one field each;
     - [kept_answer], [kept_keep]: from the entry of the body to the end, the
@@ -49,8 +50,10 @@ Section Two.
   (** The last field: what the second run reads from the connection are the
       octets behind those received up to [e_s0].  It says nothing of [e_r],
       nor of where the first request ends: that the second begins there is
-      proved from [TwoRepr].  An execution that reads on while it ends the
-      first body does not meet it in general. *)
+      proved from [TwoRepr].  If the first run reads on while it ends its
+      body, these octets and those of the second run are at the same place
+      of [w]: the premise is then true of no real connection, but it is not
+      excluded here.  [Continuous] excludes it. *)
   Record TwoExec (w : list Z) (e : exec) : Prop := mkTwoExec {
     te_head : Star (start_in (e_k0 e) (e_w1 e) (e_q1 e)) (e_s0 e);
     te_entry : exists h k, c_ph (e_s0 e) = PClose h k;
@@ -61,6 +64,11 @@ Section Two.
     te_acc2 : accepted (e_s2 e);
     te_in1 : exists z, e_k0 e ++ w = got (c_ph (e_s1 e)) ++ z;
     te_in2 : forall d, got (c_ph (e_s2 e)) = e_k e ++ e_r e ++ d -> exists z, e_k0 e ++ w = got (c_ph (e_s0 e)) ++ d ++ z }.
+
+  (** The first run reads nothing behind the entry of its body.  The two runs
+      are then the two halves of one reading of the connection
+      ([NgxTwoHS.ngx_two_requests_continuous]). *)
+  Definition Continuous (e : exec) : Prop := got (c_ph (e_s1 e)) = got (c_ph (e_s0 e)).
 
   (** [IR], [BR]: the relations of [ngx_http_create_request] and of the two
       calls that end the body and hand on.  [x]: the record of the latter. *)

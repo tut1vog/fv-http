@@ -7,8 +7,8 @@
 
     - [two_exec]: an execution of [NgxTwo.TwoExec], and [w_kept] is its C
       record ([NgxTwo.TwoRepr]);
-    - [two_accepted]: so all premises of [NgxTwoHS.ngx_two_requests] hold
-      together, and its conclusion.
+    - [two_accepted]: so all premises of
+      [NgxTwoHS.ngx_two_requests_continuous] hold together, and its conclusion.
 
     Which layer shows what: that C functions make the record [w_kept] is
     [BodyWit.kept_run], a run in CompCert's semantics with a model allocator;
@@ -34,9 +34,17 @@ Definition q_next : request := mkRequest (b "GET") (b "/") (1%nat, 1%nat) [(b "H
 Definition writes : list bytes := [ser q_abc; ser q_next].
 Definition stream : list Z := Eval vm_compute in enc (xs writes).
 
-(** The bytes are those of the C witness. *)
+(** What the client wrote are the octets that arrived in the C witness.  Its
+    memory [w_mem] is not the same: nginx has overwritten octets of the
+    header lines with NUL ([same_tail]). *)
 Lemma same_bytes : enc (ser q_abc) = JW.w_head ++ JW.w_body /\ firstn 5 (enc (ser q_next)) = JW.w_rest /\ JW.w_used ++ firstn 53 stream = JW.w_used ++ w_here.
 Proof. repeat split; vm_compute; reflexivity. Qed.
+
+(** From the empty line on (69), and so in the body and behind it, the memory
+    holds what arrived. *)
+Lemma same_tail : List.length JW.w_mem = List.length (JW.w_used ++ w_here)%list /\ skipn 69 JW.w_mem = skipn 69 (JW.w_used ++ w_here)%list /\
+  skipn 71 JW.w_mem = (JW.w_body ++ JW.w_rest)%list /\ JW.w_mem <> (JW.w_used ++ w_here)%list.
+Proof. repeat split; try (vm_compute; reflexivity). vm_compute. discriminate. Qed.
 
 Local Abbreviation Star := (CStar Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep).
 Local Abbreviation fresh0 := ConnWit.NgxC.fresh0.
@@ -80,7 +88,7 @@ Proof.
 Qed.
 
 Theorem two_exec : exists e, e_k0 e = JW.w_used /\ e_k e = k2 /\ TwoExec Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep stream e /\
-  TwoRepr (fun i => i = SI.new_request) w_calls JW.w_kept e /\ got (c_ph (e_s1 e)) = got (c_ph (e_s0 e)).
+  TwoRepr (fun i => i = SI.new_request) w_calls JW.w_kept e /\ Continuous e.
 Proof.
   destruct to_end as (s0 & s1 & St & Ex & Bo & E1 & Kp & G). destruct second as (q & ls & tr & Nx).
   match type of Nx with CStar _ _ _ _ _ _ _ ?s => set (s2 := s) in * end.
@@ -106,13 +114,11 @@ Proof.
 Qed.
 
 Theorem two_accepted : ser_ok q_abc = true /\ ser_ok q_next = true /\ exists e, e_k0 e = JW.w_used /\
-  TwoExec Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep stream e /\ TwoConform false q_abc q_next [] e /\
-  exists t1 t2, srel (e_k0 e) (e_s1 e) t1 /\ srel (e_k e) (e_s2 e) t2 /\
-    ND.OStar false writes RelRfc (LifeHS.ngx_hs t1) (LifeHS.ngx_hs_at 48 [48%nat] [0%nat] t2).
+  TwoExec Q.conf_default gHost (gCall 1001) (gDisp gT) gPrh gKeep stream e /\ TwoRepr (fun i => i = SI.new_request) w_calls JW.w_kept e /\
+  Continuous e /\ TwoJoined false q_abc q_next [] e.
 Proof.
   assert (O1 : ser_ok q_abc = true) by (vm_compute; reflexivity). assert (O2 : ser_ok q_next = true) by (vm_compute; reflexivity).
-  split; [exact O1|]. split; [exact O2|]. destruct two_exec as (e & K0 & _ & T & R & G). exists e. split; [exact K0|]. split; [exact T|].
-  pose proof (ngx_two_requests _ (fun i X => X) w_calls (fun x B => proj1 (w_ok x B)) (fun x B => proj2 (w_ok x B)) _ _ _ _ _ _ NgxHFWitness.calls false q_abc q_next []
-    O1 O2 ltac:(unfold NgxHF.Short; vm_compute; discriminate) e JW.w_kept T R) as Cf.
-  split; [exact Cf|]. destruct (tc_proc _ _ _ _ _ Cf) as (t1 & t2 & R1 & R2 & _ & _ & _ & _ & Go). exists t1, t2. split; [exact R1|]. split; [exact R2|exact (Go G)].
+  split; [exact O1|]. split; [exact O2|]. destruct two_exec as (e & K0 & _ & T & R & G). exists e. split; [exact K0|]. split; [exact T|]. split; [exact R|]. split; [exact G|].
+  exact (ngx_two_requests_continuous _ (fun i X => X) w_calls (fun x B => proj1 (w_ok x B)) (fun x B => proj2 (w_ok x B)) _ _ _ _ _ _ NgxHFWitness.calls false q_abc q_next []
+    O1 O2 ltac:(unfold NgxHF.Short; vm_compute; discriminate) e JW.w_kept T R G).
 Qed.

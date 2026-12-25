@@ -5,13 +5,19 @@
     records of the C calls describe its states ([NgxTwo.TwoRepr]) and the
     calls meet their contracts, then [TwoConform]:
 
-    - each request is the one that the client wrote, in content and in its
-      end ([NgxHF.Corresponds], [tc_end1], [tc_end2]);
+    - each request corresponds to the one that the client wrote and ends
+      where that ends ([NgxHF.Corresponds], [tc_end1], [tc_end2]).
+      [Corresponds] compares method, target, version, body and the fields
+      that nginx keeps, not the whole record: that takes [NgxHF.Plain];
     - in HS the two commits cover the two writes, one each
       ([SFDiscard.ProcOrigin]);
     - [tc_cont]: when the first request was ended without another read,
       which is what the C function that skips the body does, HS goes on from
       the state at the first request's end to the one at the second's.
+
+    [ngx_two_requests_continuous] (IV-F79): with [NgxTwo.Continuous] the two
+    runs read one stretch of the connection, what the first leaves is what
+    the second begins with, and HS goes on without a condition.
 
     The runs are given, not built.  A run without another read is built in
     the proof ([NgxTwo.request_here]) and only compared with the given one.
@@ -98,4 +104,49 @@ Proof.
   - cbv zeta. exists t1, t2. split; [exact R1|]. split; [exact R2|]. split; [exact Rc1|]. split; [exact (proj1 (ND.ostar_ext _ _ _ _ _ H1 H2))|].
     split; [exact H3|]. split; [exact H4|]. intros G. rewrite E1, G0, EW1 in G. cbn [got] in G. apply app_inv_head in G.
     assert (Eq : ngx_hs t1 = ngx_hs t) by (unfold ngx_hs, ngx_hs_at; rewrite Et1, Et; cbn [got]; rewrite L1, L0, G; reflexivity). rewrite Eq. exact H2.
+Qed.
+
+(** ** One reading of the connection (IV-F79)
+
+    [tj_input]: without the octets before each request, the first run got
+    [W1] and the second read [d]; on the connection they are next to each
+    other.  [tj_rest]: the second begins with what the first left. *)
+Record TwoJoined (strictd : bool) (q1 q2 : request) (later : list bytes) (e : exec) : Prop := mkTwoJoined {
+  tj_conform : TwoConform strictd q1 q2 later e;
+  tj_rest : forall W p o, c_ph (e_s1 e) = PEnd (EAcc W p o) -> e_r e = skipn (Z.to_nat p) W;
+  tj_input : exists W1 d z, got (c_ph (e_s1 e)) = e_k0 e ++ W1 /\ got (c_ph (e_s2 e)) = e_k e ++ e_r e ++ d /\
+    enc (xs (ser q1 :: ser q2 :: later)) = W1 ++ d ++ z;
+  tj_hs : let ws := ser q1 :: ser q2 :: later in exists t1 t2, srel (e_k0 e) (e_s1 e) t1 /\ srel (e_k e) (e_s2 e) t2 /\
+    let h := ngx_hs_at (length (ser q1)) [length (ser q1)] [0%nat] t2 in
+    OReach strictd ws RelRfc (ngx_hs t1) /\ ND.OStar strictd ws RelRfc (ngx_hs t1) h /\
+    ND.ospans h = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))]%nat /\ ND.ProcOrigin ws h }.
+
+Theorem ngx_two_requests_continuous
+    (IR : SI.req_init -> Prop) (IRm : forall i, IR i -> i = SI.new_request)
+    (BR : SE.kept -> Prop) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x)
+    on V Call Disp PCall KR (CS : Calls on V Call Disp PCall ST.TargetP KR)
+    strictd q1 q2 later (O1 : ser_ok q1 = true) (O2 : ser_ok q2 = true) (Sh : NgxHF.Short (xs (ser q1 :: ser q2 :: later))) e x :
+  TwoExec Q.conf_default V Call Disp PCall KR (enc (xs (ser q1 :: ser q2 :: later))) e -> TwoRepr IR BR x e -> Continuous e ->
+  TwoJoined strictd q1 q2 later e.
+Proof.
+  intros T R G. pose proof (ngx_two_requests IR IRm BR BRm BRi _ _ _ _ _ _ CS strictd q1 q2 later O1 O2 Sh e x T R) as Cf.
+  set (w := enc (xs (ser q1 :: ser q2 :: later))) in *. unfold Continuous in G.
+  destruct T as [Hd (h & k & Eh) Bo A1 Kp Nx _ _ I2]. destruct R as [(i & Ii & Ri) B Ex Ek Er Rn].
+  pose proof (kept_answer _ _ _ _ _ _ _ _ _ _ Eh Bo A1) as Kr. destruct A1 as (W1 & p1 & o1 & E1).
+  assert (F1 : Q.Fresh (e_q1 e)) by (apply init_fresh; rewrite <- (IRm _ Ii); exact Ri).
+  destruct (star_reads _ _ _ _ _ _ _ _ Nx) as (d & G2).
+  change (got (c_ph (e_s2 e)) = (e_k e ++ e_r e) ++ d) in G2. rewrite <- app_assoc in G2.
+  destruct (I2 _ G2) as (z & I2'). clear I2.
+  destruct (request_here _ _ _ _ _ _ BR BRm BRi (e_k0 e) (e_w1 e) (e_q1 e) (e_s0 e) x _ (e_q2 e) F1 Hd B Ex Kr Kp Rn)
+    as (t & W' & p' & o' & Tt & Et & G0 & Sk & Bp & _).
+  assert (Iw : w = W' ++ d ++ z) by (rewrite G0, <- app_assoc in I2'; exact (app_inv_head _ _ _ I2')).
+  assert (Run0 : CallerRun Q.conf_default V Call Disp PCall KR w t).
+  { exists (e_w1 e), (e_q1 e). split; [exact F1|]. split; [exact Tt|]. exists (d ++ z). rewrite Et. exact Iw. }
+  destruct (ngx_first _ _ _ _ _ _ _ _ _ _ _ _ CS O1 Sh Run0 Et) as (L0 & _).
+  constructor.
+  - exact Cf.
+  - intros W p o E. rewrite (tc_end1 _ _ _ _ _ Cf _ _ _ E). rewrite E, G0 in G. cbn [got] in G. rewrite G, skip_front, Er, <- Sk, L0. reflexivity.
+  - exists W', d, z. split; [rewrite G; exact G0|]. split; [exact G2|exact Iw].
+  - cbv zeta. destruct (tc_proc _ _ _ _ _ Cf) as (t1 & t2 & R1 & R2 & H1 & _ & H3 & H4 & Go). exists t1, t2.
+    split; [exact R1|]. split; [exact R2|]. split; [exact H1|]. split; [exact (Go G)|]. split; [exact H3|exact H4].
 Qed.

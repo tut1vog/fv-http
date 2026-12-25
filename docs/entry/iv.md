@@ -71,7 +71,7 @@
 - IV251–IV260（IV-VI-D5）：nginx 的解析器出口与下一请求的解析入口接上了前三轮的 C 证明，限于普通缓冲区与已完整到达的定长正文。请求行循环的合同在任意缓冲区起点都给出调用者语义的运行与内存对应（`SemEntry.line_exit_at`），一直到头部的空行（`SemEntry.entry_to_exit`）；`ngx_http_set_keepalive` 返回后整个缓冲区不变（`NextBuf.keep_buffer`），因此下一请求的循环不变式在前一个请求结束处成立（`Verif_process_line_new.line_inv_next`）。两个请求的定理不再以 `NgxBody.InPlace` 为前提（`ConnHS.ngx_two_exit`）：正文之后的字节由推导得到，并且存在一条不再读取就完成正文的运行；没有证明所有运行都不再读取。空行到正文入口之间的 `ngx_http_process_request_header` 由 `NgxExit.prh_exit` 接上。有一个起点为 26、正文为 `abc` 的组合见证（`ExitWit.joined`）。两个 C 单元与调用者语义看到同一块内存、`content_length_n` 等于解析出的长度、`BodyEnd.Held` 与控制路径仍是前提，IV-O204-1 **没有闭合**
 
 <!-- entry results-proved 1443 -->
-- IV261–IV270（IV-VI-D6）：nginx 同一连接上两个请求的主定理（`NgxTwoHS.ngx_two_requests`）。对调用者语义中每一个给定的执行，如果它与 C 记录相符、被调函数满足合同，两个请求的内容与结束位置就是客户端写出的，HS 中的两次提交各自恰好覆盖一次写出。第一个请求可以从任意偏移开始，正文须已全部在缓冲区中；第二个请求可以继续读取。有两个完整请求都被接受的见证（`TwoWit.two_accepted`）。这**不是**关于任意 C 执行的定理：C 代码到调用者语义仍是分段的存在性结论，对应条件是前提。剩余的可信前提冻结为四份清单，IV-O204-1 **没有闭合**
+- IV261–IV270（IV-VI-D6）：nginx 同一连接上两个请求的主定理（`NgxTwoHS.ngx_two_requests`）。对调用者语义中每一个给定的执行，如果它与 C 记录相符、被调函数满足合同，两个请求在 `Corresponds` 的观察范围内与客户端写出的相同，结束位置一致，HS 中的两次提交各自恰好覆盖一次写出。第一个请求可以从任意偏移开始，正文须已全部在缓冲区中；第二个请求可以继续读取。第一段运行在正文入口后没有再读入字节时，两段输入首尾相接，HS 从第一个请求连续走到第二个（`NgxTwoHS.ngx_two_requests_continuous`）。有两个完整请求都被接受的见证（`TwoWit.two_accepted`）。这**不是**关于任意 C 执行的定理：C 代码到调用者语义仍是分段的存在性结论，对应条件是前提。剩余的可信前提冻结为四份清单，IV-O204-1 **没有闭合**
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -850,7 +850,8 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `NgxTwoHS.ngx_two_requests` | 对每个给定的双请求执行，两个请求的内容、结束位置与 HS 提交来源都与客户端写出的一致 | `TwoExec`、`TwoRepr`；三条 C 合同（`IRm`、`BRm`、`BRi`）；`Calls`、`ser_ok`、`Short` |
+| `NgxTwoHS.ngx_two_requests` | 对每个给定的双请求执行，两个请求按 `Corresponds` 与客户端写出的对应（只比较 nginx 保留的字段），结束位置一致，HS 的两次提交各自恰好覆盖一次写出 | `TwoExec`、`TwoRepr`；三条 C 合同（`IRm`、`BRm`、`BRi`）；`Calls`、`ser_ok`、`Short` |
+| `NgxTwoHS.ngx_two_requests_continuous` | 另外得到：两段输入在连接上首尾相接，第一段的剩余字节是第二段的初始输入，HS 连续 | 同上，另加 `NgxTwo.Continuous` |
 | `NgxTwo.kept_answer` | 从正文入口到请求被接受，保持连接的回答只产生一次并保持不变 | 给定的运行 |
 | `NgxTwo.request_here` | 从同一个正文入口存在一条不再读取的完成运行，其后就是下一请求的入口 | `kept_ok`、`kept_in`、`ExitAt`、`InitRep` |
-| `TwoWit.two_exec`、`TwoWit.two_accepted` | 带正文 `abc` 的 `POST` 与其后的 `GET` 都被接受，主定理的前提同时成立 | 被调函数是函数模型；C 一侧另由 `BodyWit.kept_run` 给出，不是贯穿两个请求的 C 执行 |
+| `TwoWit.two_exec`、`TwoWit.two_accepted` | 带正文 `abc` 的 `POST` 与其后的 `GET` 都被接受，连续执行版本的前提同时成立 | 被调函数是函数模型；C 一侧另由 `BodyWit.kept_run` 给出，不是贯穿两个请求的 C 执行 |
