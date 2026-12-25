@@ -59,9 +59,12 @@ Definition Replied (a : entry) (ws : list response) (w : bytes) (k : conn) : Pro
   end.
 
 (** The entry just made, on what is there now: a refusal is one that
-    [ServerSays] permits here.  The last argument: it ends the connection. *)
+    [ServerSays] permits here, of a request that has begun by now
+    (HF-F89: the same moment as the rest, so that the octets in when the
+    entry is made, not only some earlier part of them, are not idle:
+    [refused_begun]).  The last argument: it ends the connection. *)
 Definition MayRefuse (c : scfg) (e : ending) (x : bytes) (st : nat) (a : bytes) : Prop :=
-  ServerSays (k_lim c) (k_lv c) e x (SRefuse (Some st)) /\ AnswersFor x a /\ (st = 408 -> k_late c x).
+  ServerSays (k_lim c) (k_lv c) e x (SRefuse (Some st)) /\ AnswersFor x a /\ (st = 408 -> k_late c x) /\ ReqBegun (k_lv c) x.
 Inductive Ends (c : scfg) (e : ending) (x : bytes) : entry -> smode -> bool -> Prop :=
 | E_took q m b : (~ ReqPersists (k_proxy c) q -> b = true) -> (b = true -> m = Halted) -> Ends c e x (Took q) m b
 | E_goes st a : MayRefuse c e x st a -> Ends c e x (Refused st a) Reading false
@@ -336,14 +339,14 @@ Definition halt_of (e : ending) : halt := match e with EOpen => HOpen | EFin => 
 Theorem log_judged c s st a : SRun c sfresh s -> In (Refused st a) (s_log s) ->
   exists x h, Judged (k_lim c) (k_lv c) h x (SRefuse (Some st)) /\ (st = 408 -> h = HTimeout /\ k_late c x).
 Proof.
-  intros R I0. destruct (log_refused _ _ _ _ R I0) as (e & x & S & _ & L). exists x. destruct (Nat.eq_dec st 408) as [->|N].
+  intros R I0. destruct (log_refused _ _ _ _ R I0) as (e & x & S & _ & L & _). exists x. destruct (Nat.eq_dec st 408) as [->|N].
   - exists HTimeout. split; [|auto]. destruct e; [exact (timeout_judged _ _ EOpen _ _ ltac:(discriminate) S)| |exact (timeout_judged _ _ ELost _ _ ltac:(discriminate) S)].
     apply (timeout_judged _ _ ELost _ _ ltac:(discriminate)). apply says_lost. exact S.
   - exists (halt_of e). split; [|intros X; contradiction]. apply says_judged; [destruct e; exact S|intros X; injection X as X; contradiction].
 Qed.
 (** A server whose wait never runs out never refuses with 408. *)
 Corollary never_late_408 c s a : (forall x, ~ k_late c x) -> SRun c sfresh s -> ~ In (Refused 408 a) (s_log s).
-Proof. intros N R I0. destruct (log_refused _ _ _ _ R I0) as (e & x & _ & _ & L). exact (N x (L eq_refl)). Qed.
+Proof. intros N R I0. destruct (log_refused _ _ _ _ R I0) as (e & x & _ & _ & L & _). exact (N x (L eq_refl)). Qed.
 
 (** ** The connection's own 408 (HS-O44c)
 
@@ -364,8 +367,24 @@ Qed.
 Corollary never_late_idle c s a : (forall x, ~ k_late c x) -> SRun c sfresh s -> ~ In (Idled a) (s_log s).
 Proof. intros N R I0. destruct (log_idled _ _ _ R I0) as (x & _ & L & _). exact (N x L). Qed.
 
+Lemma tunnel_status rp eof m x r x' : Resp rp eof m x r x' CTunnel -> tunnel m (rsp_status r) = true.
+Proof.
+  intros R. remember CTunnel as c eqn:Ec. destruct R as [? maj minor st rs fs x1 b tr ? c0 ? H M B K]. subst c. cbn [rsp_status].
+  destruct c0; [destruct K as [K|[K _]]; discriminate K|discriminate K|]. clear - B. remember CTunnel as c eqn:Ec. destruct B; try discriminate Ec; [assumption|destruct forced; discriminate Ec].
+Qed.
+(** HF-F88: the connection's own 408 cannot switch protocols: it is not a
+    101, and it is not framed for a CONNECT. *)
+Lemma idled_no_tunnel m ws w : m <> s_CONNECT -> ~ Replied (Idled m) ws w CTunnel.
+Proof.
+  intros Nc (r & d & -> & St & W). inversion W as [r0 u k U I0 _|r0 u|r0 u k0 ws0 w0 d0 k U I0 _ W0]; subst.
+  - pose proof (tunnel_status _ _ _ _ _ _ (proj2 (U false) [])) as T. rewrite St in T. unfold tunnel in T.
+    destruct (bytes_eqb m s_CONNECT) eqn:E; [apply bytes_eqb_eq in E; contradiction|]. cbn in T. discriminate T.
+  - inversion W0.
+Qed.
+
 Definition IdleInv (s : sconn) : Prop :=
-  forall a, In (Idled a) (s_log s) -> s_due s = true /\ (s_done s = length (s_log s) -> s_write s <> WOpen).
+  forall a, In (Idled a) (s_log s) ->
+    s_due s = true /\ (s_done s = length (s_log s) -> s_write s <> WOpen) /\ s_write s <> WSwitched /\ a <> s_CONNECT.
 Lemma idle_step c s s' : SInv c s -> IdleInv s -> SStep c s s' -> IdleInv s'.
 Proof.
   intros I D H. destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|v u L O|G|G];
@@ -374,22 +393,34 @@ Proof.
     + exfalso. destruct (in_split _ _ Ia) as (l1 & l2 & El). pose proof (si_reads _ _ I) as Q. rewrite El in Q.
       assert (Nl : nth_error (l1 ++ Idled a0 :: l2) (length l1) = Some (Idled a0)) by (rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity).
       destruct (sequence_idled_last _ _ _ _ _ _ _ _ _ Q Nl) as [_ M]. rewrite M in R. inversion R.
-    + subst a. rewrite length_app. cbn [length]. split; [|lia]. inversion En; subst; auto.
-  - destruct (D a0 Ia) as [D1 _]. split; [exact D1|]. intros E. rewrite (Cd D1 E). discriminate.
-  - destruct (D a0 Ia) as [D1 _]. split; [exact D1|]. discriminate.
-  - destruct (D a0 Ia) as [D1 _]. split; [exact D1|]. discriminate.
-  - destruct (D a0 Ia) as [D1 _]. split; [exact D1|]. discriminate.
+    + subst a. rewrite length_app. cbn [length]. rewrite O. inversion En; subst.
+      destruct (idle_framed _ _ H0 H2) as [_ Nc]. split; [reflexivity|]. split; [lia|]. split; [discriminate|exact Nc].
+  - destruct (D a0 Ia) as (D1 & _ & _ & Nc). split; [exact D1|]. split; [intros E; rewrite (Cd D1 E); discriminate|]. split; [destruct cl; discriminate|exact Nc].
+  - exfalso. destruct (D a0 Ia) as (_ & _ & _ & Nc). destruct (in_split _ _ Ia) as (l1 & l2 & El). pose proof (si_reads _ _ I) as Q. rewrite El in Q.
+    assert (Nl : nth_error (l1 ++ Idled a0 :: l2) (length l1) = Some (Idled a0)) by (rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity).
+    destruct (sequence_idled_last _ _ _ _ _ _ _ _ _ Q Nl) as [Le _]. rewrite El, length_app in Ls. rewrite length_app in Le. cbn [length] in Le, Ls.
+    assert (Ed : s_done s = length l1) by lia. rewrite El, Ed, Nl in N. injection N as <-. exact (idled_no_tunnel _ _ _ Nc Rp).
+  - destruct (D a0 Ia) as (D1 & _ & _ & Nc). split; [exact D1|]. split; [discriminate|]. split; [discriminate|exact Nc].
+  - destruct (D a0 Ia) as (D1 & _ & _ & Nc). split; [exact D1|]. split; [discriminate|]. split; [discriminate|exact Nc].
 Qed.
+
+(** HF-F88: three stages.  Deciding to close: the entry is the last, and
+    the server reads no more ([s_mode s = Halted]).  The response written:
+    once it is answered ([s_done s = length (s_log s)]) the server writes
+    nothing more for this connection but that text ([Closing]: [WLast],
+    then [WShut] or [WGone]; never [WSwitched]).  Closing itself is the
+    step [W_shut]: [idle_shut] is a run that takes it. *)
 Theorem idled_closes c s a : SRun c sfresh s -> In (Idled a) (s_log s) ->
-  s_mode s = Halted /\ (exists l, s_log s = l ++ [Idled a]) /\ (s_done s = length (s_log s) -> Closing (s_write s) \/ s_write s = WSwitched).
+  s_mode s = Halted /\ (exists l, s_log s = l ++ [Idled a]) /\ s_write s <> WSwitched /\ (s_done s = length (s_log s) -> Closing (s_write s)).
 Proof.
   intros R Ia. assert (D : IdleInv s).
   { clear Ia. induction R as [|s1 s2 R IH S1]; [intros a0 []|]. exact (idle_step _ _ _ (run_inv _ _ _ (fresh_inv c) R) IH S1). }
   destruct (in_split _ _ Ia) as (l1 & l2 & El). pose proof (server_log _ _ R) as Q. rewrite El in Q.
   assert (Nl : nth_error (l1 ++ Idled a :: l2) (length l1) = Some (Idled a)) by (rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity).
   destruct (sequence_idled_last _ _ _ _ _ _ _ _ _ Q Nl) as [Ls M]. rewrite length_app in Ls. cbn [length] in Ls.
-  split; [exact M|]. split; [exists l1; rewrite El; destruct l2; [reflexivity|cbn [length] in Ls; lia]|].
-  intros Ed. destruct (D a Ia) as [_ K]. specialize (K Ed). unfold Closing. destruct (s_write s); auto; contradiction.
+  destruct (D a Ia) as (_ & K & Sw & _).
+  split; [exact M|]. split; [exists l1; rewrite El; destruct l2; [reflexivity|cbn [length] in Ls; lia]|]. split; [exact Sw|].
+  intros Ed. specialize (K Ed). unfold Closing. destruct (s_write s); auto; contradiction.
 Qed.
 
 (** An entry that is owed can be answered, whatever it is, within every
@@ -419,7 +450,7 @@ Proof.
   destruct (server_exists (k_lim c) (k_lv c) (s_end s) (s_in s)) as (v & _ & H & _).
   assert (RF : forall st, ServerSays (k_lim c) (k_lv c) (s_end s) (s_in s) (SRefuse (Some st)) -> st <> 408 -> exists s' a, SStep c s s' /\ s_log s' = s_log s ++ [a]).
   { intros st H1 N8. destruct (answers_for (s_in s)) as (m & Am). eexists. exists (Refused st m).
-    split; [apply (W_take c s (Refused st m) Halted (s_in s) true O); [|apply E_stops; exact (conj H1 (conj Am (fun X => False_ind _ (N8 X))))]|reflexivity]. rewrite M. apply R1_refuse; [|left; split; [reflexivity|discriminate]].
+    split; [apply (W_take c s (Refused st m) Halted (s_in s) true O); [|apply E_stops; exact (conj H1 (conj Am (conj (fun X => False_ind _ (N8 X)) Bg)))]|reflexivity]. rewrite M. apply R1_refuse; [|left; split; [reflexivity|discriminate]].
     exists (s_in s), [], (s_end s). rewrite app_nil_r. auto. }
   pose proof H as H0. inversion H as [q r cl R|st F|W1 W2|a N NR|N B]; subst; auto.
   - right. right. eexists. exists (Took q). split; [apply (W_take c s (Took q) Halted r true O); [rewrite M; exact (R1_take _ _ _ _ _ _ _ _ R (or_introl eq_refl))|apply E_took; auto]|reflexivity].
@@ -443,12 +474,6 @@ Definition Stands (n : next) (s : sconn) : Prop :=
   | Switched r => s_write s = WSwitched /\ s_in s = r
   end.
 
-Lemma tunnel_status rp eof m x r x' : Resp rp eof m x r x' CTunnel -> tunnel m (rsp_status r) = true.
-Proof.
-  intros R. remember CTunnel as c eqn:Ec. destruct R as [? maj minor st rs fs x1 b tr ? c0 ? H M B K]. subst c. cbn [rsp_status].
-  destruct c0; [destruct K as [K|[K _]]; discriminate K|discriminate K|]. clear - B. remember CTunnel as c eqn:Ec. destruct B; try discriminate Ec; [assumption|destruct forced; discriminate Ec].
-Qed.
-
 (** HS-O44c: an answer on an idle connection is not about a request.
     Where one exchange of HF-III-A refuses before any request has begun,
     the run records the connection's own 408, which ends it; any other
@@ -457,6 +482,30 @@ Definition IdleAnswer (lv : level) (x : bytes) (got : option request) (ws : list
   got = None -> ws <> [] -> ReqBegun lv x \/ (n = Stop /\ map rsp_status ws = [408]).
 Lemma idle_not_begun lv x : x = [] \/ (obeys lv Should /\ x = [CR; LF]) -> ~ ReqBegun lv x.
 Proof. intros [->|[O ->]] [N C]; [exact (N eq_refl)|exact (C O eq_refl)]. Qed.
+
+(** HF-F89: a request-level refusal is made at the moment its octets
+    have begun a request: [ReqBegun] of what is in at the step that logs
+    it.  So not on zero octets, and not, at a server that follows the
+    SHOULD of §2.2, on the one empty line it ignores, whatever was
+    decided on a part of them ([refused_idle]).  A refusal once logged
+    keeps its source: the octets that come later change no entry
+    ([arrive_log]), and a refusal permitted on a part is still one on the
+    whole ([HFSeq.refused_at_more]). *)
+Theorem refused_begun c s s' st a : SStep c s s' -> s_log s' = s_log s ++ [Refused st a] -> ReqBegun (k_lv c) (s_in s).
+Proof.
+  intros H. assert (Nl : forall l (x : entry), l <> l ++ [x]) by (intros l x E; apply (f_equal (@length _)) in E; rewrite length_app in E; cbn in E; lia).
+  destruct H as [y E G|e E Ne|a0 m z b O R En|m z O R|a0 ws w k0 cl O L N Rp T Cc Cd To Sa|a0 ws w O L N Ls Rp Sw|v u L O|G|G];
+    cbn [s_log]; intros El; try (destruct (Nl _ _ El)).
+  apply app_inv_head in El. injection El as ->. inversion En; subst; match goal with M : MayRefuse _ _ _ _ _ |- _ => exact (proj2 (proj2 (proj2 M))) end.
+Qed.
+Corollary refused_idle c s s' st a : s_in s = [] \/ (obeys (k_lv c) Should /\ s_in s = [CR; LF]) ->
+  SStep c s s' -> s_log s' <> s_log s ++ [Refused st a].
+Proof. intros Id H El. exact (idle_not_begun _ _ Id (refused_begun _ _ _ _ _ H El)). Qed.
+Lemma arrive_log c s s' y : SStep c s s' -> s_all s' = s_all s ++ y -> y <> [] -> s_log s' = s_log s.
+Proof.
+  intros H. destruct H as [y0 E G|e E Ne|a0 m z b O R En|m z O R|a0 ws w k0 cl O L N Rp T Cc Cd To Sa|a0 ws w O L N Ls Rp Sw|v u L O|G|G];
+    cbn [s_all s_log]; intros Ea Ny; try reflexivity; exfalso; apply Ny; rewrite <- (app_nil_r (s_all s)) in Ea at 1; exact (eq_sym (app_inv_head _ _ _ Ea)).
+Qed.
 
 Theorem acts_run lim lv e x got ws w d n : ServerActs lim lv e x got ws w d n -> IdleAnswer lv x got ws n ->
   exists s, SRun (mkScfg false true lim lv (fun _ => True)) sfresh s /\ s_all s = x /\ s_end s = e /\ s_out s = w /\ s_left s = [] /\ concat (s_said s) = ws /\ Stands n s.
@@ -502,7 +551,7 @@ Proof.
         exact (W_answer c (mkSconn x x e [Idled m] Halted true 0 [] [] [] WOpen) (Idled m) [r] w k true eq_refl eq_refl eq_refl
           (ex_intro _ r (ex_intro _ d (conj eq_refl (conj Ss W)))) NT ltac:(auto) ltac:(auto) To ltac:(discriminate)).
       - exists s. rewrite E1, E2, E5. do 5 (split; [assumption || reflexivity|]). split; [apply CO|]. cbn [Stands]. rewrite E6. left. reflexivity. }
-    assert (MR : MayRefuse c e x (rsp_status r) m) by exact (conj H (conj Am (fun _ => I))).
+    assert (MR : MayRefuse c e x (rsp_status r) m) by exact (conj H (conj Am (conj (fun _ => I) Bg))).
     assert (RA : RefusedAt lim lv x (rsp_status r)) by (exists x, [], e; rewrite app_nil_r; auto).
     assert (E1' : exists mo z b, SStep c s0 (mkSconn x z e [Refused (rsp_status r) m] mo b 0 [] [] [] WOpen) /\ (b = true -> n = Stop /\ mo = Halted) /\ (n = Stop -> b = true) /\
       match n with Next r' => mo = Reading /\ z = r' | Drain => mo = Passing | Adrift => mo = Halted | _ => True end).

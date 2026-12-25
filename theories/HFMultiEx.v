@@ -240,7 +240,8 @@ Definition t408 : bytes := rser r408.
 Lemma idle_crosses : exists k s m,
   Steady cl2 origin_idle (k, s) /\ Framings k s /\
   s_log s = [Idled m] /\ s_all s = [] /\ s_said s = [[r408]] /\ s_out s = t408 /\ s_write s = WLast /\
-  c_sent k = [gq] /\ c_out k = gu /\ c_all k = t408 /\ c_got k = [(0, r408)] /\ c_mode k = MClosed /\ rsp_status r408 = 408.
+  c_sent k = [gq] /\ c_out k = gu /\ c_all k = t408 /\ c_got k = [(0, r408)] /\ c_mode k = MClosed /\ rsp_status r408 = 408 /\
+  s_left s = [] /\ c_end k = EOpen.
 Proof.
   destruct (answers_for ([] : bytes)) as (m & Am).
   assert (V : ReqOctets strict gu gq false) by (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
@@ -279,4 +280,32 @@ Proof.
     cbv [k4 c_sent nth_error] in Q. injection Q as <-. destruct (idle_framed [] m eq_refl Am) as [Nh _].
     destruct (bytes_eqb m s_HEAD) eqn:Em; [apply bytes_eqb_eq in Em; contradiction|]. vm_compute. reflexivity.
   - repeat split.
+Qed.
+
+(** HF-F88: the same run, carried on to the close.  The server shuts its
+    write side ([W_shut], so [WShut]); then the client sees its FIN, which
+    it may, for the server has ended sending and all it wrote has come
+    ([FinFrom]).  Three stages, three states: deciding to close
+    ([s_mode = Halted] once [Idled] is logged), the response written
+    ([WLast] and [s_left = []], [idle_crosses]), and closed ([WShut]). *)
+Lemma idle_shut : exists k s m,
+  Steady cl2 origin_idle (k, s) /\ Framings k s /\
+  s_log s = [Idled m] /\ s_out s = t408 /\ s_left s = [] /\ s_write s = WShut /\
+  c_sent k = [gq] /\ c_got k = [(0, r408)] /\ c_all k = t408 /\ c_end k = EFin.
+Proof.
+  destruct idle_crosses as (k & s & m & Y & F & Lg & Al & Sd & Ou & Wl & Sn & Co & Ca & Cg & Cm & _ & Le & Ce).
+  set (s' := mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) WShut).
+  set (k' := mkCconn (c_all k) (c_in k) EFin (c_sent k) (c_wait k) (c_got k) (c_out k) (c_left k) (c_mode k)).
+  pose proof (steady_done _ _ _ _ Y) as Dn.
+  assert (Y1 : Steady cl2 origin_idle (k, s')).
+  { refine (SY_step _ _ _ _ Y (J_server cl2 origin_idle k s s' (W_shut origin_idle s _) _ (fin_same _ _ _ _)) _).
+    - rewrite Wl. discriminate.
+    - cbn [s'  s_all]. rewrite Al. exists (c_out k). reflexivity.
+    - exact Dn. }
+  assert (Y2 : Steady cl2 origin_idle (k', s')).
+  { refine (SY_step _ _ _ _ Y1 (J_client cl2 origin_idle k k' s' (K_end cl2 k EFin Ce ltac:(discriminate)) _ _) _).
+    - cbn [k' s' c_all s_out]. rewrite Ca, Ou. exists []. symmetry. apply app_nil_r.
+    - intros _ _. split; [left; reflexivity|]. cbn [k' s' c_all s_out]. rewrite Ca, Ou. reflexivity.
+    - exact Dn. }
+  exists k', s', m. split; [exact Y2|]. split; [exact F|]. cbn [k' s' s_log s_out s_left s_write c_sent c_got c_all c_end]. auto 10.
 Qed.

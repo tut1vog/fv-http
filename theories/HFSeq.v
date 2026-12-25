@@ -414,6 +414,11 @@ Qed.
     An [Idled] entry is the last one, and the server has halted there.  So
     a log is entries about requests, one after another, with at most one
     entry of the connection after them: the two are counted apart. *)
+(** HF-F89: a refusal permitted on a part of the octets stays permitted
+    as more of them come. *)
+Lemma refused_at_more lim lv x y st : RefusedAt lim lv x st -> RefusedAt lim lv (x ++ y) st.
+Proof. intros (u & z & e & -> & B & S). exists u, (z ++ y), e. rewrite app_assoc. auto. Qed.
+
 Theorem sequence_idled_last px lim lv x l m z i a : Sequence px lim lv x l m z -> nth_error l i = Some (Idled a) -> S i = length l /\ m = Halted.
 Proof.
   intros H. revert i. induction H as [x|x|x q r c l m z R G H IH|x q r c R|x st a0 r l m z F P H IH|x st a0 F|x st a0 F|x a0]; intros i N.

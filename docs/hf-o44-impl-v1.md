@@ -1,14 +1,14 @@
 # HF 对 HS-O44 的定义修改（O44a–c）
 
-HS-IV-H 把 HS-O44 拆成三项交还 HF（[`hs-iv-h-v1.md`](hs-iv-h-v1.md) 第 10 节）。HS-O44 与 HS-IV-I 的联合评审批准 HF 修改定义，并给出 O44a–d 四项裁决。本文是实施报告。本 PR 按裁决修改 HF 的定义：正常 FIN 的双端对应（保留半关闭），空闲连接与已开始的不完整请求分离，连接级 408 有独立来源并与请求级记录分开计数。随后逐条复核 HF-III-C 到 HF-III-F，并对 HS 文件做使其重新编译所需的兼容修改。**修改的依据只是规范允许哪些行为，不以恢复 `Steady` 为目标。**
+HS-IV-H 把 HS-O44 拆成三项交还 HF（[`hs-iv-h-v1.md`](hs-iv-h-v1.md) 第 10 节）。HF 的审查报告 [`hf-o44-v1.md`](hf-o44-v1.md) 第 7 节提出 O44a–d 四项裁决，经评审正式批准。本文是实施报告，第 9 节是首轮评审（HF-F88–F90）的整改。本 PR 按裁决修改 HF 的定义：正常 FIN 的双端对应（保留半关闭），空闲连接与已开始的不完整请求分离，连接级 408 有独立来源并与请求级记录分开计数。随后逐条复核 HF-III-C 到 HF-III-F，并对 HS 文件做相应修改。这些修改会改变部分 HS 定理的适用范围，第 7 节逐项登记。**修改的依据只是规范允许哪些行为，不以恢复 `Steady` 为目标。**
 
-改动在已有文件里，没有新文件。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2401 -->共 2401 条结论，全部不含公理（`scripts/check-hf.sh`）。HS 的 663 条结论全部闭合，149 段冻结文本没有变化（`scripts/check-hs.sh`）。
+改动在已有文件里，没有新文件。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2410 -->共 2410 条结论，全部不含公理（`scripts/check-hf.sh`）。HS 的 663 条结论全部闭合，149 段冻结文本没有变化（`scripts/check-hs.sh`）。
 
 ## 0. 结论
 
 1. **O44a：正常 FIN 现在蕴涵对端已结束发送，并且对端写出的字节都已到达。** 约束放在联合执行 `HFConn.JStep` 上，单端模型不变。服务器看到 `EFin` 时，客户端必须已经结束发送（`SendEnded`：已关闭，或者不再发起请求且没有待写字节），并且服务器已到的字节就是客户端写出的全部。客户端看到 `EFin` 时，服务器必须已经关闭写方向（`WriteEnded`：`WShut` 或 `WGone`），条件对称。结束发送与仍可读取分开表示：不再发送的客户端仍处在 `MQuiet`，可以读（`send_ended_reads`）；关闭写方向的服务器仍可接收（`write_shut_reads`）。所用状态确有对应语义：结束发送之后不再写出任何字节（`send_ended_stays`、`write_ended_stays`）。在任何运行上，一端看到对方的 FIN 时，对方写出的字节全部已到，而且之后不再发送（`conn_fin`）。`ELost`、两端的主动关闭和超时都不加条件。
 2. **O44b：零字节不再是不完整请求。** `SS_incomplete` 要求请求已经开始（`HFServerRead.ReqBegun`）。没有到达任何字节时不算开始；遵守 RFC 9112 §2.2 SHOULD 的服务器，只到达它必须忽略的那一个空行时也不算开始。逐一核对其他构造子之后的结论是：空闲连接上没有任何途径得到 400（`HFServerRead.idle_no_400`），只剩 408 一种回答（经 `SS_refuse` 与 `MayWait`）。更多空行是否算请求开始，由服务器在规范允许的范围内自行决定：可以当作空闲连接，也可以当作一条已开始的消息。所以四类输入不互斥，本文也不这样宣称。
-3. **O44c：空闲连接上的 408 是连接级记录，有独立来源，单独计数。** 新增的记录 `HFSeq.Idled m` 不消费字节，只能是最后一条，记下之后服务器停止读取（`sequence_idled_last`）。它的来源是：没有请求开始，且服务器的等待已到期（`HFServerConn.log_idled`：`blank` 与 `k_late`）。它不为 HEAD 或 CONNECT 分帧（`idle_framed`）。它的响应写出之后服务器关闭连接（`idled_closes`）。请求级的拒绝 `Refused` 现在只针对已开始的请求（`RefusedAt` 要求 `ReqBegun`），所以每条请求级记录的位置上都有客户端的一条请求（`HFMulti.conn_asked`）。日志总是由请求级记录接至多一条连接级记录组成，前者不超过客户端的请求数（`HFMulti.conn_log_split`）。
+3. **O44c：空闲连接上的 408 是连接级记录，有独立来源，单独计数。** 新增的记录 `HFSeq.Idled m` 不消费字节，只能是最后一条，记下之后服务器停止读取（`sequence_idled_last`）。它的来源是：没有请求开始，且服务器的等待已到期（`HFServerConn.log_idled`：`blank` 与 `k_late`）。它不为 HEAD 或 CONNECT 分帧（`idle_framed`）。这个 408 分三个阶段：记下它时服务器决定关闭并停止读取；响应写出之后服务器不再开始新的响应，也不会切换协议（`idled_closes`）；随后服务器关闭写方向（`HFMultiEx.idle_shut`）。请求级的拒绝 `Refused` 现在只针对已开始的请求（`RefusedAt` 要求 `ReqBegun`），所以每条请求级记录的位置上都有客户端的一条请求（`HFMulti.conn_asked`）。日志总是由请求级记录接至多一条连接级记录组成，前者不超过客户端的请求数（`HFMulti.conn_log_split`）。
 4. **竞争仍然存在，而且有了具体见证。** `HFMultiEx.idle_crosses` 是 RFC 9112 §9.5 的竞争：客户端发出 GET，服务器在它到达之前放弃等待，写出自己的 408 并关闭；客户端把它读成 GET 的响应，然后关闭。这条运行上 `Steady` 与 `Framings` 都成立，所以这两个条件都不能排除它。来源、写出、接收、客户端归属与连接终止五项都分别有记录（第 4 节）。
 5. **`Steady` 仍然推不出，这一点已在修改后重新证明。** HS 的 `done_can_pass_sent`、`log_can_pass_sent` 换用新见证后照旧成立：服务器在客户端发送任何请求之前，就决定了一条连接级 408（第 6 节）。旧见证依赖的两步，即零字节上的 400 和客户端未结束发送时的 FIN，都已不可达。
 
@@ -19,6 +19,7 @@ HS-IV-H 把 HS-O44 拆成三项交还 HF（[`hs-iv-h-v1.md`](hs-iv-h-v1.md) 第 
 | `HFServerRead.SS_incomplete` | `e <> EOpen -> NoRequest x -> ...` | 另加 `ReqBegun lv x` | RFC 9112 §8 针对收到的不完整请求消息；§2.2 SHOULD 忽略请求行前至少一个空行 |
 | `HFServerRead.ReqBegun`（新） | | `x <> [] /\ (obeys lv Should -> x <> [CR; LF])` | 同上 |
 | `HFSeq.entry` | `Took \| Refused` | 另加 `Idled m` | RFC 9110 §15.5.9；RFC 9112 §9.5 |
+| `HFServerConn.MayRefuse` | 作出拒绝时的输入上 `ServerSays` 允许该拒绝 | 另要求当前输入 `ReqBegun`（HF-F89） | 请求级拒绝的判定时刻与当前输入一致 |
 | `HFSeq.RefusedAt` | 作出拒绝时的一段前缀 `u` 上 `ServerSays` 允许该拒绝 | 另要求 `ReqBegun lv u` | 请求级拒绝针对已开始的请求 |
 | `HFSeq.Sequence`、`Reads1` | | 新增 `Q_idle`、`R1_idle`（输入为空行或空，模式为 `Reading`） | 同上 |
 | `HFServerConn.Ends` | | 新增 `E_idle`：`blank x`、`k_late c x`、`AnswersFor x a`，记录后停止并决定关闭 | 空闲且等待到期；把它建模为终止性事件是 HF 的选择，不是 RFC 的 SHOULD（O44d） |
@@ -90,29 +91,67 @@ HS-IV-H 把 HS-O44 拆成三项交还 HF（[`hs-iv-h-v1.md`](hs-iv-h-v1.md) 第 
 | `HSRefuse.conn_done_cases` | 第二种情形以 `Refused` 结尾 | 第二种情形以 `Idled` 结尾 |
 | `HFMultiEx.idle_crosses`（新） | | 连接级 408 与客户端在途请求交叉，`Steady` 与 `Framings` 成立（第 4 节） |
 
-## 7. HS 的兼容修改
+## 7. HS 的语义变化（HF-F90）
 
-只做使 HS 文件重新编译所需的修改，安全命题没有变（`hs-freeze` 检查通过）。
+HS 的安全命题文本没有改：`hs-freeze` 检查通过，只说明被冻结的文本不变。下面几处定义与结论的修改会改变定理的适用范围，逐项登记如下。新的记录类型 `Idled` 只在 HS-O44c 之后出现。因此在不含 `Idled` 的日志上，新旧判定逐一等价（`HFMulti.took_no_idled`、`HFMulti.framings_no_idled`、`HFMulti.head_known_no_idled`）。这三条引理在 HF 中陈述，写出的是 HS 定义前后的原文。
 
-| 文件 | 修改 |
-| --- | --- |
-| `HSJoint.v` | 新构造子的模式；`J_client` 新增的 `fin_same` 参数 |
-| `HSAnswer.v` | `NoRefusal` 改为“每条记录都是取下的请求”，即也排除 `Idled`。否则 `jrun_steady` 不再成立：没有拒绝的运行上仍可以有连接级 408。`Framings` 的证明跟随新定义 |
-| `HSRefuse.v` | `RefusedAt` 的新分量；`HeadKnown` 跟随 `Framings`，也约束 `Idled`；HS195 的见证改为第 6 节的新见证；`conn_log_extra`、`conn_done_cases` 中的 `Refused` 改为 `Idled` |
+| 项目 | 修改前 | 修改后 | 适用范围的变化 |
+| --- | --- | --- | --- |
+| `HSAnswer.NoRefusal` | 没有一条记录是 `Refused` | 每条记录都是 `Took`，即也排除 `Idled` | 新增排除的记录类型是 `Idled`。在无 `Idled` 的日志上与旧定义等价（`took_no_idled`）。不这样改，`jrun_steady` 就不再成立：没有请求级拒绝的运行上，仍可以有连接级 408 使 `Steady` 失效（`HSRefuse.done_can_pass_sent`） |
+| `HSRefuse.HeadKnown` | 只约束 `Refused` 的分帧方法 | 通过 `framed` 也约束 `Idled` | 新增对连接级响应的分帧约束。`Idled` 从不按 HEAD 分帧（`idle_framed`），所以客户端在 `Idled` 的位置上发出过 HEAD 的运行不满足 `HeadKnown`。在无 `Idled` 的日志上与旧定义等价（`head_known_no_idled`） |
+| `HFMulti.Framings` | 只约束 `Refused` | 也约束 `Idled` | 在无 `Idled` 的日志上与旧定义等价（`framings_no_idled`）。在有 `Idled` 的日志上更强 |
+| `HSRefuse.conn_log_extra` | 超出客户端请求数的那条记录是 `Refused st m` | 是 `Idled m` | 陈述改变。原因是请求级拒绝现在只针对已开始的请求，它的位置上总有客户端的请求（`conn_asked`） |
+| `HSRefuse.conn_done_cases` | 第二种情形以 `Refused` 结尾 | 以 `Idled` 结尾 | 陈述改变，原因同上 |
+| `HSRefuse.ref_run` 及 HS195 的见证 | 零字节上的 400，FIN 发生在客户端结束发送之前 | 等待到期后的 `Idled` 408 | 见证改变（第 6 节）。`done_can_pass_sent`、`log_can_pass_sent`、`resp_integrity_without_steady` 的陈述不变 |
 
-上面三处 HS 定义的改动（`NoRefusal`、`HeadKnown`，以及两条结构性结论的陈述）都只是让 HS 的已有表述适应新的记录类型。是否以及如何重新陈述，留给 HS（HS-O44c 的两个命题）。
+原有 HS 结论的情况分三类：
+
+- **陈述不变、前提也不变**：`conn_log_bound`、`conn_done_bound`、`conn_done_log`、`conn_log_reading`、`conn_done_reading`，以及 `refused_*` 系列等不带上面三个前提的结论。它们针对的是全部运行，而运行的集合本身随 O44a、O44b 缩小了：对端未结束发送时的 FIN，以及零字节上的请求级拒绝，都已不再是运行。
+- **陈述不变、前提变强，适用范围在有 `Idled` 的运行上缩小**：
+  - 以 `NoRefusal` 为前提：`conn_log_sent`、`conn_done_sent`、`jrun_steady_run`、`jrun_steady`、`jrun_attrib`、`hs_conn_both`；
+  - 以 `Framings` 为前提：`resp_attrib_steady`、`resp_stages`、`resp_group_span`，以及 `HSSpan` 的 `resp_span_agree`、`resp_span_fixed`、`resp_span_kept_agree`、`hs_conn_span`；
+  - 以 `HeadKnown` 为前提：`conn_framings`、`resp_attrib_head`、`resp_stages_head`、`resp_group_span_head`、`hs_conn_answer`。
+
+  在无 `Idled` 的运行上，这些前提与修改前相同。
+- **陈述改变**：`conn_log_extra`、`conn_done_cases`，见上表。
+
+`idle_crosses` 满足 `Steady` 与 `Framings`，所以以它们为前提的字节边界与次序结论（`resp_attrib_steady`、`resp_group_span`）在这条运行上照样成立。它们说的是客户端读出的字节与服务器写出的响应组对应，不说响应组的来源是那条请求。来源的问题留给 HS（第 4 节，`A_strict` 与 `A_exception`）。
 
 ## 8. 影响说明
 
 | 项目 | 内容 |
 | --- | --- |
 | 定义变化 | 第 1 节：`SS_incomplete`、`RefusedAt`、`entry`、`Ends`、`Replied`、`JStep`、`Framings` |
-| 依赖影响 | HF：28 个文件重新编译，陈述变化见第 5 节；HS：`HSJoint`、`HSAnswer`、`HSRefuse` 兼容修改，冻结命题不变；IV-VI-B 的 `implementations/lifecycle/NgxTwoHF.v`、`HFWit.v` 只用到 `Took` 与 `W_take`，本地未编译，由 GitHub 检查 |
+| 依赖影响 | HF：28 个文件重新编译，陈述变化见第 5 节与第 9 节；HS：`HSJoint`、`HSAnswer`、`HSRefuse` 的定义与结论修改，适用范围的变化见第 7 节，冻结文本不变；IV-VI-B 的 `implementations/lifecycle/NgxTwoHF.v`、`HFWit.v` 只用到 `Took` 与 `W_take`，本地未编译，由 GitHub 检查 |
 | 适用范围 | HTTP/1.1 单连接；代理的两条连接沿用 HF-III-F |
-| 回归结果 | `check-hf` 2401 条，`check-hs` 663 条，全部闭合 |
+| 回归结果 | `check-hf` 2410 条，`check-hs` 663 条，全部闭合 |
 
 **合法性。** 新的约束只排除规范不允许的行为：对端未结束发送时的 FIN（RFC 9293 §3.6），以及零字节上的 400（RFC 9112 §8 只针对不完整的消息）。空闲连接上的 408（RFC 9110 §15.5.9）、半关闭、`ELost` 和两端的主动关闭都保留。§9.5 的竞争仍可达（`idle_crosses`）。
 
 **充分性。** 连接级 408 的来源、写出、接收、归属与终止都有独立的记录与结论（第 4 节）。请求级与连接级记录分开计数（`conn_log_split`）。没有为 HS 预先选定 \(A_{\mathrm{strict}}\) 或 \(A_{\mathrm{exception}}\)。
 
 **可组合性。** 按工程规则检查了上一层合规前提的继承情况。`trip_conn` 与 `acts_run` 新增的前提都是 O44 的条件本身，不是为了让证明通过而收窄执行域。HF-III-E、HF-III-F 建立在 `XStep` 上，不经过 `JStep`，陈述不变，只重新编译。
+
+## 9. 首轮评审的整改（HF-F88–F90）
+
+**HF-F88：区分决定关闭、写完响应与实际关闭。** 原来 `idled_closes` 的结论允许 `WSwitched`。现在证明了 `Idled` 的 408 不会导致协议切换：它不是 101，也不按 CONNECT 分帧（`HFServerConn.idled_no_tunnel`）。所以 `idled_closes` 的结论去掉了 `WSwitched` 分支，并且在任何时刻都有 `s_write s <> WSwitched`。三个阶段在模型中分别是三个状态：
+
+| 阶段 | 状态 | 证明 |
+| --- | --- | --- |
+| 决定关闭 | 记下 `Idled` 时，`s_mode = Halted`，且 `s_due = true` | `idled_closes`、`IdleInv` |
+| 写完响应 | 答复之后 `Closing`：`WLast`，然后是 `WShut` 或 `WGone`；`s_left = []` 时字节已全部写出 | `idled_closes`，`idle_crosses`（`WLast`、`s_left = []`） |
+| 实际关闭 | `W_shut` 之后为 `WShut`；客户端随后看到服务器的 FIN，这合乎 `FinFrom` | `idle_shut`（`WShut`、`c_end = EFin`） |
+
+`idle_crosses` 保留原样，只多给出 `s_left = []` 与 `c_end = EOpen` 两个分量，供 `idle_shut` 接续使用。`idle_shut` 在同一条运行之后加两步：服务器执行 `W_shut`，然后客户端收到 FIN。运行仍满足 `Steady` 与 `Framings`。这里没有引入无限运行或公平性。
+
+**HF-F89：统一判定时刻。** 复核可达执行之后，确认原定义有这个缺口。`RefusedAt` 的前缀 `u` 可以是单个 CR，它满足 `ReqBegun`，对它的判断又可以取任意的 `e`（`SS_incomplete`）。而 `MayRefuse` 在当前输入 `[CR; LF]` 上允许 408（`SS_refuse`）。所以遵守 SHOULD 的服务器在只收到一个空行时，可以记下一条请求级的 `Refused 408`。现在 `MayRefuse` 明确要求当前输入满足 `ReqBegun`。由此得到三条性质：
+
+| 性质 | 证明 |
+| --- | --- |
+| 记下请求级 `Refused` 的那一步，当前输入已开始请求 | `HFServerConn.refused_begun` |
+| 零字节，以及 SHOULD 级下只有一个 CRLF 时，都不能记下新的 `Refused` | `HFServerConn.refused_idle` |
+| 已作出的拒绝不被后到的字节改变：到达不改日志，而在一部分字节上允许的拒绝，在更多字节上仍允许 | `HFServerConn.arrive_log`、`HFSeq.refused_at_more` |
+
+这个修改不收窄规范允许的行为。在当前输入是被忽略的空行时，服务器仍然可以回答 408，只是要记为连接级的 `Idled`（第 3 节）。CR 之后、LF 之前作出的决定仍然是请求级拒绝。这是 §2.2 对空行的读法：CR 本身还不是空行。
+
+**HF-F90：HS 的语义变化。** 见第 7 节的影响表与三条等价引理。

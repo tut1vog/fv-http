@@ -1041,3 +1041,34 @@ Proof.
   assert (Ai : asked a = true) by (rewrite Forall_forall in F; apply F; apply in_or_app; right; left; reflexivity).
   pose proof (conn_asked _ _ _ _ _ _ R Na Ai). rewrite length_app. cbn [length]. lia.
 Qed.
+
+(** ** HF-F90: before and after HS-O44c, where there is no [Idled]
+
+    The judgements that HS-O44c extended to the connection's own 408 are,
+    on a log without it, what they were: [Framings] here; HS's
+    [NoRefusal] and [HeadKnown] below, written out as they read before
+    and after (HS itself is not imported here). *)
+Definition NoIdled (log : list entry) : Prop := forall i m, nth_error log i <> Some (Idled m).
+Theorem framings_no_idled k s : NoIdled (s_log s) ->
+  (Framings k s <-> forall i st a q, nth_error (s_log s) i = Some (Refused st a) -> nth_error (c_sent k) i = Some q ->
+     bytes_eqb a s_HEAD = bytes_eqb (req_method q) s_HEAD).
+Proof.
+  intros N. split.
+  - intros F i st a q E Q. exact (F i (Refused st a) a q E eq_refl Q).
+  - intros F i a m q E Fa Q. destruct a as [q0|st m0|m0]; cbn [framed] in Fa; [discriminate Fa|injection Fa as <-; exact (F i st m0 q E Q)|destruct (N i m0 E)].
+Qed.
+Theorem took_no_idled (log : list entry) : NoIdled log ->
+  ((forall i a, nth_error log i = Some a -> exists q, a = Took q) <-> (forall i st m, nth_error log i <> Some (Refused st m))).
+Proof.
+  intros N. split.
+  - intros T i st m E. destruct (T i _ E) as (q & X). discriminate X.
+  - intros R i a E. destruct a as [q|st m|m]; [exists q; reflexivity|destruct (R i st m E)|destruct (N i m E)].
+Qed.
+Theorem head_known_no_idled (log : list entry) (sent : list request) : NoIdled log ->
+  ((forall i a m q, nth_error log i = Some a -> framed a = Some m -> nth_error sent i = Some q -> req_method q = s_HEAD -> m = s_HEAD) <->
+   (forall i st a q, nth_error log i = Some (Refused st a) -> nth_error sent i = Some q -> req_method q = s_HEAD -> a = s_HEAD)).
+Proof.
+  intros N. split.
+  - intros H i st a q E Q. exact (H i (Refused st a) a q E eq_refl Q).
+  - intros H i a m q E Fa Q. destruct a as [q0|st m0|m0]; cbn [framed] in Fa; [discriminate Fa|injection Fa as <-; exact (H i st m0 q E Q)|destruct (N i m0 E)].
+Qed.

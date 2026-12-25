@@ -56,7 +56,7 @@
 
 <!-- entry results-main 1450 -->
 
-- **HTTP 协议形式化 HS-O44 的定义修改。** 按 HS-O44 的评审裁决修改 HF 的连接语义（RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6）。正常 FIN 现在蕴涵对端已结束发送、其字节已全部到达，半关闭保留（`HFConn.conn_fin`、`HFConn.fresh_no_fin`）；零字节或被忽略的空行不是不完整请求，空闲连接上不会得到 400（`HFServerRead.idle_no_400`）；空闲连接上的 408 是连接级记录 `HFSeq.entry` 的 `Idled`，有独立来源，写出后关闭，与请求级记录分开计数（`HFServerConn.log_idled`、`HFServerConn.idled_closes`、`HFMulti.conn_log_split`）。它与客户端在途请求的竞争仍可达（`HFMultiEx.idle_crosses`），`Steady` 仍然推不出（`HSRefuse.done_can_pass_sent`）。见 [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)。
+- **HTTP 协议形式化 HS-O44 的定义修改。** 按 HS-O44 的评审裁决修改 HF 的连接语义（RFC 9112 §2.2、§8、§9.5，RFC 9110 §15.5.9，RFC 9293 §3.6）。正常 FIN 现在蕴涵对端已结束发送、其字节已全部到达，半关闭保留（`HFConn.conn_fin`、`HFConn.fresh_no_fin`）；零字节或被忽略的空行不是不完整请求，空闲连接上不会得到 400（`HFServerRead.idle_no_400`）；空闲连接上的 408 是连接级记录 `HFSeq.entry` 的 `Idled`，有独立来源，写出后只剩关闭、不切换协议，与请求级记录分开计数（`HFServerConn.log_idled`、`HFServerConn.idled_closes`、`HFMulti.conn_log_split`）；请求级拒绝要求作出时的输入已开始请求（`HFServerConn.refused_begun`）。它与客户端在途请求的竞争仍可达（`HFMultiEx.idle_crosses`），`Steady` 仍然推不出（`HSRefuse.done_can_pass_sent`）。见 [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -557,9 +557,12 @@
 | `HFServerRead.idle_no_400` | 没有字节，或遵守 §2.2 SHOULD 时只有一个空行，就不会得到 400 | 无 |
 | `HFSeq.sequence_idled_last` | 连接级记录 `Idled` 只能是最后一条，且之后停止读取 | 无 |
 | `HFServerConn.log_idled`、`HFServerConn.idle_framed` | 连接级 408 的来源是没有请求开始且等待到期；它不按 HEAD 或 CONNECT 分帧 | 从初始状态的运行 |
-| `HFServerConn.idled_closes` | 连接级 408 写出之后服务器关闭连接 | 同上 |
+| `HFServerConn.idled_closes`、`HFServerConn.idled_no_tunnel` | 连接级 408 记下后服务器停止读取；写出之后只剩关闭（`WLast`、`WShut` 或 `WGone`），不切换协议 | 同上 |
+| `HFServerConn.refused_begun`、`HFServerConn.refused_idle` | 记下请求级拒绝的那一步，当前输入已开始请求：零字节或被忽略的一个空行上不能记下 | 无 |
+| `HFServerConn.arrive_log`、`HFSeq.refused_at_more` | 后到的字节不改变已记下的拒绝，在一部分字节上允许的拒绝在更多字节上仍允许 | 无 |
+| `HFMulti.framings_no_idled`、`HFMulti.took_no_idled`、`HFMulti.head_known_no_idled` | 没有连接级 408 的日志上，`Framings` 与 HS 的 `NoRefusal`、`HeadKnown` 的新旧定义等价 | 无 |
 | `HFMulti.conn_asked`、`HFMulti.conn_log_split` | 请求级记录的位置上都有客户端的请求；日志由请求级记录接至多一条连接级记录组成 | 同上 |
-| `HFMultiEx.idle_crosses` | 连接级 408 与客户端在途请求交叉，`Steady` 与 `Framings` 都成立 | 具体见证 |
+| `HFMultiEx.idle_crosses`、`HFMultiEx.idle_shut` | 连接级 408 与客户端在途请求交叉，`Steady` 与 `Framings` 都成立；之后服务器关闭写方向，客户端看到 FIN | 具体见证 |
 
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
