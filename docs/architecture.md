@@ -335,6 +335,7 @@ flowchart TD
 | HF 连接 → HF 双向字节执行（HF-III-C） | 已证：一次交换是连接的运行（`HFConn.trip_conn`）；请求方向逐条对应（`HFConn.conn_requests`）；逐条应用参考算法是合法的读法（`HFSeq.sequence_exists`） | `theories/HFPersist.v`、`theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFClientConn.v`、`theories/HFConn.v` | 响应方向见下一行 |
 | HF 多请求 → HF 连接（HF-III-D） | 已证：响应方向逐条对应（`HFMulti.conn_responses`）；满足流水线规则的运行是连接的运行（`HFPipe.prun_krun`） | `theories/HFMulti.v`、`theories/HFPipe.v` | 空闲连接上的 408；在读到方法之前的拒绝 |
 | HF 定时交换 → HF 多请求（HF-III-E） | 已证：决定的响应组是 HF-III-D 的 `Wrote` 组（`HFExpect.decided_one_group`）；客户端读出的就是决定的响应（`HFExpect.received_decided`）；写完的请求是 HF-III-A 的 `ReqOctets`（`HFExpect.sent_request`）；继续使用连接的条件是 HF-III-C 的 `ReqPersists` 与 `CKeep`（`HFExpect.next_kept`）；服务器第一步是 HF-II-D 的 `HeadAct`（`HFExpect.first_act`） | `theories/HFExpect.v` | 没有嵌入连接级步骤（HF-R4） |
+| HF 代理执行 → HF 定时交换与代理改写（HF-III-F） | 已证：两条连接都是 HF-III-E 的运行（`HFProxyRun.proxy_runs`）；转发的响应是 HF-I-D 的 `FwdAll`（`HFProxyRun.proxy_fwd_all`）；下游复用的条件是 HF-III-C 的 `ReqPersists true`（`HFProxyRun.down_next`）；本地错误响应满足 HF-I-C 的 `ErrorOk`，本地 407 满足 HF-II-B 的 `HFAccess.Challenged`（`HFProxyRun.local_407_auth`）；入口继承 HF-III-E 的 `ClientReq`、`WaitOk`（`HFProxyRun.compliant_down`） | `theories/HFProxyRun.v` | 响应不流式（HF-R5）；没有嵌入连接级步骤（HF-R4） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分
