@@ -2,7 +2,7 @@
 
 HS-IV-H 把 HS-O44 拆成三项交还 HF（[`hs-iv-h-v1.md`](hs-iv-h-v1.md) 第 10 节）。HF 的审查报告 [`hf-o44-v1.md`](hf-o44-v1.md) 第 7 节提出 O44a–d 四项裁决，经评审正式批准。本文是实施报告，第 9 节是首轮评审（HF-F88–F90）的整改。本 PR 按裁决修改 HF 的定义：正常 FIN 的双端对应（保留半关闭），空闲连接与已开始的不完整请求分离，连接级 408 有独立来源并与请求级记录分开计数。随后逐条复核 HF-III-C 到 HF-III-F，并对 HS 文件做相应修改。这些修改会改变部分 HS 定理的适用范围，第 7 节逐项登记。**修改的依据只是规范允许哪些行为，不以恢复 `Steady` 为目标。**
 
-改动在已有文件里，没有新文件。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2410 -->共 2410 条结论，全部不含公理（`scripts/check-hf.sh`）。合入 main 之后，HS 的 670 条结论全部闭合，149 段冻结文本没有变化（`scripts/check-hs.sh`）；IV 的生命周期文件 248 条结论全部闭合（`scripts/check-iv-life.sh`）。
+改动在已有文件里，没有新文件。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2410 -->共 2410 条结论，全部不含公理（`scripts/check-hf.sh`）。合入 main 之后，HS 的 685 条结论全部闭合，149 段冻结文本没有变化（`scripts/check-hs.sh`）；IV 的生命周期文件 248 条结论全部闭合（`scripts/check-iv-life.sh`）。
 
 ## 0. 结论
 
@@ -111,7 +111,7 @@ HS 的安全命题文本没有改：`hs-freeze` 检查通过，只说明被冻�
   - 以 `NoRefusal` 为前提：`conn_log_sent`、`conn_done_sent`、`jrun_steady_run`、`jrun_steady`、`jrun_attrib`、`hs_conn_both`；
   - 以 `Framings` 为前提：`resp_attrib_steady`、`resp_stages`、`resp_group_span`，以及 `HSSpan` 的 `resp_span_agree`、`resp_span_fixed`、`resp_span_kept_agree`、`hs_conn_span`；
   - 以 `HeadKnown` 为前提：`conn_framings`、`resp_attrib_head`、`resp_stages_head`、`resp_group_span_head`、`hs_conn_answer`；
-  - main 上新增的 `HSParse`：`strict_attrib_head`、`strict_attrib_no_refusal`、`resp_span_parsed`、`resp_five_stages` 以 `HeadKnown` 或 `NoRefusal` 为前提，情况相同。这个文件在 HS-O44 修改之后写成，没有改动。
+  - main 上新增的 `HSParse`：`strict_attrib_head`、`strict_attrib_no_refusal`、`resp_span_parsed`、`resp_five_stages` 以 `HeadKnown` 或 `NoRefusal` 为前提，情况相同；`HSRead.hs_span_read` 以 `HeadKnown` 为前提，也一样。这两个文件是在 HS-O44 定义修改之前写成的，本 PR 没有改动它们。
 
   在无 `Idled` 的运行上，这些前提与修改前相同。
 - **陈述改变**：`conn_log_extra`、`conn_done_cases`，见上表。
@@ -125,7 +125,7 @@ HS 的安全命题文本没有改：`hs-freeze` 检查通过，只说明被冻�
 | 定义变化 | 第 1 节：`SS_incomplete`、`RefusedAt`、`entry`、`Ends`、`Replied`、`JStep`、`Framings` |
 | 依赖影响 | HF：28 个文件重新编译，陈述变化见第 5 节与第 9 节；IV：`NgxTwoSafe` 的 `Client` 与 `joint` 补上 FIN 前提（第 10 节）；HS：`HSJoint`、`HSAnswer`、`HSRefuse` 的定义与结论修改，适用范围的变化见第 7 节，冻结文本不变；IV-VI-B 的 `implementations/lifecycle/NgxTwoHF.v`、`HFWit.v` 只用到 `Took` 与 `W_take`，本地未编译，由 GitHub 检查 |
 | 适用范围 | HTTP/1.1 单连接；代理的两条连接沿用 HF-III-F |
-| 回归结果 | `check-hf` 2410 条，`check-hs` 670 条，`check-iv-life` 248 条，全部闭合 |
+| 回归结果 | `check-hf` 2410 条，`check-hs` 685 条，`check-iv-life` 248 条，全部闭合 |
 
 **合法性。** 新的约束只排除规范不允许的行为：对端未结束发送时的 FIN（RFC 9293 §3.6），以及零字节上的 400（RFC 9112 §8 只针对不完整的消息）。空闲连接上的 408（RFC 9110 §15.5.9）、半关闭、`ELost` 和两端的主动关闭都保留。§9.5 的竞争仍可达（`idle_crosses`）。
 
