@@ -6,7 +6,7 @@
 
     - [HR] is a parameter: [Handoff.HandRun] of the unit
       ngx_http_create_request-proof, "a call of [ngx_http_set_keepalive]
-      returned with the connection open, and [h] is what its two ends read";
+      returned, not through [ngx_http_close_connection], and [h] is what its two ends read";
       its contract is [Handoff.hand_model]: [HR h] only for [handed h];
     - [HandInit HR K s s']: the first run ended in [s] with [b->pos] at
       [pos] in [W]; the buffer at the call holds the same rest

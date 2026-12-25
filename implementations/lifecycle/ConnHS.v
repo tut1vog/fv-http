@@ -29,7 +29,7 @@ From FvHttp Require SFOrigin SFDiscard.
 From HapFV Require HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From IVHF Require NgxHF HapHF.
-From IVLife Require NgxLife HapLife HapReuse NgxInit NgxHand.
+From IVLife Require NgxLife HapLife HapReuse NgxInit NgxHand NgxBody.
 From IVLife Require Import LifeHS NgxReuse NgxEntry.
 Import ListNotations.
 
@@ -186,6 +186,22 @@ Section Ngx.
       OReach strictd ws RelRfc (ngx_hs s1) /\ ND.OStar strictd ws RelRfc (ngx_hs s1) h /\
       ND.ospans h = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))]%nat /\ ND.ProcOrigin ws h.
   Proof. intros CS O1 O2 ws Sh T0 E1 E2. exact (ngx_two_in _ _ _ _ _ _ strictd _ _ _ K _ _ _ _ _ _ _ _ CS O1 O2 Sh (NgxHand.two_hand IR IRm HR HRm _ _ _ _ _ _ _ _ _ _ T0) E1 E2). Qed.
+
+  (** IV249: the same, with the first request followed from its empty line
+      on: [NgxHand.Left] is no premise here.  [BR], [CR] are the relations of
+      the calls that end a body, [BRm], [CRm] their contracts ([NgxBody]). *)
+  Theorem ngx_two_body (IR : NgxInit.SI.req_init -> Prop) (IRm : forall i, IR i -> i = NgxInit.SI.new_request)
+      (BR : NgxBody.SE.kept -> Prop) (BRm : forall x, BR x -> NgxBody.SE.kept_ok x) (CR : NgxBody.SE.copied -> Prop) (CRm : forall x, CR x -> NgxBody.SE.copied_ok x) on V Call Disp PCall KR strictd q1 q2 later K s1 s2 W1 p1 o1 W2 p2 o2 :
+    Calls on V Call Disp PCall ST.TargetP KR -> ser_ok q1 = true -> ser_ok q2 = true ->
+    let ws := ser q1 :: ser q2 :: later in NgxHF.Short (xs ws) ->
+    NgxBody.TwoBody IR BR CR Q.conf_default V Call Disp PCall KR K (enc (xs ws)) s1 s2 -> c_ph s1 = PEnd (EAcc W1 p1 o1) -> c_ph s2 = PEnd (EAcc W2 p2 o2) ->
+    Z.to_nat p1 = length (ser q1) /\ Z.to_nat p2 = (length K + length (ser q2))%nat /\
+    (exists r1, Agrees (enc (xs ws)) s1 (RsAcc r1 o1 (enc (xs (ser q2 :: later)))) /\ NgxHF.Corresponds q1 (NgxHF.ngx_reads r1 o1)) /\
+    (exists r2, Agrees (K ++ enc (xs (ser q2 :: later))) s2 (RsAcc r2 o2 (enc (xs later))) /\ NgxHF.Corresponds q2 (NgxHF.ngx_reads r2 o2)) /\
+    exists s2', srel K s2 s2' /\ let h := ngx_hs_at (length (ser q1)) [length (ser q1)] [0%nat] s2' in
+      OReach strictd ws RelRfc (ngx_hs s1) /\ ND.OStar strictd ws RelRfc (ngx_hs s1) h /\
+      ND.ospans h = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))]%nat /\ ND.ProcOrigin ws h.
+  Proof. intros CS O1 O2 ws Sh T0 E1 E2. exact (ngx_two_hand IR IRm NgxHand.SH.handed (fun _ H => H) _ _ _ _ _ _ strictd _ _ _ K _ _ _ _ _ _ _ _ CS O1 O2 Sh (NgxBody.two_body IR IRm BR BRm CR CRm _ _ _ _ _ _ _ _ _ _ T0) E1 E2). Qed.
 End Ngx.
 
 (** ** HAProxy *)

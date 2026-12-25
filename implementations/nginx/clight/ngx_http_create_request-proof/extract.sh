@@ -5,6 +5,11 @@
 # c/ngx_http_create_request_extract.c:
 #   - the three functions: src/http/ngx_http_request.c, no line changed, and
 #     ngx_list_init (src/core/ngx_list.h), which alloc_request calls inline;
+#   - (IV-VI-D4) from src/http/ngx_http_request_body.c, no line changed:
+#     ngx_http_copy_pipelined_header, ngx_http_discard_request_body,
+#     ngx_http_discard_request_body_filter and ngx_http_test_expect; and
+#     ngx_create_temp_buf (src/core/ngx_buf.c), with ngx_http_request_body_t
+#     and struct ngx_http_chunked_s;
 #   - the macros they use (ngx_set_connection_log, ngx_timeofday,
 #     ngx_http_get_module_*_conf and the constants): the #define's own text;
 #   - for ngx_http_set_keepalive also ngx_alloc_chain_link
@@ -29,6 +34,7 @@ VER=${NGX_VERSION:-1.31.10}
 SRC=vendor/nginx-$VER/src
 CORE=$SRC/core
 RC=$SRC/http/ngx_http_request.c
+RB=$SRC/http/ngx_http_request_body.c
 RH=$SRC/http/ngx_http_request.h
 CH=$SRC/http/ngx_http_core_module.h
 CF=$SRC/http/ngx_http_config.h
@@ -57,6 +63,7 @@ a6da7e8e93d7b59ed58861b146e61d71999c3eacfd725ea701ba20a0f12dc150  src/http/ngx_h
 1230e5083ce3d6efe7ef2f6d620593457c5e1e864be311558c408d9fad83fa9f  src/http/ngx_http_core_module.h
 331ad5839a98451e31fdec6c67c727416480b1b188665899aa08f1b949e02455  src/http/ngx_http_request.c
 3f0338fb0bfe8253da74ae63fb01023b23505e457b52c0a357c942988708e941  src/http/ngx_http_request.h
+54733c31405f8dc0bcd46f11914b7b76897a5a107f59776a7840a289fe27eaaa  src/http/ngx_http_request_body.c
 14e983489045ac3de47aa4eeed491737b8f4632f95e185c9efbc68d7d6cb1d59  src/http/ngx_http_variables.h
 0b22fb6e27b243eca50cdc8d4845a8f0f431d615e2fdb37af45334a1e89e42ba  src/os/unix/ngx_errno.h
 240097e95d918622678a2f89ea6b0b42be06d89fea3dcc7bbcf4c173d51b25fa  src/os/unix/ngx_socket.h
@@ -145,7 +152,8 @@ typedef struct ngx_cycle_s            ngx_cycle_t;
 typedef struct ngx_command_s          ngx_command_t;
 typedef struct ngx_http_cache_s              ngx_http_cache_t;
 typedef struct ngx_http_upstream_s           ngx_http_upstream_t;
-typedef struct ngx_http_request_body_s       ngx_http_request_body_t;
+typedef struct ngx_http_chunked_s            ngx_http_chunked_t;
+typedef struct ngx_temp_file_s               ngx_temp_file_t;
 typedef struct ngx_http_postponed_request_s  ngx_http_postponed_request_t;
 typedef struct ngx_http_post_subrequest_s    ngx_http_post_subrequest_t;
 typedef struct ngx_http_posted_request_s     ngx_http_posted_request_t;
@@ -186,8 +194,19 @@ typedef u_char *(*ngx_http_log_handler_pt)(ngx_http_request_t *r,
     ngx_http_request_t *sr, u_char *buf, size_t len);
 
 HDR
-grep -E '^#define  NGX_(OK|ERROR) ' "$CORE/ngx_core.h"
+grep -E '^#define  NGX_(OK|ERROR|AGAIN|DONE) ' "$CORE/ngx_core.h"
 df "$CORE/ngx_log.h" NGX_LOG_DEBUG_CONNECTION
+df "$CORE/ngx_log.h" NGX_LOG_ALERT
+df "$CORE/ngx_log.h" NGX_LOG_ERR
+grep -A1 -F '#define ngx_log_error(level, log, ...) ' "$CORE/ngx_log.h"
+grep -E '^#define (LF|CR|CRLF) ' "$CORE/ngx_core.h"
+mc "$CORE/ngx_core.h" ngx_max
+mc "$CORE/ngx_string.h" ngx_memcpy
+mc "$CORE/ngx_buf.h" ngx_calloc_buf
+df "$RH" NGX_HTTP_VERSION_11
+df "$RH" NGX_HTTP_SPECIAL_RESPONSE
+df "$RH" NGX_HTTP_BAD_REQUEST
+df "$RH" NGX_HTTP_INTERNAL_SERVER_ERROR
 df "$CF" NGX_HTTP_MODULE
 df "$RH" NGX_HTTP_MAX_URI_CHANGES
 df "$RH" NGX_HTTP_MAX_SUBREQUESTS
@@ -230,6 +249,9 @@ st "$CORE/ngx_hash.h" ngx_table_elt_s
 st "$CORE/ngx_buf.h" ngx_buf_s
 st "$CORE/ngx_buf.h" ngx_chain_s
 td "$CORE/ngx_buf.h" ngx_bufs_t
+grep -E '^typedef void \(\*ngx_http_client_body_handler_pt\)' "$RH"; echo
+td "$RH" ngx_http_request_body_t
+st "$SRC/http/ngx_http.h" ngx_http_chunked_s
 td "$CORE/ngx_times.h" ngx_time_t
 st "$CORE/ngx_log.h" ngx_log_s
 td "$CORE/ngx_palloc.h" ngx_pool_data_t
@@ -291,6 +313,20 @@ void ngx_http_keepalive_handler(ngx_event_t *ev);
 ngx_http_request_t *ngx_http_create_request(ngx_connection_t *c);
 static ngx_http_request_t *ngx_http_alloc_request(ngx_connection_t *c);
 
+void *memcpy(void *dst, const void *src, size_t n);
+void ngx_log_error_core(ngx_uint_t level, ngx_log_t *log, int err,
+    const char *fmt, ...);
+ngx_int_t ngx_strncasecmp(u_char *s1, u_char *s2, size_t n);
+ngx_int_t ngx_http_parse_chunked(ngx_http_request_t *r, ngx_buf_t *b,
+    ngx_http_chunked_t *ctx, ngx_uint_t keep_trailers);
+void ngx_http_discarded_request_body_handler(ngx_http_request_t *r);
+ngx_int_t ngx_http_read_discarded_request_body(ngx_http_request_t *r);
+ngx_buf_t *ngx_create_temp_buf(ngx_pool_t *pool, size_t size);
+ngx_chain_t *ngx_alloc_chain_link(ngx_pool_t *pool);
+static ngx_int_t ngx_http_discard_request_body_filter(ngx_http_request_t *r,
+    ngx_buf_t *b);
+static ngx_int_t ngx_http_test_expect(ngx_http_request_t *r);
+
 #define ngx_inline      inline
 DECL
 echo
@@ -299,8 +335,14 @@ fn "$RC" ngx_http_create_request; echo
 fn "$RC" ngx_http_alloc_request; echo
 fn "$CORE/ngx_buf.c" ngx_alloc_chain_link; echo
 fn "$RC" ngx_http_set_keepalive; echo
-echo '/* a use of the static function: clightgen drops an unused one */'
+fn "$CORE/ngx_buf.c" ngx_create_temp_buf; echo
+fn "$RB" ngx_http_copy_pipelined_header; echo
+fn "$RB" ngx_http_discard_request_body; echo
+fn "$RB" ngx_http_discard_request_body_filter; echo
+fn "$RB" ngx_http_test_expect; echo
+echo '/* a use of the static functions: clightgen drops an unused one */'
 echo 'void (*ngx_http_set_keepalive_use)(ngx_http_request_t *r) = ngx_http_set_keepalive;'
+echo 'ngx_int_t (*ngx_http_copy_pipelined_header_use)(ngx_http_request_t *r, ngx_buf_t *buf) = ngx_http_copy_pipelined_header;'
 } > "$OUT"
 # the declarations written by hand above, against the sources
 grep -qE '^extern volatile ngx_time_t  \*ngx_cached_time;' "$CORE/ngx_times.h"
