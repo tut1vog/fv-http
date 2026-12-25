@@ -218,7 +218,7 @@
 | `R3keep` 非目标部分 ↔ HF 字段与内容（SD-II-N 第二轮） | `HFProxy.FwdReq` 且不阻断、不转换 ⇒ `SNField.R3h` 在代理一跳上的方法、字段与内容部分（`SNField.fwdreq_keeps`）；字段含义 `SNField.FKeep` 用 `HFField.combine_elems` 的读法 | `theories/SNField.v`、`evidence/sd-ii-n/fields.json` | 逐字段语法；内容编码 |
 
 <!-- entry architecture-relations 7168 -->
-| `R1t`、`R7p` ↔ HF 读方状态、拒绝与回答顺序（SD-II-N 第三轮） | 条目只在 `HFSeq.Reading` 中作出（`SNConn.entry_from_reading`），拒绝可以不消费字节（`SNConn.refuse_unconsumed`），回答按日志条目（`SNConn.answer_by_entry`）；`H1Joint.ServerOrder` 与 `H1Joint.ClientFinal` 推出 `R7p`（`SNSource.r7p_of_parts`） | `theories/SNSource.v`、`evidence/sd-ii-n/source.json` | HF 执行到事件记录的映射 |
+| `R1t`、`R7p` ↔ HF 读方状态、拒绝与回答顺序（SD-II-N 第三轮） | 条目只在 `HFSeq.smode` 的 Reading 模式中作出（`SNConn.entry_from_reading`），拒绝可以不消费字节（`SNConn.refuse_unconsumed`），回答按日志条目（`SNConn.answer_by_entry`）；`H1Joint.ServerOrder` 与 `H1Joint.ClientFinal` 推出 `R7p`（`SNSource.r7p_of_parts`） | `theories/SNSource.v`、`evidence/sd-ii-n/source.json` | HF 执行到事件记录的映射 |
 
 <!-- entry guide-paths 8600 -->
 
