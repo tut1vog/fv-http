@@ -28,7 +28,7 @@
     So where a response comes from is a matter of entries; where a message
     begins and ends, of consumption.  The record needs the two apart.
 
-    SDII-F100, the states.  An entry is made only in [Reading]
+    SDII-F100, the states.  An entry is made only in [Reading], or (HF-R4) in [Bodying q]
     ([entry_from_reading]); [Passing] makes none ([passing_no_entry]);
     [Halted] makes none ([HFSeq.halted_stays]).  [HFServerRead.Adrift] is
     [Halted] in the connection ([HFServerConn.E_adrift]); waiting
@@ -74,7 +74,7 @@ Theorem refuse_unconsumed a :
   Reads1 false no_limits Should Reading bad_host (Some (Refused 400 a)) Halted bad_host.
 Proof.
   split; [exact (Q_stop _ _ _ _ _ a bad_host_refused)|split; [unfold consumed; lia|]].
-  apply R1_refuse; [exact bad_host_refused|left; split; [reflexivity|discriminate]].
+  apply R1_refuse; [exact bad_host_refused|left; auto].
 Qed.
 
 (** No non-empty span of consumed octets for it. *)
@@ -119,7 +119,7 @@ Proof.
   assert (E : RefusedAt no_limits Should (bad_host ++ y) 400) by exact (refused_later _ _ _ _ y bad_host_refused).
   assert (P : PassedBy false (bad_host ++ y) y) by (apply passed_passed_by; pose proof (bad_host_goes_on y) as T; inversion T; assumption).
   split; [apply R1_refuse; [exact E|right; split; [exact P|reflexivity]]|].
-  split; [apply R1_refuse; [exact E|left; split; [reflexivity|discriminate]]|exact (R1_passed _ _ _ _ _ P)].
+  split; [apply R1_refuse; [exact E|left; auto]|exact (R1_passed _ _ _ _ _ P)].
 Qed.
 
 (** ** SDII-F104: in the connection, not only in [Reads1] *)
@@ -171,12 +171,12 @@ Qed.
 Theorem srun_refuse_unconsumed : exists s, SRun c0 sfresh s /\
   s_all s = bad_host /\ s_in s = bad_host /\ s_log s = [Refused 400 (B "GET")] /\ s_mode s = Halted /\ consumed (s_all s) (s_in s) = 0.
 Proof.
-  exists (mkSconn bad_host bad_host EOpen [Refused 400 (B "GET")] Halted true 0 [] [] [] WOpen).
+  exists (mkSconn bad_host bad_host EOpen [Refused 400 (B "GET")] Halted true 0 [] [] [] WOpen []).
   split; [|cbn; repeat split; unfold consumed; lia].
-  apply (SR_step c0 sfresh (mkSconn bad_host bad_host EOpen [] Reading false 0 [] [] [] WOpen)).
+  apply (SR_step c0 sfresh (mkSconn bad_host bad_host EOpen [] Reading false 0 [] [] [] WOpen [])).
   { apply (SR_step c0 sfresh sfresh); [apply SR_here|apply (W_arrive c0 sfresh bad_host); [reflexivity|discriminate]]. }
-  apply (W_take c0 (mkSconn bad_host bad_host EOpen [] Reading false 0 [] [] [] WOpen) (Refused 400 (B "GET")) Halted bad_host true); [reflexivity| |].
-  - apply R1_refuse; [exact bad_host_refused|left; split; [reflexivity|discriminate]].
+  apply (W_take c0 (mkSconn bad_host bad_host EOpen [] Reading false 0 [] [] [] WOpen []) (Refused 400 (B "GET")) Halted bad_host true); [reflexivity| |].
+  - apply R1_refuse; [exact bad_host_refused|left; auto].
   - apply E_stops. exact bad_host_may.
 Qed.
 
@@ -193,14 +193,14 @@ Proof.
   inversion T' as [| | | |st y r NP P| | |]; subst.
   pose proof (passed_passed_by _ _ P) as Pb.
   assert (Ny : y <> []) by (intros ->; rewrite app_nil_r in P; exact (NP _ P)).
-  set (s1 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Passing false 0 [] [] [] WOpen).
-  set (s2 := mkSconn (half_post ++ y) (half_post ++ y) EOpen [Refused 400 (B "POST")] Passing false 0 [] [] [] WOpen).
-  set (s3 := mkSconn (half_post ++ y) r EOpen [Refused 400 (B "POST")] Reading false 0 [] [] [] WOpen).
+  set (s1 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Passing false 0 [] [] [] WOpen []).
+  set (s2 := mkSconn (half_post ++ y) (half_post ++ y) EOpen [Refused 400 (B "POST")] Passing false 0 [] [] [] WOpen []).
+  set (s3 := mkSconn (half_post ++ y) r EOpen [Refused 400 (B "POST")] Reading false 0 [] [] [] WOpen []).
   exists s1, s2, s3. split; [|split; [|split]].
-  - apply (SR_step c0 sfresh (mkSconn half_post half_post EOpen [] Reading false 0 [] [] [] WOpen)).
+  - apply (SR_step c0 sfresh (mkSconn half_post half_post EOpen [] Reading false 0 [] [] [] WOpen [])).
     { apply (SR_step c0 sfresh sfresh); [apply SR_here|apply (W_arrive c0 sfresh half_post); [reflexivity|discriminate]]. }
-    apply (W_take c0 (mkSconn half_post half_post EOpen [] Reading false 0 [] [] [] WOpen) (Refused 400 (B "POST")) Passing half_post false); [reflexivity| |].
-    + apply R1_refuse; [exact half_post_refused|left; split; [reflexivity|discriminate]].
+    apply (W_take c0 (mkSconn half_post half_post EOpen [] Reading false 0 [] [] [] WOpen []) (Refused 400 (B "POST")) Passing half_post false); [reflexivity| |].
+    + apply R1_refuse; [exact half_post_refused|left; auto].
     + apply E_waits; [exact half_post_may|exact T].
   - apply (W_arrive c0 s1 y); [reflexivity|discriminate].
   - apply (W_pass c0 s2 Reading r); [reflexivity|exact (R1_passed _ _ _ _ _ Pb)].
@@ -216,15 +216,17 @@ Qed.
 Theorem answer_by_entry c s s' : SStep c s s' -> s_done s' = S (s_done s) ->
   (exists a, nth_error (s_log s) (s_done s) = Some a) /\ s_in s' = s_in s /\ s_log s' = s_log s.
 Proof.
-  intros H D. destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|v u L O|G|G];
+  intros H D. destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|q_ r_ t_ k_ cl O|v u L O|G|G];
     cbn [s_done s_in s_log] in *; try lia.
   - split; [exists a; exact N|split; reflexivity].
   - split; [exists a; exact N|split; reflexivity].
 Qed.
 
 (** ** SDII-F100: which states make entries *)
-Theorem entry_from_reading px lim lv m z a m' z' : Reads1 px lim lv m z (Some a) m' z' -> m = Reading.
-Proof. intros H. inversion H; reflexivity. Qed.
+(** HF-R4: or from [Bodying q], where the content of the request whose
+    header section was read is read ([HFSeq.R1_rest]). *)
+Theorem entry_from_reading px lim lv m z a m' z' : Reads1 px lim lv m z (Some a) m' z' -> m = Reading \/ exists q, m = Bodying q.
+Proof. intros H. inversion H; eauto. Qed.
 
 Theorem passing_no_entry px lim lv z o m' z' : Reads1 px lim lv Passing z o m' z' -> o = None.
 Proof. intros H. inversion H; reflexivity. Qed.

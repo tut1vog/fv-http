@@ -47,8 +47,27 @@ Inductive wmode := WOpen | WLast | WShut | WGone | WSwitched.
 Record sconn := mkSconn {
   s_all : bytes; s_in : bytes; s_end : ending;
   s_log : list entry; s_mode : smode; s_due : bool;
-  s_done : nat; s_said : list (list response); s_out : bytes; s_left : bytes; s_write : wmode }.
-Definition sfresh : sconn := mkSconn [] [] EOpen [] Reading false 0 [] [] [] WOpen.
+  s_done : nat; s_said : list (list response); s_out : bytes; s_left : bytes; s_write : wmode;
+  s_pre : list (response * bytes) }.
+(** [s_pre] (HF-III-H1, HF-R4): the responses already written, each with
+    its text, to the request whose header section the server has read and
+    whose content it has not ([Bodying]): a 1xx, or a final response before
+    the content (RFC 9110 §10.1.1, §15.2; RFC 9112 §9.3).  They open the
+    group that answers that request ([W_answer]).  In every run that has no
+    [W_early] step it stays empty. *)
+Definition sfresh : sconn := mkSconn [] [] EOpen [] Reading false 0 [] [] [] WOpen [].
+Definition pre_text (d : list (response * bytes)) : bytes := concat (map snd d).
+Definition pre_final (d : list (response * bytes)) : bool := existsb (fun e => negb (interim (rsp_status (fst e)))) d.
+(** What the client may read of the connection (HF-R4): the groups of the
+    entries answered, then the one begun early, if any ([vgroups]); of
+    them, [vdone] are complete: the early one is once its final response
+    is in. *)
+Definition vgroups (s : sconn) : list (list response) := s_said s ++ (match s_pre s with [] => [] | _ :: _ => [map fst (s_pre s)] end).
+Definition vdone (s : sconn) : nat := s_done s + (if pre_final (s_pre s) then 1 else 0).
+Lemma vgroups_nopre s : s_pre s = [] -> vgroups s = s_said s.
+Proof. unfold vgroups. intros ->. apply app_nil_r. Qed.
+Lemma vdone_nopre s : s_pre s = [] -> vdone s = s_done s.
+Proof. unfold vdone. intros ->. cbn. lia. Qed.
 
 (** *** The responses to one entry *)
 Definition Replied (a : entry) (ws : list response) (w : bytes) (k : conn) : Prop :=
@@ -81,30 +100,45 @@ Inductive Ends (c : scfg) (e : ending) (x : bytes) : entry -> smode -> bool -> P
 
 Inductive SStep (c : scfg) (s : sconn) : sconn -> Prop :=
 | W_arrive y : s_end s = EOpen -> s_write s <> WGone ->
-    SStep c s (mkSconn (s_all s ++ y) (s_in s ++ y) EOpen (s_log s) (s_mode s) (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) (s_write s))
+    SStep c s (mkSconn (s_all s ++ y) (s_in s ++ y) EOpen (s_log s) (s_mode s) (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) (s_write s) (s_pre s))
 | W_end e : s_end s = EOpen -> e <> EOpen ->
-    SStep c s (mkSconn (s_all s) (s_in s) e (s_log s) (s_mode s) (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) (s_write s))
+    SStep c s (mkSconn (s_all s) (s_in s) e (s_log s) (s_mode s) (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) (s_write s) (s_pre s))
 | W_take a m z b : s_write s = WOpen -> Reads1 (k_proxy c) (k_lim c) (k_lv c) (s_mode s) (s_in s) (Some a) m z -> Ends c (s_end s) (s_in s) a m b ->
-    SStep c s (mkSconn (s_all s) z (s_end s) (s_log s ++ [a]) m b (s_done s) (s_said s) (s_out s) (s_left s) (s_write s))
+    SStep c s (mkSconn (s_all s) z (s_end s) (s_log s ++ [a]) m b (s_done s) (s_said s) (s_out s) (s_left s) (s_write s) (s_pre s))
 | W_pass m z : s_write s = WOpen -> Reads1 (k_proxy c) (k_lim c) (k_lv c) (s_mode s) (s_in s) None m z ->
-    SStep c s (mkSconn (s_all s) z (s_end s) (s_log s) m (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) (s_write s))
+    SStep c s (mkSconn (s_all s) z (s_end s) (s_log s) m (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) (s_write s) (s_pre s))
 | W_answer a ws w k (cl : bool) : s_write s = WOpen -> s_left s = [] -> nth_error (s_log s) (s_done s) = Some a ->
-    Replied a ws w k -> k <> CTunnel ->
+    Replied a (map fst (s_pre s) ++ ws) (pre_text (s_pre s) ++ w) k -> k <> CTunnel ->
     (k = CClose -> cl = true) ->                                                  (* its length or "close" ends the connection *)
     (s_due s = true -> S (s_done s) = length (s_log s) -> cl = true) ->            (* the request does (§9.3, §9.6) *)
-    Told (k_lv c) ws (if cl then Stop else Next []) ->
-    SaysAlways (k_persist c) (rsp_fields (last ws none_yet)) ->
-    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (if cl then Halted else s_mode s) (s_due s) (S (s_done s)) (s_said s ++ [ws]) (s_out s) w (if cl then WLast else WOpen))
+    Told (k_lv c) (map fst (s_pre s) ++ ws) (if cl then Stop else Next []) ->
+    SaysAlways (k_persist c) (rsp_fields (last (map fst (s_pre s) ++ ws) none_yet)) ->
+    (pre_final (s_pre s) = true -> ws = [] /\ w = []) ->                           (* HF-R4: answered early *)
+    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (if cl then Halted else s_mode s) (s_due s) (S (s_done s)) (s_said s ++ [map fst (s_pre s) ++ ws]) (s_out s) w (if cl then WLast else WOpen) [])
 | W_switch a ws w : s_write s = WOpen -> s_left s = [] -> nth_error (s_log s) (s_done s) = Some a -> S (s_done s) = length (s_log s) ->
-    Replied a ws w CTunnel ->
-    (rsp_status (last ws none_yet) <> 101 -> SaysAlways (k_persist c) (rsp_fields (last ws none_yet))) ->   (* §9.3: but for a 1xx *)
-    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (S (s_done s)) (s_said s ++ [ws]) (s_out s) w WSwitched)
+    Replied a (map fst (s_pre s) ++ ws) (pre_text (s_pre s) ++ w) CTunnel ->
+    (rsp_status (last (map fst (s_pre s) ++ ws) none_yet) <> 101 -> SaysAlways (k_persist c) (rsp_fields (last (map fst (s_pre s) ++ ws) none_yet))) ->   (* §9.3: but for a 1xx *)
+    (forall q, a = Took q -> SwitchOk q (map fst (s_pre s) ++ ws)) ->                  (* HF-III-G *)
+    pre_final (s_pre s) = false ->
+    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (S (s_done s)) (s_said s ++ [map fst (s_pre s) ++ ws]) (s_out s) w WSwitched [])
+(* HF-R4: with the header section of [q] read and its content not, a 1xx
+   (never to HTTP/1.0, never one that closes: RFC 9110 §15.2), or the final
+   response, as an application may decide on what has come (§10.1.1);
+   not a 101 or a 2xx to CONNECT, which switch after the request
+   ([W_switch], HF-III-G).  A final response that closes the connection
+   ends the reading, as [W_answer] would (RFC 9112 §9.6). *)
+| W_early q r t k (cl : bool) : s_write s = WOpen -> s_left s = [] -> s_mode s = Bodying q -> s_done s = length (s_log s) ->
+    pre_final (s_pre s) = false -> RspOctets rstrict (req_method q) t r k -> k <> CTunnel ->
+    (interim (rsp_status r) = true -> 1 <= snd (req_version q) /\ says_close (rsp_fields r) = false /\ cl = false) ->
+    (k = CClose -> cl = true) ->
+    (cl = true -> Told (k_lv c) (map fst (s_pre s) ++ [r]) Stop /\ SaysAlways (k_persist c) (rsp_fields r)) ->
+    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (if cl then Halted else s_mode s) (s_due s) (s_done s) (s_said s) (s_out s) t (if cl then WLast else WOpen) (s_pre s ++ [(r, t)]))
 | W_write v u : s_left s = v ++ u -> s_write s = WOpen \/ s_write s = WLast \/ s_write s = WSwitched ->
-    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (s_mode s) (s_due s) (s_done s) (s_said s) (s_out s ++ v) u (s_write s))
+    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (s_mode s) (s_due s) (s_done s) (s_said s) (s_out s ++ v) u (s_write s) (s_pre s))
 | W_shut : s_write s <> WGone ->
-    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) WShut)
+    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) WShut (s_pre s))
 | W_gone : s_write s = WShut ->
-    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (s_mode s) (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) WGone).
+    SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (s_mode s) (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) WGone (s_pre s)).
 
 Inductive SRun (c : scfg) (s : sconn) : sconn -> Prop :=
 | SR_here : SRun c s s
@@ -125,7 +159,7 @@ Proof. revert l. induction n as [|n IH]; intros [|b l] E; try discriminate E; cb
 Record SInv (c : scfg) (s : sconn) : Prop := {
   si_reads : Sequence (k_proxy c) (k_lim c) (k_lv c) (s_all s) (s_log s) (s_mode s) (s_in s);
   si_done : s_done s <= length (s_log s);
-  si_said : exists k, Replies (firstn (s_done s) (s_log s)) (s_said s) (s_out s ++ s_left s) k /\ (s_write s = WOpen -> k = CKeep);
+  si_said : exists k u, s_out s ++ s_left s = u ++ pre_text (s_pre s) /\ Replies (firstn (s_done s) (s_log s)) (s_said s) u k /\ (s_write s = WOpen \/ s_pre s <> [] -> k = CKeep);
   si_mode : s_write s <> WOpen -> s_mode s = Halted;
   si_due : s_due s = true -> s_mode s = Halted
 }.
@@ -133,15 +167,20 @@ Record SInv (c : scfg) (s : sconn) : Prop := {
 Lemma sequence_halt px lim lv x l m z : Sequence px lim lv x l m z -> Sequence px lim lv x l Halted z.
 Proof. intros H. exact (sequence_step _ _ _ _ _ _ _ _ _ _ H (R1_halt _ _ _ _ _)). Qed.
 
+Lemma pre_text_app d d' : pre_text (d ++ d') = pre_text d ++ pre_text d'.
+Proof. unfold pre_text. rewrite map_app, concat_app. reflexivity. Qed.
+
 Lemma step_inv c s s' : SInv c s -> SStep c s s' -> SInv c s'.
 Proof.
-  intros [Q D (k & P & K) M Du] H. destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|v u L O|G|G]; constructor; cbn [s_all s_in s_end s_log s_mode s_due s_done s_said s_out s_left s_write]; auto.
+  intros [Q D (k & u & U & P & K) M Du] H.
+  destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sa Sw|q r t k0 cl O L Mq Dn F Ro T Ir Cc Cl|v u0 L O|G|G];
+    constructor; cbn [s_all s_in s_end s_log s_mode s_due s_done s_said s_out s_left s_write s_pre]; auto.
   - exact (sequence_more _ _ _ _ _ _ _ y Q).
   - eauto.
   - eauto.
   - exact (sequence_step _ _ _ _ _ _ _ _ _ _ Q R).
   - rewrite length_app. lia.
-  - exists k. split; [|exact K]. rewrite firstn_app. replace (s_done s - length (s_log s)) with 0 by lia. cbn [firstn]. rewrite app_nil_r. exact P.
+  - exists k, u. split; [exact U|]. split; [|exact K]. rewrite firstn_app. replace (s_done s - length (s_log s)) with 0 by lia. cbn [firstn]. rewrite app_nil_r. exact P.
   - congruence.
   - intros ->. inversion En; subst; auto.
   - exact (sequence_step _ _ _ _ _ _ _ _ _ _ Q R).
@@ -150,22 +189,29 @@ Proof.
   - intros B. rewrite (Du B) in R. inversion R; reflexivity.
   - destruct cl; [exact (sequence_halt _ _ _ _ _ _ _ Q)|exact Q].
   - apply nth_error_Some. congruence.
-  - rewrite L, app_nil_r in P. rewrite (K O) in P. exists k0. rewrite (firstn_snoc _ _ _ N). split; [exact (RP_next _ _ _ _ _ _ _ P Rp)|].
-    destruct cl; [discriminate|]. intros _. destruct k0; [reflexivity|discriminate (Cc eq_refl)|contradiction].
+  - rewrite L, app_nil_r in U. rewrite (K (or_introl O)) in P. exists k0, (u ++ (pre_text (s_pre s) ++ w)). split; [rewrite U, app_assoc; cbn; rewrite !app_nil_r; reflexivity|].
+    rewrite (firstn_snoc _ _ _ N). split; [exact (RP_next _ _ _ _ _ _ _ P Rp)|].
+    destruct cl; [intros [X|X]; [discriminate X|destruct (X eq_refl)]|]. intros _. destruct k0; [reflexivity|discriminate (Cc eq_refl)|contradiction].
   - destruct cl; [auto|contradiction].
   - destruct cl; auto.
   - exact (sequence_halt _ _ _ _ _ _ _ Q).
   - rewrite <- Ls. lia.
-  - rewrite L, app_nil_r in P. rewrite (K O) in P. exists CTunnel. rewrite (firstn_snoc _ _ _ N). split; [exact (RP_next _ _ _ _ _ _ _ P Rp)|discriminate].
-  - rewrite L, app_assoc in P. eauto.
+  - rewrite L, app_nil_r in U. rewrite (K (or_introl O)) in P. exists CTunnel, (u ++ (pre_text (s_pre s) ++ w)). split; [rewrite U, app_assoc; cbn; rewrite !app_nil_r; reflexivity|].
+    rewrite (firstn_snoc _ _ _ N). split; [exact (RP_next _ _ _ _ _ _ _ P Rp)|intros [X|X]; [discriminate X|destruct (X eq_refl)]].
+  - destruct cl; [exact (sequence_halt _ _ _ _ _ _ _ Q)|exact Q].
+  - rewrite L, app_nil_r in U. exists k, u. split; [rewrite U, pre_text_app, app_assoc; cbn; rewrite app_nil_r; reflexivity|]. split; [exact P|].
+    intros _; exact (K (or_introl O)).
+  - destruct cl; [auto|contradiction].
+  - destruct cl; auto.
+  - exists k, u. split; [rewrite <- app_assoc, <- L; exact U|]. split; [exact P|exact K].
   - exact (sequence_halt _ _ _ _ _ _ _ Q).
-  - exists k. split; [exact P|discriminate].
-  - exists k. split; [exact P|discriminate].
+  - exists k, u. split; [exact U|]. split; [exact P|intros [X|X]; [discriminate X|exact (K (or_intror X))]].
+  - exists k, u. split; [exact U|]. split; [exact P|intros [X|X]; [discriminate X|exact (K (or_intror X))]].
   - intros _. apply M. congruence.
 Qed.
 
 Lemma fresh_inv c : SInv c sfresh.
-Proof. constructor; [apply Q_here|apply le_n|exists CKeep; split; [apply RP_none|auto]|intros N; destruct (N eq_refl)|discriminate]. Qed.
+Proof. constructor; [apply Q_here|apply le_n|exists CKeep, []; split; [reflexivity|]; split; [apply RP_none|auto]|intros N; destruct (N eq_refl)|discriminate]. Qed.
 Theorem run_inv c s s' : SInv c s -> SRun c s s' -> SInv c s'.
 Proof. intros I. induction 1 as [|s1 s2 _ IH S1]; [exact I|exact (step_inv _ _ _ IH S1)]. Qed.
 
@@ -175,12 +221,18 @@ Proof. intros R. exact (si_reads _ _ (run_inv _ _ _ (fresh_inv c) R)). Qed.
 
 (** What it has written: the responses to the first entries, one after
     the other and in their order; the one that is being written may be cut
-    short. *)
-Theorem server_replies c s : SRun c sfresh s -> exists k,
-  Replies (firstn (s_done s) (s_log s)) (s_said s) (s_out s ++ s_left s) k /\ s_log s = firstn (s_done s) (s_log s) ++ s_owed s.
+    short.  After them come the responses already written to a request
+    whose content has not been read ([s_pre], HF-R4): none, but in a run
+    with a [W_early] step. *)
+Theorem server_replies c s : SRun c sfresh s -> exists k u,
+  s_out s ++ s_left s = u ++ pre_text (s_pre s) /\ Replies (firstn (s_done s) (s_log s)) (s_said s) u k /\ s_log s = firstn (s_done s) (s_log s) ++ s_owed s.
 Proof.
-  intros R. destruct (si_said _ _ (run_inv _ _ _ (fresh_inv c) R)) as (k & P & _). exists k. split; [exact P|]. symmetry. apply firstn_skipn.
+  intros R. destruct (si_said _ _ (run_inv _ _ _ (fresh_inv c) R)) as (k & u & U & P & _). exists k, u. split; [exact U|]. split; [exact P|]. symmetry. apply firstn_skipn.
 Qed.
+(** The form of HF-III-C, where nothing was written early. *)
+Corollary server_replies_nopre c s : SRun c sfresh s -> s_pre s = [] -> exists k,
+  Replies (firstn (s_done s) (s_log s)) (s_said s) (s_out s ++ s_left s) k /\ s_log s = firstn (s_done s) (s_log s) ++ s_owed s.
+Proof. intros R N. destruct (server_replies _ _ R) as (k & u & U & P & E). rewrite N, app_nil_r in U. rewrite U. eauto. Qed.
 Lemma replies_nth l rs w k i ws : Replies l rs w k -> nth_error rs i = Some ws ->
   exists a v k', nth_error l i = Some a /\ Replied a ws v k' /\ (S i < length l -> k' = CKeep) /\ (S i = length l -> k' = k).
 Proof.
@@ -197,7 +249,7 @@ Qed.
 Theorem server_reply c s i ws : SRun c sfresh s -> nth_error (s_said s) i = Some ws ->
   exists a w k, nth_error (s_log s) i = Some a /\ Replied a ws w k /\ (S i < s_done s -> k = CKeep).
 Proof.
-  intros R N. pose proof (run_inv _ _ _ (fresh_inv c) R) as [_ D (k & P & _) _ _]. destruct (replies_nth _ _ _ _ _ _ P N) as (a & w & k' & N' & Rp & K & _).
+  intros R N. pose proof (run_inv _ _ _ (fresh_inv c) R) as [_ D (k & u & _ & P & _) _ _]. destruct (replies_nth _ _ _ _ _ _ P N) as (a & w & k' & N' & Rp & K & _).
   exists a, w, k'. rewrite length_firstn, Nat.min_l in K by exact D. split; [|auto].
   rewrite <- (firstn_skipn (s_done s) (s_log s)), nth_error_app1; [exact N'|]. apply nth_error_Some. congruence.
 Qed.
@@ -207,9 +259,10 @@ Qed.
 (** Nothing more is taken once it has halted. *)
 Lemma halted_step c s s' : s_mode s = Halted -> SStep c s s' -> s_log s' = s_log s /\ s_mode s' = Halted.
 Proof.
-  intros M H. inversion H as [| |a m z b O R En|m z O R|a ws w k0 cl| | | |]; subst; cbn [s_log s_mode]; auto.
+  intros M H. inversion H as [| |a m z b O R En|m z O R|a ws w k0 cl| | | | |]; subst; cbn [s_log s_mode]; auto.
   - rewrite M in R. inversion R.
   - rewrite M in R. inversion R. auto.
+  - destruct cl; auto.
   - destruct cl; auto.
 Qed.
 Theorem server_shut c s s' : s_mode s = Halted -> SRun c s s' -> s_log s' = s_log s /\ s_mode s' = Halted.
@@ -228,7 +281,7 @@ Definition Closing (w : wmode) : Prop := w = WLast \/ w = WShut \/ w = WGone.
 Lemma closing_step c s s' : Closing (s_write s) -> SStep c s s' ->
   Closing (s_write s') /\ s_said s' = s_said s /\ s_done s' = s_done s /\ s_out s' ++ s_left s' = s_out s ++ s_left s.
 Proof.
-  intros [M|[M|M]] H; inversion H as [| | | | | |v u L O| |]; subst; cbn [s_write s_said s_done s_out s_left]; try congruence; unfold Closing;
+  intros [M|[M|M]] H; inversion H as [| | | | | | |v u L O| |]; subst; cbn [s_write s_said s_done s_out s_left]; try congruence; unfold Closing;
     try (rewrite L, app_assoc); auto 6.
 Qed.
 Theorem closing_run c s s' : Closing (s_write s) -> SRun c s s' ->
@@ -241,7 +294,7 @@ Qed.
     does to the connection. *)
 Theorem closing_ends c s s' : s_write s = WLast -> s_left s = [] -> s_mode s = Halted -> SStep c s s' -> s_out s' = s_out s /\ s_log s' = s_log s /\ s_said s' = s_said s /\ (s_write s' = WLast \/ s_write s' = WShut).
 Proof.
-  intros W L M H. inversion H as [| | | | | |v u L' O| |]; subst; cbn [s_write s_said s_log s_out s_left]; try congruence; auto.
+  intros W L M H. inversion H as [| | | | | | |v u L' O| |]; subst; cbn [s_write s_said s_log s_out s_left]; try congruence; auto.
   rewrite L in L'. symmetry in L'. apply app_eq_nil in L' as [-> _]. rewrite app_nil_r. auto.
 Qed.
 
@@ -251,11 +304,12 @@ Definition DueInv (c : scfg) (s : sconn) : Prop :=
   forall q, last (s_log s) (Refused 0 []) = Took q -> ~ ReqPersists (k_proxy c) q -> s_due s = true /\ (s_done s = length (s_log s) -> s_write s <> WOpen).
 Lemma due_step c s s' : SInv c s -> DueInv c s -> SStep c s s' -> DueInv c s'.
 Proof.
-  intros I D H. destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|v u L O|G|G];
+  intros I D H. destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|q0 r0 t0 k1 cl0 O0 L0 Mq Dn F0 Ro T0 Ir Cc0 Cl0|v u L O|G|G];
     intros q Lq Nq; cbn [s_log s_due s_done s_write] in *; try exact (D q Lq Nq).
   - rewrite last_last in Lq. subst a. pose proof (si_done _ _ I). rewrite length_app. cbn [length]. split; [|lia]. inversion En; subst; auto.
   - destruct (D q Lq Nq) as [D1 _]. split; [exact D1|]. intros E. rewrite (Cd D1 E). discriminate.
   - destruct (D q Lq Nq) as [D1 _]. split; [exact D1|]. discriminate.
+  - destruct (D q Lq Nq) as [D1 D2]. destruct (D2 Dn O0).
   - destruct (D q Lq Nq) as [D1 _]. split; [exact D1|]. discriminate.
   - destruct (D q Lq Nq) as [D1 _]. split; [exact D1|]. discriminate.
 Qed.
@@ -275,10 +329,10 @@ Qed.
 Theorem close_said_closes c s i ws r : SRun c sfresh s -> nth_error (s_said s) i = Some ws -> In r ws -> says_close (rsp_fields r) = true ->
   S i = s_done s /\ s_mode s = Halted /\ (Closing (s_write s) \/ s_write s = WSwitched).
 Proof.
-  intros R N I0 C. pose proof (run_inv _ _ _ (fresh_inv c) R) as [_ D (k & P & K) M _]. destruct (replies_nth _ _ _ _ _ _ P N) as (a & w & k' & N' & Rp & K1 & K2).
+  intros R N I0 C. pose proof (run_inv _ _ _ (fresh_inv c) R) as [_ D (k & u & _ & P & K) M _]. destruct (replies_nth _ _ _ _ _ _ P N) as (a & w & k' & N' & Rp & K1 & K2).
   assert (I : i < length (firstn (s_done s) (s_log s))) by (apply nth_error_Some; congruence). rewrite length_firstn, Nat.min_l in * by exact D.
   pose proof (replied_close _ _ _ _ _ Rp I0 C) as NK. destruct (Nat.lt_ge_cases (S i) (s_done s)) as [J|J]; [destruct (NK (K1 J))|].
-  assert (Ei : S i = s_done s) by lia. split; [exact Ei|]. assert (O : s_write s <> WOpen) by (intros O; rewrite (K2 Ei), (K O) in NK; contradiction).
+  assert (Ei : S i = s_done s) by lia. split; [exact Ei|]. assert (O : s_write s <> WOpen) by (intros O; rewrite (K2 Ei), (K (or_introl O)) in NK; contradiction).
   split; [exact (M O)|]. unfold Closing. destruct (s_write s); auto; contradiction.
 Qed.
 
@@ -294,11 +348,12 @@ Theorem no_persist_one c s : k_persist c = false -> SRun c sfresh s -> s_done s 
 Proof.
   intros P R. assert (G : s_done s = 0 \/ (s_done s = 1 /\ s_write s <> WOpen)); [|lia].
   induction R as [|s1 s2 R IH H]; [left; reflexivity|].
-  destruct H as [y E G|e E Ne|a m z b O Rd En|m z O Rd|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|v u L O|G|G]; cbn [s_done s_write] in *;
+  destruct H as [y E G|e E Ne|a m z b O Rd En|m z O Rd|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw| |v u L O|G|G]; cbn [s_done s_write] in *;
     try exact IH; try (destruct IH as [IH|[IH _]]; [left; exact IH|right; split; [exact IH|discriminate]]).
   - destruct IH as [IH|[_ IH]]; [|contradiction]. right. rewrite IH. split; [reflexivity|]. specialize (Sa P). pose proof (replied_close _ _ _ _ _ Rp (replied_last _ _ _ _ Rp) Sa) as NK.
     rewrite (Cc ltac:(destruct k0; congruence)). discriminate.
   - destruct IH as [IH|[_ IH]]; [|contradiction]. right. rewrite IH. split; [reflexivity|discriminate].
+  - destruct IH as [IH|[_ IH]]; [left; exact IH|contradiction].
 Qed.
 
 (** ** It can always go on *)
@@ -314,7 +369,7 @@ Proof.
 Qed.
 Lemma refused_in px lim lv x l m z st a : Sequence px lim lv x l m z -> In (Refused st a) l -> exists y, RefusedAt lim lv y st.
 Proof.
-  induction 1 as [| |x q r c l m z _ _ _ IH|x q r c _|x st0 a0 r l m z E _ _ IH|x st0 a0 E|x st0 a0 E|x a0]; intros I0; try (destruct I0; fail).
+  induction 1 as [| |x q r c l m z _ _ _ IH|x q r c _|x st0 a0 r l m z E _ _ IH|x st0 a0 E|x st0 a0 E|x a0|x qh Hh]; intros I0; try (destruct I0; fail).
   - destruct I0 as [I0|I0]; [discriminate I0|exact (IH I0)].
   - destruct I0 as [I0|[]]; discriminate I0.
   - destruct I0 as [I0|I0]; [injection I0 as <- _; eauto|exact (IH I0)].
@@ -332,7 +387,7 @@ Qed.
 Theorem log_refused c s st a : SRun c sfresh s -> In (Refused st a) (s_log s) -> exists e x, MayRefuse c e x st a.
 Proof.
   induction 1 as [|s1 s2 _ IH H]; [intros []|]. intros I0.
-  destruct H as [y _ _|e0 _ _|a0 m z b _ _ En|m z _ _|a0 ws w k cl _ _ _ _ _ _ _ _ _|a0 ws w _ _ _ _ _ _|v u _ _|_|_]; cbn [s_log] in I0; try exact (IH I0).
+  destruct H as [y _ _|e0 _ _|a0 m z b _ _ En|m z _ _|a0 ws w k cl _ _ _ _ _ _ _ _ _|a0 ws w _ _ _ _ _ _| |v u _ _|_|_]; cbn [s_log] in I0; try exact (IH I0).
   apply in_app_or in I0 as [I0|[I0|[]]]; [exact (IH I0)|subst a0]. inversion En; subst; eauto.
 Qed.
 Definition halt_of (e : ending) : halt := match e with EOpen => HOpen | EFin => HPeer | ELost => HFault end.
@@ -359,7 +414,7 @@ Proof. intros B [_ A]. apply A. intros m' t v x1. exact (blank_no_start _ _ _ _ 
 Theorem log_idled c s a : SRun c sfresh s -> In (Idled a) (s_log s) -> exists x, blank x = true /\ k_late c x /\ AnswersFor x a.
 Proof.
   induction 1 as [|s1 s2 _ IH H]; [intros []|]. intros I0.
-  destruct H as [y _ _|e0 _ _|a0 m z b _ _ En|m z _ _|a0 ws w k cl _ _ _ _ _ _ _ _ _|a0 ws w _ _ _ _ _ _|v u _ _|_|_]; cbn [s_log] in I0; try exact (IH I0).
+  destruct H as [y _ _|e0 _ _|a0 m z b _ _ En|m z _ _|a0 ws w k cl _ _ _ _ _ _ _ _ _|a0 ws w _ _ _ _ _ _| |v u _ _|_|_]; cbn [s_log] in I0; try exact (IH I0).
   apply in_app_or in I0 as [I0|[I0|[]]]; [exact (IH I0)|subst a0]. inversion En; subst; eauto.
 Qed.
 
@@ -387,7 +442,7 @@ Definition IdleInv (s : sconn) : Prop :=
     s_due s = true /\ (s_done s = length (s_log s) -> s_write s <> WOpen) /\ s_write s <> WSwitched /\ a <> s_CONNECT.
 Lemma idle_step c s s' : SInv c s -> IdleInv s -> SStep c s s' -> IdleInv s'.
 Proof.
-  intros I D H. destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|v u L O|G|G];
+  intros I D H. destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw|q0 r0 t0 k1 cl0 O0 L0 Mq Dn F0 Ro T0 Ir Cc0 Cl0|v u L O|G|G];
     intros a0 Ia; cbn [s_log s_due s_done s_write] in *; try exact (D a0 Ia).
   - pose proof (si_done _ _ I) as Ld. apply in_app_or in Ia as [Ia|[Ia|[]]].
     + exfalso. destruct (in_split _ _ Ia) as (l1 & l2 & El). pose proof (si_reads _ _ I) as Q. rewrite El in Q.
@@ -400,6 +455,7 @@ Proof.
     assert (Nl : nth_error (l1 ++ Idled a0 :: l2) (length l1) = Some (Idled a0)) by (rewrite nth_error_app2, Nat.sub_diag by lia; reflexivity).
     destruct (sequence_idled_last _ _ _ _ _ _ _ _ _ Q Nl) as [Le _]. rewrite El, length_app in Ls. rewrite length_app in Le. cbn [length] in Le, Ls.
     assert (Ed : s_done s = length l1) by lia. rewrite El, Ed, Nl in N. injection N as <-. exact (idled_no_tunnel _ _ _ Nc Rp).
+  - destruct (D a0 Ia) as (_ & D2 & _). destruct (D2 Dn O0).
   - destruct (D a0 Ia) as (D1 & _ & _ & Nc). split; [exact D1|]. split; [discriminate|]. split; [discriminate|exact Nc].
   - destruct (D a0 Ia) as (D1 & _ & _ & Nc). split; [exact D1|]. split; [discriminate|]. split; [discriminate|exact Nc].
 Qed.
@@ -425,17 +481,17 @@ Qed.
 
 (** An entry that is owed can be answered, whatever it is, within every
     SHOULD of §9.3 and §9.6. *)
-Theorem server_goes_on c s : SRun c sfresh s -> s_write s = WOpen -> s_left s = [] -> s_done s < length (s_log s) ->
+Theorem server_goes_on c s : SRun c sfresh s -> s_write s = WOpen -> s_left s = [] -> s_pre s = [] -> s_done s < length (s_log s) ->
   exists s', SStep c s s' /\ s_done s' = S (s_done s).
 Proof.
-  intros R O L D. destruct (nth_error (s_log s) (s_done s)) as [a|] eqn:N; [|apply nth_error_None in N; lia].
+  intros R O L Pn D. destruct (nth_error (s_log s) (s_done s)) as [a|] eqn:N; [|apply nth_error_None in N; lia].
   assert (G : exists st, Replied a [bare_answer st] (rser (bare_answer st)) CClose).
   { destruct a as [q|st m|m].
     - exists 501, false. apply bare_wrote. cbn. tauto.
     - exists st, (bare_answer st), false. split; [reflexivity|]. split; [reflexivity|]. apply bare_refusal.
       destruct (refused_in _ _ _ _ _ _ _ _ _ (server_log _ _ R) (nth_error_In _ _ N)) as (y & u & v & e & _ & _ & H). exact (refused_status _ _ _ _ _ H).
     - exists 408, (bare_answer 408), false. split; [reflexivity|]. split; [reflexivity|]. apply bare_refusal. cbn. tauto. }
-  destruct G as (st & G). eexists. split; [refine (W_answer c s a _ _ CClose true O L N G _ _ _ _ _); [discriminate|auto|auto|intros _ _; reflexivity|intros _; reflexivity]|reflexivity].
+  destruct G as (st & G0). assert (G : Replied a (map fst (s_pre s) ++ [bare_answer st]) (pre_text (s_pre s) ++ rser (bare_answer st)) CClose) by (rewrite Pn; exact G0). eexists. split; [refine (W_answer c s a _ _ CClose true O L N G _ _ _ _ _ _); [discriminate|auto|auto|rewrite Pn; intros _ _; reflexivity|rewrite Pn; intros _; reflexivity|rewrite Pn; discriminate]|reflexivity].
 Qed.
 
 (** And where it reads, there is something it may make of what is there:
@@ -450,7 +506,7 @@ Proof.
   destruct (server_exists (k_lim c) (k_lv c) (s_end s) (s_in s)) as (v & _ & H & _).
   assert (RF : forall st, ServerSays (k_lim c) (k_lv c) (s_end s) (s_in s) (SRefuse (Some st)) -> st <> 408 -> exists s' a, SStep c s s' /\ s_log s' = s_log s ++ [a]).
   { intros st H1 N8. destruct (answers_for (s_in s)) as (m & Am). eexists. exists (Refused st m).
-    split; [apply (W_take c s (Refused st m) Halted (s_in s) true O); [|apply E_stops; exact (conj H1 (conj Am (conj (fun X => False_ind _ (N8 X)) Bg)))]|reflexivity]. rewrite M. apply R1_refuse; [|left; split; [reflexivity|discriminate]].
+    split; [apply (W_take c s (Refused st m) Halted (s_in s) true O); [|apply E_stops; exact (conj H1 (conj Am (conj (fun X => False_ind _ (N8 X)) Bg)))]|reflexivity]. rewrite M. apply R1_refuse; [|left; split; [reflexivity|right; reflexivity]].
     exists (s_in s), [], (s_end s). rewrite app_nil_r. auto. }
   pose proof H as H0. inversion H as [q r cl R|st F|W1 W2|a N NR|N B]; subst; auto.
   - right. right. eexists. exists (Took q). split; [apply (W_take c s (Took q) Halted r true O); [rewrite M; exact (R1_take _ _ _ _ _ _ _ _ R (or_introl eq_refl))|apply E_took; auto]|reflexivity].
@@ -494,7 +550,7 @@ Proof. intros [->|[O ->]] [N C]; [exact (N eq_refl)|exact (C O eq_refl)]. Qed.
 Theorem refused_begun c s s' st a : SStep c s s' -> s_log s' = s_log s ++ [Refused st a] -> ReqBegun (k_lv c) (s_in s).
 Proof.
   intros H. assert (Nl : forall l (x : entry), l <> l ++ [x]) by (intros l x E; apply (f_equal (@length _)) in E; rewrite length_app in E; cbn in E; lia).
-  destruct H as [y E G|e E Ne|a0 m z b O R En|m z O R|a0 ws w k0 cl O L N Rp T Cc Cd To Sa|a0 ws w O L N Ls Rp Sw|v u L O|G|G];
+  destruct H as [y E G|e E Ne|a0 m z b O R En|m z O R|a0 ws w k0 cl O L N Rp T Cc Cd To Sa|a0 ws w O L N Ls Rp Sw| |v u L O|G|G];
     cbn [s_log]; intros El; try (destruct (Nl _ _ El)).
   apply app_inv_head in El. injection El as ->. inversion En; subst; match goal with M : MayRefuse _ _ _ _ _ |- _ => exact (proj2 (proj2 (proj2 M))) end.
 Qed.
@@ -503,18 +559,19 @@ Corollary refused_idle c s s' st a : s_in s = [] \/ (obeys (k_lv c) Should /\ s_
 Proof. intros Id H El. exact (idle_not_begun _ _ Id (refused_begun _ _ _ _ _ H El)). Qed.
 Lemma arrive_log c s s' y : SStep c s s' -> s_all s' = s_all s ++ y -> y <> [] -> s_log s' = s_log s.
 Proof.
-  intros H. destruct H as [y0 E G|e E Ne|a0 m z b O R En|m z O R|a0 ws w k0 cl O L N Rp T Cc Cd To Sa|a0 ws w O L N Ls Rp Sw|v u L O|G|G];
+  intros H. destruct H as [y0 E G|e E Ne|a0 m z b O R En|m z O R|a0 ws w k0 cl O L N Rp T Cc Cd To Sa|a0 ws w O L N Ls Rp Sw| |v u L O|G|G];
     cbn [s_all s_log]; intros Ea Ny; try reflexivity; exfalso; apply Ny; rewrite <- (app_nil_r (s_all s)) in Ea at 1; exact (eq_sym (app_inv_head _ _ _ Ea)).
 Qed.
 
 Theorem acts_run lim lv e x got ws w d n : ServerActs lim lv e x got ws w d n -> IdleAnswer lv x got ws n ->
+  (forall q y, got = Some q -> n = Switched y -> SwitchOk q ws) ->
   exists s, SRun (mkScfg false true lim lv (fun _ => True)) sfresh s /\ s_all s = x /\ s_end s = e /\ s_out s = w /\ s_left s = [] /\ concat (s_said s) = ws /\ Stands n s.
 Proof.
-  set (c := mkScfg false true lim lv (fun _ => True)). intros A IA.
-  set (s0 := mkSconn x x e [] Reading false 0 [] [] [] WOpen).
+  set (c := mkScfg false true lim lv (fun _ => True)). intros A IA SW.
+  set (s0 := mkSconn x x e [] Reading false 0 [] [] [] WOpen []).
   assert (R0 : SRun c sfresh s0).
-  { assert (R : SRun c sfresh (mkSconn x x EOpen [] Reading false 0 [] [] [] WOpen)) by (eapply SR_step; [apply SR_here|exact (W_arrive c sfresh x eq_refl ltac:(discriminate))]).
-    destruct e; [exact R| |]; (eapply SR_step; [exact R|]); apply (W_end c (mkSconn x x EOpen [] Reading false 0 [] [] [] WOpen)); reflexivity || discriminate. }
+  { assert (R : SRun c sfresh (mkSconn x x EOpen [] Reading false 0 [] [] [] WOpen [])) by (eapply SR_step; [apply SR_here|exact (W_arrive c sfresh x eq_refl ltac:(discriminate))]).
+    destruct e; [exact R| |]; (eapply SR_step; [exact R|]); apply (W_end c (mkSconn x x EOpen [] Reading false 0 [] [] [] WOpen [])); reflexivity || discriminate. }
   assert (WR : forall s1, SRun c sfresh s1 -> s_out s1 = [] -> s_left s1 = w -> s_write s1 = WOpen \/ s_write s1 = WLast \/ s_write s1 = WSwitched ->
     exists s, SRun c sfresh s /\ s_all s = s_all s1 /\ s_end s = s_end s1 /\ s_out s = w /\ s_left s = [] /\ s_said s = s_said s1 /\ s_write s = s_write s1 /\ s_mode s = s_mode s1 /\ s_in s = s_in s1).
   { intros s1 R1 Eo El O. eexists. split; [eapply SR_step; [exact R1|refine (W_write c s1 w [] _ O); rewrite app_nil_r; exact El]|]. cbn. rewrite Eo. auto 12. }
@@ -523,20 +580,20 @@ Proof.
   - assert (Rq : Req lenient_req x q r cl) by (inversion H; assumption).
     set (go := match k, cl with CKeep, false => true | _, _ => false end).
     set (m := if go then Reading else Halted). set (b := negb go).
-    assert (S1 : SRun c sfresh (mkSconn x r e [Took q] m b 0 [] [] [] WOpen)).
+    assert (S1 : SRun c sfresh (mkSconn x r e [Took q] m b 0 [] [] [] WOpen [])).
     { eapply SR_step; [exact R0|]. apply (W_take c s0 (Took q) m r b eq_refl).
       - apply R1_take with (c := cl); [exact Rq|]. unfold m, go. destruct k, cl; auto. right. split; [reflexivity|]. split; [reflexivity|exact (kept_req _ _ _ Rq)].
       - apply E_took; [|unfold m, b; destruct go; auto; discriminate]. intros N. unfold b, go. destruct k, cl; try reflexivity. destruct (N (kept_req _ _ _ Rq)). }
     destruct k.
-    + destruct (WR (mkSconn x r e [Took q] m b 1 [ws] [] w (if cl then WLast else WOpen))) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|destruct cl; cbn; auto|].
-      * eapply SR_step; [exact S1|]. pose proof (W_answer c (mkSconn x r e [Took q] m b 0 [] [] [] WOpen) (Took q) ws w CKeep cl eq_refl eq_refl eq_refl (ex_intro _ d W) ltac:(discriminate) ltac:(discriminate)) as X. cbn [s_all s_in s_end s_log s_mode s_due s_done s_said s_out s_left s_write app] in X.
-        replace (if cl then Halted else m) with m in X by (unfold m, go; destruct cl; reflexivity). apply X; [unfold b, go; destruct cl; auto|destruct cl; [exact To|intros _ Y; discriminate Y]|discriminate].
+    + destruct (WR (mkSconn x r e [Took q] m b 1 [ws] [] w (if cl then WLast else WOpen) [])) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|destruct cl; cbn; auto|].
+      * eapply SR_step; [exact S1|]. pose proof (W_answer c (mkSconn x r e [Took q] m b 0 [] [] [] WOpen []) (Took q) ws w CKeep cl eq_refl eq_refl eq_refl (ex_intro _ d W) ltac:(discriminate) ltac:(discriminate)) as X. cbn [s_all s_in s_end s_log s_mode s_due s_done s_said s_out s_left s_write app] in X.
+        replace (if cl then Halted else m) with m in X by (unfold m, go; destruct cl; reflexivity). apply X; [unfold b, go; destruct cl; auto|destruct cl; [exact To|intros _ Y; discriminate Y]|discriminate|intros Y; discriminate Y].
       * exists s. rewrite E1, E2, E5. cbn [s_all s_end s_said]. do 5 (split; [assumption || reflexivity|]). split; [apply CO|]. cbn [s_write s_mode s_in] in *. unfold m, go in E7. destruct cl; cbn [Stands]; [rewrite E6; left; reflexivity|auto].
-    + destruct (WR (mkSconn x r e [Took q] m b 1 [ws] [] w WLast)) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|cbn; auto|].
-      * eapply SR_step; [exact S1|]. exact (W_answer c (mkSconn x r e [Took q] m b 0 [] [] [] WOpen) (Took q) ws w CClose true eq_refl eq_refl eq_refl (ex_intro _ d W) ltac:(discriminate) ltac:(auto) ltac:(auto) To ltac:(discriminate)).
+    + destruct (WR (mkSconn x r e [Took q] m b 1 [ws] [] w WLast [])) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|cbn; auto|].
+      * eapply SR_step; [exact S1|]. exact (W_answer c (mkSconn x r e [Took q] m b 0 [] [] [] WOpen []) (Took q) ws w CClose true eq_refl eq_refl eq_refl (ex_intro _ d W) ltac:(discriminate) ltac:(auto) ltac:(auto) To ltac:(discriminate) ltac:(intros Y; discriminate Y)).
       * exists s. rewrite E1, E2, E5. do 5 (split; [assumption || reflexivity|]). split; [apply CO|]. cbn [Stands]. rewrite E6. left. reflexivity.
-    + destruct (WR (mkSconn x r e [Took q] m b 1 [ws] [] w WSwitched)) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|cbn; auto|].
-      * eapply SR_step; [exact S1|]. exact (W_switch c (mkSconn x r e [Took q] m b 0 [] [] [] WOpen) (Took q) ws w eq_refl eq_refl eq_refl eq_refl (ex_intro _ d W) ltac:(discriminate)).
+    + destruct (WR (mkSconn x r e [Took q] m b 1 [ws] [] w WSwitched [])) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|cbn; auto|].
+      * eapply SR_step; [exact S1|]. exact (W_switch c (mkSconn x r e [Took q] m b 0 [] [] [] WOpen []) (Took q) ws w eq_refl eq_refl eq_refl eq_refl (ex_intro _ d W) ltac:(discriminate) (fun q0 E => ltac:(injection E as <-; exact (SW q r eq_refl eq_refl))) eq_refl).
       * exists s. rewrite E1, E2, E5. do 5 (split; [assumption || reflexivity|]). split; [apply CO|]. cbn [Stands]. rewrite E6, E8. auto.
   - pose proof (refused_status _ _ _ _ _ H) as I0. assert (NT : k <> CTunnel).
     { intros ->. pose proof (proj1 (refused_framing m _ I0)) as T. inversion W as [? ? ? U _ _|? ? C|? ? ? ? ? ? ? _ _ _ W']; subst; [|inversion W']. rewrite (tunnel_status _ _ _ _ _ _ (proj2 (U false) [])) in T. discriminate T. }
@@ -544,28 +601,28 @@ Proof.
     2:{ (* the connection's own 408 *)
       destruct (IA eq_refl ltac:(discriminate)) as [Bg|[-> Ss]]; [destruct (idle_not_begun _ _ Id Bg)|]. injection Ss as Ss.
       assert (Bl : blank x = true) by exact (idle_blank _ _ Id).
-      assert (S1 : SStep c s0 (mkSconn x x e [Idled m] Halted true 0 [] [] [] WOpen)).
+      assert (S1 : SStep c s0 (mkSconn x x e [Idled m] Halted true 0 [] [] [] WOpen [])).
       { apply (W_take c s0 (Idled m) Halted x true eq_refl); [apply R1_idle; exact Bl|apply E_idle; [exact Bl|exact I|exact Am]]. }
-      destruct (WR (mkSconn x x e [Idled m] Halted true 1 [[r]] [] w WLast)) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|cbn; auto|].
+      destruct (WR (mkSconn x x e [Idled m] Halted true 1 [[r]] [] w WLast [])) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|cbn; auto|].
       - eapply SR_step; [eapply SR_step; [exact R0|exact S1]|].
-        exact (W_answer c (mkSconn x x e [Idled m] Halted true 0 [] [] [] WOpen) (Idled m) [r] w k true eq_refl eq_refl eq_refl
-          (ex_intro _ r (ex_intro _ d (conj eq_refl (conj Ss W)))) NT ltac:(auto) ltac:(auto) To ltac:(discriminate)).
+        exact (W_answer c (mkSconn x x e [Idled m] Halted true 0 [] [] [] WOpen []) (Idled m) [r] w k true eq_refl eq_refl eq_refl
+          (ex_intro _ r (ex_intro _ d (conj eq_refl (conj Ss W)))) NT ltac:(auto) ltac:(auto) To ltac:(discriminate) ltac:(intros Y; discriminate Y)).
       - exists s. rewrite E1, E2, E5. do 5 (split; [assumption || reflexivity|]). split; [apply CO|]. cbn [Stands]. rewrite E6. left. reflexivity. }
     assert (MR : MayRefuse c e x (rsp_status r) m) by exact (conj H (conj Am (conj (fun _ => I) Bg))).
     assert (RA : RefusedAt lim lv x (rsp_status r)) by (exists x, [], e; rewrite app_nil_r; auto).
-    assert (E1' : exists mo z b, SStep c s0 (mkSconn x z e [Refused (rsp_status r) m] mo b 0 [] [] [] WOpen) /\ (b = true -> n = Stop /\ mo = Halted) /\ (n = Stop -> b = true) /\
+    assert (E1' : exists mo z b, SStep c s0 (mkSconn x z e [Refused (rsp_status r) m] mo b 0 [] [] [] WOpen []) /\ (b = true -> n = Stop /\ mo = Halted) /\ (n = Stop -> b = true) /\
       match n with Next r' => mo = Reading /\ z = r' | Drain => mo = Passing | Adrift => mo = Halted | _ => True end).
     { inversion Tn as [| |a|st' r' P|st' y r' N P|st' Ns N| |]; subst.
-      - exists Halted, x, true. split; [apply (W_take c s0 (Refused _ m) Halted x true eq_refl); [apply R1_refuse; [exact RA|left; split; [reflexivity|discriminate]]|apply E_stops; exact MR]|auto].
+      - exists Halted, x, true. split; [apply (W_take c s0 (Refused _ m) Halted x true eq_refl); [apply R1_refuse; [exact RA|left; split; [reflexivity|auto]]|apply E_stops; exact MR]|auto].
       - exists Reading, r', false. split; [apply (W_take c s0 (Refused _ m) Reading r' false eq_refl); [apply R1_refuse; [exact RA|right; split; [apply passed_passed_by; assumption|reflexivity]]|apply E_goes; exact MR]|]. split; [discriminate|]. split; [discriminate|auto].
-      - exists Passing, x, false. split; [apply (W_take c s0 (Refused _ m) Passing x false eq_refl); [apply R1_refuse; [exact RA|left; split; [reflexivity|discriminate]]|apply E_waits; assumption]|]. split; [discriminate|]. split; [discriminate|auto].
-      - exists Halted, x, false. split; [apply (W_take c s0 (Refused _ m) Halted x false eq_refl); [apply R1_refuse; [exact RA|left; split; [reflexivity|discriminate]]|apply E_adrift; assumption]|]. split; [discriminate|]. split; [discriminate|auto]. }
+      - exists Passing, x, false. split; [apply (W_take c s0 (Refused _ m) Passing x false eq_refl); [apply R1_refuse; [exact RA|left; split; [reflexivity|auto]]|apply E_waits; assumption]|]. split; [discriminate|]. split; [discriminate|auto].
+      - exists Halted, x, false. split; [apply (W_take c s0 (Refused _ m) Halted x false eq_refl); [apply R1_refuse; [exact RA|left; split; [reflexivity|auto]]|apply E_adrift; assumption]|]. split; [discriminate|]. split; [discriminate|auto]. }
     destruct E1' as (mo & z & b & S1 & B1 & B2 & Mo).
-    destruct (WR (mkSconn x z e [Refused (rsp_status r) m] mo b 1 [[r]] [] w (if b then WLast else WOpen))) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|destruct b; cbn; auto|].
+    destruct (WR (mkSconn x z e [Refused (rsp_status r) m] mo b 1 [[r]] [] w (if b then WLast else WOpen) [])) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|destruct b; cbn; auto|].
     + eapply SR_step; [eapply SR_step; [exact R0|exact S1]|].
-      pose proof (W_answer c (mkSconn x z e [Refused (rsp_status r) m] mo b 0 [] [] [] WOpen) (Refused (rsp_status r) m) [r] w k b eq_refl eq_refl eq_refl (ex_intro _ r (ex_intro _ d (conj eq_refl (conj eq_refl W)))) NT) as X.
+      pose proof (W_answer c (mkSconn x z e [Refused (rsp_status r) m] mo b 0 [] [] [] WOpen []) (Refused (rsp_status r) m) [r] w k b eq_refl eq_refl eq_refl (ex_intro _ r (ex_intro _ d (conj eq_refl (conj eq_refl W)))) NT) as X.
       cbn [s_all s_in s_end s_log s_mode s_due s_done s_said s_out s_left s_write app] in X. replace (if b then Halted else mo) with mo in X by (destruct b; [exact (proj2 (B1 eq_refl))|reflexivity]).
-      apply X; [intros ->; apply B2, Kn; discriminate|auto|destruct b; [rewrite (proj1 (B1 eq_refl)) in To; exact To|intros _ Y; discriminate Y]|discriminate].
+      apply X; [intros ->; apply B2, Kn; discriminate|auto|destruct b; [rewrite (proj1 (B1 eq_refl)) in To; exact To|intros _ Y; discriminate Y]|discriminate|intros Y; discriminate Y].
     + exists s. rewrite E1, E2, E5. do 5 (split; [assumption || reflexivity|]). split; [apply CO|]. cbn [s_write s_mode s_in] in *.
       destruct n; cbn [Stands].
       * destruct b; [destruct (B1 eq_refl); discriminate|]. destruct Mo as [-> ->]. auto.
@@ -573,7 +630,7 @@ Proof.
       * rewrite (B2 eq_refl) in E6. rewrite E6. left. reflexivity.
       * destruct b; [destruct (B1 eq_refl); discriminate|]. rewrite Mo in E7. auto.
       * inversion Tn.
-  - exists (mkSconn x x e [] Halted false 0 [] [] [] WShut). split; [eapply SR_step; [exact R0|exact (W_shut c s0 ltac:(discriminate))]|]. do 5 (split; [reflexivity|]). right. left. reflexivity.
+  - exists (mkSconn x x e [] Halted false 0 [] [] [] WShut []). split; [eapply SR_step; [exact R0|exact (W_shut c s0 ltac:(discriminate))]|]. do 5 (split; [reflexivity|]). right. left. reflexivity.
   - exists s0. split; [exact R0|]. cbn. auto 10.
 Qed.
 
@@ -585,18 +642,19 @@ Qed.
 Theorem ended_input c s s' : SRun c s s' -> s_end s <> EOpen -> s_all s' = s_all s /\ s_end s' = s_end s.
 Proof.
   induction 1 as [|s1 s2 _ IH H]; intros N; [auto|]. destruct (IH N) as [A1 E1]. rewrite <- E1 in N.
-  destruct H as [y E0 _|e E0 _| | | | | | |]; cbn; try contradiction; split; congruence.
+  destruct H as [y E0 _|e E0 _| | | | | | | |]; cbn; try contradiction; split; congruence.
 Qed.
 Theorem ended_passing c s s' : SRun c s s' -> s_end s <> EOpen -> s_mode s = Passing -> (forall r, ~ PassedBy (k_proxy c) (s_in s) r) ->
   s_mode s' = Passing \/ s_mode s' = Halted.
 Proof.
   intros R N M P. assert (G : (s_mode s' = Passing /\ s_in s' = s_in s /\ s_end s' <> EOpen) \/ s_mode s' = Halted).
   { induction R as [|s1 s2 _ IH H]; [left; auto|]. destruct IH as [(M1 & I1 & N1)|M1].
-    - destruct H as [y E0 _|e E0 _|a m z b _ Rd _|m z _ Rd|a ws w k cl _ _ _ _ _ _ _ _ _|a ws w _ _ _ _ _ _|v u _ _|_|_]; cbn; try contradiction.
+    - destruct H as [y E0 _|e E0 _|a m z b _ Rd _|m z _ Rd|a ws w k cl _ _ _ _ _ _ _ _ _|a ws w _ _ _ _ _ _| |v u _ _|_|_]; cbn; try contradiction.
       + rewrite M1 in Rd. inversion Rd.
-      + rewrite M1, I1 in Rd. inversion Rd as [| | |z' r' Pz|]; subst; [right; reflexivity|destruct (P _ Pz)].
+      + rewrite M1, I1 in Rd. inversion Rd as [| | |z' r' Pz| | | |]; subst; [right; reflexivity|destruct (P _ Pz)].
       + destruct cl; [right; reflexivity|left; auto].
       + right; reflexivity.
+      + destruct cl; [right; reflexivity|congruence].
       + left; auto.
       + right; reflexivity.
       + left; auto.
@@ -616,7 +674,7 @@ Proof.
   intros R. assert (G : forall i st a, nth_error (s_log s) i = Some (Refused st a) -> exists e x z, MayRefuse c e x st a /\
     forall y, Sequence (k_proxy c) (k_lim c) (k_lv c) (s_all s) (firstn i (s_log s)) Reading y -> y = x ++ z).
   { induction R as [|s1 s2 R1 IH H]; [intros i0 ? ? N; destruct i0; discriminate N|]. intros i0 st0 a0 N. pose proof (server_log _ _ R1) as Q1.
-    destruct H as [y0 E0 _|e0 _ _|a1 m z b O Rd En|m z _ _|a1 ws w k cl _ _ _ _ _ _ _ _ _|a1 ws w _ _ _ _ _ _|v u _ _|_|_]; cbn [s_all s_log] in N |- *;
+    destruct H as [y0 E0 _|e0 _ _|a1 m z b O Rd En|m z _ _|a1 ws w k cl _ _ _ _ _ _ _ _ _|a1 ws w _ _ _ _ _ _| |v u _ _|_|_]; cbn [s_all s_log] in N |- *;
       try exact (IH i0 st0 a0 N).
     - destruct (IH i0 st0 a0 N) as (e & x & z & M & U). exists e, x, (z ++ y0). split; [exact M|]. intros y K.
       destruct (sequence_split _ _ _ _ _ _ _ _ _ Q1 N) as (u & yo & _ & Ko & _).

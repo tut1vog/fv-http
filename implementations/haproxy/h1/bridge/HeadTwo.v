@@ -130,7 +130,7 @@ Theorem two_on_machine : IncOk int fl_ok I0 /\ QuietOk int fl_ok I0 Kq0 /\ InitO
     QRun (d_buf int w1 ++ j2) tr2 (LOut, w2) /\ d_recvd int tr2 = j3 ++ j4 /\ d_stat int w2 = DBlk /\ d_buf int w2 = more /\
     d_line int w2 = Some l_next /\ d_hdrs int w2 = f_next /\ d_data int w2 = s2b "goodbye".
 Proof.
-  destruct (mach_premises g_ref P_ref ref_cfg ref_read ref_post) as (H1 & H2 & H3 & H4). split; [exact H1|]. split; [exact H2|]. split; [exact H3|]. split; [exact H4|].
+  destruct (mach_premises g_ref P_ref ref_cfg ref_read ref_post) as (H1 & H2 & H3 & H4 & _). split; [exact H1|]. split; [exact H2|]. split; [exact H3|]. split; [exact H4|].
   destruct first_run as (tr1 & w1 & R1 & V1 & G1 & E1 & S1 & D1 & U1 & B1 & L1 & F1 & Y1). destruct second_run as (tr2 & w2 & R2 & V2 & G2 & B2 & L2 & F2 & Y2).
   assert (A : At int n_fl (c_of w1) w1).
   { constructor; cbn [c_of c_ibuf c_state c_eos c_h1s runs]; [reflexivity|reflexivity|symmetry; exact S1|]. eexists. split; [reflexivity|]. split; [|split; [exact G1|reflexivity]].

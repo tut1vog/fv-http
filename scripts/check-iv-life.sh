@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md): the life of one request in
+# IV-VI-B, IV-VI-C, IV-VI-D1 to IV-VI-D6, IV-VI-E, IV-VI-F (docs/iv-vi-b.md, docs/iv-vi-c.md, docs/iv-vi-d1.md, docs/iv-vi-d2.md, docs/iv-vi-d3.md, docs/iv-vi-d4.md, docs/iv-vi-d5.md, docs/iv-vi-d.md, docs/iv-vi-e.md, docs/iv-vi-f.md), IV-VII-A, IV-VII-B (docs/iv-vii-a.md), IV-VIII-A, IV-VIII-B1, IV-VIII-B2, IV-VIII-C (docs/iv-viii-a.md, docs/iv-viii-b1.md, docs/iv-viii-b2.md, docs/iv-viii-c.md): the life of one request in
 # the two callers, and two requests on one connection, implementations/lifecycle/
 # (IVLife):
 # - nothing else loads it: no implementation semantics, no theory;
@@ -12,8 +12,8 @@
 # - no file defines a step relation of its own for a caller: the events are
 #   those of IVNgxCaller and HapDemux;
 # - it loads no SD-II file other than SFOrigin and SFDiscard, and no PES, TD
-#   or Profile theory; NgxTwoSafe and SafeWit also load the SD 1.0 files that
-#   ChainSmuggling is defined in;
+#   or Profile theory; ConnSafe, NgxTwoSafe, HapSafe and their
+#   witnesses also load the SD 1.0 files that ChainSmuggling is defined in;
 # - every result is closed under the global context (no Admitted, no axioms).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -28,13 +28,21 @@ if grep -rnwE 'IVLife' --include='*.v' --include=dune theories implementations c
   echo "error: a file outside $dir loads IVLife" >&2
   exit 1
 fi
+# the function models of IV-VIII describe the code only: no serialisation, no reading of a request by the RFC, no comparison
+if grep -nE '\b(H1Ser|FwdSer|ReqFwd|ReqFwdSp|HSSend|ser_ok|ser|Req|IVHF)\b' implementations/haproxy/bridge/HapHtx.v implementations/haproxy/bridge/HapEmit.v implementations/haproxy/bridge/HapBack.v; then
+  echo "error: a function model of the forwarding names a target property" >&2
+  exit 1
+fi
 python3 - <<'PY'
 import glob, re, sys
 bad = []
 # the inductive relations of this layer, by file; [Del] counts the deletions along a run of HapDemux,
 # [DStar] is DRun of HapDemux from any state instead of the initial one (run_star, star_run);
-# [Conn] and [Runs] are lists of such runs, one for each request of a connection
-inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"]}
+# [Conn] and [Runs] are lists of such runs, one for each request of a connection;
+# [cmd] is the input of a function that computes witnesses;
+# [xstep], [xrun]: how the streams of a client connection come to a server connection, the premise IV-O390
+# [ConnM] and [Log] are [Conn] with the evidence for the mode and with its steps written down (connm_conn, log_conn, conn_log)
+inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"], "HapSafe.v": ["Log"], "HapBackWit.v": ["cmd"], "HapOrigin.v": ["xstep", "xrun"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
     while True:                                     # comments, innermost first
@@ -46,7 +54,7 @@ for f in sorted(glob.glob("implementations/lifecycle/*.v")):
             bad.append(f"{f}: loads {lib}")
         bad += [f"{f}: loads {w}" for w in mods.split()
                 if lib == "FvHttp" and re.match(r"(SD|SF|PES|ES|TD|TS|LR|Profile|Pair|PC[A-Z])", w) and w not in ("SDCorrespondence", "SFOrigin", "SFDiscard")
-                and not (base in ("NgxTwoSafe.v", "SafeWit.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))]
+                and not (base in ("ConnSafe.v", "NgxTwoSafe.v", "SafeWit.v", "HapSafe.v", "HapSafeWit.v", "HapNgx.v", "HapNgxWit.v", "HapOrigin.v", "HapToNgx.v", "HapToNgxWit.v") and w in ("SDGeneric", "SDTrans", "SDAudit", "SDCore"))]
     got = re.findall(r"\b(?:Inductive|CoInductive|Variant)\s+(\w+)", s)
     if got != inductive.get(base, []):
         bad.append(f"{f}: inductive definitions {got}, expected {inductive.get(base, [])}")
@@ -63,14 +71,14 @@ tmp=$(mktemp -d)
     awk -v m="$m" '/^Module [A-Za-z]+\.$/ {sub(/\.$/, "", $2); q = $2 "."} /^End (NgxW|HapW|NgxC|HapC)\./ {q = ""}
       match($0, /^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+/) {split(substr($0, RSTART, RLENGTH), a, " "); print "Print Assumptions " m "." q a[2] "."}' "$f"
   done
-  # the path between two requests in HAProxy, and when it is taken: functions of the C code, in FvHapBridge
-  echo "From FvHapBridge Require HapNext HapMode."
-  for m in HapNext HapMode; do
+  # the path between two requests in HAProxy, when it is taken, and the mode along a stream: functions of the C code, in FvHapBridge
+  echo "From FvHapBridge Require HapNext HapMode HapStream."
+  for m in HapNext HapMode HapStream; do
     { grep -oE '^ *(Theorem|Lemma) [A-Za-z_0-9]+' "implementations/haproxy/bridge/$m.v" || true; } | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 281 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 599 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \

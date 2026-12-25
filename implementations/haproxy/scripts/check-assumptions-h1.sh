@@ -108,12 +108,15 @@ Print Assumptions FvH1.MachFinal.body_refused.
 Print Assumptions FvH1.MachFinal.trailer_refused.
 Print Assumptions FvH1.MachFinal.body_limited.
 Print Assumptions FvH1B.HeadMain.mach_reads.
+Print Assumptions FvH1B.HeadMain.mach_flags.
 Print Assumptions FvH1B.HeadWit.ref_read.
 Print Assumptions FvH1B.HeadWit.ref_post.
 Print Assumptions FvH1B.HeadWit.ref_reads.
+Print Assumptions FvH1B.HeadWit.ref_flags.
 Print Assumptions FvH1B.HeadWit.ref_done.
 Print Assumptions FvH1B.HeadCon.connect_differs.
 Print Assumptions FvH1B.HeadInc.mach_inc_reads.
+Print Assumptions FvH1B.HeadInc.mach_inc_flags.
 Print Assumptions FvH1B.HeadInc.mach_init.
 Print Assumptions FvH1B.HeadInc.mach_premises.
 Print Assumptions FvH1B.HeadTwo.two_on_machine.
@@ -124,4 +127,4 @@ BAD=$(printf '%s\n' "$OUT" | grep -E '^[A-Za-z_][A-Za-z0-9_.]* :' | grep -vE "^(
 if [ -n "$BAD" ] || printf '%s\n' "$OUT" | grep -q Error; then
   printf '%s\n' "$OUT" >&2; echo "check-assumptions-h1: unexpected axioms" >&2; exit 1
 fi
-echo "check-assumptions-h1: OK (107 lemmas, CompCert parameters and classical axioms only)"
+echo "check-assumptions-h1: OK (110 lemmas, CompCert parameters and classical axioms only)"

@@ -80,7 +80,28 @@
 - IV281–IV290（IV-VI-F）：HS 的请求方向安全性质转移到 nginx 的双请求执行。观察由 nginx 的接受位置与客户端的文本构造，不含 HF 或 HS 的结论；它等于一条合法 HF 连接运行 `JRun` 的观察，因此没有链式走私。没有剩余输入时客户端运行由定理给出（`NgxTwoSafe.ngx_two_safe_drained`）；nginx 已读入后续字节时，要求客户端运行覆盖全部到达的字节（`NgxTwoSafe.ngx_two_safe`）。给定写方的文本划分时，不经过 HF 也能得到没有走私，且不需要 `ReqPersists`（`NgxTwoSafe.ngx_two_safe_direct`）；因此存在不符合 HF 持久连接义务、但在指定写方边界下满足这条性质的执行（`SafeWit.dev_safe`）。只涉及客户端与 nginx 之间的一跳，不涉及代理与后端；IV-VI-D 冻结的可信前提仍然适用
 
 <!-- entry results-proved 1446 -->
-- IV291–IV310（IV-VII-A、IV-VII-B）：HAProxy 在一条连接上读取任意多个请求（`HapMany.hap_conn`）。对每个给定的连接执行，收到的字节恰好是客户端依次写出的各个请求，再加上缓冲区剩余；每个请求保存的内容与客户端的对应，HS 有一条执行，各次提交依次是客户端的各次写出。此前的两个前提都已换成更小的合同：头部读法在上层定理中是接口前提 `HeadReads`，在标签机侧是定理，以字段值函数与解析后检查的合同为条件（`HeadMain.mach_reads`），CONNECT 除外，有反例（`HeadCon.connect_differs`）；复用条件 `HReuse` 由 `h1s_destroy`、`h1_recv`、`h1s_new` 的函数模型推出（`HapReuse.reuse_derived`）。请求完成即已完整收到（`LifeHS.hap_whole`）。在模型中，HAProxy 只有在请求已读完时才继续读取；请求与各个响应也都允许保持连接，这一部分以连接模式的历史存在为条件（`HapMode.goes_on`，IV-O310-1）。只涉及前端的请求方向；函数模型由阅读源码得到，没有新增 C 证明；转发与后端没有覆盖
+- IV291–IV310（IV-VII-A、IV-VII-B）：HAProxy 在一条连接上读取任意多个请求（`HapMany.hap_conn`）。对每个给定的连接执行，收到的字节恰好是客户端依次写出的各个请求，再加上缓冲区剩余；每个请求保存的内容与客户端的对应，HS 有一条执行，各次提交依次是客户端的各次写出。此前的两个前提都已换成更小的合同：头部读法在上层定理中是接口前提 `HeadReads`，在标签机侧是定理，以字段值函数与解析后检查的合同为条件（`HeadMain.mach_reads`），CONNECT 除外，有反例（`HeadCon.connect_differs`）；复用条件 `HReuse` 由 `h1s_destroy`、`h1_recv`、`h1s_new` 的函数模型推出（`HapReuse.reuse_derived`）。请求完成即已完整收到（`LifeHS.hap_whole`）。在模型中，HAProxy 只有在请求已读完时才继续读取；请求与各个响应也都允许保持连接，这一部分以连接模式的历史存在为条件（`HapMode.goes_on`；历史由 IV-VII-C 给出）。只涉及前端的请求方向；函数模型由阅读源码得到，没有新增 C 证明；转发与后端没有覆盖
+
+<!-- entry results-proved 1447 -->
+- IV311–IV330（IV-VII-C）：HAProxy 在一条连接上读取任意多个请求时，每个后面还有请求的请求都满足 RFC 9112 §9.3 的持久条件，这是结论而不是前提（`HapServer.kept_reqs_persist`）；HF 的服务器有一条运行恰好取走这些请求，每个请求之后的位置与剩余字节都和 HAProxy 的缓冲区相同（`HapServer.hap_server`、`HapServer.hap_conform`）。每次复用的连接模式历史由流的运行构造（`HapStream.tracked`）；标签机的 `close`、`keep-alive` 与版本标志等于参考标志，以字段值函数的合同为条件（`HeadMain.mach_flags`）。nginx 一侧相同的条件必须另加。请求限于 HTTP/1.1；HTTP/1.0 带 `keep-alive` 时，请求侧保持连接判定与 HF 的代理持久条件有差异，实际复用尚未证明（`HapHFConn.old_client`）。连接模式的函数模型由阅读源码得到；不涉及响应内容、转发与后端
+
+<!-- entry results-proved 1448 -->
+- IV331–IV350（IV-VII-D）：HS 的请求方向安全性质转移到 HAProxy 的一条连接，请求数任意有限。观察只由 HAProxy 收到的字节数与缓冲区长度构造，它等于一条合法 HF 连接运行的观察，因此没有链式走私，且每个完成的请求都已完整写出（`HapSafe.hap_safe`）。没有剩余输入，或剩余输入是后续请求的开头且没有越过 `close` 时，客户端运行由定理给出（`HapSafe.hap_safe_texts`）。给定写方划分时，不经过 HF 也得到同一结论，且不需要连接模式与连接标志的证据（`HapSafe.hap_safe_direct`）；存在不符合持久连接义务、但边界安全的模型执行（`HapSafeWit.mode_free`）。只涉及客户端与 HAProxy 之间的一跳；IV-VII-C 的可信前提仍然适用
+
+<!-- entry results-proved 1449 -->
+- IV351–IV362（IV-VII-FINAL）：HAProxy 连接级结论的冻结，没有新增定理。核心引用为 `HapMany.hap_conn`、`HapServer.hap_conform`、`HapSafe.hap_safe` 与 `HapSafe.hap_safe_direct`；`HapServer.ConnM` 推出 `HapMany.Conn`，反方向为假（`HapSafeWit.mode_free`，是较弱的调用者模型的反例，不是真实 HAProxy 的行为）。给出 HAProxy 到 nginx 的组合所缺的最小语义：转发决定、后端写出与后端连接上的排列
+
+<!-- entry results-proved 1450 -->
+- IV363–IV382（IV-VIII-A）：HAProxy 转发一个请求的两个环节，转发决定 D 与写出 W，是读源码得到的函数模型。对它们证明：输出由严格 RFC 语法读成恰好一个请求，满足 `ser_ok`，方法、目标、正文与保留字段的值和次序同客户端请求相同（`HapForward.forward`）；任何部分输出都是完整输出的前缀（`HapOutput.written_prefix`）。输出写成 `名称: 值`，不在 `H1Ser.ser` 的像里（`HapOutput.w_not_ser`）
+
+<!-- entry results-proved 1451 -->
+- IV383–IV394（IV-VIII-B1）：nginx 的双请求读取与直接边界安全推广到任意两个合法的请求文本（`NgxTwoHS.ngx_two_texts_continuous`、`NgxTwoSafe.text_safe_direct`），原来关于 `ser q` 的定理成为特例。由此 HAProxy 函数模型写出的字节可以原样作为 nginx 的输入（`HapNgx.hap_ngx_two`），前提是后端连接上的字节按这个次序排列
+
+<!-- entry results-proved 1452 -->
+- IV395–IV412（IV-VIII-B2）：HAProxy 一条后端连接的函数模型（附着、写入缓冲区、发送、出错、分离、复用）。对任意有限运行与任意多个请求证明：内核接受的字节是若干完整请求首尾相接，再加至多一个真前缀，每个完整请求合法并对应一个客户端请求（`HapBackConn.hap_sent`）。连接复用的条件取自源码，不是假设
+
+<!-- entry results-proved 1453 -->
+- IV413–IV442（IV-VIII-C）：一条客户端连接上的两个请求经过 HAProxy 的函数模型后，由 nginx 在同一条连接上接受，三组结论分别成立：方法、目标、版本、正文与双方保留的字段对应（`HapToNgx.content`）；边界恰好是 HAProxy 实际写出的文本长度（`HapToNgx.boundaries`）；每个接受的请求追溯到唯一的客户端请求序号，不重复，次序保持（`HapToNgx.origins`），两个内容相同的请求也能区分（`HapToNgxWit.post_twice`）。两个请求完整到达由 nginx 的接受推出，不是前提（`HapToNgx.covers`）。流从客户端连接到后端连接的调度规则仍是前提
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -170,7 +191,28 @@
 | 具体实现验证 IV-VI-F（IV281–IV290） | 完成：HS 的请求方向安全性质转移到 nginx 的双请求执行，结论写在由实现构造的观察上。IV-VI 在此闭合，下一阶段是 IV-VII（HAProxy） | [`iv-vi-f.md`](iv-vi-f.md) |
 
 <!-- entry roadmap-done 2055 -->
-| 具体实现验证 IV-VII-A、IV-VII-B（IV291–IV310） | 完成：HAProxy 的粗粒度头部读法义务 IV-O190-1 关闭，归入 H8k1、H8f 与跨构建对接；连接复用不再是独立前提，IV-O205-1 由更小的 IV-O300-1 取代；同一连接上任意多个请求的内容、消费位置与连续性；继续读取的必要条件（IV-O300-2），其中请求标志部分以历史存在为条件（IV-O310-1）；HAProxy 到 nginx 组合缺少的环节。建议下一步 IV-VII-C：对应到 HF 的连接运行 | [`iv-vii-a.md`](iv-vii-a.md) |
+| 具体实现验证 IV-VII-A、IV-VII-B（IV291–IV310） | 完成：HAProxy 的粗粒度头部读法义务 IV-O190-1 关闭，归入 H8k1、H8f 与跨构建对接；连接复用不再是独立前提，IV-O205-1 由更小的 IV-O300-1 取代；同一连接上任意多个请求的内容、消费位置与连续性；继续读取的必要条件（IV-O300-2），其中请求标志部分以历史存在为条件（IV-O310-1，已由 IV-VII-C 关闭）；HAProxy 到 nginx 组合缺少的环节。建议下一步 IV-VII-C：对应到 HF 的连接运行 | [`iv-vii-a.md`](iv-vii-a.md) |
+
+<!-- entry roadmap-done 2056 -->
+| 具体实现验证 IV-VII-C（IV311–IV330） | 完成：HAProxy 的连接复用自行推出 HF 的持久连接条件；任意请求序列对应 HF 的服务器运行；IV-O310-1 在 `ConnM` 上关闭；代理角色的适用范围；三个请求的见证；与 nginx 的对照。下一步：构造 HAProxy 的观察，把 HS 的安全性质迁移过来 | [`iv-vii-c.md`](iv-vii-c.md) |
+
+<!-- entry roadmap-done 2057 -->
+| 具体实现验证 IV-VII-D（IV331–IV350） | 完成：HS 的请求方向安全性质转移到 HAProxy 的任意请求序列；与实现无关的客户端与联合运行接口，兼容 FIN 条件；不经过 HF 的直接证明，它不需要连接模式的证据；与 nginx 的汇总。下一步 IV-VII-FINAL | [`iv-vii-d.md`](iv-vii-d.md) |
+
+<!-- entry roadmap-done 2058 -->
+| 具体实现验证 IV-VII-FINAL（IV351–IV362） | 完成：IV-VII 在此闭合。冻结 HAProxy 的核心定理、执行域、可信前提与跨构建依赖；与 nginx 的范围对照；HS 可复用的证据与可以交给 SD-II 的事件；HAProxy 到 nginx 组合的最小语义与工作量评估。下一阶段（IV-VIII）待用户决定 | [`iv-vii-final.md`](iv-vii-final.md) |
+
+<!-- entry roadmap-done 2059 -->
+| 具体实现验证 IV-VIII-A（IV363–IV382） | 完成：最小 HTX 表示，HAProxy 的转发决定 D 与写出 W 的函数模型，输出的合法性、对应与前缀性质，三个完整见证，新增可信前提 IV-O380 到 IV-O383d，第一阶段关口评估已通过，进入 IV-VIII-B | [`iv-viii-a.md`](iv-viii-a.md) |
+
+<!-- entry roadmap-done 2059 -->
+| 具体实现验证 IV-VIII-B1（IV383–IV394） | 完成：nginx 双请求定理对 `ser` 的依赖清点与推广，HAProxy 输出到 nginx 输入的接口定理与非空见证。后端连接上的排列见 IV-VIII-B2 | [`iv-viii-b1.md`](iv-viii-b1.md) |
+
+<!-- entry roadmap-done 2059 -->
+| 具体实现验证 IV-VIII-B2（IV395–IV412） | 完成：后端连接的函数模型，排列 R 的定理，来源对应，结束方式，三个运行见证，新增可信前提 IV-O387 到 IV-O389，组合前验收。与 nginx 的组合见 IV-VIII-C | [`iv-viii-b2.md`](iv-viii-b2.md) |
+
+<!-- entry roadmap-done 2059 -->
+| 具体实现验证 IV-VIII-C（IV413–IV442） | 完成：双请求跨实现对应，内容、边界、来源三组定理，两跳边界安全并列，接收覆盖条件消去，来源绑定 IV-O390 细化为五条调度规则，两个完整见证。是否进入 HF、HS 的组合迁移待用户裁决 | [`iv-viii-c.md`](iv-viii-c.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -269,7 +311,28 @@
 | 具体实现验证 IV-VI-F | 客户端与 nginx 之间的一跳，请求方向，恰好两个被接受的请求，SD 1.0。nginx 读入了后续字节时，覆盖这些字节的合法客户端运行是前提，它可能不存在（`NgxTwoSafe.close_no_more`）。不经过 HF 的版本要求给定写方的文本划分，不是关于任意输入或任意客户端的结论。不涉及代理、转发后的请求、响应、多连接与 SD-II。IV-VI-D 冻结的可信前提全部适用，不是关于任意 C 执行的定理 | [`iv-vi-f.md`](iv-vi-f.md) |
 
 <!-- entry limitations-scope 3496 -->
-| 具体实现验证 IV-VII-A、IV-VII-B | HAProxy 作为前端读取请求；给定的执行中每个请求都已完成，没有就地改写，没有 Transfer-Encoding，方法不是 CONNECT。字段值函数与解析后检查的合同、分离与新建流的函数模型（IV-O300-1）、连接模式的函数模型（IV-O300-2）、每次复用都有对应的模式历史（IV-O310-1）、调用者循环（H8k4）没有对 C 证明；标签机的定理代入上层定理是跨构建对接。标签机的 `Connection` 标志位没有接到参考读法（后者的 HTTP 含义已由 `HapConn.hap_req_close` 证明），所以没有宣称 `close` 的义务得到遵守。不涉及流处理、转发、后端连接、响应内容与 HF 连接运行 | [`iv-vii-a.md`](iv-vii-a.md) |
+| 具体实现验证 IV-VII-A、IV-VII-B | HAProxy 作为前端读取请求；给定的执行中每个请求都已完成，没有就地改写，没有 Transfer-Encoding，方法不是 CONNECT。字段值函数与解析后检查的合同、分离与新建流的函数模型（IV-O300-1）、连接模式的函数模型（IV-O300-2）、调用者循环（H8k4）没有对 C 证明；标签机的定理代入上层定理是跨构建对接。本轮的定理没有宣称 `close` 的义务得到遵守，也没有给出 HF 连接运行，两者见 IV-VII-C。不涉及流处理、转发、后端连接与响应内容 | [`iv-vii-a.md`](iv-vii-a.md) |
+
+<!-- entry limitations-scope 3497 -->
+| 具体实现验证 IV-VII-C | IV-VII-A/B 的执行域与可信前提全部适用；另外连接模式的函数模型（IV-O300-2）成为主定理的前提，字段值函数的合同（H8k1）增加 `CONN_CLO`、`CONN_KAL` 两位。HF 的运行没有回答任何请求，不表示 HAProxy 的响应正确。请求限于 HTTP/1.1；HTTP/1.0 带 `keep-alive` 时，请求侧保持连接判定与 HF 的代理持久条件存在差异，实际连接复用尚未证明。结论的执行域是带模式更新证据的 `HapServer.ConnM`；`HapMany.Conn` 推出 `ConnM` 没有证明。不涉及转发、后端连接与 HS 安全性质的迁移 | [`iv-vii-c.md`](iv-vii-c.md) |
+
+<!-- entry limitations-scope 3498 -->
+| 具体实现验证 IV-VII-D | 客户端与 HAProxy 前端之间的一跳，请求方向，一条连接，给定的执行中每个请求都已完成，SD 1.0。剩余输入不是后续请求的开头时，覆盖它的合法客户端运行是前提；最后一个完成的请求说了 `close` 而仍有剩余输入时，这样的客户端不存在（`HapSafe.no_client`）。直接证明要求给定写方的文本划分，不是关于任意输入的结论。IV-VII-C 的执行域与可信前提适用；直接证明不需要其中的连接模式部分。不涉及响应、转发、后端连接、多连接与 SD-II | [`iv-vii-d.md`](iv-vii-d.md) |
+
+<!-- entry limitations-scope 3499 -->
+| 具体实现验证 IV-VII-FINAL | IV-VII 的全部执行域限制与可信前提集中在 IV352 与 IV353。标签机的 `HeadReads` 代入上层定理仍是跨构建对接。HAProxy 保存的请求到转发的请求、后端写出与后端连接上的排列都没有语义，所以两个实现各自的边界安全**不能**推出 HAProxy 到 nginx 的组合安全 | [`iv-vii-final.md`](iv-vii-final.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-VIII-A | D 与 W 是函数模型，与 C 代码的对应没有机器证明（IV-O381、IV-O382）；配置固定，“前端与后端之间不改写、不重复”是前提（IV-O383a 到 IV-O383d）；正文完整后才开始写出，流式转发没有建模（IV-O384）；absolute-form 没有建模（IV-O385）；标志字的含义是前提（IV-O380）。只有 HTTP/1.1、origin-form 或 `*` 目标、无正文或完整定长正文的单个请求。输出不能写成 `ser q'`，所以关于 `ser q` 的 nginx 定理不能直接引用（nginx 一侧已由 IV-VIII-B1 推广）。多次写出的排列与两个实现的组合仍没有证明。`Connection` 列出的字段被转发只是待核实的符合性问题 | [`iv-viii-a.md`](iv-viii-a.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-VIII-B1 | 后端连接上的字节是 `o1 ++ o2 ++ …` 是前提（由 IV-VIII-B2 的模型给出，组合见 IV-VIII-C）；nginx 接受两个请求是前提；第一个请求的正文须在头部解析结束时已在缓冲区中；HAProxy 读取的客户端字节与 nginx 到 HF 服务器运行的路线仍以 `ser` 陈述。这不是 HAProxy 到 nginx 的端到端结论 | [`iv-viii-b1.md`](iv-viii-b1.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-VIII-B2 | 连接模型是读源码得到的函数模型（IV-O387）；连接池中的每个流都在 IV-VIII-A 的执行域内（IV-O388），排除健康检查复用连接池、HTTP/2 前端与协议升级；内核接受不等于服务器收到（IV-O389）。没有说每个请求都被发送或只发送一次；来源对应是逐项的，不含同一客户端连接、次序与不重复（IV-O390）；没有建模响应。与 nginx 的执行组合见 IV-VIII-C | [`iv-viii-b2.md`](iv-viii-b2.md) |
+
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-VIII-C | 流的调度（一个流对应一个读完的请求，至多附着一次，没有其他客户端使用这条后端连接）是前提，不是从代码证明的（IV-O390）；真实的共享连接池不满足它。只有请求方向、一条客户端连接、一条后端连接、nginx 接受的两个请求；没有说请求一定会被接受。字段的结论只涉及双方都保留的名称。两跳边界安全是并列的结论，不是完整的 HF 代理符合性，也不涉及 SD-II | [`iv-viii-c.md`](iv-viii-c.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -339,6 +402,27 @@
 
 <!-- entry architecture-relations 7066 -->
 | 标签机的头部阶段 → 参考读法；`h1s_destroy`、`h1_recv`、`h1s_new` 的函数模型 → `HReuse` → 任意多个请求与 HS 的执行（IV-VII-A、IV-VII-B） | 条件性定理；函数模型由阅读得到；标签机一侧在另一套工具链中证明，两边编译同一份 `HeadSpec.v`、`HapNext.v` | `HeadMain.mach_reads`、`HapReuse.reuse_derived`、`HapMany.hap_conn`、`HapMode.goes_on` | 适配层，不改变实现语义 1.0，见 [`iv-vii-a.md`](iv-vii-a.md) |
+
+<!-- entry architecture-relations 7067 -->
+| 标签机的连接标志 → 参考标志 → `ReqPersists`；HAProxy 的连接执行 → HF 的 `SRun`（IV-VII-C） | 条件性定理；任意有限个请求；`ReqPersists` 是结论 | `HeadMain.mach_flags`、`HapHFConn.flags_persist`、`HapServer.hap_conform` | 响应没有对应；标签机一侧与上层是跨构建对接，见 [`iv-vii-c.md`](iv-vii-c.md) |
+
+<!-- entry architecture-relations 7068 -->
+| HAProxy 的连接执行与 HF 客户端 → HF 的 `JRun` → HS 的 `¬ ChainSmuggling`（IV-VII-D） | 条件性定理；任意有限个请求；另有不经过 HF 的直接证明 | `HapSafe.hap_safe`、`HapSafe.hap_safe_texts`、`HapSafe.hap_safe_direct`、`ConnSafe.obs_same` | 一跳，请求方向；见 [`iv-vii-d.md`](iv-vii-d.md) |
+
+<!-- entry architecture-relations 7069 -->
+| HAProxy 前端的读取 → 转发决定 → 后端写出 → nginx 的读取（IV360） | **没有证明**；两端已有，中间三个环节缺少语义 | 左端 `HapMany.hap_conn`，右端 `NgxTwoSafe.ngx_two_safe` | 评估，见 [`iv-vii-final.md`](iv-vii-final.md) |
+
+<!-- entry architecture-relations 7070 -->
+| HAProxy 前端的读取 → 转发决定 → 后端写出（IV-VIII-A） | 函数模型上已证，单个请求 | `HapForward.forward`；函数模型 `HapHtx.D`、`HapEmit.W` | 条件：IV-O380 到 IV-O383d，见 [`iv-viii-a.md`](iv-viii-a.md)；到 nginx 的读取见 IV-VIII-B1 |
+
+<!-- entry architecture-relations 7071 -->
+| HAProxy 的后端写出 → nginx 的读取（IV-VIII-B1） | 两个请求已证；写出字节在连接上的排列是前提 | `HapNgx.hap_ngx_two`；与写方无关的部分 `NgxTwoHS.ngx_two_texts_continuous`、`NgxTwoSafe.text_safe_direct` | 条件见 [`iv-viii-b1.md`](iv-viii-b1.md) 的 IV394 |
+
+<!-- entry architecture-relations 7072 -->
+| HAProxy 的转发决定 → 后端连接上的字节排列 R（IV-VIII-B2） | 函数模型上已证，任意多个请求 | `HapBackConn.hap_sent`、`HapBackConn.hap_put`、`HapBackConn.hap_sent_two`；函数模型 `HapBack.bstep` | 条件：IV-O380 到 IV-O389，见 [`iv-viii-b2.md`](iv-viii-b2.md) |
+
+<!-- entry architecture-relations 7073 -->
+| 客户端请求 → HAProxy → nginx 接受的请求（IV-VIII-C） | 函数模型上已证，两个请求 | `HapToNgx.content`、`HapToNgx.boundaries`、`HapToNgx.origins`、`HapToNgx.both_hops_safe`；来源绑定 `HapOrigin.sourced` | 条件：IV-O380 到 IV-O390，nginx 接受两个请求，见 [`iv-viii-c.md`](iv-viii-c.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -437,6 +521,27 @@
 
 <!-- entry guide-paths 8406 -->
 31. [`iv-vii-a.md`](iv-vii-a.md)：HAProxy 怎样在一条连接上依次读取多个请求。先看 IV292 的分解与 IV310 的前提，再读 `implementations/haproxy/bridge/HapNext.v` 与 `implementations/lifecycle/HapMany.v`；关心读方何时停止读取时看 `implementations/haproxy/bridge/HapMode.v`，关心代理组合时看 IV307、IV308。
+
+<!-- entry guide-paths 8407 -->
+32. [`iv-vii-c.md`](iv-vii-c.md)：HAProxy 的连接复用为什么满足 HF 的持久连接条件。先看 IV320 的三步，再读 `implementations/haproxy/bridge/HapStream.v` 与 `implementations/lifecycle/HapServer.v`；与 nginx 的差别见 IV329。
+
+<!-- entry guide-paths 8408 -->
+33. [`iv-vii-d.md`](iv-vii-d.md)：怎样把 HS 的安全性质迁移到一个实现。先读与实现无关的 `implementations/lifecycle/ConnSafe.v`，再读 `HapSafe.v`；两条证明路线所需前提的对照见 IV348。
+
+<!-- entry guide-paths 8409 -->
+34. [`iv-vii-final.md`](iv-vii-final.md)：要引用 HAProxy 的连接级结论时先读这一篇。IV351 是引用接口，IV352 与 IV353 是必须一并写出的限制与前提；IV360 说明 HAProxy 到 nginx 的组合还缺什么。
+
+<!-- entry guide-paths 8410 -->
+35. [`iv-viii-a.md`](iv-viii-a.md)：HAProxy 如何把读到的请求写给服务器。先读 IV382 的关口评估与 IV381 的可信前提，再读 `implementations/haproxy/bridge/HapHtx.v`、`implementations/haproxy/bridge/HapEmit.v`（函数模型）与 `implementations/lifecycle/HapForward.v`（结论）。
+
+<!-- entry guide-paths 8411 -->
+36. [`iv-viii-b1.md`](iv-viii-b1.md)：一个实现写出的字节如何成为另一个实现的输入。先读 IV394 的剩余前提，再读 `implementations/lifecycle/HapNgx.v`；只需要 nginx 一侧、写方任意时，读 `implementations/lifecycle/NgxTwoHS.v` 中关于 `TextJoined` 的部分。
+
+<!-- entry guide-paths 8412 -->
+37. [`iv-viii-b2.md`](iv-viii-b2.md)：多个请求如何排在一条后端连接上。先读 IV397 的三个层次与 IV411 的前提，再读 `implementations/haproxy/bridge/HapBack.v`（函数模型）与 `implementations/lifecycle/HapBackConn.v`（定理）。
+
+<!-- entry guide-paths 8413 -->
+38. [`iv-viii-c.md`](iv-viii-c.md)：两个客户端请求经过 HAProxy 到 nginx 的端到端对应。先读 IV413 的执行域与 IV417 的调度规则，再读 `implementations/lifecycle/HapOrigin.v`（来源）与 `implementations/lifecycle/HapToNgx.v`（三组定理）。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -957,3 +1062,113 @@
 | `HapReuse.reuse_derived`、`HapNext.next_start` | 复用条件由代码路径推出；新请求恰好是初始状态加剩余字节 | `InitOk`、`At`、`Next` |
 | `LifeHS.hap_whole`、`HapHF.hap_ahead` | 完成的请求已完整收到 | `HeadReads`、`QuietOk` |
 | `ConnWit.HapC.posts_conn`、`ConnWit.HapC.two_posts`、`HeadTwo.two_on_machine` | 两个带正文的 POST，前提可以同时成立 | 函数模型 |
+
+<!-- entry theorems-lines 3577 -->
+
+## 具体实现验证 IV-VII-C（IV311–IV330）
+
+见 [`iv-vii-c.md`](iv-vii-c.md)。定理在 `implementations/lifecycle/`、`implementations/conformance/`、`implementations/haproxy/bridge/` 与 `implementations/haproxy/h1/bridge/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapServer.hap_conform` | 任意多个请求：持久条件、内容、HF 的服务器运行、HS 的执行 | `HapServer.ConnM`、`IncOk`、`QuietOk`、`InitOk`、`HeadReads`、`HeadFlags`；没有改写、没有 Transfer-Encoding、不是 CONNECT；最后一个请求已完成 |
+| `HapServer.kept_reqs_persist` | 后面还有请求的每个请求都满足 `ReqPersists`，对代理与非代理都成立 | 同上 |
+| `HapServer.hap_server` | HF 的服务器运行；每个请求之后的位置与剩余字节相同 | 同上 |
+| `HapServer.mode_histories`、`HapStream.tracked`、`HapStream.stream_history` | 每次复用都有连接模式的历史，其中恰好有一次请求自己的变化 | 流的标志等于各次写入的结果 |
+| `HapHFConn.flags_persist`、`HapHFConn.kept_persists` | HAProxy 的保持条件等于 §9.3 的持久条件，HTTP/1.0 带 Transfer-Encoding 除外 | `HeadReads`、`HeadFlags` |
+| `HapHFConn.kept_proxy`、`HapHFConn.old_client` | 对代理，恰好在 HTTP/1.1 及以上成立；HTTP/1.0 带 `keep-alive` 时请求侧判定的差异，不是一条复用的执行 | 后者是模型见证 |
+| `HeadMain.mach_flags`、`HeadInc.mach_inc_flags`、`HeadWit.ref_flags` | 标签机的 `VER_11`、`CONN_CLO`、`CONN_KAL` 等于参考标志 | `mcfg_ok`、`CcRead`、`PostRead`；首次调用时两个标志为假 |
+| `HapServerWit.three_requests` | 三个请求，含预读、等待期间到达的字节与最后的 `close` | 函数模型 |
+
+<!-- entry theorems-lines 3578 -->
+
+## 具体实现验证 IV-VII-D（IV331–IV350）
+
+见 [`iv-vii-d.md`](iv-vii-d.md)。定理在 `implementations/lifecycle/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapSafe.hap_safe` | HAProxy 的观察等于一条 `JRun` 的观察，没有链式走私；完成的请求都已完整写出 | `HapServer.hap_conform` 的前提；`HapSafe.Wrote`、`ConnSafe.Client`；`us` 是该客户端已开始的文本（`ConnSafe.TextsOf`），合起来是已写出与待写出的字节；见到 FIN 时 `ConnSafe.Ended` |
+| `HapSafe.hap_safe_texts` | 同上，客户端由定理给出 | 后续文本来自满足 `ser_ok` 的请求；有剩余输入时，除最后开始的请求外没有请求说 `close` |
+| `HapSafe.hap_safe_direct` | 没有链式走私，不经过 HF | `HapSafe.Exe`、`IncOk`、`QuietOk`、`InitOk`、`HeadReads`；给定写方划分 |
+| `HapSafe.reads_at` | 各读方恰好位于客户端各请求文本的位置 | 同上 |
+| `HapSafe.log_conn`、`HapSafe.conn_log`、`HapSafe.log_connm`、`HapSafe.connm_log` | 执行记录与 `HapMany.Conn`、`HapServer.ConnM` 相同 | 无 |
+| `HapSafe.no_client` | 最后一个请求说了 `close` 而仍有剩余输入时，没有客户端能覆盖 | `HapSafe.hap_safe` 对执行的前提 |
+| `ConnSafe.joint`、`ConnSafe.client_covers`、`ConnSafe.close_no_more` | 与实现无关：两端运行的合成（允许 FIN），恰好写出给定字节的客户端，`close` 之后不再写 | 见报告 |
+| `ConnSafe.obs_same`、`ConnSafe.places_safe`、`ConnSafe.persist_needed` | 与实现无关：观察的相等，给定位置的安全，持久条件的必要性 | 见报告 |
+| `HapSafeWit.closed_safe`、`HapSafeWit.ahead_safe` | 含 FIN、含预读的见证 | 函数模型 |
+| `HapSafeWit.mode_free` | 边界安全而不符合持久连接义务；`Conn` 不能推出 `ConnM` | 调用者语义中的执行 |
+| `HapSafeWit.obs_can_fail` | 这种形式的观察可以有链式走私 | 状态直接写出，不是执行到达的 |
+
+<!-- entry theorems-lines 3579 -->
+
+## 具体实现验证 IV-VIII-A（IV363–IV382）
+
+见 [`iv-viii-a.md`](iv-viii-a.md)。函数模型 `HapHtx.D`、`HapEmit.W` 在 `implementations/haproxy/bridge/`，定理在 `implementations/lifecycle/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapForward.forward` | 输出是一个满足 `ser_ok` 的请求，与客户端请求对应（`HapForward.FwdCorr`），严格语法恰好在输出末尾停下；没有满足 `ser_ok` 的请求能用 `ser` 写出它 | `ser_ok q`，不是 CONNECT，HAProxy 已读完，`HapForward.FlagsOf`，`HapHtx.D` 给出转发 |
+| `HapForward.forward_octets` | 输出满足 `HFOctets.ReqOctets strict`，并且请求满足 `ser_ok`、与客户端请求对应 | 同上 |
+| `HapForward.forward_held` | 同一结论，直接陈述在多路分解器的状态上：D 要么拒绝，要么转发 | `ser_ok q`，不是 CONNECT，运行已结束，`HapForward.FlagsOf`，目标以 `/` 或 `*` 开头，没有协议切换 |
+| `HapForward.record_held` | 完成的状态给出 D 的输入，`body_len` 等于正文长度 | 运行已结束；长度部分另需没有分块编码 |
+| `HapForward.client_record` | HAProxy 保存的字段列表恰好是 `index_all` 的结果，含次序 | `ser_ok q`，HAProxy 已读完 |
+| `HapForward.decides` | 域内的请求不是被转发就是被拒绝 | 同 `HapForward.forward`，目标以 `/` 或 `*` 开头，没有协议切换 |
+| `HapForward.fwd_connection`、`HapForward.fwd_upgrade`、`HapForward.fwd_kept` | 输出中 `Connection`、`Upgrade` 与保留字段的值和次序 | 函数模型；`HapForward.fwd_upgrade` 另需 `HapOutput.Good` |
+| `HapOutput.w_bytes`、`HapOutput.w_request` | 完整输出的字节，以及它的读法 | `HapOutput.Good`、`HapOutput.Sound`（关于记录） |
+| `HapOutput.written_prefix`、`HapOutput.written_whole`、`HapOutput.writes_all`、`HapOutput.no_error` | 部分输出是前缀，块用完时完整，可以写完，不会出错 | `HapEmit.W` 有定义 |
+| `HapOutput.w_not_ser` | 输出不在 `ser` 的像里 | 同 `HapOutput.w_request` |
+| `HapForwardWit.get_forward`、`HapForwardWit.post_forward`、`HapForwardWit.many_forward` | 无正文、定长正文、多字段的完整见证 | 函数阶段 |
+| `HapForwardWit.length_lost`、`HapForwardWit.line_end_written` | 没有 `HapOutput.Good` 时，`HapEmit.W` 会丢掉正文，或把值中的换行原样写出 | 记录直接写出，不是执行到达的 |
+
+<!-- entry theorems-lines 3579 -->
+
+## 具体实现验证 IV-VIII-B1（IV383–IV394）
+
+见 [`iv-viii-b1.md`](iv-viii-b1.md)。`u` 是 `HFOctets.ReqOctets strict` 意义下的请求文本。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapNgx.hap_ngx_two` | HAProxy 的输出 `o1`、`o2` 原样由 nginx 连续读取：边界、内容对应、没有链式走私 | `HapNgx.Through`；连接上的字节是 `o1 ++ o2 ++ …`；nginx 的双请求执行前提 |
+| `HapNgx.through_octets`、`HapNgx.through_not_ser` | 输出是合法文本，并且不等于任何 `ser q` | `HapNgx.Through` |
+| `LifeHS.ngx_first_text`、`LifeHS.ngx_client_text` | nginx 停在 `u` 的末尾，内容对应，后续字节原样剩余 | nginx 接受了请求 |
+| `ConnHS.ngx_two_text`、`ConnHS.ngx_two_in_text` | 两个文本的两次运行，第二次可以从缓冲区中间开始 | 同上 |
+| `NgxTwoHS.ngx_two_texts`、`NgxTwoHS.ngx_two_texts_continuous` | 双请求执行的对应；`NgxTwo.Continuous` 时两次读取是同一段字节 | `NgxTwo.TwoExec`、`NgxTwo.TwoRepr` |
+| `NgxTwoSafe.text_safe_direct` | 没有链式走私，其他写入任意 | 同上，`NgxTwo.Continuous` |
+| `HapNgxWit.hap_ngx_joined` | 全部前提同时成立的一次执行 | 函数模型；正文结束时的记录直接写出 |
+
+<!-- entry theorems-lines 3579 -->
+
+## 具体实现验证 IV-VIII-B2（IV395–IV412）
+
+见 [`iv-viii-b2.md`](iv-viii-b2.md)。函数模型 `HapBack.bstep` 在 `implementations/haproxy/bridge/`，定理在 `implementations/lifecycle/`。所有结论都对从新连接开始的任意有限运行 `HapBack.brun` 成立。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapBackConn.hap_sent`、`HapBackConn.hap_put` | 发送的、进入缓冲区的字节是 `o1 ++ … ++ om ++ p`，`p` 是下一个文本的真前缀；每个文本合法并对应一个客户端请求 | `HapBackConn.Sourced` |
+| `HapBackConn.hap_sent_two` | 至少两个请求完整被内核接受时，接受的字节是 `o1 ++ o2 ++ 后续` | 同上 |
+| `HapBackConn.sent_arranged`、`HapBackConn.put_arranged` | 只有排列 | 每个消息有文本 |
+| `HapBackConn.order` | 进入的字节 = 已发送 ++ 已丢弃 ++ 仍在缓冲区 | 同上 |
+| `HapBackConn.put_whole` | 空闲时全部请求完整进入缓冲区；有流附着时它之前的请求完整进入缓冲区 | 同上 |
+| `HapBackConn.fin_sent`、`HapBackConn.err_stops`、`HapBackConn.sent_grows` | 正常结束时全部发送；出错后不再发送；已发送的只增加 | `HapBackConn.fin_sent` 需要每个消息有文本 |
+| `HapBackConn.received_arranged` | 服务器收到的字节有同样的排列 | 收到的是已发送字节的前缀（IV-O389） |
+| `HapBackWit.two_and_part`、`HapBackWit.idle_unsent`、`HapBackWit.normal_end` | 两个完整请求加第三个的一部分；未被内核全部接受即可复用；正常结束而最后一个不完整 | 函数模型的运行 |
+| `HapBackWit.unfinished_then_next` | 一个文本的真前缀后接另一个文本，不是排列 | 字节直接写出，不是运行到达的；不是某一项复用条件的必要性证明 |
+
+<!-- entry theorems-lines 3580 -->
+
+## 具体实现验证 IV-VIII-C（IV413–IV442）
+
+见 [`iv-viii-c.md`](iv-viii-c.md)。执行域是 `HapToNgx.Hops`，来源绑定的前提是 `HapOrigin.xstep`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapToNgx.content` | nginx 接受的请求与它追溯到的客户端请求有相同的方法、目标、版本、正文与双方保留的字段 | `HapToNgx.Hops` |
+| `HapToNgx.boundaries` | 两个请求占 `[0, 长度(o1))` 与其后的 `长度(o2)` 个字节，`o1`、`o2` 是 HAProxy 的实际文本 | 同上 |
+| `HapToNgx.origins`、`HapToNgx.origin_unique`、`HapToNgx.origin_once`、`HapToNgx.origin_order` | 每个接受的请求有唯一的客户端序号，不重复，次序保持 | 同上 |
+| `HapToNgx.origins_first` | 来源恰好是第一个与第二个客户端请求 | 同上，且这两个请求都没有去往别处 |
+| `HapToNgx.covers`、`HapToNgx.two_accepted_whole` | nginx 接受两个请求时，两个文本已完整到达 | 收到的字节是文本序列的前缀 |
+| `HapToNgx.second_hop_safe`、`HapToNgx.both_hops_safe` | 第二跳、两跳各自没有链式走私 | `HapToNgx.Hops` |
+| `HapOrigin.reads_records` | 一次执行中第 `n` 个完成的状态是客户端第 `n` 个请求的完整读取 | `HapSafe.Exe`，客户端写出的是 `ser q` |
+| `HapOrigin.run_who`、`HapOrigin.run_sorted`、`HapOrigin.first_two`、`HapOrigin.sourced` | 附着的消息与请求序号的对应，序号严格递增，推出 `HapBackConn.Sourced` | `HapOrigin.xrun`；`HapOrigin.sourced` 另需标志字的含义 |
+| `HapToNgxWit.bound`、`HapToNgxWit.post_then_get`、`HapToNgxWit.post_twice` | 来源绑定；POST 与 GET 的完整执行；两个相同的 POST 有不同的来源 | 函数模型的运行 |

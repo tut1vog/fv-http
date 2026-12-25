@@ -62,8 +62,12 @@ Proof.
   unfold has_us_b, has_us. induction n as [|a n IH]; [reflexivity|]. cbn [o2bs map existsb]. fold (o2bs n). rewrite IH. f_equal. destruct a; vm_compute; reflexivity.
 Qed.
 
-(** ** The flags word and the reference's flags *)
-Record FX (fl : int) (l : int64) (s : ix) : Prop := mkFX {
+(** ** The flags word and the reference's flags
+
+    [cb]: H1_MF_CONN_CLO and H1_MF_CONN_KAL as the call found them.  A call
+    on a new request finds neither; one that starts the section again keeps
+    what the lines before it had set ([MachStage.CARRY]). *)
+Record FX (cb : bool * bool) (fl : int) (l : int64) (s : ix) : Prop := mkFX {
   fx_resp : iand fl 4 = false /\ ix_resp s = false;
   fx_clean : iand fl 4096 = true;
   fx_te : iand fl 512 = ix_te s;
@@ -74,7 +78,9 @@ Record FX (fl : int) (l : int64) (s : ix) : Prop := mkFX {
   fx_len : forall n, ix_clen s = Some n -> n_len l = n;
   fx_upg : iand fl 128 = ix_upg s;
   fx_uph : iand fl 262144 = ix_upghdr s;
-  fx_ws : iand fl 32768 = ix_ws s
+  fx_ws : iand fl 32768 = ix_ws s;
+  fx_clo : iand fl 32 = fst cb || ix_clo s;
+  fx_kal : iand fl 64 = snd cb || ix_kal s
 }.
 
 Definition okr (r : Z) : Prop := Int.lt (Int.repr r) (Int.repr 0) = false.
@@ -83,17 +89,17 @@ Definition short (v : bytes) : Prop := Z.of_nat (length v) <= Int.max_signed.
 (** What is asked of the parsers of field values (H8k1): on success, the
     reference's result. *)
 Record CcRead (cc : ccs) : Prop := {
-  rd_te : forall v f l s, short v -> FX f l s -> okr (fst (te_c cc (o2bs v) f)) ->
-    Int.eq (Int.repr (fst (te_c cc (o2bs v) f))) (Int.repr 0) = false /\ exists s', te_parse s v = Some s' /\ FX (snd (te_c cc (o2bs v) f)) l s';
-  rd_cl : forall v f l bl s fo fx, short v -> FX f l s ->
+  rd_te : forall cb v f l s, short v -> FX cb f l s -> okr (fst (te_c cc (o2bs v) f)) ->
+    Int.eq (Int.repr (fst (te_c cc (o2bs v) f))) (Int.repr 0) = false /\ exists s', te_parse s v = Some s' /\ FX cb (snd (te_c cc (o2bs v) f)) l s';
+  rd_cl : forall cb v f l bl s fo fx, short v -> FX cb f l s ->
     let '(r, bl', off, len, _, _) := cl_c cc (o2bs v) bl (if iand f 1 then 1 else 0) RULES fo fx in
     okr r -> cl_parse (ix_clen s) v = Some (n_len bl', firstn (Z.to_nat len) (skipn (Z.to_nat off) v), negb (Int.eq (Int.repr r) (Int.repr 0)));
-  rd_conn : forall v f l s, short v -> FX f l s ->
+  rd_conn : forall cb v f l s, short v -> FX cb f l s ->
     let '(f', len, ys) := conn_c cc (o2bs v) f in
-    FX f' l (fst (conn_parse true s v)) /\ firstn (Z.to_nat len) ys = o2bs (snd (conn_parse true s v)) /\ Int64.eq (Int64.repr len) Int64.zero = is_nil (snd (conn_parse true s v));
-  rd_upg : forall v f l s fo fx, short v -> FX f l s ->
+    FX cb f' l (fst (conn_parse true s v)) /\ firstn (Z.to_nat len) ys = o2bs (snd (conn_parse true s v)) /\ Int64.eq (Int64.repr len) Int64.zero = is_nil (snd (conn_parse true s v));
+  rd_upg : forall cb v f l s fo fx, short v -> FX cb f l s ->
     let '(f', len, ys, _, _) := upg_c cc (o2bs v) f RULES fo fx in
-    FX f' l (fst (upg_parse true s v)) /\ firstn (Z.to_nat len) ys = o2bs (snd (upg_parse true s v)) /\ Int64.eq (Int64.repr len) Int64.zero = is_nil (snd (upg_parse true s v));
+    FX cb f' l (fst (upg_parse true s v)) /\ firstn (Z.to_nat len) ys = o2bs (snd (upg_parse true s v)) /\ Int64.eq (Int64.repr len) Int64.zero = is_nil (snd (upg_parse true s v));
   rd_v11 : forall v f, iand (snd (te_c cc v f)) 16 = iand f 16 /\ (let '(f', _, _) := conn_c cc v f in iand f' 16 = iand f 16) /\
     (forall fo fx, let '(f', _, _, _, _) := upg_c cc v f RULES fo fx in iand f' 16 = iand f 16);
   rd_auth : forall v, short v -> auth_c cc (o2bs v) = false -> auth_forbidden v = false
@@ -182,7 +188,7 @@ End TRIM.
 
 (** ** The lines *)
 Section HD.
-Variables (X1 : bytes) (hnum : int) (cc : ccs) (sk : Z).
+Variables (cb : bool * bool) (X1 : bytes) (hnum : int) (cc : ccs) (sk : Z).
 Hypothesis Hsk : 0 <= sk.
 Hypothesis Hwf : ccs_wf cc.
 Hypothesis Hln : ccs_len cc.
@@ -216,11 +222,11 @@ Record Cm (Y : bytes) (m : Z) (s : hs) (e : ix) (acc : list field) : Prop := mkC
   cm_hc : Z.of_nat (length (hl s)) = hhc s;
   cm_in : Forall (entin m) (hl s);
   cm_ac : map (entf Y) (hl s) = rev acc;
-  cm_fx : FX (hflags s) (hcl s) e;
+  cm_fx : FX cb (hflags s) (hcl s) e;
   cm_h : hostr Y s (ix_host e)
 }.
 Lemma entin_mono m m' h : entin m h -> m <= m' -> entin m' h.
-Proof. destruct h as [[[? ?] ?] ?]. unfold entin, inb. intuition lia. Qed.
+Proof. clear cb. destruct h as [[[? ?] ?] ?]. unfold entin, inb. intuition lia. Qed.
 Lemma cm_mono Y m m' s s' e acc : Cm Y m s e acc -> m <= m' -> hhc s' = hhc s -> hl s' = hl s -> hflags s' = hflags s -> hcl s' = hcl s -> hidx s' = hidx s -> Cm Y m' s' e acc.
 Proof.
   intros [A B C D E] L E1 E2 E3 E4 E5. constructor; rewrite ?E1, ?E2, ?E3, ?E4; auto.
@@ -393,7 +399,7 @@ Qed.
 Lemma csub_seg Y p l : 0 <= l -> MachC.sub (o2bs Y) p l = o2bs (seg Y p (p + l)). Proof. exact (sub_seg Y p l). Qed.
 Lemma firstn_map' (f : byte -> Init.Byte.byte) n l : map f (firstn n l) = firstn n (map f l). Proof. symmetry. apply firstn_map. Qed.
 Lemma cm_fl Y m m' s s' e e' acc : Cm Y m s e acc -> m <= m' -> hhc s' = hhc s -> hl s' = hl s -> hidx s' = hidx s ->
-  FX (hflags s') (hcl s') e' -> ix_host e' = ix_host e -> Cm Y m' s' e' acc.
+  FX cb (hflags s') (hcl s') e' -> ix_host e' = ix_host e -> Cm Y m' s' e' acc.
 Proof.
   intros [A B C D E] L E1 E2 E5 F Eh. constructor; rewrite ?E1, ?E2; auto.
   - eapply Forall_impl; [|exact B]. intros h H. exact (entin_mono _ _ _ H L).
@@ -451,9 +457,9 @@ Proof.
 Qed.
 Lemma or_one f : iand (Int.or f Int.one) 1 = true.
 Proof. change 1 with (2 ^ 0). rewrite iand_bit by lia. rewrite Int.bits_or by (change Int.zwordsize with 32; lia). change Int.one with (Int.repr (2 ^ 0)). rewrite Int.testbit_repr by (change Int.zwordsize with 32; lia). apply orb_true_r. Qed.
-Lemma fx_setcl f l bl e : FX f l e -> FX (Int.or f Int.one) bl (set_clen e (n_len bl)).
+Lemma fx_setcl f l bl e : FX cb f l e -> FX cb (Int.or f Int.one) bl (set_clen e (n_len bl)).
 Proof.
-  intros [[A A'] B C D E F G H I J K]. constructor; cbn [set_clen ix_te ix_chnk ix_tec ix_teo ix_clen ix_upg ix_upghdr ix_ws ix_resp].
+  intros [[A A'] B C D E F G H I J K Oc Ok]. constructor; cbn [set_clen ix_te ix_chnk ix_tec ix_teo ix_clen ix_upg ix_upghdr ix_ws ix_resp ix_clo ix_kal].
   - split; [rewrite <- A; exact (or_bit f 2 ltac:(lia))|exact A'].
   - rewrite <- B. exact (or_bit f 12 ltac:(lia)).
   - rewrite <- C. exact (or_bit f 9 ltac:(lia)).
@@ -465,6 +471,8 @@ Proof.
   - rewrite <- I. exact (or_bit f 7 ltac:(lia)).
   - rewrite <- J. exact (or_bit f 18 ltac:(lia)).
   - rewrite <- K. exact (or_bit f 15 ltac:(lia)).
+  - rewrite <- Oc. exact (or_bit f 5 ltac:(lia)).
+  - rewrite <- Ok. exact (or_bit f 6 ltac:(lia)).
 Qed.
 Lemma seg_seg Y vp vl off len : 0 <= vp -> 0 <= off -> 0 <= len -> off + len <= vl ->
   firstn (Z.to_nat len) (skipn (Z.to_nat off) (seg Y vp (vp + vl))) = seg Y (vp + off) (vp + off + len).
@@ -490,25 +498,25 @@ Proof.
   rewrite !(ieqb_lit n _ _ nm_te eq_refl), !(ieqb_lit n _ _ nm_cl eq_refl), !(ieqb_lit n _ _ nm_cn eq_refl), !(ieqb_lit n _ _ nm_up eq_refl), !(ieqb_lit n _ _ nm_ho eq_refl).
   assert (Ix : forall o, HapHeaders.index false e (n, v) = o -> HapHeaders.index false e (n, v) = o) by auto. unfold HapHeaders.index in Ix at 1. rewrite Hus in Ix.
   destruct (ieq n s_transfer_encoding).
-  { specialize (Rt v (hflags s) (hcl s) e Hv F). destruct (te_c cc (o2bs v) (hflags s)) as [r f]. cbn [fst snd] in *.
+  { specialize (Rt cb v (hflags s) (hcl s) e Hv F). destruct (te_c cc (o2bs v) (hflags s)) as [r f]. cbn [fst snd] in *.
     destruct (Int.lt _ _) eqn:El; [split; [left; reflexivity|reflexivity]|]. destruct (Rt El) as (E0 & e' & Ep & F'). rewrite E0. cbn [DR]. rewrite Ep in Ix.
     exists Y, e', v. do 4 (split; [auto; split; reflexivity|]). split; [exact (Ix _ eq_refl)|]. change ((n, v) :: acc) with (entf Y (np, nl, vp, vl) :: acc). apply cm_add; [|exact En].
     refine (cm_fl _ _ _ _ _ _ _ _ Mm _ _ _ _ _ _); auto; [lia|]. exact (proj1 (te_parse_hr _ _ _ Ep)). }
   destruct (ieq n s_content_length).
-  { specialize (Rc v (hflags s) (hcl s) (hbl s) e (hfound s) (hfixed s) Hv F). specialize (Wc (o2bs v) (hbl s) (if iand (hflags s) 1 then 1 else 0) RULES (hfound s) (hfixed s)).
+  { specialize (Rc cb v (hflags s) (hcl s) (hbl s) e (hfound s) (hfixed s) Hv F). specialize (Wc (o2bs v) (hbl s) (if iand (hflags s) 1 then 1 else 0) RULES (hfound s) (hfixed s)).
     destruct (cl_c cc (o2bs v) _ _ _ _ _) as [[[[[r bl] off] len] fo] fx]. destruct (Int.lt _ _) eqn:El; [split; [left; reflexivity|reflexivity]|].
     specialize (Rc El). rewrite Rc in Ix. destruct Wc as [Wc _]. specialize (Wc eq_refl). destruct (Int.eq (Int.repr r) (Int.repr 0)); cbn [negb DR] in *.
     - exists Y, e. do 4 (split; [auto; split; reflexivity|]). split; [exact (Ix _ eq_refl)|]. refine (cm_mono _ _ _ _ _ _ _ Mm _ _ _ _ _ _); auto; lia.
     - specialize (Wc eq_refl). rewrite o2bs_len, Lv in Wc. unfold v in Ix at 1. rewrite seg_seg in Ix by lia. exists Y, (set_clen e (n_len bl)), (seg Y (vp + off) (vp + off + len)). do 4 (split; [auto; split; reflexivity|]). split; [exact (Ix _ eq_refl)|].
       change ((n, seg Y (vp + off) (vp + off + len)) :: acc) with (entf Y (np, nl, vp + off, len) :: acc). apply cm_add; [|unfold entin, inb; lia].
       refine (cm_fl _ _ _ _ _ _ _ _ Mm _ _ _ _ _ _); auto; [lia|]. exact (fx_setcl _ _ bl _ F). }
-  assert (Rw : forall z s' e' len, length z = length v -> Pos s s' -> hhc s' = hhc s -> hl s' = hl s -> hidx s' = hidx s -> FX (hflags s') (hcl s') e' -> ix_host e' = ix_host e ->
+  assert (Rw : forall z s' e' len, length z = length v -> Pos s s' -> hhc s' = hhc s -> hl s' = hl s -> hidx s' = hidx s -> FX cb (hflags s') (hcl s') e' -> ix_host e' = ix_host e ->
     0 <= len <= vl -> let Y' := rpl Y vp z in length Y' = length Y /\ Ag Y' Y np m /\ Cm Y' m s' e' acc /\ entf Y' (np, nl, vp, len) = (n, firstn (Z.to_nat len) z)).
   { intros z s' e' len Lz P Q1 Q2 Q3 Q4 Q5 Hl Y'. assert (Zl : vp + Z.of_nat (length z) <= Z.of_nat (length Y)) by lia. split; [apply rpl_len; lia|]. split; [split; [apply rpl_after; lia|apply rpl_firstn; lia]|].
     split; [refine (cm_fl _ _ _ _ _ _ _ _ (cm_rpl _ _ _ z _ _ _ M _ _ Zl) _ _ _ _ _ _); auto; lia|]. unfold entf, Y'. f_equal; [unfold n; apply rpl_before; lia|].
     replace (vp + len) with (vp + Z.of_nat (Z.to_nat len)) by lia. rewrite rpl_at by lia. rewrite firstn_app. replace (Z.to_nat len - length z)%nat with O by lia. rewrite firstn_O. apply app_nil_r. }
   destruct (ieq n s_connection).
-  { specialize (Rn v (hflags s) (hcl s) e Hv F). specialize (Wn (o2bs v) (hflags s)). specialize (Ln (o2bs v) (hflags s)). destruct (conn_c cc (o2bs v) (hflags s)) as [[f' len] ys].
+  { specialize (Rn cb v (hflags s) (hcl s) e Hv F). specialize (Wn (o2bs v) (hflags s)). specialize (Ln (o2bs v) (hflags s)). destruct (conn_c cc (o2bs v) (hflags s)) as [[f' len] ys].
     destruct Rn as (F' & Ev & Ez). rewrite o2bs_len in Wn, Ln. rewrite Lv in Wn. rewrite rplc_rpl.
     assert (Eh : ix_host (fst (conn_parse true e v)) = ix_host e) by reflexivity. change (negb false) with true in Ix. destruct (conn_parse true e v) as [e' v']. cbn [fst snd] in *.
     destruct (Rw (map b2o ys) (hset_fl s f') e' len ltac:(rewrite length_map; exact Ln) ltac:(split; reflexivity) eq_refl eq_refl eq_refl F' Eh Wn) as (R1 & R2 & R3 & R4).
@@ -517,7 +525,7 @@ Proof.
     - exists (rpl Y vp (map b2o ys)), e'. do 4 (split; [auto; split; reflexivity|]). split; [exact (Ix _ eq_refl)|exact R3].
     - exists (rpl Y vp (map b2o ys)), e', v'. do 4 (split; [auto; split; reflexivity|]). split; [exact (Ix _ eq_refl)|]. refine (eq_ind _ (fun q : field => Cm _ m _ _ (q :: acc)) _ _ R4). apply cm_add; [exact R3|unfold entin, inb; lia]. }
   destruct (ieq n HapHeaders.s_upgrade).
-  { specialize (Ru v (hflags s) (hcl s) e (hfound s) (hfixed s) Hv F). specialize (Wu (o2bs v) (hflags s) RULES (hfound s) (hfixed s)). specialize (Lu (o2bs v) (hflags s) RULES (hfound s) (hfixed s)).
+  { specialize (Ru cb v (hflags s) (hcl s) e (hfound s) (hfixed s) Hv F). specialize (Wu (o2bs v) (hflags s) RULES (hfound s) (hfixed s)). specialize (Lu (o2bs v) (hflags s) RULES (hfound s) (hfixed s)).
     destruct (upg_c cc (o2bs v) (hflags s) RULES (hfound s) (hfixed s)) as [[[[f' len] ys] fo] fx].
     destruct Ru as (F' & Ev & Ez). rewrite o2bs_len in Wu, Lu. rewrite Lv in Wu. rewrite rplc_rpl.
     assert (Eh : ix_host (fst (upg_parse true e v)) = ix_host e) by reflexivity. change (negb false) with true in Ix. destruct (upg_parse true e v) as [e' v']. cbn [fst snd] in *.
@@ -526,7 +534,7 @@ Proof.
     rewrite Ez. destruct (is_nil v'); cbn [DR].
     - exists (rpl Y vp (map b2o ys)), e'. do 4 (split; [auto; split; reflexivity|]). split; [exact (Ix _ eq_refl)|exact R3].
     - exists (rpl Y vp (map b2o ys)), e', v'. do 4 (split; [auto; split; reflexivity|]). split; [exact (Ix _ eq_refl)|]. refine (eq_ind _ (fun q : field => Cm _ m _ _ (q :: acc)) _ _ R4). apply cm_add; [exact R3|unfold entin, inb; lia]. }
-  destruct (fx_resp _ _ _ F) as (P1 & P2). rewrite P1. rewrite P2 in Ix. cbn [negb andb] in *.
+  destruct (fx_resp _ _ _ _ F) as (P1 & P2). rewrite P1. rewrite P2 in Ix. cbn [negb andb] in *.
   destruct (ieq n FvHttp.Grammar.s_host).
   - pose proof (cm_h _ _ _ _ _ M) as H. unfold hostr in H. destruct (ix_host e) as [h|].
     + destruct H as (H0 & np' & nl' & vp' & vl' & N & S). destruct (hidx s =? -1) eqn:Ei; [apply Z.eqb_eq in Ei; lia|].

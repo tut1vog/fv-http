@@ -24,16 +24,22 @@
     [hap_two_next] (IV298) has the path in HAProxy's code in place of
     [HReuse]; any number of requests: [HapMany].
 
+    [ngx_two_text], [ngx_two_in_text] (IV389): the same for any two texts
+    that the strict grammar reads as the two requests
+    ([HFOctets.ReqOctets]); [ngx_two] and [ngx_two_in] are the instances for
+    [ser q1], [ser q2].
+
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser SDCorrespondence INVCore HSExec HSRel HSKeep HSObs.
 From FvHttp Require SFOrigin SFDiscard.
+From FvHttp Require Import HFOctets.
 From HapFV Require HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From FvHapBridge Require Import HeadSpec HapNext.
 From IVHF Require NgxHF HapHF.
 From IVLife Require NgxLife HapLife HapReuse NgxInit NgxHand NgxBody NgxExit.
-From IVLife Require Import LifeHS NgxReuse NgxEntry.
+From IVLife Require Import ConnSafe LifeHS NgxReuse NgxEntry.
 Import ListNotations.
 
 (** ** Commits that are the client's writes, one each *)
@@ -103,6 +109,33 @@ Section Ngx.
     replace (b + Z.to_nat pos + (length W - Z.to_nat pos))%nat with (b + length W)%nat by lia. reflexivity.
   Qed.
 
+  Theorem ngx_two_text on V Call Disp PCall KR strictd u1 u2 q1 q2 c1 c2 later s1 s2 W1 p1 o1 W2 p2 o2 :
+    Calls on V Call Disp PCall ST.TargetP KR -> ReqOctets strict u1 q1 c1 -> ReqOctets strict u2 q2 c2 ->
+    let ws := u1 :: u2 :: later in NgxHF.Short (xs ws) ->
+    Two Q.conf_default V Call Disp PCall KR (enc (xs ws)) s1 s2 -> c_ph s1 = PEnd (EAcc W1 p1 o1) -> c_ph s2 = PEnd (EAcc W2 p2 o2) ->
+    let h := ngx_hs_at (length u1) [length u1] [0%nat] s2 in
+    Z.to_nat p1 = length u1 /\ Z.to_nat p2 = length u2 /\
+    (exists r1, Agrees (enc (xs ws)) s1 (RsAcc r1 o1 (enc (xs (u2 :: later)))) /\ NgxHF.Corresponds q1 (NgxHF.ngx_reads r1 o1)) /\
+    (exists r2, Agrees (enc (xs (u2 :: later))) s2 (RsAcc r2 o2 (enc (xs later))) /\ NgxHF.Corresponds q2 (NgxHF.ngx_reads r2 o2)) /\
+    OReach strictd ws RelRfc (ngx_hs s1) /\ ND.OStar strictd ws RelRfc (ngx_hs s1) h /\
+    ND.ospans h = [(0, length u1); (length u1, length u1 + length u2)]%nat /\ ND.ProcOrigin ws h.
+  Proof.
+    intros CS O1 O2 ws Sh T E1 E2 h. destruct (two_runs _ _ _ _ _ _ _ _ _ _ _ _ T E1) as (R1 & R2 & B1 & _).
+    destruct (ngx_first_text _ _ _ _ _ _ _ _ _ _ _ _ _ _ CS O1 Sh R1 E1) as (L1 & (z1 & Ez1) & Ad1 & Co1).
+    assert (Er : skipn (Z.to_nat p1) (enc (xs ws)) = enc (xs (u2 :: later))).
+    { rewrite L1. unfold ReqLineStep.zs. rewrite skipn_map. f_equal. unfold ws. rewrite xs_cons, skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
+    rewrite Er in R2. assert (Sh2 : NgxHF.Short (xs (u2 :: later))) by (unfold NgxHF.Short in *; unfold ws in Sh; rewrite xs_cons, length_app in Sh; lia).
+    destruct (ngx_first_text _ _ _ _ _ _ _ _ _ _ _ _ _ _ CS O2 Sh2 R2 E2) as (L2 & (z2 & Ez2) & Ad2 & Co2).
+    assert (P2 : (0 < length u2)%nat) by (destruct (NgxLife.accept_parts _ _ _ _ _ _ _ _ _ _ _ R2 E2) as (_ & _ & _ & _ & _ & _ & _ & Pp & _); lia).
+    split; [exact L1|]. split; [exact L2|]. split; [exact Co1|]. split; [exact Co2|].
+    split; [exact (ngx_reach _ _ _ _ _ _ strictd ws RelRfc _ s1 R1 ltac:(exists z1; rewrite E1; exact Ez1) Ad1)|].
+    split.
+    - destruct T as (w1 & q0 & s' & F & St1 & Re & St2 & _).
+      rewrite (reuse_silent 0 [] [] s1 s' W1 p1 o1 E1 ltac:(lia) Re : ngx_hs s1 = _), L1. cbn [app Nat.add].
+      apply (ngx_star_at Q.conf_default V Call Disp PCall KR strictd ws RelRfc); [unfold ws; rewrite xs_cons, length_app; lia|exact St2| |exists z2; rewrite E2; unfold ws; rewrite xs_cons, skipn_app, skipn_all, Nat.sub_diag; exact Ez2|exact Ad2].
+      destruct Re as (? & ? & ? & q' & _ & _ & F' & ->). exact (at_start _ _ _ _ _ _ _ q' F').
+    - unfold h, ngx_hs_at. rewrite E2, L2. destruct (two_sources u1 u2 later (length W2) ltac:(lia) P2) as (S1 & S2 & _). exact (conj S1 S2).
+  Qed.
   Theorem ngx_two on V Call Disp PCall KR strictd q1 q2 later s1 s2 W1 p1 o1 W2 p2 o2 :
     Calls on V Call Disp PCall ST.TargetP KR -> ser_ok q1 = true -> ser_ok q2 = true ->
     let ws := ser q1 :: ser q2 :: later in NgxHF.Short (xs ws) ->
@@ -113,28 +146,35 @@ Section Ngx.
     (exists r2, Agrees (enc (xs (ser q2 :: later))) s2 (RsAcc r2 o2 (enc (xs later))) /\ NgxHF.Corresponds q2 (NgxHF.ngx_reads r2 o2)) /\
     OReach strictd ws RelRfc (ngx_hs s1) /\ ND.OStar strictd ws RelRfc (ngx_hs s1) h /\
     ND.ospans h = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))]%nat /\ ND.ProcOrigin ws h.
-  Proof.
-    intros CS O1 O2 ws Sh T E1 E2 h. destruct (two_runs _ _ _ _ _ _ _ _ _ _ _ _ T E1) as (R1 & R2 & B1 & _).
-    destruct (ngx_first _ _ _ _ _ _ _ _ _ _ _ _ CS O1 Sh R1 E1) as (L1 & (z1 & Ez1) & Ad1 & Co1).
-    assert (Er : skipn (Z.to_nat p1) (enc (xs ws)) = enc (xs (ser q2 :: later))).
-    { rewrite L1. unfold ReqLineStep.zs. rewrite skipn_map. f_equal. unfold ws. rewrite xs_cons, skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
-    rewrite Er in R2. assert (Sh2 : NgxHF.Short (xs (ser q2 :: later))) by (unfold NgxHF.Short in *; unfold ws in Sh; rewrite xs_cons, length_app in Sh; lia).
-    destruct (ngx_first _ _ _ _ _ _ _ _ _ _ _ _ CS O2 Sh2 R2 E2) as (L2 & (z2 & Ez2) & Ad2 & Co2).
-    assert (P2 : (0 < length (ser q2))%nat) by (destruct (NgxLife.accept_parts _ _ _ _ _ _ _ _ _ _ _ R2 E2) as (_ & _ & _ & _ & _ & _ & _ & Pp & _); lia).
-    split; [exact L1|]. split; [exact L2|]. split; [exact Co1|]. split; [exact Co2|].
-    split; [exact (ngx_reach _ _ _ _ _ _ strictd ws RelRfc _ s1 R1 ltac:(exists z1; rewrite E1; exact Ez1) Ad1)|].
-    split.
-    - destruct T as (w1 & q0 & s' & F & St1 & Re & St2 & _).
-      rewrite (reuse_silent 0 [] [] s1 s' W1 p1 o1 E1 ltac:(lia) Re : ngx_hs s1 = _), L1. cbn [app Nat.add].
-      apply (ngx_star_at Q.conf_default V Call Disp PCall KR strictd ws RelRfc); [unfold ws; rewrite xs_cons, length_app; lia|exact St2| |exists z2; rewrite E2; unfold ws; rewrite xs_cons, skipn_app, skipn_all, Nat.sub_diag; exact Ez2|exact Ad2].
-      destruct Re as (? & ? & ? & q' & _ & _ & F' & ->). exact (at_start _ _ _ _ _ _ _ q' F').
-    - unfold h, ngx_hs_at. rewrite E2, L2. destruct (two_sources (ser q1) (ser q2) later (length W2) ltac:(lia) P2) as (S1 & S2 & _). exact (conj S1 S2).
-  Qed.
+  Proof. intros CS O1 O2. exact (ngx_two_text on V Call Disp PCall KR strictd (ser q1) (ser q2) q1 q2 _ _ later s1 s2 W1 p1 o1 W2 p2 o2 CS (ser_octets q1 O1) (ser_octets q2 O2)). Qed.
 
   (** IV219: the same with the second request begun inside the buffer,
       behind any octets [K] ([NgxEntry.ReuseIn]).  [s2] is the program's
       state; [s2'] is it without [K], and HS sees that one.  [r2] is what
       the program's own state shows. *)
+  Theorem ngx_two_in_text on V Call Disp PCall KR strictd u1 u2 q1 q2 c1 c2 later K s1 s2 W1 p1 o1 W2 p2 o2 :
+    Calls on V Call Disp PCall ST.TargetP KR -> ReqOctets strict u1 q1 c1 -> ReqOctets strict u2 q2 c2 ->
+    let ws := u1 :: u2 :: later in NgxHF.Short (xs ws) ->
+    TwoIn Q.conf_default V Call Disp PCall KR K (enc (xs ws)) s1 s2 -> c_ph s1 = PEnd (EAcc W1 p1 o1) -> c_ph s2 = PEnd (EAcc W2 p2 o2) ->
+    Z.to_nat p1 = length u1 /\ Z.to_nat p2 = (length K + length u2)%nat /\
+    (exists r1, Agrees (enc (xs ws)) s1 (RsAcc r1 o1 (enc (xs (u2 :: later)))) /\ NgxHF.Corresponds q1 (NgxHF.ngx_reads r1 o1)) /\
+    (exists r2, Agrees (K ++ enc (xs (u2 :: later))) s2 (RsAcc r2 o2 (enc (xs later))) /\ NgxHF.Corresponds q2 (NgxHF.ngx_reads r2 o2)) /\
+    exists s2', srel K s2 s2' /\ let h := ngx_hs_at (length u1) [length u1] [0%nat] s2' in
+      OReach strictd ws RelRfc (ngx_hs s1) /\ ND.OStar strictd ws RelRfc (ngx_hs s1) h /\
+      ND.ospans h = [(0, length u1); (length u1, length u1 + length u2)]%nat /\ ND.ProcOrigin ws h.
+  Proof.
+    intros CS O1 O2 ws Sh T0 E1 E2. destruct (two_in _ _ _ _ _ _ _ _ _ _ _ _ _ T0 E2) as (s2' & T & R).
+    pose proof (sr_ph _ _ _ R) as P. rewrite E2 in P. destruct (c_ph s2') as [| | | | | | |e] eqn:E2'; try contradiction P. cbn [prel] in P.
+    destruct e as [| | | | | | |W2' p2' o2'|]; try discriminate P. injection P as EW Ep Eo. subst o2'.
+    destruct (ngx_two_text _ _ _ _ _ _ strictd _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ CS O1 O2 Sh T E1 E2') as (L1 & L2 & A1 & (r2 & A2 & Co2) & X1 & X2 & X3 & X4).
+    destruct (two_runs _ _ _ _ _ _ _ _ _ _ _ _ T E1) as (_ & R2 & _).
+    assert (Er : skipn (Z.to_nat p1) (enc (xs ws)) = enc (xs (u2 :: later))).
+    { rewrite L1. unfold ReqLineStep.zs. rewrite skipn_map. f_equal. unfold ws. rewrite xs_cons, skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
+    rewrite Er in R2. destruct (NgxLife.accept_parts _ _ _ _ _ _ _ _ _ _ _ R2 E2') as (_ & _ & _ & _ & _ & _ & _ & Pp & _).
+    split; [exact L1|]. split; [subst p2; unfold PL.blen; lia|]. split; [exact A1|]. split; [|exists s2'; auto].
+    exists r2. split; [|exact Co2]. refine (shows_same K _ _ _ _ _ _ _ _ _ _ R2 R _ A2).
+    apply Forall_forall. intros x I. apply in_map_iff in I as (b & <- & _). destruct b; vm_compute; split; congruence.
+  Qed.
   Theorem ngx_two_in on V Call Disp PCall KR strictd q1 q2 later K s1 s2 W1 p1 o1 W2 p2 o2 :
     Calls on V Call Disp PCall ST.TargetP KR -> ser_ok q1 = true -> ser_ok q2 = true ->
     let ws := ser q1 :: ser q2 :: later in NgxHF.Short (xs ws) ->
@@ -145,19 +185,7 @@ Section Ngx.
     exists s2', srel K s2 s2' /\ let h := ngx_hs_at (length (ser q1)) [length (ser q1)] [0%nat] s2' in
       OReach strictd ws RelRfc (ngx_hs s1) /\ ND.OStar strictd ws RelRfc (ngx_hs s1) h /\
       ND.ospans h = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))]%nat /\ ND.ProcOrigin ws h.
-  Proof.
-    intros CS O1 O2 ws Sh T0 E1 E2. destruct (two_in _ _ _ _ _ _ _ _ _ _ _ _ _ T0 E2) as (s2' & T & R).
-    pose proof (sr_ph _ _ _ R) as P. rewrite E2 in P. destruct (c_ph s2') as [| | | | | | |e] eqn:E2'; try contradiction P. cbn [prel] in P.
-    destruct e as [| | | | | | |W2' p2' o2'|]; try discriminate P. injection P as EW Ep Eo. subst o2'.
-    destruct (ngx_two _ _ _ _ _ _ strictd _ _ _ _ _ _ _ _ _ _ _ CS O1 O2 Sh T E1 E2') as (L1 & L2 & A1 & (r2 & A2 & Co2) & X1 & X2 & X3 & X4).
-    destruct (two_runs _ _ _ _ _ _ _ _ _ _ _ _ T E1) as (_ & R2 & _).
-    assert (Er : skipn (Z.to_nat p1) (enc (xs ws)) = enc (xs (ser q2 :: later))).
-    { rewrite L1. unfold ReqLineStep.zs. rewrite skipn_map. f_equal. unfold ws. rewrite xs_cons, skipn_app, skipn_all, Nat.sub_diag. reflexivity. }
-    rewrite Er in R2. destruct (NgxLife.accept_parts _ _ _ _ _ _ _ _ _ _ _ R2 E2') as (_ & _ & _ & _ & _ & _ & _ & Pp & _).
-    split; [exact L1|]. split; [subst p2; unfold PL.blen; lia|]. split; [exact A1|]. split; [|exists s2'; auto].
-    exists r2. split; [|exact Co2]. refine (shows_same K _ _ _ _ _ _ _ _ _ _ R2 R _ A2).
-    apply Forall_forall. intros x I. apply in_map_iff in I as (b & <- & _). destruct b; vm_compute; split; congruence.
-  Qed.
+  Proof. intros CS O1 O2. exact (ngx_two_in_text on V Call Disp PCall KR strictd (ser q1) (ser q2) q1 q2 _ _ later K s1 s2 W1 p1 o1 W2 p2 o2 CS (ser_octets q1 O1) (ser_octets q2 O2)). Qed.
 
   (** IV229: the same, with the fields of both requests as
       [ngx_http_create_request] returns them: [IR] is that function's

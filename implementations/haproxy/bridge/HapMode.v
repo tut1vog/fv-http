@@ -23,9 +23,8 @@
     These are functions of the code, read and not proved (IV-O300-2).  Nothing
     here speaks of a second reader, or of a definition of safety.  That the
     bits [CONN_CLO], [CONN_KAL] and [VER_11] are what the Connection field
-    and the version say is not in here either: [HeadSpec.HeadReads] does not
-    speak of the flags.  For the flags of the reference reader it is proved
-    (theories/HapConn.v).  No HTTP and no axiom. *)
+    and the version say is [HeadSpec.HeadFlags], and what that means for HF
+    is in conformance/HapHFConn.v.  No HTTP and no axiom. *)
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From HapFV Require Import HapOct HapChunk HapState HapObs HapInc HapDemux HapDemuxSem.
 From FvHapBridge Require Import HapNext.
@@ -100,8 +99,8 @@ Variables (K : Type) (kf : K -> N).
 
 (** The history [l] of the stream [s]: the request's own pass is in it, and
     the flag at the end is what the steps made of it.  That a state of the
-    program has one is not shown here (IV-O310-1); [goes_on] and [stops]
-    take it as given. *)
+    program has one is not shown here; [goes_on] and [stops] take it as
+    given, and [HapStream.tracked] gives it from the stream's run. *)
 Definition History (s : h1s) (l : list mstep) : Prop :=
   s_kal s = is_kal (mode l) /\ exists stop, In (PReq (m_flags (s_req s)) stop) l.
 

@@ -41,12 +41,12 @@ Proof.
   { pose proof (resp_exec_sound rstrict false 200 (B "GET") ok3 ok3_r [] CKeep ltac:(vm_compute; reflexivity)) as R.
     destruct (proj1 (rsp_octets _ _ _ _ _ _) R) as (u & E & W). rewrite app_nil_r in E. subst u. exact W. }
   assert (Wr : Replied (Took gq) [ok3_r] ok3 CKeep) by (exists false; apply W_final; [exact U|reflexivity|discriminate]).
-  set (s1 := mkSconn (gu ++ gu) (gu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen).
-  set (s2 := mkSconn (gu ++ gu) gu EOpen [Took gq] Reading false 0 [] [] [] WOpen).
-  set (s3 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 0 [] [] [] WOpen).
-  set (s4 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] [] ok3 WOpen).
-  set (s5 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] ok3 [] WOpen).
-  set (s6 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] ok3 ok3 WOpen).
+  set (s1 := mkSconn (gu ++ gu) (gu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen []).
+  set (s2 := mkSconn (gu ++ gu) gu EOpen [Took gq] Reading false 0 [] [] [] WOpen []).
+  set (s3 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 0 [] [] [] WOpen []).
+  set (s4 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] [] ok3 WOpen []).
+  set (s5 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] ok3 [] WOpen []).
+  set (s6 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] ok3 ok3 WOpen []).
   pose proof (TR_step _ _ _ _ s1 (TR_here origin2 sfresh) (W_arrive origin2 sfresh (gu ++ gu) eq_refl ltac:(discriminate))) as T1.
   assert (H2 : SStep origin2 s1 s2).
   { apply (W_take origin2 s1 (Took gq) Reading gu false eq_refl (R1_take _ _ _ _ _ _ _ _ (Rq gu) (or_intror (conj eq_refl G)))).
@@ -56,11 +56,11 @@ Proof.
     apply (W_take origin2 s2 (Took gq) Reading [] false eq_refl (R1_take _ _ _ _ _ _ _ _ R0 (or_intror (conj eq_refl G)))).
     apply E_took; [intros N; destruct (N (proj2 G))|discriminate]. }
   assert (H4 : SStep origin2 s3 s4).
-  { apply (W_answer origin2 s3 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate)); [|intros E; discriminate E].
+  { apply (W_answer origin2 s3 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate)); [|intros E; discriminate E|intros D; discriminate D].
     intros _ E. discriminate E. }
   assert (H5 : SStep origin2 s4 s5) by exact (W_write origin2 s4 ok3 [] (eq_sym (app_nil_r _)) (or_introl eq_refl)).
   assert (H6 : SStep origin2 s5 s6).
-  { apply (W_answer origin2 s5 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate)); [|intros E; discriminate E].
+  { apply (W_answer origin2 s5 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate)); [|intros E; discriminate E|intros D; discriminate D].
     intros _ E. discriminate E. }
   assert (H7 : SStep origin2 s6 two_s) by exact (W_write origin2 s6 ok3 [] (eq_sym (app_nil_r _)) (or_introl eq_refl)).
   pose proof (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ T1 H2) H3) H4) H5) H6) H7) as T7.
@@ -79,7 +79,7 @@ Proof.
   destruct two_done as (Y & _ & _). pose proof (steady_run _ _ _ Y) as R.
   assert (N : NoRefusal two_s).
   { intros [|[|[|i]]] a E; cbv [two_s s_log nth_error] in E; try discriminate E; injection E as <-; exists gq; reflexivity. }
-  split; [exact (request_attrib_no_refusal _ _ _ _ R N)|exact (exception_attrib_no_refusal _ _ _ _ R N)].
+  split; [exact (request_attrib_no_refusal _ _ _ _ R eq_refl N)|exact (exception_attrib_no_refusal _ _ _ _ R eq_refl N)].
 Qed.
 
 (** SDII-F111: both on one and the same run.  [two_s] is the server's
@@ -123,21 +123,21 @@ Theorem ctl_drain : exists l s, TRun c0 sfresh l s /\ s_log s = [Refused 400 (B 
 Proof.
   destruct half_post_drain as [Td _].
   set (r400 := bare_answer 400).
-  set (t1 := mkSconn half_post half_post EOpen [] Reading false 0 [] [] [] WOpen).
-  set (t2 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Passing false 0 [] [] [] WOpen).
-  set (t3 := mkSconn (half_post ++ llo) (half_post ++ llo) EOpen [Refused 400 (B "POST")] Passing false 0 [] [] [] WOpen).
-  set (t4 := mkSconn (half_post ++ llo) [] EOpen [Refused 400 (B "POST")] Reading false 0 [] [] [] WOpen).
-  set (t5 := mkSconn (half_post ++ llo) [] EOpen [Refused 400 (B "POST")] Halted false 1 [[r400]] [] (rser r400) WLast).
+  set (t1 := mkSconn half_post half_post EOpen [] Reading false 0 [] [] [] WOpen []).
+  set (t2 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Passing false 0 [] [] [] WOpen []).
+  set (t3 := mkSconn (half_post ++ llo) (half_post ++ llo) EOpen [Refused 400 (B "POST")] Passing false 0 [] [] [] WOpen []).
+  set (t4 := mkSconn (half_post ++ llo) [] EOpen [Refused 400 (B "POST")] Reading false 0 [] [] [] WOpen []).
+  set (t5 := mkSconn (half_post ++ llo) [] EOpen [Refused 400 (B "POST")] Halted false 1 [[r400]] [] (rser r400) WLast []).
   pose proof (TR_step _ _ _ _ t1 (TR_here c0 sfresh) (W_arrive c0 sfresh half_post eq_refl ltac:(discriminate))) as T1.
   assert (H2 : SStep c0 t1 t2).
   { apply (W_take c0 t1 (Refused 400 (B "POST")) Passing half_post false eq_refl).
-    - apply R1_refuse; [exact half_post_refused|left; split; [reflexivity|discriminate]].
+    - apply R1_refuse; [exact half_post_refused|left; auto].
     - apply E_waits; [exact half_post_may|exact Td]. }
   assert (H3 : SStep c0 t2 t3) by exact (W_arrive c0 t2 llo eq_refl ltac:(discriminate)).
   assert (H4 : SStep c0 t3 t4) by exact (W_pass c0 t3 Reading [] eq_refl (R1_passed _ _ _ _ _ (passed_passed_by _ _ half_post_passed))).
   assert (H5 : SStep c0 t4 t5).
   { apply (W_answer c0 t4 (Refused 400 (B "POST")) [r400] (rser r400) CClose true eq_refl eq_refl eq_refl
-      (bare_replied 400 _ ltac:(cbn; tauto)) ltac:(discriminate) ltac:(auto) ltac:(auto)); [intros _ _; vm_compute; reflexivity|intros _; vm_compute; reflexivity]. }
+      (bare_replied 400 _ ltac:(cbn; tauto)) ltac:(discriminate) ltac:(auto) ltac:(auto)); [intros _ _; vm_compute; reflexivity|intros _; vm_compute; reflexivity|intros D; discriminate D]. }
   pose proof (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ T1 H2) H3) H4) H5) as T5.
   eexists; eexists. split; [exact T5|]. split; [reflexivity|].
   assert (M : msgs ((((([] ++ [lab sfresh t1]) ++ [lab t1 t2]) ++ [lab t2 t3]) ++ [lab t3 t4]) ++ [lab t4 t5]) = w1 (half_post ++ llo)) by (vm_compute; reflexivity).
@@ -151,19 +151,19 @@ Theorem ctl_early : exists l s, TRun c0 sfresh l s /\ s_log s = [Refused 400 (B 
   msgs l = [] /\ cons l = [] /\ answers l = [0] /\ R1e (w1 (half_post ++ llo)) l.
 Proof.
   set (r400 := bare_answer 400).
-  set (t1 := mkSconn half_post half_post EOpen [] Reading false 0 [] [] [] WOpen).
-  set (t2 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Halted true 0 [] [] [] WOpen).
-  set (t3 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Halted true 1 [[r400]] [] (rser r400) WLast).
-  set (t4 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Halted true 1 [[r400]] (rser r400) [] WLast).
-  set (t5 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Halted true 1 [[r400]] (rser r400) [] WShut).
+  set (t1 := mkSconn half_post half_post EOpen [] Reading false 0 [] [] [] WOpen []).
+  set (t2 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Halted true 0 [] [] [] WOpen []).
+  set (t3 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Halted true 1 [[r400]] [] (rser r400) WLast []).
+  set (t4 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Halted true 1 [[r400]] (rser r400) [] WLast []).
+  set (t5 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Halted true 1 [[r400]] (rser r400) [] WShut []).
   pose proof (TR_step _ _ _ _ t1 (TR_here c0 sfresh) (W_arrive c0 sfresh half_post eq_refl ltac:(discriminate))) as T1.
   assert (H2 : SStep c0 t1 t2).
   { apply (W_take c0 t1 (Refused 400 (B "POST")) Halted half_post true eq_refl).
-    - apply R1_refuse; [exact half_post_refused|left; split; [reflexivity|discriminate]].
+    - apply R1_refuse; [exact half_post_refused|left; auto].
     - apply E_stops. exact half_post_may. }
   assert (H3 : SStep c0 t2 t3).
   { apply (W_answer c0 t2 (Refused 400 (B "POST")) [r400] (rser r400) CClose true eq_refl eq_refl eq_refl
-      (bare_replied 400 _ ltac:(cbn; tauto)) ltac:(discriminate) ltac:(auto) ltac:(auto)); [intros _ _; vm_compute; reflexivity|intros _; vm_compute; reflexivity]. }
+      (bare_replied 400 _ ltac:(cbn; tauto)) ltac:(discriminate) ltac:(auto) ltac:(auto)); [intros _ _; vm_compute; reflexivity|intros _; vm_compute; reflexivity|intros D; discriminate D]. }
   assert (H4 : SStep c0 t3 t4) by exact (W_write c0 t3 (rser r400) [] (eq_sym (app_nil_r _)) (or_intror (or_introl eq_refl))).
   assert (H5 : SStep c0 t4 t5) by exact (W_shut c0 t4 ltac:(discriminate)).
   pose proof (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ T1 H2) H3) H4) H5) as T5.
@@ -179,7 +179,7 @@ Theorem ctl_idle : exists k s m l, Steady cl2 origin_idle (k, s) /\ TRun origin_
   msgs l = [] /\ answers l = [0] /\ R1e (w1 gu) l /\
   ExceptionAttrib k s /\ StrictAttrib k s /\ ~ RequestAttrib k s /\ ~ ChainSmuggling (conn_obs k s) 0.
 Proof.
-  destruct idle_crosses as (k & s & m & Sy & Fr & Lg & Al & Sd & _ & _ & Sn & Co & _ & Cg & _).
+  destruct idle_crosses as (k & s & m & Sy & Fr & Lg & Al & Sd & _ & _ & Sn & Co & _ & Cg & _ & _ & _ & _ & Np).
   pose proof (steady_run _ _ _ Sy) as R. pose proof (jrun_srun _ _ _ _ R) as Rs. cbn [snd jfresh] in Rs.
   destruct (srun_trun _ _ _ Rs) as (l & T).
   pose proof (framings_head_known _ _ Fr) as Hk. assert (St : StrictAttrib k s) by exact (strict_attrib_head _ _ _ _ Sy Hk).
@@ -188,9 +188,9 @@ Proof.
   split; [exact Co|]. split; [exact Al|]. split; [exact M|]. split.
   { rewrite (answers_seq _ _ _ T), <- (said_done _ _ Rs), Sd. reflexivity. }
   split; [unfold R1e; rewrite M; apply r1p_none; [constructor; [intros []|constructor]|intros [|i] [|j] L1 L2; cbn in *; lia]|].
-  split; [exact (proj2 (exception_strict_iff _ _ _ _ R) St)|]. split; [exact St|].
+  split; [exact (proj2 (exception_strict_iff _ _ _ _ R Np) St)|]. split; [exact St|].
   split; [|exact (hs_conn_no _ _ _ _ R)].
-  rewrite (request_iff_no_idle_read _ _ _ _ Sy Hk). intros N. refine (N 0 r408 m _ _).
+  rewrite (request_iff_no_idle_read _ _ _ _ Sy Np Hk). intros N. refine (N 0 r408 m _ _).
   - unfold RespRead. rewrite Cg. left. reflexivity.
   - rewrite Lg. reflexivity.
 Qed.
@@ -235,19 +235,19 @@ Proof.
   assert (Bg : ReqBegun Should cut_get) by (apply blank_begun; vm_compute; reflexivity).
   assert (RA : RefusedAt no_limits Should cut_get 408) by (exists cut_get, [], ELost; split; [symmetry; apply app_nil_r|]; split; [exact Bg|exact S408]).
   set (r := bare_answer 408).
-  set (t1 := mkSconn cut_get cut_get EOpen [] Reading false 0 [] [] [] WOpen).
-  set (t2 := mkSconn cut_get cut_get ELost [] Reading false 0 [] [] [] WOpen).
-  set (t3 := mkSconn cut_get cut_get ELost [Refused 408 m] Halted true 0 [] [] [] WOpen).
-  set (t4 := mkSconn cut_get cut_get ELost [Refused 408 m] Halted true 1 [[r]] [] (rser r) WLast).
+  set (t1 := mkSconn cut_get cut_get EOpen [] Reading false 0 [] [] [] WOpen []).
+  set (t2 := mkSconn cut_get cut_get ELost [] Reading false 0 [] [] [] WOpen []).
+  set (t3 := mkSconn cut_get cut_get ELost [Refused 408 m] Halted true 0 [] [] [] WOpen []).
+  set (t4 := mkSconn cut_get cut_get ELost [Refused 408 m] Halted true 1 [[r]] [] (rser r) WLast []).
   pose proof (TR_step _ _ _ _ t1 (TR_here c408 sfresh) (W_arrive c408 sfresh cut_get eq_refl ltac:(discriminate))) as T1.
   assert (H2 : SStep c408 t1 t2) by exact (W_end c408 t1 ELost eq_refl ltac:(discriminate)).
   assert (H3 : SStep c408 t2 t3).
   { apply (W_take c408 t2 (Refused 408 m) Halted cut_get true eq_refl).
-    - apply R1_refuse; [exact RA|left; split; [reflexivity|discriminate]].
+    - apply R1_refuse; [exact RA|left; auto].
     - apply E_stops. split; [exact S408|]. split; [exact Am|]. split; [intros _; exact I|exact Bg]. }
   assert (H4 : SStep c408 t3 t4).
   { apply (W_answer c408 t3 (Refused 408 m) [r] (rser r) CClose true eq_refl eq_refl eq_refl
-      (bare_replied 408 _ ltac:(cbn; tauto)) ltac:(discriminate) ltac:(auto) ltac:(auto)); [intros _ _; vm_compute; reflexivity|intros _; vm_compute; reflexivity]. }
+      (bare_replied 408 _ ltac:(cbn; tauto)) ltac:(discriminate) ltac:(auto) ltac:(auto)); [intros _ _; vm_compute; reflexivity|intros _; vm_compute; reflexivity|intros D; discriminate D]. }
   pose proof (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ (TR_step _ _ _ _ _ T1 H2) H3) H4) as T4.
   eexists; eexists; exists m. split; [exact T4|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
   split; vm_compute; reflexivity.
