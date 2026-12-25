@@ -87,7 +87,30 @@ HF 允许这样做的依据是 `HFClientConn.K_start`：客户端可以写出任
 - IV-O387（连接模型）现在承担更多责任：输出持久的结论依赖其中 `keeps` 对 `h1s_destroy` 的转录，具体是“模式不是关闭”这一项。
 - IV-O382（W 的模型）现在还通过 `Connection` 值的重写与 `h1_update_req_conn_value` 的转录支持持久性结论。
 
-可供安全研究人员参考的线索：若真实代码中存在某条路径，使连接变为空闲而流的模式是关闭，或者在模式确定之后又加入 `close`，这两份转录就不成立，后端连接上会出现写在 `close` 之后的请求。本项目没有发现这样的路径，也没有对真实程序做过测试。
+这两处是函数模型与真实代码之间尚未验证的证明义务：真实程序中，模式为关闭的流不会使连接变为空闲；模式确定之后，输出的 `Connection` 行不再变化。它们来自源码转录，没有 C 层的证明。
+
+<a id="f118"></a>
+## IV-F118 到 F121：评审整改
+
+**范围不同的两个结论（IV-F118）。** `HapKeep.reused_persists` 对后端连接的任意有限运行、任意多个消息成立。`HapToNgxHF.second_hop_run` 只对 nginx 恰好接受的两个请求成立，因为 nginx 一侧的执行（`NgxTwo.TwoExec`）只有两个请求。前者的一般性不能转移给后者。
+
+**第二跳的 HF 客户端是构造出来的（IV-F119）。** `HapToNgxHF.second_client` 说存在一个 HF 客户端运行，它写出的恰好是 `b_sent`。它没有说 HAProxy 后端的每个发送步骤对应 HF 客户端的一个步骤，也没有说两者在时间上对应。HAProxy 后端对 HF 客户端的逐步精化没有证明。
+
+**三个事实要分开（IV-F120）。**
+
+| 事实 | 性质 | 模型中的表达 |
+| --- | --- | --- |
+| 文本允许保持连接 | 协议语义 | `ReqPersists false a` |
+| 实现决定保持连接 | 内部状态 | `HapKeep.Open` |
+| 连接再次被使用 | 执行事件 | 日志中后面还有消息 |
+
+已证的蕴含是：再次被使用推出模式没有关闭（`HapKeep.reused_open`），模式没有关闭推出文本允许保持（`HapKeep.source_persists`）。第二个蕴含的逆不成立，反例是 `HapToNgxHFWit.silent_close`；因此协议允许保持，不能推出实际复用。
+
+**与 HF-III-H1 的兼容（IV-F121）。** #690 扩展了 HF 的服务器运行：状态多了字段 `s_pre`（在正文读完之前已经写出的响应），并多了步骤 `W_early`。复核结果：
+
+- `NgxTextHF.v` 中两处写明状态的地方补上空的 `s_pre`，其余证明没有改动。定理的陈述没有改动，也没有增加前提。
+- 本轮构造的服务器运行只有到达与读取的步骤，没有 `W_early`，`s_pre` 始终为空。
+- 结论是存在这样的运行，因此新增的步骤不影响它。本轮没有说明 nginx 或 HAProxy 是否会在读完正文之前响应。
 
 <a id="iv455"></a>
 ## IV455、IV456：下一步
@@ -102,7 +125,7 @@ HF 允许这样做的依据是 `HFClientConn.K_start`：客户端可以写出任
 
 **建议：** 下一步做第 1 项，作为 IV-IX-B：把 HAProxy 输出的请求与 HF 中代理转发请求的规则逐条核对，每条给出定理、反例或明确的开放项。不改 HF 的定义，不进入响应方向。
 
-**裁决：** 待用户决定。
+**裁决：** 通过，批准进入 IV-IX-B（IV457–IV486）。响应方向等 IV486 再决定。
 
 <a id="cite"></a>
 ## 引用清单
@@ -113,6 +136,7 @@ HF 允许这样做的依据是 `HFClientConn.K_start`：客户端可以写出任
 | `HapToNgxHF.second_client` | 写出 HAProxy 实际字节的 HF 客户端 |
 | `HapKeep.reused_persists`、`HapKeep.reused_open` | 被复用的连接上，前面的请求都持久 |
 | `HapKeep.left_clean`、`HapKeep.persists_iff_own` | `Connection` 重写的结果；输出持久的充要条件 |
+| `HapToNgxHFWit.silent_close` | 文本允许保持连接，而模式已经关闭；协议允许保持不能推出实际复用 |
 | `NgxTextHF.ngx_texts_taken`、`NgxTextHF.texts_taken_iff`、`NgxTextHF.ngx_texts_safe` | nginx 对任意两个合法文本的 HF 运行 |
 | `NgxTextHF.texts_cover` | 写出任意合法文本序列的开头的 HF 客户端 |
 

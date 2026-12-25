@@ -45,11 +45,11 @@ Proof. intros [[_ R] _]. exact (Req_mono strict lenient_req (profile_le_strict l
 (** ** HF's server takes one text (IV443) *)
 Definition took_text (log : list entry) (base u : bytes) (q : request) (y : bytes) : sconn :=
   let on := persistent 1 (req_fields q) in
-  mkSconn (base ++ u ++ y) y EOpen (log ++ [Took q]) (if on then Reading else Halted) (negb on) 0 [] [] [] WOpen.
+  mkSconn (base ++ u ++ y) y EOpen (log ++ [Took q]) (if on then Reading else Halted) (negb on) 0 [] [] [] WOpen [].
 Lemma hf_take_text d log base K s u q y : k_proxy d = false -> Text u q -> dec (skipn (length K) (got (c_ph s))) = u ++ y ->
   SStep d (hf_at log base K s) (took_text log base u q y).
 Proof.
-  intros Px O E. unfold hf_at, took_text. rewrite E. cbv zeta. set (s0 := mkSconn (base ++ u ++ y) (u ++ y) EOpen log Reading false 0 [] [] [] WOpen).
+  intros Px O E. unfold hf_at, took_text. rewrite E. cbv zeta. set (s0 := mkSconn (base ++ u ++ y) (u ++ y) EOpen log Reading false 0 [] [] [] WOpen []).
   refine (W_take d s0 (Took q) (if persistent 1 (req_fields q) then Reading else Halted) y (negb (persistent 1 (req_fields q))) eq_refl _ _); rewrite ?Px; subst s0; cbn [s_mode s_in s_end].
   - apply (R1_take _ _ _ q y _ _ _ (text_read u q y O)). destruct (persistent 1 (req_fields q)) eqn:P; [right; split; [reflexivity|]|left; reflexivity].
     split; [reflexivity|apply (text_persists u q O); exact P].
