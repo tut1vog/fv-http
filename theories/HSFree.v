@@ -106,3 +106,80 @@ Proof.
   intros R E. destruct (answer_has_request _ _ _ _ _ _ R E) as [H|(m & _ & Ei & _)]; [left; exact H|right].
   split; [exact Ei|]. intros r' Rr. pose proof (read_below_sent _ _ _ _ _ _ R Rr) as L. lia.
 Qed.
+
+(** ** HS274: the condition is about the answered prefix, not the whole log
+
+    [HSAttrib.jrun_steady_no_idled] asks the whole log to be free of the
+    connection's own record.  That is more than the proof uses.  By
+    [HFMulti.conn_log_split] the log splits as [l ++ o], every entry of
+    [l] asked and [length l <= length (c_sent k)], and [o] is empty or
+    the connection's own record sitting at index [length l].  The bound
+    [s_done s <= length (c_sent k)] therefore fails only when the server
+    has answered that record.  So the condition to carry is: *)
+Definition IdleUnanswered (s : sconn) : Prop :=
+  forall i m, nth_error (s_log s) i = Some (Idled m) -> s_done s <= i.
+
+Lemma no_idled_unanswered s : NoIdled (s_log s) -> IdleUnanswered s.
+Proof. intros N i m E. destruct (N i m E). Qed.
+
+(** [s_done] never goes back: [HFMulti.sstep_grows] for the server's step,
+    and the client's step leaves the server's state alone. *)
+Lemma jrun_done_grows c d b b' : JRun c d b b' -> s_done (snd b) <= s_done (snd b').
+Proof.
+  induction 1 as [|b1 b2 _ IH H]; [lia|].
+  destruct H as [k k' s _ _ _|k s s' S _ _]; cbn [snd] in *; [exact IH|].
+  destruct (sstep_grows _ _ _ S) as (_ & _ & L). lia.
+Qed.
+
+(** Unlike [NoIdled], this one is not inherited entry by entry; it is
+    inherited because the log only grows and [s_done] only grows. *)
+Lemma idle_unanswered_back c d b b' : JRun c d b b' -> IdleUnanswered (snd b') -> IdleUnanswered (snd b).
+Proof.
+  intros R H i m E. destruct (completed_kept _ _ _ _ R) as (G & _).
+  pose proof (jrun_done_grows _ _ _ _ R) as L.
+  pose proof (H i m (grows_nth _ _ _ _ G E)) as L2. lia.
+Qed.
+
+(** So the bound holds along the whole run: strictly weaker than
+    [HSAttrib.jrun_steady_no_idled], which follows by
+    [no_idled_unanswered].  A run may now idle, as long as the server has
+    not answered that record. *)
+Theorem jrun_steady_idle_unanswered c d k s : JRun c d jfresh (k, s) -> IdleUnanswered s -> Steady c d (k, s).
+Proof.
+  intros R Iu. apply (jrun_steady_if _ _ _ R). intros k2 s2 R1 R2.
+  pose proof (idle_unanswered_back _ _ (k2, s2) (k, s) R2 Iu) as Iu2. cbn [snd] in Iu2.
+  destruct (conn_log_split _ _ _ _ R1) as (l & o & El & _ & Ll & Eo).
+  destruct (conn_ends _ _ _ _ R1) as (_ & R2s & _).
+  pose proof (si_done _ _ (run_inv _ _ _ (fresh_inv d) R2s)) as Ld.
+  destruct Eo as [->|(m & -> & _)].
+  - rewrite app_nil_r in El. rewrite El in Ld. lia.
+  - assert (L : s_done s2 <= length l).
+    { apply (Iu2 (length l) m). rewrite El, nth_error_app2, Nat.sub_diag by lia. reflexivity. }
+    lia.
+Qed.
+
+(** The attribution judgements under that weaker condition. *)
+Theorem strict_attrib_idle_unanswered c d k s : JRun c d jfresh (k, s) -> HeadKnown k s ->
+  IdleUnanswered s -> StrictAttrib k s.
+Proof. intros R Hk Iu. exact (strict_attrib_head _ _ _ _ (jrun_steady_idle_unanswered _ _ _ _ R Iu) Hk). Qed.
+
+Theorem exception_attrib_idle_unanswered c d k s : JRun c d jfresh (k, s) -> HeadKnown k s ->
+  IdleUnanswered s -> ExceptionAttrib k s.
+Proof. intros R Hk Iu. exact (exception_attrib_head _ _ _ _ (jrun_steady_idle_unanswered _ _ _ _ R Iu) Hk). Qed.
+
+Theorem sim_attrib_idle_unanswered c d k s : JRun c d jfresh (k, s) -> HeadKnown k s ->
+  opens k -> IdleUnanswered s -> SimAttrib k s /\ SimExact k s.
+Proof. intros R Hk Op Iu. exact (steady_sim_head_open _ _ _ _ (jrun_steady_idle_unanswered _ _ _ _ R Iu) Hk Op). Qed.
+
+(** The two conditions are not the same one written twice: a state whose
+    log holds the connection's own record, with nothing answered yet,
+    satisfies [IdleUnanswered] and not [NoIdled].  This separates the
+    conditions as propositions on a state; it does **not** exhibit a
+    reachable run, which would have to idle ([W_take]) and
+    then stop short of answering it ([W_answer]). *)
+Theorem idle_unanswered_weaker : exists s, ~ NoIdled (s_log s) /\ IdleUnanswered s.
+Proof.
+  exists (mkSconn [] [] EOpen [Idled []] Halted false 0 [] [] [] WOpen). split.
+  - intros N. exact (N 0 [] eq_refl).
+  - intros i m E. cbn. lia.
+Qed.

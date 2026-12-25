@@ -115,6 +115,10 @@
 
 - **HTTP 标准安全性 HS-IV-M：用 `HFMulti.final_case` 重做末条响应，`reads` 换成 `opens`（HS260、HS261）。** 上一轮把「读完末条就关闭或切换协议」整类排除在外，评审指出这是**过粗**的：`final_case` 的左支（正常定界，带 `RspOctets rstrict` 见证）**完全不约束 `ck`**，只有右支（以连接关闭定界）没有见证。按这个划分重做之后，末条读取分支对 `CKeep`、`CClose`、`CTunnel` 一视同仁地走左支，经 `HFDuplex.front_read` 升级成 `rsp_sim`；排除右支需要的条件弱化成**客户端没有关闭自己这一侧**（`HSGot.opens k := c_mode k <> MClosed`，`HSGot.reads_opens` 说明它比 `reads` 弱，`HSGot.opens_back`／`HSGot.opens_run` 沿步骤与运行向后继承）。于是**协议切换收尾进入了结论**（HS261）：`MSwitched` 满足 `opens`。对外给出 `HSGot.steady_siminv_open`、`HSGot.steady_said_sim_open`、`HSGot.steady_sim_attrib_open`、`HSGot.steady_sim_head_open`、`HSGot.request_sim_open`、`HSGot.request_sim_jrun_open`，原来的 `reads` 版本作为推论保留、陈述一字未改，引用方不必改调用点。**HS262（正常定界但以 `CClose` 收尾）在运行层面仍 OPEN**：`CClose` 必然置 `MClosed`，所以 `opens` 把所有 `CClose` 挡在外面，而正常定界与以关闭定界的读取之后状态上都是 `MClosed`、不总能区分，需要一个运行级前提（HF 已同意从服务器一侧给出 `final_written_closed`）。**HS267 只完成一半**：`reads` 已证**不必要**，但 `opens` 本身是否必要没有证明。见 [`hs-iv-m-open-v1.md`](hs-iv-m-open-v1.md)。
 
+<!-- entry results-main 1271 -->
+
+- **HTTP 标准安全性 HS-IV-M：`Steady` 要的条件只管已回答的那一段（HS274 的第一步）。** `HSAttrib.jrun_steady_no_idled` 要求**整条日志**没有连接自己那条记录，这比证明真正用到的多：按 `HFMulti.conn_log_split`，那条记录坐在序号 `length l` 上，所以 `s_done s <= length (c_sent k)` **只有在服务器已经回答了它时才会被破坏**。于是条件弱化成 `HSFree.IdleUnanswered s := forall i m, nth_error (s_log s) i = Some (Idled m) -> s_done s <= i`，并证出 `HSFree.jrun_steady_idle_unanswered`；`HSFree.no_idled_unanswered` 说明它比 `NoIdled` 弱，HS269 由它推出。它**不是**逐条继承的，而是靠日志只增与 `s_done` 只增（`HSFree.jrun_done_grows`）沿运行向后继承（`HSFree.idle_unanswered_back`）。三条归属结论因此有了新的适用域：`HSFree.strict_attrib_idle_unanswered`、`HSFree.exception_attrib_idle_unanswered`、`HSFree.sim_attrib_idle_unanswered`。**HS274 仍不是判定**：`HSFree.idle_unanswered_weaker` 只在**状态层面**把两个条件分开，不是可达运行；本节只是把反例必须具备的样子再收窄一层——它必须**回答**连接自己那条记录。见 [`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md) 的补节。
+
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
 
@@ -229,6 +233,7 @@
 <!-- entry results-proved 1430 -->
 
 - HS260、HS261：末条响应改按 `HFMulti.final_case` 的两支定界划分，左支不约束客户端如何收尾；排除右支的条件从 `reads` 弱化为 `opens`（客户端未关闭自己这一侧），协议切换收尾进入结论。`reads` 版本作为推论保留。HS262 在运行层面仍 OPEN，HS267 只证了 `reads` 不必要。全部不含公理。
+- HS274 的第一步：`Steady` 要的条件从「整条日志没有连接级记录」弱化为「已回答的那一段没有」（`HSFree.IdleUnanswered`、`HSFree.jrun_steady_idle_unanswered`），三条归属结论随之扩大适用域。HS274 本身仍不是判定。不含公理。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -345,6 +350,10 @@
 
 | HTTP 标准安全性 HS-IV-M：末条响应按定界方式重做，`reads` 换成 `opens`（HS260、HS261） | `HSGot.opens`、`HSGot.reads_opens`、`HSGot.opens_back`、`HSGot.opens_run`、`HSGot.sim_client_step_open`、`HSGot.steady_siminv_open`、`HSGot.steady_said_sim_open`、`HSGot.steady_sim_attrib_open`、`HSGot.steady_sim_head_open`、`HSGot.request_sim_open`、`HSGot.request_sim_jrun_open`。后续：HS262 的运行级前提（等 HF 的 `final_written_closed`）、HS263–HS265（等 HF-III-H3 的「实际写出的响应」）、HS267 的必要性 | `theories/HSGot.v`（31 条）、[`hs-iv-m-open-v1.md`](hs-iv-m-open-v1.md) |
 
+<!-- entry roadmap-done 2071 -->
+
+| HTTP 标准安全性 HS-IV-M：`Steady` 要的条件只管已回答的那一段（HS274 的第一步） | `HSFree.IdleUnanswered`、`HSFree.no_idled_unanswered`、`HSFree.jrun_done_grows`、`HSFree.idle_unanswered_back`、`HSFree.jrun_steady_idle_unanswered`、`HSFree.strict_attrib_idle_unanswered`、`HSFree.exception_attrib_idle_unanswered`、`HSFree.sim_attrib_idle_unanswered`、`HSFree.idle_unanswered_weaker`。后续：把两个条件在**可达运行**上分开，以及 HS274 本身的判定 | `theories/HSFree.v`（15 条）、[`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md) |
+
 <!-- entry limitations-scope 3430 -->
 - **HTTP 标准安全性（HS-I 到 HS-IV-C1）**：NO 在 H1-v2、H1-v3、H1-v4 这三个报文流域与 H1-v5、H1-v6、H1-v7、H1-v8 这四个动态执行域上成立，并且在**不含任何安全条件**的冻结协议执行域 `HSProto.ProtoExec`（发送方规范、接收方属于形式化 RFC 接收方族、H1-v8 执行语义）上也成立（`HSProto.hs_proto_no`）。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）。报文流域的接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`，链级安全性由它充分地推出），`Spec.Profile` 描述的接收方族里每个成员都满足它（`HSRecv.be_spec_frames`，`ws_colon` 为假）。执行域把写入切碎、读写交错、增量处理、交付延迟、中止与连接关闭纳入模型：H1-v5 用的是分帧义务加 `HSExec.PrefixStable`（后者不是前者的推论，`HSExec.xreader_needs_prefix_stable`，必要性未证）；H1-v6 把它换成以完整报文消费为内容的一条义务——在一条由完整请求组成的流的任何已到达前缀上，每次提交所消费的字节恰好构成一条完整规范请求并保留其后的剩余字节（`HSLife.CommitsComplete`）——接收方可以带任意内部状态、可以非确定，H1-v5 连同观察嵌入其中（`HSLife.x_in_h1v6`）；H1-v7 再把这条义务拆成归属义务 (A)（`HSConn.ClaimsComplete`）与消费义务 (B)（`HSConn.ConsumesClaimOn`，全局形式 `HSConn.ConsumesClaim` 是其特例），两条合起来推出 H1-v6 的义务（`HSConn.claims_commits_complete_on`），(A) 单独不足以建立安全性（`HSConn.claim_without_consume_violates`），并且把发送与交付区分开（结论不依赖交付时机，限可靠、有序、前缀交付模型）；H1-v8 再把物理读取与逻辑消费分开，接收方可以任意预读并缓存多条请求（`HSCons.c_ord`、`HSCons.c_ahead_safe`），而且 (A) 与 (B) 在这里是定理而不是假设——接收方一侧的条件只剩 HS-II 的分帧义务 `BoundaryOn` 与 HS-III-A 的 `RestStable`（H1-v8 的接收方是函数式分帧器，因此并不包含 H1-v6、H1-v7 的关系型接收方）（`HSCons.framing_gives_obligations`、`HSCons.hs_h1v8_no`），形式化接收方族满足它们（`HSCons.be_spec_h1v8`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、归属义务与 RFC 9110 §6.1 的对应（HS-O10a，在 H1-v8 里已归并到分帧义务的条款审计）、消费义务的规范依据（HS-O10b、HS-O10c，在 H1-v8 里不再需要，因为逻辑消费由分帧判定给出）、真实接收方的逻辑消费确实由它自己的分帧判定决定（HS-O15，可在实现侧审计）、模型的逻辑消费位置对应实现的逻辑消费而不是它的读指针（HS-O14，预读无害已证）、容错开关的 RFC 许可（HS-O13，未逐条审计）、模型的提交点对应真实接收方把请求交给应用层的点（HS-O5c 余项）、π 的约定忠实（非平凡性已闭合 HS-O5a，写方观察时机仍开放 HS-O5b，中间状态判定有两侧见证 HS-O5d）。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；执行模型是一跳一条连接、单发送方、报文序列事先固定，不含响应方向与响应内容、Expect、提前响应、中途停止后复用、协议升级与重开，也不含关闭与写入的竞争（HS-O12 余项）；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。原始命题（形式化协议允许的**全部**执行都无走私）仍未回答。就冻结域而言所缺的是覆盖义务——接收方族的覆盖性（HS-O9）、解析函数族与规范关系的关系（HS-O16）、分帧驱动消费语义的覆盖性（HS-O15）、响应方向与生命周期（HS-O3、HS-O12 余项）——而不是安全条件；但把域按这张清单扩大之后是否仍然不需要附加安全条件，本身没有证明（HS-III-A 已经出现过一次「报文流域够用、动态执行域不够用」）。冻结域的定义及其依赖锁在 HS-Proto v1.0 清单里（`scripts/hs-freeze.py --check`）。HS-IV-B 把准入条件从解析函数族换成形式化协议关系本身（`HSRel.ProtoRel`：接收方每次提交都是 `Spec.Req` 允许的一次解析，可以不确定、可以每次换 profile），NO 在这个关系域上同样成立且同样没有附加安全条件（`HSRel.hs_rel_no`）；关系与解析函数在观察读到的数据上逐点等价（`HSRel.rel_of_iff`、`HSRel.rel_rfc_iff`），边界由关系自己定死（`HSRel.rel_rfc_unique`），所以这一步换掉的是「协议定义 vs 解析算法」这条界线（HS-O16 关闭，残余 HS-O16a：字段值 SP 条数与 close 标志），不是域的大小——在分帧维度上关系域与冻结域一样大。HS-IV-C1 再把响应加进执行模型（临时响应、最终响应事件及其顺序约束，接收方准入不变），NO 在这个生命周期域上同样成立且同样没有附加安全条件（`HSResp.hs_resp_no`）；但这些事件不改变请求方向的状态，两个域的观察集合相同（`HSResp.life_rel_same_obs`），所以本轮证明的是响应扩展的保守性：在保持原有请求执行语义的条件下，加入当前定义的响应事件无需额外安全假设。RFC 9112 §9.3 的两支各自可用（`HSResp.l_committed_consumed` 已提交请求的消费完整性，与响应无关；`HSResp.l_close_available` 关闭动作可用），义务本身不是定理（HS-O18）；`HSResp.l_final_before_commit`、`HSResp.l_final_after_read` 说明模型允许最终响应先于提交，但 RFC 9110 §10.1.1 的前置条件（方法、目标与完整头部已收到）无法表述（HS-O17）。HS-IV-C2 再加进抽象头部阶段标记与「答复之后放弃未消费字节」这个动作，**结论在这两个域上不同**：带那条提交侧守卫（放弃过字节之后不得再提交）时 NO 且准入条件与 HS-IV-B 相同（`HSKeep.hs_keep_no`、`HSKeep.hs_keep_nonvacuous`），去掉守卫时 **YES**——存在可达状态，接收方的每次提交都是协议关系允许的解析，但在 H1 观察下读方的一条请求被记成横跨写方两条报文（`HSKeep.hs_keep_yes`、`HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`），而同一状态在守卫之下不可达（`HSKeep.ks_bad_not_strict`、`HSKeep.hs_keep_guard_separation`）。HS-IV-C2-R 对这个否定结果做了独立审计，结论是必须写明的三条限定：(1) 守卫与 RFC 9112 §9.3 的**对应没有建立**——见证放弃的是第一条请求的头部而不是正文（那条请求按 §6.3 第七条内容长度为零，`HSObs.msg_get_content_empty`），HS-O18 重新打开，普遍必要性（任何安全域都满足守卫）未陈述也未证明；(2) SD 1.0 的 H1 实例用「上一条提交的终点」重建读方锚点，这条约定在能放弃字节的域里**不忠实**，忠实的充分条件是每次提交都从上一条终点开始（`HSObs.Contiguous`、`HSObs.opi_kpi_of_contiguous`），严格域满足它（`HSObs.o_contiguous_strict`），放宽域的那个见证不满足，而且在执行自身的足迹下该见证满足 `HopSI` 与 `Exclusive`（`HSObs.keep_yes_observation_artifact`）——因此否定侧登记为 `MODEL_OBSERVATION_VIOLATION`，当前已证明的是模型与观察的对应问题，不是协议层的走私状态，也不足以支持「分帧规则不足以保证无走私」这种说法；(3) 正面结论不受影响，换成忠实观察后重证一遍（`HSObs.opi_boundary_strict`、`HSObs.hs_keep_no_faithful`），HS-I 到 HS-IV-C1 的全部结果都落在「每次提交从上一条终点开始」这个条件之内。头部标记只要求缓冲区里有一个未消费的字节，一个字节就能落下（`HSObs.k_head_one_byte`），所以 HS-O17 拆为 HS-O17a（已证）／HS-O17b（方法与目标已确定，未证）／HS-O17c（完整头部已收到，OPEN）。仍然没有的：响应内容与状态码、由响应内容驱动的请求处理、Expect 与 100-continue 自身的语义（HS-O19，`ExpectWait` 只是等待条件且 `hs_keep_no_expect` 的证明没有用到它）、关闭与写入竞争、CONNECT 与升级（HS-IV-C3）、真实接收方「放弃未消费字节」是否就是 `KS_abandon`（HS-O20），以及放宽域里是否存在在忠实观察下也不安全的执行（HS-O21）；响应方向本身不在 SD 观察里，响应走私需要另外立题。见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md) 第 8、9.1、11、12 节、[`hs-iv-b-v1.md`](hs-iv-b-v1.md) 第 3、8 节、[`hs-iv-c1-v1.md`](hs-iv-c1-v1.md) 第 4、9 节与 [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md) 第 5、9 节。
 
@@ -419,6 +428,10 @@
 <!-- entry limitations-scope 3448 -->
 
 - **HTTP 标准安全性 HS-IV-M（`opens` 取代 `reads`）**：HS262（正常定界但以 `CClose` 收尾）在**运行层面**仍然 OPEN。步骤层面已经覆盖，但 `CClose` 必然把模式置成 `MClosed`，所以 `HSGot.opens` 在运行层面把**所有** `CClose` 挡在外面，包括正常定界的那些；而正常定界的读取与以关闭定界的读取之后状态上都是 `MClosed`，**不总能区分**，所以需要一个运行级前提（HF 已同意从服务器一侧给出 `final_written_closed`）。试过用 `c_end k <> EFin` 代替：`HFClientRead.client_reads` 的右支确实要 `e = EFin`，但那只排除客户端这次读落在右支，排不掉 `HFMulti.final_case` 右支本身，所以不够。HS267 只完成一半：`reads` 已证不必要，`opens` 本身是否必要没有证明。`ByClose` 一支按用户裁决归 HF-III-H3。
+
+<!-- entry limitations-scope 3449 -->
+
+- **HTTP 标准安全性 HS-IV-M（`IdleUnanswered`）**：`HSFree.idle_unanswered_weaker` 只在**状态层面**把 `IdleUnanswered` 与 `NoIdled` 分开（日志里有连接级记录、但什么都还没回答），**不是**一个可达运行；真要分开，得构造一条先用 `W_take` 把它记下、又不走 `W_answer` 的运行，本轮没有构造。所以 HS274（`JRun ∧ HeadKnown → StrictAttrib`）仍然**不是**判定，只是把反例必须具备的样子收窄到「必须**回答**连接自己那条记录」。另外 `NoIdleRead` 不可能从 `JRun` 推出：`HFMulti.conn_log_split` 只给 `length l <= length (c_sent k)`，连接级记录的序号可以落在请求数之下（`HFMultiEx.idle_crosses` 就是这种形状），所以 `RequestAttrib` 与 `StrictAttrib` 在 `JRun` 上不等价这件事没有变。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -508,6 +521,10 @@
 
 | `HFMulti.final_case` 的两支定界划分 ⇄ 末条响应的记录（HS260、HS261） | 已证：左支不约束客户端如何收尾，排除右支只需 `HSGot.opens`（`HSGot.sim_client_step_open`、`HSGot.steady_siminv_open`），协议切换收尾进入结论 | `theories/HSGot.v` | HS262 的运行级前提、`ByClose` 一支（HF-III-H3） |
 
+<!-- entry architecture-relations 7106 -->
+
+| `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | 在可达运行上分开两个条件；HS274 本身的判定 |
+
 <!-- entry architecture-graph 2500 -->
     HS["HTTP 标准安全性 HS<br/>H_RFC、π、HSYes/HSNo"] -->|已证：hs_h1v2_no（H1-v2 域）、hs_h1_reduction| H
     A -->|复用：Allowed、req_unique、qser_roundtrip| HS
@@ -582,6 +599,8 @@
 <!-- entry guide-paths 8520 -->
 
 31. [`hs-iv-m-open-v1.md`](hs-iv-m-open-v1.md)：末条响应按定界方式重做的报告。第 1 节是 `final_case` 的两支与左支为什么不约束 `ck`，第 2 节是 `opens` 与它比 `reads` 弱在哪，**第 3 节讲清楚 HS262 与 HS267 各差了什么（含一条试过不通的路）**，第 4 节是与 HF 的分工。
+
+32. [`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md) 的**补节**：`Steady` 要的条件只管已回答的那一段。先是 `IdleUnanswered` 的来历（`conn_log_split` 的 `l ++ o`），然后是它为什么不能逐条继承、靠什么继承，**最后讲准这一步没有做到什么**（状态层面与可达运行的区别、HS274 仍不是判定、`NoIdleRead` 不可能从 `JRun` 推出）。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -1114,3 +1133,9 @@
 | `HSGot.sim_client_step_open` | 末条读取对 `CKeep`、`CClose`、`CTunnel` 一视同仁地走 `HFMulti.final_case` 左支 | `HFMulti.final_case` ＋ `HFDuplex.front_read` |
 | `HSGot.steady_siminv_open`、`HSGot.steady_said_sim_open` | 同样的结论，前提由 `reads` 弱化为 `opens` | 同上 |
 | `HSGot.steady_sim_attrib_open`、`HSGot.steady_sim_head_open`、`HSGot.request_sim_open`、`HSGot.request_sim_jrun_open` | 归属各形式的 `opens` 版本 | 同上 |
+
+| `HSFree.IdleUnanswered`、`HSFree.no_idled_unanswered` | 条件只管已回答的那一段；`NoIdled` 蕴含它 | 定义 |
+| `HSFree.jrun_done_grows`、`HSFree.idle_unanswered_back` | `s_done` 只增；条件沿运行向后继承 | `HFMulti.sstep_grows`、`HFMulti.completed_kept` |
+| `HSFree.jrun_steady_idle_unanswered` | `JRun` ＋ 该条件 ⇒ `HFMulti.Steady` | `HFMulti.conn_log_split` |
+| `HSFree.strict_attrib_idle_unanswered`、`HSFree.exception_attrib_idle_unanswered`、`HSFree.sim_attrib_idle_unanswered` | 三条归属结论的新适用域 | 同上 ＋ `HeadKnown`（第三条还要 `HSGot.opens`） |
+| `HSFree.idle_unanswered_weaker` | 两个条件在**状态层面**不同 | **不是**可达运行 |

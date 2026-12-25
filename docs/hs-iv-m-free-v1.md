@@ -70,4 +70,22 @@ Theorem crossing_index_not_read c d k s i a : JRun c d jfresh (k, s) -> nth_erro
 - 没有改动任何冻结文本，也没有改 HF 的定义或语义。
 - 结论都以 `HFConn.JRun` 为执行域；按 HF-F95，不能自动扩大到协议切换执行域（`GRun`）。
 
-Rocq 改动：新增 `theories/HSFree.v`（7 条）。HS 三十二个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 761 -->共有 761 条定理、引理与推论，无公理、无未完成证明。
+Rocq 改动：新增 `theories/HSFree.v`（7 条，加上补节的 8 条共 15 条）。HS 三十二个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 780 -->共有 780 条定理、引理与推论，无公理、无未完成证明。
+
+## 补：HS274 的第一步——条件只管**已回答的那一段**
+
+`HSAttrib.jrun_steady_no_idled`（HS269）要求**整条日志**里没有连接自己那条记录。本节证明这比证明里真正用到的多。按 `HFMulti.conn_log_split`，日志分成 `l ++ o`，`l` 的每一条都是 `asked`、`length l <= length (c_sent k)`，而 `o` 要么为空、要么就是连接自己那条记录，坐在序号 `length l` 上。所以 `s_done s <= length (c_sent k)` 这个界**只有在服务器已经回答了那条记录时才会被破坏**。于是要带的条件是：
+
+```coq
+Definition IdleUnanswered (s : sconn) : Prop :=
+  forall i m, nth_error (s_log s) i = Some (Idled m) -> s_done s <= i.
+Theorem jrun_steady_idle_unanswered c d k s : JRun c d jfresh (k, s) -> IdleUnanswered s -> Steady c d (k, s).
+```
+
+`no_idled_unanswered` 说明它比 `NoIdled` 弱，所以 HS269 由它推出。要注意它**不是**逐条继承的（`NoIdled` 是）：它沿运行向后继承，靠的是日志只增（`HFMulti.completed_kept`）与 `s_done` 只增（本节的 `jrun_done_grows`，由 `HFMulti.sstep_grows` 与「客户端步不动服务器状态」得出），见 `idle_unanswered_back`。由此直接给出三条归属结论的新适用域：`strict_attrib_idle_unanswered`、`exception_attrib_idle_unanswered`、`sim_attrib_idle_unanswered`（最后一条还要 `HSGot.opens`）。
+
+**这一步没有做到什么，要讲准**：
+
+- `idle_unanswered_weaker` 只是**状态层面**把两个条件分开（日志里有连接级记录、但什么都还没回答）。它**不是**一个可达运行；真要分开，得构造一条先用 `W_take` 把它记下、又不走 `W_answer` 的运行，本节没有构造。
+- 所以 HS274 仍然**不是**判定：`JRun ∧ HeadKnown → StrictAttrib` 本身还是 OPEN，本节只是把反例必须具备的样子又收窄了一层——它必须**回答**连接自己那条记录。
+- `NoIdleRead` 不可能从 `JRun` 推出：`conn_log_split` 只给 `length l <= length (c_sent k)`，连接级记录的序号可以落在请求数**之下**，`HFMultiEx.idle_crosses` 就是这种形状。所以 `RequestAttrib` 与 `StrictAttrib` 在 `JRun` 上不等价这件事没有变。

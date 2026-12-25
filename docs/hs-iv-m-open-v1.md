@@ -52,4 +52,4 @@ Theorem steady_sim_attrib_open … Corollary steady_sim_head_open … Theorem re
 - `opens` 版本与 `reads` 版本是同一条命题的两种前提，后者由前者直接得出（`reads_opens`），不是两条结果。
 - 没有改动任何冻结文本，也没有改 HF 的定义或语义。按 HF-F95，结论不能自动扩大到协议切换执行域（`GRun`）——注意这与 HS261 不冲突：HS261 覆盖的是**客户端以 `CTunnel` 收尾**这一步，仍在 `JRun` 执行域内，切换之后的字节不在本文任何结论里。
 
-Rocq 改动：`theories/HSGot.v` 从 20 条增至 31 条。HS 三十二个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 772 -->共有 772 条定理、引理与推论，无公理、无未完成证明。
+Rocq 改动：`theories/HSGot.v` 从 20 条增至 31 条。HS 三十二个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 780 -->共有 772 条定理、引理与推论，无公理、无未完成证明。
