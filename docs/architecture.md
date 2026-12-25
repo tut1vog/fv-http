@@ -286,7 +286,9 @@ flowchart TD
 | HAProxy 前端的读取 → 转发决定 → 后端写出 → nginx 的读取（IV360） | **没有证明**；两端已有，中间三个环节缺少语义 | 左端 `HapMany.hap_conn`，右端 `NgxTwoSafe.ngx_two_safe` | 评估，见 [`iv-vii-final.md`](iv-vii-final.md) |
 | 形式化解析语义 → 执行域中的请求头部与请求身份（HS-IV-C3-A） | 已证：头部完成的定义与可判定对应物（`HSHead.HeadFull`、`HSHead.head_end`、`HSHead.head_end_sound`、`HSHead.head_end_some`）、追加单调性（`HSHead.head_at_app`）、唯一性与跨 profile 不变性（`HSHead.head_at_unique`、`HSHead.head_det`）、完整请求的方法与目标由头部给出（`HSHead.req_head`）、协议关系承认的提交必已含完整头部（`HSHead.rel_rfc_head`） | `theories/HSHead.v` | 正文方向（分块扩展、trailer）在执行域里仍只是字节数；HS-O17c 在一般执行域仍 OPEN |
 | 协议关系 + 规范生命周期 → 执行级 SD 1.0 边界，无附加安全条件（HS-IV-C3-A） | 已证（规范生命周期域 `HSHead.NormExec`：头部完成事件、响应与对应请求的关联、100-continue、正常终止）：`HSHead.n_inv`、`HSHead.n_resp_head`、`HSHead.n_heads_sound`、`HSHead.n_contiguous`、`HSHead.npi_faithful`、`HSHead.n_boundary`、`HSHead.hs_norm_no`、`HSHead.hs_norm_nonvacuous`；与 HS-IV-B 的互相嵌入与观察相等：`HSHead.rreach_to_nreach`、`HSHead.rreach_to_nreach_obs`、`HSHead.nreach_erase` | `theories/HSHead.v` | 响应方向比 HS-IV-C1／C2 窄（HS-O23）；正常终止无义务且刻画只覆盖已登记请求（HS-O25）、100-continue 无活性且发送方义务未覆盖（HS-O19）；CONNECT、升级与内部并行处理（HS-O24） |
-| HAProxy 前端的读取 → 转发决定 → 后端写出（IV-VIII-A） | 函数模型上已证，单个请求 | `HapForward.forward`；函数模型 `HapHtx.D`、`HapEmit.W` | 条件：IV-O380 到 IV-O383d，见 [`iv-viii-a.md`](iv-viii-a.md)；到 nginx 的读取仍没有证明 |
+| HAProxy 前端的读取 → 转发决定 → 后端写出（IV-VIII-A） | 函数模型上已证，单个请求 | `HapForward.forward`；函数模型 `HapHtx.D`、`HapEmit.W` | 条件：IV-O380 到 IV-O383d，见 [`iv-viii-a.md`](iv-viii-a.md)；到 nginx 的读取见 IV-VIII-B1 |
+| HAProxy 的后端写出 → nginx 的读取（IV-VIII-B1） | 两个请求已证；写出字节在连接上的排列是前提 | `HapNgx.hap_ngx_two`；与写方无关的部分 `NgxTwoHS.ngx_two_texts_continuous`、`NgxTwoSafe.text_safe_direct` | 条件见 [`iv-viii-b1.md`](iv-viii-b1.md) 的 IV394 |
+| HAProxy 的转发决定 → 后端连接上的字节排列 R（IV-VIII-B2） | 函数模型上已证，任意多个请求 | `HapBackConn.hap_sent`、`HapBackConn.hap_put`、`HapBackConn.hap_sent_two`；函数模型 `HapBack.bstep` | 条件：IV-O380 到 IV-O389，见 [`iv-viii-b2.md`](iv-viii-b2.md) |
 | RFC 9110 10.1.1 发送方部分义务 → 发送方类的强化（HS-IV-C3-B） | 已证：部分义务写在协议关系上（`HSObl.ExpectSendOk`）、两条见证的分类（`HSObl.msg_exp_breaks_expect_obligation`、`HSObl.msg_exp_c_meets_expect_obligation`）、`SpecSends` 的严格更弱（`HSObl.spec_sends_expect_stronger`）、符合规范的生命周期见证（`HSObl.hs_expect_lifecycle_conforming`）、强化域上的 NO（`HSObl.hs_norm_expect_no`） | `theories/HSObl.v` | expectation 列表语义未覆盖（`HSObl.expects_continue_list_gap`）、客户端发送时序义务未表示、活性义务（HS-O19）；完整发送方义务交 HF |
 | 消费光标性质 ⇄ 执行域的约束（HS-IV-C3-B） | 已证：光标性质（`HSObl.NoGapConsume`）、规范域满足它（`HSObl.norm_no_gap`）、带守卫域里等价于没放弃过字节（`HSObl.keep_no_gap_iff`）、**H1 观察下它不蕴涵安全**（`HSObl.no_gap_not_sufficient_h1`）、无守卫域里「从未放弃过字节」即安全（`HSObl.keep_noskip_safe`、`HSObl.hs_obl_no`）且该限制严格更强（`HSObl.noskip_strictly_stronger`）、规范域嵌入 `k_skip = 0` 的 C2 域且观察相等（`HSObl.nreach_to_kreach`） | `theories/HSObl.v` | RFC 9112 9.3 本身未形式化，正式语义待 HF（HS-O18）；忠实观察下的充分性与必要性（HS-O21）；`KS_abandon` 的规范对应（HS-O20） |
 
@@ -332,6 +334,18 @@ flowchart TD
 | `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | HS274 本身的判定 |
 
 | `HFOctets.ByClose` 的定界方式 ⇄ 客户端是否收到结束（HS-F126） | 已证：以连接关闭定界的读取必有 `EFin`（`HSGot.byclose_read_fin`），于是 `HSGot.live` 够用，`HSGot.steady_sim_head_unclosed` 覆盖一部分正常定界的关闭运行 | `theories/HSGot.v` | 客户端已收到结束又关闭的那一段 |
+
+| 连接自己那条 408 的序号 ⇄ 客户端的 owner（HS273a） | 已证：`HSIdle.MInvX` 是 `HFMulti.MInv` 的推广，容纳该记录越过请求数的状态；客户端各步的归类与 `K_start` 的闭合（`HSIdle.crossing_ahead`） | `theories/HSIdle.v` | `HSIdle.StaleAhead`；`HFMulti.Later` 的推广 |
+
+| `HFAssoc.Unowned` 的三支 ⇄ 写出的一组没有空白前缀（HS273c 的第一半） | 已证：遵守 `Should` 的客户端取不走那条 408（`HSIdle.unowned_blank_nil`），客户端每一步都保持 `HSIdle.MInvX0`（`HSIdle.client_step_x0`） | `theories/HSIdle.v` | 宽松客户端那一半的判定 |
+
+| 连接级 408 的正文 ⇄ 客户端的响应归属（HS274） | 已证为 **NO**：`HSIdle.head_known_not_attrib`——不遵守 `Should` 的客户端丢掉那条 408 的头部、在同一序号登记请求、再把正文读成自己的响应；同一条运行由 `HSGot.steady_sim_attrib_live` 的逆否不满足 `HFMulti.Steady` | `theories/HSIdle.v` | 收紧版（加 `obeys … Should`）的判定 |
+
+| 前方的组链 ⇄ 连接自己那条记录（HS273b 的另一半） | 已证：`HSIdle.LaterX` 是 `HFMulti.Later` 的推广（`HSIdle.later_laterX`），末项可以是连接级记录；服务器走进交叉状态的那一步在流水线情形下闭合（`HSIdle.ahead_snoc_idle`、`HSIdle.minv_answer_idle`） | `theories/HSIdle.v` | 客户端一侧对 `HSIdle.AheadI` 的保持；从运行推出写方已结束 |
+
+| 客户端的 SHOULD 级取舍 ⇄ 响应归属（HS273d） | 已证为 **YES**：`HSIdle.strict_attrib_should`——客户端遵守 `Should` 时归属不需要任何数量条件；两侧的保持是 `HSIdle.client_step_x1` 与 `HSIdle.server_step_free`，后者把「写方已结束」从前提变成由运行推出 | `theories/HSIdle.v` | 响应语义一致（`HSGot.SimExact`）那一层 |
+
+| 响应的来源 ⇄ 归属的依据（HS-O51） | **登记的义务**：四类来源（`Took`、`Refused`、`Idled`、提前响应）中第四类在 `s_log` 里没有条目，必须另给独立身份；本轮以 HF 的 `NoPre` 为前提接受 | `theories/HSIdle.v`、HF 的 `s_pre`／`vgroups`／`vdone` | 按 `vgroups` 重写来源依据；提前响应的请求实例标识（与 HF-F97 的 `AnsweredFor` 是同一缺口的两端） |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |

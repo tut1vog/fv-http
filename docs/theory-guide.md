@@ -459,6 +459,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 18. [`hs-iv-e-v1.md`](hs-iv-e-v1.md)：HS-IV-E 报告。第 0 节是四问答复，第 1 节是本轮八条结果的来源对照，**第 2 节写明前提里出现的是什么、不是什么（组合方式仍是 HS 的）**，第 3 节是 HS-D 登记的更新（D6d 已接入），第 4 节写明本轮没有做的事，第 5 节是 HS-O30–O33。定理从 `theories/HSTrip.v` 的 `TripSent`、`server_says_allowed`、`trip_cut_exact`、`trip_boundary`、`hs_hf_no` 读起。
 19. [`hs-iv-f-v1.md`](hs-iv-f-v1.md)：HS-IV-F 报告。第 0 节是四问答复，第 1 节是本轮结果与来源对照，**第 2 节写明这一轮前提里到底有什么（没有 `gexec`、没有 `Steady`／`Framings`、没有边界假设）**，第 3 节是 HS-F81 的四条门槛登记，第 4 节是上游复用，第 5 节写明本轮没有做的事，第 6 节是 HS-O34–O37 与三条关闭。定理从 `theories/HSJoint.v` 的 `WriteSpan`、`ReadSpan`、`conn_span_match`、`ncut`、`conn_obs`、`conn_obs_si`、`hs_conn_no`、`hs_conn_final` 读起。
 35. [`iv-viii-a.md`](iv-viii-a.md)：HAProxy 如何把读到的请求写给服务器。先读 IV382 的关口评估与 IV381 的可信前提，再读 `implementations/haproxy/bridge/HapHtx.v`、`implementations/haproxy/bridge/HapEmit.v`（函数模型）与 `implementations/lifecycle/HapForward.v`（结论）。
+36. [`iv-viii-b1.md`](iv-viii-b1.md)：一个实现写出的字节如何成为另一个实现的输入。先读 IV394 的剩余前提，再读 `implementations/lifecycle/HapNgx.v`；只需要 nginx 一侧、写方任意时，读 `implementations/lifecycle/NgxTwoHS.v` 中关于 `TextJoined` 的部分。
+37. [`iv-viii-b2.md`](iv-viii-b2.md)：多个请求如何排在一条后端连接上。先读 IV397 的三个层次与 IV411 的前提，再读 `implementations/haproxy/bridge/HapBack.v`（函数模型）与 `implementations/lifecycle/HapBackConn.v`（定理）。
 
 20. [`hs-iv-g-v1.md`](hs-iv-g-v1.md)：HS-IV-G 报告。第 0 节是四问答复，第 1 节是结果与来源对照，**第 5 节写明已证的充分条件与没有证的必要性（按 HS-F87、HS-F88 整改过）**，第 6.5 节逐条登记归属性质的强度边界，第 8 节是 OPEN。
 21. [`hs-iv-h-v1.md`](hs-iv-h-v1.md)：HS-IV-H 报告。第 0 节是四个问题的答案，第 1 节是结果与来源对照，第 3 节是 `Framings` 的规范依据与它唯一的缺口，**第 4、5 节是两个计数界的分别判定与那条见证说明了什么、没说明什么**，第 7 节是二值结论现在的样子，第 10 节是 OPEN。
@@ -487,7 +489,19 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 31. [`hs-iv-m-open-v1.md`](hs-iv-m-open-v1.md)：末条响应按定界方式重做的报告。第 1 节是 `final_case` 的两支与左支为什么不约束 `ck`，第 2 节是 `opens` 与它比 `reads` 弱在哪，第 3 节讲清楚 HS262 与 HS267 各差了什么，**第 3b 节是 HS-F126：以关闭定界的读取必有 FIN，条件弱化为 `live`**，第 4 节是与 HF 的分工。
 
+33. [`hs-iv-m-idle-v1.md`](hs-iv-m-idle-v1.md)：HS273a 的报告。第 1 节是「为什么只差一件事」，第 2 节是不变量的三种情形与 `s_write s <> WOpen` 的来历，第 3 节是客户端各步的归类，**第 4 节把两处未覆盖的状态写成确切命题**，第 5 节是限制。
+
+34. [`hs-iv-m-blank-v1.md`](hs-iv-m-blank-v1.md)：HS273c 第一半的报告。第 1 节是「写出的一组前面不可能有非空的空白前缀」那条链子（`pline` → 状态行非空 → `RHead` → 整组），第 2 节是收紧后的不变量与客户端每一步的保持，**第 3 节写清楚宽松客户端那一半仍未判定**。
+
 32. [`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md) 的**补节**：`Steady` 要的条件只管已回答的那一段。先是 `IdleUnanswered` 的来历（`conn_log_split` 的 `l ++ o`），然后是它为什么不能逐条继承、靠什么继承，**最后讲准这一步没有做到什么**（状态层面与可达运行的区别、HS274 仍不是判定、`NoIdleRead` 不可能从 `JRun` 推出）。
+
+35. [`hs-iv-m-lax-v1.md`](hs-iv-m-lax-v1.md)：HS274 判定为 NO 的报告。**第 1 节是见证本身**（两个响应的定义、九步运行逐步写出），第 2 节是这条运行落在哪里（`HeadKnown` 空成立、`Steady` 为什么不成立、执行域只差哪一件事），**第 3 节写清楚它说了什么、没说什么**，以及给安全专家的线索，第 4 节是跟着一起判定的 HS275 与 HS277，第 5 节是剩下的收紧版。
+
+36. [`hs-iv-m-later-v1.md`](hs-iv-m-later-v1.md)：HS273b 另一半的报告。第 1 节是 `LaterX` 的终止情形与它为什么不是额外假设，**第 2 节是走进交叉状态的那一步与它和 `HFMulti.ahead_snoc` 的对照**，第 3 节是接回不变量，第 4 节把还差的三件事写成确切命题。
+
+37. [`hs-iv-m-should-v1.md`](hs-iv-m-should-v1.md)：HS273d 的报告，也是 HS-IV-M 的收尾。**第 1 节是不变量的四块**（链做成参数、客户端步、服务器步不带数量界、从 `GotInv` 到归属），第 2 节写清楚它说了什么、没说什么（`SentAs` 只是字节级前段，`rsp_sim` 那一层仍需 `Steady`，`RequestAttrib` 仍是 NO），**第 3 节是与 HS274 的对照表**。
+
+38. [`hs-iv-m-src-v1.md`](hs-iv-m-src-v1.md)：HS-O51 的登记，没有机证内容。第 1 节是四类来源的表，**第 2 节是「为什么序号这套依据在 HF-R4 之后不够用」**，第 3 节是接下来的三步，第 4 节写清楚这次没有做什么。
 2. [`sc-ii-v1.md`](sc-ii-v1.md)：SC-II 报告。第 0 节的表回答「互不蕴含在可构造子域上是否成立」，第 4 节是 SD 1.0 的计数界与 `Excess`，第 5、6 节是 MPAIR、MDEV，第 8 节是关闭约定，第 10 节是共同必要性质，第 11 节是路线重评。定理从 `theories/SCCount.v` 的 `excess_bv`、`common_necessary` 与 `theories/SCSub.v` 的 `tight_pair_sd10`、`mdev_pair_sd10`、`eclose_pair_sd10m` 读起。
 3. [`sc-iii-v1.md`](sc-iii-v1.md)：SC-III 报告。第 2 节是执行级与系统级的关系矩阵，第 3 节是 SD 1.0 在 π 上的终点刻画，第 4 节是来源族，第 7 节是合规 MDEV 的逆向与补充条件，第 9 节是 HO 对齐与实例化条件，第 10 节是分层与路线裁决。定理从 `theories/SCChar.v` 的 `sd10_aligned`、`sd10_srcby` 读起，再读 `theories/SCDev.v` 的 `mdev_pair_iff` 、`theories/SCInt.v` 的 `ri_pair_iff` 与 `theories/SCCore.v` 的 `ri_srcby`、`sdh2_ri`。
 

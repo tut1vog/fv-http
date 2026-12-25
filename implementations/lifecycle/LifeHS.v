@@ -46,11 +46,13 @@
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser SDCorrespondence INVCore HSExec HSRel HSKeep HSObs.
 From FvHttp Require SFOrigin SFDiscard HapFull.
+From FvHttp Require Import HFOctets.
 From HapFV Require HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From FvHapBridge Require Import HeadSpec.
 From IVHF Require NgxHF HapHF.
 From IVLife Require NgxLife HapLife.
+From IVLife Require Import ConnSafe.
 Import ListNotations.
 
 Module ND := SFDiscard.
@@ -258,54 +260,70 @@ Section Ngx.
   Qed.
 End Ngx.
 
-(** nginx accepted a request on octets that begin with the client's [q]:
-    it stops where [q] ends, what it stored is [q]'s ([NgxHF]), and HS may
+(** nginx accepted a request on octets that begin with a text [u] of the
+    request [q]: any octets that the strict grammar reads as [q] and no
+    further, whatever follows ([HFOctets.ReqOctets]; IV386 to IV388).  It
+    stops where [u] ends, what it stored is [q]'s ([NgxHF]), and HS may
     commit there. *)
-Theorem ngx_first on V Call Disp PCall KR q later s W pos out :
-  Calls on V Call Disp PCall ST.TargetP KR -> ser_ok q = true -> let ws := ser q :: later in NgxHF.Short (xs ws) ->
+Theorem ngx_first_text on V Call Disp PCall KR u q cl later s W pos out :
+  Calls on V Call Disp PCall ST.TargetP KR -> ReqOctets strict u q cl -> let ws := u :: later in NgxHF.Short (xs ws) ->
   CallerRun Q.conf_default V Call Disp PCall KR (enc (xs ws)) s -> c_ph s = PEnd (EAcc W pos out) ->
-  Z.to_nat pos = length (ser q) /\ (exists z, xs ws = dec W ++ z) /\ Admits RelRfc s /\
+  Z.to_nat pos = length u /\ (exists z, xs ws = dec W ++ z) /\ Admits RelRfc s /\
   exists r, Agrees (enc (xs ws)) s (RsAcc r out (enc (xs later))) /\ NgxHF.Corresponds q (NgxHF.ngx_reads r out).
 Proof.
-  intros CS O ws Sh Rn E. assert (Ex : xs ws = ser q ++ xs later) by reflexivity.
+  intros CS U ws Sh Rn E. assert (Ex : xs ws = u ++ xs later) by reflexivity.
   assert (B : Forall ST.isb (enc (xs ws))).
   { apply Forall_forall. intros z I. apply in_map_iff in I as (b & <- & _). destruct b; vm_compute; split; congruence. }
   destruct (caller_refines Q.conf_default V Call Disp PCall ST.TargetP KR _ s Rn ltac:(unfold Done; rewrite E; exact I) B (cs_target _ _ _ _ _ _ _ CS)) as (r & Wr & A).
   { intros H. exists (ST.target_history (enc (xs ws))). exact (ST.target_total _ B H). }
   unfold Agrees in A. rewrite E in A. destruct A as (l & Sl & ->).
-  pose proof (ser_roundtrip q (xs later) O) as Rd. rewrite <- Ex in Rd.
+  pose proof (proj2 U (xs later)) as Rd. cbv beta in Rd. rewrite <- Ex in Rd.
   destruct (NgxHF.request_same on Q.any_srv V Call Disp PCall ST.TargetP KR CS _ _ _ _ _ _ _ _ NgxHF.strict_reader Sh Rd Wr) as (Co & Er).
   destruct (NgxLife.accept_parts _ _ _ _ _ _ _ _ _ _ _ Rn E) as (hd & bd & lat & z & EW & Ew & _ & Pp & Lp & _).
   assert (Pw : 0 <= pos <= PL.blen W) by (rewrite EW, app_assoc, blen_app, Lp; pose proof (blen_pos lat); lia).
-  assert (Lpos : Z.to_nat pos = length (ser q)).
+  assert (Lpos : Z.to_nat pos = length u).
   { apply (f_equal (@length _)) in Er. rewrite length_skipn, Ex in Er. unfold ReqLineStep.zs in Er. rewrite !length_map, length_app in Er.
     apply (f_equal (@length _)) in Ew. unfold ReqLineStep.zs in Ew. rewrite length_map, Ex, !length_app in Ew. unfold PL.blen in Pw. lia. }
   assert (Ez : xs ws = dec W ++ dec z).
   { rewrite <- (NgxHF.D.bs_zs (xs ws)), Ew. unfold NgxHF.D.bs. apply map_app. }
   split; [exact Lpos|]. split; [exists (dec z); exact Ez|]. split.
   - intros W' pos' out' E'. rewrite E in E'. injection E' as <- <- <-.
-    assert (Es : dec W = ser q ++ skipn (length (ser q)) (dec W)).
-    { rewrite <- (firstn_skipn (length (ser q)) (dec W)) at 1. f_equal. apply (f_equal (firstn (length (ser q)))) in Ez. rewrite Ex, !firstn_app, firstn_all, Nat.sub_diag in Ez.
-      replace (length (ser q) - length (dec W))%nat with 0%nat in Ez by (rewrite dec_len; unfold PL.blen in Pw; lia). cbn [firstn] in Ez. rewrite !app_nil_r in Ez. symmetry. exact Ez. }
-    exists (req_method q), (skipn (length (ser q)) (dec W)). split; [|rewrite length_skipn, dec_len, Lpos; reflexivity].
-    exists strict. split; [reflexivity|]. eexists q, _. split; [|reflexivity]. rewrite Es at 1. exact (ser_roundtrip q _ O).
+    assert (Es : dec W = u ++ skipn (length u) (dec W)).
+    { rewrite <- (firstn_skipn (length u) (dec W)) at 1. f_equal. apply (f_equal (firstn (length u))) in Ez. rewrite Ex, !firstn_app, firstn_all, Nat.sub_diag in Ez.
+      replace (length u - length (dec W))%nat with 0%nat in Ez by (rewrite dec_len; unfold PL.blen in Pw; lia). cbn [firstn] in Ez. rewrite !app_nil_r in Ez. symmetry. exact Ez. }
+    exists (req_method q), (skipn (length u) (dec W)). split; [|rewrite length_skipn, dec_len, Lpos; reflexivity].
+    exists strict. split; [reflexivity|]. eexists q, _. split; [|reflexivity]. rewrite Es at 1. exact (proj2 U _).
   - eexists. split; [|exact Co]. unfold Agrees. rewrite E. exists l. split; [exact Sl|]. f_equal. symmetry. exact Er.
 Qed.
 
-(** The client wrote [q], then anything; nginx read as much as it liked
-    and accepted.  In HS that is one commit, of the client's first write. *)
-Theorem ngx_client on V Call Disp PCall KR strictd q later s W pos out :
+(** For the text [ser q]. *)
+Theorem ngx_first on V Call Disp PCall KR q later s W pos out :
   Calls on V Call Disp PCall ST.TargetP KR -> ser_ok q = true -> let ws := ser q :: later in NgxHF.Short (xs ws) ->
   CallerRun Q.conf_default V Call Disp PCall KR (enc (xs ws)) s -> c_ph s = PEnd (EAcc W pos out) ->
-  Z.to_nat pos = length (ser q) /\ OReach strictd ws RelRfc (ngx_hs s) /\ ND.ospans (ngx_hs s) = [(0, length (ser q))]%nat /\
+  Z.to_nat pos = length (ser q) /\ (exists z, xs ws = dec W ++ z) /\ Admits RelRfc s /\
+  exists r, Agrees (enc (xs ws)) s (RsAcc r out (enc (xs later))) /\ NgxHF.Corresponds q (NgxHF.ngx_reads r out).
+Proof. intros CS O. exact (ngx_first_text on V Call Disp PCall KR (ser q) q _ later s W pos out CS (ser_octets q O)). Qed.
+
+(** The client wrote [q], then anything; nginx read as much as it liked
+    and accepted.  In HS that is one commit, of the client's first write. *)
+Theorem ngx_client_text on V Call Disp PCall KR strictd u q cl later s W pos out :
+  Calls on V Call Disp PCall ST.TargetP KR -> ReqOctets strict u q cl -> let ws := u :: later in NgxHF.Short (xs ws) ->
+  CallerRun Q.conf_default V Call Disp PCall KR (enc (xs ws)) s -> c_ph s = PEnd (EAcc W pos out) ->
+  Z.to_nat pos = length u /\ OReach strictd ws RelRfc (ngx_hs s) /\ ND.ospans (ngx_hs s) = [(0, length u)]%nat /\
   k_skip (o_k (ngx_hs s)) = 0%nat /\ ND.ProcOrigin ws (ngx_hs s).
 Proof.
-  intros CS O ws Sh Rn E. destruct (ngx_first _ _ _ _ _ _ _ _ _ _ _ _ CS O Sh Rn E) as (Lpos & (z & Ez) & Ad & _).
+  intros CS O ws Sh Rn E. destruct (ngx_first_text _ _ _ _ _ _ _ _ _ _ _ _ _ _ CS O Sh Rn E) as (Lpos & (z & Ez) & Ad & _).
   assert (On : OnStream ws s) by (exists z; rewrite E; exact Ez).
   split; [exact Lpos|]. split; [exact (ngx_reach Q.conf_default V Call Disp PCall KR strictd ws RelRfc _ s Rn On Ad)|].
   unfold ngx_hs, ngx_hs_at. rewrite E, Lpos. split; [reflexivity|]. split; [reflexivity|]. apply first_origin; [|reflexivity].
   destruct (NgxLife.accept_parts _ _ _ _ _ _ _ _ _ _ _ Rn E) as (_ & _ & _ & _ & _ & _ & _ & Pp & _). lia.
 Qed.
+Theorem ngx_client on V Call Disp PCall KR strictd q later s W pos out :
+  Calls on V Call Disp PCall ST.TargetP KR -> ser_ok q = true -> let ws := ser q :: later in NgxHF.Short (xs ws) ->
+  CallerRun Q.conf_default V Call Disp PCall KR (enc (xs ws)) s -> c_ph s = PEnd (EAcc W pos out) ->
+  Z.to_nat pos = length (ser q) /\ OReach strictd ws RelRfc (ngx_hs s) /\ ND.ospans (ngx_hs s) = [(0, length (ser q))]%nat /\
+  k_skip (o_k (ngx_hs s)) = 0%nat /\ ND.ProcOrigin ws (ngx_hs s).
+Proof. intros CS O. exact (ngx_client_text on V Call Disp PCall KR strictd (ser q) q _ later s W pos out CS (ser_octets q O)). Qed.
 
 (** ** HAProxy *)
 Local Open Scope nat_scope.
