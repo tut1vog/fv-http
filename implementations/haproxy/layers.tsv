@@ -102,6 +102,8 @@ bridge/HeadSpec.v	adapter	HeadIs and HeadReads: a finished header call reads the
 bridge/HapNext.v	adapter	IV296, IV297 the request state of a kept connection: detach, idle receive, new stream
 bridge/HapMode.v	adapter	IV306 when a kept connection reads another request: the mode of the client's connection and what the client is told
 bridge/HapStream.v	adapter	IV311 to IV313 the history of the connection mode along the run of one stream
+bridge/HapHtx.v	adapter	IV364 to IV369 the record of a complete request, the HTX message, and the forwarding decision D (function model)
+bridge/HapEmit.v	adapter	IV371 to IV376 what the back connection writes for an HTX message, W, and one piece at a time (function model)
 h1/bridge/HeadBase.v	adapter	IV295 octets and positions of the label machine on the bytes of the reference reader
 h1/bridge/HeadRq.v	adapter	IV295 the request line of the label machine is that of HapReqLine
 h1/bridge/HeadHd.v	adapter	IV295 the header lines of the label machine are those of HapHeaders

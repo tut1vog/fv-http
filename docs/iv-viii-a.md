@@ -1,0 +1,261 @@
+# IV-VIII-A：HAProxy 的转发决定 D 与写出 W（IV363–IV382）
+
+IV-VIII 的主题是代理转发与跨实现语义对应，第一个对象是 HAProxy 3.5.0 到 nginx 1.31.10。本轮只做前两个环节：HAProxy 保存的请求如何形成要转发的 HTX 消息（D），HTX 消息如何写成 HTTP/1.1 字节（W）。
+
+**得到的结论。**
+
+```text
+HapForward.forward
+  ser_ok q，方法不是 CONNECT
+  ∧ HAProxy 从以 ser q 开头的字节中读完一个请求，保存为 r      Completes
+  ∧ r 的标志字与 q 的字段相符                                  FlagsOf（IV-O380）
+  ∧ D(r) = DFwd h                                            执行域内，没有被拒绝
+    ⟹ 存在 o 与 a：
+       W φ h = o
+       o = 请求行 ++ "名称: 值" 的有序字段 ++ 空行 ++ 正文
+       严格 RFC 语法把 o ++ z 读成 a，剩余恰好是 z             任意 z
+       ser_ok a
+       FwdCorr q a
+```
+
+`φ` 任意：结论对连接模式的全部配置成立。`ser_ok a` 与 `FwdCorr q a` 是结论；D 与 W 的定义不提语法、序列化、长度正确或请求对应。
+
+**没有得到的结论。** `o = H1Ser.ser a` **不成立**，并且不存在任何满足 `ser_ok` 的 `q'` 使 `ser q' = o`（`HapOutput.w_not_ser`）。原因是 `ser` 写 `名称:值`，HAProxy 写 `名称: 值`。这是 `ser` 的表达范围限制，见 [IV377](#iv377)。
+
+**D 与 W 是函数模型**，由阅读固定版本的源码得到，与 C 代码的对应没有机器证明（[IV381](#iv381)）。
+
+## 验收问题
+
+1. **消除了哪些尚未证明的假设？** 没有消除旧的前提。IV360 中“缺少语义”的 D 与 W 两个环节，现在有了定义与定理：输出的语法合法、长度正确、边界确定、与客户端请求对应，都由函数模型与 HAProxy 保存的记录推出，不再需要直接假设。
+2. **哪些新定理可以直接引用？** 见[引用清单](#cite)。
+3. **到真实程序还剩哪些可信前提？** 新增 IV-O380 到 IV-O383，以及 IV-VII 的 H8k1、H8f 等旧前提，见 [IV381](#iv381)。
+
+**本轮究竟证明了哪一条具体 HTTP 协议义务？** 在函数模型上，HAProxy 作为发送方写出的请求符合 RFC 9112 §2 到 §5 的消息语法；`Content-Length` 至多出现一次，出现时等于实际写出的正文长度（RFC 9110 §8.6、RFC 9112 §6）；正好有一个 `Host`，值与收到的相同（RFC 9112 §3.2）；不含 `Transfer-Encoding`。代理的其他义务（`Via`、`Max-Forwards`、按 `Connection` 移除字段）没有证明，见 [IV374](#iv374)。
+
+<a id="iv363"></a>
+## IV363：版本、配置与执行域
+
+HAProxy 3.5.0，提交 `cf7df90c`，与 IV-VII 相同。读到的文件：
+
+| 文件 | SHA-256 |
+| --- | --- |
+| `src/h1_htx.c` | `012f76db9e15251993a089d6b82d7b2fe13a6d82279d5d001e3c6a559bc61ff3` |
+| `src/mux_h1.c` | `3f41e55a7649ec0b1984586d1b57d599d41a310bf5e3f315be184b84ea413d48` |
+| `src/http_ana.c` | `8e22f2aa400c32c2007688e1d51c9460cdbb7ee682ef1935e99a84ac6c06b89c` |
+| `src/h1.c` | `1b3b873dc97051dac5377ae19fc45e9f4151911504200225b844c1dd4946299c` |
+| `src/http.c` | `0b8f5570af47482ee3318f886873794716e019044462f32ac9a1318347a0c9af` |
+| `include/haproxy/htx.h` | `21b045b207b9dbdd9fcaa012ed65e7a31161bf6fae7e88dbca90cf4e6b0cc3e7` |
+| `include/haproxy/http.h` | `52660bf7b5be9bf03044d8820323be88adb938cb8240e3974ac4012aba8a8006` |
+
+**配置 `φ`。** 连接模式的五个选项保留为参数，定理对它们任意（`HapEmit.phi`）：前端与后端的 `option http-server-close`、后端的 `option httpclose`、后端正在停止、`option http-pretend-keepalive`。其余固定为关闭：
+
+- 改写请求的规则、重定向、统计页、过滤器、缓存、压缩、`monitor-uri`；
+- `option forwardfor`、`option forwarded`、`unique-id-header`、cookie 插入、`send-name-header`、字段名大小写映射；
+- 重试、连接池调度、零拷贝转发、限制字段名的选项；
+- `h1_postparse_req_hdrs` 中按方法或正文拒绝请求的加固选项（`reject-advanced-methods`、`reject-unexpected-request-payload`）。它们在 `untrusted` 与 `trusted` 两个默认配置档中就是关闭的，在 `basic-web` 中开启。其余加固选项沿用 IV-VII 的设定。
+
+**执行域**（`HapHtx.in_dom`，是可计算的检查）：HTTP/1.1；目标以 `/` 或 `*` 开头；不是 CONNECT；没有 Transfer-Encoding；没有协议切换；没有正文，或定长正文已经完整。
+
+absolute-form 目标不在域内：`http_scheme_based_normalize` 会改写目标与 `Host`，没有建模。这是对用户给出的执行域的一处收窄。
+
+**保留的固有行为**，没有因为配置固定而省略：字段名改为小写；`Upgrade` 与 `Connection: upgrade` 的两处清理；第二次清理 `Connection`；`te` 的收缩；`content-length` 的第二次解析与缺失时的补写；正文长度为 0 时不补字段；连接模式与 `connection: close`；对 TRACE 与 `PRI` 的拒绝。
+
+<a id="iv364"></a>
+## IV364：已有记录能提供什么
+
+D 的输入是 `HapHtx.hrec`，由 `HapDemux.dst` 直接取得（`rec_of`），不经过抽象 `request`：
+
+| 输入 | 来源 | 状态 |
+| --- | --- | --- |
+| 方法、目标、版本 | `d_line` | 已有 |
+| `hdr[]`，有序，含已改写的值 | `d_hdrs` | 已有。`HapMany.Holds` 不保留次序，所以 D 不从 `Holds` 出发 |
+| 正文 | `d_data` | 已有 |
+| `body_len` | `d_body` | 已有。它与正文长度是否一致由 `in_dom` 检查，不是前提：不一致时 D 不给出转发 |
+| 标志字 | `d_flags` | 字段已有，**含义有缺口**（下） |
+
+**缺口（IV-O380，`HapForward.FlagsOf`）。** 已有的 `HeadFlags` 只说明三个标志（1.1、close、keep-alive）；`head_next` 把 `H1_MF_CLEN` 与正文阶段联系起来，但没有与字段联系。D 还读取 `H1_MF_CLEN`、`H1_MF_CHNK`、`H1_MF_XFER_ENC`、`H1_MF_CONN_UPG`、`H1_MF_UPG_HDR`。`FlagsOf q fl` 写明这几位等于参考读法 `index_all` 的对应结果。标签机中 `H1_MF_CLEN` 已有证明的片段（`HeadMain` 的 `fx_cl`），其余几位看起来可以同样证明，但还没有做。
+
+<a id="iv365"></a>
+## IV365、IV366：HTX 与初始消息
+
+`HapHtx.htx` 是块的列表：起始行（方法、目标、版本、标志）、字段块、EOH、DATA，另有一个 EOM 标记。次序就是列表次序。
+
+记录到客户端请求的联系是定理 `HapForward.client_record`：HAProxy 读完 `ser q` 后，方法、目标、正文与 `q` 相同，字段列表**恰好**是 `q` 的字段经过 `index_all` 的结果，次序包括在内。它比 `Holds` 强，由同一组前提推出。
+
+HTX 中正文是一个 DATA 块。HAProxy 可以把它分成多块，并在后面的块到达之前就开始写；W 的单步可以写出一个块的任意非空前段，这覆盖了分块到达的情形，但不等于对 HTX 缓冲区管理的建模。
+
+<a id="iv367"></a>
+## IV367–IV370：转发决定 D
+
+`D : hrec → DFwd h | DRefuse | DOutside`，分三步，与源码的次序相同：
+
+| 步骤 | 源码 | 模型 |
+| --- | --- | --- |
+| 清理 `Upgrade` 与 `Connection: upgrade` | `h1_postparse_req_hdrs`（`h1_htx.c` 175） | `post_hdrs` |
+| 起始行的标志 | `h1m_htx_sl_flags`（`h1_htx.c` 139） | `sl_of` |
+| 字段写入 HTX，名称改为小写，再加 EOH 与 EOM | `htx_add_all_headers`（`htx.h` 685） | `lower_hdr` |
+| 拒绝带正文的 TRACE 与方法 `PRI` | `http_wait_for_request`（`http_ana.c` 83） | `refused` |
+
+IV370 的结论：
+
+- `HapOutput.d_message`：方法、目标、版本与正文原样进入 HTX。
+- `HapOutput.d_keeps`：除 `connection` 与 `upgrade` 外，每个名称的值列表不变。
+- `HapForward.kept_post`、`kept_lower`：保留的字段次序不变。
+- `HapForward.decides`：在域内，除上面两种拒绝之外，D 一定给出转发。所以 D 的前提不是空的条件。
+
+<a id="iv371"></a>
+## IV371–IV376：写出 W
+
+| 编号 | 源码（`src/mux_h1.c`） | 模型 |
+| --- | --- | --- |
+| IV371 | `h1_make_reqline` 2544、`h1_format_htx_reqline` | `make_reqline`、`fmt_reqline` |
+| IV372 | `h1_make_headers` 2719、`h1_format_htx_hdr` | `make_hdr`、`fmt_hdr` |
+| IV373 | `h1_make_headers` 的 `content-length` 分支，`h1_make_eoh` 的第一部分 | `make_hdr`、`eoh_len` |
+| IV374 | `h1_make_eoh` 的 `Connection` 部分，`h1_set_srv_conn_mode` 1675，`h1_update_req_conn_value` 1733 | `set_mode`、`conn_value`、`eoh_conn` |
+| IV375 | `h1_make_eoh` 2868 的结尾，`h1_make_data` 3115 | `make_eoh`、`make_data` |
+| IV376 | `h1_process_mux` 3794 | `wrest`、`W`，单步关系 `wstep` |
+
+需要分块编码、需要生成 websocket 密钥时，`W` 没有定义（`None`）；`http_parse_cont_len_header` 失败与正文超过公布的长度时，也没有定义，对应源码的处理错误。
+
+**W 不假定输出正确。** `HapForwardWit.length_lost`：起始行说有长度而没有 `Content-Length` 字段时，`W` 按源码写出 `content-length: 0` 并丢掉正文。真实解析器不应产生这样的记录，但排除它的是前提 `Good`，不是 `W` 的定义。
+
+<a id="iv374"></a>
+**连接相关字段。** `HapForward.fwd_connection` 给出输出中 `Connection` 的全部值：各字段去掉 `close` 与 `keep-alive` 后的剩余部分，加上 HAProxy 自己的 `close`（按 `closes p`）。`fwd_upgrade`：没有 `Upgrade`。
+
+与此相关的两条是**待核实的符合性问题**，只在函数模型中看到，没有在真实软件中测试，也没有登记为结论：
+
+| 现象 | 模型中的见证 | 相关条文 |
+| --- | --- | --- |
+| `Connection: close, X-Hop` 中的 `X-Hop` 与同名字段都被转发 | `HapForwardWit.many_forward` | RFC 9110 §7.6.1 要求中间方移除 `Connection` 列出的字段 |
+| 客户端的 `TE` 以 `te: trailers` 转发，不检查 `Connection` 中是否有 `te` | 同上 | RFC 9110 §10.1.4 |
+
+**与已有手写模型的差别。** `Pair.hap_fwd_req` 用于理论侧的成对结论，它删除 `Connection` 与 `te`，并总是写出 `content-length`。按本轮的读法，没有正文且没有该字段的请求不会得到 `content-length: 0`：`h1_make_reqline` 已经置位 `H1S_F_HAVE_CLEN`。本轮没有修改手写模型，差别留给后续对照。
+
+<a id="iv377"></a>
+## IV377：完整输出
+
+`HapOutput.w_bytes`：
+
+```text
+W φ h = qw_bytes_sp (方法, 目标, fwd_fields φ r, 正文)
+```
+
+`fwd_fields` 是逐字段给出的有序列表。`qw_bytes_sp` 是 `ReqFwdSp` 中已有的 `名称: 值` 写法。
+
+**`ser` 的表达范围限制。**
+
+| 现象 | 影响 |
+| --- | --- |
+| 冒号后的空格 | 任何输出都不在 `ser` 的像里（`w_not_ser`）。空格由接收方作为 OWS 去掉，请求的值不变 |
+| `Connection` 值末尾可能留有空格，如 `X-A , close` 改写后为 `X-A ` | `HapForwardWit.blank_left`。原始值不满足 `field_ok`，所以请求 `a` 的值取去掉两端空白后的结果 |
+
+因此使用的结论不是“输出等于 `ser`”，而是更直接的一条：严格 RFC 语法把输出读成 `a`，并恰好停在输出的末尾。它对任意后续字节 `z` 成立，正是 R 需要的形式。
+
+<a id="iv378"></a>
+## IV378：部分输出
+
+`HapEmit.wstep` 每次写一段：请求行或一个字段整行写出，或者不写；`h1_make_eoh` 可以在任意一部分之后因空间不足停下，下次从头重入；DATA 写出任意非空前段。
+
+| 定理 | 内容 |
+| --- | --- |
+| `HapOutput.written_prefix` | 任何运行写出的字节都是 `W φ h` 的前缀 |
+| `HapOutput.written_whole` | 块用完时，写出的恰好是 `W φ h` |
+| `HapOutput.writes_all` | 存在写完全部内容的运行 |
+| `HapOutput.no_error` | `W φ h` 有定义时，没有运行进入错误状态 |
+
+重入的关键是连接模式的计算是幂等的（`set_mode_twice`）。
+
+这里说的是写入 `h1c->obuf` 的字节。`h1_send` 把它发送到连接属于 R。
+
+<a id="iv379"></a>
+## IV379：输出的合法性
+
+`HapOutput.w_request` 由两组关于**记录**的前提推出 `ser_ok a`：
+
+| 前提 | 内容 | 从哪里得到 |
+| --- | --- | --- |
+| `Good` | 字段行合乎语法；版本标志与版本相符；有长度标志时恰好有一个 `Content-Length`，且解析结果等于 `body_len`；没有 `Upgrade` 标志时没有该字段 | `HapForward.client_good`，由 `ser_ok q` 与 `FlagsOf` 推出 |
+| `Sound` | 方法、目标的语法；`Host` 恰好一个 | 同上，由 `ser_ok q` 推出 |
+
+`FwdCorr q a`：方法、目标、版本、正文相同；除 `Connection`、`Upgrade`、`TE`、`Transfer-Encoding` 与含 `_` 的名称外，字段的名称（改为小写）、值与次序相同。`Host` 与 `Content-Length` 都在保留的范围内（`corr_values`）。含 `_` 的字段在读取时已被删除。
+
+<a id="iv380"></a>
+## IV380：见证
+
+`implementations/lifecycle/HapForwardWit.v`。前三个从 `HapDemux` 的真实运行开始，满足 `forward` 的全部前提，并写出完整的输出字节：
+
+| 见证 | 请求 |
+| --- | --- |
+| `get_forward` | 没有正文 |
+| `post_forward` | 定长正文 |
+| `many_forward` | 大小写混合的名称、重复的 `Accept`、`Connection` 列表、`TE` 列表、定长正文 |
+
+边界情形：`length_lost`（前提 `Good` 是必要的）、`blank_left`、`close_added`（`option httpclose` 时多一行 `connection: close`）、`upgrade_cut`、`refuses`、`stays_outside`、`half_written`（停在头部中间的运行）。见证使用参考标志的函数阶段 `HapHFConn.CF`，不是 C 代码的执行。
+
+<a id="iv381"></a>
+## IV381：可信前提
+
+**本轮新增四条。**
+
+| 编号 | 函数与位置 | 需要成立的行为 | 适用条件 |
+| --- | --- | --- | --- |
+| **IV-O380** | `h1_headers_to_hdr_list`（`src/h1.c`） | 完成时标志字的 1.1、CLEN、CHNK、XFER_ENC、CONN_UPG、UPG_HDR 六位等于 `index_all` 的结果（`FlagsOf`） | 可以在标签机上证明；`HeadMain` 已有 CLEN 位 |
+| **IV-O381** | `h1_postparse_req_hdrs`、`h1m_htx_sl_flags`、`htx_add_all_headers`、`http_remove_header_value`；`http_wait_for_request` 的两处拒绝 | 结果如 `HapHtx.D` | `in_dom`；HTX 有足够空间 |
+| **IV-O382** | IV371–IV376 表中的函数，`h1c_bck_stream_new` 1056 的初值，`h1_parse_connection_header`（`h1.c` 230）、`h1_parse_upgrade_header`（`h1.c` 295）、`http_parse_cont_len_header`（`http.c` 788） | 每次写入 `obuf` 都是 `HapEmit.wstep` 的一步 | 新建的后端流；`φ` 中固定关闭的选项 |
+| **IV-O383** | `http_process_req_common`（`http_ana.c` 401）、`http_process_request` 697、`http_request_forward_body` 963，以及两个连接之间传递 HTX 的通道 | 在 `φ` 下不改变 HTX 的块、次序与正文 | `φ` 中固定关闭的选项；没有重试 |
+
+IV-O383 范围最大也最依赖配置：它是一条“不发生改写”的陈述，涉及的代码最多，适合优先复核。
+
+**沿用的前提。** `IncOk`、`QuietOk`、`HeadReads`（到 C 代码需要 H8k1、H8f），缓冲区不超过 `2^31 - 1` 字节，标签机的定理代入上层定理的跨构建对接，见 [IV353](iv-vii-final.md#iv353)。
+
+检查脚本禁止 `HapHtx.v` 与 `HapEmit.v` 提到 `ser`、`ser_ok`、`Req` 与 HF 对应，防止目标性质进入函数模型。
+
+<a id="iv382"></a>
+## IV382：关口评估
+
+| 验收问题 | 回答 | 判断 |
+| --- | --- | --- |
+| D 的输入来自哪里？ | `HapDemux.dst` 的五个字段，不经过抽象请求。新增缺口只有标志字的含义（IV-O380） | 达到 |
+| W 是否独立于目标性质？ | 定义只引用解析函数的模型、HTX 与输出字节；脚本检查。`length_lost` 说明 `W` 会照样写出内容不同的请求 | 达到 |
+| 输出合法性从哪里来？ | `ser_ok a` 是 `w_request` 与 `forward` 的结论，由记录的性质推出，后者又由 `ser_ok q` 推出 | 达到 |
+| 新增了多少可信前提？ | 四条，各有函数、行为与适用条件。IV-O383 较宽 | 达到，IV-O383 建议人工复核 |
+| 是否具备组合条件？ | 输出的读法与边界已有；与 nginx 接口的差距见下表 | 部分达到，差距已列明 |
+
+**与 nginx 输入接口的差距。**
+
+| nginx 一侧的要求 | HAProxy 输出的情况 | 需要的工作 |
+| --- | --- | --- |
+| 字节写成 `ser q1 ++ ser q2 ++ …`（`NgxTwoSafe.ngx_two_safe` 等） | 输出不在 `ser` 的像里 | 把写方从 `ser` 推广到“严格语法读成 `a`，且恰好停在末尾”的字节。`w_request` 已给出这个性质；nginx 模型把空格读作 OWS 也已有理论侧结论（`ReqFwdSp`）。这是进入 IV-VIII-C 前必须先做的一步 |
+| 请求满足 `ser_ok` | 已证 | 无 |
+| 恰好两个请求；第一个请求的正文已在缓冲区中 | W 只说一个请求 | R 给出拼接；正文到达是执行域条件 |
+| 两个请求之间保持连接 | 取决于 `closes p`：默认配置下输出不含 `close` | R 需要用 `fwd_connection` 说明第一个请求不说 `close` |
+
+**没有发现需要停下的情况。** D 与 W 没有通过假设输出正确来成立。
+
+**建议。** 可以进入 R（IV-VIII-B），范围仍是单一前端连接、单一后端连接。R 的第一项应当是写方接口的推广，否则后面的 nginx 定理不能引用。IV-O380 可以同时在标签机上证明，收益明确，不阻塞 R。absolute-form、分块编码与连接池仍不进入。
+
+是否进入 R 由用户决定，本轮在此停下。
+
+## 检查
+
+| 检查 | 结果 |
+| --- | --- |
+| `scripts/check-iv-life.sh` | 458 条定理没有公理 |
+| `scripts/check-iv-layers.py --impl haproxy` | 通过；新增两个文件属于适配层 |
+
+没有修改冻结的 1.0 定义、HF、HS 与已有定理的陈述。
+
+<a id="cite"></a>
+## 引用清单
+
+| 定理 | 内容 |
+| --- | --- |
+| `HapForward.forward` | 一个客户端请求经 D 与 W 的完整结论 |
+| `HapForward.client_record`、`HapForward.client_good` | HAProxy 保存的记录由客户端请求确定，次序包括在内 |
+| `HapForward.decides` | 域内 D 只有转发与拒绝两种结果 |
+| `HapForward.corr_values`、`HapForward.fwd_connection`、`HapForward.fwd_upgrade` | 各字段的值 |
+| `HapOutput.w_bytes`、`HapOutput.w_request`、`HapOutput.fwd_length` | 完整输出、它的读法与长度 |
+| `HapOutput.written_prefix`、`HapOutput.written_whole`、`HapOutput.writes_all`、`HapOutput.no_error` | 部分输出 |
+| `HapOutput.w_not_ser` | `ser` 的表达范围限制 |
+
+引用时应注明：D 与 W 是函数模型（IV-O381、IV-O382），配置 `φ`（IV-O383），标志字的前提（IV-O380）。
