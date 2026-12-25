@@ -517,6 +517,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 13. [`sd-ii-m-v1.md`](sd-ii-m-v1.md)：SD-II-M 报告（闭合稿）。第 0 节是结论与逐条款表，第 2 节是精确消费、提交来源与终止，第 3 至 6 节是各条款与执行域，第 7 节是历史对应回归与 21 项登记，第 8 节是 DCore v0.2 候选，第 10 节是整改记录。定理从 `theories/SMCore.v` 的 `early_legit`、`r1p_violation`、`core_02` 读起。
 14. [`sd-ii-n-v1.md`](sd-ii-n-v1.md)：SD-II-N 第一轮报告（请求目标，第二次整改稿）。第 0 节是结论，第 1 节是资源身份与定义域，第 2 节是具体消息表，第 3 节分开 URI 等价、代理转发与网关改写，第 4 节是按组成部分授权的 `R3tc`，第 6 节是历史覆盖逐项复核，第 9 节是整改记录。定理从 `theories/SNTarget.v` 的 `scheme_missed`、`tgranted_too_wide`、`r3tc_fixes` 读起。
 15. [`sd-ii-n-v2.md`](sd-ii-n-v2.md)：SD-II-N 第二轮报告（字段与消息内容）。第 0 节是结论，第 1 节是 `hnf` 与 HF 读法的差别，第 2 节是对照表，第 3 节是按角色要保持的字段，第 4 节是候选 `R3h`，第 6 节是差异与决定，第 7 节是历史回归，第 11 节是评审整改。定理从 `theories/SNField.v` 的 `fwd_misjudged`、`quote_missed`、`ae_missed`、`ae_hop` 读起。
+16. [`sd-ii-n-v3.md`](sd-ii-n-v3.md)：SD-II-N 第三轮报告（消息来源、提前终止与响应归属）。第 0 节是结论，第 2 节是 `R1p` 的来源保证，第 3 节是末次部分读取，第 4 节是响应归属，第 6 节是待证明义务。第 10 节是评审整改，第 11 节是复核整改与阶段闭合。定理从 `theories/SNSource.v` 的 `r1p_boundary`、`r7p_of_parts` 与 `theories/SNConn.v` 的 `refuse_unconsumed`、`unsafe_not_yet` 读起。
 <!-- END entry guide-paths -->
 
 
