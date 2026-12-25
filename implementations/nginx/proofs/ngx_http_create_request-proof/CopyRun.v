@@ -31,6 +31,7 @@ Record CopyFns (ge : genv) (own : mem -> region -> Prop) (memcpy : fundef) : Pro
   cf_chain : fn_at ge _ngx_alloc_chain_link (Internal f_ngx_alloc_chain_link);
   cf_memcpy : fn_at ge _memcpy memcpy;
   cf_memcpy_ok m x y bd od bs os n v m' : own m x -> own m y -> apart x y -> 0 <= n <= Int64.max_signed ->
+    Ptrofs.unsigned od + n <= Ptrofs.max_unsigned -> Ptrofs.unsigned os + n <= Ptrofs.max_unsigned ->
     (forall i, 0 <= i < n -> inr x bd (Ptrofs.unsigned od + i)) -> (forall i, 0 <= i < n -> inr y bs (Ptrofs.unsigned os + i)) ->
     returns ge memcpy [Vptr bd od; Vptr bs os; Vlong (Int64.repr n)] m v m' ->
     Frame own nowhere [(bd, Ptrofs.unsigned od, n)] m m' /\
@@ -57,6 +58,7 @@ Section Copy.
   Hypothesis Fr : fits_in r 1344.
   Hypothesis Fu : fits_in buf 80.
   Hypothesis Hn : 0 < n <= Int64.max_signed.
+  Hypothesis Hsp : Ptrofs.unsigned sp + n <= Ptrofs.max_unsigned.
   Local Notation F := f_ngx_http_copy_pipelined_header.
   Definition s_tail : statement := Eval cbv [snds fn_body F] in snds 4 (fn_body F).
   Local Notation c_src := (rg (Vptr bs sp) n, bytes_from 0 u).
@@ -94,7 +96,7 @@ Section Copy.
     apply p_use; [cbn [ksize]; lia|]. intros v1 m1 R. apply (call_fd _ _ _ _ _ _ _ _ _ _ _ eq_refl) in R.
     destruct (st_nth _ _ _ _ _ _ _ _ 3 _ _ HS eq_refl) as [Od Ld]. destruct (st_nth _ _ _ _ _ _ _ _ 4 _ _ HS eq_refl) as [Os Ls].
     pose proof (dj_nth _ D0 3 4 _ _ ltac:(lia) eq_refl eq_refl) as Ap. cbn [fst] in Ap.
-    destruct (cf_memcpy_ok _ _ _ Cf _ _ _ bd dl bs sp n _ _ Od Os Ap ltac:(lia) ltac:(intros i Hi; cbn; lia) ltac:(intros i Hi; cbn; lia) R) as [Fm Cp].
+    destruct (cf_memcpy_ok _ _ _ Cf _ _ _ bd dl bs sp n _ _ Od Os Ap ltac:(lia) ltac:(lia) ltac:(lia) ltac:(intros i Hi; cbn; lia) ltac:(intros i Hi; cbn; lia) R) as [Fm Cp].
     assert (HS1 : St ((rg r 1344, [(96, Mint64, is b)]) :: (rg b 80, [(0, Mint64, is (Vptr bd dp)); (8, Mint64, is (Vptr bd dl))]) :: (rg buf 80, [(0, Mint64, is (Vptr bs sp))]) ::
       (rg (Vptr bd dp) N, bytes_from 0 uo) :: c_src :: X) m1).
     { eapply st_frame; [exact HS|exact D0|exact Fm|exact I|apply Forall_forall; intros x _; apply apart_nowhere|]. apply Forall_cons; [|apply Forall_nil].
@@ -160,7 +162,7 @@ Section Copy.
     Facts m (rg buf 80) [(0, Mint64, is (Vptr bs sp')); (8, Mint64, is (Vptr bs sl'))] -> fits_in hin 80 ->
     buf = hin \/ sp' = sl' -> Post ge K (fun v m' => v = Vlong Int64.zero /\ m' = m) (Callstate (Internal F) [r; buf] K m).
   Proof.
-    clear Hn. intros CK HS Ou Lu Fh Eq. ent F. rename m1 into m.
+    clear Hn Hsp. intros CK HS Ou Lu Fh Eq. ent F. rename m1 into m.
     assert (Hr : le ! _r = Some r) by (subst le; reflexivity). assert (Hbuf : le ! _buf = Some buf) by (subst le; reflexivity). ent2.
     cbn [fn_body F]. seqs. rdi 0%nat.
     assert (HS2 : St [(rg buf 80, [(0, Mint64, is (Vptr bs sp')); (8, Mint64, is (Vptr bs sl'))])] m) by (split; [exact I|repeat constructor; [exact Ou|exact (Forall_inv Lu)|exact (Forall_inv (Forall_inv_tail Lu))]]).

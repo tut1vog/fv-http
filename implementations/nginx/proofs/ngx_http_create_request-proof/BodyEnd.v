@@ -254,15 +254,15 @@ Section Body.
         destruct P as [-> ->]. split; [reflexivity|]. rewrite app_nil_r. eauto.
       - right. rewrite <- (length_map Int.repr) in H1. assert (P : v = Vlong Int64.zero /\ St ge create palloc pcalloc A (fun _ => True) (Holds r hin hb hp (Z.of_nat (length (zs z)) + room) (zs z ++ zs u) ++ X) m').
         { revert v m' R. apply (posted ge K _ (Callstate (Internal f_ngx_http_copy_pipelined_header) [r; buf] K m)). intros TR.
-          eapply (room_runs ge create palloc pcalloc destroy U A memcpy Cf r buf bs sp (zs u) H H0 H1); try eassumption; rewrite ?length_map; try eassumption. }
+          eapply (room_runs ge create palloc pcalloc destroy U A memcpy Cf r buf bs sp (zs u) H H0 H1); try eassumption; rewrite ?length_map; try eassumption; pose proof (Ptrofs.unsigned_range_2 sl); lia. }
         destruct P as [-> S1]. split; [reflexivity|]. exists hin, hb, hp. rewrite <- map_app in S1. eapply holds_placed; [exact Hb|exact H|exact H4| | |exact S1]; rewrite length_map; [exact H5|rewrite length_app; lia].
       - subst z. rewrite <- (length_map Int.repr) in H2. assert (P : Moved ge create palloc pcalloc A r (zs u) b bf fp cap hc cl ((rg hin 80, []) :: X) v m').
         { revert v m' R. apply (posted ge K _ (Callstate (Internal f_ngx_http_copy_pipelined_header) [r; buf] K m)). intros TR.
-          eapply (free_runs ge create palloc pcalloc destroy U A memcpy Cf r buf bs sp (zs u) H0 H1 H2); try eassumption; rewrite ?length_map; try eassumption. }
+          eapply (free_runs ge create palloc pcalloc destroy U A memcpy Cf r buf bs sp (zs u) H0 H1 H2); try eassumption; rewrite ?length_map; try eassumption; pose proof (Ptrofs.unsigned_range_2 sl); lia. }
         destruct P as [->|(-> & L & S1)]; [left; reflexivity|right]. split; [reflexivity|]. exists b, bf, fp. eapply holds_placed; [exact Hb|exact H0|exact H7|exact H8| |exact S1]. rewrite length_map in L. exact L.
       - subst z. rewrite <- (length_map Int.repr) in H2. assert (P : exists b bf fp cl, (v = Vlong Int64.zero -> fits_in b 80 /\ fits_in (Vptr bf fp) sz) /\ Moved ge create palloc pcalloc A r (zs u) b bf fp sz hc cl [] v m').
         { revert v m' R. apply (posted ge K _ (Callstate (Internal f_ngx_http_copy_pipelined_header) [r; buf] K m)). intros TR.
-          eapply (new_runs ge create palloc pcalloc destroy U A memcpy Cf r buf bs sp (zs u) H0 H1 H2); try eassumption; rewrite ?length_map; try eassumption. }
+          eapply (new_runs ge create palloc pcalloc destroy U A memcpy Cf r buf bs sp (zs u) H0 H1 H2); try eassumption; rewrite ?length_map; try eassumption; pose proof (Ptrofs.unsigned_range_2 sl); lia. }
         destruct P as (b & bf & fp & cl & Ft & [->|(-> & L & S1)]); [left; reflexivity|right]. destruct (Ft eq_refl) as [Fb Fd]. split; [reflexivity|]. exists b, bf, fp.
         eapply holds_placed; [exact Hb|exact H0|exact Fb|exact Fd| |exact S1]. rewrite length_map in L. exact L.
     Qed.
