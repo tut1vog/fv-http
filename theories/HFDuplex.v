@@ -51,12 +51,23 @@ Inductive Wrote (m : bytes) (up : bool) : list response -> bytes -> bool -> conn
 | W_interim r u k0 ws w d k : RspOctets rstrict m u r k0 -> interim (rsp_status r) = true -> says_close (rsp_fields r) = false -> Wrote m up ws w d k -> Wrote m up (r :: ws) (u ++ w) d k.
 
 (** ** The server's side *)
+(** HF-O51 (O51e): the method is fixed by what has come.  A request-line
+    can still come, and every request-line that [x] can still become has
+    the method [m]: the method and what ends it are in, though the rest of
+    the line (a long target, RFC 9112 §3) may not be. *)
+Definition MethodFixed (x m : bytes) : Prop :=
+  (exists y t v x1, ReqStart lenient_req (x ++ y) (m, t, v) x1) /\
+  (forall y m' t v x1, ReqStart lenient_req (x ++ y) (m', t, v) x1 -> m' = m).
+
 (** What the server knows of the method when it refuses: the request-line,
     if that could be read; if not, it has no reason to frame its response
-    for a HEAD or a CONNECT. *)
+    for a HEAD or a CONNECT, but it may frame it for the method that is
+    fixed by what has come (HF-O51, O51e: before, such a response could
+    only be framed for another method, even when the octets in were
+    "HEAD " and part of a long target). *)
 Definition AnswersFor (x m : bytes) : Prop :=
   (forall m' t v x1, ReqStart lenient_req x (m', t, v) x1 -> m = m') /\
-  ((forall m' t v x1, ~ ReqStart lenient_req x (m', t, v) x1) -> m <> s_HEAD /\ m <> s_CONNECT).
+  ((forall m' t v x1, ~ ReqStart lenient_req x (m', t, v) x1) -> (m <> s_HEAD /\ m <> s_CONNECT) \/ (blank x = false /\ MethodFixed x m)).
 
 (** §9.6: "A server that ... intends to close": it SHOULD say so in its
     last response. *)
@@ -377,8 +388,11 @@ Lemma refused_method u q c y xq b m : ReqOctets strict u q c -> u ++ y = xq ++ b
 Proof.
   intros U E [K1 K2]. pose proof (proj2 (octets_strict lenient_req _ _ _ U) y) as R. cbv beta in R. inversion R as [? m0 t maj minor fs x1 b0 tr ? forced ? H _ _ _ _ _ _]; subst. cbn [req_method].
   destruct (Head_start _ _ _ _ _ H) as (x2 & S0). rewrite E in S0. destruct (bytes_eqb m m0) eqn:Em; [left; apply bytes_eqb_eq; exact Em|].
-  right. apply K2. intros m' t' v' x3 S1. pose proof (reqstart_one _ _ _ _ _ _ _ _ _ _ (reqstart_more _ _ _ _ b S1) S0) as X.
-  rewrite (K1 _ _ _ _ S1), X in Em. rewrite (proj2 (bytes_eqb_eq m0 m0) eq_refl) in Em. discriminate Em.
+  assert (N : forall m' t' v' x3, ~ ReqStart lenient_req xq (m', t', v') x3).
+  { intros m' t' v' x3 S1. pose proof (reqstart_one _ _ _ _ _ _ _ _ _ _ (reqstart_more _ _ _ _ b S1) S0) as X.
+    rewrite (K1 _ _ _ _ S1), X in Em. rewrite (proj2 (bytes_eqb_eq m0 m0) eq_refl) in Em. discriminate Em. }
+  destruct (K2 N) as [X|(_ & _ & F)]; [right; exact X|].
+  rewrite (F _ _ _ _ _ S0) in Em. rewrite (proj2 (bytes_eqb_eq m m) eq_refl) in Em. discriminate Em.
 Qed.
 
 (** A HEAD that the server did not see: the client takes the header
@@ -641,7 +655,7 @@ Proof.
   destruct (head_pre lenient_req (S (length x)) x) as [[[[m t] v] fs]|] eqn:E.
   - assert (K : forall m' t' v' x1, ReqStart lenient_req x (m', t', v') x1 -> m = m') by (intros m' t' v' x1 R; destruct (head_pre_complete _ _ _ _ R (S (length x)) ltac:(lia)) as (f & E' & _); congruence).
     exists m. split; [exact K|]. intros N. destruct (head_pre_sound _ _ _ _ _ E) as (x1 & R). destruct (N _ _ _ _ R).
-  - exists []. split; [|split; discriminate]. intros m' t' v' x1 R. destruct (head_pre_complete _ _ _ _ R (S (length x)) ltac:(lia)) as (f & E' & _). congruence.
+  - exists []. split; [|intros _; left; split; discriminate]. intros m' t' v' x1 R. destruct (head_pre_complete _ _ _ _ R (S (length x)) ltac:(lia)) as (f & E' & _). congruence.
 Qed.
 
 Lemma says_status p e x a : server_says p e x = SRefuse a -> exists st, a = Some st /\ In st [400; 501; 505].

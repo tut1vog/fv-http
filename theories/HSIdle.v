@@ -457,7 +457,7 @@ Qed.
 Lemma lax_crossing_run : exists m, JRun cl_lax origin_late jfresh (km5, sm4 m).
 Proof.
   destruct (answers_for ([] : bytes)) as (m & Am).
-  destruct (proj2 Am no_reqstart_nil) as (NH & NC).
+  destruct (idle_framed [] m eq_refl Am) as (NH & NC).
   pose proof (r408b_wrote m NH NC) as Wr.
   assert (Rp : Replied (Idled m) [r408b] t408b CClose) by (exists r408b, false; split; [reflexivity|split; [reflexivity|exact Wr]]).
   (* the server: the connection's own 408, decided and then written in two pieces *)
