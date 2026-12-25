@@ -247,8 +247,10 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-VI-D6（IV261–IV270） | 完成：nginx 双请求主定理对每个给定的执行成立，有两个完整请求的见证；可信前提冻结，IV-O204-1 剩余的内容就是这份清单，不再另外安排证明。下一步是 IV-VI-E，把现有证据对应到 HF 的连接级义务 | [`iv-vi-d.md`](iv-vi-d.md) |
 
 | HTTP 标准安全性 HS-IV-C3-A（HS131–HS140） | 请求头部完成的定义与可判定对应物（接到 `Spec.Head` 与 `Exec.head_loop`）、请求身份与完整头部的关系、响应与对应请求的规范关联、临时响应／最终响应／请求完成的形式区分、Expect–100-continue 事件与两条见证（模型内部／符合发送方义务）、三类响应的统一关联与线上顺序、正常终止的刻画与关闭终止性、头部记录来源不变量、本域中观察忠实性是定理、HS-IV-B 的互相嵌入与观察保持、第五个二值结论（`NormExec` 上 NO）、新增 HS-O23／HS-O24／HS-O25；交叉评审 HS-F61–F65 已整改 | `theories/HSHead.v`（53 条）、[`hs-iv-c3-a-v1.md`](hs-iv-c3-a-v1.md) |
+| 具体实现验证 IV-VI-E（IV271–IV280） | 完成：nginx 的双请求执行对应到 HF 服务器的运行，并给出一条已知偏差的见证。下一步 IV-VI-F：把 HS 的请求方向结论转移到这些执行 | [`iv-vi-e.md`](iv-vi-e.md) |
 
 | HTTP 标准安全性 HS-IV-C3-B（HS141–HS150） | 协议义务与执行规则的对应：Expect 发送方部分义务的独立陈述与两条见证的分类、符合规范的 Expect 生命周期、响应顺序累积不变量、流水线线上顺序见证、报文内部四个位置的区分、光标性质在 H1 观察下**不蕴涵安全**的机器证明、无守卫域里更强状态限制的充分性及其严格更强性、必要性登记为 OPEN、异常终止与观察盲区、域之间的嵌入、发送方强化域上的 NO | `theories/HSObl.v`（44 条）、[`hs-iv-c3-b-v1.md`](hs-iv-c3-b-v1.md) |
+| 具体实现验证 IV-VI-F（IV281–IV290） | 完成：HS 的请求方向安全性质转移到 nginx 的双请求执行，结论写在由实现构造的观察上。IV-VI 在此闭合，下一阶段是 IV-VII（HAProxy） | [`iv-vi-f.md`](iv-vi-f.md) |
 
 | HTTP 标准安全性 HS-IV-C3-C（HS151–HS155） | 接入协议线与安全性质线的定义：导入闭包的依赖核对脚本与三次基线重建、HF 的 Expect 列表读法接入与既有结论不变、强化发送方类上目标定理的继承、规范域观察对响应方向的盲区、依赖登记 HS-D1–HS-D6。后续：等 HF 给出 RFC 9112 9 的正式语义与响应决策语义，再在其上直接证明目标命题 | `theories/HSBridge.v`（26 条）、[`hs-iv-c3-c-v1.md`](hs-iv-c3-c-v1.md) |
 
@@ -262,6 +264,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 
 | HTTP 标准安全性 HS-IV-H（HS191–HS200） | 拒绝路径：记录的来源、输入范围与消费范围；记录与客户端请求的实际对应；日志长度界与响应决定数量界分别判定（前者成立到 `+1` 且紧，后者在可达运行上被超出）；`Framings` 的规范依据与它唯一的缺口；响应方向前提由 `Framings` 换成 `HeadKnown`；两方向并排的结论。后续：`RespAttrib` 本身是否会在非 `Steady` 的可达运行上失效（HS-O42）、HEAD 盲拒在连接层是否可达（HS-O43）、三项传输与错误语义的审查（HS-O44a–c，交还 HF）、三种意义下的必要性（HS-O41a–c） | `theories/HSRefuse.v`（22 条）、[`hs-iv-h-v1.md`](hs-iv-h-v1.md) |
 | 语义对应 SC-I（SC01–SC10） | 四项 TD-L2 主张与 SD 1.0、HS-IV-A 冻结域的逐项对应：局部谓词与 SD 1.0 的关系（互不蕴含、共同充分核心）、实例与族结论、观察语义保持审查、HS 执行覆盖与性质迁移、违例的不可覆盖与归因、原因归属、复用审计、对四条路线的阶段性裁决（证据不足，暂不选择）；`scripts/check-sc.sh` | [`sc-i-v1.md`](sc-i-v1.md) |
+
+| HTTP 标准安全性 HS-IV-I（HS201–HS208） | 响应组字节区间：两端字节一致、后续步骤与关闭不移动区间；`Steady` 用途审查与三条充分条件；记录级与字节级汇总。后续：组内单条响应的区间与客户端解析一侧的对接（HS-O40）、响应方向的 SD 1.0 字节载体（HS-O45）、是否存在别的证明能去掉 `Steady`（HS-O46）、严格归属与允许连接级例外的归属分别判定（HS-O47） | `theories/HSSpan.v`（9 条）、[`hs-iv-i-v1.md`](hs-iv-i-v1.md) |
 | 语义对应 SC-II（SC11–SC20） | MPAIR、MDEV 可构造子域上 `SD_pair` 与 SD 1.0 的关系（合规写方上正向已证）、#605 读方抽象与 π 的对应、`Excess` 到 SD 1.0 违例、关闭感知观察与 π 的忠实度（分层登记）、请求数量上界作为共同必要性质、路线重评（倾向 C） | [`sc-ii-v1.md`](sc-ii-v1.md) |
 | 语义对应 SC-III（SC21–SC30） | 性质关系矩阵（执行级与系统级）、`NoExcess` 与来源完整性、三个维度的独立性、`Exact` 与 SD 1.0、合规 MDEV 逆向不成立、内容完整性的补充条件、关闭感知观察的保守性、HO-2/HO-4/HO-6 对齐、`RequestIntegrity` 的内容职责、路线裁决（正式采用 C，SC 支线阶段性闭合） | [`sc-iii-v1.md`](sc-iii-v1.md) |
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -278,6 +282,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 语义完整性 SD-II-L（SD321–SD330） | 对应要求（事实谓词、表示约定、非空、正常运行）；四个形式化见证的五问审查；四类一般性数学蕴含与五个单元的历史对应（四项限定范围、一项条件性）；可信基础；后果方向；缺失按证据、语义、定义、对应、证明分类；三层统计 | `theories/SLHist.v`、[`sd-ii-l-v1.md`](sd-ii-l-v1.md)、`evidence/sd-ii-l/` |
 | HTTP 语义完整性 SD-II-M（SD331–SD340） | 闭合：`DCore` 各条款的命题 A、命题 B；精确消费、消费来源、提交来源与终止的区分；`Authorized`、`Bind` 移入执行域前提；执行域非空；DCore v0.2 候选与历史对应回归、21 项逐项登记 | `theories/SMCore.v`、[`sd-ii-m-v1.md`](sd-ii-m-v1.md)、`evidence/sd-ii-m/` |
 | HTTP 语义完整性 SD-II-N（SD344–SD347，第一轮） | 请求目标：`R3keep` 违反可靠性与保证两个方向的反例；按组成部分授权的候选 `R3tc`（HF 目标身份、定义域、三部分拆分）；转发一致性 `fwd_ok`；`R3tdecl` 为辅助规约 | `theories/SNTarget.v`、[`sd-ii-n-v1.md`](sd-ii-n-v1.md)、`evidence/sd-ii-n/` |
+| HTTP 语义完整性 SD-II-N（第二轮，字段与内容） | 字段含义取自 HF，按角色要保持的字段，候选 `R3h`；`R3keep` 在字段方向的误判与漏判；字段缺失与空值；差异与一个预先定义决定的联系 | `theories/SNField.v`、[`sd-ii-n-v2.md`](sd-ii-n-v2.md)、`evidence/sd-ii-n/fields.json` |
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 | HTTP 协议形式化 HF-I-B（HF11–HF20） | RFC 9110 §9 与 §15：方法分类、各方法的状态变化与回答、状态码的适用情形与义务、重定向、模式切换接口、与 HF-I-A 的合并、逐条追溯 | [`hf-i-b-v1.md`](hf-i-b-v1.md) |
 | HTTP 协议形式化 HF-I-C（HF21–HF30） | RFC 9110 §9 的请求一侧：请求生成、正文限制、安全方法、自动重试、PUT 约束与部分 PUT、OPTIONS、TRACE、双向合并、逐条追溯 | [`hf-i-c-v1.md`](hf-i-c-v1.md) |
