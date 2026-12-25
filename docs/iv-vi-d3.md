@@ -166,7 +166,7 @@ D2 的陈述没有改变。`ngx_http_create_request` 的证明推广为同时给
 | 双请求内容与消费位置 | 有条件地证明 | `ConnHS.ngx_two_hand` |
 | 第一个请求结束到 `ngx_http_set_keepalive` 之间的剩余字节（`Left`） | 前提 | IV-VI-D4 |
 | 正文使用独立缓冲区时的剩余字节 | 本轮尚未审计 | 见 [`iv-vi-d4.md`](iv-vi-d4.md) |
-| `HeldLine` 的非零起点、返回的内存对应到解析入口的状态 | 没有连接 | IV-VI-D5 |
+| `HeldLine` 的非零起点、返回的内存对应到解析入口的状态 | 已由 IV-VI-D5 连接，同一块内存仍是前提 | [IV-VI-D5](iv-vi-d5.md) |
 | 决定保持连接，并调用到 `ngx_http_set_keepalive` | 前提 | 未安排 |
 | 返回后到处理函数执行之间内存不变，事件标志（如 `timedout`）正常 | 前提 | 未安排 |
 | `Alloc`、`Callees` 对真实函数成立 | 前提 | 未安排 |

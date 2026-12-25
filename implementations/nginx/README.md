@@ -25,7 +25,7 @@ fv-http 用到的 nginx 代码层证明。它们原在 fv-nginx，2026-12-19 从
 | 单元 | impl-closure 编号 | 主合同 | 定理数 | 文件（model/shared/本单元） | C 文件 |
 | --- | --- | --- | --- | --- | --- |
 | `ngx_http_alloc_large_header_buffer-proof` | M15 | `Verif_alloc_large.body_alloc_large` | 14 | 2/0/21 | 1 |
-| `ngx_http_create_request-proof` | M24、M25、M26、M27 | `CreateRun.init_model`、`Handoff.hand_model`、`BodyModel.kept_model`、`BodyModel.copied_model`（Clight 小步语义，不用 VST；IV-VI-D2 至 IV-VI-D4，在 fv-http 中写成） | 33 | 3/0/17 | 0（`extract.sh` 切出） |
+| `ngx_http_create_request-proof` | M24、M25、M26、M27、M28 | `CreateRun.init_model`、`Handoff.hand_model`、`BodyModel.kept_model`、`BodyModel.copied_model`、`NextBuf.buf_model`（Clight 小步语义，不用 VST；IV-VI-D2 至 IV-VI-D5，在 fv-http 中写成） | 38 | 5/0/18 | 0（`extract.sh` 切出） |
 | `ngx_http_handler-proof` | M20 | `KaRun.ka_run_model`（Clight 小步语义，不用 VST；IV-II-A，在 fv-http 中写成） | 9 | 1/0/4 | 0（`extract.sh` 切出） |
 | `ngx_http_parse_chunked-proof` | M05 | `Verif_chunked.body_ngx_http_parse_chunked` | 6 | 2/1/1 | 1 |
 | `ngx_http_parse_header_line-proof-1.31.9` | M03、M09 | `Verif_header.body_ngx_http_parse_header_line` | 12 | 3/3/0 | 2 |
@@ -35,7 +35,7 @@ fv-http 用到的 nginx 代码层证明。它们原在 fv-nginx，2026-12-19 从
 | `ngx_http_process_host-proof` | M21 | `Verif_process_host.body_ngx_http_process_host`（IV-II-B3，在 fv-http 中写成） | 2 | 2/1/2 | 1 |
 | `ngx_http_process_request_header-proof` | M04 | `Verif_prh_header.body_ngx_http_process_request_header` | 1 | 3/2/22 | 3 |
 | `ngx_http_process_request_headers-proof` | M12、M18 | `Verif_prh.body_ngx_http_process_request_headers` | 20 | 4/6/29 | 3 |
-| `ngx_http_process_request_line-proof` | M13 | `Verif_process_line.body_ngx_http_process_request_line` | 40 | 8/6/34 | 5 |
+| `ngx_http_process_request_line-proof` | M13 | `Verif_process_line.body_ngx_http_process_request_line` | 41 | 10/6/34 | 5 |
 | `ngx_http_process_unique_header_line-proof` | M11 | `Verif_unique.body_ngx_http_process_unique_header_line` | 2 | 3/16/5 | 4 |
 | `ngx_http_proxy_create_request-proof` | M06 | `Verif_pcr_main.body_pcr` | 5 | 1/0/15 | 1 |
 | `ngx_http_read_request_header-proof` | M14 | `Verif_read_header.body_ngx_http_read_request_header` | 1 | 0/1/3 | 1 |

@@ -137,7 +137,7 @@ IV-O204-1 剩余的内容：
 | 缓冲区没有剩余时的下一次读取 | `ngx_http_keepalive_handler` | 读取 | 中等 |
 | 正文读取期间多读的字节怎样回到 `header_in` | 正文读取函数 | 缓冲区交接 | 未审计。调用者语义让正文与头部使用同一个缓冲区，真实代码可以另用缓冲区 |
 
-此外，端到端的 `SemCaller.line_steps` 仍只从 `p0 = 0` 陈述。`entry_line` 连接了循环的步骤，请求交给头部处理时的内存对应（`HeldLine`）还没有推广到 `p0 > 0`。这需要在 VST 工具链中修改，不新增 C 合同。
+此外，端到端的 `SemCaller.line_steps` 仍只从 `p0 = 0` 陈述。`entry_line` 连接了循环的步骤，请求交给头部处理时的内存对应（`HeldLine`）当时没有推广到 `p0 > 0`；IV-VI-D5 已补上（[`SemEntry.line_exit_at`](iv-vi-d5.md#iv255)）。
 
 **没有覆盖：** 响应、连接关闭、超时；保持连接的决定是否符合 `Spec.persistent`（已知有偏差，见 [`iv-vi-c.md`](iv-vi-c.md) 的 IV209）；三个及以上的请求；HAProxy。
 

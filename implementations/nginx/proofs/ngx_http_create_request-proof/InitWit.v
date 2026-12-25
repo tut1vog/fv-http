@@ -18,6 +18,7 @@ From Stdlib Require Import String List ZArith Lia.
 From compcert Require Import Coqlib Maps Integers Values AST Memdata Memory Events Globalenvs.
 From compcert Require Import Ctypes Cop Clight Clightdefs.
 From NginxFV Require Import ngx_http_create_request_extract ClightDet RunTo ReqMem ClightExec InitRun CreateRun.
+From NginxFV Require SpecJoinWit.
 Import ListNotations.
 Local Open Scope Z_scope.
 
@@ -145,9 +146,9 @@ Definition in_bytes : list init_data := map (fun z => Init_int8 (Int.repr z)) (i
     [http_connection]. *)
 Definition old_req (b hc : ident) : list init_data :=
   [Init_space 8; at0 _w_conn; Init_space 24; at0 _w_confs; Init_space 48; at0 b; Init_space 992; at0 hc; Init_space 240].
-(** For [BodyWit].  A request with [Content-Length: 3]: CR LF, consumed, the
-    body [abc], and [GET /] of the next one. *)
-Definition body_w : list Z := [13; 10; 97; 98; 99; 71; 69; 84; 32; 47].
+(** For [BodyWit].  A request with [Content-Length: 3] whose head begins
+    behind the request before it: the bytes of [SpecJoinWit]. *)
+Definition body_w : list Z := Eval cbv in SpecJoinWit.w_mem.
 Definition body_req : list init_data :=
   [Init_space 8; at0 _w_conn2; Init_space 24; at0 _w_confs; Init_space 48; at0 _w_buf2; Init_space 320; Init_int64 (Int64.repr 3); Init_space 552; at0 _w_req3; Init_space 104; at0 _w_hc; Init_space 240].
 (** Requests whose body went into a buffer of its own; [w_rb1] and [w_rb2]
@@ -188,8 +189,8 @@ Definition wdefs : list (ident * globdef fundef type) := map swap global_definit
    (_w_req3, gv treq body_req);
    (_w_conn2, gv tconn (conn_of _w_hc _w_rev2 _w_buf2));
    (_w_rev2, gv (Tstruct _ngx_event_s noattr) [at0 _w_conn2; Init_space 96]);
-   (_w_buf2, gv (Tstruct _ngx_buf_s noattr) [Init_addrof _w_bytes2 (Ptrofs.repr 2); Init_addrof _w_bytes2 (Ptrofs.repr 10); Init_space 64]);
-   (_w_bytes2, gv (tarray tuchar 11) (chars (body_w ++ [0])));
+   (_w_buf2, gv (Tstruct _ngx_buf_s noattr) [Init_addrof _w_bytes2 (Ptrofs.repr 71); Init_addrof _w_bytes2 (Ptrofs.repr 79); Init_space 16; at0 _w_bytes2; Init_addrof _w_bytes2 (Ptrofs.repr 128); Init_space 32]);
+   (_w_bytes2, gv (tarray tuchar 128) (chars body_w ++ [Init_space 49]));
    (_w_req4, gv treq (read_req _w_hc));
    (_w_req5, gv treq (read_req _w_hc3));
    (_w_req6, gv treq (read_req _w_hc));

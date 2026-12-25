@@ -1,7 +1,7 @@
 (** Run by tools/build-e2e.sh after the build: the axioms the end-to-end
     theorems rest on, checked by tools/check-e2e-audit.py against
     e2e/axioms.txt. *)
-From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E SemKeep SemHand SemTarget SemHost SemPrh StateMem StateCs StateMem2 StateLine SemLink SemCaller KeepLink HandLink TargetLink HostLink PrhLink StateLink.
+From FvNgxE2E Require Link Joint MainLinks SatE2E ExE2E SemKeep SemHand SemTarget SemHost SemPrh StateMem StateCs StateMem2 StateLine SemLink SemCaller SemEntry KeepLink HandLink TargetLink HostLink PrhLink StateLink.
 Print Assumptions FvNgxE2E.Link.nginx_c_no_smuggle.
 Print Assumptions FvNgxE2E.Joint.nginx_c_sat.
 Print Assumptions FvNgxE2E.MainLinks.nginx_c_no_smuggle_mc.
@@ -127,3 +127,8 @@ Print Assumptions FvNgxE2E.SemCaller.handled_lines.
 Print Assumptions FvNgxE2E.SemCaller.head_sure.
 Print Assumptions FvNgxE2E.SemCaller.empty_not_cut.
 Print Assumptions FvNgxE2E.SemCaller.contracts_refine.
+Print Assumptions FvNgxE2E.SemEntry.line_exit_at.
+Print Assumptions FvNgxE2E.SemEntry.buf_hrel.
+Print Assumptions FvNgxE2E.SemEntry.head_exit.
+Print Assumptions FvNgxE2E.SemEntry.entry_to_exit.
+Print Assumptions FvNgxE2E.SemEntry.entry_to_close.
