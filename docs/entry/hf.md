@@ -46,6 +46,10 @@
 
 - **HTTP 协议形式化 HF-III-D（HF121–HF130）。** 多个请求与响应的关联（RFC 9112 §9.3.1、§9.3.2）。在两端组成的连接上，客户端读出的第 i 组响应就是服务器为第 i 个请求写出的那一组，逐条对应，包括 1xx（`HFMulti.conn_responses`）；前提是服务器不在客户端发送请求之前写出响应，并且拒绝时按客户端请求的方法分帧。服务器只对安全方法并行处理（`HFPipe.MayProcess`）；客户端的流水线节奏与重试规则（`HFPipe.Pace`、`HFPipe.RetryPlan`）。模型内见证：服务器在读到 HEAD 之前拒绝、响应带正文且不写 `close` 时，客户端把正文读作下一个请求的响应（`HFMultiEx.blind_head`）。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
 
+<!-- entry results-main 1430 -->
+
+- **HTTP 协议形式化 HF-III-E（HF131–HF140）。** Expect 与提前响应（RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.5）。一次交换两端的定时执行（`HFExpect.XStep`）：头部与正文的发送和接收、1xx 与最终响应的决定、写出和读取、任何一方的停止与关闭，都是同一次运行中分开的事件（`HFExpectEx.expect_timeline`）。等待 100 的客户端在得到 100 或最终响应、或者放弃等待之前不发送正文（`HFExpect.held_until`）；欠回答的服务器不回答就不能越过头部，除非已有正文到达（`HFExpect.owed_answered`）；客户端读出的响应就是服务器决定的，且组成 HF-III-D 的一组（`HFExpect.received_decided`、`HFExpect.decided_one_group`）；提前响应之后要保持连接，服务器必须读完整个请求（`HFExpect.next_needs_all`）。见 [`hf-iii-e-v1.md`](hf-iii-e-v1.md)。
+
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 
@@ -89,6 +93,10 @@
 
 - HF121–HF130（HF-III-D）：两端逐条的响应关联；安全方法的并行处理；流水线的发送节奏与重试。全部不含公理。
 
+<!-- entry results-proved 1630 -->
+
+- HF131–HF140（HF-III-E）：Expect 与 100 (Continue) 的时序；提前的最终响应；双方停止与关闭。全部不含公理。
+
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 
@@ -127,6 +135,9 @@
 
 <!-- entry roadmap-done 2220 -->
 | HTTP 协议形式化 HF-III-D（HF121–HF130） | RFC 9112 §9.3.1、§9.3.2：响应的逐条关联、并行处理、流水线节奏、重试。后续：HF-III-E（Expect 与提前响应） | [`hf-iii-d-v1.md`](hf-iii-d-v1.md) |
+
+<!-- entry roadmap-done 2230 -->
+| HTTP 协议形式化 HF-III-E（HF131–HF140） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.5：一次交换两端的定时执行、Expect 与 100、提前响应、停止与关闭。后续：HF-III-F（代理执行与合法改写） | [`hf-iii-e-v1.md`](hf-iii-e-v1.md) |
 
 <!-- entry theorems-lines 3700 -->
 
@@ -467,6 +478,25 @@
 | `HFPipe.retry_post` | 重试计划中的 POST 要求客户端知道其语义幂等或它从未被应用 | SHOULD 级 |
 | `HFMultiEx.blind_head`、`HFMultiEx.blind_close_stops` | 按错误方法分帧的拒绝使后续响应错位；带 `close` 时不会 | 具体字节 |
 
+<!-- entry theorems-lines 3830 -->
+
+
+## HTTP 协议形式化 HF-III-E（HF131–HF140）
+
+见 [`hf-iii-e-v1.md`](hf-iii-e-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFExpect.xrun_inv`、`HFExpect.received_decided`、`HFExpect.received_written` | 每次运行上，收到的都是写出的开头；客户端读出的第 i 条响应就是服务器决定的第 i 条，已完整写出，消费的正好是它们的文本 | 从初始状态的运行 |
+| `HFExpect.decided_group`、`HFExpect.decided_one_group` | 决定的响应是不带 `close` 的 1xx 再接至多一条最终响应，有最终响应时是 HF-III-D 的 `Wrote` 组 | 同上 |
+| `HFExpect.head_in_sent`、`HFExpect.body_in_sent`、`HFExpect.decided_head` | 头部、正文先发送后接收；收到头部之前不决定响应 | 同上 |
+| `HFExpect.held_until`、`HFExpect.wait_ends` | 等待 100 的客户端在得到 100 或最终响应、或放弃等待之前不发送正文；SHOULD 级总可以放弃等待 | 客户端选择等待 |
+| `HFExpect.owed_answered`、`HFExpectEx.owed_no_readon` | 欠回答的服务器只有决定了响应才越过头部，除非已有正文到达 | 请求带 100-continue、HTTP/1.1、有正文 |
+| `HFExpect.no_interim_old`、`HFExpect.continue_before_switch` | 不向 HTTP/1.0 发 1xx；有 Upgrade 与 100-continue 时 101 之前有 100 | 同上 |
+| `HFExpect.next_needs_all`、`HFExpect.stopped_no_next` | 服务器保持连接时已读完整个请求；客户端提前停止时服务器只能关闭 | 同上 |
+| `HFExpect.closing_stops`、`HFExpect.read_any_time` | 读到带 `close` 的最终响应后不再发送；客户端随时可以读取 | 前者 SHOULD 级 |
+| `HFExpectEx.expect_timeline`、`HFExpectEx.early_refusal`、`HFExpectEx.no_wait_readon` | 一次完整的 100-continue 运行中各事件依次出现；只根据头部的 417；不等待的客户端 | 具体字节 |
+
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
@@ -510,6 +540,10 @@
 
 - **HTTP 协议形式化（HF-III-D）**：响应关联的定理要求每一步服务器选定的响应组数不超过客户端登记的请求数（空闲连接上的 408 不计入，HF-Q63），并且拒绝时按客户端请求的方法分帧（HF-Q62）；逐组消费区间在客户端仍在读取时取得，之后由 `interval_kept` 保持；并行处理只描述次序约束，没有证明交错处理等价于某个串行次序；中间组件的流水线归 HF-III-F。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
 
+<!-- entry limitations-scope 3730 -->
+
+- **HTTP 协议形式化（HF-III-E）**：定时执行描述连接上的一次交换，没有嵌入 HF-III-C 的连接步骤（HF-R4）；服务器的响应都自定界；没有时间量，「立即」与「不无限等待」写成一步是否可以执行（HF-Q66、HF-Q67）；代理的 Expect 处理与 1xx 转发归 HF-III-F；HF-R3 仍然开放。见 [`hf-iii-e-v1.md`](hf-iii-e-v1.md)。
+
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]
 
@@ -544,6 +578,9 @@
 <!-- entry architecture-relations 7280 -->
 | HF 多请求 → HF 连接（HF-III-D） | 已证：响应方向逐条对应（`HFMulti.conn_responses`）；满足流水线规则的运行是连接的运行（`HFPipe.prun_krun`） | `theories/HFMulti.v`、`theories/HFPipe.v` | 空闲连接上的 408；在读到方法之前的拒绝 |
 
+<!-- entry architecture-relations 7290 -->
+| HF 定时交换 → HF 多请求（HF-III-E） | 已证：决定的响应组是 HF-III-D 的 `Wrote` 组（`HFExpect.decided_one_group`）；客户端读出的就是决定的响应（`HFExpect.received_decided`）；写完的请求是 HF-III-A 的 `ReqOctets`（`HFExpect.sent_request`） | `theories/HFExpect.v` | 没有嵌入连接级步骤（HF-R4） |
+
 <!-- entry guide-paths 8600 -->
 
 ### HTTP 协议形式化 HF
@@ -567,3 +604,4 @@
 11. [`hf-iii-b-v1.md`](hf-iii-b-v1.md)：HF-III-B 报告，第 0 节回答五个问题。先读 `theories/HFDecode.v` 的 `Decodes`，再读 `theories/HFGiven.v` 的 `Gives`、`ReqPart` 与 `Course`，然后读 `theories/HFIncr.v` 的 `feed` 与 `Serving`，最后读 `theories/HFSend.v` 与 `theories/HFFlow.v`。
 12. [`hf-iii-c-v1.md`](hf-iii-c-v1.md)：HF-III-C 报告。先读 `theories/HFPersist.v` 的 `Persists`，再读 `theories/HFSeq.v` 的 `Sequence`，然后读 `theories/HFServerConn.v` 的 `SStep` 与 `theories/HFClientConn.v` 的 `KStep`，最后读 `theories/HFConn.v` 的 `conn_requests`。
 13. [`hf-iii-d-v1.md`](hf-iii-d-v1.md)：HF-III-D 报告。先读 `theories/HFMulti.v` 的 `MInv` 与 `conn_responses`，再读 `theories/HFPipe.v`，第 3 节是模型内见证。
+14. [`hf-iii-e-v1.md`](hf-iii-e-v1.md)：HF-III-E 报告。先读 `theories/HFExpect.v` 的 `xst`、事件谓词与 `XStep`，再读 `XInv` 与各定理，最后读 `theories/HFExpectEx.v` 的 `expect_timeline`。
