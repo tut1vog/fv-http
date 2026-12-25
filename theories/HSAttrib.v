@@ -295,11 +295,11 @@ Qed.
 
 (** ** HS240: the three answers in one place *)
 Theorem hs_attrib_three c d k s : Steady c d (k, s) -> HeadKnown k s ->
-  StrictAttrib k s /\ ExceptionAttrib k s /\ (NoRefusal s -> RequestAttrib k s).
+  StrictAttrib k s /\ (NoPre s -> ExceptionAttrib k s) /\ (NoPre s -> NoRefusal s -> RequestAttrib k s).
 Proof.
   intros Sy Hk. split; [exact (strict_attrib_head _ _ _ _ Sy Hk)|].
-  split; [exact (exception_attrib_head _ _ _ _ Sy Hk)|].
-  intros N. exact (request_attrib_no_refusal _ _ _ _ (steady_run _ _ _ Sy) N).
+  split; [intros Np; exact (exception_attrib_head _ _ _ _ Sy Np Hk)|].
+  intros Np N. exact (request_attrib_no_refusal _ _ _ _ (steady_run _ _ _ Sy) Np N).
 Qed.
 
 (** ** HS254 (HS-F116): the crossing survives the connection's close
@@ -312,14 +312,14 @@ Theorem request_attrib_fails_shut :
   exists c d k s, Steady c d (k, s) /\ Framings k s /\ s_write s = WShut /\ c_end k = EFin /\
     StrictAttrib k s /\ ExceptionAttrib k s /\ ~ RequestAttrib k s /\ ~ ChainSmuggling (conn_obs k s) 0.
 Proof.
-  destruct idle_shut as (k & s & m & Sy & Fr & Lg & _ & _ & Wl & _ & Cg & _ & Ce).
+  destruct idle_shut as (k & s & m & Sy & Fr & Lg & _ & _ & Wl & _ & Cg & _ & Ce & Np).
   pose proof (steady_run _ _ _ Sy) as R.
   pose proof (framings_head_known _ _ Fr) as Hk.
   assert (St : StrictAttrib k s) by exact (strict_attrib_head _ _ _ _ Sy Hk).
   exists cl2, origin_idle, k, s. split; [exact Sy|]. split; [exact Fr|]. split; [exact Wl|]. split; [exact Ce|].
-  split; [exact St|]. split; [exact (proj2 (exception_strict_iff _ _ _ _ R) St)|].
+  split; [exact St|]. split; [exact (proj2 (exception_strict_iff _ _ _ _ R Np) St)|].
   split; [|exact (hs_conn_no _ _ _ _ R)].
-  rewrite (request_iff_no_idle_read _ _ _ _ Sy Hk). intros N.
+  rewrite (request_iff_no_idle_read _ _ _ _ Sy Np Hk). intros N.
   refine (N 0 r408 m _ _).
   - unfold RespRead. rewrite Cg. left. reflexivity.
   - rewrite Lg. reflexivity.
@@ -351,13 +351,13 @@ Qed.
     proposition on a reachable run, so for any fixed extra hypothesis
     there is one question and not two -- which is not the same as showing
     that [HeadKnown] or [Steady] can be dropped. *)
-Theorem hs_attrib_weakest c d k s : JRun c d jfresh (k, s) ->
+Theorem hs_attrib_weakest c d k s : JRun c d jfresh (k, s) -> NoPre s ->
   (ExceptionAttrib k s <-> StrictAttrib k s) /\
   (RequestAttrib k s <-> StrictAttrib k s /\ NoIdleRead k s) /\
   (NoRefusal s -> StrictAttrib k s) /\
   (HeadKnown k s -> NoIdled (s_log s) -> RequestAttrib k s) /\
   length (filter asked (s_log s)) <= length (c_sent k).
 Proof.
-  intros R. split; [exact (exception_strict_iff _ _ _ _ R)|]. split; [exact (request_strict_iff _ _ _ _ R)|].
-  split; [exact (strict_attrib_no_refusal _ _ _ _ R)|]. split; [intros Hk Nd; exact (request_attrib_no_idled _ _ _ _ R Hk Nd)|exact (asked_bound _ _ _ _ R)].
+  intros R Np. split; [exact (exception_strict_iff _ _ _ _ R Np)|]. split; [exact (request_strict_iff _ _ _ _ R Np)|].
+  split; [exact (strict_attrib_no_refusal _ _ _ _ R)|]. split; [intros Hk Nd; exact (request_attrib_no_idled _ _ _ _ R Np Hk Nd)|exact (asked_bound _ _ _ _ R)].
 Qed.
