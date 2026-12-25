@@ -21,7 +21,7 @@ A = E.A
 DOC = "docs/sd-ii-n-v1.md"
 KIND = {"missed": (True, False), "misjudged": (False, True), "kept": (True, True)}
 TASK = {"DONE", "PARTIAL", "OPEN"}
-REVIEW = {"SUBMITTED", "ACCEPTED", "LOWERED"}
+REVIEW = {"SUBMITTED", "ACCEPTED", "ACCEPTED_VARIANT", "LOWERED"}
 QUESTIONS = ["improved", "new_meaning", "normal_behaviour", "historical", "hs"]
 
 
@@ -45,9 +45,15 @@ def check(root=ROOT):
         if d not in a or "theorem" not in a[d]: err(f"answer: no {d}")
         else: names.append(a[d]["theorem"])
     names += a["what_holds"]
-    r = i["revised"]; names += [r["definition"], r["domain"], r["classes"], r["components"]] + r["theorems"]
+    if "keep_vs_tc" not in a: err("answer: no keep_vs_tc")
+    else: names.append(a["keep_vs_tc"]["theorem"])
+    r = i["revised"]; names += [r["definition"], r["domain"], r["classes"], r["components"], r["compliance"], r["judged"]] + r["theorems"]
+    names += r["needs"]["identity_only"] + r["needs"]["compliance"]
+    for t in r["needs"]["identity_only"]:
+        if t in r["needs"]["compliance"]: err(f"{t}: both identity-only and compliance")
     c = n["candidate"]; names += [c["clause"], c["decl"], c["grants"], c["superseded"]] + c["parts"] + c["theorems"]
-    names += [n["forwarding"]["definition"]] + n["forwarding"]["theorems"]
+    fw = n["forwarding"]; names += [fw["definition"], fw["directions"]] + fw["theorems"]
+    if {c["expected"] for c in fw["controls"]} != {True, False}: err("forwarding controls need an accepted and a rejected case")
     for w in n["witnesses"]:
         if not w.get("forwarding"): err(f"{w['id']}: no forwarding verdict")
     on = [u["id"] for u in m["units"] if u["v02_clause"] == "R3keep"]
@@ -57,6 +63,9 @@ def check(root=ROOT):
         if not r.get("aspects") or not r.get("change"): err(f"{r['unit']}: no aspects or change")
         if r.get("review") not in REVIEW: err(f"{r['unit']}: review {r.get('review')}")
         if r["basis"].endswith("_differs") and "~tgt" not in r["aspects"]: err(f"{r['unit']}: a _differs basis needs a non-target aspect")
+        if r["review"] == "ACCEPTED_VARIANT":
+            if not r.get("basis_host"): err(f"{r['unit']}: a variant without its Host basis")
+            else: names.append(r["basis_host"])
     b = n["regression"]["baseline"]; s = l["summary"]
     lv = [u["v01_level"] for u in m["units"]]
     want = {"denominator": s["denominator"], "definition_cover": len(m["units"]), "kettle_cover": s["kettle_core_entailed"],

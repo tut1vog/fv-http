@@ -352,15 +352,21 @@ Qed.
     replaces [tid] for the revised clause; [tid] stays for the first-round
     theorems above.
 
-    SDII-F86, the domain.  [tclass p cx v]: [TUnsupported] (CONNECT,
-    OPTIONS, authority- or asterisk-form), [TIllegal] (the target fails
-    [Spec.target_ok p]), [TNoAuth] (HF gives no target URI or no origin:
-    no single Host and no default authority), [TValid].  [ValidT]:
-    [TValid] under [Spec.strict].  [noauth_collide]: two requests without
-    an authority have the same [tid] and no identity at all.  Equal
-    [hident] means equivalent after the RFC 9110 §4.2.3 normalization that
-    HF chose; different [hident] does not by itself mean different
-    resources, except across schemes (RFC 9110 §4.2.2,
+    SDII-F86, SDII-F89, SDII-F90, the domain.  [tclass_of cx v]:
+    [TUnsupported] (CONNECT, authority- or asterisk-form, OPTIONS for the
+    server as a whole; ordinary OPTIONS is supported), [TNoAuth] (HF gives
+    no target URI or no origin: no single Host and no default authority),
+    [TIdent] (the model can make the identity).  [IdentT] is [TIdent]; it
+    is not HTTP/1.1 compliance, which is [Compliant] (the target grammar
+    and the Host rules); [host_cases] keeps them apart (missing, repeated
+    and invalid Host, a default authority, absolute-form).  No result
+    needs [Compliant]; non-compliant requests stay in the domain.
+    [TargetJudged]: every hop has a source with an identity; without it
+    [TargetIntegrity] holds vacuously ([unjudged]).  [noauth_collide]: two
+    requests without an authority have the same [tid] and no identity.
+    Equal [hident] means equivalent after the RFC 9110 §4.2.3
+    normalization HF chose; different [hident] does not by itself mean
+    different resources, except across schemes (RFC 9110 §4.2.2,
     [HFOrigin.scheme_separates]).
 
     SDII-F85, grants by component.  [tcomp]: scheme [CS], authority [CA]
@@ -379,38 +385,59 @@ Qed.
     has a source; no ungranted aspect outside the target changes; a valid
     target stays valid and keeps every ungranted component.
 
-    SDII-F84, forwarding.  [fwd_ok]: what RFC 9110 §7.7 lets a proxy do to
-    the path and the query (keep them, an empty path becoming "/" for
-    origin-form, RFC 9112 §3.2.1).  [fwd_cases]: the empty-path and port
-    witnesses meet it, the dot-segment and query witnesses do not.  So
+    SDII-F84, SDII-F91, forwarding.  [fwd_ok dir]: what RFC 9110 §7.7 lets
+    a proxy do to the path and the query, by where the request goes next
+    ([ToProxy]: as received, absolute-form; [ToOrigin]: origin-form, an
+    empty path becoming "/", RFC 9112 §3.2.1).  [fwd_cases]: an empty path
+    kept to a proxy and turned into "/" to the origin are accepted, a
+    changed path is rejected either way; the port witness is accepted, the
+    dot-segment and query witnesses are not.  So
     [R3tc] (identity) accepts all four, and the conformance of a proxy is
     a separate requirement of the protocol (HF, HS), not of [R3tc].  The
     executions [e2] give the two views directly; they are not shown to
-    come from one HF execution. *)
+    come from one HF execution.
+
+    SDII-F92: [host_variants]: a second Host line at the reader, with an
+    origin-form target, loses the identity without a default authority,
+    keeps it with the writer's authority as default and changes it with
+    another; with an absolute-form target the identity is the target's.
+    The Host error itself is [Compliant], not identity.  SDII-F93:
+    [keep_tc_apart]: [R3keep] and [R3tc] imply each other in neither
+    direction. *)
 
 Definition hreq (v : fview) : request := match v with (m, t, fs, b) => mkRequest m t (1, 1) fs b [] end.
 
 Definition hident (cx : HFTargetUri.inbound) (v : fview) : option HFOrigin.ident :=
   match HFTargetUri.target_of cx (hreq v) with Some u => HFOrigin.ident_of u | None => None end.
 
-Inductive tclass := TValid | TNoAuth | TIllegal | TUnsupported.
+Inductive tclass := TIdent | TNoAuth | TUnsupported.
 
+(** CONNECT, the asterisk form, and OPTIONS for the server as a whole (an
+    absolute-form target with an empty path, RFC 9110 §4.2.3, RFC 9112
+    §3.2.4) are not supported; OPTIONS with any other target is. *)
 Definition supported (v : fview) : bool :=
   match v with (m, t, _, _) =>
-    negb (bytes_eqb m s_CONNECT) && negb (bytes_eqb m s_OPTIONS) &&
-    match HFTargetUri.form_of m t with HFTargetUri.FOrigin | HFTargetUri.FAbsolute => true | _ => false end
+    negb (bytes_eqb m s_CONNECT) &&
+    match HFTargetUri.form_of m t with HFTargetUri.FOrigin | HFTargetUri.FAbsolute => true | _ => false end &&
+    negb (HFTargetUri.server_wide m (HFUri.parse_ref t))
   end.
 
-Definition tclass_of (p : Profile) (cx : HFTargetUri.inbound) (v : fview) : tclass :=
+(** [TIdent]: the model can make the identity of the target.  It says
+    nothing of whether the request meets HTTP/1.1; that is [Compliant]. *)
+Definition tclass_of (cx : HFTargetUri.inbound) (v : fview) : tclass :=
   if negb (supported v) then TUnsupported
-  else if negb (match v with (m, t, _, _) => target_ok p m t end) then TIllegal
-  else match hident cx v with Some _ => TValid | None => TNoAuth end.
+  else match hident cx v with Some _ => TIdent | None => TNoAuth end.
 
-Definition ValidT (cx : HFTargetUri.inbound) (v : fview) : Prop := tclass_of strict cx v = TValid.
+Definition IdentT (cx : HFTargetUri.inbound) (v : fview) : Prop := tclass_of cx v = TIdent.
 
-Lemma validt_some cx v : ValidT cx v -> exists i, hident cx v = Some i.
+(** The request-target grammar of the profile and the Host rules (RFC 9112
+    §3.2: one Host field with a valid value). *)
+Definition Compliant (p : Profile) (v : fview) : Prop :=
+  match v with (m, t, fs, _) => target_ok p m t && host_ok 1 fs = true end.
+
+Lemma identt_some cx v : IdentT cx v -> exists i, hident cx v = Some i.
 Proof.
-  unfold ValidT, tclass_of. destruct (negb (supported v)); [discriminate|]. destruct (negb _); [discriminate|].
+  unfold IdentT, tclass_of. destruct (negb (supported v)); [discriminate|].
   destruct (hident cx v) as [i|]; [intros _; exists i; reflexivity|discriminate].
 Qed.
 
@@ -419,14 +446,31 @@ Definition cxh : HFTargetUri.inbound := HFTargetUri.mkIn None false None.
 Theorem noauth_collide :
   let a := (s2b "GET", s2b "/x", [], []) : fview in
   let b := (s2b "GET", s2b "/x", [(s_host, s2b "a"); (s_host, s2b "b")], []) : fview in
-  TKept (s2b "http") (s2b "http") a b /\ tclass_of strict cxh a = TNoAuth /\ tclass_of strict cxh b = TNoAuth.
+  TKept (s2b "http") (s2b "http") a b /\ tclass_of cxh a = TNoAuth /\ tclass_of cxh b = TNoAuth.
 Proof. intros a b. split; [|split]; vm_compute; reflexivity. Qed.
 
+Definition cxd (a : bytes) : HFTargetUri.inbound := HFTargetUri.mkIn None false (Some a).
+Definition v_fs (t : bytes) (fs : list field) : fview := (s2b "GET", t, fs, []).
+
 Theorem tclass_cases :
-  tclass_of strict cxh (s2b "OPTIONS", s2b "*", [(s_host, s2b "a")], []) = TUnsupported /\
-  tclass_of strict cxh (s2b "GET", s2b "/a b", [(s_host, s2b "a")], []) = TIllegal /\
-  tclass_of strict cxh (v_get (s2b "/x") (s2b "a")) = TValid.
-Proof. split; [|split]; vm_compute; reflexivity. Qed.
+  tclass_of cxh (s2b "OPTIONS", s2b "*", [(s_host, s2b "a")], []) = TUnsupported /\
+  tclass_of cxh (s2b "OPTIONS", s2b "http://a", [(s_host, s2b "a")], []) = TUnsupported /\
+  tclass_of cxh (s2b "OPTIONS", s2b "/x", [(s_host, s2b "a")], []) = TIdent /\
+  tclass_of cxh (s2b "CONNECT", s2b "a:443", [(s_host, s2b "a:443")], []) = TUnsupported /\
+  tclass_of cxh (v_get (s2b "/x") (s2b "a")) = TIdent.
+Proof. repeat split; vm_compute; reflexivity. Qed.
+
+(** SDII-F89: identity and compliance apart. *)
+Theorem host_cases :
+  (tclass_of cxh (v_fs (s2b "/x") []) = TNoAuth /\ ~ Compliant strict (v_fs (s2b "/x") [])) /\
+  (tclass_of (cxd (s2b "d")) (v_fs (s2b "/x") []) = TIdent /\ ~ Compliant strict (v_fs (s2b "/x") [])) /\
+  (tclass_of cxh (v_fs (s2b "/x") [(s_host, s2b "a"); (s_host, s2b "b")]) = TNoAuth /\
+     ~ Compliant strict (v_fs (s2b "/x") [(s_host, s2b "a"); (s_host, s2b "b")])) /\
+  (tclass_of cxh (v_fs (s2b "/x") [(s_host, s2b "a b")]) = TIdent /\ ~ Compliant strict (v_fs (s2b "/x") [(s_host, s2b "a b")])) /\
+  (tclass_of cxh (v_fs (s2b "http://a/x") [(s_host, s2b "a"); (s_host, s2b "b")]) = TIdent /\
+     ~ Compliant strict (v_fs (s2b "http://a/x") [(s_host, s2b "a"); (s_host, s2b "b")])) /\
+  (tclass_of cxh (v_get (s2b "/x") (s2b "a")) = TIdent /\ Compliant strict (v_get (s2b "/x") (s2b "a"))).
+Proof. unfold Compliant. repeat split; vm_compute; first [reflexivity|discriminate]. Qed.
 
 Inductive tcomp := CS | CA | CP | CQ.
 
@@ -471,20 +515,26 @@ Section R3tc.
     forall k j i x, k < p_last P -> j < msgs e (S k) -> src e k j i -> ~ tgt x -> ~ granted (p_st P k) x ->
       p_nf P x (view e (S k) j) = p_nf P x (view e k i).
   Definition TargetIntegrity (e : @exec fview Q) : Prop :=
-    forall k j i, k < p_last P -> j < msgs e (S k) -> src e k j i -> ValidT (cx k) (view e k i) ->
-      ValidT (cx (S k)) (view e (S k) j) /\
+    forall k j i, k < p_last P -> j < msgs e (S k) -> src e k j i -> IdentT (cx k) (view e k i) ->
+      IdentT (cx (S k)) (view e (S k) j) /\
       forall a b, hident (cx k) (view e k i) = Some a -> hident (cx (S k)) (view e (S k) j) = Some b ->
         forall d, ~ gT k d -> CompEq d a b.
 
   Definition R3tc (e : @exec fview Q) : Prop := SourceExists e /\ NonTargetKept e /\ TargetIntegrity e.
 
+  (** SDII-F90: [TargetIntegrity] judges a hop only if its source has an
+      identity; [TargetJudged]: every hop is judged.  [R3tc] without it
+      means "not violated where the model can tell", not "kept". *)
+  Definition TargetJudged (e : @exec fview Q) : Prop :=
+    forall k j i, k < p_last P -> j < msgs e (S k) -> src e k j i -> IdentT (cx k) (view e k i).
+
   Lemma anc_le e k i m j : anc P e k i m j -> k <= m.
   Proof. induction 1; lia. Qed.
 
   (** No step on the way is granted [d]: [d] is the same at both ends. *)
-  Theorem r3tc_chain e d k i m j : R3tc e -> anc P e k i m j -> ValidT (cx k) (view e k i) ->
+  Theorem r3tc_chain e d k i m j : R3tc e -> anc P e k i m j -> IdentT (cx k) (view e k i) ->
     (forall m', k <= m' -> m' < m -> ~ gT m' d) ->
-    ValidT (cx m) (view e m j) /\
+    IdentT (cx m) (view e m j) /\
     forall a b, hident (cx k) (view e k i) = Some a -> hident (cx m) (view e m j) = Some b -> CompEq d a b.
   Proof.
     intros (_ & _ & T) H V. induction H as [|m j j' H IH Lm Lj Sj]; intros G.
@@ -492,7 +542,7 @@ Section R3tc.
     - pose proof (anc_le _ _ _ _ _ H) as Le.
       destruct (IH (fun m' L1 L2 => G m' L1 ltac:(lia))) as [Vm Cm].
       destruct (T m j' j Lm Lj Sj Vm) as [Vs Cs]. split; [exact Vs|].
-      intros a b A B. destruct (validt_some _ _ Vm) as (c & C).
+      intros a b A B. destruct (identt_some _ _ Vm) as (c & C).
       exact (compeq_trans d a c b (Cm a c A C) (Cs c b C B d (G m Le ltac:(lia)))).
   Qed.
 
@@ -507,8 +557,8 @@ End R3tc.
 Section WireTc.
   Variables (g : bool -> nat -> fview -> Prop) (d : bool -> nat -> ha -> Prop) (rn : bool -> nat -> Prop).
 
-  Lemma tc2 (t : @step fview ha) a b : (forall x, ~ tgt x -> hnf x b = hnf x a) -> ValidT cxh b -> hident cxh a = hident cxh b ->
-    R3tc (fun _ => cxh) (hpol t g d rn) (e2 a b).
+  Lemma tc2 cx (t : @step fview ha) a b : (forall x, ~ tgt x -> hnf x b = hnf x a) -> IdentT cx b -> hident cx a = hident cx b ->
+    R3tc (fun _ => cx) (hpol t g d rn) (e2 a b).
   Proof.
     intros H V E. split; [|split].
     - intros [|k] j Lk Lj; cbn in Lk; [|lia]. destruct j as [|j]; [|cbn in Lj; lia]. exists 0; cbn; split; [lia|reflexivity].
@@ -517,8 +567,8 @@ Section WireTc.
       split; [exact V|]. intros a' b' A B dd _. cbn in A, B. rewrite E, B in A. injection A as <-. apply compeq_refl.
   Qed.
 
-  Lemma ntc2 (t : @step fview ha) a b dd ia ib : ValidT cxh a -> hident cxh a = Some ia -> hident cxh b = Some ib ->
-    ~ gT (hpol t g d rn) 0 dd -> ~ CompEq dd ia ib -> ~ R3tc (fun _ => cxh) (hpol t g d rn) (e2 a b).
+  Lemma ntc2 cx (t : @step fview ha) a b dd ia ib : IdentT cx a -> hident cx a = Some ia -> hident cx b = Some ib ->
+    ~ gT (hpol t g d rn) 0 dd -> ~ CompEq dd ia ib -> ~ R3tc (fun _ => cx) (hpol t g d rn) (e2 a b).
   Proof.
     intros V A B G N (_ & _ & T). destruct (T 0 0 0 ltac:(cbn; lia) ltac:(cbn; lia) eq_refl V) as [_ C].
     exact (N (C ia ib A B dd G)).
@@ -533,7 +583,7 @@ Section WireTc.
     ~ (R3tc (fun _ => cxh) (hpol hid g d rn) (e2 (v_get (s2b "http://a/x") (s2b "a")) (v_get (s2b "https://a/x") (s2b "a")))).
   Proof.
     refine (conj _ (conj _ (conj _ (conj _ (conj _ _)))));
-      [..|refine (ntc2 hid _ _ CS _ _ _ _ _ (fun f => f) _); [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; discriminate]];
+      [..|refine (ntc2 cxh hid _ _ CS _ _ _ _ _ (fun f => f) _); [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; discriminate]];
       (apply tc2; [intros x X; apply vget_nt; exact X|vm_compute; reflexivity|vm_compute; reflexivity]).
   Qed.
 
@@ -547,7 +597,7 @@ Section WireTc.
       split; [exists 0; cbn; split; [lia|reflexivity]|]. intros i Si. cbn in Si. subst i. split.
       + intros x X _. apply vget_nt. exact X.
       + intros NG. exfalso. apply NG. exists HPath. split; [right; left|]; reflexivity.
-    - refine (ntc2 t_path _ _ CS _ _ _ _ _ (fun f => f) _); [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; discriminate].
+    - refine (ntc2 cxh t_path _ _ CS _ _ _ _ _ (fun f => f) _); [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; discriminate].
   Qed.
 End WireTc.
 
@@ -563,19 +613,106 @@ Proof.
     destruct dd; [vm_compute; reflexivity|vm_compute; split; reflexivity|exfalso; apply G; reflexivity|vm_compute; reflexivity].
 Qed.
 
-(** ** SDII-F84: what a proxy may do to the path and the query *)
-Definition fwd_okb (cx : HFTargetUri.inbound) (a b : fview) : bool :=
+(** ** SDII-F84, SDII-F91: what a proxy may do to the path and the query
+
+    [fdir]: where the request goes next.  To a proxy it goes in
+    absolute-form with the path and the query as received; to the origin
+    server in origin-form, an empty path becoming "/" (RFC 9112 §3.2.1,
+    §3.2.2; RFC 9110 §7.7).  OPTIONS with an empty path is out of scope
+    ([supported]). *)
+Inductive fdir := ToProxy | ToOrigin.
+
+Definition fwd_okb (dir : fdir) (cx : HFTargetUri.inbound) (a b : fview) : bool :=
+  let '(_, tb, _, _) := b in
   match HFTargetUri.target_of cx (hreq a), HFTargetUri.target_of cx (hreq b) with
   | Some u, Some w =>
-      bytes_eqb (HFUri.u_path w) (if is_nil (HFUri.u_path u) then [x2f] else HFUri.u_path u) &&
+      let pa := HFUri.u_path u in
+      match dir, HFTargetUri.form_of (s2b "GET") tb with
+      | ToProxy, HFTargetUri.FAbsolute => bytes_eqb (HFUri.u_path w) pa
+      | ToOrigin, HFTargetUri.FOrigin => bytes_eqb (HFUri.u_path w) (if is_nil pa then [x2f] else pa)
+      | _, _ => false
+      end &&
       match HFUri.u_qry u, HFUri.u_qry w with Some q, Some r => bytes_eqb q r | None, None => true | _, _ => false end
   | _, _ => false
   end.
-Definition fwd_ok cx a b : Prop := fwd_okb cx a b = true.
+Definition fwd_ok dir cx a b : Prop := fwd_okb dir cx a b = true.
 
 Theorem fwd_cases :
-  fwd_ok cxh (v_get (s2b "http://a") (s2b "a")) (v_get (s2b "/") (s2b "a")) /\
-  fwd_ok cxh (v_get (s2b "/x") (s2b "a:80")) (v_get (s2b "/x") (s2b "a")) /\
-  ~ fwd_ok cxh (v_get (s2b "/a/../b") (s2b "a")) (v_get (s2b "/b") (s2b "a")) /\
-  ~ fwd_ok cxh (v_get (s2b "/x?a=%7E") (s2b "a")) (v_get (s2b "/x?a=~") (s2b "a")).
-Proof. unfold fwd_ok. split; [|split; [|split]]; vm_compute; [reflexivity|reflexivity|discriminate|discriminate]. Qed.
+  fwd_ok ToProxy cxh (v_get (s2b "http://a") (s2b "a")) (v_get (s2b "http://a") (s2b "a")) /\
+  fwd_ok ToOrigin cxh (v_get (s2b "http://a") (s2b "a")) (v_get (s2b "/") (s2b "a")) /\
+  ~ fwd_ok ToOrigin cxh (v_get (s2b "/x") (s2b "a")) (v_get (s2b "/y") (s2b "a")) /\
+  ~ fwd_ok ToProxy cxh (v_get (s2b "http://a/x") (s2b "a")) (v_get (s2b "http://a/y") (s2b "a")) /\
+  fwd_ok ToOrigin cxh (v_get (s2b "/x") (s2b "a:80")) (v_get (s2b "/x") (s2b "a")) /\
+  ~ fwd_ok ToOrigin cxh (v_get (s2b "/a/../b") (s2b "a")) (v_get (s2b "/b") (s2b "a")) /\
+  ~ fwd_ok ToOrigin cxh (v_get (s2b "/x?a=%7E") (s2b "a")) (v_get (s2b "/x?a=~") (s2b "a")).
+Proof. unfold fwd_ok. repeat split; vm_compute; first [reflexivity|discriminate]. Qed.
+
+(** ** SDII-F90, SDII-F92, SDII-F93 *)
+Lemma hosts_only fs : Forall (fun f => fst f = s_host) fs -> forall nm, nm <> s_host -> field_values nm fs = [].
+Proof.
+  intros F nm N. induction F as [|[n v] fs E F IH]; [reflexivity|]. cbn in E. subst n.
+  unfold field_values in *. cbn [filter fst]. assert (L : lower s_host = s_host) by reflexivity. rewrite L.
+  destruct (bytes_eqb s_host nm) eqn:B; [apply bytes_eqb_eq in B; congruence|exact IH].
+Qed.
+
+Lemma hosts_nt t fs fs' x : Forall (fun f => fst f = s_host) fs -> Forall (fun f => fst f = s_host) fs' -> ~ tgt x ->
+  hnf x (v_fs t fs') = hnf x (v_fs t fs).
+Proof.
+  intros F F' X. destruct x as [| | | |nm|]; try reflexivity; try (exfalso; apply X; unfold tgt; auto; fail).
+  cbn [hnf v_fs]. assert (N : nm <> s_host) by (intros ->; apply X; right; right; right; reflexivity).
+  rewrite (hosts_only fs F nm N), (hosts_only fs' F' nm N). reflexivity.
+Qed.
+
+Section Host.
+  Variables (g : bool -> nat -> fview -> Prop) (d : bool -> nat -> ha -> Prop) (rn : bool -> nat -> Prop).
+  Let W := hpol hid g d rn.
+
+  Lemma lost_ident cx a b : IdentT cx a -> ~ IdentT cx b -> ~ R3tc (fun _ => cx) W (e2 a b).
+  Proof. intros A B (_ & _ & T). exact (B (proj1 (T 0 0 0 ltac:(cbn; lia) ltac:(cbn; lia) eq_refl A))). Qed.
+
+  (** A second Host line reaches the reader: what it does to the target
+      depends on the form of the target and on the default authority. *)
+  Theorem host_variants :
+    let h1 := [(s_host, s2b "a")] in let h2 := [(s_host, s2b "a"); (s_host, s2b "b")] in
+    ~ R3tc (fun _ => cxh) W (e2 (v_fs (s2b "/x") h1) (v_fs (s2b "/x") h2)) /\
+    R3tc (fun _ => cxd (s2b "a")) W (e2 (v_fs (s2b "/x") h1) (v_fs (s2b "/x") h2)) /\
+    ~ R3tc (fun _ => cxd (s2b "b")) W (e2 (v_fs (s2b "/x") h1) (v_fs (s2b "/x") h2)) /\
+    R3tc (fun _ => cxh) W (e2 (v_fs (s2b "http://a/x") h1) (v_fs (s2b "http://a/x") h2)) /\
+    ~ Compliant strict (v_fs (s2b "/x") h2) /\ ~ Compliant strict (v_fs (s2b "http://a/x") h2).
+  Proof.
+    intros h1 h2. assert (F1 : Forall (fun f => fst f = s_host) h1) by (repeat constructor).
+    assert (F2 : Forall (fun f => fst f = s_host) h2) by (repeat constructor).
+    refine (conj _ (conj _ (conj _ (conj _ (conj _ _))))).
+    - apply lost_ident; vm_compute; [reflexivity|discriminate].
+    - apply tc2; [intros x X; apply hosts_nt; assumption|vm_compute; reflexivity|vm_compute; reflexivity].
+    - refine (ntc2 g d rn (cxd (s2b "b")) hid _ _ CA _ _ _ _ _ (fun f => f) _); [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; intros [H _]; discriminate H].
+    - apply tc2; [intros x X; apply hosts_nt; assumption|vm_compute; reflexivity|vm_compute; reflexivity].
+    - unfold Compliant; vm_compute; discriminate.
+    - unfold Compliant; vm_compute; discriminate.
+  Qed.
+
+  (** An unsupported source, or one with no authority: [TargetIntegrity]
+      holds whatever the reader gets, and the hop is not judged. *)
+  Theorem unjudged :
+    let o := (s2b "OPTIONS", s2b "*", [(s_host, s2b "a")], []) : fview in
+    let n := v_fs (s2b "/x") [] in let z := v_get (s2b "/evil") (s2b "b") in
+    (TargetIntegrity (fun _ => cxh) W (e2 o z) /\ ~ TargetJudged (fun _ => cxh) W (e2 o z)) /\
+    (TargetIntegrity (fun _ => cxh) W (e2 n z) /\ ~ TargetJudged (fun _ => cxh) W (e2 n z)).
+  Proof.
+    intros o n z. split; split.
+    - intros [|k] j i Lk _ Si I; cbn in Lk; [|lia]. cbn in Si. subst i. exfalso. vm_compute in I. discriminate I.
+    - intros J. specialize (J 0 0 0 ltac:(cbn; lia) ltac:(cbn; lia) eq_refl). vm_compute in J. discriminate J.
+    - intros [|k] j i Lk _ Si I; cbn in Lk; [|lia]. cbn in Si. subst i. exfalso. vm_compute in I. discriminate I.
+    - intros J. specialize (J 0 0 0 ltac:(cbn; lia) ltac:(cbn; lia) eq_refl). vm_compute in J. discriminate J.
+  Qed.
+
+  (** SDII-F93: neither of [R3keep] and [R3tc] implies the other. *)
+  Theorem keep_tc_apart :
+    (exists a b, R3keep W (e2 a b) /\ ~ R3tc (fun _ => cxh) W (e2 a b)) /\
+    (exists a b, R3tc (fun _ => cxh) W (e2 a b) /\ ~ R3keep W (e2 a b)).
+  Proof.
+    destruct (r3tc_fixes g d rn) as (_ & _ & D & _ & _ & Sc). split.
+    - eexists _, _. split; [exact (proj1 (scheme_missed g d rn))|exact Sc].
+    - eexists _, _. split; [exact D|exact (proj1 (dot_misjudged g d rn))].
+  Qed.
+End Host.

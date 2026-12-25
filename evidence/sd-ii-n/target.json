@@ -18,16 +18,34 @@
   "parameter": "first round: sc, the scheme of an origin-form request; revised clause: HFTargetUri.inbound per component (HF in_scheme)",
   "revised": {
    "definition": "SNTarget.hident",
-   "domain": "SNTarget.ValidT",
+   "domain": "SNTarget.IdentT",
    "classes": "SNTarget.tclass_of",
    "components": "SNTarget.CompEq",
    "theorems": [
     "SNTarget.noauth_collide",
     "SNTarget.tclass_cases",
+    "SNTarget.host_cases",
+    "SNTarget.unjudged",
     "SNTarget.comps_ident",
-    "SNTarget.validt_some"
+    "SNTarget.identt_some"
    ],
-   "reading": "hident 相等：按 HF 选定的 RFC 9110 §4.2.3 规范化等价；hident 不同不普遍推出资源不同，跨方案除外（RFC 9110 §4.2.2，HFOrigin.scheme_separates）"
+   "reading": "hident 相等：按 HF 选定的 RFC 9110 §4.2.3 规范化等价；hident 不同不普遍推出资源不同，跨方案除外（RFC 9110 §4.2.2，HFOrigin.scheme_separates）",
+   "compliance": "SNTarget.Compliant",
+   "judged": "SNTarget.TargetJudged",
+   "needs": {
+    "identity_only": [
+     "SNTarget.r3tc_chain",
+     "SNTarget.r3tc_fixes",
+     "SNTarget.app_r3tc",
+     "SNTarget.tgranted_too_wide",
+     "SNTarget.host_variants"
+    ],
+    "compliance": []
+   },
+   "scope": {
+    "supported": "GET 等方法与普通 OPTIONS 的 origin-form、absolute-form 目标",
+    "deferred": "CONNECT、OPTIONS *、全服务器 OPTIONS（absolute-form 空路径）、权威形式"
+   }
   }
  },
  "prior": {
@@ -55,7 +73,7 @@
    "tkept": true,
    "kind": "misjudged",
    "rfc": "RFC 9112 §3.2.1（空路径必须发送 /）",
-   "forwarding": "OK（GET，以 origin-form 发往源服务器时 RFC 9112 §3.2.1 要求；发往代理用 absolute-form）"
+   "forwarding": "ToOrigin 接受（GET，RFC 9112 §3.2.1）；ToProxy 时原样保留空路径"
   },
   {
    "id": "port",
@@ -66,7 +84,7 @@
    "tkept": true,
    "kind": "misjudged",
    "rfc": "RFC 9110 §4.2.3",
-   "forwarding": "路径与查询不变；Host 生成规则未建模"
+   "forwarding": "ToOrigin 下路径与查询不变，接受；Host 生成规则未建模"
   },
   {
    "id": "dot",
@@ -114,19 +132,26 @@
   "what_holds": [
    "SNTarget.keep_target_sound",
    "SNTarget.keep_target_scheme"
-  ]
+  ],
+  "keep_vs_tc": {
+   "holds": false,
+   "theorem": "SNTarget.keep_tc_apart",
+   "note": "R3keep ⇒ R3tc 与 R3tc ⇒ R3keep 一般都不成立"
+  },
+  "scope": "SD347 只完成旧 R3keep 在请求目标上的审查；不宣称 R3tc 的全部违反都已有独立安全后果证明"
  },
  "candidate": {
   "clause": "SNTarget.R3tc",
   "parts": [
    "SNTarget.SourceExists",
    "SNTarget.NonTargetKept",
-   "SNTarget.TargetIntegrity"
+   "SNTarget.TargetIntegrity",
+   "SNTarget.TargetJudged"
   ],
   "grants": "SNTarget.gT",
   "decl": "SNTarget.R3tdecl",
   "decl_status": "AUXILIARY",
-  "status": "PROPOSED",
+  "status": "MAIN_TARGET_CANDIDATE",
   "superseded": "SNTarget.R3t",
   "theorems": [
    "SNTarget.r3tc_chain",
@@ -139,8 +164,13 @@
    "SNTarget.r3t_differs",
    "SNTarget.r3t_fixes",
    "SNTarget.gw_tdecl",
-   "SNTarget.app_tdecl"
-  ]
+   "SNTarget.app_tdecl",
+   "SNTarget.keep_tc_apart",
+   "SNTarget.host_variants",
+   "SNTarget.unjudged"
+  ],
+  "superseded_status": "RETIRED",
+  "scheme_grant": "本轮限定策略：方案不能被授权；最终 Desync 安全要求待结合部署上下文与 HF 目标重建判断"
  },
  "regression": {
   "baseline": {
@@ -157,9 +187,10 @@
     "unit": "PH-10",
     "aspects": "后端可见、前端不可见的字段 HField nm；非 Host 字段（如分帧字段）时 ~tgt",
     "basis": "SNTarget.r3tc_differs",
-    "host_variant": "Host 时只经权威组成部分与有效性判断：后端多个 Host 且无默认权威时目标失去有效性，TargetIntegrity 不成立；有默认权威时未确认",
-    "change": "非 Host 实例维持；Host 变体为条件性",
-    "review": "SUBMITTED"
+    "host_variant": "origin-form 无默认权威：失去身份，TargetIntegrity 不成立；origin-form 默认权威等于写方权威：身份不变；默认权威不同：权威改变；absolute-form：身份取自目标，不变；源目标无身份时不判断（host_variants、unjudged）。Host 协议错误由 Compliant 判断，不是身份改变",
+    "change": "非 Host 实例接受定义层对应；Host 变体为条件性；单元级覆盖只覆盖非 Host 变体",
+    "review": "ACCEPTED_VARIANT",
+    "basis_host": "SNTarget.host_variants"
    },
    {
     "unit": "PH-24",
@@ -167,7 +198,7 @@
     "basis": "SNTarget.r3tc_differs",
     "host_variant": "—",
     "change": "无",
-    "review": "SUBMITTED"
+    "review": "ACCEPTED"
    },
    {
     "unit": "PH-29",
@@ -175,32 +206,34 @@
     "basis": "SNTarget.r3tc_differs",
     "host_variant": "—",
     "change": "无；目标也可能不同，但不需要",
-    "review": "SUBMITTED"
+    "review": "ACCEPTED"
    },
    {
     "unit": "PH-30",
     "aspects": "成为续行的字段 HField nm 在后端消失；非 Host 字段时 ~tgt",
     "basis": "SNTarget.r3tc_differs",
-    "host_variant": "同 PH-10",
-    "change": "非 Host 实例维持；Host 变体为条件性",
-    "review": "SUBMITTED"
+    "host_variant": "origin-form 无默认权威：失去身份，TargetIntegrity 不成立；origin-form 默认权威等于写方权威：身份不变；默认权威不同：权威改变；absolute-form：身份取自目标，不变；源目标无身份时不判断（host_variants、unjudged）。Host 协议错误由 Compliant 判断，不是身份改变",
+    "change": "非 Host 实例接受定义层对应；Host 变体为条件性；单元级覆盖只覆盖非 Host 变体",
+    "review": "ACCEPTED_VARIANT",
+    "basis_host": "SNTarget.host_variants"
    }
-  ]
+  ],
+  "note": "维持 21/47 与 Kettle 16/24 的单元级基线；PH-10、PH-30 只覆盖非 Host 变体"
  },
  "questions": {
-  "improved": "请求目标从字节规范形比较推进到包含方案的 URI 身份比较，并按方案、权威、路径、查询分别授权（R3tc）",
-  "new_meaning": "未授权的方案改变（HTTP 与 HTTPS 不共享身份）与未授权组成部分的改变；TargetIntegrity 与 hident 相等按定义对应，不计为新的可靠性成果",
-  "normal_behaviour": "四种 URI 等价对照不再误判；其中点段与查询的改变不符合 RFC 9110 §7.7，由单独的转发一致性 fwd_ok 发现",
-  "historical": "无新增；四项依据 R3keep 的定义层单元逐项复核，PH-10、PH-30 的 Host 变体为条件性",
-  "hs": "R3tc 的三部分、r3tc_chain 与 hident（HF 的 target_of、ident_of）可直接作为 HS 的目标保持证明目标；fwd_ok 是代理一致性目标"
+  "improved": "请求目标从不完整的规范形比较改为 HF 目标身份与按组成部分授权（R3tc）",
+  "new_meaning": "未授权跨方案改变的资源身份意义（RFC 9110 §4.2.2），以及未授权组成部分的链式保持保证（r3tc_chain）；TargetIntegrity 与 hident 相等的按定义对应不计为新成果",
+  "normal_behaviour": "四项 URI 等价对照不再误判；尚未证明它们都是 HF 合法执行；点段与查询改变由转发一致性 fwd_ok 发现",
+  "historical": "没有新增；PH-10、PH-24、PH-29、PH-30 定义层对应已接受，PH-10、PH-30 只覆盖非 Host 变体",
+  "hs": "可以引用的 HF 目标身份接口（hident、IdentT、TargetJudged）与保持定理 r3tc_chain；尚无新的完整协议安全定理"
  },
  "open": [
   "e2 直接构造两个视图，尚未证明来自同一个 HF 合法执行",
-  "Host 生成规则与默认端口省略的转发合法性未建模",
-  "OPTIONS * 与 CONNECT 不在范围内",
-  "R3tc 进入候选待复核",
-  "字段与消息内容两个方向未做",
-  "R3keep 推出 R3tc 的一般关系未证明，只有具体对照"
+  "Host 生成规则与省略默认端口的转发合法性未建模",
+  "CONNECT、OPTIONS *、全服务器 OPTIONS 与权威形式不在范围内",
+  "方案永不可授权只是本轮限定策略",
+  "R3tc 接入联合定义待下一步",
+  "字段与消息内容两个方向未做"
  ],
  "tasks": {
   "SD344": "DONE",
@@ -214,16 +247,48 @@
  },
  "forwarding": {
   "definition": "SNTarget.fwd_ok",
+  "directions": "SNTarget.fdir",
   "theorems": [
    "SNTarget.fwd_cases"
   ],
-  "layer": "协议一致性（HF、HS），不属于 R3tc"
+  "layer": "协议一致性（HF、HS），不属于 R3tc",
+  "controls": [
+   {
+    "case": "absolute-form 空路径原样转发给下一代理",
+    "dir": "ToProxy",
+    "expected": true
+   },
+   {
+    "case": "GET 空路径转为发往源服务器的 origin-form /",
+    "dir": "ToOrigin",
+    "expected": true
+   },
+   {
+    "case": "擅自修改非空路径",
+    "dir": "ToOrigin、ToProxy",
+    "expected": false
+   }
+  ]
  },
  "fixes": {
   "SDII-F84": "DONE",
   "SDII-F85": "DONE",
   "SDII-F86": "DONE",
   "SDII-F87": "DONE",
-  "SDII-F88": "DONE"
+  "SDII-F88": "DONE",
+  "SDII-F89": "DONE",
+  "SDII-F90": "DONE",
+  "SDII-F91": "DONE",
+  "SDII-F92": "DONE",
+  "SDII-F93": "DONE"
+ },
+ "rulings": {
+  "R3keep": "旧版本与回归基线",
+  "R3t": "淘汰",
+  "R3tc": "请求目标主候选",
+  "R3tdecl": "辅助规约",
+  "fwd_ok": "协议一致性",
+  "DCore02/DCore02t": "保留原定义",
+  "DCore v0.3": "暂不冻结"
  }
 }

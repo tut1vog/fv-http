@@ -41,6 +41,9 @@ class T(unittest.TestCase):
     def test_review(self): self.bad("PH-24: review", lambda x: x["regression"]["units"][1].update(review="DONE"))
     def test_nontarget(self): self.bad("PH-29: a _differs basis", lambda x: x["regression"]["units"][2].update(aspects="Host 字段"))
     def test_fix(self): self.bad("SDII-F85: status", lambda x: x["fixes"].update({"SDII-F85": "SOON"}))
+    def test_keeptc(self): self.bad("answer: no keep_vs_tc", lambda x: x["answer"].pop("keep_vs_tc"))
+    def test_controls(self): self.bad("forwarding controls", lambda x: x["forwarding"].update(controls=[c for c in x["forwarding"]["controls"] if c["expected"]]))
+    def test_variant(self): self.bad("PH-10: a variant without", lambda x: x["regression"]["units"][0].pop("basis_host"))
     def test_task(self): self.bad("SD344: status", lambda x: x["tasks"].update(SD344="SOON"))
 
 if __name__ == "__main__":
