@@ -42,7 +42,7 @@ Local Open Scope Z_scope.
 (** [log]: taken before; [base]: their octets; [K]: what lies before the
     request in nginx's buffer. *)
 Definition hf_at (log : list entry) (base : bytes) (K : list Z) (s : cst) : sconn :=
-  let x := dec (skipn (length K) (got (c_ph s))) in mkSconn (base ++ x) x EOpen log Reading false 0 [] [] [] WOpen.
+  let x := dec (skipn (length K) (got (c_ph s))) in mkSconn (base ++ x) x EOpen log Reading false 0 [] [] [] WOpen [].
 
 Lemma dec_app a b : dec (a ++ b) = dec a ++ dec b.
 Proof. exact (map_app _ a b). Qed.
@@ -69,7 +69,7 @@ Section Sim.
   Lemma hf_step log base K s s' a : got (c_ph s) = K ++ a -> CStep C V Call Disp PCall KR s s' -> SStep d (hf_at log base K s) (hf_at log base K s').
   Proof.
     intros E X. destruct (step_reads _ _ _ _ _ _ _ _ X) as (y & Ey & _). unfold hf_at. rewrite Ey, E, <- app_assoc, !skip_all, dec_app. cbv zeta.
-    rewrite app_assoc. exact (W_arrive d (mkSconn (base ++ dec a) (dec a) EOpen log Reading false 0 [] [] [] WOpen) (dec y) eq_refl ltac:(discriminate)).
+    rewrite app_assoc. exact (W_arrive d (mkSconn (base ++ dec a) (dec a) EOpen log Reading false 0 [] [] [] WOpen []) (dec y) eq_refl ltac:(discriminate)).
   Qed.
   Lemma hf_star log base K s s' a : got (c_ph s) = K ++ a -> Star s s' -> SRun d (hf_at log base K s) (hf_at log base K s').
   Proof.
@@ -93,11 +93,11 @@ Section Sim.
   (** After the request: it reads on if it persists. *)
   Definition took (log : list entry) (base : bytes) (q : request) (y : bytes) : sconn :=
     let on := persistent 1 (req_fields q) in
-    mkSconn (base ++ ser q ++ y) y EOpen (log ++ [Took q]) (if on then Reading else Halted) (negb on) 0 [] [] [] WOpen.
+    mkSconn (base ++ ser q ++ y) y EOpen (log ++ [Took q]) (if on then Reading else Halted) (negb on) 0 [] [] [] WOpen [].
   Lemma hf_take log base K s q y : k_proxy d = false -> ser_ok q = true -> dec (skipn (length K) (got (c_ph s))) = ser q ++ y ->
     SStep d (hf_at log base K s) (took log base q y).
   Proof.
-    intros Px O E. unfold hf_at, took. rewrite E. cbv zeta. set (s0 := mkSconn (base ++ ser q ++ y) (ser q ++ y) EOpen log Reading false 0 [] [] [] WOpen).
+    intros Px O E. unfold hf_at, took. rewrite E. cbv zeta. set (s0 := mkSconn (base ++ ser q ++ y) (ser q ++ y) EOpen log Reading false 0 [] [] [] WOpen []).
     refine (W_take d s0 (Took q) (if persistent 1 (req_fields q) then Reading else Halted) y (negb (persistent 1 (req_fields q))) eq_refl _ _); rewrite ?Px; subst s0; cbn [s_mode s_in s_end].
     - apply (R1_take _ _ _ q y _ _ _ (ser_read q y O)). destruct (persistent 1 (req_fields q)) eqn:P; [right; split; [reflexivity|]|left; reflexivity].
       split; [reflexivity|apply (persists_iff_ser q O); exact P].

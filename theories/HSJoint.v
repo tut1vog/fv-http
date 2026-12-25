@@ -564,8 +564,8 @@ Qed.
     and written octets and the server's log, and nothing else.  Changing
     every response field of either state leaves the hop equal. *)
 Theorem conn_obs_response_blind k a i0 e lg md du dn1 sd1 o1 l1 w1 dn2 sd2 o2 l2 w2 :
-  conn_obs k (mkSconn a i0 e lg md du dn1 sd1 o1 l1 w1)
-  = conn_obs k (mkSconn a i0 e lg md du dn2 sd2 o2 l2 w2).
+  conn_obs k (mkSconn a i0 e lg md du dn1 sd1 o1 l1 w1 [])
+  = conn_obs k (mkSconn a i0 e lg md du dn2 sd2 o2 l2 w2 []).
 Proof. reflexivity. Qed.
 
 Theorem conn_obs_got_blind s ca ci ce st wt g1 g2 o lf md :

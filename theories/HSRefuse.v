@@ -257,9 +257,9 @@ Qed.
     of **decided** groups: in the state below [s_out] is still empty and
     the octets sit in [s_left] (HS-F95, [done_can_pass_sent]). *)
 Definition origin_late : scfg := mkScfg false true no_limits Should (fun _ => True).
-Definition ref_s2 (m : bytes) : sconn := mkSconn [] [] EOpen [Idled m] Halted true 0 [] [] [] WOpen.
+Definition ref_s2 (m : bytes) : sconn := mkSconn [] [] EOpen [Idled m] Halted true 0 [] [] [] WOpen [].
 Definition ref_s3 (m : bytes) : sconn :=
-  mkSconn [] [] EOpen [Idled m] Halted true 1 [[bare_answer 408]] [] (rser (bare_answer 408)) WLast.
+  mkSconn [] [] EOpen [Idled m] Halted true 1 [[bare_answer 408]] [] (rser (bare_answer 408)) WLast [].
 
 Theorem ref_run : exists c d m, JRun c d jfresh (cfresh, ref_s3 m).
 Proof.

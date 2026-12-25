@@ -60,8 +60,8 @@ Definition RespExact (k : cconn) (s : sconn) : Prop :=
 (** The representation reads no request octets: the request streams and
     the server's input may be anything. *)
 Theorem resp_attrib_octet_blind ca ci ce st wt g o1 l1 md1 o2 l2 md2 a1 i1 a2 i2 e lg mo du dn sd so sl sw :
-  RespAttrib (mkCconn ca ci ce st wt g o1 l1 md1) (mkSconn a1 i1 e lg mo du dn sd so sl sw)
-  <-> RespAttrib (mkCconn ca ci ce st wt g o2 l2 md2) (mkSconn a2 i2 e lg mo du dn sd so sl sw).
+  RespAttrib (mkCconn ca ci ce st wt g o1 l1 md1) (mkSconn a1 i1 e lg mo du dn sd so sl sw [])
+  <-> RespAttrib (mkCconn ca ci ce st wt g o2 l2 md2) (mkSconn a2 i2 e lg mo du dn sd so sl sw []).
 Proof. unfold RespAttrib, RespRead, RespDecided. cbn [c_got s_said]. reflexivity. Qed.
 
 (** ** HS182: the records come from the run *)
@@ -207,9 +207,9 @@ Qed.
     too. *)
 Definition k_get : cconn := mkCconn [] [] EOpen [q_of (B "GET")] [] [] [] [] MSend.
 Definition k_head : cconn := mkCconn [] [] EOpen [q_of (B "HEAD")] [] [] [] [] MSend.
-Definition s_ref_get : sconn := mkSconn [] [] EOpen [Refused 400 (B "GET")] Halted false 0 [] [] [] WOpen.
+Definition s_ref_get : sconn := mkSconn [] [] EOpen [Refused 400 (B "GET")] Halted false 0 [] [] [] WOpen [].
 Definition s_two_ref : sconn :=
-  mkSconn [] [] EOpen [Refused 400 (B "GET"); Refused 400 (B "GET")] Halted false 0 [] [] [] WOpen.
+  mkSconn [] [] EOpen [Refused 400 (B "GET"); Refused 400 (B "GET")] Halted false 0 [] [] [] WOpen [].
 
 Theorem framings_without_no_refusal : ~ NoRefusal s_ref_get /\ Framings k_get s_ref_get.
 Proof.
@@ -274,7 +274,7 @@ Qed.
 Theorem resp_closed_may_write : exists (d : scfg) s s',
   s_write s <> WOpen /\ SStep d s s' /\ s_out s' <> s_out s /\ s_said s' = s_said s.
 Proof.
-  exists origin2, (mkSconn [] [] EOpen [] Halted false 0 [] [] [x61] WLast).
+  exists origin2, (mkSconn [] [] EOpen [] Halted false 0 [] [] [x61] WLast []).
   eexists. split; [cbn; discriminate|].
   split.
   - apply (W_write _ _ [x61] []); cbn; [reflexivity|auto].

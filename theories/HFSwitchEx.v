@@ -73,9 +73,9 @@ Proof.
 Qed.
 
 (** HF157: early new-protocol octets read as HTTP. *)
-Definition es1 : sconn := mkSconn (uu ++ gu) (uu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen.
-Definition es2 : sconn := mkSconn (uu ++ gu) gu EOpen [Took q_up] Reading false 0 [] [] [] WOpen.
-Definition es3 : sconn := mkSconn (uu ++ gu) [] EOpen [Took q_up; Took gq] Reading false 0 [] [] [] WOpen.
+Definition es1 : sconn := mkSconn (uu ++ gu) (uu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen [].
+Definition es2 : sconn := mkSconn (uu ++ gu) gu EOpen [Took q_up] Reading false 0 [] [] [] WOpen [].
+Definition es3 : sconn := mkSconn (uu ++ gu) [] EOpen [Took q_up; Took gq] Reading false 0 [] [] [] WOpen [].
 Lemma early_run : GRun xp cl2 origin_up gfresh (mkGst k_up2 es3 gu [] false).
 Proof.
   assert (Ru : forall z, Req lenient_req (uu ++ z) q_up z false) by (intros z; exact (proj2 (octets_strict lenient_req _ _ _ uu_octets) z)).
@@ -138,10 +138,10 @@ Qed.
 
 Definition pk3 : cconn := mkCconn [] [] EOpen [q_up; gq] [q_up; gq] [] uu gu MSend.
 Definition pk4 : cconn := mkCconn [] [] EOpen [q_up; gq] [q_up; gq] [] (uu ++ gu) [] MSend.
-Definition ps1 : sconn := mkSconn (uu ++ gu) (uu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen.
-Definition ps2 : sconn := mkSconn (uu ++ gu) gu EOpen [Took q_up] Halted false 0 [] [] [] WOpen.
-Definition ps3 : sconn := mkSconn (uu ++ gu) gu EOpen [Took q_up] Halted false 1 [[r101]] [] t101 WSwitched.
-Definition ps4 : sconn := mkSconn (uu ++ gu) gu EOpen [Took q_up] Halted false 1 [[r101]] t101 [] WSwitched.
+Definition ps1 : sconn := mkSconn (uu ++ gu) (uu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen [].
+Definition ps2 : sconn := mkSconn (uu ++ gu) gu EOpen [Took q_up] Halted false 0 [] [] [] WOpen [].
+Definition ps3 : sconn := mkSconn (uu ++ gu) gu EOpen [Took q_up] Halted false 1 [[r101]] [] t101 WSwitched [].
+Definition ps4 : sconn := mkSconn (uu ++ gu) gu EOpen [Took q_up] Halted false 1 [[r101]] t101 [] WSwitched [].
 Definition pk5 : cconn := mkCconn t101 t101 EOpen [q_up; gq] [q_up; gq] [] (uu ++ gu) [] MSend.
 Definition pk6 : cconn := mkCconn t101 [] EOpen [q_up; gq] [gq] [(0, r101)] (uu ++ gu) [] MSwitched.
 
@@ -225,8 +225,8 @@ Proof. split; [intros r [<-|[]]; vm_compute; split; reflexivity|intros X; vm_com
 
 Definition ck1 : cconn := mkCconn [] [] EOpen [q_cn] [q_cn] [] [] cn MSend.
 Definition ck2 : cconn := mkCconn [] [] EOpen [q_cn] [q_cn] [] cn [] MSend.
-Definition cs1 : sconn := mkSconn cn cn EOpen [] Reading false 0 [] [] [] WOpen.
-Definition cs2 : sconn := mkSconn cn [] EOpen [Took q_cn] Halted false 0 [] [] [] WOpen.
+Definition cs1 : sconn := mkSconn cn cn EOpen [] Reading false 0 [] [] [] WOpen [].
+Definition cs2 : sconn := mkSconn cn [] EOpen [Took q_cn] Halted false 0 [] [] [] WOpen [].
 Lemma cn_taken : GRun xp cl2 origin_up gfresh (mkGst ck2 cs2 [] [] false).
 Proof.
   assert (Rc : forall z, Req lenient_req (cn ++ z) q_cn z false) by (intros z; exact (proj2 (octets_strict lenient_req _ _ _ cn_octets) z)).
@@ -246,11 +246,11 @@ Proof.
   apply E_took; [intros N; destruct (N Gc)|discriminate].
 Qed.
 
-Definition cs3 : sconn := mkSconn cn [] EOpen [Took q_cn] Halted false 1 [[r200]] [] t200 WSwitched.
-Definition cs4 : sconn := mkSconn cn [] EOpen [Took q_cn] Halted false 1 [[r200]] t200 [] WSwitched.
+Definition cs3 : sconn := mkSconn cn [] EOpen [Took q_cn] Halted false 1 [[r200]] [] t200 WSwitched [].
+Definition cs4 : sconn := mkSconn cn [] EOpen [Took q_cn] Halted false 1 [[r200]] t200 [] WSwitched [].
 Definition ck3 : cconn := mkCconn t200 t200 EOpen [q_cn] [q_cn] [] cn [] MSend.
 Definition ck4 : cconn := mkCconn t200 [] EOpen [q_cn] [] [(0, r200)] cn [] MSwitched.
-Definition cs5 : sconn := mkSconn (cn ++ B "xy") (B "xy") EOpen [Took q_cn] Halted false 1 [[r200]] t200 [] WSwitched.
+Definition cs5 : sconn := mkSconn (cn ++ B "xy") (B "xy") EOpen [Took q_cn] Halted false 1 [[r200]] t200 [] WSwitched [].
 
 (** HF-F96: a CONNECT answered with 200.  Both sides switch; the client
     sends "xy" and the server "zw" in the tunnel; what the server has past
@@ -299,8 +299,8 @@ Proof.
   pose proof (resp_exec_sound rstrict false 200 (B "CONNECT") t403 r403 [] CKeep ltac:(vm_compute; reflexivity)) as R.
   destruct (proj1 (rsp_octets _ _ _ _ _ _) R) as (u & E & W). rewrite app_nil_r in E. subst u. exact W.
 Qed.
-Definition ds3 : sconn := mkSconn cn [] EOpen [Took q_cn] Halted false 1 [[r403]] [] t403 WOpen.
-Definition ds4 : sconn := mkSconn cn [] EOpen [Took q_cn] Halted false 1 [[r403]] t403 [] WOpen.
+Definition ds3 : sconn := mkSconn cn [] EOpen [Took q_cn] Halted false 1 [[r403]] [] t403 WOpen [].
+Definition ds4 : sconn := mkSconn cn [] EOpen [Took q_cn] Halted false 1 [[r403]] t403 [] WOpen [].
 Definition dk3 : cconn := mkCconn t403 t403 EOpen [q_cn] [q_cn] [] cn [] MSend.
 Definition dk4 : cconn := mkCconn t403 [] EOpen [q_cn] [] [(0, r403)] cn [] MSend.
 Theorem connect_refused : exists g, GRun xp cl2 origin_up gfresh g /\

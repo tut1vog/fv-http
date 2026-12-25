@@ -70,7 +70,7 @@ Definition cl2 : ccfg := mkCcfg RoleUA true Should.
 Definition gq : request := q_of (B "GET").
 Definition gu : bytes := ser gq.
 Definition two_k : cconn := mkCconn (ok3 ++ ok3) [] EOpen [gq; gq] [] [(0, ok3_r); (1, ok3_r)] (gu ++ gu) [] MSend.
-Definition two_s : sconn := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] (ok3 ++ ok3) [] WOpen.
+Definition two_s : sconn := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] (ok3 ++ ok3) [] WOpen [].
 Example two_done : Steady cl2 origin2 (two_k, two_s) /\ Framings two_k two_s /\ c_owner two_k = 2.
 Proof.
   assert (V : ReqOctets strict gu gq false) by (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
@@ -85,12 +85,12 @@ Proof.
   set (k0 := cfresh). set (s0 := sfresh).
   set (k1 := mkCconn [] [] EOpen [gq] [gq] [] [] gu MSend). set (k2 := mkCconn [] [] EOpen [gq] [gq] [] gu [] MSend).
   set (k3 := mkCconn [] [] EOpen [gq; gq] [gq; gq] [] gu gu MSend). set (k4 := mkCconn [] [] EOpen [gq; gq] [gq; gq] [] (gu ++ gu) [] MSend).
-  set (s1 := mkSconn (gu ++ gu) (gu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen).
-  set (s2 := mkSconn (gu ++ gu) gu EOpen [Took gq] Reading false 0 [] [] [] WOpen).
-  set (s3 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 0 [] [] [] WOpen).
-  set (s4 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] [] ok3 WOpen).
-  set (s5 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] ok3 [] WOpen).
-  set (s6 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] ok3 ok3 WOpen).
+  set (s1 := mkSconn (gu ++ gu) (gu ++ gu) EOpen [] Reading false 0 [] [] [] WOpen []).
+  set (s2 := mkSconn (gu ++ gu) gu EOpen [Took gq] Reading false 0 [] [] [] WOpen []).
+  set (s3 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 0 [] [] [] WOpen []).
+  set (s4 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] [] ok3 WOpen []).
+  set (s5 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 1 [[ok3_r]] ok3 [] WOpen []).
+  set (s6 := mkSconn (gu ++ gu) [] EOpen [Took gq; Took gq] Reading false 2 [[ok3_r]; [ok3_r]] ok3 ok3 WOpen []).
   set (k5 := mkCconn (ok3 ++ ok3) (ok3 ++ ok3) EOpen [gq; gq] [gq; gq] [] (gu ++ gu) [] MSend).
   set (k6 := mkCconn (ok3 ++ ok3) ok3 EOpen [gq; gq] [gq] [(0, ok3_r)] (gu ++ gu) [] MSend).
   assert (Cl : forall a b, Begins a (a ++ b)) by (intros a b; exists b; reflexivity).
@@ -253,9 +253,9 @@ Proof.
   assert (Wr : Replied (Idled m) [r408] t408 CClose).
   { exists r408, false. split; [reflexivity|]. split; [reflexivity|]. apply bare_refusal. cbn [In]. tauto. }
   set (k1 := mkCconn [] [] EOpen [gq] [gq] [] [] gu MSend). set (k2 := mkCconn [] [] EOpen [gq] [gq] [] gu [] MSend).
-  set (s1 := mkSconn [] [] EOpen [Idled m] Halted true 0 [] [] [] WOpen).
-  set (s2 := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408]] [] t408 WLast).
-  set (s3 := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408]] t408 [] WLast).
+  set (s1 := mkSconn [] [] EOpen [Idled m] Halted true 0 [] [] [] WOpen []).
+  set (s2 := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408]] [] t408 WLast []).
+  set (s3 := mkSconn [] [] EOpen [Idled m] Halted true 1 [[r408]] t408 [] WLast []).
   set (k3 := mkCconn t408 t408 EOpen [gq] [gq] [] gu [] MSend).
   set (k4 := mkCconn t408 [] EOpen [gq] [] [(0, r408)] gu [] MClosed).
   assert (C0 : forall a, Begins [] a) by (intros a; exists a; reflexivity).
@@ -294,7 +294,7 @@ Lemma idle_shut : exists k s m,
   c_sent k = [gq] /\ c_got k = [(0, r408)] /\ c_all k = t408 /\ c_end k = EFin.
 Proof.
   destruct idle_crosses as (k & s & m & Y & F & Lg & Al & Sd & Ou & Wl & Sn & Co & Ca & Cg & Cm & _ & Le & Ce).
-  set (s' := mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) WShut).
+  set (s' := mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (s_done s) (s_said s) (s_out s) (s_left s) WShut (s_pre s)).
   set (k' := mkCconn (c_all k) (c_in k) EFin (c_sent k) (c_wait k) (c_got k) (c_out k) (c_left k) (c_mode k)).
   pose proof (steady_done _ _ _ _ Y) as Dn.
   assert (Y1 : Steady cl2 origin_idle (k, s')).
