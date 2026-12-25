@@ -12,11 +12,14 @@ TwoExec(w, e) ∧ TwoRepr(x, e) ∧ Continuous(e) ∧ 合同
 
 **这条 HF 运行与 nginx 执行的联系：**
 
-- HF 状态不是另选的。`hf_at` 是 nginx 状态的函数：HF 的输入就是 nginx 已读入而尚未消费的字节。
+- HF 状态不是另选的。给定当前处理的是第几个请求，以及此前的消费记录，`hf_at` 由 nginx 的状态算出 HF 的状态。
+- HF 在 `W_take` 时用一步消费整个请求。因此在取走之前，HF 的输入是当前请求开始以来收到的**全部**字节，**包括 nginx 解析器已经检查过的字节**，它不等于 nginx 尚未解析的部分。两边只在请求的边界上比较剩余字节（IV-F83）。
 - nginx 路径上的**每一个**状态都有对应的 HF 状态，HF 运行依次经过它们（`tt_first`、`tt_second`）。
 - 第一次取走之后的 HF 状态，恰好等于 nginx 第二个请求入口处的对应状态（`tt_take1`）。
 
-**条件 `ReqPersists false q1` 不能去掉。** `HFWit.dev_kept_open` 给出一个执行：第一个请求先后带有 `Connection: close` 与 `Connection: keep-alive` 两行，nginx 保持连接并接受两个请求，而 HF 的任何服务器在它之后都不再取走请求。
+**条件 `ReqPersists false q1` 不能去掉。** `HFWit.dev_kept_open` 给出一个执行：第一个请求先后带有 `Connection: close` 与 `Connection: keep-alive` 两行，nginx 保持连接并接受两个请求，而 HF 的服务器一旦取走第一个请求，就不能继续取走第二个。它不表示 HF 的服务器必然取走第一个（IV-F84）。
+
+**这个条件是精确的（IV-F85）。** `NgxTwoHF.ngx_two_taken_iff`：其他前提固定时，`ReqPersists false q1` 当且仅当存在这样的 HF 运行。
 
 ## 验收问题
 
@@ -74,7 +77,7 @@ HF 规定取走 `q1` 之后可以继续读取，当且仅当 `MayGoOn false q1 c
 - nginx 的两个接受位置就是这两段的末尾；
 - nginx 得到的请求与 HF 取走的请求满足 `NgxHF.Corresponds`。它只比较 nginx 保留的字段，不是记录相等，见[观察范围](iv-vi-d.md#observe)。
 
-`taken_only` 从另一个方向说明：在这两个请求的字节上，HF 服务器的**任何**运行取走的第 `i` 个请求都是 `q1`、`q2` 中的第 `i` 个，至多相差字段值中连续空格的写法（`req_sim`）。所以结论不依赖选取了哪一条 HF 运行。
+`taken_only` 从另一个方向说明：如果到达的字节不超过 `ser q1 ++ ser q2`，那么 HF 服务器的任何运行，**凡是取走**的第 `i` 个请求，都是 `q1`、`q2` 中的第 `i` 个，至多相差字段值中连续空格的写法（`req_sim`）。它不说明一定会取走，也不适用于后面还有预读字节的情形（IV-F84）。
 
 <a id="iv279"></a>
 ## IV279：见证
@@ -82,7 +85,7 @@ HF 规定取走 `q1` 之后可以继续读取，当且仅当 `MayGoOn false q1 c
 | 定理 | 内容 |
 | --- | --- |
 | `HFWit.two_taken` | 带正文 `abc` 的 `POST` 与其后的 `GET`。全部前提成立；对任意非代理配置，HF 取走两个请求，没有剩余字节，仍可继续读取 |
-| `HFWit.dev_exec`、`HFWit.dev_kept_open` | 两行 `Connection` 的偏差。D6 的结论仍然成立，HF 的对应不成立 |
+| `HFWit.dev_exec`、`HFWit.dev_kept_open` | 两行 `Connection` 的偏差。D6 的结论仍然成立；到达字节不超过两个请求的 HF 运行，一旦取走第一个请求就停止读取 |
 
 第二个见证中的 C 记录按需要选取，没有为它另外执行 C 函数。两个见证的被调函数都是函数模型。它们都是模型中的计算，没有在真实软件上运行。
 
@@ -104,11 +107,21 @@ HF 规定取走 `q1` 之后可以继续读取，当且仅当 `MayGoOn false q1 c
 | 关闭连接的动作 | 未覆盖 | 没有关闭路径的实现语义 |
 | 代理角色、多连接、完整 `JRun` | 未覆盖 | 本轮不要求 |
 
+**关于偏差的三个层次：**
+
+| 命题 | 状态 |
+| --- | --- |
+| nginx 调用者模型存在接受两个请求的执行 | 已证（`dev_exec`、`dev_kept_open`） |
+| HF 取走该请求之后不能继续取走第二个 | 已证（`persist_needed`、`dev_kept_open`） |
+| 真实 nginx 的任意对应 C 执行都有此行为 | **未证** |
+
+这是实现模型与 HF 之间的差异，它本身不能推出请求走私或其他安全性质被违反。
+
 **哪些义务不能由现有实现行为推出？** 目前确定的只有一条：nginx 的保持连接决定不能推出 `ReqPersists`，因此“收到 `close` 后不再处理请求”不能作为 nginx 的一般性质使用。其余未覆盖的项目是缺少证据，不表示存在偏差。
 
 **向 IV-VI-F 转移 HS 性质时的缺口。** `HSJoint.hs_conn_no` 以两端的运行 `JRun` 为前提。本轮只给出服务器一侧的 `SRun`。`HFConn.lift_server` 可以把服务器运行放进 `JRun`，条件是客户端已写出这些字节。因此下一步需要一条写出 `ser q1`、`ser q2` 的客户端运行，请求方向不需要响应的实现证据。这是预期，尚未证明。
 
-**检查。** `scripts/check-iv-life.sh` 检查 218 条定理没有公理。HF、HS 与实现语义 1.0 的定义都没有修改。本轮没有改动 C 证明。
+**检查。** `scripts/check-iv-life.sh` 检查 219 条定理没有公理。HF、HS 与实现语义 1.0 的定义都没有修改。本轮没有改动 C 证明。
 
 <a id="cite"></a>
 ## 引用清单
@@ -119,7 +132,8 @@ HF 规定取走 `q1` 之后可以继续读取，当且仅当 `MayGoOn false q1 c
 | 请求记录、消费区间与 nginx 的请求 | `NgxTwoHF.taken_requests` | 上一条的结论，`TwoConform` |
 | 由 `ReqPersists` 得到 `MayGoOn` | `NgxTwoHF.persists_goes_on` | `ser_ok` |
 | 继续读取必须有 `ReqPersists` | `NgxTwoHF.persist_needed` | 任意 HF 服务器运行 |
-| 任何 HF 运行取走的都是这两个请求 | `NgxTwoHF.taken_only` | `ser_ok`；到达的字节不超出两个请求 |
+| 上一条件是充要的 | `NgxTwoHF.ngx_two_taken_iff` | 与 `ngx_two_taken` 相同，去掉 `ReqPersists false q1` |
+| HF 运行凡是取走的，都是这两个请求 | `NgxTwoHF.taken_only` | `ser_ok`；到达的字节不超出两个请求 |
 | 前提可以同时成立 | `HFWit.two_taken` | 函数模型 |
 | nginx 与 HF 的偏差 | `HFWit.dev_kept_open` | 函数模型；C 记录为选取 |
 

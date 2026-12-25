@@ -125,7 +125,9 @@ Proof.
     + repeat split.
 Qed.
 
-(** nginx has two requests; HF's servers have at most one. *)
+(** nginx has two requests.  A run of HF's server to which these octets or
+    fewer have arrived, once it has taken the first, takes no other; that it
+    takes the first is not said. *)
 Theorem dev_kept_open : ser_ok q_dev = true /\ says_close (req_fields q_dev) = true /\ ~ ReqPersists false q_dev /\
   (exists e, Exec dev e /\ TwoRepr isnew dev_calls dev_kept e /\ Continuous e /\ TwoJoined false q_dev q_next [] e) /\
   (forall d h z q' l, SRun d sfresh h -> (s_all h ++ z)%list = (ser q_dev ++ ser q_next)%list -> s_log h = Took q' :: l ->

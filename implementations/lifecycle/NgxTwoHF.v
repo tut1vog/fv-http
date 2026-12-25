@@ -4,9 +4,10 @@
     ([W_arrive]) and one request at a time ([W_take]).  Here an execution of
     [NgxTwo.TwoExec] is followed by such a run, state by state.
 
-    - [hf_at] (IV271): the HF state of a state of nginx.  It is a function:
-      what nginx has read and not consumed before is the input, the log is
-      what was taken before.  Nothing about it is chosen;
+    - [hf_at] (IV271): the HF state of a state of nginx, given which request
+      it is at and what was taken before.  HF takes a request in one step
+      ([W_take]), so until then its input holds all octets received since
+      the request's start, also those that nginx's parser has been through;
     - [hf_star] (IV272): every step of nginx is an arrival, of no octets if
       it reads nothing;
     - [hf_take] (IV273, IV276): the end of a request is one [W_take];
@@ -18,9 +19,11 @@
     - [ngx_two_taken] (IV277): it exists for every given execution that is
       [Continuous], if the first request persists;
     - [taken_requests] (IV278): what HF took, what nginx has, and where;
-    - [persist_needed], [taken_only]: no HF server takes a second request
-      behind one that does not persist, and what any HF server takes of
-      these octets are these requests.
+    - [persist_needed], [ngx_two_taken_iff]: no HF server takes anything
+      behind a request that does not persist, so the condition is exact;
+    - [taken_only]: a run of HF's server to which no more than these two
+      requests has arrived has taken nothing else.  It need not have taken
+      anything.
 
     HF's server is an origin server here ([k_proxy] is false); its limits,
     its level and the rest are arbitrary.  The run answers nothing: there is
@@ -248,6 +251,21 @@ Proof.
   { unfold ReqPersists. rewrite persists_iff. destruct (persistent _ _); [|right; intros [X _]; discriminate X].
     destruct (k_proxy d); [|left; auto]. destruct (snd (req_version q1)) as [|n]; [right; intros [_ [X|[X|X]]]; [lia|discriminate X..]|left; split; [reflexivity|left; lia]]. }
   destruct D as [D|D]; [exact D|]. exfalso. pose proof (server_log _ _ R) as Q. rewrite E in Q. destruct (sequence_last _ _ _ _ [] _ _ _ _ Q D) as [X _]. exact (N X).
+Qed.
+
+(** So for a given execution the condition is exact (IV-F85): HF's server can
+    follow it if and only if its first request persists. *)
+Theorem ngx_two_taken_iff
+    (IR : SI.req_init -> Prop) (IRm : forall i, IR i -> i = SI.new_request)
+    (BR : SE.kept -> Prop) (BRm : forall x, BR x -> SE.kept_ok x) (BRi : forall x, BR x -> SE.kept_in x)
+    on V Call Disp PCall KR (CS : Calls on V Call Disp PCall ST.TargetP KR)
+    q1 q2 later (O1 : ser_ok q1 = true) (O2 : ser_ok q2 = true) (Sh : NgxHF.Short (xs (ser q1 :: ser q2 :: later)))
+    d (Px : k_proxy d = false) e x :
+  TwoExec Q.conf_default V Call Disp PCall KR (enc (xs (ser q1 :: ser q2 :: later))) e -> TwoRepr IR BR x e -> Continuous e ->
+  (ReqPersists false q1 <-> exists h, SRun d sfresh h /\ TwoTaken Q.conf_default V Call Disp PCall KR d q1 q2 later e h).
+Proof.
+  intros T R G. split; [exact (ngx_two_taken IR IRm BR BRm BRi _ _ _ _ _ _ CS q1 q2 later O1 O2 Sh d Px e x T R G)|].
+  intros (h & Rn & Tk). rewrite <- Px. exact (persist_needed d h q1 [Took q2] Rn (tt_log _ _ _ _ _ _ _ _ _ _ _ _ Tk) ltac:(discriminate)).
 Qed.
 
 (** And whatever run of HF's server one takes: what it took from a prefix of

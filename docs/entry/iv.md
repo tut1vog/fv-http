@@ -74,7 +74,7 @@
 - IV261–IV270（IV-VI-D6）：nginx 同一连接上两个请求的主定理（`NgxTwoHS.ngx_two_requests`）。对调用者语义中每一个给定的执行，如果它与 C 记录相符、被调函数满足合同，两个请求在 `Corresponds` 的观察范围内与客户端写出的相同，结束位置一致，HS 中的两次提交各自恰好覆盖一次写出。第一个请求可以从任意偏移开始，正文须已全部在缓冲区中；第二个请求可以继续读取。第一段运行在正文入口后没有再读入字节时，两段输入首尾相接，HS 从第一个请求连续走到第二个（`NgxTwoHS.ngx_two_requests_continuous`）。有两个完整请求都被接受的见证（`TwoWit.two_accepted`）。这**不是**关于任意 C 执行的定理：C 代码到调用者语义仍是分段的存在性结论，对应条件是前提。剩余的可信前提冻结为四份清单，IV-O204-1 **没有闭合**
 
 <!-- entry results-proved 1444 -->
-- IV271–IV280（IV-VI-E）：nginx 在一条连接上读取两个请求，对应到 HF 服务器的运行 `HFServerConn.SRun`（`NgxTwoHF.ngx_two_taken`）。对每个给定的连续双请求执行，如果第一个请求允许连接保持（`ReqPersists false q1`），HF 服务器有一条运行读入相同的字节，依次取走两个请求，每次剩余的字节与 nginx 相同；HF 状态是 nginx 状态的函数，路径上每个状态都有对应。`ReqPersists` 是必要的：先一行 `close`、后一行 `keep-alive` 时 nginx 继续处理下一个请求，HF 的任何服务器都不会（`HFWit.dev_kept_open`）。限于非代理、请求方向；响应、拒绝与关闭没有实现证据，IV-VI-D 冻结的可信前提仍然适用
+- IV271–IV280（IV-VI-E）：nginx 在一条连接上读取两个请求，对应到 HF 服务器的运行 `HFServerConn.SRun`（`NgxTwoHF.ngx_two_taken`）。对每个给定的连续双请求执行，如果第一个请求允许连接保持（`ReqPersists false q1`），HF 服务器有一条运行读入相同的字节，依次取走两个请求，每次剩余的字节与 nginx 相同；HF 状态由 nginx 状态、当前阶段与此前的消费记录算出，路径上每个状态都有对应。这个条件是充要的（`NgxTwoHF.ngx_two_taken_iff`）：先一行 `close`、后一行 `keep-alive` 时 nginx 模型接受两个请求，而 HF 的服务器一旦取走第一个就不能继续（`HFWit.dev_kept_open`）。这是实现模型与 HF 的差异，不能由此推出安全性质被违反。限于非代理、请求方向；响应、拒绝与关闭没有实现证据，IV-VI-D 冻结的可信前提仍然适用
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -883,6 +883,7 @@
 | `NgxTwoHF.taken_requests` | HF 取走的请求、它们占用的字节，与 nginx 的接受位置和请求内容对应 | 上一条的结论，`TwoConform` |
 | `NgxTwoHF.persists_goes_on` | 由 `ReqPersists` 得到 `MayGoOn` 的两个合取项 | `ser_ok` |
 | `NgxTwoHF.persist_needed` | HF 服务器在一个请求之后还取走内容，则该请求允许连接保持 | 任意 `SRun` |
-| `NgxTwoHF.taken_only` | 任何 HF 运行取走的第 `i` 个请求就是客户端的第 `i` 个，至多相差连续空格 | `ser_ok`；到达的字节不超出两个请求 |
+| `NgxTwoHF.ngx_two_taken_iff` | 其他前提固定时，存在对应的 HF 运行，当且仅当 `ReqPersists false q1` | 同 `ngx_two_taken`，去掉该条件 |
+| `NgxTwoHF.taken_only` | HF 运行凡是取走的第 `i` 个请求，就是客户端的第 `i` 个，至多相差连续空格；不说明一定取走 | `ser_ok`；到达的字节不超出两个请求 |
 | `HFWit.two_taken` | 带正文 `abc` 的 `POST` 与其后的 `GET` 满足全部前提 | 函数模型 |
-| `HFWit.dev_exec`、`HFWit.dev_kept_open` | 两行 `Connection` 时 nginx 接受两个请求，HF 的任何服务器只取走第一个 | 函数模型；C 记录为选取 |
+| `HFWit.dev_exec`、`HFWit.dev_kept_open` | 两行 `Connection` 时 nginx 接受两个请求，HF 的服务器一旦取走第一个就不能继续 | 函数模型；C 记录为选取 |
