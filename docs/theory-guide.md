@@ -474,6 +474,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 28. [`hs-iv-l-o44-v1.md`](hs-iv-l-o44-v1.md)：HS-O44 接入与三条归属命题的报告。开头是三条命题、三个答案与**各自适用域**的对照表，**第 3a 节是等价性与精确的恢复条件**，第 4a 节是完全关闭后的见证，第 2 节是数量界，**第 3 节是 `RequestAttrib` 的否定见证与它的正面条件**，第 4 节是 `ExceptionAttrib` 的具名例外，第 5 节是 `StrictAttrib` 的处置，**第 6 节是对 SD 1.0 与 SD-II 的影响**，第 7 节是既有定理在新定义上的复核。
 
+29. [`hs-iv-l-got-v1.md`](hs-iv-l-got-v1.md)：部分到达与记录不变量升级的报告。开头是两件事与交付表（每条带适用域），**第 1 节是见证从哪来、为什么必须带 `reads`**，第 2 节是归属跟着升级并与 `SentAs` 版本互推，**第 1a 节是 `HeadKnown` 与 `Steady` 两个前提怎么去掉的**，第 4 节把 HS257 拆成 257a／257b，**第 5 节是写准的限制（`reads` 未证必要、`ByClose` 那一支的正文一致性、HS246–HS247 暂缓）**。
+
 ### 语义对应 SC
 
 1. [`sc-i-v1.md`](sc-i-v1.md)：SC-I 报告。第 0 节是结论，第 1 节是结果矩阵，第 2 节是共同的观察映射，第 3–6 节逐项对应 L2-1 到 L2-4，第 8 节是观察语义保持审查，第 9 节是 HS 复用，第 10 节是原因归属，第 12 节是路线裁决与三个研究问题的回答。定理从 `theories/SCPair.v` 的 `SD10`、`core_both`、`sdpair_sd10_incomparable` 读起，再读 `theories/SCHS.v` 的 `sc07_cover`、`sc07_nogo` 与 `theories/SCL2.v` 的 `sc01_iff`、`sc07_attribution`。

@@ -3918,6 +3918,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFVia.via_reads`、`HFVia.via_elems_member` | 合法的 Via 成员不论空白与注释都读出同样的内容，注释内的逗号不拆分列表 | 无 |
 | `HFRole.hide_ok` | 把内部主机换成假名是允许的编辑，且满足 SHOULD | 假名是合法的 received-by，也不是内部主机名 |
 
+## HTTP 标准安全性 HS-IV-L：部分到达与记录不变量升级到 `rsp_sim`（HS243–HS245、HS248–HS250）
+
+见 [`hs-iv-l-got-v1.md`](hs-iv-l-got-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSPartial.front_cut`、`HSPartial.no_early_read` | 一次成功的读恰好消耗掉首条响应的八位组，所以输入短于它就读不出来 | `HFDuplex.front_read` |
+| `HSPartial.no_early_skip` | 同一个真前缀也不能被拒绝跳过 | `HFMulti.no_refuse`（复用，不另证） |
+| `HSPartial.partial_no_record` | 部分到达时任何一步都不改 `c_got`、`c_owner` 与队首 | 以上两条 ＋ 逐构造子检查 |
+| `HSGot.reads_back`、`HSGot.reads_run`、`HSGot.jreads_back` | `reads` 沿步骤、沿运行向后继承 | 逐构造子检查：产生 `MSend`／`MQuiet` 的每一步要么保留原模式，要么本就要求它 |
+| `HSGot.GIR`、`HSGot.gir_prefix`、`HSGot.gir_add`、`HSGot.gir_grows` | `HFMulti.GI` 把关系抽成参数后的同一条不变量 | 原证明不看关系是什么 |
+| `HSGot.steady_siminv`、`HSGot.steady_said_sim` | 已答请求名下的记录就是服务器为它写的那一串，逐条 `rsp_sim`（正文相等） | `HFMulti.read_case` ＋ `HFDuplex.front_read` ＋ `HFMulti.steady_minv`；`reads` 排除 `CClose`／`CTunnel` 收尾 |
+| `HSGot.SimAttrib`、`HSGot.SimExact`、`HSGot.steady_sim_attrib` | `HSAnswer.RespAttrib`、`HSAnswer.RespExact` 的 `rsp_sim` 版本 | 同上 |
+| `HSGot.sim_attrib_resp`、`HSGot.sim_exact_resp` | 两者都退回 `SentAs` 版本：这是加强，不是换命题 | `HFDuplex.sim_sent` |
+| `HSGot.RequestSim`、`HSGot.request_sim`、`HSGot.request_sim_no_idled` | 请求级归属加上正文相等 | `HSAttrib.request_iff_no_idle_read`／`HSAttrib.request_attrib_no_idled` ＋ `HSGot.steady_sim_attrib` |
+| `HSAttrib.asked_bound` | 请求级记录的条数不超过客户端的请求数，连接级记录不占额度 | `HFMulti.conn_log_split` |
+| `HSAttrib.hs_attrib_weakest` | 三条归属命题**已证明的充分条件与等价关系**汇总（未证最弱性） | 以上各条 |
+| `HSAttrib.jrun_steady_no_idled` | 没有连接级记录的可达运行是 `HFMulti.Steady` | `HFMulti.completed_kept` ＋ `HFMulti.conn_log_split` ＋ `HSSpan.jrun_steady_if` |
+| `HSGot.steady_sim_head`、`HSGot.steady_said_sim_head` | 同样的结论直接以 `HeadKnown` 为前提 | `HSRefuse.conn_framings` ＋ `HFMulti.steady_run` |
+| `HSGot.request_sim_jrun` | 去掉 `Steady`：`JRun ∧ HeadKnown ∧ reads ∧ NoIdled` 即可 | `HSAttrib.jrun_steady_no_idled` |
+
 ## HTTP 协议形式化 HF-II-B（HF51–HF60）
 
 见 [`hf-ii-b-v1.md`](hf-ii-b-v1.md)。
