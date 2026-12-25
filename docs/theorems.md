@@ -3468,6 +3468,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapSafeWit.mode_free` | 边界安全而不符合持久连接义务；`Conn` 不能推出 `ConnM` | 调用者语义中的执行 |
 | `HapSafeWit.obs_can_fail` | 这种形式的观察可以有链式走私 | 状态直接写出，不是执行到达的 |
 
+## 具体实现验证 IV-VIII-A（IV363–IV382）
+
+见 [`iv-viii-a.md`](iv-viii-a.md)。函数模型 `HapHtx.D`、`HapEmit.W` 在 `implementations/haproxy/bridge/`，定理在 `implementations/lifecycle/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapForward.forward` | 输出是一个满足 `ser_ok` 的请求，与客户端请求对应（`HapForward.FwdCorr`），严格语法恰好在输出末尾停下；没有满足 `ser_ok` 的请求能用 `ser` 写出它 | `ser_ok q`，不是 CONNECT，HAProxy 已读完，`HapForward.FlagsOf`，`HapHtx.D` 给出转发 |
+| `HapForward.forward_octets` | 输出满足 `HFOctets.ReqOctets strict`，并且请求满足 `ser_ok`、与客户端请求对应 | 同上 |
+| `HapForward.forward_held` | 同一结论，直接陈述在多路分解器的状态上：D 要么拒绝，要么转发 | `ser_ok q`，不是 CONNECT，运行已结束，`HapForward.FlagsOf`，目标以 `/` 或 `*` 开头，没有协议切换 |
+| `HapForward.record_held` | 完成的状态给出 D 的输入，`body_len` 等于正文长度 | 运行已结束；长度部分另需没有分块编码 |
+| `HapForward.client_record` | HAProxy 保存的字段列表恰好是 `index_all` 的结果，含次序 | `ser_ok q`，HAProxy 已读完 |
+| `HapForward.decides` | 域内的请求不是被转发就是被拒绝 | 同 `HapForward.forward`，目标以 `/` 或 `*` 开头，没有协议切换 |
+| `HapForward.fwd_connection`、`HapForward.fwd_upgrade`、`HapForward.fwd_kept` | 输出中 `Connection`、`Upgrade` 与保留字段的值和次序 | 函数模型；`HapForward.fwd_upgrade` 另需 `HapOutput.Good` |
+| `HapOutput.w_bytes`、`HapOutput.w_request` | 完整输出的字节，以及它的读法 | `HapOutput.Good`、`HapOutput.Sound`（关于记录） |
+| `HapOutput.written_prefix`、`HapOutput.written_whole`、`HapOutput.writes_all`、`HapOutput.no_error` | 部分输出是前缀，块用完时完整，可以写完，不会出错 | `HapEmit.W` 有定义 |
+| `HapOutput.w_not_ser` | 输出不在 `ser` 的像里 | 同 `HapOutput.w_request` |
+| `HapForwardWit.get_forward`、`HapForwardWit.post_forward`、`HapForwardWit.many_forward` | 无正文、定长正文、多字段的完整见证 | 函数阶段 |
+| `HapForwardWit.length_lost`、`HapForwardWit.line_end_written` | 没有 `HapOutput.Good` 时，`HapEmit.W` 会丢掉正文，或把值中的换行原样写出 | 记录直接写出，不是执行到达的 |
+
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
 见 [`hs-iv-b-v1.md`](hs-iv-b-v1.md)。
