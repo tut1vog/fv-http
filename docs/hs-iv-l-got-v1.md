@@ -121,7 +121,11 @@ Theorem hs_attrib_weakest c d k s : JRun c d jfresh (k, s) ->
 
 - **前提是 `Framings`，不是 `HeadKnown`。** 评审给的目标写的是 `Steady ∧ HeadKnown`。`HSRefuse.framings_head_known` 说明 `Framings → HeadKnown`，所以 `Framings` 是**更强**的前提，本轮的定理因此比目标弱一点。原因是归纳要用 `HFMulti.steady_minv`，而它本身就要 `Framings`；既有的 `conn_responses` 也一样。把 `Framings` 降到 `HeadKnown` 是独立的一条，本轮没做。
 - **`reads k` 是本轮用到的前提，但没有证明它必要**（按 HS-F120 撤回上一版的必要性断言）。而且评审指出 HF 里有比 `read_case` 更合适的引理：`HFMulti.final_case` 把末条响应分成两支——**正常定界**那支照样给出 `RspOctets rstrict` 见证，**以连接关闭定界**那支给的是 `x' = [] ∧ ck = CClose ∧ ByClose rstrict …`。所以把 `CClose` 与 `CTunnel` 一并排除是**过粗**的：`CTunnel` 可以尝试直接排除第二支，正常定界的 `CClose` 可以走第一支，真正要单独研究的只有 `ByClose` 那一支。这是下一轮 HS260–HS263 的事。
-- **`ByClose` 那一支上，正文相等很可能根本不成立**（HS-F121，本轮只给出定义层面的核对，机证判定留给 HS264、HS265）。已核对的三件事：（一）`HFConn.conn_fin` 给出 `c_end k = EFin → c_all k = s_out s`，所以客户端收到的恰好是服务器**已经写出**的全部字节；（二）`WriteEnded`（`s_write = WShut ∨ WGone`）**推不出** `s_left = []`——`HFServerConn` 的 `W_shut` 原样保留 `s_left`，而 `SInv` 的 `si_said` 把 `s_said` 对应到 `s_out ++ s_left`，所以「已决定但尚未写出」的正文可以留在 `s_left`；（三）因此在 `ByClose` 那一支上，拿 `s_said`（服务器**决定**的响应）去比正文相等一般不成立：服务器可以在 `s_left` 非空时关闭，客户端按关闭定界读到的就是被截断的正文。这正是 `HFDuplex.SentAs` 允许正文截断的原因。要在那一支上得到正文相等，要么把比较对象改成「实际写出的响应」，要么加上 `s_left = []` 这类前提——**这是定义层面的问题，不是证明技巧的问题**，评审第三问点中的就是它。
+- **`ByClose` 那一支上，与「决定的响应」比正文相等不成立**（HS-F121）。本轮只核对定义并与 HF 线核对过，机证判定留给 HS264、HS265；**两种比较对象在这里分别陈述，不改动任何冻结定义**。核对结果，三问三答：
+
+  1. **已写出的部分是完整接收的。** `HFConn.conn_fin` 给出 `c_end k = EFin → c_all k = s_out s`：客户端收到的恰好是服务器**已经写出**的全部字节。
+  2. **已决定但尚未写出的正文可以留在 `s_left`。** `WriteEnded`（`s_write = WShut ∨ WGone`）**推不出** `s_left = []`：`HFServerConn` 的 `W_shut` 从除 `WGone` 外的任何写状态都能发生并原样保留 `s_left`，`W_gone` 同样保留；`SInv` 的 `si_said` 对应的是 `s_out ++ s_left`，即**决定的全部文本**，不是已写出的那一段。HF 线确认这是**有意的**：服务器可以写到一半就关闭，客户端那时收到的就是截断的字节。
+  3. **比较对象要分两种情形，而这不是证明技巧问题。** 自定界的响应读完时，整组已经写出（`HFMulti.Written`，由 `HFMulti.final_interval` 一类结果给出），与**决定的**响应比正文相等是对的——本文的 `HSGot.steady_said_sim` 就是这一情形。以关闭定界的响应则应当与**实际写出的字节**比：`HFMulti.final_interval` 的右支给出 `Wrote … (pre ++ c_in k ++ bb) true CClose`，也就是决定的文本在客户端拿到的字节之后还有 `bb`，所以拿 `s_said` 去比正文相等**一般不成立**。这正是 `HFDuplex.SentAs` 允许正文截断的原因。HF 将在 HF-III-H3（与 HF-R6 一起）引入「实际写出的响应」的正式概念——以关闭定界时，客户端读到的是对 `s_out` 那一段的 `ByClose` 读取——HS 这边等它，**不另造一套**。在 HF 的答复与用户裁决之前，本文不把任何一种比较对象写成唯一正确的那一种。
 - HS246、HS247（分段到达的一般不变量）**没有做**，评审已批准暂缓：HS249 直接从联合运行推出记录语义一致，分批到达本来就在执行域里。HS244 只覆盖「首条响应是严格前缀」这一种部分到达，没有刻画任意分段序列；只有将来需要**独立于**联合服务器运行的客户端字节级定理时才需要恢复这两项。
 - HS243、HS244 都只讲**当前队首**那条请求，和 HS-F107 之后的 A 组一样；它们不是流水线尾部的陈述。
 - 没有在真实软件或真实环境里复现任何东西，也没有搭实验环境。
