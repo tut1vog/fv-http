@@ -48,6 +48,7 @@ From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser SDCorrespondence 
 From FvHttp Require SFOrigin SFDiscard HapFull.
 From HapFV Require HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
+From FvHapBridge Require Import HeadSpec.
 From IVHF Require NgxHF HapHF.
 From IVLife Require NgxLife HapLife.
 Import ListNotations.
@@ -364,25 +365,25 @@ Section Hap.
 End Hap.
 
 (** HAProxy completed a request on octets that begin with the client's
-    [q], with the premise [HapHF.HeadRead] that is open for its label
-    machine (IV-O190-1), in a run that rewrote and undid nothing: what is
+    [q], with the premise [HeadSpec.HeadReads] (a theorem for its label
+    machine, IV295), in a run that rewrote and undid nothing: what is
     left is what follows [q], what it holds is [q]'s ([HapHF]), and HS may
     commit there. *)
 Theorem hap_first K Kok Kq C cap q y b tr o w :
-  IncOk K Kok C -> QuietOk K Kok C Kq -> HapHF.HeadRead (whole0 K C) -> ser_ok q = true -> field_values s_transfer_encoding (req_fields q) = [] ->
+  IncOk K Kok C -> QuietOk K Kok C Kq -> HeadReads (whole0 K C) -> (Z.of_nat cap <= 2147483647)%Z -> ser_ok q = true -> req_method q <> m_connect -> field_values s_transfer_encoding (req_fields q) = [] ->
   HapDemux.DRun K (quiet_stages K Kq C) (no_undo K) cap b tr (o, w) -> d_stat K w = DBlk -> b ++ d_recvd K tr = ser q ++ y ->
   left K (o, w) = y /\ 0 < length (ser q) /\
   (exists m rest, RelRfc (b ++ d_recvd K tr) m rest /\ length rest = length (left K (o, w))) /\
   exists l, d_line K w = Some l /\ HapHF.HapCorresponds q (HapHF.hap_request (HReqd l (d_hdrs K w) (d_flags K w) (d_data K w) (d_tlrs K w))).
 Proof.
-  intros OK QOK HR O NT Rn G Ev. pose proof (ser_roundtrip q y O) as Rd.
+  intros OK QOK HR Hc O Nc NT Rn G Ev. pose proof (ser_roundtrip q y O) as Rd.
   assert (Hh : exists h, field_values s_host (req_fields q) = [h]).
   { pose proof O as O'. unfold ser_ok in O'. rewrite !andb_true_iff in O'. destruct O' as [[[[[_ Hh] _] _] _] _]. exact (HapFull.host_one _ Hh). }
   assert (El : left K (o, w) = y /\ exists l, d_line K w = Some l /\ HapHF.HapCorresponds q (HapHF.hap_request (HReqd l (d_hdrs K w) (d_flags K w) (d_data K w) (d_tlrs K w)))).
   { destruct (d_line K w) as [l|] eqn:Dl.
     - assert (X : HapHF.Completes K Kq C cap (ser q ++ y) (HReqd l (d_hdrs K w) (d_flags K w) (d_data K w) (d_tlrs K w)) (left K (o, w))).
       { exists b, tr, o, w. split; [exact Rn|]. split; [exact G|]. split; [symmetry; exact Ev|]. split; [reflexivity|]. split; [exact Dl|]. repeat split. }
-      destruct (HapHF.hap_same K Kok Kq C cap OK QOK HR strict _ _ _ q y _ X Rd NT Hh) as (Co & E). split; [exact E|]. exists l. split; [reflexivity|exact Co].
+      destruct (HapHF.hap_same K Kok Kq C cap OK QOK HR Hc strict _ _ _ q y _ X Rd Nc NT Hh) as (Co & E). split; [exact E|]. exists l. split; [reflexivity|exact Co].
     - exfalso. destruct (demux_done K Kok (quiet_stages K Kq C) (no_undo K) cap (quiet_ok K Kok Kq C OK) ltac:(discriminate) _ _ _ _ Rn G) as (? & ? & ? & ? & ? & ? & ? & ? & ? & ? & ? & _ & _ & _ & _ & _ & X & _). congruence. }
   assert (Lq : 0 < length (ser q)).
   { destruct (ser q) as [|a l] eqn:Es; [|cbn; lia]. exfalso. pose proof (ser_roundtrip q [] O) as X. rewrite Es in X. apply (rel_rfc_empty (req_method q) []). exists strict. split; [reflexivity|]. eexists q, _. split; [exact X|reflexivity]. }
@@ -390,15 +391,33 @@ Proof.
   exists (req_method q), y. split; [|rewrite El; reflexivity]. exists strict. split; [reflexivity|]. eexists q, _. split; [|reflexivity]. rewrite Ev. exact Rd.
 Qed.
 
+(** IV302: a completed request was received whole.  [z]: the octets of the
+    stream that the run has not received. *)
+Theorem hap_whole K Kok Kq C cap q y z b tr o w :
+  IncOk K Kok C -> QuietOk K Kok C Kq -> HeadReads (whole0 K C) -> (Z.of_nat cap <= 2147483647)%Z -> ser_ok q = true -> req_method q <> m_connect -> field_values s_transfer_encoding (req_fields q) = [] ->
+  HapDemux.DRun K (quiet_stages K Kq C) (no_undo K) cap b tr (o, w) -> d_stat K w = DBlk -> (b ++ d_recvd K tr) ++ z = ser q ++ y ->
+  b ++ d_recvd K tr = ser q ++ left K (o, w) /\ y = left K (o, w) ++ z.
+Proof.
+  intros OK QOK HR Hc O Nc NT Rn G Ev. pose proof (ser_roundtrip q y O) as Rd.
+  assert (Hh : exists h, field_values s_host (req_fields q) = [h]).
+  { pose proof O as O'. unfold ser_ok in O'. rewrite !andb_true_iff in O'. destruct O' as [[[[[_ Hh] _] _] _] _]. exact (HapFull.host_one _ Hh). }
+  destruct (d_line K w) as [l|] eqn:Dl.
+  - assert (X : HapHF.Completes K Kq C cap (b ++ d_recvd K tr) (HReqd l (d_hdrs K w) (d_flags K w) (d_data K w) (d_tlrs K w)) (left K (o, w))).
+    { exists b, tr, o, w. split; [exact Rn|]. split; [exact G|]. split; [reflexivity|]. split; [reflexivity|]. split; [exact Dl|]. repeat split. }
+    rewrite <- Ev in Rd. destruct (HapHF.hap_ahead K Kok Kq C cap OK QOK HR Hc strict _ _ _ _ q y _ X Rd Nc NT Hh) as (_ & <-).
+    split; [|reflexivity]. rewrite app_assoc in Ev. exact (app_inv_tail _ _ _ Ev).
+  - exfalso. destruct (demux_done K Kok (quiet_stages K Kq C) (no_undo K) cap (quiet_ok K Kok Kq C OK) ltac:(discriminate) _ _ _ _ Rn G) as (? & ? & ? & ? & ? & ? & ? & ? & ? & ? & ? & _ & _ & _ & _ & _ & X & _). congruence.
+Qed.
+
 (** The first request of the connection, received whole and completed. *)
 Theorem hap_client K Kok Kq C cap strictd q later y b tr o w :
-  IncOk K Kok C -> QuietOk K Kok C Kq -> HapHF.HeadRead (whole0 K C) -> ser_ok q = true -> field_values s_transfer_encoding (req_fields q) = [] ->
+  IncOk K Kok C -> QuietOk K Kok C Kq -> HeadReads (whole0 K C) -> (Z.of_nat cap <= 2147483647)%Z -> ser_ok q = true -> req_method q <> m_connect -> field_values s_transfer_encoding (req_fields q) = [] ->
   let ws := ser q :: later in HapDemux.DRun K (quiet_stages K Kq C) (no_undo K) cap b tr (o, w) -> d_stat K w = DBlk ->
   b ++ d_recvd K tr = ser q ++ y -> (exists z, xs ws = (b ++ d_recvd K tr) ++ z) ->
   let h := hap_hs K (length (b ++ d_recvd K tr)) (o, w) in
   left K (o, w) = y /\ OReach strictd ws RelRfc h /\ ND.ospans h = [(0, length (ser q))] /\ k_skip (o_k h) = 0 /\ ND.ProcOrigin ws h.
 Proof.
-  intros OK QOK HR O NT ws Rn G Ev On h. destruct (hap_first _ _ _ _ _ _ _ _ _ _ _ OK QOK HR O NT Rn G Ev) as (El & Lq & Ad & _).
+  intros OK QOK HR Hc O Nc NT ws Rn G Ev On h. destruct (hap_first _ _ _ _ _ _ _ _ _ _ _ OK QOK HR Hc O Nc NT Rn G Ev) as (El & Lq & Ad & _).
   split; [exact El|]. split.
   - exact (hap_reach K Kok (quiet_stages K Kq C) (no_undo K) cap (quiet_ok K Kok Kq C OK) ltac:(discriminate) strictd ws RelRfc b tr o w Rn (or_intror G) On (fun _ => Ad)).
   - subst h. unfold hap_hs, hap_hs_at. cbn [snd]. rewrite G, El, Ev, length_app. replace (length (ser q) + length y - length y) with (length (ser q)) by lia.

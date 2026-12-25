@@ -21,6 +21,8 @@
     nginx: every step of the second request is some steps of HS
     ([LifeHS.ngx_star_at]).  HAProxy: one execution of HS leads from the
     first completed state to the second ([LifeHS.hap_star_at]).
+    [hap_two_next] (IV298) has the path in HAProxy's code in place of
+    [HReuse]; any number of requests: [HapConn].
 
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.
@@ -28,6 +30,7 @@ From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser SDCorrespondence 
 From FvHttp Require SFOrigin SFDiscard.
 From HapFV Require HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
+From FvHapBridge Require Import HeadSpec HapNext.
 From IVHF Require NgxHF HapHF.
 From IVLife Require NgxLife HapLife HapReuse NgxInit NgxHand NgxBody NgxExit.
 From IVLife Require Import LifeHS NgxReuse NgxEntry.
@@ -240,7 +243,8 @@ Import HapOct HapState HapObs HapInc HapDemux HapDemuxSem HapFinal HapReuse.
     run starts on the octets of its buffer.  [cap], [cap2]: HAProxy's room
     in the buffer is smaller before the first request. *)
 Theorem hap_two K Kok Kq C cap cap2 strictd q1 q2 later y1 y2 b tr1 w1 x' tr2 o2 w2 :
-  IncOk K Kok C -> QuietOk K Kok C Kq -> HapHF.HeadRead (whole0 K C) -> ser_ok q1 = true -> ser_ok q2 = true ->
+  IncOk K Kok C -> QuietOk K Kok C Kq -> HeadReads (whole0 K C) -> (Z.of_nat cap <= 2147483647)%Z -> (Z.of_nat cap2 <= 2147483647)%Z ->
+  ser_ok q1 = true -> ser_ok q2 = true -> req_method q1 <> m_connect -> req_method q2 <> m_connect ->
   field_values s_transfer_encoding (req_fields q1) = [] -> field_values s_transfer_encoding (req_fields q2) = [] ->
   let ws := ser q1 :: ser q2 :: later in
   HapDemux.DRun K (quiet_stages K Kq C) (no_undo K) cap b tr1 (LOut, w1) -> HReuse K (quiet_stages K Kq C) (LOut, w1) x' ->
@@ -255,9 +259,9 @@ Theorem hap_two K Kok Kq C cap cap2 strictd q1 q2 later y1 y2 b tr1 w1 x' tr2 o2
   OReach strictd ws RelRfc h1 /\ ND.OStar strictd ws RelRfc h1 h2 /\
   ND.ospans h2 = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))] /\ ND.ProcOrigin ws h2.
 Proof.
-  intros OK QOK HR O1 O2 N1 N2 ws R1 (w & Ew & G1 & _ & _) R2 G2 E1 E2 (z & Ez) h1 h2. injection Ew as <-.
-  destruct (hap_first _ _ _ _ _ _ _ _ _ _ _ OK QOK HR O1 N1 R1 G1 E1) as (L1 & P1 & Ad1 & Co1).
-  destruct (hap_first _ _ _ _ _ _ _ _ _ _ _ OK QOK HR O2 N2 R2 G2 E2) as (L2 & P2 & Ad2 & Co2).
+  intros OK QOK HR Hc1 Hc2 O1 O2 Nc1 Nc2 N1 N2 ws R1 (w & Ew & G1 & _ & _) R2 G2 E1 E2 (z & Ez) h1 h2. injection Ew as <-.
+  destruct (hap_first _ _ _ _ _ _ _ _ _ _ _ OK QOK HR Hc1 O1 Nc1 N1 R1 G1 E1) as (L1 & P1 & Ad1 & Co1).
+  destruct (hap_first _ _ _ _ _ _ _ _ _ _ _ OK QOK HR Hc2 O2 Nc2 N2 R2 G2 E2) as (L2 & P2 & Ad2 & Co2).
   assert (B1 : d_buf K w1 = y1) by exact L1.
   assert (Sk : skipn (length (ser q1)) (xs ws) = (d_buf K w1 ++ d_recvd K tr2) ++ z).
   { rewrite Ez, app_assoc, E1, <- !app_assoc, skipn_app, skipn_all, Nat.sub_diag, B1. reflexivity. }
@@ -277,7 +281,8 @@ Qed.
     use ([hap_first]) and [HReuse] hands it on; and each run received its
     request whole, which is now only a bound on lengths. *)
 Theorem hap_two_stream K Kok Kq C cap cap2 strictd q1 q2 later b tr1 w1 x' tr2 o2 w2 :
-  IncOk K Kok C -> QuietOk K Kok C Kq -> HapHF.HeadRead (whole0 K C) -> ser_ok q1 = true -> ser_ok q2 = true ->
+  IncOk K Kok C -> QuietOk K Kok C Kq -> HeadReads (whole0 K C) -> (Z.of_nat cap <= 2147483647)%Z -> (Z.of_nat cap2 <= 2147483647)%Z ->
+  ser_ok q1 = true -> ser_ok q2 = true -> req_method q1 <> m_connect -> req_method q2 <> m_connect ->
   field_values s_transfer_encoding (req_fields q1) = [] -> field_values s_transfer_encoding (req_fields q2) = [] ->
   let ws := ser q1 :: ser q2 :: later in
   HapDemux.DRun K (quiet_stages K Kq C) (no_undo K) cap b tr1 (LOut, w1) -> HReuse K (quiet_stages K Kq C) (LOut, w1) x' ->
@@ -292,16 +297,59 @@ Theorem hap_two_stream K Kok Kq C cap cap2 strictd q1 q2 later b tr1 w1 x' tr2 o
   OReach strictd ws RelRfc h1 /\ ND.OStar strictd ws RelRfc h1 h2 /\
   ND.ospans h2 = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))] /\ ND.ProcOrigin ws h2.
 Proof.
-  intros OK QOK HR O1 O2 N1 N2 ws R1 HRe R2 G2 (z & Ez) L1 L2. pose proof HRe as (w & Ew & G1 & _ & _). injection Ew as <-.
+  intros OK QOK HR Hc1 Hc2 O1 O2 Nc1 Nc2 N1 N2 ws R1 HRe R2 G2 (z & Ez) L1 L2. pose proof HRe as (w & Ew & G1 & _ & _). injection Ew as <-.
   assert (Pre : forall (p u v t : bytes), p ++ u = v ++ t -> length p <= length v -> v = p ++ skipn (length p) v).
   { intros p u v t E L. rewrite <- (firstn_skipn (length p) v) at 1. f_equal. apply (f_equal (firstn (length p))) in E.
     rewrite !firstn_app, firstn_all, Nat.sub_diag in E. replace (length p - length v) with 0 in E by lia. cbn [firstn] in E. rewrite !app_nil_r in E. symmetry. exact E. }
   assert (E1 : b ++ d_recvd K tr1 = ser q1 ++ skipn (length (ser q1)) (b ++ d_recvd K tr1)).
   { apply (Pre _ (xs (ser q2 :: later)) _ (d_recvd K tr2 ++ z)); [rewrite <- app_assoc, <- Ez; reflexivity|exact L1]. }
-  destruct (hap_first _ _ _ _ _ _ _ _ _ _ _ OK QOK HR O1 N1 R1 G1 E1) as (B1 & _). change (d_buf K w1 = skipn (length (ser q1)) (b ++ d_recvd K tr1)) in B1.
+  destruct (hap_first _ _ _ _ _ _ _ _ _ _ _ OK QOK HR Hc1 O1 Nc1 N1 R1 G1 E1) as (B1 & _). change (d_buf K w1 = skipn (length (ser q1)) (b ++ d_recvd K tr1)) in B1.
   assert (E2 : d_buf K w1 ++ d_recvd K tr2 = ser q2 ++ skipn (length (ser q2)) (d_buf K w1 ++ d_recvd K tr2)).
   { apply (Pre _ (xs later) _ z); [|exact L2]. rewrite app_assoc, E1, <- B1, <- !app_assoc in Ez. unfold ws in Ez. rewrite xs_cons in Ez.
     apply app_inv_head in Ez. rewrite xs_cons in Ez. rewrite Ez, app_assoc. reflexivity. }
-  destruct (hap_two _ _ _ _ _ _ strictd _ _ later _ _ _ _ _ _ _ _ _ OK QOK HR O1 O2 N1 N2 R1 HRe R2 G2 E1 E2 ltac:(exists z; exact Ez)) as (_ & X2 & X3 & X4 & X5).
+  destruct (hap_two _ _ _ _ _ _ strictd _ _ later _ _ _ _ _ _ _ _ _ OK QOK HR Hc1 Hc2 O1 O2 Nc1 Nc2 N1 N2 R1 HRe R2 G2 E1 E2 ltac:(exists z; exact Ez)) as (_ & X2 & X3 & X4 & X5).
   do 2 eexists. split; [exact E1|]. split; [exact B1|]. split; [exact E2|]. split; [exact X2|]. split; [exact X3|]. split; [exact X4|]. exact X5.
+Qed.
+
+(** IV-F62, IV298: [HReuse] is not a premise here.  [At] reads the state
+    [w1] off the C structures when the first stream is detached and [w']
+    off those of the new one; [Next] is the path between them in the code:
+    the stream is destroyed and the connection kept, [d] arrives, a new
+    stream is made.  The second run goes on from [w'].
+
+    That each request was received whole is not asked: it follows from its
+    being complete ([LifeHS.hap_whole], IV302).
+
+    What is left to assume of the C code is in [HapNext]: that the three
+    functions do to these fields what is written there. *)
+Theorem hap_two_next K Kok Kq C kf cap cap2 strictd q1 q2 later b tr1 w1 c d e c' w' tr2 o2 w2 :
+  IncOk K Kok C -> QuietOk K Kok C Kq -> InitOk K C kf -> HeadReads (whole0 K C) -> (Z.of_nat cap <= 2147483647)%Z -> (Z.of_nat cap2 <= 2147483647)%Z ->
+  ser_ok q1 = true -> ser_ok q2 = true -> req_method q1 <> m_connect -> req_method q2 <> m_connect ->
+  field_values s_transfer_encoding (req_fields q1) = [] -> field_values s_transfer_encoding (req_fields q2) = [] ->
+  let ws := ser q1 :: ser q2 :: later in
+  HapDemux.DRun K (quiet_stages K Kq C) (no_undo K) cap b tr1 (LOut, w1) -> At K kf c w1 -> Next cap c d e c' -> At K kf c' w' ->
+  length (d_buf K w1 ++ d) <= cap2 -> DStar K (quiet_stages K Kq C) (no_undo K) cap2 (LOut, w') tr2 (o2, w2) -> d_stat K w2 = DBlk ->
+  (exists z, xs ws = b ++ d_recvd K tr1 ++ d ++ d_recvd K tr2 ++ z) ->
+  b ++ d_recvd K tr1 = ser q1 ++ d_buf K w1 /\ d_buf K w1 ++ d ++ d_recvd K tr2 = ser q2 ++ left K (o2, w2) /\
+  (exists l, d_line K w1 = Some l /\ HapHF.HapCorresponds q1 (HapHF.hap_request (HReqd l (d_hdrs K w1) (d_flags K w1) (d_data K w1) (d_tlrs K w1)))) /\
+  (exists l, d_line K w2 = Some l /\ HapHF.HapCorresponds q2 (HapHF.hap_request (HReqd l (d_hdrs K w2) (d_flags K w2) (d_data K w2) (d_tlrs K w2)))) /\
+  let h2 := hap_hs_at K (length (ser q1)) [length (ser q1)] [0] (length (d_buf K w1 ++ d ++ d_recvd K tr2)) (o2, w2) in
+  (exists h1, OReach strictd ws RelRfc h1 /\ ND.OStar strictd ws RelRfc h1 h2) /\
+  ND.ospans h2 = [(0, length (ser q1)); (length (ser q1), length (ser q1) + length (ser q2))] /\ ND.ProcOrigin ws h2.
+Proof.
+  intros OK QOK IO HR Hc1 Hc2 O1 O2 Nc1 Nc2 N1 N2 ws R1 A N A' Lc S2 G2 (z & Ez).
+  assert (IO' : InitOk K (quiet_stages K Kq C) kf) by (destruct IO; constructor; assumption).
+  destruct (reuse_derived _ _ _ _ _ _ _ _ _ _ _ _ _ IO' R1 A N A') as (tr & v1 & x' & Rv & Vv & Bv & (F1 & F2 & F3 & F4 & F5) & HRe & _).
+  destruct (next_runs _ _ _ _ _ _ _ _ _ _ _ _ _ _ IO' A N A' Lc S2) as (tr' & R2 & V2). rewrite <- Bv in R2.
+  assert (Ez1 : (b ++ d_recvd K tr) ++ (d_recvd K tr2 ++ z) = ser q1 ++ xs (ser q2 :: later)) by (rewrite Vv, <- !app_assoc, <- Ez; reflexivity).
+  pose proof HRe as (w0 & Ew0 & G1 & _ & _). injection Ew0 as <-.
+  destruct (hap_whole _ _ _ _ _ _ _ _ _ _ _ _ OK QOK HR Hc1 O1 Nc1 N1 Rv G1 Ez1) as (L1 & Ey). change (left K (LOut, v1)) with (d_buf K v1) in L1, Ey.
+  rewrite app_assoc, <- V2 in Ey. symmetry in Ey. destruct (hap_whole _ _ _ _ _ _ _ _ _ _ _ _ OK QOK HR Hc2 O2 Nc2 N2 R2 G2 Ey) as (L2 & _).
+  destruct (hap_two_stream _ _ _ _ _ _ strictd _ _ later _ _ _ _ _ _ _ OK QOK HR Hc1 Hc2 O1 O2 Nc1 Nc2 N1 N2 Rv HRe R2 G2) as (y1 & y2 & E1 & B1 & E2 & El & Co1 & Co2 & X).
+  { exists z. rewrite Vv, V2, <- app_assoc. exact Ez. }
+  { rewrite L1, length_app. lia. }
+  { rewrite L2, length_app. lia. }
+  rewrite Vv in E1. rewrite Bv in B1. subst y1. rewrite Bv, V2, <- app_assoc in E2, X. rewrite F1, F2, F3, F4, F5 in Co1. subst y2.
+  split; [rewrite !app_assoc in E1; exact (app_inv_tail _ _ _ E1)|]. split; [exact E2|]. split; [exact Co1|]. split; [exact Co2|].
+  cbv zeta in X. destruct X as (X1 & X2 & X3 & X4). split; [eexists; split; [exact X1|exact X2]|]. split; [exact X3|exact X4].
 Qed.
