@@ -11,7 +11,10 @@
       and that only the last read may stop early.  [R1Exact] implies it
       ([r1x_r1p]).  An early final response followed by a close (RFC 9110
       section 10.1.1, RFC 9112 section 9.6) meets [R1p] and fails [R1Exact]
-      and [R7j] ([early_legit]).  A failure of [R1p] is one of four
+      and [R7j] ([early_legit]); this is an abstract record that separates
+      the two candidates, not a machine-checked legitimate protocol run.
+      [R1t] (SDII-F76) also asks every read to be nonempty and a last read
+      to stop early only when the reader closed ([early_close]).  A failure of [R1p] is one of four
       boundary facts: an extra request, a request that starts away from a
       front-end boundary, one that runs into the next message, or a
       non-final one that stops early ([r1p_violation]).
@@ -32,8 +35,12 @@
     - [Bind] (SD336, SD337): when the view record is read off the event
       record, its object part holds by construction ([bindp_faithful]).
 
-    [DCore02] = [R1p] /\ [R1p] /\ [R3keep] /\ [R7p], with [Authorized] and
-    [Bindp] as premises of the domain.  [DCore] implies it under the
+    [DCore02] = [R1p] /\ [R1p] /\ [R3keep] /\ [R7p] (structural) and
+    [DCore02t] with [R1t] (tightened), with [HIAdmit.Admissible] and [Bindp]
+    as premises of the domain [Dom02]; the domain excludes no event record
+    ([dom02_any], [facts_in_dom]) and holds on every joint run
+    ([dom02_h1]).  Positional attribution rests on RFC 9112 section 9.3.2:
+    responses are sent in the order the requests were received.  [DCore] implies it under the
     domain premises ([core_02]); it holds on every joint run ([core02_h1]);
     the four accepted historical correspondences of SD-II-L still fail it
     ([ph01_02], [ph09_02], [ph40_02], [ph42_02]) (SD339).
@@ -41,7 +48,7 @@
     No new axioms. *)
 From Stdlib Require Import List Arith Lia.
 From FvHttp Require Import Bytes ReqFwd TwoHop HIHttp HISem SJJoint SKHist SLHist.
-From FvHttp Require H1Joint HSDomain.
+From FvHttp Require H1Joint HSDomain HIAdmit ParserSpace FwdSer RPair Exec.
 Import ListNotations.
 Import H1Joint.
 
@@ -228,7 +235,7 @@ Section Sem.
     forall k j i x, k < p_last P -> j < msgs e (S k) -> src e k j i -> granted (p_st P k) x ->
       p_nf P x (view e (S k) j) = p_nf P x (edit (p_st P k) (view e k i)).
 
-  Theorem r3sem_char e : Authorized P -> (forall k x, granted (p_st P k) x \/ ~ granted (p_st P k) x) ->
+  Theorem r3sem_char e : Authorized P -> (forall k x, k < p_last P -> granted (p_st P k) x \/ ~ granted (p_st P k) x) ->
     (R3sem P e <-> R3keep e /\ AsDeclared e).
   Proof.
     intros Au D. split.
@@ -237,7 +244,7 @@ Section Sem.
         intros i x Si Ng. rewrite (Al i Si x). exact (Au k Lk x _ Ng).
       + intros k j i x Lk Lj Si _. destruct (S k j Lk Lj) as [_ Al]. exact (Al i Si x).
     - intros [K Dc] k j Lk Lj. destruct (K k j Lk Lj) as [Ex Kp]. split; [exact Ex|].
-      intros i Si x. destruct (D k x) as [G|G].
+      intros i Si x. destruct (D k x Lk) as [G|G].
       + exact (Dc k j i x Lk Lj Si G).
       + rewrite (Kp i x Si G). symmetry. exact (Au k Lk x _ G).
   Qed.
@@ -270,7 +277,6 @@ Section Sem.
   (** ** The candidate *)
   Definition DCore02 (x : jexec) (e : @exec fview Q) : Prop :=
     R1p (x_cw x) (x_sr x) /\ R1p (x_sw x) (x_cr x) /\ R3keep e /\ R7p x.
-  Definition Dom02 (x : jexec) (e : @exec fview Q) : Prop := Authorized P /\ Bindp x e.
 
   Theorem core_02 x e : DCore P x e -> DCore02 x e.
   Proof.
@@ -289,6 +295,12 @@ Section Sem.
   Proof. intros W F (_ & _ & _ & R7). exact (inversion_r7p x W F R7). Qed.
 End Sem.
 
+(** SDII-F78, F79: the domain.  [Admissible] (HIAdmit) is [Authorized]
+    and grants only on steps whose role gives a basis; a [Wire] step
+    grants nothing. *)
+Definition Dom02 {Q} (roles : nat -> HIAdmit.role) (P : @policy fview ha (list bytes) Q) (x : jexec) (e : @exec fview Q) : Prop :=
+  HIAdmit.Admissible roles P /\ Bindp P x e.
+
 Theorem core02_h1 {Q} g d rn u (chk : nat -> nat -> fview -> Q -> Prop) : H1Exec u ->
   DCore02 (P1 g d rn) (h1x u) (hxe u chk).
 Proof. intros X. exact (core_02 _ _ _ (core_h1 g d rn u chk X)). Qed.
@@ -302,7 +314,7 @@ Definition e_er : @exec fview bool := Exec (fun _ => 1) (fun _ j i => j = i) (fu
 
 Theorem early_legit g d rn :
   WF x_er /\ ~ R1req x_er /\ ~ R7j x_er /\ ~ DCore (hpol hid g d rn) x_er e_er /\
-  DCore02 (hpol hid g d rn) x_er e_er /\ Dom02 (hpol hid g d rn) x_er e_er.
+  DCore02 (hpol hid g d rn) x_er e_er /\ Dom02 (fun _ => HIAdmit.Wire) (hpol hid g d rn) x_er e_er.
 Proof.
   assert (Rq : R1p (x_cw x_er) (x_sr x_er)).
   { split; [repeat constructor; cbn; tauto|]. split; [intros i j L1 L2; cbn in *; lia|].
@@ -319,7 +331,7 @@ Proof.
       * intros [|k] j Lk Lj; cbn in Lk; [|lia]. destruct j as [|j]; [|cbn in Lj; lia].
         split; [exists 0; cbn; split; [lia|reflexivity]|]. intros i x _ _. reflexivity.
       * intros [|r] L; cbn in L; [|lia]. exists 0. vm_compute. split; reflexivity.
-    + split; [intros k _ x a _; reflexivity|]. split; [split; [reflexivity|split; reflexivity]|].
+    + split; [split; [intros k _ x a _; reflexivity|intros k x _ []]|]. split; [split; [reflexivity|split; reflexivity]|].
       split; [|intros r j _ _ _; reflexivity].
       intros j i Lj. destruct j as [|j]; [|cbn in Lj; lia]. vm_compute.
       split; [intros <-; reflexivity|intros H; injection H; auto].
@@ -363,4 +375,163 @@ Proof.
   { intros Dc. specialize (Dc 0 0 0 HPath ltac:(cbn; lia) ltac:(cbn; lia) eq_refl eq_refl). vm_compute in Dc. discriminate Dc. }
   split; [intros k _ x a _; reflexivity|]. split; [exact K|]. split; [exact ND|].
   intros S. apply ND. intros k j i x Lk Lj Si _. destruct (S k j Lk Lj) as [_ Al]. exact (Al i Si x).
+Qed.
+
+(** ** SDII-F80: the three cases of a failure of [R7p] *)
+
+Theorem r7p_violation3 x : WF x -> R1p (x_cw x) (x_sr x) -> R1p (x_sw x) (x_cr x) -> ~ R7p x ->
+  exists r, r < length (x_cr x) /\
+    (length (x_sr x) <= nth r (x_prod x) 0 \/
+     client x r = None \/
+     exists i, client x r = Some i /\ i <> nth r (x_prod x) 0).
+Proof.
+  intros W Rq Rs N. destruct (r7p_violation x W Rq Rs N) as (r & L & [O|C]); exists r; split; auto.
+  right. destruct (client x r) as [i|] eqn:E; [right; exists i; split; [reflexivity|congruence]|left; reflexivity].
+Qed.
+
+(** ** SDII-F76: a last read that stops early, and a close *)
+
+Definition NonEmptyReads (r : list (nat * nat)) : Prop := forall j, j < length r -> fst (nth j r (0, 0)) < snd (nth j r (0, 0)).
+
+(** [R1t w r cl]: commit source, every read takes at least one byte, and
+    the last read stops early only if [cl] (the reader closed the
+    connection after it; the remaining bytes are abandoned). *)
+Definition R1t (w r : list (nat * nat)) (cl : bool) : Prop :=
+  R1p w r /\ NonEmptyReads r /\
+  forall j, S j = length r -> snd (nth j r (0, 0)) < snd (nth j w (0, 0)) -> cl = true.
+
+Section Term.
+  Context {A N Q : Type}.
+  Variable P : @policy fview A N Q.
+
+  (** [cs]: the back end closed after its last read; [cc]: the front end
+      closed after its last response read. *)
+  Definition DCore02t (x : jexec) (cs cc : bool) (e : @exec fview Q) : Prop :=
+    R1t (x_cw x) (x_sr x) cs /\ R1t (x_sw x) (x_cr x) cc /\ R3keep P e /\ R7p x.
+
+  Lemma core02t_02 x cs cc e : DCore02t x cs cc e -> DCore02 P x e.
+  Proof. intros ((R & _) & (S & _) & K & R7). split; [exact R|]. split; [exact S|]. split; assumption. Qed.
+
+  Lemma r1x_r1t (w r : list (nat * nat)) cl : R1Exact w r -> NonEmptyReads r -> R1t w r cl.
+  Proof.
+    intros R Ne. split; [exact (r1x_r1p _ _ R)|]. split; [exact Ne|]. intros j E L.
+    destruct (r1x_nth w r j R ltac:(lia)) as [Ej _]. rewrite Ej in L. lia.
+  Qed.
+
+  Theorem core_02t x cs cc e : DCore P x e -> NonEmptyReads (x_sr x) -> NonEmptyReads (x_cr x) -> DCore02t x cs cc e.
+  Proof.
+    intros ((Rq & Rs) & Au & S & R7 & _) Nq Ns. split; [exact (r1x_r1t _ _ _ Rq Nq)|]. split; [exact (r1x_r1t _ _ _ Rs Ns)|].
+    split; [exact (r3sem_keep P e Au S)|exact (r7j_r7p x Rq Rs R7)].
+  Qed.
+
+  Theorem ph01_02t x cs cc e : StartInside (x_cw x) (x_sr x) -> ~ DCore02t x cs cc e.
+  Proof. intros F D. exact (ph01_02 P x e F (core02t_02 x cs cc e D)). Qed.
+  Theorem ph09_02t x cs cc e : TwoInOne (x_cw x) (x_sr x) -> ~ DCore02t x cs cc e.
+  Proof. intros F D. exact (ph09_02 P x e F (core02t_02 x cs cc e D)). Qed.
+  Theorem ph40_02t x cs cc e : OneOverTwo (x_sw x) (x_cr x) -> ~ DCore02t x cs cc e.
+  Proof. intros F D. exact (ph40_02 P x e F (core02t_02 x cs cc e D)). Qed.
+  Theorem ph42_02t x cs cc e : WF x -> Inversion x -> ~ DCore02t x cs cc e.
+  Proof. intros W F D. exact (ph42_02 P x e W F (core02t_02 x cs cc e D)). Qed.
+End Term.
+
+(** The early response is accepted only with the close: without it, the
+    record may be a cut of a longer run. *)
+Theorem early_close g d rn :
+  DCore02t (hpol hid g d rn) x_er true false e_er /\ ~ DCore02t (hpol hid g d rn) x_er false false e_er.
+Proof.
+  destruct (early_legit g d rn) as (_ & _ & _ & _ & (Rq & Rs & K & R7) & _).
+  assert (Ns : NonEmptyReads (x_cr x_er)) by (intros [|j] L; cbn in *; lia).
+  assert (Nq : NonEmptyReads (x_sr x_er)) by (intros [|j] L; cbn in *; lia).
+  split.
+  - split; [split; [exact Rq|split; [exact Nq|reflexivity]]|]. split; [|split; assumption].
+    split; [exact Rs|split; [exact Ns|]]. intros j E L. destruct j; cbn in *; lia.
+  - intros ((_ & _ & T) & _). specialize (T 0 eq_refl ltac:(cbn; lia)). discriminate T.
+Qed.
+
+(** Reads of the joint run take at least one byte. *)
+Lemma fbe_nonempty be (Pg : forall x v r, be x = Some (v, r) -> length r < length x) fuel :
+  forall off x, NonEmptyReads (map fst (fbe_spans be fuel off x)).
+Proof.
+  induction fuel as [|f IH]; intros off x j L; cbn in L |- *; [lia|].
+  destruct (be x) as [[v r]|] eqn:E; cbn in L |- *; [|lia].
+  destruct j as [|j]; cbn; [pose proof (Pg _ _ _ E); lia|]. apply (IH _ _ j). lia.
+Qed.
+
+Lemma spans_nonempty off ls : Forall (fun l => 0 < l) ls -> NonEmptyReads (spans_of off ls).
+Proof.
+  revert off. induction ls as [|l ls IH]; intros off F j L; cbn in L; [lia|]. inversion F as [|? ? Hl Hs]; subst.
+  destruct j as [|j]; cbn; [lia|]. apply (IH _ Hs j). rewrite length_spans_of in L |- *. lia.
+Qed.
+
+Lemma ner_firstn r k : NonEmptyReads r -> NonEmptyReads (firstn k r).
+Proof. intros N j L. destruct (nth_firstn_lt r k j L) as [E L']. rewrite E. exact (N j L'). Qed.
+
+Lemma h1_nonempty u : H1Exec u -> NonEmptyReads (x_sr (h1x u)) /\ NonEmptyReads (x_cr (h1x u)).
+Proof.
+  intros X. split.
+  - cbn. apply fbe_nonempty. intros x v r E. unfold fbe_spec in E.
+    destruct (FvHttp.Exec.spec (h_q u) x) as [rq rest c| |] eqn:S; try discriminate E. injection E as _ <-.
+    exact (ParserSpace.spec_progress _ _ _ _ _ S).
+  - destruct (core_h1 (Q := bool) (fun _ _ _ => True) (fun _ _ _ => False) (fun _ _ => False) u (fun _ _ _ _ => False) X)
+      as ((_ & (_ & _ & k & _ & E)) & _).
+    cbn [x_cr h1x] in E |- *. rewrite E. apply ner_firstn. apply spans_nonempty.
+    apply Forall_forall. intros l Hl. apply in_map_iff in Hl as (w & <- & _).
+    unfold RPair.rw_bytes, FwdSer.oser. rewrite length_app. cbn. lia.
+Qed.
+
+Theorem core02t_h1 {Q} g d rn u (chk : nat -> nat -> fview -> Q -> Prop) cs cc : H1Exec u ->
+  DCore02t (P1 g d rn) (h1x u) cs cc (hxe u chk).
+Proof.
+  intros X. destruct (h1_nonempty u X) as [Nq Ns]. exact (core_02t _ _ _ _ _ (core_h1 g d rn u chk X) Nq Ns).
+Qed.
+
+(** ** SDII-F78: the domain excludes no execution *)
+
+(** The view record that takes its sources from the event record, with any
+    views and checks. *)
+Definition e_ind {Q} (x : jexec) (vw : nat -> nat -> fview) (ck : nat -> nat -> fview -> Q -> Prop) : @exec fview Q :=
+  Exec (fun k => match k with 0 => length (x_cw x) | _ => length (x_sr x) end) (fun _ j i => req_srcp x j = Some i) vw (fun k _ => k = 1) ck.
+
+Theorem dom02_any {Q} g d rn x vw (ck : nat -> nat -> fview -> Q -> Prop) :
+  Dom02 (fun _ => HIAdmit.Wire) (hpol hid g d rn) x (e_ind x vw ck).
+Proof.
+  split; [split; [intros k _ y a _; reflexivity|intros k y _ []]|].
+  apply bindp_faithful; [split; [reflexivity|split; reflexivity]|intros j i; reflexivity|intros j _; reflexivity].
+Qed.
+
+Theorem dom02_h1 {Q} g d rn u (chk : nat -> nat -> fview -> Q -> Prop) : H1Exec u ->
+  Dom02 (fun _ => HIAdmit.Wire) (P1 g d rn) (h1x u) (hxe u chk).
+Proof.
+  intros X. split; [exact (wire_admissible g d rn)|].
+  destruct (h1_bind g d rn u chk X) as [B _]. pose proof B as (_ & _ & M1).
+  destruct (core_h1 g d rn u chk X) as ((Rq & _) & _).
+  split; [exact B|]. split; [|intros r j _ _ _; reflexivity].
+  intros j i L. rewrite M1 in L. unfold req_srcp. rewrite (at_pos_r1p _ _ j (r1x_r1p _ _ Rq) L). cbn.
+  split; [intros ->; reflexivity|intros H; injection H; auto].
+Qed.
+
+(** Each accepted historical fact has a member inside the domain. *)
+Theorem facts_in_dom {Q} g d rn vw (ck : nat -> nat -> fview -> Q -> Prop) :
+  (exists x, WF x /\ StartInside (x_cw x) (x_sr x) /\ Dom02 (fun _ => HIAdmit.Wire) (hpol hid g d rn) x (e_ind x vw ck)) /\
+  (exists x, WF x /\ TwoInOne (x_cw x) (x_sr x) /\ Dom02 (fun _ => HIAdmit.Wire) (hpol hid g d rn) x (e_ind x vw ck)) /\
+  (exists x, WF x /\ OneOverTwo (x_sw x) (x_cr x) /\ Dom02 (fun _ => HIAdmit.Wire) (hpol hid g d rn) x (e_ind x vw ck)) /\
+  (exists x, WF x /\ Inversion x /\ Dom02 (fun _ => HIAdmit.Wire) (hpol hid g d rn) x (e_ind x vw ck)).
+Proof.
+  destruct ph01_inhabited as [W1 F1]. destruct ph09_inhabited as [W2 F2].
+  destruct ph40_inhabited as [W3 F3]. destruct ph42_inhabited as [W4 F4].
+  split; [eexists; split; [exact W1|split; [exact F1|apply dom02_any]]|].
+  split; [eexists; split; [exact W2|split; [exact F2|apply dom02_any]]|].
+  split; [eexists; split; [exact W3|split; [exact F3|apply dom02_any]]|].
+  eexists; split; [exact W4|split; [exact F4|apply dom02_any]].
+Qed.
+
+(** ** SDII-F79: on [Wire] steps [R3keep] is [R3sem] *)
+
+Theorem r3keep_wire {Q} (P : @policy fview ha (list bytes) Q) e :
+  HIAdmit.Admissible (fun _ => HIAdmit.Wire) P -> (R3keep P e <-> R3sem P e).
+Proof.
+  intros Ad. assert (Ng : forall k x, k < p_last P -> ~ granted (p_st P k) x)
+    by (intros k x L; exact (HIAdmit.not_granted _ P k x Ad L eq_refl)).
+  rewrite (r3sem_char P e (proj1 Ad) (fun k x L => or_intror (Ng k x L))).
+  split; [intros K; split; [exact K|intros k j i x Lk _ _ G; exfalso; exact (Ng k x Lk G)]|intros [K _]; exact K].
 Qed.

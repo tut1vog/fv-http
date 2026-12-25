@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 s = importlib.util.spec_from_file_location("c", os.path.join(HERE, "check-sd-ii-m.py"))
 C = importlib.util.module_from_spec(s); s.loader.exec_module(C)
 J = "evidence/sd-ii-m/core.json"
-FILES = (J, C.DOC, "evidence/sd-ii-l/correspondence.json")
+FILES = (J, C.DOC, "evidence/sd-ii-l/correspondence.json", "evidence/sd-ii-k/history.json")
 
 
 class T(unittest.TestCase):
@@ -36,6 +36,10 @@ class T(unittest.TestCase):
     def test_regression(self): self.bad("regression does not cover", lambda x: x["regression"].pop())
     def test_regstatus(self): self.bad("PH-42: status differs", lambda x: x["regression"][-1].update(status="historical"))
     def test_declared(self): self.bad("is not declared", lambda x: x["regression"][0].update(v02="SMCore.nothing"))
+    def test_units(self): self.bad("units are not the DCore", lambda x: x["units"].pop())
+    def test_ulevel(self): self.bad("PH-01: level differs", lambda x: x["units"][0].update(v01_level="definition"))
+    def test_uclause(self): self.bad("PH-03: v0.1 clause", lambda x: x["units"][1].update(v01_clause="R7j"))
+    def test_fix(self): self.bad("SDII-F76: status", lambda x: x["fixes"].update({"SDII-F76": "SOON"}))
     def test_task(self): self.bad("SD331: status", lambda x: x["tasks"].update(SD331="SOON"))
 
 

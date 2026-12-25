@@ -37,7 +37,7 @@
 - **HTTP 语义完整性 SD-II-L（SD321–SD330，闭合）：历史安全事实与 `DCore` 的严格对应。** 审查 SD-II-K 的四个形式化见证：都只证明结构相似，PH-40 的见证 `H1Joint.j_interim_as_final` 与来源报告的现象不对应，撤回为证据。建立了四类一般性数学蕴含：报文位置或响应次序的事件谓词，任何满足它的执行都违反 `DCore`（`SLHist.ph01_core`、`SLHist.ph09_core`、`SLHist.ph40_core`、`SLHist.ph42_core`），每类都有成员，任何联合运行都不满足它（`SLHist.ph01_not_h1` 等）。对应 5 个历史单元：PH-01、PH-09、PH-23、PH-40 在明确声明的历史事实表示下得到限定在边界层面的历史对应，PH-42 的逆序前提没有冻结证据支持，为条件性；直接使用 Kettle 历史事实的 2 个（PH-01、PH-23）。历史资料到数学表示的忠实性是经过审查的外部依据；没有完整证明任何历史漏洞的全部安全后果；PH-40 的敏感响应字段（CL-063）登记为未决需求 `ResponseSemanticProcessing`。见 [`sd-ii-l-v1.md`](sd-ii-l-v1.md)。
 
 <!-- entry results-main 1294 -->
-- **HTTP 语义完整性 SD-II-M（SD331–SD340）：`DCore` 违反的独立安全意义。** 逐条款审查命题 A（合法执行是否违反）与命题 B（违反是否推出独立事实）。`Authorized` 只涉及策略（`SMCore.unauth_core`、`SMCore.u2_unauth`），`Bind` 在忠实观察下按构造成立（`SMCore.bindp_faithful`），二者建议移入执行域前提；RFC 允许的提前响应后关闭违反 `R1o` 与 `R7j`（`SMCore.early_legit`），建议换成提交来源 `SMCore.R1p` 与按位置的归属 `SMCore.R7p`，二者的违反分别推出四种边界事实与孤立响应或错误交付（`SMCore.r1p_violation`、`SMCore.r7p_violation`）；`R3sem` 分解为语义一致 `SMCore.R3keep` 与按声明改变（`SMCore.r3sem_char`、`SMCore.gw_misdeclared`）。候选 `SMCore.DCore02`（DCore v0.2 candidate）由 v0.1 推出（`SMCore.core_02`），四项限定历史对应与 PH-42 的条件性对应全部保持（`SMCore.ph01_02` 等）。见 [`sd-ii-m-v1.md`](sd-ii-m-v1.md)。
+- **HTTP 语义完整性 SD-II-M（SD331–SD340，首轮整改稿）：`DCore` 违反的独立安全意义。** 逐条款审查命题 A（合法执行是否违反）与命题 B（违反是否推出独立事实）。五个条款都存在过度约束风险，已有抽象分离见证或策略、表示层面的论证，合法协议执行上的普遍误判尚未完整建立：`Authorized` 只涉及策略（`SMCore.unauth_core`、`SMCore.u2_unauth`），`Bind` 在忠实观察下按构造成立（`SMCore.bindp_faithful`），按 RFC 条款应当允许的提前响应后关闭的抽象记录违反 `R1o` 与 `R7j`（`SMCore.early_legit`），`R3sem` 分解为语义一致 `SMCore.R3keep` 与按声明改变（`SMCore.r3sem_char`）。评审批准的 DCore v0.2 候选结构：`SMCore.DCore02`，收紧形式 `SMCore.DCore02t` 用 `SMCore.R1t`（读取非空，末次部分读取只在关闭时允许，`SMCore.early_close`）与按位置的归属 `SMCore.R7p`，执行域 `SMCore.Dom02` = `HIAdmit.Admissible` ∧ `Bindp`，不排除任何事件记录（`SMCore.dom02_any`、`SMCore.facts_in_dom`），联合运行满足它（`SMCore.dom02_h1`、`SMCore.core02t_h1`）。四项限定历史对应与 PH-42 的条件性对应全部保持（`SMCore.ph01_02t` 等），其余 16 项逐项登记。见 [`sd-ii-m-v1.md`](sd-ii-m-v1.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -76,7 +76,7 @@
 | HTTP 语义完整性 SD-II-L（SD321–SD330） | 对应要求（事实谓词、表示约定、非空、正常运行）；四个形式化见证的五问审查；四类一般性数学蕴含与五个单元的历史对应（四项限定范围、一项条件性）；可信基础；后果方向；缺失按证据、语义、定义、对应、证明分类；三层统计 | `theories/SLHist.v`、[`sd-ii-l-v1.md`](sd-ii-l-v1.md)、`evidence/sd-ii-l/` |
 
 <!-- entry roadmap-done 2094 -->
-| HTTP 语义完整性 SD-II-M（SD331–SD340） | `DCore` 各条款的命题 A、命题 B；精确消费、消费来源与提交来源的区分；`Authorized`、`Bind` 移入执行域前提的论证；DCore v0.2 候选与历史对应回归 | `theories/SMCore.v`、[`sd-ii-m-v1.md`](sd-ii-m-v1.md)、`evidence/sd-ii-m/` |
+| HTTP 语义完整性 SD-II-M（SD331–SD340） | 首轮整改稿：`DCore` 各条款的命题 A、命题 B；精确消费、消费来源、提交来源与终止的区分；`Authorized`、`Bind` 移入执行域前提；执行域非空；DCore v0.2 候选与历史对应回归、21 项逐项登记 | `theories/SMCore.v`、[`sd-ii-m-v1.md`](sd-ii-m-v1.md)、`evidence/sd-ii-m/` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -118,7 +118,7 @@
 - **严格历史对应（SD-II-L）**：结论成立于明确声明的历史事实表示之下，表示的忠实性（区间来自真实消费记录、事件对应、`x_prod` 的来源、同一执行）不在 Rocq 中，`H1Joint.WF` 只约束长度；四项历史对应只推出边界事实，响应队列投毒（PH-09、PH-23）与敏感响应字段（PH-40）没有推出；PH-42 为条件性；推出的是历史事实 ⇒ ¬`DCore`，不是 ¬`DCore` ⇒ 独立安全违反；`*_not_h1` 只覆盖联合运行域，SD-II-K 的 PARTIAL 项不升级；其余 16 个推出仍在定义层；一人编码。
 
 <!-- entry limitations-scope 3574 -->
-- **DCore v0.2 候选（SD-II-M）**：命题 B 只推出结构事实（边界、归属、语义方面），推出检查绕过等安全后果需要检查与授权的模型；`R3keep` 的命题 A 没有找到 RFC 合法的反例，也没有证明不存在；`R1p`、`R7p` 的按位置对应依赖 HTTP/1.1 一条连接上按次序处理；`early_legit` 是抽象事件记录，合法性依据是 RFC 条款；定义层 16 个单元在 v0.2 下的保持是定义层论证。
+- **DCore v0.2 候选（SD-II-M）**：命题 A 只有抽象分离见证或策略、表示层面的论证，`early_legit` 没有机器证明由完整合法协议执行产生；关闭标记是外部观察，与 HS 关闭、放弃事件的对应没有证明；响应方向的末次部分读取只给出结构；命题 B 只推出结构事实，`r1p_violation` 的第四种事实不单独推出剩余字节成为下一请求开头；`R3keep` 的命题 A 没有找到 RFC 合法反例，Proxy、Gateway 步骤上授予方面的变化不受 `R3keep` 约束；按位置的对应依据响应按请求次序发送（RFC 9112 §9.3.2）；v0.2 不冻结。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -182,7 +182,7 @@
 | 历史事实 ↔ `DCore`（SD-II-L） | 事实谓词 `SLHist.StartInside`、`SLHist.TwoInOne`、`SLHist.OneOverTwo` 推出 `R1o` 不成立（`SLHist.start_inside` 等）；`SLHist.Inversion` 经前端按次序分配（`SLHist.client_mono`）推出 `R7j` 或 `R1o` 不成立（`SLHist.inversion_r7`） | `theories/SLHist.v`、`evidence/sd-ii-l/` | 响应字段处理义务；响应队列后果 |
 
 <!-- entry architecture-relations 7164 -->
-| `DCore` ↔ DCore v0.2 候选（SD-II-M） | `SKHist.DCore` ⇒ `SMCore.DCore02`（`SMCore.core_02`）；`H1Joint.R1Exact` ⇒ `SMCore.R1p`（`SMCore.r1x_r1p`）；精确传输下 `R7j` ⇒ `SMCore.R7p`（`SMCore.r7j_r7p`）；联合运行域内 `DCore02` 总成立（`SMCore.core02_h1`） | `theories/SMCore.v`、`evidence/sd-ii-m/` | `R3keep` 的命题 A；结构事实到安全后果 |
+| `DCore` ↔ DCore v0.2 候选（SD-II-M） | `SKHist.DCore` ⇒ `SMCore.DCore02`（`SMCore.core_02`），读取非空时 ⇒ `SMCore.DCore02t`（`SMCore.core_02t`）；`H1Joint.R1Exact` ⇒ `SMCore.R1p`（`SMCore.r1x_r1p`）；精确传输下 `R7j` ⇒ `SMCore.R7p`（`SMCore.r7j_r7p`）；联合运行域内 `DCore02` 总成立（`SMCore.core02_h1`） | `theories/SMCore.v`、`evidence/sd-ii-m/` | `R3keep` 的命题 A；结构事实到安全后果 |
 
 <!-- entry guide-paths 8600 -->
 
@@ -202,4 +202,4 @@
 10. [`sd-ii-j-v1.md`](sd-ii-j-v1.md)：SD-II-J 报告（闭合稿）。第 6 节是 SD305 的裁决与 HS 接入，第 0 节是结论（第 6 条是 `sh1_h1` 的适用域），第 1 节是四项候选版本的选择，第 2 节是对象绑定 `Bind` 与 SD298–SD300 的审查，第 3 节是违反的含义，第 6 节是 HS 接入建议。定理从 `theories/SJJoint.v` 的 `split_binding`、`sh1_e2e`、`h1_bind` 读起。
 11. [`sd-ii-k-v1.md`](sd-ii-k-v1.md)：SD-II-K 报告（闭合稿）。开头是长期指导原则与五个问题，第 0 节回答 SD315 的四个问题，第 3 节是按证据等级的覆盖对照，第 5 节是 `DCore` 违反的含义，第 6 节是适用范围与设计建议，第 7 节是逐单元表，第 8 节是裁决。定理从 `theories/SKHist.v` 的 `u2_first_only`、`sh1_split` 读起。
 12. [`sd-ii-l-v1.md`](sd-ii-l-v1.md)：SD-II-L 报告（闭合稿）。第 0 节是评审口径的结论，第 1 节是对应要求与可信基础，第 2 节是四个见证的五问审查，第 3 节是事实清单与 PH-42 复核，第 4 节是后果方向与正常行为的范围，第 5 节是缺失分类与 `ResponseSemanticProcessing`，第 7 节是裁决。定理从 `theories/SLHist.v` 的 `start_inside`、`ph42_core` 读起。
-13. [`sd-ii-m-v1.md`](sd-ii-m-v1.md)：SD-II-M 报告。第 0 节是结论与逐条款表，第 2 节是精确消费、消费来源与提交来源，第 3 至 6 节是各条款，第 7 节是历史对应回归，第 8 节是 DCore v0.2 候选。定理从 `theories/SMCore.v` 的 `early_legit`、`r1p_violation`、`core_02` 读起。
+13. [`sd-ii-m-v1.md`](sd-ii-m-v1.md)：SD-II-M 报告（首轮整改稿）。第 0 节是结论与逐条款表，第 2 节是精确消费、提交来源与终止，第 3 至 6 节是各条款与执行域，第 7 节是历史对应回归与 21 项登记，第 8 节是 DCore v0.2 候选，第 10 节是整改记录。定理从 `theories/SMCore.v` 的 `early_legit`、`r1p_violation`、`core_02` 读起。
