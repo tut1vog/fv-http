@@ -8,7 +8,8 @@ identity verdicts (missed: R3keep holds and the identity changes; misjudged: R3k
 and the identity is kept; kept: both hold); the two directions of SD347 are answered with a
 theorem; the regression covers exactly the units that evidence/sd-ii-m/core.json puts on
 R3keep, and its baseline is the counts of that register and of evidence/sd-ii-l; all five
-review questions are answered; every theorem and definition is declared and named in the
+review questions are answered; every witness has a forwarding verdict; a regression unit on a
+*_differs theorem names a non-target aspect and has a review state; every fix appears in the report; every theorem and definition is declared and named in the
 report; every task appears in the report.
 """
 import importlib.util, os, sys
@@ -20,6 +21,7 @@ A = E.A
 DOC = "docs/sd-ii-n-v1.md"
 KIND = {"missed": (True, False), "misjudged": (False, True), "kept": (True, True)}
 TASK = {"DONE", "PARTIAL", "OPEN"}
+REVIEW = {"SUBMITTED", "ACCEPTED", "LOWERED"}
 QUESTIONS = ["improved", "new_meaning", "normal_behaviour", "historical", "hs"]
 
 
@@ -43,12 +45,18 @@ def check(root=ROOT):
         if d not in a or "theorem" not in a[d]: err(f"answer: no {d}")
         else: names.append(a[d]["theorem"])
     names += a["what_holds"]
-    c = n["candidate"]; names += [c["clause"], c["decl"]] + c["theorems"]
+    r = i["revised"]; names += [r["definition"], r["domain"], r["classes"], r["components"]] + r["theorems"]
+    c = n["candidate"]; names += [c["clause"], c["decl"], c["grants"], c["superseded"]] + c["parts"] + c["theorems"]
+    names += [n["forwarding"]["definition"]] + n["forwarding"]["theorems"]
+    for w in n["witnesses"]:
+        if not w.get("forwarding"): err(f"{w['id']}: no forwarding verdict")
     on = [u["id"] for u in m["units"] if u["v02_clause"] == "R3keep"]
     if [r["unit"] for r in n["regression"]["units"]] != on: err("regression does not cover the R3keep units of SD-II-M")
     for r in n["regression"]["units"]:
         names.append(r["basis"])
         if not r.get("aspects") or not r.get("change"): err(f"{r['unit']}: no aspects or change")
+        if r.get("review") not in REVIEW: err(f"{r['unit']}: review {r.get('review')}")
+        if r["basis"].endswith("_differs") and "~tgt" not in r["aspects"]: err(f"{r['unit']}: a _differs basis needs a non-target aspect")
     b = n["regression"]["baseline"]; s = l["summary"]
     lv = [u["v01_level"] for u in m["units"]]
     want = {"denominator": s["denominator"], "definition_cover": len(m["units"]), "kettle_cover": s["kettle_core_entailed"],
@@ -58,6 +66,9 @@ def check(root=ROOT):
         if b.get(f) != v: err(f"baseline {f}: {b.get(f)} is not {v}")
     for q in QUESTIONS:
         if not n["questions"].get(q): err(f"question {q} not answered")
+    for f, st in n["fixes"].items():
+        if st not in TASK: err(f"{f}: status {st}")
+        if f not in doc: err(f"{DOC}: {f} not mentioned")
     for t, st in n["tasks"].items():
         if st not in TASK: err(f"{t}: status {st}")
         if t not in doc: err(f"{DOC}: {t} not mentioned")

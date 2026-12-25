@@ -29,7 +29,8 @@
     - [scheme_missed]: "http://a/x" read as "https://a/x" meets [R3keep]
       and [R3sem] and names another resource;
     - [empty_path_misjudged]: "http://a" forwarded as "/" with Host a (RFC
-      9112 §3.2.1 requires "/" for an empty path) fails [R3keep] and names
+      9112 §3.2.1 requires "/" for an empty path when a GET is sent in
+      origin-form to the origin server) fails [R3keep] and names
       the same resource; likewise [port_misjudged] (Host "a:80" to "a"),
       [dot_misjudged] ("/a/../b" to "/b"), [query_misjudged] ("?a=%7E" to
       "?a=~");
@@ -47,8 +48,9 @@
     are [HAuth], [HPath], [HQuery] and the Host field (its only meaning is
     the authority, RFC 9110 §7.2).  [R3t sc P e]: [R3keep] with the target
     aspects replaced by [tid] when the step grants none of them, and by
-    nothing when it grants one; [r3t_fixes]: the four legitimate
-    normalizations above meet it, the scheme change fails it; [R3tdecl sc P e]: a step that
+    nothing when it grants one (too wide: [tgranted_too_wide] below);
+    [r3t_fixes]: the four URI-equivalent changes above meet it, the scheme
+    change fails it; [R3tdecl sc P e]: a step that
     grants a target aspect changes the identity exactly to that of its
     declared edit.  [r3keep_r3t]: [R3keep] and kept schemes give [R3t];
     [r3t_target]: on a policy that grants no target aspect, [R3t] says
@@ -60,7 +62,8 @@
     [HIHttp.prefix_step] meets it. *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec TwoHop HIHttp HISem SMCore.
-From FvHttp Require NgxReq.
+From FvHttp Require NgxReq HFTargetUri HFOrigin HFUri.
+From FvHttp Require Import Abnf.
 From Stdlib Require String.
 Import ListNotations.
 Import String.StringSyntax.
@@ -340,3 +343,239 @@ Proof.
     + intros x X G. pose proof (prefix_framed x gw_in G) as F. exact F.
     + intros NG. exfalso. apply NG. exists HPath. split; [right; left|]; reflexivity.
 Qed.
+
+(** * SDII-F84–F88: target identity by component, on HF's target URI
+
+    [hident cx v]: the identity HF gives the target of [v] at a component
+    whose inbound connection is [cx] ([HFTargetUri.target_of], then
+    [HFOrigin.ident_of]: origin, normalized path, normalized query).  It
+    replaces [tid] for the revised clause; [tid] stays for the first-round
+    theorems above.
+
+    SDII-F86, the domain.  [tclass p cx v]: [TUnsupported] (CONNECT,
+    OPTIONS, authority- or asterisk-form), [TIllegal] (the target fails
+    [Spec.target_ok p]), [TNoAuth] (HF gives no target URI or no origin:
+    no single Host and no default authority), [TValid].  [ValidT]:
+    [TValid] under [Spec.strict].  [noauth_collide]: two requests without
+    an authority have the same [tid] and no identity at all.  Equal
+    [hident] means equivalent after the RFC 9110 §4.2.3 normalization that
+    HF chose; different [hident] does not by itself mean different
+    resources, except across schemes (RFC 9110 §4.2.2,
+    [HFOrigin.scheme_separates]).
+
+    SDII-F85, grants by component.  [tcomp]: scheme [CS], authority [CA]
+    (host and port), path [CP], query [CQ].  [gT P k d]: the scheme is
+    granted by no aspect; the authority by [HAuth] (a grant of the Host
+    field alone, as [HIHttp.host_step], must keep the authority); the path
+    by [HPath]; the query by [HQuery].  [tgranted_too_wide]: a step
+    granted only the path changes "http://a/x" into "https://b/y" and
+    meets [R3t]; it fails [R3tc].  [app_r3tc]: the "/app/" gateway,
+    granted the path, meets [R3tc].  [r3tc_chain]: a component that no
+    step on the way is granted is the same at both ends of every chain.
+    [r3tc_fixes]: the five first-round witnesses, again.
+
+    SDII-F88, three parts.  [R3tc] = [SourceExists] /\ [NonTargetKept] /\
+    [TargetIntegrity]; each has a meaning of its own: every read message
+    has a source; no ungranted aspect outside the target changes; a valid
+    target stays valid and keeps every ungranted component.
+
+    SDII-F84, forwarding.  [fwd_ok]: what RFC 9110 §7.7 lets a proxy do to
+    the path and the query (keep them, an empty path becoming "/" for
+    origin-form, RFC 9112 §3.2.1).  [fwd_cases]: the empty-path and port
+    witnesses meet it, the dot-segment and query witnesses do not.  So
+    [R3tc] (identity) accepts all four, and the conformance of a proxy is
+    a separate requirement of the protocol (HF, HS), not of [R3tc].  The
+    executions [e2] give the two views directly; they are not shown to
+    come from one HF execution. *)
+
+Definition hreq (v : fview) : request := match v with (m, t, fs, b) => mkRequest m t (1, 1) fs b [] end.
+
+Definition hident (cx : HFTargetUri.inbound) (v : fview) : option HFOrigin.ident :=
+  match HFTargetUri.target_of cx (hreq v) with Some u => HFOrigin.ident_of u | None => None end.
+
+Inductive tclass := TValid | TNoAuth | TIllegal | TUnsupported.
+
+Definition supported (v : fview) : bool :=
+  match v with (m, t, _, _) =>
+    negb (bytes_eqb m s_CONNECT) && negb (bytes_eqb m s_OPTIONS) &&
+    match HFTargetUri.form_of m t with HFTargetUri.FOrigin | HFTargetUri.FAbsolute => true | _ => false end
+  end.
+
+Definition tclass_of (p : Profile) (cx : HFTargetUri.inbound) (v : fview) : tclass :=
+  if negb (supported v) then TUnsupported
+  else if negb (match v with (m, t, _, _) => target_ok p m t end) then TIllegal
+  else match hident cx v with Some _ => TValid | None => TNoAuth end.
+
+Definition ValidT (cx : HFTargetUri.inbound) (v : fview) : Prop := tclass_of strict cx v = TValid.
+
+Lemma validt_some cx v : ValidT cx v -> exists i, hident cx v = Some i.
+Proof.
+  unfold ValidT, tclass_of. destruct (negb (supported v)); [discriminate|]. destruct (negb _); [discriminate|].
+  destruct (hident cx v) as [i|]; [intros _; exists i; reflexivity|discriminate].
+Qed.
+
+Definition cxh : HFTargetUri.inbound := HFTargetUri.mkIn None false None.
+
+Theorem noauth_collide :
+  let a := (s2b "GET", s2b "/x", [], []) : fview in
+  let b := (s2b "GET", s2b "/x", [(s_host, s2b "a"); (s_host, s2b "b")], []) : fview in
+  TKept (s2b "http") (s2b "http") a b /\ tclass_of strict cxh a = TNoAuth /\ tclass_of strict cxh b = TNoAuth.
+Proof. intros a b. split; [|split]; vm_compute; reflexivity. Qed.
+
+Theorem tclass_cases :
+  tclass_of strict cxh (s2b "OPTIONS", s2b "*", [(s_host, s2b "a")], []) = TUnsupported /\
+  tclass_of strict cxh (s2b "GET", s2b "/a b", [(s_host, s2b "a")], []) = TIllegal /\
+  tclass_of strict cxh (v_get (s2b "/x") (s2b "a")) = TValid.
+Proof. split; [|split]; vm_compute; reflexivity. Qed.
+
+Inductive tcomp := CS | CA | CP | CQ.
+
+Definition CompEq (d : tcomp) (a b : HFOrigin.ident) : Prop :=
+  match d with
+  | CS => HFOrigin.o_scheme (HFOrigin.i_origin a) = HFOrigin.o_scheme (HFOrigin.i_origin b)
+  | CA => HFOrigin.o_host (HFOrigin.i_origin a) = HFOrigin.o_host (HFOrigin.i_origin b) /\
+          HFOrigin.o_port (HFOrigin.i_origin a) = HFOrigin.o_port (HFOrigin.i_origin b)
+  | CP => HFOrigin.i_path a = HFOrigin.i_path b
+  | CQ => HFOrigin.i_query a = HFOrigin.i_query b
+  end.
+
+Lemma compeq_refl d a : CompEq d a a.
+Proof. destruct d; cbn; auto. Qed.
+Lemma compeq_trans d a b c : CompEq d a b -> CompEq d b c -> CompEq d a c.
+Proof. destruct d; cbn; intuition congruence. Qed.
+
+(** All four components agree exactly when the identities do. *)
+Theorem comps_ident a b : (forall d, CompEq d a b) <-> a = b.
+Proof.
+  split; [|intros <- d; apply compeq_refl]. intros H.
+  destruct a as [[s1 h1 p1] q1 r1], b as [[s2 h2 p2] q2 r2].
+  pose proof (H CS) as E1; pose proof (H CA) as [E2 E3]; pose proof (H CP) as E4; pose proof (H CQ) as E5.
+  cbn in E1, E2, E3, E4, E5. subst. reflexivity.
+Qed.
+
+Section R3tc.
+  Context {Q : Type}.
+  Variables (cx : nat -> HFTargetUri.inbound) (P : @policy fview ha (list bytes) Q).
+
+  Definition gT (k : nat) (d : tcomp) : Prop :=
+    match d with
+    | CS => False
+    | CA => granted (p_st P k) HAuth
+    | CP => granted (p_st P k) HPath
+    | CQ => granted (p_st P k) HQuery
+    end.
+
+  Definition SourceExists (e : @exec fview Q) : Prop :=
+    forall k j, k < p_last P -> j < msgs e (S k) -> exists i, i < msgs e k /\ src e k j i.
+  Definition NonTargetKept (e : @exec fview Q) : Prop :=
+    forall k j i x, k < p_last P -> j < msgs e (S k) -> src e k j i -> ~ tgt x -> ~ granted (p_st P k) x ->
+      p_nf P x (view e (S k) j) = p_nf P x (view e k i).
+  Definition TargetIntegrity (e : @exec fview Q) : Prop :=
+    forall k j i, k < p_last P -> j < msgs e (S k) -> src e k j i -> ValidT (cx k) (view e k i) ->
+      ValidT (cx (S k)) (view e (S k) j) /\
+      forall a b, hident (cx k) (view e k i) = Some a -> hident (cx (S k)) (view e (S k) j) = Some b ->
+        forall d, ~ gT k d -> CompEq d a b.
+
+  Definition R3tc (e : @exec fview Q) : Prop := SourceExists e /\ NonTargetKept e /\ TargetIntegrity e.
+
+  Lemma anc_le e k i m j : anc P e k i m j -> k <= m.
+  Proof. induction 1; lia. Qed.
+
+  (** No step on the way is granted [d]: [d] is the same at both ends. *)
+  Theorem r3tc_chain e d k i m j : R3tc e -> anc P e k i m j -> ValidT (cx k) (view e k i) ->
+    (forall m', k <= m' -> m' < m -> ~ gT m' d) ->
+    ValidT (cx m) (view e m j) /\
+    forall a b, hident (cx k) (view e k i) = Some a -> hident (cx m) (view e m j) = Some b -> CompEq d a b.
+  Proof.
+    intros (_ & _ & T) H V. induction H as [|m j j' H IH Lm Lj Sj]; intros G.
+    - split; [exact V|]. intros a b A B. rewrite A in B. injection B as <-. apply compeq_refl.
+    - pose proof (anc_le _ _ _ _ _ H) as Le.
+      destruct (IH (fun m' L1 L2 => G m' L1 ltac:(lia))) as [Vm Cm].
+      destruct (T m j' j Lm Lj Sj Vm) as [Vs Cs]. split; [exact Vs|].
+      intros a b A B. destruct (validt_some _ _ Vm) as (c & C).
+      exact (compeq_trans d a c b (Cm a c A C) (Cs c b C B d (G m Le ltac:(lia)))).
+  Qed.
+
+  Theorem r3tc_differs e x : 0 < p_last P -> 0 < msgs e 1 -> ~ tgt x -> ~ granted (p_st P 0) x ->
+    (forall i, src e 0 0 i -> p_nf P x (view e 1 0) <> p_nf P x (view e 0 i)) -> ~ R3tc e.
+  Proof.
+    intros L M X G D (Se & N & _). destruct (Se 0 0 L M) as (i & _ & Si). exact (D i Si (N 0 0 i x L M Si X G)).
+  Qed.
+End R3tc.
+
+(** ** The witnesses, on HF's identity *)
+Section WireTc.
+  Variables (g : bool -> nat -> fview -> Prop) (d : bool -> nat -> ha -> Prop) (rn : bool -> nat -> Prop).
+
+  Lemma tc2 (t : @step fview ha) a b : (forall x, ~ tgt x -> hnf x b = hnf x a) -> ValidT cxh b -> hident cxh a = hident cxh b ->
+    R3tc (fun _ => cxh) (hpol t g d rn) (e2 a b).
+  Proof.
+    intros H V E. split; [|split].
+    - intros [|k] j Lk Lj; cbn in Lk; [|lia]. destruct j as [|j]; [|cbn in Lj; lia]. exists 0; cbn; split; [lia|reflexivity].
+    - intros [|k] j i x Lk Lj Si X _; cbn in Lk; [|lia]. cbn in Si. subst i. destruct j; [exact (H x X)|cbn in Lj; lia].
+    - intros [|k] j i Lk Lj Si _; cbn in Lk; [|lia]. destruct j as [|j]; [|cbn in Lj; lia]. cbn in Si. subst i.
+      split; [exact V|]. intros a' b' A B dd _. cbn in A, B. rewrite E, B in A. injection A as <-. apply compeq_refl.
+  Qed.
+
+  Lemma ntc2 (t : @step fview ha) a b dd ia ib : ValidT cxh a -> hident cxh a = Some ia -> hident cxh b = Some ib ->
+    ~ gT (hpol t g d rn) 0 dd -> ~ CompEq dd ia ib -> ~ R3tc (fun _ => cxh) (hpol t g d rn) (e2 a b).
+  Proof.
+    intros V A B G N (_ & _ & T). destruct (T 0 0 0 ltac:(cbn; lia) ltac:(cbn; lia) eq_refl V) as [_ C].
+    exact (N (C ia ib A B dd G)).
+  Qed.
+
+  Theorem r3tc_fixes :
+    (R3tc (fun _ => cxh) (hpol hid g d rn) (e2 (v_get (s2b "http://a") (s2b "a")) (v_get (s2b "/") (s2b "a")))) /\
+    (R3tc (fun _ => cxh) (hpol hid g d rn) (e2 (v_get (s2b "/x") (s2b "a:80")) (v_get (s2b "/x") (s2b "a")))) /\
+    (R3tc (fun _ => cxh) (hpol hid g d rn) (e2 (v_get (s2b "/a/../b") (s2b "a")) (v_get (s2b "/b") (s2b "a")))) /\
+    (R3tc (fun _ => cxh) (hpol hid g d rn) (e2 (v_get (s2b "/x?a=%7E") (s2b "a")) (v_get (s2b "/x?a=~") (s2b "a")))) /\
+    (R3tc (fun _ => cxh) (hpol hid g d rn) (e2 (v_get (s2b "http://A/x") (s2b "a")) (v_get (s2b "/x") (s2b "a")))) /\
+    ~ (R3tc (fun _ => cxh) (hpol hid g d rn) (e2 (v_get (s2b "http://a/x") (s2b "a")) (v_get (s2b "https://a/x") (s2b "a")))).
+  Proof.
+    refine (conj _ (conj _ (conj _ (conj _ (conj _ _)))));
+      [..|refine (ntc2 hid _ _ CS _ _ _ _ _ (fun f => f) _); [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; discriminate]];
+      (apply tc2; [intros x X; apply vget_nt; exact X|vm_compute; reflexivity|vm_compute; reflexivity]).
+  Qed.
+
+  (** A grant of the path alone does not let the scheme or the authority change. *)
+  Theorem tgranted_too_wide :
+    let a := v_get (s2b "http://a/x") (s2b "a") in let b := v_get (s2b "https://b/y") (s2b "a") in
+    R3t (fun _ => s2b "http") (hpol t_path g d rn) (e2 a b) /\ ~ R3tc (fun _ => cxh) (hpol t_path g d rn) (e2 a b).
+  Proof.
+    intros a b. split.
+    - intros [|k] j Lk Lj; cbn in Lk; [|lia]. destruct j as [|j]; [|cbn in Lj; lia].
+      split; [exists 0; cbn; split; [lia|reflexivity]|]. intros i Si. cbn in Si. subst i. split.
+      + intros x X _. apply vget_nt. exact X.
+      + intros NG. exfalso. apply NG. exists HPath. split; [right; left|]; reflexivity.
+    - refine (ntc2 t_path _ _ CS _ _ _ _ _ (fun f => f) _); [vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; reflexivity|vm_compute; discriminate].
+  Qed.
+End WireTc.
+
+(** The "/app/" gateway, granted the path, keeps scheme, authority and query. *)
+Theorem app_r3tc : R3tc (fun _ => cxh) gw_pol e_app.
+Proof.
+  split; [|split].
+  - intros [|k] j Lk Lj; cbn in Lk; [|lia]. destruct j as [|j]; [|cbn in Lj; lia]. exists 0; cbn; split; [lia|reflexivity].
+  - intros [|k] j i x Lk Lj Si X G; cbn in Lk; [|lia]. cbn in Si. subst i. destruct j; [|cbn in Lj; lia].
+    exact (prefix_framed x gw_in G).
+  - intros [|k] j i Lk Lj Si _; cbn in Lk; [|lia]. destruct j as [|j]; [|cbn in Lj; lia]. cbn in Si. subst i.
+    split; [vm_compute; reflexivity|]. intros a b A B dd G. cbn in A, B. vm_compute in A, B. injection A as <-. injection B as <-.
+    destruct dd; [vm_compute; reflexivity|vm_compute; split; reflexivity|exfalso; apply G; reflexivity|vm_compute; reflexivity].
+Qed.
+
+(** ** SDII-F84: what a proxy may do to the path and the query *)
+Definition fwd_okb (cx : HFTargetUri.inbound) (a b : fview) : bool :=
+  match HFTargetUri.target_of cx (hreq a), HFTargetUri.target_of cx (hreq b) with
+  | Some u, Some w =>
+      bytes_eqb (HFUri.u_path w) (if is_nil (HFUri.u_path u) then [x2f] else HFUri.u_path u) &&
+      match HFUri.u_qry u, HFUri.u_qry w with Some q, Some r => bytes_eqb q r | None, None => true | _, _ => false end
+  | _, _ => false
+  end.
+Definition fwd_ok cx a b : Prop := fwd_okb cx a b = true.
+
+Theorem fwd_cases :
+  fwd_ok cxh (v_get (s2b "http://a") (s2b "a")) (v_get (s2b "/") (s2b "a")) /\
+  fwd_ok cxh (v_get (s2b "/x") (s2b "a:80")) (v_get (s2b "/x") (s2b "a")) /\
+  ~ fwd_ok cxh (v_get (s2b "/a/../b") (s2b "a")) (v_get (s2b "/b") (s2b "a")) /\
+  ~ fwd_ok cxh (v_get (s2b "/x?a=%7E") (s2b "a")) (v_get (s2b "/x?a=~") (s2b "a")).
+Proof. unfold fwd_ok. split; [|split; [|split]]; vm_compute; [reflexivity|reflexivity|discriminate|discriminate]. Qed.

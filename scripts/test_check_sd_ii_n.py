@@ -37,6 +37,10 @@ class T(unittest.TestCase):
     def test_baseline(self): self.bad("baseline kettle_cover", lambda x: x["regression"]["baseline"].update(kettle_cover=17))
     def test_question(self): self.bad("question hs", lambda x: x["questions"].update(hs=""))
     def test_declared(self): self.bad("is not declared", lambda x: x["candidate"]["theorems"].append("SNTarget.nothing"))
+    def test_forward(self): self.bad("dot: no forwarding verdict", lambda x: x["witnesses"][3].pop("forwarding"))
+    def test_review(self): self.bad("PH-24: review", lambda x: x["regression"]["units"][1].update(review="DONE"))
+    def test_nontarget(self): self.bad("PH-29: a _differs basis", lambda x: x["regression"]["units"][2].update(aspects="Host 字段"))
+    def test_fix(self): self.bad("SDII-F85: status", lambda x: x["fixes"].update({"SDII-F85": "SOON"}))
     def test_task(self): self.bad("SD344: status", lambda x: x["tasks"].update(SD344="SOON"))
 
 if __name__ == "__main__":

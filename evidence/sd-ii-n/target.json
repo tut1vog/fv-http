@@ -4,51 +4,226 @@
   "definition": "SNTarget.tid",
   "kept": "SNTarget.TKept",
   "aspects": "SNTarget.tgt",
-  "rfc": ["RFC 9110 §4.2.2", "RFC 9110 §4.2.3", "RFC 9110 §7.2", "RFC 3986 §5.2.4", "RFC 3986 §6.2.2", "RFC 3986 §6.2.3", "RFC 9112 §3.2.1", "RFC 9112 §3.2.2", "RFC 9112 §3.3"],
-  "parameter": "sc: the scheme the deployment gives the effective request URI of an origin-form request at a component"
+  "rfc": [
+   "RFC 9110 §4.2.2",
+   "RFC 9110 §4.2.3",
+   "RFC 9110 §7.2",
+   "RFC 3986 §5.2.4",
+   "RFC 3986 §6.2.2",
+   "RFC 3986 §6.2.3",
+   "RFC 9112 §3.2.1",
+   "RFC 9112 §3.2.2",
+   "RFC 9112 §3.3"
+  ],
+  "parameter": "first round: sc, the scheme of an origin-form request; revised clause: HFTargetUri.inbound per component (HF in_scheme)",
+  "revised": {
+   "definition": "SNTarget.hident",
+   "domain": "SNTarget.ValidT",
+   "classes": "SNTarget.tclass_of",
+   "components": "SNTarget.CompEq",
+   "theorems": [
+    "SNTarget.noauth_collide",
+    "SNTarget.tclass_cases",
+    "SNTarget.comps_ident",
+    "SNTarget.validt_some"
+   ],
+   "reading": "hident 相等：按 HF 选定的 RFC 9110 §4.2.3 规范化等价；hident 不同不普遍推出资源不同，跨方案除外（RFC 9110 §4.2.2，HFOrigin.scheme_separates）"
+  }
  },
- "prior": {"theorem": "HITarget.coverage", "note": "SD-II-C 已登记这五处表示缺口；本轮证明它们对 R3keep/R3sem 的后果并给出替换子句"},
+ "prior": {
+  "theorem": "HITarget.coverage",
+  "note": "SD-II-C 已登记这五处表示缺口；本轮证明它们对 R3keep/R3sem 的后果并给出替换子句"
+ },
  "witnesses": [
-  {"id": "scheme", "theorem": "SNTarget.scheme_missed", "from": "http://a/x", "to": "https://a/x", "r3keep": true, "tkept": false, "kind": "missed", "rfc": "RFC 9110 §4.2.2"},
-  {"id": "empty_path", "theorem": "SNTarget.empty_path_misjudged", "from": "http://a", "to": "/ (Host a)", "r3keep": false, "tkept": true, "kind": "misjudged", "rfc": "RFC 9112 §3.2.1（空路径必须发送 /）"},
-  {"id": "port", "theorem": "SNTarget.port_misjudged", "from": "Host a:80", "to": "Host a", "r3keep": false, "tkept": true, "kind": "misjudged", "rfc": "RFC 9110 §4.2.3"},
-  {"id": "dot", "theorem": "SNTarget.dot_misjudged", "from": "/a/../b", "to": "/b", "r3keep": false, "tkept": true, "kind": "misjudged", "rfc": "RFC 3986 §6.2.2.3"},
-  {"id": "query", "theorem": "SNTarget.query_misjudged", "from": "/x?a=%7E", "to": "/x?a=~", "r3keep": false, "tkept": true, "kind": "misjudged", "rfc": "RFC 3986 §6.2.2.2"},
-  {"id": "absolute", "theorem": "SNTarget.absolute_kept", "from": "http://A/x", "to": "/x (Host a)", "r3keep": true, "tkept": true, "kind": "kept", "rfc": "RFC 9112 §3.2.2"}
+  {
+   "id": "scheme",
+   "theorem": "SNTarget.scheme_missed",
+   "from": "http://a/x",
+   "to": "https://a/x",
+   "r3keep": true,
+   "tkept": false,
+   "kind": "missed",
+   "rfc": "RFC 9110 §4.2.2",
+   "forwarding": "—"
+  },
+  {
+   "id": "empty_path",
+   "theorem": "SNTarget.empty_path_misjudged",
+   "from": "http://a",
+   "to": "/ (Host a)",
+   "r3keep": false,
+   "tkept": true,
+   "kind": "misjudged",
+   "rfc": "RFC 9112 §3.2.1（空路径必须发送 /）",
+   "forwarding": "OK（GET，以 origin-form 发往源服务器时 RFC 9112 §3.2.1 要求；发往代理用 absolute-form）"
+  },
+  {
+   "id": "port",
+   "theorem": "SNTarget.port_misjudged",
+   "from": "Host a:80",
+   "to": "Host a",
+   "r3keep": false,
+   "tkept": true,
+   "kind": "misjudged",
+   "rfc": "RFC 9110 §4.2.3",
+   "forwarding": "路径与查询不变；Host 生成规则未建模"
+  },
+  {
+   "id": "dot",
+   "theorem": "SNTarget.dot_misjudged",
+   "from": "/a/../b",
+   "to": "/b",
+   "r3keep": false,
+   "tkept": true,
+   "kind": "misjudged",
+   "rfc": "RFC 3986 §6.2.2.3",
+   "forwarding": "不符合 RFC 9110 §7.7"
+  },
+  {
+   "id": "query",
+   "theorem": "SNTarget.query_misjudged",
+   "from": "/x?a=%7E",
+   "to": "/x?a=~",
+   "r3keep": false,
+   "tkept": true,
+   "kind": "misjudged",
+   "rfc": "RFC 3986 §6.2.2.2",
+   "forwarding": "不符合 RFC 9110 §7.7"
+  },
+  {
+   "id": "absolute",
+   "theorem": "SNTarget.absolute_kept",
+   "from": "http://A/x",
+   "to": "/x (Host a)",
+   "r3keep": true,
+   "tkept": true,
+   "kind": "kept",
+   "rfc": "RFC 9112 §3.2.2",
+   "forwarding": "OK"
+  }
  ],
  "answer": {
-  "violation_sound": {"holds": false, "theorem": "SNTarget.r3keep_not_violation"},
-  "guarantee_sound": {"holds": false, "theorem": "SNTarget.r3keep_not_guarantee"},
-  "what_holds": ["SNTarget.keep_target_sound", "SNTarget.keep_target_scheme"]
+  "violation_sound": {
+   "holds": false,
+   "theorem": "SNTarget.r3keep_not_violation"
+  },
+  "guarantee_sound": {
+   "holds": false,
+   "theorem": "SNTarget.r3keep_not_guarantee"
+  },
+  "what_holds": [
+   "SNTarget.keep_target_sound",
+   "SNTarget.keep_target_scheme"
+  ]
  },
  "candidate": {
-  "clause": "SNTarget.R3t",
+  "clause": "SNTarget.R3tc",
+  "parts": [
+   "SNTarget.SourceExists",
+   "SNTarget.NonTargetKept",
+   "SNTarget.TargetIntegrity"
+  ],
+  "grants": "SNTarget.gT",
   "decl": "SNTarget.R3tdecl",
+  "decl_status": "AUXILIARY",
   "status": "PROPOSED",
-  "theorems": ["SNTarget.r3keep_r3t", "SNTarget.r3t_target", "SNTarget.r3t_differs", "SNTarget.r3t_fixes", "SNTarget.gw_tdecl", "SNTarget.app_tdecl"]
+  "superseded": "SNTarget.R3t",
+  "theorems": [
+   "SNTarget.r3tc_chain",
+   "SNTarget.r3tc_differs",
+   "SNTarget.r3tc_fixes",
+   "SNTarget.tgranted_too_wide",
+   "SNTarget.app_r3tc",
+   "SNTarget.r3keep_r3t",
+   "SNTarget.r3t_target",
+   "SNTarget.r3t_differs",
+   "SNTarget.r3t_fixes",
+   "SNTarget.gw_tdecl",
+   "SNTarget.app_tdecl"
+  ]
  },
  "regression": {
-  "baseline": {"denominator": 47, "definition_cover": 21, "kettle_cover": 16, "kettle_denominator": 24, "historical": 4, "conditional": 1, "kettle_historical_by_kettle_fact": 2},
+  "baseline": {
+   "denominator": 47,
+   "definition_cover": 21,
+   "kettle_cover": 16,
+   "kettle_denominator": 24,
+   "historical": 4,
+   "conditional": 1,
+   "kettle_historical_by_kettle_fact": 2
+  },
   "units": [
-   {"unit": "PH-10", "aspects": "某个字段（HField）；若是 Host，则 auth_of 不同", "basis": "SNTarget.r3t_differs", "change": "无"},
-   {"unit": "PH-24", "aspects": "内容（HContent）", "basis": "SNTarget.r3t_differs", "change": "无"},
-   {"unit": "PH-29", "aspects": "方法（HMethod）", "basis": "SNTarget.r3t_differs", "change": "无"},
-   {"unit": "PH-30", "aspects": "前一字段的值（HField）；若是 Host，则 auth_of 不同", "basis": "SNTarget.r3t_differs", "change": "无"}
+   {
+    "unit": "PH-10",
+    "aspects": "后端可见、前端不可见的字段 HField nm；非 Host 字段（如分帧字段）时 ~tgt",
+    "basis": "SNTarget.r3tc_differs",
+    "host_variant": "Host 时只经权威组成部分与有效性判断：后端多个 Host 且无默认权威时目标失去有效性，TargetIntegrity 不成立；有默认权威时未确认",
+    "change": "非 Host 实例维持；Host 变体为条件性",
+    "review": "SUBMITTED"
+   },
+   {
+    "unit": "PH-24",
+    "aspects": "内容起点 HContent，~tgt",
+    "basis": "SNTarget.r3tc_differs",
+    "host_variant": "—",
+    "change": "无",
+    "review": "SUBMITTED"
+   },
+   {
+    "unit": "PH-29",
+    "aspects": "方法 HMethod（:method 中的空格使后端读到的方法不同），~tgt",
+    "basis": "SNTarget.r3tc_differs",
+    "host_variant": "—",
+    "change": "无；目标也可能不同，但不需要",
+    "review": "SUBMITTED"
+   },
+   {
+    "unit": "PH-30",
+    "aspects": "成为续行的字段 HField nm 在后端消失；非 Host 字段时 ~tgt",
+    "basis": "SNTarget.r3tc_differs",
+    "host_variant": "同 PH-10",
+    "change": "非 Host 实例维持；Host 变体为条件性",
+    "review": "SUBMITTED"
+   }
   ]
  },
  "questions": {
-  "improved": "请求目标的语义保证：R3keep 的目标部分换成资源身份 tid",
-  "new_meaning": "R3t 目标部分的违反就是 RFC 9110 意义下最终资源身份改变（r3t_target）",
-  "normal_behaviour": "四种合法规范化不再误判，其中空路径改为 / 是 RFC 9112 §3.2.1 的强制行为（r3t_fixes）",
-  "historical": "无新增；四项依赖 R3keep 的定义层单元保持",
-  "hs": "tid、TKept 与 R3t 可直接作为 HS 的请求目标保持目标；HF 提供目标语义后按 HITarget.tsem 接口替换"
+  "improved": "请求目标从字节规范形比较推进到包含方案的 URI 身份比较，并按方案、权威、路径、查询分别授权（R3tc）",
+  "new_meaning": "未授权的方案改变（HTTP 与 HTTPS 不共享身份）与未授权组成部分的改变；TargetIntegrity 与 hident 相等按定义对应，不计为新的可靠性成果",
+  "normal_behaviour": "四种 URI 等价对照不再误判；其中点段与查询的改变不符合 RFC 9110 §7.7，由单独的转发一致性 fwd_ok 发现",
+  "historical": "无新增；四项依据 R3keep 的定义层单元逐项复核，PH-10、PH-30 的 Host 变体为条件性",
+  "hs": "R3tc 的三部分、r3tc_chain 与 hident（HF 的 target_of、ident_of）可直接作为 HS 的目标保持证明目标；fwd_ok 是代理一致性目标"
  },
  "open": [
-  "sc 是外部给定的方案，TLS 终止后的方案改变未建模",
-  "OPTIONS * 与 CONNECT 的目标不在范围内",
-  "R3tdecl 是否进入核心未裁决",
+  "e2 直接构造两个视图，尚未证明来自同一个 HF 合法执行",
+  "Host 生成规则与默认端口省略的转发合法性未建模",
+  "OPTIONS * 与 CONNECT 不在范围内",
+  "R3tc 进入候选待复核",
   "字段与消息内容两个方向未做",
-  "HF 的目标语义尚未接入 tid"
+  "R3keep 推出 R3tc 的一般关系未证明，只有具体对照"
  ],
- "tasks": {"SD344": "DONE", "SD345": "DONE", "SD346": "DONE", "SD347": "DONE", "SD348": "PARTIAL", "SD341": "OPEN", "SD342": "OPEN", "SD343": "OPEN"}
+ "tasks": {
+  "SD344": "DONE",
+  "SD345": "DONE",
+  "SD346": "DONE",
+  "SD347": "DONE",
+  "SD348": "PARTIAL",
+  "SD341": "OPEN",
+  "SD342": "OPEN",
+  "SD343": "OPEN"
+ },
+ "forwarding": {
+  "definition": "SNTarget.fwd_ok",
+  "theorems": [
+   "SNTarget.fwd_cases"
+  ],
+  "layer": "协议一致性（HF、HS），不属于 R3tc"
+ },
+ "fixes": {
+  "SDII-F84": "DONE",
+  "SDII-F85": "DONE",
+  "SDII-F86": "DONE",
+  "SDII-F87": "DONE",
+  "SDII-F88": "DONE"
+ }
 }
