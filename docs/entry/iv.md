@@ -103,6 +103,9 @@
 <!-- entry results-proved 1453 -->
 - IV413–IV442（IV-VIII-C）：一条客户端连接上的两个请求经过 HAProxy 的函数模型后，由 nginx 在同一条连接上接受，三组结论分别成立：方法、目标、版本、正文与双方保留的字段对应（`HapToNgx.content`）；边界恰好是 HAProxy 实际写出的文本长度（`HapToNgx.boundaries`）；每个接受的请求追溯到唯一的客户端请求序号，不重复，次序保持（`HapToNgx.origins`），两个内容相同的请求也能区分（`HapToNgxWit.post_twice`）。两个请求完整到达由 nginx 的接受推出，不是前提（`HapToNgx.covers`）。流从客户端连接到后端连接的调度规则仍是前提
 
+<!-- entry results-proved 1454 -->
+- IV443–IV456（IV-IX-A）：HAProxy 与 nginx 之间的连接也是一条 HF 连接运行。HF 客户端写出的恰好是内核从 HAProxy 接受的字节，HF 服务器从 HAProxy 的实际文本中取走两个请求，每次停在 nginx 停下的位置（`HapToNgxHF.second_hop_run`）。所需的持久条件不是前提：后端连接被复用时，前面的每个请求都允许连接保持，由复用条件与 `Connection` 的重写推出，请求数任意（`HapKeep.reused_persists`）。第一跳与第二跳的 HF 运行并列成立，取走的请求内容与来源对应（`HapToNgxHF.both_hops_run`）。为此 nginx 到 HF 的定理推广到任意合法文本（`NgxTextHF.ngx_texts_taken`）。这不是完整的 HF 代理运行，不涉及响应
+
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
 
@@ -212,7 +215,10 @@
 | 具体实现验证 IV-VIII-B2（IV395–IV412） | 完成：后端连接的函数模型，排列 R 的定理，来源对应，结束方式，三个运行见证，新增可信前提 IV-O387 到 IV-O389，组合前验收。与 nginx 的组合见 IV-VIII-C | [`iv-viii-b2.md`](iv-viii-b2.md) |
 
 <!-- entry roadmap-done 2059 -->
-| 具体实现验证 IV-VIII-C（IV413–IV442） | 完成：双请求跨实现对应，内容、边界、来源三组定理，两跳边界安全并列，接收覆盖条件消去，来源绑定 IV-O390 细化为五条调度规则，两个完整见证。是否进入 HF、HS 的组合迁移待用户裁决 | [`iv-viii-c.md`](iv-viii-c.md) |
+| 具体实现验证 IV-VIII-C（IV413–IV442） | 完成：双请求跨实现对应，内容、边界、来源三组定理，两跳边界安全并列，接收覆盖条件消去，来源绑定 IV-O390 细化为五条调度规则，两个完整见证。已裁决进入，见 IV-IX-A | [`iv-viii-c.md`](iv-viii-c.md) |
+
+<!-- entry roadmap-done 2060 -->
+| 具体实现验证 IV-IX-A（IV443–IV456） | 完成：nginx 到 HF 的路线推广到任意合法文本，HAProxy 输出的持久条件由连接复用推出，第二跳的 HF 连接运行，两跳并列，两个完整见证。建议下一步逐条核对 HF 中代理转发请求的规则，待用户裁决 | [`iv-ix-a.md`](iv-ix-a.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -334,6 +340,9 @@
 <!-- entry limitations-scope 3500 -->
 | 具体实现验证 IV-VIII-C | 流的调度（一个流对应一个读完的请求，至多附着一次，没有其他客户端使用这条后端连接）是前提，不是从代码证明的（IV-O390）；真实的共享连接池不满足它。只有请求方向、一条客户端连接、一条后端连接、nginx 接受的两个请求；没有说请求一定会被接受。字段的结论只涉及双方都保留的名称。两跳边界安全是并列的结论，不是完整的 HF 代理符合性，也不涉及 SD-II | [`iv-viii-c.md`](iv-viii-c.md) |
 
+<!-- entry limitations-scope 3500 -->
+| 具体实现验证 IV-IX-A | 每一跳各有一条 HF 连接运行，不是一条 HF 代理运行：没有陈述转发时机、代理对字段的其他义务与响应。第一跳沿用 `HapSafe.hap_safe` 的条件；第二跳的条件与 IV-VIII-C 相同，包括流的调度规则（IV-O390）。输出持久的结论依赖连接模型对复用条件的转录（IV-O387） | [`iv-ix-a.md`](iv-ix-a.md) |
+
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
 
@@ -423,6 +432,9 @@
 
 <!-- entry architecture-relations 7073 -->
 | 客户端请求 → HAProxy → nginx 接受的请求（IV-VIII-C） | 函数模型上已证，两个请求 | `HapToNgx.content`、`HapToNgx.boundaries`、`HapToNgx.origins`、`HapToNgx.both_hops_safe`；来源绑定 `HapOrigin.sourced` | 条件：IV-O380 到 IV-O390，nginx 接受两个请求，见 [`iv-viii-c.md`](iv-viii-c.md) |
+
+<!-- entry architecture-relations 7074 -->
+| HAProxy 到 nginx 的连接 → HF 连接运行（IV-IX-A） | 函数模型上已证，两个请求 | `HapToNgxHF.second_hop_run`、`HapToNgxHF.both_hops_run`；持久条件 `HapKeep.reused_persists` | 条件同 IV-VIII-C；两跳并列时另需第一跳的连接模式证据，见 [`iv-ix-a.md`](iv-ix-a.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -542,6 +554,9 @@
 
 <!-- entry guide-paths 8413 -->
 38. [`iv-viii-c.md`](iv-viii-c.md)：两个客户端请求经过 HAProxy 到 nginx 的端到端对应。先读 IV413 的执行域与 IV417 的调度规则，再读 `implementations/lifecycle/HapOrigin.v`（来源）与 `implementations/lifecycle/HapToNgx.v`（三组定理）。
+
+<!-- entry guide-paths 8414 -->
+39. [`iv-ix-a.md`](iv-ix-a.md)：第二跳的 HF 连接运行。先读“输出为什么持久”与 `implementations/lifecycle/HapKeep.v`，再读 `implementations/lifecycle/NgxTextHF.v`（任意文本）与 `implementations/lifecycle/HapToNgxHF.v`（组合）。
 
 <!-- entry theorems-lines 3300 -->
 
@@ -1172,3 +1187,23 @@
 | `HapOrigin.reads_records` | 一次执行中第 `n` 个完成的状态是客户端第 `n` 个请求的完整读取 | `HapSafe.Exe`，客户端写出的是 `ser q` |
 | `HapOrigin.run_who`、`HapOrigin.run_sorted`、`HapOrigin.first_two`、`HapOrigin.sourced` | 附着的消息与请求序号的对应，序号严格递增，推出 `HapBackConn.Sourced` | `HapOrigin.xrun`；`HapOrigin.sourced` 另需标志字的含义 |
 | `HapToNgxWit.bound`、`HapToNgxWit.post_then_get`、`HapToNgxWit.post_twice` | 来源绑定；POST 与 GET 的完整执行；两个相同的 POST 有不同的来源 | 函数模型的运行 |
+
+<!-- entry theorems-lines 3590 -->
+
+## 具体实现验证 IV-IX-A（IV443–IV456）
+
+见 [`iv-ix-a.md`](iv-ix-a.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapToNgxHF.second_client` | 有一个 HF 客户端恰好写出内核从 HAProxy 接受的字节，它的请求对应客户端的请求 | `HapToNgx.Hops`，已发送的字节非空 |
+| `HapToNgxHF.second_hop_run` | HAProxy 到 nginx 的连接是一条 HF 连接运行，服务器取走 nginx 接受的两个请求，观察相同 | `HapToNgx.Hops`；客户端支持持久连接，服务器不是代理 |
+| `HapToNgxHF.both_hops_run` | 两跳的 HF 连接运行并列，取走的请求内容与来源对应，次序保持 | 同上，加 `HapSafe.hap_safe` 的条件 |
+| `HapKeep.left_clean` | HAProxy 重写后的 `Connection` 值没有 `close` 与 `keep-alive` 元素 | 值中没有 CR、LF |
+| `HapKeep.closes_iff_own`、`HapKeep.persists_iff_own` | 写出的请求不持久，当且仅当 HAProxy 自己加了 `close` | `HapOutput.Good` |
+| `HapKeep.reused_open`、`HapKeep.reused_persists` | 后端连接上除最后一个外的每个消息都没有要求关闭，读出的请求都持久 | `HapBack.brun`；持久另需 `HapBackConn.Sourced` |
+| `NgxTextHF.ngx_texts_taken`、`NgxTextHF.texts_taken_iff` | nginx 对两个合法文本的执行对应 HF 服务器的运行；存在当且仅当第一个请求持久 | 与 `NgxTwoHS.ngx_two_texts_continuous` 相同 |
+| `NgxTextHF.text_taken_ser` | 文本是 `ser q` 时就是 `NgxTwoHF.TwoTaken` | 无 |
+| `NgxTextHF.texts_cover` | 任何合法文本序列的开头都由某个 HF 客户端恰好写出 | 除最后一个外的请求不说 `close` |
+| `NgxTextHF.ngx_texts_safe` | 两端是一条连接运行，没有链式走私，两个请求已完整写出 | 第一个请求持久，客户端覆盖到达的字节 |
+| `HapToNgxHFWit.both_twice`、`HapToNgxHFWit.both_get` | 全部条件同时成立的两个见证 | 函数模型的运行 |
