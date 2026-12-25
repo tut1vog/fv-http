@@ -79,6 +79,10 @@
 
 - **HTTP 标准安全性 HS-IV-I（HS201–HS208）。** 上一轮的区间命题带上了响应序号，本轮把那段偏移上的**字节**说完，并查清 `HFMulti.Steady` 的用途。**第一，区间上两端的字节是同一串**：`HFMulti.group_interval` 的两条等式里 `v0` 与 `w` 同一，抽成只讲字节的 `HSSpan.SpanAt` 后即得按偏移取字节的相等（`HSSpan.span_at_bytes`、`HSSpan.resp_span_at`、`HSSpan.resp_span_agree`）——第 `i` 个已完成响应组在服务端写出流与客户端已收入流的同一对偏移上完全相同。**第二，区间不会移动**：`HFMulti.interval_kept` 对中间步骤不加条件（写、读、关写侧、关闭都在内），但它的偏移是重新存在量化的；本轮用 `c_sent`／`s_said` 只增（`HFMulti.completed_kept`、`HSSpan.grows_firstn`）＋`HFMulti.gtexts_unique` 定住 `v0`，用 `HFMulti.grows_nth`＋`HFMulti.wrote_unique` 定住 `w`，证明后继状态里是**同一对偏移**（`HSSpan.resp_span_fixed`、`resp_span_kept_agree`）。跨状态的四段字节相等与序号对应都直接写进了结论：`c_all[a:b] = s_out[a:b] = c_all'[a:b] = s_out'[a:b]`，而且该序号上的请求与响应组记录没有变（HS-F97）。**第三，现有 HF 定理离不开 `Steady`，但「消不掉」没有被证明**：它们全部经由 `HFMulti.steady_minv` 或 `steady_xinv`，二者都是对 `Steady` 本身的归纳，所以照原样用就必须带着它；**这不等于不存在别的证明可以去掉它**，也不等于 `Steady` 对响应方向是必要的，准确的说法是「目前尚未找到消除 `Steady` 的证明」（HS-F98）。能给的是充分条件，现在有三条——没有拒绝（`HSAnswer.jrun_steady`）、每个相关状态都满足数量界（`HSSpan.jrun_steady_if`）、每个相关状态服务端都还在读取（`HSSpan.jrun_steady_reading`，由 HS194 得到）；这里「每个相关状态」量化的是所有从初态可达、且还能到达目标状态的中间状态，比「某一条给定路径上的状态」更宽（HS-F99）。汇总定理 `HSSpan.hs_conn_span`。见 [`hs-iv-i-v1.md`](hs-iv-i-v1.md)。
 
+<!-- entry results-main 1262 -->
+
+- **HTTP 标准安全性 HS-IV-J（HS209–HS216）。** 连接级响应进入 HF 之前，先把严格归属命题固定下来，并把字节区间与客户端自己的记录接上。**第一，严格归属命题单独固定**：`HSParse.StrictAttrib` 要求客户端记在第 `i` 个请求名下的每条响应都来自服务端对第 `i` 条记录的决定，并且该序号上客户端自己的请求列表里确有一项；两处不能多读——`nth_error (c_sent k) i = Some q` 只说明该请求已被**登记**（`HFClientConn.KStep` 的 `K_start` 与 `K_write` 是独立构造子，不等于字节已发出），`RespDecided` 与 `SentAs` 只是在同序号记录里找出一条**匹配**的响应，不是唯一来源，所以 HF 引入连接级响应后必须另行检查响应**来源**。请求那一半在任意可达运行上无条件成立（`HSParse.conn_got_request`，只用 `HFClientConn.client_owner` 与 `HFClientConn.Owns` 定义里带的 `nth_error`），因此在运行上该命题与 `HSAnswer.RespAttrib` 等价（`HSParse.strict_attrib_iff`）——固定是**定义层面**的，没有证出更强的东西，但它使得将来「允许连接级例外」的版本不能替换它，并且指明连接级响应只可能破坏「记录 `i` 决定了它」那一半，不会破坏「序号 `i` 上有请求」那一半。现在站得住的两类运行是没有拒绝与 `Steady ∧ HeadKnown`（`HSParse.strict_attrib_no_refusal`、`HSParse.strict_attrib_head`）。**第二，区间与客户端记录在同一响应组上对接**：`HSParse.resp_span_parsed` 让 `HSSpan.resp_span_fixed` 与 `HSAnswer.RespExact` 在同一个 `ws` 上相遇，字节级的那段 `w` 与记录级的客户端记录第一次出现在同一条定理的结论里；桥是 `ws` 而不是作用在区间上的解析函数，「客户端对 `[a, b)` 的解析结果等于该请求名下的记录」仍未证明（HS-O48）。**第三，五个阶段分开**：决定、开始写、写完、字节到达两端账上、客户端记录与归属，在已完成的响应组上同时成立（`HSParse.resp_five_stages`），但这是五个不同的命题，没有一般的重合。汇总定理 `HSParse.hs_conn_strict` 把安全命题与严格归属并排陈述，`HeadKnown` 只进 `Steady` 那一项——请求方向无走私的强度仍然只依赖 `HFConn.JRun`。严格一侧是**条件性**结论，全域判定仍是 HS-O42。见 [`hs-iv-j-v1.md`](hs-iv-j-v1.md)。
+
 <!-- entry results-proved 1400 -->
 - HS04–HS09（HS-I）：合规 HTTP/1.1 一跳的定义与到 SD 1.0 载体的观察映射；`Allowed` 接受在合规写入末尾停下；合规一跳的边界完整性；H1-v1 域上的 NO 与非空性；任意发送方类上 NO 的充分条件 `SelfDelim`。全部不含公理。
 
@@ -157,6 +161,10 @@
 <!-- entry results-proved 1421 -->
 
 - HS201–HS208（HS-IV-I）：响应组区间上两端字节一致；后续步骤与关闭都不移动该区间（同一对偏移、组内字节不变，四段字节相等与序号对应直接写入结论）；`Steady` 的用途审查（现有证明依赖它，但「消不掉」与「必要」都未证明）与两条新的充分条件（逐状态数量界、逐状态仍在读取）；记录级与字节级并排的汇总定理。
+
+<!-- entry results-proved 1422 -->
+
+- HS209–HS216（HS-IV-J）：严格响应归属命题的固定与两类运行上的**条件性**判定（全域仍 OPEN）；响应组字节区间与客户端记录在同一响应组上的对接（三个层次里的前两个，实际解析对应待证）；响应的产生、开始写、写完、到达、解析归属五个阶段分开成立；安全命题与严格归属并排的汇总定理（`HeadKnown` 只进 `Steady` 那一项）。HS213、HS214 与例外一侧的归属命题等 HF 的 HS-O44 定义修改落地。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -237,6 +245,10 @@
 
 | HTTP 标准安全性 HS-IV-I（HS201–HS208） | 响应组字节区间：两端字节一致、后续步骤与关闭不移动区间；`Steady` 用途审查与三条充分条件；记录级与字节级汇总。后续：组内单条响应的区间与客户端解析一侧的对接（HS-O40）、响应方向的 SD 1.0 字节载体（HS-O45）、是否存在别的证明能去掉 `Steady`（HS-O46）、严格归属与允许连接级例外的归属分别判定（HS-O47） | `theories/HSSpan.v`（9 条）、[`hs-iv-i-v1.md`](hs-iv-i-v1.md) |
 
+<!-- entry roadmap-done 2062 -->
+
+| HTTP 标准安全性 HS-IV-J（HS209–HS216） | 严格归属命题的固定与两类运行上的条件性判定、区间与客户端记录对接（前两个层次）、五阶段分开、安全命题与归属并排汇总。后续：客户端对区间的解析结果是否等于该请求名下的记录（HS-O48）、与 SD-II `R1p_resp` 的对接（HS-O49）、接入 HF 连接级记录后重判 `Steady` 与数量界（HS213、HS214）、例外一侧的归属命题（HS-O47） | `theories/HSParse.v`（7 条）、[`hs-iv-j-v1.md`](hs-iv-j-v1.md) |
+
 <!-- entry limitations-scope 3430 -->
 - **HTTP 标准安全性（HS-I 到 HS-IV-C1）**：NO 在 H1-v2、H1-v3、H1-v4 这三个报文流域与 H1-v5、H1-v6、H1-v7、H1-v8 这四个动态执行域上成立，并且在**不含任何安全条件**的冻结协议执行域 `HSProto.ProtoExec`（发送方规范、接收方属于形式化 RFC 接收方族、H1-v8 执行语义）上也成立（`HSProto.hs_proto_no`）。发送方是字节层的规范发送方 `HSSpec.SpecSends`（它被 `RfcSends` 覆盖已证明），H1-v4 只要求其中与分帧有关的三条（`HSRecv.SpecFrames`）。报文流域的接收方是在合规报文流上满足 RFC 9112 §2.1、§2.2、§5.1、§6.3 分帧义务（`HSSpec.RfcFramesOn`）的任意函数，在合规域上这条义务等价于「每次接受都停在报文末尾」（`HSRecv.frames_on_iff`，链级安全性由它充分地推出），`Spec.Profile` 描述的接收方族里每个成员都满足它（`HSRecv.be_spec_frames`，`ws_colon` 为假）。执行域把写入切碎、读写交错、增量处理、交付延迟、中止与连接关闭纳入模型：H1-v5 用的是分帧义务加 `HSExec.PrefixStable`（后者不是前者的推论，`HSExec.xreader_needs_prefix_stable`，必要性未证）；H1-v6 把它换成以完整报文消费为内容的一条义务——在一条由完整请求组成的流的任何已到达前缀上，每次提交所消费的字节恰好构成一条完整规范请求并保留其后的剩余字节（`HSLife.CommitsComplete`）——接收方可以带任意内部状态、可以非确定，H1-v5 连同观察嵌入其中（`HSLife.x_in_h1v6`）；H1-v7 再把这条义务拆成归属义务 (A)（`HSConn.ClaimsComplete`）与消费义务 (B)（`HSConn.ConsumesClaimOn`，全局形式 `HSConn.ConsumesClaim` 是其特例），两条合起来推出 H1-v6 的义务（`HSConn.claims_commits_complete_on`），(A) 单独不足以建立安全性（`HSConn.claim_without_consume_violates`），并且把发送与交付区分开（结论不依赖交付时机，限可靠、有序、前缀交付模型）；H1-v8 再把物理读取与逻辑消费分开，接收方可以任意预读并缓存多条请求（`HSCons.c_ord`、`HSCons.c_ahead_safe`），而且 (A) 与 (B) 在这里是定理而不是假设——接收方一侧的条件只剩 HS-II 的分帧义务 `BoundaryOn` 与 HS-III-A 的 `RestStable`（H1-v8 的接收方是函数式分帧器，因此并不包含 H1-v6、H1-v7 的关系型接收方）（`HSCons.framing_gives_obligations`、`HSCons.hs_h1v8_no`），形式化接收方族满足它们（`HSCons.be_spec_h1v8`）。仍然信任的是：`theories/Grammar.v` 的规则就是 RFC 的 ABNF（HS-O6，人工审计）、条款清单没有漏掉与边界有关的 MUST、形式化的接收方族覆盖了 RFC 合规接收方（HS-O9）、归属义务与 RFC 9110 §6.1 的对应（HS-O10a，在 H1-v8 里已归并到分帧义务的条款审计）、消费义务的规范依据（HS-O10b、HS-O10c，在 H1-v8 里不再需要，因为逻辑消费由分帧判定给出）、真实接收方的逻辑消费确实由它自己的分帧判定决定（HS-O15，可在实现侧审计）、模型的逻辑消费位置对应实现的逻辑消费而不是它的读指针（HS-O14，预读无害已证）、容错开关的 RFC 许可（HS-O13，未逐条审计）、模型的提交点对应真实接收方把请求交给应用层的点（HS-O5c 余项）、π 的约定忠实（非平凡性已闭合 HS-O5a，写方观察时机仍开放 HS-O5b，中间状态判定有两侧见证 HS-O5d）。已知比标准窄的地方（人工审计识别出的清单，未证明穷尽）：发送方不含 CONNECT 与 HTTP/1.0、版本固定为 HTTP/1.1、target 判定取 `Spec.strict`；执行模型是一跳一条连接、单发送方、报文序列事先固定，不含响应方向与响应内容、Expect、提前响应、中途停止后复用、协议升级与重开，也不含关闭与写入的竞争（HS-O12 余项）；链上各跳相互独立。π 对完整 HTTP 语义的忠实性开放。HTTP/2、HTTP/3 与跨版本转换没有开始。原始命题（形式化协议允许的**全部**执行都无走私）仍未回答。就冻结域而言所缺的是覆盖义务——接收方族的覆盖性（HS-O9）、解析函数族与规范关系的关系（HS-O16）、分帧驱动消费语义的覆盖性（HS-O15）、响应方向与生命周期（HS-O3、HS-O12 余项）——而不是安全条件；但把域按这张清单扩大之后是否仍然不需要附加安全条件，本身没有证明（HS-III-A 已经出现过一次「报文流域够用、动态执行域不够用」）。冻结域的定义及其依赖锁在 HS-Proto v1.0 清单里（`scripts/hs-freeze.py --check`）。HS-IV-B 把准入条件从解析函数族换成形式化协议关系本身（`HSRel.ProtoRel`：接收方每次提交都是 `Spec.Req` 允许的一次解析，可以不确定、可以每次换 profile），NO 在这个关系域上同样成立且同样没有附加安全条件（`HSRel.hs_rel_no`）；关系与解析函数在观察读到的数据上逐点等价（`HSRel.rel_of_iff`、`HSRel.rel_rfc_iff`），边界由关系自己定死（`HSRel.rel_rfc_unique`），所以这一步换掉的是「协议定义 vs 解析算法」这条界线（HS-O16 关闭，残余 HS-O16a：字段值 SP 条数与 close 标志），不是域的大小——在分帧维度上关系域与冻结域一样大。HS-IV-C1 再把响应加进执行模型（临时响应、最终响应事件及其顺序约束，接收方准入不变），NO 在这个生命周期域上同样成立且同样没有附加安全条件（`HSResp.hs_resp_no`）；但这些事件不改变请求方向的状态，两个域的观察集合相同（`HSResp.life_rel_same_obs`），所以本轮证明的是响应扩展的保守性：在保持原有请求执行语义的条件下，加入当前定义的响应事件无需额外安全假设。RFC 9112 §9.3 的两支各自可用（`HSResp.l_committed_consumed` 已提交请求的消费完整性，与响应无关；`HSResp.l_close_available` 关闭动作可用），义务本身不是定理（HS-O18）；`HSResp.l_final_before_commit`、`HSResp.l_final_after_read` 说明模型允许最终响应先于提交，但 RFC 9110 §10.1.1 的前置条件（方法、目标与完整头部已收到）无法表述（HS-O17）。HS-IV-C2 再加进抽象头部阶段标记与「答复之后放弃未消费字节」这个动作，**结论在这两个域上不同**：带那条提交侧守卫（放弃过字节之后不得再提交）时 NO 且准入条件与 HS-IV-B 相同（`HSKeep.hs_keep_no`、`HSKeep.hs_keep_nonvacuous`），去掉守卫时 **YES**——存在可达状态，接收方的每次提交都是协议关系允许的解析，但在 H1 观察下读方的一条请求被记成横跨写方两条报文（`HSKeep.hs_keep_yes`、`HSKeep.ks_bad_reach`、`HSKeep.kpi_bad_violates`），而同一状态在守卫之下不可达（`HSKeep.ks_bad_not_strict`、`HSKeep.hs_keep_guard_separation`）。HS-IV-C2-R 对这个否定结果做了独立审计，结论是必须写明的三条限定：(1) 守卫与 RFC 9112 §9.3 的**对应没有建立**——见证放弃的是第一条请求的头部而不是正文（那条请求按 §6.3 第七条内容长度为零，`HSObs.msg_get_content_empty`），HS-O18 重新打开，普遍必要性（任何安全域都满足守卫）未陈述也未证明；(2) SD 1.0 的 H1 实例用「上一条提交的终点」重建读方锚点，这条约定在能放弃字节的域里**不忠实**，忠实的充分条件是每次提交都从上一条终点开始（`HSObs.Contiguous`、`HSObs.opi_kpi_of_contiguous`），严格域满足它（`HSObs.o_contiguous_strict`），放宽域的那个见证不满足，而且在执行自身的足迹下该见证满足 `HopSI` 与 `Exclusive`（`HSObs.keep_yes_observation_artifact`）——因此否定侧登记为 `MODEL_OBSERVATION_VIOLATION`，当前已证明的是模型与观察的对应问题，不是协议层的走私状态，也不足以支持「分帧规则不足以保证无走私」这种说法；(3) 正面结论不受影响，换成忠实观察后重证一遍（`HSObs.opi_boundary_strict`、`HSObs.hs_keep_no_faithful`），HS-I 到 HS-IV-C1 的全部结果都落在「每次提交从上一条终点开始」这个条件之内。头部标记只要求缓冲区里有一个未消费的字节，一个字节就能落下（`HSObs.k_head_one_byte`），所以 HS-O17 拆为 HS-O17a（已证）／HS-O17b（方法与目标已确定，未证）／HS-O17c（完整头部已收到，OPEN）。仍然没有的：响应内容与状态码、由响应内容驱动的请求处理、Expect 与 100-continue 自身的语义（HS-O19，`ExpectWait` 只是等待条件且 `hs_keep_no_expect` 的证明没有用到它）、关闭与写入竞争、CONNECT 与升级（HS-IV-C3）、真实接收方「放弃未消费字节」是否就是 `KS_abandon`（HS-O20），以及放宽域里是否存在在忠实观察下也不安全的执行（HS-O21）；响应方向本身不在 SD 观察里，响应走私需要另外立题。见 [`hs-iv-a-v1.md`](hs-iv-a-v1.md) 第 8、9.1、11、12 节、[`hs-iv-b-v1.md`](hs-iv-b-v1.md) 第 3、8 节、[`hs-iv-c1-v1.md`](hs-iv-c1-v1.md) 第 4、9 节与 [`hs-iv-c2-v1.md`](hs-iv-c2-v1.md) 第 5、9 节。
 
@@ -275,6 +287,10 @@
 <!-- entry limitations-scope 3439 -->
 
 - **HTTP 标准安全性 HS-IV-I**：字节级的结论只到**响应组**：组内单条响应仍然没有自己的区间（HS-O40）。区间讲的是客户端**已收入的流** `c_all` 与服务端**已写出的流** `s_out` 在同一对偏移上字节相同，**不**表示客户端已把这段解析成响应——解析一侧（`HFAssoc.Answers`）没有接；`HFMulti.Written` 也只是写出进度越过了该组，不是对端已读走。现有 HF 响应定理照原样用都必须带着 `Steady`（它是整条运行的归纳不变量，见报告第 4 节），但**不存在别的证明能去掉它、以及它是否必要，都没有证明**——准确的说法是「目前尚未找到消除 `Steady` 的证明」，HS-O44 的定义修改之后还要重判（HS-O46）。本轮新增的两条充分条件都是**逐状态**条件，而且量化的是所有从初态可达、且还能到达目标状态的中间状态，比「某一条给定路径上的状态」更宽。字节区间上还没有建立任何安全结论，响应方向仍没有 SD 1.0 意义下的载体（HS-O45）。
+
+<!-- entry limitations-scope 3440 -->
+
+- **HTTP 标准安全性 HS-IV-J**：严格归属命题的固定是**定义层面**的——在可达运行上它与 `HSAnswer.RespAttrib` 等价（`HSParse.strict_attrib_iff`），本轮没有证出更强的结论；它在非 `Steady` 的可达运行上是否成立仍是 HS-O42，所以严格一侧只是**条件性**结论。定义里有两处不能多读：`nth_error (c_sent k) i = Some q` 只是该请求已被**登记**，不是字节已发出（`HFClientConn.KStep` 的 `K_start` 与 `K_write` 是独立构造子）；`RespDecided` 与 `SentAs` 只给出同序号记录里的一条**匹配**响应，没有证明那是唯一来源，连接级响应进入后必须另行检查来源。区间与客户端记录的对接经由同一个 `ws`，**不**表示客户端解析了 `[a, b)` 那段字节——三个层次里只证了前两个（字节区间 ⇄ 服务端决定、服务端决定 ⇄ 客户端记录逐条 `SentAs`），第三个即解析一侧（`HFAssoc.Answers`）仍然没有接（HS-O48），而且对接仍需 `Steady`、`HeadKnown`、`reads k` 与「该组已完成」。五个阶段只在已完成的响应组上同时成立，彼此之间没有一般的蕴涵关系。HF 的 HS-O44 定义修改尚未落地，所以连接级响应记录（HS213）、修改后的 `Steady` 与数量界（HS214）、允许连接级例外的归属命题都没有做；本轮对 SD-II 候选性质也没有做任何映射断言（HS-O49）。
 
 <!-- entry architecture-relations 7060 -->
 | RFC 读方关系 `Allowed` + RFC 写方 → SD 1.0 边界（HS-I） | 已证（H1-v2 域）：`HSDomain.allowed_on_write`、`HSDomain.pi_boundary`、`HSMain.hs_h1_reduction`、`HSSend.rfc_sends_selfdelim`、`HSSend.hs_h1v2_no` | `theories/HSDomain.v`、`theories/HSMain.v`、`theories/HSSend.v` | MUST 级读方（HS-O2）、文法与 RFC ABNF 的对应（HS-O6）、执行步骤（HS-O3） |
@@ -328,6 +344,10 @@
 
 | HF 的响应组区间 ⇄ 字节级对应（HS-IV-I） | 已证：区间上两端字节一致（`HSSpan.span_at_bytes`、`resp_span_agree`）、后续步骤与关闭不移动区间（`HSSpan.resp_span_fixed`，用 `HFMulti.gtexts_unique`、`wrote_unique`）、`Steady` 的三条充分条件（`HSAnswer.jrun_steady`、`HSSpan.jrun_steady_if`、`jrun_steady_reading`）、记录级与字节级汇总（`HSSpan.hs_conn_span`） | `theories/HSSpan.v` | 组内单条响应的区间与解析一侧的对接（HS-O40）、响应方向的 SD 1.0 字节载体（HS-O45） |
 
+<!-- entry architecture-relations 7097 -->
+
+| HF 的响应组区间 ⇄ 客户端记录（HS-IV-J） | 已证：严格归属命题的固定与两类运行上的判定（`HSParse.StrictAttrib`、`HSParse.conn_got_request`、`HSParse.strict_attrib_iff`、`HSParse.strict_attrib_head`、`HSParse.strict_attrib_no_refusal`）、字节区间与客户端记录在同一响应组上的对接（`HSParse.resp_span_parsed`）、五阶段分开（`HSParse.resp_five_stages`）、安全命题与严格归属并排（`HSParse.hs_conn_strict`） | `theories/HSParse.v` | 客户端对区间的解析结果是否等于该请求名下的记录（HS-O48）、允许连接级例外的归属命题（HS-O47）、与 SD-II `R1p_resp` 的对接（HS-O49） |
+
 <!-- entry architecture-graph 2500 -->
     HS["HTTP 标准安全性 HS<br/>H_RFC、π、HSYes/HSNo"] -->|已证：hs_h1v2_no（H1-v2 域）、hs_h1_reduction| H
     A -->|复用：Allowed、req_unique、qser_roundtrip| HS
@@ -366,6 +386,10 @@
 <!-- entry guide-paths 8430 -->
 
 22. [`hs-iv-i-v1.md`](hs-iv-i-v1.md)：HS-IV-I 报告。第 1 节是本轮八项任务的完成情况，第 2、3 节是字节一致性与区间不移动的两条结论及其「要说准」，**第 4 节是 `Steady` 在 HF 响应证明里的逐条用途审查、五件事分开的判定表与三条充分条件**，第 7 节是 OPEN。
+
+<!-- entry guide-paths 8440 -->
+
+23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -742,3 +766,20 @@
 | `HSSpan.jrun_steady_if` | 所有从初态可达、且还能到达目标状态的中间状态都满足数量界时，`HFMulti.Steady` 成立 | 对 `HFConn.JRun` 归纳 |
 | `HSSpan.jrun_steady_reading` | 同样范围内服务端都还在读取时 `Steady` 成立 | 上一条 ＋ `HSRefuse.conn_done_reading` |
 | `HSSpan.hs_conn_span` | 一条运行上四件事并排：请求方向无走私、记录级归属、第 `i` 组的字节级一致、区间在后续步骤中不动 | 以上各条 ＋ `HSJoint.hs_conn_no`、`HSRefuse.resp_attrib_head` |
+
+
+<!-- entry theorems-lines 3680 -->
+
+## HTTP 标准安全性 HS-IV-J（HS209–HS216）
+
+见 [`hs-iv-j-v1.md`](hs-iv-j-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSParse.StrictAttrib` | 严格响应归属：客户端记在第 `i` 个请求名下的每条响应都来自服务端对第 `i` 条记录的决定，且该序号上客户端自己的请求列表里有一项（已登记，非已发出；匹配，非唯一来源） | 定义 |
+| `HSParse.conn_got_request` | 客户端只会把响应记在自己请求列表已有的序号上 | `HFConn.JRun` ＋ `HFClientConn.client_owner` |
+| `HSParse.strict_attrib_iff` | 可达运行上严格归属与 `HSAnswer.RespAttrib` 等价 | 上一条 |
+| `HSParse.strict_attrib_no_refusal`、`HSParse.strict_attrib_head` | 没有拒绝、或 `Steady ∧ HeadKnown` 时严格归属成立 | `HSAnswer.jrun_attrib`、`HSRefuse.resp_attrib_head` |
+| `HSParse.resp_span_parsed` | 第 `i` 组的那段字节是服务端为记录 `i` 决定的响应序列的文本，而该序列与客户端在该请求名下的记录逐条对应；桥是同一个 `s_said` 项，不是对区间的解析（HS-O48） | `HSSpan.resp_span_fixed` ＋ `HSAnswer.RespExact` |
+| `HSParse.resp_five_stages` | 已完成的响应组上，决定、开始写、写完、字节到达两端账上、客户端记录与归属五者同时成立 | 上一条 ＋ `HSRefuse.resp_stages_head` |
+| `HSParse.hs_conn_strict` | 一条运行上四件事并排：请求方向无走私（只依赖 `HFConn.JRun`）、两类运行上的严格归属（`HeadKnown` 只进 `Steady` 那一项）、客户端记账只挂自己列表已有的序号 | 以上各条 ＋ `HSJoint.hs_conn_no` |
