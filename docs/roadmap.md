@@ -275,6 +275,12 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 标准安全性 HS-IV-K（HS217–HS224） | 响应组区间的解析一侧：解析回该组、剩余字节与消费终点按强度分开公布、存在原样记下的运行、解析确定性、临时响应见证、`SentAs` 与相等的差距；HS-O48 的分项判定。后续：运行 → `Answers` 方向的引理（HS-O50）、任意运行上的实际记录（HS-O48b-1 语义一致优先、HS-O48b-2 字面相等次要）、HF 连接级记录落地后的 HS213–HS215 | `theories/HSRead.v`（14 条）、[`hs-iv-k-v1.md`](hs-iv-k-v1.md) |
 
 | HTTP 标准安全性 HS-IV-L A 组（HS225–HS231） | 队首请求的响应组解析与运行（允许任意长的等待队列尾）、三种收尾、组前端的两条禁止（读错、跳过）、`answers_keeps` 与 `answers_compose`。后续：HS232 的运行归纳（HS-O50）、HS-O48b-1、B 组接入 HF 的连接级记录（HS233–HS240） | `theories/HSPipe.v`（11 条）、[`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md) |
+
+| HTTP 标准安全性 HS-IV-L B 组（HS232） | 沿运行的归纳：不变量 `HSTrack.GroupAt`、`HSTrack.group_run` 与三条判定（`HSTrack.group_run_passed`、`HSTrack.group_run_exact`、`HSTrack.group_run_bound`），中间状态无附加前提；HS-O48b-1 在单条请求上判定为 YES。后续：整条流水线的串接、`d = true` 的组、HS-O48b-2、B 组余下的 HS233–HS240（等 HF #681） | `theories/HSTrack.v`（5 条）、[`hs-iv-l-b-v1.md`](hs-iv-l-b-v1.md) |
+
+| HTTP 标准安全性 HS-IV-L C 组（HS-F107 的缺口，含 HS-F110–F112 整改） | `HSChain.owner_mono`、`HSChain.got_keeps`、`HSChain.got_above`、交接状态 `HSChain.group_hand`、沿流水线迭代 `HSChain.groups_run`（每组各自收尾）与 `HSChain.groups_run_gtexts`；HS-O48b-1 在整条流水线上判定为 YES。后续：响应字节分批到达（`HFDuplex.front_read` 的长度关系 ＋ `HFMulti.no_refuse`）、HS-O48b-2、记录到 `s_said` 的对应（加强版 GI） | `theories/HSChain.v`（10 条）、[`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md) |
+
+| HTTP 标准安全性 HS-IV-L：HS-O44 接入与三条归属命题（HS233–HS240、HS251–HS255） | 既有定理在新定义上原样通过；`HSAttrib.log_bounds`；`RequestAttrib`＝NO（`request_attrib_fails`、关闭后的 `request_attrib_fails_shut`），充要条件 `request_strict_iff`／`request_iff_no_idle_read`，充分条件 `request_attrib_no_idled`；`ExceptionAttrib`＝YES 且与冻结命题等价（`exception_strict_iff`）；`jrun_not_steady`；`idle_no_smuggling`。后续：SD-II 一侧的判定（HS-O49）、接到 `s_said` 的加强版记录不变量、`JRun` 单独下的归属、HS-O48b-2 | `theories/HSAttrib.v`（15 条）、[`hs-iv-l-o44-v1.md`](hs-iv-l-o44-v1.md) |
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
 | HTTP 语义完整性 SD-II-B（SD211–SD220） | 交叉评审有条件通过，SDII-F06–F10 已整改并经复核批准合入，有效版 $R3^+_{\mathrm{live}}$ 选为 SD 2.0 后续研究的主要候选：R3-T、R3-F、R3-B 的规范依据，R3 与 R7 的候选规约及基础证明，与 `RequestIntegrity` 的差异，逐单元适用性；`make check-sd-ii-b` | [`sd-ii-b-v1.md`](sd-ii-b-v1.md) |
 | HTTP 语义完整性 SD-II-C（SD221–SD230） | 交叉评审有条件通过，SDII-F11–F16 已整改，待复核：固定的 HTTP 语义策略及其覆盖范围与替换接口，R3-T、R3-F 在解析出的请求上，策略的可接纳性，规范目标语义的候选要求，合法改写与重新检查，响应视图前缀与给定构造下的响应归属（SD228、SD229 部分完成），重新评价；`make check-sd-ii-c` | [`sd-ii-c-v1.md`](sd-ii-c-v1.md) |

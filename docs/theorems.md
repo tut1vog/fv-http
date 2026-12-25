@@ -3794,6 +3794,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFExchange.processing_realized`、`HFExchange.exchange_nonempty` | HF-I-A 允许的结果都能实现；总有回答 | 副作用关系是全的；后者还要求 `AppOk`、`PreOk` |
 | `HFExchange.if_match_protects`、`HFExchange.if_none_match_protects` | 条件不成立时方法不改变资源 | 请求已准入；后者见定理 |
 
+## HTTP 标准安全性 HS-IV-L B 组（HS232）
+
+见 [`hs-iv-l-b-v1.md`](hs-iv-l-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSTrack.wrote_front` | 一个已写出的响应组从第一条拆开：首条的字节在前，其余要么为空（首条即末条），要么本身还是一个组 | 对 `HFDuplex.Wrote` 反演 |
+| `HSTrack.GroupAt` | 不变量：已记下的前缀（逐条 `rsp_sim`）＋ 仍在客户端前方、本身也是一个 `HFDuplex.Wrote` 组的后缀 | 定义 |
+| `HSTrack.group_run` | 沿任意一条 `HFClientConn.KRun`，不变量始终成立；中间状态无附加前提 | `HSTrack.wrote_front` ＋ `HFDuplex.front_read` ＋ `HSPipe.group_no_skip` ＋ `HFMulti.got_of_snoc` ＋ `HFClientConn.KInv` 的 `ki_waits` |
+| `HSTrack.group_run_passed` | 客户端走到下一条请求之后，该序号下的记录就是整个组，逐条 `rsp_sim`（HS-O48b-1 的单请求判定） | 上一条 |
+| `HSTrack.group_run_bound`、`HSTrack.group_run_exact` | 记录数不超过组内响应数；条数相等时记录就是整个组 | `HSTrack.group_run` |
+
 ## HTTP 协议形式化 HF-I-C（HF21–HF30）
 
 见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
@@ -3809,6 +3821,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFTarget.trace_hides` | TRACE 的回答不透露敏感字段 | SHOULD 级 |
 | `HFTurn.turn_nonempty` | 客户端可以发送的请求都能完成往返 | `AppOk`、`PreOk`、副作用关系是全的 |
 | `HFTurn.retried_turn` | DELETE 或稳定的 PUT 重试后资源不再变化 | 副作用不改变资源；见报告第 5 节 |
+
+## HTTP 标准安全性 HS-IV-L C 组（HS-F107 的缺口）
+
+见 [`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSChain.owner_mono` | 归属序号沿运行不倒退 | 逐构造子检查 ＋ `HFClientConn.KInv` 的 `ki_waits` |
+| `HSChain.got_keeps` | 已经落在更早请求名下的记录此后不再被动 | 同上；添记录的两步只添在当时的 `c_owner` 上 |
+| `HSChain.got_above` | 高于当前归属序号的序号上不可能已有记录 | `HFClientConn.KInv` 的 `ki_owns` |
+| `HSChain.ChainAt` | 不变量：`HSTrack.GroupAt` 加上写进第一支的交接状态 | 定义 |
+| `HSChain.group_hand` | 运行越过该请求时，途中存在交接状态：整组已记下、客户端站在该组之后、序号前进一格、下一条请求名下为空 | `HSTrack.wrote_front` ＋ `HFDuplex.front_read` ＋ `HSPipe.group_no_skip` |
+| `HSChain.WroteSeq` | 一串请求各自的响应组按顺序写成的字节 | 定义 |
+| `HSChain.wrote_seq_snoc`、`HSChain.gtexts_wrote_seq` | 一组接到序列尾部；`HFMulti.GTexts` 翻译成 `HSChain.WroteSeq`（每组各自选择收尾） | 对序列归纳 |
+| `HSChain.groups_run`、`HSChain.groups_run_gtexts` | 每一条**已越过序号**的请求名下的记录就是它自己那个组，逐条 `rsp_sim`（HS-O48b-1 沿整条流水线） | `HSChain.group_hand` ＋ `HSTrack.group_run_passed` |
 
 ## HTTP 协议形式化 HF-I-D（HF31–HF40）
 
@@ -3829,6 +3856,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFAgent.redirect_req_ok`、`HFAgent.visited_intervenes`、`HFAgent.limit_intervenes` | 参考用户代理遵守全部 SHOULD；两种策略都会中止循环 | 无 |
 | `HFAgent.recovers_same_ask`、`HFAgent.recovers_not_applied` | 恢复时方法、目标与正文不变；相应错误码的第一次请求没有执行 | 后者见定理 |
 | `HFMultipart.multi_one`、`HFPartial.combined_whole` | multipart 正文只有一种分法；合并出完整长度时就是原表示 | 边界串不出现在任何部分里；各部分来自同一表示 |
+
+## HTTP 标准安全性 HS-IV-L：HS-O44 接入与三条归属命题（HS233–HS240）
+
+见 [`hs-iv-l-o44-v1.md`](hs-iv-l-o44-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSAttrib.log_bounds` | 请求级记录的序号落在客户端请求范围内；非请求级的只能是 `Idled`、日志最后一条、服务器已停；总数至多「请求数＋1」 | `HFMulti.conn_asked` ＋ `HFMulti.conn_log_split` |
+| `HSAttrib.resp_read_entry` | 有记录的序号在服务器日志里一定有一条记录 | `HFMulti.said_done` ＋ `HFServerConn.SInv` 的 `si_done` |
+| `HSAttrib.RequestAttrib` | 响应来自该序号的**请求级**记录 | 定义 |
+| `HSAttrib.ExceptionAttrib` | 同上，但允许连接自己的记录作为具名例外 | 定义 |
+| `HSAttrib.request_attrib_fails` | 存在可达的 `HFMulti.Steady` 状态：`StrictAttrib` 与 `ExceptionAttrib` 成立而 `RequestAttrib` **不**成立 | `HFMultiEx.idle_crosses` |
+| `HSAttrib.request_attrib_no_refusal` | 服务器既无请求级拒绝也无连接级应答时，归属是请求级的 | `HSParse.strict_attrib_no_refusal` ＋ `HSAttrib.resp_read_entry` |
+| `HSAttrib.exception_attrib_head`、`HSAttrib.exception_attrib_no_refusal` | 凡冻结命题成立处，带具名例外的归属都成立 | `HSParse.strict_attrib_head` ＋ `HSAttrib.log_bounds` |
+| `HSAttrib.jrun_not_steady` | `JRun` 仍然推不出 `HFMulti.Steady` | `HSRefuse.done_can_pass_sent`（陈述未改） |
+| `HSAttrib.idle_no_smuggling` | 在 `RequestAttrib` 失败的那条运行上，请求方向的 SD 1.0 边界安全照旧成立 | `HSJoint.hs_conn_no` |
+| `HSAttrib.exception_strict_iff` | 在 `JRun` 上，例外归属与冻结归属等价 | `HSAttrib.resp_read_entry` ＋ `HSAttrib.log_bounds` |
+| `HSAttrib.NoIdleRead`、`HSAttrib.request_strict_iff`、`HSAttrib.request_iff_no_idle_read` | 请求级归属 ⟺ 同序号归属 ＋「记录不落在连接自己那条记录的序号上」；在 `Steady ∧ HeadKnown` 内即 ⟺ `NoIdleRead` | 同上 |
+| `HSAttrib.request_attrib_no_idled` | 只排除连接级记录（允许请求级拒绝）即可得到请求级归属 | 日志只追加 ＋ `HFMulti.conn_log_split` ＋ `HSSpan.jrun_steady_if` |
+| `HSAttrib.request_attrib_fails_shut` | 服务器 `WShut`、客户端 `EFin` 之后，四项判定相同：交叉不是中间状态的假象 | `HFMultiEx.idle_shut` ＋ `HSRefuse.framings_head_known` |
+| `HSAttrib.hs_attrib_three` | 三条命题并列：`StrictAttrib`、`ExceptionAttrib`、以及条件成立的 `RequestAttrib` | 以上各条 |
 
 ## HTTP 协议形式化 HF-II-A（HF41–HF50）
 
