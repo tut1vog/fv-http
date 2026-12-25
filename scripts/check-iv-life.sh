@@ -34,7 +34,7 @@ bad = []
 # the inductive relations of this layer, by file; [Del] counts the deletions along a run of HapDemux,
 # [DStar] is DRun of HapDemux from any state instead of the initial one (run_star, star_run);
 # [Conn] and [Runs] are lists of such runs, one for each request of a connection
-inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapConn.v": ["Conn", "Runs"]}
+inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
     while True:                                     # comments, innermost first

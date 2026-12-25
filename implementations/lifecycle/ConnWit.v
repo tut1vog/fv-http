@@ -9,7 +9,7 @@
     - [HapC.two_posts] (IV299): two POSTs with content, and the premises of
       [ConnHS.hap_two_next]: the step between them is the path of
       [HapNext], with octets arriving on the way; [HapC.posts_conn]
-      (IV301): the same as one connection of [HapConn];
+      (IV301): the same as one connection of [HapMany];
     - [NgxC.kept_unfinished] (IV202): nginx decided to keep the connection
       and the request ended without having been read: the decision does
       not make the state one to go on from.
@@ -26,7 +26,7 @@ From FvHttp Require SFDiscard.
 From FvNgxBridge Require IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From FvHapBridge Require Import HeadSpec HapNext.
 From IVHF Require NgxHF NgxHFWitness HapHF HapHFWitness.
-From IVLife Require NgxLife HapLife LifeHS NgxReuse NgxEntry HapReuse ConnHS HapConn LifeWit.
+From IVLife Require NgxLife HapLife LifeHS NgxReuse NgxEntry HapReuse ConnHS HapMany LifeWit.
 Import ListNotations.
 
 Module NgxC.
@@ -303,19 +303,19 @@ Proof.
     split; [exact (proj1 (SFDiscard.ostar_ext _ _ _ _ _ T1 T2))|]. split; [exact Sp|exact Pr].
 Qed.
 
-(** IV301: the same as one [HapConn.Conn], with [HapConn.hap_conn]. *)
-Theorem posts_conn : Forall HapConn.Plain [q_post; q_next] /\ exists w1 w2,
-  HapConn.Conn unit Q0 (no_undo unit) kf 1024 1024 (LOut, HapConn.begin unit Q0 false j1) [w1] (j2 ++ j3) (LOut, w2) /\ d_stat unit w2 = DBlk /\
-  Forall2 (HapConn.Holds unit) [q_post; q_next] [w1; w2] /\ j1 ++ j2 ++ j3 = xs (map ser [q_post; q_next]) ++ d_buf unit w2 /\ d_buf unit w2 = more /\
-  exists h, OReach false writes2 RelRfc h /\ SFDiscard.ospans h = HapConn.spans writes2 0 2 /\ SFDiscard.ProcOrigin writes2 h.
+(** IV301: the same as one [HapMany.Conn], with [HapMany.hap_conn]. *)
+Theorem posts_conn : Forall HapMany.Plain [q_post; q_next] /\ exists w1 w2,
+  HapMany.Conn unit Q0 (no_undo unit) kf 1024 1024 (LOut, HapMany.begin unit Q0 false j1) [w1] (j2 ++ j3) (LOut, w2) /\ d_stat unit w2 = DBlk /\
+  Forall2 (HapMany.Holds unit) [q_post; q_next] [w1; w2] /\ j1 ++ j2 ++ j3 = xs (map ser [q_post; q_next]) ++ d_buf unit w2 /\ d_buf unit w2 = more /\
+  exists h, OReach false writes2 RelRfc h /\ SFDiscard.ospans h = HapMany.spans writes2 0 2 /\ SFDiscard.ProcOrigin writes2 h.
 Proof.
   destruct two_posts as (O1 & O2 & tr1 & w1 & c & c' & w' & tr2 & w2 & R1 & A & N & A' & S2 & G2 & X & V1 & V2 & _ & B1 & B2 & _).
-  assert (Pl : Forall HapConn.Plain [q_post; q_next]).
+  assert (Pl : Forall HapMany.Plain [q_post; q_next]).
   { constructor; [|constructor; [|constructor]]; (split; [assumption|split; [discriminate|vm_compute; reflexivity]]). }
   assert (Lc : length (d_buf unit w1 ++ j2) <= 1024) by (rewrite length_app, B1; le_c).
-  pose proof (HapConn.CKeep unit Q0 (no_undo unit) kf 1024 1024 _ tr1 w1 c j2 false c' w' [] _ _ (run_star _ _ _ _ _ _ _ R1) A N A' Lc (HapConn.CLast unit Q0 (no_undo unit) kf 1024 1024 _ _ _ S2)) as Cn.
+  pose proof (HapMany.CKeep unit Q0 (no_undo unit) kf 1024 1024 _ tr1 w1 c j2 false c' w' [] _ _ (run_star _ _ _ _ _ _ _ R1) A N A' Lc (HapMany.CLast unit Q0 (no_undo unit) kf 1024 1024 _ _ _ S2)) as Cn.
   rewrite V1, V2 in Cn. cbn [app] in Cn. split; [exact Pl|]. exists w1, w2. split; [exact Cn|]. split; [exact G2|].
-  destruct (HapConn.hap_conn unit top top CI kf 1024 1024 false [q_post; q_next] [more] j1 [w1] _ LOut w2 ci_ok ci_quiet ci_init ci_reads ltac:(lia) ltac:(lia) Pl eq_refl ltac:(le_c) Cn G2) as (E & Co & b0 & es & ss & n & h1 & h2 & h3).
+  destruct (HapMany.hap_conn unit top top CI kf 1024 1024 false [q_post; q_next] [more] j1 [w1] _ LOut w2 ci_ok ci_quiet ci_init ci_reads ltac:(lia) ltac:(lia) Pl eq_refl ltac:(le_c) Cn G2) as (E & Co & b0 & es & ss & n & h1 & h2 & h3).
   - exists []. rewrite app_nil_r. exact X.
   - split; [exact Co|]. split; [exact E|]. split; [exact B2|]. eexists. split; [exact h1|]. split; [exact h2|exact h3].
 Qed.

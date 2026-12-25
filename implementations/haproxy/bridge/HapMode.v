@@ -22,8 +22,9 @@
     These are functions of the code, read and not proved (IV-O300-2).  Nothing
     here speaks of a second reader, or of a definition of safety.  That the
     bits [CONN_CLO], [CONN_KAL] and [VER_11] are what the Connection field
-    and the version say is not in here either: the reference reader has no
-    such output that [HeadSpec] compares.  No HTTP and no axiom. *)
+    and the version say is not in here either: [HeadSpec.HeadReads] does not
+    speak of the flags.  For the flags of the reference reader it is proved
+    (theories/HapConn.v).  No HTTP and no axiom. *)
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From HapFV Require Import HapOct HapChunk HapState HapObs HapInc HapDemux HapDemuxSem.
 From FvHapBridge Require Import HapNext.

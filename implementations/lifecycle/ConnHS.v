@@ -22,7 +22,7 @@
     ([LifeHS.ngx_star_at]).  HAProxy: one execution of HS leads from the
     first completed state to the second ([LifeHS.hap_star_at]).
     [hap_two_next] (IV298) has the path in HAProxy's code in place of
-    [HReuse]; any number of requests: [HapConn].
+    [HReuse]; any number of requests: [HapMany].
 
     No axiom. *)
 From Stdlib Require Import ZArith List Bool Arith Lia.

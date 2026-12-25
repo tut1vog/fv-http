@@ -11,7 +11,7 @@ HeadMain.mach_reads          标签机完成的头部调用，读法与参考函
 HapReuse.reuse_derived       HReuse 由代码路径推出
   请求的运行 ∧ At c w ∧ Next c d e c' ∧ At c' w' ⟹ HReuse
 
-HapConn.hap_conn             任意多个请求
+HapMany.hap_conn             任意多个请求
   Conn（一条连接的执行）∧ 客户端写出 ser q1, …, ser qn, 其后任意
     ⟹ 收到的字节 = ser q1 ++ … ++ ser qn ++ 缓冲区剩余
      ∧ 第 i 个请求保存的内容与 qi 对应
@@ -43,6 +43,7 @@ HapConn.hap_conn             任意多个请求
 | `h1_process_demux` 的调用者语义 `DStep`（H8k10） | 语义已证；C 循环就是这个语义靠阅读（H8k4） | Rocq |
 | 请求与 HF 对应（`HapHF.hap_same`） | 条件定理，前提 `HeadRead` | Rocq |
 | 两个请求（`ConnHS.hap_two`） | 条件定理，前提 `HeadRead`、`HReuse` | Rocq |
+| `Connection` 与版本决定是否保持连接，与 RFC 9112 §9.3 一致（`theories/HapConn.v` 的 `hap_keep_rfc`、`hap_req_close`） | 已证，对象是参考读法 `HapReq`，不是标签机的标志位 | Rocq |
 | `h1s_destroy`、`h1s_new`、`h1m_init_req`、空闲时的 `h1_recv` | 没有函数模型，只有源码定位（S06、S34、S35） | 无 |
 
 <a id="iv292"></a>
@@ -131,7 +132,7 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 
 | 编号 | 定理 | 内容 |
 | --- | --- | --- |
-| IV301 | `HapConn.Conn`、`conn_runs` | 一条连接的执行：调用者的步骤、分离、等待、新流，依次重复。每个请求都是一次独立的 `DRun`，从前一个剩余的字节开始 |
+| IV301 | `HapMany.Conn`、`conn_runs` | 一条连接的执行：调用者的步骤、分离、等待、新流，依次重复。每个请求都是一次独立的 `DRun`，从前一个剩余的字节开始 |
 | IV302 | `HapHF.hap_ahead`、`LifeHS.hap_whole` | 运行只收到流的一部分也可以比较。完成的请求已经完整收到 |
 | IV303 | `hap_conn`，内容 | 第 `i` 个请求的方法、target、版本、正文、Host 与 HAProxy 不改写的字段，与客户端写出的相同（`Holds`） |
 | IV304 | `hap_conn`，消费位置 | 收到的字节恰好是各请求依次相接，再加上缓冲区剩余 |
@@ -144,7 +145,7 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 <a id="iv306"></a>
 ## IV306：读方是否继续读取
 
-`HapMode` 写出 `H1S_F_WANT_KAL` 的变化：`h1s_new` 设置它，此后的代码只会清除它。读取下一个请求因此有明确的必要条件（`HapMode.goes_on`、`HapConn.conn_allowed`）：
+`HapMode` 写出 `H1S_F_WANT_KAL` 的变化：`h1s_new` 设置它，此后的代码只会清除它。读取下一个请求因此有明确的必要条件（`HapMode.goes_on`、`HapMany.conn_allowed`）：
 
 | 条件 | 代码中的来源 |
 | --- | --- |
@@ -157,7 +158,7 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 - **必要而不充分（`stops_unsaid`）：** 请求与响应都允许继续，响应也没有说 `close`，HAProxy 仍可能因 glitch 阈值等原因停止。对端不能从响应推断 HAProxy 一定会继续读取。
 - HTTP/1.0 的响应即使随后关闭，也不写 `close`（`old_unsaid`）。
 
-这组证据直接来自 HAProxy 的源码，不引用 SD-II 的任何定义，R1d 候选可以把它当作独立依据。它有两处缺口：函数模型是阅读得到的（IV-O300-2）；标志位 `CONN_CLO`、`CONN_KAL`、`VER_11` 与 `Connection` 字段和版本的 HTTP 含义没有接到 `HeadReads`，所以这里没有宣称 HAProxy 遵守 RFC 9112 §9.6 对 `close` 的要求。
+这组证据直接来自 HAProxy 的源码，不引用 SD-II 的任何定义，R1d 候选可以把它当作独立依据。它有两处缺口：函数模型是阅读得到的（IV-O300-2）；`HeadReads` 不陈述标志位，所以 `CONN_CLO`、`CONN_KAL`、`VER_11` 还没有接到 `Connection` 字段和版本的 HTTP 含义。参考读法一侧的含义已由 `HapConn.hap_req_close` 证明，缺的只是标签机标志位与参考标志相同这一步。因此这里没有宣称 HAProxy 遵守 RFC 9112 §9.6 对 `close` 的要求。
 
 <a id="iv307"></a>
 ## IV307：代理角色的适用范围
@@ -211,7 +212,7 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 | `h1s_destroy`、`h1s_new` | 需要引入 `h1c`、`h1s`、连接与内存池的结构体，以及多个外部函数合同 | 去掉 IV-O300-1 的大部分 | 暂不投入 |
 | 字段值函数（H8k1 的其余四个） | 四个函数，`Connection` 与 `Upgrade` 会就地改写 | 去掉 `CcRead` 的大部分 | 只在需要完整 C 结论时投入 |
 
-建议下一轮直接进入 **IV-VII-C**：把 `hap_conn` 对应到 HF 的连接运行。需要先把 `CONN_CLO` 等标志位接到 HF 的持久连接条件，这同时补上 IV306 的缺口。以上扩展都不阻塞这一步。
+建议下一轮直接进入 **IV-VII-C**：把 `hap_conn` 对应到 HF 的连接运行。需要先证明标签机的 `CONN_CLO` 等标志位与参考标志相同，再引用已有的 `HapConn.hap_req_close` 得到 HF 的持久连接条件，这同时补上 IV306 的缺口。以上扩展都不阻塞这一步。
 
 本轮没有涉及通用内存安全、终止性与并发安全。
 
@@ -220,7 +221,7 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 
 | 需要 | 引用 | 前提 |
 | --- | --- | --- |
-| 同一连接上任意多个请求的内容、消费与来源 | `HapConn.hap_conn` | `IncOk`、`QuietOk`、`InitOk`、`HeadReads`；执行域的限制 |
+| 同一连接上任意多个请求的内容、消费与来源 | `HapMany.hap_conn` | `IncOk`、`QuietOk`、`InitOk`、`HeadReads`；执行域的限制 |
 | 恰好两个请求 | `ConnHS.hap_two_next` | 同上 |
 | 标签机的头部读法 | `HeadMain.mach_reads`、`HeadInc.mach_inc_reads` | `mcfg_ok`、`CcRead`、`PostRead` |
 | 标签机满足四个阶段前提 | `HeadInc.mach_premises` | 同上 |
@@ -228,7 +229,7 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 | `HReuse` 由代码路径推出 | `HapReuse.reuse_derived` | `InitOk`、`At`、`Next` |
 | 复用后的状态恰好是初始状态加剩余字节 | `HapNext.next_start` | 同上 |
 | 完成的请求已完整收到 | `LifeHS.hap_whole`、`HapHF.hap_ahead` | `HeadReads` 等 |
-| 继续读取的必要条件 | `HapMode.goes_on`、`HapConn.conn_allowed` | `At`、`Next`、`History` |
+| 继续读取的必要条件 | `HapMode.goes_on`、`HapMany.conn_allowed` | `At`、`Next`、`History` |
 | 不再读取的充分条件 | `HapMode.stops` | `At`、`History` |
 | 停止读取而没有告知对端 | `HapMode.stops_unsaid` | 函数模型 |
 | 前提可以同时成立 | `ConnWit.HapC.posts_conn`、`HeadTwo.two_on_machine` | 函数模型 |
