@@ -3468,6 +3468,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapSafeWit.mode_free` | 边界安全而不符合持久连接义务；`Conn` 不能推出 `ConnM` | 调用者语义中的执行 |
 | `HapSafeWit.obs_can_fail` | 这种形式的观察可以有链式走私 | 状态直接写出，不是执行到达的 |
 
+## 具体实现验证 IV-VIII-A（IV363–IV382）
+
+见 [`iv-viii-a.md`](iv-viii-a.md)。函数模型 `HapHtx.D`、`HapEmit.W` 在 `implementations/haproxy/bridge/`，定理在 `implementations/lifecycle/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapForward.forward` | 输出是一个满足 `ser_ok` 的请求，与客户端请求对应（`HapForward.FwdCorr`），严格语法恰好在输出末尾停下；没有满足 `ser_ok` 的请求能用 `ser` 写出它 | `ser_ok q`，不是 CONNECT，HAProxy 已读完，`HapForward.FlagsOf`，`HapHtx.D` 给出转发 |
+| `HapForward.forward_octets` | 输出满足 `HFOctets.ReqOctets strict`，并且请求满足 `ser_ok`、与客户端请求对应 | 同上 |
+| `HapForward.forward_held` | 同一结论，直接陈述在多路分解器的状态上：D 要么拒绝，要么转发 | `ser_ok q`，不是 CONNECT，运行已结束，`HapForward.FlagsOf`，目标以 `/` 或 `*` 开头，没有协议切换 |
+| `HapForward.record_held` | 完成的状态给出 D 的输入，`body_len` 等于正文长度 | 运行已结束；长度部分另需没有分块编码 |
+| `HapForward.client_record` | HAProxy 保存的字段列表恰好是 `index_all` 的结果，含次序 | `ser_ok q`，HAProxy 已读完 |
+| `HapForward.decides` | 域内的请求不是被转发就是被拒绝 | 同 `HapForward.forward`，目标以 `/` 或 `*` 开头，没有协议切换 |
+| `HapForward.fwd_connection`、`HapForward.fwd_upgrade`、`HapForward.fwd_kept` | 输出中 `Connection`、`Upgrade` 与保留字段的值和次序 | 函数模型；`HapForward.fwd_upgrade` 另需 `HapOutput.Good` |
+| `HapOutput.w_bytes`、`HapOutput.w_request` | 完整输出的字节，以及它的读法 | `HapOutput.Good`、`HapOutput.Sound`（关于记录） |
+| `HapOutput.written_prefix`、`HapOutput.written_whole`、`HapOutput.writes_all`、`HapOutput.no_error` | 部分输出是前缀，块用完时完整，可以写完，不会出错 | `HapEmit.W` 有定义 |
+| `HapOutput.w_not_ser` | 输出不在 `ser` 的像里 | 同 `HapOutput.w_request` |
+| `HapForwardWit.get_forward`、`HapForwardWit.post_forward`、`HapForwardWit.many_forward` | 无正文、定长正文、多字段的完整见证 | 函数阶段 |
+| `HapForwardWit.length_lost`、`HapForwardWit.line_end_written` | 没有 `HapOutput.Good` 时，`HapEmit.W` 会丢掉正文，或把值中的换行原样写出 | 记录直接写出，不是执行到达的 |
+
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
 见 [`hs-iv-b-v1.md`](hs-iv-b-v1.md)。
@@ -3980,6 +3999,19 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFGenerate.generated_direct`、`HFGenerate.generated_relay` | 遵守 Date 与重复规则的完整往返存在 | `AppOk`、`AppWire`、副作用关系是全的；后者还要求代理能转发 |
 | `HFRegress.hf_d9`、`HFRegress.hf_d10`、`HFRegress.hf_d11` | 旧定义的三处偏差与修正后的行为 | 具体见证 |
 
+## HTTP 标准安全性 HS-IV-M：`Steady` 的实际用途（HS269–HS272）
+
+见 [`hs-iv-m-free-v1.md`](hs-iv-m-free-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSFree.asked_has_request` | 服务器读成请求的记录，同序号上有客户端的请求 | `HFMulti.conn_asked`，只要 `HFConn.JRun` |
+| `HSFree.answer_has_request` | 没有请求的记录只能是 `Idled`、是日志最后一条、服务器已停，序号恰好等于客户端的请求数 | 同上 ＋ `HSAttrib.log_bounds` ＋ `HFMulti.conn_log_split` |
+| `HSFree.no_idled_has_requests` | 排除连接级记录正好就是 `Steady` 的界被用来做的事 | `HSAttrib.jrun_steady_no_idled` ＋ 上一条 |
+| `HSFree.read_below_sent` | 客户端记下响应的序号都在自己的请求数之下 | `HSParse.conn_got_request` |
+| `HSFree.crossing_index_not_read` | 在**当前状态**，尚无对应请求的那条记录不会被当前归属命题检查 | 上两条相夹；不是沿运行的性质（HS-F124） |
+| `HSFree.client_step_free` | `HFMulti.client_step` 的结论，不带数量界 | `K_extra` 分支改用该分支自己的请求序号 |
+
 ## HTTP 协议形式化 HF-II-C（HF61–HF70）
 
 见 [`hf-ii-c-v1.md`](hf-ii-c-v1.md)。
@@ -4001,6 +4033,32 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFValidator.describe_ok`、`HFValidator.rep_arrives` | 遵守全部 SHOULD 的描述存在；直接往返后数据、类型、语言与验证器不变 | 编码不丢失信息；HTTP/1.1，Content-Length 定界 |
 | `HFValidator.describe_sendable` | 参考算法写出的字段都符合字段文法 | 描述本身合法（`AboutOk`） |
 | `HFRegress.hf_d12`、`HFRegress.hf_d13` | 旧定义排除的 multipart 布局、折行与数字写法，以及修正后的读法 | 具体见证 |
+
+## HTTP 标准安全性 HS-IV-M：末条响应按定界方式重做（HS260、HS261）
+
+见 [`hs-iv-m-open-v1.md`](hs-iv-m-open-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSGot.opens`、`HSGot.reads_opens` | 客户端没有关闭自己这一侧；`reads` 蕴含它 | 定义 |
+| `HSGot.opens_back`、`HSGot.opens_run` | 沿步骤、沿运行向后继承 | 逐构造子检查 |
+| `HSGot.sim_client_step_open` | 末条读取对 `CKeep`、`CClose`、`CTunnel` 一视同仁地走 `HFMulti.final_case` 左支 | `HFMulti.final_case` ＋ `HFDuplex.front_read` |
+| `HSGot.steady_siminv_open`、`HSGot.steady_said_sim_open` | 同样的结论，前提由 `reads` 弱化为 `opens` | 同上 |
+| `HSGot.steady_sim_attrib_open`、`HSGot.steady_sim_head_open`、`HSGot.request_sim_open`、`HSGot.request_sim_jrun_open` | 归属各形式的 `opens` 版本 | 同上 |
+
+| `HSFree.IdleUnanswered`、`HSFree.no_idled_unanswered` | 条件只管已回答的那一段；`NoIdled` 蕴含它 | 定义 |
+| `HSFree.jrun_done_grows`、`HSFree.idle_unanswered_back` | `s_done` 只增；条件沿运行向后继承 | `HFMulti.sstep_grows`、`HFMulti.completed_kept` |
+| `HSFree.jrun_steady_idle_unanswered` | `JRun` ＋ 该条件 ⇒ `HFMulti.Steady` | `HFMulti.conn_log_split` |
+| `HSFree.strict_attrib_idle_unanswered`、`HSFree.exception_attrib_idle_unanswered`、`HSFree.sim_attrib_idle_unanswered` | 三条归属结论的新适用域 | 同上 ＋ `HeadKnown`（第三条还要 `HSGot.opens`） |
+| `HSFree.idle_unanswered_weaker` | 两个条件在**状态层面**不同 | **不是**可达运行 |
+
+| `HSGot.byclose_read_fin` | 以连接关闭定界的那一组，读到它的客户端已收到结束 | `HFClientRead.client_reads` ＋ `HFClientRead.byclose_only` |
+| `HSGot.live`、`HSGot.opens_live`、`HSGot.reads_live` | 未关闭自己这一侧**或**未收到结束；比 `opens`、`reads` 都弱 | 定义 |
+| `HSGot.live_back`、`HSGot.live_run`、`HSGot.jlive_back` | 沿步骤、沿运行向后继承 | 逐构造子检查 |
+| `HSGot.sim_client_step_live` 及其 `steady_*_live`、`request_sim_*_live` | 同样的结论，前提弱化为 `HSGot.live` | 上三条 |
+| `HSGot.steady_sim_head_unclosed` | 客户端未收到结束时的响应语义一致性，收尾方式不限 | `Steady` ＋ `HeadKnown` |
+| `HSFree.client_step_free` | `HFMulti.client_step` 的结论，不带数量界 | `K_extra` 分支改用自己的请求序号 |
+| `HSFree.idle_unanswered_run` | 可达运行上 `IdleUnanswered` ∧ `Steady` ∧ ¬`NoIdled` | `HSRefuse.ref_run` 的第一步 |
 
 ## HTTP 协议形式化 HF-II-D（HF71–HF80）
 
