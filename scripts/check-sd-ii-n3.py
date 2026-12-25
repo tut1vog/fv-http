@@ -8,7 +8,7 @@ Checked: every spurious record names the well-formedness part it breaks, and tha
 SMCore.r7p_violation3; every obligation names a task; the regression keeps the strict and
 conditional units of evidence/sd-ii-m/core.json, and its baseline is the counts of that register
 and of evidence/sd-ii-l; all five review questions are answered; every theorem and definition is
-declared and named in the report; every task and obligation appears in the report.
+declared and named in the report; every task and obligation appears in the report; every review finding has a status and theorems.
 """
 import importlib.util, os, sys
 
@@ -21,6 +21,7 @@ TASK = {"DONE", "PARTIAL", "OPEN"}
 KINDS = {"extra", "start", "over", "short"}
 CASES = ["orphan", "unattributed", "misdelivered"]
 QUESTIONS = ["improved", "new_meaning", "normal_behaviour", "historical", "hs"]
+FINDING = {"ADDRESSED", "PARTIAL", "OPEN"}
 
 
 def check(root=ROOT):
@@ -37,7 +38,14 @@ def check(root=ROOT):
         if s["broken"] not in rec["parts"]: err(f"{s['id']}: {s['broken']} is not a part of the record")
         names.append(s["theorem"])
     lr = n["last_read"]; names += [lr["decision"], lr["hf"], lr["candidate"]] + lr["theorems"]
-    rs = n["responses"]; names += [rs["parts"], rs["contrapositive"]]
+    rs = n["responses"]; names += [rs["parts"], rs["contrapositive"], rs["premise"], rs["converse_fails"]]
+    cn = n["conn"]; names += cn["refusal"]["theorems"] + cn["states"]["theorems"] + cn["states"]["hf"]
+    ro = cn["reading_on"]; names += [ro["allowed"], ro["occurred"]] + ro["unsafe_state"]
+    for f in n["findings"]:
+        if f["status"] not in FINDING: err(f"{f['id']}: status {f['status']}")
+        if not f["theorems"]: err(f"{f['id']}: no theorem")
+        if f["id"].split("-")[-1] not in doc: err(f"{DOC}: {f['id']} not mentioned")
+        names += f["theorems"]
     if [c["case"] for c in rs["cases"]] != CASES: err("response cases are not the three of r7p_violation3")
     for c in rs["cases"]:
         names.append(c["theorem"]); names += [c["control"]] if c.get("control") else []

@@ -3,64 +3,57 @@
 
     SD-II-N, third round (docs/sd-ii-n-v3.md).  The question: when a
     component stops before it has read everything, when has a violation
-    happened, and when is the run only not over?
+    happened, and when is the run only not over?  The review fixes are in
+    [SNConn].
 
     SD341, the sources of [R1p].  A record is well formed ([WFrec]) when
     each side reads or writes one octet after the other from the start
     ([Contig]), no message is empty ([NonEmptyReads]) and nothing is read
     that was not written ([Within]).  On such a record a failure of [R1p]
     is one of two boundary facts ([r1p_boundary]), and each of them fails
-    [R1p] ([boundary_r1p]):
+    [R1p] ([boundary_r1p]).  They are facts about message boundaries, not
+    yet about any authorization or other consequence:
     - [SLHist.StartInside] (PH-01): a read starts strictly inside a write;
     - [Straddles]: a read runs over the start of a write (it holds every
       [SLHist.OneOverTwo], PH-40: [over_straddles]).
-    The four kinds of [SMCore.r1p_violation] (an extra read, a start away
-    from a boundary, a read into the next message, a read that stops early
-    and is not the last) all come to these two.  What else [R1p] rejects
-    is a record no sequential reader or writer makes: an empty read
-    ([empty_spurious]), a read that skips octets ([skip_spurious]), a read
-    of octets nobody wrote ([unwritten_spurious]), the same octets read
-    twice ([twice_spurious]) or written twice ([dup_spurious]).
+    The four kinds of [SMCore.r1p_violation] all come to these two.  Five
+    records [R1p] rejects with no boundary fact, each breaking one part of
+    [WFrec]: an empty read ([empty_spurious]), a read that skips octets
+    ([skip_spurious]), a read of octets nobody wrote
+    ([unwritten_spurious]), the same octets read twice ([twice_spurious])
+    or written twice ([dup_spurious]).  They are examples: an ill-formed
+    record may carry a boundary fact as well ([SNConn.illformed_boundary]).
 
-    SD342, the last read.  [NonEmptyReads] is a condition on the record
-    (HF reads take at least one octet, [SMCore.h1_nonempty]); without it
-    the characterization fails ([empty_spurious]).  A last read that stops
-    early is decided by what the reader does next, which HF says when it
-    reads ([HFServerRead.ServerThen]): it reads the next message from where
-    it is ([Next]), or reads no more ([Stop]).  [cl_of]: [R1t] with its
-    flag taken from that decision, not from a close seen in the record.
-    - [next_partial]: with [Next], whatever it reads next starts inside
-      the write: the violation is fixed when the read is made;
-    - [cut_open]: the record alone does not decide: [R1p] holds, its two
-      continuations are a legitimate end and a violation;
+    SD342, the last read.  [NonEmptyReads] holds on the joint runs
+    [H1Exec] ([SMCore.h1_nonempty]); an HF refusal may consume nothing
+    ([SNConn.refuse_unconsumed]).  [cl_of] takes the flag of [R1t] from
+    the type [HFServerRead.next]; it is a classification of that type, not
+    shown to observe the connection faithfully (SDII-F100, [SNConn]).
+    - [next_partial]: if a non-empty read follows on, it starts inside the
+      write; reading on is allowed, not forced ([SNConn.halt_anywhere]);
+    - [cut_open]: the record alone does not decide;
     - [cut_close]: the early response of [SMCore.early_close], cut before
-      the close: the flag "closed" rejects it, the decision [Stop] accepts
-      it;
-    - [r1p_prefix]: [R1p] holds of every cut of a record it holds of, so it
-      cannot see the violation of [cut_open].
-    [drain_counted]: what a reader drains of a refused message
-    ([HFServerRead.ST_drain], [ST_passed]) must count as read, or [R1p]
-    rejects a legitimate run.
+      the close: the flag "closed" rejects it, [cl_of Stop] accepts it;
+    - [r1p_prefix]: [R1p] holds of every cut of a record it holds of: it
+      says what has happened ([SNConn.unsafe_not_yet]).
+    [drain_counted]: what a reader drains must count as consumed, or [R1p]
+    rejects a legitimate run.  [R1d] is [R1t] with the flag of [cl_of], an
+    experimental candidate; PH-01, PH-09, PH-23 and PH-40 still fail it
+    ([r1d_hist]).
 
-    [R1d] is [R1t] with that flag; PH-01, PH-09, PH-23 and PH-40 still
-    fail it ([r1d_hist]).
-
-    SD343, the responses.  [r7p_of_parts]: [R1p] on both sides, the server
-    answering in the order it read ([H1Joint.ServerOrder], RFC 9112 §9.3)
-    and the client taking the same responses as final
-    ([H1Joint.ClientFinal]) give [R7p]; so a failure of [R7p] under [R1p]
-    is one of these two ([r7p_parts]).  The three cases of
-    [SMCore.r7p_violation3]:
+    SD343, the responses.  [r7p_of_parts]: [WF], [R1p] on both sides, the
+    server answering in the order it read ([H1Joint.ServerOrder], RFC 9112
+    §9.3) and the client taking the same responses as final
+    ([H1Joint.ClientFinal]) give [R7p]; so under the same premises a
+    failure of [R7p] is a failure of one of these two ([r7p_parts]).  Not
+    conversely: [SNConn.final_differs_ok].
     - a response for no read ([orphan_order]): the server broke the order,
-      or the record left out a read; a refusal is a read of its own
-      ([refuse_counted]);
-    - a response the client gives to no request: a cut never makes one,
-      [R7p] holds of every cut ([r7p_prefix]); undelivered and closed are
-      not violations;
+      or the record left out a read ([refuse_counted]);
+    - a cut of what the client read keeps [R7p] ([r7p_prefix]); this is
+      about the client's record only, not every close or abandonment;
     - a response given to another request: [interim_misread], the client
-      takes an interim response as final, and the final response of the
-      first request goes to the second.  [interim_ok]: read as interim, it
-      is fine. *)
+      takes an interim response as final; [interim_ok]: read as interim,
+      it is fine. *)
 From Stdlib Require Import List Arith Lia.
 From FvHttp Require Import Bytes H1Joint SLHist SMCore.
 From FvHttp Require HFServerRead HIHttp.

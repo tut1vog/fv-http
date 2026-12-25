@@ -87,7 +87,9 @@
    "SNSource.cut_close",
    "SNSource.r1p_prefix",
    "SNSource.drain_counted"
-  ]
+  ],
+  "status": "EXPERIMENTAL",
+  "note": "cl_of 只是 HFServerRead.next 的类型分类，不是连接状态的忠实观察（SDII-F100）"
  },
  "responses": {
   "parts": "SNSource.r7p_of_parts",
@@ -104,32 +106,37 @@
     "case": "unattributed",
     "meaning": "未归属响应",
     "theorem": "SNSource.r7p_prefix",
-    "verdict": "截断（未交付、关闭）不产生；只来自多出的最终响应"
+    "verdict": "客户端响应记录的截断不产生（r7p_prefix）；其他中断、关闭或丢弃本轮未证明"
    },
    {
     "case": "misdelivered",
     "meaning": "错误交付",
     "theorem": "SNSource.interim_misread",
-    "verdict": "客户端把临时响应当作最终响应：ClientFinal 不成立",
+    "verdict": "WF 与两侧 R1p 下，R7p 的违反蕴含 ServerOrder 或 ClientFinal 不成立；反之不然（final_differs_ok）",
     "control": "SNSource.interim_ok"
    }
-  ]
+  ],
+  "premise": "H1Joint.WF",
+  "converse_fails": "SNConn.final_differs_ok"
  },
  "obligations": [
   {
    "id": "O-N3-1",
    "task": "SD352",
-   "text": "HF 执行到事件记录的映射：读区间是读方消耗的字节，包括排出的字节（drain_counted）"
+   "text": "HF 执行到事件记录的映射：消费区间是读方消费的字节，包括排出的字节；处理记录与消费区间分开表示",
+   "status": "PARTIAL"
   },
   {
    "id": "O-N3-2",
    "task": "SD352",
-   "text": "被拒绝的消息也是一次读（ST_close、ST_passed、ST_drain；refuse_counted）"
+   "text": "被拒绝的消息是一个处理事件（日志条目），未必有消费区间（refuse_unconsumed、drain_prefix）",
+   "status": "PARTIAL"
   },
   {
    "id": "O-N3-3",
    "task": "SD354",
-   "text": "末次读的标志取自该次读的 HFServerRead.ServerThen（cl_of），客户端一侧同理（HFClientRead）"
+   "text": "用 HFSeq.smode 代替 cl_of；区分等待输入与提交一个条目",
+   "status": "PARTIAL"
   },
   {
    "id": "O-N3-4",
@@ -181,16 +188,18 @@
   ]
  },
  "questions": {
-  "improved": "R1t 的关闭标志改为读方在读时作出的 HF 决定（R1d、cl_of）；R1p 在良构记录下刻画为两类边界事实",
-  "new_meaning": "良构记录上 R1p 的每个违反都是 StartInside 或 Straddles（r1p_boundary）；R7p 的违反在 R1p 下是服务器顺序或客户端最终性的失败（r7p_parts）",
-  "normal_behaviour": "执行前缀：观察到的关闭标志拒绝被截断的提前响应，读方决定接受它（cut_close）；排出与拒绝必须计为读（drain_counted、refuse_counted）；临时响应（interim_ok）；未交付与关闭（r7p_prefix）",
+  "improved": "R1p 在良构记录上刻画为两类边界事实；R1t 的关闭标志没有协议对应（cut_close）；R1d 为实验候选",
+  "new_meaning": "良构记录上 R1p 的每个违反都是消息边界的不同划分（r1p_boundary），尚不是安全授权失效；WF 与两侧 R1p 下 R7p 的违反蕴含 ServerOrder 或 ClientFinal 不成立（r7p_parts），反之不然",
+  "normal_behaviour": "截断的提前响应被 R1t 误判（cut_close）；HF 拒绝可以不消费字节（refuse_unconsumed、no_span_for）；临时响应与客户端响应记录的截断不被误判（interim_ok、r7p_prefix）；最终性判断不同而没有错误交付（final_differs_ok）",
   "historical": "无新增；PH-01、PH-09、PH-23、PH-40 由 r1d_hist 保持，PH-42 由 inversion_r7p 保持",
   "hs": "r7p_of_parts：R1p 两侧、ServerOrder、ClientFinal 推出 R7p；r1p_boundary：良构记录上 R1p 等于没有两类边界事实"
  },
  "open": [
-  "HF 执行到事件记录的映射尚未证明（O-N3-1 至 O-N3-4）",
-  "SD353 未复用 HS 的响应组区间",
-  "SD355 early_legit 未在 HF 执行中重建",
+  "HF 执行到事件记录的映射（O-N3-1 至 O-N3-4）",
+  "处理记录与消费区间分开的事件表示尚未定义",
+  "存在产生失步的可能延续：没有一般结论",
+  "记录采集错误、协议执行异常与真实重复处理未区分",
+  "SD353、SD355、O-SDIIO-1 未开始",
   "Straddles 中 OneOverTwo 之外的部分没有历史单元",
   "DCore v0.3 不冻结"
  ],
@@ -199,7 +208,7 @@
   "SD341-B": "DONE",
   "SD341-C": "DONE",
   "SD342-A": "DONE",
-  "SD342-B": "DONE",
+  "SD342-B": "PARTIAL",
   "SD342-C": "PARTIAL",
   "SD343": "DONE",
   "SD351": "DONE",
@@ -208,5 +217,90 @@
   "SD354": "DONE",
   "SD355": "OPEN",
   "SD357": "PARTIAL"
- }
+ },
+ "conn": {
+  "refusal": {
+   "theorems": [
+    "SNConn.refuse_unconsumed",
+    "SNConn.no_span_for",
+    "SNConn.drain_prefix",
+    "SNConn.refuse_two_ways",
+    "SNConn.answer_by_entry"
+   ],
+   "conclusion": "响应来源依赖处理事件（日志条目），消息边界依赖消费区间；需要分开表示"
+  },
+  "states": {
+   "theorems": [
+    "SNConn.entry_from_reading",
+    "SNConn.passing_no_entry",
+    "HFSeq.halted_stays"
+   ],
+   "hf": [
+    "HFSeq.smode"
+   ],
+   "hf_constructors": [
+    "HFServerConn.E_adrift",
+    "HFServerConn.W_switch",
+    "HFServerRead.ST_wait"
+   ]
+  },
+  "reading_on": {
+   "allowed": "SNConn.halt_anywhere",
+   "occurred": "SNSource.next_partial",
+   "unsafe_state": [
+    "SNConn.StartAt",
+    "SNConn.partial_unsafe",
+    "SNConn.unsafe_not_yet"
+   ],
+   "possible": "OPEN"
+  }
+ },
+ "findings": [
+  {
+   "id": "SDII-F99",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNConn.halt_anywhere",
+    "SNConn.partial_unsafe",
+    "SNConn.unsafe_not_yet"
+   ],
+   "retracted": "R1p 漏判已确定违反"
+  },
+  {
+   "id": "SDII-F100",
+   "status": "PARTIAL",
+   "theorems": [
+    "SNConn.entry_from_reading",
+    "SNConn.passing_no_entry"
+   ],
+   "retracted": "cl_of 是读方决定的忠实表示"
+  },
+  {
+   "id": "SDII-F101",
+   "status": "PARTIAL",
+   "theorems": [
+    "SNConn.refuse_unconsumed",
+    "SNConn.no_span_for",
+    "SNConn.drain_prefix",
+    "SNConn.refuse_two_ways",
+    "SNConn.answer_by_entry"
+   ]
+  },
+  {
+   "id": "SDII-F102",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNConn.illformed_boundary"
+   ],
+   "retracted": "不良构记录均不属于 Desync"
+  },
+  {
+   "id": "SDII-F103",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNConn.final_differs_ok"
+   ],
+   "retracted": "未归属响应只来自多出的最终响应"
+  }
+ ]
 }

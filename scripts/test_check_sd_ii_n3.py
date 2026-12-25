@@ -39,6 +39,7 @@ class T(unittest.TestCase):
     def test_baseline(self): self.bad("baseline historical", lambda x: x["regression"]["baseline"].update(historical=5))
     def test_question(self): self.bad("question hs", lambda x: x["questions"].update(hs=""))
     def test_declared(self): self.bad("is not declared", lambda x: x["boundary"]["theorems"].append("SNSource.nothing"))
+    def test_finding(self): self.bad("SDII-F101: status", lambda x: x["findings"][2].update(status="DONE"))
     def test_task(self): self.bad("SD353: status", lambda x: x["tasks"].update(SD353="SOON"))
 
 if __name__ == "__main__":
