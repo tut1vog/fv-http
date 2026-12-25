@@ -4,17 +4,17 @@ HF #681 把 HS-O44 在 HF 一侧闭合：正常 FIN 的双端对应、空闲连�
 
 （编号与文件：HS225–HS231 在 [`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md)，HS232 在 [`hs-iv-l-b-v1.md`](hs-iv-l-b-v1.md)，HS-F107 指出的流水线缺口在 [`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md)，本文是 HS233–HS240。）
 
-三条命题，三个答案：
+三条命题，三个答案。**判定都带适用域**（HS-F117）：
 
-| 命题 | 含义 | 判定 |
-| --- | --- | --- |
-| `HSParse.StrictAttrib`（冻结，未改一字） | 同序号的 `c_sent` 与 `s_said` 对应 | **YES**，而且**看不见**这次交叉：HF 的空闲见证上它照样成立（已机证） |
-| `HSAttrib.RequestAttrib` | 响应来自服务器日志里**那条请求的**请求级记录 | **NO**：`HFMultiEx.idle_crosses` 是机证反例 |
-| `HSAttrib.ExceptionAttrib` | 同上，但允许「连接自己的记录」作为具名例外 | **YES**：凡是严格命题成立的地方它都成立 |
+| 命题 | 含义 | 判定 | 已证适用域 |
+| --- | --- | --- | --- |
+| `HSParse.StrictAttrib`（冻结，未改一字） | 同序号的 `c_sent` 与 `s_said` 对应 | **YES**，而且**看不见**这次交叉 | `Steady ∧ HeadKnown`，或 `JRun ∧ NoRefusal`。`JRun` 单独是否足够：**OPEN** |
+| `HSAttrib.RequestAttrib` | 响应来自服务器日志里**那条请求的**请求级记录 | **NO** | 反例落在 `Steady ∧ Framings` 之内（`idle_crosses`；连接完全关闭后的 `idle_shut` 同样）。恢复条件见第 3a 节 |
+| `HSAttrib.ExceptionAttrib` | 同上，但允许「连接自己的记录」作为具名例外 | **YES** | 与冻结命题**完全相同**：在 `JRun` 上两者等价（HS251）。所以 `JRun → ExceptionAttrib` 同样 **OPEN** |
 
 另外两条：`RequestAttrib` 在服务器既没拒绝也没空闲应答的运行上成立（`request_attrib_no_refusal`）；而在 `RequestAttrib` 失败的那条运行上，**请求方向的 SD 1.0 边界安全照旧成立**（`idle_no_smuggling`）——所以这次交叉本身不是 SD 1.0 的请求走私。
 
-Rocq 改动：新增 `theories/HSAttrib.v`（10 条结果）。HS 二十九个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 721 -->共有 721 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改，HF 与 SD-II 的定义一行未动；没有删除 408、没有重新标记来源、也没有加强 `Steady`。
+Rocq 改动：新增 `theories/HSAttrib.v`（15 条结果）。HS 二十九个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 726 -->共有 726 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改，HF 与 SD-II 的定义一行未动；没有删除 408、没有重新标记来源、也没有加强 `Steady`。
 
 ## 1. 本轮任务与完成情况
 
@@ -27,7 +27,12 @@ Rocq 改动：新增 `theories/HSAttrib.v`（10 条结果）。HS 二十九个�
 | HS237 | 定义并判定 `RequestAttrib` | **已完成**：**NO**（`request_attrib_fails`）；正面条件 `request_attrib_no_refusal` |
 | HS238 | 定义并判定 `ExceptionAttrib` | **已完成**：**YES**（`exception_attrib_head`、`exception_attrib_no_refusal`） |
 | HS239 | 连接级响应对 SD 1.0 与 SD-II 边界性质的影响 | **已完成**（SD 1.0 一侧）：`idle_no_smuggling`；SD-II 一侧见第 6 节，仍 OPEN |
-| HS240 | 联合公布三条命题 | **已完成**：`hs_attrib_three` ＋ 上面那张表 |
+| HS240 | 联合公布三条命题 | **已完成**：`hs_attrib_three` ＋ 开头那张表 |
+| HS251（HS-F113） | 例外归属与冻结归属的等价性 | **已完成**：`exception_strict_iff` |
+| HS252（HS-F114） | 请求级归属的充要条件 | **已完成**：`NoIdleRead` ＋ `request_strict_iff`、`request_iff_no_idle_read` |
+| HS253（HS-F115） | 允许请求级拒绝的充分条件 | **已完成**，已机证（不再只是待验证）：`request_attrib_no_idled` |
+| HS254（HS-F116） | 完整关闭见证 | **已完成**：`request_attrib_fails_shut` |
+| HS255（HS-F117） | 统一结论范围 | **已完成**：开头的表、第 3a 节、第 5 节、第 6 节都带适用域 |
 
 ## 2. HS235：三种记录的数量界
 
@@ -74,6 +79,39 @@ Theorem request_attrib_no_refusal c d k s : JRun c d jfresh (k, s) -> NoRefusal 
 
 `HSAnswer.NoRefusal` 在新定义下要求每条记录都是 `Took`，因此也排除了 `Idled`（HF-F90 已登记这一变化：在无 `Idled` 的日志上它与旧定义等价，`HFMulti.took_no_idled`）。所以「服务器既没有请求级拒绝、也没有连接级应答」的运行上，归属是请求级的。
 
+## 3a. HS251 到 HS253：等价性与精确的恢复条件
+
+**HS251（HS-F113）**：在可达运行上，例外归属与冻结归属是**同一条命题**。
+
+```coq
+Theorem exception_strict_iff c d k s : JRun c d jfresh (k, s) -> (ExceptionAttrib k s <-> StrictAttrib k s).
+```
+
+正向是删掉多出来的日志条件；反向由 `resp_read_entry` 取出该序号的日志记录、再由 `log_bounds` 分类。这说明例外条款要求的结构条件**已经由 HF 的执行语义保证**：`ExceptionAttrib` 的贡献是讲清楚冻结命题允许哪种来源，而不是在可达执行上更强或更弱。于是「`JRun → ExceptionAttrib`」与「`JRun → StrictAttrib`」一样仍然 OPEN。
+
+**HS252（HS-F114）**：请求级归属到底缺什么，现在是充要的。
+
+```coq
+Definition NoIdleRead (k : cconn) (s : sconn) : Prop :=
+  forall i r m, RespRead k i r -> nth_error (s_log s) i <> Some (Idled m).
+
+Theorem request_strict_iff c d k s : JRun c d jfresh (k, s) ->
+  (RequestAttrib k s <-> StrictAttrib k s /\ NoIdleRead k s).
+Corollary request_iff_no_idle_read c d k s : Steady c d (k, s) -> HeadKnown k s ->
+  (RequestAttrib k s <-> NoIdleRead k s).
+```
+
+在已经建立同序号归属的执行域内，缺的**正好**是「客户端的记录都不落在连接自己那条记录的序号上」。这是该执行域内的充要条件，**不**是协议层面的最小实现约束。
+
+**HS253（HS-F115）**：请求级拒绝不必排除。
+
+```coq
+Theorem request_attrib_no_idled c d k s : JRun c d jfresh (k, s) -> HeadKnown k s ->
+  NoIdled (s_log s) -> RequestAttrib k s.
+```
+
+`HFMulti.NoIdled` 只排除连接级记录，允许正常的请求级拒绝（`Refused` 的 `HFSeq.asked` 为真）。路线就是评审给的那条，已经机证：日志只追加（`HFMulti.completed_kept`、`HFMulti.grows_nth`），所以末状态没有 `Idled` 则此前也没有；`HFMulti.conn_log_split` 于是把每个中间状态的日志长度压在客户端请求数之内，加上 `HFServerConn.SInv` 的 `si_done` 就得到 `HSSpan.jrun_steady_if` 需要的数量界，从而恢复 `Steady`；再接 HS252 即得。它比 `NoRefusal` 弱，而且不要求 HF 改任何语义。
+
 ## 4. HS238：`ExceptionAttrib` 判定为 YES
 
 ```coq
@@ -90,6 +128,16 @@ Theorem exception_attrib_no_refusal c d k s : JRun c d jfresh (k, s) -> NoRefusa
 证明是把三块拼起来：冻结命题给出同序号的响应对应（`HSParse.strict_attrib_head`，前提与原来**完全相同**）；`resp_read_entry` 说有记录的序号在日志里一定有一条记录（`HFMulti.said_done` 与 `HFServerConn.SInv` 的 `si_done` 字段把 `s_said` 的长度和日志长度接起来）；`log_bounds` 说不是请求级的那条只能是连接自己的、在最后、服务器已停。
 
 例外条款是**具名**的：它不说「允许任何来源不明的响应」，它说的是「这条记录是 `Idled`，它是日志最后一条，服务器已经停在那里」。规范依据（RFC 9112 §9.5 的竞争与 408 的使用条件）属于 HF 的 O44c 裁决，本文只引用它的形式化结果，没有另立条款。
+
+## 4a. HS254（HS-F116）：交叉在连接完全关闭之后依然存在
+
+```coq
+Theorem request_attrib_fails_shut :
+  exists c d k s, Steady c d (k, s) /\ Framings k s /\ s_write s = WShut /\ c_end k = EFin /\
+    StrictAttrib k s /\ ExceptionAttrib k s /\ ~ RequestAttrib k s /\ ~ ChainSmuggling (conn_obs k s) 0.
+```
+
+`HFMultiEx.idle_shut` 把同一条运行走到服务器关闭了自己一侧（`WShut`）、客户端也收到 FIN（`EFin`）的状态。四项判定在那里完全一样，所以这次交叉**不是**「只在中间状态上看到的现象」，它在连接完成关闭之后仍然保留。这条见证的 `HeadKnown` 由 `HSRefuse.framings_head_known` 从 `Framings` 得到，没有另加假设。
 
 ## 5. HS236：`StrictAttrib` 的处置
 
@@ -124,6 +172,7 @@ Corollary idle_no_smuggling :
 - 没有回答 SD-II 一侧该如何判定（第 6 节）。
 - 没有把 HS-O48b-1 的记录对应接到服务器日志 `s_said` 上的「加强版 GI」（评审的另一个优先目标）：本轮的 `SentAs` 仍然来自冻结命题，`SentAs` 允许正文被截断、也不管 trailers，所以它**不是** `rsp_sim`。
 - 没有开始代理改写、多连接或 HTTP/2。
+- 没有把任何结论扩大到 HF-III-G 的协议切换执行域（`GRun`）。按 HF-F95 第 5 项的通知登记在此：`HSJoint.hs_conn_no` 等以 `HFConn.JRun` 为前提的结论**不能**自动搬到那里——在 `early_read_as_http` 上客户端 HTTP 请求数为 1 而服务器 `Took` 为 2，所以连 `HFMulti.conn_asked` 都不能直接沿用。本轮只登记，不证明。
 
 ## 9. 未决问题清单（HS-O 系列）
 

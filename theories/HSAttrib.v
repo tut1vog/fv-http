@@ -156,6 +156,94 @@ Proof.
   rewrite Ea in Ea'. injection Ea' as <-. discriminate Aa.
 Qed.
 
+(** ** HS251 (HS-F113): the exception is already what the frozen
+    proposition allows
+
+    On a reachable run the two are the same proposition: the structural
+    conditions the exception clause asks for are already guaranteed by HF's
+    execution semantics.  So [ExceptionAttrib]'s contribution is to say
+    **which** sources the frozen one permits, not to be logically stronger
+    or weaker on reachable runs. *)
+Theorem exception_strict_iff c d k s : JRun c d jfresh (k, s) -> (ExceptionAttrib k s <-> StrictAttrib k s).
+Proof.
+  intros R. split.
+  - intros H i r' I0. destruct (H i r' I0) as (q & r & a & Eq & _ & Dc & Sa & _).
+    exists q, r. split; [exact Eq|]. split; [exact Dc|exact Sa].
+  - intros H i r' I0. destruct (H i r' I0) as (q & r & Eq & Dc & Sa).
+    destruct (resp_read_entry _ _ _ _ _ _ R Dc) as (a & Ea).
+    destruct (log_bounds _ _ _ _ R) as (_ & Bi & _).
+    exists q, r, a. split; [exact Eq|]. split; [exact Ea|]. split; [exact Dc|]. split; [exact Sa|].
+    destruct (asked a) eqn:Aa; [left; reflexivity|].
+    right. destruct (Bi i a Ea Aa) as ((m & ->) & Hl & Hm). exists m. split; [reflexivity|]. split; [exact Hl|exact Hm].
+Qed.
+
+(** ** HS252 (HS-F114): what request-level attribution is exactly missing
+
+    [NoIdleRead]: no record of the client's sits at an index whose log
+    record is the connection's own.  On a reachable run that is precisely
+    the difference between the frozen proposition and request-level
+    attribution — an exact condition inside this execution domain, not a
+    minimal protocol-level constraint. *)
+Definition NoIdleRead (k : cconn) (s : sconn) : Prop :=
+  forall i r m, RespRead k i r -> nth_error (s_log s) i <> Some (Idled m).
+
+Theorem request_strict_iff c d k s : JRun c d jfresh (k, s) ->
+  (RequestAttrib k s <-> StrictAttrib k s /\ NoIdleRead k s).
+Proof.
+  intros R. split.
+  - intros H. split.
+    + intros i r' I0. destruct (H i r' I0) as (q & r & a & Eq & _ & _ & Dc & Sa).
+      exists q, r. split; [exact Eq|]. split; [exact Dc|exact Sa].
+    + intros i r' m I0 Em. destruct (H i r' I0) as (_ & _ & a & _ & Ea & Aa & _).
+      rewrite Em in Ea. injection Ea as <-. discriminate Aa.
+  - intros (St & Ni) i r' I0. destruct (St i r' I0) as (q & r & Eq & Dc & Sa).
+    destruct (resp_read_entry _ _ _ _ _ _ R Dc) as (a & Ea).
+    destruct (log_bounds _ _ _ _ R) as (_ & Bi & _).
+    exists q, r, a. split; [exact Eq|]. split; [exact Ea|].
+    destruct (asked a) eqn:Aa; [split; [reflexivity|]; split; [exact Dc|exact Sa]|].
+    exfalso. destruct (Bi i a Ea Aa) as ((m & ->) & _ & _). exact (Ni i r' m I0 Ea).
+Qed.
+
+(** Inside the domain where same-index attribution is already established,
+    that is the whole difference. *)
+Corollary request_iff_no_idle_read c d k s : Steady c d (k, s) -> HeadKnown k s ->
+  (RequestAttrib k s <-> NoIdleRead k s).
+Proof.
+  intros Sy Hk. rewrite (request_strict_iff _ _ _ _ (steady_run _ _ _ Sy)).
+  split; [intros (_ & N); exact N|intros N; split; [exact (strict_attrib_head _ _ _ _ Sy Hk)|exact N]].
+Qed.
+
+(** ** HS253 (HS-F115): request-level refusals are fine; only the
+    connection's own record is not
+
+    A weaker sufficient condition than [HSAnswer.NoRefusal]: the server may
+    refuse requests at the request level, as long as it never answered the
+    bare connection.  [HFMulti.NoIdled] is exactly that.  The route is the
+    one the review set out: the log only grows, so a log without [Idled]
+    had none before either; [HFMulti.conn_log_split] then bounds each
+    intermediate log by the client's requests, which is the bound
+    [HSSpan.jrun_steady_if] needs to recover [HFMulti.Steady]. *)
+Theorem request_attrib_no_idled c d k s : JRun c d jfresh (k, s) -> HeadKnown k s ->
+  NoIdled (s_log s) -> RequestAttrib k s.
+Proof.
+  intros R Hk Ni.
+  assert (Sy : Steady c d (k, s)).
+  { apply (jrun_steady_if _ _ _ R). intros k2 s2 R1 R2.
+    assert (Ni2 : NoIdled (s_log s2)).
+    { intros i m E. destruct (completed_kept _ _ _ _ R2) as (G & _).
+      exact (Ni i m (grows_nth _ _ _ _ G E)). }
+    destruct (conn_log_split _ _ _ _ R1) as (l & o & El & _ & Ll & Eo).
+    assert (Eo2 : o = []).
+    { destruct Eo as [->|(m & -> & _)]; [reflexivity|exfalso].
+      refine (Ni2 (length l) m _). rewrite El, nth_error_app2, Nat.sub_diag by lia. reflexivity. }
+    subst o. rewrite app_nil_r in El.
+    destruct (conn_ends _ _ _ _ R1) as (_ & R2s & _).
+    pose proof (si_done _ _ (run_inv _ _ _ (fresh_inv d) R2s)) as Ld.
+    rewrite El in Ld. lia. }
+  apply (request_strict_iff _ _ _ _ R). split; [exact (strict_attrib_head _ _ _ _ Sy Hk)|].
+  intros i r m I0 E. exact (Ni i m E).
+Qed.
+
 (** ** HS234: [JRun] still does not give [HFMulti.Steady]
 
     Re-judged on HS-O44's definitions, and the answer has not changed: the
@@ -195,4 +283,27 @@ Proof.
   intros Sy Hk. split; [exact (strict_attrib_head _ _ _ _ Sy Hk)|].
   split; [exact (exception_attrib_head _ _ _ _ Sy Hk)|].
   intros N. exact (request_attrib_no_refusal _ _ _ _ (steady_run _ _ _ Sy) N).
+Qed.
+
+(** ** HS254 (HS-F116): the crossing survives the connection's close
+
+    [HFMultiEx.idle_shut] continues the same run until the server has shut
+    its side ([WShut]) and the client has seen the FIN ([EFin]).  All four
+    judgments are the same there, so the crossing is not an artefact of
+    looking at an intermediate state. *)
+Theorem request_attrib_fails_shut :
+  exists c d k s, Steady c d (k, s) /\ Framings k s /\ s_write s = WShut /\ c_end k = EFin /\
+    StrictAttrib k s /\ ExceptionAttrib k s /\ ~ RequestAttrib k s /\ ~ ChainSmuggling (conn_obs k s) 0.
+Proof.
+  destruct idle_shut as (k & s & m & Sy & Fr & Lg & _ & _ & Wl & _ & Cg & _ & Ce).
+  pose proof (steady_run _ _ _ Sy) as R.
+  pose proof (framings_head_known _ _ Fr) as Hk.
+  assert (St : StrictAttrib k s) by exact (strict_attrib_head _ _ _ _ Sy Hk).
+  exists cl2, origin_idle, k, s. split; [exact Sy|]. split; [exact Fr|]. split; [exact Wl|]. split; [exact Ce|].
+  split; [exact St|]. split; [exact (proj2 (exception_strict_iff _ _ _ _ R) St)|].
+  split; [|exact (hs_conn_no _ _ _ _ R)].
+  rewrite (request_iff_no_idle_read _ _ _ _ Sy Hk). intros N.
+  refine (N 0 r408 m _ _).
+  - unfold RespRead. rewrite Cg. left. reflexivity.
+  - rewrite Lg. reflexivity.
 Qed.
