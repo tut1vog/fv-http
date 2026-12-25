@@ -143,6 +143,16 @@
 
 - **HTTP 标准安全性 HS-IV-M：遵守 `Should` 的客户端，归属命题不需要任何数量条件（HS273d，HS274 收紧版 = YES）。** `HSIdle.strict_attrib_should`／`HSIdle.strict_attrib_head_should`／`HSIdle.exception_attrib_should`：`obeys (c_lv c) Should ∧ JRun ∧ HeadKnown → StrictAttrib`（以及 `HSAttrib.ExceptionAttrib`），**没有 `HFMulti.Steady`、没有 `NoIdled`／`HSFree.IdleUnanswered`、没有 `HSGot.live`／`opens`／`reads`，也没有任何数量界**。于是 SHOULD 这条线就是分界线：越过它归属失败（HS274 = NO），守住它归属成立。进位的不变量是 `HSIdle.MInvC`（`HFMulti.GotInv` ＋「前方是组链、末项可以是那条 408」或「客户端正停在那条 408 前面」）。三块都是机证的：（一）把 `HFMulti.read_case` 的链做成参数（`HSIdle.ChainP`、`HSIdle.AheadC`、`HSIdle.read_case_c`），`HSIdle.ahead_aheadc`／`HSIdle.aheadc_ahead`／`HSIdle.aheadi_aheadc`／`HSIdle.aheadc_aheadi` 四条都是**定义相等**，HF 的陈述一字未动；（二）`HSIdle.client_step_x1`：客户端每一步都保持它，`K_start` 用 `HSIdle.laterX_fill`＋`HSIdle.fill_framings`＋`HSIdle.aheadc_client_fill` 把 `LX_idle` 改写成 `LX_cons`，而 `K_final` 里**读完当前这一组之后下一项就可能是那条 408**，于是状态变成 `HSIdle.Crossing0`——这正是 HS273a 一直在找的那个转移；（三）`HSIdle.server_step_free`：服务器每一步都保持它，**不带任何数量界**。`HFMulti.server_step` 用那个界只做一件事（取出被回答的序号上的请求），本文把它换成两件事——写方已结束时取请求与决定组的每一步都要求 `WOpen`（`HSIdle.server_step_shut`、`HSIdle.minvc_mono`），写方还开着时链里不可能有 `LX_idle`（`HSIdle.laterX_open`、`HSIdle.aheadc_open_ahead`、`HSIdle.minvc_open_minv`），于是退回 `HFMulti.MInv` 本身；而**没有请求的那条记录必然是连接自己的 408，它的回答必然结束写方**：只有 `R1_idle` 会写下那条记录，它读 `Reading`、留下 `Halted`，`E_idle` 同时把连接标为 due，而任何往日志里写记录的步都要求 `Reading`（`HSIdle.reads1_entry`、`HSIdle.ends_idle`、`HSIdle.srun_idle_due`、`HSIdle.jrun_idle_due`），再由 `HFMulti.conn_log_split` 它是日志最后一条（`HSIdle.jrun_idle_last`），所以 `W_answer` 只能以 `cl = true` 回答它——**HS273a 以来一直写成显式前提的「写方已结束」，现在是从运行推出来的**。最后 `HSIdle.jrun_minvc` 沿运行归纳（中间状态的 `Framings` 由 `HFMulti.framings_back` 倒推），`HSIdle.gotinv_strict` 说明 `GotInv` 本身就是归属（配 `HFClientConn.KInv` 的 `ki_owns`）。**语义那一层也跟着去掉了 `Steady`**：`HSGot.sim_client_step_live` 一直只要 `HFMulti.MInv`，数量条件是经 `HFMulti.steady_minv` 进去的，把它换成 `MInvC` 之后同一段归纳就能在任意 `JRun` 上跑——`HSIdle.final_case_c`（把链做成参数，`HFMulti.final_case` 的结论里本来就没有链）、`HSIdle.sim_client_step_x`、`HSIdle.siminv_should`、`HSIdle.sim_attrib_should`、`HSIdle.sim_attrib_head_should`：**`HSGot.SimAttrib` 与 `HSGot.SimExact` 在 `obeys … Should ∧ JRun ∧ HeadKnown ∧ live` 下成立**，其中 `HSGot.live` 是实质的（以连接关闭定界的那一组本来就可能被读短，`HSGot.byclose_read_fin`）。**不过两条结论都只到客户端记下的那一条**：`HFDuplex.SentAs` 允许 `rsp_body r = rsp_body r' ++ b`，所以服务端决定的正文仍可能没有被完整传输；`HSAttrib.RequestAttrib` 也仍然是 NO，这一条本轮也机证了：`HSIdle.should_not_request_attrib` 把 `HFMultiEx.idle_crosses`（客户端 `HFMultiEx.cl2` 的等级正是 `Should`）整理成一条独立结论——服务器一个请求都没读到（`s_all s = []`）却为连接自己决定了一条 408，客户端把它记在自己第一个请求的序号上，于是 `HSAttrib.NoIdleRead` 失败、`RequestAttrib` 跟着失败，而 `StrictAttrib` 与 `ExceptionAttrib` 在同一条运行上成立。三条命题的联合判定写成一条：`HSIdle.attrib_should_joint`——`JRun ∧ HeadKnown ∧ obeys (c_lv c) Should` 下 `StrictAttrib`、`ExceptionAttrib`、`RequestAttrib ↔ NoIdleRead`、`live → SimAttrib ∧ SimExact`，`Framings` 由 `HSRefuse.conn_framings` 得到，不是额外条件。**「SHOULD 是分界线」只能读作 HF 当前两个形式化合规等级之间的判定分界**（HS-F128）：反方向 `StrictAttrib → obeys … Should` 没有证，「不存在更弱的充分条件」也没有证。见 [`hs-iv-m-should-v1.md`](hs-iv-m-should-v1.md)。
 
+<!-- entry results-main 1278 -->
+
+- **HTTP 标准安全性 HS-IV-N：HS291 的答案是 NO——遵守 `Should` 的客户端也去不掉 `HeadKnown`。** `HSIdle.should_head_desync` 与两条推论 `HSIdle.strict_attrib_needs_head`、`HSIdle.framings_not_free`：存在一条可达运行（`HSIdle.head_desync_run`，十步 `HFConn.JStep`），两侧的形式化合规等级**都是 `Should`**（客户端与服务端的 `Should` 条件都写进了结论），而 `HFMulti.Framings`、`HSRefuse.HeadKnown` 与五条归属命题（`StrictAttrib`、`SimAttrib`、`RespAttrib`、`ExceptionAttrib`、`RequestAttrib`）**同时失败**。形状是**按方法定界的错位**：客户端流水线一条 `HEAD` 与一条 `GET`，整条写出 `HEAD` 之后，服务器只收到请求行的前两个字节就按模型里**自己对请求目标长度的限制**拒绝（414；这一步的规范依据有实质性疑问，已作为 HS-O51 交还 HF 独立裁决，见下）。此刻还没有任何请求行到达，于是这条拒绝按 `HFDuplex.AnswersFor` 允许的方法分帧（**不是 HEAD**，`HSIdle.answers_pre2`），结尾用 `E_waits`（`HSIdle.then_drain_pre2`）因而 `s_due = false`，**这条 414 不必宣告关闭**；它带正文，正文恰好是一段完整的 200 响应文本（`HSIdle.r414body_wrote`）。客户端把这条 414 读成自己那条 `HEAD` 的响应——对 HEAD 的响应没有正文，不管 `Content-Length` 写了什么（RFC 9112 §6.3 第 1 条，`Response.no_body`）——于是读到头部就停，正文留在输入里，成为它读到的下一条响应，记在自己那条 `GET` 的序号上。服务器决定了一组，客户端记下了两条：序号 1 上 `nth_error (vgroups s) 1 = None`（本运行 `NoPre s`，所以 `vgroups s = s_said s`），所以连最弱的 `RespAttrib` 都失败。**关键在于客户端一步都没有越界**：没有用 `K_extra`、没有 `U_adrift`、没有丢弃任何字节，按自己请求的方法定界正是 RFC 要求的做法。对照 HS274（那条需要客户端丢掉一段无法归属的字节，收紧到 `Should` 就堵死了），这一条堵不住，所以 `HeadKnown` 不是证明的残留。同一条结论里保留了 `~ ChainSmuggling (conn_obs k s) 0`（`HSJoint.hs_conn_no`），把**请求方向的边界安全**与**响应归属失败**正式分开。三个「已到哪一步」在结论里分别有合取项：服务器收到的字节（`s_all s = pre2`）、客户端已写出的请求（`c_out k = head_u`）、已登记但未写出的请求（`c_left k = gu`）——第二条请求只完成了 `K_start`，**没有**写出。顺带闭合 HS-O38（可达运行上 `Framings` 失效）与 HS-O43（HEAD 盲拒在连接层可达）；HS-O39a／HS-O39b 在 HS-IV-H 已闭合，与本轮无关。`HSAnswer.framings_can_fail` 写的是同类性质的失效但用的是 400 拒绝状态，本轮用的是 414，**不声称那个具体状态已被证明可达**。判定是对 **HF 执行域**说的：`∃ e ∈ HF. ¬StrictAttrib(e)` 已证，`∃ e ∈ RFCConformingHTTP. ¬StrictAttrib(e)` **尚未证明**，两者不可合并。见 [`hs-iv-n-head-v1.md`](hs-iv-n-head-v1.md)。
+
+<!-- entry results-main 1279 -->
+
+- **HTTP 标准安全性 HS-IV-N：HS292——客户端侧的充分条件是一步，不是整个合规等级。** `HSIdle.strict_attrib_nodrift`、`HSIdle.sim_attrib_nodrift`：把 `obeys (c_lv c) Should` 换成对一类步骤的一条禁令。整段归纳里那条前提只用在**一个地方**——`K_extra` 那一支、且只在 `HSIdle.Crossing0` 的情形里，用来排除 `U_adrift`。于是定义漂移步 `HSIdle.Drifts`（等待队列为空、输入不是空白、下一状态就是把输入丢掉）与不漂移的运行 `HSIdle.JRunD`，`HSIdle.should_no_drift` 逐一检查十个 `HFClientConn.KStep` 构造子，说明没有别的构造子有这个足迹。新条件**涵盖**旧条件：`HSIdle.should_jrund` 把遵守 `Should` 的每一条运行变成不漂移的运行，`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again` 沿新路线重新证出 HS-IV-M 的两条主定理。并且**严格更弱**：`HSIdle.nodrift_not_should` 给出一条 `c_lv = Must` 的客户端的正常交换（`HSIdle.plain_lax_run`，八步，没有一步漂移），在它上面新定理给出 `StrictAttrib`、`SimAttrib`、`SimExact`，而 `strict_attrib_should` 的前提根本不成立。本轮还把 `HSIdle.exception_attrib_nodrift` 跟着 #690 改成双向形式（`ExceptionAttrib ↔ ReadLogged`）。与 HS291 合起来，HS-F128 要求的限定在客户端一侧有了准确说法：**`~ Drifts` 是目前已证的、更局部的客户端侧充分条件**——已证 `ClientShould ⟹ NoDrift` 与 `NoDrift ∧ HeadKnown ⟹ StrictAttrib`，**没有**证明 `StrictAttrib ⟹ NoDrift`，所以不称它为分界线（HS-F137）。`JRunD` 是起止状态之间的归纳关系，只给出「存在一条无漂移的运行到达该终态」，不断言到达它的所有历史都无漂移（HS-F136）；本轮的安全结论都是终态性质，所以不受影响，但与 SD-II 的带标签执行对接时要保留实际运行历史。HS274 与 HS291 是两类不同的失效来源（客户端丢弃无归属字节／服务器在不知道方法时的分帧依据），但**「至少必须有两个独立条件」不是已证结论**：是否存在一条统一的不变量能同时排除它们尚未判定，接下来按 HS303–HS310 推进。见 [`hs-iv-n-local-v1.md`](hs-iv-n-local-v1.md)。
+
+
+
 
 
 
@@ -267,6 +277,10 @@
 - HS274：**答案是 NO**。`HSIdle.head_known_not_attrib` 是一条可达运行，上面 `JRun ∧ HeadKnown ∧ live ∧ c_end k <> EFin` 全部成立而三条归属命题（`StrictAttrib`、`SimAttrib`、`RespAttrib`，最后一条已是最弱的一条）同时失败。执行域只差一件事：客户端不遵守 `Should`（`U_adrift`），服务器一侧没有任何让步。同一条运行由已有安全定理的逆否证明不满足 `HFMulti.Steady`。**HS275 与 `JRun → StrictAttrib`（HS277 的一半）跟着一起判定为 NO**（`HSIdle.head_known_not_exception`）。收紧版（加 `obeys (c_lv c) Should`）仍然 OPEN。不含公理。
 - HS273b 的另一半：前方的组链推广到连接自己那条记录之后（`HSIdle.LaterX`、`HSIdle.later_laterX`、`HSIdle.ahead_snoc_idle`、`HSIdle.minv_answer_idle`），服务器走进交叉状态的那一步在**流水线情形**下也闭合了，且不带数量界。`s_write s' <> WOpen` 仍是显式前提（要去掉它需要一条「日志里出现 `Idled` 蕴含 `s_due = true`」的运行级引理）；客户端一侧对流水线情形（`HSIdle.AheadI`）的保持与 HS273d 都未做。不含公理。
 - HS273d，即 HS274 的收紧版：**答案是 YES**。`HSIdle.strict_attrib_should` 在 `obeys (c_lv c) Should ∧ JRun ∧ Framings` 下给出 `HSParse.StrictAttrib`，没有 `Steady`、没有 `NoIdled`／`IdleUnanswered`、没有 `live`／`opens`／`reads`，也没有任何数量界；`HSIdle.client_step_x1` 与 `HSIdle.server_step_free` 是两侧的保持，后者把「写方已结束」从前提变成由运行推出（`HSIdle.srun_idle_due`、`HSIdle.jrun_idle_last`）。结论只到 `HFDuplex.SentAs`（字节级前段）。语义那一层（`HSGot.SimAttrib`、`HSGot.SimExact`）**也不再需要 `Steady`**，只需要另加 `HSGot.live`（`HSIdle.sim_attrib_head_should`）；`RequestAttrib` 仍然是 NO。不含公理。
+
+- HS291（HS276 的主目标）：**答案是 NO**。`HSIdle.strict_attrib_needs_head`：`JRun ∧ obeys (c_lv c) Should → StrictAttrib` 有反例；`HSIdle.framings_not_free`：`HFMulti.Framings` 在 `Should` 域里也不是定理。见证 `HSIdle.should_head_desync` 的两侧都是 `Should` 级，失效的来源是**服务器在还不知道方法时就生成了响应并按带正文的方法分帧**，而客户端按自己请求的方法定界。HS277 早已是 NO，不再重判；剩下的是 HS292 及 HS303–HS310（比整个 `Should` 配置更局部的充分条件）：两条见证说明了两类失效来源，**是否存在一条统一的不变量能同时排除它们尚未判定**。判定限于 HF 当前执行域，其中 414 提前拒绝的规范依据由 HS-O51 裁决。
+
+- HS292：客户端侧的充分条件已经局部化。`HSIdle.strict_attrib_nodrift` 用 `HSIdle.JRunD`（不漂移的运行）替掉 `obeys (c_lv c) Should`，`HSIdle.should_jrund` 证明新条件涵盖旧条件，`HSIdle.nodrift_not_should` 证明它严格更弱（`Must` 级客户端的正常交换上归属成立）。没有证明 `~ Drifts` 是**最弱**的客户端侧条件，只证了它比整个 `Should` 配置弱且足够。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -411,6 +425,16 @@
 
 | HTTP 标准安全性 HS-IV-M：遵守 `Should` 的客户端的归属（HS273d，HS274 收紧版 = YES） | `HSIdle.ChainP`、`HSIdle.AheadC`、`HSIdle.read_case_c`、`HSIdle.aheadc_none`、`HSIdle.aheadc_some`、`HSIdle.ahead_aheadcX`、`HSIdle.laterX_fill`、`HSIdle.fill_framings`、`HSIdle.aheadc_client_fill`、`HSIdle.MInvC`、`HSIdle.client_step_x1`、`HSIdle.laterX_open`、`HSIdle.aheadc_open_ahead`、`HSIdle.minvc_open_minv`、`HSIdle.minvc_mono`、`HSIdle.server_step_shut`、`HSIdle.reads1_entry`、`HSIdle.ends_idle`、`HSIdle.srun_idle_due`、`HSIdle.jrun_idle_due`、`HSIdle.jrun_idle_last`、`HSIdle.server_step_free`、`HSIdle.gotinv_strict`、`HSIdle.jrun_minvc`、`HSIdle.strict_attrib_should`、`HSIdle.strict_attrib_head_should`、`HSIdle.exception_attrib_should`。`HSIdle.final_case_c`、`HSIdle.sim_client_step_x`、`HSIdle.siminv_should`、`HSIdle.sim_attrib_should`、`HSIdle.sim_attrib_head_should`（语义那一层也去掉了 `Steady`）。后续：正文完整传输那一层（`SentAs` 的前段 slack） | `theories/HSIdle.v`（84 条）、[`hs-iv-m-should-v1.md`](hs-iv-m-should-v1.md) |
 
+<!-- entry roadmap-done 2078 -->
+
+| HTTP 标准安全性 HS-IV-N：HS291 判定为 NO（按方法定界的错位） | `HSIdle.r414body_ok`、`HSIdle.r414body_wrote`、`HSIdle.no_start_pre2`、`HSIdle.answers_pre2`、`HSIdle.not_only400_pre2`、`HSIdle.refusal_pre2`、`HSIdle.may_refuse_pre2`、`HSIdle.head_u_octets`、`HSIdle.passed_head_u`、`HSIdle.not_passed_pre2`、`HSIdle.then_drain_pre2`、`HSIdle.ends_pre2`、`HSIdle.head_desync_run`、`HSIdle.should_head_desync`、`HSIdle.strict_attrib_needs_head`、`HSIdle.framings_not_free` | `HeadKnown` 不可去掉，`Framings` 在 `Should` 域里不是定理（HF 执行域内），HS-O38 与 HS-O43 闭合 |
+
+<!-- entry roadmap-done 2079 -->
+
+| HTTP 标准安全性 HS-IV-N：HS292（客户端侧条件局部化到一步） | `HSIdle.should_level`、`HSIdle.Drifts`、`HSIdle.JRunD`、`HSIdle.jrund_jrun`、`HSIdle.should_no_drift`、`HSIdle.should_jrund`、`HSIdle.client_step_nodrift`、`HSIdle.jrund_minvc`、`HSIdle.strict_attrib_nodrift`、`HSIdle.strict_attrib_head_nodrift`、`HSIdle.exception_attrib_nodrift`、`HSIdle.siminv_nodrift`、`HSIdle.sim_attrib_nodrift`、`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again`、`HSIdle.no_drift_blank`、`HSIdle.no_drift_wait`、`HSIdle.smug_wrote`、`HSIdle.plain_lax_run`、`HSIdle.nodrift_not_should` | 充分条件从合规等级换成一步的禁令，涵盖旧条件且严格更弱 |
+
+
+
 
 
 
@@ -443,11 +467,11 @@
 
 <!-- entry limitations-scope 3437 -->
 
-- **HTTP 标准安全性 HS-IV-G**：响应归属的结论只覆盖**服务端没有拒绝过任何记录的运行**（`HSAnswer.jrun_attrib`）；含拒绝的运行 OPEN，本轮既没有证成立也没有证不成立。归属是**记录级**的：响应组级的字节区间上游已有条件性语义（`HFMulti.group_interval`），本轮把它接了出来（`HSAnswer.resp_group_span`；HS-F96 后带响应序号与全部对应关系），没有建安全结论，组内单条响应的区间仍然没有（HS-O40）。`HSAnswer.framings_can_fail` 与 `HSAnswer.log_length_unbounded` 是状态级见证，说明约束点在拒绝路径上，**没有**证明有 `JRun` 能到达（HS-O38、HS-O39a），因此它们不是走私见证；其中日志长度界与 `Steady` 的响应决定数量界是两回事，同一状态仍满足 `Steady`（`HSAnswer.two_ref_meets_steady_bound`，HS-O39b）。`NoRefusal`、`Steady`、`Framings` 的必要性都没有研究，也不能由状态级见证否定（HS-O41）。`RespAttrib` 只给出存在对应，`RespExact` 只覆盖已读到最终响应的请求组；`resp_closed_no_answer` 不排除剩余输出字节（`HSAnswer.resp_closed_may_write`）。SD-II 已推进到 DCore v0.2，后续不再以旧版 `SKHist.core_h1` 为唯一对接目标。与 `SKHist.core_h1` 的 `DCore` 没有建立对应，HS-F81 的四条门槛（HS-D6c、D6e、D6f、D6g）原样保留。
+- **HTTP 标准安全性 HS-IV-G**：响应归属的结论只覆盖**服务端没有拒绝过任何记录的运行**（`HSAnswer.jrun_attrib`）；含拒绝的运行 OPEN，本轮既没有证成立也没有证不成立。归属是**记录级**的：响应组级的字节区间上游已有条件性语义（`HFMulti.group_interval`），本轮把它接了出来（`HSAnswer.resp_group_span`；HS-F96 后带响应序号与全部对应关系），没有建安全结论，组内单条响应的区间仍然没有（HS-O40）。`HSAnswer.framings_can_fail` 与 `HSAnswer.log_length_unbounded` 是状态级见证，说明约束点在拒绝路径上（当时没有证明有 `JRun` 能到达，登记为 HS-O38、HS-O39a；**此后 `HSIdle.should_head_desync` 给出了一条可达运行，在它上面 `Framings` 失效且归属确实失败**，HS-O38 闭合——不过那条运行用的是 414 拒绝，`framings_can_fail` 那个 400 状态本身仍未证明可达；HS-O39a 与 HS-O39b 在 HS-IV-H 已另行闭合），因此它们不是走私见证；其中日志长度界与 `Steady` 的响应决定数量界是两回事，同一状态仍满足 `Steady`（`HSAnswer.two_ref_meets_steady_bound`，HS-O39b）。`NoRefusal`、`Steady`、`Framings` 的必要性都没有研究，也不能由状态级见证否定（HS-O41）。`RespAttrib` 只给出存在对应，`RespExact` 只覆盖已读到最终响应的请求组；`resp_closed_no_answer` 不排除剩余输出字节（`HSAnswer.resp_closed_may_write`）。SD-II 已推进到 DCore v0.2，后续不再以旧版 `SKHist.core_h1` 为唯一对接目标。与 `SKHist.core_h1` 的 `DCore` 没有建立对应，HS-F81 的四条门槛（HS-D6c、D6e、D6f、D6g）原样保留。
 
 <!-- entry limitations-scope 3438 -->
 
-- **HTTP 标准安全性 HS-IV-H**：`Steady` 不能由 `JRun` 卸掉——`HSRefuse.done_can_pass_sent` 是一条**可达**运行上的见证。但它**不是**走私见证：那条运行里客户端一条请求都没发，所以没有自己的响应被错配，`RespAttrib` 在它上面是空真的（HS-O42）。而且被突破的是**已决定**响应组数：那条状态里 `s_out` 仍为空、字节还在 `s_left`。`HFServerConn.SStep` 的 `W_end` 构造子只要求原先是 `EOpen`，`HFConn` 的服务端一侧又不动 `s_all`，所以模型允许服务端在客户端仍在发送时单方面认定输入已结束——**但本轮不认定缺口就在这里**：RFC 9112 §9.5 允许随时关闭连接，RFC 9293 §3.6.1 的半关闭语义只约束「正常收到对端发送结束」这一种事件，而且 `HFServerRead.NoRequest`（不存在完整请求）本来就不蕴涵「存在一条已开始但未完成的请求」，所以只同步 FIN 与发送状态未必能消除这个反例。三项待审问题交还 HF（HS-O44a–c），HF 不应以恢复 `Steady` 为目标。此外**不要把 `Steady` 的普遍性 NO 读成响应归属的普遍性 NO**：后者仍然 OPEN（HS-O42）。全域逐执行意义下 `Steady` 与 `NoRefusal` 的必要性已被同一条见证否定，但依赖空真的量化范围；有实际读取、有完整交换、以及统一安全条件三种意义下仍 OPEN（HS-O41a–c）。`HeadKnown` 与 `Framings` 在可达运行上等价，所以它是附加条件而非被消掉的前提。`HeadKnown` 失效的那种运行（HEAD 在请求行读出前被拒绝，`HFMultiEx.blind_head` 是其字节形态）也没有构造，是否在连接层可达仍 OPEN（HS-O43）。`NoRefusal`、`Steady`、`HeadKnown` 的必要性都没有研究（HS-O41）。本轮没有新建执行模型，也没有与 SD-II 的 `DCore`（已到 v0.2）建立对应。
+- **HTTP 标准安全性 HS-IV-H**：`Steady` 不能由 `JRun` 卸掉——`HSRefuse.done_can_pass_sent` 是一条**可达**运行上的见证。但它**不是**走私见证：那条运行里客户端一条请求都没发，所以没有自己的响应被错配，`RespAttrib` 在它上面是空真的（HS-O42）。而且被突破的是**已决定**响应组数：那条状态里 `s_out` 仍为空、字节还在 `s_left`。`HFServerConn.SStep` 的 `W_end` 构造子只要求原先是 `EOpen`，`HFConn` 的服务端一侧又不动 `s_all`，所以模型允许服务端在客户端仍在发送时单方面认定输入已结束——**但本轮不认定缺口就在这里**：RFC 9112 §9.5 允许随时关闭连接，RFC 9293 §3.6.1 的半关闭语义只约束「正常收到对端发送结束」这一种事件，而且 `HFServerRead.NoRequest`（不存在完整请求）本来就不蕴涵「存在一条已开始但未完成的请求」，所以只同步 FIN 与发送状态未必能消除这个反例。三项待审问题交还 HF（HS-O44a–c），HF 不应以恢复 `Steady` 为目标。此外**不要把 `Steady` 的普遍性 NO 读成响应归属的普遍性 NO**：后者仍然 OPEN（HS-O42）。全域逐执行意义下 `Steady` 与 `NoRefusal` 的必要性已被同一条见证否定，但依赖空真的量化范围；有实际读取、有完整交换、以及统一安全条件三种意义下仍 OPEN（HS-O41a–c）。`HeadKnown` 与 `Framings` 在可达运行上等价，所以它是附加条件而非被消掉的前提。`HeadKnown` 失效的那种运行（HEAD 在请求行读出前被拒绝，`HFMultiEx.blind_head` 是其字节形态）当时没有构造（HS-O43）；**此后 `HSIdle.head_desync_run` 在连接层构造了出来，HS-O43 闭合**。`NoRefusal`、`Steady`、`HeadKnown` 的必要性都没有研究（HS-O41）。本轮没有新建执行模型，也没有与 SD-II 的 `DCore`（已到 v0.2）建立对应。
 
 <!-- entry limitations-scope 3439 -->
 
@@ -519,6 +543,16 @@
 
 - **HTTP 标准安全性 HS-O51（登记的新义务）：响应来源的四类区分。** 归属命题一直以**序号**为来源依据，它要求服务器决定的每一组都能回到 `s_log` 的同一个序号上。HF-R4 之后这一条不再普遍成立：提前响应（已开始处理、但尚未完整登记的请求）进入 `vgroups` 而 `s_log` 里没有条目，已决定的组数也可能超过日志长度（见证 `HFExpectConnEx.early_close`）。于是来源要分成四类——`Took`（已完整消费）、`Refused`（请求级拒绝）、`Idled`（连接级超时的那条 408）、**提前响应**——而且**第四类必须有独立身份**：即使那个请求最后被放弃、永远不会生成 `Took`，也要能追溯它的提前响应属于哪个请求实例。本轮按评审裁决把 HF 的 `NoPre`（`s_pre s = []`，#690 里新加的）作为前提接受，不在本轮消除；代价是**记录级的命题在有提前响应的运行上不能当安全结论来读**（`HSAttrib.RequestAttrib`、`HSAttrib.ExceptionAttrib` 这类「序号 `i` 上有一条 `asked` 记录」的结论只在 `NoPre` 下成立）。接下来的三步写在 [`hs-iv-m-src-v1.md`](hs-iv-m-src-v1.md) 第 3 节：把 `HSIdle` 的来源依据按 `vgroups` 重写、给第四类来源一个与 `s_log` 序号并列的标识、接上 `HFLife.final_written_closed` 与 `final_kept` 收尾 HS262。
 
+<!-- entry limitations-scope 3456 -->
+
+- **HTTP 标准安全性 HS-IV-N（HS291 = NO）**：判定说的是「**模型允许**」，不是「实现如此」——没有任何证据说真实服务器会把一段完整响应文本放进 414 的正文里，见证只是对「HF 的执行语义允许的服务器」那个全称量词的一次实例化。它也没有说这条运行里谁违反了 RFC，更没有说 HTTP 标准本身允许这种行为：两侧在模型里都是 `Should` 级，这两个等级与 RFC 全部允许行为的对应程度由 HF 的规范符合性工作负责（HS-F127）。必须区分两个命题——`∃ e ∈ HF. ¬StrictAttrib(e)` **已证**，`∃ e ∈ RFCConformingHTTP. ¬StrictAttrib(e)` **尚未证明**。见证使用的限制是 `lim_pre2 = fun st u => st = 414 /\ u = pre2`，而 HF 把限制抽象成任意谓词 `limits := nat -> bytes -> Prop`，于是模型允许服务器在**尚未收到请求目标**时宣告它超长；RFC 9112 §3 与 RFC 9110 §15.5.15 把 414 与**已经收到**的超长 request-target 联系起来，RFC 9110 §9.3.2 又禁止在 HEAD 响应中发送内容，而方法未识别时提前拒绝的正文与定界义务规范没有现成答案。这项规范充分性审查作为 **HS-O51**（O51a–g）交还 HF 独立裁决，本 PR 的证明作为旧模型上的回归材料保留。它**没有**判定 `HeadKnown` 是不是最弱的那个充分条件，只证了去掉它不行；更局部的充分条件是 HS292 与 HS303–HS310：两条见证说明了两类失效来源（HS274 是客户端丢弃行为，HS291 是服务器分帧依据），**是否存在一条统一的不变量能同时排除它们尚未判定**，「至少必须有两个独立条件」不是已证结论。
+
+<!-- entry limitations-scope 3457 -->
+
+- **HTTP 标准安全性 HS-IV-N（HS292 的边界）**：`HSIdle.strict_attrib_nodrift` 把客户端侧的条件换成了一步的禁令（`~ Drifts`），但**没有**证明它是最弱的那一条——只证了它比整个 `Should` 配置弱、并且足够。`JRunD` 是**起止状态之间的归纳关系**，只能说某个终态可由无漂移的运行到达，不能断言到达它的所有历史都无漂移（HS-F136）；本轮结论都是终态性质，所以不受影响，但与 SD-II 带标签执行对接时要保留实际历史。反方向 `StrictAttrib ⟹ NoDrift` 没有证明，所以 `~ Drifts` 只能称作**目前已证的、更局部的客户端侧充分条件**，不是分界线（HS-F137）。`HSIdle.Drifts` 是按**足迹**刻画那一步的（等待队列为空、输入不是空白、下一状态把输入丢掉），`HSIdle.should_no_drift` 逐支检查十个构造子说明别的步骤没有这个足迹；这是对 `HFClientConn.KStep` 当前十个构造子的检查，HF 若新增构造子需要重查。现有表述里服务器一侧仍然要 `HFMulti.Framings`，而 HS291 证明整个 `Should` 配置也推不出它，所以客户端侧的局部化**不能**单独撑起归属；但**是否存在一条统一的不变量同时排除两类失效来源，本轮不作判定**，「至少必须有两个独立条件」不是已证结论（HS303–HS310）。
+
+
+
 
 
 
@@ -565,7 +599,7 @@
 
 <!-- entry architecture-relations 7094 -->
 
-| HF 的连接执行 ⇄ 响应归属（HS-IV-G） | 已证：两端响应记录从运行取出（`HSAnswer.conn_said`、`conn_reply`、`conn_got`）、与请求观察互不依赖的归属表示（`HSAnswer.RespAttrib`、`resp_attrib_octet_blind`）、上游两前提下成立（`HSAnswer.resp_attrib_steady`）、无拒绝运行上 `Steady` 与 `Framings` 都是定理（`HSAnswer.jrun_steady`、`framings_no_refusal`）因而只凭 `JRun` 成立（`HSAnswer.jrun_attrib`） | `theories/HSAnswer.v` | 含拒绝的运行（HS-O38、HS-O39a、HS-O39b）、响应组字节区间的接入（HS-O40，上游已有 `HFMulti.group_interval`）、三个前提的必要性（HS-O41） |
+| HF 的连接执行 ⇄ 响应归属（HS-IV-G） | 已证：两端响应记录从运行取出（`HSAnswer.conn_said`、`conn_reply`、`conn_got`）、与请求观察互不依赖的归属表示（`HSAnswer.RespAttrib`、`resp_attrib_octet_blind`）、上游两前提下成立（`HSAnswer.resp_attrib_steady`）、无拒绝运行上 `Steady` 与 `Framings` 都是定理（`HSAnswer.jrun_steady`、`framings_no_refusal`）因而只凭 `JRun` 成立（`HSAnswer.jrun_attrib`） | `theories/HSAnswer.v` | 含拒绝的运行此后有了判定（`HSIdle.should_head_desync`：`Framings` 失效且归属失败，HS-O38 闭合；HS-O39a／HS-O39b 在 HS-IV-H 已闭合）、响应组字节区间的接入（HS-O40，上游已有 `HFMulti.group_interval`）、三个前提的必要性（HS-O41） |
 
 <!-- entry architecture-relations 7095 -->
 
@@ -642,6 +676,16 @@
 <!-- entry architecture-relations 7113 -->
 
 | 响应的来源 ⇄ 归属的依据（HS-O51） | **登记的义务**：四类来源（`Took`、`Refused`、`Idled`、提前响应）中第四类在 `s_log` 里没有条目，必须另给独立身份；本轮以 HF 的 `NoPre` 为前提接受 | `theories/HSIdle.v`、HF 的 `s_pre`／`vgroups`／`vdone` | 按 `vgroups` 重写来源依据；提前响应的请求实例标识（与 HF-F97 的 `AnsweredFor` 是同一缺口的两端） |
+
+<!-- entry architecture-relations 7114 -->
+
+| 响应的分帧依据 ⇄ 响应的定界依据（HS291） | 已证为 **NO**：`HSIdle.should_head_desync`——服务器在还不知道方法时按带正文的方法分帧（`Refused 414` ＋ `HSIdle.answers_pre2`），客户端按自己请求的 `HEAD` 定界（`Response.no_body`），同一条连接上两种依据取自不同来源，错位可达 | `theories/HSIdle.v` | 比整个 `Should` 配置更局部的充分条件（HS292、HS303–HS310），`HeadKnown` 是否最弱，以及 414 提前拒绝的规范依据（HS-O51，交 HF） |
+
+<!-- entry architecture-relations 7115 -->
+
+| 客户端的合规等级 ⇄ 不变量的保持（HS292） | 已证：整段归纳只有 `K_extra` 一支用到 `obeys … Should`，换成一步的禁令后结论不变（`HSIdle.client_step_nodrift`、`HSIdle.strict_attrib_nodrift`），且新条件涵盖旧条件（`HSIdle.should_jrund`）并严格更弱（`HSIdle.nodrift_not_should`） | `theories/HSIdle.v` | `~ Drifts` 是否最弱；`KStep` 若新增构造子要重查足迹 |
+
+
 
 
 
@@ -735,6 +779,10 @@
 37. [`hs-iv-m-should-v1.md`](hs-iv-m-should-v1.md)：HS273d 的报告，也是 HS-IV-M 的收尾。**第 1 节是不变量的四块**（链做成参数、客户端步、服务器步不带数量界、从 `GotInv` 到归属），第 2 节写清楚它说了什么、没说什么（`SentAs` 只是字节级前段，`rsp_sim` 那一层仍需 `Steady`，`RequestAttrib` 仍是 NO），**第 3 节是与 HS274 的对照表**。
 
 38. [`hs-iv-m-src-v1.md`](hs-iv-m-src-v1.md)：HS-O51 的登记，没有机证内容。第 1 节是四类来源的表，**第 2 节是「为什么序号这套依据在 HF-R4 之后不够用」**，第 3 节是接下来的三步，第 4 节写清楚这次没有做什么。
+
+39. [`hs-iv-n-head-v1.md`](hs-iv-n-head-v1.md)：HS291 判定为 NO 的报告。第 1 节是十步运行逐步写出，并把「服务器收到的字节／客户端已写出的请求／已登记但未写出的请求」三者分开，**第 2 节是「客户端哪一步都没有越界」的逐条对照**并列出 HS274 与 HS291 两类失效来源的分类表，第 3 节是 414 提前拒绝的规范依据存疑与交还 HF 的 HS-O51，第 4 节是顺带闭合的 HS-O38 与 HS-O43，第 5 节是 HS292 与 HS303–HS310 还剩什么。
+
+40. [`hs-iv-n-local-v1.md`](hs-iv-n-local-v1.md)：HS292 的报告。第 1 节说明那条前提只用在哪一支，第 2 节是漂移步的足迹刻画，**第 3 节是换条件之后的定理与「涵盖旧条件」的机证**，第 4 节是严格更弱的见证，第 5 节是与 HS291 的关系，以及本文**没有**证明「至少必须有两个独立条件」这一点和 HS303–HS310 的排期。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -1316,3 +1364,13 @@
 | `HSIdle.siminv_should`、`HSIdle.sim_attrib_should`、`HSIdle.sim_attrib_head_should` | **`HSGot.SimAttrib`、`HSGot.SimExact` 也不再需要 `Steady`** | 另加 `HSGot.live`（以关闭定界的组会被读短） |
 | `HSIdle.attrib_should_joint` | **联合判定**：`JRun ∧ HeadKnown ∧ obeys (c_lv c) Should` 下 `StrictAttrib`、`ExceptionAttrib ↔ ReadLogged`、`RequestAttrib ↔ NoIdleRead ∧ ReadLogged`、`live → SimAttrib ∧ SimExact`（HF-R4 之后在 `vgroups` 上；`ReadLogged` 是已读响应所在序号有日志记录，`NoPre` 蕴含它） | 上面三行 ＋ `HSAttrib.log_bounds` |
 | `HSIdle.should_not_request_attrib` | **遵守 `Should` 也得不到 `HSAttrib.RequestAttrib`**：`HFMultiEx.idle_crosses` 上 `StrictAttrib` 与 `ExceptionAttrib` 成立而 `NoIdleRead` 失败 | `HFMulti.steady_run` ＋ `HSIdle.strict_attrib_should` |
+
+| `HSIdle.answers_pre2`、`HSIdle.refusal_pre2`、`HSIdle.may_refuse_pre2`、`HSIdle.then_drain_pre2`、`HSIdle.ends_pre2` | 两个字节上的 414 拒绝：按非 HEAD 的方法分帧，且不必关闭 | `Spec.Allowed` 的 414 支 ＋ `ST_drain` |
+| `HSIdle.r414body_wrote` | 带正文的 414 是一组合法写出（不宣告关闭） | `HFAssoc.octets_of` ＋ `RSer.rser_ok` |
+| `HSIdle.head_desync_run` | 十一步可达运行：HEAD 的响应没有正文，正文成了下一条响应 | `HFConn.JStep` 逐步 |
+| `HSIdle.should_head_desync`、`HSIdle.strict_attrib_needs_head`、`HSIdle.framings_not_free` | **HS291 = NO**：遵守 `Should` 的客户端下 `Framings`、`HeadKnown` 与五条归属命题同时失败 | 上一条 ＋ `HSAttrib.exception_strict_iff`、`HSAttrib.request_strict_iff` |
+
+| `HSIdle.Drifts`、`HSIdle.JRunD`、`HSIdle.should_no_drift`、`HSIdle.should_jrund` | 漂移步的足迹刻画：十个 `KStep` 构造子里只有 `K_extra` 有它，遵守 `Should` 的运行都不漂移 | 逐支检查 ＋ `HFAssoc.unowned_should` |
+| `HSIdle.client_step_nodrift`、`HSIdle.jrund_minvc`、`HSIdle.strict_attrib_nodrift`、`HSIdle.sim_attrib_nodrift` | **HS292**：客户端侧的条件换成一步的禁令，结论不变 | `HSIdle.client_step_x1` 的同一段推理 ＋ `HSIdle.blank_wrote_nil` |
+| `HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again` | 新条件涵盖旧条件（沿新路线重证 HS-IV-M 的两条主定理） | `HSIdle.should_jrund` |
+| `HSIdle.plain_lax_run`、`HSIdle.nodrift_not_should` | 严格更弱：`Must` 级客户端的正常交换上归属成立，而旧定理的前提不成立 | `HFConn.JStep` 逐步 ＋ `HSIdle.no_drift_wait` |
