@@ -262,6 +262,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-VII-D（IV331–IV350） | 完成：HS 的请求方向安全性质转移到 HAProxy 的任意请求序列；与实现无关的客户端与联合运行接口，兼容 FIN 条件；不经过 HF 的直接证明，它不需要连接模式的证据；与 nginx 的汇总。下一步 IV-VII-FINAL | [`iv-vii-d.md`](iv-vii-d.md) |
 
 | HTTP 标准安全性 HS-IV-F（HS171–HS180） | 直接在协议线的连接执行上证明无走私：HS-F79–F82 的整改（接收方两条件等价、从 `t_acts` 取出实际读取、SD-II 四项门槛的登记、上游复用）、两端各自的字节区间与它们相等、由运行算出的 SD 1.0 观察及其载体性质、以 `JRun` 为唯一前提的 NO 定理与两条流水线请求的非空见证。后续：响应方向的载体（入口是 `HFMulti.conn_responses`）、拒绝所消费字节的记账、代理改写与多连接 | `theories/HSJoint.v`（35 条）、[`hs-iv-f-v1.md`](hs-iv-f-v1.md) |
+| 具体实现验证 IV-VII-FINAL（IV351–IV362） | 完成：IV-VII 在此闭合。冻结 HAProxy 的核心定理、执行域、可信前提与跨构建依赖；与 nginx 的范围对照；HS 可复用的证据与可以交给 SD-II 的事件；HAProxy 到 nginx 组合的最小语义与工作量评估。下一阶段（IV-VIII）待用户决定 | [`iv-vii-final.md`](iv-vii-final.md) |
 
 | HTTP 标准安全性 HS-IV-G（HS182–HS190） | 判定连接执行上的响应归属：从运行取出两端响应记录、与请求观察互不依赖的归属表示、上游两前提下的归属性质、`Steady` 与 `Framings` 的协议语义来源核对、无拒绝运行上只凭 `JRun` 的归属定理与非空见证、两个条件约束点的状态级见证、两方向并排的结论。后续：含拒绝运行的判定（HS-O38、HS-O39a、HS-O39b）、响应组字节区间的接入（HS-O40）、三个前提的必要性（HS-O41） | `theories/HSAnswer.v`（22 条）、[`hs-iv-g-v1.md`](hs-iv-g-v1.md) |
 
