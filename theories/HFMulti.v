@@ -14,8 +14,9 @@
     - [Steady]: the server never writes in a place for which the client
       has not yet sent a request.  It can do so with an answer on an idle
       connection, a 408 say, that crosses a request on its way;
-    - [Framings]: a refusal is framed as a response to HEAD exactly when
-      the request in that place is a HEAD.  A server that refuses before
+    - [Framings]: a refusal, or the connection's own 408 (HS-O44c), is
+      framed as a response to HEAD exactly when the request in that place
+      is a HEAD.  A server that refuses before
       it has the request-line has no way to know ([HFDuplex.AnswersFor]);
       if it then sends content, a client whose request was HEAD takes
       that content for the next response ([HFMultiEx.blind_content]).
@@ -48,8 +49,10 @@ Proof.
 Qed.
 
 (** ** The two conditions *)
+(** The method an entry's answer is framed for, when the server chose it. *)
+Definition framed (a : entry) : option bytes := match a with Took _ => None | Refused _ m => Some m | Idled m => Some m end.
 Definition Framings (k : cconn) (s : sconn) : Prop :=
-  forall i st a q, nth_error (s_log s) i = Some (Refused st a) -> nth_error (c_sent k) i = Some q -> bytes_eqb a s_HEAD = bytes_eqb (req_method q) s_HEAD.
+  forall i a m q, nth_error (s_log s) i = Some a -> framed a = Some m -> nth_error (c_sent k) i = Some q -> bytes_eqb m s_HEAD = bytes_eqb (req_method q) s_HEAD.
 
 Inductive Steady (c : ccfg) (d : scfg) : cconn * sconn -> Prop :=
 | SY_here : Steady c d jfresh
@@ -79,23 +82,27 @@ Qed.
 
 Lemma framings_back c d b b' : JStep c d b b' -> Framings (fst b') (snd b') -> Framings (fst b) (snd b).
 Proof.
-  intros H F i st a q N Q. destruct H as [k k' s S1 _|k s s' S1 _]; cbn [fst snd] in *.
-  - exact (F i st a q N (grows_nth _ _ _ _ (kstep_grows _ _ _ S1) Q)).
-  - exact (F i st a q (grows_nth _ _ _ _ (proj1 (sstep_grows _ _ _ S1)) N) Q).
+  intros H F i a m q N Fa Q. destruct H as [k k' s S1 _|k s s' S1 _]; cbn [fst snd] in *.
+  - exact (F i a m q N Fa (grows_nth _ _ _ _ (kstep_grows _ _ _ S1) Q)).
+  - exact (F i a m q (grows_nth _ _ _ _ (proj1 (sstep_grows _ _ _ S1)) N) Fa Q).
 Qed.
 
 (** ** Each place, as the client's method reads it *)
 Lemma group_client c d k s i a q ws w kk : JRun c d jfresh (k, s) -> Framings k s -> nth_error (s_log s) i = Some a -> nth_error (c_sent k) i = Some q ->
   Replied a ws w kk -> exists dd, Wrote (req_method q) (offers_upgrade q) ws w dd kk.
 Proof.
-  intros R F N Q Rp. destruct a as [q'|st m].
+  intros R F N Q Rp. destruct a as [q'|st m|m].
   - destruct (conn_requests _ _ _ _ _ _ R N) as (q0 & Q0 & X & _). rewrite Q in Q0. injection Q0 as <-. destruct Rp as (dd & W).
     exists dd. rewrite <- (offers_sim _ _ X), <- (proj1 X) in W. exact W.
   - destruct Rp as (r & dd & -> & St & W). exists dd. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
-    destruct (refused_in _ _ _ _ _ _ _ _ _ (server_log _ _ R2) (nth_error_In _ _ N)) as (y & u & v & e & _ & H). pose proof (refused_status _ _ _ _ _ H) as I0.
+    destruct (refused_in _ _ _ _ _ _ _ _ _ (server_log _ _ R2) (nth_error_In _ _ N)) as (y & u & v & e & _ & _ & H). pose proof (refused_status _ _ _ _ _ H) as I0.
     destruct (refused_framing m _ I0) as [T1 N1]. destruct (refused_framing (req_method q) _ I0) as [T2 N2]. rewrite <- St in *.
-    apply (wrote_method m _ false _ r w dd kk); [congruence|rewrite N1, N2; exact (F _ _ _ _ N Q)| |exact W].
+    apply (wrote_method m _ false _ r w dd kk); [congruence|rewrite N1, N2; exact (F _ _ _ _ N eq_refl Q)| |exact W].
     intros E. rewrite E in I0. cbn [In] in I0. repeat (destruct I0 as [I0|I0]; [discriminate I0|]). exact I0.
+  - destruct Rp as (r & dd & -> & St & W). exists dd.
+    destruct (refused_framing m 408 ltac:(cbn; tauto)) as [T1 N1]. destruct (refused_framing (req_method q) 408 ltac:(cbn; tauto)) as [T2 N2]. rewrite <- St in *.
+    apply (wrote_method m _ false _ r w dd kk); [congruence|rewrite N1, N2; exact (F _ _ _ _ N eq_refl Q)| |exact W].
+    intros E. rewrite St in E. discriminate E.
 Qed.
 
 (** ** What is still to come *)
@@ -167,9 +174,10 @@ Proof.
     rewrite concat_app, app_assoc. cbn. rewrite app_nil_r. reflexivity.
 Qed.
 
-Lemma server_step c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> Begins (s_all s') (c_out k) -> s_done s' <= length (c_sent k) -> Framings k s' -> MInv k s -> MInv k s'.
+Lemma server_step c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> Begins (s_all s') (c_out k) -> FinFrom (s_end s) (s_end s') (SendEnded k) (s_all s') (c_out k) ->
+  s_done s' <= length (c_sent k) -> Framings k s' -> MInv k s -> MInv k s'.
 Proof.
-  intros R H B Dn F [G P]. pose proof (JR_step _ _ _ _ _ R (J_server _ _ _ _ _ H B)) as R'. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
+  intros R H B Fn Dn F [G P]. pose proof (JR_step _ _ _ _ _ R (J_server _ _ _ _ _ H B Fn)) as R'. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
   pose proof (run_inv _ _ _ (fresh_inv d) R2) as [_ Dl (kx & Rs & _) _ _]. pose proof (replies_length _ _ _ _ Rs) as Ls. rewrite length_firstn, Nat.min_l in Ls by exact Dl.
   destruct (sstep_grows _ _ _ H) as (_ & Gs & _). split.
   { intros i Hi. destruct (G i Hi) as (ws & N & F2 & L). exists ws. split; [exact (grows_nth _ _ _ _ Gs N)|auto]. }
@@ -348,9 +356,9 @@ Lemma steady_minv c d b : Steady c d b -> Framings (fst b) (snd b) -> MInv (fst 
 Proof.
   induction 1 as [|b b' Sy IH H Dn]; intros F; [exact minv_fresh|].
   pose proof (IH (framings_back _ _ _ _ H F)) as M. pose proof (steady_run _ _ _ Sy) as R. pose proof Sy as Sy'.
-  destruct b as [k s]. apply steady_done in Sy'. inversion H as [k0 k' s0 S1 B|k0 s0 s' S1 B]; subst; cbn [fst snd] in *.
+  destruct b as [k s]. apply steady_done in Sy'. inversion H as [k0 k' s0 S1 B Fk|k0 s0 s' S1 B Fs]; subst; cbn [fst snd] in *.
   - exact (client_step _ _ _ _ _ R S1 Sy' M).
-  - exact (server_step _ _ _ _ _ R S1 B Dn F M).
+  - exact (server_step _ _ _ _ _ R S1 B Fs Dn F M).
 Qed.
 
 Lemma forall2_right {A B : Type} (P : A -> B -> Prop) l l' b : Forall2 P l l' -> In b l' -> exists a, In a l /\ P a b.
@@ -628,7 +636,7 @@ Qed.
 Lemma wrote_nonempty m up ws w d k : Wrote m up ws w d k -> ws <> [].
 Proof. destruct 1; discriminate. Qed.
 Lemma replied_nonempty a ws w h : Replied a ws w h -> ws <> [].
-Proof. destruct a as [q|st m]; [intros (d & W); exact (wrote_nonempty _ _ _ _ _ _ W)|intros (r & d & -> & _); discriminate]. Qed.
+Proof. destruct a as [q|st m|m]; [intros (d & W); exact (wrote_nonempty _ _ _ _ _ _ W)|intros (r & d & -> & _); discriminate|intros (r & d & -> & _); discriminate]. Qed.
 Theorem received_recorded c d k s i : Steady c d (k, s) -> Framings k s -> i < c_owner k -> exists r, In (i, r) (c_got k).
 Proof.
   intros Sy F L. destruct (proj2 (conn_responses _ _ _ _ Sy F) i L) as (ws & W & F2).
@@ -939,7 +947,7 @@ Qed.
 Lemma jstep_streams c d b b' : JStep c d b b' -> Grows (c_all (fst b)) (c_all (fst b')) /\ Grows (s_out (snd b)) (s_out (snd b')) /\
   (forall i, Written (snd b) i -> Written (snd b') i).
 Proof.
-  destruct 1 as [k k' s H _|k s s' H _]; cbn [fst snd].
+  destruct 1 as [k k' s H _ _|k s s' H _ _]; cbn [fst snd].
   - split; [|split; [apply grows_refl|auto]]. destruct H; try destruct (interim_up _ _); cbn [c_all]; first [apply grows_refl|exists y; reflexivity].
   - split; [apply grows_refl|]. destruct H as [y E G0|e E Ne|a m z b O R0 En|m z O R0|a ws w kk cl O L N Rp T0 Cc Cd To Sa|a ws w O L N Ls' Rp Sw|v u L O|G0|G0];
       cbn [s_out]; (split; [first [apply grows_refl|exists v; reflexivity]|]); unfold Written; cbn [s_done s_left]; auto.
@@ -989,7 +997,7 @@ Proof.
   - intros X. apply app_eq_nil in X as [X _]. exact (proj1 (U false) X).
 Qed.
 Lemma replied_text_nonempty a ws w h : Replied a ws w h -> w <> [].
-Proof. destruct a; [intros (d & W)|intros (r & d & _ & _ & W)]; exact (wrote_text_nonempty _ _ _ _ _ _ W). Qed.
+Proof. destruct a; [intros (d & W)|intros (r & d & _ & _ & W)|intros (r & d & _ & _ & W)]; exact (wrote_text_nonempty _ _ _ _ _ _ W). Qed.
 Theorem begun_out c s i : SRun c sfresh s -> Begun s i ->
   exists v0 x y t a ws h, s_out s = v0 ++ x ++ t /\ x <> [] /\ Replies (firstn i (s_log s)) (firstn i (s_said s)) v0 CKeep /\
     nth_error (s_log s) i = Some a /\ nth_error (s_said s) i = Some ws /\ Replied a ws (x ++ y) h.
@@ -998,4 +1006,38 @@ Proof.
   - destruct (written_out _ _ _ R W) as (v0 & w & t & a & ws & h & So & P & Na & Nw & Rp). exists v0, w, [], t, a, ws, h.
     rewrite app_nil_r. split; [exact So|]. split; [exact (replied_text_nonempty _ _ _ _ Rp)|]. auto.
   - exists v0, x, (s_left s), [], a, ws, h. rewrite app_nil_r. split; [exact So|]. auto.
+Qed.
+
+(** ** The requests' entries and the connection's (HS-O44c)
+
+    Every entry about a request, taken or refused, has a request of the
+    client's at its place: a refusal is made on octets of a request that
+    has begun ([HFSeq.RefusedAt]), and those are the client's.  Only the
+    connection's own 408 can be past the client's requests, and it is the
+    last entry ([HFSeq.sequence_idled_last]).  So the two are counted
+    apart: [conn_log_split]. *)
+Theorem conn_asked c d k s i a : JRun c d jfresh (k, s) -> nth_error (s_log s) i = Some a -> asked a = true -> i < length (c_sent k).
+Proof.
+  intros R N A. destruct (Nat.lt_ge_cases i (length (c_sent k))) as [L|L]; [exact L|exfalso].
+  destruct (conn_ends _ _ _ _ R) as (R1 & _ & (b & B) & _).
+  destruct (conn_split _ _ _ _ _ _ R N) as (u & y & E & T & _ & Ra).
+  rewrite firstn_all2 in T by exact L.
+  assert (Ex : u ++ (y ++ b ++ c_left k) = (c_out k ++ c_left k) ++ []) by (rewrite app_nil_r, B, E, <- !app_assoc; reflexivity).
+  pose proof (texts_unique _ _ _ _ _ T (client_texts _ _ R1) Ex) as Eu. rewrite <- Eu in Ex. apply app_inv_head in Ex.
+  apply app_eq_nil in Ex as [-> _].
+  destruct a as [q|st m|m]; [destruct Ra as (r & cl & Rq); exact (no_req_nil _ _ _ _ Rq)| |discriminate A].
+  destruct Ra as (u0 & y0 & e & Ey & [Nu _] & _). symmetry in Ey. apply app_eq_nil in Ey as [Ey _]. exact (Nu Ey).
+Qed.
+
+Theorem conn_log_split c d k s : JRun c d jfresh (k, s) ->
+  exists l o, s_log s = l ++ o /\ Forall (fun a => asked a = true) l /\ length l <= length (c_sent k) /\
+    (o = [] \/ exists m, o = [Idled m] /\ s_mode s = Halted).
+Proof.
+  intros R. destruct (conn_ends _ _ _ _ R) as (_ & R2 & _).
+  destruct (sequence_asked _ _ _ _ _ _ _ (server_log _ _ R2)) as (l & o & E & F & O). exists l, o.
+  split; [exact E|]. split; [exact F|]. split; [|exact O].
+  destruct l as [|a l] using rev_ind; [cbn; lia|]. clear IHl.
+  assert (Na : nth_error (s_log s) (length l) = Some a) by (rewrite E, <- app_assoc, nth_error_app2, Nat.sub_diag by lia; reflexivity).
+  assert (Ai : asked a = true) by (rewrite Forall_forall in F; apply F; apply in_or_app; right; left; reflexivity).
+  pose proof (conn_asked _ _ _ _ _ _ R Na Ai). rewrite length_app. cbn [length]. lia.
 Qed.

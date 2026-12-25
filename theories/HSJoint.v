@@ -57,7 +57,7 @@ Lemma sequence_reading_det px lim lv x l y1 y2 :
   Sequence px lim lv x l Reading y1 -> Sequence px lim lv x l Reading y2 -> y1 = y2.
 Proof.
   intros H1. remember Reading as m eqn:Em. revert y2 Em.
-  induction H1 as [x|x|x q r c l m z R G H IH|x q r c R|x st a r l m z F P H IH|x st a F|x st a F];
+  induction H1 as [x|x|x q r c l m z R G H IH|x q r c R|x st a r l m z F P H IH|x st a F|x st a F|x a];
     intros y2 Em H2; try discriminate Em.
   - inversion H2; subst; reflexivity.
   - inversion H2; subst; try congruence.
@@ -231,7 +231,7 @@ Definition took_ix (l : list entry) : list nat :=
 Lemma took_ix_took l i : In i (took_ix l) -> exists q, nth_error l i = Some (Took q).
 Proof.
   unfold took_ix. rewrite filter_In. intros [_ E].
-  destruct (nth_error l i) as [[q|st m]|]; try discriminate E. exists q. reflexivity.
+  destruct (nth_error l i) as [[q|st m|m]|]; try discriminate E. exists q. reflexivity.
 Qed.
 
 Lemma took_ix_nodup l : NoDup (took_ix l).
@@ -505,7 +505,7 @@ Proof.
   { refine (JR_step _ _ _ _ _ (JR_here _ _ _)
       (J_client cl2 origin2 cfresh one_k sfresh
         (K_start cl2 cfresh gq gu false eq_refl eq_refl eq_refl gu_octets
-           ltac:(discriminate) ltac:(reflexivity)) _)).
+           ltac:(discriminate) ltac:(reflexivity)) _ (fin_same _ _ _ _))).
     exists []. reflexivity. }
   assert (Gne : 0 < length gu).
   { destruct gu_octets as [Ne _]. destruct gu as [|b u]; [contradiction|cbn [length]; lia]. }
@@ -549,7 +549,7 @@ Proof.
   destruct two_done as (Sy & _ & _). pose proof (steady_run _ _ _ Sy) as R.
   assert (Ks : KStep cl2 two_k two_k_closed) by apply K_close.
   assert (Jr : JRun cl2 origin2 jfresh (two_k_closed, two_s)).
-  { refine (JR_step _ _ _ _ _ R (J_client cl2 origin2 two_k two_k_closed two_s Ks _)).
+  { refine (JR_step _ _ _ _ _ R (J_client cl2 origin2 two_k two_k_closed two_s Ks _ (fin_same _ _ _ _))).
     destruct (conn_ends _ _ _ _ R) as (_ & _ & _ & B).
     exact (begins_trans _ _ _ (proj2 (kstep_out _ _ _ Ks)) B). }
   split; [exact Ks|]. split; [exact Jr|]. split; [reflexivity|]. split; [reflexivity|].
