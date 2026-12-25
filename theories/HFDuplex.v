@@ -65,25 +65,46 @@ Definition Told (lv : level) (ws : list response) (n : next) : Prop := obeys lv 
 (** HF-III-G: a response group that switches the connection away from
     HTTP/1.1.  Its last response is a 101 or a 2xx to CONNECT
     ([Response.tunnel]).
+    - Every response of the group, the 1xx ones and the last, has no
+      Content-Length and no Transfer-Encoding: a server MUST NOT send them
+      in a 1xx (RFC 9110 §8.6, RFC 9112 §6.1) or in a 2xx to CONNECT
+      (RFC 9110 §9.3.6, RFC 9112 §6.1, §6.2).  The client's tunnel framing
+      ([Response.RB_tunnel]) is the receiver's side and does not replace
+      this.
     - A 101 (RFC 9110 §7.8, §15.2.2): the request is HTTP/1.1 or later (a
       server MUST ignore Upgrade in HTTP/1.0, and sends it no 1xx,
-      §15.2); the 101 names the new protocols, each one the client
-      offered (compared case-insensitively, [elems_lower]); it sends the
-      "upgrade" connection option with Upgrade; and if the request
-      expected 100-continue, a 100 came first.
-    - A 2xx to CONNECT (RFC 9110 §9.3.6, RFC 9112 §6.1, §6.2): no
-      Transfer-Encoding and no Content-Length.
-    Whether the new protocol can honour the request (§7.8) is the
+      §15.2); the 101 names the new protocols, each [protocol-name
+      ["/" protocol-version]] in the syntax of §7.8 ([ProtoOk]) and each
+      one the client offered: the name compared case-insensitively, the
+      version exactly ([SameProto]); it sends the "upgrade" connection
+      option with Upgrade; and if the request expected 100-continue, a 100
+      came first.
+    The order of the 101's protocols is free with respect to the client's
+    preference (§7.8: "MAY choose to ignore the order of preference"); the
+    order of layers it MUST follow is relative to an external layering, so
+    it is a condition of the joint execution ([HFSwitch.Layered]), not
+    here.  Whether the new protocol can honour the request (§7.8) is the
     application's, and not here. *)
+Fixpoint proto_split (x : bytes) : bytes * option bytes :=
+  match x with
+  | [] => ([], None)
+  | b :: r => if Byte.eqb b Byte.x2f then ([], Some r) else let (n, v) := proto_split r in (b :: n, v)
+  end.
+Definition token_ok (t : bytes) : Prop := t <> [] /\ forallb is_tchar t = true.
+Definition ProtoOk (a : bytes) : Prop :=
+  token_ok (fst (proto_split a)) /\ match snd (proto_split a) with None => True | Some v => token_ok v end.
+Definition SameProto (a b : bytes) : Prop :=
+  lower (fst (proto_split a)) = lower (fst (proto_split b)) /\ snd (proto_split a) = snd (proto_split b).
+Definition protos (fs : list field) : list bytes := list_elems (field_values s_upgrade fs).
+
 Definition SwitchOk (q : request) (ws : list response) : Prop :=
+  (forall r, In r ws -> field_values s_content_length (rsp_fields r) = [] /\ field_values s_transfer_encoding (rsp_fields r) = []) /\
   (rsp_status (last ws none_yet) = 101 ->
      1 <= snd (req_version q) /\
-     elems_lower s_upgrade (rsp_fields (last ws none_yet)) <> [] /\
-     (forall u, In u (elems_lower s_upgrade (rsp_fields (last ws none_yet))) -> In u (elems_lower s_upgrade (req_fields q))) /\
+     protos (rsp_fields (last ws none_yet)) <> [] /\
+     (forall u, In u (protos (rsp_fields (last ws none_yet))) -> ProtoOk u /\ exists u', In u' (protos (req_fields q)) /\ SameProto u u') /\
      In s_upgrade (conn_options (rsp_fields (last ws none_yet))) /\
-     (expects_continue q = true -> exists r0, In r0 ws /\ rsp_status r0 = 100)) /\
-  (rsp_status (last ws none_yet) <> 101 ->
-     field_values s_content_length (rsp_fields (last ws none_yet)) = [] /\ field_values s_transfer_encoding (rsp_fields (last ws none_yet)) = []).
+     (expects_continue q = true -> exists r0, In r0 ws /\ rsp_status r0 = 100)).
 
 Inductive ServerActs (lim : limits) (lv : level) (e : ending) (x : bytes) : option request -> list response -> bytes -> bool -> next -> Prop :=
 | SA_serve q r c ws w d k n : ServerSays lim lv e x (SRead q r c) -> Wrote (req_method q) (offers_upgrade q) ws w d k ->
