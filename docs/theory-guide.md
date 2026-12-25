@@ -460,6 +460,12 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 22. [`hs-iv-i-v1.md`](hs-iv-i-v1.md)：HS-IV-I 报告。第 1 节是本轮八项任务的完成情况，第 2、3 节是字节一致性与区间不移动的两条结论及其「要说准」，**第 4 节是 `Steady` 在 HF 响应证明里的逐条用途审查、五件事分开的判定表与三条充分条件**，第 7 节是 OPEN。
 
+23. [`hs-iv-j-v1.md`](hs-iv-j-v1.md)：HS-IV-J 报告。第 1 节是八项任务的完成情况（含两项未开始、一项部分完成的说明），**第 2 节是严格归属命题的固定、「两半强度不一样」与两处不能多读**，第 3 节是区间与客户端记录的对接、三个层次的状态表及其「要说准」，第 4 节是五个阶段的判定表，第 6 节是对 SD 1.0 与 SD-II 候选性质的影响，第 8 节是 OPEN。
+
+24. [`hs-iv-k-v1.md`](hs-iv-k-v1.md)：HS-IV-K 报告。第 2 节是区间里的 `Wrote` 见证，第 3 节是解析与消费偏移，**第 4 节是「存在一条运行原样记下」及其三条「要说准」**，第 6 节是解析确定性与 `SentAs` 的差距，**第 7 节是 HS-O48 的分项判定表（含 HS-O48b 的语义一致／字面相等两项）与剩余条件**，第 9 节是 OPEN。第 3 节另有消费终点的四种强度表。
+
+25. [`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md)：HS-IV-L A 组报告。第 2 节是队首请求加任意等待队列尾的推广与仍在的限制，第 3 节是三种收尾，第 4 节是组前端的两条禁止，第 5 节是两条通用引理，**第 6 节是 HS232 还差什么的零件表**，第 8 节是 OPEN。
+
 ### 语义对应 SC
 
 1. [`sc-i-v1.md`](sc-i-v1.md)：SC-I 报告。第 0 节是结论，第 1 节是结果矩阵，第 2 节是共同的观察映射，第 3–6 节逐项对应 L2-1 到 L2-4，第 8 节是观察语义保持审查，第 9 节是 HS 复用，第 10 节是原因归属，第 12 节是路线裁决与三个研究问题的回答。定理从 `theories/SCPair.v` 的 `SD10`、`core_both`、`sdpair_sd10_incomparable` 读起，再读 `theories/SCHS.v` 的 `sc07_cover`、`sc07_nogo` 与 `theories/SCL2.v` 的 `sc01_iff`、`sc07_attribution`。
@@ -486,6 +492,8 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 12. [`hf-iii-c-v1.md`](hf-iii-c-v1.md)：HF-III-C 报告。先读 `theories/HFPersist.v` 的 `Persists`，再读 `theories/HFSeq.v` 的 `Sequence`，然后读 `theories/HFServerConn.v` 的 `SStep` 与 `theories/HFClientConn.v` 的 `KStep`，最后读 `theories/HFConn.v` 的 `conn_requests`。
 13. [`hf-iii-d-v1.md`](hf-iii-d-v1.md)：HF-III-D 报告。先读 `theories/HFMulti.v` 的 `MInv` 与 `conn_responses`，再读 `theories/HFPipe.v`，第 3 节是模型内见证。
 14. [`hf-iii-e-v1.md`](hf-iii-e-v1.md)：HF-III-E 报告。先读 `theories/HFExpect.v` 的 `xst`、事件谓词、`Due` 与 `XStep`，再读 `XInv` 与各定理、`Settled` 与 `CompliantXRun`，最后读 `theories/HFExpectEx.v` 的 `expect_timeline` 与 `hints_then_continue`；第 9 节是首次评审的整改对照。
+15. [`hf-iii-f-v1.md`](hf-iii-f-v1.md)：HF-III-F 报告。先读 `theories/HFProxyRun.v` 的 `pst` 与 `PStep`，再读 `PInv`、`PDuty`、`ProxyMet` 与各定理，最后读 `theories/HFProxyRunEx.v` 的 `stream_up`、`proxy_run_e` 与带 100-continue 的三条运行。
+16. [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)：HS-O44 定义修改的报告。先读第 1 节的定义变化，再读 `theories/HFConn.v` 的 `FinFrom`、`theories/HFServerRead.v` 的 `ReqBegun` 与 `theories/HFSeq.v` 的 `Idled`，最后读第 6 节的见证变化。
 
 1. [`sd-ii-a-v1.md`](sd-ii-a-v1.md)：SD-II-A 报告。第 0 节回答六个问题，第 2 节是 54 个单元的总表，第 4 节是 SD 1.0 的覆盖、缺口的证据等级与定义层面的覆盖，第 5 节是已有性质，第 6 节是正常行为的自由度，第 7 节是安全要求的维度，第 8 节是观察局限。逐单元的登记在 `evidence/sd-ii/coverage.json`。
 2. [`sd-ii-b-v1.md`](sd-ii-b-v1.md)：SD-II-B 报告。第 1 节是规范依据，第 3 节是 R3 的规约，第 4 节是与 `RequestIntegrity` 的差异，第 5 节是 R7，第 6 节是逐单元适用性。

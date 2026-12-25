@@ -86,7 +86,7 @@ Proof.
   assert (N : NoRequest cut_get) by (intros (q & r & c & R); destruct (spec_complete _ _ _ _ _ R) as (q' & c' & E & _); vm_compute in E; discriminate E).
   assert (O : ~ Only400 cut_get).
   { intros [(m & t & minor & fs & x1 & K & _)|[(m & t & minor & fs & x1 & K) _]]; exact (cut_get_head _ _ _ _ K). }
-  repeat split; (apply SS_incomplete; [discriminate|exact N|auto|intros X; destruct (O X)]).
+  repeat split; (apply SS_incomplete; [discriminate|exact N|apply blank_begun; vm_compute; reflexivity|auto|intros X; destruct (O X)]).
 Qed.
 (** [Spec.Allowed] does not know that the connection has ended. *)
 Example ended_not_allowed : ~ Allowed cut_get (OReject 400).
