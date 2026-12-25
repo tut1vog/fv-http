@@ -119,7 +119,7 @@ HF 规定取走 `q1` 之后可以继续读取，当且仅当 `MayGoOn false q1 c
 
 **哪些义务不能由现有实现行为推出？** 目前确定的只有一条：nginx 的保持连接决定不能推出 `ReqPersists`，因此“收到 `close` 后不再处理请求”不能作为 nginx 的一般性质使用。其余未覆盖的项目是缺少证据，不表示存在偏差。
 
-**向 IV-VI-F 转移 HS 性质时的缺口。** `HSJoint.hs_conn_no` 以两端的运行 `JRun` 为前提。本轮只给出服务器一侧的 `SRun`。`HFConn.lift_server` 可以把服务器运行放进 `JRun`，条件是客户端已写出这些字节。因此下一步需要一条写出 `ser q1`、`ser q2` 的客户端运行，请求方向不需要响应的实现证据。这是预期，尚未证明。
+**向 IV-VI-F 转移 HS 性质时的缺口。** `HSJoint.hs_conn_no` 以两端的运行 `JRun` 为前提。本轮只给出服务器一侧的 `SRun`。`HFConn.lift_server` 可以把服务器运行放进 `JRun`，条件是客户端已写出这些字节。因此下一步需要一条写出 `ser q1`、`ser q2` 的客户端运行，请求方向不需要响应的实现证据。这一步随后由 [IV-VI-F](iv-vi-f.md) 证明。
 
 **检查。** `scripts/check-iv-life.sh` 检查 219 条定理没有公理。HF、HS 与实现语义 1.0 的定义都没有修改。本轮没有改动 C 证明。
 
@@ -139,4 +139,4 @@ HF 规定取走 `q1` 之后可以继续读取，当且仅当 `MayGoOn false q1 c
 
 ## 下一步
 
-IV-VI-F：把 HS 的请求方向结论转移到上述执行。
+IV-VI-F 把 HS 的请求方向结论转移到上述执行，见 [`iv-vi-f.md`](iv-vi-f.md)。

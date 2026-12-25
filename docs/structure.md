@@ -789,10 +789,11 @@
 | `docs/iv-vi-d5.md` | IV-VI-D5 报告：解析器出口与下一请求入口的对应，内存与字段对应表、前提差异、组合见证、尚未连接的前提 |
 | `docs/iv-vi-d.md` | IV-VI-D 总报告与 IV-VI-D6：双请求主定理的适用范围与量化方向、共享记录、见证的分层证据、冻结的可信前提、向 HF 连接语义迁移的需求 |
 | `docs/iv-vi-e.md` | IV-VI-E 报告：双请求执行与 HF 服务器运行的对应、继续读取的条件、HF 义务的状态表与已知偏差 |
+| `docs/iv-vi-f.md` | IV-VI-F 报告：HS 请求方向安全性质的两层转移、由实现构造的观察、见证与适用边界、证明链的覆盖范围 |
 | `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
 | `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |
 | `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228、IV253：由新请求的记录、`ngx_http_set_keepalive` 返回的缓冲区得到请求行循环的不变式 |
-| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV279：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`NgxHand` 由 `ngx_http_set_keepalive` 的合同得到剩余字节，`NgxBody` 由正文结束时的两份合同得到 `NgxHand.Left`，`NgxExit` 由头部出口的记录得到 `NgxBody.InPlace`，`NgxTwo` 汇总双请求执行与它的对应条件，`LifeHS`、`ConnHS`、`NgxTwoHS` 映射到 HS 与 `SFDiscard`，`NgxTwoHS` 含双请求主定理，`NgxTwoHF` 把双请求执行对应到 HF 的服务器运行，`LifeWit`、`ConnWit`、`ExitWit`、`TwoWit`、`HFWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
+| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV289：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`NgxHand` 由 `ngx_http_set_keepalive` 的合同得到剩余字节，`NgxBody` 由正文结束时的两份合同得到 `NgxHand.Left`，`NgxExit` 由头部出口的记录得到 `NgxBody.InPlace`，`NgxTwo` 汇总双请求执行与它的对应条件，`LifeHS`、`ConnHS`、`NgxTwoHS` 映射到 HS 与 `SFDiscard`，`NgxTwoHS` 含双请求主定理，`NgxTwoHF` 把双请求执行对应到 HF 的服务器运行，`NgxTwoSafe` 把 HS 的安全性质转移到双请求执行，`LifeWit`、`ConnWit`、`ExitWit`、`TwoWit`、`HFWit`、`SafeWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |
