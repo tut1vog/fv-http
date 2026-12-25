@@ -59,7 +59,7 @@ Definition GIR (said : list (list response)) (got : list (nat * response)) (owne
   forall i, got_of i got <> [] \/ i < owner -> exists ws, nth_error said i = Some ws /\
     Forall2 R (firstn (length (got_of i got)) ws) (got_of i got) /\ (i < owner -> length (got_of i got) = length ws).
 
-Lemma gir_fresh : GIR (s_said sfresh) (c_got cfresh) (c_owner cfresh).
+Lemma gir_fresh : GIR (vgroups sfresh) (c_got cfresh) (c_owner cfresh).
 Proof. intros i [N|N]; [destruct N; reflexivity|cbn in N; lia]. Qed.
 
 Lemma gir_prefix said got j ws : GIR said got j -> nth_error said j = Some ws -> Forall2 R (firstn (length (got_of j got)) ws) (got_of j got).
@@ -83,18 +83,39 @@ Qed.
 
 Lemma gir_grows said said' got owner : Grows said said' -> GIR said got owner -> GIR said' got owner.
 Proof. intros G H i Hi. destruct (H i Hi) as (ws & W & F & L). exists ws. split; [exact (grows_nth _ _ _ _ G W)|split; [exact F|exact L]]. Qed.
+
+(** HF-R4: a server step adds a group or more of the last one
+    ([HFMulti.VExt]), past the client's place. *)
+Lemma gir_extend got owner l ws ws' : GIR (l ++ [ws]) got owner -> owner <= length l -> GIR (l ++ [ws ++ ws']) got owner.
+Proof.
+  intros H O i Hi. destruct (H i Hi) as (v & W & F & L). destruct (Nat.lt_ge_cases i (length l)) as [Lt|Ge].
+  - exists v. rewrite nth_error_app1 in * by exact Lt. auto.
+  - assert (Ei : i = length l) by (assert (X : i < length (l ++ [ws])) by (apply nth_error_Some; congruence); rewrite length_app in X; cbn in X; lia). subst i.
+    rewrite nth_error_app2, Nat.sub_diag in W by lia. injection W as <-. exists (ws ++ ws').
+    rewrite nth_error_app2, Nat.sub_diag by lia. split; [reflexivity|]. pose proof (Forall2_length F) as Lf. rewrite length_firstn in Lf.
+    rewrite firstn_app_le by lia. split; [exact F|intros X; lia].
+Qed.
+Lemma gir_append said got owner ws : GIR said got owner -> owner <= length said -> GIR (said ++ [ws]) got owner.
+Proof.
+  intros H O i Hi. destruct (H i Hi) as (v & W & F & L). exists v. rewrite nth_error_app1 by (apply nth_error_Some; congruence). auto.
+Qed.
 End Rel.
 
 (** ** HS248: the strengthened invariant *)
-Definition SimInv (k : cconn) (s : sconn) : Prop := GIR rsp_sim (s_said s) (c_got k) (c_owner k).
+Definition SimInv (k : cconn) (s : sconn) : Prop := GIR rsp_sim (vgroups s) (c_got k) (c_owner k).
 
-Lemma sim_server_step d k s s' : SStep d s s' -> SimInv k s -> SimInv k s'.
-Proof. intros H G. destruct (sstep_grows _ _ _ H) as (_ & Gs & _). exact (gir_grows _ _ _ _ _ Gs G). Qed.
+Lemma sim_server_step c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> MInv k s -> SimInv k s -> SimInv k s'.
+Proof.
+  intros R H M G. unfold SimInv in *. destruct (sstep_vext _ _ _ _ _ R H M) as [E|[(ws & E & O)|(l & ws & ws' & E1 & E2 & O)]].
+  - rewrite E. exact G.
+  - rewrite E. exact (gir_append _ _ _ _ _ G O).
+  - rewrite E2. rewrite E1 in G. exact (gir_extend _ _ _ _ _ _ G O).
+Qed.
 
 Lemma sim_client_step c d k k' s : JRun c d jfresh (k, s) -> KStep c k k' -> reads k' -> MInv k s -> SimInv k s -> SimInv k' s.
 Proof.
-  intros R H Rd' [G P] Gs. destruct (conn_ends _ _ _ _ R) as (R1 & _ & _ & (b0 & Eb)). pose proof (krun_inv _ _ _ (cfresh_inv c) R1) as KI.
-  destruct (ki_waits _ _ KI) as (done & Wd). pose proof (owner_at _ _ Wd) as Eo. pose proof (ki_owns _ _ KI) as Ow.
+  intros R H Rd' (G & Po & Ob & P) Gs. destruct (conn_ends _ _ _ _ R) as (R1 & R2 & _ & (b0 & Eb)). pose proof (krun_inv _ _ _ (cfresh_inv c) R1) as KI.
+  destruct (ki_waits _ _ KI) as (done & Wd). pose proof (owner_at _ _ Wd) as Eo. pose proof (ki_owns _ _ KI) as Ow. pose proof (said_done _ _ R2) as Ls.
   pose proof (reads_back _ _ _ H Rd') as Rk.
   assert (Sh : exists cons T, c_all k = cons ++ c_in k /\ s_out s ++ s_left s = cons ++ T /\ Ahead k s T /\ T = c_in k ++ (b0 ++ s_left s)).
   { destruct (P Rk) as (cons & T & E1 & E2 & A). exists cons, T. do 3 (split; [assumption|]). rewrite Eb, E1, <- !app_assoc in E2. symmetry. exact (app_inv_head _ _ _ E2). }
@@ -109,14 +130,36 @@ Proof.
   - exact Gs.
   - (* a 1xx: the octets it was read off are the server's own *)
     destruct Sh as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq.
-    destruct (read_case c k s T _ q r x' ck Nq Hr ET A) as (ws & r0 & t & W & Eq & V & _ & Nc & Ti & _).
-    destruct (Ti Fi) as (u & w' & gs & dd & kk & Ec & ET' & Nt & Wr & D & L & k0 & U & I0 & Nc0).
-    assert (Ea : u ++ x' = c_in k ++ []) by (rewrite app_nil_r; symmetry; exact Ec).
-    destruct (front_read (c_role c) (c_end k) (req_method q) u r0 k0 x' (c_in k) [] r x' ck U Ea Hr) as (V2 & _ & _).
-    exact (gir_add rsp_sim _ _ _ ws r0 t r false Gs (fun i x I1 => proj2 (Ow i x I1)) W Eq V2 (fun X => ltac:(discriminate X))).
+    destruct (Nat.eq_dec (c_owner k) (vdone s)) as [J|J].
+    + (* of the group begun early *)
+      assert (A1 : length (got_of (c_owner k) (c_got k)) <= length (vopen s) /\ T = pre_text (skipn (length (got_of (c_owner k) (c_got k))) (vopen s))).
+      { destruct A as [(_ & L & Et)|(J' & _)]; [auto|lia]. }
+      destruct A1 as [Lg ET0]. destruct (read_open _ _ _ _ _ _ _ _ _ Nq Po J Hr ET ET0) as (r0 & t & rest & Sk & Eop & Ed & V & _ & Nc & Ec & ET1).
+      assert (Np : s_pre s <> []) by (intros Y; rewrite Eop, Y, skipn_nil in Sk; discriminate Sk).
+      assert (Nv : nth_error (vgroups s) (c_owner k) = Some (map fst (vopen s))).
+      { unfold vgroups. rewrite Eop. destruct (s_pre s) as [|e l] eqn:Ep; [contradiction|]. rewrite J, Ed, nth_error_app2, Ls, Nat.sub_diag by lia. reflexivity. }
+      assert (Ew : map fst (vopen s) = firstn (length (got_of (c_owner k) (c_got k))) (map fst (vopen s)) ++ r0 :: map fst rest).
+      { rewrite <- (firstn_skipn (length (got_of (c_owner k) (c_got k))) (vopen s)) at 1. rewrite map_app, Sk, map_firstn. reflexivity. }
+      destruct (Po Np) as (q0 & Q0 & W0). rewrite J, Ed, Q0 in Nq. injection Nq as <-.
+      assert (Pf : pre_final (s_pre s) = false) by (unfold vopen in Eop; destruct (pre_final (s_pre s)); [symmetry in Eop; contradiction|reflexivity]).
+      pose proof (forall_skipn _ (length (got_of (c_owner k) (c_got k))) _ (prewell_open _ _ W0 Pf)) as Fo. rewrite <- Eop, Sk in Fo.
+      apply Forall_cons_iff in Fo as [((k0 & U) & _ & _) _]. cbn [fst snd] in U.
+      assert (Ea : t ++ x' = c_in k ++ []) by (rewrite app_nil_r; symmetry; exact Ec).
+      destruct (front_read (c_role c) (c_end k) (req_method q0) t r0 k0 x' (c_in k) [] r x' ck U Ea Hr) as (V2 & _ & _).
+      exact (gir_add rsp_sim _ _ _ _ r0 (map fst rest) r false Gs (fun i x I1 => proj2 (Ow i x I1)) Nv Ew V2 (fun X => ltac:(discriminate X))).
+    + assert (Lo : c_owner k < vdone s) by (pose proof (ahead_le _ _ _ A); lia).
+      destruct (read_case c k s T _ q r x' ck Nq Lo Hr ET A) as (ws & r0 & t & W & Eq & V & _ & Nc & Ti & _).
+      destruct (Ti Fi) as (u & w' & gs & dd & kk & Ec & ET' & Nt & Wr & D & L & k0 & U & I0 & Nc0).
+      assert (Ea : u ++ x' = c_in k ++ []) by (rewrite app_nil_r; symmetry; exact Ec).
+      destruct (front_read (c_role c) (c_end k) (req_method q) u r0 k0 x' (c_in k) [] r x' ck U Ea Hr) as (V2 & _ & _).
+      exact (gir_add rsp_sim _ _ _ ws r0 t r false Gs (fun i x I1 => proj2 (Ow i x I1)) W Eq V2 (fun X => ltac:(discriminate X))).
   - (* the final response *)
     destruct Sh as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq.
-    destruct (read_case c k s T _ q r x' ck Nq Hr ET A) as (ws & r0 & t & W & Eq & V & Tf & _ & _ & Tk).
+    destruct (Nat.eq_dec (c_owner k) (vdone s)) as [J|J].
+    { exfalso. assert (A1 : T = pre_text (skipn (length (got_of (c_owner k) (c_got k))) (vopen s))) by (destruct A as [(_ & _ & Et)|(J' & _)]; [exact Et|lia]).
+      destruct (read_open _ _ _ _ _ _ _ _ _ Nq Po J Hr ET A1) as (_ & _ & _ & _ & _ & _ & _ & Y & _). congruence. }
+    assert (Lo : c_owner k < vdone s) by (pose proof (ahead_le _ _ _ A); lia).
+    destruct (read_case c k s T _ q r x' ck Nq Lo Hr ET A) as (ws & r0 & t & W & Eq & V & Tf & _ & _ & Tk).
     destruct ck; [|exfalso; destruct Rd' as [X|X]; cbn in X; discriminate X|exfalso; destruct Rd' as [X|X]; cbn in X; discriminate X].
     destruct (Tk Fi eq_refl) as (u & gs & Ec & ET' & L & k0 & U & I0 & Nu).
     assert (Ea : u ++ x' = c_in k ++ []) by (rewrite app_nil_r; symmetry; exact Ec).
@@ -126,13 +169,20 @@ Proof.
     rewrite Eo'. exact (gir_add rsp_sim _ _ _ ws r0 t r true Gs (fun i x I1 => proj2 (Ow i x I1)) W Eq V2 (fun _ => Tf Fi)).
   - (* a refusal: what the server wrote is never refused *)
     exfalso. destruct Sh as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq. pose proof (refuse_allowed _ _ _ _ Hr) as Ha.
-    destruct A as [(J & ET0 & Z)|(J & q1 & ws & rest & w & dd & kk & gs & Q1 & W & Eq & Nr & Wr & D & L & ET0)].
-    + rewrite ET0 in ET. symmetry in ET. apply app_eq_nil in ET as [Ec _]. rewrite Ec in Ha. exact (empty_not_refused _ _ Ha).
+    destruct A as [(J & Lg & ET0)|(J & q1 & ws & rest & w & dd & kk & gs & Q1 & W & Eq & Nr & Wr & D & L & ET0)].
+    + rewrite ET0 in ET. destruct (skipn (length (got_of (c_owner k) (c_got k))) (vopen s)) as [|[r0 t] rest] eqn:Sk0.
+      * cbn in ET. symmetry in ET. apply app_eq_nil in ET as [Ec _]. rewrite Ec in Ha. exact (empty_not_refused _ _ Ha).
+      * assert (Ne : vopen s <> []) by (intros Y; rewrite Y, skipn_nil in Sk0; discriminate Sk0).
+        destruct (pre_final (s_pre s)) eqn:Pr; [unfold vopen in Ne; rewrite Pr in Ne; contradiction|]. rewrite (vopen_open _ Pr) in Sk0, Ne.
+        destruct (Po Ne) as (q0 & Q0 & W0). rewrite J, (vdone_open _ Pr), Q0 in Nq. injection Nq as <-.
+        pose proof (forall_skipn _ (length (got_of (c_owner k) (c_got k))) _ (prewell_open _ _ W0 Pr)) as Fo. rewrite Sk0 in Fo.
+        apply Forall_cons_iff in Fo as [((k0 & U) & _ & _) _]. cbn [fst snd] in U. cbn [pre_text map concat] in ET.
+        exact (no_refuse _ _ _ _ _ _ _ _ _ U ET Hr).
     + rewrite Nq in Q1. injection Q1 as <-. rewrite ET0 in ET.
       inversion Wr as [r u k0 U I0 J0|r u C|r u k0 ws' w' dd' kk' U I0 NC W']; subst.
       * exact (no_refuse _ _ _ _ _ _ _ _ _ U ET Hr).
-      * destruct (D eq_refl) as [-> _]. cbn in ET. rewrite app_nil_r in ET. rewrite ET in C. exact (no_refuse_close _ _ _ _ _ _ C Hr).
-      * rewrite <- app_assoc in ET. exact (no_refuse _ _ _ _ _ _ _ _ _ U ET Hr).
+      * destruct (D eq_refl) as [-> Wl]. destruct (wleft_closed _ Wl) as [Eo0 _]. rewrite Eo0 in ET. cbn in ET. rewrite app_nil_r in ET. rewrite ET in C. exact (no_refuse_close _ _ _ _ _ _ C Hr).
+      * rewrite <- !app_assoc in ET. exact (no_refuse _ _ _ _ _ _ _ _ _ U ET Hr).
   - assert (Eo' : c_owner (mkCconn (c_all k) [] (c_end k) (c_sent k) [] (c_got k) (c_out k) (c_left k) (c_mode k)) = c_owner k) by (unfold c_owner; cbn [c_sent c_wait]; rewrite Wq; reflexivity).
     rewrite Eo'. exact Gs.
   - exact Gs.
@@ -147,7 +197,7 @@ Proof.
   destruct b as [k s]. cbn [fst snd] in *.
   inversion H as [k0 k' s0 S1 B Fk|k0 s0 s' S1 B Fs]; subst; cbn [fst snd] in *.
   - exact (sim_client_step _ _ _ _ _ R S1 Rd M Gs).
-  - exact (sim_server_step _ _ _ _ S1 Gs).
+  - exact (sim_server_step _ _ _ _ _ R S1 M Gs).
 Qed.
 
 (** ** HS249: every response of an answered request, body and all
@@ -156,7 +206,7 @@ Qed.
     [rsp_sim] in place of [SentAs]: the bodies are equal, and the
     trailers are related field by field. *)
 Corollary steady_said_sim c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
-  exists ws, nth_error (s_said s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
+  exists ws, nth_error (vgroups s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
 Proof.
   intros Sy F Rd Li. destruct (steady_siminv c d (k, s) Sy F Rd i (or_intror Li)) as (ws & W & P & L).
   exists ws. split; [exact W|]. rewrite (L Li), firstn_all in P. exact P.
@@ -171,7 +221,7 @@ Qed.
 Definition SimAttrib (k : cconn) (s : sconn) : Prop :=
   forall i r', RespRead k i r' -> exists r, RespDecided s i r /\ rsp_sim r r'.
 Definition SimExact (k : cconn) (s : sconn) : Prop :=
-  forall i, i < c_owner k -> exists ws, nth_error (s_said s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
+  forall i, i < c_owner k -> exists ws, nth_error (vgroups s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
 
 Theorem steady_sim_attrib c d k s : Steady c d (k, s) -> Framings k s -> reads k -> SimAttrib k s /\ SimExact k s.
 Proof.
@@ -201,18 +251,18 @@ Definition RequestSim (k : cconn) (s : sconn) : Prop :=
   forall i r', RespRead k i r' -> exists q r a, nth_error (c_sent k) i = Some q /\
     nth_error (s_log s) i = Some a /\ asked a = true /\ RespDecided s i r /\ rsp_sim r r'.
 
-Theorem request_sim c d k s : Steady c d (k, s) -> Framings k s -> reads k -> NoIdleRead k s -> RequestSim k s.
+Theorem request_sim c d k s : Steady c d (k, s) -> Framings k s -> reads k -> NoPre s -> NoIdleRead k s -> RequestSim k s.
 Proof.
-  intros Sy F Rd Ni i r' Rr.
-  destruct (proj2 (request_iff_no_idle_read _ _ _ _ Sy (framings_head_known _ _ F)) Ni i r' Rr) as (q & r1 & a & Q & Aa & Ask & _ & _).
+  intros Sy F Rd Np Ni i r' Rr.
+  destruct (proj2 (request_iff_no_idle_read _ _ _ _ Sy Np (framings_head_known _ _ F)) Ni i r' Rr) as (q & r1 & a & Q & Aa & Ask & _ & _).
   destruct (proj1 (steady_sim_attrib _ _ _ _ Sy F Rd) i r' Rr) as (r & D & V).
   exists q, r, a. split; [exact Q|]. split; [exact Aa|]. split; [exact Ask|]. split; [exact D|exact V].
 Qed.
 
-Corollary request_sim_no_idled c d k s : Steady c d (k, s) -> Framings k s -> reads k -> NoIdled (s_log s) -> RequestSim k s.
+Corollary request_sim_no_idled c d k s : Steady c d (k, s) -> Framings k s -> reads k -> NoPre s -> NoIdled (s_log s) -> RequestSim k s.
 Proof.
-  intros Sy F Rd Nd. apply (request_sim _ _ _ _ Sy F Rd). intros i r m Rr E.
-  pose proof (request_attrib_no_idled _ _ _ _ (steady_run _ _ _ Sy) (framings_head_known _ _ F) Nd) as Ra.
+  intros Sy F Rd Np Nd. apply (request_sim _ _ _ _ Sy F Rd Np). intros i r m Rr E.
+  pose proof (request_attrib_no_idled _ _ _ _ (steady_run _ _ _ Sy) Np (framings_head_known _ _ F) Nd) as Ra.
   destruct (Ra i r Rr) as (q & r0 & a & _ & Aa & Ask & _). rewrite E in Aa. injection Aa as <-. discriminate Ask.
 Qed.
 
@@ -227,15 +277,15 @@ Corollary steady_sim_head c d k s : Steady c d (k, s) -> HeadKnown k s -> reads 
 Proof. intros Sy Hk Rd. exact (steady_sim_attrib _ _ _ _ Sy (conn_framings _ _ _ _ (steady_run _ _ _ Sy) Hk) Rd). Qed.
 
 Corollary steady_said_sim_head c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k ->
-  exists ws, nth_error (s_said s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
+  exists ws, nth_error (vgroups s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
 Proof. intros Sy Hk Rd L. exact (steady_said_sim _ _ _ _ _ Sy (conn_framings _ _ _ _ (steady_run _ _ _ Sy) Hk) Rd L). Qed.
 
 (** ** HS-F122: the same without [HFMulti.Steady]
 
     [HSAttrib.jrun_steady_no_idled] recovers it, so a run with no
     connection-level record needs only [HFConn.JRun]. *)
-Theorem request_sim_jrun c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> reads k -> NoIdled (s_log s) -> RequestSim k s.
+Theorem request_sim_jrun c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> reads k -> NoPre s -> NoIdled (s_log s) -> RequestSim k s.
 Proof.
-  intros R Hk Rd Nd.
-  exact (request_sim_no_idled _ _ _ _ (jrun_steady_no_idled _ _ _ _ R Nd) (conn_framings _ _ _ _ R Hk) Rd Nd).
+  intros R Hk Rd Np Nd.
+  exact (request_sim_no_idled _ _ _ _ (jrun_steady_no_idled _ _ _ _ R Nd) (conn_framings _ _ _ _ R Hk) Rd Np Nd).
 Qed.
