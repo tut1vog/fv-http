@@ -31,6 +31,9 @@ Definition found (h : SH.handoff) : list Z := skipn (SH.hd_used h) (SH.hd_before
 
 Record kept := mkKept { kp_parsed : list Z; kp_head : nat; kp_body : Z; kp_hand : SH.handoff }.
 Definition kept_ok (x : kept) : Prop := found (kp_hand x) = skipn (kp_head x + Z.to_nat (kp_body x)) (kp_parsed x) /\ SH.handed (kp_hand x).
+(** The body, if there is one, was all in the buffer when the header had been
+    parsed: nothing more of the request was read ([BodyModel.kept_inside]). *)
+Definition kept_in (x : kept) : Prop := (kp_head x + Z.to_nat (kp_body x) <= length (kp_parsed x))%nat.
 
 Record copied := mkCopied { cp_unread : list Z; cp_extra : list Z; cp_hand : SH.handoff }.
 Definition copied_ok (x : copied) : Prop := found (cp_hand x) = cp_unread x ++ cp_extra x /\ SH.handed (cp_hand x).

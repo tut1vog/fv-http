@@ -41,6 +41,14 @@ Proof.
   apply (hand_model ge). exists cr, pa, pc, de, fr, rd, ti, cl, A, m2, r, c, rev, l, v3, m3. auto 10.
 Qed.
 
+(** What the entry of the body needs is part of the record: the body lies in
+    the buffer. *)
+Theorem kept_inside ge x : KeptRun ge x -> SE.kept_in x.
+Proof.
+  intros (cr & pa & pc & de & fr & rd & ti & cl & A & m0 & r & v & m1 & m2 & _ & _ & _ & En & _). pose proof (be_body _ _ _ _ _ _ En) as [_ [B _]].
+  unfold SE.kept_in. lia.
+Qed.
+
 Theorem copied_model ge x : CopiedRun ge x -> SE.copied_ok x.
 Proof.
   intros (cr & pa & pc & de & fr & rd & ti & cl & mc & A & m0 & r & buf & m1 & m2 & U & Ce & Cf & En & Hb & R & Un & c & rev & l & v3 & m3 & Ke & X & N & Nx).

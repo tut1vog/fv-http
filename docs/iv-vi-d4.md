@@ -174,7 +174,7 @@ IV-VI-D3 的 `Left` 就是 A 与 B 之间的关系。
 | --- | --- |
 | 缓冲区起点、初始字段、`ngx_http_set_keepalive` 的交接 | 已证明（IV-VI-D1 至 D3） |
 | 上一请求结束到 `ngx_http_set_keepalive` 的剩余字节 | `InPlace` 路径：以头部出口对应与 `Held` 为条件**已证明**。`Copied` 路径：只**证明**了复制与交接，正文读取器的结论是前提 |
-| 解析器出口与 C 内存的对应、`HeldLine` 的非零起点、`NextEntry` 接到解析入口 | 没有连接，IV-VI-D5 |
+| 解析器出口与 C 内存的对应、`HeldLine` 的非零起点、`NextEntry` 接到解析入口 | 普通缓冲区路径已由 [IV-VI-D5](iv-vi-d5.md) 连接，同一块内存仍是前提 |
 | 汇总为一条双请求的实现级符合性定理 | IV-VI-D6 |
 | 决定保持连接并调用到 `ngx_http_set_keepalive`，返回后的事件循环 | 前提，未安排 |
 | `Alloc`、`Callees`、`memcpy` 对真实函数成立 | 前提，未安排 |

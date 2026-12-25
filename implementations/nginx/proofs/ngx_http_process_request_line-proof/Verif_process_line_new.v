@@ -12,18 +12,27 @@
     - [fresh_fields]: at [new_request] they are the fields of [fresh];
     - [line_inv_new]: hence [line_inv] at the start of a request, at any
       offset [p0].  What is left to assume is about the buffer, the
-      connection and the event, not about the parser's fields. *)
+      connection and the event, not about the parser's fields;
+    - [AtEntry x S]: the state [S] holds what the record [x] says of the
+      buffer when keepalive has returned ([SpecNextBuf.nextbuf], proved in
+      the same way: [NextBuf.buf_model]);
+    - [line_inv_next] (IV253, IV254): hence [line_inv] on the bytes of that
+      buffer at the offset where the request before ended.  Left to assume
+      are [AtEntry] itself, which is that both units see one memory, and
+      the flags and the pointer to a server that [en_*] lists. *)
 
 From Stdlib Require Import String.
 Require Import VST.floyd.proofauto.
 Require Import NginxFV.ngx_http_process_request_line.
+Require Import NginxFV.VerifLib.
 Require Import NginxFV.SpecRequestLine.
 Require Import NginxFV.SpecProcessLine.
 Require Import NginxFV.Verif_process_line_defs.
 Require Import NginxFV.Verif_process_line_hand.
-From NginxFV Require SpecRequestInit.
+From NginxFV Require SpecRequestInit SpecNextBuf.
 
 Module SI := NginxFV.SpecRequestInit.
+Module SN := NginxFV.SpecNextBuf.
 Local Open Scope Z_scope.
 
 (** A pointer that the record does not name is NULL. *)
@@ -77,4 +86,40 @@ Proof.
   - exact (li_qu _ _ LI).
   - exact (li_pl _ _ LI).
   - exact (li_em _ _ LI).
+Qed.
+
+(** What the buffer, the connection and the event of [S] are at the entry. *)
+Record AtEntry (x : SN.nextbuf) (S : xs) : Prop := mkAtEntry {
+  en_cap : x_cap S = SN.nb_cap x;
+  en_pos : q_pos (x_q S) = Z.of_nat (SN.SH.hd_used (SN.nb_hand x));
+  en_last : q_last (x_q S) = Zlength (SN.SH.hd_before (SN.nb_hand x));
+  en_len : Zlength (q_cts (x_q S)) = x_cap S;
+  en_cts : sublist 0 (q_last (x_q S)) (q_cts (x_q S)) = map (fun z => Vint (Int.repr z)) (SN.SH.hd_before (SN.nb_hand x));
+  en_byte : Forall (fun z => 0 <= z <= Byte.max_unsigned) (SN.SH.hd_before (SN.nb_hand x));
+  en_init : LineInit (SN.SH.hd_init (SN.nb_hand x)) (x_P S);
+  en_max : x_cap S <= Int64.max_signed;
+  en_err : flag (q_err (x_q S));
+  en_rdy : flag (q_rdy (x_q S));
+  en_ts : flag (q_ts (x_q S));
+  en_srv : exists sl sd, l_srv (x_L S) = (vl sl, sd) }.
+
+Theorem line_inv_next x S :
+  SN.nextbuf_ok x -> AtEntry x S ->
+  exists s, bytes s = SN.SH.hd_before (SN.nb_hand x) /\
+    skipn (SN.SH.hd_used (SN.nb_hand x)) (bytes s) = SN.SH.hd_next (SN.nb_hand x) /\
+    line_inv S s (Z.of_nat (SN.SH.hd_used (SN.nb_hand x))) PNull fresh (x_P S).
+Proof.
+  intros [[Hn Hi] [Hu Hc]] [E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 E11 E12].
+  set (w := SN.SH.hd_before (SN.nb_hand x)) in *. rewrite Hi in E7.
+  assert (Eb : bytes (map Byte.repr w) = w).
+  { unfold bytes. rewrite map_map. transitivity (map (fun z : Z => z) w); [|apply map_id].
+    apply map_ext_in. intros z Iz. apply Byte.unsigned_repr. exact (proj1 (Forall_forall _ _) E6 z Iz). }
+  exists (map Byte.repr w). split; [exact Eb|]. split; [rewrite Eb, Hn; reflexivity|].
+  rewrite Zlength_correct in E3.
+  apply line_inv_new; try assumption.
+  - unfold pre_buffer. cbv zeta. rewrite E2, E3. repeat split; lia.
+  - lia.
+  - rewrite Zlength_map, Zlength_correct. symmetry. exact E3.
+  - rewrite Zlength_map, Zlength_correct, <- E3, E5, map_map. apply map_ext_in. intros z Iz.
+    unfold Vubyte. rewrite Byte.unsigned_repr by exact (proj1 (Forall_forall _ _) E6 z Iz). reflexivity.
 Qed.

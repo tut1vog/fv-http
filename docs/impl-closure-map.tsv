@@ -29,3 +29,4 @@ M24	ngx_http_create_request, ngx_http_alloc_request (fields of a new request)	ng
 M25	ngx_http_set_keepalive (bytes left: the buffer of the next request)	ngx_http_create_request-proof	Handoff.hand_model	SpecHandoff.v	-	NgxHand.HandInit (NgxInit.ReuseInit)	manual
 M26	ngx_http_discard_request_body (body in the header's buffer: the bytes behind it)	ngx_http_create_request-proof	BodyModel.kept_model	SpecBodyEnd.v	-	NgxBody.InPlace (NgxHand.Left)	manual
 M27	ngx_http_copy_pipelined_header (body in a buffer of its own: the bytes behind it)	ngx_http_create_request-proof	BodyModel.copied_model	SpecBodyEnd.v	-	NgxBody.Copied (NgxHand.Left)	manual
+M28	ngx_http_set_keepalive (the whole buffer of the next request)	ngx_http_create_request-proof	NextBuf.buf_model	SpecNextBuf.v	-	Verif_process_line_new.line_inv_next (AtEntry)	manual

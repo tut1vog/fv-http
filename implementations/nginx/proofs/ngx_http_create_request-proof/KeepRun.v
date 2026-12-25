@@ -68,7 +68,9 @@ Fixpoint bytes_from (i : Z) (w : list int) : list fact :=
   | x :: w => (i, Mint8unsigned, is (Vint x)) :: bytes_from (i + 1) w
   end.
 
-Record Names := mkNames { n_r : val; n_c : val; n_lg : val; n_cx : val; n_b : val; n_cb : val; n_hc : val; n_rev : val; n_wev : val; n_qp : val; n_pl : val; n_bq : block }.
+(** [n_bx]: facts of [r->header_in] that the function neither uses nor
+    changes. *)
+Record Names := mkNames { n_r : val; n_c : val; n_lg : val; n_cx : val; n_b : val; n_cb : val; n_hc : val; n_rev : val; n_wev : val; n_qp : val; n_pl : val; n_bq : block; n_bx : list fact }.
 
 Section Cellsof.
   Variable n : Names.
@@ -76,7 +78,7 @@ Section Cellsof.
   Definition c_facts : list fact := [(8, Mint64, is (n_rev n)); (16, Mint64, is (n_wev n)); (168, Mint64, is (n_cb n)); (88, Mint64, is (n_pl n))].
   Definition c_head : list cell := [(rg (n_c n) 224, (80, Mint64, is (n_lg n)) :: c_facts); (rg (n_lg n) 80, [(40, Mint64, is (n_cx n))]); (rg (n_cx n) 24, [])].
   Definition c_old : cell := (rg (n_r n) 1344, [(8, Mint64, is (n_c n)); (1096, Mint64, is (n_hc n)); (96, Mint64, is (n_b n))]).
-  Definition c_buf : list cell := [(rg (n_b n) 80, [(0, Mint64, is (Vptr bb op)); (8, Mint64, is (Vptr bb ol))]); (rg (Vptr bb os) (Z.of_nat (length w)), bytes_from 0 w)].
+  Definition c_buf : list cell := [(rg (n_b n) 80, (0, Mint64, is (Vptr bb op)) :: (8, Mint64, is (Vptr bb ol)) :: n_bx n); (rg (Vptr bb os) (Z.of_nat (length w)), bytes_from 0 w)].
   Definition c_rest (busy : val) (ex : list cell) : list cell :=
     (rg (n_hc n) 56, [(16, Mint64, is busy)]) :: (rg (n_rev n) 104, [(0, Mint64, is (n_c n))]) :: (rg (n_wev n) 88, []) ::
     (rg (Vptr (n_bq n) Ptrofs.zero) 16, [(0, Mint64, is (n_qp n))]) :: ex.
