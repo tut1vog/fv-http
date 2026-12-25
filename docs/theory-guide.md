@@ -461,6 +461,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 35. [`iv-viii-a.md`](iv-viii-a.md)：HAProxy 如何把读到的请求写给服务器。先读 IV382 的关口评估与 IV381 的可信前提，再读 `implementations/haproxy/bridge/HapHtx.v`、`implementations/haproxy/bridge/HapEmit.v`（函数模型）与 `implementations/lifecycle/HapForward.v`（结论）。
 36. [`iv-viii-b1.md`](iv-viii-b1.md)：一个实现写出的字节如何成为另一个实现的输入。先读 IV394 的剩余前提，再读 `implementations/lifecycle/HapNgx.v`；只需要 nginx 一侧、写方任意时，读 `implementations/lifecycle/NgxTwoHS.v` 中关于 `TextJoined` 的部分。
 37. [`iv-viii-b2.md`](iv-viii-b2.md)：多个请求如何排在一条后端连接上。先读 IV397 的三个层次与 IV411 的前提，再读 `implementations/haproxy/bridge/HapBack.v`（函数模型）与 `implementations/lifecycle/HapBackConn.v`（定理）。
+38. [`iv-viii-c.md`](iv-viii-c.md)：两个客户端请求经过 HAProxy 到 nginx 的端到端对应。先读 IV413 的执行域与 IV417 的调度规则，再读 `implementations/lifecycle/HapOrigin.v`（来源）与 `implementations/lifecycle/HapToNgx.v`（三组定理）。
 
 20. [`hs-iv-g-v1.md`](hs-iv-g-v1.md)：HS-IV-G 报告。第 0 节是四问答复，第 1 节是结果与来源对照，**第 5 节写明已证的充分条件与没有证的必要性（按 HS-F87、HS-F88 整改过）**，第 6.5 节逐条登记归属性质的强度边界，第 8 节是 OPEN。
 21. [`hs-iv-h-v1.md`](hs-iv-h-v1.md)：HS-IV-H 报告。第 0 节是四个问题的答案，第 1 节是结果与来源对照，第 3 节是 `Framings` 的规范依据与它唯一的缺口，**第 4、5 节是两个计数界的分别判定与那条见证说明了什么、没说明什么**，第 7 节是二值结论现在的样子，第 10 节是 OPEN。
@@ -497,7 +498,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 
 35. [`hs-iv-m-lax-v1.md`](hs-iv-m-lax-v1.md)：HS274 判定为 NO 的报告。**第 1 节是见证本身**（两个响应的定义、九步运行逐步写出），第 2 节是这条运行落在哪里（`HeadKnown` 空成立、`Steady` 为什么不成立、执行域只差哪一件事），**第 3 节写清楚它说了什么、没说什么**，以及给安全专家的线索，第 4 节是跟着一起判定的 HS275 与 HS277，第 5 节是剩下的收紧版。
 
-36. [`hs-iv-m-later-v1.md`](hs-iv-m-later-v1.md)：HS273b 另一半的报告。第 1 节是 `LaterX` 的终止情形与它为什么不是额外假设，**第 2 节是走进交叉状态的那一步与它和 `HFMulti.ahead_snoc` 的对照**，第 3 节是接回不变量，第 4 节把还差的三件事写成确切命题。
+36. [`hs-iv-m-later-v1.md`](hs-iv-m-later-v1.md)：HS273b 另一半的报告。第 1 节是 `LaterX` 的终止情形与它为什么不是额外假设，**第 2 节是走进交叉状态的那一步与它和 HF 回答一步（现为 `HFMulti.server_step_q`）的对照**，第 3 节是接回不变量，第 4 节把还差的三件事写成确切命题。
 
 37. [`hs-iv-m-should-v1.md`](hs-iv-m-should-v1.md)：HS273d 的报告，也是 HS-IV-M 的收尾。**第 1 节是不变量的四块**（链做成参数、客户端步、服务器步不带数量界、从 `GotInv` 到归属），第 2 节写清楚它说了什么、没说什么（`SentAs` 只是字节级前段，`rsp_sim` 那一层仍需 `Steady`，`RequestAttrib` 仍是 NO），**第 3 节是与 HS274 的对照表**。
 
@@ -528,6 +529,7 @@ PS 与 EV 的区别：EV 检验 fv-http 自己的结论，PS 检验外部提出�
 15. [`hf-iii-f-v1.md`](hf-iii-f-v1.md)：HF-III-F 报告。先读 `theories/HFProxyRun.v` 的 `pst` 与 `PStep`，再读 `PInv`、`PDuty`、`ProxyMet` 与各定理，最后读 `theories/HFProxyRunEx.v` 的 `stream_up`、`proxy_run_e` 与带 100-continue 的三条运行。
 16. [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)：HS-O44 定义修改的报告。先读第 1 节的定义变化，再读 `theories/HFConn.v` 的 `FinFrom`、`theories/HFServerRead.v` 的 `ReqBegun` 与 `theories/HFSeq.v` 的 `Idled`，最后读第 6 节的见证变化。
 17. [`hf-iii-g-v1.md`](hf-iii-g-v1.md)：HF-III-G 报告。先读 `theories/HFDuplex.v` 的 `SwitchOk` 与 `theories/HFServerConn.v` 的 `W_switch`，再读 `theories/HFSwitch.v` 的 `server_switch`、`client_switch`、`server_over`，然后读 `proto`、`EarlyOk`、`GStep`、`grun_jrun` 与第 4 节的边界，最后读 `theories/HFSwitchEx.v` 的见证与第 5 节的 `TStep`；第 9 节是首次评审的整改对照。
+18. [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md)：HF-III-H1 报告。先读 `theories/HFSeq.v` 的 `R1_head`、`R1_rest`、`R1_drop` 与 `theories/HFServerConn.v` 的 `W_early`、`vgroups`、`vdone`，再读 `theories/HFMulti.v` 的 `Decided`、`Written` 与 `theories/HFLife.v`，然后读 `theories/HFExpectConn.v` 的 `HeadAlone`、`AnsweredNow`、`Owes`、`ExpectStep`、`EPath`、`EJPath`、`ConnSettled`、`bodying_next`，最后读 `theories/HFExpectConnEx.v` 的见证；第 0.1 节是首次评审的整改；第 5 节是给 HS、SD-II、IV 的兼容清单。
 
 1. [`sd-ii-a-v1.md`](sd-ii-a-v1.md)：SD-II-A 报告。第 0 节回答六个问题，第 2 节是 54 个单元的总表，第 4 节是 SD 1.0 的覆盖、缺口的证据等级与定义层面的覆盖，第 5 节是已有性质，第 6 节是正常行为的自由度，第 7 节是安全要求的维度，第 8 节是观察局限。逐单元的登记在 `evidence/sd-ii/coverage.json`。
 2. [`sd-ii-b-v1.md`](sd-ii-b-v1.md)：SD-II-B 报告。第 1 节是规范依据，第 3 节是 R3 的规约，第 4 节是与 `RequestIntegrity` 的差异，第 5 节是 R7，第 6 节是逐单元适用性。

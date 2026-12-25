@@ -84,17 +84,18 @@ Qed.
     [HSAnswer.RespSpan]), and those responses are, one by one, the ones the
     client recorded under its [i]-th request ([HSAnswer.RespExact]).  So
     the byte level and the record level meet at the same group. *)
-Theorem resp_span_parsed c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k ->
+Theorem resp_span_parsed c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k -> i < s_done s ->
   exists a b w q ws, RespSpan k s i a b /\ b - a = length w /\
     firstn (b - a) (skipn a (c_all k)) = w /\ firstn (b - a) (skipn a (s_out s)) = w /\
     nth_error (c_sent k) i = Some q /\ nth_error (s_said s) i = Some ws /\
     Forall2 SentAs ws (got_of i (c_got k)).
 Proof.
-  intros Sy Hk Rk L. pose proof (steady_run _ _ _ Sy) as R.
+  intros Sy Hk Rk L Ld. pose proof (steady_run _ _ _ Sy) as R.
   pose proof (conn_framings _ _ _ _ R Hk) as F.
-  destruct (resp_span_fixed _ _ _ _ _ _ _ Sy F Rk L (JR_here _ _ _))
+  destruct (resp_span_fixed _ _ _ _ _ _ _ Sy F Rk L Ld (JR_here _ _ _))
     as (a & b & w & q & ws & S0 & _ & _ & Eba & E1 & E2 & _ & _ & Nq & _ & Nw & _).
   destruct (proj2 (resp_attrib_head _ _ _ _ Sy Hk) i L) as (ws' & Nw' & Fa).
+  rewrite (vgroups_below _ _ (said_done _ _ (proj1 (proj2 (conn_ends _ _ _ _ R)))) Ld) in Nw'.
   rewrite Nw in Nw'. injection Nw' as <-.
   exists a, b, w, q, ws. split; [exact S0|]. split; [exact Eba|]. split; [exact E1|].
   split; [exact E2|]. split; [exact Nq|]. split; [exact Nw|exact Fa].
@@ -106,15 +107,15 @@ Qed.
     parsed into the records the client keeps for that request.  For a group
     whose final response the client has read, all five hold.  They are five
     different statements: nothing here says they coincide in general. *)
-Theorem resp_five_stages c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k ->
+Theorem resp_five_stages c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k -> i < s_done s ->
   HFMulti.Decided s i /\ HFMulti.Begun s i /\ HFMulti.Written s i /\
   (exists a b, RespSpan k s i a b) /\
   (exists ws, nth_error (s_said s) i = Some ws /\ Forall2 SentAs ws (got_of i (c_got k))) /\
   (exists r, RespRead k i r).
 Proof.
-  intros Sy Hk Rk L.
+  intros Sy Hk Rk L Ld.
   destruct (resp_stages_head _ _ _ _ _ Sy Hk Rk L) as (Dc & Bg & Wn & Rr).
-  destruct (resp_span_parsed _ _ _ _ _ Sy Hk Rk L) as (a & b & w & q & ws & S0 & _ & _ & _ & _ & Nw & Fa).
+  destruct (resp_span_parsed _ _ _ _ _ Sy Hk Rk L Ld) as (a & b & w & q & ws & S0 & _ & _ & _ & _ & Nw & Fa).
   split; [exact Dc|]. split; [exact Bg|]. split; [exact Wn|].
   split; [exists a, b; exact S0|]. split; [exists ws; split; [exact Nw|exact Fa]|exact Rr].
 Qed.
