@@ -1,0 +1,54 @@
+{
+ "scope": "request target (GET-like; OPTIONS * and CONNECT excluded)",
+ "identity": {
+  "definition": "SNTarget.tid",
+  "kept": "SNTarget.TKept",
+  "aspects": "SNTarget.tgt",
+  "rfc": ["RFC 9110 §4.2.2", "RFC 9110 §4.2.3", "RFC 9110 §7.2", "RFC 3986 §5.2.4", "RFC 3986 §6.2.2", "RFC 3986 §6.2.3", "RFC 9112 §3.2.1", "RFC 9112 §3.2.2", "RFC 9112 §3.3"],
+  "parameter": "sc: the scheme the deployment gives the effective request URI of an origin-form request at a component"
+ },
+ "prior": {"theorem": "HITarget.coverage", "note": "SD-II-C 已登记这五处表示缺口；本轮证明它们对 R3keep/R3sem 的后果并给出替换子句"},
+ "witnesses": [
+  {"id": "scheme", "theorem": "SNTarget.scheme_missed", "from": "http://a/x", "to": "https://a/x", "r3keep": true, "tkept": false, "kind": "missed", "rfc": "RFC 9110 §4.2.2"},
+  {"id": "empty_path", "theorem": "SNTarget.empty_path_misjudged", "from": "http://a", "to": "/ (Host a)", "r3keep": false, "tkept": true, "kind": "misjudged", "rfc": "RFC 9112 §3.2.1（空路径必须发送 /）"},
+  {"id": "port", "theorem": "SNTarget.port_misjudged", "from": "Host a:80", "to": "Host a", "r3keep": false, "tkept": true, "kind": "misjudged", "rfc": "RFC 9110 §4.2.3"},
+  {"id": "dot", "theorem": "SNTarget.dot_misjudged", "from": "/a/../b", "to": "/b", "r3keep": false, "tkept": true, "kind": "misjudged", "rfc": "RFC 3986 §6.2.2.3"},
+  {"id": "query", "theorem": "SNTarget.query_misjudged", "from": "/x?a=%7E", "to": "/x?a=~", "r3keep": false, "tkept": true, "kind": "misjudged", "rfc": "RFC 3986 §6.2.2.2"},
+  {"id": "absolute", "theorem": "SNTarget.absolute_kept", "from": "http://A/x", "to": "/x (Host a)", "r3keep": true, "tkept": true, "kind": "kept", "rfc": "RFC 9112 §3.2.2"}
+ ],
+ "answer": {
+  "violation_sound": {"holds": false, "theorem": "SNTarget.r3keep_not_violation"},
+  "guarantee_sound": {"holds": false, "theorem": "SNTarget.r3keep_not_guarantee"},
+  "what_holds": ["SNTarget.keep_target_sound", "SNTarget.keep_target_scheme"]
+ },
+ "candidate": {
+  "clause": "SNTarget.R3t",
+  "decl": "SNTarget.R3tdecl",
+  "status": "PROPOSED",
+  "theorems": ["SNTarget.r3keep_r3t", "SNTarget.r3t_target", "SNTarget.r3t_differs", "SNTarget.r3t_fixes", "SNTarget.gw_tdecl", "SNTarget.app_tdecl"]
+ },
+ "regression": {
+  "baseline": {"denominator": 47, "definition_cover": 21, "kettle_cover": 16, "kettle_denominator": 24, "historical": 4, "conditional": 1, "kettle_historical_by_kettle_fact": 2},
+  "units": [
+   {"unit": "PH-10", "aspects": "某个字段（HField）；若是 Host，则 auth_of 不同", "basis": "SNTarget.r3t_differs", "change": "无"},
+   {"unit": "PH-24", "aspects": "内容（HContent）", "basis": "SNTarget.r3t_differs", "change": "无"},
+   {"unit": "PH-29", "aspects": "方法（HMethod）", "basis": "SNTarget.r3t_differs", "change": "无"},
+   {"unit": "PH-30", "aspects": "前一字段的值（HField）；若是 Host，则 auth_of 不同", "basis": "SNTarget.r3t_differs", "change": "无"}
+  ]
+ },
+ "questions": {
+  "improved": "请求目标的语义保证：R3keep 的目标部分换成资源身份 tid",
+  "new_meaning": "R3t 目标部分的违反就是 RFC 9110 意义下最终资源身份改变（r3t_target）",
+  "normal_behaviour": "四种合法规范化不再误判，其中空路径改为 / 是 RFC 9112 §3.2.1 的强制行为（r3t_fixes）",
+  "historical": "无新增；四项依赖 R3keep 的定义层单元保持",
+  "hs": "tid、TKept 与 R3t 可直接作为 HS 的请求目标保持目标；HF 提供目标语义后按 HITarget.tsem 接口替换"
+ },
+ "open": [
+  "sc 是外部给定的方案，TLS 终止后的方案改变未建模",
+  "OPTIONS * 与 CONNECT 的目标不在范围内",
+  "R3tdecl 是否进入核心未裁决",
+  "字段与消息内容两个方向未做",
+  "HF 的目标语义尚未接入 tid"
+ ],
+ "tasks": {"SD344": "DONE", "SD345": "DONE", "SD346": "DONE", "SD347": "DONE", "SD348": "PARTIAL", "SD341": "OPEN", "SD342": "OPEN", "SD343": "OPEN"}
+}
