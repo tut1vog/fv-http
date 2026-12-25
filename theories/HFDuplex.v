@@ -62,6 +62,29 @@ Definition AnswersFor (x m : bytes) : Prop :=
     last response. *)
 Definition Told (lv : level) (ws : list response) (n : next) : Prop := obeys lv Should -> n = Stop -> says_close (rsp_fields (last ws none_yet)) = true.
 
+(** HF-III-G: a response group that switches the connection away from
+    HTTP/1.1.  Its last response is a 101 or a 2xx to CONNECT
+    ([Response.tunnel]).
+    - A 101 (RFC 9110 §7.8, §15.2.2): the request is HTTP/1.1 or later (a
+      server MUST ignore Upgrade in HTTP/1.0, and sends it no 1xx,
+      §15.2); the 101 names the new protocols, each one the client
+      offered (compared case-insensitively, [elems_lower]); it sends the
+      "upgrade" connection option with Upgrade; and if the request
+      expected 100-continue, a 100 came first.
+    - A 2xx to CONNECT (RFC 9110 §9.3.6, RFC 9112 §6.1, §6.2): no
+      Transfer-Encoding and no Content-Length.
+    Whether the new protocol can honour the request (§7.8) is the
+    application's, and not here. *)
+Definition SwitchOk (q : request) (ws : list response) : Prop :=
+  (rsp_status (last ws none_yet) = 101 ->
+     1 <= snd (req_version q) /\
+     elems_lower s_upgrade (rsp_fields (last ws none_yet)) <> [] /\
+     (forall u, In u (elems_lower s_upgrade (rsp_fields (last ws none_yet))) -> In u (elems_lower s_upgrade (req_fields q))) /\
+     In s_upgrade (conn_options (rsp_fields (last ws none_yet))) /\
+     (expects_continue q = true -> exists r0, In r0 ws /\ rsp_status r0 = 100)) /\
+  (rsp_status (last ws none_yet) <> 101 ->
+     field_values s_content_length (rsp_fields (last ws none_yet)) = [] /\ field_values s_transfer_encoding (rsp_fields (last ws none_yet)) = []).
+
 Inductive ServerActs (lim : limits) (lv : level) (e : ending) (x : bytes) : option request -> list response -> bytes -> bool -> next -> Prop :=
 | SA_serve q r c ws w d k n : ServerSays lim lv e x (SRead q r c) -> Wrote (req_method q) (offers_upgrade q) ws w d k ->
     n = match k with CTunnel => Switched r | CClose => Stop | CKeep => if c then Stop else Next r end -> Told lv ws n ->

@@ -98,6 +98,7 @@ Inductive SStep (c : scfg) (s : sconn) : sconn -> Prop :=
 | W_switch a ws w : s_write s = WOpen -> s_left s = [] -> nth_error (s_log s) (s_done s) = Some a -> S (s_done s) = length (s_log s) ->
     Replied a ws w CTunnel ->
     (rsp_status (last ws none_yet) <> 101 -> SaysAlways (k_persist c) (rsp_fields (last ws none_yet))) ->   (* §9.3: but for a 1xx *)
+    (forall q, a = Took q -> SwitchOk q ws) ->                                        (* HF-III-G *)
     SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) Halted (s_due s) (S (s_done s)) (s_said s ++ [ws]) (s_out s) w WSwitched)
 | W_write v u : s_left s = v ++ u -> s_write s = WOpen \/ s_write s = WLast \/ s_write s = WSwitched ->
     SStep c s (mkSconn (s_all s) (s_in s) (s_end s) (s_log s) (s_mode s) (s_due s) (s_done s) (s_said s) (s_out s ++ v) u (s_write s))
@@ -508,9 +509,10 @@ Proof.
 Qed.
 
 Theorem acts_run lim lv e x got ws w d n : ServerActs lim lv e x got ws w d n -> IdleAnswer lv x got ws n ->
+  (forall q y, got = Some q -> n = Switched y -> SwitchOk q ws) ->
   exists s, SRun (mkScfg false true lim lv (fun _ => True)) sfresh s /\ s_all s = x /\ s_end s = e /\ s_out s = w /\ s_left s = [] /\ concat (s_said s) = ws /\ Stands n s.
 Proof.
-  set (c := mkScfg false true lim lv (fun _ => True)). intros A IA.
+  set (c := mkScfg false true lim lv (fun _ => True)). intros A IA SW.
   set (s0 := mkSconn x x e [] Reading false 0 [] [] [] WOpen).
   assert (R0 : SRun c sfresh s0).
   { assert (R : SRun c sfresh (mkSconn x x EOpen [] Reading false 0 [] [] [] WOpen)) by (eapply SR_step; [apply SR_here|exact (W_arrive c sfresh x eq_refl ltac:(discriminate))]).
@@ -536,7 +538,7 @@ Proof.
       * eapply SR_step; [exact S1|]. exact (W_answer c (mkSconn x r e [Took q] m b 0 [] [] [] WOpen) (Took q) ws w CClose true eq_refl eq_refl eq_refl (ex_intro _ d W) ltac:(discriminate) ltac:(auto) ltac:(auto) To ltac:(discriminate)).
       * exists s. rewrite E1, E2, E5. do 5 (split; [assumption || reflexivity|]). split; [apply CO|]. cbn [Stands]. rewrite E6. left. reflexivity.
     + destruct (WR (mkSconn x r e [Took q] m b 1 [ws] [] w WSwitched)) as (s & Rs & E1 & E2 & E3 & E4 & E5 & E6 & E7 & E8); [|reflexivity|reflexivity|cbn; auto|].
-      * eapply SR_step; [exact S1|]. exact (W_switch c (mkSconn x r e [Took q] m b 0 [] [] [] WOpen) (Took q) ws w eq_refl eq_refl eq_refl eq_refl (ex_intro _ d W) ltac:(discriminate)).
+      * eapply SR_step; [exact S1|]. exact (W_switch c (mkSconn x r e [Took q] m b 0 [] [] [] WOpen) (Took q) ws w eq_refl eq_refl eq_refl eq_refl (ex_intro _ d W) ltac:(discriminate) (fun q0 E => ltac:(injection E as <-; exact (SW q r eq_refl eq_refl)))).
       * exists s. rewrite E1, E2, E5. do 5 (split; [assumption || reflexivity|]). split; [apply CO|]. cbn [Stands]. rewrite E6, E8. auto.
   - pose proof (refused_status _ _ _ _ _ H) as I0. assert (NT : k <> CTunnel).
     { intros ->. pose proof (proj1 (refused_framing m _ I0)) as T. inversion W as [? ? ? U _ _|? ? C|? ? ? ? ? ? ? _ _ _ W']; subst; [|inversion W']. rewrite (tunnel_status _ _ _ _ _ _ (proj2 (U false) [])) in T. discriminate T. }
