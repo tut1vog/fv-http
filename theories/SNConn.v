@@ -58,7 +58,7 @@ Lemma bad_host_refused : RefusedAt no_limits Should bad_host 400.
 Proof.
   exists bad_host, [], EOpen. split; [symmetry; apply app_nil_r|].
   pose proof (server_says_ok no_limits lenient_req EOpen bad_host eq_refl eq_refl) as H.
-  replace (server_says lenient_req EOpen bad_host) with (SRefuse (Some 400)) in H by (vm_compute; reflexivity). exact H.
+  replace (server_says lenient_req EOpen bad_host) with (SRefuse (Some 400)) in H by (vm_compute; reflexivity). split; [apply blank_begun; vm_compute; reflexivity|exact H].
 Qed.
 
 (** A refusal that consumes nothing. *)
@@ -82,7 +82,7 @@ Lemma half_post_refused : RefusedAt no_limits Should half_post 400.
 Proof.
   exists half_post, [], EOpen. split; [symmetry; apply app_nil_r|].
   pose proof (server_says_ok no_limits lenient_req EOpen half_post eq_refl eq_refl) as H.
-  replace (server_says lenient_req EOpen half_post) with (SRefuse (Some 400)) in H by (vm_compute; reflexivity). exact H.
+  replace (server_says lenient_req EOpen half_post) with (SRefuse (Some 400)) in H by (vm_compute; reflexivity). split; [apply blank_begun; vm_compute; reflexivity|exact H].
 Qed.
 
 (** A refusal that waits to drain: the entry first, the octets later, and
