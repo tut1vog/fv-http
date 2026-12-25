@@ -33,7 +33,7 @@ From FvHttp Require Import Bytes Abnf Grammar Spec SpRun Mono H1Ser HSExec HSRel
 From FvHttp Require Import HFContext HFOctets HFServerRead HFPersist HFSeq HFServerConn.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From IVHF Require NgxHF.
-From IVLife Require Import NgxLife LifeHS NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo ConnHS NgxTwoHS.
+From IVLife Require Import ConnSafe NgxLife LifeHS NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit NgxTwo ConnHS NgxTwoHS.
 Import ListNotations.
 Local Open Scope Z_scope.
 
@@ -217,11 +217,6 @@ Proof.
 Qed.
 
 (** ** What was taken, and where (IV278) *)
-Lemma ser_octets q : ser_ok q = true -> ReqOctets strict (ser q) q (negb (persistent 1 (req_fields q))).
-Proof.
-  intros O. split; [|intros z; exact (ser_roundtrip q z O)]. intros E. pose proof (ser_roundtrip q [] O) as X. rewrite E in X. apply req_octets in X as (u & Eu & Nu & _).
-  symmetry in Eu. apply app_eq_nil in Eu as [-> _]. exact (Nu eq_refl).
-Qed.
 
 Theorem taken_requests V Call Disp PCall KR strictd d q1 q2 later e h : ser_ok q1 = true -> ser_ok q2 = true ->
   SRun d sfresh h -> TwoTaken Q.conf_default V Call Disp PCall KR d q1 q2 later e h -> TwoConform strictd q1 q2 later e ->

@@ -56,6 +56,8 @@ HapServer.hap_conform      任意多个请求 q1, …, qn
 
 `stream_any` 只说明调用者的运行可以扩展为一条 `Stream`；它没有说明流的最终标志与这条运行的模式历史一致。所以 IV-O310-1 只在 `ConnM` 上关闭。原来的 `Conn` 仍然没有模式更新的证据。真实执行的标志确实等于各次更新的结果，这一责任归入 IV-O300-2。
 
+> **IV-VII-D 更新：** `Conn` 推出 `ConnM` 是假的，反例见 `HapSafeWit.mode_free`（[IV348](iv-vii-d.md#iv348)）。
+
 <a id="iv314"></a>
 ## IV314–IV316：标志位与参考语义
 
