@@ -139,6 +139,11 @@
 
 - **HTTP 标准安全性 HS-IV-M：前方的组链可以越过连接自己那条记录（HS273b 的另一半）。** `HFMulti.Later` 的每一节都要求那个序号上有请求，所以 `HFMulti.Ahead` 的第二支串不到连接自己那条 408 之后。`HSIdle.LaterX` 加一个**终止**情形 `LX_idle`：那个序号上没有请求、日志里是 `Idled`、写方已经结束、并且它是链的最后一节。两条都不是额外假设——那条记录是日志最后一条（`HFMulti.conn_log_split`），而 `E_idle` 把连接标为 due，`W_answer` 只能以结束写方的方式回答它。`HSIdle.later_laterX` 说明这是**推广**（HF 的 `Later` 一字未动），`HSIdle.laterX_len`、`HSIdle.laterX_mono` 是基本性质；`laterX_mono` **不允许 `c_sent` 变长**，因为 `LX_idle` 要的「这个序号上没有请求」正是 `K_start` 会破坏的，而那一步由 `HSIdle.idle_group_client` 接手（那条 408 改按新登记的请求读出来，`LX_idle` 变成 `LX_cons`）——这条限制是真实的。由此 `HSIdle.AheadI`（`Ahead` 的第二支，链换成 `LaterX`）、`HSIdle.AheadX1`、`HSIdle.ahead_aheadx1`、`HSIdle.crossing0_aheadx1`、`HSIdle.ahead_aheadi`，**主结论是 `HSIdle.ahead_snoc_idle`**：它是 `HFMulti.ahead_snoc` 的对应物——后者要求被回答的序号上**有**请求，前者要求的恰好是**没有**；`Ahead` 的左支落到 `HSIdle.Crossing0`（非流水线），右支落到 `AheadI`（流水线，链由 `HSIdle.laterX_snoc_idle` 接上一节）。`HSIdle.MInvX1`、`HSIdle.minv_minvx1`、`HSIdle.minvx0_minvx1` 把它接回不变量，`HSIdle.minv_answer_idle` 是 `W_answer` 在那条记录上的整步，**不带任何数量界**（`HFMulti.server_step` 在这一步正是用那个界取出请求的）。见 [`hs-iv-m-later-v1.md`](hs-iv-m-later-v1.md)。
 
+<!-- entry results-main 1277 -->
+
+- **HTTP 标准安全性 HS-IV-M：遵守 `Should` 的客户端，归属命题不需要任何数量条件（HS273d，HS274 收紧版 = YES）。** `HSIdle.strict_attrib_should`／`HSIdle.strict_attrib_head_should`／`HSIdle.exception_attrib_should`：`obeys (c_lv c) Should ∧ JRun ∧ HeadKnown → StrictAttrib`（以及 `HSAttrib.ExceptionAttrib`），**没有 `HFMulti.Steady`、没有 `NoIdled`／`HSFree.IdleUnanswered`、没有 `HSGot.live`／`opens`／`reads`，也没有任何数量界**。于是 SHOULD 这条线就是分界线：越过它归属失败（HS274 = NO），守住它归属成立。进位的不变量是 `HSIdle.MInvC`（`HFMulti.GotInv` ＋「前方是组链、末项可以是那条 408」或「客户端正停在那条 408 前面」）。三块都是机证的：（一）把 `HFMulti.read_case` 的链做成参数（`HSIdle.ChainP`、`HSIdle.AheadC`、`HSIdle.read_case_c`），`HSIdle.ahead_aheadc`／`HSIdle.aheadc_ahead`／`HSIdle.aheadi_aheadc`／`HSIdle.aheadc_aheadi` 四条都是**定义相等**，HF 的陈述一字未动；（二）`HSIdle.client_step_x1`：客户端每一步都保持它，`K_start` 用 `HSIdle.laterX_fill`＋`HSIdle.fill_framings`＋`HSIdle.aheadc_client_fill` 把 `LX_idle` 改写成 `LX_cons`，而 `K_final` 里**读完当前这一组之后下一项就可能是那条 408**，于是状态变成 `HSIdle.Crossing0`——这正是 HS273a 一直在找的那个转移；（三）`HSIdle.server_step_free`：服务器每一步都保持它，**不带任何数量界**。`HFMulti.server_step` 用那个界只做一件事（取出被回答的序号上的请求），本文把它换成两件事——写方已结束时取请求与决定组的每一步都要求 `WOpen`（`HSIdle.server_step_shut`、`HSIdle.minvc_mono`），写方还开着时链里不可能有 `LX_idle`（`HSIdle.laterX_open`、`HSIdle.aheadc_open_ahead`、`HSIdle.minvc_open_minv`），于是退回 `HFMulti.MInv` 本身；而**没有请求的那条记录必然是连接自己的 408，它的回答必然结束写方**：只有 `R1_idle` 会写下那条记录，它读 `Reading`、留下 `Halted`，`E_idle` 同时把连接标为 due，而任何往日志里写记录的步都要求 `Reading`（`HSIdle.reads1_entry`、`HSIdle.ends_idle`、`HSIdle.srun_idle_due`、`HSIdle.jrun_idle_due`），再由 `HFMulti.conn_log_split` 它是日志最后一条（`HSIdle.jrun_idle_last`），所以 `W_answer` 只能以 `cl = true` 回答它——**HS273a 以来一直写成显式前提的「写方已结束」，现在是从运行推出来的**。最后 `HSIdle.jrun_minvc` 沿运行归纳（中间状态的 `Framings` 由 `HFMulti.framings_back` 倒推），`HSIdle.gotinv_strict` 说明 `GotInv` 本身就是归属（配 `HFClientConn.KInv` 的 `ki_owns`）。**这条结论只到字节级前段**：`HFDuplex.SentAs` 允许 `rsp_body r = rsp_body r' ++ b`，所以服务端决定的正文仍可能没有被完整传输；响应**语义**一致（`Response.rsp_sim`、`HSGot.SimExact`）仍然需要 `Steady`；`HSAttrib.RequestAttrib` 仍然是 NO。见 [`hs-iv-m-should-v1.md`](hs-iv-m-should-v1.md)。
+
+
 
 
 <!-- entry results-proved 1400 -->
@@ -261,6 +266,7 @@
 - HS273c 的第一半：写出的一组前面不可能有非空的空白前缀（`HSIdle.blank_wrote_nil`），所以遵守 `Should` 的客户端取不走那条 408（`HSIdle.unowned_blank_nil`），客户端每一步都保持收紧后的不变量（`HSIdle.client_step_x0`），不带数量界。宽松客户端那一半未判定，HS273b 仍只有一半，HS273d 未做。不含公理。
 - HS274：**答案是 NO**。`HSIdle.head_known_not_attrib` 是一条可达运行，上面 `JRun ∧ HeadKnown ∧ live ∧ c_end k <> EFin` 全部成立而三条归属命题（`StrictAttrib`、`SimAttrib`、`RespAttrib`，最后一条已是最弱的一条）同时失败。执行域只差一件事：客户端不遵守 `Should`（`U_adrift`），服务器一侧没有任何让步。同一条运行由已有安全定理的逆否证明不满足 `HFMulti.Steady`。**HS275 与 `JRun → StrictAttrib`（HS277 的一半）跟着一起判定为 NO**（`HSIdle.head_known_not_exception`）。收紧版（加 `obeys (c_lv c) Should`）仍然 OPEN。不含公理。
 - HS273b 的另一半：前方的组链推广到连接自己那条记录之后（`HSIdle.LaterX`、`HSIdle.later_laterX`、`HSIdle.ahead_snoc_idle`、`HSIdle.minv_answer_idle`），服务器走进交叉状态的那一步在**流水线情形**下也闭合了，且不带数量界。`s_write s' <> WOpen` 仍是显式前提（要去掉它需要一条「日志里出现 `Idled` 蕴含 `s_due = true`」的运行级引理）；客户端一侧对流水线情形（`HSIdle.AheadI`）的保持与 HS273d 都未做。不含公理。
+- HS273d，即 HS274 的收紧版：**答案是 YES**。`HSIdle.strict_attrib_should` 在 `obeys (c_lv c) Should ∧ JRun ∧ Framings` 下给出 `HSParse.StrictAttrib`，没有 `Steady`、没有 `NoIdled`／`IdleUnanswered`、没有 `live`／`opens`／`reads`，也没有任何数量界；`HSIdle.client_step_x1` 与 `HSIdle.server_step_free` 是两侧的保持，后者把「写方已结束」从前提变成由运行推出（`HSIdle.srun_idle_due`、`HSIdle.jrun_idle_last`）。结论只到 `HFDuplex.SentAs`（字节级前段）；`rsp_sim` 那一层仍然需要 `Steady`，`RequestAttrib` 仍然是 NO。不含公理。
 
 <!-- entry roadmap-done 2040 -->
 | HTTP 标准安全性 HS-I（HS01–HS10） | 交叉评审有条件通过，HS-F01–F04 已整改：现有语义盘点、RFC 对应、PS 审计、合规执行定义、观察映射与忠实性、Rocq 目标命题、非空性、H1-v1 上的 NO 与充分条件、发送方覆盖清单、剩余义务 HS-O1–HS-O5；`scripts/check-hs.sh` | [`hs-v1.md`](hs-v1.md) |
@@ -401,6 +407,11 @@
 
 | HTTP 标准安全性 HS-IV-M：前方的组链越过连接级记录（HS273b 的另一半） | `HSIdle.LaterX`、`HSIdle.later_laterX`、`HSIdle.laterX_len`、`HSIdle.laterX_mono`、`HSIdle.laterX_snoc_idle`、`HSIdle.AheadI`、`HSIdle.AheadX1`、`HSIdle.ahead_aheadx1`、`HSIdle.crossing0_aheadx1`、`HSIdle.ahead_aheadi`、`HSIdle.ahead_snoc_idle`、`HSIdle.MInvX1`、`HSIdle.minv_minvx1`、`HSIdle.minvx0_minvx1`、`HSIdle.minv_answer_idle`。后续：客户端一侧对 `AheadI` 的保持（`client_step_x1`）、从运行推出写方已结束、HS273d | `theories/HSIdle.v`（39 条）、[`hs-iv-m-later-v1.md`](hs-iv-m-later-v1.md) |
 
+<!-- entry roadmap-done 2077 -->
+
+| HTTP 标准安全性 HS-IV-M：遵守 `Should` 的客户端的归属（HS273d，HS274 收紧版 = YES） | `HSIdle.ChainP`、`HSIdle.AheadC`、`HSIdle.read_case_c`、`HSIdle.aheadc_none`、`HSIdle.aheadc_some`、`HSIdle.ahead_aheadcX`、`HSIdle.laterX_fill`、`HSIdle.fill_framings`、`HSIdle.aheadc_client_fill`、`HSIdle.MInvC`、`HSIdle.client_step_x1`、`HSIdle.laterX_open`、`HSIdle.aheadc_open_ahead`、`HSIdle.minvc_open_minv`、`HSIdle.minvc_mono`、`HSIdle.server_step_shut`、`HSIdle.reads1_entry`、`HSIdle.ends_idle`、`HSIdle.srun_idle_due`、`HSIdle.jrun_idle_due`、`HSIdle.jrun_idle_last`、`HSIdle.server_step_free`、`HSIdle.gotinv_strict`、`HSIdle.jrun_minvc`、`HSIdle.strict_attrib_should`、`HSIdle.strict_attrib_head_should`、`HSIdle.exception_attrib_should`。后续：响应语义一致（`HSGot.SimExact`）那一层能否同样去掉 `Steady` | `theories/HSIdle.v`（78 条）、[`hs-iv-m-should-v1.md`](hs-iv-m-should-v1.md) |
+
+
 
 
 <!-- entry limitations-scope 3430 -->
@@ -484,7 +495,7 @@
 
 <!-- entry limitations-scope 3451 -->
 
-- **HTTP 标准安全性 HS-IV-M（HS273c 的第一半）**：`HSIdle.client_step_x0` 与 `HSIdle.unowned_blank_nil` 带 `obeys (c_lv c) Should`，这是**这两条新结论自己的适用域**，**没有**加到任何已有定理上。宽松客户端（`U_adrift`）那一半没有判定：那样的客户端可以丢弃任意字节，于是能走进「头部已被丢掉的一组的真尾巴」那种状态。按评审要求，如果它确实使归属命题失效，应当保留该执行并正式判定 NO，而不是给定理加客户端限制。此外 HS273b 仍只有一半（从 `HFMulti.Ahead` 走到 `HSIdle.Crossing0` 的那一步在流水线情形下卡在 `HFMulti.Later` 的推广上），HS273d 一步未做，`JRun ∧ HeadKnown → StrictAttrib` 仍然 OPEN。
+- **HTTP 标准安全性 HS-IV-M（HS273c 的第一半）**：`HSIdle.client_step_x0` 与 `HSIdle.unowned_blank_nil` 带 `obeys (c_lv c) Should`，这是**这两条新结论自己的适用域**，**没有**加到任何已有定理上。宽松客户端（`U_adrift`）那一半没有判定：那样的客户端可以丢弃任意字节，于是能走进「头部已被丢掉的一组的真尾巴」那种状态。按评审要求，如果它确实使归属命题失效，应当保留该执行并正式判定 NO，而不是给定理加客户端限制。**这两半此后都已判定**：宽松客户端那一半是 NO（`HSIdle.head_known_not_attrib`），遵守 `Should` 那一半是 YES（`HSIdle.strict_attrib_head_should`），见 [`hs-iv-m-lax-v1.md`](hs-iv-m-lax-v1.md) 与 [`hs-iv-m-should-v1.md`](hs-iv-m-should-v1.md)。
 
 <!-- entry limitations-scope 3449 -->
 
@@ -492,11 +503,16 @@
 
 <!-- entry limitations-scope 3452 -->
 
-- **HTTP 标准安全性 HS-IV-M（HS274 = NO）**：判定结论本身带执行域——`HSIdle.head_known_not_attrib` 里的客户端**不遵守 `Should`**。它说的是「框架允许」，不是「实现如此」：没有任何证据说真实服务器会把一段完整响应文本放进 408 的正文里，见证只是对「规范允许的服务器」那个全称量词的一次实例化。它也**没有**说这条运行里有谁违反了 MUST。收紧版 `JRun ∧ HeadKnown ∧ obeys (c_lv c) Should → StrictAttrib` 仍然 OPEN：HS273c 的第一半已经堵死了宽松客户端用的那条路，客户端侧的保持（`HSIdle.client_step_x0`）已经不带数量界，但 HS273b 的另一半（`HFMulti.Later` 的推广）与 HS273d 还没有做。`HeadKnown` 的**必要性**（HS276）也没有做：本轮只证了它不充分。
+- **HTTP 标准安全性 HS-IV-M（HS274 = NO）**：判定结论本身带执行域——`HSIdle.head_known_not_attrib` 里的客户端**不遵守 `Should`**（遵守 `Should` 的那一半已判定为 YES，见 `HSIdle.strict_attrib_head_should`）。它说的是「框架允许」，不是「实现如此」：没有任何证据说真实服务器会把一段完整响应文本放进 408 的正文里，见证只是对「规范允许的服务器」那个全称量词的一次实例化。它也**没有**说这条运行里有谁违反了 MUST。收紧版 `JRun ∧ HeadKnown ∧ obeys (c_lv c) Should → StrictAttrib` 此后已判定为 **YES**（`HSIdle.strict_attrib_head_should`）；仍然 OPEN 的是响应**语义**一致那一层（`Response.rsp_sim`、`HSGot.SimExact`），它还是只有 `HFMulti.Steady` 下的结论。`HeadKnown` 的**必要性**（HS276）也没有做：本轮只证了它不充分。
 
 <!-- entry limitations-scope 3453 -->
 
-- **HTTP 标准安全性 HS-IV-M（HS273b 的另一半）**：`HSIdle.minv_answer_idle` 把「写方已经结束」写成显式前提，而不是从运行里推出来的。要去掉它需要一条「日志里出现 `Idled` 蕴含 `s_due s = true`」的运行级引理，那又要「`Halted` 之后不会再有 `W_take`」，本轮没有做。`HSIdle.laterX_mono` 不允许 `c_sent` 变长，这不是证明技巧：`K_start` 确实会把 `LX_idle` 变成 `LX_cons`（工具是 `HSIdle.idle_group_client`），而客户端一侧对流水线情形 `HSIdle.AheadI` 的保持（`HSIdle.client_step_x0` 的推广）还没有证，所以目前闭合的只有服务器走进交叉状态的那一步。HS273d 一步未做。
+- **HTTP 标准安全性 HS-IV-M（HS273b 的另一半）**：`HSIdle.minv_answer_idle` 把「写方已经结束」写成显式前提，而不是从运行里推出来的。要去掉它需要一条「日志里出现 `Idled` 蕴含 `s_due s = true`」的运行级引理，那又要「`Halted` 之后不会再有 `W_take`」；本轮没有做，**此后由 `HSIdle.srun_idle_due`（经 `HSIdle.reads1_entry`）做掉了**。`HSIdle.laterX_mono` 不允许 `c_sent` 变长，这不是证明技巧：`K_start` 确实会把 `LX_idle` 变成 `LX_cons`（工具是 `HSIdle.idle_group_client`）。**这三件事此后都已做完**：客户端一侧的保持是 `HSIdle.client_step_x1`，「写方已结束」由 `HSIdle.srun_idle_due` 与 `HSIdle.jrun_idle_last` 从运行推出（于是 `HSIdle.server_step_free` 不带任何数量界），HS273d 是 `HSIdle.strict_attrib_should`。
+
+<!-- entry limitations-scope 3454 -->
+
+- **HTTP 标准安全性 HS-IV-M（HS273d 的边界）**：`HSIdle.strict_attrib_should` 的结论是 `HFDuplex.SentAs`，也就是**字节级前段**（`rsp_body r = rsp_body r' ++ b`）。所以它不保证服务端决定的正文被完整传输（第五节的裁决依旧成立），只保证客户端记下的那条是服务器在同一序号决定的那条的前段。响应**语义**一致（`Response.rsp_sim`、`HSGot.SimExact`）**仍然需要 `HFMulti.Steady`**：`HSGot.steady_sim_attrib_live` 一族没有被这一轮弱化。`HSAttrib.RequestAttrib` 仍然是 NO——它额外要求那个序号上的记录 `asked a = true`，而被读走的那条 408 的 `asked` 是 false（差别精确地定在 `HSAttrib.NoIdleRead` 上）。执行域里的 `obeys (c_lv c) Should` 不能去掉，HS274 的见证就是去掉之后的反例。
+
 
 
 
@@ -612,6 +628,11 @@
 
 | 前方的组链 ⇄ 连接自己那条记录（HS273b 的另一半） | 已证：`HSIdle.LaterX` 是 `HFMulti.Later` 的推广（`HSIdle.later_laterX`），末项可以是连接级记录；服务器走进交叉状态的那一步在流水线情形下闭合（`HSIdle.ahead_snoc_idle`、`HSIdle.minv_answer_idle`） | `theories/HSIdle.v` | 客户端一侧对 `HSIdle.AheadI` 的保持；从运行推出写方已结束 |
 
+<!-- entry architecture-relations 7112 -->
+
+| 客户端的 SHOULD 级取舍 ⇄ 响应归属（HS273d） | 已证为 **YES**：`HSIdle.strict_attrib_should`——客户端遵守 `Should` 时归属不需要任何数量条件；两侧的保持是 `HSIdle.client_step_x1` 与 `HSIdle.server_step_free`，后者把「写方已结束」从前提变成由运行推出 | `theories/HSIdle.v` | 响应语义一致（`HSGot.SimExact`）那一层 |
+
+
 
 
 <!-- entry architecture-graph 2500 -->
@@ -698,6 +719,8 @@
 35. [`hs-iv-m-lax-v1.md`](hs-iv-m-lax-v1.md)：HS274 判定为 NO 的报告。**第 1 节是见证本身**（两个响应的定义、九步运行逐步写出），第 2 节是这条运行落在哪里（`HeadKnown` 空成立、`Steady` 为什么不成立、执行域只差哪一件事），**第 3 节写清楚它说了什么、没说什么**，以及给安全专家的线索，第 4 节是跟着一起判定的 HS275 与 HS277，第 5 节是剩下的收紧版。
 
 36. [`hs-iv-m-later-v1.md`](hs-iv-m-later-v1.md)：HS273b 另一半的报告。第 1 节是 `LaterX` 的终止情形与它为什么不是额外假设，**第 2 节是走进交叉状态的那一步与它和 `HFMulti.ahead_snoc` 的对照**，第 3 节是接回不变量，第 4 节把还差的三件事写成确切命题。
+
+37. [`hs-iv-m-should-v1.md`](hs-iv-m-should-v1.md)：HS273d 的报告，也是 HS-IV-M 的收尾。**第 1 节是不变量的四块**（链做成参数、客户端步、服务器步不带数量界、从 `GotInv` 到归属），第 2 节写清楚它说了什么、没说什么（`SentAs` 只是字节级前段，`rsp_sim` 那一层仍需 `Steady`，`RequestAttrib` 仍是 NO），**第 3 节是与 HS274 的对照表**。
 
 <!-- entry theorems-lines 3520 -->
 
@@ -1266,3 +1289,12 @@
 | `HSIdle.LaterX`、`HSIdle.later_laterX`、`HSIdle.laterX_len`、`HSIdle.laterX_mono` | 前方的组链推广到末项是连接级记录的情形；`c_sent` 不能变长是真实限制 | 定义 ＋ `HFMulti.Later` 的三条性质 |
 | `HSIdle.laterX_snoc_idle`、`HSIdle.ahead_snoc_idle` | 服务器回答那条 408 的一步：非流水线落到 `HSIdle.Crossing0`，流水线落到 `HSIdle.AheadI` | `HFMulti.ahead_snoc` 的对应物，要求那个序号上**没有**请求 |
 | `HSIdle.MInvX1`、`HSIdle.minv_minvx1`、`HSIdle.minvx0_minvx1`、`HSIdle.minv_answer_idle` | 整步接回不变量，不带任何数量界 | `W_answer` 在那条记录上的结果形状 ＋ 写方已结束（显式前提） |
+
+| `HSIdle.ChainP`、`HSIdle.AheadC`、`HSIdle.read_case_c` | 把 `HFMulti.read_case` 的链做成参数；两种链的实例都与原定义相等 | HF 的陈述一字未动 |
+| `HSIdle.laterX_fill`、`HSIdle.fill_framings`、`HSIdle.aheadc_client_fill` | `K_start` 落在那条 408 的序号上时把 `LX_idle` 改写成 `LX_cons` | `HSIdle.idle_group_client`，只要 `Framings` |
+| `HSIdle.MInvC`、`HSIdle.client_step_x1` | 客户端每一步都保持新不变量；`K_final` 之后下一项可能就是那条 408 | `obeys … Should` ＋ `Framings`（后状态），不带数量界 |
+| `HSIdle.laterX_open`、`HSIdle.aheadc_open_ahead`、`HSIdle.minvc_open_minv` | 写方还开着时链里没有连接级记录，状态退回 `HFMulti.MInv` | `LX_idle` 要求写方已结束 |
+| `HSIdle.reads1_entry`、`HSIdle.ends_idle`、`HSIdle.srun_idle_due`、`HSIdle.jrun_idle_last` | 那条记录蕴含连接已 due，并且是日志最后一条 | `R1_idle` 只在 `Reading` 下发生 ＋ `HFMulti.conn_log_split` |
+| `HSIdle.server_step_shut`、`HSIdle.minvc_mono`、`HSIdle.server_step_free` | 服务器每一步都保持新不变量，**不带任何数量界** | 上两行 ＋ `HSFree.asked_has_request` |
+| `HSIdle.gotinv_strict`、`HSIdle.jrun_minvc` | `GotInv` 本身就是归属；不变量沿运行成立 | `HFClientConn.KInv` 的 `ki_owns` ＋ `HFMulti.framings_back` |
+| `HSIdle.strict_attrib_should`、`HSIdle.strict_attrib_head_should`、`HSIdle.exception_attrib_should` | **HS273d／HS274 收紧版 = YES**：遵守 `Should` 的客户端不需要任何数量条件 | 上面各条 |
