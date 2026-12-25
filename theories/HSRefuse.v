@@ -272,13 +272,14 @@ Proof.
   assert (R3 : SRun origin_late sfresh (ref_s3 m)).
   { eapply SR_step; [exact R2|].
     refine (W_answer origin_late (ref_s2 m) (Idled m) [bare_answer 408] (rser (bare_answer 408)) CClose true
-              eq_refl eq_refl eq_refl _ _ _ _ _ _).
+              eq_refl eq_refl eq_refl _ _ _ _ _ _ _).
     - exists (bare_answer 408), false. split; [reflexivity|]. split; [reflexivity|].
       apply bare_refusal. cbn [In]. tauto.
     - discriminate.
     - intros _. reflexivity.
     - intros _ _. reflexivity.
     - intros _ _. vm_compute. reflexivity.
+    - intros D. discriminate D.
     - intros D. discriminate D. }
   exists cl2, origin_late, m.
   apply (lift_server cl2 origin_late cfresh sfresh (ref_s3 m) R3); [exists []; reflexivity|apply fin_same].

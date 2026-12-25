@@ -165,7 +165,7 @@ Proof.
     apply E_took; [intros N; destruct (N Gu)|discriminate]. }
   assert (Wr : Replied (Took q_up) [r101] t101 CTunnel) by (exists false; apply W_final; [exact t101_octets|reflexivity|intros _; exact up_offers]).
   eapply GR_step; [exact R6|]. apply (G_server xp cl2 origin_up (mkGst pk4 ps2 [] [] false) ps3); [|unfold g_cw; cbn; rewrite ?app_nil_r; apply begins_refl|apply fin_same|apply fits_xp].
-  refine (W_switch origin_up ps2 (Took q_up) [r101] t101 eq_refl eq_refl eq_refl eq_refl Wr _ _).
+  refine (W_switch origin_up ps2 (Took q_up) [r101] t101 eq_refl eq_refl eq_refl eq_refl Wr _ _ eq_refl).
   - intros X. destruct (X eq_refl).
   - intros q E. injection E as <-. exact r101_ok.
 Qed.
@@ -263,7 +263,7 @@ Proof.
   assert (Wr : Replied (Took q_cn) [r200] t200 CTunnel) by (exists false; apply W_final; [exact t200_octets|reflexivity|discriminate]).
   assert (R4 : GRun xp cl2 origin_up gfresh (mkGst ck2 cs3 [] [] false)).
   { eapply GR_step; [exact cn_taken|]. apply (G_server xp cl2 origin_up (mkGst ck2 cs2 [] [] false) cs3); [|unfold g_cw; cbn; rewrite ?app_nil_r; apply begins_refl|apply fin_same|apply fits_xp].
-    refine (W_switch origin_up cs2 (Took q_cn) [r200] t200 eq_refl eq_refl eq_refl eq_refl Wr _ _).
+    refine (W_switch origin_up cs2 (Took q_cn) [r200] t200 eq_refl eq_refl eq_refl eq_refl Wr _ _ eq_refl).
     - intros _ X. discriminate X.
     - intros q E. injection E as <-. exact r200_ok. }
   assert (R5 : GRun xp cl2 origin_up gfresh (mkGst ck2 cs4 [] [] false)).
@@ -310,7 +310,7 @@ Proof.
   assert (Wr : Replied (Took q_cn) [r403] t403 CKeep) by (exists false; apply W_final; [exact t403_octets|reflexivity|discriminate]).
   assert (R4 : GRun xp cl2 origin_up gfresh (mkGst ck2 ds3 [] [] false)).
   { eapply GR_step; [exact cn_taken|]. apply (G_server xp cl2 origin_up (mkGst ck2 cs2 [] [] false) ds3); [|unfold g_cw; cbn; rewrite ?app_nil_r; apply begins_refl|apply fin_same|apply fits_none; discriminate].
-    refine (W_answer origin_up cs2 (Took q_cn) [r403] t403 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate)).
+    refine (W_answer origin_up cs2 (Took q_cn) [r403] t403 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate) (fun X => ltac:(discriminate X))).
     intros _ E. discriminate E. }
   assert (R5 : GRun xp cl2 origin_up gfresh (mkGst ck2 ds4 [] [] false)).
   { eapply GR_step; [exact R4|]. apply (G_server xp cl2 origin_up (mkGst ck2 ds3 [] [] false) ds4); [|unfold g_cw; cbn; rewrite ?app_nil_r; apply begins_refl|apply fin_same|apply fits_none; discriminate].

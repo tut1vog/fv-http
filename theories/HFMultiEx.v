@@ -114,12 +114,12 @@ Proof.
     refine (SY_step _ _ _ _ Y6 (J_server cl2 origin2 k4 s2 s3 (W_take origin2 s2 (Took gq) Reading [] false eq_refl (R1_take _ _ _ _ _ _ _ _ R0 (or_intror (conj eq_refl G))) _) (Cr _) (fin_same _ _ _ _)) _); [|cbn; lia].
     apply E_took; [intros N; destruct (N (proj2 G))|discriminate]. }
   assert (Y8 : Steady cl2 origin2 (k4, s4)).
-  { refine (SY_step _ _ _ _ Y7 (J_server cl2 origin2 k4 s3 s4 (W_answer origin2 s3 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate)) (Cr _) (fin_same _ _ _ _)) _); [|cbn; lia].
+  { refine (SY_step _ _ _ _ Y7 (J_server cl2 origin2 k4 s3 s4 (W_answer origin2 s3 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate) (fun X => ltac:(discriminate X))) (Cr _) (fin_same _ _ _ _)) _); [|cbn; lia].
     intros _ E. discriminate E. }
   assert (Y9 : Steady cl2 origin2 (k4, s5)).
   { refine (SY_step _ _ _ _ Y8 (J_server cl2 origin2 k4 s4 s5 (W_write origin2 s4 ok3 [] (eq_sym (app_nil_r _)) (or_introl eq_refl)) (Cr _) (fin_same _ _ _ _)) _). cbn. lia. }
   assert (Y10 : Steady cl2 origin2 (k4, s6)).
-  { refine (SY_step _ _ _ _ Y9 (J_server cl2 origin2 k4 s5 s6 (W_answer origin2 s5 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate)) (Cr _) (fin_same _ _ _ _)) _); [|cbn; lia].
+  { refine (SY_step _ _ _ _ Y9 (J_server cl2 origin2 k4 s5 s6 (W_answer origin2 s5 (Took gq) [ok3_r] ok3 CKeep false eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(discriminate) ltac:(discriminate) _ ltac:(discriminate) (fun X => ltac:(discriminate X))) (Cr _) (fin_same _ _ _ _)) _); [|cbn; lia].
     intros _ E. discriminate E. }
   assert (Y11 : Steady cl2 origin2 (k4, two_s)).
   { refine (SY_step _ _ _ _ Y10 (J_server cl2 origin2 k4 s6 two_s (W_write origin2 s6 ok3 [] (eq_sym (app_nil_r _)) (or_introl eq_refl)) (Cr _) (fin_same _ _ _ _)) _). cbn. lia. }
@@ -137,7 +137,7 @@ Corollary two_exchanges : forall i, i < 2 -> exists q a ws w h u y, nth_error (c
   nth_error (s_said two_s) i = Some ws /\ s_all two_s = u ++ y /\ Texts (firstn i (c_sent two_k)) u /\
   Sequence (k_proxy origin2) (k_lim origin2) (k_lv origin2) (s_all two_s) (firstn i (s_log two_s)) Reading y /\
   ReadAt (k_lim origin2) (k_lv origin2) y a /\ (forall q', a = Took q' -> req_sim q q') /\ Replied a ws w h /\ Forall2 SentAs ws (got_of i (c_got two_k)).
-Proof. intros i L. destruct two_done as (Sy & F & O). apply (conn_exchange _ _ _ _ _ Sy F). rewrite O. exact L. Qed.
+Proof. intros i L. destruct two_done as (Sy & F & O). apply (conn_exchange _ _ _ _ _ Sy F). rewrite O. exact L. vm_compute. exact L. Qed.
 
 (** Closing afterwards keeps both exchanges as they were ([completed_kept]). *)
 Example two_closed : exists k', KStep cl2 two_k k' /\ c_mode k' = MClosed /\ forall i, i < 2 -> got_of i (c_got k') = got_of i (c_got two_k).
@@ -267,7 +267,7 @@ Proof.
   assert (Y3 : Steady cl2 origin_idle (k2, s1)).
   { refine (SY_step _ _ _ _ Y2 (J_server cl2 origin_idle k2 sfresh s1 (W_take origin_idle sfresh (Idled m) Halted [] true eq_refl (R1_idle _ _ _ [] m eq_refl) (E_idle origin_idle EOpen [] m eq_refl I Am)) (C0 _) (fin_same _ _ _ _)) _). cbn. lia. }
   assert (Y4 : Steady cl2 origin_idle (k2, s2)).
-  { refine (SY_step _ _ _ _ Y3 (J_server cl2 origin_idle k2 s1 s2 (W_answer origin_idle s1 (Idled m) [r408] t408 CClose true eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(auto) ltac:(auto) _ ltac:(discriminate)) (C0 _) (fin_same _ _ _ _)) _); [|cbn; lia].
+  { refine (SY_step _ _ _ _ Y3 (J_server cl2 origin_idle k2 s1 s2 (W_answer origin_idle s1 (Idled m) [r408] t408 CClose true eq_refl eq_refl eq_refl Wr ltac:(discriminate) ltac:(auto) ltac:(auto) _ ltac:(discriminate) (fun X => ltac:(discriminate X))) (C0 _) (fin_same _ _ _ _)) _); [|cbn; lia].
     intros _ _. vm_compute. reflexivity. }
   assert (Y5 : Steady cl2 origin_idle (k2, s3)).
   { refine (SY_step _ _ _ _ Y4 (J_server cl2 origin_idle k2 s2 s3 (W_write origin_idle s2 t408 [] (eq_sym (app_nil_r _)) (or_intror (or_introl eq_refl))) (C0 _) (fin_same _ _ _ _)) _). cbn. lia. }
