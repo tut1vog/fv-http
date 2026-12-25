@@ -2,21 +2,28 @@
 
 归属命题目前都挂着 `HFMulti.Steady`，它要求**沿途每个状态**都满足「服务器已回答的记录数不超过客户端已登记的请求数」。`HSRefuse.done_can_pass_sent` 已经证明 `HFConn.JRun` 给不出这条。本批不去硬证，而是先把问题缩小：**这条前提到底被用来做什么。**
 
-## 1. HS270：答案是一件事
+## 1. HS270：客户端那一侧不需要这个界（HS-F123 整改后）
 
-查 HF 自己的证明脚本：
+**先更正上一版。** 上一版说 `HFMulti.client_step` 收下这个界之后「一次也没有再提到它」，依据是 `intros` 之后名字没有再出现。评审指出这个依据不成立：在 `K_extra` 分支里，用来丢掉 `HFMulti.Ahead` 第二支的那句 `lia` 会**从上下文里隐式取用**这个界——那里 `c_wait k = []`，于是 `c_owner k = length (c_sent k)`，而第二支给出 `c_owner k < s_done s`，与界相加即得矛盾。所以「名字没有再出现」什么也说明不了，唯一的办法是**把不带这条前提的命题证出来**。
 
-- `HFMulti.client_step` **收下了这个界，然后一次也没有再提到它**（`intros` 之后全文没有出现）。本文的 `HSGot.sim_client_step` 根本就没有收它。
-- `HFMulti.server_step` 只在 `W_answer` 与 `W_switch` 两个分支里用到，而且两处是**同一句话**：
+证出来了：
+
+```coq
+Lemma client_step_free c d k k' s : JRun c d jfresh (k, s) -> KStep c k k' -> MInv k s -> MInv k' s.
+```
+
+用到界的那一个分支改用该分支**自己**给出的 `nth_error (c_sent k) (c_owner k) = Some q`：等待队列为空时这个序号就是 `length (c_sent k)`，而没有哪个列表在自己的长度处有元素（`nth_some_lt`）。其余分支逐字照搬 HF 的证明，所以这条定理**同时也机证了没有别的分支用过它**。于是：`MInv` 的**客户端一侧完全不需要这个界**，`HFMulti.server_step` 那一侧还需要。
+
+服务器一侧的情况（这一段仍然是读 HF 的证明脚本，不是定理）：`HFMulti.server_step` 只在 `W_answer` 与 `W_switch` 两个分支里用到，而且两处是**同一句话**：
 
 ```coq
 assert (Q : exists q, nth_error (c_sent k) (s_done s) = Some q) by
   (destruct (nth_error (c_sent k) (s_done s)) eqn:X; [eauto|apply nth_error_None in X; cbn in Dn; lia]).
 ```
 
-也就是：**服务器将要回答的那条记录，在同一序号上有客户端的请求。** 整条归纳对 `Steady` 的依赖就只有这一句。
+也就是：**服务器将要回答的那条记录，在同一序号上有客户端的请求。** 所以归纳对 `Steady` 的依赖，现在只剩服务器一侧的这一句。
 
-（这一节的依据是读 HF 的证明脚本，不是定理；下面两节才是机证的部分。）
+（客户端一侧是机证的；服务器一侧这一段仍然只是读脚本。按评审的裁决，HS273 必须单独处理 `K_extra`：下一轮允许「末尾有一条尚无对应请求的连接级记录」之后，`client_step_free` 里那个「空等待队列 ⇒ 序号等于请求数 ⇒ 无元素」的替代论证也会失效。）
 
 ## 2. HS271、HS272：这件事 `JRun` 自己就给得出，除了一条记录
 
@@ -46,7 +53,7 @@ Theorem crossing_index_not_read c d k s i a : JRun c d jfresh (k, s) -> nth_erro
   (exists q, nth_error (c_sent k) i = Some q) \/ (i = length (c_sent k) /\ forall r', ~ RespRead k i r').
 ```
 
-**破坏 `Steady` 那个界的序号，永远不是归属命题被检验的序号。** 注意这**不**等于证明了 HS274：剩下的是「服务器已停之后，请求数**以下**那些序号」上的归纳，也就是 HS273——让 `HFMulti.Ahead`／`HFMulti.GI` 容纳那一个没有请求的序号。本批没有做。
+**在当前状态，尚无对应客户端请求的那条连接级记录，不会被当前的归属命题检查。** 按 HS-F124，这句话只能说到这里：定理是**同一个状态内**的，而 `K_start` 之后 `c_sent` 会变长，所以同一个序号在后继状态里可能进入客户端的检查范围。上一版写成「破坏那个界的序号**永远**不是被检验的序号」，是把同状态的性质说成了沿运行的性质，这里改正。那条记录对应的字节与归属关系在后继状态里如何保持，是 HS273 的组成部分（HS273c），不能由本定理直接消去。
 
 另外要分清：`HFMultiEx.idle_crosses` 那条交叉**不在**本节排除的范围里。那里 `Idled` 的序号是 0，而客户端请求数是 1，所以它落在「请求数以下」，客户端确实在那个序号上记了响应。本节排除的是另一种状态：服务器回答了连接级记录、而客户端**还没有**在那个序号上登记请求。
 
@@ -70,7 +77,7 @@ Theorem crossing_index_not_read c d k s i a : JRun c d jfresh (k, s) -> nth_erro
 - 没有改动任何冻结文本，也没有改 HF 的定义或语义。
 - 结论都以 `HFConn.JRun` 为执行域；按 HF-F95，不能自动扩大到协议切换执行域（`GRun`）。
 
-Rocq 改动：新增 `theories/HSFree.v`（7 条，加上补节的 8 条共 15 条）。HS 三十二个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 780 -->共有 780 条定理、引理与推论，无公理、无未完成证明。
+Rocq 改动：新增 `theories/HSFree.v`（7 条，加上补节与整改共 17 条）。HS 三十二个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 796 -->共有 796 条定理、引理与推论，无公理、无未完成证明。
 
 ## 补：HS274 的第一步——条件只管**已回答的那一段**
 
@@ -86,6 +93,13 @@ Theorem jrun_steady_idle_unanswered c d k s : JRun c d jfresh (k, s) -> IdleUnan
 
 **这一步没有做到什么，要讲准**：
 
-- `idle_unanswered_weaker` 只是**状态层面**把两个条件分开（日志里有连接级记录、但什么都还没回答）。它**不是**一个可达运行；真要分开，得构造一条先用 `W_take` 把它记下、又不走 `W_answer` 的运行，本节没有构造。
-- 所以 HS274 仍然**不是**判定：`JRun ∧ HeadKnown → StrictAttrib` 本身还是 OPEN，本节只是把反例必须具备的样子又收窄了一层——它必须**回答**连接自己那条记录。
+- `idle_unanswered_weaker` 只是**状态层面**把两个条件分开（日志里有连接级记录、但什么都还没回答）。按 HS-F125，可达见证也补上了，成本确实很低——`HSRefuse.ref_run` 的**第一步**就是：
+
+```coq
+Theorem idle_unanswered_run : exists c d k s,
+  JRun c d jfresh (k, s) /\ ~ NoIdled (s_log s) /\ IdleUnanswered s /\ Steady c d (k, s).
+```
+
+那个状态用 `W_take` 记下了连接自己那条记录、还没走 `W_answer`，于是 `IdleUnanswered` 与 `Steady` 都成立而 `NoIdled` 不成立：**新条件在可达执行域上确实扩大了覆盖范围**。再走一步就是 `HSRefuse.ref_run` 本身，那里记录被回答、`Steady` 失败（`HSRefuse.done_can_pass_sent`）——两个状态只差一步。
+- HS274 仍然**不是**判定：`JRun ∧ HeadKnown → StrictAttrib` 本身还是 OPEN，本节只是把反例必须具备的样子又收窄了一层——它必须**回答**连接自己那条记录。
 - `NoIdleRead` 不可能从 `JRun` 推出：`conn_log_split` 只给 `length l <= length (c_sent k)`，连接级记录的序号可以落在请求数**之下**，`HFMultiEx.idle_crosses` 就是这种形状。所以 `RequestAttrib` 与 `StrictAttrib` 在 `JRun` 上不等价这件事没有变。

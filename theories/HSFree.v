@@ -183,3 +183,112 @@ Proof.
   - intros N. exact (N 0 [] eq_refl).
   - intros i m E. cbn. lia.
 Qed.
+
+(** ** HS-F123: [HFMulti.client_step] without the bound
+
+    HS270 claimed that [HFMulti.client_step] takes the bound [s_done s <=
+    length (c_sent k)] and never uses it, because the name does not
+    appear again.  Review found that wrong: in the [HFClientConn.K_extra]
+    branch the [lia] that discards the second branch of [HFMulti.Ahead]
+    reads the bound out of the context.  With [c_wait k = []] the owner is
+    [length (c_sent k)], the branch gives [c_owner k < s_done s], and the
+    bound closes it.  So a name not appearing again settles nothing, and
+    the only way to decide the dependence is to prove the statement
+    without the hypothesis.
+
+    Here it is.  The one branch that used the bound is closed instead
+    from the branch's own [nth_error (c_sent k) (c_owner k) = Some q]:
+    with an empty wait queue that index is [length (c_sent k)], which no
+    list holds.  Every other branch is HF's proof unchanged, so this also
+    machine-checks that no other branch used it. *)
+Lemma client_step_free c d k k' s : JRun c d jfresh (k, s) -> KStep c k k' -> MInv k s -> MInv k' s.
+Proof.
+  intros R H [G P]. destruct (conn_ends _ _ _ _ R) as (R1 & _ & _ & (b0 & Eb)). pose proof (krun_inv _ _ _ (cfresh_inv c) R1) as KI.
+  destruct (ki_waits _ _ KI) as (done & Wd). pose proof (owner_at _ _ Wd) as Eo. pose proof (ki_owns _ _ KI) as Ow.
+  assert (Sh : reads k -> exists cons T, c_all k = cons ++ c_in k /\ s_out s ++ s_left s = cons ++ T /\ Ahead k s T /\ T = c_in k ++ (b0 ++ s_left s)).
+  { intros Rd. destruct (P Rd) as (cons & T & E1 & E2 & A). exists cons, T. do 3 (split; [assumption|]). rewrite Eb, E1, <- !app_assoc in E2. symmetry. exact (app_inv_head _ _ _ E2). }
+  assert (Hq : forall q os, c_wait k = q :: os -> nth_error (c_sent k) (c_owner k) = Some q) by (intros q os Wq; rewrite Eo, Wd, Wq, nth_error_app2, Nat.sub_diag by lia; reflexivity).
+  destruct H as [y E0 M0|e E0 Ne|q u cl M0 L0 Rq Sa Wc|v u Rd L0|q os r x' ck Rd Wq Hr Fi|q os r x' ck Rd Wq Hr Fi|q os st x' Rd Wq Hr Sk|n Rd Wq Un Nn|M0|].
+  - split; [exact G|]. intros Rd. destruct (P Rd) as (cons & T & E1 & E2 & A). exists cons, T. cbn [c_all c_in]. rewrite E1, <- app_assoc. auto.
+  - split; [exact G|]. intros Rd. exact (P Rd).
+  - assert (Eo' : c_owner (mkCconn (c_all k) (c_in k) (c_end k) (c_sent k ++ [q]) (c_wait k ++ [q]) (c_got k) (c_out k) u (if says_close (req_fields q) then MQuiet else MSend)) = c_owner k)
+      by (unfold c_owner; cbn [c_sent c_wait]; rewrite !length_app; cbn; lia).
+    split; [unfold GotInv; rewrite Eo'; exact G|]. intros _. destruct (P (or_introl M0)) as (cons & T & E1 & E2 & A). exists cons, T. split; [exact E1|]. split; [exact E2|].
+    exact (ahead_client _ _ _ _ Eo' eq_refl (grows_snoc _ _) A).
+  - split; [exact G|]. intros _. exact (P Rd).
+  - destruct (Sh Rd) as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq.
+    destruct (read_case c k s T _ q r x' ck Nq Hr ET A) as (ws & r0 & t & W & Eq & V & _ & Nc & Ti & _).
+    pose proof (Forall2_length (gi_prefix _ _ _ _ G W)) as L0. rewrite length_firstn in L0.
+    split.
+    + exact (got_add _ _ _ ws r0 t r false G (fun i x I0 => proj2 (Ow i x I0)) W Eq V (fun X => ltac:(discriminate X))).
+    + intros _. destruct (Ti Fi) as (u & w' & gs & dd & kk & Ec & ET' & Nt & Wr & D & L & _). exists (cons ++ u), (w' ++ concat gs). cbn [c_all c_in].
+      split; [rewrite E1, Ec, app_assoc; reflexivity|]. split; [rewrite E2, ET', app_assoc; reflexivity|].
+      apply (ahead_some _ _ (c_owner k) q ws t w' dd kk); [reflexivity|exact (owner_ahead _ _ _ _ A ET (read_nonempty _ _ _ _ _ _ _ Hr))|exact Nq|exact W| |exact Nt|exact Wr|exact D|exact L].
+      * cbn [c_got]. rewrite got_of_snoc, Nat.eqb_refl, length_app. cbn [length]. replace (length (got_of (c_owner k) (c_got k)) + 1) with (S (length (got_of (c_owner k) (c_got k)))) by lia.
+        assert (L1 : length (firstn (length (got_of (c_owner k) (c_got k))) ws) = length (got_of (c_owner k) (c_got k))).
+        { rewrite length_firstn. apply Nat.min_l. pose proof (f_equal (@length _) Eq) as X. rewrite length_app in X. cbn in X. lia. }
+        rewrite (firstn_next _ _ _ _ L1 Eq), <- app_assoc. exact Eq.
+  - destruct (Sh Rd) as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq.
+    destruct (read_case c k s T _ q r x' ck Nq Hr ET A) as (ws & r0 & t & W & Eq & V & Tf & _ & _ & Tk).
+    assert (Eo' : c_owner (mkCconn (c_all k) x' (c_end k) (c_sent k) os (c_got k ++ [(c_owner k, r)]) (c_out k) (c_left k)
+      (match ck with CKeep => after_final q (c_mode k) | CClose => MClosed | CTunnel => MSwitched end)) = S (c_owner k))
+      by (unfold c_owner; cbn [c_sent c_wait]; rewrite Wd, Wq, length_app; cbn; lia).
+    split; [unfold GotInv; rewrite Eo'; exact (got_add _ _ _ ws r0 t r true G (fun i x I0 => proj2 (Ow i x I0)) W Eq V (fun _ => Tf Fi))|].
+    intros Rd'. destruct ck; [|destruct Rd' as [X|X]; discriminate X|destruct Rd' as [X|X]; discriminate X].
+    destruct (Tk Fi eq_refl) as (u & gs & Ec & ET' & L & _). cbn [c_all c_in].
+    assert (Z : got_of (S (c_owner k)) (c_got k ++ [(c_owner k, r)]) = []).
+    { apply got_of_none. intros i x I0. apply in_app_or in I0 as [I0|[I0|[]]]; [pose proof (proj2 (Ow _ _ I0)); lia|injection I0 as <- _; lia]. }
+    inversion L as [i n Ei|i n q1 ws1 w1 dd1 kk1 gs1 Q1 W1 Wr1 D1 L1]; subst.
+    + exists (cons ++ u), []. split; [rewrite E1, Ec, app_assoc; reflexivity|]. split; [rewrite E2, ET'; cbn; rewrite !app_nil_r; reflexivity|].
+      exact (ahead_none _ _ (S (c_owner k)) Eo' Ei Z).
+    + exists (cons ++ u), (w1 ++ concat gs1). split; [rewrite E1, Ec, app_assoc; reflexivity|]. split; [rewrite E2, ET', app_assoc; reflexivity|].
+      pose proof (later_len _ _ _ _ _ _ L1) as Ln.
+      apply (ahead_some _ _ (S (c_owner k)) q1 ws1 ws1 w1 dd1 kk1); [exact Eo'|lia|exact Q1|exact W1| |exact (wrote_some _ _ _ _ _ _ Wr1)|exact Wr1|exact D1|exact L1].
+      cbn [c_got]. rewrite Z. reflexivity.
+  - exfalso. destruct (Sh Rd) as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq. pose proof (refuse_allowed _ _ _ _ Hr) as Ha.
+    destruct A as [(J & ET0 & Z)|(J & q1 & ws & rest & w & dd & kk & gs & Q1 & W & Eq & Nr & Wr & D & L & ET0)].
+    + rewrite ET0 in ET. symmetry in ET. apply app_eq_nil in ET as [Ec _]. rewrite Ec in Ha. exact (empty_not_refused _ _ Ha).
+    + rewrite Nq in Q1. injection Q1 as <-. rewrite ET0 in ET.
+      inversion Wr as [r u k0 U I0 J0|r u C|r u k0 ws' w' dd' kk' U I0 NC W']; subst.
+      * exact (no_refuse _ _ _ _ _ _ _ _ _ U ET Hr).
+      * destruct (D eq_refl) as [-> _]. cbn in ET. rewrite app_nil_r in ET. rewrite ET in C. exact (no_refuse_close _ _ _ _ _ _ C Hr).
+      * rewrite <- app_assoc in ET. exact (no_refuse _ _ _ _ _ _ _ _ _ U ET Hr).
+  - (* bytes no request owns: this is the branch that used the bound *)
+    assert (Eo' : c_owner (mkCconn (c_all k) [] (c_end k) (c_sent k) [] (c_got k) (c_out k) (c_left k) (c_mode k)) = c_owner k) by (unfold c_owner; cbn [c_sent c_wait]; rewrite Wq; reflexivity).
+    split; [unfold GotInv; rewrite Eo'; exact G|]. intros _. destruct (Sh Rd) as (cons & T & E1 & E2 & A & ET).
+    destruct A as [(J & ET0 & Z)|(J & q1 & ws & rest & w & dd & kk & gs & Q1 & _)];
+      [|exfalso; pose proof (nth_some_lt _ _ _ Q1) as LQ; unfold c_owner in LQ; rewrite Wq in LQ; cbn in LQ; lia].
+    rewrite ET0 in ET. symmetry in ET. apply app_eq_nil in ET as [Ec _]. exists cons, []. cbn [c_all c_in]. rewrite ET0 in E2. rewrite Ec, app_nil_r in E1.
+    split; [rewrite app_nil_r; exact E1|]. split; [exact E2|]. exact (ahead_none _ _ (c_owner k) Eo' J Z).
+  - split; [exact G|]. intros _. exact (P (or_introl M0)).
+  - split; [exact G|]. intros [X|X]; discriminate X.
+Qed.
+
+(** ** HS-F125: the weaker condition reaches a run the stronger one does not
+
+    [idle_unanswered_weaker] separates the two conditions on a state.
+    This separates them on a **reachable** run: the first step of
+    [HSRefuse.ref_run], which takes the connection's own record
+    ([HFServerConn.W_take]) and stops before answering it
+    ([HFServerConn.W_answer]).  There [IdleUnanswered] holds and
+    [HFMulti.NoIdled] does not, and [HFMulti.Steady] holds, so the new
+    condition really does cover runs [HSAttrib.jrun_steady_no_idled]
+    cannot reach.  One step further is [HSRefuse.ref_run] itself, where
+    the record is answered and [Steady] fails
+    ([HSRefuse.done_can_pass_sent]): the two states are one step apart. *)
+Theorem idle_unanswered_run : exists c d k s,
+  JRun c d jfresh (k, s) /\ ~ NoIdled (s_log s) /\ IdleUnanswered s /\ Steady c d (k, s).
+Proof.
+  destruct (answers_for ([] : bytes)) as (m & Am).
+  assert (R2 : SRun origin_late sfresh (ref_s2 m)).
+  { eapply SR_step; [apply SR_here|].
+    refine (W_take origin_late sfresh (Idled m) Halted [] true eq_refl _ _).
+    - apply R1_idle. reflexivity.
+    - apply E_idle; [reflexivity|exact I|exact Am]. }
+  assert (J : JRun cl2 origin_late jfresh (cfresh, ref_s2 m))
+    by (apply (lift_server cl2 origin_late cfresh sfresh (ref_s2 m) R2); [exists []; reflexivity|apply fin_same]).
+  assert (Iu : IdleUnanswered (ref_s2 m)) by (intros i m0 E; cbn [s_done ref_s2]; lia).
+  exists cl2, origin_late, cfresh, (ref_s2 m).
+  split; [exact J|]. split; [intros N; exact (N 0 m eq_refl)|].
+  split; [exact Iu|]. exact (jrun_steady_idle_unanswered _ _ _ _ J Iu).
+Qed.
