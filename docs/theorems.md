@@ -3525,6 +3525,32 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSTrip.HFCompliant`、`HSTrip.hs_hf_no`、`HSTrip.hs_hf_not_yes` | 前提里只出现协议线关系的 NO 定理：每条写入是一次 `Trip` 的客户端一侧，接收方由 `ServerSays` 支撑 | 组合方式仍是 `HSMain.gexec` |
 | `HSTrip.spec_server_backed`、`HSTrip.hs_hf_nonvacuous` | 域非空：RFC 读方 `be_spec lenient_req` 被 `ServerSays` 支撑；两条报文的执行里读方消息恰为 2 且无走私 | `Main.spec_accept` ＋ `HFServerRead.ServerSays` 的读构造子 |
 
+## HTTP 标准安全性 HS-IV-F（HS171–HS180）
+
+见 [`hs-iv-f-v1.md`](hs-iv-f-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSTrip.reader_compliant_server_backed`、`HSTrip.reader_compliant_iff` | `HSDomain.ReaderCompliant be ⟺ HSTrip.ServerBacked lim lv e be`，对任意限额、级别与结束状态 | `Ambiguity.allowed_accept_iff` ＋ `Mono.profile_le_lenient_req` ＋ `Mono.Req_mono` |
+| `HSTrip.hf_compliant_iff` | HS-IV-E 与 HS-IV-D 的执行域逐点相同 | 上一条 ＋ `HSTrip.trip_sent_iff` |
+| `HSTrip.trip_took`、`HSTrip.trip_got_boundary` | 从 `Trip` 的 `t_acts` 取出实际发生的读取；取走了请求时消费字节数恰为客户端发出的字节数，载体满足 `HopSI` 与 `Exclusive` | `HFDuplex.ServerActs` ＋ `HFServerRead.server_agree` |
+| `HSTrip.TripObs`、`HSTrip.trip_obs_exists`、`HSTrip.hs_trip_exchange_no` | 没取走请求时读方观察为空；两个分支合成以 `Trip` 为直接前提的单次交换安全定理 | 上一条 ＋ `SDCore.boundary_no_smuggling` |
+| `HSJoint.WriteSpan`、`HSJoint.conn_write_span` | 客户端自己的账：它发出的第 `i` 条请求占它写出那条流的 `[a, b)` | `HFClientConn.client_texts`、`HFMulti.texts_nth` |
+| `HSJoint.ReadSpan`、`HSJoint.conn_span_sent` | 服务端自己的账：第 `i` 条日志记录前已消费 `a` 字节、这次读到 `b` 停下；取走请求的记录在客户端同一位置有请求 | `HFSeq.Sequence`、`HFConn.conn_requests` |
+| `HSJoint.sequence_reading_det`、`HSJoint.conn_span_match` | 服务端在同一日志前缀下的余量唯一；同一位置两端的区间相等 | `HFMulti.conn_request_text` ＋ `HFOctets.req_one_cut` |
+| `HSJoint.ncut`、`HSJoint.texts_ncut`、`HSJoint.texts_ncut_mono` | 切点是流自身的函数（规范读方连读 `n` 次），在 `[0, 请求数]` 上严格单调 | `Main.spec_complete` |
+| `HSJoint.conn_obs`、`HSJoint.conn_write_at`、`HSJoint.conn_read_at` | 运行的 SD 1.0 观察；两端实际的区间就是这些切点 | 上面各条 |
+| `HSJoint.conn_obs_si` | 该观察满足 `StructIntegrity`，读方消息 `Exclusive` | `HFConn.conn_requests` ＋ 切点严格单调 |
+| `HSJoint.hs_conn_no`、`HSJoint.hs_conn_final` | `∀ c d k s, JRun c d jfresh (k, s) → ¬ ChainSmuggling (conn_obs k s) 0`，以及本轮结论的汇总 | 前提只有 `JRun`；`SDCore.boundary_no_smuggling` |
+| `HSJoint.hs_conn_nonvacuous` | 非空：两条流水线 GET 的完整运行给出两条写方消息与两条读方消息，区间恰为流的两半 | `theories/HFMultiEx.v` 里那条两请求流水线的运行 ＋ `HFMulti.steady_run` |
+| `HSJoint.conn_obs_refused` | 被服务端拒绝的日志记录在载体里不是读方消息 | 定义 |
+| `HSTrip.hs_trip_no` | 单次交换的安全定理不再要求服务端已有完整请求 | `HFDuplex.trip_cut_request` ＋ 输入足够时的边界定理 |
+| `HSJoint.Started`、`HSJoint.Written`、`HSJoint.Taken`、`HSJoint.conn_read_arrived`、`HSJoint.conn_read_written` | 已开始、已完整写出、已被取走三个位置分开；被取走的请求终点不超过已到达字节数，因而不超过已写出字节数 | `HFConn.conn_ends` 的 `Begins (s_all s) (c_out k)` |
+| `HSJoint.conn_obs_out`、`HSJoint.conn_obs_out_si`、`HSJoint.hs_conn_out_no` | 只保留已完整写出请求的观察，其上同样没有链式走私 | 上一条 |
+| `HSJoint.conn_started_not_written` | 三个位置互不相同：一条只走了一步 `K_start` 的运行里，请求已开始、未写出、未被取走 | 具体见证 |
+| `HSJoint.hs_conn_closed` | 两条请求完成后关闭连接可达，关闭前后观察相等，关闭后仍然没有链式走私 | `HFClientConn.KStep` 的关闭构造子 ＋ `HFConn.kstep_out` |
+| `HSJoint.conn_obs_response_blind`、`HSJoint.conn_obs_got_blind` | 观察里没有响应数据：两端的响应字段任意改动，hop 不变 | 定义 |
+
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
 见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
