@@ -508,13 +508,19 @@ Qed.
     ended ([T_detect], [t_closing]); the data from that side it has not
     sent on is [rest_up] or [rest_down].  It attempts to send it: a send
     is [T_up] or [T_down], and a failed attempt is an event of its own
-    ([T_ufail], [T_dfail]), possible only while some of that data is
-    outstanding; after it, nothing more is sent that way.  It closes both
+    ([T_ufail], [T_dfail]), possible only in the close, once the side the
+    data came from has ended, and while some of that data is outstanding;
+    after it, nothing more is sent that way.  Since nothing more comes
+    from an ended side, a failure covers all the data from it there will
+    be ([fail_covers]): a failure before the close cannot release data
+    that came later (HF-F94-R1).  It closes both
     connections ([T_close]) once, for each side that has ended, the data
     from it has all gone on or the attempt to send it failed; what is
     left is discarded: nothing moves after the close ([tunnel_closed]).
-    That the intermediary does close is a completion contract
-    ([TSettled]), which every run can meet ([tunnel_settle_any]).  It may
+    That the intermediary closes is required by a completion contract
+    ([TSettled]); every run has an extension that meets it
+    ([tunnel_settle_any]), which is not a proof that every execution
+    closes.  It may
     also close for its own reasons while both sides are open
     ([T_drop]); the RFC says nothing of that case. *)
 Record tun := mkTun { t_din : bytes; t_uout : bytes; t_uin : bytes; t_dout : bytes; t_dend : ending; t_uend : ending;
@@ -536,9 +542,9 @@ Inductive TStep (t : tun) : tun -> Prop :=
     TStep t (mkTun (t_din t) (t_uout t) (t_uin t) (t_dout t) e (t_uend t) (t_ufail t) (t_dfail t) (t_closing t) (t_shut t))
 | T_uend e : t_uend t = EOpen -> e <> EOpen ->
     TStep t (mkTun (t_din t) (t_uout t) (t_uin t) (t_dout t) (t_dend t) e (t_ufail t) (t_dfail t) (t_closing t) (t_shut t))
-| T_ufail : t_shut t = false -> t_ufail t = false -> rest_up t <> [] ->
+| T_ufail : t_shut t = false -> t_closing t = true -> t_dend t <> EOpen -> t_ufail t = false -> rest_up t <> [] ->
     TStep t (mkTun (t_din t) (t_uout t) (t_uin t) (t_dout t) (t_dend t) (t_uend t) true (t_dfail t) (t_closing t) (t_shut t))
-| T_dfail : t_shut t = false -> t_dfail t = false -> rest_down t <> [] ->
+| T_dfail : t_shut t = false -> t_closing t = true -> t_uend t <> EOpen -> t_dfail t = false -> rest_down t <> [] ->
     TStep t (mkTun (t_din t) (t_uout t) (t_uin t) (t_dout t) (t_dend t) (t_uend t) (t_ufail t) true (t_closing t) (t_shut t))
 | T_detect : t_shut t = false -> t_closing t = false -> (t_dend t <> EOpen \/ t_uend t <> EOpen) ->
     TStep t (mkTun (t_din t) (t_uout t) (t_uin t) (t_dout t) (t_dend t) (t_uend t) (t_ufail t) (t_dfail t) true (t_shut t))
@@ -586,8 +592,40 @@ Proof.
   - left. unfold rest_up, rest_down in *. cbn [t_din t_uout t_uin t_dout] in *. auto.
   - right. auto.
 Qed.
-Theorem fail_basis t t' : TStep t t' -> t_ufail t = false -> t_ufail t' = true -> rest_up t <> [] /\ t_shut t = false.
+Theorem fail_basis t t' : TStep t t' -> t_ufail t = false -> t_ufail t' = true ->
+  rest_up t <> [] /\ t_shut t = false /\ t_closing t = true /\ t_dend t <> EOpen.
 Proof. intros H F F'. destruct H; cbn [t_ufail] in *; try congruence. auto. Qed.
+
+(** HF-F94-R1: a failure covers all the data that will be pending at the
+    close.  On every run, a failed attempt upstream comes after the
+    downstream side ended (and downstream after upstream), and from then
+    on no more data comes from that side: what is outstanding at the
+    close is what was outstanding, or less, when the attempt failed. *)
+Lemma fail_ended t : TRun tfresh t -> (t_ufail t = true -> t_dend t <> EOpen) /\ (t_dfail t = true -> t_uend t <> EOpen).
+Proof.
+  induction 1 as [|t1 t2 _ IH H]; [split; intros X; discriminate X|]. destruct IH as [A B].
+  destruct H; cbn [t_ufail t_dfail t_dend t_uend] in *; split; intros X; auto; try congruence.
+Qed.
+Lemma ended_frozen t t' : TRun t t' -> (t_dend t <> EOpen -> t_din t' = t_din t /\ t_dend t' <> EOpen) /\ (t_uend t <> EOpen -> t_uin t' = t_uin t /\ t_uend t' <> EOpen).
+Proof.
+  induction 1 as [|t1 t2 _ IH H]; [split; auto|]. destruct IH as [A B].
+  split; intros E; [destruct (A E) as [D1 N1]|destruct (B E) as [D1 N1]]; destruct H; cbn [t_din t_uin t_dend t_uend] in *; try congruence; auto.
+Qed.
+Theorem fail_covers t t' : TRun tfresh t -> TRun t t' ->
+  (t_ufail t = true -> t_din t' = t_din t) /\ (t_dfail t = true -> t_uin t' = t_uin t).
+Proof.
+  intros R R'. destruct (fail_ended _ R) as [A B]. destruct (ended_frozen _ _ R') as [C D].
+  split; intros F; [exact (proj1 (C (A F)))|exact (proj1 (D (B F)))].
+Qed.
+(** So at the close, for each side that ended, every octet that came from
+    it was sent on, or the attempt failed after the last of it had come. *)
+Theorem close_covers t t' t'' : TRun tfresh t -> TStep t t' -> t_ufail t = false -> t_ufail t' = true -> TRun t' t'' ->
+  t_din t'' = t_din t /\ rest_up t <> [].
+Proof.
+  intros R S F F' R'. destruct (fail_basis _ _ S F F') as (Ne & _ & _ & E).
+  assert (D : t_din t' = t_din t /\ t_dend t' <> EOpen) by (exact (proj1 (ended_frozen _ _ (TR_step _ _ _ (TR_here t) S)) E)).
+  destruct (proj1 (ended_frozen _ _ R') (proj2 D)) as [D2 _]. split; [rewrite D2; exact (proj1 D)|exact Ne].
+Qed.
 
 (** The completion contract: once a side has ended, the intermediary has
     closed.  Every run can be carried on to meet it. *)

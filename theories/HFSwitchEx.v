@@ -352,7 +352,7 @@ Proof.
   pose proof (TR_step _ _ _ (TR_here tfresh) (T_down_in tfresh (B "ab") eq_refl eq_refl)) as R1. cbn in R1.
   pose proof (TR_step _ _ _ R1 (T_dend (mkTun (B "ab") [] [] [] EOpen EOpen false false false false) EFin eq_refl ltac:(discriminate))) as R2. cbn in R2.
   pose proof (TR_step _ _ _ R2 (T_detect (mkTun (B "ab") [] [] [] EFin EOpen false false false false) eq_refl eq_refl ltac:(left; discriminate))) as R3. cbn in R3.
-  pose proof (TR_step _ _ _ R3 (T_ufail t_fin eq_refl eq_refl ltac:(vm_compute; discriminate))) as R4. cbn in R4.
+  pose proof (TR_step _ _ _ R3 (T_ufail t_fin eq_refl eq_refl ltac:(discriminate) eq_refl ltac:(vm_compute; discriminate))) as R4. cbn in R4.
   pose proof (TR_step _ _ _ R4 (T_close (mkTun (B "ab") [] [] [] EFin EOpen true false true false) eq_refl eq_refl
     ltac:(intros _; right; reflexivity) ltac:(cbn; intros X; destruct (X eq_refl)))) as R5.
   cbn in R5. eexists. split; [exact R5|]. cbn. auto.
@@ -363,3 +363,7 @@ Proof.
   intros H. destruct (tunnel_flushed _ _ H eq_refl eq_refl) as [(_ & F & _)|(X & _)]; cbn in *; [|discriminate X].
   destruct (F ltac:(discriminate)) as [X|X]; vm_compute in X; discriminate X.
 Qed.
+(** HF-F94-R1: a failure before the side the data came from has ended is
+    not a step, so no later data can be released by it. *)
+Theorem no_early_fail : ~ TStep (mkTun (B "ab") [] [] [] EOpen EOpen false false false false) (mkTun (B "ab") [] [] [] EOpen EOpen true false false false).
+Proof. intros H. destruct (fail_basis _ _ H eq_refl eq_refl) as (_ & _ & X & _). discriminate X. Qed.

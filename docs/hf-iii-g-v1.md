@@ -2,7 +2,7 @@
 
 HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。本阶段属于里程碑 HF-M1-H1，接在 [`hf-iii-f-v1.md`](hf-iii-f-v1.md) 与 HS-O44 的定义修改（[`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)）之后，对应 RFC 9110 §7.8（Upgrade）、§9.3.6（CONNECT）、§15.2.2（101）与 RFC 9112 §6.1、§6.3、§9。研究对象是一条 HTTP/1.1 连接离开 HTTP 的那一刻：谁可以切换、切换时双方的状态怎样变化、切换前后的字节归谁、切换之后为什么回不去，以及 CONNECT 隧道中介的盲转发与关闭。
 
-新增两个 Rocq 文件，修改三个已有定义的前提（按首次评审 HF-F91–F96 整改，见第 9 节）。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2484 -->共 2484 条，全部不含公理。
+新增两个 Rocq 文件，修改三个已有定义的前提（按首次评审 HF-F91–F96 整改，见第 9 节）。HF 全部文件<!-- hf-count: HFAccept HFAccess HFAddress HFAgent HFAssoc HFAuth HFAuthority HFCheck HFClient HFClientConn HFClientRead HFConditional HFConn HFConnEx HFContext HFDecode HFDuplex HFDuplexEx HFExact HFExchange HFExpect HFExpectEx HFField HFFlow HFFlowEx HFGenerate HFGiven HFIncr HFLookup HFMedia HFMessage HFMethod HFMulti HFMultiEx HFMultipart HFNegotiate HFNegotiated HFOctets HFOrigin HFPartial HFPercent HFPersist HFPipe HFProcessing HFProxy HFProxyRun HFProxyRunEx HFReceive HFRegress HFRelay HFRepr HFRequestFields HFResource HFResponseFields HFRole HFRouted HFSend HFSeq HFServerConn HFServerRead HFStatus HFSwitch HFSwitchEx HFSyntax HFTarget HFTargetUri HFTrailer HFTrip HFTurn HFUri HFValidator HFVary HFVersion HFVia HFWaits = 2489 -->共 2489 条，全部不含公理。
 
 | 文件 | 任务 | 内容 |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 | HF157 | 服务器不切换时提前发送的新协议字节 | `HFSwitchEx.early_read_as_http` |
 | HF158 | 服务器切换时流水线请求的归属；CONNECT | `HFSwitchEx.pipelined_into`、`HFSwitchEx.connect_e`、`HFSwitchEx.connect_refused` |
 | HF159 | 隧道中介的盲转发 | `TStep`、`TRun`、`tunnel_blind`；`HFSwitchEx.tunnel_e` |
-| HF160 | 隧道的关闭；规范追溯与本报告 | `tunnel_flushed`、`fail_basis`、`tunnel_closed`、`TSettled`、`tunnel_settle_any`；`HFSwitchEx.tunnel_fail_e`、`HFSwitchEx.no_early_close`；第 6 节 |
+| HF160 | 隧道的关闭；规范追溯与本报告 | `tunnel_flushed`、`fail_basis`、`fail_covers`、`close_covers`、`tunnel_closed`、`TSettled`、`tunnel_settle_any`；`HFSwitchEx.tunnel_fail_e`、`HFSwitchEx.no_early_close`、`HFSwitchEx.no_early_fail`；第 6 节 |
 
 ## 0. 结论
 
@@ -86,10 +86,10 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 9. **CONNECT。** CONNECT 得到 200 时两端都切换，客户端在隧道中发送的字节就是服务器在 HTTP 文本之后读到的字节，服务器的新协议字节写在 200 之后（`connect_e`）。得到 403 时不形成隧道：两端仍是 HTTP，切换处于被拒绝状态，客户端不能发送新协议字节，可以发送下一个 HTTP 请求（`connect_refused`）。
 10. **隧道中介。** 每个方向上中介发出的字节都是它从另一侧收到的字节的开头（`tunnel_blind`）。关闭分为：
     - 检测：`T_detect`，一侧已结束；
-    - 尝试：转发，或一次明确的失败事件 `T_ufail`、`T_dfail`。失败只在这一侧还有未转发的数据时发生（`fail_basis`），失败之后不再向那一侧发送。
+    - 尝试：转发，或一次明确的失败事件 `T_ufail`、`T_dfail`。失败只在关闭阶段、数据来源的一侧已经结束、且还有未转发的数据时发生（`fail_basis`），失败之后不再向那一侧发送。已结束的一侧不再有新数据，所以一次失败覆盖这一侧此后关闭时的全部待处理数据（`fail_covers`、`close_covers`）；关闭之前的失败不能解除后来数据的义务（HF-F94-R1，回归 `no_early_fail`）。
     - 关闭两端：`T_close`。对每个已结束的一侧，要求它来的数据都已转发，或者尝试已失败（`tunnel_flushed`）；剩下的数据被丢弃，关闭后什么都不再变化（`tunnel_closed`）。
 
-    完成契约 `TSettled`：一侧结束后中介终会关闭。任何运行都能延伸到满足它的状态（`tunnel_settle_any`）。具体运行包括：成功转发后关闭（`tunnel_e`）；尝试失败、`ab` 未交付即关闭（`tunnel_fail_e`）；既没有转发也没有失败就关闭不是合法的一步（`no_early_close`）。中介在两侧都打开时自行关闭（`T_drop`），RFC 没有规定，不加约束。
+    完成契约 `TSettled` 要求一侧结束后中介已关闭。任何运行都有满足它的延伸（`tunnel_settle_any`）；这不是任意执行最终关闭的活性证明。具体运行包括：成功转发后关闭（`tunnel_e`）；尝试失败、`ab` 未交付即关闭（`tunnel_fail_e`）；既没有转发也没有失败就关闭不是合法的一步（`no_early_close`）。中介在两侧都打开时自行关闭（`T_drop`），RFC 没有规定，不加约束。
 
 关系对 RFC 文字的忠实性不是定理，依据是第 6 节的追溯与评审。
 
@@ -153,6 +153,7 @@ HF 的最终目标、验收标准与里程碑见 [`hf-goals.md`](hf-goals.md)。
 | `tunnel_e` | 下游送来 `ab` 后 FIN，中介检测、转发、关闭，满足 `TSettled` | HF159、HF160 |
 | `tunnel_fail_e` | 同上，但向上游发送失败，`ab` 未交付即关闭 | HF-F94 |
 | `no_early_close` | 检测之后既未转发也未失败就关闭 | 不是合法的一步 |
+| `no_early_fail` | 数据来源一侧还没结束、没有检测关闭时的发送失败 | 不是合法的一步（HF-F94-R1） |
 
 ## 4. 已知限制
 
@@ -214,10 +215,10 @@ HS、IV 的已有文件没有构造 `W_switch` 步骤，也没有调用 `acts_ru
 
 | 编号 | 问题 | 决定 |
 | --- | --- | --- |
-| HF-Q76 | 客户端何时可以写新协议的字节 | 首次评审退回，改为：完全发出请求是必要条件；切换等待中时另需协议许可 `EarlyPermitted`，Upgrade（`p_up_early`）与 CONNECT（`p_cn_early`）分开；切换成功后由实际切换的请求决定；切换被拒绝后不能再依据这次请求发送。宽松域 `loose` 与具体协议契约分开。待复审 |
+| HF-Q76 | 客户端何时可以写新协议的字节 | 复审正式批准。首次评审退回后改为：完全发出请求是必要条件；切换等待中时另需协议许可 `EarlyPermitted`，Upgrade（`p_up_early`）与 CONNECT（`p_cn_early`）分开；切换成功后由实际切换的请求决定；切换被拒绝后不能再依据这次请求发送。宽松域 `loose` 与具体协议契约分开 |
 | HF-Q77 | 「MUST send a 100 (Continue) response before sending a 101」 | 正式批准：同一响应组中有一条 100（`Wrote` 保证临时响应在最终响应之前） |
 | HF-Q78 | 101 与 HTTP/1.0 请求 | 正式批准：HTTP/1.0 请求不得升级，不能收到 101 |
-| HF-Q79 | 条目 190 的「MUST attempt to send」 | 首次评审退回，改为：检测、尝试（转发或明确的失败事件，失败只在有未转发数据时发生）、关闭两端（每个已结束的一侧，数据已转发或尝试已失败）、丢弃剩余数据；完成契约 `TSettled`。两侧先后结束不再免除转发条件。待复审 |
+| HF-Q79 | 条目 190 的「MUST attempt to send」 | 首次评审退回，改为：检测、尝试（转发或明确的失败事件，失败只在有未转发数据时发生）、关闭两端（每个已结束的一侧，数据已转发或尝试已失败）、丢弃剩余数据；完成契约 `TSettled`。两侧先后结束不再免除转发条件。复审原则批准；按 HF-F94-R1，失败事件限制在关闭阶段、来源一侧结束之后，失败覆盖关闭时的全部待处理数据（`fail_covers`）。待定向终审 |
 
 ## 8. 影响说明
 
@@ -241,3 +242,11 @@ HS、IV 的已有文件没有构造 `W_switch` 步骤，也没有调用 `acts_ru
 | HF-F96（P1） | 上行前提未写进结论说明；拒绝记录的推论不充分；缺少 CONNECT 与三个时刻 | 结论说明写明两个前提；修正拒绝记录的描述（第 4 节）；合成 `switch_boundary`；CONNECT 200 见证 `connect_e`、403 回归 `connect_refused`；三个时刻（第 0 节第 7 条）与 `decided_not_written` | `HFSwitch.switch_boundary`；`HFSwitchEx` |
 
 HF-R6、HF-R7 按评审批准纳入 HF-M1 的必做事项（第 4 节）。
+
+## 10. 复审整改（HF-F94-R1）
+
+| 编号 | 问题 | 整改 | 位置 |
+| --- | --- | --- | --- |
+| HF-F94-R1（P1） | 失败标志不记录覆盖的数据：关闭之前的一次失败可以解除之后到达的数据的转发义务 | 采用方案 A：`T_ufail`（`T_dfail`）要求已检测关闭（`t_closing`）且数据来源的一侧已结束；`fail_ended`：失败时来源一侧已结束；`ended_frozen`：结束的一侧不再有新数据；`fail_covers`、`close_covers`：失败之后该侧的数据不再增加，关闭时待处理的数据都在失败时已经待处理；回归 `no_early_fail`；`TSettled` 的表述改为「完成契约要求关闭」，`tunnel_settle_any` 只说明存在满足契约的延伸 | `HFSwitch` 第 5 节；`HFSwitchEx.no_early_fail` |
+
+HS 的交接结论（复审确认）：已在 `JRun` 执行域内证明的安全性质继续有效；扩展到 `GRun` 时，需要重新检查联合执行前提与安全性质，不能通过单端投影自动继承。`strict_no_early` 验证的是 WebSocket 式的等待约束，不是对完整 WebSocket 的形式化。
