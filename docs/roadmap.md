@@ -225,11 +225,11 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | HTTP 标准安全性 HS-II-C（HS31–HS40） | `spec_end` 前提的机器审计（`SpecFrames`）、正文表示与分帧的分离见证、只约束合规流的接收方义务与它同局部边界正确性的等价及其反单调性、形式化接收方族满足义务（HS-O7、HS-O8 在该族内闭合，新增规范对应假设 HS-O9）、Content-Length 与 chunked 两种分帧的非空性见证、H1-v4 上的 NO；交叉评审有条件通过，HS-F14–F17 已整改；`scripts/check-hs.sh` | [`hs-ii-c-v1.md`](hs-ii-c-v1.md) |
 | HTTP 标准安全性 HS-III-A（HS41–HS50） | 可复用执行语义盘点（`INVCore`、`Prefix`、`backend`）、RFC 9110/9112 请求生命周期与连接管理义务清单、独立于实现的执行域 `XStep`、执行状态到 SD 1.0 的观察映射与非平凡性见证、可达状态上的边界不变量、动态执行与静态报文模型的两条单向结论、条件的三层登记与 `PrefixStable` 独立性的机器证明、H1-v5 上的条件性 NO 与非空性、HS-O5 拆分与新增义务 HS-O10–HS-O13；交叉评审有条件通过，HS-F18–F22 已整改；`scripts/check-hs.sh` | [`hs-iii-a-v1.md`](hs-iii-a-v1.md) |
 | HTTP 标准安全性 HS-III-B（HS51–HS60） | RFC 9110 §6.1 完整性与增量处理义务的形式化读法、处理与提交分开的生命周期事件、带任意内部状态且可非确定的接收方、完整请求前缀无关性、只凭完整性义务得到的边界不变量、H1-v6 上的 NO 与非空性、`PrefixStable` 到 `RestStable` 的严格削弱、H1-v5 嵌入 H1-v6、两侧观察时机的刻画与忠实性见证、HS-O11a–c 闭合与 HS-O10 的替换；交叉评审有条件通过，HS-F23–F27 已整改；`scripts/check-hs.sh` | [`hs-iii-b-v1.md`](hs-iii-b-v1.md) |
-| 具体实现验证 IV-VI-A（IV181–IV190） | 完成：单请求消息符合 HF。nginx 的定理以单次调用的合同为条件；HAProxy 的另以头部阶段的读法 `HeadRead` 为条件；映射、见证、反例与独立性检查。标签机满足 `HeadRead` 是开放义务 IV-O190-1，暂缓 | [`iv-vi-a.md`](iv-vi-a.md) |
+| 具体实现验证 IV-VI-A（IV181–IV190） | 完成：单请求消息符合 HF。nginx 的定理以单次调用的合同为条件；HAProxy 的另以头部阶段的读法 `HeadRead` 为条件；映射、见证、反例与独立性检查。标签机满足 `HeadRead` 当时是开放义务 IV-O190-1，由 IV-VII-A 给出 | [`iv-vi-a.md`](iv-vi-a.md) |
 | HTTP 标准安全性 HS-III-C（HS61–HS70） | 规范义务的独立核对清单、报文完整性／处理进度／消费进度／提交／连接生命周期五者分别表示、归属与消费分离的接收方、完整性义务与消费义务各自的规范依据、两条义务推出 HS-III-B 的提交义务、(A) 单独不够的反面见证、消费边界与报文边界的逐条对齐、交付作为独立事件与交付透明性、中止分支、H1-v7 上的 NO 与非空性、HS-O10 收窄为 HS-O10a–c 且 HS-O12 部分闭合；`scripts/check-hs.sh` | [`hs-iii-c-v1.md`](hs-iii-c-v1.md) |
 | 具体实现验证 IV-VI-B（IV191–IV200） | 完成：请求处理与连接生命周期。事件审计、归属与守恒、到 HS 与 `SFDiscard` 的条件性对应、见证。跳过字节的读取（MI-4）、响应与关闭在现有语义中无法表达，登记为 UNSUPPORTED，没有添加事件。S1、第三方实现与 IV-O190-1 暂缓 | [`iv-vi-b.md`](iv-vi-b.md) |
 | HTTP 标准安全性 HS-III-D（HS71–HS80） | 与逻辑消费有关的规范义务核对、物理读取与逻辑消费的分离、分帧语义对逻辑消费的定义、报文边界与剩余输入的对应、逻辑消费位置与 SD 观察位置的关系、持久连接义务适用阶段与中止／关闭、由分帧义务直接推出消费边界保证、H1-v8 上的 NO 与预读见证、HS-III 阶段性总结（已证性质／规范解释／额外假设三张表，HS-O10a–c 收窄、新增 HS-O15）；`scripts/check-hs.sh` | [`hs-iii-d-v1.md`](hs-iii-d-v1.md) |
-| 具体实现验证 IV-VI-C（IV201–IV210） | 完成：连接复用的审计，两个请求的条件性定理与见证。复用本身没有合同，缺失内容按函数列出，登记为开放义务 IV-O204-1（nginx）、IV-O205-1（HAProxy）；`Spec.persistent` 已有的范围与向 HF 提出的增量需求另列 | [`iv-vi-c.md`](iv-vi-c.md) |
+| 具体实现验证 IV-VI-C（IV201–IV210） | 完成：连接复用的审计，两个请求的条件性定理与见证。复用本身没有合同，缺失内容按函数列出，登记为开放义务 IV-O204-1（nginx）、IV-O205-1（HAProxy，IV-VII-A 已缩小）；`Spec.persistent` 已有的范围与向 HF 提出的增量需求另列 | [`iv-vi-c.md`](iv-vi-c.md) |
 | HTTP 标准安全性 HS-IV-A（HS81–HS90） | 形式化协议定义的盘点、协议定义／解析算法／执行模型／安全假设的区分、不含安全条件的冻结协议执行域与量化范围、协议定义不隐含待证性质的两条证据、观察映射、H1-v8 全部前提的来源审计、可由协议语义推出的前提、剩余覆盖义务清单（含 HS-O16：解析函数族与规范关系的关系）、该域上无附加条件的安全定理与非空性、「冻结域无附加条件」与「完整协议无附加条件」的区分、协议域的冻结登记 HS-Proto v1.0、下一阶段 HS-IV-B 计划；`scripts/check-hs.sh`、`scripts/hs-freeze.py` | [`hs-iv-a-v1.md`](hs-iv-a-v1.md) |
 | 具体实现验证 IV-VI-D1（IV211–IV220） | 完成：缩小 IV-O204-1。非零缓冲区偏移与 `headers_in.server` 的初值不再是前提；其余五个字段的初值（已由 IV-VI-D2 给出）、缓冲区交接与保持连接的路径当时缺合同，成本估计见报告 | [`iv-vi-d1.md`](iv-vi-d1.md) |
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -253,6 +253,7 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-VI-F（IV281–IV290） | 完成：HS 的请求方向安全性质转移到 nginx 的双请求执行，结论写在由实现构造的观察上。IV-VI 在此闭合，下一阶段是 IV-VII（HAProxy） | [`iv-vi-f.md`](iv-vi-f.md) |
 
 | HTTP 标准安全性 HS-IV-C3-C（HS151–HS155） | 接入协议线与安全性质线的定义：导入闭包的依赖核对脚本与三次基线重建、HF 的 Expect 列表读法接入与既有结论不变、强化发送方类上目标定理的继承、规范域观察对响应方向的盲区、依赖登记 HS-D1–HS-D6。后续：等 HF 给出 RFC 9112 9 的正式语义与响应决策语义，再在其上直接证明目标命题 | `theories/HSBridge.v`（26 条）、[`hs-iv-c3-c-v1.md`](hs-iv-c3-c-v1.md) |
+| 具体实现验证 IV-VII-A、IV-VII-B（IV291–IV310） | 完成：HAProxy 的粗粒度头部读法义务 IV-O190-1 关闭，归入 H8k1、H8f 与跨构建对接；连接复用不再是独立前提，IV-O205-1 由更小的 IV-O300-1 取代；同一连接上任意多个请求的内容、消费位置与连续性；继续读取的必要条件（IV-O300-2），其中请求标志部分以历史存在为条件（IV-O310-1）；HAProxy 到 nginx 组合缺少的环节。建议下一步 IV-VII-C：对应到 HF 的连接运行 | [`iv-vii-a.md`](iv-vii-a.md) |
 
 | HTTP 标准安全性 HS-IV-D（HS156–HS164） | 单次交换范围内的有限恢复：把协议线刻画一次客户端写入的方式接成 HS 的发送方类并证明其上的 NO、HS 严格写方类的发送侧对应与前缀自由性、与 H1-v2 的两向不可比见证、按 #649 实际交付物更新 HS-D1–HS-D6。后续：等 HF-III-C 以后的连接生命周期语义与 HF-III-E 的 Expect 时序，再把接收侧与多次交换接上 | `theories/HSOct.v`（17 条）、[`hs-iv-d-v1.md`](hs-iv-d-v1.md) |
 

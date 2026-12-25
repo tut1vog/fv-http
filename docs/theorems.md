@@ -3245,7 +3245,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxHF.message_same` | RFC 9110 §6 的抽象消息对应：控制数据（目标 URI 由 HF 的 `target_of` 重建）、版本、正文、保留的字段名上的值 | 同上 |
 | `NgxHF.plain_same`、`NgxHF.first_same` | 是同一个 HF 请求，在每个服务器环境中是同一个消息 | 同上；没有 trailer，字段名只含字母、数字与连字符；后者限于第一个子域与 `strict` |
 | `NgxHF.client_means` | 客户端为一个 URI 发出的请求，nginx 得到的消息就是客户端的意思 | `Calls`；`Sends`、`ser_ok` |
-| `HapHF.hap_same`、`HapHF.hap_message`、`HapHF.hap_plain_same`、`HapHF.hap_client_means` | HAProxy 的对应结论，字段限于它不改写的 | `HeadRead`（没有对 C 代码证明）；`IncOk`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding，恰好一个 Host |
+| `HapHF.hap_same`、`HapHF.hap_message`、`HapHF.hap_plain_same`、`HapHF.hap_client_means` | HAProxy 的对应结论，字段限于它不改写的 | `HeadReads`（对标签机已证，IV-VII-A）；`IncOk`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding，恰好一个 Host，不是 CONNECT；头部不超过 2^31 - 1 字节 |
 | `NgxHFWitness.get_witness`、`NgxHFWitness.post_witness`、`HapHFWitness.get_witness`、`HapHFWitness.post_witness` | 前提同时成立的具体请求 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
 | `NgxHFWitness.drops_name`、`NgxHFWitness.keeps_tab`、`NgxHFWitness.accepts_more` | 字段名的限制与去掉空白都不能省；有 nginx 接受而 `Req` 读不出的输入 | 见证 |
 
@@ -3266,7 +3266,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapLife.complete_first`、`HapLife.stream_created` | 读完发生在调用返回之前；流只在返回时创建 | 无 |
 | `LifeHS.ngx_sim`、`LifeHS.ngx_reach`、`LifeHS.hap_reach` | 调用者的步骤或状态是 HS 的执行 | 接受时 HS 的读关系也读出同一末尾 |
 | `LifeHS.ngx_client` | 首个请求读取完成时，恰好一次提交，区间是客户端的请求，满足 `ProcOrigin` | `Calls`；`ser_ok`；输入短于约 2^63 字节 |
-| `LifeHS.hap_client` | HAProxy 的对应结论 | 另需 `HeadRead`；没有改写与撤销，没有 Transfer-Encoding |
+| `LifeHS.hap_client` | HAProxy 的对应结论 | 另需 `HeadReads`（对标签机已证，IV-VII-A）；没有改写与撤销，没有 Transfer-Encoding，不是 CONNECT |
 | `LifeWit.handed_not_read`、`LifeWit.stream_before_body`、`LifeWit.complete_no_stream`、`LifeWit.refused_buffer` | 上述事件确实会分开 | 模型内的见证 |
 | `LifeWit.ngx_committed`、`LifeWit.hap_committed` | 客户端定理的前提同时成立 | 同上；HAProxy 的头部阶段取参考模型 |
 
@@ -3282,7 +3282,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ConnHS.own_writes`、`ConnHS.two_sources` | 每个提交区间恰好是一次写入时 `ProcOrigin` 成立；两次提交的来源不同 | 写入不为空 |
 | `ConnHS.reuse_silent` | 复用在 HS 中没有动作 | `Reuse`；映射的结果 |
 | `ConnHS.ngx_two` | 两个请求的内容、消费位置、两次提交与 `ProcOrigin` | `Reuse`、`Calls`；`ser_ok`；输入短于约 2^63 字节 |
-| `ConnHS.hap_two`、`ConnHS.hap_two_stream` | HAProxy 的对应结论；后者由总输入推出第二次输入的内容 | `HReuse`、`HeadRead`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding；两个请求都完整收到 |
+| `ConnHS.hap_two`、`ConnHS.hap_two_stream` | HAProxy 的对应结论；后者由总输入推出第二次输入的内容 | `HReuse`、`HeadReads`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding，不是 CONNECT；两个请求都完整收到。去掉 `HReuse` 的版本见 IV-VII-A |
 | `ConnWit.two_requests`、`ConnWit.kept_unfinished` | 前提同时成立的两个请求；决定保持但没有下一个请求的运行 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
 
 ## 具体实现验证 IV-VI-D1（IV211–IV220）
@@ -3416,6 +3416,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SafeWit.two_safe`、`SafeWit.ahead_safe` | 两层的前提都可以同时成立，后者有 5 个预读字节 | 函数模型 |
 | `SafeWit.dev_safe` | IV-VI-E 的偏差执行没有 HF 对应，但观察没有走私 | 函数模型；C 记录为选取 |
 | `SafeWit.obs_can_fail` | 这种形式的观察可以有链式走私 | 状态直接写出，不是运行到达的 |
+
+## 具体实现验证 IV-VII-A、IV-VII-B（IV291–IV310）
+
+见 [`iv-vii-a.md`](iv-vii-a.md)。定理在 `implementations/lifecycle/`、`implementations/haproxy/bridge/` 与 `implementations/haproxy/h1/bridge/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapMany.hap_conn` | 任意多个请求：收到的字节、每个请求的内容、HS 的执行与 `ProcOrigin` | `IncOk`、`QuietOk`、`InitOk`、`HeadReads`；没有改写、没有 Transfer-Encoding、不是 CONNECT；最后一个请求已完成 |
+| `ConnHS.hap_two_next` | 恰好两个请求的版本 | 同上 |
+| `HapMany.conn_runs` | 每个请求是一次独立的运行，从前一个剩余的字节开始 | `InitOk` |
+| `HapMany.conn_allowed`、`HapMode.goes_on`、`HapMode.stops` | 继续读取的必要条件；不满足时模型中没有 `Next` | `At`、`Next`；请求标志与响应部分以给定的 `History` 为条件；连接模式的函数模型 |
+| `HapMode.stops_unsaid` | 模式可以变为关闭而响应没有说明 | 模式函数层的见证，不是连接执行 |
+| `HeadMain.mach_reads`、`HeadInc.mach_inc_reads` | 标签机完成的头部调用与参考读法相同 | `mcfg_ok`、`CcRead`、`PostRead` |
+| `HeadInc.mach_premises` | 标签机满足上层定理的四个阶段前提 | 同上 |
+| `HeadCon.connect_differs` | 不排除 CONNECT 时该结论为假 | 函数模型 |
+| `HapReuse.reuse_derived`、`HapNext.next_start` | 复用条件由代码路径推出；新请求恰好是初始状态加剩余字节 | `InitOk`、`At`、`Next` |
+| `LifeHS.hap_whole`、`HapHF.hap_ahead` | 完成的请求已完整收到 | `HeadReads`、`QuietOk` |
+| `ConnWit.HapC.posts_conn`、`ConnWit.HapC.two_posts`、`HeadTwo.two_on_machine` | 两个带正文的 POST，前提可以同时成立 | 函数模型 |
 
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
