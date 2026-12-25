@@ -33,17 +33,17 @@ Ltac enter_ := let e := fresh "e" in let le := fresh "le" in let m1 := fresh "m1
   apply p_entry; intros e le m1 En; inv En; match goal with H : alloc_variables _ _ _ _ _ _ |- _ => inv H end.
 Lemma free_same args m v m' : returns wge fd_free args m v m' -> m' = m.
 Proof.
-  intros (K & CK & R). revert v m' R. change (Post wge K (fun v m' => m' = m) (Callstate fd_free args K m)). enter_.
+  intros (K & CK & R). revert v m' R. apply (posted wge K (fun v m' => m' = m) (Callstate fd_free args K m)); intros TR. enter_.
   apply p_return0. rewrite is_call_same by exact CK. apply p_ret. reflexivity.
 Qed.
 Lemma timer_same args m v m' : returns wge fd_timer args m v m' -> m' = m.
 Proof.
-  intros (K & CK & R). revert v m' R. change (Post wge K (fun v m' => m' = m) (Callstate fd_timer args K m)). enter_.
+  intros (K & CK & R). revert v m' R. apply (posted wge K (fun v m' => m' = m) (Callstate fd_timer args K m)); intros TR. enter_.
   apply p_return0. rewrite is_call_same by exact CK. apply p_ret. reflexivity.
 Qed.
 Lemma rdev_same args m v m' : returns wge fd_rdev args m v m' -> m' = m.
 Proof.
-  intros (K & CK & R). revert v m' R. change (Post wge K (fun v m' => m' = m) (Callstate fd_rdev args K m)). enter_.
+  intros (K & CK & R). revert v m' R. apply (posted wge K (fun v m' => m' = m) (Callstate fd_rdev args K m)); intros TR. enter_.
   apply p_return. intros v2 v _ _. rewrite is_call_same by exact CK. apply p_ret. reflexivity.
 Qed.
 
@@ -52,7 +52,7 @@ Lemma empty_rep m : Rep m (mkA [] [] []).
 Proof. split; constructor. Qed.
 Lemma close_marks args m v m' : returns wge fd_close args m v m' -> Mem.load Mint64 m' bclosed 0 = Some (Vlong Int64.one).
 Proof.
-  intros (K & CK & R). revert v m' R. change (Post wge K (fun v m' => Mem.load Mint64 m' bclosed 0 = Some (Vlong Int64.one)) (Callstate fd_close args K m)). enter_.
+  intros (K & CK & R). revert v m' R. apply (posted wge K (fun v m' => Mem.load Mint64 m' bclosed 0 = Some (Vlong Int64.one)) (Callstate fd_close args K m)); intros TR. enter_.
   cbn [fn_body f_close]. apply p_seq, p_assign. intros b o bf v2 v m2 El Ev C As.
   assert (L := lvalue_det _ _ _ _ _ _ _ _ _ _ _ El (proj2 (ev_sound wge _ _ _ (empty_rep _) (Evar _w_closed tulong)) bclosed Ptrofs.zero Full ltac:(vm_compute; reflexivity))).
   destruct L as (-> & -> & ->). inv Ev; [|match goal with H : eval_lvalue _ _ _ _ _ _ _ _ |- _ => inv H end]. vm_compute in C. injection C as <-. inv As.
@@ -124,19 +124,19 @@ Proof. vm_compute. reflexivity. Qed.
 (** The run from the request of [n]: the state at the call, the call, what
     the next request reads. *)
 Definition Ran (n : Names) : Prop :=
-  exists m v m', Genv.init_mem wprog = Some m /\ KeepEntry wge w_ready w_own m (n_r n) conn (n_rev n) in_w 2 /\
-    returns wge (Internal f_ngx_http_set_keepalive) [n_r n] m v m' /\ ~ (exists m1 v1, returns wge fd_close [conn] m1 v1 m') /\
+  exists m l v m', Genv.init_mem wprog = Some m /\ KeepEntry wge w_ready w_own m (n_r n) conn (n_rev n) in_w 2 /\
+    execution wge (Internal f_ngx_http_set_keepalive) [n_r n] m l v m' /\ ~ Closes wge fd_close conn l m' /\
     NextEntry wge m' (n_rev n) [71; 69; 84; 32; 47] SI.new_request.
 
 Lemma ran n : open_ (run wge 400 f_ngx_http_set_keepalive [n_r n] amem0) = Some (Vlong Int64.zero) ->
   (forall m, Genv.init_mem wprog = Some m -> KeepEntry wge w_ready w_own m (n_r n) conn (n_rev n) in_w 2) -> Ran n.
 Proof.
   intros G KE. destruct init_exists as [m M]. destruct (run _ _ _ _ _) as [[v a']|] eqn:R; [|discriminate G]. cbn [open_] in G.
-  destruct (run_returns _ _ _ _ _ _ _ _ (init_rep _ M) R) as (m' & R' & Rt). specialize (KE _ M).
-  assert (N : ~ (exists m1 v1, returns wge fd_close [conn] m1 v1 m')).
-  { intros (m1 & v1 & C). apply close_marks in C. pose proof (aload_sound _ _ _ _ _ _ R' G) as Z0. rewrite C in Z0. discriminate Z0. }
-  exists m, v, m'. split; [exact M|]. split; [exact KE|]. split; [exact Rt|]. split; [exact N|].
-  destruct (keep_handoff _ _ _ _ _ _ _ _ _ slot_alloc _ _ _ _ _ _ _ _ wit_unit wit_callees KE Rt) as [C|X]; [destruct (N C)|exact X].
+  destruct (run_returns _ _ _ _ _ _ _ _ (init_rep _ M) R) as (m' & R' & Rt). apply returns_execution in Rt. destruct Rt as [l Rt]. specialize (KE _ M).
+  assert (N : ~ Closes wge fd_close conn l m').
+  { intros (K1 & m1 & v1 & CK & C). apply ran_ret in C. pose proof (close_marks _ _ _ _ (ex_intro _ K1 (conj CK C))) as C'. clear C. rename C' into C. pose proof (aload_sound _ _ _ _ _ _ R' G) as Z0. rewrite C in Z0. discriminate Z0. }
+  exists m, l, v, m'. split; [exact M|]. split; [exact KE|]. split; [exact Rt|]. split; [exact N|].
+  destruct (keep_handoff _ _ _ _ _ _ _ _ _ slot_alloc _ _ _ _ _ _ _ _ _ wit_unit wit_callees KE Rt) as [C|X]; [destruct (N C)|exact X].
 Qed.
 
 (** Both paths: the connection's own buffer, and a large one. *)
@@ -148,7 +148,7 @@ Qed.
 (** So [HandRun] is not empty. *)
 Theorem hand_run : HandRun wge (SH.mkHand in_w 2 [71; 69; 84; 32; 47] SI.new_request).
 Proof.
-  destruct (ran n_own run_own keep_own) as (m & v & m' & _ & KE & Rt & N & X).
-  exists fd_create, fd_palloc, fd_pcalloc, fd_destroy, fd_free, fd_rdev, fd_timer, fd_close, slot_alloc, m, (n_r n_own), conn, (n_rev n_own), v, m'.
+  destruct (ran n_own run_own keep_own) as (m & l & v & m' & _ & KE & Rt & N & X).
+  exists fd_create, fd_palloc, fd_pcalloc, fd_destroy, fd_free, fd_rdev, fd_timer, fd_close, slot_alloc, m, (n_r n_own), conn, (n_rev n_own), l, v, m'.
   split; [exact wit_unit|]. split; [exact wit_callees|]. split; [exact KE|]. split; [exact Rt|]. split; [exact N|]. exact X.
 Qed.

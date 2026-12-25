@@ -45,6 +45,7 @@ Record Entry (ready : mem -> Prop) (own : mem -> region -> Prop) (m : mem) (c lg
 
 
 Section Create.
+  Context {TR : Run}.
   Variable ge : genv.
   Variables create palloc pcalloc destroy : fundef.
   Hypothesis U : Unit ge create palloc pcalloc destroy.
@@ -144,7 +145,7 @@ Section Create.
     repeat match goal with H : eval_exprlist _ _ _ _ _ _ _ |- _ => inv H end.
     match goal with H : eval_expr _ _ _ _ (Etempvar _ _) _ |- _ => pose proof (temp_val _ _ _ _ _ _ _ H Hc) as -> end.
     match goal with H : sem_cast _ (typeof (Etempvar _ _)) _ _ = Some _ |- _ => apply cast_ptr in H; subst end.
-    apply p_use; [cbn [ksize]; lia|]. intros r mr R. match type of R with ret_to _ ?K1 _ _ _ => apply (alloc_runs _ _ _ _ _ U A Q m0 c K1 I Rd HS) in R end. cbn [set_opttemp]. know. seqs.
+    apply p_use; [cbn [ksize]; lia|]. intros r mr R. match type of R with ran _ ?K1 _ _ _ => apply (alloc_runs _ _ _ _ _ U A Q m0 c K1 I Rd HS) in R end. cbn [set_opttemp]. know. seqs.
     apply p_set. intros w Ev. eapply temp_val in Ev; [|eassumption]. subst w. know. seqs.
     apply p_if. intros vt bb Ev Bv. eapply test_null in Ev; [|eassumption|exact Bv]. destruct Ev as [Tn Tp].
     destruct R as [->|(b & o & p & -> & HJ)].
@@ -366,7 +367,7 @@ Theorem create_request_init ge create palloc pcalloc destroy (A : Alloc ge creat
   v = Vnullptr \/ exists b o, v = Vptr b o /\ ReqInit ge m' b o SI.new_request.
 Proof.
   intros U En (K & CK & R).
-  destruct (create_runs _ _ _ _ _ U A (fun _ => True) [] [] _ _ _ _ _ CK En (or_introl (fun _ => I)) ltac:(constructor; [constructor|reflexivity|constructor|constructor]) _ _ R)
+  destruct (post_ret _ _ _ _ _ _ (fun TR => create_runs _ _ _ _ _ U A (fun _ => True) [] [] _ _ _ _ _ CK En (or_introl (fun _ => I)) ltac:(constructor; [constructor|reflexivity|constructor|constructor])) R)
     as [->|(b & o & -> & Ft & F & _)]; [left; reflexivity|].
   right. exists b, o. split; [reflexivity|]. apply (init_reads _ _ _ _ (un_cenv _ _ _ _ _ U) Ft). exact (Forall_inv_tail (proj2 (Forall_inv F))).
 Qed.

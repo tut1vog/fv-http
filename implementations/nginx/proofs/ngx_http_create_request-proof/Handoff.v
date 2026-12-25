@@ -12,9 +12,14 @@
       the bytes from [r->header_in->pos] to [r->header_in->last], and the
       fields of [r].
 
-    [keep_handoff]: a call that returns has closed the connection, or the
-    next request reads [skipn k w] and the fields of a new request.
-    [hand_model]: the same as a relation of [SpecHandoff]. *)
+    [keep_handoff]: for one execution that returns, given by the states [l]
+    that it goes through: in [l], [ngx_http_close_connection(c)] was called,
+    and the memory at the end is the one with which that call returned
+    ([Closes]); or the next request reads [skipn k w] and the fields of a
+    new request.  [Closes] is about the call.  What the function does, and
+    whether the peer sees a closed connection, is not said: it has no
+    contract here.
+    [hand_model]: the second case as a relation of [SpecHandoff]. *)
 
 From Stdlib Require Import List ZArith Lia.
 From compcert Require Import Coqlib Maps Integers Values AST Memdata Memory Events Globalenvs.
@@ -112,17 +117,21 @@ Proof. induction k as [|k IH]; intros l i; [reflexivity|]. destruct l; [destruct
 
 (** ** The result (IV235-IV237) *)
 
-Theorem keep_handoff ge create palloc pcalloc destroy freq rdev dtimer close (A : Alloc ge create palloc pcalloc) m r c rev w k v m' :
+(** The execution [l] called [ngx_http_close_connection(c)], which returned
+    with [m']. *)
+Definition Closes (ge : genv) (close : fundef) (c : val) (l : list state) (m' : mem) : Prop := @Enters ge l close [c] m'.
+
+Theorem keep_handoff ge create palloc pcalloc destroy freq rdev dtimer close (A : Alloc ge create palloc pcalloc) m r c rev w k l v m' :
   Unit ge create palloc pcalloc destroy -> Callees ge (ready _ _ _ _ A) (own _ _ _ _ A) freq rdev dtimer close ->
   KeepEntry ge (ready _ _ _ _ A) (own _ _ _ _ A) m r c rev w k ->
-  returns ge (Internal f_ngx_http_set_keepalive) [r] m v m' ->
-  (exists m1 v1, returns ge close [c] m1 v1 m') \/ NextEntry ge m' rev (skipn k w) SI.new_request.
+  execution ge (Internal f_ngx_http_set_keepalive) [r] m l v m' ->
+  Closes ge close c l m' \/ NextEntry ge m' rev (skipn k w) SI.new_request.
 Proof.
   intros U Ce [(n & bb & os & op & ol & busy & ex & T & -> & -> & -> & Ft & Fq & Hp & Hl & Pa & Tl & D & HS) Lf Hb] (K & CK & R).
   assert (Lt : Ptrofs.ltu op ol = true) by (unfold Ptrofs.ltu; apply zlt_true; lia).
-  assert (Pk : Picks ge create palloc pcalloc A close n bb os op ol (map Int.repr w) ex busy).
-  { destruct Pa as [Eb|all La Sn Nb Fcb]; [eapply pick_own; eassumption|eapply pick_large; eassumption]. }
-  destruct (keep_runs _ _ _ _ _ U A _ _ _ _ Ce _ _ _ _ _ _ Ft Fq Lt _ _ _ _ CK D HS Pk _ _ R) as [Cl|(br & o & bh & Fr & Fh & _ & Hd)]; [left; exact Cl|right].
+  assert (Pk : forall TR : RunTo.Run, Picks ge create palloc pcalloc A close n bb os op ol (map Int.repr w) ex busy).
+  { intros TR. destruct Pa as [Eb|all La Sn Nb Fcb]; [eapply pick_own; eassumption|eapply pick_large; eassumption]. }
+  destruct (keep_runs _ _ _ _ _ U A _ _ _ _ Ce _ _ _ _ _ _ Ft Fq Lt _ _ _ _ CK D HS (Pk l) _ _ (ran_all _ _ _ _ _ _ R)) as [Cl|(br & o & bh & Fr & Fh & _ & Hd)]; [left; exact Cl|right].
   destruct Ft as [_ Fc _ _ Fb _ Fv _ _]. pose proof (un_cenv _ _ _ _ _ U) as Cv.
   unfold c_done, c_buf in Hd. cbn [app] in Hd.
   inversion Hd as [|? ? [_ Hr] Hd1]; subst. inversion Hd1 as [|? ? [_ Hc] Hd2]; subst. inversion Hd2 as [|? ? [_ Hbf] Hd3]; subst. inversion Hd3 as [|? ? [_ Hby] Hd4]; subst. inversion Hd4 as [|? ? [_ Hrv] _]; subst.
@@ -150,18 +159,20 @@ Qed.
 (** ** As a relation of the model (IV239) *)
 
 (** A call of [ngx_http_set_keepalive] in a program with this unit's
-    functions, over callees that meet [Alloc] and [Callees], returned with
-    the connection open; [h] is what its two ends read. *)
+    functions, over callees that meet [Alloc] and [Callees], returned, and
+    its execution [l] is not one that ends with a call of
+    [ngx_http_close_connection(c)] ([Closes]); [h] is what its two ends
+    read. *)
 Definition HandRun (ge : genv) (h : SH.handoff) : Prop :=
-  exists create palloc pcalloc destroy freq rdev dtimer close (A : Alloc ge create palloc pcalloc) m r c rev v m',
+  exists create palloc pcalloc destroy freq rdev dtimer close (A : Alloc ge create palloc pcalloc) m r c rev l v m',
     Unit ge create palloc pcalloc destroy /\ Callees ge (ready _ _ _ _ A) (own _ _ _ _ A) freq rdev dtimer close /\
     KeepEntry ge (ready _ _ _ _ A) (own _ _ _ _ A) m r c rev (SH.hd_before h) (SH.hd_used h) /\
-    returns ge (Internal f_ngx_http_set_keepalive) [r] m v m' /\ ~ (exists m1 v1, returns ge close [c] m1 v1 m') /\
+    execution ge (Internal f_ngx_http_set_keepalive) [r] m l v m' /\ ~ Closes ge close c l m' /\
     NextEntry ge m' rev (SH.hd_next h) (SH.hd_init h).
 
 Theorem hand_model ge h : HandRun ge h -> SH.handed h.
 Proof.
-  intros (cr & pa & pc & de & fr & rd & ti & cl & A & m & r & c & rev & v & m' & U & Ce & En & R & N & X).
-  destruct (keep_handoff _ _ _ _ _ _ _ _ _ A _ _ _ _ _ _ _ _ U Ce En R) as [C|Y]; [destruct (N C)|].
+  intros (cr & pa & pc & de & fr & rd & ti & cl & A & m & r & c & rev & l & v & m' & U & Ce & En & R & N & X).
+  destruct (keep_handoff _ _ _ _ _ _ _ _ _ A _ _ _ _ _ _ _ _ _ U Ce En R) as [C|Y]; [destruct (N C)|].
   exact (next_det _ _ _ _ _ _ _ X Y eq_refl).
 Qed.

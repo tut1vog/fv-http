@@ -62,6 +62,7 @@ Definition Src (own : mem -> region -> Prop) (m : mem) (c : val) (Q : val -> Pro
     ((bz = Vnullptr /\ hb = cb) \/ (own m (rg bz 16) /\ fits_in bz 16 /\ Facts m (rg bz 16) [(0, Mint64, is hb)])).
 
 Section Init.
+  Context {TR : Run}.
   Variable ge : genv.
   Variables create palloc pcalloc destroy : fundef.
   Hypothesis U : Unit ge create palloc pcalloc destroy.
@@ -144,8 +145,8 @@ Section Init.
   Lemma keeps_trans a b c : keeps own a b -> keeps own b c -> keeps own a c.
   Proof. intros H1 H2 x H. destruct (H1 x H) as [X1 X2]. destruct (H2 x X1) as [Y1 Y2]. split; [exact Y1|]. eapply Mem.unchanged_on_trans; eassumption. Qed.
 
-  Lemma call_fd fd le f id k m v m' args K : K = Kcall id f E le k -> ret_to ge K (Callstate fd args K m) v m' -> returns ge fd args m v m'.
-  Proof. intros -> H. eexists. split; [|exact H]. exact I. Qed.
+  Lemma call_fd fd le f id k m v m' args K : K = Kcall id f E le k -> ran ge K (Callstate fd args K m) v m' -> returns ge fd args m v m'.
+  Proof. intros -> H. eexists. split; [|exact (ran_ret _ _ _ _ _ H)]. exact I. Qed.
 
   (** ** The state while the request is being filled *)
   Section Fill.
@@ -319,7 +320,7 @@ Section Init.
     destruct (args2 _ _ _ _ _ _ _ _ Ea Hp eq_refl) as (n1 & -> & _).
     { intros v Ev. apply no_lv in Ev; [|intros ? ? ? X; inv X]. destruct Ev as (v1 & v2 & _ & _ & S). exact (mul_long _ _ _ _ S). }
     clear Ea. apply p_use; [cbn; lia|]. intros v m' R. apply (call_fd _ _ _ _ _ _ _ _ _ _ eq_refl) in R.
-    destruct (al_palloc _ _ _ _ A _ _ _ _ _ (j_pool _ _ _ _ _ _ HJ) R) as [Kp Pp]. pose proof (j_frame _ _ _ _ _ _ _ HJ Kp Pp) as HJ'. clear HJ R Kp Pp.
+    destruct (al_palloc _ _ _ _ A _ _ _ _ _ (j_pool _ _ _ _ _ _ HJ) R) as (Kp & Pp & _). pose proof (j_frame _ _ _ _ _ _ _ HJ Kp Pp) as HJ'. clear HJ R Kp Pp.
     cbn [set_opttemp]. temps.
     Ltac asl Dr := eapply a_full; [lv|eassumption|reflexivity|fits|eassumption|]; match goal with J1 : J _ _ _ _ _ _ |- _ => clear J1 end;
       let m := fresh "m" in let J1 := fresh "HJ" in intros m J1; rewrite Dr in J1 by (change Mptr with Mint64; cbn [size_chunk]; lia).

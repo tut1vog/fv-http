@@ -3,7 +3,7 @@
     [wprog]: the unit's program with a small allocator in place of the three
     allocation functions, and global variables for the connection, its log,
     the log's context and the configuration.  [ngx_pcalloc] hands out the
-    three 4096-byte slots of a zeroed static array, one per call, and then
+    eight 4096-byte slots of a zeroed static array, one per call, and then
     NULL.
 
     - [slot_alloc]: this allocator meets the contract [ReqMem.Alloc];
@@ -50,22 +50,18 @@ Definition _w_lbuf : ident := ident_of_string "w_lbuf"%string.
 Definition _w_lbytes : ident := ident_of_string "w_lbytes"%string.
 
 Notation tpool := (Tstruct _ngx_pool_s noattr).
-Notation tslots := (tarray tuchar 12288).
+Notation tslots := (tarray tuchar 32768).
 
 (** [return (ngx_pool_t * ) &w_used;] *)
 Definition f_create : function := {|
   fn_return := tptr tpool; fn_callconv := cc_default; fn_params := (_size, tulong) :: (_log, tptr tlog) :: nil; fn_vars := nil; fn_temps := nil;
   fn_body := Sreturn (Some (Ecast (Eaddrof (Evar _w_used tulong) (tptr tulong)) (tptr tpool))) |}.
-(** [return pool;] *)
-Definition f_palloc : function := {|
-  fn_return := tptr tvoid; fn_callconv := cc_default; fn_params := (_pool, tptr tpool) :: (_size, tulong) :: nil; fn_vars := nil; fn_temps := nil;
-  fn_body := Sreturn (Some (Etempvar _pool (tptr tpool))) |}.
-(** [n = w_used; if (n >= 3 || size > 4096) return NULL; w_used = n + 1; return w_slots + n * 4096;] *)
+(** [n = w_used; if (n >= 8 || size > 4096) return NULL; w_used = n + 1; return w_slots + n * 4096;] *)
 Definition f_pcalloc : function := {|
   fn_return := tptr tvoid; fn_callconv := cc_default; fn_params := (_pool, tptr tpool) :: (_size, tulong) :: nil; fn_vars := nil; fn_temps := (_w_n, tulong) :: nil;
   fn_body :=
     Ssequence (Sset _w_n (Evar _w_used tulong))
-    (Ssequence (Sifthenelse (Ebinop Oge (Etempvar _w_n tulong) (Econst_long (Int64.repr 3) tulong) tint) (Sreturn (Some (Ecast (Econst_int (Int.repr 0) tint) (tptr tvoid)))) Sskip)
+    (Ssequence (Sifthenelse (Ebinop Oge (Etempvar _w_n tulong) (Econst_long (Int64.repr 8) tulong) tint) (Sreturn (Some (Ecast (Econst_int (Int.repr 0) tint) (tptr tvoid)))) Sskip)
     (Ssequence (Sifthenelse (Ebinop Ogt (Etempvar _size tulong) (Econst_long (Int64.repr 4096) tulong) tint) (Sreturn (Some (Ecast (Econst_int (Int.repr 0) tint) (tptr tvoid)))) Sskip)
     (Ssequence (Sassign (Evar _w_used tulong) (Ebinop Oadd (Etempvar _w_n tulong) (Econst_long (Int64.repr 1) tulong) tulong))
       (Sreturn (Some (Ebinop Oadd (Evar _w_slots tslots) (Ebinop Omul (Etempvar _w_n tulong) (Econst_long (Int64.repr 4096) tulong) tulong) (tptr tuchar))))))) |}.
@@ -88,7 +84,7 @@ Definition at0 (i : ident) : init_data := Init_addrof i Ptrofs.zero.
 Definition swap (d : ident * globdef fundef type) : ident * globdef fundef type :=
   let '(i, g) := d in
   (i, if ident_eq i _ngx_create_pool then Gfun (Internal f_create)
-      else if ident_eq i _ngx_palloc then Gfun (Internal f_palloc)
+      else if ident_eq i _ngx_palloc then Gfun (Internal f_pcalloc)
       else if ident_eq i _ngx_pcalloc then Gfun (Internal f_pcalloc)
       else if ident_eq i _ngx_http_free_request then Gfun (Internal f_free)
       else if ident_eq i _ngx_handle_read_event then Gfun (Internal f_rdev)
@@ -110,7 +106,7 @@ Definition old_req (b hc : ident) : list init_data :=
 (** One structure stands for the three configurations of the core module:
     the fields read are [error_log] and zeros. *)
 Definition wdefs : list (ident * globdef fundef type) := map swap global_definitions ++
-  [(_w_used, gv tulong [Init_int64 Int64.zero]); (_w_slots, gv tslots [Init_space 12288]);
+  [(_w_used, gv tulong [Init_int64 Int64.zero]); (_w_slots, gv tslots [Init_space 32768]);
    (_w_conn, gv tconn [at0 _w_hc; at0 _w_rev; at0 _w_wev; Init_space 56; at0 _w_log; at0 _w_pool; Init_space 72; at0 _w_buf; Init_space 48]);
    (_w_log, gv tlog [Init_space 40; at0 _w_lctx; Init_space 32]);
    (_w_lctx, gv (Tstruct _ngx_http_log_ctx_s noattr) [Init_space 24]);
@@ -137,7 +133,7 @@ Definition wprog : Clight.program := mkprogram composites wdefs public_idents _m
 Definition wge : genv := globalenv wprog.
 
 Definition fd_create := Internal f_create.
-Definition fd_palloc := Internal f_palloc.
+Definition fd_palloc := Internal f_pcalloc.
 Definition fd_pcalloc := Internal f_pcalloc.
 Definition fd_destroy : fundef :=
   External (EF_external "ngx_destroy_pool" (mksignature (AST.Xptr :: nil) AST.Xvoid cc_default)) ((tptr tpool) :: nil) tvoid cc_default.
@@ -159,8 +155,8 @@ Qed.
 
 (** [n] slots are handed out, and the others are zero. *)
 Definition Used (m : mem) (n : Z) : Prop :=
-  0 <= n <= 3 /\ Mem.load Mint64 m bused 0 = Some (Vlong (Int64.repr n)) /\
-  forall i, 4096 * n <= i < 12288 -> Mem.loadbytes m bslots i 1 = Some [Byte Byte.zero].
+  0 <= n <= 8 /\ Mem.load Mint64 m bused 0 = Some (Vlong (Int64.repr n)) /\
+  forall i, 4096 * n <= i < 32768 -> Mem.loadbytes m bslots i 1 = Some [Byte Byte.zero].
 Definition w_ready (m : mem) : Prop := exists n, Used m n.
 (** The callers have every block but the counter, and the slots handed out. *)
 Definition w_own (m : mem) (x : region) : Prop :=
@@ -203,26 +199,21 @@ Proof. intros U Ev H. exact (expr_det _ _ _ _ _ _ _ Ev (proj1 (ev_sound _ _ _ le
 
 Lemma create_ok args m v m' : w_ready m -> returns wge fd_create args m v m' -> keeps w_own m m' /\ (v = Vnullptr \/ w_pool m' v).
 Proof.
-  intros [n U] (K & CK & R). revert v m' R. change (Post wge K (fun v m' => keeps w_own m m' /\ (v = Vnullptr \/ w_pool m' v)) (Callstate fd_create args K m)).
+  intros [n U] (K & CK & R). revert v m' R. apply (posted wge K (fun v m' => keeps w_own m m' /\ (v = Vnullptr \/ w_pool m' v)) (Callstate fd_create args K m)); intros TR.
   apply p_entry. intros e le m1 En. inv En. match goal with H : alloc_variables _ _ _ _ _ _ |- _ => inv H end.
   apply p_return. intros v2 v Ev C. eapply value with (w := Vptr bused Ptrofs.zero) in Ev; [|eassumption|vm_compute; reflexivity]. subst v2. vm_compute in C. injection C as <-.
   rewrite is_call_same by exact CK. apply p_ret. split; [intros x X; split; [exact X|apply Mem.unchanged_on_refl]|]. right. split; [reflexivity|exists n; exact U].
 Qed.
 
-Lemma palloc_ok p n m v m' : w_pool m p -> returns wge fd_palloc [p; Vlong n] m v m' -> keeps w_own m m' /\ w_pool m' p.
-Proof.
-  intros [-> [k U]] (K & CK & R). revert v m' R. change (Post wge K (fun v m' => keeps w_own m m' /\ w_pool m' (Vptr bused Ptrofs.zero)) (Callstate fd_palloc [Vptr bused Ptrofs.zero; Vlong n] K m)).
-  apply p_entry. intros e le m1 En. inv En. match goal with H : alloc_variables _ _ _ _ _ _ |- _ => inv H end.
-  apply p_return. intros v2 v _ _.
-  rewrite is_call_same by exact CK. apply p_ret. split; [intros x X; split; [exact X|apply Mem.unchanged_on_refl]|]. split; [reflexivity|exists k; exact U].
-Qed.
+(** Case by case on the number of slots. *)
+Ltac each H := repeat (destruct H as [H|H]); subst.
 
 (** The code that hands out a slot. *)
-Lemma slot_ptr n : 0 <= n < 3 -> exists o, fst (ev wge (known_mem n) (PTree.set _w_n (Vlong (Int64.repr n)) (PTree.empty _))
+Lemma slot_ptr n : 0 <= n < 8 -> exists o, fst (ev wge (known_mem n) (PTree.set _w_n (Vlong (Int64.repr n)) (PTree.empty _))
     (Ebinop Oadd (Evar _w_slots tslots) (Ebinop Omul (Etempvar _w_n tulong) (Econst_long (Int64.repr 4096) tulong) tulong) (tptr tuchar))) = Some (Vptr bslots o) /\
   Ptrofs.unsigned o = 4096 * n.
 Proof.
-  intros H. assert (C : n = 0 \/ n = 1 \/ n = 2) by lia. destruct C as [->|[->| ->]]; eexists; (split; [vm_compute; reflexivity|]); vm_compute; reflexivity.
+  intros H. assert (C : n = 0 \/ n = 1 \/ n = 2 \/ n = 3 \/ n = 4 \/ n = 5 \/ n = 6 \/ n = 7) by lia. each C; eexists; (split; [vm_compute; reflexivity|]); vm_compute; reflexivity.
 Qed.
 
 Lemma read_used x le : fst (ev wge (mkA [(Mint64, bused, 0, x)] [] []) le (Evar _w_used tulong)) = Some x.
@@ -244,7 +235,7 @@ Lemma pcalloc_ok p sz m v m' : w_pool m p -> returns wge fd_pcalloc [p; Vlong sz
      (forall i, 0 <= i < Int64.unsigned sz -> Mem.loadbytes m' b (Ptrofs.unsigned o + i) 1 = Some [Byte Byte.zero])).
 Proof.
   intros [-> [n U]] (K & CK & R). revert v m' R.
-  match goal with |- forall v m', _ -> ?P => change (Post wge K (fun v m' => P) (Callstate fd_pcalloc [Vptr bused Ptrofs.zero; Vlong sz] K m)) end.
+  match goal with |- forall v m', _ -> ?P => apply (posted wge K (fun v m' => P) (Callstate fd_pcalloc [Vptr bused Ptrofs.zero; Vlong sz] K m)); intros TR end.
   assert (Null : forall k le, call_cont k = K -> Post wge K (fun v m' => keeps w_own m m' /\ w_pool m' (Vptr bused Ptrofs.zero) /\
      (v = Vnullptr \/ exists b o, v = Vptr b o /\ (8 | Ptrofs.unsigned o) /\ Ptrofs.unsigned o + Int64.unsigned sz <= Ptrofs.max_unsigned /\
      w_own m' (b, Ptrofs.unsigned o, Int64.unsigned sz) /\
@@ -261,10 +252,10 @@ Proof.
   assert (Ln : le ! _w_n = Some (Vlong (Int64.repr n))) by apply PTree.gss.
   assert (Lz : le ! _size = Some (Vlong sz)) by reflexivity.
   assert (Rn := proj1 U).
-  apply p_seq, p_if. intros v b Ev Bv. eapply value with (w := Val.of_bool (negb (Int64.ltu (Int64.repr n) (Int64.repr 3)))) in Ev;
-    [|exact U|cbn [ev fst]; rewrite Ln; assert (C : n = 0 \/ n = 1 \/ n = 2 \/ n = 3) by lia; destruct C as [->|[->|[->| ->]]]; vm_compute; reflexivity]. subst v.
-  assert (Lt : b = false -> n < 3).
-  { intros ->. assert (C : n = 0 \/ n = 1 \/ n = 2 \/ n = 3) by lia. destruct C as [->|[->|[->| ->]]]; try lia. vm_compute in Bv. discriminate Bv. }
+  apply p_seq, p_if. intros v b Ev Bv. eapply value with (w := Val.of_bool (negb (Int64.ltu (Int64.repr n) (Int64.repr 8)))) in Ev;
+    [|exact U|cbn [ev fst]; rewrite Ln; assert (C : (n = 0 \/ n = 1 \/ n = 2 \/ n = 3) \/ (n = 4 \/ n = 5 \/ n = 6 \/ n = 7 \/ n = 8)) by lia; each C; vm_compute; reflexivity]. subst v.
+  assert (Lt : b = false -> n < 8).
+  { intros ->. assert (C : (n = 0 \/ n = 1 \/ n = 2 \/ n = 3) \/ (n = 4 \/ n = 5 \/ n = 6 \/ n = 7 \/ n = 8)) by lia. each C; try lia. vm_compute in Bv. discriminate Bv. }
   destruct b; [apply Null; exact (is_call_same _ CK)|]. specialize (Lt eq_refl). clear Bv. apply p_skip.
   apply p_seq, p_if. intros v b Ev Bv.
   eapply value with (w := Val.of_bool (Int64.ltu (Int64.repr 4096) sz)) in Ev; [|exact U|cbn [ev fst]; rewrite Lz; apply big]. subst v.
@@ -275,7 +266,7 @@ Proof.
   assert (L := lvalue_det _ _ _ _ _ _ _ _ _ _ _ El (proj2 (ev_sound wge m (known_mem n) le (known_rep _ _ U) (Evar _w_used tulong)) bused Ptrofs.zero Full (loc_used _ _))).
   destruct L as (-> & -> & ->). clear El.
   assert (Vv : v = Vlong (Int64.repr (n + 1))).
-  { eapply value with (w := Vlong (Int64.repr (n + 1))) in Ev; [|exact U|cbn [ev fst]; rewrite Ln; assert (Cn : n = 0 \/ n = 1 \/ n = 2) by lia; destruct Cn as [->|[->| ->]]; vm_compute; reflexivity].
+  { eapply value with (w := Vlong (Int64.repr (n + 1))) in Ev; [|exact U|cbn [ev fst]; rewrite Ln; assert (Cn : n = 0 \/ n = 1 \/ n = 2 \/ n = 3 \/ n = 4 \/ n = 5 \/ n = 6 \/ n = 7) by lia; each Cn; vm_compute; reflexivity].
     subst v2. assert (C' : Some (Vlong (Int64.repr (n + 1))) = Some v) by exact C. congruence. }
   subst v. clear Ev C v2. inv As.
   match goal with H : access_mode _ = By_value _ |- _ => injection H as <- end.
@@ -287,7 +278,7 @@ Proof.
   apply p_skip, p_return. intros v2 v Ev C.
   destruct (slot_ptr n ltac:(lia)) as (o & Eo & Uo).
   eapply value with (w := Vptr bslots o) in Ev; [|exact U1|].
-  2: { assert (Cn : n = 0 \/ n = 1 \/ n = 2) by lia. clear - Cn Eo. subst le. destruct Cn as [->|[->| ->]]; vm_compute in Eo |- *; exact Eo. }
+  2: { assert (Cn : n = 0 \/ n = 1 \/ n = 2 \/ n = 3 \/ n = 4 \/ n = 5 \/ n = 6 \/ n = 7) by lia. clear - Cn Eo. subst le. each Cn; vm_compute in Eo |- *; exact Eo. }
   subst v2. assert (C' : Some (Vptr bslots o) = Some v) by exact C. injection C' as <-. cbn [call_cont]. rewrite is_call_same by exact CK. apply p_ret.
   split.
   { intros [[b lo] len] [N O]. split.
@@ -298,6 +289,15 @@ Proof.
   split.
   - intros [[b lo] len] [N O] b' z [<- X] [E Y]. destruct (O E) as (n' & U' & L). rewrite (used_det _ _ _ U' U) in L. lia.
   - intros i Hi. rewrite Same. apply U. lia.
+Qed.
+
+Lemma palloc_ok p sz m v m' : w_pool m p -> returns wge fd_palloc [p; Vlong sz] m v m' ->
+  keeps w_own m m' /\ w_pool m' p /\
+  (v = Vnullptr \/ exists b o, v = Vptr b o /\ Ptrofs.unsigned o + Int64.unsigned sz <= Ptrofs.max_unsigned /\
+     w_own m' (b, Ptrofs.unsigned o, Int64.unsigned sz) /\
+     (forall x, w_own m x -> apart x (b, Ptrofs.unsigned o, Int64.unsigned sz))).
+Proof.
+  intros P R. destruct (pcalloc_ok _ _ _ _ _ P R) as (X & Y & [Z|(b & o & E & _ & F & O & Ap & _)]); split; auto; split; auto. right. exists b, o. auto.
 Qed.
 
 Definition slot_alloc : Alloc wge fd_create fd_palloc fd_pcalloc.
@@ -415,7 +415,7 @@ Theorem wit_entry m : Genv.init_mem wprog = Some m -> Entry w_ready w_own m conn
 Proof.
   intros M. split.
   - exists 0. split; [lia|]. split; [apply (reads _ _ _ _ _ M); vm_compute; reflexivity|]. intros i Hi. apply byte_zero.
-    assert (Z := rep_z _ _ (init_rep _ M)). rewrite Forall_forall in Z. specialize (Z (bslots, 0, 12288)). cbn beta iota in Z.
+    assert (Z := rep_z _ _ (init_rep _ M)). rewrite Forall_forall in Z. specialize (Z (bslots, 0, 32768)). cbn beta iota in Z.
     apply Z; [vm_compute; tauto|lia|cbn; lia|apply Z.divide_1_l].
   - split; discriminate.
   - split; discriminate.
