@@ -8,7 +8,9 @@ Corollary strict_attrib_head_should c d k s : obeys (c_lv c) Should -> JRun c d 
 Corollary exception_attrib_should c d k s : obeys (c_lv c) Should -> JRun c d jfresh (k, s) -> HeadKnown k s -> ExceptionAttrib k s.
 ```
 
-**没有 `HFMulti.Steady`，没有 `NoIdled`／`HSFree.IdleUnanswered`，没有 `HSGot.live`／`opens`／`reads`，也没有任何数量界。** 于是 SHOULD 这条线就是分界线：越过它归属失败（HS274 = NO），守住它归属成立（本文）。
+**没有 `HFMulti.Steady`，没有 `NoIdled`／`HSFree.IdleUnanswered`，没有 `HSGot.live`／`opens`／`reads`，也没有任何数量界。**
+
+**这条线是什么，不是什么（HS-F128）。** 已证的是 `ClientShould ∧ JRun ∧ HeadKnown → StrictAttrib`（本文），以及去掉 `ClientShould` 之后全称命题有反例（HS274 = NO）。**没有**证明 `StrictAttrib → ClientShould`，也**没有**证明不存在比整个 `Should` 配置更弱的充分条件。所以「SHOULD 是分界线」只能读作：在 HF 当前的两个形式化合规等级（`c_lv = Must` 与 `c_lv = Should`）之间，归属命题的判定分界落在这两级之间。更局部的充分条件（只要 `U_adrift` 那一条禁令，而不是整个 `Should` 配置）尚未提取，登记在第 5 节。
 
 ## 1. 不变量
 
@@ -110,6 +112,47 @@ Corollary sim_attrib_head_should c d k s : obeys (c_lv c) Should -> JRun c d jfr
 | 响应语义一致（`SimAttrib`、`SimExact`） | 遵守 `Should` ＋ `live` | **YES** | `HSIdle.sim_attrib_head_should` |
 | 正文被完整传输 | 任意 | **NO** | 第五节的裁决；`SentAs` 与 `rsp_sim` 都只管客户端记下的那一条 |
 
+## 4. 三条归属命题的联合判定（HS-F129）
+
+```coq
+Theorem attrib_should_joint c d k s : obeys (c_lv c) Should -> JRun c d jfresh (k, s) -> HeadKnown k s ->
+  StrictAttrib k s /\ ExceptionAttrib k s /\ (RequestAttrib k s <-> NoIdleRead k s) /\
+  (live k -> SimAttrib k s /\ SimExact k s).
+```
+
+基础条件统一成三条：`JRun`、`HeadKnown`、`obeys (c_lv c) Should`。`Framings` 不是额外条件，它由 `HSRefuse.conn_framings` 从 `HeadKnown` 得到；`HeadKnown` 本身在前两部分其实不需要（`strict_attrib_should` 不要它），留着只是为了基础条件一致。
+
+第三部分是**等价**而不是定理，理由在同一条运行上：
+
+```coq
+Theorem should_not_request_attrib : exists c d k s m,
+  obeys (c_lv c) Should /\ JRun c d jfresh (k, s) /\ Framings k s /\ HeadKnown k s /\
+  StrictAttrib k s /\ ExceptionAttrib k s /\
+  RespRead k 0 r408 /\ rsp_status r408 = 408 /\ nth_error (s_log s) 0 = Some (Idled m) /\
+  nth_error (c_sent k) 0 = Some gq /\ s_all s = [] /\
+  ~ NoIdleRead k s /\ ~ RequestAttrib k s.
+```
+
+运行是 `HFMultiEx.idle_crosses`，客户端 `HFMultiEx.cl2` 的等级正是 `Should`。服务器一个请求都没读到（`s_all s = []`），却为连接自己决定了一条 408；客户端把它记在自己第一个请求的序号上。于是 `NoIdleRead` 失败，`RequestAttrib` 跟着失败，而 `StrictAttrib` 与 `ExceptionAttrib` 在**同一条运行**上成立——两条命题的差别就是连接自己那条记录，一个字不多（HS-O44c）。`HeadKnown` 在这条运行上也成立（日志里只有 `Idled`，客户端那条请求是 `GET`），所以它不是逃生口。
+
+| 命题 | 在 `JRun ∧ HeadKnown ∧ ClientShould` 下 | 机证 |
+| --- | --- | --- |
+| `StrictAttrib` | YES | `strict_attrib_head_should` |
+| `ExceptionAttrib` | YES | `exception_attrib_should` |
+| `RequestAttrib` | **当且仅当** `NoIdleRead` | `attrib_should_joint` |
+| `RequestAttrib`（全称） | **NO** | `should_not_request_attrib` |
+| `live -> SimAttrib ∧ SimExact` | YES | `sim_attrib_head_should` |
+
+## 5. 下一轮的主目标：`HeadKnown` 的必要性（HS-F130）
+
+HS277（`JRun → StrictAttrib`）在任意客户端域里已经是 NO，不再重复判定。还没有答案的是
+
+```
+JRun ∧ ClientShould  ⟹  StrictAttrib
+```
+
+也就是在遵守 `Should` 的客户端域里，`HeadKnown` 到底必不必要。本文的 `strict_attrib_should` **不用** `HeadKnown`，但它要 `Framings`，而 `Framings` 目前只有从 `HeadKnown` 来的那一条路（`HSRefuse.conn_framings`）。所以 HS276 的主目标是这两者之一：在 `Should` 域里直接证出 `Framings`，或者给出一条遵守 `Should`、不满足 `HeadKnown` 而归属失败的可达运行。并列的第二项是第 1 节末尾说的那件事：提取比整个 `Should` 配置更局部的充分条件（HS292）。
+
 没有改动任何冻结文本，没有改 HF 的 `Later`、`Ahead`、`MInv`、`read_case` 的定义或陈述，也没有给任何已有定理加前提。
 
-Rocq 改动：`theories/HSIdle.v` 从 39 条增至 84 条。HS 三十三个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 880 -->共有 880 条定理、引理与推论，无公理、无未完成证明。
+Rocq 改动：`theories/HSIdle.v` 从 39 条增至 86 条。HS 三十三个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 882 -->共有 882 条定理、引理与推论，无公理、无未完成证明。

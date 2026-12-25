@@ -1309,3 +1309,72 @@ Qed.
 Corollary sim_attrib_head_should c d k s : obeys (c_lv c) Should -> JRun c d jfresh (k, s) -> HeadKnown k s -> live k ->
   SimAttrib k s /\ SimExact k s.
 Proof. intros Ob R Hk Lv. exact (sim_attrib_should c d k s Ob R (conn_framings _ _ _ _ R Hk) Lv). Qed.
+
+(** ** HS281 (HS-F129): the three attribution propositions, judged together
+
+    One statement over the base conditions this round settled on —
+    [JRun], [HeadKnown], and a client that obeys [Should].  [Framings]
+    comes from [HSRefuse.conn_framings], so it is not an extra condition.
+    [HeadKnown] is kept for a uniform base even where it is not used:
+    [strict_attrib_should] above does without it.
+
+    What the four parts say:
+    - [StrictAttrib]: every response the client recorded at place [i] is
+      (a prefix of) one the server decided at place [i];
+    - [ExceptionAttrib]: naming the connection's own records as
+      exceptions changes nothing, by [HSAttrib.exception_strict_iff];
+    - [RequestAttrib] holds exactly when no record of the client's sits at
+      an index whose log entry is the connection's own ([NoIdleRead]) —
+      the [StrictAttrib] half of [HSAttrib.request_strict_iff] is now
+      discharged, so what is left is only that;
+    - on a live client the comparison is by response value, not by octet
+      prefix ([SimAttrib], [SimExact]).  *)
+Theorem attrib_should_joint c d k s : obeys (c_lv c) Should -> JRun c d jfresh (k, s) -> HeadKnown k s ->
+  StrictAttrib k s /\ ExceptionAttrib k s /\ (RequestAttrib k s <-> NoIdleRead k s) /\
+  (live k -> SimAttrib k s /\ SimExact k s).
+Proof.
+  intros Ob R Hk. pose proof (conn_framings _ _ _ _ R Hk) as F.
+  pose proof (strict_attrib_should c d k s Ob R F) as St.
+  split; [exact St|]. split; [exact (proj2 (exception_strict_iff _ _ _ _ R) St)|].
+  split.
+  - split.
+    + intros H. exact (proj2 (proj1 (request_strict_iff _ _ _ _ R) H)).
+    + intros H. exact (proj2 (request_strict_iff _ _ _ _ R) (conj St H)).
+  - intros Lv. exact (sim_attrib_should c d k s Ob R F Lv).
+Qed.
+
+(** ** HS282 (HS-F129): obeying [Should] does not give request-level
+       attribution
+
+    The other side of the joint verdict, on its own run.  [HFMultiEx.cl2]
+    is a [Should]-level client, and [HFMultiEx.idle_crosses] is a run on
+    which it records, at the index of its own first request, the 408 the
+    connection decided for itself with no request read at all.  So
+    [NoIdleRead] fails there, and with it [RequestAttrib] — while
+    [StrictAttrib] and [ExceptionAttrib] both hold on the very same run.
+
+    This is what keeps the third part of [attrib_should_joint] an
+    equivalence rather than a theorem: the missing side is not provable,
+    and the gap is exactly the connection's own record (HS-O44c). *)
+Theorem should_not_request_attrib : exists c d k s m,
+  obeys (c_lv c) Should /\ JRun c d jfresh (k, s) /\ Framings k s /\ HeadKnown k s /\
+  StrictAttrib k s /\ ExceptionAttrib k s /\
+  RespRead k 0 r408 /\ rsp_status r408 = 408 /\ nth_error (s_log s) 0 = Some (Idled m) /\
+  nth_error (c_sent k) 0 = Some gq /\ s_all s = [] /\
+  ~ NoIdleRead k s /\ ~ RequestAttrib k s.
+Proof.
+  destruct idle_crosses as (k & s & m & Y & F & Lg & Al & _ & _ & _ & Sn & _ & _ & Cg & _ & S4 & _).
+  pose proof (steady_run _ _ _ Y) as R. cbn [fst snd] in R.
+  assert (Ob : obeys (c_lv cl2) Should) by exact I.
+  assert (Hk : HeadKnown k s).
+  { intros [|i] a m0 q N Fa Q Hm; [|rewrite Lg in N; destruct i; discriminate N].
+    rewrite Sn in Q. cbn [nth_error] in Q. injection Q as Q. subst q. vm_compute in Hm. discriminate Hm. }
+  assert (Rr : RespRead k 0 r408) by (cbv [RespRead]; rewrite Cg; cbn [In]; auto).
+  assert (Ni : ~ NoIdleRead k s) by (intros H; exact (H 0 r408 m Rr ltac:(rewrite Lg; reflexivity))).
+  pose proof (strict_attrib_should cl2 origin_idle k s Ob R F) as St.
+  exists cl2, origin_idle, k, s, m. split; [exact Ob|]. split; [exact R|]. split; [exact F|]. split; [exact Hk|].
+  split; [exact St|]. split; [exact (proj2 (exception_strict_iff _ _ _ _ R) St)|].
+  split; [exact Rr|]. split; [exact S4|]. split; [rewrite Lg; reflexivity|].
+  split; [rewrite Sn; reflexivity|]. split; [exact Al|]. split; [exact Ni|].
+  intros H. exact (Ni (proj2 (proj1 (request_strict_iff _ _ _ _ R) H))).
+Qed.
