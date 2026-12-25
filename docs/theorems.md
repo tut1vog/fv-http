@@ -3702,6 +3702,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSParse.resp_five_stages` | 已完成的响应组上，决定、开始写、写完、字节到达两端账上、客户端记录与归属五者同时成立 | 上一条 ＋ `HSRefuse.resp_stages_head` |
 | `HSParse.hs_conn_strict` | 一条运行上四件事并排：请求方向无走私（只依赖 `HFConn.JRun`）、两类运行上的严格归属（`HeadKnown` 只进 `Steady` 那一项）、客户端记账只挂自己列表已有的序号 | 以上各条 ＋ `HSJoint.hs_conn_no` |
 
+## HTTP 标准安全性 HS-IV-K（HS217–HS224）
+
+见 [`hs-iv-k-v1.md`](hs-iv-k-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSRead.resp_span_wrote` | 已完成响应组的区间里带着显式的 `HFDuplex.Wrote … false h` 见证与两段字节等式 | `HSAnswer.RespSpan` ＋ `HSSpan.span_block_at` |
+| `HSRead.span_answers`、`HSRead.resp_span_answers` | 该组的字节后接任意字节，按 HF 客户端读取语义解析成的记录恰好是该组，且消费到区间末尾 | `HFDuplex.wrote_all` |
+| `HSRead.span_records`、`HSRead.span_got_exact` | 站在区间起点的客户端有一条后继运行，记录正好多出该组本身 | `HFClientConn.answers_run` ＋ `HSRead.got_of_app`、`HSRead.got_of_pairs` |
+| `HSRead.span_consumed` | 该后继运行的读取位置正是区间末尾，区间上的字节不变 | 上一条 ＋ `HSSpan.span_block_at` |
+| `HSRead.answers_one`、`HSRead.span_read_back` | 同一串字节针对同一请求的两次完整解析逐条 `rsp_sim`，并停在同一字节 | `HFAssoc.answers_exchange` ＋ `Response.exchange_unique` |
+| `HSRead.span_rest` | 任意完整解析读到的记录条数等于该组条数，且剩余字节恰好是该区间之后的字节（`CNext`／`CSwitched`；`CStop` 不携带剩余字节） | `HFDuplex.answers_wrote` |
+| `HSRead.span_group_interim` | 100 Continue ＋ 最终响应的两条一组同样解析回两条记录 | `HFExpectEx.group_e` |
+| `HSRead.sent_as_not_eq` | `HFDuplex.SentAs` 作为关系严格弱于相等（两个抽象响应；未在可达运行上造出这样一对） | 具体见证 |
+| `HSRead.hs_span_read` | 一条结论里并排：区间字节、`Wrote` 见证、解析回该组、解析确定性、存在原样记下的运行，以及任意运行上只有 `SentAs` | 以上各条 ＋ `HSParse.resp_span_parsed` |
+
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
 见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
