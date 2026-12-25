@@ -18,7 +18,7 @@
 - 其余转发义务的状态见 [IV492](#iv492)。
 
 <a id="total"></a>
-**总陈述。** 给定 `HapToNgx.Hops`，存在两个客户端序号、两个客户端请求、两个 nginx 接受的请求与第二跳的一条 HF 运行，使 `HapToNgxFinal.Direction` 的各字段对**同一组**对象成立。以前各定理分别陈述存在性，引用者不能直接看出它们说的是同一组请求。
+**总陈述。** 在下面[列出的全部条件](#premises)下，存在两个客户端序号、两个客户端请求、两个 nginx 接受的请求与第二跳的一条 HF 运行，使 `HapToNgxFinal.Direction` 的各字段对**同一组**对象成立。以前各定理分别陈述存在性，引用者不能直接看出它们说的是同一组请求。
 
 | 字段 | 内容 |
 | --- | --- |
@@ -28,6 +28,34 @@
 | `di_persists` | 第一个请求允许保持连接 |
 | `di_safe` | 第二跳没有链式走私 |
 | `di_sent1`、`di_sent2` | [IV492](#iv492) 的义务分类适用于这两个请求 |
+
+<a id="premises"></a>
+**引用条件（IV-F129）。** `Hops` 不是唯一的前提。引用 `request_direction` 时须给出：
+
+| 条件 | 内容 |
+| --- | --- |
+| `HapInc.IncOk`、`HapInc.QuietOk`、`HapNext.InitOk`、`HeadSpec.HeadReads` | HAProxy 读取阶段的合同；到 C 代码的前提见 [IV353](iv-vii-final.md#iv353) |
+| `Z.of_nat cap <= 2147483647` | HAProxy 输入缓冲区的容量上界 |
+| `IR i -> i = SI.new_request` | nginx 新请求的初始化 |
+| `BR x -> SE.kept_ok x`、`BR x -> SE.kept_in x` | nginx 保留的缓冲区；后者要求第一个请求的正文已在其中 |
+| `Calls on V Call Disp PCall ST.TargetP KR` | nginx 被调用者的合同 |
+| `HapToNgx.Hops` | 四段执行、调度规则、传输与长度条件，见 [IV413](iv-viii-c.md#iv413) |
+| `c_persist c = true` | HF 客户端支持持久连接 |
+| `k_proxy d = false` | HF 服务器不是代理 |
+
+`request_direction` **只给出第二跳的 HF 运行**。第一跳的运行要引用 `HapToNgxHF.both_hops_run`，另外需要：连接模式的证据 `HapSafe.ExeM`；`HeadSpec.HeadFlags`；第一跳的一条客户端运行（`ConnSafe.Client`），其写出的文本与已发送、未发送的字节一致（`ConnSafe.TextsOf` 与 `xs vs = c_out k1 ++ c_left k1`）；HAProxy 见到连接结束时，客户端已经结束（`ConnSafe.Ended`）。
+
+**`Direction` 没有保留的证据（IV-F130）。** 证明使用了 `HapToNgxHF.second_hop_run`，但 `Direction` 没有保留 `HapToNgxHF.Second` 的全部字段。需要下列任何一项时，应直接引用 `second_hop_run`：
+
+| `Second` 的字段 | 内容 |
+| --- | --- |
+| `se_begun` | HF 客户端开始写的每个请求，各自由哪个后端消息的文本读出、对应哪个客户端请求 |
+| `se_got` | 服务器收到的字节是到达字节的前缀 |
+| `se_taken` | HF 服务器的运行与 nginx 执行的逐项对应（`TextTaken`） |
+| `se_obs` | HF 运行的观察等于由 nginx 执行与 HAProxy 文本得到的观察 |
+| `se_written` | 前两个请求已由客户端完整写出 |
+
+两条定理各自给出存在性，不能假定它们取到同一个 `k` 与 `h`。
 
 以下名称与陈述从本轮起冻结。后续工作只引用，不修改；需要更强的结论时另立定理。
 
@@ -217,10 +245,19 @@ HF 若修改 `FwdReq`，受影响的只有 `HapRules.v`、`HapRulesWit.v`、`Hap
 | 内容 | 转发前后请求的保留字段、方法、目标与正文对应 | `HapToNgx.content`、`HapForward.forward` |
 | 来源 | 后端消息到客户端序号的绑定；内容相同的请求可以区分 | `HapOrigin.sourced`、`HapToNgxWit.post_twice` |
 | 消费 | 每个序号对应客户端字节中自己的一段；下一跳的两个边界 | `HapOrigin.spans_apart`、`HapToNgx.boundaries` |
-| 转发与发送 | 进入缓冲区、被内核接受与到达是三层；连接可以在请求没有发完时复用 | `HapBackConn.order`、`HapBackWit.idle_unsent` |
+| 写入、发送与复用 | 见[下文](#reuse)，三个事件要分开 | `HapBackConn.order`、`HapBackWit.idle_unsent` |
 | 未完成的消息 | 正常关闭写方向时，最后一个请求仍可以不完整 | `HapBackConn.fin_sent`、`HapBackWit.normal_end` |
 | 字段变换 | 连接选项如何改变；被点名的字段如何转发 | `HapOptions.options_out`、`HapRules.rule_named` |
 | 保持连接 | 文本允许、内部决定与实际复用的区分 | `HapKeep.reused_persists`、`HapToNgxHFWit.silent_close` |
+
+<a id="reuse"></a>
+**写入、发送与复用（IV-F131）。** `HapBackWit.idle_unsent` 是一次运行到达的状态，其中三件事同时成立：
+
+1. 当前请求已完成向输出缓冲区的写入（`b_put` 是它的全部文本）；
+2. 内核尚未接受全部字节（`b_buf` 不为空）；
+3. 连接已进入可复用的状态（`b_ph` 为 `CIdle`）。
+
+它**没有**说后一个请求已经附着。附着的规则 `HapBack.BAttach` 不要求缓冲区为空；`HapBackWit.two_and_part` 给出后续请求实际附着并发送的运行，但它的陈述没有记录附着时缓冲区中还有多少字节。需要“附着时前一个请求仍有字节未发送”这一事件时，要另立见证，不能只引用这两条。三件事也都不表示字节已到达服务器。
 
 **不能移交的：** 响应归属、提前响应、拒绝后的行为、“剩余字节被丢弃”、共享连接池中的来源。这些没有语义，不能从现有定理推断。
 
@@ -235,9 +272,9 @@ HF 若修改 `FwdReq`，受影响的只有 `HapRules.v`、`HapRulesWit.v`、`Hap
 | HAProxy 读取后端响应 | 响应头部与正文的读取，包括没有正文的响应、中间响应与以关闭定界的响应 |
 | HAProxy 写回客户端 | 响应的转发决定与写出，对应请求方向的 D 与 W |
 | 归属 | 后端响应到请求序号的绑定，对应 `HapOrigin` |
-| 提前响应 | 请求没有发完时到达的响应，以及之后连接能否复用。现在 `HapBack.keeps` 把响应当作两个任意的布尔值 |
+| 提前响应 | 请求没有完全写入缓冲区、或没有完全被内核接受时到达的响应，以及之后连接能否复用。现在 `HapBack.keeps` 把响应当作两个任意的布尔值 |
 
-**重启条件（全部满足）：**
+**响应方向的重启条件（全部满足）：**
 
 1. HF 已区分代理与网关、连接角色与消息方向（[IV496](#iv496)）。
 2. HF、HS 或 SD-II 明确提出了需要的响应归属、提前响应或部分消费性质。
@@ -264,6 +301,12 @@ HF 若修改 `FwdReq`，受影响的只有 `HapRules.v`、`HapRulesWit.v`、`Hap
 | 18 项转发义务 | 全部已分类；完整的 `FwdReq` 在没有 `Via` 时不成立 |
 | 响应方向与 [IV499](#iv499) 列出的其他方向 | `OPEN`，暂缓 |
 
-IV-VIII 与 IV-IX 的请求方向在此闭合。IV 随后暂停，只处理对冻结接口的修正与其他研究线的引用需要。
+IV-VIII 与 IV-IX 的请求方向在此闭合。用户已批准闭合，IV 全线暂停主动扩展，不安排 IV-X，只处理对冻结接口的修正与其他研究线的引用需要。以后优先考虑三种重启理由：
+
+1. SD-II 提出需要具体实现证据的新安全性质。
+2. HF、HS 对响应归属、提前响应或部分消费提出明确的实现验证需求。
+3. 需要提高关键可信前提的证据等级，优先处理 IV-O381、IV-O382、IV-O390。
+
+**评审整改（IV-F128–IV-F131）。** F128：[IV478](iv-ix-b.md#iv478) 按代理与网关、请求与响应分别写明 `Via` 的强度。F129、F130：[总陈述](#total)补全引用条件与没有保留的证据。F131：[IV498](#iv498) 分开写入、发送与复用。没有修改任何定理。
 
 各轮的细节见 [`iv-viii-a.md`](iv-viii-a.md)、[`iv-viii-b1.md`](iv-viii-b1.md)、[`iv-viii-b2.md`](iv-viii-b2.md)、[`iv-viii-c.md`](iv-viii-c.md)、[`iv-ix-a.md`](iv-ix-a.md) 与 [`iv-ix-b.md`](iv-ix-b.md)。
