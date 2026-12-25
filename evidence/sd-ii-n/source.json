@@ -1,0 +1,413 @@
+{
+ "record": {
+  "wf": "SNSource.WFrec",
+  "parts": [
+   "SNSource.Contig",
+   "SMCore.NonEmptyReads",
+   "SNSource.Within"
+  ],
+  "hf_nonempty": "SMCore.h1_nonempty"
+ },
+ "boundary": {
+  "theorems": [
+   "SNSource.r1p_boundary",
+   "SNSource.boundary_r1p",
+   "SNSource.straddles_p",
+   "SNSource.over_straddles"
+  ],
+  "facts": [
+   {
+    "fact": "SLHist.StartInside",
+    "meaning": "读的起点落在写的内部",
+    "historical": "PH-01"
+   },
+   {
+    "fact": "SNSource.Straddles",
+    "meaning": "读跨过某个写的起点",
+    "historical": "PH-40（OneOverTwo 是它的特例）"
+   }
+  ]
+ },
+ "r1p_kinds": [
+  {
+   "kind": "extra",
+   "meaning": "读比写多",
+   "under_wf": "StartInside 或 Straddles"
+  },
+  {
+   "kind": "start",
+   "meaning": "读的起点不在写的起点",
+   "under_wf": "StartInside 或 Straddles"
+  },
+  {
+   "kind": "over",
+   "meaning": "读进入下一个消息",
+   "under_wf": "Straddles"
+  },
+  {
+   "kind": "short",
+   "meaning": "非末次读提前结束",
+   "under_wf": "StartInside"
+  }
+ ],
+ "spurious": [
+  {
+   "id": "empty",
+   "theorem": "SNSource.empty_spurious",
+   "broken": "SMCore.NonEmptyReads"
+  },
+  {
+   "id": "skip",
+   "theorem": "SNSource.skip_spurious",
+   "broken": "SNSource.Contig"
+  },
+  {
+   "id": "unwritten",
+   "theorem": "SNSource.unwritten_spurious",
+   "broken": "SNSource.Within"
+  },
+  {
+   "id": "twice",
+   "theorem": "SNSource.twice_spurious",
+   "broken": "SNSource.Contig"
+  },
+  {
+   "id": "dup",
+   "theorem": "SNSource.dup_spurious",
+   "broken": "SNSource.Contig"
+  }
+ ],
+ "last_read": {
+  "decision": "SNSource.cl_of",
+  "hf": "HFServerRead.ServerThen",
+  "candidate": "SNSource.R1d",
+  "theorems": [
+   "SNSource.next_partial",
+   "SNSource.cut_open",
+   "SNSource.cut_close",
+   "SNSource.r1p_prefix",
+   "SNSource.drain_counted"
+  ],
+  "status": "ARCHIVED_EXPERIMENTAL",
+  "note": "cl_of 只是 HFServerRead.next 的类型分类，不是连接状态的忠实观察（SDII-F100）；第三轮复核：R1d 停止作为主候选推进，归档为实验候选"
+ },
+ "responses": {
+  "parts": "SNSource.r7p_of_parts",
+  "contrapositive": "SNSource.r7p_parts",
+  "cases": [
+   {
+    "case": "orphan",
+    "meaning": "孤立响应",
+    "theorem": "SNSource.orphan_order",
+    "verdict": "服务器违反顺序，或记录漏掉了一次读（拒绝也是一次读：refuse_counted）",
+    "control": "SNSource.refuse_counted"
+   },
+   {
+    "case": "unattributed",
+    "meaning": "未归属响应",
+    "theorem": "SNSource.r7p_prefix",
+    "verdict": "客户端响应记录的截断不产生（r7p_prefix）；其他中断、关闭或丢弃本轮未证明"
+   },
+   {
+    "case": "misdelivered",
+    "meaning": "错误交付",
+    "theorem": "SNSource.interim_misread",
+    "verdict": "WF 与两侧 R1p 下，R7p 的违反蕴含 ServerOrder 或 ClientFinal 不成立；反之不然（final_differs_ok）",
+    "control": "SNSource.interim_ok"
+   }
+  ],
+  "premise": "H1Joint.WF",
+  "converse_fails": "SNConn.final_differs_ok"
+ },
+ "obligations": [
+  {
+   "id": "O-N3-1",
+   "task": "SD352",
+   "text": "HF 执行到事件记录的映射：消费区间是读方消费的字节，包括排出的字节；处理记录与消费区间分开表示",
+   "status": "PARTIAL"
+  },
+  {
+   "id": "O-N3-2",
+   "task": "SD352",
+   "text": "被拒绝的消息是一个处理事件（日志条目），未必有消费区间（refuse_unconsumed、drain_prefix）",
+   "status": "PARTIAL"
+  },
+  {
+   "id": "O-N3-3",
+   "task": "SD354",
+   "text": "末次读之后读方的连接状态取自 HFSeq.smode，不取自 ServerThen 的类型分类；客户端一侧同理",
+   "status": "PARTIAL"
+  },
+  {
+   "id": "O-N3-4",
+   "task": "SD357",
+   "text": "HF 服务器按读的顺序回答（server_replies）推出 H1Joint.ServerOrder；客户端对最终响应的判断推出 ClientFinal"
+  },
+  {
+   "id": "O-SDIIO-1",
+   "task": "SD-II-O",
+   "text": "SNField.regen_unchecked：代理一跳上不比较的重新生成字段，由后续线路一跳承担安全保证；需证明后续线路存在、角色绑定正确、代理写出的消息对应下一条线路的写方观察"
+  },
+  {
+   "id": "O-N3-5",
+   "task": "SD352-D、SD357-B",
+   "text": "Idled 条目不处理请求但产生 408：R7p 不能要求每个响应都对应已读取的请求",
+   "status": "OPEN"
+  },
+  {
+   "id": "O-N3-6",
+   "task": "SD-II-O",
+   "text": "拒绝、排出之后继续读取下一条请求的完整连接见证",
+   "status": "OPEN"
+  }
+ ],
+ "regression": {
+  "baseline": {
+   "denominator": 47,
+   "definition_cover": 21,
+   "kettle_cover": 16,
+   "kettle_denominator": 24,
+   "historical": 4,
+   "conditional": 1,
+   "kettle_historical_by_kettle_fact": 2
+  },
+  "units": [
+   {
+    "unit": "PH-01",
+    "basis": "SNSource.r1d_hist",
+    "level": "historical"
+   },
+   {
+    "unit": "PH-09",
+    "basis": "SNSource.r1d_hist",
+    "level": "historical"
+   },
+   {
+    "unit": "PH-23",
+    "basis": "SNSource.r1d_hist",
+    "level": "historical"
+   },
+   {
+    "unit": "PH-40",
+    "basis": "SNSource.r1d_hist",
+    "level": "historical"
+   },
+   {
+    "unit": "PH-42",
+    "basis": "SMCore.inversion_r7p",
+    "level": "conditional"
+   }
+  ]
+ },
+ "questions": {
+  "improved": "R1p 在良构记录上刻画为两类边界事实；R1t 的关闭标志没有协议对应（cut_close）；R1d 为实验候选",
+  "new_meaning": "良构记录上 R1p 的每个违反都是消息边界的不同划分（r1p_boundary），尚不是安全授权失效；WF 与两侧 R1p 下 R7p 的违反蕴含 ServerOrder 或 ClientFinal 不成立（r7p_parts），反之不然",
+  "normal_behaviour": "截断的提前响应被 R1t 误判（cut_close）；HF 拒绝可以不消费字节（refuse_unconsumed、no_span_for）；临时响应与客户端响应记录的截断不被误判（interim_ok、r7p_prefix）；最终性判断不同而没有错误交付（final_differs_ok）",
+  "historical": "无新增；PH-01、PH-09、PH-23、PH-40 由 r1d_hist 保持，PH-42 由 inversion_r7p 保持",
+  "hs": "r7p_of_parts：R1p 两侧、ServerOrder、ClientFinal 推出 R7p；r1p_boundary：良构记录上 R1p 等于没有两类边界事实"
+ },
+ "open": [
+  "HF 执行到事件记录的映射（O-N3-1 至 O-N3-4）",
+  "处理记录与消费区间分开的事件表示尚未定义",
+  "存在产生失步的可能延续：没有一般结论",
+  "记录采集错误、协议执行异常与真实重复处理未区分",
+  "SD353、SD355、O-SDIIO-1 未开始",
+  "Straddles 中 OneOverTwo 之外的部分没有历史单元",
+  "DCore v0.3 不冻结"
+ ],
+ "tasks": {
+  "SD341-A": "DONE",
+  "SD341-B": "DONE",
+  "SD341-C": "DONE",
+  "SD342-A": "DONE",
+  "SD342-B": "PARTIAL",
+  "SD342-C": "PARTIAL",
+  "SD343": "DONE",
+  "SD351": "DONE",
+  "SD352": "PARTIAL",
+  "SD353": "OPEN",
+  "SD354": "PARTIAL",
+  "SD355": "OPEN",
+  "SD357": "PARTIAL"
+ },
+ "conn": {
+  "refusal": {
+   "theorems": [
+    "SNConn.refuse_unconsumed",
+    "SNConn.no_span_for",
+    "SNConn.drain_prefix",
+    "SNConn.refuse_two_ways",
+    "SNConn.answer_by_entry",
+    "SNConn.two_ways_conn",
+    "SNConn.srun_refuse_unconsumed",
+    "SNConn.srun_refuse_wait_drain"
+   ],
+   "conclusion": "响应来源依赖处理事件（日志条目），消息边界依赖消费区间；需要分开表示",
+   "scope": "refuse_unconsumed、drain_prefix、refuse_two_ways 只限于 HFSeq.Reads1；srun_refuse_unconsumed、srun_refuse_wait_drain 是从 sfresh 出发的 SRun 见证；two_ways_conn 证明 refuse_two_ways 的第二种路径不是连接步骤"
+  },
+  "states": {
+   "theorems": [
+    "SNConn.entry_from_reading",
+    "SNConn.passing_no_entry",
+    "HFSeq.halted_stays"
+   ],
+   "hf": [
+    "HFSeq.smode"
+   ],
+   "hf_constructors": [
+    "HFServerConn.E_adrift",
+    "HFServerConn.W_switch",
+    "HFServerRead.ST_wait"
+   ]
+  },
+  "reading_on": {
+   "allowed": "SNConn.halt_anywhere",
+   "occurred": "SNSource.next_partial",
+   "unsafe_state": [
+    "SNConn.StartAt",
+    "SNConn.partial_unsafe",
+    "SNConn.unsafe_not_yet"
+   ],
+   "possible": "OPEN",
+   "layers": [
+    {
+     "layer": "读方位置位于写方消息内部",
+     "status": "PROVED",
+     "theorems": [
+      "SNConn.partial_unsafe",
+      "SNConn.unsafe_not_yet"
+     ]
+    },
+    {
+     "layer": "立即从该位置进行下一次非空读取则边界失步",
+     "status": "PROVED",
+     "theorems": [
+      "SNSource.next_partial"
+     ]
+    },
+    {
+     "layer": "存在 HF 允许的失步延续",
+     "status": "OPEN"
+    },
+    {
+     "layer": "当前连接已违反独立的后续使用安全保证",
+     "status": "OPEN"
+    }
+   ]
+  }
+ },
+ "findings": [
+  {
+   "id": "SDII-F99",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNConn.halt_anywhere",
+    "SNConn.partial_unsafe",
+    "SNConn.unsafe_not_yet"
+   ],
+   "retracted": "R1p 漏判已确定违反"
+  },
+  {
+   "id": "SDII-F100",
+   "status": "PARTIAL",
+   "theorems": [
+    "SNConn.entry_from_reading",
+    "SNConn.passing_no_entry"
+   ],
+   "retracted": "cl_of 是读方决定的忠实表示"
+  },
+  {
+   "id": "SDII-F101",
+   "status": "PARTIAL",
+   "theorems": [
+    "SNConn.refuse_unconsumed",
+    "SNConn.no_span_for",
+    "SNConn.drain_prefix",
+    "SNConn.refuse_two_ways",
+    "SNConn.answer_by_entry"
+   ]
+  },
+  {
+   "id": "SDII-F102",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNConn.illformed_boundary"
+   ],
+   "retracted": "不良构记录均不属于 Desync"
+  },
+  {
+   "id": "SDII-F103",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNConn.final_differs_ok"
+   ],
+   "retracted": "未归属响应只来自多出的最终响应"
+  },
+  {
+   "id": "SDII-F104",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNConn.two_ways_conn",
+    "SNConn.srun_refuse_unconsumed",
+    "SNConn.srun_refuse_wait_drain"
+   ],
+   "note": "拒绝后排出并继续读取下一条请求的连接运行登记为 O-N3-6"
+  },
+  {
+   "id": "SDII-F105",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNConn.partial_unsafe",
+    "SNConn.unsafe_not_yet",
+    "SNSource.next_partial"
+   ],
+   "retracted": "已经形成不安全的后续读取状态"
+  },
+  {
+   "id": "SDII-F106",
+   "status": "ADDRESSED",
+   "theorems": [
+    "HFSeq.asked",
+    "HFServerConn.log_idled"
+   ],
+   "retracted": "R1p 漏判已确定但未显现的违反；不良构记录的违反不是 Desync；排出与拒绝必须计为读"
+  }
+ ],
+ "independent_evidence": [
+  {
+   "source": "IV-VII-A（IV306，随 PR #682 合入）",
+   "theorems": [
+    "HapMode.goes_on",
+    "HapMany.conn_allowed",
+    "HapMode.stops",
+    "HapMode.stops_unsaid",
+    "HapMode.old_unsaid"
+   ],
+   "claim": "HAProxy 读取下一个请求有明确的必要条件；条件全部满足、响应也没有 close 时，它仍可能停止，对端不能从响应推断它一定继续读取：读方是否继续与对端可观察的信号是两回事",
+   "limits": [
+    "conn_allowed 的结论依赖 History，而 Conn 不要求存在这样的 History（IV-F90）",
+    "函数模型由阅读源码得到（IV-O300-2）",
+    "stops 只说明给定条件下模型中没有 Next，stops_unsaid 是模式函数层的见证（IV-F91）"
+   ],
+   "status": "REGISTERED"
+  }
+ ],
+ "registered_questions": [
+  {
+   "id": "HS-408-cross",
+   "source": "HS #687：request_attrib_fails、idle_no_smuggling",
+   "text": "请求边界安全与响应的请求级归属可以分离；是否构成 SD-II 意义下的违反由 SD357-B 独立判断",
+   "status": "OPEN"
+  },
+  {
+   "id": "protocol-attribution",
+   "source": "HF #686 第六节",
+   "text": "协议归属完整性：双方是否把同一段字节交给同一个协议。待评价的语义问题，不加入 DCore，不把切换见证归类为请求走私",
+   "status": "OPEN"
+  }
+ ],
+ "stage": {
+  "status": "CLOSED",
+  "note": "F104–F106 完成后 SD-II-N 阶段性闭合；SD348 等仍开放；DCore v0.3 不冻结"
+ }
+}
