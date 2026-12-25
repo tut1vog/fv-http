@@ -158,6 +158,7 @@ nginx 的基线已换到算法 2，实现语义版本仍是 1.0。回归测试 [
 | `haproxy/bridge/HeadSpec.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
 | `haproxy/bridge/HapNext.v` | 候选适配 | — | — | — | — | — | — |
 | `haproxy/bridge/HapMode.v` | 候选适配 | — | — | — | — | — | — |
+| `haproxy/bridge/HapStream.v` | 候选适配 | — | — | — | — | — | — |
 | `haproxy/h1/bridge/HeadBase.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
 | `haproxy/h1/bridge/HeadRq.v` | 候选适配 | 用到 | 用到 | — | — | — | — |
 | `haproxy/h1/bridge/HeadHd.v` | 候选适配 | 用到 | 用到 | — | — | — | — |

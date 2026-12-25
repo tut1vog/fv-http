@@ -34,7 +34,7 @@ bad = []
 # the inductive relations of this layer, by file; [Del] counts the deletions along a run of HapDemux,
 # [DStar] is DRun of HapDemux from any state instead of the initial one (run_star, star_run);
 # [Conn] and [Runs] are lists of such runs, one for each request of a connection
-inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"]}
+inductive = {"HapLife.v": ["Del"], "HapReuse.v": ["DStar"], "HapMany.v": ["Conn", "Runs"], "HapServer.v": ["ConnM"]}
 for f in sorted(glob.glob("implementations/lifecycle/*.v")):
     s, base = open(f, encoding="utf-8").read(), f.split("/")[-1]
     while True:                                     # comments, innermost first
@@ -63,14 +63,14 @@ tmp=$(mktemp -d)
     awk -v m="$m" '/^Module [A-Za-z]+\.$/ {sub(/\.$/, "", $2); q = $2 "."} /^End (NgxW|HapW|NgxC|HapC)\./ {q = ""}
       match($0, /^ *(Theorem|Lemma|Corollary) [A-Za-z_0-9'"'"']+/) {split(substr($0, RSTART, RLENGTH), a, " "); print "Print Assumptions " m "." q a[2] "."}' "$f"
   done
-  # the path between two requests in HAProxy, and when it is taken: functions of the C code, in FvHapBridge
-  echo "From FvHapBridge Require HapNext HapMode."
-  for m in HapNext HapMode; do
+  # the path between two requests in HAProxy, when it is taken, and the mode along a stream: functions of the C code, in FvHapBridge
+  echo "From FvHapBridge Require HapNext HapMode HapStream."
+  for m in HapNext HapMode HapStream; do
     { grep -oE '^ *(Theorem|Lemma) [A-Za-z_0-9]+' "implementations/haproxy/bridge/$m.v" || true; } | awk -v m="$m" '{print "Print Assumptions " m "." $2 "."}'
   done
 } > "$tmp/CheckIVLife.v"
 n=$(grep -c '^Print Assumptions' "$tmp/CheckIVLife.v")
-[ "$n" -ge 281 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
+[ "$n" -ge 313 ] || { echo "error: only $n results found in $dir" >&2; exit 1; }
 check_closed "request life cycle of the implementations" "$tmp/CheckIVLife.v" -R _build/default/theories FvHttp -R _build/default/implementations/nginx/model NginxFV \
   -R _build/default/common/compcert compcert.lib -R _build/default/implementations/nginx/bridge FvNgxBridge \
   -R _build/default/implementations/haproxy/model HapFV -R _build/default/implementations/haproxy/bridge FvHapBridge \

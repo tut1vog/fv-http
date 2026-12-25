@@ -170,6 +170,9 @@ nginx 一侧的结论针对恰好两个请求，因为它的初始化与缓冲�
 - **必要而不充分（`stops_unsaid`）：** 存在一段模式变化：请求与响应都允许继续，响应也没有说 `close`，最后的模式却是关闭。这是**模式函数层**的见证，不是一条连接的执行。它说明模型中响应里可观察的信号不能决定读方是否继续读取。
 
 **`History` 的存在性（IV-F90，义务 IV-O310-1）。** `conn_allowed` 的结论是“对每个满足 `History s h` 的 `h`”，而 `Conn` 的构造没有要求这样的 `h` 存在。如果某次复用没有对应的历史，关于请求标志与响应的结论就是空真。所以**单凭 `Conn` 不能得到请求标志允许继续读取**；能无条件得到的只有请求已读完、对端没有关闭，以及 `keeps c s = true`。`goes_on_wit` 只说明有的状态存在这样的历史。需要为每次实际复用提供历史证据，由 IV-VII-C 处理。
+
+> **IV-VII-C 更新：** `HapServer.ConnM` 为每次复用带上流运行中的模式变化，`HapServer.mode_histories` 由此构造 `History`，IV-O310-1 关闭。下文的标志位缺口也已补上（`HeadSpec.HeadFlags`、`HeadMain.mach_flags`）。见 [`iv-vii-c.md`](iv-vii-c.md)。
+
 - HTTP/1.0 的响应即使随后关闭，也不写 `close`（`old_unsaid`）。
 
 这组证据直接来自 HAProxy 的源码，不引用 SD-II 的任何定义，R1d 候选可以把它当作独立依据。它有两处缺口：函数模型是阅读得到的（IV-O300-2）；`HeadReads` 不陈述标志位，所以 `CONN_CLO`、`CONN_KAL`、`VER_11` 还没有接到 `Connection` 字段和版本的 HTTP 含义。参考读法一侧的含义已由 `HapConn.hap_req_close` 证明，缺的只是标签机标志位与参考标志相同这一步。因此这里没有宣称 HAProxy 遵守 RFC 9112 §9.6 对 `close` 的要求。
