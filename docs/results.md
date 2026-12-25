@@ -167,6 +167,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - **HTTP 协议形式化 HF-III-C（HF111–HF120）。** 持久连接与连接的生命周期（RFC 9112 §9）。一条字节流读作一串消息，任意两个合法的服务器对相同位置上的请求与边界没有分歧，即使其中一个拒绝了请求（`HFSeq.sequence_agree`）；服务器接受的第 i 个请求就是客户端发送的第 i 个（`HFConn.conn_requests`）。任何一端说过 `close` 之后，两端都不再处理或发送新的请求（`HFServerConn.request_halts`、`HFServerConn.close_said_closes`、`HFClientConn.client_shut`）。响应按请求的次序写出，但不要求先回答再读取（`HFServerConn.server_replies`）。见 [`hf-iii-c-v1.md`](hf-iii-c-v1.md)。
 
 - **HTTP 协议形式化 HF-III-D（HF121–HF130）。** 多个请求与响应的关联（RFC 9112 §9.3.1、§9.3.2）。在两端组成的连接上，客户端读出的第 i 组响应就是服务器为第 i 个请求写出的那一组，逐条对应，包括 1xx（`HFMulti.conn_responses`）；前提是服务器不在客户端发送请求之前写出响应，并且拒绝时按客户端请求的方法分帧。服务器只对安全方法并行处理（`HFPipe.MayProcess`）；客户端的流水线节奏与重试规则（`HFPipe.Pace`、`HFPipe.RetryPlan`）。模型内见证：服务器在读到 HEAD 之前拒绝、响应带正文且不写 `close` 时，客户端把正文读作下一个请求的响应（`HFMultiEx.blind_head`）。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
+
+- **HTTP 协议形式化 HF-III-E（HF131–HF140）。** Expect 与提前响应（RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.5）。一次交换两端的定时执行（`HFExpect.XStep`）：头部与正文的发送和接收、1xx 与最终响应的决定、写出和读取、任何一方的停止与关闭，都是同一次运行中分开的事件（`HFExpectEx.expect_timeline`）。等待 100 的客户端在得到 100 或最终响应、或者放弃等待之前不发送正文（`HFExpect.compliant_held`）；服务器拿到不带后续字节的头部后欠一个回答，只有 100 或最终响应能解除，103 之类的其他 1xx 与之后到达的正文都不能（`HFExpect.owed_answered`、`HFExpect.due_kept`）；客户端读出的响应就是服务器决定的，且组成 HF-III-D 的一组（`HFExpect.received_decided`、`HFExpect.decided_one_group`）；提前响应之后要保持连接，服务器必须读完整个请求，且请求与响应都允许持久连接（`HFExpect.next_kept`）。进展义务写成完成契约（`HFExpect.Settled`），任何前缀都能满足它（`HFExpect.settle_any`）。见 [`hf-iii-e-v1.md`](hf-iii-e-v1.md)。
 <!-- END entry results-main -->
 
 **已经证明的。** 以下都是 Rocq 定理，不含 `Admitted`，不依赖公理：
@@ -354,6 +356,8 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - HF111–HF120（HF-III-C）：§9.3 的持久判断；一串消息的读取，出错后继续或停止；服务器与客户端各自的连接状态与关闭义务；两端组成的连接；HF-III-A 的一次交换是其中的运行。全部不含公理。
 
 - HF121–HF130（HF-III-D）：两端逐条的响应关联；安全方法的并行处理；流水线的发送节奏与重试。全部不含公理。
+
+- HF131–HF140（HF-III-E）：Expect 与 100 (Continue) 的时序；提前的最终响应；双方停止与关闭。全部不含公理。
 <!-- END entry results-proved -->
 
 完整索引见 [`docs/theorems.md`](theorems.md)。

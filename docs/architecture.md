@@ -323,6 +323,7 @@ flowchart TD
 | HF 增量读取与分批发送 → HF 双向字节执行（HF-III-B） | 已证：部分到达时交付的数据属于最终读出的消息（`HFGiven.req_part_final`、`HFGiven.rsp_part_final`）；在交换中成立（`HFFlow.flow_request`、`HFFlow.flow_response`）；中途中断的发送包含在已有的交换中（`HFFlow.sent_in_trip`）；增量读取与一次性读取对应（`HFIncr.serving_once`） | `theories/HFDecode.v`、`theories/HFGiven.v`、`theories/HFSend.v`、`theories/HFFlow.v`、`theories/HFIncr.v` | 提前响应（HF-III-E）与中间组件的流式转发（HF-III-F） |
 | HF 连接 → HF 双向字节执行（HF-III-C） | 已证：一次交换是连接的运行（`HFConn.trip_conn`）；请求方向逐条对应（`HFConn.conn_requests`）；逐条应用参考算法是合法的读法（`HFSeq.sequence_exists`） | `theories/HFPersist.v`、`theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFClientConn.v`、`theories/HFConn.v` | 响应方向见下一行 |
 | HF 多请求 → HF 连接（HF-III-D） | 已证：响应方向逐条对应（`HFMulti.conn_responses`）；满足流水线规则的运行是连接的运行（`HFPipe.prun_krun`） | `theories/HFMulti.v`、`theories/HFPipe.v` | 空闲连接上的 408；在读到方法之前的拒绝 |
+| HF 定时交换 → HF 多请求（HF-III-E） | 已证：决定的响应组是 HF-III-D 的 `Wrote` 组（`HFExpect.decided_one_group`）；客户端读出的就是决定的响应（`HFExpect.received_decided`）；写完的请求是 HF-III-A 的 `ReqOctets`（`HFExpect.sent_request`）；继续使用连接的条件是 HF-III-C 的 `ReqPersists` 与 `CKeep`（`HFExpect.next_kept`）；服务器第一步是 HF-II-D 的 `HeadAct`（`HFExpect.first_act`） | `theories/HFExpect.v` | 没有嵌入连接级步骤（HF-R4） |
 <!-- END entry architecture-relations -->
 
 ## 3. 冻结的部分

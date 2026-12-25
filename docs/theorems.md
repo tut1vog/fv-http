@@ -3918,6 +3918,25 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFPipe.prun_krun` | 满足节奏规则的运行是 HF-III-C 的客户端运行 | 无 |
 | `HFPipe.retry_post` | 重试计划中的 POST 要求客户端知道其语义幂等或它从未被应用 | SHOULD 级 |
 | `HFMultiEx.blind_head`、`HFMultiEx.blind_close_stops` | 按错误方法分帧的拒绝使后续响应错位；带 `close` 时不会 | 具体字节 |
+
+
+## HTTP 协议形式化 HF-III-E（HF131–HF140）
+
+见 [`hf-iii-e-v1.md`](hf-iii-e-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFExpect.xrun_inv`、`HFExpect.received_decided`、`HFExpect.received_written`、`HFExpect.written_begun` | 每次运行上，收到的都是写出的开头；客户端读出的第 i 条响应就是服务器决定的第 i 条，已完整写出，消费的正好是它们的文本；决定与开始写出是两个事件 | 从初始状态的运行 |
+| `HFExpect.decided_group`、`HFExpect.decided_one_group` | 决定的响应是不带 `close` 的 1xx 再接至多一条最终响应，有最终响应时是 HF-III-D 的 `Wrote` 组 | 同上 |
+| `HFExpect.head_in_sent`、`HFExpect.body_in_sent`、`HFExpect.decided_head` | 头部、正文先发送后接收；收到头部之前不决定响应 | 同上 |
+| `HFExpect.compliant_waits`、`HFExpect.compliant_content`、`HFExpect.compliant_held` | 等待的客户端带 100-continue；带 100-continue 的请求有内容；放弃等待之前不发送正文 | `HFExpect.CompliantXRun` |
+| `HFExpect.owed_answered`、`HFExpect.other_interim_alone`、`HFExpect.due_kept` | 服务器拿到不带后续字节的头部后，只有决定了 100 或最终响应才越过头部；其他 1xx 不行；之后到达的正文不解除义务 | 请求带 100-continue、HTTP/1.1、头部之后有字节 |
+| `HFExpect.first_act` | 服务器越过头部的第一步是 HF-II-D 源服务器的 `HeadAct`，最终响应由应用依据已收到的字节决定 | 每一步 |
+| `HFExpect.no_1xx_old`、`HFExpect.continue_first` | 不向 HTTP/1.0 发任何 1xx（包括 101）；有 Upgrade 与 100-continue 时 101 之前有 100，也先写出 | 从初始状态的运行 |
+| `HFExpect.next_kept`、`HFExpect.close_req_no_next`、`HFExpect.close_rsp_no_next`、`HFExpect.switch_no_next` | 服务器保持连接时已读完请求、写完响应，请求允许持久连接，响应没有 `close`、没有 101；反之没有下一次交换 | 同上 |
+| `HFExpect.closing_kept`、`HFExpect.stop_kept`、`HFExpect.stopped_never_next` | 读到带 `close` 的最终响应后不再发送，跨步骤保持；客户端提前停止后服务器永远不进入下一次交换 | 前者 SHOULD 级 |
+| `HFExpect.settle_any`、`HFExpect.planned_closes` | 任何状态都能延伸到满足完成契约 `Settled` 的状态；计划关闭的服务器在契约下已关闭 | 无 |
+| `HFExpectEx.expect_timeline`、`HFExpectEx.hints_then_continue`、`HFExpectEx.early_refusal`、`HFExpectEx.compliant_e` | 一次完整的 100-continue 运行中各事件依次出现；103 不解除义务而 100 解除；只凭头部的 417；合规且满足契约的运行 | 具体字节 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
