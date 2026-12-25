@@ -40,6 +40,8 @@ class T(unittest.TestCase):
     def test_ulevel(self): self.bad("PH-01: level differs", lambda x: x["units"][0].update(v01_level="definition"))
     def test_uclause(self): self.bad("PH-03: v0.1 clause", lambda x: x["units"][1].update(v01_clause="R7j"))
     def test_fix(self): self.bad("SDII-F76: status", lambda x: x["fixes"].update({"SDII-F76": "SOON"}))
+    def test_effective(self): self.bad("PH-40: effective basis", lambda x: x["units"][19].update(effective_basis=["H1Joint.j_interim_as_final"]))
+    def test_premref(self): self.bad("PH-01: premises do not name ph01_02t", lambda x: x["units"][0].update(premises="ph09_02t 等"))
     def test_task(self): self.bad("SD331: status", lambda x: x["tasks"].update(SD331="SOON"))
 
 

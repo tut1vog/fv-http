@@ -12,7 +12,7 @@ Rocq 在 `theories/SMCore.v`，没有新公理，全部定理 Print Assumptions 
 ## 0. 结论
 
 1. **五个条款都存在过度约束风险，已有抽象分离见证或策略、表示层面的论证；合法协议执行上的普遍误判结论尚未完整建立（SDII-F77）。** `Authorized` 只涉及策略声明，`Bind` 只涉及两层记录是否描述同一执行；`R1o` 与 `R7j` 的精确区间匹配拒绝一个按 RFC 条款应当允许的提前响应后关闭的抽象记录（`early_legit`）；`R3sem` 中按声明改变的部分是策略执行一致性（`gw_misdeclared`）。`early_legit` 足以证明两个候选严格分离，但它是抽象事件记录，没有机器证明它由完整合法的协议执行产生，留给 HF 的协议语义补齐。
-2. **DCore v0.2 候选（评审批准结构）。** 结构候选 `SMCore.DCore02` = `R1p`（请求）∧ `R1p`（响应）∧ `R3keep` ∧ `R7p`；收紧的候选 `SMCore.DCore02t` 把 `R1p` 换成 `R1t`：读取非空，末次部分读取只在关闭标记为真时允许（SDII-F76）。执行域 `SMCore.Dom02` = `HIAdmit.Admissible` roles P ∧ `Bindp`（SDII-F79）。v0.1 推出两者（`core_02`、`core_02t`），收紧候选推出结构候选（`core02t_02`），联合运行满足两者与 `Dom02`（`core02_h1`、`core02t_h1`、`dom02_h1`）。
+2. **DCore v0.2 候选（评审批准结构）。** 结构候选 `SMCore.DCore02` = `R1p`（请求）∧ `R1p`（响应）∧ `R3keep` ∧ `R7p`；收紧的候选 `SMCore.DCore02t` 把 `R1p` 换成 `R1t`：读取非空，末次部分读取只在关闭标记为真时允许（SDII-F76）。执行域 `SMCore.Dom02` = `HIAdmit.Admissible` roles P ∧ `Bindp`（SDII-F79）。$DCore_{0.1}\Rightarrow DCore02$（`core_02`），$DCore_{0.1}\land NonEmptyReads(x_{sr})\land NonEmptyReads(x_{cr})\Rightarrow DCore02t$（`core_02t`；联合运行上读取非空由 `h1_nonempty` 给出），收紧候选推出结构候选（`core02t_02`），联合运行满足两者与 `Dom02`（`core02_h1`、`core02t_h1`、`dom02_h1`）。
 3. **执行域没有排除目标违反（SDII-F78）。** 对任意事件记录，从事件记录取来源的视图记录满足 `Dom02`（`dom02_any`），所以四类事件事实在 `Dom02` 内都有成员（`facts_in_dom`）。
 4. **命题 B 对保留的条款成立到结构事实（SDII-F80）。** `R1p` 不成立是四种区间事实之一，其中前三种是边界事实（`r1p_violation`）；`R7p` 不成立是三种情形之一，只有一种是已经发生的错误交付（`r7p_violation3`）。按评审裁决，DCore 承担结构异常与 HTTP 语义安全违反两层，不承担授权绕过等部署安全后果。
 5. **历史对应保持（SD339、SDII-F81）。** 四项限定历史对应与 PH-42 的条件性对应在两个 v0.2 候选下都保持；其余 16 项逐项登记了依据（第 7 节）。证据等级没有变化：定义层 21/47、Kettle 16/24；限定历史对应 4、条件性 1。
@@ -112,9 +112,11 @@ Rocq 在 `theories/SMCore.v`，没有新公理，全部定理 Print Assumptions 
 
 $DCore_{0.1}\Rightarrow DCore_{0.2}$ 的逆否形式是 $\neg DCore_{0.2}\Rightarrow\neg DCore_{0.1}$，不推出 $\neg DCore_{0.1}\Rightarrow\neg DCore_{0.2}$；所以其余 16 项逐项登记依据，不新增 Rocq 定理。
 
+PH-40 的 v0.1 条款与依据（`R7j`、`j_interim_as_final`）是 SD-II-K 的冻结记录；SD-II-L 已撤回该见证，生效依据是 `R1resp` 与 `ph40_core`（登记字段 `effective_basis`、`effective_clause`）。
+
 | 单元 | v0.1 条款 | SD-II-L 等级 | v0.2 条款 | 前提 | 是否仍充分 | 证据等级变化 |
 | --- | --- | --- | --- | --- | --- | --- |
-| PH-01 | R1o | historical | R1t（请求） | 事件谓词 StartInside，由 ph01_core 推出 ¬DCore，v0.2 由 ph09_02t 等推出 | 是（已证明） | 无 |
+| PH-01 | R1o | historical | R1t（请求） | 事件谓词 StartInside，由 ph01_core 推出 ¬DCore，v0.2 由 ph01_02t 推出 | 是（已证明） | 无 |
 | PH-03 | R1o | definition | R1t（请求） | 已确认的违反（后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束） | 是（定义层） | 无 |
 | PH-04 | R1o | definition | R1t（请求） | 已确认的违反（后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束） | 是（定义层） | 无 |
 | PH-05 | R1o | definition | R1t（请求） | 已确认的违反（前端按 Content-Length 转发的内容被后端当作下一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束） | 是（定义层） | 无 |
@@ -191,3 +193,19 @@ v0.1 保持冻结基线；v0.2 不冻结。
 | SDII-F79 | `Dom02` 改用 `HIAdmit.Admissible`；`r3keep_wire`；回答授权范围的四个问题 |
 | SDII-F80 | `r1p_violation` 的第四种事实不单独推出剩余字节成为下一请求开头；`r7p_violation3` 区分三种情形；RFC 9112 §9.3.2 的表述改为响应按请求次序发送；`R3keep` 见证提取需要经典逻辑或可判定性 |
 | SDII-F81 | 21 项逐项登记 v0.1 条款与依据、v0.2 条款、前提是否仍充分、证据等级变化；检查程序核对单元与 SD-II-K、SD-II-L 一致 |
+| SDII-F82 | 第 0 节区分 $DCore_{0.1}\Rightarrow DCore02$ 与 $DCore_{0.1}\land NonEmptyReads_{both}\Rightarrow DCore02t$ |
+| SDII-F83 | PH-01 的 v0.2 依据改为 `ph01_02t`；PH-40 保留冻结的 v0.1 依据，增加 SD-II-L 生效依据字段；检查程序核对生效依据与 v0.2 定理名 |
+
+## 11. SD340 最终裁决（评审 7e13108）
+
+| 对象 | 定位 |
+| --- | --- |
+| `DCore02t` | DCore v0.2 主要候选 |
+| `DCore02` | 结构性质及中间证明工具 |
+| `DCore` v0.1 | 保留冻结基线 |
+| `SH1` | HTTP 联合安全辅助规约 |
+| `AsDeclared` | 策略执行正确性规约 |
+| `R3int`、`R6c` | 检查与授权安全规约 |
+| `Dom02` | 候选适用域要求 |
+
+暂不发布 SD 2.0。`cs`、`cc` 是外部关闭标记，与实际放弃行为的对应交给 HF、HS 接入；`dom02_any` 的含义是对任意事件记录存在满足 `Dom02` 的视图记录，不保证独立取得的视图记录满足它，具体实现的观察与 `Bindp` 的对应由 IV 负责。下一阶段 SD-II-N（SD341–SD350）：候选稳定化与 HF、HS 接入。

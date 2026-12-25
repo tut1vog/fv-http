@@ -280,9 +280,13 @@
    ],
    "v01_level": "historical",
    "v02_clause": "R1t（请求）",
-   "premises": "事件谓词 StartInside，由 ph01_core 推出 ¬DCore，v0.2 由 ph09_02t 等推出",
+   "premises": "事件谓词 StartInside，由 ph01_core 推出 ¬DCore，v0.2 由 ph01_02t 推出",
    "sufficient": "是（已证明）",
-   "level_change": "无"
+   "level_change": "无",
+   "effective_basis": [
+    "SLHist.ph01_core"
+   ],
+   "effective_note": "SD-II-L 生效依据；v01_basis 保留 SD-II-K 的冻结记录"
   },
   {
    "id": "PH-03",
@@ -365,9 +369,13 @@
    ],
    "v01_level": "historical",
    "v02_clause": "R1t（请求）",
-   "premises": "事件谓词 TwoInOne，由 ph09_core 推出 ¬DCore，v0.2 由 ph09_02t 等推出",
+   "premises": "事件谓词 TwoInOne，由 ph09_core 推出 ¬DCore，v0.2 由 ph09_02t 推出",
    "sufficient": "是（已证明）",
-   "level_change": "无"
+   "level_change": "无",
+   "effective_basis": [
+    "SLHist.ph09_core"
+   ],
+   "effective_note": "SD-II-L 生效依据；v01_basis 保留 SD-II-K 的冻结记录"
   },
   {
    "id": "PH-10",
@@ -439,9 +447,13 @@
    ],
    "v01_level": "historical",
    "v02_clause": "R1t（请求）",
-   "premises": "事件谓词 TwoInOne，由 ph09_core 推出 ¬DCore，v0.2 由 ph09_02t 等推出",
+   "premises": "事件谓词 TwoInOne，由 ph09_core 推出 ¬DCore，v0.2 由 ph09_02t 推出",
    "sufficient": "是（已证明）",
-   "level_change": "无"
+   "level_change": "无",
+   "effective_basis": [
+    "SLHist.ph09_core"
+   ],
+   "effective_note": "SD-II-L 生效依据；v01_basis 保留 SD-II-K 的冻结记录"
   },
   {
    "id": "PH-24",
@@ -516,7 +528,12 @@
    "v02_clause": "R1t（响应）",
    "premises": "SD-II-L：OneOverTwo，ph40_02t",
    "sufficient": "是（已证明）",
-   "level_change": "无"
+   "level_change": "无",
+   "effective_basis": [
+    "SLHist.ph40_core"
+   ],
+   "effective_note": "v01_clause、v01_basis（R7j、j_interim_as_final）是 SD-II-K 的旧依据，SD-II-L 已撤回该见证；生效依据为 R1resp 与 ph40_core",
+   "effective_clause": "R1resp"
   },
   {
    "id": "PH-42",
@@ -528,7 +545,12 @@
    "v02_clause": "R7p",
    "premises": "SD-II-L：Inversion，ph42_02t 不需要传输前提",
    "sufficient": "是（已证明，事实前提仍为条件性）",
-   "level_change": "无"
+   "level_change": "无",
+   "effective_basis": [
+    "SLHist.ph42_core"
+   ],
+   "effective_note": "SD-II-L 生效依据；v01_basis 保留 SD-II-K 的冻结记录",
+   "effective_clause": "R7j"
   }
  ],
  "fixes": {
@@ -537,6 +559,8 @@
   "SDII-F78": "DONE",
   "SDII-F79": "DONE",
   "SDII-F80": "DONE",
-  "SDII-F81": "DONE"
+  "SDII-F81": "DONE",
+  "SDII-F82": "DONE",
+  "SDII-F83": "DONE"
  }
 }

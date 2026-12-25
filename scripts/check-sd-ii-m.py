@@ -59,6 +59,13 @@ def check(root=ROOT):
         if u["v01_level"] != lv.get(u["id"]): err(f"{u['id']}: level differs from SD-II-L")
         for f in ("v02_clause", "premises", "sufficient", "level_change"):
             if not u.get(f): err(f"{u['id']}: no {f}")
+        if u["id"] in hs:
+            eb = [t for t in hs[u["id"]]["theorems"] if t.endswith("_core")]
+            if u.get("effective_basis") != eb: err(f"{u['id']}: effective basis is not the SD-II-L implication")
+            names += eb
+            for t in eb:
+                tv = t.split(".")[-1].replace("_core", "_02t")
+                if tv not in u["premises"]: err(f"{u['id']}: premises do not name {tv}")
     c = m["candidate"]; names += [c["structural"], c["definition"], c["domain"]] + c["theorems"]
     for sec in ("termination", "domain"):
         names += m[sec]["theorems"]
