@@ -27,3 +27,6 @@ M22	ngx_http_process_user_agent	ngx_http_process_connection-proof	Verif_ua.body_
 M23	ngx_http_process_proxy_connection	ngx_http_process_unique_header_line-proof	Verif_proxy.body_ngx_http_process_proxy_connection	-	IVNgxHand.other_same	BridgeConn.c_handle (names not followed)	off
 M24	ngx_http_create_request, ngx_http_alloc_request (fields of a new request)	ngx_http_create_request-proof	CreateRun.init_model	SpecRequestInit.v	-	NgxInit.InitRep (IVNgxCaller.Fresh)	manual
 M25	ngx_http_set_keepalive (bytes left: the buffer of the next request)	ngx_http_create_request-proof	Handoff.hand_model	SpecHandoff.v	-	NgxHand.HandInit (NgxInit.ReuseInit)	manual
+M26	ngx_http_discard_request_body (body in the header's buffer: the bytes behind it)	ngx_http_create_request-proof	BodyModel.kept_model	SpecBodyEnd.v	-	NgxBody.InPlace (NgxHand.Left)	manual
+M27	ngx_http_copy_pipelined_header (body in a buffer of its own: the bytes behind it)	ngx_http_create_request-proof	BodyModel.copied_model	SpecBodyEnd.v	-	NgxBody.Copied (NgxHand.Left)	manual
+M28	ngx_http_set_keepalive (the whole buffer of the next request)	ngx_http_create_request-proof	NextBuf.buf_model	SpecNextBuf.v	-	Verif_process_line_new.line_inv_next (AtEntry)	manual

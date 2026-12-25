@@ -68,7 +68,9 @@ Fixpoint bytes_from (i : Z) (w : list int) : list fact :=
   | x :: w => (i, Mint8unsigned, is (Vint x)) :: bytes_from (i + 1) w
   end.
 
-Record Names := mkNames { n_r : val; n_c : val; n_lg : val; n_cx : val; n_b : val; n_cb : val; n_hc : val; n_rev : val; n_wev : val; n_qp : val; n_pl : val; n_bq : block }.
+(** [n_bx]: facts of [r->header_in] that the function neither uses nor
+    changes. *)
+Record Names := mkNames { n_r : val; n_c : val; n_lg : val; n_cx : val; n_b : val; n_cb : val; n_hc : val; n_rev : val; n_wev : val; n_qp : val; n_pl : val; n_bq : block; n_bx : list fact }.
 
 Section Cellsof.
   Variable n : Names.
@@ -76,7 +78,7 @@ Section Cellsof.
   Definition c_facts : list fact := [(8, Mint64, is (n_rev n)); (16, Mint64, is (n_wev n)); (168, Mint64, is (n_cb n)); (88, Mint64, is (n_pl n))].
   Definition c_head : list cell := [(rg (n_c n) 224, (80, Mint64, is (n_lg n)) :: c_facts); (rg (n_lg n) 80, [(40, Mint64, is (n_cx n))]); (rg (n_cx n) 24, [])].
   Definition c_old : cell := (rg (n_r n) 1344, [(8, Mint64, is (n_c n)); (1096, Mint64, is (n_hc n)); (96, Mint64, is (n_b n))]).
-  Definition c_buf : list cell := [(rg (n_b n) 80, [(0, Mint64, is (Vptr bb op)); (8, Mint64, is (Vptr bb ol))]); (rg (Vptr bb os) (Z.of_nat (length w)), bytes_from 0 w)].
+  Definition c_buf : list cell := [(rg (n_b n) 80, (0, Mint64, is (Vptr bb op)) :: (8, Mint64, is (Vptr bb ol)) :: n_bx n); (rg (Vptr bb os) (Z.of_nat (length w)), bytes_from 0 w)].
   Definition c_rest (busy : val) (ex : list cell) : list cell :=
     (rg (n_hc n) 56, [(16, Mint64, is busy)]) :: (rg (n_rev n) 104, [(0, Mint64, is (n_c n))]) :: (rg (n_wev n) 88, []) ::
     (rg (Vptr (n_bq n) Ptrofs.zero) 16, [(0, Mint64, is (n_qp n))]) :: ex.
@@ -86,6 +88,7 @@ Section Cellsof.
 End Cellsof.
 
 Section Keep.
+  Context {TR : Run}.
   Variable ge : genv.
   Variables create palloc pcalloc destroy : fundef.
   Hypothesis U : Unit ge create palloc pcalloc destroy.
@@ -219,7 +222,9 @@ Section Keep.
       of the structs here. *)
   Definition Tail (ex : list cell) : Prop := n_qp n = Vptr (n_bq n) Ptrofs.zero \/ (fits_in (n_qp n) 16 /\ In (rg (n_qp n) 16, []) ex).
 
-  Definition Closed (m' : mem) : Prop := exists m1 v, returns ge close [c] m1 v m'.
+  (** In this execution [ngx_http_close_connection(c)] was called, and the
+      memory at the end is the one with which it returned. *)
+  Definition Closed (m' : mem) : Prop := Enters ge close [c] m'.
   Definition c_done (r' : val) (bh : block) : list cell :=
     (rg r' 1344, init_h (is b)) :: (rg c 224, (0, Mint64, is r') :: (80, Mint64, is (n_lg n)) :: c_facts n) :: c_buf n bb os op ol w ++
     [(rg (n_rev n) 104, [(24, Mint64, is (Vptr bh Ptrofs.zero)); (0, Mint64, is c)])].
@@ -240,7 +245,7 @@ Section Keep.
   Proof.
     intros CK Kk Ks Hc. seqs. apply p_call with (1 := eq_refl). intros vf args fd Ef Ea Ff.
     pose proof (fd_of _ _ _ _ _ _ _ _ _ _ (ce_close _ _ _ _ _ _ _ Ce) Ef Ff) as ->. eapply args1 in Ea; [|eassumption]. subst args.
-    apply p_use; [size|]. intros v m1 R. apply (call_fd _ _ _ _ _ _ _ _ _ _ _ eq_refl) in R. seqs. apply p_return0. rewrite Kk. apply p_ret. left. exists m, v. exact R.
+    apply p_use; [size|]. intros v m1 R. seqs. apply p_return0. rewrite Kk. apply p_ret. left. eexists _, _, _. split; [|exact R]. exact I.
   Qed.
 
   Lemma dj_drop a (x : region) l : Dj (a ++ x :: l) -> Dj (a ++ l) /\ Forall (fun y => apart y x) (a ++ l).
@@ -265,7 +270,7 @@ Section Keep.
     (rg r2 1344, init_h (is b)) :: (rg c 224, (80, Mint64, is (n_lg n)) :: (0, Mint64, is (n_hc n)) :: c_facts n) :: (rg (n_lg n) 80, [(40, Mint64, is (n_cx n))]) :: (rg (n_cx n) 24, []) :: l.
   Lemma create_use busy l m K r2 m' : let ws := (rg c 224, (0, Mint64, is (n_hc n)) :: (80, Mint64, is (n_lg n)) :: c_facts n) :: (rg (n_lg n) 80, [(40, Mint64, is (n_cx n))]) :: (rg (n_cx n) 24, []) :: l in
     St ready ws m -> Dj (map fst ws) -> In (rg (n_hc n) 56, [(16, Mint64, is busy)]) l -> Source busy l -> is_call_cont K ->
-    ret_to ge K (Callstate (Internal f_ngx_http_create_request) [c] K m) r2 m' ->
+    ran ge K (Callstate (Internal f_ngx_http_create_request) [c] K m) r2 m' ->
     r2 = Vnullptr \/ (fits_in r2 1344 /\ St (fun _ => True) (w_new r2 l) m' /\ Dj (map fst (w_new r2 l))).
   Proof.
     intros ws HS D Ih So CK R. destruct Ft as [Fr Fc Fl Fx Fb Fh Fv Fw Fp].

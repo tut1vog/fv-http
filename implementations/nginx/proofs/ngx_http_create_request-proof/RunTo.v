@@ -1,16 +1,23 @@
 (** * Runs of a Clight function to its return
 
-    [ret_to ge K s v m]: from the state [s], some execution (steps of
-    CompCert's [Clight.step2]) reaches a return to the continuation [K],
-    with the value [v] and the memory [m], and this is the first return to
-    [K].  Nothing says that the execution exists or ends: what is proved
-    with it is about the calls that return.
+    [trail ge K s l v m]: an execution (steps of CompCert's
+    [Clight.step2]) from the state [s] that goes through the states [l]
+    and reaches a return to the continuation [K], with the value [v] and
+    the memory [m]; this is the first return to [K].  [ret_to ge K s v m]:
+    there is one.  Nothing says that the execution exists or ends: what is
+    proved with it is about the calls that return.
 
     - [split_call]: a run from inside a call goes through the return of
       that call.  So the contract of a callee, itself a statement about
       [ret_to], can be used at each of its calls;
     - [Post ge K0 P s]: every such run from [s] ends with [P].  The lemmas
-      [p_*] take one step of the function each. *)
+      [p_*] take one step of the function each;
+    - [the_run], an instance of [Run], is the list of states of one whole
+      execution, and [ran K s v m]: the run from [s] to the return is a
+      part of it.  [Post] is about those runs, and its [P] may speak of
+      [the_run]: so a result can say that a function was called in this
+      very execution ([Enters]).  A result for every [the_run] is one for
+      every execution ([post_ret]). *)
 
 From Stdlib Require Import List ZArith Lia.
 From compcert Require Import Coqlib Maps Integers Values AST Memory Events Globalenvs Smallstep.
@@ -24,9 +31,14 @@ Combined Scheme stmt_lstmt_ind from stmt_ind2, lstmt_ind2.
 Section Run.
   Variable ge : genv.
 
-  Inductive ret_to (K : cont) : state -> val -> mem -> Prop :=
-  | RT_here v m : ret_to K (Returnstate v K m) v m
-  | RT_step s t s1 v m : (forall v' m', s <> Returnstate v' K m') -> step2 ge s t s1 -> ret_to K s1 v m -> ret_to K s v m.
+  Inductive trail (K : cont) : state -> list state -> val -> mem -> Prop :=
+  | T_here v m : trail K (Returnstate v K m) [] v m
+  | T_step s t s1 l v m : (forall v' m', s <> Returnstate v' K m') -> step2 ge s t s1 -> trail K s1 l v m -> trail K s (s :: l) v m.
+  Definition ret_to (K : cont) (s : state) (v : val) (m : mem) : Prop := exists l, trail K s l v m.
+  Lemma RT_here K v m : ret_to K (Returnstate v K m) v m.
+  Proof. exists []. constructor. Qed.
+  Lemma RT_step K s t s1 v m : (forall v' m', s <> Returnstate v' K m') -> step2 ge s t s1 -> ret_to K s1 v m -> ret_to K s v m.
+  Proof. intros N S [l R]. exists (s :: l). econstructor; eassumption. Qed.
 
   (** ** The continuation of a call stays below what the callee does *)
 
@@ -95,10 +107,10 @@ Section Run.
     - apply sfx_to_call; auto. inv I2; [exfalso; eapply N; reflexivity|assumption].
   Qed.
 
-  Theorem split_call K0 K1 s v m : callk K1 -> (ksize K0 < ksize K1)%nat -> Inside K1 s -> ret_to K0 s v m ->
-    exists v1 m1, ret_to K1 s v1 m1 /\ ret_to K0 (Returnstate v1 K1 m1) v m.
+  Theorem split_call K0 K1 s v m : callk K1 -> (ksize K0 < ksize K1)%nat -> Inside K1 s -> forall l, trail K0 s l v m ->
+    exists v1 m1 l1 l2, l = l1 ++ l2 /\ trail K1 s l1 v1 m1 /\ trail K0 (Returnstate v1 K1 m1) l2 v m.
   Proof.
-    intros C L I R. revert I. induction R as [v m|s t s1 v m N St R IH]; intros I.
+    intros C L I l R. revert I. induction R as [v m|s t s1 l v m N St R IH]; intros I.
     - destruct I as [_ I]. apply sfx_size in I. lia.
     - assert (D : (exists v1 m1, s = Returnstate v1 K1 m1) \/ forall v1 m1, s <> Returnstate v1 K1 m1).
       { destruct s as [f x k e le mm|fd args k mm|r k mm]; [right; discriminate|right; discriminate|].
@@ -108,23 +120,39 @@ Section Run.
             match goal with H : sfx _ _ |- _ => apply sfx_size in H; cbn in E; lia end. }
         destruct X as [->|X]; [left; eauto|right; congruence]. }
       destruct D as [(v1 & m1 & ->)|D].
-      + exists v1, m1. split; [constructor|]. econstructor; eassumption.
-      + destruct (IH (inside_step _ _ _ _ C I D St)) as (v1 & m1 & R1 & R2). exists v1, m1. split; [|exact R2].
+      + exists v1, m1, [], (Returnstate v1 K1 m1 :: l). split; [reflexivity|]. split; [constructor|]. econstructor; eassumption.
+      + destruct (IH (inside_step _ _ _ _ C I D St)) as (v1 & m1 & l1 & l2 & -> & R1 & R2). exists v1, m1, (s :: l1), l2. split; [reflexivity|]. split; [|exact R2].
         econstructor; eassumption.
   Qed.
 
   (** ** What holds at the end of every run *)
 
+  Class Run : Type := the_run : list state.
+
+  Definition ran {TR : Run} (K : cont) (s : state) (v : val) (m : mem) : Prop :=
+    exists pre l post, the_run = pre ++ l ++ post /\ trail K s l v m.
+  Lemma ran_ret {TR : Run} K s v m : ran K s v m -> ret_to K s v m.
+  Proof. intros (pre & l & post & _ & R). exists l. exact R. Qed.
+
+  (** In this execution, [fd] was called with [args], and it returned with
+      the memory [m']. *)
+  Definition Enters {TR : Run} (fd : fundef) (args : list val) (m' : mem) : Prop :=
+    exists K m1 v1, is_call_cont K /\ ran K (Callstate fd args K m1) v1 m'.
+
   Section Post.
+    Context {TR : Run}.
     Variable K0 : cont.
     Variable P : val -> mem -> Prop.
-    Definition Post (s : state) : Prop := forall v m, ret_to K0 s v m -> P v m.
+    Definition Post (s : state) : Prop := forall v m, ran K0 s v m -> P v m.
 
     Lemma p_ret v m : P v m -> Post (Returnstate v K0 m).
-    Proof. intros H v' m' R. inv R; [exact H|]. exfalso. match goal with N : forall _ _, _ <> _ |- _ => eapply N; reflexivity end. Qed.
+    Proof. intros H v' m' (pre & l & post & _ & R). inv R; [exact H|]. exfalso. match goal with N : forall _ _, _ <> _ |- _ => eapply N; reflexivity end. Qed.
 
     Lemma p_step s : (forall v m, s <> Returnstate v K0 m) -> (forall t s1, step2 ge s t s1 -> Post s1) -> Post s.
-    Proof. intros N H v m R. inv R; [exfalso; eapply N; reflexivity|]. eapply H; eassumption. Qed.
+    Proof.
+      intros N H v m (pre & l & post & Q & R). inv R; [exfalso; eapply N; reflexivity|]. match goal with T : trail _ _ ?l0 _ _ |- _ => apply (H _ _ ltac:(eassumption)); exists (pre ++ [s]), l0, post; split; [|exact T] end.
+      rewrite Q, <- app_assoc. reflexivity.
+    Qed.
 
     Variable f : function.
     Local Notation E := empty_env.
@@ -188,16 +216,27 @@ Section Run.
       intros T H. one. match goal with C : classify_fun _ = _ |- _ => rewrite T in C; inv C end. eauto.
     Qed.
     Lemma p_use fd args id e le k m : (ksize K0 <= ksize k)%nat ->
-      (forall v m', ret_to (Kcall id f e le k) (Callstate fd args (Kcall id f e le k) m) v m' ->
+      (forall v m', ran (Kcall id f e le k) (Callstate fd args (Kcall id f e le k) m) v m' ->
          Post (State f Sskip k e (set_opttemp id v le) m')) ->
       Post (Callstate fd args (Kcall id f e le k) m).
     Proof.
-      intros L H v m1 R.
+      intros L H v m1 (pre & l & post & Q & R).
       assert (C : callk (Kcall id f e le k)) by (repeat eexists).
       assert (Z : (ksize K0 < ksize (Kcall id f e le k))%nat) by (cbn; lia).
       assert (J : Inside (Kcall id f e le k) (Callstate fd args (Kcall id f e le k) m)) by (split; [exact I|apply X_refl]).
-      destruct (split_call K0 _ _ _ _ C Z J R) as (v1 & m2 & R1 & R2).
-      refine (p_back id v1 e le k m2 (H _ _ R1) _ _ _ R2). intros ->. cbn in L. lia.
+      destruct (split_call K0 _ _ _ _ C Z J _ R) as (v1 & m2 & l1 & l2 & -> & R1 & R2).
+      rewrite <- app_assoc in Q.
+      assert (En : ran (Kcall id f e le k) (Callstate fd args (Kcall id f e le k) m) v1 m2) by (exists pre, l1, (l2 ++ post); split; [exact Q|exact R1]).
+      refine (p_back id v1 e le k m2 (H _ _ En) _ _ _ (ex_intro _ (pre ++ l1) (ex_intro _ l2 (ex_intro _ post (conj _ R2))))); [|rewrite Q, <- app_assoc; reflexivity]. intros ->. cbn in L. lia.
     Qed.
   End Post.
+
+  Lemma ran_all K s l v m : trail K s l v m -> ran (TR := l) K s v m.
+  Proof. intros R. exists [], l, []. split; [rewrite app_nil_r; reflexivity|exact R]. Qed.
+
+  (** What holds at the end of every run holds at the end of this one. *)
+  Lemma post_ret K0 P s v m : (forall TR : Run, Post K0 P s) -> ret_to K0 s v m -> P v m.
+  Proof. intros H [l R]. exact (H l _ _ (ran_all _ _ _ _ _ R)). Qed.
+  Lemma posted K0 P s : (forall TR : Run, Post K0 P s) -> forall v m, ret_to K0 s v m -> P v m.
+  Proof. intros H v m. exact (post_ret K0 P s v m H). Qed.
 End Run.

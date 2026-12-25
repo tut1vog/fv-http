@@ -553,6 +553,8 @@
 | `theories/SJJoint.v` | SD-II-J：HTTP/1.1 联合候选 `SH1`（`R1o`、`R3s`、`R6c`、`R7j` 与对象绑定 `Bind`），四项成立而对象不一致的见证，联合运行上的绑定与 `u0` 上的成立性；见 `docs/sd-ii-j-v1.md` |
 | `theories/SKHist.v` | SD-II-K：历史对照用的联合运行 `u2`（流水线、只检查首个请求、普通漏检），分类器 `PosDep`，Desync 核心候选 `DCore` 与 `sh1_split`、`core_h1`；见 `docs/sd-ii-k-v1.md` |
 | `theories/SLHist.v` | SD-II-L：历史事实谓词 `StartInside`、`TwoInOne`、`OneOverTwo`、`Inversion`，一般性蕴含 `ph01_core`、`ph09_core`、`ph40_core`、`ph42_core`（PH-42 的历史前提为条件性），非空见证与联合运行对照；见 `docs/sd-ii-l-v1.md` |
+| `theories/SMCore.v` | SD-II-M：提交来源 `R1p`、按位置的归属 `R7p`、语义一致 `R3keep` 与 `r3sem_char`、命题 A 的执行 `early_legit`、`gw_misdeclared`、`u2_unauth`，命题 B 的 `r1p_violation`、`r7p_violation`，候选 `DCore02`、`DCore02t`（`R1t`）、执行域 `Dom02` 与 `dom02_any`、`dom02_h1`，历史对应回归；见 `docs/sd-ii-m-v1.md` |
+| `theories/SNTarget.v` | SD-II-N：请求目标的资源身份 `tid`（RFC 9110 §4.2.3、RFC 3986 §6），`R3keep` 违反可靠性与保证两个方向的具体消息反例，`keep_target_scheme`，首轮目标子句 `R3t`；按组成部分授权的修订候选 `R3tc`（`SourceExists`、`NonTargetKept`、`TargetIntegrity`，HF 目标身份 `hident`、身份可确定 `IdentT`、协议合规 `Compliant`、`TargetJudged`）、转发一致性 `fwd_ok`、辅助规约 `R3tdecl`；见 `docs/sd-ii-n-v1.md` |
 | `theories/SDConsolidate.v` | 核心定义收敛：H1 读方排他与 K3 ⇔ `BoundaryViolation`、只有内容失败的严格包含反例、`Exclusive` 的可导出性与三个层次的最小集合、原始/规范化/语义三级字段等价；见 `docs/smuggling-core-v19.md` |
 | `theories/SDChainInt.v` | `HopSpec` 授权改写接入 H2/H3 联合执行（`chain_spec`、`EConf`）、链级完整性 `ChainIntegrity3` 及其与局部、端到端条件的关系；见 `docs/smuggling-core-v19.md` |
 | `theories/SDCore.v` | 任意有限链上的走私 `ChainSmuggling` 与 `ChainBoundary`、与 K3 和组合定理的关系、链级完整性加生命周期 `ChainIntegrityFull` 及两者互不蕴含的反例；见 `docs/smuggling-core-v1.md` |
@@ -781,10 +783,17 @@
 | `docs/iv-vi-d1.md` | IV-VI-D1 报告：nginx 后续请求的入口，非零缓冲区偏移的精化、字段审计、剩余合同与成本 |
 | `docs/iv-vi-d2.md` | IV-VI-D2 报告：nginx 请求初始化的 C 证明，分配合同、字段的赋值路径、接回 `ReuseIn`、IV-O204-1 的剩余部分 |
 | `docs/iv-vi-d3.md` | IV-VI-D3 报告：nginx 跨请求缓冲区交接的 C 证明，两条路径的覆盖表、外部函数的写入位置合同、接回 `ReuseInit`、IV-O204-1 的剩余部分 |
+| `docs/iv-vi-d4.md` | IV-VI-D4 报告：请求正文结束后剩余字节的连续性，两类正文路径的 C 证明、可信前提变化表、各正文路径的覆盖表、IV-O204-1 的剩余部分 |
 | `implementations/nginx/model/SpecRequestInit.v`、`implementations/nginx/proofs/ngx_http_create_request-proof/`、`implementations/nginx/clight/ngx_http_create_request-proof/` | IV221–IV227：新请求的初始字段、`ngx_http_create_request` 的 Clight 证明与见证、源码切取脚本。`RunTo.v`（执行到返回的规则）、`ReqMem.v`（区域与分配合同）、`ClightExec.v`（可靠的 Clight 解释器）可用于其他函数 |
 | `implementations/nginx/model/SpecHandoff.v` 与同一单元的 `Cells.v`、`KeepRun.v`、`Handoff.v`、`HandWit.v` | IV231–IV238：缓冲区交接的记录、`ngx_http_set_keepalive` 的 Clight 证明与两条路径的见证。`Cells.v`（在互不相交的区域清单上推进执行）可用于其他函数 |
-| `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228：由新请求的记录得到请求行循环的不变式 |
-| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV239：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`NgxHand` 由 `ngx_http_set_keepalive` 的合同得到剩余字节，`LifeHS`、`ConnHS` 映射到 HS 与 `SFDiscard`，`LifeWit`、`ConnWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
+| `implementations/nginx/model/SpecBodyEnd.v` 与同一单元的 `Walk.v`、`BodyRun.v`、`CopyRun.v`、`BodyEnd.v`、`BodyModel.v`、`BodyWit.v` | IV241–IV249：未读字节的统一表示、`ngx_http_discard_request_body` 与 `ngx_http_copy_pipelined_header` 的 Clight 证明、到 `ngx_http_set_keepalive` 入口的对应与见证。`Walk.v` 是逐句推进执行的公用策略 |
+| `docs/iv-vi-d5.md` | IV-VI-D5 报告：解析器出口与下一请求入口的对应，内存与字段对应表、前提差异、组合见证、尚未连接的前提 |
+| `docs/iv-vi-d.md` | IV-VI-D 总报告与 IV-VI-D6：双请求主定理的适用范围与量化方向、共享记录、见证的分层证据、冻结的可信前提、向 HF 连接语义迁移的需求 |
+| `docs/iv-vi-e.md` | IV-VI-E 报告：双请求执行与 HF 服务器运行的对应、继续读取的条件、HF 义务的状态表与已知偏差 |
+| `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
+| `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |
+| `implementations/nginx/proofs/ngx_http_process_request_line-proof/Verif_process_line_new.v` | IV228、IV253：由新请求的记录、`ngx_http_set_keepalive` 返回的缓冲区得到请求行循环的不变式 |
+| `implementations/lifecycle/`、`scripts/check-iv-life.sh` | IV191–IV279：请求在两个调用者中的生命周期，与同一连接上的两个请求。`NgxLife`、`HapLife` 只陈述已有事件，`NgxReuse`、`HapReuse` 写明复用条件，`NgxEntry` 证明从缓冲区中间开始的请求对应单请求的运行，`NgxInit` 由 `ngx_http_create_request` 的合同得到初始字段，`NgxHand` 由 `ngx_http_set_keepalive` 的合同得到剩余字节，`NgxBody` 由正文结束时的两份合同得到 `NgxHand.Left`，`NgxExit` 由头部出口的记录得到 `NgxBody.InPlace`，`NgxTwo` 汇总双请求执行与它的对应条件，`LifeHS`、`ConnHS`、`NgxTwoHS` 映射到 HS 与 `SFDiscard`，`NgxTwoHS` 含双请求主定理，`NgxTwoHF` 把双请求执行对应到 HF 的服务器运行，`LifeWit`、`ConnWit`、`ExitWit`、`TwoWit`、`HFWit` 是见证；脚本检查公理、加载关系与没有另立步骤关系 |
 | `implementations/haproxy/h1/theories/MachExt.v`、`MachRun.v`、`MachSim.v`、`MachStage.v`、`MachObs.v`、`MachWit.v` | IV102–IV109：标签机的结果只由消费的字节决定；读成头部与 trailer 阶段（`mach_ok`、`mach_total`、`body_head`）；运行的定理与见证 |
 | `docs/iv-mi3-assessment.md` | MI3-E01–E04：写方组件语义（MI-3）的可行性评估，不含新证明 |
 | `docs/iv-v8.md` | IV-II-C2-A 报告：独立语义的接口、覆盖范围与可信前提 |

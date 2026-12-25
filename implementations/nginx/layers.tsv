@@ -51,3 +51,4 @@ e2e/PrhLink.v	adapter	reference decision, connection model
 e2e/SatE2E.v	adapter	main theorem, before IV
 e2e/StateLink.v	adapter	reference decision, connection model
 e2e/TargetLink.v	adapter	reference decision, connection model
+e2e/SemEntry.v	adapter	request from any offset to the empty line, outside the 1.0 baseline

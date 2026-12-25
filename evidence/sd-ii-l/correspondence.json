@@ -585,7 +585,7 @@
  },
  "consequences": {
   "sd": "SDII-F74",
-  "note": "本轮证明的是 HistoricalFact ⇒ ¬DCore，不是 ¬DCore ⇒ IndependentSecurityViolation；反方向不成立，例如 ¬R1req 不推出 TwoInOne；事实谓词也没有建模检查执行与授权结果",
+  "note": "本轮证明的是 HistoricalFact ⇒ ¬DCore，不是 ¬DCore ⇒ IndependentSecurityViolation；尚未建立一般性的反方向可靠性，例如 ¬R1req 不推出 TwoInOne；事实谓词也没有建模检查执行与授权结果",
   "items": [
    {
     "unit": "PH-01",

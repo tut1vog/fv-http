@@ -125,6 +125,7 @@ Section Cells.
   Qed.
 
   Section Steps.
+    Context {TR : Run}.
     Variables (K0 : cont) (P : val -> mem -> Prop) (f : function).
     Local Notation Post := (Post ge K0 P).
 

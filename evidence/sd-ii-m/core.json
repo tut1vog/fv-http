@@ -1,0 +1,566 @@
+{
+ "schema": "sd-ii-m/core/1",
+ "round": "SD-II-M 首轮整改（F76–F81）",
+ "date": "2026-12-25",
+ "baseline": "SKHist.DCore（DCore v0.1，冻结基线）",
+ "note": "命题 A：存在由独立协议语义或预先指定的合法策略支持的执行违反该条款；命题 B：良构执行上该条款的违反推出独立事实；命题 A 的状态区分抽象分离见证与完整合法协议执行（F77）",
+ "clauses": [
+  {
+   "clause": "R1o",
+   "risk": "精确消费要求可能强于独立安全要求",
+   "guarantee": "后端处理的每个请求恰由前端的一条报文的字节组成，从其起点开始，按次序一一对应（提交来源完整性）",
+   "propA": {
+    "status": "ABSTRACT_SEPARATION",
+    "theorems": [
+     "SMCore.early_legit",
+     "SMCore.early_close"
+    ],
+    "basis": "early_legit 是抽象事件记录：它区分 v0.1 与 v0.2，但没有机器证明它由一个完整合法的协议执行产生（WF 不验证报文语义、关闭或提前响应）；合法性依据是 RFC 9110 §10.1.1、RFC 9112 §9.6 的条款，留给 HF 的协议语义补齐"
+   },
+   "propB": {
+    "status": "PROVED_STRUCTURAL",
+    "theorems": [
+     "SMCore.r1p_violation",
+     "SMCore.r1x_r1p"
+    ],
+    "basis": "R1p 不成立当且仅当四种区间事实之一：读取多于写出、读取不从对应报文起点开始、读取越过对应报文结尾、非最后读取提前结束。前三种是边界事实；第四种只是区间关系，剩余字节是否成为下一请求的开头还需要相继消费、连续性与没有放弃字节等前提（F80）"
+   },
+   "proposal": "replace",
+   "replacement": "SMCore.R1t"
+  },
+  {
+   "clause": "Authorized",
+   "risk": "策略声明错误可能在没有实际异常行为时导致违反",
+   "guarantee": "无（只涉及策略声明）",
+   "propA": {
+    "status": "POLICY_ARGUMENT",
+    "theorems": [
+     "SMCore.u2_unauth",
+     "SMCore.bad_not_framed"
+    ],
+    "basis": "证明的是：不合法的策略声明使正常传输违反 DCore；没有证明预先合法的策略产生错误判定"
+   },
+   "propB": {
+    "status": "NONE",
+    "theorems": [
+     "SMCore.unauth_core"
+    ],
+    "basis": "¬Authorized 使所有执行都违反 DCore，不携带任何执行事实"
+   },
+   "proposal": "move_premise",
+   "replacement": "SMCore.Dom02"
+  },
+  {
+   "clause": "R3sem",
+   "risk": "合法且无安全影响的语义差异可能被拒绝",
+   "guarantee": "没有组件被允许改变的方面，在后端报文与其来源之间相同（语义一致）；被允许的改变按声明进行（策略执行一致）",
+   "propA": {
+    "status": "POLICY_ARGUMENT",
+    "theorems": [
+     "SMCore.gw_misdeclared",
+     "SGSem.sem_not_needed",
+     "SGSem.http_pct_kept"
+    ],
+    "basis": "获准修改的行为可以偏离声明（AsDeclared）；没有证明满足完整独立合法性要求的执行被拒绝；R3keep 的命题 A 没有找到 RFC 合法反例"
+   },
+   "propB": {
+    "status": "DEFINITIONAL",
+    "theorems": [
+     "SMCore.r3sem_char",
+     "SMCore.r3keep_wire"
+    ],
+    "basis": "Authorized 且授予可判定时 R3sem ⇔ R3keep ∧ AsDeclared（r3sem_char）；R3keep 不成立是 ¬∀ 形式：从中提取具体的不同方面需要经典逻辑，或在有限的方面集合上可判定（同 SD-II-I 的处理）"
+   },
+   "proposal": "replace",
+   "replacement": "SMCore.R3keep"
+  },
+  {
+   "clause": "Bind",
+   "risk": "观察记录不一致可能被误认为执行中的对象错位",
+   "guarantee": "两层记录描述同一执行（表示良构）",
+   "propA": {
+    "status": "REPRESENTATION_ARGUMENT",
+    "theorems": [
+     "SJJoint.split_binding"
+    ],
+    "basis": "两个形状一致的抽象记录可能不匹配；没有证明同一次忠实合法执行产生该错位"
+   },
+   "propB": {
+    "status": "NONE",
+    "theorems": [
+     "SMCore.bindp_faithful"
+    ],
+    "basis": "视图层的来源取自事件层时 Bindp 按构造成立：在忠实观察下它的违反不可能发生，违反只说明观察不一致"
+   },
+   "proposal": "move_premise",
+   "replacement": "SMCore.Dom02"
+  },
+  {
+   "clause": "R7j",
+   "risk": "精确区间匹配使正常的提前响应被判为归属错误",
+   "guarantee": "每个响应交给它所回答的请求",
+   "propA": {
+    "status": "ABSTRACT_SEPARATION",
+    "theorems": [
+     "SMCore.early_legit"
+    ],
+    "basis": "同一抽象记录；没有证明对应真实的合法终止与响应处理"
+   },
+   "propB": {
+    "status": "PROVED_STRUCTURAL",
+    "theorems": [
+     "SMCore.r7p_violation3",
+     "SMCore.r7j_r7p"
+    ],
+    "basis": "R1p 下 R7p 不成立推出三者之一：响应不回答后端的任何读取（生产来源不存在）；前端没有把它分配给任何请求；前端把它分配给不是它所回答的请求。只有第三种是已经发生的错误交付（F80）"
+   },
+   "proposal": "replace",
+   "replacement": "SMCore.R7p"
+  }
+ ],
+ "candidate": {
+  "name": "DCore v0.2 candidate",
+  "structural": "SMCore.DCore02",
+  "definition": "SMCore.DCore02t",
+  "domain": "SMCore.Dom02",
+  "theorems": [
+   "SMCore.core_02",
+   "SMCore.core02_h1",
+   "SMCore.core_02t",
+   "SMCore.core02t_h1",
+   "SMCore.core02t_02",
+   "SMCore.dom02_h1",
+   "SMCore.dom02_any",
+   "SMCore.facts_in_dom",
+   "SMCore.r3keep_wire"
+  ],
+  "statement": "DCore02t = R1t(请求, cs) ∧ R1t(响应, cc) ∧ R3keep ∧ R7p；R1t = R1p ∧ 读取非空 ∧ 末次部分读取只在关闭标记为真时允许；Dom02 = Admissible roles P ∧ Bindp"
+ },
+ "regression": [
+  {
+   "unit": "PH-01",
+   "predicate": "SLHist.StartInside",
+   "v01": "SLHist.ph01_core",
+   "v02": "SMCore.ph01_02",
+   "status": "historical",
+   "v02t": "SMCore.ph01_02t"
+  },
+  {
+   "unit": "PH-09",
+   "predicate": "SLHist.TwoInOne",
+   "v01": "SLHist.ph09_core",
+   "v02": "SMCore.ph09_02",
+   "status": "historical",
+   "v02t": "SMCore.ph09_02t"
+  },
+  {
+   "unit": "PH-23",
+   "predicate": "SLHist.TwoInOne",
+   "v01": "SLHist.ph09_core",
+   "v02": "SMCore.ph09_02",
+   "status": "historical",
+   "v02t": "SMCore.ph09_02t"
+  },
+  {
+   "unit": "PH-40",
+   "predicate": "SLHist.OneOverTwo",
+   "v01": "SLHist.ph40_core",
+   "v02": "SMCore.ph40_02",
+   "status": "historical",
+   "v02t": "SMCore.ph40_02t"
+  },
+  {
+   "unit": "PH-42",
+   "predicate": "SLHist.Inversion",
+   "v01": "SLHist.ph42_core",
+   "v02": "SMCore.ph42_02",
+   "status": "conditional",
+   "v02t": "SMCore.ph42_02t"
+  }
+ ],
+ "open": [
+  "R1o、R7j、Authorized、Bind、R3sem 的命题 A 都只有抽象分离见证或策略、表示层面的论证；合法协议执行上的普遍误判结论尚未完整建立，留给 HF 的协议语义",
+  "关闭标记是外部观察；与 HS 的关闭、放弃事件（SFDiscard）的对应没有证明",
+  "响应方向的末次部分读取只给出结构，不主张合法性",
+  "命题 B 只到结构事实；r1p_violation 的第四种事实不单独推出剩余字节成为下一请求的开头",
+  "R3keep 的命题 A 没有找到 RFC 合法反例，也没有证明不存在；Proxy、Gateway 步骤上授予方面的变化不受 R3keep 约束",
+  "R1p、R7p 的按位置对应依赖 HTTP/1.1 一条连接上响应按请求次序发送（RFC 9112 §9.3.2）；服务器可以并行处理流水线请求",
+  "定义层 16 个单元在 v0.2 下的保持是逐项登记的定义层论证（units），没有逐项重证"
+ ],
+ "tasks": {
+  "SD331": "DONE",
+  "SD332": "DONE",
+  "SD333": "DONE",
+  "SD334": "DONE",
+  "SD335": "DONE",
+  "SD336": "DONE",
+  "SD337": "DONE",
+  "SD338": "DONE",
+  "SD339": "DONE",
+  "SD340": "DONE"
+ },
+ "termination": {
+  "sd": "SDII-F76",
+  "distinctions": [
+   {
+    "case": "末次观察",
+    "formal": "jexec 的最后一个读取；R1p 允许它是前缀，R1t 不允许（除非关闭标记）"
+   },
+   {
+    "case": "合法终止",
+    "formal": "提前的最终响应后关闭（RFC 9110 §10.1.1、RFC 9112 §9.6）：关闭标记 cs = true"
+   },
+   {
+    "case": "真正关闭",
+    "formal": "jexec 没有关闭事件；关闭标记是外部观察，与 HS 的关闭、放弃事件的对应没有证明"
+   },
+   {
+    "case": "剩余字节被放弃",
+    "formal": "SD-II-F 在 HS 上证明：先放弃再关闭可达（SFDiscard.terminal_abandon），关闭后不再提交（SFDiscard.closed_no_commit），被放弃的字节此后不进入提交区间（SFDiscard.abandoned_stays）"
+   },
+   {
+    "case": "fuel 耗尽或执行前缀",
+    "formal": "关闭标记为假：末次部分读取不被接受（early_close 的第二部分）"
+   }
+  ],
+  "directions": {
+   "request": "后端回答后关闭，剩余请求字节被放弃：cs",
+   "response": "前端读到部分响应后关闭：cc；与请求方向的依据不同（RFC 允许客户端中止，但部分响应不是完整响应），本轮只给出结构，不主张其合法性"
+  },
+  "nonempty": "R1t 要求每个读取非空，与 SD-II-F consumption_iff 的 NonEmpty 一致；联合运行上读取非空（h1_nonempty：请求方向由 ParserSpace.spec_progress，响应方向由响应字节非空）",
+  "theorems": [
+   "SMCore.R1t",
+   "SMCore.early_close",
+   "SMCore.h1_nonempty",
+   "SFDiscard.terminal_abandon",
+   "SFDiscard.closed_no_commit",
+   "SFDiscard.abandoned_stays"
+  ]
+ },
+ "domain": {
+  "sd": "SDII-F78",
+  "result": "Dom02 不排除任何事件记录：对任意 x，从事件记录取来源的视图记录 e_ind 满足 Dom02（dom02_any）；所以四类事件事实在 Dom02 内都有成员（facts_in_dom）；联合运行满足 Dom02（dom02_h1）",
+  "bindp": "e_ind 的来源取自 req_srcp，不预设来源正确：结构异常处 req_srcp 为 None，视图层该报文没有来源，Bindp 仍成立；这不是事后指定的视图关系",
+  "limit": "视图层允许一条报文有多个来源或其他来源时，按位置的 Bindp 会拒绝该执行；本轮的视图层都是单来源",
+  "theorems": [
+   "SMCore.dom02_any",
+   "SMCore.facts_in_dom",
+   "SMCore.dom02_h1",
+   "SMCore.e_ind"
+  ]
+ },
+ "grants": {
+  "sd": "SDII-F79",
+  "answers": [
+   {
+    "q": "Granted 表达任意修改权限还是特定转换权限",
+    "a": "HISem.step 的 granted 是方面集合上的修改权限，edit 是声明的转换；R3keep 只约束未授予的方面，AsDeclared 约束授予方面按 edit 改变"
+   },
+   {
+    "q": "Authorized 是否只表示声明与权限范围相容",
+    "a": "是：Framed 只说声明的转换不改变未授予的方面"
+   },
+   {
+    "q": "普通 Wire 步骤能否被任意赋予修改权限",
+    "a": "在 HIAdmit.Admissible 下不能：Wire 的 role_basis 是 NoBasis，任何授予都被排除（HIAdmit.not_granted）；所以 Dom02 采用 Admissible 而不是 Authorized"
+   },
+   {
+    "q": "Wire 步骤上 R3keep 是否与 R3sem 等价",
+    "a": "是（r3keep_wire）"
+   }
+  ],
+  "limit": "Proxy、Gateway 步骤上授予方面的任意变化不受 R3keep 约束，只受辅助规约 AsDeclared 约束；这些步骤的语义合法性没有在 DCore 中表达"
+ },
+ "units": [
+  {
+   "id": "PH-01",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "historical",
+   "v02_clause": "R1t（请求）",
+   "premises": "事件谓词 StartInside，由 ph01_core 推出 ¬DCore，v0.2 由 ph01_02t 推出",
+   "sufficient": "是（已证明）",
+   "level_change": "无",
+   "effective_basis": [
+    "SLHist.ph01_core"
+   ],
+   "effective_note": "SD-II-L 生效依据；v01_basis 保留 SD-II-K 的冻结记录"
+  },
+  {
+   "id": "PH-03",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-04",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-05",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（前端按 Content-Length 转发的内容被后端当作下一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-06",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（后端把第二条请求的开头当作第一条请求的内容（多数情形先形成相互等待，借助提前响应才可利用））读作后端读取越过报文结尾（第三种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-07",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（后端在前端认定的结尾之前结束请求，剩余字节成为下一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-08",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（后端超时后只读了半个请求就作出响应并保留连接，随后到达的后半部分被当作新请求）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-09",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Joint.j_extra_read",
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "historical",
+   "v02_clause": "R1t（请求）",
+   "premises": "事件谓词 TwoInOne，由 ph09_core 推出 ¬DCore，v0.2 由 ph09_02t 推出",
+   "sufficient": "是（已证明）",
+   "level_change": "无",
+   "effective_basis": [
+    "SLHist.ph09_core"
+   ],
+   "effective_note": "SD-II-L 生效依据；v01_basis 保留 SD-II-K 的冻结记录"
+  },
+  {
+   "id": "PH-10",
+   "v01_clause": "R3s",
+   "v01_basis": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R3keep",
+   "premises": "HIAdmit.wire_differs 的前提含 Admissible roles P 与 Wire 步骤；在 Wire 上 R3keep ⇔ R3sem（r3keep_wire）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-18",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（未读的请求内容留在连接上，被当作下一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-19",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（后端提前结束请求，剩余内容成为另一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-20",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（后端提前结束请求，剩余内容成为另一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-21",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（后端提前结束请求，剩余内容成为另一条请求的开头）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-23",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Joint.j_extra_read",
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "historical",
+   "v02_clause": "R1t（请求）",
+   "premises": "事件谓词 TwoInOne，由 ph09_core 推出 ¬DCore，v0.2 由 ph09_02t 推出",
+   "sufficient": "是（已证明）",
+   "level_change": "无",
+   "effective_basis": [
+    "SLHist.ph09_core"
+   ],
+   "effective_note": "SD-II-L 生效依据；v01_basis 保留 SD-II-K 的冻结记录"
+  },
+  {
+   "id": "PH-24",
+   "v01_clause": "R3s",
+   "v01_basis": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R3keep",
+   "premises": "HIAdmit.wire_differs 的前提含 Admissible roles P 与 Wire 步骤；在 Wire 上 R3keep ⇔ R3sem（r3keep_wire）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-29",
+   "v01_clause": "R3s",
+   "v01_basis": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R3keep",
+   "premises": "HIAdmit.wire_differs 的前提含 Admissible roles P 与 Wire 步骤；在 Wire 上 R3keep ⇔ R3sem（r3keep_wire）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-30",
+   "v01_clause": "R3s",
+   "v01_basis": [
+    "HIAdmit.wire_differs",
+    "HIHttp.hnf"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R3keep",
+   "premises": "HIAdmit.wire_differs 的前提含 Admissible roles P 与 Wire 步骤；在 Wire 上 R3keep ⇔ R3sem（r3keep_wire）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-32",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（内容留在浏览器连接上，成为下一条请求的前缀）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-33",
+   "v01_clause": "R1o",
+   "v01_basis": [
+    "H1Exact.r1exact_sd10"
+   ],
+   "v01_level": "definition",
+   "v02_clause": "R1t（请求）",
+   "premises": "已确认的违反（服务器超时响应后把稍后到达的剩余字节当作新请求）读作后端读取不从对应报文起点开始（第二种）；不依赖第四种（提前结束）",
+   "sufficient": "是（定义层）",
+   "level_change": "无"
+  },
+  {
+   "id": "PH-40",
+   "v01_clause": "R7j",
+   "v01_basis": [
+    "H1Joint.j_interim_as_final"
+   ],
+   "v01_level": "historical",
+   "v02_clause": "R1t（响应）",
+   "premises": "SD-II-L：OneOverTwo，ph40_02t",
+   "sufficient": "是（已证明）",
+   "level_change": "无",
+   "effective_basis": [
+    "SLHist.ph40_core"
+   ],
+   "effective_note": "v01_clause、v01_basis（R7j、j_interim_as_final）是 SD-II-K 的旧依据，SD-II-L 已撤回该见证；生效依据为 R1resp 与 ph40_core",
+   "effective_clause": "R1resp"
+  },
+  {
+   "id": "PH-42",
+   "v01_clause": "R7j",
+   "v01_basis": [
+    "H1Joint.j_swapped"
+   ],
+   "v01_level": "conditional",
+   "v02_clause": "R7p",
+   "premises": "SD-II-L：Inversion，ph42_02t 不需要传输前提",
+   "sufficient": "是（已证明，事实前提仍为条件性）",
+   "level_change": "无",
+   "effective_basis": [
+    "SLHist.ph42_core"
+   ],
+   "effective_note": "SD-II-L 生效依据；v01_basis 保留 SD-II-K 的冻结记录",
+   "effective_clause": "R7j"
+  }
+ ],
+ "fixes": {
+  "SDII-F76": "DONE",
+  "SDII-F77": "DONE",
+  "SDII-F78": "DONE",
+  "SDII-F79": "DONE",
+  "SDII-F80": "DONE",
+  "SDII-F81": "DONE",
+  "SDII-F82": "DONE",
+  "SDII-F83": "DONE"
+ }
+}

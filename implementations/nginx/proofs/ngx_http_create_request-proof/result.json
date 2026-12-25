@@ -2,7 +2,7 @@
   "id": "nginx/ngx_http_create_request-proof",
   "type": "contract",
   "kind": null,
-  "title": "ngx_http_create_request returns NULL or a request whose fields read SpecRequestInit.new_request; ngx_http_set_keepalive, with bytes left in the buffer, closes the connection or hands exactly those bytes and such a request to ngx_http_process_request_line",
+  "title": "ngx_http_create_request returns NULL or a request whose fields read SpecRequestInit.new_request; ngx_http_set_keepalive, with bytes left in the buffer, goes through ngx_http_close_connection or hands exactly those bytes and such a request to ngx_http_process_request_line; ngx_http_discard_request_body and ngx_http_copy_pipelined_header leave in r->header_in the bytes behind the body, so those are the ones handed over",
   "subject": "nginx:src/http/ngx_http_request.c:ngx_http_create_request",
   "tags": [
     "component:http-request",
@@ -87,7 +87,7 @@
     {
       "file": "theories/Handoff.v",
       "name": "Handoff.keep_handoff",
-      "text": "Theorem keep_handoff ge create palloc pcalloc destroy freq rdev dtimer close (A : Alloc ge create palloc pcalloc) m r c rev w k v m' : Unit ge create palloc pcalloc destroy -> Callees ge (ready _ _ _ _ A) (own _ _ _ _ A) freq rdev dtimer close -> KeepEntry ge (ready _ _ _ _ A) (own _ _ _ _ A) m r c rev w k -> returns ge (Internal f_ngx_http_set_keepalive) [r] m v m' -> (exists m1 v1, returns ge close [c] m1 v1 m') \\/ NextEntry ge m' rev (skipn k w) SI.new_request."
+      "text": "Theorem keep_handoff ge create palloc pcalloc destroy freq rdev dtimer close (A : Alloc ge create palloc pcalloc) m r c rev w k l v m' : Unit ge create palloc pcalloc destroy -> Callees ge (ready _ _ _ _ A) (own _ _ _ _ A) freq rdev dtimer close -> KeepEntry ge (ready _ _ _ _ A) (own _ _ _ _ A) m r c rev w k -> execution ge (Internal f_ngx_http_set_keepalive) [r] m l v m' -> Closes ge close c l m' \\/ NextEntry ge m' rev (skipn k w) SI.new_request."
     },
     {
       "file": "theories/Handoff.v",
@@ -108,16 +108,119 @@
       "file": "theories/HandWit.v",
       "name": "HandWit.hand_run",
       "text": "Theorem hand_run : HandRun wge (SH.mkHand in_w 2 [71; 69; 84; 32; 47] SI.new_request)."
+    },
+    {
+      "file": "theories/BodyRun.v",
+      "name": "BodyRun.discard_runs",
+      "text": "Theorem discard_runs m K : cl <= n -> Int64.min_signed <= cl -> 0 <= n -> is_call_cont K -> Dj (map fst (cells cl op)) -> St (cells cl op) m -> Post ge K (fun v m' => v = Vlong Int64.zero /\\ St (cells (Z.min 0 cl) past) m') (Callstate (Internal f_ngx_http_discard_request_body) [y_r y] K m)."
+    },
+    {
+      "file": "theories/CopyRun.v",
+      "name": "CopyRun.room_runs",
+      "text": "Theorem room_runs hin hb hp hl he sl room z X m K : let ws := (rg r 1344, [(96, Mint64, is hin)]) :: (rg hin 80, [(0, Mint64, is (Vptr hb hp)); (8, Mint64, is (Vptr hb hl)); (40, Mint64, is (Vptr hb he))]) :: (rg buf 80, [(0, Mint64, is (Vptr bs sp)); (8, Mint64, is (Vptr bs sl))]) :: (rg (Vptr hb hp) (Z.of_nat (length z) + room), bytes_from 0 z) :: c_src :: X in is_call_cont K -> Dj (map fst ws) -> St ws m -> fits_in hin 80 -> fits_in (Vptr hb hp) (Z.of_nat (length z) + room) -> Ptrofs.unsigned hl = Ptrofs.unsigned hp + Z.of_nat (length z) -> Ptrofs.unsigned he = Ptrofs.unsigned hl + room -> Ptrofs.unsigned sl = Ptrofs.unsigned sp + n -> n <= room <= Int64.max_signed -> Post ge K (fun v m' => v = Vlong Int64.zero /\\ St (Holds hin hb hp (Z.of_nat (length z) + room) (z ++ u) ++ X) m') (Callstate (Internal F) [r; buf] K m)."
+    },
+    {
+      "file": "theories/CopyRun.v",
+      "name": "CopyRun.free_runs",
+      "text": "Theorem free_runs hin hb hl he sl room b bf fp fe cap hc cl X m K : let ws := (rg r 1344, [(96, Mint64, is hin); (1096, Mint64, is hc)]) :: (rg b 80, [(0, Mint64, is (Vptr bf fp)); (8, Mint64, is (Vptr bf fp)); (40, Mint64, is (Vptr bf fe))]) :: (rg buf 80, [(0, Mint64, is (Vptr bs sp)); (8, Mint64, is (Vptr bs sl))]) :: (rg (Vptr bf fp) cap, []) :: c_src :: (rg hc 56, [(32, Mint64, is cl)]) :: (rg cl 16, [(0, Mint64, is b)]) :: (rg hin 80, [(8, Mint64, is (Vptr hb hl)); (40, Mint64, is (Vptr hb he))]) :: X in is_call_cont K -> Dj (map fst ws) -> St ws m -> fits_in hin 80 -> fits_in b 80 -> fits_in (Vptr bf fp) cap -> fits_in hc 56 -> fits_in cl 16 -> Ptrofs.unsigned he = Ptrofs.unsigned hl + room -> Ptrofs.unsigned sl = Ptrofs.unsigned sp + n -> 0 <= room < n -> Ptrofs.unsigned fe = Ptrofs.unsigned fp + cap -> 0 <= cap <= Int64.max_signed -> Post ge K (Moved b bf fp cap hc cl ((rg hin 80, []) :: X)) (Callstate (Internal F) [r; buf] K m)."
+    },
+    {
+      "file": "theories/CopyRun.v",
+      "name": "CopyRun.new_runs",
+      "text": "Theorem new_runs hin hb hl he sl room hc c bp op bv ov bq ix cf sz X m K : let ws := (rg r 1344, [(96, Mint64, is hin); (1096, Mint64, is hc); (32, Mint64, is (Vptr bv ov)); (8, Mint64, is c)]) :: (rg buf 80, [(0, Mint64, is (Vptr bs sp)); (8, Mint64, is (Vptr bs sl))]) :: c_src :: (rg hc 56, [(32, Mint64, is Vnullptr)]) :: (rg hin 80, [(8, Mint64, is (Vptr hb hl)); (40, Mint64, is (Vptr hb he))]) :: conf_cells c bp op bv ov bq ix cf sz ++ X in is_call_cont K -> Dj (map fst ws) -> Sta (fun m => pool m (Vptr bp op)) ws m -> fits_in hin 80 -> fits_in hc 56 -> fits_in c 224 -> fits_in cf 184 -> fits_in (Vptr bp op) 80 -> fits_in (Vptr bv (Ptrofs.add ov (Ptrofs.mul (Ptrofs.repr 8) (Ptrofs.of_int64 ix)))) 8 -> Genv.find_symbol ge _ngx_http_core_module = Some bq -> Ptrofs.unsigned he = Ptrofs.unsigned hl + room -> Ptrofs.unsigned sl = Ptrofs.unsigned sp + n -> 0 <= room < n -> 0 <= sz <= Int64.max_signed -> Post ge K (fun v m' => exists b bf fp cl, (v = Vlong Int64.zero -> fits_in b 80 /\\ fits_in (Vptr bf fp) sz) /\\ Moved b bf fp sz hc cl [] v m') (Callstate (Internal F) [r; buf] K m)."
+    },
+    {
+      "file": "theories/BodyEnd.v",
+      "name": "BodyEnd.unread_det",
+      "text": "Lemma unread_det ge m r u u' : Unread ge m r u -> Unread ge m r u' -> u = u'."
+    },
+    {
+      "file": "theories/BodyEnd.v",
+      "name": "BodyEnd.body_left",
+      "text": "Theorem body_left m r w h cl v m' : BodyEntry own m r w h cl -> returns ge (Internal f_ngx_http_discard_request_body) [r] m v m' -> v = Vlong Int64.zero /\\ Unread ge m' r (skipn (h + Z.to_nat cl) w)."
+    },
+    {
+      "file": "theories/BodyEnd.v",
+      "name": "BodyEnd.body_handoff",
+      "text": "Theorem body_handoff m0 r w h cl v m1 m2 c rev w' k : BodyEntry own m0 r w h cl -> returns ge (Internal f_ngx_http_discard_request_body) [r] m0 v m1 -> Held ge r m1 m2 -> KeepEntry ge ready own m2 r c rev w' k -> skipn k w' = skipn (h + Z.to_nat cl) w."
+    },
+    {
+      "file": "theories/BodyEnd.v",
+      "name": "BodyEnd.copy_handoff",
+      "text": "Theorem copy_handoff m0 r buf z u m1 m2 c rev w' k : CopyEntry m0 r buf z u -> Forall (fun x => 0 <= x < 256) (z ++ u) -> returns ge (Internal f_ngx_http_copy_pipelined_header) [r; buf] m0 (Vlong Int64.zero) m1 -> Held ge r m1 m2 -> KeepEntry ge ready own m2 r c rev w' k -> skipn k w' = z ++ u."
+    },
+    {
+      "file": "theories/BodyEnd.v",
+      "name": "BodyEnd.body_next",
+      "text": "Theorem body_next ge create palloc pcalloc destroy freq rdev dtimer close (A : Alloc ge create palloc pcalloc) m0 r w h cl v m1 m2 c rev w' k l v3 m3 : Unit ge create palloc pcalloc destroy -> Callees ge (ready _ _ _ _ A) (own _ _ _ _ A) freq rdev dtimer close -> BodyFns ge (own _ _ _ _ A) dtimer -> BodyEntry (own _ _ _ _ A) m0 r w h cl -> returns ge (Internal f_ngx_http_discard_request_body) [r] m0 v m1 -> Held ge r m1 m2 -> KeepEntry ge (ready _ _ _ _ A) (own _ _ _ _ A) m2 r c rev w' k -> execution ge (Internal f_ngx_http_set_keepalive) [r] m2 l v3 m3 -> Closes ge close c l m3 \\/ NextEntry ge m3 rev (skipn (h + Z.to_nat cl) w) SI.new_request."
+    },
+    {
+      "file": "theories/BodyEnd.v",
+      "name": "BodyEnd.copy_next",
+      "text": "Theorem copy_next ge create palloc pcalloc destroy freq rdev dtimer close memcpy (A : Alloc ge create palloc pcalloc) m0 r buf z u m1 m2 c rev w' k l v3 m3 : Unit ge create palloc pcalloc destroy -> Callees ge (ready _ _ _ _ A) (own _ _ _ _ A) freq rdev dtimer close -> CopyFns ge (own _ _ _ _ A) memcpy -> CopyEntry ge create palloc pcalloc A m0 r buf z u -> Forall (fun x => 0 <= x < 256) (z ++ u) -> returns ge (Internal f_ngx_http_copy_pipelined_header) [r; buf] m0 (Vlong Int64.zero) m1 -> Held ge r m1 m2 -> KeepEntry ge (ready _ _ _ _ A) (own _ _ _ _ A) m2 r c rev w' k -> execution ge (Internal f_ngx_http_set_keepalive) [r] m2 l v3 m3 -> Closes ge close c l m3 \\/ NextEntry ge m3 rev (z ++ u) SI.new_request."
+    },
+    {
+      "file": "theories/BodyModel.v",
+      "name": "BodyModel.kept_model",
+      "text": "Theorem kept_model ge x : KeptRun ge x -> SE.kept_ok x."
+    },
+    {
+      "file": "theories/BodyModel.v",
+      "name": "BodyModel.copied_model",
+      "text": "Theorem copied_model ge x : CopiedRun ge x -> SE.copied_ok x."
+    },
+    {
+      "file": "theories/BodyWit.v",
+      "name": "BodyWit.memcpy_ok",
+      "text": "Lemma memcpy_ok m x y bd od bs os n v m' : w_own m x -> w_own m y -> apart x y -> 0 <= n <= Int64.max_signed -> Ptrofs.unsigned od + n <= Ptrofs.max_unsigned -> Ptrofs.unsigned os + n <= Ptrofs.max_unsigned -> (forall i, 0 <= i < n -> inr x bd (Ptrofs.unsigned od + i)) -> (forall i, 0 <= i < n -> inr y bs (Ptrofs.unsigned os + i)) -> returns wge fd_memcpy [Vptr bd od; Vptr bs os; Vlong (Int64.repr n)] m v m' -> Frame w_own nowhere [(bd, Ptrofs.unsigned od, n)] m m' /\\ forall i z, 0 <= i < n -> Mem.load Mint8unsigned m bs (Ptrofs.unsigned os + i) = Some z -> Mem.load Mint8unsigned m' bd (Ptrofs.unsigned od + i) = Some z."
+    },
+    {
+      "file": "theories/BodyWit.v",
+      "name": "BodyWit.kept_run",
+      "text": "Theorem kept_run : KeptRun wge SpecJoinWit.w_kept."
+    },
+    {
+      "file": "theories/BodyWit.v",
+      "name": "BodyWit.copied_runs",
+      "text": "Theorem copied_runs : CopiedRun wge (SE.mkCopied [] rest1 hand1) /\\ CopiedRun wge (SE.mkCopied [] rest2 hand2) /\\ exists m m1, Genv.init_mem wprog = Some m /\\ CopyEntry wge fd_create fd_palloc fd_pcalloc slot_alloc m r6 v_rb2 [] rest2 /\\ returns wge (Internal f_ngx_http_copy_pipelined_header) [r6; v_rb2] m (Vlong Int64.zero) m1 /\\ Hands wge fd_create fd_palloc fd_pcalloc fd_close slot_alloc m1 r6 hand2."
+    },
+    {
+      "file": "theories/NextBuf.v",
+      "name": "NextBuf.keep_buffer",
+      "text": "Theorem keep_buffer ge create palloc pcalloc destroy freq rdev dtimer close (A : Alloc ge create palloc pcalloc) m r c rev w k cap l v m' : Unit ge create palloc pcalloc destroy -> Callees ge (ready _ _ _ _ A) (own _ _ _ _ A) freq rdev dtimer close -> KeepBuf ge (ready _ _ _ _ A) (own _ _ _ _ A) m r c rev w k cap -> execution ge (Internal f_ngx_http_set_keepalive) [r] m l v m' -> Closes ge close c l m' \\/ (NextEntry ge m' rev (skipn k w) SI.new_request /\\ BufAt ge m' rev w k cap)."
+    },
+    {
+      "file": "theories/NextBuf.v",
+      "name": "NextBuf.buf_det",
+      "text": "Lemma buf_det ge m rev w w' k k' cap cap' : BufAt ge m rev w k cap -> BufAt ge m rev w' k' cap' -> w = w' /\\ k = k' /\\ cap = cap'."
+    },
+    {
+      "file": "theories/NextBuf.v",
+      "name": "NextBuf.buf_model",
+      "text": "Theorem buf_model ge x : BufRun ge x -> SN.nextbuf_ok x."
+    },
+    {
+      "file": "theories/BodyModel.v",
+      "name": "BodyModel.kept_inside",
+      "text": "Theorem kept_inside ge x : KeptRun ge x -> SE.kept_in x."
+    },
+    {
+      "file": "theories/BodyWit.v",
+      "name": "BodyWit.buf_run",
+      "text": "Theorem buf_run : BufRun wge SpecJoinWit.w_next."
     }
   ],
   "assumptions": [
     "CompCert Clight semantics and clightgen (arm64-macosx)",
-    "clight/ngx_http_create_request-proof/extract.sh cuts ngx_http_create_request, ngx_http_alloc_request, ngx_http_set_keepalive, ngx_list_init, ngx_alloc_chain_link, the macros and the whole structs verbatim from nginx 1.31.10, in the default configuration: without NGX_HTTP_REALIP, NGX_HTTP_DAV, NGX_HTTP_SSL and NGX_STAT_STUB code, without NGX_DEBUG, with kqueue events",
-    "ReqMem.Alloc, the contract of ngx_create_pool, ngx_palloc and ngx_pcalloc: a new region apart from the caller's, aligned on 8, in the address space, and all zero for ngx_pcalloc. It is a premise, not a proof about src/core/ngx_palloc.c",
+    "clight/ngx_http_create_request-proof/extract.sh cuts ngx_http_create_request, ngx_http_alloc_request, ngx_http_set_keepalive, ngx_http_discard_request_body, its filter, ngx_http_test_expect, ngx_http_copy_pipelined_header, ngx_create_temp_buf, ngx_list_init, ngx_alloc_chain_link, the macros and the whole structs verbatim from nginx 1.31.10, in the default configuration: without NGX_HTTP_REALIP, NGX_HTTP_DAV, NGX_HTTP_SSL and NGX_STAT_STUB code, without NGX_DEBUG, with kqueue events",
+    "ReqMem.Alloc, the contract of ngx_create_pool, ngx_palloc and ngx_pcalloc: NULL, or a new region apart from the caller's, in the address space, for ngx_pcalloc aligned on 8 and all zero; the caller's regions keep their bytes, and the allocator stays ready when the caller writes its own regions. It is a premise, not a proof about src/core/ngx_palloc.c",
     "CreateRun.Entry: the connection, its log and the log's context are three separate regions of the caller",
-    "KeepRun.Callees, the contracts of ngx_http_free_request, ngx_handle_read_event and ngx_event_del_timer: where they write, not what. They are premises, not proofs about those functions",
+    "KeepRun.Callees, the contracts of ngx_http_free_request, ngx_handle_read_event and ngx_event_del_timer: where they write, not what. They are premises, not proofs about those functions. ngx_http_close_connection has no contract",
     "Handoff.KeepEntry: at the call of ngx_http_set_keepalive bytes are left behind b->pos, and the connection, its log and log context, the two events, the ngx_http_connection_t, the request, the buffer, its bytes and the ends of the posted queue are separate regions; hc->busy is NULL and b is c->buffer, or b is the buffer of exactly one link of hc->busy",
-    "partial correctness: the theorems are about the calls that return; InitWit and HandWit show some, with a model allocator and callees that write nothing"
+    "BodyRun.BodyFns: the same contract of ngx_event_del_timer; CopyRun.CopyFns: memcpy copies the bytes and writes nothing else, as the C standard says",
+    "BodyEnd.BodyEntry: at the call of ngx_http_discard_request_body the request is a main request whose body is not chunked, not read and not discarded, without Expect, and the whole body is in the buffer; BodyEnd.CopyEntry: at the call of ngx_http_copy_pipelined_header the two buffers hold the unread bytes, and one of four cases of room holds; both say which regions are separate",
+    "BodyEnd.Held: between that call and the one of ngx_http_set_keepalive Mem.unchanged_on holds of r->header_in, pos and last of that buffer, and the bytes between them: the two memories agree there; the control path in between is not verified",
+    "partial correctness: the theorems are about the calls that return; InitWit, HandWit and BodyWit show some, with a model allocator, a byte loop for memcpy and callees that write nothing"
   ],
   "tool": "rocq+compcert",
   "check": "scripts/check.sh",
@@ -137,52 +240,52 @@
     {
       "path": "theories/RunTo.v",
       "role": "proof",
-      "sha256": "a459384894fa456bad48050fe3d21e5567bd02e08bb9491452cb3b44bfa8da43"
+      "sha256": "5c92e5073f2888b92d6ed05e5bbfa0ec4176011b7527089a52c016f2832ff94b"
     },
     {
       "path": "theories/ReqMem.v",
       "role": "proof",
-      "sha256": "48463d29ac54e34875e9e37fc4f201700a51d884e18d715b4ae085364cd4c922"
+      "sha256": "a923af1df9a2839f8f956e0958229bafa5dadfe1834833ae9aaadb99aa6adc03"
     },
     {
       "path": "theories/InitRun.v",
       "role": "proof",
-      "sha256": "16fa29f841a59f8ab86b4d6dc62e3f1e34c65cf9bc0c7927e013ebc91dd950bb"
+      "sha256": "eda0e931613bd0983ef231ac7eb4f7cca50e41cba21060813cf390a367bc8ba5"
     },
     {
       "path": "theories/CreateRun.v",
       "role": "proof",
-      "sha256": "7c26c3010ce85bebe40fd7ea15a31567d79eafc47db8fa642c5cb1ad4d459bdc"
+      "sha256": "07d21d656779b1434f490391cf2825dd2676a808520658349c325a39bcbb1e18"
     },
     {
       "path": "theories/ClightExec.v",
       "role": "proof",
-      "sha256": "b129f7510aaddccd8b3a4e04a535da0efe6ec56f5803d078255edf336bfb674a"
+      "sha256": "c8ccf6db657258b50ed7a284a135668e15fec0896fe5f873580cf6b22d2a57b0"
     },
     {
       "path": "theories/InitWit.v",
       "role": "proof",
-      "sha256": "0953d07ac02c89a9224a7c6536886d1b14cbc5387b0707e15cfdf46f4e88be3b"
+      "sha256": "46669268e3f6c83648bc6882c02edaab17959c698809301c1901bdb6fa59b4e5"
     },
     {
       "path": "theories/HandWit.v",
       "role": "proof",
-      "sha256": "112f770c27c084d0659cf66395b6adb7825bda3d35e8934909708c42e7b047f9"
+      "sha256": "5785594ed0d310e19119a213ca9f713837dbdebfc592b56103458b89c5d25852"
     },
     {
       "path": "theories/Handoff.v",
       "role": "proof",
-      "sha256": "9846091b589ab8fcdab2710906f8a07687947a76ce825c67bf76973899c40efe"
+      "sha256": "e0e27ebb8fad4bac16009a15ba9565c1fb8c3f637502359ed3e71ae7d75868c0"
     },
     {
       "path": "theories/KeepRun.v",
       "role": "proof",
-      "sha256": "a621c1a529d2c0817443d4bbf6c542a8b3e833c6ce774483263007270565d5ad"
+      "sha256": "c5979b50d7e61bb7d82995d611cd4a2c1ac7c9127243e9a6a84963d7fa04db30"
     },
     {
       "path": "theories/Cells.v",
       "role": "proof",
-      "sha256": "f6c774dd2b0c384aa7e1ccd4f7e1c43c3daf8472b7e1239065ff6db2df203bfd"
+      "sha256": "81c5cd2eaee9ab10d9c0eaeadbf03507ac20ebec689bce56aad07762d1ccf0c9"
     },
     {
       "path": "theories/SpecRequestInit.v",
@@ -197,10 +300,60 @@
     {
       "path": "scripts/extract.sh",
       "role": "config",
-      "sha256": "d0f7e2822728b92a61d7dabd4e9fecd83db5363675032001b6df0d312ddd115e"
+      "sha256": "cd80d08a45c3e938c3c97ea47cc9922b931a77e3b16a18293b34f303a22a5781"
+    },
+    {
+      "path": "theories/Walk.v",
+      "role": "proof",
+      "sha256": "152e7a6ecc97bf80d7893d27e964da5f56e69843fdc5ec4ef3215b60fc6f5e6b"
+    },
+    {
+      "path": "theories/BodyRun.v",
+      "role": "proof",
+      "sha256": "0864365ffc717fa2460b75e5cc5e4768bd676de6fc98d9bfdad710cf3ff8cbf1"
+    },
+    {
+      "path": "theories/CopyRun.v",
+      "role": "proof",
+      "sha256": "c1faee36036c4f54c6efdd4e97a8f9c3c4afea083a000d4d5fdfb85002ee3584"
+    },
+    {
+      "path": "theories/BodyEnd.v",
+      "role": "proof",
+      "sha256": "563dc0cc6ef203d7137568fe4644d60ca55d61f3fa0be7f78ae19faee8f49a91"
+    },
+    {
+      "path": "theories/SpecBodyEnd.v",
+      "role": "model",
+      "sha256": "1771b062e47d9a3c31bdb6ae5fe2f6f8e743a01791fbef8103c98dc694838c82"
+    },
+    {
+      "path": "theories/BodyModel.v",
+      "role": "proof",
+      "sha256": "64f61443c903a4656b48d6607ce5ec48059436bef9dc8af6518447980a2abe7d"
+    },
+    {
+      "path": "theories/BodyWit.v",
+      "role": "proof",
+      "sha256": "0cab88346b04602ce5f7af6287fae72c66414958e4685d61f003b4a1280cbcbd"
+    },
+    {
+      "path": "theories/NextBuf.v",
+      "role": "proof",
+      "sha256": "caf9213d2cc01b3b66d8734a129db09a73df08acf79601728c137fb27e16fcad"
+    },
+    {
+      "path": "theories/SpecNextBuf.v",
+      "role": "model",
+      "sha256": "40c9d583364774dc28f7add2d2fc62177e8b0669849eae92d4390f005aaff0df"
+    },
+    {
+      "path": "theories/SpecJoinWit.v",
+      "role": "model",
+      "sha256": "c0d73fa414db47967acae1b1be16757d00b0921b4a20a73f3748f23d4d2e8dc8"
     }
   ],
-  "revision": 2,
-  "written_at": "2026-12-24T18:00:00+00:00",
-  "body": "# ngx_http_create_request and ngx_http_set_keepalive: what the next request starts with\n\nIV-VI-D2 (docs/iv-vi-d2.md), written in fv-http. The proof is about CompCert's Clight small-step semantics (function_entry2), not a VST contract: chunked, connection_type, keepalive and the URI flags are bitfields. `RunTo` gives rules for the runs of a function to its return, `ReqMem` the allocator contract, which names no field, `InitRun.alloc_runs` follows ngx_http_alloc_request, and `CreateRun.create_request_init` concludes for every call that returns. `ClightExec` is an interpreter proved sound for Clight; with it `InitWit` runs the function on a model allocator, so `InitRun wge i <-> i = new_request`.\n\nIV-VI-D3 (docs/iv-vi-d3.md): `KeepRun` follows ngx_http_set_keepalive when bytes are left in the buffer, over a list of disjoint regions (`Cells`), for the connection's own buffer and for a large one. `Handoff.keep_handoff`: a call that returns closed the connection, or what ngx_http_process_request_line(rev) reads first is `skipn k w`, the bytes that were not consumed, and `new_request`. `HandWit` runs both paths."
+  "revision": 4,
+  "written_at": "2026-12-25T05:00:00+00:00",
+  "body": "# From the end of a request's body to the next request\n\nIV-VI-D2 (docs/iv-vi-d2.md), written in fv-http. The proof is about CompCert's Clight small-step semantics (function_entry2), not a VST contract: chunked, connection_type, keepalive and the URI flags are bitfields. `RunTo` gives rules for the runs of a function to its return, `ReqMem` the allocator contract, which names no field, `InitRun.alloc_runs` follows ngx_http_alloc_request, and `CreateRun.create_request_init` concludes for every call that returns. `ClightExec` is an interpreter proved sound for Clight; with it `InitWit` runs the function on a model allocator, so `InitRun wge i <-> i = new_request`.\n\nIV-VI-D3 (docs/iv-vi-d3.md): `KeepRun` follows ngx_http_set_keepalive when bytes are left in the buffer, over a list of disjoint regions (`Cells`), for the connection's own buffer and for a large one. `Handoff.keep_handoff`: in an execution of the call that returns, either ngx_http_close_connection(c) was called and the memory at the end is the one with which it returned (`Closes`; nothing is said about what that function does), or what ngx_http_process_request_line(rev) reads first is `skipn k w`, the bytes that were not consumed, and `new_request`. `HandWit` runs both paths.\n\nIV-VI-D4 (docs/iv-vi-d4.md): `Unread` is what r->header_in->pos .. last encloses. `BodyRun` follows ngx_http_discard_request_body for no body and for a body with a length that is whole in the buffer, `CopyRun` follows ngx_http_copy_pipelined_header on its paths. `BodyEnd.body_handoff`: skipn k w' = skipn (h + Z.to_nat cl) w, where w, h are the buffer and pos at the call of the first, and w', k those at the call of ngx_http_set_keepalive; `BodyEnd.copy_handoff` the same for a body read into a buffer of its own. The equation is in no premise; Held, the memory kept between the two calls, is. `BodyWit` runs both, with a body of three bytes and on three paths of the copy.\n\nIV-VI-D5 (docs/iv-vi-d5.md): `NextBuf.keep_buffer`: when ngx_http_set_keepalive has returned and did not call ngx_http_close_connection, the connection's own buffer holds, from start to last, the bytes it held at the call, with the same pos, last and end (`BufAt`); this is what the next call of the request line's handler reads. `BodyModel.kept_inside`: the body lies inside the bytes. The witness of `BodyWit` has a request before the one with the body: header at 26, body abc at 71, next request at 74."
 }

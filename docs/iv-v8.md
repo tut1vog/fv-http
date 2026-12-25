@@ -92,6 +92,7 @@
 | `e2e/SatE2E.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `e2e/StateLink.v` | 候选适配 | 用到 | 用到 | — | — | — |
 | `e2e/TargetLink.v` | 候选适配 | 用到 | 用到 | — | — | — |
+| `e2e/SemEntry.v` | 候选适配 | — | — | — | — | — |
 <!-- iv-layers:end -->
 
 <a id="iv71"></a>

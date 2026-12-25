@@ -489,7 +489,7 @@ Section Exec.
 
   Lemma star_ret s v m : steps s E0 (Returnstate v Kstop m) -> ret_to ge Kstop s v m.
   Proof.
-    intros H. remember (Returnstate v Kstop m) as s' eqn:Q. induction H; subst; [constructor|]. econstructor; [|exact H|auto].
+    intros H. remember (Returnstate v Kstop m) as s' eqn:Q. induction H; subst; [apply RT_here|]. eapply RT_step; [|exact H|auto].
     intros v' m' ->. unfold step2 in H. inv H.
   Qed.
 
