@@ -797,6 +797,7 @@
 | `docs/iv-vii-a.md` | IV-VII-A、IV-VII-B 报告：HAProxy 头部读法与连接复用的前提分解、缺失的函数合同、任意多个请求、继续读取的条件、代理角色的范围与组合接口 |
 | `docs/iv-vii-c.md` | IV-VII-C 报告：HAProxy 的连接复用推出 HF 的持久连接条件、任意请求序列的 HF 服务器运行、代理角色、与 nginx 的对照、HS 安全性质迁移所需的条件 |
 | `docs/iv-vii-d.md` | IV-VII-D 报告：HS 请求安全性质迁移到 HAProxy 的任意请求序列、可复用的客户端接口、不经过 HF 的直接证明、与 nginx 的汇总 |
+| `docs/iv-vii-final.md` | IV-VII-FINAL 报告：HAProxy 连接级结论的冻结接口、执行域、可信前提，与 nginx 的对照，HAProxy 到 nginx 组合的最小语义与工作量评估 |
 | `implementations/haproxy/h1/bridge/` | IV295–IV299：标签机的头部阶段与参考读法逐阶段比较，见证与 CONNECT 反例，标签机上的两个请求；与 `h1/` 一起构建 |
 | `implementations/nginx/model/SpecNextBuf.v`、`implementations/nginx/model/SpecJoin.v`、`implementations/nginx/model/SpecJoinWit.v` 与 `ngx_http_create_request-proof` 的 `NextBuf.v` | IV252–IV254、IV259：下一请求所在的整个缓冲区、任意起点的请求行、头部出口的记录 `ExitRep`、见证用的字节；`ngx_http_set_keepalive` 返回后缓冲区不变的证明 |
 | `implementations/nginx/e2e/SemEntry.v` | IV255、IV257：由请求行与头部循环的 VST 合同，从任意起点到空行的调用者运行与内存对应 |
