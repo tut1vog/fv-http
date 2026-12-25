@@ -146,7 +146,7 @@ RFC 9112 §2.2 要求：服务器收到「除健壮性例外之外不符合 HTTP
 HS291 的见证（`HSIdle.lim_pre2`、`head_desync_run`、`should_head_desync`）在 HF 域中仍然成立：基础关系只放宽了，没有收窄。它作为过度近似域上的回归材料保留，需注明执行域。
 
 - 它的配置被 `short_not_ok` 排除在 `LimitsOk` 之外。HS 的 `pre2` 是 `firstn 2 (ser head_q)`，应当等于 `B "HE"`，HS 可以用一次计算确认后直接引用。
-- `answers_pre2` 证明 `AnswersFor pre2 as_get` 的第二个分支，现在要先选左支。#706 合入新 main 时，这一行需要加一个 `left`，陈述不变。
+- `answers_pre2` 证明 `AnswersFor pre2 as_get` 的第二个分支，现在要先选左支。#706 已合入 main，本 PR 合并 main 后在这一行加了一个 `left`，陈述不变。
 
 | 命题 | 结论 |
 | --- | --- |
@@ -163,7 +163,7 @@ HS291 的见证（`HSIdle.lim_pre2`、`head_desync_run`、`should_head_desync`�
 | --- | --- | --- | --- |
 | `HFDuplex.AnswersFor` | 放宽：请求行未完整、方法已确定时，可以按这个方法定界 | 原有运行全部仍是运行；构造 `AnswersFor` 的证明在第二条加 `left`；拆开它的证明要处理新分支 | `answers_for`、`refused_method`、`idle_framed` 已改，陈述不变 |
 | HS 文件 | `HSIdle.lax_crossing_run` 中一行证明改用 `idle_framed` | 陈述不变，HS 定理数目不变 | 已改；hs-freeze 的冻结文本不变 |
-| #706（未合入） | `answers_pre2` 的第二分支要加 `left` | 陈述不变 | 交 HS 在合入新 main 时处理 |
+| #706（已合入 main） | `HSIdle.answers_pre2` 的第二分支加 `left` | 陈述不变，HS 定理数目不变 | 已改 |
 | `limits`、`Refusal`、`Spec.Allowed`、`Ends`、`SStep` | 不变 | 无 | 条件集合 `RfcRefusalPath` |
 | SD-II、IV、实现模型 | 不变 | 不用新分支的证明不受影响 | `HFDuplex` 的 58 个反向依赖已编译 |
 

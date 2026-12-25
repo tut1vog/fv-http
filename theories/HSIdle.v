@@ -1611,7 +1611,7 @@ Lemma answers_pre2 : AnswersFor pre2 as_get.
 Proof.
   split.
   - intros m' t' v' x1 R. destruct (no_start_pre2 lenient_req _ _ R).
-  - intros _. split; vm_compute; discriminate.
+  - intros _. left. split; vm_compute; discriminate.
 Qed.
 
 Lemma not_only400_pre2 : ~ Only400 pre2.
