@@ -28,13 +28,19 @@ Local Open Scope list_scope.
 Definition SpanAt (x y : bytes) (a b : nat) : Prop :=
   exists v0 w t t', x = v0 ++ w ++ t /\ y = v0 ++ w ++ t' /\ a = length v0 /\ b = length v0 + length w.
 
+(** The block itself, taken out of one stream by its offsets. *)
+Lemma span_block_at (x v0 w t : bytes) : x = v0 ++ w ++ t -> firstn (length w) (skipn (length v0) x) = w.
+Proof.
+  intros ->. rewrite skipn_app, skipn_all, Nat.sub_diag. cbn [skipn app].
+  rewrite firstn_app, firstn_all, Nat.sub_diag, firstn_O. apply app_nil_r.
+Qed.
+
 Lemma span_at_bytes x y a b : SpanAt x y a b ->
   a <= b /\ firstn (b - a) (skipn a x) = firstn (b - a) (skipn a y).
 Proof.
   intros (v0 & w & t & t' & Ex & Ey & -> & ->). split; [lia|].
   replace (length v0 + length w - length v0) with (length w) by lia.
-  rewrite Ex, Ey, !skipn_app, !skipn_all, Nat.sub_diag. cbn [skipn app].
-  rewrite !firstn_app, !firstn_all, Nat.sub_diag, !firstn_O. reflexivity.
+  rewrite (span_block_at _ _ _ _ Ex), (span_block_at _ _ _ _ Ey). reflexivity.
 Qed.
 
 (** A response group's interval is such a block. *)
@@ -70,7 +76,13 @@ Qed.
 
 Theorem resp_span_fixed c d k s k' s' i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
   JRun c d (k, s) (k', s') ->
-  exists a b, RespSpan k s i a b /\ SpanAt (c_all k') (s_out s') a b /\ HFMulti.Written s' i.
+  exists a b w q ws,
+    RespSpan k s i a b /\ SpanAt (c_all k') (s_out s') a b /\ HFMulti.Written s' i /\
+    b - a = length w /\
+    firstn (b - a) (skipn a (c_all k)) = w /\ firstn (b - a) (skipn a (s_out s)) = w /\
+    firstn (b - a) (skipn a (c_all k')) = w /\ firstn (b - a) (skipn a (s_out s')) = w /\
+    nth_error (c_sent k) i = Some q /\ nth_error (c_sent k') i = Some q /\
+    nth_error (s_said s) i = Some ws /\ nth_error (s_said s') i = Some ws.
 Proof.
   intros Sy F Rk L R.
   destruct (group_interval _ _ _ _ _ Sy F Rk L)
@@ -86,31 +98,49 @@ Proof.
   { pose proof (grows_nth _ _ _ _ Gq Nq) as X. rewrite Nq1 in X. injection X as X. exact X. }
   assert (Ews : ws1 = ws).
   { pose proof (grows_nth _ _ _ _ Gs Nw) as X. rewrite Nw1 in X. injection X as X. exact X. }
-  rewrite Eq, Ews in Wr1.
+  rewrite Eq, Ews in Wr1. rewrite Eq in Nq1. rewrite Ews in Nw1.
   destruct (jrun_streams _ _ _ _ R) as ((z1 & Ez1) & _ & _). cbn [fst snd] in Ez1.
   assert (Ex : v0 ++ (w ++ t ++ c_in k ++ z1) = v1 ++ (w1 ++ t1)).
   { rewrite <- Ec1, Ez1, Ec, <- !app_assoc. reflexivity. }
   pose proof (gtexts_unique _ _ _ _ _ _ Gt Gt1 Ex) as Ev. subst v1.
   apply app_inv_head in Ex.
   pose proof (wrote_unique _ _ _ _ _ _ _ _ _ _ Wr Wr1 Ex) as Ew. subst w1.
-  exists (length v0), (length v0 + length w). split.
-  - exists v0, w, t, t', q, ent, ws, h, h'.
+  exists (length v0), (length v0 + length w), w, q, ws.
+  assert (Eba : length v0 + length w - length v0 = length w) by lia.
+  split.
+  { exists v0, w, t, t', q, ent, ws, h, h'.
     split; [exact Ec|]. split; [exact Eo|]. split; [exact Gt|]. split; [exact Rp|].
     split; [exact Nq|]. split; [exact Ne|]. split; [exact Nw|]. split; [exact Wr|].
-    split; [exact Rd|]. split; reflexivity.
-  - split; [|exact Wn]. exists v0, w, t1, t1'.
-    split; [exact Ec1|]. split; [exact Eo1|]. split; reflexivity.
+    split; [exact Rd|]. split; reflexivity. }
+  split.
+  { exists v0, w, t1, t1'. split; [exact Ec1|]. split; [exact Eo1|]. split; reflexivity. }
+  split; [exact Wn|]. split; [exact Eba|]. rewrite Eba.
+  split; [exact (span_block_at _ _ _ _ Ec)|].
+  split; [exact (span_block_at _ _ _ _ Eo)|].
+  split; [exact (span_block_at _ _ _ _ Ec1)|].
+  split; [exact (span_block_at _ _ _ _ Eo1)|].
+  split; [exact Nq|]. split; [exact Nq1|]. split; [exact Nw|exact Nw1].
 Qed.
 
-(** And then the octets at those offsets agree in the later state too. *)
+(** HS-F97: the same octets, in all four places, with the group's own
+    number: what the client has taken in and what the server has written
+    out, before the later steps and after them, are one and the same block
+    [w], and the request and the responses at that number did not change. *)
 Corollary resp_span_kept_agree c d k s k' s' i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
   JRun c d (k, s) (k', s') ->
-  exists a b, RespSpan k s i a b /\ HFMulti.Written s' i /\ a <= b /\
-    firstn (b - a) (skipn a (c_all k')) = firstn (b - a) (skipn a (s_out s')).
+  exists a b w q ws, RespSpan k s i a b /\ HFMulti.Written s' i /\ a <= b /\ b - a = length w /\
+    firstn (b - a) (skipn a (c_all k)) = w /\ firstn (b - a) (skipn a (s_out s)) = w /\
+    firstn (b - a) (skipn a (c_all k')) = w /\ firstn (b - a) (skipn a (s_out s')) = w /\
+    nth_error (c_sent k') i = Some q /\ nth_error (s_said s') i = Some ws /\
+    nth_error (c_sent k) i = Some q /\ nth_error (s_said s) i = Some ws.
 Proof.
-  intros Sy F Rk L R. destruct (resp_span_fixed _ _ _ _ _ _ _ Sy F Rk L R) as (a & b & S0 & S1 & Wn).
-  destruct (span_at_bytes _ _ _ _ S1) as [Lab Eb].
-  exists a, b. split; [exact S0|]. split; [exact Wn|]. split; [exact Lab|exact Eb].
+  intros Sy F Rk L R.
+  destruct (resp_span_fixed _ _ _ _ _ _ _ Sy F Rk L R)
+    as (a & b & w & q & ws & S0 & S1 & Wn & Eba & E1 & E2 & E3 & E4 & Nq & Nq' & Nw & Nw').
+  destruct (span_at_bytes _ _ _ _ S1) as [Lab _].
+  exists a, b, w, q, ws. split; [exact S0|]. split; [exact Wn|]. split; [exact Lab|].
+  split; [exact Eba|]. split; [exact E1|]. split; [exact E2|]. split; [exact E3|].
+  split; [exact E4|]. split; [exact Nq'|]. split; [exact Nw'|]. split; [exact Nq|exact Nw].
 Qed.
 
 (** ** HS207: what [HFMulti.Steady] is used for, and what gives it
@@ -118,12 +148,19 @@ Qed.
     Every response-direction theorem of HF goes through [steady_minv] or
     [steady_xinv], and both are inductions over [Steady] itself: the count
     bound is the induction hypothesis of [HFMulti.server_step] and
-    [HFMulti.client_step].  So HS cannot drop the premise from any of
-    them; what HS can do is give conditions that yield it.
+    [HFMulti.client_step].  So those theorems cannot be used without the
+    premise as they stand.  That is **not** a claim that no proof can do
+    without it, nor that [Steady] is necessary for the response direction:
+    neither has been shown, and a different induction invariant may well
+    give a more general result (HS-F98).
 
-    Three are now known.  [HSAnswer.jrun_steady]: the server refused
-    nothing.  Below: the bound holds at every state of the run, and — a
-    consequence of HS194 — the server is still reading at every state. *)
+    What HS can do now is give conditions that yield it.  Three are known.
+    [HSAnswer.jrun_steady]: the server refused nothing.  Below: the bound
+    holds at every state, and — by HS194 — the server is still reading at
+    every state.  Read the quantifier of those two carefully (HS-F99): it
+    ranges over **every** state that is reachable from the fresh pair and
+    from which [b] is still reachable, which is wider than the states of
+    one given path to [b]. *)
 Theorem jrun_steady_if c d b : JRun c d jfresh b ->
   (forall k s, JRun c d jfresh (k, s) -> JRun c d (k, s) b -> s_done s <= length (c_sent k)) ->
   Steady c d b.
@@ -155,7 +192,12 @@ Theorem hs_conn_span c d k s i : JRun c d jfresh (k, s) -> HeadKnown k s -> Stea
   (exists a b, RespSpan k s i a b /\ a <= b /\
      firstn (b - a) (skipn a (c_all k)) = firstn (b - a) (skipn a (s_out s))) /\
   (forall k' s', JRun c d (k, s) (k', s') ->
-     exists a b, RespSpan k s i a b /\ SpanAt (c_all k') (s_out s') a b /\ HFMulti.Written s' i).
+     exists a b w q ws, RespSpan k s i a b /\ SpanAt (c_all k') (s_out s') a b /\ HFMulti.Written s' i /\
+       b - a = length w /\
+       firstn (b - a) (skipn a (c_all k)) = w /\ firstn (b - a) (skipn a (s_out s)) = w /\
+       firstn (b - a) (skipn a (c_all k')) = w /\ firstn (b - a) (skipn a (s_out s')) = w /\
+       nth_error (c_sent k) i = Some q /\ nth_error (c_sent k') i = Some q /\
+       nth_error (s_said s) i = Some ws /\ nth_error (s_said s') i = Some ws).
 Proof.
   intros R Hk Sy Rk L. pose proof (conn_framings _ _ _ _ R Hk) as F.
   split; [exact (hs_conn_no _ _ _ _ R)|].

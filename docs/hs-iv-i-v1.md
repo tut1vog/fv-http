@@ -2,13 +2,15 @@
 
 HS-IV-H 把响应方向的区间命题带上了响应序号（HS-F96），但还没说那段偏移上的**字节**是什么。本轮把它说完，并把 `HFMulti.Steady` 的用途查清楚。
 
+交叉评审后按 HS-F97–F99 做了三项整改，改动点在第 3、4 节。
+
 三条结论：
 
 1. **区间上两端的字节是同一串**：第 `i` 个已完成响应组在服务端写出流 `s_out` 与客户端已收入流 `c_all` 的同一对偏移 `[a, b)` 上，取出来的字节完全相同（HS205）。
 2. **区间不会移动**：连接继续往后走——继续写、继续读、关掉写侧、关闭连接——那段区间仍是**同一对偏移**，而且组内字节不变（HS206）。
-3. **`Steady` 卸不掉，但可以被供给**：HF 的响应方向定理全部经由 `steady_minv` 或 `steady_xinv`，二者都是对 `Steady` 本身的归纳，所以 HS 无法从任何一条里去掉这个前提；能做的是给出蕴涵它的条件，现在有三条（HS207）。
+3. **现有 HF 定理离不开 `Steady`，但「消不掉」没有被证明**：它们全部经由 `steady_minv` 或 `steady_xinv`，二者都是对 `Steady` 本身的归纳，所以**照原样**用就必须带着这个前提；**这不等于不存在别的证明可以去掉它**，也不等于 `Steady` 对响应方向是必要的（HS207，按 HS-F98 收紧）。能做的是给出蕴涵它的条件，现在有三条。
 
-Rocq 改动：新增 `theories/HSSpan.v`（9 条结果）。HS 二十三个文件<!-- hs-count: HSAnswer HSBridge HSConn HSCons HSDomain HSExec HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSProto HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrip = 662 -->共有 662 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改，HF 与 SD-II 的定义一行未动；本轮没有新建执行模型，也没有新的评价体系。
+Rocq 改动：新增 `theories/HSSpan.v`（10 条结果）。HS 二十三个文件<!-- hs-count: HSAnswer HSBridge HSConn HSCons HSDomain HSExec HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSProto HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrip = 663 -->共有 663 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改，HF 与 SD-II 的定义一行未动；本轮没有新建执行模型，也没有新的评价体系。
 
 ## 1. 本轮任务与完成情况
 
@@ -58,16 +60,30 @@ Theorem resp_span_agree … : exists a b, RespSpan k s i a b /\ a <= b /\
 - 前缀相同：`c_sent` 与 `s_said` 沿运行只增（`HFMulti.completed_kept`），而 `i` 小于它们在早先状态的长度，所以 `firstn i` 两边一样（`grows_firstn`）；于是两个 `GTexts` 讲的是同一对列表，`HFMulti.gtexts_unique` 给出 `v0` 相同。
 - 组内字节相同：`s_said` 在 `i` 处的值不变（`HFMulti.grows_nth`），所以两次 `Wrote` 的是同一组响应，`HFMulti.wrote_unique` 给出 `w` 相同。
 
+按 HS-F97 整改，证明内部那些事实现在**直接写进结论**：同一个块 `w` 出现在四个地方，而且那个序号上的请求与响应组记录没有变。
+
 ```coq
 Theorem resp_span_fixed … : JRun c d (k, s) (k', s') ->
-  exists a b, RespSpan k s i a b /\ SpanAt (c_all k') (s_out s') a b /\ HFMulti.Written s' i.
+  exists a b w q ws,
+    RespSpan k s i a b /\ SpanAt (c_all k') (s_out s') a b /\ HFMulti.Written s' i /\
+    b - a = length w /\
+    firstn (b - a) (skipn a (c_all k))  = w /\ firstn (b - a) (skipn a (s_out s))  = w /\
+    firstn (b - a) (skipn a (c_all k')) = w /\ firstn (b - a) (skipn a (s_out s')) = w /\
+    nth_error (c_sent k) i = Some q  /\ nth_error (c_sent k') i = Some q /\
+    nth_error (s_said s) i = Some ws /\ nth_error (s_said s') i = Some ws.
 ```
 
-`resp_span_kept_agree` 再把第 2 节的字节一致性搬到后继状态上。所以**一个已完成的响应组在连接余下的时间里保持它的位置**，关闭也不改变它。
+即
+
+```
+c_all[a:b] = s_out[a:b] = c_all'[a:b] = s_out'[a:b]
+```
+
+`resp_span_kept_agree` 是同一组事实的推论形式。所以**一个已完成的响应组在连接余下的时间里保持它的位置与内容**，关闭也不改变它。
 
 **要说准**：`HFMulti.Written s' i` 是 HF 的「已完整写出」，它说的是写出进度越过了这一组，不是说这些字节已被对端读走。客户端一侧这里用的是 `c_all`（已收入的流），不是「已解析成响应」。
 
-## 4. HS207：`Steady` 到底被用在哪里
+## 4. HS207：`Steady` 到底被用在哪里（按 HS-F98、HS-F99 整改）
 
 逐条查了 `theories/HFMulti.v` 里带 `Steady` 的每一条：
 
@@ -79,17 +95,35 @@ Theorem resp_span_fixed … : JRun c d (k, s) (k', s') ->
 | `conn_responses`、`conn_exchange`、`received_decided`、`received_written`、`received_recorded` | 经 `steady_minv` |
 | `group_interval`、`owner_interval`、`final_interval`、`interval_kept` | 经 `steady_xinv`（＋`steady_minv`） |
 
-结论：**没有哪一条可以在 HS 这边直接去掉 `Steady`**。它不是被当作一个局部不等式用的，而是整条运行的归纳不变量；要去掉就得重做 HF 的归纳，并且 HS-IV-H 已经证明它在一般 `JRun` 上不成立，所以也不可能靠「反正总成立」消掉。
+**结论要收紧到位（HS-F98）**，五件事分开：
 
-HS 能做的是**给出蕴涵它的条件**。现在有三条，都只以运行和状态为条件：
+| 命题 | 判定 |
+| --- | --- |
+| 现有证明依赖 `Steady` | **已确认** |
+| 现有定理可以不加修改直接去掉 `Steady` | **不可以** |
+| 不存在别的证明能够去掉 `Steady` | **未证明** |
+| `Steady` 是响应方向安全的必要条件 | **未证明** |
+| 换一个归纳不变量能否得到更一般的结论 | **仍然开放** |
+
+所以准确的说法是：**目前尚未找到消除 `Steady` 的证明**。HS-O44 的定义修改之后，`Steady` 本身可能需要重新定义（连接级响应若不再计入普通请求记录，旧数量界的含义也会变），届时这几行要重判。
+
+HS 现在能给的是**蕴涵 `Steady` 的条件**，三条，都只以运行和状态为条件：
 
 | 条件 | 定理 |
 | --- | --- |
 | 这次运行服务端没有拒绝过 | `HSAnswer.jrun_steady` |
-| 运行中每个状态都满足数量界 | `jrun_steady_if` |
-| 运行中每个状态服务端都还在读取 | `jrun_steady_reading`（由 HS194 的 `conn_done_reading` 得到） |
+| 每个相关状态都满足数量界 | `jrun_steady_if` |
+| 每个相关状态服务端都还在读取 | `jrun_steady_reading`（由 HS194 的 `conn_done_reading` 得到） |
 
 第三条是本轮新的实用判据：**只要服务端一直处在 `Reading`，`Steady` 就自动成立**——因为读取中的每条记录都消费了客户端的一整条请求。HS-IV-H 的反例正是在服务端停读之后才出现的。
+
+**「每个相关状态」要说准（HS-F99）**。两条判据的前提都是
+
+```coq
+forall k s, JRun c d jfresh (k, s) -> JRun c d (k, s) b -> …
+```
+
+它量化的是**所有从初态可达、且还能继续到达目标状态 `b` 的中间状态**，比「某一条指定运行路径上的所有状态」范围更宽：同一个 `b` 可能由多条路径到达，这个前提要求它们经过的状态统统满足条件。这是本轮采用的形式，没有另建执行模型；要换成「沿某一条给定路径」的形式，得改成对派生本身的量化。
 
 ## 5. HS208：汇总
 
@@ -101,7 +135,8 @@ Theorem hs_conn_span c d k s i : JRun c d jfresh (k, s) -> HeadKnown k s -> Stea
   (exists a b, RespSpan k s i a b /\ a <= b /\
      firstn (b - a) (skipn a (c_all k)) = firstn (b - a) (skipn a (s_out s))) /\
   (forall k' s', JRun c d (k, s) (k', s') ->
-     exists a b, RespSpan k s i a b /\ SpanAt (c_all k') (s_out s') a b /\ HFMulti.Written s' i).
+     exists a b w q ws, RespSpan k s i a b /\ SpanAt (c_all k') (s_out s') a b /\ HFMulti.Written s' i /\
+       b - a = length w /\ … /\ nth_error (s_said s') i = Some ws).
 ```
 
 一条运行上现在有四件事：请求方向无条件无走私；响应归属在记录级成立；第 `i` 组在字节级两端一致；这段区间在后续步骤中不动。
@@ -122,6 +157,8 @@ Theorem hs_conn_span c d k s i : JRun c d jfresh (k, s) -> HeadKnown k s -> Stea
 - **HS-O43**：HEAD 被盲拒在连接层是否可达。
 - **HS-O44a–c**（在 HF）：传输语义、空输入与不完整请求的区分、连接级错误响应是否占响应序号。
 - **HS-O45**（新）：响应方向是否也能建立 SD 1.0 意义下的字节载体——本轮的区间是接出来了，但还没有被读成 hop。
+- **HS-O46**（新）：是否存在别的证明（别的归纳不变量）能去掉 `Steady`；以及 HS-O44 修改之后 `Steady` 的新定义下这几条要重判（HS-F98）。
+- **HS-O47**（新）：严格归属命题与允许连接级超时例外的归属命题要**分别**证明、分别公布，不能因为后者成立就覆盖前者的否定结论（评审 O44c 的要求，待 HF 的定义修改落地后执行）。
 
 ## 8. 复现
 
