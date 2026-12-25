@@ -1,0 +1,111 @@
+# SD-II-O 报告：写方记录、完整良构与响应实例来源（第二轮，第一部分）
+
+> 长期指导原则：fv-http 的目标是建立一个具有严格数学基础、能够统一解释已有 HTTP 请求走私与 Desync 研究成果、尤其是 James Kettle 系列研究的安全定义，并最终使用它证明 HTTP 协议及具体实现能够提供哪些安全保证。
+
+第一轮验收时提出的核心问题是：服务器产生多个响应时，能否证明客户端交付的每一个响应确实来源于相应的那一次请求处理，而不只是存在一个内容相同、编号相同的响应。本部分回答这个问题在 HF 上已经可以证明的部分，并补上写方记录。源码是 `theories/SOWrite.v`（写方区间与完整良构）与 `theories/SORead.v`（响应实例来源），登记是 `evidence/sd-ii-o/round2.json`。全部定理在全局上下文下闭合（Print Assumptions）。
+
+## 0. 结论
+
+1. **写方区间取自客户端的正式发送记录（SD352-E）。** 客户端的 `c_sent` 是已开始发送的请求，`c_out ++ c_left` 是它们的文本（`HFClientConn.client_texts`）。`WSpans n qs v w` 把文本 `v` 切成每个请求一个区间。每次客户端运行上这样的切分存在且唯一（`client_wspans`、`wspans_unique`），区间 $j$ 里的字节就是第 $j$ 个请求的字节（`wspans_octets`），区间从 0 起首尾相接、都非空（`wspans_contig`、`wspans_nonempty`）。第一轮在对照里手写的写方区间 `w2` 就是客户端记录给出的区间（`pipeline_wspans`）。
+2. **已登记、已决定、已写出分开（SD352-F）。** 已登记的是请求 `c_sent`（区间个数等于请求个数），已决定的是区间覆盖的字节，到 `wend w = length (c_out ++ c_left)` 为止（`wend_text`、`decided_written`），已写出的是前缀 `c_out`。三者在 HF 的运行上确实不同：`registered_unwritten`（请求已登记、字节已决定、还没写出）；`written_undelivered`（`idle_crosses` 中整条请求已写出，服务器一个字节也没收到）。
+3. **完整的 `WFrec` 是 HF 的定理（SD352-G）。** `wfrec_run`：任意整条连接运行上，客户端记录给出的写方区间与服务器运行给出的消息区间满足 `SNSource.WFrec` 的全部条款：两边都从 0 起首尾相接且非空，并且读方不读未写出的字节（`Within`）。SD-II-N 中它是前提，第一轮只证明了读方一半（`msgs_wf`）。`JR1e k l`：写方区间取自客户端记录的 `R1e`；第一轮的流水线与空闲 408 两条对照上成立（`pipeline_jr1e`、`idle_jr1e`）。
+4. **每条响应记录的来源（SD353-A 至 C）。** 整条连接的运行按相邻两个状态打标签（`SORead.STRun`、`jlab`，与 `HFMulti.Steady` 等价：`strun_steady`、`steady_strun`）。记下一条响应的那一步，标签给出它所记在的请求（客户端的 `c_owner`）和它解析的字节（前后两个读位置 `cpos`）；`recs` 是按时间顺序的全部响应记录。`inst_source`：在客户端仍在读取的状态上，记在请求 $i$ 名下、且第 $i$ 组已经完整的每条响应，都解析自服务器第 $i$ 组文本内部的字节：前面是前 $i$ 组的文本 `v0`（`HFMulti.GTexts`），自身落在 `v0` 与 `v0 ++ w` 之间，`w` 是服务器为这一组写出的文本（`HFDuplex.Wrote`），并且在客户端收到的字节与服务器写出的字节中处在同一位置。`inst_entry`：这一组正是服务器为第 $i$ 条日志条目决定的组（`Replied`）。所以一个请求拿到的是为它产生的那个响应实例，而不只是一个与它相等的值：来源由字节和位置决定。
+5. **响应实例的形式对照（回应第一轮验收对 `swap_r7p` 的限制）。** `swap_r7p` 交换的是读取区间本身的顺序。这里的抽象记录按时间顺序列出每条响应记录的请求与区间（`InstSrc`）。`owner_swap`：读取区间保持正常顺序 `(0,1)`、`(1,2)`，只把两条记录所记的请求交换，`InstSrc` 不成立，而两份记录的区间序列完全相同。`swap_values`：两个响应内容相同时，交换前后客户端记录的（请求，响应）对集合相同，所以只按值比较的判断（包括 `ExceptionAttrib`，见 `SOCtl.exception_values`）看不出这种交换。HF 的运行中这种交换不会出现（`inst_attrib`）。
+6. **按来源的归属候选（SD357-D）。** `InstAttrib k s l`：完整组下的每条响应记录都解析自服务器为同编号日志条目写出的文本。`inst_attrib`：在 HF 每条客户端仍在读取的整条连接运行上成立；`pipeline_inst`：流水线上成立。它与 `ExceptionAttrib` 的区别是：它指出条目与字节，所以既保证实例而不只是值，也能从条目读出来源种类。
+7. **408 的来源种类取自条目（SD357-E）。** `src_kind`：在 `InstAttrib` 下，每条响应记录的来源条目可以确定，来源种类（请求级记录，或者连接自身的 Idled 条目）由条目给出，不由状态码给出。这把第一轮的 `kind_not_status` 从两条并列的运行提升为候选定义本身的性质。
+
+## 1. 写方记录（SD352-E、F）
+
+`WSpans` 的两个构造子：空请求列表对应空文本；请求 `q` 的文本 `u`（`ReqOctets strict u q c`）后接其余请求的文本，区间是 `(n, n + length u)`。唯一性（`wspans_unique`）来自请求文本的自定界：同一段字节上两个请求文本的切分只有一种（`req_octets_split`，由 `HFSeq.req_one_cut` 得到）。
+
+| 层次 | 记录 | 在 HF 中 |
+| --- | --- | --- |
+| 已登记 | `c_sent` | `K_start` 加入请求 |
+| 已决定 | `WSpans 0 (c_sent k) (c_out k ++ c_left k) w` | `K_start` 决定这条请求的全部字节（`c_left`） |
+| 已写出 | `c_out` | `K_write` 把 `c_left` 的前缀移到 `c_out` |
+| 已送达 | 服务器的 `s_all` | `HFConn.conn_ends`：`s_all` 是 `c_out` 的前缀 |
+
+## 2. 完整良构（SD352-G）
+
+`wfrec_run` 的 `Within` 一项由三段不等式连起来：消息区间不超过服务器已消费的位置（`SOEvent.spans_le`），已消费的不超过已收到的 `s_all`，已收到的不超过已写出的 `c_out`，后者不超过已决定的 `wend w`。客户端还没有登记任何请求时，服务器什么也收不到，消息为空（`SOEvent.msgs_none`）。
+
+这只是记录的良构，不是边界安全：任意整条连接运行上 `JR1e` 是否成立（没有拒绝时）仍是 O-O1-1，由 HS 主导。
+
+## 3. 响应实例来源（SD353）
+
+### 3.1 标签与记录
+
+`jlab b b'`：如果客户端的 `c_got` 在这一步多了一项 `(i, r)`，标签是 `JRec i (cpos k) (cpos k')`，否则是 `JNone`。`c_got` 只在 `K_interim` 与 `K_final` 中增长，增长的那一项记在当时的 `c_owner` 名下（`kstep_got`）；读位置只增不减（`kstep_cpos`）。所以 `recs` 中每一项是一条单独的响应（不是一组），带它自己的区间与所记的请求（SD353-B）。
+
+### 3.2 不变式
+
+`recs_ok` 沿整条连接运行归纳，每一步都在 `HFMulti` 已证明的不变式（`steady_xinv`、`steady_minv`）上取得当时的位置事实：
+
+- 记下一条响应时，客户端已消费的是前 $i$ 组的文本加上本组已读的临时响应（`XInv`），所以这条响应从 `v0` 之后开始；
+- 本组完整（`c_owner` 从 $i$ 变为 $i+1$）的那一步，客户端已消费的恰好是前 $i+1$ 组的文本（`owner_start`），此前记在 $i$ 名下的响应都不超过这个位置；
+- 两条事实在后续步骤中保持：服务器与客户端的记录只增长，`GTexts` 的前缀不变，读位置只增长（`recok_step`）。
+
+`inst_source` 再用 `GTexts` 的唯一性（`HFMulti.gtexts_unique`）把前 $i+1$ 组的文本拆成前 $i$ 组加第 $i$ 组。`inst_entry` 与 `HFMulti.group_interval` 对齐，得到第 $i$ 条日志条目。
+
+### 3.3 与值匹配的区别（SD353-C）
+
+| 性质 | 比较什么 | 能否看出内容相同的实例交换 |
+| --- | --- | --- |
+| `ExceptionAttrib`、`StrictAttrib` | 同编号下客户端记录的值与服务器决定的值 | 不能（`SOCtl.exception_values`、`swap_values`） |
+| `SMCore.R7p` | 每个请求的读取区间（不含时间顺序） | 能看出读取区间顺序的交换（`SOCtl.swap_r7p`）；读取顺序正常、只交换所记请求的情形在 `jexec` 中无法表达 |
+| `InstSrc`、`InstAttrib` | 按时间顺序的每条记录：所记请求、解析的字节、服务器同编号组的文本 | 能（`owner_swap`） |
+
+## 4. 提前响应的事件对应（O-O1-6，分类审查）
+
+本节依据 HF-III-H（#690，分支头 15e9bb00，尚未合入）与 HF 线程的答复；形式化接入等 #690 合入后进行。
+
+1. **`W_early` 的分类。** `W_early` 写出 1xx 或提前最终响应，加入 `s_pre`，不改变日志、读位置与 `s_done`。按 `SOEvent.lab` 它被归为 `EvQuiet`。这是遗漏：它产生了响应，却不完成请求处理记录。需要新的标签（例如 `EvEarly`），在 `s_pre` 增长时给出。
+2. **决定、写出与完成分开。** 请求处理记录在 `R1_rest`（读完内容，经 `W_take`）完成；提前响应在 `W_early` 决定并写出；`W_answer` 或 `W_switch` 把 `s_pre` 作为一组并入 `s_said`，`s_done` 加一。
+3. **不重复计数。** `s_pre` 中已有最终响应时，`W_answer` 的前提要求不再写任何字节，只把已写出的提前组并入；`W_switch` 在这种情形下不能发生。已决定的组按 `HFMulti.vdone`（`s_done` 加上提前最终响应）计数，`W_early` 写出最终响应时它就加一，之后的 `W_answer` 不再改变它。`answers_seq` 在新定义下应改为对 `vdone` 陈述。
+4. **产生了响应而请求处理没有完成。** 带关闭的提前最终响应之后（模式直接 `Halted`）与 `R1_drop` 放弃内容之后，请求不会读完，没有日志条目，`W_answer` 不会发生，提前组不进 `s_said`。这正是 ResponseProduced ∧ ¬RequestProcessingCompleted。它与空闲 408 不同：这里有正在处理的请求（`Bodying q` 中的头部）可作来源，空闲 408 没有请求级来源。
+5. **对 `SORead` 的影响。** `inst_source` 只覆盖已经并入 `s_said` 的完整组。提前组在并入之前，客户端可能已经读完它（最终响应已到），这时 `recs_ok` 需要改用 `HFMulti.vgroups`。登记为 O-O2-2。
+6. **正式对照。** HF 将在 #690 中加入三组见证（先 100 后读内容、提前最终响应后读完或放弃内容、带关闭的提前最终响应），见证名确定后建立对应。
+
+## 5. 待证明义务
+
+| 编号 | 任务 | 内容 |
+| --- | --- | --- |
+| O-O1-1 | SD359 | 任意整条连接运行上 `JR1e`（没有拒绝时）；由 HS 主导，SD-II 提供 `WSpans`、`wfrec_run` 与 `JR1e` |
+| O-O1-4 | SD353 | 已部分完成：完整组下的实例来源（`inst_source`）；剩余见 O-O2-1、O-O2-2 |
+| O-O1-5 | SD353 | PH-40 的响应方向事件在 HF 执行上的对应（未开始；`recs` 给出了响应方向的事件） |
+| O-O1-6 | SD353 | 提前响应的事件对应：第 4 节是分类审查，形式化接入等 #690 |
+| O-O2-1 | SD353 | 以关闭结束的组（`Wrote ... true CClose`）与客户端读完后关闭（`MClosed`）的连接：`inst_source` 要求最终状态仍在读取、组以自身结束 |
+| O-O2-2 | SD353 | #690 合入后改用 `vgroups`、`vdone`，覆盖并入 `s_said` 之前的提前组 |
+| O-O1-2 | SD358 | PH-42 迁移：现在可以经过 `InstSrc` 而不是值匹配（未开始） |
+
+## 6. 五个问题
+
+1. **改善了哪项安全定义？** 响应归属：新增按来源的候选 `InstAttrib`，它比较实例与字节，而不只是同编号的值；边界一侧，写方区间取自客户端记录（`JR1e`），`WFrec` 成为 HF 的定理。
+2. **哪种违反获得了新的独立安全意义？** 读取顺序正常、只交换所记请求的响应错配（`owner_swap`）：值匹配看不出，`InstSrc` 看得出，HF 排除它。
+3. **哪些正常行为误判得到解决或被发现？** 发现 `SOEvent.lab` 会把 `W_early` 归为 `EvQuiet`，在 #690 合入后形成漏记（第 4 节）。已登记、已决定、已写出不一致的正常运行（`registered_unwritten`、`written_undelivered`）不再需要额外假设。
+4. **新增了哪些严格历史对应？** 没有。`recs` 是 PH-40 响应方向对应所需的事件，迁移本身仍是 O-O1-5。
+5. **HS 获得了哪些可以直接使用的成果？** `wfrec_run`、`WSpans`、`JR1e`（O-O1-1 的接口），`inst_source`、`inst_entry`、`InstAttrib`（与 `HSGot.SimAttrib` 的序号依据互补：后者按序号比较值，前者给出字节来源）。
+
+## 7. 局限
+
+- `inst_source` 只覆盖最终状态仍在读取、组以自身结束的情形（O-O2-1）；空闲 408 的连接在客户端读到 408 后关闭，不在覆盖范围内。
+- 提前响应尚未接入（O-O1-6、O-O2-2）。
+- SD354（关闭与执行前缀，拒绝与提前响应的整条连接运行）、SD356、SD358 本部分未做。
+- `R1e`、`InstAttrib` 都没有冻结；DCore v0.3 不冻结。
+
+## 8. 任务状态
+
+| 任务 | 状态 |
+| --- | --- |
+| SD352-E 从客户端正式发送记录构造写方区间 | 完成：`client_wspans`、`wspans_unique`、`wspans_octets` |
+| SD352-F 已登记、已决定、已写出 | 完成：`decided_written`、`registered_unwritten`、`written_undelivered` |
+| SD352-G 完整 `WFrec` | 完成：`wfrec_run` |
+| SD353-A 响应组字节区间 | 部分完成：完整组的区间（`inst_source`）；以关闭结束的组未覆盖 |
+| SD353-B 单条响应与响应组 | 完成：`recs` 逐条记录，组是同一请求名下的记录 |
+| SD353-C 实例来源与值匹配 | 完成：`inst_source`、`owner_swap`、`swap_values` |
+| SD354 关闭与执行前缀 | 未开始 |
+| SD355 提前响应的正式语义 | 部分完成：第 4 节的分类审查 |
+| SD357-D 正式归属候选 | 部分完成：`InstAttrib`、`inst_attrib`；未冻结 |
+| SD357-E 请求级与连接级 408 | 完成：`src_kind` |
+| SD357-F PH-42 迁移 | 未开始 |
+| SD356、SD358、SD360、O-SDIIO-1 | 未开始 |

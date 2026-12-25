@@ -318,3 +318,40 @@ Proof.
     exact (wrote_unique _ _ _ _ _ _ _ _ _ _ W W' (eq_sym (eq_trans Eb (f_equal _ eq_refl)))). }
   subst w'. exists v0, w, x, ws, h'. auto 10.
 Qed.
+
+(** ** SD357-D: an attribution candidate by source
+
+    [InstAttrib k s l]: every response the client recorded under a request
+    whose group is complete was parsed from octets of the text the server
+    wrote for the log entry of the same index.  Unlike
+    [HSAttrib.ExceptionAttrib], it names the entry and the octets, so the
+    kind of the source (a request's record, or the connection's own, an
+    Idled entry) is read off the entry ([src_kind]), not off the status
+    code; and the instance, not only its value. *)
+Definition InstAttrib (k : cconn) (s : sconn) (l : list jev) : Prop :=
+  forall i a e, In (i, a, e) (recs l) -> i < c_owner k ->
+  exists x ws w h v0, nth_error (s_log s) i = Some x /\ nth_error (s_said s) i = Some ws /\ Replied x ws w h /\
+    Begins (v0 ++ w) (c_all k) /\ length v0 <= a < e /\ e <= length v0 + length w.
+
+Theorem inst_attrib c d l k s : STRun c d l (k, s) -> Framings k s -> reads k -> InstAttrib k s l.
+Proof.
+  intros T F Rk i a e I L. destruct (inst_entry _ _ _ _ _ T F Rk _ _ _ I L) as (v0 & w & x & ws & h & Nx & Nw & Rp & B1 & _ & La & Le).
+  exists x, ws, w, h, v0. split; [exact Nx|]. split; [exact Nw|]. split; [exact Rp|]. split; [exact B1|]. split; [exact La|exact Le].
+Qed.
+
+(** SD357-E: the source's kind is that of the entry. *)
+Theorem src_kind k s l i a e : InstAttrib k s l -> In (i, a, e) (recs l) -> i < c_owner k ->
+  exists x, nth_error (s_log s) i = Some x /\ (asked x = false <-> exists m, x = Idled m).
+Proof.
+  intros IA I L. destruct (IA _ _ _ I L) as (x & _ & _ & _ & _ & Nx & _). exists x. split; [exact Nx|].
+  destruct x as [q|st m|m]; cbn; split; try discriminate; try (intros (m' & E); discriminate E); eauto.
+Qed.
+
+(** HF's pipeline: the source of both records. *)
+From FvHttp Require Import HFMultiEx.
+
+Theorem pipeline_inst : exists l, STRun cl2 origin2 l (two_k, two_s) /\ InstAttrib two_k two_s l /\ c_owner two_k = 2.
+Proof.
+  destruct two_done as (Sy & F & Eo). destruct (steady_strun _ _ _ Sy) as (l & T).
+  exists l. split; [exact T|]. split; [exact (inst_attrib _ _ _ _ _ T F (or_introl eq_refl))|exact Eo].
+Qed.
