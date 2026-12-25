@@ -69,9 +69,9 @@ Definition Switched (q : request) (ws : list response) : Prop :=
     answered with a group [SwitchOk] allows; nothing comes after it in
     the log. *)
 Definition SwitchedOn (s : sconn) : Prop :=
-  exists l q l' ws, s_log s = l ++ [Took q] /\ s_done s = length (s_log s) /\ s_said s = l' ++ [ws] /\ Switched q ws.
-Lemma switched_on_keep s s' : s_log s' = s_log s -> s_done s' = s_done s -> s_said s' = s_said s -> SwitchedOn s -> SwitchedOn s'.
-Proof. intros E1 E2 E3 (l & q & l' & ws & A & B & C & D). exists l, q, l', ws. rewrite E1, E2, E3. auto. Qed.
+  exists l q l' ws, s_log s = l ++ [Took q] /\ s_done s = length (s_log s) /\ s_said s = l' ++ [ws] /\ Switched q ws /\ s_pre s = [].
+Lemma switched_on_keep s s' : s_log s' = s_log s -> s_done s' = s_done s -> s_said s' = s_said s -> s_pre s' = s_pre s -> SwitchedOn s -> SwitchedOn s'.
+Proof. intros E1 E2 E3 E4 (l & q & l' & ws & A & B & C & D & P). exists l, q, l', ws. rewrite E1, E2, E3, E4. auto. Qed.
 
 Lemma wmode_eq_dec (a b : wmode) : {a = b} + {a <> b}.
 Proof. decide equality. Defined.
@@ -81,33 +81,33 @@ Definition WOver (w : wmode) : Prop := w = WSwitched \/ w = WShut \/ w = WGone.
 (** ** 2. No way back: the server *)
 Lemma over_step c s s' : WOver (s_write s) -> SStep c s s' ->
   WOver (s_write s') /\ s_log s' = s_log s /\ s_said s' = s_said s /\ s_done s' = s_done s /\ s_out s' ++ s_left s' = s_out s ++ s_left s /\
-  (s_write s = WSwitched -> s_write s' = WSwitched \/ s_write s' = WShut).
+  (s_write s = WSwitched -> s_write s' = WSwitched \/ s_write s' = WShut) /\ s_pre s' = s_pre s.
 Proof.
-  intros Ov H. destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw Sk|v u L O|G|G];
-    cbn [s_write s_log s_said s_done s_out s_left]; try (destruct Ov as [X|[X|X]]; rewrite O in X; discriminate X).
+  intros Ov H. destruct H as [y E G|e E Ne|a m z b O R En|m z O R|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw Sk|q_ r_ t_ k_ cl O|v u L O|G|G];
+    cbn [s_write s_log s_said s_done s_out s_left s_pre]; try (destruct Ov as [X|[X|X]]; rewrite O in X; discriminate X).
   - auto 8.
   - auto 8.
   - rewrite L, app_assoc. destruct O as [X|[X|X]]; [destruct Ov as [Y|[Y|Y]]; rewrite X in Y; discriminate Y|..]; auto 8.
   - split; [right; left; reflexivity|]. auto 8.
-  - split; [right; right; reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. intros X. rewrite X in G. discriminate G.
+  - split; [right; right; reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [intros X; rewrite X in G; discriminate G|reflexivity].
 Qed.
 Theorem server_over c s s' : WOver (s_write s) -> SRun c s s' ->
-  WOver (s_write s') /\ s_log s' = s_log s /\ s_said s' = s_said s /\ s_done s' = s_done s /\ s_out s' ++ s_left s' = s_out s ++ s_left s.
+  WOver (s_write s') /\ s_log s' = s_log s /\ s_said s' = s_said s /\ s_done s' = s_done s /\ s_out s' ++ s_left s' = s_out s ++ s_left s /\ s_pre s' = s_pre s.
 Proof.
-  intros Ov. induction 1 as [|s1 s2 _ IH H]; [auto 6|]. destruct IH as (O1 & E1 & E2 & E3 & E4).
-  destruct (over_step _ _ _ O1 H) as (O2 & F1 & F2 & F3 & F4 & _). split; [exact O2|]. rewrite F1, F2, F3, F4. auto.
+  intros Ov. induction 1 as [|s1 s2 _ IH H]; [auto 6|]. destruct IH as (O1 & E1 & E2 & E3 & E4 & E5).
+  destruct (over_step _ _ _ O1 H) as (O2 & F1 & F2 & F3 & F4 & _ & F5). split; [exact O2|]. rewrite F1, F2, F3, F4, F5. auto.
 Qed.
 
 Lemma switch_step c s s' : SRun c sfresh s -> s_write s <> WSwitched -> s_write s' = WSwitched -> SStep c s s' -> SwitchedOn s'.
 Proof.
-  intros R Nw Ew H. destruct H as [y E G|e E Ne|a m z b O Rd En|m z O Rd|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw Sk|v u L O|G|G];
+  intros R Nw Ew H. destruct H as [y E G|e E Ne|a m z b O Rd En|m z O Rd|a ws w k0 cl O L N Rp T Cc Cd To Sa|a ws w O L N Ls Rp Sw Sk|q_ r_ t_ k_ cl O|v u L O|G|G];
     cbn [s_write] in Ew; try (contradiction || discriminate Ew || (destruct cl; discriminate Ew)).
   cbn [s_log s_done s_said]. pose proof (nth_error_In _ _ N) as Ia.
     assert (Ea : exists l, s_log s = l ++ [a]).
     { destruct (nth_error_split _ _ N) as (l1 & l2 & El & Ll). exists l1. rewrite El in Ls |- *. rewrite length_app in Ls. cbn [length] in Ls. destruct l2; [reflexivity|cbn [length] in Ls; lia]. }
     destruct Ea as (l & El). destruct a as [q|st m|m].
-    + exists l, q, (s_said s), ws. split; [exact El|]. split; [exact Ls|]. split; [reflexivity|].
-      destruct Rp as (d & W). destruct (wrote_tunnel _ _ _ _ _ W) as [T1 U1]. split; [exact (Sk q eq_refl)|]. auto.
+    + exists l, q, (s_said s), (map fst (s_pre s) ++ ws). split; [exact El|]. split; [exact Ls|]. split; [reflexivity|].
+      destruct Rp as (d & W). destruct (wrote_tunnel _ _ _ _ _ W) as [T1 U1]. split; [split; [exact (Sk q eq_refl)|auto]|reflexivity].
     + destruct (refused_not_tunnel _ _ _ _ _ _ R Ia Rp).
     + exfalso. destruct (log_idled _ _ _ R Ia) as (x & B & _ & Am).
       exact (idled_no_tunnel _ _ _ (proj2 (idle_framed _ _ B Am)) Rp).
@@ -122,13 +122,13 @@ Theorem server_switch c s : SRun c sfresh s -> s_write s = WSwitched -> Switched
 Proof.
   revert s. induction 1 as [|s1 s2 R1 IH H]; [intros X; discriminate X|]. intros W2.
   destruct (wmode_eq_dec (s_write s1) WSwitched) as [W1|W1].
-  - destruct (over_step _ _ _ (or_introl W1) H) as (_ & E1 & E2 & E3 & _). exact (switched_on_keep _ _ E1 E3 E2 (IH W1)).
+  - destruct (over_step _ _ _ (or_introl W1) H) as (_ & E1 & E2 & E3 & _ & _ & E5). exact (switched_on_keep _ _ E1 E3 E2 E5 (IH W1)).
   - exact (switch_step _ _ _ R1 W1 W2 H).
 Qed.
 Corollary server_switched c s0 s : SRun c sfresh s0 -> s_write s0 = WSwitched -> SRun c s0 s -> SwitchedOn s /\ WOver (s_write s).
 Proof.
-  intros R0 W0 R1. destruct (server_over _ _ _ (or_introl W0) R1) as (Ov & E1 & E2 & E3 & _).
-  split; [exact (switched_on_keep _ _ E1 E3 E2 (server_switch _ _ R0 W0))|exact Ov].
+  intros R0 W0 R1. destruct (server_over _ _ _ (or_introl W0) R1) as (Ov & E1 & E2 & E3 & _ & E5).
+  split; [exact (switched_on_keep _ _ E1 E3 E2 E5 (server_switch _ _ R0 W0))|exact Ov].
 Qed.
 
 (** ** 2. No way back: the client *)
@@ -355,7 +355,7 @@ Qed.
 Lemma sstep_frozen d s s' : SStep d s s' -> s_left s = [] -> WOver (s_write s) -> s_out s' = s_out s /\ s_left s' = [] /\ WOver (s_write s').
 Proof.
   intros H L Ov. destruct (over_step _ _ _ Ov H) as (O' & _ & _ & _ & _ & _). split; [|split; [|exact O']];
-  destruct H as [y E0 G|e E0 Ne|a m z b O R En|m z O R|a ws w k0 cl O L0 N Rp T Cc Cd To Sa|a ws w O L0 N Ls Rp Sw Sk|v u L0 O|G|G]; cbn [s_out s_left];
+  destruct H as [y E0 G|e E0 Ne|a m z b O R En|m z O R|a ws w k0 cl O L0 N Rp T Cc Cd To Sa|a ws w O L0 N Ls Rp Sw Sk|q_ r_ t_ k_ cl O|v u L0 O|G|G]; cbn [s_out s_left];
     try (destruct Ov as [X|[X|X]]; rewrite O in X; discriminate X); auto;
     rewrite L in L0; symmetry in L0; apply app_eq_nil in L0 as [-> ->]; rewrite ?app_nil_r; reflexivity.
 Qed.
@@ -408,7 +408,7 @@ Proof.
     { exists [], (u0 ++ v). split; [reflexivity|]. split; [constructor|]. split; [exact (X_cons _ _ _ _ _ U T)|]. inversion H; subst; exact E. }
     destruct (A a0 (or_introl eq_refl)) as (q0 & ->). cbn [length] in Ln.
     pose proof (proj2 U (v ++ cu)) as R0. cbv beta in R0. rewrite <- app_assoc in E. rewrite <- E in R0.
-    inversion H as [ | | x1 q1 r c' l1 m1 z1 Rq G Hs | x1 q1 r c' Rq | | | | ]; subst.
+    inversion H as [ | | x1 q1 r c' l1 m1 z1 Rq G Hs | x1 q1 r c' Rq | | | | | ]; subst.
     + destruct (req_one_cut _ _ _ _ _ _ _ _ _ R0 (req_more _ _ _ _ _ b Rq)) as [Er _].
       destruct (IH r l m z b Hs (fun a I0 => A a (or_intror I0)) ltac:(lia) (eq_sym Er)) as (v1 & v2 & Ev & T1 & T2 & Z).
       exists (u0 ++ v1), v2. rewrite Ev, app_assoc. split; [reflexivity|]. split; [exact (X_cons _ _ _ _ _ U T1)|]. auto.
@@ -487,11 +487,11 @@ Proof.
     destruct (grun_inv _ _ _ _ R1) as (_ & _ & _ & V1). destruct (grun_ends _ _ _ _ _ R1) as (_ & S1 & _ & _).
     destruct H as [k' Ks _ _ _ _|s' Ss _ _ _|v _|_|v W L N]; cbn [g_s g_su] in *; try exact (IH Ne).
     - destruct (list_eq_dec Byte.byte_eq_dec (g_su g1) []) as [E|E]; [destruct (Ne E)|].
-      destruct (V1 E) as [L1 O1]. destruct (over_step _ _ _ O1 Ss) as (_ & E1 & E2 & E3 & _). exact (switched_on_keep _ _ E1 E3 E2 (IH E)).
+      destruct (V1 E) as [L1 O1]. destruct (over_step _ _ _ O1 Ss) as (_ & E1 & E2 & E3 & _ & _ & E5). exact (switched_on_keep _ _ E1 E3 E2 E5 (IH E)).
     - exact (server_switch _ _ S1 W). }
   split; [exact Sw|]. split; [exact L|]. split; [reflexivity|].
-  destruct (si_said _ _ (run_inv _ _ _ (fresh_inv d) S)) as (k & Rp & _). destruct Sw as (l & q & l' & ws & El & Ed & _).
-  rewrite Ed, firstn_all, L, app_nil_r in Rp. exists k. exact Rp.
+  destruct (si_said _ _ (run_inv _ _ _ (fresh_inv d) S)) as (k & u & U & Rp & _). destruct Sw as (l & q & l' & ws & El & Ed & _ & _ & Ep).
+  rewrite Ep, L in U. cbn in U. rewrite !app_nil_r in U. rewrite Ed, firstn_all, <- U in Rp. exists k. exact Rp.
 Qed.
 
 (** ** 5. A tunnel intermediary (RFC 9110 §9.3.6)

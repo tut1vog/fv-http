@@ -77,7 +77,7 @@ End MODE.
 (** ** HF's server (IV321) *)
 Definition ends (e : bool) : ending := if e then EFin else EOpen.
 (** [log]: taken so far; [base]: their octets; [x]: arrived and not taken. *)
-Definition reads (log : list entry) (base x : bytes) (e : ending) : sconn := mkSconn (base ++ x) x e log Reading false 0 [] [] [] WOpen.
+Definition reads (log : list entry) (base x : bytes) (e : ending) : sconn := mkSconn (base ++ x) x e log Reading false 0 [] [] [] WOpen [].
 (** Behind the requests [qs], with [x] left. *)
 Definition behind (qs : list request) (x : bytes) : sconn := reads (map Took qs) (xs (map ser qs)) x EOpen.
 
@@ -86,9 +86,9 @@ Variables (K : Type) (C : istages K) (rk : N -> option K) (cap : nat) (d : scfg)
 Local Abbreviation Step := (DStep K C rk cap).
 
 Lemma hf_arrive log base x y : SRun d (reads log base x EOpen) (reads log base (x ++ y) EOpen).
-Proof. refine (SR_step _ _ _ _ (SR_here _ _) _). unfold reads. rewrite app_assoc. exact (W_arrive d (mkSconn (base ++ x) x EOpen log Reading false 0 [] [] [] WOpen) y eq_refl ltac:(discriminate)). Qed.
+Proof. refine (SR_step _ _ _ _ (SR_here _ _) _). unfold reads. rewrite app_assoc. exact (W_arrive d (mkSconn (base ++ x) x EOpen log Reading false 0 [] [] [] WOpen []) y eq_refl ltac:(discriminate)). Qed.
 Lemma hf_end log base x e : SRun d (reads log base x EOpen) (reads log base x (ends e)).
-Proof. destruct e; [|apply SR_here]. refine (SR_step _ _ _ _ (SR_here _ _) _). exact (W_end d (mkSconn (base ++ x) x EOpen log Reading false 0 [] [] [] WOpen) EFin eq_refl ltac:(discriminate)). Qed.
+Proof. destruct e; [|apply SR_here]. refine (SR_step _ _ _ _ (SR_here _ _) _). exact (W_end d (mkSconn (base ++ x) x EOpen log Reading false 0 [] [] [] WOpen []) EFin eq_refl ltac:(discriminate)). Qed.
 
 (** HF takes a request in one step, so until then its input holds all that
     was received for it, [B] and what came during the stream. *)
@@ -110,7 +110,7 @@ Qed.
 
 (** The end of a request. *)
 Definition took (log : list entry) (base : bytes) (q : request) (y : bytes) (e : ending) : sconn :=
-  let on := persistent 1 (req_fields q) in mkSconn (base ++ ser q ++ y) y e (log ++ [Took q]) (if on then Reading else Halted) (negb on) 0 [] [] [] WOpen.
+  let on := persistent 1 (req_fields q) in mkSconn (base ++ ser q ++ y) y e (log ++ [Took q]) (if on then Reading else Halted) (negb on) 0 [] [] [] WOpen [].
 Lemma ser_persists px q : ser_ok q = true -> ReqPersists px q <-> persistent 1 (req_fields q) = true.
 Proof.
   intros O. unfold ReqPersists. assert (V : snd (req_version q) = 1%nat) by (unfold ser_ok in O; repeat (apply andb_true_iff in O as [O ?]); apply Nat.eqb_eq; assumption).
@@ -118,7 +118,7 @@ Proof.
 Qed.
 Lemma hf_took log base q y e : ser_ok q = true -> SStep d (reads log base (ser q ++ y) e) (took log base q y e).
 Proof.
-  intros O. unfold reads, took. cbv zeta. set (s0 := mkSconn (base ++ ser q ++ y) (ser q ++ y) e log Reading false 0 [] [] [] WOpen).
+  intros O. unfold reads, took. cbv zeta. set (s0 := mkSconn (base ++ ser q ++ y) (ser q ++ y) e log Reading false 0 [] [] [] WOpen []).
   assert (Rd : Req lenient_req (ser q ++ y) q y (negb (persistent 1 (req_fields q)))) by (exact (Req_mono strict lenient_req (profile_le_strict lenient_req) _ _ _ _ (ser_roundtrip q y O))).
   refine (W_take d s0 (Took q) (if persistent 1 (req_fields q) then Reading else Halted) y (negb (persistent 1 (req_fields q))) eq_refl _ _); subst s0; cbn [s_mode s_in s_end].
   - apply (R1_take _ _ _ q y _ _ _ Rd). destruct (persistent 1 (req_fields q)) eqn:P; [right; split; [reflexivity|]|left; reflexivity].

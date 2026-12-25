@@ -57,7 +57,7 @@ Lemma sequence_reading_det px lim lv x l y1 y2 :
   Sequence px lim lv x l Reading y1 -> Sequence px lim lv x l Reading y2 -> y1 = y2.
 Proof.
   intros H1. remember Reading as m eqn:Em. revert y2 Em.
-  induction H1 as [x|x|x q r c l m z R G H IH|x q r c R|x st a r l m z F P H IH|x st a F|x st a F|x a];
+  induction H1 as [x|x|x q r c l m z R G H IH|x q r c R|x st a r l m z F P H IH|x st a F|x st a F|x a|x q Hq];
     intros y2 Em H2; try discriminate Em.
   - inversion H2; subst; reflexivity.
   - inversion H2; subst; try congruence.
@@ -564,8 +564,8 @@ Qed.
     and written octets and the server's log, and nothing else.  Changing
     every response field of either state leaves the hop equal. *)
 Theorem conn_obs_response_blind k a i0 e lg md du dn1 sd1 o1 l1 w1 dn2 sd2 o2 l2 w2 :
-  conn_obs k (mkSconn a i0 e lg md du dn1 sd1 o1 l1 w1)
-  = conn_obs k (mkSconn a i0 e lg md du dn2 sd2 o2 l2 w2).
+  conn_obs k (mkSconn a i0 e lg md du dn1 sd1 o1 l1 w1 [])
+  = conn_obs k (mkSconn a i0 e lg md du dn2 sd2 o2 l2 w2 []).
 Proof. reflexivity. Qed.
 
 Theorem conn_obs_got_blind s ca ci ce st wt g1 g2 o lf md :
