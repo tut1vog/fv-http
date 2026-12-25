@@ -107,7 +107,7 @@
 - IV443–IV456（IV-IX-A）：HAProxy 与 nginx 之间的连接也是一条 HF 连接运行。HF 客户端写出的恰好是内核从 HAProxy 接受的字节，HF 服务器从 HAProxy 的实际文本中取走两个请求，每次停在 nginx 停下的位置（`HapToNgxHF.second_hop_run`）。所需的持久条件不是前提：后端连接被复用时，前面的每个请求都允许连接保持，由复用条件与 `Connection` 的重写推出，请求数任意（`HapKeep.reused_persists`）。第一跳与第二跳的 HF 运行并列成立，取走的请求内容与来源对应（`HapToNgxHF.both_hops_run`）。为此 nginx 到 HF 的定理推广到任意合法文本（`NgxTextHF.ngx_texts_taken`）。这不是完整的 HF 代理运行，不涉及响应
 
 <!-- entry results-proved 1455 -->
-- IV457–IV486（IV-IX-B）：HAProxy 的函数模型与 HF 对代理转发请求的 18 项义务（`HFProxy.FwdReq`）逐项核对。十项对任何配置都成立（`HapRules.rules_kept`、`HapRules.rule_length`），三项给出条件，四项有已证明的差异：不加 `Via`、不更新 `Max-Forwards`、保留 `Connection` 点名的字段、`Host` 被点名时仍保留。不点名字段的普通请求只差 `Via`：补上一行就满足全部义务，不补则任何配置都不满足（`HapRules.only_via`、`HapRules.never_forwarded`）。结论适用于第二跳 HF 运行取走的两个请求（`HapToNgxRules.hop_sent`）。这些差异不影响边界安全，也不是对真实部署的结论
+- IV457–IV486（IV-IX-B）：HAProxy 的函数模型与 HF 对代理转发请求的 18 项义务（`HFProxy.FwdReq`）逐项核对。十项对任何配置都成立（`HapRules.rules_kept`、`HapRules.rule_length`），三项给出条件，四项有已证明的差异：不加 `Via`、不更新 `Max-Forwards`、保留 `Connection` 点名的字段、`Host` 被点名时仍保留。请求的 `Via` 中没有该代理时，任何配置都不满足 `FwdReq`（`HapRules.never_forwarded`）；对满足 `HapRules.Simple` 的请求与代理配置，在输出记录中补充该代理的 `Via` 成员后，`FwdReq` 的全部义务成立（`HapRules.only_via`），这是对请求记录的结论，不是另一条运行。结论适用于第二跳 HF 运行取走的两个请求（`HapToNgxRules.hop_sent`）。边界安全不以这些义务为前提，也推不出完整的 `FwdReq`；没有逐项证明独立性。这些差异以 HF 的形式化为参照，不是对真实部署或 RFC 不符合的结论
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -224,7 +224,7 @@
 | 具体实现验证 IV-IX-A（IV443–IV456） | 完成：nginx 到 HF 的路线推广到任意合法文本，HAProxy 输出的持久条件由连接复用推出，第二跳的 HF 连接运行，两跳并列，两个完整见证。下一步 IV-IX-B | [`iv-ix-a.md`](iv-ix-a.md) |
 
 <!-- entry roadmap-done 2061 -->
-| 具体实现验证 IV-IX-B（IV457–IV486） | 完成：HF 代理转发请求的 18 项义务逐项核对，给出 `FwdReq` 剩余条件的充要形式、差异的反例、接到两跳运行的结论与见证，三个问题交还 HF。响应方向、补强实现合同或阶段闭合待用户裁决 | [`iv-ix-b.md`](iv-ix-b.md) |
+| 具体实现验证 IV-IX-B（IV457–IV486） | 完成：HF 代理转发请求的 18 项义务逐项核对，给出 `FwdReq` 剩余条件的充要形式、差异的反例、接到两跳运行的结论与见证，三个问题交还 HF。裁决为请求方向阶段闭合 | [`iv-ix-b.md`](iv-ix-b.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -446,7 +446,7 @@
 | HAProxy 到 nginx 的连接 → HF 连接运行（IV-IX-A） | 函数模型上已证，两个请求 | `HapToNgxHF.second_hop_run`、`HapToNgxHF.both_hops_run`；持久条件 `HapKeep.reused_persists` | 条件同 IV-VIII-C；两跳并列时另需第一跳的连接模式证据，见 [`iv-ix-a.md`](iv-ix-a.md) |
 
 <!-- entry architecture-relations 7075 -->
-| HAProxy 输出的请求 → HF 代理转发义务 `FwdReq`（IV-IX-B） | 函数模型上逐项已证或已证伪；整体不成立，普通请求只差 `Via` | `HapRules.forward_iff`、`HapRules.only_via`、`HapRules.never_forwarded`；第二跳 `HapToNgxRules.hop_rules` | 没有配置规则，执行域同 IV-VIII-A，见 [`iv-ix-b.md`](iv-ix-b.md) |
+| HAProxy 输出的请求 → HF 代理转发义务 `FwdReq`（IV-IX-B） | 函数模型上逐项已证或已证伪；整体不成立；满足 `HapRules.Simple` 时，在输出记录中补充 `Via` 后成立 | `HapRules.forward_iff`、`HapRules.only_via`、`HapRules.never_forwarded`；第二跳 `HapToNgxRules.hop_rules` | 没有配置规则，执行域同 IV-VIII-A，见 [`iv-ix-b.md`](iv-ix-b.md) |
 
 <!-- entry guide-paths 8200 -->
 
@@ -1239,7 +1239,7 @@
 | `HapRules.rule_host_named`、`HapRules.rule_named`、`HapRules.rule_known` | `Host` 与 `Connection` 点名的字段带原值转发；`Keep-Alive`、`Proxy-Connection` 未点名时违反 SHOULD | 同上 |
 | `HapRules.named_twice`、`HapRules.rule_keep_alive` | 点名的字段值不同的两个请求，没有配置能使两者都满足；`keep-alive` 点名 `Keep-Alive` 时单个请求就不满足 | 同上 |
 | `HapRules.rule_via`、`HapRules.never_forwarded` | 请求的 `Via` 中没有代理的名字时，输出不满足 `FwdReq` | 同上 |
-| `HapRules.forward_iff`、`HapRules.only_via` | `FwdReq` 剩余条件的充要形式；普通请求补上 `Via` 后满足全部义务 | 同上；后者另需 `HapRules.Simple` |
+| `HapRules.forward_iff`、`HapRules.only_via` | `FwdReq` 剩余条件的充要形式（七项）；在输出记录中补上 `Via` 成员后满足全部义务 | 同上；后者另需 `HapRules.Simple` |
 | `HapToNgxRules.hop_sent`、`HapToNgxRules.hop_rules` | 结论适用于第二跳取走的两个请求 | `HapToNgx.Hops` |
 | `HapToNgxRules.hops_with_via`、`HapRulesWit.all_go` | 两跳上的正向见证；全部例子满足前提 | 函数模型的运行 |
 | `HapRulesWit.trace_zero`、`HapRulesWit.keep_alive_left`、`HapRulesWit.hop_differs`、`HapRulesWit.host_named`、`HapRulesWit.te_unnamed`、`HapRulesWit.loop_goes` | 各项差异的反例 | 函数模型的运行 |

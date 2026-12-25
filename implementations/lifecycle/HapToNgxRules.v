@@ -7,7 +7,8 @@
     condition, and that Via is missing.
 
     The safety of the two hops ([HapToNgxHF.both_hops_run]) asks for none of
-    the conditions in [HapRules]; and it says nothing of them.  No axiom. *)
+    the conditions in [HapRules], and its statement does not speak of them.
+    That each single rule is independent of safety is not proved.  No axiom. *)
 From Stdlib Require Import List Bool NArith ZArith Lia.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser HFContext HFPersist HFSeq HFServerConn HFClientConn HFConn HFProxy.
 From HapFV Require HapInc.
@@ -67,8 +68,9 @@ End Hops.
 (** ** A run (IV483)
 
     The POST and the GET of [HapToNgxWit.post_then_get]: nginx's two
-    requests, each with a Via line behind it, are ones that HF allows its
-    proxy to make of the client's two. *)
+    requests do not have [FwdReq]; the records with a member of Via added
+    have it.  The run [k], [h] is the one that carries [a1] and [a2]; there is
+    no run here that sends or reads [with_via]. *)
 From IVHF Require HapHFConn HapHFWitness NgxHFWitness.
 From IVLife Require HapServerWit HapSafeWit HapToNgxWit HapRulesWit.
 Theorem hops_with_via c d lv : c_persist c = true -> k_proxy d = false -> exists k h a1 a2,

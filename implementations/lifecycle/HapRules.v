@@ -20,10 +20,10 @@
       whose name is not in the request's Via already allows the output;
     - [forward_iff]: the whole of [FwdReq] is equivalent to what is left of the
       rules once those of [rules_kept] are taken out;
-    - [only_via]: for a request that names no field in Connection, and
-      with the conditions of the rules above, the output with one Via line
-      is allowed, at every level.  So for those requests Via is all that is
-      missing.
+    - [only_via]: for a request and a configuration with all seven conditions
+      of [Simple], the request [with_via a], which is [a] with one member of
+      Via added to the record, has every rule of [FwdReq], at every level.
+      Nothing is said of a run that sends [with_via a].
 
     Of the function models [HapHtx.D] and [HapEmit.W], in the domain of [D]
     (no rule of the configuration adds or removes a field).  No axiom. *)
@@ -227,7 +227,7 @@ Proof. intros N F. exact (rule_via lv _ N (fq_via _ _ _ _ F)). Qed.
 
 (** ** What is left of the eighteen rules (IV482)
 
-    The rules of [rules_kept] and [rule_length] ask nothing; these six remain, each
+    The rules of [rules_kept] and [rule_length] ask nothing; these seven remain, each
     a condition on the request and the configuration alone, but for
     [HopOk] and [ViaOk], which the theorems above treat. *)
 Theorem forward_iff lv : FwdReq lv px q a <->
