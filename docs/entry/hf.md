@@ -70,6 +70,10 @@
 
 - **HTTP 协议形式化 HS-O51 的审查（请求限制与提前拒绝）。** 按 HS291 交叉评审交给 HF 的审查项，依据 RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.14、§15.5.15 独立裁决。任意的 `HFServerRead.limits` 是过度近似：超限判断是服务器的外部契约（`HFLimits.LimitExceeded`），但 414、431、413 的协议对象必须已经出现，分别是请求目标已开始、字段行已开始、请求行已完整（`HFLimits.LimitBasis`）。`HFDuplex.AnswersFor` 原来把请求行未完整等同于方法未知，排除了对目标很长的 HEAD 按 HEAD 定界的 414，现已放宽为允许按已确定的方法定界（`HFDuplex.MethodFixed`），原有运行全部保留。基础关系之外，给出拒绝与限制的条件集合 `HFLimits.RfcRefusalPath`（不是完整的 RFC 合规服务器执行域）：日志第 `i` 条拒绝可以追到产生它的步骤与输入（`HFLimits.refusal_source`），限制拒绝按报文的方法定界，HEAD 没有正文（`HFLimits.rfc_limit_head`），有一条实际触发 414 的运行（`HFLimits.limit_run`），HS291 的配置不在其中（`HFLimits.short_not_ok`）。RFC 9110 没有要求请求级 408 关闭，关闭是可选策略 `HFLimits.CloseOn408`。方法未确定时拒绝正文的义务属于联合运行，由 HS 的 `HeadKnown` 承载。见 [`hf-o51-v1.md`](hf-o51-v1.md)。
 
+<!-- entry results-main 1490 -->
+
+- **HTTP 协议形式化 HF-III-H2 第 0 部分（IV478 的三项移交）。** 代理转发的长度条件 `HFProxy.FwdReq` 的 `fq_length` 回到 RFC 9110 §8.6：长度文本合乎 `1*DIGIT`、数值等于正文长度，前导零允许（`HFProxy.leading_zero_length`），原来的规范十进制要求保留为发送器的更强性质 `HFProxy.canon_length`。Connection 点名 Host 时分四段陈述：输入与 RFC 9112 §3.2 冲突，清理后代理的转发不是合法请求（`HFRoles.host_gone_invalid`、`HFRoles.proxy_host_named_unsent`），网关以用户代理身份有自己的 Host（`HFRoles.gateway_host`）。端角色、代理或网关、消息方向分为三个概念（`HFRoles.endpt`、`HFRoles.ikind`、`HFRoles.mdir`），转发义务按后两者分派（`HFRoles.Duty`），Via 的强度按 RFC 9110 §7.6.3 区分（`HFRoles.responses_signed`、`HFRoles.gateway_may_not_sign`）。H2 的双连接执行尚未开始。见 [`hf-iii-h2-v1.md`](hf-iii-h2-v1.md)。
+
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 
@@ -137,6 +141,10 @@
 
 - HS-O51 的审查：超限的外部契约与协议对象的必要条件；方法已确定时的定界；按日志序号的拒绝来源；条件集合中限制拒绝的定界与 HEAD 无正文；实际触发 414 的运行；请求级 408 关闭的可选策略；HS291 配置的回归。全部不含公理。
 
+<!-- entry results-proved 1690 -->
+
+- HF-III-H2 第 0 部分：代理转发长度条件回到 RFC 9110 §8.6；Connection 点名 Host 时的四段陈述；端角色、代理或网关、消息方向的区分与义务分派；Via 的两种强度。全部不含公理。
+
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
 
@@ -190,6 +198,8 @@
 | HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.6：请求先读头部再读内容、提前响应、请求的消费与放弃、连接运行上的 Expect 义务、与连接复用条件一致。后续：HF-III-H2（HF-R5、HF-R7：代理联合执行与流式转发）、HF-III-H3（HF-R2、HF-R6） | [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md) |
 <!-- entry roadmap-done 2280 -->
 | HTTP 协议形式化 HS-O51 的审查 | RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.14、§15.5.15：请求限制的协议对象、方法已确定时的定界、拒绝的来源、拒绝与限制的条件集合 | [`hf-o51-v1.md`](hf-o51-v1.md) |
+<!-- entry roadmap-done 2290 -->
+| HTTP 协议形式化 HF-III-H2 第 0 部分 | RFC 9110 §3.7、§7.6.1、§7.6.3、§8.6，RFC 9112 §3.2：代理转发的长度条件、Host 被点名为连接选项、代理与网关的角色区分。后续：H2 的双连接执行、流式转发、响应来源、CONNECT 与 Upgrade | [`hf-iii-h2-v1.md`](hf-iii-h2-v1.md) |
 <!-- entry theorems-lines 3700 -->
 
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
@@ -653,6 +663,20 @@
 | `HFLimits.no_limits_ok`、`HFLimits.rfc_answers`、`HFLimits.refusal_quiet` | 没有限制的配置满足 `LimitsOk`；要求的定界总是基础关系允许的；不记录拒绝的步骤不受约束 | 无 |
 | `HFLimits.he_unfixed`、`HFLimits.short_not_ok` | 只收到 `HE` 时方法不确定；在那里成立的限制没有对象 | 具体字节 |
 
+<!-- entry theorems-lines 3890 -->
+
+## HTTP 协议形式化 HF-III-H2 第 0 部分
+
+见 [`hf-iii-h2-v1.md`](hf-iii-h2-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFProxy.canon_length_ok`、`HFProxy.leading_zero_length` | 规范十进制长度推出 RFC 9110 §8.6 的长度条件；`05` 是合法的长度 5，但不是规范文本 | 无 |
+| `HFRoles.host_gone_invalid`、`HFRoles.proxy_host_named_unsent` | Connection 点名 Host 时，代理清理后的请求没有 Host，不是合法请求；没有既满足 `FwdReq` 又满足 `host_ok` 的转发 | origin-form，Connection 点名 Host |
+| `HFRoles.gateway_host` | 网关以用户代理身份发出的请求恰好有一个 Host | `GwReq` |
+| `HFRoles.server_proxy`、`HFRoles.proxy_gateway_req`、`HFRoles.proxy_gateway_resp` | 网关与源服务器在服务器一端取 `k_proxy = false`；代理的转发在用户代理可发的请求上也是网关的转发 | 无 |
+| `HFRoles.requests_signed`、`HFRoles.responses_signed`、`HFRoles.gateway_may_not_sign` | 中间节点给每个请求加 Via；代理给每个响应加 Via；网关的响应可以不加 | 无 |
+
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
 
@@ -769,6 +793,8 @@
 | HF Expect 与提前响应 → HF 连接（HF-III-H1） | 已证：HF-III-E 的服务器义务在连接运行上继承为 `HFExpectConn.ExpectStep`（同一个 `Answered`、`Owed`，回答绑定到当前请求，触发看字节），`x_by` 继承为 `HFExpectConn.EarlyDec`，`Settled` 继承为 `HFExpectConn.ConnSettled`；联合合规运行 `HFExpectConn.EJPath` 投影到 `JRun`（`HFExpectConn.ejpath_jrun`）；不用新步骤的运行就是原来的运行（`HFServerConn.vgroups_nopre`、`vdone_nopre`）；HF-III-D 的 `MInv`、`Ahead` 定义不变，在 `vgroups` 上重新证明 | `theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFMulti.v`、`theories/HFLife.v`、`theories/HFExpectConn.v` | 客户端等待义务不在连接上；「不得等待」按调度假定分档；HS 日志归属需要 `NoPre` |
 <!-- entry architecture-relations 7340 -->
 | HF 请求限制与提前拒绝 → HF 连接（HS-O51） | 已证：条件集合 `HFLimits.RefusalPath` 是 `SStep` 的运行（`HFLimits.keep_srun`），HF-III-C 到 HF-III-H1 关于 `SRun` 的结论全部继承；`HFDuplex.AnswersFor` 的放宽保持 `HFDuplex.refused_method`、`HFServerConn.idle_framed` 的陈述 | `theories/HFLimits.v` | 方法未确定时拒绝的正文义务属于联合运行 |
+<!-- entry architecture-relations 7350 -->
+| HF 角色 → HF 代理与网关（HF-III-H2 第 0 部分） | 已证：`HFRoles.Duty` 在代理上就是 `HFProxy.FwdReq`、`FwdResp`，在网关上就是 `HFRole.GwReq`、`GwResp`；`HFServerConn.scfg` 的字段 `k_proxy` 是 `HFRoles.ServerOf` 在服务器一端的取值（`HFRoles.server_proxy`）；`fq_length` 的放宽保持原有转发 | `theories/HFRoles.v`、`theories/HFProxy.v` | 网关义务没有新增内容；双连接执行尚未建立 |
 <!-- entry guide-paths 8600 -->
 
 ### HTTP 协议形式化 HF
@@ -798,3 +824,4 @@
 17. [`hf-iii-g-v1.md`](hf-iii-g-v1.md)：HF-III-G 报告。先读 `theories/HFDuplex.v` 的 `SwitchOk` 与 `theories/HFServerConn.v` 的 `W_switch`，再读 `theories/HFSwitch.v` 的 `server_switch`、`client_switch`、`server_over`，然后读 `proto`、`EarlyOk`、`GStep`、`grun_jrun` 与第 4 节的边界，最后读 `theories/HFSwitchEx.v` 的见证与第 5 节的 `TStep`；第 9 节是首次评审的整改对照。
 18. [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md)：HF-III-H1 报告。先读 `theories/HFSeq.v` 的 `R1_head`、`R1_rest`、`R1_drop` 与 `theories/HFServerConn.v` 的 `W_early`、`vgroups`、`vdone`，再读 `theories/HFMulti.v` 的 `Decided`、`Written` 与 `theories/HFLife.v`，然后读 `theories/HFExpectConn.v` 的 `HeadAlone`、`AnsweredNow`、`Owes`、`ExpectStep`、`EPath`、`EJPath`、`ConnSettled`、`bodying_next`，最后读 `theories/HFExpectConnEx.v` 的见证；第 0.1 节是首次评审的整改；第 5 节是给 HS、SD-II、IV 的兼容清单。
 19. [`hf-o51-v1.md`](hf-o51-v1.md)：HS-O51 审查报告。先读第 0 节的结论与逐项裁决，再读 `theories/HFDuplex.v` 的 `MethodFixed` 与 `AnswersFor`，然后读 `theories/HFLimits.v` 的 `LimitExceeded`、`LimitBasis`、`RefusalEntry`、`RfcRefusalPath` 与 `refusal_source`，最后读第 4 节 #706 的回归材料。
+20. [`hf-iii-h2-v1.md`](hf-iii-h2-v1.md)：HF-III-H2 第 0 部分的报告。先读第 1 节与 `theories/HFProxy.v` 的 `fq_length`、`canon_length`，再读 `theories/HFRoles.v` 的 `ikind`、`ServerOf`、`Duty`，最后读第 2 节 Host 的四段陈述。
