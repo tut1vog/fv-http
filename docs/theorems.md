@@ -4158,6 +4158,11 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSIdle.attrib_should_joint` | **联合判定**：`JRun ∧ HeadKnown ∧ obeys (c_lv c) Should` 下 `StrictAttrib`、`ExceptionAttrib ↔ ReadLogged`、`RequestAttrib ↔ NoIdleRead ∧ ReadLogged`、`live → SimAttrib ∧ SimExact`（HF-R4 之后在 `vgroups` 上；`ReadLogged` 是已读响应所在序号有日志记录，`NoPre` 蕴含它） | 上面三行 ＋ `HSAttrib.log_bounds` |
 | `HSIdle.should_not_request_attrib` | **遵守 `Should` 也得不到 `HSAttrib.RequestAttrib`**：`HFMultiEx.idle_crosses` 上 `StrictAttrib` 与 `ExceptionAttrib` 成立而 `NoIdleRead` 失败 | `HFMulti.steady_run` ＋ `HSIdle.strict_attrib_should` |
 
+| `HSIdle.answers_pre2`、`HSIdle.refusal_pre2`、`HSIdle.may_refuse_pre2`、`HSIdle.then_drain_pre2`、`HSIdle.ends_pre2` | 两个字节上的 414 拒绝：按非 HEAD 的方法分帧，且不必关闭 | `Spec.Allowed` 的 414 支 ＋ `ST_drain` |
+| `HSIdle.r414body_wrote` | 带正文的 414 是一组合法写出（不宣告关闭） | `HFAssoc.octets_of` ＋ `RSer.rser_ok` |
+| `HSIdle.head_desync_run` | 十一步可达运行：HEAD 的响应没有正文，正文成了下一条响应 | `HFConn.JStep` 逐步 |
+| `HSIdle.should_head_desync`、`HSIdle.strict_attrib_needs_head`、`HSIdle.framings_not_free` | **HS291 = NO**：遵守 `Should` 的客户端下 `Framings`、`HeadKnown` 与五条归属命题同时失败 | 上一条 ＋ `HSAttrib.exception_strict_iff`、`HSAttrib.request_strict_iff` |
+
 ## HTTP 协议形式化 HF-II-D（HF71–HF80）
 
 见 [`hf-ii-d-v1.md`](hf-ii-d-v1.md)。
