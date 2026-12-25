@@ -17,7 +17,12 @@
       drain ([HFSeq.Passing]): the entry is made, nothing is consumed, the
       end comes with later octets and makes no entry ([HFSeq.R1_passed]);
     - [refuse_two_ways]: the same octets, refused and passed in one step
-      or refused and then drained in two: the same log and the same rest;
+      or refused and then drained in two: the same log and the same rest.
+      This is of [Reads1] alone: the second way is no step of a
+      connection ([two_ways_conn], SDII-F104);
+    - [srun_refuse_unconsumed], [srun_refuse_wait_drain]: runs of a server
+      connection from [HFServerConn.sfresh], the refusal that consumes
+      nothing and the refusal that waits for more octets and drains;
     - [answer_by_entry]: a response is for an entry of the log, and
       consumes no input ([HFServerConn.W_answer], [W_switch]).
     So where a response comes from is a matter of entries; where a message
@@ -34,9 +39,10 @@
     - a boundary violation has happened only when a later read starts
       inside the write ([SNSource.next_partial]); [R1p] says exactly this;
     - the reader stands inside a message of the writer ([partial_unsafe],
-      [StartAt]): every entry it makes from here begins there, since HF
-      reads the next message from where it stands; that is a state in
-      which the connection can no longer be read on safely;
+      [StartAt]): a fact of position only (SDII-F105).  A next non-empty
+      read from there violates the boundary ([SNSource.next_partial]);
+      that HF allows such a read, or that the connection breaks a guarantee
+      of its own for later use, is not shown;
     - and the two differ ([unsafe_not_yet]): [R1p] holds, no boundary fact
       holds, the reader stands inside.
 
@@ -45,9 +51,10 @@
     fails ([final_differs_ok]); the converse of [SNSource.r7p_parts] does
     not hold. *)
 From Stdlib Require Import List Arith Lia.
-From FvHttp Require Import Bytes Spec Exec HFContext HFServerRead HFSeq HFServerConn HFDuplexEx.
+From FvHttp Require Import Bytes Spec Exec Sound HFContext HFUri HFServerRead HFDuplex HFSeq HFServerConn HFDuplexEx.
 From FvHttp Require Import H1Joint SLHist SMCore SNSource.
-Import ListNotations.
+From Stdlib Require String.
+Import ListNotations String.StringSyntax.
 
 Local Abbreviation d0 := (0, 0).
 
@@ -113,6 +120,96 @@ Proof.
   assert (P : PassedBy false (bad_host ++ y) y) by (apply passed_passed_by; pose proof (bad_host_goes_on y) as T; inversion T; assumption).
   split; [apply R1_refuse; [exact E|right; split; [exact P|reflexivity]]|].
   split; [apply R1_refuse; [exact E|left; split; [reflexivity|discriminate]]|exact (R1_passed _ _ _ _ _ P)].
+Qed.
+
+(** ** SDII-F104: in the connection, not only in [Reads1] *)
+
+(** [refuse_two_ways] is of [Reads1] alone.  The connection asks more of a
+    refusal that waits: [HFServerConn.E_waits] wants [ServerThen ... Drain],
+    and [HFServerRead.ST_drain] wants that nothing can be passed yet.  On
+    [bad_host ++ y] it can ([HFDuplexEx.bad_host_goes_on]): so the second
+    way is no step of a server connection. *)
+Theorem two_ways_conn c e a y b : k_lv c = Should -> ~ Ends c e (bad_host ++ y) (Refused 400 a) Passing b.
+Proof.
+  intros L En. inversion En as [| |st a' M T| | |]; subst. rewrite L in T.
+  inversion T as [| | | |st' y' r NP P| | |]; subst.
+  pose proof (bad_host_goes_on y) as G. inversion G as [| | |st'' r' Pg| | | |]; subst. exact (NP _ Pg).
+Qed.
+
+(** The server of the witnesses: an origin server, no limits, [Should],
+    never late. *)
+Definition c0 : scfg := mkScfg false false no_limits Should (fun _ => False).
+
+Lemma says_of (x : bytes) : server_says lenient_req EOpen x = SRefuse (Some 400) -> ServerSays no_limits Should EOpen x (SRefuse (Some 400)).
+Proof. intros E. pose proof (server_says_ok no_limits lenient_req EOpen x eq_refl eq_refl) as H. rewrite E in H. exact H. Qed.
+
+Lemma answers_of x m rl fs x' : Head lenient_req x rl fs x' -> fst (fst rl) = m -> AnswersFor x m.
+Proof.
+  intros H E. destruct rl as [[m0 t0] v0]. cbn in E. subst m0. destruct (Head_start _ _ _ _ _ H) as (x1 & S).
+  split; [intros m' t v x2 S'; exact (reqstart_one _ _ _ _ _ _ _ _ _ _ S S')|intros N; destruct (N _ _ _ _ S)].
+Qed.
+
+Lemma bad_host_may : MayRefuse c0 EOpen bad_host 400 (B "GET").
+Proof.
+  split; [apply says_of; vm_compute; reflexivity|]. split.
+  - apply (answers_of _ _ (B "GET", B "/", (1, 1)) [(B "Host", B "a%zz")] []); [|reflexivity].
+    apply (head_loop_sound lenient_req (S (length bad_host))). vm_compute. reflexivity.
+  - split; [discriminate|apply blank_begun; vm_compute; reflexivity].
+Qed.
+
+Lemma half_post_may : MayRefuse c0 EOpen half_post 400 (B "POST").
+Proof.
+  split; [apply says_of; vm_compute; reflexivity|]. split.
+  - apply (answers_of _ _ (B "POST", B "/", (1, 1)) [(B "Host", B "a%zz"); (B "Content-Length", B "5")] (B "he")); [|reflexivity].
+    apply (head_loop_sound lenient_req (S (length half_post))). vm_compute. reflexivity.
+  - split; [discriminate|apply blank_begun; vm_compute; reflexivity].
+Qed.
+
+(** A refusal that consumes nothing, on a run of the connection from
+    [sfresh]: the octets come, the entry is made, nothing is consumed and
+    the server halts. *)
+Theorem srun_refuse_unconsumed : exists s, SRun c0 sfresh s /\
+  s_all s = bad_host /\ s_in s = bad_host /\ s_log s = [Refused 400 (B "GET")] /\ s_mode s = Halted /\ consumed (s_all s) (s_in s) = 0.
+Proof.
+  exists (mkSconn bad_host bad_host EOpen [Refused 400 (B "GET")] Halted true 0 [] [] [] WOpen).
+  split; [|cbn; repeat split; unfold consumed; lia].
+  apply (SR_step c0 sfresh (mkSconn bad_host bad_host EOpen [] Reading false 0 [] [] [] WOpen)).
+  { apply (SR_step c0 sfresh sfresh); [apply SR_here|apply (W_arrive c0 sfresh bad_host); [reflexivity|discriminate]]. }
+  apply (W_take c0 (mkSconn bad_host bad_host EOpen [] Reading false 0 [] [] [] WOpen) (Refused 400 (B "GET")) Halted bad_host true); [reflexivity| |].
+  - apply R1_refuse; [exact bad_host_refused|left; split; [reflexivity|discriminate]].
+  - apply E_stops. exact bad_host_may.
+Qed.
+
+(** Refused, then more octets, then drained: on a run of the connection
+    from [sfresh].  The entry is made at the second state with nothing
+    consumed; the octets that end the request come at the third; the
+    fourth consumes them all and makes no entry. *)
+Theorem srun_refuse_wait_drain : exists s1 s2 s3, SRun c0 sfresh s1 /\ SStep c0 s1 s2 /\ SStep c0 s2 s3 /\
+  s_log s1 = [Refused 400 (B "POST")] /\ s_mode s1 = Passing /\ consumed (s_all s1) (s_in s1) = 0 /\
+  s_log s2 = s_log s1 /\ s_mode s2 = Passing /\ s_all s2 <> s_all s1 /\
+  s_log s3 = s_log s1 /\ s_mode s3 = Reading /\ 0 < consumed (s_all s3) (s_in s3).
+Proof.
+  destruct half_post_drain as [T _]. pose proof T as T'.
+  inversion T' as [| | | |st y r NP P| | |]; subst.
+  pose proof (passed_passed_by _ _ P) as Pb.
+  assert (Ny : y <> []) by (intros ->; rewrite app_nil_r in P; exact (NP _ P)).
+  set (s1 := mkSconn half_post half_post EOpen [Refused 400 (B "POST")] Passing false 0 [] [] [] WOpen).
+  set (s2 := mkSconn (half_post ++ y) (half_post ++ y) EOpen [Refused 400 (B "POST")] Passing false 0 [] [] [] WOpen).
+  set (s3 := mkSconn (half_post ++ y) r EOpen [Refused 400 (B "POST")] Reading false 0 [] [] [] WOpen).
+  exists s1, s2, s3. split; [|split; [|split]].
+  - apply (SR_step c0 sfresh (mkSconn half_post half_post EOpen [] Reading false 0 [] [] [] WOpen)).
+    { apply (SR_step c0 sfresh sfresh); [apply SR_here|apply (W_arrive c0 sfresh half_post); [reflexivity|discriminate]]. }
+    apply (W_take c0 (mkSconn half_post half_post EOpen [] Reading false 0 [] [] [] WOpen) (Refused 400 (B "POST")) Passing half_post false); [reflexivity| |].
+    + apply R1_refuse; [exact half_post_refused|left; split; [reflexivity|discriminate]].
+    + apply E_waits; [exact half_post_may|exact T].
+  - apply (W_arrive c0 s1 y); [reflexivity|discriminate].
+  - apply (W_pass c0 s2 Reading r); [reflexivity|exact (R1_passed _ _ _ _ _ Pb)].
+  - cbn [s_log s_mode s_all s_in s1 s2 s3]. split; [reflexivity|split; [reflexivity|split; [unfold consumed; lia|]]].
+    split; [reflexivity|split; [reflexivity|split; [intros E; apply Ny; apply (app_inv_head half_post); rewrite app_nil_r; exact E|]]].
+    split; [reflexivity|split; [reflexivity|]].
+    destruct (passed_by_cut _ _ _ Pb) as (u & E & Nu & _). unfold consumed.
+    assert (Lu : length (half_post ++ y) = length u + length r) by (rewrite E; apply length_app).
+    destruct u as [|b u]; [contradiction|]. cbn [length] in Lu. lia.
 Qed.
 
 (** A response is for an entry, and consumes no input. *)

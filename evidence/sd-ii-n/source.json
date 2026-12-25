@@ -88,8 +88,8 @@
    "SNSource.r1p_prefix",
    "SNSource.drain_counted"
   ],
-  "status": "EXPERIMENTAL",
-  "note": "cl_of 只是 HFServerRead.next 的类型分类，不是连接状态的忠实观察（SDII-F100）"
+  "status": "ARCHIVED_EXPERIMENTAL",
+  "note": "cl_of 只是 HFServerRead.next 的类型分类，不是连接状态的忠实观察（SDII-F100）；第三轮复核：R1d 停止作为主候选推进，归档为实验候选"
  },
  "responses": {
   "parts": "SNSource.r7p_of_parts",
@@ -135,7 +135,7 @@
   {
    "id": "O-N3-3",
    "task": "SD354",
-   "text": "用 HFSeq.smode 代替 cl_of；区分等待输入与提交一个条目",
+   "text": "末次读之后读方的连接状态取自 HFSeq.smode，不取自 ServerThen 的类型分类；客户端一侧同理",
    "status": "PARTIAL"
   },
   {
@@ -147,6 +147,18 @@
    "id": "O-SDIIO-1",
    "task": "SD-II-O",
    "text": "SNField.regen_unchecked：代理一跳上不比较的重新生成字段，由后续线路一跳承担安全保证；需证明后续线路存在、角色绑定正确、代理写出的消息对应下一条线路的写方观察"
+  },
+  {
+   "id": "O-N3-5",
+   "task": "SD352-D、SD357-B",
+   "text": "Idled 条目不处理请求但产生 408：R7p 不能要求每个响应都对应已读取的请求",
+   "status": "OPEN"
+  },
+  {
+   "id": "O-N3-6",
+   "task": "SD-II-O",
+   "text": "拒绝、排出之后继续读取下一条请求的完整连接见证",
+   "status": "OPEN"
   }
  ],
  "regression": {
@@ -214,7 +226,7 @@
   "SD351": "DONE",
   "SD352": "PARTIAL",
   "SD353": "OPEN",
-  "SD354": "DONE",
+  "SD354": "PARTIAL",
   "SD355": "OPEN",
   "SD357": "PARTIAL"
  },
@@ -225,9 +237,13 @@
     "SNConn.no_span_for",
     "SNConn.drain_prefix",
     "SNConn.refuse_two_ways",
-    "SNConn.answer_by_entry"
+    "SNConn.answer_by_entry",
+    "SNConn.two_ways_conn",
+    "SNConn.srun_refuse_unconsumed",
+    "SNConn.srun_refuse_wait_drain"
    ],
-   "conclusion": "响应来源依赖处理事件（日志条目），消息边界依赖消费区间；需要分开表示"
+   "conclusion": "响应来源依赖处理事件（日志条目），消息边界依赖消费区间；需要分开表示",
+   "scope": "refuse_unconsumed、drain_prefix、refuse_two_ways 只限于 HFSeq.Reads1；srun_refuse_unconsumed、srun_refuse_wait_drain 是从 sfresh 出发的 SRun 见证；two_ways_conn 证明 refuse_two_ways 的第二种路径不是连接步骤"
   },
   "states": {
    "theorems": [
@@ -252,7 +268,32 @@
     "SNConn.partial_unsafe",
     "SNConn.unsafe_not_yet"
    ],
-   "possible": "OPEN"
+   "possible": "OPEN",
+   "layers": [
+    {
+     "layer": "读方位置位于写方消息内部",
+     "status": "PROVED",
+     "theorems": [
+      "SNConn.partial_unsafe",
+      "SNConn.unsafe_not_yet"
+     ]
+    },
+    {
+     "layer": "立即从该位置进行下一次非空读取则边界失步",
+     "status": "PROVED",
+     "theorems": [
+      "SNSource.next_partial"
+     ]
+    },
+    {
+     "layer": "存在 HF 允许的失步延续",
+     "status": "OPEN"
+    },
+    {
+     "layer": "当前连接已违反独立的后续使用安全保证",
+     "status": "OPEN"
+    }
+   ]
   }
  },
  "findings": [
@@ -301,6 +342,35 @@
     "SNConn.final_differs_ok"
    ],
    "retracted": "未归属响应只来自多出的最终响应"
+  },
+  {
+   "id": "SDII-F104",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNConn.two_ways_conn",
+    "SNConn.srun_refuse_unconsumed",
+    "SNConn.srun_refuse_wait_drain"
+   ],
+   "note": "拒绝后排出并继续读取下一条请求的连接运行登记为 O-N3-6"
+  },
+  {
+   "id": "SDII-F105",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNConn.partial_unsafe",
+    "SNConn.unsafe_not_yet",
+    "SNSource.next_partial"
+   ],
+   "retracted": "已经形成不安全的后续读取状态"
+  },
+  {
+   "id": "SDII-F106",
+   "status": "ADDRESSED",
+   "theorems": [
+    "HFSeq.asked",
+    "HFServerConn.log_idled"
+   ],
+   "retracted": "R1p 漏判已确定但未显现的违反；不良构记录的违反不是 Desync；排出与拒绝必须计为读"
   }
  ],
  "independent_evidence": [
@@ -321,5 +391,23 @@
    ],
    "status": "REGISTERED"
   }
- ]
+ ],
+ "registered_questions": [
+  {
+   "id": "HS-408-cross",
+   "source": "HS #687：request_attrib_fails、idle_no_smuggling",
+   "text": "请求边界安全与响应的请求级归属可以分离；是否构成 SD-II 意义下的违反由 SD357-B 独立判断",
+   "status": "OPEN"
+  },
+  {
+   "id": "protocol-attribution",
+   "source": "HF #686 第六节",
+   "text": "协议归属完整性：双方是否把同一段字节交给同一个协议。待评价的语义问题，不加入 DCore，不把切换见证归类为请求走私",
+   "status": "OPEN"
+  }
+ ],
+ "stage": {
+  "status": "CLOSED",
+  "note": "F104–F106 完成后 SD-II-N 阶段性闭合；SD348 等仍开放；DCore v0.3 不冻结"
+ }
 }
