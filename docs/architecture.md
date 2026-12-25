@@ -323,6 +323,14 @@ flowchart TD
 | TD 消息读方 ⇄ `ReqFwd.backend`；MH2 的 SD → SD 1.0（SC-III） | 已证：`SCRead.ho2_same`、`SCRead.ho4_same`、`SCRead.mexcess_bv`、`SCRead.sdh2_sd10` | `theories/SCRead.v` | HO-1、HO-3、HO-5；MT1、MTDB、MTDA（SC-O11） |
 
 | HF 的读取见证（`read_case`、`front_read`）⇄ 按序号的记录对应（HS248–HS250） | 已证：`reads` 向后继承（`HSGot.reads_back`、`HSGot.reads_run`）、关系抽参数的不变量（`HSGot.GIR`、`HSGot.steady_siminv`）、逐条 `rsp_sim`（`HSGot.steady_said_sim`）、归属升级（`HSGot.SimAttrib`、`HSGot.SimExact`、`HSGot.RequestSim`） | `theories/HSGot.v` | `ByClose` 那一支的正文一致性与 `s_left`、`reads` 的必要性、HS-O48b-2 |
+
+| `HFMulti.Steady` 的沿途数量界 ⇄ 归属命题的前提（HS269–HS272） | 已证：请求级记录由 `HFMulti.conn_asked` 直接给出所需事实（`HSFree.asked_has_request`）、连接级记录的序号被钉在客户端请求数上（`HSFree.answer_has_request`）、该序号不会被检验（`HSFree.crossing_index_not_read`） | `theories/HSFree.v` | HS273：让 `HFMulti.Ahead`／`HFMulti.GI` 容纳没有请求的那个序号 |
+
+| `HFMulti.final_case` 的两支定界划分 ⇄ 末条响应的记录（HS260、HS261） | 已证：左支不约束客户端如何收尾，排除右支只需 `HSGot.opens`（`HSGot.sim_client_step_open`、`HSGot.steady_siminv_open`），协议切换收尾进入结论 | `theories/HSGot.v` | HS262 的运行级前提、`ByClose` 一支（HF-III-H3） |
+
+| `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | HS274 本身的判定 |
+
+| `HFOctets.ByClose` 的定界方式 ⇄ 客户端是否收到结束（HS-F126） | 已证：以连接关闭定界的读取必有 `EFin`（`HSGot.byclose_read_fin`），于是 `HSGot.live` 够用，`HSGot.steady_sim_head_unclosed` 覆盖一部分正常定界的关闭运行 | `theories/HSGot.v` | 客户端已收到结束又关闭的那一段 |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
