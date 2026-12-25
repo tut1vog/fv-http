@@ -10,7 +10,7 @@
     - [dev_safe]: the execution of [HFWit.dev_exec], where nginx goes on
       behind "close" and HF's server does not.  Its observation has no
       chain smuggling either: the deviation is not a violation of this
-      property.
+      property, for the given division into the two texts (IV-F89).
 
     Runs of the caller, with the function models as the callees.  No axiom. *)
 From Stdlib Require String.

@@ -20,7 +20,10 @@
     - [writers_same] (IV286), [readers_same] (IV287): they are the writers
       and readers of [HSJoint.conn_obs];
     - [ngx_two_safe] (IV288): so there is no chain smuggling in [ngx_obs];
-    - [ngx_two_safe_direct]: the same from [NgxTwoHS.TwoJoined] alone,
+    - [accepted_written]: the two accepted requests are written out, not only
+      begun;
+    - [ngx_two_safe_direct]: the same, for the given division of the octets
+      into the two requests' texts, from [NgxTwoHS.TwoJoined] alone,
       without [ReqPersists] and without a run of HF.
 
     Request direction, one connection, two accepted requests, SD 1.0.
@@ -221,6 +224,20 @@ Section Main.
     exists h. split; [exact Tk|]. split; [exact J|]. split; [exact Eo|]. rewrite <- Eo. exact (hs_conn_no _ _ _ _ J).
   Qed.
 
+  (** IV-F87: the observation has a writer for each text that the client has
+      begun.  The two that nginx accepted are written out, not only begun:
+      their octets lie in [c_out k]; and HS's observation with the
+      written-out requests alone is safe too. *)
+  Theorem accepted_written c d k h : TwoTaken Q.conf_default V Call Disp PCall KR d q1 q2 later e h -> JRun c d jfresh (k, h) ->
+    Written k 0 /\ Written k 1 /\ (exists b, c_out k = ser q1 ++ ser q2 ++ b) /\ ~ ChainSmuggling (conn_obs_out k h) 0.
+  Proof.
+    intros Tk J. pose proof (tt_log _ _ _ _ _ _ _ _ _ _ _ _ Tk) as L.
+    split; [apply (conn_read_written _ _ _ _ _ J); exists q1; rewrite L; reflexivity|].
+    split; [apply (conn_read_written _ _ _ _ _ J); exists q2; rewrite L; reflexivity|].
+    split; [|exact (hs_conn_out_no _ _ _ _ J)]. destruct (conn_ends _ _ _ _ J) as (_ & _ & (b & B) & _).
+    exists (s_in h ++ b). rewrite B, (tt_all _ _ _ _ _ _ _ _ _ _ _ _ Tk), <- !app_assoc. reflexivity.
+  Qed.
+
   (** Nothing behind the second request: the client need not be assumed. *)
   Lemma drained_arrived : Drained e -> ReqPersists false q1 -> arrived e = ser q1 ++ ser q2.
   Proof.
@@ -248,7 +265,11 @@ Section Main.
     rewrite (tt_rest2 _ _ _ _ _ _ _ _ _ _ _ _ Tk _ _ _ E2) in N. apply (f_equal (@length _)) in N. rewrite dec_length, length_skipn in N. cbn [length] in N. lia.
   Qed.
 
-  (** ** Without HF *)
+  (** ** Without HF
+
+      IV-F88: the division into [ser q1], [ser q2] is given, not found, and
+      nothing is asked of [us], nor of a client.  It is not a statement about
+      another writer's division of the same octets. *)
   Theorem ngx_two_safe_direct us : ~ ChainSmuggling (ngx_obs (ser q1 :: ser q2 :: us) e) 0.
   Proof.
     apply (boundary_no_smuggling _ (ngx_obs (ser q1 :: ser q2 :: us) e) 0). intros n _. unfold ngx_obs. rewrite readers_at. cbn [writers hw hr Nat.add].

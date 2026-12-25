@@ -77,7 +77,7 @@
 - IV271–IV280（IV-VI-E）：nginx 在一条连接上读取两个请求，对应到 HF 服务器的运行 `HFServerConn.SRun`（`NgxTwoHF.ngx_two_taken`）。对每个给定的连续双请求执行，如果第一个请求允许连接保持（`ReqPersists false q1`），HF 服务器有一条运行读入相同的字节，依次取走两个请求，每次剩余的字节与 nginx 相同；HF 状态由 nginx 状态、当前阶段与此前的消费记录算出，路径上每个状态都有对应。这个条件是充要的（`NgxTwoHF.ngx_two_taken_iff`）：先一行 `close`、后一行 `keep-alive` 时 nginx 模型接受两个请求，而 HF 的服务器一旦取走第一个就不能继续（`HFWit.dev_kept_open`）。这是实现模型与 HF 的差异，不能由此推出安全性质被违反。限于非代理、请求方向；响应、拒绝与关闭没有实现证据，IV-VI-D 冻结的可信前提仍然适用
 
 <!-- entry results-proved 1445 -->
-- IV281–IV290（IV-VI-F）：HS 的请求方向安全性质转移到 nginx 的双请求执行。观察由 nginx 的接受位置与客户端的文本构造，不含 HF 或 HS 的结论；它等于一条合法 HF 连接运行 `JRun` 的观察，因此没有链式走私。没有剩余输入时客户端运行由定理给出（`NgxTwoSafe.ngx_two_safe_drained`）；nginx 已读入后续字节时，要求客户端运行覆盖全部到达的字节（`NgxTwoSafe.ngx_two_safe`）。不经过 HF 也能得到没有走私，且不需要 `ReqPersists`（`NgxTwoSafe.ngx_two_safe_direct`），所以 IV-VI-E 的偏差不违反这条性质。只涉及客户端与 nginx 之间的一跳，不涉及代理与后端；IV-VI-D 冻结的可信前提仍然适用
+- IV281–IV290（IV-VI-F）：HS 的请求方向安全性质转移到 nginx 的双请求执行。观察由 nginx 的接受位置与客户端的文本构造，不含 HF 或 HS 的结论；它等于一条合法 HF 连接运行 `JRun` 的观察，因此没有链式走私。没有剩余输入时客户端运行由定理给出（`NgxTwoSafe.ngx_two_safe_drained`）；nginx 已读入后续字节时，要求客户端运行覆盖全部到达的字节（`NgxTwoSafe.ngx_two_safe`）。给定写方的文本划分时，不经过 HF 也能得到没有走私，且不需要 `ReqPersists`（`NgxTwoSafe.ngx_two_safe_direct`）；因此存在不符合 HF 持久连接义务、但在指定写方边界下满足这条性质的执行（`SafeWit.dev_safe`）。只涉及客户端与 nginx 之间的一跳，不涉及代理与后端；IV-VI-D 冻结的可信前提仍然适用
 
 <!-- entry roadmap-done 1990 -->
 | 具体实现验证 IV-I（IV01–IV10） | 完成：版本基线与继承义务清单；P3-O44、P3-O45、PES-O50-1 至 O50-3 的类型复核；`R_hap` 的 `ViewAgree`；可复用的后端读取器证据 `BackReader`；`RAcc`、`SysC`、`KA` 的审计与消去；双实现组合的 PES 性质传递（PES-O50-4 关闭）；两请求联合见证。下一步 IV-II（nginx 源码到 `IStep`）、IV-III（HAProxy 源码到 `IStepH`） | [`iv-v1.md`](iv-v1.md) |
@@ -164,7 +164,7 @@
 | 具体实现验证 IV-VI-E（IV271–IV280） | 完成：nginx 的双请求执行对应到 HF 服务器的运行，并给出一条已知偏差的见证。下一步 IV-VI-F：把 HS 的请求方向结论转移到这些执行 | [`iv-vi-e.md`](iv-vi-e.md) |
 
 <!-- entry roadmap-done 2054 -->
-| 具体实现验证 IV-VI-F（IV281–IV290） | 完成：HS 的请求方向安全性质转移到 nginx 的双请求执行，结论写在由实现构造的观察上。在此暂停，先评估证明链的覆盖范围，再决定扩展 HAProxy、多请求还是响应语义 | [`iv-vi-f.md`](iv-vi-f.md) |
+| 具体实现验证 IV-VI-F（IV281–IV290） | 完成：HS 的请求方向安全性质转移到 nginx 的双请求执行，结论写在由实现构造的观察上。IV-VI 在此闭合，下一阶段是 IV-VII（HAProxy） | [`iv-vi-f.md`](iv-vi-f.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -260,7 +260,7 @@
 | 具体实现验证 IV-VI-E | 只有请求方向，恰好两个被接受的请求，非代理，`Continuous` 的执行，并要求 `ReqPersists false q1`；nginx 的保持连接决定不能推出这个条件。HF 运行没有回答任何请求，不表示 nginx 的响应正确。响应、拒绝、关闭、代理、任意数量的请求与 `JRun` 未覆盖。IV-VI-D 冻结的可信前提全部适用 | [`iv-vi-e.md`](iv-vi-e.md) |
 
 <!-- entry limitations-scope 3495 -->
-| 具体实现验证 IV-VI-F | 客户端与 nginx 之间的一跳，请求方向，恰好两个被接受的请求，SD 1.0。nginx 读入了后续字节时，覆盖这些字节的合法客户端运行是前提，它可能不存在（`NgxTwoSafe.close_no_more`）。不涉及代理、转发后的请求、响应、多连接与 SD-II。IV-VI-D 冻结的可信前提全部适用，不是关于任意 C 执行的定理 | [`iv-vi-f.md`](iv-vi-f.md) |
+| 具体实现验证 IV-VI-F | 客户端与 nginx 之间的一跳，请求方向，恰好两个被接受的请求，SD 1.0。nginx 读入了后续字节时，覆盖这些字节的合法客户端运行是前提，它可能不存在（`NgxTwoSafe.close_no_more`）。不经过 HF 的版本要求给定写方的文本划分，不是关于任意输入或任意客户端的结论。不涉及代理、转发后的请求、响应、多连接与 SD-II。IV-VI-D 冻结的可信前提全部适用，不是关于任意 C 执行的定理 | [`iv-vi-f.md`](iv-vi-f.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -913,7 +913,8 @@
 | --- | --- | --- |
 | `NgxTwoSafe.ngx_two_safe_drained` | 存在客户端写出两个请求的 `JRun`，它的观察等于 nginx 执行的观察，后者没有链式走私 | `NgxTwoHF.ngx_two_taken` 的前提；`c_persist c = true`；没有剩余输入 |
 | `NgxTwoSafe.ngx_two_safe` | 同上，允许剩余输入 | `NgxTwoHF.ngx_two_taken` 的前提；一条覆盖全部到达字节的 HF 客户端运行 |
-| `NgxTwoSafe.ngx_two_safe_direct` | nginx 执行的观察没有链式走私，不经过 HF | `NgxTwoHS.ngx_two_requests_continuous` 的前提 |
+| `NgxTwoSafe.ngx_two_safe_direct` | nginx 执行的观察没有链式走私，不经过 HF | `NgxTwoHS.ngx_two_requests_continuous` 的前提；写方的前两段给定为 `ser q1`、`ser q2` |
+| `NgxTwoSafe.accepted_written` | 与 nginx 两次接受对应的客户端请求均已完整写出 | `ngx_two_safe` 的结论 |
 | `NgxTwoSafe.client_two_run` | HF 客户端写出两个请求的运行 | `ser_ok`、`ReqPersists false q1`、`c_persist c = true` |
 | `NgxTwoSafe.joint` | 客户端与服务器各自的运行合成一条 `JRun` | 客户端尚未收到响应，写出覆盖到达 |
 | `NgxTwoSafe.writers_same`、`NgxTwoSafe.readers_same` | HS 的写方与读方就是由文本和 nginx 接受位置得到的区间 | 前者只需客户端的文本；后者需要 IV-VI-D6 连续版本的前提 |
