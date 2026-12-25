@@ -10,11 +10,12 @@
 
     [normal_end]: the last stream is given up in the middle; the
     connection ends without an error, all that entered the buffer was sent,
-    and the last request is not whole.
+    and of the last request only a part entered it.
 
-    [keeps_needed]: a second message behind a part of the first is not an
-    arrangement of the two.  So the theorems need the condition of
-    [HapBack.keeps]; octets written down, no run reaches them.
+    [unfinished_then_next]: a second message behind a part of the first
+    is not an arrangement of the two.  A fact about these octets, which are
+    written down; no run reaches them, and nothing is said about a machine
+    without one of the conditions of [HapBack.keeps] (IV-F116).
 
     The runs are computed by [play], a function whose steps are steps of
     [HapBack.bstep] ([play_run]); they are runs of the function model and
@@ -175,6 +176,6 @@ Proof.
   - split; [vm_compute; discriminate|]. repeat split.
 Qed.
 
-(** ** Without the condition for using a connection again *)
-Theorem keeps_needed : ~ exists m p, Arranged [t_post; t_get] m p (firstn 64 t_post ++ t_get).
+(** ** Octets that are no arrangement *)
+Theorem unfinished_then_next : ~ exists m p, Arranged [t_post; t_get] m p (firstn 64 t_post ++ t_get).
 Proof. intros (m & p & A). destruct (arranged_prefix _ _ _ _ A) as (r & E). apply (f_equal (firstn 80)) in E. vm_compute in E. discriminate E. Qed.

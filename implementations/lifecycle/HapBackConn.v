@@ -9,15 +9,18 @@
       then what was dropped, then what the buffer still holds; nothing was
       dropped while no error is noted;
     - [put_whole] (IV405): while a stream is attached, and while the
-      connection can be used again, all messages before it are in the
-      buffer's history whole and one behind the other;
+      connection can be used again, all messages before it have entered the
+      buffer whole and one behind the other.  They need not have been sent;
     - [put_arranged], [sent_arranged] (IV406, IV407): what entered the
       buffer, and what the kernel accepted, is some whole texts in the
       order of attachment and then at most a beginning of the next one;
     - [hap_put], [hap_sent] (IV408): with the evidence for each message,
       each whole text is a request by the strict grammar, whatever follows,
-      and corresponds to the client's request that was handed on;
-    - [hap_sent_two]: with two whole requests the octets have the form that
+      and corresponds to a client's request that was handed on.  One by
+      one: nothing is said of the client connection the requests came on,
+      of their order there, or that they are different requests (IV-F114);
+    - [hap_sent_two]: once the kernel has accepted two requests whole, the
+      octets it accepted (not those received, IV-F115) have the form that
       [HapNgx.hap_ngx_two] asks of its input;
     - [fin_sent], [err_stops] (IV409): after a normal end all that entered
       the buffer was sent; after an error nothing more is sent.  Neither

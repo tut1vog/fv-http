@@ -206,7 +206,7 @@
 | 具体实现验证 IV-VIII-B1（IV383–IV394） | 完成：nginx 双请求定理对 `ser` 的依赖清点与推广，HAProxy 输出到 nginx 输入的接口定理与非空见证。后端连接上的排列见 IV-VIII-B2 | [`iv-viii-b1.md`](iv-viii-b1.md) |
 
 <!-- entry roadmap-done 2059 -->
-| 具体实现验证 IV-VIII-B2（IV395–IV412） | 完成：后端连接的函数模型，排列 R 的定理，来源对应，结束方式，三个运行见证，新增可信前提 IV-O387 到 IV-O389，组合前验收。是否进入 IV-VIII-C（与 nginx 组合）待用户裁决 | [`iv-viii-b2.md`](iv-viii-b2.md) |
+| 具体实现验证 IV-VIII-B2（IV395–IV412） | 完成：后端连接的函数模型，排列 R 的定理，来源对应，结束方式，三个运行见证，新增可信前提 IV-O387 到 IV-O389，组合前验收。已批准进入 IV-VIII-C（与 nginx 组合） | [`iv-viii-b2.md`](iv-viii-b2.md) |
 
 <!-- entry roadmap-done 2048 -->
 | 具体实现验证 IV-VI-D2（IV221–IV230） | 完成：五个字段与解析状态的初值由 `ngx_http_create_request` 的 C 证明给出，前提是最小的分配合同。缓冲区交接已由 IV-VI-D3 给出 | [`iv-vi-d2.md`](iv-vi-d2.md) |
@@ -323,7 +323,7 @@
 | 具体实现验证 IV-VIII-B1 | 后端连接上的字节是 `o1 ++ o2 ++ …` 是前提（HAProxy 一侧由 IV-VIII-B2 的模型给出，尚未组合）；nginx 接受两个请求是前提；第一个请求的正文须在头部解析结束时已在缓冲区中；HAProxy 读取的客户端字节与 nginx 到 HF 服务器运行的路线仍以 `ser` 陈述。这不是 HAProxy 到 nginx 的端到端结论 | [`iv-viii-b1.md`](iv-viii-b1.md) |
 
 <!-- entry limitations-scope 3500 -->
-| 具体实现验证 IV-VIII-B2 | 连接模型是读源码得到的函数模型（IV-O387）；连接池中的每个流都在 IV-VIII-A 的执行域内（IV-O388），排除健康检查复用连接池、HTTP/2 前端与协议升级；内核接受不等于服务器收到（IV-O389）。没有说每个请求都被发送或只发送一次，没有建模响应，也没有与 nginx 的执行组合 | [`iv-viii-b2.md`](iv-viii-b2.md) |
+| 具体实现验证 IV-VIII-B2 | 连接模型是读源码得到的函数模型（IV-O387）；连接池中的每个流都在 IV-VIII-A 的执行域内（IV-O388），排除健康检查复用连接池、HTTP/2 前端与协议升级；内核接受不等于服务器收到（IV-O389）。没有说每个请求都被发送或只发送一次；来源对应是逐项的，不含同一客户端连接、次序与不重复（IV-O390）；没有建模响应，也没有与 nginx 的执行组合 | [`iv-viii-b2.md`](iv-viii-b2.md) |
 
 <!-- entry architecture-relations 6950 -->
 | nginx `IStep` ‖ HAProxy `IStepH` → 第二跳上的 PES 可观察保证（IV-I） | 已证（单向；实现侧模型层；前提与 `PCNgxHapStage.nh_stage_profile_dis` 相同，不再需要 `KA`、`RAcc`、`SysC`） | `IVNgxHap.nh_pes`、`IVNgxHap.nh_pes_cond`、`IVNgxHap.nh_pes_witness`、`IVHapPES.chain_impl_pes`、`IVHapPES.ka_fwd`、`IVHapPES.view_hap` | 参考读取器取 `PESChainInst.B_s`；取 HAProxy 自己的解析器时 `SysC` 为假（`IVHapPES.sysc_hap_false`），见 [`iv-v1.md`](iv-v1.md) |
@@ -1131,11 +1131,11 @@
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
 | `HapBackConn.hap_sent`、`HapBackConn.hap_put` | 发送的、进入缓冲区的字节是 `o1 ++ … ++ om ++ p`，`p` 是下一个文本的真前缀；每个文本合法并对应一个客户端请求 | `HapBackConn.Sourced` |
-| `HapBackConn.hap_sent_two` | 至少两个请求完整发送时，字节是 `o1 ++ o2 ++ 后续` | 同上 |
+| `HapBackConn.hap_sent_two` | 至少两个请求完整被内核接受时，接受的字节是 `o1 ++ o2 ++ 后续` | 同上 |
 | `HapBackConn.sent_arranged`、`HapBackConn.put_arranged` | 只有排列 | 每个消息有文本 |
 | `HapBackConn.order` | 进入的字节 = 已发送 ++ 已丢弃 ++ 仍在缓冲区 | 同上 |
-| `HapBackConn.put_whole` | 空闲时全部请求完整；有流附着时它之前的请求完整 | 同上 |
+| `HapBackConn.put_whole` | 空闲时全部请求完整进入缓冲区；有流附着时它之前的请求完整进入缓冲区 | 同上 |
 | `HapBackConn.fin_sent`、`HapBackConn.err_stops`、`HapBackConn.sent_grows` | 正常结束时全部发送；出错后不再发送；已发送的只增加 | `HapBackConn.fin_sent` 需要每个消息有文本 |
 | `HapBackConn.received_arranged` | 服务器收到的字节有同样的排列 | 收到的是已发送字节的前缀（IV-O389） |
-| `HapBackWit.two_and_part`、`HapBackWit.idle_unsent`、`HapBackWit.normal_end` | 两个完整请求加第三个的一部分；未发送完即可复用；正常结束而最后一个不完整 | 函数模型的运行 |
-| `HapBackWit.keeps_needed` | 没有复用条件时排列不成立 | 字节直接写出，不是运行到达的 |
+| `HapBackWit.two_and_part`、`HapBackWit.idle_unsent`、`HapBackWit.normal_end` | 两个完整请求加第三个的一部分；未被内核全部接受即可复用；正常结束而最后一个不完整 | 函数模型的运行 |
+| `HapBackWit.unfinished_then_next` | 一个文本的真前缀后接另一个文本，不是排列 | 字节直接写出，不是运行到达的；不是某一项复用条件的必要性证明 |
