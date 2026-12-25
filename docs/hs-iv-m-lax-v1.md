@@ -17,7 +17,7 @@ Theorem head_known_not_attrib : exists c d k s,
   ~ StrictAttrib k s /\ ~ SimAttrib k s /\ ~ RespAttrib k s /\ ~ Steady c d (k, s) /\ ~ obeys (c_lv c) Should.
 ```
 
-运行本身是 `lax_crossing_run`，逐步都是 `HFConn.JStep` 的构造子，两侧配置都是现成的：服务器是 `HSRefuse.origin_late`（`k_lv = Should`，**完全遵守规范**），客户端是 `cl_lax = mkCcfg RoleUA true Must`——它遵守所有 MUST，只是不遵守 SHOULD。
+运行本身是 `lax_crossing_run`，逐步都是 `HFConn.JStep` 的构造子，两侧配置都是现成的：两侧的配置只说模型里的**形式化合规等级**：服务器是 `HSRefuse.origin_late`（`k_lv = Should`），客户端是 `cl_lax = mkCcfg RoleUA true Must`（`c_lv = Must`）。这两个等级是 HF 执行语义里的参数，**不等于**「完全遵守 RFC」或「遵守所有 MUST」——这两个执行域与 RFC 全部允许行为之间的对应程度由 HF 的规范符合性工作负责（HS-F127）。
 
 响应方面只定义了两件东西，都由 `HFAssoc.octets_of` 按 `rser_ok` 机证为合法：
 
@@ -53,9 +53,19 @@ Definition r408b : response := mkResponse (1, 1) 408 [] [(s_Content_Length, dec 
 
 说了：在 SD 1.0 的 HTTP/1.1 连接模型里，`JRun ∧ HeadKnown` 不足以保证响应归属，**无论归属命题取到多弱**（`RespAttrib` 已经是最弱的一条，它只要求「读到的那条是服务器在同一序号决定的某条的字节级前段」）。要恢复归属，必须另外约束决定数与请求数的关系（`Steady`），或者另外约束客户端的取舍行为（`obeys … Should`）。
 
-没说：没有说任何真实服务器会把一段完整响应文本放进 408 的正文里。见证是对「规范允许的服务器」全称量词的一个实例化——它说的是**框架允许**，不是**实现如此**。也没有说这条运行里有谁违反了 MUST：客户端违反的是 SHOULD 级要求（丢弃无法归属的字节），服务器一条都没违反。
+没说：没有说任何真实服务器会把一段完整响应文本放进 408 的正文里。见证是对「HF 的执行语义允许的服务器」这个全称量词的一个实例化——它说的是**模型允许**，不是**实现如此**。也没有说这条运行合乎 RFC：它只说这条运行落在 HF 的 `c_lv = Must` 执行域里，而那一步用的 `U_adrift` 在 HF 里挂在 `Should` 级上。
 
 对安全专家的线索（本项目只到这里为止，不做 PoC、不做复现）：这条运行是响应队列错位的模型级形状，它需要两件事同时成立——**连接级的拒绝响应带有可被解析为响应的内容**，以及**一端会丢弃自己无法归属的字节而不是终止连接**。第二件事就是 `U_adrift`，它在实现里对应的是「跳过垃圾字节继续读下一个响应」这一类容错。
+
+### 3.1 本轮分别公布的三条（HS-F127）
+
+这三条是互相独立的，不能合成一句「规范允许走私」：
+
+1. **HF 的 `Must` 级客户端存在使严格归属失败的可达执行**（本文的 `head_known_not_attrib`）。
+2. **HF 的 `Should` 级客户端在 `HeadKnown` 下满足严格归属**（`HSIdle.strict_attrib_head_should`，在本栈最上面那个 PR 里）。
+3. **HF 的这两个执行域与 RFC 全部允许行为之间的对应程度，仍由 HF 的规范符合性工作负责**，本文不作判断。
+
+第 3 条不是客套话。评审独立核对了 RFC 9112 §9.2：没有待处理请求时收到数据，客户端**不能把它视为有效响应**（MUST NOT），而关闭连接是 SHOULD 级、纯 CRLF 的情况另有例外。HF 把「丢弃无法归属的字节」这件事挂在 `Should` 级的 `U_adrift` 上；如果 HF 的 `Must` 级最终要覆盖 §9.2 的那条 MUST NOT，本文这条见证所在的执行域就比现在的 `c_lv = Must` 更窄。那是 HF 的规范符合性问题，不是本判定的前提：本判定说的是「在 HF 当前的 `Must` 级执行域里可达」，并且这一点与第 2 条正面结论同时成立。
 
 ## 4. HS275 与 HS277 跟着一起判定
 
