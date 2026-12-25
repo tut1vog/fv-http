@@ -68,7 +68,7 @@
 
 <!-- entry results-main 1480 -->
 
-- **HTTP 协议形式化 HS-O51 的审查（请求限制与提前拒绝）。** 按 HS291 交叉评审交给 HF 的审查项，依据 RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.9、§15.5.14、§15.5.15 独立裁决。任意的 `HFServerRead.limits` 是过度近似：414、431、413 分别要求请求目标已开始到达、字段行已开始、头部已完整且表明有内容（`HFLimits.LimitBasis`），`Should` 等级的 414 还要求请求行超过 8000 字节。`HFDuplex.AnswersFor` 原来把请求行未完整等同于方法未知，排除了对目标很长的 HEAD 按 HEAD 定界的 414，现已放宽为允许按已确定的方法定界（`HFDuplex.MethodFixed`），原有运行全部保留。基础关系之外，给出 RFC 合规子域 `HFLimits.RfcServer`：限制有对象证据，拒绝按已确定的方法定界，`Should` 等级的 408 关闭连接。子域中限制拒绝按报文的方法定界，HEAD 没有正文（`HFLimits.rfc_limit_head`），HS291 的配置不在子域中（`HFLimits.short_not_ok`）。方法未确定时拒绝正文的义务属于联合运行，由 HS 的 `HeadKnown` 承载。见 [`hf-o51-v1.md`](hf-o51-v1.md)。
+- **HTTP 协议形式化 HS-O51 的审查（请求限制与提前拒绝）。** 按 HS291 交叉评审交给 HF 的审查项，依据 RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.14、§15.5.15 独立裁决。任意的 `HFServerRead.limits` 是过度近似：超限判断是服务器的外部契约（`HFLimits.LimitExceeded`），但 414、431、413 的协议对象必须已经出现，分别是请求目标已开始、字段行已开始、请求行已完整（`HFLimits.LimitBasis`）。`HFDuplex.AnswersFor` 原来把请求行未完整等同于方法未知，排除了对目标很长的 HEAD 按 HEAD 定界的 414，现已放宽为允许按已确定的方法定界（`HFDuplex.MethodFixed`），原有运行全部保留。基础关系之外，给出拒绝与限制的条件集合 `HFLimits.RfcRefusalPath`（不是完整的 RFC 合规服务器执行域）：日志第 `i` 条拒绝可以追到产生它的步骤与输入（`HFLimits.refusal_source`），限制拒绝按报文的方法定界，HEAD 没有正文（`HFLimits.rfc_limit_head`），有一条实际触发 414 的运行（`HFLimits.limit_run`），HS291 的配置不在其中（`HFLimits.short_not_ok`）。RFC 9110 没有要求请求级 408 关闭，关闭是可选策略 `HFLimits.CloseOn408`。方法未确定时拒绝正文的义务属于联合运行，由 HS 的 `HeadKnown` 承载。见 [`hf-o51-v1.md`](hf-o51-v1.md)。
 
 <!-- entry results-proved 1500 -->
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
@@ -135,7 +135,7 @@
 
 <!-- entry results-proved 1680 -->
 
-- HS-O51 的审查：限制的协议对象证据与配置条件；方法已确定时的定界；RFC 合规子域中限制拒绝的定界、HEAD 无正文、`Should` 等级 408 的关闭；HS291 配置的回归。全部不含公理。
+- HS-O51 的审查：超限的外部契约与协议对象的必要条件；方法已确定时的定界；按日志序号的拒绝来源；条件集合中限制拒绝的定界与 HEAD 无正文；实际触发 414 的运行；请求级 408 关闭的可选策略；HS291 配置的回归。全部不含公理。
 
 <!-- entry roadmap-done 2100 -->
 | HTTP 协议形式化 HF-I-A（HF01–HF10） | RFC 9110 §13–§15 的请求处理与响应决策：处理上下文、条件求值准入与顺序、2xx 例外、Range 适用性、统一规范关系、参考算法的可靠性与非空性、逐条追溯；`scripts/check-hf.sh`。后续：HF-II（RFC 9110 其余语义）至 HF-VIII（组合、覆盖审计、独立实现实验与冻结），终止条件见 [`hf-goals.md`](hf-goals.md) | [`hf-i-a-v1.md`](hf-i-a-v1.md) |
@@ -189,7 +189,7 @@
 <!-- entry roadmap-done 2270 -->
 | HTTP 协议形式化 HF-III-H1（HF-R3、HF-R4） | RFC 9110 §10.1.1、§15.2，RFC 9112 §9.3、§9.6：请求先读头部再读内容、提前响应、请求的消费与放弃、连接运行上的 Expect 义务、与连接复用条件一致。后续：HF-III-H2（HF-R5、HF-R7：代理联合执行与流式转发）、HF-III-H3（HF-R2、HF-R6） | [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md) |
 <!-- entry roadmap-done 2280 -->
-| HTTP 协议形式化 HS-O51 的审查 | RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.9、§15.5.14、§15.5.15：请求限制的协议对象、方法已确定时的定界、408 的关闭、RFC 合规子域 | [`hf-o51-v1.md`](hf-o51-v1.md) |
+| HTTP 协议形式化 HS-O51 的审查 | RFC 9112 §3、§6.3，RFC 9110 §5.4、§9.3.2、§15.5.14、§15.5.15：请求限制的协议对象、方法已确定时的定界、拒绝的来源、拒绝与限制的条件集合 | [`hf-o51-v1.md`](hf-o51-v1.md) |
 <!-- entry theorems-lines 3700 -->
 
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
@@ -646,12 +646,12 @@
 
 | 定理 | 结论 | 条件 |
 | --- | --- | --- |
-| `HFLimits.basis_fixed` | 有证据的 413、414、431，限制成立时方法已确定，输入不是空白 | `limit st` |
-| `HFLimits.rfc_limit_framed`、`HFLimits.rfc_limit_head` | 子域中的限制拒绝按报文还能成为的请求行的方法定界；还能成为 HEAD 时按 HEAD 定界，没有正文 | `RfcServer` |
-| `HFLimits.rfc_late_halts` | `Should` 等级的 408 是最后一条记录，之后不再读取，连接到期关闭 | `RPath` |
-| `HFLimits.should_414_long` | `Should` 等级的 414 要求输入超过 8000 字节 | 无 |
-| `HFLimits.no_limits_ok`、`HFLimits.rfc_answers`、`HFLimits.rfc_quiet` | 没有限制的配置在子域中；子域要求的定界总是基础关系允许的；不记录拒绝的步骤不受约束 | 无 |
-| `HFLimits.he_unfixed`、`HFLimits.short_not_ok` | 只收到 `HE` 时方法不确定；在那里成立的限制没有证据 | 具体字节 |
+| `HFLimits.basis_fixed` | 有对象的 413、414、431，方法已确定，输入不是空白 | `limit st` |
+| `HFLimits.refusal_source`、`HFLimits.rfc_limit_head` | 日志第 `i` 条拒绝：产生它的步骤与输入；限制拒绝有超限判断与协议对象，按报文还能成为的请求行的方法定界；还能成为 HEAD 时按 HEAD 定界，没有正文 | `RfcRefusalPath` |
+| `HFLimits.limit_run` | 一条触发 414 限制、按 HEAD 定界、满足全部条件的运行 | 具体字节 |
+| `HFLimits.late_halts` | 可选策略之下，请求级 408 是最后一条记录，之后不再读取，连接到期关闭 | `CloseOn408` |
+| `HFLimits.no_limits_ok`、`HFLimits.rfc_answers`、`HFLimits.refusal_quiet` | 没有限制的配置满足 `LimitsOk`；要求的定界总是基础关系允许的；不记录拒绝的步骤不受约束 | 无 |
+| `HFLimits.he_unfixed`、`HFLimits.short_not_ok` | 只收到 `HE` 时方法不确定；在那里成立的限制没有对象 | 具体字节 |
 
 <!-- entry limitations-scope 3600 -->
 - **HTTP 协议形式化（HF-I-A）**：只覆盖 RFC 9110 §13、§14 与 §15 中 200、206、304、412、416 的服务器侧义务。bytes 以外的范围单位不能产生 206；multipart 正文的其他布局见 HF-II-C；缓存只处理存储的 200。转发时只有完整的 200 可以提供验证器。规范关系对 RFC 文字的忠实性与完整性没有证明，依据是逐条追溯。RFC 有几处文字冲突，所作的解释列为 HF-Q1 到 HF-Q7。见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
@@ -718,7 +718,7 @@
 
 <!-- entry limitations-scope 3780 -->
 
-- **HTTP 协议形式化（HS-O51 的审查）**：基础关系仍允许没有对象证据的限制和 `Should` 等级下 408 之后继续读，两者是明确的过度近似，RFC 合规子域 `HFLimits.RfcServer` 排除它们；方法未确定时拒绝的正文义务不在服务器一侧，要在联合运行上对照客户端的请求判断（HS 的 `HeadKnown` 比 RFC 9110 §9.3.2 稍强）；413 的证据不区分声明长度与已收内容，431 只看头部字段；用 408 代替 414 的失步运行没有写成见证；子域与 `HFExpectConn.EPath` 的合取没有写出。见 [`hf-o51-v1.md`](hf-o51-v1.md)。
+- **HTTP 协议形式化（HS-O51 的审查）**：基础关系仍允许没有协议对象的限制，是明确的过度近似，条件集合 `HFLimits.RfcRefusalPath` 排除它；它不是完整的 RFC 合规服务器执行域（不含完整 Expect、提前响应的决定依据、代理转发、关闭与生命周期契约）；超限判断是外部契约，`LimitBasis` 只是必要条件，没有证明它是最弱的；方法未确定时拒绝的正文义务不在服务器一侧，要在联合运行上对照客户端的请求判断（HS 的 `HeadKnown` 比 RFC 9110 §9.3.2 稍强）；431 只看头部字段；请求行至少支持 8000 字节是单独的配置条件 `HFLimits.LineSupport`；请求级 408 的关闭不是 RFC 9110 的义务，只作为可选策略。见 [`hf-o51-v1.md`](hf-o51-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]
@@ -768,7 +768,7 @@
 <!-- entry architecture-relations 7330 -->
 | HF Expect 与提前响应 → HF 连接（HF-III-H1） | 已证：HF-III-E 的服务器义务在连接运行上继承为 `HFExpectConn.ExpectStep`（同一个 `Answered`、`Owed`，回答绑定到当前请求，触发看字节），`x_by` 继承为 `HFExpectConn.EarlyDec`，`Settled` 继承为 `HFExpectConn.ConnSettled`；联合合规运行 `HFExpectConn.EJPath` 投影到 `JRun`（`HFExpectConn.ejpath_jrun`）；不用新步骤的运行就是原来的运行（`HFServerConn.vgroups_nopre`、`vdone_nopre`）；HF-III-D 的 `MInv`、`Ahead` 定义不变，在 `vgroups` 上重新证明 | `theories/HFSeq.v`、`theories/HFServerConn.v`、`theories/HFMulti.v`、`theories/HFLife.v`、`theories/HFExpectConn.v` | 客户端等待义务不在连接上；「不得等待」按调度假定分档；HS 日志归属需要 `NoPre` |
 <!-- entry architecture-relations 7340 -->
-| HF 请求限制与提前拒绝 → HF 连接（HS-O51） | 已证：RFC 合规子域 `HFLimits.RPath` 是 `SStep` 的运行（`HFLimits.rpath_srun`），HF-III-C 到 HF-III-H1 关于 `SRun` 的结论全部继承；`HFDuplex.AnswersFor` 的放宽保持 `HFDuplex.refused_method`、`HFServerConn.idle_framed` 的陈述 | `theories/HFLimits.v` | 方法未确定时拒绝的正文义务属于联合运行 |
+| HF 请求限制与提前拒绝 → HF 连接（HS-O51） | 已证：条件集合 `HFLimits.RefusalPath` 是 `SStep` 的运行（`HFLimits.keep_srun`），HF-III-C 到 HF-III-H1 关于 `SRun` 的结论全部继承；`HFDuplex.AnswersFor` 的放宽保持 `HFDuplex.refused_method`、`HFServerConn.idle_framed` 的陈述 | `theories/HFLimits.v` | 方法未确定时拒绝的正文义务属于联合运行 |
 <!-- entry guide-paths 8600 -->
 
 ### HTTP 协议形式化 HF
@@ -797,4 +797,4 @@
 16. [`hf-o44-impl-v1.md`](hf-o44-impl-v1.md)：HS-O44 定义修改的报告。先读第 1 节的定义变化，再读 `theories/HFConn.v` 的 `FinFrom`、`theories/HFServerRead.v` 的 `ReqBegun` 与 `theories/HFSeq.v` 的 `Idled`，最后读第 6 节的见证变化。
 17. [`hf-iii-g-v1.md`](hf-iii-g-v1.md)：HF-III-G 报告。先读 `theories/HFDuplex.v` 的 `SwitchOk` 与 `theories/HFServerConn.v` 的 `W_switch`，再读 `theories/HFSwitch.v` 的 `server_switch`、`client_switch`、`server_over`，然后读 `proto`、`EarlyOk`、`GStep`、`grun_jrun` 与第 4 节的边界，最后读 `theories/HFSwitchEx.v` 的见证与第 5 节的 `TStep`；第 9 节是首次评审的整改对照。
 18. [`hf-iii-h1-v1.md`](hf-iii-h1-v1.md)：HF-III-H1 报告。先读 `theories/HFSeq.v` 的 `R1_head`、`R1_rest`、`R1_drop` 与 `theories/HFServerConn.v` 的 `W_early`、`vgroups`、`vdone`，再读 `theories/HFMulti.v` 的 `Decided`、`Written` 与 `theories/HFLife.v`，然后读 `theories/HFExpectConn.v` 的 `HeadAlone`、`AnsweredNow`、`Owes`、`ExpectStep`、`EPath`、`EJPath`、`ConnSettled`、`bodying_next`，最后读 `theories/HFExpectConnEx.v` 的见证；第 0.1 节是首次评审的整改；第 5 节是给 HS、SD-II、IV 的兼容清单。
-19. [`hf-o51-v1.md`](hf-o51-v1.md)：HS-O51 审查报告。先读第 0 节的结论与逐项裁决，再读 `theories/HFDuplex.v` 的 `MethodFixed` 与 `AnswersFor`，然后读 `theories/HFLimits.v` 的 `LimitBasis`、`RfcEntry`、`RfcServer` 与 `rfc_limit_head`，最后读第 4 节 #706 的回归材料。
+19. [`hf-o51-v1.md`](hf-o51-v1.md)：HS-O51 审查报告。先读第 0 节的结论与逐项裁决，再读 `theories/HFDuplex.v` 的 `MethodFixed` 与 `AnswersFor`，然后读 `theories/HFLimits.v` 的 `LimitExceeded`、`LimitBasis`、`RefusalEntry`、`RfcRefusalPath` 与 `refusal_source`，最后读第 4 节 #706 的回归材料。
