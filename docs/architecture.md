@@ -334,6 +334,18 @@ flowchart TD
 | `HFMulti.conn_log_split` 的 `l ++ o` 分解 ⇄ `HFMulti.Steady` 的那个界（HS274 的第一步） | 已证：界只有在服务器**回答了**连接级记录时才被破坏，条件弱化为 `HSFree.IdleUnanswered`（`HSFree.jrun_steady_idle_unanswered`） | `theories/HSFree.v` | HS274 本身的判定 |
 
 | `HFOctets.ByClose` 的定界方式 ⇄ 客户端是否收到结束（HS-F126） | 已证：以连接关闭定界的读取必有 `EFin`（`HSGot.byclose_read_fin`），于是 `HSGot.live` 够用，`HSGot.steady_sim_head_unclosed` 覆盖一部分正常定界的关闭运行 | `theories/HSGot.v` | 客户端已收到结束又关闭的那一段 |
+
+| 连接自己那条 408 的序号 ⇄ 客户端的 owner（HS273a） | 已证：`HSIdle.MInvX` 是 `HFMulti.MInv` 的推广，容纳该记录越过请求数的状态；客户端各步的归类与 `K_start` 的闭合（`HSIdle.crossing_ahead`） | `theories/HSIdle.v` | `HSIdle.StaleAhead`；`HFMulti.Later` 的推广 |
+
+| `HFAssoc.Unowned` 的三支 ⇄ 写出的一组没有空白前缀（HS273c 的第一半） | 已证：遵守 `Should` 的客户端取不走那条 408（`HSIdle.unowned_blank_nil`），客户端每一步都保持 `HSIdle.MInvX0`（`HSIdle.client_step_x0`） | `theories/HSIdle.v` | 宽松客户端那一半的判定 |
+
+| 连接级 408 的正文 ⇄ 客户端的响应归属（HS274） | 已证为 **NO**：`HSIdle.head_known_not_attrib`——不遵守 `Should` 的客户端丢掉那条 408 的头部、在同一序号登记请求、再把正文读成自己的响应；同一条运行由 `HSGot.steady_sim_attrib_live` 的逆否不满足 `HFMulti.Steady` | `theories/HSIdle.v` | 收紧版（加 `obeys … Should`）的判定 |
+
+| 前方的组链 ⇄ 连接自己那条记录（HS273b 的另一半） | 已证：`HSIdle.LaterX` 是 `HFMulti.Later` 的推广（`HSIdle.later_laterX`），末项可以是连接级记录；服务器走进交叉状态的那一步在流水线情形下闭合（`HSIdle.ahead_snoc_idle`、`HSIdle.minv_answer_idle`） | `theories/HSIdle.v` | 客户端一侧对 `HSIdle.AheadI` 的保持；从运行推出写方已结束 |
+
+| 客户端的 SHOULD 级取舍 ⇄ 响应归属（HS273d） | 已证为 **YES**：`HSIdle.strict_attrib_should`——客户端遵守 `Should` 时归属不需要任何数量条件；两侧的保持是 `HSIdle.client_step_x1` 与 `HSIdle.server_step_free`，后者把「写方已结束」从前提变成由运行推出 | `theories/HSIdle.v` | 响应语义一致（`HSGot.SimExact`）那一层 |
+
+| 响应的来源 ⇄ 归属的依据（HS-O51） | **登记的义务**：四类来源（`Took`、`Refused`、`Idled`、提前响应）中第四类在 `s_log` 里没有条目，必须另给独立身份；本轮以 HF 的 `NoPre` 为前提接受 | `theories/HSIdle.v`、HF 的 `s_pre`／`vgroups`／`vdone` | 按 `vgroups` 重写来源依据；提前响应的请求实例标识（与 HF-F97 的 `AnsweredFor` 是同一缺口的两端） |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |
