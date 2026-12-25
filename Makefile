@@ -1,6 +1,6 @@
 # 仓库根目录的便捷入口；完整的检查列表见 .github/workflows/ci.yml。
 
-.PHONY: check-sd-ii check-sd-ii-b check-sd-ii-c check-sd-ii-d check-sd-ii-e check-sd-ii-f check-sd-ii-g check-sd-ii-h check-sd-ii-i check-sd-ii-j check-sd-ii-k check-sd-ii-l check-sd-ii-m check-sd-ii-n check-sd-ii-n2 check-ev check-eval check-jd check-jdc check-td check-td-sigma check-td-measure check-lr check-eb check-ar
+.PHONY: check-sd-ii check-sd-ii-b check-sd-ii-c check-sd-ii-d check-sd-ii-e check-sd-ii-f check-sd-ii-g check-sd-ii-h check-sd-ii-i check-sd-ii-j check-sd-ii-k check-sd-ii-l check-sd-ii-m check-sd-ii-n check-sd-ii-n2 check-sd-ii-n3 check-sd-ii-o check-ev check-eval check-jd check-jdc check-td check-td-sigma check-td-measure check-lr check-eb check-ar
 
 # EV（独立评价）证据文件的一致性检查与检查脚本的回归测试，见 docs/ev-protocol.md 第 7 节
 check-ev:
@@ -144,3 +144,12 @@ check-sd-ii-n:
 check-sd-ii-n2:
 	python3 scripts/check-sd-ii-n2.py
 	python3 scripts/test_check_sd_ii_n2.py
+
+# SD-II-N 第三轮（消息来源、提前终止与响应归属）的登记检查与回归测试，见 docs/sd-ii-n-v3.md
+check-sd-ii-n3:
+	python3 scripts/check-sd-ii-n3.py
+	python3 scripts/test_check_sd_ii_n3.py
+
+check-sd-ii-o:
+	python3 scripts/check-sd-ii-o.py
+	python3 scripts/test_check_sd_ii_o.py

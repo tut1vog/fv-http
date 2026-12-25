@@ -41,7 +41,7 @@ IV-VI-E 把给定的 nginx 双请求执行对应到 HF 服务器的运行。本�
 | IV-VI-D6 | `TwoExec`、`TwoRepr`、`Continuous`、被调函数合同 `Calls`、三条 C 合同、`ser_ok q1`、`ser_ok q2`、`Short`，以及 [IV269](iv-vi-d.md#iv269) 的冻结清单 |
 | IV-VI-E | `k_proxy d = false`、`ReqPersists false q1` |
 | 本轮，第一层 | `c_persist c = true`，即客户端支持持久连接；`Drained e` |
-| 本轮，第二层 | `Client c k (arrived e)`：`k` 是 HF 客户端从连接起点出发的运行，还没有收到响应，写出的内容以 `arrived e` 开头；`us` 是它的各段文本 |
+| 本轮，第二层 | `Client c k (arrived e)`：`k` 是 HF 客户端从连接起点出发的运行，还没有收到响应，也没有见到服务器的 FIN（`c_end k <> EFin`，由 HS-O44 加入；没有响应时服务器还没有关闭写侧，所以不缩小本轮的范围），写出的内容以 `arrived e` 开头；`us` 是它的各段文本 |
 
 HF 的客户端可以在收到响应之前连续写出多个请求。没有收到响应只说明这条运行停在请求方向，不表示 nginx 没有回答。
 

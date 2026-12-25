@@ -211,15 +211,16 @@ class Fingerprints(Base):
     def test_shared_models(self):
         hap = re.findall(r"(?m)^_fvhttp/(\w+)\.v", V._read(os.path.join(self.root, "implementations/haproxy/_CoqProject")))
         curl = re.findall(r"_build/fvhttp/(\w+)\.v", V._read(os.path.join(self.root, "implementations/curl/Makefile")))
-        only_hap = next(m for m in hap if m not in curl)
-        both = next(m for m in hap if m in curl)
+        h1 = re.findall(r"(?m)^_fvhttp/(\w+)\.v", V._read(os.path.join(self.root, "implementations/haproxy/h1/_CoqProject")))
+        only_hap = next(m for m in hap if m not in curl and m in h1)
+        both = next(m for m in hap if m in curl and m in h1)
         a = fps(self.root)
         append(self.root, f"theories/{only_hap}.v")
-        self.assertEqual(changed(a, fps(self.root)), with_e2e(self.root, f"theories/{only_hap}.v", {"haproxy/main"}))
+        self.assertEqual(changed(a, fps(self.root)), with_e2e(self.root, f"theories/{only_hap}.v", {"haproxy/main", "haproxy/h1"}))
         b = fps(self.root)
         append(self.root, f"theories/{both}.v")
         self.assertEqual(changed(b, fps(self.root)),
-                         with_e2e(self.root, f"theories/{both}.v", {"haproxy/main", "curl/main"}))
+                         with_e2e(self.root, f"theories/{both}.v", {"haproxy/main", "haproxy/h1", "curl/main"}))
 
     def test_haproxy_split(self):
         a = fps(self.root)
@@ -233,6 +234,10 @@ class Fingerprints(Base):
         top = sorted(p for p in git(self.root, "ls-files", "implementations/haproxy/theories").split())[0]
         append(self.root, top)
         self.assertEqual(changed(c, fps(self.root)), {"haproxy/main"})
+        d = fps(self.root)
+        shared = re.findall(r"(?m)^_bridge/(\w+)\.v", V._read(os.path.join(self.root, "implementations/haproxy/h1/_CoqProject")))
+        append(self.root, f"implementations/haproxy/bridge/{shared[0]}.v")
+        self.assertEqual(changed(d, fps(self.root)), {"haproxy/main", "haproxy/h1"})
 
     def test_e2e_inputs(self):
         """e2e/nginx changes exactly when one of the files its build reads does."""

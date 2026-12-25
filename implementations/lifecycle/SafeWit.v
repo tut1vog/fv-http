@@ -21,7 +21,7 @@ From FvHttp Require Import HFClientRead HFContext HFOctets HFServerRead HFPersis
 From NginxFV Require SpecBodyEnd SpecJoin SpecJoinWit.
 From FvNgxBridge Require Import IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
 From IVHF Require NgxHF NgxHFWitness.
-From IVLife Require Import NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit ExitWit NgxTwo NgxTwoHS TwoWit NgxTwoHF HFWit NgxTwoSafe.
+From IVLife Require Import NgxLife NgxReuse NgxEntry NgxInit NgxHand NgxBody NgxExit ConnSafe ExitWit NgxTwo NgxTwoHS TwoWit NgxTwoHF HFWit NgxTwoSafe.
 From IVLife Require ConnWit.
 From IVLife Require Import LifeHS ConnHS.
 Import ListNotations.

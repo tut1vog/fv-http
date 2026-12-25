@@ -3245,7 +3245,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxHF.message_same` | RFC 9110 §6 的抽象消息对应：控制数据（目标 URI 由 HF 的 `target_of` 重建）、版本、正文、保留的字段名上的值 | 同上 |
 | `NgxHF.plain_same`、`NgxHF.first_same` | 是同一个 HF 请求，在每个服务器环境中是同一个消息 | 同上；没有 trailer，字段名只含字母、数字与连字符；后者限于第一个子域与 `strict` |
 | `NgxHF.client_means` | 客户端为一个 URI 发出的请求，nginx 得到的消息就是客户端的意思 | `Calls`；`Sends`、`ser_ok` |
-| `HapHF.hap_same`、`HapHF.hap_message`、`HapHF.hap_plain_same`、`HapHF.hap_client_means` | HAProxy 的对应结论，字段限于它不改写的 | `HeadRead`（没有对 C 代码证明）；`IncOk`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding，恰好一个 Host |
+| `HapHF.hap_same`、`HapHF.hap_message`、`HapHF.hap_plain_same`、`HapHF.hap_client_means` | HAProxy 的对应结论，字段限于它不改写的 | `HeadReads`（对标签机已证，IV-VII-A）；`IncOk`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding，恰好一个 Host，不是 CONNECT；头部不超过 2^31 - 1 字节 |
 | `NgxHFWitness.get_witness`、`NgxHFWitness.post_witness`、`HapHFWitness.get_witness`、`HapHFWitness.post_witness` | 前提同时成立的具体请求 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
 | `NgxHFWitness.drops_name`、`NgxHFWitness.keeps_tab`、`NgxHFWitness.accepts_more` | 字段名的限制与去掉空白都不能省；有 nginx 接受而 `Req` 读不出的输入 | 见证 |
 
@@ -3266,7 +3266,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HapLife.complete_first`、`HapLife.stream_created` | 读完发生在调用返回之前；流只在返回时创建 | 无 |
 | `LifeHS.ngx_sim`、`LifeHS.ngx_reach`、`LifeHS.hap_reach` | 调用者的步骤或状态是 HS 的执行 | 接受时 HS 的读关系也读出同一末尾 |
 | `LifeHS.ngx_client` | 首个请求读取完成时，恰好一次提交，区间是客户端的请求，满足 `ProcOrigin` | `Calls`；`ser_ok`；输入短于约 2^63 字节 |
-| `LifeHS.hap_client` | HAProxy 的对应结论 | 另需 `HeadRead`；没有改写与撤销，没有 Transfer-Encoding |
+| `LifeHS.hap_client` | HAProxy 的对应结论 | 另需 `HeadReads`（对标签机已证，IV-VII-A）；没有改写与撤销，没有 Transfer-Encoding，不是 CONNECT |
 | `LifeWit.handed_not_read`、`LifeWit.stream_before_body`、`LifeWit.complete_no_stream`、`LifeWit.refused_buffer` | 上述事件确实会分开 | 模型内的见证 |
 | `LifeWit.ngx_committed`、`LifeWit.hap_committed` | 客户端定理的前提同时成立 | 同上；HAProxy 的头部阶段取参考模型 |
 
@@ -3282,7 +3282,7 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `ConnHS.own_writes`、`ConnHS.two_sources` | 每个提交区间恰好是一次写入时 `ProcOrigin` 成立；两次提交的来源不同 | 写入不为空 |
 | `ConnHS.reuse_silent` | 复用在 HS 中没有动作 | `Reuse`；映射的结果 |
 | `ConnHS.ngx_two` | 两个请求的内容、消费位置、两次提交与 `ProcOrigin` | `Reuse`、`Calls`；`ser_ok`；输入短于约 2^63 字节 |
-| `ConnHS.hap_two`、`ConnHS.hap_two_stream` | HAProxy 的对应结论；后者由总输入推出第二次输入的内容 | `HReuse`、`HeadRead`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding；两个请求都完整收到 |
+| `ConnHS.hap_two`、`ConnHS.hap_two_stream` | HAProxy 的对应结论；后者由总输入推出第二次输入的内容 | `HReuse`、`HeadReads`、`QuietOk`；没有改写与撤销，没有 Transfer-Encoding，不是 CONNECT；两个请求都完整收到。去掉 `HReuse` 的版本见 IV-VII-A |
 | `ConnWit.two_requests`、`ConnWit.kept_unfinished` | 前提同时成立的两个请求；决定保持但没有下一个请求的运行 | 模型内的见证；HAProxy 的头部阶段取参考模型 |
 
 ## 具体实现验证 IV-VI-D1（IV211–IV220）
@@ -3416,6 +3416,57 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `SafeWit.two_safe`、`SafeWit.ahead_safe` | 两层的前提都可以同时成立，后者有 5 个预读字节 | 函数模型 |
 | `SafeWit.dev_safe` | IV-VI-E 的偏差执行没有 HF 对应，但观察没有走私 | 函数模型；C 记录为选取 |
 | `SafeWit.obs_can_fail` | 这种形式的观察可以有链式走私 | 状态直接写出，不是运行到达的 |
+
+## 具体实现验证 IV-VII-A、IV-VII-B（IV291–IV310）
+
+见 [`iv-vii-a.md`](iv-vii-a.md)。定理在 `implementations/lifecycle/`、`implementations/haproxy/bridge/` 与 `implementations/haproxy/h1/bridge/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapMany.hap_conn` | 任意多个请求：收到的字节、每个请求的内容、HS 的执行与 `ProcOrigin` | `IncOk`、`QuietOk`、`InitOk`、`HeadReads`；没有改写、没有 Transfer-Encoding、不是 CONNECT；最后一个请求已完成 |
+| `ConnHS.hap_two_next` | 恰好两个请求的版本 | 同上 |
+| `HapMany.conn_runs` | 每个请求是一次独立的运行，从前一个剩余的字节开始 | `InitOk` |
+| `HapMany.conn_allowed`、`HapMode.goes_on`、`HapMode.stops` | 继续读取的必要条件；不满足时模型中没有 `Next` | `At`、`Next`；请求标志与响应部分以给定的 `History` 为条件；连接模式的函数模型 |
+| `HapMode.stops_unsaid` | 模式可以变为关闭而响应没有说明 | 模式函数层的见证，不是连接执行 |
+| `HeadMain.mach_reads`、`HeadInc.mach_inc_reads` | 标签机完成的头部调用与参考读法相同 | `mcfg_ok`、`CcRead`、`PostRead` |
+| `HeadInc.mach_premises` | 标签机满足上层定理的四个阶段前提 | 同上 |
+| `HeadCon.connect_differs` | 不排除 CONNECT 时该结论为假 | 函数模型 |
+| `HapReuse.reuse_derived`、`HapNext.next_start` | 复用条件由代码路径推出；新请求恰好是初始状态加剩余字节 | `InitOk`、`At`、`Next` |
+| `LifeHS.hap_whole`、`HapHF.hap_ahead` | 完成的请求已完整收到 | `HeadReads`、`QuietOk` |
+| `ConnWit.HapC.posts_conn`、`ConnWit.HapC.two_posts`、`HeadTwo.two_on_machine` | 两个带正文的 POST，前提可以同时成立 | 函数模型 |
+
+## 具体实现验证 IV-VII-C（IV311–IV330）
+
+见 [`iv-vii-c.md`](iv-vii-c.md)。定理在 `implementations/lifecycle/`、`implementations/conformance/`、`implementations/haproxy/bridge/` 与 `implementations/haproxy/h1/bridge/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapServer.hap_conform` | 任意多个请求：持久条件、内容、HF 的服务器运行、HS 的执行 | `HapServer.ConnM`、`IncOk`、`QuietOk`、`InitOk`、`HeadReads`、`HeadFlags`；没有改写、没有 Transfer-Encoding、不是 CONNECT；最后一个请求已完成 |
+| `HapServer.kept_reqs_persist` | 后面还有请求的每个请求都满足 `ReqPersists`，对代理与非代理都成立 | 同上 |
+| `HapServer.hap_server` | HF 的服务器运行；每个请求之后的位置与剩余字节相同 | 同上 |
+| `HapServer.mode_histories`、`HapStream.tracked`、`HapStream.stream_history` | 每次复用都有连接模式的历史，其中恰好有一次请求自己的变化 | 流的标志等于各次写入的结果 |
+| `HapHFConn.flags_persist`、`HapHFConn.kept_persists` | HAProxy 的保持条件等于 §9.3 的持久条件，HTTP/1.0 带 Transfer-Encoding 除外 | `HeadReads`、`HeadFlags` |
+| `HapHFConn.kept_proxy`、`HapHFConn.old_client` | 对代理，恰好在 HTTP/1.1 及以上成立；HTTP/1.0 带 `keep-alive` 时请求侧判定的差异，不是一条复用的执行 | 后者是模型见证 |
+| `HeadMain.mach_flags`、`HeadInc.mach_inc_flags`、`HeadWit.ref_flags` | 标签机的 `VER_11`、`CONN_CLO`、`CONN_KAL` 等于参考标志 | `mcfg_ok`、`CcRead`、`PostRead`；首次调用时两个标志为假 |
+| `HapServerWit.three_requests` | 三个请求，含预读、等待期间到达的字节与最后的 `close` | 函数模型 |
+
+## 具体实现验证 IV-VII-D（IV331–IV350）
+
+见 [`iv-vii-d.md`](iv-vii-d.md)。定理在 `implementations/lifecycle/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapSafe.hap_safe` | HAProxy 的观察等于一条 `JRun` 的观察，没有链式走私；完成的请求都已完整写出 | `HapServer.hap_conform` 的前提；`HapSafe.Wrote`、`ConnSafe.Client`；`us` 是该客户端已开始的文本（`ConnSafe.TextsOf`），合起来是已写出与待写出的字节；见到 FIN 时 `ConnSafe.Ended` |
+| `HapSafe.hap_safe_texts` | 同上，客户端由定理给出 | 后续文本来自满足 `ser_ok` 的请求；有剩余输入时，除最后开始的请求外没有请求说 `close` |
+| `HapSafe.hap_safe_direct` | 没有链式走私，不经过 HF | `HapSafe.Exe`、`IncOk`、`QuietOk`、`InitOk`、`HeadReads`；给定写方划分 |
+| `HapSafe.reads_at` | 各读方恰好位于客户端各请求文本的位置 | 同上 |
+| `HapSafe.log_conn`、`HapSafe.conn_log`、`HapSafe.log_connm`、`HapSafe.connm_log` | 执行记录与 `HapMany.Conn`、`HapServer.ConnM` 相同 | 无 |
+| `HapSafe.no_client` | 最后一个请求说了 `close` 而仍有剩余输入时，没有客户端能覆盖 | `HapSafe.hap_safe` 对执行的前提 |
+| `ConnSafe.joint`、`ConnSafe.client_covers`、`ConnSafe.close_no_more` | 与实现无关：两端运行的合成（允许 FIN），恰好写出给定字节的客户端，`close` 之后不再写 | 见报告 |
+| `ConnSafe.obs_same`、`ConnSafe.places_safe`、`ConnSafe.persist_needed` | 与实现无关：观察的相等，给定位置的安全，持久条件的必要性 | 见报告 |
+| `HapSafeWit.closed_safe`、`HapSafeWit.ahead_safe` | 含 FIN、含预读的见证 | 函数模型 |
+| `HapSafeWit.mode_free` | 边界安全而不符合持久连接义务；`Conn` 不能推出 `ConnM` | 调用者语义中的执行 |
+| `HapSafeWit.obs_can_fail` | 这种形式的观察可以有链式走私 | 状态直接写出，不是执行到达的 |
 
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
@@ -3776,6 +3827,18 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFExchange.processing_realized`、`HFExchange.exchange_nonempty` | HF-I-A 允许的结果都能实现；总有回答 | 副作用关系是全的；后者还要求 `AppOk`、`PreOk` |
 | `HFExchange.if_match_protects`、`HFExchange.if_none_match_protects` | 条件不成立时方法不改变资源 | 请求已准入；后者见定理 |
 
+## HTTP 标准安全性 HS-IV-L B 组（HS232）
+
+见 [`hs-iv-l-b-v1.md`](hs-iv-l-b-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSTrack.wrote_front` | 一个已写出的响应组从第一条拆开：首条的字节在前，其余要么为空（首条即末条），要么本身还是一个组 | 对 `HFDuplex.Wrote` 反演 |
+| `HSTrack.GroupAt` | 不变量：已记下的前缀（逐条 `rsp_sim`）＋ 仍在客户端前方、本身也是一个 `HFDuplex.Wrote` 组的后缀 | 定义 |
+| `HSTrack.group_run` | 沿任意一条 `HFClientConn.KRun`，不变量始终成立；中间状态无附加前提 | `HSTrack.wrote_front` ＋ `HFDuplex.front_read` ＋ `HSPipe.group_no_skip` ＋ `HFMulti.got_of_snoc` ＋ `HFClientConn.KInv` 的 `ki_waits` |
+| `HSTrack.group_run_passed` | 客户端走到下一条请求之后，该序号下的记录就是整个组，逐条 `rsp_sim`（HS-O48b-1 的单请求判定） | 上一条 |
+| `HSTrack.group_run_bound`、`HSTrack.group_run_exact` | 记录数不超过组内响应数；条数相等时记录就是整个组 | `HSTrack.group_run` |
+
 ## HTTP 协议形式化 HF-I-C（HF21–HF30）
 
 见 [`hf-i-c-v1.md`](hf-i-c-v1.md)。
@@ -3791,6 +3854,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFTarget.trace_hides` | TRACE 的回答不透露敏感字段 | SHOULD 级 |
 | `HFTurn.turn_nonempty` | 客户端可以发送的请求都能完成往返 | `AppOk`、`PreOk`、副作用关系是全的 |
 | `HFTurn.retried_turn` | DELETE 或稳定的 PUT 重试后资源不再变化 | 副作用不改变资源；见报告第 5 节 |
+
+## HTTP 标准安全性 HS-IV-L C 组（HS-F107 的缺口）
+
+见 [`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSChain.owner_mono` | 归属序号沿运行不倒退 | 逐构造子检查 ＋ `HFClientConn.KInv` 的 `ki_waits` |
+| `HSChain.got_keeps` | 已经落在更早请求名下的记录此后不再被动 | 同上；添记录的两步只添在当时的 `c_owner` 上 |
+| `HSChain.got_above` | 高于当前归属序号的序号上不可能已有记录 | `HFClientConn.KInv` 的 `ki_owns` |
+| `HSChain.ChainAt` | 不变量：`HSTrack.GroupAt` 加上写进第一支的交接状态 | 定义 |
+| `HSChain.group_hand` | 运行越过该请求时，途中存在交接状态：整组已记下、客户端站在该组之后、序号前进一格、下一条请求名下为空 | `HSTrack.wrote_front` ＋ `HFDuplex.front_read` ＋ `HSPipe.group_no_skip` |
+| `HSChain.WroteSeq` | 一串请求各自的响应组按顺序写成的字节 | 定义 |
+| `HSChain.wrote_seq_snoc`、`HSChain.gtexts_wrote_seq` | 一组接到序列尾部；`HFMulti.GTexts` 翻译成 `HSChain.WroteSeq`（每组各自选择收尾） | 对序列归纳 |
+| `HSChain.groups_run`、`HSChain.groups_run_gtexts` | 每一条**已越过序号**的请求名下的记录就是它自己那个组，逐条 `rsp_sim`（HS-O48b-1 沿整条流水线） | `HSChain.group_hand` ＋ `HSTrack.group_run_passed` |
 
 ## HTTP 协议形式化 HF-I-D（HF31–HF40）
 
@@ -3811,6 +3889,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFAgent.redirect_req_ok`、`HFAgent.visited_intervenes`、`HFAgent.limit_intervenes` | 参考用户代理遵守全部 SHOULD；两种策略都会中止循环 | 无 |
 | `HFAgent.recovers_same_ask`、`HFAgent.recovers_not_applied` | 恢复时方法、目标与正文不变；相应错误码的第一次请求没有执行 | 后者见定理 |
 | `HFMultipart.multi_one`、`HFPartial.combined_whole` | multipart 正文只有一种分法；合并出完整长度时就是原表示 | 边界串不出现在任何部分里；各部分来自同一表示 |
+
+## HTTP 标准安全性 HS-IV-L：HS-O44 接入与三条归属命题（HS233–HS240）
+
+见 [`hs-iv-l-o44-v1.md`](hs-iv-l-o44-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSAttrib.log_bounds` | 请求级记录的序号落在客户端请求范围内；非请求级的只能是 `Idled`、日志最后一条、服务器已停；总数至多「请求数＋1」 | `HFMulti.conn_asked` ＋ `HFMulti.conn_log_split` |
+| `HSAttrib.resp_read_entry` | 有记录的序号在服务器日志里一定有一条记录 | `HFMulti.said_done` ＋ `HFServerConn.SInv` 的 `si_done` |
+| `HSAttrib.RequestAttrib` | 响应来自该序号的**请求级**记录 | 定义 |
+| `HSAttrib.ExceptionAttrib` | 同上，但允许连接自己的记录作为具名例外 | 定义 |
+| `HSAttrib.request_attrib_fails` | 存在可达的 `HFMulti.Steady` 状态：`StrictAttrib` 与 `ExceptionAttrib` 成立而 `RequestAttrib` **不**成立 | `HFMultiEx.idle_crosses` |
+| `HSAttrib.request_attrib_no_refusal` | 服务器既无请求级拒绝也无连接级应答时，归属是请求级的 | `HSParse.strict_attrib_no_refusal` ＋ `HSAttrib.resp_read_entry` |
+| `HSAttrib.exception_attrib_head`、`HSAttrib.exception_attrib_no_refusal` | 凡冻结命题成立处，带具名例外的归属都成立 | `HSParse.strict_attrib_head` ＋ `HSAttrib.log_bounds` |
+| `HSAttrib.jrun_not_steady` | `JRun` 仍然推不出 `HFMulti.Steady` | `HSRefuse.done_can_pass_sent`（陈述未改） |
+| `HSAttrib.idle_no_smuggling` | 在 `RequestAttrib` 失败的那条运行上，请求方向的 SD 1.0 边界安全照旧成立 | `HSJoint.hs_conn_no` |
+| `HSAttrib.exception_strict_iff` | 在 `JRun` 上，例外归属与冻结归属等价 | `HSAttrib.resp_read_entry` ＋ `HSAttrib.log_bounds` |
+| `HSAttrib.NoIdleRead`、`HSAttrib.request_strict_iff`、`HSAttrib.request_iff_no_idle_read` | 请求级归属 ⟺ 同序号归属 ＋「记录不落在连接自己那条记录的序号上」；在 `Steady ∧ HeadKnown` 内即 ⟺ `NoIdleRead` | 同上 |
+| `HSAttrib.request_attrib_no_idled` | 只排除连接级记录（允许请求级拒绝）即可得到请求级归属 | 日志只追加 ＋ `HFMulti.conn_log_split` ＋ `HSSpan.jrun_steady_if` |
+| `HSAttrib.request_attrib_fails_shut` | 服务器 `WShut`、客户端 `EFin` 之后，四项判定相同：交叉不是中间状态的假象 | `HFMultiEx.idle_shut` ＋ `HSRefuse.framings_head_known` |
+| `HSAttrib.hs_attrib_three` | 三条命题并列：`StrictAttrib`、`ExceptionAttrib`、以及条件成立的 `RequestAttrib` | 以上各条 |
 
 ## HTTP 协议形式化 HF-II-A（HF41–HF50）
 
@@ -3836,6 +3935,27 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFRole.named_resource` | 补全后应用仍操作客户端所指的资源 | 假设应用把两个名称当作同一资源（`SameByName`） |
 | `HFVia.via_reads`、`HFVia.via_elems_member` | 合法的 Via 成员不论空白与注释都读出同样的内容，注释内的逗号不拆分列表 | 无 |
 | `HFRole.hide_ok` | 把内部主机换成假名是允许的编辑，且满足 SHOULD | 假名是合法的 received-by，也不是内部主机名 |
+
+## HTTP 标准安全性 HS-IV-L：部分到达与记录不变量升级到 `rsp_sim`（HS243–HS245、HS248–HS250）
+
+见 [`hs-iv-l-got-v1.md`](hs-iv-l-got-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSPartial.front_cut`、`HSPartial.no_early_read` | 一次成功的读恰好消耗掉首条响应的八位组，所以输入短于它就读不出来 | `HFDuplex.front_read` |
+| `HSPartial.no_early_skip` | 同一个真前缀也不能被拒绝跳过 | `HFMulti.no_refuse`（复用，不另证） |
+| `HSPartial.partial_no_record` | 部分到达时任何一步都不改 `c_got`、`c_owner` 与队首 | 以上两条 ＋ 逐构造子检查 |
+| `HSGot.reads_back`、`HSGot.reads_run`、`HSGot.jreads_back` | `reads` 沿步骤、沿运行向后继承 | 逐构造子检查：产生 `MSend`／`MQuiet` 的每一步要么保留原模式，要么本就要求它 |
+| `HSGot.GIR`、`HSGot.gir_prefix`、`HSGot.gir_add`、`HSGot.gir_grows` | `HFMulti.GI` 把关系抽成参数后的同一条不变量 | 原证明不看关系是什么 |
+| `HSGot.steady_siminv`、`HSGot.steady_said_sim` | 已答请求名下的记录就是服务器为它写的那一串，逐条 `rsp_sim`（正文相等） | `HFMulti.read_case` ＋ `HFDuplex.front_read` ＋ `HFMulti.steady_minv`；`reads` 排除 `CClose`／`CTunnel` 收尾 |
+| `HSGot.SimAttrib`、`HSGot.SimExact`、`HSGot.steady_sim_attrib` | `HSAnswer.RespAttrib`、`HSAnswer.RespExact` 的 `rsp_sim` 版本 | 同上 |
+| `HSGot.sim_attrib_resp`、`HSGot.sim_exact_resp` | 两者都退回 `SentAs` 版本：这是加强，不是换命题 | `HFDuplex.sim_sent` |
+| `HSGot.RequestSim`、`HSGot.request_sim`、`HSGot.request_sim_no_idled` | 请求级归属加上正文相等 | `HSAttrib.request_iff_no_idle_read`／`HSAttrib.request_attrib_no_idled` ＋ `HSGot.steady_sim_attrib` |
+| `HSAttrib.asked_bound` | 请求级记录的条数不超过客户端的请求数，连接级记录不占额度 | `HFMulti.conn_log_split` |
+| `HSAttrib.hs_attrib_weakest` | 三条归属命题**已证明的充分条件与等价关系**汇总（未证最弱性） | 以上各条 |
+| `HSAttrib.jrun_steady_no_idled` | 没有连接级记录的可达运行是 `HFMulti.Steady` | `HFMulti.completed_kept` ＋ `HFMulti.conn_log_split` ＋ `HSSpan.jrun_steady_if` |
+| `HSGot.steady_sim_head`、`HSGot.steady_said_sim_head` | 同样的结论直接以 `HeadKnown` 为前提 | `HSRefuse.conn_framings` ＋ `HFMulti.steady_run` |
+| `HSGot.request_sim_jrun` | 去掉 `Steady`：`JRun ∧ HeadKnown ∧ reads ∧ NoIdled` 即可 | `HSAttrib.jrun_steady_no_idled` |
 
 ## HTTP 协议形式化 HF-II-B（HF51–HF60）
 
@@ -4103,6 +4223,24 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HFMulti.framings_no_idled`、`HFMulti.took_no_idled`、`HFMulti.head_known_no_idled` | 没有连接级 408 的日志上，`Framings` 与 HS 的 `NoRefusal`、`HeadKnown` 的新旧定义等价 | 无 |
 | `HFMulti.conn_asked`、`HFMulti.conn_log_split` | 请求级记录的位置上都有客户端的请求；日志由请求级记录接至多一条连接级记录组成 | 同上 |
 | `HFMultiEx.idle_crosses`、`HFMultiEx.idle_shut` | 连接级 408 与客户端在途请求交叉，`Steady` 与 `Framings` 都成立；之后服务器关闭写方向，客户端看到 FIN | 具体见证 |
+
+## HTTP 协议形式化 HF-III-G（HF151–HF160）
+
+见 [`hf-iii-g-v1.md`](hf-iii-g-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HFSwitch.server_switch`、`HFSwitch.server_switched` | 服务器切换时，切换发生在它取到的最后一个请求上，响应组满足 `SwitchOk`，方法与状态满足 `tunnel`，101 回答的请求提出过 Upgrade | 从初始状态的运行 |
+| `HFSwitch.refused_not_tunnel` | 拒绝记录本身不能以隧道分帧写出 | 同上 |
+| `HFSwitch.client_switch`、`HFSwitch.sw_cases`、`HFSwitch.sw_apart` | 客户端切换时，最后读到的是它自己请求的 101 或 CONNECT 的 2xx；切换请求处于等待、成功、被拒绝三者之一 | 同上；无 |
+| `HFSwitch.server_over`、`HFSwitch.client_over` | 切换或关闭之后，两端的日志、响应组、已发请求、读到的响应与 HTTP 输出都不再改变 | 无 |
+| `HFSwitch.refused_no_early`、`HFSwitch.pending_needs_permit`、`HFSwitch.switched_early` | 切换被拒绝后不能发送新协议字节；等待中发送需要协议许可；切换成功后可以发送 | 无 |
+| `HFSwitch.jrun_grun`、`HFSwitch.grun_jrun`、`HFSwitch.grun_ends`、`HFSwitch.grun_inv` | HF-III-C 的联合执行是宽松域中的 `GRun`；没有新协议字节的 `GRun` 是 HF-III-C 的联合执行；`GRun` 在两端投影为 `KRun`、`SRun` | 无；从初始状态的运行 |
+| `HFSwitch.up_split`、`HFSwitch.up_cut`、`HFSwitch.pipelined_cut`、`HFSwitch.switch_boundary` | 服务器剩下的输入是客户端后续请求的文本接新协议字节的开头；读完全部请求时就是新协议字节的开头；还有流水线请求时它的文本在前面 | 同上；日志都是请求记录 |
+| `HFSwitch.down_server` | 服务器写了新协议字节时已经切换、写完 HTTP 输出，线路上是全部响应组的文本接新协议字节 | 从初始状态的运行 |
+| `HFSwitch.tunnel_blind`、`HFSwitch.tunnel_closed`、`HFSwitch.tunnel_flushed`、`HFSwitch.fail_basis`、`HFSwitch.fail_covers`、`HFSwitch.tunnel_settle_any` | 隧道中介每个方向发出的是另一侧字节的开头；关闭后不再变化；检测之后关闭时每个已结束一侧的数据已转发或尝试已失败；失败只在关闭阶段、来源一侧结束后、有未转发数据时发生，覆盖关闭时的全部待处理数据；任何运行都有满足完成契约的延伸 | 从初始状态的运行；无 |
+| `HFSwitchEx.early_read_as_http`、`HFSwitchEx.strict_no_early`、`HFSwitchEx.grun_not_jrun`、`HFSwitchEx.pipelined_into`、`HFSwitchEx.decided_not_written` | 契约许可时提前的新协议字节被读成 HTTP，不许可时提前发送不可达；这一运行不是 HF-III-C 的联合执行；切换时流水线的 GET 留在新协议的输入中；已决定切换而 101 未写出 | 具体字节 |
+| `HFSwitchEx.connect_e`、`HFSwitchEx.connect_refused`、`HFSwitchEx.tunnel_e`、`HFSwitchEx.tunnel_fail_e`、`HFSwitchEx.no_early_close` | CONNECT 200 形成隧道，403 不形成；隧道转发后关闭；尝试失败后关闭；未转发也未失败就关闭不是合法的一步 | 具体字节 |
 <!-- END entry theorems-lines -->
 
 # 附录 A：早期主定理的完整陈述
