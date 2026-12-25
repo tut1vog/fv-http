@@ -302,5 +302,24 @@
    ],
    "retracted": "未归属响应只来自多出的最终响应"
   }
+ ],
+ "independent_evidence": [
+  {
+   "source": "IV-VII-A（IV306，随 PR #682 合入）",
+   "theorems": [
+    "HapMode.goes_on",
+    "HapMany.conn_allowed",
+    "HapMode.stops",
+    "HapMode.stops_unsaid",
+    "HapMode.old_unsaid"
+   ],
+   "claim": "HAProxy 读取下一个请求有明确的必要条件；条件全部满足、响应也没有 close 时，它仍可能停止，对端不能从响应推断它一定继续读取：读方是否继续与对端可观察的信号是两回事",
+   "limits": [
+    "conn_allowed 的结论依赖 History，而 Conn 不要求存在这样的 History（IV-F90）",
+    "函数模型由阅读源码得到（IV-O300-2）",
+    "stops 只说明给定条件下模型中没有 Next，stops_unsaid 是模式函数层的见证（IV-F91）"
+   ],
+   "status": "REGISTERED"
+  }
  ]
 }

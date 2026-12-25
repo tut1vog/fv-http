@@ -191,6 +191,8 @@ HS-O44 涉及的协议语义修正继续由 HF 负责，本轮没有写协议义
 
 “决定继续但随后关闭”的 HF 对照即 `halt_anywhere`：在 `Reading` 中直接进入 `Halted`，不作条目。
 
+**来自 IV 的独立模型证据（IV306，随 PR #682 合入）。** HAProxy 读取下一个请求有明确的必要条件（`HapMode.goes_on`、`HapMany.conn_allowed`）；任何一项不满足就不再读（`HapMode.stops`）；而条件全部满足、响应也没有 `close` 时，它仍可能停止（`HapMode.stops_unsaid`），HTTP/1.0 的响应随后关闭也不写 `close`（`HapMode.old_unsaid`）。这说明读方是否继续读，与对端能观察到的信号是两回事，与 `halt_anywhere` 的方向一致。限制：`conn_allowed` 的结论依赖 `History`，而 `Conn` 不要求存在这样的 `History`（IV-F90）；函数模型由阅读源码得到（IV-O300-2）；`stops` 只说明给定条件下模型中没有 `Next`，`stops_unsaid` 是模式函数层的见证（IV-F91）。
+
 ### 10.4 F102：不良构记录
 
 撤回“不良构记录都不属于 Desync”。`illformed_boundary`：一份记录有空读（不良构），同时有读起点落在写内部（边界事实），`R1p` 不成立。`SMCore.h1_nonempty` 只在联合执行 `H1Exec` 上成立。`WFrec` 是本轮定理的前提，不是整个 DCore 的域。记录采集错误、协议执行异常与真实的重复处理本轮没有区分。
