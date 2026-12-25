@@ -204,6 +204,22 @@ Proof.
     destruct (bytes_eqb a s_HEAD) eqn:Ea; [|reflexivity]. apply bytes_eqb_eq in Ea. contradiction.
 Qed.
 
+(** HS-F93: and the other way round with no premise at all, so on a
+    reachable run the two are the same condition.  What this round did is
+    therefore not "[Framings] needs no premise": it is to have located
+    exactly where [Framings] can fail. *)
+Theorem framings_head_known k s : Framings k s -> HeadKnown k s.
+Proof.
+  intros F i st a q N Q E. pose proof (F i st a q N Q) as Eb. rewrite E in Eb.
+  rewrite (proj2 (bytes_eqb_eq s_HEAD s_HEAD) eq_refl) in Eb.
+  exact (proj1 (bytes_eqb_eq a s_HEAD) Eb).
+Qed.
+
+Theorem head_known_iff c d k s : JRun c d jfresh (k, s) -> (HeadKnown k s <-> Framings k s).
+Proof.
+  intros R. split; [exact (conn_framings _ _ _ _ R)|exact (framings_head_known _ _)].
+Qed.
+
 Corollary conn_framings_no_head c d k s : JRun c d jfresh (k, s) ->
   (forall i q, nth_error (c_sent k) i = Some q -> req_method q <> s_HEAD) -> Framings k s.
 Proof.
@@ -215,21 +231,22 @@ Qed.
     [Steady] requires [s_done s <= length (c_sent k)] at every state of
     the run.  HS194 bounds it by one more than that, and the extra one is
     reached: a server may hold that its input has ended ([W_end], which
-    [JStep] leaves free), answer 400 to the request that never came
-    ([SS_incomplete] on no octets at all), and write that answer.  So
-    [Steady] is a restriction on runs, not something [JRun] gives.
+    [JStep] leaves free), and **decide** a 400 for the request that never
+    came ([SS_incomplete] on no octets at all).  So [Steady] is a
+    restriction on runs, not something [JRun] gives.
 
-    What the witness does **not** show: the client here sent nothing, so
-    there is no response of its own to misattribute.  It says only that
-    the premise cannot be discharged in general, not that attribution
-    fails (HS-O42). *)
+    Two things the witness does **not** show.  The client here sent
+    nothing, so there is no response of its own to misattribute: the
+    premise cannot be discharged in general, which is not the same as
+    attribution failing (HS-O42).  And the count that passes the bound is
+    of **decided** groups: in the state below [s_out] is still empty and
+    the octets sit in [s_left] (HS-F95, [done_can_pass_sent]). *)
 Definition ref_s1 (m : bytes) : sconn := mkSconn [] [] EFin [] Reading false 0 [] [] [] WOpen.
 Definition ref_s2 (m : bytes) : sconn := mkSconn [] [] EFin [Refused 400 m] Halted true 0 [] [] [] WOpen.
 Definition ref_s3 (m : bytes) : sconn :=
   mkSconn [] [] EFin [Refused 400 m] Halted true 1 [[bare_answer 400]] [] (rser (bare_answer 400)) WLast.
 
-Theorem done_can_pass_sent : exists c d k s,
-  JRun c d jfresh (k, s) /\ c_sent k = [] /\ length (s_log s) = 1 /\ s_done s = 1 /\ ~ Steady c d (k, s).
+Theorem ref_run : exists c d m, JRun c d jfresh (cfresh, ref_s3 m).
 Proof.
   destruct (answers_for ([] : bytes)) as (m & Am).
   assert (NR : NoRequest ([] : bytes)).
@@ -257,9 +274,22 @@ Proof.
     - intros _ _. reflexivity.
     - intros _ _. vm_compute. reflexivity.
     - intros D. discriminate D. }
-  exists cl2, origin2, cfresh, (ref_s3 m). split.
-  { apply (lift_server cl2 origin2 cfresh sfresh (ref_s3 m) R3). exists []. reflexivity. }
-  split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+  exists cl2, origin2, m.
+  apply (lift_server cl2 origin2 cfresh sfresh (ref_s3 m) R3). exists []. reflexivity.
+Qed.
+
+(** HS-F95: what that run has done and what it has not.  The server has
+    **decided** a response group ([s_done] and [s_said] grew) and holds its
+    octets in [s_left]; its written stream [s_out] is still empty.  So the
+    count that passes the bound is the count of decided groups, not of
+    octets that went out. *)
+Theorem done_can_pass_sent : exists c d k s,
+  JRun c d jfresh (k, s) /\ c_sent k = [] /\ length (s_log s) = 1 /\ s_done s = 1 /\
+  s_out s = [] /\ s_left s <> [] /\ ~ Steady c d (k, s).
+Proof.
+  destruct ref_run as (c & d & m & J). exists c, d, cfresh, (ref_s3 m).
+  split; [exact J|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+  split; [reflexivity|]. split; [vm_compute; discriminate|].
   intros St. pose proof (steady_done _ _ _ _ St) as L. cbn [c_sent cfresh length] in L.
   cbn [s_done ref_s3] in L. lia.
 Qed.
@@ -271,6 +301,30 @@ Corollary log_can_pass_sent : exists c d k s,
 Proof.
   destruct done_can_pass_sent as (c & d & k & s & J & Ek & El & _).
   exists c, d, k, s. split; [exact J|]. rewrite El, Ek. reflexivity.
+Qed.
+
+(** ** HS-F94: what the witness settles about necessity
+
+    On that same run the response attribution holds — both of its
+    quantifiers are empty, since the client recorded no response and owns
+    none — while [Steady] and [NoRefusal] both fail.  So neither is
+    necessary for attribution **run by run over the whole domain**.  The
+    conclusion rests on an empty quantifier: it says nothing about runs
+    where the client did read a response, nor about a condition that would
+    make every permitted run safe (HS-O41a to HS-O41c). *)
+Theorem resp_integrity_without_steady : exists c d k s,
+  JRun c d jfresh (k, s) /\ RespAttrib k s /\ RespExact k s /\
+  ~ Steady c d (k, s) /\ ~ NoRefusal s /\ c_owner k = 0 /\ c_got k = [].
+Proof.
+  destruct ref_run as (c & d & m & J). exists c, d, cfresh, (ref_s3 m).
+  split; [exact J|].
+  split; [intros i r' I0; destruct I0|].
+  split; [intros i L; vm_compute in L; lia|].
+  split.
+  { intros St. pose proof (steady_done _ _ _ _ St) as L.
+    cbn [c_sent cfresh length] in L. cbn [s_done ref_s3] in L. lia. }
+  split; [intros N; exact (N 0 400 m eq_refl)|].
+  split; reflexivity.
 Qed.
 
 (** ** HS198: where a run can part from the client's request list
@@ -327,8 +381,7 @@ Proof.
 Qed.
 
 Theorem resp_group_span_head c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k ->
-  exists a b ws q, RespSpan k s a b /\ nth_error (s_said s) i = Some ws /\
-    nth_error (c_sent k) i = Some q /\ a <= b.
+  exists a b, RespSpan k s i a b /\ a <= b.
 Proof.
   intros Sy Hk Rk L. exact (resp_group_span _ _ _ _ _ Sy (conn_framings _ _ _ _ (steady_run _ _ _ Sy) Hk) Rk L).
 Qed.

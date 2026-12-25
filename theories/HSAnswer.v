@@ -280,25 +280,40 @@ Proof.
   - cbn. split; [discriminate|reflexivity].
 Qed.
 
-(** ** HS-F90: the response-group octets, as the protocol line gives them
+(** ** HS-F90 and HS-F96: the response-group octets, as the protocol line
+       gives them
 
     [HFMulti.group_interval] (HF #662) already puts the same octets [w] in
-    both ends' accounts for a completed group.  [RespSpan] is that interval
-    read as a pair of offsets; HS has not built anything on it yet, and a
-    single response inside the group has no interval of its own here. *)
-Definition RespSpan (k : cconn) (s : sconn) (a b : nat) : Prop :=
-  exists v0 w t t', c_all k = v0 ++ w ++ t ++ c_in k /\ s_out s = v0 ++ w ++ t' /\
+    both ends' accounts for a completed group.  [RespSpan] carries that
+    interval **with the number of the group it belongs to**: the offsets
+    alone would lose the correspondence the interval is about (HS-F96).
+    Everything [group_interval] gives is kept here: the group's number [i],
+    the texts and replies of the groups before it, the client's [i]-th
+    request, the server's [i]-th record and its responses, and the same
+    octets [w] in the server's written stream and in what the client has
+    taken in.  HS has built nothing on it yet, and a single response
+    inside the group still has no interval of its own. *)
+Definition RespSpan (k : cconn) (s : sconn) (i a b : nat) : Prop :=
+  exists v0 w t t' q ent ws h h',
+    c_all k = v0 ++ w ++ t ++ c_in k /\ s_out s = v0 ++ w ++ t' /\
+    GTexts (firstn i (c_sent k)) (firstn i (s_said s)) v0 /\
+    Replies (firstn i (s_log s)) (firstn i (s_said s)) v0 CKeep /\
+    nth_error (c_sent k) i = Some q /\ nth_error (s_log s) i = Some ent /\
+    nth_error (s_said s) i = Some ws /\
+    Wrote (req_method q) (offers_upgrade q) ws w false h /\ Replied ent ws w h' /\
     a = length v0 /\ b = length v0 + length w.
 
 Theorem resp_group_span c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
-  exists a b ws q, RespSpan k s a b /\ nth_error (s_said s) i = Some ws /\
-    nth_error (c_sent k) i = Some q /\ a <= b.
+  exists a b, RespSpan k s i a b /\ a <= b.
 Proof.
   intros Sy F Rk L.
   destruct (group_interval _ _ _ _ _ Sy F Rk L)
-    as (v0 & w & t & t' & q & a & ws & h & h' & Ec & Eo & _ & _ & Nq & _ & Nw & _).
-  exists (length v0), (length v0 + length w), ws, q.
-  split; [exists v0, w, t, t'; auto|]. split; [exact Nw|]. split; [exact Nq|lia].
+    as (v0 & w & t & t' & q & ent & ws & h & h' & Ec & Eo & Gt & Rp & Nq & Ne & Nw & Wr & Rd).
+  exists (length v0), (length v0 + length w). split; [|lia].
+  exists v0, w, t, t', q, ent, ws, h, h'.
+  split; [exact Ec|]. split; [exact Eo|]. split; [exact Gt|]. split; [exact Rp|].
+  split; [exact Nq|]. split; [exact Ne|]. split; [exact Nw|]. split; [exact Wr|].
+  split; [exact Rd|]. split; reflexivity.
 Qed.
 
 (** ** HS-F88: the two counts [Steady] and the log length speak about

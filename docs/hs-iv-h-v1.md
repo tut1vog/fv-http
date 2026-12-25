@@ -2,13 +2,15 @@
 
 本轮回答的是 HS-IV-G 留下的那条路径：**服务端拒绝一个请求时，记录是什么、从哪些字节来、消费掉哪些字节，以及这对 `HFMulti.Steady` 与 `HFMulti.Framings` 两个前提意味着什么。**
 
+交叉评审后按 HS-F92–F96 做了五项整改，改动点集中在第 3、4、5、7、10 节。
+
 结论先说三条：
 
-1. **`Framings` 不需要额外前提**：只要没有「HEAD 在请求行被读出之前就被拒绝」，它从 `JRun` 单独可证（HS196）。
+1. **`Framings` 可能失效的范围被精确定位了**：在可达运行上，它与「HEAD 没有被盲拒」是**同一个条件**（`HeadKnown ⟺ Framings`，HS196＋HS-F93）。这不是「`Framings` 不需要额外前提」——那个笼统说法已撤回。
 2. **`Steady` 要求的数量界不是 `JRun` 的事实**：给出了可达运行的见证（HS195）。日志长度界则成立到 `+1`（HS194），且这一条界是紧的。
-3. 因此**任意 `JRun` 上的响应归属完整性目前走不通的地方是 `Steady`，而不是 `Framings`**；卡点落在 HF 的 `W_end` 上，属于规范对应缺口，应交还 HF 判定（HS200）。
+3. 因此**任意 `JRun` 上的响应归属完整性，目前卡在 `Steady` 而不是 `Framings`**。要分清两件事：`Steady` 的普遍成立性已判为 **NO**；**响应归属完整性的普遍成立性仍然 OPEN**，本轮既没有证成立也没有证不成立（HS-F92）。缺口交还 HF 审查，但**本轮不认定「就是 `W_end` 少了一条规范义务」**（第 5 节）。
 
-Rocq 改动：新增 `theories/HSRefuse.v`（22 条结果）。HS 二十二个文件<!-- hs-count: HSAnswer HSBridge HSConn HSCons HSDomain HSExec HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSProto HSRecv HSRefuse HSRel HSResp HSSend HSSpec HSTrip = 649 -->共有 649 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改，HF 与 SD-II 的定义一行未动；本轮没有新建执行模型，也没有新的评价体系。
+Rocq 改动：新增 `theories/HSRefuse.v`（26 条结果），并按 HS-F96 改写 `HSAnswer.RespSpan` 使其带上响应序号。HS 二十二个文件<!-- hs-count: HSAnswer HSBridge HSConn HSCons HSDomain HSExec HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSProto HSRecv HSRefuse HSRel HSResp HSSend HSSpec HSTrip = 653 -->共有 653 条定理、引理与推论，无公理、无未完成证明。SD 1.0 与 HS-Proto v1.0 冻结清单未改，HF 与 SD-II 的定义一行未动；本轮没有新建执行模型，也没有新的评价体系。
 
 ## 0. 四个问题
 
@@ -33,13 +35,15 @@ Rocq 改动：新增 `theories/HSRefuse.v`（22 条结果）。HS 二十二个�
 | HS194 | `conn_log_reading` | 运行中若服务端仍在读取，`length (s_log) ≤ length (c_sent)` | 上条＋`HFConn.conn_ends` |
 | HS194 | `conn_log_bound` | 一般情形：`length (s_log) ≤ length (c_sent) + 1` | 上条＋`HFSeq.sequence_split` |
 | HS195 | `conn_done_log`、`conn_done_bound`、`conn_done_reading` | `s_done ≤ length (s_log)`；故 `s_done ≤ length (c_sent) + 1`，读取中时为 `≤ length (c_sent)` | `HFServerConn.said_done`、`replies_length` |
-| HS195 | `done_can_pass_sent` | **见证**：可达运行里 `s_done = 1`、`c_sent = []`，故 `¬ Steady` | `W_end`、`SS_incomplete`、`W_answer` |
+| HS195 | `ref_run`、`done_can_pass_sent` | **见证**：可达运行里 `s_done = 1`、`c_sent = []`，故 `¬ Steady`；同时 `s_out = []`、`s_left ≠ []`，即只是**决定**了响应，字节还没出去（HS-F95） | `W_end`、`SS_incomplete`、`W_answer` |
 | HS195 | `log_can_pass_sent` | 故 HS194 的 `+1` 是紧的 | 上条 |
 | HS196 | `HeadKnown`、`conn_framings` | `JRun ∧ HeadKnown ⇒ Framings` | HS193 |
 | HS196 | `conn_framings_no_head` | 没有 HEAD 请求时，`Framings` 由 `JRun` 单独推出 | 上条 |
+| HS-F93 | `framings_head_known`、`head_known_iff` | 反方向无需任何前提，故在可达运行上 `HeadKnown ⟺ Framings` | 布尔相等 |
+| HS-F94 | `resp_integrity_without_steady` | 同一条见证上 `RespAttrib ∧ RespExact ∧ ¬Steady ∧ ¬NoRefusal`（两个量化范围都为空） | `ref_run` |
 | HS198 | `conn_log_extra` | 超出客户端请求的那条记录：一定是拒绝、一定是最后一条、一定在下标 `length (c_sent)`、且读取已停止 | HS194、`HFConn.conn_requests` |
 | HS198 | `conn_done_cases` | 数量界的两种情形，中间没有留口子 | 上条 |
-| HS197 | `resp_group_span_head` | 响应组字节区间，前提里的 `Framings` 换成 `HeadKnown` | `HSAnswer.resp_group_span` |
+| HS197 | `HSAnswer.RespSpan`（改写）、`resp_group_span_head` | 响应组字节区间**带上响应序号 i**，并保留 `group_interval` 的全部对应关系；前提里的 `Framings` 换成 `HeadKnown`（HS-F96） | `HFMulti.group_interval` |
 | HS199 | `resp_attrib_head`、`resp_stages_head` | 响应归属与四阶段，前提里的 `Framings` 换成 `HeadKnown` | `HSAnswer.resp_attrib_steady`、`resp_stages` |
 | HS200 | `hs_conn_answer` | 一条运行上两个方向并排 | 以上各条 |
 
@@ -81,7 +85,7 @@ HF 的拒绝语义分三层，本轮把三层各自说清楚，没有改动任�
 Theorem conn_refused_method … : a = req_method q \/ (a <> s_HEAD /\ a <> s_CONNECT).
 ```
 
-由此 `Framings` 只剩一种失效方式：**客户端那条请求是 HEAD，而服务端在读出请求行之前就拒绝了**（于是记录的方法不是 HEAD）。把这一种排除掉就有
+由此 `Framings` 只剩一种失效方式：**客户端那条请求是 HEAD，而服务端在读出请求行之前就拒绝了**（于是记录的方法不是 HEAD）。把这一种单独命名就有
 
 ```coq
 Definition HeadKnown (k : cconn) (s : sconn) : Prop :=
@@ -89,6 +93,14 @@ Definition HeadKnown (k : cconn) (s : sconn) : Prop :=
     req_method q = s_HEAD -> a = s_HEAD.
 Theorem conn_framings c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> Framings k s.
 ```
+
+反方向不需要任何前提：`Framings` 在该位置要求两边对「是不是 HEAD」判断一致，若客户端那条是 HEAD，布尔相等直接给出记录里的方法也是 HEAD（`framings_head_known`）。所以在可达运行上
+
+```coq
+Theorem head_known_iff c d k s : JRun c d jfresh (k, s) -> (HeadKnown k s <-> Framings k s).
+```
+
+**要说准（HS-F93 整改）**：本轮并没有把 `Framings` 这个前提消掉，`HeadKnown` 仍是一个附加条件——两者在可达运行上是同一个条件。本轮的贡献是**精确识别了 `Framings` 可能失效的范围**：只有「HEAD 被盲拒」这一种。
 
 `HFMultiEx.blind_head` 正是这个缺口在具体字节上的样子：一个 414 带 38 字节内容，客户端按 HEAD 读会把那 38 字节留在流里，按 GET 读则正好读完。**要说准**：这是 `Framings` 失效的条件，不是本轮构造出的可达运行；那条运行没有构造（HS-O43）。
 
@@ -103,7 +115,9 @@ Theorem conn_framings c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> Frami
 
 证明的骨架很短：在**还在读取**的序列里，每条记录都消费了一整条消息（`reading_uncons`：要么 `Req`，要么 `PassedBy`），而在客户端的字节上，每条这样的消息都正好是它的一条请求（`req_one_cut`、`passed_end`），所以读取中的记录条数不超过请求条数（`reading_count`）。一般情形下，第 i 条记录之前的那一段序列总是读取中的（`HFSeq.sequence_split`），所以除最后一条外都受这个界管——于是 `+1`。
 
-见证（`done_can_pass_sent`）是这样一条运行：客户端什么都没发；服务端认为输入已结束（`W_end`），在**零字节**上按 `SS_incomplete` 记下一条 `Refused 400`，再把这条 400 写出去（`W_answer`）。于是 `s_done = 1 > 0 = length (c_sent k)`，`HFMulti.steady_done` 直接给出 `¬ Steady`。
+见证（`ref_run`、`done_can_pass_sent`）是这样一条运行：客户端什么都没发；服务端认为输入已结束（`W_end`），在**零字节**上按 `SS_incomplete` 记下一条 `Refused 400`，再**决定**这条 400 的响应（`W_answer`）。于是 `s_done = 1 > 0 = length (c_sent k)`，`HFMulti.steady_done` 直接给出 `¬ Steady`。
+
+**要说准（HS-F95 整改）**：这条见证里服务端只是**决定**了一组响应——`s_done` 与 `s_said` 增长了，字节放在 `s_left` 里，而输出流 `s_out` 仍然是空的。所以被突破的是「已决定响应组数」这个计数，不是「已写出字节」。`done_can_pass_sent` 现在把 `s_out s = []` 与 `s_left s <> []` 一并给出。
 
 `conn_log_extra` 把偏差限死：**超出客户端请求的那条记录一定是拒绝、一定是最后一条、一定在下标 `length (c_sent k)` 上，而且那时服务端已经不在读取了。** `conn_done_cases` 把数量界的两种情形并排列出，中间没有留口子。
 
@@ -111,11 +125,26 @@ Theorem conn_framings c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> Frami
 
 **说明了**：`Steady` 是对运行的限制，不是 `JRun` 的推论。任何以 `Steady` 为前提的响应方向结论，都不能靠「反正运行总是 Steady 的」来卸掉前提。
 
-**没说明**：它不是走私见证。见证里客户端一条请求都没发，所以没有任何一条自己的响应被错配；`RespAttrib` 在那条运行上是空真的。要变成真正的错配，需要客户端在服务端宣布「输入已结束」之后仍在发请求——那正是下面这个缺口。
+**没说明**：它不是走私见证。见证里客户端一条请求都没发，所以没有任何一条自己的响应被错配；`RespAttrib` 与 `RespExact` 在那条运行上都成立，只不过两个量化范围都是空的（`resp_integrity_without_steady`）。
 
-**卡点在哪**：`HFServerConn.W_end` 只要求 `s_end s = EOpen` 与新值不是 `EOpen`，`HFConn.J_step` 的服务端一侧只额外要求 `Begins (s_all s') (c_out k)`，而 `W_end` 不动 `s_all`。所以**模型允许服务端在客户端仍在发送时单方面认定输入已结束**。真实连接里，客户端的 FIN 意味着它已经发完；模型里没有这条义务。按用户给的三种可能，这属于第三种：**当前形式化模型遗漏了一条规范义务，应交还 HF 修正规范语义后再判定**。可能的修法（HS 不自行改 HF）：`W_end` 在连接层要求 `s_all s = c_out k` 且客户端已停止发送。
+**关于必要性（HS-F94 整改）**：正因为上面那条，必要性要分四档登记，不能一律写成 OPEN。
 
-需要强调一句：**模型中某种行为可达，并不自动说明 RFC 允许该行为**，反过来也一样——这里是模型少了一条约束，不是 RFC 少了一条约束。
+| 必要性问题 | 状态 |
+| --- | --- |
+| 全域逐执行的必要性（存在一条运行同时满足归属、`¬Steady`、`¬NoRefusal`） | **已否定**：`resp_integrity_without_steady`。但结论依赖空真的量化范围 |
+| 客户端确实读到过响应时的必要性 | OPEN（HS-O41a） |
+| 存在完整交换时的必要性 | OPEN（HS-O41b） |
+| 要让所有被允许的执行都安全，所需的统一条件 | OPEN（HS-O41c） |
+
+**卡点在哪，以及本轮不下的判断**：`HFServerConn.W_end` 只要求 `s_end s = EOpen` 与新值不是 `EOpen`，`HFConn` 的服务端一侧只额外要求 `Begins (s_all s') (c_out k)`，而 `W_end` 不动 `s_all`。所以模型允许服务端在客户端仍在发送时单方面认定输入已结束。**但本轮不认定「这就是 `W_end` 少了一条规范义务」**，理由有三（交叉评审的裁决）：
+
+1. RFC 9112 §9.5 明确允许客户端、服务端或代理随时关闭连接，还专门讨论了客户端刚开始发下一条请求、服务端恰好关闭空闲连接的情形。所以**不能普遍要求服务端结束连接前客户端必须已停止发送**。
+2. RFC 9293 §3.6.1 规定 TCP 两个方向可独立关闭，正常关闭会可靠交付已缓冲的数据。所以**若 `EFin` 表示正常收到对端发送方向的结束信号**，它确实需要与对端的发送历史建立传输语义上的联系——但这条要求不能推广到异常中止、超时与主动关闭。
+3. 更值得先审的是「零字节是否构成不完整请求」：`HFServerRead.NoRequest x := ~ exists q r c, Req strict x q r c`（不存在完整请求）并不蕴涵「存在一条已开始但未完成的请求」。即使修正 `W_end`，客户端也完全可能正常建连、什么都不发、然后关闭发送方向。所以**只同步 FIN 与发送状态，未必能消除这个数量界反例**。
+
+因此 HS-O44 拆成三项交还 HF 审查（见第 10 节），**HF 不应以「恢复 `Steady`」为整改目标**：它应独立依据规范决定哪些行为合法，改完之后即使仍推不出 `Steady`，也可能是正确的。
+
+需要强调一句：**模型中某种行为可达，并不自动说明 RFC 允许该行为**；反过来，模型里一条行为可达也不自动说明模型少了约束——究竟是 HF 的建模缺口，还是现有安全证明采用了过强的条件，正是交还 HF 的那三项要判的。
 
 ## 6. HS197 与 HS199：响应方向，前提换掉之后
 
@@ -125,7 +154,7 @@ Theorem conn_framings c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> Frami
 | --- | --- | --- |
 | 响应归属（`RespAttrib`、`RespExact`） | `Steady ∧ Framings` | `Steady ∧ HeadKnown` |
 | 四个阶段（已决定／已开始／已完整写出／已读取） | `Steady ∧ Framings ∧ reads ∧ i < c_owner` | `Steady ∧ HeadKnown ∧ reads ∧ i < c_owner` |
-| 响应组字节区间 | 同上 | 同上 |
+| 响应组字节区间（现在带响应序号 i） | 同上 | 同上 |
 
 `HeadKnown` 只讲拒绝记录，而且只讲 HEAD 这一点，比 `Framings` 更接近规范里的实际义务。没有拒绝的运行仍然可以完全不要这两个前提（`HSAnswer.jrun_attrib`）。
 
@@ -136,16 +165,18 @@ Theorem conn_framings c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> Frami
 | 请求方向，任意 `JRun` 上无走私 | **成立**，无附加前提（HS-IV-F `hs_conn_no`） |
 | 响应方向，服务端没有拒绝 | **成立**，无附加前提（HS-IV-G `jrun_attrib`） |
 | 响应方向，`Steady` 的运行 | **成立**，只需 `HeadKnown`（本轮 `resp_attrib_head`） |
-| 响应方向，任意 `JRun` | **目前不成立**：`Steady` 卸不掉（本轮见证）。是否 `RespAttrib` 本身会在可达运行上失效，仍然 OPEN（HS-O42） |
+| `Steady` 的普遍成立性（`∀ e, JRun(e) ⇒ Steady(e)`） | **NO**（本轮见证） |
+| 响应归属完整性的普遍成立性（`∀ e, JRun(e) ⇒ RespIntegrity(e)`） | **OPEN**：本轮既没有证成立，也没有证不成立。`Steady` 卸不掉，不等于归属不成立（HS-F92、HS-O42） |
 | 充分条件 | `NoRefusal`；或 `Steady ∧ HeadKnown` |
-| 必要性 | 三个前提（`NoRefusal`、`Steady`、`Framings`／`HeadKnown`）对可达运行上的归属完整性是否必要，全部 OPEN（HS-O41） |
-| 规范对应缺口 | `W_end` 与客户端的关闭没有绑定（第 5 节），交还 HF |
+| 必要性 | 全域逐执行意义下，`Steady` 与 `NoRefusal` 都**不**必要（`resp_integrity_without_steady`，依赖空真）；有实际响应读取、有完整交换、以及「让所有允许执行都安全」三种意义下仍 OPEN（HS-O41a–c） |
+| `HeadKnown` 与 `Framings` 的关系 | 可达运行上**等价**，所以 `HeadKnown` 仍是附加条件，不是被消掉的前提（HS-F93） |
+| 规范对应缺口 | 交还 HF 的三项审查（HS-O44a–c）；本轮**不**认定缺口就在 `W_end` 上（第 5 节） |
 
 ## 8. 本轮没有做的事
 
 - 没有构造「客户端仍在发送、服务端宣布输入结束」的运行，也没有构造 HEAD 被盲拒后继续读取的运行（HS-O42、HS-O43）；
 - 没有判定 `RespAttrib` 在没有 `Steady` 时是否会真的失效；
-- 没有改 HF 的任何定义，第 5 节的修法只是建议；
+- 没有改 HF 的任何定义，也没有给出修法：本轮只把三项待审问题交还 HF；
 - 没有与 SD-II 的 `DCore` 建立对应（见下）；
 - 没有新建执行模型，也没有新的评价体系。
 
@@ -166,11 +197,16 @@ SD-II 已推进到 **DCore v0.2**，主要候选为 R1p_req ∧ R1p_resp ∧ R3k
 - **HS-O38**（续）：是否存在含拒绝的 `JRun` 使 `Framings` 失效——现在收窄为 HS-O43。
 - **HS-O39a**：**已关闭**。日志长度可以超过客户端请求条数（`log_can_pass_sent`），上界是 `+1` 且紧。
 - **HS-O39b**：**已关闭**。`Steady` 的数量界在可达运行上会被超出（`done_can_pass_sent`）。
-- **HS-O40**（续）：响应组字节区间已经接出偏移对，组内单条响应的区间仍然没有；关闭之后的适用范围仍未核对。
-- **HS-O41**：`NoRefusal`、`Steady`、`HeadKnown` 的必要性都没有研究，也不能由状态级见证否定。
-- **HS-O42**（新）：`RespAttrib` 本身是否会在某条可达的、非 `Steady` 的运行上失效（客户端在服务端宣布输入结束之后继续发请求）。
-- **HS-O43**（新）：HEAD 被盲拒（`HFMultiEx.blind_head` 那种）在连接层是否可达——即 `HeadKnown` 是否真的会在某条 `JRun` 上失效。
-- **HS-O44**（新）：`W_end` 与客户端关闭的绑定属于 HF 的规范语义，HS 不自行修改；在 HF 定了之前，任意 `JRun` 上的响应归属判定只能停在这里。
+- **HS-O40**（续）：响应组级字节区间现在带上了响应序号与 `group_interval` 的全部对应关系（HS-F96）；**组内单条响应**的区间仍然没有，连接后续步骤与关闭对已有区间的影响也还没核对。
+- **HS-O41a**（细分自 HS-O41）：客户端确实读到过响应时，`Steady`／`NoRefusal`／`HeadKnown` 是否必要。
+- **HS-O41b**：存在完整交换时的必要性。
+- **HS-O41c**：要让所有被允许的执行都安全，所需的统一条件是什么。
+- **HS-O42**：`RespAttrib` 本身是否会在某条可达的、非 `Steady` 的运行上失效（客户端在服务端宣布输入结束之后继续发请求）。**注意**：全域逐执行意义下的必要性已由 `resp_integrity_without_steady` 否定，但那条结论依赖空真的量化范围，与本条不是一回事。
+- **HS-O43**：HEAD 被盲拒（`HFMultiEx.blind_head` 那种）在连接层是否可达——即 `HeadKnown`／`Framings` 是否真的会在某条 `JRun` 上失效。
+- **HS-O44a**（交还 HF）：`EFin`、`ELost`、主动关闭与超时的传输语义是否准确（RFC 9293 §3.6.1 的独立半关闭、可靠交付已缓冲数据）。
+- **HS-O44b**（交还 HF）：空输入、空闲连接、不完整请求与无效请求是否被正确区分——`NoRequest`（不存在完整请求）不蕴涵「存在一条已开始但未完成的请求」。
+- **HS-O44c**（交还 HF）：没有对应请求的连接级错误响应，应否占用正常请求的响应序号。
+- HF 审查这三项时**不应以恢复 `Steady` 为目标**；改完之后即使仍推不出 `Steady`，也可能是正确的，那时要判的就变成「现有安全证明是否采用了过强的条件」。
 
 ## 11. 复现
 
@@ -183,4 +219,6 @@ python3 scripts/entry-docs.py check-pr --base origin/main
 
 ## 12. RFC 条文
 
-本轮用到的规范点（HEAD 响应不得带内容、§9.3 读完消息体或关闭、§8 输入结束时可答错误、§2.2 请求行前的空行）都沿用 HF 已形式化的读法，**没有独立抓取 RFC 原文**：本会话的网络白名单不含 RFC 条文站点。凡涉及条文含义的判断，依据都是 HF 文件里的注释与定义，不是对原文的重新核对。
+本轮用到的规范点（HEAD 响应不得带内容、§9.3 读完消息体或关闭、§8 输入结束时可答错误、§2.2 请求行前的空行）都沿用 HF 已形式化的读法，**本会话没有独立抓取 RFC 原文**：网络白名单不含 RFC 条文站点。凡涉及条文含义的判断，依据都是 HF 文件里的注释与定义。
+
+第 5 节引用的 RFC 9112 §9.5（随时关闭连接、客户端刚开始发送而服务端恰好关闭空闲连接）、RFC 9293 §3.6.1（TCP 两方向独立关闭、正常关闭可靠交付已缓冲数据）与 RFC 9110 对 408 的定义，**来自交叉评审方对原文的核对**，不是本会话自己查的；本轮据此调整了对缺口性质的判断，但没有把这些条文形式化。
