@@ -29,7 +29,10 @@ Lemma client_step_nodrift c d k k' s : ~ Drifts k k' -> JRun c d jfresh (k, s) -
 Lemma jrund_minvc c d b : JRunD c d jfresh b -> Framings (fst b) (snd b) -> MInvC (fst b) (snd b).
 Theorem strict_attrib_nodrift c d k s : JRunD c d jfresh (k, s) -> Framings k s -> StrictAttrib k s.
 Theorem sim_attrib_nodrift c d k s : JRunD c d jfresh (k, s) -> Framings k s -> live k -> SimAttrib k s /\ SimExact k s.
+Corollary exception_attrib_nodrift c d k s : JRunD c d jfresh (k, s) -> HeadKnown k s -> (ExceptionAttrib k s <-> ReadLogged k s).
 ```
+
+`exception_attrib_nodrift` 跟着 #690 的 `HSIdle.exception_attrib_should` 一起改成了双向形式：HF-R4 之后 `ExceptionAttrib` 要求客户端读到的每条响应在同一序号上都有日志记录，而提前响应（`W_early`）可以先于它的请求被记录，所以多出来的条件就是 `ReadLogged`，不多也不少。
 
 还有两条把旧结论接回来的推论：`HSIdle.should_jrund` 把遵守 `Should` 的客户端的**每一条**运行变成一条不漂移的运行，于是 `HSIdle.strict_attrib_should_again` 与 `HSIdle.sim_attrib_should_again` 沿新路线重新证出 HS-IV-M 的两条主定理。**新条件涵盖旧条件**，这一点是机证的，不是说明文字。
 
@@ -50,19 +53,20 @@ Theorem nodrift_not_should : exists c d k s,
 
 ## 5. 和 HS291 的关系
 
-两件事合起来才是完整的图景：
-
-| 侧 | 充分条件现在的形状 | 能不能再弱 |
+| 侧 | 充分条件现在的形状 | 本轮结论 |
 | --- | --- | --- |
-| 客户端 | **一步的禁令**（`~ Drifts`），不是整个 `Should` 配置 | 本文：已经局部化到那一支唯一用到它的步骤 |
-| 服务器 | `HFMulti.Framings`（分帧依据与对方的定界依据一致） | HS291：**不能去掉**（`HSIdle.framings_not_free`） |
+| 客户端 | **一步的禁令**（`~ Drifts`），不是整个 `Should` 配置 | 已经局部化到那一支唯一用到它的步骤 |
+| 服务器 | 现有表述里是 `HFMulti.Framings`（分帧依据与对方的定界依据一致） | HS291：**整个 `Should` 配置也推不出它**（`HSIdle.framings_not_free`） |
 
-所以 HS-F128 要求的那个限定现在有了准确的说法：**分界不在「客户端遵守 SHOULD」这条线上，而在「客户端不丢弃非空白的无主字节」这一步上**；而这一步的禁令**不足以**单独撑起归属，还要服务器一侧的 `Framings`，后者由 HS291 证明不可省。
+所以 HS-F128 要求的那个限定现在有了准确的说法：**在客户端一侧，分界不在「客户端遵守 SHOULD」这条线上，而在「客户端不丢弃非空白的无主字节」这一步上**。
+
+要说清楚本文**没有**证明什么：HS274 与 HS291 给出的是两类不同的失效来源（前者是客户端丢弃无归属字节，后者是服务器在不知道方法时的分帧依据），但**「至少必须有两个独立条件」不是已证结论**——是否存在一条统一的不变量能够同时排除这两类来源，本轮不作判定。接下来按 HS303–HS310 推进：分别提取现有 `Should` 证明实际使用的局部义务（本文的 `~ Drifts` 是其中之一）与 `HeadKnown` 实际提供的定界一致性义务，把两者表述为可独立审查的协议性质，再证明它们联合推出严格归属，并检查是否仍然依赖整体 `Should` 配置。HS291 见证里 414 提前拒绝的规范依据另由 HS-O51 交 HF 裁决，裁决结果可能改变 HF 域本身（HS309、HS310）。
 
 ## 6. 本文没有做什么
 
 - 没有证明 `~ Drifts` 是**最弱**的客户端侧条件，只证明了它比整个 `Should` 配置弱、并且足够。
 - 没有改动任何冻结文本，没有改 HF 的定义或陈述，没有给任何已有定理加前提；`client_step_x1` 与 `strict_attrib_should` 原样保留。
-- 没有碰 HF 的 `s_pre`／`vgroups`／`vdone`（#690 还没有合入 main）。
+- 没有判定两类失效来源能不能由一条统一的不变量同时排除。
+- 本轮已随 #690 合入后的执行域重新机证：`client_step_nodrift` 按新的 `client_step_x1` 重新抄写（`MInvC` 现在是四元，多了 `PreOk` 与 `c_owner k <= vdone s`），`siminv_nodrift` 的服务器分支跟着加了写出已结束时组不变的那一路，见证里的服务器状态补齐了 `s_pre`（恒为 `[]`）。
 
 Rocq 改动：`theories/HSIdle.v` 从 104 条增至 122 条。HS 三十三个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSFree HSGot HSHead HSIdle HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 918 -->共有 918 条定理、引理与推论，无公理、无未完成证明。

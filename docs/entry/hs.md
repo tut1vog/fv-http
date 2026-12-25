@@ -149,7 +149,7 @@
 
 <!-- entry results-main 1279 -->
 
-- **HTTP 标准安全性 HS-IV-N：HS292——客户端侧的充分条件是一步，不是整个合规等级。** `HSIdle.strict_attrib_nodrift`、`HSIdle.sim_attrib_nodrift`：把 `obeys (c_lv c) Should` 换成对一类步骤的一条禁令。整段归纳里那条前提只用在**一个地方**——`K_extra` 那一支、且只在 `HSIdle.Crossing0` 的情形里，用来排除 `U_adrift`。于是定义漂移步 `HSIdle.Drifts`（等待队列为空、输入不是空白、下一状态就是把输入丢掉）与不漂移的运行 `HSIdle.JRunD`，`HSIdle.should_no_drift` 逐一检查十个 `HFClientConn.KStep` 构造子，说明没有别的构造子有这个足迹。新条件**涵盖**旧条件：`HSIdle.should_jrund` 把遵守 `Should` 的每一条运行变成不漂移的运行，`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again` 沿新路线重新证出 HS-IV-M 的两条主定理。并且**严格更弱**：`HSIdle.nodrift_not_should` 给出一条 `c_lv = Must` 的客户端的正常交换（`HSIdle.plain_lax_run`，八步，没有一步漂移），在它上面新定理给出 `StrictAttrib`、`SimAttrib`、`SimExact`，而 `strict_attrib_should` 的前提根本不成立。与 HS291 合起来，HS-F128 要求的限定有了准确说法：**分界不在「客户端遵守 SHOULD」这条线上，而在「客户端不丢弃非空白的无主字节」这一步上**；而这一步的禁令不足以单独撑起归属，还要服务器一侧的 `HFMulti.Framings`，后者由 HS291 证明不可省。见 [`hs-iv-n-local-v1.md`](hs-iv-n-local-v1.md)。
+- **HTTP 标准安全性 HS-IV-N：HS292——客户端侧的充分条件是一步，不是整个合规等级。** `HSIdle.strict_attrib_nodrift`、`HSIdle.sim_attrib_nodrift`：把 `obeys (c_lv c) Should` 换成对一类步骤的一条禁令。整段归纳里那条前提只用在**一个地方**——`K_extra` 那一支、且只在 `HSIdle.Crossing0` 的情形里，用来排除 `U_adrift`。于是定义漂移步 `HSIdle.Drifts`（等待队列为空、输入不是空白、下一状态就是把输入丢掉）与不漂移的运行 `HSIdle.JRunD`，`HSIdle.should_no_drift` 逐一检查十个 `HFClientConn.KStep` 构造子，说明没有别的构造子有这个足迹。新条件**涵盖**旧条件：`HSIdle.should_jrund` 把遵守 `Should` 的每一条运行变成不漂移的运行，`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again` 沿新路线重新证出 HS-IV-M 的两条主定理。并且**严格更弱**：`HSIdle.nodrift_not_should` 给出一条 `c_lv = Must` 的客户端的正常交换（`HSIdle.plain_lax_run`，八步，没有一步漂移），在它上面新定理给出 `StrictAttrib`、`SimAttrib`、`SimExact`，而 `strict_attrib_should` 的前提根本不成立。本轮还把 `HSIdle.exception_attrib_nodrift` 跟着 #690 改成双向形式（`ExceptionAttrib ↔ ReadLogged`）。与 HS291 合起来，HS-F128 要求的限定在客户端一侧有了准确说法：**分界不在「客户端遵守 SHOULD」这条线上，而在「客户端不丢弃非空白的无主字节」这一步上**。HS274 与 HS291 是两类不同的失效来源（客户端丢弃无归属字节／服务器在不知道方法时的分帧依据），但**「至少必须有两个独立条件」不是已证结论**：是否存在一条统一的不变量能同时排除它们尚未判定，接下来按 HS303–HS310 推进。见 [`hs-iv-n-local-v1.md`](hs-iv-n-local-v1.md)。
 
 
 
@@ -549,7 +549,7 @@
 
 <!-- entry limitations-scope 3457 -->
 
-- **HTTP 标准安全性 HS-IV-N（HS292 的边界）**：`HSIdle.strict_attrib_nodrift` 把客户端侧的条件换成了一步的禁令（`~ Drifts`），但**没有**证明它是最弱的那一条——只证了它比整个 `Should` 配置弱、并且足够。`HSIdle.Drifts` 是按**足迹**刻画那一步的（等待队列为空、输入不是空白、下一状态把输入丢掉），`HSIdle.should_no_drift` 逐支检查十个构造子说明别的步骤没有这个足迹；这是对 `HFClientConn.KStep` 当前十个构造子的检查，HF 若新增构造子需要重查。服务器一侧仍然要 `HFMulti.Framings`，HS291 证明它不可省，所以客户端侧的局部化**不能**单独撑起归属。
+- **HTTP 标准安全性 HS-IV-N（HS292 的边界）**：`HSIdle.strict_attrib_nodrift` 把客户端侧的条件换成了一步的禁令（`~ Drifts`），但**没有**证明它是最弱的那一条——只证了它比整个 `Should` 配置弱、并且足够。`HSIdle.Drifts` 是按**足迹**刻画那一步的（等待队列为空、输入不是空白、下一状态把输入丢掉），`HSIdle.should_no_drift` 逐支检查十个构造子说明别的步骤没有这个足迹；这是对 `HFClientConn.KStep` 当前十个构造子的检查，HF 若新增构造子需要重查。现有表述里服务器一侧仍然要 `HFMulti.Framings`，而 HS291 证明整个 `Should` 配置也推不出它，所以客户端侧的局部化**不能**单独撑起归属；但**是否存在一条统一的不变量同时排除两类失效来源，本轮不作判定**，「至少必须有两个独立条件」不是已证结论（HS303–HS310）。
 
 
 
@@ -679,7 +679,7 @@
 
 <!-- entry architecture-relations 7114 -->
 
-| 响应的分帧依据 ⇄ 响应的定界依据（HS291） | 已证为 **NO**：`HSIdle.should_head_desync`——服务器在还不知道方法时按带正文的方法分帧（`Refused 414` ＋ `HSIdle.answers_pre2`），客户端按自己请求的 `HEAD` 定界（`Response.no_body`），同一条连接上两种依据取自不同来源，错位可达 | `theories/HSIdle.v` | 比整个 `Should` 配置更局部的充分条件（HS292），以及 `HeadKnown` 是否最弱 |
+| 响应的分帧依据 ⇄ 响应的定界依据（HS291） | 已证为 **NO**：`HSIdle.should_head_desync`——服务器在还不知道方法时按带正文的方法分帧（`Refused 414` ＋ `HSIdle.answers_pre2`），客户端按自己请求的 `HEAD` 定界（`Response.no_body`），同一条连接上两种依据取自不同来源，错位可达 | `theories/HSIdle.v` | 比整个 `Should` 配置更局部的充分条件（HS292、HS303–HS310），`HeadKnown` 是否最弱，以及 414 提前拒绝的规范依据（HS-O51，交 HF） |
 
 <!-- entry architecture-relations 7115 -->
 
@@ -782,7 +782,7 @@
 
 39. [`hs-iv-n-head-v1.md`](hs-iv-n-head-v1.md)：HS291 判定为 NO 的报告。第 1 节是十步运行逐步写出，并把「服务器收到的字节／客户端已写出的请求／已登记但未写出的请求」三者分开，**第 2 节是「客户端哪一步都没有越界」的逐条对照**并列出 HS274 与 HS291 两类失效来源的分类表，第 3 节是 414 提前拒绝的规范依据存疑与交还 HF 的 HS-O51，第 4 节是顺带闭合的 HS-O38 与 HS-O43，第 5 节是 HS292 与 HS303–HS310 还剩什么。
 
-40. [`hs-iv-n-local-v1.md`](hs-iv-n-local-v1.md)：HS292 的报告。第 1 节说明那条前提只用在哪一支，第 2 节是漂移步的足迹刻画，**第 3 节是换条件之后的定理与「涵盖旧条件」的机证**，第 4 节是严格更弱的见证，第 5 节是与 HS291 合起来的完整图景（客户端一步 ＋ 服务器 `Framings`，缺一不可）。
+40. [`hs-iv-n-local-v1.md`](hs-iv-n-local-v1.md)：HS292 的报告。第 1 节说明那条前提只用在哪一支，第 2 节是漂移步的足迹刻画，**第 3 节是换条件之后的定理与「涵盖旧条件」的机证**，第 4 节是严格更弱的见证，第 5 节是与 HS291 的关系，以及本文**没有**证明「至少必须有两个独立条件」这一点和 HS303–HS310 的排期。
 
 <!-- entry theorems-lines 3520 -->
 
