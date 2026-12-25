@@ -43,7 +43,7 @@
 - **HTTP 语义完整性 SD-II-N 第一轮（SD344–SD347，请求目标，第二次整改稿）：`R3keep` 的独立安全语义。** 两个方向都不成立：四种 URI 等价的改变违反 `R3keep`（`SNTarget.r3keep_not_violation`），`http` 改为 `https` 满足 `R3keep` 与 `R3sem` 而指向另一资源（`SNTarget.r3keep_not_guarantee`）。修订候选 `SNTarget.R3tc` = `SourceExists` ∧ `NonTargetKept` ∧ `TargetIntegrity`，目标身份复用 HF 的 `target_of`、`ident_of`（`SNTarget.hident`；身份可确定 `SNTarget.IdentT` 与协议合规 `SNTarget.Compliant` 分开，未判断的跳由 `SNTarget.TargetJudged` 标出），按方案、权威、路径、查询分别授权（`SNTarget.gT`）：首轮 `R3t` 授权过宽（`SNTarget.tgranted_too_wide`），`R3tc` 改正五个对照（`SNTarget.r3tc_fixes`），无授权组成部分沿链保持（`SNTarget.r3tc_chain`）。代理转发的一致性按方向由 `SNTarget.fwd_ok` 表达（`SNTarget.fwd_cases`）。`R3keep` 与 `R3tc` 互不蕴含（`SNTarget.keep_tc_apart`）。`R3tc` 是请求目标主候选，`R3t` 淘汰，`R3tdecl` 保留为辅助规约。历史覆盖基线不变。见 [`sd-ii-n-v1.md`](sd-ii-n-v1.md)。
 
 <!-- entry results-main 1297 -->
-- **HTTP 语义完整性 SD-II-N 第二轮（字段与消息内容）：`R3keep` 非目标部分的独立安全语义。** 字段含义取自 HF（列表字段按成员，其他字段逐字节，`SNField.FKeep`），内容取 HF 的 `ms_content`。`hnf` 两头都错：接收方合并两行违反 `R3keep` 而含义不变（`SNField.combine_misjudged`），引号字符串内空白改变满足 `R3keep` 而值已改变（`SNField.quote_missed`）；HF 自己的合法代理转发对一切 Proxy 可接纳策略都违反 `R3keep`（`SNField.fwd_misjudged`）。候选 `SNField.R3h` 按角色区分要保持的字段，线路一跳上包括分帧字段（`SNField.wire_te`），与 `R3keep` 互不蕴含（`SNField.keep_h_apart`）。差异与决定的联系：`SNField.content_decision`、`SNField.field_decision`。给 HS：`SNField.fwdreq_keeps`。见 [`sd-ii-n-v2.md`](sd-ii-n-v2.md)。
+- **HTTP 语义完整性 SD-II-N 第二轮（字段与消息内容）：`R3keep` 非目标部分的独立安全语义。** 字段含义取自 HF（列表字段按成员，其他字段逐字节，`SNField.FKeep`），内容取 HF 的 `ms_content`。`hnf` 两头都错：接收方合并两行违反 `R3keep` 而含义不变（`SNField.combine_misjudged`），引号字符串内空白改变满足 `R3keep` 而值已改变（`SNField.quote_missed`）；HF 自己的合法代理转发对一切 Proxy 可接纳策略都违反 `R3keep`（`SNField.fwd_misjudged`）。候选 `SNField.R3h` 按角色区分要保持的字段，线路一跳上包括分帧字段（`SNField.wire_te`），与 `R3keep` 互不蕴含（`SNField.keep_h_apart`）。评审整改：只比较列表成员会把 Accept-Encoding 的缺失与空值看成相同，而 RFC 9110 §12.5.3 给两者不同含义（`SNField.ae_missed`），修订后的 `FKeep` 对这类字段另外比较是否存在，正常的多行合并仍被接受（`SNField.ae_combine`）。`SNField.content_decision`、`SNField.field_decision` 只是观察可区分性；对预先定义的内容编码协商决定，`R3h` 保持它（`SNField.ae_hop`），字段差异不一定改变它（`SNField.ae_dup`），没有证明安全授权失效。代理重新生成的字段在代理一跳上不比较（`SNField.regen_unchecked`）。给 HS：`SNField.fwdreq_keeps`、`SNField.ae_hop`。见 [`sd-ii-n-v2.md`](sd-ii-n-v2.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -88,7 +88,7 @@
 | HTTP 语义完整性 SD-II-N（SD344–SD347，第一轮） | 请求目标：`R3keep` 违反可靠性与保证两个方向的反例；按组成部分授权的候选 `R3tc`（HF 目标身份、定义域、三部分拆分）；转发一致性 `fwd_ok`；`R3tdecl` 为辅助规约 | `theories/SNTarget.v`、[`sd-ii-n-v1.md`](sd-ii-n-v1.md)、`evidence/sd-ii-n/` |
 
 <!-- entry roadmap-done 2097 -->
-| HTTP 语义完整性 SD-II-N（第二轮，字段与内容） | 字段含义取自 HF，按角色要保持的字段，候选 `R3h`；`R3keep` 在字段方向的误判与漏判；差异与决定的联系 | `theories/SNField.v`、[`sd-ii-n-v2.md`](sd-ii-n-v2.md)、`evidence/sd-ii-n/fields.json` |
+| HTTP 语义完整性 SD-II-N（第二轮，字段与内容） | 字段含义取自 HF，按角色要保持的字段，候选 `R3h`；`R3keep` 在字段方向的误判与漏判；字段缺失与空值；差异与一个预先定义决定的联系 | `theories/SNField.v`、[`sd-ii-n-v2.md`](sd-ii-n-v2.md)、`evidence/sd-ii-n/fields.json` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -136,7 +136,7 @@
 - **R3keep 的目标语义（SD-II-N 第一轮）**：对照执行 `e2` 直接构造两个视图，未证明来自同一个 HF 合法执行；不覆盖 CONNECT、OPTIONS *、全服务器 OPTIONS 与权威形式（普通 OPTIONS 受支持）；源目标无法确定身份的跳不被判断（`SNTarget.TargetJudged`）；Host 生成规则与省略默认端口的转发合法性未建模；`hident` 不同不普遍推出资源不同（跨方案除外）；方案永不可授权只是限定策略；`R3tc` 尚未接入联合定义；字段与内容方向未研究。
 
 <!-- entry limitations-scope 3577 -->
-- **字段与内容语义（SD-II-N 第二轮）**：字段含义只区分列表字段与其他字段，没有逐字段语法；代理一跳上的非端到端字段交给 `HFProxy.FwdReq`；内容只比较字节，不涉及内容编码的解码等价；差异与决定的联系不推出 Desync；`R3h` 未接入联合定义；`HFProxy.FwdReq` 不允许代理合并多行，已反馈给 HF。
+- **字段与内容语义（SD-II-N 第二轮）**：字段含义只区分列表字段与其他字段，没有逐字段语法；代理一跳上的非端到端字段交给 `HFProxy.FwdReq`；内容只比较字节，不涉及内容编码的解码等价；差异与决定的联系不推出 Desync，也没有找到由字段差异推出安全授权失效的例子；除 Accept-Encoding 外，列表字段的缺失与空值是否不同未逐个判断；有 HTTP 依据的内容转换依赖 HF；代理一跳上重新生成的字段不比较；`R3h` 未接入联合定义；`HFProxy.FwdReq` 不允许代理合并多行、`Spec.list_elems` 不保留字段是否存在，已反馈给 HF。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -228,4 +228,4 @@
 12. [`sd-ii-l-v1.md`](sd-ii-l-v1.md)：SD-II-L 报告（闭合稿）。第 0 节是评审口径的结论，第 1 节是对应要求与可信基础，第 2 节是四个见证的五问审查，第 3 节是事实清单与 PH-42 复核，第 4 节是后果方向与正常行为的范围，第 5 节是缺失分类与 `ResponseSemanticProcessing`，第 7 节是裁决。定理从 `theories/SLHist.v` 的 `start_inside`、`ph42_core` 读起。
 13. [`sd-ii-m-v1.md`](sd-ii-m-v1.md)：SD-II-M 报告（闭合稿）。第 0 节是结论与逐条款表，第 2 节是精确消费、提交来源与终止，第 3 至 6 节是各条款与执行域，第 7 节是历史对应回归与 21 项登记，第 8 节是 DCore v0.2 候选，第 10 节是整改记录。定理从 `theories/SMCore.v` 的 `early_legit`、`r1p_violation`、`core_02` 读起。
 14. [`sd-ii-n-v1.md`](sd-ii-n-v1.md)：SD-II-N 第一轮报告（请求目标，第二次整改稿）。第 0 节是结论，第 1 节是资源身份与定义域，第 2 节是具体消息表，第 3 节分开 URI 等价、代理转发与网关改写，第 4 节是按组成部分授权的 `R3tc`，第 6 节是历史覆盖逐项复核，第 9 节是整改记录。定理从 `theories/SNTarget.v` 的 `scheme_missed`、`tgranted_too_wide`、`r3tc_fixes` 读起。
-15. [`sd-ii-n-v2.md`](sd-ii-n-v2.md)：SD-II-N 第二轮报告（字段与消息内容）。第 0 节是结论，第 1 节是 `hnf` 与 HF 读法的差别，第 2 节是对照表，第 3 节是按角色要保持的字段，第 4 节是候选 `R3h`，第 6 节是差异与决定，第 7 节是历史回归。定理从 `theories/SNField.v` 的 `fwd_misjudged`、`quote_missed`、`content_decision` 读起。
+15. [`sd-ii-n-v2.md`](sd-ii-n-v2.md)：SD-II-N 第二轮报告（字段与消息内容）。第 0 节是结论，第 1 节是 `hnf` 与 HF 读法的差别，第 2 节是对照表，第 3 节是按角色要保持的字段，第 4 节是候选 `R3h`，第 6 节是差异与决定，第 7 节是历史回归，第 11 节是评审整改。定理从 `theories/SNField.v` 的 `fwd_misjudged`、`quote_missed`、`ae_missed`、`ae_hop` 读起。

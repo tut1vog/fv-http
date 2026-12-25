@@ -3,40 +3,243 @@
   "field": "SNField.FKeep",
   "covered": "SNField.covered",
   "e2e": "SNField.e2e",
-  "hf": ["HFField.combine_elems", "HFField.generic_ok", "HFMessage.Means", "HFProxy.EndToEnd", "HFProxy.FwdReq", "HFProxy.relay_req_ok"],
-  "content": "SNField.vcontent"
+  "hf": [
+   "HFField.combine_elems",
+   "HFField.generic_ok",
+   "HFMessage.Means",
+   "HFProxy.EndToEnd",
+   "HFProxy.FwdReq",
+   "HFProxy.relay_req_ok",
+   "HFMessage.request_msg"
+  ],
+  "content": "SNField.vcontent",
+  "field_v0": "SNField.FKeep0",
+  "presence": "SNField.presence_lists"
  },
  "candidate": {
   "clause": "SNField.R3h",
-  "parts": ["SNTarget.SourceExists", "SNField.MethodKept", "SNTarget.TargetIntegrity", "SNField.FieldIntegrity", "SNField.ContentIntegrity"],
+  "parts": [
+   "SNTarget.SourceExists",
+   "SNField.MethodKept",
+   "SNTarget.TargetIntegrity",
+   "SNField.FieldIntegrity",
+   "SNField.ContentIntegrity"
+  ],
   "status": "PROPOSED",
-  "theorems": ["SNField.keep_h_apart", "SNField.fwdreq_keeps"]
+  "theorems": [
+   "SNField.keep_h_apart",
+   "SNField.fwdreq_keeps"
+  ]
  },
  "witnesses": [
-  {"id": "fwd", "theorem": "SNField.fwd_misjudged", "hop": "Proxy", "r3keep": false, "r3h": true, "kind": "misjudged"},
-  {"id": "combine", "theorem": "SNField.combine_misjudged", "hop": "Wire", "r3keep": false, "r3h": true, "kind": "misjudged"},
-  {"id": "quote", "theorem": "SNField.quote_missed", "hop": "Wire", "r3keep": true, "r3h": false, "kind": "missed"},
-  {"id": "wire_te", "theorem": "SNField.wire_te", "hop": "Wire", "r3keep": null, "r3h": false, "kind": "violation"},
-  {"id": "content", "theorem": "SNField.content_change", "hop": "Wire", "r3keep": null, "r3h": false, "kind": "violation"}
+  {
+   "id": "fwd",
+   "theorem": "SNField.fwd_misjudged",
+   "hop": "Proxy",
+   "r3keep": false,
+   "r3h": true,
+   "kind": "misjudged"
+  },
+  {
+   "id": "combine",
+   "theorem": "SNField.combine_misjudged",
+   "hop": "Wire",
+   "r3keep": false,
+   "r3h": true,
+   "kind": "misjudged"
+  },
+  {
+   "id": "quote",
+   "theorem": "SNField.quote_missed",
+   "hop": "Wire",
+   "r3keep": true,
+   "r3h": false,
+   "kind": "missed"
+  },
+  {
+   "id": "wire_te",
+   "theorem": "SNField.wire_te",
+   "hop": "Wire",
+   "r3keep": null,
+   "r3h": false,
+   "kind": "violation"
+  },
+  {
+   "id": "content",
+   "theorem": "SNField.content_grant",
+   "hop": "Wire",
+   "r3keep": null,
+   "r3h": false,
+   "kind": "violation",
+   "note": "授权对照（SDII-F97）"
+  },
+  {
+   "id": "ae_empty",
+   "theorem": "SNField.ae_missed",
+   "hop": "Wire",
+   "r3keep": false,
+   "r3h": false,
+   "kind": "violation",
+   "note": "修订前的 FKeep0 保持；修订后 R3h 不成立（SDII-F94）"
+  }
  ],
- "decisions": ["SNField.content_decision", "SNField.field_decision"],
+ "decisions": {
+  "observational": [
+   "SNField.content_decision",
+   "SNField.field_decision"
+  ],
+  "predefined": {
+   "decision": "SNField.ae_ok",
+   "basis": "RFC 9110 §12.5.3",
+   "theorems": [
+    "SNField.ae_decided",
+    "SNField.ae_hop",
+    "SNField.ae_dup"
+   ],
+   "kind": "protocol",
+   "security_authorization_invalid": "NOT_SHOWN"
+  }
+ },
  "regression": {
-  "baseline": {"denominator": 47, "definition_cover": 21, "kettle_cover": 16, "kettle_denominator": 24, "historical": 4, "conditional": 1, "kettle_historical_by_kettle_fact": 2},
+  "baseline": {
+   "denominator": 47,
+   "definition_cover": 21,
+   "kettle_cover": 16,
+   "kettle_denominator": 24,
+   "historical": 4,
+   "conditional": 1,
+   "kettle_historical_by_kettle_fact": 2
+  },
   "units": [
-   {"unit": "PH-10", "part": "FieldIntegrity（线路一跳，非 Host 字段，含分帧字段）", "basis": "SNField.wire_field_differs", "change": "线路一跳覆盖分帧变体；代理一跳只覆盖端到端字段", "review": "SUBMITTED"},
-   {"unit": "PH-24", "part": "ContentIntegrity", "basis": "SNField.content_differs", "change": "无", "review": "SUBMITTED"},
-   {"unit": "PH-29", "part": "MethodKept", "basis": "SNField.method_differs", "change": "无", "review": "SUBMITTED"},
-   {"unit": "PH-30", "part": "FieldIntegrity（线路一跳）", "basis": "SNField.wire_field_differs", "change": "同 PH-10", "review": "SUBMITTED"}
-  ]
+   {
+    "unit": "PH-10",
+    "part": "FieldIntegrity（线路一跳，非 Host 字段，含分帧字段）",
+    "basis": "SNField.wire_field_differs",
+    "change": "线路一跳覆盖分帧变体；代理一跳只覆盖端到端字段",
+    "review": "SUBMITTED",
+    "premise": "只有后端看到的字段带非空成员、在 presence_lists 中或不是列表字段",
+    "instance": "SNField.wire_te",
+    "premise_basis": "SNField.appear_differs"
+   },
+   {
+    "unit": "PH-24",
+    "part": "ContentIntegrity",
+    "basis": "SNField.content_differs",
+    "change": "无",
+    "review": "SUBMITTED",
+    "premise": "两个起点读出的内容字节不同",
+    "instance": "SNField.ph24_inst"
+   },
+   {
+    "unit": "PH-29",
+    "part": "MethodKept",
+    "basis": "SNField.method_differs",
+    "change": "无",
+    "review": "SUBMITTED",
+    "premise": "方法不同",
+    "instance": "SNField.method_differs"
+   },
+   {
+    "unit": "PH-30",
+    "part": "FieldIntegrity（线路一跳）",
+    "basis": "SNField.wire_field_differs",
+    "change": "同 PH-10",
+    "review": "SUBMITTED",
+    "premise": "前一字段或消失字段的读法改变",
+    "instance": "SNField.ph30_inst"
+   }
+  ],
+  "r3h_counts": "PENDING_REVIEW"
  },
  "questions": {
   "improved": "字段部分改为 HF 读法并按角色区分要保持的字段；内容部分明确为 HF 的 ms_content",
-  "new_meaning": "字段与内容部分的违反恰好是某个按 HTTP 语义读取的决定可以看到的差异（content_decision、field_decision）；未证明 Desync",
-  "normal_behaviour": "解决 HF 合法代理转发与接收方合并的误判；发现引号字符串内空白的漏判",
-  "historical": "无新增；四项 R3keep 单元保持，PH-10、PH-30 的分帧变体在线路一跳上覆盖",
-  "hs": "fwdreq_keeps：满足 FwdReq 且不阻断、不转换的代理一跳满足 R3h 的方法、字段与内容部分"
+  "new_meaning": "本轮没有：content_decision、field_decision 只是观察可区分性；预先定义的内容编码协商决定由 R3h 保持（ae_hop），字段差异不一定改变它（ae_dup），它的改变是协议决定的改变，不是安全授权失效",
+  "normal_behaviour": "解决 HF 合法代理转发与接收方合并的误判（修订后仍成立，另有 ae_combine）；发现并修订引号字符串内空白与 Accept-Encoding 缺失与空值两项漏判",
+  "historical": "无新增；四项 R3keep 单元保持，各项补充字段语义前提（appear_differs、ph24_inst、ph30_inst）；R3h 的统计待逐项复核",
+  "hs": "ae_hop：必须保持 Accept-Encoding 的一跳上内容编码协商不变；fwdreq_keeps：满足 FwdReq 且不阻断、不转换的代理一跳满足 R3h 的方法、字段与内容部分"
  },
- "hf_feedback": ["RFC 9110 §5.3 允许合并多行，HFProxy.FwdReq 的 fq_fields 要求端到端字段逐行相同"],
- "open": ["逐字段语法未建模", "代理一跳上的非端到端字段交给 FwdReq", "内容编码的解码等价未涉及", "R3h 未接入联合定义", "SD351、SD352、SD354 未开始"],
- "tasks": {"SD344-F": "DONE", "SD345-F": "DONE", "SD346-F": "DONE", "SD347-F": "DONE", "SD344-C": "DONE", "SD345-C": "DONE", "SD347-C": "DONE", "SD348": "DONE", "SD349": "DONE", "SD350": "DONE"}
+ "hf_feedback": [
+  "RFC 9110 §5.3 允许合并多行，HFProxy.FwdReq 的 fq_fields 要求端到端字段逐行相同",
+  "Spec.list_elems 不保留字段是否存在，不能单独表达所有列表字段的含义（例如 Accept-Encoding 缺失与空值，RFC 9110 §12.5.3）",
+  "HF 只有 px_transforms 标志，没有具体的合法内容转换语义；SD345-C 的内容转换部分依赖它"
+ ],
+ "open": [
+  "逐字段语法未建模",
+  "除 Accept-Encoding 外的列表字段，缺失与空值是否不同未逐个判断",
+  "代理一跳上重新生成的字段不比较，由下一线路一跳与 FwdReq 承担",
+  "由字段或内容差异推出安全授权失效：没有例子",
+  "有 HTTP 依据的内容转换依赖 HF",
+  "内容编码的解码等价未涉及",
+  "R3h 未接入联合定义",
+  "SD351、SD352、SD354 未开始"
+ ],
+ "tasks": {
+  "SD344-F": "DONE",
+  "SD345-F": "DONE",
+  "SD346-F": "DONE",
+  "SD347-F": "DONE",
+  "SD344-C": "DONE",
+  "SD345-C": "PARTIAL",
+  "SD347-C": "DONE",
+  "SD348": "PARTIAL",
+  "SD349": "DONE",
+  "SD350": "DONE"
+ },
+ "findings": [
+  {
+   "id": "SDII-F94",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNField.ae_missed",
+    "SNField.ae_combine",
+    "SNField.appear_differs",
+    "SNField.fkeep_old"
+   ]
+  },
+  {
+   "id": "SDII-F95",
+   "status": "PARTIAL",
+   "theorems": [
+    "SNField.ae_decided",
+    "SNField.ae_hop",
+    "SNField.ae_dup"
+   ]
+  },
+  {
+   "id": "SDII-F96",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNField.regen_unchecked"
+   ]
+  },
+  {
+   "id": "SDII-F97",
+   "status": "DEPENDS_HF",
+   "theorems": [
+    "SNField.vcontent_ms",
+    "SNField.content_grant"
+   ]
+  },
+  {
+   "id": "SDII-F98",
+   "status": "ADDRESSED",
+   "theorems": [
+    "SNField.ph24_inst",
+    "SNField.ph30_inst",
+    "SNField.appear_differs"
+   ]
+  }
+ ],
+ "independent_evidence": [
+  {
+   "source": "IV-VI-F",
+   "theorem": "SafeWit.dev_safe",
+   "with": [
+    "NgxTwoHF.ngx_two_taken_iff",
+    "NgxTwoSafe.ngx_two_safe_direct"
+   ],
+   "claim": "当前双请求模型中，存在不符合 HF 持久连接义务、但在指定写方边界下满足 SD 1.0 请求安全性质的执行",
+   "status": "REGISTERED"
+  }
+ ]
 }

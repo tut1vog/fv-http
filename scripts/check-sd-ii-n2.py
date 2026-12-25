@@ -8,7 +8,9 @@ R3h holds; missed: R3keep holds and R3h fails; violation: R3h fails); the regres
 exactly the units that evidence/sd-ii-m/core.json puts on R3keep, each with a basis and a review
 state, and its baseline is the counts of that register and of evidence/sd-ii-l; all five review
 questions are answered; every theorem and definition is declared and named in the report;
-every task appears in the report.
+every task appears in the report; every review finding has a status and its theorems; every
+regression unit states its premise and an instance; the pre-defined decision is set apart from the
+observational ones.
 """
 import importlib.util, os, sys
 
@@ -21,6 +23,7 @@ KIND = {"misjudged": (False, True), "missed": (True, False), "violation": (None,
 TASK = {"DONE", "PARTIAL", "OPEN"}
 REVIEW = {"SUBMITTED", "ACCEPTED", "ACCEPTED_VARIANT", "LOWERED"}
 QUESTIONS = ["improved", "new_meaning", "normal_behaviour", "historical", "hs"]
+FINDING = {"ADDRESSED", "PARTIAL", "DEPENDS_HF", "OPEN"}
 
 
 def check(root=ROOT):
@@ -30,8 +33,16 @@ def check(root=ROOT):
     l = A.load(root, "evidence/sd-ii-l/correspondence.json")
     ctx = A.Ctx(root)
     doc = open(os.path.join(root, DOC), encoding="utf-8").read()
-    s = n["semantics"]; names = [s["field"], s["covered"], s["e2e"], s["content"]] + s["hf"]
-    c = n["candidate"]; names += [c["clause"]] + c["parts"] + c["theorems"] + n["decisions"]
+    s = n["semantics"]; names = [s["field"], s["field_v0"], s["presence"], s["covered"], s["e2e"], s["content"]] + s["hf"]
+    dc = n["decisions"]; pd = dc["predefined"]
+    c = n["candidate"]; names += [c["clause"]] + c["parts"] + c["theorems"] + dc["observational"] + [pd["decision"]] + pd["theorems"]
+    if set(dc["observational"]) & set(pd["theorems"]): err("a decision is both observational and pre-defined")
+    if not pd.get("basis"): err("pre-defined decision has no basis")
+    for f in n["findings"]:
+        if f["status"] not in FINDING: err(f"{f['id']}: status {f['status']}")
+        if not f["theorems"]: err(f"{f['id']}: no theorem")
+        if f["id"].split("-")[-1] not in doc: err(f"{DOC}: {f['id']} not mentioned")
+        names += f["theorems"]
     for w in n["witnesses"]:
         k = KIND.get(w["kind"])
         if k is None: err(f"{w['id']}: kind {w['kind']}"); continue
@@ -44,6 +55,8 @@ def check(root=ROOT):
         names.append(r["basis"])
         if r.get("review") not in REVIEW: err(f"{r['unit']}: review {r.get('review')}")
         if not r.get("part") or not r.get("change"): err(f"{r['unit']}: no part or change")
+        if not r.get("premise") or not r.get("instance"): err(f"{r['unit']}: no premise or instance")
+        names.append(r["instance"]); names += [r["premise_basis"]] if r.get("premise_basis") else []
     b = n["regression"]["baseline"]; sm = l["summary"]; lv = [u["v01_level"] for u in m["units"]]
     want = {"denominator": sm["denominator"], "definition_cover": len(m["units"]), "kettle_cover": sm["kettle_core_entailed"],
             "kettle_denominator": sm["kettle_denominator"], "historical": lv.count("historical"), "conditional": lv.count("conditional"),

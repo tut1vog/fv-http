@@ -55,7 +55,7 @@
     wire hop, any field but Host). *)
 From Stdlib Require Import List Bool Arith Lia.
 From FvHttp Require Import Bytes Grammar Spec TwoHop HIHttp HISem SMCore SNTarget.
-From FvHttp Require NgxReq HFProxy HFField HFContext HIAdmit H1Ser SDSemPolicy.
+From FvHttp Require NgxReq HFProxy HFField HFContext HFMessage HIAdmit H1Ser SDSemPolicy.
 From Stdlib Require String.
 Import ListNotations.
 Import String.StringSyntax.
@@ -73,12 +73,44 @@ Proof.
   - intros I. exists n. split; [exact I|apply bytes_eqb_eq; reflexivity].
 Qed.
 
-Definition FKeep (n : bytes) (fs fs' : list field) : Prop :=
+(** [FKeep0], the first version (a0c75ae): a list field by its members
+    only.  [Spec.list_elems] drops empty members, so a list field that is
+    absent and one that is present with an empty value compare equal
+    (SDII-F94, [ae_missed]).  For Accept-Encoding the two mean different
+    things (RFC 9110 §12.5.3): absent, any coding is acceptable; empty, no
+    coding but identity.  [presence_lists]: the list fields whose presence
+    the RFC gives a meaning of its own; for now Accept-Encoding only.  Other
+    list fields are not decided here (docs/sd-ii-n-v2.md §11). *)
+Definition FKeep0 (n : bytes) (fs fs' : list field) : Prop :=
   if memb n HFField.std_lists then list_elems (field_values n fs') = list_elems (field_values n fs)
   else field_values n fs' = field_values n fs.
 
+Definition s_ae : bytes := s2b "accept-encoding".
+Definition presence_lists : list bytes := [s_ae].
+
+Definition FKeep (n : bytes) (fs fs' : list field) : Prop :=
+  if memb n HFField.std_lists then list_elems (field_values n fs') = list_elems (field_values n fs) /\
+    (memb n presence_lists = true -> is_nil_list (field_values n fs') = is_nil_list (field_values n fs))
+  else field_values n fs' = field_values n fs.
+
 Lemma fkeep_eq n fs fs' : field_values n fs' = field_values n fs -> FKeep n fs fs'.
-Proof. intros E. unfold FKeep. destruct (memb _ _); rewrite E; reflexivity. Qed.
+Proof. intros E. unfold FKeep. destruct (memb _ _); rewrite E; [split; reflexivity|reflexivity]. Qed.
+
+Lemma fkeep_old n fs fs' : FKeep n fs fs' -> FKeep0 n fs fs'.
+Proof. unfold FKeep, FKeep0. destruct (memb _ _); [intros [E _]; exact E|exact (fun E => E)]. Qed.
+
+(** A field seen by one side only: a list field with a non-empty member, or
+    one of [presence_lists], or any other field, is not kept (PH-10).  A
+    list field that appears with empty members only is not caught. *)
+Lemma appear_differs n fs fs' : field_values n fs = [] ->
+  (if memb n HFField.std_lists then list_elems (field_values n fs') <> [] \/ (memb n presence_lists = true /\ field_values n fs' <> []) else field_values n fs' <> []) ->
+  ~ FKeep n fs fs'.
+Proof.
+  intros A. unfold FKeep. rewrite A. destruct (memb n HFField.std_lists).
+  - intros [N|[M N]] [E P]; [apply N; rewrite E; reflexivity|]. specialize (P M).
+    destruct (field_values n fs') as [|x l]; [exact (N eq_refl)|discriminate P].
+  - intros N E. exact (N E).
+Qed.
 
 (** ** SD346-F: which fields a step must keep *)
 Definition e2e (opts : list bytes) (n : bytes) : bool :=
@@ -134,6 +166,8 @@ Section R3h.
   Qed.
 End R3h.
 
+Definition fview_of (q : request) : fview := (req_method q, req_target q, req_fields q, req_body q).
+
 (** ** SD348: the decisions a difference can invalidate *)
 Theorem content_decision a b :
   vcontent a <> vcontent b <-> exists G : fview -> Prop, Reads hnf G (fun x => x = HContent) /\ G a /\ ~ G b.
@@ -146,14 +180,68 @@ Proof.
     destruct a as [[[? ?] ?] ca], b as [[[? ?] ?] cb]. cbn in E |- *. rewrite E. reflexivity.
 Qed.
 
-Theorem field_decision n fs fs' : memb n HFField.std_lists = true ->
+Theorem field_decision n fs fs' : memb n HFField.std_lists = true -> memb n presence_lists = false ->
   FKeep n fs fs' <-> forall (V : Type) (g : list bytes -> V), g (list_elems (field_values n fs')) = g (list_elems (field_values n fs)).
 Proof.
-  intros M. unfold FKeep. rewrite M. split; [intros E V g; rewrite E; reflexivity|intros H; exact (H _ (fun x => x))].
+  intros M N. unfold FKeep. rewrite M, N. split; [intros [E _] V g; rewrite E; reflexivity|intros H; split; [exact (H _ (fun x => x))|discriminate]].
+Qed.
+
+(** SDII-F95: [content_decision] and [field_decision] say only that a
+    difference can be observed: the guard each builds is made from the
+    views compared.  A decision fixed in advance, of HTTP and not of the
+    candidate: may the response use content coding [c]?  RFC 9110 §12.5.3:
+    with no Accept-Encoding any coding is acceptable; with one, identity
+    and the codings it lists (or [*]).  Weights are not read: a member with
+    parameters is outside this fragment ([None]).  [c] is in lower case. *)
+Definition s_identity : bytes := s2b "identity".
+Definition s_star : bytes := s2b "*".
+Definition bare (el : bytes) : bool := is_nil_list (snd (span is_tchar el)).
+Definition ae_list (els : list bytes) (c : bytes) : option bool :=
+  if forallb bare els then Some (bytes_eqb c s_identity || existsb (fun el => bytes_eqb (lower el) c || bytes_eqb el s_star) els) else None.
+Definition ae_ok (fs : list field) (c : bytes) : option bool :=
+  if is_nil_list (field_values s_ae fs) then Some true else ae_list (list_elems (field_values s_ae fs)) c.
+
+(** What [FKeep] keeps, this decision cannot tell apart. *)
+Theorem ae_decided fs fs' : FKeep s_ae fs fs' -> forall c, ae_ok fs' c = ae_ok fs c.
+Proof.
+  unfold FKeep. replace (memb s_ae HFField.std_lists) with true by (vm_compute; reflexivity).
+  intros [E P] c. specialize (P ltac:(vm_compute; reflexivity)). unfold ae_ok. rewrite P, E. reflexivity.
+Qed.
+
+(** So on any hop where Accept-Encoding is to be kept, [R3h] keeps the
+    decision: what the next component decides is what this one would. *)
+Theorem ae_hop {Q} cx roles (P : @policy fview ha (list bytes) Q) e k j i : R3h cx roles P e -> k < p_last P -> j < msgs e (S k) -> src e k j i ->
+  covered (roles k) (conn_options (vfs (view e k i))) s_ae = true -> ~ granted (p_st P k) (HField s_ae) ->
+  forall c, ae_ok (vfs (view e (S k) j)) c = ae_ok (vfs (view e k i)) c.
+Proof.
+  intros (_ & _ & _ & F & _) Lk Lj Si C G. apply ae_decided. apply (F k j i s_ae Lk Lj Si); [vm_compute; discriminate|exact C|exact G].
+Qed.
+
+(** And the converse fails: a difference [FKeep] sees that the decision
+    does not ([R3h] is not exact for this decision). *)
+Theorem ae_dup :
+  let a := [(s_host, s2b "a"); (s2b "accept-encoding", s2b "gzip")] in
+  let b := [(s_host, s2b "a"); (s2b "accept-encoding", s2b "gzip, gzip")] in
+  ~ FKeep s_ae a b /\ forall c, ae_ok b c = ae_ok a c.
+Proof.
+  intros a b. split; [vm_compute; intros [E _]; discriminate E|intros c].
+  unfold ae_ok. replace (field_values s_ae b) with [s2b "gzip, gzip"] by (vm_compute; reflexivity).
+  replace (field_values s_ae a) with [s2b "gzip"] by (vm_compute; reflexivity). cbn [is_nil_list].
+  replace (list_elems [s2b "gzip, gzip"]) with [s2b "gzip"; s2b "gzip"] by (vm_compute; reflexivity).
+  replace (list_elems [s2b "gzip"]) with [s2b "gzip"] by (vm_compute; reflexivity).
+  unfold ae_list. cbn [forallb existsb]. replace (bare (s2b "gzip")) with true by (vm_compute; reflexivity).
+  replace (bytes_eqb (s2b "gzip") s_star) with false by (vm_compute; reflexivity). cbn [andb orb].
+  destruct (bytes_eqb (lower (s2b "gzip")) c), (bytes_eqb c s_identity); reflexivity.
+Qed.
+
+(** SDII-F97: the view's content and fields are HF's. *)
+Theorem vcontent_ms cx q m : HFMessage.request_msg cx q = Some m ->
+  HFMessage.ms_content m = vcontent (fview_of q) /\ HFMessage.ms_headers m = vfs (fview_of q).
+Proof.
+  unfold HFMessage.request_msg. destruct (HFTargetUri.target_of cx q); cbn; intros H; [injection H as <-; split; reflexivity|discriminate H].
 Qed.
 
 (** ** The witnesses *)
-Definition fview_of (q : request) : fview := (req_method q, req_target q, req_fields q, req_body q).
 
 Definition px0 : HFProxy.proxy :=
   HFProxy.mkPx (s2b "p") (fun _ => false) (fun _ => false) 10 (fun _ => false) (fun _ => false) (fun _ => []) (fun _ _ => false) false None.
@@ -164,6 +252,12 @@ Definition q0 : request :=
     (s2b "hi") [].
 
 Definition s_via : bytes := s2b "via".
+
+Definition qb : request :=
+  mkRequest (req_method q0) (req_target q0) (req_version q0) (req_fields q0 ++ [(s2b "Content-Length", s2b "5")]) (req_body q0) (req_trailers q0).
+
+Lemma fv_app n fs m v : bytes_eqb (lower m) n = false -> field_values n (fs ++ [(m, v)]) = field_values n fs.
+Proof. intros B. unfold field_values. rewrite filter_app, map_app. cbn [filter fst]. rewrite B. cbn. apply app_nil_r. Qed.
 
 Section Witness.
   Variables (g : bool -> nat -> fview -> Prop) (d : bool -> nat -> ha -> Prop) (rn : bool -> nat -> Prop).
@@ -229,7 +323,7 @@ Section Witness.
     intros a b. split; [apply (nkeep2 g d rn _ _ (HField (s2b "accept"))); vm_compute; discriminate|].
     apply wire_h; [apply src_ex|reflexivity|apply ti_same; vm_compute; reflexivity|..|reflexivity].
     intros n H. destruct (bytes_eqb n (s2b "accept")) eqn:E.
-    - apply bytes_eqb_eq in E. subst n. vm_compute. reflexivity.
+    - apply bytes_eqb_eq in E. subst n. vm_compute. split; [reflexivity|intros P; discriminate P].
     - apply fkeep_eq. assert (Nn : n <> s2b "accept") by (intros ->; vm_compute in E; discriminate E).
       assert (NI : ~ In n [s_host; s2b "accept"]) by (intros [I|[I|[]]]; congruence).
       unfold vfs, a, b, v_f.
@@ -260,7 +354,83 @@ Section Witness.
         (e2 (v_f [(s_host, s2b "a")]) (v_f [(s_host, s2b "a"); (s2b "transfer-encoding", s2b "chunked")])).
   Proof.
     apply (wire_field_differs (fun _ => cxh) (fun _ => HIAdmit.Wire) _ _ (s2b "transfer-encoding")); [cbn; lia|cbn; lia|reflexivity|intros H; vm_compute in H; discriminate H|intros []|].
+    intros i Si. cbn in Si. subst i. vm_compute. intros [E _]. discriminate E.
+  Qed.
+
+  (** SDII-F94: Accept-Encoding absent, and present with an empty value.
+      [FKeep0] (the first version) keeps every field between them, both
+      ways; the decision of RFC 9110 §12.5.3 differs; [FKeep] and [R3h]
+      tell them apart; [hnf] did too, so [R3keep] fails. *)
+  Theorem ae_missed :
+    let a := v_f [(s_host, s2b "a")] in
+    let b := v_f [(s_host, s2b "a"); (s2b "accept-encoding", [])] in
+    (forall n, n <> s_host -> FKeep0 n (vfs a) (vfs b) /\ FKeep0 n (vfs b) (vfs a)) /\
+    ae_ok (vfs a) (s2b "gzip") = Some true /\ ae_ok (vfs b) (s2b "gzip") = Some false /\
+    ~ FKeep s_ae (vfs a) (vfs b) /\ ~ R3keep (hpol hid g d rn) (e2 a b) /\
+    ~ R3h (fun _ => cxh) (fun _ => HIAdmit.Wire) (hpol hid g d rn) (e2 a b).
+  Proof.
+    intros a b. split; [|split; [vm_compute; reflexivity|split; [vm_compute; reflexivity|split; [|split]]]].
+    - intros n H. destruct (bytes_eqb n s_ae) eqn:E.
+      + apply bytes_eqb_eq in E. subst n. vm_compute. split; reflexivity.
+      + assert (NI : ~ In n [s_host; s_ae]) by (intros [I|[I|[]]]; [congruence|subst n; vm_compute in E; discriminate E]).
+        unfold FKeep0, vfs, a, b, v_f.
+        rewrite !(other_names n [s_host; s_ae]) by (exact NI || (repeat constructor; vm_compute; auto)).
+        destruct (memb _ _); split; reflexivity.
+    - vm_compute. intros [_ P]. discriminate (P eq_refl).
+    - apply (nkeep2 g d rn _ _ (HField s_ae)). vm_compute. discriminate.
+    - apply (wire_field_differs (fun _ => cxh) (fun _ => HIAdmit.Wire) _ _ s_ae); [cbn; lia|cbn; lia|reflexivity|intros H; vm_compute in H; discriminate H|intros []|].
+      intros i Si. cbn in Si. subst i. vm_compute. intros [_ P]. discriminate (P eq_refl).
+  Qed.
+
+  (** The normal combination still passes: two Accept-Encoding lines made one. *)
+  Theorem ae_combine :
+    FKeep s_ae [(s_host, s2b "a"); (s2b "accept-encoding", s2b "gzip"); (s2b "accept-encoding", s2b "br")] [(s_host, s2b "a"); (s2b "accept-encoding", s2b "gzip, br")] /\
+    FKeep s_ae [(s_host, s2b "a"); (s2b "accept-encoding", s2b "gzip, br")] [(s_host, s2b "a"); (s2b "accept-encoding", s2b "gzip"); (s2b "accept-encoding", s2b "br")].
+  Proof. split; vm_compute; split; reflexivity. Qed.
+
+  (** SDII-F96: a field the proxy makes anew is not compared on a proxy hop,
+      whatever it says.  [qb]: [q0] forwarded with a Content-Length of 5
+      added to its chunked body of 2.  Not [FwdReq] ([fq_length]); [R3h]
+      holds when the hop is a proxy, fails when it is a wire hop. *)
+  Theorem regen_unchecked :
+    ~ HFProxy.FwdReq HFContext.Should px0 q0 qb /\
+    R3h (fun _ => cxh) (fun _ => HIAdmit.Proxy) (hpol hid g d rn) (e2 (fview_of q0) (fview_of qb)) /\
+    ~ R3h (fun _ => cxh) (fun _ => HIAdmit.Wire) (hpol hid g d rn) (e2 (fview_of q0) (fview_of qb)).
+  Proof.
+    split; [intros F; destruct (HFProxy.fq_length _ _ _ _ F) as [E|E]; vm_compute in E; discriminate E|split].
+    - split; [apply src_ex|split; [|split; [|split]]].
+      + intros k j i Lk Lj Si _. destruct (src2 _ _ _ _ _ Lk Lj Si) as (-> & -> & ->). vm_compute. reflexivity.
+      + apply ti_same; vm_compute; reflexivity.
+      + intros k j i n Lk Lj Si _ C _. destruct (src2 _ _ _ _ _ Lk Lj Si) as (-> & -> & ->). apply fkeep_eq.
+        unfold qb. cbn [view e2 fview_of vfs req_fields]. apply fv_app.
+        destruct (bytes_eqb (lower (s2b "Content-Length")) n) eqn:B; [|reflexivity].
+        apply bytes_eqb_eq in B. subst n. vm_compute in C. discriminate C.
+      + intros k j i Lk Lj Si _. destruct (src2 _ _ _ _ _ Lk Lj Si) as (-> & -> & ->). vm_compute. reflexivity.
+    - apply (wire_field_differs (fun _ => cxh) (fun _ => HIAdmit.Wire) _ _ s_content_length); [cbn; lia|cbn; lia|reflexivity|intros H; vm_compute in H; discriminate H|intros []|].
+      intros i Si. cbn in Si. subst i. vm_compute. discriminate.
+  Qed.
+
+  (** SDII-F98, the historical units with their premise met.
+      PH-24: the content read from a different start differs. *)
+  Theorem ph24_inst :
+    ~ R3h (fun _ => cxh) (fun _ => HIAdmit.Wire) (hpol hid g d rn)
+        ((fun a b => e2 a b) (s2b "GET", s2b "/x", [(s_host, s2b "a")], s2b "xy") (s2b "GET", s2b "/x", [(s_host, s2b "a")], s2b "y")).
+  Proof.
+    apply (content_differs (fun _ => cxh) (fun _ => HIAdmit.Wire)); [cbn; lia|cbn; lia|intros []|].
     intros i Si. cbn in Si. subst i. vm_compute. discriminate.
+  Qed.
+
+  (** PH-30: a line whose name starts with SP read as a continuation of the
+      Accept line before it: Accept reads otherwise, and the line is gone. *)
+  Theorem ph30_inst :
+    let a := v_f [(s_host, s2b "a"); (s2b "accept", s2b "text/html"); (s2b " x-foo", s2b "1")] in
+    let b := v_f [(s_host, s2b "a"); (s2b "accept", s2b "text/html x-foo: 1")] in
+    ~ FKeep (s2b "accept") (vfs a) (vfs b) /\ ~ FKeep (s2b " x-foo") (vfs a) (vfs b) /\
+    ~ R3h (fun _ => cxh) (fun _ => HIAdmit.Wire) (hpol hid g d rn) (e2 a b).
+  Proof.
+    intros a b. split; [vm_compute; intros [E _]; discriminate E|split; [vm_compute; discriminate|]].
+    apply (wire_field_differs (fun _ => cxh) (fun _ => HIAdmit.Wire) _ _ (s2b "accept")); [cbn; lia|cbn; lia|reflexivity|intros H; vm_compute in H; discriminate H|intros []|].
+    intros i Si. cbn in Si. subst i. vm_compute. intros [E _]. discriminate E.
   Qed.
 
   (** SD347: neither implies the other. *)
@@ -274,10 +444,12 @@ Section Witness.
   Qed.
 End Witness.
 
-(** ** SD345-C: a content change, granted and not *)
+(** ** SD345-C, an authorization control (SDII-F97): a step granted the
+    content is exempt.  This shows the grant takes effect; it is not a
+    content transformation HTTP gives a meaning to (HF has none yet). *)
 Definition t_content : @step fview ha := Step (fun v => v) (fun x => x = HContent).
 
-Theorem content_change g d rn :
+Theorem content_grant g d rn :
   let a := v_f [(s_host, s2b "a"); (s2b "content-encoding", s2b "gzip")] in
   let b := (s2b "GET", s2b "/x", [(s_host, s2b "a"); (s2b "content-encoding", s2b "gzip")], s2b "zz") : fview in
   ~ R3h (fun _ => cxh) (fun _ => HIAdmit.Wire) (hpol hid g d rn) (e2 a b) /\

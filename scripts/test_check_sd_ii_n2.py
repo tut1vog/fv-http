@@ -36,7 +36,10 @@ class T(unittest.TestCase):
     def test_review(self): self.bad("PH-24: review", lambda x: x["regression"]["units"][1].update(review="DONE"))
     def test_baseline(self): self.bad("baseline kettle_cover", lambda x: x["regression"]["baseline"].update(kettle_cover=17))
     def test_question(self): self.bad("question hs", lambda x: x["questions"].update(hs=""))
-    def test_declared(self): self.bad("is not declared", lambda x: x["decisions"].append("SNField.nothing"))
+    def test_declared(self): self.bad("is not declared", lambda x: x["decisions"]["observational"].append("SNField.nothing"))
+    def test_finding(self): self.bad("SDII-F95: status", lambda x: x["findings"][1].update(status="DONE"))
+    def test_premise(self): self.bad("PH-30: no premise", lambda x: x["regression"]["units"][3].pop("premise"))
+    def test_apart(self): self.bad("both observational", lambda x: x["decisions"]["predefined"]["theorems"].append("SNField.content_decision"))
     def test_task(self): self.bad("SD349: status", lambda x: x["tasks"].update(SD349="SOON"))
 
 if __name__ == "__main__":
