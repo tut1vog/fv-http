@@ -215,3 +215,27 @@ Proof.
   pose proof (request_attrib_no_idled _ _ _ _ (steady_run _ _ _ Sy) (framings_head_known _ _ F) Nd) as Ra.
   destruct (Ra i r Rr) as (q & r0 & a & _ & Aa & Ask & _). rewrite E in Aa. injection Aa as <-. discriminate Ask.
 Qed.
+
+(** ** HS-F118: [Framings] is not a stronger hypothesis than [HeadKnown]
+
+    The report missed [HSRefuse.head_known_iff]: on a reachable run the
+    two are equivalent, and [HFMulti.steady_run] gives that run.  So the
+    statements above hold with [HeadKnown], which is what the cross
+    review's target asked for, and nothing was weakened by proving them
+    with [Framings]. *)
+Corollary steady_sim_head c d k s : Steady c d (k, s) -> HeadKnown k s -> reads k -> SimAttrib k s /\ SimExact k s.
+Proof. intros Sy Hk Rd. exact (steady_sim_attrib _ _ _ _ Sy (conn_framings _ _ _ _ (steady_run _ _ _ Sy) Hk) Rd). Qed.
+
+Corollary steady_said_sim_head c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k ->
+  exists ws, nth_error (s_said s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
+Proof. intros Sy Hk Rd L. exact (steady_said_sim _ _ _ _ _ Sy (conn_framings _ _ _ _ (steady_run _ _ _ Sy) Hk) Rd L). Qed.
+
+(** ** HS-F122: the same without [HFMulti.Steady]
+
+    [HSAttrib.jrun_steady_no_idled] recovers it, so a run with no
+    connection-level record needs only [HFConn.JRun]. *)
+Theorem request_sim_jrun c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> reads k -> NoIdled (s_log s) -> RequestSim k s.
+Proof.
+  intros R Hk Rd Nd.
+  exact (request_sim_no_idled _ _ _ _ (jrun_steady_no_idled _ _ _ _ R Nd) (conn_framings _ _ _ _ R Hk) Rd Nd).
+Qed.
