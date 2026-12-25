@@ -51,11 +51,11 @@ Proof.
   split; [exact Eo|]. split; [exact Ea|exact Eb].
 Qed.
 
-Theorem resp_span_agree c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
+Theorem resp_span_agree c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k -> i < s_done s ->
   exists a b, RespSpan k s i a b /\ a <= b /\
     firstn (b - a) (skipn a (c_all k)) = firstn (b - a) (skipn a (s_out s)).
 Proof.
-  intros Sy F Rk L. destruct (resp_group_span _ _ _ _ _ Sy F Rk L) as (a & b & S0 & Lab).
+  intros Sy F Rk L Ld. destruct (resp_group_span _ _ _ _ _ Sy F Rk L Ld) as (a & b & S0 & Lab).
   exists a, b. split; [exact S0|]. exact (span_at_bytes _ _ _ _ (resp_span_at _ _ _ _ _ S0)).
 Qed.
 
@@ -74,7 +74,7 @@ Proof.
   reflexivity.
 Qed.
 
-Theorem resp_span_fixed c d k s k' s' i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
+Theorem resp_span_fixed c d k s k' s' i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k -> i < s_done s ->
   JRun c d (k, s) (k', s') ->
   exists a b w q ws,
     RespSpan k s i a b /\ SpanAt (c_all k') (s_out s') a b /\ HFMulti.Written s' i /\
@@ -84,10 +84,10 @@ Theorem resp_span_fixed c d k s k' s' i : Steady c d (k, s) -> Framings k s -> r
     nth_error (c_sent k) i = Some q /\ nth_error (c_sent k') i = Some q /\
     nth_error (s_said s) i = Some ws /\ nth_error (s_said s') i = Some ws.
 Proof.
-  intros Sy F Rk L R.
-  destruct (group_interval _ _ _ _ _ Sy F Rk L)
+  intros Sy F Rk L Ld R.
+  destruct (group_interval _ _ _ _ _ Sy F Rk L Ld)
     as (v0 & w & t & t' & q & ent & ws & h & h' & Ec & Eo & Gt & Rp & Nq & Ne & Nw & Wr & Rd).
-  destruct (interval_kept _ _ _ _ _ _ _ Sy F Rk L R)
+  destruct (interval_kept _ _ _ _ _ _ _ Sy F Rk L Ld R)
     as (v1 & w1 & t1 & t1' & q1 & ent1 & ws1 & h1 & h1' & Ec1 & Eo1 & Gt1 & Rp1 & Nq1 & Ne1 & Nw1 & Wr1 & Rd1 & Wn).
   destruct (completed_kept _ _ _ _ R) as (Gl & Gs & Gq & Lo & _). cbn [fst snd] in Gl, Gs, Gq, Lo.
   assert (Lws : i < length (s_said s)) by (apply nth_error_Some; congruence).
@@ -126,7 +126,7 @@ Qed.
     number: what the client has taken in and what the server has written
     out, before the later steps and after them, are one and the same block
     [w], and the request and the responses at that number did not change. *)
-Corollary resp_span_kept_agree c d k s k' s' i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
+Corollary resp_span_kept_agree c d k s k' s' i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k -> i < s_done s ->
   JRun c d (k, s) (k', s') ->
   exists a b w q ws, RespSpan k s i a b /\ HFMulti.Written s' i /\ a <= b /\ b - a = length w /\
     firstn (b - a) (skipn a (c_all k)) = w /\ firstn (b - a) (skipn a (s_out s)) = w /\
@@ -134,8 +134,8 @@ Corollary resp_span_kept_agree c d k s k' s' i : Steady c d (k, s) -> Framings k
     nth_error (c_sent k') i = Some q /\ nth_error (s_said s') i = Some ws /\
     nth_error (c_sent k) i = Some q /\ nth_error (s_said s) i = Some ws.
 Proof.
-  intros Sy F Rk L R.
-  destruct (resp_span_fixed _ _ _ _ _ _ _ Sy F Rk L R)
+  intros Sy F Rk L Ld R.
+  destruct (resp_span_fixed _ _ _ _ _ _ _ Sy F Rk L Ld R)
     as (a & b & w & q & ws & S0 & S1 & Wn & Eba & E1 & E2 & E3 & E4 & Nq & Nq' & Nw & Nw').
   destruct (span_at_bytes _ _ _ _ S1) as [Lab _].
   exists a, b, w, q, ws. split; [exact S0|]. split; [exact Wn|]. split; [exact Lab|].
@@ -186,7 +186,7 @@ Qed.
 
 (** ** HS208: the record level and the byte level of one run, together *)
 Theorem hs_conn_span c d k s i : JRun c d jfresh (k, s) -> HeadKnown k s -> Steady c d (k, s) ->
-  reads k -> i < c_owner k ->
+  reads k -> i < c_owner k -> i < s_done s ->
   ~ ChainSmuggling (conn_obs k s) 0 /\
   RespAttrib k s /\ RespExact k s /\
   (exists a b, RespSpan k s i a b /\ a <= b /\
@@ -199,10 +199,10 @@ Theorem hs_conn_span c d k s i : JRun c d jfresh (k, s) -> HeadKnown k s -> Stea
        nth_error (c_sent k) i = Some q /\ nth_error (c_sent k') i = Some q /\
        nth_error (s_said s) i = Some ws /\ nth_error (s_said s') i = Some ws).
 Proof.
-  intros R Hk Sy Rk L. pose proof (conn_framings _ _ _ _ R Hk) as F.
+  intros R Hk Sy Rk L Ld. pose proof (conn_framings _ _ _ _ R Hk) as F.
   split; [exact (hs_conn_no _ _ _ _ R)|].
   destruct (resp_attrib_head _ _ _ _ Sy Hk) as [A E].
   split; [exact A|]. split; [exact E|].
-  split; [exact (resp_span_agree _ _ _ _ _ Sy F Rk L)|].
-  intros k' s' R'. exact (resp_span_fixed _ _ _ _ _ _ _ Sy F Rk L R').
+  split; [exact (resp_span_agree _ _ _ _ _ Sy F Rk L Ld)|].
+  intros k' s' R'. exact (resp_span_fixed _ _ _ _ _ _ _ Sy F Rk L Ld R').
 Qed.

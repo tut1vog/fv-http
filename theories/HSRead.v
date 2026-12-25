@@ -210,7 +210,7 @@ Qed.
     exactly that group.  Not proved: that the records of an **arbitrary**
     run over that span are the parse result — that needs a run-to-[Answers]
     direction, and [HSAnswer.RespExact] alone gives only [SentAs]. *)
-Theorem hs_span_read c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k ->
+Theorem hs_span_read c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -> i < c_owner k -> i < s_done s ->
   exists a b w q ws h,
     RespSpan k s i a b /\ b - a = length w /\
     firstn (b - a) (skipn a (c_all k)) = w /\ firstn (b - a) (skipn a (s_out s)) = w /\
@@ -222,8 +222,8 @@ Theorem hs_span_read c d k s i : Steady c d (k, s) -> HeadKnown k s -> reads k -
        got_of (c_owner k0) (c_got k0) = [] -> exists k0', KRun c k0 k0' /\ got_of (c_owner k0) (c_got k0') = ws) /\
     Forall2 SentAs ws (got_of i (c_got k)).
 Proof.
-  intros Sy Hk Rk L.
-  destruct (resp_span_parsed _ _ _ _ _ Sy Hk Rk L) as (a & b & w & q & ws & S0 & Eba & E1 & E2 & Nq & Nw & Fa).
+  intros Sy Hk Rk L Ld.
+  destruct (resp_span_parsed _ _ _ _ _ Sy Hk Rk L Ld) as (a & b & w & q & ws & S0 & Eba & E1 & E2 & Nq & Nw & Fa).
   destruct (resp_span_wrote _ _ _ _ _ S0) as (w' & q' & ws' & h & Nq' & Nw' & W & Eba' & E1' & E2').
   rewrite Nq in Nq'. injection Nq' as <-. rewrite Nw in Nw'. injection Nw' as <-.
   assert (Ew : w' = w) by (rewrite <- E1, <- E1'; reflexivity). rewrite Ew in W.
