@@ -3688,6 +3688,20 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSSpan.jrun_steady_reading` | 同样范围内服务端都还在读取时 `Steady` 成立 | 上一条 ＋ `HSRefuse.conn_done_reading` |
 | `HSSpan.hs_conn_span` | 一条运行上四件事并排：请求方向无走私、记录级归属、第 `i` 组的字节级一致、区间在后续步骤中不动 | 以上各条 ＋ `HSJoint.hs_conn_no`、`HSRefuse.resp_attrib_head` |
 
+## HTTP 标准安全性 HS-IV-J（HS209–HS216）
+
+见 [`hs-iv-j-v1.md`](hs-iv-j-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSParse.StrictAttrib` | 严格响应归属：客户端记在第 `i` 个请求名下的每条响应都来自服务端对第 `i` 条记录的决定，且该序号上客户端自己的请求列表里有一项（已登记，非已发出；匹配，非唯一来源） | 定义 |
+| `HSParse.conn_got_request` | 客户端只会把响应记在自己请求列表已有的序号上 | `HFConn.JRun` ＋ `HFClientConn.client_owner` |
+| `HSParse.strict_attrib_iff` | 可达运行上严格归属与 `HSAnswer.RespAttrib` 等价 | 上一条 |
+| `HSParse.strict_attrib_no_refusal`、`HSParse.strict_attrib_head` | 没有拒绝、或 `Steady ∧ HeadKnown` 时严格归属成立 | `HSAnswer.jrun_attrib`、`HSRefuse.resp_attrib_head` |
+| `HSParse.resp_span_parsed` | 第 `i` 组的那段字节是服务端为记录 `i` 决定的响应序列的文本，而该序列与客户端在该请求名下的记录逐条对应；桥是同一个 `s_said` 项，不是对区间的解析（HS-O48） | `HSSpan.resp_span_fixed` ＋ `HSAnswer.RespExact` |
+| `HSParse.resp_five_stages` | 已完成的响应组上，决定、开始写、写完、字节到达两端账上、客户端记录与归属五者同时成立 | 上一条 ＋ `HSRefuse.resp_stages_head` |
+| `HSParse.hs_conn_strict` | 一条运行上四件事并排：请求方向无走私（只依赖 `HFConn.JRun`）、两类运行上的严格归属（`HeadKnown` 只进 `Steady` 那一项）、客户端记账只挂自己列表已有的序号 | 以上各条 ＋ `HSJoint.hs_conn_no` |
+
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
 见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
