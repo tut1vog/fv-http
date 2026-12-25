@@ -74,6 +74,8 @@ IV-VI-B 只谈连接上的首个请求，`ProcOrigin` 中区分不同提交的�
 <a id="iv205"></a>
 ## IV205：HAProxy 重新初始化缺少的合同（IV-O205-1）
 
+> **IV-VII-A 更新：** `HReuse` 现在由下表函数的模型推出（`HapReuse.reuse_derived`），两个请求的定理有不以它为前提的版本（`ConnHS.hap_two_next`）。剩余义务是 IV-O300-1、IV-O300-2。见 [`iv-vii-a.md`](iv-vii-a.md)。
+
 要证明的是：HAProxy 在正常完成、保持连接时从 `x` 走到 `x'`，则 `HReuse x x'`。需要：
 
 | 内容 | 涉及的函数 | 现状 |

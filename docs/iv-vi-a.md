@@ -144,6 +144,8 @@ HAProxy 会改写 Connection 与 Upgrade，重写 Content-Length，并丢弃名�
 
 所以这些见证不说明 HAProxy 的标签机满足条件定理的前提。
 
+> **IV-VII-A 更新：** 第三行已由 `HeadMain.mach_reads` 给出，前提是字段值函数与解析后检查的合同。原来的 `HeadRead` 过强，CONNECT 上有反例；`HapHF` 的定理现在以 `HeadSpec.HeadReads` 为前提。见 [`iv-vii-a.md`](iv-vii-a.md)。
+
 第三行登记为独立的开放证明义务 **IV-O190-1**：标签机的头部阶段满足 `HeadRead`。注意事项：
 
 - `HeadRead` 对所有完成的头部调用量化。它对标签机是否过强还没有确认，标签机的字段解析与后续检查又是参数。证明之前应先审查这个陈述，需要时限制到 `hap_same` 用到的调用；
