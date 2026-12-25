@@ -48,6 +48,88 @@ Proof. induction 1 as [|k1 k2 _ IH S1]; [intros X; exact X|intros Rd; exact (IH 
 Lemma jreads_back c d b b' : JStep c d b b' -> reads (fst b') -> reads (fst b).
 Proof. destruct 1 as [k k' s H B F|k s s' H B F]; cbn [fst]; [exact (reads_back _ _ _ H)|intros X; exact X]. Qed.
 
+(** ** HS261, HS262: a weaker condition than [HFClientConn.reads]
+
+    [reads] excluded every final read that closes the connection or
+    switches protocol.  [HFMulti.final_case] shows that is coarser than
+    the facts warrant: its left branch carries an [RspOctets] witness and
+    says nothing about how the client ended the exchange, and only its
+    right branch -- a response delimited by the close itself -- has none.
+    A close-delimited read forces [MClosed], so excluding that one branch
+    needs no more than the client not having closed. *)
+Definition opens (k : cconn) : Prop := c_mode k <> MClosed.
+
+Lemma reads_opens k : reads k -> opens k.
+Proof. intros [E|E] X; rewrite E in X; discriminate X. Qed.
+
+Lemma opens_back c k k' : KStep c k k' -> opens k' -> opens k.
+Proof.
+  destruct 1 as [y E0 M0|e E0 Ne|q u cl M0 L0 Rq Sa Wc|v u Rd L0|q os r x' ck Rd Wq Hr Fi|q os r x' ck Rd Wq Hr Fi|q os st x' Rd Wq Hr Sk|n Rd Wq Un Nn|M0|].
+  - intros X; exact X.
+  - intros X; exact X.
+  - intros _. unfold opens. rewrite M0. discriminate.
+  - intros _. exact (reads_opens _ Rd).
+  - intros _. exact (reads_opens _ Rd).
+  - intros _. exact (reads_opens _ Rd).
+  - intros _. exact (reads_opens _ Rd).
+  - intros _. exact (reads_opens _ Rd).
+  - intros _. unfold opens. rewrite M0. discriminate.
+  - unfold opens. cbn [c_mode]. intros X. destruct (X eq_refl).
+Qed.
+
+Lemma opens_run c k k' : KRun c k k' -> opens k' -> opens k.
+Proof. induction 1 as [|k1 k2 _ IH S1]; [intros X; exact X|intros Op; exact (IH (opens_back _ _ _ S1 Op))]. Qed.
+
+Lemma jopens_back c d b b' : JStep c d b b' -> opens (fst b') -> opens (fst b).
+Proof. destruct 1 as [k k' s H B F|k s s' H B F]; cbn [fst]; [exact (opens_back _ _ _ H)|intros X; exact X]. Qed.
+
+(** HS-F126: weaker still.  By [HFClientRead.client_reads] a read
+    delimited by the close needs [EFin], so a client that has not seen
+    the end cannot have read one — whatever it then does with its own
+    side.  [byclose_read_fin] below turns that into the fact the step
+    needs, reading the contradiction out of [HFClientRead.byclose_only]
+    exactly as [HFDuplex.cut_read] does.  So the condition to carry is
+    the disjunction: the client has not closed its own side, **or** it
+    has not seen the end. *)
+Definition live (k : cconn) : Prop := opens k \/ c_end k <> EFin.
+
+Lemma opens_live k : opens k -> live k.
+Proof. intros Op. left. exact Op. Qed.
+
+Lemma reads_live k : reads k -> live k.
+Proof. intros Rd. exact (opens_live _ (reads_opens _ Rd)). Qed.
+
+(** Where the server's group is delimited by the close, the client that
+    read it had seen the end. *)
+Lemma byclose_read_fin ro e m xs b r r' x' ck : ByClose rstrict m (xs ++ b) r ->
+  ClientSays ro e m xs (CRead r' x' ck) -> e = EFin.
+Proof.
+  intros B H. destruct (client_reads _ _ _ _ _ _ _ H) as [(u & -> & W)|(E & _)]; [|exact E].
+  destruct (byclose_only _ _ _ _ _ _ (byclose_mono _ _ _ B)
+    (eq_ind _ (fun z => Resp rlenient false m z _ _ _) (proj2 (W false) (x' ++ b)) _ (app_assoc _ _ _))).
+Qed.
+
+Lemma live_back c k k' : KStep c k k' -> live k' -> live k.
+Proof.
+  destruct 1 as [y E0 M0|e E0 Ne|q u cl M0 L0 Rq Sa Wc|v u Rd L0|q os r x' ck Rd Wq Hr Fi|q os r x' ck Rd Wq Hr Fi|q os st x' Rd Wq Hr Sk|n Rd Wq Un Nn|M0|].
+  - intros _. left. exact M0.
+  - intros _. right. rewrite E0. discriminate.
+  - intros _. exact (reads_live _ (or_introl M0)).
+  - intros _. exact (reads_live _ Rd).
+  - intros _. exact (reads_live _ Rd).
+  - intros _. exact (reads_live _ Rd).
+  - intros _. exact (reads_live _ Rd).
+  - intros _. exact (reads_live _ Rd).
+  - intros _. unfold live, opens. rewrite M0. left. discriminate.
+  - intros [X|X]; [destruct (X eq_refl)|right; exact X].
+Qed.
+
+Lemma live_run c k k' : KRun c k k' -> live k' -> live k.
+Proof. induction 1 as [|k1 k2 _ IH S1]; [intros X; exact X|intros Lv; exact (IH (live_back _ _ _ S1 Lv))]. Qed.
+
+Lemma jlive_back c d b b' : JStep c d b b' -> live (fst b') -> live (fst b).
+Proof. destruct 1 as [k k' s H B F|k s s' H B F]; cbn [fst]; [exact (live_back _ _ _ H)|intros X; exact X]. Qed.
+
 (** ** The recording invariant over an arbitrary relation
 
     [HFMulti.GI] with the relation left open: the proofs of its two
@@ -91,13 +173,12 @@ Definition SimInv (k : cconn) (s : sconn) : Prop := GIR rsp_sim (s_said s) (c_go
 Lemma sim_server_step d k s s' : SStep d s s' -> SimInv k s -> SimInv k s'.
 Proof. intros H G. destruct (sstep_grows _ _ _ H) as (_ & Gs & _). exact (gir_grows _ _ _ _ _ Gs G). Qed.
 
-Lemma sim_client_step c d k k' s : JRun c d jfresh (k, s) -> KStep c k k' -> reads k' -> MInv k s -> SimInv k s -> SimInv k' s.
+Lemma sim_client_step_live c d k k' s : JRun c d jfresh (k, s) -> KStep c k k' -> live k' -> MInv k s -> SimInv k s -> SimInv k' s.
 Proof.
-  intros R H Rd' [G P] Gs. destruct (conn_ends _ _ _ _ R) as (R1 & _ & _ & (b0 & Eb)). pose proof (krun_inv _ _ _ (cfresh_inv c) R1) as KI.
+  intros R H Lv [G P] Gs. destruct (conn_ends _ _ _ _ R) as (R1 & _ & _ & (b0 & Eb)). pose proof (krun_inv _ _ _ (cfresh_inv c) R1) as KI.
   destruct (ki_waits _ _ KI) as (done & Wd). pose proof (owner_at _ _ Wd) as Eo. pose proof (ki_owns _ _ KI) as Ow.
-  pose proof (reads_back _ _ _ H Rd') as Rk.
-  assert (Sh : exists cons T, c_all k = cons ++ c_in k /\ s_out s ++ s_left s = cons ++ T /\ Ahead k s T /\ T = c_in k ++ (b0 ++ s_left s)).
-  { destruct (P Rk) as (cons & T & E1 & E2 & A). exists cons, T. do 3 (split; [assumption|]). rewrite Eb, E1, <- !app_assoc in E2. symmetry. exact (app_inv_head _ _ _ E2). }
+  assert (Sh : reads k -> exists cons T, c_all k = cons ++ c_in k /\ s_out s ++ s_left s = cons ++ T /\ Ahead k s T /\ T = c_in k ++ (b0 ++ s_left s)).
+  { intros Rk. destruct (P Rk) as (cons & T & E1 & E2 & A). exists cons, T. do 3 (split; [assumption|]). rewrite Eb, E1, <- !app_assoc in E2. symmetry. exact (app_inv_head _ _ _ E2). }
   assert (Hq : forall q os, c_wait k = q :: os -> nth_error (c_sent k) (c_owner k) = Some q) by (intros q os Wq; rewrite Eo, Wd, Wq, nth_error_app2, Nat.sub_diag by lia; reflexivity).
   unfold SimInv in *.
   destruct H as [y E0 M0|e E0 Ne|q u cl M0 L0 Rq Sa Wc|v u Rd L0|q os r x' ck Rd Wq Hr Fi|q os r x' ck Rd Wq Hr Fi|q os st x' Rd Wq Hr Sk|n Rd Wq Un Nn|M0|].
@@ -108,24 +189,26 @@ Proof.
     rewrite Eo'. exact Gs.
   - exact Gs.
   - (* a 1xx: the octets it was read off are the server's own *)
-    destruct Sh as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq.
+    destruct (Sh Rd) as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq.
     destruct (read_case c k s T _ q r x' ck Nq Hr ET A) as (ws & r0 & t & W & Eq & V & _ & Nc & Ti & _).
     destruct (Ti Fi) as (u & w' & gs & dd & kk & Ec & ET' & Nt & Wr & D & L & k0 & U & I0 & Nc0).
     assert (Ea : u ++ x' = c_in k ++ []) by (rewrite app_nil_r; symmetry; exact Ec).
     destruct (front_read (c_role c) (c_end k) (req_method q) u r0 k0 x' (c_in k) [] r x' ck U Ea Hr) as (V2 & _ & _).
     exact (gir_add rsp_sim _ _ _ ws r0 t r false Gs (fun i x I1 => proj2 (Ow i x I1)) W Eq V2 (fun X => ltac:(discriminate X))).
-  - (* the final response *)
-    destruct Sh as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq.
-    destruct (read_case c k s T _ q r x' ck Nq Hr ET A) as (ws & r0 & t & W & Eq & V & Tf & _ & _ & Tk).
-    destruct ck; [|exfalso; destruct Rd' as [X|X]; cbn in X; discriminate X|exfalso; destruct Rd' as [X|X]; cbn in X; discriminate X].
-    destruct (Tk Fi eq_refl) as (u & gs & Ec & ET' & L & k0 & U & I0 & Nu).
-    assert (Ea : u ++ x' = c_in k ++ []) by (rewrite app_nil_r; symmetry; exact Ec).
-    destruct (front_read (c_role c) (c_end k) (req_method q) u r0 k0 x' (c_in k) [] r x' CKeep U Ea Hr) as (V2 & _ & _).
-    assert (Eo' : c_owner (mkCconn (c_all k) x' (c_end k) (c_sent k) os (c_got k ++ [(c_owner k, r)]) (c_out k) (c_left k) (after_final q (c_mode k))) = S (c_owner k))
-      by (unfold c_owner; cbn [c_sent c_wait]; rewrite Wd, Wq, length_app; cbn; lia).
-    rewrite Eo'. exact (gir_add rsp_sim _ _ _ ws r0 t r true Gs (fun i x I1 => proj2 (Ow i x I1)) W Eq V2 (fun _ => Tf Fi)).
+  - (* the final response: by [HFMulti.final_case], not by how it ended *)
+    destruct (Sh Rd) as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq.
+    destruct (final_case c k s T _ q r x' ck Nq Hr ET A Fi) as (ws & r0 & W & Eq & V & [(u & k0 & Ec & U & I0 & Up)|(Ex & Eck & C)]).
+    + assert (Ea : u ++ x' = c_in k ++ []) by (rewrite app_nil_r; symmetry; exact Ec).
+      destruct (front_read (c_role c) (c_end k) (req_method q) u r0 k0 x' (c_in k) [] r x' ck U Ea Hr) as (V2 & _ & _).
+      assert (Eo' : c_owner (mkCconn (c_all k) x' (c_end k) (c_sent k) os (c_got k ++ [(c_owner k, r)]) (c_out k) (c_left k)
+        (match ck with CKeep => after_final q (c_mode k) | CClose => MClosed | CTunnel => MSwitched end)) = S (c_owner k))
+        by (unfold c_owner; cbn [c_sent c_wait]; rewrite Wd, Wq, length_app; cbn; lia).
+      rewrite Eo'. exact (gir_add rsp_sim _ _ _ ws r0 [] r true Gs (fun i x I1 => proj2 (Ow i x I1)) W Eq V2 (fun _ => eq_refl)).
+    + exfalso. subst ck.
+      assert (Ne : c_end k <> EFin) by (destruct Lv as [Op|Ne]; [destruct (Op eq_refl)|cbn [c_end] in Ne; exact Ne]).
+      exact (Ne (byclose_read_fin _ _ _ _ _ _ _ _ _ C Hr)).
   - (* a refusal: what the server wrote is never refused *)
-    exfalso. destruct Sh as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq. pose proof (refuse_allowed _ _ _ _ Hr) as Ha.
+    exfalso. destruct (Sh Rd) as (cons & T & E1 & E2 & A & ET). pose proof (Hq _ _ Wq) as Nq. pose proof (refuse_allowed _ _ _ _ Hr) as Ha.
     destruct A as [(J & ET0 & Z)|(J & q1 & ws & rest & w & dd & kk & gs & Q1 & W & Eq & Nr & Wr & D & L & ET0)].
     + rewrite ET0 in ET. symmetry in ET. apply app_eq_nil in ET as [Ec _]. rewrite Ec in Ha. exact (empty_not_refused _ _ Ha).
     + rewrite Nq in Q1. injection Q1 as <-. rewrite ET0 in ET.
@@ -136,31 +219,42 @@ Proof.
   - assert (Eo' : c_owner (mkCconn (c_all k) [] (c_end k) (c_sent k) [] (c_got k) (c_out k) (c_left k) (c_mode k)) = c_owner k) by (unfold c_owner; cbn [c_sent c_wait]; rewrite Wq; reflexivity).
     rewrite Eo'. exact Gs.
   - exact Gs.
-  - exfalso. destruct Rd' as [X|X]; cbn in X; discriminate X.
+  - (* the client closes its own side: the record it keeps does not move *)
+    exact Gs.
 Qed.
 
-Theorem steady_siminv c d b : Steady c d b -> Framings (fst b) (snd b) -> reads (fst b) -> SimInv (fst b) (snd b).
+Corollary sim_client_step c d k k' s : JRun c d jfresh (k, s) -> KStep c k k' -> reads k' -> MInv k s -> SimInv k s -> SimInv k' s.
+Proof. intros R H Rd'. exact (sim_client_step_live _ _ _ _ _ R H (reads_live _ Rd')). Qed.
+
+Theorem steady_siminv_live c d b : Steady c d b -> Framings (fst b) (snd b) -> live (fst b) -> SimInv (fst b) (snd b).
 Proof.
-  induction 1 as [|b b' Sy IH H Dn]; intros F Rd; [exact (gir_fresh rsp_sim)|].
+  induction 1 as [|b b' Sy IH H Dn]; intros F Op; [exact (gir_fresh rsp_sim)|].
   pose proof (steady_run _ _ _ Sy) as R. pose proof (framings_back _ _ _ _ H F) as F0.
-  pose proof (jreads_back _ _ _ _ H Rd) as Rk. pose proof (IH F0 Rk) as Gs. pose proof (steady_minv _ _ _ Sy F0) as M.
+  pose proof (jlive_back _ _ _ _ H Op) as Ok. pose proof (IH F0 Ok) as Gs. pose proof (steady_minv _ _ _ Sy F0) as M.
   destruct b as [k s]. cbn [fst snd] in *.
   inversion H as [k0 k' s0 S1 B Fk|k0 s0 s' S1 B Fs]; subst; cbn [fst snd] in *.
-  - exact (sim_client_step _ _ _ _ _ R S1 Rd M Gs).
+  - exact (sim_client_step_live _ _ _ _ _ R S1 Op M Gs).
   - exact (sim_server_step _ _ _ _ S1 Gs).
 Qed.
+
+Corollary steady_siminv c d b : Steady c d b -> Framings (fst b) (snd b) -> reads (fst b) -> SimInv (fst b) (snd b).
+Proof. intros Sy F Rd. exact (steady_siminv_live _ _ _ Sy F (reads_live _ Rd)). Qed.
 
 (** ** HS249: every response of an answered request, body and all
 
     The same statement as [HFMulti.conn_responses]'s second half, with
     [rsp_sim] in place of [SentAs]: the bodies are equal, and the
     trailers are related field by field. *)
-Corollary steady_said_sim c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
+Corollary steady_said_sim_live c d k s i : Steady c d (k, s) -> Framings k s -> live k -> i < c_owner k ->
   exists ws, nth_error (s_said s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
 Proof.
-  intros Sy F Rd Li. destruct (steady_siminv c d (k, s) Sy F Rd i (or_intror Li)) as (ws & W & P & L).
+  intros Sy F Op Li. destruct (steady_siminv_live c d (k, s) Sy F Op i (or_intror Li)) as (ws & W & P & L).
   exists ws. split; [exact W|]. rewrite (L Li), firstn_all in P. exact P.
 Qed.
+
+Corollary steady_said_sim c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
+  exists ws, nth_error (s_said s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
+Proof. intros Sy F Rd. exact (steady_said_sim_live _ _ _ _ _ Sy F (reads_live _ Rd)). Qed.
 
 (** ** HS250: attribution with semantic equality
 
@@ -173,14 +267,17 @@ Definition SimAttrib (k : cconn) (s : sconn) : Prop :=
 Definition SimExact (k : cconn) (s : sconn) : Prop :=
   forall i, i < c_owner k -> exists ws, nth_error (s_said s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
 
-Theorem steady_sim_attrib c d k s : Steady c d (k, s) -> Framings k s -> reads k -> SimAttrib k s /\ SimExact k s.
+Theorem steady_sim_attrib_live c d k s : Steady c d (k, s) -> Framings k s -> live k -> SimAttrib k s /\ SimExact k s.
 Proof.
-  intros Sy F Rd. pose proof (steady_siminv c d (k, s) Sy F Rd) as G. cbn [fst snd] in G. split.
+  intros Sy F Op. pose proof (steady_siminv_live c d (k, s) Sy F Op) as G. cbn [fst snd] in G. split.
   - intros i r' I0. apply in_got_of in I0. assert (N : got_of i (c_got k) <> []) by (intros E; rewrite E in I0; destruct I0).
     destruct (G i (or_introl N)) as (ws & W & F2 & _). destruct (forall2_right _ _ _ _ F2 I0) as (r & I1 & V).
     exists r. split; [exists ws; split; [exact W|exact (in_firstn _ _ _ I1)]|exact V].
-  - intros i L. exact (steady_said_sim c d k s i Sy F Rd L).
+  - intros i L. exact (steady_said_sim_live c d k s i Sy F Op L).
 Qed.
+
+Corollary steady_sim_attrib c d k s : Steady c d (k, s) -> Framings k s -> reads k -> SimAttrib k s /\ SimExact k s.
+Proof. intros Sy F Rd. exact (steady_sim_attrib_live _ _ _ _ Sy F (reads_live _ Rd)). Qed.
 
 Corollary sim_attrib_resp k s : SimAttrib k s -> RespAttrib k s.
 Proof. intros A i r' Rr. destruct (A i r' Rr) as (r & D & V). exists r. split; [exact D|exact (sim_sent _ _ V)]. Qed.
@@ -239,3 +336,55 @@ Proof.
   intros R Hk Rd Nd.
   exact (request_sim_no_idled _ _ _ _ (jrun_steady_no_idled _ _ _ _ R Nd) (conn_framings _ _ _ _ R Hk) Rd Nd).
 Qed.
+
+(** The [HeadKnown] and [JRun] forms of HS-F118 and HS-F122, at [opens]
+    rather than [HFClientConn.reads]: a client that has not closed the
+    connection, protocol switch included. *)
+Corollary steady_sim_head_live c d k s : Steady c d (k, s) -> HeadKnown k s -> live k -> SimAttrib k s /\ SimExact k s.
+Proof. intros Sy Hk Op. exact (steady_sim_attrib_live _ _ _ _ Sy (conn_framings _ _ _ _ (steady_run _ _ _ Sy) Hk) Op). Qed.
+
+Theorem request_sim_live c d k s : Steady c d (k, s) -> Framings k s -> live k -> NoIdleRead k s -> RequestSim k s.
+Proof.
+  intros Sy F Op Ni i r' Rr.
+  destruct (proj2 (request_iff_no_idle_read _ _ _ _ Sy (framings_head_known _ _ F)) Ni i r' Rr) as (q & r1 & a & Q & Aa & Ask & _ & _).
+  destruct (proj1 (steady_sim_attrib_live _ _ _ _ Sy F Op) i r' Rr) as (r & D & V).
+  exists q, r, a. split; [exact Q|]. split; [exact Aa|]. split; [exact Ask|]. split; [exact D|exact V].
+Qed.
+
+Theorem request_sim_jrun_live c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> live k -> NoIdled (s_log s) -> RequestSim k s.
+Proof.
+  intros R Hk Op Nd. pose proof (jrun_steady_no_idled _ _ _ _ R Nd) as Sy.
+  apply (request_sim_live _ _ _ _ Sy (conn_framings _ _ _ _ R Hk) Op).
+  intros i r m Rr E. destruct (request_attrib_no_idled _ _ _ _ R Hk Nd i r Rr) as (q & r0 & a & _ & Aa & Ask & _).
+  rewrite E in Aa. injection Aa as <-. discriminate Ask.
+Qed.
+
+(** The [opens] forms, as they read before HS-F126: the client has not
+    closed its own side.  Each follows by [opens_live]. *)
+Corollary sim_client_step_open c d k k' s : JRun c d jfresh (k, s) -> KStep c k k' -> opens k' -> MInv k s -> SimInv k s -> SimInv k' s.
+Proof. intros R H Op. exact (sim_client_step_live _ _ _ _ _ R H (opens_live _ Op)). Qed.
+
+Corollary steady_siminv_open c d b : Steady c d b -> Framings (fst b) (snd b) -> opens (fst b) -> SimInv (fst b) (snd b).
+Proof. intros Sy F Op. exact (steady_siminv_live _ _ _ Sy F (opens_live _ Op)). Qed.
+
+Corollary steady_said_sim_open c d k s i : Steady c d (k, s) -> Framings k s -> opens k -> i < c_owner k ->
+  exists ws, nth_error (s_said s) i = Some ws /\ Forall2 rsp_sim ws (got_of i (c_got k)).
+Proof. intros Sy F Op. exact (steady_said_sim_live _ _ _ _ _ Sy F (opens_live _ Op)). Qed.
+
+Corollary steady_sim_attrib_open c d k s : Steady c d (k, s) -> Framings k s -> opens k -> SimAttrib k s /\ SimExact k s.
+Proof. intros Sy F Op. exact (steady_sim_attrib_live _ _ _ _ Sy F (opens_live _ Op)). Qed.
+
+Corollary steady_sim_head_open c d k s : Steady c d (k, s) -> HeadKnown k s -> opens k -> SimAttrib k s /\ SimExact k s.
+Proof. intros Sy Hk Op. exact (steady_sim_head_live _ _ _ _ Sy Hk (opens_live _ Op)). Qed.
+
+Corollary request_sim_open c d k s : Steady c d (k, s) -> Framings k s -> opens k -> NoIdleRead k s -> RequestSim k s.
+Proof. intros Sy F Op. exact (request_sim_live _ _ _ _ Sy F (opens_live _ Op)). Qed.
+
+Corollary request_sim_jrun_open c d k s : JRun c d jfresh (k, s) -> HeadKnown k s -> opens k -> NoIdled (s_log s) -> RequestSim k s.
+Proof. intros R Hk Op. exact (request_sim_jrun_live _ _ _ _ R Hk (opens_live _ Op)). Qed.
+
+(** HS-F126's target, written out: a normally framed response read by a
+    client that has not seen the end — [CClose] included — is compared
+    with the group the server decided for the same request. *)
+Corollary steady_sim_head_unclosed c d k s : Steady c d (k, s) -> HeadKnown k s -> c_end k <> EFin -> SimAttrib k s /\ SimExact k s.
+Proof. intros Sy Hk Ne. exact (steady_sim_head_live _ _ _ _ Sy Hk (or_intror Ne)). Qed.
