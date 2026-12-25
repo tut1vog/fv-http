@@ -455,6 +455,10 @@
 | `HFPipe.RetryPlan`、`HFPipe.retry_once`、`HFPipe.serial_resend` | 重试按原连接中的请求位置，保留内容相同的请求；自动重试过的不再重试；逐个等待的新连接满足流水线规则 | SHOULD 级 |
 | `HFMulti.conn_exchange`、`HFMulti.conn_request_text` | 每个完成的交换在两个方向上分解：服务器的读取正好取走客户端为它写出的文本，写出的组就是客户端读出的组 | `Steady`、`Framings` |
 | `HFMulti.completed_kept` | 之后的任何步骤（关闭、输入结束、协议切换）都不改变已完成的交换 | 无 |
+| `HFMulti.group_interval`、`HFMulti.interval_kept` | 客户端为每个完成的组消费的字节区间，与服务器为它写出的区间从同一位置开始、逐字节相同；之后客户端关闭、协议切换或服务器停止都不改变它，该组也一直是已写完的 | `Steady`、`Framings`，取区间时客户端仍在读取 |
+| `HFMulti.owner_interval`、`HFMulti.final_interval` | 正在读的组只消费了已读出的 1xx；读最终响应时区分自定界（区间正好是组的文本）与以关闭定界（取走已收到的全部字节，组文本以连接结束） | 同上 |
+| `HFMulti.begun_out` | 已开始写出的组在 `s_out` 中有非空的一段，紧接在之前各组的文本之后 | 无 |
+| `HFPipe.RetryRun`、`HFPipe.retry_identity`、`HFPipe.retry_distinct`、`HFPipe.retry_second`、`HFMultiEx.retry_run_witness` | 两连接的重试组合：新连接的每个请求就是旧连接计划中对应位置上未回答的那个请求，不同请求来自不同位置；第二个请求等第一个不再等待；有非空见证 | 旧连接已关闭；新连接按 `Pace` 运行 |
 | `HFMulti.received_decided`、`HFMulti.received_written`、`HFMulti.decided_unwritten` | 响应的已决定、已写出与已收到分开：`s_done` 计的是选定的组，不是完成的交换 | `Steady`、`Framings`；写出要求客户端仍在读取 |
 | `HFMulti.server_step`、`HFMulti.client_step` | 两端的每一步都保持未读字节与已写响应的对应 | 同上 |
 | `HFPipe.serial_may`、`HFPipe.safe_may`、`HFPipe.unsafe_alone` | 串行处理总是允许；安全方法可以任意次序；不安全的方法单独处理 | 无 |
@@ -504,7 +508,7 @@
 
 <!-- entry limitations-scope 3720 -->
 
-- **HTTP 协议形式化（HF-III-D）**：响应关联的定理要求每一步服务器选定的响应组数不超过客户端登记的请求数（空闲连接上的 408 不计入，HF-Q63），并且拒绝时按客户端请求的方法分帧（HF-Q62）；并行处理只描述次序约束，没有证明交错处理等价于某个串行次序；中间组件的流水线归 HF-III-F。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
+- **HTTP 协议形式化（HF-III-D）**：响应关联的定理要求每一步服务器选定的响应组数不超过客户端登记的请求数（空闲连接上的 408 不计入，HF-Q63），并且拒绝时按客户端请求的方法分帧（HF-Q62）；逐组消费区间在客户端仍在读取时取得，之后由 `interval_kept` 保持；并行处理只描述次序约束，没有证明交错处理等价于某个串行次序；中间组件的流水线归 HF-III-F。见 [`hf-iii-d-v1.md`](hf-iii-d-v1.md)。
 
 <!-- entry architecture-graph 2700 -->
     HF["HTTP 协议形式化 HF<br/>AllowedProcessing、Exchange（RFC 9110 §4–§15）"]
