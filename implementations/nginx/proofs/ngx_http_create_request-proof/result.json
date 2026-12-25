@@ -265,7 +265,7 @@
     {
       "path": "theories/InitWit.v",
       "role": "proof",
-      "sha256": "a4757c2c40b818fec9cbdb3b48f73d4bba10e0b7e734110aeb118a7161acc27e"
+      "sha256": "46669268e3f6c83648bc6882c02edaab17959c698809301c1901bdb6fa59b4e5"
     },
     {
       "path": "theories/HandWit.v",
@@ -335,7 +335,7 @@
     {
       "path": "theories/BodyWit.v",
       "role": "proof",
-      "sha256": "445a609486855d16d535b3c76fe34b9fc50fad508814ea53fcc7d235b35800f9"
+      "sha256": "0cab88346b04602ce5f7af6287fae72c66414958e4685d61f003b4a1280cbcbd"
     },
     {
       "path": "theories/NextBuf.v",
@@ -350,10 +350,10 @@
     {
       "path": "theories/SpecJoinWit.v",
       "role": "model",
-      "sha256": "5a899c8e8de00b3d42419f6fcf2b7a452c1377cc61b17b93b7594b8f912e6242"
+      "sha256": "c0d73fa414db47967acae1b1be16757d00b0921b4a20a73f3748f23d4d2e8dc8"
     }
   ],
   "revision": 4,
   "written_at": "2026-12-25T05:00:00+00:00",
-  "body": "# From the end of a request's body to the next request\n\nIV-VI-D2 (docs/iv-vi-d2.md), written in fv-http. The proof is about CompCert's Clight small-step semantics (function_entry2), not a VST contract: chunked, connection_type, keepalive and the URI flags are bitfields. `RunTo` gives rules for the runs of a function to its return, `ReqMem` the allocator contract, which names no field, `InitRun.alloc_runs` follows ngx_http_alloc_request, and `CreateRun.create_request_init` concludes for every call that returns. `ClightExec` is an interpreter proved sound for Clight; with it `InitWit` runs the function on a model allocator, so `InitRun wge i <-> i = new_request`.\n\nIV-VI-D3 (docs/iv-vi-d3.md): `KeepRun` follows ngx_http_set_keepalive when bytes are left in the buffer, over a list of disjoint regions (`Cells`), for the connection's own buffer and for a large one. `Handoff.keep_handoff`: in an execution of the call that returns, either ngx_http_close_connection(c) was called and the memory at the end is the one with which it returned (`Closes`; nothing is said about what that function does), or what ngx_http_process_request_line(rev) reads first is `skipn k w`, the bytes that were not consumed, and `new_request`. `HandWit` runs both paths.\n\nIV-VI-D4 (docs/iv-vi-d4.md): `Unread` is what r->header_in->pos .. last encloses. `BodyRun` follows ngx_http_discard_request_body for no body and for a body with a length that is whole in the buffer, `CopyRun` follows ngx_http_copy_pipelined_header on its paths. `BodyEnd.body_handoff`: skipn k w' = skipn (h + Z.to_nat cl) w, where w, h are the buffer and pos at the call of the first, and w', k those at the call of ngx_http_set_keepalive; `BodyEnd.copy_handoff` the same for a body read into a buffer of its own. The equation is in no premise; Held, the memory kept between the two calls, is. `BodyWit` runs both, with a body of three bytes and on three paths of the copy.\n\nIV-VI-D5 (docs/iv-vi-d5.md): `NextBuf.keep_buffer`: when ngx_http_set_keepalive has returned and did not call ngx_http_close_connection, the connection's own buffer holds, from start to last, the bytes it held at the call, with the same pos, last and end (`BufAt`); this is what the next call of the request line's handler reads. `BodyModel.kept_inside`: the body lies inside the bytes. The witness of `BodyWit` has a request before the one with the body: header at 27, body abc at 74, next request at 77."
+  "body": "# From the end of a request's body to the next request\n\nIV-VI-D2 (docs/iv-vi-d2.md), written in fv-http. The proof is about CompCert's Clight small-step semantics (function_entry2), not a VST contract: chunked, connection_type, keepalive and the URI flags are bitfields. `RunTo` gives rules for the runs of a function to its return, `ReqMem` the allocator contract, which names no field, `InitRun.alloc_runs` follows ngx_http_alloc_request, and `CreateRun.create_request_init` concludes for every call that returns. `ClightExec` is an interpreter proved sound for Clight; with it `InitWit` runs the function on a model allocator, so `InitRun wge i <-> i = new_request`.\n\nIV-VI-D3 (docs/iv-vi-d3.md): `KeepRun` follows ngx_http_set_keepalive when bytes are left in the buffer, over a list of disjoint regions (`Cells`), for the connection's own buffer and for a large one. `Handoff.keep_handoff`: in an execution of the call that returns, either ngx_http_close_connection(c) was called and the memory at the end is the one with which it returned (`Closes`; nothing is said about what that function does), or what ngx_http_process_request_line(rev) reads first is `skipn k w`, the bytes that were not consumed, and `new_request`. `HandWit` runs both paths.\n\nIV-VI-D4 (docs/iv-vi-d4.md): `Unread` is what r->header_in->pos .. last encloses. `BodyRun` follows ngx_http_discard_request_body for no body and for a body with a length that is whole in the buffer, `CopyRun` follows ngx_http_copy_pipelined_header on its paths. `BodyEnd.body_handoff`: skipn k w' = skipn (h + Z.to_nat cl) w, where w, h are the buffer and pos at the call of the first, and w', k those at the call of ngx_http_set_keepalive; `BodyEnd.copy_handoff` the same for a body read into a buffer of its own. The equation is in no premise; Held, the memory kept between the two calls, is. `BodyWit` runs both, with a body of three bytes and on three paths of the copy.\n\nIV-VI-D5 (docs/iv-vi-d5.md): `NextBuf.keep_buffer`: when ngx_http_set_keepalive has returned and did not call ngx_http_close_connection, the connection's own buffer holds, from start to last, the bytes it held at the call, with the same pos, last and end (`BufAt`); this is what the next call of the request line's handler reads. `BodyModel.kept_inside`: the body lies inside the bytes. The witness of `BodyWit` has a request before the one with the body: header at 26, body abc at 71, next request at 74."
 }

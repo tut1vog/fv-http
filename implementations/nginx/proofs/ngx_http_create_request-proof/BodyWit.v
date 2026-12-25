@@ -199,16 +199,16 @@ Proof. intros R0 G KE. destruct (goes_ _ _ _ _ _ R0 G KE) as (l & v & m' & X). e
 (** *** A body of three bytes in the buffer *)
 
 Definition the_body : Body := Eval vm_compute in
-  mkBody (at_blk _w_req3) (at_blk _w_conn2) (at_blk _w_rev2) (at_blk _w_wev) (at_blk _w_buf2) (blk _w_bytes2) Ptrofs.zero (Ptrofs.repr 82) (map Int.repr body_w).
+  mkBody (at_blk _w_req3) (at_blk _w_conn2) (at_blk _w_rev2) (at_blk _w_wev) (at_blk _w_buf2) (blk _w_bytes2) Ptrofs.zero (Ptrofs.repr 79) (map Int.repr body_w).
 Definition n_body : Names := Eval vm_compute in
   mkNames (at_blk _w_req3) (at_blk _w_conn2) the_log the_lctx (at_blk _w_buf2) (at_blk _w_buf2) (at_blk _w_hc) (at_blk _w_rev2) (at_blk _w_wev) (at_blk _ngx_posted_events) (at_blk _w_pool) (blk _ngx_posted_events)
     [(32, Mint64, is (Vptr (blk _w_bytes2) Ptrofs.zero)); (40, Mint64, is (Vptr (blk _w_bytes2) (Ptrofs.repr 128)))].
 
-Lemma body_entry m : Genv.init_mem wprog = Some m -> BodyEntry w_own m (at_blk _w_req3) body_w 74 3.
+Lemma body_entry m : Genv.init_mem wprog = Some m -> BodyEntry w_own m (at_blk _w_req3) body_w 71 3.
 Proof.
   intros M. pose proof (init_rep _ M) as R. assert (Us : Used m 0) by (apply (rep_used _ _ _ R); [lia|vm_compute; reflexivity|vm_compute; reflexivity]).
   split; [|split; [vm_compute; discriminate|cbn; split; [lia|vm_compute; discriminate]]|repeat constructor; lia].
-  exists the_body, (Ptrofs.repr 74). split; [vm_compute; reflexivity|]. split; [reflexivity|]. split; [split; fits_|]. split; [reflexivity|]. split; [reflexivity|].
+  exists the_body, (Ptrofs.repr 71). split; [vm_compute; reflexivity|]. split; [reflexivity|]. split; [split; fits_|]. split; [reflexivity|]. split; [reflexivity|].
   split; [unfold cells, y_req; dj_|]. unfold cells, y_req. cbn [the_body y_r y_c y_rev y_wev y_b y_bb y_os y_ol y_w map body_w bytes_from]. cells_r R Us.
 Qed.
 
@@ -216,11 +216,11 @@ Ltac keep_ R Us n bb os p l busy ex T := split; [|cbn; lia|repeat constructor; l
   exists n, bb, os, p, l, busy, ex, T; do 3 (split; [reflexivity|]);
   split; [split; fits_|]; split; [vm_compute; reflexivity|]; split; [reflexivity|]; split; [reflexivity|].
 
-Lemma keep_body m : Rep m (after_ run_body) -> KeepBuf wge w_ready w_own m (n_r n_body) (n_c n_body) (n_rev n_body) body_w 77 128.
+Lemma keep_body m : Rep m (after_ run_body) -> KeepBuf wge w_ready w_own m (n_r n_body) (n_c n_body) (n_rev n_body) body_w 74 128.
 Proof.
   intros R. assert (Us : Used m 0) by (apply (rep_used _ _ _ R); [lia|vm_compute; reflexivity|vm_compute; reflexivity]).
   split; [|cbn; lia|cbn; lia|repeat constructor; lia].
-  exists n_body, (y_bb the_body), Ptrofs.zero, (Ptrofs.repr 77), (Ptrofs.repr 82), (Ptrofs.repr 128), (@nil cell). do 3 (split; [reflexivity|]).
+  exists n_body, (y_bb the_body), Ptrofs.zero, (Ptrofs.repr 74), (Ptrofs.repr 79), (Ptrofs.repr 128), (@nil cell). do 3 (split; [reflexivity|]).
   split; [split; fits_|]. split; [vm_compute; reflexivity|]. do 5 (split; [reflexivity|]). split; [left; reflexivity|]. split; [dj_|]. split; [exists 0; exact Us|].
   cbn [ws0 c_head c_old c_buf c_rest c_facts app map body_w bytes_from n_bx n_body]. cells_r R Us.
 Qed.

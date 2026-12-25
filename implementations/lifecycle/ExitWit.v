@@ -1,6 +1,6 @@
 (** * IV259: a request with a body, behind another one in the buffer, computed
 
-    The buffer of [SpecJoinWit]: 27 octets of the request before, then a
+    The buffer of [SpecJoinWit]: 26 octets of the request before, then a
     POST with the body [abc], then [GET /] of a third request.
 
     - [to_empty]: from [start_in w_used ...], which is not the start of the
@@ -9,7 +9,7 @@
       behind the empty line, other ones before it (nginx's NULs);
     - [joined]: so [NgxExit.request_next] applies: the request ends with the
       body [abc]; it is a request on its own octets; and the next one begins
-      at 77 of the same buffer on [GET /], with the fields of a new request.
+      at 74 of the same buffer on [GET /], with the fields of a new request.
 
     [w_kept] is also what the C functions do on these bytes:
     [BodyWit.kept_run], [BodyWit.buf_run] in
@@ -59,7 +59,7 @@ Theorem joined :
   exists s0 s1 W pos q1 t, Star (start_in JW.w_used w_here fresh0) s0 /\ ExitAt s0 JW.w_kept /\
     Star (start_in JW.w_used w_here fresh0) s1 /\ c_ph s1 = PEnd (EAcc W pos JW.w_body) /\ skipn (Z.to_nat pos) W = JW.w_rest /\
     Star (start w_here fresh0) t /\ srel JW.w_used s1 t /\ Q.Fresh q1 /\
-    ReuseIn (firstn 77 JW.w_mem) s1 (start_in (firstn 77 JW.w_mem) JW.w_rest q1).
+    ReuseIn (firstn 74 JW.w_mem) s1 (start_in (firstn 74 JW.w_mem) JW.w_rest q1).
 Proof.
   destruct to_empty as (s0 & St & Ex & r & Kr & R0).
   assert (F0 : Q.Fresh fresh0) by (constructor; reflexivity).

@@ -189,8 +189,8 @@ Definition wdefs : list (ident * globdef fundef type) := map swap global_definit
    (_w_req3, gv treq body_req);
    (_w_conn2, gv tconn (conn_of _w_hc _w_rev2 _w_buf2));
    (_w_rev2, gv (Tstruct _ngx_event_s noattr) [at0 _w_conn2; Init_space 96]);
-   (_w_buf2, gv (Tstruct _ngx_buf_s noattr) [Init_addrof _w_bytes2 (Ptrofs.repr 74); Init_addrof _w_bytes2 (Ptrofs.repr 82); Init_space 16; at0 _w_bytes2; Init_addrof _w_bytes2 (Ptrofs.repr 128); Init_space 32]);
-   (_w_bytes2, gv (tarray tuchar 128) (chars body_w ++ [Init_space 46]));
+   (_w_buf2, gv (Tstruct _ngx_buf_s noattr) [Init_addrof _w_bytes2 (Ptrofs.repr 71); Init_addrof _w_bytes2 (Ptrofs.repr 79); Init_space 16; at0 _w_bytes2; Init_addrof _w_bytes2 (Ptrofs.repr 128); Init_space 32]);
+   (_w_bytes2, gv (tarray tuchar 128) (chars body_w ++ [Init_space 49]));
    (_w_req4, gv treq (read_req _w_hc));
    (_w_req5, gv treq (read_req _w_hc3));
    (_w_req6, gv treq (read_req _w_hc));
