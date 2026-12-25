@@ -16,7 +16,7 @@
       section, which was used;
     - [hap_committed] (IV199): the premises of [LifeHS.hap_client] hold
       together, with the header stage of the reference parser in the place
-      of HAProxy's (IV-O190-1).
+      of HAProxy's label machine (for that one: h1/bridge/HeadMain.v).
 
     Octets and runs of the model.  No axiom. *)
 From Stdlib Require String.
@@ -24,6 +24,7 @@ From Stdlib Require Import ZArith List Bool Arith Lia NArith.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser HSExec HSRel HSKeep HSObs.
 From FvHttp Require SFDiscard.
 From FvNgxBridge Require IVNgxSemCall IVNgxSemRun IVNgxSemObs IVNgxCaller IVNgxCallerRun.
+From FvHapBridge Require Import HeadSpec.
 From IVHF Require NgxHF NgxHFWitness HapHF HapHFWitness.
 From IVLife Require NgxLife HapLife LifeHS.
 Import ListNotations.
@@ -142,14 +143,14 @@ Qed.
 
 Definition writes : list bytes := [ser q_post; more].
 (** Every premise of [LifeHS.hap_client] at once, and what it gives. *)
-Theorem hap_committed : ser_ok q_post = true /\ HapHF.HeadRead (whole0 unit CI) /\ exists p tr o w, Run p tr (o, w) /\ d_stat unit w = DBlk /\ p ++ d_recvd unit tr = xs writes /\
+Theorem hap_committed : ser_ok q_post = true /\ HeadReads (whole0 unit CI) /\ exists p tr o w, Run p tr (o, w) /\ d_stat unit w = DBlk /\ p ++ d_recvd unit tr = xs writes /\
   let h := LifeHS.hap_hs unit (length (xs writes)) (o, w) in LifeHS.left unit (o, w) = more /\
   OReach false writes RelRfc h /\ SFDiscard.ospans h = [(0, length (ser q_post))] /\ SFDiscard.ProcOrigin writes h.
 Proof.
   assert (O : ser_ok q_post = true) by (vm_compute; reflexivity). split; [exact O|]. split; [exact ci_reads|].
   destruct post_run as (p & tr & o & w & R & G & E & _). assert (E' : p ++ d_recvd unit tr = xs writes) by (rewrite <- E; vm_compute; reflexivity).
   exists p, tr, o, w. split; [exact R|]. split; [exact G|]. split; [exact E'|]. rewrite <- E'.
-  destruct (LifeHS.hap_client unit top top CI 1024 false q_post [more] more p tr o w ci_ok ci_quiet ci_reads O ltac:(vm_compute; reflexivity) R G (eq_sym E)) as (A1 & A2 & A3 & _ & A4).
+  destruct (LifeHS.hap_client unit top top CI 1024 false q_post [more] more p tr o w ci_ok ci_quiet ci_reads ltac:(lia) O ltac:(discriminate) ltac:(vm_compute; reflexivity) R G (eq_sym E)) as (A1 & A2 & A3 & _ & A4).
   { exists []. rewrite app_nil_r. symmetry. exact E'. }
   cbv zeta. auto.
 Qed.

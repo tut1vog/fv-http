@@ -5,21 +5,21 @@
     [get_witness] and [post_witness], the second in two pieces that cut
     the content.  Every premise of [HapHF.hap_plain_same] holds of them:
     the conditional theorem is not empty.  The header stage here is
-    [cand_head], the reference, and not HAProxy's label machine; that the
-    machine meets [HeadRead] is open (IV-O190-1, docs/iv-vi-a.md).
+    [cand_head], the reference; for HAProxy's label machine the premise
+    [HeadReads] is a theorem of another build ([h1/bridge/HeadInc.v],
+    docs/iv-vii-a.md).
 
     [same_as_code]: on the inputs of the runs that
     [h1/theories/MachFinal.v] has of the label machine of HAProxy's own
     parser ([no_body], [counted]), the reference gives the start line, the
     fields, the body stage and the length that the machine has there,
-    as [HeadRead] would ask.  This file computes the reference's side
-    only; the two builds are compared by hand, and nothing here is a proof
-    about the machine.  No axiom. *)
+    as [HeadReads] says.  This file computes the reference's side only;
+    nothing here is a proof about the machine.  No axiom. *)
 From Stdlib Require String.
 From Stdlib Require Import List Bool Arith Lia NArith ZArith.
 From FvHttp Require Import Bytes Abnf Grammar Spec SpRun H1Ser HapReq PCHapStage HFTargetUri HFMessage.
 From HapFV Require HapOct HapChunk HapState HapObs HapInc HapBody HapDemux HapDemuxSem HapFinal.
-From FvHapBridge Require Import HapCandFns IVHapCand.
+From FvHapBridge Require Import HapCandFns IVHapCand HeadSpec.
 From IVHF Require Import HapHF.
 Import HapOct HapChunk HapState HapObs HapInc HapBody HapDemux HapDemuxSem HapFinal ListNotations.
 Import String.StringSyntax.
@@ -59,8 +59,8 @@ Proof.
 Qed.
 Lemma ci_quiet : QuietOk unit top CI top.
 Proof. constructor; cbn; auto; exact I. Qed.
-Lemma ci_reads : HeadRead (whole0 unit CI).
-Proof. intros x n st fl len l hs (y & H & _). exact (cand_reads x n st fl len l hs H). Qed.
+Lemma ci_reads : HeadReads (whole0 unit CI).
+Proof. intros c x st fl len l hs (y & H & _). exact (cand_reads c x st fl len l hs H). Qed.
 
 (** ** The requests *)
 
@@ -136,16 +136,16 @@ Definition Witness (q : request) : Prop := ser_ok q = true /\ (exists c, Req str
   forallb hap_plain (req_fields q) = true /\ req_trailers q = [] /\ (exists h, field_values s_host (req_fields q) = [h]) /\ length (field_values s_content_length (req_fields q)) <= 1 /\
   exists r rest, completes (ser q ++ more) r rest /\ hap_request r = q /\ rest = more.
 
-Lemma witness_of q r : ser_ok q = true -> forallb hap_plain (req_fields q) = true -> (exists h, field_values s_host (req_fields q) = [h]) ->
+Lemma witness_of q r : ser_ok q = true -> req_method q <> m_connect -> forallb hap_plain (req_fields q) = true -> (exists h, field_values s_host (req_fields q) = [h]) ->
   length (field_values s_content_length (req_fields q)) <= 1 -> req_trailers q = [] -> completes (ser q ++ more) r more -> Witness q.
 Proof.
-  intros O Pl Hh L Tr R. pose proof (ser_roundtrip q more O) as Rd. split; [exact O|]. split; [eexists; exact Rd|]. repeat (split; [assumption|]).
-  exists r, more. split; [exact R|]. destruct (hap_plain_same unit top top CI 1024 ci_ok ci_quiet ci_reads _ _ _ _ _ _ _ R Rd Pl Tr Hh L) as (E & _ & _). auto.
+  intros O Nc Pl Hh L Tr R. pose proof (ser_roundtrip q more O) as Rd. split; [exact O|]. split; [eexists; exact Rd|]. repeat (split; [assumption|]).
+  exists r, more. split; [exact R|]. destruct (hap_plain_same unit top top CI 1024 ci_ok ci_quiet ci_reads ltac:(lia) _ _ _ _ _ _ _ R Rd Nc Pl Tr Hh L) as (E & _ & _). auto.
 Qed.
 Theorem get_witness : Witness q_get.
-Proof. eapply witness_of; [vm_compute; reflexivity|vm_compute; reflexivity|eexists; reflexivity|cbn; lia|reflexivity|exact get_run]. Qed.
+Proof. eapply witness_of; [vm_compute; reflexivity|discriminate|vm_compute; reflexivity|eexists; reflexivity|cbn; lia|reflexivity|exact get_run]. Qed.
 Theorem post_witness : Witness q_post.
-Proof. eapply witness_of; [vm_compute; reflexivity|vm_compute; reflexivity|eexists; reflexivity|cbn; lia|reflexivity|exact post_run]. Qed.
+Proof. eapply witness_of; [vm_compute; reflexivity|discriminate|vm_compute; reflexivity|eexists; reflexivity|cbn; lia|reflexivity|exact post_run]. Qed.
 
 (** ** The premise at the points where the machine has been run *)
 

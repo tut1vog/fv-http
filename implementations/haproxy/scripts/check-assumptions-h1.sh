@@ -1,14 +1,15 @@
 #!/bin/sh
-# Fails unless every proof under h1/theories is closed and the main lemmas
+# Fails unless every proof under h1/theories and h1/bridge is closed and the main lemmas
 # rest only on CompCert's own parameters (external call semantics) and the
 # standard classical axioms its library uses.
 set -e
 cd "$(dirname "$0")/../h1"
-if grep -rnE '\b(Admitted|admit|Axiom|Parameter)\b' theories --include=*.v | grep -vE '^theories/(Scratch|Dbg)\.v'; then
+if grep -rnE '\b(Admitted|admit|Axiom|Parameter)\b' theories bridge --include=*.v | grep -vE '^theories/(Scratch|Dbg)\.v'; then
   echo "check-assumptions-h1: unfinished proof or axiom found" >&2; exit 1
 fi
-OUT=$(rocq top -q -Q Clight FvH1.Clight -Q theories FvH1 -Q _model HapFV -w -notation-overridden,-deprecated <<'V' 2>&1
+OUT=$(rocq top -q -Q Clight FvH1.Clight -Q theories FvH1 -Q _model HapFV -Q _fvhttp FvHttp -Q _bridge FvHapBridge -Q bridge FvH1B -w -notation-overridden,-deprecated <<'V' 2>&1
 Require FvH1.RqRun FvH1.HdA FvH1.Find FvH1.SetHdr FvH1.HdC FvH1.HdC2 FvH1.LastBase FvH1.LastLf FvH1.HdRunM FvH1.HdRun FvH1.H1Run FvH1.Epi FvH1.H1Main FvH1.MachExt FvH1.MachRun FvH1.MachSim FvH1.MachStage FvH1.MachObs FvH1.MachWit FvH1.MachBuf FvH1.MachCnt FvH1.MachInc FvH1.MachCatch FvH1.MachIncWit FvH1.MachDemux FvH1.MachFinal.
+Require FvH1B.HeadMain FvH1B.HeadWit FvH1B.HeadCon FvH1B.HeadInc FvH1B.HeadTwo.
 Print Assumptions FvH1.RqRun.run_ok.
 Print Assumptions FvH1.HdA.step_hdrfirst.
 Print Assumptions FvH1.HdA.step_hdrname.
@@ -106,6 +107,16 @@ Print Assumptions FvH1.MachFinal.reported_not_returned.
 Print Assumptions FvH1.MachFinal.body_refused.
 Print Assumptions FvH1.MachFinal.trailer_refused.
 Print Assumptions FvH1.MachFinal.body_limited.
+Print Assumptions FvH1B.HeadMain.mach_reads.
+Print Assumptions FvH1B.HeadWit.ref_read.
+Print Assumptions FvH1B.HeadWit.ref_post.
+Print Assumptions FvH1B.HeadWit.ref_reads.
+Print Assumptions FvH1B.HeadWit.ref_done.
+Print Assumptions FvH1B.HeadCon.connect_differs.
+Print Assumptions FvH1B.HeadInc.mach_inc_reads.
+Print Assumptions FvH1B.HeadInc.mach_init.
+Print Assumptions FvH1B.HeadInc.mach_premises.
+Print Assumptions FvH1B.HeadTwo.two_on_machine.
 V
 )
 ALLOWED='ClassicalDedekindReals.sig_not_dec|ClassicalDedekindReals.sig_forall_dec|FunctionalExtensionality.functional_extensionality_dep|Classical_Prop.classic|Events.inline_assembly_sem|Events.external_functions_sem'
@@ -113,4 +124,4 @@ BAD=$(printf '%s\n' "$OUT" | grep -E '^[A-Za-z_][A-Za-z0-9_.]* :' | grep -vE "^(
 if [ -n "$BAD" ] || printf '%s\n' "$OUT" | grep -q Error; then
   printf '%s\n' "$OUT" >&2; echo "check-assumptions-h1: unexpected axioms" >&2; exit 1
 fi
-echo "check-assumptions-h1: OK (97 lemmas, CompCert parameters and classical axioms only)"
+echo "check-assumptions-h1: OK (107 lemmas, CompCert parameters and classical axioms only)"

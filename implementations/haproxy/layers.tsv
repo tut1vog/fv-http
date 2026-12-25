@@ -98,6 +98,19 @@ theories/Verif/BodyObs.v	observation	IV119, IV120 the C contract of h1_parse_msg
 theories/Verif/DemuxObs.v	observation	IV136 the body calls of the caller from the C contract of h1_parse_msg_data
 bridge/HapCandFns.v	adapter	the functions of model/ are those of HapChunked and HapHeaders
 bridge/IVHapCand.v	adapter	a finished run is an acceptance of hap_req
+bridge/HeadSpec.v	adapter	HeadIs and HeadReads: a finished header call reads the head the reference reader reads
+bridge/HapNext.v	adapter	IV296, IV297 the request state of a kept connection: detach, idle receive, new stream
+bridge/HapMode.v	adapter	IV306 when a kept connection reads another request: the mode of the client's connection and what the client is told
+h1/bridge/HeadBase.v	adapter	IV295 octets and positions of the label machine on the bytes of the reference reader
+h1/bridge/HeadRq.v	adapter	IV295 the request line of the label machine is that of HapReqLine
+h1/bridge/HeadHd.v	adapter	IV295 the header lines of the label machine are those of HapHeaders
+h1/bridge/HeadUri.v	adapter	IV295 the authority and port checks of the label machine
+h1/bridge/HeadLast.v	adapter	IV295 the end of the headers and the checks made there
+h1/bridge/HeadMain.v	adapter	IV295 a finished run of the label machine satisfies HeadReads
+h1/bridge/HeadWit.v	adapter	IV295 the premises of mach_reads hold together; a POST with Content-Length on the machine
+h1/bridge/HeadCon.v	adapter	IV295 CONNECT: a finished run that reads another host than the reference reader
+h1/bridge/HeadInc.v	adapter	IV298 HeadReads and the premises on resumed calls, for the label machine
+h1/bridge/HeadTwo.v	adapter	IV299 two requests with fixed bodies on one connection, on the label machine
 theories/Verif/Bridge.v	adapter	the C facts read on HapChunked and HapHeaders
 theories/HapCache.v	adapter	HAProxy 3.5.0 cache as an RFC 9111 cache
 theories/HapCacheUse.v	adapter	HAProxy 3.5.0 cache: using a stored response
