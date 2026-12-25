@@ -12,7 +12,7 @@
     no request octets ([resp_attrib_octet_blind]): neither is read off the
     other.
 
-    - [RespSent], [RespRead], [RespAttrib], [RespExact] (HS183): what the
+    - [RespDecided], [RespRead], [RespAttrib], [RespExact] (HS183): what the
       server recorded for an entry, what the client recorded for a request,
       and the two ways of asking that they agree.
     - [conn_said], [conn_reply], [conn_got] (HS182): the records come from
@@ -36,15 +36,21 @@ From Stdlib Require String.
 Import ListNotations String.StringSyntax.
 Local Open Scope list_scope.
 
-(** ** HS183: what each end recorded, and what it means for them to agree *)
-Definition RespSent (s : sconn) (i : nat) (r : response) : Prop :=
+(** ** HS183: what each end recorded, and what it means for them to agree
+
+    [RespDecided] names the first of the four stages HF-III-D keeps apart
+    (decided, begun, written out, received): [s_said] is the group of
+    responses the server has decided for its [i]-th entry.  The later
+    stages are [HFMulti.Begun], [HFMulti.Written] and the client's own
+    record; [resp_stages] below relates them. *)
+Definition RespDecided (s : sconn) (i : nat) (r : response) : Prop :=
   exists ws, nth_error (s_said s) i = Some ws /\ In r ws.
 Definition RespRead (k : cconn) (i : nat) (r' : response) : Prop := In (i, r') (c_got k).
 
 (** Every response the client took for its [i]-th request is one the
     server wrote for its [i]-th entry. *)
 Definition RespAttrib (k : cconn) (s : sconn) : Prop :=
-  forall i r', RespRead k i r' -> exists r, RespSent s i r /\ SentAs r r'.
+  forall i r', RespRead k i r' -> exists r, RespDecided s i r /\ SentAs r r'.
 
 (** For a request whose final response the client has read, the responses
     it took are exactly the ones the server wrote, in order. *)
@@ -56,7 +62,7 @@ Definition RespExact (k : cconn) (s : sconn) : Prop :=
 Theorem resp_attrib_octet_blind ca ci ce st wt g o1 l1 md1 o2 l2 md2 a1 i1 a2 i2 e lg mo du dn sd so sl sw :
   RespAttrib (mkCconn ca ci ce st wt g o1 l1 md1) (mkSconn a1 i1 e lg mo du dn sd so sl sw)
   <-> RespAttrib (mkCconn ca ci ce st wt g o2 l2 md2) (mkSconn a2 i2 e lg mo du dn sd so sl sw).
-Proof. unfold RespAttrib, RespRead, RespSent. cbn [c_got s_said]. reflexivity. Qed.
+Proof. unfold RespAttrib, RespRead, RespDecided. cbn [c_got s_said]. reflexivity. Qed.
 
 (** ** HS182: the records come from the run *)
 Theorem conn_said c d k s : JRun c d jfresh (k, s) -> exists h,
@@ -215,18 +221,16 @@ Qed.
 
 (** A refusal is where the two conditions can fail: the recorded method
     need not be the client's ([Framings] fails), and an entry need not
-    have a request of the client's at its place (the count [Steady] bounds
-    can be exceeded).  Both are shown here as states, not as runs: whether
-    a [JRun] reaches them is open (HS-O38, HS-O39). *)
+    have a request of the client's at its place (the log can be longer
+    than the client's request list; see [log_length_unbounded] below,
+    which is **not** [Steady] failing).  Both are shown here as states,
+    not as runs: whether a [JRun] reaches them is open (HS-O38, HS-O39a,
+    HS-O39b), so neither is a smuggling witness, and neither says that
+    [NoRefusal] is necessary on a reachable run. *)
 Theorem framings_can_fail : ~ Framings k_head s_ref_get.
 Proof.
   intros F. pose proof (F 0 400 (B "GET") (q_of (B "HEAD")) eq_refl eq_refl) as E.
   vm_compute in E. discriminate E.
-Qed.
-
-Theorem log_can_outrun_sent : length (s_log s_two_ref) > length (c_sent k_get) /\ ~ NoRefusal s_two_ref.
-Proof.
-  split; [vm_compute; lia|]. intros N. exact (N 0 400 (B "GET") eq_refl).
 Qed.
 
 (** ** HS190: the two directions of one run, side by side
@@ -247,3 +251,67 @@ Qed.
 (** The request direction holds on every run, refusal or not. *)
 Theorem hs_conn_request_any c d k s : JRun c d jfresh (k, s) -> ~ ChainSmuggling (conn_obs k s) 0.
 Proof. exact (hs_conn_no c d k s). Qed.
+
+(** ** HS-F89: the stages of a response, kept apart
+
+    [RespDecided] is the server's decision, [HFMulti.Begun] and
+    [HFMulti.Written] are how much of it has gone out, [RespRead] is the
+    client's record.  For a request whose final response the client has
+    read, all of them hold; nothing here says they coincide in general. *)
+Theorem resp_stages c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
+  HFMulti.Decided s i /\ HFMulti.Begun s i /\ HFMulti.Written s i /\ (exists r, RespRead k i r).
+Proof.
+  intros Sy F Rk L.
+  pose proof (received_written c d k s i Sy F Rk L) as W.
+  split; [exact (received_decided c d k s i Sy F L)|].
+  split; [exact (written_begun _ _ W)|].
+  split; [exact W|exact (received_recorded c d k s i Sy F L)].
+Qed.
+
+(** HS-F91: the write side being over stops further decisions, not further
+    octets: what was decided last may still be going out. *)
+Theorem resp_closed_may_write : exists (d : scfg) s s',
+  s_write s <> WOpen /\ SStep d s s' /\ s_out s' <> s_out s /\ s_said s' = s_said s.
+Proof.
+  exists origin2, (mkSconn [] [] EOpen [] Halted false 0 [] [] [x61] WLast).
+  eexists. split; [cbn; discriminate|].
+  split.
+  - apply (W_write _ _ [x61] []); cbn; [reflexivity|auto].
+  - cbn. split; [discriminate|reflexivity].
+Qed.
+
+(** ** HS-F90: the response-group octets, as the protocol line gives them
+
+    [HFMulti.group_interval] (HF #662) already puts the same octets [w] in
+    both ends' accounts for a completed group.  [RespSpan] is that interval
+    read as a pair of offsets; HS has not built anything on it yet, and a
+    single response inside the group has no interval of its own here. *)
+Definition RespSpan (k : cconn) (s : sconn) (a b : nat) : Prop :=
+  exists v0 w t t', c_all k = v0 ++ w ++ t ++ c_in k /\ s_out s = v0 ++ w ++ t' /\
+    a = length v0 /\ b = length v0 + length w.
+
+Theorem resp_group_span c d k s i : Steady c d (k, s) -> Framings k s -> reads k -> i < c_owner k ->
+  exists a b ws q, RespSpan k s a b /\ nth_error (s_said s) i = Some ws /\
+    nth_error (c_sent k) i = Some q /\ a <= b.
+Proof.
+  intros Sy F Rk L.
+  destruct (group_interval _ _ _ _ _ Sy F Rk L)
+    as (v0 & w & t & t' & q & a & ws & h & h' & Ec & Eo & _ & _ & Nq & _ & Nw & _).
+  exists (length v0), (length v0 + length w), ws, q.
+  split; [exists v0, w, t, t'; auto|]. split; [exact Nw|]. split; [exact Nq|lia].
+Qed.
+
+(** ** HS-F88: the two counts [Steady] and the log length speak about
+
+    [log_length_unbounded] shows a state whose log is longer than the
+    client's request list.  That is **not** [Steady] failing: in the same
+    state the server has decided nothing, so [Steady]'s own bound,
+    [s_done <= length (c_sent)], holds.  The two counts are different, and
+    only the first is at stake here. *)
+Theorem log_length_unbounded : length (s_log s_two_ref) > length (c_sent k_get) /\ ~ NoRefusal s_two_ref.
+Proof.
+  split; [vm_compute; lia|]. intros N. exact (N 0 400 (B "GET") eq_refl).
+Qed.
+
+Theorem two_ref_meets_steady_bound : s_done s_two_ref <= length (c_sent k_get).
+Proof. vm_compute. lia. Qed.
