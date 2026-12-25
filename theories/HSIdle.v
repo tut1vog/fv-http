@@ -1528,3 +1528,289 @@ Proof.
   split; [rewrite Sn; reflexivity|]. split; [exact Al|]. split; [exact Ni|].
   intros H. apply Ni. intros i r' m0 I0 Em. destruct (H i r' I0) as (_ & _ & a & _ & Ea & Aa & _). rewrite Em in Ea. injection Ea as <-. discriminate Aa.
 Qed.
+
+(** ** HS291 (HS-F130, HS-O38, HS-O39a, HS-O39b): [HeadKnown] cannot go
+
+    [strict_attrib_should] above needs [HFMulti.Framings], and the only
+    way to it is [HSRefuse.conn_framings], from [HeadKnown].  So the
+    question HS276 left is whether a client that obeys [Should] gets
+    attribution without [HeadKnown].  It does not, and this is the run
+    that says so.
+
+    [HSAnswer.framings_can_fail] had the shape of the failure as a
+    **state**: a log entry framed by a method that is not the client's,
+    at an index where the client's own request is a HEAD.  Whether a run
+    reaches it was HS-O38, HS-O39a and HS-O39b.  It does, and nothing in
+    the client gives way:
+
+    - the client registers a HEAD and then pipelines a GET, writes the
+      HEAD out in full, and reads every octet that comes.  It discards
+      nothing ([K_extra] is never used), skips nothing, and its level is
+      [Should];
+    - the server's level is [Should] too.  What it uses is its own limit
+      on the request-target (RFC 9112 §3: a server that will not parse a
+      longer target MUST answer 414), met when two octets of the request
+      line are in.  At that point no request-line has come, so its
+      refusal is framed as [HFDuplex.AnswersFor] allows: for a method
+      that is not HEAD ([answers_pre2]).  It keeps reading ([E_waits]:
+      the message may yet be passed over), so it is not due to close and
+      its 414 need not say "close";
+    - that 414 carries content, and the content is a complete response
+      text ([smug_t], the 200 of [head_known_not_attrib]).  A 414 with
+      content is a legal write for a GET-framed group ([r414body_wrote]).
+
+    The client then reads the 414 as the answer to its HEAD, and a
+    response to HEAD has no content whatever the Content-Length says
+    (RFC 9112 §6.3 item 1, [Response.no_body]), so it stops after the
+    head and the content stays in its input.  That content is the next
+    response it reads, and it files it under its GET.  The server decided
+    one group; the client filed two.
+
+    So HS291 is **NO**: [HeadKnown] is not removable, and [Framings] is
+    not free in the [Should] domain.  This is the HEAD desync, in the
+    model, with no step of the client's to blame. *)
+Definition cl_should : ccfg := mkCcfg RoleUA true Should.
+Definition head_q : request := q_of (B "HEAD").
+Definition head_u : bytes := ser head_q.
+Definition pre2 : bytes := firstn 2 head_u.
+Definition pre_rest : bytes := skipn 2 head_u.
+Definition as_get : bytes := B "GET".
+Definition lim_pre2 : limits := fun st u => st = 414 /\ u = pre2.
+Definition srv_lim : scfg := mkScfg false true lim_pre2 Should (fun _ => True).
+Definition r414body : response := mkResponse (1, 1) 414 [] [(s_Content_Length, dec (length smug_t))] smug_t [].
+Definition t414body : bytes := rser r414body.
+Definition head414 : bytes := firstn (length t414body - length smug_t) t414body.
+Definition r414head : response := mkResponse (1, 1) 414 [] [(s_Content_Length, dec (length smug_t))] [] [].
+
+(** The content of that 414 is exactly the text of a 200. *)
+Lemma split414 : t414body = head414 ++ smug_t.
+Proof. vm_compute. reflexivity. Qed.
+
+Lemma r414body_ok : rser_ok as_get r414body = true /\ tunnel as_get 414 = false.
+Proof. vm_compute. split; reflexivity. Qed.
+
+(** A 414 with content, framed for a GET, and it does not say "close": the
+    connection goes on, which is what lets the client read again. *)
+Lemma r414body_wrote : Wrote as_get false [r414body] t414body false CKeep.
+Proof.
+  destruct r414body_ok as [Ok Tn]. pose proof (octets_of as_get r414body Ok) as U.
+  cbn [rsp_status r414body] in U. rewrite Tn in U.
+  assert (Pz : persistent 1 (rsp_fields r414body) = true) by (vm_compute; reflexivity).
+  rewrite Pz in U.
+  apply (W_final as_get false r414body t414body CKeep U ltac:(vm_compute; reflexivity) ltac:(discriminate)).
+Qed.
+
+(** Two octets of a request line are no request line, in any profile. *)
+Lemma no_start_pre2 p rl x1 : ~ ReqStart p pre2 rl x1.
+Proof.
+  intros R. destruct (head_pre_complete p _ _ _ R (S (length pre2)) ltac:(cbn; lia)) as (f & E & _).
+  destruct p; vm_compute in E; discriminate E.
+Qed.
+
+Lemma answers_pre2 : AnswersFor pre2 as_get.
+Proof.
+  split.
+  - intros m' t' v' x1 R. destruct (no_start_pre2 lenient_req _ _ R).
+  - intros _. split; vm_compute; discriminate.
+Qed.
+
+Lemma not_only400_pre2 : ~ Only400 pre2.
+Proof.
+  intros [(m & t & minor & fs & x1 & H & _)|((m & t & minor & fs & x1 & H) & _)];
+    destruct (Head_start _ _ _ _ _ H) as (x2 & S0); exact (no_start_pre2 _ _ _ S0).
+Qed.
+
+(** The server's own limit, met at those two octets (RFC 9112 §3: which
+    targets it will parse is its choice, so [Spec.Allowed] cannot rule the
+    input out for a 414). *)
+Lemma refusal_pre2 : Refusal lim_pre2 Should pre2 414.
+Proof.
+  split; [|split; [|split; [|split]]].
+  - cbv [Allowed]. right. right. right. right. right. right. right. right. left. reflexivity.
+  - intros _. exists pre2, []. split; [symmetry; apply app_nil_r|].
+    split; [split; reflexivity|exact not_only400_pre2].
+  - intros O. destruct (not_only400_pre2 O).
+  - intros E. discriminate E.
+  - intros _ x' E. vm_compute in E. discriminate E.
+Qed.
+
+Lemma may_refuse_pre2 : MayRefuse srv_lim EOpen pre2 414 as_get.
+Proof.
+  split; [|split; [|split]].
+  - apply SS_refuse. exact refusal_pre2.
+  - exact answers_pre2.
+  - intros E. discriminate E.
+  - split; [vm_compute; discriminate|intros _; vm_compute; discriminate].
+Qed.
+
+Lemma head_u_split : head_u = pre2 ++ pre_rest.
+Proof. unfold pre2, pre_rest. rewrite firstn_skipn. reflexivity. Qed.
+
+Lemma head_u_octets : ReqOctets strict head_u head_q false.
+Proof. split; [vm_compute; discriminate|]. intros z. exact (ser_roundtrip head_q z ltac:(vm_compute; reflexivity)). Qed.
+
+Lemma passed_head_u : Passed head_u [].
+Proof.
+  pose proof (proj2 (octets_strict lenient_req _ _ _ head_u_octets) []) as R.
+  rewrite app_nil_r in R. exact (req_passed _ _ _ R).
+Qed.
+
+Lemma not_passed_pre2 r' : ~ Passed pre2 r'.
+Proof.
+  intros (m & t & minor & fs & x1 & b & tr & H & _).
+  destruct (Head_start _ _ _ _ _ H) as (x2 & S0). exact (no_start_pre2 _ _ _ S0).
+Qed.
+
+(** It has not passed the refused request and cannot yet, but more octets
+    would: so it drains rather than closes ([HFSeq.Drain]), and the entry
+    is [E_waits] -- not due, so no "close" is forced on the 414. *)
+Lemma then_drain_pre2 : ServerThen Should pre2 (SRefuse (Some 414)) Drain.
+Proof. apply (ST_drain Should pre2 414 pre_rest []); [exact not_passed_pre2|rewrite <- head_u_split; exact passed_head_u]. Qed.
+
+Lemma ends_pre2 : Ends srv_lim EOpen pre2 (Refused 414 as_get) Passing false.
+Proof. apply E_waits; [exact may_refuse_pre2|exact then_drain_pre2]. Qed.
+
+Definition dk1 : cconn := mkCconn [] [] EOpen [head_q] [head_q] [] [] head_u MSend.
+Definition dk2 : cconn := mkCconn [] [] EOpen [head_q] [head_q] [] head_u [] MSend.
+Definition dk3 : cconn := mkCconn [] [] EOpen [head_q; gq] [head_q; gq] [] head_u gu MSend.
+Definition dk4 : cconn := mkCconn t414body t414body EOpen [head_q; gq] [head_q; gq] [] head_u gu MSend.
+Definition dk5 : cconn := mkCconn t414body smug_t EOpen [head_q; gq] [gq] [(0, r414head)] head_u gu MSend.
+Definition dk6 : cconn := mkCconn t414body [] EOpen [head_q; gq] [] [(0, r414head); (1, smug_r)] head_u gu MSend.
+Definition ds1 : sconn := mkSconn pre2 pre2 EOpen [] Reading false 0 [] [] [] WOpen [].
+Definition ds2 : sconn := mkSconn pre2 pre2 EOpen [Refused 414 as_get] Passing false 0 [] [] [] WOpen [].
+Definition ds3 : sconn := mkSconn pre2 pre2 EOpen [Refused 414 as_get] Passing false 1 [[r414body]] [] t414body WOpen [].
+Definition ds4 : sconn := mkSconn pre2 pre2 EOpen [Refused 414 as_get] Passing false 1 [[r414body]] t414body [] WOpen [].
+
+(** Eleven steps, each a [HFConn.JStep]: the client's three (register the
+    HEAD, write it, pipeline the GET), the server's four (two octets in,
+    the refusal, the group, the write), the client's four (the octets in,
+    the 414 read as the HEAD's answer, and its content read as the GET's). *)
+Lemma head_desync_run : JRun cl_should srv_lim jfresh (dk6, ds4).
+Proof.
+  assert (V : ReqOctets strict gu gq false) by
+    (split; [vm_compute; discriminate|]; intros z; exact (ser_roundtrip gq z ltac:(vm_compute; reflexivity))).
+  assert (Bp : Begins pre2 head_u) by (exists pre_rest; exact head_u_split).
+  assert (J1 : JRun cl_should srv_lim jfresh (dk1, sfresh)).
+  { eapply JR_step; [apply JR_here|]. apply (J_client cl_should srv_lim cfresh dk1 sfresh).
+    - exact (K_start cl_should cfresh head_q head_u false eq_refl eq_refl eq_refl head_u_octets ltac:(discriminate) ltac:(reflexivity)).
+    - exists []. reflexivity.
+    - apply fin_same. }
+  assert (J2 : JRun cl_should srv_lim jfresh (dk2, sfresh)).
+  { eapply JR_step; [exact J1|]. apply (J_client cl_should srv_lim dk1 dk2 sfresh).
+    - exact (K_write cl_should dk1 head_u [] (or_introl eq_refl) (eq_sym (app_nil_r _))).
+    - exists []. reflexivity.
+    - apply fin_same. }
+  assert (J3 : JRun cl_should srv_lim jfresh (dk3, sfresh)).
+  { eapply JR_step; [exact J2|]. apply (J_client cl_should srv_lim dk2 dk3 sfresh).
+    - exact (K_start cl_should dk2 gq gu false eq_refl eq_refl eq_refl V ltac:(discriminate) ltac:(discriminate)).
+    - exists []. reflexivity.
+    - apply fin_same. }
+  assert (J4 : JRun cl_should srv_lim jfresh (dk3, ds1)).
+  { eapply JR_step; [exact J3|]. apply (J_server cl_should srv_lim dk3 sfresh ds1).
+    - exact (W_arrive srv_lim sfresh pre2 eq_refl ltac:(discriminate)).
+    - exact Bp.
+    - apply fin_same. }
+  assert (J5 : JRun cl_should srv_lim jfresh (dk3, ds2)).
+  { eapply JR_step; [exact J4|]. apply (J_server cl_should srv_lim dk3 ds1 ds2).
+    - refine (W_take srv_lim ds1 (Refused 414 as_get) Passing pre2 false eq_refl _ ends_pre2).
+      apply (R1_refuse false lim_pre2 Should 414 as_get Passing pre2 pre2); [|left; split; [reflexivity|left; reflexivity]].
+      exists pre2, [], EOpen. split; [symmetry; apply app_nil_r|].
+      split; [split; [vm_compute; discriminate|intros _; vm_compute; discriminate]|].
+      apply SS_refuse. exact refusal_pre2.
+    - exact Bp.
+    - apply fin_same. }
+  assert (J6 : JRun cl_should srv_lim jfresh (dk3, ds3)).
+  { eapply JR_step; [exact J5|]. apply (J_server cl_should srv_lim dk3 ds2 ds3).
+    - refine (W_answer srv_lim ds2 (Refused 414 as_get) [r414body] t414body CKeep false eq_refl eq_refl eq_refl _ _ _ _ _ _ _).
+      + exists r414body, false. split; [reflexivity|]. split; [reflexivity|exact r414body_wrote].
+      + discriminate.
+      + intros E. discriminate E.
+      + intros E. discriminate E.
+      + intros _ E. discriminate E.
+      + intros E. discriminate E.
+      + intros E. discriminate E.
+    - exact Bp.
+    - apply fin_same. }
+  assert (J7 : JRun cl_should srv_lim jfresh (dk3, ds4)).
+  { eapply JR_step; [exact J6|]. apply (J_server cl_should srv_lim dk3 ds3 ds4).
+    - exact (W_write srv_lim ds3 t414body [] (eq_sym (app_nil_r _)) (or_introl eq_refl)).
+    - exact Bp.
+    - apply fin_same. }
+  assert (J8 : JRun cl_should srv_lim jfresh (dk4, ds4)).
+  { eapply JR_step; [exact J7|]. apply (J_client cl_should srv_lim dk3 dk4 ds4).
+    - exact (K_arrive cl_should dk3 t414body eq_refl ltac:(discriminate)).
+    - exists []. rewrite app_nil_r. reflexivity.
+    - apply fin_same. }
+  assert (Cs1 : ClientSays (c_role cl_should) (c_end dk4) (req_method head_q) (c_in dk4) (CRead r414head smug_t CKeep)).
+  { cbn [c_role c_end c_in cl_should dk4]. apply CS_read. apply (resp_exec_sound rlenient false 200). vm_compute. reflexivity. }
+  assert (J9 : JRun cl_should srv_lim jfresh (dk5, ds4)).
+  { eapply JR_step; [exact J8|]. apply (J_client cl_should srv_lim dk4 dk5 ds4).
+    - exact (K_final cl_should dk4 head_q [gq] r414head smug_t CKeep ltac:(left; reflexivity) eq_refl Cs1 ltac:(vm_compute; reflexivity)).
+    - exists []. rewrite app_nil_r. reflexivity.
+    - apply fin_same. }
+  assert (Cs2 : ClientSays (c_role cl_should) (c_end dk5) (req_method gq) (c_in dk5) (CRead smug_r [] CKeep)).
+  { cbn [c_role c_end c_in cl_should dk5]. apply CS_read. apply (resp_exec_sound rlenient false 200). vm_compute. reflexivity. }
+  eapply JR_step; [exact J9|]. apply (J_client cl_should srv_lim dk5 dk6 ds4).
+  - exact (K_final cl_should dk5 gq [] smug_r [] CKeep ltac:(left; reflexivity) eq_refl Cs2 ltac:(vm_compute; reflexivity)).
+  - exists []. rewrite app_nil_r. reflexivity.
+  - apply fin_same.
+Qed.
+
+(** The run, with what fails on it.  The server decided one group and the
+    client filed two, so every attribution proposition fails at index 1 --
+    including [HSAnswer.RespAttrib], the weakest. *)
+Theorem should_head_desync : exists c d k s,
+  obeys (c_lv c) Should /\ obeys (k_lv d) Should /\ JRun c d jfresh (k, s) /\ live k /\ c_end k <> EFin /\
+  nth_error (c_sent k) 0 = Some head_q /\ req_method head_q = s_HEAD /\ length (c_sent k) = 2 /\
+  c_out k = head_u /\ c_left k = gu /\ s_all s = pre2 /\
+  nth_error (s_log s) 0 = Some (Refused 414 as_get) /\ framed (Refused 414 as_get) = Some as_get /\ as_get <> s_HEAD /\
+  length (s_log s) = 1 /\ length (s_said s) = 1 /\ NoPre s /\
+  RespRead k 1 smug_r /\ rsp_status smug_r = 200 /\ nth_error (vgroups s) 1 = None /\
+  ~ ChainSmuggling (conn_obs k s) 0 /\
+  ~ Framings k s /\ ~ HeadKnown k s /\ ~ StrictAttrib k s /\ ~ SimAttrib k s /\ ~ RespAttrib k s /\
+  ~ ExceptionAttrib k s /\ ~ RequestAttrib k s.
+Proof.
+  pose proof head_desync_run as J.
+  assert (Rr : RespRead dk6 1 smug_r) by (cbn [RespRead c_got dk6 In]; tauto).
+  assert (Nd : forall r, ~ RespDecided ds4 1 r).
+  { intros r (ws & N & _). vm_compute in N. discriminate N. }
+  assert (NRA : ~ RespAttrib dk6 ds4) by (intros H; destruct (H 1 smug_r Rr) as (r & D & _); exact (Nd r D)).
+  assert (NSA : ~ SimAttrib dk6 ds4) by (intros H; destruct (H 1 smug_r Rr) as (r & D & _); exact (Nd r D)).
+  assert (NSt : ~ StrictAttrib dk6 ds4) by (intros H; destruct (H 1 smug_r Rr) as (q & r & _ & D & _); exact (Nd r D)).
+  exists cl_should, srv_lim, dk6, ds4.
+  split; [exact I|]. split; [exact I|]. split; [exact J|]. split; [right; discriminate|].
+  split; [discriminate|].
+  split; [reflexivity|]. split; [vm_compute; reflexivity|]. split; [reflexivity|].
+  split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+  split; [reflexivity|]. split; [reflexivity|]. split; [vm_compute; discriminate|].
+  split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|].
+  split; [exact Rr|]. split; [reflexivity|]. split; [vm_compute; reflexivity|].
+  split; [exact (hs_conn_no _ _ _ _ J)|].
+  split.
+  { intros F. pose proof (F 0 (Refused 414 as_get) as_get head_q eq_refl eq_refl eq_refl) as E. vm_compute in E. discriminate E. }
+  split.
+  { intros H. pose proof (H 0 (Refused 414 as_get) as_get head_q eq_refl eq_refl eq_refl ltac:(vm_compute; reflexivity)) as E.
+    vm_compute in E. discriminate E. }
+  split; [exact NSt|]. split; [exact NSA|]. split; [exact NRA|].
+  split; [intros H; exact (NSt (proj1 (exception_strict_iff _ _ _ _ J eq_refl) H))|].
+  intros H. exact (NSt (proj1 (proj1 (request_strict_iff _ _ _ _ J eq_refl) H))).
+Qed.
+
+(** HS291, as a two-valued answer: [HeadKnown] is not removable from
+    [strict_attrib_head_should], and [Framings] is not free in the
+    [Should] domain.  This closes HS-O38 (a reachable run on which
+    [Framings] fails) and HS-O43 (a blind HEAD refusal is reachable at
+    the connection layer).  [HSAnswer.framings_can_fail] states the same
+    failure with a 400 refusal, and that state is not shown reachable
+    here: this run refuses with 414. *)
+Corollary strict_attrib_needs_head : ~ (forall c d k s, obeys (c_lv c) Should -> JRun c d jfresh (k, s) -> StrictAttrib k s).
+Proof.
+  intros H. destruct should_head_desync as (c & d & k & s & Ob & _ & J & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & NSt & _ & _ & _ & _).
+  exact (NSt (H c d k s Ob J)).
+Qed.
+
+Corollary framings_not_free : ~ (forall c d k s, obeys (c_lv c) Should -> JRun c d jfresh (k, s) -> Framings k s).
+Proof.
+  intros H. destruct should_head_desync as (c & d & k & s & Ob & _ & J & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & _ & NF & _ & _ & _ & _ & _ & _).
+  exact (NF (H c d k s Ob J)).
+Qed.
