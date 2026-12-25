@@ -3655,6 +3655,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSRefuse.resp_attrib_head`、`HSRefuse.resp_stages_head`、`HSRefuse.resp_group_span_head` | 响应归属、四个阶段与响应组字节区间，前提里的 `Framings` 换成 `HeadKnown` | `HSAnswer` 对应三条 ＋ `HSRefuse.conn_framings` |
 | `HSRefuse.hs_conn_answer` | 一条运行上两个方向并排：请求方向无条件无走私，`Framings` 由 `HeadKnown` 给出，两个计数界，无拒绝或 `Steady` 时的响应归属 | 以上各条 ＋ `HSJoint.hs_conn_no`、`HSAnswer.jrun_attrib` |
 
+## HTTP 标准安全性 HS-IV-I（HS201–HS208）
+
+见 [`hs-iv-i-v1.md`](hs-iv-i-v1.md)。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HSSpan.SpanAt`、`HSSpan.span_at_bytes` | 两条流若是同一个前缀后接同一个块，则该块所占偏移上的字节相同 | 定义 ＋ `firstn`／`skipn` |
+| `HSSpan.resp_span_at`、`HSSpan.resp_span_agree` | 第 `i` 个已完成响应组在服务端写出流与客户端已收入流的同一对偏移上字节完全相同 | `HSAnswer.resp_group_span`（经 `HFMulti.group_interval`） |
+| `HSSpan.span_block_at` | 按偏移从一条流里取出那个块 | `firstn`／`skipn` |
+| `HSSpan.grows_firstn`、`HSSpan.resp_span_fixed` | 连接继续走（含关写侧与关闭）之后仍是**同一对偏移**，组内字节不变；结论里直接给出四段字节相等与该序号上请求、响应组记录不变 | `HFMulti.interval_kept`、`completed_kept`、`gtexts_unique`、`grows_nth`、`wrote_unique` |
+| `HSSpan.resp_span_kept_agree` | 同一组事实的推论形式 | 上两条 |
+| `HSSpan.jrun_steady_if` | 所有从初态可达、且还能到达目标状态的中间状态都满足数量界时，`HFMulti.Steady` 成立 | 对 `HFConn.JRun` 归纳 |
+| `HSSpan.jrun_steady_reading` | 同样范围内服务端都还在读取时 `Steady` 成立 | 上一条 ＋ `HSRefuse.conn_done_reading` |
+| `HSSpan.hs_conn_span` | 一条运行上四件事并排：请求方向无走私、记录级归属、第 `i` 组的字节级一致、区间在后续步骤中不动 | 以上各条 ＋ `HSJoint.hs_conn_no`、`HSRefuse.resp_attrib_head` |
+
 ## HTTP 协议形式化 HF-I-A（HF01–HF10）
 
 见 [`hf-i-a-v1.md`](hf-i-a-v1.md)。
