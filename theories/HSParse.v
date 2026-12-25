@@ -10,9 +10,20 @@
     timeout as an exception; that must be a second, separately named
     result, and it must not overwrite a NO on this one.
 
-    [resp_span_parsed] (HS211) joins the two levels that HS has kept apart
-    until now: the octets of a completed response group, by offset, and the
-    responses the client actually recorded for that request.
+    Two readings of that definition are too generous, and are not claimed
+    anywhere below.  [nth_error (c_sent k) i = Some q] says the client has
+    **entered** that request in its own list; [HFClientConn.K_start] and
+    [K_write] are steps of their own, so it does not say the octets went
+    out.  And [RespDecided] with [SentAs] exhibits a **matching** response
+    in the record of the same index; it does not show that record is the
+    response's only possible source.  Once HF admits connection-level
+    responses, a same index will no longer be enough on its own: the source
+    of the response has to be checked separately.
+
+    [resp_span_parsed] (HS211) joins two of the three levels that HS has
+    kept apart: the octets of a completed response group by offset, the
+    server's decision for that record, and — still missing — the client's
+    own parse of those octets (HS-O48).
 
     Nothing from HF's pending HS-O44 work is used or anticipated here: the
     parts of HS-IV-J that depend on it (HS213, HS214, and the exception
@@ -32,9 +43,10 @@ Definition StrictAttrib (k : cconn) (s : sconn) : Prop :=
   forall i r', RespRead k i r' ->
     exists q r, nth_error (c_sent k) i = Some q /\ RespDecided s i r /\ SentAs r r'.
 
-(** The client only ever files a response under one of its own requests:
-    this half needs the run and nothing else ([HFClientConn.Owns] carries
-    the request). *)
+(** The client only ever files a response at an index its own request list
+    already has an entry for: this half needs the run and nothing else
+    ([HFClientConn.Owns] carries the [nth_error]).  It says nothing about
+    whether that request has been written out. *)
 Theorem conn_got_request c d k s i r : JRun c d jfresh (k, s) -> RespRead k i r ->
   exists q, nth_error (c_sent k) i = Some q.
 Proof.
@@ -110,17 +122,19 @@ Qed.
 (** ** HS215 and HS216: what stands on the strict proposition today
 
     The strict proposition is proved on two classes of run and open on the
-    rest.  The exception form — a connection-level timeout allowed as a
+    rest; [HeadKnown] is a premise of the [Steady] clause alone, so the
+    request-direction safety result keeps depending on [JRun] and nothing
+    else.  The exception form — a connection-level timeout allowed as a
     case of its own — is **not** stated here: it needs HF's HS-O44 records,
     and when it comes it is a second result beside this one. *)
-Theorem hs_conn_strict c d k s : JRun c d jfresh (k, s) -> HeadKnown k s ->
+Theorem hs_conn_strict c d k s : JRun c d jfresh (k, s) ->
   ~ ChainSmuggling (conn_obs k s) 0 /\
   (NoRefusal s -> StrictAttrib k s) /\
-  (Steady c d (k, s) -> StrictAttrib k s) /\
+  (Steady c d (k, s) -> HeadKnown k s -> StrictAttrib k s) /\
   (forall i r, RespRead k i r -> exists q, nth_error (c_sent k) i = Some q).
 Proof.
-  intros R Hk. split; [exact (hs_conn_no _ _ _ _ R)|].
+  intros R. split; [exact (hs_conn_no _ _ _ _ R)|].
   split; [intros N; exact (strict_attrib_no_refusal _ _ _ _ R N)|].
-  split; [intros Sy; exact (strict_attrib_head _ _ _ _ Sy Hk)|].
+  split; [intros Sy Hk; exact (strict_attrib_head _ _ _ _ Sy Hk)|].
   intros i r I0. exact (conn_got_request _ _ _ _ _ _ R I0).
 Qed.
