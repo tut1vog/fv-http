@@ -424,6 +424,7 @@ fv-http 的完整研究成果（原在仓库首页 README 中）。首页只保�
 - IV363–IV382（IV-VIII-A）：HAProxy 转发一个请求的两个环节，转发决定 D 与写出 W，是读源码得到的函数模型。对它们证明：输出由严格 RFC 语法读成恰好一个请求，满足 `ser_ok`，方法、目标、正文与保留字段的值和次序同客户端请求相同（`HapForward.forward`）；任何部分输出都是完整输出的前缀（`HapOutput.written_prefix`）。输出写成 `名称: 值`，不在 `H1Ser.ser` 的像里（`HapOutput.w_not_ser`）
 - IV383–IV394（IV-VIII-B1）：nginx 的双请求读取与直接边界安全推广到任意两个合法的请求文本（`NgxTwoHS.ngx_two_texts_continuous`、`NgxTwoSafe.text_safe_direct`），原来关于 `ser q` 的定理成为特例。由此 HAProxy 函数模型写出的字节可以原样作为 nginx 的输入（`HapNgx.hap_ngx_two`），前提是后端连接上的字节按这个次序排列
 - IV395–IV412（IV-VIII-B2）：HAProxy 一条后端连接的函数模型（附着、写入缓冲区、发送、出错、分离、复用）。对任意有限运行与任意多个请求证明：内核接受的字节是若干完整请求首尾相接，再加至多一个真前缀，每个完整请求合法并对应一个客户端请求（`HapBackConn.hap_sent`）。连接复用的条件取自源码，不是假设
+- IV413–IV442（IV-VIII-C）：一条客户端连接上的两个请求经过 HAProxy 的函数模型后，由 nginx 在同一条连接上接受，三组结论分别成立：方法、目标、版本、正文与双方保留的字段对应（`HapToNgx.content`）；边界恰好是 HAProxy 实际写出的文本长度（`HapToNgx.boundaries`）；每个接受的请求追溯到唯一的客户端请求序号，不重复，次序保持（`HapToNgx.origins`），两个内容相同的请求也能区分（`HapToNgxWit.post_twice`）。两个请求完整到达由 nginx 的接受推出，不是前提（`HapToNgx.covers`）。流从客户端连接到后端连接的调度规则仍是前提
 - HF01–HF10（HF-I-A）：RFC 9110 §13–§15 请求处理的规范关系；条件裁决与 `eval_pre` 的双向对应（`HFConditional.prec_should_iff`、`HFConditional.prec_must_char`）；参考算法的可靠性与关系的非空性；各响应的适用条件；旧定义四处偏差的修正与回归。全部不含公理，导入闭包只含 RFC 层。
 - HF11–HF20（HF-I-B）：方法分类表的准确性；各方法成功响应的必要条件；HEAD 与 GET 的对应；状态码的类、分帧、重定向与错误义务；方法语义与 HF-I-A 关系的合并及其非空性（前提见报告第 6 节）。全部不含公理。
 - HF21–HF30（HF-I-C）：客户端请求关系及其非空性；GET、DELETE 的成功与正文无关；PUT 的约束、部分 PUT 与重定向；OPTIONS、TRACE；重试规则与重试的无害性；双向往返。全部不含公理。

@@ -3535,6 +3535,22 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `HSRel.hs_rel_nonvacuous` | 两跳、每跳两条请求、接收方就是整条关系的执行在域内且无走私 | 具体实例 |
 | `HSRel.rel_excludes_be_half`、`HSRel.rel_model_permits_violation` | 每五字节切一刀的接收方装得进同一套语义并到达不安全观察，但不满足准入条件 | 具体实例 |
 
+## 具体实现验证 IV-VIII-C（IV413–IV442）
+
+见 [`iv-viii-c.md`](iv-viii-c.md)。执行域是 `HapToNgx.Hops`，来源绑定的前提是 `HapOrigin.xstep`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapToNgx.content` | nginx 接受的请求与它追溯到的客户端请求有相同的方法、目标、版本、正文与双方保留的字段 | `HapToNgx.Hops` |
+| `HapToNgx.boundaries` | 两个请求占 `[0, 长度(o1))` 与其后的 `长度(o2)` 个字节，`o1`、`o2` 是 HAProxy 的实际文本 | 同上 |
+| `HapToNgx.origins`、`HapToNgx.origin_unique`、`HapToNgx.origin_once`、`HapToNgx.origin_order` | 每个接受的请求有唯一的客户端序号，不重复，次序保持 | 同上 |
+| `HapToNgx.origins_first` | 来源恰好是第一个与第二个客户端请求 | 同上，且这两个请求都没有去往别处 |
+| `HapToNgx.covers`、`HapToNgx.two_accepted_whole` | nginx 接受两个请求时，两个文本已完整到达 | 收到的字节是文本序列的前缀 |
+| `HapToNgx.second_hop_safe`、`HapToNgx.both_hops_safe` | 第二跳、两跳各自没有链式走私 | `HapToNgx.Hops` |
+| `HapOrigin.reads_records` | 一次执行中第 `n` 个完成的状态是客户端第 `n` 个请求的完整读取 | `HapSafe.Exe`，客户端写出的是 `ser q` |
+| `HapOrigin.run_who`、`HapOrigin.run_sorted`、`HapOrigin.first_two`、`HapOrigin.sourced` | 附着的消息与请求序号的对应，序号严格递增，推出 `HapBackConn.Sourced` | `HapOrigin.xrun`；`HapOrigin.sourced` 另需标志字的含义 |
+| `HapToNgxWit.bound`、`HapToNgxWit.post_then_get`、`HapToNgxWit.post_twice` | 来源绑定；POST 与 GET 的完整执行；两个相同的 POST 有不同的来源 | 函数模型的运行 |
+
 ## HTTP 标准安全性 HS-IV-C1（HS101–HS110）
 
 见 [`hs-iv-c1-v1.md`](hs-iv-c1-v1.md)。
