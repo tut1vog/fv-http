@@ -84,32 +84,26 @@ Qed.
 Lemma gir_grows said said' got owner : Grows said said' -> GIR said got owner -> GIR said' got owner.
 Proof. intros G H i Hi. destruct (H i Hi) as (ws & W & F & L). exists ws. split; [exact (grows_nth _ _ _ _ G W)|split; [exact F|exact L]]. Qed.
 
-(** HF-R4: a server step adds a group or more of the last one
-    ([HFMulti.VExt]), past the client's place. *)
-Lemma gir_extend got owner l ws ws' : GIR (l ++ [ws]) got owner -> owner <= length l -> GIR (l ++ [ws ++ ws']) got owner.
-Proof.
-  intros H O i Hi. destruct (H i Hi) as (v & W & F & L). destruct (Nat.lt_ge_cases i (length l)) as [Lt|Ge].
-  - exists v. rewrite nth_error_app1 in * by exact Lt. auto.
-  - assert (Ei : i = length l) by (assert (X : i < length (l ++ [ws])) by (apply nth_error_Some; congruence); rewrite length_app in X; cbn in X; lia). subst i.
-    rewrite nth_error_app2, Nat.sub_diag in W by lia. injection W as <-. exists (ws ++ ws').
-    rewrite nth_error_app2, Nat.sub_diag by lia. split; [reflexivity|]. pose proof (Forall2_length F) as Lf. rewrite length_firstn in Lf.
-    rewrite firstn_app_le by lia. split; [exact F|intros X; lia].
-Qed.
-Lemma gir_append said got owner ws : GIR said got owner -> owner <= length said -> GIR (said ++ [ws]) got owner.
-Proof.
-  intros H O i Hi. destruct (H i Hi) as (v & W & F & L). exists v. rewrite nth_error_app1 by (apply nth_error_Some; congruence). auto.
-Qed.
 End Rel.
 
 (** ** HS248: the strengthened invariant *)
 Definition SimInv (k : cconn) (s : sconn) : Prop := GIR rsp_sim (vgroups s) (c_got k) (c_owner k).
 
+(** HF-R4: a server step adds a group or more of the last one
+    ([HFMulti.VExt]), past the client's place. *)
 Lemma sim_server_step c d k s s' : JRun c d jfresh (k, s) -> SStep d s s' -> MInv k s -> SimInv k s -> SimInv k s'.
 Proof.
   intros R H M G. unfold SimInv in *. destruct (sstep_vext _ _ _ _ _ R H M) as [E|[(ws & E & O)|(l & ws & ws' & E1 & E2 & O)]].
   - rewrite E. exact G.
-  - rewrite E. exact (gir_append _ _ _ _ _ G O).
-  - rewrite E2. rewrite E1 in G. exact (gir_extend _ _ _ _ _ _ G O).
+  - (* HF-R4: a group appended *)
+    rewrite E. intros i Hi. destruct (G i Hi) as (v & W & F & L). exists v. rewrite nth_error_app1 by (apply nth_error_Some; congruence). auto.
+  - (* HF-R4: the last group extended, at or after the owner *)
+    rewrite E2. rewrite E1 in G. intros i Hi. destruct (G i Hi) as (v & W & F & L). destruct (Nat.lt_ge_cases i (length l)) as [Lt|Ge].
+    + exists v. rewrite nth_error_app1 in * by exact Lt. auto.
+    + assert (Ei : i = length l) by (assert (X : i < length (l ++ [ws])) by (apply nth_error_Some; congruence); rewrite length_app in X; cbn in X; lia). subst i.
+      rewrite nth_error_app2, Nat.sub_diag in W by lia. injection W as <-. exists (ws ++ ws').
+      rewrite nth_error_app2, Nat.sub_diag by lia. split; [reflexivity|]. pose proof (Forall2_length F) as Lf. rewrite length_firstn in Lf.
+      rewrite firstn_app_le by lia. split; [exact F|intros X; lia].
 Qed.
 
 Lemma sim_client_step c d k k' s : JRun c d jfresh (k, s) -> KStep c k k' -> reads k' -> MInv k s -> SimInv k s -> SimInv k' s.
