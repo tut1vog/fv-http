@@ -237,7 +237,7 @@ Theorem forward_iff lv : FwdReq lv px q a <->
   ViaOk lv (1, 1) px Q A /\ (mf_applies (req_method q) = true -> mf_value Q = None).
 Proof.
   destruct rules_kept as (R1 & R2 & R3 & R4 & R5 & R6 & R7 & R8 & R9 & R10 & _). destruct (ser_parts q (se_ok _ _ _ _ S)) as (_ & _ & V & _).
-  pose proof rule_host_named as Nh. pose proof rule_max as Rm. pose proof rule_length as (_ & Rl). pose proof rule_fields as Rf. pose proof rule_proxy_auth as Ra. split.
+  pose proof rule_host_named as Nh. pose proof rule_max as Rm. pose proof rule_length as (_ & Rl0). pose proof (canon_length_ok a Rl0) as Rl. pose proof rule_fields as Rf. pose proof rule_proxy_auth as Ra. split.
   - intros F. pose proof (fq_via _ _ _ _ F) as Fv. rewrite V in Fv. split; [exact (fq_loop _ _ _ _ F)|]. split; [intros I; exact (Nh (fq_host_gone _ _ _ _ F R6 I))|]. split; [exact (fq_hop _ _ _ _ F)|].
     split; [exact (proj1 Ra (fq_proxy_auth _ _ _ _ F))|]. split; [exact (proj1 Rf (fq_fields _ _ _ _ F))|]. split; [exact Fv|exact (proj1 Rm (fq_max _ _ _ _ F))].
   - intros (H1 & H2 & H3 & H4 & H6 & H7 & H8). constructor; try assumption; try tauto; try congruence.
@@ -286,7 +286,7 @@ Proof.
     + intros n I _. left. apply Gone. destruct (No _ I) as [->|[->| ->]]; cbn; tauto.
     + intros n I. left. apply Gone. cbn in *. tauto.
   - right. right. split; [rewrite via_other by discriminate; apply same_values; untouched|]. intros I. destruct (No _ I) as [X|[X|X]]; discriminate X.
-  - rewrite via_other by discriminate. exact (proj2 rule_length).
+  - rewrite via_other by discriminate. apply canon_length_ok. exact (proj2 rule_length).
   - intros n E. assert (Nv : n <> s_via_n) by (intros ->; destruct E as (_ & _ & E & _); cbn in E; tauto). rewrite (via_other n Nv). revert n E Nv. intros n E _. revert n E. apply rule_fields.
     intros n (_ & _ & _ & B) U. destruct (field_values n Q) eqn:X; [reflexivity|]. rewrite (Us n U) in B by (rewrite X; discriminate). discriminate B.
   - intros _. rewrite via_other by discriminate. exact R8.

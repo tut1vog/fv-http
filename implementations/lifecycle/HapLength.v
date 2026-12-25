@@ -4,8 +4,9 @@
     [HapHeaders.cl_parse] has it, refuses a leading zero
     (HTTP_HRD_REJ_CL_LEAD_ZERO).  So a value that it accepts is the decimal
     text of its number ([parse_dec]), and the field of a request that
-    HAProxy sends has the text that [HFProxy.fq_length] asks for, not only
-    the right number ([length_text]).  No axiom. *)
+    HAProxy sends has the canonical text [HFProxy.canon_length], stronger
+    than the right number that [HFProxy.fq_length] asks for
+    ([length_text]).  No axiom. *)
 From Stdlib Require Import List Bool NArith Arith Lia.
 From FvHttp Require Import HapReqLine HapHeaders HapReq HapFwd.
 From FvHttp Require Import Bytes Abnf Grammar Spec H1Ser.

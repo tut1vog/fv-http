@@ -72,7 +72,7 @@ Via 的强度（§7.6.3）：
 | 范围 | 变化 | 影响 | 处理 |
 | --- | --- | --- | --- |
 | `HFProxy.fq_length` | 放宽 | 构造 `FwdReq` 的证明在这一项给出数字串与数值；拆开它的证明多一个存在量词 | `HFProxy`、`HFGenerate`、`SNField` 已改，陈述不变；`HFProxy` 的 93 个反向依赖已编译 |
-| IV | `fq_length` 的分类可以从「HF 强于 RFC」改为直接 PROVED 或保持现状 | IV 的定理不需要改；IV 用到 `fq_length` 的证明如果拆开它，需要多拆一层 | 已随反向依赖编译通过 |
+| IV（`implementations/lifecycle/HapRules.v`、`HapLength.v`） | `HapRules.forward_iff` 的证明有两处要由 `rule_length` 的规范十进制推出放宽后的条件 | 陈述不变；IV 定理数目不变（760） | 两处各加一次 `HFProxy.canon_length_ok`；`HapLength` 的注释改为 `canon_length`。IV 文档中「`fq_length` 的十进制文本强于 RFC」一项（`docs/iv-ix-b.md`、`docs/iv-ix-final.md`）由 IV 更新 |
 | `fq_host_gone`、`k_proxy` | 定义不变 | 无 | 新的陈述在 `HFRoles` |
 
 ## 5. 合法性、充分性、可组合性
