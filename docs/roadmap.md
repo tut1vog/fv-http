@@ -253,9 +253,10 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-VI-F（IV281–IV290） | 完成：HS 的请求方向安全性质转移到 nginx 的双请求执行，结论写在由实现构造的观察上。IV-VI 在此闭合，下一阶段是 IV-VII（HAProxy） | [`iv-vi-f.md`](iv-vi-f.md) |
 
 | HTTP 标准安全性 HS-IV-C3-C（HS151–HS155） | 接入协议线与安全性质线的定义：导入闭包的依赖核对脚本与三次基线重建、HF 的 Expect 列表读法接入与既有结论不变、强化发送方类上目标定理的继承、规范域观察对响应方向的盲区、依赖登记 HS-D1–HS-D6。后续：等 HF 给出 RFC 9112 9 的正式语义与响应决策语义，再在其上直接证明目标命题 | `theories/HSBridge.v`（26 条）、[`hs-iv-c3-c-v1.md`](hs-iv-c3-c-v1.md) |
-| 具体实现验证 IV-VII-A、IV-VII-B（IV291–IV310） | 完成：HAProxy 的粗粒度头部读法义务 IV-O190-1 关闭，归入 H8k1、H8f 与跨构建对接；连接复用不再是独立前提，IV-O205-1 由更小的 IV-O300-1 取代；同一连接上任意多个请求的内容、消费位置与连续性；继续读取的必要条件（IV-O300-2），其中请求标志部分以历史存在为条件（IV-O310-1）；HAProxy 到 nginx 组合缺少的环节。建议下一步 IV-VII-C：对应到 HF 的连接运行 | [`iv-vii-a.md`](iv-vii-a.md) |
+| 具体实现验证 IV-VII-A、IV-VII-B（IV291–IV310） | 完成：HAProxy 的粗粒度头部读法义务 IV-O190-1 关闭，归入 H8k1、H8f 与跨构建对接；连接复用不再是独立前提，IV-O205-1 由更小的 IV-O300-1 取代；同一连接上任意多个请求的内容、消费位置与连续性；继续读取的必要条件（IV-O300-2），其中请求标志部分以历史存在为条件（IV-O310-1，已由 IV-VII-C 关闭）；HAProxy 到 nginx 组合缺少的环节。建议下一步 IV-VII-C：对应到 HF 的连接运行 | [`iv-vii-a.md`](iv-vii-a.md) |
 
 | HTTP 标准安全性 HS-IV-D（HS156–HS164） | 单次交换范围内的有限恢复：把协议线刻画一次客户端写入的方式接成 HS 的发送方类并证明其上的 NO、HS 严格写方类的发送侧对应与前缀自由性、与 H1-v2 的两向不可比见证、按 #649 实际交付物更新 HS-D1–HS-D6。后续：等 HF-III-C 以后的连接生命周期语义与 HF-III-E 的 Expect 时序，再把接收侧与多次交换接上 | `theories/HSOct.v`（17 条）、[`hs-iv-d-v1.md`](hs-iv-d-v1.md) |
+| 具体实现验证 IV-VII-C（IV311–IV330） | 完成：HAProxy 的连接复用自行推出 HF 的持久连接条件；任意请求序列对应 HF 的服务器运行；IV-O310-1 在 `ConnM` 上关闭；代理角色的适用范围；三个请求的见证；与 nginx 的对照。下一步：构造 HAProxy 的观察，把 HS 的安全性质迁移过来 | [`iv-vii-c.md`](iv-vii-c.md) |
 
 | HTTP 标准安全性 HS-IV-E（HS165–HS170） | 把协议线的执行关系放进安全定理的前提：`Trip` 的客户端字节与字节发送方类等价、`ServerSays` 的读落在 HS 接收方条件内、单次交换的消费边界与载体性质、前提只含协议线关系的 NO 定理与非空见证。后续：等 HF-III-C 的连接语义，把若干次交换组成一条连接的执行并证明组合后的边界 | `theories/HSTrip.v`（15 条）、[`hs-iv-e-v1.md`](hs-iv-e-v1.md) |
 

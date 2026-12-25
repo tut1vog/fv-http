@@ -3435,6 +3435,21 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `LifeHS.hap_whole`、`HapHF.hap_ahead` | 完成的请求已完整收到 | `HeadReads`、`QuietOk` |
 | `ConnWit.HapC.posts_conn`、`ConnWit.HapC.two_posts`、`HeadTwo.two_on_machine` | 两个带正文的 POST，前提可以同时成立 | 函数模型 |
 
+## 具体实现验证 IV-VII-C（IV311–IV330）
+
+见 [`iv-vii-c.md`](iv-vii-c.md)。定理在 `implementations/lifecycle/`、`implementations/conformance/`、`implementations/haproxy/bridge/` 与 `implementations/haproxy/h1/bridge/`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `HapServer.hap_conform` | 任意多个请求：持久条件、内容、HF 的服务器运行、HS 的执行 | `HapServer.ConnM`、`IncOk`、`QuietOk`、`InitOk`、`HeadReads`、`HeadFlags`；没有改写、没有 Transfer-Encoding、不是 CONNECT；最后一个请求已完成 |
+| `HapServer.kept_reqs_persist` | 后面还有请求的每个请求都满足 `ReqPersists`，对代理与非代理都成立 | 同上 |
+| `HapServer.hap_server` | HF 的服务器运行；每个请求之后的位置与剩余字节相同 | 同上 |
+| `HapServer.mode_histories`、`HapStream.tracked`、`HapStream.stream_history` | 每次复用都有连接模式的历史，其中恰好有一次请求自己的变化 | 流的标志等于各次写入的结果 |
+| `HapHFConn.flags_persist`、`HapHFConn.kept_persists` | HAProxy 的保持条件等于 §9.3 的持久条件，HTTP/1.0 带 Transfer-Encoding 除外 | `HeadReads`、`HeadFlags` |
+| `HapHFConn.kept_proxy`、`HapHFConn.old_client` | 对代理，恰好在 HTTP/1.1 及以上成立；HTTP/1.0 带 `keep-alive` 时请求侧判定的差异，不是一条复用的执行 | 后者是模型见证 |
+| `HeadMain.mach_flags`、`HeadInc.mach_inc_flags`、`HeadWit.ref_flags` | 标签机的 `VER_11`、`CONN_CLO`、`CONN_KAL` 等于参考标志 | `mcfg_ok`、`CcRead`、`PostRead`；首次调用时两个标志为假 |
+| `HapServerWit.three_requests` | 三个请求，含预读、等待期间到达的字节与最后的 `close` | 函数模型 |
+
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
 见 [`hs-iv-b-v1.md`](hs-iv-b-v1.md)。
