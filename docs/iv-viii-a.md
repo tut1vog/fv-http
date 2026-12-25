@@ -344,7 +344,7 @@ W φ h = qw_bytes_sp (方法, 目标, fwd_fields φ r, 正文)
 | --- | --- | --- |
 | 消息边界：输出恰好是一个请求，长度等于正文，边界与后续字节无关 | 函数模型上已证 | `forward_octets`、`w_request`、`fwd_length` |
 | 字段保持：方法、目标、版本、正文与保留字段的值和次序 | 函数模型上已证，依赖 IV-O383a、IV-O383b | `FwdCorr`、`fwd_kept`、`corr_values` |
-| 完整的代理协议符合性：`Via`、`Max-Forwards`、按 `Connection` 移除字段、`TE` 与 `Connection` 的配合、流式转发、响应方向 | **没有证明**，登记为 **IV-O386** | 见 [IV374](#iv374) 的待核实项 |
+| 完整的代理协议符合性：`Via`、`Max-Forwards`、按 `Connection` 移除字段、`TE` 与 `Connection` 的配合、流式转发、响应方向 | 登记为 **IV-O386**；请求方向的逐字段部分已在 [IV-IX-B](iv-ix-b.md) 核对，其余**没有证明** | 见 [IV374](#iv374) 的待核实项 |
 
 前两类不能推出第三类。`Connection` 列出的字段仍被转发，是函数模型与完整代理义务之间需要核对的差异，既不是对真实 HAProxy 的结论，也不能从中推出请求走私。
 
