@@ -43,7 +43,7 @@ Rocq 改动：新增 `theories/HSAnswer.v`（26 条结果）。HS 二十一个�
 | HS189 | `framings_without_no_refusal` | 「没有拒绝」严格强于 `Framings` 所需：方法一致的拒绝也满足 `Framings` | 具体状态 |
 | HS189 | `framings_can_fail`、`log_length_unbounded`、`two_ref_meets_steady_bound` | 两个条件的约束点：拒绝记下的方法可以与客户端的不一致（`Framings` 失效）；服务端记录条数可以超过客户端请求条数。**后者不是 `Steady` 失效**——同一个状态里服务端什么都没决定，`s_done ≤ length (c_sent)` 照样成立（`two_ref_meets_steady_bound`）。**三条都是状态级见证，没有证明有 `JRun` 能到达** | 具体状态 |
 | HS-F89 | `resp_stages` | 响应的四个阶段分开：已决定、已开始写出、已完整写出、客户端已记录；已读到最终响应的请求上四者都成立 | `HFMulti.received_decided`、`received_written`、`received_recorded` |
-| HS-F90 | `RespSpan`、`resp_group_span` | 已完成响应组的字节区间：两端账上是同一段字节 | `HFMulti.group_interval`（HF #662） |
+| HS-F90 | `RespSpan`、`resp_group_span` | 已完成响应组的字节区间：两端账上是同一段字节（HS-F96 后 `RespSpan` 带上响应序号 i，并保留 `group_interval` 的全部对应关系） | `HFMulti.group_interval`（HF #662） |
 | HS-F91 | `resp_closed_may_write` | 写侧不再打开以后仍可能有剩余字节送出：`resp_closed_no_answer` 只说不再有新的响应决定 | 具体状态 |
 | HS190 | `hs_conn_both`、`hs_conn_request_any` | 同一条运行的两个方向并排陈述：请求方向对所有运行成立，响应方向（本轮所证）要求这次运行没有拒绝 | HS-IV-F ＋ HS188 |
 
@@ -57,7 +57,7 @@ Rocq 改动：新增 `theories/HSAnswer.v`（26 条结果）。HS 二十一个�
 | 数据来源 | 客户端写出的流、服务端的日志与余量 | 服务端每条记录的响应列表、客户端每条响应的归属下标 |
 | 互不依赖 | `HSJoint.conn_obs_response_blind`、`conn_obs_got_blind`：响应字段任意改动，hop 不变 | `HSAnswer.resp_attrib_octet_blind`：请求字节任意改动，归属命题不变 |
 
-要说清楚的一点：响应方向**没有**用 SD 1.0 的字节载体。原因是客户端状态里没有逐条响应的字节区间——`HFClientConn.KInv` 的 `ki_owns` 给出的是「这条响应是用第 `i` 条请求的方法从**某条**流上读出来的」，那条流是存在量化的，没有和连接的字节流绑定。所以本轮的归属是**记录级**的，不是字节级的。响应**组**级的字节区间上游已经有了（`HFMulti.group_interval`），本轮只把它读成一对偏移（`resp_group_span`），没有在上面建结论；组内单条响应的区间仍然没有（HS-O40）。
+要说清楚的一点：响应方向**没有**用 SD 1.0 的字节载体。原因是客户端状态里没有逐条响应的字节区间——`HFClientConn.KInv` 的 `ki_owns` 给出的是「这条响应是用第 `i` 条请求的方法从**某条**流上读出来的」，那条流是存在量化的，没有和连接的字节流绑定。所以本轮的归属是**记录级**的，不是字节级的。响应**组**级的字节区间上游已经有了（`HFMulti.group_interval`），本轮把它接了出来（`resp_group_span`）；**按 HS-IV-H 的 HS-F96 整改，`RespSpan` 已改为带上响应序号 i 并保留 `group_interval` 的全部对应关系**，不再只是一对偏移。组内单条响应的区间仍然没有（HS-O40）。
 
 ## 3. HS186、HS187：两个前提的协议语义来源
 
@@ -114,7 +114,7 @@ Theorem jrun_attrib c d k s : JRun c d jfresh (k, s) -> NoRefusal s ->
 - `RespExact` 只覆盖 `i < c_owner k` 的响应组（客户端已读到最终响应的那些）。尚未完成的响应组没有得到同样的顺序与数量保证。
 - `c_owner` 前进的含义要结合 `HFClientConn.K_skip`、服务端的实际响应记录与 `HFMulti.received_recorded` 来读，不能直接当作「这条请求的响应都对上了」。
 - `resp_closed_no_answer` 证明的是写侧不再打开以后**不再有新的响应决定**，它**没有**证明没有剩余输出字节；`resp_closed_may_write` 给出一个仍在送出剩余字节的状态。
-- 本轮的归属是**记录级**的。响应组级的字节区间已经有上游的条件性语义（`HFMulti.group_interval`，见 HS-O40），HS 只做到把它读成一对偏移（`resp_group_span`），没有在它上面建任何安全结论。
+- 本轮的归属是**记录级**的。响应组级的字节区间已经有上游的条件性语义（`HFMulti.group_interval`，见 HS-O40），HS 只做到把它接出来（`resp_group_span`；HS-F96 后带响应序号），没有在它上面建任何安全结论。
 
 ## 7. 本轮没有做的事
 
@@ -131,7 +131,7 @@ Theorem jrun_attrib c d k s : JRun c d jfresh (k, s) -> NoRefusal s ->
 - **HS-O38**：是否存在一条 `JRun`，其服务端拒绝记下的方法与客户端那条请求在 HEAD 与否上不一致（`Framings` 失效）。本轮只给出状态级见证。
 - **HS-O39a**：是否存在一条 `JRun`，其服务端记录条数超过客户端发出的请求条数（日志长度界）。`HFSeq.Q_pass` 允许一次拒绝消费字节而不取走请求，所以结构上有可能；本轮没有构造出运行。
 - **HS-O39b**：是否存在一条 `JRun` 突破 `Steady` 的数量界（`s_done > length (c_sent)`），即服务端决定的响应组数超过客户端发出的请求数。本轮的状态级见证对这一条**什么也没说**（`two_ref_meets_steady_bound`）。
-- **HS-O40**（按 HS-F90 更新）：**响应组级的字节区间已经有条件性的正式语义**——`HFMulti.group_interval`（HF #662）在 `Steady ∧ Framings ∧ reads k ∧ i < c_owner k` 下把同一段字节 `w` 同时放进两端的账里，另有 `owner_interval`、`final_interval`、`interval_kept`。**HS 尚未接入**：本轮只把它读成一对偏移（`resp_group_span`），没有建立安全结论。仍需核对的是单条响应（组内）的区间，以及连接关闭之后这些定理的适用范围。
+- **HS-O40**（按 HS-F90 更新）：**响应组级的字节区间已经有条件性的正式语义**——`HFMulti.group_interval`（HF #662）在 `Steady ∧ Framings ∧ reads k ∧ i < c_owner k` 下把同一段字节 `w` 同时放进两端的账里，另有 `owner_interval`、`final_interval`、`interval_kept`。**HS 尚未在其上建立安全结论**：本轮只把它接了出来（`resp_group_span`；按 HS-IV-H 的 HS-F96，`RespSpan` 现在带响应序号 i 与全部对应关系）。仍需核对的是单条响应（组内）的区间，以及连接关闭之后这些定理的适用范围。
 - **HS-O41**：`Steady`、`Framings` 与 `NoRefusal` 的必要性都没有研究，也不能由状态级见证否定：已有证明需要某项前提，不等于该前提对归属完整性是必要的（HS-F87）。
 
 ## 9. 复现
