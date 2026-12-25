@@ -34,7 +34,7 @@
 - **HTTP 语义完整性 SD-II-K（SD306–SD320，闭合）：历史安全语义对应。** 在冻结的 47 个现象上，定义层面 SD 1.0 推出违反 15 个，`SJJoint.SH1` 推出 21 个（新增 PH-10、PH-24、PH-29、PH-30、PH-40、PH-42；其中 4 项有形式化见证，没有一项达到历史蕴含），Kettle 主论文来源的 24 个中分别为 11 个与 16 个。SH1 也把与语义失步无关的普通授权错误判为违反（`SJJoint.sh1_unchecked`、`SKHist.u2_unchecked`）。评审批准拆分：Desync 核心候选 `SKHist.DCore`（DCore v0.1 candidate，`SKHist.sh1_split`）保留全部 21 项直接覆盖，排除这两个对照（`SKHist.controls_core`），违反可靠性尚未独立成立；PH-11 单列为连接上下文安全。见 [`sd-ii-k-v1.md`](sd-ii-k-v1.md)。
 
 <!-- entry results-main 1292 -->
-- **HTTP 语义完整性 SD-II-L（SD321–SD330）：历史安全事实与 `DCore` 的严格对应。** 审查 SD-II-K 的四个形式化见证：都只证明结构相似，PH-40 的见证 `H1Joint.j_interim_as_final` 与来源报告的现象不对应，撤回为证据。对 PH-01、PH-09、PH-23、PH-40、PH-42 证明了第一批严格历史蕴含：从已登记事实读出只谈报文位置或响应次序的谓词，任何满足它的执行都违反 `DCore`（`SLHist.ph01_core`、`SLHist.ph09_core`、`SLHist.ph40_core`、`SLHist.ph42_core`），谓词有成员，且任何联合运行都不满足它（`SLHist.ph01_not_h1` 等）。`DCore` 推出的 21 个中历史蕴含 5 个、定义层 16 个；Kettle 子集 16 个中历史蕴含 3 个，依据 Kettle 自己事实的 2 个。PH-40 的敏感响应字段未删除（CL-063）不被 `DCore` 表达。见 [`sd-ii-l-v1.md`](sd-ii-l-v1.md)。
+- **HTTP 语义完整性 SD-II-L（SD321–SD330，整改稿）：历史安全事实与 `DCore` 的严格对应。** 审查 SD-II-K 的四个形式化见证：都只证明结构相似，PH-40 的见证 `H1Joint.j_interim_as_final` 与来源报告的现象不对应，撤回为证据。建立了四类一般性数学蕴含：报文位置或响应次序的事件谓词，任何满足它的执行都违反 `DCore`（`SLHist.ph01_core`、`SLHist.ph09_core`、`SLHist.ph40_core`、`SLHist.ph42_core`），每类都有成员，任何联合运行都不满足它（`SLHist.ph01_not_h1` 等）。对应 5 个历史单元：PH-01、PH-09、PH-23、PH-40 在明确声明的历史事实表示下得到限定在边界层面的历史对应，PH-42 的逆序前提没有冻结证据支持，为条件性；直接使用 Kettle 历史事实的 2 个（PH-01、PH-23）。历史资料到数学表示的忠实性是经过审查的外部依据；没有完整证明任何历史漏洞的全部安全后果；PH-40 的敏感响应字段（CL-063）登记为未决需求 `ResponseSemanticProcessing`。见 [`sd-ii-l-v1.md`](sd-ii-l-v1.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
@@ -70,7 +70,7 @@
 | HTTP 语义完整性 SD-II-K（SD306–SD320） | 闭合：证据分层（定义层、形式化见证、历史蕴含）与定义覆盖缺口；Kettle 公开研究与历史单元的对应；SD 1.0 与 SH1 的逐单元覆盖；不足的分类；流水线、首请求校验、普通漏检三个联合运行对照；Desync 核心候选 `DCore` | `theories/SKHist.v`、[`sd-ii-k-v1.md`](sd-ii-k-v1.md)、`evidence/sd-ii-k/` |
 
 <!-- entry roadmap-done 2092 -->
-| HTTP 语义完整性 SD-II-L（SD321–SD330） | 对应要求（事实谓词、表示约定、非空、正常运行）；四个形式化见证的五问审查；五项严格历史蕴含；缺失按证据、语义、定义、对应、证明分类；三层统计 | `theories/SLHist.v`、[`sd-ii-l-v1.md`](sd-ii-l-v1.md)、`evidence/sd-ii-l/` |
+| HTTP 语义完整性 SD-II-L（SD321–SD330） | 对应要求（事实谓词、表示约定、非空、正常运行）；四个形式化见证的五问审查；四类一般性数学蕴含与五个单元的历史对应（四项限定范围、一项条件性）；可信基础；后果方向；缺失按证据、语义、定义、对应、证明分类；三层统计 | `theories/SLHist.v`、[`sd-ii-l-v1.md`](sd-ii-l-v1.md)、`evidence/sd-ii-l/` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -109,7 +109,7 @@
 - **历史对应（SD-II-K）**：判断在定义层面，以来源确认的事实为给定；一人编码，对照只有 4 个；PH-50、PH-52 不在联合执行域内；本阶段没有一项达到历史蕴含（SD-II-L 之后见下一条）；`DCore` 的违反可靠性尚未独立成立；Kettle 2026-08 的文章是冻结前遗漏的补充材料，没有纳入基准。
 
 <!-- entry limitations-scope 3572 -->
-- **严格历史对应（SD-II-L）**：五项历史蕴含只推出边界或次序事实，响应队列投毒（PH-09、PH-23）与敏感响应字段（PH-40）没有推出；表示约定把“前端认定的报文”记为一个区间，这是解释；其余 16 个推出仍在定义层；一人编码。
+- **严格历史对应（SD-II-L）**：结论成立于明确声明的历史事实表示之下，表示的忠实性（区间来自真实消费记录、事件对应、`x_prod` 的来源、同一执行）不在 Rocq 中，`H1Joint.WF` 只约束长度；四项历史对应只推出边界事实，响应队列投毒（PH-09、PH-23）与敏感响应字段（PH-40）没有推出；PH-42 为条件性；推出的是历史事实 ⇒ ¬`DCore`，不是 ¬`DCore` ⇒ 独立安全违反；`*_not_h1` 只覆盖联合运行域，SD-II-K 的 PARTIAL 项不升级；其余 16 个推出仍在定义层；一人编码。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -189,4 +189,4 @@
 9. [`sd-ii-i-v1.md`](sd-ii-i-v1.md)：SD-II-I 报告（闭合稿）。第 6 节是 SD295 的裁决（R6 候选 v0.1），第 0 节是结论，第 3 节是 R6 各项违反的含义，第 4 节登记可复用引理 `SHAuth.h1_live`。定理从 `theories/SIChk.v` 的 `result_without_checks`、`u0_r6c` 读起。
 10. [`sd-ii-j-v1.md`](sd-ii-j-v1.md)：SD-II-J 报告（闭合稿）。第 6 节是 SD305 的裁决与 HS 接入，第 0 节是结论（第 6 条是 `sh1_h1` 的适用域），第 1 节是四项候选版本的选择，第 2 节是对象绑定 `Bind` 与 SD298–SD300 的审查，第 3 节是违反的含义，第 6 节是 HS 接入建议。定理从 `theories/SJJoint.v` 的 `split_binding`、`sh1_e2e`、`h1_bind` 读起。
 11. [`sd-ii-k-v1.md`](sd-ii-k-v1.md)：SD-II-K 报告（闭合稿）。开头是长期指导原则与五个问题，第 0 节回答 SD315 的四个问题，第 3 节是按证据等级的覆盖对照，第 5 节是 `DCore` 违反的含义，第 6 节是适用范围与设计建议，第 7 节是逐单元表，第 8 节是裁决。定理从 `theories/SKHist.v` 的 `u2_first_only`、`sh1_split` 读起。
-12. [`sd-ii-l-v1.md`](sd-ii-l-v1.md)：SD-II-L 报告。第 0 节是结论与三层统计，第 1 节是对应要求，第 2 节是四个见证的五问审查，第 3 节是前提来源，第 5 节是缺失分类，第 7 节是裁决建议。定理从 `theories/SLHist.v` 的 `start_inside`、`ph42_core` 读起。
+12. [`sd-ii-l-v1.md`](sd-ii-l-v1.md)：SD-II-L 报告（整改稿）。第 0 节是评审口径的结论，第 1 节是对应要求与可信基础，第 2 节是四个见证的五问审查，第 3 节是事实清单与 PH-42 复核，第 4 节是后果方向与正常行为的范围，第 5 节是缺失分类与 `ResponseSemanticProcessing`，第 7 节是裁决。定理从 `theories/SLHist.v` 的 `start_inside`、`ph42_core` 读起。

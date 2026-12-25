@@ -24,10 +24,17 @@
       (F-119, PH-40: the front end reads an unexpected 100 Continue to
       the close) breaks the response side ([ph40_core]).
     - [inversion]: the back end answers a later request before an earlier
-      one and the front end reads both (F-248, F-249, PH-42) fails [R7j]
+      one and the front end reads both (PH-42; the frozen facts F-248,
+      F-249 do not establish this premise, so the unit stays conditional)
+      fails [R7j]
       whenever the transport is exact, because the client's attribution is
       monotone ([client_mono]); with an inexact transport [R1o] fails
       ([ph42_core]).
+
+    What the theorems give: under the declared representation of the
+    historical facts, every execution of the class fails [DCore].  That
+    the representation is faithful to the sources is an audited external
+    basis, not proved here ([H1Joint.WF] only relates list lengths).
 
     Each predicate has a member ([ph01_inhabited] and so on), so none of
     the implications is vacuous; each fails on every joint run
