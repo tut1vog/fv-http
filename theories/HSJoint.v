@@ -240,8 +240,9 @@ Proof. apply NoDup_filter, List.seq_NoDup. Qed.
 (** HS176: the hop of a connection run.  Writer [i] is the [i]th request
     the client sent, over the bytes of its text; reader [j] is the [j]th
     request the server took, over the bytes it read for it. *)
-Definition conn_w (X : bytes) (n : nat) : list (wmsg nat) :=
-  map (fun i => WM i (ncut X i) (iv (ncut X i) (ncut X (S i)))) (List.seq 0 n).
+Definition conn_w_at (X : bytes) (ix : list nat) : list (wmsg nat) :=
+  map (fun i => WM i (ncut X i) (iv (ncut X i) (ncut X (S i)))) ix.
+Definition conn_w (X : bytes) (n : nat) : list (wmsg nat) := conn_w_at X (List.seq 0 n).
 Definition conn_r (X : bytes) (ix : list nat) : list (rmsg nat) :=
   map (fun i => RM (ncut X i) (iv (ncut X i) (ncut X (S i)))) ix.
 
@@ -300,7 +301,7 @@ Theorem conn_obs_si c d k s : JRun c d jfresh (k, s) -> forall n,
 Proof.
   intros R n. destruct (conn_ends _ _ _ _ R) as (R1 & _). pose proof (client_texts _ _ R1) as T.
   split.
-  - intros m Hm. cbn [conn_obs hw hr] in *. unfold conn_w, conn_r in *.
+  - intros m Hm. cbn [conn_obs hw hr] in *. unfold conn_w, conn_w_at, conn_r in *.
     apply in_map_iff in Hm as (i & <- & Ii).
     destruct (took_ix_took _ _ Ii) as (q' & Nq').
     destruct (conn_requests _ _ _ _ _ _ R Nq') as (q & Nq & _).
@@ -372,7 +373,7 @@ Proof.
   destruct two_done as (Sy & _ & _). pose proof (steady_run _ _ _ Sy) as R.
   split; [exact R|].
   split.
-  { cbn [conn_obs hw]. unfold conn_w. rewrite length_map, List.length_seq.
+  { cbn [conn_obs hw]. unfold conn_w, conn_w_at. rewrite length_map, List.length_seq.
     unfold two_k. cbn [c_sent length]. reflexivity. }
   split.
   { cbn [conn_obs hr]. unfold conn_r. rewrite two_stream.
@@ -420,3 +421,154 @@ Theorem conn_obs_refused (s : sconn) i st m : nth_error (s_log s) i = Some (Refu
 Proof.
   intros N I. destruct (took_ix_took _ _ I) as (q & Nq). rewrite N in Nq. discriminate Nq.
 Qed.
+
+(** ** HS-F83: begun, written out, taken
+
+    [HFClientConn.K_start] puts a request in [c_sent] with its text in
+    [c_left], before any of it is written: [c_out] is what has gone out,
+    [c_left] what has not.  So three places must be kept apart. *)
+Definition Started (k : cconn) (i : nat) : Prop := i < length (c_sent k).
+Definition Written (k : cconn) (i : nat) : Prop :=
+  i < length (c_sent k) /\ ncut (c_out k ++ c_left k) (S i) <= length (c_out k).
+Definition Taken (s : sconn) (i : nat) : Prop := exists q', nth_error (s_log s) i = Some (Took q').
+
+Lemma written_started k i : Written k i -> Started k i.
+Proof. intros [L _]. exact L. Qed.
+
+(** A request the server took ends inside what has arrived. *)
+Theorem conn_read_arrived c d k s i q' : JRun c d jfresh (k, s) -> nth_error (s_log s) i = Some (Took q') ->
+  ncut (c_out k ++ c_left k) (S i) <= length (s_all s).
+Proof.
+  intros R N. destruct (conn_read_at _ _ _ _ _ _ R N) as (u & y & q0 & r & c0 & _ & _ & _ & _ & _ & Eb).
+  lia.
+Qed.
+
+(** Hence inside what the client has actually written out. *)
+Theorem conn_read_written c d k s i : JRun c d jfresh (k, s) -> Taken s i -> Written k i.
+Proof.
+  intros R (q' & N). destruct (conn_ends _ _ _ _ R) as (_ & _ & (b & B) & _).
+  destruct (conn_requests _ _ _ _ _ _ R N) as (q & Nq & _).
+  split; [apply nth_error_Some; rewrite Nq; discriminate|].
+  pose proof (conn_read_arrived _ _ _ _ _ _ R N) as L.
+  assert (Lb : length (s_all s) <= length (c_out k)) by (rewrite B, length_app; lia).
+  lia.
+Qed.
+
+(** The observation that keeps only the requests whose text is out. *)
+Definition written_ix (k : cconn) : list nat :=
+  filter (fun i => Nat.leb (ncut (c_out k ++ c_left k) (S i)) (length (c_out k)))
+         (List.seq 0 (length (c_sent k))).
+
+Lemma written_ix_spec k i : In i (written_ix k) <-> Written k i.
+Proof.
+  unfold written_ix, Written. rewrite filter_In, List.in_seq. split.
+  - intros [[_ L] E]. split; [lia|exact (proj1 (Nat.leb_le _ _) E)].
+  - intros [L E]. split; [lia|exact (proj2 (Nat.leb_le _ _) E)].
+Qed.
+
+Definition conn_obs_out (k : cconn) (s : sconn) : nat -> hop nat :=
+  fun _ => Hop (conn_w_at (c_out k ++ c_left k) (written_ix k))
+               (conn_r (c_out k ++ c_left k) (took_ix (s_log s))).
+
+Theorem conn_obs_out_si c d k s : JRun c d jfresh (k, s) -> forall n,
+  HopSI (conn_obs_out k s n) /\ Exclusive (hr (conn_obs_out k s n)).
+Proof.
+  intros R n. split; [|exact (proj2 (conn_obs_si _ _ _ _ R n))].
+  intros m Hm. cbn [conn_obs_out hw hr] in *. unfold conn_w_at, conn_r in *.
+  apply in_map_iff in Hm as (i & <- & Ii).
+  destruct (took_ix_took _ _ Ii) as (q' & Nq').
+  assert (W : Written k i) by (apply (conn_read_written _ _ _ _ _ R); exists q'; exact Nq').
+  eexists. split.
+  - apply in_map_iff. exists i. split; [reflexivity|]. exact (proj2 (written_ix_spec k i) W).
+  - split; [reflexivity|]. cbn. auto.
+Qed.
+
+Theorem hs_conn_out_no c d k s : JRun c d jfresh (k, s) -> ~ ChainSmuggling (conn_obs_out k s) 0.
+Proof.
+  intros R. apply (boundary_no_smuggling _ (conn_obs_out k s) 0).
+  intros n _. exact (conn_obs_out_si _ _ _ _ R n).
+Qed.
+
+(** The three places are different: a run where a request has begun, its
+    text is not out, and the server has taken nothing.  The strict
+    observation drops it; [conn_obs] keeps it. *)
+Definition one_k : cconn := mkCconn [] [] EOpen [gq] [gq] [] [] gu MSend.
+
+Theorem conn_started_not_written :
+  JRun cl2 origin2 jfresh (one_k, sfresh) /\
+  Started one_k 0 /\ ~ Written one_k 0 /\ ~ Taken sfresh 0 /\
+  length (hw (conn_obs one_k sfresh 0)) = 1 /\
+  hw (conn_obs_out one_k sfresh 0) = [] /\
+  hr (conn_obs_out one_k sfresh 0) = [].
+Proof.
+  assert (Jr : JRun cl2 origin2 jfresh (one_k, sfresh)).
+  { refine (JR_step _ _ _ _ _ (JR_here _ _ _)
+      (J_client cl2 origin2 cfresh one_k sfresh
+        (K_start cl2 cfresh gq gu false eq_refl eq_refl eq_refl gu_octets
+           ltac:(discriminate) ltac:(reflexivity)) _)).
+    exists []. reflexivity. }
+  assert (Gne : 0 < length gu).
+  { destruct gu_octets as [Ne _]. destruct gu as [|b u]; [contradiction|cbn [length]; lia]. }
+  assert (Ec : ncut (c_out one_k ++ c_left one_k) 1 = length gu).
+  { unfold one_k. cbn [c_out c_left app]. exact (ncut_one _ _ _ gu_octets). }
+  split; [exact Jr|].
+  split; [unfold Started, one_k; cbn [c_sent length]; lia|].
+  split.
+  { intros [_ L]. rewrite Ec in L. unfold one_k in L. cbn [c_out length] in L. lia. }
+  split; [intros (q' & N); discriminate N|].
+  split.
+  { cbn [conn_obs hw]. unfold conn_w, conn_w_at. rewrite length_map, List.length_seq.
+    unfold one_k. cbn [c_sent length]. reflexivity. }
+  split.
+  { cbn [conn_obs_out hw]. unfold conn_w_at, written_ix.
+    replace (length (c_sent one_k)) with 1 by reflexivity. cbn [List.seq filter].
+    rewrite Ec. unfold one_k at 2. cbn [c_out length].
+    destruct (Nat.leb_spec (length gu) 0) as [L|_]; [lia|]. reflexivity. }
+  reflexivity.
+Qed.
+
+(** ** HS-F85: the connection closed after both exchanges
+
+    [HFMultiEx.two_closed] is the upstream fact that closing keeps both
+    reads as they were; here the closed state is written out, so that the
+    observation before and after the close can be compared. *)
+Definition two_k_closed : cconn :=
+  mkCconn (c_all two_k) (c_in two_k) (c_end two_k) (c_sent two_k) (c_wait two_k)
+          (c_got two_k) (c_out two_k) (c_left two_k) MClosed.
+
+Theorem hs_conn_closed :
+  KStep cl2 two_k two_k_closed /\
+  JRun cl2 origin2 jfresh (two_k_closed, two_s) /\
+  c_mode two_k_closed = MClosed /\
+  c_got two_k_closed = c_got two_k /\
+  (forall i, i < 2 -> got_of i (c_got two_k_closed) = got_of i (c_got two_k)) /\
+  conn_obs two_k_closed two_s = conn_obs two_k two_s /\
+  conn_obs_out two_k_closed two_s = conn_obs_out two_k two_s /\
+  ~ ChainSmuggling (conn_obs two_k_closed two_s) 0.
+Proof.
+  destruct two_done as (Sy & _ & _). pose proof (steady_run _ _ _ Sy) as R.
+  assert (Ks : KStep cl2 two_k two_k_closed) by apply K_close.
+  assert (Jr : JRun cl2 origin2 jfresh (two_k_closed, two_s)).
+  { refine (JR_step _ _ _ _ _ R (J_client cl2 origin2 two_k two_k_closed two_s Ks _)).
+    destruct (conn_ends _ _ _ _ R) as (_ & _ & _ & B).
+    exact (begins_trans _ _ _ (proj2 (kstep_out _ _ _ Ks)) B). }
+  split; [exact Ks|]. split; [exact Jr|]. split; [reflexivity|]. split; [reflexivity|].
+  split; [intros i _; reflexivity|].
+  split; [reflexivity|]. split; [reflexivity|].
+  exact (hs_conn_no _ _ _ _ Jr).
+Qed.
+
+(** ** HS-F86: the observation holds no response data, by its own definition
+
+    Nothing downstream can enter [conn_obs]: it reads the client's requests
+    and written octets and the server's log, and nothing else.  Changing
+    every response field of either state leaves the hop equal. *)
+Theorem conn_obs_response_blind k a i0 e lg md du dn1 sd1 o1 l1 w1 dn2 sd2 o2 l2 w2 :
+  conn_obs k (mkSconn a i0 e lg md du dn1 sd1 o1 l1 w1)
+  = conn_obs k (mkSconn a i0 e lg md du dn2 sd2 o2 l2 w2).
+Proof. reflexivity. Qed.
+
+Theorem conn_obs_got_blind s ca ci ce st wt g1 g2 o lf md :
+  conn_obs (mkCconn ca ci ce st wt g1 o lf md) s
+  = conn_obs (mkCconn ca ci ce st wt g2 o lf md) s.
+Proof. reflexivity. Qed.

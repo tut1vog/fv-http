@@ -307,3 +307,28 @@ Proof.
     subst r0. apply boundary_no_smuggling. intros k Lk.
     rewrite Ec in Hsi, Hex. rewrite Ec. split; [exact Hsi|exact Hex].
 Qed.
+
+(** ** HS-F84: the exchange theorem without assuming the server has it all
+
+    [Trip]'s [t_up] says only that what the server holds is a beginning of
+    what the client wrote.  Either it reaches past the request, and the
+    boundary theorem applies, or it stops inside it, and then
+    [HFDuplex.trip_cut_request] says the server took no request at all, so
+    the carrier has no recipient message.  Neither case is assumed. *)
+Theorem hs_trip_no lim lv ro q u y es xq got ws w d sn z ec xs seen left h :
+  Trip lim lv ro q u y es xq got ws w d sn z ec xs seen left ->
+  TripObs lim lv es xq got u h -> ~ ChainSmuggling (fun _ => h) 0.
+Proof.
+  intros T O. destruct (t_up _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ T) as (b0 & Up).
+  destruct (app_eq_app _ _ _ _ Up) as (l & [[Eu _]|[Ex _]]).
+  - destruct l as [|b1 l].
+    + rewrite app_nil_r in Eu.
+      exact (hs_trip_exchange_no lim lv ro q u y es xq got ws w d sn z ec xs seen left [] h
+               T ltac:(rewrite app_nil_r; symmetry; exact Eu) O).
+    + destruct (trip_cut_request lim lv ro q u y es xq got ws w d sn z ec xs seen left (b1 :: l)
+                 T Eu ltac:(discriminate)) as [Gn Nr].
+      destruct O as [[_ ->]|(q' & r & c & G & H & _)].
+      * apply boundary_no_smuggling. intros k Lk. exact (exch_obs_none_si (length u)).
+      * rewrite Gn in G. discriminate G.
+  - exact (hs_trip_exchange_no lim lv ro q u y es xq got ws w d sn z ec xs seen left l h T Ex O).
+Qed.
