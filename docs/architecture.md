@@ -291,6 +291,7 @@ flowchart TD
 | HAProxy 的转发决定 → 后端连接上的字节排列 R（IV-VIII-B2） | 函数模型上已证，任意多个请求 | `HapBackConn.hap_sent`、`HapBackConn.hap_put`、`HapBackConn.hap_sent_two`；函数模型 `HapBack.bstep` | 条件：IV-O380 到 IV-O389，见 [`iv-viii-b2.md`](iv-viii-b2.md) |
 | 客户端请求 → HAProxy → nginx 接受的请求（IV-VIII-C） | 函数模型上已证，两个请求 | `HapToNgx.content`、`HapToNgx.boundaries`、`HapToNgx.origins`、`HapToNgx.both_hops_safe`；来源绑定 `HapOrigin.sourced` | 条件：IV-O380 到 IV-O390，nginx 接受两个请求，见 [`iv-viii-c.md`](iv-viii-c.md) |
 | HAProxy 到 nginx 的连接 → HF 连接运行（IV-IX-A） | 函数模型上已证，两个请求 | `HapToNgxHF.second_hop_run`、`HapToNgxHF.both_hops_run`；持久条件 `HapKeep.reused_persists` | 条件同 IV-VIII-C；两跳并列时另需第一跳的连接模式证据，见 [`iv-ix-a.md`](iv-ix-a.md) |
+| HAProxy 输出的请求 → HF 代理转发义务 `FwdReq`（IV-IX-B） | 函数模型上逐项已证或已证伪；整体不成立；满足 `HapRules.Simple` 时，在输出记录中补充 `Via` 后成立 | `HapRules.forward_iff`、`HapRules.only_via`、`HapRules.never_forwarded`；第二跳 `HapToNgxRules.hop_rules` | 没有配置规则，执行域同 IV-VIII-A，见 [`iv-ix-b.md`](iv-ix-b.md) |
 | RFC 9110 10.1.1 发送方部分义务 → 发送方类的强化（HS-IV-C3-B） | 已证：部分义务写在协议关系上（`HSObl.ExpectSendOk`）、两条见证的分类（`HSObl.msg_exp_breaks_expect_obligation`、`HSObl.msg_exp_c_meets_expect_obligation`）、`SpecSends` 的严格更弱（`HSObl.spec_sends_expect_stronger`）、符合规范的生命周期见证（`HSObl.hs_expect_lifecycle_conforming`）、强化域上的 NO（`HSObl.hs_norm_expect_no`） | `theories/HSObl.v` | expectation 列表语义未覆盖（`HSObl.expects_continue_list_gap`）、客户端发送时序义务未表示、活性义务（HS-O19）；完整发送方义务交 HF |
 | 消费光标性质 ⇄ 执行域的约束（HS-IV-C3-B） | 已证：光标性质（`HSObl.NoGapConsume`）、规范域满足它（`HSObl.norm_no_gap`）、带守卫域里等价于没放弃过字节（`HSObl.keep_no_gap_iff`）、**H1 观察下它不蕴涵安全**（`HSObl.no_gap_not_sufficient_h1`）、无守卫域里「从未放弃过字节」即安全（`HSObl.keep_noskip_safe`、`HSObl.hs_obl_no`）且该限制严格更强（`HSObl.noskip_strictly_stronger`）、规范域嵌入 `k_skip = 0` 的 C2 域且观察相等（`HSObl.nreach_to_kreach`） | `theories/HSObl.v` | RFC 9112 9.3 本身未形式化，正式语义待 HF（HS-O18）；忠实观察下的充分性与必要性（HS-O21）；`KS_abandon` 的规范对应（HS-O20） |
 
@@ -349,7 +350,9 @@ flowchart TD
 
 | 响应的来源 ⇄ 归属的依据（HS-O51） | **登记的义务**：四类来源（`Took`、`Refused`、`Idled`、提前响应）中第四类在 `s_log` 里没有条目，必须另给独立身份；本轮以 HF 的 `NoPre` 为前提接受 | `theories/HSIdle.v`、HF 的 `s_pre`／`vgroups`／`vdone` | 按 `vgroups` 重写来源依据；提前响应的请求实例标识（与 HF-F97 的 `AnsweredFor` 是同一缺口的两端） |
 
-| 响应的分帧依据 ⇄ 响应的定界依据（HS291） | 已证为 **NO**：`HSIdle.should_head_desync`——服务器在还不知道方法时按带正文的方法分帧（`Refused 414` ＋ `HSIdle.answers_pre2`），客户端按自己请求的 `HEAD` 定界（`Response.no_body`），同一条连接上两种依据取自不同来源，错位可达 | `theories/HSIdle.v` | 比整个 `Should` 配置更局部的充分条件（HS292），以及 `HeadKnown` 是否最弱 |
+| 响应的分帧依据 ⇄ 响应的定界依据（HS291） | 已证为 **NO**：`HSIdle.should_head_desync`——服务器在还不知道方法时按带正文的方法分帧（`Refused 414` ＋ `HSIdle.answers_pre2`），客户端按自己请求的 `HEAD` 定界（`Response.no_body`），同一条连接上两种依据取自不同来源，错位可达 | `theories/HSIdle.v` | 比整个 `Should` 配置更局部的充分条件（HS292、HS303–HS310），`HeadKnown` 是否最弱，以及 414 提前拒绝的规范依据（HS-O51，交 HF） |
+
+| 客户端的合规等级 ⇄ 不变量的保持（HS292） | 已证：整段归纳只有 `K_extra` 一支用到 `obeys … Should`，换成一步的禁令后结论不变（`HSIdle.client_step_nodrift`、`HSIdle.strict_attrib_nodrift`），且新条件涵盖旧条件（`HSIdle.should_jrund`）并严格更弱（`HSIdle.nodrift_not_should`） | `theories/HSIdle.v` | `~ Drifts` 是否最弱；`KStep` 若新增构造子要重查足迹 |
 | 历史现象 → 安全要求 → SD 1.0（SD-II-A） | 研究判断与检查程序，不是定理 | `docs/sd-ii-a-v1.md`、`evidence/sd-ii/`、`scripts/check-sd-ii.py` | 安全要求只由来源直接陈述的违反支持；`GAP` 要有独立的 G3 论证与证据等级；R3、R6、R7 的定义（SD-II-B 起） |
 | HTTP/1.1 请求响应联合执行 → `H1Integrity`（SD-II-D） | 已证（合规执行域）：传输层条款成立（`H1Joint.h1_transport`），`H1Integrity` 当且仅当前端检查纪律（`H1Joint.h1_integrity`） | `theories/H1Joint.v`、`evidence/sd-ii-d/` | 中间响应的字节模型、HS `ProtoExec` 的对应、HF 的目标语义 |
 | SD 1.0 违反 → 内容层面的独立保证（SD-II-E） | 条件性、单向：`ConsHonest` 下 SD 1.0 违反推出 `IsoSafe` 违反（`SSOrigin.cons_violation`）；无条件时不成立（`SSOrigin.hidden_safe` 等） | `theories/SSOrigin.v`、`evidence/sd-ii-e/` | 事件身份的来源保证、有效授权保证（SD-II-F）；实现满足 `ConsHonest` 的证明；命题 B |

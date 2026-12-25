@@ -271,13 +271,15 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 | 具体实现验证 IV-VIII-C（IV413–IV442） | 完成：双请求跨实现对应，内容、边界、来源三组定理，两跳边界安全并列，接收覆盖条件消去，来源绑定 IV-O390 细化为五条调度规则，两个完整见证。已裁决进入，见 IV-IX-A | [`iv-viii-c.md`](iv-viii-c.md) |
 
 | HTTP 标准安全性 HS-IV-H（HS191–HS200） | 拒绝路径：记录的来源、输入范围与消费范围；记录与客户端请求的实际对应；日志长度界与响应决定数量界分别判定（前者成立到 `+1` 且紧，后者在可达运行上被超出）；`Framings` 的规范依据与它唯一的缺口；响应方向前提由 `Framings` 换成 `HeadKnown`；两方向并排的结论。后续：`RespAttrib` 本身是否会在非 `Steady` 的可达运行上失效（HS-O42）、HEAD 盲拒在连接层是否可达（HS-O43）、三项传输与错误语义的审查（HS-O44a–c，交还 HF）、三种意义下的必要性（HS-O41a–c） | `theories/HSRefuse.v`（22 条）、[`hs-iv-h-v1.md`](hs-iv-h-v1.md) |
-| 具体实现验证 IV-IX-A（IV443–IV456） | 完成：nginx 到 HF 的路线推广到任意合法文本，HAProxy 输出的持久条件由连接复用推出，第二跳的 HF 连接运行，两跳并列，两个完整见证。建议下一步逐条核对 HF 中代理转发请求的规则，待用户裁决 | [`iv-ix-a.md`](iv-ix-a.md) |
+| 具体实现验证 IV-IX-A（IV443–IV456） | 完成：nginx 到 HF 的路线推广到任意合法文本，HAProxy 输出的持久条件由连接复用推出，第二跳的 HF 连接运行，两跳并列，两个完整见证。下一步 IV-IX-B | [`iv-ix-a.md`](iv-ix-a.md) |
 | 语义对应 SC-I（SC01–SC10） | 四项 TD-L2 主张与 SD 1.0、HS-IV-A 冻结域的逐项对应：局部谓词与 SD 1.0 的关系（互不蕴含、共同充分核心）、实例与族结论、观察语义保持审查、HS 执行覆盖与性质迁移、违例的不可覆盖与归因、原因归属、复用审计、对四条路线的阶段性裁决（证据不足，暂不选择）；`scripts/check-sc.sh` | [`sc-i-v1.md`](sc-i-v1.md) |
 
 | HTTP 标准安全性 HS-IV-I（HS201–HS208） | 响应组字节区间：两端字节一致、后续步骤与关闭不移动区间；`Steady` 用途审查与三条充分条件；记录级与字节级汇总。后续：组内单条响应的区间与客户端解析一侧的对接（HS-O40）、响应方向的 SD 1.0 字节载体（HS-O45）、是否存在别的证明能去掉 `Steady`（HS-O46）、严格归属与允许连接级例外的归属分别判定（HS-O47） | `theories/HSSpan.v`（9 条）、[`hs-iv-i-v1.md`](hs-iv-i-v1.md) |
+| 具体实现验证 IV-IX-B（IV457–IV486） | 完成：HF 代理转发请求的 18 项义务逐项核对，给出 `FwdReq` 剩余条件的充要形式、差异的反例、接到两跳运行的结论与见证，三个问题交还 HF。裁决为请求方向阶段闭合 | [`iv-ix-b.md`](iv-ix-b.md) |
 | 语义对应 SC-II（SC11–SC20） | MPAIR、MDEV 可构造子域上 `SD_pair` 与 SD 1.0 的关系（合规写方上正向已证）、#605 读方抽象与 π 的对应、`Excess` 到 SD 1.0 违例、关闭感知观察与 π 的忠实度（分层登记）、请求数量上界作为共同必要性质、路线重评（倾向 C） | [`sc-ii-v1.md`](sc-ii-v1.md) |
 
 | HTTP 标准安全性 HS-IV-J（HS209–HS216） | 严格归属命题的固定与两类运行上的条件性判定、区间与客户端记录对接（前两个层次）、五阶段分开、安全命题与归属并排汇总。后续：客户端对区间的解析结果是否等于该请求名下的记录（HS-O48）、与 SD-II `R1p_resp` 的对接（HS-O49）、接入 HF 连接级记录后重判 `Steady` 与数量界（HS213、HS214）、例外一侧的归属命题（HS-O47） | `theories/HSParse.v`（7 条）、[`hs-iv-j-v1.md`](hs-iv-j-v1.md) |
+| 具体实现验证 IV-IX-FINAL（IV487–IV500） | 完成：HAProxy 到 nginx 请求方向的冻结与闭合。`HapToNgxFinal.request_direction` 把各项结论合成对同一组请求的一条陈述；总报告列出引用接口、18 项义务的分类、可信前提、对 HF、HS、SD-II 的移交与响应方向的重启条件。IV 的主动扩展随后暂停，响应方向以后独立立项 | [`iv-ix-final.md`](iv-ix-final.md) |
 | 语义对应 SC-III（SC21–SC30） | 性质关系矩阵（执行级与系统级）、`NoExcess` 与来源完整性、三个维度的独立性、`Exact` 与 SD 1.0、合规 MDEV 逆向不成立、内容完整性的补充条件、关闭感知观察的保守性、HO-2/HO-4/HO-6 对齐、`RequestIntegrity` 的内容职责、路线裁决（正式采用 C，SC 支线阶段性闭合） | [`sc-iii-v1.md`](sc-iii-v1.md) |
 
 | HTTP 标准安全性 HS-IV-K（HS217–HS224） | 响应组区间的解析一侧：解析回该组、剩余字节与消费终点按强度分开公布、存在原样记下的运行、解析确定性、临时响应见证、`SentAs` 与相等的差距；HS-O48 的分项判定。后续：运行 → `Answers` 方向的引理（HS-O50）、任意运行上的实际记录（HS-O48b-1 语义一致优先、HS-O48b-2 字面相等次要）、HF 连接级记录落地后的 HS213–HS215 | `theories/HSRead.v`（14 条）、[`hs-iv-k-v1.md`](hs-iv-k-v1.md) |
@@ -316,6 +318,8 @@ Q(t)\iff\mathrm{SDsafe}(\alpha(t))
 
 | HTTP 标准安全性 HS-IV-N：HS291 判定为 NO（按方法定界的错位） | `HSIdle.r414body_ok`、`HSIdle.r414body_wrote`、`HSIdle.no_start_pre2`、`HSIdle.answers_pre2`、`HSIdle.not_only400_pre2`、`HSIdle.refusal_pre2`、`HSIdle.may_refuse_pre2`、`HSIdle.head_u_octets`、`HSIdle.passed_head_u`、`HSIdle.not_passed_pre2`、`HSIdle.then_drain_pre2`、`HSIdle.ends_pre2`、`HSIdle.head_desync_run`、`HSIdle.should_head_desync`、`HSIdle.strict_attrib_needs_head`、`HSIdle.framings_not_free` | `HeadKnown` 不可去掉，`Framings` 在 `Should` 域里不是定理（HF 执行域内），HS-O38 与 HS-O43 闭合 |
 | HTTP 语义完整性 SD-II-E（SD241–SD250） | 评审有条件通过，SD250（限制并拆分 SD 1.0）已批准，SDII-F25–F29 已整改：SD 1.0 已有可靠性结论的审查，独立来源保证 `OriginSafe`、`UniqueSafe`、`IsoSafe`，三种违反读法的无条件反例与 `ConsHonest` 下的可靠性定理，观察对判定的影响，`R1Exact` 过强的见证，正常行为对照，SD 1.0 的裁决（限制并拆分，已批准） | `theories/SSOrigin.v`、[`sd-ii-e-v1.md`](sd-ii-e-v1.md)、`evidence/sd-ii-e/` |
+
+| HTTP 标准安全性 HS-IV-N：HS292（客户端侧条件局部化到一步） | `HSIdle.should_level`、`HSIdle.Drifts`、`HSIdle.JRunD`、`HSIdle.jrund_jrun`、`HSIdle.should_no_drift`、`HSIdle.should_jrund`、`HSIdle.client_step_nodrift`、`HSIdle.jrund_minvc`、`HSIdle.strict_attrib_nodrift`、`HSIdle.strict_attrib_head_nodrift`、`HSIdle.exception_attrib_nodrift`、`HSIdle.siminv_nodrift`、`HSIdle.sim_attrib_nodrift`、`HSIdle.strict_attrib_should_again`、`HSIdle.sim_attrib_should_again`、`HSIdle.no_drift_blank`、`HSIdle.no_drift_wait`、`HSIdle.smug_wrote`、`HSIdle.plain_lax_run`、`HSIdle.nodrift_not_should` | 充分条件从合规等级换成一步的禁令，涵盖旧条件且严格更弱 |
 | HTTP 语义完整性 SD-II-F（SD251–SD260） | 完成（待最终复核）：事件来源 `OriginEv`、命题 D 的反例与条件性结论、`OriginEv` ⇒ SD 1.0、`ConsumptionOrigin` 的刻画、HS 上的处理与放弃（SD256 的 A、B）、消费与处理的区分、有效授权 `AuthSafe`、命题 E 的反例；SD256、SD260 完成 | `theories/SFOrigin.v`、`theories/SFAuth.v`、[`sd-ii-f-v1.md`](sd-ii-f-v1.md)、`evidence/sd-ii-f/` |
 | HTTP 语义完整性 SD-II-G（SD261–SD275） | 第二轮整改稿：检查输入保持 `DecPreserve`、授权保证 `AuthOK`；命题 G 限定在已建模检查上的反例；情形 A/B/C 的 HTTP 视图见证；固定身份守卫（`Pinned`）下的条件性等价；`R3dec_live` 与 `AuthSafe` 的关系 | `theories/SGSem.v`、[`sd-ii-g-v1.md`](sd-ii-g-v1.md)、`evidence/sd-ii-g/` |
 | HTTP 语义完整性 SD-II-H（SD276–SD285） | 首轮整改稿：独立、累积、委托三种授权关系；责任覆盖；逐对委托下的可靠性；`backed_nontrivial` 在三种关系下的重新评价；`p_renews` 与逐对委托；累积与委托授权下旧决定失效即违规的条件；合法重新授权；联合运行上 `R3int` 推出 `R3dec_live`、`AuthSafe` 推出累积授权 | `theories/SHAuth.v`、[`sd-ii-h-v1.md`](sd-ii-h-v1.md)、`evidence/sd-ii-h/` |
