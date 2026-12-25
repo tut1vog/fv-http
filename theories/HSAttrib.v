@@ -307,3 +307,38 @@ Proof.
   - unfold RespRead. rewrite Cg. left. reflexivity.
   - rewrite Lg. reflexivity.
 Qed.
+
+(** ** HS256: how many request-level records a connection can hold
+
+    [log_bounds] places every request-level record inside the client's
+    range and leaves at most one record that is not one.  Counting them
+    gives the bound the cross review asked for directly: a connection
+    never holds more request-level records than the client has requests,
+    whatever the connection-level record does. *)
+Lemma filter_all {A : Type} (f : A -> bool) l : Forall (fun a => f a = true) l -> filter f l = l.
+Proof. induction 1 as [|a l0 E _ IH]; [reflexivity|cbn; rewrite E, IH; reflexivity]. Qed.
+
+Theorem asked_bound c d k s : JRun c d jfresh (k, s) -> length (filter asked (s_log s)) <= length (c_sent k).
+Proof.
+  intros R. destruct (conn_log_split _ _ _ _ R) as (l & o & E & F & L & O).
+  assert (Z : filter asked o = []) by (destruct O as [->|(m & -> & _)]; reflexivity).
+  rewrite E, filter_app, (filter_all _ _ F), Z, app_nil_r. exact L.
+Qed.
+
+(** ** HS258: the weakest conditions proved for each of the three
+
+    One statement, so that none of the three is read off without the
+    domain it was proved in.  [StrictAttrib] and [ExceptionAttrib] are
+    the same proposition on a reachable run, so whether [JRun] alone
+    gives either of them is one open question, not two; [RequestAttrib]
+    needs exactly [NoIdleRead] on top, and [NoIdled] is enough for it. *)
+Theorem hs_attrib_weakest c d k s : JRun c d jfresh (k, s) ->
+  (ExceptionAttrib k s <-> StrictAttrib k s) /\
+  (RequestAttrib k s <-> StrictAttrib k s /\ NoIdleRead k s) /\
+  (NoRefusal s -> StrictAttrib k s) /\
+  (HeadKnown k s -> NoIdled (s_log s) -> RequestAttrib k s) /\
+  length (filter asked (s_log s)) <= length (c_sent k).
+Proof.
+  intros R. split; [exact (exception_strict_iff _ _ _ _ R)|]. split; [exact (request_strict_iff _ _ _ _ R)|].
+  split; [exact (strict_attrib_no_refusal _ _ _ _ R)|]. split; [intros Hk Nd; exact (request_attrib_no_idled _ _ _ _ R Hk Nd)|exact (asked_bound _ _ _ _ R)].
+Qed.

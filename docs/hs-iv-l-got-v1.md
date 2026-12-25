@@ -1,6 +1,6 @@
-# HS-IV-L D 第二组：部分到达，以及记录不变量升级到 `rsp_sim`（HS243–HS245、HS248–HS250）
+# HS-IV-L D 第二组：部分到达，以及记录不变量升级到 `rsp_sim`（HS243–HS245、HS248–HS250、HS256–HS258）
 
-（编号与文件：HS225–HS231 在 [`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md)，HS232 在 [`hs-iv-l-b-v1.md`](hs-iv-l-b-v1.md)，流水线串接在 [`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md)，HS233–HS240 与 HS251–HS255 在 [`hs-iv-l-o44-v1.md`](hs-iv-l-o44-v1.md)，本文是 HS243–HS245 与 HS248–HS250。）
+（编号与文件：HS225–HS231 在 [`hs-iv-l-a-v1.md`](hs-iv-l-a-v1.md)，HS232 在 [`hs-iv-l-b-v1.md`](hs-iv-l-b-v1.md)，流水线串接在 [`hs-iv-l-c-v1.md`](hs-iv-l-c-v1.md)，HS233–HS240 与 HS251–HS255 在 [`hs-iv-l-o44-v1.md`](hs-iv-l-o44-v1.md)，本文是 HS243–HS245、HS248–HS250 与 HS256–HS258。）
 
 本轮两件事。
 
@@ -16,6 +16,9 @@
 | HS248 | `HSGot.GIR`（把 `HFMulti.GI` 的关系抽出来）、`gir_prefix`、`gir_add`、`gir_grows`、`SimInv`、`steady_siminv` | `Steady ∧ Framings ∧ reads k` |
 | HS249 | `HSGot.steady_said_sim`、`SimExact`：已答请求的响应，按顺序、逐条 `rsp_sim` | 同上 |
 | HS250 | `HSGot.SimAttrib`、`steady_sim_attrib`、`sim_attrib_resp`、`sim_exact_resp`、`RequestSim`、`request_sim`、`request_sim_no_idled` | 同上；`RequestSim` 另加 `NoIdleRead` 或 `HFMulti.NoIdled` |
+| HS256 | `HSAttrib.asked_bound`：请求级记录的条数不超过客户端的请求数，与连接级记录无关 | `JRun` |
+| HS257 | 见第 4 节：经 `HSAttrib.exception_strict_iff`，「去掉 `ExceptionAttrib` 对 `Steady` 的依赖」与「`JRun` 单独是否给出同序号归属」**是同一个问题**，不是两个 | — |
+| HS258 | `HSAttrib.hs_attrib_weakest`：三条命题各自最弱的已证条件写成一条，免得有人只抄结论不抄适用域 | `JRun` |
 
 ## 1. 见证从哪来，为什么要 `reads`
 
@@ -55,7 +58,41 @@ Corollary request_sim_no_idled c d k s : Steady c d (k, s) -> Framings k s -> re
 
 即：在「客户端的记录都不落在连接自己那条记录的序号上」（或者更强一点，服务器根本没产生连接级记录）的运行上，客户端读到的每条响应都来自**那条请求自己的请求级日志条目**，而且和服务器写下的那条**正文相等**。
 
-## 3. 写准的限制
+## 2a. HS249 把 C 组的两条限制一起消掉了
+
+值得单独说一句：`HSGot.steady_said_sim` 的前提里**没有任何关于「响应字节已经到齐」的条件**。它是从服务器的 `s_said` 出发的，不需要把组的字节当作前提摆进客户端缓冲区。所以
+
+- 前几轮记为后续工作的「接到服务器日志 `s_said` 上的加强版 GI」——本轮给出了；
+- `HSChain.groups_run` 那条「所有组的字节必须在起始状态就已在缓冲区里」的限制，在 `s_said` 这个表述下**不存在**。
+
+换句话说，分批到达只是 `HSTrack`／`HSChain` 那种「以 `Wrote` 见证为前提」的表述里的问题；要「服务器写了什么、客户端记了什么」的对应，走 `s_said` 这条路不必先解决它。HS243、HS244 仍然有用，因为 `HSTrack`／`HSChain` 给的是组与字节的结构，而不只是记录的对应。
+
+## 3. HS256：请求级记录的条数
+
+```coq
+Theorem asked_bound c d k s : JRun c d jfresh (k, s) -> length (filter asked (s_log s)) <= length (c_sent k).
+```
+
+`HSAttrib.log_bounds` 已经把每条请求级记录的**序号**压在客户端请求范围内，并且非请求级的至多一条；本轮按评审的提法直接给出**条数**：`HFMulti.conn_log_split` 把日志拆成「全是请求级的一段」加上「空或者一条 `Idled`」，过滤掉后者即得。连接级记录不占请求级的额度。
+
+## 4. HS257、HS258：适用域本身的结论
+
+**HS257。** 评审问能不能去掉 `ExceptionAttrib` 对旧 `Steady` 的依赖。答案是：**这和「`JRun` 单独是否推出同序号归属」是同一个问题。** `HSAttrib.exception_strict_iff` 证明两者在 `JRun` 上等价，所以 `ExceptionAttrib` 的适用域不可能比冻结命题的更宽，也不会更窄；任何能放松一个的条件都放松另一个。本轮没有把它证出来，也没有用别的办法绕过去——它仍然 OPEN，而且现在是**一个** OPEN 而不是两个。
+
+**HS258。** 三条命题各自最弱的已证条件写成一条定理，免得只抄结论的人丢掉适用域：
+
+```coq
+Theorem hs_attrib_weakest c d k s : JRun c d jfresh (k, s) ->
+  (ExceptionAttrib k s <-> StrictAttrib k s) /\
+  (RequestAttrib k s <-> StrictAttrib k s /\ NoIdleRead k s) /\
+  (NoRefusal s -> StrictAttrib k s) /\
+  (HeadKnown k s -> NoIdled (s_log s) -> RequestAttrib k s) /\
+  length (filter asked (s_log s)) <= length (c_sent k).
+```
+
+另外两条已证条件不在这条里，因为它们要的是 `Steady` 而不是 `JRun`：`HSParse.strict_attrib_head`（`Steady ∧ HeadKnown → StrictAttrib`）与本文的 `rsp_sim` 版本（`Steady ∧ Framings ∧ reads`）。
+
+## 5. 写准的限制
 
 - **前提是 `Framings`，不是 `HeadKnown`。** 评审给的目标写的是 `Steady ∧ HeadKnown`。`HSRefuse.framings_head_known` 说明 `Framings → HeadKnown`，所以 `Framings` 是**更强**的前提，本轮的定理因此比目标弱一点。原因是归纳要用 `HFMulti.steady_minv`，而它本身就要 `Framings`；既有的 `conn_responses` 也一样。把 `Framings` 降到 `HeadKnown` 是独立的一条，本轮没做。
 - **`reads k` 不能去掉。** 客户端读完末条响应就关闭（`CClose`）或切换协议（`CTunnel`）时，HF 不给 `RspOctets` 见证，所以这条路线拿不到 `rsp_sim`，只拿得到 `SentAs`。这是边界，不是证明技巧的缺陷：要覆盖那两种收尾，需要另外的见证。
@@ -64,6 +101,6 @@ Corollary request_sim_no_idled c d k s : Steady c d (k, s) -> Framings k s -> re
 - 没有在真实软件或真实环境里复现任何东西，也没有搭实验环境。
 - 没有开始代理改写、多连接或 HTTP/2。本轮结论都以 `HFConn.JRun`／`HFMulti.Steady` 为执行域，按 HF-F95 第 5 项，**不能**自动扩大到协议切换执行域（`GRun`）。
 
-## 4. 检查
+## 6. 检查
 
-Rocq 改动：新增 `theories/HSPartial.v`（4 条）与 `theories/HSGot.v`（17 条）。HS 三十一个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSGot HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 747 -->共有 747 条定理、引理与推论，无公理、无未完成证明，冻结文本一行未动。
+Rocq 改动：新增 `theories/HSPartial.v`（4 条）与 `theories/HSGot.v`（17 条），`theories/HSAttrib.v` 从 15 条增至 18 条。HS 三十一个文件<!-- hs-count: HSAnswer HSAttrib HSBridge HSChain HSConn HSCons HSDomain HSExec HSGot HSHead HSJoint HSKeep HSLife HSMain HSObl HSObs HSOct HSParse HSPartial HSPipe HSProto HSRead HSRecv HSRefuse HSRel HSResp HSSend HSSpan HSSpec HSTrack HSTrip = 750 -->共有 750 条定理、引理与推论，无公理、无未完成证明，冻结文本一行未动。
