@@ -3355,6 +3355,23 @@ EVAL-VI 没有新增或修改定理。跨轮次一致性审计重算了 round-2b
 | `NgxBody.body_left` | 由两份合同推出 `NgxHand.Left` | `BR_model`、`CR_model`；`InPlace` 或 `Copied` |
 | `NgxBody.two_body`、`ConnHS.ngx_two_body` | 两个请求的结论，不再以 `Left` 为前提 | `IR_model`、`BR_model`、`CR_model`、`TwoBody`；后者另需 `Calls`、`ser_ok`、`Short` |
 
+## 具体实现验证 IV-VI-D5（IV251–IV260）
+
+见 [`iv-vi-d5.md`](iv-vi-d5.md)。定理分在四处：`implementations/nginx/e2e/SemEntry.v`、`ngx_http_create_request-proof` 与 `ngx_http_process_request_line-proof` 两个单元、`implementations/lifecycle/NgxExit.v`。
+
+| 定理 | 结论 | 条件 |
+| --- | --- | --- |
+| `NextBuf.keep_buffer` | `ngx_http_set_keepalive` 返回后，缓冲区从 `start` 到 `last` 的字节、`pos` 与 `end` 不变；或者本次执行调用了 `ngx_http_close_connection` | `InitRun.Unit`、`ReqMem.Alloc`、`KeepRun.Callees`、`KeepBuf`；连接自己的缓冲区；调用已返回 |
+| `Verif_process_line_new.line_inv_next` | 请求行循环的不变式在前一个请求结束处成立，输入是没有消费的字节 | `nextbuf_ok`、`AtEntry` |
+| `SemEntry.line_exit_at` | 从任意起点，请求行循环的合同给出调用者的运行、`HeldLine` 与缓冲区对应 | `line_inv`、请求行循环的执行记录 |
+| `SemEntry.buf_hrel`、`SemEntry.head_exit` | 头部循环的入口关系由请求行出口推出；空行处的字节与内存相同 | `SameReq`；头部循环的执行记录 |
+| `SemEntry.entry_to_exit` | 以上合并，从请求行入口到空行 | 同上，新请求 `Fresh` |
+| `NgxExit.prh_exit`、`SemEntry.entry_to_close` | 经过 `ngx_http_process_request_header` 的成功返回，到达正文入口 | `PCall` 的答案为 `NGX_OK`；正文入口的 `content_length_n` 等于该答案 |
+| `NgxExit.exit_in_place`、`NgxExit.exit_ends` | 推出 `InPlace`：存在一条不再读取的完成运行，正文之后是下一个请求 | `kept_ok`、`kept_in`、`ExitAt` |
+| `NgxExit.request_next` | 任意起点的请求对应单请求运行，下一个请求以同样形式开始 | 同上，`Fresh`、`InitRep` |
+| `NgxExit.two_exit`、`ConnHS.ngx_two_exit` | 两个请求的条件性结论，不再以 `InPlace` 为前提；第一个请求从缓冲区开头开始 | `IR_model`、`BR_model`、`BR_in`、`TwoExit`；后者另需 `Calls`、`ser_ok`、`Short` |
+| `BodyWit.buf_run`、`ExitWit.joined` | 起点 27、正文 `abc`、下一个请求起点 77 的见证；下一个请求没有读完，不是两个完整请求的 C 执行 | 模型程序；模型的调用关系 |
+
 ## HTTP 标准安全性 HS-IV-B（HS91–HS100）
 
 见 [`hs-iv-b-v1.md`](hs-iv-b-v1.md)。
