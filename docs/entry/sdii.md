@@ -53,7 +53,7 @@
 
 
 <!-- entry results-main 1299 -->
-- **HTTP 语义完整性 SD-II-O 第二轮第一部分（写方记录与响应实例来源）：一个请求拿到的是为它产生的那个响应实例，不只是一个与它相等的值。** 写方区间取自客户端的正式发送记录，存在且唯一，每个区间是对应请求的字节（`SOWrite.client_wspans`、`SOWrite.wspans_unique`、`SOWrite.wspans_octets`）；已登记、已决定、已写出三者分开（`SOWrite.decided_written`、`SOWrite.registered_unwritten`、`SOWrite.written_undelivered`）；任意整条连接运行上完整的 `SNSource.WFrec` 是 HF 的定理（`SOWrite.wfrec_run`）。整条连接的带标签运行给出客户端按时间顺序的每条响应记录与它解析的字节（`SORead.STRun`、`SORead.recs`）；记在请求 i 名下、第 i 组已完整的每条响应，都解析自服务器为第 i 条日志条目写出的那组文本内部（`SORead.inst_source`、`SORead.inst_entry`）。读取顺序正常、只交换所记请求的错配，值匹配看不出，按来源的候选 `SORead.InstAttrib` 看得出，HF 排除它（`SORead.owner_swap`、`SORead.swap_values`、`SORead.inst_attrib`）。见 [`sd-ii-o-v2.md`](sd-ii-o-v2.md)。
+- **HTTP 语义完整性 SD-II-O 第二轮第一部分（写方记录与响应实例来源）：一个请求拿到的是为它产生的那个响应实例，不只是一个与它相等的值。** 写方区间取自客户端的正式发送记录，存在且唯一，每个区间是对应请求的字节（`SOWrite.client_wspans`、`SOWrite.wspans_unique`、`SOWrite.wspans_octets`）；已登记、已决定、已写出三者分开（`SOWrite.decided_written`、`SOWrite.registered_unwritten`、`SOWrite.written_undelivered`）；任意整条连接运行上完整的 `SNSource.WFrec` 是 HF 的定理（`SOWrite.wfrec_run`）。整条连接的带标签运行给出客户端按时间顺序的每条响应记录与它解析的字节（`SORead.STRun`、`SORead.recs`）；记在请求 i 名下、第 i 组已完整的每条响应，都解析自服务器为第 i 条日志条目写出的那组文本内部（`SORead.inst_source`、`SORead.inst_entry`）。读取顺序正常、只交换所记请求的错配，值匹配看不出，按来源的候选 `SORead.InstAttrib`（响应组起点绑定为前面各组的文本之后）看得出，HF 排除它（`SORead.owner_swap`、`SORead.swap_values`、`SORead.inst_attrib`）；候选本身的三条回归是 `SORead.pipeline_inst`、`SORead.swap_not_inst`、`SORead.idle_inst`。见 [`sd-ii-o-v2.md`](sd-ii-o-v2.md)。
 
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |

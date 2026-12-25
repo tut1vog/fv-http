@@ -3,40 +3,125 @@
  "report": "docs/sd-ii-o-v2.md",
  "writer": {
   "spans": "SOWrite.WSpans",
-  "theorems": ["SOWrite.client_wspans", "SOWrite.wspans_unique", "SOWrite.wspans_octets", "SOWrite.wspans_contig", "SOWrite.wspans_nonempty", "SOWrite.wend_text", "SOWrite.pipeline_wspans"],
+  "theorems": [
+   "SOWrite.client_wspans",
+   "SOWrite.wspans_unique",
+   "SOWrite.wspans_octets",
+   "SOWrite.wspans_contig",
+   "SOWrite.wspans_nonempty",
+   "SOWrite.wend_text",
+   "SOWrite.pipeline_wspans"
+  ],
   "levels": {
    "registered": "c_sent",
    "decided": "SOWrite.decided_written",
    "written": "c_out",
-   "witnesses": ["SOWrite.registered_unwritten", "SOWrite.written_undelivered"]
+   "witnesses": [
+    "SOWrite.registered_unwritten",
+    "SOWrite.written_undelivered"
+   ]
   },
   "wfrec": "SOWrite.wfrec_run",
-  "boundary": {"definition": "SOWrite.JR1e", "controls": ["SOWrite.pipeline_jr1e", "SOWrite.idle_jr1e"]}
+  "boundary": {
+   "definition": "SOWrite.JR1e",
+   "controls": [
+    "SOWrite.pipeline_jr1e",
+    "SOWrite.idle_jr1e"
+   ]
+  }
  },
  "responses": {
   "trace": "SORead.STRun",
   "label": "SORead.jlab",
-  "faithful": ["SORead.strun_steady", "SORead.steady_strun"],
+  "faithful": [
+   "SORead.strun_steady",
+   "SORead.steady_strun"
+  ],
   "records": "SORead.recs",
   "invariant": "SORead.recs_ok",
-  "source": ["SORead.inst_source", "SORead.inst_entry"],
-  "abstract": {"definition": "SORead.InstSrc", "control": "SORead.owner_swap", "values": "SORead.swap_values"},
-  "candidate": {"definition": "SORead.InstAttrib", "holds": "SORead.inst_attrib", "pipeline": "SORead.pipeline_inst", "kind": "SORead.src_kind", "status": "CANDIDATE"}
+  "source": [
+   "SORead.inst_source",
+   "SORead.inst_entry"
+  ],
+  "abstract": {
+   "definition": "SORead.InstSrc",
+   "control": "SORead.owner_swap",
+   "values": "SORead.swap_values"
+  },
+  "candidate": {
+   "definition": "SORead.InstAttrib",
+   "holds": "SORead.inst_attrib",
+   "pipeline": "SORead.pipeline_inst",
+   "kind": "SORead.src_kind",
+   "status": "CANDIDATE",
+   "regressions": {
+    "normal": "SORead.pipeline_inst",
+    "instance": "SORead.swap_not_inst",
+    "connection": "SORead.idle_inst"
+   },
+   "binding": "GTexts of the groups before, and the same place in s_out"
+  }
  },
  "early": {
   "obligation": "O-O1-6",
   "depends_on": "HF #690 (15e9bb00)",
   "status": "REVIEWED",
-  "findings": ["W_early is labelled EvQuiet by SOEvent.lab", "counting by HFMulti.vdone", "no double count: W_answer adds no octets after a final early response", "ResponseProduced without RequestProcessingCompleted after a closing early final response or R1_drop"]
+  "findings": [
+   "W_early is labelled EvQuiet by SOEvent.lab",
+   "counting by HFMulti.vdone",
+   "no double count: W_answer adds no octets after a final early response",
+   "ResponseProduced without RequestProcessingCompleted after a closing early final response or R1_drop"
+  ]
  },
  "obligations": [
-  {"id": "O-O1-1", "task": "SD359", "status": "OPEN", "text": "JR1e on every joint run without refusals; HS leads"},
-  {"id": "O-O1-4", "task": "SD353", "status": "PARTIAL", "text": "instance source for complete groups done (inst_source); rest in O-O2-1, O-O2-2"},
-  {"id": "O-O1-5", "task": "SD353", "status": "OPEN", "text": "PH-40 response-direction correspondence"},
-  {"id": "O-O1-6", "task": "SD353", "status": "OPEN", "text": "early responses in the event representation"},
-  {"id": "O-O2-1", "task": "SD353", "status": "OPEN", "text": "groups ended by the close; client closed after reading"},
-  {"id": "O-O2-2", "task": "SD353", "status": "OPEN", "text": "vgroups and vdone after HF #690"},
-  {"id": "O-O1-2", "task": "SD358", "status": "OPEN", "text": "PH-42 through InstSrc"}
+  {
+   "id": "O-O1-1",
+   "task": "SD359",
+   "status": "OPEN",
+   "text": "JR1e on every joint run without refusals; HS leads"
+  },
+  {
+   "id": "O-O1-4",
+   "task": "SD353",
+   "status": "PARTIAL",
+   "text": "instance source for complete groups done (inst_source); rest in O-O2-1, O-O2-2"
+  },
+  {
+   "id": "O-O1-5",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "PH-40 response-direction correspondence"
+  },
+  {
+   "id": "O-O1-6",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "early responses in the event representation"
+  },
+  {
+   "id": "O-O2-1",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "groups ended by the close; client closed after reading"
+  },
+  {
+   "id": "O-O2-2",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "vgroups and vdone after HF #690"
+  },
+  {
+   "id": "O-O2-3",
+   "task": "SD353",
+   "status": "OPEN",
+   "text": "drop Steady from inst_source with HS #703 jrun_minvc"
+  },
+  {
+   "id": "O-O1-2",
+   "task": "SD358",
+   "status": "OPEN",
+   "text": "PH-42 through InstSrc"
+  }
  ],
  "questions": {
   "improved": "InstAttrib (instance and octets); JR1e with the client's spans; WFrec a theorem of HF",
@@ -46,10 +131,20 @@
   "hs": "wfrec_run, WSpans, JR1e, inst_source, inst_entry, InstAttrib"
  },
  "tasks": {
-  "SD352-E": "DONE", "SD352-F": "DONE", "SD352-G": "DONE",
-  "SD353-A": "PARTIAL", "SD353-B": "DONE", "SD353-C": "DONE",
-  "SD354": "OPEN", "SD355": "PARTIAL",
-  "SD357-D": "PARTIAL", "SD357-E": "DONE", "SD357-F": "OPEN",
-  "SD356": "OPEN", "SD358": "OPEN", "SD360": "OPEN", "O-SDIIO-1": "OPEN"
+  "SD352-E": "DONE",
+  "SD352-F": "DONE",
+  "SD352-G": "DONE",
+  "SD353-A": "PARTIAL",
+  "SD353-B": "DONE",
+  "SD353-C": "DONE",
+  "SD354": "OPEN",
+  "SD355": "PARTIAL",
+  "SD357-D": "PARTIAL",
+  "SD357-E": "DONE",
+  "SD357-F": "OPEN",
+  "SD356": "OPEN",
+  "SD358": "OPEN",
+  "SD360": "OPEN",
+  "O-SDIIO-1": "OPEN"
  }
 }

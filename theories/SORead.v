@@ -305,7 +305,7 @@ Proof. intros i r'. cbn. tauto. Qed.
 (** The group is the one the server decided for its [i]-th log entry. *)
 Corollary inst_entry c d l k s : STRun c d l (k, s) -> Framings k s -> reads k ->
   forall i a e, In (i, a, e) (recs l) -> i < c_owner k ->
-  exists v0 w x ws h, nth_error (s_log s) i = Some x /\ nth_error (s_said s) i = Some ws /\ Replied x ws w h /\
+  exists v0 w x ws h, GTexts (firstn i (c_sent k)) (firstn i (s_said s)) v0 /\ nth_error (s_log s) i = Some x /\ nth_error (s_said s) i = Some ws /\ Replied x ws w h /\
     Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s) /\ length v0 <= a < e /\ e <= length v0 + length w.
 Proof.
   intros T F Rk i a e I L. destruct (inst_source _ _ _ _ _ T F Rk _ _ _ I L) as (v0 & w & q & ws & h & G0 & Nq & Nw & W & B1 & B2 & La & Le).
@@ -330,28 +330,83 @@ Qed.
     code; and the instance, not only its value. *)
 Definition InstAttrib (k : cconn) (s : sconn) (l : list jev) : Prop :=
   forall i a e, In (i, a, e) (recs l) -> i < c_owner k ->
-  exists x ws w h v0, nth_error (s_log s) i = Some x /\ nth_error (s_said s) i = Some ws /\ Replied x ws w h /\
-    Begins (v0 ++ w) (c_all k) /\ length v0 <= a < e /\ e <= length v0 + length w.
+  exists x ws w h v0, GTexts (firstn i (c_sent k)) (firstn i (s_said s)) v0 /\
+    nth_error (s_log s) i = Some x /\ nth_error (s_said s) i = Some ws /\ Replied x ws w h /\
+    Begins (v0 ++ w) (c_all k) /\ Begins (v0 ++ w) (s_out s) /\ length v0 <= a < e /\ e <= length v0 + length w.
 
 Theorem inst_attrib c d l k s : STRun c d l (k, s) -> Framings k s -> reads k -> InstAttrib k s l.
 Proof.
-  intros T F Rk i a e I L. destruct (inst_entry _ _ _ _ _ T F Rk _ _ _ I L) as (v0 & w & x & ws & h & Nx & Nw & Rp & B1 & _ & La & Le).
-  exists x, ws, w, h, v0. split; [exact Nx|]. split; [exact Nw|]. split; [exact Rp|]. split; [exact B1|]. split; [exact La|exact Le].
+  intros T F Rk i a e I L. destruct (inst_entry _ _ _ _ _ T F Rk _ _ _ I L) as (v0 & w & x & ws & h & G0 & Nx & Nw & Rp & B1 & B2 & La & Le).
+  exists x, ws, w, h, v0. split; [exact G0|]. split; [exact Nx|]. split; [exact Nw|]. split; [exact Rp|]. split; [exact B1|]. split; [exact B2|]. split; [exact La|exact Le].
 Qed.
 
 (** SD357-E: the source's kind is that of the entry. *)
 Theorem src_kind k s l i a e : InstAttrib k s l -> In (i, a, e) (recs l) -> i < c_owner k ->
   exists x, nth_error (s_log s) i = Some x /\ (asked x = false <-> exists m, x = Idled m).
 Proof.
-  intros IA I L. destruct (IA _ _ _ I L) as (x & _ & _ & _ & _ & Nx & _). exists x. split; [exact Nx|].
+  intros IA I L. destruct (IA _ _ _ I L) as (x & _ & _ & _ & _ & _ & Nx & _). exists x. split; [exact Nx|].
   destruct x as [q|st m|m]; cbn; split; try discriminate; try (intros (m' & E); discriminate E); eauto.
 Qed.
 
 (** HF's pipeline: the source of both records. *)
-From FvHttp Require Import HFMultiEx.
+From FvHttp Require Import Exec Mono Sound HFDuplexEx HFMultiEx.
 
 Theorem pipeline_inst : exists l, STRun cl2 origin2 l (two_k, two_s) /\ InstAttrib two_k two_s l /\ c_owner two_k = 2.
 Proof.
   destruct two_done as (Sy & F & Eo). destruct (steady_strun _ _ _ Sy) as (l & T).
   exists l. split; [exact T|]. split; [exact (inst_attrib _ _ _ _ _ T F (or_introl eq_refl))|exact Eo].
+Qed.
+
+(** ** The review of #696: the candidate itself, three regressions *)
+
+Lemma ok3_wrote : Wrote (req_method gq) (offers_upgrade gq) [ok3_r] ok3 false CKeep.
+Proof.
+  assert (U : RspOctets rstrict (req_method gq) ok3 ok3_r CKeep).
+  { pose proof (resp_exec_sound rstrict false 200 (req_method gq) ok3 ok3_r [] CKeep ltac:(vm_compute; reflexivity)) as R.
+    destruct (proj1 (rsp_octets _ _ _ _ _ _) R) as (u & E & W). rewrite app_nil_r in E. subst u. exact W. }
+  apply W_final; [exact U|reflexivity|discriminate].
+Qed.
+
+Lemma gtexts_one q ws v : GTexts [q] [ws] v -> exists h, Wrote (req_method q) (offers_upgrade q) ws v false h.
+Proof.
+  intros G. change [q] with ([] ++ [q]) in G. change [ws] with ([] ++ [ws]) in G.
+  destruct (gtexts_snoc_inv _ _ _ _ _ G) as (v0 & w & h & -> & G0 & W).
+  assert (E : v0 = []) by (remember [] as e0 eqn:Ee; destruct G0 as [|qs rs v' q' ws' w' h' _ _]; [reflexivity|destruct qs; discriminate Ee]).
+  subst v0. exists h. exact W.
+Qed.
+
+(** 1. Normal order: the pipeline's own run passes ([pipeline_inst]). *)
+
+(** 2. Equal values, another instance: the client files the first group's
+    octets under request 1 and the second's under request 0, reads in
+    order, both responses [ok3_r].  The candidate fails, though by value
+    the records are the same ([swap_values]). *)
+Definition l_swap : list jev := [JRec 1 0 (length ok3); JRec 0 (length ok3) (length ok3 + length ok3)].
+
+Theorem swap_not_inst : ~ InstAttrib two_k two_s l_swap.
+Proof.
+  intros IA. destruct (IA 1 0 (length ok3) ltac:(cbn; left; reflexivity) ltac:(vm_compute; lia)) as (x & ws & w & h & v0 & G0 & _ & _ & _ & B1 & _ & La & _).
+  cbn [firstn c_sent s_said two_k two_s] in G0. destruct (gtexts_one _ _ _ G0) as (h0 & W0).
+  assert (E : v0 = ok3).
+  { destruct B1 as (b & Eb). cbn [c_all two_k] in Eb. rewrite <- app_assoc in Eb.
+    exact (wrote_unique _ _ _ _ _ _ _ _ _ _ W0 ok3_wrote (eq_sym Eb)). }
+  subst v0. vm_compute in La. lia.
+Qed.
+
+(** 3. A connection's own response: the 408 of [idle_crosses], filed
+    under request 0; the candidate names its source, an Idled entry. *)
+Theorem idle_inst : exists k s m, Steady cl2 origin_idle (k, s) /\ s_log s = [Idled m] /\
+  InstAttrib k s [JRec 0 0 (length t408)] /\
+  (forall i a e, In (i, a, e) (recs [JRec 0 0 (length t408)]) -> exists x, nth_error (s_log s) i = Some x /\ asked x = false).
+Proof.
+  destruct idle_crosses as (k & s & m & Sy & _ & Lg & _ & Sd & So & _ & Sn & _ & Ca & Cg & _ & _ & _ & _).
+  assert (Wr : Replied (Idled m) [r408] t408 CClose).
+  { exists r408, false. split; [reflexivity|]. split; [reflexivity|]. apply bare_refusal. cbn [In]. tauto. }
+  exists k, s, m. split; [exact Sy|]. split; [exact Lg|]. split.
+  - intros i a e I L. cbn in I. destruct I as [I|[]]. injection I as <- <- <-.
+    exists (Idled m), [r408], t408, CClose, []. rewrite Lg, Sd, Sn. cbn [firstn nth_error app].
+    split; [constructor|]. split; [reflexivity|]. split; [reflexivity|]. split; [exact Wr|].
+    split; [rewrite Ca; exists []; symmetry; apply app_nil_r|]. split; [rewrite So; exists []; symmetry; apply app_nil_r|].
+    split; [vm_compute; lia|cbn; lia].
+  - intros i a e I. cbn in I. destruct I as [I|[]]. injection I as <- <- <-. exists (Idled m). rewrite Lg. split; reflexivity.
 Qed.
