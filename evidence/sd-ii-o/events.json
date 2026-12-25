@@ -1,0 +1,233 @@
+{
+ "representation": {
+  "trace": "SOEvent.TRun",
+  "label": "SOEvent.lab",
+  "faithful": [
+   "SOEvent.trun_srun",
+   "SOEvent.srun_trun"
+  ],
+  "records": {
+   "processing": "SOEvent.procs",
+   "consumption": "SOEvent.cons",
+   "message": "SOEvent.mspans",
+   "messages": "SOEvent.msgs",
+   "responses": "SOEvent.answers"
+  },
+  "theorems": [
+   "SOEvent.procs_log",
+   "SOEvent.step_kind",
+   "SOEvent.minv_run",
+   "SOEvent.msgs_split",
+   "SOEvent.msgs_wf",
+   "SOEvent.msgs_records",
+   "SOEvent.spans_le",
+   "SOEvent.msgs_none",
+   "SOEvent.jrun_srun"
+  ]
+ },
+ "entries": [
+  {
+   "entry": "Took",
+   "theorem": "SOEvent.took_span",
+   "consumes": "non-empty",
+   "note": "区间字节即请求字节（ReqOctets）"
+  },
+  {
+   "entry": "Refused",
+   "theorem": "SOEvent.refused_span",
+   "consumes": "none-or-message",
+   "note": "不消费，或当场越过整条消息"
+  },
+  {
+   "entry": "drain",
+   "theorem": "SOEvent.pass_span",
+   "consumes": "non-empty",
+   "note": "不作记录，总在一条 Refused 之后"
+  },
+  {
+   "entry": "Idled",
+   "theorem": "SOEvent.idled_span",
+   "consumes": "none",
+   "note": "无请求处理对象，产生 408"
+  }
+ ],
+ "candidates": [
+  {
+   "id": "R1e",
+   "definition": "SOEvent.R1e",
+   "role": "boundary",
+   "status": "CANDIDATE",
+   "embed": "SOEvent.r1e_embed"
+  },
+  {
+   "id": "ExceptionAttrib",
+   "definition": "HSAttrib.ExceptionAttrib",
+   "role": "attribution",
+   "status": "CANDIDATE",
+   "note": "允许连接自身的记录作为具名例外"
+  },
+  {
+   "id": "RequestAttrib",
+   "definition": "HSAttrib.RequestAttrib",
+   "role": "source-kind",
+   "status": "SEPARATE",
+   "note": "来源种类一致性，独立保留，不作为 SD-II 违反"
+  }
+ ],
+ "controls": [
+  {
+   "id": "pipeline",
+   "theorem": "SOCtl.ctl_pipeline",
+   "joint": "SOCtl.pipeline_attrib",
+   "run": "server",
+   "verdict": "no misjudgment"
+  },
+  {
+   "id": "refuse_drain",
+   "theorem": "SOCtl.ctl_drain",
+   "run": "server",
+   "verdict": "no misjudgment"
+  },
+  {
+   "id": "early_close",
+   "theorem": "SOCtl.ctl_early",
+   "run": "server",
+   "verdict": "no misjudgment"
+  },
+  {
+   "id": "idle_408",
+   "theorem": "SOCtl.ctl_idle",
+   "run": "joint",
+   "verdict": "no misjudgment under ExceptionAttrib; RequestAttrib fails"
+  }
+ ],
+ "responses": {
+  "order": "SOEvent.answers_seq",
+  "after": "SOEvent.answer_after",
+  "judgment": {
+   "theorem": "SOCtl.idle_judged",
+   "source": "HS #687 request_attrib_fails, idle_no_smuggling",
+   "verdict": "ALLOWED",
+   "note": "没有请求的响应交给另一个请求，没有边界失步；不成立的只是来源种类（RequestAttrib）"
+  }
+ },
+ "regression": {
+  "units": [
+   {
+    "unit": "PH-01",
+    "basis": "SOEvent.r1e_hist",
+    "level": "historical",
+    "migrated": true
+   },
+   {
+    "unit": "PH-09",
+    "basis": "SOEvent.r1e_hist",
+    "level": "historical",
+    "migrated": true
+   },
+   {
+    "unit": "PH-23",
+    "basis": "SOEvent.r1e_hist",
+    "level": "historical",
+    "migrated": true
+   },
+   {
+    "unit": "PH-40",
+    "basis": "SOEvent.r1e_hist",
+    "level": "historical",
+    "migrated": true
+   },
+   {
+    "unit": "PH-42",
+    "basis": "SMCore.inversion_r7p",
+    "level": "conditional",
+    "migrated": false,
+    "reason": "jexec 没有连接级来源；R7p 与 ExceptionAttrib 的对应未证明（O-O1-2）"
+   }
+  ]
+ },
+ "obligations": [
+  {
+   "id": "O-O1-1",
+   "task": "SD359",
+   "text": "任意 JRun 上写方区间取自 c_sent 的文本，R1e 在没有拒绝的运行上成立",
+   "status": "OPEN"
+  },
+  {
+   "id": "O-O1-2",
+   "task": "SD358",
+   "text": "PH-42 迁移：R7p 的 jexec 与 ExceptionAttrib 的对应",
+   "status": "OPEN"
+  },
+  {
+   "id": "O-O1-3",
+   "task": "SD357-B",
+   "text": "RequestAttrib 失败的安全意义取决于客户端随后的行为",
+   "status": "OPEN"
+  },
+  {
+   "id": "O-O1-4",
+   "task": "SD353",
+   "text": "响应组字节区间接入新表示；单条响应与响应组的来源区分",
+   "status": "OPEN"
+  },
+  {
+   "id": "O-N3-4",
+   "task": "SD357",
+   "text": "客户端最终性判断推出 ClientFinal",
+   "status": "OPEN"
+  },
+  {
+   "id": "O-N3-6",
+   "task": "SD354",
+   "text": "拒绝、排出之后继续读取下一条请求的完整连接运行",
+   "status": "OPEN"
+  },
+  {
+   "id": "O-SDIIO-1",
+   "task": "SD-II-O",
+   "text": "代理重新生成字段由后续线路承担安全保证",
+   "status": "OPEN"
+  }
+ ],
+ "registered_questions": [
+  {
+   "id": "protocol-attribution",
+   "source": "HF #686",
+   "text": "协议归属完整性",
+   "status": "OPEN"
+  },
+  {
+   "id": "content-truncation",
+   "source": "HS F121",
+   "text": "响应边界与归属正确时，决定的正文仍可能没有完整写出；与边界完整性、响应归属分开判断，不修改 SD 1.0",
+   "status": "OPEN"
+  }
+ ],
+ "questions": {
+  "improved": "事件表示分开四种记录，直接取自 HF 运行；R1e",
+  "new_meaning": "来源种类不一致与错误交付分开（idle_judged）",
+  "normal_behaviour": "四类正式对照都不误判",
+  "historical": "没有新增；四项严格对应迁移，PH-42 保持在 R7p",
+  "hs": "msgs_wf、took_span、answers_seq、ctl_idle"
+ },
+ "tasks": {
+  "SD351": "DONE",
+  "SD352-A": "DONE",
+  "SD352-B": "DONE",
+  "SD352-C": "DONE",
+  "SD352-D": "DONE",
+  "SD353-A": "OPEN",
+  "SD353-B": "PARTIAL",
+  "SD354": "PARTIAL",
+  "SD355": "DONE",
+  "SD356": "OPEN",
+  "SD357-A": "DONE",
+  "SD357-B": "DONE",
+  "SD357-C": "PARTIAL",
+  "SD358": "OPEN",
+  "SD359": "PARTIAL",
+  "SD360": "PARTIAL",
+  "O-SDIIO-1": "OPEN"
+ }
+}

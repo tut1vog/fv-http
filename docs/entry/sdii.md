@@ -48,6 +48,9 @@
 <!-- entry results-main 1298 -->
 - **HTTP 语义完整性 SD-II-N 第三轮（消息来源、提前终止与响应归属）：`R1p`、`R1t`、`R7p` 能否区分正常中断与真正的失步。** 在良构记录（`SNSource.WFrec`：顺序读写、无空消息、不读未写出的字节）上，`R1p` 的违反恰好是读起点落在写内部（`SLHist.StartInside`）或读跨过写的起点（`SNSource.Straddles`）（`SNSource.r1p_boundary`、`SNSource.boundary_r1p`）；其余违反是记录良构问题（`SNSource.empty_spurious` 等）。这是消息边界完整性的违反，尚不是安全授权失效。读方处在 `Reading` 只是允许继续读，随时可以停下（`SNConn.halt_anywhere`）：只有后续读确实从写内部开始，失步才已发生，`R1p` 准确描述这一点；读方站在写方消息内部只是一个位置事实，与已发生的失步不同（`SNConn.unsafe_not_yet`），是否存在 HF 允许的失步延续没有证明；`SNSource.R1d` 归档为实验候选。HF 的拒绝可以不消费字节（`SNConn.refuse_unconsumed`；从 `HFServerConn.sfresh` 出发的连接运行见 `SNConn.srun_refuse_unconsumed`，拒绝、等待、排出见 `SNConn.srun_refuse_wait_drain`），“每个条目一个非空消费区间”表示不了它（`SNConn.no_span_for`），响应按日志条目归属（`SNConn.answer_by_entry`），所以处理记录与消费区间需要分开表示；用户已批准在 SD-II-O 中修改 DCore 的底层事件表示。HF 的 `HFSeq.entry` 中的 Idled 条目不处理请求而产生 408，`R7p` 的修订须容纳它（义务 O-N3-5）。在 `WF` 下，两侧 `R1p`、`H1Joint.ServerOrder` 与 `H1Joint.ClientFinal` 推出 `R7p`（`SNSource.r7p_of_parts`），反之不然（`SNConn.final_differs_ok`）；把临时响应当作最终响应导致错误交付（`SNSource.interim_misread`）。见 [`sd-ii-n-v3.md`](sd-ii-n-v3.md)。
 
+<!-- entry results-main 1299 -->
+- **HTTP 语义完整性 SD-II-O 第一轮（HF 正式执行上的事件表示）：处理记录与消费区间分开，直接取自 HF 的运行。** 服务器连接的每一步按前后状态打上事件标签（`SOEvent.lab`），带标签的运行与 HF 的运行等价（`SOEvent.trun_srun`、`SOEvent.srun_trun`）；处理记录就是日志（`SOEvent.procs_log`）。`Took` 消费请求自己的字节（`SOEvent.took_span`），`Refused` 不消费或当场越过整条消息（`SOEvent.refused_span`），排出不作记录且总在拒绝之后（`SOEvent.pass_span`），Idled 条目不消费（`SOEvent.idled_span`）。每条记录恰好一个消息区间，读方记录良构在 HF 的每次运行上是定理（`SOEvent.minv_run`、`SOEvent.msgs_wf`）。边界候选 `SOEvent.R1e` 在流水线、拒绝后排出、提前响应后关闭、空闲 408 四类正式对照上都不误判（`SOCtl.ctl_pipeline`、`SOCtl.ctl_drain`、`SOCtl.ctl_early`、`SOCtl.ctl_idle`），四项严格历史对应经嵌入保持（`SOEvent.r1e_hist`）。响应按日志顺序（`SOEvent.answers_seq`）。408 交叉不是错误交付：没有请求的响应交给另一个请求，只是来源种类不一致（`SOCtl.idle_judged`）。见 [`sd-ii-o-v1.md`](sd-ii-o-v1.md)。
+
 <!-- entry roadmap-done 2070 -->
 | HTTP 语义完整性 SD-II-A（SD201–SD210） | 交叉评审有条件通过，SDII-F01–F05 已整改，待复核：研究范围与 PH-45–48 复审、54 个单元的历史清单与交叉引用、逐案例安全要求、SD 1.0 覆盖状态（定义层面与综合状态分开）与未覆盖原因、缺口的证据等级、已有增强性质、正常行为的自由度、安全要求汇总、观察局限、跨分支依赖；`make check-sd-ii` | [`sd-ii-a-v1.md`](sd-ii-a-v1.md) |
 
@@ -95,6 +98,9 @@
 
 <!-- entry roadmap-done 2098 -->
 | HTTP 语义完整性 SD-II-N（第三轮，来源与提前终止） | 良构记录上 `R1p` 的边界刻画；已发生的失步与读方位置事实的区分，`R1d` 归档为实验候选；HF 拒绝与消费区间；`R7p` 由服务器顺序与客户端最终性推出 | `theories/SNSource.v`、`theories/SNConn.v`、[`sd-ii-n-v3.md`](sd-ii-n-v3.md)、`evidence/sd-ii-n/source.json` |
+
+<!-- entry roadmap-done 2099 -->
+| HTTP 语义完整性 SD-II-O（第一轮，事件表示） | 处理记录、消费区间、消息区间、响应记录分开，取自 HF 运行；各条目的消费；边界候选 `R1e`；四类正式对照；408 交叉的判断 | `theories/SOEvent.v`、`theories/SOCtl.v`、[`sd-ii-o-v1.md`](sd-ii-o-v1.md)、`evidence/sd-ii-o/events.json` |
 
 <!-- entry roadmap-coverage 2595 -->
 | HTTP 语义完整性 SD-II-F 之后至 SD-II-FINAL | 中间响应接入字节模型、HS 的 `ProtoExec` 与 `H1Exec` 的对应、请求目标换成 HF 的语义、R3 接入 HTTP/2 降级、历史与正常行为验证、冻结裁决。HTTP/2 降级扩展暂缓。研究负责人尚未批准任何 SD 2.0 数学定义的冻结工作 | [`sd-ii-d-v1.md`](sd-ii-d-v1.md) 第 10 节 |
@@ -146,6 +152,9 @@
 
 <!-- entry limitations-scope 3578 -->
 - **来源与提前终止（SD-II-N 第三轮）**：边界刻画建立在良构记录上，`WFrec` 不是整个 DCore 的域；HF 执行到记录的映射（处理记录与消费区间分开、末次读的状态、服务器顺序与客户端最终性）是待证明义务，分开的事件表示尚未定义；`Straddles` 中 `OneOverTwo` 之外的部分没有历史单元；没有复用 HS 的响应组区间，也没有在 HF 执行中重建 `early_legit`。`SNConn.StartAt` 只是位置事实；`R7p` 尚未容纳 `HFSeq.entry` 中 Idled 条目的连接级 408；协议归属完整性（双方是否把同一段字节交给同一个协议）登记为待评价问题。
+
+<!-- entry limitations-scope 3579 -->
+- **事件表示（SD-II-O 第一轮）**：只有服务器一侧的记录直接取自运行，客户端写出的区间在对照中按具体文本给出；拒绝、排出与提前响应的对照是服务器连接的运行；PH-42 没有迁移到新表示；`R1e` 与归属候选未冻结；响应组区间、`R3tc`、`R3h` 与 Dom02 尚未接入；协议归属完整性与内容截断登记为待独立判断的问题。
 
 <!-- entry theorems-lines 3620 -->
 
@@ -220,6 +229,9 @@
 <!-- entry architecture-relations 7168 -->
 | `R1t`、`R7p` ↔ HF 读方状态、拒绝与回答顺序（SD-II-N 第三轮） | 条目只在 `HFSeq.smode` 的 Reading 模式中作出（`SNConn.entry_from_reading`），拒绝可以不消费字节（`SNConn.refuse_unconsumed`），回答按日志条目（`SNConn.answer_by_entry`）；`H1Joint.ServerOrder` 与 `H1Joint.ClientFinal` 推出 `R7p`（`SNSource.r7p_of_parts`） | `theories/SNSource.v`、`evidence/sd-ii-n/source.json` | HF 执行到事件记录的映射 |
 
+<!-- entry architecture-relations 7169 -->
+| 事件表示 ↔ HF 服务器运行（SD-II-O 第一轮） | `SOEvent.TRun` 与 `HFServerConn.SRun` 等价（`SOEvent.trun_srun`、`SOEvent.srun_trun`）；处理记录是日志（`SOEvent.procs_log`）；响应按日志顺序（`SOEvent.answers_seq`）；整条连接上的归属用 `HSAttrib.ExceptionAttrib`（`SOCtl.ctl_idle`） | `theories/SOEvent.v`、`theories/SOCtl.v`、`evidence/sd-ii-o/events.json` | 客户端写出区间的一般对应；PH-42 |
+
 <!-- entry guide-paths 8600 -->
 
 ### HTTP 语义完整性 SD-II
@@ -242,3 +254,4 @@
 14. [`sd-ii-n-v1.md`](sd-ii-n-v1.md)：SD-II-N 第一轮报告（请求目标，第二次整改稿）。第 0 节是结论，第 1 节是资源身份与定义域，第 2 节是具体消息表，第 3 节分开 URI 等价、代理转发与网关改写，第 4 节是按组成部分授权的 `R3tc`，第 6 节是历史覆盖逐项复核，第 9 节是整改记录。定理从 `theories/SNTarget.v` 的 `scheme_missed`、`tgranted_too_wide`、`r3tc_fixes` 读起。
 15. [`sd-ii-n-v2.md`](sd-ii-n-v2.md)：SD-II-N 第二轮报告（字段与消息内容）。第 0 节是结论，第 1 节是 `hnf` 与 HF 读法的差别，第 2 节是对照表，第 3 节是按角色要保持的字段，第 4 节是候选 `R3h`，第 6 节是差异与决定，第 7 节是历史回归，第 11 节是评审整改。定理从 `theories/SNField.v` 的 `fwd_misjudged`、`quote_missed`、`ae_missed`、`ae_hop` 读起。
 16. [`sd-ii-n-v3.md`](sd-ii-n-v3.md)：SD-II-N 第三轮报告（消息来源、提前终止与响应归属）。第 0 节是结论，第 2 节是 `R1p` 的来源保证，第 3 节是末次部分读取，第 4 节是响应归属，第 6 节是待证明义务。第 10 节是评审整改，第 11 节是复核整改与阶段闭合。定理从 `theories/SNSource.v` 的 `r1p_boundary`、`r7p_of_parts` 与 `theories/SNConn.v` 的 `refuse_unconsumed`、`unsafe_not_yet` 读起。
+17. [`sd-ii-o-v1.md`](sd-ii-o-v1.md)：SD-II-O 第一轮报告（HF 正式执行上的事件表示）。第 0 节是结论，第 2 节是事件与记录的表，第 3 节是各条目的消费，第 4 节是边界候选，第 6 节是四类正式对照，第 7 节是义务与登记的问题。定理从 `theories/SOEvent.v` 的 `trun_srun`、`minv_run`、`took_span` 与 `theories/SOCtl.v` 的 `ctl_idle`、`idle_judged` 读起。
