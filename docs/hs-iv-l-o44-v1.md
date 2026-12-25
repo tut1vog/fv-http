@@ -172,7 +172,7 @@ Corollary idle_no_smuggling :
 - 没有回答 SD-II 一侧该如何判定（第 6 节）。
 - 没有把 HS-O48b-1 的记录对应接到服务器日志 `s_said` 上的「加强版 GI」（评审的另一个优先目标）：本轮的 `SentAs` 仍然来自冻结命题，`SentAs` 允许正文被截断、也不管 trailers，所以它**不是** `rsp_sim`。
 - 没有开始代理改写、多连接或 HTTP/2。
-- 没有把任何结论扩大到 HF-III-G 的协议切换执行域（`GRun`）。按 HF-F95 第 5 项的通知登记在此：`HSJoint.hs_conn_no` 等以 `HFConn.JRun` 为前提的结论**不能**自动搬到那里——在 `early_read_as_http` 上客户端 HTTP 请求数为 1 而服务器 `Took` 为 2，所以连 `HFMulti.conn_asked` 都不能直接沿用。本轮只登记，不证明。
+- 没有把任何结论扩大到 HF-III-G 的协议切换执行域（`GRun`）。按 HF-F95 的正式裁决登记在此，三件事：已在 `HFConn.JRun` 执行域内证明的安全性质在该执行域内继续有效；纯 HTTP 的扩展执行（切换缓冲区两侧都空、客户端一侧没有结束发送，`g_cfin = false` 这个条件必须保留）**可以**恢复 `JRun`（`grun_jrun`），本文结论在那一类运行上适用；一般的扩展执行恢复不了 `JRun`（`grun_not_jrun`），扩展过去必须重新检查联合执行前提与安全性质本身，**不能通过单端投影自动继承**。反方向的嵌入（`jrun_grun`）用的是 loose 契约，不能无条件推广到任意具体协议契约。`grun_not_jrun` 正是用 `HFMulti.conn_asked` 证的：在 `early_read_as_http` 上客户端 HTTP 请求数为 1 而服务器 `Took` 为 2，所以 `conn_asked` 的结论在协议切换域里不成立。本轮只登记，不证明。（这三条在 HF 的 PR #686 里，尚未进 main，所以只写不带模块前缀的名字。）
 
 ## 9. 未决问题清单（HS-O 系列）
 
